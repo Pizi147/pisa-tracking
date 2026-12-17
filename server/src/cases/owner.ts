@@ -140,6 +140,7 @@ export function ganChuCaseThieu(o: {
       WHERE sc.status != 'done' AND ${theoEm ? '1 = 1' : KHONG_CHU_SQL} AND sc.tam = 0 AND (? IS NULL OR COALESCE(a.class_id, cur.class_id) = ?) ${theoEm}`,
   ).all(o.classId ?? null, o.classId ?? null, ...(o.studentIds ?? [])) as any[];
   if (theoEm) doiChuTheoLopMoi(tatCa.filter((r) => !r.khong_chu && r.lop_hien_tai !== null), o);
+  chuCaseTamTheoLop(o);   // N271 d
   const rows = tatCa.filter((r) => r.khong_chu);
   let n = 0;
   /* PHEP-DO-LO: phân công đọc MỘT lần mỗi lớp (trước: một câu mỗi Case — lô 500 em nhiều lớp N+1). Cùng luật `suggestCaseOwner`. */
@@ -159,6 +160,39 @@ export function ganChuCaseThieu(o: {
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
       .run(r.id, cu === null ? null : String(cu), String(chu), o.actorId, o.luc);
     if (o.nguon) writeAudit({ actorUserId: o.actorId, action: 'case.owner_assign', entityType: 'case', entityId: r.id, after: { ownerUserId: chu, _nguon: o.nguon } });
+    n += 1;
+  }
+  return n;
+}
+
+/** N271 d: Case tạm đang mở của em đang học — lớp `?1` (null = mọi lớp) hoặc các em trong `theoEm`. */
+const caseTamSql = (theoEm: string) => `SELECT sc.id, sc.category, sc.owner_user_id, cur.class_id AS lop
+   FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+   JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id) AND ${HV_DANG_HOC_SQL('s')}
+   JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
+  WHERE sc.tam = 1 AND sc.status != 'done' AND (?1 IS NULL OR cur.class_id = ?1) ${theoEm}`;
+/** Id Case tạm mở của em đang học lớp — `apDoiLop` chụp trước (Hoàn tác phân công trả lại người phụ trách cũ). */
+export function caseTamCuaLop(classId: number): number[] {
+  return (db().prepare(caseTamSql('')).all(classId) as any[]).map((r) => r.id as number);
+}
+/**
+ * N271 d (chủ SP 18/12): người phụ trách Case TẠM = GV kỹ năng của LỚP EM ĐANG HỌC (`chonChuCase`: GV ô → GVCN), theo phân công hiện tại — đổi GV, em chuyển lớp,
+ * migrate. Chủ cũ còn dạy đúng ô ở lớp đó (hoặc Head đã chọn người đang dạy ô đó) → giữ; lớp không ai → giữ. Lịch sử `sos_case_history`; không chuông (chưa là việc).
+ */
+export function chuCaseTamTheoLop(o: { classId?: number; studentIds?: readonly number[]; actorId: number | null; luc: string }): number {
+  const conn = db();
+  const theoEm = o.studentIds?.length ? `AND s.id IN (${o.studentIds.map(() => '?').join(',')})` : '';
+  const rows = conn.prepare(caseTamSql(theoEm)).all(o.classId ?? null, ...(o.studentIds ?? [])) as any[];
+  let n = 0;
+  for (const r of rows) {
+    const ds = phanCongLop(r.lop);
+    const o_ = oCuaHangMuc(r.category);
+    const conDay = ds.some((x) => x.user_id === r.owner_user_id && (o_.length ? !!x.skill && o_.includes(x.skill) : x.is_core === 1));
+    const chu = conDay ? null : chonChuCase(ds, r.category ?? null)?.user_id ?? null;
+    if (chu === null || chu === r.owner_user_id) continue;
+    if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(chu, o.luc, r.id, r.owner_user_id).changes !== 1) continue;
+    conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
+      .run(r.id, r.owner_user_id == null ? null : String(r.owner_user_id), String(chu), o.actorId, o.luc);
     n += 1;
   }
   return n;
@@ -291,7 +325,7 @@ export function duocDoiChuCase(p: Principal, caseId: number): boolean {
 export function doiChuCua(p: Principal, caseId: number) {
   const c = caseDoiChu(caseId);
   /* N154: quyền (không câu) trước — người không phải Head không tốn câu đọc phân công. */
-  const ungVien = c && !c.tam && duocDoi(p, c) ? ungVienCua(c) : [];
+  const ungVien = c && duocDoi(p, c) ? ungVienCua(c) : [];   // N271 e: Case tạm đổi được
   const duoc = !!c && ungVien.some((u) => u.id !== c.owner_user_id);
   return { duoc, ungVien: duoc ? ungVien : [] };
 }
@@ -313,7 +347,6 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     if (body.ownerCu === undefined || (body.ownerCu !== null && !Number.isInteger(body.ownerCu))) throw loi(400, 'Thiếu người phụ trách hiện tại — tải lại.');
     const ownerCu = body.ownerCu as number | null;
     /* RKC-2b (PTA 07/11 "không chặn ở bất kỳ đâu"): Case đã đóng đổi người phụ trách thẳng được — lịch sử `sos_case_history` + nhật ký; web Hoàn tác = đổi lại người cũ. */
-    if (c.tam) throw loi(400, 'Case tạm chưa là việc — chưa đổi người được.');
     if (c.owner_user_id !== ownerCu) throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     if (ownerId === ownerCu) throw loi(400, 'Người này đang phụ trách Case.');
     const moi = ungVienCua(c).find((u) => u.id === ownerId);
@@ -327,7 +360,7 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
       .run(caseId, ownerCu === null ? null : String(ownerCu), String(ownerId), p.userId, nowIso());
     writeAudit({ actorUserId: p.userId, action: 'case.owner_change', entityType: 'sos_case', entityId: caseId,
       entityLabel: `${c.full_name ?? ''} · ${moi.ten ?? ''}`, before: { ownerUserId: ownerCu }, after: { ownerUserId: ownerId } });
-    if (ownerId !== p.userId) {
+    if (ownerId !== p.userId && !c.tam) {   // N271: Case tạm chưa là việc — không chuông
       notify({ nhom: 'viec', userId: ownerId, kind: 'case_giao', title: `Phụ trách Case ${c.topic ? caseTopicLabel(c.topic, c.goc_programme_code) : ''} · ${c.full_name ?? ''}`,
         entityType: 'sos_case', entityId: caseId, dedupKey: `case_giao:${caseId}` });
     }

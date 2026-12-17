@@ -13,6 +13,7 @@ import { KHOA_N206_Q2, KHOA_N206_Q6, KHOA_N219_CHU_LUOT_CU } from '../migrate/pr
 import { KHOA_PR_N246 } from '../migrate/prN246.ts';
 import { KHOA_PR_B504 } from '../migrate/prB504.ts';
 import { KHOA_PR_N258 } from '../migrate/prN258.ts';
+import { KHOA_PR_N271 } from '../migrate/prN271.ts';
 import { KHOA_BAOPH0 } from '../migrate/prBaoPh0.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
 import { KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
@@ -139,6 +140,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_N246, now, now);   // N246: DB mới — vi phạm ghi theo luật mới từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_B504, now, now);   // B5-04: DB mới dùng Mốc SOS gốc — SOS3 đã có Trao đổi với PH
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_N258, now, now);   // N258: DB mới không có dòng theo dõi máy thêm ở tuyến SOS
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_N271, now, now);   // N271 d: DB mới — Case tạm đã theo GV lớp đang học từ đầu
   /* VH-1 (N59): 4 nhóm Vận hành khởi đầu + khoá — migrate `prVanHanh` chỉ chuyển group_key / người theo dõi cũ một lần trên DB cũ. */
   dienNhomKhoiDau(conn);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_VAN_HANH, now, now);

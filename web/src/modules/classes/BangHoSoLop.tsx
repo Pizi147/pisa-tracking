@@ -36,7 +36,7 @@ import { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
   id: number; studentId: number | null; status: string; sosLevel: number | null; title: string; category: string | null; categoryLabel: string | null;
-  ownerName: string | null; detectedAt: string; interventionCount: number;
+  ownerName: string | null; detectedAt: string; interventionCount: number; tam?: boolean;
 };
 type Hang = RosterRow & { lichThi?: LichThi; standing?: KetQuaVao | null; next?: (RosterRow['next'] & { weekStart?: string | null }) | null };
 type Moc = RosterRow['history'][number] & { writing?: number | null; expectation?: number | null; khongHoc?: string[]; khongDuBoMon?: boolean };
@@ -83,8 +83,8 @@ const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
   { key: 'l', nhan: 'L', kieu: 'diem', rong: 76 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 76 },
   { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 76 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 76 },
   { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 76 },
-  /* Mockup `.bl td`: mọi ô căn giữa — Kết quả 17 %, Ngày thi 10 % bề rộng bảng. */
-  { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 190 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 88 },
+  /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px). */
+  { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 150 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 128 },
   ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
   { key: 'nut', nhan: '', kieu: 'nut' },
 ];
@@ -109,7 +109,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
 }) {
   const { homNay } = useNgayNghiepVu();
   const roster = useApi<Hang[]>(`/classes/${classId}/roster`, [classId]);
-  const cases = useApi<{ rows: CaseLop[] }>(`/cases?classId=${classId}`, [classId]);
+  const cases = useApi<{ rows: CaseLop[] }>(`/cases?classId=${classId}&kemTam=1`, [classId]);   // N271 a: kèm Case tạm
   /* GD-6 (mockup ② mục 0 ý 3): thẻ kỹ năng có việc QUÁ HẠN của người xem tô màu quá hạn (V22) — dùng chung lời gọi `viec-theo-em` của đầu trang (không thêm request). */
   const viec = useViecLop(classId);
   const tt = useThaoTacDongHocVien({ laLopThuong: false, quyen, maLop, lopYThuc: classId, onDone: () => { roster.reload(); onDoi(); } });
@@ -155,7 +155,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   /* #9 (chủ SP 11/11 lộ trình theo em): em RF trong lớp LT1… — chữ mờ như TVV, không màu (không phải việc cần làm). */
   const ltKhac = (r: Hang) => (loTrinhLop && r.cycle?.route && r.cycle.route !== loTrinhLop ? r.cycle.route : null);
   const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {maLoTrinhNgan(ltKhac(r)!)}</span>;
-  const xong = () => { invalidate(`/cases?classId=${classId}`); cases.reload(); roster.reload(); onDoi(); };
+  const xong = () => { invalidate(`/cases?classId=${classId}&kemTam=1`); cases.reload(); roster.reload(); onDoi(); };
   /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. */
   const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{r.moiVao && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
   /* Bấm tên: mở / đóng; mở thì chọn sẵn kỹ năng đầu tiên có Case (đỡ một bấm), không có Case → chưa chọn. Bấm ô điểm: mở với kỹ năng đó. */
@@ -519,7 +519,8 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
           {moi.bands?.[s] != null && <span>→ <b>{fmtBand(moi.bands[s])}</b></span>}
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] max-sm:gap-2.5">
+      {/* PR-51 (K9): Case · PA rộng hơn Kết quả PA (chip + mã tuần) — tên Case "MTn · Speaking dưới kỳ vọng" một dòng ở 1280. */}
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] max-sm:gap-2.5">
         <div className="grid content-start gap-1">
           <span className={NH}>{t('Điểm')}</span>
           <div className="flex flex-nowrap items-center gap-1">
@@ -542,7 +543,8 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
             <>
               {/* Mockup `.ba-cot`: giá trị = nguyên nhân chính (600 15 trắng); chưa tải / không có → tên Case. */}
               <span className="text-[14px] font-semibold text-slate-100">{dich(ct.data?.issues.find((i: any) => i.role === 'primary')?.label ?? ca.title).replace(' - ', ' · ')}</span>
-              {ca.detectedAt && <span className="text-[13px] text-dim">{t('Case mở {tuan}', { tuan: tuanLich(ca.detectedAt, homNay) })}</span>}
+              {ca.tam ? <span className="text-[13px] text-dim">{t('Chờ chốt SOS')}</span>
+                : ca.detectedAt && <span className="text-[13px] text-dim">{t('Case mở {tuan}', { tuan: tuanLich(ca.detectedAt, homNay) })}</span>}
               {ct.error ? null : !ct.data ? <Skeleton rows={1} /> : pa.length ? pa.slice(0, 2).map((iv: any) => (
                 <Fragment key={iv.id}>
                   <span className="mt-1 text-[14px] font-semibold text-slate-100">{dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)}</span>

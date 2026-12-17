@@ -28,6 +28,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
   const m13: any = await import('../migrate/prOv13a.ts');
   const ov1c: any = await import('../migrate/prOv1c.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { createApp } = await import('../app.ts');
   const { checkAsync } = t as any;
@@ -138,15 +139,18 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     diem(luot, 'listening', null);
     assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c2.id), 'xoá điểm → Case tạm xoá hẳn');
     assert(!caseEm(luot).length, `không còn Case: ${caseEm(luot).length}`);
-    /* Case tạm có tệp: không xoá (giữ bằng chứng), đóng lại — không thành việc. */
+    /* N271 f (thay SOS-TAM-PA Q5): Case tạm có tệp, không PA → Thùng rác (Khôi phục trả lại Case + tệp). */
     diem(luot, 'listening', 5);
     const c3 = caseKn(luot, 'listening');
     conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('sos_case', ?, 'link', 'https://vi-du.test/bai', 'Bài làm', ?, ?)`)
       .run(c3.id, QL.userId, new Date().toISOString());
     diem(luot, 'listening', 7);
-    const giu = one('SELECT status, tam FROM sos_cases WHERE id = ?', c3.id);
-    assert(giu?.status === 'done' && giu.tam === 0, `Case tạm có tệp → đóng, không xoá: ${JSON.stringify(giu)}`);
-    assert(one(`SELECT COUNT(*) n FROM attachments WHERE owner_type = 'sos_case' AND owner_id = ?`, c3.id).n === 1, 'tệp còn');
+    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c3.id), 'Case tạm có tệp, không PA → rời danh sách');
+    const rac = one(`SELECT id FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? ORDER BY id DESC`, c3.id);   // id Case dùng lại sau xoá
+    assert(!!rac, 'vào Thùng rác');
+    xoaNho();
+    khoiPhucRac(QL, rac.id);
+    assert(one(`SELECT COUNT(*) n FROM attachments WHERE owner_type = 'sos_case' AND owner_id = ?`, c3.id).n === 1, 'Khôi phục trả lại Case + tệp');
   }));
 
   check('OV13a-3 · lượt chốt dưới kỳ vọng → CÙNG Case thành "Chờ xác nhận PA", hạn từ ngày chốt, PA quy chế, chuông SOS', () => thu(() => {

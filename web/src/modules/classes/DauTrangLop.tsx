@@ -179,7 +179,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   /* Quản trị hoặc Quản lý của lớp gọi được đường này (403 với người khác) — nên chỉ hỏi khi có cờ. `coTheXoa` do máy chủ trả: lớp trống (OV-12a). */
   const hoiXk = !!data.viewer.coTheXoaKetThuc || !!data.viewer.coTheKetThucLop;
   /* N126 ⑳ (#66): tạo Case / vi phạm từ "+ Task" → bảng lớp (chip "Có Case", dòng Case) tải lại đúng đường của lớp này, không đánh thức trang khác. */
-  const lamMoiBang = () => { for (const p of [`/classes/${data.id}/roster$`, `/classes/${data.id}/can-ho-tro$`, `/cases?classId=${data.id}`]) invalidate(p); };
+  const lamMoiBang = () => { for (const p of [`/classes/${data.id}/roster$`, `/classes/${data.id}/can-ho-tro$`, `/cases?classId=${data.id}&kemTam=1`]) invalidate(p); };
   const xk = useApi<TinhTrangXoaKetThuc>(hoiXk ? `/classes/${data.id}/xoa-ket-thuc` : null, [data.id, hoiXk]);
   /* PR-OV3a (M2 §1): nút cố định Nhập điểm · + Case · ⋯ — không đổi chỗ theo chặng. ⋯ gom Lớp → Lộ trình → Công cụ → (kẻ) kết thúc, cùng thứ tự hai loại lớp. */
   const mucLop = menuHoSoLop({

@@ -172,12 +172,12 @@ export async function runR1NoCuTests(t: YThucTestKit) {
     assert(chuCua(c.id) === gvcn(), 'không ghi');
   }));
 
-  check('CHU-9 Case tạm (chờ chốt SOS) → 400, doiChu.duoc = false', () => thu(() => {
+  check('CHU-9 Case tạm (chờ chốt SOS): Head đổi được người phụ trách (N271 e)', () => thu(() => {
     const c = caseCuaLop();
     conn.prepare('UPDATE sos_cases SET tam = 1 WHERE id = ?').run(c.id);
-    assert(maLoi(() => owner.doiChuCase(P.mbManager, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 400, 'Case tạm → 400');
-    assert(cases.caseDetail(P.mbManager, c.id).doiChu.duoc === false, 'Case tạm: duoc = false');
-    assert(chuCua(c.id) === gvcn(), 'không ghi');
+    assert(cases.caseDetail(P.mbManager, c.id).doiChu.duoc === true, 'Case tạm: duoc = true');
+    assert(maLoi(() => owner.doiChuCase(P.mbManager, c.id, { ownerId: c.gvMon, ownerCu: gvcn() })) === 0, 'Case tạm → đổi được');
+    assert(chuCua(c.id) === c.gvMon, 'đã ghi');
   }));
 
   check('CHU-10 người không đổi được (GV môn) thấy ungVien rỗng; QL thấy danh sách', () => thu(() => {

@@ -247,7 +247,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(one('SELECT status FROM case_interventions WHERE id = ?', g.id).status === 'started', 'PA GV giữ');
   }));
 
-  check('STP-8 · mất SOS khi tạm: Case tạm có PA → Case thường + mốc (không xoá) · chỉ mô tả riêng → đóng · theo nhận xét → xoá', () => thu(() => {
+  check('STP-8 · mất SOS khi tạm: Case tạm có PA → Case thường + mốc (không xoá) · không PA (mô tả riêng hay theo nhận xét) → Thùng rác (N271 f)', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 5); diem(luot, 'reading', 5); diem(luot, 'speaking', 5.5);
     const cL = caseKn(luot, 'listening'), cR = caseKn(luot, 'reading'), cS = caseKn(luot, 'speaking');
@@ -259,9 +259,10 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(l && l.tam === 0 && l.status !== 'done', `Case có PA giữ, thành Case thường: ${JSON.stringify(l && { tam: l.tam, st: l.status })}`);
     assert(one(`SELECT COUNT(*) n FROM case_milestones WHERE case_id = ? AND kind = 'overall_dat'`, cL.id).n === 1, 'mốc "Không còn SOS"');
     assert(!!one('SELECT action_due FROM case_interventions WHERE id = ?', g.id).action_due, 'PA GV có hạn ghi kết quả từ hôm nay');
-    const r = one('SELECT * FROM sos_cases WHERE id = ?', cR.id);
-    assert(r?.status === 'done' && r.tam === 0, `chỉ mô tả riêng → đóng: ${JSON.stringify(r && { st: r.status })}`);
-    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', cS.id), 'theo nhận xét, không PA → xoá');
+    for (const [id, ten] of [[cR.id, 'mô tả riêng'], [cS.id, 'theo nhận xét']] as const) {
+      assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', id), `${ten}, không PA → rời danh sách`);
+      assert(!!one(`SELECT 1 x FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? AND khoi_phuc_luc IS NULL`, id), `${ten} → Thùng rác`);
+    }
   }));
 
   check('STP-9 · trượt lại (K3-16) vào Case thật: PA GV cùng loại PA quy chế mới → không PA mới, không việc', () => thu(() => {

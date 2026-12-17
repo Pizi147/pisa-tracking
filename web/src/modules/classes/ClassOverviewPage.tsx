@@ -87,7 +87,7 @@ export default function ClassOverviewPage() {
     taiTruocGop(`/classes/${classId}/ho-so`, {
       ...(laGvThuan(session?.roles) ? {} : { viecCuaToi: duongViecLop(id) }),
       xoaKetThuc: `/classes/${classId}/xoa-ket-thuc`,
-      ...((!tabUrl || tabUrl === 'hoc-vien') && cheDo === 'diem' ? { cases: `/cases?classId=${classId}` } : {}),
+      ...((!tabUrl || tabUrl === 'hoc-vien') && cheDo === 'diem' ? { cases: `/cases?classId=${classId}&kemTam=1` } : {}),
     }, true);
   }, [classId]); // eslint-disable-line react-hooks/exhaustive-deps
   /* R3-T4 (rà 24/11): lưu xong (`invalidate('/classes')`…) → các phần đang hiện tải lại bằng hai GET `ho-so` song song, cùng hai bó lúc mở trang (trước ~6 GET lẻ). */
@@ -96,7 +96,7 @@ export default function ClassOverviewPage() {
     const id = Number(classId);
     return gopKhiVoHieu(`/classes/${id}/ho-so`, [
       { overview: `/classes/${id}/overview`, roster: `/classes/${id}/roster`, diemTheoLuot: duongDiemTheoLuot(id) },
-      { viecCuaToi: duongViecLop(id), xoaKetThuc: `/classes/${id}/xoa-ket-thuc`, cases: `/cases?classId=${id}` },
+      { viecCuaToi: duongViecLop(id), xoaKetThuc: `/classes/${id}/xoa-ket-thuc`, cases: `/cases?classId=${id}&kemTam=1` },
     ]);
   }, [classId]);
   const { data, loading, error, reload } = useApi<HoSoLop>(classId ? `/classes/${classId}/overview` : null);
@@ -200,7 +200,7 @@ export default function ClassOverviewPage() {
     taiTruocGop(`/classes/${data.id}/ho-so`, {
       ...(trangChinh && !laGvThuan(session?.roles) ? { viecCuaToi: duongViecLop(data.id) } : {}),   // N71: cả lớp đã kết thúc   // AUDIT-1611 gói 13: GV thuần dựng từ /my-work đã nạp
       ...(trangChinh && (data.viewer.coTheXoaKetThuc || data.viewer.coTheKetThucLop) ? { xoaKetThuc: `/classes/${data.id}/xoa-ket-thuc` } : {}),
-      ...(trangChinh && !thuong && tab === 'hoc-vien' && cheDo === 'diem' ? { cases: `/cases?classId=${data.id}` } : {}),
+      ...(trangChinh && !thuong && tab === 'hoc-vien' && cheDo === 'diem' ? { cases: `/cases?classId=${data.id}&kemTam=1` } : {}),
     });
   }
   const tabMacDinh = tabMacDinhLop(null, daKetThuc, !!bc, coYThuc);

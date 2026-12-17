@@ -1450,7 +1450,7 @@ const PHAN_HO_SO_LOP: Record<string, (p: Principal, classId: number) => unknown>
   xoaKetThuc: (p, id) => xoaKetThucLopSvc.xemXoaKetThuc(p, id),
   cases: (p, id) => caseSvc.listCases(p, {   // = GET /cases?classId= (lọc trống như `toInt` / `qStr` của đường đó)
     branchId: null, classId: id, studentId: null, status: undefined, origin: undefined, skill: undefined, queue: undefined, classKind: undefined,
-    ownerUserId: null, noOwner: false, cycleId: null,
+    ownerUserId: null, noOwner: false, cycleId: null, kemTam: true,   // N271 a: bảng HV của lớp hiện Case tạm ("Chờ chốt SOS")
   }),
 };
 /**
@@ -2726,6 +2726,7 @@ api.get('/cases', requireAuth, wrap((req) => {
     noOwner: qStr(req, 'noOwner') === '1',
     /* Có `cycleId` = chỉ lộ trình đó; không có = TOÀN BỘ hành trình, kể cả lớp cũ. */
     cycleId: toInt(req.query?.cycleId),
+    kemTam: qStr(req, 'kemTam') === '1',   // N271 a: hồ sơ lớp
   });
 }));
 

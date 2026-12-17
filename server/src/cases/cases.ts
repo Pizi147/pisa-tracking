@@ -203,6 +203,8 @@ export function milestonesOf(caseId: number) {
  * trôi qua hay "Case không có phương án nào" đều KHÔNG tự đóng được Case — phải có người có
  * quyền kết luận.
  */
+/** N271 h: Case tạm (SOS chưa chốt) không Hoàn thành được — chốt SOS sẽ quyết giữ / bỏ. */
+const CASE_TAM_CHUA_XONG = 'Chờ chốt SOS — Case tạm chưa Hoàn thành được.';
 export function closeCaseOutcome(p: Principal, caseId: number, input: {
   /** Mức tiến bộ — BẮT BUỘC (Case học thuật). */
   outcome?: string | null; note?: string | null;
@@ -215,6 +217,7 @@ export function closeCaseOutcome(p: Principal, caseId: number, input: {
 }, /** N71: đóng kèm lần ghi kết quả cuối của GV cũ (`updateResult`, quyền đã kiểm ở đó) — PA khác còn mở khép luôn, không hỏi. */ o: { gvCu?: true } = {}) {
   const conn = db();
   const c = loadCase(caseId);
+  if (c.tam) throw badRequest(CASE_TAM_CHUA_XONG);
   if (!o.gvCu && !canCloseCase(p, c)) {
     throw forbidden('Chỉ Head, giáo viên dạy đúng môn của Case, hoặc GVCN (Case Ý thức) mới hoàn thành được Case này.');
   }
@@ -1408,6 +1411,8 @@ function coTheSuaCase(p: Principal, c: any): boolean {
 }
 /** `coTheSuaCase` không xét trạng thái — N37: người xoá được Case (cả Case đã hoàn thành). */
 function nguoiSuaCase(p: Principal, c: any): boolean {
+  /* N271 b: Case tạm — chỉ GV đúng kỹ năng lớp em đang học, người phụ trách, QL theo phạm vi (không người báo / GVCN không kỹ năng). */
+  if (c.tam) return suaDuocCase(p, c);
   /* GV-CU-BO-TRO + N48: quyền xem TẠM (người dạy bổ trợ, GV lớp cũ) không mở lại quyền sửa Case mình từng báo — chỉ xem quyền xem thật. */
   const xem = can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id });
   return suaDuocCase(p, c) || (xem && c.reported_by === p.userId)
@@ -1821,6 +1826,10 @@ export function xoaCase(p: Principal, caseId: number): { ok: true; thungRacId: n
  */
 export function xoaCaseThieuMoTa(caseId: number): number {
   return xoaCaseTrongTx(null, loadCase(caseId), 'case.don_thieu_mo_ta').thungRacId;
+}
+/** N271 f: hết SOS khi còn tạm, Case chưa có PA — Case vào Thùng rác (Khôi phục được), không xoá hẳn. Trong tx của nơi gọi. */
+export function boCaseTamVaoThungRac(caseId: number): number {
+  return xoaCaseTrongTx(null, loadCase(caseId), 'case.bo_tam').thungRacId;
 }
 /** Phần xoá của `xoaCase` (trong tx của nơi gọi — `xoaCase`, hộp duyệt, dọn hệ thống `xoaCaseThieuMoTa`: `p` null). */
 function xoaCaseTrongTx(p: Principal | null, c: any, action = 'case.delete'): { ok: true; thungRacId: number } {
@@ -2399,6 +2408,7 @@ export function setDisposition(p: Principal, caseId: number, input: {
   const metrics = normalizeMetrics(input.metrics);
 
   if (closing) {
+    if (c.tam) throw badRequest(CASE_TAM_CHUA_XONG);
     if (!canCloseCase(p, c)) {
       throw forbidden('Chỉ Head, giáo viên dạy đúng môn của Case, hoặc GVCN (Case Ý thức) mới hoàn thành được Case này.');
     }
@@ -2987,7 +2997,7 @@ export function caseDetail(p: Principal, caseId: number) {
       canEdit: suaDuocCase(p, c),
       /** OV-12c: nút / panel "Xác nhận Case" Progress (GVCN lớp đang học làm được dù không dạy môn). */
       coTheXacNhanCase: sosSt.fromSos && !sosSt.laMt && !sosSt.hasCause && coTheXacNhanCase(p, caseId),
-      canClose: canCloseCase(p, c),
+      canClose: !c.tam && canCloseCase(p, c),
       canApprove: quanLyCase,
       /** OV-13a (C): menu ⋯ PA "Kết thúc PA" cho PA theo quy chế đang chạy — GVCN lớp đang học · Quản lý. */
       coTheKetThucPa: quyenKetThuc,
@@ -3040,7 +3050,7 @@ export type CaseFilters = {
    * không ai nhìn một danh sách ngắn rồi tưởng lịch sử đã mất.
    */
   cycleId?: number | null;
-  /** OV-13a: kèm Case tạm — CHỈ panel một em (hồ sơ HV đọc đường riêng). Mặc định không: Case tạm không vào danh sách / số đếm nào (`CASE_THAT`). */
+  /** OV-13a + N271 a: kèm Case tạm — panel một em, bảng HV hồ sơ lớp. Mặc định không: Case tạm không vào danh sách / số đếm nào (`CASE_THAT`). */
   kemTam?: boolean;
 };
 
@@ -3857,7 +3867,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
            * gỡ, nên thẻ tự nói: người xem có chốt được không, và còn gì đang chặn. Lấy đúng
            * hai hàm mà nút "Hoàn thành Case" ở trang riêng vẫn hỏi — không phép tính thứ hai.
            */
-          canClose: canCloseCase(p, { class_id: lopDangHoc, student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),
+          canClose: !c.tam && canCloseCase(p, { class_id: lopDangHoc, student_id: studentId, topic: c.topic, owner_user_id: c.owner_user_id }),
           closeBlockers: c.status === 'done' ? [] : closeBlockers(c.id),
           /* Đủ thứ để vẽ MỘT THẺ CASE mà không phải gọi thêm một đường nữa (mục 1 · 2). */
           ...caseCardOf(p, c.id, { ...c, class_id: lopCase(c), eff_student_id: studentId }, soBangChung, boTroMap.get(c.id) ?? null, xinYKienCua, giuKq, sosCua),
