@@ -10441,6 +10441,9 @@ await runPrN273aTests({ check, assert, conn, P, classId, TODAY } as any);
 /* N272 (PR-52): 10 lỗi N1 a1–a10 — web (soi mã + nháp đổi khoá) · việc tay Mở lại; a5 a8 a9 ở prHoanTacXn. */
 const { runPrN272Tests } = bocTep('prN272', await import('./prN272.tests.ts'));
 await runPrN272Tests({ check, assert, conn, P, TODAY, addDays } as any);
+/* PR-54 (N273 c14 · 23 · 24): vi phạm HV chuyển lớp về GVCN mới · Hoàn tác Khôi phục + tin GVCN · báo cáo PH bỏ đợt sau kết thúc · Lớp của tôi có lớp cũ. */
+const { runPrN273bTests } = bocTep('prN273b', await import('./prN273b.tests.ts'));
+await runPrN273bTests({ check, assert, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

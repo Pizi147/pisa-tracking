@@ -86,7 +86,7 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
     assert(!giuQuanYThuc(p(A), sid, A), 'A mất vai → không (Head làm thay)');
   }));
 
-  check('Ý thức: vi phạm được yêu cầu xử lý ở lớp X, em chuyển sang Y trước hạn → việc Xử lý vi phạm ở GVCN X (A), không GVCN Y (B)', thu('2026-11-25', () => {
+  check('Ý thức (N273 c14 thay A3 cho việc vi phạm): vi phạm được yêu cầu xử lý ở lớp X, em chuyển sang Y trước hạn → việc Xử lý vi phạm về GVCN Y (B), không GVCN X (A)', thu('2026-11-25', () => {
     gvcn(A, X); gvcn(B, Y);
     const sid = em();
     conn.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, yeu_cau_xu_ly, created_at)
@@ -95,14 +95,14 @@ export async function runPrN219A3Tests(t: { check: any; assert: any; conn: any; 
     const ems = trangThaiYThuc([sid], '2026-11-25');
     const e = ems.get(sid)!;
     assert(e.soBatBuoc > 0 && e.gocXl === X, `có việc Xử lý vi phạm, lớp gốc X: ${e.soBatBuoc} ${e.gocXl}`);
-    assert(nguoiGiuYThuc(ems, '2026-11-25').get(`x:${sid}`) === A, `người giữ A: ${nguoiGiuYThuc(ems, '2026-11-25').get(`x:${sid}`)}`);
-    /* PR-35 RC05 (U8-G1 · H1): panel "Phụ trách" = người giữ của dòng Công việc (cùng `nguoiGiuYThuc`), cho mọi người mở — không GVCN lớp mới. */
+    assert(!nguoiGiuYThuc(ems, '2026-11-25').has(`x:${sid}`), `không khoá người lớp gốc: ${nguoiGiuYThuc(ems, '2026-11-25').get(`x:${sid}`)}`);
+    /* PR-35 RC05 (U8-G1 · H1): panel "Phụ trách" = người giữ của dòng Công việc (cùng `nguoiGiuYThuc`), cho mọi người mở — N273 c14: GVCN lớp mới. */
     for (const u of [A, B]) {
       const k = xemGiaoViec(p(u), 'xu_ly', sid);
-      assert(k.phuTrach.length === 1 && k.phuTrach[0].id === A, `user ${u} mở panel → Phụ trách A (${A}): ${JSON.stringify(k.phuTrach)}`);
-      /* Bấm thử PR-35: khối Tuyến cùng người (bước "Xử lý vi phạm" = A, không GVCN lớp mới). */
+      assert(k.phuTrach.length === 1 && k.phuTrach[0].id === B, `user ${u} mở panel → Phụ trách B (${B}): ${JSON.stringify(k.phuTrach)}`);
+      /* Bấm thử PR-35: khối Tuyến cùng người (bước "Xử lý vi phạm" = B, GVCN lớp mới). */
       const b = tuyenCuaViec(p(u), 'xu_ly', sid)?.buoc.find((x) => x.khoa === 'xu_ly');
-      assert(!!b && b.laToi === (u === A) && !!b.nguoi, `user ${u} · Tuyến bước Xử lý = A (${A}), không B: ${JSON.stringify(b)}`);
+      assert(!!b && b.laToi === (u === B) && !!b.nguoi, `user ${u} · Tuyến bước Xử lý = B (${B}), không A: ${JSON.stringify(b)}`);
     }
   }));
 

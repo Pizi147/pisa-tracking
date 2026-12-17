@@ -259,19 +259,18 @@ export type ViPhamVao = {
 };
 /** `mocLop` = max(ngày vào lớp đang học, ngày Quay lại học) — hạn đặt lại từ đây (M-08). `tamDung`: em đang Tạm dừng (T65).
  *  N246: `dangDi` — em có lần xử lý đang đi (N184): vi phạm chờ quyết gộp vào lần đó, không hạn · `xongGanNhat` — ngày lần xử lý xong gần nhất (hạn chờ quyết không trước ngày này). */
-export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean; dangDi?: boolean; xongGanNhat?: string | null;
-  /** N269 ⑩ (chủ SP 18/12): em vào lớp đang học bằng chuyển lớp cuối khoá — `vao` ngày vào lớp, `mocCu` mốc khi chưa vào lớp (Quay lại học). */ cuoiKhoa?: { vao: string; mocCu: string | null } | null };
-/** N269 ⑩: hạn theo mốc lớp — chuyển lớp cuối khoá: hạn tính như chưa vào lớp mới còn tới ngày vào lớp (việc GVCN cũ giữ) thì giữ; đã quá trước đó thì tính lại từ ngày vào lớp. */
-const giuHanCu = (n: NguCanhHan, tinh: (mocLop: string | null) => string): string => {
-  if (!n.cuoiKhoa) return tinh(n.mocLop);
-  const cu = tinh(n.cuoiKhoa.mocCu);
-  return cu >= n.cuoiKhoa.vao ? cu : tinh(n.mocLop);
-};
+/** N273 c14 (chủ SP 18/12, thay N269 ⑩): em chuyển lớp (mọi kiểu, cả cuối khoá) → hạn tính lại từ ngày vào lớp mới, việc về GVCN mới. */
+export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean; dangDi?: boolean; xongGanNhat?: string | null };
 
 const DONG_VP: ReadonlySet<string> = new Set(['done', 'cho_duyet', 'da_duyet']);
 /** Vi phạm "đã đóng bằng xử lý": nằm trong một lần xử lý xong, đang chờ QL, hoặc đã duyệt. Từ chối / nháp không tính. */
 const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinhCu'>) => !!v.vuotLuat || !!v.dungLuuTru || !!v.loTrinhCu || v.xuLy.some((x) => DONG_VP.has(x.status));
 const maxNgay = (...ds: (string | null | undefined)[]) => ds.filter((d): d is string => !!d).map((d) => d.slice(0, 10)).sort().pop() ?? null;
+/** Hạn "Đã thực hiện" của lần Head đã duyệt: từ ngày duyệt; N273 c14 — em vào lớp đang học SAU ngày duyệt (chuyển lớp) → tính lại từ ngày vào lớp. */
+export const hanThucHienTuMoc = (quyetLuc: string, mocLop: string | null): string => {
+  const moc = maxNgay(quyetLuc, mocLop)!;
+  return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
+};
 const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den.slice(0, 10)}T00:00:00Z`) - Date.parse(`${tu.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
 /**
@@ -356,7 +355,7 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
   if (v.xuLy.some((x) => x.status === 'cho_duyet')) return { t: 'cho_duyet', nhan: t('Chờ Head duyệt'), han: null, quaHanNgay: null, lyDoQuaHan: null };
   const duyet = v.xuLy.find((x) => x.status === 'da_duyet');
   if (duyet) {
-    const han = duyet.quyetLuc && !n.tamDung ? hanTheoNgay(duyet.quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', duyet.quyetLuc.slice(0, 10)).ngay) : null;
+    const han = duyet.quyetLuc && !n.tamDung ? hanThucHienTuMoc(duyet.quyetLuc, n.mocLop) : null;
     return {
       t: 'cho_duyet', nhan: t('Đã duyệt · chờ thực hiện'), han,
       quaHanNgay: han && n.homNay > han ? ngayCach(han, n.homNay) : null, lyDoQuaHan: null,
@@ -372,14 +371,16 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
 /** N246: hạn chờ GVCN quyết (null = không hạn: Tạm dừng / có lần đang đi). */
 function hanChoQuyet(v: ViPhamVao, n: NguCanhHan): string | null {
   if (n.tamDung || n.dangDi) return null;
-  return giuHanCu(n, (ml) => { const moc = maxNgay(v.reportedOn, v.khoiPhuc, ml, n.xongGanNhat)!; return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay); });
+  const moc = maxNgay(v.reportedOn, v.khoiPhuc, n.mocLop, n.xongGanNhat)!;
+  return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
 }
 /** Vi phạm chưa đóng: bắt buộc (hạn / quá hạn) · Không xử lý · Chờ GVCN quyết. `cho`: chưa ghi nhận (hạn chờ quyết còn tính). */
 function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
-    const hanBb = giuHanCu(n, (ml) => { const moc = maxNgay(batBuoc, ml)!; return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay); });   // QTV2-HAN
+    const mocBb = maxNgay(batBuoc, n.mocLop)!;
+    const hanBb = hanTheoNgay(mocBb, hanTai('xu_ly_vi_pham', mocBb).ngay);   // QTV2-HAN
     const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
     const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi
     if (n.homNay > han) {

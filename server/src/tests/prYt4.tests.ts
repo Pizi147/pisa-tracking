@@ -656,12 +656,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     xoaNho();
     const pCu = loadPrincipal(gvcn.userId);
     const hs = xuLy.yThucHocVien(pCu, s2);
-    assert(hs.canManage && !hs.coTheKhai && hs.gvcn === gvcn.fullName, `RC03 (a): panel của người giữ việc có nút, "Người xử lý" = người giữ: ${JSON.stringify([hs.canManage, hs.coTheKhai, hs.gvcn])}`);
-    assert(viecYtCu(pCu, s2)?.mine, 'việc nằm ở GVCN lớp gốc');
-    /* PTA (PR-33): người giữ việc không có quyền gốc → không có nút Xác nhận / sửa cấp bậc (cờ máy chủ tắt) và máy chủ trả 403 — giao diện đi cùng quyền. */
-    assert(!hs.coTheKhai && !hs.canSuaKhai, `người giữ việc: không cờ khai / sửa khai ${JSON.stringify([hs.coTheKhai, hs.canSuaKhai])}`);
-    assert(loiCua(() => xuLy.khaiBac(pCu, s2, { bac: 1, thang: '2026-08' })).status === 403, 'người giữ việc khai bậc → 403');
-    assert(xl(pCu, s2, [v2]).kind === 'report_1', 'N219 A3: GVCN lớp gốc giữ việc chờ quyết, làm được');
+    /* N273 c14 (chủ SP 18/12, thay N219 A3 cho việc vi phạm): em chuyển lớp → việc chờ quyết về GVCN lớp mới; GVCN cũ hết quyền. */
+    assert(!hs.canManage, `GVCN cũ: panel không nút ${JSON.stringify([hs.canManage, hs.gvcn])}`);
+    assert(!viecYtCu(pCu, s2)?.mine && viecYtCu(moi.gvcn, s2)?.mine, 'việc nằm ở GVCN lớp mới');
+    assert(loiCua(() => xl(pCu, s2, [v2])).status === 403 && xl(moi.gvcn, s2, [v2]).kind === 'report_1', 'GVCN cũ 403, GVCN mới làm được');
   });
   check('YT4 (4) · Khai bậc 2 (H5) → lần kế WL 1; thang có hai bậc "khai"; khai lần hai 400', () => {
     const sid = hv();

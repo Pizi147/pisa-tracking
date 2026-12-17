@@ -68,6 +68,20 @@ export class GhiDao {
     }
     this.muc = this.muc.filter((m) => m.truoc.length);
   }
+  /** PR-54 (N273 23): chụp rộng thao tác vừa sửa vừa xoá (gọi SAU thao tác) — dòng "sửa" đã mất thành "xoá" (đảo chèn lại, sau cùng); dòng "xoá" còn nguyên thì bỏ. */
+  xoaThat(): void {
+    const mat: Muc[] = [], tao = rowidTao(this.muc);
+    for (const m of this.muc) {
+      if (m.k === 'tao') continue;
+      const co = docTheoRowid(this.conn, m.bang, m.truoc.map((d) => d.__r));
+      /* rowid đang có mà là dòng thao tác vừa TẠO (SQLite dùng lại rowid vừa xoá) → dòng cũ vẫn là đã mất. */
+      const con = (d: Dong) => co.has(d.__r) && !tao.has(`${m.bang}:${d.__r}`);
+      if (m.k === 'xoa') { m.truoc = m.truoc.filter((d) => !con(d)); continue; }
+      const het = m.truoc.filter((d) => !con(d));
+      if (het.length) { m.truoc = m.truoc.filter(con); mat.push({ k: 'xoa', bang: m.bang, truoc: het, sau: [] }); }
+    }
+    this.muc = [...mat, ...this.muc].filter((m) => m.truoc.length);
+  }
   /** Có ghi gì không (thao tác không đổi dòng nào thì khỏi lưu). */
   get rong() { return !this.muc.length; }
 }

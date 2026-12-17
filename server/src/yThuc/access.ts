@@ -181,7 +181,8 @@ export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: numb
   const tao = m.created_by === p.userId && (m.status === 'nhap'
     || !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId));
   return ((giaoDth || tao) && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
-    || (m.id != null && m.status !== 'nhap' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));   // PR-48 ①
+    /* PR-48 ①: lần đã đóng (xong / thu hồi…) ở lại người giữ đợt. N273 c14: lần CHỜ "Đã thực hiện" đi theo `nguoiGiuYThuc` (`giuThucHienLucHan`) — em chuyển lớp → GVCN mới, không mở thêm cho GVCN cũ. */
+    || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));
 }
 
 /**
