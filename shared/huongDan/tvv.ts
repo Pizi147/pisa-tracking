@@ -114,7 +114,7 @@ export const VIEC_TVV: ViecHd[] = [
     id: 'dang-theo-doi', ten: 'Xem việc đang theo dõi', nhom: 'khac', tab: 'theo-doi',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV },
     buoc: ['Mở <b>Công việc</b> › tab <b>Đang theo dõi</b>: việc bạn được thêm vào <b>Theo dõi</b>; bấm dòng xem, chỉ xem.',
-      'Chuông, tab <b>Đang theo dõi</b>: tin khi việc đổi người, đổi hạn, có bình luận, xong.'],
+      'Chuông, tab <b>Đang theo dõi</b>: tin khi việc xong, dừng, quá hạn.'],
     tuKhac: ['theo dõi', 'follow', 'followed', 'watching'],
   },
   {

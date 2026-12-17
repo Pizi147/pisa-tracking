@@ -5,7 +5,6 @@ export const EN_HD3_KHUNG = {
   'Trường hợp': 'Situations',
   'Thẻ việc': 'Task cards',
   'Có gì mới': "What's new",
-  '· {n} thay đổi': (b: { n?: string | number }) => `· ${b.n} change${Number(b.n) === 1 ? '' : 's'}`,
   '‹ Việc khác ở tab này': '‹ Other tasks on this tab',
   '‹ Việc khác ở màn này': '‹ Other tasks on this page',
   'Việc <b>{viec}</b> chưa có thẻ riêng. Việc khác ở đây:': 'Task <b>{viec}</b> has no card yet. Other tasks here:',

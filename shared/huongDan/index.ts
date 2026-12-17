@@ -181,11 +181,11 @@ export function theCuaViec(vaiXem: VaiHd, ma: string, mine: boolean): { the: Vie
   return null;
 }
 
-/** "Có gì mới" của phiên bản `PHIEN_BAN_HD` — ≤ 5 dòng, chung mọi vai; `the` = id thẻ mở khi bấm (không có: dòng chữ). */
+/** "Có gì mới" của phiên bản `PHIEN_BAN_HD` — ≤ 5 dòng, mỗi dòng ≤ ~8 từ, một ý (chủ SP 17/12), chung mọi vai; `the` = id thẻ mở khi bấm (không có: dòng chữ). */
 export const CO_GI_MOI: { chu: Khoa; the?: string }[] = [
-  { chu: 'Mọi vai giao việc: <b>+ Giao việc</b> ở Công việc (hạn, <b>Lặp lại</b>, <b>+ Việc con</b>); người làm <b>Đề nghị hạn mới</b>.', the: 'giao-viec' },
-  { chu: 'Panel việc một khung: việc đã xong vẫn đủ nội dung, <b>Mở lại</b> được; hỏi nhau ở <b>Bình luận</b>.' },
-  { chu: 'Chuông có tab <b>Đang theo dõi</b> · <b>Đã đánh dấu</b>; số trên tab trình duyệt là tin chưa đọc.', the: 'xem-chuong' },
-  { chu: 'Công việc luôn có <b>Trạng thái</b> (xem cả việc đã hoàn thành) và <b>Lưu trữ ›</b>.' },
-  { chu: 'Vi phạm: GVCN có việc <b>Xử lý vi phạm</b> từng HV, không cần xử lý thì <b>Chỉ ghi nhận</b>; HV tạm dừng thì Case vào Thùng rác.' },
+  { chu: 'Giao việc ở mọi vai', the: 'giao-viec' },
+  { chu: 'Việc đã xong vẫn mở lại được' },
+  { chu: 'Chuông: 3 tab, bấm là mở việc', the: 'xem-chuong' },
+  { chu: 'Lọc việc theo Trạng thái' },
+  { chu: 'Vi phạm: thêm Chỉ ghi nhận' },
 ];
