@@ -197,6 +197,8 @@ export async function runSosV3Tests(t: YThucTestKit) {
   const preTDatabase = () => {
     const m = new SqliteDb(':memory:');
     m.exec(SCHEMA);
+    /* N273 PR-57: view + trigger việc chính SOS đọc sos_coordination_actions — DB trước PR-T không có (migrate N273 chạy sau). */
+    for (const r of m.prepare(`SELECT type, name FROM sqlite_master WHERE name = 'v_sos_cha_dem' OR name LIKE 'trg_sos_cha_%'`).all() as any[]) m.exec(`DROP ${r.type.toUpperCase()} ${r.name}`);
     m.exec(`
       DROP TABLE sos_coordination_actions;
       DROP INDEX idx_iv_cho_xac_nhan;   -- TURSO-1211: chỉ mục sau PR-T, điều kiện có cột preset / confirmed_at

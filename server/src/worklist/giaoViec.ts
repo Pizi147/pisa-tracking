@@ -1726,7 +1726,7 @@ function viPhamCuaViec(p: Principal, loai: LoaiGiao, v: Viec): KhoiGiaoViec['viP
 // ---------------------------------------------------------------- Meeting CX / GĐCN: hai phần độc lập (B2)
 
 /**
- * TRONG tx (phoiHop `dongBoViecTvv`): hành động Meeting CX sang Xong → phần Xếp lịch họp (N206 Q2: Kết quả meeting sinh khi Xếp lịch xong — `sinhKetQuaMeeting`) + người theo dõi mặc định
+ * TRONG tx (phoiHop `dongBoViecTvv`): dòng Meeting CX sinh / hồi → hai phần Xếp lịch họp + Kết quả meeting CÙNG LÚC (N273 c4) + người theo dõi mặc định
  * (TVV của em · GVCN · Head — trừ người theo luật của chính phần đó) cho ba phần (kể cả việc Trao đổi với PH sau Meeting của TVV, `baoPhId`, khi cấu hình có bước TVV).
  * Phần hệ thống đã đóng (đưa lại Cần xử lý) → mở lại. Chạy lặp không đổi.
  */
@@ -1734,10 +1734,12 @@ export function moPhanMeeting(phoiHopId: number, studentId: number, baoPhId: num
   const luc = nowNghiepVu();   // N91: mốc hạn phần (lúc lên SOS) theo ngày nghiệp vụ — như `sos_coordination_actions.created_at`
   const em = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id FROM students s WHERE s.id = ?`).get(studentId) as any;
   const branchId: number | null = em?.branch_id ?? null;
-  const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'xep_lich', ?, 'mo', ?)
+  /* N273 c4 (thay N206 Q2): Xếp lịch họp + Kết quả meeting sinh CÙNG LÚC (không chờ nhau). */
+  const vuaChen = db().prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?1, 'xep_lich', ?2, 'mo', ?3), (?1, 'ket_qua', ?2, 'mo', ?3)
       ON CONFLICT(phoi_hop_id, phan) DO NOTHING RETURNING id, phan`).all(phoiHopId, branchId, luc) as { id: number; phan: string }[];
-  /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận + theo dõi theo LÔ (không mở lại / tự xong). */
-  if (vuaChen.length) { sinhPhanMeetingMoi(vuaChen, studentId, branchId); return; }
+  if (vuaChen.length) sinhPhanMeetingMoi(vuaChen, studentId, branchId);
+  /* N91 (PTA 30/11 — lên SOS trong request lưu điểm): Meeting chưa có phần nào → người nhận theo LÔ (không mở lại / tự xong). */
+  if (vuaChen.length === 2) return;
   const moLai = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo', branch_id = ?, tao_luc = MAX(tao_luc, ?) WHERE phoi_hop_id = ? AND trang_thai = 'bo' RETURNING id`).all(branchId, luc, phoiHopId) as { id: number }[];   // mở lại: chi nhánh hiện tại
   /* VAI-0 (N74): phần mới / mở lại chốt MỘT người nhận (lúc sinh) — ít việc mở nhất trong nhóm, không đổi khi người mới vào chi nhánh. */
   const canChot = db().prepare(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo' AND (nguoi_luat IS NULL OR id IN (SELECT value FROM json_each(?)))`)

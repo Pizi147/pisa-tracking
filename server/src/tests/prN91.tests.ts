@@ -57,11 +57,11 @@ export async function runPrN91Tests(t: any) {
     const tvv = get('SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ?', l.tf.id);
     assert(tvv?.trang_thai === 'mo', `TVV chưa có việc / chưa mở: ${JSON.stringify(tvv)}`);
     const phan = all('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', l.cx.id);
-    assert(phan.length === 1 && phan[0].phan === 'xep_lich' && phan[0].trang_thai === 'mo', `phần Meeting (N206 Q2: Kết quả sinh khi Xếp lịch xong): ${JSON.stringify(phan)}`);
+    assert(phan.map((r) => `${r.phan}:${r.trang_thai}`).join() === 'ket_qua:mo,xep_lich:mo', `phần Meeting (N273 c4: hai phần cùng lúc): ${JSON.stringify(phan)}`);
     const sos = d.ngayTheoGioVN(l.gm.created_at);
     assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.addDaysIso(sos, d.HAN_SOS_CON_NGAY - 1), 'GVCN meeting: hạn 5 ngày tính cả ngày lên SOS (PR-B)');
     const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
-    assert(!b.some((x: any) => x.trangThai === 'cho' && x.chiTiet !== 'chờ xếp lịch họp'), `Tuyến còn bước ○ chờ GVCN (N206 Q2: Kết quả chờ xếp lịch là đúng): ${JSON.stringify(b.filter((x: any) => x.trangThai === 'cho').map((x: any) => x.ten))}`);
+    assert(!b.some((x: any) => x.trangThai === 'cho'), `Tuyến còn bước ○ chờ (N273 c4): ${JSON.stringify(b.filter((x: any) => x.trangThai === 'cho').map((x: any) => x.ten))}`);
     const bpxl = items(P.admin, { nguoi: 'tat-ca' }).some((i) => i.group === 'meeting_xep_lich' && i.phoiHopId === l.cx.id);
     assert(bpxl, 'Xếp lịch họp chưa ở Công việc khi GVCN chưa xác nhận');
   }));
@@ -141,7 +141,7 @@ export async function runPrN91Tests(t: any) {
     conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ? WHERE phoi_hop_id = ?`).run(new Date().toISOString(), l.cx.id);
     xoaNho();
     const c = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).cha;
-    assert(c.trangThai === 'tu_xong' && c.lichSu.some((x: any) => x.truong === 'tu_xong'), `tự xong: ${JSON.stringify(c)}`);
+    assert(c.trangThai === 'tu_xong' && c.lichSu.some((x: any) => x.truong === 'tu_xong_con'), `tự xong (N273 c2: dòng dữ liệu + lịch sử "tu_xong_con"): ${JSON.stringify({ tt: c.trangThai, ls: c.lichSu, dem: get('SELECT * FROM v_sos_cha_dem WHERE attempt_id = ?', l.id), cha: get('SELECT * FROM viec_sos_cha WHERE attempt_id = ?', l.id) })}`);
     assert(!coCha(), 'việc chính đã tự xong mà còn dòng');
   }));
 
@@ -286,9 +286,9 @@ export async function runPrN91Tests(t: any) {
     const a: string[] = [];
     migratePrN91(conn, a);
     const dem = () => [get('SELECT COUNT(*) n FROM meeting_phan WHERE phoi_hop_id = ?', l.cx.id).n, get(`SELECT COUNT(*) n FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, l.tf.id).n];
-    assert(JSON.stringify(dem()) === '[1,1]', `sau migrate (N206 Q2: chỉ Xếp lịch): ${JSON.stringify(dem())} · ${a.join(' | ')}`);
+    assert(JSON.stringify(dem()) === '[2,1]', `sau migrate (N273 c4: hai phần Meeting): ${JSON.stringify(dem())} · ${a.join(' | ')}`);
     migratePrN91(conn, []);
-    assert(JSON.stringify(dem()) === '[1,1]', 'chạy lại nhân đôi');
+    assert(JSON.stringify(dem()) === '[2,1]', 'chạy lại nhân đôi');
   }));
 
   await checkAsync('N91-8 (rà #2387) · migrate prN91 trên DB có bảng mà KHÔNG lượt SOS nào → vẫn đặt khoá KHOA_N91 (lần sau không đặt hạn ngầm cho việc chờ mới); chạy lại không đổi', async () => {

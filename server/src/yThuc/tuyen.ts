@@ -15,7 +15,7 @@ import { db } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, buocTvvViec, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
+  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
@@ -421,7 +421,6 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
 
 const THU_TU_VIEC = (kind: string) => (laMeetingCx(kind) ? 100 : Math.max(0, (COORDINATION_KINDS as readonly string[]).indexOf(kind)));
 /** Bước TVV của Meeting CHƯA xác nhận (bước tương lai) — cùng luật `phoiHop.ts dongBoViecTvv` (BAOPH-0 C8): cấu hình mốc có bước TVV và lượt không có Trao đổi gia đình. */
-const coBaoPhSau = (x: any, luot: any[]) => !!buocTvvViec(x) && !(laMeetingCx(x.kind) && luot.some((y) => y.kind === 'talk_family' && y.status !== 'removed'));
 
 function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
@@ -473,11 +472,6 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null, dn: !!x.dn_bo })) t.buoc.push({ ...b, cungLuc: song });
         continue;
       }
-      /* N206 Q7: Kết quả Progress chưa có việc TVV = chờ GV viết xong Báo cáo PH của HV → bước ○ của TVV (không phải việc GVCN). */
-      if (x.kind === 'bao_ph_tvv' && x.status === 'pending' && r0.a_kind === 'progress') {
-        t.buoc.push({ ...baoPhCho(t, { khoa, ten: tenBp, sau: 'sau Báo cáo PH của HV', tvvTen: r0.tvv_ten ?? null }), cungLuc: song });
-        continue;
-      }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const tenB = coVai(ten, (giuGvcn(x) as { vaiTen?: string }).vaiTen, true);   // CV-M1 (PTA 02/12): tên do Quản trị đặt — thêm vai người giữ
@@ -506,9 +500,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         if (bp && bp.bo === 'system_gop_trao_doi' && !((bp.lan ?? []) as any[]).some((l) => l?.id != null)) return;
         /* N164 ①: Meeting không còn bước khung → bước của nó không thụt dưới khung (`cha`), cùng lúc với việc con khác. */
         const chaB = laMeetingCx(x.kind) ? null : khoa, cl = laMeetingCx(x.kind) && song;
+        /* N273 c4: việc TVV sinh cùng dòng phối hợp — không còn bước ○ "sau kết quả họp / chờ GVCN xác nhận". */
         if (bp) t.buoc.push(...buocBaoPh(t, bp, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH', cha: chaB, tvvTen }).map((b) => ({ ...b, cungLuc: cl })));
-        else if (x.status === 'pending' && coBaoPhSau(x, luot)) t.buoc.push({ ...baoPhCho(t, { khoa: `${khoa}:bp`, ten: 'Trao đổi với PH',
-          sau: laMeetingCx(x.kind) ? 'sau kết quả họp' : 'chờ GVCN xác nhận', cha: chaB, tvvTen }), cungLuc: cl });
       };
       if (!laMeetingCx(x.kind)) { baoPh(); continue; }
       /* Meeting CX / GĐCN (N58 sửa C8): Xếp lịch họp → (Trao đổi với PH cũ nếu có) → Kết quả meeting — bước cuối, dưới cùng. */
@@ -533,12 +526,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         const kp = `${khoa}:${ph}`;
         const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
         const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
-        if (!r) {
-          /* N206 Q2: Kết quả meeting sinh khi Xếp lịch họp xong — trước đó ○ "chờ xếp lịch họp". */
-          const xl = ph === 'ket_qua' ? phan.find((y) => y.phan === 'xep_lich' && y.tt !== 'bo') : null;
-          if (xl || x.status === 'pending') t.buoc.push(buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: xl ? 'chờ xếp lịch họp' : 'chờ GVCN xác nhận', ...giu, cungLuc: song }));
-          continue;
-        }
+        if (!r) continue;   // N273 c4: hai phần sinh cùng lúc với dòng Meeting — không còn bước ○
         const vm: ViecBuoc = { loai: 'meeting', id: r.id };
         t.buoc.push(r.tt === 'mo'
           ? buoc({ khoa: kp, ten: tenP, trangThai: x.dn_bo ? 'tam_dung' : 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giu, han: x.dn_bo ? null : r.hanChon ?? hanPhanMeeting(ph, ngayMt(r)), cungLuc: song, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng

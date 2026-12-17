@@ -1805,21 +1805,24 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* N91: việc chính "SOS · {HV}" của người giữ (GVCN; lớp không GVCN: MỘT Head); việc con của người giữ lồng trong `con`.
      N206 Q3 (chủ SP 11/12): người giữ hết việc con → việc chính RỜI danh sách đang làm, chỉ ở Đang theo dõi (như khung Chuyển lớp N204 H1) — badge không +1. */
   const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
-  const dsCha = dongChaCongViec(lopPhoiHop, true);   // N219 A3: + lớp cũ của tôi (30 ngày) — chỉ lượt tôi còn giữ (`nguoiGiuCha`)
+  /* N273 c19: lượt Head giao tôi phụ trách việc chính (lớp không thuộc tôi) — một câu trên bảng nhỏ. */
+  const lopGiaoCha = !co('phoi_hop_sos') || tatCa ? [] : (db().prepare(`SELECT DISTINCT a.class_id AS c FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id
+      WHERE vc.phu_trach_id = ? AND vc.xong_luc IS NULL AND a.class_id IS NOT NULL`).all(p.userId) as { c: number }[]).map((r) => r.c);
+  const dsCha = dongChaCongViec(lopGiaoCha.length ? [...new Set([...lopPhoiHop, ...lopGiaoCha])] : lopPhoiHop, true);   // N219 A3: + lớp cũ của tôi (30 ngày) — chỉ lượt tôi còn giữ (`nguoiGiuCha`)
   const giuCha = nguoiGiuCha(dsCha.map((c) => ({ id: c.attemptId, sid: c.studentId, han: c.han, roi: c.roi, cnGoc: c.cnGoc })), today);   // N219 A3: em rời lớp của lượt
   for (const c of dsCha) {
     if (f.branchId && bangLop().get(c.classId)?.branchId !== f.branchId) continue;
     const goc = giuCha.get(c.attemptId);
-    if (goc == null && !c.dang) continue;   // lượt lớp cũ không ai giữ (thả) → việc chính ở lớp em đang học
-    const chu = goc ?? (tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : lopToiNay.has(c.classId) ? p.userId : null);   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
+    if (goc == null && !c.dang && c.phuTrachId == null) continue;   // lượt lớp cũ không ai giữ (thả) → việc chính ở lớp em đang học
+    const chu = c.phuTrachId ?? goc ?? (tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : lopToiNay.has(c.classId) ? p.userId : null);   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
     if (!chu || (!tatCa && chu !== p.userId)) continue;
     const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
-    if (!con.length) continue;   // N206 Q3 (gồm rà PTA (5), N83: việc con còn mở đều của GVCN cũ → GVCN mới không có dòng)
+    if (!con.length && c.phuTrachId == null) continue;   // N206 Q3 (gồm rà PTA (5), N83: việc con còn mở đều của GVCN cũ → GVCN mới không có dòng) · N273 c19: Head đã giao → vẫn là việc của người đó
     conTheoLuot.delete(c.attemptId);
     /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
     for (const x of con) items.push({ ...x, chaSos: c.attemptId });
     /* Tuyến quá hạn PR-B (spec 5.2): việc chính đỏ khi PHẦN GVCN quá hạn — theo việc con gấp nhất. */
-    const urgency = con[0].urgency;
+    const urgency = con[0]?.urgency ?? urgencyOf(c.han, today);
     items.push({
       key: `sos_cha:${c.attemptId}`, group: 'phoi_hop_sos', urgency,
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,

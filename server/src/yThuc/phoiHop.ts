@@ -24,6 +24,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { HOAT_DONG_O, baoTheoDoi, conHieuLuc, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
+import { khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -127,7 +128,7 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
   const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
   const now = nowIso();
   let added = 0, revived = 0, removed = 0;
-  const meetingMoi: number[] = [];   // N91: Meeting CX vừa thêm / hồi → hai phần sinh ngay (không chạy lại mỗi lần lưu điểm)
+  const meetingMoi: number[] = [];   // N91 · N273 c4: dòng vừa thêm / hồi → mọi việc con (phần Meeting, việc TVV) sinh ngay (không chạy lại mỗi lần lưu điểm)
 
   /* N165 + N170: thi thật ≤ 21 ngày sau lúc SOS chốt → Meeting CX/GĐCN sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (GVCN Khôi phục = thêm tay). Câu đọc ngày thi chỉ
      chạy khi sắp THÊM dòng Meeting (0 câu cho lượt khác). */
@@ -147,7 +148,7 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
         )
         .run(attempt.id, attempt.student_id, kind, bo ? 'removed' : 'pending', bo ? LY_DO_THI_GAN : null, bo ? now : null, nowNghiepVu(), pbGhi(pb));   // mốc hạn Meeting CX theo ngày nghiệp vụ
       added += 1;
-      if (laMeetingCx(kind) && !bo) meetingMoi.push(Number(moi.lastInsertRowid));
+      if (!bo) meetingMoi.push(Number(moi.lastInsertRowid));
     } else if (row.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(row.remove_reason_code)) {
       conn
         .prepare(
@@ -157,7 +158,7 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
         )
         .run(now, nowNghiepVu(), row.id);
       revived += 1;
-      if (laMeetingCx(kind)) meetingMoi.push(row.id);
+      meetingMoi.push(row.id);
     }
   }
   for (const row of existing) {
@@ -174,8 +175,9 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
   }
   /* BAOPH-0 (N72 ⑤): Trao đổi gia đình → việc TVV sinh / đóng / mở lại theo dòng nguồn — chỉ khi lượt có loại việc này (0 câu cho lượt khác). */
   if (want.some(laViecTvvBaoPh) || existing.some((r) => laViecTvvBaoPh(r.kind))) dongBoViecTvvLuot([attempt.id]);
-  /* N91 (chủ SP 30/11): Meeting CX/GĐCN vừa thêm / hồi → hai phần (Xếp lịch họp · Kết quả meeting) sinh NGAY khi lên SOS, không chờ GVCN xác nhận. */
-  for (const id of meetingMoi) moPhanMeeting(id, attempt.student_id, null);
+  /* N91 · N273 c4: dòng vừa thêm / hồi → phần Meeting + việc TVV sinh NGAY khi lên SOS, không chờ GVCN xác nhận / Meeting xong. */
+  for (const id of meetingMoi) dongBoViecTvv(id, null);
+  if (!existing.length && added) khepLuotCu(attempt);   // N273 c9: lượt SOS mới mở → việc chính lượt cũ khép "Thay bởi MTn"
   if (added || revived || removed) {
     writeAudit({
       actorUserId: null, action: 'sos_coordination.sync', entityType: 'assessment_attempt', entityId: attempt.id,
@@ -619,41 +621,39 @@ export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' 
   }
 }
 
-function dongBoViecTvv(id: number, truoc: string): void {
+/**
+ * N273 c4 (chủ SP 18/12, tuyến không tuần tự — thay "việc TVV sinh khi GVCN xác nhận / Meeting xong"): TRONG tx, sau mọi lần một dòng phối hợp sinh / đổi trạng thái.
+ * Dòng còn hiệu lực (chờ hoặc xong) → việc TVV của bước TVV (cấu hình `buocTvv`) có ngay + hai phần Meeting; dòng bị bỏ → phần chưa xong và việc TVV còn mở "Đã bỏ" (hệ thống),
+ * khôi phục → mở lại. Việc đã xong giữ kết quả. Chạy lặp không đổi gì. `truoc` = trạng thái trước (null = dòng vừa sinh).
+ */
+export function dongBoViecTvv(id: number, truoc: string | null): void {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind)) return;
-  /* N91 (chủ SP 30/11): việc TVV Trao đổi gia đình không còn chờ GVCN xác nhận (sinh khi lên SOS) — xác nhận / Hoàn tác việc GVCN không đụng việc TVV. */
   const v = db().prepare('SELECT id, trang_thai, bo_ly_do FROM viec_bao_ph WHERE phoi_hop_id = ?').get(id) as { id: number; trang_thai: string; bo_ly_do: string | null } | undefined;
+  if (r.status === 'removed') {
+    dongPhanMeeting(id);
+    /* Rà PTA (5): không xoá dòng (id có thể bị dùng lại; chuông / bản ghi đảo còn trỏ id) — việc còn mở → "Đã bỏ" lý do hệ thống; việc đã xong / người dùng đã bỏ giữ nguyên. */
+    if (v?.trang_thai === 'mo') db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_luc = ? WHERE id = ?`).run(LY_DO_MEETING_MO_LAI, nowIso(), v.id);
+    return;
+  }
+  if (truoc === r.status) return;   // Rà PTA (4): "Sửa" việc đã xong (ngày, chữ) không sinh lại việc TVV / chuông
   /* CAU-HINH-CASE-SOS: bước TVV theo bản chụp của dòng (`pb_moc`); không có bước TVV → không sinh việc.
-     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Xếp lịch → Kết quả. */
+     BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Meeting. */
   const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND status != 'removed'`).get(r.attempt_id)
     ? null : buocTvvViec(r);
   const hanTvv = () => addDaysIso(demoToday(), (buoc?.hanNgay ?? HAN_MEETING_CX_NGAY) - 1);   // n ngày lịch = hôm nay + (n − 1), như Trao đổi với PH
-  if (r.status === 'done') {
-    /* Rà PTA (4): "Sửa" việc đã xong (ngày, chữ) không sinh lại việc TVV / chuông — chỉ lần chuyển sang Xong. */
-    if (truoc === 'done') return;
-    let bp: number | null = buoc ? v?.id ?? null : null;
-    if (buoc && !v) {
-      bp = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
-        .run(id, r.student_id, tenViec(r.kind, r.pb_moc ?? null), hanTvv(), nowIso()).lastInsertRowid);
-      chotLeadBaoPh([bp]);   // VAI-0 (N76b)
-    } else if (buoc && v && v.trang_thai === 'bo' && v.bo_ly_do === LY_DO_MEETING_MO_LAI) {
-      /* (10) mở lại = hạn mới từ hôm nay, bỏ hạn người dùng chọn của lần trước. */
-      db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL, han = ?, han_chon = NULL WHERE id = ?`)
-        .run(hanTvv(), v.id);
-    }
-    /* GV-1 (N58, B2): Meeting CX / GĐCN = ba phần độc lập — Xếp lịch họp (BPXL) + Kết quả meeting (CX) cạnh Trao đổi với PH của TVV (chỉ khi cấu hình có bước TVV);
-       hai phần sinh cả khi không có bước TVV. Người theo dõi mặc định; chạy lặp không đổi. */
-    if (laMeetingCx(r.kind)) moPhanMeeting(id, r.student_id, bp);
-    return;
+  let bp: number | null = buoc ? v?.id ?? null : null;
+  if (buoc && !v) {
+    bp = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
+      .run(id, r.student_id, tenViec(r.kind, r.pb_moc ?? null), hanTvv(), nowIso()).lastInsertRowid);
+    chotLeadBaoPh([bp]);   // VAI-0 (N76b)
+  } else if (buoc && v && v.trang_thai === 'bo' && v.bo_ly_do === LY_DO_MEETING_MO_LAI) {
+    /* (10) mở lại = hạn mới từ hôm nay, bỏ hạn người dùng chọn của lần trước. */
+    db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL, han = ?, han_chon = NULL WHERE id = ?`).run(hanTvv(), v.id);
   }
-  /* N91: phần Meeting không chờ GVCN — Hoàn tác / Đưa lại (về Cần xử lý) giữ phần; chỉ BỎ việc mới đóng phần; khôi phục từ bỏ → mở lại. */
-  if (r.status === 'removed') dongPhanMeeting(id);
-  else if (laMeetingCx(r.kind) && truoc === 'removed') moPhanMeeting(id, r.student_id, null);
-  /* Rà PTA (5): không xoá dòng (id có thể bị dùng lại; chuông / bản ghi đảo còn trỏ id) — việc còn mở → "Đã bỏ" lý do hệ thống; việc đã xong / người dùng đã bỏ giữ nguyên. */
-  if (v?.trang_thai === 'mo') {
-    db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_luc = ? WHERE id = ?`).run(LY_DO_MEETING_MO_LAI, nowIso(), v.id);
-  }
+  /* GV-1 (N58, B2) · N273 c4: Meeting CX / GĐCN = Xếp lịch họp (BPXL) + Kết quả meeting (CX) + Trao đổi với PH của TVV (khi cấu hình có bước TVV) — sinh cùng lúc. */
+  /* Lúc sinh / hồi dòng / sang Xong (chạy lặp không đổi); Đưa lại (Xong → Cần xử lý) giữ nguyên phần Meeting (N91). */
+  if (laMeetingCx(r.kind) && (truoc === null || truoc === 'removed' || r.status === 'done')) moPhanMeeting(id, r.student_id, bp);
 }
 
 /** Dựng các "lượt" (một lượt = một SOS Event) từ một tập việc phối hợp đã lọc quyền. */
@@ -973,7 +973,7 @@ function hoiThiGan(p: Principal, r: any): void {
       created_at = ?, updated_at = ? WHERE id = ? AND status = 'removed' AND remove_reason_code = ?`).run(nowNghiepVu(), nowIso(), r.id, LY_DO_THI_GAN).changes !== 1) {
     throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   }
-  moPhanMeeting(r.id, r.student_id, null);
+  dongBoViecTvv(r.id, 'removed');   // N273 c4: hai phần Meeting + việc TVV
   writeAudit({ actorUserId: p.userId, action: 'sos_coordination.reopen', entityType: 'sos_coordination_action', entityId: r.id, entityLabel: r.kind,
     before: { status: 'removed', removeReason: LY_DO_THI_GAN }, after: { status: 'pending' } });
 }
@@ -1010,7 +1010,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
       .run(attemptId, a.student_id, kind, name || null, nowNghiepVu());
     const newId = Number(info.lastInsertRowid);
     if (laViecTvvBaoPh(kind)) dongBoViecTvvLuot([attemptId], p.userId);   // BAOPH-0: GVCN thêm Trao đổi gia đình → việc TVV, GVCN theo dõi
-    if (laMeetingCx(kind)) moPhanMeeting(newId, a.student_id, null);   // N91: hai phần Meeting hiện ngay
+    dongBoViecTvv(newId, null);   // N91 · N273 c4: phần Meeting + việc TVV hiện ngay
     writeAudit({
       actorUserId: p.userId, action: 'sos_coordination.add', entityType: 'sos_coordination_action', entityId: newId,
       entityLabel: `MT${a.attempt_no} · ${name || COORDINATION_KIND_LABEL[kind as CoordinationKind]}`, after: { kind, name: name || null },

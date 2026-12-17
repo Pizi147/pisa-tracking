@@ -86,7 +86,7 @@ export async function runPrN170Tests(t: any) {
     const con = dong();
     assert(con.length === ds.length && con.every((x) => x.status === 'pending' && x.preset === 1 && ds.includes(x.kind)), `việc con: ${JSON.stringify(con.map((x) => [x.kind, x.status]))}`);
     assert(!con.some((x) => x.kind === 'chon_phoi_hop'), 'còn bước Chọn phối hợp');
-    assert(all("SELECT phan FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", meetingCx().id).map((r) => r.phan).join() === 'xep_lich', 'Meeting CX chưa có phần Xếp lịch (Kết quả sinh sau — N206 Q2)');
+    assert(all("SELECT phan FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", meetingCx().id).map((r) => r.phan).sort().join() === 'ket_qua,xep_lich', 'Meeting CX chưa đủ hai phần (N273 c4: cùng lúc)');
     assert(soViecSau() >= 2, `phần Xếp lịch + việc TVV: ${soViecSau()}`);
     assert(cha.chaCuaLuot([luot.id]).get(luot.id)?.trangThai === 'mo', 'việc chính chưa mở');
   }));
@@ -262,7 +262,7 @@ export async function runPrN170Tests(t: any) {
     ph.moLaiCoordination(gv, m.id);
     xoaNho();
     m = meetingCx();
-    assert(m.status === 'pending' && d.ngayTheoGioVN(m.created_at) === TODAY && all("SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", m.id).length === 1, `Khôi phục (Xếp lịch — N206 Q2): ${JSON.stringify(m)}`);
+    assert(m.status === 'pending' && d.ngayTheoGioVN(m.created_at) === TODAY && all("SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", m.id).length === 2, `Khôi phục (hai phần — N273 c4): ${JSON.stringify(m)}`);
     for (const [thi, kt, ten] of [[d.addDaysIso(TODAY, 40), 0, 'thi xa'], [d.addDaysIso(TODAY, 14), 1, '"Không thi"'], [null, 0, 'chưa ngày thi'], [d.addDaysIso(TODAY, -3), 0, 'thi đã qua']] as const) {
       lenSos(thi);
       if (kt) { datThi(thi, 1); xoaViec(); ph.syncSosCoordination(luot, resultOf(luot).sosLevel); xoaNho(); }
@@ -333,7 +333,7 @@ export async function runPrN170Tests(t: any) {
     assert(kq?.luot === 1 && kq.hoi === 1 && ap.length === 1, `đếm: ${JSON.stringify(kq)} · ${ap}`);
     assert(!get('SELECT 1 x FROM sos_coordination_actions WHERE id = ?', chon) && !get(`SELECT 1 x FROM notifications WHERE dedup_key = ?`, `n170:${chon}`), 'còn bước chọn / chuông');
     const m = get('SELECT * FROM sos_coordination_actions WHERE id = ?', cx.id);
-    assert(m.status === 'pending' && all("SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", cx.id).length === 1, `Meeting chưa hồi (Xếp lịch — N206 Q2): ${JSON.stringify(m)}`);
+    assert(m.status === 'pending' && all("SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", cx.id).length === 2, `Meeting chưa hồi (hai phần — N273 c4): ${JSON.stringify(m)}`);
     assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id != ?`, luot.id).n === khac, 'đụng lượt khác');
     assert(!get(`SELECT 1 x FROM ghi_dao WHERE loai = 'chon_phoi_hop'`), 'còn ghi_dao lần chọn (rà #2779 P3-6)');
     const ls = all(`SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?`, luot.id).map((r) => r.truong as string);

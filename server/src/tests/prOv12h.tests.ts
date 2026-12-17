@@ -215,7 +215,7 @@ export async function runPrOv12hTests(t: any) {
     assert(cha && cha.con?.length === 1 && cha.con[0].key === it.key && cha.studentId === studentId && !w.dong.some((x: any) => x.key === it.key), `dòng việc chính lồng việc con: ${JSON.stringify(cha && { con: cha.con?.map((c: any) => c.key) })}`);
   }));
 
-  check('PHV2-2 · GVCN xác nhận Meeting CX → việc TVV (hạn + 4, nhóm phoi_hop_tvv); TVV ghi ≥ 10 ký tự; Đưa lại khi đã ghi → giữ KQ, việc "Đã bỏ"; xác nhận lại → mở', () => thu(() => {
+  check('PHV2-2 · GVCN xác nhận Meeting CX → việc TVV (hạn + 4, nhóm phoi_hop_tvv); TVV ghi ≥ 10 ký tự; N273 c4: Đưa lại / xác nhận lại giữ việc TVV mở + lần ghi', () => thu(() => {
     const { id, studentId } = meeting(addDays(TODAY, -1));
     const tvv = tvvMoi();
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, studentId);
@@ -230,21 +230,22 @@ export async function runPrOv12hTests(t: any) {
     assert(maLoi(() => bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã gọi' })) === 400, 'Nội dung < 10 ký tự phải 400');
     conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(v.id, TODAY, 'Gọi mẹ hai lần không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
     phoiHop.moLaiCoordination(gvcn(), id);
-    assert(viecTvv(id).trang_thai === 'bo', 'Đưa lại khi TVV đã ghi: việc TVV phải "Đã bỏ", giữ lần ghi');
+    /* N273 c4 (chủ SP 18/12): việc TVV sinh cùng dòng phối hợp, không theo bước xác nhận — Đưa lại không bỏ việc TVV. */
+    assert(viecTvv(id).trang_thai === 'mo' && (conn.prepare('SELECT COUNT(*) n FROM viec_bao_ph_lan WHERE viec_id = ?').get(v.id) as any).n === 1, 'Đưa lại khi TVV đã ghi: việc TVV giữ mở, giữ lần ghi');
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
-    assert(viecTvv(id).trang_thai === 'mo', 'xác nhận lại: việc TVV mở lại');
+    assert(viecTvv(id).trang_thai === 'mo' && viecTvv(id).id === v.id, 'xác nhận lại: vẫn chính việc TVV đó');
   }));
 
-  check('PHV2-3 · Hoàn tác khi TVV chưa ghi → việc TVV "Đã bỏ" lý do hệ thống (không xoá dòng); HV chưa có TVV → Head giữ việc (BAOPH-0), ghi được; GVCN không', () => thu(() => {
+  check('PHV2-3 · N273 c4: Hoàn tác khi TVV chưa ghi → việc TVV giữ mở (không xoá, không bỏ); HV chưa có TVV → Head giữ việc (BAOPH-0), ghi được; GVCN không', () => thu(() => {
     const { id, studentId } = meeting(addDays(TODAY, -1));
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(studentId);
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
     const id0 = viecTvv(id).id;
     phoiHop.moLaiCoordination(gvcn(), id);
-    assert(viecTvv(id)?.id === id0 && viecTvv(id).trang_thai === 'bo' && viecTvv(id).bo_ly_do === bp.LY_DO_MEETING_MO_LAI, 'Hoàn tác khi chưa ghi: giữ dòng, "Đã bỏ" lý do hệ thống');
+    assert(viecTvv(id)?.id === id0 && viecTvv(id).trang_thai === 'mo', 'Hoàn tác khi chưa ghi: giữ chính dòng đó, vẫn mở (N273 c4)');
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY });
     const v = viecTvv(id);
-    assert(v.id === id0 && v.trang_thai === 'mo', 'xác nhận lại: mở lại CHÍNH dòng cũ');
+    assert(v.id === id0 && v.trang_thai === 'mo', 'xác nhận lại: vẫn CHÍNH dòng cũ');
     xoaNho();
     /* BAOPH-0 (N72 ⑤): em chưa có TVV → Head (đồng bộ N6), GVCN thôi giữ / thôi ghi. */
     const tim = (p: any) => mywork.myWork(p, {}).items.flatMap((x: any) => [x, ...(x.con ?? [])]).find((x: any) => x.key === `bao-ph:${v.id}`);
@@ -291,7 +292,7 @@ export async function runPrOv12hTests(t: any) {
     assert(s.trang_thai === 'xong' && s.bo_ly_do === null && s.bo_ly_do_chu === null && s.bo_boi === null && s.bo_luc === null, `dấu bỏ còn: ${JSON.stringify(s)}`);
   }));
 
-  check('PHV2-5b · rà PTA (10): việc hệ thống đóng (Đưa lại) có hạn chọn → xác nhận lại: hạn mới, hạn chọn xoá', () => thu(() => {
+  check('PHV2-5b · N273 c4: Đưa lại → xác nhận lại không đụng việc TVV — giữ hạn TVV đã chọn', () => thu(() => {
     const tvv = tvvMoi();
     const { id: id2, studentId: sid2 } = meeting(addDays(TODAY, -1));
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, sid2);
@@ -300,7 +301,7 @@ export async function runPrOv12hTests(t: any) {
     phoiHop.moLaiCoordination(gvcn(), id2);
     phoiHop.confirmCoordination(gvcn(), id2, { performedOn: TODAY });
     const w = viecTvv(id2);
-    assert(w.trang_thai === 'mo' && w.han_chon === null && w.han === d.hanBaoPh(TODAY), `mở lại: ${JSON.stringify({ t: w.trang_thai, hc: w.han_chon, h: w.han })}`);
+    assert(w.trang_thai === 'mo' && w.han_chon === '2020-01-01' && w.han === d.hanBaoPh(TODAY), `giữ: ${JSON.stringify({ t: w.trang_thai, hc: w.han_chon, h: w.han })}`);
   }));
 
   check('PHV2-6 · rà PTA (5): không xoá dòng việc TVV — Đưa lại giữ dòng "Đã bỏ" hệ thống; việc người dùng đã bỏ giữ lý do', () => thu(() => {
