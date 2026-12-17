@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 17/12 đêm → sáng 18/12 — đêm uỷ quyền 17/12 (#3137) ĐÃ XONG, không còn session con nào chạy. Merge đêm: #3140 PR-35b · #3141 PR-21b · #3143 PR-24 · #3131 PR-45 · #3145 PR-46 · #3147 PR-47 · #3148 PR-48 · #3152 PR-36 · #3156 PR-36b · #3158 PR-49 (+ tài liệu #3142–#3159). Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`, PR-51 `prN271` (người phụ trách Case tạm; bản chép đổi 3 Case). 18/12 merge thêm #3164 PR-50 · #3166 PR-50b · #3165 PR-51.
+Cập nhật: 18/12 chiều — đợt N273 (rà Công việc / Case / PA). Đã merge: #3178 PR-52 · #3180 PR-53 · #3182 PR-54 + tài liệu N272–N277. Luật: `grep -n "^| N27[2-7] " plan.md`; kế hoạch `docs/superpowers/specs/2026-12-18-n273/ke-hoach.md`; Việc để sau đợt này: `grep -n "Việc để sau (18/12" plan.md`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -23,10 +23,13 @@ Cập nhật: 17/12 đêm → sáng 18/12 — đêm uỷ quyền 17/12 (#3137) �
 | PR / CI | `gh pr list` |
 
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
-| Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
+| Việc | PR | Trạng thái | PTA làm tiếp |
 |---|---|---|---|
-| Sáng 18/12 | — | không session con | Báo chủ SP: 10 PR merge đêm 17/12 + ảnh (scratchpad session con, đường dẫn trong tin nhắn đêm) + câu hỏi gộp: `grep -n "Hỏi chủ SP sáng 18/12" plan.md` (PR-24 câu chặn 9 vai · PR-47 việc con SOS trống người / hạn · PR-48 (a)–(d) · PR-36 đếm Phương án S11 / CV-M1 + (h) Tuyến "Xong 0/4" · PR-49 ①–④) |
-| Hàng chờ | sau khi chủ SP chốt | | PR-50 (Cần thiết PR-49 + (h) PR-36 + PR-48 Khôi phục / chuông) · PR nhỏ ngày (PR-24 ② ③ + PR-46 ⑦) · bàn giao Nâng cấp PR-46 · số Nhắc việc ≠ Công việc (PR-46 ⑤) · PR-48 lỗi có từ trước ③–⑧ · TDL-6 chập chờn · `grep -n "Việc để sau (17/12 đêm" plan.md` |
+| PR-55 Case và PA (c6 c10 c17 c21) | #3184 | sửa 3 ý PTA, check lượt cuối | soi ảnh form Thêm PA → chủ SP duyệt |
+| PR-56 Việc tay (c8 c15 c16 N275) | chưa mở | check | ảnh → duyệt |
+| PR-59 Góc nhìn, bộ lọc, Lưu trữ (N274) | chưa mở | agent bấm thử → gộp main → check | ảnh → duyệt |
+| PR-60 Kết thúc PA sớm, bàn giao chồng (c12 c18) | chưa mở | đang làm (Bổ trợ miễn phí dùng nút Kết thúc sớm, PTA đồng ý) | ảnh → duyệt |
+| Sau | — | PR-57 (c2 c4 c9 c19, sinh bù việc con → migrate) → PR-58 (c3 c22 + chuông, N277 Head nhận chuông HV mới) | giao khi PR-56 + PR-59 merge |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
