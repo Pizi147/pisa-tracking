@@ -226,6 +226,12 @@ export async function runPrHdTests(t: any) {
     assert(z.viec.length + z.muc.length + z.vaiKhac.length === 0, 'chữ lạ');
   });
 
+  check('HD-VAI-GDCN · GĐCN (branch_director) dùng nội dung Head, không rơi về GV (PTA 17/12)', () => {
+    assert(hd.vaiHdCua(['branch_director']) === 'ql', `GĐCN → ${hd.vaiHdCua(['branch_director'])}`);
+    assert(hd.vaiHdCua(['branch_director', 'teacher']) === 'ql', 'GĐCN kiêm GV → nội dung Head');
+    assert(hd.vaiHdCua(['teacher']) === 'gv' && hd.vaiHdCua([]) === 'gv', 'GV / không vai giữ như cũ');
+  });
+
   check('HD-VAI-B · QL, QT, Admin đã chuyển sang `lam`; lối chính đúng bảng đã đối chiếu (ghi chú v14); QT = QL + Quản trị; tìm "duyệt", "đổi lớp", "xoá tài khoản"', () => {
     const { ql, qt, admin, gv } = hd.HUONG_DAN;
     for (const [vai, h] of [['ql', ql], ['qt', qt], ['admin', admin]] as [string, any][]) assert(h.lam?.length && h.viec.length === 0 && h.tuan?.length, `${vai} chưa chuyển sang HD-V2`);

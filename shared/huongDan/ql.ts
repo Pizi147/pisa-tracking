@@ -192,7 +192,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm (việc của GVCN)', nhom: 'hv', tab: 'y-thuc',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
-      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: chọn <b>Cách xử lý</b>, bấm <b>Lưu xử lý</b>; lưu sai thì <b>Thu hồi…</b>.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>, <b>Lưu xử lý</b>; lưu sai thì <b>Thu hồi…</b>.'],
       tuKhac: ['xử lý', 'bậc', 'wl', 'warning letter', 'report'],
     },
     {

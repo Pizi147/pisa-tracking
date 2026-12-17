@@ -27,7 +27,7 @@ export const TEN_VAI_HD: Record<VaiHd, string> = {
 
 /** Vai của tài khoản cho Hướng dẫn: vai "rộng" nhất trước (QL dạy lớp vẫn đọc hướng dẫn QL). */
 export function vaiHdCua(roles: readonly string[] = []): VaiHd {
-  const thu: [string, VaiHd][] = [['system_admin', 'qt'], ['manager', 'ql'], ['teacher', 'gv'], ['consultant', 'tvv'], ['cx', 'cx'], ['office_admin', 'admin'], ['scheduler', 'bpxl'], ['head_tutor', 'ht']];
+  const thu: [string, VaiHd][] = [['system_admin', 'qt'], ['manager', 'ql'], ['branch_director', 'ql'], ['teacher', 'gv'], ['consultant', 'tvv'], ['cx', 'cx'], ['office_admin', 'admin'], ['scheduler', 'bpxl'], ['head_tutor', 'ht']];
   return thu.find(([r]) => roles.includes(r))?.[1] ?? 'gv';
 }
 
