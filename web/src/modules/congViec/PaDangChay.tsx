@@ -25,10 +25,11 @@ export const viecTuPa = (x: PaDangChay, uid: number | null): WorkItem => ({
   ghiNhanh: false,   // lưới tự quyết từ PA (`ghiNhanhDuoc` + PA Tutor), không từ cờ này
   ...(x.topic ? { kn: x.topic } : {}),   // PR-45: tab / dòng kỹ năng của khung lô ghi "Writing Task 1" — không rơi về tên HV (hai tab cùng tên)
 });
+const khoaLop = (g: Nhom) => `pdc-lop:${g.classId}|${g.ds[0].han}`;
 /** Dòng gộp cả lớp (≥ 2 PA) → lưới Ghi kết quả PA; khoá riêng (`pdc-lop:`) để không trùng dòng gộp thật của máy chủ. */
 export const viecTuLop = (g: Nhom, uid: number | null): WorkItem => ({
-  ...viecTuPa(g.ds[0], uid), key: `pdc-lop:${g.classId}`, paId: null, studentId: null, studentName: `${t('Lớp')} ${g.lop ?? ''}`, tieuDe: t('Ghi kết quả PA'),
-  due: g.ds.map((x) => x.han).sort()[0],
+  ...viecTuPa(g.ds[0], uid), key: khoaLop(g), paId: null, studentId: null, studentName: `${t('Lớp')} ${g.lop ?? ''}`, tieuDe: t('Ghi kết quả PA'),
+  due: g.ds[0].han,
   con: g.ds.map((x) => ({ ...viecTuPa(x, uid), conTen: x.studentName, conPhu: '' })),
 });
 
@@ -36,7 +37,7 @@ export const viecTuLop = (g: Nhom, uid: number | null): WorkItem => ({
 export function viecPdcTheoKhoa(ds: readonly PaDangChay[], khoa: string, uid: number | null): WorkItem | null {
   if (khoa.startsWith('action:')) { const x = ds.find((y) => `action:${y.paId}` === khoa); return x ? viecTuPa(x, uid) : null; }
   if (!khoa.startsWith('pdc-lop:')) return null;
-  const g = gomTheoLop(ds).find((y) => `pdc-lop:${y.classId}` === khoa && y.ds.length > 1);
+  const g = gomTheoLop(ds).find((y) => khoaLop(y) === khoa && y.ds.length > 1);
   return g ? viecTuLop(g, uid) : null;
 }
 
@@ -48,7 +49,8 @@ const NGUONG_GAP = 10;
 const gomTheoLop = (ds: readonly PaDangChay[]): Nhom[] => {
   const m = new Map<string, Nhom>();
   for (const x of ds) {
-    const k = x.classId != null ? `l${x.classId}` : `p${x.paId}`;   // PA không gắn lớp: một nhóm riêng
+    /* PR-62 (PR-55): chỉ gộp PA cùng lớp CÙNG hạn (như c17 nhóm Kết quả PA) — hạn dòng = hạn từng HV trong panel. */
+    const k = x.classId != null ? `l${x.classId}|${x.han}` : `p${x.paId}`;   // PA không gắn lớp: một nhóm riêng
     const g = m.get(k);
     if (g) g.ds.push(x); else m.set(k, { khoa: k, classId: x.classId, lop: x.classCode, ds: [x] });
   }
@@ -99,9 +101,8 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
           {nhom.map((g) => {
             const nhieu = g.ds.length > 1;
             const x0 = g.ds[0];
-            const han = g.ds.map((x) => x.han).sort()[0];
-            const ky = homNay ? kyGhiKetQua(han, homNay) : null;
-            const key = nhieu ? `pdc-lop:${g.classId}` : `action:${x0.paId}`;
+            const ky = homNay ? kyGhiKetQua(x0.han, homNay) : null;
+            const key = nhieu ? khoaLop(g) : `action:${x0.paId}`;
             const it = nhieu ? viecTuLop(g, uid) : viecTuPa(x0, uid);
             const tin = nhieu ? (ky ? t('Kỳ {ky}', { ky }) : '') : [tinPa(x0), chuNhap(nhapCua(x0), ngan)].filter(Boolean).join(' · ');
             const soEm = new Set(g.ds.map((x) => x.studentId)).size;

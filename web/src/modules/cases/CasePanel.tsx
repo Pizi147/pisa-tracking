@@ -470,7 +470,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     </div>
   ) : (
     <div className="muc cs-buoc" data-tt={ttPa}>
-      <p className="muc-h max-sm:flex-wrap">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}
+      <p className="muc-h max-sm:flex-wrap"><span className="whitespace-nowrap">{dsPa.length > 0 ? t('Phương án · {n}', { n: dsPa.length }) : t('Phương án')}</span>
         {!!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n} / {toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && <span className="muc-phu inline-flex items-center gap-1"><IconKhoa />{t('chờ Mô tả Case')}</span>}
         {themPaDuoc && !themPa && <>
@@ -1043,7 +1043,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor,
     fGan ? t('KQ {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) }) : null,
     !dangChay && iv.startedDate && iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : null].filter(Boolean).join(' · ')
-    .replace(/\b(W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" không ngắt giữa (PR-45, agent bấm thử)
+    .replace(/\b(KQ|W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" / "KQ W2 DEC" không ngắt giữa (PR-45; PR-62 thêm "KQ")
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
   const vien = (chu: string, cham: string) => <span className="tt-pa" style={{ ['--cham' as any]: cham }}>{chu}</span>;
@@ -1407,6 +1407,9 @@ function DaiVuaDoi({ x, onHoanTac, onSua }: { x: VuaDoiPa; onHoanTac?: () => voi
   const [con, setCon] = useState(!!x.hoanTac);
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  /* PR-62 (PR-55): thêm PA ở cuối thân dài → dòng xác nhận nằm ngoài tầm nhìn; cuộn tới (gần nhất) để thấy "✓ … · Hoàn tác". */
+  const dong = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { dong.current?.scrollIntoView({ block: 'nearest' }); }, [x]);
   useEffect(() => {
     if (!con) return undefined;
     const h = setTimeout(() => setCon(false), 10_000);
@@ -1420,7 +1423,7 @@ function DaiVuaDoi({ x, onHoanTac, onSua }: { x: VuaDoiPa; onHoanTac?: () => voi
     try { await x.hoanTac!(); bao?.(null); onHoanTac?.(); } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
   };
   return (
-    <p role="status" className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-[13px]" style={{ borderColor: 'var(--line)' }}>
+    <p ref={dong} role="status" className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2 text-[13px]" style={{ borderColor: 'var(--line)' }}>
       <b className="font-semibold text-ok">✓ {x.chu}</b>
       {con && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={busy} onClick={() => void bam()}>{busy ? t('Đang lưu…') : t('Hoàn tác')}</button>}
       {!con && onSua && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={onSua}>{t('Sửa')}</button>}

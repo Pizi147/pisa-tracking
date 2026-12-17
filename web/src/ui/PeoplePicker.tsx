@@ -255,6 +255,18 @@ export function ChonNguoi({
   const [tron, setTron] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  /* PR-62 ③: hộp chứa ô (Một GV, Lọc, hộp nhỏ…) bắt Esc ở pha bắt rồi đưa focus về nút → ô gõ rời TRƯỚC khi gỡ → `roiO` tự chọn người
+     duy nhất khớp. Esc = bỏ: cờ đặt ở pha bắt của window (chạy trước mọi listener của document), rời ô ngay trong cú Esc đó thì không chốt chữ gõ. */
+  const escRef = useRef(false);
+  useEffect(() => {
+    const phim = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !box.current?.contains(document.activeElement)) return;
+      escRef.current = true;
+      setTimeout(() => { escRef.current = false; });
+    };
+    window.addEventListener('keydown', phim, true);
+    return () => window.removeEventListener('keydown', phim, true);
+  }, []);
   const uid = useId();
   const dt = useDienThoai();
   const chiTutor = !!tutor?.chi;
@@ -388,7 +400,7 @@ export function ChonNguoi({
     setOpen(false);
     setActiveIndex(-1);
     setTron(false);
-    const nguoi = loading || nhieu ? null : chotChuGo(term, options.filter((o) => o.kind === 'nguoi' && !tat(o)));
+    const nguoi = loading || nhieu || escRef.current ? null : chotChuGo(term, options.filter((o) => o.kind === 'nguoi' && !tat(o)));
     if (nguoi) { chon(nguoi); return; }
     setTerm('');
     if (coChuThayThe) setEditing(false);

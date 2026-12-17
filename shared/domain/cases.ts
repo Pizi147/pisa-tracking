@@ -1057,7 +1057,7 @@ export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
 /** Nút chính ở chân panel theo quyết định đang chọn. */
 export const NUT_LUU_KET_QUA: Record<PlanDecision, string> = {
   /* GD-3 (mockup v21 K4c, lời chủ SP 13/11): Giữ nguyên → nút "Lưu". */
-  keep: t('Lưu'), adjust: t('Lưu điều chỉnh'), replace: t('Thay PA'), end: t('Kết thúc PA'), ask_manager: t('Gửi Head'),
+  keep: t('Lưu'), adjust: t('Lưu điều chỉnh'), replace: t('Lưu thay PA'), end: t('Lưu kết thúc'), ask_manager: t('Gửi Head'),   // PR-62: không trùng tên lựa chọn "Thay PA" / "Kết thúc PA"
 };
 
 export function decisionToStep(d: PlanDecision): { mode: ResultMode; nextStep: NextStep } {

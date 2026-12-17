@@ -9,7 +9,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BaoDuongCha, DauViecCongViec, HienLaiPanel, KhungPanel, NUT_DONG, NhapViec, Truong } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { duongHoSoHocVien, khoaGopCua } from '@shared/domain/index.ts';
@@ -137,13 +137,13 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan>
+            <HanViecXong.Provider value={xong ? { han: p.it.due ?? null } : null}><BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan></HanViecXong.Provider>
           </div>
         </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>
       {dangXemCase && (
         <div ref={lopCase}>
-          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={p.onDaLam}
+          <NganCase caseId={caseId} viecBanDau={{ loai: 'case' }} paViec={p.it.paId ?? null} tuSos={!!caseKhac} hocVien={p.it.studentId !== null ? p.it.studentName : null} lop={p.it.classCode} onClose={p.onDong} onChanged={(paId) => { if (paId == null || p.it.paId == null || paId === p.it.paId) p.onDaLam(); }}
             veNguon={{ nhan: tenBoEm(p.it), onClick: xem.lui }} />
         </div>
       )}
@@ -240,34 +240,37 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
   const lop = it.classCode;
   const hv = it.studentId !== null ? it.studentName : null;
   const doi = () => { invalidate('/my-work'); onDaLam(); };
+  /* PR-62 (cùng lỗi PR-60 ở CaseLo): Case báo đổi kèm PA — PA khác PA của việc (vd vừa + Thêm PA, id mới) không làm xong việc này. */
+  const daLamPa = (paId?: number) => { if (paId == null || it.paId == null || paId === it.paId) onDaLam(); };
   switch (it.group) {
     case 'ky_vong_dau_ra':
       return <PanelXetKyVong key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'cause':
       /* CV-3b (N106, mockup v30 d4): dòng gộp Mô tả Case nhiều HV → khung lô (HV trái + thân Case phải). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
-      return <NganCase key={it.key} caseId={it.caseId!} viec="xac-nhan" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} viec="xac-nhan" hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     /* R3-W1 (rà 24/11): Xác nhận Case · Speaking (chấm chéo) — cùng phần Mô tả của panel Case (chọn nhận xét chấm chéo / giữ / viết khác), tại chỗ. */
     case 'ghi_nhan_xet': case 'xem_nx_s':
       if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
-      return <NganCase key={it.key} caseId={it.caseId!} viec="ghi-nhan-xet" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} viec="ghi-nhan-xet" hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     case 'xac_nhan_pa':
       /* CV-3b (d4b): khung lô — "Xác nhận cả n HV" mở form lô sẵn có trong thân. */
       if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
-      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="xac-nhan-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec="xac-nhan-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     /* N131: Mini Test = lần ghi cuối Kết quả PA Bổ trợ miễn phí — CÙNG form Kết quả PA (ô Mini Test ở lần cuối), không khối / việc riêng. */
     case 'ghi_ket_qua_pa': case 'mini_test':
       /* CV-3b (N106 PTA chốt, d5c): dòng gộp cùng lớp + cùng kỳ → khung lô (N266: ghi từng PA, không ghi gộp). */
       if (it.con) return <CaseLo key={it.key} it={it} loai="ghi-ket-qua" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
       /* CASE-PA-UI b (v16 a · e1): mọi việc Kết quả PA mở CÙNG panel Case — thẻ PA đích mở sẵn form Ghi kết quả (thay panel ghi nhanh riêng). */
-      return <NganCase key={it.key} caseId={it.caseId!} paId={it.paId} viec={it.xong ? 'sua-ket-qua' : 'ghi-ket-qua'} hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      /* PR-62: dòng đã xong cùng khoá `action:{PA}` với kỳ đang mở → đổi xong / chưa xong dựng lại thân (form Sửa ↔ form kỳ mở). */
+      return <NganCase key={`${it.key}${it.xong ? ':xong' : ''}`} caseId={it.caseId!} paId={it.paId} viec={it.xong ? 'sua-ket-qua' : 'ghi-ket-qua'} hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     /* N222 ③ (N219 A3): Nhận Case — panel Case tại chỗ; khối Tiếp tục / Dừng hẳn (`KhoiBanGiao`) nằm sẵn đầu panel khi Case đang chờ nhận. */
     case 'nhan_case':
       if (it.con) return <CaseLo key={it.key} it={it} loai="mo-ta" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
-      return <NganCase key={it.key} caseId={it.caseId!} hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     case 'no_plan':
       if (it.con) return <CaseLo key={it.key} it={it} loai="xac-nhan-pa" onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
-      return <NganCase key={it.key} caseId={it.caseId!} viec="them-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={onDaLam} onTiep={onTiep} />;
+      return <NganCase key={it.key} caseId={it.caseId!} viec="them-pa" hocVien={hv} lop={lop} onClose={onDong} onChanged={daLamPa} onTiep={onTiep} />;
     case 'score':
       /* R1-LUU-TIEP: mọi việc chấm có "Việc tiếp ›" ở chân panel + trong hộp nhập điểm khi hết phần người xem. */
       /* CV-SUA-1011: dòng theo dõi (việc của GV khác) — hàng đợi của chính GV đó, không của người xem. */

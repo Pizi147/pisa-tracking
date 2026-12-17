@@ -15,7 +15,7 @@ import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
 import { ThanCase, duongBangChungCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { NhanTamDung } from '../cases/SkillBoard.tsx';
@@ -95,6 +95,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /* TD-NGUOI: bằng chứng của Case (`ThanCase` đọc khi có Case) gọi CÙNG LÚC với Case — trước: chờ Case về mới gọi, thêm một lượt mạng. */
   useEffect(() => { taiTruoc(duongBangChungCase(caseId)); }, [caseId]);
   const trongCot = useContext(KhungTrongCot);
+  const viecXong = useContext(HanViecXong);   // PR-62: mở từ việc đã xong → ô Hạn = hạn của việc đó
   /* L53 (chủ SP 07/12): mở NGOÀI Công việc (hồ sơ HV, lớp, chuông…) — cùng ô Theo dõi + Nhật ký + Khẩn như Công việc; nơi mở đã cấp (Công việc, khung lô) thì dùng của nơi mở.
      Trong cột hồ sơ HV (nhiều Case cùng lúc) không đọc riêng từng Case. */
   const tdNgoai = useContext(TheoDoiDauViec);
@@ -253,7 +254,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
           <MenuPaDau.Provider value={trongCot ? null : baoMenuPa}>
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
-            dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: !canDong || !v?.han || !v.loaiHan ? null
+            dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: viecXong ? (viecXong.han ? <ChipHan loai={(v?.loaiHan ?? 'viec-van-hanh') as DeadlineKind} han={viecXong.han} /> : null) : !canDong || !v?.han || !v.loaiHan ? null
               : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} />,
               /* E2 (mockup v33 e2): HV đang SOS → dòng "SOS n · MTn W… · Phối hợp · Xong a/b ›" ngay dưới khối đầu. Case mở TỪ việc chính (‹ về SOS) → bấm = về việc chính; nơi khác → Công việc mở việc chính (Back về Case). */
               sau: data.sosCha && !trongCot && (() => {

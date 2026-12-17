@@ -432,8 +432,11 @@ export function HoTroHocVienTab() {
      không thấy → như chưa chọn. PTA rà 14/12: trước đây cả hai bị báo "đã xong hoặc không còn". */
   const timThay = useMemo(() => {
     /* DON-HINH: việc mở từ chuông / link có thể không thuộc "Của tôi" — tìm cả danh sách QL đã nạp, không riêng dòng đang lọc. */
+    /* PR-62: Đã hoàn thành — dòng "Kết quả PA · kỳ n · Xong" cùng khoá `action:{PA}` với kỳ đang mở của chính PA đó → dòng đã xong đi trước. */
+    const daXongTruoc = viec && tt === 'da' ? ngoai.current.get(viec) : undefined;
+    if (daXongTruoc?.xong) return daXongTruoc;
     return viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? ngoai.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
-  }, [viec, hienThi, giu, dsGoc, data?.paDangChay, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viec, hienThi, giu, dsGoc, data?.paDangChay, ngoaiLan, tt]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chon = timThay && lamTaiCho(timThay) ? timThay : null;
   const hTrang = timThay && !chon ? duongDoiTrang(timThay) : null;
   const doiTrang = hTrang && !hTrang.startsWith('/cong-viec?viec=') ? hTrang : null;   // href trỏ lại chính Công việc theo khoá → không vòng lặp
@@ -545,9 +548,9 @@ export function HoTroHocVienTab() {
     api.get<WorkItem>(`/my-work/mo?khoa=${encodeURIComponent(k)}`).then((w) => { if (viecNay.current === k) moNgoai(w); }, (e: any) => { if (viecNay.current === k) khongMo(k, e); });
   }, [traXong, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const x = viec && !timThay && !ngoai.current.has(viec) ? taiDx.ds?.find((y) => y.key === viec) : undefined;
+    const x = viec && (!timThay || (tt === 'da' && !timThay.xong)) && !ngoai.current.get(viec)?.xong ? taiDx.ds?.find((y) => y.key === viec) : undefined;
     if (x) moNgoai(x);
-  }, [viec, chon, taiDx.ds]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viec, chon, taiDx.ds, tt]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
   const demMuc = useMemo(() => {
     if (!tab) return new Map<string, { n: number; quaHan: number }>();

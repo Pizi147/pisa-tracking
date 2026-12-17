@@ -694,10 +694,16 @@ export function HopNho({ nhan, nut, tren = 'top-4', onDong, children }: { nhan: 
   const ref = useRef<HTMLDivElement>(null);
   const moc = useRef<HTMLSpanElement>(null);
   const bam = useBamNgoai(true, onDong, ref);
+  /* PR-62 (K4): mở hộp mà con trỏ còn ở nút ngoài → Esc rơi xuống khung panel, đóng cả panel. Con trỏ vào khung hộp (không vào ✕ nào);
+     con đã tự đặt con trỏ (ô tìm, `useConTroO`) thì để nguyên — hẹn một nhịp cho effect của con chạy trước. */
+  useEffect(() => {
+    const h = setTimeout(() => { if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true }); });
+    return () => clearTimeout(h);
+  }, []);
   return (
     <>
     {!nut && <span ref={moc} aria-hidden className={`pointer-events-none absolute right-0 h-0 w-[420px] max-w-full ${tren}`} />}
-    <NoiTren ref={ref} neo={nut ?? moc} cach={4} {...bam} role="dialog" aria-label={nhan} aria-modal="false"
+    <NoiTren ref={ref} neo={nut ?? moc} cach={4} {...bam} role="dialog" aria-label={nhan} aria-modal="false" tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onDong(); return; }
         /* Tab vòng trong hộp — focus không lọt ra panel phía sau (PTA rà #1930). */
@@ -708,7 +714,7 @@ export function HopNho({ nhan, nut, tren = 'top-4', onDong, children }: { nhan: 
         if (e.shiftKey && document.activeElement === dau) { e.preventDefault(); cuoi.focus(); }
         else if (!e.shiftKey && document.activeElement === cuoi) { e.preventDefault(); dau.focus(); }
       }}
-      className="w-[420px] rounded-xl border"
+      className="w-[420px] rounded-xl border outline-none"
       style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', boxShadow: 'var(--bong-noi)' }}>{children}</NoiTren>
     </>
   );
