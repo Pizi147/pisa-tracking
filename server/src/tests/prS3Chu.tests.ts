@@ -167,7 +167,9 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     /* N142 (mockup v34 cong-viec-tra-cuu b2 · b3, chủ SP duyệt): mục "Đã hoàn thành" cuối nhóm Công việc + chữ đọc màn hình của dấu ✓. */
     ['web/src/modules/congViec/DanhSachViec.tsx', "t('Đã hoàn thành')"],
     /* v35 (mockup cong-viec, PTA chốt XM (a) 08/12): bộ lọc Trạng thái "Chưa hoàn thành · Đã hoàn thành · Tất cả" + chữ trên nút Lọc. */
-    ['web/src/modules/congViec/HoTroHocVienTab.tsx', "t('Đã hoàn thành')"]]);
+    ['web/src/modules/congViec/HoTroHocVienTab.tsx', "t('Đã hoàn thành')"],
+    /* HD5 (17/12): nút "?" trích đúng nhãn bộ lọc Trạng thái ở trên. */
+    ['shared/huongDan/chung.ts', '<b>Đã hoàn thành</b>'], ['shared/huongDan/ql.ts', 'Chưa hoàn thành · Đã hoàn thành · Tất cả']]);
   check('S3 (3) · Q1: trạng thái Vận hành một map (Chưa bắt đầu · Đang xử lý · Tạm ngưng · Dừng hẳn · Xong); MgmtTasksPage lấy từ TASK_PROGRESS_LABEL; HV "Tạm dừng học"', () => {
     const wl = docNguon('shared/domain/worklist.ts');
     for (const chu of ["'Chưa bắt đầu'", "'Đang xử lý'", "'Tạm ngưng'", "'Dừng hẳn'", "done: 'Xong'"]) assert(wl.includes(chu), chu);
