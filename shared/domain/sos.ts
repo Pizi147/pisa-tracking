@@ -176,6 +176,23 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
  * quá hạn khi hôm nay > hạn. Xác nhận cần Ghi chú ≥ 10 ký tự. Việc phối hợp khác giữ không hạn (P10).
  */
 export const HAN_MEETING_CX_NGAY = 5;
+/** PR-63 (PTA 18/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản; phần Meeting tạo TRƯỚC mốc giữ hạn cũ (Hạn mặc định), '' = không mốc (DB mới). */
+export const KHOA_HAN_MEETING = 'pr63_han_meeting_case_sos';
+let mocHanMeeting: () => string = () => '';
+/** Máy chủ đặt nguồn mốc (`KHOA_HAN_MEETING`); phép kiểm / web: không mốc. */
+export function datMocHanMeeting(f: (() => string) | null): void { mocHanMeeting = f ?? (() => ''); }
+/**
+ * Hạn MẶC ĐỊNH của một phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả họp): ngày tạo phần (`ngay`, YYYY-MM-DD — lúc lên SOS, N91) + (n − 1), tính cả ngày đó.
+ * PR-63 (PTA 18/12, N91): n = hạn dòng Meeting CX ở Case & SOS (bản đang dùng); cấu hình "không hạn" → 5. Phần tạo TRƯỚC mốc lên bản giữ Hạn mặc định cũ (5 / 14).
+ * Không ghi vào `han_chon` (cột đó chỉ giữ hạn người dùng sửa); `/my-work`, tab Đang theo dõi, panel, tuyến cùng gọi hàm này.
+ * ponytail: MỘT hạn cho mọi nơi — dòng "Meeting CX · HV" (`cx_meeting_student`) của bản đang dùng, không theo `kind` / bản chụp `pb_moc` của từng dòng (vài câu không có hai cột đó):
+ *   Quản trị đặt hạn khác nhau cho HV / HV-PH, hay đổi hạn khi phần còn mở → truyền `kind`, `pb_moc` qua các câu.
+ */
+export function hanPhanMeeting(phan: string, ngay: string): string {
+  const d0 = ngay.slice(0, 10);
+  const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;
+  return addDaysIso(d0, n - 1);
+}
 /** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
 export const HAN_SOS_CON_NGAY = 5;
 /** Hạn việc chính Phối hợp SOS (GVCN): 5 ngày tính cả ngày lên SOS (`cu`: xong trước mốc PR-B → + 5 như cũ). */

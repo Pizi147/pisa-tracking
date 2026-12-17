@@ -9,12 +9,12 @@
 import { db } from '../db.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import {
-  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, kiemHanMacDinh,
+  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanMeeting, KHOA_HAN_MEETING, kiemHanMacDinh,
   kiemKyVongFt, kiemNguongThuong, ngayTheoGioVN, nhanTruongHan, type BanPhienBan, type HanMacDinh, type KyVongFt, type MaHan, type NguongThuong,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
-import { nowNghiepVu } from '../demoConfig.ts';
+import { getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { writeAudit } from './audit.ts';
 import { layMoc } from './nguCanhRequest.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
@@ -153,6 +153,7 @@ const NGUONG = taoLoai<NguongThuong>({
 });
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
+datMocHanMeeting(() => getConfig(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
 datNguonBand(KY_VONG.ds, NGUONG.ds);
 
 /** Các bản cho phiên đăng nhập (web tính cùng hàm). 0 câu khi không ai sửa. */

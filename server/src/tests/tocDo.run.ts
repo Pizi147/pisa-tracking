@@ -1763,8 +1763,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        ("Progress · W2 SEP" → "Báo cáo Progress · W2 SEP", "Tháng 9" → "Báo cáo tháng · Tháng 9"…). Đã kiểm: đảo đúng chữ đó trong bản build (`nhanDot` = `nhanDotBc`)
        → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: GVCN toi / GVCN_THUONG toi 32afb857ad7fd149 · GVBM toi d718a41624683d13 · QL tat-ca 85a47111867bd361 ·
        QT tat-ca 575b121e213b992c · QT tat-ca cn fc565179b931ae1a · QL gvcn 4846f6a8155473b8 · GVS toi 33cd2a5714e91b68 */
-    /* PR-63 ý 1 (đợt dọn N273): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ hạn mặc định "Kết quả họp" 14 → 5 ngày (một nguồn Hạn mặc định, N91).
-       Đã kiểm: đặt lại 14 trong bản build → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: QL toi b0b7d674c3114e86 · QL tat-ca adbcc1f2f9da57e9 · QT tat-ca 165835540bb4a4fb · QT tat-ca cn 4de200ea4f2acb19 */
+    /* PR-63 ý 1 (đợt dọn N273, PTA 18/12): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ hạn mặc định "Kết quả họp" 14 → 5 ngày (theo dòng Meeting CX ở Case & SOS, N91; DB mới không mốc).
+       Đã kiểm: đặt lại 14 ngày trong bản build → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: QL toi b0b7d674c3114e86 · QL tat-ca adbcc1f2f9da57e9 · QT tat-ca 165835540bb4a4fb · QT tat-ca cn 4de200ea4f2acb19 */
     'QL toi': '76f11614d5db40d6', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '2615a9d837471221', 'GVBM toi': 'da4c381e2e427188',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */

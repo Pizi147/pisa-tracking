@@ -27,9 +27,10 @@ export const HAN_MAC_DINH_GOC = {
   bao_ph_vi_pham: { ngay: 5 },
   /** TL-1 (N61): GV sửa vi phạm bị TVV trả lại — `ngay` ngày lịch TÍNH CẢ ngày trả (trả T2 14/09 → hết T4 16/09). */
   tra_lai_vi_pham: { ngay: 3 },
-  /** Meeting CX / GĐCN (N58, chủ SP 22/11): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — `ngay` ngày lịch TÍNH CẢ ngày GVCN xác nhận Meeting (như Trao đổi với PH). */
+  /** Meeting CX / GĐCN (N58, chủ SP 22/11) — PR-63 (PTA 18/12) bỏ: hạn theo dòng Meeting CX ở Case & SOS (`hanPhanMeeting`, sos.ts), không hiện ở Hạn mặc định;
+   *  GIỮ khoá: việc tạo TRƯỚC mốc lên bản (`KHOA_HAN_MEETING`) vẫn tính theo đây, bản hạn đã lưu vẫn hợp lệ. */
   meeting_xep_lich: { ngay: 5 },
-  meeting_ket_qua: { ngay: 5 },   // PR-63: một nguồn = Hạn mặc định, 5 ngày như Meeting CX ở Case & SOS (N91)
+  meeting_ket_qua: { ngay: 14 },
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },
   /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo L33 (`hanBanGiao` = `hanChuNhat`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
@@ -71,17 +72,6 @@ export const cacBanHan = (): readonly BanHan[] => nguon();
 /** Bản có hiệu lực tại `moc` (ngày / lúc của việc; thiếu = bây giờ = bản mới nhất). Khoá thiếu trong bản (bản cũ hơn mã) → giá trị gốc. */
 export function hanTai<K extends MaHan>(ma: K, moc?: string | null): HanMacDinh[K] {
   return ((banTaiMoc(nguon(), moc) ?? GOC).v[ma] ?? HAN_MAC_DINH_GOC[ma]) as HanMacDinh[K];
-}
-
-/**
- * Hạn MẶC ĐỊNH của một phần Meeting CX / GĐCN (N58): ngày GVCN xác nhận Meeting (`ngay`, YYYY-MM-DD) + (`ngay` của hạn − 1) — tính cả ngày xác nhận.
- * Không ghi vào `han_chon` (cột đó chỉ giữ hạn người dùng sửa); `/my-work`, tab Đang theo dõi, panel cùng gọi hàm này.
- */
-export function hanPhanMeeting(phan: string, ngay: string): string {
-  const n = hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', ngay).ngay;
-  const d = new Date(`${ngay.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n - 1);
-  return d.toISOString().slice(0, 10);
 }
 
 /** Ngày lệch từ thứ Hai của tuần mốc: `tuanLech` tuần + (`thu` − 2) ngày. */

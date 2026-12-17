@@ -20,7 +20,10 @@ export async function runPrDon63Tests(t: any) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  const hanMd: any = await import('../../../shared/domain/hanMacDinh.ts');
+  const hanMd: any = await import('../../../shared/domain/index.ts');
+  const csGoc: any = await import('../../../shared/domain/cauHinhCaseSos.ts');
+  const csSv: any = await import('../platform/cauHinhCaseSos.ts');
+  const web = { hanMd: (await import('node:fs')).readFileSync(new URL('../../../../web/src/modules/platform/HanMacDinhAdmin.tsx', import.meta.url), 'utf8') };
   if (!conn) return;
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -116,7 +119,21 @@ export async function runPrDon63Tests(t: any) {
     xoaNho(); xu.hoanTacKhoiPhucThuHoi(P.coreTeacher, id);
     assert(tin(HEAD, k) === 0 && tin(LAP, k) === 0, 'Hoàn tác khôi phục gỡ mọi tin khôi phục');
   }));
-  check('PR-63 ý 1 · Kết quả họp hạn 5 ngày như Xếp lịch họp — một nguồn Hạn mặc định', () => {
-    assert(hanMd.hanPhanMeeting('ket_qua', '2026-09-14') === '2026-09-18' && hanMd.hanPhanMeeting('xep_lich', '2026-09-14') === '2026-09-18', 'tính cả ngày xác nhận: T2 14/09 → T6 18/09');
+  check('PR-63 ý 1 · Xếp lịch họp + Kết quả họp: hạn theo dòng Meeting CX ở Case & SOS (N91); phần tạo trước mốc lên bản giữ Hạn mặc định cũ (5 / 14)', () => {
+    const hp = hanMd.hanPhanMeeting;
+    assert(hp('xep_lich', '2026-09-14') === '2026-09-18' && hp('ket_qua', '2026-09-14') === '2026-09-18', `bản gốc 5 ngày, tính cả ngày tạo: ${hp('xep_lich', '2026-09-14')} ${hp('ket_qua', '2026-09-14')}`);
+    const goc = csGoc.cauHinhGoc().moc_sos;
+    const ban = { du_lieu: { ...goc, viec: goc.viec.map((v: any) => (hanMd.laMeetingCx(v.ma) ? { ...v, hanNgay: 7 } : v)) } };
+    try {
+      csGoc.datNguonCauHinh({ hienTai: (l: string) => (l === 'moc_sos' ? { id: 999, du_lieu: ban.du_lieu } : csSv.cauHinhDangDung(l)), theoPb: csSv.cauHinhTheoId });
+      assert(hp('xep_lich', '2026-09-14') === '2026-09-20' && hp('ket_qua', '2026-09-14') === '2026-09-20', 'Quản trị đặt 7 ngày ở Case & SOS → cả hai phần 7 ngày');
+      hanMd.datMocHanMeeting(() => '2026-10-01');
+      assert(hp('xep_lich', '2026-09-30') === '2026-10-04' && hp('ket_qua', '2026-09-30') === '2026-10-13', 'tạo trước mốc → Hạn mặc định cũ 5 / 14');
+      assert(hp('xep_lich', '2026-10-01') === '2026-10-07' && hp('ket_qua', '2026-10-01') === '2026-10-07', 'tạo từ mốc → Case & SOS');
+    } finally {
+      csGoc.datNguonCauHinh({ hienTai: csSv.cauHinhDangDung, theoPb: csSv.cauHinhTheoId });
+      hanMd.datMocHanMeeting(() => getConfig(hanMd.KHOA_HAN_MEETING));
+    }
+    assert(!web.hanMd.includes("'meeting_xep_lich'") && !web.hanMd.includes("'meeting_ket_qua'"), 'màn Hạn mặc định không còn hai dòng Meeting');
   });
 }
