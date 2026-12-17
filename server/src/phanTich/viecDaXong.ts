@@ -162,24 +162,26 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   for (const r of conn.prepare(
     /* LPB-1 (rà PTA #2280 P1-2): khung Bàn giao (lớp nguồn · lớp × môn · đổi GV) — người được giao thắng người theo phân công, hạn đặt tay thắng hạn luật. */
     `SELECT 'gvcn' AS loai, k.id AS id, k.id AS lenh, COALESCE(kg.han_chon, k.han_gvcn) AS han, k.xac_nhan_luc AS xong, COALESCE(kg.phu_trach_id, ${gvLop('k.lop_nguon_id', 'k.han_gvcn', null)}) AS owner,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo, kg.id AS kh
+            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, NULL AS mon, l.branch_id AS cn_, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh) AS neo, kg.id AS kh,
+            k.student_id AS hv, (SELECT s.full_name FROM students s WHERE s.id = k.student_id) AS ten, (SELECT d.code FROM classes d WHERE d.id = k.lop_dich_id) AS dich
        FROM lenh_chuyen_lop k JOIN classes l ON l.id = k.lop_nguon_id LEFT JOIN viec_ban_giao kg ON kg.id = k.lop_nguon_id AND kg.trang_thai != 'bo'
          AND k.xac_nhan_luc >= kg.tao_luc AND (kg.xong_luc IS NULL OR k.xac_nhan_luc <= kg.xong_luc)   -- rà #2280 P1-B (cùng mốc nghiệp vụ mocNghiepVu, so tới giờ): dòng khung dùng lại cho đợt sau — chỉ quyết định chuyển lớp xác nhận trong đợt của dòng
       WHERE l.branch_id ${CN_IN} AND k.xac_nhan_luc IS NOT NULL AND COALESCE(kg.han_chon, k.han_gvcn) BETWEEN ? AND ?
      UNION ALL
      SELECT 'gvbm', b.id, k.id, COALESCE(km.han_chon, k.han_gvbm), b.ghi_luc,
-            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), km.id
+            COALESCE(km.phu_trach_id, CASE WHEN b.mon = 'writing' AND b.dien_thay = 0 THEN b.nguoi_ghi ELSE ${gvLop('k.lop_nguon_id', 'k.ngay_ra_lenh', 'b.mon')} END), l.id, l.code, l.is_fast_track, b.mon, l.branch_id, (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = k.lop_nguon_id AND y.ngay_ra_lenh = k.ngay_ra_lenh), km.id,
+            k.student_id, (SELECT s.full_name FROM students s WHERE s.id = k.student_id), (SELECT d.code FROM classes d WHERE d.id = k.lop_dich_id)
        FROM ban_giao_mon b JOIN lenh_chuyen_lop k ON k.id = b.lenh_id JOIN classes l ON l.id = k.lop_nguon_id
        LEFT JOIN viec_ban_giao_mon km ON km.lop_id = k.lop_nguon_id AND km.mon = b.mon AND km.trang_thai != 'bo'
          AND b.ghi_luc >= km.tao_luc AND (km.xong_luc IS NULL OR b.ghi_luc <= km.xong_luc)
       WHERE l.branch_id ${CN_IN} AND b.lam_lai = 0 AND COALESCE(km.han_chon, k.han_gvbm) BETWEEN ? AND ?
      UNION ALL
-     SELECT 'gv', g.id, NULL, COALESCE(g.han_chon, g.han), g.xong_luc, COALESCE(g.phu_trach_id, g.nguoi_lam), l.id, l.code, l.is_fast_track, NULL, l.branch_id, NULL, g.id
+     SELECT 'gv', g.id, NULL, COALESCE(g.han_chon, g.han), g.xong_luc, COALESCE(g.phu_trach_id, g.nguoi_lam), l.id, l.code, l.is_fast_track, NULL, l.branch_id, NULL, g.id, NULL, NULL, NULL
        FROM ban_giao_gv g JOIN classes l ON l.id = g.class_id
       WHERE l.branch_id ${CN_IN} AND g.trang_thai = 'xong' AND COALESCE(g.han_chon, g.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, json, c.tu, c.cuoi) as any[]) {
-    them({ ...lopCua(r), hv: null, ten: null, owner: r.owner, han: r.han, xong: ngayTheoGioVN(r.xong) },
-      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null,
+    them({ ...lopCua(r), owner: r.owner, han: r.han, xong: ngayTheoGioVN(r.xong) },   // PR-61 ②: Chuyển lớp (GVCN · GVBM) có tên HV như dòng đang mở; đổi GV giữ "Lớp …"
+      { key: `ban-giao-xong:${r.loai}:${r.id}${r.mon ? `:${r.mon}` : ''}`, contextLabel: r.dich ? `→ ${r.dich}` : null, group: 'ban_giao', tieuDe: r.loai === 'gvbm' && r.mon ? `Bàn giao môn ${skillShort(r.mon)}` : r.loai === 'gv' ? 'Bàn giao đổi GV' : 'Bàn giao', href: `/hoc-vien/lop/${r.lop}`, lenhId: r.lenh ?? null, neoLo: r.neo ?? null,
         /* N251 ②: khung việc của đợt (chỉ khi khung khớp đợt — `kh` null = đợt không có dòng khung) — panel bọc cùng khung dòng đang mở. */
         ...(r.kh ? { khungViec: { loai: KHUNG_BG[r.loai as 'gvcn' | 'gvbm' | 'gv'], id: r.kh as number } } : {}) });
   }
