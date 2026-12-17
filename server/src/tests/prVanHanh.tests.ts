@@ -296,7 +296,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     mg.dungLap(cx, g2.id, true); mg.dungLap(cx, g2.id, false);
     assert(mg.taoViecLap(TODAY).tao === 0, 'Hoàn tác Dừng lặp → không sinh kỳ đã qua');
     const g3 = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
-    mg.updateMgmtTask(cx, g3.id, { progress: 'stopped', reason: 'Không làm nữa' });
+    conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(g3.id);   // N273 c15: việc tay không còn Dừng hẳn — việc lặp đã dừng từ trước (dữ liệu cũ) thôi lặp
     assert(!hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length && mg.taoViecLap(addDays(TODAY, 5)).tao >= 0 && !hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length, 'Dừng hẳn → thôi lặp');
   }));
 

@@ -10447,6 +10447,9 @@ await runPrN273bTests({ check, assert, conn, TODAY, P, addDays, classId } as any
 /* N273 PR-55: c6 người PA = chủ Case · c10 Case lên FT máy khép · c17 Kết quả PA gộp cùng hạn. */
 const { runPrN273cTests } = bocTep('prN273c', await import('./prN273c.tests.ts'));
 await runPrN273cTests({ check, assert, conn, P } as any);
+/* N273 (PR-56): việc tay và Mở lại — c8 (Mở lại việc chính SOS giữ việc con) · c15 (bỏ Dừng hẳn việc tay, Xoá thay, Khẩn, chuyển việc báo người giao) · c16 (việc con theo việc chính, "Mở lại", tin Quá hạn ngày đầu) · N275 hộp hỏi. */
+const { runPrN273dTests } = bocTep('prN273d', await import('./prN273d.tests.ts'));
+await runPrN273dTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

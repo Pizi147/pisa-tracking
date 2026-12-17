@@ -21,7 +21,7 @@ import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, locNguoiChon, loiLyDoTuChoi, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, addDaysIso, locNguoiChon, loiLyDoTuChoi, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -113,7 +113,7 @@ export const thaoTacChung: ThaoTacKhoi = {
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
 export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true } = {}): Promise<KhoiGv> {
   const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo' | 'daCo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
-  /* Bỏ hoàn thành: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
+  /* Mở lại: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
   return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }), ...(d.daCo && { daCo: true as const }) };
 }
 /**
@@ -283,6 +283,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
 
   /* CV-2 (N100, N105, N112, N113): nút trạng thái "Đang làm" ⇄ "Hoàn thành" — chỉ việc liên phòng ban (`hoanThanh` máy chủ); bấm lại = mở lại; Hoàn tác ngắn (toast). */
   const [dangHt, setDangHt] = useState(false);
+  /* N273 c8 · N275: bấm khi đã xong = Mở lại → hộp hỏi nhỏ ngay dưới nút (việc nào · hệ quả · nút đúng hành động); Hoàn tác trên toast không hỏi. */
+  const [hoiMo, setHoiMo] = useState(false);
+  const nutHt = useRef<HTMLButtonElement>(null);
   const [hanDoi, setHanDoi] = useState<{ truoc: string | null; n: number } | null>(null);   // PR-36b (c): Mở lại dời hạn → DongHan báo tại ô
   /* N129 (chủ SP 02/12): Trao đổi với PH không Hoàn thành khi Kết quả trống — lý do ngay dưới nút + mở ô Kết quả (`moKq` đổi = ô Kết quả mở sẵn, con trỏ trong ô).
      Ô Kết quả đang có chữ chưa lưu (blur đang lưu) → để máy chủ quyết, không chặn nhầm. */
@@ -304,11 +307,12 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     try {
       const { daCo, ...moi } = await (thaoTac.hoanThanh ?? thaoTacChung.hoanThanh!)(g, xong, !choHoanTac);   // PR-10: lần gọi từ toast = Hoàn tác nhanh
       daDoi(moi, true);
+      if (xong) setHanDoi(null);   // Hoàn tác Mở lại: máy chủ trả hạn cũ — ô hạn hết "Đã đổi hạn · Hoàn tác"
       if (!xong && moi.han !== g.han) setHanDoi((x) => ({ truoc: g.loai === 'tinh_hinh' ? g.han : g.hanChon, n: (x?.n ?? 0) + 1 }));
       /* N223 ⑤: máy chủ không làm lại — báo trạng thái thật, đọc lại, không toast "Hoàn thành". */
       if (daCo) { toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); reload(); return; }
       const ten = [g.tieuDe.split(' · ')[0], chuHt].filter(Boolean).join(' · ');
-      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${ten}` : `${t('Bỏ hoàn thành')} · ${ten}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · chủ SP 09/12 trưa: không có "Mở lại" */
+      if (choHoanTac) toast.hoanTac(xong ? `${t('Hoàn thành')} · ${ten}` : `${t('Mở lại')} · ${ten}`,   /* v35 b1: "✓ Hoàn thành · {việc} · Hoàn tác" · N273 c16: "Bỏ hoàn thành" → "Mở lại" */
         () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */
@@ -361,8 +365,9 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
             {ht.coThe ? (
-              <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
-                title={ht.xong ? t('Bấm để bỏ hoàn thành') : t('Bấm khi xong việc')}>
+              <button ref={nutHt} type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} aria-haspopup={ht.xong ? 'dialog' : undefined}
+                aria-expanded={ht.xong ? hoiMo : undefined} onClick={() => (ht.xong ? setHoiMo(true) : void doiHoanThanh(true))}
+                title={ht.xong ? t('Bấm để mở lại') : t('Bấm khi xong việc')}>
                 {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
                 {/* PR-28 ([XM]② N247, mockup v41): nhãn luôn "Hoàn thành" — nút đọc là việc cần bấm, không phải nhãn trạng thái; bật / tắt giữ. */}
                 {t('Hoàn thành')}
@@ -414,6 +419,11 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             else toast.push('ok', chu);
           }} onXungDot={reload} />
         </HopNho>
+      )}
+      {hoiMo && ht?.xong && (
+        <HopMoLai ten={tenHv && !g.tieuDe.includes(tenHv) ? `${g.tieuDe} · ${tenHv}` : g.tieuDe} han={g.han}
+          bao={[...g.phuTrach, ...g.theoDoi].filter((n) => n.id !== toi).map((n) => n.ten ?? '').filter(Boolean)} nut={nutHt} dang={dangHt}
+          onMo={() => { setHoiMo(false); void doiHoanThanh(false); }} onDong={() => { setHoiMo(false); nutHt.current?.focus(); }} />
       )}
       {hopHan && (
         <HopNho nhan={t('Đề nghị hạn mới')} nut={nutHan} onDong={() => { setHopHan(false); nutHan.current?.focus(); }}>
@@ -652,6 +662,34 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
  * Bấm ngoài / Esc (khi ô chọn người không tự xử lý Esc) → đóng, focus về nút mở. Rộng 420; < 640 px: hết bề ngang màn (cách mép 8 px).
  * Không có nút (mở từ menu ⋯) → mốc vô hình mép phải khối, dòng `tren`.
  */
+/**
+ * N275 (chủ SP 18/12): hộp hỏi trước khi Mở lại việc đã xong / đã dừng — có đầu có đuôi: việc nào · hệ quả (về Đang làm, hạn sau khi mở — hạn đã qua thì
+ * máy dời hôm nay + 3 như `hanKhiBoXong`, ai được báo) · hai nút ghi đúng hành động. Không hỏi trống không. Nhỏ ngay dưới nút vừa bấm (K4) — không nút (⋯) thì mép phải khối.
+ */
+export function HopMoLai({ ten, han, bao, nut, dang, onMo, onDong }: {
+  ten: string; han: string | null; bao: readonly string[]; nut?: RefObject<HTMLElement | null>; dang?: boolean; onMo: () => void; onDong: () => void;
+}) {
+  const hn = useHn();
+  const ngayHan = useNgayHan();
+  const hanMo = han && hn && han < hn ? addDaysIso(hn, 3) : han;
+  const ten3 = bao.length > 3 ? [...bao.slice(0, 2), t('{n} người khác', { n: bao.length - 2 })] : bao;
+  /* Esc chỉ đóng hộp (không đóng panel) khi focus trong hộp — mở là con trỏ vào "Để nguyên" (hẹn một nhịp như `useConTroO`). */
+  const nutDe = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const h = setTimeout(() => nutDe.current?.focus()); return () => clearTimeout(h); }, []);
+  return (
+    <HopNho nhan={t('Mở lại việc')} nut={nut} onDong={onDong}>
+      <div className="grid gap-2 p-4">
+        <p className="m-0 text-sm font-semibold">{t('Mở lại việc “{ten}”?', { ten })}</p>
+        <p className="m-0 text-[13px] text-dim">{[t('Việc về Đang làm'), hanMo && t('hạn {ngay}', { ngay: ngayHan(hanMo) }), ten3.length ? `${ten3.join(', ')} ${t('được báo')}` : null].filter(Boolean).join(' · ')}</p>
+        <div className="mt-1 flex justify-end gap-2">
+          <button ref={nutDe} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Để nguyên')}</button>
+          <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" aria-disabled={dang || undefined} onClick={() => { if (!dang) onMo(); }}>{t('Mở lại việc')}</button>
+        </div>
+      </div>
+    </HopNho>
+  );
+}
+
 export function HopNho({ nhan, nut, tren = 'top-4', onDong, children }: { nhan: string; nut?: RefObject<HTMLElement | null>; tren?: string; onDong: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const moc = useRef<HTMLSpanElement>(null);

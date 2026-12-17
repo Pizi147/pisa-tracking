@@ -199,7 +199,12 @@ export async function runPrR2HoanTacTests(t: any) {
     const d = khac2(them, chup2());
     assert(!d.length, `còn khác sau khôi phục: ${d.join(', ')}`);
     mgmt.updateMgmtTask(P.lrTeacher, v.id, { progress: 'doing', note: 'Đã bắt đầu' });
-    assert(ma(() => mgmt.xoaViec(P.mbManager, v.id)) === 400, 'đã có cập nhật → 400');
+    /* N273 c15: việc tuyến đã có cập nhật vẫn 400 (còn Dừng hẳn); việc tay xoá được mọi trạng thái (không còn Dừng hẳn). */
+    const nguon = one('SELECT source_type s FROM tasks WHERE id = ?', v.id).s;
+    conn.prepare(`UPDATE tasks SET source_type = 'tuyen' WHERE id = ?`).run(v.id);
+    assert(ma(() => mgmt.xoaViec(P.mbManager, v.id)) === 400, 'việc tuyến đã có cập nhật → 400');
+    conn.prepare(`UPDATE tasks SET source_type = ? WHERE id = ?`).run(nguon, v.id);
+    assert(ma(() => mgmt.xoaViec(P.mbManager, v.id)) === null, 'việc tay đã có cập nhật vẫn xoá được');
   }));
 
   check('E-9 · Hoàn tác Thêm HV: người thêm bị gỡ quyền thêm HV ở lớp (hết phân công GVCN) trong 15 phút → 403, DB không đổi; Head của lớp vẫn bỏ được', () => thu(() => {

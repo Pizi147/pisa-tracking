@@ -12,7 +12,7 @@ import { ghiSoLuot, ghiSoViecChiNhanh } from '../phanTich/soNghiaVu.ts';
 import { xoaNhoHan } from '../platform/cauHinh.ts';
 /* SUA-RA-1311: nạp nguồn cấu hình Case & SOS (`datNguonCauHinh` khi nạp module) — thiếu thì gói hàm đêm luôn đọc bản gốc. */
 import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
-import { taoViecLap } from '../worklist/mgmttasks.ts';
+import { baoQuaHanViecTay, taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
@@ -54,6 +54,7 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     /* PR-B: dòng theo dõi "quá hạn" của việc đã đóng tự gỡ — một lần mỗi đêm. */
     try { goQuaHanDaXong(); } catch (e) { console.error('[doi-chieu-so] gỡ theo dõi quá hạn lỗi', e); }
     try { baoQuaHanToanHt(homNay); } catch (e) { console.error('[doi-chieu-so] báo quá hạn việc Toàn hệ thống lỗi', e); }   // N203 (P3)
+    try { baoQuaHanViecTay(homNay); } catch (e) { console.error('[doi-chieu-so] báo quá hạn việc tay lỗi', e); }   // N273 c16: một tin ngày đầu quá hạn
     /* N203: việc Vận hành Toàn hệ thống quá hạn > 30 ngày tự đóng (việc của chi nhánh: trong lượt chi nhánh, sau sổ). */
     try { dongQuaHan30([], { homNay, lyDo: 'qua_han_30', ghi: true, viecTayCn: null, chuong: true }); } catch (e) { console.error('[doi-chieu-so] tự đóng quá hạn Toàn hệ thống lỗi', e); }
     /* S3 D1: lưới an toàn — việc chính của tuyến tự xong theo việc con (đường ghi nào lỡ không đồng bộ). */

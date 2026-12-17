@@ -46,7 +46,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
 
   check('N272 a4 · việc tay Dừng hẳn: người giao / người nhận có "Mở lại" (canMoLai), mở lại về đang làm, dừng lại được (Hoàn tác)', thu(() => {
     const id = mt.createMgmtTask(P.admin, { title: 'Việc N272 thử Mở lại', group: 'teacher', assigneeUserId: P.mbManager.userId, due: addDays(TODAY, 3) }).id as number;
-    xoaNho(); mt.updateMgmtTask(P.mbManager, id, { progress: 'stopped', reason: 'Không cần nữa' });
+    xoaNho(); conn.prepare(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`).run(id);   // N273 c15: việc tay không còn Dừng hẳn — việc đã dừng từ trước (dữ liệu cũ) vẫn Mở lại được
     xoaNho();
     const v: any = mt.mgmtTaskDetail(P.admin, id);
     assert(v.progress === 'stopped' && v.viewer.canMoLai === true, `người giao phải có Mở lại: ${JSON.stringify(v.viewer)}`);
@@ -54,12 +54,12 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho(); mt.updateMgmtTask(P.admin, id, { progress: 'doing', phienBan: v.updatedAt });
     xoaNho();
     const sau: any = mt.mgmtTaskDetail(P.admin, id);
-    assert(sau.progress === 'doing' && sau.viewer.canMoLai === false && sau.viewer.canDung === true, `sau Mở lại: ${sau.progress}`);
+    assert(sau.progress === 'doing' && sau.viewer.canMoLai === false && sau.viewer.canDung === false, `sau Mở lại: ${sau.progress}`);   // N273 c15: không còn Dừng hẳn việc tay
     const tin = (): any[] => conn.prepare(`SELECT title, body FROM notifications WHERE dedup_key LIKE ? ORDER BY id`).all(`gv:van_hanh:${id}:%`);
     const t1 = tin();
     assert(!JSON.stringify(t1).includes('bỏ hoàn thành'), `Mở lại việc Dừng hẳn không báo "bỏ hoàn thành": ${JSON.stringify(t1)}`);
     xoaNho(); mt.updateMgmtTask(P.admin, id, { progress: 'stopped', reason: 'Không cần nữa', nhanh: true, phienBan: sau.updatedAt });
-    assert(tin().length === t1.length, 'Hoàn tác Mở lại không sinh thêm chuông "Dừng hẳn"');
+    assert(tin().length <= t1.length && !tin().some((n) => n.title.startsWith('Dừng hẳn')), 'Hoàn tác Mở lại không sinh thêm chuông "Dừng hẳn" (N273: còn rút "mở lại")');
     xoaNho(); assert((mt.mgmtTaskDetail(P.admin, id) as any).progress === 'stopped', 'Hoàn tác Mở lại = dừng lại');
     const w = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(/canMoLai \? \[\{ key: 'mo-lai'/.test(w), 'panel ⋯ có "Mở lại"');
