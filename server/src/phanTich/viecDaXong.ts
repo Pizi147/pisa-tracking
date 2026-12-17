@@ -25,8 +25,8 @@ import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
-import { headCua } from '../worklist/nguoiNhan.ts';
-import { gomBaiNhapDiem, sauCham, type BaiChuaCham } from '../worklist/mywork.ts';
+import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
+import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomChung } from '../cases/boTro.ts';
@@ -45,7 +45,7 @@ export type ViecXong = ViecGopDuoc & { xong: string; dung: boolean; caseId?: num
   /** N238: Bàn giao GVCN / GVBM đã xong — lệnh neo của LẦN chuyển (lô lớp nguồn × ngày ra lệnh): panel vẽ tuyến `chuyen_lop_lo:{neo}` cố định. */
   neoLo?: number | null;
   /** XM-2: người phụ trách lúc xong (người của danh sách) · người nay giữ việc khi khác (null = vẫn người đó). Chỉ `viecXongCua`. */
-  nguoiXong?: string; phuTrachNay?: string | null;
+  nguoiXong?: string; phuTrachNay?: string | null; /** N274: Leader xem nhiều người — dòng người khác làm: `mine` false, `owner` = người làm. */ mine?: boolean; owner?: string | null;
   /** N219 A2: kỳ Kết quả PA Head làm thay người giữ đã mất vai — tên người giữ (web "làm thay {tên}"). */
   thayCho?: string };
 type Ky = { cns: readonly number[]; khung: 'ft' | 'thuong'; tu: string; cuoi: string; homNay: string };
@@ -427,7 +427,13 @@ function suKienChuyen(caseIds: readonly number[], paIds: readonly number[]): Map
  * N142 (v34): việc đã xong của người `p` (người giữ như Công việc) có ngày xong trong [`tu`, `den`] — chung cho "Vừa xong 7 ngày", Đã hoàn thành 30 ngày
  * (`GET /my-work/da-xong`) và Lưu trữ › Công việc (`cu=1`). N175: theo NGÀY XONG, mọi hạn (việc xong sớm hạn còn ở tương lai / xong rất trễ vẫn hiện).
  */
-export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecXong[] {
+export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: readonly number[] = [p.userId]): ViecXong[] {
+  /* N274 (PR-59): `ai` = những người cần lấy việc đã xong (Leader xem "Tất cả" / "Của GV" — `p` là người xem, chi nhánh theo grant của `p`). Mọi câu dưới
+     lọc `IN` cả tập — số câu không theo số người. Mặc định chính `p` (như cũ). */
+  const coAi = new Set(ai);
+  const jsAi = JSON.stringify(ai);
+  /* Ai hoàn thành từng dòng (người giữ lúc xong) — "Hoàn thành · {người}" ở panel; khác người nay giữ thì kèm "Phụ trách nay". */
+  const lam = new Map<ViecXong, number>();
   const homNay = demoToday();
   const cnGrant = p.grants.map((g) => g.branchId);
   const lop = [...new Set(p.assignments.map((a) => a.classId))];
@@ -439,12 +445,13 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   const hanTu = HAN_DOC_TU;
   const trong = (x: string): boolean => x >= w.tu && x <= w.den;
   /* XM-2 N142: + việc tôi giữ LÚC XONG (đã chốt, cùng ngày xong) mà nay người khác giữ — một câu (chỉ mục `idx_viec_xong_nguoi`). */
-  const dongLx = db().prepare('SELECT khoa, xong, cn FROM viec_xong_nguoi WHERE nguoi = ? AND xong BETWEEN ? AND ?').all(p.userId, w.tu, w.den) as any[];
-  const lucXong = new Map(dongLx.map((r) => [r.khoa as string, r.xong as string]));
+  const dongLx = db().prepare('SELECT khoa, xong, cn, nguoi FROM viec_xong_nguoi WHERE nguoi IN (SELECT value FROM json_each(?)) AND xong BETWEEN ? AND ?').all(jsAi, w.tu, w.den) as any[];
+  const lucXong = new Map(dongLx.map((r) => [r.khoa as string, { xong: r.xong as string, nguoi: r.nguoi as number }]));
   /* Rà PTA 4: việc tôi giữ lúc xong ở chi nhánh tôi đã rời vẫn hiện — đọc thêm chi nhánh của các dòng đó. */
   for (const r of dongLx) if (r.cn != null && !cns.includes(r.cn)) cns.push(r.cn);
   const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay }).values()].flat()
-    .filter((x) => (x.ownerId === p.userId || lucXong.get(x.key) === x.xong) && trong(x.xong));
+    .filter((x) => (coAi.has(x.ownerId as number) || lucXong.get(x.key)?.xong === x.xong) && trong(x.xong));
+  for (const x of out) { const lx = lucXong.get(x.key); lam.set(x, lx && lx.xong === x.xong ? lx.nguoi : x.ownerId as number); }
   const bang = bangLop();
   const ctCua = (id: number | null | undefined) => (id ? bang.get(id)?.ct ?? null : null);
   const khungCua = (id: number | null | undefined) => (id == null || !bang.has(id) ? null : bang.get(id)!.isFastTrack ? 'ft' as const : 'thuong' as const);
@@ -488,7 +495,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   /* N219 A2 (PTA 14/12, N140): Head làm thay (`giuMatVai`) — kỳ Head ghi của Case mà chủ lúc ghi đã mất vai ở chi nhánh em → "Việc đã xong" của Head, chữ "làm thay {tên}"
      (dòng đã ở "Của tôi" của Head). Sổ / Phụ trách vẫn chủ cũ. Một câu, chỉ với Head / QT khi có kỳ chính họ ghi trên Case người khác. */
   const thayO = new Map<number, string>();
-  const ungThay = !p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') ? [] : kq.flatMap((r, i) => {
+  const ungThay = !coAi.has(p.userId) || !p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') ? [] : kq.flatMap((r, i) => {
     const c = chuGhi(r);
     return theoChu(r) && r.nguoi_ghi === p.userId && c != null && c !== p.userId && nguoiCua(r, i) !== p.userId && headCua(r.cn_em ?? null) === p.userId ? [[i, c, r.cn_em]] : [];
   });
@@ -501,27 +508,27 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
   const motPa = new Map<string, ViecXong>();
   for (const [i, r] of kq.entries()) {
     const xong = String(r.xong).slice(0, 10);
-    const k = r.nhom_bo_tro ?? `iv:${r.iv}`;
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
     const nguoi = thayO.has(i) ? p.userId : nguoiCua(r, i);
-    if (nguoi !== p.userId || (motPa.get(k)?.xong ?? '') >= xong) continue;
+    const k = `${r.nhom_bo_tro ?? `iv:${r.iv}`}|${nguoi}`;
+    if (nguoi == null || !coAi.has(nguoi) || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
-      classCode: r.ma ?? null, ownerId: p.userId, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,
+      classCode: r.ma ?? null, ownerId: nguoi, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,
       /* v35 a3: Chi tiết như mockup — loại PA (ngắn, không mô tả dài) · kỳ · ô kỹ năng; cột đã đọc, 0 câu thêm. */
       ten: INTERVENTION_KIND_LABEL[r.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? r.kind, kyNang: kyHieuKyNang(ctCua(r.lop), r.topic ?? ''), contextLabel: r.ky ? `kỳ ${r.ky}` : null, count: null, actionLabel: '',
       href: duongHoSoHocVien(r.hv, { caseId: r.case_id, paId: r.iv }), caseId: r.case_id, paId: r.iv, ...(thayO.has(i) ? { thayCho: thayO.get(i)! } : {}) }, xong));
   }
   out.push(...motPa.values());
 
-  /* 2. Chấm: ô bài của tôi (chỉ mục `idx_nghia_vu_nguoi_han`) gom lớp × loại bài × tuần thi × chấm chéo — như khoá Công việc. */
+  /* 2. Chấm: ô bài của tôi (chỉ mục `idx_nghia_vu_nguoi_han`) gom người × lớp × loại bài × tuần thi × chấm chéo — như khoá Công việc. */
   const nhom = new Map<string, any[]>();
   for (const r of db().prepare(
-    `SELECT n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id
+    `SELECT n.nguoi, n.kieu, n.han, n.tuan, n.xong_luc, n.s_cheo, n.hoc_vien, s.full_name AS ten, a.id AS aid, a.class_id AS lop, c.code AS ma, a.kind, a.attempt_no, rp.id AS period_id
        FROM nghia_vu n JOIN assessment_attempts a ON a.id = CAST(substr(n.khoa, 5, instr(substr(n.khoa, 5), ':') - 1) AS INTEGER)
        LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = n.hoc_vien LEFT JOIN report_periods rp ON rp.week_start = n.tuan
-      WHERE n.nguoi = ? AND n.han >= ? AND n.loai = 'bai' AND n.khong_tinh IS NULL AND n.tuan IS NOT NULL`,
-  ).all(p.userId, hanTu) as any[]) {
-    const k = `${r.lop}|${r.kind ?? 'mock'}|${r.tuan}|${r.s_cheo}`;
+      WHERE n.nguoi IN (SELECT value FROM json_each(?)) AND n.han >= ? AND n.loai = 'bai' AND n.khong_tinh IS NULL AND n.tuan IS NOT NULL`,
+  ).all(jsAi, hanTu) as any[]) {
+    const k = `${r.nguoi}|${r.lop}|${r.kind ?? 'mock'}|${r.tuan}|${r.s_cheo}`;
     (nhom.get(k) ?? nhom.set(k, []).get(k)!).push(r);
   }
   for (const o of nhom.values()) {
@@ -529,33 +536,41 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }): ViecX
     const xong = o.map((r) => String(r.xong_luc).slice(0, 10)).sort().at(-1)!;
     if (!trong(xong)) continue;
     const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
-      studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: p.userId, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
+      studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: r.nguoi, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
     for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong(it as ViecGopDuoc, xong));
   }
 
   /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
-  for (const { xongLuc, ...it } of viecTayXongCuaToi(p.userId, addDaysIso(w.tu, -1), homNay)) {
+  for (const { xongLuc, ...it } of viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay)) {
     const xong = ngayTheoGioVN(xongLuc);
     if (xong && trong(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
   }
   /* 4. XM SVX (chủ SP 09/12): việc chính "SOS · {HV}" tôi bấm Hoàn thành (`viec_sos_cha.xong_boi`) — một câu; panel `PanelViecChinhSos` tự nạp chi tiết. */
   for (const r of db().prepare(
-    `SELECT vc.attempt_id AS id, vc.xong_luc, vc.han_chon, a.attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
+    `SELECT vc.attempt_id AS id, vc.xong_boi, vc.xong_luc, vc.han_chon, a.attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma
        FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id JOIN students s ON s.id = a.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('a.student_id', 'a.class_id')}
-      WHERE vc.xong_boi = ? AND vc.xong_luc >= ?`,
-  ).all(p.userId, addDaysIso(w.tu, -1)) as any[]) {
+      WHERE vc.xong_boi IN (SELECT value FROM json_each(?)) AND vc.xong_luc >= ?`,
+  ).all(jsAi, addDaysIso(w.tu, -1)) as any[]) {
     const xong = ngayTheoGioVN(r.xong_luc);
     if (!xong || !trong(xong)) continue;
     out.push(xongDong({ key: `sos_cha:${r.id}`, group: 'phoi_hop_sos', urgency: 'normal', due: r.han_chon ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
-      classCode: r.ma ?? null, ownerId: p.userId, attemptId: r.id, attemptNo: r.attempt_no ?? null, tieuDe: `SOS · ${r.ten ?? ''}`, contextLabel: r.attempt_no ? `MT${r.attempt_no}` : null,
+      classCode: r.ma ?? null, ownerId: r.xong_boi, attemptId: r.id, attemptNo: r.attempt_no ?? null, tieuDe: `SOS · ${r.ten ?? ''}`, contextLabel: r.attempt_no ? `MT${r.attempt_no}` : null,
       count: 1, actionLabel: '', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) } as ViecGopDuoc, xong));
   }
-  /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người nay giữ việc khi khác `p` (thường không có: 0 câu). */
-  const khac = [...new Set(out.map((v) => v.ownerId).filter((id): id is number => !!id && id !== p.userId))];
-  const tenNay = new Map(khac.length ? (db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(khac)) as any[])
+  /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người làm + người nay giữ khi khác `p` (một người: thường 0 câu; nhiều người: một câu). */
+  const lamCua = (v: ViecXong) => lam.get(v) ?? v.ownerId;
+  const khac = [...new Set(out.flatMap((v) => [v.ownerId, lamCua(v)]).filter((id): id is number => !!id && id !== p.userId))];
+  const tenNay = new Map<number, string>(khac.length ? (db().prepare('SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(khac)) as any[])
     .map((u) => [u.id as number, u.full_name as string]) : []);
-  for (const v of out) { v.nguoiXong = p.fullName; v.phuTrachNay = v.ownerId && v.ownerId !== p.userId ? tenNay.get(v.ownerId) ?? null : null; }
+  tenNay.set(p.userId, p.fullName);
+  for (const v of out) {
+    const ai = lamCua(v);
+    v.nguoiXong = (ai != null ? tenNay.get(ai) : undefined) ?? p.fullName;
+    v.phuTrachNay = v.ownerId && v.ownerId !== ai ? tenNay.get(v.ownerId) ?? null : null;
+    /* N274: Leader xem nhiều người — dòng người khác làm: cột Phụ trách = người làm, mở như việc người khác (không "của tôi"). */
+    if (ai != null && ai !== p.userId) { v.mine = false; v.owner = v.nguoiXong; }
+  }
   return out.sort((a, b) => b.xong.localeCompare(a.xong));
 }
 
@@ -569,7 +584,9 @@ const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const chuTim = (s: string) => boDau(s).toLowerCase().trim();
 
 export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean; tu?: string; den?: string; sau?: string; khoa?: string;
-  /** N226 L-VT3: người khác xem — bỏ việc tay tự giao. */ boTuGiao?: boolean;
+  /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
+  /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
+  ai?: readonly number[]; boQl?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
   /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean };
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
@@ -586,15 +603,27 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   const w = o.cu
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
     : { tu: o.khoa ? MOC_XA : moc, den: homNay };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
-  let ds = w.tu > w.den ? [] : viecXongCua(x, w);
+  let ds = w.tu > w.den ? [] : viecXongCua(x, w, o.ai);
   /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. */
-  const cnAd = o.cu ? [] : cnTheoDoiBc(x, ['office_admin']);
+  const cnAd = o.cu || (o.ai && !o.ai.includes(x.userId)) ? [] : cnTheoDoiBc(x, ['office_admin']);
   if (cnAd.length) {
     ds = [...ds, ...dongTheoDoiBcPh(cnAd, homNay).filter((d) => !d.thieu && d.xong && homNay <= addDaysIso(d.han, 7)).map((d) => ({
       ...truongDongBc(d), khung: null, ownerId: x.userId, xong: d.xong!, dung: d.xong! <= d.han,
     }) as ViecXong)];
   }
-  if (o.boTuGiao) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao);
+  if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
+  if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
+  if (o.ai) {
+    /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
+       Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */
+    const bang = bangLop(), g = x.grants.map((r) => r.branchId), het = g.includes(null);
+    const cnDong = (v: ViecXong) => (v.classId != null ? bang.get(v.classId)?.branchId : null) ?? v.cn ?? null;
+    ds = ds.filter((v) => {
+      const cn = cnDong(v);
+      if (o.cn != null && cn != null && cn !== o.cn) return false;
+      return v.mine !== false || (cn != null && (het || g.includes(cn)));
+    });
+  }
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
   if (o.khoa) ds = ds.filter((v) => v.key === o.khoa);   // XM SVX: link chuông / `?viec=` tới việc đã xong — tra đúng một việc
   const q = chuTim(o.q ?? '');

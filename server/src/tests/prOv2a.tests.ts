@@ -358,7 +358,7 @@ export async function runPrOv2aTests(t: YThucTestKit) {
       assert(chup() === truoc, 'DB đổi sau các lần ghi bị chặn');
     });
 
-    await checkAsync('OV2a-8 · góc nhìn: QL+GV chọn GV → việc chỉ QL 403, Về vai gốc → lại được; 1 vai / không QL → 403', async () => {
+    await checkAsync('OV2a-8 · góc nhìn: QL+GV chọn GV → việc chỉ QL 403, Về vai gốc → lại được; 1 vai → 403; N274: GV+CX (≥ 2 vai, không QL) đổi được', async () => {
       const ck = await vao(idQlGv);
       let s = (await goi('GET', '/demo/session', ck)).json;
       assert(s.gocNhin?.coThe?.map((x: any) => x.role).sort().join(',') === 'manager,teacher' && s.gocNhin.dangChon === null, `phiên: ${JSON.stringify(s.gocNhin)}`);
@@ -388,7 +388,8 @@ export async function runPrOv2aTests(t: YThucTestKit) {
       assert((await goi('GET', '/demo/session', mot)).json.gocNhin === null, 'QL một vai không có menu góc nhìn');
       const gvCx = await vao(idGvCx);
       const r2 = await goi('PUT', '/session/goc-nhin', gvCx, { role: 'teacher' });
-      assert(r2.status === 403, `GV+CX (không QL): ${r2.status}`);
+      /* N274 (chủ SP 18/12): mọi tài khoản ≥ 2 vai đổi được góc nhìn — trước PR-59 GV+CX (không QL) bị 403. */
+      assert(r2.status === 200, `GV+CX (≥ 2 vai): ${r2.status}`);
     });
 
     await checkAsync('OV2a-9 · Tổng quan TVV: chưa gán HV → 0 và danh sách rỗng; gán HV → HV hiện', async () => {

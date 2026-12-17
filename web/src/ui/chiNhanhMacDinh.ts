@@ -32,7 +32,8 @@ export function useChiNhanhPhanTich() {
  * Chi nhánh mặc định khi URL không có `cn` (và không trỏ một thẻ / lớp — `coDichLienKet`): lần tự chọn trước (còn trong quyền) → gợi ý của máy chủ (Quản lý/Quản trị) → `cuoi` → Tất cả.
  * Ô chi nhánh ẩn (≤ 1 chi nhánh) → null như hôm nay. Không ghi URL, không ghi localStorage — chỉ lần người dùng tự chọn mới nhớ.
  */
-export function useChiNhanhMacDinh(o?: { cuoi?: number | null; /** DEM-VIEC: khung App (badge) — không theo link trỏ thẻ / lớp của trang đang mở. */ boQuaDich?: boolean }): number | null {
+export function useChiNhanhMacDinh(o?: { cuoi?: number | null; /** DEM-VIEC: khung App (badge) — không theo link trỏ thẻ / lớp của trang đang mở. */ boQuaDich?: boolean;
+  /** N273 c7: Công việc + số menu — CX / QT mặc định "Tất cả" (lần tự chọn vẫn thắng). */ viec?: boolean }): number | null {
   const { session, branchCount } = useSession();
   const [params] = useSearchParams();
   if (branchCount <= 1 || (!o?.boQuaDich && coDichLienKet(params))) return null;
@@ -40,7 +41,8 @@ export function useChiNhanhMacDinh(o?: { cuoi?: number | null; /** DEM-VIEC: khu
   const g = session?.grants ?? [];
   /* ponytail: chi nhánh ngừng hoạt động vẫn qua kiểm này — người dùng chọn lại một lần; kiểm theo /ref/branches nếu gặp */
   const hopLe = nho === 'tat-ca' || (nho !== null && g.some((x) => x.branchId === null || x.branchId === nho));
-  return chiNhanhMacDinh({ daChon: hopLe ? nho : null, quanLy: [], lopDay: [], cuoi: session?.chiNhanhGoiY ?? o?.cuoi ?? null });
+  const moiCn = o?.viec && g.some((x) => x.role === 'system_admin' || x.role === 'cx');
+  return chiNhanhMacDinh({ daChon: hopLe ? nho : null, quanLy: [], lopDay: [], cuoi: moiCn ? null : session?.chiNhanhGoiY ?? o?.cuoi ?? null });
 }
 
 /** N210 · PR-05: chi nhánh mình làm Head (luật chung `cnLamHead`, đọc vai của phiên — không request). */

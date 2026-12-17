@@ -11,7 +11,7 @@ import { useChiNhanhMacDinh } from '../ui/chiNhanhMacDinh.ts';
  */
 export function useDuongViecCuaToi(): string | null {
   const { session } = useSession();
-  const cn = useChiNhanhMacDinh({ boQuaDich: true });
+  const cn = useChiNhanhMacDinh({ boQuaDich: true, viec: true });
   const nav = session?.nav;
   if (!session?.authenticated || !nav?.workSupport) return null;
   const gvThuong = !nav.workOps && !nav.workChamDiem && !nav.hvCuaToi;

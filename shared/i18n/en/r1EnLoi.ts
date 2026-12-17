@@ -271,7 +271,7 @@ export const EN_R1_EN_LOI = {
   'Chưa chọn tệp.': 'No file picked.',
   'Chưa có dữ liệu demo trong máy.': 'No demo data on this machine yet.',
   'Chưa có nội dung để đọc.': 'Nothing to read yet.',
-  'Chỉ Head hoặc Quản trị hệ thống nắm từ hai vai trở lên mới đổi được góc nhìn.': 'Only Heads or system admins with two or more roles can switch view.',
+  'Chỉ tài khoản nắm từ hai vai trở lên mới đổi được góc nhìn.': 'Only accounts with two or more roles can switch view.',
   'Chỉ Quản trị hệ thống mới xem được phần này.': 'Only system admins can see this.',
   'Có lớp nằm ngoài phạm vi bạn được xuất.': 'Some classes are outside what you can export.',
   'Cần chọn lớp chuyển đến.': 'Pick the target class.',

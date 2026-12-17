@@ -51,10 +51,13 @@ export const laChiXepLich = (roles: readonly string[] | null | undefined): boole
 export const VAI_DANG_KY = ['teacher', 'manager', 'consultant', 'cx', 'office_admin', 'scheduler'] as const satisfies readonly Role[];
 /** PR-OV2a: câu 403 khi Admin / TVV / CX gửi trường ngoài "thông tin HV". */
 export const CHI_SUA_THONG_TIN = 'Bạn chỉ sửa được thông tin học viên: họ tên, ngày sinh, email, TVV, liên hệ, dự kiến thi, điểm đầu vào.';
-/** Vai đổi được góc nhìn (đặc tả OV mục 2): QL hoặc Quản trị nắm từ hai vai trở lên. */
+/** Vai đổi được góc nhìn (đặc tả OV mục 2; N274 chủ SP 18/12: MỌI tài khoản nắm từ hai vai trở lên — vd TVV + Admin chọn TVV hoặc Admin). */
 export function coTheDoiGocNhin(roleKeys: readonly string[]): boolean {
-  return roleKeys.length >= 2 && roleKeys.some((k) => k === 'manager' || k === 'system_admin');
+  return roleKeys.length >= 2;
 }
+/** N274: vai gốc ("Về {vai}" ở dải góc nhìn) — vai rộng nhất tài khoản nắm, cùng thứ tự trang Công việc gộp chọn (Quản trị › Head › CX › Admin › BPXL › …). */
+const THU_TU_VAI_GOC = ['system_admin', 'manager', 'cx', 'office_admin', 'scheduler', 'head_tutor', 'consultant', 'teacher'] as const;
+export const vaiGocCua = (roleKeys: readonly string[]): string => THU_TU_VAI_GOC.find((k) => roleKeys.includes(k)) ?? roleKeys[0];
 
 /**
  * VAI TRÒ ĐÃ BỎ — chỉ để ĐỌC lịch sử, không bao giờ để giao mới.
