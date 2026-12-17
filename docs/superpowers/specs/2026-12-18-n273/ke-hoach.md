@@ -56,6 +56,8 @@ Luật: `grep -n "^| N273 " plan.md` (sửa N11 phần Case khi tạm dừng, N1
 - c9: `phoiHop.ts` `syncSosCoordination`: lượt SOS mới mở → lượt cũ tự khép "Thay bởi MTn".
 - c19: cột lưu người phụ trách việc chính SOS (hiện tính khi đọc `sosCha.ts:161-170`); Head đổi tại ô Phụ trách, Hoàn tác + lịch sử.
 
+- (N277 → PR-58) Head nhận một chuông mỗi lô HV mới (`tuyenLe.ts:94–103`), trừ khi Head là người bấm.
+
 **PR-58 · Tin chuông một luật (c3, c22)** — sau PR-57. `shared/domain/chuong.ts`, `platform/audit.ts` `notify`, các chỗ sinh tin (`tuyenChinh.ts`, `tuyenLe.ts`, `sosCha.ts`, `xuLy.ts`, `tuyen.ts`). Luật: việc mới → người nhận; bước con xong → người giữ việc chính; xong → người giao; người theo dõi chỉ Xong / Dừng / quá hạn. Tin "Có kết quả" / "Đã duyệt" mở thẳng panel việc / PA. Bảng TRƯỚC → SAU mọi loại tin trong mô tả PR.
 
 **PR-59 · Bộ lọc Trạng thái, chi nhánh, Speaking chấm chung, tốc độ Công việc (N274, c5, c7, d1, d2)** — sau PR-52 (chung `HoTroHocVienTab.tsx`); song song PR-56 được.
