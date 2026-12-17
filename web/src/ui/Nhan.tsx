@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { addDaysIso, deadlineView, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { IconKhong } from './BieuTuong.tsx';
@@ -209,17 +209,21 @@ export function ChipSoQuaHan({ n }: { n: number }) {
 /**
  * MỘT nhãn hạn (chủ SP 24/11): CHỈ ngày dd/mm/yy ở MỌI trang (K7, PR-39 — không phụ thuộc vùng `HanNgan`), màu chữ đỏ quá hạn · vàng hôm nay → còn ≤ 2 ngày · xa hơn chữ phụ. Mức ở MỘT chỗ: `mucHan`.
  */
+/** PR-62 (K8): panel của việc ĐÃ XONG — hạn trong panel vẽ thường (không đỏ / ⚠); `PanelViec` bọc khi `it.xong`, kèm hạn của chính việc đó
+ *  (ô Hạn đầu panel Case đọc hạn này, không đọc hạn "việc tiếp" của Case). */
+export const HanViecXong = createContext<{ han: string | null } | null>(null);
 export function ChipHan({ loai, han, chuThuong = false }: { loai: DeadlineKind; han: string | null;
   /** Giữ cho chỗ gọi cũ — mọi nơi nay chỉ ngày tô màu. */
   chuThuong?: boolean;
   /** Giữ cho chỗ gọi cũ (viên xám cột hạn) — NHẸ HƠN: hạn không còn là viên, cùng dáng chữ. */
   vien?: boolean }) {
   const { homNay } = useNgayNghiepVu();
+  const xong = !!useContext(HanViecXong);
   if (!han) return null;
   const v = deadlineView({ kind: loai, due: han, today: homNay });
-  const muc = loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay);
+  const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay);
   return (
-    <span title={v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
+    <span title={xong ? undefined : v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
       {muc === 'qua' && <DauQuaHan />}{ngayNgan(han)}
     </span>
   );

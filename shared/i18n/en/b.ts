@@ -1777,6 +1777,8 @@ const EN_B_MAY = {
   'Xin hỗ trợ Head': 'Ask Head',
   'Lưu kết quả': 'Save result',
   'Lưu điều chỉnh': 'Save adjustment',
+  'Lưu thay PA': 'Save replacement PA',
+  'Lưu kết thúc': 'Save and end',
   'Phương án chạy tiếp như cũ. Kết quả kỳ sau ghi trước hết Thứ Ba sau kỳ.': 'The plan carries on as is. Next period’s result is due by the end of the Tuesday after it.',
   'Cùng phương án, sửa nội dung, số buổi hoặc người. Bản cũ giữ trong lịch sử.': 'Same plan; change content, sessions or person. The old version stays in history.',
   'Khép phương án này (Được thay thế) và mở phương án mới. Đổi loại phương án thì chọn ở đây.': 'Close this plan (Replaced) and open a new one. To change the plan type, choose this.',
