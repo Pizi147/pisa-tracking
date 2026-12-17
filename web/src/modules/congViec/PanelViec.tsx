@@ -481,7 +481,9 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
     suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
     /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
     hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), xong ? {} : { hoanTac: true, ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
-    doiNguoi: async (g) => g, hoanTacNguoi: async (g) => g,   // việc chính: không đổi người (coTheDoiNguoi false)
+    /* N273 c19: Head đổi người phụ trách việc chính tại ô Phụ trách (null = theo luật) · Hoàn tác. */
+    doiNguoi: async (_g, userId) => sau(await api.post<ChaSos>(duong('phu-trach'), { userId, phuTrachCu: cha?.phuTrachTay ? cha.phuTrach?.id ?? null : null })),
+    hoanTacNguoi: async () => sau(await api.post<ChaSos>(duong('phu-trach/hoan-tac'))),
     /* PR SOS-chính: người theo dõi việc chính (`viec_theo_doi` loai 'sos'). */
     themTheoDoi: async (_g, ids) => sau(await api.post<ChaSos>(duong('theo-doi'), { userIds: ids })),
     boTheoDoi: async (_g, uid) => sau(await api.del<ChaSos>(duong(`theo-doi/${uid}`))),
@@ -520,14 +522,14 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
 }
 /** Việc chính SOS → dáng khối việc chung (chỉ các trường khối đầu panel đọc). */
 const khoiCuaCha = (c: ChaSos): KhoiGv => ({
-  loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai !== 'xong', branchId: c.branchId ?? null,
-  phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: [], duocGiao: false, giaoBoi: null, giaoLuc: null,
+  loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai === 'mo', branchId: c.branchId ?? null,
+  phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: c.phuTrachLuat ? [c.phuTrachLuat] : [], duocGiao: !!c.phuTrachTay, giaoBoi: null, giaoLuc: null,
   han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
-  theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: false, coTheSuaTheoDoi: c.coTheSua,
-  hoanTacDuoc: false, moTa: null, coTheSuaMoTa: false, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
-  lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.ten ?? null, moiTen: l.ten ?? null })),
+  theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
+  hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: null, coTheSuaMoTa: false, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
+  lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
   /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
-  hoanThanh: c.coTheSua || c.trangThai === 'xong' ? { xong: c.trangThai === 'xong', coThe: c.coTheSua } : null, conMo: c.conMo,
+  hoanThanh: c.coTheSua || c.trangThai !== 'mo' ? { xong: c.trangThai !== 'mo', coThe: c.coTheSua } : null, conMo: c.conMo,   // N273 c2: tự xong cũng "Mở lại" được
   ketQua: c.ketQua ?? null,   // RC09 (PR-36): chân panel biết đã ghi Kết quả → nút chính "Hoàn thành" (khối `anChu` không vẽ ô Kết quả)
 });
 

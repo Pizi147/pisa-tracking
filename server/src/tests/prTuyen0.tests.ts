@@ -66,6 +66,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     conn.prepare('UPDATE assessment_attempts SET student_id = ? WHERE id = ?').run(sid, att);
     const ids = kinds.map((k) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, ?, 1, 'pending', ?)`)
       .run(att, sid, k, new Date().toISOString()).lastInsertRowid));
+    for (const id of ids) ph.dongBoViecTvv(id, null);   // N273 c4: như syncSosCoordination — việc con sinh cùng lúc
     return { att, ids };
   };
   const soViec = (p: any) => { xoaNho(); return ((myWork(loadPrincipal(p.userId), {}) as any).items ?? []).length as number; };
@@ -236,40 +237,39 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     conn.prepare('INSERT OR REPLACE INTO lop_xep_lich (class_id, user_id, gan_luc) VALUES (?, ?, ?)').run(lop, bpxl.userId, '2026-01-01');
     const sid = moiEm();
     const { att, ids } = luot(sid, ['cx_meeting_student']);
+    /* N273 c4 (chủ SP 18/12): ba việc con sinh CÙNG LÚC khi lên SOS — không bước ○ "chờ GVCN xác nhận" / "sau kết quả họp" / "chờ xếp lịch họp". N164 ①: không dòng khung Meeting. */
     const a = tuyen(tvv, 'phoi_hop', att);
-    /* PTA rà #2231 P2-6: bước ○ Xếp lịch giữ theo VAI (mọi BPXL chi nhánh) không làm BPXL "có mặt" — 404 như không có tuyến (P2-10). */
-    assert(ma(() => tuyen(bpxl, 'phoi_hop', att)) === 404, 'BPXL trước xác nhận (chỉ ○ theo vai) → 404');
-    /* Chưa xác nhận: TVV thấy trước Trao đổi với PH / Xếp lịch / Kết quả (○ chờ GVCN xác nhận) — không có việc nào (C2). */
-    /* N164 ① (chủ SP 08/12): KHÔNG dòng khung Meeting — các bước không thụt (`cha`), cùng lúc với việc con khác. */
-    assert(ten(a) === 'BPXL xếp lịch họp:cho → TVV trao đổi với PH:cho → GĐCN/CX ghi kết quả họp:cho' && a.buoc.every((b: any) => !b.cha)
-      && a.buoc[0].chiTiet === 'chờ GVCN xác nhận' && a.buoc[1].chiTiet === 'sau kết quả họp', `trước xác nhận: ${ten(a)} · ${JSON.stringify(a.buoc.map((b: any) => b.chiTiet))}`);
+    const BA = ['BPXL xếp lịch họp:dang', 'GĐCN/CX ghi kết quả họp:dang', 'TVV trao đổi với PH:dang'];
+    assert(JSON.stringify(a.buoc.map((b: any) => `${b.ten}:${b.trangThai}`).sort()) === JSON.stringify(BA) && a.buoc.every((b: any) => !b.cha), `lên SOS: ${ten(a)}`);
+    assert(a.buoc.at(-1).ten === 'GĐCN/CX ghi kết quả họp', `Kết quả cuối: ${ten(a)}`);
     const viecTvv = soViec(tvv); const viecBpxl = soViec(bpxl);
     ph.confirmCoordination(gvcn, ids[0], { performedOn: TODAY, note: 'Cần họp CX với HV, PH đồng ý dự' });
-    assert(soViec(bpxl) === viecBpxl + 1, 'BPXL: đúng một việc thật (Xếp lịch họp) sau xác nhận');
+    assert(soViec(bpxl) === viecBpxl, 'GVCN xác nhận không sinh thêm việc BPXL');
     const b = tuyen(gvcn, 'phoi_hop', att);
-    /* N206 Q2: Kết quả meeting chưa sinh tới khi Xếp lịch họp xong — bước ○ "chờ xếp lịch họp". */
-    assert(ten(b) === 'BPXL xếp lịch họp:dang → TVV trao đổi với PH:dang → GĐCN/CX ghi kết quả họp:cho' && b.buoc[2].chiTiet === 'chờ xếp lịch họp', `sau xác nhận: ${ten(b)} · ${b.buoc[2].chiTiet}`);
-    assert(/^GĐCN\/CX ghi kết quả họp$/.test(b.buoc.at(-1).ten) && b.soDang === 2 && b.dangO?.ten === '2 bước cùng lúc', `Kết quả cuối · đang ở: ${JSON.stringify(b.dangO)}`);
+    const buoc = (x: any, t: string) => x.buoc.find((y: any) => y.ten === t);
+    assert(b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `đang ở: ${JSON.stringify(b.dangO)} · ${ten(b)}`);
     assert(soViec(tvv) >= viecTvv, 'TVV: việc Trao đổi với PH thật');
     /* BPXL (giữ Xếp lịch họp): thấy khung; đọc được phần mình; KHÔNG đọc nội dung Trao đổi với PH. Chủ SP 27/11 (#2273 P1): đang giữ Xếp lịch họp còn mở → đọc PH của bước GVCN;
        LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting CHỈ người xem được Ý thức em — BPXL không (lượt này không có PH → bước không nội dung). */
-    const baoPhId = b.buoc[1].viec.id;
+    const baoPhId = buoc(b, 'TVV trao đổi với PH').viec.id;
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [baoPhId], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV lịch họp' });
     const c = tuyen(bpxl, 'phoi_hop', att);
-    assert(c.buoc[1].trangThai === 'xong' && c.buoc[1].khongQuyen && !('noiDung' in c.buoc[1]) && !c.buoc[1].coNoiDung, `BPXL: Trao đổi với PH không noiDung: ${JSON.stringify(c.buoc[1])}`);
-    assert(!('nhanNd' in c.buoc[1]), 'BPXL: không nhận nhãn nội dung khi không đọc được nội dung');   // L14
-    assert(c.buoc[0].laToi && c.dangO?.ten === 'BPXL xếp lịch họp', `BPXL: Xếp lịch là của mình: ${JSON.stringify(c.dangO)}`);
+    const cTvv = buoc(c, 'TVV trao đổi với PH');
+    assert(cTvv.trangThai === 'xong' && cTvv.khongQuyen && !('noiDung' in cTvv) && !cTvv.coNoiDung, `BPXL: Trao đổi với PH không noiDung: ${JSON.stringify(cTvv)}`);
+    assert(!('nhanNd' in cTvv), 'BPXL: không nhận nhãn nội dung khi không đọc được nội dung');   // L14
+    assert(buoc(c, 'BPXL xếp lịch họp').laToi, `BPXL: Xếp lịch là của mình: ${ten(c)}`);
     /* BPXL ngoài tuyến (lượt khác) → 403. */
     const khac = luot(moiEm(), ['talk_student']);
     assert(ma(() => tuyen(bpxl, 'phoi_hop', khac.att)) === 404, 'BPXL ngoài tuyến → 404 (cùng mã "không có")');
-    /* N206 Q2: Xếp lịch họp xong → Kết quả meeting sinh ("đang"); Kết quả xong → tuyến xong. */
-    gv.xongPhanMeeting(ql, b.buoc[0].viec.id, { ngayGio: `${TODAY} 15:00` });
+    /* Xếp lịch họp xong → Kết quả meeting vẫn "đang"; Kết quả xong → tuyến xong. */
+    gv.xongPhanMeeting(ql, buoc(b, 'BPXL xếp lịch họp').viec.id, { ngayGio: `${TODAY} 15:00` });
     const e = tuyen(gvcn, 'phoi_hop', att);
-    assert(e.buoc[0].trangThai === 'xong' && e.buoc[2].trangThai === 'dang' && e.buoc[2].viec?.id, `sau Xếp lịch: ${ten(e)}`);
-    gv.xongPhanMeeting(ql, e.buoc[2].viec.id, { ketQua: 'HV hứa đi học đều' });
+    assert(buoc(e, 'BPXL xếp lịch họp').trangThai === 'xong' && buoc(e, 'GĐCN/CX ghi kết quả họp').trangThai === 'dang', `sau Xếp lịch: ${ten(e)}`);
+    gv.xongPhanMeeting(ql, buoc(e, 'GĐCN/CX ghi kết quả họp').viec.id, { ketQua: 'HV hứa đi học đều' });
     const d = tuyen(gvcn, 'phoi_hop', att);
-    assert(d.ketThuc && d.buoc[2].noiDung === 'HV hứa đi học đều', `sau Kết quả: ${ten(d)} · ${JSON.stringify(d.buoc[0])}`);
-    assert(d.buoc[2].nhanNd === 'ket_qua', `nhãn Kết quả họp: ${d.buoc[2].nhanNd}`);   // L14
+    const dKq = buoc(d, 'GĐCN/CX ghi kết quả họp');
+    assert(d.ketThuc && dKq.noiDung === 'HV hứa đi học đều', `sau Kết quả: ${ten(d)}`);
+    assert(dKq.nhanNd === 'ket_qua', `nhãn Kết quả họp: ${dKq.nhanNd}`);   // L14
   }));
 
   await checkAsync('TUYEN0-7 · HV SOS 3 (Trao đổi gia đình + Meeting GĐCN): ĐÚNG MỘT bước Trao đổi với PH (TVV, BAOPH-0 C8) · Meeting không Trao đổi với PH riêng · Kết quả meeting dưới cùng', () => thu(() => {

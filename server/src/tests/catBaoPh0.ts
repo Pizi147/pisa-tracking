@@ -5,6 +5,8 @@
  */
 export function catBaoPh0(schema: string): string {
   const cat = catN159(schema)
+    /* N273 PR-57: view + trigger việc chính SOS (đọc tasks.cha_loai) thêm sau BAOPH-0 — DB cũ chưa có; `migratePrN273Tuyen` tạo. */
+    .replace(/-- N273 c2 \(chủ SP 18\/12\): việc chính SOS tự xong[\s\S]*?CREATE TRIGGER trg_sos_cha_task_doi[\s\S]*?\nEND;\n?/, '')
     /* S3 D1: tuyen_loai / tuyen_khoa thêm SAU BAOPH-0 (cuối tasks) — nơi so cột chạy `migratePrTuyenChinh` sau `themCotPrTepXuLy`. */
     .replace(/,\n  \/\* S3 D1 \(PTA 09\/12\)[\s\S]*?tuyen_loai TEXT, tuyen_khoa INTEGER\n\);/, '\n);').replace(/CREATE INDEX idx_task_tuyen[^\n]*\n/, '')
     /* TEP-XU-LY (N116 ③): tep_bo thêm SAU BAOPH-0 — cắt cùng khối; nơi so cột chạy `themCotPrTepXuLy` sau `themCotPrBaoPh0`. */

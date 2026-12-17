@@ -468,13 +468,14 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
   const src = path.resolve(__dirname, '../../../../server/src');   // chạy từ dist-server/server/src/tests: đọc mã nguồn
   const tep = [path.join(src, 'schema.sql'), path.join(src, 'platform', 'cauHinh.ts'),
     ...fs.readdirSync(path.join(src, 'migrate')).filter((f) => f.endsWith('.ts')).map((f) => path.join(src, 'migrate', f))];
-  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong']);
+  /* N273 c2 / c19: trigger việc chính SOS ghi viec_sos_cha + viec_giao_lan — không giá trị nhớ request nào đọc hai bảng này. */
+  const DUOC = new Set(['attempt_skills', 'sos_cases', 'moc_he_thong', 'viec_sos_cha', 'viec_giao_lan']);
   const sai: string[] = [];
   let dem = 0;
   for (const f of tep) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/CREATE TRIGGER[\s\S]*?\bON\s+(\w+)[\s\S]*?\bBEGIN\b([\s\S]*?)\bEND\b/gi)) {
       dem++;
-      for (const g of m[2].matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)) {
+      for (const g of m[2].matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|(?<!DO\s+)UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)) {
         /* N204 ①: trigger ghi CHÍNH bảng nguồn (vd `trg_attempt_tuan_goc`) — câu ghi gốc đã quên nhớ của bảng đó, không lọt. */
         if (!DUOC.has(g[1].toLowerCase()) && g[1].toLowerCase() !== m[1].toLowerCase()) sai.push(`${path.basename(f)}: ${g[1]}`);
       }
@@ -491,12 +492,12 @@ check('TD-GHI · mọi CREATE TRIGGER chỉ ghi attempt_skills / sos_cases / moc
  * `moc_he_thong` → không giá trị nhớ request nào đọc (mốc đọc kèm câu phiên). Trigger mới ghi bảng khác / từ nguồn chưa khai → đỏ, buộc rà trước khi thêm.
  */
 check('TOC-PUT · trigger THẬT (sqlite_master): bảng đích đã khai, bảng nguồn nằm trong danh sách nguồn của nhớ request ghi đọc bảng đích', () => {
-  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null };
+  const KHAI: Record<string, readonly string[] | null> = { attempt_skills: NGUON_LICH_KN, sos_cases: ['sos_cases'], moc_he_thong: null, viec_sos_cha: null, viec_giao_lan: null };
   const ds = conn.prepare(`SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'`).all() as { name: string; tbl_name: string; sql: string }[];
   const sai: string[] = [];
   for (const t of ds) {
     const than = /\bBEGIN\b([\s\S]*)\bEND\b/i.exec(t.sql)?.[1] ?? '';
-    const dich = [...than.matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)].map((m) => m[1].toLowerCase());
+    const dich = [...than.matchAll(/\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|(?<!DO\s+)UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi)].map((m) => m[1].toLowerCase());
     if (!dich.length) sai.push(`${t.name}: không đọc được bảng đích`);
     for (const d of dich) {
       if (d === t.tbl_name.toLowerCase()) continue;   // N204 ①: ghi chính bảng nguồn — câu ghi gốc đã quên nhớ bảng đó
@@ -1762,7 +1763,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        ("Progress · W2 SEP" → "Báo cáo Progress · W2 SEP", "Tháng 9" → "Báo cáo tháng · Tháng 9"…). Đã kiểm: đảo đúng chữ đó trong bản build (`nhanDot` = `nhanDotBc`)
        → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: GVCN toi / GVCN_THUONG toi 32afb857ad7fd149 · GVBM toi d718a41624683d13 · QL tat-ca 85a47111867bd361 ·
        QT tat-ca 575b121e213b992c · QT tat-ca cn fc565179b931ae1a · QL gvcn 4846f6a8155473b8 · GVS toi 33cd2a5714e91b68 */
-    'QL toi': '7376912ec50edb2a', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '2615a9d837471221', 'GVBM toi': 'da4c381e2e427188',
+    'QL toi': 'b0b7d674c3114e86', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '2615a9d837471221', 'GVBM toi': 'da4c381e2e427188',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1806,8 +1807,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '2615a9d837471221', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '2bda116447187c2b', 'QT tat-ca': '258743acc8f15dae',
-    'QT tat-ca cn': '8f0be255302dd66f', 'QL gvcn': 'b6c7ae3d94f4eedf', 'GVS toi': '2ee176864f217476',
+    'GVCN_THUONG toi': '2615a9d837471221', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': 'adbcc1f2f9da57e9', 'QT tat-ca': '165835540bb4a4fb',
+    'QT tat-ca cn': '4de200ea4f2acb19', 'QL gvcn': 'b6c7ae3d94f4eedf', 'GVS toi': '2ee176864f217476',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1825,6 +1826,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* PR-54 (N273 c14, chủ SP 18/12): chụp lại 6 băm (QL / QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý: việc vi phạm của HV đã chuyển lớp về GVCN lớp đang học
        (một việc seed rời GV 7 sang GV 10 — prCvM1 CVM1-7). Đã kiểm: tắt bộ lọc `giu` của `nguoiGiuYThuc` trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: GVCN toi / GVCN_THUONG toi e5befa20d5494eb1 · QL tat-ca 4e3f70447c27615c · QT tat-ca b1b66450779b4a17 · QT tat-ca cn c76cba67dad33623 · QL gvcn ed2efe02149adc8c (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
+    /* PR-57 (N273 c4, chủ SP 18/12): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý: việc con SOS sinh cùng lúc.
+       Đã so JSON ×3 origin/main ↔ nhánh, 11 góc: lệch CHỈ Kết quả meeting 2 → 4 (sinh cùng Xếp lịch họp, không chờ — thay N206 Q2), Kết quả Progress TVV 0 → 10
+       ở góc Tất cả (không chờ Báo cáo PH — thay N206 Q7; QT: một việc vi phạm gộp thành "2 nội dung" theo N223) + id việc dịch theo. GVCN / GVBM / GVS / ADMIN trùng.
+       Trước: QL toi 7376912ec50edb2a · QL tat-ca 2bda116447187c2b · QT tat-ca 258743acc8f15dae · QT tat-ca cn 8f0be255302dd66f (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

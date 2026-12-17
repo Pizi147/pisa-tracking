@@ -33,7 +33,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       return true;
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
   };
-  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? t('Tự xong theo việc con') : t('Còn {n} việc con', { n: cha.conMo });
+  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: cha.conMo });
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
     <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>

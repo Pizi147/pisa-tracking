@@ -3154,6 +3154,15 @@ api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
 }));
+/* N273 c19: Head đổi người phụ trách việc chính (null = theo luật) · Hoàn tác lần đổi gần nhất. */
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.doiPhuTrachCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return sosChaSvc.hoanTacPhuTrachCha(principalOf(req), pInt(req, 'id'));
+}));
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.hoanThanhCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
