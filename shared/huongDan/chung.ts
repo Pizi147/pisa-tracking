@@ -29,7 +29,7 @@ export const XEM_CHUONG: ViecHd = {
   id: 'xem-chuong', ten: 'Xem chuông thông báo', nhom: 'khac',
   loiChinh: { chu: 'Chuông trên thanh trên' },
   buoc: ['Bấm chuông: tin mới ở trên, bấm tin mở đúng việc; số trên tab trình duyệt là tin chưa đọc.',
-    'Tab <b>Tất cả</b> · <b>Đang theo dõi</b> (việc bạn theo dõi có thay đổi, bình luận) · <b>Đã đánh dấu</b>.',
+    'Tab <b>Tất cả</b> · <b>Đang theo dõi</b> (việc bạn theo dõi xong, dừng, quá hạn) · <b>Đã đánh dấu</b>.',
     'Giữ tin để xem lại: <b>Đánh dấu</b>; đọc xong: <b>Đã xem</b> hoặc <b>Đã xem hết</b>.'],
   tuKhac: ['thông báo', 'chuông', 'đánh dấu', 'notification', 'bell', 'bookmark'],
 };
