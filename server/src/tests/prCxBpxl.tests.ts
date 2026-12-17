@@ -141,21 +141,22 @@ export async function runPrCxBpxlTests(t: any) {
   }));
 
   const tthv: any = await import('../students/trangThaiHv.ts');
-  check('Rà #1950 vòng 3 · Tạm dừng HV có quyết định Cuối khoá của Head: hộp xem trước của CX báo chặn (khớp lúc lưu 403, không đổi gì); lệnh CX tự ra / Head: huỷ được', () => thu(() => {
+  check('Rà #1950 vòng 3 · Kết thúc học HV có quyết định Cuối khoá của Head (N273 c1: Tạm dừng giữ lệnh, không chặn): hộp xem trước của CX báo chặn (khớp lúc lưu 403, không đổi gì); lệnh CX tự ra / Head: huỷ được', () => thu(() => {
     const tuan = llt.xemChuyenLop(P.mbManager, moiEm(lop).sid).tuanChon[1];
     const lenhCho = (sid: number, nguoi: number) => Number(conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, huong, boi_canh, tuan_bat_dau, ngay_xem_lai, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
         VALUES (?, ?, 'bao_luu', 'cuoi-khoa', ?, ?, ?, ?, 'cho', ?)`).run(sid, lopThuong, tuan, addDays(TODAY, 60), nguoi, TODAY, new Date().toISOString()).lastInsertRowid);
     const { sid: a } = moiEm(lopThuong);
     const la = lenhCho(a, P.mbManager.userId);
-    const xt = tthv.xemTruocTrangThai(cx, a, false);
+    assert(tthv.xemTruocTrangThai(cx, a, false).chan === null, 'Tạm dừng không chặn vì lệnh');
+    const xt = tthv.xemTruocTrangThai(cx, a, true);
     assert(xt.chan === lenh.LOI_LENH_HEAD && !xt.huyLenh, `xem trước CX: ${JSON.stringify(xt)}`);
     const tt = () => JSON.stringify([one('SELECT status FROM students WHERE id = ?', a).status, one('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', la).trang_thai]);
     const t0 = tt();
-    assert(ma(() => tthv.doiTrangThai(cx, a, { status: 'inactive', huyLenh: true, reason: 'Thử' })) === 403 && tt() === t0, `CX lưu Tạm dừng: ${tt()}`);
-    assert(tthv.xemTruocTrangThai(P.mbManager, a, false).huyLenh === true, 'Head: hộp có dòng Huỷ quyết định');
+    assert(ma(() => tthv.doiTrangThai(cx, a, { status: 'finished', huyLenh: true, reason: 'Thử' })) === 403 && tt() === t0, `CX lưu Kết thúc học: ${tt()}`);
+    assert(tthv.xemTruocTrangThai(P.mbManager, a, true).huyLenh === true, 'Head: hộp có dòng Huỷ quyết định');
     const { sid: b } = moiEm(lopThuong);
     lenhCho(b, cx.userId);
-    const xb = tthv.xemTruocTrangThai(cx, b, false);
+    const xb = tthv.xemTruocTrangThai(cx, b, true);
     assert(xb.chan === null && xb.huyLenh === true, `lệnh CX tự ra: ${JSON.stringify(xb)}`);
   }));
 

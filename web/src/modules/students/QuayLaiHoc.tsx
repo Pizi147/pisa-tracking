@@ -29,6 +29,8 @@ type ThongTin = {
   hocTiep: { duoc: boolean; lyDo: string | null }; loTrinhMoi: { duoc: boolean; lyDo: string | null };
   duoc: boolean; lyDo: string | null;
   /** N224 ⑩: nhóm xử lý — ô Lớp chọn được lớp khác (Quay lại học + Chuyển lớp); không → chỉ lớp cũ. */ doiLop?: boolean;
+  /** N273 c1: em Tạm dừng còn quyết định chuyển lớp chờ — quay lại từ tuần `tuan` trở đi thì vào `lopMa`. */
+  lenhCho?: { tuan: string; lopMa: string } | null;
   /** N224 ⑩: hẹn đang chờ (tuần sau) — hộp mở lại đúng lựa chọn đã hẹn. */
   hen?: { tuan: string; cach: Cach; lopMoiId?: number; /** Rà #2939 ⑩-2: mã lớp đã hẹn (người xem có thể không có lớp đó trong `lop`). */ lopMa?: string | null; mucTieu?: number | string | null; thiTiep?: string | null; monDangKy?: string[] | null; route?: string; routeTen?: string } | null;
 };
@@ -151,8 +153,8 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         cach, tuan, ...(lop ? { lopMoiId: lop.id } : {}), ...(oTarget?.giaTri !== undefined ? { mucTieu: oTarget.giaTri } : {}),
         ...(thi ? { thiTiep: thi } : {}), ...(ft && mon !== undefined ? { monDangKy: mon } : {}), ...(moi && ft ? { route, ...(khac ? { routeTen: ten.trim() } : {}) } : {}),
       });
-      if (ngay) onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: tenLop, cach: t(NHAN_CACH[cach]) }), khongHoanTac ? null : 'quay-lai');
-      else onDaLuu(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: tenLop, tuan: tuanLich(tuan, homNay) }), 'hen', kq?.luc);
+      if (ngay) onDaLuu(t('{ten} quay lại học ở {lop} · {cach}', { ten: em.ten, lop: theoLenh ?? tenLop, cach: t(NHAN_CACH[cach]) }), khongHoanTac ? null : 'quay-lai');
+      else onDaLuu(t('Đã hẹn {ten} quay lại {lop} từ {tuan}', { ten: em.ten, lop: theoLenh ?? tenLop, tuan: tuanLich(tuan, homNay) }), 'hen', kq?.luc);
     } catch (e: any) { setLoi(e?.message ?? t('Mất kết nối')); setBusy(false); }
   };
   /* ⑩: Huỷ hẹn — một bấm + Hoàn tác (khôi phục đúng hẹn). */
@@ -167,7 +169,8 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   /* N224 ⑨ (chủ SP 15/12 đêm "quá nhiều text"): MỘT dòng kết quả thay khối "Khi lưu, web sẽ" — chỗ học + khác biệt của cách đã chọn (chủ SP 15/12: Học tiếp
      đẩy tiếp MT còn lại, giữ vi phạm; Lộ trình mới reset). Chưa chọn lớp → chưa nói. */
   const khi = ngay ? t('tuần này') : t('từ {tuan}', { tuan: tuanLich(tuan, homNay) });
-  const ketQua = tt.cycleId || !tenLop ? null : cach === 'hoc_tiep'
+  const theoLenh = !lop && !thieuLop && tt.lenhCho && tuan >= tt.lenhCho.tuan ? tt.lenhCho.lopMa : null;
+  const ketQua = tt.cycleId || !tenLop ? null : theoLenh ? t('Vào {lop} {khi} · theo quyết định chuyển lớp', { lop: theoLenh, khi }) : cach === 'hoc_tiep'
     ? t('Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop, khi })
     : t('Vào lại {lop} {khi} · bậc vi phạm về 0', { lop: tenLop, khi });
   return (
@@ -186,7 +189,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
       )}>
       {/* N224 ⑨ · ⑩: mỗi trường một nhãn (`Truong`), một cột, cách đều 16 px — Cách → Lớp / Target → Tuần bắt đầu → Lộ trình → Thi tiếp → Kỹ năng học; dòng kết quả tách bằng vạch. */}
       <div className="space-y-4">
-        {h && <p className="m-0 text-sm font-semibold text-slate-100">{t('Đã hẹn quay lại {lop} từ {tuan}', { lop: (h.lopMoiId ? h.lopMa : tt.lopCu?.code) ?? '', tuan: tuanLich(h.tuan, homNay) })}</p>}
+        {h && <p className="m-0 text-sm font-semibold text-slate-100">{t('Đã hẹn quay lại {lop} từ {tuan}', { lop: (h.lopMoiId ? h.lopMa : tt.lenhCho && h.tuan >= tt.lenhCho.tuan ? tt.lenhCho.lopMa : tt.lopCu?.code) ?? '', tuan: tuanLich(h.tuan, homNay) })}</p>}
         {khoaHen && <p className="m-0 text-xs text-slate-400">{t('Chỉ quản lý, TVV, CX hoặc Admin cho HV quay lại học ở lớp khác.')}</p>}
         <Truong nhan={t('Cách quay lại')} as="div">
           <div role="radiogroup" aria-label={t('Cách quay lại')} className="grid grid-cols-2 gap-2">

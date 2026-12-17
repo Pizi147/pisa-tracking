@@ -417,6 +417,13 @@ export default function StudentDetailPage() {
         onLam={(k) => {
           const d = data.dai;
           /* #8 (G4-08): huỷ thẳng tại dải + Hoàn tác — không mở lại panel, không hỏi lý do. */
+          /* N273 c13: Hoàn tác lần "Chuyển ngay" tại dải Đã chuyển — HV về lớp cũ y như trước (cùng đường Hoàn tác của panel Chuyển lớp). */
+          if (k === 'hoan-tac-chuyen') {
+            api.post(`/students/${data.id}/hoan-tac-chuyen-ngay`, { dao: d.dao })
+              .then(() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: d.lopNguon.code })); reload(); })
+              .catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.')));
+            return;
+          }
           if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
           /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
           if (k === 'doc-ban-giao') { const n = new URLSearchParams(params); n.set('ban-giao', String(d.lenhId)); setParams(n, { replace: true }); return; }

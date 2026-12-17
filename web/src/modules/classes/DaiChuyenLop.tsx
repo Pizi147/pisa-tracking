@@ -144,6 +144,7 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
     dai.nut.includes('ban-giao-mon') && dai.mon ? nutBtn('ban-giao-mon', t('Bàn giao môn {mon}', { mon: dai.mon.ngan })) : null,
     dai.nut.includes('huy-lenh') ? nutBtn('huy-lenh', dich(CHU_CHUYEN_LOP.huy)) : null,
     dai.nut.includes('doc-ban-giao') ? nutBtn('doc-ban-giao', t('Đọc bàn giao')) : null,
+    dai.nut.includes('hoan-tac-chuyen') ? nutBtn('hoan-tac-chuyen', t('Hoàn tác chuyển lớp')) : null,   // N273 c13: lệnh Chuyển ngay
   ].filter(Boolean);
   if (dai.loai === 'cho-duyet') {
     return (

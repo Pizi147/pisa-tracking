@@ -30,7 +30,7 @@ export function dongLuuTruCu(conn: any): { em: number; case: number; phoiHop: nu
   for (const r of emLuuTruConViec(conn)) {
     const sid = r.id;
     /* Rà #2219 P2-6: em đã Kết thúc học → Case đóng "Học viên kết thúc khoá" như đường Kết thúc học; em Tạm dừng → "Học viên vào Lưu trữ". */
-    const d = dongViecLuuTru(null, sid, ngay, r.status === 'finished' ? 'course_ended' : 'luu_tru');
+    const d = dongViecLuuTru(null, sid, ngay, r.status === 'finished' ? 'course_ended' : 'luu_tru', false);
     ls.run(sid, JSON.stringify({ dongLuuTru: d }), nowIso());
     kq.em++; kq.case += d.case.length; kq.phoiHop += d.phoiHop.length; kq.meeting += d.meeting.length; kq.baoPh += d.baoPh.length; kq.tinhHinh += d.tinhHinh.length; kq.traLai += d.traLai.length;
   }

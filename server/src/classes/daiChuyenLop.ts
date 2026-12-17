@@ -1,4 +1,5 @@
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
+import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
 import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
@@ -9,9 +10,9 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
-import { demChotTheoLop, quyenLenh } from './lenhChuyen.ts';
+import { demChotTheoLop, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
-import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
+import { coTheRaLenh, duocChuyenLop, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
 
 /**
@@ -177,6 +178,8 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   const l = conn.prepare(
     `SELECT l.*, n.code AS nguon, n.programme_code AS ct, d.code AS dich, d.programme_code AS ct_dich, u.full_name AS ra, xn.full_name AS xn_ten,
             (SELECT GROUP_CONCAT(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS mon_da_ghi, ${MDK_SQL('l')} AS mdk,
+            (SELECT g.id FROM ghi_dao g WHERE l.trang_thai = 'da_chuyen' AND g.loai = 'lenh.chuyen_ngay' AND g.bang = 'students' AND g.doi_tuong_id = l.student_id
+              AND g.dao_luc IS NULL AND g.luc >= l.thi_hanh_luc ORDER BY g.id DESC LIMIT 1) AS dao,
             (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core)) FROM teacher_assignments ta
               WHERE ta.status = 'active' AND ta.class_id IN (l.lop_nguon_id, l.lop_dich_id)) AS pc_json
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
@@ -207,6 +210,11 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   /* VH3: nút Huỷ theo đúng quyền máy chủ `huyLenh` (lệnh cuối khoá do Head ra — CX không huỷ được, trước hiện nút rồi 403). */
   if (ra && l.trang_thai === 'cho' && quyenLenh(p, l)) nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
   if (phieu && (l.xac_nhan_luc || l.trang_thai === 'da_chuyen')) nut.push('doc-ban-giao');   // ai xem được hồ sơ thì đọc được phiếu đã xác nhận / đã chuyển (Q15)
+  /* N273 c13: lệnh "Chuyển ngay" còn bản ghi Hoàn tác → nút cho người chuyển lớp được (cùng cổng `hoanTacChuyenNgay`); lệnh theo tuần không có bản ghi → không nút. */
+  /* Chỉ khi còn đảo được (`daoDuoc`: mọi dòng còn đúng "sau") — bản chép thật 17/12: 8/8 lần chuyển ngay > 1 tuần đã có thay đổi sau, nút sẽ luôn báo lỗi. */
+  const dao = l.dao && duocChuyenLop(p, l.lop_nguon_id) && !khoaLenhNguoiKhac(p, l)
+    && daoDuoc(db().prepare('SELECT * FROM ghi_dao WHERE id = ?').get(l.dao) as BanGhiDao | null) ? l.dao as number : null;
+  if (dao) nut.push('hoan-tac-chuyen');
   return {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },
     lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.ra ?? null, ngayRaLenh: l.ngay_ra_lenh,
@@ -217,6 +225,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
     loi: ra ? l.loi ?? null : null,   // "Chưa chuyển được: …" chỉ cho Quản lý
     nut,
     mon: monToi ? { ma: monToi, ngan: monToiDs.map((m) => tenMonNgan(l.ct, m)).join(' · ') } : null,
+    ...(dao ? { dao } : {}),
   };
 }
 

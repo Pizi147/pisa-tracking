@@ -338,8 +338,9 @@ export type DaiHocVien = {
   banGiao: { soMon: number; daGhi: number; hanGvcn: string | null; daXacNhan: boolean; nguoiXacNhan: string | null; ngayXacNhan: string | null; thay: boolean } | null;
   loi: string | null;
   /** Nút theo vai: bàn giao (GVCN / Quản lý thay) · bàn giao môn (GVBM) · huỷ quyết định (Quản lý, lệnh còn chờ — kể cả chưa chuyển được) · đọc bàn giao (đã xác nhận / đã chuyển). */
-  nut: ('ban-giao' | 'ban-giao-mon' | 'huy-lenh' | 'doc-ban-giao')[];
+  nut: ('ban-giao' | 'ban-giao-mon' | 'huy-lenh' | 'doc-ban-giao' | 'hoan-tac-chuyen')[];
   mon: { ma: string; ngan: string } | null;
+  /** N273 c13: id bản ghi Hoàn tác của lần "Chuyển ngay" (có khi nút `hoan-tac-chuyen`). */ dao?: number;
 };
 
 
