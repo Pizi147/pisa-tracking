@@ -3,7 +3,7 @@
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc: giao việc · PR mở / merge · chủ SP quyết · đổi hàng check.
 > Không chép lại luật (ở plan.md 1.6) — chỉ con trỏ + việc đang dở. Đọc tệp lớn theo bảng "Tra nhanh", không đọc cả tệp.
 
-Cập nhật: 16/12 khuya — TẠM DỪNG (chủ SP về, mở máy làm tiếp). Hôm nay merge thêm #3118 PR-44 · #3122 PR-21 · #3120 PR-43; luật bấm thử 3 mức #3117. Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
+Cập nhật: 17/12 đêm → sáng 18/12 — đêm uỷ quyền 17/12 (#3137) ĐÃ XONG, không còn session con nào chạy. Merge đêm: #3140 PR-35b · #3141 PR-21b · #3143 PR-24 · #3131 PR-45 · #3145 PR-46 · #3147 PR-47 · #3148 PR-48 · #3152 PR-36 · #3156 PR-36b · #3158 PR-49 (+ tài liệu #3142–#3159). Chưa deploy. Migrate lần tới: PR-29, PR-32, N227, N244, N225, PR-28, PR-41 `idx_cycle_hen_hoc_tiep`, PR-25 `migratePrB504` + `migratePrN258`.
 
 ## Tra nhanh (grep / đoạn — đừng đọc cả tệp)
 | Cần | Lệnh |
@@ -25,9 +25,8 @@ Cập nhật: 16/12 khuya — TẠM DỪNG (chủ SP về, mở máy làm tiếp
 ## Session (`list_sessions {"linked": true}` là nguồn đúng)
 | Việc | Nhánh / PR | Trạng thái | Việc tiếp của PTA |
 |---|---|---|---|
-| Khi mở máy | PR-22 #3123 chờ chủ SP duyệt ảnh (merge) · PR-44b (session `local_fadb508b`) chạy lại check rồi mở PR · PR-43b (`local_569f3d06`, ① Overall MT0 ② tên "Đầu vào · MT0") làm tiếp · PR-35 (`local_53fd89d0`) hoàn thiện, mở PR · PR-21b (`local_0aaa75e7`) chờ PR-35 merge | nhắn từng session "làm tiếp" | |
-| Mockup | v42 đã DUYỆT + merge #3054 (16/12) | | |
-| Hàng chờ | PR-35 (chủ việc khi HV chuyển lớp + xem bước người khác) · PR-36 = PR-37 (chân panel một mẫu + hạn) · Head xoá tutor (→ PR-24) · PR-24 chữ / câu chặn · PR-21 tốc độ · PR-22 chỉ còn phần nút nổi (bỏ 375, chủ SP 16/12) · Việc để sau 16/12 (plan.md: PR-38c/39/25/42) · PR nhỏ: thứ tự cột KhoiTuyen, 2 dải ngày hồ sơ HV | | lời gốc: `02-ke-hoach-sua.md` cuối tệp |
+| Sáng 18/12 | — | không session con | Báo chủ SP: 10 PR merge đêm 17/12 + ảnh (scratchpad session con, đường dẫn trong tin nhắn đêm) + câu hỏi gộp: `grep -n "Hỏi chủ SP sáng 18/12" plan.md` (PR-24 câu chặn 9 vai · PR-47 việc con SOS trống người / hạn · PR-48 (a)–(d) · PR-36 đếm Phương án S11 / CV-M1 + (h) Tuyến "Xong 0/4" · PR-49 ①–④) |
+| Hàng chờ | sau khi chủ SP chốt | | PR-50 (Cần thiết PR-49 + (h) PR-36 + PR-48 Khôi phục / chuông) · PR nhỏ ngày (PR-24 ② ③ + PR-46 ⑦) · bàn giao Nâng cấp PR-46 · số Nhắc việc ≠ Công việc (PR-46 ⑤) · PR-48 lỗi có từ trước ③–⑧ · TDL-6 chập chờn · `grep -n "Việc để sau (17/12 đêm" plan.md` |
 
 - Worktree cũ trong `.claude/worktrees/` (awesome-euclid, n218-sos-cn, n222-bat-bien, n229-lop-tu-luu-tru, tb3-nhac-viec) sạch, đã đẩy hết — xoá được khi dọn.
 - Session "Lập kế hoạch sau soát 4 gói" (pisa-lms, nhóm PISA LMS - Phong) là việc LMS riêng: KHÔNG archive.
