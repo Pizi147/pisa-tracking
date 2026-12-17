@@ -29,6 +29,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   const svc: any = await import('../fasttrack/attempts.ts');
   const cases: any = await import('../cases/cases.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
+  const sysCloseMod: any = await import('../cases/systemClose.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const khanDong: any = await import('../worklist/khanDong.ts');
   const { loadPrincipal, lopFtChoGvSpeaking } = await import('../permissions.ts');
@@ -401,6 +402,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   /** Dòng việc ở sổ nghĩa vụ (Phân tích đọc sổ này) còn mở theo khoá — `cause:` / `xnpa:`. */
   const soMo = (khoa: string) => { xoaNho(); return (sNv.tinhViecChiNhanh(MB) as any[]).filter((r) => r.khoa.endsWith(khoa) && !r.xongLuc && !r.khongTinh).length; };
   const KQ = { outcome: 'partial', note: 'Part 2 nói được 1 phút 30, còn ngập ngừng ở ý thứ hai.' };
+  const KQ_BT = { ...KQ, soBuoi: 2 };   // N272 a9: Kết quả PA Bổ trợ ghi số buổi kỳ này
 
   check('GXN-1 · Case Progress chưa xác nhận: lưu Sửa Case = Xác nhận Case (nhóm + mô tả, PA Bổ trợ chạy, nhật ký "khi sửa Case"); Công việc · chuông · sổ nghĩa vụ hết; Hoàn tác xác nhận được', () => thu(() => {
     const { c, bt, gv } = caseBe();
@@ -528,6 +530,60 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     const pg = tim(false);
     if (pg) assert(/Xác nhận Case trước/.test(loiCua(() => cases.updateResult(P.admin, pg.id, kq))), 'Case Progress chưa xác nhận: chặn');
   }));
+  /* ---------------------------------------------------------------- N272 (PR-52) a5 · a8 · a9 */
+  check('N272 a5 · Case GIỮ ở GV cũ chờ khép (HV lên FT): Xác nhận Case → máy khép "Lên FT"; Hoàn tác → Case mở lại, dòng chờ khép về, nhóm nguyên nhân gỡ (không 409)', () => thu(() => {
+    const { c, gv } = caseBe();
+    const sysClose: any = sysCloseMod;
+    sysClose.closeCasesOnProgrammeSwitch(QL.userId, c.student_id, 'ft', TODAY);
+    xoaNho();
+    const st = () => one('SELECT status, system_close_reason r FROM sos_cases WHERE id = ?', c.id);
+    const cho = () => one(`SELECT loai FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_khep'`, c.id);
+    assert(st().status !== 'done' && cho(), `dữ liệu: Case giữ chờ khép ${JSON.stringify([st(), cho()])}`);
+    sosAuto.xacNhanCase(gv, c.id, XN());
+    xoaNho();
+    assert(st().status === 'done' && st().r === 'moved_to_ft', `xác nhận xong kỳ cuối → máy khép: ${JSON.stringify(st())}`);
+    assert(JSON.parse(nhatKy('case.confirm', c.id).before_json ?? '{}').hoanTac?.khep, `nhật ký xác nhận phải chụp lần khép: ${JSON.stringify(Object.keys(nhatKy('case.confirm', c.id)))}`);
+    let loi = '';
+    try { sosAuto.hoanTacXacNhanCase(gv, c.id); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }
+    xoaNho();
+    assert(!loi, `Hoàn tác phải được (không "${loi}")`);
+    assert(st().status !== 'done' && cho(), `Case mở lại + chờ khép: ${JSON.stringify([st(), cho()])}`);
+    assert(!all('SELECT 1 FROM case_issues WHERE case_id = ?', c.id).length, 'nhóm nguyên nhân gỡ');
+  }));
+
+  check('N272 a8 · GVCN (không dạy kỹ năng của Case) không sửa được Case Writing — khớp cờ canEdit và câu "Chỉ {phụ trách}…"', () => thu(() => {
+    const { c, gv } = caseBe();
+    const lop = classId('MB BE 04');
+    let u = one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill IS NULL AND status = 'active'
+        AND user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ? AND skill = 'writing' AND status = 'active')`, lop, lop)?.u as number | undefined;
+    if (!u) {
+      u = one(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ?
+          AND ur.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ?) ORDER BY ur.user_id LIMIT 1`, MB, lop).u as number;
+      run(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, NULL, 1, '2000-01-01', 'active', ?)`, u, lop, new Date().toISOString());
+      xoaNho();
+    }
+    const gvcn = loadPrincipal(u!);
+    sosAuto.xacNhanCase(gv, c.id, XN());   // Case đã xác nhận: Sửa Case đi đường sửa thường (chưa xác nhận thì Sửa = Xác nhận Case)
+    xoaNho();
+    const ct = cases.caseDetail(gvcn, c.id);
+    assert(!ct.canEdit, 'GVCN: canEdit false');
+    assert(ma(() => cases.suaCase(gvcn, c.id, { summary: 'GVCN thử sửa mô tả Case Writing.' })) === 403, 'GVCN sửa Case Writing → 403');
+    assert(ma(() => cases.suaCase(gv, c.id, { summary: 'GV Writing sửa mô tả Case của mình.' })) === 0, 'GV đúng kỹ năng vẫn sửa được');
+  }));
+
+  check('N272 a9 · Kết quả PA Head ghi thay: GV phụ trách Case thấy Sửa (suaDuoc) và sửa được (không khoá cứng)', () => thu(() => {
+    const { c, bt, gv } = caseBe();
+    sosAuto.xacNhanCase(gv, c.id, XN());
+    xoaNho();
+    assert(one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === gv.userId, 'dữ liệu: GV Writing phụ trách Case');
+    cases.updateResult(QL, bt.id, KQ_BT);
+    xoaNho();
+    const f = (cases.caseDetail(gv, c.id).followups as any[]).find((x) => x.interventionId === bt.id || x.intervention_id === bt.id);
+    assert(f && f.suaDuoc === true, `GV phụ trách phải có Sửa: ${JSON.stringify(f && { suaDuoc: f.suaDuoc })}`);
+    xoaNho();
+    assert(ma(() => cases.suaKetQua(gv, f.id, { ...KQ_BT, note: 'GV phụ trách sửa lại nhận xét Head ghi thay.' })) === 0, 'GV phụ trách sửa được');
+  }));
+
   check('L53 (chủ SP 07/12) · panel Case ngoài Công việc: `khanViec` của caseDetail = đúng khoá dòng Công việc của việc tiếp; bật Khẩn ở Công việc → Case đọc khan', () => thu(() => {
     const tat = mywork.myWork(QL, { nguoi: 'tat-ca' }).items as any[];
     khanDong.ganKhanDuoc(QL, tat);   // như route /my-work

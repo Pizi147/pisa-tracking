@@ -527,6 +527,8 @@ export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | 
   if (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) return !giuMatVai().has(c.id);
   return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));
 }
+/** N272 a9: người phụ trách Case còn làm được Case (`suaDuocCase`) — sửa được lần ghi Kết quả PA người khác (Head) ghi thay. */
+const laPhuTrachCase = (p: Principal, c: Parameters<typeof suaDuocCase>[1]): boolean => c.owner_user_id === p.userId && suaDuocCase(p, c);
 /** Như `require_(SOS_EDIT)` nhưng theo `suaDuocCase` — câu lỗi + gợi ý quyền giữ nguyên. */
 function requireSuaCase(p: Principal, c: Parameters<typeof suaDuocCase>[1], message: string): void {
   if (suaDuocCase(p, c)) return;
@@ -1415,8 +1417,9 @@ function nguoiSuaCase(p: Principal, c: any): boolean {
   if (c.tam) return suaDuocCase(p, c);
   /* GV-CU-BO-TRO + N48: quyền xem TẠM (người dạy bổ trợ, GV lớp cũ) không mở lại quyền sửa Case mình từng báo — chỉ xem quyền xem thật. */
   const xem = can(khongQuyenTam(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id });
-  return suaDuocCase(p, c) || (xem && c.reported_by === p.userId)
-    || can(p, PERMISSIONS.SOS_EDIT, { classId: c.class_id, studentId: c.eff_student_id });
+  /* N272 a8: bỏ nhánh SOS_EDIT theo LỚP (không kỹ năng) — GVCN / GV kỹ năng khác từng sửa được Case trong khi màn ghi "Chỉ {phụ trách}, Head, GĐCN hoặc QT";
+     người sửa = `suaDuocCase` (GV đúng kỹ năng, phụ trách, quản lý theo phạm vi) như cờ `canEdit`. */
+  return suaDuocCase(p, c) || (xem && c.reported_by === p.userId);
 }
 /** Case báo tay / nhập bù — còn lại (từ Test / SOS, Kỳ vọng, việc QL giao) là Case hệ thống. */
 const CASE_XOA_DUOC = ['teacher_report', 'backfill'];
@@ -2786,6 +2789,7 @@ export function caseDetail(p: Principal, caseId: number) {
     .all(caseId) as any[];
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
   const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
+  const phuTrachCase = laPhuTrachCase(p, c);   // N272 a9
   const khoaSua = (f: any) => (f.next_step ? `pa:${f.intervention_id}` : f.metrics ? null : 'xem-lai');   // dòng điểm tự chấm lúc kết luận: không sửa
   const moiNhat = new Map<string | null, number>();
   for (const f of dongFu) moiNhat.set(khoaSua(f), Math.max(moiNhat.get(khoaSua(f)) ?? 0, f.id));
@@ -2814,7 +2818,7 @@ export function caseDetail(p: Principal, caseId: number) {
       /** OV-12h · TU3: dòng Tutor (tên · nội dung · số buổi của dòng), theo thứ tự; lần ghi cũ / loại khác: []. */
       buoi: buoiCua.get(f.id) ?? [],
       /* RKC-2b: sửa được cả khi Case đã xong / PA đã đổi (máy chủ: sửa chữ thẳng, đổi lựa chọn thì hỏi Mở lại); xem lại: mọi lần; kết quả PA: lần gần nhất trên web. */
-      suaDuoc: (f.observer_user_id === p.userId || quanLyCase) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
+      suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
       /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cùng cờ Xoá PA của PA đó ('ngay' · 'xin' · null). Không đọc thêm. */
       xoa: f.intervention_id ? (interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null) : null,
     }));
@@ -4922,7 +4926,8 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
     return ivF?.kind === 'bo_tro_mien_phi' && ivF.nhom_bo_tro
       ? conn.prepare('SELECT id, student_id, nhom_bo_tro FROM mini_test WHERE nhom_bo_tro = ? AND student_id = ? AND (ty_le IS NOT NULL OR khong_lam IS NOT NULL)').get(ivF.nhom_bo_tro, cF.eff_student_id) as any : null;
   };
-  if (f.observer_user_id !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, { classId: cF.class_id, studentId: cF.eff_student_id })) {
+  /* N272 a9 (K5, N142 · N88): + người phụ trách Case (còn quyền làm Case) — kết quả Head ghi thay không khoá cứng với GV phụ trách. */
+  if (f.observer_user_id !== p.userId && !can(p, PERMISSIONS.CASE_APPROVE, { classId: cF.class_id, studentId: cF.eff_student_id }) && !laPhuTrachCase(p, cF)) {
     const mt = mtCuaLan();
     if (!mt || !quyenGhiMiniTest(p, mt)) throw forbidden('Chỉ người đã ghi lần này hoặc Head sửa được.');
   }

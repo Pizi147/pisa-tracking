@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { DongQuyChe, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
-import { CanLam, DaiVuaLuu, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
+import { CanLam, DaiVuaLuu, TrangThaiLuu, ViecVuaLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -46,6 +46,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
   const [batDau, setBatDau] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [rieng, setRieng] = useState<Record<string, Rieng>>({});
+  const cv = useContext(ViecVuaLuu);
   const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
   const [loiMay, setLoiMay] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -83,9 +84,12 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
     if (!chon.length || loi.length) return;
     const theoPa = new Map(chon.map((x) => [x.paId, x.key]));
     const chung = { description: moTa.trim(), batDau: ngay, ...(nguoi ? datLaiNguoi(nguoi) : {}) };
+    /* N272 a7: ô chung còn nguyên câu mẫu → PA đã có nội dung (máy gán theo quy chế, vd "đến lúc thi") giữ nội dung của nó, không bị câu mẫu đè. */
+    const giuCu = moTa.trim() === mau.trim();
     const hang = chon.map((x) => {
       const r = riengCua(x.key);
-      return { id: x.paId as number, ...(r.moTa.trim() ? { description: r.moTa.trim() } : {}), ...(r.batDau ? { batDau: r.batDau } : {}), ...(r.nguoi ? datLaiNguoi(r.nguoi) : {}) };
+      const cu = giuCu && (x.pa?.moTa ?? '').trim().length >= TOI_THIEU ? x.pa!.moTa!.trim() : '';
+      return { id: x.paId as number, ...(r.moTa.trim() ? { description: r.moTa.trim() } : cu ? { description: cu } : {}), ...(r.batDau ? { batDau: r.batDau } : {}), ...(r.nguoi ? datLaiNguoi(r.nguoi) : {}) };
     });
     const m = hang.length;
     const loiMoi: Record<string, string> = {};
@@ -128,7 +132,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
     const theoPa = new Map(ds.map((x) => [x.paId, x.key]));
     if (kq.ok.length) {
       setXong((s) => { const n = new Set(s); for (const id of kq.ok) n.delete(theoPa.get(id) ?? ''); return n; });
-      onDaLam();
+      if (cv) cv.bao(null); else onDaLam();   // N272 a6: Hoàn tác = về chưa xong — `onDaLam` báo "đã làm" (dòng giữ ✓)
       for (const d of ['/cases', '/students', '/tong-quan', '/my-work']) invalidate(d);
     }
     if (kq.loi.length) {

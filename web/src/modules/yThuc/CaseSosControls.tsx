@@ -11,7 +11,7 @@ import { FormPa, NgayKhoa } from '../cases/FormPa.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CanLam, DiemKq, DongTiep, MucH, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
+import { BaoHoanTacCase, CanLam, DiemKq, DongTiep, MucH, NutChu, NutVaTiep, TheMuc, TrangThaiLuu, Trich, TruongDoc, ViecVuaLuu, type DaLuuPanel, type TiepViec } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { FormDoiPa, useDoiPa } from '../cases/DoiPa.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -122,6 +122,8 @@ export function cauPa(pa: { description?: string | null; performer?: string | nu
  */
 export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & { data: CaseDetail; onXong: () => void; tiep?: TiepViec }) {
   const toast = useToast();
+  const cv = useContext(ViecVuaLuu);   // N272 a5: Hoàn tác → dòng Công việc về chưa xong
+  const htCaseLo = useContext(BaoHoanTacCase);
   const { ngan } = useNgayNghiepVu();
   const hanXn = data.sos?.dueOn ?? data.trangThaiV4?.han ?? null;   // cùng hạn chip đầu panel (`dauCase`)
   const caseId = data.id;
@@ -168,6 +170,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
         await api.post(`/cases/${caseId}/hoan-tac-xac-nhan`);
         traNhap(); traLaiO(o.nhom, nhom); traLaiO(o.moTa, moTa); traLaiO(o.sua, sua); traLaiO(o.pa, v);
         invalidateCases();
+        if (htCaseLo) htCaseLo(data.id); else cv?.bao(null);   // N272 a5: nhóm → HV về "còn n"; một việc → dòng bỏ ✓
       };
       /* "· việc tiếp ›": dải ở đầu việc kế nói kết quả — không thêm toast. */
       if (diTiep && tiep) tiep.lam({ chu, hoanTac });

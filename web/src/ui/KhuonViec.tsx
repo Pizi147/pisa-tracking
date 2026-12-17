@@ -180,7 +180,8 @@ export type DaLuuPanel = { chu: string; phu?: string | null; hoanTac?: () => Pro
  * M6 6b-3 (mockup panel-pilot ②): trang Công việc nghe việc vừa lưu bằng "· việc tiếp ›" — `bao` trước khi sang việc kế, dải "✓ … · Hoàn tác" của nó
  * hiện ở đầu việc kế (`oLai`: việc kế cùng Case — PA kế, panel không đổi). `ten` = "Tiếp: {việc} · {em}" (V12 ⑥). Ngoài Công việc: không có.
  */
-export const ViecVuaLuu = createContext<{ ten: string | null; bao: (x: DaLuuPanel, oLai?: boolean) => void } | null>(null);
+/** `bao(null)` = việc vừa Hoàn tác trong panel (N272 a6): danh sách bỏ dòng giữ chỗ ✓ / băng "Đã lưu". */
+export const ViecVuaLuu = createContext<{ ten: string | null; bao: (x: DaLuuPanel | null, oLai?: boolean) => void } | null>(null);
 
 /**
  * M6 6b-3 (mockup panel-pilot ②b): form của panel việc có việc kế — thêm nút "{việc} · việc tiếp ›" (V12 ②: chỉ chuyển khi máy chủ đã nhận); `lam` nhận
@@ -242,6 +243,8 @@ export function KhoiDaLuu({ x, luc, nutChinh, phu, onHoanTac }: {
 export const BaoHoanTac = createContext<((f: (() => Promise<void>) | null) => void) | null>(null);
 /** N259 ② (PTA 17/12): khung nhóm Kết quả PA nghe PA vừa Hoàn tác (thẻ PA) → bỏ ✓ của PA đó (lần lưu báo qua `onChanged(paId)`). */
 export const BaoHoanTacPa = createContext<((paId: number) => void) | null>(null);
+/** N272 a5: Hoàn tác Xác nhận Case trong panel nhóm → mọi việc của Case đó về chờ (bỏ ✓, HV vào lại "còn n"). */
+export const BaoHoanTacCase = createContext<((caseId: number) => void) | null>(null);
 
 /** Hoàn tác 10 giây (mockup OV-13 §1) — chân "✓ Đã lưu" và dải việc vừa lưu (6b-3) dùng chung. */
 function useHoanTac(hoanTac: (() => Promise<void>) | undefined, onHoanTac?: () => void) {

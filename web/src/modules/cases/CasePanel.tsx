@@ -217,7 +217,7 @@ export function diemCase(data: CaseDetail): { diem: number; kv: number | null; t
 }
 
 /** Báo nơi mở (chân panel): form nào đang mở (chưa lưu) và lần lưu vừa xong (Hoàn tác theo sang việc kế). */
-export type BaoThanCase = { formMo: (ten: string | null) => void; daLuu: (x: DaLuuPanel) => void };
+export type BaoThanCase = { formMo: (ten: string | null) => void; /** `null` = vừa Hoàn tác (N272 a6). */ daLuu: (x: DaLuuPanel | null) => void };
 
 /**
  * THÂN CASE MỘT TUYẾN (CASE-PA-UI, mockup v16 a–k, chủ SP 06/11): Case (Phụ trách · Điểm · Nguyên nhân · Mô tả — bấm thẳng giá trị để sửa) → Phương án (thẻ PA bấm
@@ -445,7 +445,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     <ThePa key={iv.id} iv={iv} data={data} homNay={homNay} ngan={ngan} toi={toi}
       mo={!!mo[iv.id]} setMo={(v) => setMo((m) => ({ ...m, [iv.id]: v }))}
       form={form[iv.id] ?? null} setForm={(f) => { setForm((x) => ({ ...x, [iv.id]: f ?? undefined })); if (f) setMo((m) => ({ ...m, [iv.id]: true })); }}
-      dich={dichPa === iv.id} daGhi={dichGhiXong && dichPa === iv.id} vua={vuaDoi?.paId === iv.id ? vuaDoi : null} onHoanTac={() => { setVuaDoi(null); if (baoHtPa) { reload(); baoHtPa(iv.id); } else lamMoi(); }}
+      dich={dichPa === iv.id} daGhi={dichGhiXong && dichPa === iv.id} vua={vuaDoi?.paId === iv.id ? vuaDoi : null} onHoanTac={() => { setVuaDoi(null); if (baoHtPa) { reload(); baoHtPa(iv.id); } else if (bao) { reload(); bao.daLuu(null); } else lamMoi(); }}
       onXongForm={xongForm(iv.id)} onDoi={(d) => nhan(d, true)} lamMoi={lamMoi} kyNangTiep={kyNangTiep}
       onCoOHt={(co) => setOHtGhi((x) => (!!x[iv.id] === co ? x : { ...x, [iv.id]: co }))}
       onDaXoa={(x) => { setDaXoaPa({ ...x, paId: iv.id, viTri: dsPa.indexOf(iv) }); lamMoi(); }} />
@@ -768,9 +768,14 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
   const [chung] = useState(() => (laMt && !chu ? data.moTaChung ?? [] : []));
   const [bo, setBo] = useState<number[]>([]);
   const dungChung = chung.filter((c) => !bo.includes(c.id)).map((c) => c.id);
+  /* N272 a2: hẹn giờ tự lưu của ô giữ `luu` cũ — đọc nhóm MỚI NHẤT qua ref; chọn thêm nhóm trong lúc đang gửi → gửi tiếp trước khi báo "Đã lưu". */
+  const nhomRef = useRef(nhomNhap);
+  nhomRef.current = nhomNhap;
   const luu = async (x: string) => {
-    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom: nhomNhap } : {}), ...(dungChung.length ? { dungChung } : {}) } : { luc: data.capNhatLuc, summary: x };
-    const d = await api.patch<CaseDetail>(`/cases/${data.id}`, body);
+    const nhom = nhomRef.current;
+    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom } : {}), ...(dungChung.length ? { dungChung } : {}) } : { luc: data.capNhatLuc, summary: x };
+    let d = await api.patch<CaseDetail>(`/cases/${data.id}`, body);
+    if (laMt && !chinh && nhomRef.current.join() !== nhom.join() && nhomRef.current.length) d = await api.patch<CaseDetail>(`/cases/${data.id}`, { luc: d.capNhatLuc, nhom: nhomRef.current });
     if (dungChung.length) { invalidate('/cases'); invalidate('/my-work'); }
     onDoi(d);
   };

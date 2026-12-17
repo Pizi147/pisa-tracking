@@ -299,8 +299,15 @@ export function HoTroHocVienTab() {
   }, [dai]);
   const datDai = (k: string, v: Partial<DaiXong>, ms = DAI_XONG_MS) => setDai((m) => new Map(m).set(k, { ...m.get(k), het: Date.now() + ms, ...v }));
   /* Panel đang mở báo đường đảo (`BaoHoanTac`) — dải của việc đó có Hoàn tác, đứng bằng thời gian Hoàn tác; `null` = đã hoàn tác ở panel. */
-  const ghiHoanTac = (k: string, f: (() => Promise<void>) | null) => (f ? datDai(k, { hoanTac: f }, DAI_HOAN_TAC_MS)
-    : setDai((m) => (m.has(k) ? new Map(m).set(k, { ...m.get(k)!, hoanTac: undefined }) : m)));
+  /* N272 a6 (K5, N251): `null` = việc vừa Hoàn tác → về CHƯA xong: bỏ dòng giữ chỗ ✓ / "n xong" và băng "✓ Đã lưu" sẽ mang sang việc kế. */
+  const ghiHoanTac = (k: string, f: (() => Promise<void>) | null) => {
+    if (f) { datDai(k, { hoanTac: f }, DAI_HOAN_TAC_MS); return; }
+    boAnCho(k);
+    const bo = <V,>(m: ReadonlyMap<string, V>) => { if (!m.has(k)) return m; const n = new Map(m); n.delete(k); return n; };
+    setGiu(bo); setDai(bo);
+    setOLai((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; });
+    setVuaLuu((v) => (v?.tu.key === k ? null : v));
+  };
   /* RA-LOI-0711d: "còn trên máy chủ" so CẢ danh sách đã nạp (không phải phần đang lọc) — đổi dải chi nhánh / Của tôi ↔ Của GV không biến việc
      chưa xong thành "đã xong"; dòng giữ chỗ chỉ hiện trong đúng nguồn của nó. VIEC-XONG-AN: dòng gộp "tan" (lưu một phần lưới — em còn lại
      thành dòng lẻ) KHÔNG phải xong: máy chủ còn trả việc thuộc khoá gộp đó. */
@@ -662,8 +669,10 @@ export function HoTroHocVienTab() {
   );
   const viecVuaLuu = {
     ten: keTiep ? (keTiep.studentId !== null ? keTiep.studentName : tenBoEm(keTiep)) : null,   // A1-08: "Tiếp: {tên em}" một dòng (loại việc đã ở nút chính)
-    bao: (x: DaLuuPanel, oLai?: boolean) => {
+    bao: (x: DaLuuPanel | null, oLai?: boolean) => {
       if (!chon) return;
+      /* N272 a6: Hoàn tác trong panel (thẻ PA) — về chưa xong; danh sách "Đã hoàn thành" tải trước lúc Hoàn tác còn dòng này → tải lại MỘT lần. */
+      if (!x) { ghiHoanTac(chon.key, null); invalidate('/my-work'); return; }
       setVuaLuu((v) => ({ x, tu: chon, den: oLai ? chon.key : keTiep?.key ?? null, lan: (v?.lan ?? 0) + 1 }));
       if (x.hoanTac) ghiHoanTac(chon.key, x.hoanTac);
     },

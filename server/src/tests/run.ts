@@ -10435,6 +10435,9 @@ await runPrChuTests({ check, checkAsync, assert, conn, P } as any);
 /* N271: Case khi SOS còn tạm — quyền sửa, người phụ trách theo lớp đang học, Head đổi người, hết SOS (giữ / Thùng rác), mô tả Case cũ, chặn Hoàn thành. */
 const { runPrN271Tests } = bocTep('prN271', await import('./prN271.tests.ts'));
 await runPrN271Tests({ check, assert, conn, P, classId } as any);
+/* N272 (PR-52): 10 lỗi N1 a1–a10 — web (soi mã + nháp đổi khoá) · việc tay Mở lại; a5 a8 a9 ở prHoanTacXn. */
+const { runPrN272Tests } = bocTep('prN272', await import('./prN272.tests.ts'));
+await runPrN272Tests({ check, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
