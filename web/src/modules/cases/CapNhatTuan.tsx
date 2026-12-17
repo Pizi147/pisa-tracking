@@ -208,6 +208,10 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
    * Mảng giữ chữ khi a về 0 rồi gõ lại (chỉ gửi khi a ≥ 1). Nháp máy chủ / Sửa: điền đúng dữ liệu (lần ghi cũ mỗi buổi một dòng → n dòng, mỗi dòng 1 buổi).
    */
   const [buoi, setBuoi] = useState<BuoiTutor[]>(() => (g?.buoi?.length ? g.buoi : nhapMc?.buoi?.length ? nhapMc.buoi : [{ tutor: '', nhanXet: '' }]));
+  /* PR-50b (N269 ④, PTA 17/12): PA Tutor ghi nhận xét ở dòng Tutor — "Tải lại" giữ các dòng đang gõ như ô Nhận xét; Sửa kỳ đó mời "Dùng". */
+  const khoaBuoi = `ket-qua-buoi:${pa.id}:k`;
+  const [choBuoi, boChoBuoi] = useNhapCho<BuoiTutor[]>(`${khoaBuoi}${pa.cycleNo ?? 1}`);
+  const moiDungBuoi = !!sua && !!choBuoi?.some((x) => x.nhanXet.trim()) && JSON.stringify(choBuoi) !== JSON.stringify(buoi);
   const soA = kiemSoBuoiTuan(tuan) ? null : soBuoiTu(tuan);
   /* a = 0 ẩn Tutor, Nội dung, 3 nút, + Tutor khác (R1.3); a trống / đang gõ vẫn hiện (mockup A1). */
   const coDong = coBuoi && soA !== 0;
@@ -466,6 +470,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           <DongTutorO key={i} i={i} b={x} dat={(p) => datBuoi(i, p)} paId={pa.id} lf={lf} loi={loi} nhieu={nhieuDong}
             onBo={nhieuDong && i > 0 ? () => boDong(i) : undefined} loiTong={!!loiCua('buoi-tong')} />
         ))}
+        {moiDungBuoi && <p className="text-sm text-faint">{t('Chữ bạn gõ dở')} · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy}
+          onClick={() => { setBuoi(choBuoi!); boChoBuoi(); }}>{t('Dùng')}</button></p>}
       </div>
       <span><button type="button" className="btn btn-sm min-h-[44px] font-semibold sm:min-h-[32px]" onClick={themDong} disabled={busy || buoi.length >= 60}>{t('+ Tutor khác')}</button></span>
     </div>
@@ -579,7 +585,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   );
   /* N269 ④ (chủ SP 18/12): phiên khác đã lưu kỳ này (409 `daChot`) — câu ngắn + "Tải lại" ngay cạnh nút Lưu (chân không còn "chưa chốt"); chữ đang gõ giữ đến khi bấm. */
   const chotKhac = (!!loiLuu && !loiLuu.thuLai) || (!!loiNhap && !loiNhap.thuLai);
-  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); if (!sua && progress.trim()) traLaiO(`ket-qua-nx:${pa.id}:k${ky}`, progress); onTaiLai?.(); };   // giữ chữ cả khi Case không trong panel Công việc (không nháp phiên)
+  const taiLaiChot = () => { setLoiLuu(null); setLoiNhap(null); invalidate('/cases'); invalidate('/followups'); invalidate('/my-work'); lamMoiHoSoEm(em?.id ?? studentId); if (!sua && progress.trim()) traLaiO(`ket-qua-nx:${pa.id}:k${ky}`, progress); if (!sua && coBuoi && buoi.some((x) => x.nhanXet.trim())) traLaiO(`${khoaBuoi}${ky}`, buoi); onTaiLai?.(); };   // giữ chữ cả khi Case không trong panel Công việc (không nháp phiên)
   const baoChot = chotKhac && (
     <span className="flex flex-wrap items-center gap-2"><span role="alert" className="text-[13px] font-semibold text-bad">{t('Kỳ này đã có người lưu')}</span>
       <button type="button" className="btn btn-sm min-h-[40px]" onClick={taiLaiChot}>{t('Tải lại')}</button></span>
