@@ -131,7 +131,10 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void (suaXong ? luuXong() : luu())} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
         conThieu: lf.daBam && (loiNgay || loiNguoi) ? [{ nhan: t('Đã thực hiện'), lyDo: loiNgay ?? loiNguoi ?? '' }] : undefined,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕); không có → như cũ. Chỉ khi còn làm được. */
-        ...(suaXong ? {
+        /* N269 ③ (PTA chốt 18/12): người không làm được (TVV, GV bộ môn mở thẳng từ hồ sơ / chuông) — panel chỉ đọc, chỉ "Đóng". */
+        ...(!m.coTheSua ? {
+          huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button>,
+        } : suaXong ? {
           huy: null, chinh: doiXong ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuXong()}>{busy ? t('Đang lưu…') : t('Lưu')}</button> : undefined,
         } : m.status === 'da_duyet' && ketQua === 'chua' ? {
           huy: null,
@@ -154,7 +157,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
         const form = (
           <div className="muc-pn space-y-3">
             {m.status !== 'da_duyet' && m.status !== 'done' && <p className="m-0 text-sm text-slate-400">{t('Lần xử lý này không còn chờ "Đã thực hiện" ({statusLabel}).', { statusLabel: m.statusLabel })}</p>}
-            {(m.status === 'da_duyet' || m.status === 'done') && <Truong nhan={t('Kết quả')} as="div">
+            {(m.status === 'da_duyet' || m.status === 'done') && m.coTheSua && <Truong nhan={t('Kết quả')} as="div">
               <ChipRadio nhan={t('Kết quả')} value={m.status === 'done' && ketQua === 'da' ? 'da' : ketQua} onChange={setKetQua} disabled={busy}
                 muc={[{ k: 'da', chu: t('Đã thực hiện') }, { k: 'chua', chu: t('Chưa thực hiện') }]} />
             </Truong>}
@@ -175,7 +178,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
               <Truong nhan={t('Ngày thực hiện')} as="div">{m.performedOn ? ngayNgan(m.performedOn) : '—'}</Truong>
               <Truong nhan={t('Người thực hiện')} as="div">{m.nguoi ?? '—'}</Truong>
             </div>}
-            {m.status === 'da_duyet' && ketQua === 'da' && <>
+            {m.status === 'da_duyet' && ketQua === 'da' && m.coTheSua && <>
             <Hang2>
               <Truong nhan={t('Ngày thực hiện')} batBuoc loi={lf.daBam ? loiNgay : null}>
                 <ChonNgayGan value={ngayTh} onChange={setNgayTh} soNgay={30} />

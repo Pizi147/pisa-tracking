@@ -18,6 +18,7 @@ export const EN_UI_CON_LAI = {
   'Trang này dành cho quản lý và bộ phận vận hành.': 'This page is for managers and operations staff.',
   'Đã khôi phục {nhan}': 'Restored {nhan}',
   'Kỳ này đã có người lưu': 'Someone already saved this period',
+  'Theo việc chính': 'Closed with the main task',
   'Địa chỉ này không có trang nào.': 'There is no page at this address.',
   'Về trang đầu ›': 'Go to the start page ›',
   '+ Lớp': '+ Class',

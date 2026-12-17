@@ -424,7 +424,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id,
-            x.remove_reason_code, x.removed_at, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
+            x.remove_reason_code, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
             a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
             (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
@@ -453,7 +453,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     /* Việc hệ thống bỏ (mức SOS đổi, lượt huỷ) không phải bước; việc người dùng bỏ / em vào Lưu trữ hiện ✕ (PTA rà #2231 P2-5). */
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
     const thiGan = (x: any) => x.status === 'removed' && x.remove_reason_code === THI_GAN;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+    const theoCha = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_theo_cha';   // N269 ①: khép theo việc chính — bước ✓
+    const cx = r0.cha_xong ? JSON.parse(r0.cha_xong) as [string, number | null, string | null] : null;
+    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {
@@ -487,6 +489,8 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
         /* N179 ①: đề nghị bỏ chờ Head = bước TẠM DỪNG (dấu ‖, cột hạn "Chờ Head duyệt bỏ"), không hiện hạn tạm (`deNghiBo.ts` `dungHan`). */
         ? buoc({ khoa, ten: tenB, trangThai: x.dn_bo ? 'tam_dung' : 'dang', chiTiet: x.dn_bo ? DN_BO : null, ...giuGvcn(x), han: x.dn_bo ? null : hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), cungLuc: song, viec: vx })
+        : theoCha(x)
+          ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: 'theo việc chính', nguoi: cx?.[2] ?? null, ...moc(x.removed_at), ids: [x.removed_by], lam: [x.removed_by], cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, nhanNd: 'ghi_chu', viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
@@ -543,12 +547,6 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === kp)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`meeting:${r.id}`)
           || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === (r.cn ?? t.cn)));
       }
-    }
-    /* N269 ① (chủ SP 18/12): việc chính SOS đã Hoàn thành tay khi còn việc con → bước đang mở CỦA NGƯỜI BẤM khép ✓ theo việc chính; bước người khác giữ nguyên.
-       Chỉ khi đọc (không đổi dữ liệu việc con) → Hoàn tác Hoàn thành (xoá `xong_luc`) tự về như cũ. */
-    const cx = r0.cha_xong ? JSON.parse(r0.cha_xong) as [string, number | null, string | null] : null;
-    if (cx?.[1]) for (const b of t.buoc) if ((b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(cx[1])) {
-      Object.assign(b, { trangThai: 'xong', chiTiet: 'theo việc chính', nguoi: cx[2] ?? b.nguoi, han: null, lam: [cx[1]], ...moc(cx[0]) });
     }
     /* S11 (mockup v35 c1): Lịch họp của lượt ở bước Xếp lịch họp · GĐCN/CX ghi kết quả họp · TVV trao đổi với PH (bước còn hiệu lực). */
     const xl = luot.flatMap((x) => (laMeetingCx(x.kind) && x.status !== 'removed' ? ds(x.mp) : [])).find((y) => y.phan === 'xep_lich' && y.tt !== 'bo' && y.ngayGio);

@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM PR-50 (N269 ①–⑬, chủ SP 18/12) — mọi ca ghi chạy trong giao dịch cuộn lại:
- *  ① việc chính SOS Hoàn thành tay → bước của người bấm khép ✓, việc con của người bấm rời danh sách · ② việc tay đã xong có ngày + người
+ *  ① việc chính SOS Hoàn thành tay → việc con của người bấm khép trong dữ liệu, Hoàn tác mở lại · ② việc tay đã xong có ngày + người
  *  ③ TVV / GV bộ môn mở việc Ý thức qua Tuyến = chỉ đọc · ④ 409 daChot → "Tải lại" · ⑤ số đầu nhóm Phương án · ⑥ việc con dưới SOS không bắt người + hạn
  *  ⑦ chuông thu hồi cho người lập · ⑧ Khôi phục lần đã thu hồi · ⑨ chuyển lớp không báo Head việc Ý thức · ⑩ chuyển lớp cuối khoá giữ hạn cũ
  *  ⑪ Bàn giao đếm theo lớp đích (N261) · ⑫ HV vào rồi rời lớp · ⑬ câu chặn trang
@@ -15,6 +15,9 @@ export async function runPrRa50Tests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const bg: any = await import('../classes/banGiao.ts');
   const mt: any = await import('../worklist/mgmttasks.ts');
+  const sc: any = await import('../yThuc/sosCha.ts');
+  const ty: any = await import('../yThuc/tuyen.ts');
+  const mw: any = await import('../worklist/mywork.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -30,12 +33,32 @@ export async function runPrRa50Tests(t: any) {
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
 
-  check('R50-1 · việc chính SOS Hoàn thành tay: bước đang của người bấm khép ✓ "theo việc chính" (đọc, không đổi việc con); việc con của người bấm rời /my-work, của người khác giữ', () => {
-    const tu = doc('server/src/yThuc/tuyen.ts'), mw = doc('server/src/worklist/mywork.ts');
-    assert(/FROM viec_sos_cha vc LEFT JOIN users vu ON vu\.id = vc\.xong_boi WHERE vc\.attempt_id = x\.attempt_id AND vc\.xong_luc IS NOT NULL\) AS cha_xong/.test(tu), 'câu tuyến đọc xong_luc / xong_boi cùng câu');
-    assert(/\(b\.trangThai === 'dang' \|\| b\.trangThai === 'tam_dung'\) && b\.ids\.includes\(cx\[1\]\)\) \{\n\s*Object\.assign\(b, \{ trangThai: 'xong', chiTiet: 'theo việc chính'/.test(tu), 'chỉ bước người bấm giữ khép ✓');
-    assert(/ds\.filter\(\(x\) => x\.ownerId == null \|\| x\.ownerId !== xongBoi\.get\(k\)\)/.test(mw) && /if \(conTheoLuot\.size\) \{/.test(mw), '/my-work: một câu, chỉ khi còn việc con đứng riêng');
-  });
+  check('R50-1 · việc chính SOS Hoàn thành tay: việc con của người bấm khép trong dữ liệu (Tuyến ✓ "theo việc chính", hết nhắc ở /my-work); việc con người khác giữ; Hoàn tác mở lại', () => thu(() => {
+    const KV = JSON.stringify(d.KHONG_VIEC_GVCN_SOS);
+    const DK = `x.status = 'pending' AND x.phu_trach_id IS NULL AND x.kind NOT IN (SELECT value FROM json_each(?))`;
+    const luot = one(`SELECT x.attempt_id AS id FROM sos_coordination_actions x LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
+        WHERE ${DK} AND vc.xong_luc IS NULL AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.doi_tuong_id = x.id AND y.trang_thai = 'cho')
+        ORDER BY x.attempt_id LIMIT 1`, KV)?.id as number;
+    assert(luot, 'seed: cần lượt SOS có việc con GVCN đang mở, việc chính chưa Hoàn thành');
+    const pt = sc.chaCuaLuot([luot], P.admin).get(luot)?.phuTrach?.id as number;
+    assert(pt && pt !== P.admin.userId, `phụ trách việc chính: ${pt}`);
+    const cua = one(`SELECT x.id FROM sos_coordination_actions x WHERE x.attempt_id = ? AND ${DK} ORDER BY x.id LIMIT 1`, luot, KV).id as number;
+    const khac = Number(run(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, custom_name, status, created_at, phu_trach_id)
+        SELECT attempt_id, student_id, 'other', 'Việc R50 giao riêng', 'pending', created_at, ? FROM sos_coordination_actions WHERE id = ?`, P.admin.userId, cua).lastInsertRowid);   // việc con giao riêng cho người khác
+    const p = loadPrincipal(pt);
+    const nhac = () => { xoaNho(); return mw.myWork(p, {}).items.some((i: any) => i.key === `phoi_hop_viec:${cua}` || (i.con ?? []).some((c: any) => c.key === `phoi_hop_viec:${cua}`)); };
+    assert(nhac(), 'trước Hoàn thành: việc con của người giữ có trong /my-work');
+    sc.hoanThanhCha(p, luot, {});
+    const st = (id: number) => one('SELECT status, remove_reason_code r FROM sos_coordination_actions WHERE id = ?', id);
+    assert(st(cua).r === 'system_theo_cha' && st(khac).status === 'pending', `khép: ${JSON.stringify([st(cua), st(khac)])}`);
+    assert(!nhac(), 'việc con đã khép vẫn nhắc ở /my-work');
+    xoaNho();
+    const b = ty.dungTuyen(p, { loai: 'phoi_hop', khoa: String(luot) }).buoc.find((x: any) => x.viec?.loai === 'phoi_hop' && x.viec.id === cua);
+    assert(b?.trangThai === 'xong' && b.chiTiet === 'theo việc chính', `Tuyến: ${JSON.stringify(b)}`);
+    xoaNho();
+    sc.hoanThanhCha(p, luot, { hoanTac: true });
+    assert(st(cua).status === 'pending' && st(khac).status === 'pending' && nhac(), 'Hoàn tác không mở lại đúng việc con');
+  }));
 
   check('R50-2 · việc tay đã xong: chi tiết trả xong { ngày, người }; panel có HangHoanThanh (không trùng hàng của khung); Tuyến bước Thực hiện có ngày + người; chuông "A đã xong"', () => {
     thu(() => {
@@ -58,6 +81,8 @@ export async function runPrRa50Tests(t: any) {
     assert(/const VIEC_Y_THUC: ReadonlySet<string> = new Set\(\['xu_ly', 'da_thuc_hien', 'tra_lai'\]\);/.test(tu), 'tập loại việc Ý thức');
     assert(/!vaiQuanLyLam\(p, t\.cn\) && !quanYThucNho\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
       'chỉ xem → không khoá mở thường; người giữ / đã làm bước vẫn mở thường');
+    assert(/\.\.\.\(!m\.coTheSua \? \{/.test(doc('web/src/modules/yThuc/DaThucHienPanel.tsx')) && /&& m\.coTheSua && <Truong nhan=\{t\('Kết quả'\)\}/.test(doc('web/src/modules/yThuc/DaThucHienPanel.tsx')),
+      'mở thẳng panel Đã thực hiện không quyền sửa → chỉ Đóng, không ô Kết quả');
   });
 
   check('R50-4 · lưu kỳ PA trùng (409 daChot): câu "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case / theo dõi / my-work), không nút Lưu thử lại', () => {

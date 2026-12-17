@@ -7,9 +7,9 @@ Nguồn: `plan.md` N269 (chủ SP 18/12, đồng ý 13 đề xuất) · kế ho�
 
 | Mục | Sửa | Kiểm |
 |---|---|---|
-| ① | Việc chính SOS Hoàn thành tay khi còn việc con: bước đang của CHÍNH người bấm khép ✓ "theo việc chính" (ngày + người); việc con của người bấm rời Công việc của họ; của người khác giữ. Chỉ đọc lúc dựng — Hoàn tác Hoàn thành tự về như cũ | R50-1 |
+| ① | Việc chính SOS Hoàn thành tay khi còn việc con: việc con GVCN còn mở CỦA CHÍNH người bấm (giao riêng cho họ, hoặc họ phụ trách việc chính và việc chưa giao riêng) KHÉP TRONG DỮ LIỆU (lý do hệ thống "Theo việc chính") → Tuyến ✓ "theo việc chính", hết nhắc hạn / chuông, rời Công việc. Việc người khác giữ (TVV, Meeting, việc giao riêng, việc chờ Head duyệt bỏ) giữ nguyên (N86). Hoàn tác việc chính mở lại đúng các việc đó, hạn giữ (PTA chốt 18/12) | R50-1, N91-4 |
 | ② | Việc tay đã xong: panel có "Hoàn thành · ngày · người" (không trùng khi khung đã vẽ); Tuyến bước Thực hiện có ngày + người; chuông "A đã xong" | R50-2 |
-| ③ | Việc Ý thức (Xử lý · Đã thực hiện · Trả lại) mở qua Tuyến: người chỉ xem HV (TVV, GV bộ môn) → panel chỉ đọc N152; GVCN / Head / người giữ bước → panel thường | R50-3 |
+| ③ | Việc Ý thức (Xử lý · Đã thực hiện · Trả lại) — MỌI đường mở (Tuyến, ô Đang ở ở hồ sơ HV / lớp, chuông, mở thẳng): người chỉ xem HV (TVV, GV bộ môn) → panel chỉ đọc; GVCN / Head / người giữ bước → panel thường. Tuyến: cờ `xem` (N152); panel Đã thực hiện: không quyền sửa → chỉ "Đóng", không ô Kết quả (Trả lại / Xử lý vốn theo cờ máy chủ `coTheLam` / `canManage`) (PTA chốt 18/12) | R50-3 |
 | ④ | Lưu kỳ PA trùng (409 daChot): "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case, theo dõi, Công việc, hồ sơ HV) thay nút Lưu thử lại | R50-4 |
 | ⑤ | Dòng gộp chỉ gồm việc Phương án / Kết quả PA = MỘT trong số đầu nhóm (= số dòng đang hiện) | R50-5 |
 | ⑥ | Giữ: việc con dưới SOS / Ý thức không bắt Người nhận + Hạn | R50-6 |
@@ -25,10 +25,10 @@ Nguồn: `plan.md` N269 (chủ SP 18/12, đồng ý 13 đề xuất) · kế ho�
 
 | Thao tác | Trước | Sau |
 |---|---|---|
-| Hoàn thành việc chính SOS còn việc con | Bước của người bấm treo "đang"; việc con vẫn ở Công việc của họ | Bước ✓ "theo việc chính"; việc con của người bấm rời danh sách |
+| Hoàn thành việc chính SOS còn việc con | Bước của người bấm treo "đang"; việc con vẫn nhắc hạn ở Công việc của họ | Việc con của người bấm khép (✓ "theo việc chính"), hết nhắc; Hoàn tác mở lại |
 | Mở việc tay đã xong | Không có dòng Hoàn thành; Tuyến Thực hiện không ngày | "Hoàn thành · ngày · người"; Tuyến có ngày + người |
 | Chuông việc tay xong | "Xong · việc" | "A đã xong · việc" (nhãn Xong + người) |
-| TVV / GV bộ môn bấm bước Ý thức ở Tuyến | Panel có nút làm (bấm thì 403) | Panel chỉ đọc |
+| TVV / GV bộ môn mở việc Ý thức (Tuyến, hồ sơ HV, mở thẳng) | Panel có nút làm (bấm thì 403) | Panel chỉ đọc |
 | Lưu Kết quả PA khi người khác vừa lưu | Câu lỗi + Lưu (bấm lại vẫn lỗi) | "Kỳ này đã có người lưu" + "Tải lại" |
 | Số đầu nhóm Phương án | Đếm theo việc (lệch số dòng) | = số dòng |
 | Head thu hồi lần xử lý GVCN cũ lập | GVCN cũ không biết | Chuông cho người lập |
@@ -40,7 +40,4 @@ Nguồn: `plan.md` N269 (chủ SP 18/12, đồng ý 13 đề xuất) · kế ho�
 
 ## Chưa làm / [XM]
 
-| Chỗ | Lý do |
-|---|---|
-| ③ chỉ đổi đường mở qua Tuyến; panel Ý thức mở thẳng từ hồ sơ HV không đổi (vẫn theo quyền ghi máy chủ) | Ngoài đề ③ — [XM] PTA |
-| ① việc con của người bấm vẫn mở trong DB (chỉ ẩn / khép khi đọc) → nhắc hạn của việc con đó có thể còn | Giữ N86 (không đổi dữ liệu việc con); [XM] có đóng hẳn không |
+Không còn — ① ③ PTA chốt 18/12, đã làm (trên).

@@ -61,13 +61,13 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 /** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc
    hệ thống bỏ, chưa ai làm) → không việc chính, không "Tự xong" (Công việc, Tuyến, panel); lượt chốt lại thì việc hồi → việc chính về. */
-const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%'))`;
+const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress NOT IN ('done', 'stopped'))`;   // PR SOS-chính: việc con tay (N87)
 /** YT-3 (mockup v30 b4 "1/4 việc con"): TỔNG việc con của lượt — cùng tập với `CON_MO` (bỏ việc đã bỏ / dừng), để dòng ghi "xong / tổng". */
-const CON_TONG = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status != 'removed' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
+const CON_TONG = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR x.remove_reason_code = 'system_theo_cha') AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai != 'bo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai != 'bo')
   + (SELECT COUNT(*) FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress != 'stopped')`;
@@ -253,6 +253,15 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3`)
       .run(attemptId, lai ? null : nowIso(), lai ? null : p.userId);
     ghiLanSos(attemptId, lai ? 'mo_lai' : 'xong', null, lai ? null : String(c.conMo), p.userId);
+    /* N269 ① (PTA chốt 18/12): Hoàn thành khép trong dữ liệu việc con GVCN còn mở CỦA CHÍNH người bấm (giao riêng cho họ, hoặc người bấm là phụ trách việc chính và việc
+       chưa giao riêng) — hết nhắc hạn / chuông; việc chờ Head duyệt bỏ giữ nguyên (không bỏ dở thẻ duyệt); việc của người khác giữ (N86). Hoàn tác mở lại đúng các việc đó, hạn giữ. */
+    const luc = nowIso();
+    if (lai) db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?2
+        WHERE attempt_id = ?1 AND status = 'removed' AND remove_reason_code = 'system_theo_cha'`).run(attemptId, luc);
+    else db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_theo_cha', remove_reason_text = NULL, removed_by = ?2, removed_at = ?3, updated_at = ?3
+        WHERE attempt_id = ?1 AND status = 'pending' AND kind NOT IN (SELECT value FROM json_each(?4)) AND (phu_trach_id = ?2 OR (phu_trach_id IS NULL AND ?5))
+          AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = sos_coordination_actions.id)`)
+      .run(attemptId, p.userId, luc, JSON.stringify(KHONG_VIEC_GVCN_SOS), c.phuTrach?.id === p.userId ? 1 : 0);
     /* Chủ SP 09/12 trưa: bỏ hoàn thành — hạn đã qua → hôm nay + 3 (như `suaHanCha`) · chuông người theo dõi. */
     if (boXong && c.han && c.han < demoToday()) {
       const moi = addDays(demoToday(), 3);
