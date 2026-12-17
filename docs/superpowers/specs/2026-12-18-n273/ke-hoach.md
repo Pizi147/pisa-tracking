@@ -56,7 +56,8 @@ Luật: `grep -n "^| N273 " plan.md` (sửa N11 phần Case khi tạm dừng, N1
 
 **PR-58 · Tin chuông một luật (c3, c22)** — sau PR-57. `shared/domain/chuong.ts`, `platform/audit.ts` `notify`, các chỗ sinh tin (`tuyenChinh.ts`, `tuyenLe.ts`, `sosCha.ts`, `xuLy.ts`, `tuyen.ts`). Luật: việc mới → người nhận; bước con xong → người giữ việc chính; xong → người giao; người theo dõi chỉ Xong / Dừng / quá hạn. Tin "Có kết quả" / "Đã duyệt" mở thẳng panel việc / PA. Bảng TRƯỚC → SAU mọi loại tin trong mô tả PR.
 
-**PR-59 · Chi nhánh, Speaking chấm chung, tốc độ Công việc (c5, c7, d1, d2)** — sau PR-52 (chung `HoTroHocVienTab.tsx`); song song PR-56 được.
+**PR-59 · Bộ lọc Trạng thái, chi nhánh, Speaking chấm chung, tốc độ Công việc (N274, c5, c7, d1, d2)** — sau PR-52 (chung `HoTroHocVienTab.tsx`); song song PR-56 được.
+- N274 (làm ĐẦU TIÊN): bộ lọc Chưa hoàn thành · Đã hoàn thành · Tất cả luôn hiện — mọi vai, mọi cách xem, cả khi trống (`HoTroHocVienTab.tsx:344` `coDaXong`, `:996` `elTt`); `/my-work/da-xong` trả theo phạm vi đang xem (quyền xem, trần dòng, ghi trần ở `tocDoDuong.ts`).
 - c7: Head, GĐCN, GV, TVV chỉ thấy chi nhánh của mình (máy chủ theo grant, ẩn bộ lọc khi một chi nhánh); CX, QT mặc định "Tất cả", số menu + đầu trang đếm mọi chi nhánh (`useChiNhanhMacDinh`, `chiNhanhMacDinh.ts`).
 - c5: một dòng "Speaking chấm chung · n bài", bỏ câu tĩnh (`HoTroHocVienTab.tsx:1084-1091`, `v34CongViec.ts:19`).
 - d2: badge và trang dùng chung `branchId` → một GET (`App.tsx:287-297`).
