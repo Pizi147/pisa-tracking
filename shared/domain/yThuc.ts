@@ -259,7 +259,14 @@ export type ViPhamVao = {
 };
 /** `mocLop` = max(ngày vào lớp đang học, ngày Quay lại học) — hạn đặt lại từ đây (M-08). `tamDung`: em đang Tạm dừng (T65).
  *  N246: `dangDi` — em có lần xử lý đang đi (N184): vi phạm chờ quyết gộp vào lần đó, không hạn · `xongGanNhat` — ngày lần xử lý xong gần nhất (hạn chờ quyết không trước ngày này). */
-export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean; dangDi?: boolean; xongGanNhat?: string | null };
+export type NguCanhHan = { homNay: string; mocLop: string | null; tamDung: boolean; dangDi?: boolean; xongGanNhat?: string | null;
+  /** N269 ⑩ (chủ SP 18/12): em vào lớp đang học bằng chuyển lớp cuối khoá — `vao` ngày vào lớp, `mocCu` mốc khi chưa vào lớp (Quay lại học). */ cuoiKhoa?: { vao: string; mocCu: string | null } | null };
+/** N269 ⑩: hạn theo mốc lớp — chuyển lớp cuối khoá: hạn tính như chưa vào lớp mới còn tới ngày vào lớp (việc GVCN cũ giữ) thì giữ; đã quá trước đó thì tính lại từ ngày vào lớp. */
+const giuHanCu = (n: NguCanhHan, tinh: (mocLop: string | null) => string): string => {
+  if (!n.cuoiKhoa) return tinh(n.mocLop);
+  const cu = tinh(n.cuoiKhoa.mocCu);
+  return cu >= n.cuoiKhoa.vao ? cu : tinh(n.mocLop);
+};
 
 const DONG_VP: ReadonlySet<string> = new Set(['done', 'cho_duyet', 'da_duyet']);
 /** Vi phạm "đã đóng bằng xử lý": nằm trong một lần xử lý xong, đang chờ QL, hoặc đã duyệt. Từ chối / nháp không tính. */
@@ -365,16 +372,14 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
 /** N246: hạn chờ GVCN quyết (null = không hạn: Tạm dừng / có lần đang đi). */
 function hanChoQuyet(v: ViPhamVao, n: NguCanhHan): string | null {
   if (n.tamDung || n.dangDi) return null;
-  const moc = maxNgay(v.reportedOn, v.khoiPhuc, n.mocLop, n.xongGanNhat)!;
-  return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
+  return giuHanCu(n, (ml) => { const moc = maxNgay(v.reportedOn, v.khoiPhuc, ml, n.xongGanNhat)!; return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay); });
 }
 /** Vi phạm chưa đóng: bắt buộc (hạn / quá hạn) · Không xử lý · Chờ GVCN quyết. `cho`: chưa ghi nhận (hạn chờ quyết còn tính). */
 function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
-    const moc = maxNgay(batBuoc, n.mocLop)!;
-    const hanBb = hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);   // QTV2-HAN
+    const hanBb = giuHanCu(n, (ml) => { const moc = maxNgay(batBuoc, ml)!; return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay); });   // QTV2-HAN
     const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
     const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi
     if (n.homNay > han) {

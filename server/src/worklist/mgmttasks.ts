@@ -907,6 +907,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     theoDoi,
     createdBy: t.created_by ?? null, createdByName: names.get(t.created_by) ?? null, createdAt: t.created_at ?? null,   // N137: ngày bước "Giao việc" của Tuyến
     due: t.due_date ?? null, progress: t.progress,
+    /** N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" + ngày bước Thực hiện như việc máy (lần đổi tiến độ sang Xong cuối, cùng câu lịch sử). */
+    xong: t.progress === 'done' ? (() => { const h = hist.filter((x) => x.field === 'progress' && x.new_value === 'done').pop();
+      return { ngay: (t.completed_at ?? h?.created_at ?? null) as string | null, nguoi: (h ? names.get(h.actor_user_id) ?? h.actor_name ?? null : null) as string | null }; })() : null,
     progressLabel: TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress,
     stopReason: t.stop_reason ?? null, reviewOn: t.review_on ?? null,
     helpUserId: t.help_user_id ?? null,
@@ -1561,7 +1564,8 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
           .run(taskId, t.due_date, hanMoi, p.userId, nowIso());
       }
       baoSuaVh(t, p, 'bỏ hoàn thành');
-    } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid);
+    /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
+    } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined);
     dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay của việc chính tuyến → việc chính tự xong / mở lại
     return mgmtTaskDetail(p, taskId);
   });

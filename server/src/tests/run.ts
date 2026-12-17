@@ -10243,6 +10243,8 @@ const { runPrRa36bTests } = bocTep('prRa36b', await import('./prRa36b.tests.ts')
 await runPrRa36bTests({ check, assert } as any);
 const { runPrRa49Tests } = bocTep('prRa49', await import('./prRa49.tests.ts'));
 await runPrRa49Tests({ check, assert, conn, TODAY, P, addDays, classId } as any);
+const { runPrRa50Tests } = bocTep('prRa50', await import('./prRa50.tests.ts'));
+await runPrRa50Tests({ check, assert, conn, TODAY, P, addDays, classId } as any);
 const { runPrFormPaGonTests } = bocTep('prFormPaGon', await import('./prFormPaGon.tests.ts'));
 await runPrFormPaGonTests({ check, checkAsync, assert, conn, TODAY, P, addDays } as any);
 // ==================================================================== TUTOR-LO (góp ý GV 03/12 B): Kết quả PA Tutor theo lô, một lời gọi

@@ -42,6 +42,9 @@ export const VAI_MO_TRANG = {
   congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
 } as const satisfies Record<string, readonly Role[]>;
 export const tenVai = (vai: readonly Role[]): string => vai.map((r) => ROLE_LABEL[r]).join(', ');
+/** N269 ⑬ (chủ SP 18/12): câu chặn trang — ≤ 3 vai thì kể tên, nhiều hơn thì gọi chung. */
+export const cauChanTrang = (vai: readonly Role[]): string =>
+  vai.length <= 3 ? t('Trang này dành cho: {ai}.', { ai: tenVai(vai) }) : t('Trang này dành cho quản lý và bộ phận vận hành.');
 /** BPXL-1 (N57): tài khoản chỉ có vai Chuyên viên Xếp lịch — giao diện ẩn / tắt thao tác đụng điểm (thi lại, huỷ điểm, vắng, xoá MT có điểm). Máy chủ vẫn chặn. */
 export const laChiXepLich = (roles: readonly string[] | null | undefined): boolean => !!roles?.length && roles.every((r) => r === 'scheduler');
 /** OV-13e: vai tự đăng ký chọn được (thứ tự = chip trên form). KHÔNG có Quản trị hệ thống — vai đó chỉ Quản trị cấp tay. */

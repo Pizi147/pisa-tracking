@@ -120,8 +120,9 @@ export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; h
  * N255 (chủ SP 16/12): HV chuyển nhiều lần CÙNG lớp nguồn → lệnh sau (chưa huỷ) thay lệnh cũ — lệnh cũ không còn phiếu / việc Bàn giao (GV lớp nguồn thấy MỘT dòng,
  * ghi một lần); chữ đã ghi ở lệnh cũ giữ (`ban_giao_mon` + nhật ký). Huỷ lệnh sau → lệnh cũ lại là việc. Theo chỉ mục `ix_lenh_hv`.
  */
+/* N269 ⑫ (chủ SP 18/12, sửa N255): + lệnh sau đi TỪ lớp đích của lệnh này (em vào rồi rời lớp đích) — lệnh A→B không còn phiếu / việc, lớp B bỏ em khỏi Đã nhận. */
 export const LENH_BI_THAY_SQL = (l: string) =>
-  `EXISTS (SELECT 1 FROM lenh_chuyen_lop lsau WHERE lsau.student_id = ${l}.student_id AND lsau.lop_nguon_id = ${l}.lop_nguon_id AND lsau.trang_thai != 'huy' AND lsau.id > ${l}.id)`;
+  `EXISTS (SELECT 1 FROM lenh_chuyen_lop lsau WHERE lsau.student_id = ${l}.student_id AND (lsau.lop_nguon_id = ${l}.lop_nguon_id OR lsau.lop_nguon_id = ${l}.lop_dich_id) AND lsau.trang_thai != 'huy' AND lsau.id > ${l}.id)`;
 /** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
 export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
 export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;

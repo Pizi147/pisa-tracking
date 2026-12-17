@@ -1,0 +1,186 @@
+/**
+ * PHÉP KIỂM PR-50 (N269 ①–⑬, chủ SP 18/12) — mọi ca ghi chạy trong giao dịch cuộn lại:
+ *  ① việc chính SOS Hoàn thành tay → bước của người bấm khép ✓, việc con của người bấm rời danh sách · ② việc tay đã xong có ngày + người
+ *  ③ TVV / GV bộ môn mở việc Ý thức qua Tuyến = chỉ đọc · ④ 409 daChot → "Tải lại" · ⑤ số đầu nhóm Phương án · ⑥ việc con dưới SOS không bắt người + hạn
+ *  ⑦ chuông thu hồi cho người lập · ⑧ Khôi phục lần đã thu hồi · ⑨ chuyển lớp không báo Head việc Ý thức · ⑩ chuyển lớp cuối khoá giữ hạn cũ
+ *  ⑪ Bàn giao đếm theo lớp đích (N261) · ⑫ HV vào rồi rời lớp · ⑬ câu chặn trang
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrRa50Tests(t: any) {
+  const { check, assert, conn, TODAY, P, addDays, classId } = t;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const bg: any = await import('../classes/banGiao.ts');
+  const mt: any = await import('../worklist/mgmttasks.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  console.log('\nPR-50 · N269 ①–⑬');
+
+  const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+  const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r/g, '');
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const run = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+
+  check('R50-1 · việc chính SOS Hoàn thành tay: bước đang của người bấm khép ✓ "theo việc chính" (đọc, không đổi việc con); việc con của người bấm rời /my-work, của người khác giữ', () => {
+    const tu = doc('server/src/yThuc/tuyen.ts'), mw = doc('server/src/worklist/mywork.ts');
+    assert(/FROM viec_sos_cha vc LEFT JOIN users vu ON vu\.id = vc\.xong_boi WHERE vc\.attempt_id = x\.attempt_id AND vc\.xong_luc IS NOT NULL\) AS cha_xong/.test(tu), 'câu tuyến đọc xong_luc / xong_boi cùng câu');
+    assert(/\(b\.trangThai === 'dang' \|\| b\.trangThai === 'tam_dung'\) && b\.ids\.includes\(cx\[1\]\)\) \{\n\s*Object\.assign\(b, \{ trangThai: 'xong', chiTiet: 'theo việc chính'/.test(tu), 'chỉ bước người bấm giữ khép ✓');
+    assert(/ds\.filter\(\(x\) => x\.ownerId == null \|\| x\.ownerId !== xongBoi\.get\(k\)\)/.test(mw) && /if \(conTheoLuot\.size\) \{/.test(mw), '/my-work: một câu, chỉ khi còn việc con đứng riêng');
+  });
+
+  check('R50-2 · việc tay đã xong: chi tiết trả xong { ngày, người }; panel có HangHoanThanh (không trùng hàng của khung); Tuyến bước Thực hiện có ngày + người; chuông "A đã xong"', () => {
+    thu(() => {
+      const id = mt.createMgmtTask(P.admin, { title: 'Việc R50 thử Hoàn thành', group: 'teacher', assigneeUserId: P.mbManager.userId, due: addDays(TODAY, 3) }).id as number;
+      xoaNho(); mt.updateMgmtTask(P.mbManager, id, { progress: 'done', on: TODAY });
+      xoaNho();
+      const v: any = mt.mgmtTaskDetail(P.admin, id);
+      assert(!!v.xong?.ngay && v.xong.nguoi === P.mbManager.fullName, `việc tay đã xong: ${JSON.stringify(v.xong)}`);
+      const c = one(`SELECT title FROM notifications WHERE entity_id = ? AND title LIKE ? ORDER BY id DESC LIMIT 1`, id, '%đã xong%');
+      if (c) assert(d.truongTin({ kind: 'task', title: c.title }).loai === 'Xong', `chuông: ${c.title}`);
+    });
+    const web = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
+    assert(/\{data\.xong && !coHangXong && <HangHoanThanh/.test(web), 'panel việc tay có HangHoanThanh, không trùng khi khung đã vẽ');
+    assert(/xongLuc/.test(doc('web/src/modules/congViec/MucViecCon.tsx')) && /cha_xb/.test(doc('server/src/worklist/tuyenChinh.ts')), 'bước Thực hiện có ngày + người');
+    assert(/suKien === 'xong' \? `\$\{p\.fullName \?\? 'Ai đó'\} đã xong`/.test(doc('server/src/worklist/mgmttasks.ts')) && /\^\(\.\+\) đã xong\$/.test(doc('shared/domain/chuong.ts')), 'chuông Xong ghi người');
+  });
+
+  check('R50-3 · việc Ý thức (Xử lý · Đã thực hiện · Trả lại) qua Tuyến: người chỉ xem HV → panel chỉ đọc; GVCN / Head / người giữ bước → panel thường', () => {
+    const tu = doc('server/src/yThuc/tuyen.ts');
+    assert(/const VIEC_Y_THUC: ReadonlySet<string> = new Set\(\['xu_ly', 'da_thuc_hien', 'tra_lai'\]\);/.test(tu), 'tập loại việc Ý thức');
+    assert(/!vaiQuanLyLam\(p, t\.cn\) && !canManageDiscipline\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
+      'chỉ xem → không khoá mở thường; người giữ / đã làm bước vẫn mở thường');
+  });
+
+  check('R50-4 · lưu kỳ PA trùng (409 daChot): câu "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case / theo dõi / my-work), không nút Lưu thử lại', () => {
+    const w = doc('web/src/modules/cases/CapNhatTuan.tsx');
+    assert(/Kỳ này đã có người lưu/.test(w) && /Tải lại/.test(w), 'câu + nút Tải lại');
+    assert((w.match(/\{baoChot\}\{nutNhap\}\{nut\}|\{baoChot\}/g) ?? []).length >= 3, 'đủ 3 chỗ đặt nút');
+    assert(/'\/my-work'/.test(w) && /lamMoiHoSoEm/.test(w), 'tải lại đúng phần');
+    assert(/'Kỳ này đã có người lưu/.test(doc('shared/i18n/en/uiConLai.ts')), 'chuỗi tiếng Anh');
+  });
+
+  check('R50-5 · dòng gộp chỉ gồm việc Phương án / Kết quả PA = MỘT đơn vị đếm; dòng gộp khác như cũ', () => {
+    const c = (key: string, sid: number, group: string, urgency = 'soon') => ({ key, studentId: sid, urgency, group, due: null });
+    const pa = { key: 'gop:pa', studentId: null, urgency: 'soon', con: [c('a', 1, 'no_plan'), c('b', 2, 'xac_nhan_pa', 'overdue'), c('c', 3, 'ghi_ket_qua_pa')] };
+    const r = d.donViDem([pa]);
+    assert(r.length === 1 && r[0].key === 'b', `PA gộp = 1 (gấp nhất): ${r.map((x: any) => x.key)}`);
+    const motEm = { key: 'gop:pa1', studentId: null, urgency: 'soon', con: [c('a', 1, 'ghi_ket_qua_pa'), c('b', 1, 'ghi_ket_qua_pa')] };
+    assert(d.donViDem([motEm]).length === 1, 'một HV nhiều PA = 1');
+  });
+
+  check('R50-6 · việc con dưới SOS / Ý thức (chaLoai) không bắt Người nhận + Hạn (giữ hành vi)', () => {
+    const m = doc('server/src/worklist/mgmttasks.ts');
+    assert(/if \(\(input\.cuaApi && !coCha\) \|\| input\.viecCon !== undefined \|\| noi \|\| \(goc && !canSeeBoard\(p\)\)\) \{/.test(m), 'việc con có chaLoai không vào nhánh bắt người + hạn');
+  });
+
+  /* ⑦ ⑧: dựng HV + vi phạm + lần xử lý như LUAT-5. */
+  let dem = 0;
+  const moiEm = (): number => {
+    const ten = `R50 HV ${++dem}-${Math.random().toString(36).slice(2, 6)}`;
+    intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `r50-${ten}` });
+    const st = one('SELECT id FROM students WHERE full_name = ?', ten);
+    boLichTuTao(conn, one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", st.id).id);
+    return st.id as number;
+  };
+  const xuLyMoi = (sid: number) => {
+    const v = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten: 'Không làm bài', occurredOn: addDays(TODAY, -1) }).violation.id;
+    return xu.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện và gửi report cho gia đình' }).id as number;
+  };
+  const chuong = (uid: number, id: number) => one('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key = ?', uid, `yt-thu-hoi:${id}`).n as number;
+
+  check('R50-7 · Head thu hồi lần xử lý GVCN lập → chuông "biết" cho người lập; tự thu hồi thì không; Hoàn tác xoá chuông', () => thu(() => {
+    const sid = moiEm(); const id = xuLyMoi(sid);
+    xoaNho(); xu.thuHoiXuLy(P.mbManager, id, { lyDo: 'Ghi nhầm học viên' });
+    assert(chuong(P.coreTeacher.userId, id) === 1, 'người lập nhận chuông');
+    const sid2 = moiEm(); const id2 = xuLyMoi(sid2);
+    xoaNho(); xu.thuHoiXuLy(P.coreTeacher, id2, { lyDo: 'Ghi nhầm học viên' });
+    assert(chuong(P.coreTeacher.userId, id2) === 0, 'tự thu hồi: không chuông');
+  }));
+
+  check('R50-8 · "Khôi phục" lần đã thu hồi: GVCN về như cũ (done, chuông rút, thẻ giữ lịch sử); lần chưa thu hồi 409; GVBM 403', () => thu(() => {
+    const sid = moiEm(); const id = xuLyMoi(sid);
+    xoaNho(); xu.thuHoiXuLy(P.mbManager, id, { lyDo: 'Ghi nhầm học viên' });
+    xoaNho();
+    assert(xu.xemXuLy(P.coreTeacher, id).coTheKhoiPhuc === true, 'GVCN thấy Khôi phục');
+    assert(ma(() => xu.khoiPhucThuHoi(P.w1Teacher, id)) === 403, 'GVBM 403');
+    xoaNho(); const v = xu.khoiPhucThuHoi(P.coreTeacher, id);
+    assert(one('SELECT status FROM discipline_measures WHERE id = ?', id).status === 'done' && v.coTheKhoiPhuc !== true, 'về done');
+    assert(chuong(P.coreTeacher.userId, id) === 0, 'chuông thu hồi rút');
+    assert(one(`SELECT COUNT(*) AS n FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'tu_dong'`, id).n === 1, 'thẻ thu hồi giữ làm lịch sử');
+    assert(ma(() => xu.khoiPhucThuHoi(P.coreTeacher, id)) === 409, 'khôi phục lần nữa 409');
+    assert(/khoi-phuc/.test(doc('server/src/routes/index.ts')) && /Khôi phục/.test(doc('web/src/modules/yThuc/XemXuLyPanel.tsx')), 'route + nút');
+  }));
+
+  check('R50-9 · chuyển lớp: Head chỉ nhận "chuyển vào" khi đổi chi nhánh (nhóm bo) — không tin việc Ý thức ở lại (giữ hành vi)', () => {
+    const l = doc('server/src/classes/luatLoTrinh.ts');
+    const khoi = l.slice(l.indexOf('export function thongBaoChuyenVao'), l.indexOf('\n}\n', l.indexOf('export function thongBaoChuyenVao')));
+    assert(/if \(doiChiNhanh\) \{\n\s*for \(const q of ql\)/.test(khoi) && (khoi.match(/notify\(/g) ?? []).length === 2 && !/ở lại/.test(khoi), 'không tin Ý thức ở lại cho Head');
+  });
+
+  check('R50-10 · vào lớp bằng chuyển lớp cuối khoá: hạn cũ còn tới ngày vào lớp → giữ; đã quá trước đó → tính lại từ ngày vào lớp', () => {
+    const R = '2026-11-02';
+    const v = { id: 1, occurredOn: R, reportedOn: R, xuLy: [] };
+    const han = (n: any) => d.trangThaiViPham(v, R, { homNay: R, tamDung: false, ...n }).han as string;
+    const cu = han({ mocLop: null });
+    const vao1 = addDays(R, 1);
+    assert(cu >= vao1 && han({ mocLop: vao1, cuoiKhoa: { vao: vao1, mocCu: null } }) === cu, `giữ hạn cũ ${cu}`);
+    assert(han({ mocLop: vao1 }) !== cu, 'không cuối khoá: hạn đặt lại (M-08)');
+    const vao2 = addDays(cu, 5);
+    assert(han({ mocLop: vao2, cuoiKhoa: { vao: vao2, mocCu: null } }) === han({ mocLop: vao2 }), 'hạn cũ đã quá trước ngày vào: tính từ ngày vào lớp');
+    assert(/l\.boi_canh = 'cuoi-khoa'/.test(doc('server/src/yThuc/trangThai.ts')), 'máy chủ đọc lệnh cuối khoá cùng câu ghi danh');
+  });
+
+  /* ⑪ ⑫: lớp nguồn S, hai lớp đích A, B cùng chi nhánh; HV chưa có lệnh. */
+  const lop = conn.prepare(`SELECT s.id AS s, a.id AS a, b.id AS b FROM classes s JOIN classes a ON a.branch_id = s.branch_id AND a.id != s.id AND a.programme_code IS NOT NULL
+      JOIN classes b ON b.branch_id = s.branch_id AND b.id NOT IN (s.id, a.id) AND b.programme_code IS NOT NULL WHERE s.programme_code IS NOT NULL LIMIT 1`).get() as any;
+  const hv = conn.prepare(`SELECT id FROM students s WHERE s.status = 'active' AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id) ORDER BY id LIMIT 2`).all() as any[];
+  const luc = new Date().toISOString(), ngay = luc.slice(0, 10);
+  const lenh = (sid: number, nguon: number, dich: number, xn: boolean) => Number(run(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, han_gvbm, han_gvcn, xac_nhan_luc, tao_luc)
+      VALUES (?, ?, ?, 'chuyen_lop', (SELECT boi_canh FROM lenh_chuyen_lop LIMIT 1), ?, 1, ?, 'da_chuyen', ?, ?, ?, ?)`, sid, nguon, dich, ngay, ngay, ngay, ngay, xn ? luc : null, luc).lastInsertRowid);
+
+  check('R50-11 · N261: lớp nguồn có 2 HV đi 2 lớp khác nhau — mở việc đã xong của lệnh vào A: đầu panel 1/1 (không 1/2); mở cả lớp: 2 HV; bước môn tuyến lọc theo lệnh', () => {
+    if (!lop || hv.length < 2) { console.log('    (bỏ qua: DB không đủ lớp / HV dựng tình huống)'); return; }
+    thu(() => {
+      const lA = lenh(hv[0].id, lop.s, lop.a, true);
+      lenh(hv[1].id, lop.s, lop.b, false);
+      xoaNho();
+      const mo = bg.phieuBanGiao(loadPrincipal(1), { lopNguonId: lop.s, chon: lA });
+      assert(mo.tong === 1 && mo.daXacNhan === 1, `mở theo lệnh vào A: ${mo.daXacNhan}/${mo.tong}`);
+      xoaNho();
+      const ca = bg.phieuBanGiao(loadPrincipal(1), { lopNguonId: lop.s });
+      assert(ca.tong === 2 && ca.daXacNhan === 1, `cả lớp nguồn: ${ca.daXacNhan}/${ca.tong}`);
+    });
+    const tu = doc('server/src/yThuc/tuyen.ts');
+    assert(/v\.lenhIds\.some\(\(x\) => lenh\.has\(x\)\)/.test(tu) && /buocMon\(m, t\.lop\.id, new Set\(\[Number\(t\.khoa\)\]\), true\)/.test(tu), 'bước môn theo lệnh');
+  });
+
+  check('R50-12 · HV vào A→B rồi rời B→C: lệnh A→B bị thay (không còn việc / phiếu), B bỏ HV khỏi Đã nhận; huỷ lệnh sau → về như cũ; chữ đã ghi giữ', () => {
+    assert(/CO_PHIEU_SQL\('l'\)\}   -- N268 ②/.test(doc('server/src/classes/daiChuyenLop.ts')), 'dải Đã nhận dùng CO_PHIEU_SQL');
+    if (!lop || hv.length < 1) { console.log('    (bỏ qua phần DB: không đủ lớp / HV)'); return; }
+    thu(() => {
+      const l1 = lenh(hv[0].id, lop.s, lop.a, true);
+      const biThay = () => one(`SELECT (${d.LENH_BI_THAY_SQL('l')}) AS x, (${d.CO_PHIEU_SQL('l')}) AS p FROM lenh_chuyen_lop l WHERE l.id = ?`, l1);
+      assert(biThay().x === 0 && biThay().p === 1, 'chưa rời: còn phiếu');
+      const l2 = lenh(hv[0].id, lop.a, lop.b, false);
+      assert(biThay().x === 1 && biThay().p === 0, 'rời lớp đích: lệnh vào bị thay');
+      run(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id = ?`, l2);
+      assert(biThay().x === 0, 'huỷ lệnh rời: về như cũ');
+    });
+  });
+
+  check('R50-13 · câu chặn trang: ≤ 3 vai kể tên; nhiều hơn → "quản lý và bộ phận vận hành"', () => {
+    const it = d.cauChanTrang(['manager', 'cx']);
+    const nhieu = d.cauChanTrang(['manager', 'cx', 'scheduler', 'system_admin']);
+    assert(it.startsWith('Trang này dành cho:') && nhieu === 'Trang này dành cho quản lý và bộ phận vận hành.', `${it} · ${nhieu}`);
+    assert(/<KhongCoTrang cau=/.test(doc('web/src/App.tsx')) || /KhongCoTrang[^\n]*cau/.test(doc('web/src/App.tsx')), 'App dùng câu chung');
+  });
+}

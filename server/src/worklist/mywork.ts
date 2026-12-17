@@ -1838,8 +1838,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const dem = demBuocSos(dongSos.map((i) => i.attemptId!));
     for (const i of dongSos) { const d = dem.get(i.attemptId!); if (d) { i.conTong = d.tong; i.conXong = d.xong; } }
   }
-  /* Việc con mà việc chính đã Hoàn thành tay (N86: việc con còn mở giữ nguyên) — đứng riêng. */
-  for (const ds of conTheoLuot.values()) items.push(...ds);
+  /* Việc con mà việc chính đã Hoàn thành tay (N86: việc con còn mở giữ nguyên) — đứng riêng.
+     N269 ① (chủ SP 18/12): việc con của CHÍNH người bấm Hoàn thành đã khép theo việc chính (Tuyến ✓) → không còn ở danh sách; của người khác giữ nguyên. Một câu, chỉ khi còn. */
+  if (conTheoLuot.size) {
+    const xongBoi = new Map((db().prepare(`SELECT attempt_id, xong_boi FROM viec_sos_cha WHERE xong_luc IS NOT NULL AND attempt_id IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify([...conTheoLuot.keys()])) as { attempt_id: number; xong_boi: number | null }[]).map((r) => [r.attempt_id, r.xong_boi]));
+    for (const [k, ds] of conTheoLuot) items.push(...ds.filter((x) => x.ownerId == null || x.ownerId !== xongBoi.get(k)));
+  }
   /*
    * PR-LT2b (K5 §3 #10): Ghi Mini Test — hết khi đã ghi; em Tạm dừng ẩn (T65). PR-CT2 (§8): người làm = người giữ việc của nhóm (`nguoiGiuMiniTest` — GVCN lớp em
    * ĐANG học; không có → chủ Case), không còn là Người dạy (GV cũ ở lớp của bài Final). Không ai giữ → GVCN lớp đang học.

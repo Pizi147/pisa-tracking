@@ -26,10 +26,10 @@ import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
-import { xemYThucHv } from './access.ts';
+import { canManageDiscipline, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
-import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
+import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
@@ -426,6 +426,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id,
             x.remove_reason_code, x.removed_at, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
             a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
+            (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat,
                 -- S11 (mockup v35 c1): lần dời lịch họp gần nhất (sửa ĐỔI ngày giờ, như lichHopCua) — cùng câu, 0 câu thêm
@@ -543,6 +544,12 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
           || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === (r.cn ?? t.cn)));
       }
     }
+    /* N269 ① (chủ SP 18/12): việc chính SOS đã Hoàn thành tay khi còn việc con → bước đang mở CỦA NGƯỜI BẤM khép ✓ theo việc chính; bước người khác giữ nguyên.
+       Chỉ khi đọc (không đổi dữ liệu việc con) → Hoàn tác Hoàn thành (xoá `xong_luc`) tự về như cũ. */
+    const cx = r0.cha_xong ? JSON.parse(r0.cha_xong) as [string, number | null, string | null] : null;
+    if (cx?.[1]) for (const b of t.buoc) if ((b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(cx[1])) {
+      Object.assign(b, { trangThai: 'xong', chiTiet: 'theo việc chính', nguoi: cx[2] ?? b.nguoi, han: null, lam: [cx[1]], ...moc(cx[0]) });
+    }
     /* S11 (mockup v35 c1): Lịch họp của lượt ở bước Xếp lịch họp · GĐCN/CX ghi kết quả họp · TVV trao đổi với PH (bước còn hiệu lực). */
     const xl = luot.flatMap((x) => (laMeetingCx(x.kind) && x.status !== 'removed' ? ds(x.mp) : [])).find((y) => y.phan === 'xep_lich' && y.tt !== 'bo' && y.ngayGio);
     if (xl) {
@@ -655,11 +662,12 @@ function docMon(lopNguon: readonly number[]): { gvbm: Extract<ViecBanGiao, { loa
     .all(JSON.stringify([...new Set(gvbm.map((v) => v.userId))])) as { id: number; ten: string }[]).map((u) => [u.id, u.ten]) : []);
   return { gvbm, tenGv };
 }
-/** Bước Bàn giao môn của các em `sids` (lớp nguồn `lopId`): một bước mỗi (GV, môn) còn em chưa ghi; hết mà cần bàn giao môn (`canMon`) → một bước xong. */
-function buocMon(m: ReturnType<typeof docMon>, lopId: number, sids: ReadonlySet<number>, canMon: boolean): BuocNoi[] {
-  const cua = m.gvbm.filter((v) => v.lopId === lopId && v.emIds.some((x) => sids.has(x)));
+/** Bước Bàn giao môn của các lệnh `lenh` (lớp nguồn `lopId`): một bước mỗi (GV, môn) còn em chưa ghi; hết mà cần bàn giao môn (`canMon`) → một bước xong.
+ *  N269 ⑪ (chủ SP 18/12): lọc theo LỆNH của khung (không theo id HV) — việc môn của cùng em ở lệnh khác (lần chuyển khác) không thành bước "đang" của khung này. */
+function buocMon(m: ReturnType<typeof docMon>, lopId: number, lenh: ReadonlySet<number>, canMon: boolean): BuocNoi[] {
+  const cua = m.gvbm.filter((v) => v.lopId === lopId && v.lenhIds.some((x) => lenh.has(x)));
   const ra = cua.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: BUOC_CL.mon(v.monNgan), vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: m.tenGv.get(v.userId) ?? null,
-    ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: sids.size > 1 ? `${v.emIds.filter((x) => sids.has(x)).length} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
+    ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: lenh.size > 1 ? `${new Set(v.lenhEm.filter(([l]) => lenh.has(l)).map(([, e]) => e)).size} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
   if (!cua.length && canMon) ra.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
   return ra;
 }
@@ -672,7 +680,7 @@ function themMon(t: TuyenNoi, m: ReturnType<typeof docMon>): void {
   const i = t.buoc.findIndex((b) => b.khoa === 'ban_giao');
   if (i < 0 || !t.hanGvbm || !t.em || !t.lop || t.buoc[i].trangThai === 'bo') return;   // N255: lệnh bị thay — việc môn của em là của lệnh sau
   const bg = t.buoc[i];
-  const monB = buocMon(m, t.lop.id, new Set([t.em.id]), true);
+  const monB = buocMon(m, t.lop.id, new Set([Number(t.khoa)]), true);
   const con = [{ ...bg, ten: 'GVCN bàn giao chung', cha: 'ban_giao_nhom' }, ...monB.map((b) => ({ ...b, cha: 'ban_giao_nhom' }))];
   const xong = con.filter((b) => b.trangThai === 'xong' || b.trangThai === 'bo').length;
   t.buoc.splice(i, 1, { ...bg, khoa: 'ban_giao_nhom', ten: BUOC_CL.gvcn, trangThai: xong === con.length ? 'xong' : 'dang', chiTiet: `${xong}/${con.length} việc con xong`,
@@ -763,8 +771,8 @@ function dungChuyenLopLo(ids: number[], emLo: TuyenNoi[], mon_: ReturnType<typeo
     /* H3: Bàn giao môn — việc GVBM còn mở có em của lô; hết việc mở mà lô cần bàn giao môn (`han_gvbm`) → một bước xong. */
     /* N255: em có lệnh đã bị lệnh sau thay (bước Bàn giao 'bo') không tính — việc GVBM của em là của lệnh sau, không thuộc khung này. */
     const conBg = con.filter((x) => !x.buoc.some((b) => b.khoa === 'ban_giao' && b.trangThai === 'bo'));
-    const sids = new Set(conBg.map((x) => x.em!.id));
-    const monB = mon_ && sids.size ? buocMon(mon_, g.lop!.id, sids, bg.length > 0 && conBg.some((x) => x.hanGvbm)) : [];
+    const lenhBg = new Set(conBg.map((x) => Number(x.khoa)));
+    const monB = mon_ && lenhBg.size ? buocMon(mon_, g.lop!.id, lenhBg, bg.length > 0 && conBg.some((x) => x.hanGvbm)) : [];
     /* Chủ SP 17/12: Bàn giao là MỘT bước (GVCN phụ trách); bàn giao chung (GVCN) + bàn giao từng môn (GVBM) là bước con của nó (`cha`, vẫn trong dải cùng lúc). */
     if (bg.length) {
       const chung = gop(bg, { khoa: 'ban_giao', cungLuc: true });
@@ -860,6 +868,7 @@ const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) |
   /* Lỗi cẩm nang 03/12 (#2606 lệch 3, N118): Lead BPXL làm Xếp lịch họp của BPXL khác trên CÙNG form (N88) — thấy khung tuyến có bước Xếp lịch họp như BPXL giữ bước. */
   || (laLeadBpxl(p) && t.buoc.some((b) => b.viec?.loai === 'meeting' && b.khoa.endsWith(':xep_lich')));
 
+const VIEC_Y_THUC: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;
   const hd = conVaiO(p, t.cn);
@@ -867,7 +876,11 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
      được việc người khác (BPXL — N57 / N63 ⑤) vẫn bấm được bước → panel CHỈ ĐỌC qua tuyến (`xem`, `xemViecQuaTuyen`) — không còn bước người khác là chữ thường.
      0 câu với người đọc hết; BPXL thêm tối đa một câu theo dõi (nhớ theo request). */
   const docHet = xemEm || vaiQuanLy(p, t.cn) || (!t.em && !!t.lop && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: t.lop.id }));
-  const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : docHet || b.ids.includes(p.userId) || b.lam.includes(p.userId)
+  /* N269 ③ (chủ SP 18/12): việc Ý thức (Xử lý · Đã thực hiện · Trả lại) — người chỉ XEM được HV (TVV, GV bộ môn) mở panel chỉ đọc (N152), không panel có nút làm.
+     Ai làm được (GVCN / Head — `canManageDiscipline`; người giữ / đã làm bước — `ids` / `lam`) giữ panel thường. Quyền ghi máy chủ không đổi. */
+  let chiXemYt: boolean | undefined;   // tính khi gặp bước Ý thức đầu tiên (tuyến không có bước Ý thức: 0 lần hỏi quyền)
+  const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !canManageDiscipline(p, t.em.id));
+  const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem())) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec
     : b.viec.loai === 'ban_giao_mon' ? null   // N204 H3: id = lớp nguồn, không phải việc lưu sẵn — không đường chỉ xem; người ngoài lớp thấy chữ

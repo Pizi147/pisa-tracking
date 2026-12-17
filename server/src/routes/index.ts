@@ -1778,6 +1778,11 @@ api.post('/discipline-measures/:id/thu-hoi/hoan-tac', requireAuth, wrap((req) =>
   maybeSimulateSaveFailure();
   return xuLySvc.hoanTacThuHoi(principalOf(req), pInt(req, 'id'));
 }));
+/** N269 ⑧: Khôi phục lần đã thu hồi (sau khi toast Hoàn tác tắt) — người sửa được lần xử lý. */
+api.post('/discipline-measures/:id/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return xuLySvc.khoiPhucThuHoi(principalOf(req), pInt(req, 'id'));
+}));
 /** OV-7a: sửa mô tả / ngày / người thực hiện của lần xử lý đã xong — chỉ trường có gửi mới đổi. Quyền như Sửa vi phạm. */
 api.patch('/discipline-measures/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

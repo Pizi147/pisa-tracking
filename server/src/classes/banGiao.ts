@@ -413,6 +413,10 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
   for (const e of ds) e.suaDuoc = !!e.xacNhan && e.trangThaiLenh !== 'huy' && (ql || q.xacNhan || monGhi.length > 0);
   /* Lỗi chủ SP 30/10: hạn đầu panel = hạn SỚM NHẤT của em chưa xác nhận — trả kèm tên em đó. */
   const som = thay.filter((r) => !r.xac_nhan_luc && r.han_gvcn).sort((a, b) => a.han_gvcn.localeCompare(b.han_gvcn))[0];
+  /* N269 ⑪ (chủ SP 18/12): mở theo MỘT lệnh (việc đã xong, bước Tuyến) → đầu panel đếm HV của khối lệnh đó (cùng đợt × cùng lớp đích) — không "1/4" khi phần của
+     việc này đã xong mà lớp nguồn còn em của lần chuyển / lớp đích khác. Danh sách vẫn đủ (GVCN xác nhận tiếp em khác tại chỗ). */
+  const lc = f.chon ? thay.find((r) => r.id === f.chon) : undefined;
+  const khoi = lc ? ds.filter((_, i) => thay[i].lop_dich_id === lc.lop_dich_id && tuanDotBanGiao(thay[i].tuan_bat_dau) === tuanDotBanGiao(lc.tuan_bat_dau)) : ds;
   return {
     lop: { id: nguon.id, code: nguon.code, ct, ft: !!nguon.is_fast_track, mon: monDs },
     homNay,
@@ -421,7 +425,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       xacNhan: q.xacNhan, xemTuNguon: q.doNguon, ql,
       /* N64: Head làm thay GVCN — panel hiện dải "Đang giao cho …" (tên GVCN đã có trong `gv`, không thêm câu). Lớp không GVCN: việc của Head, không dải. */
       lamThay: q.qlThay && !q.laGvcn && coGvcnLop ? { ten: gv.find((r) => !!r.is_core)?.full_name ?? null } : null },
-    tong: ds.length, daXacNhan: ds.filter((e) => e.xacNhan).length,
+    tong: khoi.length, daXacNhan: khoi.filter((e) => e.xacNhan).length,
     dot: [...new Set(ds.map((e) => e.dot))].map((tuan) => { const cua = ds.filter((e) => e.dot === tuan); return { tuan, tong: cua.length, daXacNhan: cua.filter((e) => e.xacNhan).length }; }),
     hanGvcn: som?.han_gvcn ?? null, hanGvcnEm: som?.full_name ?? null,
     theoMon: monDs.map((m) => ({
@@ -728,6 +732,7 @@ export type ViecBanGiao =
       /** N126 ⑩ (mockup b6 "Bàn giao → MB BE 05"): lớp đích của việc (mọi em cùng lớp) — nhiều lớp: nối " · ". */ dich: string | null;
       /** LPB-1 (N73 ⑤): việc đã giao — tên người giao. */ giaoBoi?: string | null }
   | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; dich: string | null;
+      /** N269 ⑪: lệnh còn chưa ghi + cặp [lệnh, em] — Tuyến khung một lần chuyển lọc theo lệnh của lô (không theo id HV). */ lenhIds: number[]; lenhEm: [number, number][];
       /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null;
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
       motEm: { ten: string; lopDich: string | null } | null;
@@ -908,6 +913,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvbm', userId: x.userId, lopId, code: x.code, mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
         emIds: [...new Set(chua.map((l) => l.student_id as number))],   // PR-39: một HV hai lệnh = một HV (như việc gộp nhiều môn)
+        lenhIds: chua.map((l) => l.id as number), lenhEm: chua.map((l) => [l.id as number, l.student_id as number] as [number, number]),
         motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null, dich: dichCua(chua),
       });
     }
@@ -928,7 +934,7 @@ function gopViecMon(ds: ViecBanGiao[]): ViecBanGiao[] {
     Object.assign(cap, {
       mon: tung.map((x) => x.mon).join(','), monNgan: tung.map((x) => x.monNgan).join(' · '),
       daGhi: cap.daGhi + v.daGhi, n: cap.n + v.n,
-      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], tung,
+      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], lenhIds: [...new Set([...cap.lenhIds, ...v.lenhIds])], lenhEm: [...cap.lenhEm, ...v.lenhEm], tung,
       dich: [...new Set([cap.dich, v.dich].flatMap((x) => (x ?? '').split(' · ')).filter(Boolean))].join(' · ') || null,
     });
     if (cap.emIds.length !== 1) cap.motEm = null; else cap.motEm ??= v.motEm;
