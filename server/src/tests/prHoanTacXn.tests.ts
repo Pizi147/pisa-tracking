@@ -30,6 +30,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const sysCloseMod: any = await import('../cases/systemClose.ts');
+  const hcl: any = await import('../cases/hanChuyenLop.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const khanDong: any = await import('../worklist/khanDong.ts');
   const { loadPrincipal, lopFtChoGvSpeaking } = await import('../permissions.ts');
@@ -531,17 +532,17 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     if (pg) assert(/Xác nhận Case trước/.test(loiCua(() => cases.updateResult(P.admin, pg.id, kq))), 'Case Progress chưa xác nhận: chặn');
   }));
   /* ---------------------------------------------------------------- N272 (PR-52) a5 · a8 · a9 */
-  check('N272 a5 · Case GIỮ ở GV cũ chờ khép (HV lên FT): Xác nhận Case → máy khép "Lên FT"; Hoàn tác → Case mở lại, dòng chờ khép về, nhóm nguyên nhân gỡ (không 409)', () => thu(() => {
+  check('N272 a5 · Case GIỮ ở GV cũ chờ khép (đổi chương trình; lên FT thì khép ngay — N273 c10): Xác nhận Case → máy khép; Hoàn tác → Case mở lại, dòng chờ khép về, nhóm nguyên nhân gỡ (không 409)', () => thu(() => {
     const { c, gv } = caseBe();
-    const sysClose: any = sysCloseMod;
-    sysClose.closeCasesOnProgrammeSwitch(QL.userId, c.student_id, 'ft', TODAY);
+    /* N273 c10: lên FT khép ngay (prN273c) — còn chờ khép cho chiều về lớp thường; dựng dòng giữ thẳng để thử Xác nhận → khép → Hoàn tác. */
+    hcl.henChuyenCase([{ caseId: c.id, nguoiCu: c.owner_user_id, moc: TODAY, khep: 'moved_to_normal' }], QL.userId);
     xoaNho();
     const st = () => one('SELECT status, system_close_reason r FROM sos_cases WHERE id = ?', c.id);
     const cho = () => one(`SELECT loai FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_khep'`, c.id);
     assert(st().status !== 'done' && cho(), `dữ liệu: Case giữ chờ khép ${JSON.stringify([st(), cho()])}`);
     sosAuto.xacNhanCase(gv, c.id, XN());
     xoaNho();
-    assert(st().status === 'done' && st().r === 'moved_to_ft', `xác nhận xong kỳ cuối → máy khép: ${JSON.stringify(st())}`);
+    assert(st().status === 'done' && st().r === 'moved_to_normal', `xác nhận xong kỳ cuối → máy khép: ${JSON.stringify(st())}`);
     assert(JSON.parse(nhatKy('case.confirm', c.id).before_json ?? '{}').hoanTac?.khep, `nhật ký xác nhận phải chụp lần khép: ${JSON.stringify(Object.keys(nhatKy('case.confirm', c.id)))}`);
     let loi = '';
     try { sosAuto.hoanTacXacNhanCase(gv, c.id); } catch (e: any) { loi = `${e?.status} ${e?.message}`; }

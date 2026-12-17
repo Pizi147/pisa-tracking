@@ -1246,6 +1246,14 @@ export function recordIntervention(p: Principal, caseId: number, input: {
       refTable: 'case_interventions', refId: id, createdBy: p.userId,
       dedupKey: `intervention:${id}`,
     });
+    /* N273 c6 (chủ SP 18/12): người khác (Head…) thêm PA về chủ Case → chủ Case nhận tin; việc Kết quả PA đã theo người thực hiện. */
+    const nguoiPa = !input.backfill && c.owner_user_id && c.owner_user_id !== p.userId
+      ? (conn.prepare('SELECT performer_user_id u FROM case_interventions WHERE id = ?').get(id) as any)?.u as number | null : null;
+    if (nguoiPa && nguoiPa === c.owner_user_id) {
+      const tenHv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name ?? '';
+      notify({ nhom: 'viec', userId: nguoiPa, kind: 'case_giao', title: `${p.fullName} thêm PA · ${caseTitleOf(c)} · ${tenHv}`, body: description.slice(0, 120),
+        entityType: 'sos_case', entityId: caseId, dedupKey: `pa_moi:${id}`, han: c.tam ? null : cycleDue });
+    }
     writeAudit({ actorUserId: p.userId, action: 'case.intervention', entityType: 'case_intervention',
       entityId: id, entityLabel: `Case ${caseId} · ${input.kind}`, after: { status } });
     return opts.khongTraCase ? null : caseDetail(p, caseId);

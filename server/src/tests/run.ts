@@ -2345,7 +2345,7 @@ check('Một case có NHIỀU tác động, mỗi tác động xem lại nhiều
     performerName: 'GVCN', status: 'completed', completedDate: TODAY,
   });
   const two = cases.recordIntervention(P.coreTeacher, c.id, {
-    kind: 'teaching_adjust', description: 'Giao thêm bài luyện có bấm giờ',
+    kind: 'tutor', description: 'Giao thêm bài luyện có bấm giờ',   // N273 c6: "Người thực hiện" = chủ Case — người ngoài chỉ còn ở loại có Người dạy
     performerName: 'Chị Hương (CS)', status: 'completed', completedDate: TODAY,
   }) as any;
   assert(two.interventions.length === 2, `Phải có hai tác động, đang có ${two.interventions.length}`);
@@ -2384,7 +2384,7 @@ check('"Đã xong" phải có ngày thực tế; người nhập không mặc đ
    * âm thầm lấy người nhập làm người thực hiện: một bên là lời khai, một bên là suy đoán.
    */
   const mine = cases.recordIntervention(P.coreTeacher, c.id, {
-    kind: 'teaching_adjust', description: 'Tôi đã đổi cách chữa bài cho HV', performerSelf: true,
+    kind: 'tutor', description: 'Tôi đã đổi cách chữa bài cho HV', performerSelf: true,   // N273 c6 (như trên)
     status: 'completed', completedDate: TODAY,
   }) as any;
   const saved = mine.interventions.find((i: any) => i.description === 'Tôi đã đổi cách chữa bài cho HV');
@@ -2392,7 +2392,7 @@ check('"Đã xong" phải có ngày thực tế; người nhập không mặc đ
   assert(!saved.byProxy, 'Việc tự mình làm lại bị đánh dấu là nhập hộ');
   // Có tên người ngoài thì tên đó thắng, không bị ghi đè bằng người đang đăng nhập.
   const proxy = cases.recordIntervention(P.coreTeacher, c.id, {
-    kind: 'teaching_adjust', description: 'Giao thêm bài luyện có bấm giờ', performerSelf: true,
+    kind: 'tutor', description: 'Giao thêm bài luyện có bấm giờ', performerSelf: true,
     performerName: 'CS Ngọc Diệp', status: 'completed', completedDate: TODAY,
   }) as any;
   const p2 = proxy.interventions.find((i: any) => i.performer === 'CS Ngọc Diệp');
@@ -10444,6 +10444,9 @@ await runPrN272Tests({ check, assert, conn, P, TODAY, addDays } as any);
 /* PR-54 (N273 c14 · 23 · 24): vi phạm HV chuyển lớp về GVCN mới · Hoàn tác Khôi phục + tin GVCN · báo cáo PH bỏ đợt sau kết thúc · Lớp của tôi có lớp cũ. */
 const { runPrN273bTests } = bocTep('prN273b', await import('./prN273b.tests.ts'));
 await runPrN273bTests({ check, assert, conn, TODAY, P, addDays, classId } as any);
+/* N273 PR-55: c6 người PA = chủ Case · c10 Case lên FT máy khép · c17 Kết quả PA gộp cùng hạn. */
+const { runPrN273cTests } = bocTep('prN273c', await import('./prN273c.tests.ts'));
+await runPrN273cTests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

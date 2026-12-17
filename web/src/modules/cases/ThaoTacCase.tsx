@@ -11,7 +11,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
   componentsAreCounts, componentsFor, interventionKindsFor, isProposalKind,
-  dsLoi, mauNoiDungPa, moiKhoaGui, loiFormPa, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
+  dsLoi, mauNoiDungPa, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
 import { ComponentsField, componentsPayload } from './ChiTietKyNang.tsx';
 import { FormPa } from './FormPa.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -127,7 +127,7 @@ export function phanNgayThemPa(h: ReturnType<typeof useThemPa>) {
  * em (link) · lớp · ngữ cảnh (nơi gọi truyền `dau`), MỘT khối Cần làm (form + nút chính "Thêm PA" / "Gửi QL duyệt"), Bối cảnh ≤ 3 dòng, chân trạng thái lưu;
  * Bắt đầu = ô ngày gõ được + nút lịch (`ChonNgayGan` = `ONgay`, không sau hôm nay), mặc định hôm nay.
  */
-export function ThemPaPanel({ caseId, studentId, kyNang, coPaBatBuoc, hocVien, lop, quayLai, onClose, onSaved, dau, boiCanh, tiep: tiepViec, hanLapPa }: ChungPanel & {
+export function ThemPaPanel({ caseId, studentId, kyNang, coPaBatBuoc, giaoCho, hocVien, lop, quayLai, onClose, onSaved, dau, boiCanh, tiep: tiepViec, hanLapPa }: ChungPanel & {
   caseId: number; studentId?: number | null;
   /** Góp ý GV 03/12 C (v33 c1g): kỹ năng của Case — câu mẫu Nội dung. */
   kyNang?: string | null;
@@ -137,6 +137,8 @@ export function ThemPaPanel({ caseId, studentId, kyNang, coPaBatBuoc, hocVien, l
   tiep?: TiepViec;
   /** Case có PA theo quy chế đang chạy → PA này là hỗ trợ thêm. */
   coPaBatBuoc?: boolean;
+  /** N273 c6: tên chủ Case khi người thêm KHÔNG phải chủ Case — PA "Người thực hiện" về chủ Case. */
+  giaoCho?: string | null;
   /** OV-12e: đầu panel v3 (`dauViec`) + Bối cảnh (Nguyên nhân · Kết quả gần nhất). */
   dau?: { han?: ReactNode; dong2: ReactNode[] }; boiCanh?: [string, ReactNode][];
 }) {
@@ -158,7 +160,7 @@ export function ThemPaPanel({ caseId, studentId, kyNang, coPaBatBuoc, hocVien, l
             luat={deXuat
               ? t('Đây là một ĐỀ XUẤT nên Head phải trả lời trong {HAN_DUYET_NGAY} ngày, tính cả hôm gửi. Trong lúc chờ thì chưa ghi kết quả được.', { HAN_DUYET_NGAY: hanDuyetNgay() })
               : t('Chọn một mục trong "Cần Head duyệt" tức là đang xin ý kiến Head.')}
-            ngay={ngay} cuoi={cuoi} />
+            ngay={ngay} cuoi={<>{giaoCho && nguoiLaChuCase(v.kind) && <p className="m-0 text-xs text-slate-400">{t('PA giao cho {ten}', { ten: giaoCho })}</p>}{cuoi}</>} />
           {/* GD-4b Q18 / Q19: dòng quy chế theo loại PA đang chọn, ngay trên hàng nút. PA đã làm trước đây: không có câu. */}
           {h.status === 'started' && <DongQuyChe px="px-0" qc={quyCheThemPa(deXuat, hanLapPa)} />}
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5 max-sm:hidden">{nut}</div>
