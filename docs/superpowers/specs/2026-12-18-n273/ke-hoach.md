@@ -43,6 +43,8 @@ Luật: `grep -n "^| N273 " plan.md` (sửa N11 phần Case khi tạm dừng, N1
 
 ### Đợt 2 — sau khi PR-52 merge (chung tệp PR-52)
 
+- (N275) Hộp hỏi Mở lại / mở lại lớp: có đầu có đuôi — làm gì, với cái gì, hệ quả, nút ghi đúng hành động; không "Chắc chưa?".
+
 **PR-56 · Việc tay và Mở lại (c8, c15, c16)** — `worklist/mgmttasks.ts`, `worklist/hoanThanh.ts`, `yThuc/sosCha.ts` `hoanThanhCha`, `worklist/giaoViec.ts` `hanKhiBoXong`, web `KhoiGiaoViec.tsx`, `MgmtTasksPage.tsx`, `PanelViecNhap.tsx`.
 - c15: bỏ "Dừng hẳn" ở việc tay; gỡ chặn `stopped` ở đổi người / sửa hạn; Xoá có Hoàn tác + khôi phục thay cho dừng (bỏ câu chặn "dùng Dừng hẳn"); GV chuyển việc → tin người giao; Khẩn cấp chỉ người giao / quản lý (`coTheKhanVh`). Q7.
 - c16: một người nhận; việc con mặc định người nhận việc chính, không bắt chọn người / hạn; chữ "Bỏ hoàn thành" → "Mở lại"; một tin "Quá hạn" ngày đầu quá hạn (khoá theo việc + ngày).
