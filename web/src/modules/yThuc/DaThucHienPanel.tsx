@@ -122,7 +122,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
   return (
     /* TUYEN-1 (mockup v27 T2): đầu panel "tên em · lớp · WL 3" — hạn chỉ ở khối Phụ trách · Hạn, ngày Head duyệt ở bước Tuyến. */
     <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Thực hiện xử lý')} hocVien={m.ten} dau={dau && gv.g ? { ...dau, han: null, dong2: [...dau.dong2, bacNgan(dich(m.nhan))] } : dau} onDong={onClose}
-      quyChe={m.status === 'da_duyet' ? quyCheDaThucHien(m.bac ? bacDu(dich(m.nhan)) : null, laMeeting && phDu) : null}
+      quyChe={m.status === 'da_duyet' && m.coTheSua ? quyCheDaThucHien(m.bac ? bacDu(dich(m.nhan)) : null, laMeeting && phDu) : null}
       /* TUYEN-1: ngày Head duyệt nay ở bước "Head duyệt" của Tuyến — đầu panel chỉ còn bậc. */
       ngCanh={dau && gv.g ? undefined : <span className="truncate">{bacDu(dich(m.nhan))}</span>}
       chan={{
