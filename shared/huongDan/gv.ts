@@ -4,6 +4,7 @@
  * ở `docs/superpowers/specs/2026-11-13-huong-dan-v3/doi-chieu-gv.md`; mục panel làm việc (`p-*`, `KhungPanel hd=…`). PR đổi màn / nhãn nào thì sửa
  * ở đây; `data-hd` phải có thật trong web/src (HD-CHI), chữ đậm là nhãn có thật (HD-NHAN).
  */
+import { GIAO_VIEC, MUC_LOC_CV, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan } from './kieu.ts';
 
 const CV = '/cong-viec';
@@ -198,7 +199,7 @@ export const HD_GV: HuongDan = {
       id: 'vi-pham', ten: 'Ghi vi phạm', nhom: 'hv',
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ dòng HV › + Vi phạm / Nhắc nhở' },
       loiTat: ['ho-so-hv', 'p-vi-pham'], cung: 'mở cùng panel ghi vi phạm.',
-      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm / Nhắc nhở</b> (hoặc tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm / Nhắc nhở</b>).', 'Chọn <b>Ngày</b>, <b>Nhóm</b>, ghi <b>Vi phạm</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', 'Ô <b>Môn</b> tự điền khi bạn dạy một môn.', '<b>Lưu</b>. GVCN nhận tin ở chuông; đủ 3 vi phạm trong 2 tuần thì GVCN phải xử lý.'],
+      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm / Nhắc nhở</b> (hoặc tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm / Nhắc nhở</b>).', 'Chọn <b>Ngày</b>, <b>Nhóm</b>, ghi <b>Vi phạm</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', 'Ô <b>Môn</b> tự điền khi bạn dạy một môn.', '<b>Lưu</b>. GVCN nhận việc <b>Xử lý vi phạm</b> ở Công việc; GVCN tự ghi thì không có việc.'],
       tuKhac: ['ý thức', 'kỷ luật', 'vi phạm', 'violation'],
     },
     {
@@ -206,12 +207,12 @@ export const HD_GV: HuongDan = {
       tep: ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
-      khiCo: 'HV có 3 vi phạm trong 2 tuần, hoặc GV yêu cầu GVCN xử lý.',
-      buoc: ['Một HV: chọn <b>Cách xử lý</b>; nhiều HV: Nâng 1 bậc / Không nâng.', 'Bấm xác nhận; cách khác: <b>Gửi Head duyệt</b>.', 'Được yêu cầu mà không xử lý: <b>Không xử lý</b>, ghi lý do.'],
-      xong: 'Đã lưu một lối trên.',
+      khiCo: 'GV khác ghi vi phạm cho HV lớp bạn chủ nhiệm.',
+      buoc: ['Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: chọn <b>Cách xử lý</b>; Nâng 1 bậc lưu ngay, cách khác <b>Gửi Head duyệt</b>.', 'Bấm <b>Lưu xử lý</b>.'],
+      xong: 'Đã Chỉ ghi nhận hoặc lưu xử lý.',
       han: '{han:xu_ly_vi_pham}; quá hạn Head nhận thẻ Báo Head.',
-      sai: 'Bấm <b>Hoàn tác</b> trong 10 giây; đổi ý: tab Ý thức.',
-      sau: 'Nâng 1 bậc → TVV báo PH; Không xử lý → người ghi nhận lý do, vẫn tính.',
+      sai: 'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.',
+      sau: 'Nâng 1 bậc → TVV Trao đổi với PH.',
       tuKhac: ['xử lý', 'cấp bậc', 'kỷ luật', 'discipline'],
     },
     {
@@ -385,15 +386,11 @@ export const HD_GV: HuongDan = {
     {
       id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
       loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-      buoc: ['Mở <b>Công việc</b>: mỗi tab một nhóm việc, quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng để làm ngay; lưu xong việc rời danh sách.'],
+      buoc: ['Mở <b>Công việc</b>: năm nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.'],
       tuKhac: ['việc', 'todo', 'tasks'],
     },
-    {
-      id: 'xem-chuong', ten: 'Xem chuông thông báo', nhom: 'khac',
-      loiChinh: { chu: 'Chuông trên thanh trên' },
-      buoc: ['Bấm chuông: <b>Việc cần làm</b> — mỗi tab Công việc một thanh, số việc, quá hạn tô đỏ; bấm thanh mở <b>Công việc</b> đúng tab.', 'Bấm <b>⌄</b> cuối thanh: 3 việc gấp nhất hiện tại chỗ, bấm một việc mở thẳng việc đó.', '<b>Cập nhật</b>: tin một chiều (vi phạm mới, nhắc nhở…); <b>✓</b> = đã xem, <b>Đã xem hết</b> (Hoàn tác 10 giây), <b>Xem tất cả</b>.'],
-      tuKhac: ['thông báo', 'chuông', 'notification', 'bell'],
-    },
+    XEM_CHUONG,
+    GIAO_VIEC,
     {
       id: 'yeu-cau', ten: 'Theo dõi yêu cầu đã gửi', nhom: 'khac',
       loiChinh: { man: 'yeu-cau', chu: 'Công việc › Yêu cầu của tôi', duong: '/cong-viec/yeu-cau' },
@@ -418,21 +415,14 @@ export const HD_GV: HuongDan = {
       sau: 'Admin xuất báo cáo gửi phụ huynh.',
       tuKhac: ['báo cáo', 'phụ huynh', 'nhận xét', 'report', 'parent'],
     },
-    {
-      id: 'viec-duoc-giao', ten: 'Việc được giao', nhom: 'khac', tab: 'van-hanh', viecWeb: ['mgmt'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành', duong: CV },
-      khiCo: 'Head giao việc cho GV ở Tiến độ công việc.',
-      buoc: ['Bấm <b>Cập nhật</b> ở dòng.', 'Ghi tiến độ; xong thì chọn Hoàn thành.'],
-      han: 'Do Head đặt, ghi ở dòng việc.',
-      tuKhac: ['việc giao', 'tiến độ', 'task'],
-    },
+    VIEC_DUOC_GIAO,
   ],
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xem-viec', 'xem-chuong', 'xem-lich-test'] },
     { nhip: 'Sau tuần Test', viec: ['nhap-diem', 'cham-s', 'case-xac-nhan', 'mo-ta-case', 'xac-nhan-pa', 'chon-pa', 'xac-nhan-case-s', 'bao-ph-test', 'phoi-hop-sos'] },
     { nhip: '2 tuần một lần', viec: ['ket-qua-pa'] },
     { nhip: 'Hằng tháng', viec: ['bao-cao-ph', 'xuat-excel'] },
-    { nhip: 'Khi có', viec: ['them-pa', 'vi-pham', 'xu-ly-vi-pham', 'da-thuc-hien', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'them-pa', 'vi-pham', 'xu-ly-vi-pham', 'da-thuc-hien', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
   ],
   /* HD3-2: tab "Trường hợp" của GV (15 mục 4.7) — mỗi câu có nguồn ở `docs/anh/hd3-2-gv/khop-khac.md`. */
   tinhHuong: [
@@ -445,7 +435,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'em-tam-dung', ten: 'HV tạm dừng / kết thúc học', the: 'tam-dung',
-      may: ['HV tạm dừng: việc của HV ẩn, hạn dừng; quay lại học thì hạn tính lại.', 'Tạm dừng và kết thúc học đều vào Lưu trữ; tạm dừng giữ lớp và lộ trình.'],
+      may: ['HV tạm dừng: việc của HV ẩn, Case vào Thùng rác; quay lại học thì Case về như cũ, hạn tính lại.', 'Tạm dừng và kết thúc học đều vào Lưu trữ; tạm dừng giữ lớp và lộ trình.'],
       ban: 'GVCN: hồ sơ HV, <k>⋯</k> rồi <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.',
       ai: ['Không có việc bàn giao; HV đã kết thúc học thì chỉ Head cho quay lại.'],
       tuKhac: ['tạm dừng', 'nghỉ học', 'thôi học', 'pause'],
@@ -540,12 +530,11 @@ export const HD_GV: HuongDan = {
       muc: [
         { id: 'cv-gop', ten: 'Làm cả lớp một lần', buoc: ['Dòng "n HV" mở danh sách HV; làm từng HV hoặc cùng lúc.'] },
         { id: 'cv-qua-han', ten: 'Vì sao việc quá hạn', buoc: ['Qua hạn mà chưa Lưu: chữ đỏ ở cột hạn, nằm đầu mục.', 'Lưu xong là hết quá hạn ở mọi nơi.'] },
-        { id: 'cv-loc', ten: 'Lọc việc', buoc: ['Ô hạn: <b>Mọi hạn</b> · <b>Quá hạn</b> · <b>Hôm nay</b> · hạn đến một ngày; <b>Lọc thêm</b> cho khung, chi nhánh.', 'Đầu trang đếm “n việc · m quá hạn” và việc xong hôm nay.'],
-          chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc việc ở hàng này.' } },
+        MUC_LOC_CV,
         { id: 'cv-lop', ten: 'Lớp của tôi', buoc: ['Khung phải khi chưa chọn việc (điện thoại: nút <b>Lớp của tôi</b>): mỗi lớp một dòng — bạn dạy gì, Test, <b>Việc cần làm</b>.', 'Bấm một nút việc (Nhập điểm, Case, Ý thức, Vận hành) mở đúng việc đó; bấm tên lớp mở hồ sơ lớp.', 'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.'],
           chi: { hd: 'cv-lop-cua-toi', duong: CV, chu: 'Bấm nút việc của một lớp để làm ngay.' } },
         { id: 'cv-pa-chay', ten: 'PA đang chạy', buoc: ['Tab <b>Case & phương án</b>, dưới <b>Kết quả PA</b>: mọi PA bạn giữ mà chưa tới hạn ghi kết quả. <b>Không tính</b> vào số việc, huy hiệu, chuông.', 'Bấm HV (hoặc <b>Ghi nháp</b>) để ghi tạm; <b>Lưu nháp</b> giữ tới hạn. Hạn − 2 ngày PA lên nhóm Kết quả PA.'] },
-        { id: 'cv-quy-che', ten: 'Dòng quy chế ở panel việc', buoc: ['Ngay trên nút lưu: <b>Quy chế</b> · một câu — lưu xong ai nhận việc, hạn nào. Câu đổi theo lựa chọn; <b>ⓘ</b> xem chi tiết.', 'Chân panel: <b>Đóng</b> · nút việc · <b>Lưu · việc tiếp ›</b> khi còn việc kế.'] },
+        { id: 'cv-panel', ten: 'Panel việc', buoc: ['Đầu panel: <b>Phụ trách</b> · <b>Hạn</b> · <b>Theo dõi</b> · <b>Khẩn cấp</b>; bấm ô là sửa nếu bạn có quyền.', 'Chân panel: <b>Hoàn thành</b>, <b>Lưu · việc tiếp ›</b> khi còn việc kế; việc đã xong vẫn đủ nội dung, <b>Mở lại</b> được.', 'Cuối panel: <b>Bình luận</b> để hỏi người giao, người theo dõi; <b>Nhật ký</b> ghi mọi thay đổi.'] },
         { id: 'cv-task', ten: '+ Task', buoc: ['Nút <b>+ Task</b> đầu trang: <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b>.', 'Gõ tên HV (nhóm theo lớp của bạn) rồi điền form. Điện thoại: nút tròn <b>+ Task</b>.', '<b>Tình hình học tập</b>: chọn HV (tối đa 8) và gõ nội dung ngay trong một hộp, rồi <b>Gửi TVV</b>.'] },
       ],
     },

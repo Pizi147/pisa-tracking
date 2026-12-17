@@ -5,6 +5,7 @@
  */
 import { HD_GV } from './gv.ts';
 import { luatGv } from './ql.ts';
+import { GIAO_VIEC, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan, MucHd } from './kieu.ts';
 
 const CV = '/cong-viec';
@@ -23,10 +24,10 @@ export const HD_ADMIN: HuongDan = {
       /* HD3-5: dòng Nhập hộ là việc của GV (mine = false) → "?" ở dòng mở thẻ GV + dải "làm thay"; thẻ này cho Tôi muốn…, tìm, panel ở Lịch Test. */
       id: 'nhap-ho', ten: 'Nhập bù điểm', nhom: 'diem', tab: 'cham-diem',
       tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/DanhSachViec.tsx', 'web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm bài', duong: CV, chi: { hd: 'cv-loc-them', duong: CV, chu: 'Lọc bài chấm theo một GV ở đây.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Chấm bài', duong: CV, chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Tìm lớp, HV hoặc lọc lớp ở hàng này.' } },
       loiTat: ['tong-quan', 'lich-test', 'diem-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ hàng lớp › Nhập điểm'], cung: 'mở cùng lưới nhập.',
       khiCo: 'Bài trong chi nhánh chưa có điểm, từ thứ Hai tuần Test.',
-      buoc: ['Ở tab Chấm bài; một GV: <b>Lọc thêm</b> rồi chọn GV.', 'Bấm dòng, gõ điểm; HV vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
+      buoc: ['Ở tab Chấm bài, tìm lớp hoặc chọn ở <b>Mọi lớp</b>.', 'Bấm dòng, gõ điểm; HV vắng: gõ <b>-</b>.', 'Bấm <b>Lưu · bài tiếp ›</b>.'],
       xong: 'Mọi ô có điểm hoặc "-"; dòng rời ở cả hai bên.',
       han: 'Theo hạn GV: {han:cham_test}; Admin không dời hạn.',
       sai: 'Bấm lại ô, ghi <b>Lý do sửa</b> nếu cần; nhật ký ghi người sửa.',
@@ -121,12 +122,9 @@ export const HD_ADMIN: HuongDan = {
       tuKhac: ['tìm', 'search', 'find', 'ft101'],
     },
     /* ---------------------------------------------------------------- Khác */
-    {
-      id: 'chuong', ten: 'Xem việc cần làm ở chuông', nhom: 'khac',
-      loiChinh: { chu: 'Chuông trên thanh trên' },
-      buoc: ['Bấm chuông cạnh <b>?</b>: khối <b>Việc cần làm</b> — mỗi tab Công việc một thanh, chỉ việc của bạn; bấm thanh mở đúng tab.', 'Khối <b>Cập nhật</b>: dấu ✓ từng tin, <b>Đã xem hết</b> (Hoàn tác 10 giây), <b>Xem tất cả</b>.'],
-      tuKhac: ['thông báo', 'chuông', 'notification', 'bell'],
-    },
+    XEM_CHUONG,
+    GIAO_VIEC,
+    VIEC_DUOC_GIAO,
     {
       id: 'phan-tich', ten: 'Xem thống kê theo kỳ, xuất Excel', nhom: 'khac',
       loiChinh: { man: 'phan-tich', chu: 'Phân tích', duong: '/phan-tich', chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
@@ -136,10 +134,10 @@ export const HD_ADMIN: HuongDan = {
     },
   ],
   tuan: [
-    { nhip: 'Hằng ngày', viec: ['xem-so-mt', 'xem-gv-tre', 'chuong'] },
+    { nhip: 'Hằng ngày', viec: ['xem-so-mt', 'xem-gv-tre', 'xem-chuong'] },
     { nhip: 'Sau tuần Test', viec: ['nhap-ho', 'xem-lich-test'] },
     { nhip: 'Hằng tháng', viec: ['xuat-bc-ph', 'phan-tich'] },
-    { nhip: 'Khi có', viec: ['xep-lich', 'xuat-test', 'sua-hv', 'sua-lich-lop', 'lich-thi', 'tim-kiem'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'xep-lich', 'xuat-test', 'sua-hv', 'sua-lich-lop', 'lich-thi', 'tim-kiem'] },
   ],
   /* HD3-5: tab "Trường hợp" của Admin — nguồn từng câu ở `docs/anh/hd3-5-admin/khop-khac.md`. */
   tinhHuong: [
@@ -286,7 +284,7 @@ export const HD_ADMIN: HuongDan = {
       dangO: { cau: 'Bài chấm của GV trong chi nhánh (tab Chấm bài, cả Speaking).', truoc: { chu: 'Tổng quan', duong: '/' } },
       khongLam: [KHONG_QL, { ten: 'Xác nhận Case, PA', cua: 'việc của GV' }],
       muc: [
-        { id: 'ad-cv', ten: 'Lọc bài chấm', buoc: ['Ô <b>Mọi hạn</b> › <b>Quá hạn</b>; một GV: <b>Lọc thêm</b> rồi chọn GV.'] },
+        { id: 'ad-cv', ten: 'Lọc bài chấm', buoc: ['Ô tìm (HV, mã HV, lớp, tên việc) · <b>Mọi lớp</b> · <b>Trạng thái</b>; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'] },
       ],
     },
     {

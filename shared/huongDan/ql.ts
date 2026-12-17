@@ -5,6 +5,7 @@
  */
 import { HD_GV } from './gv.ts';
 import { VIEC_TUTOR, manTutor } from './headTutor.ts';
+import { GIAO_VIEC, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan, MucHd } from './kieu.ts';
 import { HOP_DON_VI_BAT } from '../domain/hopDonVi.ts';
 
@@ -30,7 +31,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'duyet', ten: 'Duyệt yêu cầu: đề xuất PA, sửa, chuyển lớp, xin xoá', nhom: 'duyet', tab: 'duyet',
       tep: ['web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/duyet/TheYeuCau.tsx', 'web/src/modules/worklist/TongQuanV5.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Chờ duyệt', duong: CV, chi: { hd: 'cd-dong', duong: DUYET, chu: 'Tab <b>Chờ duyệt</b> — bấm dòng để duyệt.' } },
-      loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], tatThem: ['Chuông › Việc cần làm › Chờ duyệt'], cung: 'mở cùng panel duyệt.',
+      loiTat: ['tong-quan', 'ho-so-hv', 'p-duyet'], cung: 'mở cùng panel duyệt.',
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
       buoc: ['Tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
@@ -191,7 +192,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm (việc của GVCN)', nhom: 'hv', tab: 'y-thuc',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
-      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Nâng 1 bậc: <b>Xác nhận xử lý</b>; cách khác: <b>Lưu xử lý</b> (sai: <b>Thu hồi…</b>). Không xử lý: <b>Lưu không xử lý</b> kèm lý do.', 'Có yêu cầu mà không cần xử lý: <b>Không xử lý</b>, ghi <b>Lý do</b>, <b>Lưu không xử lý</b>.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: chọn <b>Cách xử lý</b>, bấm <b>Lưu xử lý</b>; lưu sai thì <b>Thu hồi…</b>.'],
       tuKhac: ['xử lý', 'bậc', 'wl', 'warning letter', 'report'],
     },
     {
@@ -305,16 +306,12 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'xem-viec', ten: 'Xem việc của bạn và của GV', nhom: 'khac',
       loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc ở đây.' } },
-      buoc: ['Mở <b>Công việc</b>: <b>Của tôi · Của GV · Tất cả</b>; một GV: <b>Lọc thêm</b>.', '<b>Chờ duyệt</b> ở đầu; quá hạn tô đỏ; ô <b>Mọi hạn</b> › <b>Quá hạn</b> lọc việc quá hạn.'],
+      buoc: ['Mở <b>Công việc</b>: <b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Chờ duyệt</b> ở đầu; quá hạn tô đỏ; <b>Trạng thái</b> xem cả việc đã hoàn thành.'],
       tuKhac: ['việc', 'todo', 'tasks'],
     },
-    {
-      id: 'chuong', ten: 'Xem việc cần làm ở chuông', nhom: 'khac',
-      loiChinh: { chu: 'Chuông trên thanh trên' },
-      buoc: ['Bấm chuông cạnh <b>?</b>: khối <b>Việc cần làm</b> mỗi thanh một tab Công việc, chỉ việc của bạn; ⌄ mở việc gấp nhất.', 'Bấm thanh mở <b>Công việc</b> đúng tab, chế độ Của tôi; <b>Chờ duyệt</b> nằm riêng dưới vạch.',
-        'Khối <b>Cập nhật</b>: <b>Đã xem</b> từng tin, <b>Đã xem hết</b>, <b>Xem tất cả</b>; tin vi phạm mới gom theo lớp.'],
-      tuKhac: ['thông báo', 'chuông', 'notification', 'bell', 'vi phạm mới'],
-    },
+    XEM_CHUONG,
+    GIAO_VIEC,
+    VIEC_DUOC_GIAO,
     {
       id: 'phan-cong', ten: 'Phân công người phụ trách Case', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['no_owner'],
       tep: ['web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/congViec/HoTroHocVienTab.tsx'],
@@ -343,7 +340,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'van-hanh', ten: 'Giao việc, theo dõi vận hành', nhom: 'khac',
       /* N128 ④: bảng giao việc riêng đã bỏ — việc giao tay MỘT nơi: Công việc › Vận hành (Tất cả = việc của mọi người trong phạm vi). */
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Giao việc</b> ở đầu trang.' } },
-      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm.', '<b>+ Giao việc</b>: việc ngoài HV, có <b>Người phụ trách</b>, <b>Hạn</b>; <b>Giao GV theo lớp + kỹ năng</b> hiện ở hồ sơ HV lớp đó. <b>Nhóm…</b>: tạo, đổi tên, sắp, ẩn nhóm.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>, <b>Dừng lặp</b>; hạn cũ còn ở <b>Nhật ký</b>.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm; <b>Nhóm…</b> tạo, đổi tên, sắp, ẩn nhóm.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
       tuKhac: ['giao việc', 'giáo trình', 'tutor', 'task', 'operations'],
     },
     {
@@ -442,10 +439,10 @@ const HD_QL_DAY: HuongDan = {
   tuan: [
     { nhip: 'Mỗi sáng', viec: ['xem-viec', 'duyet', 'duyet-y-thuc', 'duyet-pa-khac', 'nhap-ho', 'phoi-hop-sos'] },
     { nhip: 'Mỗi tuần', viec: ['xep-lich', 'xep-lich-moc', 'xem-lich-test', 'sua-diem', 'case-lam-thay'] },
-    { nhip: 'Khi có', viec: ['chuyen-lop', 'sua-hv', 'them-hv', 'tao-case', 'case-hoan-thanh', 'doi-chu-case', 'ket-thuc-pa', 'thi-lai-s-ex', 'phan-cong', 'khoi-phuc', 'luu-tru', 'vi-pham', 'xu-ly-vi-pham', 'ban-giao', 'bao-cao-ph'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'chuyen-lop', 'sua-hv', 'them-hv', 'tao-case', 'case-hoan-thanh', 'doi-chu-case', 'ket-thuc-pa', 'thi-lai-s-ex', 'phan-cong', 'khoi-phuc', 'luu-tru', 'vi-pham', 'xu-ly-vi-pham', 'ban-giao', 'bao-cao-ph'] },
     { nhip: 'Lớp sắp hết khoá', viec: ['chot-lo-trinh', 'ky-vong', 'buoc-tiep'] },
     { nhip: 'Mỗi kỳ', viec: ['phan-tich', ...(HOP_DON_VI_BAT ? ['bao-cao-tuan'] : []), 'van-hanh', 'xuat-test', 'lich-thi', 'tutor-xuat'] },
-    { nhip: 'Khi cần tra', viec: ['xem-case', 'lich-su', 'tim-kiem', 'xem-ho-so-gv', 'chuong', 'tutor-xem', 'tutor-danh-ba'] },
+    { nhip: 'Khi cần tra', viec: ['xem-case', 'lich-su', 'tim-kiem', 'xem-ho-so-gv', 'xem-chuong', 'tutor-xem', 'tutor-danh-ba'] },
   ],
   vaiKhac: [
     { ten: 'Tạo, sửa, xoá tài khoản', cua: 'việc của Quản trị', tuKhac: ['tài khoản', 'account', 'xoá tài khoản'] },
@@ -584,8 +581,8 @@ const HD_QL_DAY: HuongDan = {
           '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.', 'Đã xử lý: bấm dòng › <b>Huỷ quyết định</b> · <b>Sửa trả lời…</b>.'],
           chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chọn loại yêu cầu, Báo Head, Đã xử lý ở đây.' } },
         { id: 'ql-cd-nhieu', ten: 'Duyệt nhiều', buoc: ['Đề xuất PA: đánh dấu ô ở các thẻ cùng loại.', '<b>Duyệt n yêu cầu</b> hoặc <b>Từ chối n…</b>.'] },
-        { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một GV: <b>Lọc thêm</b>.', 'Tab <b>Vận hành</b> có <b>+ Giao việc</b> ở đầu trang, <b>Nhóm…</b> ở đầu tab.'],
-          chi: { hd: 'cv-loc-them', duong: CV, chu: 'Chọn việc của ai, lọc quá hạn ở đây.' } },
+        { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa hoàn thành · Đã hoàn thành · Tất cả, cả khi xem việc của người khác.'],
+          chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Chọn việc của ai, trạng thái ở đây.' } },
         { id: 'cv-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bài quá hạn', buoc: ['Chọn <b>Của GV</b>, tab <b>Chấm bài</b>: dòng quá hạn tô đỏ.', 'Bấm <b>Nhập điểm</b>, gõ điểm; HV vắng gõ <b>-</b>.'] },
         { id: 'cv-y-thuc', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Tab <b>Ý thức & phối hợp</b>, mục <b>Phối hợp SOS</b>: bấm dòng lớp, sửa được việc GVCN, không cần nút riêng.', 'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> cùng tab.'] },
         mucGv('cong-viec', 'cv-gop'), mucGv('cong-viec', 'cv-qua-han'),

@@ -7,6 +7,7 @@
  */
 import { HD_TVV, LUAT_TVV, TINH_HUONG_CX, TU_TVV, VAI_KHAC_TVV, VIEC_TVV, manHoSoVai, manPanelTvvCx } from './tvv.ts';
 import { VIEC_TUTOR, manTutor } from './headTutor.ts';
+import { GIAO_VIEC, MUC_LOC_CV, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan, ViecHd } from './kieu.ts';
 import { HOP_DON_VI_BAT } from '../domain/hopDonVi.ts';
 
@@ -60,15 +61,15 @@ const VIEC_CX: ViecHd[] = [
     'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; Chi nhánh mặc định một tháng, tab khác 2 tuần.', 'Bấm số mở danh sách tại trang; <b>Xuất Excel</b> ở hàng lọc.'] },
 ];
 
-const THU_TU = ['xem-so', 'loc-hv', 'thi-that', 'meeting', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'sua-hv', 'tam-dung', 'xem-case', 'lich-su', 'them-hv', 'tim-kiem', 'luu-tru', 'xuat-ds', 'phan-tich', 'tutor-xem', 'tutor-xuat'];
+const THU_TU = ['xem-so', 'xem-chuong', 'giao-viec', 'viec-duoc-giao', 'loc-hv', 'thi-that', 'meeting', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'sua-hv', 'tam-dung', 'xem-case', 'lich-su', 'them-hv', 'tim-kiem', 'luu-tru', 'xuat-ds', 'phan-tich', 'tutor-xem', 'tutor-xuat'];
 
 const HD_CX_DAY: HuongDan = {
   viec: [],
-  lam: THU_TU.map((id) => [...VIEC_CX, ...VIEC_TVV, VIEC_TUTOR.xem, VIEC_TUTOR.xuat].find((v) => v.id === id)!),   // TU12: CX xem trang Tutor, xuất số buổi
+  lam: THU_TU.map((id) => [...VIEC_CX, ...VIEC_TVV, XEM_CHUONG, GIAO_VIEC, VIEC_DUOC_GIAO, VIEC_TUTOR.xem, VIEC_TUTOR.xuat].find((v) => v.id === id)!),   // TU12: CX xem trang Tutor, xuất số buổi
   tuan: [
-    { nhip: 'Hằng ngày', viec: ['xem-so', 'loc-hv'] },
+    { nhip: 'Hằng ngày', viec: ['xem-so', 'xem-chuong', 'loc-hv'] },
     { nhip: 'Hằng tháng', viec: ['phan-tich', 'xuat-ds', 'tutor-xuat'] },
-    { nhip: 'Khi có', viec: ['sua-hv', 'xem-case', 'meeting', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'them-hv', 'lich-su', 'tim-kiem', 'luu-tru', 'tam-dung', 'thi-that', 'tutor-xem'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'sua-hv', 'xem-case', 'meeting', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'them-hv', 'lich-su', 'tim-kiem', 'luu-tru', 'tam-dung', 'thi-that', 'tutor-xem'] },
   ],
   /* HD3-3: chỉ trường hợp CX gặp (nguồn: `docs/anh/hd3-3-tvv-cx/khop-khac.md`); N52: CX không có việc của mình. */
   tinhHuong: TINH_HUONG_CX,
@@ -85,7 +86,7 @@ const HD_CX_DAY: HuongDan = {
       khongLam: [...KHONG],
       muc: [
         { id: 'cx-tq-so', ten: 'Theo chi nhánh', buoc: ['Bảng (cùng bảng Quản trị): Đạt MT · Đạt Target thi thật · SOS 2–3 · Case chưa có PA · Thi tháng này; hàng cuối <b>Toàn hệ thống</b>.', 'Bấm dòng một chi nhánh: trang chuyển sang chi nhánh đó (như ô <b>Chi nhánh</b> đầu trang).'] },
-        { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.'] },
+        { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: tin việc của bạn; tab <b>Đang theo dõi</b> cho việc bạn theo dõi.'] },
       ],
     },
     { /* SUA-2211-B (chủ SP 22/11 ý 14): TVV không còn Phân tích — màn này chỉ của CX. */ id: 'phan-tich', ten: 'Phân tích', duong: ['/phan-tich'], khongLam: [KHONG[0]], dangO: { cau: 'Thống kê theo kỳ: chi nhánh, thi thật, SOS.', truoc: { chu: 'Tổng quan', duong: '/' } }, muc: [{ id: 'cx-pt', ten: 'Tab phân tích', buoc: ['<b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b> · <b>Ý thức</b> (Phân tích V2), như Head.',
@@ -113,8 +114,8 @@ const HD_CX_DAY: HuongDan = {
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
-      muc: [{ id: 'cx-vh', ten: 'Giao việc, theo dõi', buoc: ['Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người. <b>+ Giao việc</b>: chọn <b>Hạng mục</b>, người phụ trách, hạn; thêm việc con, <b>Lặp lại</b>, tệp khi cần.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.', '<b>Nhóm…</b>: tạo, đổi tên, sắp ▲▼, ẩn nhóm của chi nhánh.'] }, { id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>GĐCN/CX ghi kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }],
+      muc: [{ id: 'cx-vh', ten: 'Giao việc, theo dõi', buoc: ['Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người; <b>+ Giao việc</b> ở đầu trang.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.', '<b>Nhóm…</b>: tạo, đổi tên, sắp ▲▼, ẩn nhóm của chi nhánh.'] }, { id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; chi nhánh mặc định <b>Tất cả chi nhánh</b>.',
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>GĐCN/CX ghi kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }, MUC_LOC_CV],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },
