@@ -1057,7 +1057,7 @@ export const TRAN: Record<string, number> = {
   'QT /classes/3/phan-tich-lop': 22,
   'QL /classes/3/y-thuc': 26,
   'GVCN /classes/3/y-thuc': 26,
-  'GVBM /classes/3/y-thuc': 26,
+  'GVBM /classes/3/y-thuc': 27,   // N269 ③: GV bộ môn + một câu quyền xử lý Ý thức (panel chỉ đọc qua Tuyến) — đo 27
   'GVCN_THUONG /classes/3/y-thuc': 26,
   'QT /classes/3/y-thuc': 26,   /* PR-35 RC05: bước "Xử lý vi phạm" ở tóm tắt tuyến = người giữ (`nguoiGiuYThuc`, N83 lúc hạn — một câu cho cả lô, cùng nguồn danh sách) 25 → 26 · v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 · nhãn Khẩn dòng hồ sơ (`tomTat`, một câu `viec_khan`) 24 → 25 */
   // PR-YT2 (2), 23/09/2026 — mốc chốt ngay sau khi thêm đường, đo được 13 câu (QT 12 câu): max(sau+10, ⌈sau×1.3⌉).
@@ -1223,11 +1223,11 @@ export const TRAN: Record<string, number> = {
   'QL /students/1/y-thuc': 27,
   'QT /students/1/y-thuc': 27,   // N246: HV 1 có việc Vi phạm chờ GVCN quyết → người giữ việc (`nguoiGiuYThuc`, "Người xử lý" + nút của người giữ — RC03 a): QT đo 24 → 26, trần như vai khác
   'GVCN /students/1/y-thuc': 27,
-  'GVBM /students/1/y-thuc': 27,
+  'GVBM /students/1/y-thuc': 28,   // N269 ③: như trên — đo 28
   'QL /students/1/y-thuc?pham-vi=tat-ca': 27,
   'QT /students/1/y-thuc?pham-vi=tat-ca': 27,   // N246: như trên
   'GVCN /students/1/y-thuc?pham-vi=tat-ca': 27,
-  'GVBM /students/1/y-thuc?pham-vi=tat-ca': 27,
+  'GVBM /students/1/y-thuc?pham-vi=tat-ca': 28,   // N269 ③ — đo 28
   /* PR-CL (B2): + câu sĩ số (QL/QT), branchCode cùng câu lớp — đo 08/10 QL 14 / QT 13 / GVCN 13; min(trần cũ, max(đo+10, ⌈đo×1,3⌉)) = trần cũ. */
   'QL /chuyen-lop/lop-dich?studentId=1': 23,
   'QT /chuyen-lop/lop-dich?studentId=1': 22,

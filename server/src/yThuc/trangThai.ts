@@ -191,7 +191,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
             ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
             ${GVCN_LOP_SQL('e')} AS gvcn,
-            -- N269 ⑩: vào lớp này bằng lệnh chuyển lớp cuối khoá (việc Ý thức đang chạy ở lại GVCN cũ — giữ hạn cũ)
+            -- N269 ⑩: vào lớp này bằng chuyển lớp lúc hết khoá (việc Ý thức đang chạy ở lại GVCN cũ — giữ hạn cũ)
             (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.lop_dich_id = e.class_id AND l.trang_thai = 'da_chuyen' AND l.boi_canh = 'cuoi-khoa' LIMIT 1) AS cuoi_khoa
        FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
       WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]) {

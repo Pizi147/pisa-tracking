@@ -732,7 +732,7 @@ export type ViecBanGiao =
       /** N126 ⑩ (mockup b6 "Bàn giao → MB BE 05"): lớp đích của việc (mọi em cùng lớp) — nhiều lớp: nối " · ". */ dich: string | null;
       /** LPB-1 (N73 ⑤): việc đã giao — tên người giao. */ giaoBoi?: string | null }
   | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; dich: string | null;
-      /** N269 ⑪: lệnh còn chưa ghi + cặp [lệnh, em] — Tuyến khung một lần chuyển lọc theo lệnh của lô (không theo id HV). */ lenhIds: number[]; lenhEm: [number, number][];
+      /** N269 ⑪: cặp [lệnh, em] còn chưa ghi — Tuyến khung một lần chuyển lọc theo lệnh của lô (không theo id HV). */ lenhEm: [number, number][];
       /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null;
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
       motEm: { ten: string; lopDich: string | null } | null;
@@ -913,7 +913,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvbm', userId: x.userId, lopId, code: x.code, mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
         emIds: [...new Set(chua.map((l) => l.student_id as number))],   // PR-39: một HV hai lệnh = một HV (như việc gộp nhiều môn)
-        lenhIds: chua.map((l) => l.id as number), lenhEm: chua.map((l) => [l.id as number, l.student_id as number] as [number, number]),
+        lenhEm: chua.map((l) => [l.id as number, l.student_id as number] as [number, number]),
         motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null, dich: dichCua(chua),
       });
     }
@@ -934,7 +934,7 @@ function gopViecMon(ds: ViecBanGiao[]): ViecBanGiao[] {
     Object.assign(cap, {
       mon: tung.map((x) => x.mon).join(','), monNgan: tung.map((x) => x.monNgan).join(' · '),
       daGhi: cap.daGhi + v.daGhi, n: cap.n + v.n,
-      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], lenhIds: [...new Set([...cap.lenhIds, ...v.lenhIds])], lenhEm: [...cap.lenhEm, ...v.lenhEm], tung,
+      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], lenhEm: [...cap.lenhEm, ...v.lenhEm], tung,
       dich: [...new Set([cap.dich, v.dich].flatMap((x) => (x ?? '').split(' · ')).filter(Boolean))].join(' · ') || null,
     });
     if (cap.emIds.length !== 1) cap.motEm = null; else cap.motEm ??= v.motEm;

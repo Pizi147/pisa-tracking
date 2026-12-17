@@ -56,7 +56,7 @@ export async function runPrRa50Tests(t: any) {
   check('R50-3 · việc Ý thức (Xử lý · Đã thực hiện · Trả lại) qua Tuyến: người chỉ xem HV → panel chỉ đọc; GVCN / Head / người giữ bước → panel thường', () => {
     const tu = doc('server/src/yThuc/tuyen.ts');
     assert(/const VIEC_Y_THUC: ReadonlySet<string> = new Set\(\['xu_ly', 'da_thuc_hien', 'tra_lai'\]\);/.test(tu), 'tập loại việc Ý thức');
-    assert(/!vaiQuanLyLam\(p, t\.cn\) && !canManageDiscipline\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
+    assert(/!vaiQuanLyLam\(p, t\.cn\) && !quanYThucNho\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
       'chỉ xem → không khoá mở thường; người giữ / đã làm bước vẫn mở thường');
   });
 
@@ -160,7 +160,7 @@ export async function runPrRa50Tests(t: any) {
       assert(ca.tong === 2 && ca.daXacNhan === 1, `cả lớp nguồn: ${ca.daXacNhan}/${ca.tong}`);
     });
     const tu = doc('server/src/yThuc/tuyen.ts');
-    assert(/v\.lenhIds\.some\(\(x\) => lenh\.has\(x\)\)/.test(tu) && /buocMon\(m, t\.lop\.id, new Set\(\[Number\(t\.khoa\)\]\), true\)/.test(tu), 'bước môn theo lệnh');
+    assert(/v\.lenhEm\.some\(\(\[l\]\) => lenh\.has\(l\)\)/.test(tu) && /buocMon\(m, t\.lop\.id, new Set\(\[Number\(t\.khoa\)\]\), true\)/.test(tu), 'bước môn theo lệnh');
   });
 
   check('R50-12 · HV vào A→B rồi rời B→C: lệnh A→B bị thay (không còn việc / phiếu), B bỏ HV khỏi Đã nhận; huỷ lệnh sau → về như cũ; chữ đã ghi giữ', () => {

@@ -26,7 +26,7 @@ import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
-import { canManageDiscipline, xemYThucHv } from './access.ts';
+import { quanYThucNho, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
@@ -665,7 +665,7 @@ function docMon(lopNguon: readonly number[]): { gvbm: Extract<ViecBanGiao, { loa
 /** Bước Bàn giao môn của các lệnh `lenh` (lớp nguồn `lopId`): một bước mỗi (GV, môn) còn em chưa ghi; hết mà cần bàn giao môn (`canMon`) → một bước xong.
  *  N269 ⑪ (chủ SP 18/12): lọc theo LỆNH của khung (không theo id HV) — việc môn của cùng em ở lệnh khác (lần chuyển khác) không thành bước "đang" của khung này. */
 function buocMon(m: ReturnType<typeof docMon>, lopId: number, lenh: ReadonlySet<number>, canMon: boolean): BuocNoi[] {
-  const cua = m.gvbm.filter((v) => v.lopId === lopId && v.lenhIds.some((x) => lenh.has(x)));
+  const cua = m.gvbm.filter((v) => v.lopId === lopId && v.lenhEm.some(([l]) => lenh.has(l)));
   const ra = cua.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: BUOC_CL.mon(v.monNgan), vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: m.tenGv.get(v.userId) ?? null,
     ids: [v.userId], han: v.han ?? null, cungLuc: true, chiTiet: lenh.size > 1 ? `${new Set(v.lenhEm.filter(([l]) => lenh.has(l)).map(([, e]) => e)).size} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
   if (!cua.length && canMon) ra.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
@@ -879,7 +879,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   /* N269 ③ (chủ SP 18/12): việc Ý thức (Xử lý · Đã thực hiện · Trả lại) — người chỉ XEM được HV (TVV, GV bộ môn) mở panel chỉ đọc (N152), không panel có nút làm.
      Ai làm được (GVCN / Head — `canManageDiscipline`; người giữ / đã làm bước — `ids` / `lam`) giữ panel thường. Quyền ghi máy chủ không đổi. */
   let chiXemYt: boolean | undefined;   // tính khi gặp bước Ý thức đầu tiên (tuyến không có bước Ý thức: 0 lần hỏi quyền)
-  const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !canManageDiscipline(p, t.em.id));
+  const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !quanYThucNho(p, t.em.id));
   const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem())) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec

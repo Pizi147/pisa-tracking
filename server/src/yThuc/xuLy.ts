@@ -1632,8 +1632,9 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
  */
 export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
-  if (m.status !== 'thu_hoi') throw conflict('Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.');
+  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước trạng thái (cùng cổng `hoanTacThuHoi`)
   if (!quyenSuaXuLyGoc(p, m)) throw forbidden(MANAGE_MESSAGE);
+  if (m.status !== 'thu_hoi') throw conflict('Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.');
   tx(() => {
     huyThuHoiYThuc(p, measureId);
     moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);

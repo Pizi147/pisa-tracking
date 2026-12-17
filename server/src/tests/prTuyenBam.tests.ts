@@ -115,7 +115,8 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         if (!b.viec) { sai.push(`không link: ${ten}`); continue; }
         const duoc = mo(p, v);
         if (!b.viec.xem) { if (!duoc) sai.push(`link mở thẳng nhưng 403: ${ten}`); continue; }
-        if (duoc) sai.push(`chỉ xem dù mở thẳng được: ${ten}`);
+        /* N269 ③ (chủ SP 18/12): việc Ý thức — người chỉ xem HV (TVV, GV bộ môn, VP) mở được cổng đọc nhưng Tuyến cố ý đưa panel chỉ đọc. */
+        if (duoc && !['xu_ly', 'da_thuc_hien', 'tra_lai'].includes(v.loai)) sai.push(`chỉ xem dù mở thẳng được: ${ten}`);
         if (b.viec.xem !== `${t.loai}:${t.khoa}`) sai.push(`xem sai tuyến (${b.viec.xem}): ${ten}`);
         const k = { loai: t.loai, khoa: t.khoa };
         xoaNho();
