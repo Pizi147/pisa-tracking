@@ -1,5 +1,5 @@
-/* Cẩm nang PISA Tracking — in A4 (HTML → PDF bằng Chromium). */
-@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+/* Sổ tay PISA Tracking — in A4 (HTML → PDF bằng Chromium). */
+@page { size: A4; margin: 12mm 13mm 13mm 13mm; }
 :root { --chu: #1f2937; --nhat: #64748b; --nen: #f5f6fa; --vien: #dfe3ec; --chinh: #26388a; --hong: #e7336f; --vang: #fff7e0; --vang-vien: #e9c46a; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -10,18 +10,18 @@ h2 { font-size: 16pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2pt s
 h3 { font-size: 12.5pt; margin: 14pt 0 6pt; break-after: avoid; }
 p { margin: 0 0 6pt; }
 b { color: #111827; }
-.bia { height: 255mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
-.bia .logo { font-size: 14pt; letter-spacing: .08em; color: var(--chinh); font-weight: 700; margin-bottom: 18pt; }
+.bia { padding: 8mm 0 6mm; margin-bottom: 8mm; border-bottom: 1pt solid var(--vien); }
+.bia .logo { font-size: 12pt; letter-spacing: .08em; color: var(--chinh); font-weight: 700; margin-bottom: 10pt; }
 .bia .logo span { color: var(--hong); }
 .bia h1 { margin-bottom: 8pt; }
-.bia .phu { font-size: 13pt; color: var(--nhat); margin-bottom: 26pt; }
+.bia .phu { font-size: 12pt; color: var(--nhat); margin-bottom: 12pt; }
 .bia .ghi { font-size: 9.5pt; color: var(--nhat); border-left: 3pt solid var(--vien); padding-left: 8pt; }
 .muc-luc { break-after: page; }
 .muc-luc ol { padding-left: 18pt; margin: 6pt 0; }
 .muc-luc li { margin: 3pt 0; }
 .muc-luc ol ol { list-style: none; padding-left: 12pt; font-size: 9.5pt; color: var(--nhat); }
 .muc-luc a { color: var(--chu); text-decoration: none; }
-.chuong { break-before: page; }
+.chuong { break-before: auto; margin-top: 14pt; }
 .chuong.lien { break-before: auto; margin-top: 18pt; }
 .viec { border: 1pt solid var(--vien); border-radius: 6pt; padding: 8pt 10pt 4pt; margin: 8pt 0 12pt; }
 .viec > h3 { margin-top: 0; }
@@ -35,13 +35,102 @@ ul { margin: 2pt 0 6pt; padding-left: 16pt; }
 li { margin: 1.5pt 0; }
 figure { margin: 6pt 0 10pt; break-inside: avoid; }
 figure img { width: 100%; border: .75pt solid var(--vien); border-radius: 4pt; display: block; }
-figure.nua img { width: 72%; margin: 0 auto; }
+figure.nua img { width: 60%; margin: 0 auto; }
 figcaption { font-size: 8.5pt; color: var(--nhat); margin-top: 3pt; text-align: center; }
-.sap { background: var(--vang); border: 1pt solid var(--vang-vien); border-radius: 5pt; padding: 5pt 8pt; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
-.sap::before { content: "Sắp có · "; font-weight: 700; color: #9a6b00; }
 .luu-y { background: #eef2ff; border-left: 3pt solid var(--chinh); padding: 5pt 8pt; margin: 6pt 0 10pt; font-size: 9.8pt; break-inside: avoid; }
 table.nhip { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 6pt 0 10pt; }
 table.nhip th, table.nhip td { border: .75pt solid var(--vien); padding: 5pt 7pt; vertical-align: top; text-align: left; }
 table.nhip th { background: var(--nen); width: 30mm; color: var(--chinh); }
 .nho { font-size: 9pt; color: var(--nhat); }
 .k { display: inline-block; border: .75pt solid #c7cede; border-radius: 3pt; padding: 0 4pt; font-size: 9pt; background: var(--nen); white-space: nowrap; }
+.bia .ml { margin-top: 12pt; font-size: 10pt; }
+.bia .ml h3 { font-size: 11pt; margin: 0 0 4pt; }
+.bia .ml ol { margin: 0; padding-left: 16pt; columns: 2; }
+.bia .ml a { color: var(--chu); text-decoration: none; }
+.cot { columns: 2; column-gap: 6mm; }
+h3.nhip-h { break-after: avoid; margin: 4pt 0 4pt; padding: 3pt 7pt; background: var(--nen); border-radius: 4pt; font-size: 11pt; }
+.tv { break-inside: avoid; border: .75pt solid var(--vien); border-radius: 5pt; padding: 4pt 6pt 1pt; margin: 0 0 5pt; font-size: 8.4pt; line-height: 1.3; }
+.tv h4 { margin: 0; font-size: 10pt; color: var(--chinh); }
+.tv .loi { font-size: 8.3pt; color: var(--nhat); margin: 0 0 2pt; }
+.tv table.the { font-size: 8.4pt; margin: 1pt 0 2pt; }
+.tv table.the th { width: 13mm; font-size: 7.8pt; padding: 1pt 3pt 1pt 0; }
+.tv table.the td { padding: 1pt 0; }
+.tv ol.buoc { padding-left: 13pt; margin: 0; }
+.tv ol.buoc li { margin: 0; }
+.nhan { display: inline-block; font-size: 7.5pt; font-weight: 600; color: var(--hong); border: .75pt solid var(--hong); border-radius: 3pt; padding: 0 3pt; vertical-align: 1pt; }
+.cot figure { margin: 0 0 6pt; }
+figure.nho img { width: 100%; }
+.hai { display: grid; grid-template-columns: 1fr 1.25fr; gap: 7mm; align-items: start; }
+ul.khong { columns: 2; column-gap: 7mm; font-size: 9.5pt; }
+.chuong:first-of-type, .bia + .chuong { break-before: auto; }
+figure.rong img { width: 82%; margin: 0 auto; }
+figure.mo img { width: 68%; margin: 0 auto; }
+.hai2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.hai2 figure img { width: 100%; }
+
+/* Bản thưa 17/12 (chủ SP): chữ to hơn, giãn dòng, ảnh lớn, thẻ việc rộng. */
+body { font-size: 11pt; line-height: 1.6; }
+h2 { font-size: 18pt; margin: 0 0 12pt; padding-bottom: 5pt; }
+h3 { font-size: 13.5pt; margin: 18pt 0 8pt; }
+p { margin: 0 0 9pt; }
+li { margin: 4pt 0; }
+.chuong { break-before: page; margin-top: 0; }
+.chuong.lien { break-before: auto; margin-top: 26pt; }
+.bia + .chuong { break-before: page; }
+.bia { padding: 30mm 0 10mm; border-bottom: none; }
+.bia h1 { font-size: 30pt; }
+.bia .ml { margin-top: 22pt; font-size: 11pt; }
+.bia .ml ol { columns: 1; }
+figure { margin: 10pt 0 16pt; }
+figure.rong img, figure.mo img { width: 100%; }
+figure.nua img { width: 78%; }
+figure.nho img { width: 72%; margin: 0 auto; }
+figcaption { font-size: 9.5pt; margin-top: 5pt; }
+table.the { font-size: 10.5pt; }
+table.the th { width: 30mm; padding: 5pt 8pt 5pt 0; }
+table.the td { padding: 5pt 0; }
+.luu-y { padding: 8pt 11pt; font-size: 10.5pt; margin: 10pt 0 14pt; }
+table.nhip { font-size: 10.5pt; }
+table.nhip th, table.nhip td { padding: 7pt 9pt; }
+.cot { columns: 1; }
+.tv { font-size: 10.3pt; line-height: 1.5; padding: 9pt 12pt 6pt; margin: 0 0 12pt; border-radius: 6pt; }
+.tv h4 { font-size: 12pt; margin-bottom: 4pt; }
+.tv table.the { font-size: 10.3pt; margin: 2pt 0 2pt; }
+.tv table.the th { width: 24mm; font-size: 9.6pt; padding: 3pt 8pt 3pt 0; }
+.tv table.the td { padding: 3pt 0; }
+.tv ol.buoc { padding-left: 17pt; }
+.tv ol.buoc li { margin: 2pt 0; }
+.nhan { font-size: 8.5pt; padding: 0 4pt; }
+.loai { display: inline-block; font-size: 8.5pt; font-weight: 600; border-radius: 3pt; padding: 0 5pt; vertical-align: 1.5pt; margin-left: 4pt; }
+.loai.tu { color: #0b6b3a; background: #e3f6ea; }
+.loai.mo { color: var(--nhat); background: var(--nen); }
+h3.nhip-h { font-size: 13pt; margin: 18pt 0 10pt; padding: 5pt 10pt; }
+/* Mạch: từng bước một khối, ảnh lớn ngay dưới. */
+.mach { counter-reset: b; }
+.buoc-m { break-inside: avoid; margin: 0 0 18pt; padding-left: 34pt; position: relative; }
+.buoc-m::before { counter-increment: b; content: counter(b); position: absolute; left: 0; top: 0; width: 24pt; height: 24pt; border-radius: 12pt; background: var(--chinh); color: #fff; font-weight: 700; text-align: center; line-height: 24pt; }
+.buoc-m h4 { font-size: 12.5pt; color: var(--chinh); margin: 2pt 0 5pt; }
+.buoc-m figure { margin: 8pt 0 0; }
+.buoc-m figure img { width: 100%; }
+ul.khong { columns: 1; font-size: 10.5pt; }
+.hai { gap: 9mm; }
+/* Cân lại: thẻ việc hai cột (vẫn chữ to hơn bản cũ), ảnh mạch vừa trang. */
+.bia + .chuong { break-before: auto; }
+.bia { padding: 14mm 0 8mm; margin-bottom: 10mm; border-bottom: 1pt solid var(--vien); }
+.cot { columns: 2; column-gap: 7mm; }
+.tv { font-size: 9.6pt; line-height: 1.45; padding: 7pt 9pt 4pt; margin: 0 0 9pt; }
+.tv h4 { font-size: 11pt; }
+.tv table.the { font-size: 9.6pt; }
+.tv table.the th { width: 19mm; font-size: 8.8pt; }
+.cot figure { margin: 0 0 10pt; }
+.cot figure.nua img { width: 100%; }
+.buoc-m figure img { width: auto; max-width: 100%; max-height: 92mm; margin: 0 auto; }
+.chuong.mach-c { break-before: page; }
+.chuong { break-before: auto; margin-top: 26pt; }
+.chuong.trang { break-before: page; margin-top: 0; }
+.cot figure img { max-height: 75mm; width: auto; max-width: 100%; margin: 0 auto; }
+figure img, figure.rong img, figure.mo img, figure.nua img { width: auto; max-width: 100%; max-height: 88mm; margin: 0 auto; }
+figure.nua img { max-height: 80mm; }
+.bia { padding: 6mm 0 6mm; margin-bottom: 6mm; }
+.bia .ml { margin-top: 12pt; }
+.tv table.the th { width: 21mm; }
