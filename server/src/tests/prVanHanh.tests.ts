@@ -89,7 +89,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
 
   await checkAsync('VH1-3 · theo dõi + chuông đúng người (không gửi người thao tác) · người phụ trách sửa hạn không lý do · không sửa trường khác', () => thu(async () => {
     const v = tao(cx, { assigneeUserId: gvcn.userId, theoDoiIds: [tvv.userId], due: addDays(TODAY, 3) });
-    assert(tin(gvcn.userId, v.id).length === 1 && tin(tvv.userId, v.id).length === 1 && tin(cx.userId, v.id).length === 0, 'giao: người phụ trách + người theo dõi, không người tạo');
+    assert(tin(gvcn.userId, v.id).length === 1 && tin(tvv.userId, v.id).length === 0 && tin(cx.userId, v.id).length === 0, 'giao: người phụ trách; người theo dõi không (N273 c3), không người tạo');
     mg.updateMgmtTask(gvcn, v.id, { progress: 'doing', note: 'Đã liên hệ nhà cung cấp' });
     assert(!tin(cx.userId, v.id).some((k) => /:tien_do:/.test(k)) && !tin(tvv.userId, v.id).some((k) => /:tien_do:/.test(k)), 'PR-TB2: tiến độ là nhật ký — không chuông');
     assert(!tin(gvcn.userId, v.id).some((k) => /:tien_do:/.test(k)), 'không gửi chính người cập nhật');

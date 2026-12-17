@@ -24,7 +24,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { HOAT_DONG_O, baoTheoDoi, conHieuLuc, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { khepLuotCu } from './sosCha.ts';
+import { giuChinhSos, khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -1067,7 +1067,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
       before: r.status === 'done' ? { status: r.status, performedOn: r.performed_on, note: r.note, performerName: r.performer_name } : { status: r.status },
       after: { status: 'done', performedOn: input.performedOn, note: note || null, performerName: who || null, ...(r.kind === 'bao_ph_tvv' ? { noiDungLuu: !!chup } : {}) },
     });
-    if (r.status !== 'done') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'ket_qua', tieuDe: tieuDeViec(r), chiTiet: note || 'Xong', khoa: aid, studentId: r.student_id });   // GV-1: lần xong đầu, không mỗi lần sửa
+    if (r.status !== 'done') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'ket_qua', tieuDe: tieuDeViec(r), chiTiet: note || 'Xong', khoa: aid, studentId: r.student_id, ...giuChinhSos(id) });   // GV-1: lần xong đầu, không mỗi lần sửa
     dongBoViecTvv(id, r.status);
   });
   return viewOf(id, p);

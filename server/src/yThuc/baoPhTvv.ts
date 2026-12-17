@@ -36,6 +36,7 @@ import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
 import { moLaiTheoBaoPh, tuXongTheoBaoPh } from './xuLy.ts';
+import { giuChinhSos } from './sosCha.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -771,7 +772,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       const gvcnVp = sau === 'xong' && x.tinh_hinh_id == null && x.phoi_hop_id == null ? gvcnCuaEm(x.student_id, homNay).gvcn : null;
       if (sau === 'xong') {
         baoTheoDoi('bao_ph', id, p.userId, { suKien: 'ket_qua', tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: ghiChu, khoa: lanId, studentId: x.student_id,
-          duong: duongHoSoHocVien(x.student_id, { tab: 'y-thuc' }), boQua: [gvcnVp, x.th_gui ?? null] });   // BAOPH-0: người gửi tình hình nhận tin riêng dưới
+          boQua: [gvcnVp, x.th_gui ?? null], ...giuChinhSos(x.phoi_hop_id) });   // N273 c3 · c22: người giữ việc chính SOS; link mở thẳng việc (không về hồ sơ)   // BAOPH-0: người gửi tình hình nhận tin riêng dưới
       }
       /* TL-1 (N61): TVV không bị chặn — báo PH xong khi đang "Chờ GV sửa" → yêu cầu trả lại còn mở tự đóng "TVV đã báo PH". Gọi TRƯỚC khi việc sang xong:
          hạn tính lại (hôm nay + 4) nên lần báo này không bị tính trễ ở sổ nghĩa vụ / "Trao đổi với PH đúng hạn" (rà #1927 (3)). */

@@ -11,6 +11,11 @@ import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { boCaseTamVaoThungRac } from '../cases/cases.ts';
 import { docMucRac, khoiPhucMuc } from '../platform/thungRac.ts';
+import { notifyLo } from '../platform/audit.ts';
+import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
+
+/** N276 · N273 (Việc để sau PR-53): chuông GV giữ Case khi Case vào Thùng rác lúc HV Tạm dừng — khoá theo mục Thùng rác; khôi phục gỡ tin chưa đọc. */
+const KHOA_CASE_RAC = (rac: number) => `case-rac-tam:${rac}`;
 
 export type DongLuuTru = { lyDoCase?: 'luu_tru' | 'course_ended'; case: ChupCaseDong[]; /** N273 c1: mục Thùng rác của Case lần Tạm dừng này bỏ. */ thungRac?: number[]; tinHieu: number[]; phoiHop: number[]; meeting: number[]; baoPh: number[]; tinhHinh: number[]; traLai: number[];
   /** Rà #2223 P2-3: đề xuất xử lý Ý thức chờ duyệt / đã duyệt chờ thực hiện → `thu_hoi` (không vào số nào, giữ dòng) + thẻ duyệt chờ đóng. */
@@ -34,7 +39,11 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   /** N273 c1: Case còn mở vào Thùng rác (Tạm dừng); migrate cũ truyền false để giữ đường đóng `luu_tru` (Q1). */ caseVaoRac = lyDoCase === 'luu_tru'): DongLuuTru {
   const luc = nowIso();
   /* Một câu đọc + một lần bỏ mỗi Case; sau đó `closeCasesBySystem` chỉ còn rút tín hiệu chờ (không còn Case mở). */
-  const thungRac = caseVaoRac ? idCua(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, studentId).map((id) => boCaseTamVaoThungRac(id)) : [];
+  const caseMo = caseVaoRac ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
+      LEFT JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL WHERE c.student_id = ? AND c.status != 'done'`).all(studentId) as { id: number; u: number | null; topic: string | null; hv: string }[] : [];
+  const thungRac = caseMo.map((c) => boCaseTamVaoThungRac(c.id));
+  notifyLo(caseMo.flatMap((c, i) => c.u && c.u !== actorUserId ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} vào Thùng rác · ${c.hv} · HV Tạm dừng`,
+    entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_RAC(thungRac[i]), duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
   const phoiHop = idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
   const meeting = phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : [];
@@ -80,6 +89,7 @@ export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number
   const ve: number[] = [];
   for (const id of ids ?? []) {
     try { ve.push(khoiPhucMuc(actorUserId as number, docMucRac(id), 'sos_cases')); } catch { /* savepoint đã cuộn phần của mục này */ }
+    db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(KHOA_CASE_RAC(id));
   }
   return ve;
 }

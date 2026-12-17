@@ -24,6 +24,7 @@ import {
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
+import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
 import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
@@ -138,7 +139,11 @@ export function chotYeuCau(
   v: { nguoiDuyet?: number | null; lyDo?: string | null; traLoi?: string | null } = {},
 ): number {
   const rows = conn.prepare(
-    `SELECT y.id, y.loai, y.nguoi_xin, y.hoc_vien_id, s.full_name AS hv FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
+    `SELECT y.id, y.loai, y.nguoi_xin, y.hoc_vien_id, s.full_name AS hv,
+            y.doi_tuong_loai AS dt_loai, y.doi_tuong_id AS dt_id,
+            CASE WHEN y.loai = 'xin_xoa' THEN NULL WHEN y.doi_tuong_loai = 'sos_case' THEN y.doi_tuong_id WHEN 'intervention' THEN (SELECT iv.case_id FROM case_interventions iv WHERE iv.id = y.doi_tuong_id) END AS case_id,
+            CASE WHEN y.loai != 'xin_xoa' AND y.doi_tuong_loai = 'intervention' THEN y.doi_tuong_id END AS pa_id
+       FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
       WHERE y.trang_thai = 'cho' AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ?${doiTuong.loai ? ' AND y.loai = ?' : ''}`,
   ).all(...[doiTuong.doiTuongLoai, doiTuong.doiTuongId, ...(doiTuong.loai ? [doiTuong.loai] : [])]) as any[];
   if (!rows.length) return 0;
@@ -171,7 +176,10 @@ export function chotYeuCau(
           title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
           /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
-          duong: r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
+          /* N273 c22: yêu cầu về Case / PA → tin mở thẳng Case / PA; đề nghị hạn của việc → mở thẳng panel việc (không về Yêu cầu của tôi). Xin xoá: Case đã vào Thùng rác → như cũ. */
+          duong: String(r.dt_loai).startsWith('viec:') ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true)
+            : r.hoc_vien_id != null && r.case_id != null ? duongHoSoHocVien(r.hoc_vien_id, { caseId: r.case_id, ...(r.pa_id != null && { paId: r.pa_id }) })
+            : r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
             ? duongHoSoHocVien(r.hoc_vien_id, r.loai === 'bo_phoi_hop' ? { tab: 'y-thuc', sub: 'phoi-hop' } : undefined) : null,
         });
       }
