@@ -12,7 +12,7 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { duongHoSoHocVien } from '@shared/domain/index.ts';
+import { duongHoSoHocVien, khoaGopCua } from '@shared/domain/index.ts';
 import { XemCaseViec, useXem } from '../../lib/quayLai.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { chonNguoi, phuGv } from '../classes/ClassCreatePanel.tsx';
@@ -133,7 +133,7 @@ export function PanelViec(p: PropsViec) {
     (dangXemCase ? lopCase : lopViec).current?.querySelector<HTMLElement>('section[tabindex]')?.focus();
   }, [dangXemCase]);
   return (
-    <NhapViec khoa={p.it.key}>
+    <NhapViec khoa={p.it.key} cu={khoaGopCua(p.it)}>   {/* N272 a3: nhóm còn một HV đổi khoá `gop:…` → `action:…` — nháp cũ theo sang */}
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>

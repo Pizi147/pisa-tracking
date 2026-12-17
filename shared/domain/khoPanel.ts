@@ -101,6 +101,18 @@ export function docNhapChuyen<T>(kho: KhoNhap | null, viec: string, o: string, c
   return gt;
 }
 
+/**
+ * N272 a3: việc đổi khoá dòng (nhóm `gop:…` còn một HV → `action:…`) — ô chưa có nháp dưới khoá việc mới thì lấy nháp CÙNG ô dưới khoá việc cũ MỘT lần
+ * (ghi sang khoá mới, xoá khoá cũ): chữ gõ dở ở HV khác không mất khi lưu một HV làm nhóm tan.
+ */
+export function docNhapTuViec<T>(kho: KhoNhap | null, viec: string, o: string, viecCu: string | null | undefined): T | undefined {
+  const moi = docNhap<T>(kho, viec, o);
+  if (moi !== undefined || !viecCu || viecCu === viec) return moi;
+  const gt = docNhap<T>(kho, viecCu, o);
+  if (gt !== undefined) { ghiNhap(kho, viec, o, gt, false); ghiNhap(kho, viecCu, o, null, true); }
+  return gt;
+}
+
 /** `trong` = ô đã về giá trị ban đầu → xoá khoá (không để nháp rỗng làm panel tưởng còn chữ). */
 export function ghiNhap(kho: KhoNhap | null, viec: string, o: string, gt: unknown, trong: boolean): void {
   try {

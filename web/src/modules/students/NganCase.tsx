@@ -166,7 +166,11 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const choXn = data.trangThaiV4?.k === 'cho-nguyen-nhan' && !!vw.coTheXacNhanCase && canDong;
   const v = data.viecTiep ?? null;
   const sua = !!vw.coTheSua;   // RKC-2a: sửa tên / kỹ năng cả khi Case đã hoàn thành
-  const bao: BaoThanCase = { formMo: setFormMo, daLuu: (x) => { setDaLuu(x); setLuu({ tt: 'da', luc: gioLuu() }); } };
+  const bao: BaoThanCase = { formMo: setFormMo, daLuu: (x) => {
+    setDaLuu(x); setLuu(x ? { tt: 'da', luc: gioLuu() } : null);
+    /* N272 a6: null = thẻ PA vừa Hoàn tác — bỏ "✓ Đã lưu", "Việc tiếp ›" không mang băng cũ; Công việc: dòng về chưa xong (KHÔNG `onChanged` = báo "đã làm"). */
+    if (!x) { if (cv) cv.bao(null); else onChanged?.(); }
+  } };
 
   /* ─── đầu panel (v16 `.pn-h1` · `.pn-tieu` · `.pn-ngu`): loại việc · tên Case (bấm để sửa tên · kỹ năng · mức) + SOS + hạn · em (link hồ sơ) · lớp · mở W… */
   const tieu = (

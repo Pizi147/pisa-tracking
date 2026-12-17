@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { HienLaiPanel, KhungPanel, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
@@ -14,7 +14,7 @@ import { LOAI_HAN_CUA_VIEC } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { CotDsHv } from '../../ui/CotDsHv.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
-import { BaoHoanTacPa } from '../../ui/KhuonViec.tsx';
+import { BaoHoanTacCase, BaoHoanTacPa, ViecVuaLuu } from '../../ui/KhuonViec.tsx';
 import { KhanDongCtx, NutKhanDong, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from './theoDoiViec.tsx';
 
@@ -95,6 +95,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   };
   /* N259 ② (PTA 17/12): Hoàn tác lần lưu ở thẻ PA → PA đó về chờ ghi (bỏ ✓, HV vào lại "còn n"). */
   const boXongPa = (paId: number) => setXong((s) => new Set([...s].filter((k) => ds.find((y) => y.key === k)?.paId !== paId)));
+  /* N272 a5: Hoàn tác Xác nhận Case → việc của Case về chờ; dòng nhóm bỏ ✓ (nếu cả nhóm đã báo xong). */
+  const cv = useContext(ViecVuaLuu);
+  const boXongCase = (caseId: number) => { setXong((s) => new Set([...s].filter((k) => ds.find((y) => y.key === k)?.caseId !== caseId))); cv?.bao(null); };
   /* Chỉ báo danh sách "đã làm" (✓ cả dòng nhóm) khi MỌI việc trong nhóm đã lưu — lưu một PA / vài HV thì dòng nhóm vẫn còn (agent bấm thử PR-45). */
   const baoXong = (them: string[]) => { if (ds.every((y) => xong.has(y.key) || them.includes(y.key))) onDaLam(); };
   const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
@@ -157,7 +160,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             }} />
         </div>
       ) : (
-      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}><BaoHoanTacPa.Provider value={boXongPa}>
+      <KhungTrongCot.Provider value><TheoDoiDauViec.Provider value={{ theoDoi: null, nhatKy: td.nhatKy }}><BaoHoanTacPa.Provider value={boXongPa}><BaoHoanTacCase.Provider value={boXongCase}>
         {/* PTA 17/12 (K3, K5): thân Case đã mở giữ lại (ẩn) trong lúc panel mở — đổi HV / kỹ năng rồi quay lại vẫn còn chữ đang gõ ở mọi ô, không hỏi.
             Chỉ ✕ / Esc hỏi "Bỏ chữ?"; chữ nằm ở thân đang ẩn → `HienLaiPanel` mở lại đúng HV / kỹ năng đó rồi mới hỏi. */}
         {daMoDu.filter((k) => k === kEm || !daXoa[k]).map((k) => {
@@ -172,7 +175,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
             </HienLaiPanel.Provider></div>
           );
         })}
-      </BaoHoanTacPa.Provider></TheoDoiDauViec.Provider></KhungTrongCot.Provider>
+      </BaoHoanTacCase.Provider></BaoHoanTacPa.Provider></TheoDoiDauViec.Provider></KhungTrongCot.Provider>
       )}
     </>
   ) : null;

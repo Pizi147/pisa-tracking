@@ -1,6 +1,6 @@
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
-import { bacDu, docNhap, docNhapChuyen, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap } from '@shared/domain/index.ts';
+import { bacDu, docNhapChuyen, docNhapTuViec, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap } from '@shared/domain/index.ts';
 import { HopBoChu } from './Drawer.tsx';
 import { khoRoiNhap } from './chanRoiNhap.tsx';
 import { DongCanSua, useNoiLoi, type MucThieu } from './loiForm.tsx';
@@ -48,7 +48,7 @@ export const panelHdTren = (): PanelHd | null => panelHd.reduce<{ hd: PanelHd; t
 /* TOC-DO-2511: kho "đang sửa" + hằng nút ✕ ở `khungPanelChung.ts` (gói đầu dùng — Toast, đổi ngôn ngữ — không kéo cả KhungPanel); xuất lại cho nơi cũ. */
 export { NUT_DONG, NUT_DONG_NHO, boChuRoi, coPanelDangSua } from './khungPanelChung.ts';
 
-type NhapPanel = { viec: string; coChu: boolean; bao: (o: string, coChu: boolean) => void; xoa: () => () => void };
+type NhapPanel = { viec: string; /** N272 a3: khoá dòng gộp cũ của việc — nháp chưa có dưới `viec` thì lấy từ đây. */ cu?: string | null; coChu: boolean; bao: (o: string, coChu: boolean) => void; xoa: () => () => void };
 const NhapCuaPanel = createContext<NhapPanel | null>(null);
 /** Đã ở trong một `KhungPanel` — panel con (hộp mở đè) không tính nháp của việc là "đang sửa" của nó. */
 /** 6C-NHO (bảng kê lỗi 4): hộp mở từ ô nằm trong panel (lưới điểm trong Nhập điểm / panel việc) phải `longTrong` — không đóng panel cha. */
@@ -59,9 +59,9 @@ const khoNhap = (): KhoNhap | null => { try { return window.sessionStorage; } ca
  * NEN-PANEL (K12): bọc panel của MỘT việc (vd `PanelViec`, khoá = `it.key`) — ô `useNhap` bên trong (kể cả ở component vẽ `KhungPanel`) giữ chữ ở
  * máy theo khoá này; panel ngoài cùng biết còn chữ → ✕ / đổi việc hỏi trước.
  */
-export function NhapViec({ khoa, children }: { khoa: string; children: ReactNode }) {
+export function NhapViec({ khoa, cu, children }: { khoa: string; cu?: string | null; children: ReactNode }) {
   const [coChu, bao, boHet] = useTapCoChu();
-  const v = useMemo<NhapPanel>(() => ({ viec: khoa, coChu, bao, xoa: () => { const traLai = xoaNhapViec(khoNhap(), khoa); boHet(); return traLai; } }), [khoa, coChu, bao, boHet]);
+  const v = useMemo<NhapPanel>(() => ({ viec: khoa, cu, coChu, bao, xoa: () => { const traLai = xoaNhapViec(khoNhap(), khoa); boHet(); return traLai; } }), [khoa, cu, coChu, bao, boHet]);
   return <NhapCuaPanel.Provider value={v}>{children}</NhapCuaPanel.Provider>;
 }
 /** Tập ô (khoá `o`) đang còn chữ: [còn ô nào, báo một ô, bỏ hết]. */
@@ -133,7 +133,7 @@ export const traLaiO = (o: string, v: unknown): void => { traLaiNgoai.set(o, v);
 export function useNhap<T>(o: string, dau: T, oCu?: string): [T, Dispatch<SetStateAction<T>>, (daGui: T) => void] {
   const n = useContext(NhapCuaPanel);
   /* `oCu`: khoá cũ của chính ô này (đổi khoá) — chữ còn dưới khoá cũ chuyển sang khoá mới một lần (`docNhapChuyen`). */
-  const [v, setV] = useState<T>(() => (n ? (oCu ? docNhapChuyen<T>(khoNhap(), n.viec, o, oCu) : docNhap<T>(khoNhap(), n.viec, o)) : undefined) ?? (traLaiNgoai.get(o) as T | undefined) ?? dau);
+  const [v, setV] = useState<T>(() => (n ? (oCu ? docNhapChuyen<T>(khoNhap(), n.viec, o, oCu) : docNhapTuViec<T>(khoNhap(), n.viec, o, n.cu)) : undefined) ?? (traLaiNgoai.get(o) as T | undefined) ?? dau);
   const [goc] = useState(() => JSON.stringify(dau));
   const lanDau = useRef(true);
   /* AUDIT-1454 (N02): máy chủ vừa nhận `daGui` → bỏ nháp trình duyệt của RIÊNG ô này, chỉ khi ô vẫn đúng chữ đã gửi (gõ tiếp trong lúc gửi thì giữ). */
@@ -160,7 +160,7 @@ export function useNhap<T>(o: string, dau: T, oCu?: string): [T, Dispatch<SetSta
  */
 export function useNhapCho<T>(o: string): [T | undefined, () => void] {
   const n = useContext(NhapCuaPanel);
-  const [v, setV] = useState<T | undefined>(() => (n ? docNhap<T>(khoNhap(), n.viec, o) : undefined) ?? (traLaiNgoai.get(o) as T | undefined));
+  const [v, setV] = useState<T | undefined>(() => (n ? docNhapTuViec<T>(khoNhap(), n.viec, o, n.cu) : undefined) ?? (traLaiNgoai.get(o) as T | undefined));
   const bo = useCallback(() => { if (n) ghiNhap(khoNhap(), n.viec, o, null, true); traLaiNgoai.delete(o); setV(undefined); }, [n, o]);
   return [v, bo];
 }
@@ -471,6 +471,13 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     khoRoiNhap.dat(id, { moTa: tieuDe, conTrong: (a, b, kieu) => daBo.current || !mat || (kieu !== 'POP' && a.pathname === b.pathname), hoi: hoiBo(t('Bỏ chữ, rời đi')) });
     return () => { panelDangSua.delete(id); khoRoiNhap.dat(id, null); };
   }, [id, daSua, mat, tieuDe]);
+  /* N272 a10 (K5): chữ chỉ ở state (ô lưu lỗi, ô chưa lưu) → tải lại / đóng thẻ hỏi bằng hộp trình duyệt như trang (`useChanRoiNhap`). */
+  useEffect(() => {
+    if (!daSua || !mat) return undefined;
+    const chan = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', chan);
+    return () => window.removeEventListener('beforeunload', chan);
+  }, [daSua, mat]);
 
   /* M6 6b-1 (luật Quay lại): ‹ lùi một view KHÔNG hỏi khi chữ đã ở nháp (`useNhap` — mở lại view là còn); form chỉ giữ chữ trong state (`chan.daSua`)
      thì vẫn hỏi (cùng hộp), không mất chữ âm thầm — kể cả khi nơi gọi `tuHoi` (nơi gọi chỉ tự hỏi ở ✕ / Esc / nền). */

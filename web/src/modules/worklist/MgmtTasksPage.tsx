@@ -20,7 +20,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh } from '../congViec/KhungViecChung.tsx';
 import { ThemViecCon, TuyenViecChinh, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -144,6 +144,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
   useEffect(() => setBan(null), [tai]);
   const data = ban ?? tai;
   const coHangXong = useContext(CoHangXong);   // N269 ②: khung (mở từ Đã hoàn thành) đã vẽ hàng Hoàn thành
+  const baoDoi = useContext(BaoDoiViec);   // N272 a4: Mở lại không phải "xong" — Công việc bỏ dòng giữ chỗ ✓, tải lại danh sách
   const moBuocNgoai = useContext(MoViecBuoc);   // bước Bàn giao / Trao đổi với PH / Nhận thông tin: nơi mở panel (Công việc) mở đúng việc
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -221,6 +222,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
+    ...(data.viewer.canMoLai ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => void moLai() }] : []),
     ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
@@ -230,6 +232,23 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
     ...(data.lichSu ?? []).map((l: any) => ({ luc: (l.luc ?? '').slice(0, 10), ...dongLichSu(l) })),
   ].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)) : [];
   const lienQuan = data ? [data.classCode, ...(data.hocVien ?? []).map((h: any) => h.ten).filter((ten: string) => !String(data.title ?? '').includes(ten))].filter(Boolean).join(' · ') : '';
+  /* N272 a4 (K5): việc Dừng hẳn → Mở lại (đang làm; lịch sử máy chủ ghi) + Hoàn tác = dừng lại với lý do cũ. */
+  const moLai = async () => {
+    const doi = async (b: object, moLai: boolean) => {
+      await api.post(`/mgmt-tasks/${data.id}/update`, b);
+      const moi = await api.get<any>(`/mgmt-tasks/${data.id}`);
+      setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work');
+      baoDoi?.({ loai: 'van_hanh', id: data.id, han: moi.due ?? null, moLai, taiLai: true });   // mở lại / dừng lại đều KHÔNG phải "xong" — không tô ✓
+      return moi;
+    };
+    try {
+      const moi = await ghi(() => doi({ progress: 'doing', phienBan: data.updatedAt }, true));
+      toast.hoanTac(t('Đã mở lại · {ten}', { ten: data.title }), () => {
+        void ghi(() => doi({ progress: 'stopped', reason: data.stopReason || t('Dừng hẳn'), nhanh: true, phienBan: moi?.updatedAt ?? null }, false))
+          .then(() => toast.push('ok', t('Đã hoàn tác')), (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')));
+      });
+    } catch { /* chân panel đã báo lỗi */ }
+  };
   /* R2 C8: giao nhầm → Xoá (chưa có cập nhật): Thùng rác + Hoàn tác; đã có cập nhật thì nút ẩn, còn Dừng hẳn. */
   const xoaViec = async () => {
     try {

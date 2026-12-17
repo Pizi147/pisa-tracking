@@ -99,7 +99,7 @@ export async function runPrRa50Tests(t: any) {
     assert(/const moiDung = !!sua && !!choDung\?\.trim\(\) && choDung\.trim\(\) !== progress\.trim\(\);/.test(w), 'chỉ mời ở form Sửa, khi nháp khác bản đã lưu');
     assert(/\{moiDung && [^\n]*t\('Chữ bạn gõ dở'\)[^\n]*\n[^\n]*onClick=\{\(\) => \{ setProgress\(choDung!\); boCho\(\); \}\}>\{t\('Dùng'\)\}/.test(w), 'dòng "Chữ bạn gõ dở · Dùng" dưới ô Nhận xét, Dùng đưa chữ vào ô');
     const kp = doc('web/src/ui/KhungPanel.tsx');
-    assert(/export function useNhapCho<T>\(o: string\)/.test(kp) && /docNhap<T>\(khoNhap\(\), n\.viec, o\) : undefined\) \?\? \(traLaiNgoai\.get\(o\)/.test(kp), 'useNhapCho đọc kho nháp, rồi chữ trả lại ngoài panel');
+    assert(/export function useNhapCho<T>\(o: string\)/.test(kp) && /docNhap(TuViec)?<T>\(khoNhap\(\), n\.viec, o(, n\.cu)?\) : undefined\) \?\? \(traLaiNgoai\.get\(o\)/.test(kp), 'useNhapCho đọc kho nháp, rồi chữ trả lại ngoài panel');
     assert(!/oCu \? traLaiNgoai/.test(kp), 'useNhap không nạp chữ trả lại theo khoá cũ');
     /* Hành vi kho nháp: nháp kỳ k1 còn sau khi form Ghi kỳ mới / Sửa mở; Sửa (khoá sua-…) không thấy nó; Dùng (bỏ) xoá đúng khoá đó. */
     const kho = new Map<string, string>(); const k = { getItem: (x: string) => kho.get(x) ?? null, setItem: (x: string, v: string) => { kho.set(x, v); }, removeItem: (x: string) => { kho.delete(x); } };

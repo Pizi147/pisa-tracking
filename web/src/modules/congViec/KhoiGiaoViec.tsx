@@ -290,11 +290,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const [moKq, setMoKq] = useState(0);
   const goc = useRef<HTMLDivElement>(null);
   const idChan = useId();
+  /* N272 a1: lần lưu ô Kết quả đang chạy (rời ô vì bấm Hoàn thành) — Hoàn thành chờ nó xong rồi xét theo chữ VỪA LƯU, không chặn nhầm / dựng lại ô rỗng. */
+  const kqDang = useRef<Promise<string> | null>(null);
   useEffect(() => { if (g.ketQua?.noiDung?.trim()) setChanHt(false); }, [g.ketQua?.noiDung]);
   const doiHoanThanh = async (xong: boolean, choHoanTac = true) => {
-    const dangGo = !!goc.current?.querySelector<HTMLTextAreaElement>('[data-o-kq] textarea')?.value.trim();
     if (dangHt) return;
-    if (xong && g.loai === 'bao_ph' && !g.ketQua?.noiDung?.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); return; }
+    let kq = g.ketQua?.noiDung ?? '';
+    if (kqDang.current) { try { kq = await kqDang.current; } catch { return; } }   // lưu lỗi: ô tự báo "Chưa lưu · Thử lại"
+    const dangGo = !!goc.current?.querySelector('[data-o-kq] [contenteditable]')?.textContent?.trim();
+    if (xong && g.loai === 'bao_ph' && !kq.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); return; }
     setChanHt(false);
     setDangHt(true); setLoi(null);
     try {
@@ -308,7 +312,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         () => void doiHoanThanh(!xong, false), { key: `ht:${g.loai}:${g.id}` });
     } catch (e: any) {
       /* YT-3 (N129 cùng mẫu): việc con Phối hợp SOS — máy chủ đòi Nội dung (`toiThieuGhiChu` theo cấu hình mốc) mà Kết quả trống → lý do dưới nút + mở ô Kết quả. */
-      if (xong && g.loai === 'phoi_hop' && e?.status === 400 && e?.details?.thieuNoiDung && !g.ketQua?.noiDung?.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); }
+      if (xong && g.loai === 'phoi_hop' && e?.status === 400 && e?.details?.thieuNoiDung && !kq.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); }
       else { setLoi(loiCua(e)); if (loiCua(e).xungDot) reload(); }
     } finally { setDangHt(false); }
   };
@@ -421,7 +425,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`).
           Chủ SP 15/12 (PR-20b): khung một thứ tự — Mô tả việc chính → Mô tả việc con → thông tin liên quan (`sauMoTa`) → phần làm việc (`sauDau`) → Kết quả. */}
       {!gon && !chiHan && !anChu && g.loai !== 'van_hanh'
-        ? <KhoiChu g={gGoc} moTaMacDinh={moTaMacDinh ?? gGoc.moTaTuDong} sauMoTa={sauMoTa} lamViec={sauDau} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} />
+        ? <KhoiChu g={gGoc} moTaMacDinh={moTaMacDinh ?? gGoc.moTaTuDong} sauMoTa={sauMoTa} lamViec={sauDau} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} kqDang={kqDang} />
         : sauDau}
     </div>
   );
@@ -452,12 +456,13 @@ function NoiViecChinhO({ vc, ten, luu, reload }: { vc: NonNullable<KhoiGv['viecC
     </section>
   );
 }
-function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq = 0, chanKq }: { g: KhoiGv; moTaMacDinh?: string | null; sauMoTa?: ReactNode; lamViec?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
-  /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string }) {
+function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq = 0, chanKq, kqDang }: { g: KhoiGv; moTaMacDinh?: string | null; sauMoTa?: ReactNode; lamViec?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
+  /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string; /** N272 a1: lần lưu Kết quả đang chạy. */ kqDang?: { current: Promise<string> | null } }) {
   const [themMoTa, setThemMoTa] = useState(false);
-  const luu = (khoi: KhoiChuKey, cu: string | null) => async (noiDung: string) => {
-    const moi = await api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu: cu ?? '' });
-    daDoi(moi);
+  const luu = (khoi: KhoiChuKey, cu: string | null) => (noiDung: string) => {
+    const p = api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu: cu ?? '' }).then((moi) => { daDoi(moi); return noiDung; });
+    if (khoi === 'ket_qua' && kqDang) { kqDang.current = p; const bo = () => { if (kqDang.current === p) kqDang.current = null; }; p.then(bo, bo); }
+    return p.then(() => {});
   };
   const vc = g.viecChinh ?? null;
   const moTa = g.moTa?.noiDung ?? null;
@@ -527,6 +532,9 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
   const id = useId();
   const [sua, setSua] = useState(!!moSan);
   const [nhap, setNhap] = useState(chu ?? '');
+  /* N272 a1: chữ máy chủ đổi lúc ô đang mở mà nháp chưa động (vd lần lưu trước vừa về) → ô theo chữ mới; không bao giờ lưu "" đè chữ vừa lưu. */
+  const chuTruoc = useRef(chu);
+  useEffect(() => { if (chu !== chuTruoc.current) { const cu = chuTruoc.current ?? macDinh ?? ''; chuTruoc.current = chu; setNhap((n) => (n === cu ? chu ?? '' : n)); } }, [chu]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da'; luc: string; cu: string } | { k: 'loi'; chu: string; xungDot: boolean } | null>(null);
   const doi = nhap.trim() !== (chu ?? macDinh ?? '').trim();
   useEffect(() => { if (xong) setTt((x) => (x?.k === 'da' ? null : x)); }, [xong]);
