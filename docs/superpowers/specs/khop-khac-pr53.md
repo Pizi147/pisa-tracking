@@ -45,11 +45,11 @@ Trên bản chép, 8 lần Chuyển ngay cũ (> 1 tuần) đều đã có thay �
 17 ổn · 3 khó · 2 thừa · 3 thiếu · 2 lỗi. Đã sửa trong PR:
 - Toast Quay lại học / Hẹn quay lại ghi lớp cũ khi HV vào lớp đích theo quyết định → ghi lớp đích; dòng "Đã hẹn quay lại …" cũng vậy.
 - Hồ sơ một HV (đi đường hàng loạt) hỏi câu "{n} lớp…" khác hộp một em → một HV dùng cùng câu (N275).
+- (PTA 18/12) HV Tạm dừng ("mọi hạn đang dừng") mà Bàn giao của quyết định chờ vẫn "⚠ quá hạn" → dải hồ sơ HV và dải lớp không tính hạn của HV Tạm dừng; Hoàn tác thì hạn hiện lại (N273a-9).
 
 Gửi PTA (chưa sửa):
 - Cần thiết: Case vào Thùng rác khi Tạm dừng chỉ khôi phục qua Hoàn tác Tạm dừng; Quay lại học không khôi phục, tab "Đã xoá" chỉ liệt kê HV → không ai thấy / khôi phục Case trên web.
 - Cần thiết: GV giữ Case không có tin khi Case vào Thùng rác (chỉ GVCN có tin Tạm dừng).
-- Cần thiết: HV Tạm dừng ("mọi hạn đang dừng") mà việc Bàn giao của quyết định chờ vẫn "⚠ quá hạn".
 - Nâng cấp: hồ sơ HV Tạm dừng có hẹn nên có dòng "Hẹn quay lại W4 DEC · vào {lớp}"; hai nút "Quay lại học" (đầu trang + dải vàng); dải Sắp chuyển của HV Tạm dừng vẫn có nút "Bàn giao"; dải Đã chuyển có "Bàn giao" lặp với Việc cần làm; chú thích tĩnh dưới "Chuyển lớp…" trong ⋯.
 - Ngoài luồng: tab Lưu trữ "Đã xoá 26" mà danh sách chỉ 1 HV; ô tìm Lưu trữ gõ mã lớp không ra HV (một lần); ghi danh sau Kết thúc học `ended_at` trống.
 - Chưa bấm được trên web: Hoàn tác hàng loạt (thanh chọn nhiều ở Lưu trữ không có Hoàn tác) — có phép kiểm N273a-8.

@@ -160,4 +160,23 @@ export async function runPrN273aTests(t: any) {
       assert(kq.ok.includes(b) && one('SELECT status FROM students WHERE id = ?', b).status === 'active', `hàng loạt đồng ý: ${JSON.stringify(kq)}`);
     }));
   }
+
+  check('N273a-9 · c1 (PTA 18/12): HV Tạm dừng giữ quyết định chờ — hạn Bàn giao dừng: dải hồ sơ HV và dải lớp không báo hạn (không "⚠ quá hạn"); Hoàn tác thì hạn hiện lại', () => thu(() => {
+    conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE lop_nguon_id = ? AND trang_thai = 'cho'`).run(FT1);
+    const a = emMoi();
+    const la = themLenh(a, tuanSau(2));
+    const qua = new Date(Date.parse(TODAY) - 3 * 864e5).toISOString().slice(0, 10);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE id = ?').run(qua, qua, la);
+    xoaNho();
+    const pr = { phase: 'running', finalWeekStart: null, startWeekStart: one('SELECT start_date FROM classes WHERE id = ?', FT1).start_date, totalWeeks: 8 };
+    const hanLop = () => { xoaNho(); return dai.daiLop(QL, FT1, { pr, ft: true, ct: one('SELECT programme_code FROM classes WHERE id = ?', FT1).programme_code }).banGiao?.hanGvcn ?? null; };
+    assert(dai.daiHocVien(QL, a)?.banGiao?.hanGvcn === qua && hanLop() === qua, `tiền đề: hạn quá ${qua} hiện: ${JSON.stringify(dai.daiHocVien(QL, a)?.banGiao)} · lớp ${hanLop()}`);
+    tamDung(a);
+    const hv = dai.daiHocVien(QL, a);
+    assert(hv?.loai === 'sap' && hv.banGiao && hv.banGiao.hanGvcn === null, `dải HV: hạn phải dừng: ${JSON.stringify(hv?.banGiao)}`);
+    assert(hanLop() === null, `dải lớp: hạn phải dừng: ${hanLop()}`);
+    students.hoanTacTamDung(QL, a);
+    xoaNho();
+    assert(dai.daiHocVien(QL, a)?.banGiao?.hanGvcn === qua && hanLop() === qua, 'Hoàn tác Tạm dừng → hạn hiện lại');
+  }));
 }
