@@ -82,7 +82,7 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
     assert(/x\.role === 'system_admin' \|\| x\.role === 'cx'/.test(h) && /cuoi: moiCn \? null/.test(h), 'useChiNhanhMacDinh({ viec }) bỏ gợi ý chi nhánh cho CX / QT');
     assert(/useChiNhanhMacDinh\(\{ boQuaDich: true, viec: true \}\)/.test(doc('web/src/lib/viecCuaToi.ts')), 'badge (số menu) cùng luật');
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/useChiNhanhMacDinh\(\{ viec: true \}\)/.test(s), 'trang Công việc cùng luật');
+    assert(/useChiNhanhMacDinh\(\{ viec: true(, boQuaDich: !tuLienKet)? \}\)/.test(s), 'trang Công việc cùng luật');   // PR-61 ①: link trỏ việc xét lúc vào trang
     assert((s.match(/<BranchFilter trongQuyen /g) ?? []).length === 2, 'hai ô Chi nhánh của Công việc chỉ trong quyền');
     assert(/trongQuyen && !g\.some\(\(x\) => x\.branchId === null\)/.test(doc('web/src/ui/Filters.tsx')), 'vai toàn hệ thống vẫn thấy mọi chi nhánh');
   });
