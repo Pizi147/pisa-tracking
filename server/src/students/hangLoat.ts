@@ -6,13 +6,14 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, forbidden, notFound, loi } from '../util.ts';
+import { dongYThem } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
 import { can, laAdminCua, napTruocPhamVi, nhomXuLy, quyenTrangThai, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { huyLenh, huyNhieuLenh, khoiPhucLenh } from '../classes/lenhChuyen.ts';
 import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
-import { archiveStudent, coTheHoanTacKetThuc, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, setStudentStatus, unarchiveStudent } from './students.ts';
+import { CAU_MO_LAI_LOP, NUT_MO_LAI_LOP, archiveStudent, coTheHoanTacKetThuc, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, hoiMoLaiLop, lopMoLaiKhiHoanTac, setStudentStatus, unarchiveStudent } from './students.ts';
 import { KHONG_DOI, LY_DO_HUY_THEO_TRANG_THAI, cauLenhCho, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
 import { matNhieuEm, xoaHocVien } from './xoaHocVien.ts';
 import { ghiTamDung, gomKetThucHoc } from '../worklist/tuyenLe.ts';
@@ -72,7 +73,7 @@ function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, quyen: (id: number) => 
   /* RKC-5b (PTA 07/11): quyết định chuyển lớp chờ chỉ còn chặn khi người làm KHÔNG huỷ được nó (ngoài quyền lớp nguồn); huỷ được → huỷ cùng lúc (`chay`). */
   const lenhChan = () => (e.lenhCho && !duocChuyenLop(p, e.lenhCho.lop_nguon_id) ? cauLenhCho(e.lenhCho.tuan_bat_dau) : null);
   switch (viec) {
-    case 'tam-dung': return s.status !== 'active' ? (s.status === 'inactive' ? 'Đang tạm dừng' : 'Đã kết thúc học') : lenhChan();
+    case 'tam-dung': return s.status !== 'active' ? (s.status === 'inactive' ? 'Đang tạm dừng' : 'Đã kết thúc học') : null;   // N273 c1: Tạm dừng giữ quyết định chuyển lớp
     case 'ket-thuc': return s.status === 'finished' ? 'Đã kết thúc học' : lenhChan();
     case 'hoan-tac-tam-dung': return s.status === 'inactive' ? null : 'Không còn ở trạng thái tạm dừng';
     case 'luu-tru': return s.status !== 'finished' ? 'Chưa kết thúc học' : s.archived_at ? 'Đã lưu trữ' : null;
@@ -136,7 +137,7 @@ export function xemTruoc(p: Principal, input: { viec?: unknown; studentIds?: unk
   /* P7: tóm tắt + số Case / PA của Kết thúc học — cùng một hàm với hộp một em. RKC-5b: em có quyết định chuyển lớp chờ (người làm huỷ được) → huỷ cùng lúc. */
   if ((viec === 'tam-dung' || viec === 'ket-thuc') && duoc.length) {
     const tt = tomTatTrangThai(duoc.map((r) => r.studentId), viec === 'ket-thuc');
-    tong.lenhHuy = duoc.filter((r) => em.get(r.studentId)!.lenhCho).length;
+    tong.lenhHuy = viec === 'ket-thuc' ? duoc.filter((r) => em.get(r.studentId)!.lenhCho).length : 0;
     tong.tomTat = [...tt.dong, ...(tong.lenhHuy ? [`Huỷ ${tong.lenhHuy} quyết định chuyển lớp chờ`] : [])];
     if (viec === 'ket-thuc') { tong.caseDong = tt.soCase; tong.paHuy = tt.soPa; }
   }
@@ -195,7 +196,7 @@ export function chay(p: Principal, input: {
   }
   const chiCuaToi = input.chiCuaToi === true;
   /* RKC-5b: Tạm dừng / Kết thúc học em có quyết định chuyển lớp chờ → huỷ quyết định trong giao dịch của em đó; hộp chưa nêu thì hỏi MỘT lần cho cả lô. */
-  const soHuy = viec === 'tam-dung' || viec === 'ket-thuc' ? lamDuoc.filter((id) => em.get(id)!.lenhCho).length : 0;
+  const soHuy = viec === 'ket-thuc' ? lamDuoc.filter((id) => em.get(id)!.lenhCho).length : 0;
   if (soHuy && input.huyLenh !== true) canXacNhan('{n} HV đang có quyết định chuyển lớp chờ — huỷ các quyết định đó rồi lưu?', { n: soHuy }, 'Huỷ quyết định và lưu');
 
   /* RKC-4a: Khôi phục quyết định có tuần bắt đầu đã qua → hỏi MỘT lần cho cả lô (cùng câu `khoiPhucLenh`), đồng ý = dời sang tuần sau. */
@@ -203,6 +204,18 @@ export function chay(p: Principal, input: {
     const homNay = demoToday();
     const qua = lamDuoc.filter((id) => em.get(id)!.lenhHuy?.tuan_bat_dau <= homNay).length;
     if (qua) canXacNhan('{n} quyết định có tuần bắt đầu đã qua — khôi phục với tuần bắt đầu {tuan}?', { n: qua, tuan: tuanLich(mondayOf(addDays(homNay, 7)), homNay) }, 'Khôi phục, dời tuần');
+  }
+  /* N273 c13: Hoàn tác phải mở lại lớp đã kết thúc → hỏi MỘT lần trước vòng lặp; đồng ý thì câu của từng em đi qua (`dongYThem`). */
+  if (viec === 'hoan-tac-tam-dung' || viec === 'hoan-tac-ket-thuc') {
+    const kt = viec === 'hoan-tac-ket-thuc', theoEm = lamDuoc.map((id) => [id, lopMoLaiKhiHoanTac(id, kt)] as const).filter(([, m]) => m.length);
+    const ma = [...new Set(theoEm.flatMap(([, m]) => m))];
+    /* Một em → cùng câu với hộp một em (K6, N275); nhiều em → một câu gộp nêu số HV + lớp. */
+    if (theoEm.length === 1) hoiMoLaiLop(theoEm[0][0], kt, ma);
+    else if (theoEm.length) {
+      canXacNhan(kt ? 'Hoàn tác Kết thúc học của {n} HV? {k} lớp đã kết thúc sẽ mở lại ({x}), HV về học ở lớp cũ.' : 'Hoàn tác Tạm dừng của {n} HV? {k} lớp đã kết thúc sẽ mở lại ({x}), HV về học ở lớp cũ.',
+        { n: theoEm.length, k: ma.length, x: ma.join(', ') }, NUT_MO_LAI_LOP[0], NUT_MO_LAI_LOP[1]);
+      dongYThem(CAU_MO_LAI_LOP[kt ? 'ketThuc' : 'tamDung']);
+    }
   }
   if (viec === 'huy-lenh') {
     /* MỘT lần gọi cho cả lô: mỗi lệnh một giao dịch bên trong, nhưng chuông gom MỘT cái cho mỗi người nhận. */
@@ -218,7 +231,7 @@ export function chay(p: Principal, input: {
         if (viec === 'xoa') { const r = xoaHocVien(p, id, { maXacNhan: e.s.student_code }); kq.ok.push(id); (kq.thungRac ??= []).push(r.thungRacId); continue; }
         tx(() => {
           chanGiaoDichNeuSapHetGio();   // sắp hết giờ → 503 "chưa lưu" cho em này (và các em sau)
-          if ((viec === 'tam-dung' || viec === 'ket-thuc') && e.lenhCho) huyLenh(p, e.lenhCho.id, LY_DO_HUY_THEO_TRANG_THAI);
+          if (viec === 'ket-thuc' && e.lenhCho) huyLenh(p, e.lenhCho.id, LY_DO_HUY_THEO_TRANG_THAI);
           if (viec === 'tam-dung') {
             setStudentStatus(p, id, 'inactive', date ?? demoToday(), lyDo ?? undefined);
             /* N224 ⑦ (bấm nhầm): lô Tạm dừng cùng đường một em (`doiTrangThai`) — chuông GVCN · BPXL (lô không có ô "Tạo việc" → mặc định tắt);

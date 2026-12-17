@@ -1,4 +1,5 @@
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
+import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
 import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
@@ -9,9 +10,9 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
 import { mocKetKhoa, type TienDoMoc } from './schedule.ts';
-import { demChotTheoLop, quyenLenh } from './lenhChuyen.ts';
+import { demChotTheoLop, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
-import { coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
+import { coTheRaLenh, duocChuyenLop, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
 
 /**
@@ -32,6 +33,8 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const rows = conn.prepare(
     `SELECT 'nguon' AS k, l.id AS a, l.huong AS b, l.trang_thai AS c, l.tuan_bat_dau AS d, l.xac_nhan_luc AS e, l.han_gvcn AS f, l.han_gvbm AS g, l.loi AS h
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND NOT ${LENH_BI_THAY_SQL('l')}   -- N255: bỏ quyết định đã có quyết định sau thay
+     UNION ALL SELECT 'td', l.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL   -- N273 c1: HV Tạm dừng giữ quyết định chờ — hạn bàn giao dừng (không tính vào hạn dải)
+       FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.lop_nguon_id = ? AND l.trang_thai = 'cho' AND s.status = 'inactive'
      UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, NULL, NULL, NULL
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id
       WHERE l.lop_dich_id = ? AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ?)) AND ${CO_PHIEU_SQL('l')}   -- N268 ②: không phiếu → không đếm · N269 ⑫: HV đã rời lớp này không còn ở Đã nhận
@@ -60,7 +63,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
      UNION ALL SELECT 'xt', d.khoa, um.full_name, d.nguoi_moi, d.hieu_luc, d.xem_den, NULL, NULL, NULL
        FROM doi_phan_cong d JOIN users um ON um.id = d.nguoi_moi WHERE d.class_id = ? AND d.nguoi_cu = ? AND d.trang_thai = 'da_ap' AND d.xem_den IS NOT NULL
      UNION ALL SELECT 'kqdr', COUNT(DISTINCT substr(e.started_at, 1, 10)), NULL, NULL, NULL, NULL, NULL, NULL, NULL ${EM_KQDR_FT_SQL}`,
-  ).all(classId, classId, addDays(homNay, -14), classId, classId, classId, classId, classId, classId, classId, addDays(homNay, -14), classId, addDays(homNay, -14), classId, classId, classId, p.userId,
+  ).all(classId, classId, classId, addDays(homNay, -14), classId, classId, classId, classId, classId, classId, classId, addDays(homNay, -14), classId, addDays(homNay, -14), classId, classId, classId, p.userId,
     classId, addDays(homNay, -KQDR_HIEN_NGAY)) as any[];
   const min = (xs: (string | null)[]) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
 
@@ -69,8 +72,10 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   /* BAN-GIAO-DOT (chủ SP 26/11; PTA rà #2249): dải "a/b đã xác nhận" = các đợt (tuần chuyển) còn em chờ; hết chờ → đợt mới nhất — cùng hàm với panel và Công việc. */
   const nguon = dotBanGiao(nguonHet);
   const chuaXn = nguon.filter((r) => !r.e);
+  const tamDung = new Set(rows.filter((r) => r.k === 'td').map((r) => r.a as number));
+  const chuaXnChay = chuaXn.filter((r) => !tamDung.has(r.id));   // hạn đang chạy (HV Tạm dừng: mọi hạn dừng)
   const coGvcn = (rows.find((r) => r.k === 'gvcn')?.a ?? 0) > 0;
-  const hanGvcn = min(chuaXn.map((r) => r.f));
+  const hanGvcn = min(chuaXnChay.map((r) => r.f));
   const qlThay = ra && (!coGvcn || (!!hanGvcn && homNay > hanGvcn));
   const banGiao = nguon.length && (chuaXn.length || nguon.some((r) => r.c === 'cho'))
     ? { daXacNhan: nguon.length - chuaXn.length, tong: nguon.length, hanGvcn } : null;
@@ -101,7 +106,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
       const can = nguon.filter((r) => hoc(r.a, m) && !cung.get(r.a)?.mon.has(m));
       return {
         mon: m, monNgan: tenMonNgan(o.ct, m), daGhi: can.filter((r) => daGhi.get(m)?.has(r.a)).length, tong: can.length,
-        han: min(chuaXn.filter((r) => hoc(r.a, m) && !daGhi.get(m)?.has(r.a) && !cung.get(r.a)?.mon.has(m)).map((r) => r.g)),
+        han: min(chuaXnChay.filter((r) => hoc(r.a, m) && !daGhi.get(m)?.has(r.a) && !cung.get(r.a)?.mon.has(m)).map((r) => r.g)),
       };
     }).filter((x) => x.tong > 0)
     : []);
@@ -177,6 +182,9 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   const l = conn.prepare(
     `SELECT l.*, n.code AS nguon, n.programme_code AS ct, d.code AS dich, d.programme_code AS ct_dich, u.full_name AS ra, xn.full_name AS xn_ten,
             (SELECT GROUP_CONCAT(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS mon_da_ghi, ${MDK_SQL('l')} AS mdk,
+            (SELECT status FROM students WHERE id = l.student_id) AS hv_status,
+            (SELECT g.id FROM ghi_dao g WHERE l.trang_thai = 'da_chuyen' AND g.loai = 'lenh.chuyen_ngay' AND g.bang = 'students' AND g.doi_tuong_id = l.student_id
+              AND g.dao_luc IS NULL AND g.luc >= l.thi_hanh_luc ORDER BY g.id DESC LIMIT 1) AS dao,
             (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core)) FROM teacher_assignments ta
               WHERE ta.status = 'active' AND ta.class_id IN (l.lop_nguon_id, l.lop_dich_id)) AS pc_json
        FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id LEFT JOIN classes d ON d.id = l.lop_dich_id
@@ -207,16 +215,22 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   /* VH3: nút Huỷ theo đúng quyền máy chủ `huyLenh` (lệnh cuối khoá do Head ra — CX không huỷ được, trước hiện nút rồi 403). */
   if (ra && l.trang_thai === 'cho' && quyenLenh(p, l)) nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
   if (phieu && (l.xac_nhan_luc || l.trang_thai === 'da_chuyen')) nut.push('doc-ban-giao');   // ai xem được hồ sơ thì đọc được phiếu đã xác nhận / đã chuyển (Q15)
+  /* N273 c13: lệnh "Chuyển ngay" còn bản ghi Hoàn tác → nút cho người chuyển lớp được (cùng cổng `hoanTacChuyenNgay`); lệnh theo tuần không có bản ghi → không nút. */
+  /* Chỉ khi còn đảo được (`daoDuoc`: mọi dòng còn đúng "sau") — bản chép thật 17/12: 8/8 lần chuyển ngay > 1 tuần đã có thay đổi sau, nút sẽ luôn báo lỗi. */
+  const dao = l.dao && duocChuyenLop(p, l.lop_nguon_id) && !khoaLenhNguoiKhac(p, l)
+    && daoDuoc(db().prepare('SELECT * FROM ghi_dao WHERE id = ?').get(l.dao) as BanGhiDao | null) ? l.dao as number : null;
+  if (dao) nut.push('hoan-tac-chuyen');
   return {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },
     lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.ra ?? null, ngayRaLenh: l.ngay_ra_lenh,
-    banGiao: phieu ? {
-      soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
+    banGiao: phieu ? {   // N273 c1: HV Tạm dừng — mọi hạn dừng (hạn GVCN không hiện)
+      soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
       ngayXacNhan: l.xac_nhan_luc ?? null, thay: !!l.xac_nhan_thay,
     } : null,
     loi: ra ? l.loi ?? null : null,   // "Chưa chuyển được: …" chỉ cho Quản lý
     nut,
     mon: monToi ? { ma: monToi, ngan: monToiDs.map((m) => tenMonNgan(l.ct, m)).join(' · ') } : null,
+    ...(dao ? { dao } : {}),
   };
 }
 

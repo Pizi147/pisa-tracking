@@ -40,7 +40,7 @@ export async function runPrLuuTruDongTests(t: any) {
       .run(em.id, P.admin.userId, now, TODAY).lastInsertRowid),
   });
   const trangThai = (v: ReturnType<typeof taoViec>) => [
-    get('SELECT status FROM sos_cases WHERE id = ?', em.ca).status,
+    get('SELECT status FROM sos_cases WHERE id = ?', em.ca)?.status ?? 'rac',   // N273 c1: Tạm dừng → Case vào Thùng rác
     get('SELECT status FROM sos_coordination_actions WHERE id = ?', v.ph).status,
     get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v.bp).t,
     get('SELECT trang_thai AS t FROM tinh_hinh_hoc_tap WHERE id = ?', v.th).t,
@@ -48,15 +48,14 @@ export async function runPrLuuTruDongTests(t: any) {
   ].join(',');
   const MO = (ca: string) => `${ca},pending,mo,mo,mo`;
 
-  check('LT-1 · Tạm dừng → đóng Case + Phối hợp + Trao đổi với PH + Tình hình + Trả lại; Quay lại học KHÔNG mở lại', () => thu('lt1', () => {
+  check('LT-1 · Tạm dừng → Case vào Thùng rác (N273) + đóng Phối hợp + Trao đổi với PH + Tình hình + Trả lại; Quay lại học: Case tự về (N276), việc khác KHÔNG mở lại', () => thu('lt1', () => {
     const v = taoViec();
     const ca0 = get('SELECT status FROM sos_cases WHERE id = ?', em.ca).status;
     assert(trangThai(v) === MO(ca0), `tiền đề: ${trangThai(v)}`);
     studentsSvc.setStudentStatus(P.admin, em.id, 'inactive', TODAY, 'Tạm nghỉ');
-    assert(trangThai(v) === 'done,removed,bo,rut,rut', `Tạm dừng: ${trangThai(v)}`);
-    assert(get('SELECT system_close_reason AS r FROM sos_cases WHERE id = ?', em.ca).r === 'luu_tru', 'lý do đóng Case');
+    assert(trangThai(v) === 'rac,removed,bo,rut,rut', `Tạm dừng: ${trangThai(v)}`);
     studentsSvc.setStudentStatus(P.admin, em.id, 'active', TODAY, 'Đi học lại');
-    assert(trangThai(v) === 'done,removed,bo,rut,rut', `Quay lại học mở lại: ${trangThai(v)}`);
+    assert(trangThai(v) === `${ca0},removed,bo,rut,rut`, `Quay lại học: Case về, việc khác giữ đóng: ${trangThai(v)}`);
   }));
 
   check('LT-2 · Hoàn tác Tạm dừng / Hoàn tác Kết thúc học trả đúng việc đã đóng', () => {
@@ -89,7 +88,7 @@ export async function runPrLuuTruDongTests(t: any) {
     const v = taoViec();
     const truoc = trangThai(v);
     luat.apDungBaoLuuCaLop(P.admin, { fromClassId: em.lop, ngay: TODAY, dongs: [{ sid: em.id, lyDo: 'Bảo lưu' }] });
-    assert(get('SELECT archived_at AS a FROM students WHERE id = ?', em.id).a === TODAY && trangThai(v) === 'done,removed,bo,rut,rut', `Tạm dừng cả lớp: ${trangThai(v)}`);
+    assert(get('SELECT archived_at AS a FROM students WHERE id = ?', em.id).a === TODAY && trangThai(v) === 'rac,removed,bo,rut,rut', `Tạm dừng cả lớp: ${trangThai(v)}`);
     studentsSvc.hoanTacTamDung(P.admin, em.id);
     assert(trangThai(v) === truoc && !get('SELECT archived_at AS a FROM students WHERE id = ?', em.id).a, `Hoàn tác: ${trangThai(v)} ≠ ${truoc}`);
   }));
@@ -100,7 +99,8 @@ export async function runPrLuuTruDongTests(t: any) {
     conn.prepare(`UPDATE sos_cases SET status = 'open', system_close_reason = NULL WHERE id = ?`).run(em.ca);
     const v = taoViec();
     const truoc = trangThai(v);
-    assert(mig.dongLuuTruCu(conn).em >= 1 && trangThai(v) === 'done,removed,bo,rut,rut', `migrate: ${trangThai(v)}`);
+    /* N273 c1: Case đã vào Thùng rác lúc Tạm dừng → cột đầu là 'rac'; migrate đóng phần còn lại. */
+    assert(mig.dongLuuTruCu(conn).em >= 1 && trangThai(v) === 'rac,removed,bo,rut,rut', `migrate: ${trangThai(v)}`);
     studentsSvc.hoanTacTamDung(P.admin, em.id);
     const sau = trangThai(v).split(',').slice(1).join(',');
     assert(sau === truoc.split(',').slice(1).join(','), `Hoàn tác sau migrate: ${trangThai(v)} ≠ ${truoc}`);

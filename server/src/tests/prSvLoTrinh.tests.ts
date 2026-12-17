@@ -152,24 +152,26 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(JSON.stringify(ngungHocCua('finished', TODAY)) === '{"nhan":"Lưu trữ"}', 'RKC: HV kết thúc + lưu trữ hàng mờ, vẫn sửa điểm');
   }));
 
-  check('SV-4c · "Khi lưu, web sẽ" do máy chủ tính: tạm dừng (Lưu trữ · giữ chỗ · đóng Case) / kết thúc (rời lớp · đóng Case); RKC: lệnh chuyển lớp chờ → dòng "Huỷ quyết định…", lưu = huỷ luôn (API khác: hỏi)', () => thu(() => {
+  check('SV-4c · "Khi lưu, web sẽ" do máy chủ tính: tạm dừng (Lưu trữ · giữ chỗ · Case vào Thùng rác — N273 c1) / kết thúc (rời lớp · đóng Case); RKC: lệnh chuyển lớp chờ → Kết thúc học có dòng "Huỷ quyết định…", lưu = huỷ luôn (API khác: hỏi); Tạm dừng giữ lệnh', () => thu(() => {
     const L = lop(); const { sid, cy } = em(L);
     conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, title, status, created_at, updated_at) VALUES (?,?,'reading','reading','Case P7','open',?,?)`).run(sid, cy, NOW, NOW);
     const td = thv.xemTruocTrangThai(QL, sid, false);
     assert(td.chan === null && td.dong[0] === 'Đưa HV vào Lưu trữ · Tạm dừng' && td.dong.some((x: string) => /Giữ chỗ ở MB P7-\d+ · lộ trình LT1 đứng yên/.test(x))
-      && td.dong.some((x: string) => x === 'Đóng 1 Case'), JSON.stringify(td));
+      && td.dong.some((x: string) => x === 'Bỏ 1 Case vào Thùng rác'), JSON.stringify(td));
     const kt = thv.xemTruocTrangThai(QL, sid, true);
     assert(kt.dong.some((x: string) => /Rời MB P7-\d+ · kết thúc lộ trình LT1/.test(x)) && kt.dong.some((x: string) => /^Đóng 1 Case/.test(x)), JSON.stringify(kt));
     const L2 = lop();
     conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, tao_luc) VALUES (?,?,?,'chuyen_lop','giua-khoa',?,?,?,?)`)
       .run(sid, L, L2, t.addDays(T2, 14), QL.userId, TODAY, NOW);
-    const xt = thv.xemTruocTrangThai(QL, sid, false);
+    const xtd = thv.xemTruocTrangThai(QL, sid, false);
+    assert(xtd.chan === null && !xtd.huyLenh && !xtd.dong.some((x: string) => /^Huỷ quyết định/.test(x)), `N273 c1: Tạm dừng giữ lệnh: ${JSON.stringify(xtd)}`);
+    const xt = thv.xemTruocTrangThai(QL, sid, true);
     assert(xt.chan === null && xt.huyLenh === true && xt.dong.some((x: string) => /^Huỷ quyết định chuyển lớp chờ W\d [A-Z]{3}/.test(x)), JSON.stringify(xt));
-    const hoi = loi(() => thv.doiTrangThai(QL, sid, { status: 'inactive', date: TODAY }));
+    const hoi = loi(() => thv.doiTrangThai(QL, sid, { status: 'finished', date: TODAY, reason: 'Thôi' }));
     assert(hoi?.status === 409 && hoi.details?.canXacNhan, `không cờ huyLenh → hỏi: ${hoi?.status} ${hoi?.message}`);
-    thv.doiTrangThai(QL, sid, { status: 'inactive', date: TODAY, huyLenh: true });
+    thv.doiTrangThai(QL, sid, { status: 'finished', date: TODAY, reason: 'Thôi', huyLenh: true });
     assert(conn.prepare(`SELECT trang_thai FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`).get(sid).trang_thai !== 'cho', 'quyết định phải bị huỷ');
-    assert(conn.prepare('SELECT status FROM students WHERE id = ?').get(sid).status === 'inactive', 'HV phải Tạm dừng');
+    assert(conn.prepare('SELECT status FROM students WHERE id = ?').get(sid).status === 'finished', 'HV phải Kết thúc học');
   }));
 
   check('SV-5a · Quay lại học: lớp cũ còn chạy → một bấm (hết lưu trữ, đang học, mốc resume) + Hoàn tác về Lưu trữ', () => thu(() => {
@@ -215,25 +217,23 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     assert(!tc.cycleId && tc.hocTiep.duoc && tc.loTrinhMoi.duoc, 'kết thúc giữa khoá → hộp hai cách (N224 ⑥: Học lại gộp vào)');
   }));
 
-  check('SV-6 · hàng loạt "tam-dung": 3 HV, 1 HV có lệnh chuyển lớp chờ → RKC-5b: hỏi "huỷ 1 quyết định" rồi lưu cả 3; Hoàn tác hàng loạt trả lại quyết định', () => thu(() => {
+  check('SV-6 · hàng loạt "tam-dung": 3 HV, 1 HV có lệnh chuyển lớp chờ → N273 c1: không hỏi, lưu cả 3, lệnh vẫn chờ; Hoàn tác hàng loạt giữ nguyên lệnh', () => thu(() => {
     const L = lop(); const ds = [em(L), em(L), em(L)];
     const L2 = lop();
     conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, tao_luc) VALUES (?,?,?,'chuyen_lop','giua-khoa',?,?,?,?)`)
       .run(ds[2].sid, L, L2, t.addDays(T2, 14), QL.userId, TODAY, NOW);
     const ids = ds.map((x) => x.sid);
     const xem = hangLoat.xemTruoc(QL, { viec: 'tam-dung', studentIds: ids });
-    assert(xem.tong.duoc === 3 && xem.tong.lenhHuy === 1 && xem.tong.tomTat?.[0] === 'Đưa 3 HV vào Lưu trữ · Tạm dừng'
-      && xem.tong.tomTat?.includes('Huỷ 1 quyết định chuyển lớp chờ'), JSON.stringify(xem.tong));
-    const hoi = loi(() => hangLoat.chay(QL, { viec: 'tam-dung', studentIds: ids, date: TODAY }));
-    assert(hoi?.status === 409 && hoi.details?.canXacNhan && ids.every((id) => hs(id).status === 'active'), `chưa cờ huyLenh → hỏi, chưa lưu HV nào: ${hoi?.status} ${hoi?.message}`);
-    const kq = hangLoat.chay(QL, { viec: 'tam-dung', studentIds: ids, date: TODAY, huyLenh: true });
+    assert(xem.tong.duoc === 3 && xem.tong.lenhHuy === 0 && xem.tong.tomTat?.[0] === 'Đưa 3 HV vào Lưu trữ · Tạm dừng'
+      && !xem.tong.tomTat?.some((x: string) => /quyết định/.test(x)), JSON.stringify(xem.tong));
+    const kq = hangLoat.chay(QL, { viec: 'tam-dung', studentIds: ids, date: TODAY });
     assert(kq.ok.length === 3 && kq.failed.length === 0, JSON.stringify(kq));
     assert(ids.every((id) => hs(id).archived_at === TODAY), 'ba HV vào Lưu trữ');
     const lenh = () => get(`SELECT trang_thai, ly_do_huy FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`, ds[2].sid);
-    assert(lenh().trang_thai === 'huy', `quyết định phải bị huỷ: ${JSON.stringify(lenh())}`);
+    assert(lenh().trang_thai === 'cho', `N273 c1: quyết định giữ nguyên: ${JSON.stringify(lenh())}`);
     const nguoc = hangLoat.chay(QL, { viec: d.VIEC_NGUOC['tam-dung'], studentIds: kq.ok });
     assert(nguoc.ok.length === 3 && ids.every((id) => hs(id).status === 'active' && !hs(id).archived_at), 'Hoàn tác hàng loạt');
-    assert(lenh().trang_thai === 'cho', `Hoàn tác phải trả lại quyết định: ${JSON.stringify(lenh())}`);
+    assert(lenh().trang_thai === 'cho', `Hoàn tác giữ nguyên quyết định: ${JSON.stringify(lenh())}`);
   }));
 
   check('SV-6b · trang Lưu trữ: HV tạm dừng có nhãn "Tạm dừng · Có thể quay lại" + lớp giữ chỗ; HV kết thúc "Kết thúc học"; một cờ Quay lại học', () => thu(() => {
@@ -556,12 +556,12 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
     const lopHn = intake.createClass(P.admin, { code: `${cnKhac.code} P7-${++seq}`, branchId: cnKhac.id, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id;
     assert(loi(() => bt.xemTruocLoTrinhMoi(QL, x.cy, { lopMoiId: lopHn }))?.status === 403, 'lớp chi nhánh khác → 403');
     assert(loi(() => bt.xemTruocLoTrinhMoi(QL, x.cy, { batDau: 'abc' }))?.status === 400, 'tuần sai → 400');
-    /* Case của em đã tạm dừng không tính vào "Đóng n Case" khi tạm dừng cả lô */
+    /* Case của em đã tạm dừng không tính vào "Bỏ n Case vào Thùng rác" khi tạm dừng cả lô */
     const c = emThiXong(lop());
     students.setStudentStatus(QL, c.sid, 'inactive', TODAY);
     const d2 = emThiXong(lop());
     const tt = thv.tomTatTrangThai([c.sid, d2.sid], false);
-    assert(tt.soCase === 1 && tt.dong.includes('Đóng 1 Case'), JSON.stringify(tt));
+    assert(tt.soCase === 1 && tt.dong.includes('Bỏ 1 Case vào Thùng rác'), JSON.stringify(tt));
   }));
 
   // ------------------------------------------------------------------ HOC-TIEP (N51, chủ SP 18/11): hướng thứ ba "Học tiếp"

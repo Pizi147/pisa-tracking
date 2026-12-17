@@ -271,7 +271,7 @@ export const CON_TOI_THIEU_CHUYEN_NGAY_MS = 4_000;
 /** Thi hành ngay các lệnh "Ngay hôm nay" vừa lưu của lớp nguồn (trong tx của `raLenh`). Em không chuyển được → ném lỗi (cuộn lại cả lần lưu). */
 function thiHanhNgay(lopNguonId: number, boiCanh: BoiCanhLenh, homNay: string, sids: readonly number[]): number[] {
   const r = thiHanhMotNhom({ lop_nguon_id: lopNguonId, tuan_bat_dau: homNay, boi_canh: boiCanh }, homNay, sids);
-  const hong = [...r.mat.map((l) => ({ l, msg: 'HV không còn học lớp nguồn' })), ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, msg: x.loi }))];
+  const hong = [...r.mat.map((l) => ({ l, msg: 'HV không còn học lớp nguồn' })), ...r.giu.map((l) => ({ l, msg: 'HV đang tạm dừng' })), ...r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, msg: x.loi }))];
   if (hong.length) {
     const ten = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(hong[0].l.student_id) as any)?.full_name ?? 'Học viên';
     throw loi(400, 'Chưa chuyển được {ten}: {x}', { ten, x: hong[0].msg });
@@ -663,17 +663,20 @@ export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
  * Đọc lại lệnh trong tx (lượt song song đã làm xong → 0 dòng), huỷ lệnh em đã rời lớp nguồn, đánh dấu `da_chuyen` TRƯỚC khi chuyển. Ngày hiệu
  * lực = `tuan_bat_dau` của lệnh (Thứ Hai, hoặc chính hôm nay khi chuyển ngay). Lệnh bị luật từ chối trả về `loiDong` — nơi gọi quyết.
  */
-function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_canh: string }, homNay: string, sids?: readonly number[]): { mat: any[]; con: any[]; loiDong: { id: number; loi: string }[] } {
+function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_canh: string }, homNay: string, sids?: readonly number[]): { mat: any[]; giu: any[]; con: any[]; loiDong: { id: number; loi: string }[] } {
   const conn = db();
+  /* N273 c1: HV tạm dừng ở lớp nguồn (ghi danh `paused`) → lệnh GIỮ chờ (`giu`, thử lại ngày sau), Quay lại học thi hành (`thiHanhLenhKhiQuayLai`). */
   const ds = conn.prepare(
-    `SELECT l.*, e.id AS enr_id FROM lenh_chuyen_lop l
+    `SELECT l.*, e.id AS enr_id, EXISTS (SELECT 1 FROM enrollments p JOIN students s ON s.id = p.student_id WHERE p.student_id = l.student_id
+         AND p.class_id = l.lop_nguon_id AND p.status = 'paused' AND s.status = 'inactive') AS tam_dung FROM lenh_chuyen_lop l
        LEFT JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_nguon_id AND e.status = 'active'
       WHERE l.trang_thai = 'cho' AND l.lop_nguon_id = ? AND l.tuan_bat_dau = ? AND l.boi_canh = ? AND (l.thu_ngay IS NULL OR l.thu_ngay < ?)
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
   ).all(g.lop_nguon_id, g.tuan_bat_dau, g.boi_canh, homNay, ...(sids ? [JSON.stringify(sids)] : [])) as any[];
-  const mat = ds.filter((l) => !l.enr_id), con = ds.filter((l) => l.enr_id);
+  const mat = ds.filter((l) => !l.enr_id && !l.tam_dung), giu = ds.filter((l) => !l.enr_id && l.tam_dung), con = ds.filter((l) => l.enr_id);
   if (mat.length) huyHeThong(mat, 'HV không còn học lớp nguồn lúc thi hành');   // Q8
-  if (!con.length) return { mat, con, loiDong: [] };
+  if (giu.length) conn.prepare(`UPDATE lenh_chuyen_lop SET thu_ngay = ? WHERE id IN (${inHang(giu.map((l) => l.id))})`).run(homNay, ...giu.map((l) => l.id));
+  if (!con.length) return { mat, giu, con, loiDong: [] };
   danhDau(con.map((l) => l.id as number), nowIso());
   const p = loadPrincipal(con[0].nguoi_ra_lenh);   // người ra lệnh = tác giả nhật ký
   const loiDong = g.boi_canh === 'cuoi-khoa' ? thiHanhCuoiKhoa(p, g, con) : thiHanhGiuaKhoa(p, g, con);
@@ -681,7 +684,20 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
     actorUserId: con[0]?.nguoi_ra_lenh ?? null, action: 'lenh_chuyen.thi_hanh', entityType: 'class', entityId: g.lop_nguon_id,
     after: { tuan: g.tuan_bat_dau, boiCanh: g.boi_canh, daChuyen: con.length - loiDong.length, loi: loiDong.length, huy: mat.length },
   });
-  return { mat, con, loiDong };
+  return { mat, giu, con, loiDong };
+}
+
+/**
+ * N273 c1 (chủ SP 18/12): HV tạm dừng vừa Quay lại học (đã về lớp nguồn, trong tx của nơi gọi) mà quyết định chuyển lớp chờ đã tới tuần → thi hành ngay với
+ * ngày = ngày quay lại (HV vào lớp đích). Lỗi luật → lệnh về chờ + cột lỗi + báo người ra lệnh, như lượt quét. Một câu khi không có lệnh tới tuần.
+ */
+export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
+  const l = db().prepare(`SELECT id, lop_nguon_id, boi_canh, tuan_bat_dau FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' AND tuan_bat_dau <= ?`).get(sid, ngay) as any;
+  if (!l) return;
+  db().prepare(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ?, thu_ngay = NULL, loi = NULL, sua_luc = ? WHERE id = ?`).run(ngay, nowIso(), l.id);
+  const r = thiHanhMotNhom({ lop_nguon_id: l.lop_nguon_id, tuan_bat_dau: ngay, boi_canh: l.boi_canh }, ngay, [sid]);
+  if (r.loiDong.length) traVeCho(r.loiDong, ngay);
+  thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
 
 /**

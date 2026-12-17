@@ -78,7 +78,8 @@ export async function runRkcHocVienTests(t: any) {
     check(`RKC5b-1 · ${ten}: quyết định chuyển lớp huỷ cùng lúc được TRẢ LẠI`, () => thu(() => {
       const sid = emCoLenh();
       thv.doiTrangThai(QL, sid, { status, date: TODAY, huyLenh: true });
-      assert(lenhCua(sid) === 'huy', 'quyết định phải huỷ');
+      /* N273 c1: Tạm dừng KHÔNG huỷ quyết định chuyển lớp (chỉ Kết thúc học huỷ). */
+      assert(lenhCua(sid) === (status === 'inactive' ? 'cho' : 'huy'), `quyết định sau ${ten}: ${lenhCua(sid)}`);
       hoanTac(sid);
       assert(get('SELECT status FROM students WHERE id = ?', sid).status === 'active', 'HV phải đang học lại');
       assert(lenhCua(sid) === 'cho', `quyết định phải chờ lại: ${lenhCua(sid)}`);

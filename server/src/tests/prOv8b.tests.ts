@@ -10,6 +10,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const students: any = await import('../students/students.ts');
   const hangLoat: any = await import('../students/hangLoat.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   const cycles: any = await import('../fasttrack/cycles.ts');
   const thiThat: any = await import('../loTrinh/thiThat.ts');
   const profile: any = await import('../students/profile.ts');
@@ -177,7 +178,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-5 · Thôi học HV CUỐI lớp, lớp đã đóng → TVV Hoàn tác → lớp mở lại (không đòi quyền lớp)', () => {
+  check('OV8b-5 · Thôi học HV CUỐI lớp, lớp đã đóng → TVV Hoàn tác → hỏi (N273 c13) → đồng ý → lớp mở lại (không đòi quyền lớp)', () => {
     thu(() => {
       const v = V();
       const homNay = demoToday();
@@ -187,7 +188,9 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       students.setStudentStatus(v.TVV, em.id, 'finished', homNay, 'Thôi');
       /* Lớp hết HV đã đóng (N229: lượt quét `dongLopTrong`) — giả lập đúng kết quả đó (lớp đóng, không còn em học). */
       conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(homNay, em.lop);
-      const r = hangLoat.chay(v.TVV, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] });
+      const hoi = (() => { try { hangLoat.chay(v.TVV, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] }); return null; } catch (e: any) { return e; } })();
+      assert(hoi?.status === 409 && hoi.details?.canXacNhan, `phải hỏi mở lại lớp: ${hoi?.status} ${hoi?.message}`);
+      const r = voiXacNhan(() => hangLoat.chay(v.TVV, { viec: 'hoan-tac-ket-thuc', studentIds: [em.id] }));
       assert(r.ok.includes(em.id), `Hoàn tác: ${JSON.stringify(r)}`);
       assert(one('SELECT status FROM classes WHERE id = ?', em.lop).status === 'active', 'lớp phải mở lại');
     });

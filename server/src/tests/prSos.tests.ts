@@ -550,7 +550,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(d.nhomViecCua('xac_nhan_pa') === 'case-hoc-thuat' && d.LOAI_HAN_CUA_VIEC.xac_nhan_pa === 'xac-minh-sos', 'nhóm / loại hạn');
   });
   /* Lưu trữ (chủ SP 26/11, thay K3-41 cho việc đã đóng): Tạm dừng đóng Case / PA; Quay lại học KHÔNG mở lại. */
-  check('SOS (7) · HV Tạm dừng: Case / PA đóng (không dòng việc, không Báo QL); Quay lại học không mở lại', () => {
+  check('SOS (7) · HV Tạm dừng: Case / PA vào Thùng rác (N273 c1; không dòng việc, không Báo QL); Quay lại học → Case / PA tự về (N276)', () => {
     const { st } = mt2W2('T7b');
     const c = cvL(st); const cS = caseOf(st.id, 'speaking');
     const { iv } = (() => {
@@ -565,10 +565,10 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(!khoa.includes(`ghi_nhan_xet:${c.id}`) && !khoa.includes(`action:${iv.id}`), 'HV Tạm dừng còn dòng việc Case');
     yc.quetYeuCau(TODAY);
     assert(!get(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_nguyen_nhan' AND doi_tuong_id = ? AND trang_thai = 'cho'`, c.id), 'HV Tạm dừng bị Báo QL');
-    assert(get('SELECT status FROM sos_cases WHERE id = ?', c.id).status === 'done' && get('SELECT status FROM case_interventions WHERE id = ?', iv.id).status === 'cancelled', 'Tạm dừng chưa đóng Case / PA');
+    assert(!get('SELECT 1 FROM sos_cases WHERE id = ?', c.id) && !get('SELECT 1 FROM case_interventions WHERE id = ?', iv.id), 'Tạm dừng chưa bỏ Case / PA vào Thùng rác');
     studentsSvc.setStudentStatus(P.admin, st.id, 'active', TODAY, 'Quay lại học');
     const khoa2 = (myworkSvc.myWork(P.admin, { nguoi: 'tat-ca' }).items as any[]).map((i: any) => i.key as string);
-    assert(get('SELECT status FROM sos_cases WHERE id = ?', c.id).status === 'done' && !khoa2.includes(`action:${iv.id}`), 'Quay lại học mở lại Case / PA cũ');
+    assert(!!get('SELECT 1 FROM sos_cases WHERE id = ?', c.id) && !!get('SELECT 1 FROM case_interventions WHERE id = ?', iv.id), `N276: Quay lại học phải khôi phục Case / PA: ${khoa2.length}`);
   });
   check('SOS (7) · Hiệu quả PA: PA huỷ không theo dõi, PA chờ xác nhận, PA hệ thống đóng không vào N; cột Xử lý Tổng hợp theo trạng thái v4 (K1-20, K1-23, K5-55)', () => {
     const { st } = mt2W2('T7c');
