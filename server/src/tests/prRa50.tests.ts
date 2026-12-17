@@ -115,6 +115,10 @@ export async function runPrRa50Tests(t: any) {
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
     assert(/key=\{taiLaiKy != null && \(iv\.cycleNo \?\? 1\) !== taiLaiKy \? `ghi:k\$\{iv\.cycleNo \?\? 1\}` : 'ghi'\}[^\n]*onTaiLai=\{\(\) => setTaiLaiKy\(iv\.cycleNo \?\? 1\)\}/.test(cp), 'form mở lại một lần theo kỳ mới sau Tải lại');
     assert(/setForm\(null\); setTaiLaiKy\(null\);/.test(cp), 'đóng form → về giữ kỳ lúc mở (N03)');
+    /* PR-50b (N270, bấm thử TC-5): PA Tutor ghi nhận xét ở dòng Tutor (không có ô Nhận xét) — "Tải lại" giữ các dòng theo kỳ cũ, Sửa mời "Dùng". */
+    assert(/if \(!sua && coBuoi && buoi\.some\(\(x\) => x\.nhanXet\.trim\(\)\)\) traLaiO\(`\$\{khoaBuoi\}\$\{ky\}`, buoi\); onTaiLai\?\.\(\); \};/.test(w), 'Tải lại: giữ dòng Tutor đang gõ (kỳ cũ)');
+    assert(/useNhapCho<BuoiTutor\[\]>\(`\$\{khoaBuoi\}\$\{pa\.cycleNo \?\? 1\}`\)/.test(w) && /const moiDungBuoi = !!sua && /.test(w), 'Sửa đọc dòng Tutor gõ dở của kỳ đó, chỉ mời ở form Sửa');
+    assert(/\{moiDungBuoi && [^\n]*t\('Chữ bạn gõ dở'\)[^\n]*\n[^\n]*onClick=\{\(\) => \{ setBuoi\(choBuoi!\); boChoBuoi\(\); \}\}>\{t\('Dùng'\)\}/.test(w), 'Dùng đưa dòng Tutor gõ dở vào form');
   });
 
   check('R50-5 · dòng gộp chỉ gồm việc Phương án / Kết quả PA = MỘT đơn vị đếm; dòng gộp khác như cũ', () => {
