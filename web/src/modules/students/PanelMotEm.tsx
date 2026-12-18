@@ -24,6 +24,7 @@ import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { DongDiem } from '../../ui/SoLieu.tsx';
+import { ChuDich, ChuPa, ChuViecTiep } from '../../ui/ChuDich.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const PanelSauThi = lazyHop(() => import('../congViec/PanelSauThi.tsx').then((x) => x.PanelSauThi));
 
@@ -248,14 +249,14 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                           </CanLam>
                         ))}
                         {!viec.length && c.viecTiep && (
-                          <p className="m-0 text-xs text-slate-400">{t('Việc tiếp')}: <span className="text-slate-200">{dich(c.viecTiep.chu)}</span>
+                          <p className="m-0 text-xs text-slate-400">{t('Việc tiếp')}: <span className="text-slate-200"><ChuViecTiep v={c.viecTiep} /></span>
                             {c.viecTiep.quaHan && <> <BadgeHan muc="qua">{t('quá hạn')}</BadgeHan></>}</p>
                         )}
                         {/* Bối cảnh chung (`BoiCanh`, ≤ 3 dòng). */}
                         <BoiCanh dong={[
-                          [t('Nguyên nhân'), <>{c.nguyenNhan ? dich(c.nguyenNhan) : chuChuaNguyenNhan(c)}{c.nhanXet && <span className="block text-slate-400">“{c.nhanXet}”</span>}</>],
+                          [t('Nguyên nhân'), <>{c.nguyenNhan ? dich(c.nguyenNhan) : chuChuaNguyenNhan(c)}{c.nhanXet && <span className="block text-slate-400"><ChuDich ngoac chu={c.nhanXet} nguon={c.nhanXetId != null ? { bang: 'case_issues', id: c.nhanXetId, cot: 'observation' } : null} /></span>}</>],
                           [t('Phương án'), c.pa.length ? c.pa.map((p) => (
-                            <span key={p.id} className="block">{dich(p.ten)}{p.nguoi ? ` · ${p.nguoi}` : ''}{p.choXacNhan ? ` · ${t('chờ xác nhận')}` : p.xong ? ` · ${t('xong')}` : ''}</span>
+                            <span key={p.id} className="block"><ChuPa p={p} />{p.nguoi ? ` · ${p.nguoi}` : ''}{p.choXacNhan ? ` · ${t('chờ xác nhận')}` : p.xong ? ` · ${t('xong')}` : ''}</span>
                           )) : t('Chưa có PA')],
                           [t('Kết quả gần nhất'), c.ketQua ? dich(c.ketQua) : t('Chưa có kết quả')],
                         ]} />

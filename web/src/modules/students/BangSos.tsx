@@ -3,10 +3,10 @@ import { type DeadlineKind, type LienHe, type NhomXuLy } from '@shared/domain/in
 
 /** `GET /hoc-vien-lop?goc=sos` (server/src/classes/hocVienSos.ts → CaseTomTat / DongSos / TrangSos). */
 export type CaseTomTat = {
-  id: number; topic: string | null; kyNang: string | null; nguyenNhan: string | null; nhanXet: string | null;
-  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean }[];
+  id: number; topic: string | null; kyNang: string | null; nguyenNhan: string | null; nhanXet: string | null; nhanXetId: number | null;
+  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean; moTa: string | null }[];
   ketQua: string | null; ketQuaNgay: string | null; nhom: NhomXuLy; trangThai: string;
-  viecTiep: { chu: string; han: string | null; loaiHan: DeadlineKind | null; quaHan: boolean; nguoi: string | null } | null;
+  viecTiep: { chu: string; han: string | null; loaiHan: DeadlineKind | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null } | null;
   attemptId: number | null; attemptNo: number | null; done: boolean;
   /** PR-30: kỹ năng gốc (`caseKn`) · người giữ Case · ngày mở · mã kết quả PA (`OUTCOME_TONE`). */
   category: string | null; ownerName: string | null; moNgay: string | null; ketQuaMa: string | null;

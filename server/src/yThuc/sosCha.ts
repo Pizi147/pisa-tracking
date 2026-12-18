@@ -134,17 +134,20 @@ const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'c
           ORDER BY a2.attempt_no DESC, a2.id DESC LIMIT 1),
       'nn', (SELECT i.taxonomy_code FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       'mt', (SELECT i.observation FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
+      -- N278 ⑥: id dòng Mô tả — nút Dịch (nguồn case_issues/observation) tại khối Case & phương án
+      'mtId', (SELECT i.id FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       'pa', (SELECT iv.kind FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
       'paTt', (SELECT iv.status FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
       'paXn', (SELECT iv.preset = 0 OR iv.confirmed_at IS NOT NULL FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1)))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
 /** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ xác nhận PA · Đang chạy · Xong. */
-export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null; pa: string | null;
+export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
+  /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; pa: string | null;
   trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong';
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
-const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null,
+const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
   pa: x.pa ?? null, truoc: x.truoc ?? null,
   trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
 

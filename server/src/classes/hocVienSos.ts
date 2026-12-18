@@ -20,7 +20,7 @@ import { allProgrammes, programmeByCode } from '../normal/regular.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
-import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
+import { chiTietCaseMo, viecTiepNguoi, type ViecTiepNguoi } from '../cases/caseLop.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
 import { standingFor } from '../students/standing.ts';
@@ -32,12 +32,13 @@ import { fmtBand } from '../../../shared/domain/display.ts';
 export type CaseTomTat = {
   id: number; topic: string | null; kyNang: string | null;
   nguyenNhan: string | null; nhanXet: string | null;
-  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean }[];
+  /** N278 ⑥: id `case_issues` của Mô tả + Nội dung PA người gõ (`moTa`) — nút Dịch tại chỗ ở hồ sơ HV / HV & Lớp. */ nhanXetId: number | null;
+  pa: { id: number; ten: string; nguoi: string | null; choXacNhan: boolean; xong: boolean; moTa: string | null }[];
   /** Kết quả PA gần nhất (tình trạng tới hôm nay) — chữ 5 mức + ngày ghi. */
   ketQua: string | null; ketQuaNgay: string | null;
   nhom: NhomXuLy; trangThai: string;
   /** `nguoi` (UI-HV-LOP, khu d): người làm việc tiếp — người của PA việc đó, việc mức Case thì người giữ Case. */
-  viecTiep: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null } | null;
+  viecTiep: ViecTiepNguoi | null;
   /** Lượt sinh / lặp Case — panel ghép Case với lượt SOS ("MT2"). */
   attemptId: number | null; attemptNo: number | null; done: boolean;
   /** PR-30 (vùng mở rộng Đang SOS, 0 câu — cùng dòng `MappedCase`): kỹ năng gốc (thẻ L R W1 W2 S theo `caseKn`), người giữ Case, ngày mở, mã kết quả PA (màu). */
@@ -58,10 +59,10 @@ export type TrangSos = { phamVi: PhamVi; rows: DongSos[] };
 export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat> {
   const out = new Map<number, CaseTomTat>();
   const ct = chiTietCaseMo(cases);
-  const nhanXet = new Map<number, string>();
+  const nhanXet = new Map<number, { chu: string; id: number }>();
   theoLo(cases.map((c) => c.id), (lo, ph) => {
-    for (const r of db().prepare(`SELECT case_id, observation FROM case_issues WHERE role = 'primary' AND case_id IN (${ph}) ORDER BY id`).all(...lo) as any[]) {
-      if (r.observation && !nhanXet.has(r.case_id)) nhanXet.set(r.case_id, r.observation);
+    for (const r of db().prepare(`SELECT id, case_id, observation FROM case_issues WHERE role = 'primary' AND case_id IN (${ph}) ORDER BY id`).all(...lo) as any[]) {
+      if (r.observation && !nhanXet.has(r.case_id)) nhanXet.set(r.case_id, { chu: r.observation, id: r.id });
     }
   });
   const homNay = demoToday();
@@ -70,8 +71,8 @@ export function tomTatCase(cases: readonly MappedCase[]): Map<number, CaseTomTat
     const x = ct.get(c.id);
     if (!x) continue;
     out.set(c.id, {
-      id: c.id, topic: c.topic, kyNang: c.topicLabel ?? c.categoryLabel, nguyenNhan: c.primaryLabel, nhanXet: nhanXet.get(c.id) ?? null,
-      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, xong: p.xong })),
+      id: c.id, topic: c.topic, kyNang: c.topicLabel ?? c.categoryLabel, nguyenNhan: c.primaryLabel, nhanXet: nhanXet.get(c.id)?.chu ?? null, nhanXetId: nhanXet.get(c.id)?.id ?? null,
+      pa: x.pas.map((p) => ({ id: p.id, ten: tenPaGon(p.ten), nguoi: p.nguoi, choXacNhan: p.choXacNhan, xong: p.xong, moTa: p.moTa })),
       ketQua: c.lastOutcome ? outcomeLabelFor(c.lastOutcome) : null, ketQuaNgay: c.lastOutcomeOn,
       nhom: NHOM_THEO_COT[xl.get(c.id)?.cot ?? 'choDuyet'], trangThai: x.trangThai.chu,
       viecTiep: viecTiepNguoi(x, c.ownerName ?? null, homNay),
