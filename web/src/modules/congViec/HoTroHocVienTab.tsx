@@ -910,7 +910,7 @@ export function HoTroHocVienTab() {
   }, [dsGoc, nguoi, cnLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tenLopLoc = lopLoc ? phang(dsGoc).find((x) => x.classId === lopLoc)?.classCode ?? null : null;
   /* N175 ① (chủ SP 08/12, thay mốc 1400 px / panel mở của v35 L19): hàng lọc gọn ("Lọc · n") CHỈ khi hàng đủ không vừa CHỖ THẬT của khung — đo bằng
-     ResizeObserver: hàng đủ tràn (ô tìm đã co về min 240, các lọc giữ đủ chữ) → gọn, nhớ bề rộng hàng đủ cần; gọn mà khung ≥ bề rộng đó → mở lại. 375 luôn gọn.
+     ResizeObserver: hàng đủ tràn (ô tìm đã co về min 200, các lọc giữ đủ chữ) → gọn, nhớ bề rộng hàng đủ cần; gọn mà khung ≥ bề rộng đó → mở lại. 375 luôn gọn.
      `soLocKhac` = số bộ lọc khác mặc định (mockup `soLoc`; chữ tìm không tính). */
   const [gonDo, setGonDo] = useState(false);
   const gonLoc = hep || gonDo;
@@ -933,12 +933,23 @@ export function HoTroHocVienTab() {
   const [locMo, setLocMo] = useState(false);
   const hopLocRef = useRef<HTMLSpanElement>(null);
   const nutLocRef = useRef<HTMLButtonElement>(null);
-  useBamNgoai(locMo, () => setLocMo(false), hopLocRef);
+  /* N278 ②: `canDu` chỉ đúng cho nội dung lúc đo (vd Của GV có số quá hạn + chip Khẩn) — nội dung hàng đổi thì thử lại dạng đủ trước khi vẽ; vẫn tràn thì
+     lượt đo `xetHang` ngay sau gọn lại, cùng khung hình (không nháy). Hộp Lọc đang mở thì chờ đóng mới thử (không rút hộp khỏi tay người đang chọn). */
+  const noiDungHang = [nguoi, tenGvChon, soGvQuaHan, coChipKhan, soKhan, loc, tab, tt, lopLoc, cnLoc, branchId, coPanel, coTim, dsLopLoc.length > 0].join('|');
+  useLayoutEffect(() => { if (gonDo && !locMo) { canDu.current = 0; setGonDo(false); } }, [noiDungHang, locMo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* N278 ②: "Chọn người" trong hộp Lọc vẽ qua portal (`HopNeo`) — bấm ô Tìm tên / một tên là "trong" hộp theo cây React (V3B-09), không đóng hộp Lọc. */
+  const quaLoc = useBamNgoai(locMo, () => setLocMo(false), hopLocRef);
   useEffect(() => {
     if (!locMo) return undefined;
     /* S9 (audit S8): hộp Lọc mở → focus vào điều khiển đầu tiên; Esc đóng → focus về nút Lọc. */
     hopLocRef.current?.querySelector<HTMLElement>('[role="dialog"] :is(button, input, select, [tabindex]:not([tabindex="-1"])):not([disabled])')?.focus();
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setLocMo(false); nutLocRef.current?.focus(); } };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      /* N278 ②: Esc từng lớp — focus ở hộp con ngoài hộp Lọc (Chọn người, danh sách nổi) thì hộp con tự đóng, lần Esc sau mới đóng hộp Lọc. */
+      const f = document.activeElement;
+      if (f && !hopLocRef.current?.contains(f) && f.closest('[role="dialog"], [data-noi-tren]')) return;
+      e.preventDefault(); e.stopPropagation(); setLocMo(false); nutLocRef.current?.focus();
+    };
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
   }, [locMo]);
@@ -998,10 +1009,11 @@ export function HoTroHocVienTab() {
     : <BranchFilter trongQuyen branchId={branchId} onBranch={(id) => setParam('cn', id ? String(id) : null)} />) : null;   /* N93: chỉ vai > 1 chi nhánh — không tải danh sách chi nhánh khi không cần */
   /* N142 (mockup v34 a2 · b1 · b4 · b5) → v35 L19: ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + đã hoàn thành. */
   const elTim = coTim && (
-    <label className={`cv-tim relative flex-[0_1_420px] max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[240px]'}`}>
+    /* Q6 (chủ SP 18/12 tối, "đơn giản thôi"): ô cố định ~200 px để bộ lọc dàn trải; focus / đang có chữ ~280 px (còn chỗ). Không co dần, không kính lúp. */
+    <label className={`cv-tim relative grow-0 ${go ? 'basis-[280px]' : 'basis-[200px] focus-within:basis-[280px]'} max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[200px]'}`}>
       <span className="sr-only">{t('Tìm HV, mã HV, lớp, tên việc')}</span>
       <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
-      <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, mã HV, lớp, tên việc')}
+      <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, lớp, việc')}
         onKeyDown={(e) => { if (e.key === 'Escape' && go) { e.preventDefault(); setGo(''); } }}
         className="field h-9 w-full pl-8 pr-8 text-[14px] max-sm:h-[46px] [&::-webkit-search-cancel-button]:hidden" />
       {go && <button type="button" aria-label={t('Xoá chữ tìm')} onClick={() => setGo('')}
@@ -1030,14 +1042,14 @@ export function HoTroHocVienTab() {
     setParams(next, { replace: true });
   });
   const hopLoc = (
-    <span ref={hopLocRef} className="relative inline-flex shrink-0 max-sm:static">
+    <span ref={hopLocRef} {...quaLoc} className="relative inline-flex shrink-0 max-sm:static">
       <button ref={nutLocRef} type="button" aria-haspopup="dialog" aria-expanded={locMo} onClick={() => setLocMo(!locMo)}
         className={`btn h-9 gap-1.5 px-3 text-[14px] font-semibold max-sm:h-[46px] ${soLocKhac ? 'border-[color:var(--accent)] text-[color:var(--text)]' : ''}`}>
         {t('Lọc')}{tt !== 'chua' && soLocKhac === 1 ? <><span className="max-sm:hidden"> · <b>{tt === 'da' ? t('Đã hoàn thành') : t('Tất cả')}</b></span><span className="sm:hidden"> · <b className="tabular-nums">1</b></span></> : soLocKhac > 0 && <> · <b className="tabular-nums">{soLocKhac}</b></>}
         <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current text-dim" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
       </button>
       {locMo && (
-        <div role="dialog" aria-label={t('Lọc việc')} className="surface-2 absolute right-0 top-[calc(100%+6px)] z-40 grid w-[360px] gap-2.5 rounded-xl border px-3.5 py-3 shadow-xl max-sm:inset-x-0 max-sm:w-auto max-sm:px-3.5"
+        <div role="dialog" aria-label={t('Lọc việc')} className="surface-2 absolute left-0 top-[calc(100%+6px)] z-40 grid w-[360px] gap-2.5 rounded-xl border px-3.5 py-3 shadow-xl max-sm:inset-x-0 max-sm:w-auto max-sm:px-3.5"
           style={{ borderColor: 'var(--line-strong)' }}>
           {([[t('Phạm vi'), elPhamVi], [laLeadTvv ? t('Người trong đội') : t('GV'), elChonGv], [t('Lớp'), elLop], [t('Trạng thái'), elTt], [t('Khẩn'), elKhan], [dsCn.length > 1 ? t('Chi nhánh') : '', elCn]] as const)   // PR-61 ④: ô Chi nhánh QL đã mang nhãn trong ô — không nhãn lặp trên
             .filter(([, x]) => !!x).map(([nhan, x], i) => (
@@ -1051,8 +1063,8 @@ export function HoTroHocVienTab() {
       )}
     </span>
   );
-  /* N274 (PR-59): "Lưu trữ ›" luôn cạnh Trạng thái — việc xong cũ hơn 30 ngày, mang nhóm / chữ tìm / người đang xem (`duongLuuTru`). */
-  const elLuuTru = elTt && <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Lưu trữ ›')}</Link>;
+  /* N274 (PR-59): "Lưu trữ ›" luôn cạnh Trạng thái, sát mép phải hàng lọc (N278 Q6) — việc xong cũ hơn 30 ngày, mang nhóm / chữ tìm / người đang xem (`duongLuuTru`). */
+  const elLuuTru = elTt && <Link to={duongLuuTru} className="ml-auto inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Lưu trữ ›')}</Link>;
   const hangDk = gonLoc ? <>{elTim}{hopLoc}{elLuuTru}</> : <>{elPhamVi}{elChonGv}{elTim}{elLop}{elKhan}{elCn}{elTt}{elLuuTru}</>;
   /* Số trên ô nhóm = số việc (dòng, cùng đơn vị đầu trang) trong phạm vi đang nhìn — chip Khẩn cấp bật thì theo chip; đỏ khi có quá hạn. */
   const soO = (k: string, b: BadgeTab | null): { so: number | null; do: boolean; mo?: boolean } => {

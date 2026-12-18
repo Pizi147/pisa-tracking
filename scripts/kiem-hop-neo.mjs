@@ -20,5 +20,17 @@ if (!/const m = khungCuonCuaO\(anchor\)/.test(s2)) loi.push(`${f2}: dat() không
 // CRM 29/11 (5): ô chọn có tìm không đóng khi bấm ra chỗ không lấy focus — `ChonNguoi` chỉ đóng theo blur. Phải đi qua `useBamNgoai` như mọi hộp nổi.
 const f3 = 'web/src/ui/PeoplePicker.tsx';
 if (!/useBamNgoai\(open && !manMo,/.test(fs.readFileSync(f3, 'utf8'))) loi.push(`${f3}: ChonNguoi không đóng bằng useBamNgoai — bấm chỗ không lấy focus thì danh sách đứng mãi`);
+// N278 ② (chủ SP 18/12): trang Công việc — hàng lọc kẹt "Lọc · n" và hộp Lọc đóng khi bấm trong "Chọn người" (HopNeo vẽ qua portal).
+const f4 = 'web/src/modules/congViec/HoTroHocVienTab.tsx';
+const s4 = fs.readFileSync(f4, 'utf8');
+// ① `canDu` đo một lần lúc gọn (Của GV + số + Khẩn) rồi kẹt: nội dung hàng đổi thì phải thử lại dạng đủ.
+if (!/useLayoutEffect\(\(\) => \{ if \(gonDo && !locMo\) \{ canDu\.current = 0; setGonDo\(false\); \} \}, \[noiDungHang, locMo\]\)/.test(s4)) loi.push(`${f4}: hàng lọc gọn không thử lại dạng đủ khi nội dung hàng đổi (canDu kẹt)`);
+// ② bấm ô Tìm tên / một tên trong Chọn người (portal) là "trong" hộp Lọc theo cây React — rải giá trị useBamNgoai vào hộp.
+if (!/const quaLoc = useBamNgoai\(locMo,/.test(s4) || !/ref=\{hopLocRef\} \{\.\.\.quaLoc\}/.test(s4)) loi.push(`${f4}: hộp Lọc bỏ onMouseDownCapture của useBamNgoai — bấm trong Chọn người đóng cả hộp Lọc`);
+// ③ Esc từng lớp: focus ở hộp con (dialog / danh sách nổi ngoài hộp Lọc) thì Esc của hộp Lọc nhường.
+if (!/!hopLocRef\.current\?\.contains\(f\) && f\.closest\('\[role="dialog"\], \[data-noi-tren\]'\)\) return;/.test(s4)) loi.push(`${f4}: Esc trong Chọn người đóng luôn hộp Lọc`);
+// ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420; Lưu trữ › sát mép phải.
+if (/flex-\[0_1_420px\]/.test(s4) || !/basis-\[200px\] focus-within:basis-\[280px\]/.test(s4)) loi.push(`${f4}: ô tìm Công việc còn giãn 420 px (Q6: ~200, focus / có chữ ~280)`);
+if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className="ml-auto /.test(s4)) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
 if (loi.length) { console.error(`kiem-hop-neo: ${f}\n - ${loi.join('\n - ')}`); process.exit(1); }
 console.log('kiem-hop-neo: ok');
