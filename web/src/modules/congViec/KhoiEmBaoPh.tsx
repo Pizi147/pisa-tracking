@@ -177,9 +177,9 @@ export function DauEmBaoPh({ e, ten, coThe, bo, nhan, onChan }: { e: EmBaoPh; te
   );
 }
 
-/** ⑧: một nhận xét GV — gập 2 dòng (lớp `lo-nx`), nút Dịch / Xem bản gốc cạnh (nguồn `assessment_scores` + kỹ năng). */
+/** ⑧: một nhận xét GV — gập 2 dòng (lớp `lo-nx`), nút Dịch / Xem bản gốc cạnh (nguồn `assessment_scores_ph` + kỹ năng — PR-67: giọng PH). */
 function DongNhanXet({ x }: { x: NhanXet }) {
-  const d = useDichGop([{ chu: x.chu, nguon: { bang: 'assessment_scores', id: x.attemptId, cot: x.cot, kyNang: x.kyNang } }]);
+  const d = useDichGop([{ chu: x.chu, nguon: { bang: 'assessment_scores_ph', id: x.attemptId, cot: x.cot, kyNang: x.kyNang } }]);
   return <li>{d.co && <span className="lo-dich"><NutDichGop d={d} /></span>}<span className="lo-nx"><b>{x.ten}:</b> <span lang={d.hien ? 'vi' : undefined}>{d.chu(0)}</span></span></li>;
 }
 

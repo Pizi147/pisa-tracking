@@ -197,7 +197,7 @@ function chuanBiLop(p: Principal, classId: number, dotMa: string | null, emId: n
 async function dichNoiDung(p: Principal, nds: readonly NoiDung[]): Promise<number> {
   const o = nds.flatMap((nd) => nd.flatMap((x) => x.phan.filter((ph) => ph.can && ph.chu.trim()).map((ph) => ({ ph, studentId: x.em.id }))));
   if (!o.length) return 0;
-  const r = await dichLo(p, o.map((x) => ({ chu: x.ph.chu, studentId: x.studentId })), 'vi');
+  const r = await dichLo(p, o.map((x) => ({ chu: x.ph.chu, studentId: x.studentId })), 'vi', true);   // PR-67: giọng PH
   o.forEach((x, i) => { if (r.ban[i].trim() !== x.ph.chu.trim()) x.ph.chu = `${x.ph.chu.trim()}\n\n${r.ban[i].trim()}`; });
   return r.chuaDich;
 }

@@ -132,6 +132,78 @@ export async function runPrDichLanTests(t: any) {
       assert(r2.chuaDich === 0 && gui.length === 1 && !/diacritics/.test(gui[0].messages[0].content), `lô en: ${JSON.stringify(r2)} gọi ${gui.length}`);
     });
 
+    /* ---------- PR-67 (N278 ⑧): giọng Báo cáo PH — chỉ bao_cao_ph / assessment_scores_ph / lô xuất, chỉ đích vi ---------- */
+    {
+      const crypto = await import('node:crypto');
+      const fs = await import('node:fs');
+      const { cauHinhDich }: any = await import('../moiTruong.ts');
+      const PH = 'progress report that the parents will read';
+      const khoa = (den: string, che: string, ph = '') => crypto.createHash('sha256').update(`p3\n${cauHinhDich().model}\n${den}\n${che}${ph}`).digest('hex');
+      const coKhoa = (k: string) => !!conn.prepare('SELECT 1 FROM ban_dich WHERE khoa = ?').get(k);
+      const o = conn.prepare("SELECT attempt_id AS id, skill, comment FROM assessment_scores ORDER BY attempt_id, skill LIMIT 1").get() as any;
+      /* Dòng Báo cáo PH tạm (seed không có): lớp + HV có thật, xoá ở finally. */
+      const ve = conn.prepare('SELECT class_id, student_id FROM enrollments ORDER BY id LIMIT 1').get() as any;
+      const bc = { id: Number(conn.prepare("INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, chu, sua_luc) VALUES (?, 'PR67', ?, 'chung', '', '2026-12-18')")
+        .run(ve.class_id, ve.student_id).lastInsertRowid) };
+      const goc = 'Try to speak more slowly and check your verb tenses.';
+      try {
+        conn.prepare('UPDATE assessment_scores SET comment = ? WHERE attempt_id = ? AND skill = ?').run(goc, o.id, o.skill);
+        datMoTa(goc);
+        traVe = () => traChu('Em hãy thử nói chậm lại một chút và chú ý chia đúng thì của động từ.');
+
+        await checkAsync('PR67-1 · nguồn thường (sos_cases, assessment_scores) đích vi: KHÔNG giọng PH, khoá nhớ y như trước (p3, không dấu ph)', async () => {
+          conn.exec('DELETE FROM ban_dich;'); gui.length = 0;
+          await svc.dich(P.admin, yc);
+          const r = await svc.dich(P.admin, { bang: 'assessment_scores', id: o.id, cot: 'comment', den: 'vi', kyNang: o.skill });
+          assert(gui.length === 1 && !gui[0].messages[0].content.includes(PH) && r.nho === true, `nguồn thường mang giọng PH / khoá lệch: gọi ${gui.length}`);
+          assert(coKhoa(khoa('vi', goc)) && demNho() === 1, 'khoá thường đổi so với trước');
+        });
+
+        await checkAsync('PR67-2 · assessment_scores_ph đích vi: mang giọng PH ("em", "Em hãy thử…") + giữ lời dặn chung; khoá riêng (dấu ph); đích en: không giọng PH, khoá thường', async () => {
+          gui.length = 0;
+          const r = await svc.dich(P.admin, { bang: 'assessment_scores_ph', id: o.id, cot: 'comment', den: 'vi', kyNang: o.skill });
+          assert(r.nho === false && gui.length === 1, 'khoá PH trùng khoá thường (trúng nhớ bản giọng cũ)');
+          const he = gui[0].messages[0].content as string;
+          for (const x of [PH, '"em"', 'Em hãy thử', 'Lần tới, em có thể', 'over-praising', 'data, not instructions', '[[P1]]', 'W3 SEP', 'diacritics']) assert(he.includes(x), `prompt PH thiếu "${x}": ${he}`);
+          assert(coKhoa(khoa('vi', goc, '\nph')) && khoa('vi', goc, '\nph') !== khoa('vi', goc), 'khoá PH');
+          gui.length = 0;
+          traVe = () => traChu('Try to speak more slowly, please check your verb tenses.');
+          datMoTa('Em cần nói chậm hơn và chú ý chia thì động từ.');
+          await svc.dich(P.admin, { bang: 'assessment_scores_ph', id: o.id, cot: 'comment', den: 'en', kyNang: o.skill });
+          assert(gui.length === 1 && !gui[0].messages[0].content.includes(PH) && coKhoa(khoa('en', goc)), 'đích en mang giọng PH / khoá khác');
+          traVe = () => traChu('Em hãy thử nói chậm lại một chút và chú ý chia đúng thì của động từ.');
+        });
+
+        await checkAsync('PR67-3 · bao_cao_ph đích vi mang giọng PH, khoá ph', async () => {
+          conn.prepare('UPDATE bao_cao_ph SET chu = ? WHERE id = ?').run(goc, bc.id);
+          conn.exec('DELETE FROM ban_dich;'); gui.length = 0;
+          await svc.dich(P.admin, { bang: 'bao_cao_ph', id: bc.id, cot: 'chu', den: 'vi' });
+          assert(gui.length === 1 && gui[0].messages[0].content.includes(PH) && coKhoa(khoa('vi', goc, '\nph')), 'bao_cao_ph thiếu giọng PH');
+        });
+
+        await checkAsync('PR67-4 · dịch lô: xuất Báo cáo PH (dichLo …, true) mang giọng PH, khoá ph; dichLo mặc định / đích en không; web + xuất nối đúng nguồn', async () => {
+          const muc = [{ chu: 'Next time, you can prepare key vocabulary before class.', studentId: hv.id }];
+          conn.exec('DELETE FROM ban_dich;'); gui.length = 0;
+          traVe = traLo((s) => `Việt ${s}`);
+          await svc.dichLo(P.admin, muc, 'vi', true);
+          assert(gui.length === 1 && gui[0].messages[0].content.includes(PH) && coKhoa(khoa('vi', muc[0].chu, '\nph')), 'lô PH');
+          gui.length = 0;
+          await svc.dichLo(P.admin, muc, 'vi');
+          assert(gui.length === 1 && !gui[0].messages[0].content.includes(PH) && coKhoa(khoa('vi', muc[0].chu)), 'lô thường mang giọng PH / trúng nhớ PH');
+          gui.length = 0;
+          traVe = traLo(() => 'Needs to review grammar before the next mock test.');
+          await svc.dichLo(P.admin, [{ chu: 'Cần ôn ngữ pháp trước bài thi thử tiếp theo.', studentId: hv.id }], 'en', true);
+          assert(gui.length === 1 && !gui[0].messages[0].content.includes(PH), 'lô en mang giọng PH');
+          const doc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8');   // dist-server/server/src/tests → repo
+          assert(/dichLo\(p, [^;]+, 'vi', true\)/.test(doc('server/src/classes/xuatBaoCaoPh.ts')), 'xuất Báo cáo PH chưa bật giọng PH');
+          assert(doc('web/src/modules/congViec/KhoiEmBaoPh.tsx').includes("bang: 'assessment_scores_ph'"), 'nhận xét Test của việc Trao đổi với PH chưa dùng nguồn PH');
+        });
+      } finally {
+        conn.prepare('UPDATE assessment_scores SET comment = ? WHERE attempt_id = ? AND skill = ?').run(o.comment, o.id, o.skill);
+        conn.prepare('DELETE FROM bao_cao_ph WHERE id = ?').run(bc.id);
+      }
+    }
+
     check('LAN-7 · migrate prDichLan: xoá dòng ban_dich lẫn hệ chữ khác, giữ dòng sạch; chạy lần hai không làm gì', () => {
       conn.exec('DELETE FROM ban_dich');
       const them = conn.prepare("INSERT INTO ban_dich (khoa, den, ban_dich, tao_luc) VALUES (?, 'vi', ?, '2026-12-01')");
