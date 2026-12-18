@@ -27,6 +27,7 @@ const CHO_PHEP: Array<[string, string]> = [
   ['server/src/migrate.ts', '-- chính xác thì số này KHÔNG đổi'],
   ['server/src/migrate.ts', '-- MỘT vi phạm gắn NHIỀU biện pháp'],
   ['server/src/migrate.ts', '-- Ví dụ thật phải chạy được'],
+  ['server/src/dich/dich.ts', 'write like "Em hãy thử…"'],   // PR-67: lời dặn mô hình dịch (chủ SP 18/12), không phải chữ trên màn
 ];
 
 function boChuThich(src: string): string {
