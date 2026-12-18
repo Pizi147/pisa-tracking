@@ -362,7 +362,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PR-VAI-a (K1-15, Q15): em cũ mới vào web mà chưa khai bậc Ý thức trước khi dùng web — giữ tới khi khai (PTA 30/11, `tuNgayKhaiBac`). */
   khai_bac: {
     label: 'Xác nhận cấp bậc vi phạm HV cũ',
-    get hint() { return chenHan('HV đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Không có hạn — việc giữ tới khi xác nhận.'); },
+    get hint() { return chenHan('HV đã học ở trung tâm trước khi có web — xác nhận cấp bậc vi phạm đã có để thang tính tiếp đúng. Hạn 7 ngày, tính cả ngày có việc; quá hạn việc vẫn giữ tới khi xác nhận.'); },
   },
   /* PR-VAI-a (K5-11): em BE/ELE lên Fast Track — Quản lý đánh dấu Đạt / Không đạt kỳ vọng đầu ra. */
   /* N22 ② (P9b): tên "Kỳ vọng" (Kết quả đầu ra lớp thường là cột máy ghi ở trang Cuối khoá). Tiêu đề Case "Kỳ vọng đầu ra…" giữ (chống trùng `LIKE`). */
@@ -374,7 +374,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PR-TK → SV-TVV-VIEC (21/10-TVV): TVV của em (không có → QL chi nhánh) nhập kết quả thi thật — KHÔNG hạn. */
   thi_that: {
     label: 'Cập nhật kết quả thi thật',
-    hint: 'HV Fast Track đã qua kỳ thi — nhập điểm L, R, W, S HV báo về hoặc chọn Không thi. Không tính thời gian.',
+    hint: 'HV Fast Track đã qua kỳ thi — nhập điểm L, R, W, S HV báo về hoặc chọn Không thi. Hạn 14 ngày, tính cả ngày thi.',
   },
   /* OV-8a → SV-TVV-VIEC: TVV của em giữ; hạn = muộn hơn của (ngày thi + 7, ngày có kết quả + 7), đỏ không chặn. */
   buoc_tiep: {
@@ -389,7 +389,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PR-LT2b (M-05, T47): Mini Test sau bổ trợ miễn phí — hạn = ngày buổi cuối + 2. */
   mini_test: {
     label: 'Ghi Mini Test',
-    hint: 'HV đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Head được báo.',
+    hint: 'HV đã học bổ trợ miễn phí xong — ghi % và ngày làm Mini Test. Đạt thì Case tự hoàn thành, chưa đạt thì Case vẫn mở.',
   },
 
   /* ---------------------------------------------------- ba nhóm học thuật chính (mục 3.2) */
@@ -447,7 +447,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   ban_giao: {
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn. S3 XM-1: hạn L33 (hanBanGiao = hanChuNhat). */
-    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn Chủ nhật tuần ra quyết định (ra T6–CN thì 3 ngày sau), GVBM và GVCN cùng hạn. Quá hạn thì Head được báo — HV vẫn chuyển đúng tuần.',
+    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn Chủ nhật tuần ra quyết định (ra T6–CN thì 3 ngày sau), GVBM và GVCN cùng hạn. Quá hạn Head thấy ở Tổng quan — HV vẫn chuyển đúng tuần.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',

@@ -28,6 +28,4 @@ export const EN_N70 = {
   /* Hướng dẫn (GV: thẻ khai-bac · Head: thẻ duyet-y-thuc) */
   'Chọn <b>Bậc đã xử lý</b> và ngày hoặc tháng.': 'Pick the <b>Level handled</b> and a date or month.',
   'Sửa bậc đã khai: <b>Sửa cấp bậc</b>, ghi <b>Lý do sửa</b>, <b>Gửi Head duyệt</b>; bậc cũ giữ tới khi Head duyệt.': 'To change a declared level: <b>Edit level</b>, fill <b>Reason for the change</b>, <b>Send to Head</b>; the old level stays until approved.',
-  'GVCN chọn cách khác Nâng 1 bậc, xin thu hồi xử lý, hoặc sửa bậc đã khai.': 'The core teacher picks an action other than Raise 1 level, asks to withdraw an action, or changes a declared level.',
-  'Duyệt: GVCN ghi Đã thực hiện; thu hồi, sửa bậc thì bậc tính lại.': 'Approved: the core teacher records Done; a withdrawal or level change recounts the level.',
 } satisfies Record<string, Dich>;
