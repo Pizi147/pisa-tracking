@@ -24,7 +24,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -214,14 +214,16 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   const mocN91 = (moc.get(KHOA_N91) ?? '9999-12-31').slice(0, 10);
   const mocB = (moc.get(KHOA_QUA_HAN_CHUNG) ?? '9999-12-31').slice(0, 10);
   const mocYt3 = (moc.get(KHOA_YT3) ?? '9999-12-31').slice(0, 10);
+  /* PR-68 (BAOPH-0): bước TVV báo PH chỉ là NGUỒN — việc là `viec_bao_ph` của TVV (mục Trao đổi với PH), không vào Đã hoàn thành của GVCN. */
+  const maPh = maViecCoHan().filter((k) => !laViecTvvBaoPh(k));
   for (const r of conn.prepare(
     `SELECT x.id, x.kind, x.custom_name, x.created_at, x.han_chon, x.pb_moc, ${XONG_PH} AS xong, x.phu_trach_id AS giao, s.full_name AS ten, a.attempt_no AS mt_, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             ${gvLop('l.id', XONG_PH, null)} AS owner, CASE WHEN x.status = 'removed' THEN x.removed_by END AS bam
        FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN assessment_attempts a ON a.id = x.attempt_id
        JOIN classes l ON l.id = ${lopEm('x.student_id', 'a.class_id')}
-      WHERE s.branch_id ${CN_IN} AND (x.status = 'done' AND x.performed_on IS NOT NULL OR x.status = 'removed' AND x.remove_reason_code = 'system_theo_cha') AND x.kind IN (${maViecCoHan().map(() => '?').join(',')})
+      WHERE s.branch_id ${CN_IN} AND (x.status = 'done' AND x.performed_on IS NOT NULL OR x.status = 'removed' AND x.remove_reason_code = 'system_theo_cha') AND x.kind IN (${maPh.map(() => '?').join(',')})
         AND COALESCE(x.han_chon, substr(x.created_at, 1, 10)) BETWEEN date(?, ?) AND ?`,
-  ).all(json, ...maViecCoHan(), c.tu, `-${Math.max(10, hanViecLonNhat() + 5)} day`, c.cuoi) as any[]) {
+  ).all(json, ...maPh, c.tu, `-${Math.max(10, hanViecLonNhat() + 5)} day`, c.cuoi) as any[]) {
     /* CAU-HINH-CASE-SOS: việc có hạn theo bản chụp của dòng (bản gốc: chỉ Meeting CX, 5 ngày → cửa sổ 10 như cũ; Quản trị đặt hạn dài → cửa sổ theo hạn). */
     const cu = String(r.xong).slice(0, 10) < mocN91;
     const cuB = String(r.xong).slice(0, 10) < mocB;
@@ -233,7 +235,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     if (r.giao || r.bam || String(r.xong).slice(0, 10) >= mocYt3) {
       /* N238: một việc con của MỘT em → mở lại cùng panel lúc làm (`phoi_hop_viec`: thẻ của em + Tuyến của lượt; panel đọc lớp `includeDone=1`), không lưới lớp chỉ còn việc đang mở. `hv` null: sổ nghĩa vụ giữ đơn vị (N91-9). */
       them({ ...lopCua(r), hv: null, owner: r.giao ?? r.owner ?? r.bam, han, xong: String(r.xong).slice(0, 10) },
-        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', viecId: r.id, nguoiBam: r.bam ?? null, tieuDe: 'Phối hợp SOS', contextLabel: r.mt_ ? `MT${r.mt_}` : null, href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', viecId: r.id, nguoiBam: r.bam ?? null, tieuDe: `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)} · ${r.ten}`, contextLabel: r.mt_ ? `MT${r.mt_}` : null, href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
       continue;
     }
     them({ ...lopCua(r), hv: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },

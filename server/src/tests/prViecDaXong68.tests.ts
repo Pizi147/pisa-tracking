@@ -57,6 +57,12 @@ export async function runPrViecDaXong68Tests(t: any) {
     const ds = daXong(p);
     const b = ds.find((v) => v.key === `phoi-hop-giao-xong:${buoc}`);
     assert(b && b.xong === TODAY && b.mine !== false && b.nguoiXong === p.fullName, `bước khép theo ở Đã hoàn thành GVCN: ${JSON.stringify(b && { xong: b.xong, mine: b.mine, n: b.nguoiXong })}`);
+    const k = one('SELECT x.kind, x.pb_moc, s.full_name ten FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id WHERE x.id = ?', buoc);
+    assert(b.tieuDe === `${d.tenViec(k.kind, k.pb_moc)} · ${k.ten}`, `tên bước đã xong = tên lúc mở (không "Phối hợp SOS"): ${b.tieuDe}`);
+    /* BAOPH-0: bước TVV báo PH cùng lượt (dòng nguồn) xong — không vào Đã hoàn thành của GVCN (việc là `viec_bao_ph` của TVV). */
+    run(`UPDATE sos_coordination_actions SET kind = 'talk_family', status = 'done', performed_on = ?, performed_by = ?, han_chon = ? WHERE id = (SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND id <> ? LIMIT 1)`, TODAY, P.admin.userId, TODAY, luot, buoc);
+    const tvv = one(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND status = 'done'`, luot)?.id;
+    assert(tvv && !daXong(p).some((v) => new RegExp(`^phoi-hop-(giao-)?xong:${tvv}(:|$)`).test(v.key)), `bước TVV không ở Đã hoàn thành GVCN (${tvv})`);
     const c = ds.find((v) => v.key === `sos_cha:${luot}`);
     assert(c && c.nguoiXong === p.fullName && c.mine !== false, `việc chính ở Đã hoàn thành GVCN: ${JSON.stringify(c && { n: c.nguoiXong, mine: c.mine })}`);
     xoaNho();
