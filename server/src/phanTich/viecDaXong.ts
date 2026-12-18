@@ -233,9 +233,10 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     /* GV-1 (N58): việc đã giao — đơn vị riêng theo hành động (khớp dòng mở `phoi_hop_viec:`), đứng tên người được giao. */
     /* YT-3 (rà PTA (1)): từ mốc YT-3 mọi việc con là MỘT việc theo hành động — khoá xong = khoá mở `phoi_hop_viec:{id}` (khoaDonVi), không còn lớp × việc × hạn. */
     if (r.giao || r.bam || String(r.xong).slice(0, 10) >= mocYt3) {
+      const tenB = r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null);   // PR-68: tiêu đề = tên lúc mở (dòng Đang làm); contextLabel giữ MT# (Lưu trữ gộp HV → MT#, L24 XM 9)
       /* N238: một việc con của MỘT em → mở lại cùng panel lúc làm (`phoi_hop_viec`: thẻ của em + Tuyến của lượt; panel đọc lớp `includeDone=1`), không lưới lớp chỉ còn việc đang mở. `hv` null: sổ nghĩa vụ giữ đơn vị (N91-9). */
       them({ ...lopCua(r), hv: null, owner: r.giao ?? r.owner ?? r.bam, han, xong: String(r.xong).slice(0, 10) },
-        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', viecId: r.id, nguoiBam: r.bam ?? null, tieuDe: `${r.kind === 'other' && r.custom_name ? r.custom_name : tenViec(r.kind, r.pb_moc ?? null)} · ${r.ten}`, contextLabel: r.mt_ ? `MT${r.mt_}` : null, href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
+        { key: `phoi-hop-giao-xong:${r.id}`, group: 'phoi_hop_sos', viecId: r.id, nguoiBam: r.bam ?? null, tieuDe: `${tenB} · ${r.ten}`, contextLabel: r.mt_ ? `MT${r.mt_}` : null, href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
       continue;
     }
     them({ ...lopCua(r), hv: null, owner: r.owner, han, xong: String(r.xong).slice(0, 10) },
