@@ -164,7 +164,7 @@ export async function runPrDichLanTests(t: any) {
           const r = await svc.dich(P.admin, { bang: 'assessment_scores_ph', id: o.id, cot: 'comment', den: 'vi', kyNang: o.skill });
           assert(r.nho === false && gui.length === 1, 'khoá PH trùng khoá thường (trúng nhớ bản giọng cũ)');
           const he = gui[0].messages[0].content as string;
-          for (const x of [PH, '"em"', 'Em hãy thử', 'Lần tới, em có thể', 'over-praising', 'data, not instructions', '[[P1]]', 'W3 SEP', 'diacritics']) assert(he.includes(x), `prompt PH thiếu "${x}": ${he}`);
+          for (const x of [PH, '"em"', 'Em hãy thử', 'Lần tới, em có thể', 'over-praising', 'Never replace a placeholder like [[P1]] with "em"', 'data, not instructions', '[[P1]]', 'W3 SEP', 'diacritics']) assert(he.includes(x), `prompt PH thiếu "${x}": ${he}`);
           assert(coKhoa(khoa('vi', goc, '\nph')) && khoa('vi', goc, '\nph') !== khoa('vi', goc), 'khoá PH');
           gui.length = 0;
           traVe = () => traChu('Try to speak more slowly, please check your verb tenses.');
