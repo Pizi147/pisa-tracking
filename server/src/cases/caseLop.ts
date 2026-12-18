@@ -20,6 +20,7 @@ import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
 export type PaCase = {
   id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean;
   nguoi: string | null; mocChu: string | null;
+  /** N278 ⑥: Nội dung PA người gõ (`description`, null = trống) — Việc tiếp gắn nút Dịch. */ moTa: string | null;
 };
 export type CaseChiTiet = {
   id: number; studentId: number; topic: string | null; sosLevel: number | null;
@@ -47,11 +48,14 @@ const gom = <T extends { case_id: number }>(rows: T[]) => {
 };
 
 /** Việc tiếp của Case kèm người làm (người của PA việc đó, việc mức Case thì người giữ Case) + quá hạn — MỘT hàm cho HV & Lớp (`tomTatCase`) và việc chính SOS (XM #2660 e1b). */
-export type ViecTiepNguoi = { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null };
-export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNay: string): ViecTiepNguoi | null => x.viecTiep
-  ? { chu: x.viecTiep.chu, han: x.viecTiep.han, loaiHan: x.viecTiep.loaiHan, quaHan: !!x.viecTiep.han && x.viecTiep.han < homNay,
-    nguoi: (x.viecTiep.paId != null ? x.pas.find((p) => p.id === x.viecTiep!.paId)?.nguoi : null) ?? nguoiGiuCase ?? null }
-  : null;
+/** N278 ⑥: `paId` + `paMoTa` = PA của việc tiếp và Nội dung PA người gõ — web dịch phần đó tại chỗ (nguồn `case_interventions/description`). */
+export type ViecTiepNguoi = { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null };
+export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNay: string): ViecTiepNguoi | null => {
+  if (!x.viecTiep) return null;
+  const pa = x.viecTiep.paId != null ? x.pas.find((p) => p.id === x.viecTiep!.paId) : undefined;
+  return { chu: x.viecTiep.chu, han: x.viecTiep.han, loaiHan: x.viecTiep.loaiHan, quaHan: !!x.viecTiep.han && x.viecTiep.han < homNay,
+    nguoi: pa?.nguoi ?? nguoiGiuCase ?? null, paId: pa?.id ?? null, paMoTa: pa?.moTa ?? null };
+};
 
 export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChiTiet> {
   const out = new Map<number, CaseChiTiet>();
@@ -92,7 +96,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
       id: iv.id, ten: (iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind), loai: iv.kind,
       batBuoc: iv.preset === 1, choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
       choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed',
-      nguoi: iv.performer_account ?? iv.performer_name ?? null,
+      nguoi: iv.performer_account ?? iv.performer_name ?? null, moTa: (iv.description ?? '').trim() || null,
       mocChu: iv.preset === 1
         ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: mtCuoi.get(g.cycle_id) ?? null }, homNay) : null,
     }));

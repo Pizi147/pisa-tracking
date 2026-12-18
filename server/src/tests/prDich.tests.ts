@@ -75,6 +75,9 @@ export async function runPrDichTests(t: any) {
       ['web/src/modules/yThuc/ChiTietViPham.tsx', ['violations.ten', 'violations.mo_ta']],
       ['web/src/modules/yThuc/BangLan.tsx', ['violations.ten']],
       ['web/src/modules/congViec/PanelBaoPhTvv.tsx', ['discipline_measures.note']],
+      ['web/src/modules/congViec/KhoiCasePa.tsx', ['case_issues.observation']],   // N278 ⑥
+      ['web/src/ui/ChuDich.tsx', ['case_interventions.description']],   // N278 ⑥ ChuViecTiep
+      ['web/src/modules/students/PanelMotEm.tsx', ['case_issues.observation']],   // N278 ⑥ Mô tả Case ở hồ sơ HV
     ];
     for (const [tep, can] of noi) {
       const s = doc(tep);
@@ -82,6 +85,21 @@ export async function runPrDichTests(t: any) {
       for (const x of can) assert(co.has(x), `${tep} thiếu nút Dịch cho ${x}`);
       for (const x of co) { const [b, c] = x.split('.'); assert(svc.NGUON_DICH[b]?.cot.includes(c), `${tep}: ${x} ngoài danh sách máy chủ`); }
     }
+  });
+
+  check('N278 ⑥ ⑦ · nút Dịch / Xem bản gốc chặn cú bấm (chữ trong GiaTriSua không mở ô sửa); khối Case & phương án + Việc tiếp dịch tại chỗ, không cắt chữ', () => {
+    const cd = doc('web/src/ui/ChuDich.tsx');
+    const nut = [...cd.matchAll(/<button type="button" className=\{NUT\}[^>]*onClick=\{([^\n]*)/g)].map((m) => m[1]);
+    assert(nut.length === 2 && nut.every((x) => x.startsWith('(e) => { e.stopPropagation();')), `hai nút Dịch phải gọi e.stopPropagation() trước: ${JSON.stringify(nut)}`);
+    assert(/<GiaTriSua kieu="chu"[^\n]*<ChuDich /.test(doc('web/src/modules/cases/CasePanel.tsx')), 'CasePanel: chữ Mô tả / Nội dung PA vẫn trong GiaTriSua (bấm chữ là sửa, N97)');
+    const k = doc('web/src/modules/congViec/KhoiCasePa.tsx');
+    assert(k.includes("<ChuDich chu={c.moTa} nguon={c.mtId != null ? { bang: 'case_issues', id: c.mtId, cot: 'observation' } : null} />"), 'KhoiCasePa: Mô tả phải dùng ChuDich (case_issues/observation)');
+    assert(k.includes('<ChuViecTiep v={c.viecTiep} />') && !k.includes(".split(': ')"), 'KhoiCasePa: Việc tiếp dùng ChuViecTiep, không cắt chữ');
+    for (const f of ['web/src/modules/students/PanelMotEm.tsx', 'web/src/modules/students/MoRongSos.tsx']) assert(doc(f).includes('<ChuViecTiep v={c.viecTiep} />'), `${f}: Việc tiếp phải dùng ChuViecTiep`);
+    assert(/v\.paId != null && v\.paMoTa \? chu\.indexOf\(v\.paMoTa\) : -1/.test(cd) && cd.includes('if (i < 0) return <>{chu}</>;'), 'ChuViecTiep: tách được thì dịch phần Nội dung PA, không thì chữ như cũ');
+    assert(!doc('web/src/modules/cases/CasePanel.tsx').includes('“<ChuDich ') && cd.includes("{ngoac && '“'}<ChuNhe chu={hienDich ? ban : goc} />{ngoac && '”'}"), 'chữ trích: “ ” bọc chữ trong ChuDich (ngoac), nút Dịch đứng ngoài ngoặc');
+    for (const f of ['web/src/modules/students/PanelMotEm.tsx', 'web/src/modules/students/MoRongSos.tsx']) assert(doc(f).includes('<ChuPa p={p} />'), `${f}: tên PA dùng ChuPa (PA người gõ có nút Dịch)`);
+    assert(cd.includes('p.moTa && p.moTa === p.ten ?'), 'ChuPa: chỉ PA tên = nội dung người gõ mới gắn nguồn dịch');
   });
 
   check('N120-8 · hộp chấm MT: nhận xét đã có hiện dạng CHỮ (bấm mới sửa, như Mô tả N97) + nút Dịch trong hộp; ô không quyền vẫn mở CÙNG hộp ở chế độ chỉ xem', () => {
