@@ -8,6 +8,7 @@
  */
 import { banTaiMoc, type BanPhienBan } from './phienBan.ts';
 import { t, type Khoa } from '../i18n/index.ts';
+import { HAN_KHAI_BAC_NGAY, HAN_KQ_THI_THAT_NGAY } from './quaHan.ts';
 
 export const HAN_MAC_DINH_GOC = {
   /** Chấm Mock / Test lớp thường: thứ `thu` (2 = T2 … 8 = CN) của tuần lệch `tuanLech` so với tuần thi (T19: T4 tuần sau). */
@@ -103,7 +104,8 @@ export function kiemHanMacDinh(v: unknown): { ma: MaHan | null; loi: string } | 
  * HD3-2 (15 mục 8.2): hạn NGOÀI Hạn mặc định (Quản trị chưa sửa được) — MỘT nguồn cho mã tính hạn và chữ Hướng dẫn (mã chèn `{hang:ma}`):
  * Tình hình học tập (GVCN trả lời, tính cả ngày hỏi) · Khai bậc HV cũ (việc tự hết sau n ngày từ khi tạo hồ sơ) · Mini Test (n ngày LỊCH sau ngày Mini Test).
  */
-export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2 } as const;
+/* PR-73: `kq_thi_that` / `han_khai_bac` = mã chèn cho hằng của `quaHan.ts` (`khai_bac` 14 = cửa sổ HV trước mốc, `tuNgayKhaiBac`). */
+export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2, kq_thi_that: HAN_KQ_THI_THAT_NGAY, han_khai_bac: HAN_KHAI_BAC_NGAY } as const;
 /** S3 XM-1 (L33): hạn không đếm ngày — `{hang:chu_nhat}` = `hanChuNhat` (baoPhTvv.ts) thành chữ. */
 const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật tuần quyết định (T6–CN: 3 ngày sau)' };
 const THU_HD: Record<number, Khoa> = { 2: 'thứ Hai', 3: 'thứ Ba', 4: 'thứ Tư', 5: 'thứ Năm', 6: 'thứ Sáu', 7: 'thứ Bảy', 8: 'Chủ nhật' };

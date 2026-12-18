@@ -137,10 +137,11 @@ export async function runPrSvTvvViecTests(t: YThucTestKit) {
     assert(viec(tvv, null, 'bo_sung_ho_so')[0].emIds.includes(dung.sid) && chotNgay(tvv, dung.sid).length === 0, 'HV Tạm dừng: Bổ sung có, Chốt ngày thi không');
   }));
 
-  await checkAsync('SVTV-6 · câu hướng dẫn nhóm "Cập nhật kết quả thi thật" không còn "Hạn 4 tuần"', () => thu(() => {
+  // PR-73: hint ghi đúng hạn đang chạy (HAN_KQ_THI_THAT_NGAY = 14, tính cả ngày thi) — luật cũ "không hạn" đã bỏ.
+  await checkAsync('SVTV-6 · câu hướng dẫn nhóm "Cập nhật kết quả thi thật" không còn "Hạn 4 tuần", ghi hạn 14 ngày', () => thu(() => {
     const tvv = tvvMoi(); const a = moiEm(tvv); thi(a.cy, { exam_date: addDays(TODAY, -3) });
     xoaNho();
     const g = ((myWork(tvv) as any).groups as any[]).find((x) => x.key === 'thi_that');
-    assert(g && !/4 tuần|hạn/i.test(g.hint), 'hint: ' + g?.hint);
+    assert(g && !/4 tuần/i.test(g.hint) && /14 ngày/.test(g.hint), 'hint: ' + g?.hint);
   }));
 }

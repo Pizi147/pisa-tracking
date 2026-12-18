@@ -1,7 +1,6 @@
 /** HD3-3 (15/11) — nội dung Hướng dẫn V3 của TVV + CX (thẻ việc + Trường hợp). Khoá = chữ Việt; `<b>` giữ nguyên chỗ; nhãn đậm = bản Anh trên web. */
 export const EN_HD3_TVV = {
   'Trao đổi với PH bấm lưu lại không ghi đôi.': 'Saving a parent call again never records it twice.',
-  'Bước <b>Bước tiếp</b> mở ngay trong panel.': 'The <b>Next step</b> step opens right in the panel.',
   'Bấm <b>Bổ sung</b> ở dòng: mở lần lượt từng HV.': 'Click <b>Complete</b> on the row: students open one by one.',
   'Bấm <b>Chốt ngày</b> ở dòng.': 'Click <b>Set date</b> on the row.',
   'Bấm <b>Chốt ngày</b>.': 'Click <b>Set date</b>.',
@@ -14,7 +13,6 @@ export const EN_HD3_TVV = {
   'Bấm <b>Sửa điểm</b>; panel ở hồ sơ HV có <b>Hoàn tác</b>.': 'Click <b>Edit score</b>; the panel on the student profile has <b>Undo</b>.',
   'Bấm <b>Sửa</b> ở ô kết quả.': 'Click <b>Edit</b> in the result cell.',
   'Bấm <b>Thử lại</b>; đừng đóng trình duyệt khi còn chưa lưu.': 'Click <b>Retry</b>; do not close the browser while something is unsaved.',
-  'Bấm nút lưu ở chân panel.': 'Click the save button in the panel footer.',
   'CX không có việc của mình; học thuật (điểm, Case, PA) chỉ xem.': 'CX has no tasks of their own; academic items (scores, Cases, PAs) are view only.',
   'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Trao đổi với PH.': 'Cases, scores, conduct, SOS coordination: view only, except recording parent calls.',
   'Chuyển lớp, lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.': 'Class changes, test schedule: Head; scores, Cases: teacher; incidents, coordination: core teacher.',
@@ -29,7 +27,6 @@ export const EN_HD3_TVV = {
   'Có kết quả → Chọn bước tiếp trong {han:buoc_tiep_sau_thi}; thi thật không tự kết thúc lộ trình.': 'With a result → choose the next step within {han:buoc_tiep_sau_thi}; the real exam does not end the pathway.',
   'Có ngày thi, hoặc đã dời sang tháng mới.': 'There is an exam date, or it moved to a new month.',
   'Danh sách chỉ có việc bạn giữ, không làm thay.': 'The list holds only your own tasks, no doing for others.',
-  'HV FT có kết quả thi thật mà chưa chọn bước tiếp.': 'An FT student has a real exam result but no next step yet.',
   'HV FT đã tới tháng Dự kiến thi mà chưa có ngày thi.': 'An FT student reached the expected exam month without an exam date.',
   'HV chuyển lớp': 'Student changes class',
   'HV chưa có TVV / đổi TVV': 'No consultant / consultant change',
@@ -68,7 +65,6 @@ export const EN_HD3_TVV = {
   'Thu hồi có nhờ báo lại → việc mới Trao đổi với PH đã thu hồi.': 'A revoke asking for a new call → a new revoked parent call task.',
   'Tình hình học tập hỏi trước đó → GVCN lớp mới trả lời.': 'Study status asked earlier → the new core teacher replies.',
   'Tạm dừng, kết thúc: HV vào Lưu trữ; Lộ trình mới: Case cũ đóng.': 'Pause or end: the student goes to Archive; New pathway: old Cases close.',
-  'Tạm dừng: bật <b>Có thể quay lại học</b>; ghi chú.': 'Pause: tick <b>May return to study</b>; add a note.',
   'Việc chưa báo thành Đã bỏ, kèm lý do; việc đã báo giữ nguyên, bạn nhận tin.': 'Unreported tasks become Dropped with a reason; reported ones stay and you are notified.',
   'Việc của người khác thì nhờ TVV, GV, GVCN hoặc Head.': 'For others’ tasks, ask the consultant, teacher, core teacher or Head.',
   'Việc theo HV, không theo lớp: dòng ghi lớp HV đang học.': 'Tasks follow the student, not the class: the row shows the current class.',
@@ -80,7 +76,6 @@ export const EN_HD3_TVV = {
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; cần thêm ngày: <b>Gia hạn</b> ở dòng.': '{han:buoc_tiep_sau_thi} from the result date; need more days: <b>Extend</b> on the row.',
   'Điền ô thiếu; đổi Target cần lý do.': 'Fill the missing fields; changing Target needs a reason.',
   'Đã lưu Đã báo PH kèm Nội dung.': 'Saved Parent informed with content.',
-  'Đã chọn một bước tiếp.': 'A next step is chosen.',
   'Đã lưu Đã báo PH.': 'Parent informed is saved.',
   'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.': 'Consultant change: open tasks move to the new consultant, deadlines kept.',
   'Đủ bốn kỹ năng, hoặc đã ghi Không thi.': 'All four skills, or No exam recorded.',
@@ -94,6 +89,5 @@ export const EN_HD3_TVV = {
   '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi ở <b>Sửa hạn</b>.': '{han:bao_ph_vi_pham} counting the day the task starts; change it in <b>Edit deadline</b>.',
   'HV chưa có TVV: Head chi nhánh làm; TVV khác, GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the branch Head does it; other consultants, core teachers and CX can enter it from the profile.',
   'Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.': 'Your list holds only your tasks; another branch consultant’s tasks can be edited from the student profile.',
-  'HV chưa có TVV: Head; TVV khác cùng chi nhánh chọn được ở hồ sơ HV.': 'No consultant: the Head; another branch consultant can choose it on the student profile.',
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; <b>Gia hạn</b> ở dòng.': '{han:buoc_tiep_sau_thi} from the result date; <b>Extend</b> on the row.',
 } as const;
