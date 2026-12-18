@@ -1514,7 +1514,8 @@ const coTheLamMeeting = (p: Principal, v: Viec) =>
 export const LOAI_HOAN_THANH: ReadonlySet<LoaiGiao> = new Set<LoaiGiao>(['bao_ph', 'phoi_hop', 'tinh_hinh', 'meeting', 'nhan_tin', 'da_thuc_hien']);
 const XONG: Partial<Record<LoaiGiao, (r: any) => boolean>> = {
   bao_ph: (r) => r.trang_thai === 'xong', tinh_hinh: (r) => r.trang_thai === 'xong', meeting: (r) => r.trang_thai === 'xong', nhan_tin: (r) => r.trang_thai === 'xong',
-  phoi_hop: (r) => r.status === 'done', da_thuc_hien: (r) => r.status === 'done',
+  /* PR-68 (N278 ①): bước khép theo việc chính (N269 ①) là đã xong — panel hiện Hoàn thành, bấm lại = Mở lại. */
+  phoi_hop: (r) => r.status === 'done' || (r.status === 'removed' && r.remove_reason_code === 'system_theo_cha'), da_thuc_hien: (r) => r.status === 'done',
 };
 export const laXong = (v: Viec): boolean => !!XONG[v.loai]?.(v.row);
 /** XM-2 N142: khoá sổ nghĩa vụ (`viecDaXong`) của việc có nút Hoàn thành — tra người phụ trách lúc xong (`viec_xong_nguoi`). */

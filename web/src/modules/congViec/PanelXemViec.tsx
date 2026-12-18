@@ -1,15 +1,12 @@
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { KhoiGiaoViec, dongLichSuGiao, useHn, type KhoiGv } from './KhoiGiaoViec.tsx';
+import { KhoiGiaoViec, type KhoiGv } from './KhoiGiaoViec.tsx';
+import { BlNhatKy } from './KhungViecChung.tsx';
 import { MucViecCon, TuyenViec, laBuocCua } from './MucViecCon.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
-import { lucVn } from './gioVn.ts';
-
-import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** N152: khoá dòng `xem_viec:{tuyến loai:khoa}|{việc loai:id}` (`moBuocChung`) → đường đọc chỉ xem qua tuyến. */
 export const duongXemViec = (key: string): string => {
   const [tuyen, viec] = key.slice('xem_viec:'.length).split('|');
@@ -22,8 +19,6 @@ export const duongXemViec = (key: string): string => {
  */
 export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void }) {
   const { data: g, error, reload } = useApi<KhoiGv>(duongXemViec(it.key), [it.key]);
-  const hn = useHn();
-  const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
   const ai = g?.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
   return (
     <KhungPanel tieuDe={dich(it.tieuDe || g?.tieuDe || '')} dau={{ ...dauTuViec(it), han: null }} onDong={onDong}
@@ -34,10 +29,8 @@ export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void 
               việc, máy chủ gửi kèm) — chỉ khác: máy chủ tắt mọi cờ làm / sửa. */}
           <KhoiGiaoViec g={g} dat={() => {}} reload={reload} tenHv={it.studentName || undefined} moTaMacDinh={g.loai === 'phoi_hop' ? `${g.tieuDe}.` : undefined} />
           {g.tuyen ? <TuyenViec g={g} tuyen={g.tuyen} anCha dang={laBuocCua(g)} /> : <MucViecCon g={g} onDoi={reload} />}
-          <BinhLuanViec loai={g.loai} id={g.id} />
-          {lichSu.length > 0 && <LichSuGap menu muc so={lichSu.length} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-            <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-          </LichSuGap>}
+          {/* PR-68 (N251): cùng tầng cuối khung chung — Bình luận + Nhật ký (`BlNhatKy`), không bản chép riêng. */}
+          <BlNhatKy g={g} />
         </>}
       </div>
     </KhungPanel>
