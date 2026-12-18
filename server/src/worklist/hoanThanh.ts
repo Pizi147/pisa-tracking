@@ -13,7 +13,6 @@ import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec,
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
-import { chuaThucHien, daThucHien } from '../yThuc/xuLy.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
 import { baoSuaCha, chaSua, suaMoTaCha } from '../yThuc/sosCha.ts';
 import { baoSuaVh, ketQuaVh, vhDaXong } from './mgmttasks.ts';
@@ -70,16 +69,14 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     else if (loai === 'phoi_hop') { if (!(body.nhanh === true && hoanTacMoTheoCha(p, id))) confirmCoordination(p, id, { performedOn: homNay, note: chu }); }   // PR-68: Hoàn tác Mở lại bước "theo việc chính" → về như cũ
     else if (loai === 'tinh_hinh') traLoiTinhHinh(p, id, { traLoi: chu });
     else if (loai === 'meeting') xongPhanMeeting(p, id, chu ? { ketQua: chu } : {}, { traVe: false });
-    else if (loai === 'nhan_tin') xacNhanNhanTin(p, id, { traVe: false });
-    else daThucHien(p, id, { performedOn: homNay, note: chu });
+    else xacNhanNhanTin(p, id, { traVe: false });
     if (body.nhanh === true) thuSuaXong(v, p, 'mở lại');   // N273 (Việc để sau PR-52): Hoàn tác "Mở lại" trên toast → rút "mở lại" khỏi chuông
   } else doiHan = tx(() => {
     if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
     else if (loai === 'phoi_hop') moLaiCoordination(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
-    else if (loai === 'nhan_tin') moLaiNhanTin(p, id, { traVe: false });
-    else chuaThucHien(p, id, { traVe: false });
+    else moLaiNhanTin(p, id, { traVe: false });
     /* Chủ SP 09/12 trưa: bỏ hoàn thành = về đang làm — hạn đã qua → hôm nay + 3; chuông người theo dõi + người giữ việc. */
     if (body.nhanh === true) return false;   // PR-10: Hoàn tác nhanh — không dời hạn, không chuông
     const doi = hanKhiBoXong(p, v);

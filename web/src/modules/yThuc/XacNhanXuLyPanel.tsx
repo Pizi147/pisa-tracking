@@ -33,7 +33,6 @@ import { lucVn } from '../congViec/gioVn.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
-import { DaThucHienPanel } from './DaThucHienPanel.tsx';
 import { XemXuLyPanel } from './XemXuLyPanel.tsx';
 
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
@@ -46,11 +45,9 @@ function quaHeadDuyet(tuyen: Tuyen | null | undefined, soNgay: number): Tuyen | 
   if (!tuyen || i < 0) return tuyen;
   const head: BuocTuyen = { khoa: 'duyet-du-kien', ten: t('Head duyệt'), trangThai: 'cho', chiTiet: t('{n} ngày sau khi gửi', { n: soNgay }), nguoi: tuyen.head ?? t('Head chi nhánh'), laToi: false,
     ngay: null, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false };
-  /* Sau Head duyệt: "Đã thực hiện" (người đang giữ bước Xử lý) và "Trao đổi với PH" chạy cùng lúc — như máy chủ dựng khi đã gửi (mockup v27 T1-375 · T2). */
-  const xl = tuyen.buoc[i];
-  const thucHien: BuocTuyen = { ...head, khoa: 'thuc-hien-du-kien', ten: t('Thực hiện xử lý'), chiTiet: t('sau khi duyệt'), nguoi: xl.nguoi, laToi: xl.laToi, cungLuc: true };
-  const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt'), cungLuc: true } : b));
-  return { ...tuyen, buoc: [...tuyen.buoc.slice(0, i + 1), head, thucHien, ...sau], tong: tuyen.tong + 2 };
+  /* N278 ② (PR-70, chủ SP 18/12): Head duyệt = lần xử lý xong — sau đó chỉ còn việc TVV (không "Thực hiện xử lý", không "Cùng lúc"), như máy chủ dựng khi đã gửi. */
+  const sau = tuyen.buoc.slice(i + 1).map((b) => (b.trangThai === 'cho' && !b.cha ? { ...b, chiTiet: t('sau khi duyệt') } : b));
+  return { ...tuyen, buoc: [...tuyen.buoc.slice(0, i + 1), head, ...sau], tong: tuyen.tong + 1 };
 }
 
 /** N158: vi phạm thuộc cụm "Chờ xử lý" (chưa xử lý, chưa vào Lịch sử, không Dừng). */
@@ -179,9 +176,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   if (d.lanDangDi && !daLuu) {
     const di = d.lanDangDi;
     const dongDi = () => void dong();
-    return di.status === 'da_duyet'
-      ? <DaThucHienPanel measureId={di.id} dau={dauTai} onClose={dongDi} onDone={onDone} onTiep={onTiep} goiGop={tickThem} />
-      : <XemXuLyPanel measureId={di.id} onClose={dongDi} onDone={onDone} goiGop={tickThem} />;
+    return <XemXuLyPanel measureId={di.id} onClose={dongDi} onDone={onDone} goiGop={tickThem} />;
   }
   /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong (chờ duyệt / đã duyệt thì nhánh `lanDangDi` trên mở lần đó). */
   if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} />;

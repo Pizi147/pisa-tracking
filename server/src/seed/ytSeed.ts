@@ -49,7 +49,7 @@ export function buildYtDemo(conn: any): KetQuaYt {
   const b = lanMo.find((x) => x.student_id !== a?.student_id);
   if (b) traLaiLan = traLai(loadPrincipal(b.tvv), { measureId: b.id, lyDo: 'PH báo HV đã nộp bù đủ bài, nhờ GVCN xem lại lần xử lý.' }).id;
 
-  /* ③ Head duyệt đề xuất Ý thức đang chờ (→ Thực hiện xử lý của GVCN), rồi GVCN gửi một "Không nâng" mới (→ thẻ Head). */
+  /* ③ Head duyệt đề xuất Ý thức đang chờ (N278 ②: xong ngay → việc TVV), rồi GVCN gửi một "Không nâng" mới (→ thẻ Head). */
   const head = id('Nguyễn Khánh Vy')!;
   let thucHien: number | null = null;
   const cho = one(`SELECT id, doi_tuong_id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND trang_thai = 'cho' AND chi_nhanh_id = ? ORDER BY id LIMIT 1`, mb);

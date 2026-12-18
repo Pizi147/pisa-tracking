@@ -87,7 +87,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     yc.duyetYeuCau(ql, theYc(mid).id);
     const v = viecCuaXl(mid);
     assert(v.length === 1 && v[0].trang_thai === 'mo', 'duyệt → việc TVV');
-    assert(hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status === 'da_duyet', 'chờ Đã thực hiện');
+    assert(hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status === 'done', 'N278 ②: duyệt = xong');
   }));
 
   await checkAsync('TH-4 · Quá hạn 5 ngày QL chưa duyệt → tự chốt theo GVCN (tu_dong), sinh việc TVV một lần; quét lại không sinh thêm', () => thu(() => {
@@ -99,7 +99,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(xu.quetYThucHetHan(conn, addDays(han, 1)) >= 1, 'sau hạn: chốt');
     const y = theYc(mid);
     assert(y.trang_thai === 'tu_dong' && /giữ quyết định GVCN/.test(y.ly_do_dong), JSON.stringify(y));
-    assert(viecCuaXl(mid).length === 1 && hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status === 'da_duyet', 'chốt → da_duyet + việc');
+    assert(viecCuaXl(mid).length === 1 && hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status === 'done', 'chốt → xong + việc');
     xu.quetYThucHetHan(conn, addDays(han, 2));
     assert(viecCuaXl(mid).length === 1 && theYc(mid).trang_thai === 'tu_dong', 'quét lại không đổi');
   }));
@@ -264,8 +264,8 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     }
     /* Vi phạm bộ B (mockup v35): dòng chỉ còn nhãn nhỏ (bắt buộc · → Lịch sử · đã trả lại), không NhanViPham trạng thái. */
     assert(!/<NhanViPham|t\('Quá hạn'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'dòng vi phạm còn nhãn Quá hạn');
-    /* N112 / bảng lệch #14: bước sau Head duyệt tên "Thực hiện xử lý" (tuyến dự kiến trong panel + tên loại ngắn ở danh sách). */
-    assert(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx').includes("ten: t('Thực hiện xử lý')") && doc('web/src/modules/congViec/DanhSachViec.tsx').includes("yt_thuc_hien: t('Thực hiện xử lý')"), 'còn tên bước "Đã thực hiện"');
+    /* N278 ② (PR-70): tuyến dự kiến trong panel không còn bước "Thực hiện xử lý" sau Head duyệt (thay N112 / bảng lệch #14). */
+    assert(!doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx').includes("t('Thực hiện xử lý')"), 'còn bước Thực hiện xử lý');
   });
 
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {

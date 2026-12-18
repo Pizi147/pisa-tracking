@@ -149,13 +149,13 @@ export async function runPrRa05Tests(t: any) {
       const k = yt.khoaTinKetQua({ doi_tuong_id: 7 });
       for (const tien of ['yt-da-duyet:', 'yt-meeting-cx:', 'yt-thay-the:']) {
         assert(k.includes(`${tien}7`), `y_thuc thiếu khoá ${tien}`);
-        assert(doc('server/src/yThuc/xuLy.ts').includes(`dedupKey: \`${tien}\${`), `xuLy.ts không còn gửi khoá ${tien} — khoaTinKetQua lệch`);
+        assert(new RegExp(`[\`']${tien.slice(0, -1)}`).test(doc('server/src/yThuc/xuLy.ts')), `xuLy.ts không còn gửi khoá ${tien} — khoaTinKetQua lệch`);   // PR-70: một lời gọi notify chọn khoá ('yt-thay-the' | 'yt-da-duyet')
       }
     }));
 
     check('RA05-7 · chuông + tuyến đúng người: "QT đã duyệt" / "Head đã duyệt" theo vai thật; áp sửa bậc → sua_boi = người gửi; bước Head duyệt = mọi Head chi nhánh', () => {
       const xl = doc('server/src/yThuc/xuLy.ts');
-      assert(!/'Head đã duyệt'\}/.test(xl) && (xl.match(/aiDaDuyet\(boi, /g) ?? []).length === 2, 'hai chuông Ý thức dùng aiDaDuyet');
+      assert(!/'Head đã duyệt'\}/.test(xl) && (xl.match(/aiDaDuyet\(boi, /g) ?? []).length === 1, 'chuông Ý thức (duyệt / thay thế — PR-70 một hàm) dùng aiDaDuyet');
       assert(/suaBoi: yc\.nguoi_xin \?\? null/.test(xl) && /o\.suaBoi \?\? p\.userId/.test(xl), 'áp thẻ sửa bậc: sua_boi = người gửi');
       const tu = doc('server/src/yThuc/tuyen.ts');
       assert((tu.match(/ten: '(Thu hồi · )?Head duyệt', trangThai: 'dang'[^\n]*headDuyet\(t\.cn\)/g) ?? []).length === 3, 'ba bước "Head duyệt" đang chờ dùng headDuyet');

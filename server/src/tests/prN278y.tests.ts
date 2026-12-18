@@ -1,6 +1,6 @@
 /**
  * PR-69 (N278 ④, kế hoạch `docs/superpowers/specs/2026-12-18-crm-ra-soat/ke-hoach.md` 4.1a · 4.1c · 4.4): vi phạm — chip môn một dòng, cột chip theo chip dài nhất ·
- * bước "Đã thực hiện" ĐÃ XONG vẫn mang việc (mở `DaThucHienPanel`) · bước "Xử lý vi phạm" mở khung lần (`xu_ly_xong`) · Mở lại theo quyền N142 + Hoàn tác.
+ * bước "Xử lý vi phạm" mở khung lần (`xu_ly_xong`) · sửa theo quyền N142. PR-70 (N278 ②): bỏ bước "Đã thực hiện" — Head duyệt = xong.
  * Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
   const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
   const gvcn = P.coreTeacher;
   let seq = 0;
-  /** Em mới ở MB FT 101 (TVV = một TVV chi nhánh MB) + WL3 Head đã duyệt + GVCN ghi "Đã thực hiện". */
+  /** Em mới ở MB FT 101 (TVV = một TVV chi nhánh MB) + WL3 Head đã duyệt (= xong, N278 ②). */
   const lanXong = () => {
     seq += 1;
     const ten = `N278y ${seq} ${Math.random().toString(36).slice(2, 6)}`;
@@ -43,7 +43,6 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id);
     yc.duyetYeuCau(P.mbManager, one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`, nhap.id).id);
-    xu.daThucHien(gvcn, nhap.id, { performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã họp PH' });
     xoaNho();
     return { sid, mid: nhap.id as number, tvv: loadPrincipal(tvv) };
   };
@@ -56,18 +55,12 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     return loadPrincipal(P.bcManager.userId);
   };
 
-  check('N278y-1 · 4.1c: bước "Đã thực hiện" ĐÃ XONG mang việc `da_thuc_hien` (trước: null) — GVCN / Head / QT mở panel thường; TVV mở chỉ đọc qua tuyến (`xem`)', thu(() => {
+  check('N278y-1 · PR-70 (N278 ②): Head duyệt WL 3 → lần xử lý xong ngay; tuyến KHÔNG còn bước "Thực hiện xử lý" ở mọi vai; bước TVV trao đổi với PH đang', thu(() => {
     const x = lanXong();
     assert(one('SELECT status FROM discipline_measures WHERE id = ?', x.mid).status === 'done', 'lần xử lý đã xong');
-    for (const [ten, p] of [['GVCN', gvcn], ['Head', P.mbManager], ['QT', P.admin]] as const) {
-      const b = buoc(p, x.mid, 'thuc_hien');
-      assert(b?.trangThai === 'xong' && b.viec?.loai === 'da_thuc_hien' && b.viec.id === x.mid && !b.viec.xem, `${ten}: ${JSON.stringify(b?.viec)}`);
+    for (const [ten, p] of [['GVCN', gvcn], ['Head', P.mbManager], ['QT', P.admin], ['TVV', x.tvv]] as const) {
+      assert(!buoc(p, x.mid, 'thuc_hien') && buoc(p, x.mid, 'bao_ph')?.trangThai === 'dang', `${ten}: ${JSON.stringify(buoc(p, x.mid, 'thuc_hien'))}`);
     }
-    const bt = buoc(x.tvv, x.mid, 'thuc_hien');
-    assert(bt?.viec?.loai === 'da_thuc_hien' && bt.viec.xem === `vi_pham:${x.mid}`, `TVV chỉ xem: ${JSON.stringify(bt?.viec)}`);
-    xoaNho();
-    const r = tuyen.xemViecQuaTuyen(x.tvv, { loai: 'vi_pham', khoa: String(x.mid) }, 'da_thuc_hien', x.mid);
-    assert(r && r.tuyen, 'TVV: đường chỉ xem trả khối + tuyến');
     assert(ma(() => tuyen.dungTuyen(P.cpManager, { loai: 'vi_pham', khoa: String(x.mid) })) === 404, 'Head chi nhánh khác: không thấy tuyến');
   }));
 
@@ -84,30 +77,20 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(/<TuyenViec[^>]*dang=\{\(b\) => b\.khoa === 'xu_ly'\}/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'XuLyDaXong: bước xu_ly = Việc này');
   }));
 
-  check('N278y-3 · 4.4 (N142, Q5): Mở lại "Đã thực hiện" — QT / Head / GĐCN chi nhánh / GVCN được (cờ `coTheSua`), Head chi nhánh khác + GVBM 403, TVV chỉ xem; Hoàn tác ghi lại đúng ngày · người', thu(() => {
+  check('N278y-3 · 4.4 (N142, Q5): Sửa lần xử lý đã xong — QT / Head / GĐCN chi nhánh / GVCN được (cờ `coTheSua`), Head chi nhánh khác + GVBM + TVV không; PR-70 bỏ Mở lại "Đã thực hiện"', thu(() => {
     const x = lanXong();
     const gd = gdcnMb();
     for (const [ten, p] of [['QT', P.admin], ['Head', P.mbManager], ['GĐCN', gd], ['GVCN', gvcn]] as const) {
       xoaNho();
-      assert(xu.xemXuLy(p, x.mid).coTheSua === true, `${ten}: thấy Kết quả (Mở lại)`);
+      assert(xu.xemXuLy(p, x.mid).coTheSua === true, `${ten}: sửa được`);
     }
     xoaNho();
     assert(xu.xemXuLy(x.tvv, x.mid).coTheSua === false, 'TVV: chỉ xem');
-    assert(ma(() => xu.chuaThucHien(P.cpManager, x.mid)) === 403 && ma(() => xu.chuaThucHien(P.subjectTeacher, x.mid)) === 403 && ma(() => xu.chuaThucHien(x.tvv, x.mid)) === 403, 'ngoài phạm vi 403');
-    const cu = one('SELECT performed_on, performer_name FROM discipline_measures WHERE id = ?', x.mid);
-    for (const p of [P.admin, P.mbManager, gd, gvcn]) {
-      xoaNho();
-      xu.chuaThucHien(p, x.mid);
-      assert(one('SELECT status FROM discipline_measures WHERE id = ?', x.mid).status === 'da_duyet', 'mở lại → chờ thực hiện');
-      assert(buoc(p, x.mid, 'thuc_hien')?.trangThai === 'dang', 'Tuyến: bước về đang làm');
-      /* Hoàn tác (web `DaThucHienPanel.veChua`): ghi lại "Đã thực hiện" bằng ngày · người cũ, ghi chú giữ. */
-      xoaNho();
-      xu.daThucHien(p, x.mid, { performedOn: cu.performed_on, performerName: cu.performer_name, phDu: false });
-      const m = one('SELECT status, performed_on, performer_name, note FROM discipline_measures WHERE id = ?', x.mid);
-      assert(m.status === 'done' && m.performed_on === cu.performed_on && m.performer_name === cu.performer_name && m.note.includes('Đã họp PH'), JSON.stringify(m));
+    for (const [ten, p] of [['Head CN khác', P.cpManager], ['GVBM', P.subjectTeacher], ['TVV', x.tvv]] as const) {
+      const m = ma(() => xu.suaXuLy(p, x.mid, { note: 'Thử sửa ngoài phạm vi quyền' }));
+      assert(m === 403 || m === 404, `${ten}: ${m}`);
     }
-    const w = doc('web/src/modules/yThuc/DaThucHienPanel.tsx');
-    assert(/toast\.hoanTac\(t\('Đã đưa về Chưa thực hiện'\)/.test(w) && /da-thuc-hien`, \{ performedOn: cu\.ngay, \.\.\.nguoiThanhPayload\(cu\.nguoi\), phDu: false \}/.test(w), 'web: Mở lại có Hoàn tác');
+    assert(!fs.existsSync(path.join(REPO, 'web/src/modules/yThuc/DaThucHienPanel.tsx')), 'đã gỡ DaThucHienPanel');
   }));
 
   check('N278y-4 · K18: tuyến vi phạm — số câu SQL như cũ (trường thêm trong tuyến đã dựng); 1 lần hay 3 lần cùng số câu', thu(() => {

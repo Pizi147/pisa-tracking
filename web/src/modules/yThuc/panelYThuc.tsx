@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
-import { DaThucHienPanel } from './DaThucHienPanel.tsx';
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import type { ViolationDetail } from './ChiTietViPham.tsx';
@@ -19,13 +18,12 @@ export type PanelYThuc =
   /** `tick`: vi phạm chọn thêm (mở từ dòng Đã xem — rà 11/11 G3-6). */
   | { loai: 'xu-ly'; studentId: number; cheDo?: 'xu-ly' | 'de-xuat'; tick?: number[] }
   | { loai: 'khai'; studentId: number; sua?: boolean }
-  | { loai: 'da-thuc-hien'; id: number }
   | { loai: 'xem'; id: number }
   | null;
 
 /**
  * MỘT PANEL MỘT LÚC (PR-YT4) — `RecordViolationPanel` (+ Vi phạm / Nhắc nhở / Sửa) · `XacNhanXuLyPanel` (Xác nhận xử lý + Đề xuất QL duyệt) ·
- * `KhaiBacPanel` · `DaThucHienPanel` · `XemXuLyPanel` (chỉ đọc). Xoá vi phạm: xoá thẳng + Hoàn tác (`xoaViPham`, B1-10).
+ * `KhaiBacPanel` · `XemXuLyPanel` (chỉ đọc). Xoá vi phạm: xoá thẳng + Hoàn tác (`xoaViPham`, B1-10).
  */
 export function usePanelYThuc({ onDone, roster, maLop, classId }: {
   onDone: (x?: { ids: number[]; chiNhac: boolean }) => void;
@@ -66,8 +64,7 @@ export function usePanelYThuc({ onDone, roster, maLop, classId }: {
           onKhai={(sid) => mo({ loai: 'khai', studentId: sid })} />
       )}
       {panel?.loai === 'khai' && <KhaiBacPanel studentId={panel.studentId} sua={panel.sua} onClose={dong} onDone={onDone} />}
-      {panel?.loai === 'da-thuc-hien' && <DaThucHienPanel measureId={panel.id} onClose={dong} onDone={onDone} />}
-      <XemXuLyPanel measureId={panel?.loai === 'xem' ? panel.id : null} onClose={dong} onDone={onDone} onDaThucHien={(id) => mo({ loai: 'da-thuc-hien', id })} />
+      <XemXuLyPanel measureId={panel?.loai === 'xem' ? panel.id : null} onClose={dong} onDone={onDone} />
     </>
   );
 

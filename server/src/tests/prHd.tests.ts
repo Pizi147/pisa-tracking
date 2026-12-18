@@ -473,7 +473,8 @@ export async function runPrHdTests(t: any) {
   /* `ngan-case`: một panel cho nhiều loại việc — "?" lấy thẻ theo dòng việc đang mở; Case mở từ hồ sơ (không dòng việc) chưa có thẻ riêng. */
   const CHO_DU_PANEL = new Set<string>([]);
   check('HD-DU · mỗi loại dòng việc máy chủ và mỗi PANEL_HD có thẻ Hướng dẫn (hoặc đang trong danh sách chờ nội dung — chỉ ngắn lại)', () => {
-    const MA = new Set<string>([...NHOM_VIEC_MAY, ...hd.MA_VIEC_TACH]);
+    /* PR-70 (N278 ②): `yt_thuc_hien` không còn sinh việc (Head duyệt = xong) — khoá nhóm còn trong GROUP_META tới PR dọn tên loại cũ, không cần thẻ. */
+    const MA = new Set<string>([...NHOM_VIEC_MAY, ...hd.MA_VIEC_TACH].filter((k) => k !== 'yt_thuc_hien'));
     const loi: string[] = [];
     const coThe = new Set<string>();
     for (const { vai, v } of moiThe()) for (const k of v.viecWeb ?? []) { if (MA.has(k)) coThe.add(k); else loi.push(`${vai}/${v.id}: viecWeb "${k}" không phải loại việc của máy chủ`); }

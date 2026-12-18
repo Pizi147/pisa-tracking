@@ -50,7 +50,7 @@ const HD_QL_DAY: HuongDan = {
       xong: 'Thẻ rời danh sách; GVCN nhận tin.',
       han: '{han:ql_duyet_pa}; quá hạn máy chốt theo GVCN.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
-      sau: 'Duyệt: GVCN ghi Đã thực hiện; sửa bậc thì bậc tính lại.',
+      sau: 'Duyệt: xử lý xong, TVV trao đổi với PH; sửa bậc thì bậc tính lại.',
       tuKhac: ['ý thức', 'sửa cấp bậc', 'wl 3', 'meeting', 'đình chỉ', 'ngoài thang', 'discipline'],
     },
     {
@@ -650,7 +650,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-xu-ly', ten: 'Xử lý vi phạm đang mở', duong: [], panel: 'xu-ly-vi-pham',
       dangO: { cau: 'Xử lý, xem vi phạm, ghi việc đã làm của HV.' },
       khongLam: [{ ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
-      muc: [{ id: 'px-xl', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', 'Nâng 1 bậc: <b>Xác nhận xử lý</b>; cách khác: <b>Lưu xử lý</b>, chốt ngay (sai: <b>Thu hồi…</b> ở lần xử lý). Không cần xử lý: <b>Lưu không xử lý</b> kèm lý do.', '<b>Lưu · Đã thực hiện</b>: ghi ngày, người làm việc Head đã duyệt.'] }],
+      muc: [{ id: 'px-xl', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', 'Nâng 1 bậc: <b>Xác nhận xử lý</b>; cách khác: <b>Lưu xử lý</b>, chốt ngay (sai: <b>Thu hồi…</b> ở lần xử lý). Không cần xử lý: <b>Lưu không xử lý</b> kèm lý do.'] }],
     },
     {
       id: 'p-ban-giao', ten: 'Bàn giao đang mở', duong: [], panel: 'ban-giao',

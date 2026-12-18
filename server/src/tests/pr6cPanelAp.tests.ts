@@ -39,7 +39,6 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
       ['duyet/TheYeuCau.tsx', /useBaoDangSua\(!!o && /],
       ['students/KetLuanKhoa.tsx', /daSua: nn !== /],
       ['yThuc/KhaiBacPanel.tsx', /const doiSauLuu = bac !== goc\.bac[\s\S]*daSua: doiSauLuu/],
-      ['yThuc/DaThucHienPanel.tsx', /daSua: suaXong \? doiXong : !daLuu && !!ghiChu\.trim\(\)/],
       ['yThuc/XemXuLyPanel.tsx', /daSua: sua \|\| !!tt/],
       ['yThuc/RecordViolationPanel.tsx', /const daSua = editing && violation\n[\s\S]*chan=\{\{[\s\S]*daSua, huyPhai/],
     ];
@@ -56,7 +55,6 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
       ['worklist/SignalList.tsx', /if \(error\) return <Card[^\n]*<ErrorState/],
       ['yThuc/XacNhanXuLyPanel.tsx', /<ErrorState message=\{loiTai\.message\}/],
       ['yThuc/KhaiBacPanel.tsx', /<ErrorState message=\{loiTai\.message\}/],
-      ['yThuc/DaThucHienPanel.tsx', /<ErrorState message=\{loiTai\.message\}/],
       ['yThuc/ChiTietViPham.tsx', /if \(loiTai\) return <ErrorState/],
     ];
     const thieu = can.filter(([f, re]) => !re.test(doc(W + f).replace(/\r\n/g, '\n'))).map(([f]) => f);

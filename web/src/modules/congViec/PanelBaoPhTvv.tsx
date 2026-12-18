@@ -217,7 +217,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const [bo, setBo] = useState(false);
   const [dangKp, setDangKp] = useState(false);
   /* TL-2: dải "✓ Đã trả lại / Đã rút" + Hoàn tác 60 giây (T3a, T3c) · hộp "Trả lại cả lần xử lý" (T2b). */
-  const [vua, setVua] = useState<{ chu: string; het: number; hoanTac: (() => Promise<void>) | null } | null>(null);
+  const [vua, setVua] = useState<{ chu: string; het: number; hoanTac: (() => Promise<void>) | null; rut?: boolean } | null>(null);
   const [hopCaLan, setHopCaLan] = useState(false);
   const toast = useToast();
   const lf = useLoiForm();
@@ -237,7 +237,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const xong = v?.trangThai === 'xong' || daLuu?.kq === 'da_bao';
   /* NHẸ HƠN PR-2b (v23 P1 `.meta`, luật hạn): đầu panel ghi hạn "21/11/2026 · quá hạn n ngày" (chỗ DUY NHẤT trong panel có "quá hạn n ngày");
      khối Phụ trách · Hạn chỉ tô màu ngày. Hạn tạm dừng (chờ GV sửa) / việc đã đóng → không ghi. */
-  /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc còn mở, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
+  /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const traLaiDuoc = !!v?.coTheTraLai && !v.thuHoiCho && !chiXem;
   const dsMo = v?.traLai ?? [];
   const caLanMo = dsMo.find((y) => y.measureId != null) ?? null;
@@ -343,7 +343,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const rut = async (y: TraLaiMo) => {
     await rutTraLai(y.id);
     sauTraLai();
-    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(v.han) }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
+    setVua({ chu: t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(v.han) }), rut: true, het: Date.now() + HOAN_TAC_MS, hoanTac: async () => {
       await guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo); setVua(null); sauTraLai();
     } });
   };
@@ -391,7 +391,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const than = (
       <div className={`relative flex flex-col gap-4 ${nhung ? '' : 'pt-4'}`}>
         {chiXem && gv.g && !nhung && <DaiChiXem g={gv.g} onBo={onDong} />}
-        {vua && <DaiDaLam chu={vua.chu} het={vua.het} onHet={() => setVua(null)} onHoanTac={vua.hoanTac} />}
+        {vua && <DaiDaLam chu={vua.rut && v?.trangThai === 'xong' ? t('Đã rút · việc về đã xong') : vua.chu} het={vua.het} onHet={() => setVua(null)} onHoanTac={vua.hoanTac} />}
         {dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={v.coTheTraLai && !chiXem ? () => rut(y) : null}
           moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} />)}
         {hopCaLan && v.measureId && (

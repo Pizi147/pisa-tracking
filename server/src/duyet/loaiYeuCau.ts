@@ -633,9 +633,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         dong: [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
-          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: giữ quyết định GVCN`] : []),
         ],
-        neuDuyet: d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới.` : `GVCN ghi "Đã thực hiện" trong 5 ngày · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
+        neuDuyet: d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới.` : `Xử lý xong ngay · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
       };
@@ -1070,7 +1069,6 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         dong: [
           `${nguoiXin(yc, ngu)} gửi ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.thang ? [`${d.thang.length === 7 ? 'Tháng' : 'Ngày'} xử lý: ${hienONgay(d.thang, 'ngay-hoac-thang')}`] : []),
-          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: giữ quyết định GVCN`] : []),
         ],
         neuDuyet: `Bậc HV đã tới thành ${ten(d.bac)} · lần xử lý kế tiếp: ${nhanLoaiXuLy(kindCuaBac((d.bac ?? 0) + 1))}.`,
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,

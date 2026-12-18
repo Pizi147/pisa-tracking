@@ -10471,6 +10471,8 @@ await runPrViecDaXong68Tests({ check, assert, conn, P, TODAY, addDays, classId }
 /* PR-69 (N278 ④): chip môn một dòng · bước vi phạm đã xong mở được · Mở lại "Đã thực hiện" theo quyền N142 + Hoàn tác. */
 const { runPrN278yTests } = bocTep('prN278y', await import('./prN278y.tests.ts'));
 await runPrN278yTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrN278zTests } = bocTep('prN278z', await import('./prN278z.tests.ts'));
+await runPrN278zTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

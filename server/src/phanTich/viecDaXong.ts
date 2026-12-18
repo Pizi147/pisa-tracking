@@ -24,7 +24,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
@@ -243,17 +243,12 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       { contextLabel: r.mt_ ? `MT${r.mt_}` : null, key: cu ? `phoi-hop-xong:${r.id}` : `phoi-hop-xong:${r.id}:${r.kind === 'other' ? `other:${encodeURIComponent(r.custom_name ?? '')}` : r.kind}`, group: 'phoi_hop_sos', tieuDe: 'Phối hợp SOS', href: `/hoc-vien/lop/${r.lop}?tab=y-thuc&sub=phoi-hop` });
   }
   /*
-   * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Đã thực hiện (xử lý đã duyệt) · Vi phạm bị trả lại · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·
+   * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Vi phạm bị trả lại (N278 ②: bỏ Đã thực hiện — Head duyệt là xong) · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·
    * Kết quả meeting · Nhận thông tin. Hạn hiệu lực (hạn đặt tay thắng hạn luật — N34 ③) + người giữ như dòng Công việc (người được giao → người theo luật). MỘT câu.
    */
   for (const r of conn.prepare(
-    `SELECT 'dth' AS l, m.id AS id, m.student_id AS hv, s.full_name AS ten, COALESCE(m.phu_trach_id, ${gvLop('m.class_id', 'substr(m.quyet_luc, 1, 10)', null)}) AS owner,
-            m.han_chon AS han_chon, NULL AS han, m.performed_on AS xong, substr(m.quyet_luc, 1, 10) AS moc, NULL AS phan, s.branch_id AS cn_,
-            l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn, NULL AS ph
-       FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN classes l ON l.id = ${lopEm('m.student_id', 'm.class_id')}
-      WHERE s.branch_id ${CN_IN} AND m.status = 'done' AND m.quyet_luc IS NOT NULL AND m.performed_on >= date(?, '-60 day')
-     UNION ALL
-     SELECT 'tl', t.id, t.student_id, s.full_name, COALESCE(t.phu_trach_id, t.nguoi_nhan), t.han_chon, t.han, t.xong_luc, NULL, NULL, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, NULL
+    `SELECT 'tl' AS l, t.id AS id, t.student_id AS hv, s.full_name AS ten, COALESCE(t.phu_trach_id, t.nguoi_nhan) AS owner, t.han_chon AS han_chon, t.han AS han, t.xong_luc AS xong,
+            NULL AS moc, NULL AS phan, s.branch_id AS cn_, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn, NULL AS ph
        FROM vi_pham_tra_lai t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND t.trang_thai = 'xong' AND COALESCE(t.han_chon, t.han) BETWEEN ? AND ?
      UNION ALL
@@ -268,16 +263,14 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
      SELECT 'nt', v.id, NULL, NULL, COALESCE(v.phu_trach_id, v.nguoi_luat), v.han_chon, v.han, v.xong_luc, NULL, v.loai, v.branch_id, c.id, c.code, c.is_fast_track, c.branch_id, NULL
        FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id
       WHERE v.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?`,
-  ).all(json, c.tu, json, c.tu, c.cuoi, json, c.tu, c.cuoi, mocN91, json, c.tu, json, c.tu, c.cuoi) as any[]) {   // mốc N91: phần Meeting xong trước — hạn từ ngày GVCN xác nhận như cũ
+  ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, mocN91, json, c.tu, json, c.tu, c.cuoi) as any[]) {   // mốc N91: phần Meeting xong trước — hạn từ ngày GVCN xác nhận như cũ
     const ngay = (s: string | null | undefined) => (s ? (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ngayTheoGioVN(s)) : null);
-    const han = r.l === 'dth' ? r.han_chon ?? (r.moc ? hanTheoNgay(r.moc, hanTai('xu_ly_vi_pham', r.moc).ngay) : null)
-      : r.l === 'mp' ? r.han_chon ?? hanPhanMeeting(r.phan, ngay(r.moc) ?? c.homNay)
+    const han = r.l === 'mp' ? r.han_chon ?? hanPhanMeeting(r.phan, ngay(r.moc) ?? c.homNay)
       : r.han_chon ?? r.han;
     /* Không ai theo luật (em không GVCN · phần Meeting không BPXL / CX): MỘT Head (`headCua`) của chi nhánh HIỆN TẠI của em — lớp đang học, không có → hồ sơ
        (như Công việc `viecHoiTinhHinhCuaToi` / `viecGiaoChoToi`, Tuyến `CHI_NHANH_EM`). */
     const owner = r.owner ?? (r.l === 'th' || r.l === 'mp' ? headCua(r.lop_cn ?? r.cn_) : null);
-    const x = r.l === 'dth' ? { key: `yt_thuc_hien:${r.id}`, group: 'yt_thuc_hien', tieuDe: 'Ghi "Đã thực hiện"', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
-      : r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
+    const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
           tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', phoiHopId: r.ph /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }

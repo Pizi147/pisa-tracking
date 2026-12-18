@@ -63,15 +63,12 @@ export async function runPrN184Tests(t: YThucTestKit) {
     assert(vpLan(mid).join() === [b, c].sort((x, y) => x - y).join(), `gộp: ${vpLan(mid)}`);
   });
 
-  check('N184-2 · Lần đã duyệt chưa thực hiện vẫn là lần đang đi (409); Đã thực hiện xong + Trao đổi với PH còn mở → vi phạm mới tạo lần mới được', () => {
+  check('N184-2 · N278 ② (PR-70): Head duyệt = xong ngay, Trao đổi với PH còn mở → không còn lần đang đi, vi phạm mới tạo lần mới được', () => {
     const sid = moiEm();
     const mid = gui(nhap(sid, [viPham(sid, -3)]));
-    duyet(mid);
-    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'da_duyet', 'đã duyệt');
+    duyet(mid); xoaNho();
+    assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'done', 'duyệt = xong');
     const c = viPham(sid, -2);
-    const r = loi(() => xacNhan(sid, [c]));
-    assert(r.status === 409 && r.details?.lanDangDi === mid, `da_duyet: ${r.status}`);
-    xu.daThucHien(gvcn, mid, { performedOn: TODAY, performerName: null, note: 'Đã họp HV tại trung tâm, PH không dự', phDu: false }); xoaNho();
     const bp = mot('SELECT trang_thai FROM viec_bao_ph WHERE measure_id = ?', mid);
     assert(bp?.trang_thai === 'mo', `Trao đổi với PH còn mở: ${JSON.stringify(bp)}`);
     const hs = xu.yThucHocVien(gvcn, sid); xoaNho();

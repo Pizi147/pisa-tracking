@@ -2186,9 +2186,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
     if (uv.length) {
       const ds = JSON.stringify(uv.map((r) => r.id));
-      for (const g of conn.prepare(`SELECT 'xu_ly' AS l, id AS id, phu_trach_id AS pt, han_chon AS han FROM viec_xu_ly WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?1))
-          UNION ALL SELECT 'dth', id, phu_trach_id, han_chon FROM discipline_measures WHERE student_id IN (SELECT value FROM json_each(?1)) AND status = 'da_duyet'
-            AND (phu_trach_id IS NOT NULL OR han_chon IS NOT NULL)`).all(ds) as any[]) giaoYt.set(`${g.l}:${g.id}`, { pt: g.pt ?? null, han: g.han ?? null });
+      /* N278 ② (PR-70): bỏ nguồn "Đã thực hiện" (`da_duyet`) — Head duyệt là xong, không còn việc Thực hiện xử lý. */
+      for (const g of conn.prepare(`SELECT 'xu_ly' AS l, id AS id, phu_trach_id AS pt, han_chon AS han FROM viec_xu_ly WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?1))`)
+        .all(ds) as any[]) giaoYt.set(`${g.l}:${g.id}`, { pt: g.pt ?? null, han: g.han ?? null });
     }
     /* Việc đã giao cho người khác: bỏ (thường) / đứng tên người đó ("Tất cả"); giao cho tôi: `viecGiaoChoToi` dựng. */
     const theoGiao = (k: string, it: WorkItem): WorkItem | null => {
@@ -2235,16 +2235,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
           statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ GVCN quyết' });
         if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
-      }
-      /* PR-S3F #7: MỘT việc cho MỖI lần xử lý đã duyệt (khoá theo id lần xử lý) — hai đề xuất cùng lúc không che nhau. */
-      for (const x of em.daDuyet) {
-        const ngDth = cuaAi(`d:${x.id}`);
-        if (!ngDth) continue;
-        const nhan = nhanLoaiXuLy(x.kind, x.customName);
-        const it = theoGiao(`dth:${x.id}`, { ...chung, ...ngDth, key: `yt_thuc_hien:${x.id}`, group: 'yt_thuc_hien', urgency: urgencyOf(x.han, today),
-          reason: `Head đã duyệt ${nhan}`, tieuDe: `Thực hiện xử lý ${nhan} · ${r.ten}`, phu: nhan, bac: nhan, actionLabel: 'Đã thực hiện',
-          href: duongLop(em.lopId, r.id, `&mo=da-thuc-hien&xl=${x.id}`), due: x.han, statusLabel: 'Đã duyệt · chờ thực hiện' });
-        if (it) items.push(it);
       }
     }
   }

@@ -36,18 +36,6 @@ export async function runRkcYThucTests(t: any) {
     assert(v.classId === LOP, JSON.stringify(v));
   }));
 
-  check('RKC3a-3 · Đã thực hiện với ngày TRƯỚC ngày QL duyệt → hỏi → lưu', () => thu(() => {
-    const sid = moiEm();
-    const m = xuLy(sid, nVp(sid, 1));
-    const ngayDuyet = new Date(Date.parse(TODAY) - 2 * 864e5).toISOString().slice(0, 10);
-    conn.prepare(`UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL, quyet_luc = ? WHERE id = ?`).run(`${ngayDuyet}T09:00:00.000Z`, m.id);
-    const truoc = new Date(Date.parse(TODAY) - 5 * 864e5).toISOString().slice(0, 10);
-    const e = loi(() => xu.daThucHien(gvcn, m.id, { performedOn: truoc, performerName: 'Cô Thu' }));
-    assert(e?.status === 409 && e.details?.canXacNhan, `phải hỏi: ${e?.status} ${e?.message}`);
-    voiXacNhan(() => xu.daThucHien(gvcn, m.id, { performedOn: truoc, performerName: 'Cô Thu' }));
-    assert(mot('SELECT status, performed_on d FROM discipline_measures WHERE id = ?', m.id).d === truoc, 'phải lưu ngày');
-  }));
-
   check('RKC3a-4 · thu hồi lần GIỮA chuỗi (đã có Report 2): QL hỏi → thu hồi, Report 2 giữ', () => thu(() => {
     const sid = moiEm();
     const [v1, v2] = nVp(sid, 2);

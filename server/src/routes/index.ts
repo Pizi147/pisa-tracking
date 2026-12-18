@@ -1871,20 +1871,6 @@ api.delete('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return xuLySvc.xoaNhap(principalOf(req), pInt(req, 'id'));
 }));
-/** OV-7a: "Đã thực hiện" bấm nhầm → về QL đã duyệt, chờ thực hiện. */
-api.post('/y-thuc/xu-ly/:id/chua-thuc-hien', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return xuLySvc.chuaThucHien(principalOf(req), pInt(req, 'id'));
-}));
-/** V4-10: QL đã duyệt → GVCN ghi "Đã thực hiện". */
-api.post('/y-thuc/xu-ly/:id/da-thuc-hien', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = yThucBody(req);
-  return xuLySvc.daThucHien(principalOf(req), pInt(req, 'id'), {
-    performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName, note: b.note, phDu: b.phDu,
-  });
-}));
-
 /** TINH-HINH (chủ SP 12/11): GV báo tình hình cho TVV · TVV hỏi GVCN — gửi · sửa · rút (`hoanTac` ngay sau gửi = xoá) · GVCN trả lời / hoàn tác trả lời. Quyền kiểm trong `tinhHinh.ts`. */
 api.post('/tinh-hinh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

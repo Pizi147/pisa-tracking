@@ -142,7 +142,7 @@ export async function runPrWlBangChungTests(t: any) {
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'nhap', 'chưa chốt');
     lk(ql, 'discipline_measure', nhap.id);
     xu.guiDeXuat(ql, nhap.id);
-    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'da_duyet', 'đã duyệt');
+    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'done', 'đã duyệt');
   }));
 
   await checkAsync('WLBC-8 · "Không nâng" WL (bậc ≤ bậc hiện tại) giữ N117: GVCN gửi + Head duyệt không tệp được; Head áp thẳng WL 2 lặp lại không tệp được', () => thu(() => {
@@ -152,11 +152,11 @@ export async function runPrWlBangChungTests(t: any) {
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'cho_duyet', 'gửi không tệp được');
     const yid = (conn.prepare("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?").get(nhap.id) as any).id;
     yc.duyetYeuCau(ql, yid);
-    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'da_duyet', 'Head duyệt không tệp được');
+    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'done', 'Head duyệt không tệp được');
     const sid2 = moiEm(6); const ids2 = vps(sid2);
     const n2 = xu.deXuat(ql, sid2, { kind: 'wl_2', violationIds: ids2, note: 'Head giữ WL 2, không nâng bậc' });
     xu.guiDeXuat(ql, n2.id);
-    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, n2.id)[0].status === 'da_duyet', 'áp thẳng không nâng không tệp được');
+    assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, n2.id)[0].status === 'done', 'áp thẳng không nâng không tệp được');
   }));
 
   await checkAsync('WLBC-7 · bản ghi đã chốt trước không bị bắt lại: WL cũ không tệp vẫn sửa mô tả được', () => thu(() => {

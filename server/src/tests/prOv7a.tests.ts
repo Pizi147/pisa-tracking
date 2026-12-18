@@ -149,23 +149,16 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(ghi.trim().length > 0 && ghi !== 'Head sửa ghi chú lần xử lý', `Mô tả trống khi sửa: "${ghi}"`);
   }));
 
-  await checkAsync('OV7a-2b · Ý thức: "Đã thực hiện" bấm nhầm → "Chưa thực hiện" về QL đã duyệt (ghi chú giữ); lần xác nhận thẳng (không qua QL) → 400', () => thu(() => {
-    const sid = moiEm(); const [v1, v2] = nVp(sid, 2);
+  await checkAsync('OV7a-2b · N278 ② (PR-70): Head duyệt WL 3 = xong ngay (không còn "Đã thực hiện" / "Chưa thực hiện"); GVCN sửa ngày · người · ghi chú ở Sửa; GVBM 403', () => thu(() => {
+    const sid = moiEm(); const [v1] = nVp(sid, 2);
     const g = guiWl3(sid, [v1]);
     yc.duyetYeuCau(P.mbManager, g.the.id);
-    xu.daThucHien(gvcn, g.measureId, { performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã họp PH' });
-    assert(get('SELECT status FROM discipline_measures WHERE id = ?', g.measureId).status === 'done', 'đã thực hiện');
-    const v = xu.chuaThucHien(gvcn, g.measureId);
+    assert(get('SELECT status, performed_on FROM discipline_measures WHERE id = ?', g.measureId).status === 'done', 'duyệt = xong');
+    const ngay = TODAY;   // không trước ngày Head duyệt (suaXuLy hỏi lại)
+    xu.suaXuLy(gvcn, g.measureId, { performedOn: ngay, performerName: 'Cô Thu', note: 'Đã họp PH, PH hứa nhắc HV làm bài' });
     const m = get('SELECT * FROM discipline_measures WHERE id = ?', g.measureId);
-    assert(v.status === 'da_duyet' && m.performed_on === null && m.performer_name === null && m.confirmed_by === null && m.quyet_luc && m.note.includes('Đã họp PH'), JSON.stringify(m));
-    assert(nhatKy('discipline.not_performed', g.measureId).length === 1, 'nhật ký');
-    assert(xu.yThucHocVien(P.mbManager, sid).deXuat?.status === 'da_duyet', 'thẻ Ý thức: đã duyệt, chờ thực hiện');
-    assertThrows(() => xu.chuaThucHien(gvcn, g.measureId), /chưa ghi "Đã thực hiện"|không ở trạng thái/, 'bấm lần hai');
-    assert(maLoi(() => xu.chuaThucHien(gvbm, g.measureId)) === 403, 'GVBM 403');
-    /* N184: lần đã duyệt chưa thực hiện là lần đang đi — ghi lại "Đã thực hiện" rồi mới tạo lần xác nhận thẳng. */
-    xu.daThucHien(gvcn, g.measureId, { performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã họp PH' });
-    const thang = xu.xacNhanXuLy(gvcn, sid, { violationIds: [v2], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gọi điện và gửi report cho gia đình' });
-    assertThrows(() => xu.chuaThucHien(gvcn, thang.id), /Head duyệt|Xoá/, 'lần xác nhận thẳng');
+    assert(m.status === 'done' && m.performed_on === ngay && m.performer_name === 'Cô Thu' && m.note.includes('Đã họp PH'), JSON.stringify(m));
+    assert(maLoi(() => xu.suaXuLy(gvbm, g.measureId, { performedOn: TODAY })) === 403, 'GVBM 403');
   }));
 
   await checkAsync('OV7a-2c · Ý thức: Khai bậc — GVCN sửa bậc đã khai; N50 (8): có lần xử lý GVCN vẫn sửa (nhật ký), QL sửa được và thang tính lại', () => thu(() => {

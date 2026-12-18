@@ -15,7 +15,6 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
   const own: any = await import('../cases/owner.ts');
   const migMod: any = await import('../migrate/prChuCaseLopMoi.ts');
   const th: any = await import('../yThuc/tinhHinh.ts');
-  const xl: any = await import('../yThuc/xuLy.ts');
   const { capNhatMoTaLuc } = await import('../migrate/prNgayXong0711.ts');
   const cases: any = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -134,17 +133,6 @@ export async function runPrN83ViecCuTests(t: { check: any; assert: any; conn: an
     assert(viecCua(A, `yt_hoi_tinh_hinh:${m}`)?.mine === true && !viecCua(B, `yt_hoi_tinh_hinh:${m}`), 'câu chưa tới hạn hỏi ở lớp cũ → vẫn GVCN cũ (N219 A3)');
     th.traLoiTinhHinh(loadPrincipal(A), q, { traLoi: 'Em học ổn, đã nhắc làm bài đủ.' });
     assert(get('SELECT trang_thai t FROM tinh_hinh_hoc_tap WHERE id = ?', q).t === 'xong', 'GVCN cũ ghi được kết quả');
-  }));
-
-  check('N83VC-8 · Thực hiện xử lý (Head đã duyệt) quá hạn trước khi đổi GVCN → GVCN cũ giữ; GVCN mới không có', thu(() => {
-    pc(A, X, null, '2026-09-01', '2026-11-22', 'ended'); pc(B, X, null, T);
-    const x = dung({ chu: C, han: '2026-12-30' });
-    const mid = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, class_id, kind, status, quyet_luc, created_by, created_at) VALUES (?, ?, 'canh_cao', 'da_duyet', '2026-11-02T03:00:00.000Z', ?, '2026-11-02T02:00:00.000Z')`)
-      .run(x.sid, X, A).lastInsertRowid);
-    const a = viecCua(A, `yt_thuc_hien:${mid}`), b = viecCua(B, `yt_thuc_hien:${mid}`);
-    assert(a?.mine === true && !b, `A ${JSON.stringify(a && { mine: a.mine, due: a.due })} · B ${JSON.stringify(b && { mine: b.mine, due: b.due })}`);
-    xl.daThucHien(loadPrincipal(A), mid, { performedOn: '2026-11-20', performerUserId: A, note: 'Đã gặp HV và nhắc nhở.' });
-    assert(get('SELECT status s FROM discipline_measures WHERE id = ?', mid).s === 'done', 'GVCN cũ bấm Đã thực hiện được');
   }));
 
   const chuCua = (cid: number) => get('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u;

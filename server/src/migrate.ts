@@ -192,6 +192,7 @@ import { migratePrN271 } from './migrate/prN271.ts';
 import { migratePrN273Tuyen } from './migrate/prN273Tuyen.ts';
 import { migratePrN244 } from './migrate/prN244.ts';
 import { migratePrN227 } from './migrate/prN227.ts';
+import { migratePrN278z } from './migrate/prN278z.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -776,6 +777,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN244(conn, applied));
   /* N227 (chủ SP duyệt 17/12): một lần theo dữ liệu — việc Lộ trình mới / Quay lại học còn mở: mô tả đủ lộ trình · Target · lớp · tuần + dòng chuyển lớp + việc con GVCN sang GVCN lớp đang học (chạy lặp: không đổi gì). */
   buoc(() => migratePrN227(conn, applied));
+  /* N278 ② (PR-70, chủ SP 18/12): Head duyệt = xong ngay — một lần theo dữ liệu: lần `da_duyet` còn chờ "Thực hiện xử lý" → đã xử lý theo ngày duyệt (chạy lặp: không đổi gì). */
+  buoc(() => migratePrN278z(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 

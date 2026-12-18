@@ -293,7 +293,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
     <>
       {o.loai === 'rut' ? (
         /* Rà 25/11 (7b): nêu đúng đối tượng sẽ mất — lần xử lý (ngày gửi) + số tệp bằng chứng. */
-        <p className="m-0 text-[13px] text-slate-300">{t('Rút đề xuất · mất lần xử lý ngày {ngay} và {n} tệp bằng chứng · vi phạm về chưa xử lý.', { ngay: ngan(yc.taoLuc), n: Number(yc.duLieu?.soTep ?? 0) })}</p>
+        <p className="m-0 text-[13px] text-slate-300">{Number(yc.duLieu?.soTep ?? 0) ? t('Rút đề xuất · mất lần xử lý ngày {ngay} và {n} tệp bằng chứng · vi phạm về chưa xử lý.', { ngay: ngan(yc.taoLuc), n: Number(yc.duLieu?.soTep ?? 0) }) : t('Rút đề xuất · mất lần xử lý ngày {ngay} · vi phạm về chưa xử lý.', { ngay: ngan(yc.taoLuc) })}</p>
       ) : suaKtd ? (
         <div className="space-y-1.5">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Lý do không cần theo dõi')}>

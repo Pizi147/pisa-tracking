@@ -24,7 +24,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const att: any = await import('../platform/attachments.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const chuong: any = await import('../../../shared/domain/chuong.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const gvbm = P.w1Teacher; const gvcn = P.coreTeacher; const ql = P.mbManager;
@@ -46,7 +46,6 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   const theYc = (loai: string, mid: number) => (conn.prepare('SELECT id FROM yeu_cau_duyet WHERE loai = ? AND doi_tuong_id = ? ORDER BY id DESC').get(loai, mid) as any).id as number;
   const viecCuaXl = (mid: number) => hang('SELECT * FROM viec_bao_ph WHERE measure_id = ?', mid)[0];
   const baoLaiCua = (mid: number) => hang('SELECT * FROM viec_bao_ph WHERE bao_lai_cua = ?', mid);
-  const lanCua = (viecId: number) => hang('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', viecId);
   const meetingDaDuyet = (sid: number): number => {
     const nhap = xu.deXuat(gvcn, sid, { kind: 'meeting_cx', violationIds: [vp(sid)], note: 'Xúc phạm bạn, cần họp với gia đình và CX' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bien-ban', displayName: 'Biên bản' });
@@ -54,77 +53,17 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
     return nhap.id;
   };
-  const thucHien = (mid: number, o: Record<string, unknown> = {}) =>
-    xu.daThucHien(gvcn, mid, { performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã họp PH, CX và GĐCN', ...o });
-
-  await checkAsync('BPH-1 · Meeting CX/GĐCN: Đã thực hiện (PH dự — mặc định) → việc Trao đổi với PH tự xong, lịch sử ghi rõ; Chưa thực hiện → mở lại', () => thu(() => {
+  await checkAsync('BPH-1 · N278 ② (PR-70, Q1 mọi cách): Meeting CX/GĐCN + WL 3 Head duyệt → lần xử lý xong ngay, việc Trao đổi với PH của TVV mở (không tự đóng theo GVCN); việc chính "Thực hiện xử lý" không còn', () => thu(() => {
     const sid = moiEm(); const mid = meetingDaDuyet(sid);
-    assert(viecCuaXl(mid).trang_thai === 'mo', 'trước: việc mở');
-    thucHien(mid);
-    const v = viecCuaXl(mid); const lan = lanCua(v.id);
-    assert(v.trang_thai === 'xong' && lan.length === 1 && lan[0].ket_qua === 'da_bao' && /Meeting CX\/GĐCN/.test(lan[0].ghi_chu) && lan[0].ngay === TODAY,
-      JSON.stringify({ v: v.trang_thai, lan }));
-    xoaNho();
-    assert(!((myWork(tvv, {}) as any).items as any[]).some((x) => x.group === 'bao_ph_yt' && x.studentId === sid), 'TVV hết việc');
-    xu.chuaThucHien(gvcn, mid);
-    assert(viecCuaXl(mid).trang_thai === 'mo' && lanCua(v.id).length === 0, 'Chưa thực hiện → việc mở lại, gỡ dòng tự ghi');
-  }));
-
-  await checkAsync('BPH-2 · Meeting CX/GĐCN PH không dự (phDu = false) → việc Trao đổi với PH vẫn mở; TVV đã báo trước → giữ nguyên lịch sử', () => thu(() => {
-    const sid = moiEm(); const mid = meetingDaDuyet(sid);
-    thucHien(mid, { phDu: false });
-    assert(viecCuaXl(mid).trang_thai === 'mo', 'PH không dự');
-    const sid2 = moiEm(); const mid2 = meetingDaDuyet(sid2);
-    const v2 = viecCuaXl(mid2);
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v2.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, hẹn họp' });
-    thucHien(mid2);
-    assert(lanCua(v2.id).length === 1, 'đã báo: không thêm dòng');
-  }));
-
-  await checkAsync('BPH-3 · loại khác Meeting (WL 3) → Đã thực hiện không đụng việc Trao đổi với PH', () => thu(() => {
-    const sid = moiEm();
-    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [vp(sid)], note: 'Vi phạm lặp lại, cần WL 3' });
+    const tt = (m: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', m)[0].status;
+    assert(tt(mid) === 'done' && viecCuaXl(mid).trang_thai === 'mo', `Meeting: ${tt(mid)} · ${viecCuaXl(mid).trang_thai}`);
+    const s2 = moiEm();
+    const nhap = xu.deXuat(gvcn, s2, { kind: 'wl_3', violationIds: [vp(s2)], note: 'Vi phạm lặp lại, cần WL 3' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
-    thucHien(nhap.id);
-    assert(viecCuaXl(nhap.id).trang_thai === 'mo', 'WL 3: TVV vẫn báo');
-  }));
-
-  const ht: any = await import('../worklist/hoanThanh.ts'); const gv: any = await import('../worklist/giaoViec.ts');
-  await checkAsync('N204-5 · WL 3 Head đã duyệt: Trao đổi với PH Hoàn thành → việc chính "Thực hiện xử lý" nhận Kết quả + tự Hoàn thành; mở lại → mở lại theo; Kết quả có sẵn giữ; người tự bấm lại thì không đụng', () => thu(() => {
-    const wl3 = (): number => {
-      const sid = moiEm();
-      const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [vp(sid)], note: 'Vi phạm lặp lại, cần WL 3' });
-      att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
-      xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
-      return nhap.id;
-    };
-    const tt = (mid: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', mid)[0].status;
-    const kqChinh = (mid: number) => hang(`SELECT noi_dung FROM viec_ket_qua WHERE loai = 'da_thuc_hien' AND ref_id = ?`, mid)[0]?.noi_dung;
-    const mid = wl3(); const v = viecCuaXl(mid);
-    const kq = 'Đã gọi bố HV, bố hứa nhắc HV không dùng điện thoại trong giờ.';
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq });
+    assert(tt(nhap.id) === 'done' && viecCuaXl(nhap.id).trang_thai === 'mo', 'WL 3: TVV vẫn báo');
     xoaNho();
-    const c = gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid);
-    assert(tt(mid) === 'done' && c.hoanThanh?.xong === true && c.ketQua?.noiDung === kq, `việc chính chưa tự xong / chưa nhận Kết quả: ${tt(mid)} · ${c.ketQua?.noiDung}`);
-    assert(c.lichSu.some((l: any) => l.truong === 'tu_xong'), 'Nhật ký việc chính thiếu dòng tự xong');
-    bp.moLaiBaoPh(tvv, v.id); xoaNho();
-    assert(tt(mid) === 'da_duyet' && kqChinh(mid) === undefined, 'mở lại Trao đổi với PH mà việc chính không mở lại / còn Kết quả máy chép');
-    assert(gv.xemGiaoViec(gvcn, 'da_thuc_hien', mid).lichSu.some((l: any) => l.truong === 'tu_mo_lai'), 'Nhật ký việc chính thiếu dòng mở lại');
-    /* Tốc độ: phần thêm của N204 ⑤ (chỉ khi Trao đổi với PH có lần xử lý) — đếm thẳng hai hàm. */
-    const demCau = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
-    const nXong = demCau(() => xu.tuXongTheoBaoPh(mid, TODAY, kq, tvv.userId)); const nMo = demCau(() => xu.moLaiTheoBaoPh(mid, tvv.userId));
-    console.log(`    (N204 ⑤: tự xong +${nXong} câu · mở lại +${nMo} câu)`);
-    assert(nXong <= 8 && nMo <= 10, `N204 ⑤ thêm quá nhiều câu: ${nXong} / ${nMo}`);
-    /* Kết quả GVCN đã ghi dở ở việc chính → giữ chữ GVCN. */
-    const mid2 = wl3(); const v2 = viecCuaXl(mid2);
-    ht.suaKhoiChu(gvcn, 'da_thuc_hien', mid2, { khoi: 'ket_qua', noiDung: 'GVCN đã gặp HV, HV hứa sửa.', noiDungCu: null });
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v2.id], ketQua: 'da_bao', ngay: TODAY, ghiChu: kq }); xoaNho();
-    assert(tt(mid2) === 'done' && kqChinh(mid2) === 'GVCN đã gặp HV, HV hứa sửa.', `đè Kết quả GVCN: ${kqChinh(mid2)}`);
-    /* GVCN tự bấm lại việc chính (bỏ rồi Hoàn thành) → mở lại Trao đổi với PH không đụng việc chính. */
-    ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: false }); ht.hoanThanhViec(gvcn, 'da_thuc_hien', mid2, { xong: true });
-    bp.moLaiBaoPh(tvv, v2.id); xoaNho();
-    assert(tt(mid2) === 'done', 'việc chính GVCN tự Hoàn thành bị mở lại theo Trao đổi với PH');
+    assert(!((myWork(gvcn, {}) as any).items as any[]).some((x) => x.group === 'yt_thuc_hien'), 'GVCN không còn việc Thực hiện xử lý');
   }));
 
   const daXuLyDaBao = (sid: number): number => {

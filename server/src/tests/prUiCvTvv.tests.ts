@@ -100,10 +100,9 @@ export async function runPrUiCvTvvTests(t: any) {
       bp.ghiKetQuaBaoPh(a, { viecIds: [v.viecId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Mẹ HV đã nghe' });
       const x = bp.xemViecBaoPh(a, v.viecId);
       assert(x.boiCanh.nguoiLuu === gvcn.fullName && x.boiCanh.lop === LOP && !!x.boiCanh.luuLuc, JSON.stringify(x.boiCanh));
-      /* N174: khung Mô tả vi phạm (câu đầu + dòng nhãn đậm) thay danh sách N156; N190: dòng vi phạm chỉ tên · ngày — mô tả. */
+      /* N278 ③ (PR-70): có ghi chú GVCN → mô tả = ghi chú + dòng Bậc (không kể lại vi phạm — danh sách ngay dưới; câu lập sẵn chỉ khi GVCN không ghi gì). */
       const nd = x.boiCanh.noiDung ?? '';
-      assert(nd.startsWith(`**${x.ten}** có **3 vi phạm** · 07/09 – 09/09.\n- **Bậc:** `) && nd.includes('\n- **Đi học muộn** · 07/09\n')
-        && nd.includes('\n- **Đi học muộn** · 09/09\n') && !nd.includes('trong khoá') && nd.endsWith('\n- **Ghi chú GVCN:** Nhắc nhở lần 1'), nd);
+      assert(/^Nhắc nhở lần 1\n- \*\*Bậc:\*\* \S/.test(nd) && !nd.includes('Đi học muộn'), nd);
       assert(x.thuHoiCho === null, 'chưa xin thu hồi');
       xinThuHoiCho(conn, gvcn, v.measureId, 'Nhầm ngày');
       const y = bp.xemViecBaoPh(a, v.viecId);

@@ -143,7 +143,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     void r1;
   }));
 
-  await checkAsync('L5-9 · không tăng bậc qua "Đề xuất QL duyệt": bậc hiện tại / thấp hơn, tệp tuỳ chọn; duyệt → Đã thực hiện → bậc giữ; bậc cao hơn → 400', () => thu(() => {
+  await checkAsync('L5-9 · không tăng bậc qua "Đề xuất QL duyệt": bậc hiện tại / thấp hơn, tệp tuỳ chọn; duyệt (= xong) → bậc giữ; bậc cao hơn → 400', () => thu(() => {
     const sid = moiEm(); const [v1, v2, v3, v4] = nVp(sid, 4);
     xuLy(gvcn, sid, [v1]); xuLy(gvcn, sid, [v2]);
     assert(ma(() => xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: [v3], note: 'Không tăng bậc nhưng chọn bậc kế' })) === 400, 'bậc kế không phải "không tăng bậc"');
@@ -152,8 +152,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     assert(m.status === 'cho_duyet', 'gửi được không cần tệp');
     const the = yc.theCuaDoiTuong('discipline_measure', [nhap.id]).find((c: any) => c.loai === 'y_thuc');
     assert(/^Không nâng · /.test(the.tieuDe) && the.dong.some((d: string) => /WL 1/.test(d)), JSON.stringify({ t: the.tieuDe, d: the.dong }));
-    yc.duyetYeuCau(ql, the.id);
-    xu.daThucHien(gvcn, nhap.id, { performedOn: TODAY, performerName: 'Cô Thu' });
+    yc.duyetYeuCau(ql, the.id);   // N278 ② (PR-70): duyệt = xong
     const hv = xu.yThucHocVien(ql, sid);
     assert(hv.bac === 2 && hv.keTiep.kind === 'wl_1', `bậc ${hv.bac} kế ${hv.keTiep.kind}`);
     const thap = xu.deXuat(gvcn, sid, { kind: 'report_1', violationIds: [v4], note: 'Nhẹ hơn: Report 1 lặp lại' });

@@ -81,8 +81,6 @@ export async function runPrRa50Tests(t: any) {
     assert(/const VIEC_Y_THUC: ReadonlySet<string> = new Set\(\['xu_ly', 'da_thuc_hien', 'tra_lai'\]\);/.test(tu), 'tập loại việc Ý thức');
     assert(/!vaiQuanLyLam\(p, t\.cn\) && !quanYThucNho\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
       'chỉ xem → không khoá mở thường; người giữ / đã làm bước vẫn mở thường');
-    assert(/\.\.\.\(!m\.coTheSua \? \{/.test(doc('web/src/modules/yThuc/DaThucHienPanel.tsx')) && /&& m\.coTheSua && <Truong nhan=\{t\('Kết quả'\)\}/.test(doc('web/src/modules/yThuc/DaThucHienPanel.tsx')),
-      'mở thẳng panel Đã thực hiện không quyền sửa → chỉ Đóng, không ô Kết quả');
   });
 
   check('R50-4 · lưu kỳ PA trùng (409 daChot): câu "Kỳ này đã có người lưu" + "Tải lại" (tải lại Case / theo dõi / my-work), không nút Lưu thử lại', () => {

@@ -22,7 +22,8 @@ export async function runPrYtSeedTests(t: any) {
     assert(nhom(nhan).has('yt_tra_lai'), 'người ghi không có việc Sửa vi phạm');
     const gvcn = one(`SELECT id FROM users WHERE full_name = 'Trần Ngọc Hà'`).id as number;
     const g = nhom(gvcn);
-    for (const k of ['yt_thuc_hien', 'yt_hoi_tinh_hinh', 'khai_bac']) assert(g.has(k), `GVCN thiếu ${k}: ${[...g]}`);
+    for (const k of ['yt_hoi_tinh_hinh', 'khai_bac'])   // PR-70: bỏ yt_thuc_hien (N278 ②)
+      assert(g.has(k), `GVCN thiếu ${k}: ${[...g]}`);
     assert(kq.khaiBac.length === 2, 'cần 2 HV cấp bậc cũ');
     assert(one(`SELECT 1 AS c FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND trang_thai = 'cho' AND doi_tuong_id = ?`, kq.khongNang), 'không có thẻ Head cho Không nâng');
   });

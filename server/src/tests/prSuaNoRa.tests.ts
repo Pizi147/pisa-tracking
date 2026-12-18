@@ -153,6 +153,6 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
     assert(one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', th).s === 'cho' && trangThai(dx.id) === 'cho_duyet', 'thẻ + đề xuất vẫn chờ');
     yc.tuChoiYeuCau(ql, th, 'Không đủ căn cứ');
     yc.duyetYeuCau(ql, thDx);
-    assert(one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', th).s === 'tu_choi' && trangThai(dx.id) === 'da_duyet', 'QL vẫn xử lý được');
+    assert(one('SELECT trang_thai s FROM yeu_cau_duyet WHERE id = ?', th).s === 'tu_choi' && trangThai(dx.id) === 'done', 'QL vẫn xử lý được (duyệt = xong, N278 ②)');
   }));
 }
