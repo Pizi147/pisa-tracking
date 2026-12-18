@@ -61,6 +61,10 @@ export async function runPrViecDaXong68Tests(t: any) {
     assert(c && c.nguoiXong === p.fullName && c.mine !== false, `việc chính ở Đã hoàn thành GVCN: ${JSON.stringify(c && { n: c.nguoiXong, mine: c.mine })}`);
     xoaNho();
     assert(gv.laXong(gv.docViec('phoi_hop', buoc)) === true, 'panel: bước khép theo việc chính là đã xong (không "chưa xong")');
+    /* Mở lại việc chính về sau (không phải Hoàn tác toast — N273 c8): việc chính rời Đã hoàn thành, bước đã khép vẫn ở đó. */
+    xoaNho(); sc.hoanThanhCha(p, luot, { hoanTac: true });
+    const sau = daXong(p);
+    assert(!sau.some((v) => v.key === `sos_cha:${luot}`) && sau.some((v) => v.key === `phoi-hop-giao-xong:${buoc}`), 'Mở lại việc chính: việc chính rời, bước khép theo ở lại');
   }));
 
   check('PR-68 ① · Mở lại bước "theo việc chính" → Đang làm (không câu "bỏ theo điểm"); Hoàn tác trên toast → về "theo việc chính"; Hoàn thành thường sau đó vẫn cần Kết quả', thu(() => {
