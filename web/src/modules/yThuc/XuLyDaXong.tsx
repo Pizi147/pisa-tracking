@@ -11,6 +11,7 @@ import { bacDu, bacNgan, duongHoSoHocVien, ngayNgan } from '@shared/domain/index
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
+import { mauMon } from './BangLan.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
@@ -61,7 +62,7 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
       </div>
       {vp.length === 0 ? <p className="m-0 text-[13px] text-dim">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
         <ul className="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-          {vp.map((v) => <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200"><DongViPham v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} duoi={v.reportedByName ?? undefined} /></li>)}
+          {vp.map((v) => <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200"><DongViPham v={v} mau={mauMon(vp)} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} duoi={v.reportedByName ?? undefined} /></li>)}
         </ul>
       )}
       {!m && kx && <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200"><span className="text-dim">{t('Lý do')}: </span>{kx.lyDo}</p>}
@@ -84,7 +85,8 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
     <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}>
       <div className="flex flex-col gap-4 pt-4">
         {g ? <KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} tenHv={ten} moTaMacDinh={m?.note ?? null} sauMoTa={khoiVp} /> : <>{moTa}{khoiVp}</>}
-        <TuyenViec g={g} tuyen={m?.tuyen ?? null} />
+        {/* N278 ④: bước "Xử lý vi phạm" (việc `xu_ly_xong` của lần) là CHÍNH panel này — "Việc này", không link mở lại chính nó. */}
+        <TuyenViec g={g} tuyen={m?.tuyen ?? null} dang={(b) => b.khoa === 'xu_ly'} />
         {g && <MucViecCon g={g} onDoi={gv.reload} coTuyen={!!m?.tuyen} />}
         {g && <BinhLuanViec loai="xu_ly" id={g.id} />}
         {g && (() => { const ls = dongLichSuGiao(g, homNay ?? ''); return (

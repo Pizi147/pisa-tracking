@@ -20,6 +20,7 @@ import {
 import { MuiTenGap } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
+import { mauMon } from './BangLan.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
@@ -488,7 +489,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const nhanNho = (chu: string, loai: 'cho' | 'tra' | 'ok') => (
     <span className="whitespace-nowrap"><span aria-hidden className={`mb-px mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${loai === 'tra' ? 'bg-bad' : loai === 'cho' ? 'bg-soon' : 'bg-ok'}`} />{chu}</span>
   );
-  const dongVp = (v: ViPhamV4, ls = false) => {
+  const dongVp = (v: ViPhamV4, ls = false, mau?: ReturnType<typeof mauMon>) => {
     const trong = chon.has(v.id);
     const bb = !!v.yeuCauXuLy && !v.khongXuLy;
     const tl = traCua.get(v.id);
@@ -504,7 +505,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const ten = tl?.nguoiGhi ?? v.reportedByName;
     return (
       <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200">
-        <DongViPham v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong}
+        <DongViPham v={v} mau={mau} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong}
           truoc={xl ? <label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={trong} onChange={() => doi(v.id)}
             aria-label={t('Đưa vào xử lý: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label> : undefined}
           tienTo={dich(v.categoryLabel)} phu={nut}
@@ -652,13 +653,13 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
           )}
       </div>
       {dauKhoi ? (dauKhoi.length
-        ? <ul id={lf.oId('vi-pham')} tabIndex={-1} className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{dauKhoi.map((v) => dongVp(v, true))}</ul>
+        ? <ul id={lf.oId('vi-pham')} tabIndex={-1} className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{dauKhoi.map((v, _i, ds) => dongVp(v, true, mauMon(ds)))}</ul>
         : <p className="m-0 text-[13px] text-dim">{t('Không còn vi phạm chờ xử lý')}</p>)
       : cho.length === 0 ? (
         <div className="grid gap-0.5 rounded-lg border border-dashed px-3 py-3 text-sm" style={{ borderColor: 'var(--line-strong)' }}>
           <b className="font-semibold">{t('Không còn vi phạm chờ xử lý')}</b><span className="text-[13px] text-dim">{t('Vi phạm GV ghi mới sẽ hiện ở đây')}</span>
         </div>
-      ) : <ul id={lf.oId('vi-pham')} tabIndex={-1} className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{cho.map((v) => dongVp(v))}</ul>}
+      ) : <ul id={lf.oId('vi-pham')} tabIndex={-1} className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{cho.map((v, _i, ds) => dongVp(v, false, mauMon(ds)))}</ul>}
       {xl && !chon.size && <p role="alert" className="m-0 text-[13px] text-bad">{t('Tích ít nhất 1 vi phạm để lưu')}</p>}
       {lichSu.length > 0 && (
         <>
@@ -666,7 +667,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             style={{ borderColor: 'var(--line)' }} aria-expanded={moLs} onClick={() => setMoLs((x) => !x)}>
             {xl ? t('Lịch sử') : t('Lịch sử vi phạm')}{so(lichSu.length)}<span className="ml-auto"><MuiTenGap mo={moLs} /></span>
           </button>
-          {moLs && <ul className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{lichSu.map((v) => dongVp(v, true))}</ul>}
+          {moLs && <ul className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{lichSu.map((v, _i, ds) => dongVp(v, true, mauMon(ds)))}</ul>}
         </>
       )}
       {form}

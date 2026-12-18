@@ -63,10 +63,18 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
   }, [m?.status, m?.performedOn, m?.note, m?.nguoiId, m?.nguoiNgoai]);   // eslint-disable-line react-hooks/exhaustive-deps
   const veChua = async () => {
     setBusy(true);
+    /* N278 ④ (4.4, K5): Mở lại có Hoàn tác — ghi lại "Đã thực hiện" đúng ngày · người cũ (ghi chú không mất khi mở lại nên không gửi). */
+    const cu = m?.performedOn ? banDaLuu(m) : null;
+    const xong = () => { onDone?.(); lamMoiYThucCua({ studentIds: m ? [m.studentId] : [] }); reload(); gv.reload(); };
     try {
       await api.post(`/y-thuc/xu-ly/${measureId}/chua-thuc-hien`);
-      onDone?.(); lamMoiYThucCua({ studentIds: m ? [m.studentId] : [] }); reload(); gv.reload(); setDaLuu(null); setKetQua('da');
-      toast.push('ok', t('Đã đưa về Chưa thực hiện'));
+      xong(); setDaLuu(null); setKetQua('da');
+      /* ponytail: Meeting CX/GĐCN — Hoàn tác không tự đóng lại Trao đổi với PH (phDu false): thà để TVV một việc mở còn hơn đóng nhầm việc của TVV. */
+      const hoan = cu ? async () => {
+        try { await api.post(`/y-thuc/xu-ly/${measureId}/da-thuc-hien`, { performedOn: cu.ngay, ...nguoiThanhPayload(cu.nguoi), phDu: false }); xong(); }
+        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+      } : null;
+      if (hoan) toast.hoanTac(t('Đã đưa về Chưa thực hiện'), () => void hoan()); else toast.push('ok', t('Đã đưa về Chưa thực hiện'));
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
 
@@ -127,7 +135,8 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       ngCanh={dau && gv.g ? undefined : <span className="truncate">{bacDu(dich(m.nhan))}</span>}
       chan={{
         htRieng: true,   // PR-36b (mục 12): "Lưu · Đã thực hiện" là đường hoàn thành — chân không thêm "Hoàn thành" của công tắc (không 3 nút)
-        daSua: suaXong ? doiXong : !daLuu && !!ghiChu.trim(),
+        /* N278 ④: ô Ghi chú chỉ là chữ đang gõ khi còn chờ ghi — việc đã xong (người chỉ xem, "Chưa thực hiện") nạp sẵn ghi chú đã lưu, không hỏi "Bỏ chữ đang gõ?". */
+        daSua: suaXong ? doiXong : m.coTheSua && m.status === 'da_duyet' && !daLuu && !!ghiChu.trim(),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void (suaXong ? luuXong() : luu())} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
         conThieu: lf.daBam && (loiNgay || loiNguoi) ? [{ nhan: t('Đã thực hiện'), lyDo: loiNgay ?? loiNguoi ?? '' }] : undefined,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕); không có → như cũ. Chỉ khi còn làm được. */

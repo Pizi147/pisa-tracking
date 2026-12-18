@@ -7,7 +7,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
 import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { ChipMon } from './BangLan.tsx';
+import { CotMon, mauMon } from './BangLan.tsx';
 import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -184,10 +184,12 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
 }) {
   const [moId, setMoId] = useState<number | null>(null);
   const [nhap, setNhap] = useState<number | null>(null);
+  /* N278 ④ (4.1a, K9): cột chip rộng theo chip dài nhất của danh sách — tên vi phạm thẳng cột. */
+  const mau = mauMon(viPham);
   return (
     <ul className="m-0 list-none overflow-hidden rounded-[10px] border p-0" style={{ borderColor: 'var(--line)' }} aria-label={t('Vi phạm')}>
       {viPham.map((x, i) => (
-        <DongVp key={x.id} x={x} dau={i === 0} mo={moId === x.id} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
+        <DongVp key={x.id} x={x} mau={mau} dau={i === 0} mo={moId === x.id} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
           traLaiDuoc={(typeof coTheTraLai === 'function' ? coTheTraLai(x.id) : coTheTraLai) && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
           onBam={() => { setMoId(moId === x.id ? null : x.id); setNhap(null); }} onNhap={(b) => setNhap(b ? x.id : null)}
           onTraLai={async (lyDo) => { await onTraLai(x.id, lyDo); setNhap(null); }} />
@@ -240,8 +242,8 @@ function TepViPham({ id }: { id: number }) {
   </>;
 }
 
-function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
-  x: ViPhamBaoPh; dau: boolean; mo: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
+function DongVp({ x, mau, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
+  x: ViPhamBaoPh; mau: ReturnType<typeof mauMon>; dau: boolean; mo: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
   onBam: () => void; onNhap: (b: boolean) => void; onTraLai: (lyDo: string) => Promise<void>;
 }) {
   const ngayHan = useNgayHan();
@@ -254,17 +256,19 @@ function DongVp({ x, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTr
   return (
     <li className={dau ? '' : 'border-t'} style={{ borderColor: 'var(--line)' }}>
       <button type="button" aria-expanded={mo} aria-controls={mo ? ma : undefined} onClick={onBam}
-        className="grid min-h-[44px] w-full appearance-none grid-cols-[84px_28px_minmax(0,1fr)_auto_16px] items-center gap-2 border-0 px-3 py-1.5 text-left font-[inherit] text-sm text-[color:var(--text)] hover:bg-[color:var(--accent-soft)] max-sm:grid-cols-[86px_26px_minmax(0,1fr)_16px]"
+        className="grid min-h-[44px] w-full appearance-none grid-cols-[84px_auto_minmax(0,1fr)_auto_16px] items-center gap-2 border-0 px-3 py-1.5 text-left font-[inherit] text-sm text-[color:var(--text)] hover:bg-[color:var(--accent-soft)] max-sm:grid-cols-[86px_auto_minmax(0,1fr)_16px]"
         style={mo ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : { background: 'transparent' }}>
         <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-dim">{ngayHan(x.ngay)}</span>
-        <ChipMon skill={x.skill} skills={x.skills} />
+        <CotMon x={x} mau={mau} />
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words">{ten}</span>
           {cho ? <TheChoGv /> : x.daSua ? <span className="inline-flex h-5 items-center whitespace-nowrap rounded border px-1.5 text-xs text-dim" style={{ borderColor: 'var(--line-strong)' }}>{t('đã sửa')}</span> : null}</span>
         <span className="whitespace-nowrap text-xs text-faint max-sm:hidden">{x.nguoiGhi ?? ''}</span>
         <span aria-hidden className={`text-faint transition-transform ${mo ? 'rotate-90' : ''}`}>›</span>
       </button>
       {mo && (
-        <div id={ma} className="grid gap-2.5 border-t py-2.5 pl-[132px] pr-3 text-sm max-sm:pl-3" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 40%, var(--surface))' }}>
+        <div id={ma} className="grid grid-cols-[84px_auto_minmax(0,1fr)] gap-x-2 gap-y-2.5 border-t px-3 py-2.5 text-sm max-sm:grid-cols-1 [&>:not(.cot-dem)]:col-start-3 max-sm:[&>:not(.cot-dem)]:col-start-1" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 40%, var(--surface))' }}>
+          {/* Chi tiết thẳng cột tên vi phạm (cùng cột ngày + cột chip của dòng). */}
+          <span aria-hidden className="cot-dem col-start-2 row-start-1 max-sm:hidden"><CotMon mau={mau} /></span>
           {/* NHẸ HƠN PR-2b (v23 `.vpd-ct`, góp ý chủ SP 22/11 ý 1 + 4): Nhóm · Ngày · người ghi · Mô tả (tách câu, đậm số) · Tệp. */}
           <dl className="m-0 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-[13px] [&>dt]:text-dim max-sm:[&>dt:not(:first-child)]:mt-1.5">
             <dt>{t('Nhóm')}</dt>
