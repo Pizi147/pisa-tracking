@@ -34,6 +34,34 @@ export async function runPrDichTests(t: any) {
     assert(nn.canDich('Good job', 'vi') === true && nn.canDich('12345', 'en') === false, 'canDich en / số');
   });
 
+  /* PR-74: câu Anh ngắn có ":" / ";", tên phần thi, viết tắt từng sót nút Dịch (dấu * = sai trước PR-74); Việt (có / không dấu) không nút. */
+  check('DICH-1b · canDich bảng câu Anh / Việt / không dấu / trộn (PR-74)', () => {
+    const bang: [string, boolean][] = [
+      ['Speaking self-study: record Part 2…', true], ['Pronunciation: final sounds; record daily', true],   // *
+      ['Numbers OK; names still misspelled…', true], ['Essay structure OK, examples too general', true],    // *
+      ['Retake W3 SEP; focus on Part 3 follow-up questions', true],                                         // *
+      ['Listening Part 4: spelling slips', true], ['Task 1: overview missing; data comparison weak', true],
+      ['MT1 Writing 5.5 — needs clearer paragraphs', true], ['Good job', true],
+      ['HV đọc chậm, cần luyện thêm Part 2', false], ['Em hiểu bài nhưng còn sai chính tả', false], ['HV cần practice thêm Speaking', false],
+      ['Hoc sinh can co gang', false], ['Em can on lai bai Writing Task 2', false],                         // * (trước: en)
+      ['HV nghe yeu, thieu tu vung, can lam them de', false], ['Vang 2 buoi W3 SEP, chua bao GV', false],
+      ['ok em', false], ['Speaking yeu', false], ['MT2 6.5', false],                                        // * Speaking yeu (trước: en)
+    ];
+    const sai = bang.filter(([c, mong]) => nn.canDich(c, 'vi') !== mong).map(([c]) => c);
+    assert(!sai.length, `canDich sai: ${sai.join(' | ')}`);
+  });
+
+  check('DICH-1c · dòng Tiếp (Mở rộng SOS, hồ sơ HV) chỉ tên việc — tiền tố khớp viecTiepCuaCase', () => {
+    const v4 = doc('shared/domain/sosV4.ts'), cd = doc('web/src/ui/ChuDich.tsx');
+    for (const [mau, dau] of [["t('Kết quả cuối {tenPaGon}{cu}'", 'Kết quả cuối'], ["t('Kết quả PA {tenPaGon}{cu}'", 'Kết quả PA'], ["t('Xác nhận PA {tenPaGon}'", 'Xác nhận PA']]) {
+      assert(v4.includes(mau) && cd.includes(`/^${dau} /.test(v.chu)`), `tenViecTiep lệch mẫu ${mau}`);
+    }
+    for (const f of ['web/src/modules/students/MoRongSos.tsx', 'web/src/modules/students/PanelMotEm.tsx']) {
+      const x = doc(f);
+      assert(x.includes('tenViecTiep(c.viecTiep)') && !x.includes('<ChuViecTiep'), `${f}: dòng Tiếp còn ghép nội dung PA`);
+    }
+  });
+
   /* KIEM-BAN-SAO: DROP TABLE trên BẢN SAO (`conn` dưới là bản sao) — kết nối dùng chung còn câu dở thì "database table is locked" (check #707). */
   check('DICH-2 · migrate prDich: tạo đúng bảng như schema.sql, chạy lần hai không đổi', () => voiBanSaoDb('dich2', (conn: any) => {
     const sqlCua = () => (conn.prepare("SELECT name, sql FROM sqlite_master WHERE name IN ('ban_dich','dich_luot','idx_dich_luot_ngay') ORDER BY name").all() as any[])
@@ -95,7 +123,7 @@ export async function runPrDichTests(t: any) {
     const k = doc('web/src/modules/congViec/KhoiCasePa.tsx');
     assert(k.includes("<ChuDich chu={c.moTa} nguon={c.mtId != null ? { bang: 'case_issues', id: c.mtId, cot: 'observation' } : null} />"), 'KhoiCasePa: Mô tả phải dùng ChuDich (case_issues/observation)');
     assert(k.includes('<ChuViecTiep v={c.viecTiep} />') && !k.includes(".split(': ')"), 'KhoiCasePa: Việc tiếp dùng ChuViecTiep, không cắt chữ');
-    for (const f of ['web/src/modules/students/PanelMotEm.tsx', 'web/src/modules/students/MoRongSos.tsx']) assert(doc(f).includes('<ChuViecTiep v={c.viecTiep} />'), `${f}: Việc tiếp phải dùng ChuViecTiep`);
+    /* PR-74: hồ sơ HV / Mở rộng SOS — dòng Tiếp chỉ tên việc (DICH-1c); nút Dịch Nội dung PA ở dòng PA (ChuPa). */
     assert(/v\.paId != null && v\.paMoTa \? chu\.indexOf\(v\.paMoTa\) : -1/.test(cd) && cd.includes('if (i < 0) return <>{chu}</>;'), 'ChuViecTiep: tách được thì dịch phần Nội dung PA, không thì chữ như cũ');
     assert(!doc('web/src/modules/cases/CasePanel.tsx').includes('“<ChuDich ') && cd.includes("{ngoac && '“'}<ChuNhe chu={hienDich ? ban : goc} />{ngoac && '”'}"), 'chữ trích: “ ” bọc chữ trong ChuDich (ngoac), nút Dịch đứng ngoài ngoặc');
     for (const f of ['web/src/modules/students/PanelMotEm.tsx', 'web/src/modules/students/MoRongSos.tsx']) assert(doc(f).includes('<ChuPa p={p} />'), `${f}: tên PA dùng ChuPa (PA người gõ có nút Dịch)`);

@@ -162,6 +162,16 @@ export function ChuViecTiep({ v }: { v: { chu: string; paId?: number | null; paM
   return <>{chu.slice(0, i)}<ChuDich chu={v.paMoTa} nguon={{ bang: 'case_interventions', id: v.paId!, cot: 'description' }} />{chu.slice(i + v.paMoTa!.length)}</>;
 }
 
+/** PR-74: tên việc tiếp KHÔNG kèm tên / nội dung PA (dòng "PA" ngay trên đã có) — HV & Lớp › Mở rộng SOS, hồ sơ HV. Tiền tố khớp `viecTiepCuaCase` (sosV4.ts). */
+export function tenViecTiep(v: { chu: string; paId?: number | null }): string {
+  const cu = / \(lớp cũ\)$/.test(v.chu) ? t(' (lớp cũ)') : '';
+  if (v.paId == null) return dich(v.chu);
+  if (/^Kết quả cuối /.test(v.chu)) return t('Ghi kết quả cuối') + cu;
+  if (/^Kết quả PA /.test(v.chu)) return t('Ghi kết quả PA') + cu;
+  if (/^Xác nhận PA /.test(v.chu)) return t('Xác nhận PA');
+  return dich(v.chu);
+}
+
 /** N278 ⑥: tên PA ở hồ sơ HV / HV & Lớp — PA người gõ nội dung (tên = nội dung) thì có nút Dịch; PA hệ thống in tên theo tiếng giao diện như cũ. */
 export function ChuPa({ p }: { p: { id: number; ten: string; moTa?: string | null } }) {
   return p.moTa && p.moTa === p.ten ? <ChuDich chu={p.moTa} nguon={{ bang: 'case_interventions', id: p.id, cot: 'description' }} /> : <>{dich(p.ten)}</>;
