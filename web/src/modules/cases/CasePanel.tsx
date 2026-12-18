@@ -424,7 +424,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
         {primary?.observation && primary.moTaTuMt && <span className="nguon basis-full">{t('theo nhận xét {mt}', { mt: primary.moTaTuMt })}</span>}
         {primary?.nhanXetPhuTrach && (
-          <span className="basis-full text-[13px] text-slate-300"><span className="text-slate-400">{t('Nhận xét GV phụ trách')}:</span> “<ChuDich chu={primary.nhanXetPhuTrach} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'nhan_xet_phu_trach', kyNang: 'speaking' } : null} />”</span>
+          <span className="basis-full text-[13px] text-slate-300"><span className="text-slate-400">{t('Nhận xét GV phụ trách')}:</span> <ChuDich ngoac chu={primary.nhanXetPhuTrach} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'nhan_xet_phu_trach', kyNang: 'speaking' } : null} /></span>
         )}
         {data.note && <span className="basis-full text-[13px] text-slate-400"><ChuDich chu={data.note} nguon={{ bang: 'sos_cases', id: data.id, cot: 'note' }} /></span>}
       </div>
@@ -832,7 +832,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
       {s && (
         <div className="flex basis-full flex-col gap-2 rounded-lg border p-3" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
           <span className="text-[13px] font-semibold">{t('Nhận xét chấm chéo · {ai} · {luot}', { ai: s.nguoiCham ?? '—', luot: s.luot })}</span>
-          {s.nhanXet && <span className="text-sm leading-relaxed">“<ChuDich chu={s.nhanXet} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'comment', kyNang: 'speaking' } : null} />”</span>}
+          {s.nhanXet && <span className="text-sm leading-relaxed"><ChuDich ngoac chu={s.nhanXet} nguon={data.attemptId ? { bang: 'assessment_scores', id: data.attemptId, cot: 'comment', kyNang: 'speaking' } : null} /></span>}
           {/* GD-4b Q28 / Q29: dùng nhận xét người chấm (mặc định) · đang gõ mô tả của mình = viết khác. */}
           <DongQuyChe px="px-0" qc={quyCheXacNhanS(go || !s.nhanXet, s.nguoiCham, toiThieu)} />
           <span className="flex flex-wrap items-center gap-2">
@@ -1170,7 +1170,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <dd>{fGan ? <>
           <GiaTriSua kieu="go" nhan={t('Sửa kết quả {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) })} sua={!!fSua && fSua.id === fGan.id} onClick={() => setForm({ suaKq: fGan.id })}>   {/* RKC-2b: Case xong vẫn sửa (đổi lựa chọn: máy chủ hỏi Mở lại) */}
             <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
-            <span className="text-[13px] text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · “<ChuDich chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} />”</> : null}</span>
+            <span className="text-[13px] text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · <ChuDich ngoac chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} /></> : null}</span>
           </GiaTriSua>
           <NutXoaKetQua f={fGan} onXong={lamMoi} />
         </> : <span className="text-slate-300">{t('Chưa có')}{hanGhi ? ` · ${t('hạn {ngay}', { ngay: ngan(iv.actionDue) })}` : ''}</span>}</dd>
@@ -1220,7 +1220,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
         <div className="px-3.5 pb-2.5 text-[13px]" data-pa-da-ghi>
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-ok" aria-hidden>✓</span>
             <span className={`ket ${LOP_KET[OUTCOME_TONE[fGan.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(fGan.outcome))}</span>
-            <span className="min-w-0 text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · “<ChuDich chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} />”</> : null}</span></p>
+            <span className="min-w-0 text-slate-300">{tuanLich(fGan.observedOn, homNay)}{fGan.note ? <> · <ChuDich ngoac chu={fGan.note} nguon={{ bang: 'case_followups', id: fGan.id, cot: 'note' }} /></> : null}</span></p>
           <p className="m-0 mt-1 text-faint">{dangChay && iv.actionDue && !toiKy ? t('Đã ghi kết quả · kỳ sau mở từ {ngay}', { ngay: ngan(moGhiKqTu(iv.actionDue)) })
             : dangChay ? t('Đã ghi kết quả') : t('Đã ghi kết quả · PA đã xong')}
             {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>

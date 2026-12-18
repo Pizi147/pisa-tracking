@@ -15,6 +15,7 @@ export async function runPrN91Tests(t: any) {
   const nodeFsN139: any = await import('node:fs');
   const casesMod: any = await import('../cases/cases.ts');
   const cha: any = await import('../yThuc/sosCha.ts');
+  const caseLop: any = await import('../cases/caseLop.ts');
   const giao: any = await import('../worklist/giaoViec.ts');
   const nv: any = await import('../phanTich/soNghiaVu.ts');
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
@@ -209,6 +210,27 @@ export async function runPrN91Tests(t: any) {
     xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) }); n = soCauSql() - c0; });
     console.log(`    đo: /tuyen/phoi_hop có ${cs.length} Case: ${n} câu`);
     assert(n <= TRAN_TUYEN.phoiHopCase.cau, `câu ${n} > ${TRAN_TUYEN.phoiHopCase.cau}`);
+    /* N278 ⑥: Mô tả mang id `case_issues` (nút Dịch tại khối); Việc tiếp mang paId + paMoTa (Nội dung PA người gõ) — cùng câu, không thêm câu (trần dưới). */
+    {
+      assert('mtId' in c1 && (c1.viecTiep == null || ('paId' in c1.viecTiep && 'paMoTa' in c1.viecTiep)), `thiếu mtId / paId / paMoTa: ${JSON.stringify(c1)}`);
+      if (!get(`SELECT 1 FROM case_issues WHERE case_id = ? AND role = 'primary'`, ca.id)) {   // seed chưa có Mô tả chính → thêm một (giao dịch `thu` trả lại)
+        conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_at) VALUES (?, 'primary', 'student.academic.reading.detail', 'Needs more practice with skimming', ?)`).run(ca.id, TODAY);
+      }
+      const mt = get(`SELECT id, observation FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`, ca.id);
+      xoaNho();
+      const c2 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) }).cha.cases.find((c: any) => c.id === ca.id);
+      assert(c2.mtId === mt.id && c2.moTa === mt.observation, `mtId ${c2.mtId} / ${c2.moTa} ≠ case_issues ${mt.id} / ${mt.observation}`);
+      /* Hồ sơ HV / HV & Lớp (`tomTatCase`): Mô tả mang id, PA mang Nội dung người gõ — nút Dịch tại chỗ. */
+      const tom2 = sv.tomTatCase(casesMod.listCases(P.admin, { studentId: get('SELECT student_id FROM sos_cases WHERE id = ?', ca.id).student_id }).rows.filter((c: any) => c.id === ca.id)).get(ca.id);
+      assert(tom2.nhanXetId === mt.id && tom2.nhanXet === mt.observation && tom2.pa.every((p: any) => 'moTa' in p), `tomTatCase nhanXetId / pa.moTa: ${JSON.stringify({ id: tom2.nhanXetId, pa: tom2.pa })}`);
+      const { viecTiepNguoi } = caseLop;
+      const x = { viecTiep: { chu: 'Kết quả PA Read: one article a day', han: '2026-12-20', loaiHan: 'cap-nhat-pa', paId: 7 },
+        pas: [{ id: 6, nguoi: 'B', moTa: null }, { id: 7, nguoi: 'A', moTa: 'Read: one article a day' }] };
+      const v = viecTiepNguoi(x, 'Giữ', '2026-12-18');
+      assert(v.paId === 7 && v.paMoTa === 'Read: one article a day' && v.nguoi === 'A' && v.chu === x.viecTiep.chu && !v.quaHan, `viecTiepNguoi PA: ${JSON.stringify(v)}`);
+      const v2 = viecTiepNguoi({ viecTiep: { chu: 'Thêm PA', han: null, loaiHan: 'lap-pa' }, pas: [] }, 'Giữ', '2026-12-18');
+      assert(v2.paId === null && v2.paMoTa === null && v2.nguoi === 'Giữ', `viecTiepNguoi mức Case: ${JSON.stringify(v2)}`);
+    }
   }));
 
   check('N91-S11 (mockup v35 c1, L14) · Tuyến SOS: bước đầu "Máy báo SOS n" mang Điểm · Thiếu CÙNG số mô tả lập sẵn, chỉ người xem được điểm lượt; Xếp lịch họp · GĐCN ghi kết quả · TVV mang Lịch họp + lần dời; không thêm câu', () => thu(() => {

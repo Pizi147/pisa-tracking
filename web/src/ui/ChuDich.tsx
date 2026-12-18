@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { canDich } from '@shared/domain/index.ts';
-import { NGON_NGU, dichDu, t } from '@shared/i18n/index.ts';
+import { NGON_NGU, dich, dichDu, t } from '@shared/i18n/index.ts';
 import { api } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { ChuNhe } from './ChuDinhDang.tsx';
@@ -29,9 +29,9 @@ const NUT = "link relative ml-1.5 appearance-none border-0 bg-transparent p-0 te
 
 /**
  * `anGoc`: chỗ đã có chữ gốc ngay cạnh (ô nhập) — chỉ in nút, và bản dịch khi đã dịch. `doan` (N187): phần GV ghi trong một đoạn máy lập sẵn — một phần
- * khác ngôn ngữ giao diện cũng hiện nút (cả đoạn có khung chữ Việt của máy thì đoán ra "vi").
+ * khác ngôn ngữ giao diện cũng hiện nút (cả đoạn có khung chữ Việt của máy thì đoán ra "vi"). `ngoac`: chữ trích (nhận xét, ghi chú) — “ ” bọc chữ, nút Dịch đứng ngoài ngoặc.
  */
-export function ChuDich({ chu, nguon, anGoc = false, doan }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[] }) {
+export function ChuDich({ chu, nguon, anGoc = false, doan, ngoac = false }: { chu: string | null | undefined; nguon: NguonDich | null | undefined; anGoc?: boolean; doan?: readonly string[]; ngoac?: boolean }) {
   const { session } = useSession();
   const goc = chu ?? '';
   const khoa = nguon ? khoaCua(nguon, goc) : '';
@@ -44,7 +44,7 @@ export function ChuDich({ chu, nguon, anGoc = false, doan }: { chu: string | nul
 
   /* DON-CHU: chữ hệ thống sinh đã lưu (mô tả PA quy chế…) từ điển dịch trọn câu → in bản dịch, không cần nút Dịch. */
   const tuDien = dichDu(goc);
-  if (tuDien !== goc || !nguon || !session?.dichBat || !(canDich(goc, NGON_NGU) || doan?.some((x) => canDich(x, NGON_NGU)))) return anGoc ? null : <ChuNhe chu={tuDien} />;
+  if (tuDien !== goc || !nguon || !session?.dichBat || !(canDich(goc, NGON_NGU) || doan?.some((x) => canDich(x, NGON_NGU)))) return anGoc ? null : <>{ngoac && '“'}<ChuNhe chu={tuDien} />{ngoac && '”'}</>;
   const ban = daDich.get(khoa);
 
   const goi = async () => {
@@ -63,16 +63,18 @@ export function ChuDich({ chu, nguon, anGoc = false, doan }: { chu: string | nul
   };
 
   const hienDich = xemDich && !!ban;
+  /* N278 ⑦: nút Dịch / Xem bản gốc chặn cú bấm (như link trong `ChuNhe`) — chữ đặt trong `GiaTriSua` (bấm chữ là sửa, N97) không mở ô sửa khi chỉ muốn xem bản dịch.
+     ponytail: nút lồng trong nút (`GiaTriSua` là <button>) — trình duyệt vẫn chạy đúng vì React dựng DOM; nâng cấp = `GiaTriSua kieu='chu'` thành `div role=button`. */
   /* Lệch chữ: gọi lại cùng nguồn vẫn lệch tới khi trang có chữ mới → nói bước tiếp, không đưa nút lặp. */
   const lech = loi === t('Nội dung vừa đổi — tải lại trang để dịch.');
   return (
     <>
-      {(!anGoc || hienDich) && <span lang={hienDich ? NGON_NGU : undefined} title={hienDich ? t('Bản dịch tự động') : undefined}><ChuNhe chu={hienDich ? ban : goc} /></span>}
+      {(!anGoc || hienDich) && <span lang={hienDich ? NGON_NGU : undefined} title={hienDich ? t('Bản dịch tự động') : undefined}>{ngoac && '“'}<ChuNhe chu={hienDich ? ban : goc} />{ngoac && '”'}</span>}
       {/* MỘT nút đổi nhãn qua các trạng thái — người dùng bàn phím không mất chỗ đứng (focus) khi bấm. */}
       <span aria-live="polite" className={loi && !dang ? 'mt-1 block text-xs' : 'whitespace-nowrap'}>
         {loi && !dang && !hienDich && <span role="alert" className="text-bad">{loi}</span>}
         {!lech && <button type="button" className={NUT} aria-disabled={dang || undefined} aria-busy={dang || undefined}
-          onClick={dang ? undefined : hienDich ? () => setXemDich(false) : goi}>
+          onClick={(e) => { e.stopPropagation(); if (dang) return; if (hienDich) setXemDich(false); else void goi(); }}>
           {hienDich ? t('Xem bản gốc') : dang ? t('Đang dịch…') : loi ? t('Thử lại') : t('Dịch')}
         </button>}
       </span>
@@ -142,9 +144,25 @@ export function NutDichGop({ d }: { d: ReturnType<typeof useDichGop> }) {
   return (
     <span aria-live="polite" className={d.loi && !d.dang ? 'mt-1 block text-xs' : 'whitespace-nowrap'}>
       {d.loi && !d.dang && !d.hien && <span role="alert" className="text-bad">{d.loi}</span>}
-      {!d.lech && <button type="button" className={NUT} aria-disabled={d.dang || undefined} aria-busy={d.dang || undefined} onClick={d.bam}>
+      {!d.lech && <button type="button" className={NUT} aria-disabled={d.dang || undefined} aria-busy={d.dang || undefined} onClick={(e) => { e.stopPropagation(); d.bam?.(); }}>
         {d.hien ? t('Xem bản gốc') : d.dang ? t('Đang dịch…') : d.loi ? t('Thử lại') : t('Dịch')}
       </button>}
     </span>
   );
+}
+
+/**
+ * N278 ⑥: chữ "Việc tiếp" (máy ghép "Kết quả PA {Nội dung PA}") — phần Nội dung PA người gõ có nút Dịch tại chỗ (nguồn `case_interventions/description`),
+ * phần máy ghép theo tiếng giao diện. Không tách được (PA hệ thống, chữ đã dịch theo từ điển) → chữ thường như cũ.
+ */
+export function ChuViecTiep({ v }: { v: { chu: string; paId?: number | null; paMoTa?: string | null } }) {
+  const chu = dich(v.chu);
+  const i = v.paId != null && v.paMoTa ? chu.indexOf(v.paMoTa) : -1;
+  if (i < 0) return <>{chu}</>;
+  return <>{chu.slice(0, i)}<ChuDich chu={v.paMoTa} nguon={{ bang: 'case_interventions', id: v.paId!, cot: 'description' }} />{chu.slice(i + v.paMoTa!.length)}</>;
+}
+
+/** N278 ⑥: tên PA ở hồ sơ HV / HV & Lớp — PA người gõ nội dung (tên = nội dung) thì có nút Dịch; PA hệ thống in tên theo tiếng giao diện như cũ. */
+export function ChuPa({ p }: { p: { id: number; ten: string; moTa?: string | null } }) {
+  return p.moTa && p.moTa === p.ten ? <ChuDich chu={p.moTa} nguon={{ bang: 'case_interventions', id: p.id, cot: 'description' }} /> : <>{dich(p.ten)}</>;
 }

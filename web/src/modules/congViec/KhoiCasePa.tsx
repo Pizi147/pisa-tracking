@@ -4,7 +4,7 @@ import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { ChipHan } from '../../ui/Nhan.tsx';
-import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
+import { ChuDich, ChuViecTiep } from '../../ui/ChuDich.tsx';
 
 /** E1 (mockup v33 e1): panel việc chính mở Case tại chỗ — view `case-{id}` trong ngăn xếp panel việc (‹ về việc chính). Null = nơi không hỗ trợ (chỉ xem). */
 /* N179 ② (chủ SP 08/12 khuya: "chưa thấy list phương án / case đang chạy"): khối MỞ SẴN; gập một lần thì nhớ theo trình duyệt (khoá mới — bỏ trạng thái gập 03/12). */
@@ -73,10 +73,10 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
                   {c.truoc != null && <span>{t('MT trước')} <b>{fmtBand(c.truoc)}</b></span>}
                 </div>
                 <div className="cp-kv">
-                  <span className="lb">{t('Mô tả')}</span><span>{c.moTa ? <ChuNhe chu={c.moTa} /> : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
+                  <span className="lb">{t('Mô tả')}</span><span>{c.moTa ? <ChuDich chu={c.moTa} nguon={c.mtId != null ? { bang: 'case_issues', id: c.mtId, cot: 'observation' } : null} /> : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
                   <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
                   {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
-                  {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span>{[dich(c.viecTiep.chu).split(': ')[0], c.viecTiep.nguoi].filter(Boolean).join(' · ')}
+                  {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span><ChuViecTiep v={c.viecTiep} />{c.viecTiep.nguoi && ` · ${c.viecTiep.nguoi}`}
                     {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /></>}</span></>}
                 </div>
                 {moCase && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" onClick={() => moCase(c.id)}>{t('Mở Case {kn} ›', { kn })}</button>}

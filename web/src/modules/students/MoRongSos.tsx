@@ -4,6 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { ChuPa, ChuViecTiep } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAND, KHOI, KN, MUC_H, NHAN_KN, NutHoSoEm, TAG, caseKn, type Kn } from '../classes/BangHoSoLop.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat, type DongSos } from './BangSos.tsx';
@@ -155,7 +156,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
       <dd className="m-0 min-w-0 text-[14px] text-slate-100">
         {c.pa.length ? c.pa.map((p) => (
           <span key={p.id} className="block">
-            {dich(p.ten)} <span className={PHU}>·{p.nguoi && ` ${p.nguoi} ·`}</span>{' '}
+            <ChuPa p={p} /> <span className={PHU}>·{p.nguoi && ` ${p.nguoi} ·`}</span>{' '}
             {p.xong ? <span className="text-ok">{t('xong')}</span> : p.choXacNhan ? <span className="text-doing">{t('chờ xác nhận')}</span> : <span className={PHU}>{t('đang chạy')}</span>}
           </span>
         )) : <span className="font-semibold text-bad">{t('Chưa có PA')}</span>}
@@ -163,7 +164,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
       {c.viecTiep && !c.done && <>
         <dt className={DT}>{t('Tiếp')}</dt>
         <dd className="m-0 min-w-0 text-[14px] text-slate-100">
-          {dich(c.viecTiep.chu)}{(c.viecTiep.nguoi || c.viecTiep.han) && <span className={PHU}> ·{c.viecTiep.nguoi && ` ${c.viecTiep.nguoi}`}{c.viecTiep.han && ' ·'}</span>}
+          <ChuViecTiep v={c.viecTiep} />{(c.viecTiep.nguoi || c.viecTiep.han) && <span className={PHU}> ·{c.viecTiep.nguoi && ` ${c.viecTiep.nguoi}`}{c.viecTiep.han && ' ·'}</span>}
           {c.viecTiep.han && <> {hanChu(c.viecTiep.han)}</>}
         </dd>
       </>}
