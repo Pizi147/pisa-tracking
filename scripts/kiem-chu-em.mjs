@@ -8,7 +8,12 @@ import ts from 'typescript';
 
 const RE = /(?<![\p{L}\p{N}_\-/=&?.#$@{[])em(?![\p{L}\p{N}_\-/=}[(]|\.[\p{L}\p{N}_]|:?\$\{|'\s*\|\|)/iu;
 /** "tệp:chuỗi bắt đầu bằng" → lý do. Rỗng = không có ngoại lệ. */
-const NGOAI_LE = {};
+const NGOAI_LE = {
+  /* PR-67 (N278 ⑧, chủ SP 18/12): lời dặn mô hình dịch Báo cáo PH — bản dịch tiếng Việt cho PH xưng "em"; không phải chữ trên màn. */
+  'server/src/dich/dich.ts:Tone: warm and moderate': 'PR-67 lời dặn dịch',
+  'server/src/dich/dich.ts:When the teacher speaks ': 'PR-67 lời dặn dịch',
+  'server/src/dich/dich.ts:Never replace a placehol': 'PR-67 lời dặn dịch',
+};
 const RE_LO = /(?<![\p{L}\p{N}_])lô(?![\p{L}\p{N}_])/iu;
 /** Như NGOAI_LE, cho chữ "lô". */
 const NGOAI_LE_LO = {};
