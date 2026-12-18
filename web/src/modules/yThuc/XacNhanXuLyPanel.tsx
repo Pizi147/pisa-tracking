@@ -20,6 +20,7 @@ import {
 import { MuiTenGap } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
+import { mauMon } from './BangLan.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
@@ -488,6 +489,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const nhanNho = (chu: string, loai: 'cho' | 'tra' | 'ok') => (
     <span className="whitespace-nowrap"><span aria-hidden className={`mb-px mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${loai === 'tra' ? 'bg-bad' : loai === 'cho' ? 'bg-soon' : 'bg-ok'}`} />{chu}</span>
   );
+  /* N278 ④ (4.1a, K9): một bộ chip cho mọi danh sách vi phạm của panel — tên thẳng cột. */
+  const mauVp = mauMon(d.viPham);
   const dongVp = (v: ViPhamV4, ls = false) => {
     const trong = chon.has(v.id);
     const bb = !!v.yeuCauXuLy && !v.khongXuLy;
@@ -504,7 +507,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const ten = tl?.nguoiGhi ?? v.reportedByName;
     return (
       <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200">
-        <DongViPham v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong}
+        <DongViPham v={v} mau={mauVp} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong}
           truoc={xl ? <label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={trong} onChange={() => doi(v.id)}
             aria-label={t('Đưa vào xử lý: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label> : undefined}
           tienTo={dich(v.categoryLabel)} phu={nut}

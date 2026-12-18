@@ -10468,6 +10468,9 @@ await runPrDon64Tests({ check, assert, conn, P, TODAY, addDays, classId } as any
 /* PR-68 (N278 ①): bước khép theo việc chính vào Đã hoàn thành · việc chính SOS người khác bấm / tự xong · Mô tả việc chính ở Trao đổi với PH lô-lẻ. */
 const { runPrViecDaXong68Tests } = bocTep('prViecDaXong68', await import('./prViecDaXong68.tests.ts'));
 await runPrViecDaXong68Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-69 (N278 ④): chip môn một dòng · bước vi phạm đã xong mở được · Mở lại "Đã thực hiện" theo quyền N142 + Hoàn tác. */
+const { runPrN278yTests } = bocTep('prN278y', await import('./prN278y.tests.ts'));
+await runPrN278yTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

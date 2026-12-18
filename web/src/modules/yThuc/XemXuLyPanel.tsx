@@ -101,10 +101,17 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
   const chuaThucHien = async () => {
     if (!d) return;
     setBusy(true); setLoiMay(null);
+    /* N278 ④ (4.4, K5): như "Chưa thực hiện" ở panel Thực hiện xử lý — Hoàn tác ghi lại "Đã thực hiện" đúng ngày · người cũ. */
+    const cu = d.performedOn ? { performedOn: d.performedOn, ...nguoiThanhPayload(d.nguoiNgoai ? { kieu: 'ngoai', ten: d.nguoiNgoai } : d.nguoiId ? { kieu: 'tai_khoan', id: d.nguoiId, ten: d.nguoi ?? '' } : null) } : null;
+    const xong = () => { lamMoiYThuc(); onDone?.(); reload(); };
     try {
       await api.post(`/y-thuc/xu-ly/${d.id}/chua-thuc-hien`);
-      lamMoiYThuc(); onDone?.(); reload();
-      toast.push('ok', t('{nhan}: về Đã duyệt · chờ thực hiện', { nhan: bacDu(dich(d.nhan)) }));
+      xong();
+      const chu = t('{nhan}: về Đã duyệt · chờ thực hiện', { nhan: bacDu(dich(d.nhan)) });
+      if (cu) toast.hoanTac(chu, async () => {
+        try { await api.post(`/y-thuc/xu-ly/${d.id}/da-thuc-hien`, { ...cu, phDu: false }); xong(); }
+        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
+      }); else toast.push('ok', chu);
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
   const doi = (id: number) => setChon((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
