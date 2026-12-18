@@ -225,7 +225,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const t3 = thay(x.mid);
     /* PTA rà #2783 P1: đề xuất chụp lần cũ → còn chờ thì không đổi riêng lần cũ (Head duyệt sẽ ghi đè) */
     for (const [ten, fn] of [['sửa ghi chú', () => xu.suaXuLy(gvcn, x.mid, { note: 'Ghi chú đổi lúc đề xuất đang chờ' })],
-      ['sửa vi phạm', () => xu.suaViPhamXuLy(gvcn, x.mid, { violationIds: [a] })], ['chưa thực hiện', () => xu.chuaThucHien(gvcn, x.mid)]] as const) {
+      ['sửa vi phạm', () => xu.suaViPhamXuLy(gvcn, x.mid, { violationIds: [a] })]] as const) {
       let loi: any = null; try { fn(); } catch (e) { loi = e; } finally { xoaNho(); }
       assert(loi?.status === 400 && /đổi bậc đang chờ/.test(loi.message), `${ten} khi chờ đổi bậc: ${loi?.status} ${loi?.message}`);
     }

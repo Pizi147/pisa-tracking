@@ -119,7 +119,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     if (!moGi) return;
     if (moGi === 'xu-ly') mo({ loai: 'xu-ly', studentId });
     const xl = Number(params.get('xl')) || null;
-    if (moGi === 'da-thuc-hien' && xl) mo({ loai: 'da-thuc-hien', id: xl });
+    if (moGi === 'da-thuc-hien' && xl) mo({ loai: 'xem', id: xl });   // N278 ② (PR-70): link cũ "Đã thực hiện" → xem lần xử lý
     const p = new URLSearchParams(params); p.delete('mo'); p.delete('xl');
     setParams(p, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,7 +164,6 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const moRieng = (v: { loai: string; id: number; han?: string | null }): (() => void) | null => {
     const moViec = (cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: studentId, ten: d.ten }, lop: { id: null, code: null }, cauHoi }));
     if (v.loai === 'xu_ly') return d.canManage && !d.deXuat ? moViec() : null;
-    if (v.loai === 'da_thuc_hien') return d.canManage ? moViec() : null;
     if (v.loai === 'bao_ph') { const b = baoPhCua.get(v.id); return b?.coTheGhi || b?.coTheSuaHan ? () => setBaoPh({ viecId: b.id, han: b.han }) : null; }
     if (v.loai === 'tinh_hinh') {
       const x = thTheoId.get(v.id);

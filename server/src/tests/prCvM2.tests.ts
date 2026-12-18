@@ -29,7 +29,7 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     AND ${CN_EM} = ? ORDER BY v.id LIMIT 1`, MB)?.id as number | undefined;
 
   check('CVM2-1 · khối panel: `hoanThanh` chỉ ở loại liên phòng ban; việc có luồng riêng null + POST 400', () => {
-    assert([...gv.LOAI_HOAN_THANH].sort().join() === 'bao_ph,da_thuc_hien,meeting,nhan_tin,phoi_hop,tinh_hinh', `loại: ${[...gv.LOAI_HOAN_THANH]}`);
+    assert([...gv.LOAI_HOAN_THANH].sort().join() === 'bao_ph,meeting,nhan_tin,phoi_hop,tinh_hinh', `loại: ${[...gv.LOAI_HOAN_THANH]}`);
     const id = baoPhMo();
     assert(id, 'seed: cần việc Trao đổi với PH mở ở MB');
     const k = gv.xemGiaoViec(P.admin, 'bao_ph', id);

@@ -15,7 +15,7 @@ import { db } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTai, hanTheoNgay, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
+  COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
@@ -247,7 +247,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT m.id, m.kind, m.custom_name, m.status, m.note, m.performed_on, m.created_at, m.created_by, m.quyet_luc, m.updated_at, m.confirmed_by,
-            COALESCE(m.performer_name, pu.full_name) AS thuc_ten, cu.full_name AS tao_ten, m.phu_trach_id AS pt, mpt.full_name AS pt_ten, m.han_chon, ${emCot()},
+            cu.full_name AS tao_ten, ${emCot()},
             json((SELECT json_group_array(json_object('id', v.id, 'ten', COALESCE(NULLIF(v.ten, ''), v.description), 'ngay', v.occurred_on, 'boi', v.reported_by, 'boiTen', ru.full_name))
               FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id LEFT JOIN users ru ON ru.id = v.reported_by WHERE mv.measure_id = m.id)) AS vp,
             json((SELECT json_group_array(json_object('id', y.id, 'loai', y.loai, 'tt', y.trang_thai, 'xin', y.nguoi_xin, 'xinTen', xu.full_name, 'duyet', y.nguoi_duyet, 'duyetTen', du.full_name,
@@ -267,21 +267,16 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
               FROM discipline_measures p WHERE p.student_id = m.student_id AND p.id != m.id AND p.created_at < m.created_at AND p.status IN ('da_duyet', 'done')
               ORDER BY p.created_at DESC LIMIT 1) AS truoc
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
-       LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by LEFT JOIN users mpt ON mpt.id = m.phu_trach_id
+       LEFT JOIN users cu ON cu.id = m.created_by
       WHERE m.id IN (SELECT value FROM json_each(?1)) AND m.status NOT IN ('nhap', 'rut')`,
   ).all(JSON.stringify(ids), homNay) as any[];
-  /* N273 c14: hạn "Đã thực hiện" đang chờ = hạn của Công việc (em chuyển lớp → tính lại từ ngày vào lớp) — một lần tính cho các em có lần đã duyệt. */
-  const choTh = [...new Set(rows.filter((m) => m.status === 'da_duyet').map((m) => m.sid as number))];
-  const ttTh = choTh.length ? trangThaiYThuc(choTh, homNay) : null;
   return rows.map((m) => {
-    const gv = m.gvcn ? JSON.parse(m.gvcn) as [number, string] : null;
     const t: TuyenNoi = { loai: 'vi_pham', khoa: String(m.id), tieuDe: `Vi phạm · ${nhanLoaiXuLy(m.kind, m.custom_name)}`, em: { id: m.sid, ten: m.em_ten, lop: m.lop ?? null },
       chiXem: !!m.archived_at, buoc: [], luc: m.created_at, tvv: m.tvv ?? null, cn: m.cn ?? null };
     if (m.truoc) {
       const p = JSON.parse(m.truoc);
       t.lanTruoc = `Lần trước: ${nhanLoaiXuLy(p.kind, p.ten)} · ${ngayNgan(p.ngay)}${p.bao ? ` · đã báo PH ${p.bao.slice(8, 10)}/${p.bao.slice(5, 7)}` : ''}`;
     }
-    const giuGvcn = gv ? { ids: [gv[0]], nguoi: gv[1], vai: false, vaiTen: 'GVCN' } : theoVai(head(t.cn), 'Head chi nhánh');
     const vp = ds(m.vp).sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
     const nguoiGhi = [...new Set(vp.map((v) => v.boi as number))];
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boiTen)), ngay: vp.at(-1)?.ngay ?? null, ids: nguoiGhi,
@@ -290,12 +285,12 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
     const the = ds(m.the).sort((a, b) => a.id - b.id);
     const de = the.filter((y) => y.loai === 'y_thuc').at(-1);
     const tao = { ids: [m.created_by], lam: [m.created_by], nguoi: m.tao_ten ?? null };
-    /* Em vào Lưu trữ khi lần xử lý chờ Head / chờ thực hiện: thẻ tự đóng + lần xử lý về `thu_hoi` (`dongLuuTru`) — không phải thu hồi của người. */
+    /* Em vào Lưu trữ khi lần xử lý chờ Head: thẻ tự đóng + lần xử lý về `thu_hoi` (`dongLuuTru`) — không phải thu hồi của người. */
     const luuTru = de?.tt === 'tu_dong' && de.dong === LY_DO_LUU_TRU;
     const xlCon = m.status !== 'thu_hoi' && m.status !== 'tu_choi' && m.status !== 'huy';
     const xlXong: ViecBuoc = { loai: 'xu_ly_xong', id: m.id };
     if (de) {
-      /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) → Đã thực hiện (GVCN). */
+      /* Khác mặc định (N1): GVCN gửi → Head duyệt (5 ngày, quá hạn tự chốt) = đã xử lý → TVV (N278 ②: bỏ bước Đã thực hiện + Cùng lúc). */
       t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: `đề xuất ${nhan}`, ...tao, ...moc(de.tao), nd: m.note ?? null, nhanNd: 'ghi_chu', viec: xlXong }));
       if (de.tt === 'cho') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'dang', ...headDuyet(t.cn), han: de.han ?? null }));
       else if (de.tt === 'tu_choi') t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: 'Từ chối', nguoi: de.duyetTen ?? null, ...moc(de.xuLy),
@@ -303,15 +298,6 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       else if (luuTru) t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy) }));
       else t.buoc.push(buoc({ khoa: 'duyet', ten: 'Head duyệt', trangThai: 'xong', chiTiet: de.tt === 'tu_dong' ? 'Tự chốt theo GVCN' : 'Đã duyệt', nguoi: de.duyetTen ?? null,
         ...moc(de.xuLy), ids: de.duyet ? [de.duyet] : [], lam: de.duyet ? [de.duyet] : [] }));
-      if (m.status === 'da_duyet') {
-        const q = ngay10(m.quyet_luc);
-        /* BAOPH-0 (N72 ⑥): việc "Đã thực hiện" giao được (`da_thuc_hien`) — người được giao thắng GVCN; hạn đặt tay thắng quyết + 4. */
-        t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'dang', ...(m.pt ? { ids: [m.pt], nguoi: m.pt_ten ?? null, vai: false } : giuGvcn),
-          han: m.han_chon ?? ttTh?.get(m.sid)?.daDuyet.find((x) => x.id === m.id)?.han ?? (q ? hanTheoNgay(q, hanTai('xu_ly_vi_pham', q).ngay) : null), viec: { loai: 'da_thuc_hien', id: m.id } }));
-      } else if (m.status === 'cho_duyet') t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'cho', chiTiet: 'sau khi Head duyệt', ...giuGvcn }));
-      /* N278 ④ (4.1c): bước đã xong vẫn là việc — mở `DaThucHienPanel` (Kết quả · Chưa thực hiện = mở lại, theo quyền máy chủ). */
-      else if (m.performed_on && m.status !== 'tu_choi') t.buoc.push(buoc({ khoa: 'thuc_hien', ten: 'Đã thực hiện', trangThai: 'xong', nguoi: m.thuc_ten ?? null, ngay: m.performed_on,
-        ids: m.confirmed_by ? [m.confirmed_by] : [], lam: m.confirmed_by ? [m.confirmed_by] : [], viec: { loai: 'da_thuc_hien', id: m.id } }));
     } else {
       t.buoc.push(buoc({ khoa: 'xu_ly', ten: 'Xử lý vi phạm', trangThai: 'xong', chiTiet: nhan, ...tao, ngay: m.performed_on ?? ngay10(m.created_at), nd: m.note ?? null, nhanNd: 'ghi_chu', viec: xlXong }));
     }
@@ -371,8 +357,6 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       for (const x of ds) if (x.trangThai !== 'xong' && !x.chiTiet) x.chiTiet = `${so} vi phạm`;
       t.buoc.push(...ds);
     }
-    /* TUYEN-1 (mockup v27 T2): khác mặc định — sau Head duyệt, "Đã thực hiện" (GVCN) và "Trao đổi với PH" (TVV) chạy CÙNG LÚC (`sinhViecBaoPh` lúc chốt, N1). */
-    if (de && t.buoc.some((b) => b.khoa === 'thuc_hien')) for (const b of t.buoc) if (b.khoa === 'thuc_hien' || b.khoa === 'bao_ph' || b.khoa.startsWith('bao_ph:')) b.cungLuc = true;
     /* Nội dung lần xử lý / thẻ: quyền xem Ý thức em hoặc người có mặt ở bước (`docRieng` mặc định). */
     return t;
   });

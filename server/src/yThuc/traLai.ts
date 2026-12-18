@@ -23,7 +23,9 @@ import { khoangTamDung } from '../students/tamDung.ts';
 import { canManageDiscipline, gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, xuLyCon } from './baoPhTvv.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
-import { baoTheoDoi, conHieuLuc, docViec, donViec, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conHieuLuc, docViec, donViec, ghiLan, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
+import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
+import { boNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { chotHanXuLy } from './trangThai.ts';
 
@@ -147,6 +149,35 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   };
 }
 
+/** N278 ②: trạng thái Trao đổi với PH còn trả lại được (đã bỏ thì không). */
+const CON_TRA_DUOC = new Set(['mo', 'xong']);
+/**
+ * N278 ② (PR-70, chủ SP 18/12 Q2): TRONG tx — trả lại khi Trao đổi với PH ĐÃ XONG: việc mở lại (như Mở lại của TVV), lịch sử `mo_lai` mang mốc `tra_lai:{traId}`
+ * để Hoàn tác tìm đúng việc; việc chính tự xong theo TVV (N204 ⑤) mở lại theo.
+ */
+function moLaiDeTraLai(ids: readonly number[], traId: number, boi: number): void {
+  if (!ids.length) return;
+  for (const id of ids) {
+    if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc Trao đổi với PH vừa được cập nhật — mở lại để xem.');
+    ghiLan('bao_ph', id, 'mo_lai', null, `tra_lai:${traId}`, boi);
+    boNguoiLucXong(`bao-ph:${id}`);
+  }
+  dongBoViecChinh({ baoPh: ids, boi });
+}
+/** Hoàn tác của `moLaiDeTraLai`: việc còn mở (chưa ai ghi thêm) → về đã xong, gỡ lịch sử mở lại. Theo chỉ mục (loai, ref_id). */
+function veXongSauTraLai(ids: readonly number[], traId: number, boi: number): void {
+  if (!ids.length) return;
+  const moc = `tra_lai:${traId}`;
+  const ve = (db().prepare(`SELECT DISTINCT ref_id FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id IN (${DS_JSON}) AND truong = 'mo_lai' AND moi = ?`)
+    .all(JSON.stringify(ids), moc) as any[]).map((r) => r.ref_id as number);
+  if (!ve.length) return;
+  for (const id of ve) {
+    if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ? AND trang_thai = 'mo'`).run(id).changes) throw conflict('Việc Trao đổi với PH vừa được cập nhật — mở lại để xem.');
+  }
+  db().prepare(`DELETE FROM viec_giao_lan WHERE loai = 'bao_ph' AND ref_id IN (${DS_JSON}) AND truong = 'mo_lai' AND moi = ?`).run(JSON.stringify(ve), moc);
+  dongBoViecChinh({ baoPh: ve, boi });
+}
+
 /**
  * Trả MỘT vi phạm (`violationId`) hoặc cả lần xử lý (`measureId`) + lý do. Bấm hai lần (cùng người, cùng lý do, còn chờ) → trả bản đã có.
  * Đã có yêu cầu mở của người khác / lý do khác → 409.
@@ -163,10 +194,11 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
   if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.');
-  /* N61 ĐÃ CHỐT: Trao đổi với PH đã xong / đã bỏ thì không trả lại. Vi phạm chưa có lần xử lý (chưa sinh Trao đổi với PH) → trả được. Cả lần xử lý: Trao đổi với PH phải còn mở. */
+  /* N61 (sửa theo N278 ②, chủ SP 18/12 Q2): Trao đổi với PH đã bỏ thì không trả lại; ĐÃ XONG vẫn trả được — việc tự mở lại (`moLaiDeTraLai`). Vi phạm chưa có lần
+   * xử lý (chưa sinh Trao đổi với PH) → trả được. */
   const bp = baoPhLienQuan(mid, vid);
   /* rà #1927 lần 2: lần xử lý không còn (thu hồi / Head từ chối) → việc Trao đổi với PH chỉ xem — cùng câu với giao diện (`xuLyCon`). */
-  const moBp = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
+  const moBp = bp.filter((b) => CON_TRA_DUOC.has(b.trang_thai) && xuLyCon(b) === 'con');
   const ngoai = bp.find((b) => b.trang_thai === 'mo' && xuLyCon(b) !== 'con');
   if ((bp.length || mid) && !moBp.length) {
     throw badRequest(ngoai ? `${(LY_DO_HE_THONG as Record<string, string>)[`system_${xuLyCon(ngoai)}`]} — việc Trao đổi với PH chỉ xem.` : 'Việc Trao đổi với PH của lần xử lý này đã xong hoặc đã bỏ — không trả lại được nữa.');
@@ -193,6 +225,7 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
       if (/UNIQUE/i.test(String(e?.message ?? e))) throw conflict(DANG_CHO);
       throw e;
     }
+    moLaiDeTraLai(moBp.filter((b) => b.trang_thai === 'xong').map((b) => b.id), id, p.userId);
     dongBoTamDung(moBp.map((b) => b.id), p.userId, false);
     /* Theo dõi mặc định (thiết kế E): người trả + GVCN khi người nhận là GVBM. */
     themTheoDoiDong('tra_lai', id, [p.userId], 'tay', p.userId, branchId);
@@ -227,6 +260,7 @@ export function hoanTacTraLai(p: Principal, id: number): { ok: true } {
     if (!db().prepare(`DELETE FROM vi_pham_tra_lai WHERE id = ? AND trang_thai = 'mo'`).run(id).changes) throw conflict('Yêu cầu vừa được cập nhật — mở lại để xem.');
     donViec('tra_lai', [id]);
     dongBoTamDung(dung, p.userId, false);   // Hoàn tác: hạn Trao đổi với PH như cũ
+    veXongSauTraLai(dung, id, p.userId);   // N278 ②: việc mở lại vì lần trả này → về đã xong
     writeAudit({ actorUserId: p.userId, action: 'tra_lai.hoan_tac', entityType: 'vi_pham_tra_lai', entityId: id, entityLabel: `${r.student_code} · hoàn tác trả lại`,
       before: { violationId: r.violation_id, measureId: r.measure_id, lyDo: r.ly_do } });
   });
@@ -375,12 +409,12 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   }
 }
 
-/** Rút (phía TVV, khi GV chưa xử lý). */
+/** Rút (phía TVV, khi GV chưa xử lý). N278 ②: Trao đổi với PH mở lại vì lần trả này → về đã xong như trước khi trả (K5). */
 export function rutTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
   if (!coTheTraLai(p, r)) throw forbidden('Chỉ TVV, CX hoặc Head của HV rút được yêu cầu.');
   if (r.trang_thai !== 'mo') throw conflict(DA_DOI);
-  tx(() => dong(r, p.userId, { trangThai: 'rut' }));
+  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut' }); veXongSauTraLai(dung, id, p.userId); });
   return xemTraLai(p, id);
 }
 
@@ -493,8 +527,8 @@ export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { con
     const dangMo = mo.get(id) ?? null;
     if (dangMo || !the) return [id, { coThe: false, dangMo }];
     const bp = the.filter((b) => b.vid === id);
-    /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH còn mở + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
-    const moBp = bp.filter((b) => b.trang_thai === 'mo' && xuLyCon(b) === 'con');
+    /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH mở hoặc đã xong (N278 ③, cùng luật `traLai`) + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
+    const moBp = bp.filter((b) => CON_TRA_DUOC.has(b.trang_thai) && xuLyCon(b) === 'con');
     return [id, { coThe: !bp.length || (moBp.length > 0 && !moBp.some((b) => b.cho_thu_hoi)), dangMo }];
   }));
 }

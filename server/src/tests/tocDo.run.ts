@@ -1504,6 +1504,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
   /* PR-B (30/10): chụp lại GVBM toi · QL / QT tat-ca · QT tat-ca cn · GVS toi — đổi CÓ CHỦ Ý (luật chủ SP 30/10 "Cùng GV · không cần bàn giao"): seed kịch bản 6
      MB FOU 23 → lớp đích cùng GV mọi môn, nên mất các việc "Bàn giao môn …" của GVBM và chữ "chờ môn …" ở việc GVCN. So JSON origin/main ↔ nhánh: lệch CHỈ các dòng đó. */
   const ANH: Record<string, string> = {
+    /* PR-70 N278 ② (chủ SP 18/12): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý: Head duyệt = xong ngay, bỏ "Đã thực hiện" — lần Meeting CX/GĐCN
+       Head duyệt của seed không còn bước GVCN "Đã thực hiện · PH dự" tự đóng việc TVV, nên Trao đổi với PH của HV đó còn mở (dòng gộp MB FT 101 5 → 6 HV).
+       So JSON ×1 main a9219e009 ↔ nhánh (mọi GET tocDo): /my-work lệch CHỈ dòng đó. Trước: QL tat-ca bb07d737aaf5d16a, QT tat-ca 0f0fac0aae550536, QT tat-ca cn 85bd78654400ed17 */
     /* L62 vi phạm bộ B (PTA giao 09/12, mockup v35 v1): chụp lại 6 băm — đổi CÓ CHỦ Ý CHỈ `phu` việc Xử lý vi phạm "n vi phạm" → "GV ghi n vi phạm".
        Đã kiểm: đảo lại đúng chữ đó trong mã đã build → cả 11 băm trùng ảnh cũ. Trước: GVCN toi 211360326070f18d, GVCN_THUONG toi 211360326070f18d,
        QL tat-ca 776f34a29f9f3f95, QT tat-ca 48b307e8ee0d5bf8, QT tat-ca cn 7e3342d7c618f5ad, QL gvcn e7ba7a052068e6bf.
@@ -1812,8 +1815,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '3af717186c653af6', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': 'bb07d737aaf5d16a', 'QT tat-ca': '0f0fac0aae550536',
-    'QT tat-ca cn': '85bd78654400ed17', 'QL gvcn': 'ef31243194e9d593', 'GVS toi': 'fdea1912d5102137',
+    'GVCN_THUONG toi': '3af717186c653af6', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '8236cd68cf871a97', 'QT tat-ca': 'ea638e4b66a9def2',
+    'QT tat-ca cn': '282fcfd40c1e41c7', 'QL gvcn': 'ef31243194e9d593', 'GVS toi': 'fdea1912d5102137',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).

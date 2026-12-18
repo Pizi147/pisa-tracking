@@ -34,11 +34,6 @@ export const quyCheXuLy = (cach: 'nang' | 'giu' | 'vuot' | 'ngoai', o: { tvv: st
     : { chu: t('Gửi Head duyệt {n} ngày · hết hạn giữ cách của bạn · TVV chưa có việc', { n: o.soNgay }), chiTiet };
 };
 
-/** Q48 / Q49 (luat/3 mục 2 (a), mục 4): GVCN ghi "Đã thực hiện". `nhan` = tên bậc đã dịch; lần ngoài thang (không bậc) → câu không có bậc. */
-export const quyCheDaThucHien = (nhan: string | null, phDuMeeting: boolean): QuyChe => phDuMeeting
-  ? { chu: t('PH dự Meeting: TVV khỏi báo PH') }
-  : { chu: nhan ? t('Lưu xong bậc {nhan} mới được tính', { nhan }) : t('Lưu xong lần xử lý mới được tính') };
-
 /**
  * Q50 (luat/3 Y-11) + N125 ① (chủ SP 02/12): thu hồi lần xử lý — GVCN và Head đều áp NGAY (máy chủ `thuHoiXuLy`), không thẻ chờ duyệt.
  */

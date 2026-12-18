@@ -232,9 +232,14 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(!items(gvbm).some((x) => x.key === `yt_tra_lai:${id}`), 'việc GV rời /my-work');
     }));
 
-    await checkAsync('TL-9 · Trao đổi với PH đã xong / đã bỏ → không trả lại (400); vi phạm chưa có lần xử lý → trả được', () => thu(async () => {
+    await checkAsync('TL-9 · N278 ③: Trao đổi với PH đã xong → trả được (việc mở lại); đã bỏ → không trả lại (400); vi phạm chưa có lần xử lý → trả được', () => thu(async () => {
       const sid = moiEm(); const { vids, mid, bp } = xuLy(sid);
       await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
+      assert((await goi(tvv, 'GET', `/violations/${vids[0]}`)).json.traLai.coThe === true, 'đã xong: nút Trả lại vi phạm lẻ hiện (cùng luật máy chủ)');
+      const x = await tra(tvv, { violationId: vids[0] });
+      assert(x.status === 200 && mot('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', bp).trang_thai === 'mo', `đã xong → trả được, việc mở lại: ${x.status} ${x.json?.error}`);
+      assert((await goi(tvv, 'POST', `/y-thuc/tra-lai/${x.json.id}/rut`)).status === 200 && mot('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', bp).trang_thai === 'xong', 'rút → về đã xong');
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?").run(bp);
       const a = await tra(tvv, { violationId: vids[0] }); const b = await tra(tvv, { measureId: mid });
       assert(a.status === 400 && b.status === 400 && /đã xong hoặc đã bỏ/.test(a.json?.error ?? ''), `${a.status} ${b.status} ${a.json?.error}`);
       const le = viPham(sid);
@@ -564,8 +569,8 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const gn = await goi(gvbm, 'POST', `/y-thuc/tra-lai/${b.json.id}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' });
       const n2 = mot('SELECT title, body FROM notifications WHERE dedup_key = ? AND user_id = ?', `tra-lai-kq:${b.json.id}`, tvv.userId);
       assert(gn.status === 200 && n2?.title === `GV đã trả lời · ${tenEm} · ${gvbm.fullName}` && n2.body === 'HV nói chuyện cả buổi, cô đã nhắc ba lần', `tin trả lời: ${JSON.stringify(n2)}`);
-      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(bp);
-      assert((await goi(tvv, 'GET', `/y-thuc/bao-ph/${bp}`)).json.coTheTraLai === false && (await goi(tvv, 'GET', `/violations/${vids[1]}`)).json.traLai.coThe === false, 'Trao đổi với PH đã xong → không nút Trả lại');
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE id = ?").run(bp);
+      assert((await goi(tvv, 'GET', `/y-thuc/bao-ph/${bp}`)).json.coTheTraLai === false && (await goi(tvv, 'GET', `/violations/${vids[1]}`)).json.traLai.coThe === false, 'Trao đổi với PH đã bỏ → không nút Trả lại (N278 ③: đã xong vẫn trả được — TL-9)');
     }));
 
     await checkAsync('AU-2111 B1-08 · Chuyển lớp sang lớp không có: không 500 — Head / CX 404 "Không tìm thấy lớp chuyển đến", vai không quyền 403 câu "Head hoặc CX"', () => thu(async () => {

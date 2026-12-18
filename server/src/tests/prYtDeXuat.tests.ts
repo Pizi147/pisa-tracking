@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM YT-DE-XUAT (rà toàn bộ 11/11 #6 — G3-4, G3-5, G3-7, G3-8; mockup #1346): đề xuất QL duyệt một màn + QL duyệt tại chỗ.
  *  · Nháp cũ của cùng người · cùng em dọn khi tạo nháp mới (không nháp mồ côi).
- *  · Duyệt → GVCN tin "Cần làm" có hạn, mở thẳng việc Đã thực hiện; rời nhóm khi ghi xong; không thêm tin chung "Đã duyệt". Meeting → CX "Để biết".
+ *  · Duyệt → GVCN tin "Để biết" (N278 ②, PR-70: duyệt = xong, không việc Đã thực hiện); không thêm tin chung "Đã duyệt". Meeting → CX "Để biết".
  *  · Thẻ Ý thức không gắn điểm / chip SOS ("đừng nhét thêm điểm" — chủ SP 11/11).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -55,24 +55,21 @@ export async function runPrYtDeXuatTests(t: YThucTestKit) {
     assert(hang("SELECT 1 FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?", a.id).length === 0, 'tệp nháp cũ gỡ');
   }));
 
-  await checkAsync('DX-2 · QL duyệt Meeting: GVCN tin "Cần làm" có hạn + link Đã thực hiện, không tin chung "Đã duyệt"; CX "Để biết"; Đã thực hiện → tin rời Cần làm', () => thu(() => {
+  await checkAsync('DX-2 · N278 ② (PR-70): QL duyệt Meeting → GVCN tin "Để biết" (không hạn, không việc Đã thực hiện), không tin chung "Đã duyệt"; CX "Để biết"', () => thu(() => {
     const sid = moiEm(); const mid = gui(sid, 'meeting_cx');
     const yid = theYc(mid);
     yc.duyetYeuCau(ql, yid);
-    const g = tin(gvcn.userId, mid).find((n) => n.kind === 'yt_da_duyet');
-    assert(g && g.han && /cong-viec\?viec=yt_thuc_hien%3A/.test(g.duong ?? '') && nhomThongBao(g) === 'can-lam', JSON.stringify(g));
+    const g = tin(gvcn.userId, mid).find((n) => n.dedup_key === `yt-da-duyet:${mid}`);
+    assert(g && !g.han && !/yt_thuc_hien/.test(g.duong ?? '') && nhomThongBao(g) === 'de-biet', JSON.stringify(g));
     assert(!(thongBaoCua(gvcn.userId) as any[]).some((n) => n.dedup_key === `duyet_ket_qua:${yid}`), 'không có tin chung Đã duyệt');
     const c = tin(cx.userId, mid);
     assert(c.length === 1 && /Meeting CX\/GĐCN/.test(c[0].title) && nhomThongBao(c[0]) === 'de-biet', JSON.stringify(c));
-    xu.daThucHien(gvcn, mid, { performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã họp PH, CX và GĐCN' });
-    const g2 = tin(gvcn.userId, mid).find((n) => n.kind === 'yt_da_duyet');
-    assert(g2 && nhomThongBao(g2) === 'de-biet', JSON.stringify(g2));
   }));
 
-  await checkAsync('DX-3 · QL duyệt WL 3: GVCN có tin Cần làm, CX không được báo', () => thu(() => {
+  await checkAsync('DX-3 · QL duyệt WL 3: GVCN có tin Để biết, CX không được báo', () => thu(() => {
     const sid = moiEm(); const mid = gui(sid, 'wl_3');
     yc.duyetYeuCau(ql, theYc(mid));
-    assert(tin(gvcn.userId, mid).some((n) => n.kind === 'yt_da_duyet') && tin(cx.userId, mid).length === 0, 'WL 3');
+    assert(tin(gvcn.userId, mid).some((n) => n.dedup_key === `yt-da-duyet:${mid}`) && tin(cx.userId, mid).length === 0, 'WL 3');
   }));
 
   await checkAsync('DX-4 · Chờ bạn duyệt: thẻ Ý thức không có dòng điểm / chip SOS; vi phạm + bằng chứng đọc ở GET /y-thuc/xu-ly/:id (kemTep)', () => thu(() => {

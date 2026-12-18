@@ -29,12 +29,10 @@ import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
  * LUAT-5 (luật 5): `Xoá lần xử lý` → `Thu hồi…` (cùng chỗ, cùng hộp hỏi + ô Lý do *): GVCN gửi QL duyệt, QL thu hồi thẳng; dòng trạng thái thu hồi
  * (chờ / QL từ chối + lý do / đã thu hồi) — người gửi `Rút yêu cầu thu hồi` khi QL chưa quyết. Lần "Đã thu hồi" chỉ xem.
  */
-export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop }: {
+export function XemXuLyPanel({ measureId, onClose, onDone, goiGop }: {
   measureId: number | null; onClose: () => void;
   /** N184: mở từ "Xử lý vi phạm" khi em đang có lần này — vi phạm (ngoài cụm chờ) tích sẵn để gộp. */
   goiGop?: readonly number[];
-  /** Đề xuất đã duyệt, chờ "Đã thực hiện" → nút mở panel Đã thực hiện. */
-  onDaThucHien?: (id: number) => void;
   /** Sau khi sửa / xoá: nơi gọi làm mới thang + danh sách. */
   onDone?: () => void;
 }) {
@@ -96,22 +94,6 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
       lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); reload();
       toast.push('ok', t('Đã lưu lần xử lý'));
       setTt(null); setDaBam(false);
-    } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
-  };
-  const chuaThucHien = async () => {
-    if (!d) return;
-    setBusy(true); setLoiMay(null);
-    /* N278 ④ (4.4, K5): như "Chưa thực hiện" ở panel Thực hiện xử lý — Hoàn tác ghi lại "Đã thực hiện" đúng ngày · người cũ. */
-    const cu = d.performedOn ? { performedOn: d.performedOn, ...nguoiThanhPayload(d.nguoiNgoai ? { kieu: 'ngoai', ten: d.nguoiNgoai } : d.nguoiId ? { kieu: 'tai_khoan', id: d.nguoiId, ten: d.nguoi ?? '' } : null) } : null;
-    const xong = () => { lamMoiYThuc(); onDone?.(); reload(); };
-    try {
-      await api.post(`/y-thuc/xu-ly/${d.id}/chua-thuc-hien`);
-      xong();
-      const chu = t('{nhan}: về Đã duyệt · chờ thực hiện', { nhan: bacDu(dich(d.nhan)) });
-      if (cu) toast.hoanTac(chu, async () => {
-        try { await api.post(`/y-thuc/xu-ly/${d.id}/da-thuc-hien`, { ...cu, phDu: false }); xong(); }
-        catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
-      }); else toast.push('ok', chu);
     } catch (e: any) { setLoiMay(e.message); } finally { setBusy(false); }
   };
   const doi = (id: number) => setChon((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
@@ -189,22 +171,19 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
           xoa: sua || tt ? undefined
             : d?.coTheThuHoi || rutDuoc ? { nhan: rutDuoc ? t('Rút đề xuất') : t('Thu hồi…'), onClick: () => { setLoiMay(null); setLyDo(''); setBaoLai(true); setDaBam(false); setHoiXoa(true); } }
             : rutThuHoi ? { nhan: t('Rút yêu cầu thu hồi'), onClick: () => void rutTh() } : undefined,
-          phu: d?.status === 'done' && d.quyetLuc && d.coTheSua && !sua && !tt
-            ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void chuaThucHien()}>{t('Chưa thực hiện')}</button>
-            : d?.coTheKhoiPhuc ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void khoiPhuc()}>{busy ? t('Đang lưu…') : t('Khôi phục')}</button> : undefined,
+          phu: d?.coTheKhoiPhuc ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void khoiPhuc()}>{busy ? t('Đang lưu…') : t('Khôi phục')}</button> : undefined,
           conThieu: tt && daBam && loiTt ? [{ nhan: t('Lần xử lý'), lyDo: loiTt }] : undefined,
           chinh: sua
             ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
             : tt
               ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuTt()}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
-              : d?.status === 'da_duyet' && d.canManage && onDaThucHien
-                ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => onDaThucHien(d.id)}>{t('Đã thực hiện…')}</button> : undefined,
+              : undefined,
         }}>
         {error ? <div className="pt-3"><ErrorState message={error.message} status={error.status} onRetry={reload} /></div> : !d ? <div className="pt-3"><Skeleton rows={4} /></div> : (
           <>
             {dongThuHoi && <p className="m-0 pt-3 text-sm text-slate-300" role="status">{dongThuHoi}</p>}
             {d.status === 'done' && tt ? (
-              <Khoi tieuDe={t('Đã thực hiện')}>
+              <Khoi tieuDe={t('Đã xử lý')}>
                 <Hang2>
                   <Truong nhan={t('Ngày thực hiện')} batBuoc loi={daBam && !tt.ngay ? t('Chọn ngày thực hiện') : null}>
                     <ChonNgayGan value={tt.ngay} onChange={(v) => setTt({ ...tt, ngay: v })} />
@@ -219,7 +198,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                 {loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
               </Khoi>
             ) : d.status === 'done' || (d.status === 'thu_hoi' && d.performedOn) ? (
-              <Khoi tieuDe={t('Đã thực hiện')}>
+              <Khoi tieuDe={t('Đã xử lý')}>
                 {d.coTheSua && !sua && <button type="button" className="btn btn-sm min-h-[44px] self-start sm:min-h-0" onClick={moSuaTt}>{t('Sửa')}</button>}
                 <div className="grid grid-cols-2 gap-3 text-sm text-slate-200">
                   <Truong nhan={t('Ngày thực hiện')} as="div">{ngayNgan(d.performedOn)}</Truong>
@@ -239,7 +218,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
                 {tt && loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
                 {the && (
                   <p className="m-0 text-xs text-slate-400">
-                    {t('Gửi {ngay}{x}{x2}{x3}', { ngay: ngayNgan(the.taoLuc), x: the.trangThai === 'cho' && the.hanDuyet ? t(' · Head trả lời trước {ngay}', { ngay: ngayNgan(the.hanDuyet) }) : '', x2: the.trangThai === 'duyet' ? t(' · {x} đã duyệt {ngay} — ghi "Đã thực hiện" trong 5 ngày', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc) }) : '', x3: the.trangThai === 'tu_choi' ? t(' · {x} từ chối {ngay}: “{x2}”', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc), x2: the.lyDoTuChoi ?? '' }) : '' })}
+                    {t('Gửi {ngay}{x}{x2}{x3}', { ngay: ngayNgan(the.taoLuc), x: the.trangThai === 'cho' && the.hanDuyet ? t(' · Head trả lời trước {ngay}', { ngay: ngayNgan(the.hanDuyet) }) : '', x2: the.trangThai === 'duyet' ? t(' · {x} đã duyệt {ngay}', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc) }) : '', x3: the.trangThai === 'tu_choi' ? t(' · {x} từ chối {ngay}: “{x2}”', { x: the.nguoiDuyet ?? 'Head', ngay: ngayNgan(d.quyetLuc), x2: the.lyDoTuChoi ?? '' }) : '' })}
                   </p>
                 )}
               </Khoi>
@@ -283,7 +262,7 @@ export function XemXuLyPanel({ measureId, onClose, onDaThucHien, onDone, goiGop 
           confirmLabel={rutDuoc ? t('Rút đề xuất') : ql ? t('Thu hồi') : t('Gửi Head')} busyLabel={rutDuoc ? t('Đang rút…') : ql ? t('Đang thu hồi…') : t('Đang gửi…')} daSua={!rutDuoc && !!lyDo.trim()}
           body={<>
             <p className="m-0">
-              {rutDuoc ? t('Rút đề xuất · mất lần xử lý {nhan} ngày {ngay} và {soTep} tệp bằng chứng · {length} vi phạm về chưa xử lý', { nhan: bacDu(dich(d.nhan)), ngay: the?.taoLuc ? ngayNgan(the.taoLuc) : '—', length: d.viPham.length, soTep: d.soTep }) : t('{nhan} · {length} vi phạm · bậc về {bacVe}', { nhan: bacDu(dich(d.nhan)), length: d.viPham.length, bacVe })}
+              {rutDuoc ? (d.soTep ? t('Rút đề xuất · mất lần xử lý {nhan} ngày {ngay} và {soTep} tệp bằng chứng · {length} vi phạm về chưa xử lý', { nhan: bacDu(dich(d.nhan)), ngay: the?.taoLuc ? ngayNgan(the.taoLuc) : '—', length: d.viPham.length, soTep: d.soTep }) : t('Rút đề xuất · mất lần xử lý {nhan} ngày {ngay} · {length} vi phạm về chưa xử lý', { nhan: bacDu(dich(d.nhan)), ngay: the?.taoLuc ? ngayNgan(the.taoLuc) : '—', length: d.viPham.length })) : t('{nhan} · {length} vi phạm · bậc về {bacVe}', { nhan: bacDu(dich(d.nhan)), length: d.viPham.length, bacVe })}
             </p>
             {!rutDuoc && (
               <div className="pt-3">

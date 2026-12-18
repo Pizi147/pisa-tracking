@@ -202,18 +202,8 @@ export const HD_GV: HuongDan = {
       xong: 'Đã Chỉ ghi nhận hoặc lưu xử lý.',
       han: '{han:xu_ly_vi_pham}; quá hạn: Head được báo.',
       sai: 'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.',
-      sau: 'Nâng 1 bậc → TVV Trao đổi với PH.',
+      sau: 'TVV Trao đổi với PH.',
       tuKhac: ['xử lý', 'cấp bậc', 'kỷ luật', 'discipline'],
-    },
-    {
-      id: 'da-thuc-hien', ten: 'Ghi "Đã thực hiện"', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['yt_thuc_hien'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
-      khiCo: 'Head duyệt (hoặc máy chốt) cách xử lý khác mặc định: GVCN ghi ngày đã làm.',
-      buoc: ['Ghi <b>Ngày thực hiện</b> và ghi chú.', 'Bấm <b>Lưu · Đã thực hiện</b>.'],
-      xong: 'Đã lưu ngày thực hiện.',
-      han: '{han:xu_ly_vi_pham} từ ngày Head quyết; quá hạn: Head được báo.',
-      sau: 'Bậc mới được tính từ lúc lưu.',
-      tuKhac: ['đã thực hiện', 'thực hiện xử lý'],
     },
     {
       id: 'khai-bac', ten: 'Xác nhận cấp bậc vi phạm HV cũ', nhom: 'hv', tab: 'y-thuc', chiGvcn: true, viecWeb: ['khai_bac'],
@@ -413,7 +403,7 @@ export const HD_GV: HuongDan = {
     { nhip: 'Sau tuần Test', viec: ['nhap-diem', 'cham-s', 'case-xac-nhan', 'mo-ta-case', 'xac-nhan-pa', 'chon-pa', 'xac-nhan-case-s', 'phoi-hop-sos'] },
     { nhip: '2 tuần một lần', viec: ['ket-qua-pa'] },
     { nhip: 'Hằng tháng', viec: ['bao-cao-ph', 'xuat-excel'] },
-    { nhip: 'Khi có', viec: ['giao-viec', 'them-pa', 'vi-pham', 'xu-ly-vi-pham', 'da-thuc-hien', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'them-pa', 'vi-pham', 'xu-ly-vi-pham', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
   ],
   /* HD3-2: tab "Trường hợp" của GV (15 mục 4.7) — mỗi câu có nguồn ở `docs/anh/hd3-2-gv/khop-khac.md`. */
   tinhHuong: [
@@ -687,7 +677,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt xử lý cần Head', cua: 'việc của Head' }, { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV' }],
       muc: [
         { id: 'px-xl', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm',
-          buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', '<b>Xác nhận xử lý</b>; bậc cần Head: <b>Gửi Head duyệt</b>. Lưu xong: TVV có việc báo phụ huynh.', '<b>Lưu · Đã thực hiện</b>: ghi ngày, người làm việc Head đã duyệt.'] },
+          buoc: ['Đọc các vi phạm và bậc kế tiếp, chọn cách xử lý.', '<b>Xác nhận xử lý</b>; bậc cần Head: <b>Gửi Head duyệt</b>. Lưu xong: TVV có việc báo phụ huynh.'] },
       ],
     },
     {

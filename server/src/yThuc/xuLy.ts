@@ -14,10 +14,9 @@
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, tx } from '../db.ts';
-import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
-  hanTai, NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL, hanTheoNgay,
+  NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl,
@@ -59,7 +58,7 @@ import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type A
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { boSungBaoPh, coTheGhi, dongViecTheoXuLy, moLaiBaoPhMeeting, moLaiViecTheoXuLy, sinhViecBaoPh, xongBaoPhViMeeting } from './baoPhTvv.ts';
+import { boSungBaoPh, coTheGhi, dongViecTheoXuLy, moLaiViecTheoXuLy, sinhViecBaoPh } from './baoPhTvv.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -443,105 +442,12 @@ export function kiemKhai(v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }
   return { bac, thang: thangStr || null, ghiChu: ghiChu.slice(0, 500) };
 }
 
-// ---------------------------------------------------------------- Đã thực hiện (sau khi QL duyệt — V4-10)
+// ---------------------------------------------------------------- Ngày thực hiện (N278 ②: Head duyệt = xong ngay, ngày = ngày duyệt; GVCN sửa ngày ở Sửa)
 
 /** RKC-3a (PTA 07/11 quyết 2): ngày thực hiện TRƯỚC ngày QL duyệt (ngoài đời làm trước khi QL bấm) → nhắc + xác nhận, không chặn. */
 function hoiNgayTruocDuyet(m: { quyet_luc?: string | null }, performedOn: string): void {
   const duyet = m.quyet_luc ? String(m.quyet_luc).slice(0, 10) : null;
   if (duyet && performedOn < duyet) canXacNhan('Ngày thực hiện trước ngày Head duyệt ({x}) — vẫn lưu?', { x: ngayNgan(duyet) }, 'Vẫn lưu');
-}
-
-/** YT-BAO-PH ([XM 1]): Meeting CX/GĐCN có PH dự (`phDu`, mặc định có) → việc Trao đổi với PH của TVV tự xong. */
-export function daThucHien(p: Principal, measureId: number, v: { performedOn?: unknown; performerUserId?: unknown; performerName?: unknown; note?: unknown; phDu?: unknown }) {
-  const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(measureId) as any;
-  if (!m) throw notFound('Không tìm thấy lần xử lý');
-  const hv = hocVien(m.student_id);
-  requireLamViecYThuc(p, m.student_id, MANAGE_MESSAGE, () => m.phu_trach_id, m.id);   // BAOPH-0 (4.6): + người được giao "Đã thực hiện"
-  if (m.status !== 'da_duyet') throw badRequest('Chỉ lần xử lý Head đã duyệt mới bấm "Đã thực hiện".');
-  chanKhiChoDoiBac(m);
-  const performedOn = ngayThucHien(v.performedOn);
-  hoiNgayTruocDuyet(m, performedOn);
-  const nguoi = nguoiThucHien(p, v);
-  const them = String(v.note ?? '').trim();
-  tx(() => {
-    /* N66 (PTA rà #2016): GVCN sửa cấp bậc SAU khi đề xuất bậc thang này được tạo → đề xuất tính theo bậc cũ, ghi xong có thể nhảy qua bậc giữa.
-       Chặn 409, không tự huỷ đề xuất (GVCN / Head mở lại: Rút / Thu hồi rồi đề xuất theo bậc mới). Ngoài thang không đổi bậc → không chặn. */
-    const em = emCua(m.student_id);
-    const doiBacSau = !!em.khai && em.khai.moc > String(m.created_at ?? '');
-    /* Chỉ chặn khi CÓ lần khai / sửa sau đề xuất — bậc đổi vì lần xử lý thường (không ai sửa bậc) không chặn (rkcYThuc RKC3a-3). */
-    if ((THANG as readonly string[]).includes(m.kind) && doiBacSau) {
-      throw conflict('Bậc HV đã đổi (GVCN sửa cấp bậc) — mở lại.', { bac: em.bac });
-    }
-    const doi = db().prepare(
-      `UPDATE discipline_measures SET status = 'done', performed_on = ?, performed_by = ?, performer_name = ?, confirmed_by = ?, confirmed_at = ?,
-              note = CASE WHEN ? = '' THEN note ELSE COALESCE(note || char(10), '') || ? END, updated_at = ?
-        WHERE id = ? AND status = 'da_duyet'`,
-    ).run(performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), them, them, nowIso(), measureId).changes;
-    if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
-    const phDu = m.kind === 'meeting_cx' && v.phDu !== false;
-    if (phDu) xongBaoPhViMeeting(measureId, performedOn, `PH dự Meeting CX/GĐCN — GVCN ghi Đã thực hiện${them ? `: ${them}` : ''}`, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'discipline.performed', entityType: 'discipline_measure', entityId: measureId,
-      entityLabel: `${hv.student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)}`, after: { performedOn, ...(m.kind === 'meeting_cx' ? { phDu } : {}) } });
-  });
-  return xemXuLy(p, measureId);
-}
-
-/**
- * TRONG tx — N204 ⑤ (chủ SP 11/12): Trao đổi với PH của lần xử lý cần Head duyệt "Đã báo PH" → kết quả đó là Kết quả của việc chính "Thực hiện xử lý"
- * (`da_thuc_hien`, ô Kết quả còn trống) và việc chính tự Hoàn thành (lịch sử `tu_xong`, cùng giờ `confirmed_at` = dấu tự xong). Đề xuất đổi bậc đang chờ / bậc
- * đổi sau đề xuất (`daThucHien` chặn 409) → không tự xong, GVCN làm như cũ. Lần không qua duyệt không có bước này — không đổi.
- */
-export function tuXongTheoBaoPh(measureId: number, ngay: string, ketQua: string, boi: number): void {
-  const m = db().prepare('SELECT id, student_id, kind, custom_name, status, created_at, phu_trach_id FROM discipline_measures WHERE id = ?').get(measureId) as any;
-  if (m?.status !== 'da_duyet' || m.kind === 'meeting_cx' || thayTheCho(m.id)) return;   // Meeting CX/GĐCN: Báo PH = hẹn PH đi họp; chiều ngược đã có (Đã thực hiện → Báo PH xong)
-  if ((THANG as readonly string[]).includes(m.kind)) { const em = emCua(m.student_id); if (em.khai && em.khai.moc > String(m.created_at ?? '')) return; }
-  const luc = nowIso();
-  if (!db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = ?, performed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ? AND status = 'da_duyet'`)
-    .run(ngay, m.phu_trach_id ?? null, luc, luc, measureId).changes) return;
-  db().prepare(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('da_thuc_hien', ?, ?, ?, ?) ON CONFLICT(loai, ref_id) DO NOTHING`).run(measureId, ketQua, boi, luc);
-  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('da_thuc_hien', ?, 'tu_xong', NULL, 'Trao đổi với PH', ?, ?)`).run(measureId, boi, luc);
-  writeAudit({ actorUserId: boi, action: 'discipline.performed', entityType: 'discipline_measure', entityId: measureId,
-    entityLabel: `${hocVien(m.student_id).student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · tự xong theo Trao đổi với PH`, after: { performedOn: ngay } });
-}
-
-/** TRONG tx — N204 ⑤: Trao đổi với PH mở lại → việc chính tự xong theo nó (còn đúng dấu `tu_xong`) về chờ thực hiện; Kết quả máy chép (chưa ai sửa) gỡ. */
-export function moLaiTheoBaoPh(measureId: number, boi: number): void {
-  const m = db().prepare(`SELECT m.student_id, m.confirmed_at FROM discipline_measures m WHERE m.id = ? AND m.status = 'done' AND EXISTS (SELECT 1 FROM viec_giao_lan l
-      WHERE l.loai = 'da_thuc_hien' AND l.ref_id = m.id AND l.truong = 'tu_xong' AND l.luc = m.confirmed_at)`).get(measureId) as any;
-  if (!m) return;
-  const luc = nowIso();
-  db().prepare(`UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL, performed_by = NULL, performer_name = NULL, confirmed_by = NULL, confirmed_at = NULL,
-      updated_at = ? WHERE id = ? AND status = 'done'`).run(luc, measureId);
-  db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'da_thuc_hien' AND ref_id = ? AND sua_luc = ?`).run(measureId, m.confirmed_at);
-  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('da_thuc_hien', ?, 'tu_mo_lai', NULL, 'Trao đổi với PH', ?, ?)`).run(measureId, boi, luc);
-  chotHanXuLy([m.student_id]);
-  boNguoiLucXong(`yt_thuc_hien:${measureId}`);
-}
-
-/** OV-7a: "Đã thực hiện" bấm nhầm → "Chưa thực hiện": lần xử lý về QL đã duyệt, chờ thực hiện. Ghi chú giữ (không mất chữ); chỉ lần đã qua QL duyệt. */
-export function chuaThucHien(p: Principal, measureId: number): XuLyView;
-export function chuaThucHien(p: Principal, measureId: number, o: { traVe: false }): null;
-export function chuaThucHien(p: Principal, measureId: number, o: { traVe?: boolean } = {}): XuLyView | null {
-  const m = loadXuLy(measureId);
-  const hv = hocVien(m.student_id);
-  if (!(m.status === 'done' && laNguoiLucXong(p.userId, `yt_thuc_hien:${measureId}`))) requireSuaXuLy(p, m);   // XM-2 N142: người lúc xong
-  if (m.status !== 'done') throw badRequest('Lần xử lý này chưa ghi "Đã thực hiện".');
-  chanKhiChoDoiBac(m);
-  if (!m.quyet_luc) throw badRequest('Lần xử lý này không qua Head duyệt — sửa hoặc Xoá lần xử lý.');
-  tx(() => {
-    const doi = db().prepare(
-      `UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL, performed_by = NULL, performer_name = NULL, confirmed_by = NULL, confirmed_at = NULL,
-              updated_at = ? WHERE id = ? AND status = 'done'`,
-    ).run(nowIso(), measureId).changes;
-    if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
-    chotHanXuLy([m.student_id]);
-    boNguoiLucXong(`yt_thuc_hien:${measureId}`);   // XM-2
-    moLaiBaoPhMeeting(measureId);   // YT-BAO-PH: Trao đổi với PH tự xong vì Meeting → mở lại
-    writeAudit({ actorUserId: p.userId, action: 'discipline.not_performed', entityType: 'discipline_measure', entityId: measureId,
-      entityLabel: `${hv.student_code} · ${nhanLoaiXuLy(m.kind, m.custom_name)} · chưa thực hiện`,
-      before: { status: 'done', performedOn: m.performed_on ?? null, performedBy: m.performed_by ?? null, performerName: m.performer_name ?? null }, after: { status: 'da_duyet' } });
-  });
-  return o.traVe === false ? null : xemXuLy(p, measureId);   // nút Hoàn thành (XM-2: người lúc xong có thể không xem được thẻ xử lý) — không dựng thẻ
 }
 
 /**
@@ -1454,15 +1360,15 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
 }
 
 /**
- * N159 x4: Head duyệt (hoặc quá 5 ngày tự chốt) đề xuất đổi bậc — đề xuất thành lần chính (trạng thái của lần cũ: đã xử lý / đã duyệt chờ thực hiện), lần cũ
+ * N159 x4: Head duyệt (hoặc quá 5 ngày tự chốt) đề xuất đổi bậc — đề xuất thành lần chính, đã xử lý ngay (N278 ②), lần cũ
  * `thay_the` (không tính bậc), tệp riêng của lần cũ sang lần mới, vi phạm rời ra về cụm chờ từ lúc này; việc Trao đổi với PH của lần cũ đóng, TVV nhận việc
  * báo PH bậc mới. TRONG giao dịch của nơi gọi. Không còn chờ → false.
  */
 function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: number | null, tuChot: boolean): boolean {
   const c = loadXuLy(n.thay_cho);
   if (!THU_HOI_DUOC.has(c.status)) throw conflict('Lần xử lý cũ không còn hiệu lực — đề xuất đổi bậc không áp được, từ chối đề xuất này.');
-  if (!db().prepare(`UPDATE discipline_measures SET status = ?, confirmed_by = ?, confirmed_at = ?, quyet_luc = ?, updated_at = ? WHERE id = ? AND status = 'cho_duyet'`)
-    .run(c.status, c.confirmed_by ?? null, c.confirmed_at ?? null, homNay, nowIso(), n.id).changes) return false;
+  if (!db().prepare(`UPDATE discipline_measures SET status = 'done', ${XONG_KHI_DUYET}, confirmed_by = ?, confirmed_at = ?, quyet_luc = ?, updated_at = ? WHERE id = ? AND status = 'cho_duyet'`)
+    .run(homNay, c.confirmed_by ?? null, c.confirmed_at ?? null, homNay, nowIso(), n.id).changes) return false;
   db().prepare(`UPDATE discipline_measures SET status = 'thay_the', updated_at = ? WHERE id = ?`).run(nowIso(), c.id);
   db().prepare(`UPDATE attachments SET owner_id = ? WHERE owner_type = 'discipline_measure' AND owner_id = ?`).run(n.id, c.id);
   const cu = viPhamCua(c.id), moi = viPhamCua(n.id);
@@ -1476,14 +1382,7 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
   const m = loadXuLy(n.id);
   sinhViecBaoPh({ id: m.id, studentId: m.student_id, kind: m.kind, customName: m.custom_name ?? null }, homNay);
   chotHanXuLy([m.student_id]);
-  if (m.status === 'da_duyet') baoSauDuyetDeXuat(boi, m.id, homNay, tuChot);
-  else {
-    const em = emCua(m.student_id); const h = hocVien(m.student_id); const ten = h.full_name;
-    for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-      notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${aiDaDuyet(boi, h.branch_id, tuChot)} đổi ${nhanLoaiXuLy(c.kind, c.custom_name)} → ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${ten}`,
-        entityType: 'discipline_measure', entityId: m.id, dedupKey: `yt-thay-the:${m.id}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
-    }
-  }
+  baoSauDuyetDeXuat(boi, m.id, tuChot, c);
   return true;
 }
 
@@ -1510,8 +1409,10 @@ export function hoanTacSuaLan(p: Principal, measureId: number): XuLyView {
 
 // ---------------------------------------------------------------- Thu hồi lần xử lý đã lưu (LUAT-5 — thay Xoá lần xử lý của PR-LUI-a1)
 
-/** Thu hồi được: đã thực hiện, hoặc QL đã duyệt chờ thực hiện. Bị từ chối không tính bậc (không cần thu hồi); đề xuất còn chờ thì Rút. */
+/** Thu hồi được: đã xử lý (`da_duyet`: lần cũ trước N278 ②). Bị từ chối không tính bậc (không cần thu hồi); đề xuất còn chờ thì Rút. */
 const THU_HOI_DUOC: ReadonlySet<string> = new Set(['done', 'da_duyet']);
+/** N278 ② (chủ SP 18/12): Head duyệt = đã xử lý — ngày thực hiện = ngày duyệt (`?` đầu), người thực hiện = GVCN gửi đề xuất khi đề xuất chưa ghi ai. */
+const XONG_KHI_DUYET = `performed_on = COALESCE(performed_on, ?), performed_by = CASE WHEN performed_by IS NULL AND performer_name IS NULL THEN created_by ELSE performed_by END`;
 const theThuHoi = (measureId: number) => ({ loai: 'thu_hoi_y_thuc' as const, doiTuongLoai: 'discipline_measure', doiTuongId: measureId });
 const viPhamCua = (measureId: number): number[] =>
   (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((r) => r.violation_id as number);
@@ -1567,7 +1468,7 @@ function hoiLanSau(m: any, thuHoi: boolean): void {
 export function xoaXuLy(p: Principal, measureId: number): never {
   const m = loadXuLy(measureId);
   requireSuaXuLy(p, m);
-  if (!duyetYThuc(p, { studentId: m.student_id })) throw forbidden('Lần xử lý đã lưu không xoá được — bấm "Thu hồi…" để gửi Head duyệt.');
+  if (!duyetYThuc(p, { studentId: m.student_id })) throw forbidden('Lần xử lý đã lưu không xoá được — bấm "Thu hồi…" (áp ngay).');
   throw badRequest('Lần xử lý đã lưu không xoá được — bấm "Thu hồi…" và ghi lý do.');
 }
 
@@ -1726,8 +1627,7 @@ export function duyetThuHoiYThuc(p: Principal, measureId: number, lyDo: string, 
 }
 
 /**
- * QL Huỷ quyết định duyệt thu hồi bấm nhầm (trong ngày — PR-LUI-a2, TRONG tx của hộp): lần xử lý về như trước — đã thực hiện (có ngày thực hiện) hoặc
- * đã duyệt chờ thực hiện. Chặn khi đã có lần sau, hoặc vi phạm của lần này đã vào lần xử lý khác (bậc / vi phạm sẽ đếm hai lần).
+ * QL Huỷ quyết định duyệt thu hồi bấm nhầm (trong ngày — PR-LUI-a2, TRONG tx của hộp): lần xử lý về đã xử lý. Chặn khi đã có lần sau, hoặc vi phạm của lần này đã vào lần xử lý khác (bậc / vi phạm sẽ đếm hai lần).
  */
 export function huyThuHoiYThuc(p: Principal, measureId: number): void {
   const m = loadXuLy(measureId);
@@ -1741,14 +1641,15 @@ export function huyThuHoiYThuc(p: Principal, measureId: number): void {
   /* PTA 03/12 (④a): giữ chặn (toàn vẹn dữ liệu — một vi phạm một lần xử lý) nhưng nói lần kia + bước tiếp. */
   if (dung) throw badRequest('Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.');
   /* RKC-3a: đã khai cấp bậc sau khi thu hồi → vẫn huỷ được (bậc = max(lần xử lý, bậc khai), không đếm hai lần) — trước đây chặn. */
-  const ve = m.performed_on ? 'done' : 'da_duyet';
-  const doi = db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(ve, nowIso(), measureId).changes;
+  /* N278 ②: lần Head đã duyệt là đã xử lý — thu hồi lần `da_duyet` cũ (trước migrate) cũng về đã xử lý, ngày = ngày duyệt. */
+  const doi = db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = COALESCE(performed_on, substr(quyet_luc, 1, 10)), updated_at = ? WHERE id = ? AND status = 'thu_hoi'`)
+    .run(nowIso(), measureId).changes;
   if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
   for (const vid of vIds) noteMeasureChange(vid, null, measureId, p.userId);
   chotHanXuLy([m.student_id]);
   moLaiViecTheoXuLy(measureId);
   writeAudit({ actorUserId: p.userId, action: 'discipline.revoke_undo', entityType: 'discipline_measure', entityId: measureId,
-    entityLabel: `${hocVien(m.student_id).student_code} · huỷ thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { status: 'thu_hoi' }, after: { status: ve } });
+    entityLabel: `${hocVien(m.student_id).student_code} · huỷ thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { status: 'thu_hoi' }, after: { status: 'done' } });
 }
 
 /**
@@ -1873,19 +1774,19 @@ function cxCuaChiNhanh(branchId: number | null): number[] {
 }
 
 /**
- * TRONG tx của Duyệt thẻ `y_thuc`: GVCN lớp em (+ người gửi) có tin "Cần làm" kèm hạn, mở thẳng việc "Đánh dấu đã thực hiện" (rời nhóm khi lần xử lý
- * hết "đã duyệt"); Meeting CX/GĐCN → CX chi nhánh "Để biết" (người dự họp). Thay tin chung "Yêu cầu … · Đã duyệt" (Để biết) của hộp duyệt.
+ * TRONG tx của Duyệt thẻ `y_thuc` (N278 ②, chủ SP 18/12: Head duyệt = xong, chỉ còn việc TVV): GVCN lớp em (+ người gửi) nhận tin "Để biết" — không việc, không hạn;
+ * đề xuất đổi bậc (`cu`) nói "đổi X → Y". Meeting CX/GĐCN → CX chi nhánh "Để biết" (người dự họp). Thay tin chung "Yêu cầu … · Đã duyệt" của hộp duyệt.
  */
-export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay: string, tuChot = false): void {
+export function baoSauDuyetDeXuat(boi: number | null, measureId: number, tuChot = false, cu?: { kind: string; custom_name?: string | null }): void {
   const m = db().prepare('SELECT id, student_id, kind, custom_name, created_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
   if (!m) return;
   const em = emCua(m.student_id); const hv = hocVien(m.student_id);
   const nhan = nhanLoaiXuLy(m.kind, m.custom_name);
   const lop = em.lopId ? db().prepare('SELECT code, branch_id FROM classes WHERE id = ?').get(em.lopId) as { code: string; branch_id: number | null } | undefined : undefined;
+  const ai = aiDaDuyet(boi, lop?.branch_id ?? hv.branch_id, tuChot);
   for (const uid of new Set([em.gvcnId, m.created_by].filter((x): x is number => !!x && x !== boi))) {
-    notify({ nhom: 'viec', userId: uid, kind: 'yt_da_duyet', title: `${aiDaDuyet(boi, lop?.branch_id ?? hv.branch_id, tuChot)} ${nhan} · ${hv.full_name} · ghi "Đã thực hiện"`,
-      entityType: 'discipline_measure', entityId: measureId, dedupKey: `yt-da-duyet:${measureId}`,
-      duong: `/cong-viec?viec=${encodeURIComponent(`yt_thuc_hien:${measureId}`)}`, han: hanTheoNgay(homNay, hanTai('xu_ly_vi_pham', homNay).ngay) });
+    notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${ai} ${cu ? `đổi ${nhanLoaiXuLy(cu.kind, cu.custom_name ?? null)} → ` : ''}${nhan} · ${hv.full_name}`,
+      entityType: 'discipline_measure', entityId: measureId, dedupKey: `${cu ? 'yt-thay-the' : 'yt-da-duyet'}:${measureId}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
   if (m.kind !== 'meeting_cx') return;
   const maLop = lop?.code ?? '—';
@@ -1899,21 +1800,28 @@ export function baoSauDuyetDeXuat(boi: number | null, measureId: number, homNay:
 }
 
 /**
- * TINH-HINH — CHỐT một đề xuất Ý thức (QL Duyệt, hoặc quá hạn tự chốt theo GVCN): `cho_duyet` → `da_duyet` + việc Trao đổi với PH của TVV (N1 sửa 12/11) +
- * tin "ghi Đã thực hiện" cho GVCN (+ CX khi Meeting). Gọi TRONG giao dịch của nơi gọi. Không còn chờ (đã rút / đã chốt) → false, không làm gì.
+ * TINH-HINH — CHỐT một đề xuất Ý thức (QL Duyệt, hoặc quá hạn tự chốt theo GVCN): `cho_duyet` → `done` NGAY (N278 ②, chủ SP 18/12: không còn việc
+ * "Thực hiện xử lý" — ngày thực hiện = ngày duyệt, GVCN sửa ở Sửa lần xử lý) + việc Trao đổi với PH của TVV (N1 sửa 12/11) + tin Để biết cho GVCN (+ CX khi Meeting). Gọi TRONG giao dịch của nơi gọi. Không còn chờ (đã rút / đã chốt) → false, không làm gì.
  */
 export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number | null, tuChot = false): boolean {
   /* N146: Head duyệt WL kiểm lại (tệp có thể bị gỡ khi đang chờ) — thiếu → 400, thẻ còn chờ. */
   if (deXuatThieuBangChung(measureId)) throw badRequest(CHU_WL_DUYET_THIEU);
   const thay = db().prepare('SELECT id, thay_cho FROM discipline_measures WHERE id = ?').get(measureId) as { id: number; thay_cho: number | null } | undefined;
   if (thay?.thay_cho != null) return apThayThe(thay as { id: number; thay_cho: number }, homNay, boi, tuChot);   // N159 x4: đề xuất đổi bậc
-  const doi = db().prepare(`UPDATE discipline_measures SET status = 'da_duyet', quyet_luc = ?, updated_at = ? WHERE id = ? AND status = 'cho_duyet'`)
-    .run(homNay, nowIso(), measureId).changes;
+  /* N66 (PTA rà #2016, trước ở "Đã thực hiện" — N278 ② dời về lúc duyệt): GVCN sửa cấp bậc SAU khi gửi đề xuất bậc thang → đề xuất tính theo bậc cũ, duyệt có thể
+     nhảy qua bậc giữa. Head bấm → 409 (từ chối để GVCN đề xuất lại); tự chốt là quyết định của chính GVCN → không chặn. */
+  if (!tuChot) {
+    const m0 = db().prepare('SELECT student_id, kind, created_at FROM discipline_measures WHERE id = ?').get(measureId) as { student_id: number; kind: string; created_at: string | null } | undefined;
+    const khai = m0 && (THANG as readonly string[]).includes(m0.kind) ? emCua(m0.student_id).khai : null;
+    if (khai && khai.moc > String(m0!.created_at ?? '')) throw conflict('Bậc HV đã đổi sau khi gửi đề xuất (GVCN sửa cấp bậc) — từ chối để GVCN đề xuất lại theo bậc mới.');
+  }
+  const doi = db().prepare(`UPDATE discipline_measures SET status = 'done', ${XONG_KHI_DUYET}, quyet_luc = ?, updated_at = ? WHERE id = ? AND status = 'cho_duyet'`)
+    .run(homNay, homNay, nowIso(), measureId).changes;
   if (!doi) return false;
-  xoaNho();   // trạng thái Ý thức nhớ theo request đã cũ (cho_duyet → da_duyet)
+  xoaNho();   // trạng thái Ý thức nhớ theo request đã cũ (cho_duyet → done)
   const m = db().prepare('SELECT id, student_id, kind, custom_name FROM discipline_measures WHERE id = ?').get(measureId) as any;
   sinhViecBaoPh({ id: m.id, studentId: m.student_id, kind: m.kind, customName: m.custom_name ?? null }, homNay);
-  baoSauDuyetDeXuat(boi, measureId, homNay, tuChot);
+  baoSauDuyetDeXuat(boi, measureId, tuChot);
   return true;
 }
 

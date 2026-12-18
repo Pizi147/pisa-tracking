@@ -979,10 +979,6 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const n = thongBao(P.mbManager.userId, `yt-xu-ly:${w1.id}`);
     assert(!n.length && xuLy.xemXuLy(gvcn, w1.id), `PR-TB2: QL vẫn nhận tin WL 1: ${JSON.stringify(n)}`);
   });
-  check('YT4 (4) · Đã thực hiện chỉ cho lần xử lý QL đã duyệt; lần xử lý đã xong → 400', () => {
-    const sid = hv(); const m = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
-    assert(/Head đã duyệt/.test(loiCua(() => xuLy.daThucHien(gvcn, m.id, { performedOn: TODAY })).msg), 'chặn');
-  });
   check('YT4 (4) · GET /students/:id/y-thuc: thang một dòng 6 bậc + Report 7, tick mặc định (K3-36), dòng thời gian trộn, dòng đếm cuối theo nhóm', () => {
     const sid = hv();
     const a = ghiVp(gvbm, sid, addDays(TODAY, -1)); ghiVp(gvbm, sid, TODAY, 'attendance');
@@ -1035,15 +1031,14 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
     assert(loiCua(() => yc.duyetYeuCau(gvcn, theCho('y_thuc', m.id).id)).status === 403, 'GVCN duyệt');
   });
-  check('YT4 (5) · QL duyệt Đình chỉ → Đã duyệt · chờ thực hiện; thẻ nói "Bậc thang kế tiếp: Report 1"; Đã thực hiện → "Đã xử lý · Đình chỉ học tạm thời", bậc GIỮ (M-11)', () => {
+  check('YT4 (5) · QL duyệt Đình chỉ → xong ngay (N278 ②): "Đã xử lý · Đình chỉ học tạm thời", ngày thực hiện = ngày duyệt; thẻ nói "Bậc thang kế tiếp: Report 1"; bậc GIỮ (M-11)', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
     const m = deXuatGui(gvcn, sid, 'suspension', [v]);
     const the = yc.hopChoDuyet(P.mbManager, { studentId: sid }).the.find((x: any) => x.loai === 'y_thuc');
     assert(the.tieuDe === 'Ngoài thang · Đình chỉ học tạm thời' && the.dong.some((d: string) => d === 'Bậc thang kế tiếp: Report 1'), JSON.stringify(the.dong));
     yc.duyetYeuCau(P.mbManager, the.id);
-    const r = conn.prepare('SELECT status, quyet_luc FROM discipline_measures WHERE id = ?').get(m.id) as any;
-    assert(r.status === 'da_duyet' && r.quyet_luc === TODAY && em(sid).viPham.get(v).nhan === 'Đã duyệt · chờ thực hiện', JSON.stringify(r));
-    xuLy.daThucHien(gvcn, m.id, { performedOn: TODAY, performerName: 'Phòng CX' });
+    const r = conn.prepare('SELECT status, quyet_luc, performed_on FROM discipline_measures WHERE id = ?').get(m.id) as any;
+    assert(r.status === 'done' && r.quyet_luc === TODAY && r.performed_on === TODAY, JSON.stringify(r));
     assert(em(sid).viPham.get(v).nhan === 'Đã xử lý · Đình chỉ học tạm thời' && em(sid).bac === 0, 'bậc giữ');
   });
   check('YT4 (5) · QL từ chối → vi phạm về Cần xử lý từ ngày quyết, bậc giữ; lý do ở thẻ; người đề xuất nhận thông báo', () => {
@@ -1055,19 +1050,18 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(e.viPham.get(v).t === 'can_xu_ly' && e.han === addDays(TODAY, 4) && e.bac === 0, JSON.stringify(e.viPham.get(v)));
     assert(theCho('y_thuc', m.id).ly_do_tu_choi === 'Chưa đủ căn cứ để đình chỉ' && thongBao(gvcn.userId, `duyet_ket_qua:${theId}`).length === 1, 'thẻ + thông báo');
   });
-  check('YT4 (5) · WL 3 duyệt + Đã thực hiện → ngoài thang, bậc GIỮ 6 (WL 2), bậc kế vẫn Report 7', () => {
+  check('YT4 (5) · WL 3 duyệt (xong ngay — N278 ②) → ngoài thang, bậc GIỮ 6 (WL 2), bậc kế vẫn Report 7', () => {
     const sid = hv();
     xuLy.khaiBac(gvcn, sid, { bac: 6, ghiChu: 'WL 2 tháng 8 (giấy)' });
     const m = deXuatGui(gvcn, sid, 'wl_3', [ghiVp(gvbm, sid)]);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
-    xuLy.daThucHien(gvcn, m.id, { performedOn: TODAY });
     assert(em(sid).bac === 6 && em(sid).keTiep.kind === 'report_7', `bậc ${em(sid).bac}`);
   });
   check('YT4 (5) · MA-QL-VIEC (PTA 16/11, thay Q-D): QL gửi đề xuất → áp thẳng một bước, không thẻ Chờ duyệt; đã duyệt, nhãn giữ', () => {
     const sid = hv();
     const m = deXuatGui(P.mbManager, sid, 'other', [ghiVp(gvbm, sid)], { customName: 'Gặp phụ huynh tại trung tâm' });
     const v = xuLy.xemXuLy(P.mbManager, m.id);
-    assert(!theCho('y_thuc', m.id) && v.status === 'da_duyet' && v.nhan === 'Gặp phụ huynh tại trung tâm', JSON.stringify(v));
+    assert(!theCho('y_thuc', m.id) && v.status === 'done' && v.nhan === 'Gặp phụ huynh tại trung tâm', JSON.stringify(v));
   });
   check('YT4 (5) · N206 Q1: HV Quá hạn / Head đã duyệt chưa thực hiện quá 5 ngày → KHÔNG thẻ Báo Head (Head xem quá hạn ở Tổng quan); N246: chờ quyết quá 5 ngày = Quá hạn ở việc GVCN', () => {
     const sid0 = hv(); ba3(sid0, addDays(TODAY, -12));
@@ -1190,13 +1184,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(!/yt_xem/.test(fs.readFileSync(path.join(REPO3, 'server/src/students/viecHocVien.ts'), 'utf8').replace(/LG-11 bỏ `yt_xem`/, '')), 'hồ sơ HV');
     assert(em(sid).viPham.get(v)?.t === 'moi', 'chờ quyết');
   });
-  check('YT4 (6) · QL duyệt → việc "Ghi \\"Đã thực hiện\\" …" hạn ngày duyệt + 4; Đã thực hiện xong → hết', () => {
+  check('YT4 (6) · N278 ② (PR-70): QL duyệt → GVCN KHÔNG có việc "Thực hiện xử lý" (lần xử lý xong ngay, chỉ còn việc TVV)', () => {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
-    const it = viec(gvcn, `yt_thuc_hien:${m.id}`);   // PR-S3F #7: khoá theo lần xử lý
-    assert(it && it.due === addDays(TODAY, 4) && it.tieuDe.startsWith('Thực hiện xử lý Đình chỉ học tạm thời · ') && it.bac === 'Đình chỉ học tạm thời', JSON.stringify(it));
-    xuLy.daThucHien(gvcn, m.id, { performedOn: TODAY });
-    assert(!viec(gvcn, `yt_thuc_hien:${m.id}`), 'xong');
+    assert(!viec(gvcn, `yt_thuc_hien:${m.id}`), 'không việc Thực hiện xử lý');
   });
   check('YT4 (6) · QL "Của GV" (nguoi=tat-ca) thấy dòng của GVCN (OV-12h: không còn Nhắc); "Của tôi" của QL thì không', () => {
     const sid = hv(); ba3(sid, addDays(TODAY, -12));
@@ -1233,31 +1224,27 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const ids = ms7('vi-pham-chua-xu-ly', { classId: lop.id }).ids as number[];
     assert(ids.includes(moi) && bb.every((x) => ids.includes(x)) && !ids.includes(ghi) && !ids.includes(cc) && ids.length === 4, JSON.stringify(ids));
   });
-  check('YT4 (7) · bien-phap-da-thuc-hien: lần xử lý xong (theo ngày thực hiện) — MỘT lần dù gom 3 vi phạm; đề xuất chờ/đã duyệt chưa tính, Đã thực hiện thì tính', () => {
+  check('YT4 (7) · bien-phap-da-thuc-hien: lần xử lý xong (theo ngày thực hiện) — MỘT lần dù gom 3 vi phạm; đề xuất chờ chưa tính, Head duyệt (= xong, N278 ②) thì tính', () => {
     const sid = hv(); const m = xl(gvcn, sid, ba3(sid));
     const s2 = hv(); const d2 = deXuatGui(gvcn, s2, 'suspension', [ghiVp(gvbm, s2)]);
     const da = () => ms7('bien-phap-da-thuc-hien', { from: TODAY, to: TODAY }).ids as number[];
     assert(da().filter((x) => x === m.id).length === 1 && !da().includes(d2.id), 'một lần; đề xuất chưa tính');
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d2.id).id);
-    assert(!da().includes(d2.id), 'đã duyệt chưa thực hiện');
-    xuLy.daThucHien(gvcn, d2.id, { performedOn: TODAY });
-    assert(da().includes(d2.id), 'Đã thực hiện thì tính');
+    assert(da().includes(d2.id), 'Head duyệt thì tính');
   });
-  /* N66 (PTA rà #2016): đề xuất bậc thang tạo trước khi GVCN sửa cấp bậc → "Đã thực hiện" 409, không ghi, đề xuất còn nguyên. */
-  check('N66 · đề xuất vượt bậc (WL 1) đã duyệt, GVCN sửa cấp bậc sau đó → Đã thực hiện 409, DB không đổi; ngoài thang vẫn ghi được', () => {
+  /* N66 (PTA rà #2016; N278 ② dời từ "Đã thực hiện" về lúc Head duyệt): đề xuất bậc thang tạo trước khi GVCN sửa cấp bậc → Head duyệt 409, đề xuất còn chờ. */
+  check('N66 · đề xuất vượt bậc (WL 1), GVCN sửa cấp bậc sau đó → Head duyệt 409, đề xuất còn chờ; ngoài thang vẫn duyệt được', () => {
     const sid = hv(); xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     const d = deXuatGui(gvcn, sid, 'wl_1', [ghiVp(gvbm, sid)]);
-    yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d.id).id);
     conn.prepare(`UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(d.id);
     xuLy.khaiBac(gvcn, sid, { bac: 0, ghiChu: 'Thực ra chưa xử lý lần nào' });
-    const l = loiCua(() => xuLy.daThucHien(gvcn, d.id, { performedOn: TODAY }));
+    const l = loiCua(() => yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d.id).id));
     const st = (conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(d.id) as any).status;
-    assert(l.status === 409 && /Bậc HV đã đổi/.test(l.msg) && st === 'da_duyet' && em(sid).bac === 0, JSON.stringify({ l, st }));
+    assert(l.status === 409 && /Bậc HV đã đổi/.test(l.msg) && st === 'cho_duyet' && em(sid).bac === 0, JSON.stringify({ l, st }));
     const s2 = hv(); const d2 = deXuatGui(gvcn, s2, 'suspension', [ghiVp(gvbm, s2)]);
-    yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d2.id).id);
     conn.prepare(`UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(d2.id);
     xuLy.khaiBac(gvcn, s2, { bac: 2, ghiChu: 'R2 bản giấy' });
-    xuLy.daThucHien(gvcn, d2.id, { performedOn: TODAY });
+    yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d2.id).id);
     assert((conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(d2.id) as any).status === 'done', 'ngoài thang: ghi được');
   });
   check('YT4 (7) · bien-phap-theo-loai: mười loại (+ report_tiep = Report 7+, loai-cu cho dòng cũ, Q2) tách riêng; lọc kind; tổng = bien-phap-da-thuc-hien', () => {

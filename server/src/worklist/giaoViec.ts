@@ -27,7 +27,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, chaSua, giuChinhSos, type ChaSos } from '../yThuc/sosCha.ts';
-import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
+import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, MO_TA_TAY_SQL, moTaTuLan, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -283,7 +283,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
         FROM students s LEFT JOIN viec_xu_ly x ON x.id = s.id WHERE s.id = ?`).get(id);
   } else if (loai === 'bao_ph') {
     r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
-        (SELECT json_array(q.kind, q.status) FROM discipline_measures q WHERE q.id = COALESCE(v.measure_id, v.bao_lai_cua)) AS q_bac,
+        (SELECT json_array(q.kind, q.status) FROM discipline_measures q WHERE q.id = COALESCE(v.measure_id, v.bao_lai_cua)) AS q_bac, m.kind AS mt_kind, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay,
         (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS attempt_id, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
         (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot,
         ${LOP_EM_SQL('v.student_id')} AS md_lop, ${LENH_LOP_SQL('v.lenh_chuyen_id')} AS md_lenh, ${CHINH_CL_SQL('v.lenh_chuyen_id')} AS md_chinh FROM viec_bao_ph v
@@ -1330,7 +1330,7 @@ export function suaMoTa(p: Principal, loai: LoaiGiao, id: number, body: { moTa?:
   if (cuGui !== cu) throw conflict(CHAM);
   if (moi === cu) return xemGiaoViec(p, loai, id);
   tx(() => {
-    damBaoDong(loai, id);
+    if (v.mo) damBaoDong(loai, id);   // N278 ③ (PR-70): việc đã xong sửa mô tả — KHÔNG làm lại dòng khung (mất mô tả + lịch sử; TVV đọc mô tả Xử lý vi phạm)
     const doi = moi === null
       ? db().prepare('DELETE FROM viec_mo_ta WHERE loai = ? AND ref_id = ? AND noi_dung = ?').run(loai, id, cu).changes
       : cu === null
@@ -1511,7 +1511,7 @@ const coTheLamMeeting = (p: Principal, v: Viec) =>
  * CV-M2 (N100, N105 — chủ SP 01/12): loại việc CÓ nút trạng thái "Đang làm" ⇄ "Hoàn thành" (liên phòng ban / ghi kết quả tay). Việc có luồng sẵn (Xử lý vi phạm,
  * Sửa vi phạm, việc khung…) giữ nút của luồng. Việc tay (`tasks`) và việc chính SOS có đường riêng (`mgmttasks`, `sosCha.hoanThanhCha`).
  */
-export const LOAI_HOAN_THANH: ReadonlySet<LoaiGiao> = new Set<LoaiGiao>(['bao_ph', 'phoi_hop', 'tinh_hinh', 'meeting', 'nhan_tin', 'da_thuc_hien']);
+export const LOAI_HOAN_THANH: ReadonlySet<LoaiGiao> = new Set<LoaiGiao>(['bao_ph', 'phoi_hop', 'tinh_hinh', 'meeting', 'nhan_tin']);   // N278 ② (PR-70): bỏ 'da_thuc_hien' — Head duyệt là xong
 const XONG: Partial<Record<LoaiGiao, (r: any) => boolean>> = {
   bao_ph: (r) => r.trang_thai === 'xong', tinh_hinh: (r) => r.trang_thai === 'xong', meeting: (r) => r.trang_thai === 'xong', nhan_tin: (r) => r.trang_thai === 'xong',
   /* PR-68 (N278 ①): bước khép theo việc chính (N269 ①) là đã xong — panel hiện Hoàn thành, bấm lại = Mở lại. */
@@ -1674,7 +1674,9 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const bac = !viPham?.length ? null : loai === 'xu_ly' ? (r.bac_ke ? `${nhanLoaiXuLy(r.bac_ke, null)} (bậc kế)` : null)
     : loai === 'da_thuc_hien' ? nhanCoQuyetBac(nhanLoaiXuLy(r.kind, r.custom_name ?? null), r) : loai === 'bao_ph' ? bacBaoPh(r)
       : loai === 'tra_lai' && r.measure_id ? ((m) => (m ? nhanCoQuyetBac(nhanLoaiXuLy(m.kind, m.custom_name ?? null), m) : null))(db().prepare('SELECT id, student_id, kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any) : null;
-  const moTaTuDong = viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null;
+  /* N278 ③ (PR-70): Trao đổi với PH của một lần xử lý — cùng hàm với panel TVV (mô tả GVCN › ghi chú GVCN › câu lập sẵn). */
+  const moTaTuDong = !viPham?.length ? null : loai === 'bao_ph' && r.measure_id != null ? moTaTuLan(r.mt_kind ? { kind: r.mt_kind, note: r.mt_note ?? null, tay: r.mt_tay ?? null } : undefined, ten(r), viPham, bac)
+    : moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null);
   return {
     moTaTuDong,
     tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
@@ -2125,11 +2127,9 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
          FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
         WHERE x.phu_trach_id = ? AND x.status = 'pending'
           AND x.kind != 'talk_family' AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}`, 'x'),   // BAOPH-0: nguồn TVV ở viec_bao_ph
-    /* BAOPH-0 (4.6): Xử lý vi phạm · Đã thực hiện giao cho tôi (chỉ mục một phần `idx_viec_xu_ly_giao` / `idx_dm_giao`) — hạn + còn việc theo `trangThaiYThuc` ở dưới. */
+    /* BAOPH-0 (4.6): Xử lý vi phạm giao cho tôi (N278 ②: bỏ Đã thực hiện) (chỉ mục một phần `idx_viec_xu_ly_giao` / `idx_dm_giao`) — hạn + còn việc theo `trangThaiYThuc` ở dưới. */
     veToi(`SELECT 'xu_ly', x.id, x.student_id, x.phu_trach_id, x.giao_boi, NULL, x.han_chon, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, x.tao_luc, NULL, NULL, NULL, NULL, NULL
          FROM viec_xu_ly x WHERE x.phu_trach_id = ? AND x.trang_thai = 'mo'`, 'x'),
-    veToi(`SELECT 'da_thuc_hien', m.id, m.student_id, m.phu_trach_id, m.giao_boi, NULL, m.han_chon, NULL, NULL, NULL, NULL, m.kind, m.custom_name, NULL, NULL, m.quyet_luc, NULL, NULL, NULL, NULL, NULL
-         FROM discipline_measures m WHERE m.phu_trach_id = ? AND m.status = 'da_duyet'`, 'm'),
     veToi(`SELECT 'tinh_hinh', t.id, t.student_id, t.phu_trach_id, t.giao_boi, t.han, NULL, t.noi_dung, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
          FROM tinh_hinh_hoc_tap t WHERE t.phu_trach_id = ? AND t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn'`, 't'),
     /* TL-1 (N61): giao cho tôi (chỉ mục `idx_tra_lai_giao`) + người nhận theo luật là tôi, chưa giao ai (chỉ mục một phần `idx_tra_lai_nhan`) — cùng câu, 0 dòng khi không có. */

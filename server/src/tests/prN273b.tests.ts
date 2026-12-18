@@ -16,9 +16,6 @@ export async function runPrN273bTests(t: any) {
   const viol: any = await import('../yThuc/violations.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
   const { nguoiGiuYThuc, trangThaiYThuc } = await import('../yThuc/trangThai.ts');
-  const { lamXuLyDuocGiao } = await import('../yThuc/access.ts');
-  const { xemGiaoViec } = await import('../worklist/giaoViec.ts');
-  const { tuyenCuaViec } = await import('../yThuc/tuyen.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
@@ -68,33 +65,6 @@ export async function runPrN273bTests(t: any) {
     assert(e.soBatBuoc > 0 && e.gocXl === X, `có việc, lớp gốc X: ${e.soBatBuoc} ${e.gocXl}`);
     assert(!nguoiGiuYThuc(ems, '2026-11-25').has(`x:${sid}`), `không khoá A: ${JSON.stringify([...nguoiGiuYThuc(ems, '2026-11-25')])}`);
     assert(!!e.hanXl && e.hanXl >= T, `hạn tính từ ngày vào Y (${T}): ${e.hanXl}`);
-  }));
-
-  check('N273 c14 · lần xử lý Head đã duyệt (chờ "Đã thực hiện") trước khi chuyển → về GVCN Y, hạn tính lại từ ngày vào Y', thu('2026-11-25', () => {
-    const { X, sid } = dungLop();
-    const v = Number(run(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, yeu_cau_xu_ly, created_at)
-        VALUES (?, ?, 'homework', '2026-11-10', '2026-11-10', ?, '', 1, ?)`, sid, X, A, NOW).lastInsertRowid);
-    const m = Number(run(`INSERT INTO discipline_measures (student_id, kind, status, quyet_luc, created_at, created_by) VALUES (?, 'report_1', 'da_duyet', '2026-11-12T03:00:00Z', ?, ?)`,
-      sid, NOW, A).lastInsertRowid);
-    run(`INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)`, m, v, A, NOW);
-    run(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, nguoi_xin, trang_thai, tao_luc, xu_ly_luc)
-        VALUES ('y_thuc', 'y_thuc', 'discipline_measure', ?, ?, ?, 'duyet', '2026-11-11T03:00:00Z', '2026-11-12T03:00:00Z')`, m, sid, A);   // thẻ Head đã duyệt (Tuyến)
-    xoaNho();
-    const ems = trangThaiYThuc([sid], '2026-11-25');
-    const d = ems.get(sid)!.daDuyet.find((x) => x.id === m);
-    assert(!!d && d.goc === X, `có việc Đã thực hiện, lớp gốc X: ${JSON.stringify(d)}`);
-    assert(!nguoiGiuYThuc(ems, '2026-11-25').has(`d:${m}`), 'không khoá A');
-    assert(!!d!.han && d!.han >= T, `hạn từ ngày vào Y: ${d!.han}`);
-    /* Bấm thử PR-54: GVCN cũ không còn làm được; Tuyến + panel cùng hạn mới; việc xong sau khi chuyển giữ hạn lúc làm. */
-    const pA = (xoaNho(), loadPrincipal(A));
-    assert(!lamXuLyDuocGiao(pA, one('SELECT * FROM discipline_measures WHERE id = ?', m)), 'GVCN cũ (A) không làm được "Đã thực hiện"');
-    xoaNho();
-    const b = tuyenCuaViec(loadPrincipal(B), 'da_thuc_hien', m)?.buoc.find((x: any) => x.khoa === 'thuc_hien');
-    assert(b?.han === d!.han, `Tuyến cùng hạn ${d!.han}: ${b?.han}`);
-    run(`UPDATE discipline_measures SET status = 'done', performed_on = '2026-11-26', confirmed_by = ?, confirmed_at = ? WHERE id = ?`, B, NOW, m);
-    xoaNho();
-    const k = xemGiaoViec(loadPrincipal(B), 'da_thuc_hien', m);
-    assert(k.han === d!.han, `việc xong giữ hạn lúc làm ${d!.han}: ${k.han}`);
   }));
 
   check('N273 c14 · HV không còn lớp nào (lớp gốc kết thúc) → vẫn GVCN lớp gốc (N71)', thu('2026-11-25', () => {

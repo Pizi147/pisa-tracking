@@ -48,7 +48,7 @@ const NHOM_TINH_HINH: ReadonlySet<string> = new Set(['yt_hoi_tinh_hinh', 'phoi_h
  *   → "Đang xử lý" (GIỮ cột Vấn đề · Đã xử lý · Bước đang làm · Hạn) → "Các HV khác" (một dòng). Nhóm rỗng không vẽ (U5).
  *   Tình hình: lượt Báo / Hỏi tình hình + dòng SOS theo em; lượt chờ người xem lên đầu. Báo tình hình / Hỏi tình hình ở tab này.
  *
- * Việc / thông báo mở `?tab=y-thuc&hv={id}&mo=xu-ly` (hoặc `mo=khai`, `mo=da-thuc-hien&xl={id}`, `mo=cap-bac&em=…`) → cuộn tới em + panel (một lần);
+ * Việc / thông báo mở `?tab=y-thuc&hv={id}&mo=xu-ly` (hoặc `mo=khai`, `mo=da-thuc-hien&xl={id}` — link cũ, mở xem lần xử lý, `mo=cap-bac&em=…`) → cuộn tới em + panel (một lần);
  * `?sub=tinh-hinh` mở tab Tình hình (link cũ `sub=phoi-hop` cũng về đây). Nút theo quyền máy chủ (canManage · canRecord · coTheBao · coTheHoi).
  */
 /** `thuong`: lớp thường — lượt SOS ghi đợt ("Giữa khoá") thay "SOS n · MTx". */
@@ -105,7 +105,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (hv && moGi === 'xu-ly') mo({ loai: 'xu-ly', studentId: hv });
     if (hv && moGi === 'khai') mo({ loai: 'khai', studentId: hv });   // PR-VAI-a (K1-15): việc "Xác nhận cấp bậc vi phạm HV cũ"
     const xl = Number(params.get('xl')) || null;
-    if (moGi === 'da-thuc-hien' && xl) mo({ loai: 'da-thuc-hien', id: xl });
+    if (moGi === 'da-thuc-hien' && xl) mo({ loai: 'xem', id: xl });   // N278 ② (PR-70): link cũ "Đã thực hiện" → xem lần xử lý
     /* Rà #408 (5): đúng các em của việc "Xác nhận cấp bậc" (em mới vào web) — không phải mọi em chưa xác nhận của lớp. */
     if (moGi === 'cap-bac') {
       /* KHAI-BAC-LO: không kèm `em` → mọi em của lớp (⋯ "Xác nhận / sửa cấp bậc"). */
@@ -189,7 +189,6 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (w) return () => setViecMo(w);
     const moViec = (sid: number, cauHoi?: string) => () => setViecMo(viecCuaBuoc<WorkItem>(v, { em: { id: sid, ten: tenEm(sid) }, lop: { id: classId, code: d.classCode }, cauHoi }));
     if (v.loai === 'xu_ly') return d.canManage ? moViec(v.id) : null;
-    if (v.loai === 'da_thuc_hien') { const x = d.dongThoiGian.find((y): y is XuLyDong => y.loai === 'xu-ly' && y.id === v.id); return d.canManage && x ? moViec(x.studentId) : null; }
     if (v.loai === 'bao_ph') {
       const x = d.dongThoiGian.find((y): y is XuLyDong => y.loai === 'xu-ly' && (y.baoPh?.id === v.id || y.baoLai?.id === v.id));
       const b = x ? (x.baoPh?.id === v.id ? x.baoPh : x.baoLai) : null;

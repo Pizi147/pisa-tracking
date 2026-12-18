@@ -44,7 +44,7 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
     const kp = doc('web/src/ui/KhungPanel.tsx');
     assert(/endsWith\('›'\) && !x\.props\.children\.includes\(' · '\)/.test(kp), 'haNutPhu còn làm mờ nút Lưu · việc tiếp');
     assert(/!htChan\.xong && !chan\.htRieng \? haNutPhu/.test(kp) && /htChan\.coKq && !chan\.htRieng/.test(kp), 'KhungPanel chưa theo htRieng');
-    for (const f of ['web/src/modules/yThuc/DaThucHienPanel.tsx', 'web/src/modules/yThuc/KhaiBacPanel.tsx']) assert(/htRieng: true/.test(doc(f)), `${f}: thiếu htRieng`);
+    for (const f of ['web/src/modules/yThuc/KhaiBacPanel.tsx']) assert(/htRieng: true/.test(doc(f)), `${f}: thiếu htRieng`);
     const lo = doc('web/src/modules/yThuc/LoYThucPanel.tsx');
     assert(!/v3: true/.test(lo) && /chinh: xongHet \? undefined : nutChinh/.test(lo) && !/max-sm:hidden">\{nutChinh\}/.test(lo), 'Xác nhận xử lý lô chưa ở chân');
   });

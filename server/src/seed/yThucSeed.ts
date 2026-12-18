@@ -3,7 +3,7 @@ import { hanDuyetMacDinh } from '../../../shared/domain/index.ts';
 import { loadPrincipal } from '../permissions.ts';
 import { commitIntake } from '../classes/intake.ts';
 import { apDungMotDong } from '../classes/luatLoTrinh.ts';
-import { daThucHien, deXuat, guiDeXuat } from '../yThuc/xuLy.ts';
+import { deXuat, guiDeXuat } from '../yThuc/xuLy.ts';
 import { duyetYeuCau, tuChoiYeuCau } from '../duyet/yeuCau.ts';
 import type { BuildCtx } from './build.ts';
 import { DEMO_DATE } from './journeys.ts';
@@ -28,7 +28,7 @@ import { emailThu } from './emailThu.ts';
  * Thêm: Đặng Thu Vân (BC, QL nhập hộ + vi phạm Mới quá hạn) · Ngô Hải Yến (CP) · Trần Hải Kiên (HD, sang FT vẫn giữ bậc — N36).
  *
  * Vi phạm, lần xử lý thang đã xong và khai bậc GHI THẲNG xuống bảng (cần ngày quá khứ). Đề xuất QL duyệt đi qua CHÍNH hàm dịch vụ
- * (`deXuat` → `guiDeXuat` → `duyetYeuCau` / `tuChoiYeuCau` → `daThucHien`) rồi chỉnh ngày bằng SQL như `duyetSeed.ts`. Chuyển lớp
+ * (`deXuat` → `guiDeXuat` → `duyetYeuCau` / `tuChoiYeuCau`; N278 ②: duyệt là xong) rồi chỉnh ngày bằng SQL như `duyetSeed.ts`. Chuyển lớp
  * (j) qua `apDungMotDong`. Báo lên do lần `quetYeuCau` của `duyetSeed.ts` tự sinh. Vi phạm do chính GVCN lớp ghi → tự Đã ghi nhận (Q5).
  *
  * Ba luật cứng kiểm lúc dựng: (1) không gì sau ngày demo, (2) lần xử lý đã xong không chứa vi phạm xảy ra SAU ngày thực hiện,
@@ -463,8 +463,9 @@ export function buildYThuc(ctx: BuildCtx) {
         duyetYeuCau(vy, the, {});
         conn.prepare('UPDATE yeu_cau_duyet SET xu_ly_luc = ? WHERE id = ?').run(stamp(on, '10:00:00'), the);
         conn.prepare('UPDATE discipline_measures SET quyet_luc = ?, updated_at = ? WHERE id = ?').run(on, stamp(on, '10:00:00'), nhap.id);
-        daThucHien(ha, nhap.id, { performedOn: lam, note: d.ket.ghiChu });
-        conn.prepare('UPDATE discipline_measures SET confirmed_at = ?, updated_at = ? WHERE id = ?').run(stamp(lam, '17:00:00'), stamp(lam, '17:00:00'), nhap.id);
+        /* N278 ② (PR-70): Head duyệt = đã xử lý — ngày thực hiện + ghi chú theo kịch bản (GVCN sửa ở Sửa lần xử lý). */
+        conn.prepare(`UPDATE discipline_measures SET performed_on = ?1, note = CASE WHEN ?2 = '' THEN note ELSE COALESCE(note || char(10), '') || ?2 END, confirmed_at = ?3,
+          updated_at = ?3 WHERE id = ?4`).run(lam, d.ket.ghiChu ?? '', stamp(lam, '17:00:00'), nhap.id);
       }
       counts.measures += 1;
       counts.deXuat += 1;

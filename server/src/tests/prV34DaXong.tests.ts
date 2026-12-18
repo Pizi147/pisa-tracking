@@ -147,7 +147,7 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
     }
   });
 
-  check('XM-2 N142 · mở lại (nút Hoàn thành) + xem panel: người lúc xong được sau khi đổi người (6 loại); người không quyền 403; chốt (b) trước khi đổi người', () => {
+  check('XM-2 N142 · mở lại (nút Hoàn thành) + xem panel: người lúc xong được sau khi đổi người (5 loại — N278 ② bỏ Thực hiện xử lý); người không quyền 403; chốt (b) trước khi đổi người', () => {
     const { xoaNho } = nguCanh;
     /* Mỗi loại: một dòng bất kỳ đưa về ĐÃ XONG (trong giao dịch, cuộn lại) + một người KHÔNG có quyền theo vai → 403; ghi người đó là người lúc xong → panel + mở lại được. */
     const homNay = TODAY;
@@ -155,7 +155,6 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
       ['nhan_tin', 'nhan_tin', `SELECT id FROM viec_nhan_tin ORDER BY id LIMIT 1`, `UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_luc = ? WHERE id = ?`],
       ['yt_hoi_tinh_hinh', 'tinh_hinh', `SELECT id FROM tinh_hinh_hoc_tap WHERE chieu = 'tvv_gvcn' ORDER BY id LIMIT 1`, `UPDATE tinh_hinh_hoc_tap SET trang_thai = 'xong', tra_loi_luc = ? WHERE id = ?`],
       ['meeting_ket_qua', 'meeting', `SELECT id FROM meeting_phan WHERE phan = 'ket_qua' ORDER BY id LIMIT 1`, `UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ? WHERE id = ?`],
-      ['yt_thuc_hien', 'da_thuc_hien', `SELECT id FROM discipline_measures WHERE quyet_luc IS NOT NULL ORDER BY id LIMIT 1`, `UPDATE discipline_measures SET status = 'done', performed_on = ? WHERE id = ?`],
       ['phoi-hop-giao-xong', 'phoi_hop', `SELECT id FROM sos_coordination_actions WHERE kind NOT IN (SELECT value FROM json_each('${JSON.stringify([...domain.VIEC_TVV_BAO_PH, 'cx_meeting_student', 'cx_meeting_family'])}')) ORDER BY id LIMIT 1`, `UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`],
       ['bao-ph', 'bao_ph', `SELECT id FROM viec_bao_ph ORDER BY id LIMIT 1`, `UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?2 AND ?1 IS NOT NULL`],
     ];
@@ -218,7 +217,7 @@ export async function runPrV34DaXongTests(t: YThucTestKit) {
       }
     }
     console.log(`    ${kq.join(' · ')}`);
-    assert(mo === 6, `mở lại được ${mo}/6 loại`);
+    assert(mo === 5, `mở lại được ${mo}/5 loại`);
     /* Chốt (b): đường đổi người gọi `chotTruocDoiNguoi` — chưa có dòng (lượt ghi sổ chưa chạy) thì ghi người giữ hiện nay trước khi đổi. */
     const tu = domain.addDaysIso(TODAY, -vx.CHOT_XONG_NGAY);
     const ca = theoVai.flatMap(({ p }) => het(p).filter((v) => v.key.startsWith('cause:') && v.xong >= tu && v.ownerId === p.userId).map((v) => ({ p, v })))[0];

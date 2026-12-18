@@ -258,7 +258,8 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     'cases/QuickReport', 'cases/CasePanel', 'cases/CapNhatTuan', 'cases/ThaoTacCase', 'cases/SkillBoard',
     'students/NganCase', 'students/ChuyenLopPanel', 'students/StudentManagePanel',   // OV-3b: LoTrinhTiepPanel đã xoá
     /* PR-YT4: bốn panel PA v3 → Xác nhận xử lý · Đã thực hiện · Khai bậc · Xem lần xử lý. */
-    'yThuc/RecordViolationPanel', 'yThuc/XacNhanXuLyPanel', 'yThuc/DaThucHienPanel', 'yThuc/KhaiBacPanel', 'yThuc/XemXuLyPanel',
+    'yThuc/RecordViolationPanel', 'yThuc/XacNhanXuLyPanel', 'yThuc/KhaiBacPanel',   // PR-70 N278 ②: Đã thực hiện đã gỡ
+    'yThuc/XemXuLyPanel',
     'classes/TeacherAssignPanel',
   ].map((f) => `web/src/modules/${f}.tsx`);
   const CAM: [string, RegExp][] = [

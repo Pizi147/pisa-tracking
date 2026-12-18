@@ -186,30 +186,16 @@ export async function runPrS3fTests(t: YThucTestKit) {
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
     return xuLy.guiDeXuat(gvcn, nhap.id);
   };
-  check('S3F (7) · Meeting đã duyệt rồi gửi thêm Đình chỉ: việc "Ghi Đã thực hiện Meeting" KHÔNG mất; quá hạn tính trên đề xuất đã duyệt → Báo QL; mỗi lần xử lý một việc', () => {
+  check('S3F (7) · N278 ② (PR-70): Meeting Head duyệt = xong ngay → không việc "Thực hiện xử lý"; vi phạm mới gửi Đình chỉ được (không còn lần đang đi)', () => {
     const sid = hvYt();
     const ids = [-3, -2, -1].map((n) => ghiVp(gvbm, sid, addDays(TODAY, n)));
     const m1 = deXuatGui(sid, 'meeting_cx', ids);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m1.id).id);
-    /* N184: Meeting đã duyệt chưa thực hiện = lần đang đi → gửi thêm Đình chỉ bị chặn (409). Hai lần cùng đi chỉ còn ở DỮ LIỆU CŨ (vd HV 79) —
-       dựng bằng cách tạm cho Meeting "xong" lúc gửi Đình chỉ, để vẫn kiểm việc / quá hạn đúng với dữ liệu đó. */
-    const vMoi = ghiVp(gvbm, sid, TODAY);
-    let ma409 = 0; try { deXuatGui(sid, 'suspension', [vMoi]); } catch (x: any) { ma409 = x.status; }
-    assert(ma409 === 409, `N184: gửi lần mới khi Meeting đang đi → 409 (${ma409})`);
-    conn.prepare(`UPDATE discipline_measures SET status = 'done' WHERE id = ?`).run(m1.id);
-    const m2 = deXuatGui(sid, 'suspension', [vMoi]);
-    conn.prepare(`UPDATE discipline_measures SET status = 'da_duyet' WHERE id = ?`).run(m1.id);
-    const e = emYt(sid);
-    assert(e.deXuat.id === m1.id && e.deXuat.status === 'da_duyet' && e.coChoDuyet, JSON.stringify(e.deXuat));
+    assert((conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(m1.id) as any).status === 'done', 'Meeting duyệt → xong');
     const keys = () => (mywork.myWork(gvcn, {}).items as any[]).map((i: any) => i.key as string);
-    assert(keys().includes(`yt_thuc_hien:${m1.id}`), 'mất việc "Đã thực hiện" của Meeting đã duyệt');
-    /* Duyệt cả Đình chỉ: hai việc, mỗi lần xử lý một khoá. */
-    yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m2.id).id);
-    assert(keys().includes(`yt_thuc_hien:${m1.id}`) && keys().includes(`yt_thuc_hien:${m2.id}`), 'hai đề xuất đã duyệt phải là hai việc');
-    /* Meeting duyệt từ 10 ngày trước → quá 5 ngày chưa thực hiện, dù Đình chỉ mới duyệt hôm nay. */
-    conn.prepare('UPDATE discipline_measures SET quyet_luc = ? WHERE id = ?').run(addDays(TODAY, -10), m1.id);
-    const l = lyDoBaoLenYThuc(emYt(sid));
-    assert(l?.viec === 'yt_thuc_hien' && l.viecId === m1.id, JSON.stringify(l));
+    assert(!keys().includes(`yt_thuc_hien:${m1.id}`), 'không việc Thực hiện xử lý');
+    const m2 = deXuatGui(sid, 'suspension', [ghiVp(gvbm, sid, TODAY)]);
+    assert(m2.id > m1.id && theCho('y_thuc', m2.id), 'gửi thêm Đình chỉ được');
   });
 
   // ------------------------------------------------------------------ 8 · chặn đường vòng chỉ-API
@@ -266,7 +252,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
     assert((viol.violationDetail(P.admin, ids[0]) as any).measures.length === 1, 'đề xuất đã gửi phải có ở chi tiết vi phạm');
     assert(/Chờ Head duyệt/.test(metricsSvc.rowsFor('bien-phap', [m.id])[0].sub) && !/đang chuẩn bị/.test(metricsSvc.rowsFor('bien-phap', [m.id])[0].sub), 'nhãn biện pháp chờ duyệt');
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
-    assert(/Đã duyệt · chờ thực hiện/.test(metricsSvc.rowsFor('bien-phap', [m.id])[0].sub), 'nhãn biện pháp đã duyệt');
+    assert(!/chờ thực hiện|Chờ Head/.test(metricsSvc.rowsFor('bien-phap', [m.id])[0].sub), `nhãn biện pháp đã duyệt = đã xử lý (N278 ②): ${metricsSvc.rowsFor('bien-phap', [m.id])[0].sub}`);
 
     const sid2 = hvYt();
     for (const n of [-3, -2, -1]) ghiVp(gvbm, sid2, addDays(TODAY, n));

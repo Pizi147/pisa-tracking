@@ -140,13 +140,13 @@ export async function runPrRa16Tests(t: any) {
     assert(g.khongXemCase === undefined && g.rows.some((r: any) => r.cases.length), 'GV phải thấy Case, không cờ');
   }));
 
-  check('B4 (K2-06) · HV có lần xử lý đã duyệt chưa thực hiện + vi phạm mới bắt buộc → MỘT việc (Thực hiện xử lý của lần đó), không thêm "Xử lý vi phạm" (N184)', () => thu(() => {
+  check('B4 (K2-06) · HV có lần xử lý chờ Head duyệt + vi phạm mới bắt buộc → không thêm "Xử lý vi phạm" (N184); PR-70: không còn việc Thực hiện xử lý', () => thu(() => {
     const tt: any = ttMod;
     const sid = emMoi();
     const ids = [ghi(sid, 1), ghi(sid, 2), ghi(sid, 3)];
     xoaNho();
     const a = xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: '' }).id as number;
-    conn.prepare(`UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL WHERE id = ?`).run(a);   // lần đã duyệt, GVCN chưa thực hiện
+    conn.prepare(`UPDATE discipline_measures SET status = 'cho_duyet', performed_on = NULL WHERE id = ?`).run(a);   // lần chờ Head duyệt (N278 ②: duyệt = xong)
     ghi(sid, 0); ghi(sid, 1); ghi(sid, 2);
     xoaNho();
     const em = tt.trangThaiYThuc([sid], TODAY).get(sid);
@@ -154,7 +154,7 @@ export async function runPrRa16Tests(t: any) {
     assert(em.conViecXuLy === false, 'còn việc Xử lý khi có lần đang đi');
     const items = (myWorkMod as any).myWork(P.coreTeacher, {}).items.filter((x: any) => x.studentId === sid);
     const nhom = items.map((x: any) => x.group).sort().join();
-    assert(!items.some((x: any) => x.group === 'yt_xu_ly') && items.some((x: any) => x.group === 'yt_thuc_hien'), `việc của em: ${nhom}`);
+    assert(!items.some((x: any) => x.group === 'yt_xu_ly' || x.group === 'yt_thuc_hien'), `việc của em: ${nhom}`);
   }));
 
   check('E2 (K6-12) · mô tả lập sẵn việc chính SOS: BPXL không thấy dòng Overall / Kỳ vọng (như bước Máy báo SOS), GVCN / Quản trị vẫn thấy', () => thu(() => {

@@ -37,7 +37,7 @@ const MO_TRANG: Record<string, string> = {
   missing_data: 'nhập điểm / mốc thi cần cả trang',
 };
 /** Nhóm khai trong `GROUP_META` nhưng máy chủ không còn dựng dòng. */
-const KHONG_SINH = ['phoi_hop'];
+const KHONG_SINH = ['phoi_hop', 'yt_thuc_hien'];   // yt_thuc_hien: PR-70 N278 ② — Head duyệt là xong, không còn việc Thực hiện xử lý
 
 export async function runPrN222BatBienTests(t: any) {
   const { check, checkAsync, assert, conn, P, TODAY } = t;
