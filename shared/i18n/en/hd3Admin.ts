@@ -32,7 +32,6 @@ export const EN_HD3_ADMIN = {
   'Dời hạn chấm, chuyển lớp': 'Extend marking due, change class',
   'HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.': 'A student with 3+ incidents this week + last week → the core teacher handles it within {han:xu_ly_vi_pham}, counting the day logged.',
   'HV tạm dừng hoặc kết thúc học thì không sinh việc nhập điểm.': 'Paused or ended students create no score tasks.',
-  'GV bộ môn và GVCN cùng hạn: {hang:chu_nhat}; quá hạn Head được báo.': 'Subject and core teachers share one deadline: {hang:chu_nhat}; the Head is told when overdue.',
   'GV bộ môn, GVCN lớp cũ làm Bàn giao.': 'Subject teachers and the old core teacher do the Handover.',
   'GV có phần thiếu vẫn có việc Viết Báo cáo PH; Head sửa được phần của GV.': 'Teachers with missing parts still have Write parent report; a Head can edit any teacher’s part.',
   'GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.': 'Core teacher saves One level up → task at once; other actions → task once the Head approves / it auto-settles. Due {han:bao_ph_vi_pham}, counting the save day.',

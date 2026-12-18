@@ -55,7 +55,6 @@ export const EN_HD5 = {
   'Đầu panel việc, bấm ô <b>Phụ trách</b>, chọn người → <b>Giao</b>; <b>Về mặc định</b> trả lại người theo luật.': 'At the top of the task panel, click <b>In charge</b>, pick a person → <b>Assign</b>; <b>Back to default</b> returns it to the person by rule.',
   'Bấm ô <b>Hạn</b> đặt hạn mới; <b>Thêm người theo dõi</b>, ✕ bỏ người.': 'Click <b>Due</b> to set a new date; <b>Add followers</b>, ✕ removes one.',
   'Chuông, tab <b>Đang theo dõi</b>: tin khi việc xong, dừng, quá hạn.': 'Bell, <b>Tracking</b> tab: notices when the task is done, stopped or overdue.',
-  'Hạn: Trao đổi với PH {han:bao_ph_vi_pham}; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Bổ sung hồ sơ không hạn.': 'Due: Parent call {han:bao_ph_vi_pham}; Next step after exam {han:buoc_tiep_sau_thi} from the result date; Complete profile has no due date.',
   'Lead TVV': 'Lead consultant',
   'Ô <b>Của tôi · Của TVV · Tất cả</b>: xem việc của TVV trong đội; một người: chọn ở ô cạnh đó.': 'The <b>Mine · Consultants\' · All</b> box: see your consultants\' tasks; one person: pick them in the box next to it.',
   'Cùng lúc: BPXL xếp lịch họp, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.': 'At the same time: the scheduler books the meeting, the branch director / CX records the result, the consultant talks to the parents.',

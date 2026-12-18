@@ -4,7 +4,8 @@
  */
 import { t } from '../i18n/index.ts';
 import type { QuyChe } from './quyChe.ts';
-import { HAN_HANG, chenHan } from './hanMacDinh.ts';
+import { chenHan } from './hanMacDinh.ts';
+import { HAN_KHAI_BAC_NGAY } from './quaHan.ts';
 
 /** Q36 (luat/3 Y-17): GV › Báo tình hình học tập. */
 export const quyCheBaoTinhHinh = (): QuyChe => ({ chu: chenHan(t('TVV báo PH trong {han:bao_ph_vi_pham} · kết quả về chuông của bạn')) });
@@ -39,19 +40,13 @@ export const quyCheDaThucHien = (nhan: string | null, phDuMeeting: boolean): Quy
   : { chu: nhan ? t('Lưu xong bậc {nhan} mới được tính', { nhan }) : t('Lưu xong lần xử lý mới được tính') };
 
 /**
- * Q50 (luat/3 Y-11) + lời 33 / LG-10 (chủ SP 15/11): thu hồi lần xử lý. GVCN → thẻ QL duyệt, quá hạn tự chốt theo GVCN (`quetYThucHetHan` — bậc tính lại,
- * "Báo lại PH" bật). QL (`thuHoiThang`) → thu hồi ngay.
+ * Q50 (luat/3 Y-11) + N125 ① (chủ SP 02/12): thu hồi lần xử lý — GVCN và Head đều áp NGAY (máy chủ `thuHoiXuLy`), không thẻ chờ duyệt.
  */
-export const quyCheThuHoi = (o: { ql: boolean; soNgay: number; daBaoPh: boolean; baoLai: boolean }): QuyChe => o.ql
-  ? { chu: !o.daBaoPh ? t('Thu hồi ngay · bậc tính lại') : o.baoLai ? t('Thu hồi ngay · bậc tính lại · TVV báo lại PH') : t('Thu hồi ngay · bậc tính lại · TVV không báo lại PH') }
-  : {
-    chu: o.daBaoPh ? t('Gửi Head duyệt {n} ngày · quá hạn tự thu hồi · bậc tính lại · TVV báo lại PH', { n: o.soNgay })
-      : t('Gửi Head duyệt {n} ngày · quá hạn tự thu hồi · bậc tính lại', { n: o.soNgay }),
-    chiTiet: t('Quá {n} ngày Head chưa duyệt: thu hồi theo bạn. TVV đã báo PH thì nhận việc báo lại.', { n: o.soNgay }),
-  };
+export const quyCheThuHoi = (o: { ql: boolean; soNgay: number; daBaoPh: boolean; baoLai: boolean }): QuyChe =>
+  ({ chu: !o.daBaoPh ? t('Thu hồi ngay · bậc tính lại') : o.baoLai ? t('Thu hồi ngay · bậc tính lại · TVV báo lại PH') : t('Thu hồi ngay · bậc tính lại · TVV không báo lại PH') });
 
 /** Q51 (luat/3 Y-12, việc khai_bac): Xác nhận cấp bậc HV cũ (một em hoặc cả lớp). */
-export const quyCheKhaiBac = (): QuyChe => ({ chu: t('Sửa được mọi lúc · quá {n} ngày việc tự hết', { n: HAN_HANG.khai_bac }) });
+export const quyCheKhaiBac = (): QuyChe => ({ chu: t('Sửa được mọi lúc · hạn {n} ngày · quá hạn việc vẫn giữ', { n: HAN_KHAI_BAC_NGAY }) });
 
 /** Q53 / Q54 / Q55 (luat/2 C-21, mục 4; luat/3 Y-19): GVCN › Phối hợp SOS theo lựa chọn. */
 export const quyChePhoiHopSos = (chon: 'xac-nhan' | 'meeting' | 'bo', han: string | null): QuyChe => ({
