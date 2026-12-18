@@ -7,7 +7,7 @@
  *   VH-5  N123: xếp A–Z kiểu Việt (tên → tên đệm → họ); bảng ra theo thứ tự đó.
  *   VH-6  quyền như tab Giáo viên: GV → 403; chi nhánh ngoài phạm vi → 403.
  *   VH-8  N180 (chủ SP 09/12): hồ sơ lớp — mặc định tên kiểu Việt (`dongTabHocVien`), bấm chữ tiêu đề để xếp (FT + lớp thường, 375 bấm nhãn ô điểm).
- *   VH-11 PR-72: hồ sơ lớp — xếp cột Ngày thi (`khoaLichThi`), lần đầu gần trước; đã thi / chưa có lịch cuối.
+ *   VH-11 PR-72: hồ sơ lớp — xếp cột Ngày thi (`khoaLichThi`), lần đầu đã thi → đã chốt → dự kiến; chưa có lịch cuối.
  *   VH-7  PTA 02/12 A·B·C: MỘT hàm vai (`vaiNghiaVu.ts`) — vai tại chi nhánh, bài luôn GV, việc không lớp một khung, tab GV (FT + thường) = Bảng vai GV + GVCN.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -243,14 +243,16 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     assert(!/hang-?xep|hangXep/i.test(ft + th), 'không hàng nút xếp riêng (chủ SP: chỉ bấm tiêu đề)');
   });
 
-  check('VH-11 · PR-72 hồ sơ lớp: xếp Ngày thi — ngày chốt theo ngày, dự kiến theo tuần / đầu tháng, đã thi · chưa có · không có → cuối', () => {
+  check('VH-11 · PR-72 hồ sơ lớp: xếp Ngày thi — đã thi ĐẦU → ngày chốt → dự kiến (tuần / đầu tháng); chưa có · không có → cuối cả hai chiều', () => {
     const L = (trangThai: string, ngay: string | null, thang: string | null, tuan: string | null = null) => ({ trangThai, ngay, thang, tuan });
     const hv: [string, any][] = [['chua-co', L('chua-co', null, null)], ['du-kien-thang-2', L('du-kien', null, '2027-02')], ['chot-15-01', L('da-chot-ngay', '2027-01-15', '2027-01')],
       ['da-thi', L('da-thi', '2026-11-20', '2026-11')], ['khong-co', undefined], ['du-kien-tuan', L('du-kien', null, '2027-01', '2027-01-25')], ['chot-03-01', L('da-chot-ngay', '2027-01-03', '2027-01')]];
     const k = (x: any) => d.khoaLichThi(x);
-    assert(k(L('da-thi', '2026-11-20', '2026-11')) === null && k(L('chua-co', null, null)) === null && k(undefined) === null, 'đã thi · chưa có · không có = null');
-    const tang = [...hv].sort((a, b) => (k(a[1]) ?? 1e12) - (k(b[1]) ?? 1e12)).map((x) => x[0]).slice(0, 4).join(',');
-    assert(tang === 'chot-03-01,chot-15-01,du-kien-tuan,du-kien-thang-2', tang);
+    assert(k(L('chua-co', null, null)) === null && k(undefined) === null && k(L('da-thi', '2026-11-20', '2026-11')) !== null, 'chưa có · không có = null; đã thi có khoá');
+    const tang = [...hv].sort((a, b) => (k(a[1]) ?? 1e12) - (k(b[1]) ?? 1e12)).map((x) => x[0]).slice(0, 5).join(',');
+    assert(tang === 'da-thi,chot-03-01,chot-15-01,du-kien-tuan,du-kien-thang-2', tang);   // chủ SP 18/12: đã thi ĐẦU → đã chốt → dự kiến; chưa có lịch cuối
+    const giam = [...hv].sort((a, b) => (k(a[1]) == null || k(b[1]) == null ? Number(k(a[1]) == null) - Number(k(b[1]) == null) : k(b[1]) - k(a[1]))).map((x) => x[0]).slice(0, 5).join(',');
+    assert(giam === 'du-kien-thang-2,du-kien-tuan,chot-15-01,chot-03-01,da-thi', giam);   // bấm lại: đảo đúng thứ tự, chưa có lịch vẫn cuối
     /* Bấm Ngày thi lần đầu = tăng (gần trước, ▲), cột điểm lần đầu vẫn giảm (▼). */
     assert(/chieu: k === cotTen \|\| cotTang\.includes\(k\) \? 'tang' : 'giam'/.test(doc('web/src/ui/xepCot.ts')), 'xepCot: cột ngày lần đầu tăng');
   });
