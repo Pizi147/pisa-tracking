@@ -27,7 +27,7 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, oWDauVao, idTrungTen, tenMt0DauVao,
+  HIEN_PH, khoaLichThi, oWDauVao, idTrungTen, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -121,8 +121,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const [mo, setMo] = useState<{ sid: number; kn: Kn | null } | null>(null);
   const [ngan2, setNgan2] = useState<{ caseId: number; hv: string; sid: number; kn: Kn } | null>(null);
   const dienThoai = useDienThoai();
-  /* N180 (chủ SP 09/12): bấm CHỮ tiêu đề Học viên · L · R · W · S · Overall · Kết quả để xếp (không nút riêng); mặc định tên kiểu Việt. 375: bấm nhãn ô điểm trong thẻ. */
-  const { xep, xepDs } = useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq']);
+  /* N180 (chủ SP 09/12): bấm CHỮ tiêu đề Học viên · L · R · W · S · Overall · Kết quả · Ngày thi để xếp (không nút riêng); mặc định tên kiểu Việt. 375: bấm nhãn ô điểm trong thẻ. */
+  const { xep, xepDs } = useXepCot(['ten', 'l', 'r', 'w', 's', 'ovr', 'kq', 'thi'], 'ten', null, ['thi']);
   if (roster.error) return <ErrorState message={roster.error.message} hint={roster.error.hint} status={roster.error.status} onRetry={roster.reload} />;
   if (!roster.data) return <div className="card p-4"><Skeleton rows={6} /></div>;
 
@@ -134,6 +134,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const dem = { 'tat-ca': tatCa.length, sos: tatCa.filter((r) => kq.get(r.id) === 'sos').length, thieu: tatCa.filter((r) => kq.get(r.id) === 'thieu').length };
   /* N180: Kết quả SOS (mức cao trước) → đạt → chưa đủ dữ liệu; HV không xét (KCK dưới, đã nghỉ) như ô trống — cuối. Điểm: ô trống / không học cuối. */
   const giaTri = (r: Hang, k: string): number | null => {
+    if (k === 'thi') return khoaLichThi(r.lichThi);   // PR-72: gần trước; đã thi / chưa có lịch cuối
     if (k === 'kq') { const v = kq.get(r.id); return v === 'sos' ? 10 + (r.standing?.sosLevel ?? 0) : v === 'dat' ? 1 : v === 'thieu' ? 0 : null; }
     const h = mocCua(r);
     return (h ? (k === 'ovr' ? h.overall : k === 'w' ? h.writing : h.bands?.[BAND[k as Kn]]) : null) ?? null;

@@ -69,6 +69,12 @@ export function tachNhanLichThi(l: LichThi, homNay: string, tep = false): { nhan
     default: return { nhan: t('Chưa có tháng thi'), gt: '' };
   }
 }
+/** Khoá xếp cột Ngày thi (hồ sơ lớp), số ngày từ 1970: ngày đã chốt → ngày đó; dự kiến → tuần (nếu có) hoặc đầu tháng; đã thi / chưa có → null (luôn cuối). */
+export function khoaLichThi(l: LichThi | null | undefined): number | null {
+  if (!l) return null;
+  const s = l.trangThai === 'da-chot-ngay' ? l.ngay : l.trangThai === 'du-kien' || l.trangThai === 'chua-chot-ngay' ? l.tuan ?? (l.thang ? `${l.thang}-01` : null) : null;
+  return s ? Date.parse(`${s}T00:00:00Z`) / 86_400_000 : null;
+}
 /** MỘT hàm nhãn: "Thi 21/11 · còn 9 ngày" · "Đã thi 28/11" · "Chưa chốt ngày thi 11/2026" · "Dự kiến thi 12/2026" · "Chưa có tháng thi". */
 export function nhanLichThi(l: LichThi, homNay: string, tep = false): string {
   const { nhan, gt } = tachNhanLichThi(l, homNay, tep);
