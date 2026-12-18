@@ -136,7 +136,7 @@ export function DaThucHienPanel({ measureId, dau, onClose, onDone, onTiep = null
       chan={{
         htRieng: true,   // PR-36b (mục 12): "Lưu · Đã thực hiện" là đường hoàn thành — chân không thêm "Hoàn thành" của công tắc (không 3 nút)
         /* N278 ④: ô Ghi chú chỉ là chữ đang gõ khi còn chờ ghi — việc đã xong (người chỉ xem, "Chưa thực hiện") nạp sẵn ghi chú đã lưu, không hỏi "Bỏ chữ đang gõ?". */
-        daSua: suaXong ? doiXong : m.coTheSua && m.status === 'da_duyet' && !daLuu && !!ghiChu.trim(),
+        daSua: suaXong ? doiXong : !daLuu && !!ghiChu.trim() && m.coTheSua && m.status === 'da_duyet',
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void (suaXong ? luuXong() : luu())} /> : m.status === 'da_duyet' && ketQua === 'chua' ? <span className="text-slate-400">{t('Việc vẫn mở')}</span> : undefined,
         conThieu: lf.daBam && (loiNgay || loiNguoi) ? [{ nhan: t('Đã thực hiện'), lyDo: loiNgay ?? loiNguoi ?? '' }] : undefined,
         /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕); không có → như cũ. Chỉ khi còn làm được. */

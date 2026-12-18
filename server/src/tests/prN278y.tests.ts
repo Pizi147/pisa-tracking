@@ -123,6 +123,10 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b), 'ChipMon nowrap');
     const r = doc('web/src/modules/yThuc/TraLai.tsx');
     assert(!/84px_28px/.test(r) && /grid-cols-\[84px_auto_minmax\(0,1fr\)_auto_16px\]/.test(r), 'cột chip auto');
-    assert(/const mau = \[\.\.\.new Map\(viPham\.flatMap/.test(r) && /<CotMon x=\{x\} mau=\{mau\} \/>/.test(r) && /<CotMon mau=\{mau\} \/>/.test(r), 'mọi dòng + chi tiết cùng bộ chip ẩn');
+    assert(/const mau = mauMon\(viPham\)/.test(r) && /<CotMon x=\{x\} mau=\{mau\} \/>/.test(r) && /<CotMon mau=\{mau\} \/>/.test(r), 'mọi dòng + chi tiết cùng bộ chip ẩn');
+    assert(/export function CotMon/.test(b) && /export const mauMon/.test(b), 'CotMon + mauMon dùng chung ở BangLan');
+    /* Panel Xử lý (Chờ quyết · đã ghi nhận · lịch sử) và khung lần đã xong: cùng cột chip. */
+    assert(/mau \? <CotMon x=\{v\} mau=\{mau\} \/>/.test(doc('web/src/modules/yThuc/DongViPham.tsx')), 'DongViPham dùng CotMon khi có mau');
+    assert(/const mauVp = mauMon\(d\.viPham\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')) && /const mauVp = mauMon\(vp\)/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'panel Xử lý + khung lần đã xong cùng bộ chip');
   });
 }

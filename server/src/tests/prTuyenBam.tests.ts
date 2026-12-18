@@ -13,6 +13,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
   const { tenBuocTuyen, BUOC_CL } = await import('../../../shared/domain/tenBuoc.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const ty: any = await import('../yThuc/tuyen.ts');
+  const xuLySvc: any = await import('../yThuc/xuLy.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -93,6 +94,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
       try {
         if (v.loai === 'ban_giao') bg.phieuBanGiao(p, { lopNguonId: v.id, chon: v.lenh ?? null });
         else if (v.loai === 'ban_giao_gv') bgv.phieuBanGiaoGv(p, v.id);
+        else if (v.loai === 'xu_ly_xong') xuLySvc.xemXuLy(p, v.id);   // N278 ④: khung lần xử lý — đường web `/y-thuc/xu-ly/:id`
         else { if (v.loai === 'bao_ph') baoPh.xemViecBaoPh(p, v.id); gv.xemGiaoViec(p, v.loai, v.id); }
         return true;
       } catch (e: any) { if (e?.status === 403) return false; throw e; }
@@ -112,7 +114,8 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         if (!v) continue;
         so++;
         const ten = `[${p.roleKeys}] ${t.loai} · ${b.ten} → ${v.loai}`;
-        if (!b.viec) { sai.push(`không link: ${ten}`); continue; }
+        /* N278 ④: khung lần xử lý (`xu_ly_xong`) không có đường chỉ xem — không link chỉ khi người này không đọc được lần đó. */
+        if (!b.viec) { if (!(v.loai === 'xu_ly_xong' && !mo(p, v))) sai.push(`không link: ${ten}`); continue; }
         const duoc = mo(p, v);
         if (!b.viec.xem) { if (!duoc) sai.push(`link mở thẳng nhưng 403: ${ten}`); continue; }
         /* N269 ③ (chủ SP 18/12): việc Ý thức — người chỉ xem HV (TVV, GV bộ môn, VP) mở được cổng đọc nhưng Tuyến cố ý đưa panel chỉ đọc. */
