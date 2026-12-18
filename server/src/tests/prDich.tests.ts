@@ -253,7 +253,7 @@ export async function runPrDichTests(t: any) {
           const r = bang === 'violations'
             ? (conn.prepare("SELECT id, ten, description, category FROM violations LIMIT 200").all() as any[])
               .find((x) => tachTenMoTa(x.ten, x.description, x.category)[cot === 'ten' ? 'ten' : 'moTa'])
-            : bang === 'assessment_scores'
+            : bang.startsWith('assessment_scores')   // PR-67: assessment_scores_ph = cùng bảng
             ? conn.prepare(`SELECT attempt_id AS id, skill FROM assessment_scores WHERE TRIM(COALESCE(${cotSql}, '')) != '' LIMIT 1`).get() as any
             : conn.prepare(`SELECT id FROM ${bang} WHERE TRIM(COALESCE(${cotSql}, '')) != '' LIMIT 1`).get() as any;
           if (!r) continue;
