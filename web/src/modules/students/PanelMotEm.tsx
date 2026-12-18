@@ -24,7 +24,7 @@ import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { DongDiem } from '../../ui/SoLieu.tsx';
-import { ChuDich, ChuPa, ChuViecTiep } from '../../ui/ChuDich.tsx';
+import { ChuDich, ChuPa, tenViecTiep } from '../../ui/ChuDich.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const PanelSauThi = lazyHop(() => import('../congViec/PanelSauThi.tsx').then((x) => x.PanelSauThi));
 
@@ -249,7 +249,8 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                           </CanLam>
                         ))}
                         {!viec.length && c.viecTiep && (
-                          <p className="m-0 text-xs text-slate-400">{t('Việc tiếp')}: <span className="text-slate-200"><ChuViecTiep v={c.viecTiep} /></span>
+                          <p className="m-0 text-xs text-slate-400">{t('Việc tiếp')}: <span className="text-slate-200">{tenViecTiep(c.viecTiep)}</span>
+                            {c.viecTiep.nguoi && ` · ${c.viecTiep.nguoi}`}{c.viecTiep.han && <span className="tabular-nums"> · {t('hạn {ngay}', { ngay: shortDate(c.viecTiep.han) })}</span>}
                             {c.viecTiep.quaHan && <> <BadgeHan muc="qua">{t('quá hạn')}</BadgeHan></>}</p>
                         )}
                         {/* Bối cảnh chung (`BoiCanh`, ≤ 3 dòng). */}

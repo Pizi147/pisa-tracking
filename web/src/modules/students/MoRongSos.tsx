@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
-import { ChuPa, ChuViecTiep } from '../../ui/ChuDich.tsx';
+import { ChuPa, tenViecTiep } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAND, KHOI, KN, MUC_H, NHAN_KN, NutHoSoEm, TAG, caseKn, type Kn } from '../classes/BangHoSoLop.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat, type DongSos } from './BangSos.tsx';
@@ -164,7 +164,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
       {c.viecTiep && !c.done && <>
         <dt className={DT}>{t('Tiếp')}</dt>
         <dd className="m-0 min-w-0 text-[14px] text-slate-100">
-          <ChuViecTiep v={c.viecTiep} />{(c.viecTiep.nguoi || c.viecTiep.han) && <span className={PHU}> ·{c.viecTiep.nguoi && ` ${c.viecTiep.nguoi}`}{c.viecTiep.han && ' ·'}</span>}
+          {tenViecTiep(c.viecTiep)}{(c.viecTiep.nguoi || c.viecTiep.han) && <span className={PHU}> ·{c.viecTiep.nguoi && ` ${c.viecTiep.nguoi}`}{c.viecTiep.han && ' ·'}</span>}
           {c.viecTiep.han && <> {hanChu(c.viecTiep.han)}</>}
         </dd>
       </>}
