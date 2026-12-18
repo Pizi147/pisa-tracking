@@ -184,12 +184,12 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 }
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten }: { moTa: MoTaBaoPh; ten: string }) {
+export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả') }: { moTa: MoTaBaoPh; ten: string; nhan?: string }) {
   const [het, setHet] = useState(false);
   const dai = moTa.dong.some((d) => d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
   return (
     <div className="vb lo-mota">
-      <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span></div>
+      <div className="vb-dau"><span className="lo-mota-nhan">{nhan}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span></div>
       <div className="vb-nd">
         <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>
         <ul className="lo-mt-ds">
@@ -213,8 +213,9 @@ export function MoTaEmBaoPh({ moTa, ten }: { moTa: MoTaBaoPh; ten: string }) {
  * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến › · Bỏ việc… · Xong / Mở lại).
  * Lô và việc lẻ dùng chung (`le`: không link Tuyến — panel lẻ tự có Tuyến + Nhật ký). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung }: {
+export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung, nhanMoTa }: {
   e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; le?: boolean; goiY: string;
+  /** PR-68 (N100): có khối Mô tả việc chính ở trên → "Mô tả việc con". */ nhanMoTa?: string;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
 }) {
@@ -229,7 +230,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className={`lo-than ${le ? 'le' : ''}`}>
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} nhan={nhanMoTa} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (

@@ -1034,7 +1034,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   if (input.updatedAt !== undefined && (input.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
-  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
+  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {   // PR-68: khép theo việc chính là xong, không phải "bỏ theo điểm"
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không xác nhận tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   if (!input.performedOn) throw badRequest('Cần chọn ngày thực hiện.');
@@ -1270,6 +1270,24 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
 
 /** Loại bản ghi đảo của Bỏ (Khôi phục · PR-10 Huỷ quyết định Đề nghị bỏ). */
 export const LOAI_BO_PHOI_HOP = 'bo_phoi_hop';
+/** N269 ①: bước khép theo việc chính SOS (`sosCha.hoanThanhCha`) — PR-68: là đã xong (Đã hoàn thành, panel, Mở lại). */
+const laTheoCha = (r: { status: string; remove_reason_code?: string | null }) => r.status === 'removed' && r.remove_reason_code === 'system_theo_cha';
+const LOAI_MO_THEO_CHA = 'mo_theo_cha';
+/**
+ * PR-68 (K5): Hoàn tác trên toast sau khi Mở lại bước "theo việc chính" → trả dòng về đúng như trước (không cần Kết quả như Hoàn thành tay). `false` = lần mở lại
+ * gần nhất không phải từ "theo việc chính" (nơi gọi Hoàn thành như thường). Dòng đã đổi sau đó → 409 của `daoLai`. Quyền: nơi gọi (`hoanThanhViec`) đã kiểm.
+ */
+export function hoanTacMoTheoCha(p: Principal, id: number): boolean {
+  const g = timGhiDao(db(), LOAI_MO_THEO_CHA, 'sos_coordination_actions', id);
+  /* Chỉ khi dòng còn y lúc vừa Mở lại (cùng `updated_at`) — bản chụp cũ của lần mở lại trước không chặn Hoàn tác thường về sau. */
+  if (!g || (JSON.parse(g.du_lieu)[0]?.sau?.[0]?.updated_at ?? null) !== (loadAction(id).updated_at ?? null)) return false;
+  tx(() => {
+    daoLai(db(), g, p.userId);
+    dongBoViecTvv(id, 'pending');
+    writeAudit({ actorUserId: p.userId, action: 'sos_coordination.hoan_tac_mo_lai', entityType: 'sos_coordination_action', entityId: id, before: { status: 'pending' }, after: { status: 'removed', reason: 'system_theo_cha' } });
+  });
+  return true;
+}
 /** BAOPH-0 (N72 ⑤): GVCN / Head thôi bước báo PH — nói lý do + bước tiếp. */
 const NGUON_TVV = 'Việc này TVV báo phụ huynh — ghi kết quả, bỏ hay khôi phục ở việc Trao đổi với PH của TVV (GVCN theo dõi).';
 /** Rà #2233 P2-4 (không khoá cứng): việc TVV do GVCN THÊM TAY (`preset = 0`) mà TVV chưa ghi lần nào — GVCN tự gỡ / khôi phục được (thêm nhầm). */
@@ -1282,22 +1300,27 @@ const themNham = (r: { id: number; preset: number }): boolean =>
  */
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
-  if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) kiemPhamVi(p, r);
+  const xong = r.status === 'done' || laTheoCha(r);   // PR-68: bước khép theo việc chính = đã xong
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
-  if (!(r.status === 'done' && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
-  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code)) {
+  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   tx(() => {
     /* Q-RL2c: việc người dùng bỏ có bản ghi đảo → trả NGUYÊN dòng trước khi bỏ (409 nếu đã có thay đổi sau); việc bỏ trước Q-RL2c → cách cũ. */
-    const g = r.status === 'removed' ? timGhiDao(db(), LOAI_BO_PHOI_HOP, 'sos_coordination_actions', id) : null;
+    const g = r.status === 'removed' && !laTheoCha(r) ? timGhiDao(db(), LOAI_BO_PHOI_HOP, 'sos_coordination_actions', id) : null;
+    /* PR-68 (K5): Mở lại bước "theo việc chính" → chụp dòng, Hoàn tác trên toast (`hoanTacMoTheoCha`) trả về đúng "theo việc chính". */
+    const gc = laTheoCha(r) ? new GhiDao(db()) : null;
+    gc?.sua('sos_coordination_actions', 'id = ?', id);
     if (g) daoLai(db(), g, p.userId);   // P2-4: bản chụp có cả việc TVV (nếu là việc GVCN thêm nhầm)
     else db().prepare(
       `UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, performer_name = NULL, noi_dung_luc_bao = NULL,
               remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ? WHERE id = ?`,
     ).run(nowIso(), id);
+    if (gc) luuGhiDao(db(), { loai: LOAI_MO_THEO_CHA, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: gc });
     writeAudit({
       actorUserId: p.userId, action: 'sos_coordination.reopen', entityType: 'sos_coordination_action', entityId: id,
       entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`,

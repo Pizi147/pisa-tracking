@@ -168,7 +168,7 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, chuHt, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, noiChinh, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, chuHt, thaoTac = thaoTacChung }: {
   /** N223: chữ thêm sau tên việc trong toast Hoàn thành ("2 nội dung"). */ chuHt?: string;
   /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
   /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
@@ -176,6 +176,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
   /** Ô làm việc chính của việc (vd Ngày giờ họp) — sau Mô tả + thông tin liên quan, trước Kết quả (chủ SP 15/12, thay PTA 03/12). */ sauDau?: ReactNode;
   /** CV-2: panel tự vẽ khối chữ (việc chính SOS — đường lưu riêng). */ anChu?: boolean;
+  /** PR-68 (N278 ①): `anChu` mà vẫn vẽ khối nổi "Mô tả việc chính" (panel Trao đổi với PH lô-lẻ tự vẽ Mô tả việc con). */ noiChinh?: boolean;
   /** CV-2: tên HV — dòng gập "Mô tả việc chính · SOS · {HV}" khi khối không mang tuyến. */ tenHv?: string;
   g: KhoiGv;
   /** A1-03 (AUDIT-2111): panel biết việc đã đóng (vd vi phạm trả lại đã xử lý) trước khi khối tải lại — khối chỉ đọc. */ mo?: boolean; dat: (g: KhoiGv) => void; reload: () => void;
@@ -408,7 +409,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {dn && <DongDeNghiHan dn={dn} han={g.han ? ngayHan(g.han) : null} ngay={ngayHan(dn.han)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
           onRut={() => void rutDeNghi()} onQuyet={quyetHan} />}
       </div>
-      {!gon && !chiHan && !anChu && g.loai !== 'van_hanh' && <NoiViecChinh g={gGoc} tenHv={tenHv} daDoi={daDoi} reload={reload} />}
+      {!gon && !chiHan && (!anChu || noiChinh) && g.loai !== 'van_hanh' && <NoiViecChinh g={gGoc} tenHv={tenHv} daDoi={daDoi} reload={reload} />}
       {hop && (
         <HopNho nhan={t('Đổi người phụ trách')} nut={nutDoi} onDong={() => { setHop(false); nutDoi.current?.focus(); }}>
           <HopDoiNguoi g={g} thaoTac={thaoTac} onDong={() => { setHop(false); nutDoi.current?.focus(); }} onXong={(moi, tenMoi) => {
