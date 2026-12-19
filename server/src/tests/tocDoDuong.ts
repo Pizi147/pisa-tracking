@@ -945,7 +945,7 @@ export const TRAN: Record<string, number> = {
   'QT /mgmt-tasks': 17,
   'CX /mgmt-tasks': 17,   // VH-1: đo 8 (main QL / QT 6: +1 người theo dõi, +1 nhóm)
   'QL /mgmt-tasks/nhom': 10, 'QT /mgmt-tasks/nhom': 10, 'CX /mgmt-tasks/nhom': 10,   // VH-1: đo 3
-  'QL /giao-viec/xu_ly/{emXl}': 23, 'QT /giao-viec/xu_ly/{emXl}': 23,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10 · L61 (N158): cụm vi phạm + trả lại mở + Trao đổi với PH (Head trả lại được) đo 12 → 16
+  'QL /giao-viec/xu_ly/{emXl}': 24, 'QT /giao-viec/xu_ly/{emXl}': 23,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10 · L61 (N158): cụm vi phạm + trả lại mở + Trao đổi với PH (Head trả lại được) đo 12 → 16
   'QL /giao-viec/bao_ph/{viecBaoPh}': 22, 'QT /giao-viec/bao_ph/{viecBaoPh}': 22, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 22,   // N244: đo 22 (+1 câu ảnh Mô tả / Kết quả của việc — `tepCuaNhieu`, một câu cho cả khối, không theo số ô) · PR-16 ④ (N238): TVV đo 20 → 21 (+1 câu nội dung đã báo cùng lần — `noiDungDaBao`, một câu cho mọi em, chỉ khi việc đã xong) · PR ① (N173): TVV đo 19 → 20 (+1 câu người giữ vai — người theo dõi mặc định của việc con lẻ; QL · QT đo 21 · 20 trong trần) · VH-1b: đo 10 · 10 · 8 (+1 câu Mô tả); BAOPH-0: đo 11 (+1 câu việc con) · CV-M2b (N103): +1 câu (mô tả lập sẵn việc chính SOS đọc việc con theo vai — một câu, không theo số việc): đo 20 · 19 · 19
   'QL /attachments?ownerType=violation&ownerId={vp}': 13, 'QT /attachments?ownerType=violation&ownerId={vp}': 11, 'TVV /attachments?ownerType=violation&ownerId={vp}': 13,   // NHẸ HƠN PR-2b: đo 7 · 5 · 7 (tệp vi phạm khi mở dòng)
   'GVCN /mgmt-tasks': 12,
@@ -1224,14 +1224,14 @@ export const TRAN: Record<string, number> = {
   'QT /lenh-chuyen/ban-giao?lop=6': 18,
   'GVCN_THUONG /lenh-chuyen/ban-giao?lop=6': 18,
   /* PR-YT4: tab Ý thức của HV — đo 29/09: QL/GVCN/GVBM 23, QT 20 → trần max(sau+10, ⌈sau×1,3⌉). */
-  'QL /students/1/y-thuc': 27,
+  'QL /students/1/y-thuc': 28,   // N282 (PR-78): +1 câu cố định (cả các dòng y-thuc dưới và giao-viec/xu_ly) — bậc kế có Meeting, Tuyến hiện trước BPXL / GĐCN (`nguoiGiuVai`, nhớ request, không theo số dòng)
   'QT /students/1/y-thuc': 27,   // N246: HV 1 có việc Vi phạm chờ GVCN quyết → người giữ việc (`nguoiGiuYThuc`, "Người xử lý" + nút của người giữ — RC03 a): QT đo 24 → 26, trần như vai khác
-  'GVCN /students/1/y-thuc': 27,
-  'GVBM /students/1/y-thuc': 28,   // N269 ③: như trên — đo 28
-  'QL /students/1/y-thuc?pham-vi=tat-ca': 27,
+  'GVCN /students/1/y-thuc': 28,
+  'GVBM /students/1/y-thuc': 29,   // N269 ③: như trên — đo 28
+  'QL /students/1/y-thuc?pham-vi=tat-ca': 28,
   'QT /students/1/y-thuc?pham-vi=tat-ca': 27,   // N246: như trên
-  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 27,
-  'GVBM /students/1/y-thuc?pham-vi=tat-ca': 28,   // N269 ③ — đo 28
+  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 28,
+  'GVBM /students/1/y-thuc?pham-vi=tat-ca': 29,   // N269 ③ — đo 28
   /* PR-CL (B2): + câu sĩ số (QL/QT), branchCode cùng câu lớp — đo 08/10 QL 14 / QT 13 / GVCN 13; min(trần cũ, max(đo+10, ⌈đo×1,3⌉)) = trần cũ. */
   'QL /chuyen-lop/lop-dich?studentId=1': 23,
   'QT /chuyen-lop/lop-dich?studentId=1': 22,
