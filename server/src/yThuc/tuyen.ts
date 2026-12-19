@@ -1117,6 +1117,7 @@ export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; ch
       UNION ALL SELECT DISTINCT 'phoi_hop', attempt_id FROM sos_coordination_actions WHERE student_id = ?1
       UNION ALL SELECT 'tinh_hinh', id FROM tinh_hinh_hoc_tap WHERE student_id = ?1
       UNION ALL SELECT 'cap_bac', id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac' AND doi_tuong_id = ?1`).all(sid) as { l: LoaiTuyen; k: number }[])
+    .filter((r) => r.l === 'vi_pham' || xemYThucHv(p, sid))   // N287: người được giao việc Vi phạm mà không xem được HV → chỉ tuyến Vi phạm
     .map((r) => ({ loai: r.l, khoa: String(r.k) }));
   const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...keys]);
   const cho = ra.find((t) => t.khoa === `em${sid}`) ?? null;

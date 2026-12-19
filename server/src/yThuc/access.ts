@@ -82,6 +82,10 @@ export const xemLienHePh = (p: Principal, em: { id: number; tvv: number | null; 
   giuPhanMo || canManageDiscipline(p, em.id) || laTvvCuaEm(p, { consultant_user_id: em.tvv, student_id: em.id, em_branch: em.cn })
   || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === em.cn));
 
+/** N287: đang được giao việc Vi phạm của em ở đợt này (mở, hoặc vừa xong để xem lại / Hoàn tác) — mở được đúng việc đó dù không xem được HV. */
+export const duocGiaoViPham = (p: Principal, studentId: number): boolean =>
+  !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(studentId, p.userId) && conLam(p.userId);
+
 export function requireRecordViolation(p: Principal, studentId: number) {
   require_(p, PERMISSIONS.VIOLATION_RECORD, { classId: lopGanNhat(studentId), studentId },   // RKC-3b: GV lớp ghi danh gần nhất của em Tạm dừng / đã học xong
     'Bạn chỉ ghi được vi phạm của học viên thuộc phạm vi mình phụ trách.');
@@ -118,9 +122,9 @@ export function violationOwner(violationId: number) {
   const v = db().prepare('SELECT student_id, reported_by FROM violations WHERE id = ?').get(violationId) as any;
   if (!v) throw notFound('Không tìm thấy vi phạm');
   /* N287: người giữ việc "Vi phạm bị trả lại" còn mở sửa được cả bằng chứng của đúng vi phạm đó, dù không xem được HV. */
-  const xem = (p: Principal) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId)) requireViewStudent(p, v.student_id); };
+  const xem = (p: Principal, them = false) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId) && !(them && duocGiaoViPham(p, v.student_id))) requireViewStudent(p, v.student_id); };
   return {
-    requireView: xem,
+    requireView: (p: Principal) => xem(p, true),   // người được giao việc Vi phạm: chỉ xem bằng chứng
     requireEdit: (p: Principal) => {
       xem(p);
       if (!canEditViolation(p, { ...v, id: violationId })) throw forbidden('Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.');

@@ -117,6 +117,27 @@ export async function runPrN287Tests(t: YThucTestKit) {
     xoaNho();
     assert(await ma(() => tl.hoanTacTraLai(loadPrincipal(tvv.userId), id)) === 403, 'người trả đã rời chi nhánh (AU-2111 R1)');
   }));
+  await checkAsync('N287-28 · việc Vi phạm giao cho người không xem được HV: mở được panel có nút làm, xử lý xong vẫn mở; không thấy Tình hình / SOS; thôi giao thì hết', () => thu(async () => {
+    const sid = em(), khac = em();
+    const ghi = (x: number) => viol.recordViolation(P.w1Teacher, { studentId: x, category: 'conduct', ten: 'Nói chuyện riêng', occurredOn: addDays(TODAY, -1) }).violation.id as number;
+    const vp = ghi(sid); ghi(khac);
+    const { tuyenCuaEm } = await import('../yThuc/tuyen.ts');
+    const doc = (x: number) => ma(() => xu.yThucHocVien(xaTvv, x));
+    const tep = (x: number) => ma(() => ac.violationOwner(x).requireView(xaTvv));
+    assert(await doc(sid) === 403, 'tiền đề: chưa giao thì không đọc');
+    gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: xaTvv.userId, phuTrachCu: null }); xoaNho();
+    const v = xu.yThucHocVien(xaTvv, sid, { phamVi: 'tat-ca' });
+    assert(v.canManage && v.viPham.some((x: any) => x.id === vp) && v.phamVi === 'chuoi' && v.tinhHinh.length === 0, 'panel: có nút, chỉ đợt này, không Tình hình');
+    assert(!v.coTheKhai && !v.qlApThang && !v.moHopDuyet, 'không có quyền khai bậc / duyệt');
+    assert(tuyenCuaEm(xaTvv, sid).chuoiTuyen.every((t: any) => t.loai === 'vi_pham'), 'chỉ tuyến Vi phạm');
+    assert(await tep(vp) === 200 && await ma(() => xu.tepViPham(xaTvv, sid, [vp])) === 200, 'xem được tệp bằng chứng');
+    assert(await doc(khac) === 403, 'HV khác: không');
+    gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: null, phuTrachCu: xaTvv.userId }); xoaNho();
+    assert(await doc(sid) === 403 && await tep(vp) === 403, 'thôi giao: hết quyền đọc');
+    gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: xaTvv.userId, phuTrachCu: null }); xoaNho();
+    xu.xacNhanXuLy(xaTvv, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' }); xoaNho();
+    assert(await doc(sid) === 200, 'vừa lưu xong: panel vẫn mở');
+  }));
   await checkAsync('N287-5 · việc tay MB giao cho người chỉ có vai ở CP: tạo được, chi nhánh việc = của người giao, người nhận thấy', () => thu(() => {
     const v = vh.createMgmtTask(ql, { title: 'NHDN chuẩn bị phòng', assigneeUserId: xaGv.userId, due: addDays(TODAY, 3), theoDoiIds: [xaBpxl.userId] });
     const r = mot('SELECT branch_id, assignee_user_id FROM tasks WHERE id = ?', v.id);

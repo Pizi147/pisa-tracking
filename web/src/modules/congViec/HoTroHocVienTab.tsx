@@ -26,6 +26,7 @@ import { NutNhomViec } from '../worklist/NhomViec.tsx';
 import { HopChoDuyet } from '../duyet/HopChoDuyet.tsx';
 import { YeuCauCuaToi } from '../duyet/YeuCauCuaToi.tsx';
 import { LopCuaToi, dungLopCuaToi, type LopKetThuc, type TestSapToi } from './LopCuaToi.tsx';
+import { vaiTongQuan } from '../worklist/duongTongQuan.ts';
 import { BaoCaoPhSapMo, type SapToiGv } from './SapToi.tsx';
 import { PaDangChayKhoi, viecPdcTheoKhoa } from './PaDangChay.tsx';
 import { NutTask } from './NutTask.tsx';
@@ -791,7 +792,7 @@ export function HoTroHocVienTab() {
   const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
   const loiVanHanh = <NutNhomViec branchId={branchId} cnMot={cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null} onDoi={() => invalidate('/my-work')} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
-  const laGv = laGvThuong && !session?.nav?.trangDauTest;
+  const laGv = laGvThuong && !session?.nav?.trangDauTest && vaiTongQuan(session) !== 'ht';   // N287: Head tutor không dạy lớp
   /* PR-05 (B1-06): số trên "Yêu cầu của tôi" — GV không có `/yeu-cau/dem` của khung App (chỉ người duyệt): MỘT GET nhẹ (một câu GROUP BY), không tải danh sách thẻ. */
   const demToi = useApi<DemYeuCau>(laGv && session?.nav?.workRequests ? '/yeu-cau/dem' : null, []).data;
   /* GD-1: "Lớp của tôi" — phân công trong phiên + việc đã nạp (`/my-work`), không request thêm. */
