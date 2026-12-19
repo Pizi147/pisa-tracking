@@ -1162,8 +1162,8 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: veGiBaoPh({ nhan: r.nhan, viPham: true }), count: null,   // N126 ⑰: "Vi phạm · Report 1"
       reason: r.vi_pham_them ? `GVCN thêm ${viPhamThem(r.vi_pham_them).length} vi phạm sau khi đã báo PH — báo PH bổ sung và ghi kết quả`   // N159
         : r.bao_lai_cua ? `${r.nhan} — báo lại phụ huynh và ghi kết quả` : `Đã lưu xử lý ${r.nhan} — báo phụ huynh và ghi kết quả`,
-      tieuDe: r.vi_pham_them ? `Trao đổi với PH bổ sung · ${r.full_name}` : `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })} · ${r.full_name}`,
-      phu: r.vi_pham_them ? `Trao đổi với PH bổ sung · ${viPhamThem(r.vi_pham_them).length} vi phạm` : `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })}`, actionLabel: 'Ghi báo PH',
+      tieuDe: `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })} · ${r.full_name}`,   // việc bổ sung: `nhanViec` đã có "bổ sung" ("Vi phạm · Report 2 bổ sung")
+      phu: `Trao đổi với PH · ${veGiBaoPh({ nhan: r.nhan, viPham: true })}`, actionLabel: 'Ghi báo PH',
       href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
       due: han, statusLabel: r.tra_lai_id ? CHO_GV_SUA : 'Chưa báo', viecId: r.id, ...cho, ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
     });

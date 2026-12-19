@@ -119,9 +119,8 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     } catch (e: any) { setLoiXong(e?.message ?? t('Không lưu được')); } finally { setDangXong(false); }
   };
   const coChu = !!chu.trim();
-  const loiLuu = tt?.k === 'loi';
   /** Lý do không Xong được (đặt tại nút / dấu) — null = Xong được. */
-  const chan = nd && !tich.length ? t('Tích nội dung đã báo') : !coChu ? t('Còn thiếu Kết quả ↑') : loiLuu ? t('Kết quả chưa lưu được ↑') : null;   // RC17 / RC21 (PR-36): chữ còn thiếu ↑, không câu hướng dẫn
+  const chan = nd && !tich.length ? t('Tích nội dung đã báo') : !coChu ? t('Còn thiếu Kết quả ↑') : null;   // RC17 / RC21 (PR-36): chữ còn thiếu ↑, không câu hướng dẫn · lần lưu trước lỗi: bấm = `datXong` tự lưu lại
   /** N223 [XM-4]: tích một phần → "2/3"; tích hết / một nội dung → null (nhãn như cũ). */
   const phan = nd && tich.length && tich.length < nd.tong ? `${tich.length}/${nd.tong}` : null;
   /**

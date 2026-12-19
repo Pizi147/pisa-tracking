@@ -168,7 +168,9 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, noiChinh, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, chuHt, thaoTac = thaoTacChung }: {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, noiChinh, moTaMacDinh, sauMoTa, sauDau, oHt, sauHan, chuHt, phanHt, thieuHt, thaoTac = thaoTacChung }: {
+  /** Còn thiếu ngoài Kết quả (chưa tích nội dung nào) — không hoàn thành, chữ này dưới nút. */ thieuHt?: string | null;
+  /** N223: tích một phần nội dung ("1/2") — nhãn ô Hoàn thành nói rõ, như `DauEmBaoPh`. */ phanHt?: string | null;
   /** N223: chữ thêm sau tên việc trong toast Hoàn thành ("2 nội dung"). */ chuHt?: string;
   /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
   /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
@@ -296,10 +298,14 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const idChan = useId();
   /* N272 a1: lần lưu ô Kết quả đang chạy (rời ô vì bấm Hoàn thành) — Hoàn thành chờ nó xong rồi xét theo chữ VỪA LƯU, không chặn nhầm / dựng lại ô rỗng. */
   const kqDang = useRef<Promise<string> | null>(null);
-  useEffect(() => { if (g.ketQua?.noiDung?.trim()) setChanHt(false); }, [g.ketQua?.noiDung]);
+  /** Chữ Kết quả còn chưa lưu (lần lưu trước lỗi) — Hoàn thành lưu lại chữ đó trước (như `useEmBaoPh`). */
+  const kqGhi = useRef<(() => void) | null>(null);
+  useEffect(() => { if (g.ketQua?.noiDung?.trim()) setChanHt(false); }, [g.ketQua?.noiDung, thieuHt]);
   const doiHoanThanh = async (xong: boolean, choHoanTac = true) => {
     if (dangHt) return;
+    if (xong && thieuHt) { setChanHt(true); return; }
     let kq = g.ketQua?.noiDung ?? '';
+    if (xong && !kqDang.current && kqGhi.current) { kqGhi.current(); if (!kqDang.current) return; }   // không lưu được (quá dài): ô tự báo
     if (kqDang.current) { try { kq = await kqDang.current; } catch { return; } }   // lưu lỗi: ô tự báo "Chưa lưu · Thử lại"
     const dangGo = !!goc.current?.querySelector('[data-o-kq] [contenteditable]')?.textContent?.trim();
     if (xong && g.loai === 'bao_ph' && !kq.trim() && !dangGo) { setChanHt(true); if (g.coTheSuaKetQua) setMoKq((n) => n + 1); return; }
@@ -328,7 +334,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const coKq = !!g.ketQua?.noiDung?.trim();
   useEffect(() => {
     if (!baoHtChan || gon || oHt || !ht?.coThe) return undefined;
-    baoHtChan({ xong: ht.xong, coKq, dang: dangHt, onHt: () => void htBam.current(true) });
+    /* N280 ④ (XM-3): Trao đổi với PH xong CHỈ ở ô Hoàn thành đầu panel — chân không có nút Hoàn thành thứ hai. */
+    baoHtChan({ xong: ht.xong, coKq: coKq && g.loai !== 'bao_ph', dang: dangHt, onHt: () => void htBam.current(true) });
     return () => baoHtChan(null);
   }, [baoHtChan, gon, !!oHt, ht?.coThe, ht?.xong, coKq, dangHt]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* CV-2 (mockup v30 d11): việc con của "SOS · {HV}" → dòng mờ "SOS · {HV} ›" trên tên panel; bấm = mở việc chính (khi có trong danh sách Công việc). */
@@ -371,7 +378,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
                 title={ht.xong ? t('Bấm để mở lại') : t('Bấm khi xong việc')}>
                 {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
                 {/* PR-28 ([XM]② N247, mockup v41): nhãn luôn "Hoàn thành" — nút đọc là việc cần bấm, không phải nhãn trạng thái; bật / tắt giữ. */}
-                {t('Hoàn thành')}
+                {phanHt && !ht.xong ? t('Hoàn thành · {n} nội dung', { n: phanHt }) : t('Hoàn thành')}
               </button>
             ) : (
               <span className="nut-ht tinh">
@@ -381,7 +388,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             )}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
-            {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
+            {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
           </span>
         )}
         {!chiHan && (
@@ -436,7 +443,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       {/* CV-2 (N100, N97): ba khối chữ — Mô tả việc chính · Mô tả việc con · Kết quả / ghi chú; bấm chữ là sửa. Việc Vận hành giữ ghi chú riêng (`tasks.note`).
           Chủ SP 15/12 (PR-20b): khung một thứ tự — Mô tả việc chính → Mô tả việc con → thông tin liên quan (`sauMoTa`) → phần làm việc (`sauDau`) → Kết quả. */}
       {!gon && !chiHan && !anChu && g.loai !== 'van_hanh'
-        ? <KhoiChu g={gGoc} moTaMacDinh={moTaMacDinh ?? gGoc.moTaTuDong} sauMoTa={sauMoTa} lamViec={sauDau} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} kqDang={kqDang} />
+        ? <KhoiChu g={gGoc} moTaMacDinh={moTaMacDinh ?? gGoc.moTaTuDong} sauMoTa={sauMoTa} lamViec={sauDau} daDoi={daDoi} reload={reload} onXoa={onXoa} moKq={moKq} chanKq={chanHt ? idChan : undefined} kqDang={kqDang} kqGhi={kqGhi} />
         : sauDau}
     </div>
   );
@@ -467,8 +474,8 @@ function NoiViecChinhO({ vc, ten, luu, reload }: { vc: NonNullable<KhoiGv['viecC
     </section>
   );
 }
-function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq = 0, chanKq, kqDang }: { g: KhoiGv; moTaMacDinh?: string | null; sauMoTa?: ReactNode; lamViec?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
-  /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string; /** N272 a1: lần lưu Kết quả đang chạy. */ kqDang?: { current: Promise<string> | null } }) {
+function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq = 0, chanKq, kqDang, kqGhi }: { g: KhoiGv; moTaMacDinh?: string | null; sauMoTa?: ReactNode; lamViec?: ReactNode; daDoi: (g: KhoiGv) => void; reload: () => void; onXoa?: () => void;
+  /** N129: tăng = mở sẵn ô Kết quả (bấm Hoàn thành khi Kết quả trống). */ moKq?: number; /** N129: id câu chặn dưới nút — ô Kết quả báo lỗi (aria-invalid). */ chanKq?: string; /** N272 a1: lần lưu Kết quả đang chạy. */ kqDang?: { current: Promise<string> | null }; /** Lưu chữ Kết quả còn chưa lưu. */ kqGhi?: { current: (() => void) | null } }) {
   const [themMoTa, setThemMoTa] = useState(false);
   const luu = (khoi: KhoiChuKey, cu: string | null) => (noiDung: string) => {
     const p = api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu: cu ?? '' }).then((moi) => { daDoi(moi); return noiDung; });
@@ -520,7 +527,7 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq 
       {lamViec}
       {g.hoanThanh && (
         <div data-o-kq className="contents"><OChu key={moKq} xong={!!g.hoanThanh?.xong} moSan={moKq > 0 && !!g.coTheSuaKetQua} loiTu={chanKq} nhan={t('Kết quả / ghi chú')} chu={g.ketQua?.noiDung ?? null} suaDuoc={!!g.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={g.ketQua?.suaLuc ?? null}
-          placeholder={t('Ghi kết quả, ghi chú')} onLuu={luu('ket_qua', g.ketQua?.noiDung ?? null)} onTaiLai={reload} anh={{ o: anhKq, coTheGo: () => !!g.coTheSuaKetQua }} /></div>
+          placeholder={t('Ghi kết quả, ghi chú')} onLuu={luu('ket_qua', g.ketQua?.noiDung ?? null)} ghiNgoai={kqGhi} onTaiLai={reload} anh={{ o: anhKq, coTheGo: () => !!g.coTheSuaKetQua }} /></div>
       )}
     </>
   );
@@ -530,7 +537,8 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq 
  * MỘT Ô CHỮ bấm-là-sửa (N97): xem = khối chữ viền nhạt (giữ xuống dòng); bấm → ô gõ tại chỗ; rời ô hoặc Ctrl + Enter = lưu, Esc = thôi. Trạng thái cạnh nhãn:
  * trống → Nháp → Đang lưu… → ✓ Đã lưu hh:mm; lỗi giữ nguyên chữ + Thử lại (không báo xong khi chưa lưu). Không quyền → chữ trơn.
  */
-export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, luc, moSan, loiTu, thanhThem, onLuu, onTaiLai, onXong, dich, anh, xong }: {
+export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, luc, moSan, loiTu, thanhThem, onLuu, onTaiLai, onXong, dich, anh, xong, ghiNgoai }: {
+  /** Nơi khác (nút Hoàn thành) lưu hộ chữ còn chưa lưu ở ô; null = không có gì chưa lưu. */ ghiNgoai?: { current: (() => void) | null };
   /** PR-36b (b): việc vừa Hoàn thành → bỏ "✓ Đã lưu · Hoàn tác" của ô (một thao tác một Hoàn tác — toast Hoàn thành), bấm nhầm không xoá chữ Kết quả. */ xong?: boolean;
   /** N244: hàng ảnh của ô (`useAnhO`) — trong khung ô khi soạn, dưới chữ khi xem; Huỷ bỏ cả ảnh mới dán trong lượt sửa (Hoàn tác). */ anh?: { o: AnhO; coTheGo: (r: TepO) => boolean };
   /** N187: nút Dịch dưới khối chữ (ngoài vùng bấm-là-sửa) — chỉ khi chữ đang thấy đúng là chữ máy chủ đọc để dịch. */ dich?: { nguon: NguonDich; doan?: string[] };
@@ -566,6 +574,7 @@ export function OChu({ nhan, anNhan, chu, macDinh, suaDuoc, tran, placeholder, l
       setSua(false); onXong?.(); anh?.o.chot();
     } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) onTaiLai(); }
   };
+  useEffect(() => { if (!ghiNgoai) return undefined; ghiNgoai.current = sua && doi ? () => void ghi() : null; return () => { ghiNgoai.current = null; }; });
   /* PR-25 (K5 "✓ Đã lưu · Hoàn tác" tại ô): trả chữ trước lần lưu vừa rồi (xoá hết chữ cũng lấy lại được) — cùng đường lưu, kiểm xung đột như lưu thường. */
   const hoanTac = async (cu: string) => {
     setTt({ k: 'dang' });

@@ -13,6 +13,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { myWork } = await import('../worklist/mywork.ts');
+  const { thongBaoCua, tinChuaDoc } = await import('../platform/thongBao.ts');
   const { LOAI_BP_SQL, loaiBaoPh, khoaGopCua } = await import('../../../shared/domain/index.ts') as any;
   const { xoaNho, chayTrongRequest, datNguoiLam, khiNangCap } = await import('../platform/nguCanhRequest.ts') as any;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -100,6 +101,28 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin().length === n0 + 2, 'hai loại: hai tin');
     donViec('bao_ph', [a]);
     assert(tin().length === n0 + 1 && tin().some((x) => x.e === b) && !tin().some((x) => x.e === a), `còn: ${JSON.stringify(tin().slice(n0))}`);
+  }));
+
+  check('F5: việc đã BỎ (GV rút, thu hồi, Hoàn tác chuyển lớp…) → tin "Việc mới" ẩn khỏi chuông + số chưa đọc; HV còn việc mở cùng loại → vẫn hiện; việc mở lại → tin hiện lại; tin khác không mất', thu(() => {
+    const e = emMot();
+    const giu = nguoiGiuBaoPh(e.id, null)[0];
+    const thay = () => { xoaNho(); return (thongBaoCua(giu) as any[]).map((x) => x.id as number); };
+    const so = () => { xoaNho(); return tinChuaDoc(giu).n; };
+    const so0 = so();
+    const [a, b] = [chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, e.tvv) }), chen(e.id, 'Viết kiểm điểm', { tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id })];
+    chotLeadBaoPh([a, b]);
+    const maTin = (v: number) => get(`SELECT id FROM notifications WHERE dedup_key LIKE 'bao-ph-moi:%' AND entity_id = ? ORDER BY id DESC`, v).id as number;
+    const [ta, tb] = [maTin(a), maTin(b)];
+    const datTt = (id: number, x: string) => conn.prepare('UPDATE viec_bao_ph SET trang_thai = ? WHERE id = ?').run(x, id);
+    assert(thay().includes(ta) && thay().includes(tb) && so() === so0 + 2, `hai việc, hai tin: ${so() - so0}`);
+    datTt(a, 'bo');
+    assert(!thay().includes(ta) && thay().includes(tb) && so() === so0 + 1, 'bỏ → tin của đúng việc đó ẩn, số chưa đọc giảm');
+    const a2 = chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, e.tvv) });
+    assert(thay().includes(ta), 'còn việc mở cùng loại → tin vẫn hiện');
+    datTt(a2, 'xong');
+    assert(!thay().includes(ta), 'việc cùng loại xong → lại ẩn');
+    datTt(a, 'mo');
+    assert(thay().includes(ta) && so() === so0 + 2, 'mở lại → tin hiện lại');
   }));
 
   check('F2: người tự gây ra việc không nhận tin của mình · máy làm (GET / việc đêm) vẫn báo · nâng cấp DB không báo · lô nhiều HV cùng người giữ → một tin "n HV"', thu(() => {

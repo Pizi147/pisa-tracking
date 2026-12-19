@@ -9,7 +9,6 @@ export const EN_N171 = {
   'Còn {n} HV chưa báo': '{n} students not yet informed',
   'Ghi kết quả rồi bấm Xong': 'Write the result, then click Done',
   'Còn thiếu Kết quả ↑': 'Result missing ↑',
-  'Kết quả chưa lưu được ↑': 'Result not saved ↑',
   'Còn thiếu Kết quả': 'Result missing',
   'Đã đổi hạn': 'Due date changed',
   'Lưu được rồi mới Xong': 'Save first, then Done',

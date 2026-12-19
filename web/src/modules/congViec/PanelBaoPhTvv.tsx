@@ -234,8 +234,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const ve = it.contextLabel ?? v?.ve ?? null;
   /* RC08 (H4, thay N171 "Gọi PH báo …"): một tên với nhóm ở danh sách (`NHAN_LOAI_VIEC`) + trao đổi về gì; bậc qua `bacNgan` như dòng danh sách. Tên HV ở dòng 2 (link hồ sơ). */
   const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
+  const loaiChung = [...new Set(ndsMay.length ? ndsMay.map((x) => x.ten) : daBaoVua?.ds.map((x) => x.ten) ?? it.noiDung?.nguon ?? [])];
   const tieuDe = laMeeting ? t('Meeting CX/GĐCN')
-    : (it.noiDung && !motNoiDung) || nhieu || daBaoNd ? nhom   // N223: nhiều nội dung — tên việc chung, nguồn ở thẻ
+    : (it.noiDung && !motNoiDung) || nhieu || daBaoNd ? [nhom, loaiChung.length === 1 ? dich(loaiChung[0]) : null].filter(Boolean).join(' · ')   // N223 · N280 ②: nhiều nội dung cùng loại — tên loại; chi tiết ở thẻ
     : v?.chuyenLop ? [nhom, t('Chuyển lớp'), emLo?.lopCu && emLo.lopMoi ? `${emLo.lopCu} → ${emLo.lopMoi}` : null].filter(Boolean).join(' · ')
     : ve ? `${nhom} · ${bacNgan(ve.split(' · ').map((x) => dich(x)).join(' · '))}` : nhom;
   const xong = v?.trangThai === 'xong' || !!daLuu;
@@ -303,11 +304,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   };
   const suaLai = () => setDaLuu(null);
   const nutTiep = onTiep && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
-  const chan = laLo ? {
+  /* Chân chỉ vẽ khi có gì để hiện (việc còn mở, không Việc tiếp → không dải trống). */
+  const chan = laLo ? emLo && !eLo.xong && emLo.coThe ? undefined : {
     huy: null, trai: !emLo ? null : eLo.xong ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo PH')}</span>
       : emLo.coThe ? null : <span className="text-dim">{chiXemAi(gv.g)}</span>,
     chinh: eLo.xong && nutTiep ? nutTiep : undefined,
-  } : moi ? { huy: null, chinh: nutTiep || undefined } : daLuu ? {
+  } : moi ? nutTiep ? { huy: null, chinh: nutTiep } : undefined : daLuu ? {
     huy: null,
     trai: <span role="status" className="font-semibold text-done">✓ {t('Đã lưu {gio} · Việc xong', { gio: daLuu.luc })}</span>,
     phu: v.coTheGhi ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={suaLai}>{t('Sửa')}</button>
@@ -384,7 +386,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting}
       oHt={sua ? <button type="button" className="nut-ht" aria-pressed={false} aria-disabled={tt === 'dang' || undefined} title={t('Bấm khi xong việc')}
         onClick={() => void luu()}><i aria-hidden className="vong" />{t('Hoàn thành')}</button> : undefined}
-      sauDau={khoiNd} chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined}
+      sauDau={khoiNd} chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? t('Tích nội dung đã báo') : null}
       thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: async (g, xong, nhanh) => {
         /* N223: nội dung đã tích; Hoàn tác / Mở lại: đúng các nội dung vừa báo (đã rời danh sách nội dung). Bỏ tích nội dung đầu → gọi nội dung tích đầu, Kết quả lấy từ việc này. */
         const ds = xong ? tich : htDaGui.current;
@@ -428,13 +430,13 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           <h3 className="m-0 -mb-1 flex items-center gap-2 text-[14px] font-bold">{t('Trao đổi với PH')}</h3>
           {khoi}
           {/* PR-38c (N251 mục 10): Meeting cũng có Tuyến của lượt (cùng `v.tuyen` của GET panel, 0 request thêm). */}
-          <TuyenViec g={gv.g} tuyen={v.tuyen} anCha />
+          {!khoiNd && <TuyenViec g={gv.g} tuyen={v.tuyen} anCha />}
         </> : <>{khoi}
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
           {/* N212: Trao đổi với PH của khung Chuyển lớp → Tuyến của VIỆC CHÍNH (bước này nhấn), như mọi việc con. */}
           {gv.g && khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />
-            : nhieu ? null   // N223 (mockup ①): nhiều nội dung — Tuyến từng nội dung ở link "Tuyến ›" của thẻ
+            : khoiNd ? null   // N223 (mockup ①) · N280 ①: nhiều nội dung (cả đã báo) — Tuyến từng nội dung ở link "Tuyến ›" của thẻ
             : <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />}
         </>}
         {v.thuHoiCho && (
@@ -511,7 +513,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     <div className="grid gap-3">
       {than}
       {/* TUYEN-3: nhúng chỉ xem (panel Đang theo dõi) — chân là của panel ngoài. */}
-      {!chiXem && (chan.trai || chan.chinh) && <div className="flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
+      {!chiXem && (chan?.trai || chan?.chinh) && <div className="flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
         <span className="min-w-0 flex-1 text-sm">{chan.trai}</span>{chan.chinh}</div>}
     </div>
   );
