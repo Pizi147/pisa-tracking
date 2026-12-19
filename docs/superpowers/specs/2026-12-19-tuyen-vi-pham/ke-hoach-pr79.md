@@ -28,7 +28,7 @@ Việc tay không dính: `MgmtTasksPage` đọc lại chi tiết sau khi lưu. S
 - `tuyenChinh.ts` `datTheoCon`: chỉ ĐÓNG khi có việc con vừa xong / bỏ; bỏ dòng tự mở lại (done → not_started); bỏ chặn `mo_tay` (chỉ chạy khi có việc con vừa xong nên người bỏ tay không bị đóng lại ngay).
 - SOS: trigger (`sosCha.ts:82-130` + bản chép `schema.sql`) bỏ `MO_LAI_SQL` → **có migrate** (DROP + CREATE), dữ liệu cũ giữ nguyên.
 - Việc tay thường (không `tuyen_loai`): thêm vào câu tìm việc chính của `dongBoViecChinh`, cùng đường ghi `datTheoCon`.
-- Việc có `cha_loai` (báo PH, Meeting, Tình hình, Trả lại, Nhận thông tin, vi phạm, việc khung): có luồng riêng (N105), chỉ tự xong khi luồng đã xong → câu 2 mục 6.
+- Việc có `cha_loai` (báo PH, Meeting, Tình hình, Trả lại, Nhận thông tin, vi phạm, việc khung): có luồng riêng (N105), chỉ tự xong khi luồng đã xong → mục 6 (2).
 - Quét đêm `quetViecChinh` (`doiChieuSo.ts:60`): bỏ theo N284; `xoaHocVien.ts:319` đang dựa vào nó → gọi `dongBoViecChinh` ngay ở đó.
 - Nhật ký: "Tự xong vì mọi việc con xong"; Hoàn tác được như Hoàn thành tay.
 
@@ -68,12 +68,15 @@ Bảng so với việc tay (Phụ trách · Hạn · Theo dõi · Mô tả · B�
 ## 5. Phụ thuộc (đã xem diff ba worktree, 20/12)
 - **PR-75:** `hoanThanh.ts` (thêm `chanKhacLoai`), `KhoiGiaoViec.tsx` (nút Hoàn thành), `PanelBaoPhTvv.tsx`. Không đụng `phanDoi` hay dòng 1708; chồng nhẹ.
 - **PR-82:** `mgmttasks.ts` `taoViecVh` ngay cạnh chỗ bỏ chặn (tự thêm theo dõi việc chính), `laHieuLuc` đổi nghĩa; `sosCha.ts` không đụng trigger. Phải code SAU PR này.
-- **PR-78:** Meeting vi phạm neo `xu_ly_id` (không `phoi_hop_id`), đổi `giaoViec.ts`, `tuyen.ts`, `PanelMeeting.tsx`, `MucViecCon.tsx` (`BaoCha`). Cần có trên main mới làm được phép kiểm 6; chưa merge thì PR-79 chờ hoặc tách phép kiểm đó.
+- **PR-78:** Meeting vi phạm neo `xu_ly_id` (không `phoi_hop_id`), đổi `giaoViec.ts`, `tuyen.ts`, `PanelMeeting.tsx`, `MucViecCon.tsx` (`BaoCha`). Cần có trên main mới làm được phép kiểm 6: PR-79 chờ PR này merge.
 - **PR-76:** song song, phần người theo dõi trong `giaoViec.ts`; ai merge sau thì gỡ.
 
-## 6. Câu hỏi PTA (khuyến nghị in đậm)
-1. N284 ④ cho SOS cần thay trigger, tức PR có migrate, trong khi lịch ghi "Migrate: không". **Cho migrate.**
-2. Báo PH, Tình hình bắt ghi Kết quả mới Hoàn thành. Việc con xong hết mà chưa có Kết quả: **không tự xong**, coi như luồng riêng chưa xong (N105).
-3. Việc con giao tay hiện không chia tiếp (PR-47, N137 · N212), còn N283 nói "mọi bước". **Có nút, nhưng việc mới gắn vào VIỆC CHÍNH** để tuyến vẫn hai tầng.
-4. Xử lý vi phạm gắn việc con theo HV, đợt mới thì tách việc con cũ. Thêm vào đợt đã xong: **gắn đúng lần xử lý đang xem**; nếu phải thêm cột mới thì báo lại trước khi làm.
-5. Case, Nhập điểm, Báo cáo PH tính lúc đọc, không có dòng việc để gắn. **Để PR-83**, PR-79 ghi [XM].
+## 6. PTA đã chốt 20/12
+1. SOS: **cho migrate** (DROP + CREATE trigger), dữ liệu cũ giữ nguyên, chạy hai lần trên bản chép, ghi rõ trong mô tả PR.
+2. Việc con xong hết mà chưa có Kết quả (báo PH, Tình hình): **không tự xong** (N105).
+3. Việc con giao tay: **có nút, việc mới gắn vào VIỆC CHÍNH**, tuyến vẫn hai tầng (N137 · N212).
+4. Lần xử lý vi phạm đã xong: **gắn đúng lần đang xem**. Phải thêm cột thì DỪNG, báo PTA trước.
+5. Case, Nhập điểm, Báo cáo PH: **để PR-83**, ghi [XM].
+6. Mục C: chỉ thêm quyền tạo việc con. N292: không ghi "còn n ngày"; nhãn trạng thái là việc PR-85, không thêm nhãn lệch.
+
+**Bắt đầu khi:** PTA nhắn "PR-79 bắt đầu" (PR-75, PR-82, PR-78 đều đã merge).
