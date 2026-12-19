@@ -52,6 +52,7 @@ Phần N58 ② ⑦ (HV sang chi nhánh khác thì việc về người theo lu�
 | N164-2 | Kết quả họp chỉ giao GĐCN / CX cùng chi nhánh | Giao được cho bất kì ai; ai được đổi người: như cũ | ③ |
 | N197-1 | "@" chỉ hiện người cùng chi nhánh | Mọi tài khoản đang hoạt động | ③ |
 | N197-4 | Nhắc người chi nhánh khác: lỗi | Được (N287-7); tài khoản khoá: lỗi | ③ |
+| prQuyenKyNang 9 (N59) | Việc MB chọn QL CP: lỗi | Được, việc vẫn của MB; tài khoản khoá / xoá / hết vai: lỗi | ③ |
 
 N197-1, N197-4 chưa có trong danh sách đã gửi PTA (tệp `prN194.tests.ts`); kế hoạch Task 2 ("@" chọn được cả trường, N287-7) đã ghi rõ ý này.
 
@@ -119,3 +120,6 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 - Migrate hai lần trên bản chép `mig.sqlite`: lần 1 chạy các bước của main, lần 2 "Không có gì để nâng cấp"; schema, số dòng không đổi, foreign_key_check 0. PR không có bước migrate nào.
 - Bấm Meeting vi phạm: BPXL bấm Hoàn thành ở bước xếp lịch (ô Ngày giờ họp "tuỳ chọn", để trống vẫn xong); GĐCN, CX, GV chi nhánh khác được giao bấm Hoàn thành ở bước ghi kết quả, có Hoàn tác. BPXL không được chia việc, GV không được giao: 403. Chưa gõ ngày giờ họp trên panel (mới lưu qua API).
 - App không có nút Khoá tài khoản; chỉ có Xoá tài khoản và gỡ hết vai. Hai đường này kiểm bằng hàm thật ở phép 9, trạng thái khoá đặt thẳng trong DB.
+
+## Check đầy đủ lần 2 (20/12, `03472f041`): EXIT 0
+7715 phép đạt, 96 phép tốc độ đạt, đủ 8 bước kiem-*. `sqld` bỏ qua (máy không có). TDL-6 xanh, không sửa.
