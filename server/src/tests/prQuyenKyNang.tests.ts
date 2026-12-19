@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM QUYỀN-KỸ-NĂNG + GIAO-VIỆC-CN (chủ SP 10/11, plan.md B' mục 7 + 9).
  * 7: chỉ QL / Quản trị sửa kỹ năng hồ sơ GV — GV chỉ xem (Hồ sơ cá nhân gửi kỹ năng khác → 403; gửi lại đúng bộ cũ → được).
- * 9: Việc quản lý (`/mgmt-tasks`) giao / theo dõi chỉ cho người có vai ở chi nhánh của việc; ô chọn người lọc theo chi nhánh đó.
+ * 9: Việc quản lý (`/mgmt-tasks`) giao / theo dõi cho mọi tài khoản còn làm việc (N287 ③ sửa N59); bộ lọc `chiNhanh` của ô chọn người như cũ.
  * Mỗi ca ghi trong giao dịch rồi cuộn lại.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -12,8 +12,10 @@ export async function runPrQuyenKyNangTests(t: YThucTestKit) {
   const hoSo: any = await import('../giaoVien/hoSo.ts');
   const mgmt: any = await import('../worklist/mgmttasks.ts');
   const timNguoi: any = await import('../platform/timNguoi.ts');
+  const xoaTK: any = await import('../platform/xoaTaiKhoan.ts');
+  const profile: any = await import('../students/profile.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nQUYEN-KY-NANG · chỉ QL / QT sửa kỹ năng GV · GIAO-VIEC-CN · Việc quản lý chỉ giao người có vai ở chi nhánh');
+  console.log('\nQUYEN-KY-NANG · chỉ QL / QT sửa kỹ năng GV · GIAO-VIEC-CN · Việc quản lý giao ai còn làm việc (N287)');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -57,20 +59,62 @@ export async function runPrQuyenKyNangTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- 9
-  check('9 · Việc quản lý chi nhánh MB: người phụ trách / theo dõi là QL CP → 400, không ghi; QL MB → được; Toàn hệ thống → ai cũng được', () => thu(() => {
-    const n = () => (conn.prepare('SELECT COUNT(*) n FROM tasks').get() as any).n as number;
-    const truoc = n();
-    for (const k of ['assigneeUserId', 'watcherUserId']) {
-      const e = loiCua(() => mgmt.createMgmtTask(P.admin, { title: `Việc ngoài CN ${k}`, group: 'curriculum', branchId: MB, [k]: P.cpManager.userId }));
-      assert(e?.status === 400 && /chi nhánh/.test(e.message), `${k}: ${e?.status} ${e?.message}`);
+  /* N287 ③ sửa N59 (chủ SP 20/12): người ĐƯỢC chọn = mọi tài khoản đang hoạt động còn ít nhất một vai, không xét chi nhánh. Người GIAO vẫn phải có quyền ở chi nhánh của việc. */
+  check('9 · N287 ③: việc chi nhánh MB chọn QL CP phụ trách / theo dõi → tạo và sửa đều được, việc vẫn của MB', () => thu(() => {
+    const viec = (id: number) => conn.prepare('SELECT branch_id AS cn, assignee_user_id AS pt FROM tasks WHERE id = ?').get(id) as any;
+    const theoDoi = (id: number) => !!conn.prepare("SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?").get(id, P.cpManager.userId);
+    const tao = (them: object) => mgmt.createMgmtTask(P.admin, { title: 'Việc MB', group: 'curriculum', branchId: MB, ...them }).id as number;
+    const a = tao({ assigneeUserId: P.cpManager.userId });
+    assert(viec(a).cn === MB && viec(a).pt === P.cpManager.userId, `tạo, phụ trách: ${JSON.stringify(viec(a))}`);
+    for (const them of [{ watcherUserId: P.cpManager.userId }, { theoDoiIds: [P.cpManager.userId] }]) {
+      const b = tao(them);
+      assert(viec(b).cn === MB && theoDoi(b), `tạo, ${Object.keys(them)[0]}`);
+      const c = tao({ assigneeUserId: P.mbManager.userId });
+      mgmt.editMgmtTask(P.admin, c, them);
+      assert(viec(c).cn === MB && viec(c).pt === P.mbManager.userId && theoDoi(c), `sửa, ${Object.keys(them)[0]}`);
     }
-    assert(n() === truoc, 'đã ghi việc');
-    const v = mgmt.createMgmtTask(P.admin, { title: 'Việc đúng CN', group: 'curriculum', branchId: MB, assigneeUserId: P.mbManager.userId });
-    const id = v.id ?? v.taskId;
-    const e = loiCua(() => mgmt.editMgmtTask(P.admin, id, { assigneeUserId: P.cpManager.userId }));
-    assert(e?.status === 400, `sửa sang QL CP: ${e?.status} ${e?.message}`);
-    mgmt.editMgmtTask(P.admin, id, { title: 'Đổi tên', assigneeUserId: P.mbManager.userId });   // gửi lại người cũ: không chặn
+    const d = tao({ assigneeUserId: P.mbManager.userId });
+    mgmt.editMgmtTask(P.admin, d, { assigneeUserId: P.cpManager.userId });
+    assert(viec(d).cn === MB && viec(d).pt === P.cpManager.userId, `sửa, phụ trách: ${JSON.stringify(viec(d))}`);
     mgmt.createMgmtTask(P.admin, { title: 'Việc toàn hệ thống', group: 'curriculum', branchId: null, assigneeUserId: P.cpManager.userId });
+  }));
+
+  check('9 · N287 ③: tài khoản đã khoá / đã xoá / không còn vai nào → 400 khi tạo lẫn khi sửa, phụ trách lẫn theo dõi; không ghi dòng nào', () => thu(() => {
+    const moi = (ten: string) => accounts.createAccount(P.admin, { email: `n59.${ten}${accounts.EMAIL_SUFFIX}`, password: `matkhau-n59-${ten}`, fullName: `Thử ${ten}`, roles: [{ role: 'teacher', branches: ['CP'] }] }).userId as number;
+    const khoa = moi('khoa'); const xoa = moi('xoa'); const hetVai = moi('hetvai');
+    const id = mgmt.createMgmtTask(P.admin, { title: 'Việc MB', group: 'curriculum', branchId: MB, assigneeUserId: P.mbManager.userId }).id as number;
+    /* Trước khi khoá / xoá / gỡ vai thì chọn được: 400 ở dưới đúng là vì tài khoản, không vì lý do khác. */
+    for (const u of [khoa, xoa, hetVai]) mgmt.createMgmtTask(P.admin, { title: 'Còn làm', group: 'curriculum', branchId: MB, assigneeUserId: u });
+    conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa); xoaTK.xoaTaiKhoan(P.admin, xoa); accounts.setRoles(P.admin, hetVai, []); xoaNho();
+    const anh = () => JSON.stringify([
+      conn.prepare('SELECT COUNT(*) n FROM tasks').get(), conn.prepare('SELECT * FROM tasks WHERE id = ?').get(id),
+      conn.prepare("SELECT COUNT(*) n FROM viec_theo_doi").get(), conn.prepare('SELECT COUNT(*) n FROM task_history').get(),
+    ], (k, v) => (k === '_metadata' ? undefined : v));
+    const truoc = anh();
+    for (const [ten, u] of [['khoá', khoa], ['xoá', xoa], ['hết vai', hetVai]] as const) {
+      for (const truong of [{ assigneeUserId: u }, { watcherUserId: u }, { theoDoiIds: [u] }]) {
+        const k = `${ten}, ${Object.keys(truong)[0]}`;
+        const e = loiCua(() => mgmt.createMgmtTask(P.admin, { title: 'Việc lạ', group: 'curriculum', branchId: MB, ...truong }));
+        assert(e?.status === 400, `tạo, ${k}: ${e?.status ?? 'không ném'} ${e?.message ?? ''}`);
+        const e2 = loiCua(() => mgmt.editMgmtTask(P.admin, id, truong));
+        assert(e2?.status === 400, `sửa, ${k}: ${e2?.status ?? 'không ném'} ${e2?.message ?? ''}`);
+        assert(anh() === truoc, `${k}: đã ghi`);
+      }
+    }
+  }));
+
+  check('9 · N287 ③ chỉ mở người ĐƯỢC chọn: QL CP không tạo, không sửa được việc MB; được giao một việc thì chỉ mở và làm đúng việc đó, không thấy việc MB khác, không mở được HV MB', () => thu(() => {
+    const tao = (them: object) => mgmt.createMgmtTask(P.admin, { title: 'Việc MB', group: 'curriculum', branchId: MB, ...them }).id as number;
+    const duoc = tao({ assigneeUserId: P.cpManager.userId }); const khac = tao({ assigneeUserId: P.mbManager.userId }); xoaNho();
+    const ma = (fn: () => unknown) => loiCua(fn)?.status ?? 200;
+    assert(ma(() => mgmt.createMgmtTask(P.cpManager, { title: 'Việc lạ', group: 'curriculum', branchId: MB, assigneeUserId: P.cpManager.userId })) === 403, 'QL CP tạo được việc MB');
+    assert(ma(() => mgmt.editMgmtTask(P.cpManager, khac, { assigneeUserId: P.cpManager.userId })) === 403, 'QL CP sửa được việc MB khác');
+    assert(ma(() => mgmt.mgmtTaskDetail(P.cpManager, khac)) === 403, 'QL CP mở được việc MB khác');
+    assert(ma(() => mgmt.updateMgmtTask(P.cpManager, khac, { progress: 'done' })) === 403, 'QL CP làm xong được việc MB khác');
+    assert(!mgmt.listMgmtTasks(P.cpManager, {}).rows.some((r: any) => r.id === khac), 'bảng việc của QL CP có việc MB khác');
+    assert(ma(() => mgmt.mgmtTaskDetail(P.cpManager, duoc)) === 200 && ma(() => mgmt.updateMgmtTask(P.cpManager, duoc, { progress: 'done' })) === 200, 'việc được giao: phải mở và làm được');
+    const hv = (conn.prepare("SELECT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.branch_id = ? AND e.status = 'active' LIMIT 1").get(MB) as any).id as number;
+    assert(ma(() => profile.studentProfile(P.mbManager, hv)) === 200 && ma(() => profile.studentProfile(P.cpManager, hv)) === 403, 'QL CP mở được hồ sơ HV MB');
   }));
 
   check('9 · Việc cũ có người phụ trách ngoài chi nhánh: sửa tên (gửi lại người cũ) vẫn lưu', () => thu(() => {

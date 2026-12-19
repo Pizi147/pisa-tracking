@@ -113,4 +113,9 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 - `prSvYtTvv` HAN-6: 29 > 28 câu. Thêm đúng một câu quyền xem HV (`branchesOfStudent`), request thật nhớ theo bảng. Nâng trần `suaHanBaoPh` lên 29.
 - `prBoSungHoSo` BS-1: phép so nguyên văn dòng `an` ở `StudentManagePanel.tsx`; nay đọc `chiO ?? thieuLucMo`. Không có `chiO` thì như cũ.
 - `prTienDoLop` TDL-6: PR không đụng `tienDoLop.ts`; chạy riêng xanh ở cả bản gốc và nhánh. Có vẻ do hai lần ghi trùng mili giây (mốc giống nhau).
-- `prQuyenKyNang` "9 · Việc quản lý chi nhánh MB": đòi 400 khi chọn người chi nhánh khác, ngược Task 2. Ngoài danh sách Task 7: ĐÃ HỎI PTA, chưa sửa.
+- `prQuyenKyNang` "9 · Việc quản lý chi nhánh MB": đòi 400 khi chọn người chi nhánh khác, ngược Task 2. PTA đồng ý đổi 20/12 (N287 ③ sửa N59). Nay là ba phép: chọn QL CP được, việc vẫn của MB; tài khoản khoá / xoá / hết vai → 400, không ghi; QL CP không tạo, không sửa việc MB, được giao thì chỉ mở và làm đúng việc đó. Phép "Ô chọn người (chiNhanh)" giữ nguyên.
+
+## Kiểm thêm 20/12 (`5656243da`)
+- Migrate hai lần trên bản chép `mig.sqlite`: lần 1 chạy các bước của main, lần 2 "Không có gì để nâng cấp"; schema, số dòng không đổi, foreign_key_check 0. PR không có bước migrate nào.
+- Bấm Meeting vi phạm: BPXL bấm Hoàn thành ở bước xếp lịch (ô Ngày giờ họp "tuỳ chọn", để trống vẫn xong); GĐCN, CX, GV chi nhánh khác được giao bấm Hoàn thành ở bước ghi kết quả, có Hoàn tác. BPXL không được chia việc, GV không được giao: 403. Chưa gõ ngày giờ họp trên panel (mới lưu qua API).
+- App không có nút Khoá tài khoản; chỉ có Xoá tài khoản và gỡ hết vai. Hai đường này kiểm bằng hàm thật ở phép 9, trạng thái khoá đặt thẳng trong DB.
