@@ -50,8 +50,8 @@ const khoa = (loai: LoaiKhung, id: number | string) => `${loai}:${id}`;
  * `pt` chỉ khi người được giao còn hoạt động + còn vai ở chi nhánh của việc (hết hiệu lực → như chưa giao: việc về người mặc định).
  * Khoá `loai:id`; Bàn giao môn thêm khoá `ban_giao_mon:{lớp}:{môn}` (Công việc tính theo lớp × môn).
  */
-export function giaoKhung(): Map<string, GiaoKhung> {
-  return nho('lpb1:giao-khung', () => {
+const docGiao = (): { khung: Map<string, GiaoKhung>; sos: { luot: number; lop: number | null; pt: number }[] } =>
+  nho('lpb1:giao-khung', () => {
     const ve = LOAI_KHUNG.map((l) => {
       const b = BANG_KHUNG[l];
       return `SELECT '${l}' AS loai, v.id AS id, CASE WHEN v.phu_trach_id IS NOT NULL AND ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END AS pt,
@@ -60,17 +60,24 @@ export function giaoKhung(): Map<string, GiaoKhung> {
           ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT group_concat(e_.class_id) FROM enrollments e_ WHERE e_.student_id = ${SID_KHUNG[l]('v')} AND e_.status = 'active')`} AS lop_em
         FROM ${b} v WHERE v.trang_thai = 'mo' AND (v.phu_trach_id IS NOT NULL OR v.han_chon IS NOT NULL)`;
     });
+    /* N287: việc chính SOS đang mở có người giao — cùng câu, không thêm câu nào ở Công việc. */
+    ve.push(`SELECT 'sos_cha', v.attempt_id, v.phu_trach_id, NULL, NULL, NULL, NULL, (SELECT a_.class_id FROM assessment_attempts a_ WHERE a_.id = v.attempt_id), NULL, NULL, NULL, NULL
+        FROM viec_sos_cha v WHERE v.xong_luc IS NULL AND v.phu_trach_id IS NOT NULL`);
+    const sos: { luot: number; lop: number | null; pt: number }[] = [];
     const m = new Map<string, GiaoKhung>();
     for (const r of db().prepare(`SELECT x.*, g.full_name AS giao_ten FROM (${ve.join(' UNION ALL ')}) x LEFT JOIN users g ON g.id = x.giao_boi`).all() as any[]) {
+      if (r.loai === 'sos_cha') { sos.push({ luot: r.id, lop: r.lop ?? null, pt: r.pt }); continue; }
       const g: GiaoKhung = { loai: r.loai, id: r.id, pt: r.pt ?? null, han: r.han ?? null, giaoTen: r.pt ? r.giao_ten ?? null : null, sid: r.sid ?? null, lop: r.lop ?? null, mon: r.mon ?? null,
         lamBoi: r.pt && r.lam_boi === r.pt ? r.lam_boi : null, lamTruong: r.lam_truong ? JSON.parse(r.lam_truong) : [], cn: r.cn ?? null,
         lopEm: r.lop_em ? String(r.lop_em).split(',').map(Number) : [] };
       m.set(khoa(g.loai, g.id), g);
       if (g.loai === 'ban_giao_mon') m.set(khoa('ban_giao_mon', `${g.lop}:${g.mon}`), g);
     }
-    return m;
+    return { khung: m, sos };
   });
-}
+export const giaoKhung = (): Map<string, GiaoKhung> => docGiao().khung;
+/** N287: việc chính SOS đang mở giao cho `uid` (lượt + lớp của lượt). */
+export const sosGiaoCho = (uid: number): { luot: number; lop: number | null }[] => docGiao().sos.filter((s) => s.pt === uid);
 export const giaoCua = (loai: LoaiKhung, id: number | string): GiaoKhung | undefined => giaoKhung().get(khoa(loai, id));
 /** Việc khung giao cho `uid` (còn hiệu lực) của các loại `loai`. */
 export const giaoChoNguoi = (uid: number, ...loai: LoaiKhung[]): GiaoKhung[] => [...new Set(giaoKhung().values())].filter((g) => g.pt === uid && loai.includes(g.loai));

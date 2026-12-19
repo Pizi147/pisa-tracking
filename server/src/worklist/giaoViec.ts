@@ -2202,7 +2202,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   for (const r of yt) {
     const e = emYt!.get(r.student_id);
     r.con = r.loai === 'xu_ly' ? !!e?.conViecXuLy : true;
-    r.han = r.han_chon ?? (r.loai === 'xu_ly' ? e?.han : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
+    r.han = r.han_chon ?? (r.loai === 'xu_ly' ? e?.hanXl : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
   }
   const coVai = (key: string, b: number | null) => p.grants.some((g) => laVaiThat(g, key) && (g.branchId === null || g.branchId === b));
   const giu = giuViecQl(p);

@@ -132,6 +132,8 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(tuyenCuaEm(xaTvv, sid).chuoiTuyen.every((t: any) => t.loai === 'vi_pham'), 'chỉ tuyến Vi phạm');
     assert(await tep(vp) === 200 && await ma(() => xu.tepViPham(xaTvv, sid, [vp])) === 200, 'xem được tệp bằng chứng');
     assert(await doc(khac) === 403, 'HV khác: không');
+    const han = (p: any, x: number) => (myWork(p).items as any[]).find((y) => y.key === `yt_xu_ly:${x}`)?.due;
+    assert(han(xaTvv, sid) && han(xaTvv, sid) === han(gvcn, khac), `dòng có hạn như dòng theo luật: ${han(xaTvv, sid)} / ${han(gvcn, khac)}`);
     gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: null, phuTrachCu: xaTvv.userId }); xoaNho();
     assert(await doc(sid) === 403 && await tep(vp) === 403, 'thôi giao: hết quyền đọc');
     gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: xaTvv.userId, phuTrachCu: null }); xoaNho();

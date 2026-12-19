@@ -34,7 +34,7 @@ import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
-import { chaCuaLuot, sosGiaoCho, type ChaSos } from './sosCha.ts';
+import { chaCuaLuot, type ChaSos } from './sosCha.ts';
 import { diemSosLuot } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
@@ -824,7 +824,8 @@ function dungDoiGv(ids: number[], homNay: string): TuyenNoi[] {
 const conVaiO = (p: Principal) => p.grants.length > 0;
 
 /** Việc người xem theo dõi (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id` → dòng thêm tay / được nhắc? */
-const THEO_DOI_CUA = `SELECT loai || ':' || ref_id AS k, nguon IN ('tay', 'tag') AS tay FROM viec_theo_doi WHERE user_id = ?1 AND loai != 'van_hanh'`;
+const THEO_DOI_CUA = `SELECT loai || ':' || ref_id AS k, nguon IN ('tay', 'tag') AS tay FROM viec_theo_doi WHERE user_id = ?1 AND loai != 'van_hanh'
+  UNION ALL SELECT 'giu:' || attempt_id, 1 FROM viec_sos_cha WHERE phu_trach_id = ?1`;   // `giu:` (N287) = việc chính SOS giao cho người xem, cả đã xong
 const theoDoiCua = (p: Principal, doc = () => db().prepare(THEO_DOI_CUA).all(p.userId) as { k: string; tay: number }[]): Map<string, boolean> =>
   nho(`tuyen:td:${p.userId}`, () => new Map(doc().map((r) => [r.k, !!r.tay])));
 /** N287: như `THEO_DOI_CON` (giaoViec.ts) — thêm tay / được nhắc: theo dõi ở đâu cũng được; nguồn theo vai: còn vai ở chi nhánh `cn` của tuyến. Chỉ dùng sau cổng `conVaiO`. */
@@ -839,7 +840,7 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p)
     /* Rà PTA #2266 P2-1: theo dõi việc Nhận thông tin (cả lớp đích, nhiều em) KHÔNG cho thấy tuyến từng em — chỉ người giữ / làm bước / phụ trách chính của chính em đó. */
     || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`))))
     /* PR SOS-chính: theo dõi việc chính "SOS · {HV}" = có mặt trong tuyến Phối hợp của lượt đó. */
-    || (conVaiO(p) && t.loai === 'phoi_hop' && (theoDoiCon(p, t.cn, `sos:${t.khoa}`) || sosGiaoCho(p.userId).some((s) => String(s.luot) === t.khoa)));
+    || (conVaiO(p) && t.loai === 'phoi_hop' && (theoDoiCon(p, t.cn, `sos:${t.khoa}`) || theoDoiCua(p).has(`giu:${t.khoa}`)));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
 /* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng

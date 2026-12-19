@@ -46,10 +46,10 @@ import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
-import { chuKhung, giaoChoNguoi, LOAI_KHUNG, type LoaiKhung } from './khungViec.ts';
+import { chuKhung, giaoChoNguoi, LOAI_KHUNG, sosGiaoCho, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
-import { dongChaCongViec, nguoiGiuCha, sosGiaoCho } from '../yThuc/sosCha.ts';
+import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
@@ -1015,7 +1015,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     if (f.boGiao) return;
     const can = (g: WorkGroupKey) => !daDung(g) && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(g));
     const nhom = new Set(giaoChoNguoi(pGoc.userId, ...LOAI_KHUNG).map((g) => NHOM_KHUNG[g.loai]).filter(can));
-    if (can('phoi_hop_sos') && sosGiaoCho(pGoc.userId).some((s) => !s.xong)) nhom.add('phoi_hop_sos');
+    if (can('phoi_hop_sos') && sosGiaoCho(pGoc.userId).length) nhom.add('phoi_hop_sos');
     if (!nhom.size) return;
     const ds = ((myWork(pGoc, { branchId: f.branchId, chiLop: f.chiLop, kemQuaHan30: f.kemQuaHan30, chiNhom: nhom, boGiao: true, chiKhung: true }) as any).items as WorkItem[]);
     giao.push(...ds);
@@ -1836,7 +1836,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      N206 Q3 (chủ SP 11/12): người giữ hết việc con → việc chính RỜI danh sách đang làm, chỉ ở Đang theo dõi (như khung Chuyển lớp N204 H1) — badge không +1. */
   const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   /* N273 c19: lượt Head giao tôi phụ trách việc chính (lớp không thuộc tôi) — một câu trên bảng nhỏ. */
-  const lopGiaoCha = !co('phoi_hop_sos') ? [] : [...new Set(sosGiaoCho(p.userId).flatMap((s) => (!s.xong && s.lop !== null && !lopPhoiHop.includes(s.lop) ? [s.lop] : [])))];
+  const lopGiaoCha = !co('phoi_hop_sos') ? [] : [...new Set(sosGiaoCho(p.userId).flatMap((s) => (s.lop !== null && !lopPhoiHop.includes(s.lop) ? [s.lop] : [])))];
   const dsCha = dongChaCongViec(lopPhoiHop, true);   // N219 A3: + lớp cũ của tôi (30 ngày) — chỉ lượt tôi còn giữ (`nguoiGiuCha`)
   /* N287: lớp ngoài phạm vi — CHỈ lượt giao cho tôi, cả ở "Tất cả". */
   if (lopGiaoCha.length) { const da = new Set(dsCha.map((c) => c.attemptId)); dsCha.push(...dongChaCongViec(lopGiaoCha, true).filter((c) => c.phuTrachId === p.userId && !da.has(c.attemptId))); }

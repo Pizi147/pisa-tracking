@@ -4,10 +4,12 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 
 ## Tiến độ
 - Task 1 → 6: xong, đã commit.
-- Task 7: phép cũ trong danh sách + `prN287` xanh, nút "?" xong, đã commit. Đang: trần tốc độ, bấm thử, rà bảo mật, rà code. Chưa: gộp main (chờ PR-75), check đầy đủ, mở PR.
+- Task 7: phép cũ trong danh sách, nút "?", rà bảo mật, rà code (2 lượt), ponytail-review: xong. Bấm thử: tự bấm xong, agent người dùng đang làm. Chưa: gộp main (chờ PR-75), check đầy đủ, mở PR.
+- Bảng TRƯỚC → SAU và bảng câu hỏi logic: `khop-khac-pr82.md`.
 
 ## Lệch kế hoạch
-- `giuChinh` (giaoViec.ts) vẫn xét chi nhánh qua `hoatDongO`: đây là người giữ việc CHÍNH, không phải người được giao của chính việc đó. Cần bấm thử: người ngoài chi nhánh được giao việc chính Chuyển lớp / Đổi GV có mở được việc con không.
+- `giuChinh` (giaoViec.ts) vẫn xét chi nhánh qua `hoatDongO`: đây là người giữ việc CHÍNH, không phải người được giao của chính việc đó.
+- Panel Kết quả họp: web hỏi thêm khối giao của việc Trao đổi với PH, người ngoài phạm vi nhận 403 chạy nền; panel vẫn đủ, không báo lỗi. Để nguyên.
 - Chốt lộ trình: danh sách ở Công việc chỉ liệt kê lớp mà người xem có quyền chốt, nên người được giao không có quyền chốt không thấy việc. `mywork.ts` thêm lớp được giao vào danh sách; quyền chốt ở đường ghi giữ nguyên.
 - `da_thuc_hien`: N278 ② đã bỏ khỏi Công việc, phép kiểm N287-17 chỉ kiểm giao + mở panel.
 - Head tutor có Công việc nên phải sửa thêm: `mywork.ts` (`viecCuaNguoi` dùng nhóm việc TVV cho mọi vai không có `work.view`; ai có vai mà chưa có việc thì thấy trang Công việc trống bình thường, không còn câu "Bạn chưa được cấp phạm vi nào", để mở được Đang theo dõi) và kỳ vọng ở `prTu`, `prChu`, `prGvChuaLop`, `prHd`. Lý do là menu Head tutor, không phải quyền chi nhánh.
@@ -19,6 +21,12 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 
 ## Lỗi của PR đã tìm ra và sửa
 - Dòng theo dõi do MÁY thêm (Nhận thông tin, GĐCN mặc định của việc tay) trước ghi nguồn `tay`, nên lọt luật mới "thêm tay thì không xét chi nhánh": GVCN lớp nguồn đã thôi vẫn mở được việc. Nay máy thêm ghi `head`, người ra lệnh / lưu ghi `tay` (N287-18, LOI4-4).
+- Việc khung (Bước tiếp, Thi thật, Bổ sung hồ sơ, Bàn giao, Chốt lộ trình, Xếp lịch MT) và việc chính SOS giao cho người không có nhóm việc đó: trước không hiện ở Công việc. Nay `themKhungGiao` (mywork.ts) dựng riêng nhóm đó; `sosGiaoCho` đi cùng câu `giaoKhung` nên không thêm câu (N287-26).
+- Người được giao không mở được panel: việc chính SOS, Thi thật, Vi phạm, tệp của Vi phạm bị trả lại. Đã mở đúng việc đó, không mở HV (N287-16, 27, 28).
+- Dòng Vi phạm được giao thiếu hạn khi chỉ có vi phạm chờ quyết: dùng `hanXl` như dòng theo luật (N287-28).
+- Người giao lại việc tay do người khác tạo không có việc ở "Đã giao" (N287-25); đổi người việc chính SOS (N287-24).
+- Theo dõi do máy thêm theo vai, người đó đã chuyển chi nhánh: hết đọc tuyến, bình luận, hết chuông quá hạn (N287-19, 22).
+- Head tutor có khối "Lớp của tôi" trống: bỏ.
 - Còn lại: dòng cũ trong DB vẫn là `tay` (không migrate), người cũ ở việc đang mở còn thấy tới khi việc đóng.
 
 ## Phép cũ đổi kỳ vọng

@@ -93,7 +93,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   const xongTuyen = tuyen.filter((x) => x.trangThai === 'xong');
   const xong = [...xongTuyen, ...nhom.flatMap((g) => g.vuaXong)];
   const elGiao = (giaoKhoa.size > 0 || chiGiao) && (
-    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={() => setChiGiao(!chiGiao)}>{t('Đã giao')}<b className="tabular-nums">{soGiao}</b></button></div>
+    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={() => setChiGiao(!chiGiao)}>{t('Đã giao')}{soGiao > 0 && <b className="tabular-nums">{soGiao}</b>}</button></div>
   );
   if (!nhom.some((g) => g.mo.length) && !nhomTuyen.length && !xong.length) {
     if (chiGiao) return <div>{elGiao}<p className="text-sm text-dim" role="status">{t('Chưa có việc nào bạn giao')}</p></div>;

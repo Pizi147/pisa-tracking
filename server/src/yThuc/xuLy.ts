@@ -26,7 +26,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -709,8 +709,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
   const quyenGoc = canManageDiscipline(p, studentId);
   const xemHv = xemYThucHv(p, studentId);
-  const duocGiao = !quyenGoc && duocGiaoViPham(p, studentId);
-  if (!xemHv && !duocGiao) requireViewStudent(p, studentId);
+  if (!xemHv && !quyenGoc && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
   const homNay = demoToday();
   const trang = trangThaiYThuc([studentId], homNay);
   const em = trang.get(studentId)!;
@@ -722,14 +721,14 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   /* RC03 (a) + N219 A3: người GIỮ việc Vi phạm (em rời lớp gốc trước hạn / quá hạn / Head làm thay) — cùng hàm với Công việc (`nguoiGiuYThuc`) và quyền máy chủ
      (`requireLamViecYThuc`): panel cho họ nút Chỉ ghi nhận / Xác nhận xử lý, "Người xử lý" là họ. Khai bậc / sửa khai vẫn theo quyền gốc (máy chủ chỉ mở việc đó). */
   const nguoiGiu = em.conViecXuLy ? nguoiGiuYThuc(trang, homNay).get(`x:${studentId}`) ?? null : null;
-  const canManage = quyenGoc || duocGiao || giuQuanYThuc(p, studentId, nguoiGiu);
   const demNhom = new Map<string, number>();
   for (const v of viPham) for (const c of v.categories) demNhom.set(c, (demNhom.get(c) ?? 0) + 1);   // N82: vi phạm nhiều nhóm đếm ở mỗi nhóm
-  /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính). */
+  /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính) + người xem đang được giao việc này (N287). */
   const mot = db().prepare(
     `SELECT EXISTS (SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_loai = 'hoc_vien_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho') AS bao,
-            (SELECT full_name FROM users WHERE id = ?) AS gvcn`,
-  ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0) as { bao: number; gvcn: string | null };
+            (SELECT full_name FROM users WHERE id = ?) AS gvcn, ${DUOC_GIAO_VP_SQL} AS giao`,
+  ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0, studentId, p.userId, p.userId) as { bao: number; gvcn: string | null; giao: number };
+  const canManage = quyenGoc || !!mot.giao || giuQuanYThuc(p, studentId, nguoiGiu);
   const daBaoQl = !!mot.bao;
   /* UI-3 (mockup K3 "2 tệp ›"): số tệp bằng chứng của các vi phạm đang hiện — một câu theo lô (một em, vài dòng). */
   const soTep = new Map<number, number>();
