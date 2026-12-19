@@ -296,6 +296,8 @@ export async function runPrN91Tests(t: any) {
     const r = d.longViecConSos(ds);
     assert(JSON.stringify(r.map((x: any) => x.key)) === JSON.stringify(['sos_cha:11', 'vi_pham:1']), `dòng: ${JSON.stringify(r.map((x: any) => x.key))}`);
     assert(r[0].con.length === 3 && d.donViDem(r).length === 2, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
+    const vp = d.longViecConSos([...ds, v('meeting_ket_qua:8', { xuLyId: 60 })]);   // PR-78 (N282): Meeting của vi phạm không phải việc con SOS
+    assert(vp.some((x: any) => x.key === 'meeting_ket_qua:8') && vp[0].con.length === 3, `Meeting vi phạm đứng riêng: ${JSON.stringify(vp.map((x: any) => x.key))}`);
     const le = d.longViecConSos(ds.slice(1));
     assert(le.length === 4, 'không dòng SOS (vd BPXL "Của tôi") → việc đứng riêng');
   });

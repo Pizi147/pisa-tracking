@@ -17,6 +17,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const attachments: any = await import('../platform/attachments.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
+  const luu: any = await import('../students/dongLuuTru.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { migratePrN282 } = await import('../migrate/prN282.ts');
   const { TRIGGER_SOS_CHA, VIEW_SOS_CHA_DEM } = await import('../yThuc/sosCha.ts');
@@ -265,6 +266,28 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const k = khoiPhucRac(P.admin, rac.id);
     xoaNho();
     assert(k.doiTuongId !== x.mid && phan(x.mid).length === 0 && phan(k.doiTuongId).length === 2, `theo id mới: cũ ${phan(x.mid).length} · mới ${phan(k.doiTuongId).length}`);
+  }));
+
+  check('N282-14 · HV Lưu trữ đóng Meeting, thu hồi lần xử lý trong lúc đó → Hoàn tác Tạm dừng không mở lại; Hoàn tác thu hồi mới mở lại; lần còn hiệu lực → mở lại như thường', thu(() => {
+    const x = lanRp4(), con = lanRp4();
+    const d = luu.dongViecLuuTru(null, x.sid, TODAY, null), dCon = luu.dongViecLuuTru(null, con.sid, TODAY, null);
+    assert(phan(x.mid).every((r) => r.trang_thai === 'bo'), 'Lưu trữ đóng hai phần');
+    xoaNho();
+    xu.thuHoiXuLy(P.admin, x.mid, { lyDo: 'Ghi nhầm lần xử lý của HV', baoLai: false });
+    luu.moLaiViecLuuTru(null, x.sid, d); luu.moLaiViecLuuTru(null, con.sid, dCon);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'bo'), `lần đã thu hồi: ${phan(x.mid).map((r) => r.trang_thai)}`);
+    assert(phan(con.mid).every((r) => r.trang_thai === 'mo'), `lần còn hiệu lực: ${phan(con.mid).map((r) => r.trang_thai)}`);
+    xu.hoanTacThuHoi(P.admin, x.mid);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), `Hoàn tác thu hồi: ${phan(x.mid).map((r) => r.trang_thai)}`);
+  }));
+
+  check('N282-15 · Đang theo dõi: dòng Meeting vi phạm của CX có HV (đầu panel)', thu(() => {
+    const x = lanRp4();
+    const cx = loadPrincipal(cxMb().find((u) => !phan(x.mid).some((r) => r.nguoi_luat === u)) ?? cxMb()[0]);
+    const ds = gv.viecTheoDoi(cx).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]).filter((y: any) => y.loai === 'meeting' && phan(x.mid).some((r) => r.id === y.refId));
+    assert(ds.length && ds.every((y: any) => y.studentId === x.sid), JSON.stringify(ds.map((y: any) => [y.refId, y.studentId])));
   }));
 
   check('N282-8 · Tốc độ: GET /y-thuc/xu-ly/:id/meeting (panel hai phần + tuyến Vi phạm) ≤ trần `TRAN_MEETING_XU_LY`', thu(() => {
