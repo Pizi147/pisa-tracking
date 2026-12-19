@@ -257,6 +257,15 @@ export async function runPrN287Tests(t: YThucTestKit) {
     conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(xaGv.userId);
     assert(!goi('NHDN').some((r) => r.id === xaGv.userId), 'người khoá không hiện');
   }));
+  await checkAsync('N287-12 · cờ toiGiao: chỉ người giao có; việc có khối giao và việc tay', () => thu(() => {
+    const id = baoPh(em());
+    giao(tvv, 'bao_ph', id, xaGv.userId);
+    gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [xaBpxl.userId] });
+    assert(dong(tvv, 'bao_ph', id).toiGiao === true, 'người giao: có cờ');
+    assert(!dong(xaBpxl, 'bao_ph', id).toiGiao, 'người theo dõi khác: không cờ');
+    const v = vh.createMgmtTask(ql, { title: 'NHDN việc giao', assigneeUserId: xaGv.userId, due: addDays(TODAY, 2) });
+    assert(dong(ql, 'van_hanh', v.id).toiGiao === true, 'việc tay: người tạo có cờ');
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);
