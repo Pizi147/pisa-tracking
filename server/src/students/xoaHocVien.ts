@@ -73,7 +73,7 @@ const BANG_KHUNG_EM = `WHEN 'viec_chot_ngay_thi' THEN 'chot_ngay_thi' WHEN 'viec
 /** GV-1: việc của em theo khoá mềm (loại, id) — người theo dõi, lịch sử giao, lịch sử hạn, bản ghi đảo giao việc. */
 const VIEC_CUA_EM = (loai: string, id: string) => `((${loai} = 'bao_ph' AND ${id} IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1 OR measure_id IN (${M}) OR bao_lai_cua IN (${M})))
       OR (${loai} = 'phoi_hop' AND ${id} IN (${X})) OR (${loai} = 'tinh_hinh' AND ${id} IN (SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ?1))
-      OR (${loai} = 'meeting' AND ${id} IN (SELECT id FROM meeting_phan WHERE phoi_hop_id IN (${X})))
+      OR (${loai} = 'meeting' AND ${id} IN (SELECT id FROM meeting_phan WHERE student_id = ?1 OR phoi_hop_id IN (${X}) OR xu_ly_id IN (${M})))
       OR (${loai} = 'sos' AND ${id} IN (${A}))   -- N91: việc chính SOS (ref = id lượt) — mô tả, lịch sử
       OR (${loai} = 'tra_lai' AND ${id} IN (SELECT id FROM vi_pham_tra_lai WHERE student_id = ?1 OR violation_id IN (${V}) OR measure_id IN (${M})))
       OR ${VIEC_KHUNG_EM(loai, id)})`;   // LPB-1
@@ -160,7 +160,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'case_signals', sql: `DELETE FROM case_signals WHERE id IN (${G})` },
   { bang: 'sos_cases', sql: `DELETE FROM sos_cases WHERE id IN (${C})` },
   /* Ý thức: vi phạm ↔ PA xử lý (Q4 — PA của em khác lỡ nối vi phạm của em: chỉ mất dòng nối) */
-  { bang: 'meeting_phan', sql: `DELETE FROM meeting_phan WHERE phoi_hop_id IN (${X})` },   // GV-1: trước sos_coordination_actions
+  { bang: 'meeting_phan', sql: `DELETE FROM meeting_phan WHERE student_id = ?1 OR phoi_hop_id IN (${X}) OR xu_ly_id IN (${M})` },   // GV-1: trước sos_coordination_actions · N282: + Meeting của lần xử lý
   { bang: 'viec_sos_cha', sql: `DELETE FROM viec_sos_cha WHERE attempt_id IN (${A})` },   // N91: trước assessment_attempts
   { bang: 'viec_xu_ly', sql: `DELETE FROM viec_xu_ly WHERE id = ?1 OR student_id = ?1` },   // BAOPH-0 (4.6)
   { bang: 'vi_pham_tra_lai', sql: `DELETE FROM vi_pham_tra_lai WHERE student_id = ?1 OR violation_id IN (${V}) OR measure_id IN (${M})` },   // TL-1: trước vi phạm / lần xử lý

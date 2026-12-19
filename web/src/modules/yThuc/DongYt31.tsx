@@ -108,7 +108,7 @@ export function OBuoc31({ tom, moRieng }: { tom: TomTuyen; /** Mở dự phòng 
           {mo ? <button type="button" className="link min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold underline decoration-1 underline-offset-[3px] max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
             : <span className="font-semibold text-[color:var(--text)]">{ten}</span>}
           {(o.laToi || o.nguoi) && <span className="whitespace-nowrap text-dim">· {o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : o.nguoi}</span>}
-          {tom.soDang > 1 && <span className="whitespace-nowrap text-xs text-faint">{t('+{n} bước', { n: tom.soDang - 1 })}</span>}
+          {tom.soDang > 1 && o.laToi && <span className="whitespace-nowrap text-xs text-faint">{t('+{n} bước', { n: tom.soDang - 1 })}</span>}
         </span>
       )}
     </span>

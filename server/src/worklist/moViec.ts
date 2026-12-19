@@ -85,7 +85,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   try {
     const v = docViecMo(p, loai, id);
     if (loai === 'meeting') {
-      return dongToiThieu(khoa, `meeting_${v.row.phan}`, { phoiHopId: v.row.phoi_hop_id, viecId: id, studentId: v.studentId, studentName: v.tenEm,
+      return dongToiThieu(khoa, `meeting_${v.row.phan}`, { ...(v.row.xu_ly_id ? { xuLyId: v.row.xu_ly_id } : { phoiHopId: v.row.phoi_hop_id }), viecId: id, studentId: v.studentId, studentName: v.tenEm,
         classCode: lopCua(v.studentId, null)?.code ?? null });
     }
     const laLop = loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'nhan_tin';

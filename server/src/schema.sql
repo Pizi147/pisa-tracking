@@ -2576,7 +2576,7 @@ CREATE TABLE IF NOT EXISTS viec_khan_dong (
 -- trang_thai: mo | xong | bo (hệ thống: GVCN đưa Meeting về Cần xử lý). branch_id = chi nhánh của em lúc tạo (lọc /my-work theo chỉ mục).
 CREATE TABLE IF NOT EXISTS meeting_phan (
   id INTEGER PRIMARY KEY,
-  phoi_hop_id INTEGER NOT NULL REFERENCES sos_coordination_actions(id),
+  phoi_hop_id INTEGER REFERENCES sos_coordination_actions(id),   -- N282: NULL = phần Meeting của lần xử lý vi phạm (xu_ly_id)
   phan TEXT NOT NULL,
   branch_id INTEGER,
   trang_thai TEXT NOT NULL DEFAULT 'mo',
@@ -2587,6 +2587,8 @@ CREATE TABLE IF NOT EXISTS meeting_phan (
   phu_trach_id INTEGER REFERENCES users(id), giao_boi INTEGER REFERENCES users(id), giao_luc TEXT,
   tao_luc TEXT NOT NULL,
   nguoi_luat INTEGER REFERENCES users(id)   -- VAI-0 (N74): người nhận theo luật, chốt MỘT người lúc sinh (`nguoiNhanTuDong`); hết hiệu lực → người gán sớm nhất khi đọc
+  , xu_ly_id INTEGER                     -- N282 (chủ SP 19/12): lần xử lý vi phạm có Meeting (discipline_measures.id; liên kết mềm). Migrate `prN282` chép y.
+  , student_id INTEGER                   -- N282: HV (SOS: = sos_coordination_actions.student_id)
 );
 CREATE INDEX IF NOT EXISTS idx_meeting_phan_luat ON meeting_phan(nguoi_luat) WHERE trang_thai = 'mo' AND nguoi_luat IS NOT NULL;
 -- VAI-0 (N77, chủ SP 26/11): CVXL tự nhận lớp để xếp lịch — mọi việc BPXL tự sinh của lớp về người này. Một lớp một người. Migrate `prVaiMoi` chép y.
@@ -2687,6 +2689,8 @@ CREATE INDEX IF NOT EXISTS idx_viec_xet_lai_giao ON viec_xet_lai(phu_trach_id) W
 CREATE INDEX IF NOT EXISTS idx_viec_xep_lich_mt_giao ON viec_xep_lich_mt(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_ban_giao_mon_giao ON viec_ban_giao_mon(phu_trach_id) WHERE phu_trach_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_meeting_phan ON meeting_phan(phoi_hop_id, phan);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_meeting_xu_ly ON meeting_phan(xu_ly_id, phan) WHERE xu_ly_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_meeting_phan_hv ON meeting_phan(student_id);
 CREATE INDEX IF NOT EXISTS idx_meeting_phan_mo ON meeting_phan(branch_id) WHERE trang_thai = 'mo';
 -- Việc giao cho tôi (/my-work, một câu UNION ALL): chỉ mục một phần — dòng theo luật (NULL) không vào chỉ mục, câu cũ không đổi kế hoạch.
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_giao ON viec_bao_ph(phu_trach_id) WHERE phu_trach_id IS NOT NULL;

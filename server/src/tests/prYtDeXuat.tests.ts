@@ -55,15 +55,16 @@ export async function runPrYtDeXuatTests(t: YThucTestKit) {
     assert(hang("SELECT 1 FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?", a.id).length === 0, 'tệp nháp cũ gỡ');
   }));
 
-  await checkAsync('DX-2 · N278 ② (PR-70): QL duyệt Meeting → GVCN tin "Để biết" (không hạn, không việc Đã thực hiện), không tin chung "Đã duyệt"; CX "Để biết"', () => thu(() => {
+  await checkAsync('DX-2 · N278 ② (PR-70): QL duyệt Meeting → GVCN tin "Để biết" (không hạn, không việc Đã thực hiện), không tin chung "Đã duyệt"; CX theo dõi việc Meeting (N282)', () => thu(() => {
     const sid = moiEm(); const mid = gui(sid, 'meeting_cx');
     const yid = theYc(mid);
     yc.duyetYeuCau(ql, yid);
     const g = tin(gvcn.userId, mid).find((n) => n.dedup_key === `yt-da-duyet:${mid}`);
     assert(g && !g.han && !/yt_thuc_hien/.test(g.duong ?? '') && nhomThongBao(g) === 'de-biet', JSON.stringify(g));
     assert(!(thongBaoCua(gvcn.userId) as any[]).some((n) => n.dedup_key === `duyet_ket_qua:${yid}`), 'không có tin chung Đã duyệt');
-    const c = tin(cx.userId, mid);
-    assert(c.length === 1 && /Meeting CX\/GĐCN/.test(c[0].title) && nhomThongBao(c[0]) === 'de-biet', JSON.stringify(c));
+    /* PR-78 (N282): CX không còn tin "Để biết" — CX theo dõi việc Meeting (Xếp lịch họp + Kết quả meeting). */
+    assert(tin(cx.userId, mid).length === 0, 'CX không còn tin Để biết');
+    assert(hang(`SELECT 1 FROM viec_theo_doi t JOIN meeting_phan mp ON mp.id = t.ref_id WHERE t.loai = 'meeting' AND mp.xu_ly_id = ? AND t.user_id = ?`, mid, cx.userId).length === 2, 'CX theo dõi 2 phần Meeting');
   }));
 
   await checkAsync('DX-3 · QL duyệt WL 3: GVCN có tin Để biết, CX không được báo', () => thu(() => {

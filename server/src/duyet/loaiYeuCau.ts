@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, BAC_CO_MEETING, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -38,7 +38,7 @@ import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
-import { dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
+import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
@@ -117,6 +117,8 @@ export type DinhNghiaLoai = {
      * Hoàn tác của một thẻ. `yc` là thẻ hiện tại (đã quyết, có `xu_ly_luc`), `g` là bản ghi đảo.
      */
     chan?: (conn: any, yc: YeuCauRow & { xu_ly_luc?: string | null }, g: BanGhiDao) => string | null;
+    /** N282: ngay sau khi Huỷ quyết định đảo xong (cùng giao dịch; `yc` là thẻ TRƯỚC khi huỷ) — phần nguồn không chụp. */
+    sau?: (p: Principal, yc: YeuCauRow) => void;
   };
   /**
    * OV-7a: NGƯỜI GỬI sửa / rút thẻ còn chờ (loại trong `LOAI_NGUOI_XIN_SUA`) — chạy TRONG tx của hộp. `khiSua` kiểm như lúc gửi và trả phần thẻ mới;
@@ -584,7 +586,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'attachments', dk: `owner_type = 'discipline_measure' AND owner_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?)`, args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'violations', dk: 'id IN (SELECT violation_id FROM measure_violations WHERE measure_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?))', args: [yc.doi_tuong_id], k: 'sua' },
         /* GV-1: người theo dõi mặc định của việc Trao đổi với PH vừa sinh — Hoàn tác gỡ cùng. */
-        { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE measure_id = ?)`, args: [yc.doi_tuong_id], k: 'them' }],
+        { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE measure_id = ?)`, args: [yc.doi_tuong_id], k: 'them' },
+        /* N282: phần Meeting của chính lần này không chụp (người khác ghi tiếp được mà vẫn huỷ quyết định được) — `sau` gỡ / đóng; đổi bậc: phần của lần cũ về như trước. */
+        { bang: 'meeting_phan', dk: 'xu_ly_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'viec_giao_lan', dk: `loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = (SELECT thay_cho FROM discipline_measures WHERE id = ?))`, args: [yc.doi_tuong_id], k: 'them' }],
       tuChoi: (yc) => [
         { bang: 'discipline_measures', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'viec_bao_ph', dk: 'measure_id = ?', args: [yc.doi_tuong_id], k: 'sua' },
@@ -595,9 +600,11 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       ],
       /* Sau Từ chối, GVCN xác nhận / gửi lần xử lý MỚI cho chính các vi phạm đó (dòng violations không đổi) → đảo sẽ để hai lần xử lý sống, thang bậc
          tính hai lần → chặn khi vi phạm của lần này đã nằm trong lần xử lý khác tạo sau (id lớn hơn), còn hiệu lực. */
+      sau: (p, yc) => { if (yc.trang_thai === 'duyet') dongMeetingHuyDuyet(yc.doi_tuong_id, p.userId); },
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
-        `SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.measure_id = ? LIMIT 1`).get(yc.doi_tuong_id)
-        ? 'TVV đã ghi kết quả báo PH của lần xử lý này — không huỷ quyết định được. Muốn đổi: Thu hồi ở tab Ý thức của HV.'
+        `SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.measure_id = ?1
+         UNION ALL SELECT 1 FROM meeting_phan WHERE xu_ly_id = ?1 AND phan = 'ket_qua' AND trang_thai = 'xong' LIMIT 1`).get(yc.doi_tuong_id)   // N282: Meeting đã có kết quả
+        ? 'Đã có kết quả báo PH hoặc kết quả Meeting của lần xử lý này — không huỷ quyết định được. Muốn đổi: Thu hồi ở tab Ý thức của HV.'
         : yc.trang_thai === 'tu_choi' && conn.prepare(
         `SELECT 1 FROM measure_violations mv JOIN measure_violations k ON k.violation_id = mv.violation_id AND k.measure_id > mv.measure_id
            JOIN discipline_measures m ON m.id = k.measure_id WHERE mv.measure_id = ? AND m.status NOT IN ('tu_choi', 'thu_hoi') LIMIT 1`).get(yc.doi_tuong_id)
@@ -634,7 +641,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
         ],
-        neuDuyet: d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới.` : `Xử lý xong ngay · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
+        neuDuyet: `${d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') ? ' · BPXL xếp lịch họp · GĐCN/CX ghi kết quả họp' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
       };

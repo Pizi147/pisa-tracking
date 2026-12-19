@@ -281,7 +281,7 @@ export async function runPrN91Tests(t: any) {
     assert(!lh.some((x: any) => x.them?.lichHop && x.viec?.loai === 'phoi_hop'), 'bước GVCN không mang Lịch họp');
     /* S11 web: Lịch họp đã là trường riêng → nội dung bước không lặp dòng "**Họp …**" cùng ngày giờ (chỉ còn ghi chú). */
     const nx = lh.find((x: any) => x.khoa.endsWith(':xep_lich'));
-    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp 2026-12-04 18:00**')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
+    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp ')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
     assert(nx.nhanNd === 'ghi_chu', `nhãn Xếp lịch: ${nx.nhanNd}`);   // L14 (mockup c1)
     /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
     let n = 0;
@@ -296,6 +296,8 @@ export async function runPrN91Tests(t: any) {
     const r = d.longViecConSos(ds);
     assert(JSON.stringify(r.map((x: any) => x.key)) === JSON.stringify(['sos_cha:11', 'vi_pham:1']), `dòng: ${JSON.stringify(r.map((x: any) => x.key))}`);
     assert(r[0].con.length === 3 && d.donViDem(r).length === 2, `con ${r[0].con.length} · đếm ${d.donViDem(r).length}`);
+    const vp = d.longViecConSos([...ds, v('meeting_ket_qua:8', { xuLyId: 60 })]);   // PR-78 (N282): Meeting của vi phạm không phải việc con SOS
+    assert(vp.some((x: any) => x.key === 'meeting_ket_qua:8') && vp[0].con.length === 3, `Meeting vi phạm đứng riêng: ${JSON.stringify(vp.map((x: any) => x.key))}`);
     const le = d.longViecConSos(ds.slice(1));
     assert(le.length === 4, 'không dòng SOS (vd BPXL "Của tôi") → việc đứng riêng');
   });

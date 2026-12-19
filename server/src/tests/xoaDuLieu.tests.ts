@@ -297,7 +297,7 @@ export async function runXoaDuLieuTests(t: YThucTestKit) {
     const bp1 = ins(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, bo_boi, tao_luc) VALUES (?,?, 'Report 1', ?, ?, ?)`, m1, sid, TODAY, U, now);
     ins(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?)`, bp1, TODAY, U, now);
     const x1 = ins(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, created_at) VALUES (?,?, 'parent_call', ?)`, a1, sid, now);
-    ins(`INSERT INTO meeting_phan (phoi_hop_id, phan, tao_luc, xong_boi, nhap_ho_boi, phu_trach_id, giao_boi) VALUES (?, 'ket_qua', ?, ?, ?, ?, ?)`, x1, now, U, U, U, U);   // GV-1
+    ins(`INSERT INTO meeting_phan (phoi_hop_id, phan, tao_luc, xong_boi, nhap_ho_boi, phu_trach_id, giao_boi, student_id) VALUES (?, 'ket_qua', ?, ?, ?, ?, ?, ?)`, x1, now, U, U, U, U, sid);   // GV-1
     conn.prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon, xong_luc, xong_boi) VALUES (?, ?, ?, ?)`).run(a1, TODAY, now, U);   // N91: việc chính SOS (người Hoàn thành U — dấu vết)
     /* TL-1: trả lại một vi phạm + cả lần xử lý (người trả / nhận / xử lý / giao = U — dấu vết) */
     ins(`INSERT INTO vi_pham_tra_lai (student_id, violation_id, ly_do, nguoi_tra, tra_luc, han, nguoi_nhan, trang_thai, xong_boi, phu_trach_id, giao_boi) VALUES (?,?, 'Thử trả lại', ?, ?, ?, ?, 'xong', ?, ?, ?)`, sid, v1, U, now, TODAY, U, U, U, U);

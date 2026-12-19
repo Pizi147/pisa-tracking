@@ -3028,6 +3028,13 @@ api.get('/phoi-hop-sos/:id/meeting', requireAuth, wrap((req) => {
   const p = principalOf(req);
   return { ...giaoViecSvc.xemMeeting(p, pInt(req, 'id')), tuyen: tuyenSvc.tuyenCuaViec(p, 'phoi_hop', pInt(req, 'id')) };   // TUYEN-0
 }));
+/* N282: Meeting của lần xử lý vi phạm (RP4 + Meeting · Ngoài thang Meeting CX) — cùng panel, tuyến Vi phạm của lần. */
+api.get('/y-thuc/xu-ly/:id/meeting', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  const p = principalOf(req);
+  const m = giaoViecSvc.xemMeeting(p, pInt(req, 'id'), 'xu_ly_id');
+  return { ...m, tuyen: tuyenSvc.tuyenCuaViec(p, 'meeting', m.phan[0].id) };
+}));
 
 /*
  * GV-1 (N58, chủ SP 20/11): GIAO VIỆC LIÊN PHÒNG BAN — `:loai` = bao_ph | phoi_hop | tinh_hinh | meeting, `:id` = id dòng việc. Quyền kiểm trong `giaoViec.ts`:

@@ -164,7 +164,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const dongYt = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) === 'y-thuc'), moCaDong)
     .filter((x) => laVaoViec(x) || !!x.con?.some(laVaoViec));
   const baoPhTh = new Set(d.tinhHinh.flatMap((x) => (x.baoPh ? [x.baoPh.id] : [])));
-  const laTh = (w: WorkItem) => NHOM_TINH_HINH.has(w.group) || (w.group === 'bao_ph_yt' && baoPhTh.has(Number(/^bao-ph:(\d+)$/.exec(w.key)?.[1])));
+  /* N282: Meeting của lần xử lý vi phạm (`xuLyId`) thuộc tab Vi phạm, không phải Tình hình học tập. */
+  const laTh = (w: WorkItem) => (NHOM_TINH_HINH.has(w.group) && !w.xuLyId) || (w.group === 'bao_ph_yt' && baoPhTh.has(Number(/^bao-ph:(\d+)$/.exec(w.key)?.[1])));
   const dongTh = dongYt.filter((x) => laTh(x.con?.[0] ?? x));
   const dongVp = dongYt.filter((x) => !laTh(x.con?.[0] ?? x));
   const la = (ds: readonly WorkItem[]) => ds.flatMap((x) => (x.con?.length ? x.con : [x]));

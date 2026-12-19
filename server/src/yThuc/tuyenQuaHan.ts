@@ -108,7 +108,8 @@ function vaoThungRac(m: any, cn: number): void {
   const ids = (sql: string, ...a: unknown[]) => JSON.stringify((db().prepare(sql).all(...a) as any[]).map((x) => x.id as number));
   const bp = ids('SELECT id FROM viec_bao_ph WHERE measure_id = ? OR bao_lai_cua = ?', m.id, m.id);
   const tl = ids('SELECT id FROM vi_pham_tra_lai WHERE measure_id = ?', m.id);
-  for (const [loai, ds, bang] of [['bao_ph', bp, 'viec_bao_ph'], ['tra_lai', tl, 'vi_pham_tra_lai']] as const) {
+  const mp = ids('SELECT id FROM meeting_phan WHERE xu_ly_id = ?', m.id);   // N282: phần Meeting của lần
+  for (const [loai, ds, bang] of [['bao_ph', bp, 'viec_bao_ph'], ['tra_lai', tl, 'vi_pham_tra_lai'], ['meeting', mp, 'meeting_phan']] as const) {
     for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_binh_luan', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
       chup.chay(`DELETE FROM ${b} WHERE loai = '${loai}' AND ${cot} IN (${DS_JSON})`, ds);
     }
@@ -118,6 +119,7 @@ function vaoThungRac(m: any, cn: number): void {
   chup.chay(XOA_TIN_BAO_PH_MOI, bp);   // bộ lọc chuông chỉ ẩn tin khi dòng việc còn ('bo') — mất dòng thì tin hiện lại; trước câu xoá việc: khôi phục trả tin SAU việc, theo id mới
   chup.chay(`DELETE FROM viec_bao_ph WHERE id IN (${DS_JSON})`, bp);
   chup.chay(`DELETE FROM vi_pham_tra_lai WHERE id IN (${DS_JSON})`, tl);
+  chup.chay(`DELETE FROM meeting_phan WHERE id IN (${DS_JSON})`, mp);
   chup.chay(`DELETE FROM yeu_cau_duyet WHERE doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, m.id);
   chup.chupXoa('attachments', `owner_type = 'discipline_measure' AND owner_id = ?`, m.id);
   purgeAttachmentsOf('discipline_measure', m.id, null, chup.tep);

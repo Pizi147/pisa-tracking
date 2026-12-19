@@ -3047,7 +3047,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
 .tb.nay .tb-dau::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .tb.nay.xong .tb-dau { background: rgb(var(--ok-rgb)); border-color: rgb(var(--ok-rgb)); box-shadow: 0 0 0 3px rgb(var(--ok-bg-rgb)); }
 .tb.nay.xong .tb-dau svg { stroke: var(--bg); }
-.tb.nay.xong .tb-dau::after { display: none; }
+.tb.nay:is(.xong, .bo, .tam) .tb-dau::after { display: none; }
 .tb.nay .tb-ten { font-weight: 700; }
 .tb.nay .tb-ct { color: var(--text); font-weight: 600; }
 .chip-nay { display: inline-flex; align-items: center; height: 20px; margin-left: 8px; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; vertical-align: 1px; }

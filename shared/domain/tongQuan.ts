@@ -257,13 +257,14 @@ export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: un
   ?? TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
 
 /** Mã mục của một việc (`MUC_CV`) — MỘT nguồn cho mục, nhóm (`tabCuaViec`) và gộp dòng (`khoaGopCua`). */
-export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown }): MaMuc {
+export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; xuLyId?: number }): MaMuc {
   /* VH-1b (N62): việc tay nằm trong mục của hạng mục (khoá cũ đổi sang mục mới). */
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return chuanHangMuc(it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
   if (it.group === 'score') return it.kind === 'progress' || it.kind === 'final' ? 'pf' : it.kind === 'checkpoint' ? 'cp' : 'mock';
   if (it.key.startsWith('lich-su:')) return 'mt-cu';   // C8: Nhập điểm MT cũ — Chấm bài › MT cũ
   if (it.group === 'bao_ph_yt' && it.nhomChuyenLop) return 'chuyen-lop';   // B6: Trao đổi với PH · Chuyển lớp
+  if (it.xuLyId && it.group.startsWith('meeting_')) return 'vi-pham';   // N282: Meeting của lần xử lý vi phạm — không nằm dưới "Phối hợp SOS"
   return MUC_CUA_LOAI[it.group] ?? 'khac';
 }
 

@@ -10479,6 +10479,9 @@ const { runPrN278yTests } = bocTep('prN278y', await import('./prN278y.tests.ts')
 await runPrN278yTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 const { runPrN278zTests } = bocTep('prN278z', await import('./prN278z.tests.ts'));
 await runPrN278zTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-78 (N282): vi phạm có Meeting sinh Xếp lịch họp + Kết quả meeting · tuyến · Thu hồi / Hoàn tác · migrate. */
+const { runPrN282Tests } = bocTep('prN282', await import('./prN282.tests.ts'));
+await runPrN282Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

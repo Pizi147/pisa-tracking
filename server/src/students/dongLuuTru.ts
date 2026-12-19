@@ -12,6 +12,7 @@ import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../
 import { boCaseTamVaoThungRac } from '../cases/cases.ts';
 import { docMucRac, khoiPhucMuc } from '../platform/thungRac.ts';
 import { notifyLo } from '../platform/audit.ts';
+import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
 /** N276 · N273 (Việc để sau PR-53): chuông GV giữ Case khi Case vào Thùng rác lúc HV Tạm dừng — khoá theo mục Thùng rác; khôi phục gỡ tin chưa đọc. */
@@ -46,7 +47,8 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
     entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_RAC(thungRac[i]), duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
   const phoiHop = idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
-  const meeting = phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : [];
+  const meeting = [...(phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : []),
+    ...idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND xu_ly_id IS NOT NULL AND student_id = ?`, studentId)];   // N282: Meeting của lần xử lý vi phạm
   const baoPh = idCua(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
   const tinhHinh = idCua(`SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
   const traLai = idCua(`SELECT id FROM vi_pham_tra_lai WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
@@ -94,6 +96,21 @@ export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number
   return ve;
 }
 
+/**
+ * Phần Meeting hệ thống đóng (Lưu trữ · quá hạn 30 ngày) → mở lại; trả số phần đã mở. N282: phần của lần xử lý vi phạm không còn hiệu lực (thu hồi trong lúc đóng) giữ
+ * "Đã bỏ" và ghi dấu `system_thu_hoi` để Khôi phục / Hoàn tác thu hồi còn mở lại được (`moLaiViecTheoXuLy`).
+ */
+export function moLaiMeetingDaDong(ids: readonly number[]): number {
+  if (!ids.length) return 0;
+  const json = JSON.stringify(ids);
+  db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'meeting', mp.id, 'he_thong_bo', 'system_thu_hoi', 'Lần xử lý đã thu hồi', NULL, ?2
+      FROM meeting_phan mp JOIN discipline_measures m ON m.id = mp.xu_ly_id WHERE mp.id IN (SELECT value FROM json_each(?1)) AND mp.trang_thai = 'bo' AND m.status = 'thu_hoi'`).run(json, nowIso());
+  const n = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE id IN (SELECT value FROM json_each(?)) AND trang_thai = 'bo'
+      AND (xu_ly_id IS NULL OR EXISTS (SELECT 1 FROM discipline_measures m WHERE m.id = meeting_phan.xu_ly_id AND m.status IN ('done', 'da_duyet')))`).run(json).changes;
+  sauMoLaiHopViPham(ids);
+  return n;
+}
+
 /** Hoàn tác: trả đúng các dòng lần đóng đó — chỉ dòng còn mang dấu hệ thống (người đã sửa sau thì giữ). */
 export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d: Partial<DongLuuTru> | null | undefined, lyDo = 'Hoàn tác Tạm dừng'): void {
   if (!d) return;
@@ -102,7 +119,7 @@ export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d
   if (d.case?.length || d.tinHieu?.length) moLaiCaseHeThongDong({ actorUserId, studentId, reason: d.lyDoCase ?? 'luu_tru', chup: d.case ?? [], tinHieu: d.tinHieu ?? [], lyDo });
   capNhat(d.phoiHop ?? [], (ph) => `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
     WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = '${MA}'`, luc);
-  capNhat(d.meeting ?? [], (ph) => `UPDATE meeting_phan SET trang_thai = 'mo' WHERE id IN (${ph}) AND trang_thai = 'bo'`);
+  moLaiMeetingDaDong(d.meeting ?? []);
   capNhat(d.baoPh ?? [], (ph) => `UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'bo' AND bo_ly_do = '${MA}'`);
   capNhat(d.tinhHinh ?? [], (ph) => `UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo', rut_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND rut_boi IS NULL`);
   capNhat(d.traLai ?? [], (ph) => `UPDATE vi_pham_tra_lai SET trang_thai = 'mo', xong_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND xong_boi IS NULL`);

@@ -253,9 +253,9 @@ export function tachViec(it: { tieuDe: string; actionLabel: string; group: strin
 
 /** YT-3 (N91 một mô hình): dòng việc chính "SOS · {HV}" (`sos_cha:{lượt}`). */
 export const laChaSos = (it: { key?: unknown }): boolean => String(it.key ?? '').startsWith('sos_cha:');
-type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null; chaSos?: number; ten?: string; tieuDe: string; con?: unknown; studentId?: number | null; phoiHopId?: number | null };
+type ViecSos = { key: string; ownerId: number | null; attemptId?: number | null; chaSos?: number; ten?: string; tieuDe: string; con?: unknown; studentId?: number | null; phoiHopId?: number | null; /** N282 */ xuLyId?: number | null };
 /** N139: việc con SOS của người KHÁC người giữ việc chính (phần Meeting, việc TVV phối hợp, việc con đã giao) — gộp vào dòng SOS của HV khi dòng đó có trong danh sách ("Tất cả" / "Của GV"). */
-const laConSosNguoiKhac = (x: ViecSos): boolean => x.key.startsWith('meeting_') || x.key.startsWith('phoi_hop_viec:') || x.phoiHopId != null;
+const laConSosNguoiKhac = (x: ViecSos): boolean => (x.key.startsWith('meeting_') && x.xuLyId == null) || x.key.startsWith('phoi_hop_viec:') || x.phoiHopId != null;
 /**
  * YT-3 (N91): lồng việc con Phối hợp SOS (`phoi_hop_viec:` có `chaSos` = lượt) vào dòng việc chính `sos_cha:{lượt}` CÙNG người giữ — `con` của dòng (đếm theo việc con —
  * `donViDem`, không nhân đôi). Không thấy việc chính (đã Hoàn thành tay, khác người giữ) → việc con đứng riêng. Dòng việc chính là BẢN SAO (danh sách phẳng giữ nguyên).
