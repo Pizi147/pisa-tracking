@@ -169,6 +169,12 @@ export async function runPrN287Tests(t: YThucTestKit) {
         ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
         return mot("SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'", aid).id;
       }
+      case 'meeting_vi_pham': {   // N282: họp của lần xử lý vi phạm (Report 4 + Meeting) — không có dòng phối hợp
+        const sid = em(); const vid = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
+        xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' }); xoaNho();
+        const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' });
+        return mot("SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = 'xep_lich'", m.id).id;
+      }
       case 'tinh_hinh': return th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [em()], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
       case 'tra_lai': {
         const sid = em(); baoPh(sid);
@@ -546,9 +552,10 @@ export async function runPrN287Tests(t: YThucTestKit) {
     }
     assert(!thieu.length, `thiếu: ${thieu.join(' | ')}`);
   }));
-  for (const loai of gv.LOAI_GIAO as string[]) {
-    await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
-      const id = viecMo(loai)!; const thieu: string[] = [];
+  for (const kieu of [...gv.LOAI_GIAO as string[], 'meeting_vi_pham']) {
+    const loai = kieu === 'meeting_vi_pham' ? 'meeting' : kieu;
+    await checkAsync(`N287-17 · ${kieu}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(async () => {
+      const id = viecMo(kieu)!; const thieu: string[] = [];
       assert(id, 'chưa có việc mở để thử — dựng thêm, không bỏ qua');
       xoaNho();
       gv.doiPhuTrach(P.admin, loai, id, { userId: xaGv.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });
@@ -562,6 +569,14 @@ export async function runPrN287Tests(t: YThucTestKit) {
       const tin = mot(`SELECT duong AS x FROM notifications WHERE user_id = ? AND dedup_key LIKE ? ORDER BY id DESC LIMIT 1`, xaGv.userId, `gv:${loai}:${id}:giao:%`)?.x;
       assert(tin === (loai === 'meeting' ? `/cong-viec?theo-doi=meeting:${id}` : `/cong-viec?viec=${keys[0].key}`), `link tin: ${tin} ≠ khoá dòng ${keys[0].key}`);
       xoaNho(); assert(moViecTheoKhoa(xaGv, keys[0].key), 'mở theo khoá');
+      if (kieu === 'meeting_vi_pham') {   // panel mở theo LẦN XỬ LÝ, tuyến Vi phạm: người được giao đọc được; người không liên quan thì không
+        const tuyen: any = await import('../yThuc/tuyen.ts'); const mid = mot('SELECT xu_ly_id AS x FROM meeting_phan WHERE id = ?', id).x;
+        xoaNho(); assert(gv.xemMeeting(xaGv, mid, 'xu_ly_id').phan.some((g: any) => g.meeting?.xuLyId === mid), 'mở panel Meeting theo lần xử lý');
+        xoaNho(); assert(tuyen.tuyenCuaViec(xaGv, 'meeting', id)?.buoc.some((b: any) => b.viec?.loai === 'meeting' && b.viec.id === id && b.laToi && !b.khongQuyen), 'tuyến Vi phạm có bước của mình');
+        assert(await ma(() => { xoaNho(); return gv.xemMeeting(xaTvv, mid, 'xu_ly_id'); }) === 403, 'người chi nhánh khác không được giao: 403');
+        xoaNho(); gv.hoanTacGiao(P.admin, 'meeting', id); xoaNho();
+        assert(mot('SELECT phu_trach_id AS x FROM meeting_phan WHERE id = ?', id).x === null && await ma(() => gv.xemGiaoViec(xaGv, 'meeting', id)) === 403, 'Hoàn tác giao: về người theo luật, hết quyền đọc');
+      }
       for (const n of nguoiKhac) {   // mọi vai, không riêng GV
         xoaNho();
         gv.doiPhuTrach(P.admin, loai, id, { userId: n.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });

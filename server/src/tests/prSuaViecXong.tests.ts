@@ -132,12 +132,12 @@ export async function runPrSuaViecXongTests(t: YThucTestKit) {
     const r = vx.daXongCua(P.admin, { khoa: `sos_cha:${a}` });
     assert(r.ds.length === 1 && r.ds[0].group === 'phoi_hop_sos' && r.ds[0].attemptId === a && r.ds[0].xong === TODAY, `việc chính đã xong: ${JSON.stringify(r.ds)}`);
     assert(vx.daXongCua(P.admin, { khoa: 'sos_cha:999999999' }).ds.length === 0, '`khoa` lạ vẫn trả việc');
-    /* Meeting đã xong mang phoiHopId → panel Meeting tại chỗ (không sang hồ sơ HV). */
-    const mp = get(`SELECT id, phan, phoi_hop_id FROM meeting_phan ORDER BY id LIMIT 1`);
+    /* Meeting đã xong mang phoiHopId (SOS) / xuLyId (vi phạm, N282) → panel Meeting tại chỗ (không sang hồ sơ HV). */
+    const mp = get(`SELECT id, phan, phoi_hop_id, xu_ly_id FROM meeting_phan ORDER BY id LIMIT 1`);
     conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_luc = ?, phu_trach_id = ?, han_chon = ? WHERE id = ?`).run(`${TODAY}T03:00:00.000Z`, P.admin.userId, TODAY, mp.id);
     const khoaMp = `${mp.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${mp.id}`;
     const m = vx.daXongCua(P.admin, { khoa: khoaMp }).ds;
-    assert(m.length === 1 && m[0].phoiHopId === mp.phoi_hop_id, `Meeting đã xong thiếu phoiHopId: ${JSON.stringify(m.map((x: any) => ({ key: x.key, ph: x.phoiHopId })))}`);
+    assert(m.length === 1 && (mp.xu_ly_id ? m[0].xuLyId === mp.xu_ly_id : m[0].phoiHopId === mp.phoi_hop_id), `Meeting đã xong thiếu phoiHopId / xuLyId (N282): ${JSON.stringify(m.map((x: any) => ({ key: x.key, ph: x.phoiHopId })))}`);
   }));
 
   /* S9 PR 1 (PTA chốt 09/12): hạng mục việc chính · GĐCN theo dõi việc giao tay (L04) · Mô tả việc tay = trường `note`. */

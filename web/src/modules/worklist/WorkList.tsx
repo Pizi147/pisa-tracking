@@ -107,6 +107,8 @@ export type WorkItem = {
   nguoiTra?: string | null;
   /** GV-2: dòng Xếp lịch họp · Kết quả meeting — id hành động Meeting (panel `/phoi-hop-sos/:id/meeting`). */
   phoiHopId?: number;
+  /** N282: dòng Meeting của lần xử lý vi phạm — panel `/y-thuc/xu-ly/:id/meeting`. */
+  xuLyId?: number;
 };
 
 /** OV-13d: loại việc Ý thức mà dòng gộp theo lớp mở panel lô (`LoYThucPanel`) — `PanelViec` đọc cùng tập này. */

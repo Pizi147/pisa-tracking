@@ -33,7 +33,7 @@ const CON_VIEC = (pa: string) => `(${pa}.id IS NULL OR (${pa}.status != 'cancell
 /** Số việc mở mỗi người (đã lưu người) — MỘT câu cho cả nhóm; dòng "mở" đã chết (lượt huỷ, sau thi thật) không tính. */
 function soViecMo(ids: readonly number[]): Map<number, number> {
   const ds = JSON.stringify(ids);
-  const MP = `FROM meeting_phan mp JOIN sos_coordination_actions mx ON mx.id = mp.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = mx.attempt_id WHERE mp.trang_thai = 'mo' AND ${CON_VIEC('pa')}`;
+  const MP = `FROM meeting_phan mp LEFT JOIN sos_coordination_actions mx ON mx.id = mp.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = mx.attempt_id WHERE mp.trang_thai = 'mo' AND ${CON_VIEC('pa')}`;
   const VIEC_TVV = `FROM viec_bao_ph v LEFT JOIN sos_coordination_actions bx ON bx.id = v.phoi_hop_id LEFT JOIN assessment_attempts pa ON pa.id = bx.attempt_id WHERE v.trang_thai = 'mo' AND ${CON_VIEC('pa')}`;
   const rows = db().prepare(`SELECT nguoi, COUNT(*) AS n FROM (
       SELECT mp.phu_trach_id AS nguoi ${MP} AND mp.phu_trach_id IN (SELECT value FROM json_each(?1))

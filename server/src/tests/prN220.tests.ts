@@ -118,7 +118,7 @@ export async function runPrN220Tests(t: any) {
     assert(phoiHop.length, 'seed: lượt SOS cần việc Phối hợp');
     let meeting = all(`SELECT mp.id, mp.phan FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = ? ORDER BY mp.id`, luot);
     if (!meeting.length) {
-      conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?1, 'xep_lich', ?2, 'mo', ?3), (?1, 'ket_qua', ?2, 'mo', ?3)`).run(phoiHop[0], MB, new Date().toISOString());
+      conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, student_id) VALUES (?1, 'xep_lich', ?2, 'mo', ?3, (SELECT student_id FROM sos_coordination_actions WHERE id = ?1)), (?1, 'ket_qua', ?2, 'mo', ?3, (SELECT student_id FROM sos_coordination_actions WHERE id = ?1))`).run(phoiHop[0], MB, new Date().toISOString());
       meeting = all(`SELECT id, phan FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY id`, phoiHop[0]);
     }
     const con = taoViec({ chaLoai: 'sos', chaId: luot, assigneeUserId: x.userId }, P.admin);

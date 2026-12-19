@@ -34,8 +34,8 @@ export function xemXepLich(classId: number): XepLichLop {
 }
 
 /** Phần Xếp lịch họp đang mở theo luật (chưa chuyển tay) của em đang học lớp — chuyển theo CVXL của lớp. */
-const PHAN_CUA_LOP = `SELECT mp.id FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
-   JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' AND e.class_id = ?
+const PHAN_CUA_LOP = `SELECT mp.id FROM meeting_phan mp
+   JOIN enrollments e ON e.student_id = mp.student_id AND e.status = 'active' AND e.class_id = ?
   WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND mp.phu_trach_id IS NULL`;
 
 /** `userId` = người nhận (null = bỏ nhận) · `cu` = người đang thấy (null = chưa ai) — khác → 409. */

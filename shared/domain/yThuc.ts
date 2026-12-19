@@ -170,6 +170,8 @@ export const BAC_0_NHAN = t('Chưa có xử lý vi phạm');
 export const BAC_REPORT_TIEP = THANG.length + 1;
 /** Ngoài thang (V4-9): luôn cần QL, KHÔNG đẩy bậc (T28, M-11). WL 3 nằm ở đây từ 02/10. */
 export const NGOAI_THANG = ['wl_3', 'meeting_cx', 'suspension', 'other'] as const;
+/** N282 (chủ SP 19/12): bậc xử lý có Meeting CX/GĐCN — lần xử lý có hiệu lực sinh Xếp lịch họp + Kết quả meeting. */
+export const BAC_CO_MEETING: readonly string[] = ['report_4_meeting', 'meeting_cx'];
 export const MEASURE_KINDS = [...THANG, ...NGOAI_THANG] as const;
 /** N146 (chủ SP 06/12, sửa N117 riêng cho WL): lần xử lý WL 1 / 2 / 3 chỉ CHỐT khi có ≥ 1 tệp / liên kết hợp lệ — máy chủ kiểm, web báo tại chỗ Tệp. */
 export const laWl = (kind: string): boolean => kind === 'wl_1' || kind === 'wl_2' || kind === 'wl_3';

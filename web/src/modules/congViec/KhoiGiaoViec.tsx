@@ -66,7 +66,7 @@ export type KhoiGv = {
   /** LOI-4: máy chủ cho tạo / tick / sửa hạn việc con. */ quanViecCon?: boolean;
   /** TUYEN-0: tuyến đi cùng khối (Tình hình · Xử lý vi phạm · Đã thực hiện). */
   tuyen?: Tuyen | null;
-  meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number; coPh?: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
+  meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number | null; /** N282 */ xuLyId?: number | null; hetHieuLuc?: boolean; coPh?: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** PTA 30/11: họp đã huỷ · được Huỷ họp / Khôi phục họp (máy chủ `huyHop` / `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy?: boolean; coTheKhoiPhuc?: boolean };
   /** CV-M2 (N100, N105, N113): nút trạng thái — null = việc có luồng riêng (không nút). */
@@ -1094,6 +1094,8 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'thay') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Thay bởi {mt}', { mt: l.moi ?? '' })}`, phu: [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: l.moi ? [dich(l.moi)] : [] };
+    /* N282: phần Meeting của lần xử lý vi phạm đóng / mở lại theo lần (thu hồi · từ chối · rút · huỷ thu hồi). */
+    if (l.truong === 'he_thong_bo' || l.truong === 'he_thong_mo') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'he_thong_bo' ? t('Đã bỏ theo lần xử lý') : t('Mở lại theo lần xử lý')}`, phu: l.moi ? [dich(l.moi)] : [] };
     const kq = (() => { try { const x = JSON.parse(l.moi ?? 'null'); return x ? [x.ngayGio ? t('họp {ngay}', { ngay: ngayGioHop(x.ngayGio) }) : null, x.ketQua].filter(Boolean) as string[] : []; } catch { return []; } })();
     return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'xong' ? t('Hoàn thành') : l.truong === 'sua' ? t('Sửa kết quả') : t('Hoàn tác hoàn thành')}`, phu: kq };
   });

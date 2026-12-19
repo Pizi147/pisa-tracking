@@ -88,6 +88,7 @@ const MEM: Record<string, { id: string; bang: (d: Dong) => string | null }[]> = 
   viec_theo_doi: VIEC('ref_id'), viec_giao_lan: VIEC('ref_id'), viec_mo_ta: VIEC('ref_id'), viec_ten: VIEC('ref_id'), viec_binh_luan: VIEC('ref_id'), viec_khan: VIEC('ref_id'), viec_han_lan: VIEC('viec_id'), viec_ket_qua: VIEC('ref_id'),
   ghi_dao: [{ id: 'doi_tuong_id', bang: (d) => (d.loai === 'giao_viec' && LOAI_CUA_BANG[String(d.bang)] ? String(d.bang) : null) }],
   viec_bao_ph: [{ id: 'phoi_hop_id', bang: () => 'sos_coordination_actions' }, { id: 'tinh_hinh_id', bang: () => 'tinh_hinh_hoc_tap' }, { id: 'tra_lai_id', bang: () => 'vi_pham_tra_lai' }],
+  meeting_phan: [{ id: 'xu_ly_id', bang: () => 'discipline_measures' }],   // N282
 };
 /** Bảng đích của liên kết mềm từ `owner_type` (tệp) — dùng ở khôi phục tệp / quyền. */
 /* N244: `gv_<loai>` (ảnh Mô tả / Kết quả của việc giao) → bảng việc; `gv_sos` = việc chính SOS (id lượt). */

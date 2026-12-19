@@ -78,7 +78,7 @@ export async function runPrN219A5Tests(t: { check: any; assert: any; conn: any; 
     const l = lenSos(), l2 = lenSos2(l.cx.id);
     /* Dựng DB trước N273 c4: Meeting mới chỉ có Xếp lịch họp. */
     conn.prepare(`DELETE FROM meeting_phan WHERE phan = 'ket_qua' AND phoi_hop_id IN (?, ?)`).run(l.cx.id, l2 ?? 0);
-    const ins = (cx: number) => Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, 'ket_qua', NULL, 'mo', '2026-12-01')`).run(cx).lastInsertRowid);
+    const ins = (cx: number) => Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, student_id) VALUES (?1, 'ket_qua', NULL, 'mo', '2026-12-01', (SELECT student_id FROM sos_coordination_actions WHERE id = ?1))`).run(cx).lastInsertRowid);
     const k1 = ins(l.cx.id);
     conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'head', NULL, '2026-12-01')`).run(k1, P.admin.userId);
     const k2 = l2 ? ins(l2) : null;

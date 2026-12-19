@@ -29,11 +29,12 @@ export async function runPrQuyenDongTests(t: any) {
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
 
-  /** Đúng hai đường panel web gọi (routes `/phoi-hop-sos/:id/meeting`, `/giao-viec/:loai/:id`). */
+  /** Đúng các đường panel web gọi (routes `/phoi-hop-sos/:id/meeting` · `/y-thuc/xu-ly/:id/meeting`, `/giao-viec/:loai/:id`). */
   const moPanel = (p: any, it: any): any[] => {
     const g = gv.giaoCuaDong(it) as [string, number] | null;
     if (!g || g[0] === 'van_hanh') return [];   // Vận hành: panel việc tay (`mgmttasks`), người nhận = chính mình
     if (g[0] === 'meeting') {
+      if (it.xuLyId) { const m = gv.xemMeeting(p, it.xuLyId, 'xu_ly_id'); tuyen.tuyenCuaViec(p, 'meeting', m.phan[0].id); return m.phan; }   // N282: route `/y-thuc/xu-ly/:id/meeting`
       const m = gv.xemMeeting(p, it.phoiHopId);
       tuyen.tuyenCuaViec(p, 'phoi_hop', it.phoiHopId);
       return m.phan;
@@ -146,8 +147,8 @@ export async function runPrQuyenDongTests(t: any) {
     assert(em, 'seed thiếu HV lớp CP có lượt');
     const x = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'done', '2026-11-20')`)
       .run(em.aid, em.sid).lastInsertRowid);
-    conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat) VALUES (?, 'xep_lich', ?, 'mo', '2026-11-20', ?), (?, 'ket_qua', ?, 'mo', '2026-11-20', NULL)`)
-      .run(x, cp, bp.userId, x, cp);
+    conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat, student_id) VALUES (?1, 'xep_lich', ?2, 'mo', '2026-11-20', ?3, ?4), (?1, 'ket_qua', ?2, 'mo', '2026-11-20', NULL, ?4)`)
+      .run(x, cp, bp.userId, em.sid);
     xoaNho();
     const dong = ((myWork(bp, {}) as any).items as any[]).filter((i) => i.phoiHopId === x);
     assert(dong.length === 1 && dong[0].mine && dong[0].group === 'meeting_xep_lich', `dòng BPXL: ${JSON.stringify(dong.map((i) => [i.key, i.mine]))}`);
@@ -164,8 +165,8 @@ export async function runPrQuyenDongTests(t: any) {
     assert(em, 'seed thiếu HV có TVV + lượt');
     const x = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'done', '2026-11-20')`)
       .run(em.aid, em.sid).lastInsertRowid);
-    const id = Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat) VALUES (?, 'xep_lich', ?, 'mo', '2026-11-20', NULL)`)
-      .run(x, em.cn).lastInsertRowid);
+    const id = Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat, student_id) VALUES (?, 'xep_lich', ?, 'mo', '2026-11-20', NULL, ?)`)
+      .run(x, em.cn, em.sid).lastInsertRowid);
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'consultant')`).run(em.tvv);
     xoaNho();
     const head = gv.ql(em.cn)[0] as number;
@@ -191,9 +192,9 @@ export async function runPrQuyenDongTests(t: any) {
     assert(em, `seed thiếu HV chi nhánh ${cn} có lượt`);
     const x = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 1, 'done', '2026-11-20')`)
       .run(em.aid, em.sid).lastInsertRowid);
-    const them = conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat) VALUES (?, ?, ?, 'mo', '2026-11-20', ?)`);
-    const xep = Number(them.run(x, 'xep_lich', o.cnPhan ?? cn, o.luatXep ?? null).lastInsertRowid);
-    const kq = Number(them.run(x, 'ket_qua', o.cnPhan ?? cn, o.luatKq ?? null).lastInsertRowid);
+    const them = conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, nguoi_luat, student_id) VALUES (?, ?, ?, 'mo', '2026-11-20', ?, ?)`);
+    const xep = Number(them.run(x, 'xep_lich', o.cnPhan ?? cn, o.luatXep ?? null, em.sid).lastInsertRowid);
+    const kq = Number(them.run(x, 'ket_qua', o.cnPhan ?? cn, o.luatKq ?? null, em.sid).lastInsertRowid);
     xoaNho();
     return { x, xep, kq, sid: em.sid as number };
   };

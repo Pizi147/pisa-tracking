@@ -716,6 +716,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const { migratePrTraLai } = await import('../migrate/prTraLai.ts');
   const { migratePrTuyen0 } = await import('../migrate/prTuyen0.ts');
   const { themCotPrVaiMoi } = await import('../migrate/prVaiMoi.ts');
+  const { migratePrN282 } = await import('../migrate/prN282.ts');
   await checkAsync('AU-2111 P0-01 (B1-01) · người giao hết mọi vai (N287: còn vai ở chi nhánh khác thì vẫn là người giao) → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Trao đổi với PH · Phối hợp · đường riêng)', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid); const phId = phoiHopViec(sid);
     const cxRoi = taiKhoan('cxroi', 'manager');   // N203 (N52): Phối hợp là việc học thuật — người giao là Head (CX không giao được)
@@ -976,6 +977,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     migratePrTuyenChinh(cu, []);   // S3 D1: cột việc chính sau TEP-XU-LY
     migratePrTuyen0(cu, []);   // TUYEN-0: chỉ mục người làm bước (meeting_phan.xong_boi)
     themCotPrVaiMoi(cu, []);   // VAI-0: meeting_phan.nguoi_luat + lop_xep_lich
+    migratePrN282(cu, []);   // N282: meeting_phan dựng lại — phoi_hop_id trống được + xu_ly_id / student_id (sau VAI-0 cột)
     migratePrLpb0(cu, []);   // LPB-0: viec_bao_ph.lenh_chuyen_id / lenh_mau
     migratePrN159(cu, []);   // N159: viec_bao_ph.vi_pham_them (cột cuối, chạy sau LPB-0)
     migratePrLpb1(cu, []);   // LPB-1: bảng phụ khung việc + cột giao ban_giao_gv

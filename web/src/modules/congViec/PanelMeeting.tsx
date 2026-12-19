@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { KhoiTuyen } from '../yThuc/KhoiTuyen.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
 import { KhungPanel, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { boChuRoi } from '../../ui/khungPanelChung.ts';
 import { BoiCanh } from '../../ui/KhuonViec.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -16,7 +17,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
-import { DongTheoDoi, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, thaoTacChung, useGiaoViec, useHn, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, DongTheoDoi, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, thaoTacChung, useGiaoViec, useHn, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
@@ -26,13 +27,15 @@ import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
-export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
+export type MeetingBaPhan = { phoiHopId: number | null; xuLyId?: number | null; phan: KhoiGv[]; baoPhId: number | null;
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
   boiCanh: { sos: number | null; ngay: string | null; gvcn: string | null; ghiChu: string | null; phuHuynh: { ten: string | null; quanHe: string | null; sdt: string | null } | null };
   /** TUYEN-0: tuyến Phối hợp SOS của em × lượt (Meeting: GVCN xác nhận → Xếp lịch họp → Kết quả meeting cuối). */ tuyen?: Tuyen | null };
 /** "0903 118 260" — chỉ để đọc (N126 ⑱: số PH là chữ, không nút / link gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 export const duongMeeting = (phoiHopId: number) => `/phoi-hop-sos/${phoiHopId}/meeting`;
+/** N282: dòng Meeting → đường panel (Meeting vi phạm theo lần xử lý). */
+const duongCua = (it: WorkItem) => (it.xuLyId ? `/y-thuc/xu-ly/${it.xuLyId}/meeting` : it.phoiHopId ? duongMeeting(it.phoiHopId) : null);
 
 /** "18/09 · 15:00" từ `YYYY-MM-DD[ HH:MM]`. */
 const ngayGioDoc = (s: string, f: (d: string) => string) => `${f(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}`;
@@ -45,7 +48,7 @@ const ngayGioDoc = (s: string, f: (d: string) => string) => `${f(s.slice(0, 10))
 export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const ngayHan = useNgayHan();
   const hn = useHn();
-  const { data, error, reload } = useApi<MeetingBaPhan>(it.phoiHopId ? duongMeeting(it.phoiHopId) : null, [it.phoiHopId]);
+  const { data, error, reload } = useApi<MeetingBaPhan>(duongCua(it), [it.phoiHopId, it.xuLyId]);
   const [ban, setBan] = useState<KhoiGv[] | null>(null);
   useEffect(() => setBan(null), [data]);
   const phan = ban ?? data?.phan ?? null;
@@ -64,6 +67,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   /* TUYEN-2 (mockup v27 T6, PTA chốt): phần của mình đang mở → "Hoàn thành" là nút CHÍNH ở chân (nhất quán chân lưu); "Việc tiếp ›" phụ. */
   const [nutPhan, setNutPhan] = useState<NutPhan | null>(null);
   const toast = useToast();
+  const baoHop = useBaoHop();
   /* Lỗi cẩm nang 03/12 (#2606 lệch 6, 9 — N100 / N113): Xếp lịch họp như Kết quả meeting — MỘT nút trạng thái ở khối đầu, MỘT ô Kết quả (khung chung; chữ ô cũ
      `meeting_phan.ket_qua` máy chủ đổ vào ô này khi trống — không mất). Hoàn thành gửi kèm Ngày giờ họp đang gõ ở "phần của bạn" + chữ Kết quả khung chung. */
   const ngayGio = useRef({ ngay: '', gio: '' });
@@ -74,7 +78,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
     return api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/xong`, { ngayGio: ngay ? `${ngay}${gio ? ` ${gio}` : ''}` : null, ketQua: g.ketQua?.noiDung?.trim() || null });
   } }), []);
   /* RC09 (PR-36): nút chính khi đứng một mình ở chân (việc đã xong); chân panel tự hạ xuống nút phụ khi việc chưa xong. */
-  const nutTiep = (chinh: boolean) => (onTiep ? <button type="button" className={`btn${chinh ? ' btn-primary' : ''} min-h-[44px] sm:min-h-[36px]`} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined);
+  const nutTiep = (chinh: boolean) => (onTiep ? <button type="button" className={`btn${chinh ? ' btn-primary' : ''} min-h-[44px] sm:min-h-[36px]`} onClick={() => boChuRoi(onTiep)}>{t('Việc tiếp ›')}</button> : undefined);
   const viecTiep = nutTiep(true);
   const chan = nutPhan?.mo
     ? { huy: { nhan: t('Đóng'), onClick: onDong }, phu: nutTiep(false), trai: nutPhan.loi ? <span className="text-bad">⚠ {nutPhan.loi}</span> : undefined,
@@ -91,12 +95,13 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const htMoi = !!minh?.hoanThanh;
   const xepMinh = minh?.meeting?.phan === 'xep_lich';
   const coHuy = xepMinh && !!minh?.meeting?.coTheHuy;
-  const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp'), onChon: () => { if (minh) void huyHopNgay(minh, datPhan, reload, toast); } }]} /> } : dau;
+  const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp'), onChon: () => { if (minh) void huyHopNgay(minh, baoHop(datPhan), reload, toast); } }]} /> } : dau;
   /* N137: ghi chú của bước GVCN xác nhận (họp vì sao) vào Mô tả việc con điền sẵn — Tuyến không mở sẵn bước đó (không lặp Mô tả). */
-  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
+  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? (minh?.meeting?.xuLyId ? bc?.ghiChu : null) ?? null;   // N282: vi phạm = ghi chú lần xử lý
   /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu theo loại Meeting (`cx_meeting_student` = HV · `cx_meeting_family` = HV / PH). */
   const coPh = !!minh?.meeting?.coPh;
-  const moTaHop = [xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** sau Mock.') : t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.'))
+  const moTaHop = [minh?.meeting?.xuLyId ? (xepMinh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** về vi phạm.') : t('Họp CX/GĐCN với **HV / PH** về vi phạm — *ghi kết quả họp*.'))   // N282
+    : xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** sau Mock.') : t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.'))
     : coPh ? t('Họp CX/GĐCN với **HV / PH** sau Mock — *ghi kết quả họp*.') : t('Họp CX/GĐCN với **HV** sau Mock — *ghi kết quả họp*.'),
     lyDoHop ? `**${t('Ghi chú GVCN')}:** ${lyDoHop}` : null].filter(Boolean).join('\n');
   if (tuyen && minh) return (
@@ -135,7 +140,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {bp.g && <DongBaoPh g={bp.g} />}
         {/* PR-38c (N251 mục 10): người xem không có phần nào (Head / QL xem) vẫn thấy Tuyến của lượt — cùng dữ liệu GET panel, 0 request thêm. */}
         {tuyen && <KhoiTuyen tuyen={tuyen} anCha />}
-        <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} />
+        {it.phoiHopId ? <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} /> : toiPhan ? <BinhLuanViec loai="meeting" id={toiPhan.id} /> : null}
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
@@ -170,19 +175,24 @@ const TheTrangThai = ({ xong, chu }: { xong: boolean; chu: string }) => (
  */
 /** N168 (chủ SP 08/12): Huỷ họp như Xoá việc — huỷ NGAY (không ô lý do), thông báo "Đã huỷ họp · Hoàn tác" (= Khôi phục họp, máy chủ giữ trạng thái cũ). */
 type DatPhan = (g: KhoiGv, doiTrangThai?: boolean) => void;
+/** Huỷ / khôi phục họp: danh sách tải lại một lần, đầu panel thôi ghi "Hoàn thành {ngày}" (việc mở từ Đã hoàn thành) — cùng đường "mở lại". */
+function useBaoHop(): (dat: DatPhan) => DatPhan {
+  const baoDoi = useContext(BaoDoiViec);
+  return (dat) => (g) => { dat(g); baoDoi?.({ loai: 'meeting', id: g.id, han: g.han, moLai: true, taiLai: true }); };
+}
 async function huyHopNgay(g: KhoiGv, dat: DatPhan, reload: () => void, toast: ReturnType<typeof useToast>): Promise<void> {
   try {
-    dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/huy-hop`, { lyDo: null }), true); lamMoiGiaoViec(g.studentId); reload();
+    dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/huy-hop`, { lyDo: null })); lamMoiGiaoViec(g.studentId); reload();
     toast.hoanTac(t('Đã huỷ họp'), () => { void khoiPhucHop(g, dat, reload, toast); }, { key: `huy-hop:${g.id}` });
   } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
 }
 async function khoiPhucHop(g: KhoiGv, dat: DatPhan, reload: () => void, toast: ReturnType<typeof useToast>): Promise<void> {
-  try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`), true); lamMoiGiaoViec(g.studentId); reload(); toast.push('ok', t('Đã khôi phục họp')); }
+  try { dat(await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`)); lamMoiGiaoViec(g.studentId); reload(); toast.push('ok', t('Đã khôi phục họp')); }
   catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
 }
 /** TUYEN-2: nút Hoàn thành của phần đang mở — panel vẽ ở chân. */
 type NutPhan = { mo: boolean; dang: boolean; loi: string | null; lam: () => void };
-export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chiNgayGio }: { g: KhoiGv; /** KC-1: `doiTrangThai` = Hoàn thành / mở lại / huỷ / khôi phục họp. */ dat: (g: KhoiGv, doiTrangThai?: boolean) => void; reload: () => void;
+export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chiNgayGio }: { g: KhoiGv; /** KC-1: `doiTrangThai` = Hoàn thành / mở lại. Huỷ / khôi phục họp không phải "xong" → không báo (dòng không ✓). */ dat: (g: KhoiGv, doiTrangThai?: boolean) => void; reload: () => void;
   /** CV-2 (N97, PTA chốt XM-5): Huỷ họp ở ⋯ đầu panel — phần họp không vẽ nút riêng. */ huyNgoai?: boolean;
   /** TUYEN-2 (T6a): panel một phần — khối Phụ trách · Hạn đã ở đầu panel; đầu khối "{phần} · phần của bạn", không khung viền. */ trongPanel?: boolean;
   /** TUYEN-2 (T6, PTA chốt): báo nút Hoàn thành lên chân panel — không vẽ nút trong khối. */ baoChan?: (n: NutPhan | null) => void;
@@ -194,6 +204,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   const toast = useToast();
   const m = g.meeting!;
   const xep = m.phan === 'xep_lich';
+  const baoHop = useBaoHop();
   const [ngay, setNgay] = useState(m.ngayGio?.slice(0, 10) ?? '');
   const [gio, setGio] = useState(m.ngayGio?.slice(11, 16) ?? '');
   const [kq, setKq] = useState(m.ketQua ?? '');
@@ -247,7 +258,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   };
   const ai = m.huy ? [t('Huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : xong ? [m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
-    : m.trangThai === 'bo' ? t('Meeting đã đưa về Cần xử lý') : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
+    : m.trangThai === 'bo' ? (m.xuLyId ? (m.hetHieuLuc ? t('Lần xử lý không còn hiệu lực') : null) : t('Meeting đã đưa về Cần xử lý')) : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
   return (
     <section className={trongPanel && !chiNgayGio ? 'grid gap-3' : `grid gap-3 rounded-[10px] border ${mo ? 'p-3' : 'px-3 py-2'}`} aria-label={m.ten}
       style={trongPanel && !chiNgayGio ? undefined : { borderColor: mo ? 'var(--line-strong)' : 'var(--line)', background: xong && !mo ? 'var(--surface-2)' : 'var(--surface)' }}>
@@ -262,8 +273,8 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
         {!(trongPanel && mo && !xong) && <TheTrangThai xong={xong} chu={xong ? t('Hoàn thành') : m.huy ? t('Huỷ họp') : m.trangThai === 'bo' ? t('Đã bỏ') : t('Chưa xong')} />}
         {(!mo || xong) && ai && <span className="min-w-0 text-[13px] text-dim">{ai}{xong && xep && m.ngayGio ? <> · {t('họp')} <b className="font-semibold text-[color:var(--text)]">{ngayGioDoc(m.ngayGio, ngayHan)}</b></> : null}</span>}
         {(xep && m.coTheHuy && !huyNgoai) || m.coTheKhoiPhuc ? <span className="ml-auto flex flex-wrap gap-2">
-          {xep && m.coTheHuy && !huyNgoai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void huyHopNgay(g, dat, reload, toast)}>{t('Huỷ họp')}</button>}
-          {m.coTheKhoiPhuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void khoiPhucHop(g, dat, reload, toast)}>{t('Khôi phục họp')}</button>}
+          {xep && m.coTheHuy && !huyNgoai && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void huyHopNgay(g, baoHop(dat), reload, toast)}>{t('Huỷ họp')}</button>}
+          {m.coTheKhoiPhuc && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => void khoiPhucHop(g, baoHop(dat), reload, toast)}>{t('Khôi phục họp')}</button>}
         </span> : null}
       </div>
       {xong && !mo && m.ketQua && !chiNgayGio && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={m.ketQua} /></div>}

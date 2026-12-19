@@ -13,6 +13,7 @@ import { addDays, nowIso } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { SYSTEM_CLOSE_REASON_LABEL, NGAY_QUA_HAN_BO } from '../../../shared/domain/index.ts';
+import { moLaiMeetingDaDong } from '../students/dongLuuTru.ts';
 import { viecCuaKhoa } from './quaHan.ts';
 
 export type LyDoQuaHan = 'qua_han_30' | 'don_qua_han';
@@ -150,7 +151,7 @@ export function moLaiQuaHan30(auditId: number, actorUserId: number | null): { mo
     chay(c.phoiHop, (ph) => `UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
       WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = '${ma}'`, luc);
     chay(c.tinhHinh, (ph) => `UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo', rut_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND rut_boi IS NULL`);
-    chay(c.meeting, (ph) => `UPDATE meeting_phan SET trang_thai = 'mo' WHERE id IN (${ph}) AND trang_thai = 'bo'`);
+    n += moLaiMeetingDaDong(c.meeting);
     chay(c.traLai, (ph) => `UPDATE vi_pham_tra_lai SET trang_thai = 'mo', xong_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'rut' AND xong_boi IS NULL`);
     chay(c.nhanTin, (ph) => `UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'xong' AND xong_boi IS NULL`);
     theoLo(c.nhanTin, (lo, ph) => { db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND noi_dung = ? AND ref_id IN (${ph})`).run(lyDo, ...lo); });

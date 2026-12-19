@@ -887,6 +887,7 @@ export function huyQuyetDinh(p: Principal, id: number) {
         if (chan) throw conflict(chan);
         daoLai(conn, r, p.userId);   // dòng nào đã khác → 409 nói rõ bảng, không đảo gì
       }
+      def.dao?.sau?.(p, yc);
       xoaNho();   // trạng thái Ý thức / Case nhớ trong request đã cũ
     }
     /* Chuông kết quả cũ đổi khoá (giữ làm lịch sử) — quyết lại vẫn báo được người gửi. */

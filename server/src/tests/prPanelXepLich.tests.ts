@@ -14,7 +14,7 @@ export async function runPrPanelXepLichTests(t: any) {
   buildYtDemo(conn);   // Lead BPXL (toàn hệ thống) — bộ demo `npm run seed`
   xoaNho();
   const lead = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' AND ur.branch_id IS NULL AND ur.status = 'active' LIMIT 1`).get() as any).id as number;
-  const it = (myWork(loadPrincipal(lead), { nguoi: 'tat-ca', tachCuaToi: true }).dong ?? []).find((x: any) => x.group === 'meeting_xep_lich' && !x.mine) as any;
+  const it = (myWork(loadPrincipal(lead), { nguoi: 'tat-ca', tachCuaToi: true }).dong ?? []).find((x: any) => x.group === 'meeting_xep_lich' && !x.mine && x.phoiHopId) as any;   // N282: Meeting vi phạm (xuLyId) không có phoiHopId
 
   check('PXL-1 · Lead BPXL mở Xếp lịch họp của BPXL khác → có khung tuyến (panel cùng form với BPXL giữ việc), có bước Xếp lịch họp', () => {
     assert(it?.phoiHopId, 'bộ demo cần Xếp lịch họp của BPXL khác');
