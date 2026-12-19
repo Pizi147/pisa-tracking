@@ -639,7 +639,7 @@ export function lichHopCua(phoiHopId: number | null | undefined): LichHop | null
  */
 export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}): ViecBaoPhView | null {
   const v = loadViec(id);
-  if (!(v.trang_thai === 'xong' && laNguoiLucXong(p.userId, `bao-ph:${id}`))) requireGhi(p, v);   // XM-2 N142: người lúc xong
+  if (!(v.trang_thai === 'xong' && laNguoiLucXong(p.userId, `bao-ph:${id}`, 'bao_ph'))) requireGhi(p, v);   // XM-2 N142: người lúc xong
   if (v.trang_thai === 'mo') return o.traVe === false ? null : xemViecBaoPh(p, id);
   if (v.trang_thai !== 'xong') throw conflict('Việc đã bỏ — dùng Khôi phục.');
   tx(() => {

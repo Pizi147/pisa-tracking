@@ -960,7 +960,7 @@ export function chiGhiNhan(p: Principal, studentId: number): { ok: true; ids: nu
 
 /** Hoàn tác "Chỉ ghi nhận" (60 giây, như "Không xử lý"): lần ghi nhận gần nhất của CHÍNH người này cho em → bỏ dấu, việc về như cũ (hạn cũ). */
 export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids: number[] } {
-  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId), 'xu_ly');
+  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, () => (duocGiaoViPham(p, studentId) ? p.userId : null), 'xu_ly');   // N287: việc vừa xong vẫn là của người được giao
   const tu = new Date(Date.now() - HOAN_TAC_KHONG_XU_LY_MS).toISOString();
   const ds = db().prepare(`SELECT id, ghi_nhan_luc FROM violations WHERE student_id = ? AND ghi_nhan_boi = ? AND ghi_nhan_luc >= ? AND chi_nhac = 0
                                 AND ghi_nhan_luc <> created_at`)   /* GVCN tự ghi (dấu = lúc tạo) không phải lần "Chỉ ghi nhận" */
@@ -974,6 +974,7 @@ export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids
     /* Phản hồi do chính lần ghi nhận này ghi (vi phạm chưa nằm trong lần xử lý nào) → bỏ, như Hoàn tác "Không xử lý". */
     db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id IN (SELECT value FROM json_each(?))
                    AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(ids));
+    db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ? AND phu_trach_id = ? AND trang_thai = 'xong'`).run(studentId, p.userId);   // N287: việc về lại người được giao, như Hoàn tác xử lý
     xoaNho();
     chotHanXuLy([studentId]);
     for (const id of ids) addHistory(id, 'ghi_nhan', luc, null, p.userId, 'Hoàn tác');

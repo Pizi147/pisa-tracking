@@ -1571,7 +1571,7 @@ const KHOA_XONG: Partial<Record<LoaiGiao, (v: Viec) => string>> = {
   meeting: (v) => `${v.row.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${v.id}`, nhan_tin: (v) => `nhan_tin:${v.id}`,
 };
 /** Việc ĐANG xong và người xem là người phụ trách lúc xong — xem panel + mở lại (một câu, chỉ khi cổng thường không qua). */
-const lucXongCuaToi = (p: Principal, v: Viec): boolean => laXong(v) && !!KHOA_XONG[v.loai] && laNguoiLucXong(p.userId, KHOA_XONG[v.loai]!(v));
+const lucXongCuaToi = (p: Principal, v: Viec): boolean => laXong(v) && !!KHOA_XONG[v.loai] && laNguoiLucXong(p.userId, KHOA_XONG[v.loai]!(v), v.loai);
 /** N83: việc Phối hợp quá hạn mà người xem là GVCN lớp em LÚC HẠN (`lucHanCuaToi` — 0 câu khi chưa quá hạn). */
 const lucHanPhoiHop = (p: Principal, v: Viec): boolean => v.loai === 'phoi_hop' && lucHanCuaToi(p, [{ ...v.row, id: v.id }]).has(v.id);
 /** N83: việc Ý thức đang mở đã quá hạn mà người xem là GVCN lớp em LÚC HẠN — một câu, chỉ khi cổng thường đã đóng. */

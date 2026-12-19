@@ -82,8 +82,10 @@ export const xemLienHePh = (p: Principal, em: { id: number; tvv: number | null; 
   giuPhanMo || canManageDiscipline(p, em.id) || laTvvCuaEm(p, { consultant_user_id: em.tvv, student_id: em.id, em_branch: em.cn })
   || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === em.cn));
 
-/** Tham số: id HV, người xem, người xem. */
-export const DUOC_GIAO_VP_SQL = `(EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')) AND ${CON_LAM('?')})`;
+/** Việc vừa xong = chính người đó lưu xử lý / Chỉ ghi nhận trong 7 ngày (như "Vừa xong"; dòng `viec_xu_ly` không có giờ xong). Tham số: id HV, người xem, người xem. */
+export const DUOC_GIAO_VP_SQL = `(EXISTS (SELECT 1 FROM viec_xu_ly x WHERE x.id = ? AND x.phu_trach_id = ? AND (x.trang_thai = 'mo' OR (x.trang_thai = 'xong' AND (
+    EXISTS (SELECT 1 FROM discipline_measures d WHERE d.student_id = x.id AND d.created_by = x.phu_trach_id AND d.created_at >= date('now', '-7 days'))
+    OR EXISTS (SELECT 1 FROM violations g WHERE g.student_id = x.id AND g.ghi_nhan_boi = x.phu_trach_id AND g.ghi_nhan_luc >= date('now', '-7 days')))))) AND ${CON_LAM('?')})`;
 /** N287: đang được giao việc Vi phạm của em ở đợt này (mở, hoặc vừa xong để xem lại / Hoàn tác) — mở được đúng việc đó dù không xem được HV. */
 export const duocGiaoViPham = (p: Principal, studentId: number): boolean =>
   !!(db().prepare(`SELECT ${DUOC_GIAO_VP_SQL} AS co`).get(studentId, p.userId, p.userId) as { co: number }).co;

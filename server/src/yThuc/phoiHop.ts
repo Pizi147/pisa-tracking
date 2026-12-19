@@ -1302,9 +1302,9 @@ const themNham = (r: { id: number; preset: number }): boolean =>
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
   const xong = r.status === 'done' || laTheoCha(r);   // PR-68: bước khép theo việc chính = đã xong
-  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) kiemPhamVi(p, r);
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
-  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {

@@ -253,7 +253,7 @@ export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ câu TVV hỏi mới mở lại được.');
   if (!(r.phu_trach_id === p.userId && conLam(p.userId)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)
-    && !(r.trang_thai === 'xong' && laNguoiLucXong(p.userId, `yt_hoi_tinh_hinh:${id}`))) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
+    && !(r.trang_thai === 'xong' && laNguoiLucXong(p.userId, `yt_hoi_tinh_hinh:${id}`, 'tinh_hinh'))) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
   if (r.trang_thai !== 'xong') return { ok: true };
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);

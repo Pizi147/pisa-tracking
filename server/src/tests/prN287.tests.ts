@@ -139,6 +139,30 @@ export async function runPrN287Tests(t: YThucTestKit) {
     gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: xaTvv.userId, phuTrachCu: null }); xoaNho();
     xu.xacNhanXuLy(xaTvv, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' }); xoaNho();
     assert(await doc(sid) === 200, 'vừa lưu xong: panel vẫn mở');
+    const lui = (b: string, c: string, x: number) => { conn.prepare(`UPDATE ${b} SET ${c} = ? WHERE student_id = ?`).run(new Date(Date.now() - 8 * 86_400_000).toISOString(), x); xoaNho(); };
+    lui('discipline_measures', 'created_at', sid);
+    assert(await doc(sid) === 403 && await tep(vp) === 403, 'xong quá 7 ngày: hết quyền xem');
+    const s2 = em(); ghi(s2); gv.doiPhuTrach(gvcn, 'xu_ly', s2, { userId: xaTvv.userId, phuTrachCu: null }); xoaNho();
+    xu.chiGhiNhan(xaTvv, s2); xoaNho();
+    assert(await doc(s2) === 200, 'vừa Chỉ ghi nhận: panel vẫn mở');
+    assert(await ma(() => xu.hoanTacGhiNhan(xaTvv, s2)) === 200, 'Hoàn tác Chỉ ghi nhận'); xoaNho();
+    assert(xu.yThucHocVien(xaTvv, s2).canManage && gv.docViec('xu_ly', s2).pt === xaTvv.userId, 'Hoàn tác xong: vẫn là việc của mình');
+    xu.chiGhiNhan(xaTvv, s2); lui('violations', 'ghi_nhan_luc', s2);
+    assert(await doc(s2) === 403, 'ghi nhận quá 7 ngày: hết quyền xem');
+  }));
+  await checkAsync('N287-40 · việc xong rồi đổi người: người được CHỌN TAY vẫn mở lại được dù khác chi nhánh; người mặc định theo luật đã rời chi nhánh thì không', () => thu(async () => {
+    const roiMb = taiKhoan('tvvroi', 'consultant', 'MB');
+    for (const tay of [true, false]) {
+      const sid = em(); if (!tay) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(roiMb.userId, sid);
+      const id = baoPh(sid); const uid = (tay ? xaGv : roiMb).userId as number;
+      if (tay) giao(P.admin, 'bao_ph', id, uid);
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?").run(id);
+      conn.prepare('INSERT INTO viec_xong_nguoi (khoa, nguoi, xong, cn) VALUES (?, ?, ?, ?)').run(`bao-ph:${id}`, uid, TODAY, MB);
+      giao(P.admin, 'bao_ph', id, xaBpxl.userId); xoaNho();
+      if (!tay) { accounts.setRoles(P.admin, uid, [{ role: 'consultant', branches: ['CP'] }]); xoaNho(); }
+      const kq = await ma(() => bp.moLaiBaoPh(loadPrincipal(uid), id, { traVe: false }));
+      assert(kq === (tay ? 200 : 403), `${tay ? 'chọn tay' : 'mặc định'}: ${kq}`);
+    }
   }));
   await checkAsync('N287-5 · việc tay MB giao cho người chỉ có vai ở CP: tạo được, chi nhánh việc = của người giao, người nhận thấy', () => thu(() => {
     const v = vh.createMgmtTask(ql, { title: 'NHDN chuẩn bị phòng', assigneeUserId: xaGv.userId, due: addDays(TODAY, 3), theoDoiIds: [xaBpxl.userId] });
@@ -322,9 +346,18 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(doc(xaGv).dob === '2010-05-04' && doc(xaGv).viewer.chiO.includes('ngay-sinh'), 'ô vừa điền còn sửa được');
     st.updateStudent(xaGv, id, { dob: '' }); assert(!mot('SELECT dob FROM students WHERE id = ?', id).dob, 'Hoàn tác');
     st.updateStudent(xaGv, id, { dob: '2010-05-04', email: 'nhdn.thieu@example.test' });
-    cy.updateCycle(xaGv, d.cycle.id, { startWeek: TODAY, ...(ft ? { targetScore: 6.5, lyDo: 'Bổ sung hồ sơ' } : {}) });
+    if (ft) cy.updateCycle(xaGv, d.cycle.id, { targetScore: 6.5, lyDo: 'Bổ sung hồ sơ' });
+    xoaNho(); const { dao } = cy.updateCycleCoHoanTac(xaGv, d.cycle.id, { startWeek: TODAY });   // ô cuối: việc tự xong
     xoaNho(); gv.xemGiaoViec(xaGv, 'bo_sung_ho_so', id);
     assert(await ma(() => st.updateStudent(xaGv, id, { fullName: 'Tên khác' })) === 403, 'ô khác: 403');
+    /* Việc tự xong ở ô cuối: vẫn Hoàn tác được từng ô. */
+    const khungConMo = (l: string, i: number) => { xoaNho(); return gv.docViec(l, i).mo as boolean; };
+    assert(!khungConMo('bo_sung_ho_so', id), 'tiền đề: hết ô thiếu');
+    assert(doc(xaGv).viewer.chiO.length >= 3, `việc vừa xong vẫn mở đúng các ô: ${doc(xaGv).viewer.chiO}`);
+    st.updateStudent(xaGv, id, { email: '' }); xoaNho(); st.updateStudent(xaGv, id, { email: 'nhdn.thieu@example.test' });
+    assert(dao && !khungConMo('bo_sung_ho_so', id), 'lại hết ô thiếu');
+    cy.hoanTacTuanBatDau(xaGv, d.cycle.id, dao);
+    assert(khungConMo('bo_sung_ho_so', id) && doc(xaGv).viewer.chiO.includes('tuan'), 'Hoàn tác ô cuối: việc mở lại');
   }));
   await checkAsync('N287-18 · GĐCN máy tự thêm vào việc tay: chuyển sang chi nhánh khác → thôi theo dõi; người được thêm TAY chuyển chi nhánh → vẫn theo dõi', () => thu(() => {
     const gd = taiKhoan('gdcn', 'branch_director', 'MB');
