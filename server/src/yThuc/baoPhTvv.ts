@@ -20,7 +20,7 @@ import {
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, loadPrincipal, scopeFor, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { GhiDao, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
@@ -29,7 +29,7 @@ import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua } from '../worklist/nguoiN
 import { BAC_CO_MEETING, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -203,12 +203,14 @@ function boMeetingXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null,
 function goMeetingXuLy(measureId: number): void {
   donViec('meeting', (db().prepare('DELETE FROM meeting_phan WHERE xu_ly_id = ? RETURNING id').all(measureId) as { id: number }[]).map((r) => r.id));
 }
-/** N282: phần Meeting đóng vì `lyDo` (lần đổi trạng thái mới nhất của phần — bỏ qua sửa Mô tả, hạn…) → mở lại; phần đã xong / đã huỷ họp từ trước giữ. */
+/** N282: phần Meeting đóng vì `lyDo` (lần đổi trạng thái mới nhất của phần — bỏ qua sửa Mô tả, hạn…) → mở lại; phần đã xong / đã huỷ họp từ trước giữ.
+ *  Duyệt lại: hạn tính từ lúc duyệt như việc Trao đổi với PH cùng lần (hạn sửa tay đã qua → về mặc định); Hoàn tác / huỷ thu hồi: hạn giữ. */
 function moLaiMeetingTheoLyDo(measureId: number, lyDo: LyDoHeThong): void {
-  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
-      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id AND l.truong IN ('he_thong_bo', 'he_thong_mo', 'huy_hop', 'khoi_phuc_hop') ORDER BY l.id DESC LIMIT 1) = ?2 RETURNING id`).all(measureId, lyDo) as { id: number }[]) {
-    ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
-  }
+  const duyetLai = lyDo === 'system_huy_duyet';
+  const ds = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo'${duyetLai ? ', tao_luc = ?3, han_chon = CASE WHEN han_chon >= ?4 THEN han_chon END' : ''} WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
+      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id AND l.truong IN ('he_thong_bo', 'he_thong_mo', 'huy_hop', 'khoi_phuc_hop') ORDER BY l.id DESC LIMIT 1) = ?2 RETURNING id`).all(measureId, lyDo, ...(duyetLai ? [nowNghiepVu(), demoToday()] : [])) as { id: number }[];
+  for (const r of ds) ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
+  sauMoLaiHopViPham(ds.map((r) => r.id), { duyetLai });
 }
 /** N282: đã có người ghi / đổi gì ở phần Meeting của lần xử lý (lịch họp, kết quả, huỷ họp, giao, hạn, mô tả, bình luận, ảnh, việc con…) → không được gỡ hẳn. */
 export function meetingDaGhi(measureId: number): boolean {

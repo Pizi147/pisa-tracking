@@ -403,6 +403,120 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(!hop(buoc(P.admin, deXuat('wl_3').mid)).length, 'WL 3 chờ duyệt: không bước họp');
   }));
 
+  /** CX mới một vai ở chi nhánh `cn` (dòng thẳng, trong giao dịch của phép kiểm). */
+  const vaiCx = (uid: number, cn: string) => conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, r.id, b.id, 'active', ? FROM roles r, branches b WHERE r.key = 'cx' AND b.code = ?`)
+    .run(uid, new Date().toISOString(), cn);
+  const nguoiMoi = (ten: string, cn: string) => {
+    const id = Number(conn.prepare(`INSERT INTO users (code, full_name, status, created_at) VALUES (?, ?, 'active', ?)`).run(`n282-${ten}`, `N282 ${ten}`, new Date().toISOString()).lastInsertRowid);
+    vaiCx(id, cn);
+    xoaNho();
+    return id;
+  };
+  const cnId = (ma2: string) => one('SELECT id FROM branches WHERE code = ?', ma2).id as number;
+  /** HV sang chi nhánh khác như chuyển lớp: ghi danh cũ đóng, hồ sơ sang CN mới, rồi đường chung `sauDoiChiNhanhEm`. */
+  const doiCn = (sid: number, cn: string) => {
+    conn.prepare("UPDATE enrollments SET status = 'ended' WHERE student_id = ? AND status = 'active'").run(sid);
+    conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(cnId(cn), sid);
+    xoaNho();
+    gv.sauDoiChiNhanhEm([sid], P.admin.userId);
+    xoaNho();
+  };
+  const cxTheo = (id: number) => all(`SELECT user_id u FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ? AND nguon = 'cx' AND them_boi IS NULL ORDER BY user_id`, id).map((r) => r.u as number);
+
+  check('N282-20 · Huỷ quyết định (đã có bình luận) → HV đổi chi nhánh, nhiều ngày sau duyệt lại: hạn tính từ lúc duyệt, đúng chi nhánh, đúng người, CX mới theo dõi; Hoàn tác thu hồi giữ hạn + người', thu(() => {
+    const cxCp = nguoiMoi('cx-cp', 'CP');
+    const x = deXuat('meeting_cx');
+    yc.duyetYeuCau(P.mbManager, x.the());
+    xoaNho();
+    const [xep, kq] = phan(x.mid);
+    bl.vietBinhLuan(P.admin, 'meeting', xep.id, { noiDung: 'PH rảnh sau 18:00' });
+    const cu = addDays(TODAY, -20);
+    conn.prepare('UPDATE meeting_phan SET tao_luc = ?, han_chon = CASE phan WHEN ? THEN ? END, phu_trach_id = CASE phan WHEN ? THEN ? END WHERE xu_ly_id = ?')
+      .run(`${cu}T03:00:00.000Z`, 'ket_qua', addDays(TODAY, -10), 'ket_qua', P.mbManager.userId, x.mid);
+    xoaNho();
+    yc.huyQuyetDinh(P.mbManager, x.the());
+    doiCn(x.sid, 'CP');
+    yc.duyetYeuCau(P.admin, x.the());
+    xoaNho();
+    const lai = phan(x.mid);
+    assert(lai.length === 2 && lai[0].id === xep.id && lai[1].id === kq.id && lai.every((r) => r.trang_thai === 'mo'), `mở lại: ${JSON.stringify(lai)}`);
+    assert(lai.every((r) => r.tao_luc.slice(0, 10) >= addDays(TODAY, -1) && r.han_chon === null), `hạn mới: ${lai.map((r) => [r.tao_luc, r.han_chon])}`);
+    assert(lai.every((r) => r.branch_id === cnId('CP')), `chi nhánh mới: ${lai.map((r) => r.branch_id)}`);
+    assert(lai[1].phu_trach_id === null, 'người được giao không có vai ở chi nhánh mới → về người theo luật');
+    for (const r of lai) assert(r.nguoi_luat === gv.chonNguoiLuat(r.phan, cnId('CP'), x.sid), `${r.phan}: người theo luật ở CP (${r.nguoi_luat})`);
+    assert(lai.every((r) => cxTheo(r.id).includes(cxCp)), 'CX chi nhánh mới theo dõi');
+    /* Thu hồi → Hoàn tác thu hồi, HV không đổi chi nhánh: hạn + người như trước. */
+    const y = lanRp4();
+    conn.prepare('UPDATE meeting_phan SET tao_luc = ? WHERE xu_ly_id = ?').run(`${addDays(TODAY, -3)}T03:00:00.000Z`, y.mid);
+    const truoc = JSON.stringify(phan(y.mid));
+    xu.thuHoiXuLy(gvcn, y.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    xoaNho();
+    xu.hoanTacThuHoi(gvcn, y.mid);
+    xoaNho();
+    assert(JSON.stringify(phan(y.mid)) === truoc, 'Hoàn tác thu hồi: y như trước (hạn, người, chi nhánh)');
+    /* Thu hồi → HV đổi chi nhánh → Khôi phục: chi nhánh + CX mới, hạn giữ; Hoàn tác Khôi phục trả lại đúng. */
+    xu.thuHoiXuLy(gvcn, y.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    doiCn(y.sid, 'CP');
+    const anh = () => JSON.stringify([phan(y.mid), all(`SELECT * FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?) ORDER BY ref_id, user_id`, y.mid)]);
+    const thuHoi = anh();
+    xu.khoiPhucThuHoi(P.admin, y.mid);
+    xoaNho();
+    assert(phan(y.mid).every((r) => r.trang_thai === 'mo' && r.branch_id === cnId('CP') && r.tao_luc.startsWith(addDays(TODAY, -3)) && cxTheo(r.id).includes(cxCp)), `Khôi phục: ${anh()}`);
+    xu.hoanTacKhoiPhucThuHoi(P.admin, y.mid);
+    xoaNho();
+    assert(anh() === thuHoi, 'Hoàn tác Khôi phục: phần họp + người theo dõi y như trước');
+  }));
+
+  check('N282-21 · CX theo dõi họp vi phạm theo chi nhánh / vai HIỆN TẠI: HV đổi CN (A rời, B vào), gán / bỏ vai CX, người thêm tay giữ, người tự bỏ không thêm lại; họp SOS và phần đã xong không đụng; hai câu cho cả lô', thu(() => {
+    const cxA = nguoiMoi('cx-a', 'MB'), cxB = nguoiMoi('cx-b', 'CP'), tay = nguoiMoi('cx-tay', 'MB');
+    const x = lanRp4();
+    const [xep, kq] = phan(x.mid);
+    assert(cxTheo(xep.id).includes(cxA) && !cxTheo(xep.id).includes(cxB), 'lúc sinh: CX MB');
+    conn.prepare(`UPDATE viec_theo_doi SET them_boi = ? WHERE loai = 'meeting' AND ref_id = ? AND user_id = ?`).run(P.admin.userId, xep.id, tay);
+    const sos = () => JSON.stringify(all(`SELECT t.* FROM viec_theo_doi t JOIN meeting_phan mp ON mp.id = t.ref_id WHERE t.loai = 'meeting' AND mp.xu_ly_id IS NULL ORDER BY t.ref_id, t.user_id`));
+    const sosTruoc = sos();
+    doiCn(x.sid, 'CP');
+    for (const r of [xep, kq]) assert(!cxTheo(r.id).includes(cxA) && cxTheo(r.id).includes(cxB), `đổi CN: A rời, B vào (${r.phan}): ${cxTheo(r.id)}`);
+    assert(one(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ? AND user_id = ?`, xep.id, tay), 'người thêm tay giữ');
+    /* Gán vai CX mới ở CP → theo dõi; bỏ vai → rời. */
+    const cxC = nguoiMoi('cx-c', 'CP');
+    gv.theoDoiVaiBaoPh({ userId: cxC });
+    assert(cxTheo(xep.id).includes(cxC) && cxTheo(kq.id).includes(cxC), 'gán vai CX: vào');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(cxC);
+    xoaNho();
+    gv.theoDoiVaiBaoPh({ userId: cxC });
+    assert(!cxTheo(xep.id).includes(cxC) && cxTheo(xep.id).includes(cxB), 'bỏ vai: chỉ người đó rời');
+    /* Tự bỏ theo dõi → đồng bộ không thêm lại. */
+    gv.boTheoDoi(loadPrincipal(cxB), 'meeting', xep.id, cxB);
+    xoaNho();
+    gv.theoDoiVaiBaoPh({ studentIds: [x.sid] });
+    gv.theoDoiVaiBaoPh({ userId: cxB });
+    assert(!cxTheo(xep.id).includes(cxB) && cxTheo(kq.id).includes(cxB), 'đã tự bỏ → không thêm lại (phần kia giữ)');
+    /* Phần đã xong giữ nguyên người theo dõi. */
+    gv.xongPhanMeeting(P.admin, kq.id, { ketQua: 'Đã họp, PH đồng ý' });
+    const xong = JSON.stringify(cxTheo(kq.id));
+    doiCn(x.sid, 'MB');
+    assert(JSON.stringify(cxTheo(kq.id)) === xong, 'phần đã xong: không đổi');
+    doiCn(x.sid, 'CP');
+    const cxD = nguoiMoi('cx-d', 'MB');
+    doiCn(x.sid, 'MB');
+    gv.moLaiPhanMeeting(P.admin, kq.id);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo' && r.branch_id === cnId('MB') && cxTheo(r.id).includes(cxD) && !cxTheo(r.id).includes(cxB)), `Hoàn tác Hoàn thành sau đổi chi nhánh: ${cxTheo(kq.id)}`);
+    assert(sos() === sosTruoc, 'họp SOS: không đụng');
+    /* Huỷ họp → HV đổi chi nhánh → Khôi phục họp: chi nhánh + CX hiện tại. */
+    const h = lanRp4();
+    gv.huyHop(P.admin, phan(h.mid)[0].id, { lyDo: 'PH bận, hẹn lại sau' });
+    doiCn(h.sid, 'CP');
+    gv.khoiPhucHop(P.admin, phan(h.mid)[0].id);
+    xoaNho();
+    assert(phan(h.mid).every((r) => r.trang_thai === 'mo' && r.branch_id === cnId('CP') && !cxTheo(r.id).includes(cxA)) && cxTheo(phan(h.mid)[1].id).includes(cxB), 'khôi phục họp sau đổi chi nhánh');
+    /* Số câu không theo số HV. */
+    const em = [lanRp4().sid, lanRp4().sid, lanRp4().sid];
+    const dem = (ids: number[]) => { xoaNho(); const c0 = soCauSql(); gv.theoDoiVaiBaoPh({ studentIds: ids }); return soCauSql() - c0; };
+    assert(dem(em) === dem(em.slice(0, 1)), 'không N+1');
+  }));
+
   check('N282-15 · Đang theo dõi: dòng Meeting vi phạm của CX có HV (đầu panel)', thu(() => {
     const x = lanRp4();
     const cx = loadPrincipal(cxMb().find((u) => !phan(x.mid).some((r) => r.nguoi_luat === u)) ?? cxMb()[0]);

@@ -1552,6 +1552,8 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.xoa('viec_han_lan', `loai = 'bao_ph' AND viec_id IN ${vbp}`, measureId);
     g.xoa('violation_history', `violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1) AND field = 'tra_lai_thu_hoi'`, measureId);
     g.sua('meeting_phan', 'xu_ly_id = ?', measureId);   // N282: phần Meeting mở lại theo Khôi phục (+ dòng lịch sử `he_thong_mo` theo dõi dưới)
+    const hop = `loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`;
+    g.xoa('viec_theo_doi', hop, measureId);   // N282: CX theo dõi đồng bộ lại theo chi nhánh hiện tại
     /* khoá ghép bằng chuỗi JS: `'…' || ?` với số từ JS ra "23.0" (libsql gắn số thực). */
     g.xoa('notifications', `dedup_key = ?2 OR EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.measure_id = ?1
         AND (notifications.dedup_key = 'tra-lai-kq:' || t.id OR notifications.dedup_key LIKE 'gv:tra_lai:' || t.id || ':%'))`, measureId, `yt-thu-hoi:${measureId}`);
@@ -1562,7 +1564,7 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.sua('notifications', 'dedup_key = ?', khoa);   // `notify` gộp theo khoá: lần khôi phục trước còn tin → dòng bị sửa, không thêm
     g.theoDoi('violation_history', 'violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?)', [measureId], () =>
       g.theoDoi('notifications', 'dedup_key = ?', [khoa], () => {
-        g.theoDoi('viec_giao_lan', `loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`, [measureId], () => huyThuHoiYThuc(p, measureId));
+        g.theoDoi('viec_giao_lan', hop, [measureId], () => g.theoDoi('viec_theo_doi', hop, [measureId], () => huyThuHoiYThuc(p, measureId)));
         moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);
         db().prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = ?, xu_ly_luc = ? WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure'
             AND doi_tuong_id = ? AND trang_thai = 'duyet'`).run(`${p.fullName ?? 'Ai đó'} khôi phục — lần xử lý về như cũ`, nowIso(), measureId);

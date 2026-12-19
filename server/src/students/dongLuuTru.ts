@@ -12,6 +12,7 @@ import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../
 import { boCaseTamVaoThungRac } from '../cases/cases.ts';
 import { docMucRac, khoiPhucMuc } from '../platform/thungRac.ts';
 import { notifyLo } from '../platform/audit.ts';
+import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
 
 /** N276 · N273 (Việc để sau PR-53): chuông GV giữ Case khi Case vào Thùng rác lúc HV Tạm dừng — khoá theo mục Thùng rác; khôi phục gỡ tin chưa đọc. */
@@ -104,8 +105,10 @@ export function moLaiMeetingDaDong(ids: readonly number[]): number {
   const json = JSON.stringify(ids);
   db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'meeting', mp.id, 'he_thong_bo', 'system_thu_hoi', 'Lần xử lý đã thu hồi', NULL, ?2
       FROM meeting_phan mp JOIN discipline_measures m ON m.id = mp.xu_ly_id WHERE mp.id IN (SELECT value FROM json_each(?1)) AND mp.trang_thai = 'bo' AND m.status = 'thu_hoi'`).run(json, nowIso());
-  return db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE id IN (SELECT value FROM json_each(?)) AND trang_thai = 'bo'
+  const n = db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE id IN (SELECT value FROM json_each(?)) AND trang_thai = 'bo'
       AND (xu_ly_id IS NULL OR EXISTS (SELECT 1 FROM discipline_measures m WHERE m.id = meeting_phan.xu_ly_id AND m.status IN ('done', 'da_duyet')))`).run(json).changes;
+  sauMoLaiHopViPham(ids);
+  return n;
 }
 
 /** Hoàn tác: trả đúng các dòng lần đóng đó — chỉ dòng còn mang dấu hệ thống (người đã sửa sau thì giữ). */
