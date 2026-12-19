@@ -17,7 +17,6 @@ export const EN_N223 = {
   /* N280 ④ (chủ SP 19/12): chữ theo ô Hoàn thành chung. */
   'Hoàn thành · {n} nội dung': 'Done · {n} items',
   'Hoàn thành · {ten}': 'Done · {ten}',
-  'Hoàn thành · việc tiếp ›': 'Done · next task ›',
   'Ghi kết quả gọi PH rồi bấm <b>Hoàn thành</b> trong panel Trao đổi với PH (mở bằng dòng ở nhóm <b>Trao đổi với PH</b>).': 'Write the call result, then click <b>Done</b> in the Parent call panel (open it from a row in the <b>Parent call</b> group).',
   'Ghi <b>Kết quả</b> (PH nói gì, hẹn gì).': 'Write the <b>Result</b> (what the parent said, what was agreed).',
   'Bấm ô <b>Hoàn thành</b>.': 'Click <b>Done</b>.',

@@ -2,7 +2,7 @@
  * N280 ① ② + N279 ① (chủ SP 19/12): Trao đổi với PH chỉ gộp việc CÙNG LOẠI · việc mới tới người giữ một tin chuông.
  * Câu logic [M] (docs/pta/cau-hoi-logic.md): A4 · C3 · D1 · E4 · E5 · F1 · F2 · H1.
  */
-import { duongTinViec } from '../worklist/giaoViec.ts';
+import { donViec, duongTinViec } from '../worklist/giaoViec.ts';
 
 export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P: any }) {
   const { check, assert, conn } = t;
@@ -90,6 +90,16 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin().length === n0 + 1, 'gọi lại / nội dung cộng thêm: không tin');
     chotLeadBaoPh([chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, giu) })]);
     assert(tin().length === n0 + 2, 'loại khác: tin riêng');
+  }));
+
+  check('F5: việc bị gỡ hẳn (Hoàn tác / xoá lần xử lý → `donViec`) → tin "Việc mới" của đúng việc đó đi theo, tin việc khác còn', thu(() => {
+    const e = emMot();
+    const n0 = tin().length;
+    const [a, b] = [chen(e.id, 'Viết kiểm điểm', { tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id }), chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, e.tvv) })];
+    chotLeadBaoPh([a, b]);
+    assert(tin().length === n0 + 2, 'hai loại: hai tin');
+    donViec('bao_ph', [a]);
+    assert(tin().length === n0 + 1 && tin().some((x) => x.e === b) && !tin().some((x) => x.e === a), `còn: ${JSON.stringify(tin().slice(n0))}`);
   }));
 
   check('F2: người tự gây ra việc không nhận tin của mình · máy làm (GET / việc đêm) vẫn báo · nâng cấp DB không báo · lô nhiều HV cùng người giữ → một tin "n HV"', thu(() => {

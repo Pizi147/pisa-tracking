@@ -92,6 +92,8 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'journey_events', dk: `student_id ${em}`, args: sids, k: 'them' },
     /* Chuông của lần chuyển (vào lớp, giao Case) — Hoàn tác thì gỡ, không để GV lớp mới thấy em "đã chuyển vào". */
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))`, args: [...sids, ...sids], k: 'them' },
+    /* N279 ①: tin "Việc mới · Trao đổi với PH" của việc sinh trong lần chuyển — đứng SAU `viec_bao_ph` (đảo gỡ tin trước việc). */
+    { bang: 'notifications', dk: `entity_type = 'viec_bao_ph' AND entity_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})`, args: sids, k: 'them' },
     /* Chuông cấp lớp "Sắp nhận / Đã nhận n em" (`thongBaoSapNhan` — đếm lại, sửa tại chỗ theo khoá) — Hoàn tác trả về như trước, GVCN lớp mới không thấy em "đã nhận". */
     { bang: 'notifications', dk: `entity_type = 'class' AND entity_id ${lop}`, args: [...lopIds], k: 'ca' },
   ];
@@ -115,6 +117,7 @@ export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly num
     const fnDu = () => { const r = fn(); chayHenNgay(); return r; };
     const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
     if (!daChuyen(kq)) return kq as T & { dao?: number };
+    g.xoaThat();   // PR-75: tin "Sắp nhận" bị gỡ trong lần chuyển → đảo chèn lại (trước đây rowid vừa xoá được tin khác dùng lại nên không lộ)
     for (const d of ds) if (d.k !== 'them') g.boKhongDoi(d.bang);
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
   });

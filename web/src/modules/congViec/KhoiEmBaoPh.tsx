@@ -174,7 +174,7 @@ export function DauEmBaoPh({ e, ten, coThe, bo, nhan, onChan }: { e: EmBaoPh; te
     <button type="button" className={nhan ? 'nut-ht lo-ht' : 'lo-dau nut'} aria-pressed={nhan ? e.xong : undefined} aria-disabled={e.dangXong || undefined}
       aria-label={e.xong ? t('Mở lại · {ten}', { ten }) : e.chan ? `${t('Hoàn thành · {ten}', { ten })} — ${e.chan}` : t('Hoàn thành · {ten}', { ten })}
       title={e.xong ? t('Bấm để mở lại') : e.chan ?? t('Bấm khi xong việc')}
-      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}{nhan && t('Hoàn thành')}</button>
+      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}{nhan && (e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành'))}</button>
   );
 }
 
@@ -261,7 +261,8 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
       })()}
       {e.loiXong && <p role="alert" className="m-0 text-[13px] font-semibold text-late">⚠ {e.loiXong}</p>}
       {/* PR-20b (N243) → N280 ①: MỘT lối vào tuyến của dòng em trong lô — đầu thẻ nội dung (`lkTuyen`); hàng cuối chỉ khi em không có thẻ. */}
-      {((em.coThe && (em.trangThai !== 'bo' || !le)) || tuyenCuoi) && (
+      {/* N280 ④ (XM-3): việc lẻ xong / mở lại CHỈ ở ô Hoàn thành đầu panel — hàng cuối còn Bỏ việc + lý do chặn; lô giữ nút của từng HV. */}
+      {((em.coThe && (le ? em.trangThai !== 'bo' && !e.xong : true)) || tuyenCuoi) && (
         <div className="lo-chan">
           {tuyenCuoi}
           {!em.coThe || em.trangThai === 'bo' ? null : e.xong
@@ -270,9 +271,9 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
               {dn && em.choDeNghi ? <TheChoBoBaoPh phoiHopId={dn} dn={em.choDeNghi} />
                 : <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{dn ? t('Đề nghị bỏ…') : e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>}
               {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
-              <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
+              {!le && <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
                 aria-disabled={e.dangXong || undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={() => void e.datXong(true)}>
-                <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>
+                <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>}
             </>}
         </div>
       )}
