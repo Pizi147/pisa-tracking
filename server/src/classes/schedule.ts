@@ -797,6 +797,9 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   conn.prepare("UPDATE OR IGNORE bao_cao_ph_dot SET ma = ? WHERE class_id = ? AND loai = 'bo' AND ma = ?").run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   /* BO-BAO-CAO-PH: em đã bỏ báo cáo đợt cũ vẫn bỏ ở đợt mới (cùng đợt, chỉ dời tuần). */
   conn.prepare('UPDATE OR IGNORE bao_cao_ph_bo_em SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
+  /* N281: hạn đợt đã sửa đi cùng đợt, dời cùng số ngày (ngày mở của đợt dời theo tuần thi). */
+  conn.prepare("UPDATE OR REPLACE bao_cao_ph_han SET ma = ?, han = date(han, (julianday(?) - julianday(?)) || ' days') WHERE class_id = ? AND ma = ?")
+    .run(`${kind}:${sangMoi}`, sangMoi, tuCu, classId, `${kind}:${tuCu}`);
   /* N172: lịch sử đi cùng bài (đọc theo mã đợt). */
   conn.prepare('UPDATE bao_cao_ph_ls SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;

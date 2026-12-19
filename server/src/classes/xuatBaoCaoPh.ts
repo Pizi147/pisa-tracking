@@ -239,7 +239,7 @@ function viecTheoThang(p: Principal, ids: readonly number[], thang: string) {
   for (const c of lop) {
     const dl = dotCuaLop(c, homNay, tienDo, tuyChinh);
     if (!dl) { khongDot.push(c.code); continue; }
-    const ds = dl.ds.filter((d) => (d.loai === 'thang' ? d.mo.slice(0, 7) === thang : d.han.slice(0, 7) === thang));
+    const ds = dl.ds.filter((d) => (d.loai === 'thang' ? d.mo.slice(0, 7) === thang : (d.hanGoc ?? d.han).slice(0, 7) === thang));   // N281: sửa hạn không đẩy báo cáo sang tháng khác
     if (!ds.length) khongDot.push(c.code);
     for (const d of ds.sort((a, b) => a.mo.localeCompare(b.mo))) cap.push({ c, d, bo: dl.bo });
   }
