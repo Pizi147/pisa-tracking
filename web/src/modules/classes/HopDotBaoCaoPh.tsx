@@ -63,7 +63,7 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
         lamMoiBaoCaoPh();
         const cu = r.truoc!;
         toast.hoanTac(t('Đã sửa đợt {dot}', { dot: ten.trim() || dich(sua!.nhan) }), async () => {
-          try { await guiDotBc({ viec: 'sua', dotId: sua!.id, ten: cu.ten ?? undefined, mo: cu.mo, han: cu.han }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); onDone(sua!.ma); } catch (e: any) { toast.push('error', e.message); }
+          try { await guiDotBc({ viec: 'sua', dotId: sua!.id, ten: cu.ten ?? undefined, mo: cu.mo, han: cu.han, hoanTac: true }); lamMoiBaoCaoPh(); toast.push('ok', t('Đã hoàn tác')); onDone(sua!.ma); } catch (e: any) { toast.push('error', e.message); }
         }, { key: `bc-dot:${lopId}` });
         onDone(sua!.ma);
       } else {

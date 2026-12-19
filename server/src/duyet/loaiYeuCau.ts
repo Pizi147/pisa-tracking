@@ -694,9 +694,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         return dongDaoChuyenNgay(yc.hoc_vien_id, [...new Set([nguon, deXuat].filter((x): x is number => !!x))]);
       },
     },
-    /* Em không còn học, hoặc đã có quyết định chuyển lớp từ đường khác → thẻ không còn ý nghĩa. */
+    /* Em không còn học ở lớp của thẻ (PR-84: kể cả đã sang lớp khác), hoặc đã có quyết định chuyển lớp từ đường khác → thẻ không còn ý nghĩa. */
     chet: {
-      sql: `NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = y.hoc_vien_id AND e.status = 'active')
+      sql: `NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = y.hoc_vien_id AND e.status = 'active' AND e.class_id = COALESCE(y.lop_id, e.class_id))
          OR EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = y.hoc_vien_id AND l.trang_thai = 'cho' AND l.loi IS NULL AND l.tu_yeu_cau_id IS NOT y.id)`,
       lyDo: 'Học viên không còn học hoặc đã có quyết định chuyển lớp',
     },

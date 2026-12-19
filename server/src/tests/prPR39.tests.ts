@@ -66,7 +66,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
     assert(/NOT \$\{LENH_BI_THAY_SQL\(l\)\}/.test(doc('shared/domain/chuyenLop.ts')), 'CO_PHIEU_SQL loại lệnh bị thay');
     assert(/AND NOT \$\{LENH_BI_THAY_SQL\('l'\)\}/.test(doc('server/src/classes/daiChuyenLop.ts')), 'hồ sơ lớp: dải bàn giao không tính lệnh bị thay');
     assert(/r\.bi_thay \? buoc\(\{ khoa: 'ban_giao', ten: t\.hanGvbm \? BUOC_CL\.gvcn : 'Bàn giao', trangThai: 'bo', chiTiet: 'Theo quyết định sau'/.test(doc('server/src/yThuc/tuyen.ts')), 'tuyến lệnh cũ: Bàn giao bỏ · Theo lệnh sau');
-    assert(/o\.id < l\.id[\s\S]{0,400}if \(cu\.length\) dongBoViecChinh\(\{ lenh: cu, boi \}\)/.test(doc('server/src/classes/lienPhongBan.ts')), 'ra / huỷ lệnh → khung lệnh cũ tính lại');
+    assert(/o\.id < l\.id[\s\S]{0,400}if \(cu\.length\) dongBoViecChinh\(\{ lenh: cu, boi\b/.test(doc('server/src/classes/lienPhongBan.ts')), 'ra / huỷ lệnh → khung lệnh cũ tính lại');
   });
 
   check('K5 Trả lại: GVCN "Sửa rồi gửi lại" cả lần → link Hoàn tác của yêu cầu đi đường Sửa lần (hoanTacSuaLan), không 409', () => {

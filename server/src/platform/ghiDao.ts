@@ -97,6 +97,7 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
   const g = new GhiDao(conn);
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
   const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fn)();
+  g.xoaThat('viec_theo_doi');   // PR-84: như `chuyenNgayCoHoanTac`
   for (const b of new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang))) g.boKhongDoi(b);
   return { kq, g };
 }
@@ -143,6 +144,9 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) ===
  *  không phải xung đột (`bang:rowid`). */
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
+/** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
+const ID_TU_DO = new Set(['viec_theo_doi']);
+
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
  * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
@@ -154,7 +158,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
     for (const [i, s] of m.sau.entries()) {
-      if (m.k === 'xoa') { if (co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
+      if (m.k === 'xoa') { if (!ID_TU_DO.has(m.bang) && co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
       if (s.__mat) throw KHAC(m.bang, dongDu(m, i));   // dòng đã mất ngay lúc chốt (không đảo được)
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
     }
@@ -172,8 +176,10 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
     }
     if (m.k === 'xoa') {
       for (const d of m.truoc) {
-        const cot = Object.keys(d).filter((c) => c !== '__r');
-        conn.prepare(`INSERT INTO ${m.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => d[c]));
+        const idMoi = ID_TU_DO.has(m.bang);   // dòng y hệt đã có người thêm lại thì giữ dòng đó
+        const trung = idMoi && !!conn.prepare(`SELECT 1 FROM ${m.bang} WHERE rowid = ?`).get(d.__r);
+        const cot = Object.keys(d).filter((c) => c !== '__r' && !(trung && c === 'id'));
+        conn.prepare(`INSERT${idMoi ? ' OR IGNORE' : ''} INTO ${m.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => d[c]));
       }
       continue;
     }
@@ -196,7 +202,7 @@ export function daoDuoc(g: BanGhiDao | null): boolean {
   const muc = JSON.parse(g.du_lieu) as Muc[], tao = rowidTao(muc);
   return muc.every((m) => {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
-    return m.sau.every((s) => m.k === 'xoa' ? !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!));
+    return m.sau.every((s) => m.k === 'xoa' ? ID_TU_DO.has(m.bang) || !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!));
   });
 }
 

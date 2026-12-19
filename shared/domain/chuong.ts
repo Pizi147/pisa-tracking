@@ -144,13 +144,13 @@ export const laViecTuTin = (n: TinChuong) => n.con_viec === 1 && n.kind != null 
 /** Nhãn loại tin ở hàng trên của một tin Cập nhật. */
 const LOAI_TIN: Record<string, string> = {
   duyet_ket_qua: t('Yêu cầu'), duyet_tu_choi: t('Yêu cầu'), duyet_tu_duyet: t('Yêu cầu'), bao_len: t('Yêu cầu'),
-  transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'),
+  transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'), lenh_doi: t('Chuyển lớp'),
   ban_giao: t('Bàn giao'), ban_giao_gv: t('Bàn giao'),
   doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_mt: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'), hv_moi: t('Học viên'), doi_tvv: t('Học viên'), ket_thuc_lop: t('Lịch lớp'), ket_thuc_hoc: t('Học viên'),
   hen_quay_lai_loi: t('Học viên'),   // N224 ⑩: hẹn Quay lại học tới tuần không làm được
   phan_cong_gvcn: t('Phân công'), phan_cong_moi: t('Phân công'), phan_cong_loi: t('Phân công'),
   case_dong_gv: 'Case', bo_tro_mien_phi: 'Case', case_giao: 'Case', sos: 'SOS', sos_new: 'SOS', yt_da_duyet: t('Ý thức'), discipline_de_biet: t('Ý thức'), buoc_tiep_loi: t('Lộ trình'), hoc_tiep: t('Lộ trình'),
-  bc_ph_dot: t('Báo cáo PH'),   // N234 PR-C C3: tin sáng Admin theo dõi đợt
+  bc_ph_dot: t('Báo cáo PH'), bc_ph_han: t('Báo cáo PH'), tvv_lam_not: t('Học viên'),   // N234 PR-C C3: tin sáng Admin theo dõi đợt
 };
 export const loaiTin = (kind: string | null | undefined) => LOAI_TIN[kind ?? ''] ?? t('Thông báo');
 

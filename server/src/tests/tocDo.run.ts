@@ -2692,6 +2692,22 @@ await checkAsync(`PR-CT2 · Ra lệnh cả lớp thường 10 HV Final đủ đi
   assert(huy.n <= TRAN_GHI_LO.doiLenhHuyBoTro, `huỷ ${huy.n} câu > trần ${TRAN_GHI_LO.doiLenhHuyBoTro}`);
 });
 
+/* PR-84 (N291): chuyển lớp MỘT HV từ tuần sau — panel nhiều HV gọi một lần mỗi HV, không thêm lời gọi nào. */
+await checkAsync('PR-84 · POST /students/:id/transfer tuần sau (1 HV): ra mới · người khác ghi đè · Hoàn tác — trong trần câu SQL', async () => {
+  const { demoToday } = await import('../demoConfig.ts');
+  const { tuanChonDuoc } = await import('../../../shared/domain/index.ts');
+  const tuan = tuanChonDuoc(demoToday())[0];
+  const lop = conn.prepare(`SELECT id FROM classes WHERE branch_id = ? AND is_fast_track = 1 AND status = 'active' ORDER BY id LIMIT 3`).all(CN) as { id: number }[];
+  const em = conn.prepare(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active'
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho') ORDER BY s.id DESC LIMIT 1`).get(lop[0].id) as { id: number };
+  const moi = await doGhi('QL', `/students/${em.id}/transfer`, { toClassId: lop[1].id, tuan, lyDo: 'Đo PR-84', banGiao: true });
+  const de = await doGhi('QT', `/students/${em.id}/transfer`, { toClassId: lop[2].id, tuan, lyDo: 'Đo PR-84', banGiao: true });
+  assert(moi.status === 200 && de.status === 200, `${moi.status} / ${de.status} ${JSON.stringify([moi.json, de.json]).slice(0, 300)}`);
+  const hoan = await doGhi('QT', `/students/${em.id}/hoan-tac-chuyen-ngay`, { dao: de.json.dao });
+  console.log(`      (đo: ra mới ${moi.n} câu · ghi đè ${de.n} câu · Hoàn tác ${hoan.n} câu, mã ${hoan.status})`);
+  assert(hoan.status === 200 && moi.n <= TRAN_GHI_LO.chuyenTuanSau && de.n <= TRAN_GHI_LO.chuyenTuanSauDe && hoan.n <= TRAN_GHI_LO.hoanTacTuanSau, `${moi.n} / ${de.n} / ${hoan.n}`);
+});
+
 /* OV-13c (rà #412): Xác nhận PA cùng lúc — web gửi lô ≤ 3 PA mỗi lời gọi (Netlify 10 s); khoá ≤ 45 câu SQL / PA trên dữ liệu ×3. */
 await checkAsync('OV-13c · POST /interventions/xac-nhan-pa-lo (×3): lô 3 PA ≤ 45 câu SQL / PA', async () => {
   const { myWork } = await import('../worklist/mywork.ts');
