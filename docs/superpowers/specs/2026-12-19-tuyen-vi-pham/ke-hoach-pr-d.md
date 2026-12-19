@@ -58,8 +58,10 @@ Kèm: hướng dẫn `gv.ts` / `ql.ts` / `tvv.ts` + chữ Anh · bảng K19 · b
 - `viecHocVien.ts`: việc Meeting của vi phạm nay trỏ `sub=phoi-hop`; soát để người xem được Ý thức mở tab 1, BPXL vẫn ở tab Phối hợp SOS.
 - PR-C song song: PR-D không đụng `PanelBaoPhTvv`, `PanelMeeting`, `KhoiGiaoViec`, chân panel, "Đang theo dõi".
 
-## 7. Câu hỏi PTA (không trả lời → làm theo đề xuất)
-1. Hồ sơ lớp có nhóm riêng "Chờ bạn …" của TVV, D6 chỉ vẽ GVCN. Đề xuất: **giữ nhóm này ở đầu** cho TVV; HV đã ở đó không lặp ở "Vi phạm đang chờ".
-2. Lần đang xin thu hồi (dữ liệu có sẵn). Đề xuất: **vẫn ở đang chờ, nhãn theo việc còn lại**, không nhãn "Chờ duyệt thu hồi"; khay Duyệt của Head giữ nguyên.
-3. Lần đã thu hồi nhưng TVV còn việc "Báo lại PH". Đề xuất: **ở đang chờ tới khi báo xong**, như nay.
-4. Dữ liệu cũ "Head đã duyệt, chưa Đã thực hiện". Đề xuất: **ở đang chờ**.
+## 7. PTA đã chốt 20/12 (cả 4 câu theo đề xuất)
+1. Hồ sơ lớp có nhóm riêng "Chờ bạn …" của TVV, D6 chỉ vẽ GVCN. Chốt: **giữ nhóm này ở đầu** cho TVV; HV đã ở đó không lặp ở "Vi phạm đang chờ".
+2. Lần đang xin thu hồi (dữ liệu có sẵn). Chốt: **vẫn ở đang chờ, nhãn theo việc còn lại**, không nhãn "Chờ duyệt thu hồi"; khay Duyệt của Head giữ nguyên.
+3. Lần đã thu hồi nhưng TVV còn việc "Báo lại PH". Chốt: **ở đang chờ tới khi báo xong**, như nay.
+4. Dữ liệu cũ "Head đã duyệt, chưa Đã thực hiện". Chốt: **ở đang chờ**.
+
+N292: không ghi "còn n ngày" cạnh hạn; cột Hạn = ngày + màu.
