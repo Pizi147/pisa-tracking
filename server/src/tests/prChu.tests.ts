@@ -41,7 +41,7 @@ export async function runPrChuTests(t: any) {
     /* N218: BPXL mở Phân tích (chỉ Test + SOS) dù không có `analysis.view`. */
     const qt = (ds: Role[], q: string): Role[] => ROLE_PERMISSIONS.system_admin.includes(q) ? [...ds, 'system_admin'] : ds;
     assert(bang(VAI_MO_TRANG.test, qt(vaiCo(PERMISSIONS.TEST_VIEW), PERMISSIONS.TEST_VIEW)), `test: ${vaiCo(PERMISSIONS.TEST_VIEW)}`);
-    assert(bang(VAI_MO_TRANG.congViec, [...qt(vaiCo(PERMISSIONS.WORK_VIEW), PERMISSIONS.WORK_VIEW), 'consultant']), `congViec: ${vaiCo(PERMISSIONS.WORK_VIEW)}`);   // TVV: Công việc của chính mình
+    assert(bang(VAI_MO_TRANG.congViec, [...qt(vaiCo(PERMISSIONS.WORK_VIEW), PERMISSIONS.WORK_VIEW), 'consultant', 'head_tutor']), `congViec: ${vaiCo(PERMISSIONS.WORK_VIEW)}`);   // TVV, Head tutor (N287): Công việc của chính mình
     assert(bang(VAI_MO_TRANG.phanTich, [...qt(vaiCo(PERMISSIONS.ANALYSIS_VIEW), PERMISSIONS.ANALYSIS_VIEW), 'scheduler']), `phanTich: ${VAI_MO_TRANG.phanTich} ≠ ${vaiCo(PERMISSIONS.ANALYSIS_VIEW)}`);
     assert(bang(VAI_MO_TRANG.tabGiaoVien, qt(vaiCo(PERMISSIONS.ANALYSIS_VIEW_TEACHER), PERMISSIONS.ANALYSIS_VIEW_TEACHER)), `tabGiaoVien: ${vaiCo(PERMISSIONS.ANALYSIS_VIEW_TEACHER)}`);
     assert(bang(VAI_MO_TRANG.quanTri, ROLES.filter((r) => ROLE_PERMISSIONS[r]?.includes(PERMISSIONS.ADMIN_CONFIG) || laVaiQuanLy([VAI_NHU[r] ?? r]))), 'quanTri');   // GĐCN tính như Head (`VAI_NHU`)

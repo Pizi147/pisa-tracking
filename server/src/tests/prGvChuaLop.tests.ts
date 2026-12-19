@@ -54,7 +54,7 @@ export async function runPrGvChuaLopTests(t: any) {
       const ket = VAI_GIAO_VIEC.filter((vai) => { doi(vai); return !navOf(gv()).work; });
       assert(!ket.length, `vai chọn được mà không có Công việc: ${ket.join(', ')}`);
       doi('head_tutor');
-      assert(!navOf(gv()).work, 'Head tutor không có khu Công việc');
+      assert(navOf(gv()).work, 'N287: Head tutor có Công việc');
       assert(!timNguoi(P.mbManager, { moiVai: true, chiNhanh: mb, q: 'GV Chưa Có Lớp' }).some((x) => x.id === gvId), 'nên không nằm trong ô Giao việc');
     } finally {
       conn.prepare('UPDATE user_roles SET role_id = ? WHERE user_id = ?').run(goc.role_id, gvId);

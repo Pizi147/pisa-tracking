@@ -85,7 +85,7 @@ const HIEN: Record<KhuVuc, (n: NavQuyen) => boolean> = {
 /* GD-1 (Overhaul V6): không có Tổng quan (GV) → Công việc là trang đầu, đứng đầu thanh: Công việc · Học viên & Lớp · Test. */
 export function khuVucHienThi(nav: NavQuyen, _soChoDuyet = 0): KhuVucMuc[] {
   const ds = KHU_VUC.filter((k) => HIEN[k.key](nav));
-  const dau = nav.trangDauTest ? 'test' : 'cong-viec';   // BPXL-1 (N57): Test · Học viên & Lớp · Công việc
+  const dau = nav.trangDauTest ? 'test' : nav.tutor && !nav.students ? 'tutor' : 'cong-viec';   // BPXL-1 (N57): Test · Học viên & Lớp · Công việc; N287: Head tutor = Tutor · Công việc
   return nav.overview ? ds : [...ds.filter((k) => k.key === dau), ...ds.filter((k) => k.key !== dau)];
 }
 

@@ -817,23 +817,23 @@ function dungDoiGv(ids: number[], homNay: string): TuyenNoi[] {
 /* ---------------------------------------------------------------- quyền (C3) + xuất */
 
 /**
- * PTA rà #2231 P1-1 (như AU-2111 P0-01): quyền THEO TUYẾN (có mặt ở bước, theo dõi việc N58, đọc nội dung riêng của bước) chỉ khi người xem CÒN vai đang hiệu lực
- * ở chi nhánh hiện tại của em (`t.cn`, hoặc vai toàn hệ thống) — như `HOAT_DONG_O` của `laNguoiTheoDoi`. `p.grants` chỉ chứa vai `active` (đọc lại mỗi request) →
+ * PTA rà #2231 P1-1, N287 (chủ SP 20/12): quyền THEO TUYẾN (có mặt ở bước, theo dõi việc N58, đọc nội dung riêng của bước) chỉ khi người xem CÒN vai đang hiệu lực —
+ * ở BẤT KÌ chi nhánh nào, như `CON_LAM`; cổng thật là "có mặt trong tuyến", kiểm ngay sau mỗi chỗ gọi. `p.grants` chỉ chứa vai `active` (đọc lại mỗi request) →
  * 0 câu SQL; tài khoản khoá / xoá không có phiên. Quyền xem Ý thức em (`xemYThucHv`) đi đường quyền sẵn có, không qua cổng này.
  */
-const conVaiO = (p: Principal, cn: number | null) => p.grants.some((g) => g.branchId === null || g.branchId === cn);
+const conVaiO = (p: Principal) => p.grants.length > 0;
 
 /** Việc người xem theo dõi tay / mặc định (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id`. Chỉ dùng sau cổng `conVaiO` của tuyến. */
 const theoDoiTayCua = (p: Principal): Set<string> => nho(`tuyen:td:${p.userId}`, () => new Set((db().prepare(
   `SELECT loai || ':' || ref_id AS k FROM viec_theo_doi WHERE user_id = ? AND loai != 'van_hanh'`).all(p.userId) as { k: string }[]).map((r) => r.k)));
 
-/** Có mặt trong tuyến: giữ / làm / nhận một bước (bước ○ giữ theo VAI cả chi nhánh không tính — P2-6) hoặc theo dõi việc N58 của tuyến; còn vai ở chi nhánh em. */
-const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p, t.cn)
+/** Có mặt trong tuyến: giữ / làm / nhận một bước (bước ○ giữ theo VAI cả chi nhánh không tính — P2-6) hoặc theo dõi việc N58 của tuyến; còn vai. */
+const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p)
   && (t.chinh?.id === p.userId || t.buoc.some((b) => (b.ids.includes(p.userId) && !(b.vai && b.trangThai === 'cho'))
     /* Rà PTA #2266 P2-1: theo dõi việc Nhận thông tin (cả lớp đích, nhiều em) KHÔNG cho thấy tuyến từng em — chỉ người giữ / làm bước / phụ trách chính của chính em đó. */
     || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`))))
     /* PR SOS-chính: theo dõi việc chính "SOS · {HV}" = có mặt trong tuyến Phối hợp của lượt đó. */
-    || (conVaiO(p, t.cn) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
+    || (conVaiO(p) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
 /* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng
@@ -847,7 +847,7 @@ const xemKhung = (p: Principal, t: TuyenNoi) => (t.em ? xemYThucHv(p, t.em.id) |
 const VIEC_Y_THUC: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);
 function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const xemEm = t.em ? xemYThucHv(p, t.em.id) : false;
-  const hd = conVaiO(p, t.cn);
+  const hd = conVaiO(p);
   /* T4 (TB-5): bước mở thẳng panel việc khi người xem qua cổng đọc của panel (`requireDoc`, Bàn giao). N152 (chủ SP 07/12): người xem được tuyến mà không đọc
      được việc người khác (BPXL — N57 / N63 ⑤) vẫn bấm được bước → panel CHỈ ĐỌC qua tuyến (`xem`, `xemViecQuaTuyen`) — không còn bước người khác là chữ thường.
      0 câu với người đọc hết; BPXL thêm tối đa một câu theo dõi (nhớ theo request). */
@@ -992,7 +992,7 @@ export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: 
   const t = tuyenXem(p, k);
   const b = t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id);
   if (!b || b.viec!.loai === 'xu_ly_xong') throw notFound('Việc này không thuộc tuyến.');   // N278 ④: khung lần xử lý không có đường chỉ xem (`xuat`)
-  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p, t.cn) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
+  const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p) && (b.docRieng ? b.docRieng(p) : b.ids.includes(p.userId)));
   return { t, b, docNd };
 }
 /**

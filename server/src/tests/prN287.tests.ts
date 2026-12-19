@@ -195,6 +195,38 @@ export async function runPrN287Tests(t: YThucTestKit) {
       }
     }
   };
+  await checkAsync('N287-7 · "@" người chi nhánh khác trong bình luận → vào theo dõi, đọc được việc; người liên quan đứng đầu danh sách gợi ý', () => thu(() => {
+    const id = baoPh(em());
+    const ds = bl.nguoiNhac(gvcn, 'bao_ph', id).map((x: any) => x.id);
+    const lq = new Set(gv.docViecBinhLuan(null, 'bao_ph', id).them().filter((u: number) => u !== gvcn.userId));
+    assert(lq.has(tvv.userId) && ds.slice(0, lq.size).every((u: number) => lq.has(u)) && ds.includes(xaTvv.userId), `người liên quan đứng trước người ngoài việc: ${ds.slice(0, 8).join()} | ${[...lq].join()}`);
+    bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'Nhờ bạn xem giúp', nhac: [xaTvv.userId] });
+    assert(coTheoDoi('bao_ph', id, xaTvv.userId), 'được nhắc → theo dõi');
+    gv.xemGiaoViec(xaTvv, 'bao_ph', id);
+    assert(dong(xaTvv, 'bao_ph', id), 'thấy ở Đang theo dõi');
+  }));
+  await checkAsync('N287-8 · việc khung giao cho người chi nhánh khác: người nhận mở được, người giao còn thấy ở Đang theo dõi', () => thu(() => {
+    const id = viecMo('bo_sung_ho_so')!; xoaNho();
+    gv.doiPhuTrach(tvv, 'bo_sung_ho_so', id, { userId: xaGv.userId, phuTrachCu: null });
+    xoaNho();
+    gv.xemGiaoViec(xaGv, 'bo_sung_ho_so', id);
+    assert(dong(tvv, 'bo_sung_ho_so', id), 'người giao thấy');
+    gv.themTheoDoi(P.admin, 'bo_sung_ho_so', id, { userIds: [xaTvv.userId] });
+    assert(dong(xaTvv, 'bo_sung_ho_so', id), 'người chi nhánh khác được thêm theo dõi: thấy');
+  }));
+  await checkAsync('N287-14 · Head tutor: được giao việc tay → thấy ở Công việc; menu Tutor · Công việc, trang đầu vẫn Tutor; không có quyền khu Công việc', () => thu(async () => {
+    const ht = taiKhoan('headtutor', 'head_tutor', 'MB');
+    const v = vh.createMgmtTask(ql, { title: 'NHDN việc của Head tutor', assigneeUserId: ht.userId, due: addDays(TODAY, 3) });
+    xoaNho();
+    const { NHOM_VIEC_TVV } = await import('../worklist/mywork.ts') as any;
+    assert(myWork(ht, { chiNhom: NHOM_VIEC_TVV }).items.some((x: any) => String(x.key).endsWith(`:${v.id}`)), 'thấy việc');
+    const { can } = await import('../permissions.ts');
+    assert(!can(ht, 'work.view', { anyScope: true }), 'không cấp work.view');
+    const { navOf } = await import('../platform/nav.ts');
+    const { khuVucHienThi } = await import('../../../shared/domain/dieuHuong.ts');
+    const nav = navOf(ht);
+    assert(khuVucHienThi(nav as any).map((k) => k.key).join() === 'tutor,cong-viec' && !nav.overview, khuVucHienThi(nav as any).map((k) => k.key).join());
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);

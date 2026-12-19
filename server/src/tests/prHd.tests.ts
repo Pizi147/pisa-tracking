@@ -295,8 +295,8 @@ export async function runPrHdTests(t: any) {
     /* N52 (chủ SP 18/11) + N58 / N63 (21/11): CX có màn Công việc (xem / làm thay); lối chính ở đó chỉ ba thẻ giao việc (trả lại, đổi người, đang theo dõi); chọn bước tiếp là việc của QL / TVV. */
     assert(cx.man.some((m: any) => m.id === 'cong-viec') && cx.lam.every((v: any) => ['tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'giao-viec', 'viec-duoc-giao'].includes(v.id) || (v.loiChinh.man !== 'cong-viec' && !(v.loiTat ?? []).includes('cong-viec'))), 'CX: lối chính ở Công việc chỉ ba thẻ N58 (trả lại, đổi người, đang theo dõi) + hai thẻ việc tay N226 (giao việc, việc được giao)');
     assert(!cx.lam.some((v: any) => v.id === 'buoc-tiep') && cx.vaiKhac.some((v: any) => v.ten === 'Chọn bước tiếp sau thi'), 'CX không chọn Bước tiếp');
-    /* Head tutor: Tổng quan, Tutor (TU2-6 — mở lại), Hồ sơ cá nhân, Hướng dẫn. */
-    assert(ht.man.map((m: any) => m.id).join() === 'tong-quan,tutor,ho-so-ca-nhan,huong-dan', `HT màn: ${ht.man.map((m: any) => m.id)}`);
+    /* Head tutor: Tổng quan, Tutor (TU2-6 — mở lại), Công việc (N287), Hồ sơ cá nhân, Hướng dẫn. */
+    assert(ht.man.map((m: any) => m.id).join() === 'tong-quan,tutor,cong-viec,ho-so-ca-nhan,huong-dan', `HT màn: ${ht.man.map((m: any) => m.id)}`);
     const chu = (k: string) => k;
     assert(hd.timHd(tvv, 'bao phu huynh', chu).viec.some((v: any) => v.id === 'bao-ph'), 'TVV tìm "bao phu huynh"');
     assert(hd.timHd(tvv, 'doi lop', chu).vaiKhac.some((v: any) => v.cua === 'việc của Head'), 'TVV: đổi lớp là việc của QL');

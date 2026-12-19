@@ -1,9 +1,11 @@
 /**
- * Hướng dẫn Head tutor — HD-V2 (c). TU2-6 (chủ SP 19/11, TU12–TU14): trang Tutor mở lại — Tổng quan, Tutor, Hồ sơ cá nhân, Hướng dẫn (không Học viên & Lớp, Test, Công việc).
+ * Hướng dẫn Head tutor — HD-V2 (c). TU2-6 (chủ SP 19/11, TU12–TU14): trang Tutor mở lại — Tổng quan, Tutor, Hồ sơ cá nhân, Hướng dẫn (không Học viên & Lớp, Test).
+ * N287 (chủ SP 20/12): việc giao được cho mọi vai → Head tutor có Công việc, chỉ việc của chính mình; trang đầu vẫn là Tutor.
  * LG-7 (chủ SP 14/11 "Head tutor vẫn là GV là chính"): dạy lớp thì Quản trị cấp thêm vai Giáo viên (khi đó trang đầu + Hướng dẫn GV, N43).
  * N56 ⑦ (chủ SP 20/11): tài khoản CHỈ có vai Head tutor → trang đầu mở thẳng Tutor, menu không có Tổng quan (`nav.ts`). `lam` là MỘT nguồn (xem `ql.ts`).
  */
-import { mucGv } from './tvv.ts';
+import { GIAO_VIEC, VIEC_DUOC_GIAO } from './chung.ts';
+import { VIEC_TVV, mucGv } from './tvv.ts';
 import type { HuongDan, ManHd, ViecHd } from './kieu.ts';
 
 const TUTOR = '/tutor';
@@ -59,6 +61,7 @@ export const HD_HT: HuongDan = {
       tuKhac: ['case', 'trang đầu', 'home'],
     },
     VIEC_TUTOR.nhanXet, VIEC_TUTOR.danhBa, VIEC_TUTOR.xuat,
+    VIEC_DUOC_GIAO, GIAO_VIEC, VIEC_TVV.find((v) => v.id === 'dang-theo-doi')!,
     {
       id: 'sua-ho-so', ten: 'Sửa hồ sơ cá nhân', nhom: 'khac',
       loiChinh: { man: 'ho-so-ca-nhan', chu: 'Tài khoản › Hồ sơ cá nhân', duong: '/ho-so-ca-nhan', chi: { hd: 'tai-khoan', chu: 'Bấm tên bạn › <b>Hồ sơ cá nhân</b>.' } },
@@ -69,7 +72,7 @@ export const HD_HT: HuongDan = {
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xem-tong-quan', 'tutor-nhan-xet'] },
     { nhip: 'Hằng tháng', viec: ['tutor-xuat'] },
-    { nhip: 'Khi có', viec: ['tutor-danh-ba', 'sua-ho-so'] },
+    { nhip: 'Khi có', viec: ['viec-duoc-giao', 'giao-viec', 'dang-theo-doi', 'tutor-danh-ba', 'sua-ho-so'] },
   ],
   vaiKhac: [
     { ten: 'Nhập điểm, xử lý Case', cua: 'việc của GV', tuKhac: ['điểm', 'case', 'score'] },
@@ -84,6 +87,11 @@ export const HD_HT: HuongDan = {
       muc: [],
     },
     manTutor('ht'),
+    {
+      id: 'cong-viec', ten: 'Công việc', duong: ['/cong-viec'],
+      dangO: { cau: 'Việc người khác giao cho bạn, việc bạn giao và việc đang theo dõi.', truoc: { chu: 'Tutor', duong: TUTOR } },
+      muc: [],
+    },
     {
       id: 'ho-so-ca-nhan', ten: 'Hồ sơ cá nhân', duong: ['/ho-so-ca-nhan'],
       dangO: { cau: 'Thông tin và mật khẩu của bạn.', truoc: { chu: 'Tutor', duong: TUTOR } },   // S4-LUAT (b): không còn mục Tổng quan
