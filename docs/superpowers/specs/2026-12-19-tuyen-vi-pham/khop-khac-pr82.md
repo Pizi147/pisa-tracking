@@ -15,6 +15,9 @@ Nguồn: `plan-pr82-viec-da-giao-them-bat-ki-ai.md`. Luật: N287, N58, N59, N22
 | Đổi chi nhánh việc tay | Gỡ người phụ trách | Giữ người phụ trách | N287-6 |
 | Chốt lộ trình giao cho người không có quyền chốt | Không giao được | Nhận và mở được, không có nút chốt, panel nói ai chốt | N287-13 |
 | Head tutor | Không có Công việc | Có mục Công việc (việc được giao, Đang theo dõi); trang đầu vẫn Tutor; không có khối Lớp của tôi | N287-14 |
+| Bổ sung hồ sơ, Bàn giao môn giao cho người chi nhánh khác | "Không có quyền" / không ghi được | Mở đúng phần được giao và làm được | N287-36, 38 |
+| Xếp lịch MT giao cho người không có quyền xếp | Không giao được | Nhận được; panel ghi "Head xếp lịch MT" | bấm thử |
+| Làm xong việc được giao | Người làm không mở lại được | Vẫn mở xem, đủ người giao, người nhận, giờ xong | N287-33, 34, 37 |
 | Nút "?" | — | Thêm dòng "Đã giao" | prHd |
 | Mọi thao tác cũ | — | GIỮ: giao, đổi người, theo dõi, hạn, khẩn, bình luận, + Việc con, Hoàn tác, xong, mở lại | bấm thử |
 

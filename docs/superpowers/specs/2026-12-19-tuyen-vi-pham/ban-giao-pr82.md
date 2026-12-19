@@ -4,7 +4,7 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 
 ## Tiến độ
 - Task 1 → 6: xong, đã commit.
-- Task 7: phép cũ trong danh sách, nút "?", rà bảo mật, rà code (2 lượt), ponytail-review: xong. Bấm thử: tự bấm xong, agent người dùng đang làm. Chưa: gộp main (chờ PR-75), check đầy đủ, mở PR.
+- Task 7: phép cũ trong danh sách, nút "?", rà bảo mật, rà code (2 lượt), ponytail-review, bấm thử (agent + tự bấm lại), gộp main (PR-75, 77, 80, 81): xong. Chưa: check đầy đủ (chờ lượt PTA), mở PR.
 - Bảng TRƯỚC → SAU và bảng câu hỏi logic: `khop-khac-pr82.md`.
 
 ## Lệch kế hoạch
@@ -60,7 +60,34 @@ N197-1, N197-4 chưa có trong danh sách đã gửi PTA (tệp `prN194.tests.ts
 2. Người từng làm bước, đã rời chi nhánh: SIẾT, không đọc, không viết. Phép kiểm hai chiều: N287-29, 30, 31, 32.
 3. Dòng theo dõi do máy thêm trước PR lưu nguồn `tay`: để nguyên, không migrate. Đếm trên bản chép `mig.sqlite` (18/12): 33 dòng do máy hoặc người khác thêm (Nhận thông tin 32, việc tay 1), **0 dòng** mà người đó không còn vai ở chi nhánh của việc.
 
+## Người dùng bấm thử
+Agent Opus 5.5 khác bấm 44 mốc (Head, GĐCN, GV, TVV, Lead TVV, BPXL, CX, Admin, Head tutor): 21 ổn, 11 lỗi. Đã sửa cả 11 lỗi và bấm lại trên trang thật:
+
+| Lỗi | Sau khi sửa | Phép kiểm |
+|---|---|---|
+| Bổ sung hồ sơ: người chi nhánh khác "Không có quyền" | Mở được, chỉ hiện ô còn thiếu, lưu và Hoàn tác được | N287-36 |
+| Bàn giao môn: người được giao thấy bản của GVCN, không ghi được | Mở đúng bảng môn đó, ghi được; môn khác thì không | N287-38 |
+| Tin chuông việc khung không mở việc | Mở đúng việc | N287-17 |
+| Vi phạm không vào "Đã giao" | Có, chỉ với người giao | N287-34 |
+| Xoá việc con vẫn còn theo dõi việc chính | Thôi theo dõi; Khôi phục trả lại | N287-35 |
+| Làm xong thì người làm mất quyền xem; việc đóng mất người giao, người nhận, giờ xong | Vẫn mở xem được, đủ ba thông tin | N287-33 |
+| Thi thật: chữ không khớp quyền chọn Bước tiếp | Chữ nói đúng ai chọn được | bấm thử |
+| Hộp Mở lại việc hứa báo cho người theo dõi | Chỉ ghi người phụ trách | bấm thử |
+| Meeting đã xong: khối lỗi, mất tên việc | Mở lại đủ tên việc, HV, lớp | N287-37 |
+| Ghi kết quả họp mở bằng link ra trang trống | Mở được; khoá lạ thì báo "Không tìm thấy việc." | bấm thử |
+
+Tự bấm thêm: Phối hợp SOS, Bàn giao, Bước tiếp, Trao đổi với PH, Thi thật, Meeting, Nhận thông tin, Vi phạm bị trả lại, Hỏi tình hình, Xếp lịch MT. Xếp lịch MT giao cho người không có quyền xếp: panel ghi "Head xếp lịch MT" thay hộp lỗi.
+
+Để nguyên (có chủ ý):
+- Hai yêu cầu chạy nền bị từ chối với người chi nhánh khác, màn không hiện lỗi: tuyến Chuyển lớp của Bàn giao môn, khối Meeting của Trao đổi với PH. Không mở thêm quyền xem.
+- Bàn giao môn gộp hai môn (W1, W2): giao là giao môn đầu (luật LPB-1 có từ trước), môn kia vẫn của GV cũ.
+- Chờ PTA: người giữ việc lúc xong mà đã rời chi nhánh vẫn mở lại được việc (`laNguoiLucXong`). Đề xuất siết; chưa trả lời thì giữ theo kế hoạch.
+
+## Tốc độ (gốc = `origin/main` a6e28dea7)
+Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, GVBM 42 → 41, QL 37 → 36, QT 35 → 34, GĐCN 35 → 34, CX 6 → 7, Admin 9 → 10, BPXL 8 → 9. `/my-work/theo-doi`: GVCN 20 → 19 câu; số dòng QL 291 → 318, CX 185 → 219, GVBM 103 → 106. Ô chọn người: 21 → 37 dòng; tìm theo tên (QT, CX) 3 → 4 câu. Đường khác lệch tối đa một câu.
+
 ## Gộp main
+- 20/12: đã gộp `origin/main` a6e28dea7. `baoPhTvv.ts` `noiDungCacEm` lấy bản PR-75 (theo HV + loại), giữ bộ lọc `thayNoiDung` của PR-82.
 - Thử gộp khô 20/12: `origin/main` (0d157c27c) không xung đột; PR-75 (#3220) xung đột `giaoViec.ts`, `baoPhTvv.ts`; PR-78 (#3215) thêm `tuyen.ts`, `prGiaoViec.tests.ts`.
 - PTA 20/12: check đầy đủ và mở PR sau khi PR-75 merge (PTA nhắn). Sẵn sàng check thì nhắn PTA một dòng kèm sha. PR-78 đã merge thì gộp luôn; chưa merge thì hỏi PTA thứ tự. PR-84 (N291) có thể chung `giaoViec.ts`, `mgmttasks.ts`.
 - Gộp PR-78, git báo: `giaoViec.ts` hai chỗ (HV đổi chi nhánh: lấy câu UPDATE của PR-78 + `if (doiCn.length)` của PR-82; `viecTheoDoi`: giữ cột `t.nguon` + thêm `mp.student_id`); `tuyen.ts` lấy `buocMeeting` của PR-78; `baoPhTvv.ts` dòng import giữ cả hai; `prGiaoViec.tests.ts` giữ tên phép mới + dòng import `migratePrN282`.
