@@ -419,6 +419,8 @@ const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('i
                   WHERE l.loai = 'meeting' AND l.ref_id = mp.id AND l.truong = 'sua' AND json_extract(l.cu, '$.ngayGio') IS NOT json_extract(l.moi, '$.ngayGio') ORDER BY l.id DESC LIMIT 1) END))
               FROM meeting_phan mp LEFT JOIN users mpu ON mpu.id = mp.phu_trach_id LEFT JOIN users xu ON xu.id = mp.xong_boi WHERE ${where}))`;
 
+/** "**Họp 23/12/26 · 19:00**" từ `YYYY-MM-DD[ HH:MM]` (K7). */
+const chuHop = (s: string) => `**Họp ${ngayNgan(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}**`;
 /** Bước một phần Meeting (Xếp lịch họp · Kết quả meeting) — tuyến Phối hợp SOS và (N282) tuyến Vi phạm có Meeting. `r` = dòng JSON `MP_JSON`. */
 function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null; homNay: string; cungLuc: boolean; dn: boolean; boChu: string }): BuocNoi {
   const ph = r.phan as 'xep_lich' | 'ket_qua';
@@ -436,7 +438,7 @@ function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null
   const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
   const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
           const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
-  const nd = r ? [r.ngayGio ? `**Họp ${r.ngayGio}**` : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
+  const nd = r ? [r.ngayGio ? chuHop(r.ngayGio) : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
   const vm: ViecBuoc = { loai: 'meeting', id: r.id };
   const b = (r.tt === 'mo'
     ? buoc({ khoa: kp, ten: tenP, trangThai: o.dn ? 'tam_dung' : 'dang', chiTiet: o.dn ? DN_BO : null, ...giu, han: o.dn ? null : r.hanChon ?? hanPhanMeeting(ph, ngay10(r.tao) ?? o.homNay), cungLuc: o.cungLuc, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
@@ -546,7 +548,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     if (xl) {
       const doi = typeof xl.doi === 'string' ? JSON.parse(xl.doi) : xl.doi ?? null;
       const lichHop = { ngayGio: xl.ngayGio as string, doi: doi?.luc ? { tu: doi.tu ?? null, luc: doi.luc as string } : null };
-      const hop = `**Họp ${xl.ngayGio}**`;   // S11 web: Lịch họp đã là trường riêng → bỏ dòng mốc họp CÙNG ngày giờ khỏi nội dung (khác ngày giờ thì giữ)
+      const hop = chuHop(xl.ngayGio);   // S11 web: Lịch họp đã là trường riêng → bỏ dòng mốc họp CÙNG ngày giờ khỏi nội dung (khác ngày giờ thì giữ)
       for (const b of t.buoc) if (b.trangThai !== 'bo' && (/:(xep_lich|ket_qua)$/.test(b.khoa) || b.viec?.loai === 'bao_ph')) {
         b.them = { lichHop };
         if (b.nd?.startsWith(hop)) b.nd = b.nd.slice(hop.length).replace(/^\n/, '') || null;

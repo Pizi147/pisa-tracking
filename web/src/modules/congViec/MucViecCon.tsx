@@ -85,11 +85,12 @@ export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 
   const { session } = useSession();
   const moViec = useContext(MoViecBuoc);
   /* N222 (N87): bước sau của tuyến vi phạm (Đã thực hiện · Trả lại · Trao đổi với PH) → "‹ Quay lại việc chính" về bước đầu Xác nhận xử lý (bước còn việc = đợt đang mở;
-     PR-20b (N242): đợt đã khép (khoá tuyến = lần) → mở khung Xử lý đã xong của lần đó, không còn "chỉ chữ"). */
+     PR-20b (N242): đợt đã khép (khoá tuyến = lần) → mở khung Xử lý đã xong của lần đó, không còn "chỉ chữ").
+     N282: theo `viec` máy chủ — người không xem được lần xử lý (BPXL giữ phần Meeting) không có nút, không mở ra "Không có quyền". */
   const xl = tuyen?.loai === 'vi_pham' && g && g.loai !== 'xu_ly' ? tuyen.buoc.find((b) => b.khoa === 'xu_ly') ?? null : null;
   const em = tuyen?.em ?? null;
   return <>
-    <BaoCha d={xl && em ? { nhan: `${t('Xử lý vi phạm')} · ${em.ten}`, onClick: (xl.viec ? moViec?.(xl.viec, em) : /^\d+$/.test(tuyen!.khoa) ? moViec?.({ loai: 'xu_ly_xong', id: Number(tuyen!.khoa) }, em) : null) ?? null, khoa: `yt_xu_ly:${em.id}` } : null} />
+    <BaoCha d={xl && em ? { nhan: `${t('Xử lý vi phạm')} · ${em.ten}`, onClick: (xl.viec ? moViec?.(xl.viec, em) : null) ?? null, khoa: `yt_xu_ly:${em.id}` } : null} />
     {/* RC07 (PR-20b): bước của CHÍNH việc đang mở không là link (không mở lại chính nó) — mặc định theo `g`, nơi gọi truyền `dang` riêng thì theo nơi gọi. */}
     <KhoiTuyen tuyen={tuyen && g ? gopViecCon(tuyen, g, g.viecCon ?? [], session?.user?.fullName) : tuyen} {...o} dang={o.dang ?? (g ? laBuocCua(g) : undefined)} />
   </>;

@@ -25,6 +25,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const { boLichTuTao } = await import('./luotThu.ts');
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const { TRAN_MEETING_XU_LY } = await import('./tocDoDuong.ts');
+  const { mucCuaViec } = await import('../../../shared/domain/tongQuan.ts');
   console.log('\nPR-78 · N282: vi phạm có Meeting sinh Xếp lịch họp + Kết quả meeting');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -115,7 +116,8 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const [xep, kq] = phan(x.mid);
     xoaNho();
     gv.xongPhanMeeting(P.admin, xep.id, { ngayGio: `${TODAY} 09:00`, ketQua: null });
-    xoaNho();
+    const nd = buoc(P.admin, x.mid).find((b) => b.khoa === 'meeting:xep_lich')?.noiDung;
+    assert(/^\*\*Họp \d\d\/\d\d\/\d\d · 09:00\*\*$/.test(nd), `mốc họp dd/mm/yy (K7): ${nd}`);
     xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
     xoaNho();
     const sau = phan(x.mid);
@@ -172,7 +174,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     /* H1: dòng Công việc của người giữ mang `xuLyId` (web mở panel Meeting theo lần) — Kết quả xong (Xếp lịch tự xong) → rời Công việc. */
     const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
     xoaNho();
-    assert(dong().length >= 1, 'dòng Meeting vi phạm ở Công việc người giữ');
+    assert(dong().length >= 1 && dong().every((i: any) => mucCuaViec(i) === 'vi-pham' && mucCuaViec({ ...i, xuLyId: undefined }) !== 'vi-pham'), 'dòng ở Công việc người giữ, mục Vi phạm (SOS ở mục cũ)');
     gv.xongPhanMeeting(P.admin, phan(x.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
     xoaNho();
     assert(dong().length === 0, 'xong → rời Công việc');

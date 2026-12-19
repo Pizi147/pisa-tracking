@@ -281,7 +281,7 @@ export async function runPrN91Tests(t: any) {
     assert(!lh.some((x: any) => x.them?.lichHop && x.viec?.loai === 'phoi_hop'), 'bước GVCN không mang Lịch họp');
     /* S11 web: Lịch họp đã là trường riêng → nội dung bước không lặp dòng "**Họp …**" cùng ngày giờ (chỉ còn ghi chú). */
     const nx = lh.find((x: any) => x.khoa.endsWith(':xep_lich'));
-    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp 2026-12-04 18:00**')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
+    assert(nx.noiDung === 'ghi chú' && !co.some((x: any) => x.noiDung?.includes('**Họp ')), `nội dung Xếp lịch: ${JSON.stringify(nx.noiDung)}`);
     assert(nx.nhanNd === 'ghi_chu', `nhãn Xếp lịch: ${nx.nhanNd}`);   // L14 (mockup c1)
     /* (3) Số câu: trường mới đọc cùng câu / cùng lô điểm — GET /tuyen/phoi_hop vẫn dưới trần. */
     let n = 0;
