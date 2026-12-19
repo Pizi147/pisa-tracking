@@ -36,9 +36,9 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
   }
   if (v.loai === 'meeting') {
     let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
-    return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
+    return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number | null; xuLyId: number | null } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
       if (!g.meeting) { loi?.(t('Việc này chưa có lịch họp.')); return; }
-      mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, phoiHopId: g.meeting.phoiHopId, viecId: v.id, studentId: em?.id ?? null,
+      mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, ...(g.meeting.xuLyId ? { xuLyId: g.meeting.xuLyId } : { phoiHopId: g.meeting.phoiHopId }), viecId: v.id, studentId: em?.id ?? null,
         studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
     }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }

@@ -78,10 +78,12 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
   /* 4. Meeting đã xác nhận trước GV-1, việc Trao đổi với PH của TVV còn mở, chưa có hai phần → sinh (chi nhánh của em như lúc sinh việc mới). Chạy lặp: ON CONFLICT bỏ qua. */
   if (co(conn, 'viec_bao_ph') && co(conn, 'students')) {
     const luc = new Date().toISOString();
+    /* N282: bảng đã có `student_id` (DB mới / sau prN282) → ghi HV như đường sinh thật; DB cũ chưa có → prN282 điền khi dựng lại bảng. */
+    const hv = (conn.prepare('PRAGMA table_info(meeting_phan)').all() as { name: string }[]).some((c) => c.name === 'student_id');
     const n = conn.prepare(
-      `INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc)
+      `INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc${hv ? ', student_id' : ''})
        SELECT x.id, ph.phan, COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active'
-                ORDER BY e.id DESC LIMIT 1), s.branch_id), 'mo', ?
+                ORDER BY e.id DESC LIMIT 1), s.branch_id), 'mo', ?${hv ? ', x.student_id' : ''}
          FROM sos_coordination_actions x JOIN viec_bao_ph v ON v.phoi_hop_id = x.id AND v.trang_thai = 'mo' JOIN students s ON s.id = x.student_id
          CROSS JOIN (SELECT 'xep_lich' AS phan) ph   -- N206 Q2: Kết quả meeting sinh khi Xếp lịch xong (sinhKetQuaMeeting)
         WHERE x.status = 'done' AND x.kind IN ('cx_meeting_student', 'cx_meeting_family')

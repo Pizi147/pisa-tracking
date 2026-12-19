@@ -26,10 +26,10 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua } from '../worklist/nguoiNhan.ts';
-import { TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, nguoiNhanTraLai, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -153,6 +153,7 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
      GROUP BY n.uid
      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`,
   ).run(nowIso(), m.id, m.studentId, homNay);
+  if (BAC_CO_MEETING.includes(m.kind)) moPhanMeetingXuLy(m.id, m.studentId);   // N282: + Xếp lịch họp · Kết quả meeting
 }
 
 /**
@@ -196,6 +197,10 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
   /* N159: việc Báo PH bổ sung chưa xong của lần này đóng cùng lý do (đã xong thì giữ — lịch sử). */
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE bao_lai_cua = ? AND vi_pham_them IS NOT NULL AND trang_thai = 'mo'`)
     .run(lyDo, chu?.slice(0, 2000) ?? null, boi, nowIso(), measureId);
+  /* N282: phần Meeting chưa xong của lần này "Đã bỏ" (lịch sử ghi lý do — Huỷ quyết định thu hồi mở lại); phần đã xong giữ. */
+  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'bo' WHERE xu_ly_id = ? AND trang_thai = 'mo' RETURNING id`).all(measureId) as { id: number }[]) {
+    ghiLan('meeting', r.id, 'he_thong_bo', lyDo, [LY_DO_HE_THONG[lyDo], chu?.slice(0, 2000)].filter(Boolean).join(' · '), boi);   // cu = mã (mở lại theo mã), moi = chữ nhật ký
+  }
   const v = db().prepare(`SELECT v.*, s.full_name, m.kind AS m_kind, m.custom_name AS m_custom FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
     LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE v.measure_id = ?`).get(measureId) as any;
   if (!v) return;
@@ -225,6 +230,11 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
 
 /** TRONG tx: QL huỷ quyết định thu hồi (trong ngày) → việc hệ thống đã bỏ vì thu hồi mở lại, hạn giữ. */
 export function moLaiViecTheoXuLy(measureId: number): void {
+  /* N282: phần Meeting đóng vì thu hồi (lần ghi mới nhất của phần) → mở lại; phần đã xong không bị đóng nên giữ. */
+  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
+      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id ORDER BY l.id DESC LIMIT 1) = 'system_thu_hoi' RETURNING id`).all(measureId) as { id: number }[]) {
+    ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
+  }
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
                  WHERE measure_id = ? AND trang_thai = 'bo' AND bo_ly_do = 'system_thu_hoi'`).run(measureId);
   /* YT-BAO-PH: việc "Báo lại PH" chưa ghi lần nào → gỡ hẳn (như chưa từng có); đã ghi → giữ lịch sử, "Đã bỏ" kèm lý do. */

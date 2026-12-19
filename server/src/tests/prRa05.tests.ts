@@ -149,7 +149,8 @@ export async function runPrRa05Tests(t: any) {
       const k = yt.khoaTinKetQua({ doi_tuong_id: 7 });
       for (const tien of ['yt-da-duyet:', 'yt-meeting-cx:', 'yt-thay-the:']) {
         assert(k.includes(`${tien}7`), `y_thuc thiếu khoá ${tien}`);
-        assert(new RegExp(`[\`']${tien.slice(0, -1)}`).test(doc('server/src/yThuc/xuLy.ts')), `xuLy.ts không còn gửi khoá ${tien} — khoaTinKetQua lệch`);   // PR-70: một lời gọi notify chọn khoá ('yt-thay-the' | 'yt-da-duyet')
+        /* N282 (PR-78): tin CX 'yt-meeting-cx' thôi gửi (CX theo dõi việc Meeting) — khoá giữ để Huỷ quyết định còn gỡ tin cũ đã gửi. */
+        if (tien !== 'yt-meeting-cx:') assert(new RegExp(`[\`']${tien.slice(0, -1)}`).test(doc('server/src/yThuc/xuLy.ts')), `xuLy.ts không còn gửi khoá ${tien} — khoaTinKetQua lệch`);   // PR-70: một lời gọi notify chọn khoá ('yt-thay-the' | 'yt-da-duyet')
       }
     }));
 

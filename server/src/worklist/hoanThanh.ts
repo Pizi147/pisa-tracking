@@ -126,9 +126,9 @@ function ghiKetQua(p: Principal, loai: LoaiGiao | 'sos' | 'van_hanh', id: number
     /* B5-12: Meeting đã Hoàn thành giữ chữ ở `meeting_phan.ket_qua` (luồng cũ — khối Kết quả trống thì đọc chữ này) → sửa / xoá đi cùng, xoá hết được; phần Kết quả họp
        đã xong → khung Meeting (ghi chú dòng phối hợp) theo. */
     if (loai === 'meeting') {
-      const m = db().prepare('SELECT phoi_hop_id, phan, trang_thai FROM meeting_phan WHERE id = ?').get(id) as { phoi_hop_id: number; phan: string; trang_thai: string } | undefined;
+      const m = db().prepare('SELECT phoi_hop_id, phan, trang_thai FROM meeting_phan WHERE id = ?').get(id) as { phoi_hop_id: number | null; phan: string; trang_thai: string } | undefined;
       db().prepare('UPDATE meeting_phan SET ket_qua = ? WHERE id = ?').run(moi, id);
-      if (m?.phan === 'ket_qua' && m.trang_thai === 'xong') dongBoPhoiHopTheoKetQuaMeeting(m.phoi_hop_id, 'sua', { ketQua: moi, boi: p.userId });
+      if (m?.phoi_hop_id && m.phan === 'ket_qua' && m.trang_thai === 'xong') dongBoPhoiHopTheoKetQuaMeeting(m.phoi_hop_id, 'sua', { ketQua: moi, boi: p.userId });
     }
     db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, 'ket_qua', cu, moi, p.userId, luc);
     writeAudit({ actorUserId: p.userId, action: 'giao_viec.ket_qua', entityType: loai, entityId: id, entityLabel: nhan, before: { ketQua: cu }, after: { ketQua: moi } });

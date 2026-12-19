@@ -46,7 +46,8 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
     entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_RAC(thungRac[i]), duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
   const phoiHop = idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
-  const meeting = phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : [];
+  const meeting = [...(phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : []),
+    ...idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND xu_ly_id IS NOT NULL AND student_id = ?`, studentId)];   // N282: Meeting của lần xử lý vi phạm
   const baoPh = idCua(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
   const tinhHinh = idCua(`SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
   const traLai = idCua(`SELECT id FROM vi_pham_tra_lai WHERE student_id = ? AND trang_thai = 'mo'`, studentId);

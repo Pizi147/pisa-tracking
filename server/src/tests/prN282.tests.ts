@@ -1,0 +1,215 @@
+/**
+ * PR-78 (N282, chủ SP 19/12): lần xử lý có Meeting (Report 4 + Meeting · Ngoài thang Meeting CX) — chốt / Head duyệt sinh Xếp lịch họp (BPXL) + Kết quả meeting
+ * (GĐCN / CX) như Meeting SOS; tuyến Vi phạm có hai bước; Thu hồi / Huỷ quyết định / Hoàn tác đóng / mở lại; migrate chỉ thêm, chạy lại không làm gì.
+ * Mọi ca ghi chạy trong giao dịch cuộn lại.
+ */
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
+  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  const intake: any = await import('../classes/intake.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const attachments: any = await import('../platform/attachments.ts');
+  const { migratePrN282 } = await import('../migrate/prN282.ts');
+  const { TRIGGER_SOS_CHA, VIEW_SOS_CHA_DEM } = await import('../yThuc/sosCha.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
+  const { TRAN_MEETING_XU_LY } = await import('./tocDoDuong.ts');
+  console.log('\nPR-78 · N282: vi phạm có Meeting sinh Xếp lịch họp + Kết quả meeting');
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+  const gvcn = P.coreTeacher;
+  let seq = 0;
+  /** Em mới ở MB FT 101 (TVV chi nhánh MB) + một vi phạm Mới. */
+  const emMoi = () => {
+    seq += 1;
+    const ten = `N282 ${seq} ${Math.random().toString(36).slice(2, 6)}`;
+    intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `n282-${ten}` } as any);
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    boLichTuTao(conn, one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id);
+    const tvv = one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
+      WHERE r.key = 'consultant' AND ur.status = 'active' AND b.code = 'MB' ORDER BY ur.user_id`).id as number;
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv, sid);
+    const vp = viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: 'Không làm bài N282', occurredOn: addDays(TODAY, -1) }).violation.id as number;
+    xoaNho();
+    return { sid, vp };
+  };
+  /** Report 4 + Meeting: khai bậc 3 (WL 1) → GVCN xác nhận xử lý (chốt, không cần duyệt). */
+  const lanRp4 = () => {
+    const e = emMoi();
+    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+    xoaNho();
+    const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' });
+    xoaNho();
+    return { ...e, mid: m.id as number };
+  };
+  /** Ngoài thang: GVCN gửi Head (kind tuỳ chọn) — chưa duyệt. */
+  const deXuat = (kind: string) => {
+    const e = emMoi();
+    const nhap = xu.deXuat(gvcn, e.sid, { kind, violationIds: [e.vp], note: 'HV vi phạm nhiều lần, cần Head quyết' });
+    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
+    xu.guiDeXuat(gvcn, nhap.id);
+    xoaNho();
+    return { ...e, mid: nhap.id as number, the: () => one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, nhap.id).id as number };
+  };
+  const phan = (mid: number) => all('SELECT * FROM meeting_phan WHERE xu_ly_id = ? ORDER BY phan DESC', mid);   // xep_lich trước
+  const buoc = (p: any, mid: number) => { xoaNho(); const x = tuyen.dungTuyen(p, { loai: 'vi_pham', khoa: String(mid) }).buoc; xoaNho(); return x as any[]; };
+  const cxMb = () => all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.status = 'active'
+      AND (ur.branch_id IS NULL OR ur.branch_id = (SELECT id FROM branches WHERE code = 'MB'))`).map((r) => r.u as number);
+
+  check('N282-1 · RP4+M chốt → sinh Xếp lịch họp + Kết quả meeting (mở, đúng HV / chi nhánh / người theo luật); CX chi nhánh theo dõi; không còn tin "Để biết" CX cũ', thu(() => {
+    const x = lanRp4();
+    assert(one('SELECT kind, status FROM discipline_measures WHERE id = ?', x.mid).kind === 'report_4_meeting', 'bậc kế = Report 4 + Meeting');
+    const ds = phan(x.mid);
+    assert(ds.length === 2 && ds[0].phan === 'xep_lich' && ds[1].phan === 'ket_qua' && ds.every((r) => r.trang_thai === 'mo' && r.student_id === x.sid && r.phoi_hop_id === null),
+      JSON.stringify(ds));
+    xoaNho();
+    const luat = gv.luatMeeting('xep_lich', ds[0].branch_id, ds[0].nguoi_luat), luatKq = gv.luatMeeting('ket_qua', ds[1].branch_id, ds[1].nguoi_luat);
+    assert(!luat || luat.vai === 'scheduler', `Xếp lịch = BPXL: ${JSON.stringify(luat)}`);
+    assert(!luatKq || ['branch_director', 'cx'].includes(luatKq.vai), `Kết quả = GĐCN / CX: ${JSON.stringify(luatKq)}`);
+    const cx = cxMb();
+    for (const r of ds) for (const u of cx) assert(one(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ? AND user_id = ?`, r.id, u), `CX ${u} theo dõi phần ${r.phan}`);
+    assert(!one(`SELECT 1 FROM notifications WHERE dedup_key LIKE 'yt-meeting-cx%' AND entity_id = ?`, x.mid), 'không tin CX cũ');
+    /* Panel Meeting theo lần xử lý: QT đọc đủ hai phần; tuyến kèm là tuyến Vi phạm của lần. */
+    xoaNho();
+    const pm = gv.xemMeeting(P.admin, x.mid, 'xu_ly_id');
+    assert(pm.phan.length === 2 && pm.xuLyId === x.mid && pm.phoiHopId === null && pm.baoPhId === null, JSON.stringify({ n: pm.phan.length, x: pm.xuLyId }));
+    assert(pm.phan.every((g: any) => g.meeting?.xuLyId === x.mid && g.meeting?.coPh), 'khối meeting mang xuLyId, có PH');
+    xoaNho();
+    assert(JSON.stringify(tuyen.khoaCuaViec('meeting', ds[0].id)) === JSON.stringify({ loai: 'vi_pham', khoa: String(x.mid) }), 'việc Meeting → tuyến Vi phạm');
+    assert(ma(() => gv.xemMeeting(P.cpManager, x.mid, 'xu_ly_id')) === 403, 'Head chi nhánh khác: 403');
+  }));
+
+  check('N282-2 · Ngoài thang Meeting CX: gửi Head → chưa sinh; Head duyệt → sinh hai phần; Huỷ quyết định duyệt → gỡ; bậc không Meeting (WL 3) → không sinh', thu(() => {
+    const x = deXuat('meeting_cx');
+    assert(phan(x.mid).length === 0, 'chờ Head: chưa sinh');
+    yc.duyetYeuCau(P.mbManager, x.the());
+    xoaNho();
+    assert(phan(x.mid).length === 2, 'Head duyệt: sinh hai phần');
+    yc.huyQuyetDinh(P.mbManager, x.the());
+    xoaNho();
+    assert(phan(x.mid).length === 0 && one('SELECT status FROM discipline_measures WHERE id = ?', x.mid).status === 'cho_duyet', 'Huỷ quyết định: gỡ, lần về chờ duyệt');
+    yc.duyetYeuCau(P.mbManager, x.the());
+    xoaNho();
+    assert(phan(x.mid).length === 2, 'duyệt lại: việc trở lại');
+    const w = deXuat('wl_3');
+    yc.duyetYeuCau(P.mbManager, w.the());
+    xoaNho();
+    assert(phan(w.mid).length === 0 && one('SELECT status FROM discipline_measures WHERE id = ?', w.mid).status === 'done', 'WL 3: không Meeting');
+  }));
+
+  check('N282-3 · Thu hồi → phần chưa xong "Đã bỏ" + lịch sử lý do; Hoàn tác thu hồi → mở lại; phần đã xong giữ', thu(() => {
+    const x = lanRp4();
+    const [xep, kq] = phan(x.mid);
+    xoaNho();
+    gv.xongPhanMeeting(P.admin, xep.id, { ngayGio: `${TODAY} 09:00`, ketQua: null });
+    xoaNho();
+    xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    xoaNho();
+    const sau = phan(x.mid);
+    assert(sau[0].trang_thai === 'xong' && sau[1].trang_thai === 'bo', `xong giữ · mở bỏ: ${sau.map((r) => r.trang_thai)}`);
+    const lan = one(`SELECT cu, moi FROM viec_giao_lan WHERE loai = 'meeting' AND ref_id = ? AND truong = 'he_thong_bo'`, kq.id);
+    assert(lan?.cu === 'system_thu_hoi' && /thu hồi/i.test(lan.moi ?? ''), JSON.stringify(lan));
+    assert(buoc(gvcn, x.mid).find((b) => b.khoa === 'meeting:ket_qua')?.trangThai === 'bo', 'tuyến: bước Kết quả ✕');
+    xu.hoanTacThuHoi(gvcn, x.mid);
+    xoaNho();
+    assert(phan(x.mid)[1].trang_thai === 'mo' && one(`SELECT 1 FROM viec_giao_lan WHERE loai = 'meeting' AND ref_id = ? AND truong = 'he_thong_mo'`, kq.id), 'Hoàn tác: mở lại');
+  }));
+
+  check('N282-4 · Hoàn tác lần xử lý (≤ 60 giây): phần chưa ai ghi → gỡ cùng; Kết quả đã có → chặn (dùng Thu hồi)', thu(() => {
+    const x = lanRp4();
+    const ids = phan(x.mid).map((r) => r.id);
+    xu.hoanTacXuLy(gvcn, x.mid);
+    xoaNho();
+    assert(phan(x.mid).length === 0 && !one(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id IN (${ids.join(',')})`), 'gỡ phần + người theo dõi');
+    const y = lanRp4();
+    xoaNho();
+    gv.xongPhanMeeting(P.admin, phan(y.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
+    assert(ma(() => xu.hoanTacXuLy(gvcn, y.mid)) === 400 && phan(y.mid).length === 2, 'chặn khi Meeting có kết quả');
+  }));
+
+  check('N282-5 · Kết quả meeting xong → Xếp lịch họp tự xong (N67); tuyến Vi phạm có hai bước Meeting sau Trao đổi với PH, "Xong n/N" chỉ đủ khi mọi bước xong', thu(() => {
+    const x = lanRp4();
+    const b0 = buoc(P.admin, x.mid);
+    const k = b0.map((b) => b.khoa);
+    assert(k.includes('bao_ph') && k.indexOf('meeting:xep_lich') > k.indexOf('bao_ph') && k.indexOf('meeting:ket_qua') > k.indexOf('meeting:xep_lich'), k.join(','));
+    assert(b0.find((b) => b.khoa === 'meeting:xep_lich').viec?.loai === 'meeting' && b0.find((b) => b.khoa === 'meeting:ket_qua').trangThai === 'dang', 'bước mở panel, đang');
+    const [xep, kq] = phan(x.mid);
+    xoaNho();
+    gv.xongPhanMeeting(P.admin, kq.id, { ketQua: 'Đã họp với PH, HV cam kết' });
+    xoaNho();
+    const sau = phan(x.mid);
+    assert(sau[0].trang_thai === 'xong' && sau[0].xong_boi === null && sau[1].trang_thai === 'xong', 'Xếp lịch tự xong');
+    assert(one(`SELECT 1 FROM viec_giao_lan WHERE loai = 'meeting' AND ref_id = ? AND truong = 'tu_xong'`, xep.id), 'lịch sử tự xong');
+    const b1 = buoc(P.admin, x.mid);
+    assert(b1.find((b) => b.khoa === 'meeting:ket_qua').trangThai === 'xong' && b1.find((b) => b.khoa === 'bao_ph').trangThai !== 'xong', 'báo PH chưa xong → tuyến chưa xong');
+    /* Hoàn tác Kết quả → Xếp lịch tự xong về mở. */
+    gv.moLaiPhanMeeting(P.admin, kq.id);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), 'Hoàn tác: cả hai mở lại');
+  }));
+
+  check('N282-6 · Công việc: dòng Meeting vi phạm của người giữ — panel theo lần xử lý (`xuLyId`), tên bậc; nhóm Meeting như SOS', thu(() => {
+    const x = lanRp4();
+    const [xep] = phan(x.mid);
+    xoaNho();
+    const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
+    xoaNho();
+    const k = gv.xemGiaoViec(nguoi, 'meeting', xep.id);
+    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && /Report 4/.test(k.tieuDe), JSON.stringify({ m: k.meeting, t: k.tieuDe }));
+    /* H1: dòng Công việc của người giữ mang `xuLyId` (web mở panel Meeting theo lần) — Kết quả xong (Xếp lịch tự xong) → rời Công việc. */
+    const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
+    xoaNho();
+    assert(dong().length >= 1, 'dòng Meeting vi phạm ở Công việc người giữ');
+    gv.xongPhanMeeting(P.admin, phan(x.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
+    xoaNho();
+    assert(dong().length === 0, 'xong → rời Công việc');
+  }));
+
+  check('N282-8 · Tốc độ: GET /y-thuc/xu-ly/:id/meeting (panel hai phần + tuyến Vi phạm) ≤ trần `TRAN_MEETING_XU_LY`', thu(() => {
+    const x = lanRp4();
+    let n = 0;
+    xoaNho();
+    chayTrongRequest('GET', () => { const c0 = soCauSql(); const m = gv.xemMeeting(P.admin, x.mid, 'xu_ly_id'); tuyen.tuyenCuaViec(P.admin, 'meeting', m.phan[0].id); n = soCauSql() - c0; });
+    assert(n <= TRAN_MEETING_XU_LY.cau, `${n} câu > trần ${TRAN_MEETING_XU_LY.cau}`);
+  }));
+
+  check('N282-7 · migrate: bảng cũ (phoi_hop_id NOT NULL, không xu_ly_id) → dựng lại giữ mọi dòng + id, view / trigger SOS còn; chạy lần hai không làm gì', thu(() => {
+    const truoc = all('SELECT id, phoi_hop_id, phan FROM meeting_phan WHERE phoi_hop_id IS NOT NULL ORDER BY id');
+    const trg = Object.keys(TRIGGER_SOS_CHA);
+    /* Đưa bảng về dạng trước N282 (chỉ dòng SOS). */
+    conn.exec('DROP VIEW IF EXISTS v_sos_cha_dem');
+    for (const x of trg) conn.exec(`DROP TRIGGER IF EXISTS ${x}`);
+    conn.exec(`CREATE TABLE mp_cu AS SELECT id, phoi_hop_id, phan, branch_id, trang_thai, ngay_gio, ket_qua, xong_boi, xong_luc, nhap_ho_boi, han_chon, phu_trach_id, giao_boi, giao_luc, tao_luc, nguoi_luat
+      FROM meeting_phan WHERE phoi_hop_id IS NOT NULL`);
+    conn.exec('DROP TABLE meeting_phan');
+    conn.exec(`CREATE TABLE meeting_phan (id INTEGER PRIMARY KEY, phoi_hop_id INTEGER NOT NULL REFERENCES sos_coordination_actions(id), phan TEXT NOT NULL, branch_id INTEGER,
+      trang_thai TEXT NOT NULL DEFAULT 'mo', ngay_gio TEXT, ket_qua TEXT, xong_boi INTEGER, xong_luc TEXT, nhap_ho_boi INTEGER, han_chon TEXT, phu_trach_id INTEGER, giao_boi INTEGER,
+      giao_luc TEXT, tao_luc TEXT NOT NULL, nguoi_luat INTEGER)`);
+    conn.exec('INSERT INTO meeting_phan SELECT * FROM mp_cu');
+    conn.exec('DROP TABLE mp_cu');
+    conn.exec(VIEW_SOS_CHA_DEM);
+    for (const x of trg) conn.exec(TRIGGER_SOS_CHA[x]);
+    const applied: string[] = [];
+    migratePrN282(conn, applied);
+    assert(applied.length === 1, `lần 1 chạy: ${applied}`);
+    migratePrN282(conn, applied);
+    assert(applied.length === 1, 'lần 2 không làm gì');
+    const cot = all('PRAGMA table_info(meeting_phan)');
+    assert(cot.some((c) => c.name === 'xu_ly_id') && cot.some((c) => c.name === 'student_id') && cot.find((c) => c.name === 'phoi_hop_id').notnull === 0, 'cột mới · phoi_hop_id trống được');
+    const sau = all('SELECT id, phoi_hop_id, phan FROM meeting_phan ORDER BY id');
+    assert(JSON.stringify(sau) === JSON.stringify(truoc), 'giữ mọi dòng + id');
+    assert(!one('SELECT 1 FROM meeting_phan WHERE student_id IS NULL'), 'student_id điền từ dòng phối hợp');
+    assert(trg.every((x) => one("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = ?", x)), 'trigger SOS còn');
+    assert(one("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'uq_meeting_xu_ly'"), 'chỉ mục theo lần xử lý');
+  }));
+}
+

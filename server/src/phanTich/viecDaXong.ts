@@ -256,8 +256,8 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 't.class_id')}
       WHERE s.branch_id ${CN_IN} AND t.chieu = 'tvv_gvcn' AND t.trang_thai = 'xong' AND t.han BETWEEN ? AND ?
      UNION ALL
-     SELECT 'mp', mp.id, x.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, CASE WHEN substr(mp.xong_luc, 1, 10) < ? THEN COALESCE(x.performed_on, mp.tao_luc) ELSE mp.tao_luc END, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, mp.phoi_hop_id
-       FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id LEFT JOIN classes l ON l.id = ${lopEm('x.student_id', 'NULL')}
+     SELECT 'mp', mp.id, mp.student_id, s.full_name, COALESCE(mp.phu_trach_id, mp.nguoi_luat, CASE WHEN mp.phan = 'xep_lich' THEN s.consultant_user_id END), mp.han_chon, NULL, mp.xong_luc, CASE WHEN substr(mp.xong_luc, 1, 10) < ? THEN COALESCE(x.performed_on, mp.tao_luc) ELSE mp.tao_luc END, mp.phan, s.branch_id, l.id, l.code, l.is_fast_track, l.branch_id, COALESCE(mp.phoi_hop_id, -mp.xu_ly_id)   -- N282: âm = lần xử lý vi phạm (giữ số cột)
+       FROM meeting_phan mp LEFT JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = mp.student_id LEFT JOIN classes l ON l.id = ${lopEm('mp.student_id', 'NULL')}   -- N282: phần Meeting vi phạm không có dòng phối hợp
       WHERE s.branch_id ${CN_IN} AND mp.trang_thai = 'xong' AND mp.xong_luc >= date(?, '-60 day')
      UNION ALL
      SELECT 'nt', v.id, NULL, NULL, COALESCE(v.phu_trach_id, v.nguoi_luat), v.han_chon, v.han, v.xong_luc, NULL, v.loai, v.branch_id, c.id, c.code, c.is_fast_track, c.branch_id, NULL
@@ -273,7 +273,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
-          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', phoiHopId: r.ph /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
   }

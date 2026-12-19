@@ -2717,7 +2717,7 @@ await checkAsync('GV-1 (×3) · /my-work + /my-work/theo-doi có phần Meeting 
       .run(r.att, r.id, `GV1-DO-${r.id}`, luc).lastInsertRowid);
     them.x.push(x);
     for (const phan of ['xep_lich', 'ket_qua']) {
-      const mp = Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, ?, ?, 'mo', ?)`).run(x, phan, r.cn, luc).lastInsertRowid);
+      const mp = Number(conn.prepare(`INSERT INTO meeting_phan (phoi_hop_id, phan, branch_id, trang_thai, tao_luc, student_id) VALUES (?, ?, ?, 'mo', ?, ?)`).run(x, phan, r.cn, luc, r.id).lastInsertRowid);
       them.mp.push(mp);
       conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('meeting', ?, ?, 'head', ?)`).run(mp, qlMb, luc);
     }

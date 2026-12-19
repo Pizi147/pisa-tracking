@@ -26,13 +26,15 @@ import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
 /** `GET /phoi-hop-sos/:id/meeting` — hai phần (Xếp lịch họp · Kết quả meeting) + id việc Trao đổi với PH sau Meeting của TVV. */
-export type MeetingBaPhan = { phoiHopId: number; phan: KhoiGv[]; baoPhId: number | null;
+export type MeetingBaPhan = { phoiHopId: number | null; xuLyId?: number | null; phan: KhoiGv[]; baoPhId: number | null;
   /** Bối cảnh đầu panel (G8a): SOS của lượt · ngày + GVCN xác nhận · ghi chú GVCN · PH (null = người xem không được thấy liên hệ). */
   boiCanh: { sos: number | null; ngay: string | null; gvcn: string | null; ghiChu: string | null; phuHuynh: { ten: string | null; quanHe: string | null; sdt: string | null } | null };
   /** TUYEN-0: tuyến Phối hợp SOS của em × lượt (Meeting: GVCN xác nhận → Xếp lịch họp → Kết quả meeting cuối). */ tuyen?: Tuyen | null };
 /** "0903 118 260" — chỉ để đọc (N126 ⑱: số PH là chữ, không nút / link gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 export const duongMeeting = (phoiHopId: number) => `/phoi-hop-sos/${phoiHopId}/meeting`;
+/** N282: dòng Meeting → đường panel (Meeting vi phạm theo lần xử lý). */
+const duongCua = (it: WorkItem) => (it.xuLyId ? `/y-thuc/xu-ly/${it.xuLyId}/meeting` : it.phoiHopId ? duongMeeting(it.phoiHopId) : null);
 
 /** "18/09 · 15:00" từ `YYYY-MM-DD[ HH:MM]`. */
 const ngayGioDoc = (s: string, f: (d: string) => string) => `${f(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}`;
@@ -45,7 +47,7 @@ const ngayGioDoc = (s: string, f: (d: string) => string) => `${f(s.slice(0, 10))
 export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const ngayHan = useNgayHan();
   const hn = useHn();
-  const { data, error, reload } = useApi<MeetingBaPhan>(it.phoiHopId ? duongMeeting(it.phoiHopId) : null, [it.phoiHopId]);
+  const { data, error, reload } = useApi<MeetingBaPhan>(duongCua(it), [it.phoiHopId, it.xuLyId]);
   const [ban, setBan] = useState<KhoiGv[] | null>(null);
   useEffect(() => setBan(null), [data]);
   const phan = ban ?? data?.phan ?? null;
@@ -94,7 +96,8 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
   /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu theo loại Meeting (`cx_meeting_student` = HV · `cx_meeting_family` = HV / PH). */
   const coPh = !!minh?.meeting?.coPh;
-  const moTaHop = [xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** sau Mock.') : t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.'))
+  const moTaHop = [minh?.meeting?.xuLyId ? (xepMinh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** về vi phạm.') : t('Họp CX/GĐCN với **HV / PH** về vi phạm — *ghi kết quả họp*.'))   // N282
+    : xepMinh ? (coPh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** sau Mock.') : t('Xếp lịch họp CX/GĐCN với **HV** sau Mock.'))
     : coPh ? t('Họp CX/GĐCN với **HV / PH** sau Mock — *ghi kết quả họp*.') : t('Họp CX/GĐCN với **HV** sau Mock — *ghi kết quả họp*.'),
     lyDoHop ? `**${t('Ghi chú GVCN')}:** ${lyDoHop}` : null].filter(Boolean).join('\n');
   if (tuyen && minh) return (
@@ -133,7 +136,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {bp.g && <DongBaoPh g={bp.g} />}
         {/* PR-38c (N251 mục 10): người xem không có phần nào (Head / QL xem) vẫn thấy Tuyến của lượt — cùng dữ liệu GET panel, 0 request thêm. */}
         {tuyen && <KhoiTuyen tuyen={tuyen} anCha />}
-        <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} />
+        {it.phoiHopId ? <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} /> : null}
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
