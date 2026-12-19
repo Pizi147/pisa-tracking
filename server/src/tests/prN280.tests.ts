@@ -2,6 +2,7 @@
  * N280 ① ② + N279 ① (chủ SP 19/12): Trao đổi với PH chỉ gộp việc CÙNG LOẠI · việc mới tới người giữ một tin chuông.
  * Câu logic [M] (docs/pta/cau-hoi-logic.md): A4 · C3 · D1 · E4 · E5 · F1 · F2 · H1.
  */
+import fs from 'node:fs';
 import { donViec, duongTinViec } from '../worklist/giaoViec.ts';
 
 export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P: any }) {
@@ -14,6 +15,8 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   const { loadPrincipal } = await import('../permissions.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { thongBaoCua, tinChuaDoc } = await import('../platform/thongBao.ts');
+  const { SCHEMA_PATH } = await import('../db.ts');
+  const SCHEMA = fs.readFileSync(SCHEMA_PATH, 'utf8');
   const { LOAI_BP_SQL, loaiBaoPh, khoaGopCua } = await import('../../../shared/domain/index.ts') as any;
   const { xoaNho, chayTrongRequest, datNguoiLam, khiNangCap } = await import('../platform/nguCanhRequest.ts') as any;
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -155,5 +158,88 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     guiTinhHinh(gv, { chieu: 'gv_tvv', studentIds: [e.id], noiDung: 'HV làm bài đều, cần PH nhắc thêm từ vựng' });
     const m = tin().slice(n0);
     assert(m.length === 1 && m[0].u === nguoiGiuBaoPh(e.id, null)[0] && m[0].title.includes('Tình hình học tập'), `tin: ${JSON.stringify(m)}`);
+  }));
+
+  /* ---- Trigger người giữ theo loại (prN223.ts) ---- */
+  const { migratePrN223, NHOM_LECH_SQL, TRIGGER_BAO_PH_EM } = await import('../migrate/prN223.ts');
+  const { doiPhuTrach, hoanTacGiao } = await import('../worklist/giaoViec.ts') as any;
+  const pt = (id: number) => get('SELECT phu_trach_id p FROM viec_bao_ph WHERE id = ?', id).p as number | null;
+  const gon = (x: string) => x.replace(/\s+/g, ' ').trim();
+  const phoiHop = (kind: string) => {   // hàng Phối hợp mới (chép một hàng có sẵn sang lượt chưa có loại này)
+    const cot = all('PRAGMA table_info(sos_coordination_actions)').map((x) => x.name).filter((x) => x !== 'id').join(', ');
+    return Number(conn.prepare(`INSERT INTO sos_coordination_actions (${cot}) SELECT ${cot.replace(/\bkind\b/, '?1').replace(/\battempt_id\b/,
+      '(SELECT MIN(a.id) FROM assessment_attempts a WHERE NOT EXISTS (SELECT 1 FROM sos_coordination_actions y WHERE y.attempt_id = a.id AND y.kind = ?1))')} FROM sos_coordination_actions ORDER BY id LIMIT 1`).run(kind).lastInsertRowid);
+  };
+  const datNguon = (id: number, cot: string, v: number | null) => conn.prepare(`UPDATE viec_bao_ph SET ${cot} = ? WHERE id = ?`).run(v, id);
+  const chenNguon = (sid: number, o: { ph?: number; lenh?: number; th?: number }) => Number(conn.prepare(
+    `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id, lenh_chuyen_id, tinh_hinh_id) VALUES (?, 'N280', '2099-12-31', 'mo', '2099-01-02T00:00:00Z', ?, ?, ?)`,
+  ).run(sid, o.ph ?? null, o.lenh ?? null, o.th ?? null).lastInsertRowid);
+
+  check('A4: loại TS = SQL trên ĐỦ sáu loại (kể cả dòng gộp Final + Chuyển lớp, Phối hợp đã mất) · schema.sql chép đúng ba trigger của prN223.ts', thu(() => {
+    const e = emMot();
+    const id = chen(e.id, 'N280');
+    const ca: [string, number | null, string | null, number | null, number | null][] = [['vi_pham', null, null, null, null], ['tinh_hinh', null, null, null, 9e8], ['chuyen_lop', null, null, 9e8, null],
+      ['sos', phoiHop('talk_family'), 'talk_family', null, null], ['test', phoiHop('bao_ph_tvv'), 'bao_ph_tvv', null, null], ['test', phoiHop('bao_ph_tvv'), 'bao_ph_tvv', 9e8, null],
+      ['meeting', phoiHop('cx_meeting_family'), 'cx_meeting_family', null, null], ['meeting', 9e8, null, null, null]];
+    for (const [loai, ph, k, l, th] of ca) {
+      conn.prepare('UPDATE viec_bao_ph SET phoi_hop_id = ?, lenh_chuyen_id = ?, tinh_hinh_id = ? WHERE id = ?').run(ph, l, th, id);
+      const sql = get(`SELECT ${LOAI_BP_SQL('v')} x FROM viec_bao_ph v WHERE v.id = ?`, id).x;
+      assert(sql === loai && loaiBaoPh({ phoiHopId: ph, phKind: k, lenhChuyenId: l, tinhHinhId: th }) === loai, `${loai}: SQL ${sql}`);
+    }
+    for (const [ten, sql] of Object.entries(TRIGGER_BAO_PH_EM)) assert(gon(SCHEMA).includes(gon(sql)), `schema.sql lệch ${ten}`);
+  }));
+
+  check('E4 · F1: đổi người việc SOS → Vi phạm và Tình hình không đổi; hai nội dung cùng loại đổi cùng nhau; Hoàn tác cũng chỉ trong loại', thu(() => {
+    const { a, b, c } = dung();
+    const s1 = chenNguon(a.student_id, { ph: phoiHop('talk_family') }), s2 = chenNguon(a.student_id, { ph: phoiHop('talk_family') });
+    const p = t.P.admin;
+    const giu = nguoiGiuBaoPh(a.student_id, a.nguoi_luat)[0];
+    const cn = get('SELECT COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = \'active\' LIMIT 1), 0) cn FROM students s WHERE s.id = ?', a.student_id).cn;
+    const nguoi = all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users x ON x.id = ur.user_id WHERE r.key IN ('consultant', 'manager', 'lead_consultant')
+      AND ur.status = 'active' AND x.status = 'active' AND x.deleted_at IS NULL AND ur.branch_id = ? AND ur.user_id != ? ORDER BY ur.user_id`, cn, giu).map((x) => x.u as number);
+    assert(nguoi.length >= 1, 'seed: cần một người nhận khác ở chi nhánh');
+    doiPhuTrach(p, 'bao_ph', s1, { userId: nguoi[0], phuTrachCu: null });
+    assert(pt(s1) === nguoi[0] && pt(s2) === nguoi[0], `cùng loại đi cùng: ${pt(s1)} ${pt(s2)}`);
+    assert(pt(a.id) === null && pt(b) === null && pt(c) === null, `loại khác giữ nguyên: ${pt(a.id)} ${pt(b)} ${pt(c)}`);
+    hoanTacGiao(p, 'bao_ph', s1);
+    assert(pt(s1) === null && pt(s2) === null, `Hoàn tác cả loại: ${pt(s1)} ${pt(s2)}`);
+  }));
+
+  check('E5: việc mới / mở lại / đổi loại chép người giữ của CÙNG loại, không lấy của loại khác', thu(() => {
+    const { a, b, c, tvv } = dung();
+    const [u, w] = all(`SELECT id FROM users WHERE status = 'active' AND id != ? ORDER BY id LIMIT 2`, tvv.userId).map((x) => x.id as number);
+    const giao = (id: number, x: number) => conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ?, giao_boi = ?, giao_luc = ? WHERE id = ?').run(x, x, '2099-01-01T00:00:00Z', id);
+    giao(a.id, u); giao(c, w);
+    assert(pt(b) === u && pt(c) === w, `hai loại hai người: ${pt(b)} ${pt(c)}`);
+    const th = () => tinhHinh(a.student_id, tvv.userId);
+    const c2 = chenNguon(a.student_id, { th: th() }), s = chenNguon(a.student_id, { ph: phoiHop('talk_family') });
+    assert(pt(c2) === w && pt(s) === null, `mới: cùng loại chép, loại chưa có việc thì theo luật: ${pt(c2)} ${pt(s)}`);
+    const datTt = (id: number, x: string) => conn.prepare('UPDATE viec_bao_ph SET trang_thai = ? WHERE id = ?').run(x, id);
+    datTt(c2, 'bo'); giao(c, u); giao(a.id, w); datTt(c2, 'mo');
+    assert(pt(c2) === u && pt(c) === u && pt(a.id) === w, `mở lại theo người giữ hiện tại của cùng loại: ${pt(c2)} ${pt(a.id)}`);
+    /* Chuyển lớp nhập Kết quả Final → thành loại Test: theo người giữ việc Test đang mở, Chuyển lớp khác không bị kéo theo. */
+    const test = chenNguon(a.student_id, { ph: phoiHop('bao_ph_tvv') }), cl = chenNguon(a.student_id, { lenh: 9e8 }), cl2 = chenNguon(a.student_id, { lenh: 9e8 + 1 });
+    giao(test, u); giao(cl, w);
+    datNguon(cl, 'phoi_hop_id', phoiHop('bao_ph_tvv'));
+    assert(pt(cl) === u && pt(test) === u && pt(cl2) === w, `đổi loại: ${pt(cl)} ${pt(test)} ${pt(cl2)}`);
+    datNguon(cl, 'phoi_hop_id', null);
+    assert(pt(cl) === w && pt(test) === u, `tách ra: ${pt(cl)} ${pt(test)}`);
+  }));
+
+  check('A4 · I1: migrate từ DB đang có trigger bản cũ → thay đúng 3, không đổi người giữ việc đang mở nhiều loại · chạy lại không đổi gì, không ghi nhật ký', thu(() => {
+    const { a, b, c, tvv } = dung();
+    const u = get(`SELECT id FROM users WHERE status = 'active' AND id != ? ORDER BY id LIMIT 1`, tvv.userId).id;
+    for (const ten of Object.keys(TRIGGER_BAO_PH_EM)) conn.exec(`DROP TRIGGER ${ten}; CREATE TRIGGER ${ten} AFTER UPDATE OF nhan ON viec_bao_ph WHEN 0 BEGIN SELECT 1; END`);
+    conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id IN (?, ?)').run(u, a.id, b);   // Vi phạm của u, Tình hình theo luật
+    const anh = () => JSON.stringify(all('SELECT id, trang_thai, phu_trach_id, giao_boi, giao_luc, nguoi_luat FROM viec_bao_ph ORDER BY id'));
+    assert(get(NHOM_LECH_SQL).n === 0, 'khác người giữa hai loại không phải lệch');
+    const truoc = anh(), n1: string[] = [], n2: string[] = [];
+    migratePrN223(conn, n1);
+    const cua = () => JSON.stringify(all(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name`));
+    const giua = cua();
+    assert(n1.length === 1 && /3 trigger/.test(n1[0]) && anh() === truoc, `lần một: ${n1.join(' | ')}`);
+    assert(Object.entries(TRIGGER_BAO_PH_EM).every(([ten, sql]) => gon(get(`SELECT sql FROM sqlite_master WHERE name = ?`, ten).sql) === gon(sql)), 'đúng bản mới');
+    migratePrN223(conn, n2);
+    assert(n2.length === 0 && cua() === giua && anh() === truoc && pt(c) === null, `lần hai: ${n2.join(' | ')}`);
   }));
 }

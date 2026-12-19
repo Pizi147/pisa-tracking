@@ -751,7 +751,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
-  /* N223 (chủ SP 15/12): mỗi em một việc Trao đổi với PH — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đã có → không ghi). */
+  /* N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong cùng loại — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đúng bản → không ghi). */
   buoc(() => migratePrN223(conn, applied));
   /* N226 (chủ SP 15/12): Loại việc thuộc Hạng mục — cột task_groups.hang_muc (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN226(conn, applied));

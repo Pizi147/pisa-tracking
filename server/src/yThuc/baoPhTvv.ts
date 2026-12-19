@@ -150,8 +150,8 @@ function chotLead(ids: readonly number[], theo: 'id' | 'measure_id'): void {
         WHERE rl.key = 'lead_consultant' AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id) l) AS leads
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE v.${theo} IN (${DS_JSON}) AND v.nguoi_luat IS NULL AND ${KHONG_TVV_SQL('s')}
-        /* N223: HV đã có việc mở → nội dung mới theo người giữ của việc (trigger trg_bao_ph_em_* chép) — không chốt Lead riêng. */
-        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id < v.id)`).all(JSON.stringify(ids)) as { id: number; leads: string }[]) {
+        /* N223 · N280 ②: HV đã có việc mở CÙNG LOẠI → nội dung mới theo người giữ của việc (trigger trg_bao_ph_em_* chép) — không chốt Lead riêng. */
+        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id < v.id AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('v')})`).all(JSON.stringify(ids)) as { id: number; leads: string }[]) {
     const ds = [...new Set(JSON.parse(r.leads ?? '[]') as number[])];
     /* LPB-0 (lô chuyển lớp cả lớp): đếm việc mở MỘT lần mỗi nhóm Lead TVV rồi chia LẦN LƯỢT (N74 — ít việc nhất, cộng dần); MỘT câu ghi cho cả lô (trước: một UPDATE mỗi việc). */
     const k = ds.join();
