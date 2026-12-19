@@ -591,12 +591,12 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     nhom: nhom === 'nhan_vien' || nhom === 'gv_speaking' ? nhom : 'giao_vien',
     studentId: qInt(req, 'studentId'),
     cungChiNhanh: qStr(req, 'cungChiNhanh') === '1',
-    /* N226 việc nháp: `cungVoi` = Phụ trách đã chọn → chi nhánh việc sẽ ghi (cùng hàm `cnChung` của đường tạo việc) cho ô Theo dõi / việc con. */
-    chiNhanh: qInt(req, 'chiNhanh') ?? (qInt(req, 'cungVoi') ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) : null),
-    moiVai: nhom === 'giao_viec',   // GV-2 (N58): ô giao việc liên phòng ban — mọi vai ở chi nhánh của việc
+    /* N287: chi nhánh chỉ để xếp thứ tự. Việc nháp chưa có chi nhánh: theo `cungVoi` (Phụ trách đã chọn, cùng hàm `cnChung` của đường tạo việc), không thì người giao. */
+    chiNhanh: qInt(req, 'chiNhanh') ?? (nhom === 'giao_viec' ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) ?? mgmtSvc.cnChung(principalOf(req).userId, null) : null),
+    moiVai: nhom === 'giao_viec',   // N287: ô giao việc — mọi tài khoản còn làm việc
+    gan: qStr(req, 'gan') === '1',
     /* PR-47 (b): id người trong tuyến (≤ 50 số nguyên dương) — chỉ đổi THỨ TỰ trong tập người đã được phép thấy, không mở rộng tập. */
     uuTien: (qStr(req, 'uuTien') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50),
-    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin', 'kq_hop'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
   });
 }));
 

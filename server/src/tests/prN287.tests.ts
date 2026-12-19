@@ -245,6 +245,18 @@ export async function runPrN287Tests(t: YThucTestKit) {
     gv.hoanTacGiao(P.admin, 'phoi_hop', id);
     assert(!coTheoDoi('sos', luot, xaGv.userId), 'Hoàn tác gỡ theo');
   }));
+  await checkAsync('N287-11 · ô chọn người: cả trường; liên quan → cùng chi nhánh → chi nhánh khác; người khoá không hiện', () => thu(() => {
+    const goi = (q: string, them: object = {}) => tn.timNguoi(gvcn, { q, moiVai: true, chiNhanh: MB, ...them }) as any[];
+    const ds = goi('NHDN');
+    assert([tvv, xaGv, xaBpxl, xaTvv].every((x) => ds.some((r) => r.id === x.userId)), `thiếu người: ${ds.map((r) => r.name).join(', ')}`);
+    assert(ds[0].cungCn && ds.findIndex((r) => r.id === tvv.userId) < ds.findIndex((r) => r.id === xaBpxl.userId), 'cùng chi nhánh đứng trước');
+    assert(goi('NHDN', { uuTien: [xaBpxl.userId] })[0].id === xaBpxl.userId, 'người liên quan lên đầu');
+    assert(ds.find((r) => r.id === xaGv.userId).branches.join() === 'CP', 'ghi đúng chi nhánh của người đó');
+    assert(!goi('NHDN', { gan: true }).some((r) => r.id === xaGv.userId), 'gan: chỉ người cùng chi nhánh việc');
+    assert(Object.keys(ds[0]).every((k) => ['id', 'name', 'role', 'branches', 'toanHt', 'cungLop', 'monDay', 'cungCn', 'lopMa', 'cnMa'].includes(k)), `không lộ trường khác: ${Object.keys(ds[0])}`);
+    conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(xaGv.userId);
+    assert(!goi('NHDN').some((r) => r.id === xaGv.userId), 'người khoá không hiện');
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);
