@@ -33,11 +33,12 @@ export async function runPrN226Tests(t: any) {
   const chuong = (uid: number, tu: number) => (mot('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND id > ?', uid, tu).n as number);
   const moc = () => (mot('SELECT COALESCE(MAX(id), 0) AS m FROM notifications').m as number);
 
-  check('N226-1 · L-VT1 + L-VT4: TVV giao việc tay cho TVV cùng chi nhánh (chi nhánh máy tự lấy); thiếu người nhận / hạn → 400; không chung chi nhánh → 400', () => thu(() => {
+  check('N226-1 · L-VT1 + L-VT4: TVV giao việc tay cho TVV cùng chi nhánh (chi nhánh máy tự lấy); thiếu người nhận / hạn → 400; N287: không chung chi nhánh → việc ở chi nhánh người giao', () => thu(() => {
     const a = tk('a'); const b = tk('b'); const ngoai = tk('ngoai', 'consultant', 'CP');
     assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', due: addDays(TODAY, 3) })).includes('Chọn người nhận'), 'thiếu người nhận → 400');
     assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', assigneeUserId: b.userId })).includes('Chọn hạn'), 'thiếu hạn → 400');
-    assert(loiCua(() => mg.createMgmtTask(a, { title: 'Gọi PH', assigneeUserId: ngoai.userId, due: addDays(TODAY, 3) })).includes('không cùng chi nhánh'), 'khác chi nhánh → 400');
+    const x = mg.createMgmtTask(a, { title: 'Gọi PH xa', assigneeUserId: ngoai.userId, due: addDays(TODAY, 3) });
+    assert(mot('SELECT branch_id FROM tasks WHERE id = ?', x.id).branch_id === MB, 'N287: khác chi nhánh → giao được, việc ở chi nhánh người giao');
     /* PR giao diện N226: lượt qua API (`cuaApi`, POST /mgmt-tasks) bắt cả Head (người quản lý Vận hành) — form cũ cho tạo việc chưa giao đã gỡ. */
     assert(loiCua(() => mg.createMgmtTask(ql, { title: 'Việc Head', due: addDays(TODAY, 3), cuaApi: true })).includes('Chọn người nhận'), 'Head qua API thiếu người nhận → 400');
     assert(loiCua(() => mg.createMgmtTask(ql, { title: 'Việc Head', assigneeUserId: b.userId, cuaApi: true })).includes('Chọn hạn'), 'Head qua API thiếu hạn → 400');
@@ -228,16 +229,16 @@ export async function runPrN226Tests(t: any) {
     assert(mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc == null, 'chuỗi không dừng');
   }));
 
-  check('N226-13 · PR giao diện: ô người của việc NHÁP (chưa có chi nhánh) — QT thấy mọi chi nhánh; người nhiều chi nhánh thấy đủ các chi nhánh của mình, không lọt chi nhánh ngoài; `cungVoi` (= `cnChung` người giao + Phụ trách) chỉ người chi nhánh đó', () => thu(() => {
+  check('N226-13 · PR giao diện: ô người của việc NHÁP (chưa có chi nhánh) — N287: ai cũng thấy mọi chi nhánh; `cungVoi` (= `cnChung` người giao + Phụ trách) xếp người chi nhánh đó lên trước', () => thu(() => {
     const ngoai = tk('ngoai13', 'consultant', 'CP'); const trong = tk('trong13');
     const tim = (u: any) => tn.timNguoi(ai(u), { q: 'N226', moiVai: true }) as { id: number; branches: string[] }[];
     const qt = tim(P.admin);
     assert(qt.some((r) => r.id === ngoai.userId) && qt.some((r) => r.id === trong.userId), `QT thấy cả MB + CP: ${JSON.stringify(qt.map((r) => r.id))}`);
     const cuaQl = tim(ql);
-    assert(cuaQl.some((r) => r.id === trong.userId) && !cuaQl.some((r) => r.id === ngoai.userId), `Head MB chỉ thấy MB: ${JSON.stringify(cuaQl)}`);
+    assert(cuaQl.some((r) => r.id === trong.userId) && cuaQl.some((r) => r.id === ngoai.userId), `N287: Head MB thấy cả CP: ${JSON.stringify(cuaQl)}`);
     assert(cuaQl.find((r) => r.id === trong.userId)?.branches.join() === 'MB', 'ghi mã chi nhánh của vai');
     const cung = tn.timNguoi(ai(P.admin), { q: 'N226', moiVai: true, chiNhanh: mg.cnChung(P.admin.userId, trong.userId) }) as { id: number }[];
-    assert(cung.some((r) => r.id === trong.userId) && !cung.some((r) => r.id === ngoai.userId), `cungVoi (Phụ trách MB) → chỉ người MB: ${JSON.stringify(cung)}`);
-    assert(tn.timNguoi(ai(ql), { q: 'N226', moiVai: true, quyen: 'chot' }).length === 0, 'có lọc quyền mà không chi nhánh → rỗng (như trước)');
+    const viTri = (u: number) => cung.findIndex((r) => r.id === u);
+    assert(viTri(trong.userId) >= 0 && viTri(trong.userId) < viTri(ngoai.userId), `cungVoi (Phụ trách MB) → người MB đứng trước: ${JSON.stringify(cung)}`);
   }));
 }

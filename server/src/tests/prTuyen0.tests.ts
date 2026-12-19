@@ -490,7 +490,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(!plan.some((d) => /^SCAN /.test(d)), `có SCAN: ${plan.filter((d) => /^SCAN /.test(d)).join(' | ')}`);
   }));
 
-  await checkAsync('TUYEN0-12 · P1-1 quyền theo tuyến chỉ khi CÒN vai ở chi nhánh HV: người theo dõi mất vai · chi nhánh khác · GV ngoài lớp → 404; GVCN rời lớp thấy khung, không nội dung người khác', () => thu(() => {
+  await checkAsync('TUYEN0-12 · P1-1 quyền theo tuyến chỉ khi CÒN vai: người theo dõi mất vai · GV ngoài lớp → 404; N287: người theo dõi ở chi nhánh khác thấy đúng tuyến đó; GVCN rời lớp thấy khung, không nội dung người khác', () => thu(() => {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
     conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, ?, ?, ?)`).run(bpId, TODAY, 'Gọi mẹ HV không nghe máy', tvv.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ (không ghi mới được)
@@ -503,9 +503,12 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     conn.prepare("UPDATE user_roles SET status = 'inactive' WHERE user_id = ?").run(bp2.userId);
     const mat = loadPrincipal(bp2.userId);
     assert(ma(() => tuyen(mat, 'vi_pham', mid)) === 404 && !theoDoi(mat).length && tu.tuyenCuaViec(mat, 'bao_ph', bpId) === null, 'mất vai → 404 · không dòng · panel null');
-    /* Chi nhánh khác: theo dõi tay việc của em MB nhưng chỉ có vai ở CP. */
-    const cp = taiKhoan('bpxlcp', 'scheduler', 'CP'); theoDoiViec(cp);
-    assert(ma(() => tuyen(cp, 'vi_pham', mid)) === 404 && !theoDoi(cp).length, 'chi nhánh khác → 404');
+    /* N287: chỉ có vai ở CP mà theo dõi tay việc của HV MB → thấy tuyến đó; không theo dõi thì 404. */
+    const cp = taiKhoan('bpxlcp', 'scheduler', 'CP');
+    assert(ma(() => tuyen(cp, 'vi_pham', mid)) === 404 && !theoDoi(cp).length, 'chi nhánh khác, không theo dõi → 404');
+    theoDoiViec(cp);
+    const cp2 = loadPrincipal(cp.userId);
+    assert(tuyen(cp2, 'vi_pham', mid).buoc[0].khongQuyen && theoDoi(cp2).length === 1, 'chi nhánh khác, theo dõi → thấy khung, bước không liên quan vẫn khoá');
     /* GV ngoài lớp (vai GV ở MB, không dạy lớp em, không có mặt) → 404. */
     const gvKhac = taiKhoan('gvkhac', 'teacher');
     assert(ma(() => tuyen(gvKhac, 'vi_pham', mid)) === 404 && ma(() => tuyen(gvKhac, 'vi_pham', `em${sid}`)) === 404, 'GV ngoài lớp → 404');

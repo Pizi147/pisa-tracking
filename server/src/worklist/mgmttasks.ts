@@ -1403,9 +1403,9 @@ function taoViecVh(p: Principal, input: {
       for (const u of nhan) noi?.daBao.add(u);
       if (!noi && input.viecCon) noi = { daBao: new Set(nhan) };
     }
-    /* L04 (PTA chốt 09/12): GĐCN chi nhánh người phụ trách theo dõi mặc định — ghi SAU chuông giao (không chuông thêm); dòng 'tay', bỏ được như người khác. */
+    /* L04 (PTA chốt 09/12): GĐCN chi nhánh người phụ trách theo dõi mặc định — ghi SAU chuông giao (không chuông thêm); bỏ được như người khác. N287: nguồn 'head' (theo vai) — thôi GĐCN chi nhánh đó là thôi theo dõi. */
     /* PR-47 (c, N258 "bước con KHÔNG tự thêm ai"; PTA 17/12): chỉ việc CHÍNH — việc con (dưới việc tay, SOS…) không tự thêm GĐCN; GĐCN theo dõi việc chính, xem cả tuyến ở đó. */
-    if (!cha && !parent) themTheoDoiDong('van_hanh', id, gdcnTheoDoi(input.assigneeUserId, taskBranchId).filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
+    if (!cha && !parent) themTheoDoiDong('van_hanh', id, gdcnTheoDoi(input.assigneeUserId, taskBranchId).filter((u) => u !== input.assigneeUserId), 'head', p.userId, taskBranchId);
     /* N226: Khẩn lúc giao (lịch sử + tin như bật sau, `ghiKhan`). */
     if (khan) ghiKhan('van_hanh', id, true, false, p.userId, { tieuDe: title, studentId: null, nguoiNhan: input.assigneeUserId ? [input.assigneeUserId] : [], bang: 'tasks' });
     for (const r of tepTu) {

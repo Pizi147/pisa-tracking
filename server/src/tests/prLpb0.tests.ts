@@ -612,7 +612,7 @@ export async function runPrLpb0Tests(t: any) {
   }));
 
   /* ---------------------------------------------------------------- LOI-2 (RA-2711, PTA rà #2290) */
-  check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); GV chi nhánh khác vẫn 400', () => thu(() => {
+  check('L2-9 · việc Nhận thông tin lớp MB: giao cho BPXL chi nhánh khác (CP) được — N77 BPXL mọi chi nhánh (trước 400); N287: GV chi nhánh khác theo dõi được, người hết vai 400', () => thu(() => {
     const { nguon, dich } = dung();
     ra(nguon, dich, [em(nguon)]);
     const nt = ntCua(dich)[0];
@@ -624,7 +624,11 @@ export async function runPrLpb0Tests(t: any) {
     const gvCp = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = (SELECT id FROM branches WHERE code = 'CP')
         AND ur.user_id NOT IN (SELECT user_id FROM user_roles x WHERE x.status = 'active' AND (x.branch_id IS NULL OR x.branch_id = ?)) LIMIT 1`, MB).u;
     let ma = 0; try { gv.themTheoDoi(P.mbManager, 'nhan_tin', nt.id, { userIds: [gvCp] }); } catch (e: any) { ma = e.status; }
-    assert(ma === 400, `GV CP theo dõi việc MB: ${ma}`);
+    assert(ma === 0, `N287: GV CP theo dõi việc MB: ${ma}`);
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(bpCp);
+    xoaNho();
+    try { gv.themTheoDoi(P.mbManager, 'nhan_tin', nt.id, { userIds: [bpCp] }); } catch (e: any) { ma = e.status; }
+    assert(ma === 400, `người hết vai: ${ma}`);
   }));
 
   check('L2-10 · Nhận thông tin "n HV" ở Công việc bỏ HV Lưu trữ — một nguồn với panel (trước: dòng đếm cả HV Lưu trữ)', () => thu(() => {

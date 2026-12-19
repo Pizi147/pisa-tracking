@@ -110,14 +110,15 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(gv.viecTheoDoi(tvv).nhom.find((g: any) => g.loai === 'bao_ph')?.vuaXong.some((x: any) => x.refId === id), 'vừa xong 7 ngày');
   }));
 
-  await checkAsync('GV1-2 · Về mặc định · Hoàn tác · 409 (sau thay đổi khác, đổi song song, phuTrachCu cũ) · 400 ngoài chi nhánh · 403 không quyền / người theo dõi / người nhận cũ', () => thu(async () => {
+  await checkAsync('GV1-2 · Về mặc định · Hoàn tác · 409 (sau thay đổi khác, đổi song song, phuTrachCu cũ) · N287: 400 tài khoản khoá · 403 không quyền / người theo dõi / người nhận cũ', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
     assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', id, { userId: admin.userId })) === 400, 'thiếu phuTrachCu → 400');
-    assert(await ma(() => giao(tvv, 'bao_ph', id, ngoai.userId)) === 400, 'người chỉ có vai ở CP → 400');
-    /* Rà 25/11 (việc 4): kiểm người theo dõi theo LÔ — một người ngoài chi nhánh / id hỏng trong danh sách → 400, không ai được thêm. */
+    const khoa = taiKhoan('khoa', 'consultant', 'CP'); conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa.userId);
+    assert(await ma(() => giao(tvv, 'bao_ph', id, khoa.userId)) === 400, 'N287: tài khoản khoá → 400');
+    /* Rà 25/11 (việc 4): kiểm người theo dõi theo LÔ — một tài khoản khoá / id hỏng trong danh sách → 400, không ai được thêm. */
     const soTd = () => mot(`SELECT COUNT(*) AS n FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`, id).n;
     const td0 = soTd();
-    assert(await ma(() => gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [tvv2.userId, ngoai.userId] })) === 400 && soTd() === td0, 'lô có người ngoài chi nhánh → 400, không thêm ai');
+    assert(await ma(() => gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [tvv2.userId, khoa.userId] })) === 400 && soTd() === td0, 'N287: lô có tài khoản khoá → 400, không thêm ai');
     assert(await ma(() => gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [tvv2.userId, 'x'] })) === 400 && soTd() === td0, 'lô có id hỏng → 400');
     assert(await ma(() => giao(gvbm, 'bao_ph', id, admin.userId)) === 403, 'GVBM (người theo dõi, không phụ trách) đổi → 403');
     giao(tvv, 'bao_ph', id, admin.userId);
@@ -155,12 +156,15 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.hoanTacGiao(tvv2, 'bao_ph', id)) === 409, 'Hoàn tác sau thay đổi khác (hạn) → 409');
   }));
 
-  await checkAsync('GV1-3 · người được giao bị xoá / hết vai ở chi nhánh → việc về người theo luật (lịch sử), không còn ghi được', () => thu(async () => {
+  await checkAsync('GV1-3 · N287: người được giao chuyển chi nhánh → giữ việc; bị xoá / hết mọi vai → việc về người theo luật (lịch sử), không còn ghi được', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
     const tam = taiKhoan('tam', 'office_admin');
     giao(tvv, 'bao_ph', id, tam.userId);
     accounts.setRoles(P.admin, tam.userId, [{ role: 'office_admin', branches: ['CP'] }]);
-    assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === null, 'hết vai MB → NULL');
+    assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === tam.userId, 'N287: chuyển sang CP → vẫn giữ việc');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(tam.userId);
+    gv.donGiaoHetHieuLuc({ userId: tam.userId }, P.admin.userId); xoaNho();
+    assert(mot('SELECT phu_trach_id FROM viec_bao_ph WHERE id = ?', id).phu_trach_id === null, 'hết mọi vai → NULL');
     assert(gv.xemGiaoViec(ql, 'bao_ph', id).lichSu.filter((l: any) => l.truong === 'phu_trach').length === 2, 'lịch sử đặt lại');
     assert(items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `bao-ph:${id}`), 'TVV có lại việc');
     assert(await ma(() => bp.ghiKetQuaBaoPh(loadPrincipal(tam.userId), { viecIds: [id], ketQua: 'da_bao', ghiChu: 'Người hết vai ghi thử' })) === 403, 'hết vai ghi → 403');
@@ -465,11 +469,14 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(cauThem20 <= TRAN_GHI_LO.themTheoDoi20 && cauLai20 <= TRAN_GHI_LO.themTheoDoi20, `thêm 20 người: ${cauThem20} / ${cauLai20} câu > ${TRAN_GHI_LO.themTheoDoi20}`);
   }));
 
-  await checkAsync('GV1-16 · (F) người theo dõi đã rời chi nhánh của việc: không thấy ở tab, không nhận tin, không đọc panel', () => thu(async () => {
+  await checkAsync('GV1-16 · (F) người theo dõi đã hết mọi vai (N287: chuyển chi nhánh thì vẫn theo dõi): không thấy ở tab, không nhận tin, không đọc panel', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid);
     const roi = taiKhoan('roi', 'consultant');
     gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [roi.userId] });
     accounts.setRoles(P.admin, roi.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    xoaNho();
+    assert(gv.viecTheoDoi(loadPrincipal(roi.userId)).nhom.some((g: any) => g.mo.some((x: any) => x.refId === id)), 'N287: chuyển sang CP → vẫn theo dõi');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(roi.userId);
     const p2 = loadPrincipal(roi.userId);
     xoaNho();
     assert(!gv.viecTheoDoi(p2).nhom.some((g: any) => g.mo.some((x: any) => x.refId === id)), 'tab Đang theo dõi bỏ việc');
@@ -509,7 +516,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!b.length, `lần 2 không đổi: ${b.join(' | ')}`);
   }));
 
-  await checkAsync('GV2-2 · (PTA rà quyền #1930) người được giao không xem được HV → thẻ Phối hợp CHỈ việc của mình · ô giao việc một chi nhánh, ngoài phạm vi [] · vai Tutor không nhận việc (ô chọn + máy chủ cùng danh sách)', () => thu(async () => {
+  await checkAsync('GV2-2 · (PTA rà quyền #1930) người được giao không xem được HV → thẻ Phối hợp CHỈ việc của mình · N287: ô giao việc hiện cả trường, ghi đúng chi nhánh từng người · Head tutor nhận được việc', () => thu(async () => {
     const tn: any = await import('../platform/timNguoi.ts');
     const gvk = taiKhoan('gvkhac', 'teacher');   // GV ở MB, không dạy lớp em → không student.view
     const sid = moiEm(); const x = phoiHopViec(sid); const y = phoiHopViec(sid, 'talk_student');
@@ -517,17 +524,14 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     giao(gvcn, 'phoi_hop', x, gvk.userId);
     const ds = ph.coordinationOfStudent(gvk, sid).rows.flatMap((r: any) => r.actions);
     assert(ds.length === 1 && ds[0].id === x && ds[0].lamDuoc, `chỉ việc được giao: ${ds.map((a: any) => a.id)} (y = ${y})`);
-    const cnMb = tn.timNguoi(ql, { moiVai: true, chiNhanh: mbId, q: '' }) as any[];
-    assert(cnMb.length > 0 && cnMb.every((r) => r.branches.length <= 1), 'một chi nhánh — không lộ chi nhánh khác của người đó');
-    const cp = mot(`SELECT id FROM branches WHERE code = 'CP'`).id;
-    assert(tn.timNguoi(ql, { moiVai: true, chiNhanh: cp, q: '' }).length === 0, 'chi nhánh ngoài phạm vi (Head MB hỏi CP) → []');
-    /* N226 PR-A (L-VT1): việc nháp chưa có chi nhánh → người có vai giao việc ở chi nhánh TRONG phạm vi người gọi (thay "không chi nhánh → []"), vẫn không lộ CP. */
-    const khongCn = tn.timNguoi(ql, { moiVai: true, chiNhanh: null, q: '' }) as any[];
-    assert(khongCn.length > 0 && khongCn.every((r) => !r.branches.includes('CP')), `không chi nhánh → chỉ chi nhánh trong phạm vi: ${khongCn.map((r) => r.branches).join(' | ')}`);
+    for (const chiNhanh of [mbId, null]) {
+      const r = (tn.timNguoi(ql, { moiVai: true, chiNhanh, q: 'GIAOVIEC' }) as any[]).find((y) => y.id === ngoai.userId);
+      assert(r?.branches.join() === 'CP', `người CP, việc ở ${chiNhanh}: ${JSON.stringify(r)}`);
+    }
     const tutor = taiKhoan('tutor', 'head_tutor');
-    assert(!tn.timNguoi(ql, { moiVai: true, chiNhanh: mbId, q: 'GIAOVIEC TUTOR' }).some((r: any) => r.id === tutor.userId), 'ô chọn không có vai Tutor');
+    assert(tn.timNguoi(ql, { moiVai: true, chiNhanh: mbId, q: 'GIAOVIEC TUTOR' }).some((r: any) => r.id === tutor.userId), 'ô chọn có Head tutor');
     const bp = baoPhViPham(moiEm());
-    assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', bp, { userId: tutor.userId, phuTrachCu: null })) === 400, 'máy chủ không nhận vai Tutor (400)');
+    assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', bp, { userId: tutor.userId, phuTrachCu: null })) === null, 'máy chủ nhận Head tutor');
   }));
 
   await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
@@ -712,12 +716,13 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   const { migratePrTraLai } = await import('../migrate/prTraLai.ts');
   const { migratePrTuyen0 } = await import('../migrate/prTuyen0.ts');
   const { themCotPrVaiMoi } = await import('../migrate/prVaiMoi.ts');
-  await checkAsync('AU-2111 P0-01 (B1-01) · người giao mất vai ở chi nhánh → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Trao đổi với PH · Phối hợp · đường riêng)', () => thu(async () => {
+  await checkAsync('AU-2111 P0-01 (B1-01) · người giao hết mọi vai (N287: còn vai ở chi nhánh khác thì vẫn là người giao) → xem / sửa hạn / theo dõi / Hoàn tác / mô tả 403 và DB KHÔNG đổi (Trao đổi với PH · Phối hợp · đường riêng)', () => thu(async () => {
     const sid = moiEm(); const id = baoPhViPham(sid); const phId = phoiHopViec(sid);
     const cxRoi = taiKhoan('cxroi', 'manager');   // N203 (N52): Phối hợp là việc học thuật — người giao là Head (CX không giao được)
     giao(cxRoi, 'bao_ph', id, tvv2.userId);
     giao(cxRoi, 'phoi_hop', phId, admin.userId);
-    accounts.setRoles(P.admin, cxRoi.userId, [{ role: 'manager', branches: ['CP'] }]);
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(cxRoi.userId);
+    xoaNho();
     const roi = loadPrincipal(cxRoi.userId);
     const anh = () => JSON.stringify([
       hang('SELECT han_chon, phu_trach_id, giao_boi FROM viec_bao_ph WHERE id = ?', id), hang('SELECT han_chon, phu_trach_id, giao_boi FROM sos_coordination_actions WHERE id = ?', phId),

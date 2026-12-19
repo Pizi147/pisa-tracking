@@ -266,6 +266,24 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const v = vh.createMgmtTask(ql, { title: 'NHDN việc giao', assigneeUserId: xaGv.userId, due: addDays(TODAY, 2) });
     assert(dong(ql, 'van_hanh', v.id).toiGiao === true, 'việc tay: người tạo có cờ');
   }));
+  await checkAsync('N287-13 · giao Chốt lộ trình cho GV chi nhánh khác: nhận được việc, không được quyền chốt', () => thu(async () => {
+    const { coTheChotLoTrinh } = await import('../classes/quyenChuyenLop.ts');
+    const id = viecMo('chot_lo_trinh')!;   // khoá việc = id lớp
+    gv.doiPhuTrach(P.admin, 'chot_lo_trinh', id, { userId: xaGv.userId, phuTrachCu: null });   // dòng việc chỉ ghi khi giao lần đầu
+    xoaNho();
+    gv.xemGiaoViec(xaGv, 'chot_lo_trinh', id);
+    assert(!coTheChotLoTrinh(loadPrincipal(xaGv.userId), id), 'giao việc không cấp quyền chốt');
+  }));
+  await checkAsync('N287-18 · GĐCN máy tự thêm vào việc tay: chuyển sang chi nhánh khác → thôi theo dõi; người được thêm TAY chuyển chi nhánh → vẫn theo dõi', () => thu(() => {
+    const gd = taiKhoan('gdcn', 'branch_director', 'MB');
+    xoaNho();
+    const v = vh.createMgmtTask(ql, { title: 'NHDN việc giao', assigneeUserId: xaGv.userId, branchId: MB, due: addDays(TODAY, 2), theoDoiIds: [tvv.userId] });
+    assert(dong(gd, 'van_hanh', v.id) && dong(tvv, 'van_hanh', v.id), 'cả hai đang theo dõi');
+    accounts.setRoles(P.admin, gd.userId, [{ role: 'branch_director', branches: ['CP'] }]);
+    accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]);
+    assert(!dong(loadPrincipal(gd.userId), 'van_hanh', v.id), 'GĐCN đã chuyển: thôi theo dõi');
+    assert(dong(loadPrincipal(tvv.userId), 'van_hanh', v.id), 'người thêm tay: vẫn thấy');
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);

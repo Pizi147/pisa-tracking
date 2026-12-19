@@ -199,7 +199,7 @@ export async function runPrQuyenDongTests(t: any) {
   };
   const cuaToi = (p: any, key: string) => { xoaNho(); return (dsViec(p, 'toi') ?? []).some((i) => i.key === key && i.mine); };
 
-  check('QD-4 · Xếp lịch họp giao tay cho BPXL khác, người đó hết vai ở chi nhánh HV → giao tay hết hiệu lực (có lịch sử), việc về người theo luật; người cũ không còn dòng', () => thu(() => {
+  check('QD-4 · Xếp lịch họp giao tay cho BPXL khác: N287 người đó chuyển chi nhánh → giữ việc; hết mọi vai → giao tay hết hiệu lực (có lịch sử), việc về người theo luật; người cũ không còn dòng', () => thu(() => {
     const cp = cnId('CP');
     const a = taiKhoan('scheduler', 'CP'); const b = taiKhoan('scheduler', 'CP');
     const m = taoMeeting(cp, { luatXep: a.userId });
@@ -208,8 +208,12 @@ export async function runPrQuyenDongTests(t: any) {
     assert(cuaToi(b, key) && !cuaToi(a, key), 'sau giao tay: dòng ở người được giao');
     accounts.setRoles(P.admin, b.userId, [{ role: 'scheduler', branches: ['MB'] }]);
     xoaNho();
+    assert(cuaToi(loadPrincipal(b.userId), key) && !cuaToi(a, key), 'N287: chuyển sang MB → vẫn giữ việc');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(b.userId);
+    gv.donGiaoHetHieuLuc({ userId: b.userId }, P.admin.userId);
+    xoaNho();
     const sau = loadPrincipal(b.userId);
-    assert(!cuaToi(sau, key), 'người hết vai ở CN HV vẫn còn dòng (Công việc hiện mà panel 403)');
+    assert(!cuaToi(sau, key), 'người hết mọi vai vẫn còn dòng (Công việc hiện mà panel 403)');
     assert(cuaToi(a, key), 'việc không về người theo luật');
     xoaNho();
     const k = gv.xemGiaoViec(a, 'meeting', m.xep);
