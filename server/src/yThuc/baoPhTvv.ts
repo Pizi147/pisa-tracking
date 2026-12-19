@@ -104,19 +104,29 @@ export function nguoiGiuBaoPh(studentId: number, nguoiLuat?: number | null): num
 /* TVV hết vai = chưa có TVV (như viecTvv). */
 export function chotLeadBaoPh(ids: readonly number[], theo: 'id' | 'measure_id' = 'id'): void {
   if (!ids.length) return;
-  chotLead(ids, theo);
-  chuongViecMoi(ids, theo);
+  /* MỘT câu đọc cho cả chốt Lead lẫn chuông: việc vừa sinh, HV chưa có việc mở CÙNG LOẠI (N223 · N280 ②: có rồi thì nội dung mới theo người giữ của việc — trigger trg_bao_ph_em_* chép)
+     + Lead TVV gán chi nhánh em (sớm → muộn) khi em chưa có TVV; không Lead TVV → không ghi gì (rà PTA: trần câu lô xử lý). */
+  const ds = db().prepare(`SELECT v.id, v.nhan, v.han, v.tao_luc, v.trang_thai, v.phu_trach_id AS pt, v.nguoi_luat AS luat, s.full_name AS ten, x.kind AS ph_kind, xa.attempt_no AS ph_luot,
+        ${LOAI_BP_SQL('v')} AS loai, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
+        CASE WHEN v.nguoi_luat IS NULL AND ${KHONG_TVV_SQL('s')} THEN (SELECT json_group_array(l.u) FROM (SELECT ur.user_id AS u FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id
+        WHERE rl.key = 'lead_consultant' AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id) l) END AS leads
+      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN assessment_attempts xa ON xa.id = x.attempt_id
+      WHERE v.${theo} IN (${DS_JSON})
+        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id < v.id AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('v')})
+      ORDER BY v.id`).all(JSON.stringify(ids)) as any[];
+  chotLead(ds);
+  chuongViecMoi(ds);
 }
 
 /**
  * N279 ① (chủ SP 19/12, thay "không chuông" của N223 ①): việc Trao đổi với PH MỚI → người giữ nhận một tin "Việc mới". Chỉ khi HV chưa có việc mở CÙNG LOẠI (nội dung cộng vào
  * việc đang mở: không tin) và người giữ không phải người vừa thao tác (`nguoiLam`). Lô (chuyển lớp cả lớp) → một tin mỗi người giữ × loại. Mở lại việc cũ không đi qua đây.
- * Gọi ở đuôi `chotLeadBaoPh` — mọi chỗ sinh việc đều qua đó, sau khi người giữ đã chốt. Một câu đọc + một câu ghi cho cả lô; HV chưa có TVV thêm câu tra Lead TVV / Head.
+ * Gọi ở đuôi `chotLeadBaoPh` — mọi chỗ sinh việc đều qua đó, sau khi người giữ đã chốt. Chỉ thêm MỘT câu ghi cho cả lô (chi nhánh không Lead TVV: + tập người giữ vai, nhớ request).
  */
-function chuongViecMoi(ids: readonly number[], theo: 'id' | 'measure_id'): void {
+function chuongViecMoi(ds: readonly any[]): void {
   if (laNangCap()) return;
   const boi = nguoiLam();
-  /* HV chưa có TVV: Lead TVV đã chốt → Head — tra MỘT lần mỗi (người, chi nhánh), câu không theo số HV của lô (LC-i). */
+  /* Không TVV, không Lead TVV vừa chốt → Lead TVV ghi sẵn / Head: tra MỘT lần mỗi (người, chi nhánh) — câu không theo số HV của lô, kể cả ngoài request (LC-i). */
   const daTra = new Map<string, number | null>();
   const giuLuat = (luat: number | null, cn: number | null) => {
     const k = `${luat}|${cn}`;
@@ -124,13 +134,9 @@ function chuongViecMoi(ids: readonly number[], theo: 'id' | 'measure_id'): void 
     return daTra.get(k)!;
   };
   const nhom = new Map<string, { u: number; id: number; luc: string; ve: string; han: string; ten: string[] }>();
-  for (const r of db().prepare(`SELECT v.id, v.nhan, v.han, v.tao_luc, v.phu_trach_id AS pt, v.nguoi_luat AS luat, s.full_name AS ten, x.kind AS ph_kind, xa.attempt_no AS ph_luot, ${LOAI_BP_SQL('v')} AS loai, ${CHI_NHANH_EM} AS cn,
-        CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv
-      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id LEFT JOIN assessment_attempts xa ON xa.id = x.attempt_id
-      WHERE v.${theo} IN (${DS_JSON}) AND v.trang_thai = 'mo'
-        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id < v.id AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('v')})
-      ORDER BY v.id`).all(JSON.stringify(ids)) as any[]) {
-    const u = (r.pt ?? r.tvv ?? giuLuat(r.luat, r.cn)) as number | null;
+  for (const r of ds) {
+    if (r.trang_thai !== 'mo') continue;
+    const u = (r.pt ?? r.tvv ?? r.leadMoi ?? giuLuat(r.luat, r.cn)) as number | null;
     if (!u || u === boi) continue;
     const ve = veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, meeting: r.loai === 'meeting', viPham: r.loai === 'vi_pham' });
     const k = `${u}|${r.loai}`;
@@ -142,22 +148,17 @@ function chuongViecMoi(ids: readonly number[], theo: 'id' | 'measure_id'): void 
     duong: n.ten.length === 1 ? duongTinViec('bao_ph', n.id, true) : '/cong-viec' })));
 }
 
-function chotLead(ids: readonly number[], theo: 'id' | 'measure_id'): void {
+function chotLead(ds: readonly any[]): void {
   const chon = new Map<string, () => number | null>();
   const ghi: [number, number][] = [];
-  /* MỘT câu đọc: việc chưa chốt của em chưa có TVV + Lead TVV gán chi nhánh em (sớm → muộn); không Lead TVV → không ghi gì (rà PTA: trần câu lô xử lý). */
-  for (const r of db().prepare(`SELECT v.id, (SELECT json_group_array(l.u) FROM (SELECT ur.user_id AS u FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id
-        WHERE rl.key = 'lead_consultant' AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id) l) AS leads
-      FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
-      WHERE v.${theo} IN (${DS_JSON}) AND v.nguoi_luat IS NULL AND ${KHONG_TVV_SQL('s')}
-        /* N223 · N280 ②: HV đã có việc mở CÙNG LOẠI → nội dung mới theo người giữ của việc (trigger trg_bao_ph_em_* chép) — không chốt Lead riêng. */
-        AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id < v.id AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('v')})`).all(JSON.stringify(ids)) as { id: number; leads: string }[]) {
-    const ds = [...new Set(JSON.parse(r.leads ?? '[]') as number[])];
+  for (const r of ds) {
+    if (!r.leads) continue;
+    const leads = [...new Set(JSON.parse(r.leads) as number[])];
     /* LPB-0 (lô chuyển lớp cả lớp): đếm việc mở MỘT lần mỗi nhóm Lead TVV rồi chia LẦN LƯỢT (N74 — ít việc nhất, cộng dần); MỘT câu ghi cho cả lô (trước: một UPDATE mỗi việc). */
-    const k = ds.join();
-    if (!chon.has(k)) chon.set(k, chonLanLuot(ds));
-    const u = chon.get(k)!();
-    if (u) ghi.push([r.id, u]);
+    const k = leads.join();
+    if (!chon.has(k)) chon.set(k, chonLanLuot(leads));
+    r.leadMoi = chon.get(k)!();
+    if (r.leadMoi) ghi.push([r.id, r.leadMoi]);
   }
   if (ghi.length) db().prepare(`UPDATE viec_bao_ph SET nguoi_luat = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = viec_bao_ph.id)
       WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(ghi));

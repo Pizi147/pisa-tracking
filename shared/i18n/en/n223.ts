@@ -21,7 +21,7 @@ export const EN_N223 = {
   'Ghi <b>Kết quả</b> (PH nói gì, hẹn gì).': 'Write the <b>Result</b> (what the parent said, what was agreed).',
   'Bấm ô <b>Hoàn thành</b>.': 'Click <b>Done</b>.',
   'Bấm nhầm: <b>Hoàn tác</b>; bỏ nhầm: <b>Khôi phục</b>.': 'Clicked by mistake: <b>Undo</b>; dropped by mistake: <b>Restore</b>.',
-  'Chưa gọi được: ghi vào <b>Kết quả</b>, chưa bấm <b>Hoàn thành</b>.': 'Could not call: write it in <b>Result</b>, do not click <b>Done</b> yet.',
+  'Chưa gọi được: ghi <b>Kết quả</b>, chưa bấm <b>Hoàn thành</b>.': 'Could not call: write it in <b>Result</b>, do not click <b>Done</b> yet.',
   'Ở HV chờ bạn: <b>Ghi kết quả</b>, gõ <b>Nội dung</b>.': 'On students waiting for you: <b>Record result</b>, type the <b>Content</b>.',
   'Bấm <b>Hoàn thành</b>.': 'Click <b>Done</b>.',
   'Việc xong, Nội dung đã lưu.': 'Task done, content saved.',

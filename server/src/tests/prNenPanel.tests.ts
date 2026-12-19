@@ -120,7 +120,10 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     await luuRoiTiep(async () => false, () => { sang++; });
     await luuRoiTiep(async () => { throw new Error('mất mạng'); }, () => { sang++; }).catch(() => undefined);
     assert(sang === 1, `sang việc kế ${sang} lần (phải 1: chỉ lần lưu được)`);
-    assert(/luuRoiTiep\(/.test(docSach('web/src/modules/congViec/PanelBaoPhTvv.tsx')), 'Lưu và tiếp phải qua luuRoiTiep');
+    assert(/luuRoiTiep\(/.test(docSach('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Lưu và tiếp phải qua luuRoiTiep');
+    /* N280 ④ (XM-3, chủ SP 19/12): Trao đổi với PH không còn "Lưu · việc tiếp ›" (xong chỉ ở ô Hoàn thành) — nút Việc kế không lưu hộ nên CHỈ hiện khi không có chữ chưa lưu. */
+    const bp = docSach('web/src/modules/congViec/PanelBaoPhTvv.tsx');
+    assert(!/Lưu · việc tiếp/.test(bp) && /\(!daGo && nutTiep\) \|\| undefined/.test(bp), 'Trao đổi với PH: Việc kế chỉ khi không có chữ chưa lưu');
   });
 
   check('NEN-PANEL T16 · đổi việc / ✕ khi còn chữ: hộp trong panel (Ở lại nhận focus), không window.confirm; Công việc đi qua boChuRoi', () => {

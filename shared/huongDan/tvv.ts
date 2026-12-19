@@ -49,7 +49,7 @@ export const VIEC_TVV: ViecHd[] = [
     xong: 'Việc xong · Hoàn tác trên dải báo.',
     han: '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi ở <b>Sửa hạn</b>.',
     sai: 'Bấm nhầm: <b>Hoàn tác</b>; bỏ nhầm: <b>Khôi phục</b>.',
-    khongDuoc: ['Chưa gọi được: ghi vào <b>Kết quả</b>, chưa bấm <b>Hoàn thành</b>.', 'HV chưa có TVV: Head chi nhánh; TVV cùng chi nhánh ghi được.'],
+    khongDuoc: ['Chưa gọi được: ghi <b>Kết quả</b>, chưa bấm <b>Hoàn thành</b>.', 'HV chưa có TVV: Head chi nhánh; TVV cùng chi nhánh ghi được.'],
     sau: 'GVCN hoặc người báo tình hình nhận tin.',
     tuKhac: ['báo phụ huynh', 'phụ huynh', 'gọi', 'vi phạm', 'ý thức', 'tình hình', 'parent', 'call', 'thu hồi', 'progress', 'final', 'kết quả test'],
   },
