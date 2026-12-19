@@ -35,6 +35,8 @@ type Kho = {
   rieng?: Map<string, unknown>;
   /** TOC-PUT: bảng request đã GHI (bảng đích, `ghiNhanBang`); '*' = có câu ghi không rõ bảng (DDL, ROLLBACK…). Chỉ ở kho gốc của request. */
   bangGhi?: Set<string> | '*';
+  /** N279 ①: người đang thao tác (phiên của request) — xem `nguoiLam`. */
+  nguoiLam?: number;
   /** RKC (chủ SP 07/11 "không chặn cứng"): các câu hỏi người dùng đã đồng ý (header `x-xac-nhan`, mã câu) — xem `canXacNhan` (util.ts). '*' = mọi câu (phép kiểm). */
   xacNhan?: ReadonlySet<string> | '*';
 };
@@ -56,6 +58,25 @@ let tongDong = 0;
 
 export function chayTrongRequest<T>(method: string, fn: () => T, xacNhan?: ReadonlySet<string>): T {
   return kho.run({ nho: new Map(), ghi: method !== 'GET', dem: demMoi(), xacNhan }, fn);
+}
+
+/** N279 ①: ghi người của phiên vào request (bước kiểm phiên, auth.ts). */
+export function datNguoiLam(userId: number): void {
+  const s = kho.getStore();
+  if (s) s.nguoiLam = userId;
+}
+/** Người vừa GÂY RA câu ghi — không nhận tin của chính mình. GET (quét khi đọc, máy tự làm) / việc đêm / lệnh ops → null: ai giữ việc cũng nhận. */
+export function nguoiLam(): number | null {
+  let s = kho.getStore();
+  while (s?.cha) s = s.cha;
+  return s?.ghi ? s.nguoiLam ?? null : null;
+}
+/** Đang nâng cấp DB (`migrate()`, đồng bộ) — việc sinh bù từ dữ liệu cũ không phải việc mới, không gửi chuông. */
+let dangNangCap = false;
+export const laNangCap = (): boolean => dangNangCap;
+export function khiNangCap<T>(fn: () => T): T {
+  dangNangCap = true;
+  try { return fn(); } finally { dangNangCap = false; }
 }
 
 /**

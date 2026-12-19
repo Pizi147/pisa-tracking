@@ -16,7 +16,7 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday, nowNghiepVu } from '../demoConfig.ts';
@@ -714,9 +714,14 @@ function dotCuoi(sid: number): { h: string | null; lop: number | null } {
   return { h: r?.h ?? null, lop: r?.lop ?? null };
 }
 
+/** Gỡ tin "Việc mới" (`bao-ph-moi:{id}:…`) của các việc Trao đổi với PH bị xoá dòng — tham số: mảng id JSON; khoảng khoá theo chỉ mục `ix_notifications_dedup`. */
+export const XOA_TIN_BAO_PH_MOI = `DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n
+      ON n.dedup_key >= 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ':' AND n.dedup_key < 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ';')`;
 export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   if (!ids.length) return;
   const json = JSON.stringify(ids);
+  /* N279 ①: việc gỡ hẳn (Hoàn tác, xoá lần xử lý) → tin "Việc mới" của nó đi theo, không trỏ vào việc đã mất. Vào Thùng rác: `vaoThungRac` chụp rồi gỡ. */
+  if (loai === 'bao_ph') db().prepare(XOA_TIN_BAO_PH_MOI).run(json);
   /* LPB-1: một câu hỏi trước (việc không người theo dõi / lịch sử / mô tả / bản ghi đảo / việc con — thường gặp khi Hoàn tác xoá việc vừa sinh) → không chạy 7 câu xoá. */
   if (loai !== 'van_hanh' && !db().prepare(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_giao_lan WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
@@ -2403,7 +2408,8 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     const ve = g?.nguon ?? veGiBaoPh({ nhan, viPham: !r.ph_id && !r.th_id && !!r.kind });
     return {
       ...chung, ...(g?.lop ? { classId: g.lop.id, classCode: g.lop.code } : {}),
-      _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.so_lan },   // N223: gom theo em (`gomBaoPhTheoEm`)
+      _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.so_lan,
+        loai: loaiBaoPh({ phoiHopId: r.ph_id, phKind: r.kind, lenhChuyenId: r.phan != null ? 1 : null, tinhHinhId: r.th_id }) },   // N223: gom theo em (`gomBaoPhTheoEm`)
       key: `bao-ph:${r.id}`, group: meeting ? 'phoi_hop_tvv' : 'bao_ph_yt', urgency: r.cho ? 'normal' : urgencyOf(han, today),   /* `quaHanBaoPh`: đang chờ GV sửa không quá hạn */ contextLabel: meeting ? chuHop(r.hop) : ve,
       reason: meeting ? `Đã có kết quả ${nhan} — báo PH kết quả buổi họp và ghi lại` : 'Báo phụ huynh và ghi kết quả',   // B5-04: sinh khi GĐCN/CX ghi kết quả họp
       tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? chuHop(r.hop) : `Trao đổi với PH · ${ve}`,   // A3-09: "họp {ngày giờ}" như dòng CX
