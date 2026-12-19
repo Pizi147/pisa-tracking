@@ -410,7 +410,9 @@ export function HoTroHocVienTab() {
   }, [items, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* Mở trang: tab đầu có việc quá hạn, không có thì tab đầu (`tabMacDinh`); panel duyệt đang mở → tab Chờ bạn duyệt. */
   /* RA-LOI-0711d: mở từ link `?viec=` (chuông, Tổng quan, Giao việc) không kèm `nhom` → tab của chính việc đó, danh sách + Quay lại đúng chỗ. */
-  const tabViec = !tabUrl && viec ? (() => { const x = phang(dsGoc).find((y) => y.key === viec); return x ? tabCua(x) : null; })() : null;
+  /* N280 ②: link tới nội dung thứ hai của một dòng gộp (`bao-ph:{id}`) → dòng đó (effect dưới đổi khoá): dòng được tô, hạn đầu panel = hạn ở danh sách. */
+  const dongViec = viec ? phang(dsGoc).find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.noiDung?.ids.some((id) => viec === `bao-ph:${id}`)) : undefined;
+  const tabViec = !tabUrl && dongViec ? tabCua(dongViec) : null;
   const tab = theId ? 'duyet' : tabs.some((x) => x.key === tabUrl) ? tabUrl
     : tabViec && tabs.some((x) => x.key === tabViec) ? tabViec
       /* AUDIT-1611 A2-12: "Chờ bạn duyệt" là việc của chính QL — xem Của GV / Tất cả thì tab mặc định là tab việc của GV. */
@@ -438,6 +440,7 @@ export function HoTroHocVienTab() {
     if (daXongTruoc?.xong) return daXongTruoc;
     return viec ? phang(hienThi).find((y) => y.key === viec && (!nguoiCham || y.ownerId === nguoiCham)) ?? phang(hienThi).find((y) => y.key === viec) ?? [...giu.values()].find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.key === viec) ?? pdcMo.current.get(viec) ?? giaoDi.current.get(viec) ?? ngoai.current.get(viec) ?? viecPdcTheoKhoa(data?.paDangChay ?? [], viec, uid ?? null) ?? null : null;
   }, [viec, hienThi, giu, dsGoc, data?.paDangChay, ngoaiLan, tt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dongViec && dongViec.key !== viec && (tabUrl || params.get('loai'))) setParam('viec', dongViec.key); }, [dongViec?.key, tabUrl]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chon = timThay && lamTaiCho(timThay) ? timThay : null;
   const hTrang = timThay && !chon ? duongDoiTrang(timThay) : null;
   const doiTrang = hTrang && !hTrang.startsWith('/cong-viec?viec=') ? hTrang : null;   // href trỏ lại chính Công việc theo khoá → không vòng lặp

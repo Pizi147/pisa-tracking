@@ -23,6 +23,8 @@ export type ViecGopDuoc = {
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null;
   studentId: number | null; studentName: string; classId: number | null; classCode: string | null;
   khung?: 'ft' | 'thuong' | null; ownerId: number | null;
+  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (máy chủ `loaiBaoPh`) — dòng nhóm nhiều HV chỉ gộp cùng loại. */
+  loaiBaoPh?: string | null;
   tieuDe: string; contextLabel: string | null; count: number | null; href: string; actionLabel: string;
   /** PR-DON: phần riêng của việc khi nằm trong dòng gộp (kỹ năng, bài, việc cụ thể) — dòng phụ của em; dòng đã gom sẵn: tên việc. Không có → dòng phụ chỉ là `contextLabel`. */
   phu?: string | null;
@@ -103,7 +105,9 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   /* MT-QUA-THI (PTA 26/11): "MT sau ngày thi" không gộp chung dòng lớp với Xếp lịch MTn (cùng mục Lịch MT, tên dòng khác). */
   if (laViecLichMt(it)) return `${k}|mt-thi`;
   /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
-  return muc === 'kq-pa' ? `${k}|h${it.due ?? ''}` : k;
+  if (muc === 'kq-pa') return `${k}|h${it.due ?? ''}`;
+  /* N280 ② (chủ SP 19/12): Trao đổi với PH chỉ gộp CÙNG LOẠI (Vi phạm · Tình hình · SOS · Meeting · Test · Chuyển lớp). */
+  return it.loaiBaoPh ? `${k}|l${it.loaiBaoPh}` : k;
 }
 /** AUDIT-1611 P1-02: số bài + bài quá hạn của các dòng (một hàm cho đầu mục / badge tab Chấm Speaking). */
 export const demBai = (ds: readonly Pick<ViecGopDuoc, 'soBai' | 'baiQuaHan' | 'urgency'>[]) => ({

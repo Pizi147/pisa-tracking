@@ -193,7 +193,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   const { soCauSql } = await import('../platform/nguCanhRequest.ts');
   const dem = (fn: () => unknown) => { const truoc = soCauSql(); fn(); return soCauSql() - truoc; };
   const accounts: any = await import('../platform/accounts.ts');
-  await checkAsync('OV13d-6 · Tốc độ: Xác nhận xử lý ≤ 19 câu / HV (SV-YT-TVV +2: việc Trao đổi với PH + chuông người giữ; VAI-0 +2 khi chi nhánh có Lead TVV, HV chưa có TVV: một câu đọc + một câu chốt — N76b, đo 19.0) (lô 4 HV, mỗi HV 3 vi phạm) · Xác nhận cấp bậc ≤ 6 câu / HV (lô 12 HV)', () => thu(() => {
+  await checkAsync('OV13d-6 · Tốc độ: Xác nhận xử lý ≤ 20 câu / HV (SV-YT-TVV +2: việc Trao đổi với PH + chuông người giữ; VAI-0 +2 khi chi nhánh có Lead TVV, HV chưa có TVV: một câu đọc + một câu chốt — N76b; PR-75 N279 ① +1: ghi tin "Việc mới" — đo 20.0) (lô 4 HV, mỗi HV 3 vi phạm) · Xác nhận cấp bậc ≤ 6 câu / HV (lô 12 HV)', () => thu(() => {
     /* VAI-0 (rà PTA): đo khi chi nhánh lớp CÓ Lead TVV và em chưa có TVV — đường chốt Lead TVV (`chotLeadBaoPh`) chạy thật. */
     const cnLop = (conn.prepare('SELECT b.code FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?').get(cid) as any).code as string;
     accounts.createAccount(P.admin, { email: `ov13d.lead${accounts.EMAIL_SUFFIX}`, password: 'matkhau-ov13d-lead', fullName: 'Đo Lead TVV', roles: [{ role: 'lead_consultant', branches: [cnLop] }] });
@@ -204,7 +204,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const nCb = dem(() => { const r = lo.loCapBac(gvcn, cid, { em: moi.map((studentId) => ({ studentId, bac: 0 })) }); assert(r.em.every((x: any) => x.ok), JSON.stringify(r)); });
     console.log(`      đo: xử lý ${nXl} câu / 4 HV = ${(nXl / 4).toFixed(1)} · cấp bậc ${nCb} câu / 12 HV = ${(nCb / 12).toFixed(1)}`);
     /* SOS-YT (PTA 30/11, kiểm kê 2 L8): +2 câu cho CẢ LÔ (`noiTheoDoiTuyen` — theo dõi tuyến đi theo lần xử lý), không theo số HV → trừ trước khi chia. */
-    assert((nXl - 2) / 4 <= 19, `xử lý ${((nXl - 2) / 4).toFixed(1)} câu / HV (+2 câu / lô)`);
+    assert((nXl - 2) / 4 <= 20, `xử lý ${((nXl - 2) / 4).toFixed(1)} câu / HV (+2 câu / lô)`);
     assert(nCb / 12 <= 6, `cấp bậc ${(nCb / 12).toFixed(1)} câu / HV`);
   }));
 }

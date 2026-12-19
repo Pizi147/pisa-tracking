@@ -18,6 +18,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
+import { XOA_TIN_BAO_PH_MOI } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { CHI_NHANH_EM, dongViecTheoXuLy } from './baoPhTvv.ts';
@@ -115,6 +116,7 @@ function vaoThungRac(m: any, cn: number): void {
     chup.chay(`DELETE FROM ghi_dao WHERE loai = 'giao_viec' AND bang = '${bang}' AND doi_tuong_id IN (${DS_JSON})`, ds);
   }
   chup.chay(`DELETE FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON})`, bp);
+  chup.chay(XOA_TIN_BAO_PH_MOI, bp);   // bộ lọc chuông chỉ ẩn tin khi dòng việc còn ('bo') — mất dòng thì tin hiện lại; trước câu xoá việc: khôi phục trả tin SAU việc, theo id mới
   chup.chay(`DELETE FROM viec_bao_ph WHERE id IN (${DS_JSON})`, bp);
   chup.chay(`DELETE FROM vi_pham_tra_lai WHERE id IN (${DS_JSON})`, tl);
   chup.chay(`DELETE FROM meeting_phan WHERE id IN (${DS_JSON})`, mp);

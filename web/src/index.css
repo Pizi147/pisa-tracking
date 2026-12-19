@@ -2722,6 +2722,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lo-chan .lo-chinh .lo-xong { stroke: currentColor; }
   .lo-chan .lo-bo { color: var(--text-dim); font-weight: 500; }
   .lo-chan-ly { margin-left: auto; font-size: 13px; color: var(--text-dim); }
+  .lo-chan-ly.lo-thieu { color: rgb(var(--late-rgb)); font-weight: 600; }
   .lo-chan-ly + .lo-chinh { margin-left: 0; }
   .lo-chan .lo-chinh:disabled { opacity: 1; background: transparent; border-color: var(--line-strong); color: var(--text-dim); box-shadow: none; }
   .lo-tien { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; }

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { uploadsDir } from './platform/attachments.ts';
+import { khiNangCap } from './platform/nguCanhRequest.ts';
 import { KHOA_HAN_MEETING, KHOA_YT3, PERMISSION_LABEL, VIOLATION_SKILLS, legacyTopicToViolationCategory } from '../../shared/domain/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from './platform/accounts.ts';
@@ -230,7 +231,7 @@ export function migrate(loiSauBuoc?: number): { applied: string[]; skipped: stri
   if (!db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = 'assessment_attempts'").get()) {
     return { applied, skipped: ['Không tìm thấy dữ liệu để nâng cấp.'] };
   }
-  return migrateCaseEngine(applied, skipped, loiSauBuoc);
+  return khiNangCap(() => migrateCaseEngine(applied, skipped, loiSauBuoc));
 }
 
 /**
@@ -753,7 +754,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
-  /* N223 (chủ SP 15/12): mỗi em một việc Trao đổi với PH — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đã có → không ghi). */
+  /* N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong cùng loại — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đúng bản → không ghi). */
   buoc(() => migratePrN223(conn, applied));
   /* N226 (chủ SP 15/12): Loại việc thuộc Hạng mục — cột task_groups.hang_muc (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN226(conn, applied));

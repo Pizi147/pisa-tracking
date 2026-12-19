@@ -127,14 +127,15 @@ export async function runPrRa20bTests(t: any) {
     assert(/return <MoChinhTheoDoi key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
   });
 
-  check('RA20b-8 · N243: dòng em trong lô hiện LÝ DO (không chữ "Chưa báo"); mỗi em một lối vào tuyến "Tuyến ›" ở chân, thẻ nội dung trong lô không link riêng', () => {
+  check('RA20b-8 · N243: dòng em trong lô hiện LÝ DO (không chữ "Chưa báo"); mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu thẻ ĐẦU, hàng cuối chỉ khi em không có thẻ', () => {
     const lo = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
     assert(!/c\.statusLabel/.test(lo), 'lô không vẽ statusLabel ("Chưa báo") ở dòng em');
     assert(/const lyDo = lyDoEm\(em, c\)/.test(lo), 'dòng em dùng lyDoEm');
     const em = fs.readFileSync('web/src/modules/congViec/KhoiEmBaoPh.tsx', 'utf8');
-    assert(!/Tuyến · Nhật ký ›/.test(em) && /onClick=\{onLe\}>\{t\('Tuyến ›'\)\}/.test(em), 'chân dòng em: một link "Tuyến ›"');
+    assert(!/Tuyến · Nhật ký ›/.test(em) && /onClick=\{onLe\}>\{t\('Tuyến ›'\)\}/.test(em), 'dòng em: một link "Tuyến ›"');
+    assert(/const tuyenCuoi = !noiDung && !em\.moTa \? lkTuyen : null;/.test(em) && (em.match(/\{t\('Tuyến ›'\)\}/g) ?? []).length === 1, 'hàng cuối chỉ có "Tuyến ›" khi em không có thẻ nội dung / Mô tả');
     const tvv = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
-    assert((tvv.match(/\{!trongLo && (<span className="nd-m nd-lk-hep">)?\{?tuyen\}/g) ?? []).length === 2, 'thẻ nội dung trong lô: không link tuyến riêng (cả hai chỗ vẽ)');
+    assert(/const coTuyen = !trongLo \|\| i === 0;/.test(tvv) && (tvv.match(/\{coTuyen && (<span className="nd-m nd-lk-hep">)?\{?tuyen\}/g) ?? []).length === 2, 'thẻ nội dung trong lô: chỉ thẻ đầu có "Tuyến ›" (cả hai chỗ vẽ)');
   });
   check('RA20b-9 · N242 tốc độ: GET /tuyen chuyen_lop_lo thêm ĐÚNG 1 câu (khung việc chính) và mang khung của lần chuyển; đường lô (dungTuyenLo) không thêm câu', () => {
     const neo = (conn.prepare(`SELECT MIN(id) AS n FROM lenh_chuyen_lop GROUP BY lop_nguon_id, ngay_ra_lenh`).all() as { n: number }[]).map((r) => r.n);
