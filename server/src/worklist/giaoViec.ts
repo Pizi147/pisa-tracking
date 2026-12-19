@@ -1482,7 +1482,7 @@ export type KhoiGiaoViec = {
       mô tả việc chính như SOS; `traLai` yêu cầu đang mở · `coTheTraLai` người xem bấm Trả lại tại chỗ (CÙNG luật `traLai`). null = không phải việc vi phạm / không xem được Ý thức em. */
   viPham: (ViPhamXuLy & { traLai: TraLaiMo | null; coTheTraLai: boolean })[] | null;
   /** Phần Meeting (loai meeting). */
-  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`). */ xuLyId: number | null; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
+  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`) · lần đó đã thu hồi / huỷ. */ xuLyId: number | null; hetHieuLuc: boolean; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** PTA 30/11: họp đã huỷ (lý do · ai · lúc) · được Huỷ họp / Khôi phục họp. */ huy: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy: boolean; coTheKhoiPhuc: boolean };
 };
@@ -1685,7 +1685,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
     /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
     chuGv: viPham?.length ? viPham.flatMap((x) => [x.ten, x.moTa]).filter(Boolean) : undefined,
-    hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc } : null,
+    hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc && !(loai === 'meeting' && hetHieuLuc(r)) } : null,   // N282: lần xử lý đã thu hồi → phần họp đã xong không mở lại (`moLaiPhanMeeting` 409), Kết quả vẫn sửa được
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: cha ? { attemptId: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, ketQua: cha.ketQua } : null,
@@ -1711,7 +1711,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     quanViecCon: v.mo && (v.phuTrach.includes(p.userId) || quanLyVanHanh(p, { branchId: v.branchId })),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.cu), moiTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
-      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, coPh: r.xu_ly_id != null || r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
+      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, hetHieuLuc: hetHieuLuc(r), coPh: r.xu_ly_id != null || r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
       xongBoi: r.xong_boi ? tenCua.get(r.xong_boi) ?? null : null, xongLuc: r.xong_luc ?? null, nhapHoBoi: r.nhap_ho_boi ? tenCua.get(r.nhap_ho_boi) ?? null : null,
       coTheLam: r.trang_thai !== 'bo' && coTheLamMeeting(p, v),
       /* PTA 30/11: Huỷ họp (chưa có Kết quả meeting) · Khôi phục họp (phần đang bỏ vì huỷ — lần ghi mới nhất `huy_hop`). */
@@ -1922,6 +1922,7 @@ export function moLaiPhanMeeting(p: Principal, id: number, o: { traVe?: boolean 
   requireDoc(p, v);
   if (v.row.trang_thai !== 'xong') throw conflict('Phần này chưa hoàn thành — không có gì để hoàn tác.');
   if (!coTheLamMeeting(p, v) && !lucXongCuaToi(p, v)) throw forbidden('Bạn không hoàn tác được phần này.');
+  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không mở lại phần họp được.');   // như `khoiPhucHop`
   /* ponytail: N206 Q2 — Hoàn tác Xếp lịch GIỮ phần Kết quả meeting đã sinh (không gỡ việc người khác đang giữ); gỡ khi có ca thật cần.
      C-9 (N67): Kết quả meeting đã xong thì Xếp lịch họp luôn xong (tự xong) — không mở lại để khỏi hiện lại việc / quá hạn. */
   if (v.row.phan === 'xep_lich' && db().prepare(`SELECT 1 FROM meeting_phan WHERE ${CAP_MP} AND phan = 'ket_qua' AND trang_thai = 'xong'`).get(...capMp(v.row))) {

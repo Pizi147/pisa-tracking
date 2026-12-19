@@ -30,6 +30,8 @@ export const EN_GIAO_VIEC = {
   'Việc này ngoài phạm vi của bạn.': 'This task is outside your scope.',
   'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — phần này chỉ xem.': 'The meeting was cancelled or the action is no longer in effect — this part is read-only.',
   'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — mở lại để xem.': 'The meeting was cancelled or the action is no longer in effect — reopen to see it.',
+  'Lần xử lý không còn hiệu lực — không mở lại phần họp được.': 'The action is no longer in effect — this meeting part cannot be reopened.',
+  'Việc họp của lần này đã có người cập nhật — dùng Thu hồi… ở lần xử lý.': 'Someone has already updated the meeting for this action — use Revoke… on the action.',
   'Lần xử lý không còn hiệu lực — không khôi phục họp được.': 'The action is no longer in effect — the meeting cannot be restored.',
   'Meeting đã đưa về Cần xử lý — phần này chỉ xem.': 'The meeting was moved back to To do — this part is read-only.',
   'Ngày giờ họp không hợp lệ (ngày YYYY-MM-DD, giờ HH:MM).': 'Invalid meeting date/time (date YYYY-MM-DD, time HH:MM).',

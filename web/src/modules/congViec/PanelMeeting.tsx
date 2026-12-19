@@ -256,7 +256,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   };
   const ai = m.huy ? [t('Huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : xong ? [m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
-    : m.trangThai === 'bo' ? (m.xuLyId ? t('Lần xử lý không còn hiệu lực') : t('Meeting đã đưa về Cần xử lý')) : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
+    : m.trangThai === 'bo' ? (m.xuLyId ? (m.hetHieuLuc ? t('Lần xử lý không còn hiệu lực') : null) : t('Meeting đã đưa về Cần xử lý')) : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
   return (
     <section className={trongPanel && !chiNgayGio ? 'grid gap-3' : `grid gap-3 rounded-[10px] border ${mo ? 'p-3' : 'px-3 py-2'}`} aria-label={m.ten}
       style={trongPanel && !chiNgayGio ? undefined : { borderColor: mo ? 'var(--line-strong)' : 'var(--line)', background: xong && !mo ? 'var(--surface-2)' : 'var(--surface)' }}>

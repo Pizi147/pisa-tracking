@@ -19,6 +19,8 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const bl: any = await import('../worklist/binhLuan.ts');
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
   const luu: any = await import('../students/dongLuuTru.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const qh: any = await import('../worklist/dongQuaHan30.ts');
   const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { migratePrN282 } = await import('../migrate/prN282.ts');
   const { TRIGGER_SOS_CHA, VIEW_SOS_CHA_DEM } = await import('../yThuc/sosCha.ts');
@@ -141,6 +143,57 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho();
     gv.xongPhanMeeting(P.admin, phan(y.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
     assert(ma(() => xu.hoanTacXuLy(gvcn, y.mid)) === 400 && phan(y.mid).length === 2, 'chặn khi Meeting có kết quả');
+  }));
+
+  check('N282-18 · Hoàn tác lần xử lý (≤ 60 giây) khi phần Meeting đã có người ghi (bình luận / mô tả / đổi hạn / huỷ họp / ảnh / việc con) → 400, mọi thứ còn nguyên; lần bên cạnh chưa ai ghi → hoàn tác như cũ', thu(() => {
+    const anh = (mid: number) => JSON.stringify([one('SELECT status FROM discipline_measures WHERE id = ?', mid), phan(mid), ...['viec_giao_lan:ref_id', 'viec_han_lan:viec_id', 'viec_mo_ta:ref_id', 'viec_binh_luan:ref_id'].map((x) => {
+      const [b, c] = x.split(':');
+      return all(`SELECT * FROM ${b} WHERE loai = 'meeting' AND ${c} IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`, mid);
+    }), all(`SELECT * FROM attachments WHERE owner_type = 'gv_meeting' AND owner_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`, mid),
+    all(`SELECT id, cha_id FROM tasks WHERE cha_loai = 'meeting' AND cha_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`, mid)]);
+    const ghi: [string, (id: number) => unknown][] = [
+      ['bình luận', (id) => bl.vietBinhLuan(P.admin, 'meeting', id, { noiDung: 'PH rảnh sau 18:00' })],
+      ['mô tả', (id) => gv.suaMoTa(P.admin, 'meeting', id, { moTa: 'Họp về việc đi trễ', moTaCu: null })],
+      ['đổi hạn', (id) => gv.suaHan(P.admin, 'meeting', id, { han: addDays(TODAY, 9), hanCu: null })],
+      ['huỷ họp', (id) => gv.huyHop(P.admin, id, { lyDo: 'PH xin dời' })],
+      ['ảnh', (id) => attachments.addLink(P.admin, { ownerType: 'gv_meeting', ownerId: id, url: 'https://example.com/anh', displayName: 'Ảnh' })],
+      ['việc con', (id) => conn.prepare(`INSERT INTO tasks (code, title, created_by, created_at, updated_at, cha_loai, cha_id) VALUES ('N282-VC', 'Gọi PH', ?, ?, ?, 'meeting', ?)`).run(P.admin.userId, TODAY, TODAY, id)],
+    ];
+    for (const [ten, lam] of ghi) {
+      const x = lanRp4();
+      lam(phan(x.mid)[0].id);
+      xoaNho();
+      const truoc = anh(x.mid);
+      let loi: any = null;
+      try { xu.hoanTacXuLy(gvcn, x.mid); } catch (e) { loi = e; }
+      xoaNho();
+      assert(loi?.status === 400 && /Thu hồi/.test(loi.message) && anh(x.mid) === truoc, `${ten}: ${loi?.status} ${loi?.message}`);
+    }
+    const y = lanRp4();
+    xu.hoanTacXuLy(gvcn, y.mid);
+    xoaNho();
+    assert(!phan(y.mid).length && !one('SELECT 1 FROM discipline_measures WHERE id = ?', y.mid), 'chưa ai ghi: gỡ hẳn');
+  }));
+
+  check('N282-19 · Xếp lịch đã xong rồi lần xử lý bị thu hồi: bỏ Hoàn thành (nút panel) → 409, không nút, phần vẫn xong; Hoàn tác thu hồi → mở lại như thường; phần bỏ vì quá hạn 30 ngày khi lần còn hiệu lực không mang cờ hết hiệu lực', thu(() => {
+    const x = lanRp4();
+    const [xep, kq] = phan(x.mid);
+    xoaNho();
+    ht.hoanThanhViec(P.admin, 'meeting', xep.id, { xong: true });
+    xoaNho();
+    xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    const khoi = (id: number) => { xoaNho(); const g = gv.xemGiaoViec(P.admin, 'meeting', id); xoaNho(); return g; };
+    assert(ma(() => ht.hoanThanhViec(P.admin, 'meeting', xep.id, { xong: false })) === 409 && ma(() => gv.moLaiPhanMeeting(P.admin, xep.id)) === 409, 'lần đã thu hồi: 409');
+    assert(phan(x.mid)[0].trang_thai === 'xong' && khoi(xep.id).hoanThanh.xong && khoi(xep.id).hoanThanh.coThe === false, 'vẫn xong, không nút mở lại');
+    assert(khoi(kq.id).meeting.hetHieuLuc === true, 'phần bỏ vì thu hồi: cờ hết hiệu lực');
+    xu.hoanTacThuHoi(gvcn, x.mid);
+    assert(khoi(xep.id).hoanThanh.coThe === true, 'Hoàn tác thu hồi: có nút');
+    ht.hoanThanhViec(P.admin, 'meeting', xep.id, { xong: false });
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), 'mở lại như thường');
+    qh.dongQuaHan30([xep, kq].map((r) => ({ kieu: `meeting_${r.phan}`, khoa: `meeting_${r.phan}:${r.id}`, han: addDays(TODAY, -40), nguoi: null })), { homNay: TODAY, lyDo: 'qua_han_30', ghi: true, chuong: false });
+    const m = khoi(kq.id).meeting;
+    assert(m.trangThai === 'bo' && m.hetHieuLuc === false, `quá hạn 30 ngày: ${m.trangThai} ${m.hetHieuLuc}`);
   }));
 
   check('N282-5 · Kết quả meeting xong → Xếp lịch họp tự xong (N67); tuyến Vi phạm có hai bước Meeting sau Trao đổi với PH, "Xong n/N" chỉ đủ khi mọi bước xong', thu(() => {

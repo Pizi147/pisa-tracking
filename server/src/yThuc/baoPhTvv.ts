@@ -210,14 +210,18 @@ function moLaiMeetingTheoLyDo(measureId: number, lyDo: LyDoHeThong): void {
     ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
   }
 }
+/** N282: đã có người ghi / đổi gì ở phần Meeting của lần xử lý (lịch họp, kết quả, huỷ họp, giao, hạn, mô tả, bình luận, ảnh, việc con…) → không được gỡ hẳn. */
+export function meetingDaGhi(measureId: number): boolean {
+  return !!db().prepare(`SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = ? AND (mp.trang_thai <> 'mo' OR ${[['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'],
+    ['viec_ten', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id'], ['viec_binh_luan', 'ref_id']].map(([b, c]) => `EXISTS (SELECT 1 FROM ${b} g WHERE g.loai = 'meeting' AND g.${c} = mp.id)`).join(' OR ')}
+    OR EXISTS (SELECT 1 FROM tasks t WHERE t.cha_loai = 'meeting' AND t.cha_id = mp.id) OR EXISTS (SELECT 1 FROM attachments a WHERE a.owner_type = 'gv_meeting' AND a.owner_id = mp.id)) LIMIT 1`).get(measureId);
+}
 /**
  * N282: TRONG tx — Head huỷ quyết định duyệt lần có Meeting: chưa ai ghi gì ở cả hai phần → gỡ (như chưa duyệt); đã có người ghi (lịch họp, giao, hạn, mô tả, bình luận…)
  * → "Đã bỏ", chữ giữ nguyên, duyệt lại thì mở lại (K5 — không chặn). Có kết quả Meeting thì đã chặn ở `dao.chan`.
  */
 export function dongMeetingHuyDuyet(measureId: number, boi: number): void {
-  const daGhi = db().prepare(`SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = ? AND (mp.trang_thai <> 'mo' OR ${[['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'],
-    ['viec_ten', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id'], ['viec_binh_luan', 'ref_id']].map(([b, c]) => `EXISTS (SELECT 1 FROM ${b} g WHERE g.loai = 'meeting' AND g.${c} = mp.id)`).join(' OR ')}) LIMIT 1`).get(measureId);
-  if (daGhi) boMeetingXuLy(measureId, 'system_huy_duyet', null, boi); else goMeetingXuLy(measureId);
+  if (meetingDaGhi(measureId)) boMeetingXuLy(measureId, 'system_huy_duyet', null, boi); else goMeetingXuLy(measureId);
 }
 
 /**
