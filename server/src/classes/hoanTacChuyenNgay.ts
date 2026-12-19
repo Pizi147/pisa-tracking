@@ -8,7 +8,7 @@
  *   quyền     như ra lệnh: một em = `duocChuyenLop` (`class.edit` hoặc Admin chi nhánh — N143) ở lớp nguồn (lớp em học trước khi chuyển); chốt cả lớp = `class.edit`.
  *   giữ       nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần chuyển lẫn lần Hoàn tác.
  */
-import { chayHenNgay, db, tx } from '../db.ts';
+import { DS_JSON, chayHenNgay, db, tx } from '../db.ts';
 import { badRequest, forbidden, loi, notFound } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -16,16 +16,19 @@ import { writeAudit } from '../platform/audit.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { demoToday } from '../demoConfig.ts';
-import { LOI_LENH_HEAD, boiCanhTheoLop, dongTuBody, khoaLenhNguoiKhac, raLenh } from './lenhChuyen.ts';
+import { DE_XUAT_CHO, LOI_LENH_HEAD, boiCanhTheoLop, dongDeXuatCho, dongTuBody, khoaLenhNguoiKhac, raLenh } from './lenhChuyen.ts';
 import { luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
+import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
+/** Dòng theo việc Trao đổi với PH + phần họp của em (`em` = câu `IN (…)`, dùng hai lần). */
+const theoViec = (em: string) => `(loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})) OR (loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE student_id ${em}))`;
 
 /**
  * Bảng cha trước bảng con (đảo xoá dòng thêm theo thứ tự ngược — con trước cha). `lopIds` = lớp nguồn + lớp đích (lớp thường hết em thì tự kết thúc).
@@ -56,11 +59,15 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'violations', dk: `student_id ${em}`, args: sids, k: 'sua' },
     /* B-1 (N24 ③): Lộ trình mới / Cuối khoá đóng việc Phối hợp SOS chờ (`dongPhoiHopLoTrinh`) — Hoàn tác trả việc về như cũ. */
     { bang: 'sos_coordination_actions', dk: `student_id ${em}`, args: sids, k: 'ca' },
+    /* PR-84: đổi chi nhánh → phần Meeting (họp SOS + họp vi phạm N282) theo chi nhánh mới, người được giao hết vai ở đó thì gỡ (`sauDoiChiNhanhEm`). */
+    { bang: 'meeting_phan', dk: `student_id ${em} OR phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE student_id ${em})`, args: [...sids, ...sids], k: 'sua' },
     /* BAOPH-0 (rà #2233 P1-3): việc TVV đóng / sinh theo nguồn ở trên — chụp cùng (+ người theo dõi việc mới) để Hoàn tác không để việc mồ côi. */
     { bang: 'viec_bao_ph', dk: `student_id ${em}`, args: sids, k: 'ca' },
     { bang: 'viec_sos_cha', dk: luotEm, args: sids, k: 'ca' },   // N254: Học tiếp dời hạn việc chính Phối hợp SOS (`han_chon`)
     { bang: 'viec_bao_ph_lan', dk: `viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})`, args: sids, k: 'them' },   // rà vòng 2 P2 (1): lần ghi của việc sinh trong lần chuyển
-    { bang: 'viec_theo_doi', dk: `loai = 'bao_ph' AND ref_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em})`, args: sids, k: 'them' },
+    /* PR-84: + họp; đổi chi nhánh thì Head / CX chi nhánh cũ rời, chi nhánh mới vào — trả cả dòng đã gỡ. Kèm dòng lịch sử "đổi người phụ trách" của lần chuyển. */
+    { bang: 'viec_theo_doi', dk: theoViec(em), args: [...sids, ...sids], k: 'ca' },
+    { bang: 'viec_giao_lan', dk: theoViec(em), args: [...sids, ...sids], k: 'them' },
     /* LPB-0 (N73): việc BPXL Nhận thông tin của lớp (nguồn / đích) + dòng em của các lệnh + người theo dõi — sinh / đổi theo lệnh, Hoàn tác trả như trước. */
     { bang: 'viec_nhan_tin', dk: `class_id ${lop}`, args: [...lopIds], k: 'ca' },
     { bang: 'viec_nhan_tin_dong', dk: `lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})`, args: sids, k: 'ca' },
@@ -112,12 +119,15 @@ export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly num
     const g = new GhiDao(conn);
     const ds = dongDaoChuyenNgay(sids, [...new Set(lopIds)]);
     for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
+    /* PR-84: đề xuất của GVCN đóng theo lượt lưu (`dongDeXuatCho`) — chụp ở đây, không ở `dongDaoChuyenNgay` (đường Duyệt tự chụp thẻ của nó). */
+    g.sua('yeu_cau_duyet', `${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON})`, JSON.stringify([sids].flat()));
     /* Sổ nghĩa vụ ghi lúc COMMIT (`henTruocCommit`) — chạy ngay trong vùng theo dõi để dòng sổ của lần chuyển cũng được chụp (bản chép thật 16/11). */
     const fnDu = () => { const r = fn(); chayHenNgay(); return r; };
     const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
     if (!daChuyen(kq)) return kq as T & { dao?: number };
+    g.xoaThat('viec_theo_doi');
     g.xoaThat('notifications');   // PR-75: tin "Sắp nhận" bị gỡ trong lần chuyển → đảo chèn lại (trước đây rowid vừa xoá được tin khác dùng lại nên không lộ)
-    for (const d of ds) if (d.k !== 'them') g.boKhongDoi(d.bang);
+    for (const bang of ['yeu_cau_duyet', ...ds.filter((d) => d.k !== 'them').map((d) => d.bang)]) g.boKhongDoi(bang);
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
   });
 }
@@ -154,9 +164,16 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
   const conn = db();
   const ids = [...new Set((Array.isArray(daoVao) ? daoVao : [daoVao]).map(Number))];
   if (!ids.length || ids.length > 500 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Danh sách hoàn tác không hợp lệ.');
-  const ds = ids.map((id) => {
-    const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = ? AND doi_tuong_id = ?`).get(id, LOAI, bang, sid) as BanGhiDao | undefined;
+  const doc = (id: number) => {
+    const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai IN (?, ?) AND bang = ? AND doi_tuong_id = ?`).get(id, LOAI, LOAI_TUAN_SAU, bang, sid) as BanGhiDao | undefined;
     if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+    return g;
+  };
+  /* PR-84: quyết định "Từ tuần …" của một HV — đảo riêng dòng quyết định. */
+  const dau = doc(ids[0]);
+  if (dau.loai === LOAI_TUAN_SAU) return hoanTacLenhTuanSau(p, sid, dau);
+  const ds = ids.map((id) => {
+    const g = id === dau.id ? dau : doc(id);
     /* Lớp nguồn = ghi danh bị đóng ("transferred") trong bản chụp — quyền kiểm theo lớp em học TRƯỚC lần chuyển. */
     const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau?: any[] }[];
     const ghiDanh = (muc.find((m) => m.bang === 'enrollments')?.truoc ?? []).filter((e) => e.status === 'active');
@@ -182,7 +199,7 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       FROM classes c WHERE c.id = ? AND c.status = 'finished'`).get(g.luc, g.luc, lopNguon) as { code: string; nguoi: number | null; co: number } | undefined;
     if (dongSau?.co && dongSau.nguoi !== null) throw loi(409, 'Lớp {ma} đã kết thúc sau lần chuyển — Mở lại lớp rồi hoàn tác.', { ma: dongSau.code });
     const lopQuetDong = dongSau?.co ? [lopNguon] : [];
-    return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong };
+    return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong, deXuat: muc.find((m) => m.bang === 'yeu_cau_duyet')?.truoc ?? [] };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
@@ -193,7 +210,10 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       /* PR-18 (K4-20): lớp em đang ở (lớp đích của lần chuyển) TRƯỚC khi đảo — Lịch sử ghi "Lớp: MB FT 998 → MB FT 997", không "trống → …". Một câu mỗi bản ghi. */
       const lopDang = new Map((conn.prepare(`SELECT student_id, class_id FROM enrollments WHERE status = 'active' AND student_id IN (SELECT value FROM json_each(?))`)
         .all(JSON.stringify(dsEm)) as { student_id: number; class_id: number }[]).map((r) => [r.student_id, r.class_id]));
+      /* Đề xuất mới gửi ở lớp vừa rời (lớp đích) tự đóng trước — mỗi HV một đề xuất chờ. */
+      if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
       daoLai(conn, x.g, p.userId);
+      goTinDeXuat(x.deXuat);
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
       for (const em of dsEm) {
         writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em,

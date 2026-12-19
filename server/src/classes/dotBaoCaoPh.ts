@@ -11,10 +11,12 @@
  * LG-2 (chủ SP 14/11): ngày mở được ở tương lai — trước ngày đó đợt là "sắp mở" (`dsDotLop().sapMo`): chưa viết, chưa chip / việc; tới ngày tự mở.
  */
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
 import { type Principal } from '../permissions.ts';
-import { writeAuditLo } from '../platform/audit.ts';
+import { notifyLo, writeAuditLo } from '../platform/audit.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, nowIso, toInt } from '../util.ts';
+import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
+import { viecBaoCaoPhGv } from './xuatBaoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import { docLop, docTuyChinhDot, dotCuaLop, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { boPhanBc, ngay, nhanDotBc } from '../../../shared/domain/index.ts';
@@ -116,8 +118,24 @@ function suaDotThem(p: Principal, body: any) {
     db().prepare(`UPDATE bao_cao_ph_dot SET ten = ?, mo = ?, han = ? WHERE id = ?`).run(ten, mo, han, h.id);
     writeAuditLo([{ actorUserId: p.userId, action: 'bao_cao_ph.dot_sua', entityType: 'class', entityId: c.id, entityLabel: c.code,
       before: { dot: `them:${h.id}`, ten: h.ten, mo: h.mo, han: h.han }, after: { dot: `them:${h.id}`, ten, mo, han } }]);
+    tinHanSom(p, c, `them:${h.id}`, h.han, han, body?.hoanTac === true);
   });
   return { lopDoi: [c.id], truoc: { ten: h.ten as string | null, mo: h.mo as string, han: h.han as string } };
+}
+
+/**
+ * PR-84 (N291 B4, chủ SP 20/12) TRONG tx, sau khi ghi hạn: kéo hạn SỚM → mỗi GV còn việc của đợt MỘT tin; kéo dài / Hoàn tác → gỡ tin của đợt, không gửi thêm.
+ * Người còn việc = đúng `viecBaoCaoPhGv` (việc ở Công việc). Đợt chưa mở → chưa ai có việc → không tin.
+ */
+function tinHanSom(p: Principal, c: LopBc, ma: string, hanCu: string, han: string, hoanTac: boolean): void {
+  const khoa = `bc-ph-han:${c.id}:${ma}`, homNay = demoToday();
+  db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(khoa);
+  if (hoanTac || han >= hanCu) return;
+  const viec = viecBaoCaoPhGv([{ userId: 0, assignments: [], lopCu: [c.id] }], homNay, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay, { tatCa: new Set([c.id]) })
+    .filter((v) => v.dot === ma && v.userId !== p.userId);
+  notifyLo([...new Map(viec.map((v) => [v.userId, v])).values()].map((v) => ({ nhom: 'biet' as const, userId: v.userId, kind: 'bc_ph_han',
+    title: `Báo cáo PH ${c.code}: hạn sớm hơn, ${ngay(han, homNay)}`, body: `${v.nhanDot} · trước là ${ngay(hanCu, homNay)} · còn ${v.thieu} HV`, entityType: 'class', entityId: c.id,
+    dedupKey: khoa, duong: `/hoc-vien/lop/${c.id}?tab=bao-cao-ph&dot=${encodeURIComponent(ma)}` })));
 }
 
 /**
@@ -142,6 +160,7 @@ function suaHanDot(p: Principal, body: any) {
       .run(c.id, ma, han, nowIso());
     writeAuditLo([{ actorUserId: p.userId, action: 'bao_cao_ph.dot_han', entityType: 'class', entityId: c.id, entityLabel: c.code,
       before: { dot: ma, han: d.han }, after: { dot: ma, han: han ?? hanGoc } }]);
+    tinHanSom(p, c, ma, d.han, han ?? hanGoc, body?.hoanTac === true);
   });
   return { lopDoi: [c.id], han: han ?? hanGoc, hanGoc: han === null ? null : hanGoc };
 }

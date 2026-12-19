@@ -447,7 +447,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
      N140: đổi chương trình → gán SAU khi giữ / đóng Case chương trình cũ (`closeCasesOnProgrammeSwitch`) — Case sắp đóng không giao cho GV lớp mới. */
   if (!luat.dongCase) ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
-  sauDoiChiNhanhEm([d.sid], p.userId);
+  sauDoiChiNhanhEm([d.sid], p.userId, new Map([[d.sid, enr.branch_id as number]]));
 
   const curCycle = conn.prepare(`SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(d.sid) as any;
   /*
@@ -688,9 +688,11 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     bacYThuc: ft || cyc?.route ? 0 : trangThaiYThuc([sid], homNay).get(sid)?.bac ?? 0,
     /** PR-CT: lệnh đang chờ của em (nếu có) — panel mở ở chế độ sửa + Huỷ quyết định. */
     lenh: (() => {
-      const l = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ly_do, loi, han_gvcn, reset_bac, lop_nguon_id, boi_canh, nguoi_ra_lenh FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
+      const l = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ly_do, loi, han_gvcn, reset_bac, lop_nguon_id, boi_canh, nguoi_ra_lenh,
+          (SELECT code FROM classes WHERE id = lop_dich_id) AS lop_ma, (SELECT full_name FROM users WHERE id = nguoi_ra_lenh) AS nguoi FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       return l ? {
         id: l.id as number, huong: l.huong as string, lopDichId: (l.lop_dich_id ?? null) as number | null, tuan: l.tuan_bat_dau as string,
+        lopMa: (l.lop_ma ?? null) as string | null, nguoi: (l.nguoi ?? null) as string | null,   // PR-84 (N291 C1): hàng HV ở chuyển nhiều nêu quyết định đang có
         mucTieu: ghepMucTieu(l.muc_tieu, l.khong_cam_ket), ngayThi: (l.ngay_thi ?? null) as string | null,
         lyDo: (l.ly_do ?? null) as string | null, loi: (l.loi ?? null) as string | null, hanGvcn: (l.han_gvcn ?? null) as string | null,
         resetBac: !!l.reset_bac,
@@ -698,9 +700,21 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
         khoa: khoaLenhNguoiKhac(p, l) ? LOI_LENH_HEAD : null,
       } : null;
     })(),
+    /** PR-84 (N291 B3): đề xuất của GVCN đang chờ duyệt → panel Chuyển lớp điền sẵn lớp · tuần · lý do (đổi được). */
+    deXuat: deXuatDangCho(sid, homNay),
     tuanChon: tuanChonDuoc(homNay),
     today: homNay,
   };
+}
+
+function deXuatDangCho(sid: number, homNay: string): { lopDichId: number | null; tuan: string | null; lyDo: string | null; nguoi: string | null } | null {
+  const y = db().prepare(`SELECT y.ly_do, json_extract(y.du_lieu, '$.lopDichId') AS lop, json_extract(y.du_lieu, '$.tuan') AS tuan,
+      (SELECT full_name FROM users WHERE id = y.nguoi_xin) AS nguoi FROM yeu_cau_duyet y
+    WHERE y.trang_thai = 'cho' AND y.loai = 'de_xuat_chuyen_lop' AND y.doi_tuong_loai = 'student:chuyen-lop' AND y.doi_tuong_id = ?`).get(sid) as any;
+  if (!y) return null;
+  const tuan = typeof y.tuan === 'string' ? y.tuan : null;
+  /* Tuần đã qua như lúc duyệt thẻ (`tuanDuyet`): "Ngay hôm nay" gửi hôm trước → hôm nay; tuần cũ → để panel chọn. */
+  return { lopDichId: typeof y.lop === 'number' ? y.lop : null, tuan: tuan && tuan < homNay ? (mondayOf(tuan) !== tuan ? homNay : null) : tuan, lyDo: y.ly_do ?? null, nguoi: y.nguoi ?? null };
 }
 
 // ---------------------------------------------------------------- Chuyển tiếp CẢ LỚP (Task 5, Q20 — ghi theo nhóm)
@@ -774,7 +788,7 @@ export function apDungCaLop(p: Principal, o: {
   const ganTruoc = o.dongs.map((d) => d.sid).filter((sid) => !diFt.has(sid));
   if (ganTruoc.length) ganChuCaseThieu({ studentIds: ganTruoc, actorId: p.userId, luc: now, ngay: o.ngay });   // rỗng = quét cả hệ thống → không gọi   // N83: mốc = ngày chuyển của lô
   /* GV-1 (N58, 2 · 7): như chuyển lớp một em — cả lô một lượt. */
-  sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId);
+  sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId, cnCu);
 
   /* PR-NT (chủ sản phẩm 04/10): lên lớp / học lại lớp thường giữ Target + Dự kiến thi — đọc khoá cũ MỘT câu trước khi đóng. */
   const khoaCu = new Map<number, any>();

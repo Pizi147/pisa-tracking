@@ -27,6 +27,8 @@ import { dich, t } from '@shared/i18n/index.ts';
 export type ViecChuong = { dong?: DongViecChuong[]; chiNhanh?: { id: number; code: string }[] };
 /** Hộp gọn: bấy nhiêu dòng (mockup ⑤ — `ds.slice(0, 6)`). */
 const SO_DONG_GON = 6;
+/** PR-84: tin chuyển lớp / hạn Báo cáo PH mà thân tin nói điều chính (từ lớp nào sang lớp nào, tuần nào, hạn cũ) → hiện ở hàng phụ. */
+const THAN_TIN = new Set(['lenh_doi', 'sap_nhan', 'bc_ph_han', 'tvv_lam_not']);
 const THU_TU_NGAY: NhomNgayTin[] = ['hom-nay', 'hom-qua', 'tuan-nay', 'truoc'];
 
 /* Nét 16 × 16 (cùng bộ nút Nhắc việc): ✓ · ⌄ · ‹ · nhãn Khẩn (tia) / trả lại (mũi quay) / xong (✓). */
@@ -152,7 +154,8 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     const x = truongTin(n);
     const lyDo = (n.kind === 'discipline_de_biet' || n.kind === 'tra_lai_vi_pham') && n.body ? dich(n.body) : null;   // "Không xử lý" / TL-2 lý do trả lại (lời 48)
     /* N234 PR-C (v40-b b6): tin sáng theo dõi Báo cáo PH — hàng ba = mã lớp thiếu (thân tin "A, B, C +k lớp"). */
-    const phu = n.kind === 'bc_ph_dot' && n.body ? dich(n.body).split(/, | (?=\+)/) : [x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null];
+    const phu = n.kind === 'bc_ph_dot' && n.body ? dich(n.body).split(/, | (?=\+)/)
+      : THAN_TIN.has(n.kind) && n.body ? [x.hv, dich(n.body)] : [x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null];
     const sr = `${n.read_at ? '' : t('Chưa đọc: ')}${x.loai}${x.ai ? ` · ${x.ai}` : ''}: ${x.viec}${phu.filter(Boolean).map((p) => ` · ${p}`).join('')}${lyDo ? ` · ${lyDo}` : ''}`;
     return (
       <li key={n.id} className={`tbc-dong${n.read_at ? '' : ' chua'}`}>

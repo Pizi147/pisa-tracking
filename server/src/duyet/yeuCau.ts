@@ -5,7 +5,7 @@
  * `chotYeuCau` (idempotent — `WHERE trang_thai = 'cho'`, lần hai trả 0, không ném, không báo lần hai). Luật riêng của từng loại
  * nằm ở `loaiYeuCau.ts` (giao kèo). Thẻ "chết" đóng bằng QUÉT KHI ĐỌC (Q2), không có tiến trình nền.
  */
-import { DS_JSON, db, theoLo, tx } from '../db.ts';
+import { DS_JSON, chayHenNgay, db, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
@@ -574,7 +574,9 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   const g = new GhiDao(conn);
   g.sua('yeu_cau_duyet', 'id = ?', yc.id);
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
-  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), lam)();
+  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { lam(); chayHenNgay(); })();   // PR-84: sổ nghĩa vụ ghi lúc COMMIT cũng phải nằm trong bản chụp (như `chuyenNgayCoHoanTac`)
+  g.xoaThat('viec_theo_doi');   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại
+  for (const bang of ['viec_theo_doi', 'meeting_phan']) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */

@@ -475,7 +475,9 @@ function loadViec(id: number): any {
  */
 export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null }): boolean =>
   /* GV-1 (N58): người được giao làm được đúng việc này dù vai thường không có quyền. */
-  (v.phu_trach_id != null && v.phu_trach_id === p.userId && conHieuLuc(p.userId, v.student_id))
+  (v.phu_trach_id != null && v.phu_trach_id === p.userId && (conHieuLuc(p.userId, v.student_id)
+    /* PR-84 (N291 B1): HV sang chi nhánh khác — TVV của HV làm nốt ĐÚNG việc đang đứng tên mình (`tvvCuLamNot`), còn vai TVV. */
+    || (v.consultant_user_id === p.userId && tvvConVai(p.userId, null))))
   /* BAOPH-0 (N72 ⑤): mọi nguồn (kể cả Meeting CX) em chưa có TVV → Head — GVCN thôi báo (bỏ nhánh PHOI-HOP-V2 "GVCN báo"). */
   || laTvvCuaEm(p, v) || coQuyenBuocTiep(p, v.student_id) || can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: v.student_id });
 /** HAN-BAO-PH (chủ SP 03/11, 17.1): sửa hạn = người ghi được + GVCN lớp em đang học / QL (`discipline.manage`). Tách quyền ghi — GVCN sửa hạn, không ghi kết quả. */
@@ -853,7 +855,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       const sau = ketQua === 'da_bao' ? 'xong' : 'mo';
       /* 2.7 (chủ SP 13/11): GVCN lớp em nhận MỘT tin khi TVV báo PH vi phạm xong (khối dưới) — GV-1 (N58): người được giao + người theo dõi khác nhận tin
          "Có kết quả" cùng lúc (GVCN không nhận lần hai — một nguồn). Chưa liên hệ được: không tin. */
-      const gvcnVp = sau === 'xong' && x.tinh_hinh_id == null && x.phoi_hop_id == null ? gvcnCuaEm(x.student_id, homNay).gvcn : null;
+      const gvcnVp = sau === 'xong' && x.tinh_hinh_id == null && x.phoi_hop_id == null && x.lenh_chuyen_id == null ? gvcnCuaEm(x.student_id, homNay).gvcn : null;
       if (sau === 'xong') {
         baoTheoDoi('bao_ph', id, p.userId, { suKien: 'ket_qua', tieuDe: `Trao đổi với PH · ${veCua(x)} · ${x.full_name}`, chiTiet: ghiChu, khoa: lanId, studentId: x.student_id,
           boQua: [gvcnVp, x.th_gui ?? null], ...giuChinhSos(x.phoi_hop_id) });   // N273 c3 · c22: người giữ việc chính SOS; link mở thẳng việc (không về hồ sơ)   // BAOPH-0: người gửi tình hình nhận tin riêng dưới
