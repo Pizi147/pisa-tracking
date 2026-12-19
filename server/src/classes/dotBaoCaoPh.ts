@@ -5,6 +5,7 @@
  *   · `them`: "+ Đợt báo cáo" bất chợt — tên ngắn tuỳ chọn, mở + hạn; bộ phần theo chương trình lớp; điểm tự điền = lượt gần nhất có điểm trước hạn (`diemGoc`);
  *   · `xoa` / `hoan-xoa`: xoá mềm đợt thêm (bài đã viết giữ, khôi phục được; Hoàn tác của `them` là `xoa`);
  *   · `sua` (LG-2): đổi tên / ngày mở / hạn MỘT đợt thêm (Hoàn tác = `sua` về giá trị cũ). Mã đợt (`them:{id}`) không đổi → bài đã viết giữ.
+ *   · `han` (N281): sửa hạn MỘT đợt tính (tháng / Progress / Final) ở MỘT lớp — Head · GĐCN · Admin · QT (`quyenBc().quyetDot` — GĐCN mang vai Head, VAI-0); `han` null / bằng hạn tính = về mặc định.
  * Áp một lớp hoặc nhiều lớp CÙNG chi nhánh một lần; máy chủ kiểm quyền từng lớp (`quyenBc(...).quyetDot`: QL · Quản trị · Admin, không TVV / GV).
  * Nhật ký mỗi lớp mỗi việc. Turso: ≈ 4 câu cho cả lô lớp (lớp, tuỳ chỉnh, tiến độ, ghi) + 1 nhật ký mỗi lớp (một câu).
  * LG-2 (chủ SP 14/11): ngày mở được ở tương lai — trước ngày đó đợt là "sắp mở" (`dsDotLop().sapMo`): chưa viết, chưa chip / việc; tới ngày tự mở.
@@ -13,14 +14,14 @@ import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { type Principal } from '../permissions.ts';
 import { writeAuditLo } from '../platform/audit.ts';
-import { badRequest, chuTuDo, forbidden, isIsoDate, loi, nowIso, toInt } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, nowIso, toInt } from '../util.ts';
 import { classProgressMany } from './schedule.ts';
 import { docLop, docTuyChinhDot, dotCuaLop, quyenBc, type LopBc } from './baoCaoPh.ts';
-import { boPhanBc, nhanDotBc } from '../../../shared/domain/index.ts';
+import { boPhanBc, ngay, nhanDotBc } from '../../../shared/domain/index.ts';
 
 const TOI_DA_LOP = 50;
 const TEN_TOI_DA = 40;
-export type ViecDotBc = 'bo' | 'khoi-phuc' | 'them' | 'xoa' | 'hoan-xoa' | 'sua';
+export type ViecDotBc = 'bo' | 'khoi-phuc' | 'them' | 'xoa' | 'hoan-xoa' | 'sua' | 'han';
 const MA_DOT_TINH = /^(thang:\d{4}-\d{2}|(progress|final):\d{4}-\d{2}-\d{2})$/;
 
 const dsSo = (v: unknown, toiDa: number): number[] => {
@@ -46,10 +47,11 @@ function ngayDot(body: any): { mo: string; han: string } {
   return { mo, han };
 }
 
-/** POST /bao-cao-ph/dot { viec, classIds | dotIds | dotId, ma?, ten?, mo?, han? }. */
+/** POST /bao-cao-ph/dot { viec, classIds | dotIds | dotId | classId, ma?, ten?, mo?, han?, hanCu? }. */
 export function doiDotBaoCaoPh(p: Principal, body: any) {
   const viec = body?.viec as ViecDotBc;
-  if (!['bo', 'khoi-phuc', 'them', 'xoa', 'hoan-xoa', 'sua'].includes(viec)) throw badRequest('Việc không hợp lệ');
+  if (!['bo', 'khoi-phuc', 'them', 'xoa', 'hoan-xoa', 'sua', 'han'].includes(viec)) throw badRequest('Việc không hợp lệ');
+  if (viec === 'han') return suaHanDot(p, body);
   if (viec === 'xoa' || viec === 'hoan-xoa') return xoaDotThem(p, dsSo(body?.dotIds, 500), viec === 'xoa');
   if (viec === 'sua') return suaDotThem(p, body);
   const lop = lopQuyen(p, dsSo(body?.classIds, TOI_DA_LOP));
@@ -116,6 +118,32 @@ function suaDotThem(p: Principal, body: any) {
       before: { dot: `them:${h.id}`, ten: h.ten, mo: h.mo, han: h.han }, after: { dot: `them:${h.id}`, ten, mo, han } }]);
   });
   return { lopDoi: [c.id], truoc: { ten: h.ten as string | null, mo: h.mo as string, han: h.han as string } };
+}
+
+/**
+ * N281 (chủ SP 19/12): sửa hạn một đợt tính ở một lớp — lưu ngay (bấm chữ hạn đầu tab). `hanCu` = hạn đã sửa người gọi đang thấy (null = hạn tính): khác → 409.
+ * Hạn mới áp mọi nơi đọc đợt (`dsDotLop`): việc GV, theo dõi Admin, Phân tích, chuông. Ngày mở không đổi. Turso: lớp (nhớ) + tiến độ + tuỳ chỉnh + 1 ghi + 1 nhật ký.
+ */
+function suaHanDot(p: Principal, body: any) {
+  const c = docLop(toInt(body?.classId) ?? 0);
+  if (!quyenBc(p, c).quyetDot) throw forbidden('Chỉ Head, GĐCN, Quản trị, Admin của chi nhánh sửa hạn đợt báo cáo PH.');
+  const ma = String(body?.ma ?? '');
+  if (!MA_DOT_TINH.test(ma)) throw badRequest('Đợt không hợp lệ');
+  const d = dotCuaLop(c, demoToday())?.ds.find((x) => x.ma === ma);
+  if (!d) throw badRequest('Đợt báo cáo không có ở lớp này');
+  const hanGoc = d.hanGoc ?? d.han;
+  if (body?.hanCu !== undefined && (body.hanCu ?? null) !== (d.hanGoc ? d.han : null)) throw conflict('Người khác vừa sửa hạn này.');
+  const han = body?.han == null || body.han === hanGoc ? null : body.han;
+  if (han !== null && !isIsoDate(han)) throw badRequest('Chọn ngày hạn');
+  if (han !== null && han < d.mo) throw loi(400, 'Hạn phải từ {ngay} (ngày đợt mở)', { ngay: ngay(d.mo, demoToday()) });
+  tx(() => {
+    if (han === null) db().prepare('DELETE FROM bao_cao_ph_han WHERE class_id = ? AND ma = ?').run(c.id, ma);
+    else db().prepare('INSERT INTO bao_cao_ph_han (class_id, ma, han, luc) VALUES (?, ?, ?, ?) ON CONFLICT (class_id, ma) DO UPDATE SET han = excluded.han, luc = excluded.luc')
+      .run(c.id, ma, han, nowIso());
+    writeAuditLo([{ actorUserId: p.userId, action: 'bao_cao_ph.dot_han', entityType: 'class', entityId: c.id, entityLabel: c.code,
+      before: { dot: ma, han: d.han }, after: { dot: ma, han: han ?? hanGoc } }]);
+  });
+  return { lopDoi: [c.id], han: han ?? hanGoc, hanGoc: han === null ? null : hanGoc };
 }
 
 /** Xoá mềm / khôi phục đợt thêm: bài đã viết (`bao_cao_ph`) không bị đụng. */

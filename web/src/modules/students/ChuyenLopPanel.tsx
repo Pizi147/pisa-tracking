@@ -24,7 +24,7 @@ type LopDich = {
   tenChuongTrinh: string | null; tuan: string | null; gvcn: string | null; siSo?: number;
 };
 type LopDichData = { lop: LopDich[]; nguon: { ft: boolean; tuCuoiKhoa: boolean; coTheChon?: boolean; ma?: string | null; /** N36: chỉ khi hỏi `bac=1` (form Đề xuất). */ bacYThuc?: number } };
-type LenhCho = { id: number; huong: string; lopDichId: number | null; tuan: string; mucTieu: MucTieuLenh | null; lyDo: string | null; loi: string | null; hanGvcn?: string | null; resetBac?: boolean };
+type LenhCho = { id: number; huong: string; lopDichId: number | null; tuan: string; mucTieu: MucTieuLenh | null; lyDo: string | null; loi: string | null; hanGvcn?: string | null; resetBac?: boolean; /** N286: Head chốt — chỉ xem, câu chỉ đường. */ khoa?: string | null };
 export type XemChuyenLopData = {
   hienTai: { lop: { id: number; code: string }; ma: string | null; ft: boolean; chiNhanhId: number; route: string | null; tuanHoc: { tuan: number | null; tong: number | null; dangDung: boolean } | null };
   lenh: LenhCho | null; tuanChon: string[]; today: string; tuanFinal?: string | null; boiCanh?: string | null;
@@ -159,6 +159,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   if (xem.data) nenRef.current = xem.data;
   const nen = nenRef.current;
   const lenh = nen?.lenh ?? null;
+  const khoa = !dx && !duyet ? lenh?.khoa ?? null : null;
   const tuanChon = nen?.tuanChon ?? (homNay ? tuanChonDuoc(homNay) : []);
 
   /* Điền sẵn từ lệnh đang có (chế độ sửa) — một lần khi dữ liệu về. */
@@ -309,10 +310,10 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       quyChe={quyCheChuyenLop({ deXuat: dx, ngayNay, tuan: tuan || null, homNay: homNayMay })}
       chan={{
         daSua, huy: { onClick: onClose, disabled: busy },
-        ...(!dx && lenh && !duyet ? { xoa: { nhan: dichChu(CHU_CHUYEN_LOP.huy), onClick: () => { if (!busy) void huyLenh(); } } } : {}),
+        ...(!dx && lenh && !duyet && !khoa ? { xoa: { nhan: dichChu(CHU_CHUYEN_LOP.huy), onClick: () => { if (!busy) void huyLenh(); } } } : {}),
         conThieu: conThieuChu(lf.daBam, loi),
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={gui} disabled={busy || !!loiNap || choXem}>{busy ? (ngayNay ? t('Đang chuyển…') : t('Đang lưu…')) : nhanChinh}</button>,
-        dongTren: !dx && dangHoc && taoBanGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao
+        chinh: khoa ? undefined : <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={gui} disabled={busy || !!loiNap || choXem}>{busy ? (ngayNay ? t('Đang chuyển…') : t('Đang lưu…')) : nhanChinh}</button>,
+        dongTren: !dx && !khoa && dangHoc && taoBanGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao
           <p className="m-0 px-4 pt-2 text-xs text-slate-400">{xem.data?.seGiao && !xem.data.seGiao.banGiaoGvcn && xem.data.seGiao.banGiao
             ? t('Head {ten} bàn giao (lớp {lop} chưa có GVCN), hạn hết {han}.', { ten: xem.data.seGiao.banGiao, lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })
             : t('GVCN {lop} bàn giao, hạn hết {han}.', { lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })}</p>
@@ -329,9 +330,11 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
             </p>
           )}
           {lenh?.loi && !duyet && <p role="alert" className="mb-0 mt-2 text-xs text-late">{t('Chưa chuyển được: {loi}', { loi: dichChu(lenh.loi) })}</p>}
-          {!dx && lenh && !duyet && !lenh.loi && <p className="mb-0 mt-2 text-xs text-slate-400">{t('HV đã có quyết định chuyển lớp bắt đầu {tuan} — sửa hoặc huỷ trước tuần đó.', { tuan: nhanTuanBatDau(lenh.tuan, homNayMay ?? '') })}</p>}
-          {!dx && lenh?.loi && !duyet && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Chọn tuần hoặc lớp chuyển đến mới rồi lưu, hoặc huỷ quyết định.')}</p>}
+          {khoa && lenh && <p className="mb-0 mt-2 text-sm text-slate-200">{[dich?.code, t('từ {tuan}', { tuan: nhanTuanBatDau(lenh.tuan, homNayMay ?? '') })].filter(Boolean).join(' · ')}<br />{dichChu(khoa)}</p>}
+          {!dx && lenh && !duyet && !khoa && !lenh.loi && <p className="mb-0 mt-2 text-xs text-slate-400">{t('HV đã có quyết định chuyển lớp bắt đầu {tuan} — sửa hoặc huỷ trước tuần đó.', { tuan: nhanTuanBatDau(lenh.tuan, homNayMay ?? '') })}</p>}
+          {!dx && lenh?.loi && !duyet && !khoa && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Chọn tuần hoặc lớp chuyển đến mới rồi lưu, hoặc huỷ quyết định.')}</p>}
 
+          {!khoa && <>
           <Khoi tieuDe={dx ? t('Đề xuất') : t('Lớp chuyển đến')}>
             {chonTheoCk && (
               <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-[13px] text-slate-300 sm:min-h-0">
@@ -380,6 +383,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
               )}
             </Khoi>
           )}
+          </>}
         </>
       )}
     </KhungPanel>

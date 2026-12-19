@@ -9,7 +9,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
-import { duocChuyenLop } from './quyenChuyenLop.ts';
+import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
@@ -688,12 +688,14 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     bacYThuc: ft || cyc?.route ? 0 : trangThaiYThuc([sid], homNay).get(sid)?.bac ?? 0,
     /** PR-CT: lệnh đang chờ của em (nếu có) — panel mở ở chế độ sửa + Huỷ quyết định. */
     lenh: (() => {
-      const l = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ly_do, loi, han_gvcn, reset_bac FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
+      const l = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ly_do, loi, han_gvcn, reset_bac, lop_nguon_id, boi_canh, nguoi_ra_lenh FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       return l ? {
         id: l.id as number, huong: l.huong as string, lopDichId: (l.lop_dich_id ?? null) as number | null, tuan: l.tuan_bat_dau as string,
         mucTieu: ghepMucTieu(l.muc_tieu, l.khong_cam_ket), ngayThi: (l.ngay_thi ?? null) as string | null,
         lyDo: (l.ly_do ?? null) as string | null, loi: (l.loi ?? null) as string | null, hanGvcn: (l.han_gvcn ?? null) as string | null,
         resetBac: !!l.reset_bac,
+        /** N286: quyết định Head chốt mà người xem không sửa / huỷ được → câu chỉ đường; panel chỉ hiện, không bày nút rồi 403. */
+        khoa: khoaLenhNguoiKhac(p, l) ? LOI_LENH_HEAD : null,
       } : null;
     })(),
     tuanChon: tuanChonDuoc(homNay),

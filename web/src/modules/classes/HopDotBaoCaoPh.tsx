@@ -11,7 +11,8 @@ import { addDaysIso, ngay, tuanLich, type LoiTruong } from '@shared/domain/index
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** `POST /bao-cao-ph/dot` — khớp `doiDotBaoCaoPh` của máy chủ. */
-type KetQua = { lopDoi: number[]; boQua: number; dotIds?: number[]; ma?: { classId: number; ma: string }[]; truoc?: { ten: string | null; mo: string; han: string } };
+type KetQua = { lopDoi: number[]; boQua: number; dotIds?: number[]; ma?: { classId: number; ma: string }[]; truoc?: { ten: string | null; mo: string; han: string };
+  /** N281 `viec: 'han'`: hạn hiệu lực + hạn tính (null = đang là hạn tính). */ han?: string; hanGoc?: string | null };
 type LopCho = { id: number; ma: string; ft: boolean; ct: string };
 
 export const lamMoiBaoCaoPh = () => { for (const k of ['/classes', '/my-work', '/hoc-vien-lop']) invalidate(k); };

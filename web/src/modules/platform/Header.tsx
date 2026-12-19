@@ -226,7 +226,10 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         placeholder={timGv ? t('Tìm học viên, lớp, GV…') : t('Tìm học viên, lớp…')}
         value={q}
         onChange={(e) => { setQ(e.target.value); setMoTim(true); setDong(-1); }}
-        onFocus={() => setMoTim(true)}
+        onFocus={() => {
+          setMoTim(true);
+          if (moHd) { setMoHd(false); setTimeout(() => oTim.current?.focus()); }   // N285: panel Hướng dẫn che kín kết quả; panel đóng trả con trỏ về "?" → lấy lại
+        }}
         onBlur={(e) => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node | null)) setMoTim(false); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {           // Home/End để nguyên cho con trỏ (như ô chọn người)
@@ -310,7 +313,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
       {/* TB3 B2: không `relative` — hộp chuông neo vào thanh trên (mép phải 64 px như mockup), không vào nút. */}
       <div>
         <button ref={nutThongBao} className="btn btn-sm relative min-h-[44px] min-w-[44px] justify-center border-0 bg-transparent sm:min-h-[36px] sm:min-w-[36px]"
-          onClick={() => { setOpenMenu(openMenu === 'notif' ? null : 'notif'); setMoTimDt(false); }}
+          onClick={() => { setOpenMenu(openMenu === 'notif' ? null : 'notif'); setMoTimDt(false); setMoHd(false); /* N285: panel Hướng dẫn nằm trên, che kín hộp */ }}
           aria-label={t('Thông báo') + (soChuong ? `, ${t('{n} tin mới', { n: soChuong })}` : '')} aria-expanded={openMenu === 'notif'}>
           {/* UI-CON-LAI k4: chuông nét mảnh mọi bề rộng. */}
           <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -323,7 +326,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
 
       {/* OV-15a (C11): Giao diện, Ngôn ngữ ở menu Tài khoản. HD-V2 thay C11 cho Hướng dẫn: nút "?" trên thanh, menu không còn mục Hướng dẫn. */}
       <div className="relative">
-        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center max-sm:border-0 max-sm:bg-transparent" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); }}
+        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center max-sm:border-0 max-sm:bg-transparent" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); setMoHd(false); }}
           aria-label={t('Tài khoản {ten}', { ten: hoTen })} aria-expanded={openMenu === 'account'}>
           <span aria-hidden className="grid h-[30px] w-[30px] place-items-center rounded-full text-[13px] font-bold sm:hidden"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{chuCaiDau}</span>
