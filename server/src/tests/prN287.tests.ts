@@ -10,7 +10,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
   const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
   const ma = async (fn: () => unknown): Promise<number> => { try { await fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
-  const intake: any = await import('../classes/intake.ts');
+  const intake: any = await import('../classes/intake.ts'); const { moViecTheoKhoa } = await import('../worklist/moViec.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -498,6 +498,10 @@ export async function runPrN287Tests(t: YThucTestKit) {
       xoaNho();
       const keys = (myWork(xaGv).items as any[]).filter((x) => { const g = giaoCuaDong(x); return (g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id)); });
       assert(keys.length === 1, `người nhận không thấy việc: ${JSON.stringify((myWork(xaGv).items as any[]).map((x) => x.key))}`);
+      /* Tin "Việc về lại bạn": bấm vào ra ĐÚNG dòng việc ở Công việc, và mở được theo khoá (F5). */
+      const tin = mot(`SELECT duong AS x FROM notifications WHERE user_id = ? AND dedup_key LIKE ? ORDER BY id DESC LIMIT 1`, xaGv.userId, `gv:${loai}:${id}:giao:%`)?.x;
+      assert(tin === (loai === 'meeting' ? `/cong-viec?theo-doi=meeting:${id}` : `/cong-viec?viec=${keys[0].key}`), `link tin: ${tin} ≠ khoá dòng ${keys[0].key}`);
+      xoaNho(); assert(moViecTheoKhoa(xaGv, keys[0].key), 'mở theo khoá');
       for (const n of nguoiKhac) {   // mọi vai, không riêng GV
         xoaNho();
         gv.doiPhuTrach(P.admin, loai, id, { userId: n.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });

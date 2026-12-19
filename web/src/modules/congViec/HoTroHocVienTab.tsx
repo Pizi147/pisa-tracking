@@ -875,6 +875,8 @@ export function HoTroHocVienTab() {
     const m = /^([a-z_]+):(\d+)$/.exec(k);
     if (!m) return;
     const loaiK = m[1], id = Number(m[2]);
+    /* N287: bước `ban_giao_mon` lấy id = LỚP nguồn, tin lấy id = việc khung → mở nhầm lớp. Việc đã quá 7 ngày: báo, không mở nhầm. */
+    if (loaiK === 'ban_giao_mon') { toast.push('error', t('Không mở được việc này.')); return; }
     /* Chủ SP 17/12 (TVV): CÙNG đường bước tuyến (`moBuoc`) — dòng có sẵn trong danh sách (việc tôi phụ trách: link chuông cũ `theo-doi=`) mở bằng dòng đó; trước: dòng
        tối thiểu không có HV → Trao đổi với PH không "làm tại chỗ" → đổi trang về Công việc trống. Việc Vận hành: bước `mgmt`. */
     const buoc = { loai: loaiK === 'van_hanh' ? 'mgmt' : loaiK, id };

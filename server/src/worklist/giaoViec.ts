@@ -801,7 +801,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
-        duong: (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`))}${o.bl ? `&bl=${o.bl}` : ''}` });
+        duong: (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`), uid)}${o.bl ? `&bl=${o.bl}` : ''}` });
     }
   }
   notifyLo(tin);
@@ -837,16 +837,28 @@ export function thuSuaXong(v: Viec, p: Principal, muc: string): void {
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
 /** Chủ SP 09/12 chiều: việc đang làm hoặc ĐÃ XONG (không phải đã bỏ) — Phụ trách · Hạn sửa như lúc đang làm ("bấm chỗ nào sửa chỗ đấy"). */
 export const conSua = (v: Viec): boolean => v.mo || laXong(v) || v.row.trang_thai === 'xong';
-/** TB3 B2 (PTA rà 14/12): link tin — người PHỤ TRÁCH mở việc của mình (`?viec=`), người theo dõi / người vừa mất việc mở Đang theo dõi. */
-export const duongTinViec = (loai: LoaiTheoDoi, id: number, phuTrach: boolean): string => {
-  const k = phuTrach ? khoaDongGiao(loai, id) : null;
+/** N287: khoá dòng Công việc của việc khung — khoá theo lộ trình, lớp, môn hoặc người giữ, không suy từ (loại, id) như `khoaDongGiao`. Không thấy dòng → null. */
+function khoaDongKhung(loai: LoaiTheoDoi, id: number, uid: number | null): string | null {
+  const mot = (sql: string) => db().prepare(sql).get(id) as { x: string | number | null } | undefined;
+  switch (loai) {
+    case 'buoc_tiep': case 'thi_that': case 'ban_giao': case 'ban_giao_gv': return `${loai}:${id}`;
+    case 'chot_lo_trinh': return `chotft:${id}`;
+    case 'xep_lich_mt': return `moc:${id}`;
+    case 'ban_giao_mon': { const r = mot(`SELECT lop_id || ':' || mon AS x FROM viec_ban_giao_mon WHERE id = ?`); return r ? `ban_giao_mon:${r.x}` : null; }
+    case 'bo_sung_ho_so': return uid ? `bo-sung-ho-so:${uid}:${mot(`SELECT MAX(e.id), e.class_id AS x FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.status = 'active' WHERE e.student_id = ? AND e.status = 'active'`)?.x ?? 0}` : null;
+    default: return null;
+  }
+}
+/** TB3 B2 (PTA rà 14/12): link tin — người PHỤ TRÁCH (`uid`) mở việc của mình (`?viec=`), người theo dõi / người vừa mất việc mở Đang theo dõi. */
+export const duongTinViec = (loai: LoaiTheoDoi, id: number, phuTrach: boolean, uid: number | null = null): string => {
+  const k = phuTrach ? khoaDongGiao(loai, id) ?? khoaDongKhung(loai, id, uid) : null;
   return k ? `/cong-viec?viec=${k}` : `/cong-viec?theo-doi=${loai}:${id}`;
 };
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number, nhom: NhomTin = 'biet') => {
   for (const uid of new Set(uids)) if (uid !== boi && conLam(uid)) {
     notify({ nhom, userId: uid, kind: 'giao_viec', title: `${title} · ${v.tieuDe}`, entityType: v.studentId ? 'student' : null, entityId: v.studentId,
-      dedupKey: `gv:${v.loai}:${v.id}:giao:${khoa}:${uid}`, duong: duongTinViec(v.loai, v.id, nhom === 'viec') });   // 'viec' = "Việc về lại bạn" (người nhận)
+      dedupKey: `gv:${v.loai}:${v.id}:giao:${khoa}:${uid}`, duong: duongTinViec(v.loai, v.id, nhom === 'viec', uid) });   // 'viec' = "Việc về lại bạn" (người nhận)
   }
 };
 
@@ -1385,7 +1397,7 @@ export function ghiKhan(loai: LoaiTheoDoi, id: number, khan: boolean, khanCu: bo
     const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId, phuTrach: o.nguoiNhan });
     for (const uid of new Set(o.nguoiNhan)) if (uid !== boi && !da.has(uid)) {
       notify({ nhom: 'viec', userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN.khan} · ${o.tieuDe}`, entityType: o.studentId ? 'student' : null, entityId: o.studentId,
-        dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: duongTinViec(loai, id, true) });   // người phụ trách theo luật
+        dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: duongTinViec(loai, id, true, uid) });   // người phụ trách theo luật
     }
   });
 }
