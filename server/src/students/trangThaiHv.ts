@@ -94,7 +94,7 @@ function lenhChoCua(studentId: number): { id: number; tuan_bat_dau: string; lop_
   return (db().prepare(`SELECT id, tuan_bat_dau, lop_nguon_id, boi_canh, nguoi_ra_lenh FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho' LIMIT 1`).get(studentId) as any) ?? null;
 }
 /** Câu chặn khi người này không huỷ được quyết định chờ — CÙNG luật `huyLenh` (`quyenLenh`, N63 ①: CX không huỷ quyết định Cuối khoá của Head). null = huỷ được. */
-const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoCua>>): string | null =>
+export const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoCua>>): string | null =>
   quyenLenh(p, l) ? null : khoaLenhNguoiKhac(p, l) ? LOI_LENH_HEAD : cauLenhCho(l.tuan_bat_dau);
 
 /**

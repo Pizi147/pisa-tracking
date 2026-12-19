@@ -1,5 +1,5 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { boVaiCx, can, laAdminCua, type Principal } from '../permissions.ts';
+import { boVaiCx, can, laAdminCua, laTvvChiNhanh, type Principal } from '../permissions.ts';
 
 /**
  * QUYỀN CỦA LỆNH CHUYỂN LỚP + BÀN GIAO (PR-CT) — một nơi, không rải `can()` khắp nơi. Không quyền mới: ra lệnh = `class.edit` ở LỚP NGUỒN
@@ -12,10 +12,17 @@ export const coTheRaLenh = (p: Principal, lopNguonId: number): boolean => can(p,
  * Admin vận hành phủ chi nhánh lớp nguồn (quyền hẹp suy từ vai, như `duocSuaLichLop`). Admin KHÔNG sửa lớp, KHÔNG chốt lộ trình (`coTheChotLoTrinh`),
  * KHÔNG quyền Head ở bàn giao (`coTheRaLenh`). Chủ SP 07/12: lớp đích chi nhánh khác ĐƯỢC (gợi ý cùng chi nhánh trước — `xepLopDich`); HV phải thuộc
  * chi nhánh Admin (lớp nguồn). Huỷ / khôi phục quyết định chuyển lớp: được (trừ quyết định Head chốt — `khoaLenhNguoiKhac`); Xoá HV: không.
+ * N286 (chủ SP 19/12): + TVV được gán chi nhánh lớp nguồn — mọi HV của lớp, cùng giới hạn như Admin.
  */
-export const duocChuyenLop = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(p, lopNguonId) || laAdminCua(p, { classId: lopNguonId });
+export const duocChuyenLop = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(p, lopNguonId) || laAdminCua(p, { classId: lopNguonId }) || laTvvChiNhanh(p, { classId: lopNguonId });
 /** N63 ①: chốt lộ trình Cuối khoá / Xét lại (Lộ trình tiếp theo, nháp, Chốt cả lớp, quyết Xét lại) — người ra lệnh trừ vai CX (CX chỉ xem). */
 export const coTheChotLoTrinh = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(boVaiCx(p), lopNguonId);
+/**
+ * N63 ① (rà PTA #1950 vòng 2): quyết định Cuối khoá do NGƯỜI KHÁC ra (Head chốt) = chốt lộ trình — CX không sửa / huỷ / khôi phục / ghi đè (`coTheChotLoTrinh`).
+ * Lệnh CX tự ra (chuyển lớp lẻ, kể cả sát Final → `boi_canh = 'cuoi-khoa'`) và lệnh giữa khoá: `class.edit` như cũ (không khoá cứng lệnh của chính mình).
+ */
+export const khoaLenhNguoiKhac = (p: Principal, l: any): boolean => l.boi_canh === 'cuoi-khoa' && l.nguoi_ra_lenh !== p.userId && !coTheChotLoTrinh(p, l.lop_nguon_id);
+export const LOI_LENH_HEAD = 'HV đã có quyết định lộ trình do Head chốt — nhờ Head sửa hoặc huỷ.';
 
 /** Phân công ĐANG hiệu lực của một người ở một lớp — không dùng `student.edit` (Quản lý cũng có). Một câu. */
 export function phanCongO(conn: any, userId: number, classId: number): { gvcn: boolean; kyNang: Set<string> } {
