@@ -26,7 +26,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
-import { chaCuaLuot, chaSua, giuChinhSos, type ChaSos } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, chaSua, giuChinhSos, themDongTheoDoi, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, MO_TA_TAY_SQL, moTaTuLan, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
@@ -629,22 +629,27 @@ export function docViecBinhLuan(p: Principal | null, loai: LoaiGiao, id: number)
 }
 
 /** N220: MỌI việc chính (khung tuyến Chuyển lớp / Đổi GV) chứa việc — Bàn giao / Bàn giao môn / Nhận thông tin là việc chung của lớp, nằm trong nhiều hệ. */
-export function khungCuaViec(loai: LoaiGiao, id: number): number[] {
+export function khungCuaViec(loai: LoaiGiao, id: number, conMo = false): number[] {
   const tu = TU_CHINH[loai];
-  return tu ? (db().prepare(`SELECT DISTINCT t.id ${tu}`).all(id) as { id: number }[]).map((r) => r.id) : [];
+  return tu ? (db().prepare(`SELECT DISTINCT t.id ${tu}${conMo ? ` AND ${MO_CHINH}` : ''}`).all(id) as { id: number }[]).map((r) => r.id) : [];
 }
 /** N287 ④: việc chính của tuyến chứa việc `v` — SOS (`attempt_id`) hoặc khung Chuyển lớp / Đổi GV; việc không thuộc tuyến nào → []. */
 export type Chinh = { loai: LoaiTheoDoi | 'sos'; id: number };
 function chinhCuaViec(v: Viec): Chinh[] {
   if ((v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') && v.row.attempt_id) return [{ loai: 'sos', id: v.row.attempt_id as number }];
-  return khungCuaViec(v.loai, v.id).map((id) => ({ loai: 'van_hanh' as const, id }));
+  return khungCuaViec(v.loai, v.id, true).map((id) => ({ loai: 'van_hanh' as const, id }));   // chỉ việc chính CÒN MỞ — lớp có thể có nhiều đợt chuyển cũ
 }
 /** N287 ④ — TRONG tx: người vừa được GIAO TAY một việc con theo dõi việc chính (không chuông thêm: đã có tin giao việc con). Đang giữ chính việc đó / đang theo dõi → thôi. */
 export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number): void {
   for (const c of ds) {
+    if (c.loai === 'sos') {   // người theo dõi mặc định không có dòng — đi qua việc chính
+      const cha = conLam(uid) ? chaCuaLuot([c.id]).get(c.id) : undefined;
+      if (cha && cha.phuTrach?.id !== uid) themDongTheoDoi(cha, [uid], boi);
+      continue;
+    }
     const luc = nowIso();
     const n = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
-        WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT (?1 = 'van_hanh' AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id))
+        WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id)
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid).changes;
     if (n) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', NULL, ?, ?, ?)`).run(c.loai, c.id, String(uid), boi, luc);
   }
@@ -2553,6 +2558,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             CASE WHEN nt.id IS NOT NULL THEN (SELECT nlu.full_name FROM users nlu WHERE nlu.id = nt.nguoi_luat) END AS nt_nl_ten,
             COALESCE(b.phu_trach_id, x.phu_trach_id, th.phu_trach_id, mp.phu_trach_id, tl.phu_trach_id, vh.assignee_user_id, nt.phu_trach_id) AS pt, pu.full_name AS pt_ten,
             COALESCE(b.giao_boi, x.giao_boi, th.giao_boi, mp.giao_boi, tl.giao_boi, nt.giao_boi, CASE WHEN vh.assignee_user_id IS NOT NULL AND vh.tuyen_loai IS NULL THEN vh.created_by END) AS giao_boi,   -- N287 ①
+            CASE WHEN vh.assignee_user_id IS NOT NULL THEN (SELECT h.actor_user_id FROM task_history h WHERE h.task_id = vh.id AND h.field = 'assignee_user_id' AND h.new_value IS NOT NULL ORDER BY h.id DESC LIMIT 1) END AS giao_lai,
             s.id AS student_id, s.full_name, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, c.code AS class_code, COALESCE(c.branch_id, s.branch_id) AS em_branch, g.user_id AS gvcn_id, gu.full_name AS gvcn_ten
        FROM (SELECT loai, ref_id, user_id, 0 AS md, NULL AS le_cn, NULL AS le_lop, NULL AS le_lenh, NULL AS le_lop_cn, NULL AS le_chinh, NULL AS le_ph, NULL AS le_lenh_id,
                NULL AS le_xl, NULL AS le_bl, NULL AS le_cho, nguon FROM viec_theo_doi WHERE user_id = ?1
@@ -2696,7 +2702,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (r.pt ? r.pt === p.userId : luatLaToi) continue;
     if (!r.pt && ptLuat === 'Head chi nhánh') ptIds = nho(`gv2:ql:${r.em_branch ?? 0}`, () => ql(r.em_branch ?? null));
     const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
-      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId ? { toiGiao: true as const } : {}) };
+      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}) };
     if (!r.pt && ptIds?.length) theoVai.push([d, ptIds]);
     const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;
     (tt === 'mo' ? g.mo : g.vuaXong).push(d);

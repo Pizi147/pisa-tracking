@@ -298,9 +298,86 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const v = await doc(vai);
     assert(v.every((x) => x === 403 || x === 404), `theo vai đã chuyển: ${v}`);
   }));
+  const { can } = await import('../permissions.ts') as any; const { PERMISSIONS } = await import('../../../shared/domain/index.ts') as any;
+  await checkAsync('N287-21 · lớp có đợt chuyển cũ đã xong: người nhận Bàn giao môn chỉ theo dõi việc chính còn mở', () => thu(() => {
+    const id = viecMo('ban_giao_mon')!; const khung = gv.khungCuaViec('ban_giao_mon', id) as number[];
+    assert(khung.length === 1, `khung: ${khung}`);
+    const cu = { ...mot('SELECT * FROM tasks WHERE id = ?', khung[0]), progress: 'done', code: 'NHDN-CU' } as any; delete cu.id;
+    const lenhCu = { ...mot('SELECT l.* FROM lenh_chuyen_lop l JOIN tasks t ON t.tuyen_khoa = l.id WHERE t.id = ?', khung[0]), trang_thai: 'da_thi_hanh' } as any; delete lenhCu.id;
+    const chep = (bang: string, r: any) => Number(conn.prepare(`INSERT INTO ${bang} (${Object.keys(r).join(',')}) VALUES (${Object.keys(r).map(() => '?').join(',')})`).run(...Object.values(r) as any[]).lastInsertRowid);
+    const xong = chep('tasks', { ...cu, tuyen_khoa: chep('lenh_chuyen_lop', lenhCu) }); xoaNho();
+    assert((gv.khungCuaViec('ban_giao_mon', id) as number[]).includes(xong), 'bình luận vẫn tính đợt cũ');
+    gv.doiPhuTrach(P.admin, 'ban_giao_mon', id, { userId: xaTvv.userId, phuTrachCu: null });
+    assert(coTheoDoi('van_hanh', khung[0], xaTvv.userId), 'theo dõi việc chính còn mở');
+    assert(!coTheoDoi('van_hanh', xong, xaTvv.userId), 'không theo dõi đợt chuyển đã xong');
+  }));
+  await checkAsync('N287-22 · chuông quá hạn việc tay: theo dõi theo vai mà không còn vai ở chi nhánh → không báo; được thêm tay → báo', () => thu(() => {
+    const v = vh.createMgmtTask(ql, { title: 'NHDN việc quá hạn', due: addDays(TODAY, 2), assigneeUserId: tvv.userId });
+    conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(addDays(TODAY, -1), v.id);
+    const them = conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, ?, '2026-01-01T00:00:00Z')");
+    them.run(v.id, xaGv.userId, 'head'); them.run(v.id, xaTvv.userId, 'tay');
+    xoaNho(); vh.baoQuaHanViecTay(TODAY);
+    const co = (u: number) => !!mot("SELECT 1 AS x FROM notifications WHERE user_id = ? AND dedup_key LIKE ?", u, `qua-han-vh:${v.id}:%`);
+    assert(co(tvv.userId) && co(xaTvv.userId), 'người nhận + người được thêm tay có chuông');
+    assert(!co(xaGv.userId), 'theo dõi theo vai, khác chi nhánh: không chuông');
+  }));
+  await checkAsync('N287-20 · người chi nhánh khác theo dõi một việc Trao đổi với PH: không thấy việc Trao đổi với PH khác của HV', () => thu(() => {
+    const sid = em(); const a = baoPh(sid); const b = baoPh(sid);
+    gv.themTheoDoiDong('bao_ph', a, [xaTvv.userId], 'tay', P.admin.userId, null);
+    const nd = (p: any) => { xoaNho(); return bp.xemViecBaoPh(p, a).noiDung.map((x: any) => x.id); };
+    assert(nd(tvv).includes(b), 'TVV của HV vẫn thấy đủ nội dung');
+    assert(!nd(xaTvv).includes(b), `người ngoài thấy việc khác: ${nd(xaTvv)}`);
+  }));
+  const sos: any = await import('../yThuc/sosCha.ts'); const ty: any = await import('../yThuc/tuyen.ts');
+  const chaSos = (luot: number) => { xoaNho(); return sos.chaCuaLuot([luot], P.admin).get(luot) as any; };
+  const luotSos = () => { const id = viecMo('phoi_hop')!; return { id, luot: mot('SELECT attempt_id AS x FROM sos_coordination_actions WHERE id = ?', id).x as number }; };
+  const dongSosCua = (p: any, luot: number) => { xoaNho(); return ty.voiTuyen(p, gv.viecTheoDoi(p)).tuyen.find((x: any) => x.loai === 'phoi_hop' && x.khoa === String(luot)); };
+  await checkAsync('N287-23 · giao bước của SOS cho người đang giữ / đang theo dõi mặc định việc chính: không thêm theo dõi lần hai', () => thu(() => {
+    const { id, luot } = luotSos(); const c = chaSos(luot);
+    giao(P.admin, 'phoi_hop', id, xaGv.userId); giao(P.admin, 'phoi_hop', id, c.phuTrach.id);
+    assert(!coTheoDoi('sos', luot, c.phuTrach.id), 'người giữ việc chính không theo dõi chính việc đó');
+    const md = c.theoDoi.find((x: any) => x.nguon === 'mac_dinh'); assert(md, 'có người theo dõi mặc định');
+    const lan = () => mot("SELECT COUNT(*) AS n FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'theo_doi' AND moi = ?", luot, String(md.id)).n;
+    const truoc = lan(); giao(P.admin, 'phoi_hop', id, md.id);
+    assert(lan() === truoc && !coTheoDoi('sos', luot, md.id), 'đang theo dõi mặc định: không ghi thêm');
+  }));
+  await checkAsync('N287-24 · đổi người phụ trách việc chính SOS: người giao theo dõi + có ở "Đã giao"; Hoàn tác gỡ', () => thu(() => {
+    const { luot } = luotSos();
+    sos.doiPhuTrachCha(P.admin, luot, { userId: xaTvv.userId, phuTrachCu: null });
+    assert(coTheoDoi('sos', luot, P.admin.userId), 'người giao theo dõi');
+    assert(dongSosCua(P.admin, luot)?.toiGiao === true, 'người giao: có cờ');
+    const md = chaSos(luot).theoDoi.find((x: any) => x.nguon === 'mac_dinh');
+    assert(!dongSosCua(loadPrincipal(md.id), luot)?.toiGiao, 'người theo dõi khác: không cờ');
+    sos.hoanTacPhuTrachCha(P.admin, luot);
+    assert(!coTheoDoi('sos', luot, P.admin.userId), 'Hoàn tác gỡ theo dõi');
+    assert(!dongSosCua(P.admin, luot)?.toiGiao, 'Hoàn tác: hết cờ');
+  }));
+  await checkAsync('N287-25 · giao lại việc tay do người khác tạo: người giao lại và người tạo đều thấy ở "Đã giao"', () => thu(() => {
+    const v = vh.createMgmtTask(P.admin, { title: 'NHDN việc giao lại', due: addDays(TODAY, 2), assigneeUserId: tvv.userId, branchId: MB });
+    vh.editMgmtTask(ql, v.id, { assigneeUserId: xaGv.userId });
+    assert(dong(ql, 'van_hanh', v.id).toiGiao === true, 'người giao lại: có cờ');
+    assert(dong(P.admin, 'van_hanh', v.id).toiGiao === true, 'người tạo: có cờ');
+    assert(!dong(tvv, 'van_hanh', v.id)?.toiGiao, 'người phụ trách trước: không cờ');
+  }));
+  const { NHOM_VIEC_TVV: nhomTvv } = await import('../worklist/mywork.ts') as any;
+  const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaht', 'head_tutor', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];
+  const xemDuoc = (p: any) => can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
+  const coDong = (p: any, loai: string, id: number, f: object = {}) => (myWork(p, xemDuoc(p) ? f : { chiNhom: nhomTvv }).items as any[])
+    .filter((x) => { const g = giaoCuaDong(x); return x.mine && ((g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id))); }).length === 1;
+  await checkAsync('N287-26 · việc chính SOS giao cho người chi nhánh khác, mọi vai: thấy đúng một dòng ở Công việc (Của tôi và Tất cả)', () => thu(() => {
+    const { luot } = luotSos(); const thieu: string[] = []; let cu: number | null = null;
+    for (const n of [xaGv, ...nguoiKhac]) {
+      xoaNho(); sos.doiPhuTrachCha(P.admin, luot, { userId: n.userId, phuTrachCu: cu }); cu = n.userId;
+      for (const f of xemDuoc(n) ? [{}, { nguoi: 'tat-ca' }] : [{ chiNhom: nhomTvv }]) {
+        xoaNho(); const ds = (myWork(n, f).items as any[]).filter((x) => x.key === `sos_cha:${luot}`);
+        if (ds.length !== 1 || !ds[0].mine) thieu.push(`${n.roleKeys.join('+')} ${JSON.stringify(Object.keys(f))} ${ds.length}`);
+      }
+    }
+    assert(!thieu.length, `thiếu: ${thieu.join(' | ')}`);
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
-      const id = viecMo(loai);
+      const id = viecMo(loai)!; const thieu: string[] = [];
       assert(id, 'chưa có việc mở để thử — dựng thêm, không bỏ qua');
       xoaNho();
       gv.doiPhuTrach(P.admin, loai, id, { userId: xaGv.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });
@@ -310,6 +387,14 @@ export async function runPrN287Tests(t: YThucTestKit) {
       xoaNho();
       const keys = (myWork(xaGv).items as any[]).filter((x) => { const g = giaoCuaDong(x); return (g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id)); });
       assert(keys.length === 1, `người nhận không thấy việc: ${JSON.stringify((myWork(xaGv).items as any[]).map((x) => x.key))}`);
+      for (const n of nguoiKhac) {   // mọi vai, không riêng GV
+        xoaNho();
+        gv.doiPhuTrach(P.admin, loai, id, { userId: n.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });
+        xoaNho(); gv.xemGiaoViec(n, loai, id); xoaNho();
+        if (!coDong(n, loai, id)) thieu.push(n.roleKeys.join('+'));
+        if (xemDuoc(n)) { xoaNho(); if (!coDong(n, loai, id, { nguoi: 'tat-ca' })) thieu.push(`${n.roleKeys.join('+')} (Tất cả)`); }
+      }
+      assert(!thieu.length, `vai được giao mà không thấy việc ở Công việc: ${thieu.join(', ')}`);
     }));
   }
 }

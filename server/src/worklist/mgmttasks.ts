@@ -1965,7 +1965,7 @@ export function baoQuaHanViecTay(homNay = demoToday()): number {
   const conn = db();
   const ds = conn.prepare(`SELECT id, title, assignee_user_id AS nhan, created_by AS giao, branch_id AS cn, substr(due_date, 1, 10) AS han, parent_task_id AS cha,
         (SELECT title FROM tasks c WHERE c.id = tasks.parent_task_id) AS ten_cha,
-        (SELECT group_concat(user_id) FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = tasks.id AND nguon != 'qua_han') AS td FROM tasks
+        (SELECT group_concat(t.user_id) FROM viec_theo_doi t WHERE t.loai = 'van_hanh' AND t.ref_id = tasks.id AND t.nguon != 'qua_han' AND ${THEO_DOI_CON('van_hanh', 't', 'tasks.branch_id')}) AS td FROM tasks
       WHERE due_date IS NOT NULL AND substr(due_date, 1, 10) BETWEEN ? AND ? AND progress NOT IN ('done', 'stopped') AND source_type IS NOT 'tuyen' AND tuyen_loai IS NULL`)
     .all(addDays(homNay, -2), addDays(homNay, -1)) as any[];
   type Tin = { u: number; nhom: 'viec' | 'biet'; k: string; ten: string; han: string; id: number; con: string[] };

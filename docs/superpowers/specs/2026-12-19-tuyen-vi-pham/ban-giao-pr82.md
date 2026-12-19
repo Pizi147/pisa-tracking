@@ -3,7 +3,8 @@
 Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan-pr82-viec-da-giao-them-bat-ki-ai.md` (thư mục gốc, 7 Task).
 
 ## Tiến độ
-- Task 1, 2, 3: xong, đã commit. Task 4 đang làm; 5 → 7 chưa.
+- Task 1 → 6: xong, đã commit.
+- Task 7: phép cũ trong danh sách + `prN287` xanh, nút "?" xong, đã commit. Đang: trần tốc độ, bấm thử, rà bảo mật, rà code. Chưa: gộp main (chờ PR-75), check đầy đủ, mở PR.
 
 ## Lệch kế hoạch
 - `giuChinh` (giaoViec.ts) vẫn xét chi nhánh qua `hoatDongO`: đây là người giữ việc CHÍNH, không phải người được giao của chính việc đó. Cần bấm thử: người ngoài chi nhánh được giao việc chính Chuyển lớp / Đổi GV có mở được việc con không.
@@ -12,4 +13,19 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 - Head tutor có Công việc nên phải sửa thêm: `mywork.ts` (`viecCuaNguoi` dùng nhóm việc TVV cho mọi vai không có `work.view`; ai có vai mà chưa có việc thì thấy trang Công việc trống bình thường, không còn câu "Bạn chưa được cấp phạm vi nào", để mở được Đang theo dõi) và kỳ vọng ở `prTu`, `prChu`, `prGvChuaLop`, `prHd`. Lý do là menu Head tutor, không phải quyền chi nhánh.
 - `heViec.ts`: bỏ trường `cn` (không còn nơi dùng).
 - `conVaiO` (tuyen.ts): người đã chuyển chi nhánh nhưng từng giữ một bước vẫn ĐỌC được tuyến đó. Nêu ở `/security-review`.
-- `prGvChuaLop` còn phép "không nằm trong ô Giao việc" cho Head tutor: đổi ở Task 5.
+- `chinhCuaVh` (tự theo dõi việc chính) chỉ nhận việc tay, việc có khối giao và SOS. Case không có danh sách theo dõi loại này.
+- N287-9: người đang phụ trách việc chính thì không thêm dòng theo dõi. N287-7: mọi người liên quan đứng trước người ngoài việc.
+- Người ra lệnh chuyển lớp không có vai ở chi nhánh lớp đích: vẫn không tự thêm theo dõi việc Nhận thông tin (LOI4-4).
+
+## Lỗi của PR đã tìm ra và sửa
+- Dòng theo dõi do MÁY thêm (Nhận thông tin, GĐCN mặc định của việc tay) trước ghi nguồn `tay`, nên lọt luật mới "thêm tay thì không xét chi nhánh": GVCN lớp nguồn đã thôi vẫn mở được việc. Nay máy thêm ghi `head`, người ra lệnh / lưu ghi `tay` (N287-18, LOI4-4).
+- Còn lại: dòng cũ trong DB vẫn là `tay` (không migrate), người cũ ở việc đang mở còn thấy tới khi việc đóng.
+
+## Phép cũ đổi kỳ vọng
+- Trong danh sách kế hoạch: P0-01, GV1-16, QD-4, TUYEN0-12 (hết mọi vai mới mất việc); LPB1-2 (BPXL nhận được việc TVV); LPB1-6 xoá.
+- `prGvChuaLop`, `prLoiBpxlHv`, `prN170` (phần ô chọn người): tham số `quyen` đã bỏ theo kế hoạch.
+- Trường không có vai `tutor` riêng (chỉ `head_tutor`); `branch_admin` là vai đã bỏ.
+
+## NGOÀI danh sách, đỏ vì chi nhánh / vai: CHỜ PTA, chưa đổi
+- `prVanHanh` VH1-1, 7, 13, 14, 16, 17, AU-2111 P1-01 · `prHangMuc` VH1b-9 · `prCvTab` CVT-4 · `prN170` N164-2 (Kết quả họp chỉ giao GĐCN / CX cùng chi nhánh) · `prBandQuyDoi` "9 · Việc quản lý chi nhánh MB".
+- Đề xuất: đổi theo N287 + câu F4 của kế hoạch (còn vai nơi khác thì giữ việc; khoá / xoá / hết mọi vai mới mất).

@@ -824,8 +824,9 @@ function dungDoiGv(ids: number[], homNay: string): TuyenNoi[] {
 const conVaiO = (p: Principal) => p.grants.length > 0;
 
 /** Việc người xem theo dõi (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id` → dòng thêm tay / được nhắc? */
-const theoDoiCua = (p: Principal): Map<string, boolean> => nho(`tuyen:td:${p.userId}`, () => new Map((db().prepare(
-  `SELECT loai || ':' || ref_id AS k, nguon IN ('tay', 'tag') AS tay FROM viec_theo_doi WHERE user_id = ? AND loai != 'van_hanh'`).all(p.userId) as { k: string; tay: number }[]).map((r) => [r.k, !!r.tay])));
+const THEO_DOI_CUA = `SELECT loai || ':' || ref_id AS k, nguon IN ('tay', 'tag') AS tay FROM viec_theo_doi WHERE user_id = ?1 AND loai != 'van_hanh'`;
+const theoDoiCua = (p: Principal, doc = () => db().prepare(THEO_DOI_CUA).all(p.userId) as { k: string; tay: number }[]): Map<string, boolean> =>
+  nho(`tuyen:td:${p.userId}`, () => new Map(doc().map((r) => [r.k, !!r.tay])));
 /** N287: như `THEO_DOI_CON` (giaoViec.ts) — thêm tay / được nhắc: theo dõi ở đâu cũng được; nguồn theo vai: còn vai ở chi nhánh `cn` của tuyến. Chỉ dùng sau cổng `conVaiO`. */
 const theoDoiCon = (p: Principal, cn: number | null, khoa: string): boolean => {
   const tay = theoDoiCua(p).get(khoa);
@@ -1275,11 +1276,17 @@ export const BANG_BO_THEO_DOI_TUYEN = `CREATE TABLE IF NOT EXISTS tuyen_bo_theo_
   PRIMARY KEY (user_id, loai, khoa)
 )`;
 /** Lần bỏ theo dõi của người xem. P2-7: DB chưa migrate (chưa có bảng) → như chưa bỏ, đường đọc không 500. */
-function lanBo(p: Principal): Map<string, string> {
+function lanBo(p: Principal): { bo: Map<string, string>; sosGiao: Set<string> } {
   try {
-    return new Map((db().prepare(`SELECT loai || ':' || khoa AS k, luc FROM tuyen_bo_theo_doi WHERE user_id = ?`).all(p.userId) as { k: string; luc: string }[]).map((r) => [r.k, r.luc]));
+    /* N287: đọc CÙNG câu việc đang theo dõi (`theoDoiCua`) — Head theo dõi việc chi nhánh khác không thêm câu. */
+    const ds = db().prepare(`SELECT loai || ':' || khoa AS k, luc, NULL AS tay FROM tuyen_bo_theo_doi WHERE user_id = ?1 UNION ALL SELECT k, NULL, tay FROM (${THEO_DOI_CUA})
+      UNION ALL SELECT 'giao:' || vc.attempt_id, '', NULL FROM viec_sos_cha vc WHERE vc.phu_trach_id IS NOT NULL   -- N287 ①: việc chính SOS tôi là người giao gần nhất
+        AND (SELECT l.boi FROM viec_giao_lan l WHERE l.loai = 'sos' AND l.ref_id = vc.attempt_id AND l.truong = 'phu_trach' ORDER BY l.id DESC LIMIT 1) = ?1`)
+      .all(p.userId) as { k: string; luc: string | null; tay: number }[];
+    theoDoiCua(p, () => ds.filter((r) => r.luc === null));
+    return { bo: new Map(ds.flatMap((r) => (r.luc ? [[r.k, r.luc]] : []))), sosGiao: new Set(ds.flatMap((r) => (r.luc === '' ? [r.k.slice(5)] : []))) };
   } catch (e) {
-    if (/no such table/i.test(String((e as Error)?.message))) return new Map();
+    if (/no such table/i.test(String((e as Error)?.message))) return { bo: new Map(), sosGiao: new Set() };
     throw e;
   }
 }
@@ -1291,6 +1298,7 @@ export type DongTheoDoiTuyen = {
   /** Việc N58 của tuyến mà người xem đang theo dõi (`loai:refId`) — gom vào dòng tuyến; web bỏ các dòng này khỏi `nhom`. */ viec: string[];
   /** LPB-0 (4.7): Chuyển lớp — MỘT dòng mỗi lô (lớp nguồn × ngày ra lệnh): khoá các tuyến em (mở ra chuỗi chấm từng em). */ khoaLo?: string[];
   lo?: string; chuaBaoPh?: boolean;
+  /** N287 ①: việc chính SOS tôi giao. */ toiGiao?: true;
 };
 
 /** LPB-0 (4.7): gom tuyến Chuyển lớp cùng lô thành một dòng "Chuyển lớp · {lớp cũ} · n em · còn k em chưa báo PH" — danh sách không dài theo số em. */
@@ -1323,7 +1331,7 @@ export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set
   const an = new Set<string>();
   const ds0 = tuyenTheoDoi(p);
   if (!ds0.length) return { tuyen: [], an };
-  const bo = lanBo(p);
+  const { bo, sosGiao } = lanBo(p);
   const con = ds0.filter((d) => {
     const boLuc = bo.get(`${d.k.loai}:${d.k.khoa}`);
     /* "Bỏ theo dõi" thắng cho tới khi CHÍNH người đó làm thêm bước / theo dõi tay sau lần bỏ. */
@@ -1349,7 +1357,7 @@ export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set
       nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
-      han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: d.viec,
+      han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: d.viec, ...(t.loai === 'phoi_hop' && sosGiao.has(t.khoa) ? { toiGiao: true as const } : {}),
       ...(t.lo ? { lo: t.lo, chuaBaoPh: t.buoc.some((b) => b.khoa.startsWith('bao_ph:') && (b.trangThai === 'dang' || b.trangThai === 'tam_dung')) } : {}) });
   }
   return { an, tuyen: gopLo(ra).sort((a, b) => Number(a.ketThuc) - Number(b.ketThuc) || Number(b.quaHan) - Number(a.quaHan) || (a.han ?? '9999').localeCompare(b.han ?? '9999')) };
