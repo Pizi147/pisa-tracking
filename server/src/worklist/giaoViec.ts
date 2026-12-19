@@ -27,7 +27,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
 import { chaCuaLuot, chaSua, giuChinhSos, type ChaSos } from '../yThuc/sosCha.ts';
-import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, MO_TA_TAY_SQL, moTaTuLan, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
+import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, MO_TA_TAY_SQL, ghiChuNguoiGo, moTaTuLan, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
 import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -1846,7 +1846,9 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
     } else if (sua) baoSuaXong(v, p, v.row.phan === 'xep_lich' ? 'sửa lịch họp' : 'sửa kết quả họp');   // chủ SP 09/12 trưa
     if (!sua) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: [ngayGio ? `Họp ${ngayGio.slice(8, 10)}/${ngayGio.slice(5, 7)}${ngayGio.slice(10)}` : null, ketQua].filter(Boolean).join(' · ') || 'Hoàn thành',
-        khoa: aid, studentId: v.studentId, ...giuChinhSos(v.row.phoi_hop_id) });   // N273 c3: bước con có kết quả → người giữ việc chính SOS
+        khoa: aid, studentId: v.studentId, ...(v.row.xu_ly_id && v.studentId != null
+          ? { rieng: [gvcnCuaEm(v.studentId, demoToday()).gvcn], duongRieng: duongHoSoHocVien(v.studentId, { tab: 'y-thuc' }) }   // N282: việc chính của GVCN đã xong → hồ sơ, như tin báo PH
+          : giuChinhSos(v.row.phoi_hop_id)) });   // N273 c3: bước con có kết quả → người giữ việc chính
       /* N67 (chủ SP 24/11): Kết quả meeting xong → Xếp lịch họp chưa xong tự xong (`xong_boi` NULL = tự xong), rời Công việc / quá hạn. */
       if (v.row.phan === 'ket_qua') {
         for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'xong', xong_boi = NULL, xong_luc = ?, nhap_ho_boi = NULL
@@ -1967,7 +1969,7 @@ export function xemMeeting(p: Principal, refId: number, theo: 'phoi_hop_id' | 'x
       (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos
     FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN users u ON u.id = x.performed_by WHERE x.id = ?`)
     /* N282: bối cảnh Meeting vi phạm — ngày chốt + người lập lần xử lý (GVCN) + ghi chú lần. */
-    : db().prepare(`SELECT COALESCE(m.performed_on, substr(m.quyet_luc, 1, 10)) AS performed_on, m.note, m.student_id, s.consultant_user_id AS tvv, u.full_name AS gvcn,
+    : db().prepare(`SELECT COALESCE(m.performed_on, substr(m.quyet_luc, 1, 10)) AS performed_on, m.note, m.kind, m.student_id, s.consultant_user_id AS tvv, u.full_name AS gvcn,
       s.parent_name, s.parent_relation, s.parent_phone, NULL AS sos FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users u ON u.id = m.created_by WHERE m.id = ?`)).get(refId) as any;
   /* Chủ SP 27/11 (rà #2273 P1, "Có, khi đang giữ việc"): MỘT luật với bước GVCN của Tuyến (`xemLienHePh`) — BPXL chỉ khi ĐANG GIỮ phần còn mở của em này;
      BPXL khác / theo dõi / đã giao đi / phần đã xong / GV bộ môn chỉ xem → không thấy PH, ghi chú GVCN. */
@@ -1975,7 +1977,7 @@ export function xemMeeting(p: Principal, refId: number, theo: 'phoi_hop_id' | 'x
     phan.some((g) => g.meeting?.trangThai === 'mo' && (g.phuTrach.some((n) => n.id === p.userId) || (g.meeting.phan === 'xep_lich' && laLeadBpxl(p)))));   // N118: lead làm hộ như người giữ
   return { phoiHopId, xuLyId: phoiHopId ? null : refId, phan, baoPhId: bp?.id ?? null, boiCanh: {
     /* LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting — ai xem được Ý thức em thì xem (cùng Tuyến / hồ sơ HV); SĐT PH theo `xemLienHePh`. */
-    sos: x.sos ?? null, ngay: x.performed_on ?? null, gvcn: x.gvcn ?? null, ghiChu: xemYThucHv(p, x.student_id) ? x.note?.trim() || null : null,
+    sos: x.sos ?? null, ngay: x.performed_on ?? null, gvcn: x.gvcn ?? null, ghiChu: xemYThucHv(p, x.student_id) ? (x.kind && x.note?.startsWith('**') ? ghiChuNguoiGo(x, viPhamXuLy(refId).map((v) => v.ten)) : x.note?.trim()) || null : null,
     phuHuynh: lienHe ? { ten: x.parent_name ?? null, quanHe: x.parent_relation ?? null, sdt: x.parent_phone ?? null } : null,
   } };
 }

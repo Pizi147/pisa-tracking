@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
+import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
@@ -15,7 +16,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { buocNgan, mucHan } from '@shared/domain/index.ts';
 import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
-import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
+import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { PhanMeeting } from './PanelMeeting.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
 import { KhungNguon, MucViecCon, TuyenViec, type TuyenCha } from './MucViecCon.tsx';
@@ -254,7 +255,26 @@ function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
       classId: null, contextLabel: d.tieuDe.match(/^Trao đổi với PH · (?!Meeting)(.+) · /)?.[1] ?? null, urgency: 'normal', due: d.han } as unknown as WorkItem;
     return <PanelBaoPhTvv key={it.key} it={it} chiXem onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   }
+  if (d.loai === 'meeting') return <PanelMeetingTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
   return <PanelTheoDoiChung key={khoaTd(d)} d={d} onDong={onDong} />;
+}
+/** N282 (N126 ⑯): phần họp mở CHÍNH panel của việc như ở danh sách (mô tả, Tuyến, ngày giờ theo quyền máy chủ); "Bỏ theo dõi" ở ⋯. Không đọc được → khối chung báo lỗi. */
+function PanelMeetingTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
+  const { session } = useSession();
+  const toast = useToast();
+  const [w, setW] = useState<WorkItem | null>(null);
+  const [hong, setHong] = useState(false);
+  useEffect(() => {
+    moBuocChung({ loai: 'meeting', id: d.refId, han: d.han, ten: d.tieuDe }, d.studentId != null ? { id: d.studentId, ten: d.studentName ?? '', lop: d.classCode } : null, setW, () => setHong(true))?.();
+  }, [d.refId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bo = async () => {
+    try { await api.del(`${duongGiaoViec('meeting', d.refId)}/theo-doi/${session?.user?.id}`); lamMoiGiaoViec(d.studentId); toast.push('ok', t('Đã bỏ theo dõi')); onDong(); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
+  };
+  if (hong) return <PanelTheoDoiChung d={d} onDong={onDong} />;
+  if (!w) return <KhungPanel tieuDe={t('Meeting CX/GĐCN')} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
+  return <MucDauNgoai.Provider value={[{ key: 'bo-theo-doi', nhan: t('Bỏ theo dõi'), onChon: () => void bo() }]}>
+    <PanelViec it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></MucDauNgoai.Provider>;
 }
 
 function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {

@@ -551,17 +551,20 @@ export function moTaViPham(hv: string, vp: readonly Pick<ViPhamXuLy, 'ngay' | 't
   return [dau, ...muc, dong('Ghi chú GVCN', ghiChu ? motDong(ghiChu) : null)].filter(Boolean).join('\n');
 }
 
+/** Ghi chú lần xử lý do NGƯỜI gõ — câu máy tự ghi "**bậc** · vi phạm" (`moTaTuDong` ở xuLy.ts) → ''. `ten` = tên vi phạm của lần. */
+export function ghiChuNguoiGo(r: { kind: string; note: string | null }, ten: readonly string[]): string {
+  const note = r.note?.trim() ?? '';
+  const dau = `**${nhanLoaiXuLy(r.kind)}**`;
+  return note === dau || (note.startsWith(`${dau} · `) && note.slice(dau.length + 3).split(', ').every((t) => ten.includes(t))) ? '' : note;
+}
+
 /**
  * N278 ③ (PR-70, chủ SP 18/12 "việc TVV có đủ mô tả"): Mô tả việc Trao đổi với PH của MỘT lần xử lý — (1) mô tả GVCN sửa ở việc chính Xử lý vi phạm (lần này là lần
  * mới nhất, việc chính đã khép) › (2) ghi chú / lý do GVCN (kể cả lý do Không nâng; câu máy tự ghi "**bậc** · vi phạm" — `moTaTuDong` ở xuLy.ts — không tính) ›
  * (3) câu lập sẵn. (1)(2) kèm dòng Bậc, không kể lại vi phạm (danh sách ngay dưới). Hàm thuần: `r` = kind · note · `MO_TA_TAY_SQL` đọc trong câu đọc việc (không thêm câu).
  */
 export function moTaTuLan(r: { kind: string; note: string | null; tay: string | null } | undefined, hv: string, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten' | 'moTa'>[], bac: string | null): string | null {
-  const note = r?.note?.trim() ?? '';
-  const dau = r ? `**${nhanLoaiXuLy(r.kind)}**` : '';
-  const ten = new Set(vp.map((x) => x.ten));
-  const cauMay = note.startsWith(dau) && (note === dau || (note.startsWith(`${dau} · `) && note.slice(dau.length + 3).split(', ').every((t) => ten.has(t))));
-  const chu = r?.tay?.trim() || (cauMay ? '' : note);
+  const chu = r?.tay?.trim() || (r ? ghiChuNguoiGo(r, vp.map((x) => x.ten)) : '');
   return chu ? [chu, bac ? `- **Bậc:** ${bac}` : null].filter(Boolean).join('\n') : moTaViPham(hv, vp, bac);
 }
 

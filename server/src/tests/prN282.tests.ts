@@ -14,6 +14,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
+  const mv: any = await import('../worklist/moViec.ts');
   const attachments: any = await import('../platform/attachments.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
@@ -319,6 +320,34 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     xu.hoanTacThuHoi(P.admin, x.mid);
     xoaNho();
     assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), `Hoàn tác thu hồi: ${phan(x.mid).map((r) => r.trang_thai)}`);
+  }));
+
+  check('N282-17 · Agent bấm thử: kết quả họp báo GVCN (mở hồ sơ, tab Ý thức); ghi chú máy tự điền không hiện là "Ghi chú GVCN"; tuyến chờ xử lý / chờ Head có sẵn hai bước họp; mở việc theo khoá đúng phần họp', thu(() => {
+    const x = lanRp4();
+    const kq = phan(x.mid)[1];
+    const boiCanh = () => { xoaNho(); return gv.xemMeeting(P.admin, x.mid, 'xu_ly_id').boiCanh; };
+    assert(boiCanh().ghiChu === 'Nhắc nhở và hẹn họp phụ huynh', `GVCN gõ → hiện: ${boiCanh().ghiChu}`);
+    conn.prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run('**Report 4 + Meeting CX/GĐCN** · Không làm bài N282', x.mid);
+    assert(boiCanh().ghiChu === null, `máy tự điền → không hiện: ${boiCanh().ghiChu}`);
+    xoaNho();
+    /* Khoá ghi nhầm phần (chuông chỉ có id) → dòng đúng phần Kết quả, đủ HV + lớp. */
+    const d = mv.moViecTheoKhoa(P.admin, `meeting_xep_lich:${kq.id}`);
+    assert(d.group === 'meeting_ket_qua' && d.xuLyId === x.mid && d.studentId === x.sid && d.studentName && d.classCode === 'MB FT 101', JSON.stringify(d));
+    const moc = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n;
+    gv.xongPhanMeeting(P.admin, kq.id, { ketQua: 'Đã họp với PH, HV cam kết' });
+    const tin = all('SELECT duong FROM notifications WHERE id > ? AND user_id = ?', moc, gvcn.userId);
+    assert(tin.length === 1 && /^\/hoc-vien\/.*tab=y-thuc/.test(tin[0].duong ?? ''), `tin GVCN: ${JSON.stringify(tin)}`);
+    /* Tuyến trước khi sinh việc. */
+    const hop = (bs: any[]) => bs.filter((b) => b.khoa.startsWith('meeting:')).map((b) => [b.khoa, b.trangThai, b.chiTiet, b.viec ?? null]);
+    const mau = (chu: string) => JSON.stringify([['meeting:xep_lich', 'cho', chu, null], ['meeting:ket_qua', 'cho', chu, null]]);
+    const e = emMoi();
+    const choXuLy = () => { xoaNho(); const b = tuyen.dungTuyen(P.admin, { loai: 'vi_pham', khoa: `em${e.sid}` })?.buoc ?? []; xoaNho(); return b; };
+    assert(!hop(choXuLy()).length, 'bậc kế không có Meeting → không bước họp');
+    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+    for (let i = 0; i < 2; i++) viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: `Không làm bài N282 ${i}`, occurredOn: addDays(TODAY, -1) });
+    assert(JSON.stringify(hop(choXuLy())) === mau('sau khi xử lý'), `chờ xử lý: ${JSON.stringify(choXuLy().map((b: any) => [b.khoa, b.chiTiet]))}`);
+    assert(JSON.stringify(hop(buoc(P.admin, deXuat('meeting_cx').mid))) === mau('sau khi Head duyệt'), 'chờ Head duyệt');
+    assert(!hop(buoc(P.admin, deXuat('wl_3').mid)).length, 'WL 3 chờ duyệt: không bước họp');
   }));
 
   check('N282-15 · Đang theo dõi: dòng Meeting vi phạm của CX có HV (đầu panel)', thu(() => {

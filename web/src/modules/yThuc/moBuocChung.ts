@@ -36,6 +36,9 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
   }
   if (v.loai === 'meeting') {
     let dang = false;   // critique KC-3 P2-4: bấm hai lần không gọi / mở hai lần
+    /* Không biết HV (chuông `theo-doi=`) → máy chủ dựng dòng (đủ HV, lớp, phần họp) — vẫn MỘT GET. */
+    if (!em) return () => { if (dang) return; dang = true; void api.get<WorkItem>(`/my-work/mo?khoa=meeting_xep_lich:${v.id}`).then((w) =>
+      mo(w.group.startsWith('meeting_') ? { ...w, key: `${w.group}:${v.id}` } : w), (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
     return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number | null; xuLyId: number | null } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
       if (!g.meeting) { loi?.(t('Việc này chưa có lịch họp.')); return; }
       mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, ...(g.meeting.xuLyId ? { xuLyId: g.meeting.xuLyId } : { phoiHopId: g.meeting.phoiHopId }), viecId: v.id, studentId: em?.id ?? null,

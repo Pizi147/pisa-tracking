@@ -104,7 +104,8 @@ export async function runPrRa20bTests(t: any) {
 
   check('RA20b-6 · N242: việc con của tuyến vi phạm đã khép có "Quay lại việc chính" (mở Xử lý đã xong); việc đã xong không ô "Chưa có hạn"; lô không báo việc chính', () => {
     const mvc = fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8');
-    assert(/xl\.viec \? moViec\?\.\(xl\.viec, em\) : \/\^\\d\+\$\/\.test\(tuyen!\.khoa\) \? moViec\?\.\(\{ loai: 'xu_ly_xong', id: Number\(tuyen!\.khoa\) \}, em\)/.test(mvc), 'TuyenViec: đợt khép → xu_ly_xong theo lần');
+    assert(/onClick: \(xl\.viec \? moViec\?\.\(xl\.viec, em\) : null\) \?\? null/.test(mvc), 'TuyenViec: Quay lại theo lối mở máy chủ trả — không được xem lần xử lý thì không nút (PR-78)');
+    assert(/const xlXong: ViecBuoc = \{ loai: 'xu_ly_xong', id: m\.id \}/.test(fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8')), 'đợt khép → máy chủ trả xu_ly_xong theo lần');
     const mbc = fs.readFileSync('web/src/modules/yThuc/moBuocChung.ts', 'utf8');
     assert(/v\.loai === 'xu_ly_xong'[\s\S]{0,200}key: `yt-xong:\$\{em\?\.id \?\? 0\}:lan\$\{v\.id\}`, group: 'yt_xu_ly', lanXuLy: v\.id/.test(mbc), 'moBuocChung dựng dòng yt-xong mang lần');
     assert(/it\.key\.startsWith\('yt-xong:'\)\) return <XuLyDaXong/.test(fs.readFileSync('web/src/modules/congViec/PanelViec.tsx', 'utf8')), 'PanelViec: yt-xong → XuLyDaXong');
