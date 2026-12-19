@@ -2484,7 +2484,7 @@ export const TRAN_GHI_LO = {
   luuDiemFt: 85, luuDiemFtDong: 138,
   /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
      (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */
-  luuDiemFtChotLuot: 190, luuDiemFtChotLuotDong: 231,   // PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB)
+  luuDiemFtChotLuot: 193, luuDiemFtChotLuotDong: 231,   // PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB) · PR-75 (N279 ①): đo 190 → 193, tin chuông việc mới = đọc việc + tra Lead TVV / Head (HV chưa có TVV) + ghi tin
   /* N91 (PTA 30/11): lưu LẠI môn cuối khi lượt đã chốt, SOS không đổi → KHÔNG đồng bộ lại việc con: đúng số main (103 câu · 223 dòng). */
   luuDiemFtLuuLai: 86, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới) · PR-21b: 80 câu · 132 dòng
   luuDiemThuong: 86, luuDiemThuongDong: 125,

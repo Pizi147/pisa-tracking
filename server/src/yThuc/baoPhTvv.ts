@@ -111,7 +111,7 @@ export function chotLeadBaoPh(ids: readonly number[], theo: 'id' | 'measure_id' 
 /**
  * N279 ① (chủ SP 19/12, thay "không chuông" của N223 ①): việc Trao đổi với PH MỚI → người giữ nhận một tin "Việc mới". Chỉ khi HV chưa có việc mở CÙNG LOẠI (nội dung cộng vào
  * việc đang mở: không tin) và người giữ không phải người vừa thao tác (`nguoiLam`). Lô (chuyển lớp cả lớp) → một tin mỗi người giữ × loại. Mở lại việc cũ không đi qua đây.
- * Gọi ở đuôi `chotLeadBaoPh` — mọi chỗ sinh việc đều qua đó, sau khi người giữ đã chốt. Một câu đọc + một câu ghi cho cả lô.
+ * Gọi ở đuôi `chotLeadBaoPh` — mọi chỗ sinh việc đều qua đó, sau khi người giữ đã chốt. Một câu đọc + một câu ghi cho cả lô; HV chưa có TVV thêm câu tra Lead TVV / Head.
  */
 function chuongViecMoi(ids: readonly number[], theo: 'id' | 'measure_id'): void {
   if (laNangCap()) return;
