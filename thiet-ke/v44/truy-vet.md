@@ -1,5 +1,7 @@
 # v44 · Tuyến gọn + Vi phạm (N280 ③ ④, N282, N283) — truy vết, thao tác, [XM]
 
+**Chủ SP duyệt 20/12/26, cả 29 khung.**
+
 Mockup: `thiet-ke/v44/v44.html` (mục lục, thanh chọn phần C · D · E · F) · `khung.html?k=<mã>` (một khung 1440 tối).
 Tệp: `khuon.js` (thân trang web thật, main f052b17ef, chụp trên bản chép `mig.sqlite` 19/12/26, tên giả) · `web-nen.css` (CSS web) · `v44.css` + `v44.js` (phần đổi).
 Nguồn: `docs/superpowers/specs/2026-12-19-tuyen-vi-pham/ke-hoach.md` mục 1 ③ ④, 2 ③ ④.1–④.4, 4 (XM-1..3 chủ SP trả lời 19/12) · plan.md N280, N279, N278 ④, N273 c4, N267, N251, N246, N238, N158, N126, N63 ⑤.
@@ -102,7 +104,7 @@ Câu 4, 5, 7, 8: lời chủ SP. Câu 1, 2, 3, 6: chủ SP không nhắc, lấy 
 
 Cho session code:
 - **Câu 5.** Luật, quyền, lý do ≥ 8 ký tự, hạn GV sửa, Rút, hạn tạm dừng: giữ nguyên N61 (`TraLai.tsx`, `yThuc/traLai.ts`). Chỉ đổi chỗ: nút ra thẳng trên dòng, web nay phải mở dòng mới thấy. Việc đã xong vẫn trả lại được như web. Đang xin thu hồi hoặc người chỉ xem: không có nút. "Trả lại cả lần xử lý" vẫn ở ⋯.
-- **Câu 7.** Khoá = Hoàn thành, Kết quả, Ngày, Phụ trách, Hạn, Trả lại không bấm được (máy chủ cũng chặn); chữ đã ghi vẫn thấy; Bình luận và "+ Việc con" vẫn mở. Head từ chối hoặc GVCN rút thì mở lại. **Hạn tạm dừng trong lúc khoá là suy ra** từ cách làm của "Chờ GV sửa", để người bị khoá không thành quá hạn: PTA chốt.
+- **Câu 7.** Khoá = Hoàn thành, Kết quả, Ngày, Phụ trách, Hạn, Trả lại không bấm được (máy chủ cũng chặn); chữ đã ghi vẫn thấy; Bình luận và "+ Việc con" vẫn mở. Head từ chối hoặc GVCN rút thì mở lại. Hạn tạm dừng trong lúc khoá (như "Chờ GV sửa"), để người bị khoá không thành quá hạn: có trong mockup chủ SP duyệt 20/12.
 - **Câu 8.** Hỏi ở mọi việc có ô Kết quả + Hoàn thành. Kết quả trống, việc đã xong: không hỏi. Enter = Hoàn thành, Esc = đóng câu hỏi, chưa lưu gì. Bấm từ "Lưu · việc tiếp" thì cả hai nút đều sang việc tiếp.
 
 ## 5. Ghi cho PTA / session code
