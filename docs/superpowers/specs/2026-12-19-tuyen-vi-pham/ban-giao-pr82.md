@@ -45,3 +45,7 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 
 ## Gộp main
 - Thử gộp khô 20/12: `origin/main` (0d157c27c) không xung đột; PR-75 (#3220) xung đột `giaoViec.ts`, `baoPhTvv.ts`; PR-78 (#3215) thêm `tuyen.ts`, `prGiaoViec.tests.ts`.
+- PTA 20/12: check đầy đủ và mở PR sau khi PR-75 merge (PTA nhắn). Sẵn sàng check thì nhắn PTA một dòng kèm sha. PR-78 đã merge thì gộp luôn; chưa merge thì hỏi PTA thứ tự. PR-84 (N291) có thể chung `giaoViec.ts`, `mgmttasks.ts`.
+- Gộp PR-78, git báo: `giaoViec.ts` hai chỗ (HV đổi chi nhánh: lấy câu UPDATE của PR-78 + `if (doiCn.length)` của PR-82; `viecTheoDoi`: giữ cột `t.nguon` + thêm `mp.student_id`); `tuyen.ts` lấy `buocMeeting` của PR-78; `baoPhTvv.ts` dòng import giữ cả hai; `prGiaoViec.tests.ts` giữ tên phép mới + dòng import `migratePrN282`.
+- Gộp PR-78, git KHÔNG báo: trong `buocMeeting` đổi `theoDoiTayCua(p).has('meeting:…')` thành `theoDoiCon(p, t.cn, 'meeting:…')` (hàm cũ không còn).
+- Sau gộp PR-78: thêm Meeting của lần xử lý vi phạm (`xu_ly_id`, không có `phoi_hop_id`) vào N287-17, và kiểm giao → Hoàn tác, theo dõi việc chính, dòng ở Công việc. PR-82 không thêm câu SQL nào JOIN cứng `sos_coordination_actions`.
