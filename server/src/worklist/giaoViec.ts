@@ -273,7 +273,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
   let r: any;
   if (loai === 'meeting') {
     /* N282: phần Meeting của lần xử lý vi phạm (`xu_ly_id`) — không dòng phối hợp; `xl_kind` / `xl_ten` = bậc xử lý. */
-    r = db().prepare(`SELECT mp.*, COALESCE(x.student_id, mp.student_id) AS student_id, x.kind, x.attempt_id, x.performed_on AS ph_ngay, dm.kind AS xl_kind, dm.custom_name AS xl_ten,
+    r = db().prepare(`SELECT mp.*, COALESCE(x.student_id, mp.student_id) AS student_id, x.kind, x.attempt_id, x.performed_on AS ph_ngay, dm.kind AS xl_kind, dm.custom_name AS xl_ten, dm.status AS xl_status,
         s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch FROM meeting_phan mp
         LEFT JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id LEFT JOIN discipline_measures dm ON dm.id = mp.xu_ly_id
         JOIN students s ON s.id = COALESCE(x.student_id, mp.student_id) WHERE mp.id = ?`).get(id);
@@ -1720,7 +1720,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
         const huy = r.trang_thai === 'bo' && cuoi?.truong === 'huy_hop' ? { lyDo: cuoi.moi ?? null, nguoi: cuoi.nguoi ?? null, luc: cuoi.luc } : null;
         const lam = coTheLamMeeting(p, v);
         const kqXong = !!db().prepare(`SELECT 1 AS c FROM meeting_phan WHERE ${CAP_MP} AND phan = 'ket_qua' AND trang_thai = 'xong'`).get(...capMp(r));
-        return { huy, coTheHuy: lam && r.trang_thai !== 'bo' && !kqXong, coTheKhoiPhuc: lam && !!huy };
+        return { huy, coTheHuy: lam && r.trang_thai !== 'bo' && !kqXong, coTheKhoiPhuc: lam && !!huy && !hetHieuLuc(r) };
       })(),
     } } : {}),
   };
@@ -1741,6 +1741,8 @@ function viPhamCuaViec(p: Principal, loai: LoaiGiao, v: Viec): KhoiGiaoViec['viP
 
 /** N282: hai phần cùng một Meeting — cùng dòng phối hợp SOS (`phoi_hop_id`) HOẶC cùng lần xử lý vi phạm (`xu_ly_id`); cột kia NULL. Tham số: `capMp(row)`. */
 const CAP_MP = 'phoi_hop_id IS ? AND xu_ly_id IS ?';
+/** N282: phần Meeting của lần xử lý đã thu hồi / đổi bậc / huỷ. */
+const hetHieuLuc = (r: { xu_ly_id?: number | null; xl_status?: string | null }): boolean => r.xu_ly_id != null && !['done', 'da_duyet'].includes(r.xl_status ?? '');
 const capMp = (r: { phoi_hop_id?: number | null; xu_ly_id?: number | null }) => [r.phoi_hop_id ?? null, r.xu_ly_id ?? null];
 
 /**
@@ -1818,7 +1820,7 @@ const NGAY_GIO = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}):(\d{2}))?$/;
 export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unknown; ketQua?: unknown }, o: { traVe?: boolean } = {}): KhoiGiaoViec | null {   // CV-M2b: traVe false = nút trạng thái tự trả phần đổi
   const v = docViec('meeting', id);
   requireDoc(p, v);   // AU-2111 P0-01: TRƯỚC khi ghi (TVV của em đã đổi vai vẫn qua `coTheGhi`)
-  if (v.row.trang_thai === 'bo') throw badRequest('Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
+  if (v.row.trang_thai === 'bo') throw badRequest(v.row.xu_ly_id ? 'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — phần này chỉ xem.' : 'Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
   if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, v.row.phan === 'ket_qua' ? 'Chỉ CX, TVV của HV hoặc Head ghi được kết quả meeting.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.'));
   const ketQua = chuTuDo(body.ketQua, 'Kết quả', TRAN_CHU_DAI);
   let ngayGio: string | null = null;
@@ -1874,7 +1876,7 @@ export function huyHop(p: Principal, id: number, body: { lyDo?: unknown }): Khoi
   const lyDo = chuTuDo(body.lyDo, 'Lý do', 500)?.trim() || null;
   const phan = db().prepare(`SELECT id, phan, trang_thai FROM meeting_phan WHERE ${CAP_MP}`).all(...capMp(v.row)) as { id: number; phan: string; trang_thai: string }[];
   if (phan.some((x) => x.phan === 'ket_qua' && x.trang_thai === 'xong')) throw conflict('Buổi họp đã có kết quả — không huỷ được.');
-  if (!phan.some((x) => x.trang_thai !== 'bo')) throw conflict('Họp đã huỷ hoặc Meeting đã đưa về Cần xử lý — mở lại để xem.');
+  if (!phan.some((x) => x.trang_thai !== 'bo')) throw conflict(v.row.xu_ly_id ? 'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — mở lại để xem.' : 'Họp đã huỷ hoặc Meeting đã đưa về Cần xử lý — mở lại để xem.');
   tx(() => {
     for (const x of phan) {
       if (x.trang_thai === 'bo') continue;
@@ -1893,6 +1895,7 @@ export function khoiPhucHop(p: Principal, id: number): KhoiGiaoViec {
   const v = docViec('meeting', id);
   requireDoc(p, v);
   if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, 'Chỉ BPXL, người được giao hoặc Head khôi phục được họp.'));
+  if (hetHieuLuc(v.row)) throw conflict('Lần xử lý không còn hiệu lực — không khôi phục họp được.');   // như `khoiPhucViecBaoPh`
   const ds = db().prepare(`SELECT mp.id, (SELECT l.cu FROM viec_giao_lan l WHERE l.loai = 'meeting' AND l.ref_id = mp.id AND l.truong = 'huy_hop'
       AND l.id = (SELECT MAX(l2.id) FROM viec_giao_lan l2 WHERE l2.loai = 'meeting' AND l2.ref_id = mp.id AND l2.truong IN ('huy_hop', 'khoi_phuc_hop'))) AS cu
     FROM meeting_phan mp WHERE mp.${CAP_MP.replace(' AND ', ' AND mp.')} AND mp.trang_thai = 'bo'`).all(...capMp(v.row)) as { id: number; cu: string | null }[];

@@ -15,6 +15,9 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const gv: any = await import('../worklist/giaoViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const attachments: any = await import('../platform/attachments.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
+  const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts');
   const { migratePrN282 } = await import('../migrate/prN282.ts');
   const { TRIGGER_SOS_CHA, VIEW_SOS_CHA_DEM } = await import('../yThuc/sosCha.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -172,6 +175,96 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     gv.xongPhanMeeting(P.admin, phan(x.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
     xoaNho();
     assert(dong().length === 0, 'xong → rời Công việc');
+  }));
+
+  check('N282-9 · Bình luận ở Meeting vi phạm (như mọi việc): QT viết, người giữ đọc + viết; Head chi nhánh khác 403', thu(() => {
+    const x = lanRp4();
+    const [xep] = phan(x.mid);
+    xoaNho();
+    const giu = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
+    xoaNho();
+    bl.vietBinhLuan(P.admin, 'meeting', xep.id, { noiDung: 'PH rảnh sau 18:00' });
+    xoaNho();
+    bl.vietBinhLuan(giu, 'meeting', xep.id, { noiDung: 'Đã hẹn 19:00 thứ Năm' });
+    xoaNho();
+    assert(bl.dsBinhLuan(giu, 'meeting', xep.id).length === 2, 'người giữ đọc đủ hai dòng');
+    assert(ma(() => bl.dsBinhLuan(P.cpManager, 'meeting', xep.id)) === 403 && ma(() => bl.vietBinhLuan(P.cpManager, 'meeting', xep.id, { noiDung: 'x' })) === 403, 'Head chi nhánh khác 403');
+  }));
+
+  check('N282-10 · Thu hồi rồi có lịch sử khác chen vào (sửa Mô tả) → Hoàn tác vẫn mở lại; họp đã huỷ trước khi thu hồi → Hoàn tác giữ "Huỷ họp", Khôi phục họp được', thu(() => {
+    const x = lanRp4();
+    const [xep] = phan(x.mid);
+    xoaNho();
+    xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    xoaNho();
+    gv.suaMoTa(P.admin, 'meeting', xep.id, { moTa: 'Ghi thêm sau khi thu hồi', moTaCu: null });
+    xoaNho();
+    xu.hoanTacThuHoi(gvcn, x.mid);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), `cả hai mở lại: ${phan(x.mid).map((r) => r.trang_thai)}`);
+    const y = lanRp4();
+    const [xepY] = phan(y.mid);
+    xoaNho();
+    gv.huyHop(P.admin, xepY.id, { lyDo: 'PH xin dời' });
+    xoaNho();
+    xu.thuHoiXuLy(gvcn, y.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    xoaNho();
+    assert(ma(() => gv.khoiPhucHop(P.admin, xepY.id)) === 409 && phan(y.mid).every((r) => r.trang_thai === 'bo'), 'lần đã thu hồi: không khôi phục họp');
+    assert(gv.xemGiaoViec(P.admin, 'meeting', xepY.id).meeting.coTheKhoiPhuc === false, 'không nút Khôi phục họp');
+    xoaNho();
+    xu.hoanTacThuHoi(gvcn, y.mid);
+    xoaNho();
+    assert(phan(y.mid).every((r) => r.trang_thai === 'bo') && gv.xemGiaoViec(P.admin, 'meeting', xepY.id).meeting.coTheKhoiPhuc === true, 'vẫn Huỷ họp, có nút');
+    xoaNho();
+    gv.khoiPhucHop(P.admin, xepY.id);
+    xoaNho();
+    assert(phan(y.mid).every((r) => r.trang_thai === 'mo'), 'Khôi phục họp: mở lại');
+  }));
+
+  check('N282-11 · Khôi phục lần đã thu hồi → Meeting mở lại; Hoàn tác Khôi phục → Meeting về "Đã bỏ" như trước', thu(() => {
+    const x = lanRp4();
+    xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
+    xoaNho();
+    const anh = () => JSON.stringify([phan(x.mid), all(`SELECT * FROM viec_giao_lan WHERE loai = 'meeting' AND ref_id IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?) ORDER BY id`, x.mid)]);
+    const truoc = anh();
+    xu.khoiPhucThuHoi(gvcn, x.mid);
+    xoaNho();
+    assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), 'Khôi phục: mở lại');
+    xu.hoanTacKhoiPhucThuHoi(gvcn, x.mid);
+    xoaNho();
+    assert(one('SELECT status FROM discipline_measures WHERE id = ?', x.mid).status === 'thu_hoi' && anh() === truoc, `y như trước Khôi phục: ${phan(x.mid).map((r) => r.trang_thai)}`);
+  }));
+
+  check('N282-12 · Huỷ quyết định duyệt khi Meeting đã có bình luận / Mô tả / Kết quả đang ghi → chặn (không mất chữ)', thu(() => {
+    for (const ghi of [
+      (id: number) => bl.vietBinhLuan(P.admin, 'meeting', id, { noiDung: 'PH rảnh sau 18:00' }),
+      (id: number) => gv.suaMoTa(P.admin, 'meeting', id, { moTa: 'Họp về việc đi trễ', moTaCu: null }),
+    ]) {
+      const x = deXuat('meeting_cx');
+      yc.duyetYeuCau(P.mbManager, x.the());
+      xoaNho();
+      ghi(phan(x.mid)[0].id);
+      xoaNho();
+      assert(ma(() => yc.huyQuyetDinh(P.mbManager, x.the())) !== 200 && phan(x.mid).length === 2, 'chặn, phần Meeting còn nguyên');
+    }
+  }));
+
+  check('N282-13 · Lần đã huỷ vào Thùng rác rồi khôi phục khi id cũ đã có lần khác → phần Meeting + lịch sử theo id mới', thu(() => {
+    const x = lanRp4();
+    const cn = phan(x.mid)[0].branch_id;
+    conn.prepare("UPDATE discipline_measures SET status = 'huy', updated_at = ? WHERE id = ?").run(`${addDays(TODAY, -10)}T03:00:00.000Z`, x.mid);
+    conn.prepare("UPDATE meeting_phan SET trang_thai = 'bo' WHERE xu_ly_id = ?").run(x.mid);
+    xoaNho();
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY);
+    xoaNho();
+    const rac = one("SELECT id FROM thung_rac WHERE loai = 'xu_ly' AND doi_tuong_id = ? ORDER BY id DESC", x.mid);
+    assert(rac && phan(x.mid).length === 0 && !one('SELECT 1 FROM discipline_measures WHERE id = ?', x.mid), 'vào Thùng rác cùng phần Meeting');
+    /* Lần khác nhận lại id cũ. */
+    const cot = all('PRAGMA table_info(discipline_measures)').map((c) => c.name as string).filter((c) => c !== 'id').join(', ');
+    conn.exec(`INSERT INTO discipline_measures (id, ${cot}) SELECT ${x.mid}, ${cot} FROM discipline_measures ORDER BY id LIMIT 1`);
+    const k = khoiPhucRac(P.admin, rac.id);
+    xoaNho();
+    assert(k.doiTuongId !== x.mid && phan(x.mid).length === 0 && phan(k.doiTuongId).length === 2, `theo id mới: cũ ${phan(x.mid).length} · mới ${phan(k.doiTuongId).length}`);
   }));
 
   check('N282-8 · Tốc độ: GET /y-thuc/xu-ly/:id/meeting (panel hai phần + tuyến Vi phạm) ≤ trần `TRAN_MEETING_XU_LY`', thu(() => {

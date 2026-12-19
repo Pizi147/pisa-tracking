@@ -93,7 +93,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const coHuy = xepMinh && !!minh?.meeting?.coTheHuy;
   const dauMenu = coHuy ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'huy-hop', nhan: t('Huỷ họp'), onChon: () => { if (minh) void huyHopNgay(minh, datPhan, reload, toast); } }]} /> } : dau;
   /* N137: ghi chú của bước GVCN xác nhận (họp vì sao) vào Mô tả việc con điền sẵn — Tuyến không mở sẵn bước đó (không lặp Mô tả). */
-  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? null;
+  const lyDoHop = tuyen?.buoc.find((b) => b.coNoiDung && b.noiDung && tuyen.buoc.some((c) => c.cha === b.khoa && c.ten !== 'Trao đổi với PH'))?.noiDung ?? (minh?.meeting?.xuLyId ? bc?.ghiChu : null) ?? null;   // N282: vi phạm = ghi chú lần xử lý
   /* Chủ SP 03/12: "xếp lịch họp với HV thôi nhé không phải với PH" — câu theo loại Meeting (`cx_meeting_student` = HV · `cx_meeting_family` = HV / PH). */
   const coPh = !!minh?.meeting?.coPh;
   const moTaHop = [minh?.meeting?.xuLyId ? (xepMinh ? t('Xếp lịch họp CX/GĐCN với **HV / PH** về vi phạm.') : t('Họp CX/GĐCN với **HV / PH** về vi phạm — *ghi kết quả họp*.'))   // N282
@@ -136,7 +136,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
         {bp.g && <DongBaoPh g={bp.g} />}
         {/* PR-38c (N251 mục 10): người xem không có phần nào (Head / QL xem) vẫn thấy Tuyến của lượt — cùng dữ liệu GET panel, 0 request thêm. */}
         {tuyen && <KhoiTuyen tuyen={tuyen} anCha />}
-        {it.phoiHopId ? <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} /> : null}
+        {it.phoiHopId ? <BinhLuanViec loai="phoi_hop" id={it.phoiHopId} /> : toiPhan ? <BinhLuanViec loai="meeting" id={toiPhan.id} /> : null}
         <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
           <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
         </LichSuGap>
@@ -248,7 +248,7 @@ export function PhanMeeting({ g, dat, reload, trongPanel, baoChan, huyNgoai, chi
   };
   const ai = m.huy ? [t('Huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : xong ? [m.xongBoi ?? (xep ? t('Tự xong theo Kết quả') : null), m.xongLuc ? lucVn(m.xongLuc) : null].filter(Boolean).join(' · ')
-    : m.trangThai === 'bo' ? t('Meeting đã đưa về Cần xử lý') : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
+    : m.trangThai === 'bo' ? (m.xuLyId ? t('Lần xử lý không còn hiệu lực') : t('Meeting đã đưa về Cần xử lý')) : [tenPt, g.han ? t('hạn {ngay}', { ngay: ngayHan(g.han) }) : null].filter(Boolean).join(' · ');
   return (
     <section className={trongPanel && !chiNgayGio ? 'grid gap-3' : `grid gap-3 rounded-[10px] border ${mo ? 'p-3' : 'px-3 py-2'}`} aria-label={m.ten}
       style={trongPanel && !chiNgayGio ? undefined : { borderColor: mo ? 'var(--line-strong)' : 'var(--line)', background: xong && !mo ? 'var(--surface-2)' : 'var(--surface)' }}>

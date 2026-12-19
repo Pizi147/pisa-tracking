@@ -602,7 +602,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          tính hai lần → chặn khi vi phạm của lần này đã nằm trong lần xử lý khác tạo sau (id lớn hơn), còn hiệu lực. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
         `SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.measure_id = ?1
-         UNION ALL SELECT 1 FROM meeting_phan WHERE xu_ly_id = ?1 AND xong_boi IS NOT NULL LIMIT 1`).get(yc.doi_tuong_id)   // N282: Meeting đã có người ghi
+         UNION ALL SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = ?1 AND (mp.xong_boi IS NOT NULL
+           OR EXISTS (SELECT 1 FROM viec_binh_luan b WHERE b.loai = 'meeting' AND b.ref_id = mp.id)
+           OR EXISTS (SELECT 1 FROM viec_ket_qua k WHERE k.loai = 'meeting' AND k.ref_id = mp.id)
+           OR EXISTS (SELECT 1 FROM viec_mo_ta t WHERE t.loai = 'meeting' AND t.ref_id = mp.id)) LIMIT 1`).get(yc.doi_tuong_id)   // N282: Meeting đã có người ghi (kết quả · bình luận · mô tả)
         ? 'TVV đã ghi kết quả báo PH hoặc Meeting của lần xử lý này — không huỷ quyết định được. Muốn đổi: Thu hồi ở tab Ý thức của HV.'
         : yc.trang_thai === 'tu_choi' && conn.prepare(
         `SELECT 1 FROM measure_violations mv JOIN measure_violations k ON k.violation_id = mv.violation_id AND k.measure_id > mv.measure_id

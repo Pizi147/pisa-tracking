@@ -39,6 +39,7 @@ export const EN_GIAO_VIEC_2 = {
   'Mở lại theo Kết quả': 'Reopened with the meeting result',
   '{phan} · Xong': '{phan} · Done',
   'Xong: {viec}': 'Done: {viec}',
+  'Lần xử lý không còn hiệu lực': 'Action no longer in effect',
   'Meeting đã đưa về Cần xử lý': 'Meeting moved back to To do',
   'Ngày giờ họp': 'Meeting date & time',
   'Ngày họp': 'Meeting date',

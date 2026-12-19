@@ -230,9 +230,9 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
 
 /** TRONG tx: QL huỷ quyết định thu hồi (trong ngày) → việc hệ thống đã bỏ vì thu hồi mở lại, hạn giữ. */
 export function moLaiViecTheoXuLy(measureId: number): void {
-  /* N282: phần Meeting đóng vì thu hồi (lần ghi mới nhất của phần) → mở lại; phần đã xong không bị đóng nên giữ. */
+  /* N282: phần Meeting đóng vì thu hồi (lần đổi trạng thái mới nhất của phần — bỏ qua sửa Mô tả, hạn…) → mở lại; phần đã xong / đã huỷ họp từ trước giữ. */
   for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
-      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id ORDER BY l.id DESC LIMIT 1) = 'system_thu_hoi' RETURNING id`).all(measureId) as { id: number }[]) {
+      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id AND l.truong IN ('he_thong_bo', 'he_thong_mo', 'huy_hop', 'khoi_phuc_hop') ORDER BY l.id DESC LIMIT 1) = 'system_thu_hoi' RETURNING id`).all(measureId) as { id: number }[]) {
     ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
   }
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
