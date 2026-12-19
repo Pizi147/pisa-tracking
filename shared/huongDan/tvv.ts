@@ -15,7 +15,7 @@ const HV = '/hoc-vien';
 
 export const mucGv = (man: string, id: string): MucHd => HD_GV.man.find((m) => m.id === man)!.muc.find((m) => m.id === id)!;
 const KHONG_GV = { ten: 'Nhập điểm, ghi Case, PA', cua: 'việc của GV' } as const;
-const KHONG_QL = { ten: 'Chuyển lớp, duyệt yêu cầu', cua: 'việc của Head' } as const;
+const KHONG_QL = { ten: 'Duyệt yêu cầu', cua: 'việc của Head' } as const;   // N286: TVV chuyển lớp được (CX từ N52)
 const KHONG_VI_PHAM = { ten: 'Ghi vi phạm, xác nhận xử lý', cua: 'việc của GVCN' } as const;
 
 /** Việc dùng chung TVV / CX (CX lấy lại, đổi chỗ khác nhau) — mỗi việc một lối chính. */
@@ -210,6 +210,15 @@ export const VIEC_TVV: ViecHd[] = [
 /** Việc chỉ của TVV: nằm ở Công việc (CX không có Công việc) hoặc quyền riêng của TVV. */
 const VIEC_RIENG_TVV: ViecHd[] = [
   {
+    /* N286 (chủ SP 19/12): TVV chuyển lớp được cho HV đang học lớp thuộc chi nhánh của mình. */
+    id: 'chuyen-lop', ten: 'Chuyển lớp một HV', nhom: 'hv',
+    loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…' },
+    loiTat: ['ho-so-lop', 'p-chuyen-lop'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng chỗ.',
+    buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Chuyển lớp…</b>', 'Chọn <b>Lớp chuyển đến</b>, <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.',
+      '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định lộ trình Head đã chốt: nhờ Head sửa.'],
+    tuKhac: ['đổi lớp', 'chuyển lớp', 'sang lớp', 'change class', 'transfer'],
+  },
+  {
     /* N108 (chủ SP 01/12): không còn là việc ở Công việc — Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi", HV đó lên đầu (không quá hạn, không đếm). */
     id: 'chot-ngay-thi', ten: 'Chốt ngày thi', nhom: 'hv',
     tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
@@ -272,7 +281,7 @@ export const VAI_KHAC_TVV: ViecVaiKhac[] = [
   { ten: 'Xác nhận Case, PA', cua: 'việc của GV', tuKhac: ['case', 'phương án', 'sos'] },
   { ten: 'Ghi vi phạm, xác nhận xử lý', cua: 'việc của GVCN', tuKhac: ['vi phạm', 'xử lý', 'ý thức', 'discipline'] },
   { ten: 'Phối hợp SOS (trao đổi ngắn, meeting với HV)', cua: 'việc của GVCN', tuKhac: ['phối hợp', 'meeting', 'sos 3'] },
-  { ten: 'Chuyển lớp, duyệt yêu cầu', cua: 'việc của Head', tuKhac: ['đổi lớp', 'chuyển lớp', 'duyệt', 'change class', 'approve'] },
+  { ten: 'Duyệt yêu cầu', cua: 'việc của Head', tuKhac: ['duyệt', 'approve'] },
   { ten: 'Xếp, dời lịch Test', cua: 'việc của Head', tuKhac: ['dời lịch', 'lịch mt', 'reschedule'] },
   { ten: 'Xoá tài khoản', cua: 'việc của Quản trị', tuKhac: ['tài khoản', 'account'] },
 ];
@@ -395,7 +404,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
     id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
     may: ['Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.', 'Case, điểm, Ý thức, Phối hợp SOS: bạn chỉ xem, trừ ghi Trao đổi với PH.'],
     ban: 'Không phải việc của bạn thì nhờ đúng người.',
-    ai: ['Chuyển lớp, lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.'],
+    ai: ['Lịch Test: Head; điểm, Case: GV; vi phạm, Phối hợp: GVCN.'],
     tuKhac: ['quyền', 'không thấy', 'permission'],
   },
   {
@@ -413,7 +422,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'em-chuyen-lop', ten: 'HV chuyển lớp',
     may: ['Việc theo HV, không theo lớp: dòng ghi lớp HV đang học.', 'Tình hình học tập hỏi trước đó → GVCN lớp mới trả lời.'],
-    ban: 'Không cần làm gì thêm; chuyển lớp là việc của Head.',
+    ban: 'Trao đổi với PH về lớp mới; việc tự vào Công việc của TVV phụ trách HV.',
     tuKhac: ['chuyển lớp', 'đổi lớp', 'transfer'],
   },
 ];
@@ -473,6 +482,12 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
     khongLam: [KHONG_QL],
     muc: [{ id: 'plt-chon', viec: 'buoc-tiep', ten: 'Chọn lộ trình mới', buoc: ['Chọn lộ trình; môn học và Target giữ (đã đạt: gợi ý +1.0), sửa được.', 'Đầu vào là kết quả thi thật gần nhất.'] }],
   }]),
+  ...chiTvvMan(cx, [{
+    id: 'p-chuyen-lop', ten: 'Chuyển lớp đang mở', duong: [], panel: 'chuyen-lop',
+    dangO: { cau: 'Chuyển một hay nhiều HV sang lớp khác.' },
+    khongLam: [KHONG_QL],
+    muc: [{ id: 'pcl-chuyen', viec: 'chuyen-lop', ten: 'Chuyển lớp', buoc: ['Chọn <b>Lớp chuyển đến</b> và <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.', '<b>Chuyển ngay</b> có Hoàn tác; ô <b>Reset bậc vi phạm</b> khi cần.'] }],
+  }]),
   {
     id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',
     dangO: { cau: cx ? 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target.' : 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target, lộ trình đang học.' },
@@ -526,7 +541,7 @@ export const TU_TVV: TuHd[] = [
   { ten: 'Phối hợp SOS', nghia: 'Việc GVCN làm với HV, gia đình khi HV SOS (trao đổi, meeting); TVV chỉ báo PH sau meeting CX/GĐCN.' },
 ];
 
-const THU_TU = ['xem-viec', 'xem-chuong', 'giao-viec', 'viec-duoc-giao', 'xem-thi-thang', 'bao-ph', 'bao-ph-meeting', 'meeting-phan', 'han-bao-ph', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'chot-ngay-thi', 'bo-sung', 'thi-that', 'buoc-tiep', 'sua-hv', 'doi-lo-trinh', 'tam-dung', 'xem-case', 'lich-su',
+const THU_TU = ['xem-viec', 'xem-chuong', 'giao-viec', 'viec-duoc-giao', 'xem-thi-thang', 'bao-ph', 'bao-ph-meeting', 'meeting-phan', 'han-bao-ph', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'chot-ngay-thi', 'bo-sung', 'thi-that', 'buoc-tiep', 'sua-hv', 'doi-lo-trinh', 'chuyen-lop', 'tam-dung', 'xem-case', 'lich-su',
   'loc-hv', 'them-hv', 'tim-kiem', 'luu-tru', 'xuat-ds', 'bao-cao-ph-lop'];
 
 export const HD_TVV: HuongDan = {
@@ -535,7 +550,7 @@ export const HD_TVV: HuongDan = {
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xem-viec', 'xem-chuong', 'xem-thi-thang', 'loc-hv'] },
     { nhip: 'Hằng tháng', viec: ['xuat-ds', 'bao-cao-ph-lop'] },
-    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'bao-ph', 'bao-ph-meeting', 'meeting-phan', 'han-bao-ph', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'bo-sung', 'chot-ngay-thi', 'thi-that', 'buoc-tiep', 'sua-hv', 'doi-lo-trinh', 'tam-dung', 'xem-case', 'them-hv', 'lich-su', 'tim-kiem', 'luu-tru'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'bao-ph', 'bao-ph-meeting', 'meeting-phan', 'han-bao-ph', 'tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'bo-sung', 'chot-ngay-thi', 'thi-that', 'buoc-tiep', 'sua-hv', 'doi-lo-trinh', 'chuyen-lop', 'tam-dung', 'xem-case', 'them-hv', 'lich-su', 'tim-kiem', 'luu-tru'] },
   ],
   /* HD3-3: tab "Trường hợp" của TVV (15 mục 4.7) — nguồn từng câu ở `docs/anh/hd3-3-tvv-cx/khop-khac.md`. */
   tinhHuong: TINH_HUONG_TVV,

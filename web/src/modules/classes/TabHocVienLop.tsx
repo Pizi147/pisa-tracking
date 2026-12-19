@@ -66,7 +66,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
     theoVai: !!vai, coTheSuaThongTin: !!lop.viewer.coTheSuaThongTin, coTheSuaThem: !!lop.viewer.coTheSuaThem,
     /* F14: Quay lại học (em đã kết thúc) · Xoá — như ⋯ hồ sơ HV (`cycle.edit`); trong phạm vi lớp người xem ra lệnh được. */
     coTheSuaLoTrinh: !!lop.viewer.coTheSuaLoTrinh, coTheNhapThiThat: !!lop.viewer.coTheNhapThiThat, laGvLop: !!lop.viewer.laGvLop,
-    /* N143: Admin chi nhánh — Chuyển lớp (Huỷ quyết định ở panel), Tạm dừng / Kết thúc (máy chủ `duocChuyenLop`, `coTheTamDung`). */
+    /* N143 · N286: Admin, TVV chi nhánh — Chuyển lớp (Huỷ quyết định ở panel), Tạm dừng / Kết thúc (máy chủ `duocChuyenLop`, `coTheTamDung`). */
     coTheChuyenLop: lop.viewer.coTheChuyenLop, coTheTamDung: !!lop.viewer.coTheTamDung,
   };
   const chon = useChonNhieu();
@@ -76,7 +76,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   const [chuyenNhieu, setChuyenNhieu] = useState<number[] | null>(null);
   /*
    * N143 (chủ SP 06/12 · 07/12): Chọn nhiều hiện khi người xem có ÍT NHẤT một việc hàng loạt; mỗi việc theo cờ riêng, cùng luật máy chủ (`hangLoat.ts` `coQuyenViec`):
-   * Chuyển lớp (lớp FT) = `coTheChuyenLop` (`class.edit` hoặc Admin chi nhánh) · Tạm dừng / Kết thúc · Huỷ chuyển lớp = `coTheTamDung` (`cycle.edit` hoặc
+   * Chuyển lớp (lớp FT) · Huỷ chuyển lớp = `coTheChuyenLop` (`class.edit` hoặc Admin / TVV chi nhánh) · Tạm dừng / Kết thúc = `coTheTamDung` (`cycle.edit` hoặc
    * Admin chi nhánh) · Xoá = `cycle.edit` (Admin KHÔNG). Chỉ cách xem Tổng hợp; lớp đã kết thúc thì mọi cờ viewer tắt nên không có nút.
    */
   const coQuanLy = lop.viewer.canPlanWeek && !!lop.viewer.canSuaLoTrinh;
@@ -131,7 +131,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
           viec={[...(coChuyen ? [{ key: 'chuyen-lop', nhan: t('Chuyển lớp…') }] : []),
             ...(coHangLoat ? [{ key: 'tam-dung-ket-thuc', nhan: t('Tạm dừng / Kết thúc học') }] : []),
             /* G4-17: chỉ khi trong các em đã chọn có em đang có quyết định chuyển lớp chờ (cờ của /roster — cùng URL bảng đã tải, không gọi thêm). */
-            ...(coHangLoat && [...chon.chon].some((id) => coLenh.has(id)) ? [{ key: 'huy-lenh', nhan: t('Huỷ chuyển lớp') }] : []), ...(coQuanLy ? [{ key: 'xoa', nhan: t('Xoá') }] : [])]}
+            ...(lop.viewer.coTheChuyenLop && [...chon.chon].some((id) => coLenh.has(id)) ? [{ key: 'huy-lenh', nhan: t('Huỷ chuyển lớp') }] : []), ...(coQuanLy ? [{ key: 'xoa', nhan: t('Xoá') }] : [])]}
           onViec={(k) => (k === 'chuyen-lop' ? setChuyenNhieu([...chon.chon]) : k === 'tam-dung-ket-thuc' ? setHopTd([...chon.chon]) : setViecChon({ viec: k as ViecHangLoat, ids: [...chon.chon] }))} />
       )}
       {/* P7 (N11, k3): một mục "Tạm dừng / Kết thúc học" thay Lưu trữ + Kết thúc học — cùng hộp một em, thêm số em; lỗi một phần giữ em lỗi trong hộp. */}

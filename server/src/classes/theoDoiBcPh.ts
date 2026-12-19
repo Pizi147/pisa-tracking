@@ -45,23 +45,25 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
   if (!cns.length) return [];
   const batTu = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || homNay;
   return nhoTheoGhi(`bc-ph-td:${[...cns].sort((a, b) => a - b).join(',')}:${batTu}`, homNay, () => {
-    const nhom = new Map<string, { cn: number; ten: string; khoaTen: string; theoHan: Map<string, (LopTheoDoiBc & { luc: string; han: string })[]> }>();
+    const nhom = new Map<string, { cn: number; ten: string; khoaTen: string; theoHan: Map<string, (LopTheoDoiBc & { luc: string; han: string; sua: boolean })[]> }>();
     for (const { c, d, thieu, luc, phan } of dotBcTheoDoi(cns, homNay, batTu)) {
       const kieu = kieuLopBc(c);
-      const khoaTen = tenBaoCaoPh(d, kieu, d.han);   // khoá không đổi theo năm hôm nay ("Tháng 12" → "Tháng 12/2026" sang năm)
+      const khoaTen = tenBaoCaoPh(d, kieu, d.hanGoc ?? d.han);   // khoá không đổi theo năm hôm nay ("Tháng 12" → "Tháng 12/2026" sang năm); N281: hạn sửa sang năm sau không tách tên
       const g = nhom.get(`${c.branch_id}|${khoaTen}`) ?? { cn: c.branch_id, ten: tenBaoCaoPh(d, kieu, homNay), khoaTen, theoHan: new Map() };
       nhom.set(`${c.branch_id}|${khoaTen}`, g);
-      /* Lớp thường: gom theo tuần (tên), hạn dòng = ngày muộn nhất nhóm (kế hoạch PR-C C1); FT / Checkpoint: hạn khác → dòng riêng. */
-      const ngan = kieu === 'thuong' ? '' : d.han;
-      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, luc, han: d.han, dot: { loai: d.loai, ma: d.ma, mo: d.mo, han: d.han }, phan }]);
+      /* Lớp thường: gom theo tuần (tên), hạn dòng = ngày muộn nhất nhóm (kế hoạch PR-C C1); FT / Checkpoint: hạn khác → dòng riêng.
+         N281: lớp thường đã SỬA hạn → cũng dòng riêng (không kéo hạn cả nhóm). */
+      const ngan = kieu === 'thuong' && !d.hanGoc ? '' : d.han;
+      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, luc, han: d.han, sua: !!d.hanGoc, dot: { loai: d.loai, ma: d.ma, mo: d.mo, han: d.han }, phan }]);
     }
     const out: DongBcPh[] = [];
     for (const g of nhom.values()) {
+      const coSua = [...g.theoHan.values()].some((ds) => ds.some((l) => l.sua));   // N281: nhãn "hạn sửa riêng" theo lớp đã sửa, không theo dòng ít lớp hơn
       [...g.theoHan].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).forEach(([ngan, ds], i) => {
         const han = ngan || ds.reduce((a, l) => (l.han > a ? l.han : a), '');
         const thieu = ds.filter((l) => !l.du).length;
         out.push({
-          key: `bc-dot:${g.cn}:${han}:${encodeURIComponent(g.khoaTen)}`, chiNhanh: g.cn, ten: g.ten, han, hanRieng: i > 0, thieu,
+          key: `bc-dot:${g.cn}:${han}:${encodeURIComponent(g.khoaTen)}`, chiNhanh: g.cn, ten: g.ten, han, hanRieng: coSua ? ds.some((l) => l.sua) : i > 0, thieu,
           lop: ds.sort((a, b) => Number(a.du) - Number(b.du) || a.ma.localeCompare(b.ma, 'vi', { numeric: true })).map(({ id, ma, du, dot, phan }) => ({ id, ma, du, dot, phan })),
           xong: thieu ? null : ngayVn(ds.reduce((a, l) => (l.luc > a ? l.luc : a), '') || `${han}T00:00:00Z`),
         });

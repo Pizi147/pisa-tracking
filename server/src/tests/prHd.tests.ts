@@ -288,7 +288,7 @@ export async function runPrHdTests(t: any) {
       assert(v?.loiChinh.man === man, `${vai} ${id}: lối chính phải là ${man} (${v?.loiChinh.man})`);
     }
     for (const [vai, h] of [['tvv', tvv], ['cx', cx]] as [string, any][]) for (const v of h.lam) {
-      const [dau, cuoi] = v.loiChinh.chu.split(' › ');
+      const [dau, cuoi] = v.loiChinh.chu.split(' › ').filter((x: string) => x !== '⋯');
       if (dau === 'Công việc' && cuoi) assert(nhom.includes(cuoi), `${vai} ${v.id}: nhóm Công việc "${cuoi}" không có ở NHOM_CV_TVV_LABEL`);
       if (dau === 'Hồ sơ HV' && cuoi && !cuoi.includes('&')) assert(nut.includes(cuoi) || cuoi === 'Ý thức & Phối hợp', `${vai} ${v.id}: nút "${cuoi}" không có ở NHAN_VIEC_QUAN_LY`);
     }
@@ -299,7 +299,7 @@ export async function runPrHdTests(t: any) {
     assert(ht.man.map((m: any) => m.id).join() === 'tong-quan,tutor,ho-so-ca-nhan,huong-dan', `HT màn: ${ht.man.map((m: any) => m.id)}`);
     const chu = (k: string) => k;
     assert(hd.timHd(tvv, 'bao phu huynh', chu).viec.some((v: any) => v.id === 'bao-ph'), 'TVV tìm "bao phu huynh"');
-    assert(hd.timHd(tvv, 'doi lop', chu).vaiKhac.some((v: any) => v.cua === 'việc của Head'), 'TVV: đổi lớp là việc của QL');
+    assert(hd.timHd(tvv, 'doi lop', chu).viec.some((v: any) => v.id === 'chuyen-lop'), 'TVV: đổi lớp làm được (N286)');
     assert(hd.timHd(cx, 'ket qua thi that', chu).viec.some((v: any) => v.id === 'thi-that'), 'CX tìm "ket qua thi that"');
     /* Trang /huong-dan dùng chung dữ liệu: mọi vai có màn Hướng dẫn riêng ("Xem vai khác" cho QL / QT đọc được cả 7 vai). */
     for (const [vai, h] of Object.entries(hd.HUONG_DAN) as [string, any][]) assert(hd.manCuaDuong(h, '/huong-dan')?.id === 'huong-dan', `${vai}: thiếu màn Hướng dẫn`);
@@ -383,7 +383,7 @@ export async function runPrHdTests(t: any) {
     'xu-ly-vi-pham': ['gv', 'ql'],                                // DISCIPLINE_MANAGE: GVCN lớp đang học · anyScope
     'ban-giao': ['gv', 'ql'],                                     // GVBM môn mình, GVCN gom + xác nhận; QL xác nhận thay
     'bao-cao-ph': ['gv', 'ql'],                                   // `quyenBc`: viết = GV đúng phần (GVCN phần Chung) · QL viết hộ (panel đọc không có hd)
-    'chuyen-lop': ['gv', 'ql'],                                   // GVCN Đề xuất chuyển lớp; QL chuyển (một em, nhiều em)
+    'chuyen-lop': ['gv', 'ql', 'tvv'],                             // GVCN Đề xuất chuyển lớp; QL, TVV (N286) chuyển (một em, nhiều em)
     'xuat-excel': ['gv', 'ql', 'admin'],                          // `xuatMt` (phamViXuatMt): GVCN lớp mình · QL chi nhánh · Admin
     'lo-trinh': ['ql', 'tvv'],                                    // Lộ trình mới sau thi: TVV của em, QL (PanelBuocTiep: GVCN chỉ đọc)
     'duyet': ['ql'],                                              // REQUEST_APPROVE: hộp Chờ bạn duyệt, ô Tổng quan

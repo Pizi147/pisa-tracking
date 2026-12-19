@@ -57,7 +57,6 @@ export const EN_HD_V2C = {
   'Trước khi HV thi': 'Before the exam',
   'Sau khi HV thi': 'After the exam',
   'Nhập điểm, chấm Test': 'Enter scores, grade Tests',
-  'Chuyển lớp, duyệt yêu cầu': 'Transfer a class, approve requests',
   'Mọi việc của bạn: Trao đổi với PH, sau thi, chốt ngày thi, bổ sung hồ sơ.': 'All your tasks: parent calls, after the exam, setting exam dates, completing profiles.',
   'Nhập điểm, ghi Case, PA': 'Enter scores, write Cases, PAs',
   'Cách làm một việc': 'How to do a task',

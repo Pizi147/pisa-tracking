@@ -78,7 +78,7 @@ export const HD_ADMIN: HuongDan = {
       tep: ['web/src/modules/classes/TabBaoCaoPh.tsx'],
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo PH' },
       khiCo: 'Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.',
-      buoc: ['Tab <b>Báo cáo PH</b>: chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'],
+      buoc: ['Tab <b>Báo cáo PH</b>: chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.', 'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.'],
       sai: 'Xuất lại được; đợt không cần: <b>Không báo cáo đợt này</b>.',
       khongDuoc: ['Viết phần báo cáo của GV là việc của Head.'],
       sau: 'Gửi tệp cho phụ huynh ngoài web.',

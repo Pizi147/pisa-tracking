@@ -123,7 +123,7 @@ export const EN_HD_V3B = {
   'mở cùng panel viết.': 'opens the same writing panel.',
   'Mở hồ sơ lớp, tab <b>Báo cáo PH</b> (chương trình có mẫu); chọn <b>Đợt báo cáo</b>.': 'Open the class profile, tab <b>Parent report</b> (programmes with a template); pick a <b>Report round</b>.',
   'Phần còn thiếu của GV: bạn viết hộ — nút <b>Viết …</b> từng phần; chữ tự lưu khi rời ô.': 'The teacher’s missing parts: you write for them — the <b>Write …</b> button for each part; text saves when you leave the cell.',
-  '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được).': '<b>+ Report round</b> adds a round; <b>No report this round</b> drops it (<b>Restore</b> works).',
+  '<b>+ Đợt báo cáo</b> thêm đợt; <b>Không báo cáo đợt này</b> bỏ đợt (<b>Khôi phục</b> được); đổi hạn đợt: bấm ngày hạn cạnh tên đợt.': '<b>+ Report round</b> adds a round; <b>No report this round</b> drops it (<b>Restore</b> works); change a round’s deadline: click the date next to the round name.',
   '<b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>, hoặc PDF / Excel từng HV ở cột <b>Xuất</b>.': '<b>Class PDF</b> · <b>Class Excel</b>, or PDF / Excel per student in the <b>Export</b> column.',
   'Cuối khoá lớp thường: chốt lộ trình': 'End of course, normal classes: set the pathway',
   'Công việc › Vận hành › Chốt lộ trình': 'Tasks › Operations › Set pathway',

@@ -154,7 +154,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       const v = V();
       const homNay = demoToday();
       const q = lopHocCua(v.TVV, em.id, { class_id: em.lop }).quyen;
-      assert(q.tamDung && q.quayLai && q.ketThuc && !q.luuTru && !q.hocLai && !q.chuyenLop && !q.ghiLoTrinhTiep, `cờ TVV: ${JSON.stringify(q)}`);
+      assert(q.tamDung && q.quayLai && q.ketThuc && !q.luuTru && !q.hocLai && q.chuyenLop /* N286 */ && !q.ghiLoTrinhTiep, `cờ TVV: ${JSON.stringify(q)}`);
       const qa = lopHocCua(v.Admin, em.id, { class_id: em.lop }).quyen;
       /* N143 (chủ SP 06/12): Admin chi nhánh của em Tạm dừng / Kết thúc được · N224 ① (chủ SP 15/12) thay "không Quay lại học": Admin cũng Quay lại học. */
       assert(qa.tamDung && qa.ketThuc && qa.quayLai, `cờ Admin: ${JSON.stringify(qa)}`);
@@ -294,7 +294,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       const sai: string[] = [];
       for (const [ten, ck] of [['TVV', tv], ['CX', cx]] as const) {
         for (const [viec, m, url, body] of duong) {
-          if (ten === 'TVV' && url.endsWith('/buoc-tiep')) continue;
+          if (ten === 'TVV' && (url.endsWith('/buoc-tiep') || viec === 'Chuyển lớp')) continue;   // N286: TVV chuyển lớp được trong chi nhánh (prN286)
           if (ten === 'TVV' && m === 'PATCH' && url === `/cycles/${em.cycleId}`) continue;   // [XM-C1]: TVV đổi được Tuần bắt đầu (OV8b-TUAN)
           /* N52 (chủ SP 18/11): CX sửa phía TVV + Ý thức + chuyển lớp (`class.edit`) — không gọi các đường đó (đổi dữ liệu thật); học thuật vẫn 403. */
           if (ten === 'CX' && ['xử lý Ý thức', 'tuần bắt đầu / lộ trình', 'Chuyển lớp', 'chọn bước tiếp sau thi', 'bỏ chọn bước tiếp'].includes(viec)) continue;
