@@ -284,6 +284,20 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(!dong(loadPrincipal(gd.userId), 'van_hanh', v.id), 'GĐCN đã chuyển: thôi theo dõi');
     assert(dong(loadPrincipal(tvv.userId), 'van_hanh', v.id), 'người thêm tay: vẫn thấy');
   }));
+  await checkAsync('N287-19 · theo dõi THEO VAI (máy thêm) đã chuyển chi nhánh → không còn đọc tuyến, bình luận; người thêm TAY đã chuyển → vẫn đọc', () => thu(async () => {
+    const tuyen: any = await import('../yThuc/tuyen.ts');
+    const id = viecMo('phoi_hop'); const luot = mot('SELECT attempt_id AS a FROM sos_coordination_actions WHERE id = ?', id).a as number;
+    const vai = taiKhoan('gdvai', 'branch_director', 'MB'); const tay = taiKhoan('tvvtay', 'consultant', 'MB');
+    for (const [u, nguon] of [[vai, 'head'], [tay, 'tay']] as const) {
+      conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('phoi_hop', ?, ?, ?, NULL, ?)").run(id, u.userId, nguon, `${TODAY}T08:00:00.000Z`);
+      accounts.setRoles(P.admin, u.userId, [{ role: u === vai ? 'branch_director' : 'consultant', branches: ['CP'] }]);
+    }
+    xoaNho();
+    const doc = (u: any) => { const p = loadPrincipal(u.userId); return Promise.all([ma(() => tuyen.kiemXemTuyen(p, { loai: 'phoi_hop', khoa: String(luot) })), ma(() => bl.congBinhLuan(p, 'sos', luot))]); };
+    assert((await doc(tay)).join() === '200,200', `thêm tay: ${await doc(tay)}`);
+    const v = await doc(vai);
+    assert(v.every((x) => x === 403 || x === 404), `theo vai đã chuyển: ${v}`);
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);

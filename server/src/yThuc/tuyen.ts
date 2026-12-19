@@ -234,7 +234,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
       ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
   }
   /* Quyền đọc sẵn có của việc Trao đổi với PH (`xemViecBaoPh`): TVV của em, người có mặt, người theo dõi việc (`theoDoiTay`). */
-  for (const x of ra) x.docRieng = (p) => x.ids.includes(p.userId) || laTvvCuaEm(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn }) || theoDoiTayCua(p).has(`bao_ph:${b.id}`);
+  for (const x of ra) x.docRieng = (p) => x.ids.includes(p.userId) || laTvvCuaEm(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn }) || theoDoiCon(p, t.cn, `bao_ph:${b.id}`);
   return ra;
 }
 /** Trao đổi với PH chưa có việc (chưa tới lượt) — người giữ theo luật, chữ "sau khi …". */
@@ -319,7 +319,7 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
           chiTiet: may ? (r.kq === 'tu_rut' ? NHAN_KET_QUA.tu_rut : NHAN_MAY_THU_HOI) : r.tt === 'xong' ? (r.kq === 'giu_nguyen' ? 'Giữ nguyên' : r.kq === 'da_xoa' ? 'Đã xoá vi phạm' : r.kq === 'thu_hoi' ? 'Đã thu hồi' : 'Đã gửi lại')
             : r.tt === 'mo' ? 'Lần xử lý đã đóng' : heThongRut ? 'Hệ thống rút (Lưu trữ)' : 'Đã rút',
           nguoi: r.tt === 'xong' ? r.xongTen ?? null : heThongRut ? null : r.traTen ?? null, ...moc(r.xongLuc ?? r.luc), ids: ids2, lam: r.xongBoi ? [r.xongBoi] : [], nd, viec }));
-      tlBuoc.at(-1)!.docRieng = (p) => ids2.includes(p.userId) || theoDoiTayCua(p).has(`tra_lai:${r.id}`);
+      tlBuoc.at(-1)!.docRieng = (p) => ids2.includes(p.userId) || theoDoiCon(p, t.cn, `tra_lai:${r.id}`);
     }
     const bp = ds(m.bp);
     const tvvTen = m.tvv_ten ?? null;
@@ -467,7 +467,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* Rà #2779 P3-4 (N165 c): Meeting sinh sẵn "Đã bỏ" vì thi thật gần (không phần) → MỘT bước ✕ của dòng Meeting — mở panel để GVCN Khôi phục. */
       if (thiGan(x)) {
         t.buoc.push(buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
-        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
+        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiCon(p, t.cn, `phoi_hop:${x.id}`);
         continue;
       }
       if (!laMeetingCx(x.kind)) t.buoc.push(x.status === 'pending'
@@ -478,7 +478,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, nhanNd: 'ghi_chu', viec: vx })
           : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
-      if (!laMeetingCx(x.kind)) t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`phoi_hop:${x.id}`);
+      if (!laMeetingCx(x.kind)) t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === khoa)!.ids.includes(p.userId) || theoDoiCon(p, t.cn, `phoi_hop:${x.id}`);
       const bp = ds(x.bp)[0];
       const tvvTen = r0.tvv_ten ?? null;
       const baoPh = () => {
@@ -522,7 +522,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
               ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
             : buoc({ khoa: kp, ten: tenP, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'GVCN đưa Meeting về Cần xử lý', ...giu, cungLuc: song, viec: vm }));
         /* Đọc phần Meeting (`requireDoc` của khối giao việc): người giữ / làm phần · Head / Quản trị / CX của chi nhánh · người theo dõi phần. */
-        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === kp)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`meeting:${r.id}`)
+        t.buoc.at(-1)!.docRieng = (p) => t.buoc.find((b) => b.khoa === kp)!.ids.includes(p.userId) || theoDoiCon(p, t.cn, `meeting:${r.id}`)
           || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === (r.cn ?? t.cn)));
       }
     }
@@ -573,7 +573,7 @@ function dungTinhHinh(ids: number[], homNay: string): TuyenNoi[] {
       ? buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'xong', chiTiet: 'GVCN trả lời', nguoi: r.tra_ten ?? null, ...moc(r.tra_loi_luc),
         ids: [...new Set([...giu.ids, ...(r.tra_loi_boi ? [r.tra_loi_boi] : [])])], lam: r.tra_loi_boi ? [r.tra_loi_boi] : [], nd: r.tra_loi ?? null, nhanNd: 'tra_loi', viec: vt })
       : buoc({ khoa: 'tra_loi', ten: 'Tình hình học tập', trangThai: 'dang', chiTiet: 'GVCN trả lời', ...giu, han: r.han ?? null, viec: vt }));
-    tt.buoc.at(-1)!.docRieng = (p) => tt.buoc.at(-1)!.ids.includes(p.userId) || theoDoiTayCua(p).has(`tinh_hinh:${r.id}`);
+    tt.buoc.at(-1)!.docRieng = (p) => tt.buoc.at(-1)!.ids.includes(p.userId) || theoDoiCon(p, tt.cn, `tinh_hinh:${r.id}`);
     return tt;
   });
 }
@@ -823,17 +823,22 @@ function dungDoiGv(ids: number[], homNay: string): TuyenNoi[] {
  */
 const conVaiO = (p: Principal) => p.grants.length > 0;
 
-/** Việc người xem theo dõi tay / mặc định (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id`. Chỉ dùng sau cổng `conVaiO` của tuyến. */
-const theoDoiTayCua = (p: Principal): Set<string> => nho(`tuyen:td:${p.userId}`, () => new Set((db().prepare(
-  `SELECT loai || ':' || ref_id AS k FROM viec_theo_doi WHERE user_id = ? AND loai != 'van_hanh'`).all(p.userId) as { k: string }[]).map((r) => r.k)));
+/** Việc người xem theo dõi (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id` → dòng thêm tay / được nhắc? */
+const theoDoiCua = (p: Principal): Map<string, boolean> => nho(`tuyen:td:${p.userId}`, () => new Map((db().prepare(
+  `SELECT loai || ':' || ref_id AS k, nguon IN ('tay', 'tag') AS tay FROM viec_theo_doi WHERE user_id = ? AND loai != 'van_hanh'`).all(p.userId) as { k: string; tay: number }[]).map((r) => [r.k, !!r.tay])));
+/** N287: như `THEO_DOI_CON` (giaoViec.ts) — thêm tay / được nhắc: theo dõi ở đâu cũng được; nguồn theo vai: còn vai ở chi nhánh `cn` của tuyến. Chỉ dùng sau cổng `conVaiO`. */
+const theoDoiCon = (p: Principal, cn: number | null, khoa: string): boolean => {
+  const tay = theoDoiCua(p).get(khoa);
+  return tay !== undefined && (tay || p.grants.some((g) => g.branchId === null || g.branchId === cn));
+};
 
 /** Có mặt trong tuyến: giữ / làm / nhận một bước (bước ○ giữ theo VAI cả chi nhánh không tính — P2-6) hoặc theo dõi việc N58 của tuyến; còn vai. */
 const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p)
   && (t.chinh?.id === p.userId || t.buoc.some((b) => (b.ids.includes(p.userId) && !(b.vai && b.trangThai === 'cho'))
     /* Rà PTA #2266 P2-1: theo dõi việc Nhận thông tin (cả lớp đích, nhiều em) KHÔNG cho thấy tuyến từng em — chỉ người giữ / làm bước / phụ trách chính của chính em đó. */
-    || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`))))
+    || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`))))
     /* PR SOS-chính: theo dõi việc chính "SOS · {HV}" = có mặt trong tuyến Phối hợp của lượt đó. */
-    || (conVaiO(p) && t.loai === 'phoi_hop' && theoDoiTayCua(p).has(`sos:${t.khoa}`));
+    || (conVaiO(p) && t.loai === 'phoi_hop' && theoDoiCon(p, t.cn, `sos:${t.khoa}`));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
 /* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng
@@ -858,7 +863,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !quanYThucNho(p, t.em.id));
   const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem())) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
-    || (hd && theoDoiTayCua(p).has(`${b.viec.loai}:${b.viec.id}`)) ? b.viec
+    || (hd && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`)) ? b.viec
     : b.viec.loai === 'ban_giao_mon' ? null   // N204 H3: id = lớp nguồn, không phải việc lưu sẵn — không đường chỉ xem; người ngoài lớp thấy chữ
     : b.viec.loai === 'xu_ly_xong' ? null   // N278 ④: khung lần xử lý đọc theo quyền xem HV (`/y-thuc/xu-ly/:id`, như "Quay lại việc chính") — không đường chỉ xem
     : { ...b.viec, xem: `${t.loai}:${t.khoa}` };
