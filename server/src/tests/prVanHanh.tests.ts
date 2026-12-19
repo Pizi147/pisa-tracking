@@ -37,13 +37,17 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
   const tin = (uid: number, id: number) => hang(`SELECT dedup_key FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, uid, `gv:van_hanh:${id}:%`).map((r) => r.dedup_key as string);
   const tao = (p: any, o: Record<string, unknown> = {}) => mg.createMgmtTask(p, { title: `VH việc ${++soTk}`, branchId: MB, ...o });
 
-  await checkAsync('VH1-1 · CX tạo + giao (kể cả BPXL); GV thường 403; người nhận ngoài chi nhánh 400; CX chi nhánh khác 403', () => thu(async () => {
+  /** N287: hết MỌI vai (chuyển chi nhánh thì vẫn giữ việc được giao). */
+  const hetVai = (uid: number) => { conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(uid); gv.donGiaoHetHieuLuc({ userId: uid }, P.admin.userId); xoaNho(); };
+  await checkAsync('VH1-1 · CX tạo + giao (kể cả BPXL); GV thường 403; N287: người nhận / theo dõi chi nhánh khác được, tài khoản khoá 400; CX chi nhánh khác 403', () => thu(async () => {
     const v = tao(cx, { assigneeUserId: bpxl.userId, due: addDays(TODAY, 5) });
     assert(v.assigneeUserId === bpxl.userId && v.theoDoi.some((x: any) => x.id === cx.userId), `CX tạo + tự theo dõi: ${JSON.stringify(v.theoDoi)}`);
     assert(await ma(() => tao(gvcn)) === 400, 'N226 (L-VT4): GV thường thiếu người nhận → 400');
     assert(await ma(() => tao(gvcn, { assigneeUserId: tvv.userId, due: addDays(TODAY, 3) })) === 200, 'N226 (L-VT1): GV thường giao việc tay cùng chi nhánh → 200');
-    assert(await ma(() => tao(cx, { assigneeUserId: ngoai.userId })) === 400, 'người nhận chi nhánh khác → 400');
-    assert(await ma(() => tao(cx, { theoDoiIds: [ngoai.userId] })) === 400, 'người theo dõi chi nhánh khác → 400');
+    assert(tao(cx, { assigneeUserId: ngoai.userId }).assigneeUserId === ngoai.userId, 'N287: người nhận chi nhánh khác được');
+    assert(tao(cx, { theoDoiIds: [ngoai.userId] }).theoDoi.some((x: any) => x.id === ngoai.userId), 'N287: người theo dõi chi nhánh khác được');
+    const khoa = taiKhoan('khoa', 'teacher'); conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa.userId);
+    assert(await ma(() => tao(cx, { assigneeUserId: khoa.userId })) === 400 && await ma(() => tao(cx, { theoDoiIds: [khoa.userId] })) === 400, 'tài khoản khoá → 400');
     assert(await ma(() => tao(cxCp)) === 403, 'CX CP tạo việc MB → 403');
     assert(await ma(() => mg.editMgmtTask(cxCp, v.id, { title: 'Sửa trộm' })) === 403, 'CX CP sửa việc MB → 403');
     assert(mg.listMgmtTasks(cx, {}).rows.some((r: any) => r.id === v.id), 'CX thấy bảng Vận hành chi nhánh mình');
@@ -166,11 +170,13 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(att.listAttachments(cx, 'task', v.id).length === 0, 'người tạo xoá (vào thùng rác)');
   }));
 
-  await checkAsync('VH1-7 · hết vai / xoá tài khoản → việc "Chưa giao" + lịch sử; id dùng lại không thừa hưởng người theo dõi', () => thu(async () => {
+  await checkAsync('VH1-7 · N287: chuyển chi nhánh → giữ việc; hết mọi vai / xoá tài khoản → việc "Chưa giao" + lịch sử; id dùng lại không thừa hưởng người theo dõi', () => thu(async () => {
     const tam = taiKhoan('tam', 'teacher');
     const v = tao(cx, { assigneeUserId: tam.userId });
     accounts.setRoles(P.admin, tam.userId, [{ role: 'teacher', branches: ['CP'] }]);
-    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === null, 'hết vai MB → không người phụ trách');
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === tam.userId, 'N287: chuyển sang CP → vẫn giữ việc');
+    hetVai(tam.userId);
+    assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === null, 'hết mọi vai → không người phụ trách');
     assert(mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id' AND new_value IS NULL`, v.id).n === 1, 'có lịch sử');
     const tam2 = taiKhoan('tam2', 'scheduler');
     const w = tao(cx, { assigneeUserId: tam2.userId });
@@ -283,10 +289,10 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     xongHet();
     mg.taoViecLap(addDays(TODAY, 3));
     assert(nguoi(3) === x.userId, 'người của việc gốc còn vai → vẫn người đó');
-    accounts.setRoles(P.admin, x.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    hetVai(x.userId);   // N287: chuyển chi nhánh thì vẫn giữ
     xongHet();
     mg.taoViecLap(addDays(TODAY, 4));
-    assert(nguoi(4) === cx.userId, 'N226: người của việc gốc hết vai → người giao (người tạo)');
+    assert(nguoi(4) === cx.userId, 'N226: người của việc gốc hết mọi vai → người giao (người tạo)');
     /* Đổi lịch / Hoàn tác Dừng lặp: kỳ đã qua (TODAY − 2) không sinh bản. */
     const thu2 = ((new Date(`${addDays(TODAY, -2)}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
     const g2 = tao(cx, { lap: { kieu: 'tuan', ngay: [1, 2, 3, 4, 5, 6, 7] } });
@@ -300,7 +306,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(!hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length && mg.taoViecLap(addDays(TODAY, 5)).tao >= 0 && !hang('SELECT 1 FROM tasks WHERE lap_goc_id = ?', g3.id).length, 'Dừng hẳn → thôi lặp');
   }));
 
-  await checkAsync('VH1-14 (PTA 5, 7) · phạm vi chi nhánh: lọc chi nhánh khác 403, đổi chi nhánh cần quyền chi nhánh mới (nhóm riêng → Không phân loại), Toàn hệ thống chỉ grant toàn hệ thống; người đã rời chi nhánh mất quyền theo việc', () => thu(async () => {
+  await checkAsync('VH1-14 (PTA 5, 7) · phạm vi chi nhánh: lọc chi nhánh khác 403, đổi chi nhánh cần quyền chi nhánh mới (nhóm riêng → Không phân loại), Toàn hệ thống chỉ grant toàn hệ thống; N287: người phụ trách chuyển chi nhánh vẫn làm được, hết mọi vai thì mất quyền theo việc', () => thu(async () => {
     assert(mg.listMgmtTasks(ql, { branchId: CP }).rows.length === 0 && mg.listMgmtTasks(cx, { branchId: CP }).nhom.length === 0 && mg.listNhom(ql, CP).rows.length === 0, 'lọc chi nhánh ngoài phạm vi → rỗng (không 403)');
     assert(Array.isArray(mg.listMgmtTasks(ql, { branchId: CP, hang: 'can-quyet-dinh', chiDem: true }).rows), 'chỉ số Tổng quan (metrics) không vỡ khi lọc chi nhánh khác');
     const nhomMb = mg.taoNhom(ql, { ten: 'Riêng MB VH1-14', branchId: MB }).rows.find((g: any) => g.ten === 'Riêng MB VH1-14');
@@ -320,14 +326,15 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
       && mg.listMgmtTasks(ql, {}).rows.find((r: any) => r.id === toan.id).canEdit === true, 'việc Toàn hệ thống: Head / CX sửa như main, canEdit khớp');
     const cpV = mg.createMgmtTask(P.admin, { title: 'Việc CP VH1-14', branchId: CP });
     assert(mg.listMgmtTasks(P.admin, {}).rows.find((r: any) => r.id === cpV.id).canEdit === true && !mg.listMgmtTasks(ql, {}).rows.some((r: any) => r.id === cpV.id), 'canEdit theo dòng');
-    /* Người phụ trách rời chi nhánh: không cập nhật / xem / thêm tệp. */
+    /* N287: người phụ trách chuyển chi nhánh vẫn cập nhật / xem / thêm tệp; hết mọi vai thì không. */
     const roi = taiKhoan('roi', 'teacher');
     const w = tao(cx, { assigneeUserId: roi.userId });
     conn.prepare(`UPDATE user_roles SET branch_id = ? WHERE user_id = ?`).run(CP, roi.userId);
-    const r2 = loadPrincipal(roi.userId);
-    assert(await ma(() => mg.updateMgmtTask(r2, w.id, { progress: 'doing' })) === 403, 'rời chi nhánh → không cập nhật');
-    assert(await ma(() => mg.mgmtTaskDetail(r2, w.id)) === 403, 'rời chi nhánh → không xem');
-    assert(await ma(() => att.addLink(r2, { ownerType: 'task', ownerId: w.id, url: 'https://example.com/roi' })) === 403, 'rời chi nhánh → không thêm tệp');
+    const thuViec = async () => { xoaNho(); const r2 = loadPrincipal(roi.userId); return [await ma(() => mg.updateMgmtTask(r2, w.id, { progress: 'doing' })), await ma(() => mg.mgmtTaskDetail(r2, w.id)),
+      await ma(() => att.addLink(r2, { ownerType: 'task', ownerId: w.id, url: 'https://example.com/roi' }))].join(); };
+    assert(await thuViec() === '200,200,200', `chuyển chi nhánh → vẫn làm được: ${await thuViec()}`);
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(roi.userId);
+    assert(await thuViec() === '403,403,403', `hết mọi vai → không cập nhật / xem / thêm tệp: ${await thuViec()}`);
     /* Người được giao việc con xem được việc cha. */
     const cha = tao(cx, {}); tao(cx, { parentTaskId: cha.id, assigneeUserId: bpxl.userId });
     assert(mg.createMgmtTask(cx, { title: 'Con không gửi chi nhánh', parentTaskId: cha.id }).branchId === MB, 'việc con không gửi branchId → chi nhánh việc cha');
@@ -343,12 +350,14 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(mg.editMgmtTask(cx, v.id, { title: 'Không gửi phiên bản' }).title === 'Không gửi phiên bản', 'web cũ không gửi → như cũ');
   }));
 
-  await checkAsync('VH1-16 (PTA 11 + tệp thật) · /tasks giữ người theo dõi trong danh sách gửi, bớt có lịch sử; hết vai: teacher_task về Chưa giao (N203 #3); tệp tải lên / tải xuống', () => thu(async () => {
+  await checkAsync('VH1-16 (PTA 11 + tệp thật) · /tasks giữ người theo dõi trong danh sách gửi, bớt có lịch sử; hết mọi vai: teacher_task về Chưa giao (N203 #3); tệp tải lên / tải xuống', () => thu(async () => {
     const v = tao(ql, { theoDoiIds: [tvv.userId] });
     const gvTam = taiKhoan('gvtam', 'teacher');
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, assignee_user_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1-16', 'teacher_task', ?, ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, gvTam.userId, ql.userId, new Date().toISOString()).lastInsertRowid);
     accounts.setRoles(P.admin, gvTam.userId, [{ role: 'teacher', branches: ['CP'] }]);
+    assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === gvTam.userId, 'N287: chuyển chi nhánh → vẫn giữ teacher_task');
+    hetVai(gvTam.userId);
     assert(mot('SELECT assignee_user_id u FROM tasks WHERE id = ?', tt).u === null, 'N203 #3: teacher_task của người hết vai về Chưa giao (như branch_ops)');
     const w = tao(cx, { assigneeUserId: gvcn.userId });
     const duLieu = Buffer.from('%PDF-1.4 bao gia VH1-16');
@@ -371,21 +380,23 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     const toan = mg.createMgmtTask(P.admin, { title: 'Toàn hệ thống VH1-17', assigneeUserId: bpxl.userId });
     xoaNho();
     assert((myWork(loadPrincipal(bpxl.userId) as any, { branchId: MB }) as any).items.some((x: any) => x.key === `mgmt:${toan.id}`), 'lọc chi nhánh vẫn có việc Toàn hệ thống');
-    /* Chuyển chi nhánh không gửi người: người không có vai ở chi nhánh mới → Chưa giao + lịch sử. */
+    /* N287: chuyển chi nhánh của việc không gỡ người phụ trách. */
     const v = tao(cx, { assigneeUserId: gvcn.userId });
     const d = mg.editMgmtTask(P.admin, v.id, { branchId: CP });
-    assert(d.assigneeUserId === null && mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id'`, v.id).n === 1, 'chuyển chi nhánh → Chưa giao');
+    assert(d.assigneeUserId === gvcn.userId && mot(`SELECT COUNT(*) n FROM task_history WHERE task_id = ? AND field = 'assignee_user_id'`, v.id).n === 0, 'chuyển chi nhánh → giữ người phụ trách');
     /* PATCH \`lap\` y như cũ không bỏ Dừng lặp. */
     const g = tao(cx, { lap: { kieu: 'tuan', ngay: [1] } });
     mg.dungLap(cx, g.id, true);
     mg.editMgmtTask(cx, g.id, { lap: { kieu: 'tuan', ngay: [1] } });
     assert(!!mot('SELECT lap_dung_luc FROM tasks WHERE id = ?', g.id).lap_dung_luc, 'lap không đổi → giữ Dừng lặp');
-    /* Người làm việc con đã rời chi nhánh: không xem việc cha. */
+    /* N287: người làm việc con đã chuyển chi nhánh vẫn xem việc chính; hết mọi vai thì không. */
     const roi = taiKhoan('roi2', 'teacher');
     const cha = tao(cx, {}); tao(cx, { parentTaskId: cha.id, assigneeUserId: roi.userId });
     const w = tao(cx, { assigneeUserId: roi.userId });
     conn.prepare('UPDATE user_roles SET branch_id = ? WHERE user_id = ?').run(CP, roi.userId);
-    assert(await ma(() => mg.mgmtTaskDetail(loadPrincipal(roi.userId), cha.id)) === 403, 'rời chi nhánh → không xem việc cha');
+    assert(await ma(() => mg.mgmtTaskDetail(loadPrincipal(roi.userId), cha.id)) === 200, 'chuyển chi nhánh → vẫn xem việc chính');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(roi.userId); xoaNho();
+    assert(await ma(() => mg.mgmtTaskDetail(loadPrincipal(roi.userId), cha.id)) === 403, 'hết mọi vai → không xem việc chính');
     /* PR ① bảng 8.1 (thay luật cũ): việc Giao GV theo lớp (teacher_task) vào Đang theo dõi của người theo dõi — xem TDV-6. */
     const tt = Number(conn.prepare(`INSERT INTO tasks (code, title, kind, branch_id, progress, created_by, created_at) VALUES (?, 'Giao GV VH1-17', 'teacher_task', ?, 'not_started', ?, ?)`)
       .run(mg.nextCode(conn), MB, ql.userId, new Date().toISOString()).lastInsertRowid);
@@ -440,7 +451,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
     assert(await ma(() => mg.editMgmtTask(ql, v.id, { hoanTacGiao: true, phienBan: d5.updatedAt })) === 400, 'quá 60 giây → 400');
   }));
 
-  await checkAsync('AU-2111 P1-01 (A2-01) · TVV được giao việc Vận hành / việc con / theo dõi mở + làm được qua HTTP (cổng khu Công việc); TVV không liên quan, hết vai 403; danh sách Vận hành vẫn 403', async () => {
+  await checkAsync('AU-2111 P1-01 (A2-01) · TVV được giao việc Vận hành / việc con / theo dõi mở + làm được qua HTTP (cổng khu Công việc); TVV không liên quan 403; N287: người theo dõi chuyển chi nhánh vẫn mở được; danh sách Vận hành vẫn 403', async () => {
     const { createApp } = await import('../app.ts');
     const may = createApp().listen(0);
     const cong = (may.address() as any).port as number;
@@ -491,7 +502,7 @@ export async function runPrVanHanhTests(t: YThucTestKit) {
       accounts.setRoles(P.admin, td.userId, [{ role: 'consultant', branches: ['CP'] }]);
       await vao(td.userId);
       r = await goi(td, 'GET', `/mgmt-tasks/${v.id}`);
-      assert(r.status === 403, `người theo dõi hết vai → 403: ${kq(r)}`);
+      assert(r.status === 200, `N287: người được thêm tay chuyển chi nhánh → vẫn mở: ${kq(r)}`);
     } finally {
       may.close();
     }

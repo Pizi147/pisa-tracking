@@ -13,8 +13,9 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 - Chốt lộ trình: danh sách ở Công việc chỉ liệt kê lớp mà người xem có quyền chốt, nên người được giao không có quyền chốt không thấy việc. `mywork.ts` thêm lớp được giao vào danh sách; quyền chốt ở đường ghi giữ nguyên.
 - `da_thuc_hien`: N278 ② đã bỏ khỏi Công việc, phép kiểm N287-17 chỉ kiểm giao + mở panel.
 - Head tutor có Công việc nên phải sửa thêm: `mywork.ts` (`viecCuaNguoi` dùng nhóm việc TVV cho mọi vai không có `work.view`; ai có vai mà chưa có việc thì thấy trang Công việc trống bình thường, không còn câu "Bạn chưa được cấp phạm vi nào", để mở được Đang theo dõi) và kỳ vọng ở `prTu`, `prChu`, `prGvChuaLop`, `prHd`. Lý do là menu Head tutor, không phải quyền chi nhánh.
-- `heViec.ts`: bỏ trường `cn` (không còn nơi dùng).
-- `conVaiO` (tuyen.ts): người đã chuyển chi nhánh nhưng từng giữ một bước vẫn ĐỌC được tuyến đó. Nêu ở `/security-review`.
+- **PTA siết 20/12 (khác dòng ~463 của kế hoạch, nơi ghi bình luận không xét chi nhánh):** đọc tuyến (`coMat`, `doc`, `docRieng`) và bình luận (`trongHe`) chỉ bỏ xét chi nhánh cho người được CHỌN TAY: phụ trách bước (cả bước đã xong), phụ trách việc chính, người thêm tay, người được nhắc "@". Người từng làm bước, người tạo, người giao cũ, người theo dõi theo vai: phải còn vai ở chi nhánh của việc (hoặc BPXL). `BuocNoi.pt` (tuyen.ts) + `He.qua`, `He.cn` (heViec.ts). Không cột mới, không thêm câu SQL.
+- `laNguoiLucXong` (`viecDaXong.ts`, việc đã xong của tôi) vẫn theo kế hoạch: chỉ cần còn vai. Không nằm trong phần PTA siết; nêu ở báo cáo.
+- Danh sách "@": người liên quan (phụ trách, theo dõi, đã bình luận, TVV và GV của HV) xếp trước ngay trong một câu. Đo 7 câu như trước PR (bản đầu 11, quá trần 10).
 - `chinhCuaVh` (tự theo dõi việc chính) chỉ nhận việc tay, việc có khối giao và SOS. Case không có danh sách theo dõi loại này.
 - N287-9: người đang phụ trách việc chính thì không thêm dòng theo dõi. N287-7: mọi người liên quan đứng trước người ngoài việc.
 - Người ra lệnh chuyển lớp không có vai ở chi nhánh lớp đích: vẫn không tự thêm theo dõi việc Nhận thông tin (LOI4-4).
@@ -34,18 +35,34 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 - `prGvChuaLop`, `prLoiBpxlHv`, `prN170` (phần ô chọn người): tham số `quyen` đã bỏ theo kế hoạch.
 - Trường không có vai `tutor` riêng (chỉ `head_tutor`); `branch_admin` là vai đã bỏ.
 
-## NGOÀI danh sách, đỏ vì chi nhánh / vai: CHỜ PTA, chưa đổi
-- `prVanHanh` VH1-1, 7, 13, 14, 16, 17, AU-2111 P1-01 · `prHangMuc` VH1b-9 · `prCvTab` CVT-4 · `prN170` N164-2 (Kết quả họp chỉ giao GĐCN / CX cùng chi nhánh) · `prBandQuyDoi` "9 · Việc quản lý chi nhánh MB".
-- Đề xuất: đổi theo N287 + câu F4 của kế hoạch (còn vai nơi khác thì giữ việc; khoá / xoá / hết mọi vai mới mất).
+## Phép cũ ngoài danh sách kế hoạch, đổi kỳ vọng (PTA đồng ý 20/12)
+Phần N58 ② ⑦ (HV sang chi nhánh khác thì việc về người theo luật) giữ nguyên. Giao việc không cấp quyền nào ngoài làm đúng việc đó.
 
-## Chờ PTA trả lời
-1. Người từng giữ một bước, đã chuyển chi nhánh: vẫn đọc tuyến + bình luận (kế hoạch chấp nhận). Giữ hay siết?
-2. Dòng theo dõi do máy thêm trước PR đang lưu nguồn 'tay': cần migrate mới phân biệt được. Để nguyên hay migrate?
-3. Phép kiểm cũ ngoài danh sách kế hoạch, đỏ vì chi nhánh / vai, CHƯA đổi kỳ vọng: prVanHanh VH1-1, 7, 13, 14, 16, 17, AU-2111 P1-01 · prHangMuc VH1b-9 · prCvTab CVT-4 · prN170 N164-2.
+| Phép kiểm | Kỳ vọng cũ | Kỳ vọng mới | Ý N287 |
+|---|---|---|---|
+| VH1-1 | Giao / cho theo dõi người chi nhánh khác: lỗi | Được; tài khoản khoá thì lỗi | ③ |
+| VH1-7 | Hết vai ở chi nhánh: việc về Chưa giao | Chuyển chi nhánh: giữ; hết mọi vai, xoá tài khoản: Chưa giao | ③ |
+| VH1-13 | Người của việc gốc hết vai ở chi nhánh: kỳ sau về người giao | Hết mọi vai mới về người giao | ③ |
+| VH1-14 | Phụ trách rời chi nhánh: không mở, không làm được | Vẫn mở, làm, thêm tệp; hết mọi vai thì không | ③ |
+| VH1-16 | Việc Giao GV của người hết vai ở chi nhánh: Chưa giao | Giữ; hết mọi vai mới Chưa giao | ③ |
+| VH1-17 | Việc chuyển chi nhánh: gỡ phụ trách; người làm việc con rời chi nhánh: không xem việc chính | Giữ phụ trách; vẫn xem việc chính, hết mọi vai thì không | ③ ④ |
+| AU-2111 P1-01 | Người theo dõi (thêm tay) rời chi nhánh: 403 | Vẫn mở được | ③ |
+| VH1b-9 | Người giao rời chi nhánh: không sửa mô tả | Vẫn sửa; hết mọi vai thì không | ② ③ |
+| CVT-4 | Việc ở chi nhánh không có vai: ẩn với người được giao | Người được giao luôn thấy việc của mình | ③ |
+| N164-2 | Kết quả họp chỉ giao GĐCN / CX cùng chi nhánh | Giao được cho bất kì ai; ai được đổi người: như cũ | ③ |
+| N197-1 | "@" chỉ hiện người cùng chi nhánh | Mọi tài khoản đang hoạt động | ③ |
+| N197-4 | Nhắc người chi nhánh khác: lỗi | Được (N287-7); tài khoản khoá: lỗi | ③ |
+
+N197-1, N197-4 chưa có trong danh sách đã gửi PTA (tệp `prN194.tests.ts`); kế hoạch Task 2 ("@" chọn được cả trường, N287-7) đã ghi rõ ý này.
+
+## PTA chốt 20/12
+1. Đổi kỳ vọng phép cũ: đồng ý (bảng trên).
+2. Người từng làm bước, đã rời chi nhánh: SIẾT, không đọc, không viết. Phép kiểm hai chiều: N287-29, 30, 31, 32.
+3. Dòng theo dõi do máy thêm trước PR lưu nguồn `tay`: để nguyên, không migrate. Đếm trên bản chép `mig.sqlite` (18/12): 33 dòng do máy hoặc người khác thêm (Nhận thông tin 32, việc tay 1), **0 dòng** mà người đó không còn vai ở chi nhánh của việc.
 
 ## Gộp main
 - Thử gộp khô 20/12: `origin/main` (0d157c27c) không xung đột; PR-75 (#3220) xung đột `giaoViec.ts`, `baoPhTvv.ts`; PR-78 (#3215) thêm `tuyen.ts`, `prGiaoViec.tests.ts`.
 - PTA 20/12: check đầy đủ và mở PR sau khi PR-75 merge (PTA nhắn). Sẵn sàng check thì nhắn PTA một dòng kèm sha. PR-78 đã merge thì gộp luôn; chưa merge thì hỏi PTA thứ tự. PR-84 (N291) có thể chung `giaoViec.ts`, `mgmttasks.ts`.
 - Gộp PR-78, git báo: `giaoViec.ts` hai chỗ (HV đổi chi nhánh: lấy câu UPDATE của PR-78 + `if (doiCn.length)` của PR-82; `viecTheoDoi`: giữ cột `t.nguon` + thêm `mp.student_id`); `tuyen.ts` lấy `buocMeeting` của PR-78; `baoPhTvv.ts` dòng import giữ cả hai; `prGiaoViec.tests.ts` giữ tên phép mới + dòng import `migratePrN282`.
-- Gộp PR-78, git KHÔNG báo: trong `buocMeeting` đổi `theoDoiTayCua(p).has('meeting:…')` thành `theoDoiCon(p, t.cn, 'meeting:…')` (hàm cũ không còn).
+- Gộp PR-78, git KHÔNG báo: trong `buocMeeting` đổi `theoDoiTayCua(p).has('meeting:…')` thành `theoDoiCon(p, t.cn, 'meeting:…')` (hàm cũ không còn); `docRieng` của meeting dùng `giuBuoc` và bước Meeting phải gán `pt` (người được giao tay), thiếu thì người chi nhánh khác được giao không đọc được.
 - Sau gộp PR-78: thêm Meeting của lần xử lý vi phạm (`xu_ly_id`, không có `phoi_hop_id`) vào N287-17, và kiểm giao → Hoàn tác, theo dõi việc chính, dòng ở Công việc. PR-82 không thêm câu SQL nào JOIN cứng `sos_coordination_actions`.

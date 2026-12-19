@@ -289,7 +289,7 @@ export async function runPrN170Tests(t: any) {
     assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả họp mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);
   }));
 
-  check('N164-2 · đổi người ghi kết quả họp: CHỈ GĐCN / Head / Quản trị của chi nhánh, CHỈ sang GĐCN / CX cùng chi nhánh; Xếp lịch họp giữ luật chung', () => thu(() => {
+  check('N164-2 · đổi người ghi kết quả họp: CHỈ GĐCN / Head / Quản trị của chi nhánh; N287: sang bất kì ai; Xếp lịch họp giữ luật chung', () => thu(() => {
     lenSos(); coKetQua();
     const cx = meetingCx();
     const kq = get(`SELECT id, phu_trach_id pt FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, cx.id);
@@ -298,8 +298,8 @@ export async function runPrN170Tests(t: any) {
     assert(doi(gv, cxU.userId) === 403, 'GVCN đổi được người ghi kết quả họp');
     assert(doi(cxU, gd.userId) === 403, 'CX đổi được');
     assert(doi(gdKhac, cxU.userId) === 403, 'GĐCN chi nhánh khác đổi được');
-    assert(doi(ql, gv.userId) === 400, 'Head giao Kết quả họp cho GVCN được');
-    assert(doi(ql, gdKhac.userId) === 400, 'giao cho GĐCN chi nhánh khác được');
+    assert(doi(ql, gv.userId) === 0, 'N287: Head → GVCN');
+    assert(doi(ql, gdKhac.userId) === 0, 'N287: Head → GĐCN chi nhánh khác');
     assert(doi(ql, cxU.userId) === 0 && get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', kq.id).pt === cxU.userId, 'Head → CX');
     assert(doi(gd, gd.userId) === 0, 'GĐCN → GĐCN');
     assert(doi(P.admin, cxU.userId) === 0, 'Quản trị → CX');
