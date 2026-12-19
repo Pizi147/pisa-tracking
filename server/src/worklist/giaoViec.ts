@@ -1046,6 +1046,7 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
 
 /**
  * (2) Người được giao hết hiệu lực (N287: khoá / xoá tài khoản, không còn vai nào; hoặc em sang CHI NHÁNH mà người đó không có vai): đặt lại NULL (việc về người theo luật) + lịch sử.
+ * Họp vi phạm (N282) đang "Đã bỏ" cũng xét khi em đổi chi nhánh (mở lại được).
  * Gọi TRONG tx của nơi đổi: `setRoles`, xoá tài khoản (`userId`), chuyển lớp (`studentIds`). Hai câu mỗi bảng, chỉ khi có đổi.
  */
 export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly number[] }, boi: number | null): number {
@@ -1054,7 +1055,7 @@ export function donGiaoHetHieuLuc(o: { userId?: number; studentIds?: readonly nu
   const loaiXet = LOAI_GIAO.filter((loai) => o.userId || SID_VIEC[loai]('v') !== 'NULL');   // LPB-1: việc của lớp (khung) cũng chỉ xét theo người
   const ve = loaiXet.map((loai) => {
     const sid = SID_VIEC[loai]('v');
-    return `SELECT '${loai}' AS loai, v.id AS id, v.phu_trach_id AS pt FROM ${BANG[loai]} v WHERE v.${MO[loai]} AND v.phu_trach_id IS NOT NULL
+    return `SELECT '${loai}' AS loai, v.id AS id, v.phu_trach_id AS pt FROM ${BANG[loai]} v WHERE ${loai === 'meeting' && !o.userId ? `(v.${MO.meeting} OR (v.xu_ly_id IS NOT NULL AND v.trang_thai = 'bo'))` : `v.${MO[loai]}`} AND v.phu_trach_id IS NOT NULL
         AND ${o.userId ? 'v.phu_trach_id = ?' : `${sid} IN (${DS_JSON})`} AND NOT ${o.userId ? CON_LAM('v.phu_trach_id') : HD_VIEC(loai, 'v.phu_trach_id', CN_VIEC(loai, 'v'))}`;
   });
   const rows = db().prepare(ve.join(' UNION ALL ')).all(...loaiXet.map(() => o.userId ?? JSON.stringify(o.studentIds ?? []))) as { loai: LoaiGiao; id: number; pt: number }[];
@@ -1227,15 +1228,19 @@ function theoDoiCxMeeting(o: { userId?: number; studentIds?: readonly number[]; 
       ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso(), a).changes;
 }
 /**
- * N282 TRONG tx, ngay sau khi phần họp VI PHẠM mở lại: người được giao hết vai ở chi nhánh hiện tại → về người theo luật · người theo luật chốt lại — duyệt lại (`duyetLai`)
+ * N282 TRONG tx, ngay sau khi phần họp VI PHẠM mở lại: người được giao đã khoá / không còn vai nào (N287) → về người theo luật · người theo luật chốt lại — duyệt lại (`duyetLai`)
  * chốt như lần mới, đường mở lại khác chỉ khi người cũ không còn giữ được (Hoàn tác về đúng người) · CX theo dõi. Phần SOS trong `ids` bỏ qua.
  */
 export function sauMoLaiHopViPham(ids: readonly number[], o: { duyetLai?: boolean } = {}): void {
   if (!ids.length) return;
-  const ds = db().prepare(`SELECT id, phan, branch_id, nguoi_luat, student_id FROM meeting_phan WHERE id IN (${DS_JSON}) AND xu_ly_id IS NOT NULL AND trang_thai = 'mo'`)
-    .all(JSON.stringify(ids)) as { id: number; phan: string; branch_id: number | null; nguoi_luat: number | null; student_id: number }[];
+  const ds = db().prepare(`SELECT id, phan, branch_id, nguoi_luat, phu_trach_id AS pt, phu_trach_id IS NOT NULL AND NOT ${CON_LAM('phu_trach_id')} AS het
+      FROM meeting_phan WHERE id IN (${DS_JSON}) AND xu_ly_id IS NOT NULL AND trang_thai = 'mo'`)
+    .all(JSON.stringify(ids)) as { id: number; phan: string; branch_id: number | null; nguoi_luat: number | null; pt: number | null; het: number }[];
   if (!ds.length) return;
-  donGiaoHetHieuLuc({ studentIds: [...new Set(ds.map((x) => x.student_id))] }, null);
+  for (const x of ds.filter((r) => r.het)) {
+    db().prepare('UPDATE meeting_phan SET phu_trach_id = NULL, giao_boi = NULL, giao_luc = NULL WHERE id = ?').run(x.id);
+    ghiLan('meeting', x.id, 'phu_trach', x.pt, null, null);
+  }
   const chot = ds.filter((x) => o.duyetLai || (luatMeeting(x.phan, x.branch_id, x.nguoi_luat)?.u ?? null) !== x.nguoi_luat).map((x) => x.id);
   if (chot.length) chotNguoiLuatMeeting(chot);
   theoDoiCxMeeting({ ids: ds.map((x) => x.id) });

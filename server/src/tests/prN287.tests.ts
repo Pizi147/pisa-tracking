@@ -525,6 +525,20 @@ export async function runPrN287Tests(t: YThucTestKit) {
       assert(d.studentName && d.classCode && (loai !== 'meeting' || d.phoiHopId) && (loai !== 'phoi_hop' || d.tieuDe), `${khoa}: ${JSON.stringify(d)}`);
     }
   }));
+  for (const kieu of ['meeting', 'meeting_vi_pham']) await checkAsync(`N287-39 · ${kieu}: người chi nhánh khác được giao bấm Hoàn thành rồi vẫn đọc được, mở lại được`, () => thu(async () => {
+    const m = viecMo(kieu)!; const bp = mot('SELECT b.id FROM viec_bao_ph b JOIN meeting_phan mp ON mp.xu_ly_id = b.measure_id WHERE mp.id = ?', m)?.id;
+    if (bp) giao(P.admin, 'bao_ph', bp, xaGv.userId);   // việc khác của cùng HV
+    gv.doiPhuTrach(P.admin, 'meeting', m, { userId: xaGv.userId, phuTrachCu: mot('SELECT phu_trach_id AS u FROM meeting_phan WHERE id = ?', m).u ?? null }); xoaNho();
+    gv.xongPhanMeeting(xaGv, m, { ngayGio: `${TODAY} 15:00` }); xoaNho();
+    assert(await ma(() => gv.xemGiaoViec(xaGv, 'meeting', m)) === 200, `đọc sau khi xong: ${JSON.stringify(mot('SELECT phu_trach_id, trang_thai, branch_id FROM meeting_phan WHERE id = ?', m))}`); xoaNho();
+    assert(await ma(() => gv.moLaiPhanMeeting(xaGv, m)) === 200, 'mở lại'); xoaNho();
+    assert(await ma(() => gv.xemGiaoViec(xaGv, 'meeting', m)) === 200, 'đọc sau khi mở lại');
+    if (bp) assert(mot('SELECT phu_trach_id AS u FROM viec_bao_ph WHERE id = ?', bp).u === xaGv.userId, 'mở lại họp không gỡ người ở việc khác của HV');
+    if (bp) {   // người được giao bị khoá lúc việc đã xong → mở lại thì về người theo luật
+      gv.xongPhanMeeting(xaGv, m, { ngayGio: `${TODAY} 15:00` }); conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(xaGv.userId); xoaNho();
+      gv.moLaiPhanMeeting(P.admin, m); assert(mot('SELECT phu_trach_id AS u FROM meeting_phan WHERE id = ?', m).u === null, 'hết vai: về người theo luật');
+    }
+  }));
   await checkAsync('N287-38 · Bàn giao môn: người được giao mở đúng bảng môn đó và ghi được; không ghi môn khác, không xác nhận; thôi giao thì hết', () => thu(async () => {
     const bg: any = await import('../classes/banGiao.ts'); const id = viecMo('ban_giao_mon')!; const { lop, mon } = mot('SELECT lop_id AS lop, mon FROM viec_ban_giao_mon WHERE id = ?', id);
     gv.doiPhuTrach(P.admin, 'ban_giao_mon', id, { userId: xaGv.userId, phuTrachCu: null }); xoaNho();
