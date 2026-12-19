@@ -869,6 +869,11 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
   return p.grants.some((g) => g.roleKey === 'office_admin' && grantCovers(g, ctx));
 }
 
+/** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
+export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {
+  return p.grants.some((g) => g.roleKey === 'consultant' && grantCovers(g, ctx));
+}
+
 /**
  * DUONG-LUI-2 (B1-14): câu chặn nhập điểm theo người — QL / Admin (có quyền nhập hộ ở chi nhánh mình) gặp em chi nhánh khác thì nói đúng lý do + bước tiếp,
  * không nhận câu dành cho GV.

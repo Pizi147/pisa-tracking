@@ -4,7 +4,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
-import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
+import { LOI_LENH_HEAD, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -48,8 +48,8 @@ const HUONG_THEO_BOI_CANH: Record<BoiCanhLenh, readonly HuongLenh[]> = {
   'giua-khoa': ['chuyen_lop', 'fast_track', 'bao_luu', 'dung_hoc'],
 };
 
-/** 403 chuyển lớp (AU-2111 B1-08): vai lấy từ quyền thật + Admin chi nhánh (N143). */
-export const chanChuyenLop = () => loi(403, 'Chỉ {vai} của chi nhánh lớp này mới ra quyết định chuyển lớp.', { vai: vaiDuocPhep(PERMISSIONS.CLASS_EDIT, ['office_admin']) });
+/** 403 chuyển lớp (AU-2111 B1-08): vai lấy từ quyền thật + Admin (N143), TVV (N286) chi nhánh. */
+export const chanChuyenLop = () => loi(403, 'Chỉ {vai} của chi nhánh lớp này mới ra quyết định chuyển lớp.', { vai: vaiDuocPhep(PERMISSIONS.CLASS_EDIT, ['office_admin', 'consultant']) });
 
 /** GVCN đang hiệu lực (`moiGv`: mọi GV lớp — S5 XM-b, chuông Sắp nhận / Đã nhận) + (khi `ql`) mọi Quản lý của các chi nhánh — cho thông báo. Tối đa ba câu cho cả lô lớp. */
 export function nguoiNhanCuaLop(lopIds: readonly number[], chiNhanhQl: readonly number[] = [], moiGv = false): Map<number, Set<number>> {
@@ -367,13 +367,8 @@ function docLenh(id: number): any {
  * Q6 + PR-S5F-a: sửa / huỷ khi lệnh còn `cho`. Lệnh đã tới tuần mà còn `cho` là lệnh CHƯA chuyển được (lớp chuyển đến bị kết thúc, lệch luật…) —
  * Quản lý phải huỷ được hoặc sửa sang tuần mới, không để kẹt. Lệnh không còn `cho` → 409 (vừa thi hành / đã huỷ).
  */
-/**
- * N63 ① (rà PTA #1950 vòng 2): quyết định Cuối khoá do NGƯỜI KHÁC ra (Head chốt) = chốt lộ trình — CX không sửa / huỷ / khôi phục / ghi đè (`coTheChotLoTrinh`).
- * Lệnh CX tự ra (chuyển lớp lẻ, kể cả sát Final → `boi_canh = 'cuoi-khoa'`) và lệnh giữa khoá: `class.edit` như cũ (không khoá cứng lệnh của chính mình).
- */
-export const khoaLenhNguoiKhac = (p: Principal, l: any): boolean => l.boi_canh === 'cuoi-khoa' && l.nguoi_ra_lenh !== p.userId && !coTheChotLoTrinh(p, l.lop_nguon_id);
 export const quyenLenh = (p: Principal, l: any): boolean => !khoaLenhNguoiKhac(p, l) && duocChuyenLop(p, l.lop_nguon_id);   // N143: + Admin chi nhánh
-export const LOI_LENH_HEAD = 'HV đã có quyết định lộ trình do Head chốt — nhờ Head sửa hoặc huỷ.';
+export { LOI_LENH_HEAD, khoaLenhNguoiKhac };
 
 function kiemConSuaDuoc(l: any) {
   if (l.trang_thai !== 'cho') throw conflict(l.trang_thai === 'huy' ? 'Quyết định chuyển lớp đã được huỷ.' : 'Quyết định chuyển lớp vừa được thi hành.');
@@ -468,11 +463,12 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
   const daHuy: any[] = [];
   let ngoaiQuyen = 0;
+  let loiQuyen: HttpError | null = null;   // cả lô ngoài quyền → ném đúng câu (quyết định Head chốt: nhờ Head, không nói sai là thiếu vai)
   gomChuongViecChinh(() => { for (const id of ds) {   // S5: chuông việc chính Dừng hẳn của cả lượt — một lần, không theo số quyết định
     let l: any = null;
     try {
       l = docLenh(id);
-      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop(); }   // N63 ①: lệnh Cuối khoá — CX không
+      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw (loiQuyen = khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop()); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
       tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, false); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
       kq.ok.push(id); daHuy.push(l);
@@ -484,7 +480,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   /* N204 H1: khung một lần chuyển đồng bộ MỘT lần cho cả lượt (không dựng lại tuyến lô sau từng lệnh). Lỗi giữa chừng: khung tự khớp lại ở lần đổi lô kế tiếp. */
   if (daHuy.length) tx(() => dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId));
   });
-  if (ngoaiQuyen === ds.length) throw chanChuyenLop();
+  if (ngoaiQuyen === ds.length) throw loiQuyen ?? chanChuyenLop();
   guiChuongHuyNhieu(p, daHuy, why);
   return kq;
 }
@@ -522,6 +518,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
   const homNay = demoToday();
   const khoi: any[] = [];
   let ngoaiQuyen = 0;
+  let loiQuyen: HttpError | null = null;   // cả lô ngoài quyền → ném đúng câu (quyết định Head chốt: nhờ Head, không nói sai là thiếu vai)
   /* RKC-4a (chủ SP 07/11 "không chặn cứng"; trước: chặn "quá 24 giờ" / "tuần bắt đầu đã tới" / "do hệ thống huỷ"): khôi phục lúc nào cũng được khi dữ liệu
      còn hợp lệ (em còn ở lớp nguồn, lớp đến còn chạy, chưa có quyết định khác). Tuần bắt đầu đã qua → hỏi MỘT câu, đồng ý = dời sang tuần sau. */
   const tuanSau = mondayOf(addDays(homNay, 7));
@@ -533,7 +530,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
     let l: any = null;
     try {
       l = docLenh(id);
-      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop(); }   // N63 ①: lệnh Cuối khoá — CX không
+      if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw (loiQuyen = khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop()); }   // N63 ①: lệnh Cuối khoá — CX không
       if (l.trang_thai === 'cho') throw conflict('Quyết định đã ở trạng thái chờ.');
       if (l.trang_thai !== 'huy') throw conflict('Quyết định đã thi hành — HV đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của HV.');
       const doiTuan = l.tuan_bat_dau <= homNay ? tuanSau : null;   // đã hỏi ở trên
@@ -571,7 +568,7 @@ export function khoiPhucLenh(p: Principal, ids: unknown): KetQuaLenhNhieu {
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });
     }
   }
-  if (ngoaiQuyen === ds.length) throw chanChuyenLop();
+  if (ngoaiQuyen === ds.length) throw loiQuyen ?? chanChuyenLop();
   /* Số "Sắp nhận" của lớp chuyển đến đếm lại từ bảng (`thongBaoSapNhan`) — cập nhật chuông cùng ngày. */
   const theoNguon = new Map<number, any[]>();
   for (const l of khoi) { if (!theoNguon.has(l.lop_nguon_id)) theoNguon.set(l.lop_nguon_id, []); theoNguon.get(l.lop_nguon_id)!.push(l); }

@@ -8,13 +8,13 @@ import { demoToday } from '../demoConfig.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, forbidden, notFound, loi } from '../util.ts';
 import { dongYThem } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
-import { can, laAdminCua, napTruocPhamVi, nhomXuLy, quyenTrangThai, type Principal } from '../permissions.ts';
+import { can, napTruocPhamVi, nhomXuLy, quyenTrangThai, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { huyLenh, huyNhieuLenh, khoiPhucLenh } from '../classes/lenhChuyen.ts';
 import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import { CAU_MO_LAI_LOP, NUT_MO_LAI_LOP, archiveStudent, coTheHoanTacKetThuc, hoanTacHocLai, hoanTacKetThuc, hoanTacTamDung, hocLai, hoiMoLaiLop, lopMoLaiKhiHoanTac, setStudentStatus, unarchiveStudent } from './students.ts';
-import { KHONG_DOI, LY_DO_HUY_THEO_TRANG_THAI, cauLenhCho, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
+import { KHONG_DOI, LY_DO_HUY_THEO_TRANG_THAI, chanLenh, tomTatTrangThai, traLaiLenhDaHuy } from './trangThaiHv.ts';
 import { matNhieuEm, xoaHocVien } from './xoaHocVien.ts';
 import { ghiTamDung, gomKetThucHoc } from '../worklist/tuyenLe.ts';
 
@@ -43,23 +43,27 @@ type Em = { s: any; lopCuoi: any | null; lenhCho: any | null; lenhHuy: any | nul
 
 /** Em này có làm được `viec` không? Chữ = KHÔNG (lý do ngắn hiện ở màn xem trước và ở "chưa lưu"); `null` = làm được. */
 /** OV-8b: Hoàn tác Thôi học — TVV / CX (`student.edit_more`) làm được như QL (họ Thôi học được); mọi việc khác của hàng loạt chỉ QL. */
-/** N143 (chủ SP 06/12 · 07/12): Admin chi nhánh của em — Tạm dừng / Kết thúc học, Huỷ chuyển lớp + Hoàn tác các việc đó (quyền hẹp, không `cycle.edit`). KHÔNG Xoá HV. */
+/** N143 · N286: Huỷ / Khôi phục quyết định chuyển lớp = luật Chuyển lớp (`duocChuyenLop`: Head, CX, Lead TVV, Admin, TVV chi nhánh) ở lớp nguồn của quyết định — nút Hoàn tác của MỘT em
+    cũng đi đường này. Chưa có quyết định → xét lớp em đang / vừa học. */
 /* N224 lệch 12 (chủ SP 15/12): việc đổi trạng thái học dùng ĐÚNG hàm quyền của đường một em — Tạm dừng / Kết thúc học / Hoàn tác Tạm dừng `quyenTrangThai`,
    Hoàn tác Kết thúc `coTheHoanTacKetThuc`, Học lại + Hoàn tác `nhomXuLy` (`quyenTamXuLy`). Lưu trữ / Bỏ lưu trữ / Xoá giữ `cycle.edit` như hàm một em. */
-const VIEC_ADMIN: ReadonlySet<ViecHangLoat> = new Set(['huy-lenh', 'khoi-phuc-lenh']);
-const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number): boolean => {
+const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number, e: Em | undefined): boolean => {
   switch (viec) {
     case 'tam-dung': case 'ket-thuc': case 'hoan-tac-tam-dung': return quyenTrangThai(p, studentId);
     case 'hoan-tac-ket-thuc': return coTheHoanTacKetThuc(p, studentId);   // nhóm xử lý trả ngay; chỉ GV mới đọc nhật ký (một câu một em)
     case 'hoc-lai': case 'hoan-tac-hoc-lai': return nhomXuLy(p, studentId);
-    default: return can(p, PERMISSIONS.CYCLE_EDIT, { studentId }) || (VIEC_ADMIN.has(viec) && laAdminCua(p, { studentId }));
+    case 'huy-lenh': case 'khoi-phuc-lenh': {
+      const lop = (viec === 'huy-lenh' ? e?.lenhCho : e?.lenhHuy)?.lop_nguon_id ?? e?.lopCuoi?.class_id;
+      return !!lop && duocChuyenLop(p, lop);
+    }
+    default: return can(p, PERMISSIONS.CYCLE_EDIT, { studentId });
   }
 };
 
 /** Rà PTA #2939 ⑧: quyền MỘT lần mỗi em trong một lần gọi — Hoàn tác Kết thúc của GV đọc nhật ký (2 câu / em) một lần thay vì 2–4 (lọc phạm vi + `lyDoBo`). */
-const nhoQuyen = (p: Principal, viec: ViecHangLoat) => {
+const nhoQuyen = (p: Principal, viec: ViecHangLoat, em: ReadonlyMap<number, Em>) => {
   const m = new Map<number, boolean>();
-  return (id: number): boolean => { let v = m.get(id); if (v === undefined) m.set(id, v = coQuyenViec(p, viec, id)); return v; };
+  return (id: number): boolean => { let v = m.get(id); if (v === undefined) m.set(id, v = coQuyenViec(p, viec, id, em.get(id))); return v; };
 };
 
 /** RKC-5b: em chưa từng có lớp — Học lại chỉ được khi chọn "Sang lớp mới" cho lô. */
@@ -71,7 +75,7 @@ function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, quyen: (id: number) => 
   const { s } = e;
   if (!quyen(s.id)) return 'Ngoài phạm vi của bạn.';
   /* RKC-5b (PTA 07/11): quyết định chuyển lớp chờ chỉ còn chặn khi người làm KHÔNG huỷ được nó (ngoài quyền lớp nguồn); huỷ được → huỷ cùng lúc (`chay`). */
-  const lenhChan = () => (e.lenhCho && !duocChuyenLop(p, e.lenhCho.lop_nguon_id) ? cauLenhCho(e.lenhCho.tuan_bat_dau) : null);
+  const lenhChan = () => (e.lenhCho ? chanLenh(p, e.lenhCho) : null);
   switch (viec) {
     case 'tam-dung': return s.status !== 'active' ? (s.status === 'inactive' ? 'Đang tạm dừng' : 'Đã kết thúc học') : null;   // N273 c1: Tạm dừng giữ quyết định chuyển lớp
     case 'ket-thuc': return s.status === 'finished' ? 'Đã kết thúc học' : lenhChan();
@@ -99,7 +103,7 @@ function docEm(ids: number[]): Map<number, Em> {
       `SELECT e.student_id, e.status, e.class_id, c.code, c.status AS class_status FROM enrollments e JOIN classes c ON c.id = e.class_id
         WHERE e.student_id IN (${ph}) ORDER BY e.id`,
     ).all(...lo) as any[]) { const e = kq.get(r.student_id); if (e) e.lopCuoi = r; }
-    for (const l of conn.prepare(`SELECT id, student_id, huong, lop_nguon_id, tuan_bat_dau FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`).all(...lo) as any[]) {
+    for (const l of conn.prepare(`SELECT id, student_id, huong, lop_nguon_id, tuan_bat_dau, boi_canh, nguoi_ra_lenh FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`).all(...lo) as any[]) {
       const e = kq.get(l.student_id); if (e) e.lenhCho = l;
     }
     /* Quyết định huỷ GẦN NHẤT của em (lệnh nào cũng được — `khoiPhucLenh` kiểm người huỷ, giờ, tuần, em còn ở lớp nguồn). */
@@ -117,7 +121,7 @@ export function xemTruoc(p: Principal, input: { viec?: unknown; studentIds?: unk
   napTruocPhamVi(ids);
   const em = docEm(ids);
   /* Chỉ người có quyền ở ÍT NHẤT một học viên mới được xem trước (GVCN / GVBM → 403 cả lô, như `chay`); em ngoài phạm vi chỉ hiện "#id" — không lộ tên, mã, lớp. */
-  const quyen = nhoQuyen(p, viec);
+  const quyen = nhoQuyen(p, viec, em);
   const trongPhamVi = (id: number) => em.has(id) && quyen(id);
   if (!ids.some(trongPhamVi)) throw forbidden(CHI_QL);
   const rows: DongXemTruoc[] = ids.map((id) => {
@@ -175,7 +179,7 @@ export function chay(p: Principal, input: {
   /* OV-12a: Xoá lại em đã bị xoá → 404 nói đúng lý do (không phải 403). */
   if (viec === 'xoa' && ids.every((id) => !em.has(id))) throw notFound('Học viên đã bị xoá.');
   /* Không học viên nào trong phạm vi người gọi → 403 cả lô (GVCN gọi thẳng API). */
-  const quyen = nhoQuyen(p, viec);
+  const quyen = nhoQuyen(p, viec, em);
   if (!ids.some((id) => em.has(id) && quyen(id))) throw forbidden(CHI_QL);
 
   const kq: KetQuaHangLoat = { ok: [], failed: [] };
