@@ -15,7 +15,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, thuSuaXong, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, LOAI_GIAO, laNguoiTheoDoi, themTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
@@ -1391,6 +1391,7 @@ function taoViecVh(p: Principal, input: {
     /* VH-1 (N58/N59): người tạo tự theo dõi + người theo dõi đã chọn (người phụ trách không cần theo dõi chính việc mình). */
     if (lienQuan) ghiHocVien(id, lienQuan.studentIds);
     themTheoDoiDong('van_hanh', id, [p.userId, ...theoDoi].filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
+    if (input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId);
     const aid = writeAudit({
       actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: id,
       entityLabel: title,
@@ -1817,11 +1818,14 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   /* Chỉ lần đổi CHỈ người phụ trách (hộp Đổi người ở panel) — form Sửa đổi nhiều trường không có Hoàn tác này. */
   const chiDoiNguoi = doiNguoi && Object.entries(patch).every(([k, v]) => v === undefined || ['assigneeUserId', 'assigneeName', 'phienBan'].includes(k));
   const dao = chiDoiNguoi ? new GhiDao(conn) : null;
+  const chinh = chinhCuaVh(t.parent_task_id, t.cha_loai, t.cha_id);
   return tx(() => {
     if (!dao) return ghiSua(null);
     /* Tin "Cập nhật" của việc: khoảng khoá `gv:van_hanh:{id}:…` theo chỉ mục `dedup_key` (không quét bảng). */
+    const boc = chinh.reduce<() => ReturnType<typeof ghiSua>>((f, c) => () => dao.theoDoi('viec_theo_doi', 'loai = ? AND ref_id = ?', [c.loai, c.id],
+      () => dao.theoDoi('viec_giao_lan', 'loai = ? AND ref_id = ?', [c.loai, c.id], f)), () => ghiSua(dao));
     const kq = dao.theoDoi('viec_theo_doi', `loai = 'van_hanh' AND ref_id = ?`, [taskId], () => dao.theoDoi('viec_giao_lan', `loai = 'van_hanh' AND ref_id = ?`, [taskId], () =>
-      dao.theoDoi('notifications', 'dedup_key >= ? AND dedup_key < ?', [`gv:van_hanh:${taskId}:`, `gv:van_hanh:${taskId};`], () => ghiSua(dao))));
+      dao.theoDoi('notifications', 'dedup_key >= ? AND dedup_key < ?', [`gv:van_hanh:${taskId}:`, `gv:van_hanh:${taskId};`], boc)));
     luuGhiDao(conn, { loai: LOAI_DAO_GIAO, bang: 'tasks', id: taskId, nguoi: p.userId, ghi: dao });
     return kq;
   });
@@ -1881,6 +1885,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       const moi = patch.assigneeUserId ?? null;
       /* N58: người giao + người phụ trách trước theo dõi tiếp (người trước nhận tin "chuyển sang …" qua dòng theo dõi). */
       themTheoDoiDong('van_hanh', taskId, [p.userId, t.assignee_user_id].filter((u) => u && u !== moi), 'tay', p.userId, cnMoi);
+      if (moi) themTheoDoiChinh(chinh, moi, p.userId);   // N287 ④
       /* N273 c15: người nhận (không phải người giao / quản lý) chuyển việc tay → người giao luôn được báo, kể cả đã bỏ theo dõi. */
       const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
       if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid, t.assignee_user_id ? undefined : 'Việc mới', [...baoGiao, t.assignee_user_id !== moi ? t.assignee_user_id : null]);   // N273 c3: + người vừa mất việc   // PR-47 ②: chưa có người → lần giao đầu là việc mới
@@ -1904,6 +1909,10 @@ function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; mo
   const bo = daBoTheoLichSu(lan);
   return { tat, con: tat.filter((x) => !bo(x.u)) };
 }
+
+/** N287 ④: việc chính trực tiếp của một việc tay — chỉ loại có danh sách theo dõi riêng (việc tay, việc có khối giao, SOS); loại khác (Case…) → []. */
+const chinhCuaVh = (parentId: number | null | undefined, chaLoai: string | null | undefined, chaId: number | null | undefined): Chinh[] =>
+  parentId ? [{ loai: 'van_hanh', id: parentId }] : chaLoai && chaId && (chaLoai === 'sos' || (LOAI_GIAO as readonly string[]).includes(chaLoai)) ? [{ loai: chaLoai as Chinh['loai'], id: chaId }] : [];
 
 const LOAI_DAO_GIAO = 'van_hanh.giao';
 const HOAN_TAC_GIAO_MS = 60_000;

@@ -633,6 +633,22 @@ export function khungCuaViec(loai: LoaiGiao, id: number): number[] {
   const tu = TU_CHINH[loai];
   return tu ? (db().prepare(`SELECT DISTINCT t.id ${tu}`).all(id) as { id: number }[]).map((r) => r.id) : [];
 }
+/** N287 ④: việc chính của tuyến chứa việc `v` — SOS (`attempt_id`) hoặc khung Chuyển lớp / Đổi GV; việc không thuộc tuyến nào → []. */
+export type Chinh = { loai: LoaiTheoDoi | 'sos'; id: number };
+function chinhCuaViec(v: Viec): Chinh[] {
+  if ((v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') && v.row.attempt_id) return [{ loai: 'sos', id: v.row.attempt_id as number }];
+  return khungCuaViec(v.loai, v.id).map((id) => ({ loai: 'van_hanh' as const, id }));
+}
+/** N287 ④ — TRONG tx: người vừa được GIAO TAY một việc con theo dõi việc chính (không chuông thêm: đã có tin giao việc con). Đang giữ chính việc đó / đang theo dõi → thôi. */
+export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number): void {
+  for (const c of ds) {
+    const luc = nowIso();
+    const n = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
+        WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT (?1 = 'van_hanh' AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id))
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid).changes;
+    if (n) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', NULL, ?, ?, ?)`).run(c.loai, c.id, String(uid), boi, luc);
+  }
+}
 /** N220: phụ trách · theo dõi mặc định · người giao của một việc khối giao — cùng tập nhận chuông bình luận (không kiểm quyền đọc). */
 export function nguoiCuaViec(loai: LoaiGiao, id: number): { ids: number[]; cn: number | null } {
   const v = docViecBinhLuan(null, loai, id);
@@ -944,6 +960,9 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
         themTheoDoiDong(loai, id, [p.userId], 'tay', p.userId, v.branchId);   // người giao tự vào
       }
     });
+    /* N287 ④: người nhận theo dõi việc chính — cùng bản ghi đảo, Hoàn tác gỡ theo. */
+    if (nhan !== null) for (const c of chinhCuaViec(v)) g.theoDoi('viec_theo_doi', 'loai = ? AND ref_id = ?', [c.loai, c.id],
+      () => g.theoDoi('viec_giao_lan', 'loai = ? AND ref_id = ?', [c.loai, c.id], () => themTheoDoiChinh([c], nhan, p.userId)));
     /* Người phụ trách mới nếu đang theo dõi thì GIỮ dòng (xoá thì Hoàn tác không trả lại được) — tab Đang theo dõi bỏ việc của chính mình. */
     const gid = luuGhiDao(db(), { loai: LOAI_GHI_DAO, bang, id, nguoi: p.userId, ghi: g });
     ghiLan(loai, id, 'phu_trach', v.pt, moi, p.userId);

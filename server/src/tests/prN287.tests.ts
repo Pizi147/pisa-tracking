@@ -227,6 +227,24 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const nav = navOf(ht);
     assert(khuVucHienThi(nav as any).map((k) => k.key).join() === 'tutor,cong-viec' && !nav.overview, khuVucHienThi(nav as any).map((k) => k.key).join());
   }));
+  await checkAsync('N287-9 · giao việc con tay → người nhận theo dõi việc chính; đổi người + Hoàn tác gỡ theo', () => thu(() => {
+    const cha = vh.createMgmtTask(ql, { title: 'NHDN việc chính', due: addDays(TODAY, 5), assigneeUserId: ql.userId });
+    const con = vh.createMgmtTask(ql, { title: 'NHDN việc con', due: addDays(TODAY, 4), parentTaskId: cha.id, assigneeUserId: xaGv.userId });
+    assert(coTheoDoi('van_hanh', cha.id, xaGv.userId), 'tạo việc con: theo dõi việc chính');
+    vh.editMgmtTask(ql, con.id, { assigneeUserId: xaTvv.userId });
+    assert(coTheoDoi('van_hanh', cha.id, xaTvv.userId), 'đổi người: người mới theo dõi việc chính');
+    vh.editMgmtTask(ql, con.id, { hoanTacGiao: true });
+    assert(!coTheoDoi('van_hanh', cha.id, xaTvv.userId) && coTheoDoi('van_hanh', cha.id, xaGv.userId), 'Hoàn tác: gỡ người mới, giữ người cũ');
+    vh.createMgmtTask(ql, { title: 'NHDN việc con tự làm', due: addDays(TODAY, 4), parentTaskId: cha.id, assigneeUserId: ql.userId });
+    assert(mot("SELECT COUNT(*) AS n FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?", cha.id, ql.userId).n === 0, 'người đang phụ trách việc chính: không thêm dòng theo dõi');
+  }));
+  await checkAsync('N287-10 · giao bước của SOS → người nhận theo dõi việc chính SOS; Hoàn tác gỡ', () => thu(() => {
+    const id = viecMo('phoi_hop')!; const luot = mot('SELECT attempt_id AS x FROM sos_coordination_actions WHERE id = ?', id).x as number;
+    giao(P.admin, 'phoi_hop', id, xaGv.userId);
+    assert(coTheoDoi('sos', luot, xaGv.userId), 'theo dõi việc chính SOS');
+    gv.hoanTacGiao(P.admin, 'phoi_hop', id);
+    assert(!coTheoDoi('sos', luot, xaGv.userId), 'Hoàn tác gỡ theo');
+  }));
   for (const loai of gv.LOAI_GIAO as string[]) {
     await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
       const id = viecMo(loai);
