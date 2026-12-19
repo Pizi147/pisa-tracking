@@ -518,8 +518,8 @@ export function hocLai(p: Principal, studentId: number, o: {
       const ins = conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`)
         .run(studentId, lopMoi.id, date, nowIso());
       moi.ghiDanhId = Number(ins.lastInsertRowid);
-      conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(lopMoi.branch_id, studentId);
-      sauDoiChiNhanhEm([studentId], p.userId);   // GV-1 (rà PTA C): nhận lại em vào lớp (có thể chi nhánh khác) — phần Meeting, người được giao, theo dõi GVCN
+      const sangCn = conn.prepare('UPDATE students SET branch_id = ?1 WHERE id = ?2 AND branch_id IS NOT ?1').run(lopMoi.branch_id, studentId).changes > 0;
+      sauDoiChiNhanhEm([studentId], p.userId, sangCn ? [studentId] : []);   // GV-1 (rà PTA C): nhận lại em vào lớp (có thể chi nhánh khác) — phần Meeting, người được giao, theo dõi GVCN
       moi.loTrinhId = cycleId = moLoTrinhMoi(p, { sid: studentId, ngay: date, toClass: lopMoi, tuLop, denLop, cuCycle, target: tg?.target ?? null, kck: !!tg?.kck, thangThi, sauThi: o.sauThi, resetBac: o.resetBac }).moiId;
       tgDoi = doiTg(cuCycle, conn.prepare('SELECT target_score, khong_cam_ket FROM learning_cycles WHERE id = ?').get(moi.loTrinhId) as any);
       thongBaoChuyenVao({

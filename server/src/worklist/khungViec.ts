@@ -7,7 +7,7 @@
  */
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { CN_EM, HOAT_DONG_O } from './hieuLuc.ts';
+import { CN_EM, CON_LAM } from './hieuLuc.ts';
 import type { Principal } from '../permissions.ts';
 
 /* N108 (chủ SP 01/12): bỏ việc Chốt ngày thi + Xét lại lộ trình — bảng `viec_chot_ngay_thi` / `viec_xet_lai` giữ (dòng cũ), không còn đọc / giao. */
@@ -25,10 +25,6 @@ export const NHAN_KHUNG: Record<LoaiKhung, string> = {
 };
 /** Việc của lớp (không một em). */
 export const KHUNG_LOP: ReadonlySet<LoaiKhung> = new Set(['ban_giao', 'ban_giao_mon', 'ban_giao_gv', 'chot_lo_trinh']);
-/** Rà PTA #2280 (bảo mật 3, [XM]): việc TVV + Bàn giao KHÔNG giao cho người chỉ có vai BPXL ở chi nhánh việc (BPXL không đọc Case / PA / Ý thức — N57). */
-export const KHUNG_KHONG_BPXL: ReadonlySet<LoaiKhung> = new Set(['buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'ban_giao', 'ban_giao_mon', 'ban_giao_gv']);
-/** Việc Head (N63 ①): chỉ giao cho người có quyền chốt / xếp lịch — người nhận kiểm ở `kiemNguoiNhanKhung`. */
-export const KHUNG_CO_QUYEN: ReadonlySet<LoaiKhung> = new Set(['chot_lo_trinh', 'xep_lich_mt']);
 
 const SID_LT = (v: string) => `(SELECT lc_.student_id FROM learning_cycles lc_ WHERE lc_.id = ${v}.id)`;
 const SID_MOC = (v: string) => `(SELECT COALESCE(sc_.student_id, a_.student_id) FROM case_interventions iv_ JOIN sos_cases sc_ ON sc_.id = iv_.case_id
@@ -58,7 +54,7 @@ export function giaoKhung(): Map<string, GiaoKhung> {
   return nho('lpb1:giao-khung', () => {
     const ve = LOAI_KHUNG.map((l) => {
       const b = BANG_KHUNG[l];
-      return `SELECT '${l}' AS loai, v.id AS id, CASE WHEN v.phu_trach_id IS NOT NULL AND ${HOAT_DONG_O('v.phu_trach_id', CN_KHUNG(l, 'v'))} THEN v.phu_trach_id END AS pt,
+      return `SELECT '${l}' AS loai, v.id AS id, CASE WHEN v.phu_trach_id IS NOT NULL AND ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END AS pt,
           v.han_chon AS han, v.giao_boi, ${SID_KHUNG[l]('v')} AS sid, ${CN_KHUNG(l, 'v')} AS cn, ${l === 'ban_giao_mon' ? 'v.lop_id' : 'NULL'} AS lop, ${l === 'ban_giao_mon' ? 'v.mon' : 'NULL'} AS mon,
           ${l === 'ban_giao_gv' ? 'NULL AS lam_boi, NULL AS lam_truong' : 'v.lam_boi AS lam_boi, v.lam_truong AS lam_truong'},
           ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT group_concat(e_.class_id) FROM enrollments e_ WHERE e_.student_id = ${SID_KHUNG[l]('v')} AND e_.status = 'active')`} AS lop_em

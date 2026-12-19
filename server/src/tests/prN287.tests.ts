@@ -1,0 +1,197 @@
+/**
+ * N287 (chủ SP 20/12): giao việc / thêm người theo dõi cho BẤT KÌ AI (không xét chi nhánh, vai); người phụ trách việc con tự theo dõi việc chính; lọc "Đã giao".
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+import { emailThu } from '../seed/emailThu.ts';
+
+export async function runPrN287Tests(t: YThucTestKit) {
+  const { checkAsync, assert, conn, TODAY, P, classId, addDays } = t as any;
+  console.log('\nN287 · giao việc, theo dõi: bất kì ai · việc đã giao');
+  const thu = async (fn: () => void | Promise<void>) => { conn.exec('BEGIN IMMEDIATE'); try { await fn(); } finally { conn.exec('ROLLBACK'); } };
+  const ma = async (fn: () => unknown): Promise<number> => { try { await fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const intake: any = await import('../classes/intake.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const vh: any = await import('../worklist/mgmttasks.ts');
+  const tn: any = await import('../platform/timNguoi.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const ac: any = await import('../yThuc/access.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
+  const th: any = await import('../yThuc/tinhHinh.ts');
+  const week: any = await import('../platform/week.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const thiThat: any = await import('../loTrinh/thiThat.ts');
+  const { giaoCuaDong, mondayOfDate, tuanChonDuoc } = await import('../../../shared/domain/index.ts') as any;
+  const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
+  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const ql = P.mbManager; const gvcn = P.coreTeacher; const lop = classId('MB FT 101');
+  const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
+  const CP = mot("SELECT id FROM branches WHERE code = 'CP'").id as number;
+  let so = 0;
+  const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
+    email: `n287.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-n287-${ten}`, fullName: `NHDN ${ten.toUpperCase()}`, roles: [{ role, branches: [cn] }],
+  }).userId as number);
+  const tvv = taiKhoan('tvv', 'consultant', 'MB');
+  const xaGv = taiKhoan('xagv', 'teacher', 'CP'); const xaBpxl = taiKhoan('xabpxl', 'scheduler', 'CP'); const xaTvv = taiKhoan('xatvv', 'consultant', 'CP');
+  const em = (): number => {
+    const ten = `NHDN HV ${++so}`;
+    intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `n287-${so}` } as any);
+    const st = mot('SELECT id FROM students WHERE full_name = ?', ten);
+    boLichTuTao(conn, mot("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", st.id).id);
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, st.id);
+    return st.id as number;
+  };
+  const baoPh = (sid: number): number => {
+    const vid = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' });
+    return mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
+  };
+  const BANG: Record<string, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'sos_coordination_actions', tra_lai: 'vi_pham_tra_lai', bo_sung_ho_so: 'viec_bo_sung_ho_so', chot_lo_trinh: 'viec_chot_lo_trinh' };
+  const giao = (p: any, loai: string, id: number, uid: number | null) => gv.doiPhuTrach(p, loai, id, { userId: uid, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${BANG[loai]} WHERE id = ?`, id).x });
+  const coTheoDoi = (loai: string, id: number, uid: number) => !!mot('SELECT 1 AS x FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?', loai, id, uid);
+  const dong = (p: any, loai: string, id: number) => { xoaNho(); const g = gv.viecTheoDoi(p).nhom.find((x: any) => x.loai === loai); return [...(g?.mo ?? []), ...(g?.vuaXong ?? [])].find((x: any) => x.refId === id); };
+
+  await checkAsync('N287-1 · giao Trao đổi với PH cho GV chi nhánh khác: nhận, thấy ở Công việc, ghi kết quả được', () => thu(() => {
+    const id = baoPh(em());
+    const k = giao(tvv, 'bao_ph', id, xaGv.userId);
+    assert(k.phuTrach[0].id === xaGv.userId, JSON.stringify(k.phuTrach));
+    assert(coTheoDoi('bao_ph', id, tvv.userId), 'người giao tự vào theo dõi');
+    xoaNho();
+    assert(myWork(xaGv).items.some((x: any) => x.key === `bao-ph:${id}`), 'người nhận thấy ở Công việc');
+    bp.ghiKetQuaBaoPh(xaGv, { viecIds: [id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH hứa nhắc HV' });
+    assert(mot('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', id).trang_thai === 'xong', 'ghi xong');
+  }));
+  await checkAsync('N287-2 · thêm theo dõi người chi nhánh khác, mọi vai (kể cả BPXL): thấy ở Đang theo dõi, không ghi được', () => thu(async () => {
+    const id = baoPh(em());
+    gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [xaBpxl.userId, xaTvv.userId] });
+    assert(coTheoDoi('bao_ph', id, xaBpxl.userId) && coTheoDoi('bao_ph', id, xaTvv.userId), 'đã thêm');
+    gv.xemGiaoViec(xaTvv, 'bao_ph', id);
+    assert(await ma(() => bp.ghiKetQuaBaoPh(xaTvv, { viecIds: [id], ketQua: 'da_bao', ghiChu: 'Không được ghi' })) === 403, 'theo dõi chỉ xem');
+    assert(dong(xaBpxl, 'bao_ph', id) && dong(xaTvv, 'bao_ph', id), 'thấy ở Đang theo dõi');
+  }));
+  await checkAsync('N287-3 · tài khoản khoá → 400; người được giao bị khoá → việc về người theo luật', () => thu(async () => {
+    const id = baoPh(em());
+    giao(tvv, 'bao_ph', id, xaGv.userId);
+    conn.prepare("UPDATE users SET status = 'locked' WHERE id IN (?, ?)").run(xaGv.userId, xaTvv.userId);
+    assert(await ma(() => gv.themTheoDoi(ql, 'bao_ph', id, { userIds: [xaTvv.userId] })) === 400, 'tài khoản khoá');
+    gv.donGiaoHetHieuLuc({ userId: xaGv.userId }, P.admin.userId);
+    assert(mot('SELECT phu_trach_id AS x FROM viec_bao_ph WHERE id = ?', id).x === null, 'về theo luật');
+  }));
+  await checkAsync('N287-4 · theo dõi THEO VAI mà không có vai ở chi nhánh: không thấy như cũ; thêm tay: thấy', () => thu(() => {
+    const id = baoPh(em());
+    conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('bao_ph', ?, ?, 'tvv', NULL, ?)").run(id, xaTvv.userId, new Date().toISOString());
+    assert(!dong(xaTvv, 'bao_ph', id), 'nguồn theo vai: xét chi nhánh');
+    conn.prepare("UPDATE viec_theo_doi SET nguon = 'tay' WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?").run(id, xaTvv.userId);
+    assert(dong(xaTvv, 'bao_ph', id), 'thêm tay: thấy');
+  }));
+  await checkAsync('N287-15 · HV đổi lớp: cùng chi nhánh → người chọn tay giữ việc; sang chi nhánh người đó không có vai → về người theo luật', () => thu(() => {
+    const sid = em(); const id = baoPh(sid);
+    giao(tvv, 'bao_ph', id, xaGv.userId);   // GV chỉ có vai CP, HV ở MB
+    const pt = () => mot('SELECT phu_trach_id AS x FROM viec_bao_ph WHERE id = ?', id).x;
+    gv.sauDoiChiNhanhEm([sid], ql.userId, []);
+    assert(pt() === xaGv.userId, 'đổi lớp cùng chi nhánh: giữ việc');
+    gv.sauDoiChiNhanhEm([sid], ql.userId, [sid]);
+    assert(pt() === null, 'đổi chi nhánh: về người theo luật');
+  }));
+  await checkAsync('N287-16 · "Vi phạm bị trả lại" giao cho người chi nhánh khác: sửa được đúng vi phạm đó; người trả đã rời chi nhánh vẫn không hoàn tác được', () => thu(async () => {
+    const sid = em(); baoPh(sid);
+    const vp = mot('SELECT id FROM violations WHERE student_id = ? ORDER BY id LIMIT 1', sid).id as number;
+    const khac = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Đi muộn', occurredOn: addDays(TODAY, -2) }).violation.id as number;
+    const id = tl.traLai(tvv, { violationId: vp, lyDo: 'Ghi rõ HV nói chuyện lúc nào trong giờ' }).id as number;
+    giao(P.w1Teacher, 'tra_lai', id, xaGv.userId);
+    const v = (x: number) => mot('SELECT id, student_id, reported_by FROM violations WHERE id = ?', x);
+    assert(ac.canEditViolation(xaGv, v(vp)), 'người được giao sửa được vi phạm bị trả lại');
+    assert(!ac.canEditViolation(xaGv, v(khac)), 'vi phạm khác của cùng HV: không');
+    conn.prepare('UPDATE user_roles SET branch_id = ? WHERE user_id = ?').run(CP, tvv.userId);
+    xoaNho();
+    assert(await ma(() => tl.hoanTacTraLai(loadPrincipal(tvv.userId), id)) === 403, 'người trả đã rời chi nhánh (AU-2111 R1)');
+  }));
+  /* Mỗi loại việc có khối giao → id một việc đang mở. Loại tính lúc đọc lấy từ "Tất cả" của Quản trị. */
+  const viecMo = (loai: string): number | undefined => {
+    const lucNay = new Date().toISOString();
+    const phoiHop = (sid: number, kind: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at)
+        SELECT a.id, ?, ?, 1, 'pending', ? FROM assessment_attempts a WHERE a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND a.student_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = ?) AND NOT ${LUOT_SAU_THI_SQL('a')} LIMIT 1`).run(sid, kind, lucNay, kind).lastInsertRowid);
+    switch (loai) {
+      case 'bao_ph': return baoPh(em());
+      case 'phoi_hop': return phoiHop(em(), 'gvcn_meeting');
+      case 'meeting': {
+        const aid = phoiHop(em(), 'cx_meeting_student');
+        ph.confirmCoordination(gvcn, aid, { performedOn: TODAY, note: 'Cần họp CX với HV' });
+        return mot("SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'", aid).id;
+      }
+      case 'tinh_hinh': return th.guiTinhHinh(tvv, { chieu: 'tvv_gvcn', studentIds: [em()], noiDung: 'HV dạo này học thế nào ạ?' }).ids[0];
+      case 'tra_lai': {
+        const sid = em(); baoPh(sid);
+        return tl.traLai(tvv, { violationId: mot('SELECT id FROM violations WHERE student_id = ?', sid).id, lyDo: 'Ghi rõ HV nói chuyện lúc nào trong giờ' }).id;
+      }
+      case 'da_thuc_hien': {   // N278 ②: không sinh mới; chỉ còn dòng cũ chưa migrate
+        const mid = mot('SELECT measure_id AS id FROM viec_bao_ph WHERE id = ?', baoPh(em())).id as number;
+        conn.prepare("UPDATE discipline_measures SET status = 'da_duyet', performed_on = NULL, performed_by = NULL WHERE id = ?").run(mid);
+        return mid;
+      }
+      case 'bo_sung_ho_so': { const sid = em(); conn.prepare('UPDATE students SET dob = NULL WHERE id = ?').run(sid); return sid; }
+      case 'ban_giao_gv': {
+        em();   // N273 c12: lớp phải còn HV
+        const bg = Number(conn.prepare(`INSERT INTO ban_giao_gv (class_id, nguoi_cu, nguoi_lam, hieu_luc, han, trang_thai, tao_luc, tao_boi) VALUES (?, ?, ?, ?, ?, 'mo', ?, ?)`)
+          .run(lop, gvcn.userId, gvcn.userId, TODAY, addDays(TODAY, 7), lucNay, ql.userId).lastInsertRowid);
+        const doi = Number(conn.prepare(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, nguoi_moi, hieu_luc, trang_thai, tao_ban_giao, tao_boi, tao_luc) VALUES (?, 'listening', ?, ?, ?, 'da_ap', 1, ?, ?)`)
+          .run(lop, gvcn.userId, P.w1Teacher.userId, TODAY, ql.userId, lucNay).lastInsertRowid);
+        conn.prepare(`INSERT INTO ban_giao_gv_mon (ban_giao_id, mon, nguoi_moi, doi_id, trang_thai) VALUES (?, 'listening', ?, ?, 'mo')`).run(bg, P.w1Teacher.userId, doi);
+        return bg;
+      }
+      case 'thi_that': case 'buoc_tiep': {   // ngày thi thật đã qua; có kết quả (không thi) → Chọn bước tiếp
+        const cy = mot("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", em()).id as number; const thi = addDays(TODAY, -3);
+        conn.prepare('UPDATE learning_cycles SET exam_date = ?, exam_month = ?, exam_period_id = ? WHERE id = ?').run(thi, thi.slice(0, 7), week.ensurePeriod(mondayOfDate(thi)).id, cy);
+        xoaNho();
+        if (loai === 'buoc_tiep') { thiThat.datKetQuaThiThat(P.admin, cy, { khongThi: true }); xoaNho(); }
+        return cy;
+      }
+      case 'ban_giao_mon': {   // HV có lệnh chuyển lớp, lớp nguồn có GV môn Nghe
+        const bat = mondayOfDate(addDays(TODAY, -49));
+        const tao = (code: string, kind: string) => intake.createClass(P.admin, { code, branchId: MB, kind, isFastTrack: false, route: null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+        const nguon = tao('MB-N287-A', 'FOU'); const dich = tao('MB-N287-B', 'BE'); const sid = em();
+        conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?, ?, 'listening', 0, '2026-01-01', 'active', ?)`).run(P.w1Teacher.userId, nguon, lucNay);
+        conn.prepare("UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'").run(nguon, sid);
+        conn.prepare("UPDATE learning_cycles SET programme_code = 'FOU', route = NULL WHERE student_id = ? AND status = 'active'").run(sid);
+        xoaNho();
+        const r = lenh.raLenh(ql, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'len_lop', toClassId: dich, tuan: tuanChonDuoc(TODAY)[0] }] });
+        assert(r.ok.length === 1, JSON.stringify(r.failed));
+        xoaNho();
+        return gv.moBanGiaoMon(P.w1Teacher, { lopId: nguon, mon: 'listening' }).id;
+      }
+      case 'xep_lich_mt':   // PA theo quy chế đang chạy, chưa có lịch MT kế
+        conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, preset, moc_quy_che, created_at)
+            SELECT sc.id, 'self_study', 'Tự học đến MT sau', 'started', 1, 'until_next_mt', ? FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id
+             WHERE sc.status != 'done' AND COALESCE(a.kind, 'mock') = 'mock'`).run(lucNay);
+      /* falls through */
+      default: {   // MB: người nhận (chỉ có vai CP) phải ở NGOÀI chi nhánh của việc
+        xoaNho();
+        const ds = myWork(P.admin, { nguoi: 'tat-ca', branchId: MB }).items as any[];
+        return ds.map((x) => giaoCuaDong(x)).find((x) => x?.[0] === loai)?.[1] ?? undefined;
+      }
+    }
+  };
+  for (const loai of gv.LOAI_GIAO as string[]) {
+    await checkAsync(`N287-17 · ${loai}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(() => {
+      const id = viecMo(loai);
+      assert(id, 'chưa có việc mở để thử — dựng thêm, không bỏ qua');
+      xoaNho();
+      gv.doiPhuTrach(P.admin, loai, id, { userId: xaGv.userId, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null });
+      xoaNho();
+      gv.xemGiaoViec(xaGv, loai, id);
+      if (loai === 'da_thuc_hien') return;   // N278 ②: không còn dòng ở Công việc
+      xoaNho();
+      const keys = (myWork(xaGv).items as any[]).filter((x) => { const g = giaoCuaDong(x); return (g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id)); });
+      assert(keys.length === 1, `người nhận không thấy việc: ${JSON.stringify((myWork(xaGv).items as any[]).map((x) => x.key))}`);
+    }));
+  }
+}

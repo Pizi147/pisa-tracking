@@ -235,8 +235,8 @@ function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemN
   /* Case / SOS không có Theo dõi kiểu khung: người trong hệ việc bình luận được thì nhắc được. */
   const xem = coTheoDoi(loai) ? (u: number) => xemDuoc(u, loai, id) : binhLuanDuoc(loai, id);
   const chuaXem = ids.filter((u) => !xem(u));
-  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: vai nhận việc ở chi nhánh). */
-  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem, v.cn!(), loai === 'nhan_tin');
+  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: N287 — mọi tài khoản còn làm việc). */
+  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem);
   if (chuaXem.length && !coTheoDoi(loai)) {
     throw loi(400, loai === 'case' ? '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.' : loai === 'sos' ? '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.'
       : '{ten} chưa xem được việc này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });

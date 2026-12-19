@@ -33,7 +33,7 @@ import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc
 import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
-import { HOAT_DONG_O, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
 import { diemSosLuot } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
@@ -672,7 +672,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
             nu.full_name AS ra_ten, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu. */
-            (SELECT json_array(CASE WHEN ${HOAT_DONG_O('k.phu_trach_id', 'cn.branch_id')} THEN k.phu_trach_id END, ku.full_name, k.han_chon) FROM viec_ban_giao k
+            (SELECT json_array(CASE WHEN ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, k.han_chon) FROM viec_ban_giao k
               LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai = 'mo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay,
             ${theoLo ? `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN (SELECT value FROM json_each(?1)) AND x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh)` : 'NULL'} AS neo
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN users nu ON nu.id = l.nguoi_ra_lenh
@@ -788,10 +788,10 @@ function dungDoiGv(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT v.id, v.class_id, c.code, c.branch_id AS cn, v.tao_boi, tu.full_name AS tao_ten, v.tao_luc, ${GV_CHINH_SQL('v.class_id')} AS gv, ${NHAN_TIN_JSON('d.viec_id = v.id')} AS nt,
-            json((SELECT json_group_array(json_object('id', bg.id, 'tt', bg.trang_thai, 'lam', COALESCE(CASE WHEN ${HOAT_DONG_O('bg.phu_trach_id', 'c.branch_id')} THEN bg.phu_trach_id END, bg.nguoi_lam),
+            json((SELECT json_group_array(json_object('id', bg.id, 'tt', bg.trang_thai, 'lam', COALESCE(CASE WHEN ${CON_LAM('bg.phu_trach_id')} THEN bg.phu_trach_id END, bg.nguoi_lam),
               'lamTen', lu.full_name, 'han', COALESCE(bg.han_chon, bg.han), 'xongBoi', bg.xong_boi, 'xongTen', bx.full_name,
               'xongLuc', bg.xong_luc)) FROM ban_giao_gv bg   -- LPB-1 (N73 ⑤): người được giao (còn hiệu lực) thắng người viết theo luật; hạn đặt tay
-              LEFT JOIN users lu ON lu.id = COALESCE(CASE WHEN ${HOAT_DONG_O('bg.phu_trach_id', 'c.branch_id')} THEN bg.phu_trach_id END, bg.nguoi_lam) LEFT JOIN users bx ON bx.id = bg.xong_boi
+              LEFT JOIN users lu ON lu.id = COALESCE(CASE WHEN ${CON_LAM('bg.phu_trach_id')} THEN bg.phu_trach_id END, bg.nguoi_lam) LEFT JOIN users bx ON bx.id = bg.xong_boi
               WHERE bg.id IN (SELECT m.ban_giao_id FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id WHERE d.viec_id = v.id))) AS bg
        FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id LEFT JOIN users tu ON tu.id = v.tao_boi
       WHERE v.id IN (SELECT value FROM json_each(?1)) AND v.loai = 'doi_gv'`,

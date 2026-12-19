@@ -22,7 +22,7 @@ import { lopBcPhQuaHanQl, viecBaoCaoPhGv, viecBcPhQuaHanQl } from '../classes/xu
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
+import { lopChoChotLoTrinh, lopChotLoTrinhMo } from '../classes/lenhChuyen.ts';
 import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_GV_MO, PA_NO_KET_QUA, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
@@ -1475,7 +1475,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       ...p.assignments.map((a) => a.classId), ...(p.lopPcHet ?? []),
       ...(co('bc_ph_qua_han') ? lopBcPhQuaHanQl(p, f.branchId ?? null, getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today) : [])]);
   }
-  for (const x of co('chot_len_ft') ? lopChoChotLoTrinh(p, f.branchId ?? null, today) : []) {
+  const lopChot = co('chot_len_ft') ? [...lopChoChotLoTrinh(p, f.branchId ?? null, today)] : [];
+  /* N287: được giao mà không có quyền chốt ở lớp đó → vẫn thấy việc của mình (quyền chốt giữ nguyên ở đường ghi). */
+  if (co('chot_len_ft')) for (const g of giaoChoNguoi(p.userId, 'chot_lo_trinh')) {
+    if (lopChot.some((x) => x.classId === g.id) || (f.branchId && g.cn !== f.branchId)) continue;
+    const x = lopChotLoTrinhMo(g.id, today);
+    if (x) lopChot.push(x);
+  }
+  for (const x of lopChot) {
     const minh = giuQl(cnLop(x.classId));
     /* LPB-1 (N73 ⑤): việc đã giao (người có quyền chốt) rời dòng Head; hạn đặt tay thắng hạn N20. */
     const giao = chuKhung(p, tatCa, 'chot_lo_trinh', x.classId, minh || tatCa ? { ownerId: minh ? p.userId : headCua(cnLop(x.classId)), mine: minh } : null);   // N74: người khác thấy tên Head (`headCua`)

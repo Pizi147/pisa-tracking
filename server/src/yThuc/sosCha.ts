@@ -366,7 +366,7 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   const md = new Set(c.macDinh);
   const tuThemLai = !c.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && md.has(p.userId);
   if (!c.coTheSua && !tuThemLai) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
-  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho, c.branchId);
+  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
     const luc = nowIso();
@@ -406,7 +406,7 @@ export function doiPhuTrachCha(p: Principal, attemptId: number, body: { userId?:
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const cu = c.phuTrachTay ? c.phuTrach?.id ?? null : null;
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== cu) throw conflict('Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
-  const chon = body.userId == null || body.userId === '' ? null : kiemNguoiNhanLo([body.userId], c.branchId)[0];
+  const chon = body.userId == null || body.userId === '' ? null : kiemNguoiNhanLo([body.userId])[0];
   const moi = chon === c.phuTrachLuat?.id ? null : chon;   // chọn đúng người theo luật = về mặc định
   if (moi === cu) return c;
   ghiPhuTrach(p, c, cu, moi);

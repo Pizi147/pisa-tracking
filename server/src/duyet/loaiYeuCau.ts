@@ -26,7 +26,7 @@ import { db, tx } from '../db.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { demoToday } from '../demoConfig.ts';
 import { gvcnCuaEm } from '../yThuc/access.ts';
-import { conHieuLuc } from '../worklist/hieuLuc.ts';
+import { conLam } from '../worklist/hieuLuc.ts';
 import { badRequest, chuTuDo, conflict } from '../util.ts';
 import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
@@ -567,7 +567,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = JSON.parse(yc.du_lieu ?? '{}') as { giao?: number | null; thayCho?: number };
       const laNguoiGiao = !!yc.nguoi_xin && !!yc.hoc_vien_id && ('giao' in d ? d.giao === yc.nguoi_xin : yc.nguoi_xin !== gvcnCuaEm(yc.hoc_vien_id, hom).gvcn);
       /* N159 x4: từ chối đề xuất đổi bậc — lần cũ còn nguyên, không có việc Xử lý vi phạm nào để mở lại. */
-      if (doi && d.thayCho == null && laNguoiGiao && conHieuLuc(yc.nguoi_xin!, yc.hoc_vien_id!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
+      if (doi && d.thayCho == null && laNguoiGiao && conLam(yc.nguoi_xin!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
           han_chon = CASE WHEN han_chon < ?3 THEN NULL ELSE han_chon END WHERE id = ?1 AND ((trang_thai = 'xong' AND phu_trach_id = ?2) OR (trang_thai = 'mo' AND phu_trach_id IS NULL))`)
         .run(yc.hoc_vien_id, yc.nguoi_xin, hom, new Date().toISOString());
       /* PR-Pb2-b (Q14): vi phạm chưa từng bắt buộc nay thành Cần xử lý → chốt hạn; đã chốt thì giữ. */

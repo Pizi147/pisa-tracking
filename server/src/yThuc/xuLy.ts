@@ -27,7 +27,7 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { KEY_TAKEN_MESSAGE, canManageDiscipline, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
-import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -40,7 +40,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
    */ viec?: 'xu_ly' | number | { taoBoi: number | null }): void {
   if (canManageDiscipline(p, studentId)) return;
   const u = pt();
-  if (u != null && u === p.userId && conHieuLuc(p.userId, studentId)) return;
+  if (u != null && u === p.userId && conLam(p.userId)) return;
   if (viec !== undefined && (typeof viec !== 'object' || viec.taoBoi === p.userId)) {
     /* N219 A3: người giữ theo lớp gốc (quá hạn / em rời lớp trước hạn / Head làm thay) — cùng hàm Công việc. */
     const em = trangThaiYThuc([studentId]).get(studentId);
