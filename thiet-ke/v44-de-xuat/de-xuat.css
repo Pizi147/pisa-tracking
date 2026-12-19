@@ -1,0 +1,16 @@
+/* Đề xuất từ soát unslop. CHƯA duyệt, không thuộc v44. Mỗi đề xuất một lớp trên <html>. */
+
+/* 1 · Điểm màu trắng, đỏ chỉ ở phần lệch so với kỳ vọng. */
+.dx1 .text-kq-duoi.text-\[26px\] { color: var(--text); font-weight: 600; }
+.dx1 .text-kq-duoi.text-\[26px\] > [aria-hidden] { display: none; }
+.dx1 .lech { margin-left: 8px; font-size: 14px; font-weight: 500; color: rgb(var(--kq-duoi-rgb)); }
+
+/* 2 · Bậc đứng cạnh tên, "Lịch sử" là chữ bấm được, không phải hộp riêng. */
+.dx2 .cot-hv { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dx2 .cot-hv > :last-child { flex-basis: 100%; }
+.dx2 .cot-hv .nut-ls { min-width: 0; border: 0; background: none; }
+.dx2 .cot-hv .nut-ls > button { min-height: 24px; padding: 0; gap: 4px; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+.dx2 .cot-hv .nut-ls .ls-ic { display: none; }
+
+/* 3 · "Đang theo dõi" cùng cỡ, cùng góc bo với nút bên trên, thẳng mép phải. */
+.dx3 .cv-xem-dau .cv-nhom-o-xem { height: 32px; margin-block: 4px; padding: 0 12px; border-color: var(--line-strong); border-radius: 8px; }

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi" class="dark" style="color-scheme: dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đề xuất unslop · khung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../v44/web-nen.css">
+<link rel="stylesheet" href="../v44/v44.css">
+<link rel="stylesheet" href="de-xuat.css">
+</head>
+<body>
+<script src="../v44/khuon.js"></script>
+<script src="../v44/v44.js"></script>
+<script>
+  ve();
+  const dx = new URLSearchParams(location.search).get('dx');
+  if (dx) document.documentElement.classList.add('dx' + dx);
+  if (dx === '1') document.querySelectorAll('.text-kq-duoi').forEach((x) => {
+    const so = x.parentElement.getAttribute('aria-label')?.match(/([\d.]+) — Dưới kỳ vọng ([\d.]+)/);
+    if (so) x.insertAdjacentHTML('afterend', `<span class="lech">−${(so[2] - so[1]).toFixed(1)}</span>`);
+  });
+  if (dx === '2') document.querySelectorAll('.nut-ls').forEach((x) => x.parentElement.parentElement.classList.add('cot-hv'));
+</script>
+</body>
+</html>
