@@ -27,10 +27,47 @@ const s4 = fs.readFileSync(f4, 'utf8');
 if (!/useLayoutEffect\(\(\) => \{ if \(gonDo && !locMo\) \{ canDu\.current = 0; setGonDo\(false\); \} \}, \[noiDungHang, locMo\]\)/.test(s4)) loi.push(`${f4}: hàng lọc gọn không thử lại dạng đủ khi nội dung hàng đổi (canDu kẹt)`);
 // ② bấm ô Tìm tên / một tên trong Chọn người (portal) là "trong" hộp Lọc theo cây React — rải giá trị useBamNgoai vào hộp.
 if (!/const quaLoc = useBamNgoai\(locMo,/.test(s4) || !/ref=\{hopLocRef\} \{\.\.\.quaLoc\}/.test(s4)) loi.push(`${f4}: hộp Lọc bỏ onMouseDownCapture của useBamNgoai — bấm trong Chọn người đóng cả hộp Lọc`);
-// ③ Esc từng lớp: focus ở hộp con (dialog / danh sách nổi ngoài hộp Lọc) thì Esc của hộp Lọc nhường.
-if (!/!hopLocRef\.current\?\.contains\(f\) && f\.closest\('\[role="dialog"\], \[data-noi-tren\]'\)\) return;/.test(s4)) loi.push(`${f4}: Esc trong Chọn người đóng luôn hộp Lọc`);
+// ③ Esc từng lớp: focus ở hộp con (dialog / danh sách nổi ngoài hộp Lọc) thì Esc của hộp Lọc nhường. N285: thân hộp Lọc ở portal (`hopLocDs`) vẫn là "trong".
+if (!/!hopLocRef\.current\?\.contains\(f\) && !hopLocDs\.current\?\.contains\(f\) && f\.closest\('\[role="dialog"\], \[data-noi-tren\]'\)\) return;/.test(s4)) loi.push(`${f4}: Esc trong Chọn người đóng luôn hộp Lọc`);
 // ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420; Lưu trữ › sát mép phải.
 if (/flex-\[0_1_420px\]/.test(s4) || !/basis-\[200px\] focus-within:basis-\[280px\]/.test(s4)) loi.push(`${f4}: ô tìm Công việc còn giãn 420 px (Q6: ~200, focus / có chữ ~280)`);
 if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className="ml-auto /.test(s4)) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
+// N285 (chủ SP 19/12: "Đừng có để bộ lọc hay BẤT KÌ BOX THÔNG TIN NÀO BỊ CLIPPED RA NGOÀI"): hộp Lọc Công việc là `div absolute` tự vẽ trong `<main>` cuộn —
+// canh mép phải nút thì lệch ra ngoài mép trái màn, màn thấp thì `<main>` cắt đáy. Hộp nổi (dialog / listbox / menu) phải đi qua thành phần chung
+// (`NoiTren` / `HopNeo` / `MenuDong`: portal + fixed + ép vào màn), không tự `absolute` trong trang. Ngoại lệ ghi lý do.
+const MIEN_ABS = {
+  'web/src/modules/platform/Header.tsx': 'menu Tài khoản neo mép phải thanh đầu (thanh không cuộn, không khung cắt) — rà 1440 / 1280: thấy 100 %',
+};
+const tsx = fs.readdirSync('web/src', { recursive: true }).filter((x) => x.endsWith('.tsx')).map((x) => `web/src/${x.replace(/\\/g, '/')}`);
+for (const t of tsx) {
+  if (MIEN_ABS[t]) continue;
+  const noi = fs.readFileSync(t, 'utf8');
+  // role trước hay className trước đều bắt; `[^<]` giữ trong một thẻ mở.
+  for (const m of noi.matchAll(/<(?:div|ul|section|span)\b(?:[^<]*?role="(?:dialog|listbox|menu)"[^<]*?className=[^<]*?\babsolute\b|[^<]*?className=[^<]*?\babsolute\b[^<]*?role="(?:dialog|listbox|menu)")/g)) {
+    loi.push(`${t}:${noi.slice(0, m.index).split('\n').length}: hộp nổi tự vẽ \`absolute\` trong trang — sát mép / khung cuộn sẽ cắt; dùng NoiTren (N285)`);
+  }
+}
+// Hình học `viTriNoi` (vị trí của `NoiTren`) ở 1440 và 1280: ô neo sát mép trái / phải / đáy / dưới thanh đầu, hộp hẹp → to (360 = hộp Lọc) → hộp
+// nằm TRỌN trong màn: cách mép trái / phải ≥ 8, không đè thanh đầu, đáy (kể cả khi thấp lại + cuộn trong) trên đáy màn.
+const { transform } = await import('esbuild');
+const ma = (await transform(fs.readFileSync('web/src/ui/viTriNoi.ts', 'utf8'), { loader: 'ts', format: 'esm' })).code;
+const { viTriNoi } = await import(`data:text/javascript;base64,${Buffer.from(ma).toString('base64')}`);
+const MEP_TREN = 105;   // thanh đầu 97 px + 8
+for (const [vw, vh] of [[1440, 900], [1280, 900], [1280, 640]]) {
+  for (const [rong, cao] of [[220, 160], [360, 349], [460, 420], [360, 900]]) {
+    for (const x of [8, 228, vw / 2, vw - 120, vw - 40]) {
+      for (const y of [MEP_TREN, 349, vh / 2, vh - 60]) {
+        for (const canh of ['trai', 'phai']) {
+          const r = { left: x, right: x + 95, top: y, bottom: y + 36 };
+          const v = viTriNoi(r, rong, cao, vw, vh, MEP_TREN, canh, 6);
+          const day = v.top + (v.maxH ?? cao);
+          if (v.left < 8 || v.left + rong > vw - 8 || v.top < MEP_TREN || day > vh - 8 + 0.5) {
+            loi.push(`viTriNoi ${vw}x${vh} hộp ${rong}x${cao} neo (${x},${y}) ${canh}: ra ngoài màn — left ${v.left} top ${v.top} đáy ${day} (N285)`);
+          }
+        }
+      }
+    }
+  }
+}
 if (loi.length) { console.error(`kiem-hop-neo: ${f}\n - ${loi.join('\n - ')}`); process.exit(1); }
 console.log('kiem-hop-neo: ok');
