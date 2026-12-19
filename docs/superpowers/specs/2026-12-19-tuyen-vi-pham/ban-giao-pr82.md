@@ -60,6 +60,13 @@ N197-1, N197-4 chưa có trong danh sách đã gửi PTA (tệp `prN194.tests.ts
 2. Người từng làm bước, đã rời chi nhánh: SIẾT, không đọc, không viết. Phép kiểm hai chiều: N287-29, 30, 31, 32.
 3. Dòng theo dõi do máy thêm trước PR lưu nguồn `tay`: để nguyên, không migrate. Đếm trên bản chép `mig.sqlite` (18/12): 33 dòng do máy hoặc người khác thêm (Nhận thông tin 32, việc tay 1), **0 dòng** mà người đó không còn vai ở chi nhánh của việc.
 
+## PTA rà diff 20/12 (tới 750d6acc4), đã làm
+- Mở lại việc đã xong (`laNguoiLucXong`): SIẾT. Người được chọn tay (`viec_giao_lan`) giữ quyền; người mặc định theo luật phải còn vai ở chi nhánh của việc. Cùng một câu SQL (N287-40).
+- Bổ sung hồ sơ, điền ô cuối rồi Hoàn tác: KHÔNG bị 403, không sửa code; đã thêm vào N287-36 (Email, Tuần bắt đầu).
+- Vi phạm được giao, đã xong: xem thêm 7 ngày (số của "Vừa xong"), tính từ lần chính người đó lưu xử lý / Chỉ ghi nhận; quá hạn thì 403 cả panel lẫn bằng chứng (N287-28). `viec_xu_ly` không có giờ xong nên dựa vào hai mốc đó, không migrate.
+- Lỗi tìm thêm khi thử: người được giao bấm "Chỉ ghi nhận" rồi Hoàn tác thì bị 403. Đã sửa, việc về lại đúng người đó (N287-28).
+- Dòng "mở Lộ trình mới ở hồ sơ HV ›": người chỉ điền ô thiếu không thấy dòng này (máy chủ không gửi `lo-trinh` trong `chiO`), không sửa.
+
 ## Người dùng bấm thử
 Agent Opus 5.5 khác bấm 44 mốc (Head, GĐCN, GV, TVV, Lead TVV, BPXL, CX, Admin, Head tutor): 21 ổn, 11 lỗi. Đã sửa cả 11 lỗi và bấm lại trên trang thật:
 
@@ -81,7 +88,6 @@ Tự bấm thêm: Phối hợp SOS, Bàn giao, Bước tiếp, Trao đổi với
 Để nguyên (có chủ ý):
 - Hai yêu cầu chạy nền bị từ chối với người chi nhánh khác, màn không hiện lỗi: tuyến Chuyển lớp của Bàn giao môn, khối Meeting của Trao đổi với PH. Không mở thêm quyền xem.
 - Bàn giao môn gộp hai môn (W1, W2): giao là giao môn đầu (luật LPB-1 có từ trước), môn kia vẫn của GV cũ.
-- Chờ PTA: người giữ việc lúc xong mà đã rời chi nhánh vẫn mở lại được việc (`laNguoiLucXong`). Đề xuất siết; chưa trả lời thì giữ theo kế hoạch.
 
 ## Tốc độ (gốc = `origin/main` a6e28dea7)
 Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, GVBM 42 → 41, QL 37 → 36, QT 35 → 34, GĐCN 35 → 34, CX 6 → 7, Admin 9 → 10, BPXL 8 → 9. `/my-work/theo-doi`: GVCN 20 → 19 câu; số dòng QL 291 → 318, CX 185 → 219, GVBM 103 → 106. Ô chọn người: 21 → 37 dòng; tìm theo tên (QT, CX) 3 → 4 câu. Đường khác lệch tối đa một câu.
@@ -101,3 +107,10 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 - impeccable critique (agent độc lập) 28/40, không P0; detect: 0 cảnh báo ở phần PR thêm (4 cảnh báo ở dòng có từ trước). ponytail-review: không có gì cắt.
 - Đã sửa: câu Lịch MT khi không có quyền nói đủ ai xếp được; tiêu đề Chốt lộ trình khi không có quyền có mã lớp; chip "Đã giao" nằm ở địa chỉ (`loc=da-giao`).
 - Chỉ đề xuất, chưa làm: ô chọn người có dòng phụ "không chốt được" / "không xếp được" cho người thiếu quyền ở Chốt lộ trình, Xếp lịch MT; Head tutor chưa có việc thì mở sẵn "Vận hành"; dòng theo dõi lặp tên việc ("In đề… / Đang ở In đề…"); ô Ngày sinh ở Bổ sung hồ sơ chưa có chữ "Thiếu"; chip đang bật nhạt hơn nút "Đang theo dõi".
+
+## Check đầy đủ lần 1 (20/12, `9f9ac9519`): EXIT 1, 5 phép đỏ
+- `fixDtlOmt` DTL1: lỗi của PR, câu UNION ở `tuyen.ts` thiếu `AS luc` (trên Turso cột không có tên). Đã sửa.
+- `prSvYtTvv` HAN-6: 29 > 28 câu. Thêm đúng một câu quyền xem HV (`branchesOfStudent`), request thật nhớ theo bảng. Nâng trần `suaHanBaoPh` lên 29.
+- `prBoSungHoSo` BS-1: phép so nguyên văn dòng `an` ở `StudentManagePanel.tsx`; nay đọc `chiO ?? thieuLucMo`. Không có `chiO` thì như cũ.
+- `prTienDoLop` TDL-6: PR không đụng `tienDoLop.ts`; chạy riêng xanh ở cả bản gốc và nhánh. Có vẻ do hai lần ghi trùng mili giây (mốc giống nhau).
+- `prQuyenKyNang` "9 · Việc quản lý chi nhánh MB": đòi 400 khi chọn người chi nhánh khác, ngược Task 2. Ngoài danh sách Task 7: ĐÃ HỎI PTA, chưa sửa.

@@ -1326,7 +1326,7 @@ export const BANG_BO_THEO_DOI_TUYEN = `CREATE TABLE IF NOT EXISTS tuyen_bo_theo_
 function lanBo(p: Principal): { bo: Map<string, string>; giao: Set<string> } {
   try {
     /* N287: đọc CÙNG câu việc đang theo dõi (`theoDoiCua`) — Head theo dõi việc chi nhánh khác không thêm câu. */
-    const ds = db().prepare(`SELECT loai || ':' || khoa AS k, luc, NULL AS tay FROM tuyen_bo_theo_doi WHERE user_id = ?1 UNION ALL SELECT k, NULL, tay FROM (${THEO_DOI_CUA})
+    const ds = db().prepare(`SELECT loai || ':' || khoa AS k, luc AS luc, NULL AS tay FROM tuyen_bo_theo_doi WHERE user_id = ?1 UNION ALL SELECT k, NULL, tay FROM (${THEO_DOI_CUA})
       UNION ALL SELECT 'giao:' || vc.attempt_id, '', NULL FROM viec_sos_cha vc WHERE vc.phu_trach_id IS NOT NULL   -- N287 ①: việc chính SOS tôi là người giao gần nhất
         AND (SELECT l.boi FROM viec_giao_lan l WHERE l.loai = 'sos' AND l.ref_id = vc.attempt_id AND l.truong = 'phu_trach' ORDER BY l.id DESC LIMIT 1) = ?1
       UNION ALL SELECT 'giao:xu_ly:' || xl.id, '', NULL FROM viec_theo_doi t JOIN viec_xu_ly xl ON xl.id = t.ref_id   -- Xử lý vi phạm tôi giao: chỉ có ở dòng tuyến

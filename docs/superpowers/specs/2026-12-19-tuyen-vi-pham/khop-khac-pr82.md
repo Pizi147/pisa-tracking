@@ -18,6 +18,9 @@ Nguồn: `plan-pr82-viec-da-giao-them-bat-ki-ai.md`. Luật: N287, N58, N59, N22
 | Bổ sung hồ sơ, Bàn giao môn giao cho người chi nhánh khác | "Không có quyền" / không ghi được | Mở đúng phần được giao và làm được | N287-36, 38 |
 | Xếp lịch MT giao cho người không có quyền xếp | Không giao được | Nhận được; panel ghi "Chỉ Head / Quản trị / BPXL xếp lịch MT." | bấm thử |
 | Làm xong việc được giao | Người làm không mở lại được | Vẫn mở xem, đủ người giao, người nhận, giờ xong | N287-33, 34, 37 |
+| Họp của lần xử lý vi phạm (PR-78) giao cho người chi nhánh khác | Không giao được; mở lại họp thì gỡ người được giao | Giao, làm, mở lại được; chỉ gỡ khi người đó khoá / hết vai hoặc HV đổi chi nhánh | N287-17, 39 |
+| Mở lại việc đã xong, sau khi đổi người | Chỉ người còn vai ở chi nhánh của việc | Thêm người từng được chọn tay, dù khác chi nhánh; người mặc định theo luật: như cũ | N287-40 |
+| Việc Vi phạm được giao, đã xong | Không xem được, không Hoàn tác được | Xem lại được 7 ngày rồi hết quyền; Hoàn tác "Chỉ ghi nhận" được | N287-28, 34 |
 | Nút "?" | — | Thêm dòng "Đã giao" | prHd |
 | Mọi thao tác cũ | — | GIỮ: giao, đổi người, theo dõi, hạn, khẩn, bình luận, + Việc con, Hoàn tác, xong, mở lại | bấm thử |
 
