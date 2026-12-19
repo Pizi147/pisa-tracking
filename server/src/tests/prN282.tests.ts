@@ -98,12 +98,14 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(ma(() => gv.xemMeeting(P.cpManager, x.mid, 'xu_ly_id')) === 403, 'Head chi nhánh khác: 403');
   }));
 
-  check('PR-D · emSosMo: HV còn việc phối hợp SOS chờ làm (lượt huỷ không tính) — số trên tab "Tình hình học tập" của lớp', thu(() => {
+  check('PR-D · sosMo: HV còn việc phối hợp SOS chờ làm (lượt huỷ không tính) + tuyến của lượt (hạn) — số, màu trên tab "Tình hình học tập" của lớp', thu(() => {
     const v = one(`SELECT x.student_id AS sid, e.class_id AS cid FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active'
       JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' WHERE x.status = 'pending' LIMIT 1`);
     assert(v, 'dữ liệu thử có HV còn việc SOS');
-    const mo = () => { xoaNho(); return (board.bangYThucLop(loadPrincipal(1), v.cid).emSosMo as number[]).includes(v.sid); };
+    const bang = () => { xoaNho(); return board.bangYThucLop(loadPrincipal(1), v.cid); };
+    const mo = () => (bang().sosMo as any[]).some((x) => x.hv === v.sid);
     assert(mo(), 'còn việc: có trong danh sách');
+    assert(tuyen.chuoiYThucLop(loadPrincipal(1), bang()).some((c: any) => c.loai === 'phoi_hop' && c.em === v.sid && c.dangO), 'có tuyến của lượt');
     conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE id IN (SELECT attempt_id FROM sos_coordination_actions WHERE student_id = ?)").run(v.sid);
     assert(!mo(), 'lượt huỷ: không đếm');
   }));

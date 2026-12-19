@@ -66,11 +66,11 @@ export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
   /** Chữ phụ dưới các nhóm (vd "Trong 2 tuần: n / 3" — thông tin vấn đề, không phải bước). */ phu?: ReactNode;
 }) {
   return (
-    <span className="grid min-w-0 gap-1.5">
+    <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
       {nhom.map((g) => (
-        <span key={g.nhan} className="grid gap-px">
+        <span key={g.nhan} className="grid grid-cols-[minmax(0,1fr)] gap-px">
           <span className={`text-xs font-semibold ${g.chua ? 'text-soon' : 'text-dim'}`}>{g.nhan} · {g.ds.length}</span>
-          <ul className="m-0 grid list-none gap-px p-0">
+          <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-px p-0">
             {g.ds.map((v) => (
               <li key={v.id}>
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngayNgan(v.ngay) })}

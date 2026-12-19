@@ -108,8 +108,8 @@ export const CauLuat = ({ luat }: { luat: LuatCho }) => !luat ? null : (
   </span>
 );
 
-const LUOI_DANG = '[@container(min-width:640px)]:grid-cols-[216px_minmax(0,1fr)]';
-const LUOI_KHOI = '[@container(min-width:640px)]:grid-cols-[minmax(0,1fr)_96px_220px]';
+const LUOI_DANG = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[216px_minmax(0,1fr)]';
+const LUOI_KHOI = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[minmax(0,1fr)_96px_220px]';
 /** Đầu cột "Vi phạm đang chờ" (mockup v44 D6) — thẳng cột với nhóm "Chờ bạn quyết". */
 export const DauCotDang = () => (
   <div aria-hidden className={`hidden gap-x-4 border-b px-4 pb-1.5 pt-2 text-xs font-semibold text-faint [@container(min-width:640px)]:grid ${LUOI_CHO_LAM}`} style={VIEN}>
@@ -133,7 +133,7 @@ export function DongDang({ id, ten, hv, khoi, homNay, mo, cuoi }: { id: string; 
               <div key={k.key}>
                 <div {...dongBam(k.onMo, t('Mở việc Vi phạm · {ten}', { ten }))}
                   className={`grid gap-x-4 gap-y-1 px-4 py-[3px] max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_KHOI} ${k.onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''}`}>
-                  <span className="grid min-w-0 gap-0.5">{k.vp}</span>
+                  <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">{k.vp}</span>
                   <span className="[@container(min-width:640px)]:text-right">{k.han ? <HanO han={k.han} homNay={homNay} /> : !trong && KHONG}</span>
                   <span className="min-w-0">{k.buoc ?? (!trong && KHONG)}</span>
                 </div>

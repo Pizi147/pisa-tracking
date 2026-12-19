@@ -220,7 +220,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const dongLs = d.dongThoiGian.filter((x) => laDongLs(x) && (!nhomVp || (x.loai === 'vi-pham' && (x.categories ?? [x.category]).includes(nhomVp))));
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
   const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
-  const NUT_LS = `appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:decoration-current focus-visible:decoration-current max-sm:min-h-11 ${MO_LAN}`;
+  const NUT_LS = `min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:decoration-current focus-visible:decoration-current max-sm:min-h-11 ${MO_LAN}`;
   const nutVp = (id: number, chu: ReactNode) => (
     <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === id}
       onClick={(e) => { const v = vpTheoId.get(id); if (v) moVp(v, e.currentTarget); }}>{chu}</button>
@@ -243,7 +243,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').map((x): DongLs31 => {
     const lan = x.baoPh?.trangThai === 'xong' ? x.baoPh.lan : null, xl = daXuLyTinhHinh(x, homNay);
     return { key: `th${x.id}`, ngay: x.taoLuc.slice(0, 10), daXuLy: nguoiTh(x), baoPh: lan ? { ngay: lan.ngay } : null,
-      viPham: <span className="grid gap-1"><NoiDungTinhHinh chu={x.noiDung} />{lan ? lan.noiDung && <span className="text-[13px] text-dim">{lan.noiDung}</span> : xl.gv ?? xl.tvv}</span> };
+      viPham: <span className="grid justify-items-start gap-1"><NoiDungTinhHinh chu={x.noiDung} />{lan ? lan.noiDung && <span className="text-[13px] text-dim">{lan.noiDung}</span> : xl.gv ?? xl.tvv}</span> };
   }).sort((a, b) => b.ngay.localeCompare(a.ngay));
 
   /* ---------------- Cấp bậc (v31 b1 `.the-bac`) ---------------- */
@@ -311,7 +311,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
                 );
               })}
             </ol>
-            {d.canRecord && <button type="button" className="btn btn-primary w-full justify-center max-sm:h-11" onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
+            {d.canRecord && <button type="button" className={`btn w-full justify-center max-sm:h-11 ${d.coTheHoi ? '' : 'btn-primary'}`} onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
           </div>
         </section>
 

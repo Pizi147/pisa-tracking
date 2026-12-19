@@ -346,7 +346,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     const x = lsDaNap(sid).sort((a, b) => b.ngay.localeCompare(a.ngay))[0];
     if (!x) return null;
     if (x.loai === 'vi-pham') return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${x.chiNhac ? `${t('Nhắc nhở')}: ` : ''}${x.nhom || x.viPham}`, kq: ketQuaVp(x) };
-    return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.nhom || v.ten) : x.tenViPham)}`,
+    return { gan: [ngayNgan(x.ngay).slice(0, 5), gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.nhom || v.ten) : x.tenViPham)].filter(Boolean).join(' · '),
       kq: x.status === 'thu_hoi' ? <span className="text-faint line-through">{t('Đã thu hồi')}</span> : `${tenBac(x.nhan)} · ${ngayNgan(x.ngay).slice(0, 5)}` };
   };
 
@@ -444,7 +444,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const coLuot = new Set([...d.tinhHinh.map((x) => x.studentId), ...sosRows.map((r) => r.studentId)]);
   const chuaCoLuot = d.emLop.filter((e) => !coLuot.has(e.studentId) && hienTh(e.studentId));
   const thDangMo = d.tinhHinh.filter((x) => x.trangThai === 'mo');
-  const soThMo = soHv([...thDangMo.map((x) => x.studentId), ...d.emSosMo], [...thDangMo.map((x) => x.han), ...la(dongTh).map((x) => x.due)]);
+  const soThMo = soHv([...thDangMo.map((x) => x.studentId), ...d.sosMo.map((x) => x.hv)], toms.filter((x) => x.loai !== 'vi_pham').map((x) => x.dangO?.han));
   const lopRongTh = !d.tinhHinh.length && coord.data !== null && !sosRows.length;
 
   /* ---------------- Thanh: lọc (chỉ khi người xem có việc ở tab — U5) · Tìm HV · nút theo vai ---------------- */

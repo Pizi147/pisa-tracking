@@ -257,7 +257,7 @@ export type BangYThucLop = {
   emLop: { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number }[];
   catLs: boolean;
   /** TINH-HINH: tình hình học tập các em (mới nhất trước) · nút Báo tình hình (GV / QL) · Hỏi tình hình (TVV / QL). */
-  tinhHinh: TinhHinhView[]; /** PR-D: HV còn lượt SOS chưa xong (số trên tab con). */ emSosMo: number[]; coTheBao: boolean; coTheHoi: boolean;
+  tinhHinh: TinhHinhView[]; /** PR-D: lượt SOS chưa xong (số + màu trên tab con). */ sosMo: { hv: number; luot: number }[]; coTheBao: boolean; coTheHoi: boolean;
 };
 
 /** Làm mới mọi dữ liệu Ý thức sau một thao tác ghi (tab lớp, tab HV, việc, hộp, số liệu). */

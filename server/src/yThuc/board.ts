@@ -109,7 +109,7 @@ export type BangYThucLop = {
   emLop: EmLop[];
   catLs: boolean;
   /** TINH-HINH: tình hình học tập hai chiều GV ↔ TVV của các em đang học (mới nhất trước) — một câu. */
-  tinhHinh: TinhHinhView[]; /** PR-D: HV còn lượt SOS chưa xong. */ emSosMo: number[];
+  tinhHinh: TinhHinhView[]; /** PR-D: lượt SOS chưa xong của HV lớp. */ sosMo: { hv: number; luot: number }[];
   /** TINH-HINH: nút "Báo tình hình" (GV dạy lớp / QL — quyền ghi vi phạm) · "Hỏi tình hình" (TVV / QL). Máy chủ kiểm lại từng em. */
   coTheBao: boolean; coTheHoi: boolean;
 };
@@ -330,8 +330,8 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     catLs: dong.length > dongGui.length,
     tinhHinh,
     /* PR-D: số HV trên tab "Tình hình học tập" (lượt SOS chỉ tải khi mở tab) — còn việc phối hợp chờ làm = lượt chưa xong (`coordinationSummary`). */
-    emSosMo: ids.length ? (db().prepare(`SELECT DISTINCT x.student_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
-        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { id: number }[]).map((r) => r.id) : [],
+    sosMo: ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
+        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : [],
     coTheBao: can(boVaiCx(p), PERMISSIONS.VIOLATION_RECORD, { classId }),   // A3-06: CX hỏi như TVV (N52), không mẫu GV báo
     coTheHoi: p.roleKeys.some((k) => VAI_PHIA_TVV.has(k)) || coTheDuyet,   // N52: CX hỏi tình hình như TVV
   };
