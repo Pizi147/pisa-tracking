@@ -1097,7 +1097,7 @@ export function HoTroHocVienTab() {
   const nhomXem = tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }));
   const doiNhom = (k: string) => boChuRoi(() => {
     const next = new URLSearchParams(params); next.set('nhom', k); next.delete('loai'); next.delete('the');
-    if (next.get('loc') === 'khan') next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp
+    if (['khan', 'da-giao'].includes(next.get('loc') ?? '')) next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp, Đã giao
     boViecLac(next, (x) => trongTabK(x, k));
     setParams(next, { replace: true });
   });

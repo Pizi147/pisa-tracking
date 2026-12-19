@@ -6,7 +6,7 @@ Nguồn: `plan-pr82-viec-da-giao-them-bat-ki-ai.md`. Luật: N287, N58, N59, N22
 
 | Chỗ | TRƯỚC | SAU | Phép kiểm |
 |---|---|---|---|
-| Đang theo dõi | Không biết việc nào mình đã giao | Chip "Đã giao · n" lọc việc mình giao; số = số dòng đang mở | N287-12, 24, 25 |
+| Đang theo dõi | Không biết việc nào mình đã giao | Chip "Đã giao · n" lọc việc mình giao; số = số dòng đang mở; F5, Quay lại giữ chip, đổi nhóm thì bỏ | N287-12, 24, 25 |
 | Người giao | Giao xong có khi không còn thấy việc | Luôn tự theo dõi; Hoàn tác đổi người thì gỡ | N287-8, 24 |
 | Ô chọn người (Phụ trách, Theo dõi, "@") | Chỉ người cùng chi nhánh, đúng vai | Mọi tài khoản đang hoạt động; người liên quan, rồi cùng chi nhánh, rồi chi nhánh khác | N287-7, 11 |
 | Giao việc cho người chi nhánh / vai khác | Báo lỗi | Được, mọi loại việc; người nhận thấy ở Công việc và mở được panel | N287-1, 5, 8, 16, 26, 28 |
@@ -16,7 +16,7 @@ Nguồn: `plan-pr82-viec-da-giao-them-bat-ki-ai.md`. Luật: N287, N58, N59, N22
 | Chốt lộ trình giao cho người không có quyền chốt | Không giao được | Nhận và mở được, không có nút chốt, panel nói ai chốt | N287-13 |
 | Head tutor | Không có Công việc | Có mục Công việc (việc được giao, Đang theo dõi); trang đầu vẫn Tutor; không có khối Lớp của tôi | N287-14 |
 | Bổ sung hồ sơ, Bàn giao môn giao cho người chi nhánh khác | "Không có quyền" / không ghi được | Mở đúng phần được giao và làm được | N287-36, 38 |
-| Xếp lịch MT giao cho người không có quyền xếp | Không giao được | Nhận được; panel ghi "Head xếp lịch MT" | bấm thử |
+| Xếp lịch MT giao cho người không có quyền xếp | Không giao được | Nhận được; panel ghi "Chỉ Head / Quản trị / BPXL xếp lịch MT." | bấm thử |
 | Làm xong việc được giao | Người làm không mở lại được | Vẫn mở xem, đủ người giao, người nhận, giờ xong | N287-33, 34, 37 |
 | Nút "?" | — | Thêm dòng "Đã giao" | prHd |
 | Mọi thao tác cũ | — | GIỮ: giao, đổi người, theo dõi, hạn, khẩn, bình luận, + Việc con, Hoàn tác, xong, mở lại | bấm thử |

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -67,7 +68,9 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   const moiTuyen = (data?.tuyen ?? []).map(tuDongTuyen);
   const gom = new Set((data?.tuyen ?? []).flatMap((x) => x.viec));
   /* N287 ①: chip "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
-  const [chiGiao, setChiGiao] = useState(false);
+  const [params, setParams] = useSearchParams();   // ở địa chỉ như "Khẩn cấp" (`loc=`): F5, Quay lại giữ nguyên
+  const chiGiao = params.get('loc') === 'da-giao';
+  const doiGiao = () => { const next = new URLSearchParams(params); if (chiGiao) next.delete('loc'); else next.set('loc', 'da-giao'); setParams(next, { replace: true }); };
   const giaoKhoa = new Set((data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong]).filter((x) => x.toiGiao).map(khoaTd));
   const laGiao = (d: DongTd) => (d.tuyen ? !!d.tuyen.toiGiao || d.tuyen.viec.some((k) => giaoKhoa.has(k)) : !!d.toiGiao);
   const giu = (d: DongTd) => !chiGiao || laGiao(d);
@@ -93,7 +96,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   const xongTuyen = tuyen.filter((x) => x.trangThai === 'xong');
   const xong = [...xongTuyen, ...nhom.flatMap((g) => g.vuaXong)];
   const elGiao = (giaoKhoa.size > 0 || chiGiao) && (
-    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={() => setChiGiao(!chiGiao)}>{t('Đã giao')}{soGiao > 0 && <b className="tabular-nums">{soGiao}</b>}</button></div>
+    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={doiGiao}>{t('Đã giao')}{soGiao > 0 && <b className="tabular-nums">{soGiao}</b>}</button></div>
   );
   if (!nhom.some((g) => g.mo.length) && !nhomTuyen.length && !xong.length) {
     if (chiGiao) return <div>{elGiao}<p className="text-sm text-dim" role="status">{t('Chưa có việc nào bạn giao')}</p></div>;

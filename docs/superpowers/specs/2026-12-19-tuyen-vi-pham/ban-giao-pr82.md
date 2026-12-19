@@ -76,7 +76,7 @@ Agent Opus 5.5 khác bấm 44 mốc (Head, GĐCN, GV, TVV, Lead TVV, BPXL, CX, A
 | Meeting đã xong: khối lỗi, mất tên việc | Mở lại đủ tên việc, HV, lớp | N287-37 |
 | Ghi kết quả họp mở bằng link ra trang trống | Mở được; khoá lạ thì báo "Không tìm thấy việc." | bấm thử |
 
-Tự bấm thêm: Phối hợp SOS, Bàn giao, Bước tiếp, Trao đổi với PH, Thi thật, Meeting, Nhận thông tin, Vi phạm bị trả lại, Hỏi tình hình, Xếp lịch MT. Xếp lịch MT giao cho người không có quyền xếp: panel ghi "Head xếp lịch MT" thay hộp lỗi.
+Tự bấm thêm: Phối hợp SOS, Bàn giao, Bước tiếp, Trao đổi với PH, Thi thật, Meeting, Nhận thông tin, Vi phạm bị trả lại, Hỏi tình hình, Xếp lịch MT. Xếp lịch MT giao cho người không có quyền xếp: panel ghi "Chỉ Head / Quản trị / BPXL xếp lịch MT." thay hộp lỗi.
 
 Để nguyên (có chủ ý):
 - Hai yêu cầu chạy nền bị từ chối với người chi nhánh khác, màn không hiện lỗi: tuyến Chuyển lớp của Bàn giao môn, khối Meeting của Trao đổi với PH. Không mở thêm quyền xem.
@@ -89,7 +89,12 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 ## Gộp main
 - 20/12: đã gộp `origin/main` a6e28dea7. `baoPhTvv.ts` `noiDungCacEm` lấy bản PR-75 (theo HV + loại), giữ bộ lọc `thayNoiDung` của PR-82.
 - Thử gộp khô 20/12: `origin/main` (0d157c27c) không xung đột; PR-75 (#3220) xung đột `giaoViec.ts`, `baoPhTvv.ts`; PR-78 (#3215) thêm `tuyen.ts`, `prGiaoViec.tests.ts`.
-- PTA 20/12: check đầy đủ và mở PR sau khi PR-75 merge (PTA nhắn). Sẵn sàng check thì nhắn PTA một dòng kèm sha. PR-78 đã merge thì gộp luôn; chưa merge thì hỏi PTA thứ tự. PR-84 (N291) có thể chung `giaoViec.ts`, `mgmttasks.ts`.
+- PTA 20/12 (mới nhất): CHỜ PR-78 (#3215) merge rồi gộp, thêm Meeting vi phạm vào N287-17, mới chạy check đầy đủ và mở PR. Nhánh đã đẩy lên GitHub để PTA rà từ 750d6acc4; từ đó chỉ thêm commit, không gộp commit. Thử gộp khô với 18da351cb: 18 tệp chung, xung đột 4 tệp dưới đây.
 - Gộp PR-78, git báo: `giaoViec.ts` hai chỗ (HV đổi chi nhánh: lấy câu UPDATE của PR-78 + `if (doiCn.length)` của PR-82; `viecTheoDoi`: giữ cột `t.nguon` + thêm `mp.student_id`); `tuyen.ts` lấy `buocMeeting` của PR-78; `baoPhTvv.ts` dòng import giữ cả hai; `prGiaoViec.tests.ts` giữ tên phép mới + dòng import `migratePrN282`.
 - Gộp PR-78, git KHÔNG báo: trong `buocMeeting` đổi `theoDoiTayCua(p).has('meeting:…')` thành `theoDoiCon(p, t.cn, 'meeting:…')` (hàm cũ không còn); `docRieng` của meeting dùng `giuBuoc` và bước Meeting phải gán `pt` (người được giao tay), thiếu thì người chi nhánh khác được giao không đọc được.
 - Sau gộp PR-78: thêm Meeting của lần xử lý vi phạm (`xu_ly_id`, không có `phoi_hop_id`) vào N287-17, và kiểm giao → Hoàn tác, theo dõi việc chính, dòng ở Công việc. PR-82 không thêm câu SQL nào JOIN cứng `sos_coordination_actions`.
+
+## Soát giao diện (20/12)
+- impeccable critique (agent độc lập) 28/40, không P0; detect: 0 cảnh báo ở phần PR thêm (4 cảnh báo ở dòng có từ trước). ponytail-review: không có gì cắt.
+- Đã sửa: câu Lịch MT khi không có quyền nói đủ ai xếp được; tiêu đề Chốt lộ trình khi không có quyền có mã lớp; chip "Đã giao" nằm ở địa chỉ (`loc=da-giao`).
+- Chỉ đề xuất, chưa làm: ô chọn người có dòng phụ "không chốt được" / "không xếp được" cho người thiếu quyền ở Chốt lộ trình, Xếp lịch MT; Head tutor chưa có việc thì mở sẵn "Vận hành"; dòng theo dõi lặp tên việc ("In đề… / Đang ở In đề…"); ô Ngày sinh ở Bổ sung hồ sơ chưa có chữ "Thiếu"; chip đang bật nhạt hơn nút "Đang theo dõi".

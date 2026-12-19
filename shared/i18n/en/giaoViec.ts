@@ -129,6 +129,7 @@ export const EN_GIAO_VIEC = {
   'Môn này không có trong bàn giao của học viên.': "This subject is not part of the student's handover.",
   'Về chưa xác nhận — nhận xét giữ nguyên; việc GVBM không mở lại': 'Back to unconfirmed — the comment is kept; subject-teacher tasks are not reopened',
   'Đã dừng (cũ)': 'Stopped (old)',
+  'Chỉ Head / Quản trị / BPXL xếp lịch MT.': 'Only Heads, system admins and Schedulers can schedule MTs.',
   'Không còn ô nào bạn cần điền.': 'Nothing left for you to fill in.',
   'Người theo dõi không bấm Hoàn thành — nhờ người phụ trách.': 'Followers cannot complete the task — ask the assignee.',
 } as const;
