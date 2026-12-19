@@ -21,7 +21,7 @@ Opus 5.5 · high (B: Sonnet 5.5 · high). Bấm thử mức ① ĐỦ. Không mi
 
 **④ Một sự việc một tin**
 - Tự chốt: `chotDeXuatYThuc` đã gửi tin "Head đã duyệt / hết hạn", rồi `chotYeuCau` (`yeuCau.ts:166`) gửi thêm "Tự đóng" → bỏ tin thứ hai cho `y_thuc` **tự chốt**; thẻ đóng vì không còn chờ (cũng `tu_dong`) giữ như cũ, phân biệt bằng lý do đóng.
-- Duyệt → Hoàn tác: `huyQuyetDinh` (`yeuCau.ts` ~848–908) đổi khoá tin cũ rồi gửi "Head huỷ quyết định" → xoá tin kết quả chưa đọc, không gửi thêm (phạm vi: câu hỏi 1).
+- Duyệt → Hoàn tác: `huyQuyetDinh` (`yeuCau.ts` ~848–908) đổi khoá tin cũ rồi gửi "Head huỷ quyết định" → xoá tin kết quả chưa đọc, không gửi thêm (đã đọc thì gửi một tin — chốt 1).
 - Kiểm: tự chốt = 1 tin; duyệt → Hoàn tác = 0 tin còn lại; duyệt lại = 1 tin.
 
 **⑤ Lý do từ chối trong panel GVCN**
@@ -50,7 +50,9 @@ Opus 5.5 · high (B: Sonnet 5.5 · high). Bấm thử mức ① ĐỦ. Không mi
 Gộp main → `npm ci` → chép `mig.sqlite`, đo số câu `/my-work` TVV + Head → ④ → ⑦ → ② → ③ → ⑥ → ⑤ → đo lại → bấm 8 vai → agent `nguoi-dung-bam-thu` → xin lượt check → PR. (④ ⑦ trước vì ② dùng chung cách gỡ tin.)
 **Tốc độ + compute:** chuông chỉ ghi lúc gửi / quyết, không thêm câu lúc đọc; ③ ⑤ ⑥ nằm trong câu sẵn có; đích: số câu `/my-work` không tăng.
 
-## Hỏi PTA (không trả lời thì làm theo khuyến nghị)
-1. ④ "Huỷ quyết định" bấm MUỘN, GVCN đã đọc tin duyệt: có báo không? → Khuyến nghị: tin chưa đọc thì gỡ im lặng; đã đọc thì gửi một tin, nếu không GVCN tưởng vẫn được duyệt.
-2. ② Đề nghị sửa cấp bậc (`sua_khai_bac`) cũng chờ Head: có chuông luôn không? → Khuyến nghị: không, N279 chỉ nói đề xuất xử lý.
-3. ③ áp cho mọi việc Trao đổi với PH (kể cả Test, Chuyển lớp, SOS) hay chỉ vi phạm? → Khuyến nghị: mọi việc, vì luật viết chung; bước con SOS giữ N258.
+## PTA đã chốt (20/12)
+1. ④ "Huỷ quyết định": tin chưa đọc → gỡ im lặng; đã đọc → gửi một tin.
+2. ② Đề nghị sửa cấp bậc (`sua_khai_bac`): không gửi chuông.
+3. ③ áp cho MỌI việc Trao đổi với PH; bước con SOS giữ N258 (không tự thêm ai).
+4. N292: không bao giờ ghi "còn n ngày" → đụng `DemNguocYThuc` / `HopChoDuyet` thì không thêm chữ đó; gỡ chỗ cũ là việc của PR-85.
+5. Bắt đầu khi PTA nhắn "PR-76 bắt đầu" (PR-75 + PR-82 đã merge); PR-78 đã vào thì gộp luôn, tin cho CX chỉ một nơi gửi.
