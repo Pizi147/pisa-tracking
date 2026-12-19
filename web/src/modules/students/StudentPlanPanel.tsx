@@ -78,7 +78,9 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
   return (
     <KhungPanel tieuDe={t('Lịch MT')} hocVien={studentName} rong="rong" onDong={hopMo ? () => { /* Esc đóng hộp xếp lịch trước */ } : onClose}
       chan={{ huy: { nhan: t('Đóng'), onClick: onClose, disabled: busy } }}>
-      {cycle.error ? <ErrorState message={cycle.error.message} hint={cycle.error.hint} status={cycle.error.status} onRetry={cycle.reload} />
+      {/* N287: việc Xếp lịch MT giao cho người không xem được lộ trình — nói ai xếp, không hộp lỗi (như Chốt lộ trình). */}
+      {cycle.error?.status === 403 ? <p className="pt-3 text-sm text-dim" role="status">{t('Head xếp lịch MT')}</p>
+        : cycle.error ? <ErrorState message={cycle.error.message} hint={cycle.error.hint} status={cycle.error.status} onRetry={cycle.reload} />
         : cycle.loading ? <div className="pt-3"><Skeleton rows={6} /></div> : (
         <div className="space-y-4 pt-3">
           {ratio ? (
