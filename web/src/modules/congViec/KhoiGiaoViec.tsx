@@ -111,7 +111,7 @@ export const thaoTacChung: ThaoTacKhoi = {
   hoanThanh: (g, xong, nhanh) => hoanThanhGv(g, xong, nhanh ? { nhanh } : {}),
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
-export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true } = {}): Promise<KhoiGv> {
+export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true; /** Hoàn tác Mở lại: ngày báo cũ (vắng = hôm nay). */ ngay?: string } = {}): Promise<KhoiGv> {
   const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo' | 'daCo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
   /* Mở lại: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
   return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }), ...(d.daCo && { daCo: true as const }) };

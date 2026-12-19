@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -211,14 +211,16 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   }, nhieu ? { tich, tong: nds.length } : null);
   /* N280 ④ (chủ SP 19/12, XM-3): bỏ ô chọn "Kết quả · Đã báo PH" — xong = ô Hoàn thành; lần ghi vẫn là "Đã báo PH" (`viec_bao_ph_lan`). */
   const kq: KetQuaBaoPh = 'da_bao';
-  const [ngay, setNgay] = useNhap('ngay', hn);
-  const [ghiChu, setGhiChu] = useNhap('ghi-chu', '');
+  /* PR-75: `null` = chưa gõ → ô hiện lần báo cuối (việc đã xong / mở lại vẫn đủ Ngày · Nội dung — K8), chưa báo lần nào thì hôm nay · trống. */
+  const [ngayGo, setNgay] = useNhap<string | null>('ngay', null);
+  const [chuGo, setGhiChu] = useNhap<string | null>('ghi-chu', null);
   /* N244: ảnh Nội dung gắn vào VIỆC Báo PH (`gv_bao_ph`), không vào từng lần ghi — tải ngay (không mất khi lỗi lưu); tự tải ảnh đã có khi mở form. */
   const anh = useAnhO({ ownerType: 'gv_bao_ph', ownerId: v?.id ?? null, khoi: 'noi_dung', tenO: t('Nội dung') });
   const xoaNhap = useXoaNhap();
   const [tt, setTt] = useState<TtLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
-  const [daLuu, setDaLuu] = useState<{ luc: string } | null>(null);
+  const [daLuu, setDaLuu] = useState<{ luc: string; ngay: string; ghiChu: string } | null>(null);
+  useEffect(() => { if (v?.trangThai === 'mo') setDaLuu(null); }, [v?.trangThai]);   // mở lại (✓ · Hoàn tác · nơi khác) → chân thôi ghi "Đã lưu · Việc xong"
   const [bo, setBo] = useState(false);
   const [dangKp, setDangKp] = useState(false);
   /* TL-2: dải "✓ Đã trả lại / Đã rút" + Hoàn tác 60 giây (T3a, T3c) · hộp "Trả lại cả lần xử lý" (T2b). */
@@ -270,30 +272,44 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
 
   /* CV-2 (N100, N113): việc có nút trạng thái (`hoanThanh` máy chủ) — Kết quả / ghi chú + Đang làm ⇄ Hoàn thành ở khối đầu thay form Kết quả · Ngày · Nội dung cũ. */
   const moi = !!gv.g?.hoanThanh && !laMeeting;
-  const sua = !daLuu && v.coTheGhi && !moi;
-  const daGo = sua && (!!ghiChu.trim() || ngay !== hn);
+  const sua = !!gv.g && v.coTheGhi && !moi;   // khối giao việc chưa có (đang tải / lỗi) → không form: ô Hoàn thành nằm trong khối đó
+  const goc = daLuu ?? lanBao;
+  const ngay = ngayGo ?? goc?.ngay ?? hn, ghiChu = chuGo ?? goc?.ghiChu ?? '';
+  const daGo = sua && (ghiChu.trim() !== (goc?.ghiChu ?? '').trim() || ngay !== (goc?.ngay ?? hn));
   /* Y-THUC-V2 (chủ SP 11/11): một ô Nội dung cho mọi kết quả, bắt buộc (máy chủ cũng kiểm). */
   const loiO = [
     ...(!ghiChu.trim() ? [{ khoa: 'noi-dung', nhan: t('Nội dung'), lyDo: t('Ghi đã báo PH gì, PH nói gì') }] : []),
   ];
+  /** Việc đang mở = Hoàn thành (đúng các nội dung đang tích); việc đã xong = lưu bản sửa của lần báo (việc vẫn xong, mọi nội dung báo cùng lần). */
   const luu = async (): Promise<boolean> => {
     lf.bam();
-    if (loiO.length) return false;
+    const thieuTich = !xong && nhieu && !tich.length;
+    if (thieuTich) setBaoThieu(true);
+    if (thieuTich || loiO.length) return false;
+    const ids = xong ? daBaoNd?.ds.map((x) => x.id) ?? [v.id] : nhieu ? tich : [v.id];
     setTt('dang'); setLoi(null);
     try {
-      const nd = JSON.stringify([kq, ngay || hn, ghiChu.trim()]);
+      const nd = JSON.stringify([ids, kq, ngay || hn, ghiChu.trim()]);
       if (khoa.current?.nd !== nd) khoa.current = { nd, k: crypto.randomUUID() };
-      await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.id], ketQua: kq, ngay: ngay || hn, ghiChu: ghiChu.trim() || null, khoa: khoa.current.k, xuLyLuc: v.xuLyLuc ?? undefined });
+      await api.post('/y-thuc/bao-ph/ghi', { viecIds: ids, ketQua: kq, ngay: ngay || hn, ghiChu: ghiChu.trim() || null, khoa: khoa.current.k, xuLyLuc: v.xuLyLuc ?? undefined });
       khoa.current = null;
-      xoaNhap(); setTt(null);
-      setDaLuu({ luc: gioVnNay() });
+      const traNhap = xoaNhap(); setTt(null); lf.datLai(); setBaoThieu(false);
+      setNgay((x) => (x === ngayGo ? null : x)); setGhiChu((x) => (x === chuGo ? null : x));   // gõ tiếp trong lúc gửi thì giữ
+      const g0 = gv.g;
+      if (ids.includes(v.id)) {
+        setDaLuu({ luc: gioVnNay(), ngay: ngay || hn, ghiChu: ghiChu.trim() });
+        if (g0?.hoanThanh) gv.dat({ ...g0, mo: false, hoanThanh: { ...g0.hoanThanh, xong: true } });   // ô đầu ✓ ngay, không chờ GET
+      }
+      if (xong) setDaBaoNd(null); else ganDaBao(true, ngay || hn);
       for (const k of KHOA_BAO_PH) invalidate(k);
       reload(); gv.reload(); onDaLam();
-      /* K5: Hoàn thành có Hoàn tác — cùng đường Mở lại của ô Hoàn thành (`hoanThanhGv`, nhanh: không chuông "mở lại"). */
-      const g0 = gv.g;
-      if (g0) toast.hoanTac(`${t('Hoàn thành')} · ${laMeeting ? t('Meeting CX/GĐCN') : t('Trao đổi với PH')}`, () => {
-        hoanThanhGv(g0, false, { nhanh: true }).then(() => { setDaLuu(null); for (const k of KHOA_BAO_PH) invalidate(k); reload(); gv.reload(); onDaLam(); },
-          (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+      /* K5: Hoàn thành có Hoàn tác — cùng đường Mở lại của ô Hoàn thành (`hoanThanhGv`, nhanh: không chuông "mở lại"), đúng các nội dung vừa báo, trả lại chữ đã gõ. */
+      const c = chiaTich(v.id, ids);
+      if (g0 && !xong) toast.hoanTac([t('Hoàn thành'), laMeeting ? t('Meeting CX/GĐCN') : t('Trao đổi với PH'), nhieu ? t('{n} nội dung', { n: ids.length }) : null].filter(Boolean).join(' · '), () => {
+        hoanThanhGv({ ...g0, id: c.id }, false, { nhanh: true, ...(c.khac.length && { cung: c.khac }) }).then(() => {
+          traNhap(); setNgay(ngayGo); setGhiChu(chuGo); setDaLuu(null); setDaBaoNd(null);
+          for (const k of KHOA_BAO_PH) invalidate(k); reload(); gv.reload(); onDaLam();
+        }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
       }, { key: `ht:bao_ph:${g0.id}` });
       return true;
     } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
@@ -303,30 +319,26 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     try { await khoiPhucBaoPh(v.id); toast.push('ok', t('Đã khôi phục')); reload(); onDaLam(); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDangKp(false); }
   };
-  const suaLai = () => setDaLuu(null);
   /* PR-75: Meeting chưa xong → "Việc tiếp ›" là nút phụ (như việc khác, `haNutPhu`) — nút chính ở chân không được là nút rời việc chưa ghi. */
-  const nutTiep = onTiep && <button type="button" className={`btn ${!laLo && sua ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
+  const nutTiep = onTiep && <button type="button" className={`btn ${!laLo && sua && !xong ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
+  const chuDaLuu = daLuu && <span role="status" className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {gio} · Việc xong', { gio: daLuu.luc })}</span>;
   /* Chân chỉ vẽ khi có gì để hiện (việc còn mở, không Việc tiếp → không dải trống). */
   const chan = laLo ? emLo && !eLo.xong && emLo.coThe ? undefined : {
     huy: null, trai: !emLo ? null : eLo.xong ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo PH')}</span>
       : emLo.coThe ? null : <span className="text-dim">{chiXemAi(gv.g)}</span>,
     chinh: eLo.xong && nutTiep ? nutTiep : undefined,
-  } : moi ? nutTiep ? { huy: null, chinh: nutTiep } : undefined : daLuu ? {
-    huy: null,
-    trai: <span role="status" className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {gio} · Việc xong', { gio: daLuu.luc })}</span>,
-    phu: v.coTheGhi ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={suaLai}>{t('Sửa')}</button>
-      : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
-    chinh: nutTiep || <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
-  } : sua ? {
+  } : moi ? nutTiep ? { huy: null, chinh: nutTiep } : undefined : sua ? {
     huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),
-    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : null,
+    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : chuDaLuu,
     /* N280 ④ (XM-3): xong CHỈ ở ô Hoàn thành — chân như việc khác: Đóng (đường ✕: gõ dở thì hỏi bỏ chữ) · Thử lại khi lỗi · Việc kế khi không có chữ chưa lưu. */
     phu: <NutDongPanel busy={tt === 'dang'} />,
     chinh: tt === 'loi'
       ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()}>{t('Thử lại')}</button>
+      /* Việc đã xong: sửa Ngày / Nội dung thì lưu ở chân — ô Hoàn thành vẫn ✓. */
+      : xong && daGo ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luu()}>{t('Lưu')}</button>
       : (!daGo && nutTiep) || undefined,
   } : {
-    huy: null, trai: <span className="text-slate-400">{v.nhanXuLy ?? (v.trangThai === 'xong' ? t('Việc đã xong · lịch sử giữ khi thu hồi') : v.trangThai === 'bo' ? t('Đã bỏ') : null)}</span>,
+    huy: null, trai: chuDaLuu ?? <span className="text-slate-400">{v.nhanXuLy ?? (v.trangThai === 'xong' ? t('Việc đã xong · lịch sử giữ khi thu hồi') : v.trangThai === 'bo' ? t('Đã bỏ') : null)}</span>,
     phu: v.khoiPhucDuoc ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={dangKp} onClick={() => void khoiPhuc()}>{t('Khôi phục')}</button> : null,
     chinh: <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
   };
@@ -372,12 +384,13 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     </p>
   ) : null;
   /* N223: khối Nội dung — panel lô-lẻ (Xong) và panel việc kiểu mới (Đang làm ⇄ Hoàn thành) dùng chung; ô tích chỉ khi bấm Xong được. */
-  const coTheXong = laLo ? !!emLo?.coThe && !eLo.xong : moi && !!gv.g?.hoanThanh?.coThe && !gv.g.hoanThanh.xong;
+  const coTheXong = laLo ? !!emLo?.coThe && !eLo.xong : laMeeting ? sua && !xong : moi && !!gv.g?.hoanThanh?.coThe && !gv.g.hoanThanh.xong;
   const khoiNd = nhieu || (daBaoNd && v.trangThai === 'xong') ? (
     <KhoiNoiDung ds={nhieu ? nds : daBaoNd!.ds} khongTich={khongTich} tich={nhieu && coTheXong} daBao={nhieu ? null : daBaoNd!.ngay}
       onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} onTuyen={setXemNd} />
   ) : null;
-  const khoi = gv.g && (laLo
+  /* PR-75: khối này giữ ô Hoàn thành — tải lỗi thì nói lỗi + Thử lại, không để form trơ không nút lưu. */
+  const khoi = !gv.g ? (gv.error ? <ErrorState message={gv.error.message} hint={gv.error.hint} status={gv.error.status} onRetry={gv.reload} /> : <Skeleton rows={3} />) : (laLo
     ? <>
       <KhoiGiaoViec tenHv={it.studentName} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} anChu noiChinh
         oHt={emLo ? <DauEmBaoPh e={eLo} ten={it.studentName} coThe={emLo.coThe} bo={emLo.trangThai === 'bo'} nhan onChan={() => { setBaoThieu(true); oKq.current?.focus(); }} /> : null} />
@@ -386,16 +399,21 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
         noiDung={khoiNd ?? undefined} /> : <Skeleton rows={3} />}
     </>
     : <KhoiGiaoViec tenHv={it.studentName} moTaMacDinh={moTaMd} sauMoTa={phGon} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} gon={laMeeting} anTheoDoi={laMeeting}
-      oHt={sua ? <button type="button" className="nut-ht" aria-pressed={false} aria-disabled={tt === 'dang' || undefined} title={t('Bấm khi xong việc')}
-        onClick={() => void luu()}><i aria-hidden className="vong" />{t('Hoàn thành')}</button> : undefined}
+      /* Việc đã xong → nút chung của khối (✓ · bấm để mở lại), không ô ○ này. */
+      oHt={sua && !xong ? <>
+        <button type="button" className="nut-ht" aria-pressed={false} aria-disabled={tt === 'dang' || undefined} title={t('Bấm khi xong việc')}
+          onClick={() => void luu()}><i aria-hidden className="vong" />{phanTich && tich.length ? t('Hoàn thành · {n} nội dung', { n: phanTich }) : t('Hoàn thành')}</button>
+        {baoThieu && nhieu && !tich.length && <span role="alert" className="kgv-con chan">{t('Tích nội dung đã báo')}</span>}
+      </> : undefined}
       sauDau={khoiNd} chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? t('Tích nội dung đã báo') : null}
-      thaoTac={laMeeting ? undefined : { ...thaoTacChung, hoanThanh: async (g, xong, nhanh) => {
+      thaoTac={{ ...thaoTacChung, hoanThanh: async (g, xong, nhanh) => {
         /* N223: nội dung đã tích; Hoàn tác / Mở lại: đúng các nội dung vừa báo (đã rời danh sách nội dung). Bỏ tích nội dung đầu → gọi nội dung tích đầu, Kết quả lấy từ việc này. */
-        const ds = xong ? tich : htDaGui.current;
+        /* Hoàn tác trên toast (`nhanh`) = đúng lần vừa bấm; Mở lại (cả khi mở từ Lưu trữ) = mọi nội dung báo cùng lần. */
+        const ds = nhanh ? htDaGui.current : xong ? tich : daBaoNd?.ds.map((x) => x.id) ?? [];
         const c = chiaTich(g.id, ds);
-        const r = c.id === g.id ? await hoanThanhGv(g, xong, { ...(c.khac.length && { cung: c.khac }), ...(nhanh && { nhanh }) })   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
+        const r = c.id === g.id ? await hoanThanhGv(g, xong, { ...(c.khac.length && { cung: c.khac }), ...(nhanh && { nhanh, ...(xong && lanBao && { ngay: lanBao.ngay }) }) })   // danh sách: T8 tải lại khi đóng panel (`lamMoiGiaoViec` sau Hoàn thành)
           : (await api.post(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong, ...(xong && { ngay: hn }), ...(c.khac.length && { cung: c.khac }), ketQuaTu: c.ketQuaTu, ...(nhanh && { nhanh }) }), g);
-        htDaGui.current = xong ? ds : [];
+        htDaGui.current = ds; if (!xong) setDaLuu(null);
         if (!r.daCo) ganDaBao(xong && c.id === g.id);
         if (ds.length) { for (const k of KHOA_BAO_PH) invalidate(k); reload(); }
         return r;
@@ -521,7 +539,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   );
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quayLai={quayLai}
-      quyChe={sua ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(false, v.han ? ngayHan(v.han) : null)) : null}>
+      quyChe={sua && !xong ? (v.choGvSua && v.trangThai === 'mo' ? { chu: t('Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày') } : quyCheBaoPhTvv(false, v.han ? ngayHan(v.han) : null)) : null}>
       {than}
     </KhungPanel>
   );

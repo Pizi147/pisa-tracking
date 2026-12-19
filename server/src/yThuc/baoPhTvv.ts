@@ -771,6 +771,7 @@ function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: Ret
 export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: unknown; ngay?: unknown; ghiChu?: unknown; khoa?: unknown; xuLyLuc?: unknown }, o: { traVe?: boolean } = {}): { ok: true; viec: ViecBaoPhView[] } {
   const ids = [...new Set((Array.isArray(v.viecIds) ? v.viecIds : [v.viecIds]).map(Number))];
   if (!ids.length || ids.length > 50 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Chọn việc Trao đổi với PH cần ghi.');
+  chanKhacLoai(ids);   // N280 ②: mọi đường ghi nhiều nội dung (ô Hoàn thành chung · form Meeting)
   const ketQua = String(v.ketQua ?? '') as KetQuaBaoPh;
   if (!(KET_QUA_BAO_PH as readonly string[]).includes(ketQua)) throw badRequest('Chọn kết quả: Đã báo PH.');
   /* CV-M2 (N100, PTA 01/12): bỏ kết quả "Chưa liên hệ được · lần n" — chưa liên hệ được thì ghi vào Kết quả, việc vẫn mở; xong bấm Hoàn thành. Dữ liệu cũ giữ (đọc như ghi chú). */

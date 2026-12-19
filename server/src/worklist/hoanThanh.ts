@@ -10,7 +10,7 @@ import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
-import { chanKhacLoai, ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
+import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
@@ -64,7 +64,6 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     if (loai === 'bao_ph') {
       /* Rà PTA #2914 (4): chỉ việc cùng báo còn ĐANG MỞ — việc đã chuyển "bỏ" trong lúc panel mở không bị ghi (ghiKetQuaBaoPh sẽ mở lại việc bỏ, RKC-3a). */
       const ids = [id, ...cungV.filter((x) => x.row.trang_thai === 'mo').map((x) => x.id)];
-      chanKhacLoai(ids);   // N280 ②
       ghiKetQuaBaoPh(p, { viecIds: ids, ketQua: 'da_bao', ngay: body.ngay ?? homNay, ghiChu: chu }, { traVe: false });
     }
     else if (loai === 'phoi_hop') { if (!(body.nhanh === true && hoanTacMoTheoCha(p, id))) confirmCoordination(p, id, { performedOn: homNay, note: chu }); }   // PR-68: Hoàn tác Mở lại bước "theo việc chính" → về như cũ

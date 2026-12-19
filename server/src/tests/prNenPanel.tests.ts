@@ -124,7 +124,7 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     /* N280 ④ (XM-3, chủ SP 19/12): Trao đổi với PH không còn "Lưu · việc tiếp ›" (xong chỉ ở ô Hoàn thành) — nút Việc kế không lưu hộ nên CHỈ hiện khi không có chữ chưa lưu. */
     const bp = docSach('web/src/modules/congViec/PanelBaoPhTvv.tsx');
     assert(!/Lưu · việc tiếp/.test(bp) && /\(!daGo && nutTiep\) \|\| undefined/.test(bp), 'Trao đổi với PH: Việc kế chỉ khi không có chữ chưa lưu');
-    assert(/!laLo && sua \? '' : 'btn-primary '/.test(bp) && /setBaoThieu\(true\)/.test(bp), 'PR-75: Meeting chưa xong → Việc tiếp là nút phụ · việc lẻ chỉ báo thiếu Kết quả sau khi bấm Hoàn thành');
+    assert(/!laLo && sua && !xong \? '' : 'btn-primary '/.test(bp) && /setBaoThieu\(true\)/.test(bp), 'PR-75: Meeting chưa xong → Việc tiếp là nút phụ · việc lẻ chỉ báo thiếu Kết quả sau khi bấm Hoàn thành');
   });
 
   check('NEN-PANEL T16 · đổi việc / ✕ khi còn chữ: hộp trong panel (Ở lại nhận focus), không window.confirm; Công việc đi qua boChuRoi', () => {

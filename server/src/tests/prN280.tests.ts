@@ -226,6 +226,52 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(pt(cl) === w && pt(test) === u, `tách ra: ${pt(cl)} ${pt(test)}`);
   }));
 
+  /* ---- PTA rà PR-75: panel Meeting (form Ngày · Nội dung, ô Hoàn thành riêng) ---- */
+  const { ghiKetQuaBaoPh } = await import('../yThuc/baoPhTvv.ts');
+  const haiMeeting = () => {
+    const e = emMot();
+    return { e, tvv: loadPrincipal(nguoiGiuBaoPh(e.id, null)[0]), m1: chenNguon(e.id, { ph: phoiHop('cx_meeting_family') }), m2: chenNguon(e.id, { ph: phoiHop('cx_meeting_student') }) };
+  };
+  const lan = (id: number) => all('SELECT ngay, ghi_chu c FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', id);
+  const BAO = { ketQua: 'da_bao', ghiChu: 'PH và GĐCN đã họp, PH đồng ý học bù' };
+
+  check('Meeting 2 nội dung: Hoàn thành đúng các nội dung đang tích · Hoàn tác mở lại đúng các nội dung đó', thu(() => {
+    const { tvv, m1, m2 } = haiMeeting();
+    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO });
+    assert(tt(m1) === 'xong' && tt(m2) === 'xong' && lan(m1).length === 1 && lan(m2).length === 1, `tích cả hai: ${tt(m1)} ${tt(m2)}`);
+    assert(xemViecBaoPh(tvv, m1).noiDung.map((x: any) => x.id).sort().join() === [m1, m2].sort().join(), 'mở từ Lưu trữ: đọc đủ nội dung báo cùng lần');
+    hoanThanhViec(tvv, 'bao_ph', m1, { xong: false, nhanh: true, cung: [m2] });
+    assert(tt(m1) === 'mo' && tt(m2) === 'mo', `Hoàn tác cả hai: ${tt(m1)} ${tt(m2)}`);
+    ghiKetQuaBaoPh(tvv, { viecIds: [m2], ...BAO });
+    assert(tt(m1) === 'mo' && tt(m2) === 'xong', 'bỏ tích nội dung đầu: chỉ nội dung đang tích xong');
+    hoanThanhViec(tvv, 'bao_ph', m2, { xong: false, nhanh: true });
+    assert(tt(m1) === 'mo' && tt(m2) === 'mo' && lan(m1).length === 1, 'Hoàn tác không đụng nội dung không tích');
+  }));
+
+  check('N280 ②: form Meeting (`/y-thuc/bao-ph/ghi`) gửi nội dung khác loại → 400, không nội dung nào đổi', thu(() => {
+    const { e, tvv, m1 } = haiMeeting();
+    const s = chenNguon(e.id, { ph: phoiHop('talk_family') });
+    assert(/cùng một loại/.test(bi(() => ghiKetQuaBaoPh(tvv, { viecIds: [m1, s], ...BAO }))), 'phải chặn khác loại');
+    assert(tt(m1) === 'mo' && tt(s) === 'mo' && !lan(m1).length && !lan(s).length, 'không ghi gì');
+  }));
+
+  check('K8: Meeting đã xong sửa Ngày / Nội dung → việc VẪN xong, đọc lại ra bản sửa', thu(() => {
+    const { tvv, m1, m2 } = haiMeeting();
+    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO });
+    ghiKetQuaBaoPh(tvv, { viecIds: [m1, m2], ...BAO, ghiChu: 'PH và GĐCN đã họp, PH xin đổi lịch học bù' });
+    const v = xemViecBaoPh(tvv, m1);
+    assert(v.trangThai === 'xong' && tt(m2) === 'xong' && v.coTheGhi && /đổi lịch/.test(v.lan.at(-1)!.ghiChu ?? '') && v.noiDung.length === 2, `sau sửa: ${v.trangThai} ${v.lan.at(-1)?.ghiChu} ${v.noiDung.length}`);
+  }));
+
+  check('Panel Meeting (web): ○ chỉ khi chưa xong · lỗi tải có Thử lại · gửi nội dung đang tích · mở lại xoá "Đã lưu" · Hoàn tác trả nháp', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
+    for (const [ten, r] of Object.entries({
+      'ô ○ chỉ khi chưa xong': /oHt=\{sua && !xong \?/, 'việc xong: nút Lưu ở chân': /xong && daGo \? <button[^]{0,220}t\('Lưu'\)/,
+      'lỗi tải khối giao việc': /!gv\.g \? \(gv\.error \? <ErrorState [^>]*onRetry=\{gv\.reload\}/, 'không form khi chưa có khối': /const sua = !!gv\.g &&/,
+      'gửi đúng id': /viecIds: ids,/, 'mở lại xoá daLuu': /trangThai === 'mo'\) setDaLuu\(null\)/, 'trả nháp': /const traNhap = xoaNhap\(\)[^]*traNhap\(\);/,
+    })) assert(r.test(s), `PanelBaoPhTvv: ${ten}`);
+  });
+
   check('A4 · I1: migrate từ DB đang có trigger bản cũ → thay đúng 3, không đổi người giữ việc đang mở nhiều loại · chạy lại không đổi gì, không ghi nhật ký', thu(() => {
     const { a, b, c, tvv } = dung();
     const u = get(`SELECT id FROM users WHERE status = 'active' AND id != ? ORDER BY id LIMIT 1`, tvv.userId).id;
