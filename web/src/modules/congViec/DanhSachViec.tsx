@@ -483,8 +483,10 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   const v = deadlineView({ kind: LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh', due: it.due, today: homNay });
   const muc = mucHan(it.due, homNay);
   /* CV-1 (N102, N105, mockup v30): Khẩn cấp = nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ = quá hạn). */
-  return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}{muc === 'qua' && <DauQuaHan />}{ngayHan(it.due)}
-    {it.hanRieng && <span className="block text-right text-xs font-medium text-dim">{t('hạn sửa riêng')}</span>}</span>;   /* N234 PR-C (v40-b b1): lớp có hạn sửa riêng */
+  const o = <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}{muc === 'qua' && <DauQuaHan />}{ngayHan(it.due)}</span>;
+  if (!it.hanRieng) return o;
+  /* N234 PR-C (v40-b b1): lớp có hạn sửa riêng — chữ nhỏ DƯỚI ngày, ngày giữ thẳng cột (N281). */
+  return <span className="cvA-hn" style={{ flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>{o}<span className="text-xs font-medium text-dim" style={{ lineHeight: 1 }}>{t('hạn sửa riêng')}</span></span>;
 }
 
 const MuiXo = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-xo"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;

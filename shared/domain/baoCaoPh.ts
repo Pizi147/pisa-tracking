@@ -196,9 +196,12 @@ export type LoaiDotBc = 'thang' | 'progress' | 'final' | 'them';
  * `ma`: 'thang:2026-11' · 'progress:2026-11-16' · 'final:2026-12-07' (thứ Hai tuần thi) · 'them:12' (đợt QL / Admin thêm bất chợt, BC-DOT-QL).
  * `mo` / `han`: ngày ISO (hạn = cuối ngày đó, giờ VN). `ten`: tên ngắn của đợt 'them' (trống → "Đợt {mã tuần}").
  */
-export type DotBc = { ma: string; loai: LoaiDotBc; mo: string; han: string; ten?: string | null };
-/** Quyết định của QL / Admin cho MỘT lớp (bảng `bao_cao_ph_dot`): `bo` = mã đợt tính không cần báo cáo; `them` = đợt thêm (chưa xoá). */
-export type TuyChinhDot = { bo: ReadonlySet<string>; them: readonly DotBc[] };
+export type DotBc = { ma: string; loai: LoaiDotBc; mo: string; han: string; ten?: string | null;
+  /** N281: hạn tính theo lịch khi Head / GĐCN / Admin / QT đã sửa hạn đợt này ở lớp (`han` = hạn sửa); không có = hạn đang là hạn tính. */
+  hanGoc?: string };
+/** Quyết định của QL / Admin cho MỘT lớp (bảng `bao_cao_ph_dot`): `bo` = mã đợt tính không cần báo cáo; `them` = đợt thêm (chưa xoá);
+ *  `han` (N281, bảng `bao_cao_ph_han`) = mã đợt tính → hạn đã sửa. */
+export type TuyChinhDot = { bo: ReadonlySet<string>; them: readonly DotBc[]; han?: ReadonlyMap<string, string> };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Đợt tháng FT (chủ SP 05/11): mở ngày 20, hạn ngày 30; tháng 2 hạn ngày 28 (cả năm nhuận). */
@@ -252,7 +255,9 @@ export type LichLopBc = { ft: boolean; batDau: string | null; progress: string |
  * FT: mỗi tháng từ tháng có hạn ≥ ngày khai giảng tới tháng đã mở gần nhất (tối đa 12 tháng gần nhất). Lớp thường: Progress, Final đã tới thứ Hai.
  */
 export function dsDotLop(l: LichLopBc, homNay: string, tc?: TuyChinhDot): { ds: DotBc[]; dau: DotBc | null; daBo: DotBc[]; sapMo: DotBc[] } {
-  const r = dsDotTinh(l, homNay);
+  const r0 = dsDotTinh(l, homNay);
+  /* N281: hạn đã sửa thay hạn tính (ngày mở giữ) — MỌI nơi đọc đợt (tab, việc GV, theo dõi Admin, Phân tích, chuông) đi qua đây. */
+  const r = tc?.han?.size ? { ...r0, ds: r0.ds.map((d) => { const h = tc.han!.get(d.ma); return h && h !== d.han ? { ...d, han: h, hanGoc: d.han } : d; }) } : r0;
   if (!tc || (!tc.bo.size && !tc.them.length)) return { ...r, daBo: [], sapMo: [] };
   /* LG-2 (chủ SP 14/11): đợt thêm có ngày mở ở tương lai = "sắp mở" (gần nhất trước) — chưa vào `ds` (chưa viết, chưa chip / việc); tới ngày mở tự vào `ds`. */
   const sapMo = tc.them.filter((d) => d.mo > homNay).sort((a, b) => a.mo.localeCompare(b.mo));

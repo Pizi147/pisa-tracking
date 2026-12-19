@@ -2964,6 +2964,15 @@ CREATE TABLE bao_cao_ph_dot (
   UNIQUE (class_id, ma)
 );
 CREATE INDEX idx_bcph_dot_lop ON bao_cao_ph_dot(class_id);
+/* N281 (chủ SP 19/12): hạn đã sửa của một đợt TÍNH (`ma` 'thang:…' · 'progress:…' · 'final:…') ở một lớp — Head / GĐCN / Admin / QT, bấm chữ hạn đầu tab Báo cáo PH.
+ * Xoá dòng = về hạn tính. `dsDotLop` thay hạn (ngày mở giữ). Lịch sử ở audit_logs ('bao_cao_ph.dot_han'). migrate/prBaoCaoPhDot.ts. */
+CREATE TABLE bao_cao_ph_han (
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  ma TEXT NOT NULL,
+  han TEXT NOT NULL,
+  luc TEXT NOT NULL,
+  PRIMARY KEY (class_id, ma)
+);
 /* BO-BAO-CAO-PH (chủ SP 26/11): Head / Quản trị / Admin bỏ Báo cáo PH của TỪNG EM trong một đợt — em không cần báo cáo đợt đó (không chờ / quá hạn ở đâu, không vào tệp xuất);
  * xoá dòng = khôi phục. `dot` = mã đợt (như bao_cao_ph.dot); bỏ theo LỚP (`class_id` — PTA 26/11: lớp A bỏ không làm em rời lớp B; đổi tuần thi dời mã theo lớp). Bài đã viết giữ nguyên. Lịch sử ở audit_logs
  * ('bao_cao_ph.bo_em*'). migrate/prBaoCaoPhBoEm.ts. */

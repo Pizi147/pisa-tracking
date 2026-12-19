@@ -3,10 +3,11 @@ import { ApiError } from '../lib/api.ts';
 import { ONgay } from './ONgay.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { useNgayHan } from './hanNgan.ts';
-import { mucHan } from '@shared/domain/index.ts';
+import { deadlineView, hienONgay, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
 import { HanBam } from './HanBam.tsx';
+import { useBamNgoai } from './useBamNgoai.ts';
 
 /**
  * DÒNG HẠN + SỬA HẠN TẠI CHỖ (HAN-BAO-PH, chủ SP 03/11 N34; mockup `thiet-ke/audit-0311/u10-y-thuc.html` K5 · K8) — dùng chung việc Trao đổi với PH và Meeting CX.
@@ -19,7 +20,7 @@ import { HanBam } from './HanBam.tsx';
  * GV-2 (N58, mockup v22 G1 / G2b): cụm Hạn của khối Phụ trách · Hạn · Theo dõi (`khoi` — nơi gọi dựng cụm từ giá trị); việc không hạn → "Chưa có hạn" · "Đặt hạn".
  * NHẸ HƠN PR-2b (v23 `.pht1`, luật hạn): trong khối chỉ ngày dd/mm/yyyy tô theo `mucHan` (quá hạn: chữ đỏ + nền đỏ nhạt, không ⚠ — HAN-BO-DAU) — không "quá hạn / còn n ngày" (chỉ ở đầu panel), không thẻ "mặc định" trần.
  */
-export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, onLuu, onTaiLai, gon, khoi, tamDung, moSan, onDong, doiNgoai }: {
+export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, onLuu, onTaiLai, gon, noi, toiThieu, khoi, tamDung, moSan, onDong, doiNgoai }: {
   /** PR-36b (c, K5): hạn vừa đổi bởi thao tác khác (Mở lại việc quá hạn → hôm nay + 3) — `n` đổi = hiện "✓ Đã đổi hạn · Hoàn tác" (trả `truoc`). */
   doiNgoai?: { truoc: string | null; n: number } | null;
   /** Mở ô sửa ngay lúc vẽ (người bấm ngày ở dòng khác) · `onDong` báo khi ô sửa đóng. */
@@ -39,6 +40,10 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   onTaiLai: () => void;
   /** Trong dòng việc (Phối hợp SOS): không nhãn "Hạn", chữ nhỏ. */
   gon?: boolean;
+  /** N281: ngày nằm trong thanh công cụ — ô sửa + "✓ Đã lưu · Hoàn tác" nổi ngay dưới ngày (K4): thanh không nhảy dòng, cú bấm nút kế bên không trượt. */
+  noi?: boolean;
+  /** N281: hạn sớm nhất (ngày mở đợt) — lịch mờ ngày trước đó; máy chủ vẫn kiểm. */
+  toiThieu?: string | null;
   /** GV-2 / PR-2b: trong khối `KhoiGiaoViec` — nơi gọi dựng cụm từ (giá trị, nút); `sua` = đang sửa (cụm trải hết hàng). */
   khoi?: (giaTri: ReactNode, nut: ReactNode, sua: boolean) => ReactNode;
 }) {
@@ -52,7 +57,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   const setSua = (v: boolean) => { setSuaTrong(v); if (!v) onDong?.(); };
   const [nhap, setNhap] = useState(han ?? '');
   const [dang, setDang] = useState(false);
-  const [loi, setLoi] = useState<{ chu: string; xungDot: boolean } | null>(null);
+  const [loi, setLoi] = useState<{ chu: string; xungDot: boolean; /** gửi lại vô ích (máy chủ chê ngày / ô trống) */ sai?: boolean; /** 409 đã Tải lại: hạn thấy TRƯỚC khi tải (khác đi = hạn mới đã về) */ daTai?: string | null } | null>(null);
   /* N147: `cu` = hạn chọn máy chủ đang giữ theo lần lưu gần nhất (theo props khi không lưu); `cho` = ngày chọn sau cùng chờ gửi khi đang có lệnh;
      `vua` = vừa lưu xong, `truoc` = hạn chọn trước lần sửa (Hoàn tác). */
   const cu = useRef(hanChon);
@@ -95,7 +100,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
       catch (e: any) {
         if (cho.current) { v = cho.current.v; cho.current = null; continue; }
         dangR.current = false; loiR.current = true;
-        setLoi({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409 }); setDang(false); setNhap(v ?? ''); setSua(true); document.getElementById(idO)?.focus(); return;
+        setLoi({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409, sai: e instanceof ApiError && e.status === 400 }); setDang(false); setNhap(v ?? ''); setSua(true); document.getElementById(idO)?.focus(); return;
       }
       if (!cho.current) break;
       v = cho.current.v; cho.current = null;
@@ -109,30 +114,55 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   /* Ô ngày chốt (lịch / Enter / rời ô): ngày hợp lệ khác hạn đang thấy → lưu; ô trống / gõ sai → không gửi (lỗi đã hiện dưới ô). */
   const chon = (v: string) => { setNhap(v); if (v) void luu(v); };
   const moSua = () => { setNhap(han ?? hn); setLoi(null); loiR.current = false; setVua(null); setSua(true); };
+  /* `noi`: ngày vẫn đứng đó khi đang sửa — bấm lại ngày = thôi sửa (nhấn chuột đã làm ô rời focus: ngày đổi thì đang lưu, để `luu` tự đóng). */
+  const nhanKhiMo = useRef(false);
+  const bamNgay = () => {
+    if (!nhanKhiMo.current) { moSua(); return; }
+    nhanKhiMo.current = false;
+    if (!dangR.current) setSua(false);
+  };
   /* Nút cạnh ô ngày (Về mặc định, Thử lại): nhấn chuột KHÔNG làm ô rời focus (rời ô = lưu ngày đang gõ dở). */
   const giuO = (e: React.MouseEvent) => e.preventDefault();
   /* Chủ SP 24/11: hạn = NGÀY tô màu (không badge "quá hạn n ngày" / "còn n ngày"); chỉ "tạm dừng" giữ chữ. */
+  /* Enter mà không có gì để lưu: ô trống → nói chọn ngày; ngày vẫn như cũ → thôi sửa. */
+  const enter = (e: React.KeyboardEvent) => {
+    const o = e.target as HTMLInputElement;
+    if (o.id !== idO || dangR.current) return;
+    if (!o.value.trim()) setLoi({ chu: t('Chọn ngày hạn'), xungDot: false, sai: true });
+    else if (han && o.value.trim() === hienONgay(han, 'ngay', homNay)) setSua(false);
+  };
+  /* N281 `noi`: "✓ Đã lưu · Hoàn tác" nổi — bấm ra ngoài thì cất. */
+  const cum = useRef<HTMLSpanElement>(null);
+  useBamNgoai(!!noi && !!vua && !sua, () => setVua(null), cum);
   const tinh = tamDung && !xong && !khoi ? <NhanChoGv>{t('tạm dừng')}</NhanChoGv> : null;
-  const giaTri = sua ? (
+  const oSua = sua && (
     /* Esc chỉ đóng ô sửa (giữ panel) — KhungPanel bỏ qua Esc đã `preventDefault`. */
-    <span className="flex flex-col gap-2" onKeyDown={(e) => { if (e.key === 'Escape' && !dang) { e.preventDefault(); setSua(false); } }}
+    <span className="flex flex-col gap-2" onKeyDown={(e) => { if (e.key === 'Escape' && !dang) { e.preventDefault(); setSua(false); } else if (e.key === 'Enter') enter(e); }}
       onBlur={roiCum} onFocus={() => window.clearTimeout(henDong.current)}>
       <span className="flex flex-wrap items-center gap-2">
-        <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idO} value={nhap} onChange={chon} ariaLabel={t('Hạn mới')} /></span>
+        <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idO} value={nhap} onChange={chon} toiThieu={toiThieu} ariaLabel={t('Hạn mới')} /></span>
         {hanChon && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" disabled={dang} onMouseDown={giuO}
           onClick={() => void luu(null)}>{hanMacDinh ? t('Về mặc định {ngay}', { ngay: ngay(hanMacDinh) }) : t('Bỏ hạn')}</button>}
         <span role="status" className="text-sm text-slate-400">{dang ? t('Đang lưu…') : ''}</span>
       </span>
       {loi && (
         <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
-          <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1 text-slate-200">{loi.chu}{loi.xungDot && ` ${t('Ngày bạn gõ vẫn giữ trong ô.')}`}</span>
+          <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1 text-slate-200">{loi.daTai !== undefined && han && han !== loi.daTai ? t('Hạn đang là {ngay}', { ngay: ngay(han) }) : loi.chu}{loi.xungDot && ` ${t('Ngày bạn gõ vẫn giữ trong ô.')}`}</span>
           {loi.xungDot
-            ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => { setLoi(null); loiR.current = false; onTaiLai(); }}>{t('Tải lại')}</button>
-            : nhap && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onMouseDown={giuO} onClick={() => void luu(nhap)}>{t('Thử lại')}</button>}
+            ? <button key="tai" type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => { loiR.current = false; setLoi({ chu: loi.chu, xungDot: false, daTai: han }); document.getElementById(idO)?.focus(); onTaiLai(); }}>{t('Tải lại')}</button>
+            : !loi.sai && nhap && <button key="gui" type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onMouseDown={giuO} onClick={() => void luu(nhap)}>{loi.daTai !== undefined ? t('Lưu {ngay}', { ngay: ngay(nhap) }) : t('Thử lại')}</button>}
         </span>
       )}
     </span>
-  ) : (
+  );
+  const daLuu = vua && (
+    <span role="status" className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-slate-400">
+      <span><span aria-hidden="true" className="text-ok">✓ </span>{vua.doi ? t('Đã đổi hạn') : t('Đã lưu')}</span>
+      <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={dang}
+        onClick={() => void luu(vua.truoc, true)}>{t('Hoàn tác')}</button>
+    </span>
+  );
+  const xem = (
     <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
       {/* Chủ SP 26/11: không nút "Sửa hạn" — có quyền (`suaDuoc`, cờ máy chủ) thì chính ngày là nút mở ô sửa tại chỗ; việc không hạn: "Chưa có hạn" bấm để đặt. */}
       {han ? (() => {
@@ -140,9 +170,9 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
         if (khoi && tamDung && !xong) return <span className="whitespace-nowrap text-sm font-semibold text-soon">{t('dừng · {ngay}', { ngay: ngay(han) })}</span>;
         /* Màu theo `mucHan` — việc đã xong / tạm dừng không tô. */
         const muc = xong || tamDung || !hn ? 'xa' : mucHan(han, hn);
-        const ngayVe = <span className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]} ${khoi || gon ? 'text-sm' : 'text-base'}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}</span>;
+        const ngayVe = <span title={noi && !suaDuoc && !xong ? deadlineView({ kind: 'viec-van-hanh', due: han, today: hn }).text : undefined} className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]} ${khoi || gon ? 'text-sm' : 'text-base'}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}</span>;
         /* TUYEN-1 (C7): trong khối, ngày nằm trong ô bấm cùng kiểu ô Phụ trách. */
-        return suaDuoc ? <HanBam ref={nutSua} ten={ngay(han)} onClick={moSua}>{ngayVe}</HanBam> : ngayVe;
+        return suaDuoc ? <HanBam ref={nutSua} ten={ngay(han)} onClick={bamNgay} {...(noi ? { mo: sua, onMouseDown: () => { nhanKhiMo.current = sua; } } : {})}>{ngayVe}</HanBam> : ngayVe;
       })()
         : suaDuoc
           ? khoi ? <button ref={nutSua} type="button" aria-label={t('Đặt hạn')} title={t('Đặt hạn')} onClick={moSua} className="o-bam" style={{ color: 'var(--text-faint)' }}>{t('Chưa có hạn')}</button>
@@ -150,13 +180,12 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
             className="inline-flex min-h-[44px] cursor-pointer items-center appearance-none border-0 bg-transparent p-0 text-sm text-faint underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid sm:min-h-0">{t('Chưa có hạn')}</button>
           : <span className="text-sm text-faint">{t('Chưa có hạn')}</span>}
       {tinh && <span className="text-[13px] tabular-nums">{tinh}</span>}
-      {vua && (
-        <span role="status" className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-slate-400">
-          <span><span aria-hidden="true" className="text-ok">✓ </span>{vua.doi ? t('Đã đổi hạn') : t('Đã lưu')}</span>
-          <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" disabled={dang}
-            onClick={() => void luu(vua.truoc, true)}>{t('Hoàn tác')}</button>
-        </span>
-      )}
+      {!noi && daLuu}
+    </span>
+  );
+  const giaTri = !noi ? oSua || xem : (
+    <span ref={cum} className="relative inline-flex">{xem}
+      {(oSua || daLuu) && <span className="card absolute left-0 top-full z-30 mt-1.5 w-max max-w-[min(440px,calc(100vw-48px))] p-2.5 shadow-2xl" style={{ borderColor: 'var(--line-strong)' }}>{oSua || daLuu}</span>}
     </span>
   );
   if (gon) return giaTri;
