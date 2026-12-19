@@ -93,12 +93,14 @@ export function quyenBanGiao(p: Principal, l: { lop_nguon_id: number; ngay_ra_le
   const hoi = !pc.gvcn && !ql;
   const giaoGvcn = hoi && duocGiao(p, 'ban_giao', l.lop_nguon_id);
   const giaoMon = hoi && !!mon && duocGiao(p, 'ban_giao_mon', `${l.lop_nguon_id}:${mon}`);
-  const giaoMotMon = giaoMon || (hoi && giaoChoNguoi(p.userId, 'ban_giao_mon').some((g) => g.lop === l.lop_nguon_id && duocGiao(p, 'ban_giao_mon', `${l.lop_nguon_id}:${g.mon}`)));
+  /* N287: mọi môn của lớp đang giao cho người này — mở phiếu (`doNguon`) và ghi đúng các môn đó (`monGhi` ở `phieuBanGiao`). */
+  const monGiao = hoi ? giaoChoNguoi(p.userId, 'ban_giao_mon').filter((g) => g.lop === l.lop_nguon_id && duocGiao(p, 'ban_giao_mon', `${l.lop_nguon_id}:${g.mon}`)).map((g) => g.mon) : [];
+  const giaoMotMon = giaoMon || monGiao.length > 0;
   return {
     ghiMon: !!mon && (pc.gvcn || dungMon || qlThay || giaoGvcn || giaoMon), gvbmDungMon: dungMon || giaoMon,
     xacNhan: pc.gvcn || qlThay || giaoGvcn, xacNhanThay: !pc.gvcn && !giaoGvcn && qlThay,
     doNguon: pc.gvcn || pc.kyNang.size > 0 || giaoGvcn || giaoMotMon || can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: l.lop_nguon_id }),   // RA-2511 (N57): BPXL không đọc phiếu bàn giao (Case / PA / Ý thức)
-    laGvcn: pc.gvcn || giaoGvcn, kyNang: pc.kyNang, qlThay,
+    laGvcn: pc.gvcn || giaoGvcn, kyNang: pc.kyNang, monGiao, qlThay,
     /** Rà #2280 P1-A: quyền đến từ việc được giao (không từ vai) — đường ghi ghi người đã làm. */
     quaGiaoGvcn: giaoGvcn && !pc.gvcn && !qlThay, quaGiaoMon: giaoMon && !pc.gvcn && !dungMon && !qlThay,
     /** N83: quyền CHỈ từ phân công cũ → panel chỉ các lệnh ra trong thời gian người này giữ lớp / môn (ngày ra lệnh). */
@@ -406,7 +408,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     };
   });
 
-  const monGhi = q.doNguon ? monDs.filter((m) => q.laGvcn || q.qlThay || kyNangPhuTrach(ct, m.ma).some((k) => q.kyNang.has(k))).map((m) => m.ma) : [];
+  const monGhi = q.doNguon ? monDs.filter((m) => q.laGvcn || q.qlThay || q.monGiao.includes(m.ma) || kyNangPhuTrach(ct, m.ma).some((k) => q.kyNang.has(k))).map((m) => m.ma) : [];
   /* OV-7a: phiếu đã xác nhận — người ghi được (GVCN / GVBM đúng môn) sửa tới ngày thi hành lệnh; Quản lý lớp nguồn sửa mọi lúc. */
   const ql = coTheRaLenh(boVaiCx(p), lopId);
   /* OV-13h (chủ SP 15/10): không còn khoá theo ngày chuyển lớp — GVBM / GVCN lớp nguồn sửa mọi lúc. */

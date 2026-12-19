@@ -519,6 +519,20 @@ export async function runPrN287Tests(t: YThucTestKit) {
       assert(d.studentName && d.classCode && (loai !== 'meeting' || d.phoiHopId) && (loai !== 'phoi_hop' || d.tieuDe), `${khoa}: ${JSON.stringify(d)}`);
     }
   }));
+  await checkAsync('N287-38 · Bàn giao môn: người được giao mở đúng bảng môn đó và ghi được; không ghi môn khác, không xác nhận; thôi giao thì hết', () => thu(async () => {
+    const bg: any = await import('../classes/banGiao.ts'); const id = viecMo('ban_giao_mon')!; const { lop, mon } = mot('SELECT lop_id AS lop, mon FROM viec_ban_giao_mon WHERE id = ?', id);
+    gv.doiPhuTrach(P.admin, 'ban_giao_mon', id, { userId: xaGv.userId, phuTrachCu: null }); xoaNho();
+    const r = bg.phieuBanGiao(xaGv, { lopNguonId: lop, mon });
+    assert(r.nguoiXem.monGhi.join() === mon && !r.nguoiXem.xacNhan && !r.nguoiXem.gvcn, JSON.stringify(r.nguoiXem));
+    const e = r.ds.find((x: any) => x.mon.some((m: any) => m.ma === mon && !m.noiDung))!; const khac = r.lop.mon.find((m: any) => m.ma !== mon)!.ma;
+    assert(await ma(() => bg.ghiMon(xaGv, e.lenhId, khac, 'Câu thử')) === 403, 'ghi môn khác');
+    gv.doiPhuTrach(P.admin, 'ban_giao_mon', id, { userId: gvcn.userId, phuTrachCu: xaGv.userId }); xoaNho();
+    assert(await ma(() => bg.phieuBanGiao(xaGv, { lopNguonId: lop, mon })) === 403, 'thôi giao vẫn đọc được');
+    gv.doiPhuTrach(P.admin, 'ban_giao_mon', id, { userId: xaGv.userId, phuTrachCu: gvcn.userId }); xoaNho();
+    bg.ghiMon(xaGv, e.lenhId, mon, 'Câu thử'); xoaNho();
+    bg.ghiMon(xaGv, e.lenhId, mon, 'Câu thử sửa'); xoaNho();   // ghi xong vẫn sửa lại được
+    assert(bg.phieuBanGiao(xaGv, { lopNguonId: lop, mon }).nguoiXem.monGhi.join() === mon, 'ghi xong vẫn mở được bảng môn');
+  }));
   const coDong = (p: any, loai: string, id: number, f: object = {}) => (myWork(p, xemDuoc(p) ? f : { chiNhom: nhomTvv }).items as any[])
     .filter((x) => { const g = giaoCuaDong(x); return x.mine && ((g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id))); }).length === 1;
   await checkAsync('N287-26 · việc chính SOS giao cho người chi nhánh khác, mọi vai: thấy đúng một dòng ở Công việc (Của tôi và Tất cả)', () => thu(() => {
