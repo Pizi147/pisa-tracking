@@ -215,7 +215,7 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…' },
     loiTat: ['ho-so-lop', 'p-chuyen-lop'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng chỗ.',
     buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Chuyển lớp…</b>', 'Chọn <b>Lớp chuyển đến</b>, <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.',
-      '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định Cuối khoá Head đã chốt: nhờ Head sửa.'],
+      '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định lộ trình Head đã chốt: nhờ Head sửa.'],
     tuKhac: ['đổi lớp', 'chuyển lớp', 'sang lớp', 'change class', 'transfer'],
   },
   {

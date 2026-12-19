@@ -51,7 +51,7 @@ export const EN_HD3_TVV = {
   'Hồ sơ HV: <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.': 'Student profile: <b>Pause / End study</b>; on return: <b>Resume</b>.',
   'Trao đổi với PH về lớp mới; việc tự vào Công việc của TVV phụ trách HV.': 'Call the parents about the new class; the task appears in the Tasks of the student’s consultant.',
   /* N286: TVV chuyển lớp được. */
-  '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định Cuối khoá Head đã chốt: nhờ Head sửa.': '<b>Move now</b> (today, with Undo) or save the decision for another week; end-of-course decisions made by the Head: ask the Head to change them.',
+  '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định lộ trình Head đã chốt: nhờ Head sửa.': '<b>Move now</b> (today, with Undo) or save the decision for another week; path decisions finalised by the Head: ask the Head to change them.',
   'Chuyển một hay nhiều HV sang lớp khác.': 'Move one or more students to another class.',
   'Không phải việc của bạn thì nhờ đúng người.': 'If it is not your task, ask the right person.',
   'Không thấy nút / chỉ xem': 'Button missing / view only',
