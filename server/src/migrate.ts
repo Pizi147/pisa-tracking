@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { uploadsDir } from './platform/attachments.ts';
+import { khiNangCap } from './platform/nguCanhRequest.ts';
 import { KHOA_HAN_MEETING, KHOA_YT3, PERMISSION_LABEL, VIOLATION_SKILLS, legacyTopicToViolationCategory } from '../../shared/domain/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from './platform/accounts.ts';
@@ -229,7 +230,7 @@ export function migrate(loiSauBuoc?: number): { applied: string[]; skipped: stri
   if (!db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = 'assessment_attempts'").get()) {
     return { applied, skipped: ['Không tìm thấy dữ liệu để nâng cấp.'] };
   }
-  return migrateCaseEngine(applied, skipped, loiSauBuoc);
+  return khiNangCap(() => migrateCaseEngine(applied, skipped, loiSauBuoc));
 }
 
 /**

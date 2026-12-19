@@ -261,7 +261,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'bao-ph', ten: 'Trao đổi với PH về vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
       loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
-      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, <b>Nội dung</b>, <b>Lưu</b>; <b>Chưa liên hệ được</b> thì việc vẫn mở.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
+      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
       tuKhac: ['báo ph', 'gọi phụ huynh', 'phụ huynh', 'parent call'],
     },
     {
@@ -727,7 +727,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-bao-ph', ten: 'Trao đổi với PH đang mở', duong: [], panel: 'bao-ph',
       dangO: { cau: 'Ghi lần báo phụ huynh sau xử lý vi phạm hoặc Meeting.' },
       khongLam: [{ ten: 'Xử lý vi phạm', den: { chu: 'Công việc › Ý thức & phối hợp', duong: CV } }],
-      muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['Ghi <b>Kết quả</b> và <b>Nội dung</b> (báo PH gì, PH nói gì), <b>Lưu</b>; <b>Lưu · việc tiếp ›</b> sang HV kế.', '<b>Chưa liên hệ được</b>: việc vẫn mở, giữ hạn.'] }],
+      muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['Ghi <b>Kết quả</b> (PH nói gì, hẹn gì).', 'Bấm ô <b>Hoàn thành</b>.'] }],
     },
     {
       id: 'p-lo-trinh', ten: 'Lộ trình mới đang mở', duong: [], panel: 'lo-trinh',

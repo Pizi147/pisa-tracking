@@ -168,12 +168,13 @@ export const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-
 export function DauEmBaoPh({ e, ten, coThe, bo, nhan, onChan }: { e: EmBaoPh; ten: string; coThe: boolean; bo?: boolean; /** Việc lẻ (ô Trạng thái): chữ cạnh dấu. */ nhan?: boolean; onChan?: () => void }) {
   const dau = bo ? <span aria-hidden className="lo-bo-dau">–</span> : e.xong ? <DauXong /> : e.chu.trim() ? <i aria-hidden className="cv-dau-nhap" /> : <i aria-hidden className="lo-trong" />;
   const nhanTinh = bo ? t('Đã bỏ việc') : e.xong ? t('Đã báo PH') : e.chu.trim() ? t('Có nháp') : t('Chưa báo');
-  if (!coThe || bo) return nhan ? <span className="lo-tien">{dau}<b>{nhanTinh}</b></span> : <span className="lo-dau" role="img" aria-label={nhanTinh}>{dau}</span>;
+  /* N280 ④ (chủ SP 19/12, XM-3): chữ theo ô Hoàn thành chung (N247: nhãn luôn "Hoàn thành", trạng thái ở dấu + aria-pressed). */
+  if (!coThe || bo) return nhan ? <span className="lo-tien">{dau}<b>{bo ? nhanTinh : t('Hoàn thành')}</b></span> : <span className="lo-dau" role="img" aria-label={nhanTinh}>{dau}</span>;
   return (
     <button type="button" className={nhan ? 'nut-ht lo-ht' : 'lo-dau nut'} aria-pressed={nhan ? e.xong : undefined} aria-disabled={e.dangXong || undefined}
-      aria-label={e.xong ? t('Mở lại · {ten}', { ten }) : e.chan ? `${t('Xong · đã báo PH · {ten}', { ten })} — ${e.chan}` : t('Xong · đã báo PH · {ten}', { ten })}
-      title={e.xong ? t('Bấm để mở lại') : e.chan ?? t('Bấm khi đã báo PH')}
-      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}{nhan && (e.xong ? t('Đã báo PH') : t('Chưa báo'))}</button>
+      aria-label={e.xong ? t('Mở lại · {ten}', { ten }) : e.chan ? `${t('Hoàn thành · {ten}', { ten })} — ${e.chan}` : t('Hoàn thành · {ten}', { ten })}
+      title={e.xong ? t('Bấm để mở lại') : e.chan ?? t('Bấm khi xong việc')}
+      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}{nhan && t('Hoàn thành')}</button>
   );
 }
 
@@ -184,12 +185,12 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 }
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả') }: { moTa: MoTaBaoPh; ten: string; nhan?: string }) {
+export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả'), phai }: { moTa: MoTaBaoPh; ten: string; nhan?: string; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   const dai = moTa.dong.some((d) => d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
   return (
     <div className="vb lo-mota">
-      <div className="vb-dau"><span className="lo-mota-nhan">{nhan}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span></div>
+      <div className="vb-dau"><span className="lo-mota-nhan">{nhan}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>
       <div className="vb-nd">
         <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>
         <ul className="lo-mt-ds">
@@ -223,6 +224,9 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const [bo, setBo] = useState(false);
   const toast = useToast();
   const sua = em.coThe && !e.xong && em.trangThai !== 'bo';
+  /* N280 ① (chủ SP 19/12): lô — "Tuyến ›" ở đầu thẻ nội dung (thẻ đầu / khối Mô tả), không ở hàng cuối; em không có thẻ nào thì giữ ở hàng cuối. */
+  const lkTuyen = !le && onLe ? <button type="button" className="link" onClick={onLe}>{t('Tuyến ›')}</button> : null;
+  const tuyenCuoi = !noiDung && !em.moTa ? lkTuyen : null;
   const dn = em.deNghi && !e.nhieu ? em.deNghi : null;   // N237 ④: một nội dung nguồn SOS — Đề nghị bỏ (nhiều nội dung: máy chủ chặn cả lô, báo lý do)
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : e.tt?.k === 'da' ? <span role="status" className="vb-tt da">{t('✓ Đã lưu')}</span>
@@ -230,7 +234,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className={`lo-than ${le ? 'le' : ''}`}>
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} nhan={nhanMoTa} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} nhan={nhanMoTa} phai={lkTuyen} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (
@@ -256,10 +260,10 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
         }} />;
       })()}
       {e.loiXong && <p role="alert" className="m-0 text-[13px] font-semibold text-late">⚠ {e.loiXong}</p>}
-      {/* PR-20b (N243): MỘT lối vào tuyến của dòng em trong lô — "Tuyến ›" ở chân (cả người chỉ xem); thẻ nội dung trong lô không còn link riêng. */}
-      {((em.coThe && (em.trangThai !== 'bo' || !le)) || (!le && onLe)) && (
+      {/* PR-20b (N243) → N280 ①: MỘT lối vào tuyến của dòng em trong lô — đầu thẻ nội dung (`lkTuyen`); hàng cuối chỉ khi em không có thẻ. */}
+      {((em.coThe && (em.trangThai !== 'bo' || !le)) || tuyenCuoi) && (
         <div className="lo-chan">
-          {!le && onLe && <button type="button" className="link" onClick={onLe}>{t('Tuyến ›')}</button>}
+          {tuyenCuoi}
           {!em.coThe || em.trangThai === 'bo' ? null : e.xong
             ? <button type="button" className="btn btn-sm lo-chinh min-h-[44px] sm:min-h-[32px]" aria-disabled={e.dangXong || undefined} onClick={() => void e.datXong(false)}>{t('Mở lại')}</button>
             : <>
@@ -268,7 +272,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
               {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
               <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
                 aria-disabled={e.dangXong || undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={() => void e.datXong(true)}>
-                <DauXong />{e.phan ? t('Xong · báo {n} nội dung', { n: e.phan }) : t('Xong · đã báo PH')}</button>
+                <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>
             </>}
         </div>
       )}

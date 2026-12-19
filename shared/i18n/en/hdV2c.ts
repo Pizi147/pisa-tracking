@@ -9,7 +9,6 @@ export const EN_HD_V2C = {
   'Mở <b>Tổng quan</b>: <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>.': 'Open <b>Home</b>: <b>Parent call on time</b> · <b>Exam this month</b> · <b>Awaiting result · Next path</b>.',
   'Bấm số: danh sách HV mở ngay tại trang.': 'Press a number: the student list opens on the page.',
   'Công việc › Trao đổi với PH': 'Tasks › Parent call',
-  'Chọn <b>Kết quả</b> trong panel Trao đổi với PH (mở bằng dòng ở nhóm <b>Trao đổi với PH</b>).': 'Choose the <b>Result</b> in the Parent call panel (open it from a row in the <b>Parent call</b> group).',
   'Mở <b>Công việc</b>, nhóm <b>Trao đổi với PH</b>, bấm dòng HV (hạn 5 ngày).': 'Open <b>Tasks</b>, the <b>Parent call</b> group, press the student’s row (due in 5 days).',
   'Gọi PH theo số trong panel; chọn <b>Đã báo PH</b> hoặc <b>Chưa liên hệ được</b>, ghi chú.': 'Call the parent on the number in the panel; choose <b>Parent informed</b> or <b>Could not reach</b>, add a note.',
   '<b>Lưu · việc tiếp ›</b>; chưa liên hệ được thì việc vẫn mở, giữ hạn.': '<b>Save & next task ›</b>; if you could not reach them the task stays open with its deadline.',
