@@ -1027,7 +1027,7 @@ function banGiaoGvHetVai(userId: number, boi: number | null): number {
  */
 function vanHanhHetHieuLuc(userId: number, boi: number | null): number {
   const ds = db().prepare(`SELECT t.id FROM tasks t WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped')   -- N203 #3: cả việc Giao GV theo lớp (teacher_task)
-      AND NOT ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}`).all(userId) as { id: number }[];
+      AND NOT ${CON_LAM('t.assignee_user_id')}`).all(userId) as { id: number }[];
   const luc = nowIso();
   for (const r of ds) {
     db().prepare('UPDATE tasks SET assignee_user_id = NULL, updated_at = ? WHERE id = ? AND assignee_user_id = ?').run(luc, r.id, userId);
@@ -2097,7 +2097,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     thamSo.push(p.userId, ...(o.studentId ? [o.studentId] : []));
     ve.push(`${COT_VH}
         WHERE t.assignee_user_id = ? AND t.progress NOT IN ('done','stopped') AND t.kind = 'branch_ops' AND NOT ${KHUNG_SQL('t')}
-          AND ${HOAT_DONG_O('t.assignee_user_id', CN_VH('t.branch_id'))}${emVh}`);   // N204 H1: khung tuyến không là việc cần làm — Đang theo dõi
+          AND ${CON_LAM('t.assignee_user_id')}${emVh}`);   // N204 H1: khung tuyến không là việc cần làm — Đang theo dõi
     /* N226 (L-VT2): đề nghị hạn việc tay chờ TÔI (người giao = người tạo, còn vai) duyệt — dòng "Duyệt hạn" (giao_boi = người đề nghị, ten = hạn đề nghị, so_lan = thẻ).
        Chỉ mục một phần `idx_ycd_loai_doi_tuong_cho` (thẻ đang chờ, ít dòng). Cùng câu. */
     if (!o.studentId) {
@@ -2107,7 +2107,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
          FROM yeu_cau_duyet y JOIN tasks t ON t.id = y.doi_tuong_id
         WHERE y.loai = 'doi_han' AND y.doi_tuong_loai = 'viec:van_hanh' AND y.trang_thai = 'cho' AND t.created_by = ? AND json_extract(y.du_lieu, '$.nguoiGiao') = t.created_by
           AND t.progress NOT IN ('done', 'stopped')
-          AND ${HOAT_DONG_O('t.created_by', CN_VH('t.branch_id'))}`);
+          AND ${CON_LAM('t.created_by')}`);
     }
     /* N128 ④ (chủ SP 02/12: việc giao tay MỘT nơi — bỏ "Bảng giao việc"): "Tất cả" của người quản lý Vận hành (Head / Quản trị / CX) có việc Vận hành đang mở
        của người khác (kể cả người giữ đã nghỉ — để đổi người / hạn). CÙNG tập bảng cũ (`listMgmtTasks`): chỉ việc GỐC (việc con xem trong panel việc chính — không

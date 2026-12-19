@@ -114,6 +114,21 @@ export async function runPrN287Tests(t: YThucTestKit) {
     xoaNho();
     assert(await ma(() => tl.hoanTacTraLai(loadPrincipal(tvv.userId), id)) === 403, 'người trả đã rời chi nhánh (AU-2111 R1)');
   }));
+  await checkAsync('N287-5 · việc tay MB giao cho người chỉ có vai ở CP: tạo được, chi nhánh việc = của người giao, người nhận thấy', () => thu(() => {
+    const v = vh.createMgmtTask(ql, { title: 'NHDN chuẩn bị phòng', assigneeUserId: xaGv.userId, due: addDays(TODAY, 3), theoDoiIds: [xaBpxl.userId] });
+    const r = mot('SELECT branch_id, assignee_user_id FROM tasks WHERE id = ?', v.id);
+    assert(r.branch_id === MB && r.assignee_user_id === xaGv.userId, JSON.stringify(r));
+    assert(coTheoDoi('van_hanh', v.id, ql.userId) && coTheoDoi('van_hanh', v.id, xaBpxl.userId), 'người giao + người thêm tay theo dõi');
+    assert(vh.coQuyenTheoViec(xaGv, v.id), 'người nhận mở được');
+    xoaNho();
+    assert(myWork(xaGv).items.some((x: any) => String(x.key).endsWith(`:${v.id}`)), 'người nhận thấy ở Công việc');
+  }));
+  await checkAsync('N287-6 · đổi chi nhánh việc tay không gỡ người phụ trách; người mở việc gốc vẫn phải có vai ở chi nhánh việc', () => thu(async () => {
+    const v = vh.createMgmtTask(P.admin, { title: 'NHDN đổi chi nhánh', branchId: MB, assigneeUserId: tvv.userId, due: addDays(TODAY, 3) });
+    vh.editMgmtTask(P.admin, v.id, { branchId: CP });
+    assert(mot('SELECT assignee_user_id AS x FROM tasks WHERE id = ?', v.id).x === tvv.userId, 'giữ người phụ trách');
+    assert(await ma(() => vh.createMgmtTask(xaGv, { title: 'NHDN chi nhánh lạ', branchId: MB, assigneeUserId: xaGv.userId, due: addDays(TODAY, 3) })) === 403, 'N226: không mở việc gốc ở chi nhánh mình không có vai');
+  }));
   /* Mỗi loại việc có khối giao → id một việc đang mở. Loại tính lúc đọc lấy từ "Tất cả" của Quản trị. */
   const viecMo = (loai: string): number | undefined => {
     const lucNay = new Date().toISOString();

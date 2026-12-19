@@ -20,7 +20,7 @@ export const EN_VAN_HANH = {
   'Việc này không lặp lại.': 'This task does not repeat.',
   'Chỉ Head, Quản trị hoặc CX của chi nhánh dừng lặp được.': 'Only Head, Admin or CX of the branch can stop the repeat.',
   'Việc vừa được người khác sửa — mở lại để xem.': 'Someone just edited this task — reopen it to see.',
-  '{label} phải là tài khoản đang hoạt động có vai ở chi nhánh của công việc — chọn lại người.': '{label} must be an active account with a role at the task\'s branch — choose again.',
+  '{label} phải là tài khoản đang hoạt động — chọn lại người.': '{label} must be an active account — choose again.',
   'Danh sách người theo dõi không hợp lệ.': 'Invalid follower list.',
   'Tối đa {n} người theo dõi.': 'At most {n} followers.',
   'Chỉ Head, Quản trị hoặc CX mới tạo được công việc vận hành.': 'Only Head, Admin or CX can create operations tasks.',

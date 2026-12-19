@@ -15,10 +15,10 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, thuSuaXong, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, laNguoiTheoDoi, themTheoDoiDong, thuSuaXong, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
-import { TU_GIAO_SQL, laTuGiao } from './hieuLuc.ts';
+import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -427,7 +427,7 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
           const hv = (conn.prepare('SELECT student_id FROM task_students WHERE task_id = ? AND case_id IS NULL').all(m.id) as any[]).map((x) => x.student_id as number);
           if (hv.length) { const giu = hvHopLe(hv, lopCon(m), m.branch_id ?? null); ghiHocVien(id, hv.filter((x) => giu.has(x))); }
           conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'van_hanh', ?, t.user_id, t.nguon, t.them_boi, ? FROM viec_theo_doi t
-              WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND ${HOAT_DONG_O('t.user_id', CN_VH('?'))} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(id, nowIso(), m.id, m.branch_id);
+              WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND ${THEO_DOI_CON('van_hanh', 't', '?')} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(id, nowIso(), m.id, m.branch_id);
           if (ng.uid && ng.uid !== o.boChuong) {
             notify({ nhom: 'viec', userId: ng.uid, kind: 'giao_viec', title: `Việc lặp lại · ${m.title}`, body: han ? `Hạn ${han.slice(8, 10)}/${han.slice(5, 7)}` : null,
               dedupKey: `vh:lap:${id}`, duong: `/cong-viec?viec=mgmt:${id}`, han });
@@ -710,9 +710,8 @@ export function docTask(taskId: number): any {
   return t;
 }
 
-/** Tài khoản đang hoạt động, có vai đang hiệu lực ở chi nhánh của việc (việc Toàn hệ thống: vai ở đâu cũng được). */
-export const laHieuLuc = (uid: number, branchId: number | null) =>
-  (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_VH('?'))} AS ok`).get(uid, branchId) as any).ok === 1;
+/** N287 (chủ SP 20/12): tài khoản còn làm việc (còn ít nhất một vai) — không xét chi nhánh của việc. `_branchId` giữ để nơi gọi không đổi. */
+export const laHieuLuc = (uid: number, _branchId?: number | null) => conLam(uid);
 
 /**
  * RC12 (N152 · N267, chủ SP 17/12 "Đọc và trả lời được hết"): việc con là bước trong Tuyến của việc chính — ai thấy Tuyến đó thì mở việc con CHỈ ĐỌC, đủ nội dung
@@ -1042,13 +1041,12 @@ function kiemNguoi(label: string, userId: number | null | undefined) {
   if (userId && !laNguoiHopLe(userId, 'nhan_vien')) throw loi(400, '{label} không hợp lệ.', { label });
 }
 /**
- * VH-1 (N59): người phụ trách / người theo dõi việc Vận hành = tài khoản đang hoạt động có vai (MỌI vai, kể cả BPXL) ở chi nhánh của việc;
- * việc Toàn hệ thống → vai ở đâu cũng được (GIAO-VIEC-CN, chủ SP 10/11).
+ * N287 (chủ SP 20/12, thay VH-1 / GIAO-VIEC-CN): người phụ trách / người theo dõi việc Vận hành = MỌI tài khoản còn làm việc, không xét chi nhánh, vai.
  */
 function kiemNguoiVh(label: string, userId: number | null | undefined, branchId: number | null, hieuLuc?: boolean) {
   if (!userId) return;
   if (!Number.isInteger(userId) || userId <= 0 || !(hieuLuc ?? laHieuLuc(userId, branchId))) {   // `hieuLuc`: đã đọc theo lô (tạo gộp)
-    throw loi(400, '{label} phải là tài khoản đang hoạt động có vai ở chi nhánh của công việc — chọn lại người.', { label });
+    throw loi(400, '{label} phải là tài khoản đang hoạt động — chọn lại người.', { label });
   }
 }
 /**
@@ -1288,18 +1286,18 @@ function taoViecVh(p: Principal, input: {
    * do vô ý); người quản nhiều chi nhánh / toàn hệ thống gửi null → giữ Toàn hệ thống như main.
    */
   /*
-   * N226 (L-VT1, 01-thiet-ke 6.2): việc gốc — chi nhánh máy lấy theo người nhận (`cnChung`); bỏ "Toàn hệ thống" ở đường ghi (web cũ gửi null = không chọn).
-   * Web cũ gửi chi nhánh cụ thể → giữ nếu người tạo quản lý / có vai ở đó (người nhận kiểm ngay dưới). Họp đơn vị Tutor (không chi nhánh) giữ đường cũ của quản lý.
+   * N226 (L-VT1, 01-thiet-ke 6.2): việc gốc — chi nhánh máy lấy theo người nhận (`cnChung`; N287: không chung chi nhánh nào → chi nhánh người giao); bỏ "Toàn hệ thống" ở đường ghi (web cũ gửi null = không chọn).
+   * Web cũ gửi chi nhánh cụ thể → giữ nếu người tạo quản lý / có vai ở đó. Họp đơn vị Tutor (không chi nhánh) giữ đường cũ của quản lý.
    */
   const pv = phamVi(p);
   const donViTutor = !!input.unitReportId && (conn.prepare(`SELECT ru.kind FROM unit_reports ur JOIN reporting_units ru ON ru.id = ur.reporting_unit_id WHERE ur.id = ?`)
     .get(input.unitReportId) as any)?.kind === 'department';
   const taskBranchId = cha ? cha.branchId : parent ? parent.branch_id ?? null
     : donViTutor ? input.branchId ?? (!pv.all && pv.branchIds.length === 1 ? pv.branchIds[0] : null)
-    : input.branchId ?? cnChung(p.userId, input.assigneeUserId ?? null);
-  if (goc && !donViTutor && taskBranchId === null) throw badRequest(input.assigneeUserId ? 'Bạn và người nhận không cùng chi nhánh nào — chọn người khác.' : 'Bạn chưa có vai trò ở chi nhánh nào.');
+    : input.branchId ?? cnChung(p.userId, input.assigneeUserId ?? null) ?? cnChung(p.userId, null);
+  if (goc && !donViTutor && taskBranchId === null) throw badRequest('Bạn chưa có vai trò ở chi nhánh nào.');
   const taoDuoc = cha?.giu || phuTrachCha || quanLyVanHanh(p, { branchId: taskBranchId })
-    || (goc && !donViTutor && Number.isInteger(taskBranchId) && laHieuLuc(p.userId, taskBranchId));   // N226: mọi vai có vai ở chi nhánh của việc
+    || (goc && !donViTutor && Number.isInteger(taskBranchId) && p.grants.some((g) => g.branchId === null || g.branchId === taskBranchId));   // N226 giữ: NGƯỜI MỞ việc gốc phải có vai ở chi nhánh của việc
   if (!taoDuoc) throw forbidden(cha ? 'Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.' : 'Bạn không có vai ở chi nhánh của công việc.');
   const daKiem = input.assigneeUserId ? noi?.nguoi?.get(input.assigneeUserId) : undefined;
   kiemNguoiVh('Người phụ trách', input.assigneeUserId, taskBranchId, daKiem?.ok);
@@ -1418,10 +1416,10 @@ function taoViecVh(p: Principal, input: {
     const dsCon = (input.viecCon as ViecConGop[] | undefined) ?? [];
     if (dsCon.some((c) => !c || typeof c !== 'object')) throw badRequest('Việc con không hợp lệ.');
     if (dsCon.length) {
-      /* Rà #2947 C6: người nhận của cả lô — tên + còn hoạt động / còn vai ở chi nhánh việc, MỘT câu (thay mỗi việc con hai câu). */
+      /* Rà #2947 C6: người nhận của cả lô — tên + còn làm việc, MỘT câu (thay mỗi việc con hai câu). */
       const uids = [...new Set(dsCon.map((c) => c.assigneeUserId).filter((u): u is number => Number.isInteger(u) && (u as number) > 0))];
-      const nguoi = new Map((conn.prepare(`SELECT j.value AS id, u.full_name AS ten, ${HOAT_DONG_O('j.value', CN_VH('?2'))} AS ok
-          FROM json_each(?1) j JOIN users u ON u.id = j.value`).all(JSON.stringify(uids), taskBranchId) as any[])
+      const nguoi = new Map((conn.prepare(`SELECT j.value AS id, u.full_name AS ten, ${CON_LAM('j.value')} AS ok
+          FROM json_each(?) j JOIN users u ON u.id = j.value`).all(JSON.stringify(uids)) as any[])
         .map((r) => [Number(r.id), { ten: String(r.ten ?? ''), ok: r.ok === 1 }]));
       const lo: NoiGop = { daBao: noi?.daBao ?? new Set(), nguoi, ma,
         cha: { id, kind: 'branch_ops', task_type: parent?.task_type ?? 'long_term', group_id: groupId, parent_task_id: input.parentTaskId ?? null, branch_id: taskBranchId,
@@ -1690,8 +1688,6 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     if (cnMoi !== null && !conn.prepare('SELECT 1 FROM branches WHERE id = ?').get(cnMoi)) throw badRequest('Chi nhánh không hợp lệ.');
     if (!quanLyVanHanh(p, { branchId: cnMoi, anyScope: cnMoi === null })) throw forbidden('Bạn không quản lý chi nhánh mới của công việc.');
     put('branch_id', cnMoi);
-    /* Người phụ trách không có vai ở chi nhánh mới (và không gửi người mới) → "Chưa giao" + lịch sử. */
-    if (patch.assigneeUserId === undefined && t.assignee_user_id && !laHieuLuc(t.assignee_user_id, cnMoi)) patch = { ...patch, assigneeUserId: null };
   }
   /*
    * Web cũ (trước VH-2) luôn gửi `group` = khoá nhóm đang thấy, mặc định 'curriculum' khi việc không có khoá (Không phân loại / nhóm tự đặt) — gửi đúng giá trị
