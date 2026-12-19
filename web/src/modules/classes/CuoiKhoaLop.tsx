@@ -173,6 +173,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   useChanRoiNhap(soDoi > 0, t('Thay đổi lộ trình của {n} HV chưa lưu — rời đi sẽ mất.', { n: soDoi }), panel ? conTrongPanel : conTrongCuoiKhoa);
   const quayLai = () => { if (location.key !== 'default') navigate(-1); else navigate(`/hoc-vien/lop/${classId}`); };
   const trongKhung = (nd: ReactNode) => (panel ? <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong}>{nd}</KhungPanel> : nd);
+  /* N287: việc Chốt lộ trình giao cho người không chốt được — nói ai chốt, không hộp lỗi. */
+  if (panel && kh.error?.status === 403) return trongKhung(<p className="text-sm text-dim" role="status">{t('Chỉ Head / Quản trị chốt lộ trình của lớp.')}</p>);
   if (kh.error) return trongKhung(<ErrorState message={kh.error.message} hint={kh.error.hint} status={kh.error.status} onRetry={kh.reload} />);
   if (kh.loading || !d) return trongKhung(panel ? <Skeleton rows={8} /> : <div className="page"><Skeleton rows={8} /></div>);
 

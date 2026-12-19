@@ -34,7 +34,7 @@ import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
-import { chaCuaLuot, type ChaSos } from './sosCha.ts';
+import { chaCuaLuot, sosGiaoCho, type ChaSos } from './sosCha.ts';
 import { diemSosLuot } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
@@ -839,7 +839,7 @@ const coMat = (p: Principal, t: TuyenNoi) => conVaiO(p)
     /* Rà PTA #2266 P2-1: theo dõi việc Nhận thông tin (cả lớp đích, nhiều em) KHÔNG cho thấy tuyến từng em — chỉ người giữ / làm bước / phụ trách chính của chính em đó. */
     || (b.viec && b.viec.loai !== 'nhan_tin' && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`))))
     /* PR SOS-chính: theo dõi việc chính "SOS · {HV}" = có mặt trong tuyến Phối hợp của lượt đó. */
-    || (conVaiO(p) && t.loai === 'phoi_hop' && theoDoiCon(p, t.cn, `sos:${t.khoa}`));
+    || (conVaiO(p) && t.loai === 'phoi_hop' && (theoDoiCon(p, t.cn, `sos:${t.khoa}`) || sosGiaoCho(p.userId).some((s) => String(s.luot) === t.khoa)));
 /** C3: khung tuyến — xem được Ý thức em (quyền sẵn có) hoặc có mặt trong tuyến (BPXL chỉ khi có mặt). */
 /* LPB-0: tuyến của lớp (Đổi GV) — người xem được lớp (Head / GV lớp / BPXL) thấy khung. */
 /* Rà chặn 03/12 (Playwright theo vai): Lead BPXL / BPXL mở việc "Nhận thông tin · Chuyển lớp" của mình → tuyến 404 (không xem Ý thức em, không đứng

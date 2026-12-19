@@ -7,7 +7,7 @@
  *  · Trạng thái: GVCN bấm Hoàn thành → xong (việc con còn mở giữ nguyên — N86) · mọi việc con xong / bỏ → tự xong (lịch sử "Tự xong theo việc con") · còn lại mở.
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
-import { db, tx } from '../db.ts';
+import { db, docNho, tx } from '../db.ts';
 import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, hanSos, issueLabel } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
@@ -53,6 +53,10 @@ export type ChaSos = {
   /** GVCN / Head thêm việc con được (việc chính chưa Hoàn thành tay). */
   quanViecCon: boolean;
 };
+
+/** N287: lượt SOS có việc chính giao cho `uid` (cả đã xong) — một câu mỗi request, Công việc và cổng xem tuyến dùng chung. */
+export const sosGiaoCho = (uid: number): { luot: number; lop: number | null; xong: string | null }[] => docNho(
+  'SELECT vc.attempt_id AS luot, a.class_id AS lop, vc.xong_luc AS xong FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id WHERE vc.phu_trach_id = ?', uid);
 
 /** Bảng phụ (migrate `prN91`, `schema.sql`). */
 export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (

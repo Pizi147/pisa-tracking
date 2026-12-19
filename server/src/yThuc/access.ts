@@ -117,11 +117,13 @@ export const EDIT_VIOLATION_MESSAGE =
 export function violationOwner(violationId: number) {
   const v = db().prepare('SELECT student_id, reported_by FROM violations WHERE id = ?').get(violationId) as any;
   if (!v) throw notFound('Không tìm thấy vi phạm');
+  /* N287: người giữ việc "Vi phạm bị trả lại" còn mở sửa được cả bằng chứng của đúng vi phạm đó, dù không xem được HV. */
+  const xem = (p: Principal) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId)) requireViewStudent(p, v.student_id); };
   return {
-    requireView: (p: Principal) => requireViewStudent(p, v.student_id),
+    requireView: xem,
     requireEdit: (p: Principal) => {
-      requireViewStudent(p, v.student_id);
-      if (!canEditViolation(p, v)) throw forbidden('Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.');
+      xem(p);
+      if (!canEditViolation(p, { ...v, id: violationId })) throw forbidden('Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.');
     },
   };
 }

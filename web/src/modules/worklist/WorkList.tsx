@@ -88,6 +88,8 @@ export type WorkItem = {
   choGvSua?: boolean;
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */
   giaoBoi?: string | null;
+  /** N287: việc chính SOS giao cho tôi. */
+  giaoToi?: true;
   /** N154 PR2: người xem (Head / GĐCN / QT) đổi được người phụ trách việc tính lúc đọc — cột Phụ trách bấm được (`OPtGhiDe`). */
   doiNguoi?: { loai: string; khoa: string };
   /** N225: việc chấm — nhóm bài (môn × tuần thi) người xem đổi được người chấm GV lúc thi ↔ GV đang dạy (`ODoiCham`). Không có = tên chữ trơn. */

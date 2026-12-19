@@ -110,6 +110,9 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const v = (x: number) => mot('SELECT id, student_id, reported_by FROM violations WHERE id = ?', x);
     assert(ac.canEditViolation(xaGv, v(vp)), 'người được giao sửa được vi phạm bị trả lại');
     assert(!ac.canEditViolation(xaGv, v(khac)), 'vi phạm khác của cùng HV: không');
+    const tep = (x: number, k: 'requireView' | 'requireEdit') => ma(() => ac.violationOwner(x)[k](xaGv));
+    assert(await tep(vp, 'requireView') === 200 && await tep(vp, 'requireEdit') === 200, 'đính kèm được bằng chứng của vi phạm đang sửa');
+    assert(await tep(khac, 'requireView') === 403 && await tep(khac, 'requireEdit') === 403, 'tệp của vi phạm khác: không');
     conn.prepare('UPDATE user_roles SET branch_id = ? WHERE user_id = ?').run(CP, tvv.userId);
     xoaNho();
     assert(await ma(() => tl.hoanTacTraLai(loadPrincipal(tvv.userId), id)) === 403, 'người trả đã rời chi nhánh (AU-2111 R1)');
@@ -351,6 +354,15 @@ export async function runPrN287Tests(t: YThucTestKit) {
     sos.hoanTacPhuTrachCha(P.admin, luot);
     assert(!coTheoDoi('sos', luot, P.admin.userId), 'Hoàn tác gỡ theo dõi');
     assert(!dongSosCua(P.admin, luot)?.toiGiao, 'Hoàn tác: hết cờ');
+  }));
+  await checkAsync('N287-27 · người được giao việc chính SOS mở được tuyến SOS đó; Hoàn tác thì không', () => thu(() => {
+    const { luot } = luotSos(); const k = { loai: 'phoi_hop', khoa: String(luot) } as any;
+    const mo = () => { xoaNho(); try { ty.dungTuyen(xaTvv, k); return 200; } catch (e: any) { return e.status; } };
+    assert(mo() === 404, 'chưa giao: không xem được');
+    sos.doiPhuTrachCha(P.admin, luot, { userId: xaTvv.userId, phuTrachCu: null });
+    assert(mo() === 200, 'được giao: xem được');
+    sos.hoanTacPhuTrachCha(P.admin, luot);
+    assert(mo() === 404, 'Hoàn tác: hết xem');
   }));
   await checkAsync('N287-25 · giao lại việc tay do người khác tạo: người giao lại và người tạo đều thấy ở "Đã giao"', () => thu(() => {
     const v = vh.createMgmtTask(P.admin, { title: 'NHDN việc giao lại', due: addDays(TODAY, 2), assigneeUserId: tvv.userId, branchId: MB });

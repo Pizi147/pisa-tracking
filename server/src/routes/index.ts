@@ -2376,11 +2376,13 @@ api.post('/students/:id/cycles', requireAuth, wrap((req) => {
 }));
 
 /** Một lộ trình, để panel Kế hoạch học nạp đúng giá trị đang có. */
+/** N287: xem một lộ trình — xem được HV, hoặc đang được giao Thi thật / Bước tiếp của đúng lộ trình này (đã ghi được từ LPB-1). */
+const xemLoTrinh = (p: Principal, c: { id: number; student_id: number }): boolean => can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })
+  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id);
 api.get('/cycles/:id', requireAuth, wrap((req) => {
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id },
-    'Học viên này nằm ngoài phạm vi bạn được xem.');
+  if (!xemLoTrinh(principalOf(req), c)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   /* THI-LAI-1-KN: KQ thi thật lần trước (đủ 4 kỹ năng) — form Kết quả thi thật lấy điểm kỹ năng em không thi lại. Một câu, chỉ lộ trình FT. */
   return c.route ? { ...c, thiTruoc: thiThatSvc.thiTruocCua(c) } : c;
 }));
@@ -2450,7 +2452,8 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) && !khungSvc.duocGiao(p, 'buoc_tiep', c.id)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');   // LPB-1: người được giao
+  /* LPB-1: người được giao Bước tiếp · N287: panel Thi thật (`quyen=1`) đọc thêm cờ này, người được giao Thi thật mở được panel của mình. */
+  if (!(qStr(req, 'quyen') === '1' ? xemLoTrinh(p, c) : can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) || khungSvc.duocGiao(p, 'buoc_tiep', c.id))) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   lenhSvc.quetLenhDenHan();   // hẹn bắt đầu tới tuần → bắt đầu trước khi đọc
   /* N224 lệch 1: chưa có KQ (mục null) — `quyen=1` (panel Thi thật) trả riêng cờ `coTheChon`, cùng hàm lúc chọn: bước 2 mở theo quyền thật. */
   return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? { coTheChon: buocTiepSvc.coTheChonBuocTiep(p, c.id) } : null);

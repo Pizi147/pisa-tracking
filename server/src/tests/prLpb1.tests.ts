@@ -296,6 +296,12 @@ export async function runPrLpb1Tests(t: any) {
     assert(!coViec(pT, `thi_that:${cy}`) && coViec(pG, `thi_that:${cy}`)?.mine, 'việc chưa rời TVV / chưa vào GV');
     assert((await goi(ckH, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true })).status === 403, 'người ngoài nhập được KQ thi thật');
     assert((await goi(ckG, 'PUT', `/cycles/${cyB}/outcome`, { khongThi: true })).status === 403, 'được giao lộ trình A nhập được KQ lộ trình B');
+    /* N287: người được giao mở được panel Thi thật (hai đường đọc của panel); người ngoài và lộ trình khác thì không. */
+    for (const u of [`/cycles/${cy}`, `/cycles/${cy}/buoc-tiep?quyen=1`]) {
+      assert((await goi(ckG, 'GET', u)).status === 200, `người được giao Thi thật đọc ${u}`);
+      assert((await goi(ckH, 'GET', u)).status === 403, `người ngoài đọc được ${u}`);
+    }
+    assert((await goi(ckG, 'GET', `/cycles/${cyB}`)).status === 403, 'được giao lộ trình A đọc được lộ trình B');
     const kq = await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true });
     assert(kq.status === 200, `người được giao nhập KQ thi thật: ${kq.status} ${kq.json?.error}`);
     assert((await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true, ghiChu: 'sửa lại' })).status === 200, 'người đã nhập KQ không sửa lại được ngay sau lưu (P1-A)');

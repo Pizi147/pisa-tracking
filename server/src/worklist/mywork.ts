@@ -49,7 +49,7 @@ import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGi
 import { chuKhung, giaoChoNguoi, LOAI_KHUNG, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
-import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
+import { dongChaCongViec, nguoiGiuCha, sosGiaoCho } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
 import { quanLyVanHanh } from './mgmttasks.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL } from '../fasttrack/skillSchedule.ts';
@@ -194,6 +194,8 @@ export type WorkItem = {
   emTen?: string[];
   /** GV-1 (N58): việc người khác giao cho người xem — tên người giao (dòng "{tên} giao"). Không có = việc theo luật. */
   giaoBoi?: string | null;
+  /** N287: việc chính SOS giao cho người xem (không có tên người giao) — lớp của việc không phải "Lớp cũ" của họ. */
+  giaoToi?: true;
   /** N226 L-VT3: việc tay tự giao cho mình — chỉ người đó thấy (người khác xem việc của họ bỏ dòng). */
   tuGiao?: boolean;
   /** N154 PR2: người xem đổi được người phụ trách việc tính lúc đọc (`worklist/ghiDe.ts`) — web vẽ tên bấm được, mở hộp Đổi người. */
@@ -1011,8 +1013,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const pGoc = p;
   const themKhungGiao = (daDung: (g: WorkGroupKey) => boolean) => {
     if (f.boGiao) return;
-    const sos = db().prepare('SELECT 1 FROM viec_sos_cha WHERE phu_trach_id = ? AND xong_luc IS NULL LIMIT 1').get(pGoc.userId);
-    const nhom = new Set([...giaoChoNguoi(pGoc.userId, ...LOAI_KHUNG).map((g) => NHOM_KHUNG[g.loai]), ...(sos ? ['phoi_hop_sos' as const] : [])].filter((g) => !daDung(g) && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(g))));
+    const can = (g: WorkGroupKey) => !daDung(g) && (!f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(g));
+    const nhom = new Set(giaoChoNguoi(pGoc.userId, ...LOAI_KHUNG).map((g) => NHOM_KHUNG[g.loai]).filter(can));
+    if (can('phoi_hop_sos') && sosGiaoCho(pGoc.userId).some((s) => !s.xong)) nhom.add('phoi_hop_sos');
     if (!nhom.size) return;
     const ds = ((myWork(pGoc, { branchId: f.branchId, chiLop: f.chiLop, kemQuaHan30: f.kemQuaHan30, chiNhom: nhom, boGiao: true, chiKhung: true }) as any).items as WorkItem[]);
     giao.push(...ds);
@@ -1833,8 +1836,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
      N206 Q3 (chủ SP 11/12): người giữ hết việc con → việc chính RỜI danh sách đang làm, chỉ ở Đang theo dõi (như khung Chuyển lớp N204 H1) — badge không +1. */
   const nangU = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   /* N273 c19: lượt Head giao tôi phụ trách việc chính (lớp không thuộc tôi) — một câu trên bảng nhỏ. */
-  const lopGiaoCha = !co('phoi_hop_sos') ? [] : (db().prepare(`SELECT DISTINCT a.class_id AS c FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id
-      WHERE vc.phu_trach_id = ? AND vc.xong_luc IS NULL AND a.class_id IS NOT NULL`).all(p.userId) as { c: number }[]).map((r) => r.c).filter((c) => !lopPhoiHop.includes(c));
+  const lopGiaoCha = !co('phoi_hop_sos') ? [] : [...new Set(sosGiaoCho(p.userId).flatMap((s) => (!s.xong && s.lop !== null && !lopPhoiHop.includes(s.lop) ? [s.lop] : [])))];
   const dsCha = dongChaCongViec(lopPhoiHop, true);   // N219 A3: + lớp cũ của tôi (30 ngày) — chỉ lượt tôi còn giữ (`nguoiGiuCha`)
   /* N287: lớp ngoài phạm vi — CHỈ lượt giao cho tôi, cả ở "Tất cả". */
   if (lopGiaoCha.length) { const da = new Set(dsCha.map((c) => c.attemptId)); dsCha.push(...dongChaCongViec(lopGiaoCha, true).filter((c) => c.phuTrachId === p.userId && !da.has(c.attemptId))); }
@@ -1860,6 +1862,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       reason: 'Việc con đang chạy',
       tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
+      ...(c.phuTrachId === p.userId ? { giaoToi: true as const } : {}),
       ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han,   // rà PTA (6): hạn của CHÍNH việc chính — cờ Khẩn (`viec_khan_dong` lưu kèm hạn) không mất khi một việc con xong
       statusLabel: 'Việc con đang chạy',
     });
