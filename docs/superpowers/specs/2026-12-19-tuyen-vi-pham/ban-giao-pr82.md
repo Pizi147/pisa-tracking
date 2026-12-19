@@ -8,7 +8,7 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 - Bảng TRƯỚC → SAU và bảng câu hỏi logic: `khop-khac-pr82.md`.
 
 ## Lệch kế hoạch
-- `giuChinh` (giaoViec.ts) vẫn xét chi nhánh qua `hoatDongO`: đây là người giữ việc CHÍNH, không phải người được giao của chính việc đó.
+- `giuChinh` (giaoViec.ts) vẫn xét chi nhánh qua `hoatDongO`: đây là người giữ việc CHÍNH, không phải người được giao của chính việc đó. Người ngoài chi nhánh giữ việc chính Chuyển lớp / Đổi GV mở việc con qua tuyến ở chế độ chỉ đọc.
 - Panel Kết quả họp: web hỏi thêm khối giao của việc Trao đổi với PH, người ngoài phạm vi nhận 403 chạy nền; panel vẫn đủ, không báo lỗi. Để nguyên.
 - Chốt lộ trình: danh sách ở Công việc chỉ liệt kê lớp mà người xem có quyền chốt, nên người được giao không có quyền chốt không thấy việc. `mywork.ts` thêm lớp được giao vào danh sách; quyền chốt ở đường ghi giữ nguyên.
 - `da_thuc_hien`: N278 ② đã bỏ khỏi Công việc, phép kiểm N287-17 chỉ kiểm giao + mở panel.
@@ -37,3 +37,11 @@ Nhánh `claude/pr82-viec-da-giao-775bdf`, gốc `8785347f1`. Kế hoạch: `plan
 ## NGOÀI danh sách, đỏ vì chi nhánh / vai: CHỜ PTA, chưa đổi
 - `prVanHanh` VH1-1, 7, 13, 14, 16, 17, AU-2111 P1-01 · `prHangMuc` VH1b-9 · `prCvTab` CVT-4 · `prN170` N164-2 (Kết quả họp chỉ giao GĐCN / CX cùng chi nhánh) · `prBandQuyDoi` "9 · Việc quản lý chi nhánh MB".
 - Đề xuất: đổi theo N287 + câu F4 của kế hoạch (còn vai nơi khác thì giữ việc; khoá / xoá / hết mọi vai mới mất).
+
+## Chờ PTA trả lời
+1. Người từng giữ một bước, đã chuyển chi nhánh: vẫn đọc tuyến + bình luận (kế hoạch chấp nhận). Giữ hay siết?
+2. Dòng theo dõi do máy thêm trước PR đang lưu nguồn 'tay': cần migrate mới phân biệt được. Để nguyên hay migrate?
+3. Phép kiểm cũ ngoài danh sách kế hoạch, đỏ vì chi nhánh / vai, CHƯA đổi kỳ vọng: prVanHanh VH1-1, 7, 13, 14, 16, 17, AU-2111 P1-01 · prHangMuc VH1b-9 · prCvTab CVT-4 · prN170 N164-2.
+
+## Gộp main
+- Thử gộp khô 20/12: `origin/main` (0d157c27c) không xung đột; PR-75 (#3220) xung đột `giaoViec.ts`, `baoPhTvv.ts`; PR-78 (#3215) thêm `tuyen.ts`, `prGiaoViec.tests.ts`.
