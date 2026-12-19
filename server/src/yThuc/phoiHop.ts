@@ -913,21 +913,22 @@ export function nguoiGiuPhoiHop<U>(dong: readonly DongPhoiHopViec[], today: stri
 export function coordinationOfStudent(p: Principal, studentId: number) {
   const st = db().prepare('SELECT id FROM students WHERE id = ?').get(studentId) as any;
   if (!st) throw notFound('Không tìm thấy học viên');
+  const chiViec = !can(p, PERMISSIONS.STUDENT_VIEW, { studentId });
   let rows = db()
     .prepare('SELECT * FROM sos_coordination_actions WHERE student_id = ? ORDER BY attempt_id, id')
     .all(studentId) as any[];
   /* GV-2 (N58, PTA rà quyền #1930 A): người được giao làm ĐÚNG việc của mình — không `student.view` thì chỉ nhận lượt + hành động giao cho mình, còn mở,
      lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Trao đổi với PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
-  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) {
+  if (chiViec) {
     const huy = new Set((db().prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'cancelled'`).all(studentId) as any[]).map((a) => a.id));
     /* YT-3 rà PTA (2), N83: GVCN lớp em LÚC HẠN giữ việc quá hạn (đã chuyển lớp) — cũng chỉ nhận đúng việc đó (`lucHanCuaToi`, 0 câu khi không việc nào quá hạn). */
     const luc = lucHanCuaToi(p, rows);
     const giao = conLam(p.userId);
-    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id)));
+    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && (r.status === 'pending' || r.status === 'done') && !huy.has(r.attempt_id)));   // N287: làm xong vẫn mở xem được
     if (!rows.length) requireViewStudent(p, studentId);
   }
   const turns = turnsOf(p, rows).sort((a, b) => b.attemptNo - a.attemptNo);
-  return { studentId, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
+  return { studentId, /** Chỉ thấy việc của mình (không xem được HV / lớp) — web ẩn link hồ sơ lớp. */ chiViec, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
 }
 
 // ---------------------------------------------------------------- ghi (P05–P07)

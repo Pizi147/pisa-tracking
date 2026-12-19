@@ -300,6 +300,26 @@ export async function runPrN287Tests(t: YThucTestKit) {
     gv.xemGiaoViec(xaGv, 'chot_lo_trinh', id);
     assert(!coTheChotLoTrinh(loadPrincipal(xaGv.userId), id), 'giao việc không cấp quyền chốt');
   }));
+  await checkAsync('N287-36 · Bổ sung hồ sơ giao cho người chi nhánh khác: đọc đúng ô còn thiếu (không kèm hồ sơ), điền được, Hoàn tác được; người sửa được HV dùng hồ sơ đầy đủ', () => thu(async () => {
+    const st: any = await import('../students/students.ts'); const cy: any = await import('../fasttrack/cycles.ts');
+    const id = viecMo('bo_sung_ho_so')!; conn.prepare('UPDATE students SET email = NULL WHERE id = ?').run(id);
+    conn.prepare("UPDATE learning_cycles SET target_score = NULL, khong_cam_ket = 0, start_period_id = NULL WHERE student_id = ? AND status = 'active'").run(id);
+    const ft = mot("SELECT c.is_fast_track AS ft FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1", id).ft;
+    const doc = (p: any) => { xoaNho(); return st.hoSoChiThieu(p, id); };
+    assert(doc(ql) === null, 'Head sửa được HV → hồ sơ đầy đủ');
+    assert(doc(xaGv).viewer.chiO.length === 0 && doc(xaGv).cycle === null, 'chưa được giao: không ô nào');
+    giao(tvv, 'bo_sung_ho_so', id, xaGv.userId);
+    const d = doc(xaGv);
+    assert(d.viewer.chiO.join() === ['ngay-sinh', 'email', 'tuan', ...(ft ? ['target'] : [])].join(), `ô: ${d.viewer.chiO}`);
+    assert(!('phone' in d) && !('lienHe' in d) && !('attempts' in d), 'không kèm gì khác của hồ sơ');
+    st.updateStudent(xaGv, id, { dob: '2010-05-04' });
+    assert(doc(xaGv).dob === '2010-05-04' && doc(xaGv).viewer.chiO.includes('ngay-sinh'), 'ô vừa điền còn sửa được');
+    st.updateStudent(xaGv, id, { dob: '' }); assert(!mot('SELECT dob FROM students WHERE id = ?', id).dob, 'Hoàn tác');
+    st.updateStudent(xaGv, id, { dob: '2010-05-04', email: 'nhdn.thieu@example.test' });
+    cy.updateCycle(xaGv, d.cycle.id, { startWeek: TODAY, ...(ft ? { targetScore: 6.5, lyDo: 'Bổ sung hồ sơ' } : {}) });
+    xoaNho(); gv.xemGiaoViec(xaGv, 'bo_sung_ho_so', id);
+    assert(await ma(() => st.updateStudent(xaGv, id, { fullName: 'Tên khác' })) === 403, 'ô khác: 403');
+  }));
   await checkAsync('N287-18 · GĐCN máy tự thêm vào việc tay: chuyển sang chi nhánh khác → thôi theo dõi; người được thêm TAY chuyển chi nhánh → vẫn theo dõi', () => thu(() => {
     const gd = taiKhoan('gdcn', 'branch_director', 'MB');
     xoaNho();
@@ -486,6 +506,18 @@ export async function runPrN287Tests(t: YThucTestKit) {
     }
     const me2 = vh.createMgmtTask(ql, { title: 'NHDN việc 2', assigneeUserId: gvcn.userId, branchId: MB, due: addDays(TODAY, 2), theoDoiIds: [xaGv.userId] }).id;
     vh.xoaViec(ql, tao(ql, xaGv.userId, { parentTaskId: me2 })); assert(coTheoDoi('van_hanh', me2, xaGv.userId), 'được thêm tay từ trước → giữ');
+  }));
+  await checkAsync('N287-37 · Meeting SOS giao cho người chi nhánh khác: làm xong vẫn mở lại được, đủ tên việc, HV, lớp; chỉ thấy đúng việc của mình', () => thu(async () => {
+    const id = viecMo('phoi_hop')!; const sid = mot('SELECT student_id AS s FROM sos_coordination_actions WHERE id = ?', id).s as number;
+    giao(P.admin, 'phoi_hop', id, xaGv.userId); lamXong(id, xaGv.userId); xoaNho();
+    const r = ph.coordinationOfStudent(xaGv, sid);
+    assert(r.chiViec === true && r.rows.flatMap((t: any) => t.actions).every((a: any) => a.id === id), `chỉ việc của mình: ${JSON.stringify(r.rows.map((t: any) => t.actions.map((a: any) => a.id)))}`);
+    const m = viecMo('meeting')!; const kq = mot("SELECT m2.id FROM meeting_phan m1 JOIN meeting_phan m2 ON m2.phoi_hop_id = m1.phoi_hop_id WHERE m1.id = ? AND m2.phan = 'ket_qua'", m)?.id;
+    for (const [loai, vid, khoa] of [['phoi_hop', id, `phoi_hop_viec:${id}`], ['meeting', m, `meeting_xep_lich:${m}`], ...(kq ? [['meeting', kq, `meeting_ket_qua:${kq}`]] : [])] as [string, number, string][]) {
+      if (loai === 'meeting') { gv.doiPhuTrach(P.admin, 'meeting', vid, { userId: xaGv.userId, phuTrachCu: mot('SELECT phu_trach_id AS u FROM meeting_phan WHERE id = ?', vid).u ?? null }); gv.xongPhanMeeting(xaGv, vid, khoa.includes('xep') ? { ngayGio: `${TODAY} 15:00` } : { ketQua: 'Đã họp' }); }
+      xoaNho(); const d = moViecTheoKhoa(xaGv, khoa);
+      assert(d.studentName && d.classCode && (loai !== 'meeting' || d.phoiHopId) && (loai !== 'phoi_hop' || d.tieuDe), `${khoa}: ${JSON.stringify(d)}`);
+    }
   }));
   const coDong = (p: any, loai: string, id: number, f: object = {}) => (myWork(p, xemDuoc(p) ? f : { chiNhom: nhomTvv }).items as any[])
     .filter((x) => { const g = giaoCuaDong(x); return x.mine && ((g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id))); }).length === 1;

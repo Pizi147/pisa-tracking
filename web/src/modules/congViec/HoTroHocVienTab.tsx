@@ -502,7 +502,9 @@ export function HoTroHocVienTab() {
   /* N251 ① (PR-38a): `?viec=` (chuông, F5) không có trong việc đang mở / Đã hoàn thành đã tải → MỘT request mở việc theo khoá (`/my-work/mo`: việc đã xong mọi ngày,
      việc người khác mình được xem, việc chỉ thấy qua tuyến — quyền máy chủ). Không mở được → toast lý do + về danh sách, không màn chữ (thay XM SVX / A-5). */
   /* PR-38c (agent PR-40): Admin (trang chấm điểm) vẫn tra link việc chính SOS — trước đây không gửi request, không mở, không báo (N251 ①). Dòng chấm điểm giữ như cũ. */
-  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || viec.startsWith('sos_cha:'));
+  /* N287: Admin được giao việc bất kì → tra như mọi người; chỉ dòng CHẤM ĐIỂM giữ như cũ. */
+  const khoaViecGiao = !!viec && (!!giaoCuaDong({ key: viec }) || /^(sos_cha|buoc_tiep|thi_that|ban_giao|ban_giao_gv):/.test(viec));
+  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || khoaViecGiao);
   /* PR-04 (K3-03 · B5-03): khoá việc tay `mgmt:<id>` ngoài danh sách (người giao không phụ trách, chi nhánh khác, đã xong / xoá) → MỘT GET chi tiết (quyền máy chủ). */
   const idMgmt = viec ? /^mgmt:(\d+)$/.exec(viec)?.[1] ?? null : null;
   const dxCho = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;   // Đã hoàn thành đang tải — có thể có sẵn dòng, chưa tra

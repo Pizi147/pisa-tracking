@@ -92,6 +92,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
     const laLop = loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'nhan_tin';
     const l = lopCua(laLop ? null : v.studentId, loai === 'ban_giao' ? id : laLop ? v.row.class_id ?? null : null);
     return dongToiThieu(khoa, NHOM[loai] ?? loai, { viecId: loai === 'xu_ly' ? null : id, studentId: v.studentId, studentName: v.tenEm, classId: l?.id ?? null, classCode: l?.code ?? null,
+      ...(loai === 'phoi_hop' ? { tieuDe: v.tieuDe } : {}),   // panel lấy tên việc từ dòng
       ...(v.xong ? { xong: v.xong.ngay, nguoiXong: v.xong.nguoi, phuTrachNay: null } : {}),
       ...(loai === 'buoc_tiep' || loai === 'thi_that' ? { cycleId: id } : {}),
       ...(k ? { khungViec: { loai, id } } : {}) });

@@ -651,7 +651,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
   const mot = (it.key.startsWith('phoi_hop_viec:') || it.key.startsWith('phoi-hop-giao-xong:')) && it.viecId ? it.viecId : null;
   const gv = useGiaoViec('phoi_hop', mot);
   /* YT-3 (mockup v30 d10, N126 ①; N137 bản sửa): panel MỘT việc con có khối Tuyến của lần lên SOS (bấm được, KHÔNG khối việc chính) + việc con của việc này thành bước. Tải khi mở. */
-  const { data, error, reload } = useApi<{ rows: CoordTurn[]; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);
+  const { data, error, reload } = useApi<{ rows: CoordTurn[]; chiViec?: boolean; chuoiTuyen?: Record<number, TomTuyen> }>(mot && it.studentId ? `/students/${it.studentId}/phoi-hop-sos` : `/classes/${it.classId}/phoi-hop-sos?includeDone=1`, [it.classId, mot]);
   const ten = tvv ? t('Trao đổi với PH · Meeting CX/GĐCN') : dich((it.tieuDe ?? '').split(' · ')[0] || t('Phối hợp SOS'));   // rà 03/12: dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
   const { homNay } = useNgayNghiepVu();
   /* GD-4b Q53 / Q54 / Q62: dòng Meeting CX/GĐCN → câu Meeting (TVV nhận việc báo PH); dòng khác → câu Xác nhận. "Bỏ" chọn ở từng em → vào ⓘ. */
@@ -689,7 +689,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
         huy: null,
         /* YT-b (mockup v19 B1–B2, XM-1 duyệt): panel chỉ còn em cần làm — việc đã làm xem / sửa ở hồ sơ lớp › Phối hợp SOS. */
         /* T4: dòng dựng từ bước Tuyến không có lớp → không link "/hoc-vien/lop/null". */
-        trai: it.classId == null ? undefined : <Link className="link text-sm font-semibold max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{tvv ? t('Đã báo · hồ sơ lớp ›') : t('Đã làm · hồ sơ lớp ›')}</Link>,
+        trai: it.classId == null || error || data?.chiViec ? undefined : <Link className="link text-sm font-semibold max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{tvv ? t('Đã báo · hồ sơ lớp ›') : t('Đã làm · hồ sơ lớp ›')}</Link>,
         /* GD-4d: hết em cần làm → "Việc tiếp ›" thành nút chính (lưu đã ở từng dòng). */
         chinh: onTiep ? <button type="button" className={data && !data.rows.some((r) => r.canAct && !r.summary.complete) ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
       }}>

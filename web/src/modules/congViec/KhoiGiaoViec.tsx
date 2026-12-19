@@ -423,7 +423,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       {hoiMo && ht?.xong && (
         <HopMoLai ten={tenHv && !g.tieuDe.includes(tenHv) ? `${g.tieuDe} · ${tenHv}` : g.tieuDe} han={g.han}
-          bao={[...g.phuTrach, ...g.theoDoi].filter((n) => n.id !== toi).map((n) => n.ten ?? '').filter(Boolean)} nut={nutHt} dang={dangHt}
+          bao={g.phuTrach.filter((n) => n.id !== toi).map((n) => n.ten ?? '').filter(Boolean)} nut={nutHt} dang={dangHt}
           onMo={() => { setHoiMo(false); void doiHoanThanh(false); }} onDong={() => { setHoiMo(false); nutHt.current?.focus(); }} />
       )}
       {hopHan && (
@@ -661,7 +661,7 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
  */
 /**
  * N275 (chủ SP 18/12): hộp hỏi trước khi Mở lại việc đã xong / đã dừng — có đầu có đuôi: việc nào · hệ quả (về Đang làm, hạn sau khi mở — hạn đã qua thì
- * máy dời hôm nay + 3 như `hanKhiBoXong`, ai được báo) · hai nút ghi đúng hành động. Không hỏi trống không. Nhỏ ngay dưới nút vừa bấm (K4) — không nút (⋯) thì mép phải khối.
+ * máy dời hôm nay + 3 như `hanKhiBoXong`, người phụ trách được báo — N273 c3: người theo dõi chỉ nhận tin Xong / Dừng) · hai nút ghi đúng hành động. Không hỏi trống không. Nhỏ ngay dưới nút vừa bấm (K4) — không nút (⋯) thì mép phải khối.
  */
 export function HopMoLai({ ten, han, bao, nut, dang, onMo, onDong }: {
   ten: string; han: string | null; bao: readonly string[]; nut?: RefObject<HTMLElement | null>; dang?: boolean; onMo: () => void; onDong: () => void;

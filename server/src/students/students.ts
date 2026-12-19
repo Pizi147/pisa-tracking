@@ -15,6 +15,7 @@ import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { entryBandsOf, kckCuaLuot, scoresOf, skipsOf } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, roundToHalf, writingBand } from '../fasttrack/scoring.ts';
+import { periodById } from '../platform/week.ts';
 import { currentCycle, docDuKienThi, docTarget, examPlanOf } from '../fasttrack/cycles.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import {
@@ -927,7 +928,7 @@ import { coQuyenBuocTiep, grantPhiaTvv } from '../permissions.ts';
 import { dongViecLuuTru, khoiPhucCaseRac, moLaiViecLuuTru, type DongLuuTru } from './dongLuuTru.ts';
 import { dichLichSauNghi, traLichSauNghi, type DichLich } from '../fasttrack/dichLichNghi.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
-import { updateCycle } from '../fasttrack/cycles.ts';
+import { truongGiaoLoTrinh, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import type { MonVao } from '../../../shared/domain/index.ts';
@@ -1156,6 +1157,30 @@ export function chanLuuTruHv(p: Principal, studentId: number) {
   if (r?.archived_at && can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) throw badRequest(CAU_LO_TRINH_MOI_LUU_TRU);
 }
 
+/** LPB-1: ô hồ sơ người được giao "Bổ sung hồ sơ thiếu" sửa được — ô còn thiếu + ô CHÍNH người này vừa bổ sung (dòng việc còn mở — Hoàn tác ngắn). */
+const oHoSoGiao = (p: Principal, studentId: number, s: any) =>
+  new Set([...(s?.dob ? [] : ['dob']), ...(s?.email ? [] : ['email']), ...truongDaLam(p, 'bo_sung_ho_so', studentId).filter((k) => k === 'dob' || k === 'email')]);
+/**
+ * N287 ③: panel "Bổ sung hồ sơ" cho người KHÔNG sửa được HV (người được giao ở chi nhánh khác, người theo dõi): chỉ tên HV + các ô họ được điền (`viewer.chiO`),
+ * không kèm gì khác của hồ sơ — cùng danh sách ô với đường ghi (`updateStudent`, `updateCycle`). Người sửa được HV → null (dùng hồ sơ đầy đủ). Nơi gọi kiểm quyền đọc việc.
+ */
+export function hoSoChiThieu(p: Principal, studentId: number) {
+  if (can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId })) return null;
+  const s = db().prepare('SELECT id, full_name, dob, email FROM students WHERE id = ?').get(studentId) as any;
+  if (!s) throw notFound();
+  const c = currentCycle(studentId) as any;
+  const giao = duocGiao(p, 'bo_sung_ho_so', studentId);
+  const o = giao ? oHoSoGiao(p, studentId, s) : new Set<string>();
+  const lt = giao && c ? truongGiaoLoTrinh(p, c) : [];
+  const tuan = lt.includes('startWeek'), target = lt.includes('targetScore'), soMt = lt.includes('soMt');
+  return {
+    id: s.id, fullName: s.full_name, dob: o.has('dob') ? s.dob : null, email: o.has('email') ? s.email : null,
+    cycle: tuan || target || soMt ? { id: c.id, ratio: false, route: soMt ? c.route : null, soMt: soMt ? c.so_mt : null, target: target ? c.target_score : null,
+      startWeek: tuan && c.start_period_id ? periodById(c.start_period_id) : null } : null,
+    viewer: { canEdit: false, chiO: [o.has('dob') && 'ngay-sinh', o.has('email') && 'email', tuan && 'tuan', target && 'target', soMt && 'so-mt'].filter(Boolean) },
+  };
+}
+
 /** `emailRoiDi`: em cùng lô Sửa cả lớp đang bỏ email cũ (VN-1: hai em đổi email cho nhau) — không tính là đang dùng. */
 export function updateStudent(p: Principal, studentId: number, patch: any, emailRoiDi: readonly number[] = []) {
   /* LPB-1 (N73 ⑤): người được giao "Bổ sung hồ sơ thiếu" của em (không có vai sửa thông tin em) — chỉ Ngày sinh / Email khi CÒN THIẾU. */
@@ -1164,7 +1189,7 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     const s0 = db().prepare('SELECT dob, email FROM students WHERE id = ?').get(studentId) as any;
     /* Rà #2280 P1-A: người được giao đã làm việc này giữ quyền sửa lại đúng hai trường của việc. */
     /* Rà #2280 vòng 3: trường còn thiếu + trường CHÍNH người này vừa bổ sung (dòng việc còn mở — Hoàn tác ngắn). */
-    const duoc = new Set([...(s0?.dob ? [] : ['dob']), ...(s0?.email ? [] : ['email']), ...truongDaLam(p, 'bo_sung_ho_so', studentId).filter((k) => k === 'dob' || k === 'email')]);
+    const duoc = oHoSoGiao(p, studentId, s0);
     giaoHs = true;
     if (!Object.keys(patch ?? {}).length || Object.keys(patch ?? {}).some((k) => !duoc.has(k))) throw forbidden('Bạn chỉ bổ sung được trường hồ sơ còn thiếu của HV này (Ngày sinh · Email).');
   } else if (!can(p, PERMISSIONS.STUDENT_EDIT, { studentId })) {

@@ -3585,7 +3585,18 @@ api.get('/students', requireAuth, wrap((req) => {
 api.get('/students/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   lenhSvc.quetLenhDenHan();
-  return profileSvc.studentProfile(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
+  /* N287: panel Bổ sung hồ sơ — người không sửa được HV chỉ nhận ô còn thiếu, khi đọc được đúng việc đó. */
+  if (req.query.boSung === '1') {
+    const h = studentSvc.hoSoChiThieu(principalOf(req), pInt(req, 'id'));
+    if (h) { giaoViecSvc.xemGiaoViec(principalOf(req), 'bo_sung_ho_so', pInt(req, 'id')); return h; }
+  }
+  const d: any = profileSvc.studentProfile(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
+  /* Người sửa được hồ sơ mà không đổi được Tuần / Target theo vai (Admin, CX): được giao việc này thì điền được ô còn thiếu — cùng luật `updateCycle`. */
+  if (req.query.boSung === '1' && d.cycle && d.viewer) {
+    const lt = cycleSvc.truongGiaoLoTrinh(principalOf(req), { id: d.cycle.id, student_id: pInt(req, 'id'), status: 'active' });
+    if (lt.length) d.viewer = { ...d.viewer, doiTuanBatDau: d.viewer.doiTuanBatDau || lt.includes('startWeek'), canEditCycle: d.viewer.canEditCycle || lt.includes('targetScore') };
+  }
+  return d;
 }));
 
 /* OV-13j: Lịch sử sửa thông tin học viên (mới nhất trước; `truoc` = con trỏ trang trước trả về). */

@@ -276,7 +276,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       {loiTai && !data && <div className="space-y-3 pt-3.5">{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="relative space-y-4 pt-3.5">
-          {hoiMo && <HopMoLai ten={data.title} han={data.due ?? null} bao={[{ id: data.assigneeUserId, ten: data.assigneeName }, ...(data.theoDoi ?? [])].filter((x: any, i: number, a: any[]) => x.ten && x.id !== session?.user?.id && a.findIndex((y: any) => y.id === x.id) === i).map((x: any) => x.ten)}
+          {hoiMo && <HopMoLai ten={data.title} han={data.due ?? null} bao={data.assigneeUserId && data.assigneeName && data.assigneeUserId !== session?.user?.id ? [data.assigneeName] : []}
             onMo={() => { setHoiMo(false); void moLai(); }} onDong={() => setHoiMo(false)} />}
           {/* N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" như việc máy (K8: một dòng trạng thái). */}
           {data.xong && !coHangXong && <HangHoanThanh xong={data.xong.ngay} nguoi={data.xong.nguoi} />}
