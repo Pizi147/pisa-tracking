@@ -5,7 +5,7 @@ import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { HopLich, type HangHien, type LuuBody } from './HangLichThi.tsx';
 import { Link } from 'react-router-dom';
 import { HIEN_PH, LOAI_HAN_CUA_VIEC, bacNgan, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, chuTuanHoc, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
-import { IconNhom, ThePhu, thePhu } from '../congViec/DanhSachViec.tsx';
+import { IconNhom, thePhu } from '../congViec/DanhSachViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { ChipHan, NhanLich } from '../../ui/Nhan.tsx';
@@ -144,8 +144,8 @@ function HanGap({ x }: { x: Viec }) {
   return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} />;
 }
 
-/* ③ K1 `.vl-luoi .viec.dt-lop`: [ô vuông 28 | tên + thẻ phụ | hạn 150 | nút 118] từ 640 px; 375 [ô | tên + thẻ phụ, hạn dưới | ›] — chạm cả dòng. */
-const DONG_VIEC = 'grid min-h-[56px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-left sm:grid-cols-[28px_minmax(0,1fr)_150px_118px] sm:px-4 sm:py-1.5';
+/* ③ K1 `.vl-luoi .viec.dt-lop`: [ô vuông 28 | tên + lý do cạnh tên | hạn 150 | nút 118] từ 640 px, dòng 44 px (chủ SP 20/12); 375 [ô | tên + lý do, hạn dưới | ›] — chạm cả dòng. */
+const DONG_VIEC = 'grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-left sm:grid-cols-[28px_minmax(0,1fr)_150px_118px] sm:px-4 sm:py-1';
 
 /**
  * THANH "VIỆC CẦN LÀM" (GD-7, mockup ③ K1 `.vl-hs` + ⑤ B — dòng việc chuẩn, lời 24): MỘT thẻ nhóm — dải "Việc cần làm · n việc · n quá hạn" rồi ĐỦ việc của
@@ -196,15 +196,15 @@ function DongViecHs({ x, onLam, dangMo }: { x: Viec; onLam: (x: Viec) => void; d
     <div data-hd="hs-viec" data-khoa={x.key} onClick={bam}
       className={`${DONG_VIEC} ${bam ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${dangMo ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
       <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--accent-soft)] text-[color:var(--accent)] max-sm:self-start"><IconNhom k="ca-lop" /></span>
-      <span className="grid min-w-0 gap-px">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         {bam
           ? <button type="button" aria-label={[ten, ...the].join(', ')} aria-expanded={dangMo} onClick={(e) => { e.stopPropagation(); bam(); }}
               className="min-w-0 appearance-none border-0 bg-transparent p-0 text-left text-[14px] font-semibold leading-snug text-[color:var(--text)]">{ten}</button>
           : <span className="text-[14px] font-semibold leading-snug text-[color:var(--text)]">{ten}</span>}
-        <ThePhu ds={the.slice(0, 2)} xuong />
+        {the.length > 0 && <span className="min-w-0 break-words text-[13px] font-medium text-dim">{the.slice(0, 2).join(' · ')}</span>}
         {/* SAU-THI-GON (chủ SP 21/11): "Cập nhật kết quả thi thật" (đã thi, chưa KQ) — "Không thi" bấm tại chỗ; chỉ khi việc mở được ở đây (người xem nhập được). */}
-        {x.loai === 'thi-that' && bam && soCuaKhoa(x.key) && <span className="mt-1 flex"><NutKhongThi cycleId={soCuaKhoa(x.key)!} /></span>}
-        <span className="mt-0.5 sm:hidden"><HanGap x={x} /></span>
+        {x.loai === 'thi-that' && bam && soCuaKhoa(x.key) && <span className="flex self-center"><NutKhongThi cycleId={soCuaKhoa(x.key)!} /></span>}
+        <span className="mt-0.5 basis-full sm:hidden"><HanGap x={x} /></span>
       </span>
       <span className="max-sm:hidden"><HanGap x={x} /></span>
       {bam ? <>

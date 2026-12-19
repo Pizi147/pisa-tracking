@@ -76,13 +76,14 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
   const ft = !ratio && !daThi;
   const nguon = ft && a && a.weekStart ? `${tenLuot(a)} · ${tuanLich(a.weekStart, homNay)}` : null;   // PR-18 (K4-17): khác năm → kèm năm
   const coDiem = !!a || ds.some((r) => r.band !== null);
+  const hut = (v: number | null | undefined, kv: number | null | undefined) => (v != null && kv != null && v < kv ? lech(v, kv) : undefined);
   const lech = (v: number, tg: number) => (v > tg ? `+${fmtBand(v - tg)}` : v < tg ? `−${fmtBand(tg - v)}` : '=');
   const oDau = daThi ? (
     /* A3-21 (③ K9a): ngày thi đã ở ô "Thi thật" dòng thông tin — góc ô không ghi lại ngày. */
     <ODiemTo key="thi" nhan={t('Thi thật IELTS')} goc={daThi.layLai ? t('thi lại {kn}', { kn: kyNangThiLai(daThi.layLai).map((k) => k.toUpperCase()).join(' · ') }) : undefined} chon={chon === OVERALL} onClick={() => onChon(OVERALL)} thi
-      phu={daThi.loai === 'kq' && daThi.diem.ovr != null && daThi.target != null ? `Target ${fmtBand(daThi.target)} · ${lech(daThi.diem.ovr, daThi.target)}` : null}>
+      phu={daThi.loai === 'kq' && daThi.diem.ovr != null && daThi.target != null ? `Target ${fmtBand(daThi.target)}${daThi.diem.ovr < daThi.target ? '' : ` · ${lech(daThi.diem.ovr, daThi.target)}`}` : null}>
       {daThi.loai === 'kq'
-        ? <ODiem kieu="lon" so={daThi.diem.ovr != null ? fmtBand(daThi.diem.ovr) : null} kq={soKyVong(daThi.diem.ovr, daThi.target)} nhan={t('Thi thật')} kyVong={daThi.target != null ? `Target ${fmtBand(daThi.target)}` : undefined} />
+        ? <ODiem kieu="lon" so={daThi.diem.ovr != null ? fmtBand(daThi.diem.ovr) : null} kq={soKyVong(daThi.diem.ovr, daThi.target)} lech={hut(daThi.diem.ovr, daThi.target)} nhan={t('Thi thật')} kyVong={daThi.target != null ? `Target ${fmtBand(daThi.target)}` : undefined} />
         : <span className="py-1 text-[16px] font-bold text-[color:var(--lich-chu)]">{t('Chờ kết quả')}</span>}
     </ODiemTo>
   ) : !ratio && (
@@ -91,7 +92,7 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
       phu={a?.khongDuBoMon && a.overall == null ? (hep ? t('thiếu môn') : t('không đủ bộ môn'))
         : a?.overall == null ? (coDiem ? t('chưa có điểm') : null)
         : nguon ? (a.expectation != null ? t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) }) : null) : nguonKv(tenLuot(a), a.expectation)}>
-      <ODiem kieu="lon" so={a?.overall != null ? fmtBand(a.overall) : null} kq={soKyVong(a?.overall, a?.expectation)} nhan="Overall" kyVong={a?.expectation != null ? fmtBand(a.expectation) : undefined} />
+      <ODiem kieu="lon" so={a?.overall != null ? fmtBand(a.overall) : null} kq={soKyVong(a?.overall, a?.expectation)} lech={hut(a?.overall, a?.expectation)} nhan="Overall" kyVong={a?.expectation != null ? fmtBand(a.expectation) : undefined} />
     </ODiemTo>
   );
   /* Đã có KQ thi thật: W một ô (thi thật W một số) — bấm vào ô Writing đang có (W2 trước). */
@@ -131,7 +132,7 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
             <ODiemTo key={r.category} nhan={laW ? 'W' : r.short} title={`${laW ? 'Writing' : r.label}${cu ? ` · ${cu}` : ''}`} goc={cu ? t('lần trước') : t('thi thật')}
               chon={laW ? chon.startsWith('writing') : chon === r.category} onClick={() => onChon(laW && chon.startsWith('writing') ? chon : r.category)}
               phu={mt && v != null ? soMoc(tenLuot(mt), mt.bands![kb]!, v) : null}>
-              <ODiem kieu="lon" so={v != null ? fmtBand(v) : null} kq={soKyVong(v, daThi!.target)} nhan={laW ? 'W' : r.short} kyVong={daThi!.target != null ? `Target ${fmtBand(daThi!.target)}` : undefined} />
+              <ODiem kieu="lon" so={v != null ? fmtBand(v) : null} kq={soKyVong(v, daThi!.target)} lech={hut(v, daThi!.target)} nhan={laW ? 'W' : r.short} kyVong={daThi!.target != null ? `Target ${fmtBand(daThi!.target)}` : undefined} />
             </ODiemTo>
           );
         }
@@ -144,10 +145,10 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
             /* HS1: cùng nguồn với dòng trên dải → không dòng phụ; khác nguồn → "từ MT2" (đậm). Không có dòng nguồn → "MT2" như cũ. Kỳ vọng ở `title`. */
             : khac ? t('từ {mt}', { mt: `MT${r.bandAttemptNo}` }) : nguon ? null : r.bandAttemptNo ? `MT${r.bandAttemptNo}` : null;
         return (
-          <ODiemTo key={r.category} nhan={r.short} title={!boMon && !r.ratio && r.band !== null && r.bandAttemptNo ? `${r.label} · ${nguonKv(`MT${r.bandAttemptNo}`, r.expectation)}` : r.label} goc={daThi && !boMon && r.bandAttemptNo ? `MT${r.bandAttemptNo}` : undefined} chon={chon === r.category} onClick={() => onChon(r.category)} phu={phu} phuDam={khac}>
+          <ODiemTo key={r.category} nhan={r.short} title={!boMon && !r.ratio && r.band !== null && r.bandAttemptNo ? `${r.label} · ${nguonKv(`MT${r.bandAttemptNo}`, r.expectation)}` : r.label} goc={daThi && !boMon && r.bandAttemptNo ? `MT${r.bandAttemptNo}` : undefined} chon={chon === r.category} onClick={() => onChon(r.category)} phu={phu} phuDam={khac} phuDo={!!r.ratio && r.missed === true}>
             {r.ratio
               ? <ODiem kieu="lon" so={r.score !== null ? String(r.score) : null} kq={r.missed === null ? null : r.missed ? 'duoi' : 'dat'} nhan={r.short} phu={r.total ? `/ ${r.total}` : undefined} />
-              : <ODiem kieu="lon" so={!boMon && r.band !== null ? fmtBand(r.band) : null} kq={boMon ? null : soKyVong(r.band, r.expectation)} kck={r.kck} nhan={r.short} kyVong={r.expectation != null ? fmtBand(r.expectation) : undefined} />}
+              : <ODiem kieu="lon" so={!boMon && r.band !== null ? fmtBand(r.band) : null} kq={boMon ? null : soKyVong(r.band, r.expectation)} lech={hut(r.band, r.expectation)} kck={r.kck} nhan={r.short} kyVong={r.expectation != null ? fmtBand(r.expectation) : undefined} />}
           </ODiemTo>
         );
       })}
@@ -156,10 +157,10 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
   );
 }
 
-function ODiemTo({ nhan, goc, title, phu, phuDam = false, chon, thi = false, onClick, children }: {
+function ODiemTo({ nhan, goc, title, phu, phuDam = false, phuDo = false, chon, thi = false, onClick, children }: {
   nhan: string; /** Góc phải: nguồn số ("MT4 · W4 SEP", "thi thật", ngày thi). */ goc?: string; title?: string; phu?: string | null; chon: boolean;
   /** Ô Thi thật: viền + nền màu lịch thi (`--lich-*`), không nhầm Đạt. */ thi?: boolean; onClick: () => void; children: React.ReactNode;
-  /** HS1: dòng phụ là ngoại lệ ("từ MT2") — chữ chính, đậm. */ phuDam?: boolean;
+  /** HS1: dòng phụ là ngoại lệ ("từ MT2") — chữ chính, đậm. */ phuDam?: boolean; /** Lớp thường "chưa đạt": không có số lệch, chữ này mang màu đỏ. */ phuDo?: boolean;
 }) {
   return (
     <button type="button" aria-pressed={chon} title={title} onClick={onClick}
@@ -173,7 +174,7 @@ function ODiemTo({ nhan, goc, title, phu, phuDam = false, chon, thi = false, onC
       </span>
       <span className="flex">{children}</span>
       {/* U02 B1: một dòng "MT2 · kỳ vọng 7.5" — 375 chữ 11 px, không xuống dòng (cắt "…" + title khi quá hẹp). */}
-      {phu && <span className={`truncate whitespace-nowrap text-[12px] tabular-nums leading-4 ${phuDam ? 'font-semibold text-slate-100' : 'text-slate-400'}`} title={phu}>{phu}</span>}
+      {phu && <span className={`truncate whitespace-nowrap text-[12px] tabular-nums leading-4 ${phuDam ? 'font-semibold text-slate-100' : phuDo ? 'font-medium text-kq-duoi' : 'text-slate-400'}`} title={phu}>{phu}</span>}
     </button>
   );
 }

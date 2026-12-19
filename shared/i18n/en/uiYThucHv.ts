@@ -22,4 +22,15 @@ export const EN_UI_Y_THUC_HV = {
   'Xác nhận hay Đề xuất?': 'Confirm or propose?',
   'Xác nhận xử lý: lưu ngay bậc lần này. Đề xuất Head duyệt: Head duyệt trước khi làm (WL, phương án khác).':
     'Confirm action: saves this step now. Propose for approval: the Head approves first (WL, other actions).',
+  // PR-D (N280 ④, N289): hồ sơ HV / lớp — Vi phạm đang chờ · Tình hình học tập
+  'Vi phạm đang chờ': 'Open incidents',
+  'Không có vi phạm đang chờ': 'No open incidents',
+  'Chờ báo PH, họp': 'Awaiting parent report, meeting',
+  'Chờ họp': 'Awaiting meeting',
+  'xin thu hồi': 'withdrawal requested',
+  'Tình hình đang mở': 'Open updates',
+  'Không có tình hình đang mở': 'No open updates',
+  'Lịch sử tình hình': 'Update history',
+  'Chưa có tình hình trong lịch sử.': 'No updates in history yet.',
+  'Người báo': 'Sent by',
 } satisfies Record<string, Dich>;

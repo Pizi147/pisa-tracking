@@ -524,7 +524,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'hv-case-thay', viec: 'case-lam-thay', ten: 'Xác nhận PA, ghi kết quả thay GV', buoc: ['Khối <b>Case & phương án</b>: bấm Case mở ngay trong cột.', 'Ghi nội dung, bấm nút lưu ở chân.'] },
         { id: 'hv-buoc-tiep', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Thanh <b>Việc cần làm</b>: dòng <b>Chọn bước tiếp ›</b>; hoặc <b>⋯ › Bước tiếp…</b>.', 'Chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới, lưu.'] },
         { id: 'hv-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b>: ghi vi phạm của HV này.', 'Chọn dòng, <b>Lưu</b>.'] },
-        { id: 'hv-phoi-hop', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS của HV', buoc: ['Tab <b>Ý thức & Phối hợp</b>: việc phối hợp theo mức SOS của HV.', 'Bấm <b>Xác nhận</b> ở dòng, ghi nội dung, <b>Lưu</b>; kết quả TVV báo hiện ở dòng đó.'] },
+        { id: 'hv-phoi-hop', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS của HV', buoc: ['Tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b>: việc phối hợp theo mức SOS của HV.', 'Bấm <b>Xác nhận</b> ở dòng, ghi nội dung, <b>Lưu</b>; kết quả TVV báo hiện ở dòng đó.'] },
         { id: 'ql-hv-menu', ten: 'Thao tác với HV', buoc: ['<b>⋯</b> đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>…', 'Mục chỉ hiện khi làm được; HV ở Lưu trữ: <b>Quay lại học</b> là nút đầu hồ sơ. Cạnh ⋯: <b>+ Task</b> (Case, vi phạm, tình hình học tập).'] },
         mucGv('ho-so-hv', 'hv-y-thuc'), mucGv('ho-so-hv', 'hv-hanh-trinh'),
       ],

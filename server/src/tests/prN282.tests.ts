@@ -29,6 +29,8 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const { xoaNho, soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
   const { TRAN_MEETING_XU_LY } = await import('./tocDoDuong.ts');
   const { mucCuaViec } = await import('../../../shared/domain/tongQuan.ts');
+  const board: any = await import('../yThuc/board.ts');
+  const { laDongLs } = await import('../../../shared/domain/yThuc.ts');
   console.log('\nPR-78 · N282: vi phạm có Meeting sinh Xếp lịch họp + Kết quả meeting');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -94,6 +96,40 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho();
     assert(JSON.stringify(tuyen.khoaCuaViec('meeting', ds[0].id)) === JSON.stringify({ loai: 'vi_pham', khoa: String(x.mid) }), 'việc Meeting → tuyến Vi phạm');
     assert(ma(() => gv.xemMeeting(P.cpManager, x.mid, 'xu_ly_id')) === 403, 'Head chi nhánh khác: 403');
+  }));
+
+  check('PR-D · emSosMo: HV còn việc phối hợp SOS chờ làm (lượt huỷ không tính) — số trên tab "Tình hình học tập" của lớp', thu(() => {
+    const v = one(`SELECT x.student_id AS sid, e.class_id AS cid FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active'
+      JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' WHERE x.status = 'pending' LIMIT 1`);
+    assert(v, 'dữ liệu thử có HV còn việc SOS');
+    const mo = () => { xoaNho(); return (board.bangYThucLop(loadPrincipal(1), v.cid).emSosMo as number[]).includes(v.sid); };
+    assert(mo(), 'còn việc: có trong danh sách');
+    conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE id IN (SELECT attempt_id FROM sos_coordination_actions WHERE student_id = ?)").run(v.sid);
+    assert(!mo(), 'lượt huỷ: không đếm');
+  }));
+  check('PR-D · lần có Meeting: đang chờ tới khi TVV báo PH xong VÀ họp xong (thứ tự nào cũng vậy); mỗi vi phạm đúng một nơi; hồ sơ lớp có tuyến của lần còn họp', thu(() => {
+    const { bangYThucLop } = board;
+    for (const tvvTruoc of [true, false]) {
+      const x = lanRp4();
+      const [xep, kq] = phan(x.mid);
+      const dong = () => { xoaNho(); return xu.yThucHocVien(gvcn, x.sid, { phamVi: 'tat-ca' }).dongThoiGian as any[]; };
+      const lan = () => dong().find((r) => r.loai === 'xu-ly' && r.id === x.mid);
+      const baoXong = () => { conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE measure_id = ?").run(x.mid); };
+      const hopXong = () => { for (const r of [xep, kq]) conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(r.id); };
+      assert(lan().dangCho && lan().hopMo, 'vừa chốt: đang chờ, còn họp');
+      assert(!dong().find((r) => r.loai === 'vi-pham' && r.id === x.vp).dangCho, 'vi phạm của lần chỉ hiện trong dòng của lần');
+      (tvvTruoc ? baoXong : hopXong)();
+      assert(lan().dangCho && !laDongLs(lan()), tvvTruoc ? 'TVV xong, họp chưa xong: còn chờ' : 'họp xong, TVV chưa báo: còn chờ');
+      if (tvvTruoc) {
+        xoaNho();
+        const b = bangYThucLop(gvcn, classId('MB FT 101')); xoaNho();
+        assert(tuyen.chuoiYThucLop(gvcn, b).some((c: any) => c.loai === 'vi_pham' && c.khoa === String(x.mid)), 'hồ sơ lớp: vẫn có chuỗi bước của lần còn họp');
+      }
+      (tvvTruoc ? hopXong : baoXong)();
+      assert(!lan().dangCho && laDongLs(lan()), 'cả hai xong: vào Lịch sử');
+      conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, han_duyet, trang_thai, tao_luc) VALUES ('thu_hoi_y_thuc', 'can_quyet', 'discipline_measure', ?, ?, 'cho', ?)`).run(x.mid, TODAY, `${TODAY}T02:00:00.000Z`);
+      assert(lan().dangCho && !laDongLs(lan()), 'đang xin thu hồi: về đang chờ (chờ Head)');
+    }
   }));
 
   check('N282-2 · Ngoài thang Meeting CX: gửi Head → chưa sinh; Head duyệt → sinh hai phần; Huỷ quyết định duyệt → gỡ; bậc không Meeting (WL 3) → không sinh', thu(() => {

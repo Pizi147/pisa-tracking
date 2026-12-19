@@ -1159,7 +1159,7 @@ export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choB
     if (x.deXuat) xl.add(x.deXuat.id);
     if (x.thuHoi?.cho) xl.add(x.thuHoi.id);
   }
-  for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo')) xl.add(x.id);
+  for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && x.dangCho) xl.add(x.id);   // PR-D: cả lần TVV đã báo mà họp chưa xong
   const keys: KhoaTuyen[] = [...[...em].map((id) => ({ loai: 'vi_pham' as const, khoa: `em${id}` })), ...[...xl].map((id) => ({ loai: 'vi_pham' as const, khoa: String(id) })),
     ...b.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ loai: 'tinh_hinh' as const, khoa: String(x.id) }))];
   return keys.length ? dungTuyenLo(p, keys).map(tomTat) : [];

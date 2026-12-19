@@ -292,7 +292,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       han: v.due, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
       mo: v.group === 'mgmt' ? { loai: 'duong', href: v.href }
         : v.group === 'yt_hoi_tinh_hinh' && v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') }
-        : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' ? {} : { sub: 'phoi-hop' as const }) } });
+        : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' || v.xuLyId ? {} : { sub: 'phoi-hop' as const }) } });
   }
 
   /* Tên + vai người làm — MỘT câu: người có việc + GVCN lớp đang học (Trao đổi với PH / Mini Test không người dạy dùng `-1` = GVCN). */
