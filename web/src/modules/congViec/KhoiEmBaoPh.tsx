@@ -213,8 +213,9 @@ export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả'), phai }: { moTa: M
  * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến › · Bỏ việc… · Xong / Mở lại).
  * Lô và việc lẻ dùng chung (`le`: không link Tuyến — panel lẻ tự có Tuyến + Nhật ký). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung, nhanMoTa }: {
+export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung, nhanMoTa, baoThieu }: {
   e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; le?: boolean; goiY: string;
+  /** PR-75: việc lẻ — lý do chặn chỉ hiện sau khi bấm Hoàn thành (chữ đỏ), không nhắc lúc vừa mở. */ baoThieu?: boolean;
   /** PR-68 (N100): có khối Mô tả việc chính ở trên → "Mô tả việc con". */ nhanMoTa?: string;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
@@ -269,7 +270,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
             : <>
               {dn && em.choDeNghi ? <TheChoBoBaoPh phoiHopId={dn} dn={em.choDeNghi} />
                 : <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{dn ? t('Đề nghị bỏ…') : e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>}
-              {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
+              {e.chan && (le ? baoThieu && <span role="alert" className="lo-chan-ly lo-thieu">{e.chan}</span> : <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>)}
               {!le && <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
                 aria-disabled={e.dangXong || undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={() => void e.datXong(true)}>
                 <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>}

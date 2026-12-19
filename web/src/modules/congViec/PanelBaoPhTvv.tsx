@@ -199,6 +199,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const daBaoNd = daBaoVua ?? (v?.trangThai === 'xong' && ndsMay.length >= 2 ? { ds: ndsMay, ngay: ngayHan(lanBao?.ngay ?? hn) } : null);
   const ganDaBao = (xong: boolean | undefined, ngayBao?: string | null) => setDaBaoNd(xong && tich.length > 1 && tich.includes(it.viecId ?? 0) ? { ds: nds.filter((x) => tich.includes(x.id)), ngay: ngayHan(ngayBao ?? hn) } : null);
   const htDaGui = useRef<readonly number[]>([]);
+  const [baoThieu, setBaoThieu] = useState(false);
   const oKq = useRef<HTMLTextAreaElement>(null);   // N280 ④: ô Hoàn thành bị chặn (thiếu Kết quả) → con trỏ vào đúng ô
   const [xemNd, setXemNd] = useState<NoiDung | null>(null);
   const eLo = useEmBaoPh(it.viecId ?? 0, it.studentId, it.studentName, emLo, (doi, xg, nb) => {
@@ -303,7 +304,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setDangKp(false); }
   };
   const suaLai = () => setDaLuu(null);
-  const nutTiep = onTiep && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
+  /* PR-75: Meeting chưa xong → "Việc tiếp ›" là nút phụ (như việc khác, `haNutPhu`) — nút chính ở chân không được là nút rời việc chưa ghi. */
+  const nutTiep = onTiep && <button type="button" className={`btn ${!laLo && sua ? '' : 'btn-primary '}min-h-[44px] sm:min-h-0`} onClick={onTiep}>{tenTiep ? t('Việc kế: {ten}', { ten: tenTiep }) : t('Việc tiếp ›')}</button>;
   /* Chân chỉ vẽ khi có gì để hiện (việc còn mở, không Việc tiếp → không dải trống). */
   const chan = laLo ? emLo && !eLo.xong && emLo.coThe ? undefined : {
     huy: null, trai: !emLo ? null : eLo.xong ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo PH')}</span>
@@ -378,8 +380,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const khoi = gv.g && (laLo
     ? <>
       <KhoiGiaoViec tenHv={it.studentName} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={daiDoi} anChu noiChinh
-        oHt={emLo ? <DauEmBaoPh e={eLo} ten={it.studentName} coThe={emLo.coThe} bo={emLo.trangThai === 'bo'} nhan onChan={() => oKq.current?.focus()} /> : null} />
-      {emLo ? <ThanEmBaoPh le oRef={oKq} e={eLo} nhanMoTa={gv.g?.viecChinh?.moTa || gv.g?.viecChinh?.coTheSua ? t('Mô tả việc con') : undefined} em={emLo} ten={it.studentName} nguon={emLo.lopMoi ? t('Chuyển lớp') : dich(ve?.split(' · ')[0] ?? '')} viecId={v.id}
+        oHt={emLo ? <DauEmBaoPh e={eLo} ten={it.studentName} coThe={emLo.coThe} bo={emLo.trangThai === 'bo'} nhan onChan={() => { setBaoThieu(true); oKq.current?.focus(); }} /> : null} />
+      {emLo ? <ThanEmBaoPh le baoThieu={baoThieu} oRef={oKq} e={eLo} nhanMoTa={gv.g?.viecChinh?.moTa || gv.g?.viecChinh?.coTheSua ? t('Mô tả việc con') : undefined} em={emLo} ten={it.studentName} nguon={emLo.lopMoi ? t('Chuyển lớp') : dich(ve?.split(' · ')[0] ?? '')} viecId={v.id}
         goiY={emLo.lopMoi ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì')} onDaBo={() => { reloadEm(); reload(); onDaLam(); }}
         noiDung={khoiNd ?? undefined} /> : <Skeleton rows={3} />}
     </>
