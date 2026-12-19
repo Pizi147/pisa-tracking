@@ -714,12 +714,14 @@ function dotCuoi(sid: number): { h: string | null; lop: number | null } {
   return { h: r?.h ?? null, lop: r?.lop ?? null };
 }
 
+/** Gỡ tin "Việc mới" (`bao-ph-moi:{id}:…`) của các việc Trao đổi với PH bị xoá dòng — tham số: mảng id JSON; khoảng khoá theo chỉ mục `ix_notifications_dedup`. */
+export const XOA_TIN_BAO_PH_MOI = `DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n
+      ON n.dedup_key >= 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ':' AND n.dedup_key < 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ';')`;
 export function donViec(loai: LoaiTheoDoi, ids: readonly number[]): void {
   if (!ids.length) return;
   const json = JSON.stringify(ids);
-  /* N279 ①: việc gỡ hẳn (Hoàn tác, xoá lần xử lý) → tin "Việc mới" của nó đi theo, không trỏ vào việc đã mất. Mọi đường gỡ qua đây; tra theo chỉ mục `ix_notifications_dedup`. */
-  if (loai === 'bao_ph') db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n
-      ON n.dedup_key >= 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ':' AND n.dedup_key < 'bao-ph-moi:' || CAST(j.value AS INTEGER) || ';')`).run(json);
+  /* N279 ①: việc gỡ hẳn (Hoàn tác, xoá lần xử lý) → tin "Việc mới" của nó đi theo, không trỏ vào việc đã mất. Vào Thùng rác: `vaoThungRac` chụp rồi gỡ. */
+  if (loai === 'bao_ph') db().prepare(XOA_TIN_BAO_PH_MOI).run(json);
   /* LPB-1: một câu hỏi trước (việc không người theo dõi / lịch sử / mô tả / bản ghi đảo / việc con — thường gặp khi Hoàn tác xoá việc vừa sinh) → không chạy 7 câu xoá. */
   if (loai !== 'van_hanh' && !db().prepare(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
       UNION ALL SELECT 1 FROM viec_giao_lan WHERE loai = ?1 AND ref_id IN (SELECT value FROM json_each(?2))
