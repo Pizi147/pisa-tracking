@@ -5,6 +5,7 @@ import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { loi } from '../util.ts';
 import { KIND_DA_BO_CHUONG } from '../migrate/prChuongTinBo.ts';
+import { LOAI_BP_SQL } from '../../../shared/domain/baoPhTvv.ts';
 
 /** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). */
 export const THONG_BAO_TOI_DA = 50;
@@ -52,6 +53,14 @@ export const TAB_CHUONG = ['tat-ca', 'theo-doi', 'danh-dau'] as const;
 export type TabChuong = (typeof TAB_CHUONG)[number];
 /** Tab "Đã đánh dấu": tối đa bấy nhiêu dòng (mới nhất) — đọc riêng, không bị 50 dòng của Tất cả đẩy ra. */
 export const DANH_DAU_TOI_DA = 200;
+
+/**
+ * N279 ①: tin "Việc mới · Trao đổi với PH" ẩn khi việc đã BỎ (GV rút, GVCN thu hồi, Hoàn tác chuyển lớp, lượt huỷ…) và HV không còn việc mở cùng loại — lọc lúc đọc, MỘT chỗ cho mọi
+ * đường bỏ việc; việc mở lại thì tin tự hiện lại. Việc xoá hẳn: `donViec` gỡ tin.
+ * ponytail: tin lô ("n HV", link /cong-viec) không lọc — tin không giữ id từng việc; cần thì ghi danh sách id vào tin.
+ */
+const TIN_BAO_PH_DA_BO = `(COALESCE(n.dedup_key, '') GLOB 'bao-ph-moi:*' AND n.duong <> '/cong-viec' AND EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = n.entity_id AND b.trang_thai = 'bo'
+  AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = b.student_id AND o.trang_thai = 'mo' AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('b')})))`;
 
 /* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
@@ -104,7 +113,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
              LEFT JOIN discipline_measures dm ON n.entity_type = 'discipline_measure' AND dm.id = n.entity_id
              LEFT JOIN yeu_cau_duyet ycd ON n.entity_type = 'yeu_cau_duyet' AND ycd.id = n.entity_id
              LEFT JOIN users uu ON n.kind = 'dang_ky' AND n.entity_type = 'user' AND uu.id = n.entity_id
-            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) ${trong}
+            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại

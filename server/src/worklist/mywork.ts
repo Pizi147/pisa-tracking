@@ -1,6 +1,6 @@
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
@@ -174,7 +174,9 @@ export type WorkItem = {
   /** N223 (chủ SP 15/12): việc Trao đổi với PH của MỘT em gom từ ≥ 2 nội dung đang mở (`gomBaoPhTheoEm`) — số nội dung · nguồn ngắn · có nội dung mới · id từng nội dung. */
   noiDung?: { so: number; nguon: string[]; moi: boolean; ids: number[] };
   /** N223: trường tạm của dòng Trao đổi với PH trước khi gom (lớp hiện tại của em · nội dung mới) — `gomBaoPhTheoEm` xoá. */
-  _em?: { lop: { id: number; code: string } | null; moi: boolean };
+  _em?: { lop: { id: number; code: string } | null; moi: boolean; loai: LoaiBaoPh };
+  /** N280 ② (chủ SP 19/12): loại việc Trao đổi với PH (`loaiBaoPh`) — chỉ gộp cùng loại (dòng một HV ở máy chủ, dòng nhóm nhiều HV ở web). */
+  loaiBaoPh?: LoaiBaoPh;
   /** TL-1 (N61): việc Trao đổi với PH có yêu cầu trả lại đang mở — "Chờ GV sửa", hạn tạm dừng (urgency luôn normal). Chỉ có khi đúng. */
   choGvSua?: true;
   /** TL-2 (mockup v22 T4a): việc "Vi phạm bị trả lại" — tên người trả (thẻ "{tên} trả"). */
@@ -432,7 +434,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
     label: 'Trao đổi với PH',
-    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả (Đã báo PH / Chưa liên hệ được). Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112

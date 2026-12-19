@@ -2,7 +2,6 @@
 import type { Dich } from '../en.ts';
 
 export const EN_N171 = {
-  'Bấm khi đã báo PH': 'Click once parents are informed',
   'Bấm để mở lại': 'Click to reopen',
   'Chỉ xem · người phụ trách, Head, GĐCN hoặc QT làm': 'View only · the assignee, a Head, a BD or an Admin does this',
   'Chỉ xem · {ten}, Head, GĐCN hoặc QT làm': 'View only · {ten}, a Head, a BD or an Admin does this',
@@ -10,7 +9,6 @@ export const EN_N171 = {
   'Còn {n} HV chưa báo': '{n} students not yet informed',
   'Ghi kết quả rồi bấm Xong': 'Write the result, then click Done',
   'Còn thiếu Kết quả ↑': 'Result missing ↑',
-  'Kết quả chưa lưu được ↑': 'Result not saved ↑',
   'Còn thiếu Kết quả': 'Result missing',
   'Đã đổi hạn': 'Due date changed',
   'Lưu được rồi mới Xong': 'Save first, then Done',
@@ -26,8 +24,6 @@ export const EN_N171 = {
   'Tuyến · Nhật ký ›': 'Route · Log ›',
   'Vào {tuan}': 'Starts {tuan}',
   'Về nhóm': 'Back to batch',
-  'Xong · đã báo PH': 'Done · parents informed',
-  'Xong · đã báo PH · {ten}': 'Done · parents informed · {ten}',
   'môn đạt': 'skills passed',
   '{n} HV chưa đổi được (người khác vừa đổi) — mở HV đó để đổi.': '{n} students not changed (someone just changed them) — open that student to change.',
   'Đã báo PH · {ten}': 'Parents informed · {ten}',

@@ -212,8 +212,9 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   if (phieu && !l.xac_nhan_luc && l.trang_thai !== 'huy' && (pc.gvcn || qlThay)) nut.push('ban-giao');
   /* VH3 (N78 · N80): việc GVBM bắt đầu SAU khi GVCN xác nhận — nút môn không mất lúc đó (trước: chỉ khi chưa xác nhận). */
   if (phieu && l.trang_thai !== 'huy' && monToi) nut.push('ban-giao-mon');
-  /* VH3: nút Huỷ theo đúng quyền máy chủ `huyLenh` (lệnh cuối khoá do Head ra — CX không huỷ được, trước hiện nút rồi 403). */
-  if (ra && l.trang_thai === 'cho' && quyenLenh(p, l)) nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
+  /* VH3: nút Huỷ theo đúng quyền máy chủ `huyLenh` (lệnh cuối khoá do Head ra — CX không huỷ được, trước hiện nút rồi 403). N286: cả Admin / TVV chuyển lớp được (không cần `ra`). */
+  const suaDuoc = l.trang_thai === 'cho' && quyenLenh(p, l);
+  if (suaDuoc) nut.push('huy-lenh');   // PR-S5F-a: cả lệnh đã tới tuần mà chưa chuyển được
   if (phieu && (l.xac_nhan_luc || l.trang_thai === 'da_chuyen')) nut.push('doc-ban-giao');   // ai xem được hồ sơ thì đọc được phiếu đã xác nhận / đã chuyển (Q15)
   /* N273 c13: lệnh "Chuyển ngay" còn bản ghi Hoàn tác → nút cho người chuyển lớp được (cùng cổng `hoanTacChuyenNgay`); lệnh theo tuần không có bản ghi → không nút. */
   /* Chỉ khi còn đảo được (`daoDuoc`: mọi dòng còn đúng "sau") — bản chép thật 17/12: 8/8 lần chuyển ngay > 1 tuần đã có thay đổi sau, nút sẽ luôn báo lỗi. */
@@ -227,7 +228,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
       soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
       ngayXacNhan: l.xac_nhan_luc ?? null, thay: !!l.xac_nhan_thay,
     } : null,
-    loi: ra ? l.loi ?? null : null,   // "Chưa chuyển được: …" chỉ cho Quản lý
+    loi: ra || suaDuoc ? l.loi ?? null : null,   // "Chưa chuyển được: …" chỉ cho người sửa được quyết định
     nut,
     mon: monToi ? { ma: monToi, ngan: monToiDs.map((m) => tenMonNgan(l.ct, m)).join(' · ') } : null,
     ...(dao ? { dao } : {}),

@@ -4,7 +4,7 @@ import { db } from './db.ts';
 import { COT_PRINCIPAL, principalTuDong, type Principal } from './permissions.ts';
 import { coTheDoiGocNhin } from '../../shared/domain/index.ts';
 import { HttpError, nowIso } from './util.ts';
-import { datMoc, demHienTai } from './platform/nguCanhRequest.ts';
+import { datMoc, datNguoiLam, demHienTai } from './platform/nguCanhRequest.ts';
 import { COT_MOC, docMoc } from './platform/mocHeThong.ts';
 
 /**
@@ -110,6 +110,7 @@ export function attachPrincipal(req: Request, _res: Response, next: NextFunction
     const principal = resolveSession(token);
     if (principal) {
       req.principal = principal;
+      datNguoiLam(principal.userId);
       req.sessionToken = token;
     }
   } catch (e) {

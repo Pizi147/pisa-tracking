@@ -671,13 +671,18 @@ function themMon(t: TuyenNoi, m: ReturnType<typeof docMon>): void {
     han: con.filter((b) => b.trangThai === 'dang').map((b) => b.han).filter((h): h is string => !!h).sort()[0] ?? null, ngay: xong === con.length ? bg.ngay : null }, ...con);
 }
 
+/** N286: vai người ra quyết định ở chi nhánh lớp nguồn (bí danh `l`, `cn`) — Head / GĐCN trước, rồi CX, Lead TVV, Admin, TVV; không còn vai → mặc định "Head" của `tenBuocTuyen`. */
+const VAI_RA_LENH_SQL = `(SELECT CASE vr.key WHEN 'branch_director' THEN 'GĐCN' WHEN 'cx' THEN 'CX' WHEN 'lead_consultant' THEN 'Lead TVV' WHEN 'office_admin' THEN 'Admin' WHEN 'consultant' THEN 'TVV' ELSE 'Head' END
+    FROM user_roles vu JOIN roles vr ON vr.id = vu.role_id WHERE vu.user_id = l.nguoi_ra_lenh AND vu.status = 'active' AND (vu.branch_id IS NULL OR vu.branch_id = cn.branch_id)
+     AND vr.key IN ('system_admin', 'manager', 'branch_director', 'cx', 'lead_consultant', 'office_admin', 'consultant')
+    ORDER BY INSTR('system_admin manager branch_director cx lead_consultant office_admin consultant', vr.key) LIMIT 1)`;
 /** Chuyển lớp (khoá = lệnh): Lệnh → [Bàn giao · Trao đổi với PH · Nhận thông tin, cùng lúc] → Vào lớp mới (máy, không chờ ba việc kia). */
 /** `theoLo`: `ids` = lệnh neo của khung — dựng MỌI lệnh cùng lô trong CÙNG câu (`neo` của từng tuyến em), không câu đọc lô riêng. */
 function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
-            nu.full_name AS ra_ten, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
+            nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu.
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
@@ -695,7 +700,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
     const t: TuyenNoi = { loai: 'chuyen_lop', khoa: String(r.id), tieuDe: `Chuyển lớp · ${r.nguon}${r.dich ? ` → ${r.dich}` : ''}`, em: { id: r.sid, ten: r.em_ten, lop: r.lop ?? null },
       chiXem: !!r.archived_at, buoc: [], luc: r.tao_luc, tvv: r.tvv ?? null, cn: r.cn ?? null, lop: { id: r.lop_nguon_id, code: r.nguon }, chinh, lo: `${r.lop_nguon_id}:${r.ngay_ra_lenh}`, dich: r.dich ?? null, neo: r.neo ?? undefined, hanGvbm: r.han_gvbm ?? null };
     const huy = r.trang_thai === 'huy';
-    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, ngay: r.ngay_ra_lenh,
+    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, vaiTen: r.ra_vai ?? undefined, ngay: r.ngay_ra_lenh,
       ids: [r.nguoi_ra_lenh], lam: [r.nguoi_ra_lenh] }));
     if (r.han_gvcn && !huy && coPhieu(r.huong)) {   // N128 ①: bảo lưu không bàn giao
       const kb = r.kbg ? (JSON.parse(r.kbg) as [number | null, string | null, string | null, number | null]) : null;

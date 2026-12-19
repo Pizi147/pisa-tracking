@@ -10089,6 +10089,8 @@ const { runPrChuyenLopSuaSaiTests } = bocTep('prChuyenLopSuaSai', await import('
 await runPrChuyenLopSuaSaiTests({ check, assert, conn, P } as any);
 const { runPrAdminChuyenLopTests } = bocTep('prAdminChuyenLop', await import('./prAdminChuyenLop.tests.ts'));
 await runPrAdminChuyenLopTests({ check, checkAsync, assert, conn, P } as any);
+const { runPrN286Tests } = bocTep('prN286', await import('./prN286.tests.ts'));
+await runPrN286Tests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);
@@ -10355,6 +10357,8 @@ await runPrN219A5Tests({ check, assert, conn, P } as any);
 const { runPrN223Tests } = bocTep('prN223', await import('./prN223.tests.ts'));
 await runPrN223Tests({ check, assert, conn, P } as any);
 /* N252 (chủ SP 16/12): ghi chung cho nhóm — Trao đổi PH Kết quả chung + Bàn giao chép nhận xét. */
+const { runPrN280Tests } = bocTep('prN280', await import('./prN280.tests.ts'));
+await runPrN280Tests({ check, assert, conn, P } as any);
 const { runPrN252Tests } = bocTep('prN252', await import('./prN252.tests.ts'));
 await runPrN252Tests({ check, checkAsync, assert, conn } as any);
 /* PR-39 (chủ SP 16/12): lô sau duyệt đêm — ảnh N244, tab 0 việc, Bàn giao môn một nguồn số, bậc nhóm N252, bỏ chip N230. */
@@ -10415,6 +10419,8 @@ await runPrRa17PhanTichTests({ check, assert, conn, P } as any);
 /* N234 PR-C (chủ SP 16/12, mockup v40-b): Admin theo dõi Báo cáo PH — dòng gom đợt, chi tiết lớp, tin sáng. */
 const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
 await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);
+const { runPrN281Tests } = bocTep('prN281', await import('./prN281.tests.ts'));
+await runPrN281Tests({ check, assert, conn, P, TODAY, classId } as any);
 /* PR-27 (rà toàn web 16/12, A1 + A8): lọc liên hệ PH ở máy chủ · ma trận quyền tự động (mọi đường có tham số × vai MB × đối tượng HD). */
 const { runPrRa27QuyenTests } = bocTep('prRa27Quyen', await import('./prRa27Quyen.tests.ts'));
 await runPrRa27QuyenTests({ check, checkAsync, assert, conn, P } as any);

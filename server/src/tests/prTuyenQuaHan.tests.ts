@@ -24,6 +24,7 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
+  const tb: any = await import('../platform/thongBao.ts');
   const att: any = await import('../platform/attachments.ts');
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
   const { taoYeuCau } = await import('../duyet/yeuCau.ts');
@@ -141,6 +142,40 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     assert(m2.status === 'huy' && b2.trang_thai === 'bo' && b2.bo_ly_do === 'system_huy' && bac(sid) === 0, `khôi phục: ${JSON.stringify({ s: m2.status, b2 })}`);
     assert(!mot('SELECT 1 FROM measure_violations WHERE measure_id = ?', k.doiTuongId) && mot('SELECT chi_nhac FROM violations WHERE id = ?', vids[0]).chi_nhac === 1, 'vi phạm không tự về');
     assert(tqh.tuyenQuaHanChiNhanh(cn, TODAY).rac === 0 && mot('SELECT status FROM discipline_measures WHERE id = ?', k.doiTuongId).status === 'huy', 'không vào Thùng rác lần nữa');
+  }));
+
+  await checkAsync('TQH-3c · PR-75: tin "Việc mới" của Trao đổi với PH: huỷ → ẩn → vào Thùng rác vẫn ẩn, số chưa đọc không tăng → khôi phục → vẫn ẩn; id cũ đã có việc HV khác → tin về theo id mới, tin việc kia nguyên', () => thu(() => {
+    const thay = () => { xoaNho(); return { ds: (tb.thongBaoCua(tvv.userId) as any[]).map((x) => x.id as number), so: tb.tinChuaDoc(tvv.userId).n as number }; };
+    const tinCua = (id: number) => hang(`SELECT * FROM notifications WHERE dedup_key LIKE ?`, `bao-ph-moi:${id}:%`);
+    const vaoRac = (dungLai: boolean) => {
+      const sid = moiEm(); const so0 = thay().so;
+      const { vids, mid, bp: b } = xuLy(sid, 1);
+      const tin = tinCua(b)[0];
+      assert(tin && thay().ds.includes(tin.id) && thay().so === so0 + 1, `việc mới → một tin: ${JSON.stringify(tin)}`);
+      quaMoc(tra({ violationId: vids[0] }));
+      tqh.tuyenQuaHanChiNhanh(cn, TODAY);
+      const huy = thay();
+      assert(bp(b).trang_thai === 'bo' && !huy.ds.includes(tin.id), 'huỷ → tin ẩn');
+      conn.prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run(`${addDays(TODAY, -3)}T03:00:00.000Z`, mid);
+      assert(tqh.tuyenQuaHanChiNhanh(cn, TODAY).loi === 0 && !bp(b), 'vào Thùng rác');
+      const rac1 = thay();
+      assert(!tinCua(b).length && !rac1.ds.includes(tin.id) && rac1.so === huy.so, `Thùng rác: số chưa đọc ${huy.so} → ${rac1.so}`);
+      const muc = mot(`SELECT id FROM thung_rac WHERE loai = 'xu_ly' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`, mid);
+      let khac = 0;
+      if (dungLai) {   // việc của HV khác nhận lại đúng id cũ
+        khac = xuLy(moiEm(), 1).bp;
+        if (khac !== b) { conn.pragma('foreign_keys = OFF'); conn.prepare('UPDATE viec_bao_ph SET id = ? WHERE id = ?').run(b, khac); conn.prepare(`UPDATE notifications SET entity_id = ?1, duong = replace(duong, 'bao-ph:' || ?2, 'bao-ph:' || ?1), dedup_key = replace(dedup_key, 'bao-ph-moi:' || ?2 || ':', 'bao-ph-moi:' || ?1 || ':') WHERE dedup_key LIKE 'bao-ph-moi:' || ?2 || ':%'`).run(b, khac); conn.pragma('foreign_keys = ON'); }
+      }
+      const truoc = thay();
+      const k = rac.khoiPhucRac(gvcn, muc.id);
+      const b2 = mot('SELECT id, trang_thai FROM viec_bao_ph WHERE measure_id = ?', k.doiTuongId);
+      const t2 = tinCua(b2.id);
+      assert(b2.trang_thai === 'bo' && t2.length === 1 && t2[0].entity_id === b2.id && t2[0].duong.endsWith(`bao-ph:${b2.id}`) && t2[0].user_id === tvv.userId, `khôi phục tin: ${JSON.stringify({ b, b2, t2 })}`);
+      assert(!thay().ds.includes(t2[0].id) && thay().so === truoc.so, 'khôi phục → vẫn ẩn, số chưa đọc giữ');
+      if (dungLai) assert(b2.id !== b && tinCua(b).length === 1 && thay().ds.includes(tinCua(b)[0].id), 'việc HV khác ở id cũ: tin nguyên');
+    };
+    vaoRac(false);
+    vaoRac(true);
   }));
 
   await checkAsync('TQH-3b · (rà #2503) huỷ khi đã có lần sau → Head + GVCN chuông bậc cũ → mới; đề xuất chờ Head rút hết → huy + thẻ đóng; trả lại cả lần còn mở trên lần huỷ → đóng, đêm sau không lỗi', () => thu(() => {

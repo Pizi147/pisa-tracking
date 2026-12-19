@@ -147,11 +147,10 @@ export async function runPrOv13pTests(t: YThucTestKit) {
       }
     });
 
-    await checkAsync('OV13p-4 · TVV / CX vẫn 403: lưu trữ, phân công GV; TVV 403 chuyển lớp (N52: CX chuyển lớp đi cùng `class.edit`)', async () => {
+    await checkAsync('OV13p-4 · TVV / CX vẫn 403: lưu trữ, phân công GV (chuyển lớp: CX N52, TVV N286 — được, xem prN286)', async () => {
       const sai: string[] = [];
       for (const [ten, ck] of [['TVV', tv], ['CX', cx]] as const) {
         for (const [viec, m, url, body] of [
-          ...(ten === 'TVV' ? [['Chuyển lớp', 'POST', `/students/${em.id}/transfer`, { toClassId: lopCpKhac, lyDo: 'thử' }] as const] : []),
           ['Lưu trữ', 'POST', '/hang-loat-hoc-vien', { viec: 'luu-tru', studentIds: [em.id] }],
           ['Phân công GV', 'PUT', `/classes/${lopTvv}/teachers`, { slots: [] }],
         ] as const) {

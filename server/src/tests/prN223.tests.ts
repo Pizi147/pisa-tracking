@@ -7,7 +7,7 @@ export async function runPrN223Tests(t: { check: any; assert: any; conn: any; P:
   console.log('\nN223 — Trao đổi với PH: mỗi em một việc');
   if (!conn) return;
   const { migratePrN223, NHOM_LECH_SQL, TRIGGER_BAO_PH_EM } = await import('../migrate/prN223.ts');
-  const { xemViecBaoPh, nguoiGiuBaoPh, boViecBaoPh, khoiPhucViecBaoPh, boHoacKhoiPhucLo, chotLeadBaoPh, noiDungCacEm } = await import('../yThuc/baoPhTvv.ts');
+  const { xemViecBaoPh, nguoiGiuBaoPh, boViecBaoPh, khoiPhucViecBaoPh, boHoacKhoiPhucLo, chotLeadBaoPh, khoaNd, noiDungCacEm } = await import('../yThuc/baoPhTvv.ts');
   const { khoangTamDung } = await import('../students/tamDung.ts');
   const { hoanThanhViec, suaKhoiChu } = await import('../worklist/hoanThanh.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -46,7 +46,7 @@ export async function runPrN223Tests(t: { check: any; assert: any; conn: any; P:
     assert(new Set(tu).size === 1 && tu[0] === [a.id, b, c].join(), `D1 panel cùng nội dung: ${tu.join(' | ')}`);
     const the = xemViecBaoPh(tvv, a.id).noiDung;
     assert(!the[0].moi && the[1].moi && the[2].moi && the.every((x) => x.ten && x.han), `thẻ: ${JSON.stringify(the.map((x) => [x.ten, x.moi, x.han]))}`);
-    assert(khoaGopCua(ds[0]) === `gop:${khoaGopCua(ds[0])!.split(':')[1]}:bao_ph_yt:${ds[0].classId}:u${ds[0].ownerId ?? 0}`, `khoá gộp lớp × người: ${khoaGopCua(ds[0])}`);
+    assert(khoaGopCua(ds[0]) === `gop:${khoaGopCua(ds[0])!.split(':')[1]}:bao_ph_yt:${ds[0].classId}:u${ds[0].ownerId ?? 0}|lvi_pham`, `khoá gộp lớp × người × loại (N280 ②): ${khoaGopCua(ds[0])}`);
   }));
 
   check('E4 · E5 · F1: Xong 2/3 nội dung (một lần gọi) → 2 xong, nội dung thứ ba ở lại việc (không chặn) · nhật ký từng nội dung của người bấm · Hoàn tác đúng lô → mở lại, "mới" hiện lại', thu(() => {
@@ -93,13 +93,13 @@ export async function runPrN223Tests(t: { check: any; assert: any; conn: any; P:
       AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = v.student_id AND o.trang_thai = 'mo' AND o.id != v.id) ORDER BY id LIMIT 1`, a.student_id);
     assert(e2, 'seed cần em thứ hai có một việc vi phạm đang mở');
     const sids = [a.student_id, e2.student_id];
-    const lo = noiDungCacEm(tvv, sids, '2026-12-15', null, new Set([e2.student_id]));
-    const m = lo.get(a.student_id)!, n = lo.get(e2.student_id)!;
+    const lo = noiDungCacEm(tvv, sids, '2026-12-15', null, new Set([khoaNd(e2.student_id, 'vi_pham')]));   // N280 ②: khoá HV + loại
+    const m = lo.get(khoaNd(a.student_id, 'vi_pham'))!, n = lo.get(khoaNd(e2.student_id, 'vi_pham'))!;
     assert(m?.map((x) => x.id).join() === [a.id, b, c].join() && !m[0].moi && m[1].moi, `em nhiều nội dung: ${JSON.stringify(m?.map((x) => [x.id, x.moi]))}`);
     assert(n?.length === 1 && n[0].id === e2.id && !!n[0].moTa, `em một nội dung vi phạm: ${JSON.stringify(n)}`);
-    const le = noiDungCacEm(tvv, [a.student_id], '2026-12-15', khoangTamDung([a.student_id])).get(a.student_id)!;
+    const le = noiDungCacEm(tvv, [a.student_id], '2026-12-15', khoangTamDung([a.student_id])).get(khoaNd(a.student_id, 'vi_pham'))!;
     assert(JSON.stringify(le.map((x) => x.moTa)) === JSON.stringify(m.map((x) => x.moTa)), `mô tả lô = lẻ: ${JSON.stringify([le.map((x) => x.moTa), m.map((x) => x.moTa)])}`);
-    assert(!noiDungCacEm(tvv, [e2.student_id], '2026-12-15', khoangTamDung([e2.student_id])).has(e2.student_id), 'panel lẻ: em một nội dung không thẻ');
+    assert(!noiDungCacEm(tvv, [e2.student_id], '2026-12-15', khoangTamDung([e2.student_id])).has(khoaNd(e2.student_id, 'vi_pham')), 'panel lẻ: em một nội dung không thẻ');
   }));
 
   check('Biên: trigger — nội dung mới chép người giữ của việc · đổi Phụ trách một nội dung lan cả việc · Lead TVV chỉ chốt nội dung đầu', thu(() => {

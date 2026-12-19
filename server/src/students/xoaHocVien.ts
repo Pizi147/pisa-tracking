@@ -97,7 +97,8 @@ const DK_THONG_BAO = `(entity_type = 'student' AND entity_id = ?1)
   OR (entity_type = 'case_intervention' AND entity_id IN (${I}))
   OR (entity_type = 'violation' AND entity_id IN (${V}))
   OR (entity_type = 'sos_coordination_action' AND entity_id IN (${X}))
-  OR (entity_type = 'yeu_cau_duyet' AND entity_id IN (${Q}))`;
+  OR (entity_type = 'yeu_cau_duyet' AND entity_id IN (${Q}))
+  OR (entity_type = 'viec_bao_ph' AND entity_id IN (SELECT id FROM viec_bao_ph WHERE student_id = ?1))`;
 
 /**
  * THỨ TỰ CON → CHA trong `tx`. Tập được tính LẠI ở từng câu, nên một câu chỉ được dùng tập của bảng CHƯA xoá (ví dụ mọi câu dùng C

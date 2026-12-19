@@ -1,0 +1,101 @@
+/* v44 · Tuyến gọn + Vi phạm (N280 ③ ④, N282, N283). Nền = CSS web thật (web-nen.css). Tệp này CHỈ thêm phần mới; màu lấy biến của web. */
+
+/* Chữ số Inter (như web). */
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-400.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 500; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-500.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-600.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 700; unicode-range: U+0030-0039; src: url('../../web/src/fonts/inter-so-700.woff2') format('woff2'); }
+
+/* Một dòng chỉ đọc: thông tin của bước khác mà bước này cần (Lịch họp). Thẳng cột với khối việc phía trên. */
+.dong-doc { display: flex; align-items: baseline; gap: 12px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 22px; }
+/* Các dòng chỉ đọc liền nhau là một cụm: cách 8, không bằng khoảng cách giữa hai mục (16). */
+.dong-doc + .dong-doc { margin-top: -8px; }
+.dong-doc > .k { flex: 0 0 64px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
+.dong-doc > .v { min-width: 0; font-weight: 600; color: var(--text); }
+.dong-doc > .ng { margin-left: auto; white-space: nowrap; color: var(--text-dim); }
+.dong-doc.chua > .v { font-weight: 500; color: var(--text-dim); }
+.dong-doc .ly { margin-left: 12px; font-weight: 400; color: var(--text); }
+.dong-doc.cho-duyet > .v { color: rgb(var(--soon-rgb)); }
+
+/* Ô Hoàn thành có ngày / câu chặn bên dưới: không dính mép khối. */
+.kgv-ht:has(.kgv-con) { padding-block: 8px; }
+
+/* Tên mở được panel việc: gạch chân thấy ngay, không đợi rê. */
+.mo-lan { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; cursor: pointer; }
+.mo-lan:hover { text-decoration-color: currentcolor; }
+
+/* Chỉ xem: trạng thái là chữ, khác nút bấm được. */
+.nut-ht.tinh, .nut-ht.tinh:has(.vong-xong) { border-color: transparent; padding-left: 0; }
+
+/* Nội dung bước mở trong Tuyến: bỏ khung thẻ dính từ lớp .nd của khối "Nội dung". */
+.tn-ds > li.nd { border: 0; border-radius: 0; background: none; overflow: visible; }
+
+/* Ngày · Giờ họp cạnh nhau. */
+.hang-o { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.hang-o .field { height: 36px; }
+
+/* Cột môn rộng bằng nhau trong một danh sách vi phạm (N278 ④, 4.1a). */
+.chip-mon { width: 36px; }
+
+/* Nút sửa một vi phạm: hiện khi rê dòng / vào bằng bàn phím; máy chạm thì luôn hiện. */
+.vp-sua { flex: 0 0 auto; }
+@media (hover: hover) { li:not(:hover, :focus-within) .vp-sua { opacity: 0; } }
+
+/* Hộp đang chọn ở nhóm / môn. */
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
+
+/* HV đã chọn (ghi nhiều HV). */
+.hv-chon { display: flex; flex-wrap: wrap; gap: 8px; }
+.hv-chon > span { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 2px 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); font-size: 14px; font-weight: 600; }
+.hv-chon button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-dim); font-size: 13px; cursor: pointer; }
+.hv-chon button:hover { background: var(--nut-hover); color: var(--text); }
+
+/* Toast khi panel đang mở: góc dưới trái, không che nút của panel. */
+.vung-toast.ben-trai { right: auto; left: 16px; bottom: 16px; }
+
+/* ===== Chủ SP duyệt 20/12: 3 ý từ soát unslop + chỗ tương tự ===== */
+
+/* 1 · Điểm màu trắng, đỏ chỉ ở phần lệch so với kỳ vọng. */
+.text-kq-duoi.text-\[26px\] { color: var(--text); font-weight: 600; }
+.text-kq-duoi.text-\[26px\] > [aria-hidden] { display: none; }
+.lech { margin-left: 8px; font-size: 14px; font-weight: 500; color: rgb(var(--kq-duoi-rgb)); }
+
+/* 2 · Bậc đứng cạnh tên, "Lịch sử" là chữ bấm được, không phải hộp riêng. */
+.cot-hv { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cot-hv > :last-child { flex-basis: 100%; }
+.cot-hv .nut-ls { min-width: 0; border: 0; background: none; }
+.cot-hv .nut-ls > button { min-height: 24px; padding: 0; gap: 4px; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+.cot-hv .nut-ls .ls-ic { display: none; }
+/* Tương tự: "Việc cần làm" ở hồ sơ HV, lý do là chữ cạnh tên việc, không phải hộp riêng ở dòng dưới. */
+[data-hd="hs-viec"] { min-height: 44px; }
+[data-hd="hs-viec"] > .grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+[data-hd="hs-viec"] > .grid > .flex { margin-top: 0; }
+[data-hd="hs-viec"] > .grid > .flex > span { padding: 0; background: none !important; font-size: 13px; }
+
+/* 3 · Nút cùng hàng: cùng cao, cùng góc bo 8. */
+.cv-xem-dau .cv-nhom-o-xem { height: 36px; margin-block: 4px; padding: 0 12px; border-color: var(--line-strong); border-radius: 8px; }
+.btn-primary.\!p-0:not(.\!rounded-full) { height: 36px; min-height: 36px; }
+.chan-nut > .btn { height: 36px; min-height: 36px; padding-block: 0; }
+/* Nhóm, Môn, HV đã chọn: cùng một kiểu ô chọn. */
+.btn.rounded-full[aria-pressed], .btn.btn-sm[aria-pressed] { height: 32px; min-height: 32px; border-radius: 8px; }
+
+/* ===== Chủ SP trả lời 8 câu 20/12 ===== */
+
+/* Câu 5 · Trả lại ngay tại dòng vi phạm. */
+.vp-tra { flex: 0 0 auto; align-self: center; height: 32px; min-height: 32px; }
+.tra-lai { display: grid; gap: 8px; margin: 8px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tra-lai textarea { height: 64px; min-height: 64px; padding: 8px 12px; resize: vertical; }
+.chan-nho { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); }
+.chan-nho > span { flex: 1; min-width: 0; }
+.chan-nho .btn { height: 32px; min-height: 32px; }
+.cho-gv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--accent-soft); }
+.cho-gv span { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.cho-gv p { grid-column: 1 / -1; margin: 0; }
+.cho-gv .btn { height: 32px; min-height: 32px; }
+.cho-nho { font-size: 13px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+
+/* Câu 8 · hỏi Hoàn thành luôn, ngay trên nút Lưu vừa bấm. */
+.hoi-ht { position: absolute; right: 12px; bottom: calc(100% + 8px); display: flex; align-items: center; gap: 24px; padding: 12px 12px 12px 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); box-shadow: 0 8px 24px rgb(0 0 0 / .45); font-size: 14px; }
+.hoi-ht .hang { display: flex; gap: 8px; }
+.hoi-ht .btn { height: 36px; min-height: 36px; }
+.hoi-ht .mac-dinh { outline: 2px solid var(--accent); outline-offset: 2px; }

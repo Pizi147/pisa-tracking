@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { uploadsDir } from './platform/attachments.ts';
+import { khiNangCap } from './platform/nguCanhRequest.ts';
 import { KHOA_HAN_MEETING, KHOA_YT3, PERMISSION_LABEL, VIOLATION_SKILLS, legacyTopicToViolationCategory } from '../../shared/domain/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from './platform/accounts.ts';
@@ -88,7 +89,7 @@ import { migratePrMtVangReset } from './migrate/prMtVangReset.ts';
 import { migratePrNghiHocLuuTru } from './migrate/prNghiHocLuuTru.ts';
 import { migratePrThiLai } from './migrate/prThiLai.ts';
 import { migratePrBaoCaoPh } from './migrate/prBaoCaoPh.ts';
-import { migratePrBaoCaoPhDot } from './migrate/prBaoCaoPhDot.ts';
+import { migratePrBaoCaoPhDot, migratePrBaoCaoPhHan } from './migrate/prBaoCaoPhDot.ts';
 import { migratePrBaoCaoPhBoEm } from './migrate/prBaoCaoPhBoEm.ts';
 import { migratePrBaoCaoPhKyNang } from './migrate/prBaoCaoPhKyNang.ts';
 import { migratePrChiNhanhLienHe } from './migrate/prChiNhanhLienHe.ts';
@@ -229,7 +230,7 @@ export function migrate(loiSauBuoc?: number): { applied: string[]; skipped: stri
   if (!db().prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = 'assessment_attempts'").get()) {
     return { applied, skipped: ['Không tìm thấy dữ liệu để nâng cấp.'] };
   }
-  return migrateCaseEngine(applied, skipped, loiSauBuoc);
+  return khiNangCap(() => migrateCaseEngine(applied, skipped, loiSauBuoc));
 }
 
 /**
@@ -587,6 +588,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* THI-LAI-1-KN (chủ SP 05/11): learning_cycles.thi_that_lay_lai — kỹ năng KQ thi thật lấy điểm lần trước (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrThiLai(conn, applied));
     /* BAO-CAO-PH (chủ SP 05–06/11): bảng bao_cao_ph — báo cáo gửi phụ huynh theo (đợt, em, phần) (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrBaoCaoPh(conn, applied));
     /* BC-DOT-QL (chủ SP 06/11): bảng bao_cao_ph_dot — QL / Admin bỏ / thêm đợt Báo cáo PH theo lớp (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrBaoCaoPhDot(conn, applied));
+    /* N281 (chủ SP 19/12): bảng bao_cao_ph_han — Head / GĐCN / Admin / QT sửa hạn đợt Báo cáo PH tính theo lớp (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrBaoCaoPhHan(conn, applied));
     /* BO-BAO-CAO-PH (chủ SP 26/11): bảng bao_cao_ph_bo_em — Head / Quản trị / Admin bỏ Báo cáo PH của từng em một đợt (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrBaoCaoPhBoEm(conn, applied));
     /* BC-PH-KY-NANG (chủ SP 28/11): bao_cao_ph_bo_em.phan (bỏ từng kỹ năng) + tính lại bao_cao_ph.du khi mức tiêu chí thôi bắt buộc (một lần, chạy lặp được). */ buoc(() => migratePrBaoCaoPhKyNang(conn, applied));
     /* CHI-NHANH-LIEN-HE (chủ SP 07/11): branches.dia_chi + so_dien_thoai — đầu tệp Báo cáo PH, điền mặc định theo mã (chỉ thêm cột, chạy lặp được). */ buoc(() => migratePrChiNhanhLienHe(conn, applied));
@@ -749,7 +751,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migrateN219HanHocTiep(conn, applied));
   /* N206 (chủ SP 11/12, N219 A5): một lần theo dữ liệu — Q1 đóng thẻ Báo Head đang chờ (chạy lặp: 0 dòng thì không ghi). */
   buoc(() => migratePrN206(conn, applied));
-  /* N223 (chủ SP 15/12): mỗi em một việc Trao đổi với PH — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đã có → không ghi). */
+  /* N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong cùng loại — đồng bộ người giữ theo nội dung đầu + 3 trigger (chạy lặp: 0 nhóm lệch, trigger đúng bản → không ghi). */
   buoc(() => migratePrN223(conn, applied));
   /* N226 (chủ SP 15/12): Loại việc thuộc Hạng mục — cột task_groups.hang_muc (chạy lặp: đã có cột → không ghi). */
   buoc(() => migratePrN226(conn, applied));

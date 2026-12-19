@@ -2458,27 +2458,37 @@ CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_hv ON viec_bao_ph(student_id, trang_t
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_phoi_hop ON viec_bao_ph(phoi_hop_id) WHERE phoi_hop_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_bao_lai ON viec_bao_ph(bao_lai_cua);   -- YT-BAO-PH / G3-14
 CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_tinh_hinh ON viec_bao_ph(tinh_hinh_id) WHERE tinh_hinh_id IS NOT NULL;
--- N223 (chủ SP 15/12): mỗi em MỘT việc Trao đổi với PH — hàng mở cùng em = nội dung, chung người giữ của nội dung đầu (prN223.ts).
-CREATE TRIGGER trg_bao_ph_em_moi AFTER INSERT ON viec_bao_ph WHEN NEW.trang_thai = 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
+-- N223 + N280 ②: mỗi HV một việc Trao đổi với PH trong CÙNG LOẠI — hàng mở cùng HV + loại = nội dung, chung người giữ của nội dung đầu. Chép từ prN223.ts (phép kiểm so hai nơi).
+CREATE TRIGGER trg_bao_ph_em_moi AFTER INSERT ON viec_bao_ph WHEN NEW.trang_thai = 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
 BEGIN
   UPDATE viec_bao_ph SET (phu_trach_id, giao_boi, giao_luc, nguoi_luat) =
-    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o
-      WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1)
+    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o WHERE o.id = (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1))
   WHERE id = NEW.id;
 END;
-CREATE TRIGGER trg_bao_ph_em_mo_lai AFTER UPDATE OF trang_thai ON viec_bao_ph
-  WHEN NEW.trang_thai = 'mo' AND OLD.trang_thai != 'mo' AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
+CREATE TRIGGER trg_bao_ph_em_mo_lai AFTER UPDATE OF trang_thai, phoi_hop_id, lenh_chuyen_id ON viec_bao_ph
+  WHEN NEW.trang_thai = 'mo' AND (OLD.trang_thai != 'mo' OR (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) != (CASE WHEN OLD.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = OLD.phoi_hop_id), 'meeting') WHEN OLD.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN OLD.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END)) AND (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1) IS NOT NULL
 BEGIN
   UPDATE viec_bao_ph SET (phu_trach_id, giao_boi, giao_luc, nguoi_luat) =
-    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o
-      WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND o.id != NEW.id ORDER BY o.id LIMIT 1)
+    (SELECT o.phu_trach_id, o.giao_boi, o.giao_luc, o.nguoi_luat FROM viec_bao_ph o WHERE o.id = (SELECT o.id FROM viec_bao_ph o WHERE o.student_id = NEW.student_id AND o.trang_thai = 'mo' AND (CASE WHEN o.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = o.phoi_hop_id), 'meeting') WHEN o.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN o.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) AND o.id != NEW.id ORDER BY o.id LIMIT 1))
   WHERE id = NEW.id;
 END;
 CREATE TRIGGER trg_bao_ph_em_doi_nguoi AFTER UPDATE OF phu_trach_id, nguoi_luat ON viec_bao_ph
   WHEN NEW.trang_thai = 'mo' AND (NEW.phu_trach_id IS NOT OLD.phu_trach_id OR NEW.nguoi_luat IS NOT OLD.nguoi_luat)
 BEGIN
   UPDATE viec_bao_ph SET phu_trach_id = NEW.phu_trach_id, giao_boi = NEW.giao_boi, giao_luc = NEW.giao_luc, nguoi_luat = NEW.nguoi_luat
-   WHERE student_id = NEW.student_id AND trang_thai = 'mo' AND id != NEW.id AND (phu_trach_id IS NOT NEW.phu_trach_id OR nguoi_luat IS NOT NEW.nguoi_luat);
+   WHERE viec_bao_ph.student_id = NEW.student_id AND viec_bao_ph.trang_thai = 'mo' AND (CASE WHEN viec_bao_ph.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = viec_bao_ph.phoi_hop_id), 'meeting') WHEN viec_bao_ph.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN viec_bao_ph.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) = (CASE WHEN NEW.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
+  FROM sos_coordination_actions k WHERE k.id = NEW.phoi_hop_id), 'meeting') WHEN NEW.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN NEW.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END) AND id != NEW.id AND (phu_trach_id IS NOT NEW.phu_trach_id OR nguoi_luat IS NOT NEW.nguoi_luat);
 END;
 -- TINH-HINH (chủ SP 12/11): GV báo tình hình học tập cho TVV (`gv_tvv` — việc TVV ở viec_bao_ph.tinh_hinh_id) · TVV hỏi GVCN (`tvv_gvcn`, hạn 3 ngày tính cả ngày hỏi).
 -- trang_thai: mo | xong (gv_tvv: TVV đã báo PH — đọc từ viec_bao_ph; tvv_gvcn: GVCN đã trả lời) | rut (người gửi rút khi chưa có kết quả).
@@ -2964,6 +2974,15 @@ CREATE TABLE bao_cao_ph_dot (
   UNIQUE (class_id, ma)
 );
 CREATE INDEX idx_bcph_dot_lop ON bao_cao_ph_dot(class_id);
+/* N281 (chủ SP 19/12): hạn đã sửa của một đợt TÍNH (`ma` 'thang:…' · 'progress:…' · 'final:…') ở một lớp — Head / GĐCN / Admin / QT, bấm chữ hạn đầu tab Báo cáo PH.
+ * Xoá dòng = về hạn tính. `dsDotLop` thay hạn (ngày mở giữ). Lịch sử ở audit_logs ('bao_cao_ph.dot_han'). migrate/prBaoCaoPhDot.ts. */
+CREATE TABLE bao_cao_ph_han (
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  ma TEXT NOT NULL,
+  han TEXT NOT NULL,
+  luc TEXT NOT NULL,
+  PRIMARY KEY (class_id, ma)
+);
 /* BO-BAO-CAO-PH (chủ SP 26/11): Head / Quản trị / Admin bỏ Báo cáo PH của TỪNG EM trong một đợt — em không cần báo cáo đợt đó (không chờ / quá hạn ở đâu, không vào tệp xuất);
  * xoá dòng = khôi phục. `dot` = mã đợt (như bao_cao_ph.dot); bỏ theo LỚP (`class_id` — PTA 26/11: lớp A bỏ không làm em rời lớp B; đổi tuần thi dời mã theo lớp). Bài đã viết giữ nguyên. Lịch sử ở audit_logs
  * ('bao_cao_ph.bo_em*'). migrate/prBaoCaoPhBoEm.ts. */

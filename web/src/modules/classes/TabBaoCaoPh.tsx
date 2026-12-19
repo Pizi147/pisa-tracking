@@ -18,6 +18,7 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
+import { DongHan } from '../../ui/DongHan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -37,7 +38,7 @@ import { dich, donViHv, t } from '@shared/i18n/index.ts';
 type OBc = 'du' | 'nhap' | null;
 type PhanCot = { khoa: string; ngan: string; ten: string; gv: { id: number; ten: string }[]; cuaToi: boolean };
 export type TrangBc = {
-  lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null }; dsDot: { ma: string; nhan: string; mo: string; han: string; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
+  lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
   dsBo: { ma: string; nhan: string }[]; daBo: { ma: string; nhan: string } | null; quyetDot: boolean;
   /** LG-2: đợt thêm chưa tới ngày mở (mọi người xem lớp) · đợt sắp mở đang xem (thẻ, không bảng). */
@@ -78,7 +79,9 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   /** RA-LOI-0611 (PTA 06/11): đợt đang xem đủ mọi em mọi phần? — tính từ bảng đã nạp + ô vừa lưu, không thêm request (chip "quá hạn" trên tab tắt tại chỗ). */
   onDuHet?: (dot: string, du: boolean) => void;
 }) {
-  const { data, loading, error, reload } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  const { data, loading, error, reload, setData } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  const dotDang = useRef<string | null>(null);   // N281: đợt đang vẽ (null = đã rời tab)
+  useEffect(() => { dotDang.current = data?.dot ?? null; return () => { dotDang.current = null; }; }, [data?.dot]);
   const [mo, setMo] = useState<Mo | null>(null);
   /* Lưu trong panel → ô bảng đổi tại chỗ (khoá `em:phần`). */
   const [doi, setDoi] = useState<Record<string, OBc>>({});
@@ -157,6 +160,15 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   /* BC-DOT-QL: QL / Quản trị / Admin bỏ đợt (hoặc xoá đợt thêm) · thêm đợt bất chợt · khôi phục đợt bỏ. Mọi việc có Hoàn tác (toast). */
   const sauDoi = (ma?: string | null) => { onDoiDot?.(); if (ma !== undefined && ma !== dot) onDot(ma); else reload(); };
   const loiToast = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
+  /* N281: Head / GĐCN / Admin / QT sửa hạn đợt tính ngay tại chữ hạn (`DongHan`: lưu ngay, "✓ Đã lưu · Hoàn tác", Về mặc định) — chỉ vẽ lại đợt vừa đổi. */
+  const luuHan = async (ma: string, han: string | null, hanCu: string | null) => {
+    const r = await guiDotBc({ viec: 'han', classId: lopId, ma, han, hanCu }).catch((e) => {
+      if (dotDang.current !== ma) toast.push('error', `${t('Hạn {dot} chưa lưu', { dot: dich(data!.dsDot.find((x) => x.ma === ma)?.nhan ?? '') })} · ${e?.message ?? ''}`);   // đã sang đợt / tab khác: ô sửa không còn để báo
+      throw e;
+    });
+    lamMoiBaoCaoPh(); onDoiDot?.();
+    setData((d) => ({ ...(d ?? data!), dsDot: (d ?? data!).dsDot.map((x) => (x.ma === ma ? { ...x, han: r.han ?? x.han, hanGoc: r.hanGoc ?? null } : x)) }));
+  };
   const khoiPhuc = async () => {
     const d = data.daBo!;
     try {
@@ -268,7 +280,10 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       </ChonDangNut>
       {/* GD-6 (R2.5): đầu tab nói đợt · hạn · phần của bạn còn bao nhiêu em; đợt QL thêm chưa mở → "sắp mở {ngày}" (LG-2). */}
       {data.sapMo && !data.dot && <span className="text-[13px] font-semibold text-soon">{t('Sắp mở {ngay}', { ngay: ngay(data.sapMo.mo, homNay) })}</span>}
-      {(dotHien ?? (data.dot ? null : data.sapMo)) && <ChipHan loai="viec-van-hanh" han={(dotHien ?? data.sapMo)!.han} vien />}
+      {/* N281: cả lớp đủ → hạn như việc đã xong (xám, không ⚠); Head / GĐCN / Admin / QT bấm hạn đợt tính để sửa (đợt thêm: "Sửa đợt"). */}
+      {dotHien ? <DongHan key={dotHien.ma} gon noi toiThieu={dotHien.mo} han={dotHien.han} hanMacDinh={dotHien.hanGoc ?? dotHien.han} hanChon={dotHien.hanGoc ? dotHien.han : null}
+        xong={em.length > 0 && soDu === em.length} suaDuoc={data.quyetDot && !dotHien.them} onLuu={(han, hanCu) => luuHan(dotHien.ma, han, hanCu)} onTaiLai={reload} />
+        : !data.dot && data.sapMo && <ChipHan loai="viec-van-hanh" han={data.sapMo.han} vien />}
       {data.dot && toiCon !== null && (
         <span className="text-[13px] text-dim">{toiCon > 0
           ? <>{t('bạn còn')} <b className="text-[14px] tabular-nums text-slate-100">{toiCon}</b> / {em.length} {donViHv(em.length)}</>
