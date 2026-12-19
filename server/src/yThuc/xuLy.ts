@@ -1738,7 +1738,7 @@ export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
   if (viec && db().prepare('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ? LIMIT 1').get(viec.id)) throw badRequest('TVV đã ghi báo PH cho lần này — dùng Thu hồi… ở lần xử lý.');
   /* N282: phần Meeting của lần này — đã có người ghi → không xoá (dùng Thu hồi); chưa → gỡ cùng lần xử lý. */
   const meeting = db().prepare('SELECT id, xong_boi FROM meeting_phan WHERE xu_ly_id = ?').all(measureId) as { id: number; xong_boi: number | null }[];
-  if (meeting.some((x) => x.xong_boi != null)) throw badRequest('Meeting của lần này đã có kết quả — dùng Thu hồi… ở lần xử lý.');
+  if (meeting.some((x) => x.xong_boi != null)) throw badRequest('Meeting của lần này đã có lịch họp hoặc kết quả — dùng Thu hồi… ở lần xử lý.');
   if (db().prepare(`SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status NOT IN ('nhap', 'rut') LIMIT 1`).get(m.student_id, measureId)) {
     throw badRequest('Đã có lần xử lý sau lần này — dùng Thu hồi… ở lần xử lý.');
   }

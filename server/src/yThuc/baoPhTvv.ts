@@ -49,6 +49,7 @@ export const NHAN_KET_QUA_BAO_PH: Record<KetQuaBaoPh, string> = { da_bao: 'Đã 
 export const CHO_GV_SUA = 'Chờ GV sửa';
 /** Lý do hệ thống đóng việc theo lần xử lý (Q-D1 ①). */
 export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', system_tu_choi: 'Head từ chối xử lý', system_rut: 'Đề xuất đã rút', system_huy_thu_hoi: 'Head huỷ thu hồi',
+  system_huy_duyet: 'Head huỷ quyết định duyệt',
   system_meeting_mo_lai: 'GVCN đưa Meeting về Cần xử lý', system_rut_tinh_hinh: 'GV đã rút', system_luu_tru: 'Học viên vào Lưu trữ',
   /* BAOPH-0 (N72 ⑤): nguồn việc TVV gỡ theo điểm (sửa điểm hết trượt / mức SOS đổi) · C8: việc Trao đổi với PH sau Meeting cũ gộp vào việc Trao đổi gia đình cùng lượt. */
   system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
@@ -153,7 +154,10 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
      GROUP BY n.uid
      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`,
   ).run(nowIso(), m.id, m.studentId, homNay);
-  if (BAC_CO_MEETING.includes(m.kind)) moPhanMeetingXuLy(m.id, m.studentId);   // N282: + Xếp lịch họp · Kết quả meeting
+  if (BAC_CO_MEETING.includes(m.kind)) {   // N282: + Xếp lịch họp · Kết quả meeting; duyệt lại sau khi Head huỷ quyết định → phần cũ mở lại
+    moPhanMeetingXuLy(m.id, m.studentId);
+    moLaiMeetingTheoLyDo(m.id, 'system_huy_duyet');
+  }
 }
 
 /**
@@ -189,6 +193,33 @@ export function boSungBaoPh(m: { id: number; student_id: number; kind: string; c
   }
 }
 
+/** N282: phần Meeting chưa xong của lần xử lý → "Đã bỏ" (lịch sử ghi lý do, mở lại theo mã — `moLaiMeetingTheoLyDo`); phần đã xong giữ. */
+function boMeetingXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null, boi: number | null): void {
+  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'bo' WHERE xu_ly_id = ? AND trang_thai = 'mo' RETURNING id`).all(measureId) as { id: number }[]) {
+    ghiLan('meeting', r.id, 'he_thong_bo', lyDo, [LY_DO_HE_THONG[lyDo], chu?.slice(0, 2000)].filter(Boolean).join(' · '), boi);   // cu = mã (mở lại theo mã), moi = chữ nhật ký
+  }
+}
+/** N282: gỡ hẳn hai phần Meeting của lần xử lý + người theo dõi / lịch sử (id dùng lại). */
+function goMeetingXuLy(measureId: number): void {
+  donViec('meeting', (db().prepare('DELETE FROM meeting_phan WHERE xu_ly_id = ? RETURNING id').all(measureId) as { id: number }[]).map((r) => r.id));
+}
+/** N282: phần Meeting đóng vì `lyDo` (lần đổi trạng thái mới nhất của phần — bỏ qua sửa Mô tả, hạn…) → mở lại; phần đã xong / đã huỷ họp từ trước giữ. */
+function moLaiMeetingTheoLyDo(measureId: number, lyDo: LyDoHeThong): void {
+  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
+      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id AND l.truong IN ('he_thong_bo', 'he_thong_mo', 'huy_hop', 'khoi_phuc_hop') ORDER BY l.id DESC LIMIT 1) = ?2 RETURNING id`).all(measureId, lyDo) as { id: number }[]) {
+    ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
+  }
+}
+/**
+ * N282: TRONG tx — Head huỷ quyết định duyệt lần có Meeting: chưa ai ghi gì ở cả hai phần → gỡ (như chưa duyệt); đã có người ghi (lịch họp, giao, hạn, mô tả, bình luận…)
+ * → "Đã bỏ", chữ giữ nguyên, duyệt lại thì mở lại (K5 — không chặn). Có kết quả Meeting thì đã chặn ở `dao.chan`.
+ */
+export function dongMeetingHuyDuyet(measureId: number, boi: number): void {
+  const daGhi = db().prepare(`SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = ? AND (mp.trang_thai <> 'mo' OR ${[['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'],
+    ['viec_ten', 'ref_id'], ['viec_ket_qua', 'ref_id'], ['viec_khan', 'ref_id'], ['viec_binh_luan', 'ref_id']].map(([b, c]) => `EXISTS (SELECT 1 FROM ${b} g WHERE g.loai = 'meeting' AND g.${c} = mp.id)`).join(' OR ')}) LIMIT 1`).get(measureId);
+  if (daGhi) boMeetingXuLy(measureId, 'system_huy_duyet', null, boi); else goMeetingXuLy(measureId);
+}
+
 /**
  * TRONG tx: lần xử lý bị thu hồi (được duyệt) / QL từ chối / GVCN rút → việc chưa xong "Đã bỏ" kèm lý do; việc đã xong giữ + chuông để biết.
  * Rút xoá lần xử lý → gỡ `measure_id` (việc + lịch sử giữ, `nhan` còn tên bậc).
@@ -197,10 +228,8 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
   /* N159: việc Báo PH bổ sung chưa xong của lần này đóng cùng lý do (đã xong thì giữ — lịch sử). */
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE bao_lai_cua = ? AND vi_pham_them IS NOT NULL AND trang_thai = 'mo'`)
     .run(lyDo, chu?.slice(0, 2000) ?? null, boi, nowIso(), measureId);
-  /* N282: phần Meeting chưa xong của lần này "Đã bỏ" (lịch sử ghi lý do — Huỷ quyết định thu hồi mở lại); phần đã xong giữ. */
-  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'bo' WHERE xu_ly_id = ? AND trang_thai = 'mo' RETURNING id`).all(measureId) as { id: number }[]) {
-    ghiLan('meeting', r.id, 'he_thong_bo', lyDo, [LY_DO_HE_THONG[lyDo], chu?.slice(0, 2000)].filter(Boolean).join(' · '), boi);   // cu = mã (mở lại theo mã), moi = chữ nhật ký
-  }
+  if (lyDo === 'system_rut') goMeetingXuLy(measureId);   // rút xoá hẳn lần xử lý (phần còn lại từ lần Head huỷ quyết định) — id lần xử lý được dùng lại
+  else boMeetingXuLy(measureId, lyDo, chu, boi);
   const v = db().prepare(`SELECT v.*, s.full_name, m.kind AS m_kind, m.custom_name AS m_custom FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
     LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE v.measure_id = ?`).get(measureId) as any;
   if (!v) return;
@@ -230,11 +259,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
 
 /** TRONG tx: QL huỷ quyết định thu hồi (trong ngày) → việc hệ thống đã bỏ vì thu hồi mở lại, hạn giữ. */
 export function moLaiViecTheoXuLy(measureId: number): void {
-  /* N282: phần Meeting đóng vì thu hồi (lần đổi trạng thái mới nhất của phần — bỏ qua sửa Mô tả, hạn…) → mở lại; phần đã xong / đã huỷ họp từ trước giữ. */
-  for (const r of db().prepare(`UPDATE meeting_phan SET trang_thai = 'mo' WHERE xu_ly_id = ?1 AND trang_thai = 'bo' AND (SELECT l.cu FROM viec_giao_lan l
-      WHERE l.loai = 'meeting' AND l.ref_id = meeting_phan.id AND l.truong IN ('he_thong_bo', 'he_thong_mo', 'huy_hop', 'khoi_phuc_hop') ORDER BY l.id DESC LIMIT 1) = 'system_thu_hoi' RETURNING id`).all(measureId) as { id: number }[]) {
-    ghiLan('meeting', r.id, 'he_thong_mo', null, null, null);
-  }
+  moLaiMeetingTheoLyDo(measureId, 'system_thu_hoi');   // N282
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
                  WHERE measure_id = ? AND trang_thai = 'bo' AND bo_ly_do = 'system_thu_hoi'`).run(measureId);
   /* YT-BAO-PH: việc "Báo lại PH" chưa ghi lần nào → gỡ hẳn (như chưa từng có); đã ghi → giữ lịch sử, "Đã bỏ" kèm lý do. */
