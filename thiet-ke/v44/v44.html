@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi" class="dark" style="color-scheme: dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v44 · Tuyến gọn + Vi phạm (N280 ③ ④, N282, N283) — chờ chủ SP duyệt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>
+  body { margin: 0; background: #070b14; color: #e7edf7; font: 14px/1.5 "Be Vietnam Pro", system-ui, sans-serif; }
+  header { padding: 20px 28px 12px; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #9fb0cc; max-width: 900px; }
+  a { color: #9cbde7; }
+  nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 28px; background: #070b14; border-bottom: 1px solid #22324f; }
+  nav button { height: 36px; padding: 0 14px; border: 1px solid #22324f; border-radius: 8px; background: #0b1220; color: #c8d4e8; font: inherit; font-weight: 600; cursor: pointer; }
+  nav button[aria-pressed="true"] { border-color: #9cbde7; background: #1a2a45; color: #fff; }
+  nav button:focus-visible, a:focus-visible { outline: 2px solid #9cbde7; outline-offset: 2px; }
+  main { display: grid; gap: 28px; padding: 16px 28px 48px; }
+  section h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+  section h2 a { font-weight: 500; margin-left: 8px; font-size: 13px; }
+  section p { margin: 0 0 8px; color: #9fb0cc; font-size: 13px; }
+  .khung { overflow: hidden; width: 1080px; border: 1px solid #22324f; border-radius: 8px; background: #0b1220; }
+  .khung iframe { border: 0; display: block; width: 1440px; transform: scale(.75); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>v44 · Tuyến gọn + Vi phạm</h1>
+  <p>Nền là màn web hiện tại, tên HV và nhân sự giả. Máy tính 1440, nền tối. Truy vết, bảng thao tác trước và sau, câu hỏi: <code>truy-vet.md</code>.</p>
+</header>
+<nav id="chon" aria-label="Phần"></nav>
+<main id="ds"></main>
+<script src="khuon.js"></script>
+<script src="v44.js"></script>
+<script>
+  const PHAN = { c: 'C · Việc con gọn', d: 'D · Vi phạm đang chờ', e: 'E · Một lần xử lý', f: 'F · Lưu và xử lý' };
+  const chon = document.getElementById('chon'), ds = document.getElementById('ds');
+  chon.innerHTML = Object.entries(PHAN).map(([k, v]) => `<button type="button" data-p="${k}">${v}</button>`).join('');
+  function mo(p) {
+    chon.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+    ds.innerHTML = Object.entries(KHUNG).filter(([k]) => k[0] === p).map(([k, f]) => {
+      const cao = f.cao || 900;
+      return `<section id="${k}"><h2>${k.toUpperCase()} · ${f.ten}<a href="khung.html?k=${k}">mở riêng ›</a></h2><p>${f.vai}</p><div class="khung" style="height:${cao * .75}px"><iframe src="khung.html?k=${k}" style="height:${cao}px" title="${f.ten}" loading="lazy"></iframe></div></section>`;
+    }).join('');
+  }
+  chon.onclick = (e) => { const p = e.target.dataset.p; if (p) { location.hash = p; mo(p); } };
+  mo(PHAN[location.hash.slice(1, 2)] ? location.hash.slice(1, 2) : 'c');
+</script>
+</body>
+</html>
