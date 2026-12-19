@@ -219,6 +219,23 @@ export async function runPrN286Tests(t: any) {
       assert(!sai.length, sai.join(' | '));
     });
 
+    await checkAsync('N286-11 · HV đã sang chi nhánh khác: TVV chi nhánh cũ xem trước Khôi phục / Huỷ quyết định không thấy tên, mã, lớp; HV còn ở lớp nguồn vẫn Hoàn tác được', async () => {
+      const a = moiEm(), b = moiEm();
+      for (const s of [a, b]) { duoc(await ra(tvv, s), 'ra'); duoc(await lo(tvv, 'huy-lenh', [s]), 'huỷ'); }
+      duoc(await ra(head, a, CP, TODAY), 'sang CP ngay hôm nay');
+      assert(lopCua(a) === CP, 'HV đã ở lớp CP');
+      assert((await goi(tvv, 'GET', `/students/${a}`)).status === 403, 'TVV cũ không còn mở được hồ sơ');
+      for (const viec of ['khoi-phuc-lenh', 'huy-lenh']) {
+        const mot = await goi(tvv, 'POST', '/hang-loat-hoc-vien/xem-truoc', { viec, studentIds: [a] });
+        assert(mot.status === 403, `${viec} một HV: ${mot.status} ${JSON.stringify(mot.json?.rows)}`);
+      }
+      const ca = await goi(tvv, 'POST', '/hang-loat-hoc-vien/xem-truoc', { viec: 'khoi-phuc-lenh', studentIds: [a, b] });
+      const d = ca.json?.rows?.find((x: any) => x.studentId === a);
+      assert(ca.status === 200 && d?.ten === `#${a}` && d.ma === '' && d.lop === null, `cả lô: ${JSON.stringify(d)}`);
+      assert((await lo(tvv, 'khoi-phuc-lenh', [a])).status === 403 && !lenhCho(a), 'gọi thẳng: 403');
+      duoc(await lo(tvv, 'khoi-phuc-lenh', [b]), 'HV còn ở lớp nguồn'); assert(!!lenhCho(b), 'đã khôi phục');
+    });
+
     await checkAsync('N286-9 · compute: quyền suy từ vai đã nạp — `duocChuyenLop` chỉ đọc chi nhánh của lớp một lần (nhớ trong request)', async () => {
       const { duocChuyenLop } = await import('../classes/quyenChuyenLop.ts') as any;
       const p = loadPrincipal(tvv);

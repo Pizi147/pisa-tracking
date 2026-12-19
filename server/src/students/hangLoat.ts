@@ -54,7 +54,7 @@ const coQuyenViec = (p: Principal, viec: ViecHangLoat, studentId: number, e: Em 
     case 'hoc-lai': case 'hoan-tac-hoc-lai': return nhomXuLy(p, studentId);
     case 'huy-lenh': case 'khoi-phuc-lenh': {
       const lop = (viec === 'huy-lenh' ? e?.lenhCho : e?.lenhHuy)?.lop_nguon_id ?? e?.lopCuoi?.class_id;
-      return !!lop && duocChuyenLop(p, lop);
+      return !!lop && duocChuyenLop(p, lop) && can(p, PERMISSIONS.STUDENT_VIEW, { studentId });   // HV đã sang chi nhánh khác: không lộ tên, mã, lớp ở xem trước (khôi phục vốn đòi HV còn ở lớp nguồn)
     }
     default: return can(p, PERMISSIONS.CYCLE_EDIT, { studentId });
   }
