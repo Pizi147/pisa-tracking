@@ -32,6 +32,16 @@ if (!/!hopLocRef\.current\?\.contains\(f\) && !hopLocDs\.current\?\.contains\(f\
 // ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420; Lưu trữ › sát mép phải.
 if (/flex-\[0_1_420px\]/.test(s4) || !/basis-\[200px\] focus-within:basis-\[280px\]/.test(s4)) loi.push(`${f4}: ô tìm Công việc còn giãn 420 px (Q6: ~200, focus / có chữ ~280)`);
 if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className="ml-auto /.test(s4)) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
+// N285: hộp Lọc rộng theo nội dung — khoá bề rộng thì hàng Trạng thái / Chi nhánh (GV ≥ 3 chi nhánh) lòi ra ngoài hộp.
+if (!/aria-label=\{t\('Lọc việc'\)\} className="[^"]*\bw-max min-w-\[360px\]/.test(s4)) loi.push(`${f4}: hộp Lọc khoá bề rộng — hàng nút dài lòi ra ngoài hộp (N285)`);
+// N285: panel Hướng dẫn nằm trên thanh đầu — mở chuông / Tài khoản / ô tìm mà không đóng nó thì hộp bung ra bị che kín.
+const f5 = 'web/src/modules/platform/Header.tsx';
+const s5 = fs.readFileSync(f5, 'utf8');
+for (const [ten, rx] of [['Thông báo', /'notif'\); setMoTimDt\(false\); setMoHd\(false\);/], ['Tài khoản', /'account'\); setMoTimDt\(false\); setMoHd\(false\);/], ['ô tìm', /if \(moHd\) \{ setMoHd\(false\); setTimeout\(\(\) => oTim\.current\?\.focus\(\)\); \}/]]) {
+  if (!rx.test(s5)) loi.push(`${f5}: mở ${ten} không đóng panel Hướng dẫn — hộp bị che kín (N285)`);
+}
+// N285: hộp hỏi "Xoá Case" nằm cuối thân panel — mở từ ⋯ mà không cuộn tới thì nó ở dưới đáy, bấm xong như không có gì.
+if (!/if \(hoi\) hopHoi\.current\?\.scrollIntoView/.test(fs.readFileSync('web/src/modules/cases/CasePanel.tsx', 'utf8'))) loi.push('CasePanel.tsx: hộp hỏi Xoá Case mở mà không cuộn vào tầm nhìn (N285)');
 // N285 (chủ SP 19/12: "Đừng có để bộ lọc hay BẤT KÌ BOX THÔNG TIN NÀO BỊ CLIPPED RA NGOÀI"): hộp Lọc Công việc là `div absolute` tự vẽ trong `<main>` cuộn —
 // canh mép phải nút thì lệch ra ngoài mép trái màn, màn thấp thì `<main>` cắt đáy. Hộp nổi (dialog / listbox / menu) phải đi qua thành phần chung
 // (`NoiTren` / `HopNeo` / `MenuDong`: portal + fixed + ép vào màn), không tự `absolute` trong trang. Ngoại lệ ghi lý do.

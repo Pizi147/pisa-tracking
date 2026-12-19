@@ -878,6 +878,9 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
   ngoai?: { bam: boolean; xong: () => void } | null }) {
   const toast = useToast();
   const [hoi, setHoi] = useState(false);
+  /* PR-80 (N285): hộp hỏi nằm cuối thân — bấm từ ⋯ thì nó ở dưới đáy panel, không ai thấy → vừa mở là cuộn vào giữa tầm nhìn. */
+  const hopHoi = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (hoi) hopHoi.current?.scrollIntoView({ block: 'center' }); }, [hoi]);
   const [busy, setBusy] = useState(false);
   const vw = data.viewer;
   const pas = data.interventions ?? [];
@@ -919,7 +922,7 @@ function XoaCase({ data, toi, onXong, onDaXoa, ngoai = null }: { data: CaseDetai
         <span className="text-[13px] text-slate-400">{vw.tuChoiXoa.lyDo ? t('Head từ chối xoá · {lyDo}', { lyDo: vw.tuChoiXoa.lyDo }) : t('Head từ chối xoá')}</span>
       )}
       {hoi && (
-        <div className="hoi-xoa" role="alertdialog" aria-label={t('Xoá Case')}>
+        <div ref={hopHoi} className="hoi-xoa" role="alertdialog" aria-label={t('Xoá Case')}>
           <span>{t('Xoá Case')} <b>{tenCase}</b> {t('và')} <b>{t('{n} PA', { n: pas.length })}</b> ({pas.map((x: any) => dichDu(x.description) || dich(INTERVENTION_KIND_LABEL[x.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? x.kind)).join(', ')})? {t('Vào Thùng rác, khôi phục được.')}</span>
           <span className="hang">
             <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => setHoi(false)}>{t('Đóng')}</button>
