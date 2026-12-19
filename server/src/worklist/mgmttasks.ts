@@ -15,7 +15,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, LOAI_GIAO, laNguoiTheoDoi, themTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, LOAI_GIAO, laNguoiTheoDoi, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
 import { laKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
@@ -1364,6 +1364,7 @@ function taoViecVh(p: Principal, input: {
     if (cha && cha.loai !== 'sos') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc)
     const ma = nextCode(conn, noi?.ma);
     if (noi) noi.ma = ma;   // việc con kế cấp mã sau mã này (không câu MAX)
+    const lucTao = nowIso();
     const info = conn
       .prepare(
         `INSERT INTO tasks (code, title, kind, task_type, group_id, parent_task_id,
@@ -1375,7 +1376,7 @@ function taoViecVh(p: Principal, input: {
       .run(ma, title, parent?.task_type ?? 'long_term', groupId, input.parentTaskId ?? null,   // N226: bỏ ghi `task_type` từ API (Trong kỳ / Dài hạn không còn trên form)
            taskBranchId,
            input.assigneeUserId ?? null, assigneeName,
-           due, (input.note ?? '').trim() || null, sourceType, sourceUnitReportId, p.userId, nowIso(), khoa,
+           due, (input.note ?? '').trim() || null, sourceType, sourceUnitReportId, p.userId, lucTao, khoa,
            lap?.kieu ?? null, lap ? lap.ngay.join(',') : null, lap ? demoToday() : null, hangMuc, lienQuan?.classId ?? null, cha?.loai ?? null, cha?.id ?? null);
     const id = Number(info.lastInsertRowid);
 
@@ -1391,7 +1392,7 @@ function taoViecVh(p: Principal, input: {
     /* VH-1 (N58/N59): người tạo tự theo dõi + người theo dõi đã chọn (người phụ trách không cần theo dõi chính việc mình). */
     if (lienQuan) ghiHocVien(id, lienQuan.studentIds);
     themTheoDoiDong('van_hanh', id, [p.userId, ...theoDoi].filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
-    if (input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId);
+    if (input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);
     const aid = writeAudit({
       actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: id,
       entityLabel: title,
@@ -1885,7 +1886,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       const moi = patch.assigneeUserId ?? null;
       /* N58: người giao + người phụ trách trước theo dõi tiếp (người trước nhận tin "chuyển sang …" qua dòng theo dõi). */
       themTheoDoiDong('van_hanh', taskId, [p.userId, t.assignee_user_id].filter((u) => u && u !== moi), 'tay', p.userId, cnMoi);
-      if (moi) themTheoDoiChinh(chinh, moi, p.userId);   // N287 ④
+      if (moi) themTheoDoiChinh(chinh, moi, p.userId, luc);   // N287 ④
       /* N273 c15: người nhận (không phải người giao / quản lý) chuyển việc tay → người giao luôn được báo, kể cả đã bỏ theo dõi. */
       const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
       if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid, t.assignee_user_id ? undefined : 'Việc mới', [...baoGiao, t.assignee_user_id !== moi ? t.assignee_user_id : null]);   // N273 c3: + người vừa mất việc   // PR-47 ②: chưa có người → lần giao đầu là việc mới
@@ -2038,6 +2039,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     const nhan = (conn.prepare(`SELECT DISTINCT assignee_user_id AS u, branch_id AS cn FROM tasks WHERE id ${IN} AND assignee_user_id IS NOT NULL AND assignee_user_id != ?`)
       .all(ds, p.userId) as { u: number; cn: number | null }[]).filter((r) => laHieuLuc(r.u, r.cn ?? null));
     const v = `loai = 'van_hanh' AND ref_id ${IN}`;
+    goTheoDoiChinh(chup, chinhCuaVh(t.parent_task_id, t.cha_loai, t.cha_id), ds);   // N287 ④: trước khi xoá lịch sử việc
     for (const sql of [
       `DELETE FROM task_followers WHERE task_id ${IN}`, `DELETE FROM task_history WHERE task_id ${IN}`, `DELETE FROM task_updates WHERE task_id ${IN}`, `DELETE FROM task_students WHERE task_id ${IN}`,
       `DELETE FROM task_case_links WHERE task_id ${IN}`, `DELETE FROM unit_report_task_links WHERE task_id ${IN}`,

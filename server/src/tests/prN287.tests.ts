@@ -473,6 +473,20 @@ export async function runPrN287Tests(t: YThucTestKit) {
   const { NHOM_VIEC_TVV: nhomTvv } = await import('../worklist/mywork.ts') as any;
   const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaht', 'head_tutor', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];
   const xemDuoc = (p: any) => can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
+  await checkAsync('N287-35 · xoá việc con: người nhận thôi theo dõi việc chính, Khôi phục trả lại; còn việc con khác / được thêm tay từ trước thì vẫn theo dõi', () => thu(async () => {
+    const rac: any = await import('../platform/khoiPhucRac.ts'); const { luot } = luotSos();
+    const tao = (p: any, uid: number, o: object) => vh.createMgmtTask(p, { title: 'NHDN việc con', assigneeUserId: uid, due: addDays(TODAY, 2), ...o }).id as number;
+    const me = tao(ql, gvcn.userId, { branchId: MB });
+    for (const [ten, loai, ref, cha, p] of [['việc tay', 'van_hanh', me, { parentTaskId: me }, ql], ['SOS', 'sos', luot, { chaLoai: 'sos', chaId: luot }, P.admin]] as const) {
+      const a = tao(p, xaGv.userId, cha); const b = tao(p, xaGv.userId, cha);
+      assert(coTheoDoi(loai, ref, xaGv.userId), `${ten}: giao việc con → theo dõi việc chính`);
+      vh.xoaViec(p, b); assert(coTheoDoi(loai, ref, xaGv.userId), `${ten}: còn việc con khác → vẫn theo dõi`);
+      const x = vh.xoaViec(p, a); assert(!coTheoDoi(loai, ref, xaGv.userId), `${ten}: hết việc con → thôi theo dõi`);
+      rac.khoiPhucRac(P.admin, x.thungRacId); assert(coTheoDoi(loai, ref, xaGv.userId), `${ten}: Khôi phục → theo dõi lại`);
+    }
+    const me2 = vh.createMgmtTask(ql, { title: 'NHDN việc 2', assigneeUserId: gvcn.userId, branchId: MB, due: addDays(TODAY, 2), theoDoiIds: [xaGv.userId] }).id;
+    vh.xoaViec(ql, tao(ql, xaGv.userId, { parentTaskId: me2 })); assert(coTheoDoi('van_hanh', me2, xaGv.userId), 'được thêm tay từ trước → giữ');
+  }));
   const coDong = (p: any, loai: string, id: number, f: object = {}) => (myWork(p, xemDuoc(p) ? f : { chiNhom: nhomTvv }).items as any[])
     .filter((x) => { const g = giaoCuaDong(x); return x.mine && ((g?.[0] === loai && g[1] === id) || (loai === 'bo_sung_ho_so' && x.group === loai && x.emIds?.includes(id))); }).length === 1;
   await checkAsync('N287-26 · việc chính SOS giao cho người chi nhánh khác, mọi vai: thấy đúng một dòng ở Công việc (Của tôi và Tất cả)', () => thu(() => {

@@ -375,8 +375,8 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
 /** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
-export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number): number[] {
-  const md = new Set(c.macDinh); const luc = nowIso();
+export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso()): number[] {
+  const md = new Set(c.macDinh);
   /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
   const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(c.attemptId, boi, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),

@@ -26,6 +26,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import { nho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
 import { canManageDiscipline, gvcnCuaEm, nguoiGiuDot, quanYThucNho, xemLienHePh, xemYThucHv } from '../yThuc/access.ts';
+import type { BoChup } from '../platform/thungRac.ts';
 import { chaCuaLuot, chaSua, giuChinhSos, themDongTheoDoi, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, HOP_MEETING_SQL, MOI_SQL, chuHop, coTheGhi, coTheSuaHan as coTheSuaHanBaoPh, MO_TA_TAY_SQL, moTaTuLan, moTaViPham, suaHanBaoPh, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
@@ -641,18 +642,34 @@ function chinhCuaViec(v: Viec): Chinh[] {
   return khungCuaViec(v.loai, v.id, true).map((id) => ({ loai: 'van_hanh' as const, id }));   // chỉ việc chính CÒN MỞ — lớp có thể có nhiều đợt chuyển cũ
 }
 /** N287 ④ — TRONG tx: người vừa được GIAO TAY một việc con theo dõi việc chính (không chuông thêm: đã có tin giao việc con). Đang giữ chính việc đó / đang theo dõi → thôi. */
-export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number): void {
+export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number, luc = nowIso()): void {
   for (const c of ds) {
     if (c.loai === 'sos') {   // người theo dõi mặc định không có dòng — đi qua việc chính
       const cha = conLam(uid) ? chaCuaLuot([c.id]).get(c.id) : undefined;
-      if (cha && cha.phuTrach?.id !== uid) themDongTheoDoi(cha, [uid], boi);
+      if (cha && cha.phuTrach?.id !== uid) themDongTheoDoi(cha, [uid], boi, luc);
       continue;
     }
-    const luc = nowIso();
     const n = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
         WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id)
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid).changes;
     if (n) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', NULL, ?, ?, ?)`).run(c.loai, c.id, String(uid), boi, luc);
+  }
+}
+/**
+ * N287 ④ — TRONG tx xoá việc con `ids`: gỡ theo dõi việc chính mà chính các việc này sinh ra (`luc` = giờ tạo / giờ đổi người, `themTheoDoiChinh`), qua `chup` để Khôi phục trả lại.
+ * Giữ khi người đó còn việc con khác / bước SOS khác của việc chính.
+ * ponytail: việc chính của tuyến (Chuyển lớp, Đổi GV) giữ nguyên theo dõi — còn nhiều loại bước khác; soi từng loại khi có người kêu.
+ */
+export function goTheoDoiChinh(chup: BoChup, ds: readonly Chinh[], ids: string): void {
+  for (const c of ds) {
+    const anhEm = c.loai === 'van_hanh' ? 't.parent_task_id = ?2' : 't.cha_loai = ?1 AND t.cha_id = ?2';
+    const con = (cot: string) => `(SELECT 1 FROM tasks t WHERE ${anhEm} AND t.assignee_user_id = ${cot} AND t.id NOT IN (SELECT value FROM json_each(?3)))
+      ${c.loai === 'van_hanh' ? 'AND NOT EXISTS (SELECT 1 FROM tasks g WHERE g.id = ?2 AND g.tuyen_loai IS NOT NULL)'
+    : c.loai === 'sos' ? `AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x LEFT JOIN viec_bao_ph b ON b.phoi_hop_id = x.id LEFT JOIN meeting_phan m ON m.phoi_hop_id = x.id
+        WHERE x.attempt_id = ?2 AND ${cot} IN (x.phu_trach_id, b.phu_trach_id, m.phu_trach_id))` : ''}`;
+    const luc = `luc IN (SELECT created_at FROM tasks WHERE id IN (SELECT value FROM json_each(?3)) UNION SELECT created_at FROM task_history WHERE field = 'assignee_user_id' AND task_id IN (SELECT value FROM json_each(?3)))`;
+    chup.chay(`DELETE FROM viec_giao_lan WHERE loai = ?1 AND ref_id = ?2 AND truong = 'theo_doi' AND cu IS NULL AND ${luc} AND NOT EXISTS ${con('CAST(viec_giao_lan.moi AS INTEGER)')}`, c.loai, c.id, ids);
+    chup.chay(`DELETE FROM viec_theo_doi WHERE loai = ?1 AND ref_id = ?2 AND nguon = 'tay' AND ${luc} AND NOT EXISTS ${con('viec_theo_doi.user_id')}`, c.loai, c.id, ids);
   }
 }
 /** N220: phụ trách · theo dõi mặc định · người giao của một việc khối giao — cùng tập nhận chuông bình luận (không kiểm quyền đọc). */
