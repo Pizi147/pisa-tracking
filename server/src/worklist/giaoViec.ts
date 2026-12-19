@@ -655,9 +655,9 @@ export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number)
   }
 }
 /** N220: phụ trách · theo dõi mặc định · người giao của một việc khối giao — cùng tập nhận chuông bình luận (không kiểm quyền đọc). */
-export function nguoiCuaViec(loai: LoaiGiao, id: number): { ids: number[]; cn: number | null } {
+export function nguoiCuaViec(loai: LoaiGiao, id: number): { ids: number[]; pt: number[]; cn: number | null } {
   const v = docViecBinhLuan(null, loai, id);
-  return { ids: v.them(), cn: v.cn() };
+  return { ids: v.them(), pt: v.pt, cn: v.cn() };
 }
 
 /** N287 (chủ SP 20/12): MỌI tài khoản còn làm việc nhận / theo dõi được việc — không xét chi nhánh, vai. MỘT câu; một người sai → 400; giữ thứ tự, bỏ trùng. */

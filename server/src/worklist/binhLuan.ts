@@ -17,7 +17,7 @@ import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { CON_LAM, LOAI_GIAO, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -56,8 +56,9 @@ const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' &
 type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
   /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[] };
-/** N220: `p` thuộc hệ việc và còn vai (N287: không xét chi nhánh). Vai đã nạp trong `p` — 0 câu. */
-const trongHe = (p: Principal, he: He | null) => !!he && he.ids.has(p.userId) && p.grants.length > 0;
+/** N220: `p` thuộc hệ việc và còn vai ở chi nhánh của việc chính (hoặc BPXL); N287: người được chọn tay (`qua`) — còn vai ở đâu cũng được. Vai đã nạp trong `p` — 0 câu. */
+const trongHe = (p: Principal, he: He | null) => !!he && ((he.qua.has(p.userId) && p.grants.length > 0)
+  || (he.ids.has(p.userId) && p.grants.some((g) => g.branchId === null || g.branchId === he.cn || g.roleKey === VAI_BPXL)));
 
 /** Cổng bình luận: đọc được việc, hoặc (N220) thuộc hệ việc. Ngoài cả hai: 403 / 404 như đường đọc việc đó. */
 export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong {
@@ -75,7 +76,7 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     const m = p ? mucXemViec(p, id) : 'du';
     if (!m) throw forbidden('Công việc này không được giao cho bạn.');
     /* PR-35b (N152 · N267): người chỉ thấy bước trong Tuyến đọc + trả lời bình luận, nhưng chỉ đọc → "@" theo luật người chỉ-bình-luận (không tạo Theo dõi). */
-    return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>() } } : {}),
+    return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), qua: new Set<number>(), cn: null } } : {}),
       cn: () => (db().prepare('SELECT branch_id FROM tasks WHERE id = ?').get(id) as { branch_id: number | null } | undefined)?.branch_id ?? null,
       them: () => {
         const t = db().prepare('SELECT created_by FROM tasks WHERE id = ?').get(id) as { created_by: number | null } | undefined;
@@ -262,7 +263,10 @@ export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNh
   const v = congBinhLuan(p, loai, id);
   if (coTheoDoi(loai) && !v.chiBl) {
     return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?1 AND ${CON_LAM('u.id')}
-        ORDER BY u.id NOT IN (SELECT value FROM json_each(?2)), u.full_name, u.id`).all(p.userId, JSON.stringify(v.them())) as NguoiNhac[];
+        ORDER BY u.id NOT IN (SELECT value FROM json_each(?2) UNION SELECT user_id FROM viec_theo_doi WHERE loai = ?3 AND ref_id = ?4
+          UNION SELECT nguoi_id FROM viec_binh_luan WHERE loai = ?3 AND ref_id = ?4 UNION SELECT consultant_user_id FROM students WHERE id = ?5 AND consultant_user_id IS NOT NULL
+          UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
+            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(v.pt ?? v.them()), loai, id, v.studentId) as NguoiNhac[];
   }
   const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
   /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */

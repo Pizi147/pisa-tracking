@@ -733,7 +733,7 @@ export type ViecBanGiao =
       /** LPB-1 (N73 ⑤): việc đã giao — tên người giao. */ giaoBoi?: string | null }
   | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; dich: string | null;
       /** N269 ⑪: cặp [lệnh, em] còn chưa ghi — Tuyến khung một lần chuyển lọc theo lệnh của lô (không theo id HV). */ lenhEm: [number, number][];
-      /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null;
+      /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null; /** N287: môn được giao tay cho người này. */ giaoTay?: boolean;
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
       motEm: { ten: string; lopDich: string | null } | null;
       /** Việc gộp nhiều môn của cùng GV (W1 · W2, L · R…): số em từng môn. */
@@ -910,7 +910,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
       const chua = tat.filter((l) => canMon(l, m) && cuaNguoi(l));
       if (!chua.length) continue;
       out.push({
-        loai: 'gvbm', userId: x.userId, lopId, code: x.code, mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
+        loai: 'gvbm', userId: x.userId, lopId, code: x.code, ...(x.chiMon.has(m) ? { giaoTay: true } : {}), mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
         emIds: [...new Set(chua.map((l) => l.student_id as number))],   // PR-39: một HV hai lệnh = một HV (như việc gộp nhiều môn)
         lenhEm: chua.map((l) => [l.id as number, l.student_id as number] as [number, number]),

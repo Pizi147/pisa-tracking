@@ -394,6 +394,51 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(dong(P.admin, 'van_hanh', v.id).toiGiao === true, 'người tạo: có cờ');
     assert(!dong(tvv, 'van_hanh', v.id)?.toiGiao, 'người phụ trách trước: không cờ');
   }));
+  /* PTA 20/12: mở chi nhánh chỉ cho người được CHỌN TAY; người từng làm bước rồi rời chi nhánh giữ như trước PR. */
+  const docViet = (uid: number, luot: number) => { xoaNho(); const p = loadPrincipal(uid); const k = { loai: 'phoi_hop', khoa: String(luot) } as any;
+    return Promise.all([ma(() => ty.dungTuyen(p, k)), ma(() => bl.congBinhLuan(p, 'sos', luot)), ma(() => bl.vietBinhLuan(p, 'sos', luot, { noiDung: 'NHDN thử' }))]); };
+  const roiMB = (uid: number, role: string) => accounts.setRoles(P.admin, uid, [{ role, branches: ['CP'] }]);
+  const lamXong = (id: number, uid: number) => conn.prepare("UPDATE sos_coordination_actions SET status = 'done', performed_by = ?, performed_on = ?, updated_at = ? WHERE id = ?").run(uid, TODAY, `${TODAY}T08:00:00.000Z`, id);
+  await checkAsync('N287-29 · người từng làm bước (không được giao tay) đã rời chi nhánh: không đọc tuyến, không đọc / viết bình luận; còn ở chi nhánh: đọc, viết được', () => thu(async () => {
+    const { id, luot } = luotSos(); const cu = taiKhoan('tunglam', 'consultant', 'MB');
+    lamXong(id, cu.userId);
+    assert((await docViet(cu.userId, luot)).join() === '200,200,200', `còn ở MB: ${await docViet(cu.userId, luot)}`);
+    roiMB(cu.userId, 'consultant');
+    const v = await docViet(cu.userId, luot);
+    assert(v.every((x) => x === 403 || x === 404), `đã rời MB: ${v}`);
+  }));
+  await checkAsync('N287-30 · người được giao tay ở chi nhánh khác: đọc tuyến, đọc + viết bình luận được, cả khi bước đã xong', () => thu(async () => {
+    const { id, luot } = luotSos();
+    giao(P.admin, 'phoi_hop', id, xaTvv.userId);
+    conn.prepare("DELETE FROM viec_theo_doi WHERE user_id = ?").run(xaTvv.userId);   // chỉ còn tư cách người phụ trách bước, không nhờ dòng theo dõi
+    assert((await docViet(xaTvv.userId, luot)).join() === '200,200,200', `đang làm: ${await docViet(xaTvv.userId, luot)}`);
+    lamXong(id, gvcn.userId);
+    assert((await docViet(xaTvv.userId, luot)).join() === '200,200,200', `đã xong: ${await docViet(xaTvv.userId, luot)}`);
+  }));
+  await checkAsync('N287-31 · bình luận việc anh em cùng việc chính: người được giao tay ở chi nhánh khác đọc, viết được; người tạo việc con đã rời chi nhánh thì không', () => thu(async () => {
+    const tao = taiKhoan('taocon', 'cx', 'MB');
+    const chinh = vh.createMgmtTask(ql, { title: 'NHDN việc chính', branchId: MB, due: addDays(TODAY, 3) });
+    vh.createMgmtTask(tao, { title: 'NHDN con A', parentTaskId: chinh.id, assigneeUserId: xaTvv.userId });
+    const anhEm = vh.createMgmtTask(ql, { title: 'NHDN con B', parentTaskId: chinh.id, assigneeUserId: tvv.userId });
+    conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(xaTvv.userId);   // chỉ nhờ được giao tay, không nhờ theo dõi việc chính
+    const dv = (uid: number) => { xoaNho(); const p = loadPrincipal(uid); return Promise.all([ma(() => bl.congBinhLuan(p, 'van_hanh', anhEm.id)), ma(() => bl.vietBinhLuan(p, 'van_hanh', anhEm.id, { noiDung: 'NHDN thử' }))]); };
+    assert((await dv(xaTvv.userId)).join() === '200,200', `giao tay, chi nhánh khác: ${await dv(xaTvv.userId)}`);
+    assert((await dv(tao.userId)).join() === '200,200', `người tạo, còn ở MB: ${await dv(tao.userId)}`);
+    roiMB(tao.userId, 'cx'); conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(tao.userId);   // người tạo tự theo dõi 'tay' → bỏ, chỉ còn tư cách người tạo
+    const v = await dv(tao.userId); assert(v.every((x) => x === 403 || x === 404), `người tạo đã rời MB: ${v}`);
+  }));
+  await checkAsync('N287-32 · bình luận việc KHÁC của cùng lượt SOS: người được giao tay một bước, ở chi nhánh khác đọc, viết được; người từng làm bước đã rời chi nhánh thì không', () => thu(async () => {
+    const { id, luot } = luotSos(); const cu = taiKhoan('tunglamb', 'teacher', 'MB'); const lucNay = new Date().toISOString();
+    const buoc = (kind: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at)
+        SELECT attempt_id, student_id, ?, 1, 'pending', ? FROM sos_coordination_actions WHERE id = ?`).run(kind, lucNay, id).lastInsertRowid);
+    const anhEm = buoc('talk_student'); const daLam = buoc('review_homework'); lamXong(daLam, cu.userId);
+    giao(P.admin, 'phoi_hop', id, xaTvv.userId);
+    conn.prepare('DELETE FROM viec_theo_doi WHERE user_id = ?').run(xaTvv.userId);
+    const dv = (uid: number) => { xoaNho(); const p = loadPrincipal(uid); return Promise.all([ma(() => gv.docViecBinhLuan(p, 'phoi_hop', anhEm)), ma(() => bl.congBinhLuan(p, 'phoi_hop', anhEm)), ma(() => bl.vietBinhLuan(p, 'phoi_hop', anhEm, { noiDung: 'NHDN thử' }))]); };
+    assert((await dv(xaTvv.userId)).join() === '403,200,200', `giao tay, chi nhánh khác (việc không mở được, chỉ qua hệ): ${await dv(xaTvv.userId)}`);
+    roiMB(cu.userId, 'teacher');
+    const v = await dv(cu.userId); assert(v.every((x) => x === 403 || x === 404), `từng làm bước, đã rời MB: ${v}`);
+  }));
   const { NHOM_VIEC_TVV: nhomTvv } = await import('../worklist/mywork.ts') as any;
   const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaht', 'head_tutor', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];
   const xemDuoc = (p: any) => can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
