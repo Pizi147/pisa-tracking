@@ -55,7 +55,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
     return mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
   };
   const BANG: Record<string, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'sos_coordination_actions', tra_lai: 'vi_pham_tra_lai', bo_sung_ho_so: 'viec_bo_sung_ho_so', chot_lo_trinh: 'viec_chot_lo_trinh' };
-  const giao = (p: any, loai: string, id: number, uid: number | null) => gv.doiPhuTrach(p, loai, id, { userId: uid, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${BANG[loai]} WHERE id = ?`, id).x });
+  const giao = (p: any, loai: string, id: number, uid: number | null) => gv.doiPhuTrach(p, loai, id, { userId: uid, phuTrachCu: mot(`SELECT phu_trach_id AS x FROM ${BANG[loai]} WHERE id = ?`, id)?.x ?? null });
   const coTheoDoi = (loai: string, id: number, uid: number) => !!mot('SELECT 1 AS x FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?', loai, id, uid);
   const dong = (p: any, loai: string, id: number) => { xoaNho(); const g = gv.viecTheoDoi(p).nhom.find((x: any) => x.loai === loai); return [...(g?.mo ?? []), ...(g?.vuaXong ?? [])].find((x: any) => x.refId === id); };
 
@@ -438,6 +438,37 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert((await dv(xaTvv.userId)).join() === '403,200,200', `giao tay, chi nhánh khác (việc không mở được, chỉ qua hệ): ${await dv(xaTvv.userId)}`);
     roiMB(cu.userId, 'teacher');
     const v = await dv(cu.userId); assert(v.every((x) => x === 403 || x === 404), `từng làm bước, đã rời MB: ${v}`);
+  }));
+  const hs: any = await import('../students/students.ts');
+  await checkAsync('N287-33 · việc khung làm xong: người làm vẫn mở xem được, giữ người giao / người nhận / giờ xong; không ghi thêm được; thiếu lại = đợt mới, đọc như chưa giao', () => thu(async () => {
+    const id = viecMo('bo_sung_ho_so')!; const doc = (p: any) => { xoaNho(); return gv.xemGiaoViec(p, 'bo_sung_ho_so', id); };
+    giao(tvv, 'bo_sung_ho_so', id, xaGv.userId);
+    xoaNho(); hs.updateStudent(xaGv, id, { dob: '2010-02-03' });
+    assert(!gv.docViecBinhLuan(null, 'bo_sung_ho_so', id).mo, 'tiền đề: đã đủ hồ sơ');
+    assert(doc(xaGv).phuTrach[0]?.id === xaGv.userId, 'vừa xong, chưa quét: người làm mở được, còn tên mình');
+    assert(dong(tvv, 'bo_sung_ho_so', id)?.toiGiao, 'vừa xong: người giao còn thấy ở "Đã giao"');
+    xoaNho(); gv.dongKhungHetViec();
+    const k = doc(xaGv); const d = dong(tvv, 'bo_sung_ho_so', id);
+    assert(k.phuTrach[0]?.id === xaGv.userId, 'đã đóng: người làm vẫn mở được, còn tên mình');
+    assert(d?.toiGiao && d.trangThai === 'xong' && d.xongLuc && d.phuTrach?.includes('XAGV'), `đã đóng: người giao thấy người nhận + giờ xong: ${JSON.stringify(d)}`);
+    assert(await ma(() => { xoaNho(); hs.updateStudent(xaGv, id, { dob: '2010-02-04' }); }) === 403, 'đã đóng: không ghi thêm được');
+    conn.prepare('UPDATE students SET dob = NULL WHERE id = ?').run(id);
+    assert(await ma(() => doc(xaGv)) === 403, 'đợt mới: người của đợt trước không còn mở được');
+    const m = doc(tvv); assert(!m.phuTrach.some((x: any) => x.id === xaGv.userId) && !dong(tvv, 'bo_sung_ho_so', id)?.toiGiao, 'đợt mới: đọc như chưa giao');
+  }));
+  await checkAsync('N287-34 · Xử lý vi phạm: dòng tuyến có cờ "Đã giao" chỉ với người giao; làm xong còn tên người nhận; đợt mới đọc như chưa giao', () => thu(() => {
+    const sid = em(); const ghi = () => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng', occurredOn: addDays(TODAY, -1) }).violation.id as number;
+    const vp = ghi();
+    gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: xaGv.userId, phuTrachCu: null });
+    gv.themTheoDoi(P.admin, 'xu_ly', sid, { userIds: [tvv.userId] });
+    const tuyen = (p: any) => { xoaNho(); return ty.voiTuyen(p, gv.viecTheoDoi(p)).tuyen.find((x: any) => x.viec.includes(`xu_ly:${sid}`)); };
+    assert(tuyen(gvcn)?.toiGiao === true, 'người giao: có cờ');
+    assert(tuyen(tvv) && !tuyen(tvv).toiGiao, 'người theo dõi khác: thấy, không cờ'); xoaNho();
+    xu.xacNhanXuLy(xaGv, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' });
+    const nguoi = (p: any) => { xoaNho(); return gv.xemGiaoViec(p, 'xu_ly', sid).phuTrach.map((x: any) => x.id); };
+    assert(nguoi(xaGv).includes(xaGv.userId) && nguoi(gvcn).includes(xaGv.userId), 'làm xong: còn tên người nhận, người nhận mở được');
+    ghi(); xoaNho();
+    assert(!nguoi(gvcn).includes(xaGv.userId), 'đợt mới: như chưa giao');
   }));
   const { NHOM_VIEC_TVV: nhomTvv } = await import('../worklist/mywork.ts') as any;
   const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaht', 'head_tutor', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];

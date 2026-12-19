@@ -39,7 +39,7 @@ import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from '
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
 import { TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
-import { docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
+import { boDotTruoc, docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
@@ -271,10 +271,8 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
         JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id WHERE mp.id = ?`).get(id);
   } else if (loai === 'xu_ly') {
     /* 4.6: việc tính theo em — chưa ai giao / đặt hạn thì chưa có dòng (đọc như dòng rỗng, `id` = em). */
-    /* Dòng của đợt trước (`xong` / `bo`) không còn hiệu lực — đọc như chưa giao (đợt mới, `damBaoDong` làm lại dòng khi ghi). */
-    r = db().prepare(`SELECT s.id AS id, s.id AS student_id, x.trang_thai, CASE WHEN x.trang_thai = 'mo' THEN x.han_chon END AS han_chon,
-          CASE WHEN x.trang_thai = 'mo' THEN x.phu_trach_id END AS phu_trach_id, CASE WHEN x.trang_thai = 'mo' THEN x.giao_boi END AS giao_boi,
-          CASE WHEN x.trang_thai = 'mo' THEN x.giao_luc END AS giao_luc, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, ${LOP_EM_SQL('s.id')} AS md_lop
+    /* Dòng của đợt trước đọc như chưa giao khi việc tính lại (`boDotTruoc` dưới — đợt mới, `damBaoDong` làm lại dòng khi ghi). */
+    r = db().prepare(`SELECT s.id AS id, s.id AS student_id, x.trang_thai, x.han_chon, x.phu_trach_id, x.giao_boi, x.giao_luc, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, ${LOP_EM_SQL('s.id')} AS md_lop
         FROM students s LEFT JOIN viec_xu_ly x ON x.id = s.id WHERE s.id = ?`).get(id);
   } else if (loai === 'bao_ph') {
     r = db().prepare(`SELECT v.*, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch, m.status AS xu_ly_status,
@@ -314,6 +312,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     /* RC05 (G1 · H1): người giữ theo lớp gốc (em rời lớp / quá hạn / Head làm thay) — CÙNG hàm với dòng /my-work và quyền ghi (`nguoiGiuYThuc`). */
     const giu = em ? nguoiGiuYThuc(new Map([[r.student_id, em]]), homNay).get(loai === 'xu_ly' ? `x:${r.student_id}` : `d:${id}`) : undefined;
     mo = loai === 'xu_ly' ? !!em?.conViecXuLy : r.status === 'da_duyet';
+    if (loai === 'xu_ly') r = boDotTruoc(r, mo);
     /* PR-48 ③: việc đã xong giữ người giữ của đợt đó (em rời lớp gốc — N219 A3) + hạn cũ (K8), không nhảy sang GVCN lớp mới. */
     const dot = loai === 'xu_ly' && !mo ? dotCuoi(r.student_id) : null;
     const giuDot = dot && !giu ? nguoiGiuDot(r.student_id, dot.lop, dot.h) : undefined;
@@ -346,8 +345,10 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
  * (một câu mỗi request, chung với Công việc) — không câu theo dòng.
  */
 const ganKhung = (loai: LoaiKhung, id: number, k: ViecKhung): Viec => {
-  const pt: number | null = k.row.phu_trach_id && giaoCua(loai, id)?.pt === k.row.phu_trach_id ? k.row.phu_trach_id : null;
-  return { loai, id, ...k, pt, phuTrach: pt ? [pt] : k.macDinh };
+  const row = loai === 'ban_giao_gv' ? k.row : boDotTruoc(k.row, k.mo);
+  const x: number | null = row.phu_trach_id ?? null;
+  const pt = x && (row.trang_thai === 'mo' ? giaoCua(loai, id)?.pt === x : row.trang_thai === 'xong' && conLam(x)) ? x : null;
+  return { loai, id, ...k, row, pt, phuTrach: pt ? [pt] : k.macDinh };
 };
 /** Rà PTA #2280 (tốc độ): nhiều việc khung cùng loại một lượt (Đang theo dõi, quét ngày) — câu theo loại, không theo dòng. */
 export function docViecLo(loai: LoaiKhung, ids: readonly number[]): Map<number, Viec> {
@@ -2651,8 +2652,8 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
       if (r.nguon !== 'tay' && r.nguon !== 'tag' && !p.grants.some((g) => g.branchId === null || g.branchId === v.branchId)) continue;   // (F) theo dõi theo vai mà đã rời chi nhánh → không thấy (N287: thêm tay / được nhắc thì thấy)
       if (v.phuTrach.includes(p.userId)) continue;   // (11) việc của tôi nằm ở "Của tôi"
       const tt: 'mo' | 'xong' | 'bo' = v.mo ? 'mo' : v.row.trang_thai === 'bo' || v.row.trang_thai === 'huy' ? 'bo' : 'xong';
-      const luc: string | null = tt === 'mo' ? null : v.row.xong_luc ?? nowIso();
-      if (tt !== 'mo' && luc! < tu) continue;
+      const luc: string | null = tt === 'mo' ? null : v.row.xong_luc ?? null;   // xong trong ngày, lượt quét chưa đóng dòng → chưa có giờ (không lấy giờ hiện tại: mỗi lần mở một giờ)
+      if (luc && luc < addDays(today, -7)) continue;   // `xong_luc` theo ngày nghiệp vụ (`mocNghiepVu`)
       const han = hanCua(v).han;
       const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: v.tieuDe, studentId: v.studentId, studentName: v.studentId ? v.tenEm : null, classCode: v.studentId ? null : v.tenEm,
         phuTrach: null, han, quaHan: tt === 'mo' && !!han && han < today, trangThai: tt, nhanTrangThai: tt === 'mo' ? 'Chưa xong' : tt === 'bo' ? 'Đã bỏ' : 'Xong', xongLuc: luc, ...(v.row.giao_boi === p.userId ? { toiGiao: true as const } : {}) };

@@ -34,18 +34,16 @@ const ds = (sql: string, ids: readonly number[]) => db().prepare(sql).all(JSON.s
 const LO_NHO = 3;
 const theoId = <T extends { id: number }>(rs: T[]) => new Map(rs.map((r) => [r.id, r]));
 
-/** Dòng bảng phụ (không có / đợt trước — không 'mo' — đọc như chưa giao: người giao / hạn rỗng). */
+const CHUA_GIAO = { han_chon: null, phu_trach_id: null, giao_boi: null, giao_luc: null };
+/** Dòng bảng phụ THẬT (không có → như chưa giao); dòng đợt trước do `boDotTruoc` xoá trắng khi đã biết việc còn hay hết. */
 function dongPhuLo(loai: LoaiKhung, ids: readonly number[]): Map<number, any> {
   const m = theoId(ds(`SELECT * FROM ${BANG_KHUNG[loai]} WHERE id IN (${DS_JSON})`, ids));
-  const out = new Map<number, any>();
-  for (const id of ids) {
-    const r = m.get(id);
-    if (loai === 'ban_giao_gv') { if (r) out.set(id, r); continue; }
-    if (loai === 'ban_giao_mon') { if (r) out.set(id, r.trang_thai !== 'mo' ? { ...r, han_chon: null, phu_trach_id: null, giao_boi: null, giao_luc: null } : r); continue; }
-    out.set(id, r?.trang_thai === 'mo' ? r : { id, trang_thai: r?.trang_thai ?? null, han_chon: null, phu_trach_id: null, giao_boi: null, giao_luc: null });
-  }
-  return out;
+  const coSan = loai === 'ban_giao_gv' || loai === 'ban_giao_mon';   // dòng có sẵn: không có dòng = không có việc
+  return new Map(ids.filter((id) => m.has(id) || !coSan).map((id) => [id, m.get(id) ?? { id, trang_thai: null, ...CHUA_GIAO }]));
 }
+/** Dòng không 'mo': việc CÒN (đợt mới) hoặc dòng đã bỏ → đọc như chưa giao; việc đã xong GIỮ người giao / người nhận / hạn / giờ xong (K5, K8, N287). */
+export const boDotTruoc = <T extends { trang_thai?: string | null }>(row: T, mo: boolean): T =>
+  (row.trang_thai === 'mo' || (!mo && row.trang_thai === 'xong') ? row : { ...row, ...CHUA_GIAO });
 
 /** Nhiều việc cùng loại — id không có (đơn vị đã xoá) không vào Map. */
 export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<number, ViecKhung> {
