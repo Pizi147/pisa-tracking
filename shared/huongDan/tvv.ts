@@ -422,7 +422,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'em-chuyen-lop', ten: 'HV chuyển lớp',
     may: ['Việc theo HV, không theo lớp: dòng ghi lớp HV đang học.', 'Tình hình học tập hỏi trước đó → GVCN lớp mới trả lời.'],
-    ban: 'Không cần làm gì thêm.',
+    ban: 'Trao đổi với PH về lớp mới; việc tự vào Công việc của TVV phụ trách HV.',
     tuKhac: ['chuyển lớp', 'đổi lớp', 'transfer'],
   },
 ];

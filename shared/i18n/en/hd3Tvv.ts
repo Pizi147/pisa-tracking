@@ -49,7 +49,7 @@ export const EN_HD3_TVV = {
   'Hôm sau ngày thi → việc Cập nhật kết quả thi thật.': 'The day after the exam → Update real exam result task.',
   'Hồ sơ HV: <b>Kết quả thi thật</b>, gõ ngày thi và điểm, bấm <b>Lưu điểm</b> (hoặc <b>Không thi</b>); được cả khi HV đã Lưu trữ.': 'Student profile: <b>Real exam result</b>, type the date and scores, click <b>Save score</b> (or <b>No exam</b>); works even for archived students.',
   'Hồ sơ HV: <b>Tạm dừng / Kết thúc học</b>; HV quay lại: <b>Quay lại học</b>.': 'Student profile: <b>Pause / End study</b>; on return: <b>Resume</b>.',
-  'Không cần làm gì thêm.': 'Nothing more to do.',
+  'Trao đổi với PH về lớp mới; việc tự vào Công việc của TVV phụ trách HV.': 'Call the parents about the new class; the task appears in the Tasks of the student’s consultant.',
   /* N286: TVV chuyển lớp được. */
   '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định Cuối khoá Head đã chốt: nhờ Head sửa.': '<b>Move now</b> (today, with Undo) or save the decision for another week; end-of-course decisions made by the Head: ask the Head to change them.',
   'Chuyển một hay nhiều HV sang lớp khác.': 'Move one or more students to another class.',

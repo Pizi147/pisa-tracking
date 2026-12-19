@@ -149,8 +149,10 @@ export async function runPrN286Tests(t: any) {
           if ((r.status === 200 && !r.json?.failed?.length) || cau !== LENH_HEAD) sai.push(`${ten} ${viec}: ${r.status} ${cau}`);
         }
         /* Kết thúc học cả lô huỷ luôn quyết định chờ → HV này phải bị bỏ ngay ở bước xem trước, cùng câu như hộp một HV. */
-        const kt = await goi(u, 'POST', '/hang-loat-hoc-vien/xem-truoc', { viec: 'ket-thuc', studentIds: [a] });
-        if (kt.json?.rows?.[0]?.lyDoBo !== LENH_HEAD) sai.push(`${ten} kết thúc lô: ${kt.status} ${kt.json?.rows?.[0]?.lyDoBo}`);
+        for (const viec of ['ket-thuc', 'huy-lenh']) {
+          const kt = await goi(u, 'POST', '/hang-loat-hoc-vien/xem-truoc', { viec, studentIds: [a] });
+          if (kt.json?.rows?.[0]?.lyDoBo !== LENH_HEAD) sai.push(`${ten} xem trước ${viec}: ${kt.status} ${kt.json?.rows?.[0]?.lyDoBo}`);
+        }
       }
       assert(!sai.length, sai.join(' | '));
       assert(lenhCho(a)?.id === id && !lenhCho(b), 'quyết định của Head không đổi');
@@ -204,6 +206,17 @@ export async function runPrN286Tests(t: any) {
       assert(!cuaMinh.length, `không chuông cho chính mình: ${JSON.stringify(cuaMinh)}`);
       duoc(await goi(tvv, 'POST', `/lenh-chuyen/${id}/huy`, {}), 'huỷ');
       assert(bao().every((x) => x.trang_thai !== 'mo') && !nhan().length, `huỷ → đóng: ${JSON.stringify(bao())} ${JSON.stringify(nhan())}`);
+    });
+
+    await checkAsync('N286-10 · tuyến Chuyển lớp ghi đúng vai người ra quyết định (trước: luôn "Head chuyển lớp")', async () => {
+      const sai: string[] = [];
+      for (const [vai, u] of [['TVV', tvv], ['Admin', ad], ['CX', cx], ['Lead TVV', lead], ['Head', head]] as const) {
+        const a = moiEm(); duoc(await ra(u, a), vai);
+        const t = await goi(head, 'GET', `/tuyen/chuyen_lop/${lenhCho(a).id}`);
+        const ten = (t.json?.tuyen ?? t.json)?.buoc?.[0]?.ten;
+        if (ten !== `${vai} chuyển lớp`) sai.push(`${vai}: ${t.status} ${ten}`);
+      }
+      assert(!sai.length, sai.join(' | '));
     });
 
     await checkAsync('N286-9 · compute: quyền suy từ vai đã nạp — `duocChuyenLop` chỉ đọc chi nhánh của lớp một lần (nhớ trong request)', async () => {

@@ -83,7 +83,7 @@ function lyDoBo(p: Principal, viec: ViecHangLoat, e: Em, quyen: (id: number) => 
     case 'luu-tru': return s.status !== 'finished' ? 'Chưa kết thúc học' : s.archived_at ? 'Đã lưu trữ' : null;
     case 'bo-luu-tru': return s.archived_at ? null : 'Chưa lưu trữ';
     case 'hoc-lai': return s.status !== 'finished' ? (s.status === 'inactive' ? 'Đang tạm dừng' : 'Đang học') : chuaCoLopCu(e) && !coLopMoi ? CAU_CHUA_CO_LOP_CU : null;
-    case 'huy-lenh': return e.lenhCho ? null : 'Chưa có quyết định chuyển lớp';
+    case 'huy-lenh': return e.lenhCho ? lenhChan() : 'Chưa có quyết định chuyển lớp';
     case 'khoi-phuc-lenh': return e.lenhHuy ? null : 'Không có quyết định vừa huỷ để khôi phục';
     case 'hoan-tac-ket-thuc': return s.status === 'finished' ? null : 'Không còn ở trạng thái kết thúc học';
     case 'hoan-tac-hoc-lai': return s.status === 'active' ? null : 'Không còn ở trạng thái đang học';
@@ -224,7 +224,7 @@ export function chay(p: Principal, input: {
   if (viec === 'huy-lenh') {
     /* MỘT lần gọi cho cả lô: mỗi lệnh một giao dịch bên trong, nhưng chuông gom MỘT cái cho mỗi người nhận. */
     const theoLenh = new Map(lamDuoc.map((id) => [em.get(id)!.lenhCho.id as number, id]));
-    const r = huyNhieuLenh(p, [...theoLenh.keys()], lyDo);
+    const r = theoLenh.size ? huyNhieuLenh(p, [...theoLenh.keys()], lyDo) : { ok: [], failed: [] };   // cả lô bị bỏ (Head chốt…) → trả lý do từng em, không 400
     kq.ok.push(...r.ok.map((lid) => theoLenh.get(lid)!));
     kq.failed.push(...r.failed.map((f) => ({ studentId: theoLenh.get(f.id) ?? f.studentId, message: f.message })));
   } else gomKetThucHoc(p.userId, () => {   // S5 N177: Kết thúc cả lô → một chuông mỗi người nhận
