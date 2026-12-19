@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, BAC_CO_MEETING, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -641,7 +641,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
           ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
         ],
-        neuDuyet: d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới.` : `Xử lý xong ngay · TVV nhận việc báo PH${d.kind === 'meeting_cx' ? ' · CX chi nhánh được báo có họp' : ''}.`,
+        neuDuyet: `${d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') ? ' · BPXL xếp lịch họp · GĐCN/CX ghi kết quả họp' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
       };
