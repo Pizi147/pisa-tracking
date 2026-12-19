@@ -109,7 +109,16 @@ Không mất thao tác nào ngoài hai thao tác chủ SP bảo bỏ (Đã / Ch�
 
 - Không có: màu chuyển, quầng sáng, emoji, chữ hoa giãn, chuyển động thừa, câu quảng cáo.
 - Đã sửa: khoảng cách và chiều cao lẻ (39,6 / 34 px → 40 / 36) · cột nhãn các dòng chỉ đọc rộng bằng nhau (64 px) nên giá trị thẳng một cột · dòng chỉ đọc liền nhau cách 8 px, mục cách 16 px · ô Hoàn thành không dính mép khối khi có ngày bên dưới · số việc ở tiêu đề, tab và thanh điều hướng khớp nhau.
-- Đề xuất vượt thiết kế đã khoá KHÔNG trộn vào v44 (chủ SP 20/12: "chỉ là đề xuất thôi và cho tôi xem mockup, tôi duyệt thì làm"): vẽ riêng ở `thiet-ke/v44-de-xuat/de-xuat.html`, ba cặp trước | sau.
+- **Chủ SP duyệt 20/12 cả ba đề xuất + "sửa những chỗ tương tự nữa"**, đã áp vào v44 (`gon()` trong `v44.js`, cuối `v44.css`; thư mục `v44-de-xuat` đã gộp nên bỏ):
+
+| Ý duyệt | Chỗ đề xuất | Chỗ tương tự sửa thêm |
+|---|---|---|
+| Điểm màu trắng, đỏ chỉ ở phần lệch, bỏ ✗ | 6 thẻ điểm hồ sơ HV (D1–D5, nền E / F) | Không còn chỗ nào khác trong 27 khung |
+| Hộp nhỏ thành chữ, dòng thấp lại | Hồ sơ lớp: bậc cạnh tên, "Lịch sử · n ›" là chữ bấm được (D6) | "Việc cần làm" ở hồ sơ HV: lý do là chữ cạnh tên việc, dòng 56 → 44 px (D1, D2, D4, D5) |
+| Nút cùng hàng cùng kiểu | "Đang theo dõi" (C) | "+ Task" cao bằng nút bên cạnh (C, D6, F2) · mọi nút chân panel cao 36 · Nhóm và Môn cùng kiểu ô chọn, cao 32, bo 8 · thẻ HV đã chọn và "+ Học viên" bo 8 (F) |
+
+- Giữ nguyên: ô "Hoàn thành" bo tròn, vì là ô trạng thái dùng chung mọi panel việc, không phải nút trong hàng.
+- **Cho PR code:** thẻ điểm, "Việc cần làm", "+ Task", "Đang theo dõi", chân panel là thành phần dùng chung, sửa một chỗ thì mọi màn dùng nó đổi theo. Không bớt thao tác nào. Trình đọc màn hình vẫn đọc "Dưới kỳ vọng" (giữ `aria-label`).
 
 ## 7. Điểm
 

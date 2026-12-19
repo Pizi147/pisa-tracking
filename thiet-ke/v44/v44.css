@@ -46,9 +46,35 @@
 
 /* HV đã chọn (ghi nhiều HV). */
 .hv-chon { display: flex; flex-wrap: wrap; gap: 8px; }
-.hv-chon > span { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 2px 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 600; }
+.hv-chon > span { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 2px 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); font-size: 14px; font-weight: 600; }
 .hv-chon button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-dim); font-size: 13px; cursor: pointer; }
 .hv-chon button:hover { background: var(--nut-hover); color: var(--text); }
 
 /* Toast khi panel đang mở: góc dưới trái, không che nút của panel. */
 .vung-toast.ben-trai { right: auto; left: 16px; bottom: 16px; }
+
+/* ===== Chủ SP duyệt 20/12: 3 ý từ soát unslop + chỗ tương tự ===== */
+
+/* 1 · Điểm màu trắng, đỏ chỉ ở phần lệch so với kỳ vọng. */
+.text-kq-duoi.text-\[26px\] { color: var(--text); font-weight: 600; }
+.text-kq-duoi.text-\[26px\] > [aria-hidden] { display: none; }
+.lech { margin-left: 8px; font-size: 14px; font-weight: 500; color: rgb(var(--kq-duoi-rgb)); }
+
+/* 2 · Bậc đứng cạnh tên, "Lịch sử" là chữ bấm được, không phải hộp riêng. */
+.cot-hv { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cot-hv > :last-child { flex-basis: 100%; }
+.cot-hv .nut-ls { min-width: 0; border: 0; background: none; }
+.cot-hv .nut-ls > button { min-height: 24px; padding: 0; gap: 4px; font-size: 13px; font-weight: 400; color: var(--text-dim); }
+.cot-hv .nut-ls .ls-ic { display: none; }
+/* Tương tự: "Việc cần làm" ở hồ sơ HV, lý do là chữ cạnh tên việc, không phải hộp riêng ở dòng dưới. */
+[data-hd="hs-viec"] { min-height: 44px; }
+[data-hd="hs-viec"] > .grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+[data-hd="hs-viec"] > .grid > .flex { margin-top: 0; }
+[data-hd="hs-viec"] > .grid > .flex > span { padding: 0; background: none !important; font-size: 13px; }
+
+/* 3 · Nút cùng hàng: cùng cao, cùng góc bo 8. */
+.cv-xem-dau .cv-nhom-o-xem { height: 36px; margin-block: 4px; padding: 0 12px; border-color: var(--line-strong); border-radius: 8px; }
+.btn-primary.\!p-0:not(.\!rounded-full) { height: 36px; min-height: 36px; }
+.chan-nut > .btn { height: 36px; min-height: 36px; padding-block: 0; }
+/* Nhóm, Môn, HV đã chọn: cùng một kiểu ô chọn. */
+.btn.rounded-full[aria-pressed], .btn.btn-sm[aria-pressed] { height: 32px; min-height: 32px; border-radius: 8px; }

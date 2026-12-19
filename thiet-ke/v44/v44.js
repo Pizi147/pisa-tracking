@@ -433,7 +433,7 @@ function ghi({ trang = 'hv-ghi', nhieu = false, nhac = false, nuts }) {
   const p = panel(b), f = $('fieldset', p);
   if (nhieu) {
     $('p', $('header', p)).innerHTML = '<span class="flex min-w-0 items-center"><span aria-hidden="true" class="w-5 flex-none text-center text-faint">·</span><span class="min-w-0">CP FT 116</span></span>';
-    f.insertAdjacentHTML('afterbegin', `<div class="block min-w-0" role="group" aria-label="Học viên"><span class="mb-1 flex items-baseline gap-2 text-[12px] font-medium text-slate-200"><span class="min-w-0 flex-1">Học viên${sao}</span></span><div class="hv-chon">${['Phạm Minh Châu', 'Dương Văn Loan', 'Kiều Đức Trí'].map((x) => `<span>${x}<button type="button" aria-label="Bỏ ${x}">✕</button></span>`).join('')}<button type="button" class="btn btn-sm" style="width:auto;height:36px;border:1px dashed var(--line-strong);border-radius:999px;padding:0 12px;font-size:14px">+ Học viên</button></div></div>`);
+    f.insertAdjacentHTML('afterbegin', `<div class="block min-w-0" role="group" aria-label="Học viên"><span class="mb-1 flex items-baseline gap-2 text-[12px] font-medium text-slate-200"><span class="min-w-0 flex-1">Học viên${sao}</span></span><div class="hv-chon">${['Phạm Minh Châu', 'Dương Văn Loan', 'Kiều Đức Trí'].map((x) => `<span>${x}<button type="button" aria-label="Bỏ ${x}">✕</button></span>`).join('')}<button type="button" class="btn btn-sm" style="width:auto;height:36px;border:1px dashed var(--line-strong);border-radius:8px;padding:0 12px;font-size:14px">+ Học viên</button></div></div>`);
   }
   const loai = $$('[aria-label="Loại ghi"] button', p);
   if (nhac) { const [a, z] = loai, c = a.className; a.className = z.className; z.className = c; a.setAttribute('aria-pressed', 'false'); z.setAttribute('aria-pressed', 'true'); $$('.flex-1', f).forEach((x) => { if (x.firstChild?.nodeValue?.trim() === 'Vi phạm') x.firstChild.nodeValue = 'Nhắc nhở'; }); }
@@ -509,9 +509,23 @@ const KHUNG = {
   f4: { ten: 'Chỉ nhắc nhở · không có nút', vai: 'GVCN Trần Thu Hà.', ve: f4 },
   f5: { ten: 'Sau khi bấm "Lưu và xử lý"', vai: 'GVCN Trần Thu Hà, cùng panel đổi nội dung.', ve: f5, cao: 1200 },
 };
+/* Ba ý chủ SP duyệt 20/12 (soát unslop) + chỗ tương tự; CSS ở cuối v44.css. */
+function gon(b) {
+  // Điểm trắng, đỏ chỉ ở phần lệch.
+  $$('.text-kq-duoi', b).forEach((x) => {
+    const so = x.parentElement.getAttribute('aria-label')?.match(/([\d.]+) — Dưới kỳ vọng ([\d.]+)/);
+    if (so) x.insertAdjacentHTML('afterend', `<span class="lech">−${(so[2] - so[1]).toFixed(1)}</span>`);
+  });
+  $$('.nut-ls', b).forEach((x) => x.parentElement.parentElement.classList.add('cot-hv'));
+  // Chân panel và đầu trang: nút cùng hàng cùng cỡ.
+  $$('button', b).filter((x) => x.textContent.trim() === 'Đóng' || x.textContent.trim() === 'Thôi')
+    .forEach((x) => x.parentElement.classList.add('chan-nut'));
+}
+
 function ve() {
   const k = new URLSearchParams(location.search).get('k') || 'c1', f = KHUNG[k];
   document.title = `${k.toUpperCase()} · ${f.ten}`;
   document.body.replaceChildren(...document.importNode(f.ve(), true).childNodes);
+  gon(document.body);
   document.addEventListener('click', (e) => { if (e.target.closest('a[href]')) e.preventDefault(); });
 }
