@@ -74,5 +74,3 @@ export function dongMacDinh(v: NguonDong): string | null {
     default: return null;
   }
 }
-/** Phép kiểm: mọi loại việc giao được đều có dòng (hoặc cố ý null). */
-export const LOAI_KHONG_DONG: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'tinh_hinh']);

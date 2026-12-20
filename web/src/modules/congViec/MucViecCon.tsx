@@ -143,7 +143,6 @@ export function TuyenCuaViec({ g, mon }: { g: KhoiGv; mon?: string | null }) {
 export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean;
   /** N212: môn của việc Bàn giao môn (bước Tuyến khoá theo lớp × môn). */ mon?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — ô Người phụ trách đưa lên đầu. */ uuTien?: readonly number[] }) {
-  const { session } = useSession();
   const [them, setThem] = useState(false);
   const taoDuoc = !!g.quanViecCon;   // N283: mọi trạng thái — quyền do máy chủ tính
   const baoMucDau = useContext(BaoMucDau);
