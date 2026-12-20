@@ -646,6 +646,20 @@ export async function runPrN287Tests(t: YThucTestKit) {
     const sv: any = await import('../students/students.ts'); sv.updateStudent(P.admin, sid, { consultantUserId: khac.userId }); xoaNho();
     assert(ptCua('bao_ph', id) === xa3.userId && await ma(() => gv.xemGiaoViec(xa3, 'bao_ph', id)) === 200, `người giao tay: ${ptCua('bao_ph', id)}`);
   }));
+  await checkAsync('N287-44 · HV đã kết thúc học lại, HV tạm dừng xếp lớp, sang chi nhánh khác: người giao tay rời việc, KHÔNG tự gán TVV cũ làm nốt, không tin cho Lead mới (chỉ Chuyển lớp mới có N291 B1)', () => thu(async () => {
+    const sv: any = await import('../students/students.ts');
+    for (const duong of ['hoc_lai', 'xep_lop'] as const) {
+      const sid = em(), id = baoPh(sid);
+      if (duong === 'hoc_lai') sv.setStudentStatus(P.admin, sid, 'finished', TODAY, 'Kết thúc');
+      else conn.prepare("UPDATE enrollments SET status = 'paused' WHERE student_id = ? AND status = 'active'").run(sid);
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ?").run(id); xoaNho(); giaoNgoai('bao_ph', id);   // việc báo PH còn mở khi HV vào lớp mới
+      if (duong === 'hoc_lai') sv.hocLai(P.admin, sid, { lopMoiId: lopCp, lyDo: 'Học lại' });
+      else llt.apDungMotDong(P.admin, { sid, toClassId: lopCp, ngay: TODAY, lyDo: 'Xếp lớp', luuY: null });
+      xoaNho();
+      assert(lopCuaEm(sid) === lopCp && ptCua('bao_ph', id) === null, `${duong}: việc về người theo luật (${ptCua('bao_ph', id)})`);
+      assert(!mot("SELECT COUNT(*) AS n FROM notifications WHERE kind = 'tvv_lam_not' AND entity_id = ?", sid).n, `${duong}: không tin làm nốt`);
+    }
+  }));
   for (const kieu of [...gv.LOAI_GIAO as string[], 'meeting_vi_pham']) {
     const loai = kieu === 'meeting_vi_pham' ? 'meeting' : kieu;
     await checkAsync(`N287-17 · ${kieu}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(async () => {

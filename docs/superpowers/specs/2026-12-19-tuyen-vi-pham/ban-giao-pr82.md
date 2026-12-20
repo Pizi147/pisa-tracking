@@ -131,4 +131,5 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 - `theoTvvHienTai` (git KHÔNG báo xung đột): PR-84 gọi `donGiaoHetHieuLuc` khi HV đổi TVV, gỡ lây người chi nhánh khác được giao tay. Nay chỉ xét việc máy đặt (`mayDat`). Phép N287-43.
 - `dongDaoChuyenNgay` (git KHÔNG báo): bản chụp chỉ có người phụ trách của Trao đổi với PH, Phối hợp SOS, họp. 8 loại việc theo HV còn lại mất người phụ trách sau Hoàn tác. Nay chụp mọi loại, gồm người theo dõi và lịch sử giao; dùng chung cho Hoàn tác "Ngay hôm nay", Huỷ quyết định (đề xuất đã duyệt), Học tiếp. Phép N287-41 (12 loại) và N287-42.
 - Dòng theo dõi việc chính không bị gỡ khi HV đổi chi nhánh; N287-41 so nguyên bảng theo dõi trước và sau.
+- TVV cũ làm nốt chỉ chạy ở đúng hai nơi PR-84 truyền chi nhánh cũ (chuyển một HV, cả lô). Học lại vào lớp mới và xếp lớp cho HV tạm dừng thì không. Phép N287-44, đã thử phá cả hai nơi đều đỏ; đổi lớp cùng chi nhánh giữ người được giao: N287-15.
 - Không có phép nào của hai PR đòi ngược nhau; không đổi kỳ vọng phép cũ.
