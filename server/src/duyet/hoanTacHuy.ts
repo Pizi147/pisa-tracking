@@ -38,7 +38,7 @@ export function dongHuy(yc: YeuCauRow): DongChup[] {
     em('student_id = ?', 'mini_test'),
     /* Việc của em + việc chính Chuyển lớp của mọi lô ở các lớp liên quan (một việc chung nhiều HV: em vào / ra thì dòng việc phải đã nằm trong ảnh trước). */
     ...viec(`WITH v(id) AS (SELECT task_id FROM task_students WHERE student_id = ?1 UNION SELECT t.id FROM lenh_chuyen_lop l JOIN tasks t ON t.tuyen_loai = 'chuyen_lop' AND t.tuyen_khoa = l.id
-      WHERE l.lop_nguon_id IN (SELECT value FROM json_each(?2)) UNION SELECT id FROM tasks WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?1) SELECT id FROM v UNION SELECT c.id FROM tasks c JOIN v ON c.parent_task_id = v.id`, [sid, JSON.stringify(lop)]),
+      WHERE l.lop_nguon_id IN (SELECT value FROM json_each(?2)) UNION SELECT id FROM tasks WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?1) SELECT id AS id FROM v UNION SELECT c.id FROM tasks c JOIN v ON c.parent_task_id = v.id`, [sid, JSON.stringify(lop)]),
     /* Sổ phụ của việc (hạn, mô tả, tên, kết quả, khẩn, bình luận): việc sinh theo quyết định bị gỡ khi huỷ thì `donViec` dọn theo. */
     ...['viec_mo_ta', 'viec_ten', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan'].map((bang): DongChup => ({ bang, dk: theoViec(), args: [json], k: 'ca' })),
     { bang: 'viec_han_lan', dk: theoViec().replaceAll('ref_id', 'viec_id'), args: [json], k: 'ca' },
