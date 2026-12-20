@@ -19,14 +19,14 @@ import {
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
-import { quanYThucNho, xemYThucHv } from './access.ts';
+import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
@@ -932,7 +932,9 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
      Ai làm được (GVCN / Head — `canManageDiscipline`; người giữ / đã làm bước — `ids` / `lam`) giữ panel thường. Quyền ghi máy chủ không đổi. */
   let chiXemYt: boolean | undefined;   // tính khi gặp bước Ý thức đầu tiên (tuyến không có bước Ý thức: 0 lần hỏi quyền)
   const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !quanYThucNho(p, t.em.id));
-  const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : b.viec.loai === 'mgmt' || (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem())) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
+  /* N295 ㉖: GVCN lớp sắp vào xem được hồ sơ HV nhưng chưa đọc được phiếu Bàn giao của lớp nguồn → bước đó mở panel chỉ đọc như trước. */
+  const kinPhieu = (b: BuocNoi) => b.viec!.loai === 'ban_giao' && xemEm && !!lopDenXem(p, t.em!.id) && !!chiXemLopDen(p, t.em!.id, studentCtx(t.em!.id).classId);   // `lopDenXem` trước: một câu cả request, người khác không tốn câu nào
+  const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : b.viec.loai === 'mgmt' || (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem()) && !kinPhieu(b)) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && !kin && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`)) ? b.viec
     : b.viec.loai === 'ban_giao_mon' ? null   // N204 H3: id = lớp nguồn, không phải việc lưu sẵn — không đường chỉ xem; người ngoài lớp thấy chữ

@@ -485,7 +485,7 @@ export function huyMotLenh(p: Principal, l: any, why: string | null): void {
     `UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id = ? AND trang_thai = 'cho'`,
   ).run(p.userId, nowIso(), why, nowIso(), l.id);
   if (!r.changes) throw conflict('Quyết định chuyển lớp vừa được thi hành hoặc đã huỷ.');
-  thuTinBanGiao(l.id);
+  if (l.xac_nhan_luc) thuTinBanGiao(l.id);   // chỉ phiếu đã xác nhận mới có tin gửi GV lớp đến
   /* OV-13m: lệnh của Bước tiếp "Lộ trình mới · Lớp khác" bị huỷ (ở đâu cũng vậy) → lộ trình về "Chọn bước tiếp", không kẹt ở lựa chọn không còn lệnh. */
   const bt = conn.prepare(`SELECT id, buoc_tiep_hen FROM learning_cycles WHERE student_id = ? AND buoc_tiep = 'lo_trinh_moi' AND json_extract(buoc_tiep_json, '$.lenhId') = ?`).get(l.student_id, l.id) as any;
   if (bt) {

@@ -22,7 +22,7 @@ const doc = (body: string): DongLuot[] => JSON.parse(body).ds;
 /** TRONG tx. `sid` = HV của lần lưu; `tu` = lúc bắt đầu lưu (tin có từ trước chỉ được sửa tại chỗ thì để yên); `lop` = lớp nguồn / lớp đến (đường mở tin). */
 export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, lop: { nguon: number; dich: number | null }): void {
   const conn = db();
-  const le = conn.prepare(`SELECT n.id, n.user_id AS u, n.kind, n.title, n.body, n.dedup_key AS k FROM notifications n
+  const le = conn.prepare(`SELECT n.id AS id, n.user_id AS u, n.kind AS kind, n.title AS title, n.body AS body, n.dedup_key AS k FROM notifications n
       WHERE n.created_at >= ?1 AND n.dedup_key IN (SELECT 'cl-khong-bg:' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
     UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key FROM lenh_chuyen_lop l
       JOIN notifications n ON n.dedup_key >= 'lenh_doi:' || l.id || ':' AND n.dedup_key < 'lenh_doi:' || l.id || ';' WHERE l.student_id = ?2 AND n.created_at >= ?1`)
@@ -54,7 +54,7 @@ export function boDongLuot(bo: { sid: number; tu: string } | { khoa: readonly st
   const tim = 'sid' in bo ? [`"sid":${bo.sid},`] : bo.khoa.map((k) => `"${k}"`);
   if (!tim.length) return;
   /* `khoa`: tin lẻ (chuyển một HV) mang đúng khoá đó cũng gỡ — một câu đọc cho cả hai, không có gì thì không ghi. */
-  const tins = conn.prepare(`SELECT id, body, 0 AS le FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
+  const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
     UNION ALL SELECT id, NULL, 1 FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo ? bo.khoa : [])) as (Tin & { le: number })[];
   for (const t of tins) {
     const cu = t.le ? [] : doc(t.body);

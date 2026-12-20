@@ -121,10 +121,11 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
     await luuRoiTiep(async () => { throw new Error('mất mạng'); }, () => { sang++; }).catch(() => undefined);
     assert(sang === 1, `sang việc kế ${sang} lần (phải 1: chỉ lần lưu được)`);
     assert(/luuRoiTiep\(/.test(docSach('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Lưu và tiếp phải qua luuRoiTiep');
-    /* N280 ④ (XM-3, chủ SP 19/12): Trao đổi với PH không còn "Lưu · việc tiếp ›" (xong chỉ ở ô Hoàn thành) — nút Việc kế không lưu hộ nên CHỈ hiện khi không có chữ chưa lưu. */
+    /* N280 ④ (XM-3, chủ SP 19/12): Trao đổi với PH không còn "Lưu · việc tiếp ›" (xong chỉ ở ô Hoàn thành). PR-C (N293): "Việc tiếp ›" của chân chung luôn hiện, đi qua cùng cổng với ✕ / Đóng — còn chữ chưa lưu thì hỏi. */
     const bp = docSach('web/src/modules/congViec/PanelBaoPhTvv.tsx');
-    assert(!/Lưu · việc tiếp/.test(bp) && /\(!daGo && nutTiep\) \|\| undefined/.test(bp), 'Trao đổi với PH: Việc kế chỉ khi không có chữ chưa lưu');
-    assert(/!laLo && sua && !xong \? '' : 'btn-primary '/.test(bp) && /setBaoThieu\(true\)/.test(bp), 'PR-75: Meeting chưa xong → Việc tiếp là nút phụ · việc lẻ chỉ báo thiếu Kết quả sau khi bấm Hoàn thành');
+    const kpn = docSach('web/src/ui/KhungPanel.tsx'), gvk = docSach('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(!/Lưu · việc tiếp/.test(bp) && /chan=\{chanViec\(\{ onDong, onTiep/.test(bp) && /onClick=\{\(e\) => \(roi \? roi\(e\.currentTarget, \(\) => boChuRoi\(onClick\)\)/.test(kpn), 'Trao đổi với PH: Việc kế phải hỏi khi còn chữ chưa lưu');
+    assert(/chinh=\{!luong\}/.test(docSach('web/src/modules/congViec/KhungViecChung.tsx')) && /const \[chanHt, setChanHt\] = useState\(false\);/.test(gvk) && /\{chanHt && !ht\.xong && /.test(gvk), 'PR-75: việc có nút luồng riêng → Việc tiếp là nút phụ · chỉ báo thiếu Kết quả sau khi bấm Hoàn thành');
   });
 
   check('NEN-PANEL T16 · đổi việc / ✕ khi còn chữ: hộp trong panel (Ở lại nhận focus), không window.confirm; Công việc đi qua boChuRoi', () => {

@@ -212,7 +212,9 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
     assert(/const chot = \(\) => \{ const ids = moi\.current; moi\.current = \[\]; return ids; \};/.test(h) && /export async function boAnhVuaDan/.test(h), 'chot trả id + boAnhVuaDan');
     assert(/onBlur=\{\(\) => \{ void luuSua\(ao\.chot\(\)\); \}\}/.test(doc('web/src/modules/congViec/BinhLuanViec.tsx'))
       && /await boAnhVuaDan\(anhVua\); thay\(/.test(doc('web/src/modules/congViec/BinhLuanViec.tsx')), 'Bình luận');
-    assert(/const anhVua = anh\.chot\(\);/.test(doc('web/src/modules/congViec/PanelMeeting.tsx')) && /await boAnhVuaDan\(anhVua\);/.test(doc('web/src/modules/congViec/PanelMeeting.tsx')), 'Meeting');
+    /* PR-C (N293): việc họp dùng ô Kết quả chung — mọi loại việc cùng một chỗ. */
+    const oc = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(/cu: truoc, anh: anh\?\.o\.chot\(\) \?\? \[\] \}\)/.test(oc) && /await boAnhVuaDan\(anhVua\);/.test(oc) && /hoanTac\(tt\.cu, tt\.anh\)/.test(oc), 'ô Mô tả / Kết quả chung (Meeting)');
     assert(/boAnhVuaDan\(anhVua\)\.then\(\(\) => api\.post\(`\/discipline-measures/.test(doc('web/src/modules/congViec/PanelTraLai.tsx')), 'Trả lại');
   });
 }

@@ -109,7 +109,7 @@ export async function runPrViecDaXong68Tests(t: any) {
   check('PR-68 ③ · Trao đổi với PH vẽ khối "Mô tả việc chính" (không chép chữ vào việc con) · PanelXemViec dùng khuôn chung', () => {
     const tvv = doc('web/src/modules/congViec/PanelBaoPhTvv.tsx');
     const k = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/<ThanViec\b/.test(tvv) && /moTaChinh=\{coChu && coVc && <OMoTaChinh/.test(k) && !/NoiViecChinh/.test(tvv + k), 'PR-C: mọi nhánh báo PH vẽ Mô tả việc chính qua khuôn');
+    assert(/<ThanViec\b/.test(tvv) && /moTaChinh=\{coChu && coVc && <><OMoTaChinh/.test(k) && !/NoiViecChinh/.test(tvv + k), 'PR-C: mọi nhánh báo PH vẽ Mô tả việc chính qua khuôn');
     const xem = doc('web/src/modules/congViec/PanelXemViec.tsx');
     assert(/<ThanViec gv=/.test(xem) && !/LichSuGap/.test(xem), 'PanelXemViec: Bình luận, Nhật ký của khuôn chung (ThanViec)');
   });

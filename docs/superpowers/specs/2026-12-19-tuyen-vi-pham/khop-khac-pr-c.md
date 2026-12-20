@@ -92,6 +92,7 @@ Khác khung, có lý do:
 
 | Chỗ | Web | Lý do |
 |---|---|---|
+| Cỡ chữ tên vi phạm | 16 (mockup 15) | thang chữ của web là 12, 13, 14, 16, 20, 26 (phép kiểm K-CHU-1) |
 | Người ghi tên dài | xuống dòng trong cột | cột giữ 116 để mọi dòng thẳng nhau |
 | Việc TVV nhiều HV | danh sách nằm trong thẻ của từng HV, không có tiêu đề "Vi phạm" riêng | thẻ đã ghi "Vi phạm · bậc" ở đầu (K6) |
 | Xem lần xử lý cũ từ Lịch sử vi phạm | chỉ danh sách theo kiểu mới, phần còn lại của panel giữ nguyên | mockup không vẽ panel này |

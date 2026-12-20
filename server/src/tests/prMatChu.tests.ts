@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM MẤT CHỮ (bảng kê ra luật 25/11, mục 2): đọc nguồn khi không kiểm được hành vi (hành vi đã bấm thử bằng Playwright, ảnh trong PR).
- *   MC-1 (C-1)  PanelMeeting: Kết quả / ngày giờ gõ chưa lưu báo `useBaoDangSua` → Đóng panel hỏi "Bỏ chữ đang gõ?"
+ *   MC-1 (C-1)  ô chữ chung của panel việc (việc họp cũng vậy, PR-C): chữ / ảnh chưa lưu báo `useBaoDangSua` → Đóng panel hỏi "Bỏ chữ đang gõ?"
  *   MC-2 (C-2)  Chờ duyệt mở tại dòng: đổi bộ lọc (`setParam` / `chonLoc`) hỏi `HopBoChu` khi còn ô lý do đang mở / lý do Từ chối nhiều
  *   MC-3 (C-3)  Thẻ Sửa cấp bậc (N70): người gửi có nút Rút trên thẻ (`chiRut` gồm `sua_khai_bac`), máy chủ cho rút (`khiRut`)
  *   MC-4 (E-6)  `Modal` chung có `daSua` (nền / Esc / ✕ / NutDongHop hỏi `HopBoChu`); S Ex, Tạm dừng / Kết thúc, Khôi phục KQ truyền `daSua`
@@ -15,11 +15,11 @@ const doc = (p: string) => fs.readFileSync(path.join(REPO, p), 'utf8').replace(/
 export async function runPrMatChuTests(t: any) {
   const { check, assert } = t;
   console.log('\nMẤT CHỮ (C-1 · C-2 · C-3 · E-6)');
-  check('MC-1 · PanelMeeting: chữ Kết quả / ngày giờ chưa lưu → useBaoDangSua', () => {
-    const s = doc('web/src/modules/congViec/PanelMeeting.tsx');
-    assert(/import \{ KhungPanel, useBaoDangSua \}/.test(s), 'chưa nhập useBaoDangSua');
-    assert(/const doi = \(!chiNgayGio && kq\.trim\(\) !== \(m\.ketQua \?\? ''\)\.trim\(\)\)/.test(s) && /useBaoDangSua\(!!mo && doi\)/.test(s), 'chưa báo chữ chưa lưu của Kết quả');
-    assert(/ngay !== \(m\.ngayGio\?\.slice\(0, 10\)/.test(s) && /gio !== \(m\.ngayGio\?\.slice\(11, 16\)/.test(s), 'chưa tính ngày / giờ họp');
+  check('MC-1 · Việc họp: chữ Kết quả (ngày giờ họp ghi ở đây) chưa lưu → useBaoDangSua', () => {
+    /* PR-C (N293): việc họp dùng thân chung, ngày giờ họp ghi trong ô Kết quả — không còn ô ngày / giờ riêng. */
+    const m = doc('web/src/modules/congViec/PanelMeeting.tsx'), s = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(/<ThanViec\b/.test(m) && !/<textarea|<OSoan|<ONgay/.test(m), 'việc họp có ô nhập riêng ngoài thân chung');
+    assert(/useBaoDangSua\(\(sua && doi\) \|\| !!anh\?\.o\.conDo\)/.test(s), 'ô chữ chung chưa báo chữ / ảnh chưa lưu');
   });
   check('MC-2 · Chờ duyệt mở tại dòng: đổi bộ lọc có ô lý do đang mở thì hỏi HopBoChu', () => {
     const s = doc('web/src/modules/duyet/HopChoDuyet.tsx');

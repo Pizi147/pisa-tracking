@@ -20,7 +20,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
-import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
+import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
@@ -559,7 +559,7 @@ const goiYKq = (g: KhoiGv) => (g.loai === 'bao_ph' ? t('Đã báo PH gì, PH nó
 function OKetQua({ g, chuTep, moSan, loiTu, ghiNgoai, luu, reload, thanhThem }: PropO & { chuTep: string; moSan: boolean; loiTu?: string; ghiNgoai: { current: (() => void) | null } }) {
   const anh = useAnhO({ ownerType: chuTep, ownerId: g.id, khoi: 'ket_qua', tenO: t('Kết quả'), tep: g.tep, onDoi: reload });
   const chu = g.ketQua?.noiDung ?? null;
-  return <OChu xong={!!g.hoanThanh?.xong} moSan={moSan && !!g.coTheSuaKetQua} loiTu={loiTu} nhan={t('Kết quả / ghi chú')} chu={chu} suaDuoc={!!g.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={g.ketQua?.suaLuc ?? null}
+  return <OChu data-hd={g.loai === 'bao_ph' ? 'p-bao-ph-kq' : undefined} xong={!!g.hoanThanh?.xong} moSan={moSan && !!g.coTheSuaKetQua} loiTu={loiTu} nhan={t('Kết quả / ghi chú')} chu={chu} suaDuoc={!!g.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={g.ketQua?.suaLuc ?? null}
     placeholder={goiYKq(g)} onLuu={luu('ket_qua', chu)} ghiNgoai={ghiNgoai} onTaiLai={reload} anh={{ o: anh, coTheGo: () => !!(g.coTheSuaTep ?? g.coTheSuaKetQua) }} thanhThem={thanhThem} />;
 }
 
@@ -567,7 +567,8 @@ function OKetQua({ g, chuTep, moSan, loiTu, ghiNgoai, luu, reload, thanhThem }: 
  * MỘT Ô CHỮ bấm-là-sửa (N97): xem = khối chữ viền nhạt (giữ xuống dòng); bấm → ô gõ tại chỗ; rời ô hoặc Ctrl + Enter = lưu, Esc = thôi. Trạng thái cạnh nhãn:
  * trống → Nháp → Đang lưu… → ✓ Đã lưu hh:mm; lỗi giữ nguyên chữ + Thử lại (không báo xong khi chưa lưu). Không quyền → chữ trơn.
  */
-export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placeholder, luc, moSan, loiTu, thanhThem, onLuu, onTaiLai, onXong, dich, anh, xong, ghiNgoai }: {
+export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placeholder, luc, moSan, loiTu, thanhThem, onLuu, onTaiLai, onXong, dich, anh, xong, ghiNgoai, 'data-hd': hd }: {
+  /** Đích "Chỉ cho tôi" của trang Hướng dẫn. */ 'data-hd'?: string;
   /** Nơi khác (nút Hoàn thành) lưu hộ chữ còn chưa lưu ở ô; null = không có gì chưa lưu. */ ghiNgoai?: { current: (() => void) | null };
   /** PR-36b (b): việc vừa Hoàn thành → bỏ "✓ Đã lưu · Hoàn tác" của ô (một thao tác một Hoàn tác — toast Hoàn thành), bấm nhầm không xoá chữ Kết quả. */ xong?: boolean;
   /** N244: hàng ảnh của ô (`useAnhO`) — trong khung ô khi soạn, dưới chữ khi xem; Huỷ bỏ cả ảnh mới dán trong lượt sửa (Hoàn tác). */ anh?: { o: AnhO; coTheGo: (r: TepO) => boolean };
@@ -585,7 +586,7 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
   /* N272 a1: chữ máy chủ đổi lúc ô đang mở mà nháp chưa động (vd lần lưu trước vừa về) → ô theo chữ mới; không bao giờ lưu "" đè chữ vừa lưu. */
   const chuTruoc = useRef(chu);
   useEffect(() => { if (chu !== chuTruoc.current) { const cu = chuTruoc.current ?? macDinh ?? ''; chuTruoc.current = chu; setNhap((n) => (n === cu ? chu ?? '' : n)); } }, [chu]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da'; luc: string; cu: string } | { k: 'loi'; chu: string; xungDot: boolean } | null>(null);
+  const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da'; luc: string; cu: string; /** Ảnh dán trong lượt vừa lưu — Hoàn tác gỡ cùng (N244 ③). */ anh: number[] } | { k: 'loi'; chu: string; xungDot: boolean } | null>(null);
   const doi = nhap.trim() !== (chu ?? macDinh ?? '').trim();
   useEffect(() => { if (xong) setTt((x) => (x?.k === 'da' ? null : x)); }, [xong]);
   const qua = vuotTran(nhap, tran, chu ?? macDinh);   // N171 ①: chữ cũ / chữ máy điền giữ nguyên không bao giờ báo "Quá" — chỉ chặn khi đã sửa mà vẫn dài
@@ -601,22 +602,22 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
     const truoc = chu ?? '';
     try {
       await onLuu(nhap.trim());
-      setTt({ k: 'da', luc: lucVn(new Date().toISOString()).slice(-5), cu: truoc });
-      setSua(false); onXong?.(); anh?.o.chot();
+      setTt({ k: 'da', luc: lucVn(new Date().toISOString()).slice(-5), cu: truoc, anh: anh?.o.chot() ?? [] });
+      setSua(false); onXong?.();
     } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) onTaiLai(); }
   };
   useEffect(() => { if (!ghiNgoai) return undefined; ghiNgoai.current = sua && doi ? () => void ghi() : null; return () => { ghiNgoai.current = null; }; });
   /* PR-25 (K5 "✓ Đã lưu · Hoàn tác" tại ô): trả chữ trước lần lưu vừa rồi (xoá hết chữ cũng lấy lại được) — cùng đường lưu, kiểm xung đột như lưu thường. */
-  const hoanTac = async (cu: string) => {
+  const hoanTac = async (cu: string, anhVua: number[]) => {
     setTt({ k: 'dang' });
-    try { await onLuu(cu); setNhap(cu); setTt(null); } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) onTaiLai(); }
+    try { await onLuu(cu); await boAnhVuaDan(anhVua); setNhap(cu); setTt(null); if (anhVua.length) onTaiLai(); } catch (e: any) { const l = loiCua(e); setTt({ k: 'loi', chu: l.chu, xungDot: l.xungDot }); if (l.xungDot) onTaiLai(); }
   };
   const nhanTt = tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
     : tt?.k === 'da' ? <><span role="status" className="vb-tt da">{t('✓ Đã lưu {gio}', { gio: tt.luc })}</span>
-      <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => void hoanTac(tt.cu)}>{t('Hoàn tác')}</button></>
+      <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => void hoanTac(tt.cu, tt.anh)}>{t('Hoàn tác')}</button></>
       : sua && doi ? <span className="vb-tt nhap">{t('Nháp')}</span> : null;
   return (
-    <div className={`vb${sua ? ' sua' : ''}${anNhan ? '' : ' muc-pn'}`} onBlur={(e) => { if (sua && (!e.currentTarget.contains(e.relatedTarget as Node | null) || !!(e.relatedTarget as HTMLElement).closest('[data-duoi]')) && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-bang-chung], .xem-to')) void ghi(); }}>   {/* chip tệp ngay dưới ô (✕ gỡ) không tính là rời ô — bấm không bị nuốt */}
+    <div data-hd={hd} className={`vb${sua ? ' sua' : ''}${anNhan ? '' : ' muc-pn'}`} onBlur={(e) => { if (sua && (!e.currentTarget.contains(e.relatedTarget as Node | null) || !!(e.relatedTarget as HTMLElement).closest('[data-duoi]')) && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-bang-chung], .xem-to')) void ghi(); }}>   {/* chip tệp ngay dưới ô (✕ gỡ) không tính là rời ô — bấm không bị nuốt */}
       {!anNhan && <div className="vb-dau"><DauMuc chu={nhan} />{nhanTt}{luc && !tt && <span className="sr-only">{lucVn(luc)}</span>}</div>}
       {sua ? (
         <>

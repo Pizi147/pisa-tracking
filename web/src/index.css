@@ -3243,7 +3243,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .vp-loai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 2px; font-size: 13px; line-height: 18px; color: rgb(var(--text-faint-rgb)); }
   .vp-kn { padding: 0 5px; border: 1px solid var(--accent-line); border-radius: 4px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; line-height: 16px; font-weight: 600; }
   .vp-kn + span:not(.vp-kn) { margin-left: 4px; }
-  .vp-ten { max-width: 100%; margin-right: 10px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 22px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  .vp-ten { max-width: 100%; margin-right: 10px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
   .vp-ten::before { content: ''; position: absolute; inset: 0; }
   .vp-ten:focus-visible { outline: none; }
   .vp-ten:focus-visible::before { outline: 2px solid var(--accent); outline-offset: -2px; }
