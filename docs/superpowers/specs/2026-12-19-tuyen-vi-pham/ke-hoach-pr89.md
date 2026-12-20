@@ -13,13 +13,14 @@ Luật: N298 ⑧, N281, N291 ② (tin hạn sớm), N234 PR-C · K3, K4, K5, K7,
 ## 2. Máy chủ
 - `classes/dotBaoCaoPh.ts`: `POST /bao-cao-ph/dot { viec: 'han-dong', key, han, lop: [{ classId, ma }] }`, thêm hàm `suaHanDong`; trong MỘT giao dịch:
   1. Quyền `lopQuyen` (Head, GĐCN, Admin, QT của chi nhánh; khác → 403). Chỉ lớp FT, mã tháng hoặc `them:`; khác → 400.
-  2. Danh sách lớp gửi lên phải đúng bằng dòng `key` hiện tại. Lệch (ai đó vừa đổi hạn một lớp) → 409 nêu mã lớp, không ghi gì.
+  2. Danh sách lớp gửi lên phải đúng bằng dòng `key` hiện tại. Lệch (ai đó vừa đổi hạn một lớp) → 409 nêu tối đa 3 mã lớp (+n), không ghi gì; kèm khoá + hạn của dòng nay chứa các lớp để Tải lại mở đúng dòng khi khoá cũ không còn.
   3. Hạn < ngày mở muộn nhất trong các lớp → 400 "Hạn phải từ {ngày}".
   4. Ghi hai nơi, mỗi nơi một câu cho cả lô (`json_each`): đợt tháng → `bao_cao_ph_han` (bằng hạn tính thì xoá dòng); đợt tuần của FT là đợt thêm (`them:{id}`) → `bao_cao_ph_dot.han`.
   5. Nhật ký từng lớp bằng `writeAuditLo` (tháng `dot_han`, đợt thêm `dot_sua`, như lệnh một lớp).
-  6. Tin hạn sớm: `tinHanSom` nhận nhiều lớp, MỘT lượt `viecBaoCaoPhGv` + MỘT `notifyLo`. Lệnh một lớp gọi cùng hàm, kết quả không đổi.
+  6. Tin hạn sớm (PTA duyệt 20/12, cùng nếp N295 ㉕, N305 ①): một lần bấm, mỗi GV MỘT tin, bỏ người bấm. Còn việc ở một lớp: tin và khoá như lệnh một lớp. Còn việc ở từ hai lớp: "Báo cáo tháng 12 · 3 lớp: hạn sớm hơn, dd/mm/yy", thân tin là các mã lớp, bấm mở Công việc. `tinHanSom` nhận nhiều lớp: MỘT lượt `viecBaoCaoPhGv` + MỘT `notifyLo`; lệnh một lớp gọi cùng hàm, kết quả không đổi.
+  7. Khoá tin gộp `bc-ph-han:dong:{lớp đầu của GV}:{mã đợt}`. Hoàn tác hoặc đổi hạn cả dòng lần nữa gỡ mọi tin (gộp, lẻ) của các lớp vừa đổi. Đổi hạn riêng một lớp: tin gộp để yên, lớp đó có tin riêng.
 - Trả về `{ truoc: [{ classId, ma, han }], han, panel }`; `panel` = `panelDotBc` của dòng chứa các lớp vừa đổi (khoá mới) để web không gọi thêm.
-- Hoàn tác: `{ viec: 'han-dong', hoanTac: true, han: <hạn vừa đặt>, lop: [{ classId, ma, han: <hạn trước> }] }`, cùng quyền và kiểm ngày. Lớp nay khác hạn vừa đặt thì bỏ qua và trả mã lớp trong `boQua` (câu hỏi 2). Gỡ tin, không gửi tin mới.
+- Hoàn tác: `{ viec: 'han-dong', hoanTac: true, han: <hạn vừa đặt>, lop: [{ classId, ma, han: <hạn trước> }] }`, cùng quyền và kiểm ngày. Lớp nay khác hạn vừa đặt thì bỏ qua và trả mã lớp trong `boQua`. Gỡ tin, không gửi tin mới.
 - `classes/theoDoiBcPh.ts`: dòng mang thêm `hanGoc` từng lớp; `panelDotBc` trả `suaHan: { toiThieu, hanGoc } | null` (null = không quyền hoặc loại không sửa ở đây).
 
 ## 3. Web
@@ -38,14 +39,16 @@ Luật: N298 ⑧, N281, N291 ② (tin hạn sớm), N234 PR-C · K3, K4, K5, K7,
 | H4 | Một lớp vừa bị đổi hạn → 409 nêu mã lớp, cả lô không ghi |
 | H5 | Hoàn tác: từng lớp về đúng hạn trước (có lớp vốn ở hạn tính, có lớp hạn sửa); lớp người khác đổi sau đó giữ nguyên, nằm trong `boQua` |
 | H6 | Trùng hạn dòng khác → một dòng; Hoàn tác tách lại đúng hai dòng |
-| H7 | Kéo sớm: GV còn việc có tin, GV đã đủ không; kéo dài hoặc Hoàn tác → gỡ tin |
+| H7 | Kéo sớm: GV một lớp một tin lẻ, GV ba lớp MỘT tin gộp (không kèm tin lẻ), người bấm là GV của lớp thì không; GV đã đủ không; đổi cả dòng lần nữa → thay; kéo dài hoặc Hoàn tác → gỡ; đổi riêng một lớp → tin gộp còn, thêm tin lẻ |
 | H8 | Số câu SQL với 2 lớp = với mọi lớp FT của chi nhánh; dưới trần |
+| H9 | Hạn lùi quá 30 ngày: lưu được, `panel` null (panel đóng); Hoàn tác từ thông báo vẫn trả đúng, dòng có lại |
 Chạy lại `prN281`, `prN234`, typecheck. Rồi mở đúng panel này MỘT lần trên bản chép `mig.sqlite` ở scratchpad (`VAO_NHANH=1`): sửa, Hoàn tác, F5, dòng đã đủ. Không check đầy đủ, không agent (session E làm cho cả đợt).
 
 ## 5. Tốc độ + compute
 Mỗi lần lưu: 1 POST + 1 lượt tải lại `/my-work`, không GET panel thứ hai. Số câu không tăng theo số lớp. Trần mới `TRAN_GHI_LO.suaHanDongBaoCaoPh` ở `tocDoDuong.ts` (đo xong ghi: đo + 3; một lớp nay đo 12, trần 15). GET panel và `/my-work` không thêm câu nào. Chi nhánh nhiều lớp FT nhất trên bản chép có 32 lớp, dưới giới hạn 50 mỗi lô.
 
-## 6. Câu hỏi cho PTA (làm theo khuyến nghị nếu duyệt)
-1. **Tin kéo hạn sớm:** GV còn việc ở 3 lớp nhận 3 tin hay 1? Khuyến nghị **mỗi lớp một tin**, như N291 ② đang chạy: tin mở đúng lớp và tự gỡ khi riêng lớp đó đổi hạn. Một tin gộp thì ít chuông hơn nhưng phải đổi cách gỡ tin.
-2. **Hoàn tác khi một lớp đã bị người khác đổi hạn:** khuyến nghị trả các lớp còn lại, nêu tên lớp giữ nguyên. Cách kia là từ chối cả lượt.
-3. **Hạn lùi quá 30 ngày trước hôm nay:** dòng rời danh sách theo dõi theo luật sẵn có (N203). Khuyến nghị không chặn; panel đóng, toast "Đã lưu · Hoàn tác".
+## 6. Quyết định (PTA duyệt 20/12)
+1. Tin kéo hạn sớm: mỗi GV MỘT tin cho một lần bấm (khác khuyến nghị ban đầu); chi tiết ở mục 2 ý 6, 7.
+2. Hoàn tác khi một lớp đã bị người khác đổi hạn: trả các lớp còn lại, nêu tên lớp giữ nguyên.
+3. Hạn lùi quá 30 ngày trước hôm nay: không chặn; panel đóng, toast "Đã lưu · Hoàn tác", Hoàn tác vẫn chạy khi panel đã đóng (H9).
+4. `KhungViecChung.tsx`: chỉ thêm khe, không đụng `NhatKyViec` (session E đang sửa).

@@ -70,6 +70,8 @@ export const EN_BAO_CAO_PH = {
   'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.': 'Change a round’s deadline: click the date next to the round name.',
   'Chỉ Head, GĐCN, Quản trị, Admin của chi nhánh sửa hạn đợt báo cáo PH.': 'Only Heads, Branch Directors, System Admins and Admins of the branch can change a parent report deadline.',
   'Người khác vừa sửa hạn này.': 'Someone else just changed this deadline.',
+  '{lop}: hạn đã đổi, giữ nguyên': '{lop}: deadline already changed, kept as is',
+  'Hạn vừa được đổi ở {lop}.': 'The deadline was just changed in {lop}.',
   'Hạn {dot} chưa lưu': '{dot} deadline not saved',
   'Lưu {ngay}': 'Save {ngay}',
   'Hạn đang là {ngay}': 'The deadline is now {ngay}',

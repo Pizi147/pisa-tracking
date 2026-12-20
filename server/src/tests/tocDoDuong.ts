@@ -2526,6 +2526,8 @@ export const TRAN_GHI_LO = {
   lichSuBaoCaoPh: 16,   // đo 08/12 (seed, request nguội, tính cả câu demo_config của bản demo): 11 câu → đo + 5
   /** N281: POST /bao-cao-ph/dot { viec: 'han' } — sửa hạn một đợt ở một lớp; đo trong prN281. */
   suaHanDotBaoCaoPh: 15,   // đo 20/12 (seed, request nguội, tính cả câu demo_config của bản demo): 12 câu → đo + 3
+  /** PR-89: POST /bao-cao-ph/dot { viec: 'han-dong' } — sửa hạn mọi lớp trong một dòng theo dõi (không tăng theo số lớp), kèm panel mới; đo trong prN298Han H8. */
+  suaHanDongBaoCaoPh: 35,
   /** NHAP-DIEM-a/b: POST /attempts/:id/skills/:skill/huy-diem { huy } (Huỷ điểm / Khôi phục một kỹ năng — Mock / MT0 / lớp thường). Trần = trần Huỷ môn cũ (LG-9: đo 46 câu → 60). */
   huyDiem: 64,   // logic-cham-case PR2 (PTA rà #2377): Khôi phục trả lịch → điền mốc PA quy chế ngay trước COMMIT (`henDienMoc`: tối đa 3 câu cố định — em của lượt, PA quy chế, PA Bổ trợ) → đo 61
   /** #8 (bản rà 11/11): POST /students/:id/transfer tuần = hôm nay (FT → FT) — ra lệnh + thi hành ngay + ghi_dao 21 bảng của MỘT em (thao tác hiếm). */

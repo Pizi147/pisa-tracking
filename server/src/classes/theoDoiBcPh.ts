@@ -15,7 +15,8 @@ import { dongPcBc, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
 
 /** Phần của báo cáo ở một lớp × đợt: số em cần viết / còn thiếu (panel đợt). */
 export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number };
-export type LopTheoDoiBc = { id: number; ma: string; du: boolean; dot?: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han'>; phan?: PhanTheoDoiBc[] };
+/** `ft`: lớp FT — hạn sửa được cả dòng (PR-89). */
+export type LopTheoDoiBc = { id: number; ma: string; du: boolean; ft?: boolean; dot?: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han' | 'hanGoc'>; phan?: PhanTheoDoiBc[] };
 /** `xong`: ngày (giờ VN) lớp cuối đủ — null khi còn lớp thiếu. */
 export type DongBcPh = { key: string; chiNhanh: number; ten: string; han: string; hanRieng: boolean; lop: LopTheoDoiBc[]; thieu: number; xong: string | null };
 
@@ -54,7 +55,7 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
       /* Lớp thường: gom theo tuần (tên), hạn dòng = ngày muộn nhất nhóm (kế hoạch PR-C C1); FT / Checkpoint: hạn khác → dòng riêng.
          N281: lớp thường đã SỬA hạn → cũng dòng riêng (không kéo hạn cả nhóm). */
       const ngan = kieu === 'thuong' && !d.hanGoc ? '' : d.han;
-      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, luc, han: d.han, sua: !!d.hanGoc, dot: { loai: d.loai, ma: d.ma, mo: d.mo, han: d.han }, phan }]);
+      g.theoHan.set(ngan, [...(g.theoHan.get(ngan) ?? []), { id: c.id, ma: c.code, du: !thieu, ft: kieu === 'ft', luc, han: d.han, sua: !!d.hanGoc, dot: { loai: d.loai, ma: d.ma, mo: d.mo, han: d.han, hanGoc: d.hanGoc }, phan }]);
     }
     const out: DongBcPh[] = [];
     for (const g of nhom.values()) {
@@ -64,7 +65,7 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
         const thieu = ds.filter((l) => !l.du).length;
         out.push({
           key: `bc-dot:${g.cn}:${han}:${encodeURIComponent(g.khoaTen)}`, chiNhanh: g.cn, ten: g.ten, han, hanRieng: coSua ? ds.some((l) => l.sua) : i > 0, thieu,
-          lop: ds.sort((a, b) => Number(a.du) - Number(b.du) || a.ma.localeCompare(b.ma, 'vi', { numeric: true })).map(({ id, ma, du, dot, phan }) => ({ id, ma, du, dot, phan })),
+          lop: ds.sort((a, b) => Number(a.du) - Number(b.du) || a.ma.localeCompare(b.ma, 'vi', { numeric: true })).map(({ id, ma, du, ft, dot, phan }) => ({ id, ma, du, ft, dot, phan })),
           xong: thieu ? null : ngayVn(ds.reduce((a, l) => (l.luc > a ? l.luc : a), '') || `${han}T00:00:00Z`),
         });
       });
@@ -85,6 +86,18 @@ function dongCuaKhoa(p: Principal, key: string): DongBcPh {
   return d;
 }
 
+/** PR-89 (N298 ⑧): dòng sửa hạn được cả lượt = mọi lớp FT, đợt tháng / đợt thêm (người xem panel = người quyết đợt: `VAI_XEM_TD` ≡ `quyenBc().quyetDot`). `hanGoc`: hạn tính chung khi cả dòng đang ở hạn đã sửa. */
+function suaHanCua(d: DongBcPh): { toiThieu: string; hanGoc: string | null } | null {
+  if (!d.lop.every((l) => l.ft && l.dot && (l.dot.loai === 'thang' || l.dot.loai === 'them'))) return null;
+  const goc = d.lop[0].dot!.hanGoc ?? null;
+  return { toiThieu: d.lop.reduce((a, l) => (l.dot!.mo > a ? l.dot!.mo : a), ''), hanGoc: d.lop.every((l) => (l.dot!.hanGoc ?? null) === goc) ? goc : null };
+}
+/** PR-89: panel của dòng đang chứa (lớp, đợt) — sau khi đổi hạn khoá dòng đổi; không còn trong cửa sổ theo dõi → null. */
+export function panelCuaLop(p: Principal, cn: number, classId: number, ma: string) {
+  const d = dongTheoDoiBcPh([cn], demoToday()).find((x) => x.lop.some((l) => l.id === classId && l.dot?.ma === ma));
+  return d ? panelDotBc(p, d.key) : null;
+}
+
 /**
  * N234 PR-C (mockup v40-b b2 / b4 / b5): `GET /bao-cao-ph/theo-doi/:key` — panel đợt: lớp thiếu trước, mỗi lớp "đủ n / m phần", phần thiếu + người giữ +
  * "thiếu k HV". Turso: dòng đã nhớ tới lần ghi kế tiếp (0 câu) + MỘT câu phân công cho mọi lớp (`dongPcBc`).
@@ -94,7 +107,7 @@ export function panelDotBc(p: Principal, key: string) {
   const homNay = demoToday();
   const pc = dongPcBc(d.lop.map((l) => l.id));
   return {
-    key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay,
+    key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay, suaHan: suaHanCua(d),
     lop: d.lop.map((l) => {
       const gv = l.dot ? nguoiPhanDot(pc.filter((r) => r.classId === l.id), l.dot, homNay) : new Map<string, { id: number; ten: string }[]>();
       const phan = (l.phan ?? []).filter((x) => x.can > 0);

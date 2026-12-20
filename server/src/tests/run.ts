@@ -10426,6 +10426,9 @@ const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
 await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);
 const { runPrN281Tests } = bocTep('prN281', await import('./prN281.tests.ts'));
 await runPrN281Tests({ check, assert, conn, P, TODAY, classId } as any);
+/* PR-89 (N298 ⑧, chủ SP 20/12): sửa hạn Báo cáo PH cho mọi lớp trong dòng theo dõi. */
+const { runPrN298HanTests } = bocTep('prN298Han', await import('./prN298Han.tests.ts'));
+await runPrN298HanTests({ check, assert, conn, P, TODAY, classId } as any);
 /* PR-27 (rà toàn web 16/12, A1 + A8): lọc liên hệ PH ở máy chủ · ma trận quyền tự động (mọi đường có tham số × vai MB × đối tượng HD). */
 const { runPrRa27QuyenTests } = bocTep('prRa27Quyen', await import('./prRa27Quyen.tests.ts'));
 await runPrRa27QuyenTests({ check, checkAsync, assert, conn, P } as any);
