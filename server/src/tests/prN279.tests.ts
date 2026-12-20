@@ -3,6 +3,7 @@
  * lý do từ chối · "đang chờ GVCN sửa" · Hoàn tác Huỷ quyết định. Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
 import { emailThu } from '../seed/emailThu.ts';
+import { todayInBusinessTz } from '../util.ts';
 
 export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t;
@@ -340,7 +341,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(!panel(x.sid).hang.tuChoi, 'chờ duyệt: chưa có từ chối');
     yc.tuChoiYeuCau(QL, x.the, LY_DO);
     const t = panel(x.sid).hang.tuChoi;
-    assert(t?.id === x.mid && t.lyDo === LY_DO && t.nguoi === one('SELECT full_name t FROM users WHERE id = ?', QL.userId).t && t.luc?.slice(0, 10) === TODAY, JSON.stringify(t));
+    assert(t?.id === x.mid && t.lyDo === LY_DO && t.nguoi === one('SELECT full_name t FROM users WHERE id = ?', QL.userId).t && !!t.luc && todayInBusinessTz(new Date(t.luc)) === TODAY, JSON.stringify(t));   // luc là giờ UTC (giao diện đổi sang giờ VN); so slice(0, 10) đỏ khi chạy 0h–7h
     const n2 = xu.deXuat(gvcn, x.sid, { kind: 'wl_3', violationIds: [x.vp], note: 'Gửi lại, đã thêm biên bản' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: n2.id, url: 'https://example.com/bang-chung-2', displayName: 'Biên bản 2' });
     xu.guiDeXuat(gvcn, n2.id);
