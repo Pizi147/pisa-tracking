@@ -793,9 +793,10 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
 export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
 /**
  * S5 (L44): `baoTheoDoi` cho NHIỀU việc cùng loại (lô tự xong / Dừng hẳn) — MỘT câu đọc người nhận + MỘT câu chèn tin, không theo số việc. Trả người nhận theo việc.
+ * `gop` (N279 ④): một lần bấm, nhiều việc cùng HV = MỘT sự việc → mỗi người một tin mỗi HV, mở việc đầu; hàm trả tiêu đề cho các việc người đó được báo.
  * (F) chỉ dòng theo dõi còn hiệu lực (như `laNguoiTheoDoi`) — người theo dõi THEO VAI đã rời chi nhánh không nhận nội dung kết quả.
  */
-export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: number): Map<number, Set<number>> {
+export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: number, gop?: (viec: readonly TinTheoDoi[]) => string): Map<number, Set<number>> {
   const ra = new Map<number, Set<number>>();
   if (!ds.length) return ra;
   /* VH-1: việc Vận hành — chi nhánh của việc, người phụ trách = assignee_user_id. */
@@ -811,7 +812,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
     ra.get(r.id)!.add(r.u);
     if (r.la) giu.add(`${r.id}:${r.u}`);
   }
-  const tin: TinMoi[] = [];
+  const tin: TinMoi[] = [], dau = new Map<string, { tin: TinMoi; viec: TinTheoDoi[] }>();
   for (const o of ds) {
     const nhan = ra.get(o.id) ?? new Set<number>();
     for (const u of o.them ?? []) nhan.add(u);
@@ -827,9 +828,12 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       const laRieng = !pt && rieng.has(uid);
       const nhom = pt ? nhomPt : laRieng && nhomPt !== 'bo' ? 'biet' : nhomTd;
       if (nhom === 'bo') { nhan.delete(uid); continue; }   // PR-TB2: trả về chỉ người ĐÃ nhận tin — nơi gọi (tin riêng) vẫn báo người đó
+      const truoc = gop && dau.get(`${uid}:${o.studentId}`);
+      if (truoc) { truoc.viec.push(o); truoc.tin.title = `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${gop(truoc.viec)}`; continue; }
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${o.tieuDe}`, body: o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
         duong: (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`), uid)}${o.bl ? `&bl=${o.bl}` : ''}` });
+      dau.set(`${uid}:${o.studentId}`, { tin: tin.at(-1)!, viec: [o] });
     }
   }
   notifyLo(tin);

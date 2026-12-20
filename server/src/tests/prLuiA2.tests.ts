@@ -213,6 +213,9 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
       const id = theCuaPa(ivId).id as number;
       if (lam === 'duyet') yc.duyetYeuCau(QL, id); else yc.tuChoiYeuCau(QL, id, 'Chưa đủ căn cứ');
       assert(BO_UPDATED(mot('SELECT * FROM case_interventions WHERE id = ?', ivId)) !== anh, 'quyết mà PA không đổi');
+      /* N279 ④ (PTA 20/12): người gửi đã đọc kết quả → một tin "Head huỷ quyết định"; chưa đọc → tin kết quả gỡ im lặng. */
+      const daDoc = lam === 'duyet';
+      if (daDoc) conn.prepare(`UPDATE notifications SET read_at = created_at WHERE dedup_key = ?`).run(`duyet_ket_qua:${id}`);
       const n0 = soCauSql();
       yc.huyQuyetDinh(QL, id);
       assert(soCauSql() - n0 <= 200, `huỷ ${soCauSql() - n0} câu`);
@@ -223,7 +226,7 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
       assert(hang(`SELECT 1 FROM journey_events WHERE ref_table = 'case_interventions' AND ref_id = ? AND title = 'Head huỷ quyết định PA'`, ivId).length === 1, 'Hành trình');
       assert(hang(`SELECT 1 FROM audit_logs WHERE action = 'request.undo' AND entity_id = ?`, id).length === 1, 'nhật ký');
       const chuong = hang(`SELECT title FROM notifications WHERE user_id = ? AND entity_type = 'yeu_cau_duyet' AND entity_id = ? AND title LIKE 'Head huỷ quyết định · Đề xuất PA%'`, P.lrTeacher.userId, id);
-      assert(chuong.length === 1 && /chờ duyệt lại$/.test(chuong[0].title), JSON.stringify(chuong));
+      assert(daDoc ? chuong.length === 1 && /chờ duyệt lại$/.test(chuong[0].title) : !chuong.length, JSON.stringify(chuong));
       /* Quyết lại sau khi huỷ: chạy như lần đầu, người gửi nhận chuông kết quả mới. */
       yc.duyetYeuCau(QL, id);
       assert(mot('SELECT approval_state FROM case_interventions WHERE id = ?', ivId).approval_state === 'approved', 'duyệt lại');

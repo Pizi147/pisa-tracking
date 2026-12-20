@@ -33,6 +33,8 @@ export const LY_DO_RUT = t('Người gửi đã rút');
 export const LY_DO_HET_HAN_BO = t('Hết hạn duyệt, bước chạy lại');
 /** N70: thẻ sửa cấp bậc tự đóng vì bậc khai đã khác lúc gửi (Head / Quản trị vừa sửa thẳng) — ở shared để `loaiYeuCau.ts` ↔ `yThuc/xuLy.ts` không đọc hằng của nhau lúc nạp (vòng import). */
 export const LY_DO_SUA_KHAI_LECH = t('Bậc đã đổi sau lúc gửi — gửi lại nếu vẫn cần sửa');
+/** Head quá hạn duyệt → thẻ vi phạm tự chốt theo GVCN (`quetYThucHetHan`); `chotYeuCau` so lý do này để không gửi tin thứ hai (N279 ④). */
+export const LY_DO_TU_CHOT_Y_THUC = 'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN';
 
 /** `da_tra_loi` chỉ của Xin ý kiến; `tu_dong` = hệ thống tự đóng (đối tượng không còn ý nghĩa). */
 export const TRANG_THAI_YC = ['cho', 'duyet', 'tu_choi', 'tu_dong', 'da_tra_loi'] as const;

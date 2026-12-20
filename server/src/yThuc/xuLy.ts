@@ -17,7 +17,7 @@ import { DS_JSON, db, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import {
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
-  LY_DO_SUA_KHAI_LECH, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
+  LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl,
 } from '../../../shared/domain/index.ts';
@@ -1819,8 +1819,6 @@ export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number |
   return true;
 }
 
-/** Lý do đóng thẻ khi tự chốt (hiện ở "Đã xử lý · 30 ngày"). */
-export const LY_DO_TU_CHOT_Y_THUC = 'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN';
 /** N125 ①: thẻ thu hồi còn chờ từ trước khi bỏ bước duyệt. */
 export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo GVCN';
 

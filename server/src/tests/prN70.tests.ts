@@ -23,7 +23,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
   const yc: any = await import('../duyet/yeuCau.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
-  const { hanDuyetMacDinh } = await import('../../../shared/domain/index.ts');
+  const { hanDuyetMacDinh, LY_DO_TU_CHOT_Y_THUC } = await import('../../../shared/domain/index.ts');
   const LOP = 'MB FT 101';
   const cid = classId(LOP);
   const gvcn = P.coreTeacher, gvbm = P.subjectTeacher, head = P.mbManager;
@@ -166,7 +166,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
     conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(addDays(TODAY, -1), ra.yeuCauId);
     xu.quetYThucHetHan(conn, TODAY);
     assert(khai(a).bac === 1 && khai(a).thang === THANG && khai(a).sua_boi === gvcn.userId, JSON.stringify(khai(a)));
-    assert(the(a)[0].trang_thai === 'tu_dong' && the(a)[0].ly_do_dong === xu.LY_DO_TU_CHOT_Y_THUC, JSON.stringify(the(a)[0]));
+    assert(the(a)[0].trang_thai === 'tu_dong' && the(a)[0].ly_do_dong === LY_DO_TU_CHOT_Y_THUC, JSON.stringify(the(a)[0]));
     assert(khai(b).bac === 2 && the(b)[0].trang_thai === 'cho', 'thẻ còn hạn giữ nguyên');
   }));
 

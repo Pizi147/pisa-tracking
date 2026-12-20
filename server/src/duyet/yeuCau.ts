@@ -12,16 +12,16 @@ import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDay
 import { fmtDateGioVn } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
-  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
+  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
-import { DINH_NGHIA_LOAI, dinhNghiaCua, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
+import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
 import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
@@ -163,7 +163,8 @@ export function chotYeuCau(
       if (!doi) continue;
       n += doi;
       /* #6 (rà 11/11 G3-7): Duyệt đề xuất Ý thức có tin RIÊNG "Cần làm" (`baoSauDuyetDeXuat`) — không gửi thêm tin chung "Đã duyệt" (Để biết). */
-      const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac') && !(trangThai === 'duyet' && r.loai === 'y_thuc');
+      const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac') 
+        && !(r.loai === 'y_thuc' && (trangThai === 'duyet' || (trangThai === 'tu_dong' && lyDo === LY_DO_TU_CHOT_Y_THUC)));   // N279 ④: tự chốt cũng đã có tin "Tự chốt …" (`baoSauDuyetDeXuat`)
       if (baoNguoiXin) {
         const ketQua = trangThai === 'duyet' ? 'Đã duyệt'
           : trangThai === 'tu_choi' ? `Bị từ chối: ${lyDo ?? ''}`
@@ -843,6 +844,21 @@ function theHuyDuoc(conn: any, rows: any[]): Set<number> {
 }
 
 /**
+ * N279 ④ (PTA 20/12): tin của quyết định vừa huỷ — CHƯA đọc thì gỡ im lặng (người nhận chưa biết gì, khỏi nhận hai tin ngược nhau); ĐÃ đọc thì giữ làm lịch sử
+ * (đổi khoá để quyết lại vẫn báo được) và đúng người đó nhận MỘT tin "Head huỷ quyết định". Gửi tin mới trước, xoá tin cũ sau: id không bị dùng lại (Hoàn tác chèn lại được).
+ */
+function baoHuy(conn: any, p: Principal, yc: any, def: DinhNghiaLoai): void {
+  const khoa = JSON.stringify([`duyet_ket_qua:${yc.id}`, `tu_duyet:${yc.id}`, ...(def.khoaTinKetQua?.(yc) ?? [])]);   // PR-05 (B1-07): + khoá kết quả của bảng nguồn
+  const duoi = `:huy:${nowIso()}`, hv = tenHocVien(conn, yc.hoc_vien_id);
+  const daDoc = conn.prepare('SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND user_id != ? AND dedup_key IN (SELECT value FROM json_each(?))').all(p.userId, khoa) as { u: number }[];
+  notifyLo(daDoc.map(({ u }) => ({ nhom: 'biet' as const, userId: u, kind: 'duyet_ket_qua',
+    title: `Head huỷ quyết định · ${metaCua(yc.loai).nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
+    entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}` })));
+  conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE read_at IS NOT NULL AND dedup_key IN (SELECT value FROM json_each(?))').run(duoi, khoa);
+  conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (SELECT value FROM json_each(?))').run(khoa);
+}
+
+/**
  * HUỶ QUYẾT ĐỊNH bấm nhầm (PR-LUI-a2, chủ sản phẩm 06/10 Q3): quyết TRONG NGÀY. Loại có `khiHuy` (Đề xuất PA, Thu hồi Ý thức): bảng nguồn đảo trước,
  * thẻ về `cho` sau. Q-RL2c: loại có `dao` (Đề xuất sửa, Không cần theo dõi, Ý thức, Từ chối chuyển lớp) → `daoLai` trả thẻ + dòng nguồn về y như trước
  * (409 nếu đã có thay đổi sau). Cùng một giao dịch. Chuông cho người gửi. Quyền theo phạm vi CỦA THẺ (bản ghi hiện tại).
@@ -892,20 +908,10 @@ export function huyQuyetDinh(p: Principal, id: number) {
       def.dao?.sau?.(p, yc);
       xoaNho();   // trạng thái Ý thức / Case nhớ trong request đã cũ
     }
-    /* Chuông kết quả cũ đổi khoá (giữ làm lịch sử) — quyết lại vẫn báo được người gửi. */
-    const duoi = `:huy:${nowIso()}`;
-    conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE dedup_key IN (SELECT value FROM json_each(?))')
-      .run(duoi, JSON.stringify([`duyet_ket_qua:${id}`, `tu_duyet:${id}`, ...(def.khoaTinKetQua?.(yc) ?? [])]));   // PR-05 (B1-07): + khoá kết quả của bảng nguồn
+    baoHuy(conn, p, yc, def);
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },
       after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });
-    if (yc.nguoi_xin != null && yc.nguoi_xin !== p.userId) {
-      const hv = tenHocVien(conn, yc.hoc_vien_id);
-      notify({ nhom: 'biet',
-        userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head huỷ quyết định · ${meta.nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
-        entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `duyet_huy:${id}${duoi}`,
-      });
-    }
     return { ok: true, id, trangThai: (def.huyThanhDong ? 'tu_dong' : 'cho') as 'cho' | 'tu_dong' };
   });
 }
