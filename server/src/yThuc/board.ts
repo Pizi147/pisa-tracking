@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi,
+  NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -117,6 +117,8 @@ export type BangYThucLop = {
 export type EmLop = { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number };
 
 const DONG_THOI_GIAN_TOI_DA = 150;
+/** Mốc giờ → ngày theo giờ Việt Nam (0h–7h sáng không lùi một hôm). */
+const ngayVn = (s: string) => ngayTheoGioVN(s) ?? s.slice(0, 10);
 const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den}T00:00:00Z`) - Date.parse(`${tu.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
 export function dongEm(em: EmYThuc, ten: string, maHv: string, homNay: string): DongEm {
@@ -139,7 +141,7 @@ export function dongEm(em: EmYThuc, ten: string, maHv: string, homNay: string): 
     xuLyGanNhat: xong ? { id: xong.id, nhan: nhanLoaiXuLy(xong.kind, xong.customName), ngay: xong.performedOn! } : null,
     tuChoi: tuChoi ? { id: tuChoi.id, nhan: nhanLoaiXuLy(tuChoi.kind, tuChoi.customName) } : null,
     viPhamCho: [], tvv: null,
-    thuHoi: thuHoi && (!xong || (thuHoi.quyetLuc ?? thuHoi.createdAt).slice(0, 10) >= xong.performedOn!)
+    thuHoi: thuHoi && (!xong || ngayVn(thuHoi.quyetLuc ?? thuHoi.createdAt) >= xong.performedOn!)
       ? { id: thuHoi.id, nhan: nhanLoaiXuLy(thuHoi.kind, thuHoi.customName), cho: false } : null,
     baoPh: null,
   };
@@ -234,7 +236,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   }
   for (const { sid, m } of xuLy) {
     out.push({
-      loai: 'xu-ly', id: m.id, studentId: sid, ten: ten.get(sid) ?? '', ngay: (m.performedOn ?? m.quyetLuc ?? m.createdAt).slice(0, 10),
+      loai: 'xu-ly', id: m.id, studentId: sid, ten: ten.get(sid) ?? '', ngay: ngayVn(m.performedOn ?? m.quyetLuc ?? m.createdAt),
       nhan: nhanLoaiXuLy(m.kind, m.customName), kind: m.kind, status: m.status,
       statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status,
       soViPham: m.violationIds.length, nguoi: phu.get(m.id)?.nguoi ?? null, soTep: phu.get(m.id)?.soTep ?? 0,

@@ -267,6 +267,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* Một lần xử lý một khối; ghi nhận / nhắc nhở gộp một khối cuối. Vi phạm chờ quyết: người có quyền quyết có nhóm riêng ở trên, người khác thấy "Chưa xử lý" ở đây. */
   const kDang: DongV[] = d.canManage ? [] : choQuyet.map((x) => ({ key: `cho${x.sid}`, sid: x.sid, moc: x.cho[x.cho.length - 1].ngay, nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: x.cho }], tom: tomCua('vi_pham', `em${x.sid}`), han: x.han, phu: <CauLuat luat={x.luat} /> }));
   const ghiEm = new Map<number, { ghi: number[]; nhac: number[] }>();
+  /* Mỗi vi phạm một nơi: đã ghi nhận mà dòng "Chờ bạn quyết" đang kèm thì không lặp ở đây. */
+  const oChoQuyet = new Set(d.canManage ? choQuyet.flatMap((x) => x.ghi.map((v) => v.id)) : []);
   for (const x of d.dongThoiGian) {
     if (!x.dangCho) continue;
     if (x.loai === 'xu-ly') {
@@ -274,7 +276,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       kDang.push({ key: `xl${x.id}`, sid: x.studentId, moc: x.ngay, nhom: [{ nhan: nhanLanCho(x), ds: theoNgay(vpO(x.viPhamIds)) }], tom: tomCua('vi_pham', String(x.id)), xl: x.id,
         phu: xin ? t('Xin thu hồi {nhan} · chờ Head', { nhan }) : x.status === 'cho_duyet' ? t('Đề xuất {nhan} · chờ Head', { nhan }) : x.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan }) : x.status === 'thu_hoi' ? t('Báo lại · đã thu hồi') : null,
         cuoi: d.coTheDuyet && (xin || x.status === 'cho_duyet') ? khayDuyet(x.id, xin, tenEm(x.studentId)) : undefined });
-    } else if (x.trangThai === 'da_ghi_nhan') {
+    } else if (x.trangThai === 'da_ghi_nhan' && !oChoQuyet.has(x.id)) {
       const g = ghiEm.get(x.studentId) ?? ghiEm.set(x.studentId, { ghi: [], nhac: [] }).get(x.studentId)!;
       (x.chiNhac ? g.nhac : g.ghi).push(x.id);
     }
@@ -309,7 +311,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
   const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] underline-offset-2 hover:underline max-sm:min-h-11';
-  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc.slice(0, 10))}</span>
+  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc.slice(0, 10))} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
     : x.trangThai === 'moi' ? <span className="font-semibold text-soon">○ {t('Chờ GVCN quyết')}{x.han ? ` · ${t('hạn')} ${ngayNgan(x.han)}` : ''}</span>
@@ -421,7 +423,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const veTh = (x: TinhHinhView) => (
     <DongLuot key={`th${x.id}`} ten={tenLink(x.studentId, tenEm(x.studentId))}
       giua={<><ChipLuot hoi={x.chieu === 'tvv_gvcn'} /><span className="text-[14px] text-[color:var(--text)]"><NoiDungTinhHinh chu={x.noiDung} /></span>
-        <span className="text-xs text-faint">{[x.nguoiGui, ngayNgan(x.taoLuc.slice(0, 10)).slice(0, 5)].filter(Boolean).join(' · ')}</span></>}
+        <span className="text-xs text-faint">{[x.nguoiGui, ngayNgan(x.taoLuc).slice(0, 5)].filter(Boolean).join(' · ')}</span></>}
       phai={phaiTh(x)} />
   );
   const veSos = (r: CoordTurn) => {

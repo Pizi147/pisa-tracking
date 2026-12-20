@@ -62,9 +62,10 @@ const VP_HOVER = 'hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
  */
 export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
   nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void;
-  /** Chữ ở cột Ngày: vi phạm cùng ngày không ghi lại ngày. */ ngayO?: string;
+  /** Chữ ở cột Ngày: mọi vi phạm cùng ngày đó thì không ghi lại ngày. */ ngayO?: string;
   /** Chữ phụ dưới các nhóm (vd "Trong 2 tuần: n / 3" — thông tin vấn đề, không phải bước). */ phu?: ReactNode;
 }) {
+  const boNgay = nhom.every((g) => g.ds.every((v) => ngayNgan(v.ngay) === ngayO));   // có một ngày khác → mọi dòng ghi ngày, tên thẳng cột
   return (
     <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
       {nhom.map((g) => (
@@ -77,7 +78,7 @@ export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
                   className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
-                  {ngayNgan(v.ngay) !== ngayO && <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>}
+                  {!boNgay && <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>}
                   <span className="min-w-0 truncate" title={v.ten}><span className={`${MO_LAN} group-hover:decoration-current group-focus-visible:decoration-current`}>{v.ten}</span>{v.mon && <> · <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></>}</span>
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>

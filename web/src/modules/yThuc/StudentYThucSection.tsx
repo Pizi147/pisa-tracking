@@ -8,12 +8,12 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, laDongLs, ngayNgan, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { BacNguoi, BangLs31, DauCot31, DongLuot31, DongYt31, MO_LAN, OBuoc31, ODaXuLy31, OVanDe, badgeCho, nhanLanCho, type DongLs31, type VpO } from './DongYt31.tsx';
+import { BacNguoi, BangLs31, DauCot31, DongLuot31, DongYt31, MO_LAN, OBuoc31, ODaXuLy31, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
@@ -77,7 +77,7 @@ function KhoiPhoiHop({ coord, ten }: {
     <section className={THE} style={VACH} aria-label={ten}>
       <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}>
         <h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{ten}</h3>
-        <span className="text-[13px] tabular-nums text-dim">{t('{n} lượt', { n: ds.length })}</span>
+        {ds.length > 0 && <span className="text-[13px] tabular-nums text-dim">{t('{n} lượt', { n: ds.length })}</span>}
         <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
           {coXong && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" aria-pressed={xong} onClick={() => setXong((x) => !x)}>{xong ? t('Chỉ lượt chưa xong') : t('Hiện lượt đã xong')}</button>}
         </span>
@@ -145,11 +145,12 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
 
   const thuong = thuongVao ?? d.chuoi.nhan === 'lớp thường';
   const tenPhoiHop = thuong ? t('Phối hợp') : t('Phối hợp SOS');
-  const MON: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
-  const vpO = (v: ViPhamV4): VpO => ({ id: v.id, ngay: v.occurredOn, ten: v.categoryLabel || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
+  const vpO = (v: ViPhamV4): VpO => vpOCua({ ...v, ngay: v.occurredOn, nhom: v.categoryLabel });
   const vpTheoId = new Map<number, VpO>(d.viPham.map((v) => [v.id, vpO(v)]));
-  for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && !vpTheoId.has(x.id)) vpTheoId.set(x.id, { id: x.id, ngay: x.ngay, ten: x.nhom || x.viPham, mon: x.mon ?? null });
+  for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && !vpTheoId.has(x.id)) vpTheoId.set(x.id, { ...vpOCua({ id: x.id, ngay: x.ngay, ten: x.viPham, nhom: x.nhom }), mon: x.mon ?? null });
   /* N126 ㉖b: lớp của vi phạm (dòng ngoài chuỗi hiện nhãn lớp). */
+  /* Lịch sử ghi nhóm ("BTVN ×2"), đang chờ ghi đủ tên (v44 D1). */
+  const nhomVpCua = new Map(d.viPham.map((v) => [v.id, v.categoryLabel || v.ten] as const));
   const lopVp = new Map(d.viPham.map((v) => [v.id, v.classCode] as const));
   const vpCua = (ids: readonly number[]) => ids.map((id) => vpTheoId.get(id)).filter((v): v is VpO => !!v).sort((a, b) => b.ngay.localeCompare(a.ngay));
   const xemXl = (id: number) => mo({ loai: 'xem', id });
@@ -229,20 +230,20 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     if (x.loai === 'vi-pham') {
       const nguoi = nguoiVp(x);
       return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: null,
-        daXuLy: <span className="text-dim">{x.rutLuc ? `${t('Đã rút · GV không phản hồi')} · ${ngayNgan(x.rutLuc.slice(0, 10))}`
+        daXuLy: <span className="text-dim">{x.rutLuc ? `${t('Đã rút · GV không phản hồi')} · ${ngayNgan(x.rutLuc)}`
           : x.khongXuLy ? `${t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc.slice(0, 10)) })} · «${x.khongXuLy.lyDo}»`
           : [x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nguoi].filter(Boolean).join(' · ')}</span> };
     }
     const b = x.baoPh;
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '' : undefined,
-      viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
+      viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
       bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan),
       daXuLy: <span className="text-[color:var(--text)]">{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   });
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').map((x): DongLs31 => {
     const lan = x.baoPh?.trangThai === 'xong' ? x.baoPh.lan : null, xl = daXuLyTinhHinh(x, homNay);
-    return { key: `th${x.id}`, ngay: x.taoLuc.slice(0, 10), daXuLy: nguoiTh(x), baoPh: lan ? { ngay: lan.ngay } : null,
+    return { key: `th${x.id}`, ngay: ngayTheoGioVN(x.taoLuc) ?? x.taoLuc.slice(0, 10), daXuLy: nguoiTh(x), baoPh: lan ? { ngay: lan.ngay } : null,
       viPham: <span className="grid justify-items-start gap-1"><NoiDungTinhHinh chu={x.noiDung} />{lan ? lan.noiDung && <span className="text-[13px] text-dim">{lan.noiDung}</span> : xl.gv ?? xl.tvv}</span> };
   }).sort((a, b) => b.ngay.localeCompare(a.ngay));
 
@@ -272,7 +273,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
             <div className="pb-1 pt-2">
               <DauCot31 ngayO cot={[t('Tình hình'), t('Người báo')]} />
               {dongTh.map(({ x, xl, tom }) => (
-                <DongYt31 key={x.id} ngayO={ngayNgan(x.taoLuc.slice(0, 10))} tom={tom}
+                <DongYt31 key={x.id} ngayO={ngayNgan(x.taoLuc)} tom={tom}
                   vanDe={<NoiDungTinhHinh chu={x.noiDung} />}
                   daXuLy={<span className="grid justify-items-start gap-1 text-[13px] text-[color:var(--text)]">{nguoiTh(x)}{xl.gv}{xl.tvv}</span>}
                   buoc={<span className="grid gap-1">{tom ? <OBuoc31 tom={tom} moRieng={moRieng} /> : <span className="text-[13px] text-faint">–</span>}

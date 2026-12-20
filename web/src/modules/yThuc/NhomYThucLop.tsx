@@ -200,7 +200,7 @@ export function DongSos({ ten, chip, tom }: { ten: ReactNode; chip: ReactNode; t
       giua={<>{chip}<span className="text-[14px] text-[color:var(--text)]">{tom.ketThuc
         ? <><span aria-hidden className="text-ok">✓ </span>{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc).slice(0, 5) }) : t('xong')}</>
         : o ? <>{t('đang ở')} <b className="font-semibold">{dich(buocNgan(o.ten))}</b>{(o.laToi || o.nguoi) && <> · {o.laToi ? <b className="font-bold">{t('Bạn')}</b> : o.nguoi}</>}</> : null}</span></>}
-      phai={<button type="button" aria-expanded={mo} className="link min-h-6 self-start appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={() => setMo((x) => !x)}>{t('Mở tuyến')}</button>}
+      phai={<button type="button" aria-expanded={mo} className="link min-h-6 self-end appearance-none border-0 bg-transparent p-0 text-right text-[13px] font-semibold max-sm:min-h-11" onClick={() => setMo((x) => !x)}>{t('Mở tuyến')}</button>}
       duoi={mo && <div className="border-t px-4 pb-3.5 pt-2.5 max-sm:px-2.5" style={{ ...VIEN, background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>} />
   );
 }

@@ -15,6 +15,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const gv: any = await import('../worklist/giaoViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const mv: any = await import('../worklist/moViec.ts');
+  const { viecCuaHocVien } = await import('../students/viecHocVien.ts') as any;
   const attachments: any = await import('../platform/attachments.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
@@ -117,6 +118,9 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
       const dong = () => { xoaNho(); return xu.yThucHocVien(gvcn, x.sid, { phamVi: 'tat-ca' }).dongThoiGian as any[]; };
       const lan = () => dong().find((r) => r.loai === 'xu-ly' && r.id === x.mid);
       const baoXong = () => { conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE measure_id = ?").run(x.mid); };
+      /* Chốt lúc 0h–7h sáng (giờ VN): ngày của lần theo giờ VN, không lùi một hôm. */
+      conn.prepare('UPDATE discipline_measures SET performed_on = NULL, created_at = ? WHERE id = ?').run(`${addDays(TODAY, -1)}T18:30:00.000Z`, x.mid);
+      assert(lan().ngay === TODAY, `ngày của lần theo giờ VN: ${lan().ngay}`);
       const hopXong = () => { for (const r of [xep, kq]) conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(r.id); };
       assert(lan().dangCho && lan().hopMo, 'vừa chốt: đang chờ, còn họp');
       assert(!dong().find((r) => r.loai === 'vi-pham' && r.id === x.vp).dangCho, 'vi phạm của lần chỉ hiện trong dòng của lần');
@@ -267,6 +271,10 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
     xoaNho();
     assert(dong().length >= 1 && dong().every((i: any) => mucCuaViec(i) === 'vi-pham' && mucCuaViec({ ...i, xuLyId: undefined }) !== 'vi-pham'), 'dòng ở Công việc người giữ, mục Vi phạm (SOS ở mục cũ)');
+    /* PR-D: cùng việc đó mở từ "Việc cần làm" của hồ sơ HV phải đủ khoá để vào panel Meeting (trước mở nhầm panel Phối hợp SOS cả lớp). */
+    const hs = viecCuaHocVien(nguoi, x.sid, { rows: [] }, { trangThaiEm: 'active', lopId: null, chuongTrinh: null, yThuc: null, miniTest: null, dai: null } as any);
+    const hop = [...hs.cuaBan, ...hs.nguoiKhac].filter((v: any) => v.key.startsWith('meeting_') && v.xuLyId === x.mid);
+    assert(hop.length >= 1 && hop.every((v: any) => v.viecId && dong().some((i: any) => i.key === v.key)), 'hồ sơ HV: việc họp mang `xuLyId`, cùng khoá Công việc');
     gv.xongPhanMeeting(P.admin, phan(x.mid)[1].id, { ketQua: 'Đã họp với PH, HV cam kết' });
     xoaNho();
     assert(dong().length === 0, 'xong → rời Công việc');

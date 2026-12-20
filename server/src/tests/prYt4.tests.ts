@@ -1417,6 +1417,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* PR-D (N291 ①): số trên tab lớp = số HV đang chờ (một HV nhiều dòng đếm 1), màu theo hạn gần nhất. */
     assert(/const soHv = [^\n]*new Set\(ds\)\.size[^\n]*badgeCho\(so, han, homNay\)/.test(s), 'H1: số tab con = số HV đang chờ, màu theo hạn');
+    assert(/x\.trangThai === 'da_ghi_nhan' && !oChoQuyet\.has\(x\.id\)/.test(s), 'PR-D: vi phạm đã ghi nhận đang kèm dòng "Chờ bạn quyết" không lặp ở "Vi phạm đang chờ"');
     assert(/\{nhomBan\.length > 0 && <NhomLop/.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');
     assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
     assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');

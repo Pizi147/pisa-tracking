@@ -62,9 +62,36 @@ Mockup đã duyệt: `thiet-ke/v44/` khung D1–D6 (1440, tối). Kế hoạch: 
 
 307 HV · 1 031 dòng · 53 lớp: mỗi vi phạm đúng một nơi, tổng dòng trước = sau, hồ sơ HV khớp hồ sơ lớp: 0 lệch.
 
+Phép đối chiếu này chạy ở máy chủ nên chưa thấy một chỗ lặp trên màn: vi phạm đã ghi nhận đi kèm HV "Phải xử lý" hiện ở cả "Chờ bạn quyết" lẫn "Vi phạm đang chờ". Đã sửa ở `ClassYThucCard.tsx`, có phép kiểm (YT4 11).
+
 ## 6. Rà giao diện
 
 - `do-khung` (dữ liệu demo): hồ sơ HV và hồ sơ lớp ở 1440, 1280, tối + sáng: không lỗi. 375 (đã bỏ theo chủ SP 16/12): tên vi phạm rất dài cắt "…", rê chuột đọc đủ.
 - Đã sửa khi đo: tên vi phạm dài ở hồ sơ lớp tràn sang cột Hạn; chip "Đã rút" giãn hết cột; tên ở Lịch sử cao 19 px → 24 px.
 - impeccable audit 18/20: tương phản ≥ 4,5 ở bốn màn, tối + sáng; bộ dò chỉ nhắc cỡ chữ 16 / 26, đúng thang khung.
 - unslop: không thấy dấu hiệu mới trong phạm vi PR. Ba ý ngoài khung chờ chủ SP xem: `thiet-ke/v44/truy-vet.md` mục 6.
+
+## 7. Bấm thử mức ① (bản chép, 20/12)
+
+Agent `nguoi-dung-bam-thu` (Opus 5.5), 48 dòng: 21 ổn · 12 khó · 2 thừa · 6 thiếu · 7 lỗi. Đã sửa rồi bấm lại:
+
+| Lỗi | Nay |
+|---|---|
+| Việc họp mở từ "Việc cần làm" của hồ sơ HV vào nhầm panel Phối hợp SOS cả lớp | vào đúng panel Meeting, cả họp vi phạm (BPXL, GĐCN) lẫn họp SOS (BPXL) |
+| Head duyệt / từ chối ở hồ sơ HV, bảng bên dưới không đổi | đổi ngay (thử từ chối thu hồi, duyệt sửa cấp bậc) |
+| Một vi phạm hiện hai nơi ở hồ sơ lớp | một nơi |
+| Lần chốt lúc 0h–7h ghi lùi một ngày | theo giờ Việt Nam, có phép kiểm |
+| Ngày và tên trong ô Vi phạm thụt lệch | thẳng hàng; ngày chỉ bỏ khi mọi vi phạm cùng ngày cột Ngày |
+| Tên vi phạm ở đang chờ chỉ có nhóm | đủ "nhóm — tên" như D1 |
+| "0 lượt"; "Mở tuyến" lơ lửng giữa cột | bỏ; sát mép phải |
+
+Bấm thêm: QL chi nhánh 4 xem lớp, "Chọn nhiều" (tích 2 HV, thanh đếm đúng; chưa bấm nút ghi cuối).
+Chưa bấm: nút tròn "Nhắc việc" (PR không đụng), giao diện sáng theo từng vai (chỉ đo bằng `do-khung`).
+
+## 8. [XM] chờ PTA / chủ SP
+
+- Cột "Đã xử lý" ghi chip bậc + người ngay khi còn chờ Head: đúng khung, dễ hiểu nhầm là đã chốt.
+- "Chỉ ghi nhận" bấm nhầm, hết Hoàn tác thì không đổi sang Xử lý được.
+- GVCN tự ghi vi phạm cho HV "Phải xử lý": không có đường xử lý ngay.
+- Lý do Head từ chối không hiện trong việc (N279 ý 5).
+- Việc báo PH quá hạn > 30 ngày treo đỏ ở hồ sơ nhưng đã ẩn khỏi Công việc, không ai kết thúc được.
