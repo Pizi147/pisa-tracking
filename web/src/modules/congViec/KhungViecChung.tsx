@@ -145,4 +145,3 @@ export function NhatKyViec({ g, them }: { g: KhoiGv; them?: DongNk[] }) {
     </LichSuGap>
   );
 }
-/** N251: Bình luận + Nhật ký — cuối panel tự xếp ô (`PanelBaoPhNhieu`). */
