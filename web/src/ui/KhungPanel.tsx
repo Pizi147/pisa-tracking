@@ -11,7 +11,7 @@ import { t } from '@shared/i18n/index.ts';
 import type { PanelHd } from '@shared/huongDan/kieu.ts';
 import { ghiQuyCheMo, moHuongDan } from '../lib/hdNgCanh.ts';
 import { NutLuat } from './NutLuat.tsx';
-import { NUT_DONG, panelDangSua, TrongKhung } from './khungPanelChung.ts';
+import { NUT_DONG, boChuRoi, panelDangSua, TrongKhung } from './khungPanelChung.ts';
 import { MenuDong, MucDauPanel, type MucMenu } from './MenuDong.tsx';
 import { HanNgan } from './hanNgan.ts';
 
@@ -89,10 +89,10 @@ export function useBaoDangSua(co: boolean) {
 export type GacRoi = (nut: HTMLElement) => Promise<boolean>;
 export const GacRoiPanel = createContext<((fn: GacRoi | null) => void) | null>(null);
 const RoiPanel = createContext<((nut: HTMLElement, tiep: () => void) => void) | null>(null);
-/** "Việc tiếp ›" của chân chung (`chanViec`). */
+/** "Việc tiếp ›" của chân chung (`chanViec`): còn chữ chưa gửi (lý do Trả lại…) thì hỏi như Đóng / ✕ (K5). */
 export function NutTiep({ onClick, chinh = true }: { onClick: () => void; chinh?: boolean }) {
   const roi = useContext(RoiPanel);
-  return <button type="button" className={`btn ${chinh ? 'btn-primary ' : ''}min-h-[44px] sm:min-h-0`} onClick={(e) => (roi ? roi(e.currentTarget, onClick) : onClick())}>{t('Việc tiếp ›')}</button>;
+  return <button type="button" className={`btn ${chinh ? 'btn-primary ' : ''}min-h-[44px] sm:min-h-0`} onClick={(e) => (roi ? roi(e.currentTarget, () => boChuRoi(onClick)) : onClick())}>{t('Việc tiếp ›')}</button>;
 }
 /** RC10 (PR-36): khe nút ở chân panel ngoài cùng — form lồng trong thẻ (Xác nhận PA, Kết quả PA trong panel Case) đưa hàng nút lưu xuống đây,
  *  nút lưu thấy ngay khi mở (không nằm dưới nếp gấp). `null` = không có panel ngoài → form giữ hàng nút tại chỗ (dính đáy vùng cuộn, `.hang-luu-dinh`). */

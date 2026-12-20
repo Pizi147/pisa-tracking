@@ -74,7 +74,7 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     /* Bước chỉ là mốc giữ ⌄: GV ghi, Head duyệt. */
     assert(!buoc(gvcn, x.mid, 'ghi')?.viec && !buoc(gvcn, x.mid, 'duyet')?.viec, 'mốc không mang việc');
     /* Khung lần mở từ bước của chính nó: "Việc này", không link tới chính nó. */
-    assert(/<TuyenViec[^>]*dang=\{\(b\) => b\.khoa === 'xu_ly'\}/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'XuLyDaXong: bước xu_ly = Việc này');
+    assert(/const laBuocXuLy = \(b: [^)]*\) => b\.khoa === 'xu_ly'/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')) && /<ThanViec [^\n]*dang=\{laBuocXuLy\}/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'XuLyDaXong: bước xu_ly = Việc này');
   }));
 
   check('N278y-3 · 4.4 (N142, Q5): Sửa lần xử lý đã xong — QT / Head / GĐCN chi nhánh / GVCN được (cờ `coTheSua`), Head chi nhánh khác + GVBM + TVV không; PR-70 bỏ Mở lại "Đã thực hiện"', thu(() => {
@@ -105,7 +105,7 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     const b = doc('web/src/modules/yThuc/BangLan.tsx');
     assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b), 'ChipMon nowrap');
     const r = doc('web/src/modules/yThuc/TraLai.tsx');
-    assert(!/84px_28px/.test(r) && /grid-cols-\[84px_auto_minmax\(0,1fr\)_auto_16px\]/.test(r), 'cột chip auto');
+    assert(!/84px_28px/.test(r) && /grid-cols-\[84px_auto_minmax\(0,1fr\)\]/.test(r), 'cột chip auto');
     assert(/const mau = mauMon\(viPham\)/.test(r) && /<CotMon x=\{x\} mau=\{mau\} \/>/.test(r) && /<CotMon mau=\{mau\} \/>/.test(r), 'mọi dòng + chi tiết cùng bộ chip ẩn');
     assert(/export function CotMon/.test(b) && /export const mauMon/.test(b), 'CotMon + mauMon dùng chung ở BangLan');
     /* Panel Xử lý (Chờ quyết · đã ghi nhận · lịch sử) và khung lần đã xong: cùng cột chip. */

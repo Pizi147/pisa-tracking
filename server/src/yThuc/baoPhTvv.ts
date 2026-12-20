@@ -874,7 +874,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
         if (gvcn !== p.userId) {
           const nhan = [...new Set([...(co?.nhan ?? []), x.nhan as string])], title = `TVV đã báo PH vi phạm · ${nhan.join(', ')} · ${x.full_name}`.slice(0, 200);
           tinGvcn.set(k, { nhan, tin: co ? { ...co.tin, title } : { nhom: 'biet' /* tin "Có kết quả" của GVCN theo dõi (boQua ở `tinXong` trên) */, userId: gvcn, kind: 'discipline_de_biet', title, body: ghiChu.slice(0, 120),
-            entityType: 'student', entityId: x.student_id, dedupKey: `bao-ph-vp:${id}`, duong: duongHoSoHocVien(x.student_id, { tab: 'y-thuc' }) } });
+            entityType: 'student', entityId: x.student_id, dedupKey: `bao-ph-vp:${id}`, duong: duongTinViec('bao_ph', id, false) } });   // bấm tin mở đúng việc, không về hồ sơ HV
         }
       }
       writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph', entityType: 'discipline_measure', entityId: x.measure_id,

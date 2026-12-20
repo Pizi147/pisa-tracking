@@ -8,7 +8,7 @@ import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
-import { KhungPanel, MucDauNgoai, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -243,7 +243,7 @@ export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
 function MoChinhTheoDoi({ nhan, onDong, children }: { nhan: string; onDong: () => void; children: ReactNode }) {
   const [w, setW] = useState<WorkItem | null>(null);
   const toast = useToast();
-  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setW, (chu) => toast.push('error', chu));
+  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, (x) => boChuRoi(() => setW(x)), (chu) => toast.push('error', chu));
   if (w) return <MoViecBuoc.Provider value={mo}><QuayLaiPanel.Provider value={{ nhan: dich(nhan), onClick: () => setW(null) }}>
     <PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
   return <MoViecBuoc.Provider value={mo}>{children}</MoViecBuoc.Provider>;

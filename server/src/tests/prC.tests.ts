@@ -3,6 +3,7 @@
  * một dòng Mô tả mặc định, lịch họp không mất khi Hoàn thành lại, Đã rút, ngày báo PH, mở lại rồi Hoàn tác. Khuôn phía web: `scripts/kiem-khuon-panel.mjs`.
  * Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
+import fs from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrCTests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
@@ -416,6 +417,15 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     doc(() => gv.huyHop(P.admin, h.xep.id, {}));
     const s = dem();
     assert(s.bo >= 1 && s.tong === s.dung, JSON.stringify(s));
+  }));
+
+  check('PRC-22 · tin "TVV đã báo PH vi phạm" mở thẳng việc, GVCN đọc được; "Việc tiếp" còn chữ chưa gửi thì hỏi như Đóng', thu(() => {
+    const x = lan1(); kq(x.bp);
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true, ngay: TODAY }));
+    const tin = all('SELECT user_id u, duong FROM notifications WHERE dedup_key = ?', `bao-ph-vp:${x.bp}`);
+    assert(tin.length === 1 && tin[0].duong === `/cong-viec?theo-doi=bao_ph:${x.bp}`, JSON.stringify(tin));
+    assert(khoi(gvcn, 'bao_ph', x.bp).id === x.bp, 'GVCN mở được việc');
+    assert(/roi\(e\.currentTarget, \(\) => boChuRoi\(onClick\)\)/.test(fs.readFileSync('web/src/ui/KhungPanel.tsx', 'utf8')), 'NutTiep hỏi giữ chữ');
   }));
 
   check('PRC-17 · N294 ①: "Hoàn thành luôn?" chỉ hỏi khi vừa gõ Kết quả, chữ đã lưu, hoàn thành được', () => {
