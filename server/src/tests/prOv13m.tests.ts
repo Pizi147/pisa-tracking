@@ -205,7 +205,8 @@ export async function runPrOv13mTests(t: YThucTestKit) {
       assert(one(`SELECT ly_do FROM ban_chup_lo_trinh WHERE cycle_id = ? ORDER BY lan DESC LIMIT 1`, x.cy).ly_do === 'lo_trinh_moi', 'bản chụp lộ trình cũ: Lộ trình mới (không phải "chuyển lớp")');
       assert(one(`SELECT class_id FROM assessment_attempts WHERE cycle_id = ? AND status = 'completed'`, x.cy).class_id === x.lop, 'điểm cũ ở lại lớp cũ');
       /* VH3 (#2): lần lưu chụp mọi dòng của HV để Hoàn tác (`dao`, như Học tiếp đổi lớp) — đo 227 câu (trước < 150 — trần cũ). Đường hiếm, một HV. */
-      assert(cau < 260, `${cau} câu SQL`);
+      /* PR-79 (N295 ㉑): 258 → 260 — đổi trạng thái việc con +2 câu đọc theo khoá (mốc trước ghi + lượt SOS vừa tự xong, `xetTuXongSos`) → trần 262. */
+      assert(cau < 262, `${cau} câu SQL`);
       console.log(`      (đo: ${cau} câu một lời gọi)`);
       assert((await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' })).status === 409, 'DELETE vẫn 409 — Hoàn tác đi qua `dao`');
       assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).hoanTacDuoc === false, 'cờ hoanTacDuoc (DELETE) vẫn false');
