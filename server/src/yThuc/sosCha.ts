@@ -255,10 +255,13 @@ export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
 }
 /** N273 c3 ("SOS xong không báo ai"): Hoàn thành việc chính → người phụ trách + người theo dõi (trừ người bấm) "A đã xong · SOS · HV". Hoàn tác trên toast gỡ tin chưa đọc. */
 export const KHOA_XONG_SOS = (id: number) => `gv:sos:${id}:xong:`;
-function baoXongCha(c: ChaSos, p: Principal): void {
+/** `lai` (N298 ④): Hoàn tác "Mở lại" — chỉ người không còn tin Xong nào và không phải người đã Hoàn thành; chữ không ghi người. */
+function baoXongCha(c: ChaSos, p: Principal, lai = false): void {
   const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
   const khoa = `${KHOA_XONG_SOS(c.attemptId)}${nowIso()}`;
-  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã xong · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+  if (lai) for (const { u } of db().prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key GLOB ?1 UNION SELECT (SELECT boi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong IN ('xong', 'tu_xong_con')
+      AND id < (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong = 'mo_lai') ORDER BY id DESC LIMIT 1)`).all(`${KHOA_XONG_SOS(c.attemptId)}*`, c.attemptId) as { u: number }[]) nhan.delete(u);
+  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${lai ? 'Xong' : `${p.fullName ?? 'Ai đó'} đã xong`} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
     dedupKey: khoa, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
 }
 /**
@@ -282,14 +285,14 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
       const c = cha.get(d.id);
       if (!c) continue;
       const duong = `/cong-viec?viec=sos_cha:${d.id}`;
-      /* Một lần bấm một tin: tin kết quả / Xong của ĐÚNG các việc con lượt này cho người phụ trách việc chính → thay bằng tin Xong này. Tin khác về HV (việc mới, việc tay ngoài lượt) giữ. */
-      if (c.phuTrach) db().prepare(`DELETE FROM notifications WHERE id > ?1 AND user_id = ?2 AND dedup_key NOT GLOB '*+' AND EXISTS (SELECT 1 FROM (
+      const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== boi));
+      /* Một lần bấm một tin: tin kết quả / Xong của ĐÚNG các việc con lượt này cho người nhận tin việc chính (N298 ③: cả người theo dõi) → thay bằng tin Xong này. Tin khác về HV (việc mới, việc tay ngoài lượt) giữ. */
+      if (nhan.size) db().prepare(`DELETE FROM notifications WHERE id > ?1 AND user_id IN (SELECT value FROM json_each(?2)) AND dedup_key NOT GLOB '*+' AND EXISTS (SELECT 1 FROM (
           SELECT 'gv:phoi_hop:' || id || ':ket_qua:*' AS k FROM sos_coordination_actions WHERE attempt_id = ?3
           UNION ALL SELECT 'gv:bao_ph:' || b.id || ':ket_qua:*' FROM sos_coordination_actions x JOIN viec_bao_ph b ON b.phoi_hop_id = x.id WHERE x.attempt_id = ?3
           UNION ALL SELECT 'gv:meeting:' || mp.id || ':ket_qua:*' FROM sos_coordination_actions x JOIN meeting_phan mp ON mp.phoi_hop_id = x.id WHERE x.attempt_id = ?3
           UNION ALL SELECT 'gv:van_hanh:' || id || ':xong:*' FROM tasks WHERE cha_loai = 'sos' AND cha_id = ?3) WHERE dedup_key GLOB k)`)
-        .run(m.n ?? 0, c.phuTrach.id, d.id);
-      const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== boi));
+        .run(m.n ?? 0, JSON.stringify([...nhan]), d.id);
       notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Xong · ${c.ten}`, body: 'Tự xong theo việc con', entityType: 'student', entityId: c.studentId,
         dedupKey: `${KHOA_XONG_SOS(d.id)}${d.luc}`, duong })));
       if (!boi || d.may) continue;
@@ -311,6 +314,16 @@ export function goTinTuXongSos(o: { phoiHop?: readonly (number | null | undefine
 export function moChaTuXong(id: number, boi: number): void {
   db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(id);
   ghiLanSos(id, 'mo_lai', null, null, boi);
+}
+/** N298 ④: Hoàn tác "Để mở" — lần `mo_lai` cuối của CHÍNH người này đứng ngay sau lần tự xong, việc chính chưa ai đụng, không còn bước con mở → tự xong như trước. TRONG tx. */
+export function veTuXongSos(id: number, boi: number): boolean {
+  const [mo, tu] = db().prepare(`SELECT l.id, l.truong, l.boi, l.luc FROM viec_giao_lan l JOIN viec_sos_cha c ON c.attempt_id = l.ref_id AND c.xong_luc IS NULL
+      WHERE l.loai = 'sos' AND l.ref_id = ? AND l.truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai') ORDER BY l.id DESC LIMIT 2`).all(id) as { id: number; truong: string; boi: number | null; luc: string }[];
+  if (mo?.truong !== 'mo_lai' || mo.boi !== boi || tu?.truong !== 'tu_xong_con') return false;
+  if ((db().prepare('SELECT con_mo FROM v_sos_cha_dem WHERE attempt_id = ?').get(id) as { con_mo: number } | undefined)?.con_mo) return false;
+  db().prepare(`UPDATE viec_sos_cha SET xong_luc = ?, xong_boi = NULL, ly_do = '${LY_DO_TU_XONG_SOS}' WHERE attempt_id = ?`).run(tu.luc, id);
+  db().prepare('DELETE FROM viec_giao_lan WHERE id = ?').run(mo.id);
+  return true;
 }
 /**
  * N273 c3: bước con của lượt SOS (Phối hợp · Meeting · Trao đổi với PH gắn Phối hợp) có kết quả → người giữ việc chính SOS nhận tin, link mở thẳng việc chính.
@@ -397,10 +410,10 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
       ghiLanSos(attemptId, 'han', c.han, hanVe, p.userId);
     }
     if (boXong) baoSuaCha(c, p, 'mở lại');
-    /* N273 c3: Hoàn thành → tin Xong · Hoàn tác trên toast → gỡ tin Xong chưa đọc · Hoàn tác "Mở lại" (`nhanh` khi Hoàn thành) → rút "mở lại" khỏi chuông, không tin Xong mới. */
-    if (!lai && body.nhanh === true) thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');
+    /* N273 c3: Hoàn thành → tin Xong · Hoàn tác trên toast, Mở lại (N298 ④) → gỡ tin Xong chưa đọc · Hoàn tác "Mở lại" (`nhanh` khi Hoàn thành) → rút "mở lại" khỏi chuông, chỉ báo lại người vừa mất tin. */
+    if (!lai && body.nhanh === true) { thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại'); baoXongCha(c, p, true); }
     else if (!lai) baoXongCha(c, p);
-    else if (!boXong) db().prepare('DELETE FROM notifications WHERE dedup_key GLOB ? AND read_at IS NULL').run(`${KHOA_XONG_SOS(attemptId)}*`);
+    else db().prepare('DELETE FROM notifications WHERE dedup_key GLOB ? AND read_at IS NULL').run(`${KHOA_XONG_SOS(attemptId)}*`);
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;

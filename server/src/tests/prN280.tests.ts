@@ -80,7 +80,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
   const emMot = () => get(`SELECT s.id, s.full_name ten, s.consultant_user_id tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN users u ON u.id = s.consultant_user_id AND u.status = 'active'
     WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.student_id = s.id AND v.trang_thai = 'mo') ORDER BY s.id LIMIT 1`);
 
-  check('F1 · F2: việc mới → người giữ đúng MỘT tin (tên việc, HV, hạn, link mở việc) · nội dung cùng loại thêm vào việc đang mở → không tin · loại khác → tin riêng · gọi lại → không tin thứ hai', thu(() => {
+  check('F1 · F2: việc mới → người giữ đúng MỘT tin (tên việc, HV, hạn, link mở việc) · nội dung cùng loại thêm vào việc đang mở → một tin "Nội dung mới" (N295 ⑧) · loại khác → tin riêng · gọi lại → không tin thứ hai', thu(() => {
     const e = emMot();
     const n0 = tin().length;
     const a = chen(e.id, 'Viết kiểm điểm', { han: '2026-12-25', tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id });
@@ -91,9 +91,9 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(m[0].duong === duongTinViec('bao_ph', a, true) && m[0].e === a, `link: ${m[0].duong}`);
     chotLeadBaoPh([a]);
     chotLeadBaoPh([chen(e.id, 'Vi phạm thêm', { tu: get('SELECT id FROM discipline_measures ORDER BY id LIMIT 1').id })]);
-    assert(tin().length === n0 + 1, 'gọi lại / nội dung cộng thêm: không tin');
+    assert(tin().length === n0 + 2 && tin().at(-1)!.title.startsWith('Nội dung mới · Trao đổi với PH · '), 'gọi lại: không tin · nội dung cộng thêm: một tin');
     chotLeadBaoPh([chen(e.id, 'Tình hình học tập', { th: tinhHinh(e.id, giu) })]);
-    assert(tin().length === n0 + 2, 'loại khác: tin riêng');
+    assert(tin().length === n0 + 3 && tin().at(-1)!.title.startsWith('Việc mới · '), 'loại khác: tin riêng');
   }));
 
   check('F5: việc bị gỡ hẳn (Hoàn tác / xoá lần xử lý → `donViec`) → tin "Việc mới" của đúng việc đó đi theo, tin việc khác còn', thu(() => {

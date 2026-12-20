@@ -18,7 +18,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
-import { XOA_TIN_BAO_PH_MOI } from '../worklist/giaoViec.ts';
+import { XOA_TIN_BAO_PH_MOI, XOA_TIN_HOP_MOI } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { CHI_NHANH_EM, dongViecTheoXuLy } from './baoPhTvv.ts';
@@ -119,6 +119,7 @@ function vaoThungRac(m: any, cn: number): void {
   chup.chay(XOA_TIN_BAO_PH_MOI, bp);   // bộ lọc chuông chỉ ẩn tin khi dòng việc còn ('bo') — mất dòng thì tin hiện lại; trước câu xoá việc: khôi phục trả tin SAU việc, theo id mới
   chup.chay(`DELETE FROM viec_bao_ph WHERE id IN (${DS_JSON})`, bp);
   chup.chay(`DELETE FROM vi_pham_tra_lai WHERE id IN (${DS_JSON})`, tl);
+  db().prepare(XOA_TIN_HOP_MOI).run(mp);   // N295 ⑩: không chụp — họp đã huỷ > 3 ngày, khôi phục thì việc có ở Công việc; tin cũ mang id phần có thể đã thuộc HV khác
   chup.chay(`DELETE FROM meeting_phan WHERE id IN (${DS_JSON})`, mp);
   chup.chay(`DELETE FROM yeu_cau_duyet WHERE doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, m.id);
   chup.chupXoa('attachments', `owner_type = 'discipline_measure' AND owner_id = ?`, m.id);

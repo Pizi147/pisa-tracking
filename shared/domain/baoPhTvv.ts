@@ -100,5 +100,8 @@ export function hanBaoPhHieuLuc(han: string, khoang: readonly { tu: string; den:
   return h;
 }
 
+/** N295 ⑨: nội dung đang tích của việc Trao đổi với PH — người dùng đã chọn (`chon`) thì theo họ, còn lại: nội dung "mới" không tích sẵn. N298 ②: nội dung đang chờ GVCN sửa không tích. */
+export const tichNoiDung = (nds: readonly { id: number; moi: boolean; traLai?: readonly unknown[] }[], chon: ReadonlyMap<number, boolean>): number[] => nds.filter((x) => !x.traLai?.length && (chon.get(x.id) ?? !x.moi)).map((x) => x.id);
+
 export const KET_QUA_BAO_PH = ['da_bao', 'chua_lien_he'] as const;
 export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];

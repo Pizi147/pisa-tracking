@@ -1013,6 +1013,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
     const newId = Number(info.lastInsertRowid);
     if (laViecTvvBaoPh(kind)) dongBoViecTvvLuot([attemptId], p.userId);   // BAOPH-0: GVCN thêm Trao đổi gia đình → việc TVV, GVCN theo dõi
     dongBoViecTvv(newId, null);   // N91 · N273 c4: phần Meeting + việc TVV hiện ngay
+    goTinTuXongSos({ luot: attemptId });   // N298 ④: thêm bước con → tin tự xong chưa đọc không còn đúng
     writeAudit({
       actorUserId: p.userId, action: 'sos_coordination.add', entityType: 'sos_coordination_action', entityId: newId,
       entityLabel: `MT${a.attempt_no} · ${name || COORDINATION_KIND_LABEL[kind as CoordinationKind]}`, after: { kind, name: name || null },

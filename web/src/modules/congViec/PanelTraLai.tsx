@@ -192,7 +192,10 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
       }
       sau();
       return true;
-    } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
+    } catch (e: any) {
+      if (e?.huy) { setTt(null); return false; }   // N298 ⑬: "Sửa tiếp" ở hộp hỏi — ở lại sửa, không phải lỗi
+      setTt('loi'); setLoi(e?.message ?? null); return false;
+    }
   };
 
   const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Thu hồi') : t('Gửi lại');

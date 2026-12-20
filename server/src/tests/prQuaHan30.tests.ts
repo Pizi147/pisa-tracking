@@ -101,8 +101,9 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     assert(absence.huyQuaHan30(HN) === 0 && ky(aid, 'listening').sit_status === 'sat', 'quét sau không huỷ lại');
   }));
 
-  /* N203 (chủ SP 10/12, thay PR-B "không ẩn"): mọi loại quá hạn > 30 ngày thôi hiện (hàm đêm đóng việc có dòng — prN203); chỉ Kết quả PA sang kỳ kế. */
-  check('QH-3 · Trao đổi với PH quá hạn 31 ngày → thôi hiện (N203); mọi loại > 30 ngày thôi hiện trừ Kết quả PA; Phân tích (kemQuaHan30) có cả', () => thu(() => {
+  /* N203 (chủ SP 10/12, thay PR-B "không ẩn"): mọi loại quá hạn > 30 ngày thôi hiện (hàm đêm đóng việc có dòng — prN203); chỉ Kết quả PA sang kỳ kế.
+     N295 ③ (chủ SP 20/12): Trao đổi với PH vẫn hiện, không tự đóng. */
+  check('QH-3 · Trao đổi với PH quá hạn 31 ngày → vẫn hiện (N295 ③); loại khác > 30 ngày thôi hiện trừ Kết quả PA; Phân tích (kemQuaHan30) có cả', () => thu(() => {
     const v = one(`SELECT b.id FROM viec_bao_ph b JOIN students s ON s.id = b.student_id AND s.status = 'active' WHERE b.trang_thai = 'mo' AND b.tra_lai_id IS NULL ORDER BY b.id LIMIT 1`);
     assert(v, 'seed có việc Trao đổi với PH mở');
     const khoa = `bao-ph:${v.id}`;
@@ -111,11 +112,10 @@ export async function runPrQuaHan30Tests(t: YThucTestKit) {
     const ai = Object.values(P).find((p: any) => viec(p).some((it) => it.key === khoa));
     assert(ai, 'có người thấy việc Trao đổi với PH quá hạn 30 ngày');
     dat(31);
-    assert(!viec(ai).some((it) => it.key === khoa), '31 ngày: thôi hiện (N203)');
-    assert(viec(ai, true).some((it) => it.key === khoa), 'Phân tích (kemQuaHan30) vẫn có');
+    assert(viec(ai).some((it) => it.key === khoa), '31 ngày: vẫn hiện (N295 ③)');
     /* Chung mọi loại việc: danh sách mặc định = danh sách Phân tích trừ đúng việc quá hạn > 30 ngày. */
     const kem = viec(QL, true), mac = new Set(viec(QL).map((it) => it.key));
-    const khongAn = new Set(['ghi_ket_qua_pa']);
+    const khongAn = d.KHONG_AN_30;
     const bo = kem.filter((it) => it.group !== 'score' && !khongAn.has(it.group) && it.urgency === 'overdue' && d.quaHan30(it.due, HN));
     assert(!bo.some((it) => mac.has(it.key)) && kem.filter((it) => !bo.includes(it)).every((it) => mac.has(it.key)), `QL: chỉ bỏ việc > 30 ngày (${bo.length} việc)`);
   }));

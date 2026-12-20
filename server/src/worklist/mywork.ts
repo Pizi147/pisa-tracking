@@ -287,7 +287,7 @@ export type WorkGroupKey =
 
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
 /* N203 (chủ SP 10/12, THAY phần "không ẩn" của N90 + PR-B): mọi việc quá hạn > 30 ngày rời Công việc — việc có dòng / Case thì hàm đêm ĐÓNG
-   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Không ẩn: `KHONG_AN_30` (shared — Kết quả PA, Chọn bước tiếp, KQ thi thật: N237 ②). */
+   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Không ẩn: `KHONG_AN_30` (shared — Kết quả PA, Chọn bước tiếp, KQ thi thật: N237 ②; Trao đổi với PH: N295 ③). */
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.

@@ -53,7 +53,7 @@ const laQt = (p: Principal) => p.roleKeys.includes('system_admin');
 /** Việc có danh sách Theo dõi (`viec_theo_doi`) — Case / SOS / việc chỉ xem thì không (N197: chỉ nhắc người đã xem được). */
 const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos' && !laChiXem(loai);
 
-type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
+type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** N295 ⑥: người liên quan nhận tin dù chỉ theo dõi (họp vi phạm). */ rieng?: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
   /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[] };
 /** N220: `p` thuộc hệ việc và còn vai ở chi nhánh của việc chính (hoặc BPXL); N287: người được chọn tay (`qua`) — còn vai ở đâu cũng được. Vai đã nạp trong `p` — 0 câu. */
@@ -336,7 +336,7 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
       tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
       /* Chủ SP 17/12 (TVV bấm tin bình luận không thấy việc): người phụ trách THEO LUẬT (cột rỗng — TVV của em) nhận như người phụ trách; link theo từng người:
          phụ trách `?viec=…&bl=` (việc của mình), người theo dõi `?theo-doi=…&bl=` — trước: mọi người `?theo-doi=`, phụ trách theo luật bị bỏ (nhóm `bo`). */
-      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: chuBao, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids, bl: moi, phuTrach: v.pt }], p.userId);
+      baoTheoDoiLo(loai, [{ id, suKien: 'binh_luan', nhan, tieuDe, chiTiet: chuBao, khoa: moi, studentId: v.studentId, them, traLoi, boQua: k.ids, bl: moi, phuTrach: v.pt, rieng: v.rieng?.() }], p.userId);
     }
     const daThem = apNhac(p, loai, id, v, moi, k, chuBao, tieuDe, duong);
     return { ...raDong(p, motDong(moi)), daThem };

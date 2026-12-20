@@ -39,7 +39,7 @@ import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
-import { deMoViecChinh } from '../worklist/tuXong.ts';
+import { deMoViecChinh, hoanTacDeMo } from '../worklist/tuXong.ts';
 import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
 import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
@@ -3175,6 +3175,10 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req)
 api.post('/viec-chinh/de-mo', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return deMoViecChinh(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/viec-chinh/de-mo/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return hoanTacDeMo(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.delete('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

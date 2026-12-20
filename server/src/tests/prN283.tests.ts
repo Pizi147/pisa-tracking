@@ -491,9 +491,10 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const chuongXong = (id: number) => get(`SELECT COUNT(*) n FROM notifications WHERE dedup_key LIKE 'gv:van_hanh:' || CAST(? AS INTEGER) || ':xong:%'`, id).n as number;
   check('xoá / Hoàn tác "+ Việc con": việc tay giữ nguyên trạng thái — (a) đã tự Mở lại, (b) việc con xong từ trước, (c) xoá việc con mở cuối rồi Khôi phục', thu(() => {
     const cha = tao(QL, { assigneeUserId: A.userId }), c1 = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
-    dat(B, c1, 'done'); dat(A, cha, 'doing');
-    const n0 = chuongXong(cha);
-    assert(n0 > 0, 'dựng: lần tự xong đầu phải có chuông');
+    dat(B, c1, 'done');
+    assert(chuongXong(cha) > 0, 'dựng: lần tự xong đầu phải có chuông');
+    dat(A, cha, 'doing');
+    const n0 = chuongXong(cha);   // N298 ④: mở lại đã gỡ tin chưa đọc
     doc(() => mg.xoaViec(QL, tao(QL, { parentTaskId: cha, assigneeUserId: B.userId })));
     assert(tt(cha) === 'doing' && chuongXong(cha) === n0, `(a) ${tt(cha)} · chuông +${chuongXong(cha) - n0}`);
     const cha2 = tao(QL, { assigneeUserId: A.userId }), c2 = tao(QL, { parentTaskId: cha2, assigneeUserId: B.userId });
@@ -587,6 +588,57 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   /** Nút Hoàn tác trên thông báo của `p`, kèm header `x-hoan-tac`. */
   const hoanTac = (p: any, nk: unknown, fn: () => void) => { xoaNho(); chayTrongRequest('POST', () => { datNguoiLam(p.userId); fn(); tx.hoanTacTuXong(); /* trong `thu` không có COMMIT → gọi tay */ }, undefined, docHoanTac(String(nk))); xoaNho(); };
   const deMo = (p: any, ...viec: any[]) => ma(() => tx.deMoViecChinh(p, { viec }));
+  const veXong = (p: any, ...viec: any[]) => ma(() => tx.hoanTacDeMo(p, { viec }));
+
+  /* ---- PR-87 · N298 ③ ④ (chủ SP 20/12) ---- */
+  check('N298 ③: việc con giao tay cuối xong → Head theo dõi cả hai chỉ MỘT tin (của việc chính); người chỉ theo dõi việc con vẫn có tin việc con', thu(() => {
+    const X = nguoiHt.find((p: any) => ![A.userId, B.userId, QL.userId].includes(p.userId) && p.roleKeys.includes('head_center')) ?? P.admin;
+    const cha = tao(QL, { title: 'N298 chính', assigneeUserId: A.userId }), con = tao(QL, { title: 'N298 con', parentTaskId: cha, assigneeUserId: B.userId });
+    for (const id of [cha, con]) sua(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, 'tay', ?)`, id, QL.userId, new Date().toISOString());
+    sua(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, 'tay', ?)`, con, X.userId, new Date().toISOString());
+    const n0 = get('SELECT MAX(id) n FROM notifications').n ?? 0;
+    dat(B, con, 'done');
+    const moi = all('SELECT user_id u, title, dedup_key k FROM notifications WHERE id > ?', n0), cua = (u: number) => moi.filter((r) => r.u === u);
+    assert(tt(cha) === 'done' && cua(QL.userId).length === 1 && cua(QL.userId)[0].k.startsWith(`gv:van_hanh:${cha}:xong:`), JSON.stringify(moi));
+    assert(cua(A.userId).length === 1 && cua(X.userId).length === 1 && cua(X.userId)[0].k.startsWith(`gv:van_hanh:${con}:xong:`), JSON.stringify(moi));
+  }));
+  check('N298 ④: Hoàn tác "Để mở" → việc chính tự xong như trước (không dòng lịch sử thừa), tin về chữ cũ; người khác / đã có người đụng / việc con đã mở lại thì không', thu(() => {
+    const dong = (id: number) => JSON.stringify(get('SELECT progress, due_date, completed_at, stop_reason, review_on, help_user_id, help_name FROM tasks WHERE id = ?', id));
+    const dung = () => { const cha = tao(QL, { title: 'N298 để mở', assigneeUserId: A.userId }), con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId }); return { cha, con, v: { loai: 'van_hanh', id: cha } }; };
+    const a = dung();
+    sua(`UPDATE tasks SET progress = 'paused', stop_reason = 'chờ PH', review_on = '2099-01-02' WHERE id = ?`, a.cha);
+    dat(B, a.con, 'done');
+    const xong = dong(a.cha), ls = lichSu(a.cha).join(), t0 = tin(A.userId, `gv:van_hanh:${a.cha}:xong`);
+    assert(veXong(B, a.v) !== 200 && deMo(B, a.v) === 200 && tt(a.cha) === 'paused', 'dựng');
+    assert(veXong(A, a.v) === 403 && veXong(B, a.v) === 200, 'không hoàn tác được');
+    assert(dong(a.cha) === xong && lichSu(a.cha).join() === ls && JSON.stringify(tin(A.userId, `gv:van_hanh:${a.cha}:xong`)) === JSON.stringify(t0), `${dong(a.cha)} ≠ ${xong} · ${lichSu(a.cha)}`);
+    assert(veXong(B, a.v) === 409, 'bấm lần hai');
+    assert(deMo(B, a.v) === 200 && tt(a.cha) === 'paused' && JSON.parse(dong(a.cha)).stop_reason === 'chờ PH', 'Để mở lại');
+    dat(A, a.cha, 'doing');
+    assert(veXong(B, a.v) === 409 && tt(a.cha) === 'doing', 'đè trạng thái người khác đặt');
+    const b = dung(); dat(B, b.con, 'done'); deMo(B, b.v); dat(B, b.con, 'doing');
+    assert(veXong(B, b.v) === 409 && tt(b.cha) === 'not_started', 'còn việc con mở mà đóng việc chính');
+    for (const xau of [undefined, [], [{ loai: 'x', id: 1 }], [{ loai: 'van_hanh', id: 'a' }]]) assert(ma(() => tx.hoanTacDeMo(B, { viec: xau })) === 400, `nhận ${JSON.stringify(xau)}`);
+  }));
+  check('N298 ④: mở lại việc chính gỡ tin Xong CHƯA đọc, đã đọc giữ, Hoàn tác "Mở lại" báo lại đúng người mất tin; thêm việc con mới gỡ tin tự xong chưa đọc', thu(() => {
+    const dung = () => { const cha = tao(QL, { title: 'N298 mở lại', assigneeUserId: A.userId }), con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
+      sua(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('van_hanh', ?, ?, 'tay', ?)`, cha, QL.userId, new Date().toISOString()); dat(B, con, 'done'); return cha; };
+    const cua = (u: number, cha: number) => tin(u, `gv:van_hanh:${cha}:xong`).length;
+    const daDoc = (u: number, cha: number) => sua('UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?', new Date().toISOString(), u, `gv:van_hanh:${cha}:xong*`);
+    const a = dung(); daDoc(QL.userId, a);
+    assert(cua(A.userId, a) === 1 && cua(QL.userId, a) === 1, 'dựng');
+    dat(P.admin, a, 'doing');
+    assert(!cua(A.userId, a) && cua(QL.userId, a) === 1, `mở lại: ${cua(A.userId, a)} ${cua(QL.userId, a)}`);
+    xoaNho(); mg.updateMgmtTask(P.admin, a, { progress: 'done', nhanh: true });
+    assert(cua(A.userId, a) === 1 && cua(QL.userId, a) === 1 && tin(A.userId, `gv:van_hanh:${a}:xong`)[0].title === 'Xong · N298 mở lại', `Hoàn tác mở lại: ${JSON.stringify(tin(A.userId, `gv:van_hanh:${a}:xong`))}`);
+    const b = dung(); daDoc(QL.userId, b);
+    tao(QL, { parentTaskId: b, assigneeUserId: B.userId });
+    assert(tt(b) === 'done' && !cua(A.userId, b) && cua(QL.userId, b) === 1, `thêm việc con: ${cua(A.userId, b)} ${cua(QL.userId, b)}`);
+    /* Việc chính người bấm Hoàn thành: thêm việc con không mở việc chính → tin "A đã xong" vẫn đúng, giữ. */
+    const c = tao(QL, { assigneeUserId: A.userId }); dat(A, c, 'done');
+    const n = cua(QL.userId, c); tao(QL, { parentTaskId: c, assigneeUserId: B.userId });
+    assert(cua(QL.userId, c) === n, 'gỡ tin Hoàn thành tay');
+  }));
 
   check('N295 ㉑ việc tay: tự xong → người phụ trách việc chính MỘT tin, người bấm không tin và có hộp (chỉ tên); còn việc con mở thì không hộp', thu(() => {
     const cha = tao(QL, { title: 'N295 chính', assigneeUserId: A.userId });
@@ -745,6 +797,9 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin(gvcn.userId, dau).length === 1 && !tin(nguoi.userId, dau).length, `tin GVCN ${tin(gvcn.userId, dau).length}`);
     assert(deMo(gvcn, v) === 403, 'GVCN không phải người xong bước cuối');
     assert(deMo(nguoi, v) === 200 && trangThai() === 'mo' && tin(gvcn.userId, dau)[0].title === `Mọi việc con đã xong · ${c0.ten}`, trangThai());
+    /* N298 ④: Hoàn tác "Để mở" → tự xong như trước, tin về chữ cũ; chỉ người vừa bấm; rồi Để mở lại được. */
+    assert(veXong(gvcn, v) === 403 && veXong(nguoi, v) === 200 && trangThai() === 'tu_xong' && tin(gvcn.userId, dau).length === 1 && tin(gvcn.userId, dau)[0].title === `Xong · ${c0.ten}`, `Hoàn tác Để mở: ${trangThai()}`);
+    assert(veXong(nguoi, v) !== 200 && deMo(nguoi, v) === 200 && trangThai() === 'mo', `Để mở lần hai: ${trangThai()}`);
     /* ⑳: không còn bước con mở, GVCN vẫn thấy việc chính ở Công việc, một dòng. */
     const dong = () => { xoaNho(); const w = myWork(gvcn); return (w.items ?? w.rows ?? w.viec ?? []).filter((r: any) => r.kind === 'sos_cha' && (r.attemptId ?? r.refId ?? r.id) === luot || String(r.key ?? '').includes(`sos_cha:${luot}`)); };
     const ds = dong();
@@ -756,8 +811,14 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     sua(`UPDATE tasks SET cha_loai = 'sos', cha_id = ? WHERE id = ?`, luot, tay);
     sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, cuoi);
     assert(trangThai() === 'mo', `dựng việc con giao tay: ${trangThai()}`);
+    for (const [loai, id] of [['sos', luot], ['van_hanh', tay]]) sua(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES (?, ?, ?, 'tay', ?)`, loai, id, QL.userId, new Date().toISOString());
+    sua('DELETE FROM notifications WHERE user_id = ?', QL.userId);
     bam(nguoi, () => { const xet = sc.xetTuXongSos(nguoi.userId); mg.updateMgmtTask(nguoi, tay, { progress: 'done' }); xet(); });
     assert(trangThai() === 'tu_xong' && tin(gvcn.userId, dau).length === 1, `việc con giao tay: ${trangThai()} · ${tin(gvcn.userId, dau).length} tin`);
+    assert(tin(QL.userId, '').length === 1 && tin(QL.userId, dau).length === 1, `N298 ③ Head theo dõi cả hai: ${JSON.stringify(tin(QL.userId, ''))}`);
+    /* N298 ④: thêm việc con mới ở việc chính SOS → tin tự xong chưa đọc gỡ, việc chính giữ xong. */
+    sua('SAVEPOINT n298'); doc(() => mg.createMgmtTask(QL, { title: 'N298 thêm', due: HAN, chaLoai: 'sos', chaId: luot, assigneeUserId: nguoi.userId }));
+    assert(trangThai() === 'tu_xong' && !tin(gvcn.userId, dau).length, 'SOS: thêm việc con mà tin còn'); sua('ROLLBACK TO n298'); sua('RELEASE n298');
     dat(nguoi, tay, 'not_started');
     assert(trangThai() === 'tu_xong' && !tin(gvcn.userId, dau).length, 'mở lại việc con giao tay mà tin còn');
     /* Máy đóng (HV lưu trữ, đổi SOS): tin có, không hộp, không ai để mở được. */

@@ -78,7 +78,7 @@ export async function runPrPr06SauThiTests(t: { check: any; assert: any; conn: a
 
   check('buocTiepKhongAn30Ngay · Chọn bước tiếp quá hạn > 30 ngày vẫn ở Công việc; loại khác vẫn ẩn (K10-10, N237 ②)', () => thu(() => {
     assert(!anQuaHan30('buoc_tiep', addDays(TODAY, -60), TODAY) && !anQuaHan30('thi_that', addDays(TODAY, -60), TODAY), 'Bước tiếp / KQ thi thật không được ẩn');
-    assert(anQuaHan30('bao_ph', addDays(TODAY, -31), TODAY) && !anQuaHan30('bao_ph', addDays(TODAY, -30), TODAY), 'loại khác: ẩn khi quá hạn > 30 ngày (N81)');
+    assert(anQuaHan30('tinh_hinh', addDays(TODAY, -31), TODAY) && !anQuaHan30('tinh_hinh', addDays(TODAY, -30), TODAY), 'loại khác: ẩn khi quá hạn > 30 ngày (N81)');
     const a = emCoKq(addDays(TODAY, -60));
     const it = (mw.myWork(P.mbManager, { nguoi: 'tat-ca' }).items as any[]).find((x) => x.key === `buoc_tiep:${a.cy}`);
     assert(it && it.urgency === 'overdue', `Chọn bước tiếp hạn ${bt.trangThaiBuocTiep(P.admin, a.cy).han} phải còn ở Công việc (quá hạn): ${JSON.stringify(it ?? null)}`);

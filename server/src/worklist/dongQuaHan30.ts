@@ -2,9 +2,10 @@
  * N203 (chủ SP 10/12, thay phần "không ẩn" của N90): việc / Case mở QUÁ HẠN > 30 ngày (`quaHan30`) TỰ ĐÓNG — giữ lịch sử, mở lại được.
  *  - Hàm đêm (`doiChieuSo`, sau sổ việc của chi nhánh): lý do `qua_han_30` "Quá hạn > 30 ngày — tự đóng", một chuông mỗi người phụ trách.
  *  - Kịch bản dọn lúc deploy (`scripts/n203-don.mjs`): lý do `don_qua_han` "Dọn quá hạn > 30 ngày (10/12)", không chuông. CÙNG hàm này.
- * Đóng THẬT: Case (+ PA đang chạy) của việc gắn Case · Trao đổi với PH · Phối hợp SOS · Tình hình · Meeting · Trả lại vi phạm · Nhận thông tin · việc Vận hành.
+ * Đóng THẬT: Case (+ PA đang chạy) của việc gắn Case · Phối hợp SOS · Tình hình · Meeting · Trả lại vi phạm · Nhận thông tin · việc Vận hành.
+ * Trao đổi với PH KHÔNG đóng (N295 ③) — nhóm `baoPh` chỉ còn để mở lại nhật ký cũ.
  * Việc tính khi đọc (không có dòng để đóng: Bước tiếp, Bàn giao, KQ thi thật, Khai bậc, Xử lý vi phạm bắt buộc, Đã thực hiện, Phối hợp SOS theo lớp, xem NX S)
- * → `boQua30` của Công việc ẩn như N81 (trừ `KHONG_AN_30`: Kết quả PA tự sang kỳ kế; Chọn bước tiếp, KQ thi thật không ẩn — N237 ②). Chấm điểm: `huyQuaHan30` (N81) như cũ.
+ * → `boQua30` của Công việc ẩn như N81 (trừ `KHONG_AN_30`: Kết quả PA tự sang kỳ kế; Chọn bước tiếp, KQ thi thật không ẩn — N237 ②; Trao đổi với PH — N295 ③). Chấm điểm: `huyQuaHan30` (N81) như cũ.
  * Mỗi lần ghi một nhật ký `qua_han_30.dong` (ảnh chụp trước) — `moLaiQuaHan30(id)` trả đúng các dòng lần đó đóng (dòng người đã sửa sau thì giữ).
  * Đã mở lại thì 30 ngày sau mới đóng lại: dòng có trong nhật ký đóng 30 ngày gần nhất (mở lại ở chính việc) hoặc được `moLaiQuaHan30` trong 30 ngày qua — bỏ qua.
  */
@@ -71,7 +72,7 @@ export function dongQuaHan30(ds: readonly ViecQuaHan[], o: { homNay: string; lyD
     const c = KHOA_CASE.exec(k);
     if (c) { if (bo.has(`case:${c[1]}`)) continue; caseIds.push(Number(c[1])); nguoiCua.set(`case:${c[1]}`, d.nguoi); continue; }
     const v = viecCuaKhoa(d.khoa);
-    const nhom = v && ({ bao_ph: 'baoPh', phoi_hop: 'phoiHop', tinh_hinh: 'tinhHinh', meeting: 'meeting', tra_lai: 'traLai', nhan_tin: 'nhanTin' } as const)[v.loai as string];
+    const nhom = v && ({ phoi_hop: 'phoiHop', tinh_hinh: 'tinhHinh', meeting: 'meeting', tra_lai: 'traLai', nhan_tin: 'nhanTin' } as const)[v.loai as string];
     if (!v || !nhom || bo.has(`${nhom}:${v.id}`)) continue;   // việc tính khi đọc — Công việc ẩn (N81) · vừa mở lại
     theo[nhom].push(v.id);
     nguoiCua.set(`${nhom}:${v.id}`, d.nguoi);
@@ -79,7 +80,7 @@ export function dongQuaHan30(ds: readonly ViecQuaHan[], o: { homNay: string; lyD
   /* Chỉ dòng CÒN MỞ (sổ có thể trễ vài phút so với bảng việc). */
   const chup: ChupQuaHan30 = {
     lyDo: o.lyDo, case: [],
-    baoPh: idMo('viec_bao_ph', `trang_thai = 'mo'`, theo.baoPh), phoiHop: idMo('sos_coordination_actions', `status = 'pending'`, theo.phoiHop),
+    baoPh: [], phoiHop: idMo('sos_coordination_actions', `status = 'pending'`, theo.phoiHop),
     tinhHinh: idMo('tinh_hinh_hoc_tap', `trang_thai = 'mo'`, theo.tinhHinh), meeting: idMo('meeting_phan', `trang_thai = 'mo'`, theo.meeting),
     traLai: idMo('vi_pham_tra_lai', `trang_thai = 'mo'`, theo.traLai), nhanTin: idMo('viec_nhan_tin', `trang_thai = 'mo'`, theo.nhanTin),
     viecTay: [],
@@ -104,7 +105,6 @@ export function dongQuaHan30(ds: readonly ViecQuaHan[], o: { homNay: string; lyD
       const r = closeCasesBySystem({ actorUserId: null, studentId: sid, reason: o.lyDo, on: ngay, caseIds: ids });
       chup.case.push(...r.chup.map((x) => ({ ...x, sid })));
     }
-    capNhat(chup.baoPh, (ph) => `UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = '${ma}', bo_boi = NULL, bo_luc = ? WHERE id IN (${ph}) AND trang_thai = 'mo'`, luc);
     capNhat(chup.phoiHop, (ph) => `UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = '${ma}', removed_by = NULL, removed_at = ?, updated_at = ?
       WHERE id IN (${ph}) AND status = 'pending'`, ngay, luc);
     capNhat(chup.tinhHinh, (ph) => `UPDATE tinh_hinh_hoc_tap SET trang_thai = 'rut', rut_boi = NULL, rut_luc = ? WHERE id IN (${ph}) AND trang_thai = 'mo'`, luc);
