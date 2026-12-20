@@ -1,6 +1,6 @@
 # Kế hoạch PR-C · Một khuôn panel cho mọi loại việc (N293, N280)
 
-Viết 20/12, Opus 5.5 · high (phương án B: Sonnet 5.5 · high). **Chưa sửa code.** Đọc trên bản code PR-79 (`eb0db91f4`), nên tên hàm đúng với bản sau khi PR-79 merge; số dòng có thể lệch.
+Viết 20/12, Opus 5.5 · high (phương án B: Sonnet 5.5 · high). Đã đối chiếu với main sau PR-79 (`48b991d2a`).
 
 Luật: N293 (thắng) · N280 · N289 · N61 · N63 · N105 · N126 · N251 · N267 · N273 · N278 · N282 · N283 · N284 · N294 · N295 ⑱ ⑲. Sổ tay: K4–K8, K10–K13, K17–K22.
 
@@ -168,7 +168,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 - Huỷ họp giữ ở ⋯; Khôi phục họp chuyển từ thẻ họp lên ⋯.
 
 ## 5. Các mục còn lại của đề bài
-- **Tuyến (mục 4):** panel có khối Tuyến thì không có nút "Tuyến ›".
+- **Tuyến (mục 4):** panel có khối Tuyến thì không có nút "Tuyến ›". Việc con nằm dưới từng bước đã có ở PR-79 (`gopViecCon`, `TuyenViec`, `TuyenViecChinh`, `MucViecCon`): khuôn dùng lại, không vẽ lại.
 - **Trả lại (mục 5):** "Trả lại" trên từng dòng vi phạm ở Mô tả việc chính, ô Lý do mở dưới dòng, "Chờ GV sửa" + Rút. Dùng lại `DsViPhamBaoPh`, `KhoiTraLai`; luật N61 không đổi. "Trả lại cả lần xử lý" ở ⋯.
 - **Hỏi "Hoàn thành luôn?" (mục 6, chủ SP chốt N294 ①):**
   - Hỏi khi bấm "Việc tiếp ›" hoặc "Đóng", và Kết quả vừa gõ trong lần mở này, có chữ, việc chưa xong, người xem bấm Hoàn thành được. Mọi trường hợp khác không hỏi.
@@ -194,7 +194,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
   - Hộp cũ có báo hạn mới. Bỏ hộp thì ô Hạn vẫn báo "Đã đổi hạn · Hoàn tác" như hiện nay, không thêm chữ.
   - Hoàn tác trả đủ: trạng thái xong, hạn cũ, ngày báo PH cũ (N294 ②), tin "mở lại" rút khỏi chuông.
   - Giữ nguyên hộp hỏi của Mở lại LỚP (N273 c13), không phải việc.
-- **Hai hộp không chồng nhau (N294 ① với N295 ㉑, hộp của PR-79):** gõ Kết quả ở việc con cuối rồi bấm Việc tiếp / Đóng → "Hoàn thành luôn?" → Hoàn thành → hộp đóng hẳn → mới hiện hộp "Hoàn thành cả việc chính?" → trả lời xong mới sang việc tiếp hoặc đóng. Chọn "Chỉ lưu" thì không có hộp thứ hai. Hoàn thành hỏng thì cũng không có. PR-79 thêm hộp này ở `f14acce8a`: **việc đầu tiên của giai đoạn 2** là soát ca hai hộp theo bản trên main, rồi mới code.
+- **Hai hộp không chồng nhau (N294 ① với N295 ㉑, hộp của PR-79):** gõ Kết quả ở việc con cuối rồi bấm Việc tiếp / Đóng → "Hoàn thành luôn?" → Hoàn thành → hộp đóng hẳn → mới hiện hộp "Hoàn thành việc chính?" → trả lời xong mới sang việc tiếp hoặc đóng. Chọn "Chỉ lưu" thì không có hộp thứ hai. Hoàn thành hỏng thì cũng không có. Đã soát trên main `48b991d2a`: hộp này là `HopTuXong` (toàn cục, bật khi máy chủ báo việc chính đã tự xong; chỉ hỏi giữ xong hay "Để mở"), nên panel phải chờ. Cách làm: `HopTuXong` xuất hàm chờ `doiHopTuXong()`, panel gọi sau khi Hoàn thành xong, trước khi sang việc tiếp / đóng.
 - **Thiếu Kết quả (mục 7):** chỉ báo khi máy chủ bắt buộc. Hiện chỉ việc báo PH bắt buộc; không thêm điều kiện chặn cho loại khác (K1).
 - **Vừa xong:** ngày cạnh ✓, toast Hoàn tác, "Việc tiếp ›". Bỏ chữ xong ở chân.
 - **"Đang theo dõi":** cùng kiểu nút cạnh nó (`NutTask.tsx`).
@@ -283,7 +283,7 @@ Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc con c
 - `/my-work`, chuông, hàm đêm: không thêm câu.
 
 ## 10. Thứ tự làm
-0. Rebase main sau khi PR-79 merge, soát lại ca hai hộp (mục 5) theo code thật.
+0. Rebase main sau khi PR-79 merge, soát lại ca hai hộp (mục 5) theo code thật. **Xong 20/12**, không đổi điều người dùng thấy.
 1. Phép kiểm khuôn + `KhuonViec`, `ThanViec`, `chanViec`; chuyển `KhungViecChung` sang. Kiểm: 8 loại khung không đổi ngoài chân.
 2. Máy chủ: `dongMacDinh`, `viecChinh` vi phạm, lọc BPXL, `ngay_gio`, tin đổi lịch. Kiểm: `prC.tests.ts`.
 3. Việc báo PH, Meeting, Phối hợp, việc chính SOS, việc tay, tình hình, nhắn tin.
