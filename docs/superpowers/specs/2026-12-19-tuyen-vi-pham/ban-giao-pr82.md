@@ -134,3 +134,4 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 - TVV cũ làm nốt chỉ chạy ở đúng hai nơi PR-84 truyền chi nhánh cũ (chuyển một HV, cả lô). Học lại vào lớp mới và xếp lớp cho HV tạm dừng thì không. Phép N287-44, đã thử phá cả hai nơi đều đỏ; đổi lớp cùng chi nhánh giữ người được giao: N287-15.
 - Không có phép nào của hai PR đòi ngược nhau; không đổi kỳ vọng phép cũ.
 - Check lần 3 (`4f995251a`): EXIT 1, 7750 đạt, 2 đỏ (CLSS-6 234 câu > 232, M13-6 265 > 260) vì phần chụp đọc thêm 8 bảng ở mọi lần chuyển. Nay hỏi trước một câu loại nào đang giao, chỉ chụp loại đó: chuyển ngay 227 câu, không nâng trần.
+- Check lần 4 (`157757610`, có PR-84): EXIT 0, 7752 phép, 97 phép tốc độ, đủ 8 bước kiem-*. `sqld` bỏ qua (máy không có). TDL-6 xanh.
