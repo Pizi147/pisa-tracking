@@ -36,6 +36,7 @@ Một nhánh `claude/dot2-e-panel-lan-xu-ly-780eb7`, nền `origin/main` = `8e40
 - Gộp 87 + 90 (`9d551a964`), 89 (`d5e322d8a`), 85 (`25ea09fb6`). Chỗ trùng: `board.ts`, `xuLy.ts`, `StudentDetailPage.tsx`, `StudentYThucSection.tsx`, `tocDo.run.ts` (mục 5b `khop-khac-pr-e.md`); `traLai.ts` import (giữ `nhanChoSua` của 85 + chặn 403 của E).
 - Phép kiểm đỏ sau gộp, đã sửa: N159-3 (409 của 87), N159-7 + TQH-7 (trần câu cố định của E + 90), RA20b-5 (tên khối "Chờ xử lý"), N301 Đang theo dõi (nhãn "Chưa hoàn thành" của 85).
 - `prN279` "N279 ⑤" đỏ khi chạy 0h–7h: lỗi giờ có từ trước.
+- Check đầy đủ lần 1 (21/12, 05:06) đỏ 7, đã sửa 6: D-04 (nút một mục ra hằng `nutMotMuc`, mẫu `{oDem}…{nutDong}` giữ), K-CHU-1 (⋯ hồ sơ lớp 15 → 16px), MK-4 (Kỳ vọng "Đạt" ở Kết luận khoá không tô xanh lá — không mockup nào duyệt màu này), N274 (cặp Xem của 85 chen giữa Trạng thái và "Lưu trữ ›", mockup v45), CVM2-7 (mở lại 30 → 34: `rutTinVp` N279 ④), M13-6 (260 → 264: N305 ② + N301 / N304 → trần 266). Còn N279 ⑤ (lỗi giờ).
 
 ## 3. Phép kiểm playwright (seed, cổng riêng)
 | Phép kiểm | Kết quả |
