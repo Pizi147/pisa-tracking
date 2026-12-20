@@ -54,7 +54,7 @@ Lối mở chung: dòng Công việc, link `?viec=`, bước trong Tuyến, vi�
 | TVV báo PH, vi phạm | `PanelBaoPhTvv` nhánh `moi` | danh sách vi phạm nằm trong bước Tuyến; chữ GVCN nối vào Mô tả; chân không có Đóng | chữ GVCN + danh sách lên Mô tả việc chính; chân chung | ✓ |
 | TVV báo PH, Meeting | `PanelBaoPhTvv` nhánh `laMeeting` | ô Theo dõi riêng + hai thẻ họp có nút Hoàn thành riêng | bỏ nhánh, khuôn; tên "Trao đổi với PH" | ✓ |
 | TVV báo PH, kết quả Test | `PanelBaoPhTvv` | như nhánh `moi` | khuôn; bảng điểm giữ ở Mô tả | **thêm** |
-| TVV báo PH, chuyển lớp · tình hình · nguồn TVV | `PanelBaoPhTvv` nhánh `laLo` | tự vẽ ô Hoàn thành trong thân, ô "Ngày gọi", chân "✓ Đã báo PH" | khuôn; "Ngày gọi" xem [XM-2] | **thêm** |
+| TVV báo PH, chuyển lớp · tình hình · nguồn TVV | `PanelBaoPhTvv` nhánh `laLo` | tự vẽ ô Hoàn thành trong thân, ô "Ngày gọi", chân "✓ Đã báo PH" | khuôn; bỏ ô "Ngày gọi" (N294 ②) | **thêm** |
 | TVV báo PH nhiều nội dung / nhiều HV | `PanelBaoPhNhieu` | khối đầu `anChu`, mỗi HV một ô Hoàn thành | chỉ đồng bộ khối đầu, Tuyến, chân; ô từng HV giữ (PR-75, N223), nút "Tuyến ›" giữ ở thẻ | **thêm** |
 | BPXL xếp lịch họp (SOS, vi phạm) | `PanelMeeting` | thẻ Ngày họp / Giờ; chữ GVCN nối vào Mô tả | Mô tả một dòng + Kết quả; không Case, không việc chính | ✓ |
 | GĐCN / CX ghi kết quả họp | `PanelMeeting` | thiếu Mô tả việc chính + Case | thêm hai mục | ✓ |
@@ -170,7 +170,17 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 ## 5. Các mục còn lại của đề bài
 - **Tuyến (mục 4):** panel có khối Tuyến thì không có nút "Tuyến ›".
 - **Trả lại (mục 5):** "Trả lại" trên từng dòng vi phạm ở Mô tả việc chính, ô Lý do mở dưới dòng, "Chờ GV sửa" + Rút. Dùng lại `DsViPhamBaoPh`, `KhoiTraLai`; luật N61 không đổi. "Trả lại cả lần xử lý" ở ⋯.
-- **Hỏi lúc Lưu (mục 6):** xem [XM-1]. Làm một chỗ trong `ThanViec`, áp cho mọi `LOAI_HOAN_THANH` và việc tay. Lưu Kết quả xong mới báo Hoàn thành, xong mới sang việc tiếp; hỏng ở bước nào dừng ở bước đó, chữ còn nguyên.
+- **Hỏi "Hoàn thành luôn?" (mục 6, chủ SP chốt N294 ①):**
+  - Hỏi khi bấm "Việc tiếp ›" hoặc "Đóng", và Kết quả vừa gõ trong lần mở này, có chữ, việc chưa xong, người xem bấm Hoàn thành được. Mọi trường hợp khác không hỏi.
+  - Rời ô, Ctrl + Enter, Esc, bấm ra ngoài panel: chỉ lưu. Nút ✕ làm như "Đóng".
+  - Hộp nhỏ ngay trên nút vừa bấm: **Hoàn thành** (nút chính, Enter) · Chỉ lưu. Cả hai nút đều đi tiếp: sang việc tiếp hoặc đóng. Esc tắt hộp, ở lại panel; chữ đã lưu từ lúc rời ô.
+  - Bấm "Việc tiếp ›" / "Đóng" làm ô mất con trỏ nên ô tự lưu trước: chờ lưu xong mới hỏi. Lưu hỏng hoặc 409 thì không hỏi, không đóng, không sang việc khác, chữ còn nguyên. Hoàn thành hỏng cũng dừng tại chỗ.
+  - Làm một chỗ trong `ThanViec`, áp cho mọi `LOAI_HOAN_THANH` và việc tay. Panel nhiều HV không hỏi: mỗi HV một ô Hoàn thành, và đã có "Hoàn thành {n} HV".
+- **Bỏ ô "Ngày gọi" (chủ SP chốt N294 ②):**
+  - Bỏ ở việc một HV (`KhoiEmBaoPh`), từng HV và Kết quả chung của panel nhiều HV (`PanelBaoPhNhieu`). Ngày báo = ngày bấm Hoàn thành: web không gửi `ngay`, máy chủ tự lấy hôm nay (đã có sẵn). Gọi từ hôm trước thì ghi vào Kết quả.
+  - Dữ liệu cũ giữ nguyên, không migrate. Việc đã xong hiện ngày đã ghi (`viec_bao_ph_lan.ngay`), không lấy ngày bấm (`ghi_luc`). Bản chép có 15 / 313 lần báo mang ngày gọi sớm hơn ngày bấm, cả 15 việc đều đã xong.
+  - Bẫy: "Mở lại" rồi "Hoàn tác" ghi thêm một lần báo. `PanelBaoPhTvv` gửi lại ngày cũ, `useEmBaoPh` thì gửi hôm nay, nên việc cũ mất ngày đã ghi. Khi gộp về khuôn phải giữ cách của `PanelBaoPhTvv`; vì vậy máy chủ vẫn nhận `ngay`. Mở lại rồi bấm Hoàn thành mới thì lấy hôm nay.
+  - Chờ PTA xác nhận: form TVV ở bảng Phối hợp (`BangPhoiHop.tsx`, `FormTvv`) cũng có ô "Ngày" cho cùng loại việc, nhưng không nằm trong panel. Đề xuất bỏ luôn để một luật.
 - **Thiếu Kết quả (mục 7):** chỉ báo khi máy chủ bắt buộc. Hiện chỉ việc báo PH bắt buộc; không thêm điều kiện chặn cho loại khác (K1).
 - **Vừa xong:** ngày cạnh ✓, toast Hoàn tác, "Việc tiếp ›". Bỏ chữ xong ở chân.
 - **"Đang theo dõi":** cùng kiểu nút cạnh nó (`NutTask.tsx`).
@@ -191,11 +201,12 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 | Sửa Mô tả việc chính của vi phạm | mở việc xử lý | tại việc con, đúng quyền |
 | Hoàn thành việc chính SOS từ việc con tay | nút trong thân | "Quay lại việc chính" rồi bấm, giữ quyền N284 |
 | Mở hồ sơ lớp | nút ở chân "Đã làm · hồ sơ lớp ›" | tên lớp ở dòng 2 (link sẵn có) |
-| Ngày gọi (chuyển lớp, nguồn TVV) | ô trong thân | [XM-2] |
+| Chọn Ngày gọi ở việc TVV báo PH (một HV, nhiều HV) | ô trong thân | **BỎ** (N294 ②), lấy ngày bấm Hoàn thành; ngày cũ vẫn hiện |
+| Gõ Kết quả rồi bấm Việc tiếp / Đóng | lưu rồi đi luôn | lưu, hỏi "Hoàn thành luôn?" (N294 ①) |
 | Bỏ việc / Đề nghị bỏ, Dịch, ảnh, Khẩn cấp, đổi người, hạn, theo dõi, + Việc con, bình luận | có | giữ |
 | Việc tiếp ở việc tay | không có | có, khi mở từ danh sách |
 
-Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, hỏi PTA.
+Ngoài các dòng BỎ, CHẶN ở trên, mất thêm thao tác nào thì dừng, hỏi PTA.
 
 ## 7. Phép kiểm
 1. **`scripts/kiem-khuon-panel.mjs`**, thêm vào `npm run check`. Gói thân panel bằng esbuild (đã có trong repo) rồi dựng bằng `react-dom/server` với dữ liệu mẫu cho từng loại. Kiểm: thứ tự khối · tối đa một nút Hoàn thành, việc có luồng thì không có · BPXL không Case, không ô ngày giờ, không "Mô tả việc chính" · việc con TVV, GĐCN / CX đủ ba mục · mục Mô tả không rỗng.
@@ -216,7 +227,13 @@ Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, h�
    - lần 1 có xử lý, đợt sau "Chỉ ghi nhận" hoặc "Không xử lý" có gõ chữ → việc TVV của lần 1 không hiện chữ đợt sau; sửa lần 1 không xoá chữ đợt sau (mô tả PR ghi là sửa lỗi có sẵn);
    - đợt sau khép mà không gõ chữ → lần 1 vẫn đọc ra chữ của mình;
    - có vi phạm mới, chưa có dòng `viec_xu_ly`: sửa lần 1 → việc con của lần 1 ra chữ mới, ô Mô tả của việc đang mở còn nguyên.
-4. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
+
+   Ngày báo PH (N294 ②):
+   - Hoàn thành không gửi `ngay` → lần báo mang ngày hôm nay, cả việc một HV và "Hoàn thành {n} HV";
+   - việc cũ có ngày gọi sớm hơn ngày bấm → vẫn hiện ngày đã ghi; Mở lại rồi Hoàn tác → vẫn ngày đó; Mở lại rồi Hoàn thành mới → hôm nay;
+   - `prCvM2` giữ ý kiểm ngày sai dạng / sau hôm nay → 400, vì máy chủ còn nhận `ngay` cho Hoàn tác.
+4. **Hỏi "Hoàn thành luôn?" (N294 ①):** điều kiện hỏi tách thành một hàm thuần, kiểm đủ các ca: vừa gõ + Việc tiếp / Đóng → hỏi; rời ô, Ctrl + Enter, Esc, bấm ra ngoài → không; Kết quả có từ trước, trống, việc đã xong, không có quyền Hoàn thành → không. Phần lưu hỏng, 409, Enter / Esc trong hộp: bấm thử ở mục 8.
+5. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
 
 Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
 
@@ -249,11 +266,11 @@ Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc gộp
 Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Không chạy cùng PR-85.
 
 ## 11. Câu cần chủ SP quyết
-**[XM-1] Hỏi "Hoàn thành luôn?" lúc nào?** Panel không có nút Lưu: ô Kết quả tự lưu khi bấm ra ngoài, và chân trong mockup chỉ có Đóng + Việc tiếp.
-→ Khuyến nghị: giữ tự lưu, hỏi khi bấm "Việc tiếp ›" hoặc Ctrl + Enter lúc Kết quả có chữ mà việc chưa xong. Bấm ra chỗ khác thì chỉ lưu, không hỏi.
+**Đã chốt 20/12 (N294, "28 29 ok nhé"):**
+- [XM-1], câu 28: hỏi "Hoàn thành luôn?" khi bấm Việc tiếp hoặc Đóng, chỉ khi Kết quả vừa gõ; rời ô chỉ lưu. Cách làm ở mục 5.
+- [XM-2], câu 29: bỏ ô "Ngày gọi" ở cả việc một HV và nhiều HV, lấy ngày bấm Hoàn thành. Cách làm ở mục 5.
 
-**[XM-2] Ô "Ngày gọi" ở việc TVV báo PH về chuyển lớp, tình hình, HV do TVV phụ trách:** khuôn không có ô này, các việc báo PH khác cũng không có (lấy ngày bấm Hoàn thành).
-→ Khuyến nghị: bỏ ở việc một HV, gọi từ hôm trước thì ghi vào Kết quả. Giữ ở panel nhiều HV.
+**CHƯA chốt, câu 30** (PTA đang giải thích lại cho chủ SP; chưa trả lời thì không làm phần này):
 
 **[XM-3] Việc chưa có bản ghi giao (mục 2.3):** muốn có Theo dõi, Khẩn cấp, Mô tả, việc con thì phải thêm dữ liệu.
 → Khuyến nghị: PR-C chỉ đồng bộ chân, phần còn lại để PR riêng.
@@ -262,6 +279,7 @@ Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Khô
 - Chữ Mô tả việc chính của vi phạm lưu vào Mô tả lần xử lý ở hồ sơ (mục 3.1).
 - Việc con tay giao cho BPXL: không Mô tả việc chính, không Case, như việc BPXL tự giao. Giao cho GV bộ môn: đọc Mô tả việc chính, không Case (N293 ② chỉ kể GĐCN / CX / TVV).
 - Các dòng mặc định đề xuất ở mục 3.2.
+- Ba chỗ N294 chưa nói rõ: ✕ làm như "Đóng"; panel nhiều HV không hỏi "Hoàn thành luôn?"; bỏ luôn ô "Ngày" ở form TVV của bảng Phối hợp (mục 5).
 
 ## 12. Ngoài phạm vi
 - **Đợt vi phạm mới mở ra có sẵn Mô tả đợt trước** (lỗi có sẵn; PTA 20/12: để PR sau, ghi ở Việc để sau). Dựng lại: GVCN gõ Mô tả ở việc Xử lý → khép đợt (Đã thực hiện hoặc "Chỉ ghi nhận") → ghi một vi phạm mới cần xử lý cho HV đó → mở việc Xử lý: ô Mô tả đã có chữ cũ. Nguyên nhân: `viec_mo_ta('xu_ly', student_id)` là một dòng cho cả HV, khép đợt không dọn. Hướng sửa: lúc khép đợt, chuyển chữ sang `discipline_measures.note` của lần vừa sinh rồi mới dọn dòng; Hoàn tác trả lại dòng. Không dọn thẳng, vì việc TVV của lần cũ đang đọc chính dòng này. Đợt khép không sinh lần xử lý thì chữ chỉ còn trong lịch sử. PR-C chỉ hết phần chữ sửa ở việc đã xong.
