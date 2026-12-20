@@ -61,7 +61,7 @@ export function dongMacDinh(v: NguonDong): string | null {
     case 'tra_lai': return r.measure_id ? 'Sửa lần xử lý bị trả lại, gửi lại TVV.' : 'Sửa vi phạm bị trả lại, gửi lại TVV.';
     case 'nhan_tin': return cauNhanTin(v.id, r);
     case 'ban_giao': { const d = lopDichCua(v.id); return `Bàn giao HV lớp ${v.tenEm} cho GVCN lớp ${d || 'mới'}.`; }
-    case 'ban_giao_mon': { const d = lopDichCua(r.class_id); return `${v.tieuDe.split(' · ')[0]} lớp ${v.tenEm} cho GV lớp ${d || 'mới'}.`; }
+    case 'ban_giao_mon': { const d = lopDichCua(r.class_id); return `Bàn giao phần môn lớp ${v.tenEm} cho GV lớp ${d || 'mới'}.`; }
     case 'ban_giao_gv': {
       const ai = (db().prepare(`SELECT group_concat(full_name, ', ') AS t FROM (SELECT DISTINCT u.full_name FROM ban_giao_gv_mon m JOIN users u ON u.id = m.nguoi_moi WHERE m.ban_giao_id = ? AND m.trang_thai != 'huy' ORDER BY u.full_name)`).get(v.id) as any)?.t;
       return `Bàn giao lớp ${v.tenEm} cho ${ai || 'GV mới'}.`;
