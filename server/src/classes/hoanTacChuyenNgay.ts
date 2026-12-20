@@ -29,6 +29,18 @@ const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
 /** Dòng (người theo dõi, lịch sử giao) của MỌI loại việc theo em — một tham số JSON (`?1`) cho mọi nhánh. */
 const theoViec = () => VIEC_THEO_EM.map((x) => `(loai = '${x.loai}' AND ref_id IN (SELECT v.id FROM ${x.bang} v WHERE ${x.sid} IN (SELECT value FROM json_each(?1))))`).join(' OR ');
+/* Hàm, không tính sẵn lúc nạp: tệp này và `giaoViec.ts` nạp vòng nhau. */
+const viecChuaChup = () => VIEC_THEO_EM.filter((x) => !['bao_ph', 'phoi_hop', 'meeting'].includes(x.loai));
+const dangGiao = (x: (typeof VIEC_THEO_EM)[number]) => `SELECT v.id FROM ${x.bang} v WHERE v.phu_trach_id IS NOT NULL AND ${x.sid} IN (SELECT value FROM json_each(?1))`;
+/**
+ * N287 ③: người được giao ở MỌI loại việc theo HV bị gỡ khi sang chi nhánh mình không có vai (`donGiaoHetHieuLuc`) — các bảng `dongDaoChuyenNgay` chưa chụp sẵn.
+ * Một câu hỏi trước loại nào đang giao, chỉ chụp loại đó (thường không có loại nào).
+ */
+function dongDaoViecGiao(sids: readonly number[]): DongDao[] {
+  const json = JSON.stringify(sids), ds = viecChuaChup();
+  const co = new Set((db().prepare(ds.map((x) => `SELECT '${x.loai}' AS loai WHERE EXISTS (${dangGiao(x)})`).join(' UNION ALL ')).all(json) as { loai: string }[]).map((r) => r.loai));
+  return ds.filter((x) => co.has(x.loai)).map((x) => ({ bang: x.bang, dk: `id IN (${dangGiao(x)})`, args: [json], k: 'sua' }));
+}
 
 /**
  * Bảng cha trước bảng con (đảo xoá dòng thêm theo thứ tự ngược — con trước cha). `lopIds` = lớp nguồn + lớp đích (lớp thường hết em thì tự kết thúc).
@@ -68,9 +80,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     /* PR-84: + họp; đổi chi nhánh thì Head / CX chi nhánh cũ rời, chi nhánh mới vào — trả cả dòng đã gỡ. Kèm dòng lịch sử "đổi người phụ trách" của lần chuyển. */
     { bang: 'viec_theo_doi', dk: theoViec(), args: [JSON.stringify(sids)], k: 'ca' },
     { bang: 'viec_giao_lan', dk: theoViec(), args: [JSON.stringify(sids)], k: 'them' },
-    /* N287 ③: người được giao ở MỌI loại việc theo HV bị gỡ khi sang chi nhánh mình không có vai (`donGiaoHetHieuLuc`) — các bảng chưa chụp ở trên. */
-    ...VIEC_THEO_EM.filter((x) => !['bao_ph', 'phoi_hop', 'meeting'].includes(x.loai)).map((x): DongDao => ({ bang: x.bang,
-      dk: `id IN (SELECT v.id FROM ${x.bang} v WHERE v.phu_trach_id IS NOT NULL AND ${x.sid} ${em})`, args: sids, k: 'sua' })),
+    ...dongDaoViecGiao(sids),
     /* LPB-0 (N73): việc BPXL Nhận thông tin của lớp (nguồn / đích) + dòng em của các lệnh + người theo dõi — sinh / đổi theo lệnh, Hoàn tác trả như trước. */
     { bang: 'viec_nhan_tin', dk: `class_id ${lop}`, args: [...lopIds], k: 'ca' },
     { bang: 'viec_nhan_tin_dong', dk: `lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})`, args: sids, k: 'ca' },
