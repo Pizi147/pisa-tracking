@@ -30,13 +30,13 @@ import { BAC_CO_MEETING, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LE
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, donViec, duongTinViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
-import { giuChinhSos } from './sosCha.ts';
+import { giuChinhSos, goTinTuXongSos } from './sosCha.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -483,7 +483,7 @@ export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
 /** Đọc panel CHỈ XEM (ngoài người ghi được): xem được HV (BPXL không tính) · người theo dõi đúng việc — `xemViecBaoPh` và lô (`/y-thuc/bao-ph-lo`) cùng một luật. */
 export const chiXemBaoPh = (p: Principal, v: { student_id: number; em_branch?: number | null }, id: number): boolean =>
-  can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) || laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null);
+  can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) || (laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null) && !kinVeCon(p, 'bao_ph', id));
 function requireGhi(p: Principal, v: any): void {
   if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
@@ -645,13 +645,14 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
   tx(() => {
     if (!db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');
     nguonTheoViecTvv(p, v, 'mo');   // BAOPH-0: dòng nguồn (Trao đổi gia đình / kết quả Test) mở theo — như ghi "Chưa liên hệ được" trước CV-M2
+    dongBoViecChinh({ baoPh: [id], boi: p.userId });   // N295 ㉑: việc chính giữ xong, tin Xong chưa đọc gỡ
+    goTinTuXongSos({ phoiHop: [v.phoi_hop_id] });
     if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     /* N279 ④: kết quả vừa rút lại → tin "Có kết quả" CHƯA đọc của nó gỡ (xong lại gửi một tin mới, không thành hai). Tin gộp nhiều việc mang id việc đầu. */
     db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))').run(`bao-ph-vp:${id}`, `gv:bao_ph:${id}:ket_qua:`, `gv:bao_ph:${id}:ket_qua;`);
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
-    dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
   });
   return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
@@ -750,7 +751,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
 
 /** N287: người ngoài phạm vi HV (được giao / theo dõi một việc) chỉ thấy nội dung của việc mình giữ / theo dõi, không thấy việc Trao đổi với PH khác của em. */
 const TD_BAO_PH = `EXISTS (SELECT 1 FROM viec_theo_doi td WHERE td.loai = 'bao_ph' AND td.ref_id = x.id AND td.user_id = ?) AS toi_td`;
-const thayNoiDung = (p: Principal, r: any) => !!r.toi_td || r.phu_trach_id === p.userId || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id });
+const thayNoiDung = (p: Principal, r: any) => r.phu_trach_id === p.userId || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) || (!!r.toi_td && !kinVeCon(p, 'bao_ph', r.id));
 /**
  * N223: nội dung của việc Trao đổi với PH từng em — MỘT câu cho mọi em (`CAU_VIEC`, mọi hàng đang mở) + mô tả máy điền từng nội dung (vi phạm / nguồn TVV đọc như panel lẻ).
  * Em một nội dung → không có (panel lẻ như cũ, không thẻ); `giuMot` (panel lô ⑥c): em một nội dung vẫn trả — mô tả của em lấy ở đây.
@@ -846,6 +847,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   }
   tx(() => {
     /* N279 ④: một lần bấm báo nhiều nội dung của một HV = MỘT sự việc → gom tin, gửi sau vòng lặp: mỗi người một tin mỗi HV, kể đủ nội dung. */
+    const moLaiSos: (number | null)[] = [];
     const tinXong: (TinTheoDoi & { ve: string; ten: string })[] = [], tinGvcn = new Map<string, { tin: TinMoi; nhan: string[] }>(), tinGui = new Map<string, TinMoi>();
     for (const id of ids) {
       const x = loadViec(id);
@@ -863,6 +865,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       const lanId = Number(db().prepare('INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc, khoa) VALUES (?,?,?,?,?,?,?)')
         .run(id, ketQua, ngay, ghiChu, p.userId, nowIso(), khoa ? `${khoa}:${id}` : null).lastInsertRowid);
       const sau = ketQua === 'da_bao' ? 'xong' : 'mo';
+      if (sau === 'mo' && x.trang_thai !== 'mo') moLaiSos.push(x.phoi_hop_id);
       /* 2.7 (chủ SP 13/11): GVCN lớp em nhận MỘT tin khi TVV báo PH vi phạm xong (khối dưới) — GV-1 (N58): người được giao + người theo dõi khác nhận tin
          "Có kết quả" cùng lúc (GVCN không nhận lần hai — một nguồn). Chưa liên hệ được: không tin. */
       const gvcnVp = sau === 'xong' && x.tinh_hinh_id == null && x.phoi_hop_id == null && x.lenh_chuyen_id == null ? gvcnCuaEm(x.student_id, homNay).gvcn : null;
@@ -900,6 +903,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     baoTheoDoiLo('bao_ph', tinXong, p.userId, (ds) => `Trao đổi với PH · ${gopVe((ds as typeof tinXong).map((d) => d.ve))} · ${(ds as typeof tinXong)[0].ten}`.slice(0, 200));
     notifyLo([...[...tinGvcn.values()].map((x) => x.tin), ...tinGui.values()]);
     dongBoViecChinh({ baoPh: ids , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính Chuyển lớp tự xong
+    if (moLaiSos.length) goTinTuXongSos({ phoiHop: moLaiSos });
   });
   return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
 }

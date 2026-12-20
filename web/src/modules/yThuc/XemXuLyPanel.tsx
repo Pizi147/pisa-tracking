@@ -16,7 +16,8 @@ import { DongViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { GopViPham } from './GopViPham.tsx';
-import { BaoDoiViec } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
 
 /**
  * XEM MỘT LẦN XỬ LÝ — `GET /y-thuc/xu-ly/:id`. Lần xử lý đã xong, đề xuất đang chờ / đã duyệt / bị từ chối (lý do từ chối nằm ở thẻ — Q13). Tệp/liên kết vẫn
@@ -53,6 +54,9 @@ export function XemXuLyPanel({ measureId, onClose, onDone, goiGop }: {
   const { session } = useSession();
   /* PR-48 ④: thu hồi mở lại việc Xử lý của em — dòng danh sách đang giữ "✓ xong" (T8: danh sách chưa tải lại khi panel mở) hiện lại như việc mở. */
   const baoDoi = useContext(BaoDoiViec);
+  /* N283: lần còn chờ Head duyệt LÀ việc Xử lý của em — có Tuyến + Việc con như mọi việc. Gắn theo em (`xu_ly`), rút đề xuất thì việc con vẫn còn chỗ. */
+  const dangDi = d?.status === 'cho_duyet' || d?.status === 'da_duyet';
+  const gv = useGiaoViec('xu_ly', dangDi ? d!.studentId : null);
   if (measureId === null) return null;
   const the = d?.the;
   /* SUA-NO-RA (LUAT-5-c): người gửi đã rời lớp (máy chủ: hết quyền sửa lần xử lý) → không còn Sửa / Rút; QL xử lý thẻ. */
@@ -250,6 +254,12 @@ export function XemXuLyPanel({ measureId, onClose, onDone, goiGop }: {
             <Khoi tieuDe={t('Tệp hoặc liên kết')}>
               <BangChung ownerType="discipline_measure" ownerId={d.id} canEdit={d.canManage} tieuDe="" />
             </Khoi>
+            {dangDi && gv.g && (
+              <div className="flex flex-col gap-4 pt-4">
+                <TuyenViec g={gv.g} tuyen={d.tuyen ?? null} dang={(b) => b.khoa === 'xu_ly'} />
+                <MucViecCon g={gv.g} onDoi={() => { gv.reload(); reload(); }} coTuyen={!!d.tuyen} />
+              </div>
+            )}
           </>
         )}
       </KhungPanel>

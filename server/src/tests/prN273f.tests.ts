@@ -46,11 +46,26 @@ export async function runPrN273fTests(t: { check: any; assert: any; conn: any; P
     assert(dem(P.mbManager.userId, `gv:van_hanh:${id}:xong:%`) === 1, 'người giao nhận Xong');
   }));
 
-  check('N273 c3 · bước con xong → người giữ việc chính nhận tin', thu(() => {
+  check('N273 c3 · bước con xong → người giữ việc chính nhận MỘT tin: còn việc con mở / luồng riêng chưa xong → tin việc con; việc con cuối (N295 ㉑) → tin Xong việc chính', thu(() => {
     xoaNho(); const id = mt.createMgmtTask(P.mbManager, { title: 'Việc chính c3', group: 'teacher', assigneeUserId: P.coreTeacher.userId, due: addDays(TODAY, 5) }).id as number;
     xoaNho(); const con = mt.createMgmtTask(P.mbManager, { title: 'Con c3', parentTaskId: id, assigneeUserId: P.w1Teacher.userId, due: addDays(TODAY, 4) }).id as number;
-    xoaNho(); mt.updateMgmtTask(P.w1Teacher, con, { progress: 'done', on: TODAY });
-    assert(dem(P.coreTeacher.userId, `gv:van_hanh:${con}:xong:%`) === 1, 'người giữ việc chính nhận "đã xong" của bước con');
+    const taoCon = (cha: number) => { xoaNho(); return mt.createMgmtTask(P.mbManager, { title: 'Con c3', parentTaskId: cha, assigneeUserId: P.w1Teacher.userId, due: addDays(TODAY, 4) }).id as number; };
+    const xong = (c: number) => { xoaNho(); mt.updateMgmtTask(P.w1Teacher, c, { progress: 'done', on: TODAY }); };
+    const G = P.coreTeacher.userId, cuoi = taoCon(id);
+    xong(con);
+    assert(dem(G, `gv:van_hanh:${con}:xong:%`) === 1 && dem(G, `gv:van_hanh:${id}:xong:%`) === 0, 'còn việc con mở: một tin "đã xong" của việc con, chưa tin việc chính');
+    xong(cuoi);
+    assert(dem(G, `gv:van_hanh:${id}:xong:%`) === 1 && dem(G, `gv:van_hanh:${cuoi}:xong:%`) === 0, 'việc con cuối: chỉ tin Xong việc chính');
+    /* Việc chính Chuyển lớp: việc con giao tay cuối xong mà bước của luồng (báo PH, bàn giao…) còn mở → việc chính chưa xong, vẫn báo việc con. */
+    const cl = (conn.prepare(`SELECT id FROM tasks t WHERE tuyen_loai = 'chuyen_lop' AND progress NOT IN ('done', 'stopped') AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = t.id) ORDER BY id`).all() as any[]).map((r) => r.id as number);
+    const chua = cl.find((c) => {
+      conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(G, c);
+      const x = taoCon(c); xong(x);
+      if (one('SELECT progress p FROM tasks WHERE id = ?', c).p === 'done') return false;
+      assert(dem(G, `gv:van_hanh:${x}:xong:%`) === 1 && dem(G, `gv:van_hanh:${c}:xong:%`) === 0, 'luồng riêng chưa xong: vẫn tin của việc con');
+      return true;
+    });
+    assert(chua, 'dựng: không có việc chính Chuyển lớp còn bước mở');
   }));
 
   /* Lượt SOS đang chạy (việc chính chưa xong) — dữ liệu nền. */

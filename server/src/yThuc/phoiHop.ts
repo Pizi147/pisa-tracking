@@ -24,7 +24,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { giuChinhSos, khepLuotCu } from './sosCha.ts';
+import { giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -1330,6 +1330,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
     });
     dongBoViecTvv(id, r.status);   // Hoàn tác / Đưa lại / Khôi phục — việc TVV theo trạng thái mới
     boNguoiLucXong(`phoi-hop-giao-xong:${id}`);   // XM-2
+    goTinTuXongSos({ phoiHop: [id] });   // N295 ㉑
   });
   return viewOf(id, p);
 }

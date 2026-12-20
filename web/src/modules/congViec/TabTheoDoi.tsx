@@ -42,7 +42,8 @@ type DongTuyen = { loai: 'vi_pham' | 'phoi_hop' | 'tinh_hinh' | 'cap_bac' | 'chu
 export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
   phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null;
   /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true; /** N279 ⑥: việc của tôi đang chờ GVCN sửa. */ giuCho?: true;
-  /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem };
+  /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem;
+  /** Có mặt chỉ vì việc con: mở khối chỉ đọc qua tuyến này (`loại:khoá`). */ xem?: string };
 type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[] };
 export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
 /* LPB-3: việc có khung (LPB-1) theo dõi được → nhóm dùng dấu Vận hành. */
@@ -252,6 +253,10 @@ function MoChinhTheoDoi({ nhan, onDong, children }: { nhan: string; onDong: () =
 function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.tuyen?.loai === 'phoi_hop' && !d.tuyen.khoaLo) return <PanelSosTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
   if (d.tuyen) return <PanelTuyenTheoDoi key={khoaTd(d)} x={d.tuyen} onDong={onDong} />;
+  if (d.xem) {
+    const it = { key: `xem_viec:${d.xem}|${d.loai}:${d.refId}`, group: 'xem_viec', viecId: d.refId, tieuDe: d.tieuDe, studentId: d.studentId, studentName: d.studentName, classId: null, classCode: d.classCode } as unknown as WorkItem;
+    return <PanelViec key={it.key} it={it} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
+  }
   if (d.loai === 'van_hanh') return <PanelVanHanhTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
   /* PR Theo dõi việc: panel của chính việc (Nhập điểm · Viết Báo cáo PH · Case) — ô Theo dõi + Nhật ký ở khối đầu; ghi được hay không theo quyền máy chủ. */
   if (d.loai === 'cham' && d.viec) return <PanelViec key={khoaTd(d)} it={d.viec} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
@@ -363,7 +368,7 @@ function PanelSosTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
 function PanelVanHanhTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   const [wKhoi, setWKhoi] = useState<WorkItem | null>(null);
   const toast = useToast();
-  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setWKhoi, (chu) => toast.push('error', chu));
+  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, (n) => setWKhoi(n.key === `mgmt:${d.refId}` ? null : n), (chu) => toast.push('error', chu));
   /* N212: khung báo Tuyến của nó (ref, không render lại) → panel bước mở từ đây hiện Tuyến CỦA KHUNG NÀY (Nhận thông tin chung nhiều lô). 0 request. */
   const khung = useRef<TuyenCha | null>(null);
   if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: d.tieuDe, khoa: `mgmt:${d.refId}`, cha: true, onClick: () => setWKhoi(null) }}>

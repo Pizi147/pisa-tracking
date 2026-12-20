@@ -195,7 +195,7 @@ export async function runPrN222BatBienTests(t: any) {
   /* ---- A4 ---- */
   check('N222-K A4 · sinh việc chạy hai lần không thêm mục, khoá, tin', () => {
     const sinh = () => {
-      xoaNho(); lenh.quetLenhDenHan(NGAY); pcGv.quetDoiDenHan(NGAY); tuyen.quetViecChinh(); xl.quetYThucHetHan(conn, NGAY); qh.baoQuaHanToanHt(NGAY); xoaNho();
+      xoaNho(); lenh.quetLenhDenHan(NGAY); pcGv.quetDoiDenHan(NGAY); xl.quetYThucHetHan(conn, NGAY); qh.baoQuaHanToanHt(NGAY); xoaNho();
       return { viec: quet().flatMap((v) => v.items.map((x) => `${v.p.userId}|${x.key}`)).sort(), tin: get('SELECT COUNT(*) AS n FROM notifications').n };
     };
     const a = sinh(), b = sinh();

@@ -1,3 +1,6 @@
+/** PR-79: bước việc con giao tay — đủ vẽ khi người xem không mở được việc (403, N220) + việc chính để quay lại. */
+export type XemCon = { ten: string | null; pt: string | null; han: string | null; cha: { id: number; ten: string } | null };
+
 /** Nhóm + khoá dòng việc (cùng khoá máy chủ `mywork` / `giaoViec`) của bước có panel việc Ý thức. */
 const NHOM: Record<string, (v: { id: number; mon?: string }, em: number) => [string, string]> = {
   xu_ly: (_v, em) => ['yt_xu_ly', `yt_xu_ly:${em}`],
@@ -21,13 +24,13 @@ const NHOM: Record<string, (v: { id: number; mon?: string }, em: number) => [str
  * Quyền vẫn do máy chủ (panel đọc `/giao-viec/:loai/:id` của chính nó). Loại khác → null (nơi gọi giữ đường cũ).
  */
 /** `W` = `WorkItem` của web (kiểu ở tệp .tsx — tệp này giữ thuần .ts để phép kiểm máy chủ nạp được). */
-export function viecCuaBuoc<W>(v: { loai: string; id: number; mon?: string; lenh?: number; han?: string | null; ten?: string | null; cung?: number[] }, o: { em: { id: number; ten: string } | null; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
+export function viecCuaBuoc<W>(v: { loai: string; id: number; mon?: string; lenh?: number; han?: string | null; ten?: string | null; cung?: number[]; xemCon?: XemCon | null }, o: { em: { id: number; ten: string } | null; lop: { id: number | null; code: string | null }; cauHoi?: string | null }): W | null {
   const f = NHOM[v.loai];
   /* T4: tuyến không theo em (Đổi GV — `em` null) vẫn dựng được dòng việc; chỉ Xử lý vi phạm khoá theo em. */
   if (!f || (!o.em && v.loai === 'xu_ly')) return null;
   const [group, key] = f(v, o.em?.id ?? 0);
   return { key, group, viecId: v.loai === 'xu_ly' ? null : v.id, studentId: o.em?.id ?? null, studentName: o.em?.ten ?? '', classId: v.loai === 'ban_giao' || v.loai === 'ban_giao_mon' ? v.id : o.lop.id, classCode: o.lop.code,
-    ...(v.lenh ? { lenhId: v.lenh } : {}),
+    ...(v.lenh ? { lenhId: v.lenh } : {}), ...(v.xemCon ? { xemCon: v.xemCon } : {}),
     /* PR-28 [XM-A7]: bước Trao đổi với PH của tuyến LÔ gộp nhiều việc (`cung`) → mở CẢ LÔ (panel lô đọc tên HV theo id, một GET). */
     ...(v.loai === 'bao_ph' && (v.cung?.length ?? 0) > 1 ? { con: v.cung!.map((id) => ({ key: `bao-ph:${id}`, group: 'bao_ph_yt', viecId: id, studentId: null, studentName: '', due: null })) } : {}),
     tieuDe: v.ten ?? '', due: v.han ?? null, reason: o.cauHoi ?? null, mine: false, ownerId: null, urgency: 'normal' } as unknown as W;
@@ -38,7 +41,7 @@ export function viecCuaBuoc<W>(v: { loai: string; id: number; mon?: string; lenh
  * Nhiều bước cùng lúc, không bước đang ở (đã kết thúc), bước không có việc / không quyền xem → null (giữ khối Tuyến).
  */
 export function buocDaiDien<B extends { trangThai: string; viec?: { loai: string; id: number; xem?: string } | null; khongQuyen?: boolean }>(buoc: readonly B[]): B | null {
-  const dang = buoc.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
+  const dang = buoc.filter((b) => b.viec?.loai !== 'mgmt' && (b.trangThai === 'dang' || b.trangThai === 'tam_dung'));   // PR-79: việc con giao tay không phải bước đang ở
   return dang.length === 1 && moDuocBuoc(dang[0]) ? dang[0] : null;
 }
 

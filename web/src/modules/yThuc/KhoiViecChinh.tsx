@@ -14,7 +14,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
  * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con), Hoàn thành bất cứ lúc nào (việc con còn mở giữ nguyên — N86) + Hoàn tác.
  * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô ngày `ONgay`, nút nhỏ) — overhaul v30 vẽ lại.
  */
-export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
+export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuyến — cùng số với "Xong a/b". */ conMo: number }) {
   const ngayHan = useNgayHan();
   const [cha, setCha] = useState(goc);
   useEffect(() => setCha(goc), [goc]);
@@ -33,7 +33,8 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       return true;
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
   };
-  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: cha.conMo });
+  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: conMo });
+  const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
     <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
@@ -45,8 +46,8 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
             onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
             : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: ngayHan(cha.han) })}</span> : null}
           {cha.coTheSua && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang}
-            onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Xong')); })}>
-            {cha.trangThai === 'xong' ? t('Hoàn tác') : t('Hoàn thành')}</button>}
+            onClick={() => void goi('hoan-thanh', daXong ? { hoanTac: true } : {}).then((ok) => { if (ok && !daXong) toast.push('ok', t('Xong')); })}>
+            {daXong ? t('Hoàn tác') : t('Hoàn thành')}</button>}
         </span>
       </div>
       {sua ? (
@@ -61,7 +62,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       ) : cha.coTheSua ? (   /* chủ SP 09/12 trưa: Mô tả sửa được cả khi đã xong; hạn vẫn khoá */
         <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
           onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</button>
-      ) : <div className="m-0 whitespace-pre-line break-words text-sm">{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</div>}
+      ) : cha.moTa && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={cha.moTa} /></div>}
       {!sua && <HangAnh o={anh} coTheGo={goAnh} />}
     </section>
   );

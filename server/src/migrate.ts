@@ -195,6 +195,7 @@ import { migratePrN244 } from './migrate/prN244.ts';
 import { migratePrN227 } from './migrate/prN227.ts';
 import { migratePrN278z } from './migrate/prN278z.ts';
 import { migratePrN282 } from './migrate/prN282.ts';
+import { migratePrN283 } from './migrate/prN283.ts';
 import { migratePrGiamDoc0611h } from './migrate/prGiamDoc0611h.ts';
 import { migratePrNgayXong0711 } from './migrate/prNgayXong0711.ts';
 import { migratePrNghiaVu } from './migrate/prNghiaVu.ts';
@@ -673,6 +674,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* TUYEN-0 (N72 ①): bảng tuyen_bo_theo_doi + chỉ mục người làm bước (chỉ thêm, chạy lặp được). */
   buoc(() => migratePrTuyen0(conn, applied));
   /* N282 (chủ SP 19/12): meeting_phan thêm xu_ly_id + student_id, phoi_hop_id trống được — phần Meeting của lần xử lý vi phạm (dựng lại bảng; đã có cột → không làm gì). Trước VAI-0: `chotNguoiLuatMeeting` đọc `student_id`; sau `themCotPrVaiMoi` (cột nguoi_luat). */
+  buoc(() => migratePrN283(conn, applied));   // trước prN282 (trigger cũ trỏ view bị gỡ ở đó)
   buoc(() => migratePrN282(conn, applied));
   /* VAI-0 (N74–N77): vai GĐCN + Lead TVV, bảng lop_xep_lich, meeting_phan.nguoi_luat + chốt một người cho phần Meeting đang mở. */
   buoc(() => migratePrVaiMoi(conn, applied));

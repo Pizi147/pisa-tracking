@@ -77,10 +77,10 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   /* PR-84: quyết định không còn "không bàn giao" (huỷ, Hoàn tác, bật lại) → gỡ tin đã gửi. */
   db().prepare(`DELETE FROM notifications WHERE dedup_key IN (SELECT 'cl-khong-bg:' || value FROM json_each(?))`).run(J(ls.filter((l) => trangLenh(l, homNay) !== 'tat').map((l) => l.id)));
   if (o.khung !== false) viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]);
-  /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong / mở lại). Một câu. */
+  /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
       AND o.trang_thai != 'huy' WHERE l.id IN (${DS_JSON})`).all(J(ls.map((l) => l.id))) as { id: number }[]).map((r) => r.id);
-  if (cu.length) dongBoViecChinh({ lenh: cu, boi, hoanTac: o.hoanTac });
+  if (cu.length) dongBoViecChinh({ lenh: cu, boi, hoanTac: o.hoanTac, dungLai: true });
 }
 
 /** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái (câu: `viecChinhLenh`). */

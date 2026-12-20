@@ -1853,7 +1853,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const chu = c.phuTrachId ?? goc ?? (tatCa ? gvcnLop().get(c.classId) ?? headCua(cnLop(c.classId)) ?? p.userId : lopToiNay.has(c.classId) ? p.userId : null);   // rà PTA (8): CÙNG người giữ với việc con (`chuNay`)
     if (!chu || (!tatCa && chu !== p.userId)) continue;
     const con = (conTheoLuot.get(c.attemptId) ?? []).sort((a, b) => nangU(a.urgency) - nangU(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
-    if (!con.length && c.phuTrachId == null) continue;   // N206 Q3 (gồm rà PTA (5), N83: việc con còn mở đều của GVCN cũ → GVCN mới không có dòng) · N273 c19: Head đã giao → vẫn là việc của người đó
+    if (!con.length && c.phuTrachId == null && !c.moTay) continue;   // N206 Q3 (gồm rà PTA (5), N83: việc con còn mở đều của GVCN cũ → GVCN mới không có dòng) · N273 c19: Head đã giao → vẫn là việc của người đó · N295 ⑳: tự mở lại → về danh sách
     conTheoLuot.delete(c.attemptId);
     /* `items` giữ PHẲNG (bất biến GOP-2: dòng phủ đúng mọi việc) — việc con mang `chaSos` = lượt (không gộp lớp × việc), `dungDong` lồng vào việc chính. */
     for (const x of con) items.push({ ...x, chaSos: c.attemptId });
@@ -1864,12 +1864,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       studentId: c.studentId, studentName: c.ten, classId: c.classId, classCode: lopDayDu().get(c.classId)?.code ?? null,
       attemptId: c.attemptId, attemptNo: c.attemptNo, caseId: null, level: null, contextLabel: [`MT${c.attemptNo}`, c.tuanThi ? tuanLich(c.tuanThi, today) : null].filter(Boolean).join(' · '), count: 1,
       /* YT-3 (mockup v30 b4): nhãn S{n} cạnh tên + "xong / tổng việc con" (web dịch). */ ...(c.sos ? { sos: c.sos } : {}), conTong: c.conTong, conXong: c.conTong - c.conMo, emIds: [c.studentId], emTen: [c.ten],
-      reason: 'Việc con đang chạy',
+      reason: c.conMo ? 'Việc con đang chạy' : 'Mọi việc con đã xong',
       tieuDe: `SOS · ${c.ten}`, actionLabel: 'Mở',
       href: duongHoSoHocVien(c.studentId, { tab: 'y-thuc', sub: 'phoi-hop' }),
       ...(c.phuTrachId === p.userId ? { giaoToi: true as const } : {}),
       ownerId: chu ?? null, owner: null, mine: chu === p.userId, due: c.han,   // rà PTA (6): hạn của CHÍNH việc chính — cờ Khẩn (`viec_khan_dong` lưu kèm hạn) không mất khi một việc con xong
-      statusLabel: 'Việc con đang chạy',
+      statusLabel: c.conMo ? 'Việc con đang chạy' : 'Mọi việc con đã xong',
     });
   }
   /* K2-08: "xong / tổng" của dòng SOS = bước của tuyến (cùng `demBuocSos` với khối Tuyến) — một lô, chỉ khi có dòng. */

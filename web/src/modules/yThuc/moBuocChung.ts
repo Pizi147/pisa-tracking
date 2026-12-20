@@ -1,6 +1,6 @@
 import { api } from '../../lib/api.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { viecCuaBuoc } from './viecCuaBuoc.ts';
+import { viecCuaBuoc, type XemCon } from './viecCuaBuoc.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** HV của tuyến (máy chủ `Tuyen.em`) — đủ để dựng dòng việc tối thiểu cho panel. */
@@ -12,7 +12,7 @@ export type EmTuyen = { id: number; ten: string; lop: string | null };
  * 0 request khi vẽ; bấm = 0 request thêm (Meeting: MỘT GET khối việc để biết lượt Phối hợp + phần — panel Meeting đọc theo lượt).
  */
 /* T4: `em` null = tuyến không theo em (Đổi GV) — bước Bàn giao / Nhận thông tin vẫn mở được. */
-export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: number; xem?: string; han?: string | null; ten?: string | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
+export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: number; xem?: string; han?: string | null; ten?: string | null; khoa?: string | null; xemCon?: XemCon | null }, em: EmTuyen | null, mo: (w: WorkItem) => void,
   loi?: (chu: string) => void): (() => void) | null {
   /* N152: việc người khác, người xem chỉ thấy qua tuyến → panel CHỈ ĐỌC (`PanelXemViec`, khoá mang tuyến + việc — máy chủ kiểm việc thuộc tuyến). 0 request khi vẽ. */
   if (v.xem) {
@@ -44,6 +44,11 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
       mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, ...(g.meeting.xuLyId ? { xuLyId: g.meeting.xuLyId } : { phoiHopId: g.meeting.phoiHopId }), viecId: v.id, studentId: em?.id ?? null,
         studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
     }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
+  }
+  /* N283: việc chính là việc khung (Thi thật, Bước tiếp, Bàn giao…) — máy chủ dựng dòng theo khoá, một GET khi bấm. */
+  if (v.khoa) {
+    const k = v.khoa; let dang = false;
+    return () => { if (dang) return; dang = true; void api.get<WorkItem>(`/my-work/mo?khoa=${encodeURIComponent(k)}`).then(mo, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }
   const w = viecCuaBuoc<WorkItem>(v, { em, lop: { id: null, code: em?.lop ?? null } });
   return w ? () => mo(w) : null;

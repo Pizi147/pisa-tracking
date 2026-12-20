@@ -5301,16 +5301,15 @@ check('Một công việc có MỘT định danh: việc con không lên bảng 
   }
 });
 
-check('Việc con không chia thêm tầng ba (PR-47 ① tuyến hai tầng), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
+check('Thêm việc con ở một việc con: gắn vào việc chính, không có tầng ba (N283 · tuyến hai tầng), và tạm ngưng / dừng hẳn bắt buộc có lý do', () => {
   const board = mgmt.listMgmtTasks(P.admin, {});
   const parent = board.rows.find((r: any) => r.subTotal > 0)!;
   const sub = mgmt.mgmtTaskDetail(P.admin, parent.id).subtasks[0];
 
-  /* PR-47 ① (PTA 17/12, N137 · N212): tuyến hai tầng — việc con KHÔNG chia thêm việc cháu (thay CHA-CON "nhiều tầng"; việc cháu cũ vẫn mở được). */
-  assertThrows(
-    () => mgmt.createMgmtTask(P.admin, { title: 'Việc cháu', group: 'curriculum', assigneeUserId: parent.assigneeUserId, due: '2026-10-01', parentTaskId: sub.id }),
-    /không chia thêm/, 'Việc con còn chia thêm được việc cháu',
-  );
+  /* N283 (PTA 20/12, thay PR-47 ① "việc con không chia thêm"): việc mới gắn vào VIỆC CHÍNH — tuyến vẫn hai tầng (N137 · N212). */
+  const them = mgmt.createMgmtTask(P.admin, { title: 'Thêm ở việc con', group: 'curriculum', assigneeUserId: parent.assigneeUserId, due: '2026-10-01', parentTaskId: sub.id });
+  assert(them.parentTaskId === parent.id, `việc thêm ở việc con gắn vào ${them.parentTaskId}, không phải việc chính ${parent.id}`);
+  mgmt.xoaViec(P.admin, them.id);
 
   assertThrows(
     () => mgmt.updateMgmtTask(P.admin, parent.id, { progress: 'stopped', note: null }),
@@ -10489,6 +10488,9 @@ await runPrN278zTests({ check, assert, conn, P, TODAY, addDays, classId } as any
 /* PR-78 (N282): vi phạm có Meeting sinh Xếp lịch họp + Kết quả meeting · tuyến · Thu hồi / Hoàn tác · migrate. */
 const { runPrN282Tests } = bocTep('prN282', await import('./prN282.tests.ts'));
 await runPrN282Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-79 (N283, N284): việc con ở mọi việc, mọi trạng thái · việc con / việc chính độc lập · cờ khối đổi theo trạng thái · migrate trigger SOS. */
+const { runPrN283Tests } = bocTep('prN283', await import('./prN283.tests.ts'));
+await runPrN283Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

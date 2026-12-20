@@ -11,9 +11,10 @@ import { quyenBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCua } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
-import { docViecMo, type LoaiGiao } from './giaoViec.ts';
+import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
-import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen } from '../yThuc/tuyen.ts';
+import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
@@ -38,6 +39,13 @@ const lopCua = (em: number | null, lop: number | null): { id: number; code: stri
     ? `SELECT l.id, l.code FROM enrollments e JOIN classes l ON l.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`
     : 'SELECT id, code FROM classes WHERE id = ?').get(em ?? lop) as { id: number; code: string } | undefined ?? null);
 
+/** Việc chỉ thấy qua tuyến (N152) → dòng của panel CHỈ ĐỌC; cổng = `kiemViecQuaTuyen` (404 khi không xem được / việc không thuộc tuyến). */
+const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong => {
+  const qua = kiemViecQuaTuyen(p, t, loai, id);
+  return dongToiThieu(`xem_viec:${t.loai}:${t.khoa}|${loai}:${id}`, 'xem_viec', { viecId: id, studentId: qua.t.em?.id ?? null, studentName: qua.t.em?.ten ?? '',
+    classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
+};
+
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
@@ -50,6 +58,14 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
     const l = lopCua(em?.id ?? null, null);
     return dongToiThieu(khoa, 'phoi_hop_sos', { attemptId: Number(sos[1]), tieuDe: em ? `SOS · ${em.ten}` : 'SOS', studentId: em?.id ?? null, studentName: em?.ten ?? '',
       classId: l?.id ?? null, classCode: l?.code ?? em?.lop ?? null });
+  }
+  /* PR-79: địa chỉ theo bước đang xem → F5 ở bước chỉ đọc (`xem_viec:`) và lần xử lý đã khép (`yt-xong:`) mở lại đúng panel (khoá dựng ở web `moBuocChung`). */
+  const xem = /^xem_viec:([a-z_]+):(\w+)\|([a-z_]+):(\d+)$/.exec(khoa);
+  if (xem) return dongXemViec(p, docKhoaTuyen(xem[1], xem[2]), xem[3], Number(xem[4]));
+  const lan = /^yt-xong:\d+:lan(\d+)$/.exec(khoa);
+  if (lan) {
+    const v = xemXuLy(p, Number(lan[1])), l = lopCua(v.studentId, null);   // cùng cổng `GET /y-thuc/xu-ly/:id`
+    return dongToiThieu(`yt-xong:${v.studentId}:lan${v.id}`, 'yt_xu_ly', { lanXuLy: v.id, studentId: v.studentId, studentName: v.ten, classId: l?.id ?? null, classCode: l?.code ?? null, tieuDe: 'Xử lý vi phạm' });
   }
   /* PR-38c ([XM] PR-38b): Bàn giao môn `ban_giao_mon:{lớp}:{môn,…}` — cùng cổng `moBanGiaoMon` (đọc được bàn giao lớp nguồn); khung theo môn đầu
      (như web `khungCua`), chưa có dòng khung → id null, panel tạo khi mở. Một câu đọc khung + một câu lớp. */
@@ -99,12 +115,9 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   } catch (e: any) {
     /* N152: không đọc được việc (403) mà xem được tuyến chứa việc → panel CHỈ ĐỌC (`xem_viec:`, máy chủ kiểm lại khi panel đọc). Không qua tuyến → giữ lỗi gốc. */
     if (e?.status !== 403 || !LOAI_QUA_TUYEN.has(loai)) throw e;
-    const t = khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id);
+    const t = khoaTuyenCha(loai, id);   // PR-79: đợt Xử lý vi phạm đã khép → tuyến của lần xử lý mới nhất
     if (!t) throw e;
-    let qua: ReturnType<typeof kiemViecQuaTuyen>;
-    try { qua = kiemViecQuaTuyen(p, t, loai, id); } catch { throw e; }
-    return dongToiThieu(`xem_viec:${t.loai}:${t.khoa}|${loai}:${id}`, 'xem_viec', { viecId: id, studentId: qua.t.em?.id ?? null, studentName: qua.t.em?.ten ?? '',
-      classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
+    try { return dongXemViec(p, t, loai, id); } catch { throw e; }
   }
 }
 

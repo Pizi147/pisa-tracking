@@ -744,6 +744,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     /* OV-13b: Tổng quan GV mở việc tại chỗ (`PanelViec`) — cây panel việc chỉ gọi khi bấm một việc, không lúc mở trang. */
     '/attachments': 'PanelViec (OV-13b) — chỉ khi bấm việc',
     '/binh-luan/': 'N194: khối Bình luận trong panel việc — chỉ khi bấm mở việc',
+    '/my-work/mo': 'N283 (PR-79): Quay lại việc chính khi việc chính là việc khung (moBuocChung) — chỉ khi bấm',
     '/giao-viec/meeting/': 'KC-3 (N126 ①): bấm tên bước Meeting ở Tuyến — đọc khối việc để biết lượt Phối hợp (moBuocChung), chỉ khi bấm',
     '/tuyen/chuyen_lop_lo/': 'PanelViec (N238) — Tuyến lô của Bàn giao GVCN / GVBM đã xong, chỉ khi bấm việc',
     '/tuyen/phoi_hop/': 'BangPhoiHop (TUYEN-2) — khay một HV, chỉ khi bấm mở tuyến của HV',
