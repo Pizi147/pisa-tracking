@@ -217,6 +217,7 @@ export type XuLyView = {
   /** TEP-XU-LY (N116 ③): id tệp vi phạm trong đợt đã bỏ khỏi khối Tệp (`KhoiTepXuLy`). */
   tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm · LUAT-5: Thu hồi… (quyền do máy chủ tính). `lanSau` = tên lần sau (còn thì chưa thu hồi được); `bacVe` = bậc sau khi thu hồi. */
+  /** N304: lần của lộ trình cũ — chỉ đọc. */ chiXem?: true;
   coTheSua: boolean; coTheKhoiPhuc?: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null;
   /** N303: vi phạm chưa vào lần nào + nhắc nhở, cùng lộ trình; `dangCho` = đang ở "Vi phạm đang chờ". */ chuaXuLy: (ViPhamV4 & { dangCho?: true })[];
   /** N159 x4: đề xuất đổi bậc của lần này đang chờ Head — vi phạm, mô tả khoá tới khi Head quyết. */ thayThe: { id: number; nhan: string } | null;

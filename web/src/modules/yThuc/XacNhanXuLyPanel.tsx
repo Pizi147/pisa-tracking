@@ -670,7 +670,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       {/* N302 ①: hai nhóm chung MỘT khung, cùng cột. PR-F (mockup v44 F5): ghi nhận còn ở Vi phạm đang chờ → tích sẵn, bỏ tích được. */}
       {(dauKhoi ?? cho).length + ghiCho.length > 0 && (
         <DsViPham id={lf.oId('vi-pham')}>
-          {!dauKhoi && cho.length > 0 && <NhomViPham ten={t('Chờ quyết')} so={cho.length} cho />}
+          {!dauKhoi && cho.length > 0 && <NhomViPham ten={t('Chờ xử lý')} so={cho.length} cho />}
           {dauKhoi ? dauKhoi.map((v) => dongVp(v, true)) : cho.map((v) => dongVp(v))}
           {ghiCho.length > 0 && <NhomViPham ten={t('Đã ghi nhận, nhắc nhở')} so={ghiCho.length} />}
           {ghiCho.map((v) => dongVp(v, false, true))}

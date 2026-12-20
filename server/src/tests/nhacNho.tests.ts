@@ -338,6 +338,27 @@ export async function runNhacNhoTests(t: any) {
     }
     assert(/x\.status === 'done' \? x\.nguoi : dich\(x\.statusLabel\)/.test(readFileSync('web/src/modules/yThuc/StudentYThucSection.tsx', 'utf8')), 'Lịch sử chưa ghi trạng thái');
   }));
+  check('N304 · panel lần xử lý của lộ trình cũ (xong / chờ Head / đã duyệt / đã thu hồi) chỉ đọc với mọi vai; lộ trình đang học thì như thường', thu(() => {
+    const GHI = ['coTheSua', 'coTheKhoiPhuc', 'coTheThuHoi', 'canManage', 'thuHoiThang', 'daBaoPh'];
+    const ghiCon = (v: any) => [...GHI.filter((k) => v[k]), ...(v.chuaXuLy.length ? ['chuaXuLy'] : [])];
+    const ca: [string, number, number][] = [];
+    for (const tt of ['done', 'cho_duyet', 'da_duyet', 'thu_hoi'] as const) {
+      const e = emDuDong();
+      let m = e.lan;
+      if (tt === 'cho_duyet' || tt === 'da_duyet') m = one('SELECT doi_tuong_id id FROM yeu_cau_duyet WHERE id = ?', gui(e, [e.cho], gvcn)).id;
+      if (tt === 'da_duyet') conn.prepare("UPDATE discipline_measures SET status = 'da_duyet', quyet_luc = ? WHERE id = ?").run(D, m);
+      if (tt === 'thu_hoi') conn.prepare("UPDATE discipline_measures SET status = 'thu_hoi' WHERE id = ?").run(m);
+      xoaNho();
+      assert(!xu.xemXuLy(P.admin, m).chiXem && ghiCon(xu.xemXuLy(P.admin, m)).length > 0, `${tt}: lộ trình đang học — QT phải còn quyền ghi`);
+      moLoTrinh(e.sid); xoaNho(); ca.push([tt, m, e.tvv]);
+    }
+    for (const [tt, m, tvv] of ca) for (const p of [gvcn, P.mbManager, P.admin, loadPrincipal(tvv)]) {
+      xoaNho(); const v = xu.xemXuLy(p, m);
+      assert(v.chiXem === true && !ghiCon(v).length && v.viPham.length > 0, `${tt} · vai ${p.userId}: còn ${ghiCon(v)} (chiXem ${v.chiXem})`);
+    }
+    const web = readFileSync('web/src/modules/yThuc/XuLyDaXong.tsx', 'utf8');
+    assert(/const g = m\?\.chiXem \? null/.test(web) && /const con = m\?\.chiXem \? null/.test(web), 'panel lộ trình cũ còn khối việc / việc con của đợt đang học');
+  }));
   check('N304 · lộ trình không phải của HV đó → 404; người không xem được HV → 403; link chuông cũ tới vi phạm, lần xử lý cũ vẫn mở được', thu(() => {
     const e = emDuDong(), khac = emDuDong(); moLoTrinh(e.sid);
     const ma = (fn: () => void) => { try { fn(); return 200; } catch (x: any) { return x.status; } };

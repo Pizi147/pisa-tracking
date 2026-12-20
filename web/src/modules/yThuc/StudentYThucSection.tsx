@@ -246,8 +246,8 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     const b = x.baoPh;
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '' : undefined,
       viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
-      bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan),
-      daXuLy: <><span className="text-[color:var(--text)]">{x.status === 'done' ? x.nguoi : dich(x.statusLabel)}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>
+      bac: x.status === 'thu_hoi' || x.status === 'cho_duyet' ? null : tenBac(x.nhan),   // N304: lộ trình cũ — đề xuất chờ Head ở Lịch sử, như dòng đang chờ
+      daXuLy: <>{x.status === 'cho_duyet' && <BadgeDuKien nhan={x.nhan} />}<span className="text-[color:var(--text)]">{x.status === 'done' ? x.nguoi : dich(x.statusLabel)}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>
         {x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   });

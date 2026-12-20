@@ -77,8 +77,9 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     dong2: [lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
   const moiNhat = m ? m.status === 'done' && !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);
-  const g = choHead ? gv.g ?? null : moiNhat && gv.g && !gv.g.mo ? gv.g : null;
-  const con = g ? { g, taiLai: gv.reload } : gvLan.g ? { g: gvLan.g, taiLai: gvLan.reload } : null;
+  /* N304: lần của lộ trình cũ — không khối việc / việc con (thuộc đợt đang học), chỉ đọc. */
+  const g = m?.chiXem ? null : choHead ? gv.g ?? null : moiNhat && gv.g && !gv.g.mo ? gv.g : null;
+  const con = m?.chiXem ? null : g ? { g, taiLai: gv.reload } : gvLan.g ? { g: gvLan.g, taiLai: gvLan.reload } : null;
 
   const taiHet = () => { lamMoiYThuc(); invalidate('/yeu-cau'); onDone?.(); taiM(); gv.reload(); };
   /** Thu hồi (có lý do) / rút đề xuất — cùng hộp hỏi. */
@@ -183,7 +184,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
 
   return (<>
     <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}
-      chan={chanViec({ onDong: onClose, onTiep, xem: m && !m.canManage && m.status !== 'thu_hoi' ? chiXemAi(gv.g) : null })}>
+      chan={chanViec({ onDong: onClose, onTiep, xem: m?.chiXem ? t('Chỉ xem') : m && !m.canManage && m.status !== 'thu_hoi' ? chiXemAi(gv.g) : null })}>
       <div className="pt-4">
         {g ? <ThanViec gv={{ ...gv, g }} tuyen={m?.tuyen} dang={laBuocXuLy} onDaDoi={onDone} onDoi={m ? taiM : undefined} tenHv={ten} nhatKy={nk}
             anChu={choHead} oHt={choHead ? <span className="nut-ht tinh">{dich(m!.statusLabel)}</span> : undefined} rieng={<>{choHead && moTa}{khoiVp}</>} />

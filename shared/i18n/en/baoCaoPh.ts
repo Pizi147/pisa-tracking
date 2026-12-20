@@ -197,4 +197,5 @@ export const EN_BAO_CAO_PH = {
   'Đợt báo cáo này nằm ngoài chi nhánh bạn theo dõi.': 'This report period is outside the branches you follow.',
   'Đợt báo cáo không còn trong danh sách theo dõi': 'This report period is no longer being tracked',
   'Lớp không thuộc đợt báo cáo này': 'This class is not in this report period',
+  'Đợt này sửa hạn ở tab Báo cáo của lớp': 'Change this round’s deadline in the class Report tab',
 } satisfies Record<string, Dich>;

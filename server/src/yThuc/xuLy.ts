@@ -597,6 +597,8 @@ export type XuLyView = {
   nhatKyThuHoi: LuotThuHoi[];
   /** N159: mốc lần sửa gần nhất — gửi lại khi Sửa cả lần (`suaLanXuLy`); lệch → 409 "Lần xử lý vừa được sửa — mở lại". */
   capNhatLuc: string;
+  /** N304: lần của lộ trình cũ (mở từ Lịch sử lộ trình cũ) — chỉ đọc, mọi cờ ghi tắt. */
+  chiXem?: true;
   /** N159 x4: đề xuất đổi bậc đang chờ Head của lần này (lưu lần này lần nữa = rút đề xuất đó) · lần cũ mà đề xuất này thay (null = đề xuất / lần thường). */
   thayThe: { id: number; nhan: string } | null; thayCho: number | null;
 };
@@ -617,7 +619,11 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
   const cacThe = theCuaDoiTuong('discipline_measure', [id]);
   const the = cacThe.find((c) => c.loai === 'y_thuc') ?? null;
   const thuHoi = cacThe.find((c) => c.loai === 'thu_hoi_y_thuc') ?? null;
-  const coTheSua = quyenSuaXuLy(p, m);
+  const khoiPhuc = m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), quanLy = (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status);
+  let coTheSua = quyenSuaXuLy(p, m);
+  /* N304: lần của lộ trình cũ chỉ đọc với mọi vai (web cũng bỏ khối việc / việc con của đợt đang học) — trạng thái em nhớ theo request. */
+  const chiXem = m.cycle_id != null && (({ chuoi }) => chuoi.length > 0 && !chuoi.includes(m.cycle_id))(emCua(m.student_id));
+  if (chiXem) coTheSua = false;
   const em = coTheSua ? emCua(m.student_id) : null;
   const sau = em ? lanSauCua(m, em) : null;
   const bacVe = em ? bacSauThuHoi(em, id) : null;   // RKC-3a: cả khi có lần sau (thu hồi lần giữa)
@@ -629,8 +635,8 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, taoBoi: m.tao_boi ?? null, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
-    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status), the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
-    coTheSua, coTheKhoiPhuc: m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
+    viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: quanLy && !chiXem, the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
+    ...(chiXem ? { chiXem: true as const } : {}), coTheSua, coTheKhoiPhuc: khoiPhuc && !chiXem, coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi, nhatKyThuHoi: docNkThuHoi(m.nk_thu_hoi, m.status),
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
     daBaoPh: coTheSua && THU_HOI_DUOC.has(m.status) && !!db().prepare("SELECT 1 FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'").get(id),

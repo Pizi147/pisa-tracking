@@ -60,6 +60,7 @@ PRE-1 … PRE-8 hỏng trên máy chủ cũ, đạt sau khi sửa; PRE-10, PRE-1
 | Nhật ký sau thu hồi, khôi phục, thu hồi lại, Head huỷ quyết định | Đủ mọi lượt; Hoàn tác ngay không để dòng | PRE-10 |
 | Hồ sơ lớp có tăng câu SQL theo số lần thu hồi không | Không, ở cả năm vai | PRE-11 |
 | Web còn hai panel không | Không; khối thêm ẩn khi khoá đổi bậc | PRE-9 |
+| Lần xử lý của lộ trình cũ (xong / chờ Head / đã duyệt / đã thu hồi), mở từ Lịch sử lộ trình cũ | Chỉ đọc với GVCN, Head, QT, TVV: không Sửa, Thu hồi, Khôi phục, Trả lại, tệp; không khối việc / việc con của đợt đang học. Lộ trình đang học như thường | `nhacNho` "N304 · panel lần xử lý của lộ trình cũ" |
 
 ## 5. Tốc độ (số câu SQL, bản chép dữ liệu, 21/12)
 
@@ -76,6 +77,23 @@ Hồ sơ lớp, thứ tự QT / Head / GVCN / GV bộ môn / TVV:
 - `tocDo.run`: không nâng trần nào. Hồ sơ lớp FT 31–34, lớp thường 14, hồ sơ HV 28–30 câu, đều trong trần.
 - Nhật ký đọc trong câu sẵn có của `xemXuLy`: +0 câu.
 - TD4-a chụp lại 4 băm Công việc: đổi có chủ ý, chỉ ở việc họp của vi phạm (Xếp lịch họp bỏ tên bậc). Đảo đúng dòng đó thì cả 11 băm cũ trùng.
+- Sau gộp PR-87 / 90 / 89: TD4-a lệch 3 băm (QL tat-ca, QT tat-ca, QT tat-ca cn) so với mốc của 90. Đảo lại đúng dòng việc họp trong bản build → cả 11 băm trùng mốc 90 → chụp lại. Không trần nào đổi (97/97).
+
+## 5b. Gộp PR-87 + PR-90 (9d551a964) và PR-89 (d5e322d8a), 21/12
+
+| Chỗ trùng | Cách giữ |
+|---|---|
+| `board.ts` `dongThoiGian` | Nhận cả `giuLoTrinhCu` (90) và `kqHop` (E) |
+| `xuLy.ts` import | Giữ cả `quyenSuaXuLyGoc` (E) và `DE_XUAT_CUA_DONG_SQL`, `duongTinViec` (90) |
+| `StudentDetailPage.tsx` | `deXuat` có `nhan` (E) + `duongYThucHv(id, loTrinh)` (90) |
+| `StudentYThucSection.tsx` cột Đã xử lý ở Lịch sử | Chữ trạng thái của 90 + nút Khôi phục, kết quả họp của E |
+| `tocDo.run.ts` TD4-a | Chụp lại như mục 5 |
+
+Sửa thêm sau gộp: "Chờ quyết" → "Chờ xử lý" ở `XacNhanXuLyPanel`; panel lần xử lý của lộ trình cũ chỉ đọc (`xemXuLy` trả `chiXem`); dòng chờ Head ở Lịch sử lộ trình cũ có badge bậc dự kiến thay tên bậc; khoá EN cho câu lỗi mới của 89.
+Migrate N301 chạy hai lần trên bản chép mig.sqlite: lần một thêm cột, lần hai "Không có gì để nâng cấp", cấu trúc và số dòng không đổi.
+
+Để dành cho lượt bấm thử cuối đợt: câu [B] của K19; ca "Để mở" của 87; phần 89 (bấm dòng, vai CX / BPXL, `kiem-t8-cong-viec`, `kiem-o-soan`); mở lần xử lý ở Lịch sử lộ trình cũ bằng từng vai.
+`prN279` ca "N279 ⑤" đỏ khi chạy 0h–7h: lỗi giờ có từ trước, không sửa.
 
 ## 6. Ghi cho mô tả PR
 
