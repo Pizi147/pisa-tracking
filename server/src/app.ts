@@ -7,7 +7,7 @@ import { api } from './routes/index.ts';
 import { HttpError, loi } from './util.ts';
 import { taoSuKhoe } from './platform/suKhoe.ts';
 import { HAN_HAM_NETLIFY_MS, LOG_CHAM_MS, chayVoiHan } from './platform/hanGio.ts';
-import { chayTrongRequest, demHienTai, docXacNhan, topLog, type Dem } from './platform/nguCanhRequest.ts';
+import { chayTrongRequest, demHienTai, docHoanTac, docXacNhan, topLog, type Dem } from './platform/nguCanhRequest.ts';
 import { donGiaoDichTreo, laLoiMatKetNoiTurso, loiTrongGiaoDich, moLaiKetNoi } from './db.ts';
 import { laBanChinh } from './moiTruong.ts';
 import { xoaBoNhoDoc } from './platform/boNhoDoc.ts';
@@ -93,7 +93,7 @@ function moNguCanhRequest(req: Request, res: Response, next: NextFunction): void
       res.on('finish', () => console.log(`[sql] ${req.method} ${req.originalUrl} ${dem?.n ?? 0} câu, ${dem?.dong ?? 0} dòng${topLog(dem ?? undefined)}`));
     }
     next();
-  }, docXacNhan(req.headers?.['x-xac-nhan']));
+  }, docXacNhan(req.headers?.['x-xac-nhan']), docHoanTac(req.headers?.['x-hoan-tac']));
 }
 
 const DA_THU_LAI = Symbol('daThuLaiMatKetNoi');
@@ -128,7 +128,7 @@ export function thuLaiKhiMatKetNoi(luong: (req: Request, res: Response, next: Ne
     }
     r[DA_THU_LAI] = true;
     console.warn(`[turso] mất kết nối (${kieu}) — đã mở lại kết nối, thử lại ${req.method} ${req.path} một lần`);
-    chayTrongRequest(req.method, () => { if (res.locals) res.locals.dem = demHienTai(); luong(req, res, next); }, docXacNhan(req.headers?.['x-xac-nhan']));
+    chayTrongRequest(req.method, () => { if (res.locals) res.locals.dem = demHienTai(); luong(req, res, next); }, docXacNhan(req.headers?.['x-xac-nhan']), docHoanTac(req.headers?.['x-hoan-tac']));
   };
 }
 

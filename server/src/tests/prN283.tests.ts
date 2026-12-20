@@ -20,7 +20,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const mig: any = await import('../migrate/prN283.ts').catch(() => ({}));
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal, can } = await import('../permissions.ts');
-  const { xoaNho, chayTrongRequest, datNguoiLam, layTuXong } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, chayTrongRequest, datNguoiLam, docHoanTac, layTuXong } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const sua = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
@@ -579,7 +579,11 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const tin = (uid: number, dau: string) => all(`SELECT title, body, dedup_key k FROM notifications WHERE user_id = ? AND dedup_key GLOB ? ORDER BY id`, uid, `${dau}*`);
   /** Chạy như một request của `p`: trả kết quả + việc chính `wrap` sẽ gắn vào header. */
-  const bam = (p: any, fn: () => void) => { xoaNho(); return chayTrongRequest('POST', () => { datNguoiLam(p.userId); fn(); return [...layTuXong()]; }); };
+  const bam = (p: any, fn: () => void) => { xoaNho(); return chayTrongRequest('POST', () => { datNguoiLam(p.userId); fn(); return layTuXong().map(({ nk: _, ...v }: any) => v); }); };
+  /** Như `bam`, trả id nhật ký các lần tự xong (web giữ ở thông báo Hoàn tác). */
+  const bamNk = (p: any, fn: () => void): number[] => { xoaNho(); return chayTrongRequest('POST', () => { datNguoiLam(p.userId); fn(); return layTuXong().map((v: any) => v.nk); }); };
+  /** Nút Hoàn tác trên thông báo của `p`, kèm header `x-hoan-tac`. */
+  const hoanTac = (p: any, nk: unknown, fn: () => void) => { xoaNho(); chayTrongRequest('POST', () => { datNguoiLam(p.userId); fn(); tx.hoanTacTuXong(); /* trong `thu` không có COMMIT → gọi tay */ }, undefined, docHoanTac(String(nk))); xoaNho(); };
   const deMo = (p: any, ...viec: any[]) => ma(() => tx.deMoViecChinh(p, { viec }));
 
   check('N295 ㉑ việc tay: tự xong → người phụ trách việc chính MỘT tin, người bấm không tin và có hộp (chỉ tên); còn việc con mở thì không hộp', thu(() => {
@@ -624,11 +628,66 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     const ba = tao(QL, { assigneeUserId: A.userId }), conBa = tao(QL, { parentTaskId: ba, assigneeUserId: B.userId });
     dat(B, conBa, 'done'); xoaNho();
     assert(JSON.stringify(tx.deMoViecChinh(B, { viec: [v, { loai: 'van_hanh', id: ba }] })) === JSON.stringify({ ok: true, vuong: [v] }) && tt(ba) === 'not_started' && tt(cha) === 'done', `nhóm: ${tt(ba)} ${tt(cha)}`);
-    /* Hoàn tác việc con cuối: việc chính giữ xong (N284), tin gỡ. */
+    /* "Mở lại" việc con về sau (không mã của thông báo): việc chính giữ xong (N284), tin gỡ. */
     const cha2 = tao(QL, { assigneeUserId: A.userId }), x = tao(QL, { parentTaskId: cha2, assigneeUserId: B.userId });
     dat(B, x, 'done');
     xoaNho(); mg.updateMgmtTask(B, x, { progress: 'not_started', nhanh: true });
     assert(tt(cha2) === 'done' && !tin(A.userId, `gv:van_hanh:${cha2}:xong`).length, `${tt(cha2)}`);
+  }));
+
+  check('N295 ㉑ Hoàn tác ngay trên thông báo: việc con + việc chính về đúng trước (tiến độ, hạn, lý do ngưng), gỡ tin, có nhật ký, không thành "tự mở lại"; nhiều việc chính trả hết', thu(() => {
+    const dung = (o: any = {}) => { const cha = tao(QL, { title: 'N295 hoàn tác', assigneeUserId: A.userId, dueDate: '2099-01-05', ...o }); return { cha, con: tao(QL, { parentTaskId: cha, assigneeUserId: B.userId }) }; };
+    const dong = (id: number) => JSON.stringify(get('SELECT progress, due_date, completed_at, stop_reason, review_on, help_user_id, help_name FROM tasks WHERE id = ?', id));
+    const ve = (con: number) => () => mg.updateMgmtTask(B, con, { progress: 'not_started', nhanh: true });
+    const x = dung(); dat(A, x.cha, 'doing');
+    const truoc = dong(x.cha), ls = lichSu(x.cha).join();
+    const nk = bamNk(B, () => mg.updateMgmtTask(B, x.con, { progress: 'done' }));
+    assert(nk.length === 1 && tt(x.cha) === 'done' && tin(A.userId, `gv:van_hanh:${x.cha}:xong`).length === 1, `dựng ${nk} ${tt(x.cha)}`);
+    sua(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?`, new Date().toISOString(), A.userId, `gv:van_hanh:${x.cha}:xong*`);
+    hoanTac(B, nk, ve(x.con));
+    assert(dong(x.cha) === truoc && lichSu(x.cha).join() === ls && tt(x.con) === 'not_started', `${dong(x.cha)} ≠ ${truoc}`);
+    assert(!tin(A.userId, `gv:van_hanh:${x.cha}:xong`).length, 'tin còn');
+    assert(get(`SELECT actor_user_id u FROM audit_logs WHERE entity_type = 'task' AND action = 'mgmt_task.hoan_tac_tu_xong' AND entity_id = ?`, x.cha)?.u === B.userId, 'thiếu nhật ký');
+    /* Lần xong sau vẫn tự xong, có hộp; mã cũ không dùng lại được cho lần mới. */
+    const nk2 = bamNk(B, () => mg.updateMgmtTask(B, x.con, { progress: 'done' }));
+    assert(tt(x.cha) === 'done' && nk2.length === 1, 'lần sau không tự xong');
+    hoanTac(B, nk, ve(x.con));
+    assert(tt(x.cha) === 'done', 'mã cũ mở được lần tự xong mới');
+    /* Đang Tạm ngưng: lý do, ngày xem lại, người hỗ trợ về đủ. */
+    const n = dung();
+    sua(`UPDATE tasks SET progress = 'paused', stop_reason = 'chờ', review_on = '2099-01-02', help_user_id = ?, help_name = 'hỗ trợ' WHERE id = ?`, A.userId, n.cha);
+    const ngung = dong(n.cha), nk3 = bamNk(B, () => mg.updateMgmtTask(B, n.con, { progress: 'done' }));
+    assert(tt(n.cha) === 'done', 'dựng ngưng'); hoanTac(B, nk3, ve(n.con));
+    assert(dong(n.cha) === ngung, `${dong(n.cha)} ≠ ${ngung}`);
+    /* Một lần bấm nhiều việc chính. */
+    const y = dung(), z = dung();
+    const nk4 = bamNk(B, () => { mg.updateMgmtTask(B, y.con, { progress: 'done' }); mg.updateMgmtTask(B, z.con, { progress: 'done' }); });
+    assert(nk4.length === 2 && tt(y.cha) === 'done' && tt(z.cha) === 'done', 'dựng hai việc');
+    hoanTac(B, nk4, () => { ve(y.con)(); ve(z.con)(); });
+    assert(tt(y.cha) === 'not_started' && tt(z.cha) === 'not_started', `${tt(y.cha)} ${tt(z.cha)}`);
+  }));
+
+  check('N295 ㉑ Hoàn tác KHÔNG đụng việc chính: đã xong từ trước, người khác Hoàn thành / đổi trạng thái sau đó, mã người khác / mã giả, Hoàn tác việc con khác', thu(() => {
+    const ve = (con: number, p = B) => () => mg.updateMgmtTask(p, con, { progress: 'not_started', nhanh: true });
+    const dung = () => { const cha = tao(QL, { assigneeUserId: A.userId }), con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId }); return { cha, con, nk: () => bamNk(B, () => mg.updateMgmtTask(B, con, { progress: 'done' })) }; };
+    const a = dung(); dat(A, a.cha, 'done');
+    const nkA = a.nk(); hoanTac(B, nkA.length ? nkA : 1, ve(a.con));
+    assert(!nkA.length && tt(a.cha) === 'done', 'xong từ trước mà bị mở');
+    const b = dung(), nkB = b.nk(); dat(A, b.cha, 'doing'); dat(A, b.cha, 'done');
+    hoanTac(B, nkB, ve(b.con));
+    assert(tt(b.cha) === 'done' && lichSu(b.cha).at(-1)!.startsWith('doing>done'), 'đè lần Hoàn thành tay');
+    const c = dung(), nkC = c.nk(); dat(A, c.cha, 'doing');
+    const sau = tt(c.cha); hoanTac(B, nkC, ve(c.con));
+    assert(tt(c.cha) === sau, `đè trạng thái người khác đặt: ${sau} → ${tt(c.cha)}`);
+    const e = dung(), nkE = e.nk();
+    hoanTac(QL, nkE, ve(e.con, QL));
+    assert(tt(e.cha) === 'done' && tt(e.con) === 'not_started', 'mã của người khác có tác dụng');
+    const f = dung(); f.nk();
+    for (const gia of ['x', '', '1;2', '-1', '999999999999', `${get('SELECT MIN(id) n FROM audit_logs').n}`]) { hoanTac(B, gia, ve(f.con)); assert(tt(f.cha) === 'done', `mã giả ${gia}`); dat(B, f.con, 'done'); }
+    /* Mã đúng nhưng việc con của việc chính không mở lại. */
+    const g = dung(), nkG = g.nk(), khac = dung(); khac.nk();
+    hoanTac(B, nkG, ve(khac.con));
+    assert(tt(g.cha) === 'done' && tt(khac.cha) === 'done', 'Hoàn tác việc con khác kéo việc chính');
   }));
 
   check('N295 ㉑ SOS: bước con cuối xong → một tin cho GVCN, hộp cho người bấm; để mở đúng người; mở lại bước con gỡ tin; máy đóng thì chỉ tin · ⑳ mở lại thì việc chính về danh sách GVCN', thu(() => {
@@ -648,6 +707,14 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     assert(trangThai() === 'mo', `dựng: ${trangThai()}`);
     const xong = (p: any) => bam(p, () => { const xet = sc.xetTuXongSos(p.userId); sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, cuoi); xet(); });
     const moCon = () => { sua(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, cuoi); sc.goTinTuXongSos({ phoiHop: [cuoi] }); };
+    /* Hoàn tác ngay trên thông báo: việc chính SOS về mở như trước, không phải "tự mở lại", tin gỡ; lần sau lại tự xong. */
+    const nkS = bamNk(nguoi, () => { const xet = sc.xetTuXongSos(nguoi.userId); sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, cuoi); xet(); });
+    const hanS = sc.chaCuaLuot([luot]).get(luot).han, lanS = () => all(`SELECT truong FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id`, luot).map((r) => r.truong).join();
+    const moBuoc = (nk: unknown) => { hoanTac(nguoi, nk, () => { sua(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, cuoi); }); };
+    assert(nkS.length === 1 && trangThai() === 'tu_xong' && tin(gvcn.userId, `gv:sos:${luot}:xong:`).length === 1, `dựng hoàn tác SOS ${nkS} ${trangThai()}`);
+    moBuoc(nkS);
+    assert(trangThai() === 'mo' && !lanS().endsWith('mo_lai') && !lanS().endsWith('tu_xong_con') && sc.chaCuaLuot([luot]).get(luot).han === hanS, `${trangThai()} ${lanS()}`);
+    assert(!tin(gvcn.userId, `gv:sos:${luot}:xong:`).length && get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_cha.hoan_tac_tu_xong' AND entity_id = ?`, luot).n === 1, 'SOS tin / nhật ký');
     const hop = xong(nguoi), dau = `gv:sos:${luot}:xong:`, v = { loai: 'sos', id: luot };
     assert(trangThai() === 'tu_xong' && JSON.stringify(hop) === JSON.stringify([{ loai: 'sos', id: luot, ten: c0.ten }]), `${trangThai()} ${JSON.stringify(hop)}`);
     assert(tin(gvcn.userId, dau).length === 1 && !tin(nguoi.userId, dau).length, `tin GVCN ${tin(gvcn.userId, dau).length}`);

@@ -206,8 +206,9 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom, xemCon
     boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
     /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
     hoanThanh: (_g, xongViec, nhanh) => ghi(async () => {
-      /* PR-61 ⑧ (K17 chống ghi đè): gửi phiên bản đang xem. Lần Hoàn tác từ toast (`nhanh`) gọi bằng bản `thaoTac` cũ → không gửi (máy chủ đã chặn theo cửa Hoàn tác). */
-      await api.post(`/mgmt-tasks/${data.id}/update`, { progress: xongViec ? 'done' : 'doing', ...(nhanh ? { nhanh } : { phienBan: data.updatedAt }) });
+      /* PR-61 ⑧ (K17 chống ghi đè): gửi phiên bản đang xem. Lần Hoàn tác từ toast (`nhanh`) gọi bằng bản `thaoTac` cũ → không gửi (máy chủ đã chặn theo cửa Hoàn tác);
+         bản cũ đó giữ tiến độ TRƯỚC khi bấm Hoàn thành → việc chưa bắt đầu về đúng chưa bắt đầu (N295 ㉑). */
+      await api.post(`/mgmt-tasks/${data.id}/update`, { progress: xongViec ? 'done' : nhanh && data.progress === 'not_started' ? 'not_started' : 'doing', ...(nhanh ? { nhanh } : { phienBan: data.updatedAt }) });
       const moi = await api.get<any>(`/mgmt-tasks/${data.id}`);
       setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work'); lamMoiCha();   // PR-03: `onDone` đi qua `onDaDoi` của khối (daDoi(…, true)), không gọi hai lần
       return khoiCua(moi);

@@ -117,7 +117,22 @@ export function onInvalidate(fn: InvalidateListener) {
  * Không có hộp (phép kiểm) / bấm Đóng → lỗi đi tiếp như cũ (câu hỏi = câu lỗi).
  */
 /** N295 ㉑: việc chính vừa tự xong vì người này xong việc con cuối (header `x-tu-xong`) → `HopTuXong` hỏi Hoàn thành / Để mở. */
-export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; ten?: string };
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk?: number; ten?: string };
+/** Hoàn tác trên thông báo (Toast) trả cả việc chính vừa tự xong: thông báo giữ id nhật ký các lần tự xong ngay trước nó, bấm thì các lần ghi kế tiếp mang theo — máy chủ kiểm lại từng id. */
+let vuaTuXong: { nk: number; luc: number }[] = [];
+export const nkVuaTuXong = (): number[] => vuaTuXong.filter((v) => Date.now() - v.luc < 5000).map((v) => v.nk);
+let dangHoanTac: { nk: number[]; het: number } | null = null;
+let khiHoanTac: ((nk: number[]) => void) | null = null;
+export function datKhiHoanTac(fn: (nk: number[]) => void): () => void {
+  khiHoanTac = fn;
+  return () => { if (khiHoanTac === fn) khiHoanTac = null; };
+}
+/* ponytail: cửa sổ 5 giây thay vì nối từng lời gọi (nút Hoàn tác ở ~145 nơi trả `void`); lần ghi khác lọt vào cửa sổ vô hại vì máy chủ chỉ trả việc chính đang còn việc con mở. */
+export function batHoanTac(nk: number[]): void {
+  if (!nk.length) return;
+  dangHoanTac = { nk, het: Date.now() + 5000 };
+  khiHoanTac?.(nk);
+}
 let khiTuXong: ((ds: ViecTuXong[]) => void) | null = null;
 export function datKhiTuXong(fn: (ds: ViecTuXong[]) => void): () => void {
   khiTuXong = fn;
@@ -167,11 +182,13 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
 }
 async function guiRequest<T>(method: string, path: string, body: unknown, isForm: boolean, xacNhan: readonly string[], hoi?: HoiTaiCho): Promise<T> {
   let res: Response;
+  const hoanTac = method !== 'GET' && dangHoanTac && Date.now() < dangHoanTac.het ? dangHoanTac.nk : null;
   if (method !== 'GET') luGhi = Date.now();
   try {
     const headers: Record<string, string> = {};
     if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json';
     if (xacNhan.length) headers['x-xac-nhan'] = xacNhan.map(encodeURIComponent).join(',');
+    if (hoanTac) headers['x-hoan-tac'] = hoanTac.join(',');
     /* CP-HV-LOP: máy chủ nhớ trang theo cả mốc này — đọc sau lần ghi của chính mình không nhận bản nhớ cũ ở bản hàm Netlify khác. */
     if (method === 'GET' && luGhi) headers['x-lu-ghi'] = String(luGhi);
     res = await fetch(`/api${path}`, {
@@ -218,9 +235,16 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     throw new ApiError(res.status, cau, payload?.details);
   }
   const tuXong = khiTuXong && method !== 'GET' ? res.headers?.get('x-tu-xong') : null;
-  if (tuXong) try { khiTuXong!(JSON.parse(decodeURIComponent(tuXong))); } catch { /* hộp hỏi không được làm hỏng lần lưu đã xong */ }
+  if (tuXong) try {
+    const ds = JSON.parse(decodeURIComponent(tuXong)) as ViecTuXong[];
+    vuaTuXong = [...vuaTuXong.filter((v) => Date.now() - v.luc < 5000), ...ds.flatMap((d) => (d.nk ? [{ nk: d.nk, luc: Date.now() }] : []))];
+    khiTuXong!(ds);
+  } catch { /* hộp hỏi không được làm hỏng lần lưu đã xong */ }
+  if (hoanTac) LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
   return payload as T;
 }
+/** Việc chính vừa đổi trạng thái (Để mở / Hoàn tác) → danh sách, panel, Tổng quan đọc lại. */
+export const LAM_MOI_VIEC_CHINH = ['/my-work', '/mgmt-tasks', '/tuyen', '/giao-viec', '/tong-quan'];
 
 export const api = {
   get: <T,>(path: string) => request<T>('GET', path),

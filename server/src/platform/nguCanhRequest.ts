@@ -41,10 +41,12 @@ type Kho = {
   xacNhan?: ReadonlySet<string> | '*';
   /** N295 ㉑: việc chính vừa TỰ xong do chính người bấm request này xong việc con cuối — `wrap` trả ở header `x-tu-xong`, web hỏi Hoàn thành / Để mở. */
   tuXong?: ViecTuXong[];
+  /** N295 ㉑: request phát từ nút Hoàn tác trên thông báo — id nhật ký các lần tự xong của lần bấm đó (header `x-hoan-tac`), xem `hoanTacTuXong`. */
+  hoanTac?: readonly number[];
 };
 
-/** Việc chính vừa tự xong (chỉ tên — không lộ nội dung khác). */
-export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; ten: string };
+/** Việc chính vừa tự xong (chỉ tên — không lộ nội dung khác). `nk` = id nhật ký lần tự xong. */
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk: number; ten: string };
 
 /**
  * TD3-0: `top` gộp theo câu (`sql` = 80 ký tự đầu, gộp khoảng trắng; không lưu tham số) — câu chạy nhiều lần (theo lô, theo em) cộng dồn,
@@ -61,8 +63,8 @@ let tongCau = 0;
 /** Tổng dòng SQL trả về từ lúc tiến trình khởi động (TD2-0) — phép kiểm ĐO trừ trước/sau như `tongCau`. */
 let tongDong = 0;
 
-export function chayTrongRequest<T>(method: string, fn: () => T, xacNhan?: ReadonlySet<string>): T {
-  return kho.run({ nho: new Map(), ghi: method !== 'GET', dem: demMoi(), xacNhan }, fn);
+export function chayTrongRequest<T>(method: string, fn: () => T, xacNhan?: ReadonlySet<string>, hoanTac?: readonly number[]): T {
+  return kho.run({ nho: new Map(), ghi: method !== 'GET', dem: demMoi(), xacNhan, hoanTac }, fn);
 }
 
 /** N279 ①: ghi người của phiên vào request (bước kiểm phiên, auth.ts). */
@@ -148,6 +150,10 @@ export function ghiTuXong(ds: readonly ViecTuXong[]): void {
   for (const d of ds) if (!s.tuXong?.some((x) => x.loai === d.loai && x.id === d.id)) (s.tuXong ??= []).push(d);
 }
 export const layTuXong = (): readonly ViecTuXong[] => khoGoc()?.tuXong ?? [];
+/** Header `x-hoan-tac`: id nhật ký, nối "," — chỉ là gợi ý của web, máy chủ kiểm lại từng id. Hỏng → bỏ qua. */
+export const docHoanTac = (h: unknown): readonly number[] | undefined =>
+  (typeof h === 'string' && /^\d{1,15}(,\d{1,15}){0,499}$/.test(h) ? h.split(',').map(Number) : undefined);
+export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
 
 /**
  * TOC-PUT (chủ SP 30/11, giảm compute): db.ts gọi ở MỌI câu ghi (`run`, `RETURNING`, `exec`) — nhớ bảng đích. BEGIN / COMMIT / SAVEPOINT / RELEASE không đổi

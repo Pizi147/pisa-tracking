@@ -3,12 +3,13 @@
  * Chỉ đúng NGƯỜI đó, đúng LẦN tự xong đó (nhật ký `mgmt_task.tu_xong` / `sos_cha.tu_xong`), khi việc chính chưa ai đụng tiếp; không cần quyền khác trên việc chính và
  * không trả về gì của nó. Giữ hạn. Tin đã gửi đổi thành "Mọi việc con đã xong" (không tin thứ hai — N279 ④).
  */
-import { db, tx } from '../db.ts';
+import { DS_JSON, datXetHoanTac, db, tx } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { layHoanTac, nguoiLam } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
-import { moChaTuXong } from '../yThuc/sosCha.ts';
-import { LY_DO_TU_XONG } from './tuyenChinh.ts';
+import { KHOA_XONG_SOS, moChaTuXong } from '../yThuc/sosCha.ts';
+import { LY_DO_TU_XONG, goTin, viecChinhConMo } from './tuyenChinh.ts';
 
 const LOAI = {
   van_hanh: { hd: 'mgmt_task', thucThe: 'task', tin: 'van_hanh' },
@@ -53,3 +54,39 @@ export function deMoViecChinh(p: Principal, body: { viec?: unknown }): { ok: tru
   });
   return vuong.length ? { ok: true, vuong } : { ok: true };
 }
+
+/**
+ * N295 ㉑ (PTA 20/12): Hoàn tác NGAY trên thông báo → việc con về trước thì việc chính tự xong theo đúng lần bấm đó cũng về như trước (tiến độ cũ, hạn không đụng).
+ * Web chỉ gửi id nhật ký (header `x-hoan-tac`); máy chủ tự kiểm: nhật ký của chính người này, là lần tự xong MỚI NHẤT và đang đứng của việc chính (người khác Hoàn thành / đổi
+ * trạng thái sau đó → để nguyên), việc chính đang còn việc con mở. Bỏ dòng lịch sử tự xong thay vì thêm dòng mở lại → không thành "người tự mở lại" (`mo_tay`), lần xong sau vẫn tự xong.
+ * Chạy TRONG giao dịch của việc con, trước COMMIT (`datXetHoanTac`). "Mở lại" thường không có header → giữ N284.
+ */
+export function hoanTacTuXong(boi: number | null = nguoiLam()): void {
+  const nk = layHoanTac();
+  if (!boi || !nk.length) return;
+  const ds = (db().prepare(`SELECT a.entity_type AS tt, a.entity_id AS id, a.entity_label AS ten, a.before_json AS truoc, a.created_at AS luc FROM audit_logs a
+      WHERE a.id IN (${DS_JSON}) AND a.actor_user_id = ? AND ((a.entity_type = 'task' AND a.action = 'mgmt_task.tu_xong') OR (a.entity_type = 'assessment_attempt' AND a.action = 'sos_cha.tu_xong'))
+        AND a.id = (SELECT MAX(x.id) FROM audit_logs x WHERE x.entity_type = a.entity_type AND x.action = a.action AND x.entity_id = a.entity_id)`)
+    .all(JSON.stringify(nk), boi) as { tt: string; id: number; ten: string; truoc: string | null; luc: string }[])
+    .filter((a) => { const luc = lucTuXong(a.tt === 'task' ? 'van_hanh' : 'sos', a.id); return luc && Date.parse(luc) <= Date.parse(a.luc) + 5000; });
+  const viec = new Set(viecChinhConMo(ds.filter((a) => a.tt === 'task').map((a) => a.id)));
+  for (const a of ds) {
+    if (a.tt === 'task') {
+      if (!viec.has(a.id)) continue;
+      const h = db().prepare(`SELECT id, old_value AS cu FROM task_history WHERE task_id = ? AND field = 'progress' ORDER BY id DESC LIMIT 1`).get(a.id) as { id: number; cu: string };
+      const t = a.truoc ? JSON.parse(a.truoc) : {};
+      db().prepare('DELETE FROM task_history WHERE id = ?').run(h.id);
+      db().prepare('UPDATE tasks SET progress = ?, completed_at = NULL, stop_reason = ?, review_on = ?, help_user_id = ?, help_name = ?, updated_at = ? WHERE id = ?')
+        .run(h.cu, t.stop_reason ?? null, t.review_on ?? null, t.help_user_id ?? null, t.help_name ?? null, nowIso(), a.id);
+      goTin([a.id], 'xong');
+    } else {
+      if (!(db().prepare('SELECT con_mo FROM v_sos_cha_dem WHERE attempt_id = ?').get(a.id) as { con_mo: number } | undefined)?.con_mo) continue;
+      db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(a.id);
+      db().prepare(`DELETE FROM viec_giao_lan WHERE id = (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_xong_con')`).run(a.id);
+      const dau = KHOA_XONG_SOS(a.id);
+      db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').run(dau, `${dau.slice(0, -1)};`);
+    }
+    writeAudit({ actorUserId: boi, action: a.tt === 'task' ? 'mgmt_task.hoan_tac_tu_xong' : 'sos_cha.hoan_tac_tu_xong', entityType: a.tt, entityId: a.id, entityLabel: a.ten });
+  }
+}
+datXetHoanTac(() => hoanTacTuXong());

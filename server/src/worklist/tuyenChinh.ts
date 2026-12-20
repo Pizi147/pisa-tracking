@@ -169,7 +169,7 @@ export function gomChuongViecChinh<T>(fn: () => T): T {
   }
 }
 /** PR-84 · N295 ㉑: gỡ tin chưa đọc "Dừng hẳn" / "Xong" của việc chính khi nó không còn đúng (Hoàn tác, việc con cuối mở lại). */
-function goTin(ids: readonly number[], s: 'dung' | 'xong', chuaDoc = false): void {
+export function goTin(ids: readonly number[], s: 'dung' | 'xong', chuaDoc = false): void {
   if (!ids.length) return;
   db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || j.value || ':${s}:' AND n.dedup_key < 'gv:van_hanh:' || j.value || ':${s};'${chuaDoc ? ' WHERE n.read_at IS NULL' : ''})`).run(J(ids));
 }
@@ -249,19 +249,34 @@ export function dongBoViecChinh(c: ConDoi): number[] {
 export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0, vuaXong = false): number[] {
   const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && (vuaXong || !r.mo_tay)) || ((boi === null || vuaXong) && r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return [];
+  const mo = conMoCua(can);
+  const xong = can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0));
+  /* Việc cũ đang Tạm ngưng: `ghiTienDo` xoá lý do, ngày xem lại, người hỗ trợ → nhật ký giữ để Hoàn tác trả lại. */
+  const ngung = boi && vuaXong ? J(xong.filter((r) => r.progress === 'paused').map((r) => r.id)) : '[]';
+  const truoc = new Map(ngung === '[]' ? [] : (db().prepare(`SELECT id, stop_reason, review_on, help_user_id, help_name FROM tasks WHERE id IN (${DS_JSON})`).all(ngung) as { id: number }[]).map((r) => [r.id, r]));
+  ghiTienDo(xong, 'done', LY_DO_TU_XONG, null, boi);
+  if (boi && vuaXong && xong.length) {
+    writeAuditLo(xong.map((r) => ({ actorUserId: boi, action: 'mgmt_task.tu_xong', entityType: 'task', entityId: r.id, entityLabel: r.title, before: truoc.get(r.id) })));
+    const nk = new Map((db().prepare(`SELECT entity_id AS id, MAX(id) AS nk FROM audit_logs WHERE entity_type = 'task' AND action = 'mgmt_task.tu_xong' AND entity_id IN (${DS_JSON}) GROUP BY entity_id`)
+      .all(J(xong.map((r) => r.id))) as { id: number; nk: number }[]).map((r) => [r.id, r.nk]));
+    ghiTuXong(xong.map((r) => ({ loai: 'van_hanh', id: r.id, nk: nk.get(r.id)!, ten: r.title ?? '' })));
+  }
+  if (boi === null) ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI, null, boi);
+  else if (vuaXong) goTin(can.filter((r) => (r.progress === 'done' || r.mo_tay) && mo(r) > 0).map((r) => r.id), 'xong', true);
+  return xong.map((r) => r.id);
+}
+/** Số việc con còn mở của từng việc chính (giao tay + bước của tuyến dựng sẵn). */
+function conMoCua(can: readonly DongChinh[]): (r: DongChinh) => number {
   const dung = can.filter((r) => r.l && coTuyenDung(r.l));
   const tuyen = viecMoCuaTuyen(dung.map((r) => tuyenCua(r.l, r.k)), false);
   /* N204 H3: Bàn giao môn (`viecBanGiao` ~8 câu) chỉ tính cho khung Chuyển lớp mà mọi bước khác đã xong — còn bước khác mở thì khung chưa xong, khỏi tính. */
   const hetKhac = dung.filter((r) => r.l === 'chuyen_lop' && r.con_mo + (tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0) === 0);
   if (hetKhac.length) for (const [k, v] of viecMoCuaTuyen(hetKhac.map((r) => tuyenCua(r.l, r.k)))) tuyen.set(k, v);
-  const mo = (r: DongChinh) => r.con_mo + (r.l ? tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0 : 0);
-  const xong = can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0));
-  ghiTienDo(xong, 'done', LY_DO_TU_XONG, null, boi);
-  if (boi && vuaXong && xong.length) {
-    writeAuditLo(xong.map((r) => ({ actorUserId: boi, action: 'mgmt_task.tu_xong', entityType: 'task', entityId: r.id, entityLabel: r.title })));
-    ghiTuXong(xong.map((r) => ({ loai: 'van_hanh', id: r.id, ten: r.title ?? '' })));
-  }
-  if (boi === null) ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI, null, boi);
-  else if (vuaXong) goTin(can.filter((r) => (r.progress === 'done' || r.mo_tay) && mo(r) > 0).map((r) => r.id), 'xong', true);
-  return xong.map((r) => r.id);
+  return (r: DongChinh) => r.con_mo + (r.l ? tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0 : 0);
+}
+/** N295 ㉑: trong các việc chính này, việc nào còn việc con mở. */
+export function viecChinhConMo(ids: readonly number[]): number[] {
+  if (!ids.length) return [];
+  const ds = db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ids)) as DongChinh[], mo = conMoCua(ds);
+  return ds.filter((r) => mo(r) > 0).map((r) => r.id);
 }

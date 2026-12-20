@@ -38,7 +38,8 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 | ㉑ Việc con cuối xong (sửa N284 ④) | Việc chính tự xong, không hỏi ai | Vẫn tự xong trong cùng lần lưu. Người vừa bấm thấy hộp "Hoàn thành việc chính?": nút chính Hoàn thành, nút phụ Để mở; Esc, ✕ hay bấm nền = vẫn xong | `prN283` 4 ca N295, bấm thử |
 | ㉑ Người phụ trách việc chính | Tin của việc con, có lúc thêm tin nữa | Một tin "Xong" cho việc chính; chính họ bấm thì không có tin | như trên |
 | ㉑ Bấm "Để mở" | – | Việc chính mở lại, giữ hạn, ghi nhật ký; tin cũ đổi thành "Mọi việc con đã xong", không gửi tin thứ hai | như trên |
-| ㉑ Hoàn tác việc con cuối | Tin Xong còn ở chuông | Gỡ tin nếu chưa đọc; việc chính giữ xong (N284) | như trên |
+| ㉑ Bấm Hoàn tác ngay trên thông báo | Việc con mở lại, việc chính vẫn xong, tin còn ở chuông | Trả cả việc con lẫn việc chính về đúng trạng thái và hạn trước khi bấm, gỡ tin, đóng hộp, ghi nhật ký. Lần xong sau vẫn tự xong như thường | `prN283` ca "Hoàn tác ngay…", bấm thử |
+| ㉑ "Mở lại" việc con về sau | Việc chính giữ xong | Không đổi (N284); gỡ tin Xong chưa đọc | `prN283` |
 | ⑳ GVCN mở lại việc chính SOS | Việc không về danh sách | Về Công việc của GVCN, kể cả khi mọi việc con đã xong | như trên |
 | ㉒ Xoá việc chính còn việc con | Hộp xoá không nói gì về việc con | "Xoá cả n việc con" | như trên |
 
@@ -46,6 +47,8 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 - Một lần lưu làm nhiều việc chính tự xong: một hộp, liệt kê tên. Bấm "Để mở" mà có việc vừa bị người khác đổi thì chỉ việc đó đứng yên và được báo tên; các việc còn lại vẫn mở.
 - "Để mở" gặp lỗi mạng hoặc lỗi lưu: hộp ở lại để bấm lại.
 - "Để mở" chỉ nhận đúng người vừa xong việc con cuối và đúng lần tự xong đó. Người khác bị từ chối (403), việc đã đổi từ lúc đó thì báo lại (409). Không mở thêm quyền nào trên việc chính; hộp chỉ có tên việc.
+- Hoàn tác chỉ trả việc chính nếu nó tự xong do đúng lần bấm đó và từ đó chưa ai đổi. Đã xong từ trước, hoặc đã có người tự đổi trạng thái thì để nguyên. Một lần bấm làm nhiều việc chính tự xong thì trả tất cả. Máy chủ tự kiểm từng việc theo nhật ký, không tin danh sách web gửi lên.
+- Việc con chưa bắt đầu mà bấm Hoàn thành rồi Hoàn tác thì về lại Chưa bắt đầu (trước đây thành Đang xử lý).
 - ㉒ đã kiểm: xoá việc chính đưa cả cây việc con vào Thùng rác, Hoàn tác trả lại đủ. Riêng xoá việc Bàn giao KHÔNG xoá việc con giao tay, nên hộp đó không ghi câu này.
 - Bấm thử thấy và sửa: chuông đọc tin "Mọi việc con đã xong" thành "✓ Xong"; một lần Esc đóng cả hộp lẫn thông báo "Hoàn tác".
 - Agent đóng vai người dùng (20 ca, 8 người, đủ vai) tìm thêm và đã sửa: việc con giao tay của SOS mở lại mà tin "Xong" còn ở chuông; hai điểm về nút "Để mở" ngay trên.

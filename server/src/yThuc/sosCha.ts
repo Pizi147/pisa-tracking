@@ -254,7 +254,7 @@ export function baoSuaCha(c: ChaSos, p: Principal, muc: string): void {
     dedupKey: `gv:sos:${c.attemptId}:sua:${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` }]);
 }
 /** N273 c3 ("SOS xong không báo ai"): Hoàn thành việc chính → người phụ trách + người theo dõi (trừ người bấm) "A đã xong · SOS · HV". Hoàn tác trên toast gỡ tin chưa đọc. */
-const KHOA_XONG_SOS = (id: number) => `gv:sos:${id}:xong:`;
+export const KHOA_XONG_SOS = (id: number) => `gv:sos:${id}:xong:`;
 function baoXongCha(c: ChaSos, p: Principal): void {
   const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== p.userId));
   const khoa = `${KHOA_XONG_SOS(c.attemptId)}${nowIso()}`;
@@ -289,8 +289,8 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
       notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Xong · ${c.ten}`, body: 'Tự xong theo việc con', entityType: 'student', entityId: c.studentId,
         dedupKey: `${KHOA_XONG_SOS(d.id)}${d.luc}`, duong })));
       if (!boi || d.may) continue;
-      writeAudit({ actorUserId: boi, action: 'sos_cha.tu_xong', entityType: 'assessment_attempt', entityId: d.id, entityLabel: c.ten });
-      ghiTuXong([{ loai: 'sos', id: d.id, ten: c.ten }]);
+      const nk = writeAudit({ actorUserId: boi, action: 'sos_cha.tu_xong', entityType: 'assessment_attempt', entityId: d.id, entityLabel: c.ten });
+      ghiTuXong([{ loai: 'sos', id: d.id, nk, ten: c.ten }]);
     }
   };
 }

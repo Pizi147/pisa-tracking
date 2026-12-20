@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cauHinhDb, choPhepSeedTurso, coCoBanChinh } from './moiTruong.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
-import { bangDichGhi, daGhiDb, demCau, demDong, demGhi, ghiNhanBang, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { bangDichGhi, daGhiDb, demCau, demDong, demGhi, ghiNhanBang, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
 import { HttpError } from './util.ts';
 
 /** Câu SQL vừa prepare gần nhất — chỉ để ghi log khi giao dịch hỏng (gán trong khối vá `prepare` bên dưới). */
@@ -371,6 +371,9 @@ export function henTruocCommit(khoa: string, fn: () => void): boolean {
 const CON_SOS = new Set(['sos_coordination_actions', 'viec_bao_ph', 'meeting_phan', 'tasks']);
 let xetConSos: (() => () => void) | null = null;
 export const datXetConSos = (fn: () => () => void): void => { xetConSos = fn; };
+/** N295 ㉑: request Hoàn tác trên thông báo → trước COMMIT, việc chính tự xong theo lần bấm đó về như trước (`hoanTacTuXong`, tuXong.ts) — cùng giao dịch với việc con. */
+let xetHoanTac: (() => void) | null = null;
+export const datXetHoanTac = (fn: () => void): void => { xetHoanTac = fn; };
 function henConSos(sql: string | undefined): void {
   if (!henCommit || !xetConSos || !sql || henCommit.has('con-sos') || !/\b(status|trang_thai|phoi_hop_id|progress)\s*=/.test(sql) || !CON_SOS.has(bangDichGhi(sql) ?? '')) return;
   henCommit.set('con-sos', xetConSos());
@@ -416,6 +419,7 @@ export function tx<T>(fn: () => T): T {
       /* Việc hẹn có thể hẹn thêm — chạy tới khi hết. */
       while (henCommit.size) { const ds = [...henCommit.values()]; henCommit.clear(); for (const f of ds) f(); }
       henCommit = null;
+      if (layHoanTac().length) xetHoanTac?.();
       giaoDichConKhong(conn, 'giao dịch ngoài');
       conn.exec('COMMIT');
       return out;

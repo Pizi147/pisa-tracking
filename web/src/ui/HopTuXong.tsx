@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../../shared/i18n/index.ts';
-import { api, ApiError, datKhiTuXong, invalidate, type ViecTuXong } from '../lib/api.ts';
+import { api, ApiError, datKhiHoanTac, datKhiTuXong, invalidate, LAM_MOI_VIEC_CHINH, type ViecTuXong } from '../lib/api.ts';
 import { Modal } from './Drawer.tsx';
 import { useToast } from './Toast.tsx';
 
@@ -11,6 +11,7 @@ export function HopTuXong() {
   const nut = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   useEffect(() => datKhiTuXong((moi) => setDs((cu) => [...cu.filter((c) => !moi.some((m) => m.loai === c.loai && m.id === c.id)), ...moi])), []);
+  useEffect(() => datKhiHoanTac((nk) => setDs((cu) => cu.filter((c) => !c.nk || !nk.includes(c.nk)))), []);   // Hoàn tác trên thông báo: việc chính về trước, hết câu để hỏi
   useEffect(() => { if (ds.length) nut.current?.focus(); }, [ds.length]);   // sau effect giữ focus của Modal (con chạy trước)
   const dong = () => { if (!dang) setDs([]); };
   useEffect(() => {   // một Esc chỉ đóng hộp: để lan tiếp thì thông báo "Hoàn tác" phía sau cũng đóng theo
@@ -25,7 +26,7 @@ export function HopTuXong() {
     setDang(true);
     try {
       const { vuong = [] } = await api.post<{ vuong?: ViecTuXong[] }>('/viec-chinh/de-mo', { viec: ds.map(({ loai, id }) => ({ loai, id })) });
-      ['/my-work', '/mgmt-tasks', '/tuyen', '/giao-viec', '/tong-quan'].forEach((p) => invalidate(p));
+      LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
       toast.push('ok', t('Việc chính vẫn mở'));
       const ten = ds.filter((d) => d.ten && vuong.some((v) => v.loai === d.loai && v.id === d.id)).map((d) => d.ten).join(', ');
       if (vuong.length) toast.push('error', [ten, t('Việc chính vừa được người khác cập nhật.')].filter(Boolean).join(' · '));

@@ -3,7 +3,7 @@ import { HOAN_TAC_MS, giayHoanTacConLai, themToast } from '@shared/domain/index.
 import { IconDat } from './BieuTuong.tsx';
 import { NUT_DONG } from './khungPanelChung.ts';
 import { t } from '@shared/i18n/index.ts';
-import { cauHuy } from '../lib/api.ts';
+import { batHoanTac, cauHuy, nkVuaTuXong } from '../lib/api.ts';
 
 /** PR-YT2 Q5: nút trong toast (ví dụ `Hoàn tác`) — bấm thì chạy `onBam` rồi gỡ toast luôn, không chờ hết `ms`. */
 type HanhDong = { nhan: string; onBam: () => void };
@@ -106,7 +106,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (kind === 'error' && text === cauHuy()) return;   // người dùng tự đóng hộp xác nhận — không phải lỗi
     const id = Date.now() + Math.random();
     const het = Date.now() + (opts?.ms ?? (kind === 'error' ? 7000 : 3500));
-    setItems((s) => themToast(s, { id, kind, text, hanhDong: opts?.hanhDong, key: opts?.key, het, demLui: opts?.demLui }));
+    const hd = opts?.hanhDong, nk = hd ? nkVuaTuXong() : [];   // N295 ㉑: thao tác vừa làm việc chính tự xong → nút này trả cả việc chính
+    setItems((s) => themToast(s, { id, kind, text, hanhDong: hd && nk.length ? { ...hd, onBam: () => { batHoanTac(nk); hd.onBam(); } } : hd, key: opts?.key, het, demLui: opts?.demLui }));
   }, []);
   const hoanTac = useCallback((text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number }) => {
     push('ok', text, { ms: opts?.ms ?? HOAN_TAC_MS, key: opts?.key, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: onHoanTac } });

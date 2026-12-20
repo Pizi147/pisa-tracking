@@ -6,7 +6,7 @@ import { layTuXong } from '../platform/nguCanhRequest.ts';
 /** N295 ㉑: header `x-tu-xong` — mọi id, tên của 15 việc đầu (header có trần ~16 KB; tên tiếng Việt mã hoá dài ×3). */
 const ghiHeaderTuXong = (res: Response): void => {
   const ds = layTuXong();
-  if (ds.length) res.setHeader('x-tu-xong', encodeURIComponent(JSON.stringify(ds.map((d, i) => (i < 15 ? { ...d, ten: d.ten.slice(0, 80) } : { loai: d.loai, id: d.id })))));
+  if (ds.length) res.setHeader('x-tu-xong', encodeURIComponent(JSON.stringify(ds.map((d, i) => (i < 15 ? { ...d, ten: d.ten.slice(0, 80) } : { loai: d.loai, id: d.id, nk: d.nk })))));
 };
 
 /** Bọc handler async để lỗi đi vào error middleware. */
