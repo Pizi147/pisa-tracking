@@ -107,6 +107,11 @@ Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, 
   Thiếu một điều kiện (sửa lần cũ, hoặc việc Xử lý đang mở cho vi phạm mới) thì chỉ ghi `note`, không đụng dòng đó: nó là chữ của lần khác hoặc chữ GVCN đang viết. Điều kiện viết thành một đoạn SQL dùng chung cho đọc và xoá, để hai bên không lệch nhau. Chữ bị xoá vào lịch sử.
 - Bẫy 2, dòng Bậc: `moTaTuLan` nối thêm "- **Bậc:** …" vào chữ GVCN. `viecChinh.moTa` phải là chữ gốc, không kèm dòng này; nếu không, sửa rồi lưu sẽ ghi dòng Bậc vào `note` và lần đọc sau hiện hai lần. Bậc đã có ở chip dòng 2.
 - Bẫy 3, việc chính đã xong: sau khi xoá dòng che, máy chủ phải trả `note` của lần cho panel việc chính đã xong (hiện web tự lấy `m.note` ở `XuLyDaXong`, mà `moTaMacDinh` phía web sẽ bỏ ở mục 3.2).
+- **Sửa ngay tại việc Xử lý đã xong** (PTA duyệt 20/12): `suaMoTa` với `xu_ly` rẽ theo trạng thái. Việc đang mở: lưu `viec_mo_ta` như cũ. Việc đã xong: đi qua `suaMoTaLan`, ghi `note` của đúng lần panel đang mở; web gửi kèm id lần, máy chủ kiểm lần đó thuộc HV này. Giữ lịch sử (`viec_giao_lan` trường `mo_ta`, nhật ký), Hoàn tác và 409. Hoàn tác = gửi lại chữ cũ, nên chữ cũ dùng để so là chữ đang hiện, kể cả khi đang đọc từ dòng che.
+- **Chờ PTA chốt trước khi code, ba điểm:**
+  1. *Quyền lệch nhau.* Việc đã xong hiện theo `quyenTuyen`: người phụ trách (có thể là bất kì ai, kể cả CX), người đã giao, Head / GĐCN / QT. Luật ở bảng trên thiếu người phụ trách không phải GVCN, người đã giao và CX được giao; ngược lại có GVCN của lớp mà `quyenTuyen` không có khi việc giao cho người khác. Đề xuất một hàm chung cho cả hai chỗ = hợp của hai luật: `quyenTuyen` của việc xử lý (chỉ khi lần đang sửa là lần mới nhất) hoặc luật ở bảng. Không ai mất quyền; CX thuần chỉ sửa được khi chính CX được giao việc xử lý.
+  2. *Đợt đóng bằng "Không xử lý".* Không có lần nào để ghi `note`, nên vẫn lưu `viec_mo_ta`. Nhưng nếu HV có lần xử lý cũ hơn thì `MO_TA_TAY_SQL` đang lấy chữ của đợt "Không xử lý" gắn cho lần cũ đó, và hai điều kiện xoá ở trên vẫn đủ nên sẽ xoá mất chữ này. Đề xuất thêm điều kiện thứ ba vào đoạn SQL chung: sau lần đó không có đợt "Không xử lý".
+  3. *Lần đang chờ đổi bậc.* Hồ sơ chặn sửa (`chanKhiChoDoiBac`), việc đã xong thì hiện vẫn cho sửa Mô tả. Đề xuất chặn như hồ sơ: đề xuất đổi bậc là một lần mới có `note` riêng, được duyệt thì chữ ghi vào lần cũ không còn ai thấy.
 - So chữ cũ trước khi ghi (409 khi người khác vừa sửa), ≥ `MO_TA_MIN` ký tự, để trống = về câu máy, chặn lần đã thu hồi / huỷ / thay và lần đang chờ đổi bậc.
 
 **BPXL không nhận dữ liệu này từ máy chủ.** Việc `xep_lich` và `nhan_tin` trả `viecChinh: null`, `viPham: null`; Tuyến trả cho người chỉ giữ phần xếp lịch phải bỏ `cha.cases`, chữ GVCN và tên vi phạm; tên việc không mang bậc. `xemGiaoViecChiDoc` lọc thêm `viecChinh`.
@@ -182,6 +187,13 @@ Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, h�
    - sửa lần cũ khi có lần mới hơn → chữ của lần mới còn nguyên;
    - sửa khi việc Xử lý đang mở → mô tả của việc đang mở còn nguyên;
    - sau khi sửa, việc chính đã xong, việc con và hồ sơ đọc ra cùng một chữ.
+
+   Sửa tại việc Xử lý đã xong:
+   - hồ sơ, việc chính và việc con ra cùng một chữ; Hoàn tác trả lại chữ cũ ở cả ba nơi; lịch sử có một dòng;
+   - người khác vừa sửa ở hồ sơ → 409; id lần của HV khác → từ chối;
+   - việc đang mở → vẫn lưu `viec_mo_ta`, `note` của mọi lần còn nguyên;
+   - ai sửa được trước PR-C (người phụ trách, người đã giao, Head, GĐCN, QT) vẫn sửa được;
+   - đợt "Không xử lý" có lần cũ hơn: sửa lần cũ không làm mất chữ của đợt đó (theo điểm 2 mục 3.1).
 4. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
 
 Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
