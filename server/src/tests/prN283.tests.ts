@@ -620,6 +620,10 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     /* Tự xong lần hai, người phụ trách đã bỏ xong rồi bấm Hoàn thành tay → lần tự xong không còn đứng. */
     dat(B, c1, 'done'); dat(A, cha, 'doing'); dat(A, cha, 'done');
     assert(deMo(B, v) === 409 && tt(cha) === 'done', 'đè lên lần Hoàn thành tay');
+    /* Nhiều việc một hộp: một việc có người khác đụng → việc còn lại vẫn mở. */
+    const ba = tao(QL, { assigneeUserId: A.userId }), conBa = tao(QL, { parentTaskId: ba, assigneeUserId: B.userId });
+    dat(B, conBa, 'done'); xoaNho();
+    assert(JSON.stringify(tx.deMoViecChinh(B, { viec: [v, { loai: 'van_hanh', id: ba }] })) === JSON.stringify({ ok: true, vuong: [v] }) && tt(ba) === 'not_started' && tt(cha) === 'done', `nhóm: ${tt(ba)} ${tt(cha)}`);
     /* Hoàn tác việc con cuối: việc chính giữ xong (N284), tin gỡ. */
     const cha2 = tao(QL, { assigneeUserId: A.userId }), x = tao(QL, { parentTaskId: cha2, assigneeUserId: B.userId });
     dat(B, x, 'done');
@@ -655,6 +659,15 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     assert(ds.length === 1, `⑳ ${ds.length} dòng · khoá ${Object.keys(myWork(gvcn))}`);
     moCon();
     assert(!tin(gvcn.userId, dau).length, 'mở lại bước con mà tin còn');
+    /* Việc con GIAO TAY của SOS là việc cuối: mở lại cũng gỡ tin (khoá ghép từ số, không phải `id.0`). */
+    const tay = tao(QL, { assigneeUserId: nguoi.userId });
+    sua(`UPDATE tasks SET cha_loai = 'sos', cha_id = ? WHERE id = ?`, luot, tay);
+    sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?`, TODAY, cuoi);
+    assert(trangThai() === 'mo', `dựng việc con giao tay: ${trangThai()}`);
+    bam(nguoi, () => { const xet = sc.xetTuXongSos(nguoi.userId); mg.updateMgmtTask(nguoi, tay, { progress: 'done' }); xet(); });
+    assert(trangThai() === 'tu_xong' && tin(gvcn.userId, dau).length === 1, `việc con giao tay: ${trangThai()} · ${tin(gvcn.userId, dau).length} tin`);
+    dat(nguoi, tay, 'not_started');
+    assert(trangThai() === 'tu_xong' && !tin(gvcn.userId, dau).length, 'mở lại việc con giao tay mà tin còn');
     /* Máy đóng (HV lưu trữ, đổi SOS): tin có, không hộp, không ai để mở được. */
     const truoc = get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_cha.tu_xong' AND entity_id = ?`, luot).n;
     const may = bam(nguoi, () => { const xet = sc.xetTuXongSos(nguoi.userId); sua(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_doi', removed_at = ? WHERE id = ?`, new Date().toISOString(), cuoi); xet(); });

@@ -295,11 +295,11 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
   };
 }
 datXetConSos(() => xetTuXongSos());
-/** N295 ㉑: việc con SOS mở lại → việc chính giữ xong (N284), tin Xong chưa đọc gỡ. Việc chính người bấm Hoàn thành thì giữ tin. */
+/** N295 ㉑: việc con SOS mở lại → việc chính giữ xong (N284), tin Xong chưa đọc gỡ. Việc chính người bấm Hoàn thành thì giữ tin. CAST: libsql gắn số thành số thực, ghép khoá ra `682.0`. */
 export function goTinTuXongSos(o: { phoiHop?: readonly (number | null | undefined)[]; luot?: number | null }): void {
   const ph = (o.phoiHop ?? []).filter((x): x is number => !!x);
   if (!ph.length && !o.luot) return;
-  db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM (SELECT attempt_id AS a FROM sos_coordination_actions WHERE id IN (${DS_JSON}) UNION SELECT ?) j
+  db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM (SELECT attempt_id AS a FROM sos_coordination_actions WHERE id IN (${DS_JSON}) UNION SELECT CAST(? AS INTEGER)) j
       JOIN viec_sos_cha c ON c.attempt_id = j.a AND (c.xong_luc IS NULL OR c.ly_do = 'tu_xong')
       JOIN notifications n ON n.dedup_key >= 'gv:sos:' || j.a || ':xong:' AND n.dedup_key < 'gv:sos:' || j.a || ':xong;' WHERE n.read_at IS NULL)`).run(JSON.stringify(ph), o.luot ?? null);
 }

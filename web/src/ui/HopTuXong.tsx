@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../../../shared/i18n/index.ts';
-import { api, datKhiTuXong, invalidate, type ViecTuXong } from '../lib/api.ts';
+import { api, ApiError, datKhiTuXong, invalidate, type ViecTuXong } from '../lib/api.ts';
 import { Modal } from './Drawer.tsx';
 import { useToast } from './Toast.tsx';
 
@@ -24,12 +24,17 @@ export function HopTuXong() {
     if (dang) return;
     setDang(true);
     try {
-      await api.post('/viec-chinh/de-mo', { viec: ds.map(({ loai, id }) => ({ loai, id })) });
+      const { vuong = [] } = await api.post<{ vuong?: ViecTuXong[] }>('/viec-chinh/de-mo', { viec: ds.map(({ loai, id }) => ({ loai, id })) });
       ['/my-work', '/mgmt-tasks', '/tuyen', '/giao-viec', '/tong-quan'].forEach((p) => invalidate(p));
       toast.push('ok', t('Việc chính vẫn mở'));
-    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
+      const ten = ds.filter((d) => d.ten && vuong.some((v) => v.loai === d.loai && v.id === d.id)).map((d) => d.ten).join(', ');
+      if (vuong.length) toast.push('error', [ten, t('Việc chính vừa được người khác cập nhật.')].filter(Boolean).join(' · '));
+      setDs([]);
+    } catch (e: any) {
+      toast.push('error', e?.message ?? t('Không lưu được'));
+      if (e instanceof ApiError && (e.status === 403 || e.status === 409)) setDs([]);   // việc đã đổi: bấm lại cũng vậy. Lỗi mạng / lỗi lưu: giữ hộp để bấm lại
+    }
     setDang(false);
-    setDs([]);
   };
   const coTen = ds.filter((d) => d.ten), thua = ds.length - coTen.length;
   return (

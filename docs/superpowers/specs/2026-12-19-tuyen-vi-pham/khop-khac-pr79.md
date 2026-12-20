@@ -43,10 +43,12 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 | ㉒ Xoá việc chính còn việc con | Hộp xoá không nói gì về việc con | "Xoá cả n việc con" | như trên |
 
 - Hộp hiện ở mọi đường xong việc con, vì máy chủ báo kèm câu trả lời của lần lưu. Việc do máy đóng (quá hạn, dọn HV) không có hộp, vẫn có tin.
-- Một lần lưu làm nhiều việc chính tự xong: một hộp, liệt kê tên.
+- Một lần lưu làm nhiều việc chính tự xong: một hộp, liệt kê tên. Bấm "Để mở" mà có việc vừa bị người khác đổi thì chỉ việc đó đứng yên và được báo tên; các việc còn lại vẫn mở.
+- "Để mở" gặp lỗi mạng hoặc lỗi lưu: hộp ở lại để bấm lại.
 - "Để mở" chỉ nhận đúng người vừa xong việc con cuối và đúng lần tự xong đó. Người khác bị từ chối (403), việc đã đổi từ lúc đó thì báo lại (409). Không mở thêm quyền nào trên việc chính; hộp chỉ có tên việc.
 - ㉒ đã kiểm: xoá việc chính đưa cả cây việc con vào Thùng rác, Hoàn tác trả lại đủ. Riêng xoá việc Bàn giao KHÔNG xoá việc con giao tay, nên hộp đó không ghi câu này.
 - Bấm thử thấy và sửa: chuông đọc tin "Mọi việc con đã xong" thành "✓ Xong"; một lần Esc đóng cả hộp lẫn thông báo "Hoàn tác".
+- Agent đóng vai người dùng (20 ca, 8 người, đủ vai) tìm thêm và đã sửa: việc con giao tay của SOS mở lại mà tin "Xong" còn ở chuông; hai điểm về nút "Để mở" ngay trên.
 - Số câu SQL: lần lưu có đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục. Nâng hai trần đúng +2: Hoàn tác thu hồi 44 → 46, lưu điểm FT chốt lượt 191 → 193. Không thêm request; riêng "Để mở" là một request.
 - `ponytail:` một chú thích mới ở `xetTuXongSos`: người xong việc con trong vòng 5 giây sau khi máy vừa dọn cùng lượt đó thì không có hộp, tin vẫn có.
 
