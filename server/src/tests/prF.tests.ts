@@ -127,8 +127,11 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(/^\d{4}-\d\d-\d\d$/.test(ngay ?? ''), `ngày phản hồi: ${ngay}`);
     for (const [ten, p] of [['GVCN', gvcn], ['Head', P.mbManager], ['QT', P.admin]] as const) {
       xoaNho(); const d: any = moViecTheoKhoa(p, `yt-xong:${sid}:${ngay}`); xoaNho();
-      assert(d.lanXuLy === r.id && d.studentId === sid, `${ten}: ${JSON.stringify(d).slice(0, 160)}`);
+      assert(d.lanXuLy === r.id && d.studentId === sid && d.xong === ngay, `${ten}: ${JSON.stringify(d).slice(0, 160)}`);
     }
+    conn.prepare('INSERT OR REPLACE INTO viec_xong_nguoi (khoa, nguoi, xong) VALUES (?, ?, ?)').run(`yt-xong:${sid}:${ngay}`, gvcn.userId, ngay);
+    xoaNho(); const toi: any = moViecTheoKhoa(gvcn, `yt-xong:${sid}:${ngay}`), qt: any = moViecTheoKhoa(P.admin, `yt-xong:${sid}:${ngay}`); xoaNho();
+    assert(toi.mine !== false && qt.mine === false && qt.nguoiXong === gvcn.fullName && qt.owner === gvcn.fullName, 'dòng "Hoàn thành": đúng ngày, đúng người làm');
     assert([403, 404].includes(ma(() => moViecTheoKhoa(P.cpManager, `yt-xong:${sid}:${ngay}`))), 'Head chi nhánh khác: chặn');
     assert(ma(() => moViecTheoKhoa(gvcn, `yt-xong:${sid}:2020-01-01`)) === 404, 'ngày không có việc');
   }));

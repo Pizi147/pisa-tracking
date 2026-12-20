@@ -73,13 +73,14 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   if (ngay) {
     const sid = Number(ngay[1]);
     const r = db().prepare(`SELECT s.full_name AS ten, group_concat(DISTINCT v.id) AS vps,
-        COALESCE(MAX(CASE WHEN m.status NOT IN ('nhap', 'rut', 'thu_hoi') THEN m.id END), MAX(CASE WHEN m.status NOT IN ('nhap', 'rut') THEN m.id END)) AS lan
+        COALESCE(MAX(CASE WHEN m.status NOT IN ('nhap', 'rut', 'thu_hoi') THEN m.id END), MAX(CASE WHEN m.status NOT IN ('nhap', 'rut') THEN m.id END)) AS lan,
+        (SELECT u.full_name FROM viec_xong_nguoi x JOIN users u ON u.id = x.nguoi WHERE x.khoa = ?) AS lamTen
       FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN measure_violations mv ON mv.violation_id = v.id LEFT JOIN discipline_measures m ON m.id = mv.measure_id
-      WHERE v.student_id = ? AND v.phan_hoi_ngay = ?`).get(sid, ngay[2]) as { ten: string | null; vps: string | null; lan: number | null };
+      WHERE v.student_id = ? AND v.phan_hoi_ngay = ?`).get(khoa, sid, ngay[2]) as { ten: string | null; vps: string | null; lan: number | null; lamTen: string | null };
     if (!r.vps) throw notFound('Không tìm thấy việc.');
     if (r.lan) xemXuLy(p, r.lan); else requireViewStudent(p, sid);
     const l = lopCua(sid, null);
-    return dongToiThieu(khoa, 'yt_xu_ly', { lanXuLy: r.lan, ...(r.lan ? {} : { vpIds: r.vps.split(',').map(Number) }), studentId: sid, studentName: r.ten ?? '', classId: l?.id ?? null, classCode: l?.code ?? null, tieuDe: 'Xử lý vi phạm' });
+    return dongToiThieu(khoa, 'yt_xu_ly', { lanXuLy: r.lan, ...(r.lan ? {} : { vpIds: r.vps.split(',').map(Number) }), xong: ngay[2], nguoiXong: r.lamTen ?? undefined, owner: r.lamTen, studentId: sid, studentName: r.ten ?? '', classId: l?.id ?? null, classCode: l?.code ?? null, tieuDe: 'Xử lý vi phạm' });
   }
   /* PR-38c ([XM] PR-38b): Bàn giao môn `ban_giao_mon:{lớp}:{môn,…}` — cùng cổng `moBanGiaoMon` (đọc được bàn giao lớp nguồn); khung theo môn đầu
      (như web `khungCua`), chưa có dòng khung → id null, panel tạo khi mở. Một câu đọc khung + một câu lớp. */

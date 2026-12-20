@@ -42,7 +42,7 @@ Nhánh `claude/pr-f-luu-va-xu-ly-bdb06c`, gộp vào PR chung đợt 1 với PR-
 | Nhắc nhở vào lần xử lý | máy chủ chặn | đi kèm được; không đổi bậc, không tính 3 / 2 tuần | PRF-4, 5 |
 | Ngày, người xử lý | tự chọn | ngày lưu, người lưu; máy chủ vẫn nhận ngày của trang cũ còn mở | PRF-2 |
 | Bước Xử lý trên Tuyến | luôn ghi bậc kế | ghi bậc đang chọn, cả khi Head / QT áp thẳng | PRF-8 |
-| Link cũ của việc đã xong (`yt-xong:`) | chỉ người làm mở được | ai xem được HV thì mở được | PRF-7 |
+| Link cũ của việc đã xong (`yt-xong:`) | chỉ người làm mở được | ai xem được HV thì mở được, có dòng "Hoàn thành" đúng ngày và người | PRF-7 |
 | Sửa lần xử lý chỉ còn nhắc nhở | – | chặn; xoá hết vi phạm thật thì lần tự huỷ | PRF-5 |
 | Lưu vi phạm, Chèn, Tệp, ba lối bậc, Không xử lý, Chỉ ghi nhận, Khôi phục, Hoàn tác | có | giữ | – |
 
@@ -70,12 +70,14 @@ Nhánh `claude/pr-f-luu-va-xu-ly-bdb06c`, gộp vào PR chung đợt 1 với PR-
 
 ## 5. Tốc độ + compute
 
+- Kiểm nhắc nhở đã vào lần: đọc từ dữ liệu đã có, không thêm câu.
 - `GET /violations/similar`: thêm 1 câu để biết GVCN của HV (nay 7 / 6 / 7 / 7 câu); trần ở `tocDoDuong.ts` giữ nguyên, 0 request thêm.
 - `/students/:id/y-thuc`: 28–30 câu trên bản chép, trong trần. Form Xử lý dùng dữ liệu đã có, không gọi thêm.
 
 ## 6. Đã kiểm
 
 - 26 tệp phép kiểm đọc các tệp web đã sửa: 1 376 đạt, 0 đỏ. 8 bước `kiem-*`: esbuild, hook, band, ten-hv, chu-em, trao-doi-ph, css, hop-neo đều đạt.
+- 80 tệp phép kiểm chạm vi phạm, xử lý, mở việc theo link: 2 212 đạt, 0 đỏ (sau khi gom `daVaoLan`).
 - Sửa phép kiểm cũ: `prN278y` (nhãn ô mô tả), `prRa20b` (chuỗi `tuyenPanel`).
 - Trên màn, vai GVCN, bản chép: Lưu và xử lý; Hoàn tác lần ghi; HV hết vi phạm thì form đóng; Vượt bậc; nút Xử lý ở hồ sơ HV → lưu → Hoàn tác trả đúng bậc và đủ 5 dòng chờ. Vai khác chưa bấm.
 
@@ -85,6 +87,7 @@ Nhánh `claude/pr-f-luu-va-xu-ly-bdb06c`, gộp vào PR chung đợt 1 với PR-
 |---|---|---|
 | `XacNhanXuLyPanel.tsx` | `tat={!coVpThat}`; `conThieu: lf.conThieu(loi)`; `tuyen={tuyenVe}`; `tuyenPanel = d.tuyen ?? tuyenXl ?? tuyenDot`; `nXl` trong `moTaMd`; `ghiNhac`, `chiGhi`, `ghiCho`; `VpDong` | hai bên cùng có biến `tuyenVe`: giữ bậc đang chọn của F. PR-C bỏ `moTaMd` thì bỏ luôn `nXl` |
 | `xuLy.ts` | `nhacNhoChon`, `coViPhamThat`, ngày mặc định | giữ cả hai bên |
+| `trangThai.ts` | thêm hàm `daVaoLan(em)`: nơi duy nhất trả lời "nhắc nhở này đã vào lần xử lý nào chưa", `board.ts` và `xuLy.ts` cùng dùng | PR nhắc nhở sinh việc cho TVV (N301) dùng lại hàm này |
 | `viPhamB.ts` | 5 chữ mới, bỏ "Ghi chú xử lý" | giữ cả hai bên |
 
 F không đụng `tuyen.ts`, `baoPhTvv.ts`, `KhungPanel.tsx`, `KhoiTuyen.tsx`, `XuLyDaXong.tsx`. Năm tình huống bấm thử: `ke-hoach-pr-f.md` mục 6.

@@ -50,7 +50,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -117,10 +117,10 @@ const coViPhamThat = (ids: readonly number[]): boolean => !!db().prepare(`SELECT
  * PR-F (N289, N295): nhắc nhở kèm vào lần xử lý — đúng em, máy chưa rút, chưa nằm trong lần còn hiệu lực. Vẫn là nhắc nhở (`chi_nhac = 1`):
  * không vào cửa trạng thái `em.viPham` → không đổi bậc, không tính 3 vi phạm / 2 tuần.
  */
-function nhacNhoChon(sid: number, ids: readonly number[]): Map<number, number | null> {
-  return new Map((db().prepare(`SELECT v.id, v.cycle_id AS cy FROM violations v WHERE v.id IN (${DS_JSON}) AND v.student_id = ? AND v.chi_nhac = 1 AND v.rut_luc IS NULL
-      AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id WHERE mv.violation_id = v.id AND x.status IN ('done', 'cho_duyet', 'da_duyet'))`)
-    .all(JSON.stringify(ids), sid) as { id: number; cy: number | null }[]).map((r) => [r.id, r.cy]));
+function nhacNhoChon(em: EmYThuc, ids: readonly number[]): Map<number, number | null> {
+  const vao = daVaoLan(em);
+  return new Map((db().prepare(`SELECT id, cycle_id AS cy FROM violations WHERE id IN (${DS_JSON}) AND student_id = ? AND chi_nhac = 1 AND rut_luc IS NULL`)
+    .all(JSON.stringify(ids), em.studentId) as { id: number; cy: number | null }[]).filter((r) => !vao.has(r.id)).map((r) => [r.id, r.cy]));
 }
 
 /** Vi phạm chọn: khử trùng, ≥ 1 vi phạm thật, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. Nhắc nhở chỉ đi kèm (`nhacNhoChon`). */
@@ -128,7 +128,7 @@ function viPhamChon(em: EmYThuc, ids: unknown): number[] {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
   if (!list.length) throw badRequest('Chọn ít nhất một vi phạm.');
   const la = list.filter((id) => !em.viPham.has(id));
-  const nhac = la.length ? nhacNhoChon(em.studentId, la) : new Map<number, number | null>();
+  const nhac = la.length ? nhacNhoChon(em, la) : new Map<number, number | null>();
   for (const id of list) {
     const t = em.viPham.get(id);
     if (!t && !nhac.has(id)) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
