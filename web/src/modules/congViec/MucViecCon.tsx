@@ -145,7 +145,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
     lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (
     <>
-      {khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} chau={{ loai: g.loai, id: g.id, ds: g.viecCon ?? [] }} /> : tuyen && <KhoiTuyen tuyen={tuyen} />}
+      {khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} chau={{ loai: g.loai, id: g.id, ds: g.viecCon ?? [] }} /> : tuyen && <KhoiTuyen tuyen={tuyen} dang={g.tuyen ? laBuocCua(g, mon) : (b) => b.khoa === 'lam'} />}
       {taoDuoc && (them
         ? <ThemViecCon branchId={g.branchId} gan={{ chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
           onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} onTaiLai={() => { invalidate('/my-work'); onDoi(); }} />

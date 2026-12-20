@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { nhoBanXem, useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
@@ -43,7 +43,7 @@ import type { DongTd } from './TabTheoDoi.tsx';
 const DsTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.DsTheoDoi));
 const PanelTheoDoi = lazyHop(() => import('./TabTheoDoi.tsx').then((x) => x.PanelTheoDoi));
 import { duongDoiTrang, khopBuoc, lamTaiCho, moCaDong } from './lamTaiCho.ts';
-import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { BaoSoBuoc, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { BinhLuanViec, type LoaiBinhLuan } from './BinhLuanViec.tsx';
 import { moBuocChung, type EmTuyen } from '../yThuc/moBuocChung.ts';
 import { viecCuaBuoc } from '../yThuc/viecCuaBuoc.ts';
@@ -243,12 +243,19 @@ export function HoTroHocVienTab() {
   const [doiTam, setDoiTam] = useState<ReadonlyMap<string, DoiViec & { ban: unknown }>>(new Map());
   const dataNay = useRef(data); dataNay.current = data;   // PR-36b (f): bản danh sách mới nhất cho closure cũ (Hoàn tác ở toast)
   useEffect(() => { setDoiTam((m) => (m.size ? new Map([...m].filter(([, v]) => v.ban === data)) : m)); }, [data]);   // bản mới về → máy chủ quyết, bỏ phần áp tạm cũ
+  /* N284 ①: "xong / tổng" của dòng SOS theo Tuyến của panel đang mở (`BaoSoBuoc`) — bản mới về thì máy chủ quyết. */
+  const [soBuoc, setSoBuoc] = useState<ReadonlyMap<string, { conXong: number; conTong: number; ban: unknown }>>(new Map());
+  const baoSoBuoc = useCallback((k: string, conXong: number, conTong: number) => {
+    setSoBuoc((m) => new Map(m).set(k, { conXong, conTong, ban: dataNay.current }));
+    setGiu((m) => { const x = m.get(k); return x && (x.conXong !== conXong || x.conTong !== conTong) ? new Map(m).set(k, { ...x, conXong, conTong }) : m; });
+  }, []);
   const dsGoc = useMemo(() => {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
     const doi = <T extends WorkItem>(x: T): T => { const g = giaoCuaDong(x); const d = (g && doiTam.get(g.join(':'))) || doiTam.get(`dong:${x.key}`);
-      return d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due } : x; };
-    if (!anTam.size && !anCho.size && !doiTam.size) return ds;
+      const y = d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due } : x, s = soBuoc.get(x.key);
+      return s && s.ban === data && (s.conXong !== y.conXong || s.conTong !== y.conTong) ? { ...y, conXong: s.conXong, conTong: s.conTong } : y; };
+    if (!anTam.size && !anCho.size && !doiTam.size && !soBuoc.size) return ds;
     return ds.flatMap((x): (typeof ds)[number][] => {
       if (an(x.key)) return [];
       if (!x.con) return [doi(x)];
@@ -257,7 +264,7 @@ export function HoTroHocVienTab() {
       if (dx === x && con.length === x.con.length && con.every((c, i) => c === x.con![i])) return [x];   // giữ tham chiếu → dòng không vẽ lại
       return con.length ? [{ ...dx, con }] : [];
     });
-  }, [data, anTam, anCho, doiTam]);
+  }, [data, anTam, anCho, doiTam, soBuoc]);
   /* RA-LOI-0711d: `cn=` chỉ lọc khi chi nhánh đó còn trên dải — làm hết việc một CN (dải ẩn) hay mở địa chỉ cũ thì không giấu việc CN khác. */
   const cnLoc = cnUrl != null && (data?.chiNhanh ?? []).some((b) => b.id === cnUrl) ? cnUrl : null;
   /* Nguồn đang xem (người · chi nhánh) — một điều kiện cho danh sách và dòng giữ chỗ vừa xong. */
@@ -1267,7 +1274,7 @@ export function HoTroHocVienTab() {
               {/* Điện thoại: danh sách vừa ẩn → focus về nút lùi (máy tính nút ẩn, `autoFocus` không có tác dụng). */}
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <button type="button" autoFocus className="link flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-[13px] lg:hidden" onClick={() => boChuRoi(dong)}>{t('‹ Công việc')}</button>
-              <KhungTaiCho.Provider value><NhanTruongDam.Provider value><MoViecBuoc.Provider value={moBuoc}>
+              <KhungTaiCho.Provider value><NhanTruongDam.Provider value><BaoSoBuoc.Provider value={baoSoBuoc}><MoViecBuoc.Provider value={moBuoc}>
                 <QuayLaiPanel.Provider value={null}>
                 {/* KC-2 (N88, N126 ⑧⑬): MỌI việc mở CÙNG panel thật (bỏ tóm tắt "Chỉ … hoặc Head làm được") — không quyền thì máy chủ chặn khi lưu, lý do tại nút. */}
                 {/* CV-4 (XM-9): Admin mở thẳng lưới điểm như GV — HV thiếu lên trước, "Đã có điểm · n HV" gập (bỏ panel bảng `PanelLopAdmin`). */}
@@ -1289,7 +1296,7 @@ export function HoTroHocVienTab() {
                 </DauViecCongViec.Provider></KhanDongCtx.Provider>
                 </>
                 </QuayLaiPanel.Provider>
-              </MoViecBuoc.Provider></NhanTruongDam.Provider></KhungTaiCho.Provider>
+              </MoViecBuoc.Provider></BaoSoBuoc.Provider></NhanTruongDam.Provider></KhungTaiCho.Provider>
             </>
           ) : coBaoMat && !riengBl ? baoViecMat : laGv && tab !== 'duyet' && !data?.scopeEmpty ? (
             /* GD-1 (mockup v21 ① K1, K7): GV chưa chọn việc → "Lớp của tôi" (thay ô "Chọn một việc"); cả khi tab hết việc, GV chưa có lớp, đang tải, lỗi. */

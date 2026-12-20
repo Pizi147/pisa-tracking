@@ -22,6 +22,10 @@ Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N2
 | Việc con của SOS, vi phạm, Trao đổi với PH, Nhận thông tin, Bàn giao | Chỉ hiện ở panel nơi vừa thêm; mỗi nơi một số "Xong x/y" | Mọi panel của tuyến cùng các hàng, cùng số với dòng ngoài Công việc | "SOS: việc con ở việc chính và ở bước…" |
 | Đi lại giữa việc chính và việc con ở Công việc, Đang theo dõi | Địa chỉ, dòng đang chọn, dấu ✓ giữ ở việc cũ | Đổi theo đúng việc đang xem; tải lại trang vẫn ở việc đó | bấm thử |
 | Người nhận việc con ngoài lớp bấm việc chính | "Không có quyền" hoặc "Không còn HV nào" | Xem chỉ đọc qua tuyến; không có quyền xem thì tên việc chính chỉ là chữ | "việc con của Xử lý vi phạm…", "việc con của bước SOS…" |
+| Thêm / Hoàn thành việc con khi dòng SOS đang ở danh sách trái | Số "x/y" ở dòng trái đứng yên tới khi đóng panel | Đổi ngay theo Tuyến, không gọi thêm | bấm thử |
+| "Còn n việc con" ở khối Việc chính SOS | Không đếm việc con gắn ở từng bước, lệch "Xong x/y" | Cùng số với "Xong x/y" | bấm thử |
+| Tải lại trang khi đang xem bước chỉ đọc hoặc lần xử lý đã xong | Báo không tìm thấy | Mở lại đúng panel đó | "F5 theo địa chỉ bước đang xem…" |
+| Panel Bàn giao môn: bước "Thực hiện" trong Tuyến | Bấm được, mở nhầm HV hoặc "Không có quyền" | Đánh dấu "Việc này", không bấm | bấm thử |
 | Việc tay bị Dừng | Tuyến ✓ ở Thực hiện | ✕ ở Thực hiện | "việc tay bị Dừng…" |
 | Thêm việc con để trống hạn, việc chính đã quá hạn | Lấy hạn đã qua | Để trống | "việc tay bị Dừng…" |
 

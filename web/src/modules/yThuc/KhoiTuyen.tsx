@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { bacNgan, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
@@ -19,6 +19,11 @@ export type { Tuyen } from './kieu.ts';
  * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
  */
 export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: string; mon?: string; han?: string | null; ten?: string | null; nguoi?: string | null; khoa?: string | null; xemCon?: XemCon | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
+
+/** N284 ①: Tuyến SOS báo số bước đang hiện → dòng "SOS · {HV}" trong danh sách cùng số ngay, 0 request (danh sách chỉ tải lại khi đóng panel — T8). */
+export const BaoSoBuoc = createContext<((khoaDong: string, xong: number, tong: number) => void) | null>(null);
+/** Số bước chưa xong của tuyến — cùng cách đếm "Xong a/b" (không bước máy, không bước con của dải cùng lúc). */
+export const soBuocConMo = (t: Pick<Tuyen, 'buoc'>) => t.buoc.filter((b) => b.khoa !== 'len_sos' && !(b.cha && b.cungLuc) && b.trangThai !== 'xong' && b.trangThai !== 'bo').length;
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang làm'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -84,13 +89,15 @@ export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: T
   /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
   /* N179 ② (chủ SP 08/12 khuya): Case & phương án của lượt trên Tuyến SOS ở MỌI nơi (hồ sơ, Theo dõi, panel việc con) — cùng dữ liệu `kemCha`, 0 request thêm. */
   const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan={anCha} /> : null;
-  return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} />}{cases}{than}</div> : than;
+  return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} conMo={soBuocConMo(tuyen)} />}{cases}{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
   const moViec = useContext(MoViecBuoc);
+  const baoSo = useContext(BaoSoBuoc);
+  useEffect(() => { if (tuyen.loai === 'phoi_hop') baoSo?.(`sos_cha:${tuyen.khoa}`, tuyen.xong, tuyen.tong); }, [baoSo, tuyen.loai, tuyen.khoa, tuyen.xong, tuyen.tong]);
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set(moSan ? tuyen.buoc.filter((b) => b.coNoiDung && moSan(b)).map((b) => b.khoa) : []));
   const [hetGap, setHetGap] = useState(false);
   const khop = new Set(dang ? tuyen.buoc.filter(dang).map((b) => b.khoa) : []);

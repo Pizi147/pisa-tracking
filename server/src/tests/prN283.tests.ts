@@ -12,6 +12,8 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const sc: any = await import('../yThuc/sosCha.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const xemYt: any = await import('../yThuc/access.ts');
+  const xl: any = await import('../yThuc/xuLy.ts');
+  const mv: any = await import('../worklist/moViec.ts');
   const mig: any = await import('../migrate/prN283.ts').catch(() => ({}));
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal, can } = await import('../permissions.ts');
@@ -278,6 +280,24 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     const con = tao(QL, { parentTaskId: id, due: null, assigneeUserId: B.userId });
     xoaNho(); const ct = mg.mgmtTaskDetail(QL, con);
     assert(ct.cha.tuyen.dung === true && !ct.due, `${JSON.stringify(ct.cha.tuyen.dung)} · hạn ${ct.due}`);
+  }));
+
+  check('F5 theo địa chỉ bước đang xem: `xem_viec:` và `yt-xong:` mở lại đúng dòng; ngoài quyền / việc không thuộc tuyến bị chặn', thu(() => {
+    const b = get(`SELECT id, student_id AS hv FROM sos_coordination_actions WHERE attempt_id = ? AND status != 'removed' ORDER BY id LIMIT 1`, L.id);
+    const k = `xem_viec:phoi_hop:${L.id}|phoi_hop:${b.id}`, d1 = mv.moViecTheoKhoa(P.admin, k);
+    assert(d1.key === k && d1.group === 'xem_viec' && d1.viecId === b.id && d1.studentId === b.hv && d1.tieuDe, JSON.stringify(d1));
+    const ngoai = nguoiHt.find((p: any) => ma(() => tuyen.dungTuyen(p, { loai: 'phoi_hop', khoa: String(L.id) })) === 404) as any;
+    assert(ngoai && ma(() => mv.moViecTheoKhoa(ngoai, k)) === 404, 'người không xem được tuyến vẫn mở được');
+    assert(ma(() => mv.moViecTheoKhoa(P.admin, `xem_viec:phoi_hop:${L.id}|phoi_hop:99999999`)) === 404, 'việc không thuộc tuyến');
+    const con = tao(P.admin, { chaLoai: 'sos', chaId: L.id });
+    assert(ma(() => mv.moViecTheoKhoa(P.admin, `xem_viec:phoi_hop:${L.id}|mgmt:${con}`)) === 404, 'việc con không đi đường chỉ xem');
+    assert(ma(() => mv.moViecTheoKhoa(P.admin, `xem_viec:la:${L.id}|phoi_hop:${b.id}`)) === 400, 'loại tuyến lạ');
+    const lan = get(`SELECT id, student_id AS hv FROM discipline_measures WHERE status = 'done' ORDER BY id LIMIT 1`);
+    assert(lan, 'dựng: không có lần xử lý đã xong');
+    const y = `yt-xong:${lan.hv}:lan${lan.id}`, d2 = mv.moViecTheoKhoa(P.admin, y);
+    assert(d2.key === y && d2.group === 'yt_xu_ly' && d2.lanXuLy === lan.id && d2.studentId === lan.hv, JSON.stringify(d2));
+    const ngoaiYt = nguoiHt.find((p: any) => ma(() => xl.xemXuLy(p, lan.id)) === 403) as any;
+    assert(ngoaiYt && ma(() => mv.moViecTheoKhoa(ngoaiYt, y)) === 403, 'ngoài quyền xem lần xử lý');
   }));
 
   /* ---- N291 ⑥: Chuyển lớp ---- */

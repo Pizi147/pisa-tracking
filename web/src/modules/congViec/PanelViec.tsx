@@ -45,7 +45,7 @@ import { LoYThucPanel } from '../yThuc/LoYThucPanel.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
-import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -498,7 +498,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
           {/* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → MỘT dòng trạng thái, Tuyến của lượt vẫn đủ ngay dưới (không hộp chữ thay nội dung). */}
           {hetCha && <p role="status" className="m-0 text-[14px] font-semibold text-slate-300">{t('Đã dừng · SOS đã đổi')}</p>}
-          {cha && <KhoiGiaoViec g={khoiCuaCha(cha)} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
+          {cha && <KhoiGiaoViec g={{ ...khoiCuaCha(cha), conMo: soBuocConMo(data) }} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
           {cha && <OChu anh={{ o: anhMoTa, coTheGo: () => cha.coTheSua }} nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}

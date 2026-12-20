@@ -14,7 +14,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
  * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con), Hoàn thành bất cứ lúc nào (việc con còn mở giữ nguyên — N86) + Hoàn tác.
  * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô ngày `ONgay`, nút nhỏ) — overhaul v30 vẽ lại.
  */
-export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
+export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuyến — cùng số với "Xong a/b". */ conMo: number }) {
   const ngayHan = useNgayHan();
   const [cha, setCha] = useState(goc);
   useEffect(() => setCha(goc), [goc]);
@@ -33,7 +33,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
       return true;
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
   };
-  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: cha.conMo });
+  const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: conMo });
   const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
