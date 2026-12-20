@@ -37,7 +37,7 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 |---|---|---|---|
 | ㉑ Việc con cuối xong (sửa N284 ④) | Việc chính tự xong, không hỏi ai | Vẫn tự xong trong cùng lần lưu. Người vừa bấm thấy hộp "Hoàn thành việc chính?": nút chính Hoàn thành, nút phụ Để mở; Esc, ✕ hay bấm nền = vẫn xong | `prN283` 4 ca N295, bấm thử |
 | ㉑ Người phụ trách việc chính | Tin của việc con, có lúc thêm tin nữa | Một tin "Xong" cho việc chính; chính họ bấm thì không có tin | như trên |
-| ㉑ Bấm "Để mở" | – | Việc chính mở lại, giữ hạn, ghi nhật ký; tin cũ đổi thành "Mọi việc con đã xong", không gửi tin thứ hai | như trên |
+| ㉑ Bấm "Để mở" | – | Việc chính mở lại đúng như trước khi tự xong (tiến độ, lý do ngưng, ngày xem lại, người hỗ trợ, hạn), ghi nhật ký; tin cũ đổi thành "Mọi việc con đã xong", không gửi tin thứ hai | như trên |
 | ㉑ Bấm Hoàn tác ngay trên thông báo | Việc con mở lại, việc chính vẫn xong, tin còn ở chuông | Trả cả việc con lẫn việc chính về đúng trạng thái và hạn trước khi bấm, gỡ tin, đóng hộp, ghi nhật ký. Lần xong sau vẫn tự xong như thường | `prN283` ca "Hoàn tác ngay…", bấm thử |
 | ㉑ "Mở lại" việc con về sau | Việc chính giữ xong | Không đổi (N284); gỡ tin Xong chưa đọc | `prN283` |
 | ⑳ GVCN mở lại việc chính SOS | Việc không về danh sách | Về Công việc của GVCN, kể cả khi mọi việc con đã xong | như trên |
