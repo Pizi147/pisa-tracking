@@ -578,7 +578,11 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{hoi375}{oDem}
           {/* N137: ⋯ của panel nối thêm mục thân panel gửi lên (`BaoMucDau`); panel chưa có ⋯ → ⋯ riêng chỉ các mục đó. */}
           {(dau?.ghim ?? cvNgoai?.ghim) ? <MucDauPanel.Provider value={mucThem}>{dau?.ghim ?? cvNgoai?.ghim}</MucDauPanel.Provider>
-            : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
+            : mucThem.length === 1 && !mucThem[0].tieuDe
+              /* K4: không ⋯ một mục — mục duy nhất thành chữ bấm thẳng (vd "Lịch sử" ở panel chỉ xem). */
+              ? <button type="button" className={`link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent px-2 py-0 text-[13px] sm:min-h-0 ${mucThem[0].nguyHiem ? 'text-late' : ''}`}
+                  disabled={mucThem[0].tat} title={mucThem[0].title} onClick={mucThem[0].onChon}>{mucThem[0].nhan}</button>
+              : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
       )}
     </header>
   );

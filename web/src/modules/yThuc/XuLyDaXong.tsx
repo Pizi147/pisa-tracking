@@ -139,7 +139,8 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
       {vp.length === 0 ? <p className="m-0 text-[13px] text-dim">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
         <DsViPham>{vp.map((v) => (
           <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={v.chiNhac ? t('Nhắc nhở') : undefined}
-            nut={suaVp && vp.length > 1 && (v.chiNhac || soThat > 1) ? <button type="button" className={nutMuc} disabled={busy} aria-label={t('Bỏ khỏi lần xử lý: {ten}', { ten: v.ten })} onClick={() => void boVp(v)}>{t('Bỏ')}</button> : undefined} />
+            nut={suaVp && vp.length > 1 && (v.chiNhac || soThat > 1) ? <button type="button" className={nutMuc} disabled={busy} aria-label={t('Bỏ khỏi lần xử lý: {ten}', { ten: v.ten })} onClick={() => void boVp(v)}>{t('Bỏ')}</button>
+              : suaVp ? <span aria-hidden="true" /> : undefined /* K9: giữ cột nút để "Người ghi" thẳng với bảng Vi phạm mới */} />
         ))}</DsViPham>
       )}
     </section>
