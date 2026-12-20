@@ -536,7 +536,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
       : x.dongCase === 'normal' ? `${x.soCase} Case FT: GV cũ làm nốt kỳ cuối rồi tự đóng`
         : `${x.soCase} Case đang mở: GV cũ làm nốt kỳ cuối rồi bàn giao${x.goiYNhan ? `, người nhận gợi ý: ${x.goiYNhan}` : ''}`);
   }
-  if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo “Sắp nhận”');
+  if (x.doiChiNhanh) dong.push('Head chi nhánh mới và GVCN lớp mới được báo');
   return { khiChuyen: dong, canhBao: x.nguonFt && !x.dichFt };
 }
 

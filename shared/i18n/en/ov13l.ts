@@ -21,4 +21,16 @@ export const EN_OV13L = {
   'Từ {lop} · {ngay}': 'From {lop} · {ngay}',
   'Đã nhận {n} HV vào lớp {code}': (b: { n?: unknown; code?: unknown }) => `${b.n} ${Number(b.n) === 1 ? 'student' : 'students'} joined class ${b.code}`,
   'Từ {code} · vào lớp từ hôm nay': 'From {code} · joined today',
+  /* PR-84 (N291) */
+  'Từ {code} · vào lớp từ {tuanLich} · đã nhận {k} hôm nay': 'From {code} · joins from {tuanLich} · {k} joined today',
+  '{ten} đổi quyết định chuyển lớp · {x}': '{ten} changed the transfer decision · {x}',
+  '{ten} huỷ quyết định chuyển lớp · {x}': '{ten} cancelled the transfer decision · {x}',
+  '{ten} đã ra quyết định khác cho {hv}{lop}.': '{ten} has made another decision for {hv}{lop}.',
+  'Chỉ báo tin: {ten}': 'Notice only: {ten}',
+  'Chỉ đổi {cot}': 'Only changed {cot}', 'lý do': 'reason', 'hướng': 'direction', 'bàn giao': 'handover', 'ngày xem lại': 'review date', 'bậc vi phạm': 'violation level',
+  'Head chi nhánh mới và GVCN lớp mới được báo': 'The new branch Head and the new core teacher are notified',
+  '{hv} vừa sang chi nhánh của bạn': '{hv} has just moved to your branch',
+  'TVV {ten} báo PH nốt việc đang mở': 'Consultant {ten} will finish the open parent contact',
+  'Báo cáo PH {code}: hạn sớm hơn, {ngay}': 'Parent report {code}: earlier deadline, {ngay}',
+  '{dot} · trước là {ngay} · còn {n} HV': '{dot} · was {ngay} · {n} students left',
 };

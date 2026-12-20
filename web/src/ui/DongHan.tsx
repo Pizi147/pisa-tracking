@@ -36,7 +36,8 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
   xong?: boolean;
   suaDuoc: boolean;
   /** `han` null = về mặc định; `hanCu` = hạn chọn đang thấy (máy chủ so để báo 409). */
-  onLuu: (han: string | null, hanCu: string | null) => Promise<void>;
+  /** `hoanTac`: bấm Hoàn tác ở "✓ Đã lưu" (PR-84 — hạn Báo cáo PH: không gửi tin). */
+  onLuu: (han: string | null, hanCu: string | null, hoanTac?: boolean) => Promise<void>;
   onTaiLai: () => void;
   /** Trong dòng việc (Phối hợp SOS): không nhãn "Hạn", chữ nhỏ. */
   gon?: boolean;
@@ -96,7 +97,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
     setDang(true); setLoi(null); setVua(null);
     let v = moi;
     for (;;) {
-      try { await onLuu(v, cu.current); cu.current = v; }
+      try { await onLuu(v, cu.current, hoanTac && v === moi); cu.current = v; }
       catch (e: any) {
         if (cho.current) { v = cho.current.v; cho.current = null; continue; }
         dangR.current = false; loiR.current = true;

@@ -166,7 +166,6 @@ export const EN_R1_EN_LOI = {
   'Học viên không đang học lớp nào.': 'The student is not in any class.',
   'Học viên đã bị xoá hoặc không tồn tại.': 'The student was deleted or does not exist.',
   'Học viên đã bị xoá.': 'The student was deleted.',
-  'Học viên đã có quyết định chuyển lớp khác.': 'The student already has another transfer decision.',
   'Không còn hoàn tác được — học viên đã đổi trạng thái hoặc chuyển lớp sau lần Học lại.': 'Can no longer undo — the student\'s status or class changed after the Re-enrol.',
   'Không còn hoàn tác được — học viên đã đổi trạng thái hoặc chuyển lớp sau lần Kết thúc học.': 'Can no longer undo — the student\'s status or class changed after the Finish.',
   'Không còn hoàn tác được — học viên đã đổi trạng thái sau lần Quay lại học.': 'Can no longer undo — the student\'s status changed after the return.',

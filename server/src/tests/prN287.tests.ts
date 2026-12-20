@@ -599,6 +599,53 @@ export async function runPrN287Tests(t: YThucTestKit) {
     }
     assert(!thieu.length, `thiếu: ${thieu.join(' | ')}`);
   }));
+  /* Gộp PR-84: HV sang chi nhánh khác "Ngay hôm nay" gỡ người giao tay không có vai ở đó (N58); Hoàn tác trả mọi loại việc theo HV, không riêng Trao đổi với PH / họp. */
+  const hcn: any = await import('../classes/hoanTacChuyenNgay.ts'); const llt: any = await import('../classes/luatLoTrinh.ts'); const ycs: any = await import('../duyet/yeuCau.ts');
+  const xa3 = taiKhoan('hdgv', 'teacher', 'HD'); const lopCp = classId('CP FT 110');
+  const giaoNgoai = (loai: string, id: number) => { gv.doiPhuTrach(P.admin, loai, id, { userId: xa3.userId, phuTrachCu: ptCua(loai, id) }); xoaNho(); };
+  const ptCua = (loai: string, id: number): number | null => mot(`SELECT phu_trach_id AS x FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id)?.x ?? null;
+  const anhGiao = (loai: string, id: number, rieng = false) => JSON.stringify([mot(`SELECT * FROM ${gv.BANG_VIEC_MO(loai).bang} WHERE id = ?`, id),
+    ...['viec_theo_doi', 'viec_giao_lan'].map((b) => (conn.prepare(`SELECT * FROM ${b} ORDER BY id`).all() as any[]).filter((x) => (rieng ? x.loai === loai && x.ref_id === id : x.loai !== 'van_hanh')).map((x) => JSON.stringify(x)))]);
+  const khac = (a: string, b: string) => { const [x, y] = [JSON.parse(a).flat(), JSON.parse(b).flat()].map((l) => l.map((z: any) => JSON.stringify(z))); return `mất ${x.filter((z: string) => !y.includes(z))} · thừa ${y.filter((z: string) => !x.includes(z))}`; };
+  const lopCuaEm = (sid: number) => mot("SELECT class_id AS x FROM enrollments WHERE student_id = ? AND status = 'active'", sid).x as number;
+  const raLenhCho = (sid: number, tuan: string) => {
+    const enr = llt.lopHienTaiCua(sid); const { boiCanh, huong } = llt.huongChuyenMotEm(enr, llt.lopDichHopLe(lopCp, enr.class_id), TODAY, llt.tuCuoiKhoaCua(enr, TODAY));
+    return lenh.raLenh(P.admin, { lopNguonId: enr.class_id, boiCanh, tuanChung: tuan, dongs: [{ studentId: sid, huong, toClassId: lopCp, lyDo: 'Chuyển nhà' }] });
+  };
+  for (const kieu of ['bao_ph', 'phoi_hop', 'tinh_hinh', 'meeting', 'meeting_vi_pham', 'tra_lai', 'xu_ly', 'da_thuc_hien', 'buoc_tiep', 'thi_that', 'bo_sung_ho_so', 'xep_lich_mt']) {
+    const loai = kieu === 'meeting_vi_pham' ? 'meeting' : kieu;
+    await checkAsync(`N287-41 · ${kieu}: HV sang chi nhánh khác "Ngay hôm nay" rồi Hoàn tác: người được giao tay, người theo dõi, lịch sử, quyền mở về đúng như trước`, () => thu(async () => {
+      const id = viecMo(kieu)!; xoaNho(); const sid = gv.docViecBinhLuan(null, loai, id).studentId as number; const nguon = lopCuaEm(sid);
+      giaoNgoai(loai, id); gv.themTheoDoi(P.admin, loai, id, { userIds: [xaBpxl.userId] }); xoaNho();
+      const truoc = anhGiao(loai, id);
+      const r = hcn.chuyenNgayCoHoanTac(P.admin, sid, [nguon, lopCp], () => raLenhCho(sid, TODAY), (x: any) => x.daChuyen.includes(sid)); xoaNho();
+      assert(lopCuaEm(sid) === lopCp && r.dao, `đã chuyển: ${JSON.stringify(r)}`);
+      /* PR-84 (N291 B1): riêng Trao đổi với PH về TVV của HV làm nốt. */
+      assert(ptCua(loai, id) === (loai === 'bao_ph' ? tvv.userId : null) && await ma(() => gv.xemGiaoViec(xa3, loai, id)) === 403, `sang chi nhánh khác: về người theo luật, hết quyền (${ptCua(loai, id)})`); xoaNho();
+      hcn.hoanTacChuyenNgay(P.admin, sid, r.dao); xoaNho();
+      const sau = anhGiao(loai, id); assert(lopCuaEm(sid) === nguon && sau === truoc, `Hoàn tác khác trước: ${khac(truoc, sau)}`);
+      assert(await ma(() => gv.xemGiaoViec(xa3, loai, id)) === 200, 'mở lại được việc');
+    }));
+  }
+  await checkAsync('N287-42 · duyệt đề xuất chuyển "Ngay hôm nay" rồi Huỷ quyết định; quyết định từ tuần sau rồi Huỷ: người giao tay về / giữ đúng như trước', () => thu(async () => {
+    const id = viecMo('tinh_hinh')!; xoaNho(); const sid = gv.docViecBinhLuan(null, 'tinh_hinh', id).studentId as number;
+    giaoNgoai('tinh_hinh', id); const truoc = anhGiao('tinh_hinh', id, true);
+    raLenhCho(sid, tuanChonDuoc(TODAY).find((x: string) => x > TODAY)); xoaNho();
+    assert(anhGiao('tinh_hinh', id, true) === truoc, `quyết định chờ tuần sau: chưa gỡ ai ${khac(truoc, anhGiao('tinh_hinh', id, true))}`);
+    lenh.huyLenh(P.admin, mot("SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'", sid).id); xoaNho();
+    assert(anhGiao('tinh_hinh', id, true) === truoc, 'huỷ: không đổi');
+    const yc = lenh.guiDeXuatChuyenLop(gvcn, sid, { toClassId: lopCp, tuan: TODAY, lyDo: 'Chuyển nhà' }).id; xoaNho();
+    ycs.duyetYeuCau(P.admin, yc, { ghiChu: null, duLieu: { lopDichId: lopCp, tuan: TODAY } }); xoaNho();
+    assert(lopCuaEm(sid) === lopCp && ptCua('tinh_hinh', id) === null, 'duyệt: đã chuyển, việc về người theo luật');
+    ycs.huyQuyetDinh(P.admin, yc); xoaNho();
+    const sau = anhGiao('tinh_hinh', id, true); assert(sau === truoc, `Huỷ quyết định khác trước: ${khac(truoc, sau)}`);
+  }));
+  await checkAsync('N287-43 · HV đổi TVV: người chi nhánh khác được giao tay vẫn giữ việc Trao đổi với PH (chỉ TVV cũ máy đặt làm nốt mới rời)', () => thu(async () => {
+    const id = baoPh(em()); const sid = mot('SELECT student_id AS s FROM viec_bao_ph WHERE id = ?', id).s as number;
+    giaoNgoai('bao_ph', id); const khac = taiKhoan('tvvmoi', 'consultant', 'MB'); xoaNho();
+    const sv: any = await import('../students/students.ts'); sv.updateStudent(P.admin, sid, { consultantUserId: khac.userId }); xoaNho();
+    assert(ptCua('bao_ph', id) === xa3.userId && await ma(() => gv.xemGiaoViec(xa3, 'bao_ph', id)) === 200, `người giao tay: ${ptCua('bao_ph', id)}`);
+  }));
   for (const kieu of [...gv.LOAI_GIAO as string[], 'meeting_vi_pham']) {
     const loai = kieu === 'meeting_vi_pham' ? 'meeting' : kieu;
     await checkAsync(`N287-17 · ${kieu}: giao cho người chi nhánh khác → nhận, thấy ở Công việc, mở được panel`, () => thu(async () => {

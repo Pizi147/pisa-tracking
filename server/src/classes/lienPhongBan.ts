@@ -59,8 +59,11 @@ const J = (x: unknown) => JSON.stringify(x);
  * TRONG tx của nơi đổi lệnh (`raLenh` — ra / sửa / chuyển ngay; huỷ; huỷ hệ thống; khôi phục): đồng bộ việc TVV + việc BPXL của các lệnh. Chạy lặp không đổi.
  * `boi` = người thao tác (null = hệ thống). Số câu theo LÔ: vài câu đọc + một câu ghi mỗi loại thay đổi (không một câu mỗi em).
  */
-/** `khung` false: nơi gọi tự đồng bộ khung việc chính một lần cho cả lượt (`dongBoKhungChuyenLop` — huỷ nhiều lệnh). */
-export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null, khung = true): void {
+type CachDongBo = {
+  /** false: nơi gọi tự đồng bộ khung việc chính một lần cho cả lượt (`dongBoKhungChuyenLop` — huỷ nhiều lệnh). */ khung?: boolean;
+  /** PR-84: Hoàn tác — việc chính về như trước mà không chuông. */ hoanTac?: boolean;
+  /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[] };
+export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null, o: CachDongBo = {}): void {
   if (!lenhIds.length) return;
   /* Một câu đọc lệnh + cờ "đã có việc" — huỷ / sửa lệnh chưa từng sinh việc (Bảo lưu, Ngay hôm nay) dừng ở câu này. */
   const ls = db().prepare(`SELECT id, student_id, lop_nguon_id, lop_dich_id, tuan_bat_dau, trang_thai, nguoi_ra_lenh, han_gvcn, ngay_ra_lenh,
@@ -70,28 +73,49 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const can = (c: 'co_tvv' | 'co_nt') => ls.some((l) => l[c] || trangLenh(l, homNay) === 'sinh');
   if (can('co_tvv')) dongBoBaoPh(ls, homNay);
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
-  baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
-  if (khung) viecChinhLenh(ls.map((l) => l.id), homNay, boi ?? 0);
+  const biet = baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
+  /* PR-84: quyết định không còn "không bàn giao" (huỷ, Hoàn tác, bật lại) → gỡ tin đã gửi. */
+  db().prepare(`DELETE FROM notifications WHERE dedup_key IN (SELECT 'cl-khong-bg:' || value FROM json_each(?))`).run(J(ls.filter((l) => trangLenh(l, homNay) !== 'tat').map((l) => l.id)));
+  if (o.khung !== false) viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]);
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong / mở lại). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id
       AND o.trang_thai != 'huy' WHERE l.id IN (${DS_JSON})`).all(J(ls.map((l) => l.id))) as { id: number }[]).map((r) => r.id);
-  if (cu.length) dongBoViecChinh({ lenh: cu, boi });
+  if (cu.length) dongBoViecChinh({ lenh: cu, boi, hoanTac: o.hoanTac });
 }
 
 /** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái (câu: `viecChinhLenh`). */
-export function dongBoKhungChuyenLop(lenhIds: readonly number[], boi = 0): void {
-  if (lenhIds.length) viecChinhLenh(lenhIds, demoToday(), boi);
+export function dongBoKhungChuyenLop(lenhIds: readonly number[], boi = 0, daBao?: readonly number[]): void {
+  if (lenhIds.length) viecChinhLenh(lenhIds, demoToday(), boi, daBao);
 }
 
 /** Lý do Dừng hẳn việc chính khi lệnh thôi sinh việc (hiện ở việc). */
 const DUNG_CHINH: Record<Exclude<TrangLenh, 'sinh'>, string> = { huy: 'Quyết định chuyển lớp đã huỷ', ngay: 'Chuyển lớp ngay — không bàn giao', tat: 'Bỏ tích "Cần bàn giao"' };
+/**
+ * PR-84 (N291 C5) TRONG tx: khung đã có → mô tả + người phụ trách theo quyết định MỚI. Người đã sửa khung thì giữ chữ của họ; người đã đổi phụ trách thì giữ người đó;
+ * người phụ trách còn là người ra một quyết định của lô → giữ. Hai câu đọc mỗi lô, ghi chỉ khi đổi.
+ * ponytail: nhật ký sửa việc không ghi sửa ô nào → có lần sửa tay bất kì là thôi ghi mô tả; cần chính xác hơn thì nhật ký phải ghi ô mô tả.
+ */
+function theoQuyetDinh(ds: readonly { id: number; moTa: string; raLenh: number[] }[], luc: string): void {
+  const cu = new Map((db().prepare(`SELECT t.id, t.note, t.assignee_user_id AS pt,
+      EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'task' AND a.entity_id = t.id AND a.action = 'mgmt_task.edit') AS sua_tay,
+      EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = t.id AND h.field = 'assignee_user_id' AND h.actor_user_id IS NOT NULL) AS doi_tay
+    FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ds.map((d) => d.id))) as { id: number; note: string | null; pt: number | null; sua_tay: number; doi_tay: number }[]).map((r) => [r.id, r]));
+  for (const d of ds) {
+    const c = cu.get(d.id)!;
+    if (!c.sua_tay && c.note !== d.moTa) db().prepare('UPDATE tasks SET note = ?, updated_at = ? WHERE id = ?').run(d.moTa, luc, d.id);
+    if (c.doi_tay || (c.pt !== null && d.raLenh.includes(c.pt))) continue;
+    db().prepare('UPDATE tasks SET assignee_user_id = ?, assignee_name = NULL, updated_at = ? WHERE id = ?').run(d.raLenh[0], luc, d.id);
+    db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'assignee_user_id', ?, ?, 'Theo quyết định chuyển lớp', NULL, ?)`)
+      .run(d.id, c.pt === null ? null : String(c.pt), String(d.raLenh[0]), luc);
+  }
+}
 /**
  * N204 H1 (chủ SP 11/12 — thay S3 D1 L30 "mỗi em một việc chính"): MỘT khung việc chính mỗi LẦN chuyển (lô = lớp nguồn × ngày ra lệnh, `tuyenChinh.ts`), neo = lệnh
  * nhỏ nhất của lô. Lô còn lệnh sinh việc: chưa có khung → tạo (người phụ trách = người ra lệnh; khung không là việc cần làm — chỉ ở Đang theo dõi), máy đã dừng → mở lại;
  * tên + HV theo các em còn sinh việc; rồi tự xong / mở lại theo việc con. Lô hết lệnh sinh việc (huỷ / chuyển ngay / bỏ "Cần bàn giao") → Dừng hẳn, lý do theo lệnh vừa đổi.
  * Câu: lô + tên (1) · khung (1) · ghi khi đổi.
  */
-function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number): void {
+function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number | null, daBao?: readonly number[]): void {
   const lo = db().prepare(`SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.nguoi_ra_lenh, l.han_gvcn, l.ngay_ra_lenh, l.huong, l.ly_do,
       s.full_name AS hv, cn.code AS nguon, cn.branch_id AS cnn, cd.code AS dich FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
       JOIN classes cn ON cn.id = l.lop_nguon_id LEFT JOIN classes cd ON cd.id = l.lop_dich_id
@@ -102,24 +126,40 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number):
   for (const l of lo) { const k = `${l.lop_nguon_id}:${l.ngay_ra_lenh}`; (theoLo.get(k) ?? theoLo.set(k, []).get(k)!).push(l); }
   const co = docViecChinh('chuyen_lop', lo.map((l) => l.id));
   const khung = (ds: typeof lo) => ds.map((l) => co.get(l.id)).filter((x): x is DongChinh => !!x).at(-1);
-  const sinh = [...theoLo.values()].map((ds) => ({ ds, sinh: ds.filter((l) => trangLenh(l, homNay) === 'sinh'), kh: khung(ds) }));
+  const sinh = [...theoLo.values()].map((ds) => {
+    const sinh = ds.filter((l) => trangLenh(l, homNay) === 'sinh'), kh = khung(ds);
+    /* PR-84 (N291 C4): huỷ / sửa HV cuối cùng còn chờ mà HV khác của lô ĐÃ sang lớp theo tuyến → khung còn là của các HV đó: không "Dừng hẳn", theo việc con. */
+    return { ds, sinh, kh, hv: sinh.length || !kh ? sinh : ds.filter((l) => l.trang_thai === 'da_chuyen' && !lenhIds.includes(l.id) && lenhDemHv(l)) };
+  });
   /* Lô hết lệnh sinh việc → Dừng hẳn, lý do theo lệnh vừa đổi của lô. */
-  const dung = sinh.filter((x) => !x.sinh.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
-  for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(dung.filter((x) => x.t === t).map((x) => x.kh), DUNG_CHINH[t], boi);
-  const con = sinh.filter((x) => x.sinh.length);
-  const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh ? [x.kh] : [])), boi).map((r) => [r.id, r]));
+  const dung = sinh.filter((x) => !x.hv.length && x.kh).map((x) => ({ kh: x.kh!, t: trangLenh(x.ds.find((d) => lenhIds.includes(d.id)) ?? x.ds[0], homNay) as Exclude<TrangLenh, 'sinh'> }));
+  for (const t of ['huy', 'ngay', 'tat'] as const) dungViecChinh(dung.filter((x) => x.t === t).map((x) => x.kh), DUNG_CHINH[t], boi, daBao);
+  const con = sinh.filter((x) => x.hv.length);
+  const lai = new Map(moLaiViecChinh(con.flatMap((x) => (x.kh && x.sinh.length ? [x.kh] : [])), boi).map((r) => [r.id, r]));
+  /* N219 A3: cùng cách đếm đầu Tuyến (`dungChuyenLopLo`) — lệnh đã chuyển vẫn tính; ⊇ `sinh` nên không rỗng. Tên, mô tả và "Liên quan" cùng MỘT tập HV (PR-84). */
+  const emCua = (x: (typeof con)[number]) => x.ds.filter(lenhDemHv);
   const ten = (x: (typeof con)[number]) => {
-    const em = x.ds.filter(lenhDemHv);   // N219 A3: cùng cách đếm đầu Tuyến (`dungChuyenLopLo`) — lệnh đã chuyển vẫn tính; ⊇ `sinh` nên không rỗng
+    const em = emCua(x);
     const d = [...new Set(em.map((l) => l.dich).filter(Boolean))];
     return em.length === 1 ? `Chuyển lớp · ${em[0].hv} · ${em[0].nguon} → ${em[0].dich}`
       : `Chuyển lớp · ${em[0].nguon} → ${d.length > 2 ? `${d.length} lớp` : d.join(', ')} · ${em.length} HV`;
   };
-  /* Khung đã có: tên + HV theo các em còn sinh việc (sửa / huỷ một em → khung đổi theo). ponytail: tên do máy đặt — người đổi tên khung thì lần đổi lô sau ghi đè. */
+  /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- ", L30). Cả lô cùng lớp đích · tuần · hướng · lý do → mẫu một lệnh (không liệt kê em / số HV: danh sách em ở "Liên quan",
+     tự theo lô); lô lẫn → mỗi em một dòng. */
+  const moTa = (x: (typeof con)[number]) => {
+    const em = emCua(x), l = em[0];
+    const nhan = (e: typeof l) => [e.dich, tuanLich(e.tuan_bat_dau, homNay), NHAN_HUONG[e.huong] ?? e.huong, e.ly_do?.trim() ?? ''];
+    const chung = em.every((e) => nhan(e).join('|') === nhan(l).join('|'));
+    return (chung ? [`**${l.nguon} → ${l.dich}**`, `- Bắt đầu ở lớp mới: ${nhan(l)[1]}`, `- Hướng: ${nhan(l)[2]}`, ...(nhan(l)[3] ? [`- Lý do: ${nhan(l)[3]}`] : [])]
+      : [`**${l.nguon} · ${em.length} HV**`, ...em.map((e) => `- ${e.hv} → ${nhan(e).filter(Boolean).join(' · ')}`)]).join('\n');
+  };
+  /* Khung đã có: tên + HV theo các em của lô (sửa / huỷ một em → khung đổi theo). ponytail: tên do máy đặt — người đổi tên khung thì lần đổi lô sau ghi đè. */
   const sua = con.filter((x) => x.kh);
   if (sua.length) {
     const luc = nowIso();
     for (const x of sua) if (x.kh!.title !== ten(x)) db().prepare('UPDATE tasks SET title = ?, updated_at = ? WHERE id = ?').run(ten(x), luc, x.kh!.id);
-    const cap = sua.flatMap((x) => x.sinh.map((l) => [x.kh!.id, l.student_id]));
+    theoQuyetDinh(sua.map((x) => ({ id: x.kh!.id, moTa: moTa(x), raLenh: x.hv.map((l) => l.nguoi_ra_lenh) })), luc);
+    const cap = sua.flatMap((x) => emCua(x).map((l) => [x.kh!.id, l.student_id]));
     db().prepare(`DELETE FROM task_students WHERE task_id IN (${DS_JSON}) AND case_id IS NULL
         AND (task_id, student_id) NOT IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))`).run(J(sua.map((x) => x.kh!.id)), J(cap));
     chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', cap.map(([t, s2]) => [t, s2, luc]));
@@ -129,13 +169,7 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number):
   if (!moi.length) return;
   taoViecChinh('chuyen_lop', moi.map((x) => {
     const l = x.sinh[0];
-    /* Mô tả theo ký hiệu N156 (`**đậm**`, dòng "- ", L30). Cả lô cùng lớp đích · tuần · hướng · lý do → mẫu một lệnh (không liệt kê em / số HV: danh sách em ở "Liên quan",
-       tự theo lô — mô tả người sửa được nên máy không ghi lại); lô lẫn → mỗi em một dòng. */
-    const nhan = (e: typeof l) => [e.dich, tuanLich(e.tuan_bat_dau, homNay), NHAN_HUONG[e.huong] ?? e.huong, e.ly_do?.trim() ?? ''];
-    const chung = x.sinh.every((e) => nhan(e).join('|') === nhan(l).join('|'));
-    const moTa = (chung ? [`**${l.nguon} → ${l.dich}**`, `- Bắt đầu ở lớp mới: ${nhan(l)[1]}`, `- Hướng: ${nhan(l)[2]}`, ...(nhan(l)[3] ? [`- Lý do: ${nhan(l)[3]}`] : [])]
-      : [`**${l.nguon} · ${x.sinh.length} HV**`, ...x.sinh.map((e) => `- ${e.hv} → ${nhan(e).filter(Boolean).join(' · ')}`)]).join('\n');
-    return { khoa: x.ds[0].id, boi: l.nguoi_ra_lenh, tieuDe: ten(x), moTa, cn: l.cnn ?? null, lop: l.lop_nguon_id, hv: x.sinh.map((e) => e.student_id) };
+    return { khoa: x.ds[0].id, boi: l.nguoi_ra_lenh, tieuDe: ten(x), moTa: moTa(x), cn: l.cnn ?? null, lop: l.lop_nguon_id, hv: emCua(x).map((e) => e.student_id) };
   }));
 }
 
@@ -144,8 +178,9 @@ function viecChinhLenh(lenhIds: readonly number[], homNay: string, boi: number):
  * GVCN lớp nguồn (không có → Head) · TVV của em (không còn vai → Lead TVV → Head, N76b) · BPXL lớp đích (người nhận Nhận thông tin). Khoá chống trùng theo lệnh — sửa lệnh không báo lại.
  * Theo LÔ: một câu đọc lệnh + câu của các hàm chọn người (một lần cho cả lô). Không gì khi lô không có lệnh tắt.
  */
-function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
-  if (!lenhIds.length) return;
+function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): Set<number> {
+  const biet = new Set<number>();
+  if (!lenhIds.length) return biet;
   const rows = db().prepare(`SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, s.full_name AS hv, s.consultant_user_id AS tvv, cn.code AS nguon, cn.branch_id AS cnn,
       cd.code AS dich, cd.branch_id AS cnd FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id
       JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`).all(J(lenhIds)) as any[];
@@ -156,9 +191,13 @@ function baoKhongBanGiao(lenhIds: readonly number[], boi: number | null): void {
     /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc thật (`chotLeadBaoPh`). */
     const nhan = new Set([chinh.get(r.lop_nguon_id)?.id, r.tvv && tvvConVai(r.tvv, r.cnn) ? r.tvv : leadTvvCua(r.cnn) ?? headCua(r.cnn), chon(r.lop_dich_id, r.cnd)]
       .filter((u): u is number => u != null && u !== boi));
-    for (const u of nhan) notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
-      body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
+    for (const u of nhan) {
+      biet.add(u);
+      notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `Chuyển lớp · ${r.hv} · ${r.nguon} → ${r.dich}`,
+        body: `${tuanLich(r.tuan_bat_dau, homNay)} · không cần bàn giao`, entityType: 'class', entityId: r.lop_dich_id, dedupKey: `cl-khong-bg:${r.id}` });
+    }
   }
+  return biet;
 }
 
 /** Id lệnh MỚI NHẤT của các em ở lớp nguồn — sau upsert / thi hành ngay của `raLenh` (một câu). */

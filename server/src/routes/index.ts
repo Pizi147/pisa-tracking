@@ -84,6 +84,7 @@ import * as transitionSvc from '../classes/transition.ts';
 import * as lenhSvc from '../classes/lenhChuyen.ts';
 import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import * as hoanTacChuyenNgaySvc from '../classes/hoanTacChuyenNgay.ts';
+import { raLenhCoHoanTac } from '../classes/hoanTacLenh.ts';
 import * as phanCongGvSvc from '../classes/phanCongGv.ts';
 import * as banGiaoSvc from '../classes/banGiao.ts';
 import * as banGiaoGvSvc from '../classes/banGiaoGv.ts';
@@ -3670,10 +3671,10 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
         banGiao: req.body?.banGiao,   // N153 ②: ô "Tạo Bàn giao" (vắng = giữ như lệnh đang chờ)
       })],
     });
-    /* #8 (G4-14): "Ngay hôm nay" — chụp để Hoàn tác (`dao`); tuần sau giữ đường cũ (lệnh chờ, đã có Huỷ quyết định + Khôi phục). */
+    /* #8 (G4-14): "Ngay hôm nay" — chụp để Hoàn tác (`dao`); tuần sau (PR-84): chụp riêng dòng quyết định, cũng trả `dao`. */
     const r = (req.body?.tuan ?? effectiveDate) === demoToday()
       ? hoanTacChuyenNgaySvc.chuyenNgayCoHoanTac(principalOf(req), sid, [enr.class_id, dich.id], raLenh, (x) => x.daChuyen.includes(sid))
-      : raLenh();
+      : raLenhCoHoanTac(principalOf(req), sid, enr.class_id, raLenh);
     if (r.failed.length) throw badRequest(r.failed[0].message);
     return r;
   }

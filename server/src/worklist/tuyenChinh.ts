@@ -167,13 +167,13 @@ export function gomChuongViecChinh<T>(fn: () => T): T {
     for (const boi of new Set(gom.map((g) => g.boi))) baoTheoDoiLo('van_hanh', gom.filter((g) => g.boi === boi).flatMap((g) => g.tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] }))), boi);
   }
 }
-function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0): void {
+function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stopped', lyDo: string, chu: string | null = null, boi: number | null = 0, boQua: readonly number[] = []): void {
   if (!ds.length) return;
   /* S5 (L44): người phụ trách + người theo dõi việc chính biết tuyến tự xong / Dừng hẳn / mở lại — MỘT câu đọc người nhận + MỘT câu chèn tin cho cả lô; trừ người thao tác.
-     `boi = null`: Hoàn tác — trả về như trước, không chuông. */
+     `boi = null`: Hoàn tác — trả về như trước, không chuông. `boQua` (PR-84): người đã có tin riêng của cùng thao tác. */
   const luc0 = nowIso();
   if (boi !== null) {
-    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0,
+    const tin = ds.filter((d) => d.title).map((d) => ({ id: d.id, tieuDe: d.title!, khoa: luc0, boQua,
       suKien: moi === 'done' ? 'xong' as const : moi === 'stopped' ? 'dung' as const : 'tien_do' as const,
       chiTiet: moi === 'done' ? 'Tự xong theo việc con' : moi === 'stopped' ? chu : 'Mở lại theo việc con' }));
     if (dangGom) dangGom.push({ boi, tin });   // người theo dõi mặc định: đọc khi gửi cả lượt
@@ -181,6 +181,10 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
       const md = themMacDinhLo(tin.map((x) => x.id));
       baoTheoDoiLo('van_hanh', tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] })), boi);
     }
+  } else if (moi === 'not_started') {
+    /* PR-84: Hoàn tác làm việc chính mở lại → tin "Dừng hẳn" / "Xong" đã gửi không còn đúng → gỡ. */
+    for (const s of ['dung', 'xong']) db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || j.value || ':${s}:' AND n.dedup_key < 'gv:van_hanh:' || j.value || ':${s};')`)
+      .run(J(ds.map((d) => d.id)));
   }
   const luc = nowIso();
   db().prepare(`UPDATE tasks SET progress = ?, stop_reason = ?, completed_at = ?, review_on = NULL, help_user_id = NULL, help_name = NULL, updated_at = ?
@@ -190,8 +194,8 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
 }
 
 /** TRONG tx: nơi khởi đầu dừng tuyến → việc chính đang mở Dừng hẳn (hệ thống, `chu` = lý do hiện ở việc). */
-export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0): void {
-  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi);
+export function dungViecChinh(ds: readonly DongChinh[], chu: string, boi: number | null = 0, boQua?: readonly number[]): void {
+  ghiTienDo(ds.filter((d) => d.progress !== 'done' && d.progress !== 'stopped'), 'stopped', LY_DO_HE_THONG, chu, boi, boQua);
 }
 /** TRONG tx: việc chính Chuyển lớp còn mở của các lệnh (câu con `lenhSql`, tham số `args`) → Dừng hẳn (máy) — xoá HV xoá lệnh của HV (rà PTA #2777 (2)). */
 export function dungViecChinhLenh(lenhSql: string, chu: string, ...args: unknown[]): void {
@@ -207,7 +211,7 @@ export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0)
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
 export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
   /** Id việc chính trực tiếp (việc con vừa bị xoá — không còn dòng để tìm cha). */ cha?: readonly number[];
-  /** S5: người thao tác — không nhận chuông tự xong / mở lại của chính lần này (0 = máy). */ boi?: number | null };
+  /** S5: người thao tác — không nhận chuông tự xong / mở lại của chính lần này (0 = máy). */ boi?: number | null; /** PR-84: Hoàn tác — không chuông. */ hoanTac?: boolean };
 
 /**
  * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở; đã tự xong mà việc con mở lại → mở lại. Việc chính người dùng tự xong / dừng / mở lại: giữ.
@@ -229,7 +233,7 @@ export function dongBoViecChinh(c: ConDoi): void {
         JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE k0.l = 'chuyen_lop')
       SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k`)
     .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task), a(c.cha)) as DongChinh[];
-  datTheoCon(rows, c.boi ?? 0);
+  datTheoCon(rows, c.hoanTac ? null : c.boi ?? 0);
 }
 
 /** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). L32 / L34 không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý. */

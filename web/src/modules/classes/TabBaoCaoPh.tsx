@@ -161,8 +161,8 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const sauDoi = (ma?: string | null) => { onDoiDot?.(); if (ma !== undefined && ma !== dot) onDot(ma); else reload(); };
   const loiToast = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
   /* N281: Head / GĐCN / Admin / QT sửa hạn đợt tính ngay tại chữ hạn (`DongHan`: lưu ngay, "✓ Đã lưu · Hoàn tác", Về mặc định) — chỉ vẽ lại đợt vừa đổi. */
-  const luuHan = async (ma: string, han: string | null, hanCu: string | null) => {
-    const r = await guiDotBc({ viec: 'han', classId: lopId, ma, han, hanCu }).catch((e) => {
+  const luuHan = async (ma: string, han: string | null, hanCu: string | null, hoanTac?: boolean) => {
+    const r = await guiDotBc({ viec: 'han', classId: lopId, ma, han, hanCu, ...(hoanTac ? { hoanTac } : {}) }).catch((e) => {
       if (dotDang.current !== ma) toast.push('error', `${t('Hạn {dot} chưa lưu', { dot: dich(data!.dsDot.find((x) => x.ma === ma)?.nhan ?? '') })} · ${e?.message ?? ''}`);   // đã sang đợt / tab khác: ô sửa không còn để báo
       throw e;
     });
@@ -282,7 +282,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       {data.sapMo && !data.dot && <span className="text-[13px] font-semibold text-soon">{t('Sắp mở {ngay}', { ngay: ngay(data.sapMo.mo, homNay) })}</span>}
       {/* N281: cả lớp đủ → hạn như việc đã xong (xám, không ⚠); Head / GĐCN / Admin / QT bấm hạn đợt tính để sửa (đợt thêm: "Sửa đợt"). */}
       {dotHien ? <DongHan key={dotHien.ma} gon noi toiThieu={dotHien.mo} han={dotHien.han} hanMacDinh={dotHien.hanGoc ?? dotHien.han} hanChon={dotHien.hanGoc ? dotHien.han : null}
-        xong={em.length > 0 && soDu === em.length} suaDuoc={data.quyetDot && !dotHien.them} onLuu={(han, hanCu) => luuHan(dotHien.ma, han, hanCu)} onTaiLai={reload} />
+        xong={em.length > 0 && soDu === em.length} suaDuoc={data.quyetDot && !dotHien.them} onLuu={(han, hanCu, hoanTac) => luuHan(dotHien.ma, han, hanCu, hoanTac)} onTaiLai={reload} />
         : !data.dot && data.sapMo && <ChipHan loai="viec-van-hanh" han={data.sapMo.han} vien />}
       {data.dot && toiCon !== null && (
         <span className="text-[13px] text-dim">{toiCon > 0

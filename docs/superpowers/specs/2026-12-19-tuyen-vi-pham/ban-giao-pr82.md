@@ -123,3 +123,12 @@ Không phép đỏ, không đổi trần. Số câu `/my-work`: GVCN 51 → 50, 
 
 ## Check đầy đủ lần 2 (20/12, `03472f041`): EXIT 0
 7715 phép đạt, 96 phép tốc độ đạt, đủ 8 bước kiem-*. `sqld` bỏ qua (máy không có). TDL-6 xanh, không sửa.
+
+## Gộp PR-84 (20/12, `4f1d288e8`): chỗ sửa tay
+- `luatLoTrinh.ts`, hai lời gọi `sauDoiChiNhanhEm`: truyền cả danh sách HV đổi chi nhánh thật (PR-82) và chi nhánh cũ `cnCu` (PR-84). Gỡ người không có vai ở chi nhánh mới trước, rồi TVV cũ nhận việc Trao đổi với PH để làm nốt.
+- `giaoViec.ts` `docViecMay`, `baoTheoDoiLo` và `baoPhTvv.ts` `coTheGhi`: giữ điều kiện PR-82 (còn ít nhất một vai). Điều kiện này đã gồm TVV làm nốt, nên bỏ nhánh trùng của PR-84.
+- `donGiaoHetHieuLuc`: xét theo HV thì giữ ngoại lệ `TVV_LAM_NOT`. Xét theo người thì người giao tay giữ việc tới khi hết mọi vai; TVV cũ do máy đặt (`giao_boi` trống) phải còn vai TVV.
+- `theoTvvHienTai` (git KHÔNG báo xung đột): PR-84 gọi `donGiaoHetHieuLuc` khi HV đổi TVV, gỡ lây người chi nhánh khác được giao tay. Nay chỉ xét việc máy đặt (`mayDat`). Phép N287-43.
+- `dongDaoChuyenNgay` (git KHÔNG báo): bản chụp chỉ có người phụ trách của Trao đổi với PH, Phối hợp SOS, họp. 8 loại việc theo HV còn lại mất người phụ trách sau Hoàn tác. Nay chụp mọi loại, gồm người theo dõi và lịch sử giao; dùng chung cho Hoàn tác "Ngay hôm nay", Huỷ quyết định (đề xuất đã duyệt), Học tiếp. Phép N287-41 (12 loại) và N287-42.
+- Dòng theo dõi việc chính không bị gỡ khi HV đổi chi nhánh; N287-41 so nguyên bảng theo dõi trước và sau.
+- Không có phép nào của hai PR đòi ngược nhau; không đổi kỳ vọng phép cũ.
