@@ -341,6 +341,13 @@ Không còn câu nào chờ chủ SP.
 - "Đã rút" áp cả việc báo PH của tình hình học tập mà GV đã rút (N295 ⑱, N293).
 - Giữ hộp hỏi khi mở lại LỚP: ⑲ chỉ nói mở lại việc.
 
+**PTA trả lời 20/12, lượt gộp đợt 1:**
+- ✕ làm như "Đóng"; panel nhiều HV không hỏi "Hoàn thành luôn?": đồng ý.
+- Đang gõ lý do Trả lại mà bấm "Việc tiếp" hoặc "Quay lại việc chính": hỏi trước khi bỏ chữ, như Đóng / ✕. Đã làm (PRC-22).
+- Tin "TVV đã trao đổi với PH" về vi phạm mở đúng việc, không về hồ sơ HV. Đã làm.
+- GĐCN không có tin khi xếp / huỷ họp: giữ. Huỷ họp rồi Hoàn tác còn 2 tin: để PR-87.
+- [XM] Ô Theo dõi trống ở việc con của tuyến SOS: do luật, không phải dữ liệu cũ. N258 (16/12) ghi bước con tuyến SOS không tự thêm ai; N279 ③ (19/12) ghi việc báo PH có Head, GĐCN, GV, TVV và CX khi Meeting. Chưa sửa, chờ PTA chốt luật nào thắng.
+
 ## 12. Ngoài phạm vi
 - **Đủ khuôn cho việc không có bản ghi giao** (mục 2.3: Theo dõi, Khẩn cấp, Mô tả, việc con): PR-86, ngay sau PR-C.
 - **Đợt vi phạm mới mở ra có sẵn Mô tả đợt trước** (lỗi có sẵn; PTA 20/12: để PR sau, ghi ở Việc để sau). Dựng lại: GVCN gõ Mô tả ở việc Xử lý → khép đợt (Đã thực hiện hoặc "Chỉ ghi nhận") → ghi một vi phạm mới cần xử lý cho HV đó → mở việc Xử lý: ô Mô tả đã có chữ cũ. Nguyên nhân: `viec_mo_ta('xu_ly', student_id)` là một dòng cho cả HV, khép đợt không dọn. Hướng sửa: lúc khép đợt, chuyển chữ sang `discipline_measures.note` của lần vừa sinh rồi mới dọn dòng; Hoàn tác trả lại dòng. Không dọn thẳng, vì việc TVV của lần cũ đang đọc chính dòng này. Đợt khép không sinh lần xử lý thì chữ chỉ còn trong lịch sử. PR-C chỉ hết phần chữ sửa ở việc đã xong.

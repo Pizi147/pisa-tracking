@@ -46,7 +46,7 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
   const vp: ViPhamV4[] = m ? m.viPham : (d?.viPham ?? []).filter((v) => vpIds.includes(v.id));
   const mauVp = mauMon(vp);
   const x = dauViec({ em: { id: studentId, ten }, lop });
-  const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></>,
+  const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
     dong2: [lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý')] };
   const so = (n: number) => <span className="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{n}</span>;
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
