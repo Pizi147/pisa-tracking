@@ -13,6 +13,7 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
+import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { NutChon } from '../../ui/ui.tsx';
@@ -262,7 +263,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       const r = await api.post<{ coTheHuy?: boolean }>(`/yeu-cau/${dn.id}/${duyet ? 'duyet' : 'tu-choi'}`, duyet ? {} : { lyDo });
       sauQuyet();
       const chu = duyet ? t('Đã duyệt hạn {ngay}', { ngay: ngayHan(dn.han) }) : t('Đã từ chối đề nghị hạn — {ten} nhận lý do', { ten: dn.nguoi ?? t('người đề nghị') });
-      const huy = () => void api.post(`/yeu-cau/${dn.id}/huy-quyet-dinh`).then(sauQuyet, (e) => setLoi(loiCua(e)));
+      const huy = () => void api.post(`/yeu-cau/${dn.id}/huy-quyet-dinh`).then(() => { sauQuyet(); toastDaHuyQd(toast, dn.id, sauQuyet); }, (e) => setLoi(loiCua(e)));
       if (r?.coTheHuy) toast.hoanTac(chu, huy, { key: `dn:${g.loai}:${g.id}` }); else toast.push('ok', chu);
       return true;
     } catch (e: any) { setLoi(loiCua(e)); reload(); return false; }
