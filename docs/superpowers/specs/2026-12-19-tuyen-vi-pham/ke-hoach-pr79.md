@@ -80,3 +80,12 @@ Bảng so với việc tay (Phụ trách · Hạn · Theo dõi · Mô tả · B�
 6. Mục C: chỉ thêm quyền tạo việc con. N292: không ghi "còn n ngày"; nhãn trạng thái là việc PR-85, không thêm nhãn lệch.
 
 **Bắt đầu khi:** PTA nhắn "PR-79 bắt đầu" (PR-75, PR-82, PR-78 đều đã merge).
+
+## 7. Soát lại trên main a8b5d7004 (PR-75, 78, 82, 84 đã merge)
+- Chưa chỗ nào ở mục A–D được main làm sẵn. Mục E (N291 ⑥): code đã đúng, chỉ thêm phép kiểm + ảnh.
+- **Không đụng** phần người theo dõi / chuông trong `giaoViec.ts` (PR-76 đang sửa).
+- Vi phạm (PTA 20/12): việc chính chỉ coi là xong khi **cả họp VÀ Trao đổi với PH xong**. Dòng `viec_xu_ly` xong ngay khi gửi xử lý, nên luật này nằm ở tuyến (`dungViPham`): hai bước giữ trạng thái riêng → phép kiểm 6 khoá ở tuyến.
+- Câu 4, lần xử lý cũ: gắn việc con vào `da_thuc_hien` × id lần (ra đúng tuyến `vi_pham:{id}`, không thêm cột); lần mới nhất giữ `xu_ly` × em. Cả hai không mở lại dòng đã xong.
+- Bẫy `damBaoDong` (`mgmttasks.ts`, sau khi tạo): với `xu_ly` / việc khung đã xong, hàm này dọn việc con cũ rồi mở lại dòng → chỉ gọi khi việc chính đang mở.
+- Bẫy migrate: `prN282.ts` gỡ trigger theo tên trong `TRIGGER_SOS_CHA` trước khi đổi tên bảng; bỏ bốn trigger INSERT khỏi hằng thì migrate mới phải gỡ chúng **trước** `prN282`.
+- Quyền tạo việc con của người giữ việc chính là hàm riêng, không nới `giuChinh` (hàm đó còn dùng cho quyền đọc, sửa hạn).
