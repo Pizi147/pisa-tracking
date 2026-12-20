@@ -1455,6 +1455,20 @@ export function hanKhiBoXong(p: Principal, v: Viec): boolean {
   db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, moi, 0, p.userId, nowIso());
   return true;
 }
+/**
+ * N295 ⑲: Hoàn tác "Mở lại" trả hạn cũ khi lần mở lại vừa dời hạn (`hanKhiBoXong`) — hạn bằng mặc định thì về mặc định, lịch sử thêm một dòng (như việc Vận hành).
+ * ponytail: nhận ra lần dời bằng dòng hạn cuối (cùng người, hạn cũ đã qua → đúng hôm nay + 3); qua nửa đêm mới bấm Hoàn tác thì giữ hạn mới.
+ */
+export function traHanMoLai(p: Principal, v: Viec): boolean {
+  const { loai, id } = v;
+  const homNay = demoToday();
+  const { han, macDinh } = hanCua(v);
+  const l = db().prepare('SELECT han_cu, han_moi, boi FROM viec_han_lan WHERE loai = ? AND viec_id = ? ORDER BY id DESC LIMIT 1').get(loai, id) as any;
+  if (!l?.han_cu || l.boi !== p.userId || l.han_moi !== han || l.han_moi !== addDays(homNay, 3) || l.han_cu >= homNay) return false;
+  db().prepare(`UPDATE ${BANG[loai]} SET ${loai === 'tinh_hinh' ? 'han' : 'han_chon'} = ? WHERE id = ?`).run(loai !== 'tinh_hinh' && l.han_cu === macDinh ? null : l.han_cu, id);
+  db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)').run(loai, id, han, l.han_cu, 0, p.userId, nowIso());
+  return true;
+}
 
 // ---------------------------------------------------------------- mô tả (VH-1b, N62)
 

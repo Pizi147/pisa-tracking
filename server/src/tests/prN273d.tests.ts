@@ -179,16 +179,10 @@ export async function runPrN273dTests(t: { check: any; assert: any; conn: any; P
     assert(n.includes('đổi phụ trách') && n.includes('mở lại'), `tin người mới: ${n}`);
   }));
 
-  check('N275 · Mở lại có hộp hỏi đủ ý (làm gì · việc nào · hệ quả · nút đúng hành động), không "Chắc chưa?"', () => {
-    const k = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/export function HopMoLai/.test(k), 'thiếu hộp hỏi Mở lại dùng chung');
-    assert(/t\('Mở lại việc'\)/.test(k) && /t\('Để nguyên'\)/.test(k), 'hai nút "Mở lại việc" · "Để nguyên"');
-    assert(/t\('Mở lại việc “\{ten\}”\?'/.test(k) && /t\('Việc về Đang làm'\)/.test(k) && /t\('được báo'\)/.test(k), 'câu hỏi nêu tên việc + hệ quả (Đang làm, hạn, ai được báo)');
-    assert(/onClick=\{\(\) => \(ht\.xong \? setHoiMo\(true\) : void doiHoanThanh\(true\)\)\}/.test(k), 'nút Hoàn thành khi đã xong → hỏi trước');
-    assert(!/Chắc chưa/.test(k), 'không "Chắc chưa?"');
-    assert(/ref=\{nutDe\}/.test(k) && /nutDe\.current\?\.focus\(\)/.test(k), 'mở hộp: con trỏ vào "Để nguyên" — Esc chỉ đóng hộp, không đóng panel');
+  check('N295 ⑲ (thay N275): Mở lại VIỆC = mở ngay, không hộp hỏi; toast có Hoàn tác, ô hạn tắt "Đã đổi hạn" khi Hoàn tác', () => {
+    const k = doc('web/src/modules/congViec/KhoiGiaoViec.tsx'), m = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
+    assert(!/HopMoLai/.test(k) && !/HopMoLai/.test(m), 'còn hộp hỏi Mở lại việc');
+    assert(/toast\.hoanTac\(xong \?/.test(k), 'mở lại có Hoàn tác trên toast');
     assert(/if \(xong\) setHanDoi\(null\)/.test(k) && /v\?\.doi \? null : v/.test(doc('web/src/ui/DongHan.tsx')), 'Hoàn tác Mở lại: ô hạn tắt "Đã đổi hạn · Hoàn tác"');
-    const m = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
-    assert(/<HopMoLai/.test(m) && /key: 'mo-lai'[^\n]*setHoiMo\(true\)/.test(m), 'panel việc tay: ⋯ Mở lại → cùng hộp hỏi');
   });
 }
