@@ -14,6 +14,7 @@ import { t } from '@shared/i18n/index.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
 const RecordViolationPanel = lazyHop(() => import('../yThuc/RecordViolationPanel.tsx').then((x) => x.RecordViolationPanel));
+const XacNhanXuLyPanel = lazyHop(() => import('../yThuc/XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 
 export type EmTask = { id: number; ten: string; lopId: number; lop: string; tvv: string | null };
 type Em = EmTask;
@@ -89,6 +90,8 @@ export function NutTask({ noi, lopId, em: emSan, muc: chiMuc, hoi, onXong, cycle
     return () => { m.removeEventListener('scroll', f); window.removeEventListener('resize', f); ro.disconnect(); };
   }, [noi]);
   const [em, setEm] = useState<Em[] | null>(null);
+  /** PR-F: "Lưu và xử lý" — form Xử lý mở tiếp sau form ghi, vi phạm vừa ghi tích sẵn. */
+  const [xuLy, setXuLy] = useState<{ id: number; lop: string; tick: number[] } | null>(null);
   const { homNay } = useNgayNghiepVu();
   const timEm = useTimEm(lopId, dsEm);
   /* Hộp Tình hình một bước: HopNeo focus nút đầu (✕) — đưa focus về ô gõ tên em (người dùng gõ ngay), như bước chọn em. */
@@ -99,6 +102,7 @@ export function NutTask({ noi, lopId, em: emSan, muc: chiMuc, hoi, onXong, cycle
   }, [loai, emSan]);
   const dong = () => { setLoai(null); setEm(null); };
   const xong = (caseId?: number) => { invalidate('/my-work'); dong(); onXong?.(caseId); };
+  const daDoi = () => { invalidate('/my-work'); onXong?.(); };
   const dsMuc = MUC.filter(([k]) => !chiMuc || chiMuc.includes(k)).map(([k, nhan]) => [k, k === 'tinh-hinh' && hoi ? t('Hỏi tình hình học tập') : nhan] as const);
   if (!dsMuc.length) return null;
   const mat = noi === 'dau'
@@ -114,10 +118,12 @@ export function NutTask({ noi, lopId, em: emSan, muc: chiMuc, hoi, onXong, cycle
       </span>
       {loai && loai !== 'tinh-hinh' && !em && <HopChonEm neo={neo} loai={loai} timEm={timEm} onDong={dong} onChon={setEm} />}
       {loai === 'case' && em?.[0] && <QuickReport open onClose={dong} cycleId={cycleId} onMoCase={onMoCase} studentId={em[0].id} studentName={em[0].ten} lop={em[0].lop} onDone={(cid) => xong(cid)} />}
-      {loai === 'vi-pham' && em?.[0] && <RecordViolationPanel open onClose={dong} studentId={em[0].id} studentName={em[0].ten} lop={em[0].lop} onDone={() => xong()} />}
+      {loai === 'vi-pham' && em?.[0] && <RecordViolationPanel open onClose={dong} studentId={em[0].id} studentName={em[0].ten} lop={em[0].lop} onDone={daDoi}
+        onXuLy={({ studentId, ids }) => setXuLy({ id: studentId, lop: em[0].lop, tick: ids })} />}
+      {xuLy && <XacNhanXuLyPanel studentId={xuLy.id} tickThem={xuLy.tick} vuaGhi lop={xuLy.lop} onClose={() => setXuLy(null)} onDone={daDoi} />}
       {/* GD-4d (⓪ 40d, ⑤ F3 / ① K5c): Tình hình học tập = MỘT hộp — chọn em (ô chọn có tìm chung, ≤ 8) ngay trong hộp gửi; hồ sơ HV: em cố định. */}
       {loai === 'tinh-hinh' && em && (
-        <HopTinhHinh neo={neo} homNay={homNay} onDong={dong} onXong={() => { invalidate('/my-work'); onXong?.(); }}
+        <HopTinhHinh neo={neo} homNay={homNay} onDong={dong} onXong={daDoi}
           che={hoi ? { loai: 'hoi', em: emSan ? { id: emSan.id, ten: emSan.ten } : null, ds: emSan ? undefined : dsHoi ?? [], gvcn: hoi.gvcn }
             : { loai: 'bao', em: em.map((e) => ({ id: e.id, ten: e.ten, tvv: e.tvv })), chonEm: emSan ? undefined : chonEmTinhHinh(timEm) }} />
       )}

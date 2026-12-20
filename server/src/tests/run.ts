@@ -10494,6 +10494,9 @@ await runPrN283Tests({ check, assert, conn, P, TODAY, addDays, classId } as any)
 /* PR-C (N293, N294, N295): một khuôn panel — Mô tả việc chính · BPXL không nội dung vi phạm · Đã rút · lịch họp · mở lại rồi Hoàn tác. */
 const { runPrCTests } = bocTep('prC', await import('./prC.tests.ts'));
 await runPrCTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-F (N289, N295): Lưu và xử lý · ghi nhận + nhắc nhở vào lần xử lý · bỏ ô Ngày / Người · link cũ `yt-xong`. */
+const { runPrFTests } = bocTep('prF', await import('./prF.tests.ts'));
+await runPrFTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

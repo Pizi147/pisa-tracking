@@ -31,6 +31,14 @@ export type ViPhamEm = { id: number; category: string; /** N82: mọi nhóm (`nh
   /** N158: lúc ghi (dấu thời gian) · lúc Khôi phục từ Lịch sử gần nhất (null = chưa / đã Hoàn tác). */ createdAt: string; khoiPhucLuc: string | null;
   /** LG-12 */ yeuCau: boolean; khongXuLy: string | null; /** N50 (5): QL "Không xử lý" vượt luật 3 / 2 tuần */ vuotLuat?: boolean };
 
+/**
+ * PR-F: MỘT nơi trả lời "vi phạm / nhắc nhở này đã vào lần xử lý nào chưa" (lần xong, chờ Head, đã duyệt; từ chối / nháp / thu hồi / huỷ không tính).
+ * Nhắc nhở không có trong `em.viPham` (ngoài luật) nên hỏi ở đây. Id có trong Map = đã vào.
+ */
+export const daVaoLan = (em: Pick<EmYThuc, 'xuLy'> | undefined): Map<number, 'da_xu_ly' | 'cho_duyet'> => new Map((em?.xuLy ?? [])
+  .filter((m) => m.status === 'done' || m.status === 'cho_duyet' || m.status === 'da_duyet')
+  .flatMap((m) => m.violationIds.map((id) => [id, m.status === 'cho_duyet' ? 'cho_duyet' : 'da_xu_ly'] as const)));
+
 export type EmYThuc = {
   studentId: number; lopId: number | null; gvcnId: number | null; tamDung: boolean;
   /** Lộ trình hiện tại + chuỗi đếm thang (Q-C). */

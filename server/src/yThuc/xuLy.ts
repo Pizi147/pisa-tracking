@@ -50,7 +50,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -111,17 +111,32 @@ function baoHeadDuyet(the: number | null, nguoiXin: number, sid: number, nhan: s
     entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
 }
 
-/** Vi phạm chọn: khử trùng, ≥ 1, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. */
+/** PR-F: trong `ids` có vi phạm thật (không phải chỉ nhắc nhở) — lần xử lý nào cũng cần ít nhất một. */
+const coViPhamThat = (ids: readonly number[]): boolean => !!db().prepare(`SELECT 1 FROM violations WHERE id IN (${DS_JSON}) AND chi_nhac = 0 LIMIT 1`).get(JSON.stringify(ids));
+/**
+ * PR-F (N289, N295): nhắc nhở kèm vào lần xử lý — đúng em, máy chưa rút, chưa nằm trong lần còn hiệu lực. Vẫn là nhắc nhở (`chi_nhac = 1`):
+ * không vào cửa trạng thái `em.viPham` → không đổi bậc, không tính 3 vi phạm / 2 tuần.
+ */
+function nhacNhoChon(em: EmYThuc, ids: readonly number[]): Map<number, number | null> {
+  const vao = daVaoLan(em);
+  return new Map((db().prepare(`SELECT id, cycle_id AS cy FROM violations WHERE id IN (${DS_JSON}) AND student_id = ? AND chi_nhac = 1 AND rut_luc IS NULL`)
+    .all(JSON.stringify(ids), em.studentId) as { id: number; cy: number | null }[]).filter((r) => !vao.has(r.id)).map((r) => [r.id, r.cy]));
+}
+
+/** Vi phạm chọn: khử trùng, ≥ 1 vi phạm thật, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. Nhắc nhở chỉ đi kèm (`nhacNhoChon`). */
 function viPhamChon(em: EmYThuc, ids: unknown): number[] {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
   if (!list.length) throw badRequest('Chọn ít nhất một vi phạm.');
+  const la = list.filter((id) => !em.viPham.has(id));
+  const nhac = la.length ? nhacNhoChon(em, la) : new Map<number, number | null>();
   for (const id of list) {
     const t = em.viPham.get(id);
-    if (!t) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
-    if (t.t === 'da_xu_ly' || t.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
-    const cy = em.dsViPham.find((v) => v.id === id)?.cycleId;
+    if (!t && !nhac.has(id)) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
+    if (t?.t === 'da_xu_ly' || t?.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
+    const cy = t ? em.dsViPham.find((v) => v.id === id)?.cycleId : nhac.get(id);
     if (cy != null && em.chuoi.length && !em.chuoi.includes(cy)) throw badRequest('Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.');   // N203
   }
+  if (nhac.size === list.length) throw badRequest('Chọn thêm ít nhất một vi phạm — nhắc nhở chỉ đi kèm.');
   return list;
 }
 
@@ -225,7 +240,7 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
     }
   }
   const note = moTaTuyChon(v.note);
-  const performedOn = ngayThucHien(v.performedOn);
+  const performedOn = v.performedOn == null ? demoToday() : ngayThucHien(v.performedOn);   // PR-F (F5): form không còn ô Ngày / Người → ngày lưu, người lưu
   const nguoi = nguoiThucHien(p, v);
   /* BAOPH-0 (4.6): khối giao việc của đợt chờ xử lý kết thúc (lô: `lo.ts` một câu cho cả lô). */
   const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay, tepBo: v.tepBo, nhapId: v.nhapId, moLuc: v.moLuc }, demoToday()); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
@@ -1274,7 +1289,7 @@ export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds
   requireSuaXuLy(p, m);
   chanKhiChoDoiBac(m);
   const moi = dsViPhamGui(v.violationIds);
-  if (!moi.length) throw badRequest(CAN_MOT_VI_PHAM);
+  if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   tx(() => {
     const cu = viPhamCua(measureId);
     const { them, bo } = doiViPhamLan(p, m, cu, moi);
@@ -1313,7 +1328,7 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
   const luc = m.updated_at ?? m.created_at;
   if (v.capNhatLuc !== luc) throw conflict(VUA_SUA);
   const moi = dsViPhamGui(v.violationIds);
-  if (!moi.length) throw badRequest(CAN_MOT_VI_PHAM);
+  if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   const xong = m.status === 'done';
   const note = !xong || v.note === undefined ? m.note ?? null : String(v.note ?? '').trim() ? moTa(v.note, m.note) : moTaTuDong(moi, m.kind);
   const performedOn = xong && v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on ?? null;

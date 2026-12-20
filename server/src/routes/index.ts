@@ -1683,12 +1683,14 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   const studentId = qInt(req, 'studentId') ?? 0;
-  const lop = accessSvc.activeClassOf(studentId);
+  const { lopId: lop, gvcn } = accessSvc.gvcnCuaEm(studentId, demoToday());
   return {
     rows: violationSvc.similarViolations(p, {
       studentId, category: qStr(req, 'category') ?? '', occurredOn: qStr(req, 'occurredOn') ?? null,
     }),
     defaultSkill: violationSvc.defaultSkillFor(p, lop),
+    /* PR-F (F1): form ghi có nút "Lưu và xử lý" khi người ghi là GVCN của em. */
+    laGvcn: gvcn === p.userId,
     /* K5-47: form chọn môn theo chương trình lớp em đang học (`monViPham`). */
     chuongTrinh: lop ? regularSvc.programmeOfClass(lop)?.code ?? null : null,
   };
