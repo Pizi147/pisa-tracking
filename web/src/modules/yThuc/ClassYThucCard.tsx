@@ -283,7 +283,13 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   }
   for (const [sid, g] of ghiEm) {
     const nhom = [{ nhan: t('Đã ghi nhận'), ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), ds: theoNgay(vpO(g.nhac)) }].filter((x) => x.ds.length);
-    kDang.push({ key: `gn${sid}`, sid, moc: nhom.flatMap((x) => x.ds.map((v) => v.ngay)).sort().pop()!, nhom, tom: null });
+    kDang.push({ key: `gn${sid}`, sid, moc: nhom.flatMap((x) => x.ds.map((v) => v.ngay)).sort().pop()!, nhom, tom: null,
+      /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
+      cuoi: d.canManage && g.ghi.length ? (
+        <span className="flex flex-wrap gap-2 px-4 pb-2 pt-1 max-sm:px-3">
+          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" aria-label={`${t('Xử lý')} · ${tenEm(sid)}`} onClick={() => mo({ loai: 'xu-ly', studentId: sid, tick: g.ghi })}>{t('Xử lý')}</button>
+        </span>
+      ) : undefined });
   }
   const hanK = (r: DongV) => r.tom?.dangO?.han ?? r.han ?? null;
   /* Bấm dòng: việc "Vi phạm · {em}" của người xem (Công việc) → panel việc; không phải việc của mình mà có quyền → cùng panel Xác nhận xử lý. */

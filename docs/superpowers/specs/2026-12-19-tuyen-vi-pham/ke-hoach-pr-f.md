@@ -42,6 +42,7 @@ Mở mỗi màn vừa sửa một lần, 4 ảnh 1440: form ghi F1 · form Xử 
 5. GV bộ môn và QT mở form ghi: chân như nay; QT mở link cũ của việc đã xong.
 
 ## 7. Trùng tệp với PR-C và câu hỏi
+Chủ SP duyệt 20/12: cả hai câu theo đề xuất.
 - `XacNhanXuLyPanel.tsx`: F chỉ sửa tích sẵn, hai ô bỏ, nhãn, dòng gửi máy chủ, `quaHeadDuyet`; trùng chắc chắn ở điều kiện nút chân form và `tuyenVe`. `xuLy.ts`: hai chỗ nhỏ + một trường. F ghi rõ các chỗ này khi bàn giao để PR-C gộp.
 - **Câu 1.** Nhắc nhở vào lần xử lý (nay máy chủ chặn)? Đề xuất: cho vào, vẫn là nhắc nhở, không tính 3 / 2 tuần, không đổi bậc; mỗi lần vẫn cần ≥ 1 vi phạm thật như nay.
 - **Câu 2.** Form nhiều dòng vi phạm cho 1 HV có "Lưu và xử lý"? Đề xuất: có, tích sẵn mọi dòng vừa ghi.

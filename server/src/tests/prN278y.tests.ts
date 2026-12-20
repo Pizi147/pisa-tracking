@@ -110,6 +110,6 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(/export function CotMon/.test(b) && /export const mauMon/.test(b), 'CotMon + mauMon dùng chung ở BangLan');
     /* Panel Xử lý (Chờ quyết · đã ghi nhận · lịch sử) và khung lần đã xong: cùng cột chip. */
     assert(/mau \? <CotMon x=\{v\} mau=\{mau\} \/>/.test(doc('web/src/modules/yThuc/DongViPham.tsx')), 'DongViPham dùng CotMon khi có mau');
-    assert(/const mauVp = mauMon\(d\.viPham\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')) && /const mauVp = mauMon\(vp\)/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'panel Xử lý + khung lần đã xong cùng bộ chip');
+    assert(/const mauVp = mauMon\(\[\.\.\.theoId\.values\(\)\]\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')) && /const mauVp = mauMon\(vp\)/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'panel Xử lý + khung lần đã xong cùng bộ chip');
   });
 }

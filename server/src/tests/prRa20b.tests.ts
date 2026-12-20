@@ -94,7 +94,7 @@ export async function runPrRa20bTests(t: any) {
       'việc đã đóng: dòng trạng thái Đã dừng · lý do · ngày, không chú thích tĩnh');
     assert(fs.readFileSync('server/src/yThuc/xuLy.ts', 'utf8').includes("luuTru: hv.archived_at && hv.status !== 'active' ? { luc: hv.archived_at.slice(0, 10), ketThuc: hv.status === 'finished' } : null"),
       '/students/:id/y-thuc trả luuTru từ câu đọc học viên (không câu mới)');
-    assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenDot;') && xn.includes('tuyen={xl && cach !== \'nang\' && !d.qlApThang ? quaHeadDuyet(tuyenPanel, soNgayQl) : tuyenPanel}'),
+    assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenXl ?? tuyenDot;') && xn.includes('tuyen={tuyenVe}'),
       'đã xong / đã đóng: danh sách vi phạm của đợt (kèm Khôi phục theo quyền) + Tuyến dựng từ vi phạm');
     assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),
       'đổi quyết định (GVCN / Head / QT — canManage): ✓ Hoàn thành bấm bỏ (Hoàn tác / Khôi phục) · Xử lý vi phạm (đưa lại vào lần); người theo dõi chỉ thấy ô tĩnh');

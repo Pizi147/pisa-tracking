@@ -14,6 +14,7 @@ import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
 import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { requireViewStudent } from '../yThuc/access.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
@@ -66,6 +67,19 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   if (lan) {
     const v = xemXuLy(p, Number(lan[1])), l = lopCua(v.studentId, null);   // cùng cổng `GET /y-thuc/xu-ly/:id`
     return dongToiThieu(`yt-xong:${v.studentId}:lan${v.id}`, 'yt_xu_ly', { lanXuLy: v.id, studentId: v.studentId, studentName: v.ten, classId: l?.id ?? null, classCode: l?.code ?? null, tieuDe: 'Xử lý vi phạm' });
+  }
+  /* PR-F: link của việc Vi phạm đã xong (`viecDaXong.ts` mục 6: HV + ngày phản hồi) — người khác người làm cũng mở được, qua đúng cổng xem. */
+  const ngay = /^yt-xong:(\d+):(\d{4}-\d\d-\d\d)$/.exec(khoa);
+  if (ngay) {
+    const sid = Number(ngay[1]);
+    const r = db().prepare(`SELECT s.full_name AS ten, group_concat(DISTINCT v.id) AS vps,
+        COALESCE(MAX(CASE WHEN m.status NOT IN ('nhap', 'rut', 'thu_hoi') THEN m.id END), MAX(CASE WHEN m.status NOT IN ('nhap', 'rut') THEN m.id END)) AS lan
+      FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN measure_violations mv ON mv.violation_id = v.id LEFT JOIN discipline_measures m ON m.id = mv.measure_id
+      WHERE v.student_id = ? AND v.phan_hoi_ngay = ?`).get(sid, ngay[2]) as { ten: string | null; vps: string | null; lan: number | null };
+    if (!r.vps) throw notFound('Không tìm thấy việc.');
+    if (r.lan) xemXuLy(p, r.lan); else requireViewStudent(p, sid);
+    const l = lopCua(sid, null);
+    return dongToiThieu(khoa, 'yt_xu_ly', { lanXuLy: r.lan, ...(r.lan ? {} : { vpIds: r.vps.split(',').map(Number) }), studentId: sid, studentName: r.ten ?? '', classId: l?.id ?? null, classCode: l?.code ?? null, tieuDe: 'Xử lý vi phạm' });
   }
   /* PR-38c ([XM] PR-38b): Bàn giao môn `ban_giao_mon:{lớp}:{môn,…}` — cùng cổng `moBanGiaoMon` (đọc được bàn giao lớp nguồn); khung theo môn đầu
      (như web `khungCua`), chưa có dòng khung → id null, panel tạo khi mở. Một câu đọc khung + một câu lớp. */
