@@ -3196,11 +3196,16 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   /* N196 (mockup v38, chủ SP duyệt 10/12): mục của panel việc (`.muc-pn`) cách nhau đều — đường kẻ `--line` + 20 trên / 20 dưới;
      mục ngay dưới khối đầu (`.kgv`, có khung riêng) không kẻ. Nhật ký là một mục: bỏ viền hộp (không khung lồng khung). */
   .pn-than .muc-pn { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 4px; min-width: 0; }
-  .pn-than .kgv + .muc-pn, .pn-than .kgv + .contents > .muc-pn { border-top: 0; padding-top: 4px; }
+  /* PR-C: khuôn chung (`KhuonThan`) — ô xếp cột cách 16; mục đầu ngay dưới khối đầu không kẻ. */
+  .khuon { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .khuon > .than-rieng { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .khuon > :empty { display: none; }
+  .pn-than .kgv + .muc-pn, .pn-than .khuon > [data-o="dau"] + :not(:empty) > .muc-pn:first-child, .pn-than .khuon > [data-o="dau"] + :empty + * > .muc-pn:first-child { border-top: 0; padding-top: 4px; }
   .vb.muc-pn { gap: 10px; }
   .vb-dau > .muc-h { margin: 0; }
   .tn-dau > .muc-h { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
-  .pn-than .than-rieng > :not(:empty):not(.muc-pn):not(:has(> .muc-pn:first-child)) { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
+  .pn-than .than-rieng > :not(:empty):not(.muc-pn):not(:has(> .muc-pn:first-child)) { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 20px; }
+  .pn-than .khuon > [data-o="dau"] + .than-rieng > :first-child { border-top: 0 !important; padding-top: 0 !important; }
   .muc-pn > .muc-h + .lo-ds { margin-top: 10px; }
   details.ls.muc-pn { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; overflow: visible; }
   details.ls.muc-pn > summary { padding: 0; min-height: 32px; color: var(--text); }
