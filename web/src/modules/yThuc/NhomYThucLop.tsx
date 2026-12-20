@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'r
 import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
+import { MO_LAN } from './DongYt31.tsx';
 import type { TomTuyen } from './kieu.ts';
 import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
@@ -60,7 +61,7 @@ function DsVpCho({ ds, dangMo, onMo }: { ds: VpCho[]; dangMo: number | null; onM
             onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
             className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer flex-wrap items-center gap-x-1.5 rounded border-0 px-1 text-left text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${v.ghi ? 'text-dim' : 'text-[color:var(--text)]'} ${dangMo === v.id ? 'bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]' : 'bg-transparent hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]'}`}>
             <span className="shrink-0 text-xs tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>
-            <span className="min-w-0 decoration-[color:var(--accent)] underline-offset-[3px] group-hover:underline">{v.ten}</span>
+            <span className={`min-w-0 ${MO_LAN} group-hover:decoration-current`}>{v.ten}</span>
             {v.mon && <span className="inline-flex gap-[3px]">{v.mon.split(' ').map((m) => <span key={m} className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-[3px] text-xs font-bold" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{m}</span>)}</span>}
             {v.ghi && <span className="text-xs text-dim">· <span aria-hidden className="text-ok">✓</span> {v.ghi}</span>}
           </button>
@@ -75,7 +76,7 @@ function DsVpCho({ ds, dangMo, onMo }: { ds: VpCho[]; dangMo: number | null; onM
  * Bấm dòng → panel việc "Vi phạm · {em}" tại chỗ (`onMo`). `luat`: 'phai' (đủ 3 / 2 tuần) · 'phai-khac' (bắt buộc vì lý do khác) — đỏ, không Chỉ ghi nhận · 'them1' (vàng).
  */
 export function DongCho({ id, ten, hv, cho, ghi, luat, phu, han, homNay, nut, lam, mo, onMo, dangMoVp, onMoVp, cuoi }: {
-  id: string; ten: string; hv: ReactNode; cho: VpCho[]; ghi: VpCho[]; luat: 'phai' | 'phai-khac' | 'them1' | null; phu?: ReactNode; han: string | null; homNay: string;
+  id: string; ten: string; hv: ReactNode; cho: VpCho[]; ghi: VpCho[]; luat: LuatCho; phu?: ReactNode; han: string | null; homNay: string;
   nut: ReactNode; lam: boolean; mo: boolean; onMo: (() => void) | null; dangMoVp: number | null; onMoVp: (v: VpCho, nut: HTMLElement) => void; cuoi?: ReactNode;
 }) {
   return (
@@ -86,9 +87,7 @@ export function DongCho({ id, ten, hv, cho, ghi, luat, phu, han, homNay, nut, la
         <span className="col-span-2 row-start-2 grid min-w-0 gap-0.5 [@container(min-width:640px)]:col-span-1 [@container(min-width:640px)]:col-start-2 [@container(min-width:640px)]:row-start-1">
           <span className="text-xs font-semibold text-faint">{t('{n} vi phạm chờ quyết', { n: cho.length })}{ghi.length > 0 && ` · ${t('{n} đã ghi nhận trong 2 tuần', { n: ghi.length })}`}</span>
           <DsVpCho ds={[...cho, ...ghi]} dangMo={dangMoVp} onMo={onMoVp} />
-          {luat === 'phai' && <span className="mt-1 text-[13px] font-semibold text-late">{t('3 vi phạm trong 2 tuần — phải xử lý')}</span>}
-          {luat === 'phai-khac' && <span className="mt-1 text-[13px] font-semibold text-late">{t('Phải xử lý')}</span>}
-          {luat === 'them1' && <span className="mt-1 text-[13px] font-semibold text-soon">{t('Thêm 1 vi phạm trong 2 tuần → phải xử lý')}</span>}
+          <CauLuat luat={luat} />
           {phu}
         </span>
         <span className="col-start-2 row-start-1 justify-self-end text-right [@container(min-width:640px)]:col-start-3">
@@ -101,13 +100,48 @@ export function DongCho({ id, ten, hv, cho, ghi, luat, phu, han, homNay, nut, la
   );
 }
 
-/** Dòng em có lần xử lý đang đi (nhóm "Đang xử lý" / "Chờ bạn …"): ô Học viên đứng cả dòng, các lần (`DongYt31`) xếp dọc — GIỮ cột cũ. */
-export function DongDang({ id, hv, mo, children, cuoi }: { id: string; hv: ReactNode; mo: boolean; children: ReactNode; cuoi?: ReactNode }) {
+/** Câu luật 3 vi phạm / 2 tuần dưới danh sách vi phạm chờ quyết. */
+export type LuatCho = 'phai' | 'phai-khac' | 'them1' | null;
+export const CauLuat = ({ luat }: { luat: LuatCho }) => !luat ? null : (
+  <span className={`mt-1 text-[13px] font-semibold ${luat === 'them1' ? 'text-soon' : 'text-late'}`}>
+    {luat === 'phai' ? t('3 vi phạm trong 2 tuần — phải xử lý') : luat === 'phai-khac' ? t('Phải xử lý') : t('Thêm 1 vi phạm trong 2 tuần → phải xử lý')}
+  </span>
+);
+
+const LUOI_DANG = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[216px_minmax(0,1fr)]';
+const LUOI_KHOI = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[minmax(0,1fr)_96px_220px]';
+/** Đầu cột "Vi phạm đang chờ" (mockup v44 D6) — thẳng cột với nhóm "Chờ bạn quyết". */
+export const DauCotDang = () => (
+  <div aria-hidden className={`hidden gap-x-4 border-b px-4 pb-1.5 pt-2 text-xs font-semibold text-faint [@container(min-width:640px)]:grid ${LUOI_CHO_LAM}`} style={VIEN}>
+    <span>{t('Học viên')}</span><span>{t('Vi phạm')}</span><span className="text-right">{t('Hạn')}</span><span>{t('Bước đang làm')}</span>
+  </div>
+);
+
+/** Một khối của dòng: một lần xử lý (bấm → panel của lần, có Tuyến), hoặc các vi phạm ghi nhận / nhắc nhở (không hạn, không bước). */
+export type KhoiCho = { key: string; vp: ReactNode; han: string | null; buoc: ReactNode | null; onMo: (() => void) | null; cuoi?: ReactNode };
+/** DÒNG "VI PHẠM ĐANG CHỜ" (v44 D6): một HV một dòng, các khối xếp dọc; mọi khối không bước thì hai cột cuối ghi "–" một lần. */
+export function DongDang({ id, ten, hv, khoi, homNay, mo, cuoi }: { id: string; ten: string; hv: ReactNode; khoi: KhoiCho[]; homNay: string; mo: boolean; cuoi?: ReactNode }) {
+  const KHONG = <span className="text-[13px] text-faint">–</span>;
   return (
     <div id={id} className={`scroll-mt-24 border-t first:border-t-0 ${mo ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}`} style={VIEN}>
-      <div className="[@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[200px_minmax(0,1fr)]">
-        <div className="min-w-0 px-4 pt-3 max-sm:px-3 [@container(min-width:900px)]:pb-3">{hv}</div>
-        <div className="min-w-0 [container-type:inline-size]">{children}</div>
+      <div className={`grid min-h-14 [@container(min-width:640px)]:items-baseline ${LUOI_DANG}`}>
+        <div className="min-w-0 px-4 pt-2.5 max-sm:px-3 [@container(min-width:640px)]:pb-2.5 [@container(min-width:640px)]:pr-0">{hv}</div>
+        <div className="min-w-0 py-2">
+          {khoi.map((k, i) => {
+            const trong = !k.buoc && i > 0;   // khối ghi nhận dưới một lần xử lý: không lặp "–"
+            return (
+              <div key={k.key}>
+                <div {...dongBam(k.onMo, t('Mở việc Vi phạm · {ten}', { ten }))}
+                  className={`grid gap-x-4 gap-y-1 px-4 py-[3px] max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_KHOI} ${k.onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''}`}>
+                  <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">{k.vp}</span>
+                  <span className="[@container(min-width:640px)]:text-right">{k.han ? <HanO han={k.han} homNay={homNay} /> : !trong && KHONG}</span>
+                  <span className="min-w-0">{k.buoc ?? (!trong && KHONG)}</span>
+                </div>
+                {k.cuoi}
+              </div>
+            );
+          })}
+        </div>
       </div>
       {cuoi}
     </div>
@@ -166,7 +200,7 @@ export function DongSos({ ten, chip, tom }: { ten: ReactNode; chip: ReactNode; t
       giua={<>{chip}<span className="text-[14px] text-[color:var(--text)]">{tom.ketThuc
         ? <><span aria-hidden className="text-ok">✓ </span>{tom.ketThucLuc ? t('xong {ngay}', { ngay: ngayNgan(tom.ketThucLuc).slice(0, 5) }) : t('xong')}</>
         : o ? <>{t('đang ở')} <b className="font-semibold">{dich(buocNgan(o.ten))}</b>{(o.laToi || o.nguoi) && <> · {o.laToi ? <b className="font-bold">{t('Bạn')}</b> : o.nguoi}</>}</> : null}</span></>}
-      phai={<button type="button" aria-expanded={mo} className="link min-h-6 self-start appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={() => setMo((x) => !x)}>{t('Mở tuyến')}</button>}
+      phai={<button type="button" aria-expanded={mo} className="link min-h-6 self-end appearance-none border-0 bg-transparent p-0 text-right text-[13px] font-semibold max-sm:min-h-11" onClick={() => setMo((x) => !x)}>{t('Mở tuyến')}</button>}
       duoi={mo && <div className="border-t px-4 pb-3.5 pt-2.5 max-sm:px-2.5" style={{ ...VIEN, background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}><TuyenTaiHs loai={tom.loai} khoa={tom.khoa} /></div>} />
   );
 }

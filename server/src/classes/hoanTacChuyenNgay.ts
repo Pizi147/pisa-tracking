@@ -28,9 +28,9 @@ import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau } from './hoanTacLenh.ts
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
 /** Dòng (người theo dõi, lịch sử giao) của MỌI loại việc theo em — một tham số JSON (`?1`) cho mọi nhánh. */
-const theoViec = () => VIEC_THEO_EM.map((x) => `(loai = '${x.loai}' AND ref_id IN (SELECT v.id FROM ${x.bang} v WHERE ${x.sid} IN (SELECT value FROM json_each(?1))))`).join(' OR ');
+export const theoViec = () => VIEC_THEO_EM.map((x) => `(loai = '${x.loai}' AND ref_id IN (SELECT v.id FROM ${x.bang} v WHERE ${x.sid} IN (SELECT value FROM json_each(?1))))`).join(' OR ');
 /* Hàm, không tính sẵn lúc nạp: tệp này và `giaoViec.ts` nạp vòng nhau. */
-const viecChuaChup = () => VIEC_THEO_EM.filter((x) => !['bao_ph', 'phoi_hop', 'meeting'].includes(x.loai));
+export const viecChuaChup = () => VIEC_THEO_EM.filter((x) => !['bao_ph', 'phoi_hop', 'meeting'].includes(x.loai));
 const dangGiao = (x: (typeof VIEC_THEO_EM)[number]) => `SELECT v.id FROM ${x.bang} v WHERE v.phu_trach_id IS NOT NULL AND ${x.sid} IN (SELECT value FROM json_each(?1))`;
 /**
  * N287 ③: người được giao ở MỌI loại việc theo HV bị gỡ khi sang chi nhánh mình không có vai (`donGiaoHetHieuLuc`) — các bảng `dongDaoChuyenNgay` chưa chụp sẵn.

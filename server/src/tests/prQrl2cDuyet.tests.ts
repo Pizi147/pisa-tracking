@@ -56,6 +56,12 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     assert(kq.coTheHuy === true, `${ten}: cờ coTheHuy sau quyết định`);
     assert(daXuLy(id)?.coTheHuy === true, `${ten}: Đã xử lý hiện Huỷ quyết định`);
     assert(maLoi(() => yc.huyQuyetDinh(QL_KHAC, id)) === 403, `${ten}: QL ngoài phạm vi 403`);
+    /* N279 ⑦: Huỷ → Hoàn tác = y như lúc vừa quyết, rồi Huỷ lại được (mọi loại thẻ ở tệp này). */
+    const daQuyet = anh();
+    yc.huyQuyetDinh(QL, id);
+    yc.boHuyQuyetDinh(QL, id);
+    const lq = lech(daQuyet, anh());
+    assert(!lq.length, `${ten}: Hoàn tác Huỷ lệch: ${lq.join(', ')}`);
     yc.huyQuyetDinh(QL, id);
     const l = lech(truoc, anh());
     assert(!l.length, `${ten}: bảng lệch sau huỷ: ${l.join(', ')}`);

@@ -13,6 +13,7 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
 import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
+import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { NutChon } from '../../ui/ui.tsx';
@@ -143,7 +144,7 @@ export function useGiaoViec(loai: LoaiGiao, id: number | null | undefined) {
 }
 
 /** GV-3 (PTA chốt): nhãn chip theo VAI máy chủ trả (`theoDoi[].vai`), không theo nguồn — dòng người dùng thêm cũng có nhãn. */
-const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', admin: 'Admin', qt: 'Quản trị', gv: 'GV',
+const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV ghi', head: 'Head', gdcn: ROLE_LABEL.branch_director, cx: 'CX', lead_tvv: ROLE_LABEL.lead_consultant, admin: 'Admin', qt: 'Quản trị', gv: 'GV',
   giao: 'Người giao', viec_con: 'Việc con', nhac: 'được nhắc', tag: 'được nhắc' };   // N197: vào theo dõi vì được nhắc trong bình luận   // PR ① (L04a): người theo dõi mặc định
 /** NHẸ HƠN PR-2b (chủ SP 22/11 mục 6.4): theo dõi đông → hiện chừng này tên + "+n người" bấm mở hết tại chỗ. */
 export const TRAN_THEO_DOI = 3;
@@ -262,7 +263,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       const r = await api.post<{ coTheHuy?: boolean }>(`/yeu-cau/${dn.id}/${duyet ? 'duyet' : 'tu-choi'}`, duyet ? {} : { lyDo });
       sauQuyet();
       const chu = duyet ? t('Đã duyệt hạn {ngay}', { ngay: ngayHan(dn.han) }) : t('Đã từ chối đề nghị hạn — {ten} nhận lý do', { ten: dn.nguoi ?? t('người đề nghị') });
-      const huy = () => void api.post(`/yeu-cau/${dn.id}/huy-quyet-dinh`).then(sauQuyet, (e) => setLoi(loiCua(e)));
+      const huy = () => void api.post(`/yeu-cau/${dn.id}/huy-quyet-dinh`).then(() => { sauQuyet(); toastDaHuyQd(toast, dn.id, sauQuyet); }, (e) => setLoi(loiCua(e)));
       if (r?.coTheHuy) toast.hoanTac(chu, huy, { key: `dn:${g.loai}:${g.id}` }); else toast.push('ok', chu);
       return true;
     } catch (e: any) { setLoi(loiCua(e)); reload(); return false; }

@@ -670,6 +670,7 @@ export function HoTroHocVienTab() {
     const khop = phang(dsGoc).filter((y) => giaoCuaDong(y)?.join(':') === k).map((y) => y.key);
     setDoiTam((m) => new Map(m).set(khop.length || !chon ? k : `dong:${chon.key}`, { ...v, ban: data }));
     if (!v.moLai && !v.taiLai) return;
+    if (v.taiLai && chon && !ngoai.current.has(chon.key)) ngoai.current.set(chon.key, chon);   // N279 ⑥: việc vừa rời danh sách (chờ GVCN sửa) — panel đang mở giữ nguyên, còn "Đã trả lại · Hoàn tác"
     /* PR-48 ④: việc mở lại mà bản danh sách đang hiện không có dòng của nó (mở từ ngoài danh sách / máy chủ đã bỏ — vd Thu hồi lần xử lý sau khi tải lại),
        hoặc Hoàn tác đổi trạng thái (`taiLai`) → tải danh sách MỘT lần (ngoại lệ T8) để dòng + số lô đúng ngay. */
     if (v.taiLai || !phang(data?.dong ?? []).some((y) => y.key === chon?.key || giaoCuaDong(y)?.join(':') === k)) reload();
@@ -878,7 +879,7 @@ export function HoTroHocVienTab() {
   };
   const dongGiaoViec = () => { setGiaoViec(false); const m = moiNhat.current; if (m.viec && m.viec === vuaGiao.current) { vuaGiao.current = null; m.dong(); } };
   const moGiaoViec = () => boChuRoi(() => { if (chon) dong(); if (theId) setParam('the', null); if (theoChon) setParam('theo', null); setGiaoViec(true); });
-  const coPanel = !!(chon || theId || theoChon || giaoViec);
+  const coPanel = !!(chon || theoChon || giaoViec);   // thẻ duyệt (`the=`) mở tại dòng (v24 H1) — không cột phải, đầu trang không co
   /* KHUÔN A (24/11): chưa mở panel: danh sách rộng hết khung (GV / TVV: cạnh khối phải 420 px); mở panel 720 → danh sách min(680 px, 100vw − 784 px), không co thêm. */
   const coKhoiPhai = laGv || laTvv;
   const moTheo = (d: DongTd) => { setTheoDong(d); const x = new URLSearchParams(params); x.delete('viec'); x.set('theo', khoaTheo(d)); setParams(x, { replace: true }); };   // bỏ `viec`: việc chỉ xem mở từ chuông không hiện lại khi đóng

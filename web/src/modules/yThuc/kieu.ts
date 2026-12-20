@@ -70,7 +70,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2: mã môn (chip) + mô tả cắt ngắn (hộp rê). */
       skill: string | null; moTa: string;
       /** TINH-HINH: "Chỉ nhắc nhở" (ngoài luật, không việc). N125: `rutLuc` = máy rút vì GV không phản hồi trả lại (không tính). */
-      chiNhac?: boolean; rutLuc?: string }
+      chiNhac?: boolean; rutLuc?: string; /** PR-D: dòng ở "Vi phạm đang chờ" (máy chủ gắn, `viPhamDangCho`). */ dangCho?: true }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
@@ -78,7 +78,7 @@ export type DongThoiGianYt =
       /** G3-14: lần đã thu hồi — việc "Báo lại PH" của TVV (`baoPh` giữ việc gốc). */
       baoLai?: BaoPhLan | null;
       /** Y-THUC-V2: vi phạm của lần (một lần = một khối dòng). */
-      viPhamIds: number[] };
+      viPhamIds: number[]; /** PR-D: như trên · lần còn phần Meeting chưa xong. */ dangCho?: true; hopMo?: true };
 
 /** Y-THUC-V2 — việc Trao đổi với PH của ĐÚNG lần xử lý (khớp `BaoPhLan` ở `server/src/yThuc/board.ts`). `lan` = lần ghi mới nhất của TVV. */
 export type BaoPhLan = {
@@ -171,7 +171,9 @@ export type YThucHocVien = {
   macDinh: { tick: number[]; cuHon: number[] };
   dongThoiGian: DongThoiGianYt[];
   demCuoi: { tong: number; theoNhom: { nhom: string; so: number }[] };
-  hang: Pick<DongEm, 'xuLyGanNhat' | 'tuChoi' | 'thuHoi' | 'baoPh'>;
+  hang: Pick<DongEm, 'xuLyGanNhat' | 'thuHoi' | 'baoPh'> & {
+    /** N279 ⑤: Head từ chối mà chưa gửi lại — lý do hiện ngay trong panel Xử lý vi phạm. */
+    tuChoi: { id: number; nhan: string; lyDo: string | null; nguoi: string | null; luc: string | null } | null };
   /** TINH-HINH: tình hình học tập GV ↔ TVV của em · nút Báo / Hỏi tình hình (máy chủ kiểm lại). */
   tinhHinh: TinhHinhView[]; coTheBao: boolean; coTheHoi: boolean; tvv: string | null;
 };
@@ -257,7 +259,7 @@ export type BangYThucLop = {
   emLop: { studentId: number; ten: string; bac: number; bacNhan: string | null; tvv: string | null; soLs: number }[];
   catLs: boolean;
   /** TINH-HINH: tình hình học tập các em (mới nhất trước) · nút Báo tình hình (GV / QL) · Hỏi tình hình (TVV / QL). */
-  tinhHinh: TinhHinhView[]; coTheBao: boolean; coTheHoi: boolean;
+  tinhHinh: TinhHinhView[]; /** PR-D: lượt SOS chưa xong (số + màu trên tab con). */ sosMo: { hv: number; luot: number }[]; coTheBao: boolean; coTheHoi: boolean;
 };
 
 /** Làm mới mọi dữ liệu Ý thức sau một thao tác ghi (tab lớp, tab HV, việc, hộp, số liệu). */

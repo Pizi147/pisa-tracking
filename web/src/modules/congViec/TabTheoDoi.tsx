@@ -41,7 +41,7 @@ type DongTuyen = { loai: 'vi_pham' | 'phoi_hop' | 'tinh_hinh' | 'cap_bac' | 'chu
   classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[]; toiGiao?: true };
 export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
   phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null;
-  /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true;
+  /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true; /** N279 ⑥: việc của tôi đang chờ GVCN sửa. */ giuCho?: true;
   /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem;
   /** Có mặt chỉ vì việc con: mở khối chỉ đọc qua tuyến này (`loại:khoá`). */ xem?: string };
 type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[] };
@@ -157,7 +157,7 @@ const tenDong = (d: DongTd) => d.tieuDe.split(' · ').filter((x) => x !== d.clas
  * TUYEN-3 (rà PTA #2281): chữ chi tiết MỘT tầng, cùng khuôn mọi dòng — tuyến: nhãn máy chủ ("Đang ở Trao đổi với PH · Phan Mai" / "Xong 12/09/2026");
  * việc theo dõi tay (N58) còn mở: "Đang ở {tên việc ngắn} · {người phụ trách}" (nguồn đã ở tên mục); đã xong: trạng thái.
  */
-const chuDong = (d: DongTd) => (d.tuyen || d.trangThai !== 'mo' ? dich(d.nhanTrangThai)
+const chuDong = (d: DongTd) => (d.tuyen || d.trangThai !== 'mo' || d.nhanTrangThai.startsWith('Đang ở ') ? dich(d.nhanTrangThai)   // N279 ⑥: "Đang ở GVCN sửa · {tên}"
   : [`${t('Đang ở')} ${dich(buocNgan(tenDong(d)))}`, d.phuTrach ? dich(d.phuTrach) : null].filter(Boolean).join(' · '));
 /** Khoá gộp lớp × nguồn (mục Trao đổi với PH): tuyến — tên tuyến; việc N58 — tên việc đầy đủ ("Trao đổi với PH · Trao đổi với gia đình"). */
 const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${d.tuyen ? tenTuyen(d.tuyen) : tenDong(d)}`;
@@ -273,7 +273,7 @@ function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.loai === 'bao_ph') {
     const it = { key: `td:${khoaTd(d)}`, group: 'bao_ph_yt', viecId: d.refId, studentId: d.studentId, studentName: d.studentName, classCode: d.classCode,
       classId: null, contextLabel: d.tieuDe.match(/^Trao đổi với PH · (?!Meeting)(.+) · /)?.[1] ?? null, urgency: 'normal', due: d.han } as unknown as WorkItem;
-    return <PanelBaoPhTvv key={it.key} it={it} chiXem onDong={onDong} onDaLam={() => {}} onTiep={null} />;
+    return <PanelBaoPhTvv key={it.key} it={it} chiXem={!d.giuCho} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   }
   if (d.loai === 'meeting') return <PanelMeetingTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
   return <PanelTheoDoiChung key={khoaTd(d)} d={d} onDong={onDong} />;

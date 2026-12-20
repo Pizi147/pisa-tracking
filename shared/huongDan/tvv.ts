@@ -310,7 +310,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
     cx ? THI_THAT_CX : THI_THAT_TVV,
     { id: 'tvv-hv-tab', ten: 'Ba tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA — chỉ xem.',
       cx ? '<b>Ý thức & Phối hợp</b>: ghi <b>Vi phạm</b>, <b>Ghi kết quả báo PH</b> thay TVV; <b>Phối hợp SOS</b> chỉ xem.'
-        : '<b>Ý thức & Phối hợp</b> › nhóm <b>Chờ TVV báo PH</b> › <b>Ghi kết quả báo PH</b>.',
+        : '<b>Ý thức & Phối hợp</b> › <b>Vi phạm đang chờ</b> › <b>TVV trao đổi với PH</b>.',
       '<b>Lộ trình & lớp</b>: lưới tuần theo lớp, mọi lượt Test.'] },
   ],
 });

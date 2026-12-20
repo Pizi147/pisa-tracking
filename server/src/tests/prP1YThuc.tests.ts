@@ -17,6 +17,7 @@ export async function runPrP1YThucTests(t: any) {
   const { xemViecBaoPh } = await import('../yThuc/baoPhTvv.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const { loadPrincipal } = await import('../permissions.ts');
+  const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -91,8 +92,43 @@ export async function runPrP1YThucTests(t: any) {
         const n = b.dongThoiGian.filter((x: any) => x.studentId === e.studentId && laLs(x)).length;
         assert(e.soLs === n, `lớp ${l.id} HV ${e.studentId}: soLs ${e.soLs} = ${n} dòng lịch sử đã nạp`);
       }
-      assert(b.dongThoiGian.length <= 150, 'dongThoiGian vẫn trần 150');
+      assert(b.dongThoiGian.filter(laLs).length <= 150, 'phần Lịch sử vẫn trần 150');
     }
     assert(/emLop/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')) && /LsTai/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')), 'web dùng emLop + đọc lịch sử HV khi bị cắt');
+  });
+
+  check('PR-D · viPhamDangCho: từng loại dòng đang chờ tới khi nào (30 ngày còn chờ, ngày 31 vào Lịch sử)', () => {
+    const H = '2026-12-20';
+    const vp = (o: object) => d.viPhamDangCho({ loai: 'vi-pham', ngay: H, trangThai: 'da_ghi_nhan', ...o }, H);
+    assert(vp({ ngay: '2026-11-21' }) && vp({ ngay: '2026-11-20' }) && !vp({ ngay: '2026-11-19' }), 'ghi nhận: 29 · 30 ngày còn chờ, 31 ngày vào Lịch sử');
+    assert(vp({ chiNhac: true }) && !vp({ chiNhac: true, ngay: '2026-11-19' }), 'nhắc nhở cùng mốc 30 ngày');
+    for (const t of ['moi', 'can_xu_ly', 'qua_han']) assert(vp({ trangThai: t, ngay: '2026-01-01' }), `${t}: chờ GVCN quyết, không hết theo ngày`);
+    for (const t of ['cho_duyet', 'da_xu_ly']) assert(!vp({ trangThai: t }), `${t}: đã nằm trong dòng của lần xử lý`);
+    for (const o of [{ rutLuc: H, chiNhac: true }, { dung: true }, { khongXuLy: { luc: H, lyDo: '', boiName: null } }]) assert(!vp(o), `vào thẳng Lịch sử: ${JSON.stringify(o)}`);
+    assert(vp({ trangThai: 'can_xu_ly', khongXuLy: { luc: H, lyDo: '', boiName: null } }), 'từng Không xử lý, sau đó thành bắt buộc: lại chờ GVCN');
+    const xl = (o: object) => d.viPhamDangCho({ loai: 'xu-ly', ngay: '2026-01-01', status: 'done', baoPh: null, baoLai: null, ...o }, H);
+    assert(xl({ status: 'cho_duyet' }) && xl({ status: 'da_duyet' }) && !xl({ status: 'tu_choi' }), 'chờ Head / Head đã duyệt còn chờ; bị từ chối thì không');
+    assert(xl({ baoPh: { trangThai: 'mo' } }) && !xl({ baoPh: { trangThai: 'xong' } }) && !xl({ baoPh: { trangThai: 'bo' } }) && !xl({}), 'lần đã chốt: tới khi báo PH xong; không việc / việc bị bỏ → Lịch sử ngay');
+    assert(xl({ baoPh: { trangThai: 'xong' }, hopMo: true }) && xl({ baoPh: { trangThai: 'mo' }, hopMo: true }), 'còn phần Meeting thì còn chờ dù TVV đã báo');
+    assert(xl({ status: 'thu_hoi', baoLai: { trangThai: 'mo' } }) && !xl({ status: 'thu_hoi', baoPh: { trangThai: 'mo' } }), 'thu hồi: chỉ còn chờ khi có việc Báo lại PH');
+    assert(!d.laDongLs({ loai: 'xu-ly', status: 'done', dangCho: true }) && d.laDongLs({ loai: 'xu-ly', status: 'done' }) && !d.laDongLs({ loai: 'vi-pham', trangThai: 'da_ghi_nhan', dangCho: true }), 'một dòng chỉ ở một nơi');
+  });
+
+  check('PR-D · lớp nhiều dòng: dòng đang chờ (và vi phạm của lần đó) luôn gửi đủ, chỉ cắt phần còn lại ở 150', () => {
+    const l = all(`SELECT ta.class_id AS id, MIN(ta.user_id) AS gvcn, MIN(e.student_id) AS sid FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.status = 'active'
+      WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 1`)[0];
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      const them = conn.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at, chi_nhac, ten) VALUES (?, ?, 'homework', ?, ?, ?, 'x', ?, 1, 'Nhắc')`);
+      const hom = demoToday(), cu = d.addDaysIso(hom, -31);
+      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, hom, hom, l.gvcn, `${hom}T01:00:00.000Z`);
+      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, cu, cu, l.gvcn, `${cu}T01:00:00.000Z`);
+      xoaNho();
+      const b: any = bangYThucLop(loadPrincipal(l.gvcn), l.id);
+      const cho = b.dongThoiGian.filter((x: any) => x.dangCho);
+      assert(cho.length >= 170 && b.catLs === true, `đủ dòng đang chờ: ${cho.length}`);
+      assert(b.dongThoiGian.filter(d.laDongLs).length <= 150, 'phần Lịch sử vẫn trần 150');
+      assert(b.emLop.find((e: any) => e.studentId === l.sid).soLs >= 170, 'soLs đếm đủ dù dòng bị cắt');
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
 }

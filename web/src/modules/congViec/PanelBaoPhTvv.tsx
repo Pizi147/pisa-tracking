@@ -202,10 +202,12 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
   const [baoThieu, setBaoThieu] = useState(false);
   const oKq = useRef<HTMLTextAreaElement>(null);   // N280 ④: ô Hoàn thành bị chặn (thiếu Kết quả) → con trỏ vào đúng ô
   const [xemNd, setXemNd] = useState<NoiDung | null>(null);
+  /* N279 ⑥: việc đổi mà CHƯA xong (trả lại / rút / báo một phần nội dung) → danh sách tải lại, không tô "✓" như Hoàn thành. Ngoài Công việc (không có danh sách) → đường cũ. */
+  const doiChuaXong = () => { if (baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else onDaLam(); };
   const eLo = useEmBaoPh(it.viecId ?? 0, it.studentId, it.studentName, emLo, (doi, xg, nb) => {
     if (!doi) { reloadEm(); return; }
     if (xg !== undefined) ganDaBao(xg, nb);
-    reload(); gv.reload(); onDaLam();
+    reload(); gv.reload(); if (xg === undefined || (xg && phanTich)) doiChuaXong(); else onDaLam();
     /* PR-25 (bấm thử): Mở lại → dòng danh sách + đầu panel bỏ "✓ / Hoàn thành" ngay (như panel nhóm — `PanelBaoPhNhieu`). */
     if (xg === false && gv.g) baoDoi?.({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, moLai: true });
   }, nhieu ? { tich, tong: nds.length } : null);
@@ -302,13 +304,13 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
       }
       if (xong) setDaBaoNd(null); else ganDaBao(true, ngay || hn);
       for (const k of KHOA_BAO_PH) invalidate(k);
-      reload(); gv.reload(); onDaLam();
+      reload(); gv.reload(); if (!xong && phanTich) doiChuaXong(); else onDaLam();
       /* K5: Hoàn thành có Hoàn tác — cùng đường Mở lại của ô Hoàn thành (`hoanThanhGv`, nhanh: không chuông "mở lại"), đúng các nội dung vừa báo, trả lại chữ đã gõ. */
       const c = chiaTich(v.id, ids);
       if (g0 && !xong) toast.hoanTac([t('Hoàn thành'), laMeeting ? t('Meeting CX/GĐCN') : t('Trao đổi với PH'), nhieu ? t('{n} nội dung', { n: ids.length }) : null].filter(Boolean).join(' · '), () => {
         hoanThanhGv({ ...g0, id: c.id }, false, { nhanh: true, ...(c.khac.length && { cung: c.khac }) }).then(() => {
           traNhap(); setNgay(ngayGo); setGhiChu(chuGo); setDaLuu(null); setDaBaoNd(null);
-          for (const k of KHOA_BAO_PH) invalidate(k); reload(); gv.reload(); onDaLam();
+          for (const k of KHOA_BAO_PH) invalidate(k); reload(); gv.reload(); doiChuaXong();
         }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
       }, { key: `ht:bao_ph:${g0.id}` });
       return true;
@@ -351,9 +353,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
     ...dongLichSuGiao(gv.g, hn, laMeeting ? t('Trao đổi với PH') : undefined),
     ...phan.flatMap((g) => dongLichSuGiao(g, hn, g.meeting?.ten)),
   ].sort((a, b) => b.luc.localeCompare(a.luc));
-  const daiDoi = () => { for (const k of KHOA_BAO_PH) invalidate(k); reload(); onDaLam(); };
+  const daiDoi = () => { for (const k of KHOA_BAO_PH) invalidate(k); reload(); if (phanTich) doiChuaXong(); else onDaLam(); };
   /* TL-2: sau trả lại / rút / Hoàn tác — panel + khối giao việc (hạn tạm dừng / chạy lại) + danh sách đọc lại. */
-  const sauTraLai = () => { reload(); gv.reload(); onDaLam(); };
+  const sauTraLai = () => { reload(); gv.reload(); doiChuaXong(); };
   const traLai = async (body: { violationId: number } | { measureId: number }, lyDo: string) => {
     const r = await guiTraLai(body, lyDo);
     sauTraLai();

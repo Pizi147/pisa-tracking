@@ -4,6 +4,7 @@ import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
+import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -172,7 +173,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
     try {
       await api.post(`/yeu-cau/${id}/huy-quyet-dinh`);
       lamMoi();
-      toast.push('ok', t('Đã huỷ quyết định · thẻ về Chờ duyệt'), { key: `yc-${id}` });   // thay toast "Hoàn tác (n)" của cùng yêu cầu
+      toastDaHuyQd(toast, id, xong);   // thay toast "Hoàn tác (n)" của cùng yêu cầu
       xong();
     } catch (e: any) {
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.'));
