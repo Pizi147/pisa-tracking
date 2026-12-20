@@ -20,7 +20,7 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { createApp } = await import('../app.ts') as any;
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const { xoaNho, chayTrongRequest, soCauSql } = await import('../platform/nguCanhRequest.ts') as any;
   console.log('\nPR-E · một panel lần xử lý');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -169,6 +169,43 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
     assert(bpxl, 'có tài khoản chỉ BPXL');
     let chu = ''; try { chu = JSON.stringify(dong(bpxl, sid)); } catch (e: any) { assert(e.status === 403, String(e)); }
     assert(!chu.includes('kèm HV làm bài mỗi tối'), 'BPXL không đọc được nội dung họp');
+  }));
+
+  check('PRE-10 · Nhật ký của lần giữ đủ Đã thu hồi · Đã khôi phục (ai · lúc · lý do), kể cả thu hồi lại; Hoàn tác ngay sau khi bấm không để dòng; Head huỷ quyết định cũng có dòng', thu(() => {
+    const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
+    const nk = (p = gvcn) => doc(() => xu.xemXuLy(p, m).nhatKyThuHoi as any[]);
+    const viec = () => nk().map((x) => x.viec).join();
+    const thuHoi = (lyDo: string) => doc(() => xu.thuHoiXuLy(gvcn, m, { lyDo }));
+    const the = () => one("SELECT id FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? ORDER BY id DESC", m).id;
+    assert(viec() === '', `chưa thu hồi: ${viec()}`);
+    thuHoi('Ghi nhầm học viên'); doc(() => xu.hoanTacThuHoi(gvcn, m));
+    assert(viec() === '', `Hoàn tác thu hồi không để dòng: ${viec()}`);
+    thuHoi('Ghi nhầm lần thứ nhất');
+    doc(() => xu.khoiPhucThuHoi(P.mbManager, m)); doc(() => xu.hoanTacKhoiPhucThuHoi(P.mbManager, m));
+    assert(viec() === 'thu_hoi', `Hoàn tác khôi phục không để dòng: ${viec()}`);
+    doc(() => xu.khoiPhucThuHoi(P.mbManager, m));
+    const [x, y] = nk(gvbm);
+    assert(x.viec === 'thu_hoi' && x.nguoi === gvcn.fullName && x.lyDo === 'Ghi nhầm lần thứ nhất' && x.luc, JSON.stringify(x));
+    assert(y.viec === 'khoi_phuc' && y.nguoi === P.mbManager.fullName && y.lyDo === null && y.luc >= x.luc, JSON.stringify(y));
+    thuHoi('Ghi nhầm lần thứ hai');
+    doc(() => yc.huyQuyetDinh(P.mbManager, the()));
+    assert(viec() === 'thu_hoi,khoi_phuc,thu_hoi,khoi_phuc' && nk()[3].nguoi === P.mbManager.fullName, `Head huỷ quyết định: ${viec()}`);
+    doc(() => yc.boHuyQuyetDinh(P.mbManager, the()));
+    assert(viec() === 'thu_hoi,khoi_phuc,thu_hoi', `Hoàn tác huỷ quyết định: ${viec()}`);
+    doc(() => xu.khoiPhucThuHoi(gvcn, m));
+    assert(viec() === 'thu_hoi,khoi_phuc,thu_hoi,khoi_phuc' && nk()[3].nguoi === gvcn.fullName, `khôi phục lại sau đó, không lặp dòng: ${viec()}`);
+  }));
+
+  check('PRE-11 · hồ sơ lớp: số câu SQL không tăng theo số lần đã thu hồi (GVCN, GV bộ môn, TVV, Head, QT)', thu(() => {
+    const lanXl = [1, 2, 3, 4].map(() => { const sid = em(); return xuLy(sid, [ghi(sid)]); });
+    const tvv = loadPrincipal(one('SELECT s.consultant_user_id u FROM students s JOIN discipline_measures m ON m.student_id = s.id WHERE m.id = ?', lanXl[0]).u);
+    const ai = { GVCN: gvcn, GVBM: gvbm, TVV: tvv, Head: P.mbManager, QT: P.admin } as Record<string, any>;
+    const dem = () => Object.fromEntries(Object.entries(ai).map(([k, p]) => { const t0 = soCauSql(); xoaNho(); chayTrongRequest('GET', () => board.bangYThucLop(p, lop)); return [k, soCauSql() - t0]; }));
+    doc(() => xu.thuHoiXuLy(gvcn, lanXl[0], { lyDo: 'Ghi nhầm học viên' }));
+    const mot = dem();
+    for (const m of lanXl.slice(1)) doc(() => xu.thuHoiXuLy(gvcn, m, { lyDo: 'Ghi nhầm học viên' }));
+    const bon = dem();
+    for (const k of Object.keys(ai)) assert(bon[k] <= mot[k], `${k}: 1 lần ${mot[k]} câu · 4 lần ${bon[k]} câu`);
   }));
 
   await checkAsync('PRE-8 · HTTP: PATCH …/vi-pham nhận `them` / `bo` / `hoanTac`', async () => {

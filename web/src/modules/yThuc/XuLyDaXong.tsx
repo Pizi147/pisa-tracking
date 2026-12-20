@@ -177,7 +177,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     { luc: m.createdAt, nguoi: m.taoBoi, tieu: `${the ? t('Gửi Head duyệt') : t('Xử lý')} · ${bacNgan(dich(m.nhan))}` },
     ...(the && m.quyetLuc && (the.trangThai === 'duyet' || the.trangThai === 'tu_choi') ? [{ luc: m.quyetLuc, nguoi: the.nguoiDuyet, tieu: the.trangThai === 'duyet' ? t('Head duyệt') : t('Head từ chối'), phu: [the.lyDoTuChoi] }] : []),
     ...(m.performedOn && (m.performedOn !== ngayTheoGioVN(lucChot) || m.nguoi !== m.taoBoi) ? [{ luc: lucChot, nguoi: m.nguoi, tieu: `${t('Đã thực hiện')} · ${ngayNgan(m.performedOn)}` }] : []),
-    ...(th?.xuLyLuc && m.status === 'thu_hoi' ? [{ luc: th.xuLyLuc, nguoi: th.nguoiDuyet ?? th.nguoiXin, tieu: t('Thu hồi'), phu: [th.lyDo] }] : []),
+    ...m.nhatKyThuHoi.map((r) => ({ luc: r.luc, nguoi: r.nguoi, tieu: r.viec === 'thu_hoi' ? t('Đã thu hồi') : t('Đã khôi phục'), phu: [r.lyDo] })),
   ];
   const bacVe = m?.bacVe ? bacDu(dich(nhanLoaiXuLy(kindCuaBac(m.bacVe)))) : t('chưa có bậc');
 

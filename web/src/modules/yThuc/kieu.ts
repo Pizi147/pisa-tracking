@@ -220,6 +220,8 @@ export type XuLyView = {
   /** N159 x4: đề xuất đổi bậc của lần này đang chờ Head — vi phạm, mô tả khoá tới khi Head quyết. */ thayThe: { id: number; nhan: string } | null;
   /** LUAT-5: thẻ thu hồi mới nhất — chờ QL / QL từ chối (lý do) / đã thu hồi (ai · lúc · lý do). */
   thuHoi: TheYeuCauDto | null;
+  /** K5: mọi lần Đã thu hồi · Đã khôi phục (cũ trước) — dòng Nhật ký. */
+  nhatKyThuHoi: { viec: 'thu_hoi' | 'khoi_phuc'; luc: string; nguoi: string | null; lyDo: string | null }[];
   /** LUAT-5: máy chủ tính — người xem thu hồi thẳng (QL trong phạm vi em) hay gửi QL. */
   thuHoiThang: boolean;
   /** YT-BAO-PH: TVV đã báo PH lần này — hộp Thu hồi (QL thẳng) hiện ô "Nhờ TVV báo lại PH". */

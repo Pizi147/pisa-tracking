@@ -567,6 +567,8 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
 
 // ---------------------------------------------------------------- đọc
 
+export type LuotThuHoi = { viec: 'thu_hoi' | 'khoi_phuc'; luc: string; nguoi: string | null; lyDo: string | null };
+
 export type XuLyView = {
   id: number; studentId: number; ten: string; kind: string; nhan: string; customName: string | null;
   status: string; statusLabel: string; bac: number; note: string | null;
@@ -590,6 +592,8 @@ export type XuLyView = {
   the: TheYeuCauDto | null;
   /** LUAT-5: thẻ thu hồi mới nhất — chờ / từ chối (lý do) / đã duyệt (ai · lúc · lý do). */
   thuHoi: TheYeuCauDto | null;
+  /** K5: mọi lần Đã thu hồi · Đã khôi phục (cũ trước) — dòng Nhật ký của panel. */
+  nhatKyThuHoi: LuotThuHoi[];
   /** N159: mốc lần sửa gần nhất — gửi lại khi Sửa cả lần (`suaLanXuLy`); lệch → 409 "Lần xử lý vừa được sửa — mở lại". */
   capNhatLuc: string;
   /** N159 x4: đề xuất đổi bậc đang chờ Head của lần này (lưu lần này lần nữa = rút đề xuất đó) · lần cũ mà đề xuất này thay (null = đề xuất / lần thường). */
@@ -599,7 +603,10 @@ export type XuLyView = {
 export function xemXuLy(p: Principal, id: number): XuLyView {
   const m = db().prepare(
     `SELECT m.*, s.full_name AS ten, COALESCE(m.performer_name, pu.full_name) AS nguoi, cu.full_name AS tao_boi,
-            (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep
+            (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
+            (SELECT json_group_array(json(x.d)) FROM (SELECT json_object('a', a.action, 'luc', a.created_at, 'nguoi', u.full_name, 'lyDo', json_extract(a.after_json, '$.lyDo'), 'nhanh', json_extract(a.after_json, '$.hoanTac')) AS d
+               FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id WHERE a.entity_type = 'discipline_measure' AND a.entity_id = m.id
+                AND a.action IN ('discipline.revoke', 'discipline.revoke_undo', 'discipline.revoke_undo_undo') ORDER BY a.id) x) AS nk_thu_hoi
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by WHERE m.id = ?`,
   ).get(id) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
@@ -623,11 +630,26 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
     viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status), the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
     coTheSua, coTheKhoiPhuc: m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
-    lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
+    lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi, nhatKyThuHoi: docNkThuHoi(m.nk_thu_hoi, m.status),
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
     daBaoPh: coTheSua && THU_HOI_DUOC.has(m.status) && !!db().prepare("SELECT 1 FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'").get(id),
     chuaXuLy: em ? themDuoc(m, em) : [],
   };
+}
+
+/** Nhật ký máy → dòng Đã thu hồi · Đã khôi phục: Hoàn tác ngay sau khi bấm bỏ luôn dòng vừa thêm (không để dấu). */
+function docNkThuHoi(json: string, status: string): LuotThuHoi[] {
+  const out: LuotThuHoi[] = [];
+  for (const r of JSON.parse(json) as { a: string; luc: string; nguoi: string | null; lyDo: string | null; nhanh: number | null }[]) {
+    if (r.a === 'discipline.revoke') out.push({ viec: 'thu_hoi', luc: r.luc, nguoi: r.nguoi, lyDo: r.lyDo });
+    else if (r.a === 'discipline.revoke_undo_undo' || r.nhanh) out.pop();
+    else {
+      if (out.at(-1)?.viec === 'khoi_phuc') out.pop();   // lượt trước đã bị Head hoàn tác "Huỷ quyết định" (nhật ký ghi ở thẻ duyệt, không ở lần xử lý)
+      out.push({ viec: 'khoi_phuc', luc: r.luc, nguoi: r.nguoi, lyDo: null });
+    }
+  }
+  if (status === 'thu_hoi' && out.at(-1)?.viec === 'khoi_phuc') out.pop();   // như trên, chưa khôi phục lại
+  return out;
 }
 
 /** N303: mục còn thêm được vào lần `m` — vi phạm chưa vào lần nào + nhắc nhở còn chờ, cùng lộ trình (N203). `dangCho` = đang ở "Vi phạm đang chờ". */
@@ -1643,7 +1665,7 @@ export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
     throw badRequest('Quá thời gian Hoàn tác — nhờ Head "Huỷ quyết định" ở Chờ duyệt › Đã xử lý · 30 ngày.');
   }
   tx(() => {
-    huyThuHoiYThuc(p, measureId);
+    huyThuHoiYThuc(p, measureId, true);
     moLaiTraLaiKhiHoanTacThuHoi(measureId, p.userId, m.updated_at);   // rà #2503 (3): trả lại cả lần vừa đóng "thu hồi" mở lại như trước
     db().prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(y.id);
     db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`yt-thu-hoi:${measureId}`);
@@ -1755,7 +1777,7 @@ export function duyetThuHoiYThuc(p: Principal, measureId: number, lyDo: string, 
 /**
  * QL Huỷ quyết định duyệt thu hồi bấm nhầm (trong ngày — PR-LUI-a2, TRONG tx của hộp): lần xử lý về đã xử lý. Chặn khi đã có lần sau, hoặc vi phạm của lần này đã vào lần xử lý khác (bậc / vi phạm sẽ đếm hai lần).
  */
-export function huyThuHoiYThuc(p: Principal, measureId: number): void {
+export function huyThuHoiYThuc(p: Principal, measureId: number, hoanTac = false): void {
   const m = loadXuLy(measureId);
   if (m.status !== 'thu_hoi') throw badRequest('Lần xử lý này không còn ở trạng thái Đã thu hồi.');
   hoiLanSau(m, false);
@@ -1775,7 +1797,7 @@ export function huyThuHoiYThuc(p: Principal, measureId: number): void {
   chotHanXuLy([m.student_id]);
   moLaiViecTheoXuLy(measureId);
   writeAudit({ actorUserId: p.userId, action: 'discipline.revoke_undo', entityType: 'discipline_measure', entityId: measureId,
-    entityLabel: `${hocVien(m.student_id).student_code} · huỷ thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { status: 'thu_hoi' }, after: { status: 'done' } });
+    entityLabel: `${hocVien(m.student_id).student_code} · huỷ thu hồi ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { status: 'thu_hoi' }, after: { status: 'done', ...(hoanTac ? { hoanTac: true } : {}) } });
 }
 
 /**

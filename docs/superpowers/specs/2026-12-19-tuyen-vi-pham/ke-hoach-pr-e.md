@@ -27,6 +27,7 @@ Thuộc đợt 2 (N299). Luật: N63 ⑤ · N105 · N125 · N159 · N184 · N238
 
 ## 3. Các ca phải đúng
 - Đã đếm trên bản chép 18/12: 12 lần `da_duyet` chưa ghi thực hiện đều được `migrate/prN278z.ts` (đã ở main) chuyển thành xong, nên bỏ nút không làm kẹt lần nào. Yêu cầu thu hồi đang chờ Head: 0, nên không chuyển nút "Rút yêu cầu thu hồi" (N125).
+- Nhật ký giữ mọi lượt Đã thu hồi, Đã khôi phục (ai, lúc nào, lý do). Hoàn tác ngay sau khi bấm thì không để dòng (PTA 21/12, K5).
 - Link và chuông cũ `mo=da-thuc-hien&xl=` (hồ sơ HV, hồ sơ lớp, `PanelViec`) mở đúng lần. Loại việc `da_thuc_hien` / `yt_thuc_hien` vẫn đọc được.
 - Lưu hỏng: giữ chữ, báo lỗi tại ô. Lần có đề xuất đổi bậc đang chờ: Mô tả và vi phạm khoá như nay.
 - Đóng / Quay lại về đúng nơi đã mở; không panel lồng panel.
@@ -57,3 +58,6 @@ Lúc code mở mỗi màn vừa sửa một lần trên bản chép. Mức ① �
 2. **"Chưa hoàn tất" khi TVV đã báo PH xong nhưng chưa họp?** Đề xuất: vẫn cho thêm; TVV nhận việc bổ sung như N159.
 3. **Thêm `them` / `bo` vào đường `…/vi-pham`** (mục 2)? Đề xuất: có, vì không sửa thì mất mục khi hai người cùng thêm.
 4. **Dòng Nhật ký "Đã thực hiện"**: từ N278 máy tự ghi ngày và người lưu, nên lần nào cũng có, lặp với dòng "Xử lý · WL1" (E1 đang vẽ cả hai). Đề xuất: chỉ hiện khi ngày hoặc người khác với lúc lưu / duyệt.
+
+## 9. PTA trả lời 21/12
+① Hồ sơ lớp không được tăng số câu theo số lần thu hồi: đọc sẵn theo lô (`khoiPhucDuoc`). ② Nhật ký đủ dòng (mục 3). ③ Giữ tích sẵn vi phạm chưa quyết và nhắc nhở, "Chỉ ghi nhận" để trống. ④ Giữ: panel "Vi phạm bị trả lại" thấy nhắc nhở, không tự tích. ⑤ `CanLamEm`, `TomLanXuLy` không ai gọi từ trước PR-E: để nguyên, ghi vào mô tả PR. ⑥ Giữ luật cũ.

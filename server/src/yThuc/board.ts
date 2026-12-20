@@ -5,7 +5,7 @@ import {
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
-import { quyenSuaXuLyGoc, requireViewClass } from './access.ts';
+import { khoiPhucDuoc, requireViewClass } from './access.ts';
 import { daVaoLan, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { CHO_GV_SUA, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
@@ -73,7 +73,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2: vi phạm của lần (một lần = một khối dòng). */
       viPhamIds: number[];
       /** PR-D: `viPhamDangCho` · `hopMo`: lần còn phần Meeting chưa xong (N282). */ dangCho?: true; hopMo?: true;
-      /** N300: người xem Khôi phục được lần đã thu hồi ngay tại dòng (`quyenSuaXuLyGoc`). */ coTheKhoiPhuc?: true;
+      /** N300: người xem Khôi phục được lần đã thu hồi ngay tại dòng (`khoiPhucDuoc`). */ coTheKhoiPhuc?: true;
       /** N298 ⑤: kết quả họp của lần — chỉ khi đã họp và người xem thấy Ý thức HV (BPXL không). */ ketQuaHop?: { ngay: string | null; noiDung: string; nguoi: string | null };
       /** UI-2 (`danhDauChuoi`): dòng thuộc lộ trình hiện tại của em — tab lớp đổi phạm vi Lộ trình | Cả lịch sử tại trình duyệt, không đọc lại. */
       trongChuoi?: boolean };
@@ -194,27 +194,31 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   }
   /* LUAT-5: lần "Đã thu hồi" vẫn hiện (giữ dòng + lịch sử) — chỉ ở đây, không vào số nào. */
   const xuLy = emIds.flatMap((sid) => { const em = trang.get(sid); return [...(em?.xuLy ?? []), ...(em?.thuHoi ?? [])].filter((m) => trongChuoi(sid, m.cycleId)).map((m) => ({ sid, m })); });
-  const phu = new Map<number, { nguoi: string | null; soTep: number; hopMo?: boolean; hopKq?: string | null; lap?: number | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
+  const phu = new Map<number, { nguoi: string | null; soTep: number; hopMo?: boolean; hopKq?: string | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
   const homNay = o.homNay ?? demoToday();
-  const bp: any[] = [];
+  const bp: any[] = [], thuHoi: Parameters<typeof khoiPhucDuoc>[1][number][] = [];
   const mIds = xuLy.map((x) => x.m.id);
   for (let i = 0; i < mIds.length; i += 400) {
     const lo = mIds.slice(i, i + 400);
     for (const r of conn.prepare(
-      `SELECT m.id, m.created_by AS lap, COALESCE(m.performer_name, pu.full_name) AS nguoi,
+      `SELECT m.id, m.created_by AS lap, m.status = 'thu_hoi' AS th, COALESCE(m.performer_name, pu.full_name) AS nguoi,
               (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
               EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') AS hop_mo,
               (SELECT json_object('ngay', COALESCE(mp.ngay_gio, (SELECT x.ngay_gio FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'xep_lich' AND x.trang_thai = 'xong' ORDER BY x.id DESC LIMIT 1)),
                  'noiDung', mp.ket_qua, 'nguoi', (SELECT u.full_name FROM users u WHERE u.id = mp.xong_boi)) FROM meeting_phan mp
                  WHERE mp.xu_ly_id = m.id AND mp.phan = 'ket_qua' AND mp.trang_thai = 'xong' AND TRIM(COALESCE(mp.ket_qua, '')) <> '' ORDER BY mp.id DESC LIMIT 1) AS hop_kq,
               EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = m.id) AS xin,
+              CASE WHEN m.status = 'thu_hoi' THEN (SELECT json_object('lop', v.class_id, 'han', (SELECT MIN(w.han_xu_ly) FROM measure_violations mw JOIN violations w ON w.id = mw.violation_id WHERE mw.measure_id = m.id))
+                 FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = m.id AND v.class_id IS NOT NULL ORDER BY v.id LIMIT 1) END AS th_dot,
+              CASE WHEN m.status = 'thu_hoi' THEN (SELECT x.phu_trach_id FROM viec_xu_ly x WHERE x.id = m.student_id AND x.trang_thai IN ('mo', 'xong')) END AS th_giu,
               b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = b.id AND b.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS bp_han_lan, b.tra_lai_id AS bp_cho, b.phu_trach_id AS bp_pt, b.giao_boi AS bp_gb, m.student_id, s.consultant_user_id,
               (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id AND l.ket_qua = 'da_bao') AS bp_ngay,
               (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id) AS bp_so,
               (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
          FROM discipline_measures m LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN viec_bao_ph b ON b.measure_id = m.id
          LEFT JOIN students s ON s.id = m.student_id WHERE m.id IN (${lo.map(() => '?').join(',')})`,
-    ).all(...lo) as any[]) { phu.set(r.id, { nguoi: r.nguoi ?? null, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, lap: r.lap, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r); }
+    ).all(...lo) as any[]) { phu.set(r.id, { nguoi: r.nguoi ?? null, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r);
+      if (r.th) thuHoi.push({ id: r.id, student_id: r.student_id, created_by: r.lap, giuXl: r.th_giu ?? null, ...(r.th_dot ? JSON.parse(r.th_dot) : { lop: null, han: null }) }); }
   }
   /* G3-14: việc "Báo lại PH" của các lần đã thu hồi — MỘT câu (chỉ mục bao_lai_cua), chỉ khi lớp có lần thu hồi. */
   const thIds = xuLy.filter((x) => x.m.status === 'thu_hoi').map((x) => x.m.id);
@@ -242,6 +246,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
       soLan: r.bp_so, lan: lan ? { ketQua: lan.k, ngay: lan.n, noiDung: lan.g ?? null } : null,
     };
   }
+  const khoiPhuc = o.p ? khoiPhucDuoc(o.p, thuHoi) : new Set<number>();
   for (const { sid, m } of xuLy) {
     out.push({
       loai: 'xu-ly', id: m.id, studentId: sid, ten: ten.get(sid) ?? '', ngay: ngayVn(m.performedOn ?? m.quyetLuc ?? m.createdAt),
@@ -250,7 +255,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
       soViPham: m.violationIds.length, nguoi: phu.get(m.id)?.nguoi ?? null, soTep: phu.get(m.id)?.soTep ?? 0,
       tenViPham: m.violationIds.map((id) => tenVp.get(id)).filter((x): x is string => !!x), baoPh: phu.get(m.id)?.baoPh ?? null, ...(m.status === 'thu_hoi' ? { baoLai: phu.get(m.id)?.baoLai ?? null } : {}), viPhamIds: m.violationIds, ...(phu.get(m.id)?.hopMo ? { hopMo: true as const } : {}),
       ...(o.kqHop && phu.get(m.id)?.hopKq ? { ketQuaHop: JSON.parse(phu.get(m.id)!.hopKq!) } : {}),
-      ...(m.status === 'thu_hoi' && o.p && quyenSuaXuLyGoc(o.p, { id: m.id, student_id: sid, status: m.status, created_by: phu.get(m.id)?.lap }) ? { coTheKhoiPhuc: true as const } : {}), ...dau(sid, m.cycleId),
+      ...(khoiPhuc.has(m.id) ? { coTheKhoiPhuc: true as const } : {}), ...dau(sid, m.cycleId),
     });
   }
   for (const x of out) if (viPhamDangCho(x.loai === 'vi-pham' ? { ...x, ngayGhi: ngayGhi.get(x.id) } : x, homNay) || (x.loai === 'xu-ly' && phu.get(x.id)?.xin)) x.dangCho = true;   // lần đang xin thu hồi: chờ Head

@@ -25,6 +25,7 @@ Khung `thiet-ke/v44/` E1 E2 E3 E5. Kế hoạch: `ke-hoach-pr-e.md` (PTA duyệt
 | Thu hồi… | Có ở panel cũ | Giữ: lý do ≥ 8 ký tự, "Nhờ TVV báo lại PH", Hoàn tác |
 | Rút đề xuất | Có | Giữ, có hộp hỏi |
 | Khôi phục | Chỉ trong panel | Panel và ngay dòng "Đã thu hồi" ở hồ sơ HV, hồ sơ lớp; có Hoàn tác |
+| Nhật ký của lần | Một dòng "Thu hồi", mất khi khôi phục | Mọi lượt "Đã thu hồi", "Đã khôi phục" có người, ngày, lý do. Hoàn tác ngay sau khi bấm thì không để dòng |
 | Câu hỏi khi đã có lần sau | "vẫn huỷ quyết định thu hồi? · Vẫn huỷ" | "vẫn khôi phục? · Vẫn khôi phục" (khớp tên nút) |
 | Bậc đang chờ Head | Chữ "Đề xuất … · chờ Head" | Badge viền đứt "Dự kiến RP2" |
 | Kết quả họp | Không có ở Lịch sử vi phạm | "Đã họp dd/mm/yy: …" ngay dòng của lần |
@@ -44,7 +45,7 @@ Ngoài ghi chú ở `panelUx3` và phép kiểm PRE-9, không còn nơi nào nh�
 
 ## 4. Bảng K19
 
-PRE-1 … PRE-8 hỏng trên máy chủ cũ, đạt sau khi sửa. PRE-9 soát tệp web.
+PRE-1 … PRE-8 hỏng trên máy chủ cũ, đạt sau khi sửa; PRE-10, PRE-11 hỏng trước lượt sửa 21/12, đạt sau. PRE-9 soát tệp web.
 
 | Ý | Trả lời | Phép kiểm |
 |---|---|---|
@@ -56,4 +57,26 @@ PRE-1 … PRE-8 hỏng trên máy chủ cũ, đạt sau khi sửa. PRE-9 soát t
 | Lần chờ Head | Thêm được, bậc giữ, Head duyệt thì mục mới đi theo; lần cũ đang có đề xuất đổi bậc vẫn khoá | PRE-5 |
 | BPXL có biết bậc không | Không, ở mọi trường của việc Xếp lịch họp; không đọc được kết quả họp ở Lịch sử | PRE-7 |
 | Đường `…/vi-pham` | Nhận `them` / `bo` / `hoanTac`; `violationIds` vẫn như cũ | PRE-8 |
+| Nhật ký sau thu hồi, khôi phục, thu hồi lại, Head huỷ quyết định | Đủ mọi lượt; Hoàn tác ngay không để dòng | PRE-10 |
+| Hồ sơ lớp có tăng câu SQL theo số lần thu hồi không | Không, ở cả năm vai | PRE-11 |
 | Web còn hai panel không | Không; khối thêm ẩn khi khoá đổi bậc | PRE-9 |
+
+## 5. Tốc độ (số câu SQL, bản chép dữ liệu, 21/12)
+
+Hồ sơ lớp, thứ tự QT / Head / GVCN / GV bộ môn / TVV:
+
+| Lớp | Lần đã thu hồi | Bản đầu của PR-E | Sau khi gộp |
+|---|---|---|---|
+| 95 | 4 | 29 / 29 / 37 / 37 / 38 | 30 / 30 / 30 / 30 / 31 |
+| 12 | 3 | 25 / 25 / 37 / 37 / 34 | 26 / 26 / 32 / 32 / 29 |
+| 33 | 1 | 17 / 17 / 19 / 20 / 19 | 18 / 18 / 18 / 18 / 18 |
+| 113 | 1 | 25 / 26 / 27 / 29 / 28 | 25 / 25 / 25 / 26 / 26 (bằng trước PR-E) |
+
+- So với không tính cờ Khôi phục: nhiều nhất +1 câu, không tăng theo số lần thu hồi hay số HV (PRE-11).
+- `tocDo.run`: không nâng trần nào. Hồ sơ lớp FT 31–34, lớp thường 14, hồ sơ HV 28–30 câu, đều trong trần.
+- Nhật ký đọc trong câu sẵn có của `xemXuLy`: +0 câu.
+- TD4-a chụp lại 4 băm Công việc: đổi có chủ ý, chỉ ở việc họp của vi phạm (Xếp lịch họp bỏ tên bậc). Đảo đúng dòng đó thì cả 11 băm cũ trùng.
+
+## 6. Ghi cho mô tả PR
+
+- `CanLamEm` (`BangLan.tsx`), `TomLanXuLy` (`khoiYThuc.tsx`): không ai gọi từ trước PR-E, để nguyên.
