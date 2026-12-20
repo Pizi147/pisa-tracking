@@ -41,6 +41,7 @@ export type ViecHocVien = {
   kyNang: string | null; caseId: number | null; paId: number | null;
   /** P1-04: id việc Trao đổi với PH (`viec_bao_ph`) — panel Ghi báo PH của Công việc ghi đúng việc. */
   viecId?: number;
+  /** PR-D: việc họp (`meeting_…`) mở đúng panel Meeting — theo lần xử lý vi phạm / theo lượt SOS. */ xuLyId?: number; phoiHopId?: number;
   han: string | null; quaHanNgay: number | null;
   /** GD-7a (luật hạn V22): độ gấp để web tô màu — đỏ quá hạn · vàng gần tới hạn (≤ `HAN_GAN_NGAY`) · thường chưa tới · null không hạn. KHÔNG chuỗi ⚠. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
@@ -288,11 +289,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { hien.nguoiId = p.userId; continue; }
     if (coKhoa.has(v.key)) continue;
-    ds.push({ key: v.key, loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined,
+    ds.push({ key: v.key, loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined, xuLyId: v.xuLyId ?? undefined, phoiHopId: v.phoiHopId ?? undefined,
       han: v.due, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
       mo: v.group === 'mgmt' ? { loai: 'duong', href: v.href }
         : v.group === 'yt_hoi_tinh_hinh' && v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') }
-        : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' ? {} : { sub: 'phoi-hop' as const }) } });
+        : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' || v.xuLyId ? {} : { sub: 'phoi-hop' as const }) } });
   }
 
   /* Tên + vai người làm — MỘT câu: người có việc + GVCN lớp đang học (Trao đổi với PH / Mini Test không người dạy dùng `-1` = GVCN). */

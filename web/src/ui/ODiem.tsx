@@ -13,9 +13,10 @@ const chuKq = (kq: KqDiem) => (kq === 'duoi' ? t('Dưới kỳ vọng') : kq ===
  * chỗ ký hiệu giữ (ẩn) khi có số mà không có kết quả để số thẳng cột. KCK dưới kỳ vọng = trung tính + chữ "KCK" (13/10).
  * - `doc` 56 px · `sua` hộp 64 × 32 (trống = viền đứt; dấu lưu góc trên phải, xám; lỗi = viền đỏ + "Lưu lại") ·
  *   `ti-le` "✗ 17/25" (căn theo "/", mẫu số khác tổng của cột = chữ vàng + "đề khác") · `lon` 28 px (hồ sơ Mock).
+ *   Thẻ `lon` (chủ SP 20/12): số dưới kỳ vọng màu trắng, không ✗; đỏ chỉ ở phần lệch "−2.0" (`lech`); tên đọc màn vẫn "Dưới kỳ vọng".
  * - Một dòng phụ 12 px (`phu`) dưới ô — ưu tiên "thiếu nhận xét" > "vắng lần n" > "n câu" do nơi gọi chọn.
  */
-export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, luu, onBam, onLuuLai, nhan, kyVong }: {
+export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, luu, onBam, onLuuLai, nhan, kyVong, lech }: {
   /** BANG-EM-GON: `gon` = 15 px — U03 (mockup `.da / .dd / .bg`, chủ SP 04/11): mọi số đậm 700 (trước: chỉ số hụt). Chỉ bảng hồ sơ lớp dùng. */
   kieu?: 'doc' | 'sua' | 'ti-le' | 'lon' | 'gon';
   /** Chữ số đã định dạng ("6.5", "17"); null = chưa có. */
@@ -30,12 +31,14 @@ export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, lu
   onLuuLai?: () => void;
   /** Tên kỹ năng / cột cho trình đọc màn ("L") + kỳ vọng ("6.5"). */
   nhan?: string; kyVong?: string;
+  /** `lon`: phần hụt so kỳ vọng ("−2.0"), chỉ hiện khi dưới. */ lech?: string;
 }) {
   const kqHien: Kq = kck && kq === 'duoi' ? null : kq;
-  const mau = lopKq(kqHien);
+  const trang = kieu === 'lon' && kqHien === 'duoi';
+  const mau = trang ? '' : lopKq(kqHien);
   const ten = [nhan, so ?? t('Chưa có'), kq ? `— ${kck && kq === 'duoi' ? 'KCK' : chuKq(kq)}${kyVong ? ` ${fmtBand(kyVong)}` : ''}` : ''].filter(Boolean).join(' ');
   /* "✓ " / "✗ " trong cùng span với số (kế thừa cỡ, đậm, màu); không kết quả → giữ chỗ ẩn để số thẳng cột (trừ `lon`). */
-  const kyHieu = so === null ? null : kqHien
+  const kyHieu = so === null || trang ? null : kqHien
     ? <span aria-hidden className={kieu === 'lon' ? 'mr-0.5 text-[16px]' : undefined}>{kqHien === 'duoi' ? '✗' : '✓'} </span>
     : kieu === 'lon' ? null : <span aria-hidden className="invisible">✓ </span>;
   const deKhac = kieu === 'ti-le' && tong != null && tongCot != null && tong !== tongCot;
@@ -44,7 +47,7 @@ export function ODiem({ kieu = 'doc', so, kq = null, kck, tong, tongCot, phu, lu
         <span className={`inline-block min-w-[2ch] whitespace-nowrap text-right text-[14px] font-bold ${mau}`}>{kyHieu}{so}</span>
         <span className={`inline-block min-w-[3ch] text-left text-[13px] font-normal ${deKhac ? 'text-soon' : 'text-faint'}`} title={deKhac ? t('Đề khác') : undefined}>/{tong}</span>
       </>
-    : <span className={`whitespace-nowrap ${kieu === 'lon' ? 'text-[26px] leading-none' : 'text-[14px]'} font-bold ${mau}`}>{kyHieu}{so}</span>;
+    : <span className={`whitespace-nowrap ${kieu === 'lon' ? 'text-[26px] leading-none' : 'text-[14px]'} ${kieu === 'lon' ? 'font-semibold' : 'font-bold'} ${mau}`}>{kyHieu}{so}{trang && lech && <span className="ml-2 text-[14px] font-medium text-kq-duoi">{lech}</span>}</span>;
   const dongPhu = (phu || (kck && kq === 'duoi')) && (
     <span className="block text-[12px] leading-4 text-faint" data-phu-odiem="">{phu ?? 'KCK'}</span>
   );

@@ -6,7 +6,7 @@ export const EN_GD7 = {
   'Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.': 'The <b>To do</b> bar: all your tasks for the student, overdue first; click a row to open the panel in the profile.',
   '<b>+ Task</b> đầu hồ sơ: <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.': '<b>+ New task</b> at the top: <b>Case</b> · <b>Incident / Reminder</b> · <b>Learning update</b> — the student is filled in.',
   'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).': 'No Target yet: the <b>Target</b> cell shows <b>Not set</b> · <b>Suggest edit</b> (class teachers send it to the Head / counsellor).',
-  'Một bảng: <b>Đang chờ</b> trên, <b>Lịch sử · n</b> gập dưới — mở ra có lọc loại · Lộ trình | Cả lịch sử · nhóm.': 'One table: <b>Waiting</b> on top, <b>History · n</b> folded below — open it to filter by type · Route | All history · group.',
+  '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, ghi nhận và nhắc nhở trong 30 ngày; xong hết thì sang <b>Lịch sử vi phạm</b>.': '<b>Open incidents</b> on top: not handled, awaiting a parent report / meeting, recorded items and reminders from the last 30 days; once done they move to <b>Incident history</b>.',
   '+ Task › Case đầu hồ sơ': '+ New task › Case at the top of the profile',
   'Thanh <b>Việc cần làm</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top of the profile: click a row to open the panel in place.',
   '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.': '<b>+ New task</b> at the top: <b>Ask about learning</b> — sent to the homeroom teacher.',

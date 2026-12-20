@@ -246,6 +246,10 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const b = tuyen(gvcn, 'phoi_hop', att);
     const buoc = (x: any, t: string) => x.buoc.find((y: any) => y.ten === t);
     assert(b.soDang === 3 && b.dangO?.ten === '3 bước cùng lúc', `đang ở: ${JSON.stringify(b.dangO)} · ${ten(b)}`);
+    /* PR-D (mockup v44): dòng hồ sơ ghi bước đầu đang chạy + người + hạn ("+2 bước" theo soDang); người giữ một bước vẫn thấy bước của mình. */
+    const dong = tu.tomTat(b), dau = b.buoc.find((x: any) => x.trangThai === 'dang');
+    assert(dong.soDang === 3 && dong.dangO?.ten === dau.ten && dong.dangO.nguoi === dau.nguoi && dong.dangO.han === dau.han && !dong.dangO.laToi, `dòng hồ sơ: ${JSON.stringify(dong.dangO)}`);
+    assert(tu.tomTat(tuyen(tvv, 'phoi_hop', att)).dangO?.ten === 'TVV trao đổi với PH', 'TVV: bước của mình trước');
     assert(soViec(tvv) >= viecTvv, 'TVV: việc Trao đổi với PH thật');
     /* BPXL (giữ Xếp lịch họp): thấy khung; đọc được phần mình; KHÔNG đọc nội dung Trao đổi với PH. Chủ SP 27/11 (#2273 P1): đang giữ Xếp lịch họp còn mở → đọc PH của bước GVCN;
        LOI-4 (chủ SP 28/11): ghi chú GVCN gửi Meeting CHỈ người xem được Ý thức em — BPXL không (lượt này không có PH → bước không nội dung). */

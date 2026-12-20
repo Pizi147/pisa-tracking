@@ -183,7 +183,7 @@ export const EN_HD_V3B = {
   'Tab <b>Ý thức & Phối hợp</b>: ghi vi phạm của HV này.': 'Tab <b>Conduct & SOS</b>: log this student’s incidents.',
   'Chọn dòng, <b>Lưu</b>.': 'Pick the row, <b>Save</b>.',
   'Phối hợp SOS của HV': 'SOS coordination of a student',
-  'Tab <b>Ý thức & Phối hợp</b>: việc phối hợp theo mức SOS của HV.': 'Tab <b>Conduct & SOS</b>: the coordination tasks by the student’s SOS level.',
+  'Tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b>: việc phối hợp theo mức SOS của HV.': 'Tab <b>Conduct & SOS</b> › <b>Learning update</b>: the coordination tasks by the student’s SOS level.',
   'Bấm <b>Xác nhận</b> ở dòng, ghi nội dung, <b>Lưu</b>; kết quả TVV báo hiện ở dòng đó.': 'Press <b>Confirm</b> on the row, write the content, <b>Save</b>; the result the counsellor reports shows on that row.',
   '<b>⋯</b> trên đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b>; rồi <b>Cuối khoá…</b> · <b>Bước tiếp…</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>.': '<b>⋯</b> at the top of the profile: <b>Edit info</b> · <b>Class transfer…</b> · <b>Pause / End study</b>; then <b>End of course…</b> · <b>Next step…</b> · <b>MT schedule</b> · <b>Real exam result</b> · <b>History</b>.',
   'Mỗi HV: <b>Tổng kết</b> · <b>Quay lại học</b>; chọn nhiều HV để quay lại một lần.': 'Each student: <b>Summary</b> · <b>Resume</b>; select many students to resume at once.',
