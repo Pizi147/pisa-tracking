@@ -41,11 +41,6 @@ export const EN_GIAO_VIEC_2 = {
   'Xong: {viec}': 'Done: {viec}',
   'Lần xử lý không còn hiệu lực': 'Action no longer in effect',
   'Meeting đã đưa về Cần xử lý': 'Meeting moved back to To do',
-  'Ngày giờ họp': 'Meeting date & time',
-  'Ngày họp': 'Meeting date',
-  'Giờ họp': 'Meeting time',
-  'Ghi chú nếu cần': 'Notes if needed',
-  'Chọn ngày họp trước khi ghi giờ.': 'Pick the meeting date before the time.',
   'họp': 'meeting',
   'họp {ngay}': 'meeting {ngay}',
   'Xếp lịch họp CX/GĐCN': 'Schedule CX / Head meeting',
@@ -105,4 +100,6 @@ export const EN_GIAO_VIEC_2 = {
   'Việc chính vẫn mở': 'Main task kept open', '{n} việc khác': '{n} other tasks', 'Xoá việc “{ten}”?': 'Delete task “{ten}”?', 'Xoá cả {n} việc con': 'Also deletes {n} sub-tasks',
   'Chỉ người vừa xong việc con cuối để mở được việc chính.': 'Only the person who finished the last sub-task can keep the main task open.', 'Chưa chọn việc chính để mở.': 'No main task selected.',
   'Việc chính vừa được người khác cập nhật.': 'Someone else just updated the main task.',
+  /* N293 · N294 (PR-C): một khuôn panel */
+  'Hoàn thành luôn?': 'Complete it now?', 'Chỉ lưu': 'Just save', 'Họp ngày nào, mấy giờ, phòng nào': 'Meeting date, time and room', 'HV, PH nói gì, thống nhất gì': 'What the student and parents said, what was agreed',
 } as const;

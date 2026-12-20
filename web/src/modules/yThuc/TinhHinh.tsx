@@ -4,21 +4,19 @@ import { createPortal } from 'react-dom';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
-import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { NutDongPanel } from '../../ui/KhuonViec.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, dsLoi, hanBaoPh, luuRoiTiep, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh, quyCheTraLoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
 import { DUONG_LAM_MOI_Y_THUC, type TinhHinhView } from './kieu.ts';
 import { invalidate } from '../../lib/api.ts';
 import { hoanTacLo } from './hoanTacLo.ts';
-import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
-import { MucViecCon } from '../congViec/MucViecCon.tsx';
-import { BlNhatKy } from '../congViec/KhungViecChung.tsx';
+import { ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
+import { chiXemAi } from '../congViec/KhoiEmBaoPh.tsx';
 
 /**
  * TÌNH HÌNH HỌC TẬP (chủ SP 12/11, mockup `thiet-ke/v20/tinh-hinh.html` A1 · C · F) — dòng trong khối em + hộp nhỏ neo nút.
@@ -279,75 +277,19 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
 }
 
 /**
- * PANEL CÔNG VIỆC "Tình hình học tập" của GVCN (mockup v20 F2 / F4): câu TVV hỏi + ô Kết quả (10–500) → Lưu · gửi TVV. GVCN hỏi GVBM ngoài web rồi ghi.
- * Lưu xong: dòng ở lại, "✓ Đã trả lời · Bạn" + Hoàn tác (≤ 2 phút) · Việc tiếp ›.
+ * PANEL CÔNG VIỆC "Tình hình học tập" của GVCN: khuôn chung — câu TVV hỏi là Mô tả, Kết quả là câu trả lời, Hoàn thành = gửi TVV (N137, N293).
  */
-export function PanelHoiTinhHinh({ id, ten, lop, cauHoi, han, dau, onDong, onDaLam, onTiep }: {
-  id: number; ten: string; lop: string | null; cauHoi: string; han: string | null; /** R4 P2: đầu panel từ dòng việc (hạn / quá hạn n ngày · tên em link · lớp). */ dau?: Parameters<typeof KhungPanel>[0]['dau']; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null;
+export function PanelHoiTinhHinh({ id, ten, lop, dau, onDong, onDaLam, onTiep }: {
+  id: number; ten: string; lop: string | null; /** R4 P2: đầu panel từ dòng việc (hạn / quá hạn n ngày · tên em link · lớp). */ dau?: Parameters<typeof KhungPanel>[0]['dau']; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null;
 }) {
-  const toast = useToast();
-  const { homNay } = useNgayNghiepVu();
-  /* GV-2 (N58): khối Phụ trách · Hạn · Theo dõi đầu thân — hạn sửa ở khối (một chỗ). */
   const gv = useGiaoViec('tinh_hinh', id);
-  const [chu, setChu] = useState('');
-  const [luu, setLuu] = useState(false);
-  const [xong, setXong] = useState(false);
-  /* F03: chữ máy chủ đã nhận — "Đã trả lời" vẽ bản này, không vẽ ô đang có. */
-  const [daGui, setDaGui] = useState('');
-  const [loi, setLoi] = useState<string | null>(null);
-  const ngan = chu.trim().length < TOI_THIEU, dai = chu.length > TOI_DA;
-  const lf = useLoiForm();
-  const loiO = dsLoi([{ khoa: 'kq', nhan: t('Kết quả'), toiThieu: TOI_THIEU }], { kq: chu });
-  const gui = async (): Promise<boolean> => {
-    lf.bam();
-    if (ngan || dai) return false;
-    setLuu(true); setLoi(null);
-    const traLoi = chu.trim();
-    try { await api.post(`/tinh-hinh/${id}/tra-loi`, { traLoi }); setDaGui(traLoi); setXong(true); lamMoi(); onDaLam(); return true; }
-    catch (e: any) { setLoi(e.message); return false; } finally { setLuu(false); }
-  };
-  const hoanTac = async () => {
-    try { await api.post(`/tinh-hinh/${id}/tra-loi/hoan-tac`, {}); setXong(false); lamMoi(); onDaLam(); } catch (e: any) { toast.push('error', e.message); }
-  };
-  /* F03: đang gửi thì ✕ / Esc chưa đóng — không hỏi "Bỏ chữ" cho câu trả lời máy chủ đang nhận. */
-  const nutTiep = onTiep && <button type="button" className={xong ? 'btn btn-primary max-sm:h-11' : 'btn max-sm:h-11'} onClick={onTiep}>{t('Việc tiếp ›')}</button>;
-  /* CV-2 (N100, N105, N113): khối Kết quả / ghi chú + nút trạng thái ở khối đầu thay ô Kết quả + "Lưu · gửi TVV" (Hoàn thành = gửi TVV). */
-  const moi = !!gv.g?.hoanThanh;
   return (
     /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày khi khối đã có. */
-    <KhungPanel tieuDe={t('Tình hình học tập · TVV hỏi')} hocVien={ten} lop={lop} dau={dau && gv.g ? { ...dau, han: null } : dau} onDong={() => { if (!luu) onDong(); }} daSua={!xong && !luu && !!chu.trim()}
-      quyChe={xong || moi ? null : quyCheTraLoiTinhHinh(han ? ngayNgan(han) : null)}
-      chan={moi ? { huy: { nhan: t('Đóng'), onClick: onDong }, chinh: onTiep ? <button type="button" className="btn btn-primary max-sm:h-11" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined } : { conThieu: lf.conThieu(loiO),
-        /* GD-18 (lời 36, dòng 40c ⓪): còn việc kế → "Đóng" · "Lưu · gửi TVV" · "Lưu · việc tiếp ›" (chính); mở lẻ → "Lưu · gửi TVV" (chính). */
-        ...(xong ? { chinh: nutTiep ?? undefined }
-          : onTiep ? {
-            phu: <><NutDongPanel busy={luu} /><button type="button" className="btn max-sm:h-11" disabled={luu || dai} onClick={() => void gui()}>{luu ? t('Đang lưu…') : t('Lưu · gửi TVV')}</button></>,
-            chinh: <button type="button" className="btn btn-primary max-sm:h-11" disabled={luu || dai} onClick={() => void luuRoiTiep(gui, onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
-          } : { chinh: <button type="button" className="btn btn-primary max-sm:h-11" disabled={luu || dai} onClick={() => void gui()}>{luu ? t('Đang lưu…') : t('Lưu · gửi TVV')}</button> }) }}>
-      <div className="flex flex-col gap-4 pt-4">
-        {gv.g && <KhoiGiaoViec tenHv={ten} g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} />}
-        {/* N137: việc đơn hỏi → trả lời — câu TVV hỏi là Mô tả của khối việc (máy chủ), Kết quả là câu trả lời; không khối Tuyến hai bước, không khối Việc con rỗng.
-            Hộp câu hỏi riêng chỉ khi khối việc chưa tải / không đọc được. */}
-        {!gv.g && <div className="grid gap-1.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
-          <span className="flex flex-wrap items-center gap-2"><TheLoai loai="hoi" />{han && !gv.g && !dau && <BadgeViec tong={han < homNay ? 'qua' : 'cho'}>{t('hạn {ngay}', { ngay: ngayNgan(han) })}</BadgeViec>}</span>
-          <NoiDungTinhHinh chu={cauHoi} />
-        </div>}
-        {moi ? null : xong ? (
-          <div className="grid gap-1.5 rounded-[10px] border border-ok-line bg-ok-bg px-4 py-3">
-            <b role="status" className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · Bạn')}</b>
-            <span className="whitespace-pre-line text-[13px] text-slate-200">{daGui}</span>
-            <button type="button" className={`${LINK} justify-self-start`} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>
-          </div>
-        ) : (
-          <label className="grid gap-1.5">
-            <span className="text-sm font-bold text-slate-100">{t('Kết quả')} <span className="text-bad">*</span></span>
-            <textarea className={`field min-h-[110px] py-2 text-[14px] ${dai ? 'border-late-line' : ''}`} value={chu} readOnly={luu} aria-invalid={dai} onChange={(e) => setChu(e.target.value)} />
-            {dai && <span role="alert" className="text-[13px] font-semibold text-late">{t('Quá {n} ký tự — bớt chữ để lưu', { n: chu.length - TOI_DA })}</span>}
-          </label>
-        )}
-        {loi && <p role="alert" className="m-0 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-[13px] text-late">⚠ {loi} · {t('Chữ của bạn vẫn còn.')}</p>}
-        {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} />}
-        {gv.g && <BlNhatKy g={gv.g} />}
+    <KhungPanel tieuDe={t('Tình hình học tập · TVV hỏi')} hocVien={ten} lop={lop} dau={dau && gv.g ? { ...dau, han: null } : dau} onDong={onDong}
+      chan={chanViec({ onDong, onTiep, xem: gv.g && !gv.g.hoanThanh?.coThe ? chiXemAi(gv.g) : null })}>
+      <div className="pt-4">
+        {gv.g ? <ThanViec gv={gv} tenHv={ten} onDaDoi={onDaLam} />
+          : gv.error ? <ErrorState message={gv.error.message} hint={gv.error.hint} status={gv.error.status} onRetry={gv.reload} /> : <Skeleton rows={4} />}
       </div>
     </KhungPanel>
   );

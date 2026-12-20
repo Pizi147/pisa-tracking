@@ -4,23 +4,20 @@ import { api, invalidate } from '../../lib/api.ts';
 import { theoLuot } from '../../lib/luuChac.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { BaoDuongCha, KhungPanel, useBaoDangSua } from '../../ui/KhungPanel.tsx';
-import { ONgay } from '../../ui/ONgay.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { lucVn } from './gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { BaoDoiViec, KhoiGiaoViec, dongLichSuGiao, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { BaoDoiViec, lamMoiGiaoViec, thaoTacChung, useGiaoViec, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { nguonEm, nguonLoChung } from './lamTaiCho.ts';
 import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, type EmBaoPh, type EmLo } from './KhoiEmBaoPh.tsx';
 
-import { BinhLuanViec } from './BinhLuanViec.tsx';
-import { MucViecCon, TuyenViecChinh, laBuocCua, useKhungCua } from './MucViecCon.tsx';
+import { ThanViec, chanViec } from './KhungViecChung.tsx';
+import { useKhungCua } from './MucViecCon.tsx';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc): "Vi phạm · Report 1" → tiêu đề "Trao đổi với PH · Vi phạm", dòng 2 "RP1" (RC08). */
 const nguonCua = (it: WorkItem) => nguonLoChung(it).map((x) => dich(x));   // N252: cùng luật dòng danh sách (HV khác bậc → bỏ bậc)
@@ -53,7 +50,6 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const chonCua = (c: Con) => doiChon[c.viecId!] ?? !nhieuNoiDung(lo![c.viecId!]);
   const dsChon = duocChung.filter(chonCua);
   const [chung, setChung] = useState('');
-  const [ngayChung, setNgayChung] = useState('');
   const [dangChung, setDangChung] = useState(false);
   const [loiChung, setLoiChung] = useState<Record<number, string>>({});
   /* Chữ chung cũ: Kết quả chung của lần vừa Hoàn tác, hoặc (mở lại panel) chữ mọi HV đang chọn cùng có — dòng HV có đúng chữ này là chữ chung, không "Riêng". */
@@ -130,8 +126,6 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       quayLai={{ nhan: t('Về nhóm'), giu: true, onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
   );
   const tien = <span className={`lo-tien ${du ? 'du' : ''}`}>{du && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<b>{daBao}/{tong}</b>&nbsp;{laChuyenLop ? t('HV xong') : t('đã báo')}</span>;
-  const khoi = gv.g && <KhoiGiaoViec g={gv.g as KhoiGv} dat={gv.dat} reload={gv.reload} onDaDoi={reload} anChu thaoTac={thaoTac} oHt={tien}
-    sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />;
   /* PR-28 [XM-A7]: lô dựng từ bước tuyến (`viecCuaBuoc`) chưa có tên HV — lấy từ GET lô. */
   const coTen = (c: Con): Con => c.studentName || !lo?.[c.viecId!]?.ten ? c : { ...c, studentName: lo[c.viecId!].ten!, studentId: c.studentId ?? lo[c.viecId!].emId ?? null };
   const goiY = laChuyenLop ? t('PH đã nắm lịch lớp mới chưa, hỏi gì') : t('PH nói gì, hẹn gì, cần trung tâm làm gì');
@@ -164,9 +158,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     if (chanChung || dangChung) return;
     setDangChung(true); setLoiChung({});
     const gui = dsChon;
-    const ngay = ngayChung || hn;
     const chuChung = chung.trim();
-    const ra = await theoLuot(gui, 3, (c) => hang.get(c.viecId!)!.xongChung(chung, ngay, chungCu));
+    const ra = await theoLuot(gui, 3, (c) => hang.get(c.viecId!)!.xongChung(chung, chungCu));
     const vua: { id: number; cung: number[]; sid: number | null | undefined; viecId: number }[] = [];
     const loi: Record<number, string> = {};
     let daCo = 0;
@@ -174,7 +167,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       const c = gui[i];
       const v = r.status === 'fulfilled' ? r.value : { loi: (r.reason as any)?.message ?? t('Không lưu được') };
       if ('loi' in v) loi[c.viecId!] = v.loi;
-      else { setDoiTt((d) => ({ ...d, [c.viecId!]: { trangThai: 'xong', ngayBao: ngay } })); if (v.daCo) daCo++; else vua.push({ id: v.id, cung: v.cung, sid: c.studentId ?? lo?.[c.viecId!]?.emId, viecId: c.viecId! }); }
+      else { setDoiTt((d) => ({ ...d, [c.viecId!]: { trangThai: 'xong', ngayBao: hn } })); if (v.daCo) daCo++; else vua.push({ id: v.id, cung: v.cung, sid: c.studentId ?? lo?.[c.viecId!]?.emId, viecId: c.viecId! }); }
     });
     setLoiChung(loi); setDangChung(false);
     if (!vua.length && !daCo) return;
@@ -193,8 +186,6 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
         <span className="vb-tt">{t('{a}/{b} HV đã chọn', { a: dsChon.length, b: duocChung.length })}</span></div>
       <textarea id="o-kq-chung" className="field" rows={3} value={chung} placeholder={goiY} readOnly={dangChung} onChange={(ev) => setChung(ev.target.value)} />
       <div className="lo-chan">
-        <span className="lo-ngay !mt-0"><span className="text-[13px] text-dim">{t('Ngày gọi')}</span>
-          <span className="w-[170px]"><ONgay kieu="ngay" value={ngayChung || hn} onChange={setNgayChung} toiDa={hn} ariaLabel={t('Ngày gọi · kết quả chung')} /></span></span>
         {chanChung && <span className="lo-chan-ly" id="kq-chung-ly">{chanChung}</span>}
         <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!chanChung} aria-describedby={chanChung ? 'kq-chung-ly' : undefined}
           aria-disabled={dangChung || undefined} onClick={() => void hoanThanhChung()}>
@@ -202,37 +193,31 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       </div>
     </div>
   );
+  const hocVien = !lo ? <Skeleton rows={4} /> : <div className="muc-pn">
+    <DauMuc chu={t('Học viên')} so={ds.length} />
+    {khoiChung}
+    <ul className="lo-ds" aria-label={t('Học viên trong nhóm')}>
+      {/* PTA 16/12 (mockup v41 a7 `.be-h`): hàng tiêu đề chữ "Học viên | Kết quả" khi dòng ghi Kết quả — chỉ chữ, không điều khiển; 375 ẩn (dòng xếp chồng). */}
+      {laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>}
+      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY} kq={laChuyenLop}
+        onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)}
+        hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} chungCu={chungCu} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
+        onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
+    </ul>
+  </div>;
+  const than = <ThanViec gv={gv} khongTuyen={!khung} anChu thaoTac={thaoTac} onDaDoi={reload} oHt={tien} rieng={hocVien}
+    sauHan={hanKhac ? <span className="text-[13px] text-dim">· {t('{n} HV khác', { n: hanKhac })}</span> : null} />;
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong}
-      chan={{ huy: null,
-        trai: !lo ? null : du ? <span role="status" className="font-semibold text-done">✓ {t('Đã báo cả nhóm')}</span>
+      chan={chanViec({ onDong, onTiep,
+        trai: !lo || du ? null
           : dangChung ? <span role="status">{t('Đang lưu…')}</span>
           : soLoiChung ? <span role="alert" className="font-semibold text-bad">⚠ {t('{n} HV chưa lưu', { n: soLoiChung })}</span>
-          : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span>,
-        chinh: du && onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined }}>
-      <div className="flex flex-col gap-4 pt-4">
+          : coThe ? <span role="status">{t('Còn {n} HV chưa báo', { n: tong - daBao })}</span> : <span className="text-dim">{chiXemAi(gv.g)}</span> })}>
+      <div className="pt-4">
         {/* PR-20b (N242): lô nhiều HV không có MỘT việc chính — khối dùng việc của HV đầu, không báo "Việc chính: SOS" (chữ thừa, không bấm được). */}
         {/* PR-28 [XM-A7] (L16): lô của khung Chuyển lớp — mọi HV chung một việc chính (khung) → giữ "‹ Quay lại việc chính"; lô khác giữ PR-20b (không nút). */}
-        {khoi && (khung ? khoi : <BaoDuongCha.Provider value={null}>{khoi}</BaoDuongCha.Provider>)}
-        {!lo ? <Skeleton rows={4} /> : <div className="muc-pn">
-          <DauMuc chu={t('Học viên')} so={ds.length} />
-          {khoiChung}
-          <ul className="lo-ds" aria-label={t('Học viên trong nhóm')}>
-            {/* PTA 16/12 (mockup v41 a7 `.be-h`): hàng tiêu đề chữ "Học viên | Kết quả" khi dòng ghi Kết quả — chỉ chữ, không điều khiển; 375 ẩn (dòng xếp chồng). */}
-            {laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>}
-            {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY} kq={laChuyenLop}
-              onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)}
-              hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} chungCu={chungCu} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
-              onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
-          </ul>
-        </div>}
-        {gv.g && khung && <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} chau={{ loai: gv.g.loai, id: gv.g.id, ds: gv.g.viecCon ?? [] }} />}
-        {gv.g && <MucViecCon g={gv.g as KhoiGv} onDoi={gv.reload} coTuyen={!!khung} />}
-        {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
-        <BinhLuanViec loai="bao_ph" id={gv.g?.id} />
-        <LichSuGap menu muc so={gv.g?.lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-          <DsLichSu dong={dongLichSuGiao(gv.g, hn).sort((a, b) => b.luc.localeCompare(a.luc)).map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-        </LichSuGap>
+        {!gv.g ? hocVien : khung ? than : <BaoDuongCha.Provider value={null}>{than}</BaoDuongCha.Provider>}
       </div>
     </KhungPanel>
   );

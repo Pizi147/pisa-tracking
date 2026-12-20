@@ -1774,7 +1774,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        GVBM toi da4c381e2e427188 · QL tat-ca 66d2ca0e058ca351 · QT tat-ca 9a80197296ee3d78 · QT tat-ca cn a2424343c4750b24 · QL gvcn b6c7ae3d94f4eedf · GVS toi 2ee176864f217476 */
     /* PR-63 ý 1 (đợt dọn N273, PTA 18/12): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn) — đổi CÓ CHỦ Ý CHỈ hạn mặc định "Kết quả họp" 14 → 5 ngày (theo dòng Meeting CX ở Case & SOS, N91; DB mới không mốc).
        Đã kiểm: đặt lại 14 ngày trong bản build → cả 11 băm trùng ảnh cũ (tocDo EXIT 0). Trước: QL toi b0b7d674c3114e86 · QL tat-ca adbcc1f2f9da57e9 · QT tat-ca 165835540bb4a4fb · QT tat-ca cn 4de200ea4f2acb19 */
-    'QL toi': '482a9fd35a55adfc', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '3af717186c653af6', 'GVBM toi': 'c1d5863407c13afd',
+    'QL toi': '22fa3e9420b8585f', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '3af717186c653af6', 'GVBM toi': 'c1d5863407c13afd',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1818,8 +1818,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '3af717186c653af6', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': 'ff92cfade8f856cb', 'QT tat-ca': '8c6037d7bca20c8b',
-    'QT tat-ca cn': '7f267cb0561c0da1', 'QL gvcn': 'ef31243194e9d593', 'GVS toi': 'fdea1912d5102137',
+    'GVCN_THUONG toi': '3af717186c653af6', 'ADMIN toi': '8f285befb5f8b945', 'QL tat-ca': '920d38e0cbd95373', 'QT tat-ca': '8e06c3ecae91e7a0',
+    'QT tat-ca cn': '95cb87e54dc6abd9', 'QL gvcn': 'ef31243194e9d593', 'GVS toi': 'fdea1912d5102137',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1844,6 +1844,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* PR-78 (N282): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý: Meeting CX seed (lần xử lý 10) Head duyệt → sinh
        Xếp lịch họp + Kết quả meeting (prCvM1 CVM1-7). Đã kiểm: tắt `moPhanMeetingXuLy` trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: main sau PR-75 QL toi a3cdbc2381d86ebb · QL tat-ca f35773a69ce29957 · QT tat-ca 2bf476e6339e1531 · QT tat-ca cn 628189a27122a884 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
+    /* Đợt 1 PR-C (N293 ③, chủ SP 20/12): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ chữ của việc họp: bỏ ô ngày giờ họp
+       riêng → `phu` / `reason` thôi ghi "họp 17/09 09:00" (lịch cũ đọc ở Tuyến), câu nhắc + `hint` đổi theo. Đã so JSON ×3 origin/main 48b991d2a ↔ nhánh, 11 góc: không trường nào khác lệch.
+       Trước: QL toi 482a9fd35a55adfc · QL tat-ca ff92cfade8f856cb · QT tat-ca 8c6037d7bca20c8b · QT tat-ca cn 7f267cb0561c0da1 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

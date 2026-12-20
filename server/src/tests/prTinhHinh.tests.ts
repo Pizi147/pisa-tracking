@@ -270,11 +270,13 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
 
   check('TH-13 (F03) · đang gửi: ô chữ khoá (readOnly) ở hộp + panel; panel "Đã trả lời" hiện chữ ĐÃ GỬI, không phải chữ đang có; Đóng khi đang gửi không đóng', () => {
     const s = doc('web/src/modules/yThuc/TinhHinh.tsx');
-    assert((s.match(/readOnly=\{luu\}/g) ?? []).length >= 2, 'ô chữ chưa khoá khi đang gửi');
+    assert(/readOnly=\{luu\}/.test(s), 'hộp: ô chữ chưa khoá khi đang gửi');
     const panel = s.slice(s.indexOf('export function PanelHoiTinhHinh'));
-    assert(!/\{chu\.trim\(\)\}<\/span>/.test(panel) && /\{daGui\}/.test(panel), 'khối Đã trả lời còn vẽ chu.trim() hiện tại');
+    /* PR-C (N293): panel GVCN = thân chung — câu trả lời là ô Kết quả chung (khoá khi đang lưu, xem thì vẽ chữ máy chủ, Đóng khi còn chữ chưa lưu thì hỏi). */
+    const oc = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
+    assert(/<ThanViec gv=\{gv\}/.test(panel) && !/<textarea|<OSoan/.test(panel), 'panel: ô nhập riêng ngoài thân chung');
+    assert(/readOnly=\{tt\?\.k === 'dang'\}/.test(oc) && /const hien = chu \|\| macDinh \|\| null;/.test(oc) && /useBaoDangSua\(\(sua && doi\)/.test(oc), 'ô Kết quả chung: khoá khi đang lưu, vẽ chữ đã lưu, Đóng thì hỏi');
     assert(/const ngoai = \(\) => \{ if \(luu\) return;/.test(s), 'hộp: Đóng / Esc khi đang gửi');
-    assert(/onDong=\{\(\) => \{ if \(!luu\) onDong\(\); \}\}/.test(panel), 'panel: ✕ / Esc khi đang gửi');
   });
 
   check('TH-14 (F06) · Sửa kết quả PA cũ: đổi ô → báo panel ngoài hỏi "Bỏ chữ?"; chưa đổi → không hỏi (so với giá trị lúc mở)', () => {

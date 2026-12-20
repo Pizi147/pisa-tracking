@@ -622,14 +622,16 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
          OR EXISTS (SELECT 1 FROM students s WHERE s.id = y.hoc_vien_id AND s.archived_at IS NOT NULL)`,
       lyDo: 'Không còn chờ duyệt',
     },
-    /* Loại, tên, số vi phạm, bậc kế lưu ở `du_lieu` lúc gửi (guiDeXuat) — thẻ nói đúng điều QL được xin duyệt. OV-7a: số bằng chứng đếm SỐNG (GVCN thêm / bỏ
-       tệp khi thẻ còn chờ) — một câu cho cả lô; lần xử lý đã xoá thì giữ số lúc gửi. */
+    /* Loại, tên, số vi phạm, bậc kế lưu ở `du_lieu` lúc gửi (guiDeXuat) — thẻ nói đúng điều QL được xin duyệt. OV-7a: số bằng chứng + số vi phạm đếm SỐNG (GVCN thêm / bỏ
+       tệp, gộp vi phạm mới khi thẻ còn chờ) — một câu cho cả lô; lần xử lý đã xoá thì giữ số lúc gửi. */
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT m.id, (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep FROM discipline_measures m WHERE m.id IN (?)`),
+      `SELECT m.id, (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
+         (SELECT COUNT(*) FROM measure_violations v WHERE v.measure_id = m.id) AS so_vp FROM discipline_measures m WHERE m.id IN (?)`),
     moTa: (yc, ngu) => {
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as
         { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string };
       d.soTep = ngu.them.get(yc.id)?.so_tep ?? d.soTep;
+      d.soViPham = ngu.them.get(yc.id)?.so_vp || d.soViPham;   // từ chối / rút gỡ hết vi phạm khỏi lần → giữ số lúc gửi
       const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null);
       /* TINH-HINH: cách lưu lúc gửi (`cachDeXuat`); thẻ cũ không có → LUAT-5: loại trên thang = không tăng bậc. */
       const cach = d.cach ?? ((THANG as readonly string[]).includes(d.kind ?? '') ? 'khong_nang' : 'ngoai');

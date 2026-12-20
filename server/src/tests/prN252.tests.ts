@@ -26,7 +26,7 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
   check('Nguồn: Trao đổi PH nhóm — Kết quả chung + Hoàn thành {n} HV gửi 3 HV một lượt, một lần làm mới, một Hoàn tác; Bàn giao có nút chép nhận xét', () => {
     const p = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
     assert(/t\('Kết quả chung'\)/.test(p) && /t\('Hoàn thành \{n\} HV'/.test(p), 'khối Kết quả chung');
-    assert(/theoLuot\(gui, 3, \(c\) => hang\.get\(c\.viecId!\)!\.xongChung\(chung, ngay, chungCu\)\)/.test(p), 'gửi theo lượt 3');
+    assert(/theoLuot\(gui, 3, \(c\) => hang\.get\(c\.viecId!\)!\.xongChung\(chung, chungCu\)\)/.test(p), 'gửi theo lượt 3');
     assert((p.match(/useApi</g) ?? []).length === 1, 'không thêm GET mới');
     assert(/toast\.hoanTac\(t\('Đã báo PH · \{n\} HV'/.test(p) && /xong: false, nhanh: true/.test(p), 'một Hoàn tác, mở lại nhanh');
     assert(!/noiDungCu: x\./.test(p), 'Hoàn tác giữ Kết quả đã ghi vào HV (không xoá chữ — như Hoàn tác một HV)');

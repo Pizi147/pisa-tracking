@@ -27,7 +27,7 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
-import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { baoSuaXong, conLam, damBaoDong, docViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -50,7 +50,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -58,7 +58,7 @@ import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type A
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { boSungBaoPh, coTheGhi, dongViecTheoXuLy, meetingDaGhi, moLaiViecTheoXuLy, sinhViecBaoPh } from './baoPhTvv.ts';
+import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -111,17 +111,32 @@ function baoHeadDuyet(the: number | null, nguoiXin: number, sid: number, nhan: s
     entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
 }
 
-/** Vi phạm chọn: khử trùng, ≥ 1, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. */
+/** PR-F: trong `ids` có vi phạm thật (không phải chỉ nhắc nhở) — lần xử lý nào cũng cần ít nhất một. */
+const coViPhamThat = (ids: readonly number[]): boolean => !!db().prepare(`SELECT 1 FROM violations WHERE id IN (${DS_JSON}) AND chi_nhac = 0 LIMIT 1`).get(JSON.stringify(ids));
+/**
+ * PR-F (N289, N295): nhắc nhở kèm vào lần xử lý — đúng em, máy chưa rút, chưa nằm trong lần còn hiệu lực. Vẫn là nhắc nhở (`chi_nhac = 1`):
+ * không vào cửa trạng thái `em.viPham` → không đổi bậc, không tính 3 vi phạm / 2 tuần.
+ */
+function nhacNhoChon(em: EmYThuc, ids: readonly number[]): Map<number, number | null> {
+  const vao = daVaoLan(em);
+  return new Map((db().prepare(`SELECT id, cycle_id AS cy FROM violations WHERE id IN (${DS_JSON}) AND student_id = ? AND chi_nhac = 1 AND rut_luc IS NULL`)
+    .all(JSON.stringify(ids), em.studentId) as { id: number; cy: number | null }[]).filter((r) => !vao.has(r.id)).map((r) => [r.id, r.cy]));
+}
+
+/** Vi phạm chọn: khử trùng, ≥ 1 vi phạm thật, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. Nhắc nhở chỉ đi kèm (`nhacNhoChon`). */
 function viPhamChon(em: EmYThuc, ids: unknown): number[] {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
   if (!list.length) throw badRequest('Chọn ít nhất một vi phạm.');
+  const la = list.filter((id) => !em.viPham.has(id));
+  const nhac = la.length ? nhacNhoChon(em, la) : new Map<number, number | null>();
   for (const id of list) {
     const t = em.viPham.get(id);
-    if (!t) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
-    if (t.t === 'da_xu_ly' || t.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
-    const cy = em.dsViPham.find((v) => v.id === id)?.cycleId;
+    if (!t && !nhac.has(id)) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.');
+    if (t?.t === 'da_xu_ly' || t?.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
+    const cy = t ? em.dsViPham.find((v) => v.id === id)?.cycleId : nhac.get(id);
     if (cy != null && em.chuoi.length && !em.chuoi.includes(cy)) throw badRequest('Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.');   // N203
   }
+  if (nhac.size === list.length) throw badRequest('Chọn thêm ít nhất một vi phạm — nhắc nhở chỉ đi kèm.');
   return list;
 }
 
@@ -225,7 +240,7 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
     }
   }
   const note = moTaTuyChon(v.note);
-  const performedOn = ngayThucHien(v.performedOn);
+  const performedOn = v.performedOn == null ? demoToday() : ngayThucHien(v.performedOn);   // PR-F (F5): form không còn ô Ngày / Người → ngày lưu, người lưu
   const nguoi = nguoiThucHien(p, v);
   /* BAOPH-0 (4.6): khối giao việc của đợt chờ xử lý kết thúc (lô: `lo.ts` một câu cho cả lô). */
   const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay, tepBo: v.tepBo, nhapId: v.nhapId, moLuc: v.moLuc }, demoToday()); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
@@ -487,6 +502,67 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
       after: { note, performedOn, performedBy: nguoi.by, performerName: nguoi.ten } });
   });
   return xemXuLy(p, measureId);
+}
+
+/**
+ * PR-C (N293): chữ GVCN của MỘT lần xử lý — "Mô tả việc chính" ở việc con vi phạm và Mô tả của việc Xử lý đã xong. Một chữ, một nơi: `discipline_measures.note`;
+ * dòng `viec_mo_ta('xu_ly', HV)` gõ ở việc chính (một dòng cho cả HV) còn che `note` thì đọc trước (`MO_TA_TAY_SQL`) và được dọn khi sửa.
+ */
+export type LanMoTa = { id: number; student_id: number; kind: string; custom_name?: string | null; status: string; note: string | null; created_by: number | null; tay: string | null };
+const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay`;
+/** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"; GVCN tự ghi có dấu = lúc tạo, không tính — cùng luật `dotDaXong`). */
+export function lanCuaViecXong(studentId: number): LanMoTa | null {
+  const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
+        AND COALESCE(w.khong_xu_ly_luc, NULLIF(w.ghi_nhan_luc, w.created_at)) > m.created_at) AS dot_sau
+      FROM discipline_measures m WHERE m.student_id = ? AND m.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY m.id DESC LIMIT 1`).get(studentId) as any;
+  return m && m.status === 'done' && !m.dot_sau ? m : null;
+}
+/** Chữ người gõ đang hiện của lần (không kèm dòng Bậc) — null = chưa ai gõ, dùng câu lập sẵn. `ten` = tên vi phạm của lần. */
+export const chuCuaLan = (m: Pick<LanMoTa, 'kind' | 'note' | 'tay'>, ten: readonly string[]): string | null => m.tay?.trim() || ghiChuNguoiGo(m, ten) || null;
+/** Quyền tính trên VIỆC CHÍNH: luật sửa lần xử lý (trừ CX thuần, như SOS) HOẶC người của việc Xử lý (chỉ lần mới nhất). Người chỉ giữ việc con → đọc. */
+export function quyenMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' | 'status'>): { coTheSua: boolean; khoa?: string } {
+  if (m.status !== 'done') return { coTheSua: false };
+  const quan = canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m as any);
+  const vai = (...k: string[]) => p.grants.some((g) => k.includes(g.roleKey));
+  if (!quan || vai('cx')) {
+    /* Đọc việc chính (~15 câu) chỉ khi người xem có thể là người của nó: Head / Quản trị, được giao / đã giao, hoặc từng là GVCN của HV. */
+    if (!quan && !vai('manager', 'system_admin') && !db().prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ?1 AND ?2 IN (phu_trach_id, giao_boi))
+        OR EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments a ON a.class_id = e.class_id AND a.is_core = 1 WHERE e.student_id = ?1 AND a.user_id = ?2)`).get(m.student_id, p.userId)) return { coTheSua: false };
+    const vc = docViec('xu_ly', m.student_id);
+    if (!(quan && !laCxThuan(p, vc.branchId)) && !(quyenTuyen(p, vc)
+      && !db().prepare("SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status IN ('done', 'cho_duyet', 'da_duyet')").get(m.student_id, m.id))) return { coTheSua: false };
+  }
+  return thayTheCho(m.id) ? { coTheSua: false, khoa: 'Chờ Head duyệt đổi bậc' } : { coTheSua: true };
+}
+/** Sửa chữ đó (trống = về câu máy). So-và-đổi theo chữ ĐANG HIỆN, kể cả khi đang đọc từ dòng che → Hoàn tác = gửi lại chữ cũ. */
+export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unknown; moTaCu?: unknown }): void {
+  const m = db().prepare(`SELECT ${COT_LAN()} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as LanMoTa | undefined;
+  if (!m) throw notFound('Không tìm thấy lần xử lý');
+  if (CHI_XEM.has(m.status)) throw badRequest('Lần xử lý không còn hiệu lực — chỉ xem.');
+  const q = quyenMoTaLan(p, m);
+  if (q.khoa) chanKhiChoDoiBac(m);
+  if (!q.coTheSua) throw forbidden('Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.');
+  const cu = chuCuaLan(m, viPhamXuLy(measureId).map((x) => x.ten));
+  const cuGui = body.moTaCu == null || body.moTaCu === '' ? null : String(body.moTaCu);
+  const CHAM = 'Mô tả vừa được người khác sửa — mở lại để xem.';
+  if (cuGui !== cu) throw conflict(CHAM);
+  const moi = String(body.moTa ?? '').trim() ? moTa(body.moTa, cu) : null;
+  if (moi === cu) return;
+  const hv = hocVien(m.student_id);
+  const vc = docViec('xu_ly', m.student_id);
+  const note = moi ?? moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind);
+  tx(() => {
+    if (!db().prepare('UPDATE discipline_measures SET note = ?, updated_at = ? WHERE id = ? AND note IS ?').run(note, nowIso(), measureId, m.note).changes) throw conflict(CHAM);
+    /* Việc Xử lý đang mở (đợt sau): dòng che là chữ của đợt đó — chỉ chốt dòng việc 'mo' để lần cũ đọc `note`. Đã khép: chữ che thuộc lần này (`MO_TA_TAY_SQL`) → dọn. */
+    if (vc.mo) damBaoDong('xu_ly', m.student_id);
+    else {
+      if (m.tay != null && !db().prepare("DELETE FROM viec_mo_ta WHERE loai = 'xu_ly' AND ref_id = ? AND noi_dung = ?").run(m.student_id, m.tay).changes) throw conflict(CHAM);
+      ghiLan('xu_ly', m.student_id, 'mo_ta', cu, moi, p.userId);
+      baoSuaXong(vc, p, 'sửa mô tả');
+    }
+    writeAudit({ actorUserId: p.userId, action: 'discipline.edit_info', entityType: 'discipline_measure', entityId: measureId,
+      entityLabel: `${hv.student_code} · sửa ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { note: cu ?? m.note }, after: { note } });
+  });
 }
 
 // ---------------------------------------------------------------- đọc
@@ -1175,7 +1251,7 @@ const CAN_MOT_VI_PHAM = 'Lần xử lý phải còn ít nhất 1 vi phạm — m
 function kiemViPhamThem(m: any, them: readonly number[]): void {
   for (const id of them) {
     const vp = db().prepare('SELECT student_id FROM violations WHERE id = ?').get(id) as any;
-    if (!vp || vp.student_id !== m.student_id) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
+    if (!vp || vp.student_id !== m.student_id) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.');
     const giu = db().prepare(
       `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
         WHERE mv.violation_id = ? AND mv.measure_id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet')`,
@@ -1214,7 +1290,7 @@ export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds
   requireSuaXuLy(p, m);
   chanKhiChoDoiBac(m);
   const moi = dsViPhamGui(v.violationIds);
-  if (!moi.length) throw badRequest(CAN_MOT_VI_PHAM);
+  if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   tx(() => {
     const cu = viPhamCua(measureId);
     const { them, bo } = doiViPhamLan(p, m, cu, moi);
@@ -1253,7 +1329,7 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
   const luc = m.updated_at ?? m.created_at;
   if (v.capNhatLuc !== luc) throw conflict(VUA_SUA);
   const moi = dsViPhamGui(v.violationIds);
-  if (!moi.length) throw badRequest(CAN_MOT_VI_PHAM);
+  if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   const xong = m.status === 'done';
   const note = !xong || v.note === undefined ? m.note ?? null : String(v.note ?? '').trim() ? moTa(v.note, m.note) : moTaTuDong(moi, m.kind);
   const performedOn = xong && v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on ?? null;

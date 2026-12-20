@@ -89,25 +89,23 @@ export async function runPrN278zTests(t: { check: any; assert: any; conn: any; P
     assert(!one(`SELECT 1 x FROM yeu_cau_duyet WHERE doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, m.id), 'không thẻ Chờ duyệt');
   }));
 
-  check('N278z-4 · 4.2: Mô tả việc TVV = mô tả GVCN sửa ở việc chính › ghi chú / lý do GVCN › câu lập sẵn; (1)(2) kèm dòng Bậc, không lặp vi phạm', thu(() => {
+  check('N278z-4 · 4.2: Mô tả việc chính ở việc TVV = mô tả GVCN sửa ở việc chính › ghi chú / lý do GVCN › câu lập sẵn; Mô tả việc con một dòng (PR-C)', thu(() => {
     const md = (x: { mid: number; tvv: any }) => {
       xoaNho();
       const id = viecBp(x.mid).id;
-      const a = bp.xemViecBaoPh(x.tvv, id).boiCanh.noiDung as string;
-      xoaNho();
-      const b = gv.xemGiaoViec(x.tvv, 'bao_ph', id).moTaTuDong as string;
-      assert(a === b, `panel và khối giao việc cùng Mô tả: ${a} | ${b}`);
-      return a;
+      const g = gv.xemGiaoViec(x.tvv, 'bao_ph', id);
+      assert(/^Trao đổi với PH về 1 vi phạm, xử lý \S.*\.$/.test(g.moTaTuDong), `Mô tả việc con: ${g.moTaTuDong}`);
+      return g.viecChinh.moTa as string;
     };
     /* (2) lý do GVCN (đề xuất "Không nâng" / WL3 có lý do riêng). */
     const x = deXuatDuyet('wl_3', 'GVCN đã gặp HV và PH, HV hứa sửa');
     const m2 = md(x);
-    assert(m2.startsWith('GVCN đã gặp HV và PH, HV hứa sửa') && /\*\*Bậc:\*\*/.test(m2) && !/Không làm bài N278z/.test(m2), `(2): ${m2}`);
+    assert(m2 === 'GVCN đã gặp HV và PH, HV hứa sửa', `(2): ${m2}`);
     /* (1) GVCN sửa Mô tả ở việc chính Xử lý vi phạm (việc đã xong) → thắng ghi chú. */
     xoaNho();
-    gv.suaMoTa(gvcn, 'xu_ly', x.sid, { moTa: 'Mô tả GVCN sửa: báo PH về việc không làm bài 3 buổi', moTaCu: '' });
+    gv.suaMoTa(gvcn, 'xu_ly', x.sid, { moTa: 'Mô tả GVCN sửa: báo PH về việc không làm bài 3 buổi', moTaCu: 'GVCN đã gặp HV và PH, HV hứa sửa' });
     const m1 = md(x);
-    assert(m1.startsWith('Mô tả GVCN sửa:') && /\*\*Bậc:\*\*/.test(m1) && !/hứa sửa/.test(m1), `(1): ${m1}`);
+    assert(m1 === 'Mô tả GVCN sửa: báo PH về việc không làm bài 3 buổi', `(1): ${m1}`);
     /* (3) Mô tả trống → máy tự ghi "**bậc** · vi phạm" → câu lập sẵn, không dòng "Ghi chú GVCN" lặp. */
     const e = emMoi();
     const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: '' });

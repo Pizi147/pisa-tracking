@@ -13,6 +13,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import type { ProgrammeCode } from '../../../shared/domain/index.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { dongBoLienPhongLenh } from './lienPhongBan.ts';
+import { boDongLuot } from './tinLuotChuyen.ts';
 import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, dongBoCuoiKhoa, huyMotLenh, thongBaoSapNhan } from './lenhChuyen.ts';
 
 export const LOAI_TUAN_SAU = 'lenh.tuan_sau';
@@ -20,7 +21,7 @@ type Dong = Record<string, any>;
 type Muc = { k: 'sua' | 'tao' | 'xoa'; bang: string; truoc: Dong[]; sau: Dong[] };
 
 /** Cột của QUYẾT ĐỊNH — còn y bản vừa lưu thì Hoàn tác được. Xác nhận bàn giao, hạn, lỗi quét… không tính (GVCN vào làm bàn giao không chặn Hoàn tác). */
-const COT_QD = ['lop_dich_id', 'huong', 'boi_canh', 'tuan_bat_dau', 'muc_tieu', 'khong_cam_ket', 'ngay_thi', 'ngay_xem_lai', 'ly_do', 'reset_bac', 'nguoi_ra_lenh'] as const;
+export const COT_QD = ['lop_dich_id', 'huong', 'boi_canh', 'tuan_bat_dau', 'muc_tieu', 'khong_cam_ket', 'ngay_thi', 'ngay_xem_lai', 'ly_do', 'reset_bac', 'nguoi_ra_lenh'] as const;
 export const khacQuyetDinh = (a: Dong, b: Dong, boCot: readonly string[] = []): boolean =>
   COT_QD.some((c) => !boCot.includes(c) && (a[c] ?? null) !== (b[c] ?? null)) || (a.han_gvcn == null) !== (b.han_gvcn == null);
 
@@ -79,6 +80,7 @@ export function hoanTacLenhTuanSau(p: Principal, sid: number, g: BanGhiDao): { l
       const cot = Object.keys(n).filter((c) => c !== '__r' && c !== 'id');
       conn.prepare(`INSERT OR IGNORE INTO lo_trinh_nhap (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => n[c]));
     }
+    boDongLuot({ sid, tu: sau.sua_luc });   // N295 ㉕
     dongBoLienPhongLenh([l.id], p.userId, { hoanTac: true });
     if (truoc?.lop_dich_id !== l.lop_dich_id && l.lop_dich_id) demLaiSapNhan(nguon, [l.lop_dich_id], homNay);
     if (truoc?.lop_dich_id) {

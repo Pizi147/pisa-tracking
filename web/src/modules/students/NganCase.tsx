@@ -226,12 +226,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     : tiepCase?.di ? <button type="button" className={`btn ${formMo ? '' : 'btn-primary'} min-h-[44px] sm:min-h-0`} onClick={tiepCase.di}>{t('Case tiếp ›')}</button>
     : tiepCase ? <span className="text-[13px] text-slate-400">{t('Hết Case chờ trong danh sách')}</span> : null;
   const chan = trongCot ? undefined : {
-    huy: null, trai,
-    /* RA-GD-0711: "Tiếp: …" chia chỗ đều với trạng thái lưu và tự cắt "…" (tên đủ ở `title`) — panel 580 px không còn dồn "● PA mới chưa lưu" thành 4 dòng;
-       form đang mở thì chỉ còn trạng thái nháp (nút Việc tiếp › vẫn ở chân). */
-    phu: <>{onTiep && cv?.ten && !formMo && <span className="ten-hv min-w-0 flex-1 text-right text-[13px] text-faint max-sm:hidden">{t('Tiếp: {ten}', { ten: cv.ten })}</span>}
-      <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button></>,
-    chinh: nutTiep ?? undefined,
+    trai, chinh: nutTiep ?? undefined,
   };
 
   const ph = data.student?.phuHuynh ?? null;

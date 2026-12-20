@@ -12,7 +12,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU, bacDu, hanDuyetNgay, kindCuaBac, ngayNgan, nguoiThanhPayload, nguoiThieu, nhanLoaiXuLy, quyCheThuHoi, type NguoiChon } from '@shared/domain/index.ts';
 import { lamMoiYThuc, type XuLyView } from './kieu.ts';
-import { DongViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { GopViPham } from './GopViPham.tsx';
@@ -232,23 +232,19 @@ export function XemXuLyPanel({ measureId, onClose, onDone, goiGop }: {
               {d.coTheSua && !sua && <button type="button" className="btn btn-sm self-start" onClick={moSua}>{t('Sửa vi phạm')}</button>}
               {sua ? (
                 <>
-                  <ul className="m-0 list-none space-y-0.5 p-0">
+                  <DsViPham>
                     {dsChon.map((v) => (
-                      <li key={v.id} className="min-h-[44px] py-1 text-sm text-slate-200 sm:min-h-0">
-                        {/* VI-PHAM-MO: ô tick chỉ chọn; bấm TÊN mở mô tả tại chỗ. */}
-                        <DongViPham v={v} ngay={ngayNgan(v.occurredOn)}
-                          truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={chon.includes(v.id)} onChange={() => doi(v.id)} aria-label={`${ngayNgan(v.occurredOn)} ${dich(v.categoryLabel)}: ${v.ten}`} /></label>}
-                          duoi={<>{dich(v.categoryLabel)}{dangGan.has(v.id) ? '' : t(' · chưa xử lý')}</>} />
-                      </li>
+                        /* VI-PHAM-MO: ô tick chỉ chọn; bấm TÊN mở mô tả tại chỗ. */
+                        <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)}
+                          truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={chon.includes(v.id)} onChange={() => doi(v.id)} aria-label={`${ngayNgan(v.occurredOn)} ${dich(v.categoryLabel)}: ${v.ten}`} /></label>}
+                          tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={dangGan.has(v.id) ? undefined : t('Chưa xử lý')} />
                     ))}
-                  </ul>
+                  </DsViPham>
                   {daBam && !chon.length && <p className="m-0 text-xs text-late" role="alert">{t('Còn ít nhất 1 vi phạm')}</p>}
                   {loiMay && <p className="m-0 text-xs text-late" role="alert">{loiMay}</p>}
                 </>
               ) : d.viPham.length === 0 ? <p className="m-0 text-xs text-slate-400">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
-                <ul className="m-0 list-none space-y-1 p-0 text-sm text-slate-200">
-                  {d.viPham.map((v) => <li key={v.id} className="min-w-0"><DongViPham v={v} nhom={dich(v.categoryLabel)} ngay={ngayNgan(v.occurredOn)} /></li>)}
-                </ul>
+                <DsViPham>{d.viPham.map((v) => <DongViPham key={v.id} v={v} tienTo={dich(v.categoryLabel)} ngay={ngayNgan(v.occurredOn)} nguoi={v.reportedByName} />)}</DsViPham>
               )}
             </Khoi>
             <Khoi tieuDe={t('Tệp hoặc liên kết')}>

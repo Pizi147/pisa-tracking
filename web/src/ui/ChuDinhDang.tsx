@@ -39,7 +39,7 @@ export function ChuNhe({ chu }: { chu: string }) {
   if (ks.length === 1 && ks[0].k === 'dong' && !ks[0].tang) return <DoanChu ds={ks[0].doan} />;   // một dòng: giữ trong dòng (chỗ hiện chữ ngắn không đổi bố cục)
   return <>{ks.map((k, i) => (k.k === 'ds'
     ? (k.so
-      ? <ol key={i} className="chu-ds chu-so">{k.muc.map((m, j) => <li key={j} data-tang={m.tang || undefined}><DoanChu ds={m.doan} /></li>)}</ol>
+      ? <ol key={i} start={k.so} className="chu-ds chu-so">{k.muc.map((m, j) => <li key={j} data-tang={m.tang || undefined}><DoanChu ds={m.doan} /></li>)}</ol>
       : <ul key={i} className="chu-ds">{k.muc.map((m, j) => <li key={j} data-tang={m.tang || undefined}><DoanChu ds={m.doan} /></li>)}</ul>)
     : <span key={i} className="block" data-tang={k.tang || undefined}>{k.doan.length ? <DoanChu ds={k.doan} /> : ' '}</span>))}</>;
 }
@@ -61,6 +61,7 @@ function dungDom(chu: string, goc: HTMLElement) {
   for (const k of phanTichChu(chu)) {
     if (k.k === 'ds') {
       const ul = document.createElement(k.so ? 'ol' : 'ul');
+      if (ul instanceof HTMLOListElement && k.so) ul.start = k.so;
       for (const m of k.muc) { const li = document.createElement('li'); datTang(li, m.tang); dungDoan(m.doan, li); if (!m.doan.length) li.appendChild(document.createElement('br')); ul.appendChild(li); }
       goc.appendChild(ul);
     } else {
@@ -86,7 +87,7 @@ function docDoan(n: Node): Doan[] {
   if (tag === 'A') { const h = lienKetAnToan(n.getAttribute('href') ?? ''); return h ? [{ k: 'a', href: h, con }] : con; }
   return con;
 }
-type Dong = { ds: boolean; so?: boolean; tang: number; doan: Doan[] };
+type Dong = { ds: boolean; /** Số của mục đầu danh sách số chứa dòng này. */ so?: number; tang: number; doan: Doan[] };
 /** N188: tầng thụt của một dòng nằm ở `data-tang` của khối (div / li) — Enter tách khối thì dòng mới giữ tầng. */
 function datTang(el: HTMLElement, tang: number) { if (tang > 0) el.dataset.tang = String(Math.min(TANG_TOI_DA, tang)); else delete el.dataset.tang; }
 const tangCua = (el: Element, md = 0) => (el instanceof HTMLElement && el.dataset.tang != null ? Math.min(TANG_TOI_DA, Number(el.dataset.tang) || 0) : md);
@@ -98,7 +99,7 @@ function docKhoi(el: Element, out: Dong[], tang = 0) {
     if (n instanceof HTMLElement && KHOI.has(n.tagName)) { if (co) day(); docKhoi(n, out, tangCua(n, tang)); continue; }
     if (n instanceof HTMLElement && (n.tagName === 'UL' || n.tagName === 'OL')) {
       if (co) day();
-      for (const li of n.children) out.push({ ds: true, so: n.tagName === 'OL', tang: tangCua(li), doan: [...li.childNodes].flatMap(docDoan) });
+      for (const li of n.children) out.push({ ds: true, so: n instanceof HTMLOListElement ? n.start : undefined, tang: tangCua(li), doan: [...li.childNodes].flatMap(docDoan) });
       continue;
     }
     if (n instanceof HTMLElement && n.tagName === 'BR') { day(); continue; }
@@ -113,7 +114,7 @@ function docDom(goc: HTMLElement): string {
   let stt = 0;
   const dong = out.map((d, i) => {
     const chu = kyHieuDoan(d.doan).replace(/^\s+|\s+$/g, '');   // dấu cách đầu dòng là tầng thụt — chữ gõ đầu dòng không đổi tầng
-    stt = d.ds && d.so ? (out[i - 1]?.ds && out[i - 1]?.so ? stt + 1 : 1) : 0;   // N244: danh sách số đánh lại 1, 2, 3 khi lưu
+    stt = d.ds && d.so ? (out[i - 1]?.ds && out[i - 1]?.so ? stt + 1 : d.so) : 0;   // N244: danh sách số đánh liên tiếp từ mục đầu khi lưu
     return d.ds ? `${dauTang(d.tang)}${d.so ? `${stt}.` : '-'} ${chu}`.trimEnd() : chu && dauTang(d.tang) + chu;
   });
   while (dong.length && !dong[dong.length - 1]) dong.pop();
@@ -190,12 +191,12 @@ function dungDan(chu: string): DocumentFragment {
   const f = document.createDocumentFragment();
   let ds: HTMLElement | null = null;
   for (const l of chu.split('\n')) {
-    const m = /^\s*(?:(-)|\d{1,3}\.) (.*)$/.exec(l);
+    const m = /^\s*(?:(-)|(\d{1,3})\.) (.*)$/.exec(l);
     if (m) {
       const tag = m[1] ? 'UL' : 'OL';
       let o = ds as HTMLElement | null;
-      if (o?.tagName !== tag) { o = document.createElement(tag); f.appendChild(o); ds = o; }
-      const li = document.createElement('li'); li.textContent = m[2]; o.appendChild(li);
+      if (o?.tagName !== tag) { o = document.createElement(tag); if (o instanceof HTMLOListElement) o.start = Number(m[2]) || 1; f.appendChild(o); ds = o; }
+      const li = document.createElement('li'); li.textContent = m[3]; o.appendChild(li);
       continue;
     }
     ds = null;

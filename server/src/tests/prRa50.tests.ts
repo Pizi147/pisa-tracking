@@ -79,7 +79,7 @@ export async function runPrRa50Tests(t: any) {
   check('R50-3 · việc Ý thức (Xử lý · Đã thực hiện · Trả lại) qua Tuyến: người chỉ xem HV → panel chỉ đọc; GVCN / Head / người giữ bước → panel thường', () => {
     const tu = doc('server/src/yThuc/tuyen.ts');
     assert(/const VIEC_Y_THUC: ReadonlySet<string> = new Set\(\['xu_ly', 'da_thuc_hien', 'tra_lai'\]\);/.test(tu), 'tập loại việc Ý thức');
-    assert(/!vaiQuanLyLam\(p, t\.cn\) && !quanYThucNho\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
+    assert(/!vaiQuanLyLam\(p, t\.cn\) && !quanYThucNho\(p, t\.em\.id\)/.test(tu) && /\(docHet && !\(VIEC_Y_THUC\.has\(b\.viec\.loai\) && chiXem\(\)\) && !kinPhieu\(b\)\) \|\| b\.ids\.includes\(p\.userId\) \|\| b\.lam\.includes\(p\.userId\)/.test(tu),
       'chỉ xem → không khoá mở thường; người giữ / đã làm bước vẫn mở thường');
   });
 

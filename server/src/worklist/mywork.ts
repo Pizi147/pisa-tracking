@@ -355,7 +355,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
-    hint: 'Meeting CX/GĐCN — xếp lịch họp rồi bấm Hoàn thành (ghi ngày giờ họp nếu muốn). Chi nhánh chưa có BPXL thì TVV của HV xếp.',
+    hint: 'Meeting CX/GĐCN — xếp lịch họp, ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có BPXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
     label: 'GĐCN/CX ghi kết quả họp',

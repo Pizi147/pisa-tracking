@@ -72,7 +72,6 @@ export const EN_GIAO_VIEC = {
   'Buổi họp đã có kết quả — không huỷ được.': 'The meeting already has a result — it cannot be cancelled.',
   'Họp đã huỷ hoặc Meeting đã đưa về Cần xử lý — mở lại để xem.': 'The meeting was cancelled or sent back to To do — reopen to see it.',
   'Họp không ở trạng thái huỷ — mở lại để xem.': 'The meeting is not cancelled — reopen to see it.',
-  'Không có lần đổi lịch họp mới sau lần báo PH — không cần báo lại.': 'No meeting change since parents were told — no need to tell them again.',
   'Không hoàn tác được nữa — việc đã ghi lần mới hoặc đã đổi.': 'Can no longer undo — the task has a new entry or has changed.',
   'Việc của tình hình này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.': 'This update\'s task is the counsellor\'s parent call — assign it there.',
   /* KHAN (N84) */
@@ -97,7 +96,7 @@ export const EN_GIAO_VIEC = {
   'Việc này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.':'This is the counsellor\'s parent call — assign it there.',
   'Ngày hạn không hợp lệ.': 'Invalid deadline.',
   'Xếp lịch họp, GĐCN/CX ghi kết quả họp': 'Schedule meeting, Branch director / CX records the meeting result',
-  'Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b> (ghi ngày giờ họp nếu muốn).': 'Click <b>Done</b> on the <b>Schedule meeting</b> row (add the meeting date and time if you like).',
+  'Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.': 'Click <b>Done</b> on the <b>Schedule meeting</b> row.',
   'Ở <b>GĐCN/CX ghi kết quả họp</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi hộ được.': 'In <b>Branch director / CX records the meeting result</b>: write the result, then click <b>Complete</b>; the consultant can also record it.',
   'Phần đó Hoàn thành; ba phần không chờ nhau.': 'That part is Done; the three parts do not wait for each other.',
   'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.': 'Click <b>Undo</b>, or edit and save again.',
@@ -135,5 +134,7 @@ export const EN_GIAO_VIEC = {
   'Đã dừng (cũ)': 'Stopped (old)',
   'Chỉ Head / Quản trị / BPXL xếp lịch MT.': 'Only Heads, system admins and Schedulers can schedule MTs.',
   'Không còn ô nào bạn cần điền.': 'Nothing left for you to fill in.',
+  'Lần xử lý không thuộc học viên này.': 'This incident action does not belong to this student.',
+  'Chữ GV gửi chỉ sửa ở tình hình học tập của HV.': "Edit the teacher's note in the student's learning update.",
   'Người theo dõi không bấm Hoàn thành — nhờ người phụ trách.': 'Followers cannot complete the task — ask the assignee.',
 } as const;

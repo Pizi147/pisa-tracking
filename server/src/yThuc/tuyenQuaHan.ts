@@ -66,12 +66,12 @@ function baoBacTinhLai(m: any, truoc: { bac: number }, viSao: string): void {
 }
 
 /**
- * N125 ② (TRONG tx): lần xử lý chưa đóng (chờ Head / đã duyệt / đã thực hiện) không còn vi phạm nào → `huy` (không tính bậc). Đề xuất đang chờ: thẻ Head
+ * N125 ② (TRONG tx): lần xử lý chưa đóng (chờ Head / đã duyệt / đã thực hiện) không còn vi phạm nào (chỉ còn nhắc nhở cũng vậy — PR-F) → `huy` (không tính bậc). Đề xuất đang chờ: thẻ Head
  * tự đóng (như rút đề xuất). Trả lại cả lần còn mở → đóng `tu_rut` (không để máy thu hồi lần đã huỷ). Trao đổi với PH đóng băng. Có lần sau → chuông bậc.
  */
 export function huyNeuHetViPham(mid: number): boolean {
   const m = db().prepare(`SELECT * FROM discipline_measures WHERE id = ? AND status IN ${XU_LY_CON}
-      AND NOT EXISTS (SELECT 1 FROM measure_violations WHERE measure_id = ?)`).get(mid, mid) as any;
+      AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = ? AND v.chi_nhac = 0)`).get(mid, mid) as any;
   if (!m) return false;
   const truoc = bacTruocNeuCoLanSau(m);
   if (!db().prepare(`UPDATE discipline_measures SET status = 'huy', updated_at = ? WHERE id = ? AND status = ?`).run(nowIso(), mid, m.status).changes) return false;

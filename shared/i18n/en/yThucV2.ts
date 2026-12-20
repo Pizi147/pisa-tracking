@@ -19,7 +19,6 @@ export const EN_Y_THUC_V2 = {
   'Thang · {ten}': 'Ladder · {ten}',
   'Không còn vi phạm nào cần làm': 'No incidents left to handle',
   'Không có mô tả thêm': 'No further description',
-  'Ghi đã báo PH gì, PH nói gì': 'Write what was told and what the parent said',
   'Đã báo PH gì, PH nói gì, hẹn gì': 'What was told, what the parent said, any follow-up',
   'Ghi Nội dung: đã báo PH gì, PH nói gì.': 'Write the Content: what was told and what the parent said.',
   'Tiến trình xử lý': 'Handling steps',
@@ -31,6 +30,5 @@ export const EN_Y_THUC_V2 = {
   'GVCN gửi': 'Homeroom sent',
   'Không còn HV nào cần làm': 'No students left to do',
   'Xong việc này ở {lop}': (b) => `This task is done for ${b.lop}`,
-  'Đã báo · hồ sơ lớp ›': 'Reported · class profile ›',
   'Đã làm · hồ sơ lớp ›': 'Done · class profile ›',
 } satisfies Record<string, Dich>;

@@ -8,19 +8,18 @@ import { DauKhan } from '../../ui/BieuTuong.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
-import { KhungPanel, MucDauNgoai, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { buocNgan, mucHan } from '@shared/domain/index.ts';
 import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
-import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
-import { PhanMeeting } from './PanelMeeting.tsx';
+import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
+import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { KhungNguon, MucViecCon, TuyenViec, type TuyenCha } from './MucViecCon.tsx';
+import { KhungNguon, type TuyenCha } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
@@ -30,7 +29,6 @@ import { buocDaiDien } from '../yThuc/viecCuaBuoc.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
-import { BinhLuanViec } from './BinhLuanViec.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
@@ -245,7 +243,7 @@ export function PanelTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
 function MoChinhTheoDoi({ nhan, onDong, children }: { nhan: string; onDong: () => void; children: ReactNode }) {
   const [w, setW] = useState<WorkItem | null>(null);
   const toast = useToast();
-  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setW, (chu) => toast.push('error', chu));
+  const mo = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, (x) => boChuRoi(() => setW(x)), (chu) => toast.push('error', chu));
   if (w) return <MoViecBuoc.Provider value={mo}><QuayLaiPanel.Provider value={{ nhan: dich(nhan), onClick: () => setW(null) }}>
     <PanelViec key={w.key} it={w} onDong={onDong} onDaLam={() => {}} onTiep={null} /></QuayLaiPanel.Provider></MoViecBuoc.Provider>;
   return <MoViecBuoc.Provider value={mo}>{children}</MoViecBuoc.Provider>;
@@ -298,26 +296,15 @@ function PanelMeetingTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
 }
 
 function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
-  const hn = useHn();
   const { g, error, reload, dat } = useGiaoViec(d.loai as LoaiGiao, d.refId);
   const dau = { ...dauViec({ em: d.studentId != null ? { id: d.studentId, ten: d.studentName ?? '' } : null, lop: d.classCode }), loai: t('Đang theo dõi') };
   const tieuDe = dich(d.studentName ? d.tieuDe.replace(` · ${d.studentName}`, '') : d.tieuDe);
-  const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
-  const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
   return (
-    <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan}>
+    <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chanViec({ onDong })}>
       <div className="flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !g ? <Skeleton rows={4} /> : <>
           <DaiChiXem g={g} onBo={onDong} />
-          {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
-          <KhoiGiaoViec g={g} dat={dat} reload={reload} />
-          {/* N238 (K6 ⑥): cùng khung lúc làm — Tuyến máy chủ (Tình hình · Xử lý · Đã thực hiện) + việc con thành bước; loại khác: khung việc chính / việc con. */}
-          {g.tuyen && <TuyenViec g={g} tuyen={g.tuyen} />}
-          <MucViecCon g={g} onDoi={reload} coTuyen={!!g.tuyen} />
-          <BinhLuanViec loai={g.loai} id={g.id} />
-          <LichSuGap muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-            <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-          </LichSuGap>
+          <ThanViec gv={{ g, reload, dat }} tuyen={g.tuyen} tenHv={d.studentName ?? undefined} />
         </>}
       </div>
     </KhungPanel>
@@ -409,7 +396,7 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
   const choMo = !!buoc && daThu !== buoc.khoa;
   const ngCanh = x.tieuDe.split(' · ').slice(1).filter((s) => s !== x.studentName && s !== x.classCode).join(' · ') || null;
   const dau = dauViec({ em: x.studentId != null ? { id: x.studentId, ten: x.studentName ?? '' } : null, lop: x.classCode, ngCanh });
-  const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
+  const chan = chanViec({ onDong });
   return (
     <BoTheoDoiTuyen x={x} onDong={onDong}>
       <KhungPanel tieuDe={dich(tenTuyen(x))} dau={dau} onDong={onDong} chan={chan}>
@@ -429,13 +416,12 @@ function TuyenTai({ duong }: { duong: string }) {
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   return data ? <ThanTuyen data={data} lo /> : <Skeleton rows={4} />;
 }
-/** Khối Tuyến mở sẵn bước đang ở + bước xong gần nhất (theo quyền C3); bấm tên bước mở panel việc của bước. */
+/** Khối Tuyến của HV (N296: không bước nào mở sẵn); bấm tên bước mở panel việc của bước. */
 function ThanTuyen({ data, lo }: { data: Tuyen; lo: boolean }) {
-  const xongCuoi = data.buoc.filter((b) => b.trangThai === 'xong' && b.coNoiDung).at(-1)?.khoa;
   return (
     <div className="grid gap-1.5">
       {lo && <b className="text-sm font-semibold">{data.em?.ten}</b>}
-      <KhoiTuyen tuyen={data} moSan={(b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.khoa === xongCuoi} />
+      <KhoiTuyen tuyen={data} />
     </div>
   );
 }

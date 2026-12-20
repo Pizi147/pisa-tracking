@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { DauViecCongViec, KhungPanel } from '../../ui/KhungPanel.tsx';
+import { chanViec } from './KhungViecChung.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChuLuu, dauViec } from '../../ui/KhuonViec.tsx';
@@ -20,11 +21,6 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** Chân panel việc chấm: "Việc tiếp ›" (nổi bật khi đã đủ phần người xem); không có việc kế → không chân. */
-export const chanViecTiep = (onTiep: (() => void) | null | undefined, xong: boolean) => (onTiep ? {
-  huy: null,
-  /* Nút hành động kế (không phải nút lựa chọn — NEN B3): nổi bật khi đã đủ phần người xem. */
-  chinh: <button type="button" className={xong ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button>,
-} : undefined);
 /**
  * CV-4 (mockup v30 d1 · d2 · b2): KHỐI ĐẦU panel chấm — cùng khung `.kgv` của CV-2 (N113): Phụ trách · Hạn. Việc chấm có luồng riêng (lưới tự lưu) nên
  * không nút trạng thái (N105); hạn theo luật chấm (không bấm gia hạn ở đây). Theo dõi: việc chấm chưa có bản ghi giao việc — [XM] khop-khac.
@@ -119,8 +115,7 @@ export function PanelNhapDiemTuan({ it, tuMo, onDong, onDaLam, onTiep, onTaiLai 
     </LuoiTrongPanel>
   );
   const trai = chanTraiCham(luc, motLop ? demBai : null);
-  const chanTiep = chanViecTiep(onTiep, false);
-  const chan = chanTiep || trai ? { ...(chanTiep ?? { huy: null }), trai } : undefined;
+  const chan = chanViec({ onDong, onTiep, trai });
   return (
     /* PANEL-GON (v24): khung chung 720 (`rong="bang"` cùng cỡ panel việc). */
     <KhungPanel hd="nhap-diem" rong="bang" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quyChe={quyCheNhapDiem({ thuong: it.khung === 'thuong', mt0: it.kind === 'mt0', tuanThi: it.tuanThi ?? null, homNay, han: it.due })}>

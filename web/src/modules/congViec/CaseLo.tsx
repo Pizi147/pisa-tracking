@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
-import { HienLaiPanel, KhungPanel, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
@@ -185,11 +185,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
     : undefined;
   const chan = {
-    huy: null,
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
     phu: <>{cheDo === 'lo' && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('mot')}>{t('‹ Từng HV')}</button>}
       {cheDo === 'mot' && hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
-      {!nutLo && onTiep && conLai === 0 && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button>}</>,
+      {!nutLo && onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
     chinh: nutLo,
   };
   const phu = [it.classCode, it.luot ? it.luot.replace(/^mt:(\d+)$/i, 'MT$1') : null, it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];

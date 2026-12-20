@@ -125,6 +125,6 @@ export async function runPrN273fTests(t: { check: any; assert: any; conn: any; P
     const bp = doc('server/src/yThuc/baoPhTvv.ts');
     assert(/giuChinhSos\(x\.phoi_hop_id\)/.test(bp), 'Trao đổi PH có kết quả: người giữ việc chính SOS');
     assert(/nhanh && \{ nhanh \}/.test(doc('web/src/modules/congViec/PanelViec.tsx')), 'panel gửi `nhanh` khi Hoàn tác Mở lại');
-    assert(/body\.nhanh === true\) thuSuaXong/.test(doc('server/src/worklist/hoanThanh.ts')), 'khung việc: rút "mở lại"');
+    assert(/body\.nhanh === true\) \{ thuSuaXong/.test(doc('server/src/worklist/hoanThanh.ts')), 'khung việc: rút "mở lại"');
   });
 }

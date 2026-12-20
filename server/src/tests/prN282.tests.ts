@@ -259,14 +259,14 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(phan(x.mid).every((r) => r.trang_thai === 'mo'), 'Hoàn tác: cả hai mở lại');
   }));
 
-  check('N282-6 · Công việc: dòng Meeting vi phạm của người giữ — panel theo lần xử lý (`xuLyId`), tên bậc; nhóm Meeting như SOS', thu(() => {
+  check('N282-6 · Công việc: dòng Meeting vi phạm của người giữ — panel theo lần xử lý (`xuLyId`); BPXL không nhận bậc (PR-C); nhóm Meeting như SOS', thu(() => {
     const x = lanRp4();
     const [xep] = phan(x.mid);
     xoaNho();
     const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
     xoaNho();
     const k = gv.xemGiaoViec(nguoi, 'meeting', xep.id);
-    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && /Report 4/.test(k.tieuDe), JSON.stringify({ m: k.meeting, t: k.tieuDe }));
+    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/Report 4/.test(JSON.stringify(k)) && k.viPham === null && k.viecChinh === null, JSON.stringify({ m: k.meeting, t: k.tieuDe }));
     /* H1: dòng Công việc của người giữ mang `xuLyId` (web mở panel Meeting theo lần) — Kết quả xong (Xếp lịch tự xong) → rời Công việc. */
     const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
     xoaNho();

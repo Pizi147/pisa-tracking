@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, invalidate, onInvalidate } from '../../lib/api.ts';
-import { BocThanPanel } from '../../ui/KhungPanel.tsx';
+import { BocThanPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
+import { KhuonThan } from './KhuonThan.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type LoaiKhung } from './KhoiGiaoViec.tsx';
-import { MucViecCon } from './MucViecCon.tsx';
+import { MucViecCon, TuyenCuaViec, TuyenViec, laBuocCua } from './MucViecCon.tsx';
+import { KhoiCasePa } from './KhoiCasePa.tsx';
+import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
@@ -90,47 +93,55 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
   const gv = useGiaoViec(k.loai, k.id ?? idMo);
   const g = gv.g;
   if (!g) return <KheCuoi.Provider value={null}>{children}</KheCuoi.Provider>;
-  return (
-    <>
-      <div className="pt-4"><KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={() => invalidate('/my-work')} onXoa={onXoa} /></div>
-      {/* N196: thân riêng của panel — khối nào chưa là mục (`.muc-pn`) vẫn được kẻ ngăn như một mục. */}
-      <div className="than-rieng"><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></div>
-      {/* N194: Bình luận luôn có (ô viết) → khối dưới luôn vẽ. */}
-      <div className="flex flex-col gap-4 pt-4">
-        <MucViecCon g={g} onDoi={gv.reload} mon={k.mon} />
-        <BlNhatKy g={g} />
-        {cuoi}
-      </div>
-    </>
-  );
+  return <div className="pt-4"><ThanViec gv={gv} mon={k.mon} onDaDoi={() => invalidate('/my-work')} onXoa={onXoa} cuoi={cuoi}
+    rieng={<KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>} /></div>;
+}
+
+/**
+ * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
+ * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
+ */
+export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, onDoi, ...o }: {
+  gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
+  mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
+  /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
+} & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
+  const g = gv.g;
+  if (!g) return null;
+  const doi = () => { gv.reload(); onDoi?.(); };
+  const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
+  const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
+  return <KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
+    casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
+    tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
+    viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} coTuyen uuTien={tuyen?.nguoiIds} />}
+    binhLuan={<BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} />}
+    nhatKy={<NhatKyViec g={g} them={nhatKy} />} />;
+}
+
+/**
+ * CHÂN CHUNG (N293): Đóng trái · "Việc tiếp ›" phải (chỉ khi mở từ danh sách). `xem` = người chỉ xem → "Chỉ xem · {người} làm". `luong` = nút của việc có luồng riêng, đứng bên phải.
+ */
+export function chanViec({ onDong, onTiep, xem, luong, trai }: { onDong: () => void; onTiep?: (() => void) | null; xem?: string | null; luong?: ReactNode; trai?: ReactNode }) {
+  return { huy: { onClick: onDong }, trai: xem ? <span className="text-dim">{xem}</span> : trai,
+    chinh: luong || onTiep ? <>{luong}{onTiep && <NutTiep onClick={onTiep} chinh={!luong} />}</> : undefined };
 }
 
 /** PR-38c: cùng ba tầng của `KhungViecChung` — khối đầu chỉ xem · thân panel · Bình luận / Nhật ký / phần cuối riêng. */
 function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
   const [cuoi, setCuoi] = useState<ReactNode>(null);
-  return (
-    <>
-      <div className="pt-4"><KhoiPtHan pt={x.pt} han={x.han} loaiHan={x.loaiHan} theoDoi={x.theoDoi} /></div>
-      <div className="than-rieng"><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></div>
-      {(x.bl || x.nhatKy || cuoi) && (
-        <div className="flex flex-col gap-4 pt-4">
-          {x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />}
-          {x.nhatKy}
-          {cuoi}
-        </div>
-      )}
-    </>
-  );
+  return <div className="pt-4"><KhuonThan dau={<KhoiPtHan pt={x.pt} han={x.han} loaiHan={x.loaiHan} theoDoi={x.theoDoi} />} rieng={<KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider>}
+    binhLuan={x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />} nhatKy={x.nhatKy} cuoi={cuoi} /></div>;
 }
 
-/** N251: Bình luận + Nhật ký (người giao · theo dõi · lịch sử) của một việc có khối giao — cuối mọi panel việc (khung chung và panel tự dựng khối). */
-export function BlNhatKy({ g }: { g: KhoiGv }) {
+/** Một dòng Nhật ký của việc (lịch sử giao · lần báo PH…). */
+export type DongNk = { luc: string; nguoi: string | null; tieu: ReactNode; phu?: (string | null | undefined)[] };
+export function NhatKyViec({ g, them }: { g: KhoiGv; them?: DongNk[] }) {
   const hn = useHn();
-  const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
-  return <>
-    <BinhLuanViec loai={g.loai} id={g.id} />
-    <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-      <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
+  const ds: DongNk[] = [...(them ?? []), ...dongLichSuGiao(g, hn)].sort((a, b) => b.luc.localeCompare(a.luc));
+  return (
+    <LichSuGap menu muc so={ds.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
+      <DsLichSu dong={ds.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
     </LichSuGap>
-  </>;
+  );
 }

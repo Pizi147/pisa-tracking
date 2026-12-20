@@ -24,7 +24,7 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
     assert(!/t\('Huỷ'\)/.test(o) && !/t\('Lưu'\)/.test(o), 'OChu còn nút Huỷ / Lưu');
     assert(/e\.key === 'Escape'\) \{ e\.preventDefault\(\); void ghi\(\); \}/.test(o), 'Esc chưa lưu');
     assert(/if \(xong\) setTt\(\(x\) => \(x\?\.k === 'da' \? null : x\)\)/.test(o), 'Hoàn thành chưa ẩn Hoàn tác của ô');
-    assert(/<OChu key=\{moKq\} xong=\{!!g\.hoanThanh\?\.xong\}/.test(k), 'ô Kết quả của khối chưa nhận xong');
+    assert(/<OKetQua key=\{moKq\} g=\{gGoc\}/.test(k) && /return <OChu data-hd=[^\n]* xong=\{!!g\.hoanThanh\?\.xong\}/.test(k), 'ô Kết quả của khối chưa nhận xong');
   });
 
   check('R36b-c · Mở lại dời hạn → DongHan "Đã đổi hạn · Hoàn tác" (trả hạn trước)', () => {
@@ -40,11 +40,9 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
     assert(/macDinhGhim\.current\?\.uid !== uid/.test(s) && /const macDinhCx = macDinhGhim\.current\?\.v \?\? 'toi'/.test(s), 'mặc định CX còn đổi giữa chừng');
   });
 
-  check('R36b-12 · chân: "Lưu · việc tiếp ›" vẫn chính; Đã thực hiện / Khai bậc không thêm "Hoàn thành"; Xác nhận xử lý lô ở chân', () => {
+  check('R36b-12 + N280 · chân không chứa nút Hoàn thành của khối (chỉ ở thân); Xác nhận xử lý lô ở chân', () => {
     const kp = doc('web/src/ui/KhungPanel.tsx');
-    assert(/endsWith\('›'\) && !x\.props\.children\.includes\(' · '\)/.test(kp), 'haNutPhu còn làm mờ nút Lưu · việc tiếp');
-    assert(/!htChan\.xong && !chan\.htRieng \? haNutPhu/.test(kp) && /htChan\.coKq && !chan\.htRieng/.test(kp), 'KhungPanel chưa theo htRieng');
-    for (const f of ['web/src/modules/yThuc/KhaiBacPanel.tsx']) assert(/htRieng: true/.test(doc(f)), `${f}: thiếu htRieng`);
+    assert(!/htChan|haNutPhu|htRieng/.test(kp), 'KhungPanel còn tự thêm nút Hoàn thành ở chân');
     const lo = doc('web/src/modules/yThuc/LoYThucPanel.tsx');
     assert(!/v3: true/.test(lo) && /chinh: xongHet \? undefined : nutChinh/.test(lo) && !/max-sm:hidden">\{nutChinh\}/.test(lo), 'Xác nhận xử lý lô chưa ở chân');
   });

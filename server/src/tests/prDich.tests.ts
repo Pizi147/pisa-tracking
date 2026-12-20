@@ -102,11 +102,12 @@ export async function runPrDichTests(t: any) {
       ['web/src/modules/yThuc/DongViPham.tsx', ['violations.ten', 'violations.mo_ta']],
       ['web/src/modules/yThuc/ChiTietViPham.tsx', ['violations.ten', 'violations.mo_ta']],
       ['web/src/modules/yThuc/BangLan.tsx', ['violations.ten']],
-      ['web/src/modules/congViec/PanelBaoPhTvv.tsx', ['discipline_measures.note']],
       ['web/src/modules/congViec/KhoiCasePa.tsx', ['case_issues.observation']],   // N278 ⑥
       ['web/src/ui/ChuDich.tsx', ['case_interventions.description']],   // N278 ⑥ ChuViecTiep
       ['web/src/modules/students/PanelMotEm.tsx', ['case_issues.observation']],   // N278 ⑥ Mô tả Case ở hồ sơ HV
     ];
+    /* PR-C: ghi chú GVCN của lần xử lý nay nằm trong ô Mô tả việc chính (khối chung). */
+    assert(/bang: 'giao_viec_mo_ta_chinh', id: g\.id/.test(doc('web/src/modules/congViec/KhoiGiaoViec.tsx')), 'ô Mô tả việc chính thiếu nút Dịch');
     for (const [tep, can] of noi) {
       const s = doc(tep);
       const co = new Set([...s.matchAll(/bang: '(\w+)', id: [^,]+, cot: '(\w+)'/g)].map((m) => `${m[1]}.${m[2]}`));
@@ -274,7 +275,7 @@ export async function runPrDichTests(t: any) {
     await checkAsync('DICH-6b · mọi (bảng, cột) trong danh sách đọc được chữ của dòng có chữ (Quản trị) — không lỗi SQL', async () => {
       let thu = 0;
       for (const [bang, n] of Object.entries(svc.NGUON_DICH) as [string, any][]) {
-        if (bang === 'giao_viec_mo_ta') continue;   // N187: nguồn ảo (Mô tả việc, không phải bảng) — prN187 N187-3 kiểm
+        if (bang.startsWith('giao_viec_mo_ta')) continue;   // N187: nguồn ảo (Mô tả việc, không phải bảng) — prN187 N187-3 kiểm
         for (const cot of n.cot) {
           const cotSql = bang === 'violations' ? 'description' : cot;   // VI-PHAM-MO: `ten` / `mo_ta` = chữ sau tachTenMoTa (cột thật: ten · description)
           const { tachTenMoTa }: any = await import('../../../shared/domain/index.ts');

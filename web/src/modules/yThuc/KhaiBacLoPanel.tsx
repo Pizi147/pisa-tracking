@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { NutDongPanel } from '../../ui/KhuonViec.tsx';
+import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
@@ -208,14 +207,13 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
               {soGuiDuyet > 0 && <span className="font-semibold text-slate-100">· {t('{n} HV gửi Head duyệt', { n: soGuiDuyet })}</span>}
             </span>
           ) : <span className="text-[13px] text-dim">{t('Chưa đổi HV nào')}{soKhoa ? ` · ${t('{n} HV chưa có lộ trình', { n: soKhoa })}` : ''}</span>,
-        /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế + người xem khai được → "Đóng" · Lưu · "Lưu · việc tiếp ›" (375: Đóng qua ✕);
+        /* GD-4d (lời 36, dòng 40c ⓪): còn việc kế + người xem khai được → Lưu · "Lưu · việc tiếp ›";
            đã lưu hết, không còn em đổi → "Việc tiếp ›". Không có việc kế → như cũ. */
         ...(onTiep && duoc.length ? {
-          huy: null,
-          phu: <><NutDongPanel busy={busy} /><button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>
-            {nhanLuu}</button></>,
+          phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>
+            {nhanLuu}</button>,
           chinh: !gui.length && soOk > 0
-            ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={onTiep}>{t('Việc tiếp ›')}</button>
+            ? <NutTiep onClick={onTiep} />
             : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuRoiTiep(luu, onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
         } : {
           chinh: (

@@ -26,25 +26,11 @@ export type VpDong = {
 
 /** Chip môn (chủ SP 11/11): mã ngắn của môn vi phạm; không ghi môn thì chừa chỗ để chữ thẳng cột. */
 const MON_NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P', listening_speaking: 'L+S', reading_writing: 'R+W' };
-/** Chữ của chip môn ("L · R"); null = không ghi môn. */
-export function nhanMon(skill: string | null, skills?: readonly string[]): string | null {
-  const ds = skills?.length ? skills : skill ? [skill] : [];
-  return ds.length ? ds.map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase()).join(' · ') : null;
-}
-type Mon = { skill: string | null; skills?: readonly string[] };
-/** N278 ④ (4.1a, K9): mỗi nhãn chip khác nhau của danh sách một lần — mẫu cho `CotMon`. */
-export const mauMon = (ds: readonly Mon[]): Mon[] => [...new Map(ds.flatMap((x) => { const m = nhanMon(x.skill, x.skills); return m ? [[m, x] as const] : []; })).values()];
-/** Ô chip của dòng: chip thật + chip ẩn của mỗi nhãn trong `mau`, xếp cùng ô → cột rộng bằng chip dài nhất (không đo), tên vi phạm thẳng cột. `x` rỗng = chỉ chừa chỗ. */
-export function CotMon({ x, mau }: { x?: Mon; mau: readonly Mon[] }) {
-  return (
-    <span className="grid shrink-0 justify-items-start [&>*]:col-start-1 [&>*]:row-start-1">
-      {x && <ChipMon skill={x.skill} skills={x.skills} />}
-      <span aria-hidden className="invisible grid [&>*]:col-start-1 [&>*]:row-start-1">{mau.map((v, i) => <ChipMon key={i} skill={v.skill} skills={v.skills} />)}</span>
-    </span>
-  );
-}
+/** Mã ngắn từng môn của vi phạm; rỗng = không ghi môn. */
+export const cacMon = (skill: string | null, skills?: readonly string[]): string[] =>
+  (skills?.length ? skills : skill ? [skill] : []).map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase());
 export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhiều kỹ năng → "R · S". */ skills?: readonly string[] }) {
-  const m = nhanMon(skill, skills);
+  const m = cacMon(skill, skills).join(' · ');
   /* N278 ④ (4.1a): nhiều môn không xuống dòng ("L · R" vỡ hai dòng khi cột hẹp). */
   return (
     <span aria-hidden={!m} className={`mr-2 inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center whitespace-nowrap rounded border px-1 text-xs font-bold tabular-nums text-slate-300 surface-2 ${m ? '' : 'invisible'}`}

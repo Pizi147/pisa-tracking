@@ -24,10 +24,12 @@ export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v
  */
 export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; meeting?: boolean; viPham?: boolean }): string {
   if (r.phKind === 'talk_family') return `Phối hợp SOS${r.phLuot ? ` · MT${r.phLuot}` : ''}`;
-  if (r.meeting) return 'Meeting CX/GĐCN';
+  if (r.meeting) return '';   // PR-C (N293): việc của TVV sau buổi họp gọi đúng "Trao đổi với PH"
   if (r.viPham) return `Vi phạm · ${r.nhan}`;
   return r.nhan;   // Kết quả Progress / Final · Chuyển lớp · Tình hình học tập (nhãn máy ghi lúc sinh việc)
 }
+/** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */
+export const tenBaoPh = (ve: string, hv?: string | null): string => ['Trao đổi với PH', ve, hv].filter(Boolean).join(' · ');
 /**
  * N280 ② (chủ SP 19/12): sáu loại Trao đổi với PH — chỉ gộp việc cùng HV + cùng người giữ + CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
  * (dòng gộp Final + Chuyển lớp mang nguồn Final = 'test'). `LOAI_BP_SQL` là bản SQL của cùng hàm (phép kiểm so hai bản trên bản chép).

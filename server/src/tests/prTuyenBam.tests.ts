@@ -265,7 +265,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(!mot.con, 'một việc → panel lẻ');
     const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
     assert(/c=\{coTen\(c\)\}/.test(nh) && /studentName: lo\[c\.viecId!\]\.ten!/.test(nh), 'tên HV lấy từ GET lô khi dòng không mang tên');
-    assert(/khoi && \(khung \? khoi : <BaoDuongCha\.Provider value=\{null\}>\{khoi\}<\/BaoDuongCha\.Provider>\)/.test(nh), 'lô khung Chuyển lớp giữ "Quay lại việc chính" (L16)');
+    assert(/khung \? than : <BaoDuongCha\.Provider value=\{null\}>\{than\}<\/BaoDuongCha\.Provider>/.test(nh), 'lô khung Chuyển lớp giữ "Quay lại việc chính" (L16)');
   });
   /* PR-28 RC08 (PTA 16/12, một khái niệm một tên): tiêu đề panel TRÙNG tên bước trong Tuyến — cùng MỘT hàm `tenBuocTuyen` (shared) cho máy chủ + web. */
   check('TB-13 · RC08: tiêu đề panel = tên bước Tuyến từ một hàm — "GVCN bàn giao" · "GVBM bàn giao môn R" · "TVV trao đổi với PH · n HV" · "BPXL nhận thông tin · {lớp} · n HV"', () => {
@@ -286,7 +286,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
     assert(/\{laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" \/><span>\{t\('Học viên'\)\}<\/span><span>\{t\('Kết quả'\)\}<\/span><\/li>\}/.test(nh)
       && /\.lo-tieu \{ display: grid;/.test(fs.readFileSync(new URL('../../../../web/src/index.css', import.meta.url), 'utf8')), 'a7: hàng tiêu đề chữ "Học viên | Kết quả" (không điều khiển)');
     const nt = nguon('congViec/PanelNhanTin.tsx');
-    assert(!/trangThai === 'bo'\) return/.test(nt) && /nt\.trangThai === 'bo' && \(/.test(nt) && /<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'đóng: dòng trạng thái + đủ GV lớp mới + HV');
+    assert(!/trangThai === 'bo'\) return/.test(nt) && /const dong = nt\.trangThai === 'bo' \?/.test(nt) && /xem: dong \?\?/.test(nt) && /<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'đóng: dòng trạng thái (chân panel) + đủ GV lớp mới + HV');
   });
   /* N249 (chủ SP 16/12): Nhận thông tin của BPXL chỉ còn GV lớp mới + Học viên · Vào tuần — không cột lịch, không chữ "đi theo HV / ở lại lớp cũ", không "Xếp lịch ›". */
   check('TB-14 · N249: panel Nhận thông tin = khối "GV lớp mới" (môn · tên) TRƯỚC bảng Học viên hai cột; bỏ cột lịch', () => {

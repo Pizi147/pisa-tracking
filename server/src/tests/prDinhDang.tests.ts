@@ -51,6 +51,11 @@ export async function runPrDinhDangTests(t: any) {
     assert(!/[*_]/.test(tron) && tron.startsWith('• Thực trạng kết quả học tập: 2/4 môn đạt'), tron);
     assert(d.dsNoiDung(['Chữ cũ trơn']) === '- Chữ cũ trơn', 'bản chụp cũ chữ trơn vẫn thành một mục');
   });
+  check('PR-C · danh sách số bị danh sách gạch chen giữa giữ số đã ghi (1 → 2)', () => {
+    const ks = c.phanTichChu('1. a\n- x\n2. b');
+    assert(ks.length === 3 && ks[2].so === 2, JSON.stringify(ks));
+    assert(c.chuTron('1. a\n- x\n2. b') === '1. a\n• x\n2. b', c.chuTron('1. a\n- x\n2. b'));
+  });
   check('N188-1 · Tab thụt tầng: 2 dấu cách / tab đầu dòng = 1 tầng, đọc / ghi lại giữ tầng; dữ liệu cũ không đổi', () => {
     for (const s of ['- a\n  - b\n    - **c**\n- d', 'Mục\n  chi tiết *thụt*\n    sâu hơn', '**Nhãn:** x\n  - con'])
       assert(lai(s) === s, `ghi lại lệch: ${JSON.stringify(s)} → ${JSON.stringify(lai(s))}`);

@@ -4,14 +4,23 @@ import { api, ApiError, datKhiHoanTac, datKhiTuXong, invalidate, LAM_MOI_VIEC_CH
 import { Modal } from './Drawer.tsx';
 import { useToast } from './Toast.tsx';
 
+/** PR-C: hộp đang hỏi? — panel chờ trả lời xong mới sang việc tiếp / đóng (hai hộp không chồng nhau). */
+let dangHoi = false;
+const cho = new Set<() => void>();
+export const doiHopTuXong = async () => {
+  await new Promise((r) => setTimeout(r));   // header `x-tu-xong` đã đọc trước khi lệnh lưu trả về; một nhịp cho hộp hiện
+  if (dangHoi) await new Promise<void>((r) => cho.add(r));
+};
+
 /** N295 ㉑ (chủ SP 20/12): vừa xong việc con cuối → việc chính đã tự xong; hỏi một lần. Hoàn thành / Esc / ✕ / nền = giữ xong, Để mở = việc chính mở lại. Nhiều việc một hộp. */
 export function HopTuXong() {
   const [ds, setDs] = useState<ViecTuXong[]>([]);
   const [dang, setDang] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
   const toast = useToast();
-  useEffect(() => datKhiTuXong((moi) => setDs((cu) => [...cu.filter((c) => !moi.some((m) => m.loai === c.loai && m.id === c.id)), ...moi])), []);
+  useEffect(() => datKhiTuXong((moi) => { if (moi.length) dangHoi = true; setDs((cu) => [...cu.filter((c) => !moi.some((m) => m.loai === c.loai && m.id === c.id)), ...moi]); }), []);
   useEffect(() => datKhiHoanTac((nk) => setDs((cu) => cu.filter((c) => !c.nk || !nk.includes(c.nk)))), []);   // Hoàn tác trên thông báo: việc chính về trước, hết câu để hỏi
+  useEffect(() => { dangHoi = ds.length > 0; if (!dangHoi) { cho.forEach((r) => r()); cho.clear(); } }, [ds.length]);
   useEffect(() => { if (ds.length) nut.current?.focus(); }, [ds.length]);   // sau effect giữ focus của Modal (con chạy trước)
   const dong = () => { if (!dang) setDs([]); };
   useEffect(() => {   // một Esc chỉ đóng hộp: để lan tiếp thì thông báo "Hoàn tác" phía sau cũng đóng theo

@@ -10092,6 +10092,8 @@ const { runPrN286Tests } = bocTep('prN286', await import('./prN286.tests.ts'));
 await runPrN286Tests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrN291Tests } = bocTep('prN291', await import('./prN291.tests.ts'));
 await runPrN291Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+const { runPrN295Tests } = bocTep('prN295', await import('./prN295.tests.ts'));
+await runPrN295Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);   // PR-88
 const { runPrN279Tests } = bocTep('prN279', await import('./prN279.tests.ts'));
 await runPrN279Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);   // PR-76 · N279 ②–⑦
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
@@ -10491,6 +10493,12 @@ await runPrN282Tests({ check, assert, conn, P, TODAY, addDays, classId } as any)
 /* PR-79 (N283, N284): việc con ở mọi việc, mọi trạng thái · việc con / việc chính độc lập · cờ khối đổi theo trạng thái · migrate trigger SOS. */
 const { runPrN283Tests } = bocTep('prN283', await import('./prN283.tests.ts'));
 await runPrN283Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-C (N293, N294, N295): một khuôn panel — Mô tả việc chính · BPXL không nội dung vi phạm · Đã rút · lịch họp · mở lại rồi Hoàn tác. */
+const { runPrCTests } = bocTep('prC', await import('./prC.tests.ts'));
+await runPrCTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-F (N289, N295): Lưu và xử lý · ghi nhận + nhắc nhở vào lần xử lý · bỏ ô Ngày / Người · link cũ `yt-xong`. */
+const { runPrFTests } = bocTep('prF', await import('./prF.tests.ts'));
+await runPrFTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

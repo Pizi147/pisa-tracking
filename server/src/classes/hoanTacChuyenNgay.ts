@@ -23,6 +23,7 @@ import { VIEC_THEO_EM, theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
+import { boDongLuot } from './tinLuotChuyen.ts';
 import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
@@ -89,13 +90,15 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'ban_giao_mon', dk: `lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE student_id ${em})`, args: sids, k: 'ca' },
     /* N204 H1: khung một lần chuyển neo ở một lệnh CÙNG LÔ. S3 D1 (L30): việc chính của tuyến Chuyển lớp (khoá = lệnh) sinh / dừng theo lệnh — Hoàn tác trả như trước. Việc chính MỚI bị xoá thì `donViec` dọn HV /
        lịch sử / người theo dõi của nó; lịch sử thêm vào việc chính CŨ (Dừng hẳn) chụp riêng. */
-    ...((viecChinh: string): DongDao[] => [
-      { bang: 'tasks', dk: `id IN (${viecChinh})`, args: [...sids, ...sids], k: 'ca' },
-      { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
-      { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${viecChinh})`, args: [...sids, ...sids], k: 'them' },
+    /* PR-88: + lô hôm nay của lớp nguồn — HV chưa có quyết định thì lô chưa nối tới HV lúc chụp "trước", việc chính SẴN CÓ của HV khác bị coi là mới và Hoàn tác xoá mất. */
+    ...((viecChinh: string, args: unknown[]): DongDao[] => [
+      { bang: 'tasks', dk: `id IN (${viecChinh})`, args, k: 'ca' },
+      { bang: 'task_history', dk: `task_id IN (${viecChinh})`, args, k: 'them' },
+      { bang: 'notifications', dk: `entity_type = 'task' AND entity_id IN (${viecChinh})`, args, k: 'them' },
       /* N178: + việc "Trao đổi với PH · kết luận FT" (khoá = HV) sinh khi chốt Kỳ vọng kèm lần chuyển (`chotCaLop` → `luuKyVong`). */
     ])(`SELECT id FROM tasks WHERE (tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (SELECT l2.id FROM lenh_chuyen_lop l1 JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id
-      AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE l1.student_id ${em})) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`),
+      AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE l1.student_id ${em}
+      UNION SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id ${lop} AND ngay_ra_lenh = ?)) OR (tuyen_loai = 'ket_luan_ft' AND tuyen_khoa ${em})`, [...sids, ...lopIds, demoToday(), ...sids]),
     /* N227 ②: việc Lộ trình mới / Quay lại học còn mở của em được nối dòng "Chuyển sang …" + đổi lớp (`noiChuyenLopTuyenLe`) — Hoàn tác trả mô tả + Liên quan như cũ. */
     { bang: 'tasks', dk: `id IN (SELECT t.id FROM tasks v JOIN task_students ts ON ts.task_id = v.id JOIN tasks t ON t.id = v.id OR t.parent_task_id = v.id
       WHERE ts.student_id ${em} AND v.tuyen_loai IN ('lo_trinh_moi', 'quay_lai') AND v.progress NOT IN ('done', 'stopped'))`, args: sids, k: 'sua' },
@@ -212,7 +215,8 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       FROM classes c WHERE c.id = ? AND c.status = 'finished'`).get(g.luc, g.luc, lopNguon) as { code: string; nguoi: number | null; co: number } | undefined;
     if (dongSau?.co && dongSau.nguoi !== null) throw loi(409, 'Lớp {ma} đã kết thúc sau lần chuyển — Mở lại lớp rồi hoàn tác.', { ma: dongSau.code });
     const lopQuetDong = dongSau?.co ? [lopNguon] : [];
-    return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong, deXuat: muc.find((m) => m.bang === 'yeu_cau_duyet')?.truoc ?? [] };
+    return { g, ghiDanh, lopNguon, lopMoLai, lopQuetDong, deXuat: muc.find((m) => m.bang === 'yeu_cau_duyet')?.truoc ?? [],
+      lucLuu: muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau ?? []).map((l) => l.sua_luc as string).sort().at(-1) };
   });
   return tx(() => {
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
@@ -227,6 +231,7 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       if (x.deXuat.length) dongDeXuatCho(x.deXuat.map((y) => y.doi_tuong_id), p.userId);
       daoLai(conn, x.g, p.userId);
       goTinDeXuat(x.deXuat);
+      if (bang === 'students' && x.lucLuu) boDongLuot({ sid, tu: x.lucLuu });   // N295 ㉕
       /* Lịch sử sửa của TỪNG em thấy lần Hoàn tác. */
       for (const em of dsEm) {
         writeAudit({ actorUserId: p.userId, action: 'student.transfer', entityType: 'student', entityId: em,

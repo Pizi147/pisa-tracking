@@ -23,12 +23,11 @@ import { tenNganCase, type CaseDetail } from '../cases/CasePanel.tsx';
 import { DoiNguoiPhuTrach } from '../cases/DoiNguoiPhuTrach.tsx';
 import { PanelHoiTinhHinh } from '../yThuc/TinhHinh.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
-import { KhoiGiaoViec, OChu, dongLichSuGiao, type KhoiGv, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
-import { useAnhO } from '../../ui/HangAnh.tsx';
-import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
-import { KhoiCasePa, MoCaseTaiCho } from './KhoiCasePa.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
-import { lucVn } from './gioVn.ts';
+import type { KhoiGv, ThaoTacKhoi } from './KhoiGiaoViec.tsx';
+import { KhuonThan } from './KhuonThan.tsx';
+import { chiXemAi } from './KhoiEmBaoPh.tsx';
+import { TuyenViec } from './MucViecCon.tsx';
+import { MoCaseTaiCho } from './KhoiCasePa.tsx';
 import type { ChaSos } from '../yThuc/kieu.ts';
 import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
@@ -37,7 +36,7 @@ import { oThuong } from '../cham/LuoiThuong.tsx';
 import { CaseLo } from './CaseLo.tsx';
 import { PanelXetKyVong } from './PanelXetKyVong.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
-import { KHOA_CHAM_SPEAKING, TRAN_CHU_DAI, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
+import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { laLo, soCuaKhoa } from './lamTaiCho.ts';
@@ -51,14 +50,13 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
-import { BlNhatKy, BocThan, HangHoanThanh, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
-import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
+import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
+import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
-import { dauTuViec } from './dauPanelViec.tsx';
+import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
 import { PanelTheoDoiBc } from './PanelTheoDoiBc.tsx';
-import { BinhLuanViec } from './BinhLuanViec.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
 const PanelSauThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelSauThi));
 const PanelBaoPhTvv = lazyHop(() => import('./PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
@@ -91,8 +89,6 @@ type PropsViec = {
   tuMo?: boolean;
   /** OV-13c: mở một việc khác tại chỗ (Xác nhận PA cùng lúc → "Đề xuất PA khác cho em này…" mở panel Xác nhận PA của em đó). */
   onMo?: (it: WorkItem) => void;
-  /** UI-CV-TVV: tên em của việc kế ("Việc kế: Lý Tuấn Bình"). */
-  tenTiep?: string | null;
   /** M6 6b-3 (V19): view Case ghi lên URL `?panel=case` — Back trình duyệt lùi một view, F5 giữ view (trang Công việc). */
   xemUrl?: boolean;
   /** KHUÔN A (25/11): Chấm Speaking — lớp đang mở (`?lc=`) và báo lớp vừa chọn ("Lớp tiếp ›"). */
@@ -235,7 +231,7 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
   );
 }
 
-function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep, onTaiLai, lopCham, onLopCham }: PropsViec) {
+function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLai, lopCham, onLopCham }: PropsViec) {
   const lop = it.classCode;
   const hv = it.studentId !== null ? it.studentName : null;
   const doi = () => { invalidate('/my-work'); onDaLam(); };
@@ -294,14 +290,14 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
           studentIds={it.con!.map((c) => c.studentId!).filter((x) => x !== null)} onClose={onDong} onDone={doi} />;   // PR-38c: hạn ở khối chỉ xem (`xemCua`)
       }
       /* N238 (chủ SP 17/12): việc đã xong — CÙNG khung "Xử lý · {HV}", gắn cố định lần xử lý của đợt đó (tuyến `vi_pham:{lần}`), không đọc đợt đang mở. */
-      if (it.key.startsWith('yt-xong:')) return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={it.lanXuLy ?? null} vpIds={it.vpIds ?? []} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} />;
+      if (it.key.startsWith('yt-xong:')) return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={it.lanXuLy ?? null} vpIds={it.vpIds ?? []} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
       return <XacNhanXuLyPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     /* N283: link cũ tới việc "Đã thực hiện" (bỏ từ N278 ②) — mở lần xử lý đó, không để khung trống. */
     case 'yt_thuc_hien':
-      return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={soCuaKhoa(it.key)} vpIds={[]} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} />;
+      return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={soCuaKhoa(it.key)} vpIds={[]} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'yt_hoi_tinh_hinh':
       /* TINH-HINH (mockup v20 F2): TVV hỏi tình hình — GVCN ghi kết quả tại chỗ. */
-      return <PanelHoiTinhHinh key={it.key} id={soCuaKhoa(it.key)!} ten={it.studentName} lop={lop} cauHoi={it.reason ?? ''} han={it.due} dau={dauTuViec(it)}
+      return <PanelHoiTinhHinh key={it.key} id={soCuaKhoa(it.key)!} ten={it.studentName} lop={lop} dau={dauTuViec(it)}
         onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'yt_tra_lai':
       /* TL-2 (mockup v22 T4 / T5): Vi phạm / lần xử lý bị trả lại — GV chọn Sửa rồi gửi lại · Giữ nguyên + trả lời · Xoá (cả lần: Thu hồi) tại chỗ. */
@@ -311,17 +307,17 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} tenViec={t('Xác nhận cấp bậc vi phạm HV cũ')} />;
       return <KhaiBacPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'mgmt':
-      return <NganViecVanHanh key={it.key} taskId={soCuaKhoa(it.key)} onClose={onDong} onDone={doi} xemCon={it.xemCon} />;
+      return <NganViecVanHanh key={it.key} taskId={soCuaKhoa(it.key)} onClose={onDong} onDone={doi} onTiep={onTiep} xemCon={it.xemCon} />;
     /* UI-CV-TVV (mockup `tvv.html`): KQ thi thật + Chọn bước tiếp = MỘT panel Sau thi hai bước. */
     case 'buoc_tiep': case 'thi_that':
-      return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} viecThiThat={it.group === 'thi_that'} />;
+      return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} viecThiThat={it.group === 'thi_that'} />;
     case 'bao_ph_yt':
       /* TUYEN-2 (mockup v27 T11a): dòng lớp × nguồn "n em" → panel nhiều em, khay từng em. */
       if (it.con?.length) return <PanelBaoPhNhieu key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
-      return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} />;
+      return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_tvv':
       /* GV-2 (mockup v22 G8b): một việc "Trao đổi với PH · Meeting CX/GĐCN" → panel Trao đổi với PH (+ hai phần Meeting, khối giao việc); dòng gộp nhiều em giữ lưới lớp. */
-      if (it.viecId && !it.con?.length) return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} />;
+      if (it.viecId && !it.con?.length) return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */
@@ -335,19 +331,19 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelNhanTin key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* N152: bước của người khác trong tuyến — người xem được tuyến xem việc chỉ đọc. */
     case 'xem_viec':
-      return <PanelXemViec key={it.key} it={it} onDong={onDong} />;
+      return <PanelXemViec key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
     /* N234 PR-C (mockup v40-b): Admin theo dõi Báo cáo PH — panel đợt ⇄ chi tiết lớp (cùng panel). */
     case 'bc_ph_dot':
-      return <PanelTheoDoiBc key={it.key} it={it} onDong={onDong} />;
+      return <PanelTheoDoiBc key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
     case 'missing_data':
       /* R3-W2 (rà 24/11): mốc PA chưa có lịch — Nhập dự kiến thi = panel Chốt ngày thi của lộ trình · Xếp lịch MTn = panel Lịch MT (hàng chưa xếp có nút Xếp lịch). */
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */
       if ((it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && it.cycleId) {
         if (it.kind === 'thi') {
           return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null}
-            onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} />;
+            onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
         }
-        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} />;
+        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} />;
       }
       return <SuaThongTinMotEm key={it.key} studentId={it.studentId!} studentName={it.studentName} lop={lop} onClose={onDong} onDone={doi} />;
     case 'bo_sung_ho_so':
@@ -430,7 +426,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
         thuong: data.mode === 'ratio' || data.luot.ma === 'thuong:mt0', mt0: data.luot.ma === 'thuong:mt0' || data.luot.ma === 'mt:0',
         tuanThi: data.luot.tuanStart, homNay, han: it.due ?? data.luot.quaHan ?? null, nguongDat: data.thuong?.passThreshold ?? null, mtCu: data.luot.lichSu,
       }) : null}
-      chan={chanViecTiep(onTiep, conBai === 0)}>
+      chan={chanViec({ onDong, onTiep })}>
       {tuCv && <div className="pt-4"><KhoiDauCham it={it as WorkItem} theoDoi={td.o} /></div>}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data ? <div className="pt-3"><Skeleton rows={6} /></div>
@@ -456,17 +452,14 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
   const cha = ban ?? data?.cha ?? null;
-  /* N244: ảnh Mô tả / Kết quả việc chính (`gv_sos`, id = lượt) — việc chính chưa đọc tệp cùng tuyến: hàng ảnh tự tải một lần khi mở (hai ô chung một request). */
-  const anhMoTa = useAnhO({ ownerType: 'gv_sos', ownerId: cha?.attemptId ?? null, khoi: 'mo_ta', tenO: t('Mô tả') });
-  const anhKq = useAnhO({ ownerType: 'gv_sos', ownerId: cha?.attemptId ?? null, khoi: 'ket_qua', tenO: t('Kết quả') });
   /* PTA 09/12 (#2801): mở từ dòng đã tải / Đang theo dõi / link việc con mà lượt không còn việc chính (N134: mọi việc con hệ thống bỏ khi điểm / mức SOS đổi)
      → nói lý do tại chỗ + làm mới Công việc để dòng cũ biến mất. */
   const hetCha = !!data && !data.cha;
   useEffect(() => { if (hetCha) invalidate('/my-work'); }, [hetCha]);
   /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN}, Head, GĐCN hoặc QT làm" (máy chủ `chaSua` chặn; PR-38c: + GĐCN, QT theo N253 ②). */
   const chiXem = !!cha && !cha.coTheSua;
-  const chan = { huy: { nhan: t('Đóng'), onClick: onDong },
-    trai: chiXem ? <span className="text-[13px] text-faint">{t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' })}</span> : undefined, chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined };
+  /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
+  const chan = chanViec({ onDong, onTiep, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
   /* L17 (mockup v35 c1): tiêu đề = chip "SOS n" + "MTn – Tên HV" (tên là link hồ sơ); dòng phụ lớp · tuần thi (bỏ MTn đã lên tiêu đề).
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
@@ -490,35 +483,20 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
     /* PR SOS-chính: người theo dõi việc chính (`viec_theo_doi` loai 'sos'). */
     themTheoDoi: async (_g, ids) => sau(await api.post<ChaSos>(duong('theo-doi'), { userIds: ids })),
     boTheoDoi: async (_g, uid) => sau(await api.del<ChaSos>(duong(`theo-doi/${uid}`))),
+    chuTep: 'gv_sos',
+    suaChu: async (_g, khoi, noiDung, noiDungCu) => {
+      if (khoi === 'mo_ta') return sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: noiDung || null, moTaCu: cha?.moTaTuDong ? null : noiDungCu || null }));
+      const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha!.attemptId}/chu`, { khoi, noiDung, noiDungCu });
+      const c = { ...cha!, ketQua: r.ketQua }; setBan(c); return khoiCuaCha(c);
+    },
   };
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}
       quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
-      <div className="flex flex-col gap-4 pt-4">
-        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} /> : <>
-          {/* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → MỘT dòng trạng thái, Tuyến của lượt vẫn đủ ngay dưới (không hộp chữ thay nội dung). */}
-          {hetCha && <p role="status" className="m-0 text-[14px] font-semibold text-slate-300">{t('Đã dừng · SOS đã đổi')}</p>}
-          {cha && <KhoiGiaoViec g={{ ...khoiCuaCha(cha), conMo: soBuocConMo(data) }} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
-          {cha && (cha.moTa || cha.coTheSua || anhMoTa.coAnh) && <OChu anh={{ o: anhMoTa, coTheGo: () => cha.coTheSua }} nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
-            onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
-          {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}
-          {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} gapSan />}
-          {/* CV-M2b (mockup v30 d9): Kết quả / ghi chú việc chính — bấm là sửa; máy chủ trả phần đổi. */}
-          {cha && (cha.ketQua || cha.coTheSua || anhKq.coAnh) && <OChu xong={cha.trangThai === 'xong'} anh={{ o: anhKq, coTheGo: () => cha.coTheSua }} nhan={t('Kết quả / ghi chú')} chu={cha.ketQua?.noiDung ?? null} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} luc={cha.ketQua?.suaLuc ?? null}
-            placeholder={t('Ghi kết quả, ghi chú')} onTaiLai={reload} onLuu={async (noiDung) => {
-              const r = await api.put<{ ketQua: ChaSos['ketQua'] }>(`/giao-viec/sos/${cha.attemptId}/chu`, { khoi: 'ket_qua', noiDung, noiDungCu: cha.ketQua?.noiDung ?? '' });
-              setBan({ ...cha, ketQua: r.ketQua });
-            }} />}
-          <TuyenViec g={cha ? khoiCuaCha(cha) : null} tuyen={data} anCha anCase />
-          {/* PR SOS-chính (mockup v30 d9, N87): "+ Thêm việc con" dưới Tuyến — việc tay gắn việc chính (`chaLoai` 'sos'). */}
-          {cha && <MucViecCon g={khoiCuaCha(cha)} chaLoai="sos" onDoi={reload} coTuyen uuTien={data?.nguoiIds} />}
-          {cha && <BinhLuanViec loai="sos" id={cha.attemptId} />}
-          {cha && (() => { const ls = dongLichSuGiao(khoiCuaCha(cha), hn).sort((a, b) => b.luc.localeCompare(a.luc)); return (
-            <LichSuGap menu muc so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-              <DsLichSu dong={ls.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-            </LichSuGap>
-          ); })()}
-        </>}
+      <div className="pt-4">
+        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} tenHv={tenHv || undefined} />
+            : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha anCase />} />}
       </div>
     </KhungPanel>
   );
@@ -529,11 +507,12 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: c.phuTrachLuat ? [c.phuTrachLuat] : [], duocGiao: !!c.phuTrachTay, giaoBoi: null, giaoLuc: null,
   han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
   theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
-  hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: null, coTheSuaMoTa: false, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
+  hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
+  coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
   /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
   hoanThanh: c.coTheSua || c.trangThai !== 'mo' ? { xong: c.trangThai !== 'mo', coThe: c.coTheSua } : null, conMo: c.conMo,   // N273 c2: tự xong cũng "Mở lại" được
-  ketQua: c.ketQua ?? null,   // RC09 (PR-36): chân panel biết đã ghi Kết quả → nút chính "Hoàn thành" (khối `anChu` không vẽ ô Kết quả)
+  ketQua: c.ketQua ?? null,
 });
 
 type GvLop = {
@@ -681,36 +660,33 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
     : viec1.a.status === 'pending' ? mucBo1
     : khoiPhucDuoc(viec1.a) ? [{ key: 'khoi-phuc', nhan: t('Khôi phục'), onChon: () => void moLai1(true) }] : [];   // N165: mở từ bước ✕ của Tuyến (Meeting thi gần)
   /* YT-3 (N91): panel MỘT việc con (`phoi_hop_viec:`) — dòng phụ là HV · lớp (không "1 HV cần làm"); hạn đã ở khối Hạn của khung chung. */
-  const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode }),
+  const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode, ngCanh: chipNguon(gv.g) }),
     ghim: mucMot.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMot} /> : undefined } : dauViec({
     /* PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem (`xemCua`) — không lặp chip ở dòng phụ. */
     ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} HV cần báo', { n }) : t('{n} HV cần làm', { n })}`}</>,
   });
+  if (mot) return (
+    <KhungPanel hd="phoi-hop-sos" tieuDe={ten} dau={dau} onDong={onDong} quyChe={data?.rows.some((r) => r.canAct && !r.summary.complete) ? qc : null}
+      chan={chanViec({ onDong, onTiep, xem: viec1?.a.status === 'removed' ? t('Đã bỏ') : gv.g && !gv.g.hoanThanh?.coThe ? chiXemAi(gv.g) : null })}>
+      <div className="pt-4">
+        {gv.g ? <ThanViec gv={gv} tuyen={tuyenCon.data} onDaDoi={onDaLam} tenHv={it.studentName || undefined}
+          rieng={<>
+            {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} deNghi={viec1.a.boThang === false} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
+            {viec1?.a.deNghiBo && viec1.a.status === 'pending' && <TheDeNghiBo a={viec1.a} onXong={daDoi1} />}
+          </>} />
+          : gv.error ? <ErrorState message={gv.error.message} hint={gv.error.hint} status={gv.error.status} onRetry={gv.reload} /> : <Skeleton rows={4} />}
+      </div>
+    </KhungPanel>
+  );
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={ten} dau={dau} onDong={onDong} quyChe={data?.rows.some((r) => r.canAct && !r.summary.complete) ? qc : null}
-      chan={{
-        huy: null,
-        /* YT-b (mockup v19 B1–B2, XM-1 duyệt): panel chỉ còn em cần làm — việc đã làm xem / sửa ở hồ sơ lớp › Phối hợp SOS. */
-        /* T4: dòng dựng từ bước Tuyến không có lớp → không link "/hoc-vien/lop/null". */
-        trai: it.classId == null || error || data?.chiViec ? undefined : <Link className="link text-sm font-semibold max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{tvv ? t('Đã báo · hồ sơ lớp ›') : t('Đã làm · hồ sơ lớp ›')}</Link>,
-        /* GD-4d: hết em cần làm → "Việc tiếp ›" thành nút chính (lưu đã ở từng dòng). */
-        chinh: onTiep ? <button type="button" className={data && !data.rows.some((r) => r.canAct && !r.summary.complete) ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
-      }}>
-      <div className="flex flex-col gap-3 pt-2">
-        {bo && viec1 && <FormBo id={viec1.a.id} tvv={null} deNghi={viec1.a.boThang === false} onDong={() => setBo(false)} onXong={() => { setBo(false); daDoi1(); }} />}
-        {viec1?.a.deNghiBo && viec1.a.status === 'pending' && <TheDeNghiBo a={viec1.a} onXong={daDoi1} />}
-        {/* PTA rà #2618 (mockup d10): "Mô tả việc con" điền sẵn phần việc của vai (bấm là sửa). */}
-        {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onDaLam} tenHv={mot ? it.studentName : undefined} moTaMacDinh={viec1 ? `${viec1.a.name}.` : undefined} />}
+      chan={chanViec({ onDong, onTiep })}>
+      <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
           : !data ? <Skeleton rows={4} />
           /* TUYEN-2 (mockup v27 T5): cột Tuyến (chuỗi chấm + Đang ở) + khay em — chuỗi đi cùng GET Phối hợp lớp (0 request thêm). */
-          : mot ? null
-          : <BangPhoiHop anHan={!!mot} turns={data.rows} chuoi={mot ? null : data.chuoiTuyen ?? null} che={tvv ? { loai: 'tvv' } : { loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
+          : <BangPhoiHop turns={data.rows} chuoi={data.chuoiTuyen ?? null} che={tvv ? { loai: 'tvv' } : { loai: 'gvcn', khoa: it.phoiHop?.khoa ?? '' }} chiEm={it.studentId} lop={it.classCode ?? undefined}
               onChanged={() => { reload(); onDaLam(); }} />}
-        {mot && tuyenCon.data && <TuyenViec g={gv.g} tuyen={tuyenCon.data} anCha />}
-        {mot && gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen />}
-        {/* N251: việc lẻ đủ Bình luận + Nhật ký như mọi panel việc. */}
-        {mot && gv.g && <BlNhatKy g={gv.g} />}
       </div>
     </KhungPanel>
   );

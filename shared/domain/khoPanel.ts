@@ -152,3 +152,21 @@ export function datChuNhap(kho: KhoNhap | null, chu: string): void {
     kho.setItem('pisa-nhap-chu', chu);
   } catch { /* kho hỏng: không có nháp để lọt */ }
 }
+
+/** N294 ①: hỏi "Hoàn thành luôn?" khi rời panel — chỉ khi vừa gõ Kết quả ở lần mở này, chữ đã lưu, và người này hoàn thành được việc còn mở. */
+export const nenHoiHoanThanh = (x: { vuaGo: boolean; coThe: boolean; xong: boolean; daRut?: boolean; thieu?: boolean; ketQua: string | null | undefined }): boolean =>
+  x.vuaGo && x.coThe && !x.xong && !x.daRut && !x.thieu && !!x.ketQua?.trim();
+
+/**
+ * Thứ tự hai hộp (N294 ①, N295 ㉑) — không bao giờ chồng nhau: hỏi việc này → Hoàn thành xong mới tới hộp "Hoàn thành việc chính?" → trả lời rồi mới rời.
+ * Trả false = ở lại panel (bỏ hộp hỏi, hoặc Hoàn thành không được).
+ */
+export async function gacRoiViec(o: { nenHoi: boolean; hoi: () => Promise<'ht' | 'luu' | null>; hoanThanh: () => Promise<boolean>; doiViecChinh: () => Promise<void> }): Promise<boolean> {
+  if (!o.nenHoi) return true;
+  const tra = await o.hoi();
+  if (tra === null) return false;
+  if (tra === 'luu') return true;
+  if (!await o.hoanThanh()) return false;
+  await o.doiViecChinh();
+  return true;
+}

@@ -42,7 +42,6 @@ export const EN_CASE_PA_UI = {
   'Sửa số buổi': 'Edit number of sessions',
   'Sửa tên Case, kỹ năng': 'Edit case name, skill',
   'Theo quy chế': 'Rule-based',
-  'Tiếp: {ten}': 'Next: {ten}',
   'Tên Case cần ít nhất 3 ký tự': 'Case name needs at least 3 characters',
   'Tới PA {ten} ↑': 'Go to plan {ten} ↑',
   'Tự lưu': 'Autosave',

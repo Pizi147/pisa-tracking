@@ -74,15 +74,14 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   };
   const mau = (v: number | null) => (v == null || !data ? '' : v >= data.nguong ? '' : 'kv-duoi');
   const chan = {
-    huy: null,
     trai: loi ? <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span> : undefined,
     phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !guiDuoc.length} onClick={() => void luu()}>
       {busy ? t('Đang lưu…') : soCase ? t('Lưu · tạo {n} Case', { n: soCase }) : t('Lưu · {n} HV', { n: guiDuoc.length })}</button>,
   };
   return (
-    <KhungPanel hd="lo-trinh" tieuDe={`${t('Xét kỳ vọng sau lên FT')} · ${data?.lop.code ?? it.classCode ?? ''}`} onDong={onDong} chan={chan}
-      dau={{ dong2: [t('{n} HV', { n: ds.length }), data?.lopFt.length ? t('lên {lop}', { lop: data.lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
+    <KhungPanel hd="lo-trinh" tieuDe={t('Xét kỳ vọng sau lên FT')} onDong={onDong} chan={chan}
+      dau={{ dong2: [data?.lop.code ?? it.classCode, t('{n} HV', { n: ds.length }), data?.lopFt.length ? t('lên {lop}', { lop: data.lopFt.join(', ') }) : null].filter(Boolean) as string[] }}
       quyChe={{ chu: t('Đạt: MT0 ≥ 4.0 (FOU, BE) / ≥ 4.5 (ELE). Không đạt do Trung tâm → Case + Tutor {n} buổi / kỹ năng trượt; do HV → ghi PA, Tutor 0–{n} buổi (0 = không Case).', { n: tutor }) }}>
       {error ? <div className="pt-4"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
         : !data ? <div className="pt-4"><Skeleton rows={6} /></div> : (

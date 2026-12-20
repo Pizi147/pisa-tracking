@@ -1,15 +1,14 @@
 /** CV-2 (N100, N112, N113 — mockup v30): khung panel việc chung — nút trạng thái, ba khối chữ, Theo dõi gọn. Khoá = chữ Việt trên web. */
 export const EN_CV_2 = {
   /* N273 c8 · N275: hộp hỏi Mở lại (KhoiGiaoViec `HopMoLai`). */
-  'Mở lại việc': 'Reopen task', 'Mở lại việc “{ten}”?': 'Reopen task “{ten}”?', 'Việc về Đang làm': 'Task goes back to In progress', 'được báo': 'will be notified',
-  'Để nguyên': 'Leave as is', '{n} người khác': '{n} others',
+  'Việc về Đang làm': 'Task goes back to In progress', 'được báo': 'will be notified',
+  'Để nguyên': 'Leave as is',
   'Bấm để bỏ hoàn thành': 'Click to mark not done',
   'Trạng thái, phụ trách, hạn, theo dõi': 'Status, owner, due date, followers',
   'Bấm khi xong việc': 'Click when the task is done',
   'còn {n} việc con': '{n} subtask(s) still open',
   'Mô tả việc con': 'Subtask description',
   'Cần làm gì, lưu ý gì': 'What to do, what to note',
-  '+ Thêm mô tả': '+ Add description',
   'Kết quả / ghi chú': 'Result / notes',
   'Ghi kết quả, ghi chú': 'Write the result or notes',
   '✓ Đã lưu {gio}': '✓ Saved {gio}',
@@ -30,7 +29,7 @@ export const EN_CV_2 = {
   'Chờ người phụ trách ghi Kết quả.': 'Waiting for the assignee to write the Result.',
   'Mở danh sách học viên': 'Show student list',
   'Thu gọn danh sách học viên': 'Collapse student list',
-  'Việc này chưa có lịch họp.': 'This task has no meeting yet.',
+  'Không tìm thấy buổi họp.': 'Meeting not found.',
   'Không mở được việc này.': 'Could not open this task.',
   'Người giao · Theo dõi · Lịch sử': 'Assigner · Followers · History',
   'Hoàn thành việc chính không đóng việc con.': 'Completing the main task does not close sub-tasks.',

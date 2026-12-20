@@ -6,7 +6,6 @@ export const EN_N252 = {
   'Người khác vừa sửa — mở HV để xem': 'Someone just edited — open the student to check',
   'Ghi kết quả chung': 'Write shared result',
   'Kết quả chung': 'Shared result',
-  'Ngày gọi · kết quả chung': 'Call date · shared result',
   'Hoàn thành {n} HV': 'Complete {n} students',
   '{a}/{b} HV đã chọn': '{a}/{b} students selected',
   '{n} HV chưa mở lại được — mở HV đó để mở lại.': '{n} students not reopened — open that student to reopen.',

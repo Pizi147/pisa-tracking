@@ -295,12 +295,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   /* GD-4d (PTA Plan rà #1641): một chân panel việc chỉ MỘT nút "Đóng" — chân thường đã có "Đóng" mặc định (`huy`) thì `NutDongPanel` / `NutVaTiep`
      không vẽ thêm; panel đặt "Đóng" sát nút (⑤ D1a) dùng `huy: null`. */
-  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý huy: null', () => {
+  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý: Đóng trái, Thôi phải', () => {
     const khung = doc('web/src/ui/KhungPanel.tsx');
     assert(/DongKhungPanel\.Provider value=\{trongCot \|\| \(chan && !chan\.v3 && huy\) \? null : dong\}/.test(khung), 'KhungPanel phải tắt DongKhungPanel khi chân đã có nút Đóng mặc định');
     assert(/useContext\(DongKhungPanel\)/.test(doc('web/src/ui/KhuonViec.tsx')), 'NutDongPanel phải đọc DongKhungPanel');
-    /* Vi phạm bộ B (mockup v35 v2): chân chỉ có ở chế độ Xử lý — "Thôi" (ra khỏi chế độ) thay chỗ Đóng, KhungPanel tắt Đóng của NutVaTiep; đóng panel bằng ✕. */
-    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Thôi'\), onClick: thoiXl/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: chân chế độ Xử lý huy = Thôi (không Đóng thứ hai)');
+    /* PR-C (N293): "Đóng" luôn ở trái như mọi panel việc; "Thôi" (ra khỏi chế độ Xử lý) sang nhóm nút phải. */
+    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Đóng'\), onClick: onDong[\s\S]{0,400}onClick=\{thoiXl\}>\{t\('Thôi'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: chân chế độ Xử lý có Đóng trái + Thôi phải');
   });
 
   check('NEN (9) · E1: không còn Drawer; E3: Esc/mũi tên ở đầu trang, "Không tìm thấy học viên", "Bỏ qua tới nội dung"', () => {
@@ -597,7 +597,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
       assert(/<MuiChev /.test(doc(f)) && !/['"`{][▸▾]/.test(doc(f)) && !/[▸▾]\}/.test(doc(f)) && !/\?\s*['"][▸▾]/.test(doc(f)), `${f}: mũi mở dùng MuiChev`);
     }
     const st = doc('web/src/modules/congViec/PanelSauThi.tsx'), th = doc('web/src/modules/yThuc/TinhHinh.tsx');
-    assert(/luuRoiTiep\(chot, onTiep\)/.test(st) && /luuRoiTiep\(luu, onTiep\)/.test(st) && /luuRoiTiep\(gui, onTiep\)/.test(th), 'chân panel việc (lời 36): "{việc} · việc tiếp ›" ở Sau thi · Chốt ngày thi · Trả lời tình hình');
+    assert(/luuRoiTiep\(chot, onTiep\)/.test(st) && /luuRoiTiep\(luu, onTiep\)/.test(st) && /chanViec\(\{ onDong, onTiep/.test(th), 'chân panel việc (lời 36): "{việc} · việc tiếp ›" ở Sau thi · Chốt ngày thi; Tình hình dùng chân chung (PR-C)');
   });
 
   check('BADGE-QUA-HAN · hạn đã qua = MỘT badge đỏ chung (`BadgeHan`); không chữ đỏ / chip tự dựng cạnh "quá hạn n ngày" (chủ SP 15/11)', () => {
@@ -644,18 +644,18 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
     assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
     assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
-    assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /\{hetCha && <p [^>]*>\{t\('Đã dừng · SOS đã đổi'\)\}/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
+    assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /xem: hetCha \? t\('Đã dừng · SOS đã đổi'\)/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
     const sc =doc('server/src/yThuc/sosCha.ts');
     assert(/a\.attempt_no AS mt_so/.test(sc) && /AS sos_muc/.test(sc) && /AS tuan_thi/.test(sc) && /attemptNo: r\.mt_so/.test(sc), 'chaCuaLuot trả số MT · cấp SOS · tuần (cùng câu)');
   });
   check('L05 (chủ SP 07/12, mockup v35 c4) · ⋯ cùng mục ở mọi việc: "Sửa nội dung" (mở ô Mô tả; chủ SP 09/12: không ô Tên việc) · "Lịch sử" mở Nhật ký · Xoá luôn cuối', () => {
     const kg = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/baoMucDau\('sua-nd', \{ key: 'sua-nd', nhan: t\('Sửa nội dung'\)/.test(kg) && !/baoMucDau\('mo-ta'/.test(kg), 'khối giao việc: "Thêm mô tả" gộp vào "Sửa nội dung"');
-    assert(!/OTenViec|\/ten`|coTheSuaTen/.test(kg) && /nhan: t\('Sửa nội dung'\), onChon: \(\) => setThemMoTa\(true\) \}/.test(kg), 'chủ SP 09/12: không ô Tên việc trong panel — "Sửa nội dung" chỉ mở ô Mô tả');
+    assert(/baoMucDau\('sua-nd', \{ key: 'sua-nd', nhan: tay \? t\('Thêm mô tả'\) : t\('Sửa nội dung'\)/.test(kg) && !/baoMucDau\('mo-ta'/.test(kg), 'khối giao việc: "Thêm mô tả" gộp vào "Sửa nội dung"');
+    assert(!/OTenViec|\/ten`|coTheSuaTen/.test(kg) && /t\('Sửa nội dung'\), onChon: \(\) => setThemMoTa\(true\) \}/.test(kg), 'chủ SP 09/12: không ô Tên việc trong panel — "Sửa nội dung" chỉ mở ô Mô tả');
     const ls = doc('web/src/ui/LichSuThayDoi.tsx');
     assert(/baoMucDau!\('lich-su', \{ key: 'lich-su', nhan: t\('Lịch sử'\)/.test(ls) && /el\.open = true; el\.scrollIntoView/.test(ls), 'LichSuGap menu: ⋯ "Lịch sử" mở + cuộn tới');
     assert(/\[\.\.\.mucGoc, \.\.\.mucThem\]\.sort\(\(a, b\) => Number\(!!a\.nguyHiem\) - Number\(!!b\.nguyHiem\)\)/.test(doc('web/src/ui/MenuDong.tsx')), 'mục thân panel chen trước mục nguy hiểm (Xoá cuối)');
-    const thieu = ['congViec/KhungViecChung', 'congViec/PanelViec', 'congViec/PanelMeeting', 'congViec/PanelTraLai', 'congViec/PanelNhanTin', 'worklist/MgmtTasksPage', 'yThuc/XacNhanXuLyPanel']
+    const thieu = ['congViec/KhungViecChung' /* PR-C: mọi panel việc qua ThanViec — `kiem-khuon-panel.mjs` soi */, 'congViec/theoDoiViec', 'worklist/MgmtTasksPage']
       .filter((f) => !/<LichSuGap menu /.test(doc(`web/src/modules/${f}.tsx`)));
     assert(!thieu.length, `Nhật ký panel việc chưa vào ⋯: ${thieu.join(', ')}`);
     assert(/nhan: t\('Sửa nội dung'\), onChon: \(\) => setEditing\(true\)/.test(doc('web/src/modules/worklist/MgmtTasksPage.tsx')), 'việc giao tay: cùng chữ "Sửa nội dung"');

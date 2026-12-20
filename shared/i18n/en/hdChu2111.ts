@@ -13,7 +13,7 @@ export const EN_HD_CHU_2111 = {
   'Chuyển lớp, xoá MT đã có điểm': 'Transfer a class, delete a MT with scores',
   'Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của HV ở Kế hoạch Test.': 'The tabs are view only (no Conduct or Case); move the student’s MT in Test plan.',
   'Xếp lịch họp và việc được giao cho bạn.': 'Schedule meeting and tasks assigned to you.',
-  'Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).': 'When the core teacher confirms a CX/Branch Director meeting: <b>Parent call</b> › <b>Schedule meeting</b>, click <b>Done</b> (add the date and time if you like).',
+  'Khi GVCN xác nhận Meeting CX/GĐCN: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b>.': 'When the core teacher confirms a CX/Branch Director meeting: <b>Parent call</b> › <b>Schedule meeting</b>, click <b>Done</b>.',
   'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.': 'MT schedules are set in Test plan, not in this list.',
   'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.': 'Delete / Restore an MT attempt or skill: allowed while it has no scores; not once it has scores.',
   'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',

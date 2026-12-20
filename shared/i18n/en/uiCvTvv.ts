@@ -40,8 +40,6 @@ export const EN_UI_CV_TVV = {
   'Thao tác phụ': 'More actions',
   'Bỏ qua việc này': 'Skip this task',
   'Thiếu: {x}': 'Missing: {x}',
-  'Việc kế: {ten}': 'Next: {ten}',
-  'Việc đã xong · lịch sử giữ khi thu hồi': 'Task done · history kept if withdrawn',
   'chờ Head duyệt.': 'waiting for Head approval.',
   'hạn 23:59 {ngay}': 'due 23:59 {ngay}',
   'không hạn': 'no due date',

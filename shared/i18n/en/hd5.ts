@@ -61,7 +61,7 @@ export const EN_HD5 = {
   'Cùng lúc: BPXL xếp lịch họp, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.': 'At the same time: the scheduler books the meeting, the branch director / CX records the result, the consultant talks to the parents.',
   'HV chưa có TVV: Head chi nhánh báo.': 'Student without a consultant: the branch Head calls.',
   'HV lên SOS sau lượt Mock: việc sinh ngay, cùng lúc với việc của người khác.': 'A student reaches SOS after a Mock: the task appears at once, alongside the others\' tasks.',
-  'Khi HV lên SOS: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b> (ghi ngày giờ họp nếu muốn).': 'When a student reaches SOS: <b>SOS coordination</b> › <b>Schedule meeting</b>, click <b>Done</b> (add the meeting time if you like).',
+  'Khi HV lên SOS: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b>.': 'When a student reaches SOS: <b>SOS coordination</b> › <b>Schedule meeting</b>, click <b>Done</b>.',
   'Phối hợp SOS (trao đổi ngắn, meeting với HV)': 'SOS coordination (short talk, meeting with the student)',
   'Theo cấu hình Case & SOS, tính từ ngày HV lên SOS.': 'Per the Case & SOS settings, counted from the day the student reaches SOS.',
   'Thêm việc, đánh dấu đã làm': 'Add tasks, mark as done',

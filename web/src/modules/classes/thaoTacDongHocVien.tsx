@@ -93,6 +93,7 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
     viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
     nhap?: { classId: number; luot: string | null };
     cycleId?: number;
+    /** PR-F: "Lưu và xử lý" — vi phạm vừa ghi, tích sẵn ở form Xử lý. */ tick?: number[];
     /** Tình hình học tập: GV / QL báo TVV (`bao`) · TVV hỏi GVCN (`hoi`). */ th?: { hoi: boolean; tvv: string | null };
   } | null>(null);
   /* HVL-TINH-HINH: hộp Tình hình neo nút ⋯ vừa bấm (MenuDong trả focus về nút trước khi gọi `onChon`); 375 hộp là tấm dưới. */
@@ -159,9 +160,10 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
       <QuickReport open={mo?.viec === 'case'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       <RecordViolationPanel open={mo?.viec === 'vi-pham'} onClose={() => setMo(null)}
-        studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} classId={lopYThuc} onDone={lopYThuc ? () => setMo(null) : xong} />
+        studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} classId={lopYThuc} onDone={lopYThuc ? undefined : onDone}
+        onXuLy={({ studentId, ids }) => setMo({ viec: 'xu-ly-y-thuc', id: studentId, ten: mo?.ten ?? '', tick: ids })} />
       {/* OV-12e (mockup v3 §8): ⋯ → Xác nhận xử lý mở panel ngay trên trang; ✕ / Esc về đúng dòng. */}
-      {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
+      {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} tickThem={mo.tick} vuaGhi={!!mo.tick} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
       <ChuyenLopPanel open={mo?.viec === 'chuyen-lop' || mo?.viec === 'de-xuat-chuyen-lop'} cheDo={mo?.viec === 'de-xuat-chuyen-lop' ? 'de-xuat' : 'lenh'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       {mo?.viec === 'nhap-diem' && mo.nhap && (

@@ -1,30 +1,30 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ChipBacNho } from '../yThuc/DongYt31.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
-import { ChuLuu, NutDongPanel, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
+import { ChuLuu, dauViec, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, tenMonNgan } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { XuLyView } from '../yThuc/kieu.ts';
-import { DongViPham } from '../yThuc/DongViPham.tsx';
+import { DongViPham, DsViPham } from '../yThuc/DongViPham.tsx';
 import { TepTuViPham } from '../yThuc/TepTuViPham.tsx';
 import { lucVn } from './gioVn.ts';
-import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from './KhoiGiaoViec.tsx';
-import { HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
+import { useGiaoViec } from './KhoiGiaoViec.tsx';
+import { KhuonThan } from './KhuonThan.tsx';
+import { ThanViec, chanViec } from './KhungViecChung.tsx';
+import { chiXemAi } from './KhoiEmBaoPh.tsx';
+import { DsViPhamBaoPh, HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
 import { xoaViPham } from '../yThuc/DeleteViolationConfirm.tsx';
-import { MucViecCon, TuyenViec } from './MucViecCon.tsx';
-
-import { BinhLuanViec } from './BinhLuanViec.tsx';
+import { TuyenViec } from './MucViecCon.tsx';
 import type { ViPhamV4 } from '../yThuc/kieu.ts';
 import { banNen, banVp, boNhapDaGui, duongGuiSua, xungDotCua, type BanMoiVp, type SuaVp } from './traLaiNhap.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -77,16 +77,11 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   /* N244: ảnh Ghi chú GVCN — lần xử lý đã có (ô chỉ hiện khi lần đã thực hiện): ảnh tải ngay vào lần, chữ lưu khi Gửi lại. */
   const anhGhiChu = useAnhO({ ownerType: 'discipline_measure', ownerId: lan?.status === 'done' ? lan.id : null, khoi: 'noi_dung', tenO: t('Ghi chú GVCN') });
 
-  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại · {nhan}', { nhan: d.nhanXuLy ?? '' }) : t('Vi phạm bị trả lại');
+  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Vi phạm bị trả lại');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
-    ngCanh: caLan ? null : d?.lanXuLy ? bacDu(d.lanXuLy.nhan) : null });
+    ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
-  /* CV-6 (mockup v30 d8): "Vi phạm bị trả lại · {HV}" (tên là link hồ sơ), dòng phụ lớp (+ bậc lần xử lý). */
-  if (d) {
-    Object.assign(dau, { tieu: <>{tieuDe} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.tenEm}</Link></> });
-    dau.dong2 = dau.dong2.slice(1);
-  }
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
@@ -206,128 +201,121 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
     : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 3 ngày')
     : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Áp ngay → "Đã thu hồi" · giữ dòng + lịch sử · Hoàn tác 60 giây');
   const chan = lamDuoc ? {
-    huy: null, daSua: daGo, conThieu: lf.conThieu(loiO),
+    ...chanViec({ onDong, onTiep, luong: <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${c === 'xoa' ? 'btn-danger' : 'btn-primary'}`} disabled={tt === 'dang' || duong === 'cho'} onClick={() => void gui()}>
+      {tt === 'loi' ? t('Thử lại') : nutChinh}</button> }),
+    huy: { nhan: t('Đóng'), onClick: onDong, disabled: tt === 'dang' }, daSua: daGo, conThieu: lf.conThieu(loiO),
     trai: duong === 'cho' ? <span className="text-dim">{loiLanTai ? t('Chưa tải được lần xử lý — bấm Thử lại') : t('Đang tải lần xử lý…')}</span>
       : tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : tt === 'dang' ? <ChuLuu tt="dang" /> : daGo ? <ChuLuu tt="nhap" /> : null,
-    phu: <NutDongPanel busy={tt === 'dang'} />,
-    chinh: <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${c === 'xoa' ? 'btn-danger' : 'btn-primary'}`} disabled={tt === 'dang' || duong === 'cho'} onClick={() => void gui()}>
-      {tt === 'loi' ? t('Thử lại') : nutChinh}</button>,
-  } : {
-    /* N251: xong / rút → trạng thái MỘT chỗ (khối ngay dưới lời trả), chân không lặp. */
-    huy: null, trai: mo ? <span className="text-slate-400">{t('Bạn chỉ xem')}</span> : undefined, phu: null,
-    chinh: onTiep ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
-      : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>,
-  };
-  const lichSu = dongLichSuGiao(gv.g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
+  } : chanViec({ onDong, onTiep, xem: mo ? chiXemAi(gv.g) : null });   // N251: xong / rút → trạng thái MỘT chỗ (khối ngay dưới lời trả), chân không lặp
   /* N205 A04: bản người khác vừa lưu, ngay dưới ô sửa — chữ của bạn giữ nguyên, Gửi lại lần nữa = ghi bản của bạn. */
   const baoXungDot = (vid: number) => xungDot[vid] && (
     <p role="alert" className="m-0 break-words text-[13px] text-bad">{t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Gửi lại để ghi bản của bạn', { ten: xungDot[vid].ten })}</p>
   );
   const dangLuu = tt === 'dang';
 
+  /* CV-6 (mockup v30 d8): phần riêng — lời TVV trả (nhãn "{TVV} trả lại · {lúc}" + khung chữ) · kết quả · form Cách xử lý. */
+  const rieng = (
+    <>
+      <div className="grid gap-1.5">
+        <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}
+          {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
+        <span className="whitespace-pre-line break-words rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
+      </div>
+      {/* N251: xong / rút vẫn thấy vi phạm nào bị trả lại — chỉ đọc (khối giao việc đã mang). */}
+      {!mo && !!gv.g?.viPham?.length && <DsViPhamBaoPh viPham={gv.g.viPham} mo={[]} coTheTraLai={false} hn={hn} onTraLai={async () => {}} />}
+      {!mo && (
+        <div role="status" className="grid gap-1 rounded-lg border border-ok-line bg-ok-bg px-3.5 py-2.5 text-sm">
+          <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>
+          {(d.xongBoi || d.xongLuc) && <span className="text-dim">{[d.xongBoi, d.xongLuc && lucVn(d.xongLuc)].filter(Boolean).join(' · ')}</span>}
+          {d.traLoi && <span className="whitespace-pre-line break-words">«{d.traLoi}»</span>}
+          {/* N251: việc xong vẫn Hoàn tác được trong quyền (máy chủ `hoanTacDuoc`: người vừa làm, trong hạn Hoàn tác). */}
+          {d.trangThai === 'xong' && d.hoanTacDuoc && <span><button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
+            onClick={() => void hoanTacTraLai(id).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')))}>{t('Hoàn tác')}</button></span>}
+        </div>
+      )}
+      {lamDuoc && (
+        /* N205 A02: đang lưu → khoá MỌI ô (input, nút Môn, lịch, ô tích, nút đoạn; ô soạn chữ readOnly riêng) — không gõ được bản mới để rồi bị xoá. */
+        <fieldset disabled={dangLuu} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          <Truong nhan={t('Cách xử lý')} as="div">
+            {/* CV-6 (mockup v30 d8): một nút đoạn như "Bậc xử lý" (d7). */}
+            <div><BoLocDoan v8 ariaLabel={t('Cách xử lý')} value={c} muc={dsCach.map(([k, chu]) => ({ key: k, nhan: chu }))} onChange={(k) => { setCach(k); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
+          </Truong>
+          {c === 'sua' && vp && (
+            <>
+              <KhoiSuaVp vid={vp.id} gt={{ ngay: vNgay, mon: vMon, ten: vTen, moTa: vMoTa }} ct={ct} hn={hn} loi={lf.loiCua(loiO, 'ten')} oTen={lf.o(loiO, 'ten')} khoa={dangLuu}
+                onDoi={(x) => { if (banMot === null) setBanMot(banVp(vp)); if (x.ngay !== undefined) setNgay(x.ngay); if (x.mon !== undefined) setMon(x.mon); if (x.ten !== undefined) setTen(x.ten); if (x.moTa !== undefined) setMoTa(x.moTa); }} />
+              {baoXungDot(vp.id)}
+              <LichSuViPham id={vp.id} hn={hn} />
+            </>
+          )}
+          {/* N187 (N159 ②, chủ SP 10/12): cả lần sửa TẠI CHỖ — khối vi phạm như panel Xử lý (ô tích vào / ra, vi phạm chưa xử lý của em tích thêm được),
+              Sửa từng vi phạm mở ngay dưới dòng; tệp từ vi phạm; ghi chú GVCN (lần đã thực hiện). Không đổi trang. */}
+          {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
+            <>
+              <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
+                <DsViPham id={lf.oId('vi-pham-lan')}>
+                  {dsVpLan.map((v) => {
+                    const s = suaVp[v.id];
+                    const trong = vChon.includes(v.id);
+                    const goc: SuaVp & { mon: string[] } = { ngay: s?.ngay ?? v.occurredOn, mon: s?.mon ?? v.skills ?? (v.skill ? [v.skill] : []), ten: s?.ten ?? v.ten, moTa: s?.moTa ?? v.moTa };
+                    const ctV = v.classCode?.split(' ')[1] ?? null;
+                    const moSua = moVp === v.id || (!!s && !!loiTenVp(s));
+                    const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
+                    return (
+                        <DongViPham key={v.id} v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
+                          truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang'}
+                            onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
+                          nguoi={v.reportedByName} tienTo={dich(v.categoryLabel)}
+                          nhan={!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}
+                          nut={lan.canManage && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
+                            onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button>}
+                          duoi={s ? t('Đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t('Đã lưu') : undefined}>
+                        {moSua && <div className="flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
+                          <KhoiSuaVp vid={v.id} gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />
+                        </div>}
+                        {baoXungDot(v.id)}
+                        </DongViPham>
+                    );
+                  })}
+                </DsViPham>
+              </Truong>
+              <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
+              {lan.status === 'done' && (
+                <Truong nhan={t('Ghi chú GVCN')} loi={lf.loiCua(loiO, 'ghi-chu')}>
+                  <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: máy ghi bậc · vi phạm')} onChange={setGhiChu}
+                    anh={{ o: anhGhiChu, coTheGo: () => true }} />
+                </Truong>
+              )}
+            </>
+          ))}
+          {(c === 'giu' || c === 'xoa') && vp && (
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
+              <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>
+              <span className="min-w-0 break-words">{[ngayHan(vp.occurredOn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
+              {c === 'xoa' && d.lanXuLy && <>
+                <span className="text-[13px] text-dim">{t('Còn')}</span>
+                <span className="min-w-0">{t('{n} vi phạm trong {lan}', { n: d.lanXuLy.soViPham - 1, lan: bacDu(d.lanXuLy.nhan) })}</span>
+              </>}
+            </div>
+          )}
+          {c === 'giu' && (
+            <Truong nhan={t('Trả lời TVV')} batBuoc loi={lf.loiCua(loiO, 'tra-loi')}>
+              <textarea className="field w-full" name="tra-loi" {...lf.o(loiO, 'tra-loi')} rows={3} maxLength={500} autoComplete="off" value={traLoi} placeholder={t('Vì sao giữ nguyên — TVV dùng để báo PH')} onChange={(e) => setTraLoi(e.target.value)} />
+            </Truong>
+          )}
+          {c === 'thu_hoi' && (
+            <Truong nhan={t('Lý do thu hồi')} batBuoc loi={lf.loiCua(loiO, 'ly-do')}>
+              <textarea className="field w-full" name="ly-do-thu-hoi" {...lf.o(loiO, 'ly-do')} rows={3} maxLength={500} autoComplete="off" value={lyDoTh} onChange={(e) => setLyDoTh(e.target.value)} />
+            </Truong>
+          )}
+        </fieldset>
+      )}
+    </>
+  );
+
   return (
     <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan} quyChe={quyChe ? { chu: quyChe } : null}>
-      <div className="flex flex-col gap-4 pt-4">
-        {gv.g && <KhoiGiaoViec g={gv.g} mo={mo} dat={gv.dat} reload={gv.reload} anDoi onDaDoi={() => { reload(); onDaLam(); }} />}
-        {/* CV-6 (mockup v30 d8): lời TVV trả ngay dưới khối việc — nhãn "{TVV} trả lại · {lúc}" + khung chữ; khối Tuyến xuống cuối (trước Việc con · Nhật ký). */}
-        <div className="grid gap-1.5">
-          <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}
-            {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
-          <span className="whitespace-pre-line break-words rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
-        </div>
-        {!mo && (
-          <div role="status" className="grid gap-1 rounded-lg border border-ok-line bg-ok-bg px-3.5 py-2.5 text-sm">
-            <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>
-            {(d.xongBoi || d.xongLuc) && <span className="text-dim">{[d.xongBoi, d.xongLuc && lucVn(d.xongLuc)].filter(Boolean).join(' · ')}</span>}
-            {d.traLoi && <span className="whitespace-pre-line break-words">«{d.traLoi}»</span>}
-            {/* N251: việc xong vẫn Hoàn tác được trong quyền (máy chủ `hoanTacDuoc`: người vừa làm, trong hạn Hoàn tác). */}
-            {d.trangThai === 'xong' && d.hoanTacDuoc && <span><button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
-              onClick={() => void hoanTacTraLai(id).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')))}>{t('Hoàn tác')}</button></span>}
-          </div>
-        )}
-        {lamDuoc && (
-          /* N205 A02: đang lưu → khoá MỌI ô (input, nút Môn, lịch, ô tích, nút đoạn; ô soạn chữ readOnly riêng) — không gõ được bản mới để rồi bị xoá. */
-          <fieldset disabled={dangLuu} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-            <Truong nhan={t('Cách xử lý')} as="div">
-              {/* CV-6 (mockup v30 d8): một nút đoạn như "Bậc xử lý" (d7). */}
-              <div><BoLocDoan v8 ariaLabel={t('Cách xử lý')} value={c} muc={dsCach.map(([k, chu]) => ({ key: k, nhan: chu }))} onChange={(k) => { setCach(k); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
-            </Truong>
-            {c === 'sua' && vp && (
-              <>
-                <KhoiSuaVp vid={vp.id} gt={{ ngay: vNgay, mon: vMon, ten: vTen, moTa: vMoTa }} ct={ct} hn={hn} loi={lf.loiCua(loiO, 'ten')} oTen={lf.o(loiO, 'ten')} khoa={dangLuu}
-                  onDoi={(x) => { if (banMot === null) setBanMot(banVp(vp)); if (x.ngay !== undefined) setNgay(x.ngay); if (x.mon !== undefined) setMon(x.mon); if (x.ten !== undefined) setTen(x.ten); if (x.moTa !== undefined) setMoTa(x.moTa); }} />
-                {baoXungDot(vp.id)}
-                <LichSuViPham id={vp.id} hn={hn} />
-              </>
-            )}
-            {/* N187 (N159 ②, chủ SP 10/12): cả lần sửa TẠI CHỖ — khối vi phạm như panel Xử lý (ô tích vào / ra, vi phạm chưa xử lý của em tích thêm được),
-                Sửa từng vi phạm mở ngay dưới dòng; tệp từ vi phạm; ghi chú GVCN (lần đã thực hiện). Không đổi trang. */}
-            {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
-              <>
-                <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
-                  <ul id={lf.oId('vi-pham-lan')} className="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style={{ borderColor: 'var(--line)' }}>
-                    {dsVpLan.map((v) => {
-                      const s = suaVp[v.id];
-                      const trong = vChon.includes(v.id);
-                      const goc: SuaVp & { mon: string[] } = { ngay: s?.ngay ?? v.occurredOn, mon: s?.mon ?? v.skills ?? (v.skill ? [v.skill] : []), ten: s?.ten ?? v.ten, moTa: s?.moTa ?? v.moTa };
-                      const ctV = v.classCode?.split(' ')[1] ?? null;
-                      const moSua = moVp === v.id || (!!s && !!loiTenVp(s));
-                      const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
-                      return (
-                        <li key={v.id} className="px-3 py-2 text-sm text-slate-200">
-                          <DongViPham v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
-                            truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={trong} disabled={tt === 'dang'}
-                              onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
-                            phu={lan.canManage ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
-                              onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button> : undefined}
-                            duoi={<>{dich(v.categoryLabel)}{lan.viPham.some((x) => x.id === v.id) ? '' : t(' · chưa xử lý')}{s ? t(' · đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t(' · đã lưu') : ''}</>} />
-                          {moSua && <div className="mt-2 flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
-                            <KhoiSuaVp vid={v.id} gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />
-                          </div>}
-                          {baoXungDot(v.id)}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </Truong>
-                <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
-                {lan.status === 'done' && (
-                  <Truong nhan={t('Ghi chú GVCN')} loi={lf.loiCua(loiO, 'ghi-chu')}>
-                    <OSoan thap toiDa={TRAN_CHU_DAI} id={lf.oId('ghi-chu')} invalid={!!lf.loiCua(loiO, 'ghi-chu')} onBlur={lf.roi('ghi-chu')} ariaLabel={t('Ghi chú GVCN')} readOnly={dangLuu} value={vGhiChu} placeholder={t('Để trống: máy ghi bậc · vi phạm')} onChange={setGhiChu}
-                      anh={{ o: anhGhiChu, coTheGo: () => true }} />
-                  </Truong>
-                )}
-              </>
-            ))}
-            {(c === 'giu' || c === 'xoa') && vp && (
-              <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
-                <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>
-                <span className="min-w-0 break-words">{[ngayHan(vp.occurredOn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
-                {c === 'xoa' && d.lanXuLy && <>
-                  <span className="text-[13px] text-dim">{t('Còn')}</span>
-                  <span className="min-w-0">{t('{n} vi phạm trong {lan}', { n: d.lanXuLy.soViPham - 1, lan: bacDu(d.lanXuLy.nhan) })}</span>
-                </>}
-              </div>
-            )}
-            {c === 'giu' && (
-              <Truong nhan={t('Trả lời TVV')} batBuoc loi={lf.loiCua(loiO, 'tra-loi')}>
-                <textarea className="field w-full" name="tra-loi" {...lf.o(loiO, 'tra-loi')} rows={3} maxLength={500} autoComplete="off" value={traLoi} placeholder={t('Vì sao giữ nguyên — TVV dùng để báo PH')} onChange={(e) => setTraLoi(e.target.value)} />
-              </Truong>
-            )}
-            {c === 'thu_hoi' && (
-              <Truong nhan={t('Lý do thu hồi')} batBuoc loi={lf.loiCua(loiO, 'ly-do')}>
-                <textarea className="field w-full" name="ly-do-thu-hoi" {...lf.o(loiO, 'ly-do')} rows={3} maxLength={500} autoComplete="off" value={lyDoTh} onChange={(e) => setLyDoTh(e.target.value)} />
-              </Truong>
-            )}
-          </fieldset>
-        )}
-        <TuyenViec g={gv.g} tuyen={d.tuyen} />
-        {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!d.tuyen} />}
-        <BinhLuanViec loai="tra_lai" id={gv.g?.id} />
-        <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-          <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-        </LichSuGap>
-      </div>
+      <div className="pt-4">{gv.g ? <ThanViec gv={gv} mo={mo} anDoi tuyen={d.tuyen} onDaDoi={() => { reload(); onDaLam(); }} rieng={rieng} /> : <KhuonThan rieng={rieng} tuyen={<TuyenViec g={null} tuyen={d.tuyen} />} />}</div>
     </KhungPanel>
   );
 }

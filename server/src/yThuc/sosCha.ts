@@ -368,6 +368,10 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
   const boXong = lai && body.nhanh !== true;
   /* N273 c2: việc tự xong (hết việc con / lượt mới thay) cũng Mở lại được — mở đến lần đổi việc con kế tiếp (trigger). */
   if (lai ? c.trangThai === 'mo' : c.trangThai !== 'mo') throw conflict(lai ? 'Việc chính chưa Hoàn thành — không có gì để hoàn tác.' : 'Việc chính đã Hoàn thành.');
+  /* N295 ⑲: Hoàn tác "Mở lại" — lần mở lại vừa dời hạn (dòng hạn ngay sau dòng mở) thì trả hạn cũ. */
+  const [lanHan, lanMo] = !lai && body.nhanh === true
+    ? db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id DESC LIMIT 2`).all(attemptId) as any[] : [];
+  const hanVe: string | null = lanHan?.truong === 'han' && lanMo?.truong === 'mo_lai' && lanHan.moi === c.hanChon ? lanHan.cu : null;
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, xong_luc, xong_boi) VALUES (?1, ?2, ?3) ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = ?2, xong_boi = ?3, ly_do = NULL`)
       .run(attemptId, lai ? null : nowIso(), lai ? null : p.userId);
@@ -387,6 +391,10 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
       const moi = addDays(demoToday(), 3);
       db().prepare('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?').run(moi, attemptId);
       ghiLanSos(attemptId, 'han', c.han, moi, p.userId);
+    }
+    if (hanVe) {
+      db().prepare('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?').run(hanVe === c.hanMacDinh ? null : hanVe, attemptId);
+      ghiLanSos(attemptId, 'han', c.han, hanVe, p.userId);
     }
     if (boXong) baoSuaCha(c, p, 'mở lại');
     /* N273 c3: Hoàn thành → tin Xong · Hoàn tác trên toast → gỡ tin Xong chưa đọc · Hoàn tác "Mở lại" (`nhanh` khi Hoàn thành) → rút "mở lại" khỏi chuông, không tin Xong mới. */

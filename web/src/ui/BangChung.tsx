@@ -187,7 +187,7 @@ export function BangChung({ ownerType, ownerId, canEdit, tieuDe = t('Bằng ch�
     onChange={(e) => pick(e.target.files)} />;
   /* Kiểu chip: một hàng chip (📎 tệp · 🔗 link) — ✕ gỡ ngay, Hoàn tác ở toast (Thùng rác); tải đang chờ / lỗi cũng là chip (Thử lại · Bỏ). Trống → chỉ ô chọn ẩn. */
   if (kieu === 'chip') return (
-    <div className="bc" data-keo={isDragging || undefined} data-bang-chung={`${ownerType}:${ownerId}`} onPaste={onPaste} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+    <div className="bc" hidden={!rows.length && !uploads.length && !rowError && !error} data-keo={isDragging || undefined} data-bang-chung={`${ownerType}:${ownerId}`} onPaste={onPaste} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {canEdit && oChon}
       {(rows.length > 0 || uploads.length > 0) && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={t('Tệp và liên kết')}>
         {rows.map((r) => (

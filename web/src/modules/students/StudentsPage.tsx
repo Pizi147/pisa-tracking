@@ -698,8 +698,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
       )}
       {viecMo && viecMo.ds[viecMo.i] && (
         <PanelViec key={viecMo.ds[viecMo.i].key} it={viecMo.ds[viecMo.i]} onDong={() => setViecMo(null)} onDaLam={lamMoi}
-          onTiep={viecMo.i + 1 < viecMo.ds.length ? () => setViecMo({ ...viecMo, i: viecMo.i + 1 }) : null}
-          tenTiep={viecMo.ds[viecMo.i + 1]?.studentId != null ? viecMo.ds[viecMo.i + 1].studentName : null} />
+          onTiep={viecMo.i + 1 < viecMo.ds.length ? () => setViecMo({ ...viecMo, i: viecMo.i + 1 }) : null} />
       )}
       {panelEm && (
         <PanelMotEm key={panelEm.id} studentId={panelEm.id} caseMo={panelEm.caseMo} viecTrang={viecHien.get(panelEm.id)?.map((x) => x.it)} onClose={() => setPanelEm(null)}

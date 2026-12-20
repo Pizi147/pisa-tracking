@@ -499,7 +499,6 @@ const EN_D_WEB = {
   ' · Head trả lời trước {ngay}': ' · Head replies by {ngay}',
   ' · {x} đã duyệt {ngay} — ghi "Đã thực hiện" trong 5 ngày': ' · {x} approved {ngay} — mark as done within 5 days',
   ' · {x} từ chối {ngay}: “{x2}”': ' · {x} declined {ngay}: “{x2}”',
-  ' · chưa xử lý': ' · open',
   'Còn ít nhất 1 vi phạm': 'Keep at least 1 incident',
   'Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.': 'Incident deleted — the action stays and the level does not go back.',
   'Tệp hoặc liên kết': 'File or link',

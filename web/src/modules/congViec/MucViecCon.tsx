@@ -89,13 +89,18 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   const goc = cha.tuyen && !may.error ? may.data
     : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi }, toi);
   const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi) : null;
-  return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang} /> : <Skeleton rows={3} />;
+  return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang ?? (cha.tuyen ? undefined : (b) => b.khoa === 'lam')} /> : <Skeleton rows={3} />;
 }
 
+/** N296: danh sách vi phạm đã hiện ở Mô tả việc chính → bước "GV ghi n vi phạm" không vẽ lại lần hai. */
+const khongLapViPham = (tuyen: Tuyen, g: Partial<Pick<KhoiGv, 'viPham' | 'viecChinh'>>): Tuyen => (g.viecChinh && g.viPham?.length
+  ? { ...tuyen, buoc: tuyen.buoc.map((b) => (b.nhanNd === 'vi_pham' ? { ...b, noiDung: undefined, coNoiDung: false } : b)) } : tuyen);
+
 /** Khối Tuyến của panel + việc con của `g` thành bước (thay `<KhoiTuyen>` ở panel có tuyến máy chủ). */
-export function TuyenViec({ g, tuyen, ...o }: { g: Pick<KhoiGv, 'loai' | 'id' | 'viecCon'> | null | undefined; tuyen: Tuyen | null | undefined } & Omit<Parameters<typeof KhoiTuyen>[0], 'tuyen'>) {
+export function TuyenViec({ g, tuyen: goc, ...o }: { g: (Pick<KhoiGv, 'loai' | 'id' | 'viecCon'> & Partial<Pick<KhoiGv, 'viPham' | 'viecChinh'>>) | null | undefined; tuyen: Tuyen | null | undefined } & Omit<Parameters<typeof KhoiTuyen>[0], 'tuyen'>) {
   const { session } = useSession();
   const moViec = useContext(MoViecBuoc);
+  const tuyen = goc && g ? khongLapViPham(goc, g) : goc;
   /* N222 (N87): bước sau của tuyến vi phạm (Đã thực hiện · Trả lại · Trao đổi với PH) → "‹ Quay lại việc chính" về bước đầu Xác nhận xử lý (bước còn việc = đợt đang mở;
      PR-20b (N242): đợt đã khép (khoá tuyến = lần) → mở khung Xử lý đã xong của lần đó, không còn "chỉ chữ").
      N282: theo `viec` máy chủ — người không xem được lần xử lý (BPXL giữ phần Meeting) không có nút, không mở ra "Không có quyền". */
@@ -115,6 +120,21 @@ export const laBuocCua = (g: { loai: string; id: number }, mon?: string | null) 
 /** Loại việc mà tuyến do máy chủ dựng (panel vẽ qua `TuyenViec`) — không bao giờ thay bằng `tuyenViecDon`. */
 const LOAI_TUYEN_MAY: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'tra_lai', 'phoi_hop', 'meeting']);
 
+/** Tuyến của việc không có tuyến máy chủ dựng riêng: khung việc chính · tuyến đi cùng khối · "Tạo việc · Thực hiện" tự dựng. */
+export function TuyenCuaViec({ g, mon }: { g: KhoiGv; mon?: string | null }) {
+  const { session } = useSession();
+  const toi = session?.user?.fullName;
+  /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
+  const khung = useKhungCua(g);
+  /* N251 ④ (chủ SP 16/12, thay N216 / N219 A4): Thi thật / Bước tiếp CÓ Tuyến như mọi việc (Tạo việc · Thực hiện + việc con). */
+  /* K6-06 (PR-16): loại có tuyến MÁY CHỦ (Xử lý · Đã thực hiện · Trao đổi với PH · Trả lại · Phối hợp · Meeting) mà lúc này máy chủ không trả tuyến (chưa sinh việc / đã xong
+     đợt) → không dựng chuỗi giả "Tạo việc ✓ · Thực hiện ✓ — Xong 2/2" thay cho tuyến thật. */
+  const khongTuyen = !g.tuyen && LOAI_TUYEN_MAY.has(g.loai) && !g.viecCon?.length;
+  const tuyen = khung || khongTuyen ? null : gopViecCon(g.tuyen ? khongLapViPham(g.tuyen, g) : tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
+    lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
+  return khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} chau={{ loai: g.loai, id: g.id, ds: g.viecCon ?? [] }} /> : tuyen && <KhoiTuyen tuyen={tuyen} dang={g.tuyen ? laBuocCua(g, mon) : (b) => b.khoa === 'lam'} />;
+}
+
 /**
  * VIỆC CON (N59; N137 bản sửa): không khối "Việc con" riêng — việc con là bước trong Tuyến (`TuyenViec`); thêm = chữ-nút "+ Việc con" phía dưới (sau Tuyến, trước Nhật ký) + mục ⋯ đầu panel, form tại chỗ.
  * `coTuyen`: panel đã vẽ Tuyến máy chủ (qua `TuyenViec`) → ở đây chỉ form. Không → Tuyến của khối (`g.tuyen`, vd Tình hình: TVV hỏi ✓ · GVCN trả lời) hoặc tự dựng (`tuyenViecDon`) + việc con.
@@ -123,7 +143,6 @@ const LOAI_TUYEN_MAY: ReadonlySet<string> = new Set(['xu_ly', 'da_thuc_hien', 'b
 export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean;
   /** N212: môn của việc Bàn giao môn (bước Tuyến khoá theo lớp × môn). */ mon?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — ô Người phụ trách đưa lên đầu. */ uuTien?: readonly number[] }) {
-  const { session } = useSession();
   const [them, setThem] = useState(false);
   const taoDuoc = !!g.quanViecCon;   // N283: mọi trạng thái — quyền do máy chủ tính
   const baoMucDau = useContext(BaoMucDau);
@@ -132,20 +151,10 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
     baoMucDau('viec-con', { key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setThem(true) });
     return () => baoMucDau('viec-con', null);
   }, [baoMucDau, taoDuoc]);
-  const toi = session?.user?.fullName;
   const { homNay } = useNgayNghiepVu();
-  /* N212: việc con của một việc chính (khung Chuyển lớp / Đổi GV…) → Tuyến của VIỆC CHÍNH, bước của việc này nhấn — không tuyến riêng "Tạo việc · Thực hiện". */
-  const kc = useKhungCua(g);
-  const khung = coTuyen ? null : kc;
-  /* N251 ④ (chủ SP 16/12, thay N216 / N219 A4): Thi thật / Bước tiếp CÓ Tuyến như mọi việc (Tạo việc · Thực hiện + việc con). */
-  /* K6-06 (PR-16): loại có tuyến MÁY CHỦ (Xử lý · Đã thực hiện · Trao đổi với PH · Trả lại · Phối hợp · Meeting) mà lúc này máy chủ không trả tuyến (chưa sinh việc / đã xong
-     đợt) → không dựng chuỗi giả "Tạo việc ✓ · Thực hiện ✓ — Xong 2/2" thay cho tuyến thật. */
-  const khongTuyen = !g.tuyen && LOAI_TUYEN_MAY.has(g.loai) && !g.viecCon?.length;
-  const tuyen = coTuyen || khung || khongTuyen ? null : gopViecCon(g.tuyen ?? tuyenViecDon({ loai: g.loai, id: g.id, tieuDe: g.tieuDe, giaoBoi: g.giaoBoi?.ten ?? null, giaoLuc: g.giaoLuc,
-    lam: g.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || null, han: g.han, xong: !!g.hoanThanh?.xong || !g.mo }, toi), g, g.viecCon ?? [], toi);
   return (
     <>
-      {khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(g, mon)} chau={{ loai: g.loai, id: g.id, ds: g.viecCon ?? [] }} /> : tuyen && <KhoiTuyen tuyen={tuyen} dang={g.tuyen ? laBuocCua(g, mon) : (b) => b.khoa === 'lam'} />}
+      {!coTuyen && <TuyenCuaViec g={g} mon={mon} />}
       {taoDuoc && (them
         ? <ThemViecCon branchId={g.branchId} gan={{ chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
           onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} onTaiLai={() => { invalidate('/my-work'); onDoi(); }} />

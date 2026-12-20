@@ -37,6 +37,7 @@ import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
 import { diemTuStanding } from '../worklist/diemDong.ts';
+import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
 
 /**
  * Màn Học viên lấy LỚP làm gốc.
@@ -286,7 +287,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string) {
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
                     ep.code AS exam_week_code, ep.week_start AS exam_week_start, tv.full_name AS tvv_ten,
                     /* Rà 11/11 G4-17: có quyết định chuyển lớp CHỜ từ lớp này — cùng câu (không thêm câu đọc). */
-                    (SELECT json_object('lop', dc.code, 'tuan', l.tuan_bat_dau) FROM lenh_chuyen_lop l LEFT JOIN classes dc ON dc.id = l.lop_dich_id
+                    (SELECT json_object('lop', dc.code, 'tuan', l.tuan_bat_dau, ${cotMoc().map((c) => `'${c}', l.${c}`).join(', ')}) FROM lenh_chuyen_lop l LEFT JOIN classes dc ON dc.id = l.lop_dich_id
                       WHERE l.student_id = s.id AND l.lop_nguon_id = e.class_id AND l.trang_thai = 'cho' LIMIT 1) AS lenh_chuyen
                FROM enrollments e
                JOIN students s ON s.id = e.student_id
@@ -706,7 +707,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
       chuaLoTrinh: isRatio && chuaCoLenh.has(s.id),
       choDuyetChuyen: choDuyetChuyen.has(s.id),
       coLenhChuyen: !!s.lenh_chuyen,   // G4-17: thanh Chọn nhiều chỉ hiện "Huỷ chuyển lớp" khi có em như vậy
-      lenhChuyen: s.lenh_chuyen ? JSON.parse(s.lenh_chuyen) as { lop: string | null; tuan: string } : undefined,   // PR-84 (N291 C1): panel chuyển nhiều HV nêu quyết định đang có
+      ...lenhVaMoc(classId, s.lenh_chuyen),   // PR-84 (N291 C1): panel chuyển nhiều HV nêu quyết định đang có
       /* PR-OV3a: chỉ % tổng — hướng gợi ý tự tính không còn ở bảng Tổng hợp (Excel, hồ sơ HV, panel Lộ trình tiếp theo vẫn đọc `cuoiKhoaTheoHocVien`). */
       cuoiKhoa: (() => { const e = cuoiKhoaLop?.get(s.id); return e ? { tyLe: e.tyLe } : null; })(),
       /* SV-LOP (R3a): Đánh giá đầu ra lớp thường — chỉ khi Final đủ điểm, trước đó "cho-final"; lớp FT null (Kết quả đầu ra theo luật hiện có). */
