@@ -168,10 +168,10 @@ const DauLs = ({ chu, phu }: { chu: string; phu?: string }) => <>
  * Đầu gập "Lịch sử · n" dạng NÚT (GD-6) — cùng dáng `LichSuGap` khi phần thân phải nằm chỗ khác (tab Ý thức: thân mở dưới cả dòng em, rộng hết bảng).
  * `mo` do nơi gọi giữ; `so` null = chưa biết số (đọc khi mở).
  */
-export function NutLichSuGap({ so, mo, nhan, tieuDe, onClick }: { so: number | null; mo: boolean; nhan: string; tieuDe?: string; onClick: () => void }) {
+export function NutLichSuGap({ so, mo, nhan, tieuDe, gon = false, onClick }: { /** v44 D6: chữ bấm được, không khung, không biểu tượng đồng hồ. */ gon?: boolean; so: number | null; mo: boolean; nhan: string; tieuDe?: string; onClick: () => void }) {
   const ten = tieuDe ?? t('Lịch sử');
   return (
-    <span className="ls nut-ls" data-mo={mo ? '' : undefined}>
+    <span className={`ls nut-ls ${gon ? 'gon' : ''}`} data-mo={mo ? '' : undefined}>
       <button type="button" aria-expanded={mo} aria-label={`${ten} · ${nhan}`} onClick={onClick}><DauLs chu={so === null ? ten : `${ten} · ${so}`} /></button>
     </span>
   );

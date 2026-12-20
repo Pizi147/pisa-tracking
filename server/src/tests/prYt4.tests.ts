@@ -1355,14 +1355,14 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     /* YT-a (mockup v19, chủ SP duyệt #1482): một em một khối (KhoiEm), mỗi lần một dòng (DongLan), lịch sử tại chỗ (KhungLs), thang ở chip bậc (ThangEm). */
     /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng (DongYt31 — cùng hồ sơ HV), lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
     /* v42 (N246, chủ SP duyệt 16/12): nhóm theo việc — dòng Chờ quyết (DongCho) · Đang xử lý (DongDang + DongYt31) · Các HV khác (DongKhac). */
-    assert(/<DongCho/.test(s) && /<DongDang/.test(s) && /<DongKhac/.test(s) && /<DongYt31/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s) && /<DauCot31/.test(s), 'bảng theo HV');
+    assert(/<DongCho/.test(s) && /<DongDang/.test(s) && /<DongKhac/.test(s) && /<DauCotDang/.test(s) && /<BuocGon/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s), 'bảng theo HV');   // PR-D (v44 D6): dòng đang chờ 3 cột Vi phạm · Hạn · Bước đang làm
     assert(!/BO_LOC_PHU|hopBoLocPhu|tuNgayTheoKhoang|byTime|type="checkbox"|Theo thời gian/.test(s), 'bộ lọc v3');
     assert(/params\.get\('mo'\)/.test(s) && /t\('Tình hình học tập'\)/.test(s), '?mo, tab con Tình hình học tập');
   });
   check('YT4 (9) · GVBM (canManage = false) không thấy Ghi nhận / Xác nhận xử lý / Xác nhận cấp bậc trên tab lớp; vẫn có + Vi phạm / Nhắc nhở (canRecord)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* Y-THUC-V2: Bước tiếp — Xác nhận xử lý / Đề xuất / Đã xem chỉ khi canManage; Khai bậc trong hộp thang theo quyền gốc (hv.coTheKhai / canSuaKhai — PR-33). */
-    assert(/lam=\{d\.canManage\} nut=\{nutCho\(x\)\}/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /cho_duyet' && d\.coTheDuyet \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
+    assert(/lam=\{d\.canManage\} nut=\{nutCho\(x\)\}/.test(s) && /v\.loai === 'xu_ly'\) return d\.canManage \? /.test(s) && /d\.coTheDuyet && \(xin \|\| x\.status === 'cho_duyet'\) \? khayDuyet/.test(s)   /* GD-19: \"Đã xem\" bỏ; vi phạm không việc — nút Xác nhận xử lý theo canManage */
       && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /\(hv\?\.coTheKhai \|\| hv\?\.canSuaKhai\) && <button/.test(s) && /d\.canManage && \(\s*<MenuDong[\s\S]{0,200}?key: 'cap-bac', nhan: t\('Xác nhận \/ sửa cấp bậc'\)/.test(s), 'ẩn theo quyền');   // TINH-HINH (mockup v20): Khai / Chọn nhiều trong ⋯, chỉ khi canManage
     assert(/d\.canRecord && <button[\s\S]{0,200}?\+ Vi phạm \/ Nhắc nhở/.test(s), '+ Vi phạm / Nhắc nhở');
   });
@@ -1377,9 +1377,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
     /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
-  check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con như hồ sơ lớp (Phối hợp SOS tab riêng, `sub=phoi-hop`) · khối Cấp bậc + Ý thức đang chờ (DongYt31 — cùng dòng hồ sơ lớp) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
+  check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con (PR-D N289: Vi phạm / Nhắc nhở · Tình hình học tập gồm Phối hợp SOS; `sub=phoi-hop` cũ vẫn mở đúng) · khối Cấp bậc + Vi phạm đang chờ (DongYt31) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'phoi-hop' \? <KhoiPhoiHop coord=\{coord\} ten=\{tenPhoiHop\}/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca`/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Ý thức đang chờ'\)/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
+    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'tinh-hinh' \? <>/.test(s) && /<KhoiPhoiHop coord=\{coord\}/.test(s) && /'phoi-hop'/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca`/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Vi phạm đang chờ'\)/.test(s) && !/Ý thức đang chờ/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });
@@ -1413,9 +1413,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(d.nhanLichSuViPham({ id: 1, field: 'measure', oldValue: null, newValue: '3', actorUserId: 1, actorName: null, createdAt: '2026-09-01T00:00:00Z' }, TODAY).moi === 'Gắn vào lần xử lý', 'lịch sử');
     assert(d.cauCanhBaoTrung([{ category: 'homework', occurredOn: TODAY, trangThai: 'cho_duyet' }], TODAY) === `Đã có 1 vi phạm BTVN ngày ${d.ngay(TODAY, TODAY)}`, 'chờ duyệt không "chưa xử lý"');
   });
-  check('YT4 (11) · PR-34 N246 (v42): số tab con cùng hàm với chip (H1), nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
+  check('YT4 (11) · PR-34 N246 (v42): số tab con = số HV đang chờ (H1), nhóm rỗng không vẽ (U5), dòng chờ quyết mở việc của người xem (D1), Chỉ ghi nhận có Hoàn tác (E1)', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
-    assert(/const soTabCon = [^\n]*donViDem\(ds\)[^\n]*badgeTab\(ds/.test(s), 'H1: số tab con = donViDem + badgeTab (như chip Việc cần làm)');
+    /* PR-D (N291 ①): số trên tab lớp = số HV đang chờ (một HV nhiều dòng đếm 1), màu theo hạn gần nhất. */
+    assert(/const soHv = [^\n]*new Set\(ds\)\.size[^\n]*badgeCho\(so, han, homNay\)/.test(s), 'H1: số tab con = số HV đang chờ, màu theo hạn');
+    assert(/x\.trangThai === 'da_ghi_nhan' && !oChoQuyet\.has\(x\.id\)/.test(s), 'PR-D: vi phạm đã ghi nhận đang kèm dòng "Chờ bạn quyết" không lặp ở "Vi phạm đang chờ"');
     assert(/\{nhomBan\.length > 0 && <NhomLop/.test(s) && /\{choHien\.length > 0 && \(/.test(s), 'U5: nhóm rỗng không vẽ');
     assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
     assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');

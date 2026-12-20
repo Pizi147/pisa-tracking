@@ -38,7 +38,7 @@ const VIEC_CX: ViecHd[] = [
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Ý thức & Phối hợp' },
     buoc: ['GVCN giữ Meeting ở <b>Chọn phối hợp</b> thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>GĐCN/CX ghi kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.'],
+      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>GĐCN/CX ghi kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'report 4', 'meeting'],
   },
   {

@@ -1059,11 +1059,11 @@ export const TRAN: Record<string, number> = {
   'GVBM /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
   'GVCN_THUONG /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
   'QT /classes/3/phan-tich-lop': 22,
-  'QL /classes/3/y-thuc': 29,   // N282 (PR-78): +1 câu cố định cả 5 vai — bước Meeting của lần RP4 + Meeting (bộ demo có) đọc người giữ vai (`nguoiGiuVai`, nhớ request, không theo số dòng) ·   // PR-70 N278 ②: Meeting CX Head duyệt còn việc TVV mở (không còn "Đã thực hiện · PH dự" tự đóng) → tóm tắt tuyến thêm một lần xử lý, dựng theo lô (+2–3 câu, không theo số dòng) — đo 28 / 29 / 30 / 29 / 27
-  'GVCN /classes/3/y-thuc': 30,
-  'GVBM /classes/3/y-thuc': 31,   // PR-70 +3 · N269 ③: GV bộ môn + một câu quyền xử lý Ý thức (panel chỉ đọc qua Tuyến) — đo 27
-  'GVCN_THUONG /classes/3/y-thuc': 30,
-  'QT /classes/3/y-thuc': 28,   /* PR-70 +1 · PR-35 RC05: bước "Xử lý vi phạm" ở tóm tắt tuyến = người giữ (`nguoiGiuYThuc`, N83 lúc hạn — một câu cho cả lô, cùng nguồn danh sách) 25 → 26 · v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 · nhãn Khẩn dòng hồ sơ (`tomTat`, một câu `viec_khan`) 24 → 25 */
+  'QL /classes/3/y-thuc': 31,   // PR-D: +2 câu cố định cả 5 vai — lượt SOS còn mở của lớp (số tab "Tình hình học tập") + tuyến các lượt đó một lô (màu theo hạn) ·   // N282 (PR-78): +1 câu cố định cả 5 vai — bước Meeting của lần RP4 + Meeting (bộ demo có) đọc người giữ vai (`nguoiGiuVai`, nhớ request, không theo số dòng) ·   // PR-70 N278 ②: Meeting CX Head duyệt còn việc TVV mở (không còn "Đã thực hiện · PH dự" tự đóng) → tóm tắt tuyến thêm một lần xử lý, dựng theo lô (+2–3 câu, không theo số dòng) — đo 28 / 29 / 30 / 29 / 27
+  'GVCN /classes/3/y-thuc': 32,
+  'GVBM /classes/3/y-thuc': 33,   // PR-70 +3 · N269 ③: GV bộ môn + một câu quyền xử lý Ý thức (panel chỉ đọc qua Tuyến) — đo 27
+  'GVCN_THUONG /classes/3/y-thuc': 32,
+  'QT /classes/3/y-thuc': 30,   /* PR-70 +1 · PR-35 RC05: bước "Xử lý vi phạm" ở tóm tắt tuyến = người giữ (`nguoiGiuYThuc`, N83 lúc hạn — một câu cho cả lô, cùng nguồn danh sách) 25 → 26 · v31 hồ sơ lớp: + tóm tắt tuyến cùng lời gọi (`chuoiYThucLop`, một lô) · + đếm tệp vi phạm (một câu) — QT 23 → 24 · nhãn Khẩn dòng hồ sơ (`tomTat`, một câu `viec_khan`) 24 → 25 */
   // PR-YT2 (2), 23/09/2026 — mốc chốt ngay sau khi thêm đường, đo được 13 câu (QT 12 câu): max(sau+10, ⌈sau×1.3⌉).
   'QL /classes/3/violations': 20,
   'GVCN /classes/3/violations': 20,
@@ -1574,7 +1574,7 @@ export const TRAN_DONG: Record<string, number> = {
   /* CAU-HINH-CASE-SOS (11/11): bản đang dùng (≤ 3 dòng) + ≤ 30 dòng nhật ký + nhóm đếm theo mã (≈ 40 mã) trên nền phiên (≈ 51 như mo-sua-lich-test). */
   'QT /admin/cau-hinh-case-sos': 160, 'QL /admin/cau-hinh-case-sos': 160,
   /* Y-THUC-V2 (11/11): tab Ý thức lớp / HV — Trao đổi với PH theo LẦN + Nội dung trong câu phụ sẵn có; đo trước = sau (340 · 336 · 53 dòng ×1) → max(đo + 50, ⌈đo × 1,3⌉). */
-  'QL /classes/3/y-thuc': 442, 'GVCN /classes/3/y-thuc': 437, 'GVBM /classes/3/y-thuc': 437, 'QL /students/1/y-thuc': 103, 'GVCN /students/1/y-thuc': 103,
+  'QL /classes/3/y-thuc': 450, 'GVCN /classes/3/y-thuc': 450, 'GVBM /classes/3/y-thuc': 450, 'QL /students/1/y-thuc': 103, 'GVCN /students/1/y-thuc': 103,
   /* SỔ NGHĨA VỤ (PR-2): đo 333 · 49 · 58 dòng → max(đo + 50, ⌈đo × 1,3⌉). */
   'QT /phan-tich/giao-vien?ct=ft': 433, 'QT /phan-tich/giao-vien/o?ct=ft&gv={gv}&cot=viec-dung-han': 99, 'QL /phan-tich/giao-vien/o?cn={cn}&ct=ft&gv=0&cot=cham-diem': 108,
   'QL /phan-tich/giao-vien?cn={cn}&ct=ft&v2=1': 1000, 'QT /phan-tich/giao-vien?ct=ft&v2=1': 1100,   // PT-V2 Giáo viên: đo 719 · 834 (QT tổng trước #1414: 1271)
@@ -1966,8 +1966,8 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
   'GVCN_THUONG /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
   'QT /classes/{lopFT}/tien-do': 16,   // S12: đo 7–8 dòng (09/12)
-  'GVCN_THUONG /classes/{lopFT}/y-thuc': 435,   // đo 334
-  'QT /classes/{lopFT}/y-thuc': 435,   // đo 334
+  'GVCN_THUONG /classes/{lopFT}/y-thuc': 450,   // PR-D đo 442
+  'QT /classes/{lopFT}/y-thuc': 450,   // PR-D đo 438
   'QL /classes/{lopFT}/violations': 188,   // đo 138
   'GVCN /classes/{lopFT}/violations': 188,   // đo 138
   'GVBM /classes/{lopFT}/violations': 188,   // đo 138

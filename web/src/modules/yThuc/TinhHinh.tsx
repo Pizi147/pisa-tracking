@@ -36,7 +36,7 @@ export function TheTinhHinh({ x, homNay }: { x: TinhHinhView; homNay: string }) 
       <TheLoai loai={x.chieu === 'gv_tvv' ? 'th' : 'hoi'} />
       <span className="text-[13px] text-slate-400">
         {x.chieu === 'gv_tvv' && x.nguoiGui && <b className="font-semibold text-slate-200">{x.nguoiGui} · </b>}
-        <span className="tabular-nums">{ngayNgan(x.taoLuc.slice(0, 10))}</span>
+        <span className="tabular-nums">{ngayNgan(x.taoLuc)}</span>
       </span>
     </>
   );

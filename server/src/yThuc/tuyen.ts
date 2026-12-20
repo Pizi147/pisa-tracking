@@ -1150,9 +1150,18 @@ export type TomTuyen = Pick<Tuyen, 'loai' | 'khoa' | 'tieuDe' | 'xong' | 'tong' 
 const khanCua = (): Set<string> => nho('tuyen:khan', () => new Set((db().prepare(
   `SELECT loai || ':' || ref_id AS k FROM viec_khan WHERE loai != 'van_hanh'`).all() as { k: string }[]).map((r) => r.k)));
 
-export const tomTat = (t: Tuyen): TomTuyen => ({ loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em?.id ?? null, xong: t.xong, tong: t.tong, soDang: t.soDang,
-  dangO: t.dangO?.viec && khanCua().has(`${t.dangO.viec.loai}:${t.dangO.viec.id}`) ? { ...t.dangO, khan: true } : t.dangO,
-  ketThuc: t.ketThuc, ketThucLuc: t.ketThucLuc, chuoi: t.buoc.map((b) => b.trangThai) });   // TUYEN-4: "Xong {ngày}" ở hồ sơ
+/** PR-D (mockup v44): nhiều bước cùng lúc, không bước nào của người xem → BƯỚC ĐẦU đang chạy (dòng hồ sơ ghi thêm "+n bước" theo `soDang`), không "n bước cùng lúc" mất người + hạn. */
+const buocDau = (t: Tuyen): Tuyen['dangO'] => {
+  if (t.soDang < 2 || t.dangO?.laToi) return t.dangO;
+  const b = t.buoc.find((x) => x.trangThai === 'dang' || x.trangThai === 'tam_dung');
+  return b ? { ten: b.ten, nguoi: b.nguoi, han: b.han, viec: b.viec, laToi: false, ...(b.khongQuyen ? { khongQuyen: true } : {}) } : t.dangO;
+};
+export const tomTat = (t: Tuyen): TomTuyen => {
+  const o = buocDau(t);
+  return { loai: t.loai, khoa: t.khoa, tieuDe: t.tieuDe, em: t.em?.id ?? null, xong: t.xong, tong: t.tong, soDang: t.soDang,
+    dangO: o?.viec && khanCua().has(`${o.viec.loai}:${o.viec.id}`) ? { ...o, khan: true } : o,
+    ketThuc: t.ketThuc, ketThucLuc: t.ketThucLuc, chuoi: t.buoc.map((b) => b.trangThai) };   // TUYEN-4: "Xong {ngày}" ở hồ sơ
+};
 
 /**
  * Hồ sơ HV › Ý thức & Phối hợp (+ panel Xử lý vi phạm): tuyến "đang chờ xử lý" đầy đủ + chuỗi chấm mọi tuyến của em (lần xử lý, lượt Phối hợp, tình hình,
@@ -1175,16 +1184,17 @@ export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; ch
  * (`em{id}`), lần xử lý chờ Head / chờ thực hiện / xin thu hồi / chờ Trao đổi với PH, tình hình còn mở. MỘT lô `dungTuyenLo` cùng lời gọi bảng (không gọi
  * `/tuyen/:loai/:khoa` từng dòng — mockup v31 mục 7); khối Tuyến đầy đủ vẫn tải khi bung.
  */
-export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choBaoPh' | 'choThuHoi' | 'dongThoiGian' | 'tinhHinh'>): TomTuyen[] {
+export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choBaoPh' | 'choThuHoi' | 'dongThoiGian' | 'tinhHinh' | 'sosMo'>): TomTuyen[] {
   const em = new Set<number>(), xl = new Set<number>();
   for (const x of [...Object.values(b.nhom).flat(), ...b.choBaoPh, ...b.choThuHoi]) {
     if (x.viPhamCho.some((v) => v.trangThai !== 'cho_duyet')) em.add(x.studentId);
     if (x.deXuat) xl.add(x.deXuat.id);
     if (x.thuHoi?.cho) xl.add(x.thuHoi.id);
   }
-  for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo')) xl.add(x.id);
+  for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && x.dangCho) xl.add(x.id);   // PR-D: cả lần TVV đã báo mà họp chưa xong
   const keys: KhoaTuyen[] = [...[...em].map((id) => ({ loai: 'vi_pham' as const, khoa: `em${id}` })), ...[...xl].map((id) => ({ loai: 'vi_pham' as const, khoa: String(id) })),
-    ...b.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ loai: 'tinh_hinh' as const, khoa: String(x.id) }))];
+    ...b.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ loai: 'tinh_hinh' as const, khoa: String(x.id) })),
+    ...[...new Set(b.sosMo.map((x) => x.luot))].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) }))];   // PR-D: hạn các lượt SOS → màu số trên tab (lượt chỉ tải khi mở tab)
   return keys.length ? dungTuyenLo(p, keys).map(tomTat) : [];
 }
 

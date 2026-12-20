@@ -132,6 +132,11 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(tuyenCuaEm(xaTvv, sid).chuoiTuyen.every((t: any) => t.loai === 'vi_pham'), 'chỉ tuyến Vi phạm');
     assert(await tep(vp) === 200 && await ma(() => xu.tepViPham(xaTvv, sid, [vp])) === 200, 'xem được tệp bằng chứng');
     assert(await doc(khac) === 403, 'HV khác: không');
+    /* PR-D: bảng "Vi phạm đang chờ" + số tab Tình hình của lớp, "Việc cần làm" của HV không mở thêm cho người được giao một việc. */
+    const { bangYThucLop } = await import('../yThuc/board.ts'); const { coordinationOfStudent } = await import('../yThuc/phoiHop.ts');
+    const lopCua = mot(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).c;
+    assert(await ma(() => bangYThucLop(xaTvv, lopCua)) === 403 && await ma(() => coordinationOfStudent(xaTvv, sid)) === 403, 'bảng Ý thức của lớp, Phối hợp SOS của HV: không');
+    assert(v.dongThoiGian.every((x: any) => x.studentId === sid) && v.dongThoiGian.some((x: any) => x.loai === 'vi-pham' && x.id === vp), 'dòng thời gian: chỉ HV này, đủ vi phạm được giao');
     const han = (p: any, x: number) => (myWork(p).items as any[]).find((y) => y.key === `yt_xu_ly:${x}`)?.due;
     assert(han(xaTvv, sid) && han(xaTvv, sid) === han(gvcn, khac), `dòng có hạn như dòng theo luật: ${han(xaTvv, sid)} / ${han(gvcn, khac)}`);
     gv.doiPhuTrach(gvcn, 'xu_ly', sid, { userId: null, phuTrachCu: xaTvv.userId }); xoaNho();

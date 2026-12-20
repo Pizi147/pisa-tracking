@@ -557,7 +557,29 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
  */
 /** YT-a — dòng thuộc Lịch sử Ý thức: vi phạm đã xem · lần xử lý xong / đã thu hồi (máy chủ đếm `soLs`, web vẽ — một cửa). */
 /* GD-19 (mockup ⑪ K7, PTA quyết XM-2): vi phạm KHÔNG việc (Mới — bỏ "Đã xem", LG-11 · "Không xử lý" — LG-12 · Đã xem cũ) nằm ở Lịch sử, nút Xác nhận xử lý tại dòng. */
-export const laDongLs = (x: { loai: string; status?: string; trangThai?: string }) => (x.loai === 'xu-ly' ? x.status === 'done' || x.status === 'thu_hoi' : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
+/* PR-D (N280 ④.1): dòng còn cờ `dangCho` nằm ở "Vi phạm đang chờ", không ở Lịch sử. */
+export const laDongLs = (x: { loai: string; status?: string; trangThai?: string; dangCho?: boolean }) => !x.dangCho
+  && (x.loai === 'xu-ly' ? x.status === 'done' || x.status === 'thu_hoi' : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
+
+/** Ghi nhận / nhắc nhở ở "Vi phạm đang chờ" tới hết ngày thứ 30 từ ngày vi phạm (N280 ④.1). */
+export const NGAY_CHO_GHI_NHAN = 30;
+/**
+ * PR-D (N280 ④.1) — MỘT luật "Vi phạm đang chờ" cho hồ sơ HV và hồ sơ lớp; máy chủ gắn cờ `dangCho` từng dòng, web chỉ đọc cờ.
+ *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận / nhắc nhở → `NGAY_CHO_GHI_NHAN` ngày · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
+ *   Lần xử lý: chờ Head, Head đã duyệt → chờ · đã chốt → tới khi TVV báo PH xong VÀ mọi phần Meeting xong (không việc / việc bị bỏ → Lịch sử ngay) · thu hồi → tới khi báo lại PH xong.
+ */
+export function viPhamDangCho(x: {
+  loai: string; ngay: string; trangThai?: string; rutLuc?: string; dung?: boolean; khongXuLy?: unknown;
+  status?: string; baoPh?: { trangThai: string } | null; baoLai?: { trangThai: string } | null; hopMo?: boolean;
+}, homNay: string): boolean {
+  if (x.loai === 'xu-ly') {
+    if (x.status === 'cho_duyet' || x.status === 'da_duyet') return true;
+    if (x.status === 'thu_hoi') return x.baoLai?.trangThai === 'mo';
+    return x.status === 'done' && (x.baoPh?.trangThai === 'mo' || !!x.hopMo);
+  }
+  if (x.trangThai === 'da_ghi_nhan') return !x.rutLuc && !x.dung && !x.khongXuLy && ngayCach(x.ngay, homNay) <= NGAY_CHO_GHI_NHAN;
+  return x.trangThai === 'moi' || x.trangThai === 'can_xu_ly' || x.trangThai === 'qua_han';
+}
 
 export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends { sid: number }>(nhom: T[][], xong: X[]): { nhom: T[][]; xong: X[]; soEm: number } {
   const cuaToi = new Set(nhom.flat().filter((x) => x.cuaToi).map((x) => x.sid));

@@ -33,7 +33,9 @@ export async function runPrPanelChungTests(t: YThucTestKit) {
   });
 
   check('C1 · ODiem (chủ SP 04/11, mockup .da / .dd): ba màu kết quả, "✓ " / "✗ " là CHỮ trong cùng span với số, không chiToHut', () => {
-    assert(odiem.includes('const mau = lopKq(kqHien)') && !/chiToHut|lopODiem/.test(odiem), 'ODiem còn gộp vượt vào bằng');
+    /* PR-D (mockup v44 D1–D6): riêng thẻ `lon` dưới kỳ vọng = số trắng, không ✗, đỏ ở phần lệch; tên đọc màn vẫn qua chuKq. Mọi kiểu khác giữ ba màu. */
+    assert(odiem.includes("const trang = kieu === 'lon' && kqHien === 'duoi';") && odiem.includes("const mau = trang ? '' : lopKq(kqHien);") && !/chiToHut|lopODiem/.test(odiem), 'ODiem còn gộp vượt vào bằng');
+    assert(/\{trang && lech && <span className="[^"]*text-kq-duoi">\{lech\}<\/span>\}/.test(odiem) && odiem.includes("'KCK' : chuKq(kq)"), 'Thẻ lớn: thiếu phần lệch đỏ / tên đọc màn');
     assert(/\{kyHieu\}\{so\}<\/span>/.test(odiem) && odiem.includes("kqHien === 'duoi' ? '✗' : '✓'"), 'ODiem: ✓ / ✗ chưa là chữ trong span số');
     assert(!/<DauKetQua|Icon(?:Dat|Khong)/.test(odiem), 'ODiem còn icon SVG');
   });
