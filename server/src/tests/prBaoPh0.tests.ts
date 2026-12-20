@@ -345,7 +345,7 @@ export async function runPrBaoPh0Tests(t: any) {
     mg.editMgmtTask(loadPrincipal(xl.gvcn), c2.id, { title: 'GVCN đã giao đi sửa' });   // N167: GVCN là NGƯỜI GIAO việc con c2 — vẫn sửa tên / mô tả / hạn / người
   }));
 
-  check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; HV khác chi nhánh 403; cha kết thúc 400; đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
+  check('TUYEN-1 (PTA rà #2261) · việc con: người giữ việc cha chỉ sửa DANH SÁCH TRẮNG (lap / hangMuc / taskType / groupId / branchId 403); chaLoai sai 400; HV khác chi nhánh 403; cha kết thúc vẫn thêm được (N283); đợt Xử lý trước không dính', () => thu('tuyen1vc2', () => {
     assert(xl, 'seed');
     const pG = loadPrincipal(xl.gvcn);
     /* N226 (mục 8): người TẠO việc con là người giao — sửa như quản lý; danh sách trắng chỉ còn cho người giữ việc cha KHÔNG tạo việc con (Quản trị tạo ở đây). */
@@ -363,14 +363,16 @@ export async function runPrBaoPh0Tests(t: any) {
     const emKhac = get(`SELECT s.id FROM students s WHERE s.archived_at IS NULL AND s.branch_id != (SELECT branch_id FROM students WHERE id = ?) ORDER BY s.id LIMIT 1`, xl.sid);
     assert(emKhac, 'seed: cần HV chi nhánh khác');
     assert(/403/.test(loi(() => mg.createMgmtTask(pG, { title: 'x', chaLoai: 'xu_ly', chaId: emKhac.id }))), 'HV chi nhánh khác không 403');
-    /* Đợt Xử lý xong → việc con đợt đó không còn của người giữ đợt sau; khối không hiện việc con cũ; tạo thêm → 400 (cha kết thúc) hoặc đợt mới tách việc cũ. */
+    /* Đợt Xử lý xong → việc con đợt đó không còn của người giữ đợt sau; khối không hiện việc con cũ; đợt mới tách việc cũ. */
     gv.xongViecXuLy([xl.sid]);
     xoaNho();
     assert(/403/.test(loi(() => mg.updateMgmtTask(loadPrincipal(xl.gvcn), c.id, { progress: 'done' }))), 'đợt đã xong: GVCN (không được giao việc con) vẫn tick');
     assert(!gv.xemGiaoViec(pG, 'xu_ly', xl.sid).viecCon.some((x: any) => x.id === c.id), 'việc con đợt trước hiện ở khối đợt sau');
     const v = get(`SELECT v.id FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL ORDER BY v.id LIMIT 1`);
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`).run(v.id);
-    assert(/400/.test(loi(() => mg.createMgmtTask(P.admin, { title: 'x', chaLoai: 'bao_ph', chaId: v.id }))), 'việc cha kết thúc không 400');
+    /* N283 (chủ SP 19/12): việc chính đã xong vẫn thêm được việc con, việc chính giữ xong. */
+    assert(mg.createMgmtTask(P.admin, { title: 'x', chaLoai: 'bao_ph', chaId: v.id }).id, 'N283: việc chính đã xong không thêm được việc con');
+    assert(get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', v.id).t === 'xong', 'N284: thêm việc con làm việc chính mở lại');
   }));
 
   await t.checkAsync('TUYEN-1 (PTA rà #2261) · HTTP: TVV (không khu Công việc) giữ Trao đổi với PH tạo việc con 200; TVV không giữ 403; tạo việc Vận hành thường 403', async () => {

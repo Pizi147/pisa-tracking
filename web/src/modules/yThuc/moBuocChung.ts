@@ -47,8 +47,8 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
   }
   /* N283: việc chính là việc khung (Thi thật, Bước tiếp, Bàn giao…) — máy chủ dựng dòng theo khoá, một GET khi bấm. */
   if (v.khoa) {
-    const k = v.khoa;
-    return () => { void api.get<WorkItem>(`/my-work/mo?khoa=${encodeURIComponent(k)}`).then(mo, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))); };
+    const k = v.khoa; let dang = false;
+    return () => { if (dang) return; dang = true; void api.get<WorkItem>(`/my-work/mo?khoa=${encodeURIComponent(k)}`).then(mo, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }
   const w = viecCuaBuoc<WorkItem>(v, { em, lop: { id: null, code: em?.lop ?? null } });
   return w ? () => mo(w) : null;
