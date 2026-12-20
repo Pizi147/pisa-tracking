@@ -1,0 +1,220 @@
+# Kế hoạch PR-C · Một khuôn panel cho mọi loại việc (N293, N280)
+
+Viết 20/12, Opus 5.5 · high (phương án B: Sonnet 5.5 · high). **Chưa sửa code.** Đọc trên bản code PR-79 (`eb0db91f4`), nên tên hàm đúng với bản sau khi PR-79 merge; số dòng có thể lệch.
+
+Luật: N293 (thắng) · N280 · N289 · N61 · N63 · N105 · N126 · N251 · N267 · N273 · N278 · N282 · N283 · N284. Sổ tay: K4–K8, K10–K13, K17–K22.
+
+**Cách làm:** một thành phần giữ thứ tự khối, mọi panel chỉ đưa dữ liệu vào. Không migrate.
+
+## 1. Khuôn chung
+
+### 1.1 Hiện trạng: 4 cách dựng khối đầu
+| Cách | Ai dùng |
+|---|---|
+| `BocThan` → `KhungViecChung` | 8 loại việc khung: bước tiếp, thi thật, bổ sung hồ sơ, bàn giao (lớp, môn, đổi GV), chốt lộ trình, xếp lịch MT |
+| `KhungChiXem` (việc chưa có bản ghi giao) | kỳ vọng, theo dõi BC, khai bậc, chưa có người, lô vi phạm, mốc thi, dòng lớp Phối hợp |
+| Panel tự dựng `KhoiGiaoViec` rồi tự xếp phần sau | 12 panel: TVV báo PH, báo PH nhiều HV, Meeting, Phối hợp, việc chính SOS, việc tay, trả lại, nhắn tin, hỏi tình hình, xử lý, xử lý đã xong, xem việc |
+| `KhoiDauCham` | việc chấm / nhập điểm |
+
+Nhóm thứ ba là chỗ lệch: mỗi panel tự quyết thứ tự.
+
+### 1.2 Thành phần mới, đặt trong `congViec/KhungViecChung.tsx`
+1. **`KhuonViec`**: chỉ giữ thứ tự, không biết loại việc. Nhận các ô: `dau` · `moTaChinh` · `casePa` · `moTa` · `rieng` · `ketQua` · `tuyen` · `viecCon` · `binhLuan` · `nhatKy` · `cuoi`. Ô rỗng thì không vẽ. Thứ tự viết cứng một chỗ, đúng N293 ①.
+2. **`ThanViec`**: nhận `gv` (kết quả `useGiaoViec`), `tuyen`, `rieng`, `onDoi`; tự lấy mọi ô còn lại từ dữ liệu máy chủ rồi đưa vào `KhuonViec`. `KhungViecChung` và 10 panel tự dựng chuyển sang dùng nó.
+3. **`chanViec({ onDong, onTiep, xem, luong })`**: dựng chân. Việc thường: Đóng trái, "Việc tiếp ›" phải. Chỉ xem: "Chỉ xem · {người}, Head hoặc QT làm" (dùng `chiXemAi` sẵn có). Việc có luồng: nút của luồng ở bên phải. Nút cao 36.
+
+`NganViecVanHanh` (việc tay, lưu ở `/mgmt-tasks`) và `PanelViecChinhSos` (lưu ở `/phoi-hop-sos/luot/...`) đưa thẳng ô vào `KhuonViec`, vì đường lưu khác. Hình và thứ tự vẫn do một chỗ giữ.
+
+`KhoiGiaoViec` tách làm hai phần đang có sẵn bên trong: khối đầu và khối chữ (`KhoiChu`). Giữ nguyên lưu, xung đột, Hoàn tác, ảnh, Dịch.
+
+### 1.3 Bỏ được
+| Bỏ | Ở đâu |
+|---|---|
+| `PhanMeeting`, thẻ ngày giờ họp, nhánh ba thẻ, `lyDoHop`, `moTaHop` | `PanelMeeting.tsx` |
+| nhánh `laMeeting`, `useMeeting` (một request thừa), `moTaMd` | `PanelBaoPhTvv.tsx` |
+| hộp `NoiViecChinh` (`.vb-noi`) | `KhoiGiaoViec.tsx`, thay bằng mục "Mô tả việc chính" cùng kiểu |
+| `ChanHoanThanh`, `haNutPhu`, `htRieng` (đưa Hoàn thành xuống chân) | `KhoiGiaoViec.tsx`, `KhungPanel.tsx` |
+| ô Hoàn thành + chân "✓ Đã báo PH" trong thân | `KhoiEmBaoPh.tsx`, chỉ nhánh việc lẻ; panel nhiều HV giữ (mỗi HV một ô) |
+| props `gon`, `anTheoDoi`, `anChu`, `anDoi`, `moTaMacDinh`, `sauDau` nếu không còn nơi gọi | `KhoiGiaoViec.tsx` |
+
+Không có tệp nào bỏ trọn. Nơi nào còn người gọi khác thì giữ, grep trước khi xoá.
+
+## 2. Bảng mọi loại việc
+Cột "Đề bài": ✓ = đề bài đã nêu · **thêm** = soát code mới thấy, đề bài chưa nói.
+
+### 2.1 Việc theo khuôn đủ (có ô Hoàn thành)
+Lối mở chung: dòng Công việc, link `?viec=`, bước trong Tuyến, việc con của việc chính.
+
+| Việc | Panel | Thứ tự hiện có, chỗ lệch | Sửa | Đề bài |
+|---|---|---|---|---|
+| Việc tay | `NganViecVanHanh` | lưới thông tin (Trạng thái, Việc chính, Lặp lại, Liên quan) → Mô tả → Kết quả → việc con → Case căn cứ; không "Việc tiếp ›" | vào khuôn; Lặp lại, Liên quan, Case căn cứ giữ ở ô `rieng` (việc tay có từ trước); thêm "Việc tiếp ›" khi mở từ danh sách | gốc |
+| Việc con tay của SOS | `NganViecVanHanh` | khối "Việc chính · SOS" có hạn + nút Hoàn thành chen trong thân | Mô tả việc chính + Case → Mô tả việc con; mở việc chính bằng "Quay lại việc chính" | ✓ |
+| Việc con tay của việc khác (N283) | `NganViecVanHanh` | chỉ có link việc chính | thêm Mô tả việc chính khi người xem đọc được việc chính | **thêm** |
+| TVV báo PH, SOS | `PanelBaoPhTvv` | hộp nổi việc chính, thứ tự Case / Kết quả khác | khuôn | ✓ |
+| TVV báo PH, vi phạm | `PanelBaoPhTvv` nhánh `moi` | danh sách vi phạm nằm trong bước Tuyến; chữ GVCN nối vào Mô tả; chân không có Đóng | chữ GVCN + danh sách lên Mô tả việc chính; chân chung | ✓ |
+| TVV báo PH, Meeting | `PanelBaoPhTvv` nhánh `laMeeting` | ô Theo dõi riêng + hai thẻ họp có nút Hoàn thành riêng | bỏ nhánh, khuôn; tên "Trao đổi với PH" | ✓ |
+| TVV báo PH, kết quả Test | `PanelBaoPhTvv` | như nhánh `moi` | khuôn; bảng điểm giữ ở Mô tả | **thêm** |
+| TVV báo PH, chuyển lớp · tình hình · nguồn TVV | `PanelBaoPhTvv` nhánh `laLo` | tự vẽ ô Hoàn thành trong thân, ô "Ngày gọi", chân "✓ Đã báo PH" | khuôn; "Ngày gọi" xem [XM-2] | **thêm** |
+| TVV báo PH nhiều nội dung / nhiều HV | `PanelBaoPhNhieu` | khối đầu `anChu`, mỗi HV một ô Hoàn thành | chỉ đồng bộ khối đầu, Tuyến, chân; ô từng HV giữ (PR-75, N223), nút "Tuyến ›" giữ ở thẻ | **thêm** |
+| BPXL xếp lịch họp (SOS, vi phạm) | `PanelMeeting` | thẻ Ngày họp / Giờ; chữ GVCN nối vào Mô tả | Mô tả một dòng + Kết quả; không Case, không việc chính | ✓ |
+| GĐCN / CX ghi kết quả họp | `PanelMeeting` | thiếu Mô tả việc chính + Case | thêm hai mục | ✓ |
+| Người không giữ phần nào mở Meeting | `PanelMeeting` nhánh cuối | chồng ba thẻ | mở việc chính | ✓ |
+| GVCN meeting với HV, báo BPXL… (Phối hợp SOS) | `PanelPhoiHop` | Mô tả "{tên việc}."; không Case; chân "Đã làm · hồ sơ lớp ›", không Đóng | khuôn; dòng mặc định mới; chân chung | **thêm** |
+| Dòng lớp Phối hợp (nhiều HV) | `PanelPhoiHop` bảng | bảng HV, khối đầu chỉ xem | chỉ đồng bộ chân | **thêm** |
+| Việc chính SOS | `PanelViecChinhSos` | gần đúng: Mô tả → Case → Kết quả → Tuyến | vào `KhuonViec` | **thêm** |
+| GV trả lời tình hình học tập | `PanelHoiTinhHinh` | Mô tả = câu TVV hỏi; không Tuyến | vào khuôn, thêm Tuyến (dữ liệu đã có) | **thêm** |
+| BPXL nhận thông tin (chuyển lớp, đổi GV) | `PanelNhanTin` | có việc con thì nhãn thành "Mô tả việc chính"; bảng HV / GV trước Tuyến | nhãn "Mô tả"; bảng giữ ở `rieng` | ✓ |
+
+### 2.2 Việc có luồng sẵn (không ô Hoàn thành, N105)
+Phần làm riêng giữ nguyên, nằm ở ô `rieng`. Chỉ đồng bộ khối đầu, Mô tả, Tuyến, chân.
+
+| Việc | Panel | Lệch | Sửa | Đề bài |
+|---|---|---|---|---|
+| Xử lý vi phạm · đã thực hiện | `XacNhanXuLyPanel`, `XuLyDaXong` | khối vi phạm chen giữa Mô tả; nút trái "Thôi"; "Đã xử lý" không có chân | khối đầu + chân chung; danh sách vi phạm ngay dưới Mô tả | ✓ |
+| Vi phạm bị trả lại | `PanelTraLai` | khối đầu bỏ phần đổi người; lời trả lại trước form | khối đầu chung; lời trả lại + form ở `rieng` | ✓ |
+| Bước tiếp · thi thật | `PanelSauThi` | khối đầu đã chung; chân có 6 kiểu, có kiểu chỉ một nút "Đóng" ở bên phải | chân chung | ✓ |
+| Bàn giao lớp · môn · đổi GV | `BanGiaoPanel`, `BanGiaoGvPanel` | Tuyến từng HV gập trong "Chi tiết"; bàn giao chưa thấy Hạn | hạn lấy từ `hanCua`; bản ghi không có hạn thì hiện "Đặt hạn" như việc tay | ✓ |
+| Chốt lộ trình · xếp lịch MT · bổ sung hồ sơ | `PanelChotLoTrinh`, `PanelBoSungHoSo`, `PanelChotNgayThi` | khối đầu đã chung | chỉ chân + dòng Mô tả | **thêm** |
+| Case · xác nhận PA · kết quả PA · mini test · nhận case | `NganCase`, `CaseLo` | thân tuyến Case riêng (Case → PA → Kết quả) | chỉ chân; không đụng thân | **thêm** |
+| Nhập điểm · chấm Speaking | `PanelNhapDiem*`, `PanelChamSpeaking` | `KhoiDauCham` | chỉ chân + cao nút | **thêm** |
+| Báo cáo PH · phân công | `PanelVietBcViec`, `PanelPhanCongMon`, `PanelChonPhuTrach` | khối đầu chỉ xem | chỉ chân | **thêm** |
+
+### 2.3 Việc không có bản ghi giao
+Kỳ vọng đầu ra · theo dõi báo cáo · khai bậc · chưa có người · mốc thi · lô vi phạm · thiếu thông tin HV (`PanelXetKyVong`, `PanelTheoDoiBc`, `KhaiBacPanel`, `KhaiBacLoPanel`, `LoYThucPanel`, `SuaThongTinMotEm`, `StudentPlanPanel`). Đề bài chưa nói.
+
+Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, việc con. Muốn đủ khuôn phải tạo bản ghi, tức là migrate. PR-C chỉ đổi chân; phần còn lại xem [XM-3].
+
+### 2.4 Chỉ xem (`PanelXemViec`)
+Đúng khuôn. Đổi chữ chân theo C5; vẫn đọc và viết bình luận.
+
+## 3. Hai phần Mô tả
+
+### 3.1 Mô tả việc chính
+`g.viecChinh` hiện chỉ có khi việc con gắn với lượt SOS. Mở rộng thành `{ loai: 'sos' | 'xu_ly', id, moTa, tuDong, coTheSua, viPham? }`.
+
+| | SOS | Vi phạm |
+|---|---|---|
+| Nguồn chữ | `sosCha` (đã có) | chữ GVCN của đúng lần xử lý: `moTaTuLan`, thứ tự như hiện nay |
+| Danh sách | Case & phương án, lấy từ `tuyen.cha.cases` (đã tải sẵn) | danh sách vi phạm + "Trả lại" từng dòng (`g.viPham` đã có; việc họp phải thêm) |
+| Ai sửa | `chaSua` (đã chặn 403) | GVCN hoặc người đang giữ việc xử lý + Head / GĐCN / QT: `canManageDiscipline` hoặc `lamXuLyDuocGiao`, trừ CX thuần (`laCxThuan`), cùng luật với SOS |
+| Đường lưu | `PUT …/chu` `khoi: 'mo_ta_chinh'` → `suaMoTaCha` | cùng đường, rẽ sang hàm mới `suaMoTaLan` ở `xuLy.ts` |
+
+**Nơi lưu chữ vi phạm: `discipline_measures.note` của đúng lần đó** (Mô tả lần xử lý ở hồ sơ). Một chữ, một nơi: sửa ở việc con thì hồ sơ đổi theo.
+- Bẫy: `moTaTuLan` đọc chữ ở `viec_mo_ta('xu_ly', HV)` trước `note`. Chỉ ghi `note` thì chữ vừa lưu bị chữ cũ che. `suaMoTaLan` ghi `note` và xoá dòng che trong cùng một giao dịch, chữ cũ vào lịch sử.
+- So chữ cũ trước khi ghi (409 khi người khác vừa sửa), ≥ `MO_TA_MIN` ký tự, để trống = về câu máy, chặn lần đã thu hồi / huỷ / thay và lần đang chờ đổi bậc.
+
+**BPXL không nhận dữ liệu này từ máy chủ.** Việc `xep_lich` và `nhan_tin` trả `viecChinh: null`, `viPham: null`; Tuyến trả cho người chỉ giữ phần xếp lịch phải bỏ `cha.cases`, chữ GVCN và tên vi phạm; tên việc không mang bậc. `xemGiaoViecChiDoc` lọc thêm `viecChinh`.
+
+**Việc con tay của việc khác:** chỉ trả chữ việc chính khi người xem vốn có quyền đọc việc chính. Không có quyền thì không có mục này.
+
+### 3.2 Mô tả việc con và dòng mặc định
+Một hàm ở máy chủ, `dongMacDinh(loai, row)`, tệp mới `server/src/worklist/dongMacDinh.ts`. `dungKhoi` trả qua trường `moTaTuDong` sẵn có, nên mọi lối mở và nút Dịch (`dich.ts`) ra cùng chữ. Web bỏ mọi `moTaMacDinh` tự ghép. Chưa sửa thì không lưu DB. Quyền sửa giữ `coTheSuaMoTa`.
+
+Các dòng trong đề bài làm đúng nguyên văn. Không có bài thi thì bỏ "sau MT4". Loại chưa có trong bảng, đề xuất:
+
+| Việc tự giao | Dòng mặc định |
+|---|---|
+| TVV · tình hình học tập | Trao đổi với PH về tình hình học tập. |
+| Việc khác của GVCN ở SOS | {Tên việc} về SOS 3 sau MT4. |
+| Vi phạm bị trả lại | Sửa vi phạm bị trả lại, gửi lại TVV. |
+| Bàn giao lớp · môn · đổi GV | Bàn giao {HV / môn / lớp} cho {người nhận}. |
+| Bước tiếp | Chốt bước tiếp theo sau {bài thi}. |
+| Thi thật | Ghi kết quả thi thật. |
+| Chốt lộ trình | Chốt lộ trình lên {lớp}. |
+| Xếp lịch MT | Xếp lịch {MT}. |
+| Bổ sung hồ sơ | Bổ sung thông tin còn thiếu của HV. |
+| Xử lý vi phạm, đã thực hiện | giữ câu lập sẵn hiện có (N174) |
+| Hỏi tình hình | giữ: Mô tả = câu TVV hỏi (N137) |
+| BPXL nhận thông tin | giữ câu đang có |
+
+Nhãn: có mục "Mô tả việc chính" phía trên thì "Mô tả việc con", còn lại "Mô tả". Không dựa vào việc có việc con hay không (nguồn lỗi gọi nhầm ở BPXL).
+
+Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 2. Tên người dùng tự đặt (`viec_ten`) vẫn thắng. Tên trong chuông và danh sách chỉ đổi chữ "Meeting CX/GĐCN" của việc TVV thành "Trao đổi với PH".
+
+## 4. Bỏ ô Ngày họp / Giờ
+- **Lịch cũ:** cột `meeting_phan.ngay_gio` giữ nguyên. Đọc ở bước "BPXL xếp lịch họp" trong Tuyến, đứng đầu Kết quả ("**Họp 23/12/26 · 18:00**", `chuHop` ở `tuyen.ts`). Bước này mở sẵn ở việc TVV và GĐCN / CX bằng `moSan` có sẵn của `KhoiTuyen`.
+- **Phải chặn mất dữ liệu:** `xongPhanMeeting` hiện ghi `ngay_gio = null` khi lệnh gửi lên không có ngày giờ. Bỏ ô mà không sửa chỗ này thì bấm Hoàn thành lại sẽ xoá lịch cũ. Sửa: không gửi thì giữ giá trị cũ; có phép kiểm riêng.
+- **Dòng phụ "họp 23/12 18:00" ở danh sách Công việc của TVV:** lịch mới không còn giờ để hiện. Lịch cũ vẫn hiện.
+- **Tin "Lịch họp đổi":** `suaKhoiChu` khối `ket_qua` của phần xếp lịch **đã xong** bắn `lich_hop` thay cho tin "sửa kết quả". Người nhận: TVV + GVCN như hiện nay, thêm người giữ phần Kết quả họp (GĐCN / CX). Chưa xong mà gõ lại thì không báo. Một lần sửa một tin.
+- **Dải "Lịch họp đổi" / báo lại PH:** `lichHopCua` đọc thêm dòng lịch sử `ket_qua` ghi sau lần xong, vẫn đọc dòng `sua` cũ.
+- Huỷ họp giữ ở ⋯; Khôi phục họp chuyển từ thẻ họp lên ⋯.
+
+## 5. Các mục còn lại của đề bài
+- **Tuyến (mục 4):** panel có khối Tuyến thì không có nút "Tuyến ›".
+- **Trả lại (mục 5):** "Trả lại" trên từng dòng vi phạm ở Mô tả việc chính, ô Lý do mở dưới dòng, "Chờ GV sửa" + Rút. Dùng lại `DsViPhamBaoPh`, `KhoiTraLai`; luật N61 không đổi. "Trả lại cả lần xử lý" ở ⋯.
+- **Hỏi lúc Lưu (mục 6):** xem [XM-1]. Làm một chỗ trong `ThanViec`, áp cho mọi `LOAI_HOAN_THANH` và việc tay. Lưu Kết quả xong mới báo Hoàn thành, xong mới sang việc tiếp; hỏng ở bước nào dừng ở bước đó, chữ còn nguyên.
+- **Thiếu Kết quả (mục 7):** chỉ báo khi máy chủ bắt buộc. Hiện chỉ việc báo PH bắt buộc; không thêm điều kiện chặn cho loại khác (K1).
+- **Vừa xong:** ngày cạnh ✓, toast Hoàn tác, "Việc tiếp ›". Bỏ chữ xong ở chân.
+- **"Đang theo dõi":** cùng kiểu nút cạnh nó (`NutTask.tsx`).
+- Nút "○ Hoàn thành" giữ chữ hiện tại; đổi chữ là PR-85.
+
+## 6. Thao tác TRƯỚC → SAU
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Hoàn thành / mở lại | khối đầu, chân, hoặc thẻ trong thân | một chỗ: khối đầu |
+| Chọn ngày giờ họp | ô riêng | **BỎ** (N293 ③), ghi ở Kết quả |
+| Hoàn thành phần họp của người khác ngay trong việc TVV | thẻ họp | **BỎ** khỏi việc TVV; người có quyền mở bước đó ở Tuyến |
+| Huỷ họp | ⋯ | ⋯ |
+| Khôi phục họp | thẻ họp | ⋯ |
+| Trả lại vi phạm | trong bước Tuyến | dòng vi phạm ở Mô tả việc chính |
+| Trả lại cả lần | ⋯ | ⋯ |
+| Sửa Mô tả việc chính của SOS | hộp nổi | mục Mô tả việc chính |
+| Sửa Mô tả việc chính của vi phạm | mở việc xử lý | tại việc con, đúng quyền |
+| Hoàn thành việc chính SOS từ việc con tay | nút trong thân | "Quay lại việc chính" rồi bấm, giữ quyền N284 |
+| Mở hồ sơ lớp | nút ở chân "Đã làm · hồ sơ lớp ›" | tên lớp ở dòng 2 (link sẵn có) |
+| Ngày gọi (chuyển lớp, nguồn TVV) | ô trong thân | [XM-2] |
+| Bỏ việc / Đề nghị bỏ, Dịch, ảnh, Khẩn cấp, đổi người, hạn, theo dõi, + Việc con, bình luận | có | giữ |
+| Việc tiếp ở việc tay | không có | có, khi mở từ danh sách |
+
+Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, hỏi PTA.
+
+## 7. Phép kiểm
+1. **`scripts/kiem-khuon-panel.mjs`**, thêm vào `npm run check`. Gói thân panel bằng esbuild (đã có trong repo) rồi dựng bằng `react-dom/server` với dữ liệu mẫu cho từng loại. Kiểm: thứ tự khối · tối đa một nút Hoàn thành, việc có luồng thì không có · BPXL không Case, không ô ngày giờ, không "Mô tả việc chính" · việc con TVV, GĐCN / CX đủ ba mục · mục Mô tả không rỗng.
+2. **Chống loại mới lệch khuôn:** cùng tệp đó đọc danh sách `LOAI_GIAO` và các nhóm ở `PanelMotViec`. Loại nào chưa khai trong bảng mẫu thì đỏ. Danh sách miễn chỉ gồm mục 2.3 và phần chỉ đồng bộ chân.
+3. **`server/src/tests/prC.tests.ts`:** TVV, CX, BPXL, GV bộ môn sửa Mô tả việc chính → 403; GVCN, Head, GĐCN, QT được · chữ vừa lưu không bị chữ cũ che · 409 khi trùng · dữ liệu trả cho BPXL không chứa tên vi phạm, bậc, Case, chữ GVCN · Hoàn thành lại không xoá `ngay_gio` · sửa Kết quả xếp lịch đã xong → tin tới TVV, GVCN, GĐCN / CX; chưa xong → không tin · mọi loại tự giao có dòng Mô tả.
+4. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
+
+Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
+
+## 8. Bấm thử mức ①
+Trên bản chép `mig.sqlite`. Trước hết: ảnh mọi panel đặt cạnh panel việc tay, gửi PTA.
+
+| Trục | Giá trị |
+|---|---|
+| Loại | SOS có Meeting · SOS không Meeting · vi phạm có / không Meeting · kết quả Test · chuyển lớp · tình hình · nhắn tin · việc tay · việc con tay của SOS |
+| Bước | GVCN · TVV · BPXL · GĐCN / CX |
+| Trạng thái | mới · có Kết quả · xong · Chờ GV sửa · dừng |
+| Vai | TVV · BPXL · GĐCN · CX · GVCN · GV bộ môn · Head · QT |
+
+Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc gộp chỉ xong một phần · lịch họp cũ còn đọc được sau khi Hoàn thành lại · BPXL không thấy vi phạm cả trên màn lẫn trong dữ liệu · mỗi việc ở mục 2.2 mở, lưu một lần. Rồi chạy skill `nguoi-dung-bam-thu`, sau đó mới xin suất check.
+
+## 9. Tốc độ + compute
+- Việc TVV của Meeting: bớt một request (`useMeeting`).
+- Mô tả việc chính SOS, vi phạm ở việc báo PH, Case: 0 câu thêm, dữ liệu đã đọc sẵn.
+- Việc họp của vi phạm: ước +1 đến +3 câu cố định mỗi lần mở (vi phạm của lần, lời trả lại). Việc con tay của việc khác: ước +1. Chưa đo; giai đoạn 2 đo rồi mới chỉnh trần `TRAN_HOAN_THANH` và `TRAN_TUYEN`.
+- `/my-work`, chuông, hàm đêm: không thêm câu.
+
+## 10. Thứ tự làm
+1. Phép kiểm khuôn + `KhuonViec`, `ThanViec`, `chanViec`; chuyển `KhungViecChung` sang. Kiểm: 8 loại khung không đổi ngoài chân.
+2. Máy chủ: `dongMacDinh`, `viecChinh` vi phạm, lọc BPXL, `ngay_gio`, tin đổi lịch. Kiểm: `prC.tests.ts`.
+3. Việc báo PH, Meeting, Phối hợp, việc chính SOS, việc tay, tình hình, nhắn tin.
+4. Việc có luồng sẵn: chân, khối đầu.
+5. Hộp "Hoàn thành luôn?", Trả lại, chỉ xem, nút Đang theo dõi.
+6. Xoá phần thừa, i18n, nút "?", `khop-khac-pr-c.md`, mockup vào `thiet-ke/v44/`.
+
+Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Không chạy cùng PR-85.
+
+## 11. Câu cần chủ SP quyết
+**[XM-1] Hỏi "Hoàn thành luôn?" lúc nào?** Panel không có nút Lưu: ô Kết quả tự lưu khi bấm ra ngoài, và chân trong mockup chỉ có Đóng + Việc tiếp.
+→ Khuyến nghị: giữ tự lưu, hỏi khi bấm "Việc tiếp ›" hoặc Ctrl + Enter lúc Kết quả có chữ mà việc chưa xong. Bấm ra chỗ khác thì chỉ lưu, không hỏi.
+
+**[XM-2] Ô "Ngày gọi" ở việc TVV báo PH về chuyển lớp, tình hình, HV do TVV phụ trách:** khuôn không có ô này, các việc báo PH khác cũng không có (lấy ngày bấm Hoàn thành).
+→ Khuyến nghị: bỏ ở việc một HV, gọi từ hôm trước thì ghi vào Kết quả. Giữ ở panel nhiều HV.
+
+**[XM-3] Việc chưa có bản ghi giao (mục 2.3):** muốn có Theo dõi, Khẩn cấp, Mô tả, việc con thì phải thêm dữ liệu.
+→ Khuyến nghị: PR-C chỉ đồng bộ chân, phần còn lại để PR riêng.
+
+**PTA xác nhận giúp (kỹ thuật, không cần hỏi chủ SP nếu đồng ý):**
+- Chữ Mô tả việc chính của vi phạm lưu vào Mô tả lần xử lý ở hồ sơ (mục 3.1).
+- Việc con tay giao cho BPXL: không Mô tả việc chính, không Case, như việc BPXL tự giao. Giao cho GV bộ môn: đọc Mô tả việc chính, không Case (N293 ② chỉ kể GĐCN / CX / TVV).
+- Các dòng mặc định đề xuất ở mục 3.2.
