@@ -101,11 +101,11 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(mot === ba, `không N+1: ${mot} / ${ba}`);
   }));
 
-  check('N278y-5 · 4.1a, sửa theo N302 ①: chip môn một dòng, đứng NGAY SAU tên; mọi danh sách vi phạm dùng chung `DsViPham` + `DongViPham` (một bộ cột)', () => {
+  check('N278y-5 · 4.1a, sửa theo N302 ①: chip môn ở hàng trên, đứng TRƯỚC tên; mọi danh sách vi phạm dùng chung `DsViPham` + `DongViPham` (một bộ cột)', () => {
     const b = doc('web/src/modules/yThuc/BangLan.tsx'), v = doc('web/src/modules/yThuc/DongViPham.tsx');
     assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b) && !/CotMon|mauMon/.test(b), 'ChipMon nowrap, hết cột chừa chip');
-    assert(v.indexOf("d.chu(0).trim() || t('Vi phạm')") > 0 && v.indexOf("d.chu(0).trim() || t('Vi phạm')") < v.indexOf('<ChipMon'), 'chip sau tên');
-    assert((v.match(/grid-cols-subgrid/g) ?? []).length >= 2, 'dòng là subgrid của khung');
+    assert(v.indexOf('className="vp-kn"') > 0 && v.indexOf('className="vp-kn"') < v.indexOf("d.chu(0).trim() || t('Vi phạm')"), 'chip trước tên');
+    assert(/\.vp-ds > li, \.vp-hang \{[^}]*subgrid/.test(doc('web/src/index.css')), 'dòng là subgrid của khung');
     for (const f of ['yThuc/XacNhanXuLyPanel', 'yThuc/XuLyDaXong', 'yThuc/GopViPham', 'yThuc/XemXuLyPanel', 'yThuc/TraLai', 'congViec/PanelTraLai']) {
       const x = doc(`web/src/modules/${f}.tsx`);
       assert(x.includes('<DsViPham') && x.includes('<DongViPham'), `${f} dùng danh sách chung`);

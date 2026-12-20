@@ -76,3 +76,32 @@ Mockup đã duyệt: `thiet-ke/v44/panel-chung.html` (1440, tối). Kế hoạch
 | Khối đầu Ghi kết quả họp / Xếp lịch / GVCN meeting | 25 / 24 / 24 | 25 / 24 / 24 |
 
 Việc TVV của Meeting bớt thêm một request (`useMeeting`). `/my-work`, chuông, hàm đêm không đổi.
+
+## 6. Danh sách vi phạm và form Xử lý (N302 ①, mockup chủ SP duyệt 20/12: form Xử lý, việc TVV)
+
+| Khung | Phần | Tệp | Kết quả |
+|---|---|---|---|
+| form | Hai khối "Vi phạm" (bên phải "Đưa vào xử lý n / m") và "Xử lý" | `XacNhanXuLyPanel.tsx` | KHỚP |
+| form, TVV | Hàng tên cột Ngày · Vi phạm · Người ghi; ô tích 18, ngày 76, người ghi 116, hàng từ 60 | `DongViPham.tsx`, `index.css` (`.vp-*`) | KHỚP |
+| form, TVV | Cột vi phạm hai hàng: kỹ năng, loại ở trên; nội dung in đậm ở dưới | `DongViPham.tsx` | KHỚP |
+| form | Nhóm "Chờ quyết" nền vàng; "Đã ghi nhận, nhắc nhở" nền xám, dòng chữ mờ | `NhomViPham` | KHỚP |
+| form | Khối Xử lý: nhãn trái 132, ô bên phải, kẻ mảnh giữa các trường; Chèn nằm ở thanh công cụ của ô | `.xl-the` | KHỚP |
+| TVV | "Xử lý {bậc}" ở bên phải tiêu đề Vi phạm, "Trả lại" ở cột cuối | `KhoiGiaoViec.tsx`, `TraLai.tsx` | KHỚP |
+
+Khác khung, có lý do:
+
+| Chỗ | Web | Lý do |
+|---|---|---|
+| Người ghi tên dài | xuống dòng trong cột | cột giữ 116 để mọi dòng thẳng nhau |
+| Việc TVV nhiều HV | danh sách nằm trong thẻ của từng HV, không có tiêu đề "Vi phạm" riêng | thẻ đã ghi "Vi phạm · bậc" ở đầu (K6) |
+| Xem lần xử lý cũ từ Lịch sử vi phạm | chỉ danh sách theo kiểu mới, phần còn lại của panel giữ nguyên | mockup không vẽ panel này |
+
+Thao tác TRƯỚC → SAU:
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Chỉ ghi nhận, Xử lý vi phạm · n | đầu khung lớn | đầu khối Vi phạm |
+| Chèn bậc và vi phạm vào mô tả | nút dưới ô | nút trong thanh công cụ của ô |
+| Giải thích "Tệp các vi phạm tự gộp vào" ở nhãn Tệp | có | **BỎ**, dải "Từ vi phạm · n" đã nói điều đó (K6) |
+| Sửa vi phạm ở việc bị trả lại cả lần | cạnh nhãn | cột cuối của dòng |
+| Chọn bậc khi vượt / không nâng / ngoài thang, cảnh báo gửi Head, Xác nhận cấp bậc, Từ vi phạm · n, Lịch sử gập, Khôi phục, Thu hồi, lỗi tại ô, dải Head từ chối | có | giữ |

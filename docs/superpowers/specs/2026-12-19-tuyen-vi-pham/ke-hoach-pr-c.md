@@ -358,9 +358,11 @@ Không còn câu nào chờ chủ SP.
 
 | # | Trước | Sau |
 |---|---|---|
-| ① | Dòng vi phạm lệch cột, chip và nhãn chen nhau | Một khung `DsViPham`, cột thẳng: ô tích, ngày, "nhóm — tên", người ghi, nhãn hoặc nút. Form Xử lý có hai nhóm "Chờ quyết", "Đã ghi nhận, nhắc nhở" trong cùng khung. Dùng ở form Xử lý, việc đã xong, việc TVV, việc bị trả lại |
+| ① | Dòng vi phạm lệch cột, chip và nhãn chen nhau | Một khung `DsViPham` có hàng tên cột Ngày · Vi phạm · Người ghi. Cột vi phạm hai hàng: trên là kỹ năng và loại, dưới là nội dung in đậm. Form Xử lý tách hai khối "Vi phạm" và "Xử lý"; khối Vi phạm có hai nhóm "Chờ quyết", "Đã ghi nhận, nhắc nhở". Dùng ở form Xử lý, lần đã xong, việc TVV, việc họp, việc bị trả lại |
 | ② | Vi phạm đã ghi nhận / nhắc nhở rời "Vi phạm đang chờ" sau 30 ngày | Ghi từ 20/12/26 (`CHO_MAI_TU_NGAY_GHI`): ở lại tới khi vào một lần xử lý. Ghi trước đó: giữ 30 ngày. Không migrate |
 | ③ | Dòng đã ghi nhận / nhắc nhở chữ đậm như dòng chờ quyết | Chữ mờ, vẫn bấm được: hồ sơ HV, hồ sơ lớp, form Xử lý |
+
+Bản đầu của ① để mỗi vi phạm một hàng. Chủ SP xem ảnh (20/12): "cũng ổn nhưng trường thông tin và các khối thông tin cho nó RÕ RÀNG RA và nổi bật hơn những chỗ cần nổi bật nhé, đang nhìn trông như kiểu một đống mớ lộn text"; "có kĩ năng thì để trước, xong thông tin về vi phạm cho xuống dòng". PTA vẽ mockup mới, chủ SP duyệt ("Duyệt bố cục"), bản trong mã theo mockup đó.
 
 **Sửa sau lượt bấm thử**
 - Form Xử lý: bấm "Thôi" rồi "Đóng" khi có chữ thì hỏi trước khi bỏ chữ.

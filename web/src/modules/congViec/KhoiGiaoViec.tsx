@@ -24,7 +24,7 @@ import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, gacRoiViec, locNguoiChon, loiLyDoTuChoi, nenHoiHoanThanh, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, bacNgan, gacRoiViec, locNguoiChon, loiLyDoTuChoi, nenHoiHoanThanh, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -481,11 +481,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   };
   const chuTep = thaoTac.chuTep ?? (g.loai === 'van_hanh' ? 'task' : `gv_${g.loai}`);
   const vc = gGoc.viecChinh ?? null;
+  const hn = useHn();
   const coVc = !!vc && (!!vc.moTa || vc.coTheSua || (vc.loai === 'xu_ly' && !!gGoc.viPham?.length));
   return (
     <div ref={goc} className="relative">
       <KhuonThan {...o} dau={dau} casePa={coVc && o.casePa}
-        moTaChinh={coChu && coVc && <OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />}
+        moTaChinh={coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
+          {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
+            <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacNgan(dich(vc!.bac))}</b></span>} />
+            <ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} /></section>}</>}
         moTa={coChu && <><OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①: việc chính thì Case đứng sau Mô tả của nó */!coVc && o.casePa}</>}
         ketQua={coChu && g.hoanThanh && !g.khongDoc && <><OKetQua key={moKq} g={gGoc} moSan={moKq > 0} loiTu={chanHt ? idChan : undefined} ghiNgoai={kqGhi} chuTep={chuTep} luu={luuChu} reload={reload} thanhThem={thanhThem} />{sauKetQua}</>} />
     </div>
@@ -499,16 +503,14 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
 type KhoiChuKey = 'mo_ta' | 'ket_qua' | 'mo_ta_chinh';
 type PropO = { thanhThem?: ReactNode; g: KhoiGv; luu: (khoi: KhoiChuKey, cu: string | null) => (noiDung: string) => Promise<void>; reload: () => void };
 
-/** PR-C (N293 ②): chữ việc chính + danh sách vi phạm (Trả lại từng dòng) — cùng kiểu mục như mọi ô, bấm chữ là sửa khi đủ quyền. */
+/** PR-C (N293 ②): chữ việc chính — cùng kiểu mục như mọi ô, bấm chữ là sửa khi đủ quyền. */
 function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['viecChinh']> }) {
-  const hn = useHn();
   const sos = vc.loai === 'sos';
   const anh = useAnhO({ ownerType: 'gv_sos', ownerId: sos ? vc.id : 0, khoi: 'mo_ta', tenO: t('Mô tả việc chính'), tep: sos ? undefined : [] });
   return (
     <OChu nhan={t('Mô tả việc chính')} chu={vc.moTa} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
       anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined} dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta_chinh', id: g.id, cot: g.loai } }}
-      duoi={<>{vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>}
-        {!sos && !!g.viPham?.length && <ViPhamCuaViec ds={g.viPham} hn={hn} onDoi={reload} />}</>} />
+      duoi={vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>} />
   );
 }
 
@@ -573,7 +575,7 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
   /** Nút thêm trên thanh định dạng khi soạn (📎 đính tệp — chủ SP 03/12). */ thanhThem?: ReactNode;
   /** N129: id câu báo lỗi ở nơi khác (câu chặn dưới nút Hoàn thành) — ô mang aria-invalid + aria-describedby. */ loiTu?: string;
   /** Chữ máy điền sẵn khi chưa có chữ (vẽ như chữ thường, sửa thì bắt đầu từ chữ này). */ macDinh?: string | null;
-  /** PR-C: phần thuộc mục này, ngay dưới chữ (danh sách vi phạm ở Mô tả việc chính). */ duoi?: ReactNode;
+  /** PR-C: phần thuộc mục này, ngay dưới chữ (nút, dải tệp…). */ duoi?: ReactNode;
   nhan: string; anNhan?: boolean; chu: string | null; suaDuoc: boolean; tran: number; placeholder?: string; /** Lần sửa gần nhất (máy chủ) — "Đã lưu hh:mm". */ luc?: string | null;
   moSan?: boolean; onLuu: (noiDung: string) => Promise<void>; onTaiLai: () => void; onXong?: () => void;
 }) {

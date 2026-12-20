@@ -266,8 +266,9 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                           truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang'}
                             onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
                           nguoi={v.reportedByName} tienTo={dich(v.categoryLabel)}
-                          nhan={<>{!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}{lan.canManage && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
-                            onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button>}</>}
+                          nhan={!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}
+                          nut={lan.canManage && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
+                            onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button>}
                           duoi={s ? t('Đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t('Đã lưu') : undefined}>
                         {moSua && <div className="flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
                           <KhoiSuaVp vid={v.id} gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />

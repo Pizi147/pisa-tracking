@@ -246,10 +246,10 @@ function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai 
 }) {
   const ngayHan = useNgayHan();
   const nut = traLaiDuoc && <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[30px]" aria-expanded={dangNhap} onClick={() => onNhap(!dangNhap)}>{t('Trả lại')}</button>;
-  const the = cho ? <TheChoGv /> : x.daSua ? t('đã sửa') : null;
+  const the = cho ? <TheChoGv /> : x.daSua ? t('đã sửa') : undefined;
   return (
     <DongViPham v={x} ngay={ngayHan(x.ngay)} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
-      nguoi={x.nguoiGhi} nhan={the || nut ? <>{the}{nut}</> : undefined} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
+      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
       {dangNhap && <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />}
     </DongViPham>
   );

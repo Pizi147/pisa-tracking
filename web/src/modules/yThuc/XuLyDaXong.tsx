@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { DauMuc } from '../../ui/DauMuc.tsx';
+import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { ErrorState } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
@@ -46,34 +47,33 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
   const x = dauViec({ em: { id: studentId, ten }, lop });
   const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
     dong2: [lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý')] };
-  const so = (n: number) => <span className="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{n}</span>;
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
   const moiNhat = m ? !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);
   const g = moiNhat && gv.g && !gv.g.mo ? gv.g : null;
   const con = g ? { g, taiLai: gv.reload } : gvLan.g ? { g: gvLan.g, taiLai: gvLan.reload } : null;
-  /* Khối vi phạm của đợt — cùng kiểu khối "Chờ xử lý" của panel Xử lý, đầu khối là kết quả của lần (không nút: việc đã xong). */
-  const khoiVp = (
-    <section aria-label={t('Vi phạm')} className="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-[10px] border px-3.5 pb-2.5 pt-3 max-sm:px-2.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
-      <div className="flex min-h-[30px] flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h4 className="m-0 flex items-center gap-1.5 text-sm font-semibold">{m ? t('Đã xử lý') : t('Không xử lý')}{so(vp.length)}</h4>
-        <span className="ml-auto text-[13px] text-dim">
-          {m ? [bacDu(dich(m.nhan)), m.status !== 'done' ? dich(m.statusLabel) : null, m.performedOn ? ngayNgan(m.performedOn) : null, m.nguoi].filter(Boolean).join(' · ')
-            : kx ? [kx.boiName, ngayNgan(kx.luc.slice(0, 10))].filter(Boolean).join(' · ') : null}
-        </span>
-        {m?.coTheThuHoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setMoLan(true)}>{t('Thu hồi…')}</button>}
-      </div>
+  /* N302 ①: hai khối như form Xử lý — "Vi phạm" của đợt, rồi kết quả của lần. */
+  const khoiVp = (<>
+    <section aria-label={t('Vi phạm')} className="muc-pn">
+      <DauMuc chu={t('Vi phạm')} so={vp.length} />
       {vp.length === 0 ? <p className="m-0 text-[13px] text-dim">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
         <DsViPham>{vp.map((v) => <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} />)}</DsViPham>
       )}
-      {!m && kx && <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200"><span className="text-dim">{t('Lý do')}: </span>{kx.lyDo}</p>}
-      {m && (
-        <div className="grid gap-1.5 border-t pt-2.5" style={{ borderColor: 'var(--line)' }}>
-          <span className="text-[13px] font-semibold text-slate-300">{t('Tệp hoặc liên kết')}</span>
-          <BangChung ownerType="discipline_measure" ownerId={m.id} canEdit={m.canManage} tieuDe="" />
-        </div>
-      )}
     </section>
-  );
+    {(m || kx) && (
+      <section aria-label={t('Xử lý')} className="muc-pn">
+        <DauMuc chu={m ? t('Đã xử lý') : t('Không xử lý')} phai={<>
+          <span className="vp-phai">{(m ? [m.performedOn ? ngayNgan(m.performedOn) : null, m.nguoi] : [kx!.boiName, ngayNgan(kx!.luc.slice(0, 10))]).filter(Boolean).join(' · ')}</span>
+          {m?.coTheThuHoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setMoLan(true)}>{t('Thu hồi…')}</button>}
+        </>} />
+        <div className="xl-the xl-xem">
+          {m ? <>
+            <Truong nhan={t('Bậc xử lý')} as="div"><span>{[bacDu(dich(m.nhan)), m.status !== 'done' ? dich(m.statusLabel) : null].filter(Boolean).join(' · ')}</span></Truong>
+            <Truong nhan={t('Tệp đính kèm')} as="div"><div className="min-w-0"><BangChung ownerType="discipline_measure" ownerId={m.id} canEdit={m.canManage} tieuDe="" /></div></Truong>
+          </> : <Truong nhan={t('Lý do')} as="div"><p className="m-0 whitespace-pre-wrap break-words">{kx!.lyDo}</p></Truong>}
+        </div>
+      </section>
+    )}
+  </>);
   /* Không có khối giao việc (lần cũ / đợt mới đã mở / Không xử lý): Mô tả = ghi chú của lần, chỉ đọc. */
   const moTa = m?.note ? (
     <section aria-label={t('Mô tả')} className="grid gap-1">
