@@ -19,6 +19,7 @@ import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
+import { LEN_TAY_SQL } from './tuyen.ts';
 import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { kiemNguoiNhanLo, laCxThuan, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
@@ -360,17 +361,17 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
-    const moi = themDongTheoDoi(c, ds, p.userId);
+    const moi = themDongTheoDoi(c, ds, p.userId, undefined, true);
     if (moi.length) writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { them: moi } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
-/** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
-export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso()): number[] {
+/** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. `tay`: người đang theo dõi chỉ vì việc con thành thêm tay. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
+export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso(), tay = false): number[] {
   const md = new Set(c.macDinh);
   /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
   const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(c.attemptId, boi, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
+        ${tay ? LEN_TAY_SQL() : 'ON CONFLICT(loai, ref_id, user_id) DO NOTHING'} RETURNING user_id`).all(c.attemptId, boi, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
     ...ds.filter((u) => md.has(u) && !c.theoDoi.some((t) => t.id === u))];
   if (moi.length) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', ?1, 'theo_doi', NULL, value, ?2, ?3 FROM json_each(?4)`)
     .run(c.attemptId, boi, luc, JSON.stringify(moi.map(String)));

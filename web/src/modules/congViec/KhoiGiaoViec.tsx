@@ -53,7 +53,7 @@ export type KhoiGv = {
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
-  moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
+  moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean; /** Chỉ đọc qua tuyến mà không được đọc nội dung: bỏ hẳn khối Mô tả / Kết quả (K8). */ khongDoc?: true;
   /** N174: Mô tả lập sẵn của việc vi phạm (máy chủ `moTaViPham`) — chữ điền sẵn khi chưa có mô tả, như `moTaMacDinh`. */ moTaTuDong?: string | null;
   /** N187: chữ GV ghi trong Mô tả lập sẵn — đoán ngôn ngữ cho nút Dịch. */ chuGv?: string[];
   /** L61: vi phạm của việc Ý thức (việc chính · Thực hiện · Trao đổi với PH · trả lại) + Trả lại từng dòng (máy chủ `viPhamCuaViec`); việc khác / không quyền xem: null. */
@@ -517,7 +517,7 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq 
   }, [baoMucDau, xoaDuoc, g.loai, g.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      {(moTa || themMoTa || moTaMacDinh || anhMoTa.coAnh)
+      {!g.khongDoc && (moTa || themMoTa || moTaMacDinh || anhMoTa.coAnh)
         ? <OChu nhan={vc ? t('Mô tả việc con') : g.viecCon?.length ? t('Mô tả việc chính') : t('Mô tả')} chu={moTa} macDinh={moTaMacDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} moSan={themMoTa && !moTa}
             anh={{ o: anhMoTa, coTheGo: () => !!g.coTheSuaMoTa }}
             placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)}
@@ -525,7 +525,7 @@ function KhoiChu({ g, moTaMacDinh, sauMoTa, lamViec, daDoi, reload, onXoa, moKq 
         : canThem && !baoMucDau && <button type="button" className="link w-fit min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0" onClick={() => setThemMoTa(true)}>{t('+ Thêm mô tả')}</button>}
       {sauMoTa}
       {lamViec}
-      {g.hoanThanh && (
+      {g.hoanThanh && !g.khongDoc && (
         <div data-o-kq className="contents"><OChu key={moKq} xong={!!g.hoanThanh?.xong} moSan={moKq > 0 && !!g.coTheSuaKetQua} loiTu={chanKq} nhan={t('Kết quả / ghi chú')} chu={g.ketQua?.noiDung ?? null} suaDuoc={!!g.coTheSuaKetQua} tran={TRAN_CHU_DAI} luc={g.ketQua?.suaLuc ?? null}
           placeholder={t('Ghi kết quả, ghi chú')} onLuu={luu('ket_qua', g.ketQua?.noiDung ?? null)} ghiNgoai={kqGhi} onTaiLai={reload} anh={{ o: anhKq, coTheGo: () => !!g.coTheSuaKetQua }} /></div>
       )}

@@ -30,7 +30,7 @@ import { BAC_CO_MEETING, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LE
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, donViec, duongTinViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -483,7 +483,7 @@ export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
 /** Đọc panel CHỈ XEM (ngoài người ghi được): xem được HV (BPXL không tính) · người theo dõi đúng việc — `xemViecBaoPh` và lô (`/y-thuc/bao-ph-lo`) cùng một luật. */
 export const chiXemBaoPh = (p: Principal, v: { student_id: number; em_branch?: number | null }, id: number): boolean =>
-  can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) || laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null);
+  can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.student_id }) || (laNguoiTheoDoi('bao_ph', id, p.userId, v.em_branch ?? null) && !kinVeCon(p, 'bao_ph', id));
 function requireGhi(p: Principal, v: any): void {
   if (!coTheGhi(p, v)) throw forbidden('Chỉ TVV hoặc Head chi nhánh của HV ghi được kết quả báo phụ huynh.');
 }
@@ -747,7 +747,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
 
 /** N287: người ngoài phạm vi HV (được giao / theo dõi một việc) chỉ thấy nội dung của việc mình giữ / theo dõi, không thấy việc Trao đổi với PH khác của em. */
 const TD_BAO_PH = `EXISTS (SELECT 1 FROM viec_theo_doi td WHERE td.loai = 'bao_ph' AND td.ref_id = x.id AND td.user_id = ?) AS toi_td`;
-const thayNoiDung = (p: Principal, r: any) => !!r.toi_td || r.phu_trach_id === p.userId || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id });
+const thayNoiDung = (p: Principal, r: any) => r.phu_trach_id === p.userId || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) || (!!r.toi_td && !kinVeCon(p, 'bao_ph', r.id));
 /**
  * N223: nội dung của việc Trao đổi với PH từng em — MỘT câu cho mọi em (`CAU_VIEC`, mọi hàng đang mở) + mô tả máy điền từng nội dung (vi phạm / nguồn TVV đọc như panel lẻ).
  * Em một nội dung → không có (panel lẻ như cũ, không thẻ); `giuMot` (panel lô ⑥c): em một nội dung vẫn trả — mô tả của em lấy ở đây.

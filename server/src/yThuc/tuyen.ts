@@ -20,7 +20,7 @@ import {
   BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
-import { badRequest, notFound, nowIso } from '../util.ts';
+import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
@@ -866,10 +866,18 @@ const oCn = (p: Principal, cn: number | null) => p.grants.some((g) => g.branchId
 /** Giữ / làm / nhận một bước: được giao tay → chi nhánh nào cũng được; còn lại → còn vai ở chi nhánh của tuyến. */
 const giuBuoc = (p: Principal, t: TuyenNoi, b: Pick<BuocNoi, 'pt' | 'ids'>) => b.pt.includes(p.userId) || (b.ids.includes(p.userId) && oCn(p, t.cn));
 
+/** Dòng theo dõi do máy thêm vì được giao việc con (N287 ④): `luc` trùng giờ tạo / giờ đổi người của một việc con. Thêm tay / "@" sau đó đổi `luc` (`LEN_TAY_SQL`). `d` = bí danh `viec_theo_doi`. */
+export function VE_CON_SQL(d: string): string {
+  return `(${d}.nguon = 'tay' AND EXISTS (SELECT 1 FROM tasks c WHERE c.cha_loai = ${d}.loai AND c.cha_id = ${d}.ref_id
+      AND (c.created_at = ${d}.luc OR EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = c.id AND h.field = 'assignee_user_id' AND h.created_at = ${d}.luc))))`;
+}
+/** Đuôi câu thêm người theo dõi TAY: đang theo dõi chỉ vì việc con → thành thêm tay; dòng khác giữ nguyên. */
+export function LEN_TAY_SQL(): string {
+  return `ON CONFLICT(loai, ref_id, user_id) DO UPDATE SET nguon = excluded.nguon, them_boi = excluded.them_boi, luc = excluded.luc WHERE excluded.nguon IN ('tay', 'tag') AND ${VE_CON_SQL('viec_theo_doi')}`;
+}
 /** Việc người xem theo dõi (N58, `viec_theo_doi`) — MỘT câu mỗi request; khoá `loai:ref_id` → 1 = thêm tay / được nhắc, 0 = theo vai,
  *  2 = máy thêm vì được giao việc con (N287 ④ `themTheoDoiChinh`: `luc` = giờ tạo / giờ đổi người của việc con, như `goTheoDoiChinh`). */
-const THEO_DOI_CUA = `SELECT d.loai || ':' || d.ref_id AS k, CASE WHEN d.nguon NOT IN ('tay', 'tag') THEN 0 WHEN EXISTS (SELECT 1 FROM tasks c WHERE c.cha_loai = d.loai AND c.cha_id = d.ref_id
-      AND (c.created_at = d.luc OR EXISTS (SELECT 1 FROM task_history h WHERE h.task_id = c.id AND h.field = 'assignee_user_id' AND h.created_at = d.luc))) THEN 2 ELSE 1 END AS tay
+const THEO_DOI_CUA = `SELECT d.loai || ':' || d.ref_id AS k, CASE WHEN d.nguon NOT IN ('tay', 'tag') THEN 0 WHEN ${VE_CON_SQL('d')} THEN 2 ELSE 1 END AS tay
     FROM viec_theo_doi d WHERE d.user_id = ?1 AND d.loai != 'van_hanh'
   UNION ALL SELECT 'giu:' || attempt_id, 1 FROM viec_sos_cha WHERE phu_trach_id = ?1`;   // `giu:` (N287) = việc chính SOS giao cho người xem, cả đã xong
 const theoDoiCua = (p: Principal, doc = () => db().prepare(THEO_DOI_CUA).all(p.userId) as { k: string; tay: number }[]): Map<string, number> =>
@@ -1090,15 +1098,24 @@ export function dungTuyen(p: Principal, k: KhoaTuyen): Tuyen {
  * Cổng của đường chỉ xem (N152): người xem được khung tuyến + việc là việc của một bước trong chính tuyến đó. `docNd` = được đọc chữ tự do của CHÍNH việc đó
  * (rà bảo mật N152) — khối chỉ đọc và bình luận qua tuyến (N218) cùng một luật.
  */
-const buocXem = (t: TuyenNoi, loai: unknown, id: number) => t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id && x.viec.loai !== 'xu_ly_xong' && x.viec.loai !== 'mgmt');
+/* Đã thực hiện và Xử lý vi phạm của đợt đã khép (id = HV) không có bước riêng (nằm trong khung lần xử lý, N278 ④ không mở chỉ đọc): chỉ người có mặt nhờ việc con mở được khối chỉ đọc của nó, không nội dung. */
+const buocXem = (p: Principal, t: TuyenNoi, loai: unknown, id: number) => t.buoc.find((x) => x.viec?.loai === loai && x.viec?.id === id && x.viec.loai !== 'xu_ly_xong' && x.viec.loai !== 'mgmt')
+  ?? ((loai === 'da_thuc_hien' || (loai === 'xu_ly' && t.em?.id === id)) && chiNhoCon(p, t)
+    ? t.buoc.find((x) => x.viec?.loai === 'xu_ly_xong' && x.viec.id === (loai === 'xu_ly' ? Number(t.khoa) : id)) : undefined);
 /** Việc chính của việc con, với người không đọc được việc đó: `mo` = mở chỉ đọc qua tuyến được · `kin` = tên việc không kèm mức xử lý (`chiNhoCon`). Không xem được tuyến → kín. */
 export function viecChinhQuaTuyen(p: Principal, k: KhoaTuyen, loai: string, id: number): { mo: boolean; kin: boolean } {
-  const t = themViecCon(dungLo([k]))[0];
-  return t && xemKhung(p, t) ? { mo: !!buocXem(t, loai, id), kin: chiNhoCon(p, t) } : { mo: false, kin: true };
+  return nho(`tuyen:qt:${p.userId}:${k.loai}:${k.khoa}:${loai}:${id}`, () => {
+    const t = themViecCon(dungLo([k]))[0];
+    return t && xemKhung(p, t) ? { mo: !!buocXem(p, t, loai, id), kin: chiNhoCon(p, t) } : { mo: false, kin: true };
+  });
+}
+/** Tệp của việc chính SOS: xem được tuyến, trừ người có mặt chỉ nhờ việc con (chỉ đọc khung, không nội dung). */
+export function kiemDocTuyen(p: Principal, k: KhoaTuyen): void {
+  if (chiNhoCon(p, tuyenXem(p, k))) throw forbidden('Việc này ngoài phạm vi của bạn.');
 }
 export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
   const t = tuyenXem(p, k);
-  const b = buocXem(t, loai, id);
+  const b = buocXem(p, t, loai, id);
   if (!b) throw notFound('Việc này không thuộc tuyến.');   // N278 ④: khung lần xử lý không có đường chỉ xem (`xuat`)
   const docNd = (t.em ? xemYThucHv(p, t.em.id) : false) || (conVaiO(p) && !chiNhoCon(p, t) && (b.docRieng ? b.docRieng(p) : giuBuoc(p, t, b)));
   return { t, b, docNd };
@@ -1110,7 +1127,7 @@ export function kiemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: 
 export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: number) {
   const { t, b, docNd } = kiemViecQuaTuyen(p, k, loai, id);
   /* PTA soi #2719: panel chỉ đọc dựng CÙNG nội dung panel thường — tuyến đi kèm (như GET /tuyen, nội dung bước theo quyền `xuat`), không GET thứ hai. */
-  return { ...xemGiaoViecChiDoc(p, b.viec!.loai as Exclude<ViecBuoc['loai'], 'xu_ly_xong' | 'mgmt'>, id, { ten: b.ten, docNd, kin: chiNhoCon(p, t) }), tuyen: kemCha(p, t) };   // `kiemViecQuaTuyen` đã chặn `xu_ly_xong`
+  return { ...xemGiaoViecChiDoc(p, (b.viec!.loai === 'xu_ly_xong' ? loai : b.viec!.loai) as Exclude<ViecBuoc['loai'], 'xu_ly_xong' | 'mgmt'>, id, { ten: b.ten, docNd, kin: chiNhoCon(p, t) }), tuyen: kemCha(p, t) };
 }
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",

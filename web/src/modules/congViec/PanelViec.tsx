@@ -499,7 +499,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
           {/* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → MỘT dòng trạng thái, Tuyến của lượt vẫn đủ ngay dưới (không hộp chữ thay nội dung). */}
           {hetCha && <p role="status" className="m-0 text-[14px] font-semibold text-slate-300">{t('Đã dừng · SOS đã đổi')}</p>}
           {cha && <KhoiGiaoViec g={{ ...khoiCuaCha(cha), conMo: soBuocConMo(data) }} dat={() => {}} reload={reload} thaoTac={thaoTac} anChu />}
-          {cha && <OChu anh={{ o: anhMoTa, coTheGo: () => cha.coTheSua }} nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
+          {cha && (cha.moTa || cha.coTheSua || anhMoTa.coAnh) && <OChu anh={{ o: anhMoTa, coTheGo: () => cha.coTheSua }} nhan={t('Mô tả việc chính')} chu={cha.moTa} suaDuoc={cha.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
             onLuu={async (moTa) => { sau(await api.post<ChaSos>(duong('mo-ta'), { moTa: moTa || null, moTaCu: cha.moTaTuDong ? null : cha.moTa })); }} onTaiLai={reload} />}
           {/* E1 (mockup v33 e1): Case & phương án theo kỹ năng — sau Mô tả, trước Kết quả. */}
           {cha?.cases && <KhoiCasePa cases={cha.cases} nhanLuot={data?.tieuDe.replace(/^Phối hợp SOS · /, '') ?? null} gapSan />}

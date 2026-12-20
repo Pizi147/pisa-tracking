@@ -17,7 +17,7 @@ import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -243,7 +243,7 @@ function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: num
     for (const u of k.chuaXem) if (themTheoDoiDong(loai, id, [u], 'tag', p.userId, cn)) { ghiLan(loai, id, 'theo_doi', null, u, p.userId); them.push(u); }
   }
   const ten = p.fullName ?? 'Ai đó';
-  notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${tieuDe}`, body: noiDung.slice(0, 160),
+  notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${(v.chiBl && coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(loadPrincipal(u), loai, id)?.ten) || tieuDe}`, body: noiDung.slice(0, 160),
     entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: `bl:nhac:${blId}:${u}`, duong })));
   return tenCua(them);
 }

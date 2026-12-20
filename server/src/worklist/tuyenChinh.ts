@@ -210,17 +210,16 @@ export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0)
 
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
 export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
-  /** Id việc chính CÓ TUYẾN (việc con vừa bị xoá — không còn dòng để tìm cha). Việc tay không tuyến: bỏ qua, xoá việc con không làm nó tự xong (N284). */ cha?: readonly number[];
   /** S5: người thao tác — không nhận chuông tự xong của chính lần này (0 = máy). */ boi?: number | null; /** PR-84: Hoàn tác — không chuông. */ hoanTac?: boolean;
   /** N284: chỉ dựng lại tuyến, không có việc con nào vừa xong — việc chính người dùng đã tự mở lại thì giữ mở. */ dungLai?: boolean };
 
 /**
- * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở. N284: một chiều — việc con mở lại thì việc chính giữ xong. Việc tay không tuyến: chỉ theo việc con giao tay.
+ * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở. Xoá "+ Việc con" không gọi (N284: chỉ xét lúc một việc con vừa xong). N284: một chiều — việc con mở lại thì việc chính giữ xong. Việc tay không tuyến: chỉ theo việc con giao tay.
  * Một câu tìm việc chính (thường 0 dòng → dừng) + một câu dựng tuyến khi có + câu ghi.
  */
 export function dongBoViecChinh(c: ConDoi): void {
   const a = (x?: readonly number[]) => J(x ?? []);
-  if (!c.lenh?.length && !c.baoPh?.length && !c.nhanTin?.length && !c.banGiaoGv?.length && !c.task?.length && !c.cha?.length) return;
+  if (!c.lenh?.length && !c.baoPh?.length && !c.nhanTin?.length && !c.banGiaoGv?.length && !c.task?.length) return;
   /* N204 H1: khoá lệnh → mọi lệnh cùng lô (khung một lần chuyển neo ở một lệnh của lô). */
   const rows = db().prepare(`WITH k0(l, k) AS (
         SELECT 'chuyen_lop', value FROM json_each(?1)
@@ -228,13 +227,12 @@ export function dongBoViecChinh(c: ConDoi): void {
         UNION SELECT 'chuyen_lop', d.lenh_id FROM viec_nhan_tin_dong d WHERE d.viec_id IN (SELECT value FROM json_each(?3)) AND d.lenh_id IS NOT NULL
         UNION SELECT 'doi_gv', id FROM viec_nhan_tin WHERE id IN (SELECT value FROM json_each(?3)) AND loai = 'doi_gv'
         UNION SELECT 'doi_gv', d.viec_id FROM ban_giao_gv_mon m JOIN viec_nhan_tin_dong d ON d.doi_id = m.doi_id WHERE m.ban_giao_id IN (SELECT value FROM json_each(?4))
-        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5))) AND p.tuyen_loai IS NOT NULL
-        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT value FROM json_each(?6)) AND p.tuyen_loai IS NOT NULL),
+        UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5))) AND p.tuyen_loai IS NOT NULL),
       k(l, k) AS (SELECT l, k FROM k0 WHERE l != 'chuyen_lop' UNION SELECT 'chuyen_lop', l2.id FROM k0 JOIN lenh_chuyen_lop l1 ON l1.id = k0.k
         JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE k0.l = 'chuyen_lop')
       SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k
       UNION ALL SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai IS NULL AND t.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5)))`)
-    .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task), a(c.cha)) as DongChinh[];
+    .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task)) as DongChinh[];
   datTheoCon(rows, c.hoanTac ? null : c.boi ?? 0, !c.hoanTac && !c.dungLai);
 }
 

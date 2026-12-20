@@ -11,9 +11,9 @@ import { quyenBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCua } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
-import { docViecMo, type LoaiGiao } from './giaoViec.ts';
+import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
-import { docKhoaTuyen, khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { docKhoaTuyen, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
@@ -115,7 +115,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   } catch (e: any) {
     /* N152: không đọc được việc (403) mà xem được tuyến chứa việc → panel CHỈ ĐỌC (`xem_viec:`, máy chủ kiểm lại khi panel đọc). Không qua tuyến → giữ lỗi gốc. */
     if (e?.status !== 403 || !LOAI_QUA_TUYEN.has(loai)) throw e;
-    const t = khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id);
+    const t = khoaTuyenCha(loai, id);   // PR-79: đợt Xử lý vi phạm đã khép → tuyến của lần xử lý mới nhất
     if (!t) throw e;
     try { return dongXemViec(p, t, loai, id); } catch { throw e; }
   }

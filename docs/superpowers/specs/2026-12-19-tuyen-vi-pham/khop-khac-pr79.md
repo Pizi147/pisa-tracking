@@ -44,19 +44,34 @@ Cả ba lỗi tái hiện được bằng phép kiểm đỏ trước khi sửa 
 | Lỗi | Trước | Sau |
 |---|---|---|
 | 1. Người chỉ nhận việc con thấy thông tin vi phạm / điểm | Tuyến và việc con có mức xử lý, số vi phạm, chi tiết bước; SOS có mô tả sửa tay, kết quả, lịch sử | Máy chủ bỏ hết các phần đó ở `/tuyen`, `/mgmt-tasks/:id` và đường xem việc qua tuyến. Vẫn thấy khung tuyến, người làm, hạn. GVCN, Head, người có bước thật: không đổi |
-| 2. Xoá / Hoàn tác "+ Việc con" làm việc chính tự Xong | Việc chính đã tự Mở lại bị Xong lại, có chuông; việc tay cũ cũng bị Xong | Việc có tuyến: đã tự Mở lại thì giữ mở. Việc tay không tuyến: xoá việc con không đổi trạng thái |
+| 2. Xoá / Hoàn tác "+ Việc con" làm việc chính tự Xong | Việc chính đã tự Mở lại bị Xong lại, có chuông; việc tay cũ cũng bị Xong | Xoá việc con không đổi trạng thái việc chính, có tuyến hay không (bảng dưới, điểm 2) |
 | 3. Hàng việc con hiện trong Tuyến mà bấm bị 403 | Dưới lần xử lý đã khép và dưới Bàn giao | Mở được, chỉ xem. Người không có mặt trong tuyến vẫn 403. Một hàm tìm tuyến dùng chung (`khoaTuyenCha`) |
 
 Gốc của lỗi 1: được giao việc con thì máy cũng thêm người đó vào Theo dõi việc chính (N287 ④), nên bộ lọc phải bỏ cả dòng theo dõi do máy thêm. Người được thêm theo dõi bằng tay giữ như cũ.
 
-Số câu SQL trên bản chép thật, trước → sau: `/tuyen` không đổi ở cả 6 ca đo; QT mở việc con 20 → 20; BPXL 32 → 32; GV ngoài lớp mở việc con của SOS 23 → 23, của Trao đổi với PH 29 → 34; TVV mở việc con của GV khác 39 (trước là 403). Không nâng trần nào.
+Số câu SQL trên bản chép thật, trước → sau: `/tuyen` không đổi ở cả 6 ca đo; QT mở việc con 20 → 20; BPXL 32 → 32; GV ngoài lớp mở việc con của SOS 23 → 23, của Trao đổi với PH 29 → 36; TVV mở việc con của GV khác 39 (trước là 403). Không nâng trần nào.
 
-Còn lại, không sửa trong PR này:
+Ba điểm PTA quyết thêm (Tin 9, 20/12), đã làm:
 
-1. **Cần PTA quyết.** Người nhận việc con mở thẳng việc chính Trao đổi với PH (`bao-ph:…`, hoặc từ Đang theo dõi) vẫn đọc đủ mức xử lý, mô tả, kết quả, lịch sử, vì N287 ④ (PR-82) cho người theo dõi đọc việc chính.
-2. Việc chính có tuyến: xoá việc con mở cuối thì việc chính tự Xong; Khôi phục việc con thì việc chính vẫn Xong. Việc tay không bị.
-3. Mô tả / kết quả bị ẩn hiện thành "Chưa có mô tả" / "Chưa có". Đề xuất: bỏ hẳn khối khi người xem không được đọc.
-4. [XM] Cây việc tay ba tầng (có từ trước, chưa xác nhận): việc giữa tự xong thì việc trên cùng có thể vẫn mở.
+| Điểm | Trước | Sau |
+|---|---|---|
+| 1. Người theo dõi việc chính chỉ vì giữ việc con, mở thẳng việc chính | Đọc đủ mức xử lý, mô tả, kết quả, lịch sử | Ra khối chỉ đọc như đường qua tuyến. Một hàm lọc (`kinVeCon`) cho chi tiết việc, tệp, Đang theo dõi, chữ tin chuông, đường mở từ chuông, tên việc trong tin "@". Dòng theo dõi và tin chuông giữ nguyên. Người thêm tay, người có bước thật, GVCN, Head: không đổi |
+| 2. Xoá việc con mở cuối | Việc chính có tuyến tự Xong | Trạng thái việc chính không đổi, cả lúc Khôi phục (N284). `prTuyenLe` TLE-8, TLE-P3c đổi theo |
+| 3. Người không được đọc mô tả / kết quả | "Chưa có mô tả" / "Chưa có" | Bỏ hẳn khối (K8) |
+
+Bấm lại thấy và sửa thêm, cùng đường này:
+
+- Bấm chuông của Xử lý vi phạm / Đã thực hiện mà Đang theo dõi không có dòng: không mở gì, hoặc địa chỉ đúng mà cột phải trống. Giờ mở đúng panel; tải lại trang vẫn ở Đang theo dõi; đóng panel không hiện lại việc cũ.
+- Xử lý vi phạm của đợt đã khép: người giữ việc con bị 403, việc con không có "Quay lại việc chính". Giờ mở khối chỉ đọc của lần xử lý mới nhất.
+
+Cần PTA biết:
+
+1. Bình luận của việc chính KHÔNG che nội dung: N220 (chủ SP 14/12) cho người trong hệ việc đọc và viết bình luận, kể cả người giữ việc con. Chỉ che tên việc. Muốn che cả bình luận thì phải đổi N220.
+2. Ngoại lệ hẹp của N278 ④: người có mặt nhờ việc con mở được khối chỉ đọc của Đã thực hiện và của đợt Xử lý vi phạm đã khép, không có nội dung. Vai khác giữ như cũ.
+3. "Thêm tay" tính cả "@" trong bình luận: được nhắc tên thì đọc đủ việc chính. Bỏ theo dõi rồi thêm lại ngay trong lúc còn Hoàn tác thì trả lại dòng cũ, vẫn bị che.
+4. Phân biệt theo giờ: dòng theo dõi trùng giờ tạo hoặc giờ đổi người của việc con là do máy thêm; thêm tay sau đó đổi giờ của dòng. Có phép kiểm cho thêm tay trước, thêm tay sau, đổi người, hai việc con cùng giờ.
+5. [XM] Cây việc tay ba tầng (có từ trước, chưa xác nhận): việc giữa tự xong thì việc trên cùng có thể vẫn mở.
+6. Nhỏ, chưa sửa: ở khối chỉ đọc của Đã thực hiện, bước "GVCN xử lý" trong Tuyến không có nhãn "Việc này".
 
 ## [XM]
 

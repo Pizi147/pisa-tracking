@@ -23,7 +23,7 @@ import { khoangTamDung } from '../students/tamDung.ts';
 import { canManageDiscipline, gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, xuLyCon } from './baoPhTvv.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
-import { baoTheoDoi, conHieuLuc, docViec, donViec, ghiLan, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conHieuLuc, docViec, donViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { boNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -123,7 +123,7 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
   const v = docViec('tra_lai', id);
   const tvv = coTheTraLai(p, r);
-  if (!tvv && !v.phuTrach.includes(p.userId) && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) && !laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null)) {
+  if (!tvv && !v.phuTrach.includes(p.userId) && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
     throw forbidden('Học viên ngoài phạm vi của bạn.');
   }
   const m = r.measure_id ? db().prepare('SELECT kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any : null;

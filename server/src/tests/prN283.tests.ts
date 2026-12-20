@@ -15,6 +15,8 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const xl: any = await import('../yThuc/xuLy.ts');
   const mv: any = await import('../worklist/moViec.ts');
   const rr: any = await import('../platform/khoiPhucRac.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
+  const bpSvc: any = await import('../yThuc/baoPhTvv.ts');
   const mig: any = await import('../migrate/prN283.ts').catch(() => ({}));
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal, can } = await import('../permissions.ts');
@@ -366,6 +368,125 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     assert(a.moTa === 'Overall 5.0 BIMAT1' && a.ketQua?.noiDung === 'BIMAT2' && a.lichSu.some((l: any) => l.cu === 'BIMAT3'), 'QT mất nội dung việc chính');
   }));
 
+  /* ---- PTA 20/12: người theo dõi việc chính CHỈ vì máy thêm theo việc con (N287 ④) — mọi lối mở thẳng đều về khối chỉ đọc qua tuyến ---- */
+  const bpYt = () => get(`SELECT b.id, m.id AS m, b.nhan FROM viec_bao_ph b JOIN discipline_measures m ON m.id = b.measure_id WHERE m.status = 'done' AND b.nhan IS NOT NULL ORDER BY b.id LIMIT 1`);
+  const caiBiMat = (loai: string, id: number) => {
+    for (const b of ['viec_mo_ta', 'viec_ket_qua']) sua(`INSERT INTO ${b} (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES (?, ?, 'BIMAT', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'BIMAT'`, loai, id, P.admin.userId);
+    sua(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'mo_ta', 'BIMAT', 'BIMAT', ?, '2026-12-01')`, loai, id, P.admin.userId);
+  };
+  const tinCua = (uid: number, khoa: string) => get('SELECT title, body, duong FROM notifications WHERE user_id = ? AND dedup_key LIKE ? ORDER BY id DESC LIMIT 1', uid, `%${khoa}%`);
+  check('theo dõi chỉ vì việc con: mở thẳng việc chính 403 → khối chỉ đọc; Đang theo dõi, chữ tin, tệp không lộ; bình luận giữ N220; thêm tay thì đọc đủ', thu(() => {
+    const bp = bpYt(), k = { loai: 'vi_pham', khoa: String(bp.m) }, tr = doc(() => tuyen.dungTuyen(P.admin, k));
+    const cam = [tr.tieuDe.split(' · ')[1], ...tr.buoc.map((b: any) => b.chiTiet).filter(Boolean)] as string[];
+    sua(`UPDATE viec_bao_ph SET trang_thai = 'mo', tao_luc = ? WHERE id = ?`, `${TODAY}T01:00:00.000Z`, bp.id);
+    for (const [loai, id] of [['bao_ph', bp.id], ['da_thuc_hien', bp.m]] as [string, number][]) {
+      caiBiMat(loai, id);
+      const tieuDe = doc(() => gv.xemGiaoViec(P.admin, loai, id)).tieuDe as string;
+      for (const u of ngoaiTuyen(k)) {
+        const o = `${loai} · ${u.roleKeys}`;
+        tao(P.admin, { chaLoai: loai, chaId: id, assigneeUserId: u.userId });
+        assert(get('SELECT 1 x FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?', loai, id, u.userId), `${o}: mất dòng theo dõi (N287 ④)`);
+        assert(ma(() => gv.xemGiaoViec(u, loai, id)) === 403, `${o}: mở thẳng ${ma(() => gv.xemGiaoViec(u, loai, id))}`);
+        assert(ma(() => gv.giaoViecOwnerAccess(loai, id).requireView(u)) === 403, `${o}: mở được tệp`);
+        if (loai === 'bao_ph') assert(ma(() => bpSvc.xemViecBaoPh(u, id)) === 403 && !doc(() => bpSvc.chiXemBaoPh(u, get('SELECT * FROM viec_bao_ph WHERE id = ?', id), id)), `${o}: mở được panel Trao đổi với PH`);
+        assert(ma(() => bl.dsBinhLuan(u, loai, id)) === 200, `${o}: N220 — người trong hệ việc vẫn bình luận được`);
+        const dong = doc(() => mv.moViecTheoKhoa(u, d.khoaDongGiao(loai, id)));
+        assert(dong.group === 'xem_viec' && dong.key.endsWith(`|${loai}:${id}`), `${o}: mở theo khoá ${JSON.stringify(dong)}`);
+        khongLo(`${o} mở theo khoá`, dong, cam);
+        const td = doc(() => tuyen.voiTuyen(u, gv.viecTheoDoi(u)));
+        assert(JSON.stringify(td).includes(`"${loai}:${id}"`) || td.nhom.some((g: any) => g.mo.some((x: any) => x.loai === loai && x.refId === id)), `${o}: việc chính mất khỏi Đang theo dõi`);
+        khongLo(`${o} Đang theo dõi`, td, cam);
+        for (const x of doc(() => gv.viecTheoDoi(u)).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]).filter((y: any) => y.loai === loai && y.refId === id)) {
+          assert(x.xem === `vi_pham:${bp.m}`, `${o}: dòng không mở khối chỉ đọc ${JSON.stringify(x)}`);
+          khongLo(`${o} dòng Đang theo dõi`, x, cam);
+        }
+        const khoa = `kin${loai}${u.userId}`;
+        gv.themTheoDoi(P.admin, loai, id, { userIds: [B.userId] }); xoaNho();
+        gv.baoTheoDoi(loai, id, P.admin.userId, { suKien: 'ket_qua', tieuDe, chiTiet: 'BIMAT kết quả', khoa });
+        const t1 = tinCua(u.userId, khoa), t2 = tinCua(B.userId, khoa);
+        assert(t1 && t2?.title.includes(tieuDe) && t2.body === 'BIMAT kết quả', `${o}: tin ${JSON.stringify([t1, t2])}`);
+        khongLo(`${o} tin`, t1, cam);
+        assert(t1.title.startsWith('Có kết quả · '), `${o}: ${t1.title}`);
+        /* Thêm tay sau khi nhận việc con → thành thêm tay. */
+        gv.themTheoDoi(P.admin, loai, id, { userIds: [u.userId] });
+        assert(ma(() => gv.xemGiaoViec(u, loai, id)) === 200, `${o}: thêm tay mà không đọc được`);
+      }
+    }
+  }));
+  check('theo dõi chỉ vì việc con: Xử lý vi phạm của đợt đã khép → khối chỉ đọc của lần xử lý mới nhất, không lộ; người không trong tuyến vẫn 403', thu(() => {
+    const hv = (conn.prepare(`SELECT student_id AS s, MAX(id) AS m FROM discipline_measures WHERE status = 'done' GROUP BY student_id ORDER BY m`).all() as any[])
+      .find((x) => { const t = doc(() => gv.khoaTuyenCha('xu_ly', x.s)); return t && t.khoa === String(x.m); });
+    assert(hv, 'dựng: cần HV có đợt đã khép');
+    const k = { loai: 'vi_pham', khoa: String(hv.m) }, [u, u2] = ngoaiTuyen(k);
+    caiBiMat('xu_ly', hv.s);
+    tao(P.admin, { chaLoai: 'xu_ly', chaId: hv.s, assigneeUserId: u.userId });
+    const dong = doc(() => mv.moViecTheoKhoa(u, d.khoaDongGiao('xu_ly', hv.s)));
+    assert(dong.key === `xem_viec:vi_pham:${hv.m}|xu_ly:${hv.s}`, `mở theo khoá ${JSON.stringify(dong)}`);
+    const x = doc(() => tuyen.xemViecQuaTuyen(u, k, 'xu_ly', hv.s));
+    assert(x.loai === 'xu_ly' && !JSON.stringify(x).includes('BIMAT'), `khối chỉ đọc ${JSON.stringify(x).slice(0, 300)}`);
+    if (u2) assert(ma(() => mv.moViecTheoKhoa(u2, d.khoaDongGiao('xu_ly', hv.s))) === 403, 'người không trong tuyến mở được');
+  }));
+  check('theo dõi chỉ vì việc con — ca khó: thêm tay rồi nhận việc con; nhận rồi được thêm tay / "@"; đổi người việc con; hai việc con cùng giờ; SOS', thu(() => {
+    const bp = bpYt(), k = { loai: 'vi_pham', khoa: String(bp.m) }, [u] = ngoaiTuyen(k);
+    const u2 = nguoiHt.find((p: any) => p.userId !== u.userId && p.roleKeys.length === 1 && p.roleKeys[0] === 'teacher' && ma(() => tuyen.dungTuyen(p, k)) === 404) as any;
+    assert(u2, 'dựng: cần hai GV ngoài tuyến');
+    const con = (ai: any) => tao(P.admin, { chaLoai: 'bao_ph', chaId: bp.id, assigneeUserId: ai.userId });
+    const mo = (ai: any) => ma(() => gv.xemGiaoViec(ai, 'bao_ph', bp.id));
+    const dong = (ai: any) => get(`SELECT nguon, luc FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, bp.id, ai.userId);
+    const thuRieng = (fn: () => void) => { conn.exec('SAVEPOINT ca'); try { fn(); } finally { conn.exec('ROLLBACK TO ca; RELEASE ca'); xoaNho(); } };
+    thuRieng(() => {
+      gv.themTheoDoi(P.admin, 'bao_ph', bp.id, { userIds: [u.userId] });
+      const c = con(u);
+      assert(mo(u) === 200, 'thêm tay rồi nhận việc con: bị che');
+      doc(() => mg.xoaViec(P.admin, c));
+      assert(mo(u) === 200 && dong(u), 'thêm tay rồi nhận việc con rồi xoá việc con: mất theo dõi tay');
+    });
+    thuRieng(() => {
+      const c = con(u);
+      assert(mo(u) === 403, 'nhận việc con: chưa che');
+      gv.themTheoDoi(P.admin, 'bao_ph', bp.id, { userIds: [u.userId] });
+      assert(mo(u) === 200, 'nhận việc con rồi thêm tay: vẫn bị che');
+      doc(() => mg.xoaViec(P.admin, c));
+      assert(mo(u) === 200, 'nhận rồi thêm tay rồi xoá việc con: mất theo dõi tay');
+    });
+    thuRieng(() => {
+      con(u);
+      gv.themTheoDoiDong('bao_ph', bp.id, [u.userId], 'tag', P.admin.userId, null);
+      assert(mo(u) === 200 && dong(u).nguon === 'tag', 'nhận việc con rồi được "@": vẫn bị che');
+    });
+    thuRieng(() => {
+      const c = con(u);
+      doc(() => mg.editMgmtTask(P.admin, c, { assigneeUserId: u2.userId }));
+      assert(mo(u2) === 403 && mo(u) === 403, `đổi người việc con: người mới ${mo(u2)}, người cũ ${mo(u)}`);
+    });
+    thuRieng(() => {
+      const a = con(u), b = con(u), L0 = '2026-12-01T01:00:00.000Z';
+      sua('UPDATE tasks SET created_at = ? WHERE id IN (?, ?)', L0, a, b);
+      sua(`UPDATE viec_theo_doi SET luc = ? WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, L0, bp.id, u.userId);
+      assert(mo(u) === 403, 'hai việc con cùng giờ: chưa che');
+      doc(() => mg.xoaViec(P.admin, a));
+      assert(mo(u) === 403 && dong(u), 'hai việc con cùng giờ, xoá một: hết che / mất theo dõi');
+      doc(() => mg.xoaViec(P.admin, b));
+      assert(mo(u) === 403 && !dong(u), 'hai việc con cùng giờ, xoá cả hai: còn theo dõi');
+    });
+    /* Người có bước thật cũng nhận việc con: không đổi. */
+    thuRieng(() => {
+      con(u);
+      sua('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?', u.userId, bp.id);
+      assert(mo(u) === 200, 'người giữ việc bị che');
+    });
+    /* SOS: tệp của việc chính; chữ tin "đã xong"; thêm tay thì đọc đủ. */
+    const kS = { loai: 'phoi_hop', khoa: String(L.id) }, [s] = ngoaiTuyen(kS);
+    caiBiMat('sos', L.id);
+    const tep = () => ma(() => gv.giaoViecOwnerAccess('sos', L.id).requireView(s));
+    tao(P.admin, { chaLoai: 'sos', chaId: L.id, assigneeUserId: s.userId });
+    assert(tep() === 403 && ma(() => gv.giaoViecOwnerAccess('sos', L.id).requireView(P.admin)) === 200, `SOS: tệp ${tep()}`);
+    khongLo('SOS Đang theo dõi', doc(() => tuyen.voiTuyen(s, gv.viecTheoDoi(s))), []);
+    khongLo('SOS mở theo khoá', doc(() => mv.moViecTheoKhoa(s, `sos_cha:${L.id}`)), []);
+    doc(() => sc.themTheoDoiCha(P.admin, L.id, { userIds: [s.userId] }));
+    assert(tep() === 200 && doc(() => tuyen.dungTuyen(s, kS)).cha.ketQua?.noiDung === 'BIMAT', 'SOS: nhận việc con rồi thêm tay: vẫn bị che');
+  }));
+
   /* ---- Rà PTA #3225: xoá / Hoàn tác việc con không làm việc chính tự xong (N284) ---- */
   const chuongXong = (id: number) => get(`SELECT COUNT(*) n FROM notifications WHERE dedup_key LIKE 'gv:van_hanh:' || CAST(? AS INTEGER) || ':xong:%'`, id).n as number;
   check('xoá / Hoàn tác "+ Việc con": việc tay giữ nguyên trạng thái — (a) đã tự Mở lại, (b) việc con xong từ trước, (c) xoá việc con mở cuối rồi Khôi phục', thu(() => {
@@ -400,6 +521,16 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     const c2 = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
     dat(B, c2, 'done');
     assert(tt(cha) === 'done', 'việc con vừa xong thật mà không tự xong');
+    /* PTA 20/12: xoá việc con mở cuối không phải "vừa xong" — việc chính có tuyến giữ nguyên, cả khi Khôi phục. */
+    const cha2 = tao(QL, { assigneeUserId: A.userId }), x1 = tao(QL, { parentTaskId: cha2, assigneeUserId: B.userId }), x2 = tao(QL, { parentTaskId: cha2, assigneeUserId: B.userId });
+    sua(`UPDATE tasks SET tuyen_loai = 'hv_moi', tuyen_khoa = 99999998 WHERE id = ?`, cha2);
+    dat(B, x1, 'done');
+    const t0 = tt(cha2), rac = doc(() => mg.xoaViec(QL, x2)).thungRacId;
+    assert(t0 !== 'done' && tt(cha2) === t0 && !chuongXong(cha2), `xoá việc con mở cuối: ${t0} → ${tt(cha2)}`);
+    doc(() => rr.khoiPhucRac(QL, rac));
+    assert(tt(cha2) === t0 && tt(x2) === 'not_started', `khôi phục: ${tt(cha2)} · ${tt(x2)}`);
+    dat(B, x2, 'done');
+    assert(tt(cha2) === 'done', 'khôi phục rồi xong thật mà không tự xong');
   }));
 
   /* ---- Rà PTA #3225: việc con hiện trong Tuyến thì bấm mở được (N152) ---- */
