@@ -577,6 +577,7 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const tx: any = await import('../worklist/tuXong.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const bp$: any = await import('../yThuc/baoPhTvv.ts');
+  const tc$: any = await import('../worklist/tuyenChinh.ts');
   const { myWork } = await import('../worklist/mywork.ts') as any;
   const tin = (uid: number, dau: string) => all(`SELECT title, body, dedup_key k FROM notifications WHERE user_id = ? AND dedup_key GLOB ? ORDER BY id`, uid, `${dau}*`);
   /** Chạy như một request của `p`: trả kết quả + việc chính `wrap` sẽ gắn vào header. */
@@ -634,6 +635,29 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     dat(B, x, 'done');
     xoaNho(); mg.updateMgmtTask(B, x, { progress: 'not_started', nhanh: true });
     assert(tt(cha2) === 'done' && !tin(A.userId, `gv:van_hanh:${cha2}:xong`).length, `${tt(cha2)}`);
+  }));
+
+  check('N295 ㉑ "Để mở" trả việc chính về đúng trước khi tự xong: Tạm ngưng đủ lý do + ngày xem lại + người hỗ trợ, Đang làm, Chưa làm; giữ hạn, vẫn tính là người tự mở lại', thu(() => {
+    const dong = (id: number) => JSON.stringify(get('SELECT progress, due_date, completed_at, stop_reason, review_on, help_user_id, help_name FROM tasks WHERE id = ?', id));
+    const loi: string[] = [];
+    for (const cu of ['paused', 'doing', 'not_started']) {
+      const cha = tao(QL, { title: `N295 ${cu}`, assigneeUserId: A.userId }), con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
+      if (cu === 'paused') sua(`UPDATE tasks SET progress = 'paused', stop_reason = 'chờ PH', review_on = '2099-01-02', help_user_id = ?, help_name = 'hỗ trợ' WHERE id = ?`, A.userId, cha);
+      else if (cu === 'doing') dat(A, cha, 'doing');
+      const truoc = dong(cha), n0 = lichSu(cha).length;
+      dat(B, con, 'done');
+      assert(tt(cha) === 'done' && dong(cha) !== truoc, `dựng ${cu}: ${tt(cha)}`);
+      assert(deMo(B, { loai: 'van_hanh', id: cha }) === 200, `${cu}: không để mở được`);
+      if (dong(cha) !== truoc) loi.push(`${dong(cha)} ≠ ${truoc}`);
+      const ls = lichSu(cha).slice(n0);
+      if (ls.join() !== `${cu}>done:tu_xong,done>${cu}:`) loi.push(ls.join());
+      const h = get(`SELECT actor_user_id u FROM task_history WHERE task_id = ? AND field = 'progress' ORDER BY id DESC LIMIT 1`, cha);
+      if (h.u !== B.userId) loi.push(`người mở lại ${h.u}`);
+      /* Không có việc con nào vừa xong → giữ mở, cả khi chạy lại phần tự xong. */
+      xoaNho(); tc$.dongBoViecChinh({ task: [con], boi: B.userId, dungLai: true });
+      if (tt(cha) !== cu) loi.push(`${cu}: tự xong lại → ${tt(cha)}`);
+    }
+    assert(!loi.length, loi.join(' | '));
   }));
 
   check('N295 ㉑ Hoàn tác ngay trên thông báo: việc con + việc chính về đúng trước (tiến độ, hạn, lý do ngưng), gỡ tin, có nhật ký, không thành "tự mở lại"; nhiều việc chính trả hết', thu(() => {
