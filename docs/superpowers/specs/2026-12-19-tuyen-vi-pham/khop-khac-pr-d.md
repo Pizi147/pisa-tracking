@@ -88,6 +88,12 @@ Agent `nguoi-dung-bam-thu` (Opus 5.5), 48 dòng: 21 ổn · 12 khó · 2 thừa 
 Bấm thêm: QL chi nhánh 4 xem lớp, "Chọn nhiều" (tích 2 HV, thanh đếm đúng; chưa bấm nút ghi cuối).
 Chưa bấm: nút tròn "Nhắc việc" (PR không đụng), giao diện sáng theo từng vai (chỉ đo bằng `do-khung`).
 
+### Sau khi gộp main có PR-82, PR-84 (20/12)
+
+- 18 màn × 1440 và 1280 chụp lại: giống bản trước gộp từng điểm ảnh.
+- Việc họp vi phạm mở từ hồ sơ HV: BPXL "Xếp lịch họp", GĐCN "ghi kết quả họp"; họp SOS: BPXL. GVCN, TVV, Head thấy đủ hai tab con.
+- Giao việc họp cho GV chi nhánh khác (N287): mở được đúng việc đó từ Công việc; hồ sơ HV, tab Ý thức của HV và lớp, hai việc họp khác đều 403.
+
 ## 8. [XM] chờ PTA / chủ SP
 
 - Cột "Đã xử lý" ghi chip bậc + người ngay khi còn chờ Head: đúng khung, dễ hiểu nhầm là đã chốt.
@@ -95,3 +101,6 @@ Chưa bấm: nút tròn "Nhắc việc" (PR không đụng), giao diện sáng t
 - GVCN tự ghi vi phạm cho HV "Phải xử lý": không có đường xử lý ngay.
 - Lý do Head từ chối không hiện trong việc (N279 ý 5).
 - Việc báo PH quá hạn > 30 ngày treo đỏ ở hồ sơ nhưng đã ẩn khỏi Công việc, không ai kết thúc được.
+- Một việc ghi nhiều tên người làm (dòng Tuyến, danh sách).
+- Lead TVV, CX có quyền xử lý vi phạm hay không; sửa cấp bậc thì không.
+- Chữ "chưa báo PH" trong dòng bảng hồ sơ: PTA giữ, chờ chủ SP.
