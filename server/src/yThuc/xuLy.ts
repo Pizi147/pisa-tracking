@@ -24,7 +24,7 @@ import {
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
@@ -98,6 +98,17 @@ function quanLyCua(studentId: number): number[] {
           (SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1),
           (SELECT branch_id FROM students WHERE id = ?)))`,
   ).all(studentId, studentId) as any[]).map((r) => r.id as number);
+}
+
+/**
+ * N279 ② (chủ SP 19/12): đề xuất xử lý vào Chờ duyệt → một tin cho mỗi Head của HV (trừ người gửi). Thẻ hết chờ mà tin chưa đọc → chuông không hiện nữa (`thongBao.ts`).
+ * Tin loại `giao_viec` như mọi "Việc mới": `duyet_moi` là loại đã bỏ chuông (N206).
+ */
+function baoHeadDuyet(the: number | null, nguoiXin: number, sid: number, nhan: string): void {
+  if (the == null) return;
+  const ten = (db().prepare('SELECT full_name AS ten FROM students WHERE id = ?').get(sid) as { ten: string }).ten;
+  notifyLo(quanLyCua(sid).filter((u) => u !== nguoiXin).map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · Duyệt xử lý vi phạm · ${nhan} · ${ten}`.slice(0, 200),
+    entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
 }
 
 /** Vi phạm chọn: khử trùng, ≥ 1, đúng em, chưa nằm trong lần xử lý xong / chờ QL / đã duyệt. */
@@ -1092,11 +1103,12 @@ export function guiDeXuat(p: Principal, measureId: number) {
     const giao = ptXuLy(m.student_id)() ?? null;
     xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6): Xử lý vi phạm rời việc cần làm khi chờ Head — khối giao việc của đợt này kết thúc
     noiTheoDoiTuyen([[m.student_id, measureId]]);
-    taoYeuCau(db(), {
+    const the = taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: measureId, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: m.note, bangChung: tep,
       duLieu: { kind: m.kind, customName: m.custom_name ?? null, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: vIds.length, soTep: tep.length, cach: cachDeXuat(m.kind, em.bac), giao },
     });
+    baoHeadDuyet(the, p.userId, m.student_id, nhanLoaiXuLy(m.kind, m.custom_name));
     /* N1 (sửa 12/11): lần chờ QL KHÔNG sinh việc TVV — sinh khi QL duyệt hoặc tự chốt (`chotDeXuatYThuc`). */
     writeAudit({ actorUserId: p.userId, action: 'discipline.propose', entityType: 'discipline_measure', entityId: measureId,
       entityLabel: `${hv.student_code} · gửi Head ${nhanLoaiXuLy(m.kind, m.custom_name)}`, after: { bangChung: tep } });
@@ -1348,12 +1360,13 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of d.moi) link.run(id, vid, p.userId, nowIso());
     const em = emCua(m.student_id);
-    taoYeuCau(db(), {
+    const the = taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: id, hocVienId: m.student_id, lopId: em.lopId,
       nguoiXin: p.userId, lyDo: d.note ?? '', bangChung: [],
       duLieu: { kind: d.kind, customName: d.customName, bacKe: nhanLoaiXuLy(em.keTiep.kind), soViPham: d.moi.length, soTep: 0, cach: cachDeXuat(d.kind, em.bac),
         giao: ptXuLy(m.student_id)() ?? null, thayCho: m.id, nhanCu: nhanLoaiXuLy(m.kind, m.custom_name) },
     });
+    baoHeadDuyet(the, p.userId, m.student_id, nhanLoaiXuLy(d.kind, d.customName));
     if (r) dongTraLai(r, p.userId, { trangThai: 'xong', ketQua: 'da_sua' });
     writeAudit({ actorUserId: p.userId, action: 'discipline.propose_replace', entityType: 'discipline_measure', entityId: id,
       entityLabel: `${hv.student_code} · đổi ${nhanLoaiXuLy(m.kind, m.custom_name)} → ${nhanLoaiXuLy(d.kind, d.customName)} (gửi Head)`,

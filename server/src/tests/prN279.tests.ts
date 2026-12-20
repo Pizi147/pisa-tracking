@@ -102,6 +102,65 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(tinMoi(P.admin.userId, moc).length === 1, 'người theo dõi tay: một tin');
   }));
 
+// ------------------------------------------------------------------ ② chuông Head: đề xuất xử lý chờ duyệt
+  const { thongBaoCua, tinChuaDoc, docHet } = await import('../platform/thongBao.ts') as any;
+  const headCua = (ma: string) => all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id LEFT JOIN branches b ON b.id = ur.branch_id
+    WHERE r.key = 'manager' AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND (ur.branch_id IS NULL OR b.code = ?)`, ma).map((r) => r.u as number).sort();
+  /** Tin chờ duyệt của một thẻ trong chuông người đó (đọc như web). */
+  const tinDuyet = (u: number, the: number) => thongBaoCua(u).filter((n: any) => n.dedup_key === `duyet-yt:${the}`);
+  const { duongThongBao } = await import('../../../shared/domain/duongHoSo.ts') as any;
+  const { LOAI_YC_META } = await import('../../../shared/domain/yeuCauDuyet.ts') as any;
+  check('N279 ② · GVCN gửi đề xuất → mỗi Head của chi nhánh đúng MỘT tin, người khác không; mở đúng thẻ chờ duyệt', thu(() => {
+    const moc = mocTin(), x = deXuat();
+    const nhan = all(`SELECT user_id u, title, entity_type, entity_id, kind, duong FROM notifications WHERE id > ? AND dedup_key = ?`, moc, `duyet-yt:${x.the}`);
+    assert(JSON.stringify(nhan.map((r) => r.u).sort()) === JSON.stringify(headCua('MB')) && nhan.length > 0, `người nhận ${JSON.stringify(nhan)} ≠ ${headCua('MB')}`);
+    assert(nhan[0].title === `Việc mới · Duyệt xử lý vi phạm · WL 3 · ${x.ten}`, nhan[0].title);
+    assert(tinDuyet(QL.userId, x.the).length === 1 && tinChuaDoc(QL.userId).ds.some((n: any) => n.dedup_key === `duyet-yt:${x.the}`), 'hiện ở chuông + pop-up');
+    assert(duongThongBao({ ...nhan[0], student_id: x.sid, attempt_id: null })?.includes(String(x.the)), `đường ${duongThongBao({ ...nhan[0], student_id: x.sid, attempt_id: null })}`);
+    assert(!all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ? AND dedup_key = ?', moc, gvcn.userId, `duyet-yt:${x.the}`).length, 'GVCN không nhận');
+  }));
+  for (const [ten, quyet] of [['duyệt', (x: any) => yc.duyetYeuCau(QL, x.the)], ['từ chối', (x: any) => yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng')],
+    ['GVCN rút', (x: any) => yc.rutYeuCau(gvcn, x.the)],
+    ['tự chốt', (x: any) => { conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(addDays(TODAY, -1), x.the); xu.quetYThucHetHan(conn, TODAY); }]] as const) {
+    check(`N279 ② · Head chưa đọc, thẻ đã ${ten} → tin rời chuông mọi Head`, thu(() => {
+      const x = deXuat();
+      for (const u of headCua('MB')) assert(tinDuyet(u, x.the).length === 1, `trước: Head ${u} có tin`);
+      quyet(x); xoaNho();
+      for (const u of headCua('MB')) assert(!tinDuyet(u, x.the).length, `${ten}: Head ${u} còn tin`);
+      docHet(QL.userId, TODAY);
+      assert(!tinDuyet(QL.userId, x.the).length, `${ten}: bấm Đọc tất cả → tin đang ẩn không hiện lại`);
+    }));
+  }
+  check('N279 ② · Head đã đọc tin rồi duyệt → tin ở lại làm lịch sử; Huỷ quyết định không gửi tin mới cho Head', thu(() => {
+    const x = deXuat();
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key = ?').run(TODAY, QL.userId, `duyet-yt:${x.the}`);
+    yc.duyetYeuCau(QL, x.the); xoaNho();
+    assert(tinDuyet(QL.userId, x.the).length === 1, 'còn trong lịch sử');
+    const moc = mocTin();
+    yc.huyQuyetDinh(QL, x.the); xoaNho();
+    assert(!tinMoi(QL.userId, moc).length && tinDuyet(QL.userId, x.the).length === 1, chu(tinMoi(QL.userId, moc)));
+  }));
+  check('N279 ② · Head tự gửi (áp thẳng) → không thẻ, không tin chờ duyệt', thu(() => {
+    const e = emMoi(), moc = mocTin();
+    const nhap = xu.deXuat(QL, e.sid, { kind: 'wl_3', violationIds: [e.vp], note: 'Head xử lý thẳng' });
+    attachments.addLink(QL, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bc', displayName: 'Biên bản' });
+    xu.guiDeXuat(QL, nhap.id);
+    assert(!all(`SELECT 1 FROM notifications WHERE id > ? AND dedup_key LIKE 'duyet-yt:%'`, moc).length, 'có tin thừa');
+  }));
+  check('N279 ② · GVCN đổi bậc lần đã xử lý → Head nhận một tin của đề xuất mới', thu(() => {
+    const e = emMoi();
+    const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV' });
+    xoaNho();
+    const moc = mocTin();
+    xu.suaLanXuLy(gvcn, m.id, { kind: 'report_2', violationIds: [e.vp], note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần', capNhatLuc: one('SELECT COALESCE(updated_at, created_at) l FROM discipline_measures WHERE id = ?', m.id).l });
+    xoaNho();
+    const tin = all(`SELECT user_id u FROM notifications WHERE id > ? AND dedup_key LIKE 'duyet-yt:%'`, moc);
+    assert(tin.length === headCua('MB').length, JSON.stringify(tin));
+  }));
+  check('N279 ② · Tên thẻ duyệt theo tên ở Công việc: "Xử lý vi phạm" / "Thu hồi xử lý vi phạm"', () => {
+    assert(LOAI_YC_META.y_thuc.nhan === 'Xử lý vi phạm' && LOAI_YC_META.thu_hoi_y_thuc.nhan === 'Thu hồi xử lý vi phạm', `${LOAI_YC_META.y_thuc.nhan} | ${LOAI_YC_META.thu_hoi_y_thuc.nhan}`);
+  });
+
   // ------------------------------------------------------------------ ⑦ Hoàn tác Huỷ quyết định
   const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
   /** Ảnh MỌI bảng (kể cả chuông — trừ dấu đã đọc không đổi ở đây); bỏ nhật ký và bản ghi đảo (chỉ ghi thêm). */

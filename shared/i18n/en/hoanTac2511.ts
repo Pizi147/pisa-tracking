@@ -1,5 +1,6 @@
 /** Rà Hoàn tác 25/11: Hoàn tác Rút yêu cầu · tự thêm lại theo dõi · Hoàn tác cấp bậc theo bản máy chủ ghi. Khoá = chữ Việt trên web / máy chủ. */
 export const EN_HOAN_TAC_2511 = {
+  'Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN': 'Head has not reviewed within 5 days — the homeroom teacher’s decision stands',
   'Đã hoàn tác · quyết định giữ như trước': 'Undone · decision restored',
   'Đã hoàn tác · yêu cầu về Chờ duyệt': 'Undone · request back to Pending',
   'Mất kết nối, chưa hoàn tác được. Kiểm tra mạng rồi bấm lại.': 'Connection lost, not undone. Check your network and try again.',

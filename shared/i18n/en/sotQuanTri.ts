@@ -280,7 +280,7 @@ export const EN_SOT_QUAN_TRI = {
   'Phân công GV bộ môn lớp mình chủ nhiệm': 'Assign subject teachers in own class',
   'Sửa tiến độ lớp (tuần bắt đầu, tuần kiểm tra)': 'Edit class timeline (start week, test weeks)',
   'Ghi vi phạm của học viên trong lớp mình dạy': 'Record incidents in classes you teach',
-  'Xử lý Ý thức: sửa vi phạm của người khác, tạo và xác nhận lần xử lý': 'Handle conduct: edit others’ incidents, create and confirm actions',
+  'Xử lý vi phạm: sửa vi phạm của người khác, tạo và xác nhận lần xử lý': 'Handle conduct: edit others’ incidents, create and confirm actions',
   'Xem thống kê Ý thức cả chi nhánh': 'View branch conduct statistics',
   'Xem hồ sơ học viên': 'View student profiles',
   'Sửa hồ sơ học viên': 'Edit student profiles',
