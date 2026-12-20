@@ -250,7 +250,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho(); gv.boTheoDoi(loadPrincipal(x.tvv), 'bao_ph', x.viec, x.tvv);
     assert(!theoDoiCua(x.viec).includes(x.tvv) && !trongTab(x.tvv, x.viec).length, 'đã bỏ');
   }));
-  check('N279 ③ · Kết quả Test: mọi GV của HV theo dõi, không CX; Trao đổi gia đình của SOS không tự thêm ai (N258)', thu(() => {
+  check('N279 ③ · Kết quả Test: mọi GV của HV theo dõi, không CX; Trao đổi gia đình của SOS như vậy (PR-90, thắng N258)', thu(() => {
     const e = emMoi();
     const cy = one('SELECT id FROM learning_cycles WHERE student_id = ?', e.sid).id;
     const at = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?, ?, 1, 'final', ?, 'done', ?)`).run(cy, e.sid, classId('MB FT 101'), TODAY).lastInsertRowid);
@@ -261,7 +261,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const co = theoDoiCua(id(t));
     assert(JSON.stringify(co) === JSON.stringify(dich(e.sid)), `Test: có ${co} ≠ cần ${dich(e.sid)}`);
     for (const u of co) assert(trongTab(u, id(t)).length === 1, `tab của ${u}`);
-    assert(!theoDoiCua(id(s)).length, `SOS: ${theoDoiCua(id(s))}`);
+    assert(JSON.stringify(theoDoiCua(id(s))) === JSON.stringify(dich(e.sid)), `SOS: có ${theoDoiCua(id(s))} ≠ cần ${dich(e.sid)}`);
   }));
   check('N279 ③ · Dọn khi nâng cấp: dòng CX máy thêm cũ bị xoá, người thêm tay / được nhắc giữ; chạy lại không đổi', thu(() => {
     const x = vpDuyet('wl_3');

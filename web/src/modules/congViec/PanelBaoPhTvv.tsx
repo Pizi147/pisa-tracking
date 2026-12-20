@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
@@ -12,7 +12,7 @@ import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, type KetQuaBaoPh } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, tichNoiDung, type KetQuaBaoPh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
@@ -52,7 +52,7 @@ type ViecBaoPh = {
   hanMacDinh: string; hanChon: string | null; coTheSuaHan: boolean;
   lichSuHan: { cu: string | null; moi: string; macDinh: boolean; nguoi: string | null; luc: string }[];
   /** TL-1 / TL-2 (N61): "Chờ GV sửa" · yêu cầu trả lại đang mở (một vi phạm / cả lần) · người xem trả lại được (việc còn mở, phía TVV). */
-  measureId: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean; nhanTraLai?: string | null;
+  measureId: number | null; /** N301 */ nhacNhoId?: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean; nhanTraLai?: string | null;
   /** TUYEN-0: tuyến của việc (vi phạm · tình hình · Phối hợp). */
   tuyen?: Tuyen | null;
   /** LPB-2b: nguồn Chuyển lớp — nội dung MÁY điền từ lệnh (null: việc không phải nguồn chuyển lớp). Gộp với Kết quả Final: có cả `boiCanh` Final lẫn khối này. */
@@ -66,41 +66,62 @@ const DauTich = () => <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5
  * N223 (mockup 15/12 ① ② ⑤): khối "Nội dung n · tích = báo trong lần gọi này" — mỗi nguồn một thẻ: ô tích (chỉ khi ghi được, việc còn mở) · tên · chi tiết · lớp (lớp cũ ghi rõ) ·
  * "mới" · "ở lại việc" (bỏ tích) · Hạn · "Tuyến ›" (mở nội dung đó, ‹ về việc) · thân = mô tả máy điền. `daBao` = các thẻ vừa báo (việc đã xong — ✓ thay ô tích).
  */
-export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trongLo }: {
-  ds: NoiDung[]; khongTich: ReadonlySet<number>; tich: boolean; daBao: string | null; /** Lô (mockup ⑥c): chỉ thẻ, không đề mục. */ trongLo?: boolean;
+export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongLo, onDoi }: {
+  ds: NoiDung[]; dangTich: readonly number[]; tich: boolean; daBao: string | null; /** Lô (mockup ⑥c): chỉ thẻ, không đề mục. */ trongLo?: boolean;
   onTich: (id: number, co: boolean) => void; onTuyen: (x: NoiDung) => void;
+  /** N298 ②: nội dung vừa trả lại / rút → nơi gọi đọc lại. Không truyền = chỉ xem, không nút "Trả lại". */ onDoi?: () => void;
 }) {
   const ngayHan = useNgayHan();
   const { homNay } = useNgayNghiepVu();
+  const toast = useToast();
+  const [moTra, setMoTra] = useState<number | null>(null);
+  const loiToast = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
+  const traLai = async (x: NoiDung, lyDo: string) => {
+    const r = await guiTraLai(x.nhacNhoId ? { violationId: x.nhacNhoId } : { measureId: x.measureId! }, lyDo);
+    setMoTra(null); onDoi?.();
+    toast.hoanTac(t('Đã trả lại cho {ten}', { ten: r.phuTrach.map((p) => p.ten).filter(Boolean).join(', ') || t('GV') }), () => { hoanTacTraLai(r.id).then(onDoi, loiToast); }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
+  };
+  const rut = async (x: NoiDung, y: TraLaiMo) => {
+    await rutTraLai(y.id); onDoi?.();
+    toast.hoanTac(x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút'), () => {
+      guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo).then(onDoi, loiToast);
+    }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
+  };
   return (
     <div className={`${trongLo ? '' : 'muc-pn '}flex flex-col gap-2.5`}>
       {!trongLo && <DauMuc chu={t('Nội dung')} so={ds.length} phai={<span className="text-[13px] font-medium text-dim">{daBao ? t('đã báo trong một lần gọi') : tich ? t('tích = báo trong lần gọi này') : null}</span>} />}
       <div className="nd-ds">
         {ds.map((x, i) => {
-          const bo = tich && khongTich.has(x.id);
+          const bo = tich && !dangTich.includes(x.id);
           /* N280 ① (chủ SP 19/12): MỘT "Tuyến ›" — góc phải đầu thẻ, sau Hạn. Lô: mọi thẻ cùng đích (panel HV) → chỉ thẻ đầu. */
           const coTuyen = !trongLo || i === 0;
+          const cho = x.traLai.length > 0;   // N298 ②: đang chờ GVCN sửa — không tích được
           const tuyen = <button type="button" className="nd-lk" aria-label={t('Tuyến · {ten}', { ten: dich(x.ten) })} onClick={() => onTuyen(x)}>{t('Tuyến ›')}</button>;
+          const nutTra = onDoi && x.coTheTraLai && <button type="button" className="nd-lk" aria-expanded={moTra === x.id} aria-label={t('Trả lại · {ten}', { ten: [dich(x.ten), x.chiTiet && dich(x.chiTiet)].filter(Boolean).join(' · ') })}
+            onClick={() => setMoTra((m) => (m === x.id ? null : x.id))}>{t('Trả lại')}</button>;
           return (
             <div key={x.id} className={`nd ${bo ? 'bo' : ''} ${daBao ? 'xong' : ''}`}>
               <div className={`nd-dau ${tich && !daBao ? '' : 'khong-tich'}`}>
                 {daBao ? <span className="nd-da"><DauTich /></span>
-                  : tich && <label className="nd-tich"><input type="checkbox" checked={!bo} aria-label={t('Báo lần này · {ten}', { ten: x.ten })}
+                  : tich && <label className="nd-tich"><input type="checkbox" checked={!bo} disabled={cho} aria-label={t('Báo lần này · {ten}', { ten: x.ten })}
                     onChange={(ev) => onTich(x.id, ev.target.checked)} /></label>}
                 <span className="nd-ten">{dich(x.ten)}</span>
                 <span className="nd-hang2">
                   {x.chiTiet && <span className="nd-m tabular-nums">{bacNgan(dich(x.chiTiet))}</span>}
                   {x.lop && <span className="nd-m lop">{x.lop}{x.lopCu && <span className="cu"> {t('(lớp cũ)')}</span>}</span>}
-                  {coTuyen && <span className="nd-m nd-lk-hep">{tuyen}</span>}
+                  {(coTuyen || nutTra) && <span className="nd-m nd-lk-hep">{nutTra}{nutTra && coTuyen && ' '}{coTuyen && tuyen}</span>}
                 </span>
                 <span className="nd-phai">
                   {x.moi && !daBao && <span className="nd-moi">{t('mới')}</span>}
-                  {bo && <span className="nd-o-lai">{t('ở lại việc')}</span>}
+                  {bo && !cho && <span className="nd-o-lai">{t('ở lại việc')}</span>}
                   {daBao ? <span className="nd-da">{t('Đã báo {ngay}', { ngay: daBao })}</span>
+                    : x.han && cho ? <span className="whitespace-nowrap text-sm font-semibold text-soon">{t('dừng · {ngay}', { ngay: ngayHan(x.han) })}</span>
                     : x.han && <span className="nd-han" title={ngayHan(x.han)}><span className="lb">{t('Hạn')}</span><ChipHan chuThuong loai="viec-van-hanh" han={x.han} /></span>}
-                  {coTuyen && tuyen}
+                  {nutTra}{coTuyen && tuyen}
                 </span>
               </div>
+              {x.traLai.map((y) => <div key={y.id} className="nd-mt"><DaiChoGvSua y={y} hn={homNay ?? ''} onRut={onDoi ? () => rut(x, y) : null} moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} /></div>)}
+              {moTra === x.id && <div className="nd-mt"><KhoiTraLai khoa={x.nhacNhoId ? `vp-${x.nhacNhoId}` : `ca-lan-${x.measureId}`} nhan={t('Lý do')} goiY={x.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={homNay ?? ''} onHuy={() => setMoTra(null)} onGui={(lyDo) => traLai(x, lyDo)} /></div>}
               {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa} /></div>}
               {!!x.viPham?.length && <div className="nd-mt"><DsViPhamBaoPh viPham={x.viPham} mo={[]} coTheTraLai={false} hn={homNay ?? ''} onTraLai={async () => {}} /></div>}
             </div>
@@ -159,15 +180,19 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngayHan = useNgayHan();
-  const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${it.viecId}`, [it.viecId]);
-  const gv = useGiaoViec('bao_ph', it.viecId);
+  /* N298 ②: nội dung đang mở panel vừa trả lại mà còn nội dung khác báo được → khối đầu (trạng thái, hạn) theo nội dung đó. */
+  const [viecId, setViecId] = useState(it.viecId!);
+  const { data: v, error, reload } = useApi<ViecBaoPh>(`/y-thuc/bao-ph/${viecId}`, [viecId]);
+  const gv = useGiaoViec('bao_ph', viecId);
+  const conBao = !motNoiDung && v?.choGvSua ? v.noiDung?.find((x) => !x.traLai.length)?.id : undefined;
+  useEffect(() => { if (conBao) setViecId(conBao); }, [conBao]);
   const baoDoi = useContext(BaoDoiViec);
-  /* N223 (mockup ①): mặc định tích mọi nội dung (một lần gọi PH báo hết) — bỏ tích nội dung chưa báo, nó ở lại việc. */
+  /* N223 (mockup ①): một lần gọi PH báo nhiều nội dung — không tích thì ở lại việc. N295 ⑨: nội dung "mới" không tích sẵn. */
   const ndsMay = motNoiDung ? [] : v?.noiDung ?? [];
   const nds = v?.trangThai === 'xong' ? [] : ndsMay;   // N238: việc đã xong — máy chủ trả nội dung đã báo cùng lần (khối "đã báo", không ô tích)
   const nhieu = nds.length >= 2;
-  const [khongTich, setKhongTich] = useState<ReadonlySet<number>>(new Set());
-  const tich = nhieu ? nds.filter((x) => !khongTich.has(x.id)).map((x) => x.id) : [];
+  const [chonTich, setChonTich] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const tich = nhieu ? tichNoiDung(nds, chonTich) : [];
   const phanTich = nhieu && tich.length < nds.length ? `${tich.length}/${nds.length}` : null;
   /* Các thẻ vừa báo (máy chủ chỉ trả nội dung đang mở) — giữ để panel việc đã xong vẫn thấy đã báo những gì (mockup ③); Mở lại / Hoàn tác thì bỏ. */
   const [daBaoVua, setDaBaoNd] = useState<{ ds: NoiDung[]; ngay: string } | null>(null);
@@ -193,7 +218,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const dsMo = v?.traLai ?? [];
   const mucMenu = [
-    ...(v?.coTheTraLai && !v.thuHoiCho && !chiXem && v.measureId && !dsMo.some((y) => y.measureId != null) ? [{ key: 'tra-lai', nhan: t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
+    ...(v?.coTheTraLai && !nhieu && !daBaoNd && !v.thuHoiCho && !chiXem && (v.measureId ? !dsMo.some((y) => y.measureId != null) : v.nhacNhoId && !dsMo.length) ? [{ key: 'tra-lai', nhan: v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
     ...(v?.coTheGhi && v.trangThai === 'mo' && !bo && !v.deNghiBo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: v.boPhaiDeNghi ? t('Đề nghị bỏ…') : phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
   ];
   const dau = {
@@ -227,7 +252,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* TL-2: sau trả lại / rút / Hoàn tác — panel + khối giao việc (hạn tạm dừng / chạy lại) + danh sách đọc lại. */
   const sauTraLai = () => { reload(); gv.reload(); doiChuaXong(); };
   const traLaiCaLan = async (lyDo: string) => {
-    const r = await guiTraLai({ measureId: v.measureId! }, lyDo);
+    const r = await guiTraLai(v.nhacNhoId ? { violationId: v.nhacNhoId } : { measureId: v.measureId! }, lyDo);
     sauTraLai();
     const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('GV');
     setVua({ chu: t('Đã trả lại cho {ten}', { ten }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => { await hoanTacTraLai(r.id); setVua(null); sauTraLai(); toast.push('ok', t('Đã hoàn tác')); } });
@@ -268,8 +293,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
     )}
   </>;
   const rieng = [
-    nhieuThe && <KhoiNoiDung key="nd" ds={nhieu ? nds : daBaoNd!.ds} khongTich={khongTich} tich={nhieu && !!g.hoanThanh?.coThe && !g.hoanThanh.xong} daBao={nhieu ? null : daBaoNd!.ngay}
-      onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} onTuyen={setXemNd} />,
+    nhieuThe && <KhoiNoiDung key="nd" ds={nhieu ? nds : daBaoNd!.ds} dangTich={tich} tich={nhieu && !!g.hoanThanh?.coThe && !g.hoanThanh.xong} daBao={nhieu ? null : daBaoNd!.ngay}
+      onTich={(id, co) => setChonTich((s0) => new Map(s0).set(id, co))} onTuyen={setXemNd} onDoi={chiXem ? undefined : () => { setDaBaoNd(null); sauTraLai(); }} />,
     it.khongTvv && it.studentId != null && <KhoiKhongTvv key="tvv" loai={it.khongTvv} studentId={it.studentId} />,
     cl && !nhieuThe && <KhoiChuyenLop key="cl" c={cl} />,
     v.deNghiBo && v.phoiHopId && <TheChoBoBaoPh key="dn" phoiHopId={v.phoiHopId} dn={v.deNghiBo} />,
@@ -291,20 +316,20 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
       <div className="relative flex flex-col gap-4 pt-4">
         {chiXem && <DaiChiXem g={g} onBo={onDong} />}
         {vua && <DaiDaLam chu={vua.rut && v.trangThai === 'xong' ? t('Đã rút · việc về đã xong') : vua.chu} het={vua.het} onHet={() => setVua(null)} onHoanTac={vua.hoanTac} />}
-        {dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={v.coTheTraLai && !chiXem ? () => rut(y) : null}
+        {!nhieuThe && dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={v.coTheTraLai && !chiXem ? () => rut(y) : null}
           moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} />)}
-        {hopCaLan && v.measureId && (
-          <HopNho nhan={t('Trả lại cả lần xử lý')} tren="top-4" onDong={() => setHopCaLan(false)}>
+        {hopCaLan && (v.measureId || v.nhacNhoId) && (
+          <HopNho nhan={v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')} tren="top-4" onDong={() => setHopCaLan(false)}>
             <div className="grid">
               <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
                 <div className="grid min-w-0 flex-1 gap-0.5">
-                  <b className="text-[14px] font-bold">{t('Trả lại cả lần xử lý')}</b>
+                  <b className="text-[14px] font-bold">{v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')}</b>
                   <span className="text-[13px] text-dim">{[bacNgan(v.nhan), v.ten, v.nhanTraLai && t('về {ten}', { ten: v.nhanTraLai })].filter(Boolean).join(' · ')}</span>
                 </div>
                 <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={() => setHopCaLan(false)}>✕</button>
               </div>
               <div className="px-4 py-3">
-                <KhoiTraLai khoa={`ca-lan-${v.measureId}`} nhan={t('Lý do')} goiY={t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={hn} onHuy={() => setHopCaLan(false)}
+                <KhoiTraLai khoa={v.nhacNhoId ? `vp-${v.nhacNhoId}` : `ca-lan-${v.measureId}`} nhan={t('Lý do')} goiY={v.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={hn} onHuy={() => setHopCaLan(false)}
                   onGui={async (lyDo) => { await traLaiCaLan(lyDo); setHopCaLan(false); }} />
               </div>
             </div>
@@ -320,7 +345,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         {/* N223 (mockup ①) · N280 ①: nhiều nội dung → mô tả, vi phạm, Tuyến của từng nội dung ở thẻ của nó. */}
         <ThanViec gv={nhieuThe ? { ...gv, g: { ...g, moTaTuDong: null, viecChinh: null, viPham: null } } : gv} tuyen={v.tuyen} khongTuyen={nhieuThe} tenHv={em?.ten} onDaDoi={daiDoi} onDoi={reload}
           sauMoTa={sauMoTa} rieng={rieng.length > 0 && rieng} thaoTac={{ ...thaoTacChung, hoanThanh }}
-          chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? t('Tích nội dung đã báo') : null}
+          chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? (nds.every((x) => x.traLai.length) ? t('Chờ GV sửa') : t('Tích nội dung đã báo')) : null}
           nhatKy={v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu] }))} />
       </div>
     </KhungPanel>

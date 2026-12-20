@@ -150,7 +150,7 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
   }));
 
   const tdm: any = await import('../worklist/theoDoiMacDinh.ts');
-  check('TDV-7 · PR ① (PTA 08/12): việc con lẻ ĐỨNG MỘT MÌNH (Trao đổi với PH không gắn SOS / tuyến) — GVBM lớp em theo dõi mặc định khi đọc (panel + tab), không dòng; nhận chuông đổi hạn; bỏ = lịch sử, rời tab; Trao đổi với PH của SOS không tính (thấy qua việc chính SOS)', () => thu(() => {
+  check('TDV-7 · PR ① (PTA 08/12): việc con lẻ ĐỨNG MỘT MÌNH (Trao đổi với PH không gắn SOS / tuyến) — GVBM lớp em theo dõi mặc định khi đọc (panel + tab), không dòng; nhận chuông đổi hạn; bỏ = lịch sử, rời tab; Trao đổi với PH của SOS cũng tính (N279 ③)', () => thu(() => {
     const lop = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB FT 101'`).get() as any).id;
     const em = (conn.prepare(`SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY id LIMIT 1`).get(lop) as any).id;
     const gvbm = (tdm.gvCuaLop([lop]) as number[]).find((u) => u !== tdm.gvcnCuaLop(lop));
@@ -176,7 +176,7 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     const ph = conn.prepare(`SELECT x.id, x.student_id FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' AND e.class_id = ? WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`).get(lop) as any;
     if (ph) {
       const sos = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'TDV-7 SOS', ?, 'mo', ?, ?)`).run(ph.student_id, now.slice(0, 10), now, ph.id).lastInsertRowid);
-      assert(!giaoViec.xemGiaoViec(P.mbManager, 'bao_ph', sos).theoDoi.some((x: any) => x.nguon === 'mac_dinh'), 'Trao đổi với PH của SOS vẫn tính mặc định riêng');
+      assert(giaoViec.xemGiaoViec(P.mbManager, 'bao_ph', sos).theoDoi.some((x: any) => x.id === gvbm && x.nguon === 'mac_dinh'), 'Trao đổi với PH của SOS thiếu GV bộ môn theo dõi (N279 ③)');
     }
   }));
 }

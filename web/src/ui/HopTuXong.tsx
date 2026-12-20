@@ -12,7 +12,7 @@ export const doiHopTuXong = async () => {
   if (dangHoi) await new Promise<void>((r) => cho.add(r));
 };
 
-/** N295 ㉑ (chủ SP 20/12): vừa xong việc con cuối → việc chính đã tự xong; hỏi một lần. Hoàn thành / Esc / ✕ / nền = giữ xong, Để mở = việc chính mở lại. Nhiều việc một hộp. */
+/** N295 ㉑ (chủ SP 20/12): vừa xong việc con cuối → việc chính đã tự xong; hỏi một lần. Hoàn thành / Esc / ✕ / nền = giữ xong, Để mở = việc chính mở lại (có Hoàn tác — N298 ④). Nhiều việc một hộp. */
 export function HopTuXong() {
   const [ds, setDs] = useState<ViecTuXong[]>([]);
   const [dang, setDang] = useState(false);
@@ -36,7 +36,12 @@ export function HopTuXong() {
     try {
       const { vuong = [] } = await api.post<{ vuong?: ViecTuXong[] }>('/viec-chinh/de-mo', { viec: ds.map(({ loai, id }) => ({ loai, id })) });
       LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
-      toast.push('ok', t('Việc chính vẫn mở'));
+      const mo = ds.filter((d) => !vuong.some((v) => v.loai === d.loai && v.id === d.id)).map(({ loai, id }) => ({ loai, id }));
+      toast.hoanTac(t('Việc chính vẫn mở'), () => {
+        api.post('/viec-chinh/de-mo/hoan-tac', { viec: mo })
+          .then(() => toast.push('ok', t('Việc chính đã tự xong')), (e: any) => toast.push('error', e?.message ?? t('Không lưu được')))
+          .finally(() => LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p)));
+      });
       const ten = ds.filter((d) => d.ten && vuong.some((v) => v.loai === d.loai && v.id === d.id)).map((d) => d.ten).join(', ');
       if (vuong.length) toast.push('error', [ten, t('Việc chính vừa được người khác cập nhật.')].filter(Boolean).join(' · '));
       setDs([]);
@@ -53,7 +58,7 @@ export function HopTuXong() {
         <button type="button" className="btn min-h-[44px] sm:min-h-0" aria-disabled={dang || undefined} onClick={() => void deMo()}>{t('Để mở')}</button>
         <button ref={nut} type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" aria-disabled={dang || undefined} onClick={dong}>{t('Hoàn thành')}</button>
       </>}>
-      <p className="m-0 text-sm text-slate-300">{t('Mọi việc con đã xong.')}</p>
+      <p className="m-0 text-sm text-slate-300">{t('Mọi việc con đã xong, việc chính đã tự xong.')}</p>
       <ul className="m-0 mt-2 grid max-h-[40vh] list-none gap-1 overflow-y-auto p-0 text-sm font-semibold">
         {coTen.map((d) => <li key={`${d.loai}:${d.id}`} className="break-words">{d.ten}</li>)}
         {thua > 0 && <li className="font-normal text-dim">{t('{n} việc khác', { n: thua })}</li>}

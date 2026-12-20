@@ -33,7 +33,7 @@ export function demLanSua(history: readonly LichSuViPhamRow[]): number {
 }
 
 const NHAN_TRA_LAI: Record<string, string> = {
-  get tra_lai() { return t('Trả lại'); }, get tra_lai_da_sua() { return t('Sửa, gửi lại'); }, get tra_lai_giu_nguyen() { return t('Giữ nguyên, trả lời'); },
+  get tra_lai() { return t('Trả lại'); }, get tra_lai_da_sua() { return t('Sửa, gửi lại'); }, get tra_lai_khong_sua() { return t('Gửi lại, không sửa'); }, get tra_lai_giu_nguyen() { return t('Giữ nguyên, trả lời'); },
   get tra_lai_thu_hoi() { return t('GVCN thu hồi'); }, get tra_lai_tvv_da_bao() { return t('TVV đã báo PH'); }, get tra_lai_rut() { return t('Rút yêu cầu trả lại'); },
 };
 const TRUONG_NHAN: Record<string, string> = {

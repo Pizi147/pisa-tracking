@@ -60,6 +60,8 @@ export const EN_KHOA_CUNG = {
   'Kết quả "{x}" — luật chưa cho kết thúc PA theo cách này. Vẫn lưu?': 'Result "{x}" — the rule does not allow ending the plan this way. Save anyway?',
   'Case đang có PA chạy — vẫn gửi "Không cần theo dõi"? PA đang chạy sẽ dừng khi Head duyệt.': 'The Case has running plans — send "No follow-up needed" anyway? Running plans stop when a Head approves.',
   'Vẫn gửi': 'Send anyway',
+  'Chưa sửa gì, vẫn gửi?': 'Nothing edited yet. Send anyway?',
+  'Sửa tiếp': 'Keep editing',
   'Vẫn lưu kết quả': 'Save result anyway',
   'PA theo quy chế — không thay ở đây: chọn "Xin hỗ trợ Head" để đề xuất; kết thúc sớm: "Kết thúc sớm…" ở thẻ PA.': 'Policy plan — no replacing here: choose "Ask a Head" to propose; to end early use "End early…" on the PA card.',
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được — chọn Giữ nguyên, Điều chỉnh hoặc Thay PA; cần kết thúc thì nhờ Head.': '"Not enough data" cannot end the plan — choose Keep, Adjust or Replace; ask a Head to end it.',

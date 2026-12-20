@@ -77,7 +77,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('N246 (1) · Chờ GVCN quyết: hạn 5 ngày từ ngày ghi (tính cả ngày đầu); hôm sau hạn → Quá hạn (`xem`)', () => {
     const r = tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-14'));
-    assert(r.t === 'moi' && r.nhan === 'Chờ GVCN quyết' && r.han === '2026-09-14' && r.lyDoQuaHan === null, JSON.stringify(r));
+    assert(r.t === 'moi' && r.nhan === 'Chờ xử lý' && r.han === '2026-09-14' && r.lyDoQuaHan === null, JSON.stringify(r));
     const q = tt([vp(1, '2026-09-08', '2026-09-10')], 1, n('2026-09-16'));
     assert(q.t === 'qua_han' && q.lyDoQuaHan === 'xem' && q.quaHanNgay === 2, JSON.stringify(q));
   });
@@ -771,8 +771,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(![v1, v2].flatMap((v) => thongBao(gvcn.userId, `yt-moi:${v}`)).length, 'không tin Vi phạm mới');
     const viecEm = () => (myworkYt.myWork(gvcn).items as any[]).filter((i) => i.studentId === sid && /^yt_/.test(i.group));
     const it = viecEm();
-    assert(it.length === 1 && it[0].tieuDe === `Vi phạm · ${hocVienTen(sid)} (2)` && it[0].reason === '2 vi phạm chờ GVCN quyết' && it[0].actionLabel === 'Ghi nhận / Xử lý'
-      && it[0].statusLabel === 'Chờ GVCN quyết' && it[0].due === addDays(TODAY, 4) && /mo=xu-ly/.test(it[0].href), JSON.stringify(it));
+    assert(it.length === 1 && it[0].tieuDe === `Vi phạm · ${hocVienTen(sid)} (2)` && it[0].reason === '2 vi phạm chờ xử lý' && it[0].actionLabel === 'Ghi nhận / Xử lý'
+      && it[0].statusLabel === 'Chờ xử lý' && it[0].due === addDays(TODAY, 4) && /mo=xu-ly/.test(it[0].href), JSON.stringify(it));
     const khoi = giaoViecYt.xemGiaoViec(gvcn, 'xu_ly', sid);
     assert(khoi.han === it[0].due && khoi.hanMacDinh === it[0].due, `khối Phụ trách · Hạn = hạn việc (chờ quyết): ${khoi.han} ≠ ${it[0].due}`);
     const v3 = ghiVp(gvbm, sid, TODAY);
@@ -1379,7 +1379,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con (PR-D N289: Vi phạm / Nhắc nhở · Tình hình học tập gồm Phối hợp SOS; `sub=phoi-hop` cũ vẫn mở đúng) · khối Cấp bậc + Vi phạm đang chờ (DongYt31) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'tinh-hinh' \? <>/.test(s) && /<KhoiPhoiHop coord=\{coord\}/.test(s) && /'phoi-hop'/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca`/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Vi phạm đang chờ'\)/.test(s) && !/Ý thức đang chờ/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
+    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'tinh-hinh' \? <>/.test(s) && /<KhoiPhoiHop coord=\{coord\}/.test(s) && /'phoi-hop'/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId, loTrinh\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Vi phạm đang chờ'\)/.test(s) && !/Ý thức đang chờ/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });

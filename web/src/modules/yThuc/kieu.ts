@@ -70,7 +70,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2: mã môn (chip) + mô tả cắt ngắn (hộp rê). */
       skill: string | null; moTa: string;
       /** TINH-HINH: "Chỉ nhắc nhở" (ngoài luật, không việc). N125: `rutLuc` = máy rút vì GV không phản hồi trả lại (không tính). */
-      chiNhac?: boolean; rutLuc?: string; /** PR-D: dòng ở "Vi phạm đang chờ" (máy chủ gắn, `viPhamDangCho`). */ dangCho?: true }
+      chiNhac?: boolean; rutLuc?: string; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: dòng ở "Vi phạm đang chờ" (máy chủ gắn, `viPhamDangCho`). */ dangCho?: true }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
@@ -147,6 +147,8 @@ export type YThucHocVien = {
   /** TUYEN-4 (mockup v27 T10a): chuỗi chấm mọi tuyến của em (lần xử lý, lượt Phối hợp…) — khối Vi phạm hồ sơ HV. */
   chuoiTuyen?: TomTuyen[];
   canManage: boolean; canRecord: boolean; canSuaKhai: boolean; coTheKhai: boolean;
+  /** N304: lộ trình cũ — chỉ đọc. */
+  chiXem?: boolean;
   /** MA-QL-VIEC: QL / Quản trị áp thẳng cách khác Nâng 1 bậc (máy chủ `yThucHocVien`). */
   qlApThang?: boolean;
   /** N70: người xem sửa bậc đã khai thì gửi Head duyệt (GVCN) — Head / Quản trị áp ngay. */
@@ -272,7 +274,8 @@ export type BangYThucLop = {
 export const DUONG_LAM_MOI_Y_THUC = ['/violations', '/classes', '/students', '/y-thuc', '/my-work', '/yeu-cau', '/tong-quan', '/metrics'] as const;
 /** R3-T5 (rà 24/11): như `DUONG_LAM_MOI_Y_THUC` nhưng `/classes` / `/students` thu về đúng lớp / em (`lamMoiYThucTheo`) — trước mỗi "Đã xem" tải lại cả hồ sơ lớp đang mở. */
 /** N126 ㉖b (PTA rà #2541): MỘT URL Ý thức của HV (xem hết lịch sử) cho đầu hồ sơ, tab Ý thức, panel Xác nhận xử lý, Khai bậc, hộp thang — cùng bản đã tải, không thêm lượt `yThucHocVien`. */
-export const duongYThucHv = (id: number | string) => `/students/${id}/y-thuc?pham-vi=tat-ca`;
+/** `loTrinh` (N304): lộ trình hồ sơ đang mở trên địa chỉ — lộ trình cũ thì máy chủ trả chỉ đọc (`chiXem`). */
+export const duongYThucHv = (id: number | string, loTrinh?: number | null) => `/students/${id}/y-thuc?pham-vi=tat-ca${loTrinh ? `&lo-trinh=${loTrinh}` : ''}`;
 export const lamMoiYThucCua = (pham: PhamViYThuc) => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, pham);
 
 /** OV-13d: chọn nhiều ở tab Ý thức lớp (`GET /classes/:id/y-thuc/lo`) — khớp `BangLo` / `KqEm` ở `server/src/yThuc/lo.ts`. */

@@ -435,7 +435,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const moc = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n;
     gv.xongPhanMeeting(P.admin, kq.id, { ketQua: 'Đã họp với PH, HV cam kết' });
     const tin = all('SELECT duong FROM notifications WHERE id > ? AND user_id = ?', moc, gvcn.userId);
-    assert(tin.length === 1 && /^\/hoc-vien\/.*tab=y-thuc/.test(tin[0].duong ?? ''), `tin GVCN: ${JSON.stringify(tin)}`);
+    assert(tin.length === 1 && tin[0].duong === `/cong-viec?theo-doi=meeting:${kq.id}`, `tin GVCN mở panel việc (N295): ${JSON.stringify(tin)}`);
     /* Tuyến trước khi sinh việc. */
     const hop = (bs: any[]) => bs.filter((b) => b.khoa.startsWith('meeting:')).map((b) => [b.khoa, b.trangThai, b.chiTiet, b.viec ?? null]);
     const mau = (chu: string) => JSON.stringify([['meeting:xep_lich', 'cho', chu, null], ['meeting:ket_qua', 'cho', chu, null]]);

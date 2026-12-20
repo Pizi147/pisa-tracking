@@ -5,10 +5,11 @@
  */
 import { DS_JSON, datXetHoanTac, db, tx } from '../db.ts';
 import type { Principal } from '../permissions.ts';
+import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { layHoanTac, nguoiLam } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
-import { KHOA_XONG_SOS, moChaTuXong } from '../yThuc/sosCha.ts';
+import { KHOA_XONG_SOS, moChaTuXong, veTuXongSos } from '../yThuc/sosCha.ts';
 import { LY_DO_TU_XONG, goTin, viecChinhConMo } from './tuyenChinh.ts';
 
 const LOAI = {
@@ -17,7 +18,7 @@ const LOAI = {
 } as const;
 
 /** Lúc tự xong của lần đang đứng; null = việc chính không còn ở trạng thái tự xong. */
-const lucTuXong = (loai: keyof typeof LOAI, id: number): string | null => (db().prepare(loai === 'sos'
+export const lucTuXong = (loai: keyof typeof LOAI, id: number): string | null => (db().prepare(loai === 'sos'
   ? `SELECT xong_luc AS luc FROM viec_sos_cha WHERE attempt_id = ? AND xong_luc IS NOT NULL AND ly_do = 'tu_xong'`
   : `SELECT h.created_at AS luc FROM tasks t JOIN task_history h ON h.id = (SELECT MAX(id) FROM task_history WHERE task_id = t.id AND field = 'progress')
       WHERE t.id = ? AND t.progress = 'done' AND h.reason = '${LY_DO_TU_XONG}'`).get(id) as { luc: string } | undefined)?.luc ?? null;
@@ -31,10 +32,14 @@ function traViecTay(id: number, truoc: string | null): { id: number; cu: string 
   return h;
 }
 
-/** Nhiều việc một hộp: việc nào vừa có người khác đụng thì bỏ qua và trả ở `vuong`, việc còn lại vẫn mở; không mở được việc nào → lỗi như một việc. */
-export function deMoViecChinh(p: Principal, body: { viec?: unknown }): { ok: true; vuong?: { loai: string; id: number }[] } {
+const docViecChinh = (body: { viec?: unknown }) => {
   const ds = (Array.isArray(body.viec) ? body.viec : []).map((v: any) => ({ loai: v?.loai as keyof typeof LOAI, id: Number(v?.id) }));
   if (!ds.length || ds.length > 500 || ds.some((d) => !Object.hasOwn(LOAI, String(d.loai)) || !Number.isInteger(d.id) || d.id <= 0)) throw badRequest('Chưa chọn việc chính để mở.');
+  return ds;
+};
+/** Nhiều việc một hộp: việc nào vừa có người khác đụng thì bỏ qua và trả ở `vuong`, việc còn lại vẫn mở; không mở được việc nào → lỗi như một việc. */
+export function deMoViecChinh(p: Principal, body: { viec?: unknown }): { ok: true; vuong?: { loai: string; id: number }[] } {
+  const ds = docViecChinh(body);
   const vuong: { loai: string; id: number }[] = [];
   let loi: Error | null = null;
   tx(() => {
@@ -62,6 +67,43 @@ export function deMoViecChinh(p: Principal, body: { viec?: unknown }): { ok: tru
     if (loi && vuong.length === ds.length) throw loi;
   });
   return vuong.length ? { ok: true, vuong } : { ok: true };
+}
+
+/**
+ * N298 ④: Hoàn tác "Để mở" ngay trên thông báo → việc chính tự xong như trước (bỏ dòng lịch sử mở lại), tin về chữ cũ. Chỉ người vừa Để mở (nhật ký `de_mo` mới nhất), việc chính
+ * chưa ai đụng tiếp và không có việc con nào mở lại; không được thì trả ở `vuong` như `deMoViecChinh`.
+ */
+export function hoanTacDeMo(p: Principal, body: { viec?: unknown }): { ok: true; vuong?: { loai: string; id: number }[] } {
+  const ds = docViecChinh(body), vuong: { loai: string; id: number }[] = [];
+  let loi: Error | null = null;
+  tx(() => {
+    for (const { loai, id } of ds) {
+      const { hd, thucThe, tin } = LOAI[loai];
+      const a = db().prepare(`SELECT actor_user_id AS u, action AS hd, entity_label AS ten FROM audit_logs WHERE entity_type = ? AND entity_id = ? AND action IN (?, ?, ?) ORDER BY id DESC LIMIT 1`)
+        .get(thucThe, id, `${hd}.tu_xong`, `${hd}.de_mo`, `${hd}.hoan_tac_de_mo`) as { u: number; hd: string; ten: string } | undefined;
+      const cuaMinh = a?.u === p.userId;
+      if (!cuaMinh || a.hd !== `${hd}.de_mo` || !(loai === 'sos' ? veTuXongSos(id, p.userId) : veTuXongTay(id, p.userId))) {
+        vuong.push({ loai, id });
+        loi ??= cuaMinh ? conflict('Việc chính vừa được người khác cập nhật.') : forbidden('Chỉ người vừa để mở việc chính hoàn tác được.');
+        continue;
+      }
+      const dau = `gv:${tin}:${id}:xong:`;
+      db().prepare(`UPDATE notifications SET title = 'Xong · ' || ?1, body = 'Tự xong theo việc con' WHERE dedup_key >= ?2 AND dedup_key < ?3 AND title = 'Mọi việc con đã xong · ' || ?1`)
+        .run(a.ten, dau, `${dau.slice(0, -1)};`);
+      writeAudit({ actorUserId: p.userId, action: `${hd}.hoan_tac_de_mo`, entityType: thucThe, entityId: id, entityLabel: a.ten });
+    }
+    if (loi && vuong.length === ds.length) throw loi;
+  });
+  return vuong.length ? { ok: true, vuong } : { ok: true };
+}
+/** Việc chính giao tay: hai dòng tiến độ cuối là tự xong rồi Để mở của chính người này. */
+function veTuXongTay(id: number, boi: number): boolean {
+  const [mo, tu] = db().prepare(`SELECT h.id, h.actor_user_id AS u, h.old_value AS cu, h.reason AS ly FROM task_history h JOIN tasks t ON t.id = h.task_id AND t.progress NOT IN ('done', 'stopped')
+      WHERE h.task_id = ? AND h.field = 'progress' ORDER BY h.id DESC LIMIT 2`).all(id) as { id: number; u: number | null; cu: string; ly: string | null }[];
+  if (mo?.u !== boi || mo.cu !== 'done' || tu?.ly !== LY_DO_TU_XONG || viecChinhConMo([id]).length) return false;
+  db().prepare(`UPDATE tasks SET progress = 'done', completed_at = ?, stop_reason = NULL, review_on = NULL, help_user_id = NULL, help_name = NULL, updated_at = ? WHERE id = ?`).run(demoToday(), nowIso(), id);
+  db().prepare('DELETE FROM task_history WHERE id = ?').run(mo.id);
+  return true;
 }
 
 /**

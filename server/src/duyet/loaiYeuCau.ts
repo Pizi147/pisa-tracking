@@ -36,6 +36,7 @@ import { CO_THE_KHONG_THEO_DOI, PA_GV_MO } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
+import { dongBoNhacNho } from '../yThuc/nhacNho.ts';
 import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuyen.ts';
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
@@ -600,7 +601,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       ],
       /* Sau Từ chối, GVCN xác nhận / gửi lần xử lý MỚI cho chính các vi phạm đó (dòng violations không đổi) → đảo sẽ để hai lần xử lý sống, thang bậc
          tính hai lần → chặn khi vi phạm của lần này đã nằm trong lần xử lý khác tạo sau (id lớn hơn), còn hiệu lực. */
-      sau: (p, yc) => { if (yc.trang_thai === 'duyet') dongMeetingHuyDuyet(yc.doi_tuong_id, p.userId); },
+      sau: (p, yc) => {
+        if (yc.trang_thai === 'duyet') dongMeetingHuyDuyet(yc.doi_tuong_id, p.userId);
+        else if (yc.hoc_vien_id) dongBoNhacNho([yc.hoc_vien_id]);   // N301: đề xuất chờ duyệt trở lại → nhắc nhở trong đó rời việc của TVV
+      },
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
         `SELECT 1 FROM viec_bao_ph_lan l JOIN viec_bao_ph v ON v.id = l.viec_id WHERE v.measure_id = ?1
          UNION ALL SELECT 1 FROM meeting_phan WHERE xu_ly_id = ?1 AND phan = 'ket_qua' AND trang_thai = 'xong' LIMIT 1`).get(yc.doi_tuong_id)   // N282: Meeting đã có kết quả

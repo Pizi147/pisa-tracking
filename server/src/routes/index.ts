@@ -39,7 +39,7 @@ import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
-import { deMoViecChinh } from '../worklist/tuXong.ts';
+import { deMoViecChinh, hoanTacDeMo } from '../worklist/tuXong.ts';
 import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
 import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
@@ -1624,8 +1624,8 @@ api.get('/students/:id/violations', requireAuth, wrap((req) => {
 api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const v = xuLySvc.yThucHocVien(p, pInt(req, 'id'), { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' : 'chuoi' });
-  return { ...v, ...tuyenSvc.tuyenCuaEm(p, v.studentId) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
+  const v = xuLySvc.yThucHocVien(p, pInt(req, 'id'), { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' : 'chuoi', loTrinh: qInt(req, 'lo-trinh') });
+  return { ...v, ...(v.chiXem ? {} : tuyenSvc.tuyenCuaEm(p, v.studentId)) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
 }));
 
 /** Tab Ý thức của lớp — hai khung (M6): em theo nhóm + dòng thời gian cả lớp. Một request cho cả tab. */
@@ -1954,7 +1954,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
   /* LPB-2b: + việc nguồn Chuyển lớp (`lenh_chuyen_id`; gộp với Kết quả Final thì có cả hai) — cùng câu, cùng quyền. */
   /* N171 (mockup v35): + trạng thái · Kết quả (khối Kết quả, chưa có thì lần ghi cuối) · ngày báo · quyền ghi của từng em — CÙNG câu. Em đã xong rời danh sách việc
      của tôi nhưng ở lại trong lô (✓ + Mở lại) → việc không còn mở đọc được khi người xem ghi được (`coTheGhi`). */
-  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, x.kind AS ph_kind, x.preset AS ph_preset, v.lenh_chuyen_id AS lenh, v.tinh_hinh_id, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
+  const nguon = (db().prepare(`SELECT v.id, v.phoi_hop_id AS ph, x.attempt_id AS luot, x.kind AS ph_kind, x.preset AS ph_preset, v.lenh_chuyen_id AS lenh, v.tinh_hinh_id, v.nhac_nho_id, v.trang_thai, v.han_chon, v.student_id, v.phu_trach_id, s.full_name AS ten, s.student_code AS ma,
         s.consultant_user_id, ${baoPhSvc.CHI_NHANH_EM} AS em_branch, kq.noi_dung AS kq, lc.ghi_chu AS kq_cu, lc.ngay AS ngay_bao,
         (v.id IN (SELECT value FROM json_each(?2)) OR v.phu_trach_id = ?3) AS cua
       FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
@@ -1978,7 +1978,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
      Số câu không theo số em (`noiDungCacEm` đọc vi phạm theo lô). */
   const moEm = duoc.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id as number);
   /* N280 ② (chủ SP 19/12): nội dung của em theo LOẠI của việc đó (`khoaNd`) — em có việc Vi phạm và việc Tình hình là hai việc. */
-  const khoaR = (r: any) => baoPhSvc.khoaNd(r.student_id, baoPhSvc.loaiHang({ phoi_hop_id: r.ph, ph_kind: r.ph_kind, lenh_chuyen_id: r.lenh, tinh_hinh_id: r.tinh_hinh_id }));
+  const khoaR = (r: any) => baoPhSvc.khoaNd(r.student_id, baoPhSvc.loaiHang({ phoi_hop_id: r.ph, ph_kind: r.ph_kind, lenh_chuyen_id: r.lenh, tinh_hinh_id: r.tinh_hinh_id, nhac_nho_id: r.nhac_nho_id }));
   const nds = baoPhSvc.noiDungCacEm(p, moEm, demoToday(), null, new Set(duoc.filter((r) => r.trang_thai === 'mo' && r.ph == null && r.lenh == null).map(khoaR)));
   /* N237 ④: Trao đổi với PH nguồn SOS hệ thống sinh — người không duyệt được gửi Đề nghị bỏ. Thẻ chờ: +1 câu khi lô có em nguồn Phối hợp (theo LOẠI nguồn như các câu
      khác, không theo nội dung từng em — N223 so lô "mỗi loại một em" ↔ lô đủ em); người duyệt được (Head, QT) không tốn câu này — TUYEN-2. */
@@ -3176,6 +3176,10 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req)
 api.post('/viec-chinh/de-mo', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return deMoViecChinh(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/viec-chinh/de-mo/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return hoanTacDeMo(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.delete('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -1,5 +1,6 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
-import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
+import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
@@ -1125,9 +1126,11 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 /* PR ① (N167): việc chính — người theo dõi mặc định (trừ người đã bỏ) nhận tin như dòng lưu trước đây; +2 câu chỉ ở việc chính. */
 /* N273 c15: `them` — người nhận thêm (người giao khi người nhận tự chuyển việc), nơi gọi đã kiểm còn hiệu lực. */
 /* N273 c3: `rieng` — người nhận theo luật của sự kiện (người giao ở trên, người vừa mất việc, người giữ việc chính khi việc con xong): nhận dù sự kiện không báo người theo dõi. */
-const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, rieng: readonly (number | null)[] = []) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, rieng, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, rieng: readonly (number | null)[] = [], boQua: readonly (number | null)[] = []) =>
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, rieng, boQua, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
     WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [])] });
+/** Việc chính = việc của tuyến hoặc có việc con. */
+const laViecChinh = (t: any): boolean => !!t.tuyen_loai || !!db().prepare('SELECT 1 FROM tasks WHERE parent_task_id = ? LIMIT 1').get(t.id);
 /** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
 /* N273 (agent bấm thử): chuông gộp GIỮ đủ việc đã làm trong khung ("A đã đổi phụ trách: B, mở lại") như `baoSuaXong` — trước: chữ mới đè, người mới mất tin được giao. */
 export const baoSuaVh = (t: any, p: Principal, muc: string) => {
@@ -1410,6 +1413,9 @@ function taoViecVh(p: Principal, input: {
            due, (input.note ?? '').trim() || null, sourceType, sourceUnitReportId, p.userId, lucTao, khoa,
            lap?.kieu ?? null, lap ? lap.ngay.join(',') : null, lap ? demoToday() : null, hangMuc, lienQuan?.classId ?? null, cha?.loai ?? null, cha?.id ?? null);
     const id = Number(info.lastInsertRowid);
+    /* N298 ④: thêm việc con → tin "tự xong theo việc con" chưa đọc không còn đúng. Việc chính người bấm Hoàn thành: giữ tin. */
+    if (parent && (parent.progress !== 'done' || lucTuXong('van_hanh', parent.id))) goTin([parent.id], 'xong', true);
+    if (cha?.loai === 'sos') goTinTuXongSos({ luot: Number(cha.id) });
 
     for (const caseId of caseIds) {
       conn.prepare('INSERT OR IGNORE INTO task_case_links (task_id, case_id, created_at) VALUES (?,?,?)')
@@ -1626,11 +1632,12 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
           .run(taskId, t.due_date, hanMoi, p.userId, nowIso());
       }
+      if (before === 'done' && laViecChinh(t)) goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
       baoSuaVh(t, p, 'mở lại');   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
     /* N272 a4 (K5): Hoàn tác "Mở lại" (`nhanh`, về xong / dừng) — không chuông "Xong" / "Dừng hẳn" lần hai.
        N273 c8 (agent bấm thử): về NGUYÊN TRẠNG — lần Mở lại vừa dời hạn (dòng lịch sử hạn ngay sau dòng mở) thì trả hạn cũ, ngày xong cũ; rút "mở lại" khỏi chuông. */
     } else if (input.nhanh && closed(input.progress) && !closed(before)) {
-      const [, han, mo] = conn.prepare(`SELECT field, old_value, new_value FROM task_history WHERE task_id = ? ORDER BY id DESC LIMIT 3`).all(taskId) as any[];
+      const [, han, mo] = conn.prepare(`SELECT id, field, old_value, new_value FROM task_history WHERE task_id = ? ORDER BY id DESC LIMIT 3`).all(taskId) as any[];
       const lanMo = [han, mo].find((h) => h?.field === 'progress' && closed(h.old_value)) ?? null;
       if (han?.field === 'due_date' && mo === lanMo) {
         conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(han.old_value, taskId);
@@ -1640,12 +1647,18 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
       if (lanMo && input.progress === 'done') conn.prepare(`UPDATE tasks SET completed_at = COALESCE((SELECT updated_on FROM task_updates
           WHERE task_id = ?1 AND progress = 'done' AND id < ?2 ORDER BY id DESC LIMIT 1), completed_at) WHERE id = ?1`).run(taskId, uid);
       if (lanMo) thuSuaXong({ loai: 'van_hanh', id: taskId, tieuDe: t.title } as any, p, 'mở lại');
+      /* N298 ④: "Mở lại" việc chính đã gỡ tin Xong chưa đọc → Hoàn tác báo lại đúng người vừa mất tin (trừ người đã Hoàn thành). */
+      if (lanMo && input.progress === 'done' && laViecChinh(t)) bao(t, p.userId, 'xong', null, uid, undefined, [], (conn.prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?2
+          UNION SELECT (SELECT actor_user_id FROM task_history WHERE task_id = ?3 AND field = 'progress' AND new_value = 'done' AND id < ?4 ORDER BY id DESC LIMIT 1)`)
+        .all(`gv:van_hanh:${taskId}:xong:`, `gv:van_hanh:${taskId}:xong;`, taskId, lanMo.id) as { u: number | null }[]).map((r) => r.u));
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
-    /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑: người phụ trách việc chính chỉ nhận MỘT tin — tin Xong của việc chính thay tin việc con. */
+    /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑ · N298 ③: ai nhận tin Xong của việc chính (phụ trách, theo dõi) thì tin đó thay tin việc con — mỗi người MỘT tin. */
     if (dongBoViecChinh({ task: [taskId] , boi: p.userId }).includes(t.parent_task_id)) {
-      conn.prepare('DELETE FROM notifications WHERE dedup_key = ? AND user_id = (SELECT assignee_user_id FROM tasks WHERE id = ?)').run(`gv:van_hanh:${taskId}:xong:${uid}`, t.parent_task_id);
+      const dau = `gv:van_hanh:${t.parent_task_id}:xong`;
+      conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?1 AND EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = notifications.user_id AND n.id > notifications.id AND n.dedup_key >= ?2 AND n.dedup_key < ?3)`)
+        .run(`gv:van_hanh:${taskId}:xong:${uid}`, `${dau}:`, `${dau};`);
     }
     if (t.cha_loai === 'sos' && closed(before) && !closed(input.progress)) goTinTuXongSos({ luot: t.cha_id });
     return mgmtTaskDetail(p, taskId);

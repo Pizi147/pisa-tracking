@@ -22,6 +22,7 @@ import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDa
 import { duocDoiLoTrinh, duocDoiMon } from './monDangKy.ts';
 import { programmeByCode } from '../normal/regular.ts';
 import { duocGiao, ghiNguoiLam, truongDaLam } from '../worklist/khungViec.ts';
+import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { SQL_HO_SO_TVV, thieuHoSoEm } from '../worklist/viecTvv.ts';
 
 /**
@@ -198,6 +199,7 @@ export function createCycle(p: Principal, input: {
            dv?.attemptId ?? null, dv?.source ?? null, dv?.note ?? null);
     const id = Number(info.lastInsertRowid);
     if (input.route) taoMtMacDinh(id, { actorUserId: p.userId });
+    nhacNhoTheoLoTrinh([input.studentId]);   // N301
     addJourney({
       studentId: input.studentId, eventType: 'cycle_start', eventDate: startedAt,
       title: `Bắt đầu lộ trình ${input.route ?? `#${seq}`}`,

@@ -287,7 +287,7 @@ export type WorkGroupKey =
 
 /* Kết quả PA: hạn đã sang kỳ kế (`hanKqPaHieuLuc`) — PA bổ trợ miễn phí hạn cố định cũng không ẩn (việc biến thì không ai ghi Kết quả cuối). */
 /* N203 (chủ SP 10/12, THAY phần "không ẩn" của N90 + PR-B): mọi việc quá hạn > 30 ngày rời Công việc — việc có dòng / Case thì hàm đêm ĐÓNG
-   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Không ẩn: `KHONG_AN_30` (shared — Kết quả PA, Chọn bước tiếp, KQ thi thật: N237 ②). */
+   (`worklist/dongQuaHan30.ts`), việc tính khi đọc thì ẩn ở đây. Không ẩn: `KHONG_AN_30` (shared — Kết quả PA, Chọn bước tiếp, KQ thi thật: N237 ②; Trao đổi với PH: N295 ③). */
 
 /**
  * Mỗi nhóm có MỘT DÒNG nói rõ nhóm đó nghĩa là gì.
@@ -2265,13 +2265,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const bb = em.soBatBuoc > 0;
         const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.hanXl, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
-          reason: !bb ? `${em.soMoi} vi phạm chờ GVCN quyết`
+          reason: !bb ? `${em.soMoi} vi phạm chờ xử lý`
             : em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
           tieuDe: bb ? `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}` : `Vi phạm · ${r.ten} (${em.soMoi})`,
           phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
           actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
-          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ GVCN quyết' });
+          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' });
         if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
       }
     }

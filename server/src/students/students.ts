@@ -12,7 +12,7 @@ import { addJourney, notifyLo, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
-import { chotHanXuLy } from '../yThuc/trangThai.ts';
+import { chotHanXuLy, nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { entryBandsOf, kckCuaLuot, scoresOf, skipsOf } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, roundToHalf, writingBand } from '../fasttrack/scoring.ts';
 import { periodById } from '../platform/week.ts';
@@ -644,6 +644,7 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a, after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt } });
     if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại', '', p.userId); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
+    nhacNhoTheoLoTrinh([studentId]);   // N301
     if (a.tuTamDung) return hoanTacKetThuc(p, studentId, { boMoc: true });   // mọi đường gỡ (Lưu trữ, hàng loạt) đều về Tạm dừng
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });
@@ -720,6 +721,7 @@ export function hoanTacKetThuc(p: Principal, studentId: number, o: { /** Kết t
     const cs = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId, reason: 'course_ended', chup: nk.dongCase, tinHieu: nk.rutTinHieu });
     if (cs.moLai.length) datLaiHanCase(studentId, date);
     moLaiViecLuuTru(p.userId, studentId, nk.dongLuuTru, 'Hoàn tác Kết thúc học');
+    nhacNhoTheoLoTrinh([studentId]);   // N301: Hoàn tác Lộ trình mới gỡ lộ trình lúc HV còn ở Lưu trữ — nay việc về lại
     dungTuyenLe('dung_hoc', studentId, 'Hoàn tác Kết thúc học', cuoi!.luc, p.userId);   // N177: việc dừng học giữa chừng của lần này Dừng hẳn
     /* N224 ⑦: về Tạm dừng → không mốc "Hoàn tác Kết thúc học" (mốc resume đóng sớm khoảng tạm dừng — `khoangTamDung`), gỡ mốc Kết thúc như Hoàn tác Tạm dừng. */
     if (!o.boMoc && !veTamDung) addJourney({ studentId, eventType: 'resume', eventDate: date, title: 'Hoàn tác Kết thúc học', detail: null, createdBy: p.userId });

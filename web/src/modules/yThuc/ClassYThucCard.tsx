@@ -270,8 +270,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       luat: batBuoc ? (soHai >= 3 ? 'phai' as const : 'phai-khac' as const) : soHai === 2 ? 'them1' as const : null };
   }).filter((x) => x.cho.length).sort((a, b) => (a.han && b.han ? a.han.localeCompare(b.han) : a.han ? -1 : b.han ? 1 : 0));
   /* Một lần xử lý một khối; ghi nhận / nhắc nhở gộp một khối cuối. Vi phạm chờ quyết: người có quyền quyết có nhóm riêng ở trên, người khác thấy "Chưa xử lý" ở đây. */
-  const kDang: DongV[] = d.canManage ? [] : choQuyet.map((x) => ({ key: `cho${x.sid}`, sid: x.sid, moc: x.cho[x.cho.length - 1].ngay, nhom: [{ nhan: t('Chưa xử lý'), chua: true, ds: x.cho }], tom: tomCua('vi_pham', `em${x.sid}`), han: x.han, phu: <CauLuat luat={x.luat} /> }));
-  const ghiEm = new Map<number, { ghi: number[]; nhac: number[] }>();
+  const kDang: DongV[] = d.canManage ? [] : choQuyet.map((x) => ({ key: `cho${x.sid}`, sid: x.sid, moc: x.cho[x.cho.length - 1].ngay, nhom: [{ nhan: t('Chờ xử lý'), chua: true, ds: x.cho }], tom: tomCua('vi_pham', `em${x.sid}`), han: x.han, phu: <CauLuat luat={x.luat} /> }));
+  const ghiEm = new Map<number, { ghi: number[]; nhac: number[]; ph: number[] }>();
   /* Mỗi vi phạm một nơi: đã ghi nhận mà dòng "Chờ bạn quyết" đang kèm thì không lặp ở đây. */
   const oChoQuyet = new Set(d.canManage ? choQuyet.flatMap((x) => x.ghi.map((v) => v.id)) : []);
   for (const x of d.dongThoiGian) {
@@ -282,12 +282,12 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         phu: xin ? t('Xin thu hồi {nhan} · chờ Head', { nhan }) : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : x.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan }) : x.status === 'thu_hoi' ? t('Báo lại · đã thu hồi') : null,
         cuoi: d.coTheDuyet && (xin || x.status === 'cho_duyet') ? khayDuyet(x.id, xin, tenEm(x.studentId)) : undefined });
     } else if (x.trangThai === 'da_ghi_nhan' && !oChoQuyet.has(x.id)) {
-      const g = ghiEm.get(x.studentId) ?? ghiEm.set(x.studentId, { ghi: [], nhac: [] }).get(x.studentId)!;
-      (x.chiNhac ? g.nhac : g.ghi).push(x.id);
+      const g = ghiEm.get(x.studentId) ?? ghiEm.set(x.studentId, { ghi: [], nhac: [], ph: [] }).get(x.studentId)!;
+      (!x.chiNhac ? g.ghi : x.nhacPh ? g.ph : g.nhac).push(x.id);
     }
   }
   for (const [sid, g] of ghiEm) {
-    const nhom = [{ nhan: t('Đã ghi nhận'), nhat: true, ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), nhat: true, ds: theoNgay(vpO(g.nhac)) }].filter((x) => x.ds.length);
+    const nhom = [{ nhan: t('Đã ghi nhận'), nhat: true, ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), nhat: true, ds: theoNgay(vpO(g.nhac)) }, { nhan: t('Đang trao đổi PH'), nhat: true, ds: theoNgay(vpO(g.ph)) }].filter((x) => x.ds.length);
     kDang.push({ key: `gn${sid}`, sid, moc: nhom.flatMap((x) => x.ds.map((v) => v.ngay)).sort().pop()!, nhom, tom: null,
       /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
       cuoi: d.canManage && g.ghi.length ? (
@@ -325,12 +325,12 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc.slice(0, 10))} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
-    : x.trangThai === 'moi' ? <span className="font-semibold text-soon">○ {t('Chờ GVCN quyết')}{x.han ? ` · ${t('hạn')} ${ngayNgan(x.han)}` : ''}</span>
+    : x.trangThai === 'moi' ? <span className="font-semibold text-soon">○ {t('Chờ xử lý')}{x.han ? ` · ${t('hạn')} ${ngayNgan(x.han)}` : ''}</span>
     : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc.slice(0, 10)).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
   const dongLs = (rows: DongThoiGianYt[], vpm: Map<number, VpDong>): DongLs31[] => rows.filter((x) => laDongLs(x)).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {
       const ten = x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham;
-      return { key: `v${x.id}`, ngay: x.ngay, baoPh: null, cu: x.trongChuoi === false ? x.lopCu ?? '' : undefined,
+      return { key: `v${x.id}`, ngay: x.ngay, baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null, cu: x.trongChuoi === false ? x.lopCu ?? '' : undefined,
         viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(x, e.currentTarget)}>{ten}</button>,
         daXuLy: ketQuaVp(x) };
     }
@@ -533,7 +533,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         <div className="pb-4">
           {nhomBan.length > 0 && <NhomLop tieu={tieuBan} dem={t('{n} HV', { n: nhomBan.length })} dauCot={<DauCotDang />}>{nhomBan.map(veDang)}</NhomLop>}
           {choHien.length > 0 && (
-            <NhomLop tieu={d.laGvcn ? t('Chờ bạn quyết') : t('Chờ GVCN quyết')} dem={t('{n} HV', { n: choHien.length })} dauCot={<DauCotCho lam={d.canManage} />}>
+            <NhomLop tieu={t('Chờ xử lý')} dem={t('{n} HV', { n: choHien.length })} dauCot={<DauCotCho lam={d.canManage} />}>
               {choHien.map((x) => (
                 <DongCho key={x.sid} id={`yt-em-${x.sid}`} ten={tenEm(x.sid)} hv={hvEm(x.sid)} cho={x.cho} ghi={x.ghi} luat={x.luat} han={x.han} homNay={homNay}
                   phu={x.em?.tuChoi ? <span className="mt-1 text-[13px] text-late">{t('Head từ chối')} {tenBac(x.em.tuChoi.nhan)}</span> : undefined}

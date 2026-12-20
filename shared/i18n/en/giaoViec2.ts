@@ -96,8 +96,9 @@ export const EN_GIAO_VIEC_2 = {
   /* N273 c9: việc chính SOS khép vì lượt SOS mới */
   'Thay bởi {mt}': 'Replaced by {mt}',
   /* N295 ㉑ ㉒: việc chính tự xong, hỏi Hoàn thành / Để mở; xoá việc chính còn việc con */
-  'Hoàn thành việc chính?': 'Complete the main task?', 'Mọi việc con đã xong.': 'All sub-tasks are done.', 'Mọi việc con đã xong': 'All sub-tasks done', 'Để mở': 'Keep open',
+  'Hoàn thành việc chính?': 'Complete the main task?', 'Mọi việc con đã xong, việc chính đã tự xong.': 'All sub-tasks are done, so the main task was completed automatically.', 'Việc chính đã tự xong': 'Main task completed', 'Mọi việc con đã xong': 'All sub-tasks done', 'Để mở': 'Keep open',
   'Việc chính vẫn mở': 'Main task kept open', '{n} việc khác': '{n} other tasks', 'Xoá việc “{ten}”?': 'Delete task “{ten}”?', 'Xoá cả {n} việc con': 'Also deletes {n} sub-tasks',
+  'Chỉ người vừa để mở việc chính hoàn tác được.': 'Only the person who just kept the main task open can undo this.',
   'Chỉ người vừa xong việc con cuối để mở được việc chính.': 'Only the person who finished the last sub-task can keep the main task open.', 'Chưa chọn việc chính để mở.': 'No main task selected.',
   'Việc chính vừa được người khác cập nhật.': 'Someone else just updated the main task.',
   /* N293 · N294 (PR-C): một khuôn panel */

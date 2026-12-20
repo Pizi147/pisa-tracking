@@ -24,7 +24,7 @@ import { chayHenQuayLai } from '../students/trangThaiHv.ts';
 import { quetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { quetDoiDenHan } from './phanCongGv.ts';
-import { dongBoKhungChuyenLop, dongBoLienPhongLenh, lenhVuaLuu } from './lienPhongBan.ts';
+import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
 import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
 import { kiemMoc } from './mocChuyen.ts';
@@ -553,7 +553,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   const ds = docDanhSachLenh(ids);
   const why = String(lyDo ?? '').trim().slice(0, 2000) || null;   // #8: lý do không bắt buộc
   const kq: KetQuaLenhNhieu = { ok: [], failed: [] };
-  const daHuy: any[] = [];
+  const daHuy: any[] = [], tinGo = { khoa: [] as string[], ph: [] as string[] };
   let ngoaiQuyen = 0;
   let loiQuyen: HttpError | null = null;   // cả lô ngoài quyền → ném đúng câu (quyết định Head chốt: nhờ Head, không nói sai là thiếu vai)
   gomChuongViecChinh(() => { for (const id of ds) {   // S5: chuông việc chính Dừng hẳn của cả lượt — một lần, không theo số quyết định
@@ -562,8 +562,9 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
       l = docLenh(id);
       if (!quyenLenh(p, l)) { ngoaiQuyen += 1; throw (loiQuyen = khoaLenhNguoiKhac(p, l) ? forbidden(LOI_LENH_HEAD) : chanChuyenLop()); }   // N63 ①: lệnh Cuối khoá — CX không
       kiemConSuaDuoc(l);
-      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
-      kq.ok.push(id); daHuy.push(l);
+      const gom = { khoa: [] as string[], ph: [] as string[] };
+      tx(() => { huyMotLenh(p, l, why); dongBoLienPhongLenh([l.id], p.userId, { khung: false, gom }); });   // LPB-0 (rà PTA #2266): đồng bộ CÙNG giao dịch huỷ
+      kq.ok.push(id); daHuy.push(l); tinGo.khoa.push(...gom.khoa); tinGo.ph.push(...gom.ph);   // chỉ lệnh huỷ XONG: lệnh lỗi giữ nguyên tin
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       kq.failed.push({ id, studentId: l?.student_id ?? 0, message: e.message });
@@ -571,6 +572,7 @@ export function huyNhieuLenh(p: Principal, ids: unknown, lyDo: unknown): KetQuaL
   }
   /* N204 H1: khung một lần chuyển đồng bộ MỘT lần cho cả lượt (không dựng lại tuyến lô sau từng lệnh). Lỗi giữa chừng: khung tự khớp lại ở lần đổi lô kế tiếp. */
   if (daHuy.length) tx(() => {
+    goTinGom(tinGo);   // các lệnh thường nằm chung một tin lượt → sửa tin một lần, không một lần mỗi lệnh
     const daBao = [...new Set(daHuy.map((x) => x.lop_nguon_id as number))].flatMap((id) => baoNguoiRaCu(p, id, daHuy.filter((x) => x.lop_nguon_id === id), 'huy'));   // PR-84: ai đã có tin "huỷ quyết định" thì không thêm "Dừng hẳn"
     dongBoKhungChuyenLop(daHuy.map((x) => x.id), p.userId, daBao);
   });

@@ -56,7 +56,7 @@ export function CanLamEm({ x, onXem, laQl = false }: {
   switch (x.nhom) {
     case 'qua_han': return o(hanChu(x.han ?? x.hanXem));
     case 'bat_buoc': return o(hanChu(x.han));
-    case 'moi': return o(<><BadgeViec tong="xem">{t('Chờ GVCN quyết')}</BadgeViec>{x.hanXem && <ChipHan loai="xu-ly-vi-pham" han={x.hanXem} />}</>);
+    case 'moi': return o(<><BadgeViec tong="xem">{t('Chờ xử lý')}</BadgeViec>{x.hanXem && <ChipHan loai="xu-ly-vi-pham" han={x.hanXem} />}</>);
     default: return <span className="text-slate-500">—</span>;
   }
 }

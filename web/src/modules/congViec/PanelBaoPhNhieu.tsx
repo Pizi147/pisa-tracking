@@ -8,7 +8,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -251,8 +251,8 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe
   /* N223 (mockup ⑥c): em nhiều nội dung — thẻ + ô tích như panel một em; em một nội dung không nguồn TVV — một thẻ (mô tả của nó), không ô tích. */
   const nds = em.trangThai === 'mo' ? em.noiDung ?? [] : [];
   const nhieu = nds.length >= 2;
-  const [khongTich, setKhongTich] = useState<ReadonlySet<number>>(new Set());
-  const tich = nhieu ? nds.filter((x) => !khongTich.has(x.id)).map((x) => x.id) : [];
+  const [chonTich, setChonTich] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const tich = nhieu ? tichNoiDung(nds, chonTich) : [];   // N295 ⑨: nội dung "mới" không tích sẵn
   const e = useEmBaoPh(c.viecId!, c.studentId, c.studentName, em, onDoi, nhieu ? { tich, tong: nds.length } : null);
   hang?.set(c.viecId!, e);
   const coChon = chon !== undefined && !e.xong;
@@ -290,8 +290,8 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe
       </div>
       {loi && <p role="alert" className="lo-loi">⚠ {loi}</p>}
       {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)}
-        noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} khongTich={khongTich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={() => onLe?.()}
-          onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} /> : undefined} />}
+        noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} dangTich={tich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={() => onLe?.()} onDoi={em.coThe ? () => onDoi(false) : undefined}
+          onTich={(id, co) => setChonTich((s0) => new Map(s0).set(id, co))} /> : undefined} />}
     </li>
   );
 }
