@@ -519,6 +519,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* GD-4a: ✕ một dáng `NUT_DONG` (36 / 44), cùng ô với ⋯ (`dau.ghim`) và ⓘ quy chế — cùng tâm dọc trong hàng đầu. */
   /* L15: panel tại chỗ 375 phủ kín màn (che "?" thanh trên) → "?" Hướng dẫn trong đầu panel, chỉ khi việc có quy chế; ≥ 640 không có (thanh trên / "?" nổi). */
   const hoi375 = quyChe && taiCho && !trongCot ? <button type="button" className={`${NUT_DONG} sm:hidden`} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>?</button> : null;
+  /* K4: không ⋯ một mục — mục duy nhất thành chữ bấm thẳng (vd "Lịch sử" ở panel chỉ xem). */
+  const m1 = mucThem.length === 1 && !mucThem[0].tieuDe ? mucThem[0] : null;
+  const nutMotMuc = m1 && <button type="button" className={`link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent px-2 py-0 text-[13px] sm:min-h-0 ${m1.nguyHiem ? 'text-late' : ''}`}
+    disabled={m1.tat} title={m1.title} onClick={m1.onChon}>{m1.nhan}</button>;
   const nutDong = trongCot ? null : <button type="button" className={NUT_DONG} onClick={(e) => roi(e.currentTarget, () => dongMoi.current())} aria-label={t('Đóng')}>✕</button>;
   /* NHẸ HƠN (v23 `.pn-dau`): ĐẦU MỘT DÒNG ≥ 52 px — ‹ view trước · tên việc 16 / 700 · phần phụ (em · lớp · hạn, chữ phụ 14, "·" giữa) · góc ⓘ · i / n · ⋯ · ✕.
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
@@ -578,11 +582,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{hoi375}{oDem}
           {/* N137: ⋯ của panel nối thêm mục thân panel gửi lên (`BaoMucDau`); panel chưa có ⋯ → ⋯ riêng chỉ các mục đó. */}
           {(dau?.ghim ?? cvNgoai?.ghim) ? <MucDauPanel.Provider value={mucThem}>{dau?.ghim ?? cvNgoai?.ghim}</MucDauPanel.Provider>
-            : mucThem.length === 1 && !mucThem[0].tieuDe
-              /* K4: không ⋯ một mục — mục duy nhất thành chữ bấm thẳng (vd "Lịch sử" ở panel chỉ xem). */
-              ? <button type="button" className={`link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent px-2 py-0 text-[13px] sm:min-h-0 ${mucThem[0].nguyHiem ? 'text-late' : ''}`}
-                  disabled={mucThem[0].tat} title={mucThem[0].title} onClick={mucThem[0].onChon}>{mucThem[0].nhan}</button>
-              : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
+            : nutMotMuc ?? (mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />)}{nutDong}</span>
       )}
     </header>
   );

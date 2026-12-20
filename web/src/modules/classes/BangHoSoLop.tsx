@@ -608,7 +608,7 @@ function OKetQua({ r, h, kq }: { r: Hang; h: Moc | null; kq: ReturnType<typeof k
 }
 
 /** PR-85 khung ① (unslop 20/12): ⋯ ở dòng bảng luôn thấy, không khung (vùng bấm 44 px ở điện thoại giữ). */
-const NUT_BA_TRAN = "relative inline-grid place-items-center h-7 min-w-7 px-1 rounded-md border-0 bg-transparent text-[15px] font-semibold leading-none text-dim hover:bg-[var(--nut-hover)] hover:text-slate-100 bam cursor-pointer after:absolute after:-inset-[9px] after:content-[''] sm:after:hidden";
+const NUT_BA_TRAN = "relative inline-grid place-items-center h-7 min-w-7 px-1 rounded-md border-0 bg-transparent text-[16px] font-semibold leading-none text-dim hover:bg-[var(--nut-hover)] hover:text-slate-100 bam cursor-pointer after:absolute after:-inset-[9px] after:content-[''] sm:after:hidden";
 
 /** Ngày thi — chữ 13 px (BANG-EM-GON, không chip): "Thi **dd/mm**" (đã chốt) · Đã thi · "Dự kiến **MM/YYYY**" (P5); chưa có lịch → "—" nhạt (Đ6). */
 function OLichThi({ l, homNay, the }: { l?: LichThi; homNay: string; the?: boolean }) {
