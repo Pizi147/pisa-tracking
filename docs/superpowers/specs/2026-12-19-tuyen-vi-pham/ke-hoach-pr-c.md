@@ -232,7 +232,6 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 | Gõ Kết quả rồi bấm Việc tiếp / Đóng | lưu rồi đi luôn | lưu, hỏi "Hoàn thành luôn?" (N294 ①) |
 | Bỏ việc / Đề nghị bỏ, Dịch, ảnh, Khẩn cấp, đổi người, hạn, theo dõi, + Việc con, bình luận | có | giữ |
 | Việc tiếp ở việc tay | không có | có, khi mở từ danh sách |
-
 | Dải "Lịch họp đổi" trong việc TVV | dải trong thân | **BỎ** (N296 ④), đọc ở chuông, Tuyến |
 | Đọc danh sách vi phạm ở việc TVV | mở bước trong Tuyến | hiện sẵn (N296 ③) |
 | Bỏ việc / Đề nghị bỏ ở việc TVV, chuyển lớp | nút trong thân | ⋯ đầu panel |
@@ -282,24 +281,18 @@ Ngoài các dòng BỎ, CHẶN ở trên, mất thêm thao tác nào thì dừng
 
 Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
 
-## 8. Bấm thử mức ①
-Trên bản chép `mig.sqlite`. Trước hết: ảnh mọi panel đặt cạnh panel việc tay, gửi PTA.
-
-| Trục | Giá trị |
-|---|---|
-| Loại | SOS có Meeting · SOS không Meeting · vi phạm có / không Meeting · kết quả Test · chuyển lớp · tình hình · nhắn tin · việc tay · việc con tay của SOS |
-| Bước | GVCN · TVV · BPXL · GĐCN / CX |
-| Trạng thái | mới · có Kết quả · xong · Chờ GV sửa · dừng |
-| Vai | TVV · BPXL · GĐCN · CX · GVCN · GV bộ môn · Head · QT |
-
-Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc con cuối: hộp việc con rồi mới tới hộp việc chính, cả bốn cách trả lời · vi phạm GV rút khi TVV đang mở panel, rồi GV Hoàn tác · mở lại rồi Hoàn tác ở từng loại việc · việc gộp chỉ xong một phần · lịch họp cũ còn đọc được sau khi Hoàn thành lại · BPXL không thấy vi phạm cả trên màn lẫn trong dữ liệu · mỗi việc ở mục 2.2 mở, lưu một lần. Rồi chạy skill `nguoi-dung-bam-thu`, sau đó mới xin suất check.
+## 8. Bấm thử (N299, thay bản ma trận cũ)
+Trong lúc code: phép kiểm máy + mở đúng màn vừa sửa một lần. Không ma trận, không agent, không check đầy đủ riêng PR-C.
+Bộ ảnh gửi chủ SP xem sớm (1440, cả màn): việc giao tay · TVV báo PH vi phạm · TVV báo PH SOS · BPXL xếp lịch · GĐCN họp SOS · GĐCN họp vi phạm · báo PH nhiều HV · hộp "Hoàn thành luôn?" · báo PH mở từ hồ sơ HV (một vi phạm RP4+M).
+Đợt 1 = PR-C + PR-F + PR-88: gộp về nhánh này, agent bấm MỘT lượt, sửa lỗi thật, một check đầy đủ, một PR.
 
 ## 9. Tốc độ + compute
 - Việc TVV của Meeting: bớt một request (`useMeeting`); mọi việc TVV có Phối hợp bớt một câu (`lichHopCua`).
 - Tự thêm lại theo dõi: 34 câu (trước 45, bằng trần).
 - Mô tả việc chính SOS, vi phạm ở việc báo PH, Case: 0 câu thêm, dữ liệu đã đọc sẵn.
-- Việc họp của vi phạm: ước +1 đến +3 câu cố định mỗi lần mở (vi phạm của lần, lời trả lại). Việc con tay của việc khác: ước +1. Chưa đo; giai đoạn 2 đo rồi mới chỉnh trần `TRAN_HOAN_THANH` và `TRAN_TUYEN`.
+- Việc họp của vi phạm: ước +1 đến +3 câu cố định mỗi lần mở (vi phạm của lần, lời trả lại). Việc con tay của việc khác: ước +1. Đã đo, trong trần 38 của Meeting.
 - `/my-work`, chuông, hàm đêm: không thêm câu.
+- Đo lại 20/12 trên bản chép, main → PR-C: Trao đổi với PH SOS 34 → 33, vi phạm 23 → 23; khối đầu họp, xếp lịch, GVCN meeting không đổi (25 / 24 / 24).
 
 ## 10. Thứ tự làm
 0. Rebase main sau khi PR-79 merge, soát lại ca hai hộp (mục 5) theo code thật. **Xong 20/12**, không đổi điều người dùng thấy.
@@ -311,6 +304,21 @@ Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc con c
 6. Xoá phần thừa, i18n, nút "?", `khop-khac-pr-c.md`, mockup vào `thiet-ke/v44/`.
 
 Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Không chạy cùng PR-85. PR-E chạy SAU PR-C.
+
+**Đã làm khác / thêm so với bản viết 20/12** (bấm thử thấy, không đổi luật):
+- Ở việc chính, Case đứng ngay sau Mô tả của nó; ở việc con, Case đứng sau Mô tả việc chính.
+- BPXL xếp lịch họp: không Mô tả việc chính nhưng vẫn có "Quay lại việc chính" như mockup.
+- "Đang theo dõi", "Chờ duyệt" cùng kiểu và cỡ với "+ Giao việc" (cao 36); nút chân cao 36.
+- Việc tay: HV · lớp lên dòng 2 như mockup, bỏ dòng "Liên quan" khi chỉ có một HV; bước "Thực hiện" có nhãn "Việc này".
+- Bàn giao nhiều môn: dòng Mô tả kể đủ các môn.
+- Mockup đã duyệt để ở `thiet-ke/v44/panel-chung.html`.
+- N297: không còn chỗ đặt lịch họp ở màn nào; lịch cũ chỉ đọc ở bước đóng trong Tuyến. Sửa kết quả việc họp đã xong → một tin "Đổi kết quả"; BPXL sửa thì GĐCN / CX giữ phần họp cũng nhận.
+- Danh sách vi phạm ở việc họp của GĐCN / CX chỉ đọc; "Trả lại" chỉ có ở việc báo PH.
+- Ô Mô tả có danh sách "1." "2." xen gạch đầu dòng: số chạy tiếp, trước đây lặp "1.".
+- Hoàn tác "Hoàn thành" việc báo PH → yêu cầu trả lại đang chờ GV mở lại như cũ; bấm mở lại thường thì không.
+- Hoàn tác "Mở lại" không đè hạn người dùng vừa đổi sau lúc mở lại.
+- Huỷ họp: bước vẫn ở Tuyến với chữ "Huỷ họp", không tính vào "Xong x/y"; khối đầu ghi "Đã huỷ".
+- Việc Trả lại đã xong / đã rút vẫn hiện danh sách vi phạm (chỉ đọc) và đúng người làm.
 
 ## 11. Câu chủ SP đã chốt
 Không còn câu nào chờ chủ SP.

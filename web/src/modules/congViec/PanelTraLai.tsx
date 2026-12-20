@@ -22,7 +22,7 @@ import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { KhuonThan } from './KhuonThan.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { chiXemAi } from './KhoiEmBaoPh.tsx';
-import { HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
+import { DsViPhamBaoPh, HOAN_TAC_MS, LichSuViPham, hoanTacTraLai, lamMoiTraLai, loiLyDo, type TraLaiView } from '../yThuc/TraLai.tsx';
 import { xoaViPham } from '../yThuc/DeleteViolationConfirm.tsx';
 import { TuyenViec } from './MucViecCon.tsx';
 import type { ViPhamV4 } from '../yThuc/kieu.ts';
@@ -221,6 +221,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
           {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
         <span className="whitespace-pre-line break-words rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
       </div>
+      {/* N251: xong / rút vẫn thấy vi phạm nào bị trả lại — chỉ đọc (khối giao việc đã mang). */}
+      {!mo && !!gv.g?.viPham?.length && <DsViPhamBaoPh viPham={gv.g.viPham} mo={[]} coTheTraLai={false} hn={hn} onTraLai={async () => {}} />}
       {!mo && (
         <div role="status" className="grid gap-1 rounded-lg border border-ok-line bg-ok-bg px-3.5 py-2.5 text-sm">
           <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>

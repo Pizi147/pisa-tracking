@@ -163,7 +163,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = b.chiTiet || tenDu ? tenB : tenChinh; return f
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh; return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
         {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
         <span className="tb-ng">{nguoi}</span>

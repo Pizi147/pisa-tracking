@@ -28,7 +28,7 @@ function OTab({ x, chon, tab, laXem, onChange, pid }: { x: ONhom; chon: boolean;
 }
 
 /**
- * CẶP CHỖ XEM (N181, mockup v36): Đang theo dõi · Chờ duyệt — viên bo tròn, tablist riêng (← → giữa hai chỗ xem). `dau`: bản đặt trên dòng đếm việc
+ * CẶP CHỖ XEM (N181, mockup v36): Đang theo dõi · Chờ duyệt — tablist riêng (← → giữa hai chỗ xem). `dau`: bản đặt trên dòng đếm việc
  * của đầu trang (chỉ hiện khi khung < 560 px, `.cv-cot`); bản trong `BangNhom` ẩn ở bề rộng đó — luôn chỉ một bản nhìn thấy.
  */
 export function CapXem({ xem, value, onChange, panelId, dau }: { xem: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string; dau?: boolean }) {

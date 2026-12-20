@@ -248,7 +248,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
    */
   for (const r of conn.prepare(
     `SELECT 'tl' AS l, t.id AS id, t.student_id AS hv, s.full_name AS ten, COALESCE(t.phu_trach_id, t.nguoi_nhan) AS owner, t.han_chon AS han_chon, t.han AS han, t.xong_luc AS xong,
-            NULL AS moc, NULL AS phan, s.branch_id AS cn_, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn, NULL AS ph
+            NULL AS moc, t.xong_boi AS phan, s.branch_id AS cn_, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, l.branch_id AS lop_cn, NULL AS ph
        FROM vi_pham_tra_lai t JOIN students s ON s.id = t.student_id LEFT JOIN classes l ON l.id = ${lopEm('t.student_id', 'NULL')}
       WHERE s.branch_id ${CN_IN} AND t.trang_thai = 'xong' AND COALESCE(t.han_chon, t.han) BETWEEN ? AND ?
      UNION ALL
@@ -270,7 +270,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     /* Không ai theo luật (em không GVCN · phần Meeting không BPXL / CX): MỘT Head (`headCua`) của chi nhánh HIỆN TẠI của em — lớp đang học, không có → hồ sơ
        (như Công việc `viecHoiTinhHinhCuaToi` / `viecGiaoChoToi`, Tuyến `CHI_NHANH_EM`). */
     const owner = r.owner ?? (r.l === 'th' || r.l === 'mp' ? headCua(r.lop_cn ?? r.cn_) : null);
-    const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
+    const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', nguoiBam: r.phan ?? null /* TVV báo PH / máy khép yêu cầu thay GV: "Hoàn thành · người làm" */, tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
           tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
@@ -454,7 +454,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   /* Rà PTA 4: việc tôi giữ lúc xong ở chi nhánh tôi đã rời vẫn hiện — đọc thêm chi nhánh của các dòng đó. */
   for (const r of dongLx) if (r.cn != null && !cns.includes(r.cn)) cns.push(r.cn);
   /* PR-68 (N278 ①): bước khép theo việc chính — cả người bấm Hoàn thành việc chính (`nguoiBam`) có dòng (người làm = người đó khi không phải người phụ trách). */
-  const quaBam = (x: ViecXong) => !coAi.has(x.ownerId as number) && x.nguoiBam != null && coAi.has(x.nguoiBam);
+  const quaBam = (x: ViecXong) => x.group !== 'yt_tra_lai' && !coAi.has(x.ownerId as number) && x.nguoiBam != null && coAi.has(x.nguoiBam);
   const out = !cns.length ? [] : [...viecXongCn({ cns, khung: 'ft', tu: hanTu, cuoi: HAN_DOC_DEN, homNay }).values()].flat()
     .filter((x) => (coAi.has(x.ownerId as number) || lucXong.get(x.key)?.xong === x.xong || quaBam(x)) && trong(x.xong));
   /* Dòng có người bấm khác người làm: "Hoàn thành · người bấm" (`nguoiBam` null = việc chính tự xong — không tên). */

@@ -40,7 +40,7 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
     if (!em) return () => { if (dang) return; dang = true; void api.get<WorkItem>(`/my-work/mo?khoa=meeting_xep_lich:${v.id}`).then((w) =>
       mo(w.group.startsWith('meeting_') ? { ...w, key: `${w.group}:${v.id}` } : w), (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
     return () => { if (dang) return; dang = true; void api.get<{ han?: string | null; meeting?: { phan: 'xep_lich' | 'ket_qua'; phoiHopId: number | null; xuLyId: number | null } | null }>(`/giao-viec/meeting/${v.id}`).then((g) => {
-      if (!g.meeting) { loi?.(t('Việc này chưa có lịch họp.')); return; }
+      if (!g.meeting) { loi?.(t('Không tìm thấy buổi họp.')); return; }
       mo({ key: `meeting_${g.meeting.phan}:${v.id}`, group: `meeting_${g.meeting.phan}`, ...(g.meeting.xuLyId ? { xuLyId: g.meeting.xuLyId } : { phoiHopId: g.meeting.phoiHopId }), viecId: v.id, studentId: em?.id ?? null,
         studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
     }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };

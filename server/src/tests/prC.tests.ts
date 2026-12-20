@@ -15,6 +15,8 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   const ht: any = await import('../worklist/hoanThanh.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const th: any = await import('../yThuc/tinhHinh.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const vx: any = await import('../phanTich/viecDaXong.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const sc: any = await import('../yThuc/sosCha.ts');
   const accounts: any = await import('../platform/accounts.ts');
@@ -174,9 +176,9 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && q.moTaTuDong === 'Họp với HV và PH về 1 vi phạm, ghi kết quả họp.', JSON.stringify([q.viecChinh, q.moTaTuDong]));
   }));
 
-  check('PRC-7 · Lịch họp: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả Xếp lịch đã xong → tin đổi lịch tới TVV, GVCN, người giữ Kết quả họp; chưa xong → không tin', thu(() => {
+  check('PRC-7 · N297: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả việc họp ĐÃ XONG → mỗi người MỘT tin "Đổi kết quả" (TVV, GVCN, người giữ Kết quả họp; không gửi người sửa); chưa xong → không tin', thu(() => {
     const x = lanHop();
-    const tin = () => all("SELECT user_id u, body b FROM notifications WHERE dedup_key LIKE ?", `%lich_hop%`).concat(all("SELECT user_id u, body b FROM notifications WHERE title LIKE '%đổi lịch%' OR title LIKE '%Lịch họp%'"));
+    const tin = () => all("SELECT user_id u FROM notifications WHERE title LIKE 'Đổi kết quả%' OR title LIKE '%Lịch họp%'");
     const n0 = tin().length;
     doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.xep.id, { khoi: 'ket_qua', noiDung: 'Thứ 5 tuần sau, 9h, phòng 2', noiDungCu: '' }));
     assert(tin().length === n0, 'chưa xong: không tin');
@@ -190,8 +192,16 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     const giuKq = khoi(P.admin, 'meeting', x.kq.id).phuTrach.map((n: any) => n.id);
     const id0 = one('SELECT MAX(id) m FROM notifications').m;
     doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.xep.id, { khoi: 'ket_qua', noiDung: 'Dời sang thứ 6, 14h, phòng 3', noiDungCu: 'Thứ 5 tuần sau, 9h, phòng 2' }));
-    const nhan = new Set(all('SELECT user_id u, title, body FROM notifications WHERE id > ?', id0).filter((r) => /thứ 6, 14h/.test(`${r.title} ${r.body}`)).map((r) => r.u));
-    for (const u of [TVV, gvcn.userId, ...giuKq].filter((i) => i !== P.admin.userId)) assert(nhan.has(u), `người ${u} nhận tin đổi lịch: ${[...nhan]}`);
+    const moi = (tu: number) => all('SELECT user_id u, title, body FROM notifications WHERE id > ?', tu);
+    const ds = moi(id0);
+    for (const u of [TVV, gvcn.userId, ...giuKq].filter((i) => i !== P.admin.userId)) assert(ds.filter((r) => r.u === u).length === 1, `người ${u} nhận đúng một tin: ${JSON.stringify(ds)}`);
+    assert(ds.every((r) => r.title.startsWith('Đổi kết quả') && /thứ 6, 14h/.test(r.body) && r.u !== P.admin.userId), JSON.stringify(ds));
+    /* Phần Kết quả họp đã xong: cùng một tin. */
+    doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.kq.id, { khoi: 'ket_qua', noiDung: 'PH đồng ý kèm thêm', noiDungCu: '' }));
+    doc(() => ht.hoanThanhViec(P.admin, 'meeting', x.kq.id, { xong: true }));
+    const id1 = one('SELECT MAX(id) m FROM notifications').m;
+    doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.kq.id, { khoi: 'ket_qua', noiDung: 'PH xin học bù', noiDungCu: 'PH đồng ý kèm thêm' }));
+    for (const u of [TVV, gvcn.userId]) assert(moi(id1).filter((r) => r.u === u && r.title.startsWith('Đổi kết quả') && r.body.includes('PH xin học bù')).length === 1, `sửa kết quả họp: ${JSON.stringify(moi(id1))}`);
   }));
 
   // ------------------------------------------------------------------ một dòng Mô tả mặc định
@@ -358,10 +368,54 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     ghi('Họp 09:00 thứ hai, phòng 3'); doc(() => ht.hoanThanhViec(P.admin, 'meeting', h.xep.id, { xong: true }));
     const id0 = one('SELECT MAX(id) m FROM notifications').m;
     ghi('Họp 15:00 thứ năm, phòng 5');
-    assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin đổi lịch');
+    assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin Đổi kết quả');
     assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc họp');
     const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
     for (const cam of ['15:00', '09:00']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
+  }));
+
+  // ------------------------------------------------------------------ lỗi bấm thử
+  check('PRC-19 · Mở lại lần hai (hạn chưa qua, không dời) rồi Hoàn tác → giữ hạn đang có, không về hạn cũ của lần mở đầu', thu(() => {
+    const qua = addDays(TODAY, -2), x = lan1(), sos = hopSos(); kq(x.bp);
+    doc(() => ht.suaKhoiChu(gvcn, 'phoi_hop', sos, { khoi: 'ket_qua', noiDung: 'Đã trao đổi', noiDungCu: '' }));
+    const cho = () => { const t = Date.now(); while (Date.now() - t < 3); };
+    for (const [loai, id] of [['bao_ph', x.bp], ['phoi_hop', sos]] as const) {
+      const bam = (xong: boolean, nhanh = false) => { cho(); doc(() => ht.hoanThanhViec(P.admin, loai, id, { xong, ...(nhanh && { nhanh }), ...(xong && loai === 'bao_ph' && { ngay: TODAY }) })); };
+      conn.prepare(`UPDATE ${bangCua(loai)} SET han_chon = ? WHERE id = ?`).run(qua, id);
+      bam(true); bam(false); bam(true); bam(false);
+      assert(khoi(P.admin, loai, id).han === addDays(TODAY, 3), `${loai}: mở lại dời hạn một lần`);
+      bam(true, true);
+      assert(khoi(P.admin, loai, id).han === addDays(TODAY, 3), `${loai}: Hoàn tác lần hai giữ hạn, được ${khoi(P.admin, loai, id).han}`);
+    }
+  }));
+
+  check('PRC-20 · "Chờ GV sửa" → TVV bấm Hoàn thành → Hoàn tác: yêu cầu trả lại mở lại đúng hạn, GV còn một tin; bấm Đang làm thường thì không mở lại; người làm ở "Đã hoàn thành" là TVV', thu(() => {
+    const x = lan1(); kq(x.bp);
+    const vid = one('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', x.mid).v;
+    const t = doc(() => tl.traLai(tvv, { violationId: vid, lyDo: 'PH nói HV có nộp bài' }));
+    const dong = () => one('SELECT trang_thai t, han h, ket_qua k FROM vi_pham_tra_lai WHERE id = ?', t.id);
+    const tin = () => all('SELECT user_id u FROM notifications WHERE dedup_key = ?', `tra-lai:${t.id}`).map((r) => r.u);
+    const truoc = dong(), tin0 = tin().join();
+    assert(truoc.t === 'mo' && tin0, 'đã trả lại, GV có tin');
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true, ngay: TODAY }));
+    assert(dong().t === 'xong' && dong().k === 'tvv_da_bao', JSON.stringify(dong()));
+    const daXong = doc(() => vx.viecXongCua(P.subjectTeacher, { tu: TODAY, den: TODAY })).find((v: any) => v.key === `yt_tra_lai:${t.id}`);
+    assert(!daXong || daXong.nguoiXong === tvv.fullName, `người làm: ${daXong?.nguoiXong}`);
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: false, nhanh: true }));
+    assert(dong().t === 'mo' && dong().h === truoc.h && dong().k === null && tin().join() === tin0, `Hoàn tác: ${JSON.stringify(dong())} tin ${tin()} / ${tin0}`);
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true, ngay: TODAY }));
+    doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: false }));
+    assert(dong().t === 'xong', 'Đang làm thường: không mở lại yêu cầu');
+  }));
+
+  check('PRC-21 · N296 ③: danh sách vi phạm ở việc họp GĐCN / CX chỉ đọc, ở việc TVV trả lại được; bước đã huỷ không đếm vào n/m', thu(() => {
+    const h = lanHop();
+    assert(khoi(P.admin, 'meeting', h.kq.id).viPham.every((v: any) => v.coTheTraLai === false), 'việc họp chỉ đọc');
+    assert(khoi(tvv, 'bao_ph', h.bp).viPham.some((v: any) => v.coTheTraLai === true), 'việc TVV trả lại được');
+    const dem = () => { const t = doc(() => tuyen.dungTuyen(tvv, tuyen.khoaCuaViec('bao_ph', h.bp))); return { tong: t.tong, dung: t.buoc.filter((b: any) => !(b.cha && b.cungLuc) && b.trangThai !== 'bo').length, bo: t.buoc.filter((b: any) => b.trangThai === 'bo').length }; };
+    doc(() => gv.huyHop(P.admin, h.xep.id, {}));
+    const s = dem();
+    assert(s.bo >= 1 && s.tong === s.dung, JSON.stringify(s));
   }));
 
   check('PRC-17 · N294 ①: "Hoàn thành luôn?" chỉ hỏi khi vừa gõ Kết quả, chữ đã lưu, hoàn thành được', () => {

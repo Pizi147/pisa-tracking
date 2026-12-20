@@ -146,4 +146,3 @@ export function NhatKyViec({ g, them }: { g: KhoiGv; them?: DongNk[] }) {
   );
 }
 /** N251: Bình luận + Nhật ký — cuối panel tự xếp ô (`PanelBaoPhNhieu`). */
-export const BlNhatKy = ({ g }: { g: KhoiGv }) => <><BinhLuanViec loai={g.loai} id={g.id} /><NhatKyViec g={g} /></>;

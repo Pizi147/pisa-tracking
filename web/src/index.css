@@ -3200,6 +3200,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   /* PR-C: khuôn chung (`KhuonThan`) — ô xếp cột cách 16; mục đầu ngay dưới khối đầu không kẻ. */
   .khuon { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .khuon > .than-rieng { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .khuon > .than-rieng:not(:has(> :not(:empty))) { display: none; }   /* phần làm riêng chưa có gì — không để khoảng trống giữa Mô tả và Kết quả */
   .khuon > :empty { display: none; }
   .pn-than .kgv + .muc-pn, .pn-than .khuon > [data-o="dau"] + :not(:empty) > .muc-pn:first-child, .pn-than .khuon > [data-o="dau"] + :empty + * > .muc-pn:first-child { border-top: 0; padding-top: 4px; }
   .vb.muc-pn { gap: 10px; }

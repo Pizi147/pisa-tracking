@@ -40,11 +40,6 @@ import { giuChinhSos, goTinTuXongSos } from './sosCha.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
-/** A3-09 (AUDIT-2111): ngày giờ họp đã xếp của Meeting CX/GĐCN (phần Xếp lịch họp đã xong) — dòng Trao đổi với PH · Meeting của TVV ghi như dòng của CX.
-    Câu con theo chỉ mục duy nhất `uq_meeting_phan (phoi_hop_id, phan)`: ≤ 1 dòng, chỉ dòng có `phoi_hop_id`. */
-export const HOP_MEETING_SQL = (v: string) => `(SELECT y.ngay_gio FROM meeting_phan y WHERE y.phoi_hop_id = ${v}.phoi_hop_id AND y.phan = 'xep_lich' AND y.trang_thai = 'xong')`;
-export const chuHop = (h: string | null | undefined): string | null => (h ? `họp ${h.slice(8, 10)}/${h.slice(5, 7)}${h.slice(10)}` : null);
-
 export const NHAN_KET_QUA_BAO_PH: Record<KetQuaBaoPh, string> = { da_bao: 'Đã báo PH', chua_lien_he: 'Chưa liên hệ được' };
 /** TL-1 (N61): việc đang có yêu cầu trả lại mở (`tra_lai_id`) — hạn tạm dừng, không quá hạn ở mọi nơi. */
 export const CHO_GV_SUA = 'Chờ GV sửa';
@@ -1096,7 +1091,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
   if (!ql && !tvv && !lead) return [];   // GV không giữ việc này — khỏi tốn câu (BAOPH-0: em chưa có TVV → Head, GVCN thôi giữ việc sau Meeting)
   const trongPv = (branchId: number | null) => pv.all || (branchId !== null && pv.branchIds.includes(branchId));
   const COT = `SELECT v.id, v.student_id, ${MOI_SQL('v')} AS moi, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
-            e.class_id, c.code AS class_code, ${HOP_MEETING_SQL('v')} AS hop,
+            e.class_id, c.code AS class_code, 
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             pa.class_id AS pa_class_id, (SELECT c5.code FROM classes c5 WHERE c5.id = pa.class_id) AS pa_class_code,   -- N215: dòng kết quả Test ghi lớp của bài
@@ -1165,9 +1160,9 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       items.push({
         key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
-        attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: chuHop(r.hop), count: null,   // A3-09: dòng phụ "họp {ngày giờ}"
+        attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
         reason: `Đã có kết quả ${r.nhan} — báo PH kết quả buổi họp và ghi lại`,   // B5-04: việc sinh khi GĐCN/CX ghi kết quả họp
-        tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: chuHop(r.hop), actionLabel: 'Ghi KQ',
+        tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: null, actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,
         due: han, statusLabel: 'Chưa báo', viecId: r.id, ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },

@@ -89,7 +89,7 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   const goc = cha.tuyen && !may.error ? may.data
     : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi }, toi);
   const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi) : null;
-  return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang} /> : <Skeleton rows={3} />;
+  return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang ?? (cha.tuyen ? undefined : (b) => b.khoa === 'lam')} /> : <Skeleton rows={3} />;
 }
 
 /** N296: danh sách vi phạm đã hiện ở Mô tả việc chính → bước "GV ghi n vi phạm" không vẽ lại lần hai. */

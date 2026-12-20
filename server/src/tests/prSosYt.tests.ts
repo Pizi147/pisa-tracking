@@ -147,29 +147,35 @@ export async function runPrSosYtTests(t: any) {
     return { sid, gvcn, aid, xep, kq, bpId };
   };
   const tin = (khoa: string) => all(`SELECT user_id FROM notifications WHERE dedup_key LIKE ?`, `${khoa}%`).map((r) => r.user_id as number);
-  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Lịch họp đổi {cũ → mới}"; mở lại bằng nút trạng thái (CV-M2) (Hoàn tác được)', () => thu(() => {
+  check('SOSYT-4a · BPXL đổi lịch họp SAU khi TVV đã báo PH: không việc mới; TVV + GVCN nhận tin "Đổi kết quả" (N297); mở lại bằng nút trạng thái (CV-M2) (Hoàn tác được)', () => thu(() => {
     const h = hop();
     const dem = () => get(`SELECT (SELECT COUNT(*) FROM viec_bao_ph WHERE student_id = ?1) + (SELECT COUNT(*) FROM meeting_phan WHERE phoi_hop_id = ?2) AS n`, h.sid, h.aid).n;
     const n0 = dem();
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00' });
     xoaNho();
     assert(dem() === n0, 'đổi lịch sinh việc mới');
-    const nhan = tin(`gv:meeting:${h.xep.id}:lich_hop:`);
-    assert(nhan.includes(TVV) && nhan.includes(h.gvcn), `tin đổi lịch tới: ${JSON.stringify(nhan)}`);
-    const tieu = get(`SELECT title, body FROM notifications WHERE dedup_key LIKE ? AND user_id = ?`, `gv:meeting:${h.xep.id}:lich_hop:%`, TVV);
-    assert(/^Lịch họp đổi/.test(tieu.title) && tieu.body.includes(' → '), `tin: ${JSON.stringify(tieu)}`);
+    const nhan = tin(`gv:meeting:${h.xep.id}:doi_ket_qua:`);
+    assert(nhan.includes(TVV) && nhan.includes(h.gvcn), `tin đổi kết quả tới: ${JSON.stringify(nhan)}`);
+    const tieu = get(`SELECT title, body FROM notifications WHERE dedup_key LIKE ? AND user_id = ?`, `gv:meeting:${h.xep.id}:doi_ket_qua:%`, TVV);
+    assert(/^Đổi kết quả/.test(tieu.title), `tin: ${JSON.stringify(tieu)}`);
     /* CV-M2 (N100): bỏ "Báo lại PH" — TVV nhận tin Cập nhật (trên) và tự bấm mở lại (nút trạng thái); không tự mở lại, không việc mới. */
     assert(get('SELECT trang_thai AS t FROM viec_bao_ph WHERE id = ?', h.bpId).t === 'xong', 'đổi lịch tự mở lại việc đã báo');
     const sau = bp.moLaiBaoPh(loadPrincipal(TVV), h.bpId);
     assert(sau.id === h.bpId && sau.trangThai === 'mo' && dem() === n0, `mở lại: ${JSON.stringify({ tt: sau.trangThai, id: sau.id })}`);
-    /* Sửa chỉ ghi chú (không đổi ngày giờ) → không tin đổi lịch. */
-    const truoc = tin(`gv:meeting:${h.xep.id}:lich_hop:`).length;
+    /* N297: sửa chữ kết quả → thêm một tin; lưu lại y nguyên → không tin. */
+    const soTin = () => tin(`gv:meeting:${h.xep.id}:doi_ket_qua:`).filter((u) => u === TVV).length;
+    const truoc = soTin();
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
-    assert(tin(`gv:meeting:${h.xep.id}:lich_hop:`).length === truoc, 'sửa ghi chú cũng gửi tin đổi lịch');
+    assert(soTin() === truoc + 1, `sửa kết quả: ${truoc} → ${soTin()} tin`);
+    gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
+    assert(soTin() === truoc + 1, 'lưu y nguyên không gửi tin');
   }));
   check('SOSYT-4b · Huỷ họp (lý do tuỳ chọn): hai phần Meeting "Đã bỏ · Huỷ họp", người theo dõi nhận tin; Khôi phục họp về như trước; họp đã có kết quả → 409', () => thu(() => {
     const h = hop();
     const k = gv.huyHop(P.admin, h.xep.id, { lyDo: 'PH bận, hẹn tuần sau' });
+    xoaNho();
+    const bo = tuyen.dungTuyen(P.admin, tuyen.khoaCuaViec('meeting', h.xep.id)).buoc.filter((b: any) => b.trangThai === 'bo');
+    assert(bo.length && JSON.stringify(bo).includes('Huỷ họp'), `PR-C: họp đã huỷ vẫn là bước ✕ trong Tuyến: ${JSON.stringify(bo)}`);
     assert(k.meeting.trangThai === 'bo' && k.meeting.huy?.lyDo === 'PH bận, hẹn tuần sau' && k.meeting.coTheKhoiPhuc && !k.meeting.coTheHuy, `phần: ${JSON.stringify(k.meeting)}`);
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', h.aid).every((r) => r.trang_thai === 'bo'), 'phần còn mở');
     assert(tin(`gv:meeting:${h.xep.id}:huy_hop:`).includes(TVV), 'TVV không nhận tin huỷ họp');

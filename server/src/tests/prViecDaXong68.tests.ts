@@ -106,11 +106,11 @@ export async function runPrViecDaXong68Tests(t: any) {
     assert(c && !c.nguoiXong && c.mine !== false, `việc chính tự xong: ${JSON.stringify(c && { n: c.nguoiXong, mine: c.mine })}`);
   }));
 
-  check('PR-68 ③ · Trao đổi với PH lô-lẻ vẽ khối "Mô tả việc chính" (không chép chữ vào lô) · PanelXemViec dùng BlNhatKy của khung chung', () => {
+  check('PR-68 ③ · Trao đổi với PH vẽ khối "Mô tả việc chính" (không chép chữ vào việc con) · PanelXemViec dùng khuôn chung', () => {
     const tvv = doc('web/src/modules/congViec/PanelBaoPhTvv.tsx');
     const k = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/onDaDoi=\{daiDoi\} anChu noiChinh/.test(tvv) && /\(!anChu \|\| noiChinh\) && g\.loai !== 'van_hanh' && <NoiViecChinh/.test(k), 'nhánh lô vẽ NoiViecChinh');
+    assert(/<ThanViec\b/.test(tvv) && /moTaChinh=\{coChu && coVc && <OMoTaChinh/.test(k) && !/NoiViecChinh/.test(tvv + k), 'PR-C: mọi nhánh báo PH vẽ Mô tả việc chính qua khuôn');
     const xem = doc('web/src/modules/congViec/PanelXemViec.tsx');
-    assert(/<BlNhatKy g=\{g\} \/>/.test(xem) && !/LichSuGap/.test(xem), 'PanelXemViec: tầng cuối = BlNhatKy');
+    assert(/<ThanViec gv=/.test(xem) && !/LichSuGap/.test(xem), 'PanelXemViec: Bình luận, Nhật ký của khuôn chung (ThanViec)');
   });
 }

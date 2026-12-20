@@ -920,7 +920,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     })(),
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
     chaViec: t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null,
-    hocVien: conn.prepare('SELECT s.id, s.full_name AS ten FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name').all(taskId) as { id: number; ten: string }[],
+    /** PR-C: + lớp đang học — đầu panel việc một HV ghi "HV · lớp" như việc máy. */
+    hocVien: conn.prepare(`SELECT s.id, s.full_name AS ten, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
+        FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name`).all(taskId) as { id: number; ten: string; lop: string | null }[],
     taskType: t.task_type,
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,

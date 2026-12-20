@@ -19,7 +19,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
 
   check('N272 a1 · Trao đổi với PH: Hoàn thành ngay sau khi gõ Kết quả — chờ lần lưu Kết quả, nhận ra ô đang gõ (OSoan = contenteditable), ô dựng lại không mất chữ', () => {
     const s = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/\[data-o-kq\] \[contenteditable\]/.test(s) && !/\[data-o-kq\] textarea/.test(s), 'bộ chọn ô đang gõ phải theo contenteditable của OSoan');
+    assert(/\[data-o=ketQua\] \[contenteditable\]/.test(s) && !/\[data-o=ketQua\] textarea/.test(s), 'bộ chọn ô đang gõ phải theo contenteditable của OSoan');
     assert(/kqDang\.current/.test(s) && /await kqDang\.current/.test(s), 'Hoàn thành phải chờ lần lưu Kết quả đang chạy');
     assert(/chuTruoc/.test(s), 'OChu: chữ máy chủ đổi mà nháp chưa động → nháp theo chữ mới (không lưu "" đè)');
   });
@@ -62,7 +62,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     assert(tin().length <= t1.length && !tin().some((n) => n.title.startsWith('Dừng hẳn')), 'Hoàn tác Mở lại không sinh thêm chuông "Dừng hẳn" (N273: còn rút "mở lại")');
     xoaNho(); assert((mt.mgmtTaskDetail(P.admin, id) as any).progress === 'stopped', 'Hoàn tác Mở lại = dừng lại');
     const w = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
-    assert(/canMoLai && !data\.viewer\.viecTay \? \[\{ key: 'mo-lai'/.test(w) && /data\.viewer\.canMoLai && <button[^>]*onClick=\{\(\) => setHoiMo\(true\)\}>\{t\('Mở lại'\)\}/.test(w), 'Mở lại: việc tuyến ở ⋯, việc tay dừng cũ ở dòng "Đã dừng (cũ) · Mở lại" (PR-64)');
+    assert(/canMoLai && !data\.viewer\.viecTay \? \[\{ key: 'mo-lai'/.test(w) && /data\.viewer\.canMoLai && <button[^>]*onClick=\{\(\) => void moLai\(\)\}>\{t\('Mở lại'\)\}/.test(w) && !/setHoiMo/.test(w), 'Mở lại: việc tuyến ở ⋯, việc tay dừng cũ ở dòng "Đã dừng (cũ) · Mở lại" (PR-64)');
     assert(/baoDoi\?\.\(\{ loai: 'van_hanh'[^\n]*moLai, taiLai: true \}\)/.test(w) && !/else onDone\(\)/.test(w), 'Mở lại / Hoàn tác (dừng lại) báo Công việc tải lại, không "xong" (không tô ✓)');
   }));
 

@@ -247,7 +247,10 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
       phu: [h.old ? `${fmtDate(h.old)} → ${h.new ? fmtDate(h.new) : t('không hạn')}` : h.new ? fmtDate(h.new) : null, h.reason ? `"${h.reason}"` : null].filter(Boolean).join(' · '), nguoi: h.by })),
     ...(data.lichSu ?? []).map((l: any) => ({ luc: (l.luc ?? '').slice(0, 10), ...dongLichSu(l) })),
   ].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)) : [];
-  const lienQuan = data ? [data.classCode, ...(data.hocVien ?? []).map((h: any) => h.ten).filter((ten: string) => !String(data.title ?? '').includes(ten))].filter(Boolean).join(' · ') : '';
+  /* PR-C: việc của MỘT HV → "HV · lớp" ở đầu panel như mọi loại việc; dòng Liên quan chỉ còn lớp khác lớp đó. */
+  const motHv: { ten: string; lop: string | null } | null = data?.hocVien?.length === 1 ? data.hocVien[0] : null;
+  const lopHv = motHv && (motHv.lop ?? data.classCode);
+  const lienQuan = motHv ? (data.classCode !== lopHv ? data.classCode ?? '' : '') : data ? [data.classCode, ...(data.hocVien ?? []).map((h: any) => h.ten).filter((ten: string) => !String(data.title ?? '').includes(ten))].filter(Boolean).join(' · ') : '';
   /* N272 a4 (K5): việc Dừng hẳn → Mở lại (đang làm; lịch sử máy chủ ghi) + Hoàn tác = dừng lại với lý do cũ. */
   const moLai = async () => {
     const doi = async (b: object, moLai: boolean) => {
@@ -280,7 +283,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
       dau={data ? {
         /* CV-2 (N113): hạn chỉ ở khối đầu thân (Hạn + Khẩn cấp) — đầu panel không lặp ngày. */
         /* B3-16 (AUDIT-2111): "{tên} giao" chỉ ở chip khối Phụ trách — không lặp ở dòng phụ đầu panel. */
-        dong2: [...(data.khan ? [<DauKhan key="khan" chu />] : []), tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
+        dong2: [...(data.khan ? [<DauKhan key="khan" chu />] : []), motHv && !String(data.title).includes(motHv.ten) && <b key="hv" className="font-semibold text-[color:var(--text)]">{motHv.ten}</b>, lopHv, tenNhom, data.taskType === 'long_term' ? t('Dài hạn') : t('Trong kỳ')],
         ghim: menuViec.length ? <MenuDong giuMenu nhan={t('Thao tác khác')} muc={menuViec} lopNut={NUT_DONG} mat={dt ? <span aria-hidden>⋯</span> : undefined} /> : null,
       } : undefined}
       quyChe={data?.viewer?.canUpdate && !dong(data.progress) ? (lap && !lap.dung ? quyCheViecLap({ ky: chuLap(lap), khoang: null }) : quyCheViecGiao()) : null}

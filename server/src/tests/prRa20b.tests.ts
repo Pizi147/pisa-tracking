@@ -94,7 +94,7 @@ export async function runPrRa20bTests(t: any) {
       'việc đã đóng: dòng trạng thái Đã dừng · lý do · ngày, không chú thích tĩnh');
     assert(fs.readFileSync('server/src/yThuc/xuLy.ts', 'utf8').includes("luuTru: hv.archived_at && hv.status !== 'active' ? { luc: hv.archived_at.slice(0, 10), ketThuc: hv.status === 'finished' } : null"),
       '/students/:id/y-thuc trả luuTru từ câu đọc học viên (không câu mới)');
-    assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenDot;') && xn.includes('tuyen={xl && cach !== \'nang\' && !d.qlApThang ? quaHeadDuyet(tuyenPanel, soNgayQl) : tuyenPanel}'),
+    assert(xn.includes('{dauKhoi.map((v) => dongVp(v, true))}') && xn.includes('const tuyenPanel = d.tuyen ?? tuyenDot;') && xn.includes('const tuyenVe = xl && cach !== \'nang\' && !d.qlApThang ? quaHeadDuyet(tuyenPanel, soNgayQl) : tuyenPanel;') && xn.includes('<ThanViec gv={gv} tuyen={tuyenVe}'),
       'đã xong / đã đóng: danh sách vi phạm của đợt (kèm Khôi phục theo quyền) + Tuyến dựng từ vi phạm');
     assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),
       'đổi quyết định (GVCN / Head / QT — canManage): ✓ Hoàn thành bấm bỏ (Hoàn tác / Khôi phục) · Xử lý vi phạm (đưa lại vào lần); người theo dõi chỉ thấy ô tĩnh');
@@ -113,7 +113,7 @@ export async function runPrRa20bTests(t: any) {
     const tu = fs.readFileSync('server/src/yThuc/tuyen.ts', 'utf8');
     assert(/loai: 'vi_pham', khoa: String\(m\.id\)/.test(tu), 'tuyến vi phạm của lần: khoa = id lần');
     assert(/\{\(g\.mo \|\| g\.han\) && <span className="kgv-o kgv-han">/.test(fs.readFileSync('web/src/modules/congViec/KhoiGiaoViec.tsx', 'utf8')), 'việc đã xong không hạn: không ô Hạn');
-    assert(/khung \? khoi : <BaoDuongCha\.Provider value=\{null\}>\{khoi\}/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH (không khung): không báo "Việc chính: SOS"; lô khung Chuyển lớp giữ Quay lại (PR-28 XM-A7)');
+    assert(/khung \? than : <BaoDuongCha\.Provider value=\{null\}>\{than\}/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'lô Trao đổi với PH (không khung): không báo "Việc chính: SOS"; lô khung Chuyển lớp giữ Quay lại (PR-28 XM-A7)');
   });
   check('RA20b-7 · N242: Quay lại việc chính đủ nơi — SOS cha mở được, Bàn giao đã xong (tuyến lô) về khung Vận hành, Theo dõi mở tại chỗ; Bàn giao không HV không "0/0"', () => {
     const mbc = fs.readFileSync('web/src/modules/yThuc/moBuocChung.ts', 'utf8');

@@ -399,7 +399,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {ht && !oHt && (
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
-            {ht.daRut && !ht.xong ? <span className="nut-ht tinh">{t('Đã rút')}</span> : ht.coThe ? (
+            {(ht.daRut || g.meeting?.huy) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : t('Đã huỷ')}</span> : ht.coThe ? (
               <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
                 title={ht.xong ? t('Bấm để mở lại') : t('Bấm khi xong việc')}>
                 {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
