@@ -432,13 +432,12 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
   );
 }
 
-/** TVV (hoặc GVCN khi em chưa có TVV) ghi kết quả như Trao đổi với PH về ý thức: Ngày · Nội dung (≥ 10 ký tự) · Hoàn thành (N280 ④: không chọn "Đã báo PH"). SĐT phụ huynh đọc khi mở form. */
+/** TVV (hoặc GVCN khi em chưa có TVV) ghi kết quả như Trao đổi với PH về ý thức: Nội dung (≥ 10 ký tự; ngày = hôm nay) · Hoàn thành (N280 ④: không chọn "Đã báo PH"). SĐT phụ huynh đọc khi mở form. */
 function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onLuu: () => void }) {
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const v = a.tvv!;
   const { data } = useApi<{ lienHe: { ten: string | null; quanHe: string | null; sdt: string | null } }>(HIEN_PH ? `/y-thuc/bao-ph/${v.viecId}` : null, [v.viecId]);   // L42: GET này chỉ để đọc SĐT PH — tạm ẩn PH thì không gọi
-  const [ngay, setNgay] = useState(homNay);
   const [nd, setNd] = useState('');
   const [busy, setBusy] = useState(false);
   const [daBam, setDaBam] = useState(false);
@@ -449,7 +448,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
     setDaBam(true);
     if (loi) return;
     setBusy(true);
-    try { await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.viecId], ketQua: 'da_bao', ngay, ghiChu: nd.trim(), khoa: khoa.current }); onLuu(); }
+    try { await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.viecId], ketQua: 'da_bao', ngay: homNay, ghiChu: nd.trim(), khoa: khoa.current }); onLuu(); }
     catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
   const lh = data?.lienHe;
@@ -457,8 +456,6 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
     <div className="grid gap-2.5 text-left">
       {lh?.sdt && <span className="flex flex-wrap items-center gap-2 text-[13px] text-dim">{t('PH')} <b className="text-[color:var(--text)]">{[lh.ten, lh.quanHe && `(${lh.quanHe})`].filter(Boolean).join(' ')}</b>
         <span className="tabular-nums text-[color:var(--text)]">{lh.sdt}</span></span>}{/* N126 ⑱: số PH là chữ, không nút gọi */}
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-2"><span className="text-sm font-bold">{t('Ngày')} <span className="text-late">*</span></span>
-        <span className="block w-[11.5rem]"><ONgay kieu="ngay" value={ngay} onChange={setNgay} toiDa={homNay} ariaLabel={t('Ngày')} /></span></span>
       <label className="grid gap-1.5 text-sm font-bold"><span>{t('Nội dung')} <span className="text-late">*</span></span>
         <textarea className="field min-h-[76px] w-full font-normal" rows={3} value={nd} onChange={(e) => setNd(e.target.value)} aria-invalid={daBam && !!loi}
           placeholder={t('Đã báo PH gì, hẹn họp ngày nào, kết quả buổi họp')} /></label>
