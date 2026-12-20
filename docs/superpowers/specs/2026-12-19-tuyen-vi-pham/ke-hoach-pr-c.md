@@ -100,7 +100,13 @@ Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, 
 | Đường lưu | `PUT …/chu` `khoi: 'mo_ta_chinh'` → `suaMoTaCha` | cùng đường, rẽ sang hàm mới `suaMoTaLan` ở `xuLy.ts` |
 
 **Nơi lưu chữ vi phạm: `discipline_measures.note` của đúng lần đó** (Mô tả lần xử lý ở hồ sơ). Một chữ, một nơi: sửa ở việc con thì hồ sơ đổi theo.
-- Bẫy: `moTaTuLan` đọc chữ ở `viec_mo_ta('xu_ly', HV)` trước `note`. Chỉ ghi `note` thì chữ vừa lưu bị chữ cũ che. `suaMoTaLan` ghi `note` và xoá dòng che trong cùng một giao dịch, chữ cũ vào lịch sử.
+- Bẫy 1, chữ che: `moTaTuLan` đọc `viec_mo_ta('xu_ly', …)` trước `note`, nên chỉ ghi `note` thì chữ vừa lưu có thể bị chữ cũ che. Nhưng `ref_id` của dòng này là `student_id`: **một dòng cho cả HV, không phải cho từng lần**. `suaMoTaLan` luôn ghi `note`, và chỉ xoá dòng đó khi đủ **cả hai** điều kiện, đúng điều kiện đọc của `MO_TA_TAY_SQL`, kiểm trong cùng giao dịch:
+  - lần đang sửa là lần mới nhất của HV (không có lần sau ở trạng thái `done` / `cho_duyet` / `da_duyet`);
+  - việc Xử lý của HV không còn mở.
+
+  Thiếu một điều kiện (sửa lần cũ, hoặc việc Xử lý đang mở cho vi phạm mới) thì chỉ ghi `note`, không đụng dòng đó: nó là chữ của lần khác hoặc chữ GVCN đang viết. Điều kiện viết thành một đoạn SQL dùng chung cho đọc và xoá, để hai bên không lệch nhau. Chữ bị xoá vào lịch sử.
+- Bẫy 2, dòng Bậc: `moTaTuLan` nối thêm "- **Bậc:** …" vào chữ GVCN. `viecChinh.moTa` phải là chữ gốc, không kèm dòng này; nếu không, sửa rồi lưu sẽ ghi dòng Bậc vào `note` và lần đọc sau hiện hai lần. Bậc đã có ở chip dòng 2.
+- Bẫy 3, việc chính đã xong: sau khi xoá dòng che, máy chủ phải trả `note` của lần cho panel việc chính đã xong (hiện web tự lấy `m.note` ở `XuLyDaXong`, mà `moTaMacDinh` phía web sẽ bỏ ở mục 3.2).
 - So chữ cũ trước khi ghi (409 khi người khác vừa sửa), ≥ `MO_TA_MIN` ký tự, để trống = về câu máy, chặn lần đã thu hồi / huỷ / thay và lần đang chờ đổi bậc.
 
 **BPXL không nhận dữ liệu này từ máy chủ.** Việc `xep_lich` và `nhan_tin` trả `viecChinh: null`, `viPham: null`; Tuyến trả cho người chỉ giữ phần xếp lịch phải bỏ `cha.cases`, chữ GVCN và tên vi phạm; tên việc không mang bậc. `xemGiaoViecChiDoc` lọc thêm `viecChinh`.
@@ -171,7 +177,11 @@ Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, h�
 ## 7. Phép kiểm
 1. **`scripts/kiem-khuon-panel.mjs`**, thêm vào `npm run check`. Gói thân panel bằng esbuild (đã có trong repo) rồi dựng bằng `react-dom/server` với dữ liệu mẫu cho từng loại. Kiểm: thứ tự khối · tối đa một nút Hoàn thành, việc có luồng thì không có · BPXL không Case, không ô ngày giờ, không "Mô tả việc chính" · việc con TVV, GĐCN / CX đủ ba mục · mục Mô tả không rỗng.
 2. **Chống loại mới lệch khuôn:** cùng tệp đó đọc danh sách `LOAI_GIAO` và các nhóm ở `PanelMotViec`. Loại nào chưa khai trong bảng mẫu thì đỏ. Danh sách miễn chỉ gồm mục 2.3 và phần chỉ đồng bộ chân.
-3. **`server/src/tests/prC.tests.ts`:** TVV, CX, BPXL, GV bộ môn sửa Mô tả việc chính → 403; GVCN, Head, GĐCN, QT được · chữ vừa lưu không bị chữ cũ che · 409 khi trùng · dữ liệu trả cho BPXL không chứa tên vi phạm, bậc, Case, chữ GVCN · Hoàn thành lại không xoá `ngay_gio` · sửa Kết quả xếp lịch đã xong → tin tới TVV, GVCN, GĐCN / CX; chưa xong → không tin · mọi loại tự giao có dòng Mô tả.
+3. **`server/src/tests/prC.tests.ts`:** TVV, CX, BPXL, GV bộ môn sửa Mô tả việc chính → 403; GVCN, Head, GĐCN, QT được · chữ vừa lưu không bị chữ cũ che, dòng Bậc không lọt vào `note` · 409 khi trùng · dữ liệu trả cho BPXL không chứa tên vi phạm, bậc, Case, chữ GVCN · Hoàn thành lại không xoá `ngay_gio` · sửa Kết quả xếp lịch đã xong → tin tới TVV, GVCN, GĐCN / CX; chưa xong → không tin · mọi loại tự giao có dòng Mô tả.
+   Riêng `suaMoTaLan`, ba ca PTA yêu cầu:
+   - sửa lần cũ khi có lần mới hơn → chữ của lần mới còn nguyên;
+   - sửa khi việc Xử lý đang mở → mô tả của việc đang mở còn nguyên;
+   - sau khi sửa, việc chính đã xong, việc con và hồ sơ đọc ra cùng một chữ.
 4. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
 
 Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
