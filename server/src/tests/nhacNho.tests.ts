@@ -487,7 +487,7 @@ export async function runNhacNhoTests(t: any) {
       const e = emCoViec(2), tvv = loadPrincipal(e.tvv); conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE nhac_nho_id = ?').run(addDays(D, -1), e.vps[i]);
       tl.traLai(tvv, { violationId: e.vps[i], lyDo: 'Cần ghi rõ bài nào chưa làm' });
       const ds = td(e.sid, 'mo'), con = mo(e.sid).find((h) => h.tra_lai_id == null);
-      assert(ds.length === 1 && ds[0].nhanTrangThai === 'Chưa báo' && ds[0].han === con.han && !ds[0].quaHan && ds[0].refId === con.id, `nội dung ${i + 1} chờ sửa: ${JSON.stringify(ds)}`);
+      assert(ds.length === 1 && ds[0].nhanTrangThai === 'Chưa hoàn thành' && ds[0].han === con.han && !ds[0].quaHan && ds[0].refId === con.id, `nội dung ${i + 1} chờ sửa: ${JSON.stringify(ds)}`);
       tl.traLai(tvv, { violationId: e.vps[1 - i], lyDo: 'Cần ghi rõ bài nào chưa làm' });
       assert(td(e.sid, 'mo').length === 1 && /sửa/.test(td(e.sid, 'mo')[0].nhanTrangThai), `mọi nội dung chờ sửa: ${JSON.stringify(td(e.sid, 'mo'))}`);
     }
