@@ -2359,9 +2359,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kn-tabs button[aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
   @media (max-width: 639px) { .kn-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kn-tabs button { flex-wrap: wrap; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; } }
   .cvA-cq { container-type: inline-size; }
-  .cvA { display: grid; grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 7fr) max-content; column-gap: 20px; row-gap: 12px; }
-  .cvA.co-pt { grid-template-columns: minmax(max-content, 2fr) minmax(max-content, 4fr) minmax(0, 6fr) minmax(0, 4fr) max-content; }
-  .cvA.dot-bc { grid-template-columns: 100px minmax(max-content, 225px) minmax(0, 1fr) max-content; }   /* N234 PR-C (v40-b b1): dòng đợt — Lớp "n lớp" hẹp, Việc = tên đợt */
+  /* N307 (mockup v45 `danh-sach-viec-3-rong`): MỘT khuôn cho mọi loại việc — Lớp 96 · HV 5fr · Việc 7fr · (Phụ trách 3fr) · Hạn 112. */
+  .cvA { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) 112px; column-gap: 20px; row-gap: 12px; }
+  .cvA.co-pt { grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) minmax(0, 3fr) 112px; }
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
   .cvA-sub > * { grid-column: 1 / -1; min-width: 0; }
@@ -2380,8 +2380,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-sub > .cvA-sub:first-child > .lt-nhom { border-top: 0; }
   .cvA-v:hover { background-image: linear-gradient(var(--phu-re), var(--phu-re)); }
   .cvA-v:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
-  .cvA-lop { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
-  .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
+  .cvA-lop { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
+  .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .cvA-ten > span:not(.cvA-dx-dau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cvA-ma { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--text-faint); }   /* N307: ≤ 3 mã lớp thiếu sau "Thiếu n lớp" */
+  .cvA-dx-dau { flex: none; color: var(--ok); }
   .cvA-ten { display: inline-flex; align-items: center; gap: 4px; min-width: 0; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
   .cvA-ten:focus-visible { outline: none; }
   a.cvA-ten, .cvA-ai a { text-decoration: none; }
@@ -2396,12 +2399,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-hn { grid-column: -2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-hn.sap { color: rgb(var(--soon-rgb)); }
   .cvA-hn.qua { color: rgb(var(--late-rgb)); }   /* L12: hạn đi theo token HẠN (trước `--danger` = màu lỗi) */
-  /* S8 (PTA 09/12, không chỉ màu): sắp = vòng rỗng 6 px trước ngày · quá = ⚠ (DauQuaHan, B27 16/12). */
-  /* Chủ SP 16/12 (PR #3081): ⚠ quá hạn và vòng sắp hạn chung MỘT ô 14 px, căn giữa, cách ngày 4 px — ngày các dòng thẳng cột. */
-  .dau-han { display: inline-flex; flex: none; width: 14px; justify-content: center; margin-right: 4px; line-height: 1; }
-  .cvA-hn .dau-han { margin-right: -3px; }   /* .cvA-hn có gap 7 px → còn 4 px */
-  .cvA-hn.sap::before { content: ''; flex: none; width: 14px; height: 14px; margin-right: -3px;
-    background: radial-gradient(circle, transparent 3.6px, currentColor 3.9px 5.4px, transparent 5.7px); }
+  /* N308 (chủ SP 21/12): hạn chỉ bằng màu ngày — không ⚠, không vòng tròn (chữ ẩn ở `DauHan`). */
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
   .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-faint); }
@@ -2425,80 +2423,65 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-di { position: absolute; right: 4px; top: 50%; margin-top: -8px; width: 16px; height: 16px; fill: none; stroke: var(--text-faint); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .cvA-xo { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-dim); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
   [aria-expanded='true'] > .cvA-xo { transform: rotate(-90deg); }
-  .cvA-v.cvA-kl .cvA-lop { display: none; }
-  .cvA-v.cvA-kl .cvA-ai { grid-column: 1 / 3; font-weight: 600; }
+  .cvA-v.cvA-kl .cvA-ai { font-weight: 600; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
   /* L11 (chủ SP 07/12 ảnh 1): dòng con của dòng gộp — nền riêng đậm hơn + thụt một nấc (16 px) so với dòng chính. */
   .cvA-con .cvA-v { background-color: color-mix(in srgb, var(--accent-soft) 85%, var(--surface)); }
   .cvA-con .cvA-lop { visibility: hidden; }
   .cvA-con .cvA-ai { font-weight: 500; padding-left: 16px; }
+  /* N307 (mockup v45 `.con`): việc con SOS — dính dòng chính (không vạch trên, không nền riêng), gạch 8 px thay "–", chữ 500 13 px mờ. */
+  .cvA-con .cvA-v.cvA-1t { min-height: 36px; padding-top: 0; padding-bottom: 8px; border-top: 0; background-color: transparent; }
+  .cvA-con .cvA-v.cvA-1t .cvA-ai { position: relative; font-size: 13px; color: var(--text-dim); }
+  .cvA-con .cvA-v.cvA-1t .cvA-ai::before { content: ''; position: absolute; left: 2px; top: .7em; width: 8px; height: 1px; background: var(--line-strong); }
   /* L20 (chủ SP 07/12): việc vừa hoàn thành ở lại cuối mục — nền xanh lá nhạt, chữ giữ nguyên (không gạch), ✓ ở tên + ô hạn. N175 ② (08/12): CHỈ việc bấm xong trong phiên (`phien`); việc xong từ trước nền thường. */
   .cvA-v.cvA-o-lai, .cvA-con .cvA-v.cvA-o-lai { background-color: rgb(var(--ok-bg-rgb)); }
   .cvA-v.dang-chon { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); box-shadow: inset 3px 0 0 var(--accent-strong); }
   .cvA-v.cvA-o-lai.dang-chon { background-image: none; }   /* v35 b1: dòng vừa xong đang mở vẫn nền xanh lá (mockup), giữ vạch trái đang chọn */
-  /* TUYEN-3 (rà PTA #2281): Đang theo dõi — chữ chi tiết 13 px, khe cột 14 px. */
-  @container (min-width: 720px) { .td-A .cvA { column-gap: 14px; } .td-A .cvA-v .cvA-ct { font-size: 13px; } }
   @container (max-width: 719px) {
-    .cvA, .cvA.co-pt, .cvA.dot-bc { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .cvA-sub { display: block; }
     .cv-cot-dau { display: none; }
-    /* v35 b1 · g1 (luật container cuối v30.css `.lg5 .v`): hai tầng — Lớp (84) · HV · hạn ｜ chi tiết dưới tên; có Phụ trách thì Phụ trách cuối tầng dưới. */
-    .cvA-v { display: grid; width: 100%; grid-template-columns: max(84px, calc(var(--lop-ch, 0) * .54em + 8px)) minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' '. ct ct'; grid-template-rows: auto auto;
-      align-items: baseline; row-gap: 3px; padding: 10px 14px 10px 16px; }
-    /* N126 ⑪ (mockup v30 375 `.v.co-pt`): có Phụ trách → chi tiết trải hết bề ngang, Phụ trách + hạn xuống tầng dưới — chi tiết không bị ép 3 tầng. */
-    /* Chủ SP 03/12 (mockup v30 cuối `.lg5 .v.co-pt`): HAI tầng — Lớp · HV ｜ Phụ trách  /  chi tiết ｜ hạn (trước: ba tầng, dòng cao). */
-    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' '. ct pt'; }
+    /* N307 (mockup v45 `danh-sach-viec-1-truoc-sau` · Sau): hai hàng — Lớp 96 (cả hai hàng) │ đối tượng đậm · hạn sát phải ｜ việc · (phụ trách mờ). */
+    .cvA-v { display: grid; width: 100%; grid-template-columns: max(96px, calc(var(--lop-ch, 0) * .54em + 8px)) minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' 'lop ct ct'; grid-template-rows: auto auto;
+      align-items: baseline; column-gap: 12px; row-gap: 4px; min-height: 62px; padding: 10px 16px; }
+    .cvA-v:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
     .cvA-v:has(.cvA-pt) .cvA-pt { justify-self: end; padding-left: 12px; max-width: 45cqi; }
-    /* L24 (mockup v35 g5): dòng đã xong có ✓ trước mã lớp — cột lớp rộng thêm để "✓ MB FT 101" một dòng (Lưu trữ, cụm Hoàn thành hơn 1 tuần). */
-    .cvA-v.cvA-xong { grid-template-columns: 104px minmax(0, 1fr) max-content; }
-    /* N234 PR-C (v40-b mb1): dòng đợt — "n lớp" ｜ hạn, tên đợt cả bề ngang (mã tuần một dòng), chi tiết dưới. */
-    .cvA-v.cvA-dot { grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: 'lop hn' 'ai ai' 'ct ct'; }
-    .cvA-v.cvA-dot .cvA-lop { font-size: 13px; color: var(--text-dim); }
     /* XM-O-TAB-375: chi tiết rỗng (tên việc đã ở đầu mục, vd Chuyển lớp) → một tầng, không để tầng dưới trống. */
-    .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
-    .cvA-v.cvA-kl:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'ai ai hn'; }   /* PR-36 (K9): việc không lớp, không chi tiết — tên sát trái như dòng khác (mẫu trên ép cột lớp trống) */
-    .cvA-v .cvA-lop { grid-area: lop; white-space: normal; margin-right: 8px; } .cvA-v .cvA-ai { grid-area: ai; display: block; white-space: normal; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
+    .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; align-content: center; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
+    .cvA-v.cvA-kl:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
+    .cvA-v .cvA-lop { grid-area: lop; align-self: start; padding-top: 1px; } .cvA-v .cvA-ai { grid-area: ai; display: block; overflow: hidden; text-overflow: ellipsis; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
+    .cvA-v .cvA-ma { margin-left: 8px; }
     .cvA-v .cvA-ai .cv-nhan, .cvA-v .cvA-ai .cv-dau-nhap { margin-left: 6px; vertical-align: 1px; }
     .cvA-v .cvA-ai > .cvA-ten ~ * { margin-left: 6px; }   /* #2605 lệch 5: chip SOS / Khẩn sau tên (khối, không còn gap flex) — không dính tên */
-    .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }   /* HAI-BEN: hai tầng xuống dòng, không "…" cắt chữ */
-    .cvA-v .cv-kt { flex-wrap: wrap; row-gap: 3px; }
-    .cvA-v .cvA-pt { grid-area: pt; justify-self: start; font-size: 13px; color: var(--text-faint); }
-    .cvA-con .cvA-v { grid-template-areas: 'ai ai ai' 'ct ct hn'; }
-    .cvA-con .cvA-v:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
-    .cvA-v.cvA-kl { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
-    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'ai ai hn' 'ct ct pt'; }
-    .cvA-con .cvA-lop { display: none; }
-    .cvA-con .cvA-v { padding-left: 32px; } .cvA-con .cvA-ai { padding-left: 0; }   /* L11: thụt một nấc ở 375 */
-    /* Chủ SP 03/12 (mockup v30 `.lg5 .con .v`): việc con SOS = MỘT dòng "– tên việc ｜ hạn" (không ô chi tiết trống chiếm một tầng); có Phụ trách thì tầng hai "người ｜". */
-    .cvA-con .cvA-v.cvA-1t { grid-template-areas: 'ai ai hn' 'ct ct ct'; }
-    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'ai ai pt' 'ct ct hn'; }
-    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) > .cvA-ct[data-trong] { display: block; }
+    .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; }   /* N307: một hàng, "…" khi quá dài (đủ chữ ở title + panel) */
+    .cvA-v .cvA-pt { grid-area: pt; justify-self: end; font-size: 13px; color: var(--text-faint); }
+    .cvA-v.cvA-kl { grid-template-areas: 'lop ai hn' 'lop ct ct'; }
+    .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
+    /* N307 (mockup v45): dòng con (gộp / SOS) giữ cột lớp trống — thẳng cột với dòng chính; việc con SOS MỘT hàng "tên ｜ hạn", có Phụ trách thì hàng hai. */
+    .cvA-con .cvA-v.cvA-1t { grid-template-areas: 'lop ai hn'; min-height: 0; }
+    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
     .cvA-con .cvA-v.cvA-1t > .cvA-ct[data-trong] { display: none; }
-    .cvA-con .cvA-v.cvA-1t { padding-left: 40px; } .cvA-con .cvA-v.cvA-1t:not(:has(.cvA-pt)) { row-gap: 0; }   /* cấp con thụt vào dưới tên HV của việc chính */
-    .cvA-v.cvA-kl .cvA-ai { grid-area: ai; }   /* CV-2: `grid-column: auto` cũ đè vùng ai → tên việc không lớp bị ép vào cột 100px */
+    .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) > .cvA-ct[data-trong] { display: block; }
     .cvA-di { right: 2px; top: 11px; margin-top: 0; }
   }
 }
 
-/* YÊU CẦU CỦA TÔI (v26, PTA bấm thử 25/11): ô Thông tin luôn dài → dưới 600 px dòng có BA tầng: lớp + ngày · tên · thông tin (trải hết bề ngang, căn mép tên, không "·" treo).
-   Chỉ trong `.yc-A`; `.cvA` dùng chung của Công việc không đổi. TUYEN-3: `.td-A` (Đang theo dõi — tên em + chip SOS + "Đang ở …" không vừa một tầng) cùng kiểu. */
+/* N307 (mockup v45): Đang theo dõi — người đang giữ: khung rộng ở cột Phụ trách, khung hẹp nối sau bước ("Đang ở … · {người}"). */
 @layer components {
-  @container (max-width: 599px) {
-    .yc-A .cvA-v, .td-A .cvA-v:not(.cvA-kl) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'lop hn' 'ai ai' 'ct ct'; align-items: start; }
-    .yc-A .cvA-v .cvA-ct, .td-A .cvA-v .cvA-ct { justify-self: stretch; }
-    .yc-A .cvA-v .cvA-ai + .cvA-ct::before, .td-A .cvA-v .cvA-ai + .cvA-ct::before { content: none !important; }
-  }
+  @container (min-width: 720px) { .cvA-v .td-nguoi { display: none; } }
+  @container (max-width: 719px) { .cvA-v .cvA-pt.td-pt { display: none; } }
 }
 
 /* N181 — BẢNG NHÓM Công việc (mockup v36 `khung-tab-cong-viec.html`, phương án chốt; thay lưới ô v30 của N114): nhóm việc GẠCH CHÂN (số sát chữ, không hộp,
-   không vạch ngăn); Đang theo dõi · Chờ duyệt (`.cv-nhom-xem`) dạng VIÊN sát phải. Tối đa 2 hàng khi ≥ 560: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, mỗi hàng
-   một đường mảnh riêng, cặp xem cuối hàng chót · < 560 dàn đều 2 + 2 + 1, cặp xem lên dòng đếm việc (`.cv-xem-dau`, `.cv-cot`). */
+   không vạch ngăn). Tối đa 2 hàng khi ≥ 560: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, mỗi hàng một đường mảnh riêng · < 560 dàn đều 2 + 2 + 1.
+   N307 (mockup v45): Đang theo dõi · Chờ duyệt (`.cv-xem-hl`) là cặp viên trên hàng ô tìm, không nằm trong bảng nhóm. */
 @layer components {
   .cv-nhom { container-type: inline-size; }
   .cv-nhom-hang { display: flex; align-items: center; gap: 0 24px; margin: 2px 0 0; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat; }
   .cv-nhom-bang { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; margin-left: -10px; column-gap: 4px; }
-  .cv-nhom-xem, .cv-xem-dau { display: flex; align-items: center; flex: none; gap: 4px; }
-  .cv-nhom-xem { margin-left: auto; margin-right: -4px; }
-  .cv-xem-dau { display: none; }
+  /* N307 (mockup v45 `.vien`): cặp chỗ xem trên hàng ô tìm — viên viền 36 px, đẩy sát phải (trước "Lưu trữ ›"), không biểu tượng. */
+  .cv-xem-hl { display: flex; align-items: center; flex: none; gap: 8px; margin-left: auto; }
+  .cv-xem-hl .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line-strong); }
+  .cv-xem-hl .cv-nhom-ic { display: none; }
   .cv-nhom-o { position: relative; display: inline-flex; align-items: center; height: 44px; margin: 0; padding: 0 10px; appearance: none; border: 0; border-radius: 6px 6px 0 0;
     background: none; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--text-dim); cursor: pointer; }
   .cv-nhom-o:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 70%, transparent); }
@@ -2522,11 +2505,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @container (max-width: 1199px) {
     .cv-nhom-hang { flex-wrap: wrap; gap: 0; margin: 2px -10px 0; background: linear-gradient(to bottom, transparent 43px, var(--line) 43px) 10px 0 / calc(100% - 20px) 44px repeat-y; }
     .cv-nhom-bang { display: contents; }
-    /* Viên có viền ở bề rộng này → mép phải viên = mép nội dung (hàng lùi 10 px mỗi bên cho gạch chân; mockup để −4 thì viên lố 14 px). */
-    .cv-nhom-xem { position: relative; margin: 0 10px 0 auto; }
-    .cv-nhom-xem::before { content: ''; position: absolute; left: -7px; top: 50%; width: 1px; height: 20px; margin-top: -11px; background: var(--line-strong); }
-    .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line-strong); }
-    .cv-nhom-ic { display: none; }
   }
   /* < 560 (PR-TB3 theo mockup `thiet-ke/2026-12-12-nhac-viec/` ⑨): tab xuống hàng tự nhiên, dàn đều (space-around) — 375 = 2 + 2 + 1; mỗi tab MỘT dòng, không gãy chữ. */
   @container (max-width: 559px) {
@@ -2537,7 +2515,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Đầu trang (cột trái `.cv-cot`) < 560: hàng 1 = tiêu đề · ? · nút tạo; hàng 2 = dòng đếm (co, quá hạn xuống dòng) · cặp chỗ xem sát phải. */
   .cv-cot { container: cv-cot / inline-size; }
   @container cv-cot (max-width: 559px) {
-    .cv-nhom-xem { display: none; }
     .cv-cot .cv-dau { align-items: center; column-gap: 8px; row-gap: 2px; }
     .cv-dau > h1 { white-space: nowrap; }
     .cv-dau > .cv-dau-tao { order: 1; }
@@ -2545,11 +2522,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-dau > .cv-dem { order: 2; flex: 1 1 0; width: auto; min-width: 0; line-height: 20px; }
     .cv-dem .cv-dem-cham { display: none; }
     .cv-dem .cv-dem-qua { display: block; }
-    /* Viên 7 px lề, cách 4 (mockup 9 · 6): số hai chữ số ("Chờ duyệt 10") vẫn để "24 việc đang làm" một dòng ở 375. */
-    .cv-xem-dau { display: flex; order: 3; margin-left: auto; gap: 4px; }
-    .cv-xem-dau .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line-strong); }
-    @media (max-width: 639px) { .cv-xem-dau .cv-nhom-o-xem { height: 44px; padding: 0 7px; } }
-    .cv-xem-dau .cv-nhom-ic { display: none; }
   }
 }
 @layer components {
@@ -2594,9 +2566,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nut-ht { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 9px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
     font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; cursor: pointer; }   /* S9 (critique S8): nền nút như .btn — không trông như nhãn */
   .nut-ht:hover:not(:disabled) { background: var(--nut-hover); border-color: var(--accent-line); }
-  /* PR-28 ([XM]② N247, mockup v41 `.nut-ht`): chưa bật = viền + chữ xanh (đọc là nút "Hoàn thành"), không còn nút xám "Đang làm". */
-  button.nut-ht[aria-pressed='false'] { border-color: var(--ok); color: var(--ok); background: none; }
-  button.nut-ht[aria-pressed='false']:hover:not(:disabled) { background: rgb(var(--ok-bg-rgb)); border-color: var(--ok); }
+  /* N292 ③ (chủ SP 20/12, thay N247 ②): chưa xong = vòng rỗng + "Chưa hoàn thành", viền và chữ trung tính (`TrangThaiViec`). */
   .nut-ht:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nut-ht:disabled { cursor: default; }
   .nut-ht.tinh { border-color: transparent; background: none; color: var(--text-dim); cursor: default; }

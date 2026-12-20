@@ -107,7 +107,8 @@ export async function runPrN234Tests(t: { check: any; assert: any; conn: any; P:
     const it = (r.items as any[]).filter((x) => x.group === 'bc_ph_dot');
     const t12 = it.find((x) => x.tieuDe === 'Báo cáo tháng · Tháng 12');
     assert(t12 && t12.due === '2026-12-30' && t12.urgency === 'normal' && t12.mine && !t12.actionLabel, 'dòng Admin: ' + JSON.stringify(t12));
-    assert(/^\d+ lớp thiếu$/.test(t12.statusLabel) && /^(MB [^,]+)(, MB [^,]+){0,2}( \+\d+ lớp)?$/.test(t12.contextLabel ?? ''), 'chữ: ' + t12.statusLabel + ' · ' + t12.contextLabel);
+    /* PR-85 (N307): "Thiếu n lớp" + ≤ 3 mã "+k" (nhiều lớp) · "Thiếu báo cáo" (một lớp, mã ở ô lớp). */
+    assert(t12.count > 1 ? /^Thiếu \d+ lớp$/.test(t12.statusLabel) && /^(MB [^,]+)(, MB [^,]+){0,2}( \+\d+)?$/.test(t12.contextLabel ?? '') : t12.statusLabel === 'Thiếu báo cáo' && t12.contextLabel === null, 'chữ: ' + t12.statusLabel + ' · ' + t12.contextLabel);
   }));
 
   check('N234-C1 adminKhongTinhQuaHan (2) · ngày 05/01: dòng tháng 12 còn thiếu vẫn hiện (hạn đỏ ở web), urgency normal, demDongViec không đếm quá hạn / gần hạn', () => {

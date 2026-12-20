@@ -7,7 +7,8 @@ import { Empty, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacNgan, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, ngayNgan, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
+import { bacNgan, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
+import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -325,7 +326,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc.slice(0, 10))} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
-    : x.trangThai === 'moi' ? <span className="font-semibold text-soon">○ {t('Chờ xử lý')}{x.han ? ` · ${t('hạn')} ${ngayNgan(x.han)}` : ''}</span>
+    /* N308 (chủ SP 21/12): bỏ "○"; chỉ NGÀY hạn tô màu theo mức. */
+    : x.trangThai === 'moi' ? <span className="font-semibold">{t('Chờ xử lý')}{x.han ? <> · {t('hạn')} <span className={LOP_MUC_HAN[mucHan(x.han, homNay)]}><DauHan muc={mucHan(x.han, homNay)} />{ngayNgan(x.han)}</span></> : null}</span>
     : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc.slice(0, 10)).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
   const dongLs = (rows: DongThoiGianYt[], vpm: Map<number, VpDong>): DongLs31[] => rows.filter((x) => laDongLs(x)).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {

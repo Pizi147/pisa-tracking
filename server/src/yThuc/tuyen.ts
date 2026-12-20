@@ -27,7 +27,7 @@ import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
-import { CHI_NHANH_EM, LY_DO_HE_THONG } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { tvvConVai } from '../worklist/viecTvv.ts';
@@ -150,7 +150,7 @@ const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = 
 const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
 const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
-    'cho', b.tra_lai_id, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
+    'cho', CASE WHEN b.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('b.tra_lai_id', 'b.student_id')} THEN 'gvcn' ELSE 'gv' END END, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
       FROM viec_bao_ph_lan l LEFT JOIN users lu ON lu.id = l.ghi_boi WHERE l.viec_id = b.id))))
@@ -232,7 +232,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
     /* `dung` qua json lồng là mảng (kiểu json giữ qua câu con) — `khoangTuSuKien` nhận chuỗi. */
     const han = hanBaoPhHieuLuc(b.han, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
-    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? 'Chờ GV sửa' : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
+    ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
       ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
   }
   /* Quyền đọc sẵn có của việc Trao đổi với PH (`xemViecBaoPh`): TVV của em, người có mặt, người theo dõi việc (`theoDoiTay`). */
@@ -1215,7 +1215,7 @@ export function khoaCuaViec(loai: LoaiViecTuyen, id: number): KhoaTuyen | null {
  * Câu con: lần xử lý (không nháp) chứa vi phạm `v` — tuyến của yêu cầu trả lại một vi phạm. N238 (K6 ⑤): lần MỚI NHẤT TẠI LÚC TRẢ (`luc`) — lần làm lại sau đó
  * (thu hồi → xử lý lại) không kéo tuyến của yêu cầu cũ sang lần mới; không có lần trước lúc trả → lần mới nhất như cũ.
  */
-const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
+export const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
   WHERE mv.violation_id = ${v} AND m_.status != 'nhap' AND m_.created_at <= ${luc}), (SELECT MAX(mv.measure_id) FROM measure_violations mv JOIN discipline_measures m_ ON m_.id = mv.measure_id
   WHERE mv.violation_id = ${v} AND m_.status != 'nhap'))`;
 
@@ -1475,9 +1475,15 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
  * Theo dõi khi đã làm một bước lúc tuyến CÒN MỞ (P2-3 — người làm bước kết thúc tuyến không theo dõi). Tuyến đã "Bỏ theo dõi" lọc TRƯỚC khi dựng (P2-8);
  * `an` = khoá việc N58 của các tuyến đó — đường lọc khỏi `nhom` (P1-3). Theo dõi suy ra không là quyền đọc: ngoài quyền (C3) thì bỏ.
  */
-export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set<string> } {
+export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> = new Map()): { tuyen: DongTheoDoiTuyen[]; an: Set<string> } {
   const an = new Set<string>(), anSos: string[] = [];
   const ds0 = tuyenTheoDoi(p);
+  /* N298 ⑦: việc tôi theo dõi thuộc một lần xử lý (`them`: khoá tuyến → việc) → gom vào dòng tuyến đó; chưa có dòng thì dựng — một HV một lần xử lý MỘT dòng. */
+  for (const [k, viec] of them) {
+    const d = ds0.find((x) => `${x.k.loai}:${x.k.khoa}` === k);
+    if (d) d.viec.push(...viec.filter((v) => !d.viec.includes(v)));
+    else { const i = k.indexOf(':'); ds0.push({ k: { loai: k.slice(0, i) as LoaiTuyen, khoa: k.slice(i + 1) }, lam: null, tay: null, viec: [...viec] }); }
+  }
   if (!ds0.length) return { tuyen: [], an };
   const { bo, giao } = lanBo(p);
   const con = ds0.filter((d) => {
@@ -1529,8 +1535,10 @@ export function lamTruocKetThuc(buoc: readonly Pick<BuocNoi, 'ngay' | 'luc'>[], 
 }
 
 /** `GET /my-work/theo-doi` (P1-3): `nhom` (việc N58) bỏ việc thuộc tuyến đã "Bỏ theo dõi" + `tuyen` một dòng một tuyến. */
-export function voiTuyen<D extends { loai: string; refId: number }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[] } {
-  const { tuyen, an } = theoDoiTuyen(p);
+export function voiTuyen<D extends { loai: string; refId: number; xlTuyen?: string }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[] } {
+  const them = new Map<string, string[]>();
+  for (const g of v.nhom) for (const d of [...g.mo, ...g.vuaXong]) if (d.xlTuyen) (them.get(d.xlTuyen) ?? them.set(d.xlTuyen, []).get(d.xlTuyen)!).push(`${d.loai}:${d.refId}`);
+  const { tuyen, an } = theoDoiTuyen(p, them);
   if (!an.size) return { nhom: v.nhom, tuyen };
   const giu = (d: D) => !an.has(`${d.loai}:${d.refId}`);
   return { tuyen, nhom: v.nhom.map((g) => ({ ...g, mo: g.mo.filter(giu), vuaXong: g.vuaXong.filter(giu) })).filter((g) => g.mo.length || g.vuaXong.length) };

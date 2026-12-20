@@ -21,7 +21,8 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm } from './access.ts';
-import { CHI_NHANH_EM, LY_DO_HE_THONG, xuLyCon } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, LY_DO_HE_THONG, nhanChoSua, xuLyCon } from './baoPhTvv.ts';
+import { SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
 import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
@@ -540,14 +541,14 @@ export function xoaTraLaiCuaXuLy(measureId: number): void {
 }
 
 /** Yêu cầu mở của các vi phạm / lần xử lý (panel Trao đổi với PH, tab Ý thức) — MỘT câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string };
 /* TL-2 (mockup v22 T3a / T7b): dải "Chờ GV sửa" cần lý do + người đang giữ việc — đọc CÙNG câu (người được giao trước, không thì người nhận theo luật). */
 export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: readonly number[] }): TraLaiMo[] {
   if (!o.violationIds.length && !o.measureIds.length) return [];
-  return (db().prepare(`SELECT t.id, t.violation_id, t.measure_id, COALESCE(t.han_chon, t.han) AS han, t.nguoi_tra, t.ly_do, t.tra_luc, u.full_name AS nguoi_nhan
+  return (db().prepare(`SELECT t.id, t.violation_id, t.measure_id, COALESCE(t.han_chon, t.han) AS han, t.nguoi_tra, t.ly_do, t.tra_luc, u.full_name AS nguoi_nhan, ${SUA_LA_GVCN_SQL('t.id', 't.student_id')} AS sua_gvcn
       FROM vi_pham_tra_lai t LEFT JOIN users u ON u.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) WHERE t.trang_thai = 'mo'
       AND (t.violation_id IN (${DS_JSON}) OR t.measure_id IN (${DS_JSON})) ORDER BY t.id`).all(JSON.stringify(o.violationIds), JSON.stringify(o.measureIds)) as any[])
-    .map((r) => ({ id: r.id, violationId: r.violation_id ?? null, measureId: r.measure_id ?? null, han: r.han, nguoiTra: r.nguoi_tra, lyDo: r.ly_do, traLuc: r.tra_luc, nguoiNhan: r.nguoi_nhan ?? null }));
+    .map((r) => ({ id: r.id, violationId: r.violation_id ?? null, measureId: r.measure_id ?? null, han: r.han, nguoiTra: r.nguoi_tra, lyDo: r.ly_do, traLuc: r.tra_luc, nguoiNhan: r.nguoi_nhan ?? null, nhan: nhanChoSua(!!r.sua_gvcn) }));
 }
 
 /**

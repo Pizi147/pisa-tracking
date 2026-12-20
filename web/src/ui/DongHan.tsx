@@ -5,7 +5,7 @@ import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { useNgayHan } from './hanNgan.ts';
 import { deadlineView, hienONgay, mucHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
+import { DauHan, LOP_MUC_HAN, NhanChoGv } from './Nhan.tsx';
 import { HanBam } from './HanBam.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
 
@@ -171,7 +171,7 @@ export function DongHan({ han, hanMacDinh, hanChon, xong, suaDuoc: suaDuocGoc, o
         if (khoi && tamDung && !xong) return <span className="whitespace-nowrap text-sm font-semibold text-soon">{t('dừng · {ngay}', { ngay: ngay(han) })}</span>;
         /* Màu theo `mucHan` — việc đã xong / tạm dừng không tô. */
         const muc = xong || tamDung || !hn ? 'xa' : mucHan(han, hn);
-        const ngayVe = <span title={noi && !suaDuoc && !xong ? deadlineView({ kind: 'viec-van-hanh', due: han, today: hn }).text : undefined} className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]} ${khoi || gon ? 'text-sm' : 'text-base'}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}</span>;
+        const ngayVe = <span title={noi && !suaDuoc && !xong ? deadlineView({ kind: 'viec-van-hanh', due: han, today: hn }).text : undefined} className={`whitespace-nowrap tabular-nums ${LOP_MUC_HAN[muc]} ${khoi || gon ? 'text-sm' : 'text-base'}`}><DauHan muc={muc} />{ngay(han)}</span>;
         /* TUYEN-1 (C7): trong khối, ngày nằm trong ô bấm cùng kiểu ô Phụ trách. */
         return suaDuoc ? <HanBam ref={nutSua} ten={ngay(han)} onClick={bamNgay} {...(noi ? { mo: sua, onMouseDown: () => { nhanKhiMo.current = sua; } } : {})}>{ngayVe}</HanBam> : ngayVe;
       })()

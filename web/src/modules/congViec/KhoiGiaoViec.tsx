@@ -32,6 +32,7 @@ import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import type { TuyenCha } from './MucViecCon.tsx';
 import { ViPhamCuaViec, type ViPhamCuaViecDong } from '../yThuc/TraLai.tsx';
+import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 
 /**
  * KHỐI PHỤ TRÁCH · HẠN · THEO DÕI (GV-2, N58; mockup `thiet-ke/v22/giao-viec.html` G1–G4, G7) — đầu thân MỌI panel việc giao được (Trao đổi với PH về vi phạm · tình hình ·
@@ -399,19 +400,10 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {ht && !oHt && (
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
-            {(ht.daRut || g.meeting?.huy) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : t('Đã huỷ')}</span> : ht.coThe ? (
-              <button type="button" className="nut-ht" aria-pressed={ht.xong} aria-disabled={dangHt || undefined} onClick={() => void doiHoanThanh(!ht.xong)}
-                title={ht.xong ? t('Bấm để mở lại') : t('Bấm khi xong việc')}>
-                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
-                {/* PR-28 ([XM]② N247, mockup v41): nhãn luôn "Hoàn thành" — nút đọc là việc cần bấm, không phải nhãn trạng thái; bật / tắt giữ. */}
-                {phanHt && !ht.xong ? t('Hoàn thành · {n} nội dung', { n: phanHt }) : t('Hoàn thành')}
-              </button>
-            ) : (
-              <span className="nut-ht tinh">
-                {ht.xong ? <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg> : <i aria-hidden className="vong" />}
-                {ht.xong ? t('Hoàn thành') : t('Chưa hoàn thành')}
-              </span>
-            )}
+            {(ht.daRut || g.meeting?.huy) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : t('Đã huỷ')}</span>
+              /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
+              : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
+                chu={phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}

@@ -238,7 +238,9 @@ export type HopKetLuan = {
   nhan: string | null;
   tone: 'ok' | 'warn' | 'bad' | 'muted';
   /** FOU/BE/ELE lên FT: dòng Kỳ vọng (T49, N22 ②) — null với chương trình khác. */
-  kyVong: { nhan: string; trangThai: string; daDanhDau: boolean } | null;
+  kyVong: { nhan: string; trangThai: string; daDanhDau: boolean; /** PR-85 khung ⑥: mốc kỳ vọng trần (ô có nhãn). */ kv: string } | null;
+  /** PR-85 khung ⑥: % Final trần (ô "Final Test"); null khi chưa đủ điểm. */
+  pct?: string | null;
 };
 
 /** Chữ hộp "Kết luận khoá" ở hồ sơ HV (K3 §4b, K3-43) — MỘT hàm, sáu trạng thái: thiếu môn · Pass · lên + bổ trợ · QL cân nhắc · QL đã quyết · học lại. */
@@ -246,7 +248,7 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   const ct = programmeOf(x.ct) as ProgrammeCode | null;   // có gợi ý (`x.goiY`) chỉ khi là chương trình gốc — xem `goiYCuoiKhoa`
   const kyVong = ct && KY_VONG_DAU_RA[ct] && x.lenFt
     ? {
-      nhan: t('Kỳ vọng {kv}', { kv: KY_VONG_DAU_RA[ct] }),
+      nhan: t('Kỳ vọng {kv}', { kv: KY_VONG_DAU_RA[ct] }), kv: KY_VONG_DAU_RA[ct],
       daDanhDau: x.ketLuanFt?.dat !== null && x.ketLuanFt?.dat !== undefined,
       trangThai: x.ketLuanFt?.dat === true ? t('Đạt')
         : x.ketLuanFt?.dat === false
@@ -260,12 +262,13 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   }
   const phu = x.mon.map((m) => `${tenMonNgan(ct, m.skill)} ${m.ratio === null ? '—' : Math.round(m.ratio * 100)}`).join(' · ');
   const chinh = `Final Test ${Math.round(x.tyLe * 100)}%`;
-  if (g.dai === 'dat') return { chinh, phu, nhan: 'Pass', tone: 'ok', kyVong };
-  if (g.dai === '60_69') return { chinh, phu, nhan: nhanGoiY(g), tone: 'warn', kyVong };
-  if (g.dai === 'duoi_50') return { chinh, phu, nhan: t('{nhan} · Head báo PH kết quả Test', { nhan: nhanGoiY(g) }), tone: 'bad', kyVong };
+  const pct = `${Math.round(x.tyLe * 100)}%`;
+  if (g.dai === 'dat') return { chinh, pct, phu, nhan: 'Pass', tone: 'ok', kyVong };
+  if (g.dai === '60_69') return { chinh, pct, phu, nhan: nhanGoiY(g), tone: 'warn', kyVong };
+  if (g.dai === 'duoi_50') return { chinh, pct, phu, nhan: t('{nhan} · Head báo PH kết quả Test', { nhan: nhanGoiY(g) }), tone: 'bad', kyVong };
   /* 50–59%: chưa quyết → Quản lý cân nhắc; đã chuyển thì hiện điều Quản lý đã quyết (Q30-3, không còn thẻ). */
-  if (!x.quyetDinh) return { chinh, phu, nhan: t('Head cân nhắc: học lại hoặc lên (chọn khi chuyển lớp)'), tone: 'warn', kyVong };
+  if (!x.quyetDinh) return { chinh, pct, phu, nhan: t('Head cân nhắc: học lại hoặc lên (chọn khi chuyển lớp)'), tone: 'warn', kyVong };
   const dich = x.quyetDinh.huong === 'hoc_lai' ? t('Học lại {bac}', { bac: tenBac(ct) })
     : g.boTroNeuLen && coBoTroFinal(ct, x.quyetDinh.huong === 'fast_track') ? t('Lên {bac} + bổ trợ', { bac: tenBacKe(ct) }) : t('Lên {bac}', { bac: tenBacKe(ct) });   // PR-CT2: ELE / BE → FT không bổ trợ
-  return { chinh, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc.slice(0, 10), x.homNay) }), tone: 'warn', kyVong };
+  return { chinh, pct, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc.slice(0, 10), x.homNay) }), tone: 'warn', kyVong };
 }

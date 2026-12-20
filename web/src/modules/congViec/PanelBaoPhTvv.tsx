@@ -214,7 +214,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const cl = v?.chuyenLop;
   const gop = (!!it.noiDung && !motNoiDung) || nhieu || !!daBaoNd;
   /* PR-C (N293): tên việc trần — trao đổi về gì ở chip dòng HV · lớp và câu Mô tả; tên người dùng tự đặt (N167) thắng. */
-  const tieuDe = gv.g?.tenRieng ?? dich(NHAN_LOAI_VIEC.bao_ph_yt);
+  /* PR-85: việc sau Meeting (`ve` rỗng, có Phối hợp) cùng một tên ở Công việc, panel, Đã hoàn thành. */
+  const tieuDe = gv.g?.tenRieng ?? dich(v?.phoiHopId && !v.ve ? NHAN_LOAI_VIEC.phoi_hop_tvv : NHAN_LOAI_VIEC.bao_ph_yt);
   /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const dsMo = v?.traLai ?? [];
   const mucMenu = [
@@ -229,7 +230,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${t('Trao đổi với PH')}`;   // mockup G5
   /* T3a: thẻ "Chờ GV sửa" cạnh tiêu đề (chữ + nền, không chỉ màu). */
-  if (v?.choGvSua && v.trangThai === 'mo') (dau as { tieu?: ReactNode }).tieu = <>{bacDu(tieuDe)}<TheChoGv /></>;   // cùng chữ khung tự vẽ (`bacDu`)
+  if (v?.choGvSua && v.trangThai === 'mo') (dau as { tieu?: ReactNode }).tieu = <>{bacDu(tieuDe)}<TheChoGv chu={v.nhanTrangThai ?? undefined} /></>;   // N295 ⑭ chữ máy chủ · cùng chữ khung tự vẽ (`bacDu`)
   /* N223: "Tuyến ›" của một thẻ — panel nội dung đó (Tuyến · Nhật ký của nguồn), ‹ về việc. */
   if (xemNd) return (
     <PanelBaoPhTvv motNoiDung it={{ ...it, key: `bao-ph:${xemNd.id}`, viecId: xemNd.id, contextLabel: [xemNd.ten, xemNd.chiTiet].filter(Boolean).join(' · '), due: xemNd.han, noiDung: undefined, con: undefined }}

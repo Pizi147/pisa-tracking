@@ -32,6 +32,7 @@ import { XuLyDaXong } from './XuLyDaXong.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { KhoiTraLai, useTraLaiViPham } from './TraLai.tsx';
+import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 
 /**
  * TUYEN-1 (mockup v27 T1-375): GVCN chọn cách KHÁC mặc định (chưa lưu) → Tuyến xem trước thêm bước ○ "Head duyệt" (N1) sau bước Xử lý đang ở; các bước sau
@@ -473,10 +474,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   };
   /** N251: đổi "Chỉ ghi nhận" → Xử lý: chế độ xử lý, tích sẵn vi phạm của đợt (đưa lại vào lần này — máy chủ nhận vi phạm Đã ghi nhận). */
   const xuLyLai = () => { if (!dotGn) return; setChon(new Set([...dotGn, ...ghiCho].map((v) => v.id))); setXl(true); setTraMo(null); lf.datLai(); };
-  const VONG_XONG = <svg aria-hidden viewBox="0 0 16 16" className="vong vong-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
-  const oHt = !dotGn ? undefined : d.canManage
-    ? <button type="button" className="nut-ht" aria-pressed aria-disabled={busy || undefined} onClick={() => void boGhiNhan()} title={t('Bấm để bỏ hoàn thành')}>{VONG_XONG}{t('Hoàn thành')}</button>
-    : <span className="nut-ht tinh">{VONG_XONG}{t('Hoàn thành')}</span>;
+  /* N292 ③: thành phần chung `TrangThaiViec`. */
+  const oHt = !dotGn ? undefined : <TrangThaiViec xong dang={busy} title={t('Bấm để bỏ hoàn thành')} onClick={d.canManage ? () => void boGhiNhan() : undefined} />;
   /* N251: việc đã xong / đã đóng không còn tuyến máy chủ (tuyến chỉ có khi còn chờ / có lần) — dựng từ chính vi phạm, cùng tên bước máy chủ (`tuyen.ts dungChoXuLy`). */
   const tuyenDot: Tuyen | null = !d.tuyen && dauKhoi?.length ? {
     loai: 'vi_pham', khoa: `dot${studentId}`, tieuDe: dotGn ? t('Vi phạm · đã ghi nhận') : t('Vi phạm · đã đóng'), em: { id: studentId, ten: d.ten, lop: lop ?? null },

@@ -1,3 +1,5 @@
+import { ngayNgan } from '@shared/domain/index.ts';
+import { DauHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -12,7 +14,8 @@ export function DemNguocYThuc({ han }: { han: string }) {
   const gap = con <= 1;
   return (
     <span className="grid w-48 max-w-full gap-1" title={t('Hết hạn: tự chốt theo GVCN')}>
-      <span className={`text-[13px] font-bold tabular-nums ${gap ? 'text-soon' : 'text-[color:var(--text)]'}`}>{con ? t('Còn {n} ngày', { n: con }) : t('Hết hôm nay')}</span>
+      {/* N292 ② + N308: "Hạn {ngày}", vàng khi ≤ 1 ngày — không "Còn n ngày", không biểu tượng. */}
+      <span className={`text-[13px] font-bold tabular-nums ${gap ? 'text-soon' : 'text-[color:var(--text)]'}`}>{gap && <DauHan muc="sap" />}{t('Hạn {ngay}', { ngay: ngayNgan(han.slice(0, 10)) })}</span>
       <span aria-hidden className="grid grid-cols-5 gap-[3px]">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={`h-[4px] rounded-sm ${i < 5 - Math.min(5, con) ? (gap ? 'bg-soon' : 'bg-[color:var(--accent)]') : 'bg-[color:var(--line-strong)]'}`} />)}</span>
       <span className="text-xs leading-tight text-dim">{t('Hết hạn: giữ quyết định GVCN')}</span>
     </span>

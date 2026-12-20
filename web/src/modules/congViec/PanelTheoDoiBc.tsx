@@ -5,7 +5,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { nhoBanXem, useApi } from '../../lib/useApi.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
-import { ChipHan } from '../../ui/Nhan.tsx';
+import { ChipHan, DauHan } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -80,13 +80,10 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
           {d.xong ? (
             <div className="bao-xong" role="status"><span aria-hidden>✓</span><span><b>{t('Đủ {n} / {n} lớp', { n: d.lop.length })}</b> · {t('việc tự xong {ngay}', { ngay: ngayNgan(d.xong) })}</span></div>
-          ) : <>
-            <div className="tien"><span className="lon">{du.length} / {d.lop.length}<small>{t('lớp đủ')}</small></span><span className="thieu-dem">· {t('{n} lớp thiếu', { n: thieu.length })}</span></div>
-            <Vach a={du.length} b={d.lop.length} />
-          </>}
+          ) : null /* PR-85 khung ③ (unslop 20/12): bỏ "n / N lớp đủ" + vạch — nhóm "Thiếu n / N lớp" nói một lần. */}
           {thieu.length > 0 && (
             <div className="ds-lop">
-              <div className="ds-lop-dau">{t('Thiếu')} <span className="so">{thieu.length}</span></div>
+              <div className="ds-lop-dau">{t('Thiếu')} <span className="so">{t('{a} / {b} lớp', { a: thieu.length, b: d.lop.length })}</span></div>
               {thieu.map((l) => <DongLop key={l.id} l={l} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </div>
           )}
@@ -151,8 +148,9 @@ function useSuaHanDong(d: PanelDot | null, onPanel: (tu: string, p: PanelDot) =>
 function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => void }) {
   const ngayHien = useNgayHan();
   const n = daysBetween(homNay, l.han);
-  const qh = n < 0 ? <span className="xau">{t('quá {n} ngày', { n: -n })}</span> : n <= 2 ? <span className="gan">{n ? t('còn {n} ngày', { n }) : t('hôm nay')}</span>
-    : <span>{t('hạn {ngay}', { ngay: ngayHien(l.han) })}</span>;
+  /* N292 ② + N308 + Q1 (21/12): hạn = NGÀY tô màu — không "còn / quá n ngày", không biểu tượng. */
+  const muc = n < 0 ? 'qua' : n <= 2 ? 'sap' : 'xa';
+  const qh = <span className={muc === 'qua' ? 'xau' : muc === 'sap' ? 'gan' : undefined}><DauHan muc={muc} />{t('hạn {ngay}', { ngay: ngayHien(l.han) })}</span>;
   return (
     <button type="button" data-lop={l.id} className={`lop-d${l.du ? ' du' : ''}`} onClick={onMo}>
       <span className="l1"><b>{l.ma}</b>{l.gvcn && <span className="gvcn">{t('GVCN {ten}', { ten: l.gvcn })}</span>}</span>

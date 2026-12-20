@@ -111,7 +111,9 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   }
   const moXong = gap.has('+vua-xong');
   return (
-    <div className="cvA-cq td-A">{elGiao}<div className="cvA">
+    <div className="cvA-cq">{elGiao}<div className="cvA co-pt">
+      {/* N307 (mockup v45): một tiêu đề cột như danh sách việc — khung hẹp (dòng hai tầng) CSS ẩn. */}
+      <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span><span>{t('Phụ trách')}</span><span>{t('Hạn')}</span></div>
       {nhomTuyen.map((g, i) => {
         const k = `tuyen:${g.l}`, id = `td-tuyen-${i}`, dongGap = gap.has(k), q = g.mo.filter((x) => x.quaHan).length;
         return (
@@ -157,6 +159,17 @@ const tenDong = (d: DongTd) => d.tieuDe.split(' · ').filter((x) => x !== d.clas
  */
 const chuDong = (d: DongTd) => (d.tuyen || d.trangThai !== 'mo' || d.nhanTrangThai.startsWith('Đang ở ') ? dich(d.nhanTrangThai)   // N279 ⑥: "Đang ở GVCN sửa · {tên}"
   : [`${t('Đang ở')} ${dich(buocNgan(tenDong(d)))}`, d.phuTrach ? dich(d.phuTrach) : null].filter(Boolean).join(' · '));
+/**
+ * N307 (mockup v45 "Đang theo dõi"): "Đang ở {bước} · {người}" — khung hẹp một chữ ở hàng dưới; khung rộng người sang cột Phụ trách (`.td-nguoi` / `.td-pt`).
+ */
+function ChuTd({ chu }: { chu: string }) {
+  const i = chu.indexOf(' · ');
+  const [buoc, nguoi] = i < 0 ? [chu, ''] : [chu.slice(0, i), chu.slice(i + 3)];
+  return <>
+    <span className="cvA-ct" title={chu}>{buoc}{nguoi && <span className="td-nguoi"> · {nguoi}</span>}</span>
+    <span className="cvA-pt td-pt" title={nguoi || undefined}>{nguoi}</span>
+  </>;
+}
 /** Khoá gộp lớp × nguồn (mục Trao đổi với PH): tuyến — tên tuyến; việc N58 — tên việc đầy đủ ("Trao đổi với PH · Trao đổi với gia đình"). */
 const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${d.tuyen ? tenTuyen(d.tuyen) : tenDong(d)}`;
 
@@ -202,7 +215,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
       <span className="cvA-ai"><button type="button" className="cvA-ten !font-semibold" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
         {t('{n} HV', { n: ds.length })}
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
-      <span className="cvA-ct" title={chu}>{chu}</span>
+      <ChuTd chu={chu} />
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(han)}</> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
@@ -222,8 +235,8 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
     <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || d.classCode ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
       <span className="cvA-lop">{d.classCode}</span>
       <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="text-ok">✓ </span>}{ten}</button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
-      <span className="cvA-ct" title={chu}>{chu}</span>
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{ten}</span></button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
+      <ChuTd chu={chu} />
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(d.han)}</> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );

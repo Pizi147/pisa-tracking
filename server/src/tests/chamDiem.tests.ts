@@ -96,9 +96,8 @@ export async function runChamDiemTests(t: YThucTestKit) {
 
   check('PR-Rc1 · DS02 đếm ngược trong ô dấu "-" (chỉ chữ, không tô đỏ)', () => {
     const eq = (got: any, want: any, m: string) => assert(got === want, `${m}: "${got}" ≠ "${want}"`);
-    eq(d.demNguocSuaDau('2026-09-27', '2026-09-25'), 'Còn 2 ngày để sửa', 'Hai ngày');
-    eq(d.demNguocSuaDau('2026-09-27', '2026-09-26'), 'Còn 1 ngày để sửa', 'Một ngày');
-    eq(d.demNguocSuaDau('2026-09-27', '2026-09-27'), 'Còn hôm nay để sửa', 'Đúng Chủ nhật');
+    eq(d.demNguocSuaDau('2026-09-27', '2026-09-25'), 'Sửa được tới 27/09/26', 'Q2: ngày, không "còn n ngày"');
+    eq(d.demNguocSuaDau('2026-09-27', '2026-09-27'), 'Sửa được tới 27/09/26', 'Đúng Chủ nhật');
     eq(d.demNguocSuaDau('2026-09-27', '2026-09-28'), null, 'Hết hạn thì không đếm nữa');
     eq(d.demNguocSuaDau(null, '2026-09-22'), null, 'Không có tuần thì không đếm');
   });

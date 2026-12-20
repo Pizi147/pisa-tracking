@@ -340,7 +340,7 @@ export default function LuuTruPage() {
         </div>
       )}
       {tab === 'viec' && (
-        <BangNhom panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })} xem={[]}
+        <BangNhom panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })}
           nhom={NHOM_VIEC.map((k) => ({ key: k, nhan: NHOM_VIEC_LABEL[k], so: viec.dem ? viec.dem[k] ?? 0 : null, mo: !!viec.dem && !viec.dem[k] }))} />
       )}
       {error && tab !== 'xoa' && tab !== 'viec' && <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />}
