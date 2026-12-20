@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { Khoi, KhungPanel, KhungTaiCho, Truong } from '../../ui/KhungPanel.tsx';
-import { LOP_DA_LUU, NutDongPanel, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
+import { Khoi, KhungPanel, NutTiep, KhungTaiCho, Truong } from '../../ui/KhungPanel.tsx';
+import { LOP_DA_LUU, TrangThaiLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ErrorState } from '../../ui/ui.tsx';
@@ -121,16 +121,12 @@ export function KhaiBacPanel({ studentId, sua, lop, dau: dauTai, onClose, onDone
 
   return (
     <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} hocVien={d.ten} dau={dau} onDong={onClose} quyChe={laSua ? null : quyCheKhaiBac()}
-      chan={daLuu && !doiSauLuu ? { huy: null, chinh: onTiep
-          ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
-          : <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button> } : {
+      chan={daLuu && !doiSauLuu ? { chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined } : {
         daSua: doiSauLuu,
         conThieu: lf.conThieu(loi),
         trai: loiLuu ? <TrangThaiLuu tt="loi" loi={loiLuu} onThuLai={() => void luu()} /> : undefined,
         /* V12: có việc kế → "Lưu" phụ + "Lưu · việc tiếp ›" chính; không có → một nút như cũ. */
-        /* GD-4d (lời 36, dòng 40c ⓪): "Đóng" đứng trước nút Lưu phụ; 375 chân dính đáy chỉ "Lưu · Lưu · việc tiếp ›" (Đóng qua ✕). */
-        ...(onTiep ? { huy: null } : {}),
-        phu: onTiep ? <><NutDongPanel busy={busy} /><button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : t('Lưu')}</button></> : undefined,
+        phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : t('Lưu')}</button> : undefined,
         chinh: onTiep
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luuRoiTiep(luu, onTiep)}>{canDuyet ? t('Gửi Head duyệt · việc tiếp ›') : t('Lưu · việc tiếp ›')}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void luu()}>{canDuyet ? t('Gửi Head duyệt') : laSua ? t('Lưu') : t('Xác nhận')}</button>,

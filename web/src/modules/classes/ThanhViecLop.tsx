@@ -77,8 +77,7 @@ export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () =>
       {mo && viecMo && (
         <DemViecPanel.Provider value={{ i: mo.i + 1, n: mo.ds.length, nhan: mo.nhan }}>
           <PanelViec key={viecMo.key} it={viecMo} onDong={() => setMo(null)} onDaLam={daLam}
-            onTiep={keTiep >= 0 ? () => setMo({ ...mo, i: keTiep }) : null}
-            tenTiep={keTiep >= 0 && mo.ds[keTiep].studentId !== null ? mo.ds[keTiep].studentName : null} />
+            onTiep={keTiep >= 0 ? () => setMo({ ...mo, i: keTiep }) : null} />
         </DemViecPanel.Provider>
       )}
     </>

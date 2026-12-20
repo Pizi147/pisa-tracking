@@ -435,7 +435,6 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
 /** TVV (hoặc GVCN khi em chưa có TVV) ghi kết quả như Trao đổi với PH về ý thức: Nội dung (≥ 10 ký tự; ngày = hôm nay) · Hoàn thành (N280 ④: không chọn "Đã báo PH"). SĐT phụ huynh đọc khi mở form. */
 function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onLuu: () => void }) {
   const toast = useToast();
-  const { homNay } = useNgayNghiepVu();
   const v = a.tvv!;
   const { data } = useApi<{ lienHe: { ten: string | null; quanHe: string | null; sdt: string | null } }>(HIEN_PH ? `/y-thuc/bao-ph/${v.viecId}` : null, [v.viecId]);   // L42: GET này chỉ để đọc SĐT PH — tạm ẩn PH thì không gọi
   const [nd, setNd] = useState('');
@@ -448,7 +447,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
     setDaBam(true);
     if (loi) return;
     setBusy(true);
-    try { await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.viecId], ketQua: 'da_bao', ngay: homNay, ghiChu: nd.trim(), khoa: khoa.current }); onLuu(); }
+    try { await api.post('/y-thuc/bao-ph/ghi', { viecIds: [v.viecId], ketQua: 'da_bao', ghiChu: nd.trim(), khoa: khoa.current }); onLuu(); }
     catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
   };
   const lh = data?.lienHe;

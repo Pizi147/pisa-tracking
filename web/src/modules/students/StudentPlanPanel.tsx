@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Empty, ErrorState, SectionNote, Skeleton, Th } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -21,11 +21,11 @@ export const laBand = (s: string) => s.trim() !== '' && Number.isFinite(Number(s
  * OV-11d (HV-15): Tuần bắt đầu · ngày thi dự kiến · Target · Điểm đầu vào CHỈ ở Sửa thông tin (một khái niệm một chỗ sửa) — panel này không còn ô nhập.
  * Lịch MT giữ tinh thần cũ: hệ thống ĐỀ XUẤT rồi để người bấm áp, và khi áp thì KHÔNG đụng lượt Quản lý đã chốt tay hay lượt đã làm xong.
  */
-export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, onClose, onDone }: {
+export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, onClose, onDone, onTiep }: {
   cycleId: number; studentName: string; ratio: boolean;
   /** Chưa có Tuần bắt đầu → nút sang Sửa thông tin (nơi duy nhất sửa ô này). */
   onSuaThongTin?: () => void;
-  onClose: () => void; onDone: () => void;
+  onClose: () => void; onDone: () => void; onTiep?: (() => void) | null;
 }) {
   const toast = useToast();
   const cycle = useApi<any>(`/cycles/${cycleId}`);
@@ -77,7 +77,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
 
   return (
     <KhungPanel tieuDe={t('Lịch MT')} hocVien={studentName} rong="rong" onDong={hopMo ? () => { /* Esc đóng hộp xếp lịch trước */ } : onClose}
-      chan={{ huy: { nhan: t('Đóng'), onClick: onClose, disabled: busy } }}>
+      chan={{ huy: { nhan: t('Đóng'), onClick: onClose, disabled: busy }, chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined }}>
       {/* N287: việc Xếp lịch MT giao cho người không xem được lộ trình — nói ai xếp, không hộp lỗi (như Chốt lộ trình). */}
       {cycle.error?.status === 403 ? <p className="pt-3 text-sm text-dim" role="status">{t('Chỉ Head / Quản trị / BPXL xếp lịch MT.')}</p>
         : cycle.error ? <ErrorState message={cycle.error.message} hint={cycle.error.hint} status={cycle.error.status} onRetry={cycle.reload} />

@@ -51,7 +51,7 @@ import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
 import { ghiViecMo } from '../../lib/hdNgCanh.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
-import { KhoiDauCham, PanelNhapDiemTuan, chanViecTiep, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
+import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { dauTuViec } from './dauPanelViec.tsx';
@@ -89,8 +89,6 @@ type PropsViec = {
   tuMo?: boolean;
   /** OV-13c: mở một việc khác tại chỗ (Xác nhận PA cùng lúc → "Đề xuất PA khác cho em này…" mở panel Xác nhận PA của em đó). */
   onMo?: (it: WorkItem) => void;
-  /** UI-CV-TVV: tên em của việc kế ("Việc kế: Lý Tuấn Bình"). */
-  tenTiep?: string | null;
   /** M6 6b-3 (V19): view Case ghi lên URL `?panel=case` — Back trình duyệt lùi một view, F5 giữ view (trang Công việc). */
   xemUrl?: boolean;
   /** KHUÔN A (25/11): Chấm Speaking — lớp đang mở (`?lc=`) và báo lớp vừa chọn ("Lớp tiếp ›"). */
@@ -233,7 +231,7 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
   );
 }
 
-function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep, onTaiLai, lopCham, onLopCham }: PropsViec) {
+function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLai, lopCham, onLopCham }: PropsViec) {
   const lop = it.classCode;
   const hv = it.studentId !== null ? it.studentName : null;
   const doi = () => { invalidate('/my-work'); onDaLam(); };
@@ -312,7 +310,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <NganViecVanHanh key={it.key} taskId={soCuaKhoa(it.key)} onClose={onDong} onDone={doi} onTiep={onTiep} xemCon={it.xemCon} />;
     /* UI-CV-TVV (mockup `tvv.html`): KQ thi thật + Chọn bước tiếp = MỘT panel Sau thi hai bước. */
     case 'buoc_tiep': case 'thi_that':
-      return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} viecThiThat={it.group === 'thi_that'} />;
+      return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} viecThiThat={it.group === 'thi_that'} />;
     case 'bao_ph_yt':
       /* TUYEN-2 (mockup v27 T11a): dòng lớp × nguồn "n em" → panel nhiều em, khay từng em. */
       if (it.con?.length) return <PanelBaoPhNhieu key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
@@ -333,19 +331,19 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       return <PanelNhanTin key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* N152: bước của người khác trong tuyến — người xem được tuyến xem việc chỉ đọc. */
     case 'xem_viec':
-      return <PanelXemViec key={it.key} it={it} onDong={onDong} />;
+      return <PanelXemViec key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
     /* N234 PR-C (mockup v40-b): Admin theo dõi Báo cáo PH — panel đợt ⇄ chi tiết lớp (cùng panel). */
     case 'bc_ph_dot':
-      return <PanelTheoDoiBc key={it.key} it={it} onDong={onDong} />;
+      return <PanelTheoDoiBc key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
     case 'missing_data':
       /* R3-W2 (rà 24/11): mốc PA chưa có lịch — Nhập dự kiến thi = panel Chốt ngày thi của lộ trình · Xếp lịch MTn = panel Lịch MT (hàng chưa xếp có nút Xếp lịch). */
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */
       if ((it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && it.cycleId) {
         if (it.kind === 'thi') {
           return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null}
-            onDong={onDong} onDaLam={doi} onTiep={onTiep} tenTiep={tenTiep} />;
+            onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
         }
-        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} />;
+        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} />;
       }
       return <SuaThongTinMotEm key={it.key} studentId={it.studentId!} studentName={it.studentName} lop={lop} onClose={onDong} onDone={doi} />;
     case 'bo_sung_ho_so':
@@ -428,7 +426,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
         thuong: data.mode === 'ratio' || data.luot.ma === 'thuong:mt0', mt0: data.luot.ma === 'thuong:mt0' || data.luot.ma === 'mt:0',
         tuanThi: data.luot.tuanStart, homNay, han: it.due ?? data.luot.quaHan ?? null, nguongDat: data.thuong?.passThreshold ?? null, mtCu: data.luot.lichSu,
       }) : null}
-      chan={chanViecTiep(onTiep, conBai === 0)}>
+      chan={chanViec({ onDong, onTiep })}>
       {tuCv && <div className="pt-4"><KhoiDauCham it={it as WorkItem} theoDoi={td.o} /></div>}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data ? <div className="pt-3"><Skeleton rows={6} /></div>

@@ -5,6 +5,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
@@ -32,7 +33,7 @@ const Vach = ({ a, b }: { a: number; b: number }) => (
  * người giữ · thiếu k HV · quá n ngày), nhóm Đủ gập sẵn. Bấm lớp → CÙNG panel đổi sang bảng phần × HV của lớp (nạp khi bấm); "‹ {tên đợt}" về đúng vị trí cuộn.
  * Việc theo dõi: không nút Hoàn thành — tự xong khi mọi lớp đủ.
  */
-export function PanelTheoDoiBc({ it, onDong }: { it: WorkItem; onDong: () => void }) {
+export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
   const { data: d, error, reload } = useApi<PanelDot>(duongDot(it.key), [it.key]);
   const [lop, setLop] = useState<LopDot | null>(null);
   const goc = useRef<HTMLDivElement>(null);
@@ -58,7 +59,7 @@ export function PanelTheoDoiBc({ it, onDong }: { it: WorkItem; onDong: () => voi
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
       dau={{ loai: t('Việc'), dong2: d ? [t('{n} lớp', { n: d.lop.length }), d.chiNhanh, d.hanRieng ? <span className="text-dim">{t('hạn sửa riêng')}</span> : null] : [],
         han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : undefined }}   // PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
-      chan={{ huy: { nhan: t('Đóng'), onClick: onDong }, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined }}>
+      chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined })}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
           {d.xong ? (
@@ -123,7 +124,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   return (
     <KhungPanel tieuDe={lop.ma} rong="viec" onDong={onDong} quayLai={{ nhan: dich(d.ten), onClick: onLui }}
       dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, t('đủ {a} / {b} phần', { a: lop.duPhan, b: lop.tongPhan })] }}
-      chan={{ huy: null, chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
+      chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div className="pd flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
           <div className="max-sm:hidden">

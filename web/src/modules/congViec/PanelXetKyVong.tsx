@@ -74,7 +74,6 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
   };
   const mau = (v: number | null) => (v == null || !data ? '' : v >= data.nguong ? '' : 'kv-duoi');
   const chan = {
-    huy: null,
     trai: loi ? <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span> : undefined,
     phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !guiDuoc.length} onClick={() => void luu()}>

@@ -1293,7 +1293,7 @@ export function HoTroHocVienTab() {
                     <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => giaoDi.current.set(chon.key, chon)}><BaoDoiViec.Provider value={baoDoiViec}>
                     <PanelViec key={`${chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
                       onTiep={keTiep ? () => mo(keTiep) : hienTai && !theoDoiChon ? () => setHet({ nhom: hienTai.nhom, ke: keNhomKhac }) : null}
-                      tenTiep={keTiep?.studentId !== null ? keTiep?.studentName : null} onMo={(x) => boChuRoi(() => mo(x))} />
+                      onMo={(x) => boChuRoi(() => mo(x))} />
                     </BaoDoiViec.Provider></BaoDaGiao.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
                   </div>
                 </DauViecCongViec.Provider></KhanDongCtx.Provider>

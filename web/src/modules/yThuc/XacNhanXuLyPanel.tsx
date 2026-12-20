@@ -390,8 +390,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       <KhungPanel hd="xu-ly-vi-pham" tieuDe={t('Xử lý vi phạm')} hocVien={d.ten} onDong={() => onClose()} dau={dau(true)}
         quyChe={QUY_CHE_KHONG_XU_LY}
         chan={{
-          huy: null, daSua: !!lyDo.trim(), conThieu: lf.conThieu(loiKx),
-          chinh: <NutVaTiep busy={busy} bam={bam} luu={luuK} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')} chu={t('Lưu không xử lý')} />,
+          daSua: !!lyDo.trim(), conThieu: lf.conThieu(loiKx),
+          chinh: <NutVaTiep coDong={false} busy={busy} bam={bam} luu={luuK} tiep={onTiep ? { ten: null, lam: () => {} } : undefined} chuTiep={t('Lưu · việc tiếp ›')} chu={t('Lưu không xử lý')} />,
           trai: busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void luuKx(false)} /> : <span className="text-slate-400">{t('Chưa lưu')}</span>,
         }}>
         <div className="flex flex-col gap-4 pt-4">

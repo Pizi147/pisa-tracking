@@ -3,7 +3,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
-import { KhungPanel } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { CanLam, ChuLuu, LOP_DA_LUU, NutChu, NutHoanTac, TrangThaiLuu, TruongDoc, dauViec, type DaLuuPanel, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -217,9 +217,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       {daLuuK === 'lo_trinh_moi' && <KhoiLoTrinhDaLuu bt={bt} onSua={suaO} dong={dongO} tat={tatSua} />}
     </div>
   ) : <div className="mt-3"><TruongDoc dong={chiTietDoc} /></div>;
-  const viecTiep = onTiep
-    ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onTiep}>{t('Việc tiếp ›')}</button>
-    : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={onClose}>{t('Đóng')}</button>;
+  const viecTiep = onTiep ? <NutTiep onClick={onTiep} /> : undefined;
 
   const dongKetQua = (
     <div className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-[14px]">
@@ -262,11 +260,11 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const dongChon = bt.hen ? t('Hẹn bắt đầu {tuan} · {lop}', { tuan: tuanLich(bt.hen, hn), lop: bt.henLop ?? '—' })
     : bt.chon && !coHangXong ? [bt.luc ? ngayHan(bt.luc) : null, bt.boi].filter(Boolean).join(' · ') || null : null;
   const chan = daLuu && !moChon ? {
-    huy: null, trai: <span role="status" className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${LOP_DA_LUU}`}>✓ {daLuu.x.chu} <span className="tabular-nums">{daLuu.luc}</span></span>
+    trai: <span role="status" className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${LOP_DA_LUU}`}>✓ {daLuu.x.chu} <span className="tabular-nums">{daLuu.luc}</span></span>
       {/* N254: key — lần lưu mới (Đã hẹn → Đã huỷ hẹn) là nút mới, 10 giây đếm lại (không mang trạng thái hết giờ của lần trước). */}
       <NutHoanTac key={daLuu.luc + daLuu.x.chu} hoanTac={daLuu.x.hoanTac} onHoanTac={() => { setDaLuu(null); reload(); }} /></span>, chinh: viecTiep,
-  /* N254 (PTA 16/12): nút Lưu dính chân panel ở mọi cỡ màn (chân v3 đặt nút trong thân ≥ 640 px → phải cuộn mới thấy); không nút Huỷ — đã có "Giữ lựa chọn cũ". */
-  } : moChon ? { huy: null, daSua: true, chinh: nut, trai: <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={luuChon} /> }
+  /* N254 (PTA 16/12): nút Lưu dính chân panel ở mọi cỡ màn (chân v3 đặt nút trong thân ≥ 640 px → phải cuộn mới thấy). */
+  } : moChon ? { daSua: true, chinh: nut, trai: <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={luuChon} /> }
     : { v3: true, dongTren: tt ? <TrangThaiLuu tt={tt} loi={loi} /> : undefined };
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} onDong={onClose} chan={chan}>

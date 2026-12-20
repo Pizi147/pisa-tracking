@@ -398,7 +398,7 @@ function PanelTuyenTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) 
   const choMo = !!buoc && daThu !== buoc.khoa;
   const ngCanh = x.tieuDe.split(' · ').slice(1).filter((s) => s !== x.studentName && s !== x.classCode).join(' · ') || null;
   const dau = dauViec({ em: x.studentId != null ? { id: x.studentId, ten: x.studentName ?? '' } : null, lop: x.classCode, ngCanh });
-  const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
+  const chan = chanViec({ onDong });
   return (
     <BoTheoDoiTuyen x={x} onDong={onDong}>
       <KhungPanel tieuDe={dich(tenTuyen(x))} dau={dau} onDong={onDong} chan={chan}>

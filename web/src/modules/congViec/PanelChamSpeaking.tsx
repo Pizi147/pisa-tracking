@@ -68,7 +68,7 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
   /* CV-4 (mockup b2 chân "✓ Đã lưu · còn 3 HV"): số HV còn bài của lớp + dấu đã lưu khi có lần lưu trong lần mở này. */
   const conHv = hien ? new Set(hien.rows.filter((r) => r.cho).map((r) => r.studentId)).size : 0;
-  const phu = soLuu > 0 || (hien && !hetLop) ? (
+  const demLuu = soLuu > 0 || (hien && !hetLop) ? (
     <span role="status" className="text-[13px]">{soLuu > 0 && <span className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu {n} bài', { n: soLuu })}</span>}
       {hien && !hetLop && <span className="tabular-nums text-dim">{soLuu > 0 ? ' · ' : ''}{t('còn {n} HV', { n: conHv })}</span>}</span>
   ) : undefined;
@@ -76,7 +76,7 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
     <KhungPanel hd="nhap-diem" tieuDe={hien ? t('Chấm Speaking · {lop}', { lop: hien.classCode }) : t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}
       /* GD-4b Q10 / Q12: `nguoi` = hàng đợi của GV khác (QL theo dõi, nhập hộ). */
       quyChe={data?.rows.length ? quyCheChamSpeaking(nguoi != null) : null}
-      chan={chinh || phu ? { huy: null, phu, chinh: chinh ?? undefined } : undefined}>
+      chan={{ trai: demLuu, chinh: chinh ?? undefined }}>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : !data || (laKhac && !khac.data && !khac.error) ? <div className="pt-3"><Skeleton rows={6} /></div>
           : khac.error && laKhac ? <ErrorState message={khac.error.message} hint={khac.error.hint} status={khac.error.status} onRetry={khac.reload} />
