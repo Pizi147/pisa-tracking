@@ -126,9 +126,9 @@ Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, 
   | Lần 1 → đợt sau "Không xử lý", có gõ chữ | không hiện nhầm, không xoá nhầm, vì cột `trang_thai` còn `mo` (trước đây ghi ngược lại là sai) |
   | Vi phạm mới, việc đang mở thật, chưa có dòng `viec_xu_ly` | hai điều kiện theo cột vẫn cho xoá → phải hỏi trạng thái thật |
   | Chờ đổi bậc | hồ sơ chặn, việc đã xong vẫn cho sửa; ghi vào `note` lần cũ rồi duyệt thì việc TVV của lần mới không thấy chữ đó |
-  | Rút đề xuất đổi bậc | hồ sơ sửa lại được (Head từ chối: chưa chạy, đọc code cùng điều kiện) |
+  | Rút đề xuất đổi bậc | hồ sơ sửa lại được (Head từ chối: chưa chạy, là phép kiểm bắt buộc ở mục 7) |
 
-  Thấy thêm, chưa làm ở PR-C: `viec_mo_ta('xu_ly')` không được dọn khi khép đợt, nên đợt vi phạm mới mở ra đã có sẵn chữ của đợt trước trong ô Mô tả. Chữ sửa ở việc đã xong sẽ hết bị sau PR-C; chữ gõ lúc việc đang mở vẫn bị.
+  Lỗi có sẵn thấy thêm (đợt vi phạm mới có sẵn Mô tả đợt trước): không làm ở PR-C, xem mục 12.
 - So chữ cũ trước khi ghi (409 khi người khác vừa sửa), ≥ `MO_TA_MIN` ký tự, để trống = về câu máy, chặn lần đã thu hồi / huỷ / thay.
 
 **BPXL không nhận dữ liệu này từ máy chủ.** Việc `xep_lich` và `nhan_tin` trả `viecChinh: null`, `viPham: null`; Tuyến trả cho người chỉ giữ phần xếp lịch phải bỏ `cha.cases`, chữ GVCN và tên vi phạm; tên việc không mang bậc. `xemGiaoViecChiDoc` lọc thêm `viecChinh`.
@@ -211,7 +211,8 @@ Ngoài các dòng BỎ và hai [XM], mất thêm thao tác nào thì dừng, h�
    - người khác vừa sửa ở hồ sơ → 409; id lần của HV khác → từ chối;
    - việc đang mở → vẫn lưu `viec_mo_ta`, `note` của mọi lần còn nguyên;
    - ai sửa được trước PR-C (người phụ trách, người đã giao, Head, GĐCN, QT) vẫn sửa được; CX được giao chính việc Xử lý → sửa được; TVV / BPXL / CX / GV bộ môn chỉ giữ việc con → 403;
-   - chờ đổi bậc → máy chủ từ chối ở cả việc con và việc đã xong, dữ liệu trả `coTheSua: false` kèm lý do; duyệt, từ chối, rút xong → sửa lại được;
+   - chờ đổi bậc → máy chủ từ chối ở cả việc con và việc đã xong, dữ liệu trả `coTheSua: false` kèm lý do; duyệt, rút xong → sửa lại được;
+   - **bắt buộc, chưa chạy thử trên bản chép:** Head từ chối đổi bậc thật qua thẻ Chờ duyệt → hồ sơ, việc đã xong và việc con đều sửa lại được, chữ trước lúc gửi đề xuất còn nguyên, `coTheSua` về `true`;
    - lần 1 có xử lý, đợt sau "Chỉ ghi nhận" hoặc "Không xử lý" có gõ chữ → việc TVV của lần 1 không hiện chữ đợt sau; sửa lần 1 không xoá chữ đợt sau (mô tả PR ghi là sửa lỗi có sẵn);
    - đợt sau khép mà không gõ chữ → lần 1 vẫn đọc ra chữ của mình;
    - có vi phạm mới, chưa có dòng `viec_xu_ly`: sửa lần 1 → việc con của lần 1 ra chữ mới, ô Mô tả của việc đang mở còn nguyên.
@@ -261,3 +262,6 @@ Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Khô
 - Chữ Mô tả việc chính của vi phạm lưu vào Mô tả lần xử lý ở hồ sơ (mục 3.1).
 - Việc con tay giao cho BPXL: không Mô tả việc chính, không Case, như việc BPXL tự giao. Giao cho GV bộ môn: đọc Mô tả việc chính, không Case (N293 ② chỉ kể GĐCN / CX / TVV).
 - Các dòng mặc định đề xuất ở mục 3.2.
+
+## 12. Ngoài phạm vi
+- **Đợt vi phạm mới mở ra có sẵn Mô tả đợt trước** (lỗi có sẵn; PTA 20/12: để PR sau, ghi ở Việc để sau). Dựng lại: GVCN gõ Mô tả ở việc Xử lý → khép đợt (Đã thực hiện hoặc "Chỉ ghi nhận") → ghi một vi phạm mới cần xử lý cho HV đó → mở việc Xử lý: ô Mô tả đã có chữ cũ. Nguyên nhân: `viec_mo_ta('xu_ly', student_id)` là một dòng cho cả HV, khép đợt không dọn. Hướng sửa: lúc khép đợt, chuyển chữ sang `discipline_measures.note` của lần vừa sinh rồi mới dọn dòng; Hoàn tác trả lại dòng. Không dọn thẳng, vì việc TVV của lần cũ đang đọc chính dòng này. Đợt khép không sinh lần xử lý thì chữ chỉ còn trong lịch sử. PR-C chỉ hết phần chữ sửa ở việc đã xong.
