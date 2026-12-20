@@ -16,7 +16,7 @@ type KetQua = { lopDoi: number[]; boQua: number; dotIds?: number[]; ma?: { class
 type LopCho = { id: number; ma: string; ft: boolean; ct: string };
 
 export const lamMoiBaoCaoPh = () => { for (const k of ['/classes', '/my-work', '/hoc-vien-lop']) invalidate(k); };
-export const guiDotBc = (body: Record<string, unknown>) => api.post<KetQua>('/bao-cao-ph/dot', body);
+export const guiDotBc = <T = KetQua,>(body: Record<string, unknown>) => api.post<T>('/bao-cao-ph/dot', body);
 
 /**
  * BC-DOT-QL (chủ SP 06/11): hộp của QL / Quản trị / Admin ở tab Báo cáo PH — "Không báo cáo đợt này" hoặc "Đợt báo cáo mới" (bất chợt).

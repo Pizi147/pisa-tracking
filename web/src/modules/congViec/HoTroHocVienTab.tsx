@@ -37,6 +37,7 @@ import { DauViecCongViec, KhungTaiCho, NUT_DONG, NhanTruongDam, QuayLaiPanel, bo
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
+import { BaoDoiKhoa } from './PanelTheoDoiBc.tsx';
 import { BaoDaGiao, BaoDoiViec, lamMoiGiaoViec, type DoiViec } from './KhoiGiaoViec.tsx';
 import type { DongTd } from './TabTheoDoi.tsx';
 /* GV-2: tab "Đang theo dõi" — mảnh riêng, tải khi mở tab (cùng lúc gọi `/my-work/theo-doi`). */
@@ -551,6 +552,16 @@ export function HoTroHocVienTab() {
     }, (e: any) => { if (!huy) khongMo(viec, e); });
     return () => { huy = true; };
   }, [traChiTiet, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* PR-89: panel theo dõi Báo cáo PH vừa sửa hạn cả dòng → khoá dòng đổi: địa chỉ + dòng được chọn theo khoá mới, panel KHÔNG dựng lại (`khoaGoc` giữ key lúc mở). */
+  const khoaGoc = useRef(new Map<string, string>());
+  const doiKhoa = (tu: string, den: string, due: string) => {
+    const w = ngoai.current.get(tu) ?? chon;
+    if (viecNay.current !== tu || !w) return;
+    if (den !== tu) khoaGoc.current.set(den, khoaGoc.current.get(tu) ?? tu);
+    ngoai.current.set(den, { ...w, key: den, due }); setNgoaiLan((n) => n + 1);
+    setParams((cu) => { const x = new URLSearchParams(cu); x.set('viec', den); return x; }, { replace: true, state: soMucPanel(stLs) ? { panelSau: soMucPanel(stLs) } : undefined });
+    reload();   // T8 hoãn tải lại khi panel mở — ở đây dòng phải đổi hạn / gộp dòng ngay
+  };
   /* MỘT request mỗi lần mở khoá: `traXong` chập chờn khi danh sách / Đã hoàn thành tải lại (đổi nhóm) không gọi lại; kết quả chỉ dùng khi `viec` vẫn là khoá đó. */
   const daTra = useRef<string | null>(null);
   const viecNay = useRef(viec);
@@ -589,6 +600,7 @@ export function HoTroHocVienTab() {
   const cuon = useRef(0);
   const mo = (it: WorkItem, lc?: number, ln?: number | null) => {
     if (!lamTaiCho(it)) { navigate(duongDoiTrang(it)); return; }
+    khoaGoc.current.clear();
     if (it.key.startsWith('pdc-lop:') || data?.paDangChay?.some((x) => `action:${x.paId}` === it.key && !phang(dsGoc).some((y) => y.key === it.key))) pdcMo.current.set(it.key, it);
     const next = new URLSearchParams(params);
     next.set('viec', it.key);
@@ -1291,9 +1303,9 @@ export function HoTroHocVienTab() {
                   {/* Panel vẫn gắn khi thẻ "Hết việc" hiện: "Xem lại việc vừa lưu" mở lại đúng panel đã lưu (sửa / hoàn tác của chính panel). */}
                   <div hidden={!!het}>
                     <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => giaoDi.current.set(chon.key, chon)}><BaoDoiViec.Provider value={baoDoiViec}>
-                    <PanelViec key={`${chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
+                    <BaoDoiKhoa.Provider value={doiKhoa}><PanelViec key={`${khoaGoc.current.get(chon.key) ?? chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
                       onTiep={keTiep ? () => mo(keTiep) : hienTai && !theoDoiChon ? () => setHet({ nhom: hienTai.nhom, ke: keNhomKhac }) : null}
-                      onMo={(x) => boChuRoi(() => mo(x))} />
+                      onMo={(x) => boChuRoi(() => mo(x))} /></BaoDoiKhoa.Provider>
                     </BaoDoiViec.Provider></BaoDaGiao.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
                   </div>
                 </DauViecCongViec.Provider></KhanDongCtx.Provider>

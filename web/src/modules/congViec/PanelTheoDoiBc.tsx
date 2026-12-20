@@ -1,20 +1,31 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { invalidate } from '../../lib/api.ts';
+import { nhoBanXem, useApi } from '../../lib/useApi.ts';
+import { DongHan } from '../../ui/DongHan.tsx';
+import { ChipHan } from '../../ui/Nhan.tsx';
+import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { chanViec } from './KhungViecChung.tsx';
+import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
 type PhanThieu = { khoa: string; ngan: string; hv: number; ai: string[] };
 type LopDot = { id: number; ma: string; du: boolean; dot: string | null; han: string; gvcn: string | null; duPhan: number; tongPhan: number; thieu: PhanThieu[] };
-type PanelDot = { key: string; ten: string; chiNhanh: string | null; han: string; hanRieng: boolean; xong: string | null; thieu: number; homNay: string; lop: LopDot[] };
+type PanelDot = { key: string; ten: string; chiNhanh: string | null; han: string; hanRieng: boolean; xong: string | null; thieu: number; homNay: string; lop: LopDot[];
+  /** PR-89: dòng sửa hạn được cả lượt (mọi lớp FT) — ngày sớm nhất, hạn tính (khi đang ở hạn đã sửa); null = chỉ xem. */ suaHan: { toiThieu: string; hanGoc: string | null } | null };
+/** PR-89: `POST /bao-cao-ph/dot { viec: 'han-dong' }`. */
+type HanLop = { classId: number; ma: string; han: string };
+type KqHanDong = { truoc: HanLop[]; han: string; boQua: string[]; panel: PanelDot | null };
+/** PR-89: hạn là một phần khoá dòng → sửa hạn xong khoá đổi; nơi mở panel (Công việc) đổi theo mà không dựng lại panel. */
+export const BaoDoiKhoa = createContext<((tu: string, den: string, han: string) => void) | null>(null);
 
 const duongDot = (key: string) => `/bao-cao-ph/theo-doi/${encodeURIComponent(key)}`;
 /** Khung cuộn gần nhất (thân `KhungPanel`) — giữ vị trí danh sách khi sang chi tiết lớp rồi quay lại. */
@@ -34,7 +45,11 @@ const Vach = ({ a, b }: { a: number; b: number }) => (
  * Việc theo dõi: không nút Hoàn thành — tự xong khi mọi lớp đủ.
  */
 export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: () => void; onTiep?: (() => void) | null }) {
-  const { data: d, error, reload } = useApi<PanelDot>(duongDot(it.key), [it.key]);
+  const baoKhoa = useContext(BaoDoiKhoa);
+  const [khoa, setKhoa] = useState(it.key);
+  const { data: d, error, reload } = useApi<PanelDot>(duongDot(khoa), [khoa], { giuCu: true });
+  const doiKhoa = (tu: string, key: string, han: string) => { setKhoa(key); baoKhoa?.(tu, key, han); };
+  const oHan = useSuaHanDong(d, (tu, p) => { nhoBanXem(duongDot(p.key), p); doiKhoa(tu, p.key, p.han); }, onDong, (o) => (o && o.key !== khoa ? doiKhoa(khoa, o.key, o.han) : reload()));
   const [lop, setLop] = useState<LopDot | null>(null);
   const goc = useRef<HTMLDivElement>(null);
   const cuon = useRef<{ top: number; id: number } | null>(null);
@@ -61,6 +76,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
         han: d?.xong ? <span className="text-[13px] font-semibold text-ok">✓ {t('xong {ngay}', { ngay: ngayNgan(d.xong) })}</span> : undefined }}   // PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem
       chan={chanViec({ onDong, onTiep, trai: d && !d.xong ? <span className="pd-tu"><span aria-hidden>✓</span>{t('Tự xong khi đủ {n} lớp', { n: d.lop.length })}</span> : undefined })}>
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
+        {oHan && <OHanKhoi>{oHan}</OHanKhoi>}
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !d ? <Skeleton rows={5} /> : <>
           {d.xong ? (
             <div className="bao-xong" role="status"><span aria-hidden>✓</span><span><b>{t('Đủ {n} / {n} lớp', { n: d.lop.length })}</b> · {t('việc tự xong {ngay}', { ngay: ngayNgan(d.xong) })}</span></div>
@@ -84,6 +100,52 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
       </div>
     </KhungPanel>
   );
+}
+
+/**
+ * PR-89 (N298 ⑧, chủ SP 20/12): ô Hạn của khối đầu sửa hạn MỌI lớp trong dòng — lưu ngay, "✓ Đã lưu · Hoàn tác" tại ô (`DongHan`). Trả null khi dòng chỉ xem.
+ * Máy chủ trả luôn panel mới (khoá mới) → không GET thứ hai. `panel` null (dòng rời danh sách theo dõi): đóng panel, Hoàn tác ở thông báo.
+ */
+function useSuaHanDong(d: PanelDot | null, onPanel: (tu: string, p: PanelDot) => void, onDong: () => void, onTaiLai: (o: { key: string; han: string } | null) => void) {
+  const toast = useToast();
+  /* Bản đang hiện: đổi hạn liên tiếp chạy trong cùng một lượt `DongHan` (closure cũ) → đọc bản mới nhất ở đây. */
+  const nay = useRef(d);
+  nay.current = d;
+  const con = useRef(true);
+  useEffect(() => { con.current = true; return () => { con.current = false; }; }, []);
+  /** Các lần sửa trong panel: `cu` = hạn chọn trước lần đó (giá trị `DongHan` đưa lại khi Hoàn tác), `truoc` = hạn trước của từng lớp. */
+  const lan = useRef<{ cu: string | null; truoc: HanLop[] }[]>([]);
+  /** 409: dòng nay chứa các lớp (khoá cũ có thể không còn) — Tải lại mở dòng đó. */
+  const nayO = useRef<{ key: string; han: string } | null>(null);
+  if (!d?.suaHan) return null;
+  const { hanGoc, toiThieu } = d.suaHan;
+  const lamMoi = () => { lamMoiBaoCaoPh(); invalidate('/tong-quan'); };
+  const gui = async (than: object) => {
+    const r = await guiDotBc<KqHanDong>({ viec: 'han-dong', ...than });
+    if (r.boQua.length) toast.push('ok', t('{lop}: hạn đã đổi, giữ nguyên', { lop: r.boQua.slice(0, 3).join(', ') + (r.boQua.length > 3 ? ` +${r.boQua.length - 3}` : '') }));
+    return r;
+  };
+  const luu = async (v: string | null, cu: string | null, hoanTac?: boolean) => {
+    const p = nay.current!;
+    let than: object = { key: p.key, han: v ?? p.suaHan?.hanGoc ?? p.han, lop: p.lop.map((l) => ({ classId: l.id, ma: l.dot })) };
+    const tu = Math.max(lan.current.map((x) => x.cu).lastIndexOf(v), 0);
+    if (hoanTac) {
+      /* Từ lần sửa đó tới nay: mỗi lớp về hạn ĐẦU TIÊN đã nhớ (đổi liên tiếp chỉ có một Hoàn tác). */
+      const ve = new Map<string, HanLop>();
+      for (const x of lan.current.slice(tu).flatMap((y) => y.truoc)) if (!ve.has(`${x.classId}|${x.ma}`)) ve.set(`${x.classId}|${x.ma}`, x);
+      than = { hoanTac: true, han: p.han, lop: [...ve.values()] };
+    }
+    const r = await gui(than).catch((e) => { nayO.current = e?.status === 409 ? e.details ?? null : null; if (!con.current) toast.push('error', e?.message ?? t('Không lưu được')); throw e; });
+    if (hoanTac) lan.current.length = tu; else lan.current.push({ cu, truoc: r.truoc });
+    if (r.panel) { nay.current = r.panel; if (con.current) onPanel(p.key, r.panel); lamMoi(); return; }
+    if (con.current) onDong();
+    lamMoi();
+    if (hoanTac) { toast.push('ok', t('Đã hoàn tác')); return; }
+    toast.hoanTac(t('Đã lưu'), () => {
+      void gui({ hoanTac: true, han: r.han, lop: r.truoc }).then(() => { lamMoi(); toast.push('ok', t('Đã hoàn tác')); }, (e) => toast.push('error', e?.message ?? t('Không lưu được')));
+    }, { key: `bc-han-dong:${p.key}` });
+  };
+  return <DongHan gon noi toiThieu={toiThieu} han={d.han} hanMacDinh={hanGoc} hanChon={hanGoc ? d.han : null} xong={!!d.xong} suaDuoc onLuu={luu} onTaiLai={() => onTaiLai(nayO.current)} />;
 }
 
 function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => void }) {
@@ -126,6 +188,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
       dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, t('đủ {a} / {b} phần', { a: lop.duPhan, b: lop.tongPhan })] }}
       chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
       <div className="pd flex flex-col gap-3 pt-4">
+        <OHanKhoi><ChipHan loai="viec-van-hanh" han={d.han} /></OHanKhoi>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
           <div className="max-sm:hidden">
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}

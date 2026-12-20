@@ -31,6 +31,7 @@ export const EN_OV13L = {
   'Head chi nhánh mới và GVCN lớp mới được báo': 'The new branch Head and the new core teacher are notified',
   '{hv} vừa sang chi nhánh của bạn': '{hv} has just moved to your branch',
   'TVV {ten} báo PH nốt việc đang mở': 'Consultant {ten} will finish the open parent contact',
+  '{dot} · {n} lớp: hạn sớm hơn, {ngay}': '{dot} · {n} classes: earlier deadline, {ngay}', 'Báo cáo tháng {m}': 'Monthly report {m}',
   'Báo cáo PH {code}: hạn sớm hơn, {ngay}': 'Parent report {code}: earlier deadline, {ngay}',
   '{dot} · trước là {ngay} · còn {n} HV': '{dot} · was {ngay} · {n} students left',
 };
