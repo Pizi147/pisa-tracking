@@ -351,6 +351,8 @@ export default function StudentDetailPage() {
               {data.archivedAt && data.status === 'active' && <Info>{t('Đã lưu trữ')}</Info>}
               {/* N48 (③ K9f): GV / GVCN lớp cũ xem chỉ đọc 30 ngày từ ngày em rời lớp. */}
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
+              {/* N295 ㉖: GVCN lớp sắp vào — tuần và người quyết định đã ở dải Sắp chuyển ngay dưới. */}
+              {!lopCu && data.viewer?.lopDen && <Info>{t('Sắp vào {lop} · chỉ xem', { lop: data.viewer.lopDen })}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
               {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
               {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt?.hen ? <Nhan tone="soon">{t('Hẹn {tuan}', { tuan: tuanLich(bt.hen, homNay) })}</Nhan>

@@ -581,7 +581,7 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
   ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { lam(); chayHenNgay(); })();   // PR-84: sổ nghĩa vụ ghi lúc COMMIT cũng phải nằm trong bản chụp (như `chuyenNgayCoHoanTac`)
   g.xoaThat('viec_theo_doi');   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại
-  for (const bang of ['viec_theo_doi', 'meeting_phan']) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp sau đó không chặn Huỷ quyết định
+  for (const bang of ['viec_theo_doi', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */

@@ -65,7 +65,7 @@ export type Principal = {
   xemTam?: { classId: number; tu: string; den: string; doiId: number }[];
   /** GV-CU-BO-TRO (chủ SP 13/11, A): em mình là Người dạy PA Bổ trợ miễn phí ĐANG CHẠY + lớp đang học của em — CHỈ XEM (`boTroTamCo`). Đọc cùng câu phiên. */
   boTro?: { studentId: number; classId: number | null }[];
-  /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
+  /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
   /**
    * N71 · Q2 (chủ SP 25/11): phân công MÔN đã kết thúc (đổi GV / bỏ người) mà lớp còn bài thi TRƯỚC ngày kết thúc chưa chấm — GV cũ vẫn xem lớp + nhập
@@ -697,6 +697,30 @@ export function chiXemLopCu(p: Principal, studentId: number, classId: number | n
 }
 
 /**
+ * N295 ㉖ (chủ SP 20/12): GVCN LỚP ĐẾN đọc hồ sơ HV từ lúc quyết định chuyển lớp được CHỐT (`lenh_chuyen_lop` 'cho'; đề xuất chưa duyệt không tính) — khuôn `lopCuTamCo`:
+ * chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, đúng HV đó. Đọc thẳng bảng quyết định nên huỷ / đổi lớp đến là hết ngay; HV đã vào lớp thì quyền thật lo.
+ * Phân công GVCN bắt đầu từ ngày SAU vẫn tính (lớp chưa khai giảng), đã kết thúc thì không. Một câu mỗi request cho mọi HV sắp vào (0 câu khi không là GVCN lớp nào).
+ */
+export function lopDenXem(p: Principal, studentId: number): { lop: string; tuan: string } | null {
+  const homNay = demoToday();
+  const lop = p.assignments.filter((a) => a.isCore && (!a.effectiveTo || a.effectiveTo >= homNay)).map((a) => a.classId);
+  if (!lop.length) return null;
+  return nho('hv-den:' + p.userId, () => new Map((db().prepare(
+    `SELECT l.student_id AS sid, c.code AS lop, l.tuan_bat_dau AS tuan FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
+      WHERE l.trang_thai = 'cho' AND l.lop_dich_id IN (${DS_JSON})`,
+  ).all(JSON.stringify(lop)) as { sid: number; lop: string; tuan: string }[]).map((r) => [r.sid, { lop: r.lop, tuan: r.tuan }]))).get(studentId) ?? null;
+}
+function lopDenTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
+  if (p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
+  if (!p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission))) return false;
+  return lopDenXem(p, ctx.studentId) !== null;
+}
+/** N295 ㉖: người xem vào hồ sơ CHỈ nhờ là GVCN lớp sắp vào → nhãn "Sắp vào {lớp} · chỉ xem". */
+export function chiXemLopDen(p: Principal, studentId: number, classId: number | null): { lop: string; tuan: string } | null {
+  return canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId }) ? null : lopDenXem(p, studentId);
+}
+
+/**
  * Ràng buộc thêm cho vai trò Giáo viên. Giáo viên không có quyền nào về lịch, và GVCN
  * không vì chủ nhiệm mà có quyền sửa mọi kỹ năng.
  */
@@ -820,7 +844,7 @@ function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
 }
 
 export function can(p: Principal, permission: string, ctx: Ctx = {}): boolean {
-  return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx);   // N48: ngoại lệ lớp cũ chỉ hỏi khi quyền thật không cho
+  return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx) || lopDenTamCo(p, permission, ctx);   // N48, N295 ㉖: ngoại lệ lớp cũ / lớp sắp vào chỉ hỏi khi quyền thật không cho
 }
 /**
  * VAI-0 (N77, chủ SP 26/11 "cứ cho xếp hết toàn bộ"): quyền LỊCH của BPXL phủ MỌI chi nhánh — xem / xếp / dời lịch Test ở chi nhánh nào cũng được. Quyền khác của

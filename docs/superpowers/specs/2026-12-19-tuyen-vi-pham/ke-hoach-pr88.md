@@ -1,6 +1,6 @@
 # PR-88 · Chuyển lớp: báo trước khi lưu đè, một tin mỗi người, GVCN lớp mới xem hồ sơ (N295 ㉔–㉗, N298 ⑥)
 
-Đợt 1 = PR-C + PR-F + PR-88 (N299). Session code Opus 5.5 · high (phương án B Sonnet 5.5 · high), nhánh `claude/pr88-chuyen-lop-9b9dd1`, nền `48b991d2a`. Không migrate. **Chờ PTA duyệt, chưa code.**
+Đợt 1 = PR-C + PR-F + PR-88 (N299). Session code Opus 5.5 · high (phương án B Sonnet 5.5 · high), nhánh `claude/pr88-chuyen-lop-9b9dd1`, nền `48b991d2a`. Không migrate. **Đã code theo bốn đề xuất PTA duyệt 20/12; khác kế hoạch ở mục 5.**
 Xong: phép kiểm máy, `/security-review` phần quyền, mở màn một lần, 3–4 ảnh 1440, commit, nhắn PTA. Không bấm thử riêng, không check đầy đủ, không mở PR: session PR-C gộp.
 Trùng tệp với nhánh PR-C (đã so commit): chỉ `server/src/tests/run.ts` (thêm một dòng) và thư mục từ điển `shared/i18n/en` → chữ mới để tệp riêng `n295.ts`. PR-F chưa sửa tệp nào để so. Không sửa `BanGiaoPanel`, `CuoiKhoaLop`, `KhungPanel`, `giaoViec.ts`.
 
@@ -37,3 +37,11 @@ Trùng tệp với nhánh PR-C (đã so commit): chỉ `server/src/tests/run.ts`
 
 **Tốc độ + compute:** `/transfer` so mốc 0 câu thêm, gom tin ước 2–4 câu / HV chỉ khi có `luot` (trần nay 69 / 65 / 56, đo trước / sau); hồ sơ ≤ 1 câu khi quyền thật không cho; roster, `/my-work` 0 câu; chọn lớp chung xem trước theo nhóm nhỏ (≤ 50 HV).
 **Cần PTA chốt** (đề xuất đều là "có"): ① so nội dung quyết định thay `sua_luc` (cột này còn đổi khi xác nhận bàn giao) · ② Duyệt đề xuất cũng báo trùng · ③ "Sắp nhận" vẫn là tin riêng · ④ GVCN lớp đến thấy liên hệ PH như GVCN lớp cũ đang thấy.
+
+## 5. Làm khác kế hoạch, lỗi gặp khi làm
+- ㉕ Dòng từng HV nằm ngay trong thân tin (JSON, như tin vắng), không thêm mục vào `ghiDao.ts`; kết quả như kế hoạch.
+- Sửa lỗi có từ trước PR-88: Hoàn tác "Ngay hôm nay" của HV chưa có quyết định xoá luôn việc chính Chuyển lớp của HV khác cùng lớp nguồn (`hoanTacChuyenNgay.ts`). Kèm theo: duyệt đề xuất "Ngay hôm nay" rồi việc chính của HV khác đổi thì vẫn Huỷ quyết định được (`yeuCau.ts`).
+- "Ngay hôm nay" nhiều HV: Hoàn tác phải từ HV lưu sau cùng (các HV chung một việc chính); panel đã làm đúng thứ tự.
+- Gắn HV / Case vào việc giao: tắt cả quyền xem tạm của GVCN lớp đến lẫn GV lớp cũ. Bình luận ở việc / Case của HV: GVCN lớp đến viết được như GV lớp cũ.
+- Để lại PR-87: Hoàn tác "từ tuần sau" còn chuông Trao đổi với PH của TVV (như trước PR-88).
+- Trần câu SQL xoá HV 104 → 105 (gỡ tên HV khỏi tin lượt); các trần khác giữ nguyên.

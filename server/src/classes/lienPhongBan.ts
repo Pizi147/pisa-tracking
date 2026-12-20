@@ -20,6 +20,7 @@ import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, lenhDemHv, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
+import { boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
 import { can, phanCongDangHoatDong, type Principal } from '../permissions.ts';
@@ -75,7 +76,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   if (can('co_nt')) dongBoNhanTinLenh(ls, boi, homNay);
   const biet = baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
   /* PR-84: quyết định không còn "không bàn giao" (huỷ, Hoàn tác, bật lại) → gỡ tin đã gửi. */
-  db().prepare(`DELETE FROM notifications WHERE dedup_key IN (SELECT 'cl-khong-bg:' || value FROM json_each(?))`).run(J(ls.filter((l) => trangLenh(l, homNay) !== 'tat').map((l) => l.id)));
+  boDongLuot({ khoa: ls.filter((l) => trangLenh(l, homNay) !== 'tat').map((l) => `cl-khong-bg:${l.id}`) });   // N295 ㉕: cả tin lẻ lẫn dòng trong tin lượt
   if (o.khung !== false) viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]);
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
   const cu = (db().prepare(`SELECT DISTINCT o.id FROM lenh_chuyen_lop l JOIN lenh_chuyen_lop o ON o.student_id = l.student_id AND o.lop_nguon_id = l.lop_nguon_id AND o.id < l.id

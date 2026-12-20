@@ -167,7 +167,7 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
   for (const r of rows) {
     let x = em.get(r.id);
     if (!x) {
-      if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.id })) continue;
+      if (!can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.id })) continue;
       /* AUDIT-2111 (sau #1948): TVV cũ (vai TVV không còn phủ chi nhánh em) không còn em đó trong "em của tôi" — quyền đã nạp ở trên, 0 câu. */
       if (minh && !laTvvCuaEm(p, { consultant_user_id: tvv, student_id: r.id, em_branch: r.em_branch ?? undefined })) continue;   // cùng cách tính với /my-work
       x = { id: r.id, ten: r.ten, status: r.status, lop: [] };
