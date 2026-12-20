@@ -661,6 +661,7 @@ function requireDoc(p: Principal, v: Viec): void {
   if (giuChinh(p, v)) return;   // N167 (rà bảo mật #2792 P2): người giữ việc chính của tuyến đọc + làm việc con (khung quyền tuyến)
   throw forbidden('Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.');
 }
+export const docDuoc = (p: Principal, v: Viec): boolean => { try { requireDoc(p, v); return true; } catch { return false; } };
 /** N194: bình luận của việc — cổng đọc = `requireDoc`; `them()` (chỉ khi gửi) = phụ trách · người giao · theo dõi mặc định (dòng theo dõi do `baoTheoDoiLo` đọc). */
 export function docViecBinhLuan(p: Principal | null, loai: LoaiGiao, id: number) {
   const v = docViec(loai, id);

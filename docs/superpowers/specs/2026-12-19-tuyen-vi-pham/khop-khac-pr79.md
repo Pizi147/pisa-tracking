@@ -19,6 +19,11 @@ Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N2
 | Việc con trong Tuyến khi các bước chạy cùng lúc | Tách thành dải "Cùng lúc" thứ hai, đếm sai | Thụt dưới đúng bước, một dải | bấm thử |
 | Khối "Việc chính · SOS" ở panel việc con, khi SOS tự xong | Nút "Hoàn thành", bấm thì báo lỗi | Nút "Hoàn tác" như xong tay | bấm thử |
 | Hoàn thành "Chuyển lớp · …" khi bước con còn mở | Được | Không đổi, thêm phép kiểm | "N291 ⑥…" |
+| Việc con của SOS, vi phạm, Trao đổi với PH, Nhận thông tin, Bàn giao | Chỉ hiện ở panel nơi vừa thêm; mỗi nơi một số "Xong x/y" | Mọi panel của tuyến cùng các hàng, cùng số với dòng ngoài Công việc | "SOS: việc con ở việc chính và ở bước…" |
+| Đi lại giữa việc chính và việc con ở Công việc, Đang theo dõi | Địa chỉ, dòng đang chọn, dấu ✓ giữ ở việc cũ | Đổi theo đúng việc đang xem; tải lại trang vẫn ở việc đó | bấm thử |
+| Người nhận việc con ngoài lớp bấm việc chính | "Không có quyền" hoặc "Không còn HV nào" | Xem chỉ đọc qua tuyến; không có quyền xem thì tên việc chính chỉ là chữ | "việc con của Xử lý vi phạm…", "việc con của bước SOS…" |
+| Việc tay bị Dừng | Tuyến ✓ ở Thực hiện | ✕ ở Thực hiện | "việc tay bị Dừng…" |
+| Thêm việc con để trống hạn, việc chính đã quá hạn | Lấy hạn đã qua | Để trống | "việc tay bị Dừng…" |
 
 Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Quay lại. Không bỏ thao tác nào.
 
@@ -42,7 +47,8 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 | Mở Xử lý vi phạm (GVCN) | 19 | 20 |
 | Mở Thi thật đã xong | 15 | 16 |
 | Mở việc tay có tuyến | 18 | 18 |
-| Mở việc con giao tay của việc khác loại | 20 | 20 |
+| Mở việc con giao tay của việc khác loại, người đọc được việc chính | 20 | 16–26 tuỳ loại |
+| Cùng việc đó, người nhận ngoài lớp (phải dựng tuyến để biết được xem gì) | chưa đo | 23–40 |
 | Bỏ xong Trao đổi với PH | 26 | 25 |
 | Xong một việc tay / một việc con | 30 / 29 | 30 / 29 |
 | Thêm việc con | 28 | 28 |

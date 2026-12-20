@@ -32,29 +32,38 @@ export function gopViecCon(tuyen: Tuyen, cha: { loai: string; id: number; /** b�
   /* N283: lần xử lý đã xong — bước trỏ `xu_ly_xong` × lần, việc con gắn `xu_ly` × em hoặc `da_thuc_hien` × lần; tuyến vi phạm chỉ có MỘT bước Xử lý. */
   if (iCha < 0 && (cha.loai === 'xu_ly' || cha.loai === 'da_thuc_hien')) iCha = buoc.findIndex((b) => b.khoa === 'xu_ly');
   const khoaCha = iCha >= 0 ? buoc[iCha].khoa : null;
-  const them: BuocTuyen[] = ds.map((x) => ({ khoa: `vc:${x.id}`, ten: x.ten, trangThai: TT_CON(x.tienDo), chiTiet: null, nguoi: x.nguoi ?? t('chưa giao'), laToi: !!toi && x.nguoi === toi,
+  const tatCa: BuocTuyen[] = ds.map((x) => ({ khoa: `vc:${x.id}`, ten: x.ten, trangThai: TT_CON(x.tienDo), chiTiet: null, nguoi: x.nguoi ?? t('chưa giao'), laToi: !!toi && x.nguoi === toi,
     ngay: null, han: x.han, cha: khoaCha, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: { loai: 'mgmt', id: x.id } }));
+  /* Tuyến máy chủ đã có việc con (`themViecCon`) → vẽ bản của khối (vừa đổi) tại chỗ, chỉ nối việc con còn thiếu. */
+  let doiXong = 0;
+  const them = tatCa.filter((x) => {
+    const i = buoc.findIndex((b) => b.khoa === x.khoa);
+    if (i < 0) return true;
+    doiXong += Number(x.trangThai === 'xong') - Number(buoc[i].trangThai === 'xong');
+    buoc[i] = { ...x, cha: buoc[i].cha };
+    return false;
+  });
   let cuoi = iCha;
   if (iCha >= 0) while (buoc[cuoi + 1]?.cha === khoaCha) cuoi++;
   buoc.splice(iCha >= 0 ? cuoi + 1 : buoc.length, 0, ...them);
   const dem = (k: TrangThaiBuoc) => them.filter((b) => b.trangThai === k).length;
-  return { ...tuyen, buoc, xong: tuyen.xong + dem('xong'), tong: tuyen.tong + them.length, soDang: tuyen.soDang + dem('dang') };
+  return { ...tuyen, buoc, xong: tuyen.xong + doiXong + dem('xong'), tong: tuyen.tong + them.length };
 }
 
 /** Tuyến của việc chưa có tuyến máy chủ (việc giao tay, Nhận thông tin chuyển lớp…): bước tạo ✓ xong từ đầu · bước người làm đang mở (xong khi Hoàn thành). */
 export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?: Tuyen['em'] | null; giaoBoi: string | null; giaoLuc: string | null;
-  lam: string | null; han: string | null; xong: boolean; tenTao?: string; tenLam?: string; xongLuc?: string | null; xongBoi?: string | null }, toi?: string | null): Tuyen {
+  lam: string | null; han: string | null; xong: boolean; /** Đóng vì Dừng, không phải xong. */ dung?: boolean; tenTao?: string; tenLam?: string; xongLuc?: string | null; xongBoi?: string | null }, toi?: string | null): Tuyen {
   const buoc: BuocTuyen[] = [
     { khoa: 'tao', ten: v.tenTao ?? (v.giaoBoi ? t('Giao việc') : t('Tạo việc')), trangThai: 'xong', chiTiet: null, nguoi: v.giaoBoi, laToi: !!toi && v.giaoBoi === toi, ngay: v.giaoLuc, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null },
-    { khoa: 'lam', ten: v.tenLam ?? t('Thực hiện'), trangThai: v.xong ? 'xong' : 'dang', chiTiet: null, nguoi: (v.xong && v.xongBoi) || v.lam, laToi: !!toi && ((v.xong && v.xongBoi) || v.lam) === toi, ngay: v.xong ? v.xongLuc ?? null : null,   /* N269 ②: ngày · người bấm Xong */ han: v.xong ? null : v.han, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false,
+    { khoa: 'lam', ten: v.tenLam ?? t('Thực hiện'), trangThai: v.dung ? 'bo' : v.xong ? 'xong' : 'dang', chiTiet: null, nguoi: (v.xong && v.xongBoi) || v.lam, laToi: !!toi && ((v.xong && v.xongBoi) || v.lam) === toi, ngay: v.xong ? v.xongLuc ?? null : null,   /* N269 ②: ngày · người bấm Xong */ han: v.xong ? null : v.han, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false,
       /* chính việc này — việc con thụt dưới bước này (`gopViecCon`); mở chính nó = không link. */ viec: { loai: v.loai, id: v.id } },
   ];
-  return { loai: v.loai, khoa: `${v.loai}:${v.id}`, tieuDe: v.tieuDe, em: v.em ?? { id: 0, ten: '', lop: null }, buoc, xong: v.xong ? 2 : 1, tong: 2, soDang: v.xong ? 0 : 1, ketThuc: v.xong };
+  return { loai: v.loai, khoa: `${v.loai}:${v.id}`, tieuDe: v.tieuDe, em: v.em ?? { id: 0, ten: '', lop: null }, buoc, xong: v.xong && !v.dung ? 2 : 1, tong: 2, soDang: v.xong ? 0 : 1, ketThuc: v.xong };
 }
 
 /** N212: tuyến của VIỆC CHÍNH (máy chủ `TuyenCha` — cùng câu đọc việc, 0 câu thêm): khoá tuyến dựng sẵn hoặc Giao việc · Thực hiện + việc con giao tay. */
 export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
-  han: string | null; xong: boolean; con: ViecConBuoc[]; xongLuc?: string | null; xongBoi?: string | null;
+  han: string | null; xong: boolean; dung?: boolean; con: ViecConBuoc[]; xongLuc?: string | null; xongBoi?: string | null;
   /** N222 ②: việc chính KHÁC loại (`cha_loai` — Phối hợp, vi phạm, SOS…): loại bước của việc chính trong tuyến; tuyến lỗi → không vẽ (không dựng Giao việc · Thực hiện giả). */ loai?: string };
 /**
  * N212 (chủ SP 12/12: "việc này có tuyến mà thì vẫn cần … có tuyến ở dưới, làm đồng bộ"): MỘT khối Tuyến cho panel việc chính VÀ mọi việc con của nó —
@@ -78,7 +87,7 @@ export function TuyenViecChinh({ cha, dang, chau }: { cha: TuyenCha; dang?: (b: 
   const may = useApi<Tuyen>(cha.tuyen ? `/tuyen/${cha.tuyen.loai}/${cha.tuyen.khoa}` : null, [cha.tuyen?.loai, cha.tuyen?.khoa]);
   if (cha.loai && may.error) return null;
   const goc = cha.tuyen && !may.error ? may.data
-    : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi }, toi);
+    : tuyenViecDon({ loai: cha.loai ?? 'van_hanh', id: cha.id, tieuDe: cha.ten, giaoBoi: cha.giaoBoi, giaoLuc: cha.giaoLuc, lam: cha.lam, han: cha.han, xong: cha.xong, dung: cha.dung, xongLuc: cha.xongLuc, xongBoi: cha.xongBoi }, toi);
   const gop = goc ? gopViecCon(goc, { loai: cha.loai ?? 'van_hanh', id: cha.id }, cha.con, toi) : null;
   return gop ? <KhoiTuyen tuyen={chau ? gopViecCon(gop, { loai: chau.loai ?? 'mgmt', id: chau.id, la: dang }, chau.ds, toi) : gop} dang={dang} /> : <Skeleton rows={3} />;
 }

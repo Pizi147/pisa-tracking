@@ -9,7 +9,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import type { EmTuyen } from './moBuocChung.ts';
-import { moDuocBuoc } from './viecCuaBuoc.ts';
+import { moDuocBuoc, type XemCon } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 import { KhoiCasePa } from '../congViec/KhoiCasePa.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
@@ -18,7 +18,7 @@ export type { Tuyen } from './kieu.ts';
  * CV-2 (N95): bấm TÊN bước = mở đủ panel của việc đó (nơi chứa danh sách việc cung cấp — trang Công việc; panel mới có "‹" về việc trước).
  * Trả null = việc không mở được ở đây (không trong danh sách người xem) → tên là chữ thường, bấm dòng vẫn bung nội dung tại chỗ.
  */
-export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: string; mon?: string; han?: string | null; ten?: string | null; nguoi?: string | null; khoa?: string | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
+export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: string; mon?: string; han?: string | null; ten?: string | null; nguoi?: string | null; khoa?: string | null; xemCon?: XemCon | null }, em?: EmTuyen) => (() => void) | null) | null>(null);   // KC-3: `em` = HV của tuyến (mở việc ngoài danh sách)
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang làm'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };

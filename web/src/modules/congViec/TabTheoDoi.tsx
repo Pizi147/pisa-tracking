@@ -363,7 +363,7 @@ function PanelSosTheoDoi({ x, onDong }: { x: DongTuyen; onDong: () => void }) {
 function PanelVanHanhTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   const [wKhoi, setWKhoi] = useState<WorkItem | null>(null);
   const toast = useToast();
-  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, setWKhoi, (chu) => toast.push('error', chu));
+  const moBuoc = (v: Parameters<typeof moBuocChung>[0], e?: EmTuyen | null) => moBuocChung(v, e ?? null, (n) => setWKhoi(n.key === `mgmt:${d.refId}` ? null : n), (chu) => toast.push('error', chu));
   /* N212: khung báo Tuyến của nó (ref, không render lại) → panel bước mở từ đây hiện Tuyến CỦA KHUNG NÀY (Nhận thông tin chung nhiều lô). 0 request. */
   const khung = useRef<TuyenCha | null>(null);
   if (wKhoi) return <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={{ nhan: d.tieuDe, khoa: `mgmt:${d.refId}`, cha: true, onClick: () => setWKhoi(null) }}>

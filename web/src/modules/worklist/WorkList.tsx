@@ -1,4 +1,5 @@
 import type { LoaiKhung } from '../congViec/KhoiGiaoViec.tsx';
+import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 
 export type WorkItem = {
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
@@ -9,6 +10,7 @@ export type WorkItem = {
   /** CV-TAB b: chi nhánh của lớp (máy chủ `ganKhung`); `null` = việc không gắn lớp → hiện ở mọi chi nhánh. */
   cn?: number | null;
   attemptId: number | null; attemptNo: number | null; caseId: number | null;
+  /** PR-79: mở từ bước việc con của Tuyến. */ xemCon?: XemCon | null;
   level: { tone: 'ok' | 'info' | 'warn' | 'danger'; text: string } | null;
   reason: string; actionLabel: string; href: string;
   /** Tiêu đề dòng: động từ + đối tượng (B-2). */

@@ -8,14 +8,15 @@ import {
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
-import { khoaCuaViec, kiemXemTuyen } from '../yThuc/tuyen.ts';
+import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { xemYThucHv } from '../yThuc/access.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, hanCua, khungChinh, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khungChinh, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
@@ -813,10 +814,23 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     const lan = loai === 'xu_ly' && !v!.mo ? (db().prepare(`SELECT MAX(id) AS id FROM discipline_measures WHERE student_id = ? AND status != 'nhap'`).get(id) as { id: number | null }).id : null;
     const kt = c ? { loai: 'phoi_hop', khoa: String(id) } : lan ? { loai: 'vi_pham', khoa: String(lan) }
       : LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : khungChinh(docLoai(loai), v!)?.tuyen ?? null;
-    return { loai: c ? 'sos_cha' : loai, id, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
+    /* PR-79 (N152): người nhận ngoài lớp không đọc được việc chính → `xem` (chỉ đọc qua tuyến); tuyến cũng không có việc đó → nút chỉ là chữ. Người đọc được: 0 câu thêm. */
+    const doc = !v || (docDuoc(p, v) && docThan(p, v));
+    const xem = !doc && kt && quaTuyen(p, kt as KhoaTuyen, loai, id) ? `${kt.loai}:${kt.khoa}` : null;
+    return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
       em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con };
   } catch { return null; }
 }
+const VIEC_Y_THUC = new Set(['xu_ly', 'da_thuc_hien', 'tra_lai']);
+/** Thân panel việc chính đọc theo quyền Ý thức của HV / quyền xem HV, lớp — hẹp hơn `requireDoc` (người chỉ theo dõi, ngoài lớp: thân 403 hoặc bảng rỗng). */
+const docThan = (p: Principal, v: ReturnType<typeof docViec>): boolean => {
+  if (VIEC_Y_THUC.has(v.loai)) return xemYThucHv(p, v.studentId!);
+  if (v.loai !== 'phoi_hop' && v.loai !== 'nhan_tin' && !laKhung(v.loai)) return true;
+  if (v.loai !== 'phoi_hop' && v.phuTrach.includes(p.userId)) return true;
+  if (v.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) return true;   // N77: BPXL đọc cả bảng
+  return can(p, PERMISSIONS.STUDENT_VIEW, v.studentId != null ? { studentId: v.studentId } : { classId: v.row.class_id });
+};
+const quaTuyen = (p: Principal, k: KhoaTuyen, loai: string, id: number) => { try { return !!kiemViecQuaTuyen(p, k, loai, id); } catch { return false; } };
 /** Khoá mở panel việc khung (`GET /my-work/mo`). Bổ sung hồ sơ gộp theo người × lớp, không mở riêng một HV → null (tên việc chính chỉ là chữ). */
 const khoaKhung = (loai: LoaiKhung, id: number, r: any): string | null => (loai === 'bo_sung_ho_so' ? null : loai === 'ban_giao_mon' ? `ban_giao_mon:${r.lop_id}:${r.mon}`
   : `${loai === 'xep_lich_mt' ? 'moc' : loai === 'chot_lo_trinh' ? 'chotft' : loai}:${id}`);
@@ -1292,9 +1306,9 @@ function taoViecVh(p: Principal, input: {
       phuTrachCha = (parent.assignee_user_id === p.userId || parent.created_by === p.userId) && laHieuLuc(p.userId, parent.branch_id ?? null);
       if (!phuTrachCha) throw forbidden('Chỉ người giao, người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.');
     }
-    /* N273 c16: việc con mặc định người nhận + hạn của việc chính (không bắt chọn). */
+    /* N273 c16: việc con mặc định người nhận + hạn của việc chính (không bắt chọn) · PR-79: hạn đã qua thì để trống, như form. */
     if (!input.assigneeUserId && !input.assigneeName && parent.assignee_user_id) input = { ...input, assigneeUserId: parent.assignee_user_id };
-    if (!input.due && parent.due_date) input = { ...input, due: parent.due_date };
+    if (!input.due && parent.due_date >= demoToday()) input = { ...input, due: parent.due_date };
   }
   const assigneeName = tenNgoai(input.assigneeUserId, input.assigneeName);
 

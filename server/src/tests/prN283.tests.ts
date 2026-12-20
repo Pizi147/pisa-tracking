@@ -11,9 +11,10 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
   const ht: any = await import('../worklist/hoanThanh.ts');
   const sc: any = await import('../yThuc/sosCha.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
+  const xemYt: any = await import('../yThuc/access.ts');
   const mig: any = await import('../migrate/prN283.ts').catch(() => ({}));
   const d: any = await import('../../../shared/domain/index.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
+  const { loadPrincipal, can } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -218,6 +219,65 @@ export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P:
     const lai: string[] = [];
     mig.migratePrN283(conn, lai);
     assert(!lai.length && chup() === sau && JSON.stringify(all('SELECT * FROM viec_sos_cha ORDER BY attempt_id')) === truoc, 'chạy lại có đổi / trạng thái cũ bị đổi');
+  }));
+
+  const nguoiHt = all(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL ORDER BY id`).map((r) => loadPrincipal(r.id));
+  /* ---- Việc con giao tay trong tuyến máy chủ (agent bấm thử H3–H6) ---- */
+  check('SOS: việc con ở việc chính và ở bước cùng một tuyến, cùng số với dòng Công việc; không giữ tuyến mở; người nhận ngoài lớp thấy tuyến', thu(() => {
+    const k = { loai: 'phoi_hop', khoa: String(L.id) };
+    const buocCo = get(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND status != 'removed' ORDER BY id LIMIT 1`, L.id);
+    const ngoai = nguoiHt.find((p: any) => ma(() => tuyen.dungTuyen(p, k)) === 404) as any;
+    assert(ngoai, 'dựng: không có người ngoài lớp');
+    const xemT = () => { xoaNho(); return tuyen.dungTuyen(P.admin, k); };
+    const t0 = xemT();
+    const a = tao(P.admin, { chaLoai: 'sos', chaId: L.id, assigneeUserId: ngoai.userId }), b = tao(P.admin, { chaLoai: 'phoi_hop', chaId: buocCo.id, assigneeUserId: ngoai.userId });
+    const t1 = xemT(), tim = (id: number) => t1.buoc.find((x: any) => x.viec?.loai === 'mgmt' && x.viec.id === id);
+    assert(tim(a) && !tim(a).cha && tim(b)?.cha && t1.buoc.find((x: any) => x.khoa === tim(b).cha)?.viec?.id === buocCo.id, `thiếu / sai chỗ: ${JSON.stringify([tim(a), tim(b)])}`);
+    assert(t1.tong === t0.tong + 2 && t1.xong === t0.xong && t1.soDang === t0.soDang && t1.ketThuc === t0.ketThuc && JSON.stringify(t1.dangO) === JSON.stringify(t0.dangO), `${t1.xong}/${t1.tong} đang ${JSON.stringify([t1.soDang, t1.dangO, t1.ketThuc])} · trước ${t0.xong}/${t0.tong} ${JSON.stringify([t0.soDang, t0.dangO, t0.ketThuc])}`);
+    xoaNho(); const dm = tuyen.demBuocSos([L.id]).get(L.id);
+    assert(dm.tong === t1.tong && dm.xong === t1.xong, `dòng Công việc ${JSON.stringify(dm)} ≠ panel ${t1.xong}/${t1.tong}`);
+    assert(ma(() => tuyen.dungTuyen(ngoai, k)) === 200, 'người nhận việc con không thấy tuyến');
+    dat(ngoai, b, 'done');
+    assert(xemT().xong === t0.xong + 1, 'việc con xong không tính');
+    xongHet(); sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE attempt_id = ? AND status != 'removed'`, TODAY, L.id);
+    sua(`UPDATE viec_bao_ph SET trang_thai = 'bo' WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, L.id);   // "xong" của Trao đổi với PH cần lần ghi
+    dat(ngoai, a, 'doing');
+    assert(xemT().ketThuc === true && cha().trangThai === 'tu_xong', `việc con còn mở giữ tuyến mở: ${xemT().buoc.map((x: any) => `${x.khoa}:${x.trangThai}`)}`);
+    assert(ma(() => tuyen.kiemViecQuaTuyen(P.admin, k, 'mgmt', a)) === 404, 'việc con mở được bằng đường chỉ xem');
+  }));
+  check('việc con của Xử lý vi phạm: người nhận ngoài lớp → nút việc chính chỉ xem qua tuyến hoặc chữ, không dẫn vào ngõ cụt; người đọc được → mở thẳng', thu(() => {
+    const v = all(`SELECT DISTINCT student_id AS id FROM violations ORDER BY student_id`).find((x) => ma(() => { if (!tuyen.dungTuyen(P.admin, { loai: 'vi_pham', khoa: `em${x.id}` }).buoc.some((b: any) => b.viec?.loai === 'xu_ly')) throw new Error(); }) === 200);
+    assert(v, 'dựng: không có việc Xử lý vi phạm mở');
+    const { xemYThucHv } = xemYt;
+    const ngoai = nguoiHt.find((p: any) => { xoaNho(); return !xemYThucHv(p, v.id); }) as any;
+    const id = tao(P.admin, { chaLoai: 'xu_ly', chaId: v.id, assigneeUserId: ngoai.userId });
+    xoaNho(); const n = mg.mgmtTaskDetail(ngoai, id).chaViec;
+    assert(n.xem && n.moDuoc && ma(() => tuyen.xemViecQuaTuyen(ngoai, { loai: n.xem.split(':')[0], khoa: n.xem.split(':')[1] }, 'xu_ly', v.id)) === 200, `người nhận: ${JSON.stringify(n)}`);
+    xoaNho(); const q = mg.mgmtTaskDetail(P.admin, id).chaViec;
+    assert(!q.xem && q.moDuoc, `QT: ${JSON.stringify({ xem: q.xem, moDuoc: q.moDuoc })}`);
+  }));
+  check('việc con của bước SOS / Nhận thông tin / Bàn giao: người nhận ngoài lớp không mở thẳng thân panel 403 hay bảng rỗng', thu(() => {
+    const sos = get(`SELECT x.id, x.student_id AS hv FROM sos_coordination_actions x WHERE x.attempt_id = ? AND x.status != 'removed' ORDER BY x.id LIMIT 1`, L.id);
+    const nt = get(`SELECT id, class_id AS lop FROM viec_nhan_tin WHERE trang_thai = 'mo' ORDER BY id LIMIT 1`);
+    const bg = get(`SELECT l.lop_nguon_id AS id, l.lop_nguon_id AS lop FROM lenh_chuyen_lop l WHERE l.trang_thai = 'cho' ORDER BY l.id LIMIT 1`);
+    const ds = [['phoi_hop', sos?.id, sos && { studentId: sos.hv }], ['nhan_tin', nt?.id, nt && { classId: nt.lop }], ['ban_giao', bg?.id, bg && { classId: bg.lop }]].filter((x) => x[1]) as [string, number, any][];
+    assert(ds.some((x) => x[0] === 'phoi_hop') && ds.length >= 2, `dựng: thiếu việc ${ds.map((x) => x[0])}`);
+    for (const [chaLoai, chaId, ctx] of ds) {
+      const ngoai = nguoiHt.find((p: any) => !can(p, 'student.view', ctx) && !p.roleKeys.includes('scheduler')) as any;
+      assert(ngoai, `dựng: ${chaLoai} không có người ngoài lớp`);
+      const id = tao(P.admin, { chaLoai, chaId, assigneeUserId: ngoai.userId });
+      xoaNho(); const n = mg.mgmtTaskDetail(ngoai, id).chaViec;
+      assert(n && (n.xem ? n.moDuoc && ma(() => tuyen.xemViecQuaTuyen(ngoai, { loai: n.xem.split(':')[0], khoa: n.xem.split(':')[1] }, chaLoai, chaId)) === 200 : !n.moDuoc), `${chaLoai}: ${JSON.stringify(n)}`);
+      xoaNho(); const q = mg.mgmtTaskDetail(P.admin, id).chaViec;
+      assert(q.moDuoc && !q.xem, `QT ${chaLoai}: ${JSON.stringify({ xem: q.xem, moDuoc: q.moDuoc })}`);
+    }
+  }));
+  check('việc tay bị Dừng: tuyến không ✓ ở Thực hiện; việc con để trống hạn không lấy hạn đã qua của việc chính', thu(() => {
+    const id = tao(QL, { assigneeUserId: A.userId });
+    sua(`UPDATE tasks SET progress = 'stopped', due_date = ? WHERE id = ?`, addDays(TODAY, -5), id);
+    const con = tao(QL, { parentTaskId: id, due: null, assigneeUserId: B.userId });
+    xoaNho(); const ct = mg.mgmtTaskDetail(QL, con);
+    assert(ct.cha.tuyen.dung === true && !ct.due, `${JSON.stringify(ct.cha.tuyen.dung)} · hạn ${ct.due}`);
   }));
 
   /* ---- N291 ⑥: Chuyển lớp ---- */
