@@ -79,7 +79,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'Report 1', JSON.stringify(ds));
     const it = viecToi(tvv, sid);
     assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Vi phạm · Report 1 · SVYT HV/.test(it[0].tieuDe)
-      && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa báo', JSON.stringify(it));
+      && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa hoàn thành', JSON.stringify(it));
     const tb = chuong(tvv);
     assert(tb.length === 1 && tb[0].n === 1 && tb[0].quaHan === 0, 'chuông TVV: ' + JSON.stringify(tb));
     assert(viecToi(gvcn, sid).length === 0 && viecToi(ql, sid).length === 0, 'GVCN / QL "Của tôi" không có việc TVV giữ');
@@ -198,7 +198,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(x.trang_thai === 'xong' && viecToi(tvv, sid).length === 0, 'xong, hết khỏi việc của tôi');
     bp.moLaiBaoPh(tvv, v.id);
     x = viecCua(sid)[0];
-    assert(x.trang_thai === 'mo' && x.han === v.han && viecToi(tvv, sid)[0].statusLabel === 'Chưa báo', 'mở lại: hạn giữ, không đếm lần');
+    assert(x.trang_thai === 'mo' && x.han === v.han && viecToi(tvv, sid)[0].statusLabel === 'Chưa hoàn thành', 'mở lại: hạn giữ, không đếm lần');
     ghi(tvv, [v.id], 'da_bao');
     const lan = hang('SELECT * FROM viec_bao_ph_lan WHERE viec_id = ? ORDER BY id', v.id);
     assert(viecCua(sid)[0].trang_thai === 'xong' && lan.length === 2 && lan[1].ngay === TODAY && lan[0].ngay === addDays(TODAY, -1) && lan[0].ghi_boi === tvv.userId, JSON.stringify(lan));

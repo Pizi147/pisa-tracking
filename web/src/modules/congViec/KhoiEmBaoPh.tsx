@@ -166,7 +166,7 @@ export const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-
 /** ⑫ (chủ SP 08/12): dấu ○ / nháp / ✓ là NÚT — ○ = Xong · đã báo PH, ✓ = Mở lại (cùng điều kiện + Hoàn tác). Không quyền → dấu tĩnh. `onChan` = bị chặn (mở ô Kết quả). */
 export function DauEmBaoPh({ e, ten, coThe, bo, onChan }: { e: EmBaoPh; ten: string; coThe: boolean; bo?: boolean; onChan?: () => void }) {
   const dau = bo ? <span aria-hidden className="lo-bo-dau">–</span> : e.xong ? <DauXong /> : e.chu.trim() ? <i aria-hidden className="cv-dau-nhap" /> : <i aria-hidden className="lo-trong" />;
-  const nhanTinh = bo ? t('Đã bỏ việc') : e.xong ? t('Đã báo PH') : e.chu.trim() ? t('Có nháp') : t('Chưa báo');
+  const nhanTinh = bo ? t('Đã bỏ việc') : e.xong ? t('Hoàn thành') : e.chu.trim() ? t('Có nháp') : t('Chưa hoàn thành');   // N292 ③
   if (!coThe || bo) return <span className="lo-dau" role="img" aria-label={nhanTinh}>{dau}</span>;
   return (
     <button type="button" className="lo-dau nut" aria-disabled={e.dangXong || undefined}

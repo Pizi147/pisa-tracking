@@ -360,6 +360,8 @@ export function hopChoDuyet(p: Principal, f: {
   quaHan?: boolean;
   /** PANEL-MC: kèm chip SOS / dòng điểm / số Lịch sử (`ganBoiCanh`) — chỉ panel duyệt Công việc xin; Tổng quan, hồ sơ HV không trả thêm câu. */
   boiCanh?: boolean;
+  /** N305 ⑤: thẻ mở từ chuông — không còn chờ thì trả trạng thái của nó (`theDaXuLy`); 1 câu thêm chỉ khi thẻ không còn ở hộp. */
+  theId?: number | null;
 } = {}) {
   require_(p, P_DUYET, { anyScope: true }, 'Chỉ Head và Quản trị hệ thống mở được hộp Chờ duyệt.');
   const homNay = demoToday();
@@ -406,7 +408,12 @@ export function hopChoDuyet(p: Principal, f: {
     /* Nút "Sửa câu trả lời" theo đúng quyền của `suaTraLoi` (phạm vi thẻ) — không theo vai. */
     ...(r.trang_thai === 'da_tra_loi' && duyetDuocThe(p, r) ? { suaTraLoiDuoc: true } : {}) }));
   if (xem === 'cho' && f.boiCanh) ganBoiCanh(the, rows);
-  return { the: xem !== 'da-xu-ly' ? sapThe(the) : the.sort(xepDaXuLy), dem: d.chip, demBiet: d.deBiet, homNay, lopDangLoc, khacChiNhanh };
+  let theDaXuLy: TheYeuCauDto | null = null;
+  if (f.theId && xem === 'cho' && !the.some((x) => x.id === f.theId)) {
+    const r = trongPhamVi(p, [conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE id = ? AND trang_thai != 'cho'`).get(f.theId)].filter(Boolean))[0];
+    if (r) theDaXuLy = theRa(r, napNguCanh(conn, [r], homNay));
+  }
+  return { the: xem !== 'da-xu-ly' ? sapThe(the) : the.sort(xepDaXuLy), dem: d.chip, demBiet: d.deBiet, homNay, lopDangLoc, khacChiNhanh, theDaXuLy };
 }
 
 /**

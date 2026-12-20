@@ -14,11 +14,11 @@ const BADGE_HAN = 'inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-n
 const MUC_BADGE_HAN = { qua: 'gap-1 shrink-0 border-[rgb(var(--late-line-rgb))] bg-late-bg text-late', gan: 'bg-soon-bg text-soon shadow-[inset_0_0_0_1px_rgb(var(--soon-line-rgb))]' } as const;
 /** Lớp của badge hạn — cho chỗ cần dáng này trên phần tử khác `span` (badge bấm được `BadgeViec`). */
 export const lopBadgeHan = (muc: keyof typeof MUC_BADGE_HAN) => `${muc === 'qua' ? CHIP_NHAN : BADGE_HAN} ${MUC_BADGE_HAN[muc]}`;
-/** So-tay B27 (chủ SP 16/12, thay "không kèm ⚠" của V22 / HAN-BO-DAU): NGÀY hạn đã qua có ⚠ đứng trước, cùng màu đỏ của ngày — MỘT chỗ cho mọi màn;
- *  trình đọc màn hình nghe "quá hạn" (⚠ ẩn với trình đọc). Số đếm ("3 quá hạn") vẫn chỉ màu. */
-export const DauQuaHan = () => <><span aria-hidden className="dau-han">⚠</span><span className="sr-only">{t('quá hạn')} </span></>;
+/** N308 (chủ SP 21/12, thay B27): hạn CHỈ bằng màu ngày — không ⚠, không vòng tròn. Còn chữ ẩn cho trình đọc màn hình: "quá hạn" / "sắp tới hạn". */
+export const DauHan = ({ muc }: { muc: 'xa' | 'sap' | 'qua' }) => (muc === 'xa' ? null : <span className="sr-only">{muc === 'qua' ? t('quá hạn') : t('sắp tới hạn')} </span>);
+export const DauQuaHan = () => <DauHan muc="qua" />;
 /** Lớp chữ hạn theo `mucHan` — một quy ước toàn web (chủ SP 24/11): HẠN = NGÀY dd/mm/yyyy tô màu — xa = chữ phụ · sắp (hôm nay → còn ≤ 2 ngày) = vàng · quá = đỏ.
- *  Không chữ "quá hạn n ngày", không nền / viền, không chú thích màu; trình đọc màn nghe "quá hạn" qua `DauQuaHan`, tooltip có câu đủ. */
+ *  Không chữ "quá hạn n ngày", không nền / viền, không chú thích màu; trình đọc màn nghe "quá hạn" / "sắp tới hạn" qua `DauHan`, tooltip có câu đủ. */
 export const LOP_MUC_HAN = { xa: 'font-medium text-dim', sap: 'font-semibold text-soon', qua: 'font-semibold text-late' } as const;
 /** TL-2 (N61, mockup v22 `.tag.cho-gv`): thẻ nền lam "Chờ GV sửa" / "tạm dừng" — chữ + nền (không chỉ màu), một dáng mọi nơi. */
 export function NhanChoGv({ children, title }: { children: ReactNode; title?: string }) {
@@ -224,7 +224,7 @@ export function ChipHan({ loai, han, chuThuong = false }: { loai: DeadlineKind; 
   const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay);
   return (
     <span title={xong ? undefined : v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
-      {muc === 'qua' && <DauQuaHan />}{ngayNgan(han)}
+      <DauHan muc={muc} />{ngayNgan(han)}
     </span>
   );
 }

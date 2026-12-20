@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Han } from '../../ui/Han.tsx';
-import { CHU_CHUYEN_LOP, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
+import { CHU_CHUYEN_LOP, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -77,7 +78,8 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
       {dai.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
           nut={dai.sapNhan.daXacNhan > 0 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.tuLop[0].id, sap: true })}>{t('Xem')}</button> : undefined}>
-          <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b> {t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.n })}
+          {dai.sapNhan.hv.length ? dai.sapNhan.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
+            : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b>} {t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.n })}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}

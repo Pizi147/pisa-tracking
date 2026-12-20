@@ -351,7 +351,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
               {trung.moc && <button type="button" className="btn btn-sm" disabled={busy || choXem} onClick={() => void gui(trung)}>{t('Lưu đè')}</button>}
             </span>
           </div>
-        ) : !dx && !khoa && dangHoc && taoBanGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao
+        ) : !dx && !khoa && dangHoc && taoBanGiao && !xemLop?.seGiao ? (   // N153 ②: tắt Bàn giao → không còn hạn bàn giao · PR-85 khung ④: khối "việc tự giao" đã ghi người + hạn → không nhắc lại
           <p className="m-0 px-4 pt-2 text-xs text-slate-400">{xem.data?.seGiao && !xem.data.seGiao.banGiaoGvcn && xem.data.seGiao.banGiao
             ? t('Head {ten} bàn giao (lớp {lop} chưa có GVCN), hạn hết {han}.', { ten: xem.data.seGiao.banGiao, lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })
             : t('GVCN {lop} bàn giao, hạn hết {han}.', { lop: dangHoc.lop.code, han: ngay(hanGvcn, homNay) })}</p>

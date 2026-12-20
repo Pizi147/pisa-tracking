@@ -25,14 +25,18 @@ export function cnTheoDoiBc(p: Principal, vai: readonly string[]): number[] {
   const gr = p.grants.filter((g) => vai.includes(g.roleKey));
   return gr.some((g) => g.branchId == null) ? bangChiNhanhNho().map((b) => b.id) : [...new Set(gr.map((g) => g.branchId as number))];
 }
-/** Trường chung của dòng ở Công việc và Đã hoàn thành: "n lớp thiếu" + tối đa 3 mã lớp thiếu "+k lớp" (chủ SP 16/12); đủ hết: "Đủ n / n lớp". */
+/**
+ * Trường chung của dòng ở Công việc và Đã hoàn thành (N307, mockup v45): ô lớp `studentName` = mã lớp (một lớp) / "n lớp"; ô HV `statusLabel` = "Thiếu báo cáo" (một lớp) ·
+ * "Thiếu n lớp" + tối đa 3 mã mờ "+k" (`contextLabel`, nhiều lớp) · đủ hết "Đủ n / n lớp"; ô Việc = "Theo dõi {tên đợt}" (web). Tin chuông (`tinTheoDoiBcPh`) giữ chữ riêng.
+ */
 export function truongDongBc(d: DongBcPh) {
   const thieu = d.lop.filter((l) => !l.du).map((l) => l.ma);
+  const mot = d.lop.length === 1;
   return {
-    key: d.key, group: 'bc_ph_dot' as const, urgency: 'normal' as const, studentId: null, studentName: `${d.lop.length} lớp`, classId: null, classCode: null,
+    key: d.key, group: 'bc_ph_dot' as const, urgency: 'normal' as const, studentId: null, studentName: mot ? d.lop[0].ma : `${d.lop.length} lớp`, classId: null, classCode: null,
     tieuDe: d.ten, href: '', actionLabel: '', cn: d.chiNhanh, due: d.han, count: d.lop.length,
-    statusLabel: d.thieu ? `${d.thieu} lớp thiếu` : `Đủ ${d.lop.length} / ${d.lop.length} lớp`,
-    contextLabel: thieu.length ? thieu.slice(0, 3).join(', ') + (thieu.length > 3 ? ` +${thieu.length - 3} lớp` : '') : null,
+    statusLabel: !d.thieu ? `Đủ ${d.lop.length} / ${d.lop.length} lớp` : mot ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp`,
+    contextLabel: thieu.length && !mot ? thieu.slice(0, 3).join(', ') + (thieu.length > 3 ? ` +${thieu.length - 3}` : '') : null,
     ...(d.hanRieng ? { hanRieng: true as const } : {}),
   };
 }

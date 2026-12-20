@@ -21,7 +21,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
  */
 
 /** Yêu cầu trả lại đang mở (`traLaiDangMo` máy chủ) — panel Trao đổi với PH / chi tiết vi phạm đọc cùng câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nhan?: string; nguoiNhan: string | null };
 /** `GET /y-thuc/tra-lai/:id` (máy chủ `xemTraLai`). */
 export type TraLaiView = {
   id: number; studentId: number; tenEm: string; violationId: number | null; measureId: number | null; nhanXuLy: string | null;
@@ -135,7 +135,7 @@ export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string;
     <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[10px] border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
       style={qua ? undefined : { borderColor: 'var(--line-strong)' }}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-        <b className="font-bold">{t('Chờ GV sửa')}</b>
+        <b className="font-bold">{y.nhan ?? t('Chờ GV sửa')}</b>
         <span className="text-dim">{[moTa, y.nguoiNhan].filter(Boolean).join(' · ')}</span>
         {/* Chủ SP 24/11: hạn sửa = NGÀY tô màu (đỏ khi GV quá hạn), không "GV quá hạn n ngày". */}
         <span className={`whitespace-nowrap text-[13px] tabular-nums ${hn ? LOP_MUC_HAN[mucHan(y.han, hn)] : LOP_MUC_HAN.xa}`}>{qua > 0 && <DauQuaHan />}{ngayNgan(y.han)}</span>
@@ -246,7 +246,7 @@ function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai 
 }) {
   const ngayHan = useNgayHan();
   const nut = traLaiDuoc && <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[30px]" aria-expanded={dangNhap} onClick={() => onNhap(!dangNhap)}>{t('Trả lại')}</button>;
-  const the = cho ? <TheChoGv /> : x.daSua ? t('đã sửa') : undefined;
+  const the = cho ? <TheChoGv chu={cho.nhan} /> : x.daSua ? t('đã sửa') : undefined;
   return (
     <DongViPham v={x} ngay={ngayHan(x.ngay)} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
       nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>

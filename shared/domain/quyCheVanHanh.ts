@@ -6,7 +6,7 @@ import { t } from '../i18n/index.ts';
 import { chenHan } from './hanMacDinh.ts';
 import type { QuyChe } from './quyChe.ts';
 import type { LoaiYeuCau } from './yeuCauDuyet.ts';
-import { daysBetween, shortDate } from './display.ts';
+import { shortDate } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { laMtCuKyNang } from './vang.ts';
@@ -116,8 +116,8 @@ export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case v�
  * (`server/src/yThuc/xuLy.ts` `quetYThucHetHan`), thay câu cũ "Không tự chốt". Loại khác: không có câu.
  */
 export function quyCheDuyet(loai: LoaiYeuCau, han: string | null, homNay: string | null, hanNgay: number): QuyChe | null {
-  const con = han && homNay ? Math.max(0, daysBetween(homNay, han)) : null;
-  const conChu = con != null ? t('Còn {n} ngày', { n: con }) : null;
+  /* N292 ② (chủ SP 20/12): hạn = ngày, không "Còn n ngày". */
+  const conChu = han && homNay ? t('Hạn {ngay}', { ngay: shortDate(han, homNay) }) : null;
   const ghep = (...x: (string | null)[]) => ({ chu: x.filter(Boolean).join(' · ') });
   switch (loai) {
     case 'y_thuc': return ghep(conChu, t('hết hạn máy chốt theo GVCN'), t('từ chối cần lý do'));

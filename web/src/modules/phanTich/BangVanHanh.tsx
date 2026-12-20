@@ -341,10 +341,9 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
       {r.lop && <small className="truncate text-xs text-[color:var(--text-faint)]">{r.lop}</small>}
     </span>
   );
-  /* Trạng thái việc chưa làm (mockup `tinhO`): "quá n ngày" đỏ · "còn n ngày" / "hôm nay" vàng khi ≤ 2 ngày · còn lại mờ — chữ, không chỉ màu. */
-  const tinhO = (r: ViecVh) => (r.trangThai === 'chua' ? <span className="font-semibold tabular-nums text-bad">{t('quá {n} ngày', { n: r.treNgay })}</span>
-    : -r.treNgay <= 2 ? <span className="font-semibold tabular-nums text-[color:var(--warn)]">{r.treNgay ? t('còn {n} ngày', { n: -r.treNgay }) : t('hôm nay')}</span>
-    : <span className="tabular-nums text-[color:var(--text-dim)]">{t('còn {n} ngày', { n: -r.treNgay })}</span>);
+  /* Trạng thái việc chưa làm. N292 ② + Q1 (21/12): cột Hạn đã có ngày → ô này không "còn / quá n ngày": "Quá hạn" đỏ · "Chưa tới hạn" (vàng khi ≤ 2 ngày, cả hôm nay). */
+  const tinhO = (r: ViecVh) => (r.trangThai === 'chua' ? <span className="font-semibold text-bad">{t('Quá hạn')}</span>
+    : <span className={-r.treNgay <= 2 ? 'font-semibold text-[color:var(--warn)]' : 'text-[color:var(--text-dim)]'}>{t('Chưa tới hạn')}</span>);
   const treO = (r: ViecVh) => (r.trangThai === 'dung' ? <span className="font-semibold text-ok">{t('Đúng hạn')}</span>
     : <span className={`tabular-nums ${r.xongLuc ? '' : 'font-semibold text-bad'}`}>{t('{n} ngày', { n: r.treNgay })}</span>);
   const viecMo = tab === 'chua' || tab === 'qh';

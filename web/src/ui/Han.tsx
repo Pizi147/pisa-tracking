@@ -1,5 +1,5 @@
 import { deadlineView, mucHan, ngayNgan, ngayTheoGioVN, type DeadlineKind } from '@shared/domain/index.ts';
-import { DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
+import { DauHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 
 /**
@@ -48,7 +48,7 @@ export function Han({ loai, han, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo
   if (trongBang) {
     return (
       <span title={title} className={`whitespace-nowrap text-[13px] tabular-nums ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN[muc]}`}>
-        {muc === 'qua' && <DauQuaHan />}{han ? ngayNgan(han) : v.han}
+        <DauHan muc={muc} />{han ? ngayNgan(han) : v.han}
       </span>
     );
   }
@@ -56,7 +56,7 @@ export function Han({ loai, han, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo
     <span title={title} className="text-[13px] tabular-nums text-dim">
       {[tienTo, coViec && loai !== 'du-kien-ket-thuc' ? v.viec : null].filter(Boolean).map((x) => `${x} · `).join('')}
       <span className={`whitespace-nowrap ${mo ? LOP_MUC_HAN.xa : LOP_MUC_HAN[muc]}`}>
-        {muc === 'qua' && <DauQuaHan />}{han ? ngayNgan(han) : v.han}
+        <DauHan muc={muc} />{han ? ngayNgan(han) : v.han}
       </span>
       {v.hen && <> · {v.hen}</>}
       {ghiChu && <> · {ghiChu}</>}

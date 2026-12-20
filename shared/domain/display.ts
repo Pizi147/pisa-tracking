@@ -357,8 +357,6 @@ export type DeadlineView = {
   quaHan: string | null;
   /** "hẹn xử lý 30/09". */
   hen: string | null;
-  /** PR-DUYET (M8): chỉ loại `duyet`, chưa quá hạn — "còn 2 ngày", tính cả hôm nay (hạn hôm nay = "còn 1 ngày"). */
-  con?: string | null;
 };
 
 const congNgay = (iso: string, n: number) => {
@@ -410,7 +408,7 @@ export function deadlineView(i: DeadlineInput): DeadlineView {
   if (!validIso(i.due)) {
     return {
       text: `${viec} · ${CHUA_CO_HAN}`, tone: 'neutral', daysOverdue: null, title: null,
-      viec, han: CHUA_CO_HAN, homNay: false, ganHan: false, quaHan: null, hen: null, con: null,
+      viec, han: CHUA_CO_HAN, homNay: false, ganHan: false, quaHan: null, hen: null,
     };
   }
   /* C-khác (Dọn-b 14a): hạn có giờ (ISO UTC) đổi sang NGÀY giờ Việt Nam trước khi so — 18:30Z ngày 21 là 01:30 ngày 22 ở VN. */
@@ -433,14 +431,13 @@ export function deadlineView(i: DeadlineInput): DeadlineView {
   const homNay = !duKien && i.today === base;
   const ganHan = !duKien && tone !== 'overdue' && daysBetween(i.today, base) <= HAN_GAN_NGAY;
   const hen = validIso(i.reschedule) ? t('hẹn xử lý {ngay}', { ngay: shortDate(i.reschedule, i.today) }) : null;
-  const con = i.kind === 'duyet' && !quaHan ? t('còn {n} ngày', { n: daysBetween(i.today, base) + 1 }) : null;
   const text = duKien
     ? [han.charAt(0).toUpperCase() + han.slice(1), hen].filter(Boolean).join(' · ')
-    : [viecHien, han, quaHan, con, homNay ? t('hôm nay') : null, hen].filter(Boolean).join(' · ');
+    : [viecHien, han, quaHan, homNay ? t('hôm nay') : null, hen].filter(Boolean).join(' · ');
 
   const moved = validIso(i.originalDue) && ngayVn(i.originalDue) !== ngayVn(i.due);
   return {
-    text, tone, daysOverdue, quaHan, homNay, ganHan, hen, con, viec: viecHien, han,
+    text, tone, daysOverdue, quaHan, homNay, ganHan, hen, viec: viecHien, han,
     title: moved ? t('Hạn gốc {ngay}', { ngay: shortDate(ngayVn(i.originalDue as string), i.today) }) : null,
   };
 }

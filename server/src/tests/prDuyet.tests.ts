@@ -43,12 +43,11 @@ export async function runPrDuyetTests(t: YThucTestKit) {
     assert(!can(P.coreTeacher, 'cycle.edit', { classId: mb }) && can(P.mbManager, 'cycle.edit', { classId: mb }), 'cycle.edit');
     assert(d.PERMISSION_LABEL['request.approve'] && d.PERMISSION_LABEL['cycle.edit'], 'nhãn quyền');
   });
-  check('DUYET (1) · deadlineView loại duyet: còn 3 ngày · hôm nay = còn 1 ngày · quá hạn 1 ngày', () => {
+  check('DUYET (1) · N308: deadlineView loại duyet không còn "còn n ngày" · hôm nay vẫn đánh dấu · quá hạn giữ nhãn', () => {
     const v = (due: string) => d.deadlineView({ kind: 'duyet', due, today: '2026-09-29' });
-    assert(v('2026-10-01').con === 'còn 3 ngày' && v('2026-10-01').text.includes('còn 3 ngày'), v('2026-10-01').text);
-    assert(v('2026-09-29').con === 'còn 1 ngày' && v('2026-09-29').homNay, v('2026-09-29').text);
-    assert(v('2026-09-28').con === null && v('2026-09-28').quaHan === 'quá hạn 1 ngày', v('2026-09-28').text);
-    assert(d.deadlineView({ kind: 'lap-pa', due: '2026-10-01', today: '2026-09-29' }).con == null, 'loại khác không có "còn"');
+    assert(!v('2026-10-01').text.includes('còn') && v('2026-10-01').ganHan, v('2026-10-01').text);
+    assert(v('2026-09-29').homNay && !v('2026-09-29').text.includes('còn'), v('2026-09-29').text);
+    assert(v('2026-09-28').quaHan === 'quá hạn 1 ngày', v('2026-09-28').text);
   });
 
   const mig: any = await import('../migrate/prDuyet.ts');
