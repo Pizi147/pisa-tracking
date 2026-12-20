@@ -69,6 +69,7 @@ Phép đối chiếu này chạy ở máy chủ nên chưa thấy một chỗ l�
 - `do-khung` (dữ liệu demo): hồ sơ HV và hồ sơ lớp ở 1440, 1280, tối + sáng: không lỗi. 375 (đã bỏ theo chủ SP 16/12): tên vi phạm rất dài cắt "…", rê chuột đọc đủ.
 - Đã sửa khi đo: tên vi phạm dài ở hồ sơ lớp tràn sang cột Hạn; chip "Đã rút" giãn hết cột; tên ở Lịch sử cao 19 px → 24 px.
 - impeccable audit 18/20: tương phản ≥ 4,5 ở bốn màn, tối + sáng; bộ dò chỉ nhắc cỡ chữ 16 / 26, đúng thang khung.
+- impeccable critique (người chấm độc lập, trên ảnh tĩnh) 27/40, không có P0. Đã sửa: cột hẹp ở 1280 làm mất chip môn (nay chỉ cắt tên); hạn và mũi tên ở Phối hợp SOS lệch 4 px so với bảng trên (nay 0). Còn lại ở mục 8.
 - unslop: không thấy dấu hiệu mới trong phạm vi PR. Ba ý ngoài khung chờ chủ SP xem: `thiet-ke/v44/truy-vet.md` mục 6.
 
 ## 7. Bấm thử mức ① (bản chép, 20/12)
@@ -104,3 +105,5 @@ Chưa bấm: nút tròn "Nhắc việc" (PR không đụng), giao diện sáng t
 - Một việc ghi nhiều tên người làm (dòng Tuyến, danh sách).
 - Lead TVV, CX có quyền xử lý vi phạm hay không; sửa cấp bậc thì không.
 - Chữ "chưa báo PH" trong dòng bảng hồ sơ: PTA giữ, chờ chủ SP.
+- TVV ở hồ sơ lớp: "Việc của tôi 1" nhưng "Chờ bạn trao đổi với PH 2 HV". Có từ trước PR, cùng gốc với việc báo PH quá hạn > 30 ngày bị ẩn khỏi Công việc; quyết luật đó thì sửa cả hai.
+- Ý của critique, chưa làm: hồ sơ lớp tab Tình hình không ghi hạn ở dòng SOS; "GVCN meeting với HV" ở Việc cần làm thiếu dòng phụ; ba kiểu trạng thái rỗng; nhóm "Vi phạm đang chờ" có khi toàn nhắc nhở / ghi nhận, không ai phải làm gì.
