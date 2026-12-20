@@ -187,7 +187,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
   - Lỗ hiện nay: `ghiKetQuaBaoPh` cho ghi lên việc đã bỏ rồi chuyển sang xong. `system_bo_sung_rut` và `system_rut_tinh_hinh` lọt qua; hai mã kia máy chủ đã từ chối nhưng nút vẫn hiện. Bản chép có 2 việc `system_rut_tinh_hinh`, chưa có việc nào mang ba mã còn lại.
   - Chặn một chỗ, trong `ghiKetQuaBaoPh`, vì mọi đường Hoàn thành đều qua đó (panel, nhiều HV, bảng Phối hợp). Việc do NGƯỜI bỏ vẫn ghi lại được như cũ (RKC-3a).
   - Máy chủ trả cờ `daRut` trong `hoanThanh`, web không tự đoán từ mã. 0 câu SQL thêm.
-  - GV khôi phục thì nút trở lại. Hoàn tác rút tình hình và Hoàn tác sửa lần xử lý đã trả việc về `mo` sẵn, không viết thêm đường nào. Khôi phục từ Thùng rác (`khoiPhucXuLyHuy`): kiểm ở giai đoạn 2.
+  - GV khôi phục thì nút trở lại. Hoàn tác rút tình hình và Hoàn tác sửa lần xử lý đã trả việc về `mo` sẵn, không viết thêm đường nào. Lần xử lý đã huỷ khôi phục từ Thùng rác chỉ về "Đã huỷ" (luật sẵn có, `GHI_CHU_KHOI_PHUC_XU_LY`), nên việc cũ vẫn "Đã rút"; muốn tính lại thì GV ghi lại vi phạm.
   - Việc gộp nhiều nội dung: nội dung đã rút ghi "Đã rút", không tích được. Nút đầu panel chỉ thành "Đã rút" khi mọi nội dung đều đã rút. Việc đã xong trước khi GV rút giữ ✓.
 - **Mở lại việc: mở ngay (chủ SP chốt N295 ⑲, thay N273 c8 và phần "Mở lại việc" của N275):**
   - Bấm ✓ là mở lại ngay ở mọi loại việc, toast "Mở lại · {việc} · Hoàn tác" (đã có sẵn). Xoá `HopMoLai` ở cả hai nơi dùng: `KhoiGiaoViec` và việc Vận hành (`MgmtTasksPage`: ⋯ Mở lại, dòng "Đã dừng (cũ) · Mở lại").
