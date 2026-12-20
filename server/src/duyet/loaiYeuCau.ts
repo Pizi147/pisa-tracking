@@ -26,7 +26,7 @@ import { db, tx } from '../db.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { demoToday } from '../demoConfig.ts';
 import { gvcnCuaEm } from '../yThuc/access.ts';
-import { conHieuLuc } from '../worklist/hieuLuc.ts';
+import { conLam } from '../worklist/hieuLuc.ts';
 import { badRequest, chuTuDo, conflict } from '../util.ts';
 import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
@@ -569,7 +569,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = JSON.parse(yc.du_lieu ?? '{}') as { giao?: number | null; thayCho?: number };
       const laNguoiGiao = !!yc.nguoi_xin && !!yc.hoc_vien_id && ('giao' in d ? d.giao === yc.nguoi_xin : yc.nguoi_xin !== gvcnCuaEm(yc.hoc_vien_id, hom).gvcn);
       /* N159 x4: từ chối đề xuất đổi bậc — lần cũ còn nguyên, không có việc Xử lý vi phạm nào để mở lại. */
-      if (doi && d.thayCho == null && laNguoiGiao && conHieuLuc(yc.nguoi_xin!, yc.hoc_vien_id!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
+      if (doi && d.thayCho == null && laNguoiGiao && conLam(yc.nguoi_xin!)) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo', phu_trach_id = ?2, giao_boi = NULL, giao_luc = ?4,
           han_chon = CASE WHEN han_chon < ?3 THEN NULL ELSE han_chon END WHERE id = ?1 AND ((trang_thai = 'xong' AND phu_trach_id = ?2) OR (trang_thai = 'mo' AND phu_trach_id IS NULL))`)
         .run(yc.hoc_vien_id, yc.nguoi_xin, hom, new Date().toISOString());
       /* PR-Pb2-b (Q14): vi phạm chưa từng bắt buộc nay thành Cần xử lý → chốt hạn; đã chốt thì giữ. */
@@ -694,9 +694,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         return dongDaoChuyenNgay(yc.hoc_vien_id, [...new Set([nguon, deXuat].filter((x): x is number => !!x))]);
       },
     },
-    /* Em không còn học, hoặc đã có quyết định chuyển lớp từ đường khác → thẻ không còn ý nghĩa. */
+    /* Em không còn học ở lớp của thẻ (PR-84: kể cả đã sang lớp khác), hoặc đã có quyết định chuyển lớp từ đường khác → thẻ không còn ý nghĩa. */
     chet: {
-      sql: `NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = y.hoc_vien_id AND e.status = 'active')
+      sql: `NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = y.hoc_vien_id AND e.status = 'active' AND e.class_id = COALESCE(y.lop_id, e.class_id))
          OR EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = y.hoc_vien_id AND l.trang_thai = 'cho' AND l.loi IS NULL AND l.tu_yeu_cau_id IS NOT y.id)`,
       lyDo: 'Học viên không còn học hoặc đã có quyết định chuyển lớp',
     },

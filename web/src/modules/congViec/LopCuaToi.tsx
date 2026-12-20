@@ -54,7 +54,7 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
   const la = cuaToi.flatMap((x) => (x.con?.length ? x.con : [x]));
   /* N273 24: lớp có việc CỦA TÔI mà không còn trong phân công (chuyển lớp / đổi GV — N140 Case cũ ở GV cũ) → thêm dòng "Lớp cũ". */
   for (const x of la) {
-    if (!x.mine || x.classId == null || lop.has(x.classId)) continue;
+    if (!x.mine || x.classId == null || lop.has(x.classId) || x.giaoBoi || x.giaoToi) continue;   // N287: việc người khác giao ở lớp tôi không dạy — không phải "Lớp cũ"
     const kt = ketThuc.get(x.classId);
     lop.set(x.classId, { classId: x.classId, code: x.classCode ?? kt?.code ?? `#${x.classId}`, mon: [], chuNhiem: false, test: null, chip: [],
       ...(kt ? { ketThuc: kt.ketThuc } : { lopCu: true as const }) });

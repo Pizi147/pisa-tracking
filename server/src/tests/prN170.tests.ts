@@ -289,7 +289,7 @@ export async function runPrN170Tests(t: any) {
     assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả họp mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);
   }));
 
-  check('N164-2 · đổi người ghi kết quả họp: CHỈ GĐCN / Head / Quản trị của chi nhánh, CHỈ sang GĐCN / CX cùng chi nhánh; Xếp lịch họp giữ luật chung', () => thu(() => {
+  check('N164-2 · đổi người ghi kết quả họp: CHỈ GĐCN / Head / Quản trị của chi nhánh; N287: sang bất kì ai; Xếp lịch họp giữ luật chung', () => thu(() => {
     lenSos(); coKetQua();
     const cx = meetingCx();
     const kq = get(`SELECT id, phu_trach_id pt FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, cx.id);
@@ -298,16 +298,16 @@ export async function runPrN170Tests(t: any) {
     assert(doi(gv, cxU.userId) === 403, 'GVCN đổi được người ghi kết quả họp');
     assert(doi(cxU, gd.userId) === 403, 'CX đổi được');
     assert(doi(gdKhac, cxU.userId) === 403, 'GĐCN chi nhánh khác đổi được');
-    assert(doi(ql, gv.userId) === 400, 'Head giao Kết quả họp cho GVCN được');
-    assert(doi(ql, gdKhac.userId) === 400, 'giao cho GĐCN chi nhánh khác được');
+    assert(doi(ql, gv.userId) === 0, 'N287: Head → GVCN');
+    assert(doi(ql, gdKhac.userId) === 0, 'N287: Head → GĐCN chi nhánh khác');
     assert(doi(ql, cxU.userId) === 0 && get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', kq.id).pt === cxU.userId, 'Head → CX');
     assert(doi(gd, gd.userId) === 0, 'GĐCN → GĐCN');
     assert(doi(P.admin, cxU.userId) === 0, 'Quản trị → CX');
     const xl = get(`SELECT id FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'xep_lich'`, cx.id).id;
     assert(ma(() => { xoaNho(); giao.doiPhuTrach(ql, 'meeting', xl, { userId: gv.userId, phuTrachCu: get('SELECT phu_trach_id pt FROM meeting_phan WHERE id = ?', xl).pt }); }) === 0, 'Xếp lịch họp: luật chung đổi sang GVCN');
-    /* N164 ③ giao diện: ô chọn người Kết quả họp (`/ref/nguoi?quyen=kq_hop`) chỉ đưa GĐCN / CX của chi nhánh — cùng luật máy chủ chặn. */
-    const ds = (timNguoi(ql, { q: '', moiVai: true, chiNhanh: cn.id, quyen: 'kq_hop' }) as any[]).map((x) => x.id as number);
-    assert(ds.includes(gd.userId) && ds.includes(cxU.userId) && !ds.includes(gv.userId) && !ds.includes(ql.userId) && !ds.includes(gdKhac.userId), `ô chọn Kết quả họp: ${ds}`);
+    /* N287: ô chọn người Kết quả họp không lọc vai / chi nhánh. */
+    const ds = (timNguoi(ql, { q: '', moiVai: true, chiNhanh: cn.id }) as any[]).map((x) => x.id as number);
+    assert(ds.includes(gd.userId) && ds.includes(cxU.userId) && ds.includes(ql.userId), `ô chọn Kết quả họp: ${ds}`);
   }));
 
   check('N170-mig · migrate: lượt có bước "Chọn phối hợp" (N160) → xoá bước, phương án "Không chọn" hồi, sinh đủ việc + hai phần Meeting; lượt khác không đụng; chạy một lần', () => thu(() => {

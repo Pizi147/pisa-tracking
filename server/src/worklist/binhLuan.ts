@@ -5,7 +5,7 @@
  * N220 (chủ SP 14/12): + người phụ trách / giao / theo dõi BẤT KỲ việc nào trong HỆ VIỆC (`heViec.ts`) — chỉ bình luận, không mở xem / sửa việc. Sửa: chỉ người viết. Xoá mềm + khôi phục: người viết, Quản trị.
  * Trả lời một tầng: `cha_id` = gốc luồng; trả lời một trả lời vẫn vào luồng đó, `tra_loi_id` giữ dòng được trả lời ("↳ tên").
  * Chuông (tin "Cập nhật", không vào số việc): phụ trách · người giao · người theo dõi trừ người viết; trả lời báo thêm người viết dòng gốc + dòng được trả lời.
- * N197 (chủ SP 10/12): NHẮC người ("@") — `nhac: number[]` (cột JSON `nhac`). Người được nhắc: tài khoản hoạt động ở chi nhánh của việc (`HD_VIEC`, cùng luật
+ * N197 (chủ SP 10/12): NHẮC người ("@") — `nhac: number[]` (cột JSON `nhac`). Người được nhắc: mọi tài khoản còn làm việc (N287 `CON_LAM`, cùng luật
  * người theo dõi); chưa xem được việc → vào Theo dõi (nguồn 'tag'; Hoàn tác = `boNhac`). Case / SOS (không có Theo dõi kiểu khung): chỉ nhắc người đã xem được,
  * không thì 400 — không mở quyền mới. Chuông "nhắc bạn" THAY chuông bình luận thường của người đó (một chuông). Sửa thêm người mới → áp cho người mới.
  */
@@ -17,7 +17,7 @@ import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { notifyLo } from '../platform/audit.ts';
-import { HD_VIEC, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -56,8 +56,9 @@ const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' &
 type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
   /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[] };
-/** N220: `p` thuộc hệ việc — còn vai ở chi nhánh việc chính (BPXL mọi chi nhánh, như `HL_NHAN_TIN`). Vai đã nạp trong `p` — 0 câu. */
-const trongHe = (p: Principal, he: He | null) => !!he && he.ids.has(p.userId) && p.grants.some((g) => g.branchId === null || g.branchId === he.cn || g.roleKey === VAI_BPXL);
+/** N220: `p` thuộc hệ việc và còn vai ở chi nhánh của việc chính (hoặc BPXL); N287: người được chọn tay (`qua`) — còn vai ở đâu cũng được. Vai đã nạp trong `p` — 0 câu. */
+const trongHe = (p: Principal, he: He | null) => !!he && ((he.qua.has(p.userId) && p.grants.length > 0)
+  || (he.ids.has(p.userId) && p.grants.some((g) => g.branchId === null || g.branchId === he.cn || g.roleKey === VAI_BPXL)));
 
 /** Cổng bình luận: đọc được việc, hoặc (N220) thuộc hệ việc. Ngoài cả hai: 403 / 404 như đường đọc việc đó. */
 export function congBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): Cong {
@@ -75,7 +76,7 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     const m = p ? mucXemViec(p, id) : 'du';
     if (!m) throw forbidden('Công việc này không được giao cho bạn.');
     /* PR-35b (N152 · N267): người chỉ thấy bước trong Tuyến đọc + trả lời bình luận, nhưng chỉ đọc → "@" theo luật người chỉ-bình-luận (không tạo Theo dõi). */
-    return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), cn: null } } : {}),
+    return { tieuDe: '', studentId: null, ...(m === 'tuyen' ? { chiBl: heCua('van_hanh', id) ?? { ids: new Set<number>(), qua: new Set<number>(), cn: null } } : {}),
       cn: () => (db().prepare('SELECT branch_id FROM tasks WHERE id = ?').get(id) as { branch_id: number | null } | undefined)?.branch_id ?? null,
       them: () => {
         const t = db().prepare('SELECT created_by FROM tasks WHERE id = ?').get(id) as { created_by: number | null } | undefined;
@@ -203,15 +204,6 @@ function binhLuanDuoc(loai: LoaiBinhLuan, id: number, he?: He | null): (uid: num
   return (uid) => trongHe(loadPrincipal(uid), he === undefined ? (he = heCua(loai, id)) : he) || xemDuoc(uid, loai, id);
 }
 
-/**
- * Câu lọc tài khoản ĐANG HOẠT ĐỘNG ở chi nhánh của việc (cùng luật người theo dõi), `u` = biểu thức id. Tham số: ?1 = chi nhánh, ?2 = id việc (chỉ `nhan_tin`);
- * `tiep` = số của tham số kế tiếp nơi gọi dùng.
- */
-function locHoatDong(loai: LoaiTheoDoi, u: string, v: Cong, id: number): { sql: string; args: unknown[]; tiep: number } {
-  const nt = loai === 'nhan_tin';
-  return { sql: HD_VIEC(loai, u, '?1', nt ? '?2' : undefined), args: nt ? [v.cn!(), id] : [v.cn!()], tiep: nt ? 3 : 2 };
-}
-
 type KiemNhac = { ids: number[]; chuaXem: number[] };
 /** NGOÀI tx, trước khi ghi: người được nhắc hợp lệ? → ai chưa xem được việc (sẽ vào Theo dõi). Một câu kiểm + mỗi người một lần kiểm quyền đọc (≤ 20). */
 function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemNhac {
@@ -224,19 +216,16 @@ function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemN
     return { ids, chuaXem: [] };
   }
   const json = JSON.stringify(ids);
-  let rows: { u: number }[];
-  if (coTheoDoi(loai)) {
-    const l = locHoatDong(loai, 'j.value', v, id);
-    rows = db().prepare(`SELECT CAST(j.value AS INTEGER) AS u FROM json_each(?${l.tiep}) j WHERE ${l.sql}`).all(...l.args, json) as { u: number }[];
-  } else rows = db().prepare(`SELECT id AS u FROM users WHERE id IN (${DS_JSON}) AND status = 'active' AND deleted_at IS NULL`).all(json) as { u: number }[];
+  const rows = db().prepare(coTheoDoi(loai) ? `SELECT CAST(j.value AS INTEGER) AS u FROM json_each(?) j WHERE ${CON_LAM('j.value')}`
+    : `SELECT id AS u FROM users WHERE id IN (${DS_JSON}) AND status = 'active' AND deleted_at IS NULL`).all(json) as { u: number }[];
   const ok = new Set(rows.map((r) => r.u));
   const ngoai = ids.filter((u) => !ok.has(u));
-  if (ngoai.length) throw loi(400, '{ten} không có tài khoản đang hoạt động ở chi nhánh của việc — bỏ nhắc người này rồi gửi lại.', { ten: tenCua(ngoai).map((n) => n.ten ?? '?').join(', ') });
+  if (ngoai.length) throw loi(400, '{ten} không còn tài khoản đang hoạt động — bỏ nhắc người này rồi gửi lại.', { ten: tenCua(ngoai).map((n) => n.ten ?? '?').join(', ') });
   /* Case / SOS không có Theo dõi kiểu khung: người trong hệ việc bình luận được thì nhắc được. */
   const xem = coTheoDoi(loai) ? (u: number) => xemDuoc(u, loai, id) : binhLuanDuoc(loai, id);
   const chuaXem = ids.filter((u) => !xem(u));
-  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: vai nhận việc ở chi nhánh). */
-  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem, v.cn!(), loai === 'nhan_tin');
+  /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: N287 — mọi tài khoản còn làm việc). */
+  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem);
   if (chuaXem.length && !coTheoDoi(loai)) {
     throw loi(400, loai === 'case' ? '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.' : loai === 'sos' ? '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.'
       : '{ten} chưa xem được việc này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });
@@ -267,15 +256,17 @@ const duongBl = (loai: LoaiBinhLuan, id: number, v: Cong, blId: number): string 
   : loai === 'case' ? (v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${blId}` : null) : `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}`;
 
 /**
- * Danh sách "@" — tải MỘT lần khi gõ "@" lần đầu (web lọc). Việc có Theo dõi: MỘT câu (tài khoản hoạt động ở chi nhánh của việc, trừ mình).
+ * Danh sách "@" — tải MỘT lần khi gõ "@" lần đầu (web lọc). Việc có Theo dõi: MỘT câu (N287: mọi tài khoản còn làm việc, người liên quan đứng trước, trừ mình).
  * Case / SOS: người liên quan (phụ trách · người giữ việc · theo dõi · người đã bình luận) mà XEM ĐƯỢC việc — không lộ người ngoài.
  */
 export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNhac[] {
   const v = congBinhLuan(p, loai, id);
   if (coTheoDoi(loai) && !v.chiBl) {
-    const l = locHoatDong(loai, 'u.id', v, id);
-    return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?${l.tiep} AND ${l.sql}
-        ORDER BY u.full_name, u.id`).all(...l.args, p.userId) as NguoiNhac[];
+    return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?1 AND ${CON_LAM('u.id')}
+        ORDER BY u.id NOT IN (SELECT value FROM json_each(?2) UNION SELECT user_id FROM viec_theo_doi WHERE loai = ?3 AND ref_id = ?4
+          UNION SELECT nguoi_id FROM viec_binh_luan WHERE loai = ?3 AND ref_id = ?4 UNION SELECT consultant_user_id FROM students WHERE id = ?5 AND consultant_user_id IS NOT NULL
+          UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
+            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(v.pt ?? v.them()), loai, id, v.studentId) as NguoiNhac[];
   }
   const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
   /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */

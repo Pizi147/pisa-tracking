@@ -251,7 +251,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     const kp2 = lenhSvc.khoiPhucLenh(P.mbManager, ids.slice(0, 2));
     const lyDoLoi = Object.fromEntries(kp2.failed.map((f: any) => [f.id, f.message]));
     /* RKC-4a: quyết định do hệ thống huỷ khôi phục được (dữ liệu còn hợp lệ); em đã có quyết định khác vẫn chặn (D). */
-    assert(kp2.ok.includes(ids[0]) && lyDoLoi[ids[1]] === 'Học viên đã có quyết định chuyển lớp khác.', JSON.stringify(kp2));
+    assert(kp2.ok.includes(ids[0]) && /^.+ đã ra quyết định khác cho /.test(lyDoLoi[ids[1]]), JSON.stringify(kp2));
     conn.prepare(`UPDATE lenh_chuyen_lop SET huy_luc = ? WHERE id = ?`).run(new Date(Date.now() - 25 * 3600_000).toISOString(), ids[2]);
     assert(lenhSvc.khoiPhucLenh(P.mbManager, [ids[2]]).ok.length === 1, 'RKC-4a: quá 24 giờ vẫn khôi phục được');
   }));

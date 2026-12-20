@@ -131,5 +131,9 @@ export const EN_P7_SV_LO_TRINH = {
   'Không còn học lớp này — dòng này không lưu.': 'No longer in this class — this row is not saved.',
   'Không hoàn tác được: {ten} đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.': 'Cannot undo: {ten} has changed since this action — edit it directly on that screen.',
   'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.': 'Cannot undo: something changed since this action — edit it directly on that screen.',
+  'Thao tác này đã được hoàn tác.': 'This action has already been undone.',
+  'Không hoàn tác được: {hv} đã sang lớp mới.': 'Cannot undo: {hv} has already moved to the new class.',
+  'Không hoàn tác được: {ten} đã huỷ quyết định của {hv} sau đó.': 'Cannot undo: {ten} has since cancelled the decision for {hv}.',
+  'Không hoàn tác được: {ten} đã sửa quyết định của {hv} sau đó.': 'Cannot undo: {ten} has since edited the decision for {hv}.',
   'Đã hoàn tác {n} HV': 'Undid {n} students',
 };

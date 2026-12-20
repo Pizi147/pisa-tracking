@@ -5,7 +5,7 @@
  * `chotYeuCau` (idempotent — `WHERE trang_thai = 'cho'`, lần hai trả 0, không ném, không báo lần hai). Luật riêng của từng loại
  * nằm ở `loaiYeuCau.ts` (giao kèo). Thẻ "chết" đóng bằng QUÉT KHI ĐỌC (Q2), không có tiến trình nền.
  */
-import { DS_JSON, db, theoLo, tx } from '../db.ts';
+import { DS_JSON, chayHenNgay, db, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
@@ -177,7 +177,7 @@ export function chotYeuCau(
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
           /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
           /* N273 c22: yêu cầu về Case / PA → tin mở thẳng Case / PA; đề nghị hạn của việc → mở thẳng panel việc (không về Yêu cầu của tôi). Xin xoá: Case đã vào Thùng rác → như cũ. */
-          duong: String(r.dt_loai).startsWith('viec:') ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true)
+          duong: String(r.dt_loai).startsWith('viec:') ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true, r.nguoi_xin)
             : r.hoc_vien_id != null && r.case_id != null ? duongHoSoHocVien(r.hoc_vien_id, { caseId: r.case_id, ...(r.pa_id != null && { paId: r.pa_id }) })
             : r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
             ? duongHoSoHocVien(r.hoc_vien_id, r.loai === 'bo_phoi_hop' ? { tab: 'y-thuc', sub: 'phoi-hop' } : undefined) : null,
@@ -574,7 +574,9 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   const g = new GhiDao(conn);
   g.sua('yeu_cau_duyet', 'id = ?', yc.id);
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
-  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), lam)();
+  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { lam(); chayHenNgay(); })();   // PR-84: sổ nghĩa vụ ghi lúc COMMIT cũng phải nằm trong bản chụp (như `chuyenNgayCoHoanTac`)
+  g.xoaThat('viec_theo_doi');   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại
+  for (const bang of ['viec_theo_doi', 'meeting_phan']) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */

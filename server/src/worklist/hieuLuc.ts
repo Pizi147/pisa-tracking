@@ -7,6 +7,10 @@ import { db } from '../db.ts';
 /** Câu SQL: tài khoản `uid` đang hoạt động + có vai đang hiệu lực ở chi nhánh `cn` (hoặc vai toàn hệ thống). */
 export const HOAT_DONG_O = (uid: string, cn: string) => `EXISTS (SELECT 1 FROM users u_ JOIN user_roles ur_ ON ur_.user_id = u_.id WHERE u_.id = ${uid}
   AND u_.status = 'active' AND u_.deleted_at IS NULL AND ur_.status = 'active' AND (ur_.branch_id IS NULL OR ur_.branch_id = ${cn}))`;
+/** N287 (chủ SP 20/12): câu SQL — tài khoản `uid` còn làm việc ở trường (hoạt động, chưa xoá, còn ít nhất một vai), KHÔNG xét chi nhánh. Cho người được chọn TAY
+    (phụ trách, người giao, theo dõi thêm tay); người MẶC ĐỊNH theo luật vẫn `HOAT_DONG_O`. (`ur_` = bí danh vai trong `HOAT_DONG_O`: so với chính nó → vai nào cũng đạt.) */
+export const CON_LAM = (uid: string) => HOAT_DONG_O(uid, 'ur_.branch_id');
+export const conLam = (uid: number) => (db().prepare(`SELECT ${CON_LAM('?')} AS ok`).get(uid) as any).ok === 1;
 /** Câu SQL: chi nhánh HIỆN TẠI của em `sid` (lớp đang học, không có → hồ sơ) — như `CHI_NHANH_EM`, theo biểu thức id em. */
 export const CN_EM = (sid: string) => `COALESCE((SELECT c_.branch_id FROM enrollments e_ JOIN classes c_ ON c_.id = e_.class_id WHERE e_.student_id = ${sid} AND e_.status = 'active'
   ORDER BY e_.id DESC LIMIT 1), (SELECT s_.branch_id FROM students s_ WHERE s_.id = ${sid}))`;
@@ -21,5 +25,5 @@ export const KHUNG_SQL = (t: string) => `(${t}.tuyen_loai IS NOT NULL AND ${t}.t
 export const TU_GIAO_SQL = (t: string) => `(${t}.assignee_user_id IS NOT NULL AND ${t}.created_by IS ${t}.assignee_user_id AND ${t}.parent_task_id IS NULL AND ${t}.cha_loai IS NULL AND ${t}.tuyen_loai IS NULL)`;
 export const laTuGiao = (t: { created_by?: number | null; assignee_user_id?: number | null; parent_task_id?: number | null; cha_loai?: string | null; tuyen_loai?: string | null }) =>
   !!t.created_by && t.created_by === t.assignee_user_id && !t.parent_task_id && !t.cha_loai && !t.tuyen_loai;
-/** (2) Người được giao `uid` của việc của em `studentId` còn hiệu lực (còn hoạt động + còn vai ở chi nhánh hiện tại của em) — quyền ghi theo việc. */
+/** Người `uid` còn hoạt động + còn vai ở chi nhánh hiện tại của em — quyền KHÔNG đến từ việc được giao (người trả vi phạm, người lập nháp, người nhận theo luật). Người được giao / người giao: `conLam` (N287). */
 export const conHieuLuc = (uid: number, studentId: number) => (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_EM('?'))} AS ok`).get(uid, studentId, studentId) as any).ok === 1;

@@ -55,7 +55,9 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const bp = useGiaoViec('bao_ph', data?.baoPhId);
   const bc = data?.boiCanh;
   /* Mockup G8a: em · lớp · chip SOS của lượt (đầu panel). */
-  const dau = dauTuViec(it, bc?.sos ? <ChipSos muc={bc.sos} tinh /> : null);   // R4 P4: + hạn / "quá hạn n ngày"
+  /* N287: mở từ chuông / link — dòng không mang HV, lớp → lấy từ tuyến của lượt (cùng request). */
+  const em = data?.tuyen?.em;
+  const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, bc?.sos ? <ChipSos muc={bc.sos} tinh /> : null);   // R4 P4: + hạn / "quá hạn n ngày"
   /* TUYEN-2 (mockup v27 T6a / T6b): panel là PHẦN CỦA NGƯỜI MỞ (dòng Xếp lịch họp → phần Xếp lịch; Kết quả meeting → phần Kết quả) — phần kia, GVCN xác nhận,
      Trao đổi với PH nằm trong khối Tuyến (một khối thay ba khối riêng). */
   const cuaToi = it.group === 'meeting_ket_qua' ? 'ket_qua' : 'xep_lich';

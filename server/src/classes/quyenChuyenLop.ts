@@ -1,5 +1,6 @@
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
-import { boVaiCx, can, laAdminCua, laTvvChiNhanh, type Principal } from '../permissions.ts';
+import { DS_JSON, db } from '../db.ts';
+import { COT_PRINCIPAL, boVaiCx, can, laAdminCua, laTvvChiNhanh, principalTuDong, type Principal } from '../permissions.ts';
 
 /**
  * QUYỀN CỦA LỆNH CHUYỂN LỚP + BÀN GIAO (PR-CT) — một nơi, không rải `can()` khắp nơi. Không quyền mới: ra lệnh = `class.edit` ở LỚP NGUỒN
@@ -15,6 +16,10 @@ export const coTheRaLenh = (p: Principal, lopNguonId: number): boolean => can(p,
  * N286 (chủ SP 19/12): + TVV được gán chi nhánh lớp nguồn — mọi HV của lớp, cùng giới hạn như Admin.
  */
 export const duocChuyenLop = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(p, lopNguonId) || laAdminCua(p, { classId: lopNguonId }) || laTvvChiNhanh(p, { classId: lopNguonId });
+/** PR-84: trong `ids`, ai CÒN chuyển lớp được ở lớp này (tài khoản còn hoạt động, còn vai, còn chi nhánh) — một câu cho cả lô, trước khi gửi tin có tên HV. */
+export const conChuyenLop = (ids: readonly number[], lopNguonId: number): number[] => (ids.length
+  ? db().prepare(`SELECT ${COT_PRINCIPAL} FROM users u WHERE u.id IN (${DS_JSON}) AND u.status = 'active' AND u.deleted_at IS NULL`).all(JSON.stringify(ids)) as any[] : [])
+  .filter((r) => duocChuyenLop(principalTuDong(r), lopNguonId)).map((r) => r.u_id as number);
 /** N63 ①: chốt lộ trình Cuối khoá / Xét lại (Lộ trình tiếp theo, nháp, Chốt cả lớp, quyết Xét lại) — người ra lệnh trừ vai CX (CX chỉ xem). */
 export const coTheChotLoTrinh = (p: Principal, lopNguonId: number): boolean => coTheRaLenh(boVaiCx(p), lopNguonId);
 /**

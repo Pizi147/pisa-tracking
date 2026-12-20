@@ -4,7 +4,6 @@ import type { Dich } from '../en.ts';
 export const EN_N226 = {
   'Bạn chưa có vai trò ở chi nhánh nào.': 'You have no role at any branch yet.',
   'Bạn không có vai ở chi nhánh của công việc.': 'You have no role at this task\'s branch.',
-  'Bạn và người nhận không cùng chi nhánh nào — chọn người khác.': 'You and the assignee share no branch — pick someone else.',
   'Chỉ người giao, Head, Quản trị hoặc CX của chi nhánh dừng lặp được.': 'Only the assigner, or the branch Head, Admin or CX can stop the repeat.',
   'Chỉ người giao, người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.': 'Only the assigner, this task\'s owner, Head, Admin or CX can split subtasks.',
   'Bạn không có quyền giao việc từ báo cáo đơn vị này.': 'You cannot assign tasks from this unit report.',

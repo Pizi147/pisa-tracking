@@ -77,6 +77,7 @@ export const EN_TUTOR2_TRANG = {
   'Bấm <b>Xuất Excel</b>: mỗi người dạy một dòng, mỗi tháng một cột, theo phạm vi của bạn.': 'Click <b>Export Excel</b>: one row per teacher, one column per month, within your scope.',
   'Người dạy tutor trong phạm vi của bạn — chỉ xem, xuất số buổi.': 'Tutoring teachers in your scope — view only, export sessions.',
   'Người dạy tutor: số buổi, tỉ lệ, nhận xét; danh bạ tutor.': 'Tutoring teachers: sessions, ratios, reviews; tutor list.',
+  'Việc người khác giao cho bạn, việc bạn giao và việc đang theo dõi.': 'Tasks assigned to you, tasks you assigned and tasks you follow.',
   'Bảng Người dạy': 'Teachers table',
   '<b>Chuẩn bị</b> · <b>Tài liệu</b> · <b>Feedback GV</b> = số lần Có / số lần có trả lời; số cam mở các lần ghi Không.': '<b>Preparation</b> · <b>Materials</b> · <b>Teacher feedback</b> = Yes count / answered count; orange numbers open the No entries.',
   'Nhận xét và kết luận: Head tutor, Quản trị.': 'Reviews and conclusions: Head tutor, Admin.',

@@ -262,7 +262,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     for (const hm of ['phoi-hop', 'tinh-hinh']) assert(d.tabCuaViec({ group: 'mgmt', key: 'mgmt:1', hangMuc: hm }) === 'y-thuc', `${hm} → Ý thức & phối hợp (CV-M1)`);
   }));
 
-  await checkAsync('VH1b-9 (PTA 7, 9) · người giao sửa mô tả, mất vai thì 403; việc đã đóng 400; thiếu moTa 400; mô tả "12" không thành tên người; phoi_hop / tinh_hinh / meeting / tra_lai', () => thu(async () => {
+  await checkAsync('VH1b-9 (PTA 7, 9) · người giao sửa mô tả (N287: chuyển chi nhánh vẫn sửa được), hết mọi vai thì 403; việc đã đóng 400; thiếu moTa 400; mô tả "12" không thành tên người; phoi_hop / tinh_hinh / meeting / tra_lai', () => thu(async () => {
     const sid = moiEm(); const id = baoPh(sid);
     gv.doiPhuTrach(tvv, 'bao_ph', id, { userId: tvv2.userId, phuTrachCu: null });
     assert(ghiMoTa(tvv, 'bao_ph', id, '12').moTa.noiDung === '12', 'người giao (không còn là người phụ trách) sửa được');
@@ -270,7 +270,9 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(ls.length === 1 && ls[0].moiTen === null, `mô tả "12" không thành tên người: ${JSON.stringify(ls)}`);
     assert(await ma(() => gv.suaMoTa(tvv, 'bao_ph', id, { moTaCu: '12' })) === 400, 'thiếu moTa → 400');
     accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['CP'] }]);
-    assert(await ma(() => gv.suaMoTa(loadPrincipal(tvv.userId), 'bao_ph', id, { moTa: 'x', moTaCu: '12' })) === 403, 'người giao mất vai → 403');
+    assert(await ma(() => gv.suaMoTa(loadPrincipal(tvv.userId), 'bao_ph', id, { moTa: '12', moTaCu: '12' })) === 200, 'N287: người giao chuyển chi nhánh → vẫn sửa được');
+    conn.prepare("UPDATE user_roles SET status = 'ended' WHERE user_id = ?").run(tvv.userId);
+    assert(await ma(() => gv.suaMoTa(loadPrincipal(tvv.userId), 'bao_ph', id, { moTa: 'x', moTaCu: '12' })) === 403, 'người giao hết mọi vai → 403');
     accounts.setRoles(P.admin, tvv.userId, [{ role: 'consultant', branches: ['MB'] }]);
     /* Việc đã đóng. */
     const sid2 = moiEm(); const id2 = baoPh(sid2);

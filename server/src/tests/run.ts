@@ -9530,6 +9530,9 @@ await runPrTinhHinhTests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 // GV-1 (N58, chủ SP 20/11): giao việc liên phòng ban — phụ trách · theo dõi · hạn · Meeting ba phần · /my-work
 const { runPrGiaoViecTests } = bocTep('prGiaoViec', await import('./prGiaoViec.tests.ts'));
 await runPrGiaoViecTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// N287 (chủ SP 20/12): giao việc, theo dõi bất kì ai · việc đã giao
+const { runPrN287Tests } = bocTep('prN287', await import('./prN287.tests.ts'));
+await runPrN287Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrSuaHanVaiTests } = bocTep('prSuaHanVai', await import('./prSuaHanVai.tests.ts'));
 await runPrSuaHanVaiTests({ check, assert, P } as any);
 // TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)
@@ -10088,6 +10091,8 @@ const { runPrAdminChuyenLopTests } = bocTep('prAdminChuyenLop', await import('./
 await runPrAdminChuyenLopTests({ check, checkAsync, assert, conn, P } as any);
 const { runPrN286Tests } = bocTep('prN286', await import('./prN286.tests.ts'));
 await runPrN286Tests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
+const { runPrN291Tests } = bocTep('prN291', await import('./prN291.tests.ts'));
+await runPrN291Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);

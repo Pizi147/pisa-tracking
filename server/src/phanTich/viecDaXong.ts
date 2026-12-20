@@ -34,7 +34,7 @@ import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
-import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
+import { CON_LAM, HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import type { LoaiKhung } from '../worklist/khungViec.ts';
 
@@ -377,10 +377,12 @@ export function chotTruocDoiNguoi(o: { cns?: readonly (number | null | undefined
 
 /**
  * XM-2 N142: `uid` là người phụ trách LÚC XONG của việc `khoa` — mở panel + mở lại (nút Hoàn thành) dù đã đổi người. Gọi khi việc ĐANG xong (mở lại xoá dòng —
- * `boNguoiLucXong`). Rà PTA 2: chỉ khi tài khoản còn hoạt động + còn vai ở chi nhánh của việc (`HOAT_DONG_O`, như ghi đè N154).
+ * `boNguoiLucXong`). Rà PTA 2: tài khoản còn hoạt động + còn vai ở chi nhánh của việc. N287: người từng được CHỌN TAY cho việc này (`viec_giao_lan`) không xét chi nhánh.
  */
-export const laNguoiLucXong = (uid: number, khoa: string): boolean =>
-  !!db().prepare(`SELECT 1 FROM viec_xong_nguoi x WHERE x.khoa = ? AND x.nguoi = ? AND ${HOAT_DONG_O('x.nguoi', 'x.cn')}`).get(khoa, uid);
+export const laNguoiLucXong = (uid: number, khoa: string, loai: string): boolean =>
+  !!db().prepare(`SELECT 1 FROM viec_xong_nguoi x WHERE x.khoa = ?1 AND x.nguoi = ?2 AND (${HOAT_DONG_O('x.nguoi', 'x.cn')} OR (${CON_LAM('x.nguoi')}
+      AND EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = ?3 AND l.ref_id = ?4 AND l.truong = 'phu_trach' AND l.moi = ?5)))`)
+    .get(khoa, uid, loai, Number(khoa.slice(khoa.indexOf(':') + 1)), String(uid));
 
 /** Cửa sổ HẠN đọc khi chốt người lúc xong (`chotTruocDoiNguoi`): hạn cách hôm nay ≤ 60 ngày. Danh sách việc đã xong (`viecXongCua`) không dùng — lọc theo ngày xong (N175). */
 export const VUA_XONG_HAN_NGAY = 60;

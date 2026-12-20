@@ -165,16 +165,20 @@ export async function runPrLpb1Tests(t: any) {
     assert((await goi(ckG, 'PATCH', `/cycles/${cyT}`, { targetScore: 6, lyDo: 'bổ sung' })).status === 403, 'HV lớp thường: người được giao đặt được Target');
     const bpxl = taoNguoi('scheduler'), bpxlTvv = taoNguoi('scheduler', 'consultant');
     const r = await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidKhac}/phu-trach`, { userId: bpxl, phuTrachCu: null });
-    assert(r.status === 400 && /BPXL/.test(r.json?.error ?? ''), `giao việc TVV cho BPXL: ${r.status} ${r.json?.error}`);
-    const ok2 = await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidKhac}/phu-trach`, { userId: bpxlTvv, phuTrachCu: null });
+    assert(r.status === 200, `N287: giao việc TVV cho BPXL được: ${r.status} ${r.json?.error}`);
+    const ok2 = await goi(ckT, 'POST', `/giao-viec/bo_sung_ho_so/${sidKhac}/phu-trach`, { userId: bpxlTvv, phuTrachCu: bpxl });
     assert(ok2.status === 200, `người có cả BPXL + TVV nhận được: ${ok2.status} ${ok2.json?.error}`);
-    const loc = tn.timNguoi(P.admin, { moiVai: true, chiNhanh: MB, quyen: 'khong_bpxl', q: 'Nguoi thu LPB1' });
-    assert(!loc.some((x: any) => x.id === bpxl) && loc.some((x: any) => x.id === bpxlTvv), `ô chọn người: ${JSON.stringify(loc.map((x: any) => x.id))} (${bpxl} / ${bpxlTvv})`);
-    /* Mất vai TVV (chỉ còn BPXL) → việc về TVV mặc định. */
+    const loc = tn.timNguoi(P.admin, { moiVai: true, chiNhanh: MB, q: 'Nguoi thu LPB1' });
+    assert(loc.some((x: any) => x.id === bpxl) && loc.some((x: any) => x.id === bpxlTvv), `ô chọn người: ${JSON.stringify(loc.map((x: any) => x.id))} (${bpxl} / ${bpxlTvv})`);
+    /* N287: mất vai TVV (còn BPXL) → vẫn giữ việc được giao; hết mọi vai → việc về TVV mặc định. */
     conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'consultant')`).run(bpxlTvv);
     gv.donGiaoHetHieuLuc({ userId: bpxlTvv }, null);
     xoaNho();
-    assert(!get('SELECT phu_trach_id FROM viec_bo_sung_ho_so WHERE id = ?', sidKhac).phu_trach_id, 'người chỉ còn BPXL vẫn giữ việc TVV');
+    assert(get('SELECT phu_trach_id FROM viec_bo_sung_ho_so WHERE id = ?', sidKhac).phu_trach_id === bpxlTvv, 'N287: còn vai BPXL mà mất việc được giao');
+    conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE user_id = ?`).run(bpxlTvv);
+    gv.donGiaoHetHieuLuc({ userId: bpxlTvv }, null);
+    xoaNho();
+    assert(!get('SELECT phu_trach_id FROM viec_bo_sung_ho_so WHERE id = ?', sidKhac).phu_trach_id, 'hết mọi vai vẫn giữ việc TVV');
   }));
 
   await checkAsync('LPB1-4 · HTTP Bàn giao chuyển lớp: GVCN lớp nguồn giao việc (lớp) cho GV khác → GV đó xác nhận được (200), người ngoài 403; Bàn giao môn (lớp × môn) → id khung, người được giao ghi đúng môn đó, môn khác 403', () => thuHttp(async ({ vao, goi }) => {
@@ -292,6 +296,12 @@ export async function runPrLpb1Tests(t: any) {
     assert(!coViec(pT, `thi_that:${cy}`) && coViec(pG, `thi_that:${cy}`)?.mine, 'việc chưa rời TVV / chưa vào GV');
     assert((await goi(ckH, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true })).status === 403, 'người ngoài nhập được KQ thi thật');
     assert((await goi(ckG, 'PUT', `/cycles/${cyB}/outcome`, { khongThi: true })).status === 403, 'được giao lộ trình A nhập được KQ lộ trình B');
+    /* N287: người được giao mở được panel Thi thật (hai đường đọc của panel); người ngoài và lộ trình khác thì không. */
+    for (const u of [`/cycles/${cy}`, `/cycles/${cy}/buoc-tiep?quyen=1`]) {
+      assert((await goi(ckG, 'GET', u)).status === 200, `người được giao Thi thật đọc ${u}`);
+      assert((await goi(ckH, 'GET', u)).status === 403, `người ngoài đọc được ${u}`);
+    }
+    assert((await goi(ckG, 'GET', `/cycles/${cyB}`)).status === 403, 'được giao lộ trình A đọc được lộ trình B');
     const kq = await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true });
     assert(kq.status === 200, `người được giao nhập KQ thi thật: ${kq.status} ${kq.json?.error}`);
     assert((await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true, ghiChu: 'sửa lại' })).status === 200, 'người đã nhập KQ không sửa lại được ngay sau lưu (P1-A)');
@@ -351,27 +361,6 @@ export async function runPrLpb1Tests(t: any) {
     gv.dongKhungHetViec(); xoaNho();
     assert((await goi(ckH, 'PATCH', `/students/${sid}`, { dob: '2011-03-05' })).status === 403, 'sau lượt quét vẫn sửa được hồ sơ');
   }));
-
-  check('LPB1-6 · Chốt lộ trình / Xếp lịch MT: người nhận hợp lệ theo quyền (khungNhanDuoc) — CX / GV / TVV không chốt được; Head / Quản trị được; Xếp lịch MT: GV không', () => {
-    const lop = get(`SELECT id FROM classes WHERE branch_id = ? AND status = 'active' ORDER BY id LIMIT 1`, MB).id as number;
-    const cx = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`)?.id;
-    const [g] = nguoiVai('teacher', 1);
-    for (const l of ['chot_lo_trinh']) {   // N108: bỏ Xét lại lộ trình
-      assert(gv.khungNhanDuoc(l, lop, P.mbManager.userId) && gv.khungNhanDuoc(l, lop, P.admin.userId), `${l}: Head / Quản trị không nhận được`);
-      assert(!gv.khungNhanDuoc(l, lop, g) && !gv.khungNhanDuoc(l, lop, TVV), `${l}: GV / TVV nhận được`);
-      if (cx) assert(!gv.khungNhanDuoc(l, lop, cx), `${l}: CX nhận được (N63 ①)`);
-    }
-    assert(gv.khungNhanDuoc('xep_lich_mt', lop, P.mbManager.userId) && !gv.khungNhanDuoc('xep_lich_mt', lop, g), 'Xếp lịch MT: Head không / GV có');
-    assert(gv.khungNhanDuoc('bo_sung_ho_so', lop, g, MB), 'việc TVV: ai có tài khoản ở chi nhánh cũng nhận được (N58)');
-    /* Chi nhánh ngoài phạm vi người gọi → [] (cả khi lọc theo quyền). */
-    for (const quyen of ['chot', 'xep_lich', 'khong_bpxl'] as const) assert(!tn.timNguoi(P.cpManager, { moiVai: true, chiNhanh: MB, quyen }).length, `${quyen}: Head CP thấy người MB`);
-    /* Ô chọn người (`/ref/nguoi?nhom=giao_viec&quyen=…`) chỉ liệt kê người hợp lệ — cùng luật máy chủ kiểm khi lưu. */
-    for (const [quyen, loai] of [['chot', 'chot_lo_trinh'], ['xep_lich', 'xep_lich_mt']] as const) {
-      const ds = tn.timNguoi(P.admin, { moiVai: true, chiNhanh: MB, quyen });
-      assert(ds.length > 0 && ds.every((r: any) => gv.khungNhanDuoc(loai, lop, r.id)), `${quyen}: ${ds.filter((r: any) => !gv.khungNhanDuoc(loai, lop, r.id)).map((r: any) => r.role).join(', ')}`);
-      assert(tn.timNguoi(P.admin, { moiVai: true, chiNhanh: MB }).some((r: any) => !gv.khungNhanDuoc(loai, lop, r.id)), `tiền đề ${quyen}: danh sách không lọc có người không hợp lệ`);
-    }
-  });
 
   check('LPB1-7 · Lưu trữ: khung việc TVV của HV → bo, Hoàn tác trả mo; xoá HV: dòng khung + người theo dõi đi theo', () => thu(() => {
     const lop = lopMoi('FT', true);

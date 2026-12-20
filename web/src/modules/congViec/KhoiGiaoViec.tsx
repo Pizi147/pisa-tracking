@@ -430,7 +430,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       )}
       {hoiMo && ht?.xong && (
         <HopMoLai ten={tenHv && !g.tieuDe.includes(tenHv) ? `${g.tieuDe} · ${tenHv}` : g.tieuDe} han={g.han}
-          bao={[...g.phuTrach, ...g.theoDoi].filter((n) => n.id !== toi).map((n) => n.ten ?? '').filter(Boolean)} nut={nutHt} dang={dangHt}
+          bao={g.phuTrach.filter((n) => n.id !== toi).map((n) => n.ten ?? '').filter(Boolean)} nut={nutHt} dang={dangHt}
           onMo={() => { setHoiMo(false); void doiHoanThanh(false); }} onDong={() => { setHoiMo(false); nutHt.current?.focus(); }} />
       )}
       {hopHan && (
@@ -637,13 +637,10 @@ function DaiVuaGiao({ chu, het, onHet, onHoanTac }: { chu: string; het: number; 
 }
 
 /**
- * Nguồn ô chọn người (N45, mockup G3a): "Liên quan" (người theo luật · đang phụ trách · người giao · người theo dõi — đã có trong khối) trước, rồi người có vai
- * ở chi nhánh của việc (`/ref/nguoi`, có LIMIT). Không request khi chỉ mở hộp ngoài lần tìm đầu (ô `ChonNguoi` trễ 250 ms).
+ * Nguồn ô chọn người (N45, mockup G3a): "Liên quan" (người theo luật · đang phụ trách · người giao · người theo dõi — đã có trong khối) trước, rồi người
+ * cùng chi nhánh của việc, rồi cả trường (N287, `/ref/nguoi`, có LIMIT). Không request khi chỉ mở hộp ngoài lần tìm đầu (ô `ChonNguoi` trễ 250 ms).
  */
-/** LPB-1 (rà PTA #2280): ô ĐỔI NGƯỜI chỉ liệt kê người nhận được — cùng luật máy chủ (`khungNhanDuoc`): Chốt / Xét lại → quyền chốt; Xếp lịch MT → xếp lịch; việc TVV / Bàn giao → không BPXL. */
-const QUYEN_NHAN: Record<string, string> = { nhan_tin: 'nhan_tin', chot_lo_trinh: 'chot', xep_lich_mt: 'xep_lich', buoc_tiep: 'khong_bpxl', thi_that: 'khong_bpxl',
-  bo_sung_ho_so: 'khong_bpxl', ban_giao: 'khong_bpxl', ban_giao_mon: 'khong_bpxl', ban_giao_gv: 'khong_bpxl' };
-function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: ReadonlySet<number> = new Set(), quyen: string | null = null): (q: string) => Promise<NguoiTrongDs[]> {
+function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: ReadonlySet<number> = new Set()): (q: string) => Promise<NguoiTrongDs[]> {
   const lq = new Map<number, NguoiTrongDs>();
   const them = (n: Nguoi | null, phu: string) => { if (n?.ten && !lq.has(n.id) && !bo.has(n.id)) lq.set(n.id, { id: n.id, ten: n.ten, phu, nhom: t('Liên quan') }); };
   for (const x of g) {
@@ -656,10 +653,9 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
   return async (q) => {
     const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
     if (cn) qs.set('chiNhanh', String(cn));
-    if (quyen) qs.set('quyen', quyen);
+    if (g.some((x) => ['cham', 'bc_ph', 'case'].includes(x.loai as string))) qs.set('gan', '1');   // PR-83 mới mở cho người ngoài chi nhánh
     const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[]>(`/ref/nguoi?${qs}`);
-    /* N164 ③: Ghi kết quả họp chỉ giao GĐCN / CX — người "Liên quan" ngoài hai vai đó không hiện (máy chủ chặn). */
-    const dau = locNguoiChon([...lq.values()].filter((x) => quyen !== 'kq_hop' || ds.some((r) => r.id === x.id)), q);
+    const dau = locNguoiChon([...lq.values()], q);
     /* Lỗi cẩm nang 03/12: vai toàn hệ thống ghi "Toàn hệ thống" (không gắn mã chi nhánh của việc). */
     return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
       nhom: r.toanHt ? t('Toàn hệ thống') : (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
@@ -674,7 +670,7 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
  */
 /**
  * N275 (chủ SP 18/12): hộp hỏi trước khi Mở lại việc đã xong / đã dừng — có đầu có đuôi: việc nào · hệ quả (về Đang làm, hạn sau khi mở — hạn đã qua thì
- * máy dời hôm nay + 3 như `hanKhiBoXong`, ai được báo) · hai nút ghi đúng hành động. Không hỏi trống không. Nhỏ ngay dưới nút vừa bấm (K4) — không nút (⋯) thì mép phải khối.
+ * máy dời hôm nay + 3 như `hanKhiBoXong`, người phụ trách được báo — N273 c3: người theo dõi chỉ nhận tin Xong / Dừng) · hai nút ghi đúng hành động. Không hỏi trống không. Nhỏ ngay dưới nút vừa bấm (K4) — không nút (⋯) thì mép phải khối.
  */
 export function HopMoLai({ ten, han, bao, nut, dang, onMo, onDong }: {
   ten: string; han: string | null; bao: readonly string[]; nut?: RefObject<HTMLElement | null>; dang?: boolean; onMo: () => void; onDong: () => void;
@@ -858,7 +854,7 @@ function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; tha
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<Loi | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn, new Set(), g.meeting?.phan === 'ket_qua' ? 'kq_hop' : QUYEN_NHAN[g.loai] ?? null), toiThieu: 0 }));
+  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn), toiThieu: 0 }));
   const lechMacDinh = g.duocGiao;
   const tenMd = g.macDinh.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
   const gui = async (userId: number | null, ten: string) => {
@@ -1014,7 +1010,7 @@ function HopThemTheoDoi({ ds, da, onDong, onThem }: { ds: KhoiGv[]; da: Readonly
   const [loi, setLoi] = useState<string | null>(null);
   const tenCn = useTenCn();
   const [tim] = useState(() => {
-    const goc = nguonNguoi(ds, tenCn, new Set(), ds.length && ds.every((g) => (g.loai as string) === 'nhan_tin') ? 'nhan_tin' : null);   // RA-2711 (N77): BPXL mọi chi nhánh
+    const goc = nguonNguoi(ds, tenCn);
     return { toiThieu: 0, goi: async (q: string) => (await goc(q)).map((r) => (da.has(r.id) ? { ...r, tat: t('đang theo dõi') } : r)) };
   });
   const them = async () => {

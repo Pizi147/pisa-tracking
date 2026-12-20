@@ -291,14 +291,16 @@ export async function runPrTuTests(t: any) {
         const viec = await goi(GV.userId, '/my-work');
         assert(viec.status === 200 && (await viec.text()) === viecTruoc, 'GV + Head tutor: /my-work khác GV');
       } finally { conn.prepare('DELETE FROM user_roles WHERE id = ?').run(urId); }
-      /* Chỉ Head tutor: menu chỉ Tutor (S4-LUAT b · N56 ⑦ — không Tổng quan), không Công việc / HV & Lớp / Test / Phân tích.
+      /* Chỉ Head tutor: menu Tutor · Công việc (S4-LUAT b · N56 ⑦ — không Tổng quan; N287: việc được giao), không HV & Lớp / Test / Phân tích.
          GV chưa có lớp thì KHÁC: vẫn có Công việc + HV & Lớp (PR-13, K9-01 — vẫn được giao việc). */
       const ht = loadPrincipal(htId);
       const nHt = navOf(ht);
       const gvChuaLop = navOf({ ...loadPrincipal(GV.userId), assignments: [], kyNang: [], xemTam: [], boTro: [] });
       const khu = (x: any) => dh.khuVucHienThi(x).map((k: any) => k.key).join();
-      assert(khu(nHt) === 'tutor' && !nHt.overview && khu(gvChuaLop) === 'cong-viec,hoc-vien' && !nHt.work && !nHt.students && !nHt.test && !nHt.analysis, `Head tutor: ${khu(nHt)} · GV chưa lớp: ${khu(gvChuaLop)}`);
-      for (const url of ['/my-work', '/cham/lich-test', '/yeu-cau/dem']) {
+      assert(khu(nHt) === 'tutor,cong-viec' && !nHt.overview && khu(gvChuaLop) === 'cong-viec,hoc-vien' && !nHt.students && !nHt.test && !nHt.analysis, `Head tutor: ${khu(nHt)} · GV chưa lớp: ${khu(gvChuaLop)}`);
+      const cuaHt: any = await (await goi(htId, '/my-work')).json();
+      assert(cuaHt.scopeEmpty === false && cuaHt.dong.every((it: any) => it.mine), `Head tutor /my-work: chỉ việc của mình — ${JSON.stringify(cuaHt).slice(0, 200)}`);
+      for (const url of ['/cham/lich-test', '/yeu-cau/dem', '/mgmt-tasks']) {
         const s = (await goi(htId, url)).status;
         assert(s === 403, `Head tutor ${url}: ${s}`);
       }
@@ -322,7 +324,7 @@ export async function runPrTuTests(t: any) {
     const ht = loadPrincipal(get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id);
     const nav = navOf(ht);
     const khu = dh.khuVucHienThi(nav).map((k: any) => k.key).join();
-    assert(khu === 'tutor' && !nav.overview && nav.tutor, `Head tutor: ${khu} · ${JSON.stringify({ o: nav.overview, t: nav.tutor })}`);
+    assert(khu === 'tutor,cong-viec' && !nav.overview && nav.tutor, `Head tutor: ${khu} · ${JSON.stringify({ o: nav.overview, t: nav.tutor })}`);
     for (const p of [ht, P.mbManager, P.admin]) assert(dh.khuVucHienThi(navOf(p)).some((k: any) => k.key === 'tutor'), 'menu thiếu Tutor');
     assert(!dh.khuVucHienThi(navOf(GV)).some((k: any) => k.key === 'tutor') && !navOf(GV).tutor, 'GV không có Tutor');
     const app = readFileSync(join(process.cwd(), 'web/src/App.tsx'), 'utf8');

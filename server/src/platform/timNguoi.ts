@@ -65,11 +65,6 @@ type HangNguoiTho = { id: number; full_name: string; code: string; role: string 
  * riêng `roleAndBranchesOf` cho từng dòng kết quả, tốn một truy vấn mỗi dòng (~15 truy vấn mỗi lần gõ trên Turso).
  */
 /** `vaiTaiCn` (GIAO-VIEC-CN): vai đúng nhóm phải ở ĐÚNG chi nhánh này — cùng luật `laNguoiHopLe(…, branchId)` máy chủ kiểm khi lưu. */
-/**
- * GV-2 (N58): vai NHẬN được việc giao liên phòng ban — MỘT danh sách cho ô chọn (`timNguoiGiaoViec`) và máy chủ (`kiemNguoiNhan` ở `worklist/giaoViec.ts`).
- * Bỏ `tutor` / `head_tutor` (PTA rà quyền #1930 C): không có khu Công việc. Vai toàn hệ thống (chi nhánh trống, vd CX) tính là có ở mọi chi nhánh.
- */
-export const VAI_GIAO_VIEC = ['teacher', 'manager', 'branch_director', 'consultant', 'lead_consultant', 'office_admin', 'cx', 'scheduler', 'system_admin'] as const;   // VAI-0: + GĐCN, Lead TVV
 function nguoiHopLe(nhom: NhomNguoi, ids: readonly number[] | null, branchIds: readonly number[] | null, vaiTaiCn: number | null = null): HangNguoiTho[] {
   const keys = ROLE_KEYS_OF[nhom];
   const keyPlaceholders = keys.map(() => '?').join(',');
@@ -100,14 +95,14 @@ export function timNguoi(
   opts: { q?: string; nhom?: NhomNguoi; studentId?: number | null; cungChiNhanh?: boolean;
     /** GIAO-VIEC-CN (chủ SP 10/11, B' 9): Việc quản lý — chỉ người có vai ở chi nhánh của việc (trong phạm vi người xem). */
     chiNhanh?: number | null;
-    /** GV-2: ô giao việc — mọi vai ở chi nhánh `chiNhanh` (`nhom=giao_viec` ở `/ref/nguoi`). */
+    /** N287: ô giao việc — mọi tài khoản còn làm việc, `chiNhanh` chỉ xếp thứ tự (`nhom=giao_viec` ở `/ref/nguoi`). */
     moiVai?: boolean;
-    /** LPB-1 (N73 ④, N63 ①): việc Head — chỉ người có quyền chốt lộ trình (`chot`: class.edit, trừ CX / Lead TVV) / xếp lịch MT (`xep_lich`: plan.week). */
-    quyen?: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null;
+    /** N287: ô giao việc — chỉ người cùng chi nhánh việc / toàn hệ thống / liên quan. */
+    gan?: boolean;
     /** PR-47 (b): ô giao việc — người có bước trong tuyến lên đầu (trước khi cắt 12 / 20), web ghi nhóm "Trong tuyến". */
     uuTien?: readonly number[] },
 ): HangNguoi[] {
-  if (opts.moiVai) return timNguoiGiaoViec(p, opts.q ?? '', opts.chiNhanh ?? null, opts.quyen ?? null, new Set(opts.uuTien ?? []));
+  if (opts.moiVai) return timNguoiGiaoViec(opts.q ?? '', opts.chiNhanh ?? null, new Set(opts.uuTien ?? []), !!opts.gan);
   const nhom: NhomNguoi = opts.nhom === 'nhan_vien' || opts.nhom === 'gv_speaking' ? opts.nhom : 'giao_vien';
   const term = (opts.q ?? '').trim();
   /* PR-Dọn (Q2): hỏi theo một em → phải xem được em đó, TRƯỚC khi đọc lớp / người dạy của em. */
@@ -160,52 +155,26 @@ export function timNguoi(
     .slice(0, needle ? 12 : 20);
 }
 
-/** Trần dòng đọc của ô giao việc mỗi lần gõ — người ĐANG HOẠT ĐỘNG có vai ở MỘT chi nhánh (đủ cho mọi chi nhánh hiện có; lọc không dấu ở JS rồi lấy 12 / 20). */
-const TRAN_GIAO_VIEC = 300;
+/* ponytail: đọc hết nhân sự rồi lọc tên không dấu ở JS — trường quá 2.000 tài khoản thì thêm cột tên không dấu + LIKE. */
+const TRAN_GIAO_VIEC = 2000;
 /**
- * GV-2 (N58, PTA rà quyền #1930 B): ô "Đổi người phụ trách" / "Thêm người theo dõi" — MỘT câu: người có vai trong `VAI_GIAO_VIEC` ở chi nhánh của việc (hoặc vai
- * toàn hệ thống), đang hoạt động, chưa xoá; vai + chi nhánh gom bằng GROUP BY (không câu con theo dòng), LIMIT ở SQL. Chi nhánh ngoài phạm vi người gọi → [].
- * Chỉ trả mã chi nhánh của VIỆC cho mọi dòng (không lộ chi nhánh khác của người đó; vai toàn hệ thống cùng nhóm). Lọc tên không dấu ở JS trên tập đã giới hạn (không có cột tên không dấu).
- * ponytail: chi nhánh > 300 người có vai thì người cuối danh sách chữ cái không tìm được — thêm cột tên không dấu + LIKE nếu chạm trần.
+ * N287 (chủ SP 20/12): ô giao việc / theo dõi — MỌI tài khoản còn làm việc, một câu. Thứ tự: người liên quan (`uuTien`) → cùng chi nhánh việc / toàn hệ thống → còn lại.
+ * `chiGan`: chỉ hai bậc đầu (Case, Nhập điểm, Báo cáo PH — máy chủ còn chặn người ngoài tới PR-83).
  */
-/**
- * N226 (PR-A): panel việc NHÁP chưa có chi nhánh — người giao có vai ở nhiều chi nhánh (CX, QT…). Người có vai giao việc ở MỌI chi nhánh trong phạm vi
- * người gọi (`cn` null = QT, mọi chi nhánh); lúc giao máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1). MỘT câu, cùng trần + lọc như trên.
- */
-/** PR-47 (b): đưa người trong `ids` lên đầu, giữ thứ tự chữ cái trong mỗi phần. */
-const uuTienTruoc = <T extends { id: number }>(rows: T[], ids: ReadonlySet<number>): T[] =>
-  (ids.size ? [...rows.filter((r) => ids.has(r.id)), ...rows.filter((r) => !ids.has(r.id))] : rows);
-
-function timNguoiMoiCn(q: string, cn: number[] | null, uuTien: ReadonlySet<number> = new Set()): HangNguoi[] {
-  if (cn && !cn.length) return [];
+function timNguoiGiaoViec(q: string, cnViec: number | null, uuTien: ReadonlySet<number>, chiGan: boolean): HangNguoi[] {
   const rows = db().prepare(
-    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, GROUP_CONCAT(DISTINCT b.code) AS ma, MAX(ur.branch_id IS NULL) AS toan
+    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, GROUP_CONCAT(DISTINCT b.code) AS ma, MAX(ur.branch_id IS NULL) AS toan,
+            MAX(ur.branch_id IS NULL OR ur.branch_id = ?1) AS gan, (SELECT code FROM branches WHERE id = ?1) AS cn_ma
        FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id LEFT JOIN branches b ON b.id = ur.branch_id
-      WHERE u.status = 'active' AND u.deleted_at IS NULL AND r.key IN (${VAI_GIAO_VIEC.map(() => '?').join(',')}) AND (? IS NULL OR ur.branch_id IS NULL OR ur.branch_id IN (${DS_JSON}))
-      GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
-  ).all(...VAI_GIAO_VIEC, ...Array(2).fill(cn ? JSON.stringify(cn) : null)) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number }[];
+      WHERE u.status = 'active' AND u.deleted_at IS NULL GROUP BY u.id LIMIT ${TRAN_GIAO_VIEC}`,
+  ).all(cnViec) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number; gan: number | null; cn_ma: string | null }[];
   const needle = normalizeName(q.trim());
-  return uuTienTruoc(rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id), uuTien).slice(0, needle ? 12 : 20)
-    .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma ? r.ma.split(',') : [], ...(!r.ma && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: null }));
-}
-
-function timNguoiGiaoViec(p: Principal, q: string, cnViec: number | null, quyen: 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' | null = null, uuTien: ReadonlySet<number> = new Set()): HangNguoi[] {
-  const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  const bang = bangLop();
-  const cnPhamVi = new Set([...scope.branchIds, ...scope.classIds.map((id) => bang.get(id)?.branchId).filter((b): b is number => b != null)]);
-  if (!cnViec) return quyen ? [] : timNguoiMoiCn(q, scope.all ? null : [...cnPhamVi], uuTien);
-  if (!scope.all && !cnPhamVi.has(cnViec)) return [];
-  const rows = db().prepare(
-    `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, (SELECT b.code FROM branches b WHERE b.id = ?) AS ma, MAX(ur.branch_id = ?) AS o_cn, MAX(ur.branch_id IS NULL) AS toan
-       FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id
-      WHERE u.status = 'active' AND u.deleted_at IS NULL AND r.key IN (${VAI_GIAO_VIEC.map(() => '?').join(',')}) AND (ur.branch_id = ? OR ur.branch_id IS NULL${quyen === 'nhan_tin' ? ` OR r.key = 'scheduler'` : ''})   -- RA-2711 (N77): Nhận thông tin — BPXL mọi chi nhánh
-        ${quyen === 'nhan_tin' ? '' : quyen === 'khong_bpxl' ? `AND r.key != 'scheduler'` : quyen === 'kq_hop' ? `AND r.key IN ('branch_director', 'cx')` : quyen ? `AND r.id IN (SELECT rp.role_id FROM role_permissions rp JOIN permissions pm ON pm.id = rp.permission_id WHERE pm.key = ?)${quyen === 'chot' ? ` AND r.key NOT IN ('cx', 'lead_consultant')` : ''}` : ''}
-      GROUP BY u.id ORDER BY u.full_name, u.id LIMIT ${TRAN_GIAO_VIEC}`,
-  ).all(cnViec, cnViec, ...VAI_GIAO_VIEC, cnViec, ...(quyen && quyen !== 'khong_bpxl' && quyen !== 'nhan_tin' && quyen !== 'kq_hop' ? [quyen === 'chot' ? PERMISSIONS.CLASS_EDIT : PERMISSIONS.PLAN_WEEK] : [])) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; o_cn: number | null; toan: number }[];
-  const needle = normalizeName(q.trim());
-  return uuTienTruoc(rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
-    .sort((a, b) => soTenViet(a.full_name, b.full_name) || a.id - b.id), uuTien).slice(0, needle ? 12 : 20)
-    /* Lỗi cẩm nang 03/12 (#2606 lệch 12): mã chi nhánh của việc chỉ cho người có vai ĐÚNG chi nhánh đó; vai toàn hệ thống → `toanHt` (web ghi "Toàn hệ thống"), không "· MB". */
-    .map((r) => ({ id: r.id, name: r.full_name, role: r.role, branches: r.ma && r.o_cn ? [r.ma] : [], ...(!r.o_cn && r.toan ? { toanHt: true } : {}), cungLop: false, monDay: [], cungCn: true, lopMa: null, cnMa: r.ma }));
+  const bac = (r: { id: number; gan: number | null }) => (uuTien.has(r.id) ? 0 : r.gan ? 1 : 2);
+  return rows.filter((r) => (!chiGan || bac(r) < 2) && (!needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle)))
+    .sort((a, b) => bac(a) - bac(b) || soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
+    .map((r) => {
+      const ma = r.ma ? r.ma.split(',') : [];
+      return { id: r.id, name: r.full_name, role: r.role, branches: r.cn_ma && ma.includes(r.cn_ma) ? [r.cn_ma, ...ma.filter((x) => x !== r.cn_ma)] : ma,
+        ...(!ma.length && r.toan ? { toanHt: true as const } : {}), cungLop: false, monDay: [], cungCn: !!r.gan, lopMa: null, cnMa: r.cn_ma };
+    });
 }

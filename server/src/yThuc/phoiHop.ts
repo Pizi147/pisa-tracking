@@ -22,7 +22,7 @@ import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } fr
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
-import { HOAT_DONG_O, baoTheoDoi, conHieuLuc, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
+import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { giuChinhSos, khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
@@ -52,7 +52,7 @@ const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học 
 /** PR-27 A8: phạm vi TRƯỚC loại / trạng thái — xem được Ý thức của em hoặc làm được việc (người được giao…); ngoài cả hai → 403 như cổng làm, không lộ việc có / loại gì. */
 const kiemPhamVi = (p: Principal, r: Parameters<typeof requireLam>[1]): void => { if (!xemYThucHv(p, r.student_id)) requireLam(p, r); };
 function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trach_id?: number | null; kind?: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }): void {
-  if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) return;   // (2) chỉ khi người được giao còn hiệu lực
+  if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conLam(p.userId)) return;   // (2) chỉ khi người được giao còn hiệu lực
   if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
   requireManageDiscipline(p, r.student_id, ACT_MESSAGE);
 }
@@ -353,7 +353,7 @@ export type PhanMeetingTom = { trangThai: string; ngayGio: string | null; xongLu
 
 /**
  * NHẸ HƠN PR-6: hai phần Meeting của một tập hành động — MỘT câu (meeting_phan + tên). Người phụ trách được giao chỉ hiệu lực khi còn hoạt động + còn vai ở
- * chi nhánh của phần (N58, `HOAT_DONG_O` như `docViec`) — không thì về người theo luật. Người theo luật = `luatMeeting` (bộ nhớ `nguoiGiuVai` của giaoViec.ts,
+ * trường (N287, `CON_LAM` như `docViec`) — không thì về người theo luật. Người theo luật = `luatMeeting` (bộ nhớ `nguoiGiuVai` của giaoViec.ts,
  * một câu mỗi request, dùng chung với `/my-work`): Xếp lịch = BPXL chi nhánh, không có → TVV của em, không có → Head; Kết quả = GĐCN chi nhánh → CX → Head (luật có từ CV-M1; N164 chỉ đổi tên bước thành "GĐCN/CX ghi kết quả họp").
  */
 export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null }> {
@@ -361,7 +361,7 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
   if (!ids.length) return out;
   for (const r of db().prepare(
     `SELECT mp.phoi_hop_id, mp.phan, mp.branch_id, mp.nguoi_luat, mp.trang_thai, mp.ngay_gio, mp.xong_luc, xb.full_name AS xong_ten, tv.full_name AS tvv_ten, s.consultant_user_id AS tvv, ${CN_EM('s.id')} AS cn_em,
-            CASE WHEN mp.phu_trach_id IS NOT NULL AND ${HOAT_DONG_O('mp.phu_trach_id', 'mp.branch_id')} THEN pt.full_name END AS pt_ten
+            CASE WHEN mp.phu_trach_id IS NOT NULL AND ${CON_LAM('mp.phu_trach_id')} THEN pt.full_name END AS pt_ten
        FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id JOIN students s ON s.id = x.student_id
        LEFT JOIN users xb ON xb.id = mp.xong_boi LEFT JOIN users pt ON pt.id = mp.phu_trach_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
       WHERE mp.phoi_hop_id IN (${DS_JSON})`,
@@ -733,7 +733,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     const quanLy = canManageDiscipline(p, a.student_id);
     const xemYt = quanLy || xemYThucHv(p, a.student_id);   // LOI-4: ghi chú GVCN gửi Meeting — ai xem được Ý thức em thì xem (cùng panel Meeting / Tuyến)
     let hl: boolean | null = null;   // một câu khi có việc giao cho người xem
-    const duocGiao = () => (hl ??= conHieuLuc(p.userId, a.student_id));
+    const duocGiao = () => (hl ??= conLam(p.userId));
     out.push({
       attemptId, attemptNo: a.attempt_no, studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,
       classId: a.class_id ?? null, classCode: a.class_code ?? null,
@@ -913,21 +913,22 @@ export function nguoiGiuPhoiHop<U>(dong: readonly DongPhoiHopViec[], today: stri
 export function coordinationOfStudent(p: Principal, studentId: number) {
   const st = db().prepare('SELECT id FROM students WHERE id = ?').get(studentId) as any;
   if (!st) throw notFound('Không tìm thấy học viên');
+  const chiViec = !can(p, PERMISSIONS.STUDENT_VIEW, { studentId });
   let rows = db()
     .prepare('SELECT * FROM sos_coordination_actions WHERE student_id = ? ORDER BY attempt_id, id')
     .all(studentId) as any[];
   /* GV-2 (N58, PTA rà quyền #1930 A): người được giao làm ĐÚNG việc của mình — không `student.view` thì chỉ nhận lượt + hành động giao cho mình, còn mở,
      lượt chưa huỷ (không mức SOS các lượt khác, không việc / ghi chú / nội dung Trao đổi với PH của việc khác). Không việc nào như vậy (hoặc hết hiệu lực) → 403 như cũ. */
-  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId })) {
+  if (chiViec) {
     const huy = new Set((db().prepare(`SELECT id FROM assessment_attempts WHERE student_id = ? AND status = 'cancelled'`).all(studentId) as any[]).map((a) => a.id));
     /* YT-3 rà PTA (2), N83: GVCN lớp em LÚC HẠN giữ việc quá hạn (đã chuyển lớp) — cũng chỉ nhận đúng việc đó (`lucHanCuaToi`, 0 câu khi không việc nào quá hạn). */
     const luc = lucHanCuaToi(p, rows);
-    const giao = conHieuLuc(p.userId, studentId);
-    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && r.status === 'pending' && !huy.has(r.attempt_id)));
+    const giao = conLam(p.userId);
+    rows = rows.filter((r) => luc.has(r.id) || (giao && r.phu_trach_id === p.userId && (r.status === 'pending' || r.status === 'done') && !huy.has(r.attempt_id)));   // N287: làm xong vẫn mở xem được
     if (!rows.length) requireViewStudent(p, studentId);
   }
   const turns = turnsOf(p, rows).sort((a, b) => b.attemptNo - a.attemptNo);
-  return { studentId, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
+  return { studentId, /** Chỉ thấy việc của mình (không xem được HV / lớp) — web ẩn link hồ sơ lớp. */ chiViec, rows: turns, pendingCount: turns.filter((t) => !t.summary.complete).length, canAct: canManageDiscipline(p, studentId) };
 }
 
 // ---------------------------------------------------------------- ghi (P05–P07)
@@ -1301,9 +1302,9 @@ const themNham = (r: { id: number; preset: number }): boolean =>
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
   const r = loadAction(id);
   const xong = r.status === 'done' || laTheoCha(r);   // PR-68: bước khép theo việc chính = đã xong
-  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) kiemPhamVi(p, r);
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
-  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`))) requireLam(p, r);   // XM-2 N142: người lúc xong
+  if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {

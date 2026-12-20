@@ -151,7 +151,8 @@ export async function runPrN119Tests(t: YThucTestKit) {
     const v = mg.createMgmtTask(ql, { title: 'N119 chuyển việc VH', branchId: MB, assigneeUserId: a.userId, due: addDays(TODAY, 5) });
     assert(mg.mgmtTaskDetail(a, v.id).viewer.canDoiNguoi === true, 'người được giao: cờ đổi người');
     assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: null })) === 400, 'chuyển cho "chưa giao" → 400');
-    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: P.cpManager.userId })) === 400, 'người nhận ngoài chi nhánh → 400');
+    const khoa = taiKhoan('cvkhoa', 'consultant'); conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(khoa.userId);
+    assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: khoa.userId })) === 400, 'N287: người nhận bị khoá → 400 (chi nhánh khác thì được, N287-2)');
     assert(await ma(() => mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId, taskType: 'in_period' })) === 403, 'kèm trường quản lý → 403 (N167: tên / mô tả người phụ trách sửa được)');
     const d = mg.editMgmtTask(a, v.id, { assigneeUserId: b.userId });
     assert(mot('SELECT assignee_user_id FROM tasks WHERE id = ?', v.id).assignee_user_id === b.userId, 'người được giao chuyển việc → 200');
