@@ -3,7 +3,6 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
-import { ONgay } from '../../ui/ONgay.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
@@ -50,8 +49,8 @@ export const chiaTich = (viecId: number, tich: readonly number[]) => {
 };
 
 /**
- * N171 (mockup v35 `thanLo`): trạng thái MỘT em — ô Kết quả (rời ô = lưu, không Huỷ; lỗi giữ chữ + Thử lại) · Ngày gọi · Xong / Mở lại (Hoàn tác ngắn).
- * Lưu: `PUT /giao-viec/bao_ph/:id/chu` khối Kết quả (so-và-đổi, 409) · Xong: `POST …/hoan-thanh {xong, ngay}` — cùng đường khối giao việc.
+ * N171 (mockup v35 `thanLo`): trạng thái MỘT em — ô Kết quả (rời ô = lưu, không Huỷ; lỗi giữ chữ + Thử lại) · Xong / Mở lại (Hoàn tác ngắn).
+ * Lưu: `PUT /giao-viec/bao_ph/:id/chu` khối Kết quả (so-và-đổi, 409) · Xong: `POST …/hoan-thanh {xong}` (ngày báo = hôm nay) — cùng đường khối giao việc.
  */
 export function useEmBaoPh(viecId: number, studentId: number | null | undefined, ten: string, em: EmLo | undefined, onDoi: (doiTrangThai: boolean, xong?: boolean, ngay?: string | null) => void,
   /** N223: em nhiều nội dung — id đã tích (gồm cả `viecId` nếu tích) · tổng số nội dung. null = một nội dung. */ nd: { tich: readonly number[]; tong: number } | null = null) {
@@ -60,13 +59,13 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
   const [chu, setChu] = useState(em?.ketQua ?? em?.ketQuaCu ?? '');
   const [luu, setLuu] = useState<string | null>(em?.ketQua ?? null);
   const [tt, setTt] = useState<{ k: 'dang' } | { k: 'da' } | { k: 'loi'; chu: string } | null>(null);
-  const [ngay, setNgay] = useState(homNay ?? '');
   const [xong, setXong] = useState(em?.trangThai === 'xong');
   const [ngayBao, setNgayBao] = useState<string | null>(em?.ngayBao ?? null);
   const [dangXong, setDangXong] = useState(false);
   const [loiXong, setLoiXong] = useState<string | null>(null);
   const dangLuu = useRef<Promise<boolean> | null>(null);
   const daGui = useRef<readonly number[]>([]);
+  const ngayCu = useRef<string | null>(null);   // ngày báo trước khi Mở lại — Hoàn tác trả đúng ngày đó (N294 ②)
   const tich = nd?.tich ?? [];
   const doi = chu.trim() !== (luu ?? '').trim();
   useBaoDangSua(doi);
@@ -76,7 +75,6 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     setLuu(em.ketQua ?? null); setXong(em.trangThai === 'xong'); setNgayBao(em.ngayBao ?? null);
     setChu((c) => (c.trim() !== (luu ?? '').trim() ? c : em.ketQua ?? em.ketQuaCu ?? ''));
   }, [em]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (homNay && !ngay) setNgay(homNay); }, [homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const ghi = (): Promise<boolean> => {
     if (!doi) return Promise.resolve(true);
@@ -103,12 +101,13 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     setDangXong(true);
     try {
       const c = chiaTich(viecId, ds);
+      const nb = bat ? (!choHoanTac && ngayCu.current) || homNay || null : null;
       const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${c.id}/hoan-thanh`,
-        { ...(bat ? { xong: true, ngay: ngay || homNay } : { xong: false, ...(!choHoanTac && { nhanh: true }) }), ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });   // PR-10: Hoàn tác trên toast
+        { xong: bat, ...(!choHoanTac && { nhanh: true, ...(nb && { ngay: nb }) }), ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });   // PR-10: Hoàn tác trên toast
       if (ds.length) for (const k of KHOA_BAO_PH) invalidate(k);
       /* N223 ⑤: người khác vừa bấm / bấm đôi — máy chủ không làm lại; báo rồi đọc lại, không báo "đã lưu". */
       if (r?.daCo) { toast.push('ok', bat ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); onDoi(true); return; }
-      const nb = bat ? ngay || homNay || null : null;
+      ngayCu.current = ngayBao;
       daGui.current = bat ? ds : [];
       const caViec = !ds.length || ds.includes(viecId);   // bỏ tích nội dung đầu: việc vẫn mở với nội dung còn lại
       if (caViec) { setXong(bat); setNgayBao(nb); }
@@ -128,7 +127,7 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
    * (`PUT …/chu` so-và-đổi · `POST …/hoan-thanh`, nội dung đang tích như N223). KHÔNG toast / làm mới từng HV — panel nhóm làm một lần. Trả `{ loi }` khi HV này chưa xong.
    * `chungCu`: chữ chung cũ (lần vừa Hoàn tác / mọi HV cùng có) — chữ của HV trùng nó không phải riêng → ghi Kết quả chung MỚI đè lên.
    */
-  const xongChung = async (chung: string, ngayGoi: string, chungCu = ''): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
+  const xongChung = async (chung: string, chungCu = ''): Promise<{ id: number; cung: number[]; daCo: boolean } | { loi: string }> => {
     if (xong) return { loi: t('Việc đã xong từ trước — đã tải lại') };
     if (nd && !tich.length) return { loi: t('Tích nội dung đã báo') };
     const laChungCu = !!chungCu && chu.trim() === chungCu;
@@ -144,15 +143,14 @@ export function useEmBaoPh(viecId: number, studentId: number | null | undefined,
     } catch (e: any) { return { loi: e?.status === 409 ? t('Người khác vừa sửa — mở HV để xem') : e?.message ?? t('Không lưu được') }; }
     try {
       const c = chiaTich(viecId, tich);
-      const nb = ngayGoi || homNay || null;
-      const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong: true, ngay: nb, ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });
+      const r = await api.post<{ daCo?: true }>(`/giao-viec/bao_ph/${c.id}/hoan-thanh`, { xong: true, ...(c.khac.length && { cung: c.khac }), ...(c.ketQuaTu && { ketQuaTu: c.ketQuaTu }) });
       daGui.current = tich;
-      if (!tich.length || tich.includes(viecId)) { setXong(true); setNgayBao(nb); }
+      if (!tich.length || tich.includes(viecId)) { setXong(true); setNgayBao(homNay ?? null); }
       setTt(null);
       return { id: c.id, cung: c.khac, daCo: !!r?.daCo };   // daCo: người khác vừa xong — không đưa vào Hoàn tác của nhóm
     } catch (e: any) { return { loi: e?.message ?? t('Không lưu được') }; }
   };
-  return { tich, phan, nhieu: !!nd, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, ngay, setNgay, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung, homNay: homNay ?? '' };
+  return { tich, phan, nhieu: !!nd, chu, setChu: (v: string) => { setChu(v); if (tt?.k !== 'dang') setTt(null); }, doi, tt, ghi, xong, ngayBao, dangXong, loiXong, chan, datXong, xongChung };
 }
 export type EmBaoPh = ReturnType<typeof useEmBaoPh>;
 
@@ -164,16 +162,15 @@ export const chiXemAi = (g: { phuTrach: { ten: string | null }[] } | null | unde
 export const DauXong = () => <svg aria-hidden viewBox="0 0 16 16" className="lo-xong"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
 
 /** ⑫ (chủ SP 08/12): dấu ○ / nháp / ✓ là NÚT — ○ = Xong · đã báo PH, ✓ = Mở lại (cùng điều kiện + Hoàn tác). Không quyền → dấu tĩnh. `onChan` = bị chặn (mở ô Kết quả). */
-export function DauEmBaoPh({ e, ten, coThe, bo, nhan, onChan }: { e: EmBaoPh; ten: string; coThe: boolean; bo?: boolean; /** Việc lẻ (ô Trạng thái): chữ cạnh dấu. */ nhan?: boolean; onChan?: () => void }) {
+export function DauEmBaoPh({ e, ten, coThe, bo, onChan }: { e: EmBaoPh; ten: string; coThe: boolean; bo?: boolean; onChan?: () => void }) {
   const dau = bo ? <span aria-hidden className="lo-bo-dau">–</span> : e.xong ? <DauXong /> : e.chu.trim() ? <i aria-hidden className="cv-dau-nhap" /> : <i aria-hidden className="lo-trong" />;
   const nhanTinh = bo ? t('Đã bỏ việc') : e.xong ? t('Đã báo PH') : e.chu.trim() ? t('Có nháp') : t('Chưa báo');
-  /* N280 ④ (chủ SP 19/12, XM-3): chữ theo ô Hoàn thành chung (N247: nhãn luôn "Hoàn thành", trạng thái ở dấu + aria-pressed). */
-  if (!coThe || bo) return nhan ? <span className="lo-tien">{dau}<b>{bo ? nhanTinh : t('Hoàn thành')}</b></span> : <span className="lo-dau" role="img" aria-label={nhanTinh}>{dau}</span>;
+  if (!coThe || bo) return <span className="lo-dau" role="img" aria-label={nhanTinh}>{dau}</span>;
   return (
-    <button type="button" className={nhan ? 'nut-ht lo-ht' : 'lo-dau nut'} aria-pressed={nhan ? e.xong : undefined} aria-disabled={e.dangXong || undefined}
+    <button type="button" className="lo-dau nut" aria-disabled={e.dangXong || undefined}
       aria-label={e.xong ? t('Mở lại · {ten}', { ten }) : e.chan ? `${t('Hoàn thành · {ten}', { ten })} — ${e.chan}` : t('Hoàn thành · {ten}', { ten })}
       title={e.xong ? t('Bấm để mở lại') : e.chan ?? t('Bấm khi xong việc')}
-      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}{nhan && (e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành'))}</button>
+      onClick={(ev) => { ev.stopPropagation(); if (e.xong) void e.datXong(false); else if (e.chan) onChan?.(); else void e.datXong(true); }}>{dau}</button>
   );
 }
 
@@ -184,14 +181,14 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 }
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả'), phai }: { moTa: MoTaBaoPh; ten: string; nhan?: string; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
+export function MoTaEmBaoPh({ moTa, ten, phai, tran }: { moTa: MoTaBaoPh; ten: string; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   const dai = moTa.dong.some((d) => d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
   return (
     <div className="vb lo-mota">
-      <div className="vb-dau"><span className="lo-mota-nhan">{nhan}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>
+      {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
-        <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>
+        {!tran && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
         <ul className="lo-mt-ds">
           {moTa.dong.map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
@@ -210,13 +207,10 @@ export function MoTaEmBaoPh({ moTa, ten, nhan = t('Mô tả'), phai }: { moTa: M
 }
 
 /**
- * N171 (mockup v35 `thanLo`): THÂN một em — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · Ngày gọi · chân (Tuyến › · Bỏ việc… · Xong / Mở lại).
- * Lô và việc lẻ dùng chung (`le`: không link Tuyến — panel lẻ tự có Tuyến + Nhật ký). Không quyền → ô là chữ, không nút.
+ * N171 (mockup v35 `thanLo`): THÂN một em của lô — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · chân (Tuyến › · Bỏ việc… · Xong / Mở lại). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, onDaBo, noiDung, nhanMoTa, baoThieu }: {
-  e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; le?: boolean; goiY: string;
-  /** PR-75: việc lẻ — lý do chặn chỉ hiện sau khi bấm Hoàn thành (chữ đỏ), không nhắc lúc vừa mở. */ baoThieu?: boolean;
-  /** PR-68 (N100): có khối Mô tả việc chính ở trên → "Mô tả việc con". */ nhanMoTa?: string;
+export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaBo, noiDung }: {
+  e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; goiY: string;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
 }) {
@@ -225,7 +219,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
   const toast = useToast();
   const sua = em.coThe && !e.xong && em.trangThai !== 'bo';
   /* N280 ① (chủ SP 19/12): lô — "Tuyến ›" ở đầu thẻ nội dung (thẻ đầu / khối Mô tả), không ở hàng cuối; em không có thẻ nào thì giữ ở hàng cuối. */
-  const lkTuyen = !le && onLe ? <button type="button" className="link" onClick={onLe}>{t('Tuyến ›')}</button> : null;
+  const lkTuyen = onLe ? <button type="button" className="link" onClick={onLe}>{t('Tuyến ›')}</button> : null;
   const tuyenCuoi = !noiDung && !em.moTa ? lkTuyen : null;
   const dn = em.deNghi && !e.nhieu ? em.deNghi : null;   // N237 ④: một nội dung nguồn SOS — Đề nghị bỏ (nhiều nội dung: máy chủ chặn cả lô, báo lý do)
   const nhanTt = e.tt?.k === 'dang' ? <span role="status" className="vb-tt">{t('Đang lưu…')}</span>
@@ -233,8 +227,8 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
       : e.doi && sua ? <span className="vb-tt nhap">{t('Nháp')}</span>
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
-    <div className={`lo-than ${le ? 'le' : ''}`}>
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} nhan={nhanMoTa} phai={lkTuyen} />)}
+    <div className="lo-than">
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} phai={lkTuyen} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (
@@ -247,8 +241,6 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
             <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void e.ghi()}>{t('Thử lại')}</button>
           </span>
         )}
-        {sua && <div className="lo-ngay"><span className="text-[13px] text-dim">{t('Ngày gọi')}</span>
-          <div className="w-[170px]"><ONgay kieu="ngay" value={e.ngay} onChange={e.setNgay} toiDa={e.homNay} ariaLabel={t('Ngày gọi · {ten}', { ten })} /></div></div>}
       </div>
       {bo && (() => {
         if (dn) return <BoViec id={viecId} deNghi={dn} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
@@ -261,8 +253,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
       })()}
       {e.loiXong && <p role="alert" className="m-0 text-[13px] font-semibold text-late">⚠ {e.loiXong}</p>}
       {/* PR-20b (N243) → N280 ①: MỘT lối vào tuyến của dòng em trong lô — đầu thẻ nội dung (`lkTuyen`); hàng cuối chỉ khi em không có thẻ. */}
-      {/* N280 ④ (XM-3): việc lẻ xong / mở lại CHỈ ở ô Hoàn thành đầu panel — hàng cuối còn Bỏ việc + lý do chặn; lô giữ nút của từng HV. */}
-      {((em.coThe && (le ? em.trangThai !== 'bo' && !e.xong : true)) || tuyenCuoi) && (
+      {(em.coThe || tuyenCuoi) && (
         <div className="lo-chan">
           {tuyenCuoi}
           {!em.coThe || em.trangThai === 'bo' ? null : e.xong
@@ -270,10 +261,10 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, le, goiY, oRef, onLe, o
             : <>
               {dn && em.choDeNghi ? <TheChoBoBaoPh phoiHopId={dn} dn={em.choDeNghi} />
                 : <button type="button" className="link lo-bo" disabled={e.nhieu && !e.tich.length} title={e.nhieu && !e.tich.length ? t('Tích nội dung cần bỏ') : undefined} onClick={() => setBo(true)}>{dn ? t('Đề nghị bỏ…') : e.phan ? t('Bỏ {n} nội dung…', { n: e.phan }) : t('Bỏ việc…')}</button>}
-              {e.chan && (le ? baoThieu && <span role="alert" className="lo-chan-ly lo-thieu">{e.chan}</span> : <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>)}
-              {!le && <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
+              {e.chan && <span className="lo-chan-ly" id={`${id}-ly`}>{e.chan}</span>}
+              <button type="button" className="btn btn-primary lo-chinh min-h-[44px] sm:min-h-[36px]" disabled={!!e.chan} aria-describedby={e.chan ? `${id}-ly` : undefined}
                 aria-disabled={e.dangXong || undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={() => void e.datXong(true)}>
-                <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>}
+                <DauXong />{e.phan ? t('Hoàn thành · {n} nội dung', { n: e.phan }) : t('Hoàn thành')}</button>
             </>}
         </div>
       )}

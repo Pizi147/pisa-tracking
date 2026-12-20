@@ -4,9 +4,10 @@ import { BocThanPanel, NutTiep } from '../../ui/KhungPanel.tsx';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { KhuonThan } from './KhuonThan.tsx';
 import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type LoaiKhung } from './KhoiGiaoViec.tsx';
-import { MucViecCon, TuyenCuaViec, TuyenViec } from './MucViecCon.tsx';
+import { MucViecCon, TuyenCuaViec, TuyenViec, laBuocCua } from './MucViecCon.tsx';
 import { KhoiCasePa } from './KhoiCasePa.tsx';
-import type { Tuyen } from '../yThuc/kieu.ts';
+import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
+import { guiCoNoiDung } from '../yThuc/KhoiTuyen.tsx';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
@@ -101,17 +102,21 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
  * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
  * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
  */
-export function ThanViec({ gv, tuyen, propTuyen, mon, chaLoai, nhatKy, onDoi, ...o }: {
-  gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; propTuyen?: Omit<Parameters<typeof TuyenViec>[0], 'g' | 'tuyen' | 'anCha' | 'anCase'>;
-  mon?: string | null; chaLoai?: string; /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
+export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, onDoi, ...o }: {
+  gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
+  mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
+  /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
 } & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
   const g = gv.g;
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
-  const cases = tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
+  const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
+  /* Mở sẵn nội dung bước trước cần đọc: chữ GV gửi · lịch họp BPXL xếp (N293 ③) — trừ bước của chính việc này (đã có ô Kết quả). */
+  const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
+  const moSan = (b: BuocTuyen) => (guiCoNoiDung(b) || b.khoa.endsWith(':xep_lich')) && !laToi(b);
   return <KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
-    tuyen={tuyen ? <TuyenViec {...propTuyen} g={g} tuyen={tuyen} anCha anCase /> : <TuyenCuaViec g={g} mon={mon} />}
+    tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase moSan={moSan} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={<BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} />}
     nhatKy={<NhatKyViec g={g} them={nhatKy} />} />;
@@ -133,7 +138,7 @@ function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
 }
 
 /** Một dòng Nhật ký của việc (lịch sử giao · lần báo PH…). */
-export type DongNk = { luc: string; nguoi: string | null; tieu: ReactNode; phu?: ReactNode };
+export type DongNk = { luc: string; nguoi: string | null; tieu: ReactNode; phu?: (string | null | undefined)[] };
 export function NhatKyViec({ g, them }: { g: KhoiGv; them?: DongNk[] }) {
   const hn = useHn();
   const ds: DongNk[] = [...(them ?? []), ...dongLichSuGiao(g, hn)].sort((a, b) => b.luc.localeCompare(a.luc));

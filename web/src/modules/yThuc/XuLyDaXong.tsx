@@ -6,17 +6,15 @@ import { ErrorState } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
-import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { bacDu, bacNgan, duongHoSoHocVien, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { duongYThucHv, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham } from './DongViPham.tsx';
 import { mauMon } from './BangLan.tsx';
-import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
+import { KhuonThan } from '../congViec/KhuonThan.tsx';
+import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
-import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
-import { lucVn } from '../congViec/gioVn.ts';
 import { XemXuLyPanel } from './XemXuLyPanel.tsx';
 
 /**
@@ -27,11 +25,12 @@ import { XemXuLyPanel } from './XemXuLyPanel.tsx';
  * "Không xử lý" (không có lần): vi phạm của đợt (`vpIds` từ dòng việc) + lý do; không có tuyến máy chủ.
  * N251 (chủ SP 16/12): việc đã xong vẫn đổi được quyết định trong quyền — lần xử lý: "Thu hồi…" (mở panel lần, cùng hộp Thu hồi của `XemXuLyPanel`).
  */
-export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, onDone }: {
+/* N278 ④: bước "Xử lý vi phạm" (việc `xu_ly_xong` của lần) là CHÍNH panel này — "Việc này", không link mở lại chính nó. */
+const laBuocXuLy = (b: BuocTuyen) => b.khoa === 'xu_ly';
+export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, onDone, onTiep }: {
   studentId: number; lan: number | null; vpIds: readonly number[]; lop: string | null;
-  dau?: Parameters<typeof KhungPanel>[0]['dau']; onClose: () => void; onDone?: () => void;
+  dau?: Parameters<typeof KhungPanel>[0]['dau']; onClose: () => void; onDone?: () => void; onTiep?: (() => void) | null;
 }) {
-  const { homNay } = useNgayNghiepVu();
   const [moLan, setMoLan] = useState(false);
   const { data: m, error: loiM, reload: taiM } = useApi<XuLyView>(lan ? `/y-thuc/xu-ly/${lan}` : null, [lan]);
   const { data: d, error: loiD, reload: taiD } = useApi<YThucHocVien>(lan ? null : duongYThucHv(studentId), [lan, studentId]);
@@ -87,16 +86,11 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
     </section>
   ) : null;
   return (
-    <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau}>
-      <div className="flex flex-col gap-4 pt-4">
-        {g ? <KhoiGiaoViec g={g} dat={gv.dat} reload={gv.reload} onDaDoi={onDone} tenHv={ten} moTaMacDinh={m?.note ?? null} sauMoTa={khoiVp} /> : <>{moTa}{khoiVp}</>}
-        {/* N278 ④: bước "Xử lý vi phạm" (việc `xu_ly_xong` của lần) là CHÍNH panel này — "Việc này", không link mở lại chính nó. */}
-        <TuyenViec g={con && { ...con.g, loai: 'xu_ly' }} tuyen={m?.tuyen ?? null} dang={(b) => b.khoa === 'xu_ly'} />
-        {con && <MucViecCon g={con.g} onDoi={con.taiLai} coTuyen={!!m?.tuyen} />}
-        {g && <BinhLuanViec loai="xu_ly" id={g.id} />}
-        {g && (() => { const ls = dongLichSuGiao(g, homNay ?? ''); return (
-          <LichSuGap menu muc so={ls.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}><DsLichSu dong={ls.reverse().map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} /></LichSuGap>
-        ); })()}
+    <KhungPanel hd="xu-ly-vi-pham" rong="rong" tieuDe={tieuDe} hocVien={ten} onDong={onClose} dau={dau} chan={chanViec({ onDong: onClose, onTiep })}>
+      <div className="pt-4">
+        {g ? <ThanViec gv={{ ...gv, g }} tuyen={m?.tuyen} dang={laBuocXuLy} onDaDoi={onDone} tenHv={ten} rieng={khoiVp} />
+          : <KhuonThan moTa={moTa} rieng={khoiVp} tuyen={<TuyenViec g={con && { ...con.g, loai: 'xu_ly' }} tuyen={m?.tuyen ?? null} dang={laBuocXuLy} />}
+            viecCon={con && <MucViecCon g={con.g} onDoi={con.taiLai} coTuyen={!!m?.tuyen} />} />}
       </div>
     </KhungPanel>
   );

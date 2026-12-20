@@ -31,7 +31,7 @@ import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
-import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
+import { banChupBaoPh, deNghiBoCua, moTaBaoPhLo, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
@@ -506,6 +506,7 @@ export type ViecBaoPhView = {
   id: number; measureId: number | null; studentId: number; ten: string; nhan: string; tieuDe: string; /** N126 ⑰: trao đổi về gì (`veGiBaoPh`). */ ve: string;
   /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp GẦN NHẤT của lượt (Meeting CX/GĐCN). CV-M2: bỏ "Báo lại PH" — mở lại bằng nút trạng thái. */
   lichHop: LichHop | null;
+  /** PR-C (N293): kết quả Test — bảng điểm + nhận xét GV (trước ở GET `/y-thuc/bao-ph-lo`, panel lẻ nay không gọi đường đó). */ bangDiem: MoTaBaoPh | null;
   /** PHOI-HOP-V2: việc sau Meeting CX/GĐCN (id hành động phối hợp); null = Trao đổi với PH về ý thức. */
   phoiHopId: number | null;
   /** TUYEN-2: việc TVV báo PH sinh thẳng từ nguồn (Trao đổi gia đình · kết quả Progress / Final — `laViecTvvBaoPh`), KHÔNG phải Trao đổi với PH sau Meeting — panel không vẽ hai phần Meeting. */
@@ -734,6 +735,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
     khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && laLyDoNguoiDung(v.bo_ly_do) && daoDuocHoacCu(id),
     boiCanh: boiCanhCua(p, v, vp),
+    bangDiem: v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) && v.ph_kind !== 'talk_family' ? moTaBaoPhLo(p, [v.phoi_hop_id]).get(v.phoi_hop_id) ?? null : null,
     thuHoiCho: the ? { lyDo: the.ly_do ?? null } : null,
     boPhaiDeNghi: v.trang_thai === 'mo' && ghi && phaiDeNghiBo(p, v),
     deNghiBo: v.trang_thai === 'mo' && v.ph_kind === 'talk_family' ? deNghiBoCua([v.phoi_hop_id]).get(v.phoi_hop_id) ?? null : null,   // +1 câu chỉ nguồn SOS

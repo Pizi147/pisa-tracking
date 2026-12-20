@@ -17,10 +17,10 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { buocNgan, mucHan } from '@shared/domain/index.ts';
 import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
-import { DaiChiXem, KhoiGiaoViec, dongLichSuGiao, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
-import { PhanMeeting } from './PanelMeeting.tsx';
+import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
+import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
-import { KhungNguon, MucViecCon, TuyenViec, type TuyenCha } from './MucViecCon.tsx';
+import { KhungNguon, type TuyenCha } from './MucViecCon.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NganViecVanHanh } from '../worklist/MgmtTasksPage.tsx';
@@ -298,26 +298,15 @@ function PanelMeetingTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
 }
 
 function PanelTheoDoiChung({ d, onDong }: { d: DongTd; onDong: () => void }) {
-  const hn = useHn();
   const { g, error, reload, dat } = useGiaoViec(d.loai as LoaiGiao, d.refId);
   const dau = { ...dauViec({ em: d.studentId != null ? { id: d.studentId, ten: d.studentName ?? '' } : null, lop: d.classCode }), loai: t('Đang theo dõi') };
   const tieuDe = dich(d.studentName ? d.tieuDe.replace(` · ${d.studentName}`, '') : d.tieuDe);
-  const chan = { huy: null, chinh: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onDong}>{t('Đóng')}</button> };
-  const lichSu = dongLichSuGiao(g, hn).sort((a, b) => b.luc.localeCompare(a.luc));
   return (
-    <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chan}>
+    <KhungPanel tieuDe={tieuDe} dau={dau} onDong={onDong} chan={chanViec({ onDong })}>
       <div className="flex flex-col gap-3 pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !g ? <Skeleton rows={4} /> : <>
           <DaiChiXem g={g} onBo={onDong} />
-          {g.meeting && <PhanMeeting g={g} dat={dat} reload={reload} />}
-          <KhoiGiaoViec g={g} dat={dat} reload={reload} />
-          {/* N238 (K6 ⑥): cùng khung lúc làm — Tuyến máy chủ (Tình hình · Xử lý · Đã thực hiện) + việc con thành bước; loại khác: khung việc chính / việc con. */}
-          {g.tuyen && <TuyenViec g={g} tuyen={g.tuyen} />}
-          <MucViecCon g={g} onDoi={reload} coTuyen={!!g.tuyen} />
-          <BinhLuanViec loai={g.loai} id={g.id} />
-          <LichSuGap muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={t('Người giao · Theo dõi · Lịch sử')}>
-            <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
-          </LichSuGap>
+          <ThanViec gv={{ g, reload, dat }} tuyen={g.tuyen} tenHv={d.studentName ?? undefined} />
         </>}
       </div>
     </KhungPanel>

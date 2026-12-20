@@ -56,7 +56,8 @@ export type KhoiGv = {
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
-  moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean; /** Chỉ đọc qua tuyến mà không được đọc nội dung: bỏ hẳn khối Mô tả / Kết quả (K8). */ khongDoc?: true;
+  moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean; /** PR-C: Mô tả thuộc lần xử lý này (gửi lại khi sửa) · lý do ô chỉ đọc. */ lanMoTa?: number; khoaMoTa?: string;
+  /** Chỉ đọc qua tuyến mà không được đọc nội dung: bỏ hẳn khối Mô tả / Kết quả (K8). */ khongDoc?: true;
   /** N174: Mô tả lập sẵn của việc vi phạm (máy chủ `moTaViPham`) — chữ điền sẵn khi chưa có mô tả, như `moTaMacDinh`. */ moTaTuDong?: string | null;
   /** N187: chữ GV ghi trong Mô tả lập sẵn — đoán ngôn ngữ cho nút Dịch. */ chuGv?: string[];
   /** L61: vi phạm của việc Ý thức (việc chính · Thực hiện · Trao đổi với PH · trả lại) + Trả lại từng dòng (máy chủ `viPhamCuaViec`); việc khác / không quyền xem: null. */
@@ -115,7 +116,7 @@ export const thaoTacChung: ThaoTacKhoi = {
   datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
   /* CV-M2b: máy chủ trả phần đổi (trạng thái · Kết quả · còn n việc con · dòng Nhật ký mới) — ghép vào khối đang có. */
   hoanThanh: (g, xong, nhanh) => hoanThanhGv(g, xong, nhanh ? { nhanh } : {}),
-  suaChu: (g, khoi, noiDung, noiDungCu) => api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu }),
+  suaChu: (g, khoi, noiDung, noiDungCu) => api.put<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/chu`, { khoi, noiDung, noiDungCu, ...(khoi === 'mo_ta' && g.lanMoTa ? { lan: g.lanMoTa } : {}) }),
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
 export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true; /** Hoàn tác Mở lại: ngày báo cũ (vắng = hôm nay). */ ngay?: string } = {}): Promise<KhoiGv> {
@@ -499,7 +500,7 @@ function OMoTaChinh({ g, vc, luu, reload }: PropO & { vc: NonNullable<KhoiGv['vi
   const anh = useAnhO({ ownerType: 'gv_sos', ownerId: sos ? vc.id : 0, khoi: 'mo_ta', tenO: t('Mô tả việc chính'), tep: sos ? undefined : [] });
   return (
     <OChu nhan={t('Mô tả việc chính')} chu={vc.moTa} suaDuoc={vc.coTheSua} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta_chinh', vc.tuDong ? '' : vc.moTa)} onTaiLai={reload}
-      anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined}
+      anh={sos ? { o: anh, coTheGo: () => vc.coTheSua } : undefined} dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta_chinh', id: g.id, cot: g.loai } }}
       duoi={<>{vc.khoa && <p className="m-0 text-[13px] text-dim">{vc.khoa}</p>}
         {!sos && !!g.viPham?.length && <ViPhamCuaViec ds={g.viPham} hn={hn} onDoi={reload} />}</>} />
   );
@@ -539,7 +540,8 @@ function OMoTa({ g, nhan, chuTep, luu, reload, onXoa }: PropO & { nhan: string; 
   if (g.khongDoc || !(moTa || themMoTa || macDinh || anh.coAnh)) return null;
   return <OChu nhan={nhan} chu={moTa} macDinh={macDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} moSan={themMoTa && !moTa} anh={{ o: anh, coTheGo: () => !!g.coTheSuaMoTa }}
     placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)}
-    dich={g.loai === 'van_hanh' ? undefined : { nguon: { bang: 'giao_viec_mo_ta', id: g.id, cot: g.loai }, doan: moTa ? undefined : g.chuGv }} />;
+    duoi={g.khoaMoTa && <p className="m-0 text-[13px] text-dim">{g.khoaMoTa}</p>}
+    dich={chuTep !== `gv_${g.loai}` ? undefined : { nguon: { bang: 'giao_viec_mo_ta', id: g.id, cot: g.loai }, doan: moTa ? undefined : g.chuGv }} />;
 }
 
 /** N293: gợi ý trong ô Kết quả theo người làm — chỉ chữ mờ, không lưu. */
