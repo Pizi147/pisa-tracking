@@ -263,12 +263,12 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(v.trangThai === 'xong' && tt(m2) === 'xong' && v.coTheGhi && /đổi lịch/.test(v.lan.at(-1)!.ghiChu ?? '') && v.noiDung.length === 2, `sau sửa: ${v.trangThai} ${v.lan.at(-1)?.ghiChu} ${v.noiDung.length}`);
   }));
 
-  check('Panel Meeting (web): ○ chỉ khi chưa xong · lỗi tải có Thử lại · gửi nội dung đang tích · mở lại xoá "Đã lưu" · Hoàn tác trả nháp', () => {
+  /* PR-C (N293): form riêng của panel TVV đã bỏ — Kết quả, Hoàn thành, Mở lại, nháp do khuôn chung giữ (`kiem-khuon-panel.mjs`); ở đây giữ phần nhiều nội dung. */
+  check('Panel Meeting (web): khuôn chung · lỗi tải có Thử lại · không vẽ thân khi chưa có khối · gửi đúng nội dung đang tích', () => {
     const s = fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8');
     for (const [ten, r] of Object.entries({
-      'ô ○ chỉ khi chưa xong': /oHt=\{sua && !xong \?/, 'việc xong: nút Lưu ở chân': /xong && daGo \? <button[^]{0,220}t\('Lưu'\)/,
-      'lỗi tải khối giao việc': /!gv\.g \? \(gv\.error \? <ErrorState [^>]*onRetry=\{gv\.reload\}/, 'không form khi chưa có khối': /const sua = !!gv\.g &&/,
-      'gửi đúng id': /viecIds: ids,/, 'mở lại xoá daLuu': /trangThai === 'mo'\) setDaLuu\(null\)/, 'trả nháp': /const traNhap = xoaNhap\(\)[^]*traNhap\(\);/,
+      'khuôn chung': /<ThanViec gv=/, 'lỗi tải khối giao việc': /gv\.error \? \{ e: gv\.error, lai: gv\.reload \}/, 'nút Thử lại': /<ErrorState [^>]*onRetry=\{loi\.lai\}/,
+      'không thân khi chưa có khối': /if \(loi \|\| !v \|\| !gv\.g\) return/, 'gửi đúng nội dung tích': /xong \? tich : [^]{0,200}chiaTich\(g0\.id, ds\)/, 'chưa tích thì không Hoàn thành': /thieuHt=\{nhieu && !tich\.length/,
     })) assert(r.test(s), `PanelBaoPhTvv: ${ten}`);
   });
 

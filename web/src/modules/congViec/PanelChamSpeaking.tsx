@@ -60,9 +60,9 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const dau = {
     /* GD-1b (lời 24): không ghi "Việc chung" — cùng dạng đầu panel việc khác ("Việc · {tab}"). */
     loai: t('Việc · Chấm Speaking'),
-    /* CV-4 (mockup v30 b2): tiêu đề "Chấm Speaking · {lớp}", dòng phụ chỉ mã tuần (nhiều tuần = tuần xa nhất + "+"); hạn ở khối đầu, số còn ở chân. */
+    /* CV-4 (mockup v30 b2): dòng phụ = lớp · mã tuần (nhiều tuần = tuần xa nhất + "+"); hạn ở khối đầu, số còn ở chân. */
     /* Hết bài của lớp: "đã chấm n bài" (mockup A3). */
-    dong2: hien ? [...(tuan ? [<TinLop key="w" phan={[tuan]} />] : []), ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
+    dong2: hien ? [<TinLop key="w" phan={[hien.classCode, tuan].filter(Boolean)} />, ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
   };
   const tiep = onHet();
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
@@ -73,7 +73,7 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
       {hien && !hetLop && <span className="tabular-nums text-dim">{soLuu > 0 ? ' · ' : ''}{t('còn {n} HV', { n: conHv })}</span>}</span>
   ) : undefined;
   return (
-    <KhungPanel hd="nhap-diem" tieuDe={hien ? t('Chấm Speaking · {lop}', { lop: hien.classCode }) : t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}
+    <KhungPanel hd="nhap-diem" tieuDe={t('Chấm Speaking')} dau={dau} loai={dau.loai} onDong={onDong}
       /* GD-4b Q10 / Q12: `nguoi` = hàng đợi của GV khác (QL theo dõi, nhập hộ). */
       quyChe={data?.rows.length ? quyCheChamSpeaking(nguoi != null) : null}
       chan={{ trai: demLuu, chinh: chinh ?? undefined }}>
