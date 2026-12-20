@@ -2026,7 +2026,7 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
     const aid = writeAudit({ actorUserId: p.userId, action: sua ? 'meeting_phan.sua' : 'meeting_phan.xong', entityType: 'meeting_phan', entityId: id, entityLabel: v.tieuDe,
       before: sua ? { ngayGio: v.row.ngay_gio, ketQua: v.row.ket_qua } : { trangThai: v.row.trang_thai }, after: { ngayGio, ketQua, nhapHo } });
     /* PTA 30/11 (kiểm kê 2 L4): sửa NGÀY GIỜ họp đã xếp → KHÔNG sinh việc mới; người theo dõi (TVV + GVCN + Head mặc định) nhận tin "Lịch họp đổi {cũ → mới}".
-       Trao đổi với PH đã xong của lượt hiện lần đổi + "Báo lại PH" (`baoPhTvv.ts lichHopCua`). */
+       Panel TVV đọc lịch mới ở khối Tuyến (N296). */
     if (sua && v.row.phan === 'ket_qua') if (v.row.phoi_hop_id) dongBoPhoiHopTheoKetQuaMeeting(v.row.phoi_hop_id, 'sua', { ngay: ngayGio ?? v.row.ngay_gio ?? null, ketQua, boi: p.userId });   // PR-B (rà #2505 (4))
     if (sua && v.row.phan === 'xep_lich' && (v.row.ngay_gio ?? null) !== ngayGio) {
       baoTheoDoi('meeting', id, p.userId, { suKien: 'lich_hop', tieuDe: v.tieuDe, chiTiet: `${chuNgayGio(v.row.ngay_gio)} → ${chuNgayGio(ngayGio)}`, khoa: aid, studentId: v.studentId, rieng: nhanDoiLich(v) });
