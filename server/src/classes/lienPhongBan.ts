@@ -64,8 +64,12 @@ const J = (x: unknown) => JSON.stringify(x);
  */
 type CachDongBo = {
   /** false: nơi gọi tự đồng bộ khung việc chính một lần cho cả lượt (`dongBoKhungChuyenLop` — huỷ nhiều lệnh). */ khung?: boolean;
+  /** Có: gom khoá tin cần gỡ vào đây, nơi gọi gỡ MỘT lần cho cả lượt (`goTinGom`) — nhiều lệnh cùng nằm trong một tin lượt. */ gom?: TinGom;
   /** PR-84: Hoàn tác — việc chính về như trước mà không chuông. */ hoanTac?: boolean;
   /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[] };
+type TinGom = { khoa: string[]; ph: string[] };
+/** TRONG tx: gỡ tin của các lệnh — `khoa` cả tin lẻ lẫn dòng tin lượt, `ph` (Trao đổi với PH) chỉ dòng tin lượt. */
+export function goTinGom(g: TinGom): void { boDongLuot({ khoa: g.ph, chiLuot: true }); boDongLuot({ khoa: g.khoa }); }
 export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | null, o: CachDongBo = {}): void {
   if (!lenhIds.length) return;
   /* Một câu đọc lệnh + cờ "đã có việc" — huỷ / sửa lệnh chưa từng sinh việc (Bảo lưu, Ngay hôm nay) dừng ở câu này. */
@@ -74,12 +78,14 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
     FROM lenh_chuyen_lop l WHERE id IN (${DS_JSON})`).all(J([...new Set(lenhIds)])) as (Lenh & { co_tvv: number; co_nt: number })[];
   const homNay = demoToday();
   const can = (c: 'co_tvv' | 'co_nt') => ls.some((l) => l[c] || trangLenh(l, homNay) === 'sinh');
-  if (can('co_tvv')) dongBoBaoPh(ls, homNay);
+  const gom: TinGom = o.gom ?? { khoa: [], ph: [] };
+  if (can('co_tvv')) dongBoBaoPh(ls, homNay, gom);
   const nt = can('co_nt') ? dongBoNhanTinLenh(ls, boi, homNay) : { moi: [], roi: [] };
   const biet = baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
   /* PR-84: quyết định không còn "không bàn giao" (huỷ, Hoàn tác, bật lại) → gỡ tin đã gửi. N305 ②: thôi sinh việc / rời lớp đến → gỡ tin việc của nó. */
-  boDongLuot({ khoa: [...ls.map((l) => (trangLenh(l, homNay) !== 'tat' ? `cl-khong-bg:${l.id}` : `cl-bg:${l.lop_nguon_id}:${l.id}`)),
-    ...ls.filter((l) => !['sinh', 'tat'].includes(trangLenh(l, homNay))).map((l) => `cl-bg:${l.lop_nguon_id}:${l.id}`), ...nt.roi] });   // N295 ㉕: cả tin lẻ lẫn dòng trong tin lượt
+  gom.khoa.push(...ls.map((l) => (trangLenh(l, homNay) !== 'tat' ? `cl-khong-bg:${l.id}` : `cl-bg:${l.lop_nguon_id}:${l.id}`)),
+    ...ls.filter((l) => !['sinh', 'tat'].includes(trangLenh(l, homNay))).map((l) => `cl-bg:${l.lop_nguon_id}:${l.id}`), ...nt.roi);
+  if (!o.gom) goTinGom(gom);   // N295 ㉕: cả tin lẻ lẫn dòng trong tin lượt
   baoViecMoi(nt.moi, boi, homNay);
   if (o.khung !== false) viecChinhLenh(ls.map((l) => l.id), homNay, o.hoanTac ? null : boi ?? 0, [...(o.daBao ?? []), ...biet]);
   /* N255: lệnh vừa ra / huỷ thay (hoặc trả lại) lệnh cũ cùng HV + lớp nguồn → bước Bàn giao của lệnh cũ đổi → khung của lệnh cũ tính lại (tự xong; Hoàn tác thì trả về). Một câu. */
@@ -230,7 +236,7 @@ export function lenhVuaLuu(lopNguonId: number, sids: readonly number[]): number[
 
 // ---------------------------------------------------------------- TVV · Trao đổi với PH · Chuyển lớp
 
-function dongBoBaoPh(ls: Lenh[], homNay: string): void {
+function dongBoBaoPh(ls: Lenh[], homNay: string, gom: TinGom): void {
   const conn = db();
   const viec = conn.prepare(`SELECT v.id, v.tao_luc, v.lenh_chuyen_id AS lenh, v.trang_thai, v.bo_ly_do, v.lenh_mau, v.phoi_hop_id,
       EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS co_lan FROM viec_bao_ph v WHERE v.lenh_chuyen_id IN (${DS_JSON}) ORDER BY v.id`)
@@ -288,7 +294,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
   /* N305 ①: việc vừa đóng → bỏ dòng khỏi tin lượt của TVV. Tin lẻ không đụng: ẩn lúc đọc, việc mở lại thì tự hiện (`TIN_BAO_PH_DA_BO`).
      ponytail: việc mở lại thì dòng trong tin lượt không trở lại (việc vẫn ở Công việc) — cần thì báo lại như Bàn giao. */
   const vuaDong = new Set(Object.values(dong).flat());
-  if (vuaDong.size) boDongLuot({ khoa: viec.filter((v) => vuaDong.has(v.id)).map((v) => `bao-ph-moi:${v.id}:${v.tao_luc}`), chiLuot: true });
+  gom.ph.push(...viec.filter((v) => vuaDong.has(v.id)).map((v) => `bao-ph-moi:${v.id}:${v.tao_luc}`));
   /* A3 (03-nang-cap #3): mở lại — hạn = max(hạn gốc, Chủ nhật từ hôm nay), không đỏ ngay. */
   if (moLai.length) conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL, han = MAX(han, ?2) WHERE trang_thai = 'bo' AND id IN (SELECT value FROM json_each(?1))`).run(J(moLai), han);
   if (mau.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_mau = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = viec_bao_ph.id)

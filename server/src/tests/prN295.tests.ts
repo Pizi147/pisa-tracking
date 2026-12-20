@@ -252,6 +252,19 @@ export async function runPrN295Tests(t: any) {
       assert(tieu(gvNguon, n) === 'Bàn giao · 3 HV' && tieu(D.u, n) === 'Nhận thông tin · 3 HV' && moiCua(t1, n).length === 1, `${tieu(gvNguon, n)} // ${tieu(D.u, n)} // ${tieu(t1, n)}`);
     });
 
+    await checkAsync('N305-e · huỷ NHIỀU quyết định một lần: tin lượt của TVV, GVCN lớp cũ, BPXL bớt đúng HV đã huỷ (quyết định lỗi trong lô giữ nguyên); huỷ nốt → hết tin', async () => {
+      const { huyNhieuLenh }: any = await import('../classes/lenhChuyen.ts');
+      const D = lopCoBpxl(), t1 = taiKhoan('consultant', ['MB']), ds = [emCua(t1), emCua(t1), emCua(t1)], n = moc();
+      for (const s of ds) duoc(await ra(head, s, { toClassId: D.c, banGiao: true, luot: 'n305-luot-e' }), 'lượt');
+      const ids = ds.map((s) => lenhCho(s).id as number), nguoi = [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Nhận thông tin']] as const;
+      const cua = (u: number) => moiCua(u, n).filter((x) => x.kind === 'cl_luot');
+      const kq = huyNhieuLenh(P.mbManager, [ids[0], 999999, ids[1]], null);
+      assert(kq.ok.length === 2 && kq.failed.length === 1, JSON.stringify(kq));
+      for (const [u, ten] of nguoi) assert(cua(u).length === 1 && cua(u)[0].title === `${ten} · ${tenHv(ds[2])}`, `${ten}: ${JSON.stringify(cua(u).map((x) => x.title))}`);
+      huyNhieuLenh(P.mbManager, [ids[2]], null);
+      for (const [u, ten] of nguoi) assert(!cua(u).length, `${ten} còn tin: ${JSON.stringify(cua(u).map((x) => x.title))}`);
+    });
+
     /* ---------- N298 ⑫: việc chờ sửa ở GVCN cũ tới khi HV sang hẳn lớp mới. */
     await checkAsync('N298 ⑫ · chuyển lớp: từ tuần sau / huỷ → việc chờ sửa vẫn ở GVCN cũ, không tin; chuyển ngay → người mới và người cũ mỗi người một tin; Hoàn tác → như trước; tới tuần chuyển → sang GVCN mới', async () => {
       const { loadPrincipal } = await import('../permissions.ts'), viol: any = await import('../yThuc/violations.ts'), xu: any = await import('../yThuc/xuLy.ts'), tl: any = await import('../yThuc/traLai.ts'), lc: any = await import('../classes/lenhChuyen.ts');
