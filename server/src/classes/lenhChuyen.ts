@@ -26,6 +26,8 @@ import { quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, lenhVuaLuu } from './lienPhongBan.ts';
 import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
+import { kiemMoc } from './mocChuyen.ts';
+import { gomTinLuot } from './tinLuotChuyen.ts';
 
 /**
  * LỆNH CHUYỂN LỚP do QUẢN LÝ quyết (PR-CT, §3.1f Q30-1): em nào · lớp chuyển đến nào · tuần bắt đầu (Thứ Hai, từ tuần sau trở đi — hoặc
@@ -85,6 +87,8 @@ export function raLenh(p: Principal, v: {
   lopNguonId: number; boiCanh: BoiCanhLenh; tuanChung: string | null; dongs: DongLenhVao[]; tuYeuCauId?: number | null;
   /** N17: chuyển CẢ LỚP ở trang Cuối khoá (POST /classes/:id/transition). N50 (7): dòng một em được sang lớp chi nhánh khác (ô áp chung web giữ cùng chi nhánh). */
   caLop?: boolean;
+  /** PR-88 (N295 ㉔): người dùng bấm "Lưu đè" → nhật ký của HV ghi quyết định trước đó. */ luuDe?: boolean;
+  /** PR-88 (N295 ㉕): mã lượt của panel nhiều HV (mỗi lần gọi một HV) → tin của HV vào một tin chung mỗi người nhận. */ luot?: string | null;
 }): { ok: number[]; failed: { studentId: number; message: string }[]; daChuyen: number[] } {
   const conn = db();
   const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(v.lopNguonId) as any;
@@ -95,7 +99,7 @@ export function raLenh(p: Principal, v: {
   for (const d of v.dongs) chuTuDo(d?.lyDo, 'Lý do', 2000);   // PR-Dọn (Q4, quét #24)
 
   return tx(() => {
-    const homNay = demoToday();
+    const homNay = demoToday(), luc = nowIso();
     const nguonFt = !!nguon.is_fast_track;
     const maTu = (nguon.programme_code ?? null) as ProgrammeCode | null;
     /* Tập em hợp lệ = đúng em còn ghi danh `active` ở lớp NGUỒN (như `applyTransition`). */
@@ -245,6 +249,7 @@ export function raLenh(p: Principal, v: {
       for (const h of hang) theoHuong[h[3]] = (theoHuong[h[3]] ?? 0) + 1;
       if (moi) writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.tao', entityType: 'class', entityId: nguon.id, entityLabel: nguon.code, after: { soEm: moi, theoHuong, boiCanh: v.boiCanh } });
       if (daSua.size) writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.sua', entityType: 'class', entityId: nguon.id, entityLabel: nguon.code, after: { soEm: daSua.size } });
+      if (v.luuDe) ghiLuuDe(p, hang.map((h) => daCo.get(h[0])).filter(Boolean));
       /* OV-3b: chốt = xoá nháp của em đó, cùng giao dịch. */
       if (!nguonFt) theoLo(hang.map((h) => h[0] as number), (lo, ph) => conn.prepare(`DELETE FROM lo_trinh_nhap WHERE class_id = ? AND student_id IN (${ph})`).run(v.lopNguonId, ...lo));
       if (lamLai.length) phieuLamLai(p, nguon, lamLai, hanMoi);
@@ -270,9 +275,21 @@ export function raLenh(p: Principal, v: {
       demLaiSapNhan(nguon, hang.map((h) => daCo.get(h[0])?.lop_dich_id).filter((id, i) => id && id !== hang[i][2]), homNay);
       /* LPB-0 (N73 ①): việc TVV Trao đổi với PH · Chuyển lớp + việc BPXL Nhận thông tin theo lệnh vừa lưu — SAU thi hành ngay (lệnh "Ngay hôm nay" không sinh việc). Theo lô. */
       dongBoLienPhongLenh(lenhVuaLuu(v.lopNguonId, hang.map((h) => h[0] as number)), p.userId, { daBao });
+      if (v.luot && hang.length === 1) gomTinLuot(p.userId, v.luot, hang[0][0] as number, luc, { nguon: nguon.id, dich: hang[0][2] as number | null });
     }
     return { ok: hang.map((h) => h[0] as number), failed, daChuyen };
   });
+}
+
+/** PR-88 (N295 ㉔, PTA c): "Lưu đè" → nhật ký từng HV: ai lưu đè, quyết định trước đó của ai. `cu` = dòng trước khi ghi. */
+function ghiLuuDe(p: Principal, cu: readonly any[]): void {
+  const doc = db().prepare(`SELECT l.huong, l.tuan_bat_dau AS tuan, s.full_name AS hv, c.code AS lop, (SELECT code FROM classes WHERE id = ?) AS lop_cu, (SELECT full_name FROM users WHERE id = ?) AS ai
+    FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id LEFT JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = ?`);
+  for (const l of cu) {
+    const n = doc.get(l.lop_dich_id, l.nguoi_ra_lenh, l.id) as any;
+    writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.sua', entityType: 'student', entityId: l.student_id, entityLabel: n.hv,
+      before: { huong: l.huong, lop: n.lop_cu, tuan: l.tuan_bat_dau, nguoiRaLenh: n.ai }, after: { huong: n.huong, lop: n.lop, tuan: n.tuan, _nguon: 'Lưu đè' } });
+  }
 }
 
 /** Còn ít hơn chừng này ms của lời gọi thì không bắt đầu chuyển ngay (một em ~70–125 câu SQL; web gửi ≤ 2 em một lần). */
@@ -1096,8 +1113,9 @@ function tuanDuyet(tuan: string | null): string | null {
 
 /** `khiDuyet` của thẻ Đề xuất chuyển lớp: `duLieu` là ô của panel D do Quản lý sửa (lớp chuyển đến, tuần, Target…) → RA LỆNH (`tu_yeu_cau_id`). */
 export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_id: number | null; ly_do: string | null }, duLieu: unknown): void {
-  const d = (duLieu ?? {}) as { lopDichId?: unknown; tuan?: unknown; lyDo?: unknown; mucTieu?: unknown; ngayThi?: unknown; resetBac?: unknown; banGiao?: unknown };
+  const d = (duLieu ?? {}) as { lopDichId?: unknown; tuan?: unknown; lyDo?: unknown; mucTieu?: unknown; ngayThi?: unknown; resetBac?: unknown; banGiao?: unknown; moc?: unknown; luuDe?: unknown };
   if (!yc.hoc_vien_id) throw badRequest('Thẻ không có học viên.');
+  kiemMoc(p, yc.hoc_vien_id, d.moc);
   const conn = db();
   const enr = conn.prepare(
     `SELECT e.class_id, c.is_fast_track, c.programme_code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
@@ -1114,7 +1132,7 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
    */
   const { boiCanh, huong } = huongChuyenMotEm(enr, dich);
   const r = raLenh(p, {
-    lopNguonId: enr.class_id, boiCanh, tuanChung: null, tuYeuCauId: yc.id,
+    lopNguonId: enr.class_id, boiCanh, tuanChung: null, tuYeuCauId: yc.id, luuDe: d.luuDe === true,
     dongs: [{
       studentId: yc.hoc_vien_id, huong, toClassId: lopDich,
       tuan: tuanDuyet(typeof d.tuan === 'string' ? d.tuan : null), mucTieu: soHoacKck(d.mucTieu), ngayThi: typeof d.ngayThi === 'string' ? d.ngayThi : null,

@@ -29,6 +29,7 @@ import { dongViecLuuTru } from '../students/dongLuuTru.ts';
 import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
+import { mocQuyetDinh } from './mocChuyen.ts';
 
 /**
  * LUẬT LỘ TRÌNH — MỘT CHỖ (PR-LT, §3.9) dùng chung cho Chuyển lớp một em (`students.ts`) và
@@ -658,6 +659,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       WHERE e.student_id = ? AND e.id != ? ORDER BY e.started_at DESC, e.id DESC LIMIT 1`,
   ).get(sid, enr.id) as any : null;
 
+  let lenhCho: any = null;
   return {
     hienTai: {
       lop: { id: enr.class_id, code: enr.code }, ma: (enr.programme_code ?? null) as ProgrammeCode | null,
@@ -688,7 +690,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     bacYThuc: ft || cyc?.route ? 0 : trangThaiYThuc([sid], homNay).get(sid)?.bac ?? 0,
     /** PR-CT: lệnh đang chờ của em (nếu có) — panel mở ở chế độ sửa + Huỷ quyết định. */
     lenh: (() => {
-      const l = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ly_do, loi, han_gvcn, reset_bac, lop_nguon_id, boi_canh, nguoi_ra_lenh,
+      const l = lenhCho = conn.prepare(`SELECT id, huong, lop_dich_id, tuan_bat_dau, muc_tieu, khong_cam_ket, ngay_thi, ngay_xem_lai, ly_do, loi, han_gvcn, reset_bac, lop_nguon_id, boi_canh, nguoi_ra_lenh,
           (SELECT code FROM classes WHERE id = lop_dich_id) AS lop_ma, (SELECT full_name FROM users WHERE id = nguoi_ra_lenh) AS nguoi FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       return l ? {
         id: l.id as number, huong: l.huong as string, lopDichId: (l.lop_dich_id ?? null) as number | null, tuan: l.tuan_bat_dau as string,
@@ -700,6 +702,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
         khoa: khoaLenhNguoiKhac(p, l) ? LOI_LENH_HEAD : null,
       } : null;
     })(),
+    /** PR-88 (N295 ㉔): mốc quyết định lúc mở panel — gửi lại khi lưu để báo trước khi lưu đè. */ moc: mocQuyetDinh(enr.class_id, lenhCho),
     /** PR-84 (N291 B3): đề xuất của GVCN đang chờ duyệt → panel Chuyển lớp điền sẵn lớp · tuần · lý do (đổi được). */
     deXuat: deXuatDangCho(sid, homNay),
     tuanChon: tuanChonDuoc(homNay),

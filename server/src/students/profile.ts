@@ -5,7 +5,7 @@ import { ASSESSED_SKILLS, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKIL
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, chiXemLopCu, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopCu, chiXemLopDen, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
@@ -1134,6 +1134,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           const cu = enrollments.find((e) => e.class_id === x.lopId && (e.status === 'transferred' || e.status === 'completed'));
           return { den: x.den, lopCu: cu?.class_code ?? null, tu: cu?.ended_at ? String(cu.ended_at).slice(0, 10) : null, lopMoi: current?.class_code ?? null, gvcn: gvcnHienTai };
         })(),
+        /** N295 ㉖: vào xem CHỈ nhờ là GVCN lớp sắp vào — nhãn "Sắp vào {lớp} · chỉ xem" (tuần, người quyết định: dải Sắp chuyển). */
+        lopDen: chiXemLopDen(p, studentId, lopDangHoc)?.lop ?? null,
       };
     })(),
     /** PR-VAI-b: đầu hồ sơ "hiểu trong 30 giây" (mockup 24) — em là ai · em đang thế nào · bốn ô · việc của bạn. */

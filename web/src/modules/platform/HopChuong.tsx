@@ -28,7 +28,7 @@ export type ViecChuong = { dong?: DongViecChuong[]; chiNhanh?: { id: number; cod
 /** Hộp gọn: bấy nhiêu dòng (mockup ⑤ — `ds.slice(0, 6)`). */
 const SO_DONG_GON = 6;
 /** PR-84: tin chuyển lớp / hạn Báo cáo PH mà thân tin nói điều chính (từ lớp nào sang lớp nào, tuần nào, hạn cũ) → hiện ở hàng phụ. */
-const THAN_TIN = new Set(['lenh_doi', 'sap_nhan', 'bc_ph_han', 'tvv_lam_not']);
+const THAN_TIN = new Set(['lenh_doi', 'sap_nhan', 'bc_ph_han', 'tvv_lam_not', 'ban_giao_xong']);
 const THU_TU_NGAY: NhomNgayTin[] = ['hom-nay', 'hom-qua', 'tuan-nay', 'truoc'];
 
 /* Nét 16 × 16 (cùng bộ nút Nhắc việc): ✓ · ⌄ · ‹ · nhãn Khẩn (tia) / trả lại (mũi quay) / xong (✓). */
@@ -231,7 +231,35 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
       </li>
     );
   };
-  const motMuc = (m: MucTin<any>, k: NhomNgayTin) => ('tin' in m ? (m.tin.kind === 'vang_lop' ? tinVang(m.tin, k) : tin(m.tin, k)) : nhomTin(m.lop, m.ds, k));
+  /* N295 ㉕: một lượt chuyển nhiều HV = MỘT tin (thân JSON, mỗi HV một dòng); còn một HV thì hiện như tin thường. */
+  const tinLuot = (n: any, k: NhomNgayTin) => {
+    let ds: Array<{ sid: number; hv: string; tin: Record<string, string> }>;
+    try { ds = JSON.parse(n.body).ds; } catch { return tin(n, k); }
+    const x = truongTin(n), ten = ds.map((d) => d.hv).join(' · ');
+    const chu = (d: (typeof ds)[number]) => Object.values(d.tin).flatMap((c) => dich(c).split(' · '));
+    const mot = ds.length === 1, nhanSr = `${x.loai} · ${x.viec}`;
+    return (
+      <li key={n.id} className={`tbc-dong${n.read_at ? '' : ' chua'}`}>
+        <button type="button" className="tbc-mo" onClick={() => { void moTin(n); }} aria-label={`${n.read_at ? '' : t('Chưa đọc: ')}${nhanSr}: ${mot ? chu(ds[0]).join(' · ') : ten}, ${gio(n.created_at, k)}`}>
+          <span aria-hidden className="c" />
+          <span className="tbc-than">
+            <span className="tbc-tren"><NhanLoaiTin loai={mot ? x.loai : nhanSr} muc="" /><time title={nhan(homNay, n.created_at)}>{gio(n.created_at, k)}</time></span>
+            <span className="tbc-v ten-hv"><b>{ten}</b></span>
+            {mot && <HangPhu ts={chu(ds[0])} />}
+          </span>
+        </button>
+        <span className="tbc-nut">{!mot && nutMo(`luot:${n.id}`, nhanSr)}{n.read_at ? choXem : nutXem(nhanSr, [n])}{nutDd(n, nhanSr)}</span>
+        {!mot && moGom === `luot:${n.id}` && (
+          <ul className="tbc-mo-ds">
+            {ds.map((d) => (
+              <li key={d.sid} className="tbc-em"><b className="ten-hv">{d.hv}</b><HangPhu ts={chu(d)} /></li>
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+  const motMuc = (m: MucTin<any>, k: NhomNgayTin) => ('tin' in m ? (m.tin.kind === 'vang_lop' ? tinVang(m.tin, k) : m.tin.kind === 'cl_luot' ? tinLuot(m.tin, k) : tin(m.tin, k)) : nhomTin(m.lop, m.ds, k));
 
   const muc = useMemo(() => gomTinViPham(ds), [ds]);
   /* Hộp gọn chỉ cắt 6 dòng ở Tất cả; tab Đang theo dõi / Đã đánh dấu hiện đủ (mockup C3, C4). */

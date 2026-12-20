@@ -144,7 +144,7 @@ export const laViecTuTin = (n: TinChuong) => n.con_viec === 1 && n.kind != null 
 /** Nhãn loại tin ở hàng trên của một tin Cập nhật. */
 const LOAI_TIN: Record<string, string> = {
   duyet_ket_qua: t('Yêu cầu'), duyet_tu_choi: t('Yêu cầu'), duyet_tu_duyet: t('Yêu cầu'), bao_len: t('Yêu cầu'),
-  transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'), lenh_doi: t('Chuyển lớp'),
+  transfer_in: t('Chuyển lớp'), sap_nhan: t('Chuyển lớp'), huy_lenh: t('Chuyển lớp'), lenh_loi: t('Chuyển lớp'), lenh_doi: t('Chuyển lớp'), cl_luot: t('Chuyển lớp'),
   ban_giao: t('Bàn giao'), ban_giao_gv: t('Bàn giao'),
   doi_lich_thuong: t('Lịch Test'), tu_doi_lich: t('Lịch Test'), doi_lich_mt: t('Lịch Test'), doi_lich_lop: t('Lịch lớp'), hv_moi: t('Học viên'), doi_tvv: t('Học viên'), ket_thuc_lop: t('Lịch lớp'), ket_thuc_hoc: t('Học viên'),
   hen_quay_lai_loi: t('Học viên'),   // N224 ⑩: hẹn Quay lại học tới tuần không làm được
@@ -194,6 +194,8 @@ export function nhanTin(n: { kind: string | null; title?: string | null }): { lo
     const m = /^(GV đã sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
     if (m) return { loai: dich(m[1]), viPham: false, chu: m[2].replace(/^(Vi phạm|Lần xử lý) bị trả lại · /, ''), kq: null };
   }
+  /* N295 ㉕: tin một lượt chuyển lớp "Chuyển lớp · 3 HV" — phần đầu đã là loại tin. */
+  if (n.kind === 'cl_luot') return { loai: loaiTin(n.kind), viPham: false, chu: tit.replace(/^[^·]+ · /, ''), kq: null };
   const { kq, chu } = tachTin({ kind: n.kind, title: tit });
   return { loai: loaiTin(n.kind), viPham: false, chu, kq };
 }

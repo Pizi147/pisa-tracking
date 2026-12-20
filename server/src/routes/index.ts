@@ -86,6 +86,8 @@ import * as lenhSvc from '../classes/lenhChuyen.ts';
 import { duocChuyenLop } from '../classes/quyenChuyenLop.ts';
 import * as hoanTacChuyenNgaySvc from '../classes/hoanTacChuyenNgay.ts';
 import { raLenhCoHoanTac } from '../classes/hoanTacLenh.ts';
+import { kiemMoc, lopCuaMoc } from '../classes/mocChuyen.ts';
+import { maLuot } from '../classes/tinLuotChuyen.ts';
 import * as phanCongGvSvc from '../classes/phanCongGv.ts';
 import * as banGiaoSvc from '../classes/banGiao.ts';
 import * as banGiaoGvSvc from '../classes/banGiaoGv.ts';
@@ -3328,6 +3330,11 @@ api.post('/yeu-cau/:id/duyet', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
   const id = pInt(req, 'id');
+  /* PR-88 (N295 ㉔): Head khác vừa quyết định → thẻ đề xuất đã tự đóng; báo ai vừa lưu thay "đã được xử lý". */
+  if (b.duLieu?.moc) {
+    const y = db().prepare(`SELECT hoc_vien_id FROM yeu_cau_duyet WHERE id = ? AND loai = 'de_xuat_chuyen_lop'`).get(id) as { hoc_vien_id: number | null } | undefined;
+    if (y?.hoc_vien_id) kiemMoc(principalOf(req), y.hoc_vien_id, b.duLieu.moc);
+  }
   return { ...yeuCauSvc.duyetYeuCau(principalOf(req), id, { ghiChu: typeof b.ghiChu === 'string' ? b.ghiChu : null, duLieu: b.duLieu }), soLichSu: yeuCauSvc.soLichSuYeuCau(id) };
 }));
 api.post('/yeu-cau/:id/tu-choi', requireAuth, wrap((req) => {
@@ -3645,6 +3652,8 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
   } = req.body ?? {};
   const sid = pInt(req, 'id');
   const enr = luatLoTrinhSvc.lopHienTaiCua(sid);
+  const moc = req.body?.moc;   // PR-88 (N295 ㉔)
+  if (enr && moc && lopCuaMoc(moc) !== enr.class_id) kiemMoc(principalOf(req), sid, moc);   // HV đã sang lớp khác: nói rõ, trước khi kiểm quyền ở lớp mới
   /* PR-24 (K11-03): kiểm quyền TRƯỚC đầu vào (và trước khi đọc lớp đích, AU-2111 B1-08). */
   if (enr && !duocChuyenLop(principalOf(req), enr.class_id)) throw lenhSvc.chanChuyenLop();   // N143: + Admin chi nhánh
   if (!toClassId) throw badRequest('Cần chọn lớp chuyển đến.');
@@ -3676,14 +3685,14 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
     const vang = (v: unknown) => v === undefined || v === null || v === '';
     const mucTieuGui = vang(mucTieu) && cu?.huong === 'fast_track' && huong === 'fast_track' ? (ghepMucTieu(cu.muc_tieu, cu.khong_cam_ket) ?? undefined) : mucTieu;
     const ngayThiGui = vang(req.body?.ngayThi ?? thangThi) && cu ? cu.ngay_thi ?? undefined : req.body?.ngayThi ?? thangThi;
-    const raLenh = () => lenhSvc.raLenh(principalOf(req), {
-      lopNguonId: enr.class_id, boiCanh, tuanChung: req.body?.tuan ?? effectiveDate ?? null,
+    const raLenh = () => { kiemMoc(principalOf(req), sid, moc); return lenhSvc.raLenh(principalOf(req), {
+      lopNguonId: enr.class_id, boiCanh, luuDe: req.body?.luuDe === true, luot: maLuot(req.body?.luot), tuanChung: req.body?.tuan ?? effectiveDate ?? null,
       dongs: [lenhSvc.dongTuBody({
         studentId: sid, huong, toClassId, lyDo: reason,
         mucTieu: mucTieuGui, ngayThi: ngayThiGui, resetBac: req.body?.resetBac,   // N36: vắng = giữ cờ của lệnh đang chờ
         banGiao: req.body?.banGiao,   // N153 ②: ô "Tạo Bàn giao" (vắng = giữ như lệnh đang chờ)
       })],
-    });
+    }); };
     /* #8 (G4-14): "Ngay hôm nay" — chụp để Hoàn tác (`dao`); tuần sau (PR-84): chụp riêng dòng quyết định, cũng trả `dao`. */
     const r = (req.body?.tuan ?? effectiveDate) === demoToday()
       ? hoanTacChuyenNgaySvc.chuyenNgayCoHoanTac(principalOf(req), sid, [enr.class_id, dich.id], raLenh, (x) => x.daChuyen.includes(sid))

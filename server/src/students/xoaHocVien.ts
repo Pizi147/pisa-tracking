@@ -17,6 +17,7 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { HttpError, notFound, loi } from '../util.ts';
 import { require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { boDongLuot } from '../classes/tinLuotChuyen.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { dongBoViecChinh, dungViecChinhLenh } from '../worklist/tuyenChinh.ts';
@@ -329,6 +330,7 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
       }
       chup.chay(c.sql, studentId);
     }
+    boDongLuot({ sid: studentId, tu: '' });   // N295 ㉕: tên HV trong tin một lượt chuyển lớp
     dongBoViecChinh({ lenh: neoMoi, boi: p.userId, dungLai: true });
     const thungRacId = ghiThungRac(conn, { loai: 'hoc_vien', doiTuongId: studentId, nhan: `${s.full_name} · ${s.student_code}${s.lop ? ` · ${s.lop}` : ''}`,
       classId: s.lop_id, branchId: s.branch_id, nguoi: p.userId, chup });
