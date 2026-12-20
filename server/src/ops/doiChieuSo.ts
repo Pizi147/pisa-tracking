@@ -13,6 +13,7 @@ import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
 import { baoQuaHanViecTay, taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
+import { nhacNhoDem } from '../yThuc/nhacNho.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
 import { baoQuaHanToanHt, goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
 import { dongQuaHan30, viecQuaHan30TuSo } from '../worklist/dongQuaHan30.ts';
@@ -71,6 +72,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     const truoc = chup(BAI_CUA, JSON.stringify(ids));
     const viecTruoc = chup(`SELECT ${COT} FROM nghia_vu WHERE loai IN ('viec', 'bcph') AND chi_nhanh = ?`, b.id);
     ghiSoLuot(ids);
+    /* N301: nhắc nhở chờ đủ 3 ngày → việc của TVV, TRƯỚC sổ (việc mới vào sổ cùng đêm). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
+    try { nhacNhoDem(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] nhắc nhở lỗi', b.id, e); }
     ghiSoViecChiNhanh(b.id);
     /* Tuyến quá hạn PR-A (N125, spec 02/12 4.2): SAU sổ (trễ ghi trước) — trả lại im lặng quá mốc → máy rút / thu hồi; lần `huy` quá 3 ngày → Thùng rác.
        Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */

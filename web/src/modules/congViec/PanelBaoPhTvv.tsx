@@ -52,7 +52,7 @@ type ViecBaoPh = {
   hanMacDinh: string; hanChon: string | null; coTheSuaHan: boolean;
   lichSuHan: { cu: string | null; moi: string; macDinh: boolean; nguoi: string | null; luc: string }[];
   /** TL-1 / TL-2 (N61): "Chờ GV sửa" · yêu cầu trả lại đang mở (một vi phạm / cả lần) · người xem trả lại được (việc còn mở, phía TVV). */
-  measureId: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean; nhanTraLai?: string | null;
+  measureId: number | null; /** N301 */ nhacNhoId?: number | null; choGvSua?: boolean; traLai?: TraLaiMo[]; coTheTraLai?: boolean; nhanTraLai?: string | null;
   /** TUYEN-0: tuyến của việc (vi phạm · tình hình · Phối hợp). */
   tuyen?: Tuyen | null;
   /** LPB-2b: nguồn Chuyển lớp — nội dung MÁY điền từ lệnh (null: việc không phải nguồn chuyển lớp). Gộp với Kết quả Final: có cả `boiCanh` Final lẫn khối này. */
@@ -77,15 +77,15 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
   const [moTra, setMoTra] = useState<number | null>(null);
   const loiToast = (e: any) => toast.push('error', e?.message ?? t('Không lưu được'));
   const traLai = async (x: NoiDung, lyDo: string) => {
-    const r = await guiTraLai({ measureId: x.measureId! }, lyDo);
+    const r = await guiTraLai(x.nhacNhoId ? { violationId: x.nhacNhoId } : { measureId: x.measureId! }, lyDo);
     setMoTra(null); onDoi?.();
-    toast.hoanTac(t('Đã trả lại cho {ten}', { ten: r.phuTrach.map((p) => p.ten).filter(Boolean).join(', ') || t('GV') }), () => { hoanTacTraLai(r.id).then(onDoi, loiToast); }, { key: `tra-lai:${x.measureId}`, ms: HOAN_TAC_MS });
+    toast.hoanTac(t('Đã trả lại cho {ten}', { ten: r.phuTrach.map((p) => p.ten).filter(Boolean).join(', ') || t('GV') }), () => { hoanTacTraLai(r.id).then(onDoi, loiToast); }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
   };
   const rut = async (x: NoiDung, y: TraLaiMo) => {
     await rutTraLai(y.id); onDoi?.();
     toast.hoanTac(x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút'), () => {
       guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo).then(onDoi, loiToast);
-    }, { key: `tra-lai:${x.measureId}`, ms: HOAN_TAC_MS });
+    }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
   };
   return (
     <div className={`${trongLo ? '' : 'muc-pn '}flex flex-col gap-2.5`}>
@@ -121,7 +121,7 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
                 </span>
               </div>
               {x.traLai.map((y) => <div key={y.id} className="nd-mt"><DaiChoGvSua y={y} hn={homNay ?? ''} onRut={onDoi ? () => rut(x, y) : null} moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} /></div>)}
-              {moTra === x.id && <div className="nd-mt"><KhoiTraLai khoa={`ca-lan-${x.measureId}`} nhan={t('Lý do')} goiY={t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={homNay ?? ''} onHuy={() => setMoTra(null)} onGui={(lyDo) => traLai(x, lyDo)} /></div>}
+              {moTra === x.id && <div className="nd-mt"><KhoiTraLai khoa={x.nhacNhoId ? `vp-${x.nhacNhoId}` : `ca-lan-${x.measureId}`} nhan={t('Lý do')} goiY={x.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={homNay ?? ''} onHuy={() => setMoTra(null)} onGui={(lyDo) => traLai(x, lyDo)} /></div>}
               {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa} /></div>}
               {!!x.viPham?.length && <div className="nd-mt"><DsViPhamBaoPh viPham={x.viPham} mo={[]} coTheTraLai={false} hn={homNay ?? ''} onTraLai={async () => {}} /></div>}
             </div>
@@ -218,7 +218,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const dsMo = v?.traLai ?? [];
   const mucMenu = [
-    ...(v?.coTheTraLai && !nhieu && !daBaoNd && !v.thuHoiCho && !chiXem && v.measureId && !dsMo.some((y) => y.measureId != null) ? [{ key: 'tra-lai', nhan: t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
+    ...(v?.coTheTraLai && !nhieu && !daBaoNd && !v.thuHoiCho && !chiXem && (v.measureId ? !dsMo.some((y) => y.measureId != null) : v.nhacNhoId && !dsMo.length) ? [{ key: 'tra-lai', nhan: v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý'), onChon: () => setHopCaLan(true) }] : []),
     ...(v?.coTheGhi && v.trangThai === 'mo' && !bo && !v.deNghiBo && (!nhieu || tich.length) ? [{ key: 'bo', nhan: v.boPhaiDeNghi ? t('Đề nghị bỏ…') : phanTich ? t('Bỏ {n} nội dung…', { n: phanTich }) : t('Bỏ việc…'), onChon: () => setBo(true) }] : []),
   ];
   const dau = {
@@ -252,7 +252,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   /* TL-2: sau trả lại / rút / Hoàn tác — panel + khối giao việc (hạn tạm dừng / chạy lại) + danh sách đọc lại. */
   const sauTraLai = () => { reload(); gv.reload(); doiChuaXong(); };
   const traLaiCaLan = async (lyDo: string) => {
-    const r = await guiTraLai({ measureId: v.measureId! }, lyDo);
+    const r = await guiTraLai(v.nhacNhoId ? { violationId: v.nhacNhoId } : { measureId: v.measureId! }, lyDo);
     sauTraLai();
     const ten = r.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('GV');
     setVua({ chu: t('Đã trả lại cho {ten}', { ten }), het: Date.now() + HOAN_TAC_MS, hoanTac: async () => { await hoanTacTraLai(r.id); setVua(null); sauTraLai(); toast.push('ok', t('Đã hoàn tác')); } });
@@ -318,18 +318,18 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         {vua && <DaiDaLam chu={vua.rut && v.trangThai === 'xong' ? t('Đã rút · việc về đã xong') : vua.chu} het={vua.het} onHet={() => setVua(null)} onHoanTac={vua.hoanTac} />}
         {!nhieuThe && dsMo.map((y) => <DaiChoGvSua key={y.id} y={y} hn={hn} onRut={v.coTheTraLai && !chiXem ? () => rut(y) : null}
           moTa={y.measureId ? t('Cả lần xử lý') : t('1 vi phạm')} />)}
-        {hopCaLan && v.measureId && (
-          <HopNho nhan={t('Trả lại cả lần xử lý')} tren="top-4" onDong={() => setHopCaLan(false)}>
+        {hopCaLan && (v.measureId || v.nhacNhoId) && (
+          <HopNho nhan={v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')} tren="top-4" onDong={() => setHopCaLan(false)}>
             <div className="grid">
               <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
                 <div className="grid min-w-0 flex-1 gap-0.5">
-                  <b className="text-[14px] font-bold">{t('Trả lại cả lần xử lý')}</b>
+                  <b className="text-[14px] font-bold">{v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')}</b>
                   <span className="text-[13px] text-dim">{[bacNgan(v.nhan), v.ten, v.nhanTraLai && t('về {ten}', { ten: v.nhanTraLai })].filter(Boolean).join(' · ')}</span>
                 </div>
                 <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={() => setHopCaLan(false)}>✕</button>
               </div>
               <div className="px-4 py-3">
-                <KhoiTraLai khoa={`ca-lan-${v.measureId}`} nhan={t('Lý do')} goiY={t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={hn} onHuy={() => setHopCaLan(false)}
+                <KhoiTraLai khoa={v.nhacNhoId ? `vp-${v.nhacNhoId}` : `ca-lan-${v.measureId}`} nhan={t('Lý do')} goiY={v.nhacNhoId ? t('Ghi rõ cần GV sửa gì — PH sẽ hỏi') : t('Ghi rõ cần GVCN sửa gì — PH sẽ hỏi')} veAi={null} hn={hn} onHuy={() => setHopCaLan(false)}
                   onGui={async (lyDo) => { await traLaiCaLan(lyDo); setHopCaLan(false); }} />
               </div>
             </div>

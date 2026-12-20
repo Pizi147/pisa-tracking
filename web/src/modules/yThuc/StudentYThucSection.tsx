@@ -94,8 +94,10 @@ function KhoiPhoiHop({ coord, ten }: {
   );
 }
 
-export function StudentYThucSection({ studentId, thuong: thuongVao }: {
+export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   studentId: number;
+  /** N304: lộ trình trên địa chỉ hồ sơ. */
+  loTrinh?: number | null;
   /** Lớp thường: "Phối hợp" (không có chữ SOS); FT: "Phối hợp SOS". Không truyền thì tự biết từ chuỗi em đang học (panel Công việc). */
   thuong?: boolean;
 }) {
@@ -103,7 +105,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   /* N126 ㉖b: xem HẾT lịch sử (bỏ "Lộ trình | Cả lịch sử") — dòng ngoài chuỗi hiện mờ + nhãn lớp. Cùng URL đầu hồ sơ (một request). */
-  const { data: d, error, loading, reload } = useApi<YThucHocVien>(duongYThucHv(studentId), [studentId]);
+  const { data: d, error, loading, reload } = useApi<YThucHocVien>(duongYThucHv(studentId, loTrinh), [studentId, loTrinh]);
   const coord = useApi<{ rows: CoordTurn[]; pendingCount: number; chuoiTuyen?: Record<number, TomTuyen> }>(`/students/${studentId}/phoi-hop-sos`, [studentId]);
   const [loc, setLoc] = useState<LocLs>('tat-ca');
   const [nhomVp, setNhomVp] = useState('');
@@ -200,7 +202,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
       </span>
     );
     const chu = d.hang.tuChoi ? <>{t('Head từ chối')} {tenBac(d.hang.tuChoi.nhan)}</> : batBuoc ? <>{t('Lần này')}: <b className="font-semibold">{tenBac(d.keTiep.nhan)}</b></> : null;
-    dong.push({ key: 'cho', ngay: khoangNgay(choVp), nhom: { nhan: t('Chưa xử lý'), chua: true, ds: choVp }, xl: chu ? [{ chu }] : [], tom: coViec ? tomEm : null, cuoi: nutXem || undefined });
+    dong.push({ key: 'cho', ngay: khoangNgay(choVp), nhom: { nhan: t('Chờ xử lý'), chua: true, ds: choVp }, xl: chu ? [{ chu }] : [], tom: coViec ? tomEm : null, cuoi: nutXem || undefined });
   }
   for (const x of xls.filter((m) => m.dangCho)) {
     const tvv = tvvLine(x.baoPh);
@@ -208,7 +210,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
       xl: [{ chu: <BacNguoi bac={x.status === 'thu_hoi' ? null : tenBac(x.nhan)}>{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi ?? d.gvcn}{th?.id === x.id && <span className="text-dim">{t('xin thu hồi')}</span>}</BacNguoi> }, ...(tvv ? [tvv] : [])] });
   }
   for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && x.dangCho && x.trangThai === 'da_ghi_nhan') {
-    dong.push({ key: `v${x.id}`, ngay: ngayNgan(x.ngay), nhom: { nhan: x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nhat: true, ds: vpCua([x.id]).map((v) => ({ ...v, vua: lsVua.includes(v.id) })) }, xl: [{ chu: <span className="text-faint">{nguoiVp(x)}</span> }], tom: null,
+    dong.push({ key: `v${x.id}`, ngay: ngayNgan(x.ngay), nhom: { nhan: !x.chiNhac ? t('Đã ghi nhận') : x.nhacPh ? t('Đang trao đổi PH') : t('Nhắc nhở'), nhat: true, ds: vpCua([x.id]).map((v) => ({ ...v, vua: lsVua.includes(v.id) })) }, xl: [{ chu: <span className="text-faint">{nguoiVp(x)}</span> }], tom: null,
       /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
       nut: d.canManage && !x.chiNhac && x.trongChuoi !== false ? <button type="button" className="btn btn-sm mt-1.5 min-h-[44px] sm:min-h-[30px]" aria-label={`${t('Xử lý')} · ${x.viPham}`} onClick={() => mo({ loai: 'xu-ly', studentId, tick: [x.id] })}>{t('Xử lý')}</button> : undefined });
   }
@@ -231,7 +233,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const ls = dongLs.filter((x) => loc === 'tat-ca' || loaiCua(x) === loc).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {
       const nguoi = nguoiVp(x);
-      return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: null,
+      return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null,
         daXuLy: <span className="text-dim">{x.rutLuc ? `${t('Đã rút · GV không phản hồi')} · ${ngayNgan(x.rutLuc)}`
           : x.khongXuLy ? `${t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc.slice(0, 10)) })} · «${x.khongXuLy.lyDo}»`
           : [x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nguoi].filter(Boolean).join(' · ')}</span> };
@@ -369,7 +371,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
               </div>
             );
           })()}
-          <ChiTietViPham violationId={vpMo.id} onSua={(vv) => { setVpMo(null); mo({ loai: 'sua', v: vv, studentName: d.ten }); }}
+          <ChiTietViPham violationId={vpMo.id} chiXem={d.chiXem} onSua={(vv) => { setVpMo(null); mo({ loai: 'sua', v: vv, studentName: d.ten }); }}
             onDaXoa={() => { setVpMo(null); reload(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }} />
         </HopNeo>
       )}

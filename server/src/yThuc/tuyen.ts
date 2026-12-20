@@ -400,7 +400,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     const a3 = giuA3.get(`x:${sid}`);
     const gv = a3 != null ? [a3, tenA3.get(a3) ?? ''] as [number, string] : e.gvcn ? JSON.parse(e.gvcn) as [number, string] : null;
     const bb = em.soBatBuoc > 0;   // N246: chỉ chờ GVCN quyết → bước "Ghi nhận / Xử lý"
-    const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: bb ? 'Vi phạm · chờ xử lý' : 'Vi phạm · chờ GVCN quyết', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
+    const t: TuyenNoi = { loai: 'vi_pham', khoa: `em${sid}`, tieuDe: 'Vi phạm · chờ xử lý', em: { id: sid, ten: e.em_ten, lop: e.lop ?? null }, chiXem: !!e.archived_at,
       buoc: [], luc: null, tvv: e.tvv ?? null, cn: e.cn ?? null };
     t.buoc.push(buoc({ khoa: 'ghi', ten: `GV ghi ${vp.length} vi phạm`, trangThai: 'xong', nguoi: tenGop(vp.map((v) => v.boi_ten)), ngay: vp.at(-1)?.ngay ?? null,
       ids: [...new Set(vp.map((v) => v.boi as number))], nd: vp.map((v) => `${ngay(v.ngay)} · ${v.ten}${v.boi_ten ? ` · ${v.boi_ten}` : ''}`).join('\n') || null, nhanNd: 'vi_pham' }));
@@ -1336,13 +1336,13 @@ export const SQL_TUYEN_THEO_DOI = `SELECT 'vi_pham' AS l, m.id AS k, CASE WHEN m
      UNION ALL SELECT CASE WHEN b.measure_id IS NOT NULL OR b.bao_lai_cua IS NOT NULL THEN 'vi_pham' WHEN b.phoi_hop_id IS NOT NULL THEN 'phoi_hop'
            WHEN b.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'chuyen_lop' END,
          COALESCE(b.measure_id, b.bao_lai_cua, (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = b.phoi_hop_id), b.tinh_hinh_id, b.lenh_chuyen_id), l.ghi_luc, 'lam', NULL
-       FROM viec_bao_ph_lan l JOIN viec_bao_ph b ON b.id = l.viec_id WHERE l.ghi_boi = ?1 AND l.ghi_luc >= ?2
+       FROM viec_bao_ph_lan l JOIN viec_bao_ph b ON b.id = l.viec_id WHERE l.ghi_boi = ?1 AND l.ghi_luc >= ?2 AND b.nhac_nho_id IS NULL   -- N301: nhắc nhở không có tuyến
      UNION ALL SELECT 'cap_bac', y.id, CASE WHEN y.nguoi_xin = ?1 THEN y.tao_luc ELSE y.xu_ly_luc END, 'lam', NULL FROM yeu_cau_duyet y   -- RA-2711: người xin · người duyệt MỘT vế (OR hai chỉ mục)
        WHERE ((y.nguoi_xin = ?1 AND y.loai = 'sua_khai_bac') OR (y.nguoi_duyet = ?1 AND y.loai = 'sua_khai_bac')) AND COALESCE(y.xu_ly_luc, y.tao_luc) >= ?2
      UNION ALL SELECT CASE WHEN b.measure_id IS NOT NULL OR b.bao_lai_cua IS NOT NULL THEN 'vi_pham' WHEN b.phoi_hop_id IS NOT NULL THEN 'phoi_hop'
            WHEN b.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'chuyen_lop' END,
          COALESCE(b.measure_id, b.bao_lai_cua, (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = b.phoi_hop_id), b.tinh_hinh_id, b.lenh_chuyen_id), t.luc, t.nguon, 'bao_ph:' || b.id
-       FROM viec_theo_doi t JOIN viec_bao_ph b ON b.id = t.ref_id WHERE t.user_id = ?1 AND t.loai = 'bao_ph'
+       FROM viec_theo_doi t JOIN viec_bao_ph b ON b.id = t.ref_id WHERE t.user_id = ?1 AND t.loai = 'bao_ph' AND b.nhac_nho_id IS NULL
          AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id), b.tao_luc) >= ?3)
      UNION ALL SELECT 'phoi_hop', x.attempt_id, t.luc, t.nguon, 'phoi_hop:' || x.id FROM viec_theo_doi t JOIN sos_coordination_actions x ON x.id = t.ref_id
        WHERE t.user_id = ?1 AND t.loai = 'phoi_hop' AND (x.status = 'pending' OR x.updated_at >= ?3)
@@ -1476,7 +1476,7 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
  * `an` = khoá việc N58 của các tuyến đó — đường lọc khỏi `nhom` (P1-3). Theo dõi suy ra không là quyền đọc: ngoài quyền (C3) thì bỏ.
  */
 export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set<string> } {
-  const an = new Set<string>();
+  const an = new Set<string>(), anSos: string[] = [];
   const ds0 = tuyenTheoDoi(p);
   if (!ds0.length) return { tuyen: [], an };
   const { bo, giao } = lanBo(p);
@@ -1485,8 +1485,11 @@ export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set
     /* "Bỏ theo dõi" thắng cho tới khi CHÍNH người đó làm thêm bước / theo dõi tay sau lần bỏ. */
     if (!boLuc || (d.lam && d.lam > boLuc) || (d.tay && d.tay > boLuc)) return true;
     for (const v of d.viec) an.add(v);
+    if (d.k.loai === 'phoi_hop') anSos.push(d.k.khoa);
     return false;
   });
+  if (anSos.length) for (const r of db().prepare(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id IN (SELECT CAST(value AS INTEGER) FROM json_each(?))`)
+    .all(JSON.stringify(anSos)) as { id: number }[]) an.add(`bao_ph:${r.id}`);   // theo dõi mặc định (không dòng) của Trao đổi với PH trong SOS đã bỏ theo dõi
   const theo = new Map(con.map((d) => [`${d.k.loai}:${d.k.khoa}`, d]));
   const homNay = demoToday();
   const tu = addDaysIso(homNay, -7);   // ngày bước (ngày nghiệp vụ) — như "Vừa xong 7 ngày"
@@ -1505,7 +1508,8 @@ export function theoDoiTuyen(p: Principal): { tuyen: DongTheoDoiTuyen[]; an: Set
       nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
-      han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: d.viec, ...((t.loai === 'phoi_hop' && giao.has(t.khoa)) || d.viec.some((v) => giao.has(v)) ? { toiGiao: true as const } : {}),
+      han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: t.loai === 'phoi_hop' ? [...new Set([...d.viec, ...t.buoc.flatMap((b) => (b.viec?.loai === 'bao_ph' ? [`bao_ph:${b.viec.id}`] : []))])] : d.viec,   // N279 ③ + N258: Trao đổi với PH của SOS gộp vào dòng SOS
+      ...((t.loai === 'phoi_hop' && giao.has(t.khoa)) || d.viec.some((v) => giao.has(v)) ? { toiGiao: true as const } : {}),
       ...(t.lo ? { lo: t.lo, chuaBaoPh: t.buoc.some((b) => b.khoa.startsWith('bao_ph:') && (b.trangThai === 'dang' || b.trangThai === 'tam_dung')) } : {}) });
   }
   return { an, tuyen: gopLo(ra).sort((a, b) => Number(a.ketThuc) - Number(b.ketThuc) || Number(b.quaHan) - Number(a.quaHan) || (a.han ?? '9999').localeCompare(b.han ?? '9999')) };

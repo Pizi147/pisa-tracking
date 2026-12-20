@@ -16,7 +16,8 @@ import { currentCycle } from '../fasttrack/cycles.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
-import { donViec } from '../worklist/giaoViec.ts';
+import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
+import { tinViPhamTvv } from './nhacNho.ts';
 import {
   EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, lopGanNhat, requireRecordViolation, requireViewClass, requireViewStudent,
 } from './access.ts';
@@ -101,7 +102,7 @@ export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
     occurredOn: r.occurred_on, reportedOn: r.reported_on,
     reportedBy: r.reported_by, reportedByName: r.reported_by_name ?? null,
     ten: tm.ten, moTa: tm.moTa, description: r.description,
-    trangThai: tt?.t ?? 'moi', nhanTrangThai: tt?.nhan ?? 'Chờ GVCN quyết', han: tt?.han ?? null, quaHanNgay: tt?.quaHanNgay ?? null, lyDoQuaHan: tt?.lyDoQuaHan ?? null,
+    trangThai: tt?.t ?? 'moi', nhanTrangThai: tt?.nhan ?? 'Chờ xử lý', han: tt?.han ?? null, quaHanNgay: tt?.quaHanNgay ?? null, lyDoQuaHan: tt?.lyDoQuaHan ?? null,
     ...(tt?.dung ? { dung: true } : {}),   // Lưu trữ (26/11): vi phạm Dừng — web không đếm vào "Trong 2 tuần"
     ghiNhanLuc: r.ghi_nhan_luc ?? null, ghiNhanBoiName: r.ghi_nhan_boi_name ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at ?? null,
@@ -331,11 +332,13 @@ export function recordViolation(p: Principal, input: {
   const truocBatBuoc = dangBatBuoc(input.studentId, emTruoc);
 
   const id = tx(() => {
+    dongDotXuLyCu([emTruoc]);
     const newId = ghiMotViPham(p, student, classId, currentCycle(input.studentId)?.id ?? null, demoToday(),
       { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac, gvcnTuGhi: emTruoc.gvcnId === p.userId }, key);
     xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
     baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac });   // LG-11: nhắc nhở cũng là tin
     chotHanXuLy([input.studentId]);
+    tinViPhamTvv([newId]);
     return newId;
   });
   return { violation: loadViolation(id), similar };
@@ -390,7 +393,7 @@ export function recordViolations(p: Principal, input: {
 
   const ok: { studentId: number; ids: number[] }[] = [];
   const hong: { studentId: number; loi: string; ma: number }[] = [];
-  const viec: { sid: number; lastId: number; categories: ViolationCategory[]; truocBatBuoc: boolean }[] = [];
+  const viec: { sid: number; ids: number[]; lastId: number; categories: ViolationCategory[]; truocBatBuoc: boolean }[] = [];
   for (const sid of ids) {
     try {
       const student = students.get(sid);
@@ -407,17 +410,19 @@ export function recordViolations(p: Principal, input: {
       }, khoa(sid, i))));
       ok.push({ studentId: sid, ids: moi });
       const dongMoi = cu.map((x, i) => (x === null ? i : -1)).filter((i) => i >= 0);
-      viec.push({ sid, lastId: moi[dongMoi[dongMoi.length - 1]], categories: dong[dongMoi[dongMoi.length - 1]].categories, truocBatBuoc: dangBatBuoc(sid, emT) });
+      viec.push({ sid, ids: dongMoi.map((i) => moi[i]), lastId: moi[dongMoi[dongMoi.length - 1]], categories: dong[dongMoi[dongMoi.length - 1]].categories, truocBatBuoc: dangBatBuoc(sid, emT) });
     } catch (e: any) {
       hong.push({ studentId: sid, loi: String(e?.message ?? 'Không lưu được.'), ma: Number(e?.status) || 500 });
     }
   }
   /* Sau cả lô: MỘT lần tính lại trạng thái các em vừa ghi → báo GVCN (dedup mỗi em mỗi ngày) + chốt hạn xử lý. */
   if (viec.length) {
+    dongDotXuLyCu(viec.map((v) => truoc.get(v.sid)!));
     xoaNho();
     const sau = trangThaiYThuc(viec.map((v) => v.sid));
     for (const v of viec) baoKhiGhiViPham(p, v.sid, v.lastId, v.categories, v.truocBatBuoc, sau.get(v.sid), { chiNhac: !!input.chiNhac, hv: students.get(v.sid) });
     chotHanXuLy(viec.map((v) => v.sid), { trang: sau });
+    tinViPhamTvv(viec.flatMap((v) => v.ids));
   }
   return { ok, loi: hong };
 }
@@ -520,6 +525,14 @@ export function editViolation(p: Principal, id: number, patch: {
   return loadViolation(id);
 }
 
+/** Khung giao việc của một loại việc (người theo dõi, bàn giao, hạn, mô tả, tên, kết quả, bình luận, bản ghi đảo) → bản chụp Thùng rác, TRƯỚC khi gỡ. */
+function chupKhungViec(chup: BoChup, loai: 'tra_lai' | 'bao_ph', bang: string, ids: readonly number[]): void {
+  const ds = JSON.stringify(ids);
+  for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_khan', 'ref_id'],
+    ['viec_ket_qua', 'ref_id'], ['viec_binh_luan', 'ref_id']] as const) chup.chupXoa(b, `loai = '${loai}' AND ${cot} IN (${DS_JSON})`, ds);
+  chup.chupXoa('ghi_dao', `loai = 'giao_viec' AND bang = '${bang}' AND doi_tuong_id IN (${DS_JSON})`, ds);
+}
+
 /**
  * V11′–V14′ — XOÁ THẲNG (rulebook v3, thay "đánh dấu không chính xác" của PR-J). Không lý do, không hộp thoại nhập chữ: giao diện chỉ hỏi một dòng
  * `Xoá vi phạm này? Nó sẽ bị gỡ khỏi {n} biện pháp.`
@@ -553,14 +566,21 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
        P1-03 (AUDIT-2111 A1-01): chụp yêu cầu (còn "mở") + khung giao việc của nó TRƯỚC khi đóng — Hoàn tác / Khôi phục trả lại như cũ (`khoiPhucTraLaiKhiXoa`). */
     const traLaiIds = (db().prepare('SELECT id FROM vi_pham_tra_lai WHERE violation_id = ?').all(id) as any[]).map((r) => r.id as number);
     if (traLaiIds.length) {
-      const ds = JSON.stringify(traLaiIds);
-      for (const [bang, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_khan', 'ref_id']] as const) {
-        chup.chupXoa(bang, `loai = 'tra_lai' AND ${cot} IN (${DS_JSON})`, ds);
-      }
-      chup.chupXoa('ghi_dao', `loai = 'giao_viec' AND bang = 'vi_pham_tra_lai' AND doi_tuong_id IN (${DS_JSON})`, ds);
+      chupKhungViec(chup, 'tra_lai', 'vi_pham_tra_lai', traLaiIds);
       chup.chupXoa('vi_pham_tra_lai', 'violation_id = ?', id);
     }
+    /* N301: nhắc nhở đang là nội dung việc Trao đổi với PH → hàng đó vào Thùng rác cùng nó, khôi phục trả lại như cũ. */
+    const baoPhIds = (db().prepare('SELECT id FROM viec_bao_ph WHERE nhac_nho_id = ?').all(id) as { id: number }[]).map((r) => r.id);
+    if (baoPhIds.length) {
+      chupKhungViec(chup, 'bao_ph', 'viec_bao_ph', baoPhIds);
+      chup.chupXoa('viec_bao_ph', 'nhac_nho_id = ?', id);   // kèm `viec_bao_ph_lan` (khoá ngoại)
+    }
     const traLaiKhiXoa = dongKhiXoaViPham(id, p.userId);
+    if (baoPhIds.length) {
+      db().prepare(`DELETE FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON})`).run(JSON.stringify(baoPhIds));
+      db().prepare('DELETE FROM viec_bao_ph WHERE nhac_nho_id = ?').run(id);
+      donViec('bao_ph', baoPhIds);
+    }
     db().prepare('DELETE FROM vi_pham_tra_lai WHERE violation_id = ?').run(id);
     donViec('tra_lai', traLaiIds);
     chup.chay('DELETE FROM measure_violations WHERE violation_id = ?', id);

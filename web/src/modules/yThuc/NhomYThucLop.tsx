@@ -45,7 +45,7 @@ const LUOI_CHO_LAM = '[@container(min-width:640px)]:grid-cols-[200px_minmax(0,1f
 export function DauCotCho({ lam }: { lam: boolean }) {
   return (
     <div aria-hidden className={`hidden gap-x-4 border-b px-4 pb-1.5 pt-2 text-xs font-semibold text-faint [@container(min-width:640px)]:grid ${lam ? LUOI_CHO_LAM : LUOI_CHO}`} style={VIEN}>
-      <span>{t('Học viên')}</span><span>{t('Vi phạm chờ quyết')}</span><span className="text-right">{t('Hạn')}</span>{lam && <span />}
+      <span>{t('Học viên')}</span><span>{t('Vi phạm chờ xử lý')}</span><span className="text-right">{t('Hạn')}</span>{lam && <span />}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function DongCho({ id, ten, hv, cho, ghi, luat, phu, han, homNay, nut, la
         className={`grid min-h-14 grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-2 px-4 py-2.5 max-sm:px-3 [@container(min-width:640px)]:items-baseline [@container(min-width:640px)]:gap-x-4 ${lam ? LUOI_CHO_LAM : LUOI_CHO} ${onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${mo ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
         <span className="col-start-1 row-start-1 min-w-0">{hv}</span>
         <span className="col-span-2 row-start-2 grid min-w-0 gap-0.5 [@container(min-width:640px)]:col-span-1 [@container(min-width:640px)]:col-start-2 [@container(min-width:640px)]:row-start-1">
-          <span className="text-xs font-semibold text-faint">{t('{n} vi phạm chờ quyết', { n: cho.length })}{ghi.length > 0 && ` · ${t('{n} đã ghi nhận trong 2 tuần', { n: ghi.length })}`}</span>
+          <span className="text-xs font-semibold text-faint">{t('{n} vi phạm chờ xử lý', { n: cho.length })}{ghi.length > 0 && ` · ${t('{n} đã ghi nhận trong 2 tuần', { n: ghi.length })}`}</span>
           <DsVpCho ds={[...cho, ...ghi]} dangMo={dangMoVp} onMo={onMoVp} />
           <CauLuat luat={luat} />
           {phu}

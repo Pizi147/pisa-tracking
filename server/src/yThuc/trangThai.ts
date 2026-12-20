@@ -134,7 +134,18 @@ export function trangThaiYThuc(studentIds: readonly number[], homNay = demoToday
   return out;
 }
 
-function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
+/**
+ * N304: hồ sơ HV mở ở lộ trình CŨ (ngoài chuỗi đang tính) — bậc, chuỗi, khai của lộ trình đó, chỉ để xem: không việc, không hạn, không lần đang đi; trạng thái vi phạm
+ * giữ như thật ("Lộ trình cũ — không tính"). null = lộ trình không phải của HV.
+ */
+export function trangThaiLoTrinhCu(sid: number, cycleId: number, homNay: string): EmYThuc | null {
+  const cu = napLo([sid], homNay, cycleId).get(sid)!;
+  return !cu.chuoi.length ? null : { ...cu, viPham: trangThaiYThuc([sid], homNay).get(sid)!.viPham, nhom: null, han: null, hanXem: null, hanXl: null, soMoi: 0, soBatBuoc: 0, soYeuCau: 0,
+    deXuat: null, lanDangDi: null, daDuyet: [], coChoDuyet: false, conViecXuLy: false };
+}
+
+/** `xemLt` (N304): tính như thể HV đang ở lộ trình này. */
+function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThuc> {
   const conn = db();
   /* S5: danh sách em một tham số JSON (`DS_JSON`) — cùng chuỗi SQL cho mọi cỡ lô. */
   const ph = DS_JSON, json = JSON.stringify(lo);
@@ -243,7 +254,7 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
     /* N203 (chủ SP 10/12): Ý thức tính RIÊNG theo lộ trình — cùng chuỗi với bậc (`chuoiThang`). Vi phạm / lần xử lý của lộ trình đã kết thúc: không chặn,
        không đếm, không sinh việc ở lộ trình mới; chỉ xem (vi phạm "Lộ trình cũ"). Vi phạm không gắn lộ trình (dữ liệu cũ) vẫn tính như trước. */
     const cycles = lt.get(sid) ?? [];
-    const hienTai = [...cycles].sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.seq - a.seq)[0] ?? null;
+    const hienTai = (xemLt != null ? cycles.filter((c) => c.id === xemLt) : [...cycles]).sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.seq - a.seq)[0] ?? null;
     const chuoi = hienTai ? chuoiThang(cycles, hienTai.id) : [];
     const trongChuoi = new Set(chuoi);
     /* Em chưa có lộ trình nào (dữ liệu dựng tay): mọi lần xử lý tính vào một chuỗi. */
@@ -323,6 +334,12 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
   return out;
 }
 
+/** N301: `nhacNho.ts` đăng ký lúc nạp (nó cần trạng thái ở đây và việc báo PH; import thẳng là vòng lặp). */
+let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; trang?: Map<number, EmYThuc> }) => void) | null = null;
+export const datDongBoNhacNho = (f: NonNullable<typeof dongBoNhac>): void => { dongBoNhac = f; };
+/** N301: lộ trình của HV vừa đổi (mở mới, Hoàn tác) mà đường đó không chốt hạn vi phạm → nhắc nhở lộ trình cũ rời việc của TVV / về lại. Gọi TRONG tx, sau khi ghi lộ trình. */
+export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.(sids, {}); }
+
 /**
  * PR-Pb2-b (Q14) — CHỐT HẠN XỬ LÝ vào `violations.han_xu_ly` để bảng Phân tích giáo viên đo "Xử lý vi phạm đúng hạn" theo hạn LÚC thành
  * "Cần xử lý", không theo hạn suy lại hôm nay. Luật hạn không chép: đọc `trangThaiYThuc` (không qua bộ nhớ request).
@@ -331,12 +348,14 @@ function napLo(lo: number[], homNay: string): Map<number, EmYThuc> {
  *   · vi phạm hết bắt buộc (sửa / xoá vi phạm khác, Q1) mà chưa phản hồi → bỏ hạn chốt.
  * Gọi TRONG giao dịch ghi của: ghi · sửa · xoá vi phạm, QL từ chối đề xuất, Quay lại học.
  */
-export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean; /** Trạng thái đã tính SAU khi ghi (nơi gọi theo lô đã `xoaNho()`) — khỏi tính lại. */ trang?: Map<number, EmYThuc> } = {}): void {
+export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean; /** Trạng thái đã tính SAU khi ghi (nơi gọi theo lô đã `xoaNho()`) — khỏi tính lại. */ trang?: Map<number, EmYThuc>;
+  /** N301: nhắc nhở vừa được Hoàn tác ra khỏi lần xử lý → về việc cũ của TVV, hạn cũ. */ nhacVe?: readonly number[] } = {}): void {
   if (!studentIds.length) return;
   if (!o.trang) xoaNho();
+  const trang = o.trang ?? trangThaiYThuc(studentIds);
   const theoHan = new Map<string, number[]>();
   const bo: number[] = [];
-  for (const em of (o.trang ?? trangThaiYThuc(studentIds)).values()) {
+  for (const em of trang.values()) {
     for (const [id, t] of em.viPham) {
       /* N246: vi phạm chờ GVCN quyết cũng có hạn (việc Vi phạm) → chốt như bắt buộc; ghi nhận / Không xử lý mà chưa phản hồi → bỏ hạn chốt. */
       if (t.t === 'can_xu_ly' || t.t === 'moi' || t.t === 'qua_han') {
@@ -356,6 +375,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
     const lo = bo.slice(i, i + LO);
     conn.prepare(`UPDATE violations SET han_xu_ly = NULL WHERE id IN (${cho(lo.length)}) AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL`).run(...lo);
   }
+  dongBoNhac?.(studentIds, { ve: o.nhacVe, trang });
 }
 
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */

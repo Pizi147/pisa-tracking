@@ -62,13 +62,13 @@ export async function runPrBaoPh0Tests(t: any) {
     const vx = ((vxMod.viecXongCn({ cns: [cn], khung: 'ft', tu: '2000-01-01', cuoi: '2100-01-01', homNay: TODAY }).get(cn) ?? []) as any[]).find((x) => x.key === `bao-ph:${v.id}`);
     assert(vx && /^Trao đổi với PH · Phối hợp SOS · MT\d+$/.test(vx.tieuDe), `Vừa xong: ${vx?.tieuDe}`);
   }));
-  check('BP0-1 · Trao đổi gia đình = việc TVV: có việc, không tự thêm người theo dõi (N258); GVCN không còn dòng, không xác nhận / bỏ được; TVV ghi → nguồn theo (xong · mở lại · bỏ · khôi phục)', () => thu('bp1', () => {
+  check('BP0-1 · Trao đổi gia đình = việc TVV: có việc, GVCN + Head tự theo dõi (N279 ③); GVCN không còn dòng, không xác nhận / bỏ được; TVV ghi → nguồn theo (xong · mở lại · bỏ · khôi phục)', () => thu('bp1', () => {
     assert(tf && tf.gvcn, 'seed: cần Trao đổi gia đình đang chờ (HV có TVV, lớp có GVCN)');
     xongBuocDau(tf.attempt_id);
     const v = get('SELECT id, trang_thai, nhan FROM viec_bao_ph WHERE phoi_hop_id = ?', tf.id);
     assert(v?.trang_thai === 'mo' && v.nhan === 'Phối hợp SOS', `việc TVV: ${JSON.stringify(v)}`);
     const td = new Set((conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`).all(v.id) as any[]).map((r) => r.user_id));
-    assert(!td.size, `N258: Trao đổi với PH nguồn SOS không tự thêm người theo dõi (GVCN / Head): ${[...td]}`);
+    assert(td.has(tf.gvcn) && td.size > 1, `N279 ③: Trao đổi với PH nguồn SOS thiếu người theo dõi (GVCN / Head): ${[...td]}`);
     const pG = loadPrincipal(tf.gvcn), pT = loadPrincipal(tf.tvv);
     assert(![...khoa(pG)].some((k) => k.endsWith(':talk_family')), 'GVCN còn dòng Trao đổi gia đình');
     assert(khoa(pT).has(`bao-ph:${v.id}`), 'TVV chưa có việc');
@@ -111,7 +111,7 @@ export async function runPrBaoPh0Tests(t: any) {
     /* [XM] 1 (PTA rà #2233): KPI "Trao đổi với PH đúng hạn" của TVV đếm cả việc TVV nguồn Phối hợp. */
     conn.prepare('UPDATE viec_bao_ph SET tao_luc = ? WHERE id = ?').run(`${tq0.ky.den}T03:00:00.000Z`, v.id);
     xoaNho(); assert(tq.tongQuanTvv(pT).baoPh.tong === kpi0 + 1, `KPI Trao đổi với PH đúng hạn không đếm việc nguồn Phối hợp: ${kpi0} → ${tq.tongQuanTvv(pT).baoPh.tong}`);
-    assert(!get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, luot.gvcn), 'N258: GVCN thêm bước → không tự theo dõi (việc chính SOS lo)');
+    assert(get(`SELECT 1 AS c FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, luot.gvcn), 'N279 ③: GVCN thêm bước → theo dõi việc TVV');
     /* N91 (chủ SP 30/11): GVCN đã xác nhận hết việc của mình, lượt còn việc TVV → GVCN có MỘT dòng việc chính "SOS · {HV}" (không phải việc Trao đổi gia đình). */
     assert(khoa(pG).size === g0 && !khoa(pG).has(`sos_cha:${luot.id}`) && khoa(pT).size === t0 + 1, `số việc GVCN ${g0}→${khoa(pG).size}, TVV ${t0}→${khoa(pT).size}`);
     bp.boViecBaoPh(pT, v.id, { lyDo: 'not_needed' });

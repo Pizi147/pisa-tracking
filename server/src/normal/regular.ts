@@ -4,6 +4,7 @@ import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
 import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
+import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
 import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
@@ -389,7 +390,7 @@ export function planRegularTests(p: Principal, classId: number, opts: {
     )
     .all(classId, ...(chonEm ?? [])) as any[];
 
-  const created: number[] = [];
+  const created: number[] = [], loTrinhMoi: number[] = [];
   return tx(() => {
     for (const st of students) {
       /*
@@ -420,6 +421,7 @@ export function planRegularTests(p: Principal, classId: number, opts: {
           )
           .run(st.id, seq, prog.code, cls.start_date, `Khoá ${prog.name} — lớp ${cls.code}`, nowIso());
         cycle = conn.prepare('SELECT * FROM learning_cycles WHERE id = ?').get(Number(info.lastInsertRowid));
+        loTrinhMoi.push(st.id);
         addJourney({
           studentId: st.id, eventType: 'cycle_start', eventDate: cls.start_date,
           title: `Bắt đầu khoá ${prog.name}`, detail: `Lớp ${cls.code}`,
@@ -460,6 +462,7 @@ export function planRegularTests(p: Principal, classId: number, opts: {
         });
       }
     }
+    if (loTrinhMoi.length) nhacNhoTheoLoTrinh(loTrinhMoi);   // N301
     writeAudit({ actorUserId: p.userId, action: 'regular.plan', entityType: 'class', entityId: classId,
       entityLabel: cls.code, after: { created: created.length, students: students.length } });
     return { created: created.length, students: students.length, programme: prog };

@@ -22,7 +22,7 @@ type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
 /** N223: một nội dung của việc Trao đổi với PH (máy chủ `NoiDungBaoPh`). */
 export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
-  /** N298 ②: trả lại riêng nội dung này. */ measureId: number | null; traLai: TraLaiMo[]; coTheTraLai: boolean };
+  /** N298 ②: trả lại riêng nội dung này. */ measureId: number | null; /** N301: nhắc nhở — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: TraLaiMo[]; coTheTraLai: boolean };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {
   chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean;

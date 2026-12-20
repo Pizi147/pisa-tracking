@@ -44,7 +44,8 @@ export function dongMacDinh(v: NguonDong): string | null {
       return /về kết quả/i.test(ten) ? `${ten}.` : `${ten} về ${s}.`;
     }
     case 'bao_ph': {
-      const k = loaiBaoPh({ phoiHopId: r.phoi_hop_id, phKind: r.ph_kind, lenhChuyenId: r.lenh_chuyen_id, tinhHinhId: r.tinh_hinh_id });
+      const k = loaiBaoPh({ phoiHopId: r.phoi_hop_id, phKind: r.ph_kind, lenhChuyenId: r.lenh_chuyen_id, tinhHinhId: r.tinh_hinh_id, nhacNhoId: r.nhac_nho_id });
+      if (k === 'nhac_nho') return 'Trao đổi với PH về nhắc nhở.';
       if (k === 'sos' || k === 'meeting') return `Trao đổi với PH về ${s}.`;
       if (k === 'test') return `Trao đổi với PH về ${r.ph_luot && !/final/i.test(r.nhan ?? '') ? `kết quả MT${r.ph_luot}` : /^kết quả/i.test(r.nhan ?? '') ? `kết quả${r.nhan.slice('kết quả'.length)}` : r.nhan || 'kết quả Test'}.`;
       if (k === 'tinh_hinh') return 'Trao đổi với PH về tình hình học tập.';

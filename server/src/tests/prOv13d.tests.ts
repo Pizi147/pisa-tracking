@@ -204,7 +204,8 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     const nCb = dem(() => { const r = lo.loCapBac(gvcn, cid, { em: moi.map((studentId) => ({ studentId, bac: 0 })) }); assert(r.em.every((x: any) => x.ok), JSON.stringify(r)); });
     console.log(`      đo: xử lý ${nXl} câu / 4 HV = ${(nXl / 4).toFixed(1)} · cấp bậc ${nCb} câu / 12 HV = ${(nCb / 12).toFixed(1)}`);
     /* SOS-YT (PTA 30/11, kiểm kê 2 L8): +2 câu cho CẢ LÔ (`noiTheoDoiTuyen` — theo dõi tuyến đi theo lần xử lý), không theo số HV → trừ trước khi chia. */
-    assert((nXl - 2) / 4 <= 20, `xử lý ${((nXl - 2) / 4).toFixed(1)} câu / HV (+2 câu / lô)`);
+    /* PR-90 (N301): +4 câu cho CẢ LÔ (`dongBoNhacNho`: nhắc nhở vào lần xử lý rời việc TVV, gỡ tin) — đo 86 câu / 4 HV, 154 câu / 8 HV. */
+    assert((nXl - 6) / 4 <= 20, `xử lý ${((nXl - 6) / 4).toFixed(1)} câu / HV (+6 câu / lô)`);
     assert(nCb / 12 <= 6, `cấp bậc ${(nCb / 12).toFixed(1)} câu / HV`);
   }));
 }

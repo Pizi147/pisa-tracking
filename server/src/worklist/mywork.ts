@@ -2265,13 +2265,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const bb = em.soBatBuoc > 0;
         const xl = theoGiao(`xu_ly:${r.id}`, { ...chung, ...ngXl, key: `yt_xu_ly:${r.id}`, group: 'yt_xu_ly', urgency: urgencyOf(em.hanXl, today),
           /* LG-12: bắt buộc chỉ vì được yêu cầu → nói rõ "được yêu cầu" (luật 3 thì giữ chữ cũ). */
-          reason: !bb ? `${em.soMoi} vi phạm chờ GVCN quyết`
+          reason: !bb ? `${em.soMoi} vi phạm chờ xử lý`
             : em.theoLuat ? `${em.soBatBuoc} vi phạm trong 2 tuần — bắt buộc xử lý` : `${em.soBatBuoc} vi phạm được yêu cầu xử lý`,   // một số với tiêu đề (rà #1735 P2)
           tieuDe: bb ? `Xử lý vi phạm · ${r.ten} (${em.soBatBuoc}) · bậc kế tiếp: ${ke}` : `Vi phạm · ${r.ten} (${em.soMoi})`,
           phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
           actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
-          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ GVCN quyết' });
+          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' });
         if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
       }
     }

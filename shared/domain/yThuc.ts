@@ -241,7 +241,7 @@ export const HAN_Y_THUC_NGAY = 5;
 export const TRANG_THAI_VP = ['moi', 'da_ghi_nhan', 'can_xu_ly', 'qua_han', 'cho_duyet', 'da_xu_ly'] as const;
 export type TrangThaiVp = (typeof TRANG_THAI_VP)[number];
 export const TRANG_THAI_VP_LABEL: Record<TrangThaiVp, string> = {
-  moi: t('Chờ GVCN quyết'), da_ghi_nhan: t('Đã ghi nhận'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
+  moi: t('Chờ xử lý'), da_ghi_nhan: t('Đã ghi nhận'), can_xu_ly: t('Cần xử lý'), qua_han: t('Quá hạn'), cho_duyet: t('Chờ Head duyệt'), da_xu_ly: t('Đã xử lý'),
 };
 
 export type ViPhamVao = {
@@ -455,7 +455,7 @@ export type NhomEm = 'qua_han' | 'bat_buoc' | 'cho_duyet' | 'moi' | 'da_xu_ly';
 export type NhanYThucEm = { nhom: 'qua_han' | 'bat_buoc'; so: number; han: string | null; quaHanNgay: number | null };
 export const NHOM_EM: readonly NhomEm[] = ['qua_han', 'bat_buoc', 'cho_duyet', 'moi', 'da_xu_ly'];
 export const NHOM_EM_LABEL: Record<NhomEm, string> = {
-  qua_han: t('Quá hạn'), bat_buoc: t('Bắt buộc xử lý'), cho_duyet: t('Chờ Head duyệt'), moi: t('Chờ GVCN quyết'), da_xu_ly: t('Đã xử lý (7 ngày)'),
+  qua_han: t('Quá hạn'), bat_buoc: t('Bắt buộc xử lý'), cho_duyet: t('Chờ Head duyệt'), moi: t('Chờ xử lý'), da_xu_ly: t('Đã xử lý (7 ngày)'),
 };
 
 /**
@@ -569,11 +569,11 @@ export const CHO_MAI_TU_NGAY_GHI = '2026-12-20';
 export const NGAY_CHO_GHI_NHAN = 30;
 /**
  * PR-D (N280 ④.1) — MỘT luật "Vi phạm đang chờ" cho hồ sơ HV và hồ sơ lớp; máy chủ gắn cờ `dangCho` từng dòng, web chỉ đọc cờ.
- *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận / nhắc nhở → tới khi vào lần xử lý (ghi trước `CHO_MAI_TU_NGAY_GHI`: `NGAY_CHO_GHI_NHAN` ngày) · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
+ *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận / nhắc nhở → tới khi vào lần xử lý (ghi trước `CHO_MAI_TU_NGAY_GHI`: `NGAY_CHO_GHI_NHAN` ngày) · nhắc nhở trong việc Trao đổi với PH → tới khi việc xong / bị bỏ (N301) · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
  *   Lần xử lý: chờ Head, Head đã duyệt → chờ · đã chốt → tới khi TVV báo PH xong VÀ mọi phần Meeting xong (không việc / việc bị bỏ → Lịch sử ngay) · thu hồi → tới khi báo lại PH xong.
  */
 export function viPhamDangCho(x: {
-  loai: string; ngay: string; /** Vi phạm: ngày GHI (`reported_on`), khác ngày xảy ra. */ ngayGhi?: string; trangThai?: string; rutLuc?: string; dung?: boolean; khongXuLy?: unknown;
+  loai: string; ngay: string; /** Vi phạm: ngày GHI (`reported_on`), khác ngày xảy ra. */ ngayGhi?: string; trangThai?: string; rutLuc?: string; dung?: boolean; khongXuLy?: unknown; nhacPh?: { trangThai: string };
   status?: string; baoPh?: { trangThai: string } | null; baoLai?: { trangThai: string } | null; hopMo?: boolean;
 }, homNay: string): boolean {
   if (x.loai === 'xu-ly') {
@@ -582,7 +582,7 @@ export function viPhamDangCho(x: {
     return x.status === 'done' && (x.baoPh?.trangThai === 'mo' || !!x.hopMo);
   }
   if (x.trangThai === 'da_ghi_nhan') return !x.rutLuc && !x.dung && !x.khongXuLy
-    && ((x.ngayGhi ?? '') >= CHO_MAI_TU_NGAY_GHI || ngayCach(x.ngay, homNay) <= NGAY_CHO_GHI_NHAN);
+    && (x.nhacPh ? x.nhacPh.trangThai === 'mo' : (x.ngayGhi ?? '') >= CHO_MAI_TU_NGAY_GHI || ngayCach(x.ngay, homNay) <= NGAY_CHO_GHI_NHAN);
   return x.trangThai === 'moi' || x.trangThai === 'can_xu_ly' || x.trangThai === 'qua_han';
 }
 

@@ -17,6 +17,7 @@ export async function runPrN170Tests(t: any) {
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { TRAN_DE_NGHI_BO } = await import('./tocDoDuong.ts') as any;
   const giao: any = await import('../worklist/giaoViec.ts');
+  const tdMd: any = await import('../worklist/theoDoiMacDinh.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const n166: any = await import('../migrate/prN166.ts');
   const n170: any = await import('../migrate/prN170.ts');
@@ -489,13 +490,51 @@ export async function runPrN170Tests(t: any) {
     assert(tin?.duong === d.duongHoSoHocVien(luot.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }), `tin Từ chối của TVV: ${JSON.stringify(tin)}`);
   }));
 
-  check('N258 · Trao đổi với PH sinh từ SOS không tự thêm người theo dõi (GVCN / Head / CX); người tự thêm vẫn giữ', () => thu(() => {
+  check('N279 ③ (thắng N258) · Trao đổi với PH sinh từ SOS: Head, GĐCN, GVCN, GV lớp tự theo dõi, CX chỉ khi là Meeting; người tự bỏ không bị thêm lại; không tin', () => thu(() => {
+    const ql = taiKhoan('manager'), gd = taiKhoan('branch_director'), cx = taiKhoan('cx');
     lenSos();
-    const v = viecTvv(talkFam().id);
-    const tu = all(`SELECT user_id, nguon FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND them_boi IS NULL`, v.id);
-    assert(v && !tu.length, `máy tự thêm: ${JSON.stringify(tu)}`);
-    giao.themTheoDoi(gv, 'bao_ph', v.id, { userIds: [gv.userId] }); xoaNho();
-    assert(all(`SELECT 1 FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`, v.id, gv.userId).length === 1, 'người tự thêm mất');
+    const v = viecTvv(talkFam().id), tvv = tvvEm();
+    const ds = (id: number) => giao.xemGiaoViec(tvv, 'bao_ph', id).theoDoi.map((x: any) => x.id) as number[];
+    const gvLop = (tdMd.gvCuaLop(all(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, luot.student_id).map((r) => r.c)) as number[]);
+    const co = ds(v.id);
+    assert([ql, gd, gv].every((p: any) => co.includes(p.userId)) && gvLop.length && gvLop.every((u) => co.includes(u)), `panel thiếu người theo dõi: ${co} · cần ${[ql.userId, gd.userId, gv.userId, ...gvLop]}`);
+    assert(!co.includes(cx.userId) && !co.includes(tvv.userId), `CX theo dõi việc không Meeting / TVV theo dõi việc của mình: ${co}`);
+    giao.boTheoDoi(ql, 'bao_ph', v.id, ql.userId); xoaNho();
+    const chuong = get('SELECT COUNT(*) n FROM notifications').n;
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`).run(v.id);   // việc sinh trước bản này: chưa có dòng nào
+    assert(giao.theoDoiVaiBaoPh() > 0, 'nâng cấp không thêm người theo dõi'); xoaNho();
+    const dongTd = all(`SELECT user_id u FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`, v.id).map((r) => r.u);
+    assert(dongTd.includes(gd.userId) && !dongTd.includes(ql.userId) && !ds(v.id).includes(ql.userId), `thêm lại người đã tự bỏ: ${dongTd}`);
+    assert(giao.theoDoiVaiBaoPh() === 0 && get('SELECT COUNT(*) n FROM notifications').n === chuong, 'chạy lại còn đổi / có gửi tin');
+    /* Trao đổi với PH sau Meeting: CX theo dõi. */
+    const m = meetingCx();
+    const sau = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'Meeting', ?, 'mo', ?, ?)`).run(luot.student_id, TODAY, new Date().toISOString(), m.id).lastInsertRowid);
+    giao.theoDoiVaiBaoPh({ studentIds: [luot.student_id] }); xoaNho();
+    assert(ds(sau).includes(cx.userId) && !ds(v.id).includes(cx.userId), `CX ở việc sau Meeting: ${ds(sau)}`);
+  }));
+
+  check('N279 ③ + N258 · "Đang theo dõi": việc Trao đổi với PH của SOS gộp trong MỘT dòng SOS của Head, GVCN; GV lớp không theo dõi SOS thấy riêng việc đó; bỏ theo dõi tuyến thì ẩn cả hai', () => thu(() => {
+    const ql = taiKhoan('manager');
+    lenSos();
+    const v = viecTvv(talkFam().id), k = `bao_ph:${v.id}`;
+    /* Như web (`TabTheoDoi`): việc có trong `viec` của một dòng tuyến thì bỏ khỏi mục theo loại. */
+    const tab = (p: any) => {
+      const r = tuyen.voiTuyen(p, giao.viecTheoDoi(p)), gom = new Set(r.tuyen.flatMap((x: any) => x.viec));
+      return { sos: r.tuyen.filter((x: any) => x.loai === 'phoi_hop' && x.khoa === String(luot.id)).length, le: r.nhom.flatMap((n: any) => n.mo).filter((x: any) => `${x.loai}:${x.refId}` === k && !gom.has(k)).length };
+    };
+    for (const coDong of [true, false]) {
+      if (!coDong) conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`).run(v.id);
+      xoaNho();
+      const h = tab(ql);
+      assert(h.sos === 1 && h.le === 0, `Head (${coDong ? 'có' : 'không'} dòng): ${JSON.stringify(h)}`);
+    }
+    const bm = (tdMd.gvCuaLop(all(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, luot.student_id).map((r) => r.c)) as number[]).find((u) => u !== gv.userId);
+    assert(bm, 'seed: lớp không có GV bộ môn');
+    const b = tab(loadPrincipal(bm!));
+    assert(b.sos + b.le === 1, `GV bộ môn: ${JSON.stringify(b)}`);
+    tuyen.boTheoDoiTuyen(ql, { loai: 'phoi_hop', khoa: String(luot.id) }); xoaNho();
+    const sau = tab(ql);
+    assert(sau.sos === 0 && sau.le === 0, `bỏ theo dõi tuyến mà việc con hiện riêng: ${JSON.stringify(sau)}`);
   }));
 
   check('K10-08 · GVCN đề nghị bỏ Meeting CX/GĐCN: phần Meeting đang mở tạm dừng (hạn đẩy, Tuyến tạm dừng); từ chối sau 2 ngày → hạn gốc + 2; Huỷ quyết định → về hạn tạm', () => thu(() => {

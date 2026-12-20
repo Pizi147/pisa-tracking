@@ -26,14 +26,14 @@ export function catN223(schema: string): string {
 
 /**
  * N159: cắt ba cột N159 (`discipline_measures.mo_luc` + `thay_cho`, `viec_bao_ph.vi_pham_them`) — bộ cắt cũ khớp cột cuối bảng; nơi so cột với schema.sql chạy thêm
- * `migratePrN159`. Khuôn đổi → ném lỗi.
+ * `migratePrN159` rồi `migratePrN301` (cột `nhac_nho_id` thêm sau cùng, cắt cùng khối). Khuôn đổi → ném lỗi.
  */
 export function catN159(schema: string): string {
   const cat = catN223(schema)
     .replace(/(\n {2}tep_bo TEXT),\n {2}-- N159:[^\n]*\n {2}mo_luc TEXT,\n {2}-- N159 x4:[^\n]*\n {2}thay_cho INTEGER REFERENCES discipline_measures\(id\)\n\);/, '$1\n);')
-    .replace(/(\n {2}lenh_mau TEXT),( +-- LPB-0:[^\n]*)\n {2}vi_pham_them TEXT[^\n]*\n\);/, '$1$2\n);')
+    .replace(/(\n {2}lenh_mau TEXT),( +-- LPB-0:[^\n]*)\n {2}vi_pham_them TEXT[^\n]*\n {2}nhac_nho_id INTEGER[^\n]*\n\);/, '$1$2\n);').replace(/CREATE UNIQUE INDEX IF NOT EXISTS idx_viec_bao_ph_nhac_nho [^\n]*\n/, '')
     .replace(/\nCREATE INDEX idx_measure_thay_cho [^\n]*/, '');
-  if (/mo_luc|vi_pham_them|thay_cho/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN159');
+  if (/mo_luc|vi_pham_them|thay_cho|nhac_nho_id/.test(cat)) throw new Error('schema.sql đổi khuôn — sửa bộ cắt catN159');
   return cat;
 }
 

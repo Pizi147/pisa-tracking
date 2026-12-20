@@ -10098,6 +10098,8 @@ const { runPrN279Tests } = bocTep('prN279', await import('./prN279.tests.ts'));
 await runPrN279Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);   // PR-76 · N279 ②–⑦
 const { runPrN298Tests } = bocTep('prN298', await import('./prN298.tests.ts'));
 await runPrN298Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);   // PR-87
+const { runNhacNhoTests } = bocTep('nhacNho', await import('./nhacNho.tests.ts'));
+await runNhacNhoTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);   // PR-90
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);
