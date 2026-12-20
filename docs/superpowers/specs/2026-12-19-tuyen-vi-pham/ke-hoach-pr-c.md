@@ -82,7 +82,7 @@ Phần làm riêng giữ nguyên, nằm ở ô `rieng`. Chỉ đồng bộ khố
 ### 2.3 Việc không có bản ghi giao
 Kỳ vọng đầu ra · theo dõi báo cáo · khai bậc · chưa có người · mốc thi · lô vi phạm · thiếu thông tin HV (`PanelXetKyVong`, `PanelTheoDoiBc`, `KhaiBacPanel`, `KhaiBacLoPanel`, `LoYThucPanel`, `SuaThongTinMotEm`, `StudentPlanPanel`). Đề bài chưa nói.
 
-Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, việc con. Muốn đủ khuôn phải tạo bản ghi, tức là migrate. PR-C chỉ đổi chân; phần còn lại xem [XM-3].
+Máy chủ không có dòng nào để gắn Theo dõi, Khẩn cấp, Mô tả, việc con. Muốn đủ khuôn phải tạo bản ghi, tức là migrate. PR-C chỉ đồng bộ chân; đủ khuôn làm ở PR-86, ngay sau PR-C (chủ SP 20/12).
 
 ### 2.4 Chỉ xem (`PanelXemViec`)
 Đúng khuôn. Đổi chữ chân theo C5; vẫn đọc và viết bình luận.
@@ -265,15 +265,13 @@ Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc gộp
 
 Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Không chạy cùng PR-85.
 
-## 11. Câu cần chủ SP quyết
-**Đã chốt 20/12 (N294, "28 29 ok nhé"):**
-- [XM-1], câu 28: hỏi "Hoàn thành luôn?" khi bấm Việc tiếp hoặc Đóng, chỉ khi Kết quả vừa gõ; rời ô chỉ lưu. Cách làm ở mục 5.
-- [XM-2], câu 29: bỏ ô "Ngày gọi" ở cả việc một HV và nhiều HV, lấy ngày bấm Hoàn thành. Cách làm ở mục 5.
+## 11. Câu chủ SP đã chốt
+Không còn câu nào chờ chủ SP.
 
-**CHƯA chốt, câu 30** (PTA đang giải thích lại cho chủ SP; chưa trả lời thì không làm phần này):
-
-**[XM-3] Việc chưa có bản ghi giao (mục 2.3):** muốn có Theo dõi, Khẩn cấp, Mô tả, việc con thì phải thêm dữ liệu.
-→ Khuyến nghị: PR-C chỉ đồng bộ chân, phần còn lại để PR riêng.
+**Chốt 20/12:**
+- [XM-1], câu 28 (N294 ①): hỏi "Hoàn thành luôn?" khi bấm Việc tiếp hoặc Đóng, chỉ khi Kết quả vừa gõ; rời ô chỉ lưu. Cách làm ở mục 5.
+- [XM-2], câu 29 (N294 ②): bỏ ô "Ngày gọi" ở cả việc một HV và nhiều HV, lấy ngày bấm Hoàn thành. Cách làm ở mục 5.
+- [XM-3], câu 30 ("ok làm khuôn chung trước, dòng nhắc để PR riêng"): việc không có bản ghi giao (mục 2.3) ở PR-C chỉ đồng bộ chân panel; đủ khuôn làm ở PR-86, ngay sau PR-C.
 
 **PTA xác nhận giúp (kỹ thuật, không cần hỏi chủ SP nếu đồng ý):**
 - Chữ Mô tả việc chính của vi phạm lưu vào Mô tả lần xử lý ở hồ sơ (mục 3.1).
@@ -282,4 +280,5 @@ Không đụng `StudentYThucSection.tsx`, `ClassYThucCard.tsx`, `board.ts`. Khô
 - Ba chỗ N294 chưa nói rõ: ✕ làm như "Đóng"; panel nhiều HV không hỏi "Hoàn thành luôn?"; bỏ luôn ô "Ngày" ở form TVV của bảng Phối hợp (mục 5).
 
 ## 12. Ngoài phạm vi
+- **Đủ khuôn cho việc không có bản ghi giao** (mục 2.3: Theo dõi, Khẩn cấp, Mô tả, việc con): PR-86, ngay sau PR-C.
 - **Đợt vi phạm mới mở ra có sẵn Mô tả đợt trước** (lỗi có sẵn; PTA 20/12: để PR sau, ghi ở Việc để sau). Dựng lại: GVCN gõ Mô tả ở việc Xử lý → khép đợt (Đã thực hiện hoặc "Chỉ ghi nhận") → ghi một vi phạm mới cần xử lý cho HV đó → mở việc Xử lý: ô Mô tả đã có chữ cũ. Nguyên nhân: `viec_mo_ta('xu_ly', student_id)` là một dòng cho cả HV, khép đợt không dọn. Hướng sửa: lúc khép đợt, chuyển chữ sang `discipline_measures.note` của lần vừa sinh rồi mới dọn dòng; Hoàn tác trả lại dòng. Không dọn thẳng, vì việc TVV của lần cũ đang đọc chính dòng này. Đợt khép không sinh lần xử lý thì chữ chỉ còn trong lịch sử. PR-C chỉ hết phần chữ sửa ở việc đã xong.
