@@ -702,7 +702,9 @@ export type YThucHocVien = {
   /** Dòng chữ cuối (K3 §4f): số vi phạm trong phạm vi, theo nhóm. */
   demCuoi: { tong: number; theoNhom: { nhom: string; so: number }[] };
   /** UI-Y-THUC-HV: dòng trạng thái "Duyệt · thu hồi | Trao đổi với PH (TVV)" — cùng hàng em của bảng lớp (`hangCuaEm`). */
-  hang: Pick<DongEm, 'xuLyGanNhat' | 'tuChoi' | 'thuHoi' | 'baoPh'>;
+  hang: Pick<DongEm, 'xuLyGanNhat' | 'thuHoi' | 'baoPh'> & {
+    /** N279 ⑤: Head từ chối mà chưa gửi lại — lý do hiện ngay trong panel Xử lý vi phạm. */
+    tuChoi: { id: number; nhan: string; lyDo: string | null; nguoi: string | null; luc: string | null } | null };
   /** TINH-HINH: tình hình học tập hai chiều GV ↔ TVV của em (mới nhất trước). */
   tinhHinh: TinhHinhView[]; tvv: string | null;
   /** TINH-HINH: "Báo tình hình" (quyền ghi vi phạm) · "Hỏi tình hình" (TVV của em / cùng chi nhánh / QL — `coTheGhi`). */
@@ -714,6 +716,12 @@ export type YThucHocVien = {
   /** N70: người xem mở được hộp Chờ duyệt (Head / Quản trị) — liên kết "Mở Chờ duyệt ›" ở dải yêu cầu chờ; CX duyệt được thẻ nhưng không có hộp. */
   moHopDuyet: boolean;
 };
+
+/** N279 ⑤: lý do · người · lúc Head từ chối của một lần đề xuất — một câu theo chỉ mục `ix_ycd_doi_tuong`, chỉ chạy khi HV có lần bị từ chối chưa gửi lại. */
+const lyDoTuChoi = (measureId: number) => (db().prepare(
+  `SELECT y.ly_do_tu_choi AS lyDo, u.full_name AS nguoi, y.xu_ly_luc AS luc FROM yeu_cau_duyet y LEFT JOIN users u ON u.id = y.nguoi_duyet
+    WHERE y.doi_tuong_loai = 'discipline_measure' AND y.doi_tuong_id = ? AND y.loai = 'y_thuc' AND y.trang_thai = 'tu_choi' ORDER BY y.id DESC LIMIT 1`)
+  .get(measureId) as { lyDo: string | null; nguoi: string | null; luc: string | null } | undefined) ?? { lyDo: null, nguoi: null, luc: null };
 
 export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chuoi' | 'tat-ca' } = {}): YThucHocVien {
   const hv = hocVien(studentId);
@@ -769,7 +777,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     macDinh: macDinhTick(viPham.map((v) => ({ id: v.id, t: v.trangThai, occurredOn: v.occurredOn })), homNay),
     /* N126 ㉖b: "Cả lịch sử" đánh dấu dòng ngoài chuỗi (`trongChuoi`) — hồ sơ HV xem HẾT, dòng cũ mờ + nhãn lớp. */
     dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay }),
-    hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
+    hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi: tuChoi && !em.deXuat ? { ...tuChoi, ...lyDoTuChoi(tuChoi.id) } : null, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
     tinhHinh: xemHv ? tinhHinhCuaEm(p, [studentId], homNay) : [],
     /** Mockup v20 D1 "Lưu xong: TVV … nhận việc báo PH": TVV phụ trách em (cùng câu đọc học viên, không thêm câu). */
     tvv: hv.tvv ?? null,

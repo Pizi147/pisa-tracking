@@ -329,4 +329,27 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(con.length === 1 && !con[0].noiDung && !con[0].choGvSua && !coViec(x.tvv, x.viec).length, `còn: ${JSON.stringify(con)}`);
     assert(trongTab(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, v2).length, 'tab chỉ có việc chờ');
   }));
+  // ------------------------------------------------------------------ ⑤ lý do Head từ chối ngay trong panel GVCN
+  const LY_DO = 'Chưa đủ căn cứ lên bậc, xử lý theo bậc kế';
+  const panel = (sid: number) => { xoaNho(); return xu.yThucHocVien(gvcn, sid); };
+  check('N279 ⑤ · Head từ chối → panel Xử lý vi phạm của GVCN có lý do + người + ngày; gửi lại → hết; từ chối lần hai → lý do mới', thu(() => {
+    const x = deXuat();
+    assert(!panel(x.sid).hang.tuChoi, 'chờ duyệt: chưa có từ chối');
+    yc.tuChoiYeuCau(QL, x.the, LY_DO);
+    const t = panel(x.sid).hang.tuChoi;
+    assert(t?.id === x.mid && t.lyDo === LY_DO && t.nguoi === one('SELECT full_name t FROM users WHERE id = ?', QL.userId).t && t.luc?.slice(0, 10) === TODAY, JSON.stringify(t));
+    const n2 = xu.deXuat(gvcn, x.sid, { kind: 'wl_3', violationIds: [x.vp], note: 'Gửi lại, đã thêm biên bản' });
+    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: n2.id, url: 'https://example.com/bang-chung-2', displayName: 'Biên bản 2' });
+    xu.guiDeXuat(gvcn, n2.id);
+    assert(!panel(x.sid).hang.tuChoi, `gửi lại còn dòng: ${JSON.stringify(panel(x.sid).hang.tuChoi)}`);
+    xoaNho();
+    yc.tuChoiYeuCau(QL, one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, n2.id).id, 'Lần hai vẫn thiếu chữ ký phụ huynh');
+    assert(panel(x.sid).hang.tuChoi?.lyDo === 'Lần hai vẫn thiếu chữ ký phụ huynh', JSON.stringify(panel(x.sid).hang.tuChoi));
+  }));
+  check('N279 ⑤ · Head huỷ quyết định từ chối → dòng từ chối mất', thu(() => {
+    const x = deXuat();
+    yc.tuChoiYeuCau(QL, x.the, LY_DO);
+    xoaNho(); yc.huyQuyetDinh(QL, x.the);
+    assert(!panel(x.sid).hang.tuChoi && panel(x.sid).deXuat?.id === x.mid, JSON.stringify(panel(x.sid).hang.tuChoi));
+  }));
 }

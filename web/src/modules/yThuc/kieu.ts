@@ -171,7 +171,9 @@ export type YThucHocVien = {
   macDinh: { tick: number[]; cuHon: number[] };
   dongThoiGian: DongThoiGianYt[];
   demCuoi: { tong: number; theoNhom: { nhom: string; so: number }[] };
-  hang: Pick<DongEm, 'xuLyGanNhat' | 'tuChoi' | 'thuHoi' | 'baoPh'>;
+  hang: Pick<DongEm, 'xuLyGanNhat' | 'thuHoi' | 'baoPh'> & {
+    /** N279 ⑤: Head từ chối mà chưa gửi lại — lý do hiện ngay trong panel Xử lý vi phạm. */
+    tuChoi: { id: number; nhan: string; lyDo: string | null; nguoi: string | null; luc: string | null } | null };
   /** TINH-HINH: tình hình học tập GV ↔ TVV của em · nút Báo / Hỏi tình hình (máy chủ kiểm lại). */
   tinhHinh: TinhHinhView[]; coTheBao: boolean; coTheHoi: boolean; tvv: string | null;
 };
