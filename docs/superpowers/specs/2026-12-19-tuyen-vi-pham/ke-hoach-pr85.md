@@ -1,86 +1,65 @@
-# PR-85 · Một cặp nhãn trạng thái, bỏ "còn n ngày", sáu khung unslop (N292), "Chờ GVCN sửa" (N295 ⑭)
+# PR-85 · Danh sách việc một kiểu dòng (N307), hạn chỉ bằng màu (N308), một cặp nhãn trạng thái + sáu khung unslop (N292), "Chờ GVCN sửa" (N295 ⑭)
 
-Nền soát: `0d157c27c` (PR-81). Số dòng phải soát lại khi bắt đầu (thứ tự merge: mục 6). Opus 5.5 · high (B: Sonnet 5.5 · high). Bấm thử mức ① ĐỦ.
-Luật: N292 (thay N247 ②), N293 (khuôn panel, PR-C), N295 ⑭, N113, N98, N251, N148 · K4, K6, K8, K9, K11, K13, K18. Mockup đã duyệt: `docs/anh/unslop-20-12/de-xuat.html`.
-Đường dẫn: `cv/` = `web/src/modules/congViec/`, `yt/` = `web/src/modules/yThuc/`.
+Nền soát: `8e4026cb7` (đợt 1). Code khi PTA nhắn E đã gộp xong 87, 90, 89; lúc đó soát lại số dòng, bỏ phần đã có người làm. Opus 5.5 · high (B: Sonnet 5.5 · high). Bấm thử theo N299: mở đúng màn vừa sửa một lần, agent chạy một lượt cuối đợt.
+Luật: N292, N293, N295 ⑭, N298 ⑦, N305 ⑤, N307, N308, N113, N98, N251, N148 · K4, K6, K8, K9, K11, K15, K18. Mockup đã duyệt: `thiet-ke/v45/danh-sach-viec-*.html` (chép vào nhánh, commit cùng PR) · `docs/anh/unslop-20-12/de-xuat.html`.
+`cv/` = `web/src/modules/congViec/` · `yt/` = `web/src/modules/yThuc/` · `gv` = `server/src/worklist/giaoViec.ts` · `bp` = `server/src/yThuc/baoPhTvv.ts`.
 
-## 1. Cặp nhãn: một thành phần chung
-Tệp mới `web/src/ui/TrangThaiViec.tsx`: xong = ✓ trong vòng xanh đặc + "Hoàn thành"; chưa = vòng rỗng + "Chưa hoàn thành", chữ và viền trung tính. Có `onClick` là nút (giữ `aria-pressed`, tên đọc màn cố định "Hoàn thành"), không có là nhãn tĩnh. CSS `index.css:2589–2604`: bỏ hai dòng tô xanh lúc chưa bấm (2593–2594).
+## 1. N307: một khuôn dòng cho mọi loại việc
+**Hẹp** (đang mở panel), hai hàng, cột trái 96 px: hàng trên đối tượng đậm + nhãn S / RP, hạn sát phải; hàng dưới tên việc · lượt · tuần một độ đậm + ô kỹ năng. **Rộng**, một hàng 48 px: Lớp · HV · Việc · Phụ trách · Hạn. Làm ở `DongA` (`cv/DanhSachViec.tsx:711`), `chiTiet` :569, `OChiTiet` :663, `HanA` :466, `.cvA-*` (`index.css` 2361–2488); bỏ mọi nhánh bố cục riêng.
 
-| Loại việc · chỗ hiện | Trạng thái | Nhãn hiện tại | Nhãn sau | Tệp:dòng |
-|---|---|---|---|---|
-| Việc giao tay, bàn giao, SOS, Chuyển lớp (khối chung), bấm được | chưa / xong | ○ Hoàn thành (xanh) / ✓ Hoàn thành | Chưa hoàn thành / Hoàn thành | `cv/KhoiGiaoViec.tsx:369–374` |
-| Như trên, chỉ xem | chưa / xong | đã đúng cặp | giữ chữ, dùng thành phần chung | `cv/KhoiGiaoViec.tsx:377–379` |
-| Trao đổi với PH (việc lẻ, dòng HV trong nhóm) | chưa / xong | Chưa báo / Đã báo PH | cặp chung | `cv/KhoiEmBaoPh.tsx:170, 176` |
-| Trao đổi với PH, chân panel nhóm | xong | ✓ Đã báo PH | ✓ Hoàn thành | `cv/PanelBaoPhTvv.tsx:298` |
-| Meeting: dòng Trao đổi với PH | chưa / xong | Chưa xong / Đã báo PH | cặp chung | `cv/PanelMeeting.tsx:153` |
-| Meeting: từng phần | chưa / xong | Chưa xong / Hoàn thành | cặp chung | `cv/PanelMeeting.tsx:260` |
-| Vi phạm, chỉ ghi nhận | xong | ✓ Hoàn thành (vẽ riêng) | cùng chữ, dùng thành phần chung | `yt/XacNhanXuLyPanel.tsx:468–469` |
-| Việc chính SOS | xong | Hoàn thành (chữ thường) | thành phần chung; "Còn n việc con", "Thay bởi MTn" giữ | `yt/KhoiViecChinh.tsx:36` |
-| Nhãn máy chủ, Trao đổi với PH | chưa / xong | Chưa báo / Đã báo PH | cặp chung | `server/src/worklist/giaoViec.ts:2411, 2703` · `server/src/yThuc/baoPhTvv.ts:960, 1049–1109` |
-| Nhãn máy chủ, Nhận thông tin | chưa / xong | Chưa xác nhận / Đã xác nhận | cặp chung | `giaoViec.ts:2393, 2697` |
-| Nhãn máy chủ, phối hợp, meeting, việc giao | chưa / xong | Chưa làm, Chưa xong / Xong | cặp chung | `giaoViec.ts:2429, 2454, 2664, 2686, 2708, 2724` |
-| Mọi loại | bỏ, đóng, dừng, rút, huỷ họp, có nháp, chưa liên hệ được · lần n | như cũ | **giữ** (không thuộc cặp) | — |
-| Vi phạm / lần xử lý bị trả lại, Trao đổi với PH đang dừng | chờ sửa | Chờ GV sửa | **Chờ GVCN sửa** khi người phải sửa là GVCN; còn lại giữ | mục 1b |
+| Loại dòng | Thành phần nay | Chữ TRƯỚC | Chữ SAU (cột lớp │ hàng trên │ hàng dưới) |
+|---|---|---|---|
+| Viết Báo cáo PH | `DongA` | "12 HV" · "Viết Báo cáo PH" · tuần | 3A1 │ 12 HV │ Báo cáo tuần · W4 DEC |
+| Theo dõi Báo cáo PH, 1 lớp | `DongA` nhánh `dotBc`, ba hàng | "1 lớp" / tên đợt / "1 lớp thiếu" + mã | 3A1 │ Thiếu báo cáo │ Theo dõi Báo cáo tuần · W3 DEC |
+| Như trên, nhiều lớp | như trên | "5 lớp" / tên đợt / "4 lớp thiếu" + mã | 5 lớp │ Thiếu 4 lớp + ba mã mờ "+1" │ như trên |
+| Chấm bài | `DongA` | "n HV" · lượt đậm · tuần mờ · ô kỹ năng | 3A1 │ 12 HV │ Final · W3 DEC + ô kỹ năng (tên nhóm đã nói Chấm bài) |
+| Chấm Speaking | `ChamSpeakingMuc.tsx:65`; QL: `DongA` | mã tuần + thẻ chi nhánh; QL "n lớp" | như Chấm bài; QL cột lớp "n lớp" |
+| Case, PA, nguyên nhân | `DongA` | tên việc đậm đầu dòng | 3A1 │ HV + S │ Xác nhận PA · MT2 · W3 DEC + ô kỹ năng |
+| PA đang chạy | `PaDangChay.tsx:74–86` riêng | ba mảnh riêng | 3A1 │ HV │ tên PA · tuần; hạn = ngày ghi kết quả |
+| Vi phạm | `DongA` | "n vi phạm", "→ RP1" | 3A1 │ HV + RP │ Xử lý vi phạm · n vi phạm |
+| SOS (việc chính, việc con) | `DongA` + `DongCon` :783 | việc con có "–" đầu tên | 3A1 │ HV + S │ Xếp lịch họp · 2 / 3 việc con xong; việc con thụt vào, bỏ "–", không vạch ngăn |
+| Trao đổi với PH | `DongA` + `TheChoGv` | tên việc + thẻ | 3A1 │ HV + thẻ │ Trao đổi với PH · nguồn |
+| Meeting, Thi thật, Bàn giao, Bổ sung hồ sơ | `DongA` | độ đậm lẫn | 3A1 │ HV (hoặc n HV) │ tên việc · mốc |
+| Việc giao / quản lý không lớp | `cvA-kl` | tên việc chiếm ô lớp | trống │ tên việc, một hàng │ không có |
+| Việc xong ≤ 7 ngày | `DongA` nền xanh | ✓ ở cột hạn | ✓ trước đối tượng, ngày xanh ở cột hạn, không ✓ thứ hai |
+| Hoàn thành hơn 1 tuần · Lưu trữ | `CumXong` :282 · `DanhSachLuuTru` :329 | ✓ ở ô lớp; cột "Chi tiết" | như trên; cột "Việc" |
+| Đang theo dõi | `TabTheoDoi.tsx` `DongGop` :189, `DongTheoDoiViec` :212, `.td-A` | ba hàng, "Đang ở {bước} · {người}" | 3A1 │ HV │ Đang ở {bước} · {người} (rộng: người sang cột Phụ trách) |
+| Yêu cầu của tôi | `duyet/YeuCauCuaToi.tsx:57–61`, `.yc-A` | khuôn riêng | lớp │ HV │ loại yêu cầu; cột cuối hạn duyệt hoặc kết quả + ngày |
 
-Giữ nguyên: chữ của hành động và kết quả ("Ghi báo PH", toast "Đã báo PH · n HV", nhật ký, bước tuyến `chiTiet`), bộ đếm "n/N đã báo" của nhóm.
-Ngoài panel việc cũng giữ (Q3): bảng Ý thức, hộp Ý thức ở Học viên & Lớp (`DanhSachHvLop.tsx:269`), `nhanTrangThaiBaoPh` (`baoPhTvv.ts:573`, bảng Ý thức dùng chung qua `board.ts:366`). `OBaoPh` (`BangLan.tsx:200`) không còn nơi dùng: không sửa. `statusLabel` nào không hiện trên màn thì soát lại lúc code và để nguyên.
+- Đầu nhóm `DaiNhom` :247 bỏ vạch trái (cả ở TabTheoDoi, PaDangChay, HoTroHocVienTab, YeuCauCuaToi); vạch chỉ còn ở dòng đang mở. Cột "Chi tiết" → "Việc" (đổi N292 ①).
+- `HoTroHocVienTab.tsx`: Đang theo dõi · Chờ duyệt · Lưu trữ lên hàng ô tìm + Lọc, cùng kiểu nút; các tab nhóm thẳng mép trái khi xuống hàng.
+- **N298 ⑦:** Đang theo dõi một HV, một lần xử lý = MỘT dòng, gộp ở `DsTheoDoi` :63 từ dữ liệu đã tải; bấm mở panel lần xử lý; hai lần vẫn hai dòng; số đếm và badge theo số dòng. Nếu dữ liệu thiếu khoá lần xử lý thì máy chủ trả thêm cột từ câu SQL sẵn có.
+- Chữ dòng theo dõi: `truongDongBc` (`server/src/classes/theoDoiBcPh.ts:27–37`); tin chuông (:123–135) giữ nguyên. Giữ thao tác: bấm dòng, "n HV ▾", gập nhóm, Xem thêm, Khẩn, lọc "Đã giao", Esc ở ô tìm. Danh sách này nay không có chọn nhiều nên không có gì để giữ.
 
-## 1b. "Chờ GV sửa" → "Chờ GVCN sửa" (N295 ⑭)
-- **Luật:** người phải sửa = `COALESCE(phu_trach_id, nguoi_nhan)` của yêu cầu trả lại. Trùng GVCN hiện tại của HV → "Chờ GVCN sửa" (cả lần xử lý; vi phạm lẻ do chính GVCN ghi hoặc đã về GVCN vì GV ghi nghỉ). Còn lại → "Chờ GV sửa". Một hàm `nhanChoSua` thay hằng `CHO_GV_SUA` (`baoPhTvv.ts:49`); không chỉ nhìn "cả lần / lẻ" vì người sửa đổi được.
-- **Máy chủ:** `giaoViec.ts:2411, 2420, 2703, 2720` · `baoPhTvv.ts:634, 1109` · `board.ts:366` · bước tuyến `tuyen.ts:233` · câu báo lỗi `traLai.ts:207`. Đọc GVCN ngay trong câu SQL đang có, không thêm câu; `TraLaiMo` (`traLai.ts:501–511`) thêm cờ người sửa là GVCN.
-- **Web:** thẻ `TheChoGv` (`yt/TraLai.tsx:62`, dùng ở `:264`, `cv/DanhSachViec.tsx:766`, `cv/PanelBaoPhTvv.tsx:256`) và dải `DaiChoGvSua` (`:138`, dùng cả ở `yt/ChiTietViPham.tsx:117`) đang tự ghi chữ cứng → nhận chữ / cờ từ máy chủ. Câu chung không chỉ một người (`HanMacDinhAdmin.tsx:30`, `PanelBaoPhTvv.tsx:516`) → "chờ sửa". Chữ Anh: "Waiting for homeroom teacher".
-- **Soát lúc code:** `PanelBaoPhTvv.tsx:516` ghi "hạn mới 5 ngày" trong khi `NGAY_HOAN_VIEC_CON` = 3 → sửa cùng dòng. PR-87 (N295 ⑫) đổi lúc việc sang GVCN mới: nhãn theo người đang giữ; GVCN cũ còn giữ việc thì vẫn phải ra "Chờ GVCN sửa".
-
-## 2. Bỏ "còn n ngày": hạn = ngày + màu
-| Chỗ | Nay | Sau |
-|---|---|---|
-| `cv/PanelTheoDoiBc.tsx:91` | quá n ngày / còn n ngày / hôm nay | ngày, vàng khi gần, đỏ ⚠ khi quá |
-| `shared/domain/display.ts:436` (dùng ở `TheYeuCau.tsx:248`) | "hạn {ngày} · còn n ngày" | "hạn {ngày}"; "hôm nay" giữ |
-| `web/src/modules/duyet/DemNguocYThuc.tsx:15` | "Còn n ngày" + 5 vạch | "Hạn {ngày}" vàng / đỏ; giữ 5 vạch và "Hết hạn: giữ quyết định GVCN" |
-| `shared/domain/quyCheVanHanh.ts:120` | "Còn n ngày · hết hạn máy chốt theo GVCN" | "Hạn {ngày} · hết hạn máy chốt theo GVCN" |
-| `shared/domain/lichThiOv15f.ts:63` | "18/11/26 · còn 3 ngày" | "18/11/26"; "hôm nay" giữ |
-| `web/src/modules/phanTich/BangVanHanh.tsx:345–347` | "còn n ngày" | "Chưa tới hạn", vàng khi ≤ 2 ngày (cột Hạn đã có ngày) |
-| `shared/domain/chamDiem.ts:119` (`HopNhapDiem.tsx:165`) | "Còn n ngày để sửa" | "Sửa được tới {ngày dd/mm/yy}" (Q2) |
-| Chữ Anh: `shared/i18n/en/b.ts:831, 1003`, `tinhHinhUi.ts:52` | "… days left" | xoá khoá mồ côi, thêm khoá mới |
-
-## 3. Sáu khung → thành phần → tệp
-1. **Bảng HV của lớp:** `classes/BangHoSoLop.tsx:611–620` (`OLichThi`, riêng của bảng này): dự kiến chỉ "03/2027" không chip; đã chốt ghi đủ ngày. Nút ⋯ ở `:214` và `BangDiemLopThuong.tsx:341` dùng lớp `ba-cham` có sẵn (không khung, luôn thấy). Tiêu đề "Học viên" thẳng tên: chỉnh đệm ô tiêu đề cột `ten`. Không đụng `ChipLichThi` nên trang Học viên & Lớp giữ nguyên.
-2. **Dòng Báo cáo PH ở Công việc:** `truongDongBc` (`server/src/classes/theoDoiBcPh.ts:27–37`) + `cv/DanhSachViec.tsx:738, 764`. Một lớp: cột Lớp = mã lớp, Chi tiết "Thiếu a / b phần", đếm từ `d.lop[0].phan` đã có trong bộ nhớ. Nhiều lớp, thiếu cả: "13 lớp" + ba mã + "+10". Nhiều lớp, thiếu một phần: giữ "5 lớp thiếu" trước tên, vì lúc đó không lặp. Tin chuông (`:123–135`) giữ nguyên.
-3. **Panel Báo cáo PH của Admin:** `cv/PanelTheoDoiBc.tsx:67–72, 88–107`: bỏ dòng "0 / 1 lớp đủ" + vạch; tiêu đề nhóm "Thiếu 1 / 1 lớp"; bỏ "quá / còn n ngày". Giữ "Tự xong khi đủ n lớp", nhóm Đủ, bấm lớp mở chi tiết, "‹" về đúng chỗ cuộn.
-4. **Panel Chuyển lớp:** bỏ câu "GVCN … bàn giao, hạn hết …" (`students/ChuyenLopPanel.tsx:316–320`); giữ "Chuyển n · Bỏ qua m" của bản nhiều HV (512–516). Nút lồi 8 px vì chân đệm phải 12, thân 20: sửa một chỗ `ui/KhungPanel.tsx:618` (`pr-3` → `pr-5`), mọi panel cùng thẳng mép.
-5. **Panel việc:** mục 1, cộng Mô tả bỏ câu đầu lặp tiêu đề và dòng "Lớp mới": `cv/KhoiEmBaoPh.tsx:187–212`. Chỉ bỏ ở cách vẽ của việc lẻ; nhóm nhiều HV vẫn cần câu đầu để phân biệt từng HV. Nguồn chữ `routes/index.ts:1981–1990`, `phoiHop.ts:1215, 1240` giữ.
-6. **Final Test ở hồ sơ HV:** `students/KetLuanKhoa.tsx:81–108`: bốn ô có nhãn Final Test (% + "Pass" badge tròn) · Kỹ năng · Kỳ vọng · Lớp. Không đổi hàm `chuHopKetLuan` (máy chủ và sáu tệp kiểm đang dùng).
-
-## 4. Thao tác TRƯỚC → SAU (không mất thao tác nào)
-| Thao tác | Trước | Sau |
-|---|---|---|
-| Bấm nút trạng thái để Hoàn thành, bấm lại để mở lại, Hoàn tác | có | có, cùng điều kiện và cùng câu nhắc khi thiếu Kết quả |
-| Dấu ○ / ✓ ở từng HV trong nhóm | có | có |
-| ⋯ dòng HV (mọi mục), bấm tên, bấm điểm | có | có, ⋯ chỉ mất khung |
-| Bấm dòng Báo cáo PH mở panel; bấm lớp; "‹" quay lại | có | có |
-| Huỷ thay đổi · Quyết định chuyển lớp | có | có, chỉ thẳng mép |
-| Final Test: Đạt, Không đạt, "Cuối khoá ›" | có | có |
-
-## 5. Phép kiểm
-- Tệp mới `server/src/tests/prNhanTrangThai.tests.ts`: ① quét web, shared, server: 0 chuỗi "còn {n} ngày" và bản Anh; ② lớp `nut-ht` chỉ có trong `TrangThaiViec.tsx` + CSS, và không còn "Chưa báo" / "Chưa xong" ở ô trạng thái; ③ `truongDongBc` với một lớp, nhiều lớp thiếu cả, nhiều lớp thiếu một phần, đủ hết; ④ N295 ⑭: cả lần → GVCN, lẻ do GVBM ghi → GV, lẻ do GVCN ghi → GVCN, đổi người phụ trách → nhãn đổi theo; cùng chữ ở Công việc, panel, bảng Ý thức, tuyến.
-- Sửa phép kiểm cũ theo luật mới: `prN234:110`, `prDuyet:46–49`, `prLtSv:33`, `chamDiem:99–103`, `prSvYtTvv:82, 201`, `prUiCvTvv:93`; cho 1b: `prTraLai:213, 215, 512`, `prTuyen0:154`, mã băm `/my-work` ở `tocDo.run.ts`.
-- Bấm thử ①: ma trận loại việc × trạng thái × vai (GV, GVCN, TVV, Head, GĐCN, CX, BPXL, Admin, QT), rồi `nguoi-dung-bam-thu`; ảnh cả màn 1440 / 1280, tối. `khop-khac.md` có bảng nhãn TRƯỚC / SAU; hướng dẫn `shared/huongDan/` soát các câu tả nhãn.
-- **Tốc độ + compute:** 0 request, 0 câu SQL thêm; không migrate, không API mới. Mục 1b thêm một ô đọc GVCN trong câu `/my-work` sẵn có: đo trước / sau.
-
-## 6. Trùng tệp
-| PR | Tệp trùng |
+## 2. N308: mọi chỗ ghi hạn
+| Chỗ | Xử lý |
 |---|---|
-| 75 | giaoViec, baoPhTvv, routes/index, en/b, DanhSachViec, KhoiEmBaoPh, KhoiGiaoViec, PanelBaoPhTvv |
-| 78 (#3215) | giaoViec, baoPhTvv, index.css, KhoiGiaoViec, PanelMeeting |
-| 82 | giaoViec, baoPhTvv, phoiHop, KhoiGiaoViec |
-| 84 | giaoViec, baoPhTvv, routes/index; có thể thêm ChuyenLopPanel |
-| 76, 79, D (mới có kế hoạch, chưa code) | 76: giaoViec, baoPhTvv, KhoiGiaoViec, XacNhanXuLyPanel, TheYeuCau · 79: giaoViec, KhoiGiaoViec, PanelMeeting, PanelBaoPhTvv · D: không trùng |
+| `DauQuaHan` (`ui/Nhan.tsx:19`), các tệp gọi nó, `ChipHan`, `Han`, `QuaHan` | **bỏ ⚠** ở một chỗ gốc, còn chữ ẩn "quá hạn"; thêm chữ ẩn "sắp tới hạn" cho ngày vàng (nay chưa có) |
+| `.dau-han`, `.cvA-hn.sap::before` (`index.css:2401–2404`) | **bỏ** ô 14 px và vòng tròn; ngày vẫn thẳng mép phải |
+| `ClassYThucCard.tsx:323` "○ Chờ GVCN quyết · hạn …" | **bỏ ○**, tô màu ngày |
+| "còn n ngày": `cv/PanelTheoDoiBc.tsx:154` · `display.ts:436` · `lichThiOv15f.ts:63` · `quyCheVanHanh.ts:120` · `duyet/DemNguocYThuc.tsx:15` · `BangVanHanh.tsx:346–347` · `chamDiem.ts:119` | **bỏ**: chỉ còn ngày tô màu. Thẻ duyệt giữ ngày, 5 vạch và câu hết hạn thì sao; `BangVanHanh` ghi "Chưa tới hạn"; `chamDiem` ghi "Sửa được tới {dd/mm/yy}" (Q2) |
+| `TabBaoCaoPh:283`, `ThanhViecLop:66`, chuông, bản xuất (`phanTich/xuatV2.ts`, `xuatBaoCaoPh.ts`) | không có biểu tượng, không sửa; hệ thống không gửi email |
+| ⚠ lỗi, chưa lưu, chặn, xác nhận, "Gấp"; "Khẩn"; vòng rỗng "Chưa hoàn thành"; vòng nháp; dấu bước Tuyến; `ClassYThucCard.tsx:412` "○ Chờ TVV" | **giữ** (không phải hạn) |
+| Chữ Anh mồ côi còn ⚠ / "days left" trong `shared/i18n/en/*` | xoá khoá mồ côi; bài hướng dẫn tiếng Việt không còn câu "có ⚠" |
 
-**Thứ tự PTA chốt 20/12:** 75 / 78 / 82 / 84 và 76 → PR-79 → PR-C (khuôn panel N293) → PR-85. Khi PTA nhắn bắt đầu: rebase `origin/main`, bỏ phần PR-C đã làm, gửi PTA chỗ thay đổi rồi mới code. Mục 1b còn trùng `traLai.ts`, `tuyen.ts`, `board.ts` với PR-87.
+## 3. N292: cặp nhãn + sáu khung
+- Thành phần `web/src/ui/TrangThaiViec.tsx`: ✓ xanh "Hoàn thành" / vòng rỗng trung tính "Chưa hoàn thành"; có `onClick` là nút (giữ `aria-pressed`). Bỏ viền xanh lúc chưa bấm (`index.css:2597–2598`).
+- Dùng ở `cv/KhoiGiaoViec.tsx:402–412` · `KhoiEmBaoPh.tsx:168–176` · `yt/XacNhanXuLyPanel.tsx:479–480` · `yt/KhoiViecChinh.tsx:36` (`PanelMeeting`, chân `PanelBaoPhTvv`: đợt 1 đã làm). Nhãn máy chủ "Chưa báo", "Chưa xác nhận", "Chưa làm", "Chưa xong" / "Đã báo PH", "Đã xác nhận", "Xong": `gv` 2628–2689, 2927–2990; `bp` 1154–1214.
+- Giữ: đã bỏ, đóng, dừng, rút, có nháp, "Chưa liên hệ được · lần n", toast, nhật ký, "n/N đã báo", bảng Ý thức (Q3), bước Tuyến (Q4).
+- **"Chờ GVCN sửa":** người phải sửa = `COALESCE(phu_trach_id, nguoi_nhan)`, trùng GVCN của HV → "Chờ GVCN sửa", còn lại "Chờ GV sửa". Một hàm thay `CHO_GV_SUA` (`bp:45`) ở `gv` 2647, 2656, 2817 · `bp` 700, 1214 · `board.ts:382` · `tuyen.ts:235`; web `yt/TraLai.tsx:63, 138` nhận chữ từ máy chủ. Vai TVV: "Bước đang làm" và "Việc cần làm" ở hồ sơ HV / lớp nói cùng câu, không hiện hạn.
+- **Khung:** ① `BangHoSoLop` ngày dự kiến không chip, ⋯ không khung, tiêu đề thẳng tên · ② **N307 thay** (mục 1) · ③ `PanelTheoDoiBc` bỏ "0 / 1 lớp đủ" + vạch, nhóm "Thiếu 1 / 1 lớp"; giữ sửa hạn N298 ⑧ · ④ `ChuyenLopPanel` bỏ câu "GVCN … bàn giao", chân panel thẳng mép thân · ⑤ Mô tả việc lẻ bỏ câu đầu lặp tiêu đề (soát `cauDau` của SOS / Mock trước, phòng mất thông tin riêng) · ⑥ `KetLuanKhoa` bốn ô có nhãn.
+- **Việc nhỏ:** `HopChoDuyet.tsx:360` → "Đã duyệt" / "Đã từ chối" / "Tự đóng" + người, ngày (N305 ⑤) · "Trao đổi với PH · Meeting CX/GĐCN" một tên ở ba nơi · `DaiChuyenLop.tsx:78` "Sắp nhận 1 HV" ghi tên HV, bấm mở hồ sơ (người có quyền) · `DauHoSo.tsx:206` nút "Cập nhật kết quả thi thật" không bị cắt mép (K9).
 
-## 7. PTA đã chốt (20/12)
-- **Q1** "Quá hạn n ngày" ở khoảng mười chỗ khác: **giữ**, N292 chỉ cấm "còn n ngày". PR này chỉ bỏ ở panel Báo cáo PH theo khung 3.
-- **Q2** "Còn n ngày để sửa" ở hộp nhập điểm: **đổi** thành "Sửa được tới {ngày dd/mm/yy}".
-- **Q3** "đã / chưa báo PH" ở bảng Ý thức: **giữ**, chỉ đổi ô trạng thái trong panel việc. PTA sẽ nêu cho chủ SP; có ý khác thì PTA nhắn.
-- **Q4** Bước tuyến "Xong / Đang làm": **giữ**.
+## 4. Phép kiểm
+- **Đảo:** `thanhPhanChung.tests.ts:345–383` (B27 đang bắt phải có ⚠) → cấm ⚠ / vòng tròn cạnh hạn, bỏ ngoại lệ `DauQuaHan`, CSS 14 px phải không còn; chữ ẩn và lời gọi vẫn bắt.
+- **Sửa theo chữ mới:** `prN234:110`, `prDuyet:46–49`, `prLtSv:33`, `chamDiem:99–103`, `prSvYtTvv:82, 201`, `prUiCvTvv:93`, `prTraLai`, `prTuyen0:154`, mã băm `/my-work` ở `tocDo.run.ts`. **Phải còn đúng:** `donHinh:51`, `prUiCongViec:56`, `prPR39:14–15, 56`, `prTinhHinh:243–250`; chạy lại `kiem-trao-doi-ph`, `kiem-khuon-panel`, `kiem-chu-em`.
+- **Mới** `prNhanTrangThai.tests.ts`, hỏng trước, đạt sau: ① không còn `cvA-dot` / `dot-bc` / `chiDotBc` / `.td-A`, cột "Việc", `DaiNhom` không vạch trái · ② `truongDongBc` 1 lớp, nhiều lớp, quá ba mã, đủ hết · ③ gộp N298 ⑦: một lần ba việc = một dòng, hai lần = hai dòng, số đếm khớp · ④ 0 chuỗi "còn {n} ngày" · ⑤ `nut-ht` chỉ ở `TrangThaiViec` · ⑥ N295 ⑭: cả lần, lẻ của GVBM, lẻ của GVCN, đổi người phụ trách.
+- Ảnh cặp mockup | web: 1440 + 1280, sáng + tối, mọi loại dòng ở mục 1. `khop-khac.md`: bảng thao tác và nhãn TRƯỚC / SAU. **Tốc độ + compute:** 0 request, 0 câu SQL thêm, không migrate; đo `/my-work` trước / sau.
+
+## 5. Mockup không vẽ, tôi tự chọn (PTA rà)
+1. Ba tệp v45 còn vẽ ⚠ và vòng tròn ở cột hạn (vẽ trước N308): làm theo N308, mockup giữ nguyên tệp. 2. Khung hẹp không ghi người phụ trách, trừ Đang theo dõi và việc của người khác mà vai quản lý xem (tên mờ cuối hàng dưới). 3. "n HV ▾" đang mở: dòng HV con dùng khuôn việc con, giữ nền nhạt. 4. Thẻ "Chờ GVCN sửa", "tạm dừng", "chưa có TVV", "Chưa liên hệ được · lần n", chi nhánh: sau tên HV; hẹp quá thì xuống cuối hàng dưới. 5. Nhãn "hạn sửa riêng" dưới ngày: bỏ khỏi dòng, vẫn có trong panel. 6. Dòng theo dõi đã đủ: "Đủ 5 / 5 lớp". 7. Speaking chấm chung, PA đang chạy, Yêu cầu của tôi, Lưu trữ: theo cùng khuôn dù mockup không vẽ. 8. Vạch xám của nhóm trung tính: bỏ cùng vạch xanh.
+
+## 6. Đã chốt và còn hỏi
+- Đã chốt 20/12: Q2 "Sửa được tới {ngày}" · Q3 giữ chữ ở bảng Ý thức (PTA đang hỏi chủ SP) · Q4 giữ bước Tuyến "Xong / Đang làm".
+- **Q1 cần PTA chốt lại:** 20/12 chốt GIỮ "quá hạn n ngày", nhưng dòng Luật của đề bài nay ghi hạn "không 'quá hạn n ngày'"; lời chủ SP ở N308 chỉ nói biểu tượng. Đề xuất: bỏ ở chỗ đã có ngày hạn bên cạnh (`PanelTheoDoiBc.tsx:154`, `BangVanHanh.tsx:345`; dải `TraLai` đã chỉ còn ngày); giữ ở câu không có ngày (`hoSoHocVien.ts:229–325`, `yThuc.ts:390, 399`, `hocVienLop.ts:590`, bản xuất).
+- **Trùng tệp:** 87 (`traLai.ts`, `tuyen.ts`, `board.ts`, `gv`, `bp`), 89 (`PanelTheoDoiBc`), 90, E (`XacNhanXuLyPanel`, `KhungViecChung`): chỉ code sau khi E gộp xong.
