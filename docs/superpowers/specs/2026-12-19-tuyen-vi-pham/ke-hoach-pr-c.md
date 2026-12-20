@@ -2,7 +2,7 @@
 
 Viết 20/12, Opus 5.5 · high (phương án B: Sonnet 5.5 · high). Đã đối chiếu với main sau PR-79 (`48b991d2a`).
 
-Luật: N293 (thắng) · N280 · N289 · N61 · N63 · N105 · N126 · N251 · N267 · N273 · N278 · N282 · N283 · N284 · N294 · N295 ⑱ ⑲. Sổ tay: K4–K8, K10–K13, K17–K22.
+Luật: N293 (thắng) · N280 · N289 · N61 · N63 · N105 · N126 · N251 · N267 · N273 · N278 · N282 · N283 · N284 · N294 · N295 ⑱ ⑲ · N296. Sổ tay: K4–K8, K10–K13, K17–K22.
 
 **Cách làm:** một thành phần giữ thứ tự khối, mọi panel chỉ đưa dữ liệu vào. Không migrate.
 
@@ -19,13 +19,15 @@ Luật: N293 (thắng) · N280 · N289 · N61 · N63 · N105 · N126 · N251 · 
 Nhóm thứ ba là chỗ lệch: mỗi panel tự quyết thứ tự.
 
 ### 1.2 Thành phần mới, đặt trong `congViec/KhungViecChung.tsx`
-1. **`KhuonViec`**: chỉ giữ thứ tự, không biết loại việc. Nhận các ô: `dau` · `moTaChinh` · `casePa` · `moTa` · `rieng` · `ketQua` · `tuyen` · `viecCon` · `binhLuan` · `nhatKy` · `cuoi`. Ô rỗng thì không vẽ. Thứ tự viết cứng một chỗ, đúng N293 ①.
-2. **`ThanViec`**: nhận `gv` (kết quả `useGiaoViec`), `tuyen`, `rieng`, `onDoi`; tự lấy mọi ô còn lại từ dữ liệu máy chủ rồi đưa vào `KhuonViec`. `KhungViecChung` và 10 panel tự dựng chuyển sang dùng nó.
+1. **`KhuonThan`**: chỉ giữ thứ tự, không biết loại việc. Nhận các ô: `dau` · `moTaChinh` · `casePa` · `moTa` · `rieng` · `ketQua` · `tuyen` · `viecCon` · `binhLuan` · `nhatKy` · `cuoi`. Ô rỗng thì không vẽ. Thứ tự viết cứng một chỗ, đúng N293 ①.
+2. **`ThanViec`**: nhận `gv` (kết quả `useGiaoViec`), `tuyen`, `rieng`, `onDoi`; tự lấy mọi ô còn lại từ dữ liệu máy chủ rồi đưa vào `KhuonThan`. `KhungViecChung` và 10 panel tự dựng chuyển sang dùng nó.
 3. **`chanViec({ onDong, onTiep, xem, luong })`**: dựng chân. Việc thường: Đóng trái, "Việc tiếp ›" phải. Chỉ xem: "Chỉ xem · {người}, Head hoặc QT làm" (dùng `chiXemAi` sẵn có). Việc có luồng: nút của luồng ở bên phải. Nút cao 36.
 
-`NganViecVanHanh` (việc tay, lưu ở `/mgmt-tasks`) và `PanelViecChinhSos` (lưu ở `/phoi-hop-sos/luot/...`) đưa thẳng ô vào `KhuonViec`, vì đường lưu khác. Hình và thứ tự vẫn do một chỗ giữ.
+`NganViecVanHanh` (việc tay, lưu ở `/mgmt-tasks`) và `PanelViecChinhSos` (lưu ở `/phoi-hop-sos/luot/...`) đưa thẳng ô vào `KhuonThan`, vì đường lưu khác. Hình và thứ tự vẫn do một chỗ giữ.
 
 `KhoiGiaoViec` tách làm hai phần đang có sẵn bên trong: khối đầu và khối chữ (`KhoiChu`). Giữ nguyên lưu, xung đột, Hoàn tác, ảnh, Dịch.
+
+`KhuonThan` đặt ở `congViec/KhuonThan.tsx` (tên `KhuonViec` đã bị `ui/KhuonViec.tsx` dùng). `PanelTheoDoiChung` ở `TabTheoDoi` cũng dùng `ThanViec`. Phép kiểm `scripts/kiem-khuon-panel.mjs` chép tay thứ tự đã duyệt, đổi khuôn là đỏ.
 
 ### 1.3 Bỏ được
 | Bỏ | Ở đâu |
@@ -61,7 +63,7 @@ Lối mở chung: dòng Công việc, link `?viec=`, bước trong Tuyến, vi�
 | Người không giữ phần nào mở Meeting | `PanelMeeting` nhánh cuối | chồng ba thẻ | mở việc chính | ✓ |
 | GVCN meeting với HV, báo BPXL… (Phối hợp SOS) | `PanelPhoiHop` | Mô tả "{tên việc}."; không Case; chân "Đã làm · hồ sơ lớp ›", không Đóng | khuôn; dòng mặc định mới; chân chung | **thêm** |
 | Dòng lớp Phối hợp (nhiều HV) | `PanelPhoiHop` bảng | bảng HV, khối đầu chỉ xem | chỉ đồng bộ chân | **thêm** |
-| Việc chính SOS | `PanelViecChinhSos` | gần đúng: Mô tả → Case → Kết quả → Tuyến | vào `KhuonViec` | **thêm** |
+| Việc chính SOS | `PanelViecChinhSos` | gần đúng: Mô tả → Case → Kết quả → Tuyến | vào `KhuonThan` | **thêm** |
 | GV trả lời tình hình học tập | `PanelHoiTinhHinh` | Mô tả = câu TVV hỏi; không Tuyến | vào khuôn, thêm Tuyến (dữ liệu đã có) | **thêm** |
 | BPXL nhận thông tin (chuyển lớp, đổi GV) | `PanelNhanTin` | có việc con thì nhãn thành "Mô tả việc chính"; bảng HV / GV trước Tuyến | nhãn "Mô tả"; bảng giữ ở `rieng` | ✓ |
 
@@ -146,12 +148,16 @@ Các dòng trong đề bài làm đúng nguyên văn. Không có bài thi thì b
 | Việc khác của GVCN ở SOS | {Tên việc} về SOS 3 sau MT4. |
 | Vi phạm bị trả lại | Sửa vi phạm bị trả lại, gửi lại TVV. |
 | Bàn giao lớp · môn · đổi GV | Bàn giao {HV / môn / lớp} cho {người nhận}. |
-| Bước tiếp | Chốt bước tiếp theo sau {bài thi}. |
+| Bước tiếp | Chốt bước tiếp theo sau thi thật. |
 | Thi thật | Ghi kết quả thi thật. |
-| Chốt lộ trình | Chốt lộ trình lên {lớp}. |
+| Chốt lộ trình | Chốt lộ trình lớp {mã lớp}. |
 | Xếp lịch MT | Xếp lịch {MT}. |
 | Bổ sung hồ sơ | Bổ sung thông tin còn thiếu của HV. |
 | Xử lý vi phạm, đã thực hiện | giữ câu lập sẵn hiện có (N174) |
+| TVV · bài Final | Trao đổi với PH về kết quả Final. |
+| TVV · báo lại sau khi GVCN sửa | Báo lại PH: xử lý … |
+| TVV · vi phạm bổ sung | Trao đổi với PH về vi phạm bổ sung. |
+| Họp vi phạm | không ghi bậc |
 | Hỏi tình hình | giữ: Mô tả = câu TVV hỏi (N137) |
 | BPXL nhận thông tin | giữ câu đang có |
 
@@ -160,11 +166,11 @@ Nhãn: có mục "Mô tả việc chính" phía trên thì "Mô tả việc con"
 Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 2. Tên người dùng tự đặt (`viec_ten`) vẫn thắng. Tên trong chuông và danh sách chỉ đổi chữ "Meeting CX/GĐCN" của việc TVV thành "Trao đổi với PH".
 
 ## 4. Bỏ ô Ngày họp / Giờ
-- **Lịch cũ:** cột `meeting_phan.ngay_gio` giữ nguyên. Đọc ở bước "BPXL xếp lịch họp" trong Tuyến, đứng đầu Kết quả ("**Họp 23/12/26 · 18:00**", `chuHop` ở `tuyen.ts`). Bước này mở sẵn ở việc TVV và GĐCN / CX bằng `moSan` có sẵn của `KhoiTuyen`.
+- **Lịch cũ:** cột `meeting_phan.ngay_gio` giữ nguyên. Đọc ở bước "BPXL xếp lịch họp" trong Tuyến, đứng đầu Kết quả ("**Họp 23/12/26 · 18:00**", `chuHop` ở `tuyen.ts`). Bước đóng như mọi bước khác, bấm mũi tên mới đọc (N296 ②).
 - **Phải chặn mất dữ liệu:** `xongPhanMeeting` hiện ghi `ngay_gio = null` khi lệnh gửi lên không có ngày giờ. Bỏ ô mà không sửa chỗ này thì bấm Hoàn thành lại sẽ xoá lịch cũ. Sửa: không gửi thì giữ giá trị cũ; có phép kiểm riêng.
 - **Dòng phụ "họp 23/12 18:00" ở danh sách Công việc của TVV:** lịch mới không còn giờ để hiện. Lịch cũ vẫn hiện.
 - **Tin "Lịch họp đổi":** `suaKhoiChu` khối `ket_qua` của phần xếp lịch **đã xong** bắn `lich_hop` thay cho tin "sửa kết quả". Người nhận: TVV + GVCN như hiện nay, thêm người giữ phần Kết quả họp (GĐCN / CX). Chưa xong mà gõ lại thì không báo. Một lần sửa một tin.
-- **Dải "Lịch họp đổi" / báo lại PH:** `lichHopCua` đọc thêm dòng lịch sử `ket_qua` ghi sau lần xong, vẫn đọc dòng `sua` cũ.
+- **Dải "Lịch họp đổi":** BỎ khỏi thân việc TVV (N296 ④). Tin ở chuông, Nhật ký việc họp, và bước họp trong Tuyến ("đổi {ngày} từ {cũ}"). Bỏ luôn `lichHopCua`, bớt một câu SQL.
 - Huỷ họp giữ ở ⋯; Khôi phục họp chuyển từ thẻ họp lên ⋯.
 
 ## 5. Các mục còn lại của đề bài
@@ -200,6 +206,11 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 - **"Đang theo dõi":** cùng kiểu nút cạnh nó (`NutTask.tsx`).
 - Nút "○ Hoàn thành" giữ chữ hiện tại; đổi chữ là PR-85.
 
+- **Không pha việc khác cùng tuyến (N296):** thân chỉ có phần của chính việc đó và của việc chính. Việc khác chỉ là một dòng trong Tuyến, mọi bước đóng khi mở panel (`moSan` chỉ còn ở hồ sơ HV). Việc TVV và việc họp vi phạm có danh sách vi phạm hiện sẵn dưới Mô tả việc chính, kể cả một vi phạm, ở mọi trạng thái. Panel nào đã hiện danh sách thì bước Vi phạm trong Tuyến không mở được nữa, tránh hiện hai lần.
+- **Đầu panel:** tên việc trần; HV · lớp, chip SOS / bậc ở dòng 2. Việc gộp không chip. Panel việc chính SOS giữ tiêu đề "SOS n · MTn – HV" (L17, chủ SP 07/12).
+- **Mở lại rồi Hoàn tác trả đúng hạn cũ:** máy chủ làm (lỗi có sẵn, phép kiểm PRC-12 thấy).
+- **Việc đã dừng / bỏ / huỷ họp:** dòng trạng thái ở chân panel.
+
 ## 6. Thao tác TRƯỚC → SAU
 | Thao tác | Trước | Sau |
 |---|---|---|
@@ -221,6 +232,13 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 | Gõ Kết quả rồi bấm Việc tiếp / Đóng | lưu rồi đi luôn | lưu, hỏi "Hoàn thành luôn?" (N294 ①) |
 | Bỏ việc / Đề nghị bỏ, Dịch, ảnh, Khẩn cấp, đổi người, hạn, theo dõi, + Việc con, bình luận | có | giữ |
 | Việc tiếp ở việc tay | không có | có, khi mở từ danh sách |
+
+| Dải "Lịch họp đổi" trong việc TVV | dải trong thân | **BỎ** (N296 ④), đọc ở chuông, Tuyến |
+| Đọc danh sách vi phạm ở việc TVV | mở bước trong Tuyến | hiện sẵn (N296 ③) |
+| Bỏ việc / Đề nghị bỏ ở việc TVV, chuyển lớp | nút trong thân | ⋯ đầu panel |
+| Nút sang việc kế ("Việc kế: {tên}", "Tiếp: {tên}") | chữ mỗi panel một kiểu | "Việc tiếp ›" chung; Trả lại, chỉ xem, theo dõi BC, lịch MT nay cũng có |
+| Nút trái ở chân | Đóng / Thôi / không có | luôn "Đóng"; "Thôi" của form xử lý sang phải |
+| Chốt lộ trình, Bổ sung hồ sơ, Sửa thông tin, Viết BC PH | nút sang HV tiếp riêng | giữ, không thêm "Việc tiếp ›" |
 
 Ngoài các dòng BỎ, CHẶN ở trên, mất thêm thao tác nào thì dừng, hỏi PTA.
 
@@ -259,7 +277,7 @@ Ngoài các dòng BỎ, CHẶN ở trên, mất thêm thao tác nào thì dừng
    - không còn `HopMoLai` trong `web/src`; sửa `prN272`, `prN273d`, `prN273e`, `prViecDaXong68` chỗ đang kiểm hộp hỏi, giữ các ý kiểm khác;
    - mở lại rồi Hoàn tác, mỗi loại trong `LOAI_HOAN_THANH` và việc Vận hành: về xong (việc dừng thì về dừng, đúng lý do cũ), đúng hạn cũ, đúng ngày báo cũ, chuông không còn tin "mở lại".
 4. **Hỏi "Hoàn thành luôn?" (N294 ①):** điều kiện hỏi tách thành một hàm thuần, kiểm đủ các ca: vừa gõ + Việc tiếp / Đóng → hỏi; rời ô, Ctrl + Enter, Esc, bấm ra ngoài → không; Kết quả có từ trước, trống, việc đã xong, không có quyền Hoàn thành → không. Phần lưu hỏng, 409, Enter / Esc trong hộp: bấm thử ở mục 8.
-   Không chồng hai hộp (N295 ㉑): việc con cuối, vừa gõ Kết quả → lúc nào cũng tối đa một hộp trên màn; Hoàn thành → hộp việc chính hiện sau khi việc con đã xong; Chỉ lưu hoặc Hoàn thành hỏng → không có hộp việc chính; chưa trả lời hộp việc chính → chưa sang việc tiếp. Thứ tự này cũng tách thành hàm thuần để kiểm.
+   Không chồng hai hộp (N295 ㉑): việc con cuối, vừa gõ Kết quả → lúc nào cũng tối đa một hộp trên màn; Hoàn thành → hộp việc chính hiện sau khi việc con đã xong; Chỉ lưu hoặc Hoàn thành hỏng → không có hộp việc chính; chưa trả lời hộp việc chính → chưa sang việc tiếp. Thứ tự này cũng tách thành hàm thuần để kiểm: `nenHoiHoanThanh`, `gacRoiViec` (`shared/domain/khoPanel.ts`), PRC-17, PRC-18.
 5. Các phép kiểm cũ quét chữ nguồn của panel (`prPanelMc`, `prPanelXepLich`, `prDonA`, `prDonB`, `prN282`…) sửa theo khuôn mới, không xoá ý kiểm.
 
 Mỗi phép kiểm viết trước, thấy đỏ, rồi mới sửa code.
@@ -277,14 +295,15 @@ Trên bản chép `mig.sqlite`. Trước hết: ảnh mọi panel đặt cạnh 
 Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc con cuối: hộp việc con rồi mới tới hộp việc chính, cả bốn cách trả lời · vi phạm GV rút khi TVV đang mở panel, rồi GV Hoàn tác · mở lại rồi Hoàn tác ở từng loại việc · việc gộp chỉ xong một phần · lịch họp cũ còn đọc được sau khi Hoàn thành lại · BPXL không thấy vi phạm cả trên màn lẫn trong dữ liệu · mỗi việc ở mục 2.2 mở, lưu một lần. Rồi chạy skill `nguoi-dung-bam-thu`, sau đó mới xin suất check.
 
 ## 9. Tốc độ + compute
-- Việc TVV của Meeting: bớt một request (`useMeeting`).
+- Việc TVV của Meeting: bớt một request (`useMeeting`); mọi việc TVV có Phối hợp bớt một câu (`lichHopCua`).
+- Tự thêm lại theo dõi: 34 câu (trước 45, bằng trần).
 - Mô tả việc chính SOS, vi phạm ở việc báo PH, Case: 0 câu thêm, dữ liệu đã đọc sẵn.
 - Việc họp của vi phạm: ước +1 đến +3 câu cố định mỗi lần mở (vi phạm của lần, lời trả lại). Việc con tay của việc khác: ước +1. Chưa đo; giai đoạn 2 đo rồi mới chỉnh trần `TRAN_HOAN_THANH` và `TRAN_TUYEN`.
 - `/my-work`, chuông, hàm đêm: không thêm câu.
 
 ## 10. Thứ tự làm
 0. Rebase main sau khi PR-79 merge, soát lại ca hai hộp (mục 5) theo code thật. **Xong 20/12**, không đổi điều người dùng thấy.
-1. Phép kiểm khuôn + `KhuonViec`, `ThanViec`, `chanViec`; chuyển `KhungViecChung` sang. Kiểm: 8 loại khung không đổi ngoài chân.
+1. Phép kiểm khuôn + `KhuonThan`, `ThanViec`, `chanViec`; chuyển `KhungViecChung` sang. Kiểm: 8 loại khung không đổi ngoài chân.
 2. Máy chủ: `dongMacDinh`, `viecChinh` vi phạm, lọc BPXL, `ngay_gio`, tin đổi lịch. Kiểm: `prC.tests.ts`.
 3. Việc báo PH, Meeting, Phối hợp, việc chính SOS, việc tay, tình hình, nhắn tin.
 4. Việc có luồng sẵn: chân, khối đầu.
