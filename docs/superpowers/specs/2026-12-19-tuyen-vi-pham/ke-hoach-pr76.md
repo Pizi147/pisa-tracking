@@ -56,3 +56,13 @@ Gộp main → `npm ci` → chép `mig.sqlite`, đo số câu `/my-work` TVV + H
 3. ③ áp cho MỌI việc Trao đổi với PH; bước con SOS giữ N258 (không tự thêm ai).
 4. N292: không bao giờ ghi "còn n ngày" → đụng `DemNguocYThuc` / `HopChoDuyet` thì không thêm chữ đó; gỡ chỗ cũ là việc của PR-85.
 5. Bắt đầu khi PTA nhắn "PR-76 bắt đầu" (PR-75 + PR-82 đã merge); PR-78 đã vào thì gộp luôn, tin cho CX chỉ một nơi gửi.
+
+## PTA nhắn "bắt đầu" (20/12) và cách đã làm
+- Phạm vi thêm: hai lỗi PR-D báo, (a) GVCN nhận tin trùng khi TVV báo gộp hai lần → ④; (b) lý do Head từ chối không hiện → ⑤. Cả hai tái hiện đúng rồi mới sửa. Tránh `quanViecCon` (PR-79) và ba tệp Ý thức của PR-D; riêng `board.ts` đụng đúng một dòng bắt buộc (xem ⑤).
+- Main đã có: CX của họp vi phạm do PR-78 (N282) gửi → PR này không gửi thêm.
+- ② Tin `giao_viec`, khoá `duyet-yt:<thẻ>`; thẻ đã quyết thì lọc lúc đọc (`TIN_DUYET_DA_XONG`), không phải gỡ tin ở từng đường duyệt.
+- ③ TVV vào luật mặc định, tính lúc đọc. CX chỉ khi lần xử lý thuộc bậc có Meeting. Dòng CX cũ tự dọn lúc migrate: bản chép dọn 337 dòng, chạy lại 0. Người theo dõi nhận tin kết quả, không nhận tin đổi hạn (N206).
+- ⑥ Việc chờ sửa rời Cần làm ở mọi danh sách, kể cả "Tất cả" của Head (Head thấy việc sửa ở GVCN). Người giữ việc thấy ở Đang theo dõi và mở được panel để Rút. Tin cũ vẫn mở được việc.
+- ⑤ `hang.tuChoi` có lý do, người, ngày. Một câu theo chỉ mục, chỉ chạy khi HV có lần bị từ chối chưa gửi lại. `quyet_luc` chỉ ghi ngày nên từ chối hai lần cùng ngày lấy nhầm lần cũ → thêm thứ tự theo id trong `board.ts`.
+- ⑦ `POST /yeu-cau/:id/huy-quyet-dinh/hoan-tac`. `tocDoDuong.ts` chỉ liệt kê GET; số câu đã có trần ở phép kiểm LUIa2-9.
+- Số câu sau khi làm xong bằng trước ở mọi vai: TVV 34, Head 77 / 80, GĐCN 69 / 78, CX 78 / 5, BPXL 9.
