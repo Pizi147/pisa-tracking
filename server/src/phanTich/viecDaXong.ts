@@ -139,7 +139,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')
         /* N238: `viecId` — việc đã xong mở CÙNG panel Trao đổi với PH (tuyến của lượt) như lúc làm, không lưới lớp chỉ còn việc đang mở. */
-        ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', viecId: r.id, tieuDe: 'Trao đổi với PH · Meeting CX/GĐCN', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
+        ? { key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', viecId: r.id, tieuDe: 'Trao đổi với PH', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) }
         /* N126 ⑰b: MỌI nhánh ghi "về gì" cùng hàm Công việc (`veGiBaoPh`) — SOS có lượt, vi phạm có bậc, tình hình / chuyển lớp theo nhãn máy ghi. */
         : { key: `bao-ph:${r.id}`, group: 'bao_ph_yt', viecId: r.id, tieuDe: `Trao đổi với PH · ${veGiBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan, viPham: r.measure_id != null || r.bao_lai_cua != null })}`,
           href: duongHoSoHocVien(r.hv, r.phoi_hop_id != null ? { tab: 'y-thuc', sub: 'phoi-hop' } : { tab: 'y-thuc' }) });

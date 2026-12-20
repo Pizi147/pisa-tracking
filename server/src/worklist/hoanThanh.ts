@@ -9,8 +9,9 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, coTheoTrangThai, khungChinh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
-import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
+import { LOAI_HOAN_THANH, baoDoiLichHop, baoSuaXong, coTheHoanThanh, coTheoTrangThai, khungChinh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { daRutBaoPh, ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
+import { suaMoTaLan } from '../yThuc/xuLy.ts';
 import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
@@ -32,7 +33,7 @@ const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = fa
   const v = docViec(loai, id);
   const h = han ? hanCua(v) : null;
   const { coKhan, ...phan } = phanHoanThanh(v, tu);
-  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phan, ...coTheoTrangThai(p, v, coKhan),
+  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) && !daRutBaoPh(v.row), ...(daRutBaoPh(v.row) && { daRut: true as const }) }, ...phan, ...coTheoTrangThai(p, v, coKhan),
     khungChinh: v.row.attempt_id ? null : khungChinh(loai, v), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
@@ -93,13 +94,13 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
  * Lưu MỘT khối chữ (bấm chữ là sửa — N97): `khoi` = `mo_ta` (Mô tả việc con — `viec_mo_ta`) · `ket_qua` (Kết quả / ghi chú — `viec_ket_qua`) · `mo_ta_chinh`
  * (Mô tả việc chính "SOS · {HV}" — `sosCha.suaMoTaCha`). So-và-đổi: `noiDungCu` khác chữ đang hiện → 409, không đè chữ người khác. Trả khối mới.
  */
-export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: unknown; noiDung?: unknown; noiDungCu?: unknown }): KhoiGiaoViec {
+export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { khoi?: unknown; noiDung?: unknown; noiDungCu?: unknown; lan?: unknown }): KhoiGiaoViec {
   if (!('noiDungCu' in body)) throw badRequest('Thiếu chữ đang xem — mở lại việc rồi sửa.');
-  if (body.khoi === 'mo_ta') return suaMoTa(p, loai, id, { moTa: body.noiDung, moTaCu: body.noiDungCu });
+  if (body.khoi === 'mo_ta') return suaMoTa(p, loai, id, { moTa: body.noiDung, moTaCu: body.noiDungCu, lan: body.lan });
   if (body.khoi === 'mo_ta_chinh') {
     const cha = xemGiaoViec(p, loai, id).viecChinh;
     if (!cha) throw badRequest('Việc này không có việc chính.');
-    suaMoTaCha(p, cha.attemptId, { moTa: body.noiDung, moTaCu: body.noiDungCu });
+    (cha.loai === 'sos' ? suaMoTaCha : suaMoTaLan)(p, cha.id, { moTa: body.noiDung, moTaCu: body.noiDungCu });
     return xemGiaoViec(p, loai, id);
   }
   if (body.khoi !== 'ket_qua') throw badRequest('Khối chữ không hợp lệ (mo_ta · ket_qua · mo_ta_chinh).');
@@ -112,7 +113,7 @@ export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { kho
   if (cuGui !== cuHien) throw conflict('Kết quả vừa được người khác sửa — mở lại việc để xem.');
   if (moi === cuHien) return dang;
   const luc = ghiKetQua(p, loai, id, cuHien, moi, dang.tieuDe);
-  if (!dang.mo || dang.hoanThanh?.xong) { const v = docViec(loai, id); if (daXong(v)) baoSuaXong(v, p, 'sửa kết quả'); }   // chủ SP 09/12 trưa
+  if (!dang.mo || dang.hoanThanh?.xong) { const v = docViec(loai, id); if (loai === 'meeting' && v.row.phan === 'xep_lich' && v.row.trang_thai === 'xong') baoDoiLichHop(v, p, moi, luc); else if (daXong(v)) baoSuaXong(v, p, 'sửa kết quả'); }   // chủ SP 09/12 trưa
   /* Tốc độ: chỉ phần vừa đổi (Kết quả + một dòng lịch sử) — không đọc lại cả khối; xoá chữ thì đọc lại (về chữ của luồng cũ). */
   if (!moi) return xemGiaoViec(p, loai, id);
   return { ...dang, ketQua: { noiDung: moi, suaBoi: p.fullName ?? null, suaLuc: luc },

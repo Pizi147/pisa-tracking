@@ -63,18 +63,17 @@ export async function runPrN187Tests(t: YThucTestKit) {
     xoaNho();
   });
 
-  check('N187-2 · Mô tả: Đã thực hiện · Trao đổi với PH (khối + panel TVV cùng chữ) · Lần xử lý bị trả lại có "(Nâng bậc)" ở dòng Bậc; Xử lý vi phạm vẫn "(bậc kế)"', () => {
+  check('N187-2 · Mô tả: Đã thực hiện có "(Nâng bậc)" ở dòng Bậc; Trao đổi với PH · Lần xử lý bị trả lại một dòng (PR-C), chữ GVCN ở Mô tả việc chính; Xử lý vi phạm vẫn "(bậc kế)"', () => {
     const sid = moiEm();
     const a = viPham(sid, -3);
     const x = xuLy(sid, [a]);
     const dt = gv.xemGiaoViec(gvcn, 'da_thuc_hien', x.mid); xoaNho();
     assert(/^- \*\*Bậc:\*\* .+ \(Nâng bậc\)$/.test(bac(dt.moTaTuDong)), `Đã thực hiện: ${bac(dt.moTaTuDong)}`);
     const kb = gv.xemGiaoViec(gvcn, 'bao_ph', x.bp); xoaNho();
-    const vb = bp.xemViecBaoPh(P.admin, x.bp); xoaNho();
-    assert(/\(Nâng bậc\)$/.test(bac(kb.moTaTuDong)) && vb.boiCanh.noiDung.startsWith(kb.moTaTuDong), `Trao đổi với PH: ${bac(kb.moTaTuDong)} | ${vb.boiCanh.noiDung}`);
+    assert(kb.moTaTuDong === 'Trao đổi với PH về 1 vi phạm, xử lý RP1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
     const r = tl.traLai(tvv, { measureId: x.mid, lyDo: 'Ghi rõ lần xử lý này gồm những vi phạm nào' }).id as number; xoaNho();
     const kt = gv.xemGiaoViec(gvcn, 'tra_lai', r); xoaNho();
-    assert(/\(Nâng bậc\)$/.test(bac(kt.moTaTuDong)), `trả lại cả lần: ${bac(kt.moTaTuDong)}`);
+    assert(kt.moTaTuDong === 'Sửa lần xử lý bị trả lại, gửi lại TVV.', `trả lại cả lần: ${kt.moTaTuDong}`);
     viPham(sid, -1);
     const kx = gv.xemGiaoViec(gvcn, 'xu_ly', sid); xoaNho();
     assert(!kx.moTaTuDong || / \(bậc kế\)$/.test(bac(kx.moTaTuDong)), `Xử lý vi phạm: ${bac(kx.moTaTuDong)}`);
@@ -82,7 +81,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     assert(Array.isArray(dt.chuGv) && dt.chuGv.includes('Nói chuyện riêng trong giờ'), `chuGv: ${JSON.stringify(dt.chuGv)}`);
   });
 
-  await checkAsync('N187-3 · nguồn dịch giao_viec_mo_ta: đọc đúng chữ web thấy (Mô tả đã lưu, không thì lập sẵn; Trao đổi với PH mở = bối cảnh panel TVV) · người không đọc được việc → 403 · loại lạ → 400', async () => {
+  await checkAsync('N187-3 · nguồn dịch giao_viec_mo_ta: đọc đúng chữ web thấy (Mô tả đã lưu, không thì lập sẵn), giao_viec_mo_ta_chinh: Mô tả việc chính · người không đọc được việc → 403 · loại lạ → 400', async () => {
     const sid = moiEm();
     const x = xuLy(sid, [viPham(sid, -2)]);
     const doc = dich.NGUON_DICH.giao_viec_mo_ta.doc;
@@ -90,10 +89,11 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const d1 = doc(gvcn, x.mid, 'da_thuc_hien', null); xoaNho();
     assert(d1.chu === k.moTaTuDong && d1.studentId === sid, `chữ: ${d1.chu}`);
     assert(ma(() => doc(gvKhac, x.mid, 'da_thuc_hien', null)) === 403, 'GV ngoài → 403');
-    /* Trao đổi với PH đang mở: panel TVV in bối cảnh đủ (kèm ghi chú GVCN) — nguồn dịch đọc đúng chữ đó. */
-    const bpView = bp.xemViecBaoPh(P.admin, x.bp); xoaNho();
+    /* PR-C: Trao đổi với PH — Mô tả một dòng; chữ GVCN dịch ở ô Mô tả việc chính. */
+    const bpView = gv.xemGiaoViec(P.admin, 'bao_ph', x.bp); xoaNho();
     const d2 = doc(P.admin, x.bp, 'bao_ph', null); xoaNho();
-    assert(d2.chu === bpView.boiCanh.noiDung && d2.chu.includes('Nhắc nhở HV sau giờ học'), `bao_ph: ${d2.chu}`);
+    const d3 = dich.NGUON_DICH.giao_viec_mo_ta_chinh.doc(P.admin, x.bp, 'bao_ph', null); xoaNho();
+    assert(d2.chu === bpView.moTaTuDong && d3.chu === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `bao_ph: ${d2.chu} | ${d3.chu}`);
     let loi = 0;
     try { await dich.dich(gvcn, { bang: 'giao_viec_mo_ta', cot: 'khong_co', id: x.mid, den: 'en' }); } catch (e: any) { loi = e.status; }
     assert(loi === 400, `loại lạ: ${loi}`);

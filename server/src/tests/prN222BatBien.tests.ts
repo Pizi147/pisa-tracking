@@ -163,7 +163,8 @@ export async function runPrN222BatBienTests(t: any) {
           xoaNho();
           const g = gv.xemGiaoViec(v.p, loai, id);
           soi += 1;
-          assert(g.viecChinh?.attemptId === Number(cha.key.split(':')[1]), `${c.key}: việc chính ${JSON.stringify(g.viecChinh?.attemptId)} ≠ ${cha.key}`);
+          const lich = loai === 'meeting' && c.group === 'meeting_xep_lich';   // PR-C: BPXL xếp lịch không nhận Mô tả việc chính
+          assert(lich ? g.viecChinh === null : g.viecChinh?.loai === 'sos' && g.viecChinh.id === Number(cha.key.split(':')[1]), `${c.key}: việc chính ${JSON.stringify(g.viecChinh?.id)} ≠ ${cha.key}`);
         }
       }
     }

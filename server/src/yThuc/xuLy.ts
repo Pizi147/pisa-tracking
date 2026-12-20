@@ -27,7 +27,7 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
-import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { baoSuaXong, conLam, damBaoDong, docViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -58,7 +58,7 @@ import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type A
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { boSungBaoPh, coTheGhi, dongViecTheoXuLy, meetingDaGhi, moLaiViecTheoXuLy, sinhViecBaoPh } from './baoPhTvv.ts';
+import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -487,6 +487,66 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
       after: { note, performedOn, performedBy: nguoi.by, performerName: nguoi.ten } });
   });
   return xemXuLy(p, measureId);
+}
+
+/**
+ * PR-C (N293): chữ GVCN của MỘT lần xử lý — "Mô tả việc chính" ở việc con vi phạm và Mô tả của việc Xử lý đã xong. Một chữ, một nơi: `discipline_measures.note`;
+ * dòng `viec_mo_ta('xu_ly', HV)` gõ ở việc chính (một dòng cho cả HV) còn che `note` thì đọc trước (`MO_TA_TAY_SQL`) và được dọn khi sửa.
+ */
+export type LanMoTa = { id: number; student_id: number; kind: string; status: string; note: string | null; created_by: number | null; tay: string | null };
+const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay`;
+/** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"). */
+export function lanCuaViecXong(studentId: number): LanMoTa | null {
+  const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id AND COALESCE(w.khong_xu_ly_luc, w.ghi_nhan_luc) > m.created_at) AS dot_sau
+      FROM discipline_measures m WHERE m.student_id = ? AND m.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY m.id DESC LIMIT 1`).get(studentId) as any;
+  return m && m.status === 'done' && !m.dot_sau ? m : null;
+}
+/** Chữ người gõ đang hiện của lần (không kèm dòng Bậc) — null = chưa ai gõ, dùng câu lập sẵn. `ten` = tên vi phạm của lần. */
+export const chuCuaLan = (m: Pick<LanMoTa, 'kind' | 'note' | 'tay'>, ten: readonly string[]): string | null => m.tay?.trim() || ghiChuNguoiGo(m, ten) || null;
+/** Quyền tính trên VIỆC CHÍNH: luật sửa lần xử lý (trừ CX thuần, như SOS) HOẶC người của việc Xử lý (chỉ lần mới nhất). Người chỉ giữ việc con → đọc. */
+export function quyenMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' | 'status'>): { coTheSua: boolean; khoa?: string } {
+  if (m.status !== 'done') return { coTheSua: false };
+  const quan = canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m as any);
+  const vai = (...k: string[]) => p.grants.some((g) => k.includes(g.roleKey));
+  if (!quan || vai('cx')) {
+    /* Đọc việc chính (~15 câu) chỉ khi người xem có thể là người của nó: Head / Quản trị, được giao / đã giao, hoặc từng là GVCN của HV. */
+    if (!quan && !vai('manager', 'system_admin') && !db().prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ?1 AND ?2 IN (phu_trach_id, giao_boi))
+        OR EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments a ON a.class_id = e.class_id AND a.is_core = 1 WHERE e.student_id = ?1 AND a.user_id = ?2)`).get(m.student_id, p.userId)) return { coTheSua: false };
+    const vc = docViec('xu_ly', m.student_id);
+    if (!(quan && !laCxThuan(p, vc.branchId)) && !(quyenTuyen(p, vc)
+      && !db().prepare("SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status IN ('done', 'cho_duyet', 'da_duyet')").get(m.student_id, m.id))) return { coTheSua: false };
+  }
+  return thayTheCho(m.id) ? { coTheSua: false, khoa: 'Chờ Head duyệt đổi bậc' } : { coTheSua: true };
+}
+/** Sửa chữ đó (trống = về câu máy). So-và-đổi theo chữ ĐANG HIỆN, kể cả khi đang đọc từ dòng che → Hoàn tác = gửi lại chữ cũ. */
+export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unknown; moTaCu?: unknown }): void {
+  const m = db().prepare(`SELECT ${COT_LAN()} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as LanMoTa | undefined;
+  if (!m) throw notFound('Không tìm thấy lần xử lý');
+  if (CHI_XEM.has(m.status)) throw badRequest('Lần xử lý không còn hiệu lực — chỉ xem.');
+  const q = quyenMoTaLan(p, m);
+  if (q.khoa) chanKhiChoDoiBac(m);
+  if (!q.coTheSua) throw forbidden('Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.');
+  const cu = chuCuaLan(m, viPhamXuLy(measureId).map((x) => x.ten));
+  const cuGui = body.moTaCu == null || body.moTaCu === '' ? null : String(body.moTaCu);
+  const CHAM = 'Mô tả vừa được người khác sửa — mở lại để xem.';
+  if (cuGui !== cu) throw conflict(CHAM);
+  const moi = String(body.moTa ?? '').trim() ? moTa(body.moTa, cu) : null;
+  if (moi === cu) return;
+  const hv = hocVien(m.student_id);
+  const vc = docViec('xu_ly', m.student_id);
+  const note = moi ?? moTaTuDong((db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(measureId) as any[]).map((x) => x.violation_id as number), m.kind);
+  tx(() => {
+    if (!db().prepare('UPDATE discipline_measures SET note = ?, updated_at = ? WHERE id = ? AND note IS ?').run(note, nowIso(), measureId, m.note).changes) throw conflict(CHAM);
+    /* Việc Xử lý đang mở (đợt sau): dòng che là chữ của đợt đó — chỉ chốt dòng việc 'mo' để lần cũ đọc `note`. Đã khép: chữ che thuộc lần này (`MO_TA_TAY_SQL`) → dọn. */
+    if (vc.mo) damBaoDong('xu_ly', m.student_id);
+    else {
+      if (m.tay != null && !db().prepare("DELETE FROM viec_mo_ta WHERE loai = 'xu_ly' AND ref_id = ? AND noi_dung = ?").run(m.student_id, m.tay).changes) throw conflict(CHAM);
+      ghiLan('xu_ly', m.student_id, 'mo_ta', cu, moi, p.userId);
+      baoSuaXong(vc, p, 'sửa mô tả');
+    }
+    writeAudit({ actorUserId: p.userId, action: 'discipline.edit_info', entityType: 'discipline_measure', entityId: measureId,
+      entityLabel: `${hv.student_code} · sửa ${nhanLoaiXuLy(m.kind, (m as any).custom_name)}`, before: { note: cu ?? m.note }, after: { note } });
+  });
 }
 
 // ---------------------------------------------------------------- đọc

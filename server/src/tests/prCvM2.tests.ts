@@ -81,7 +81,7 @@ export async function runPrCvM2Tests(t: YThucTestKit) {
     assert(x, 'seed: cần việc Phối hợp chờ');
     const k = gv.xemGiaoViec(P.admin, 'phoi_hop', x.id);
     assert(k.hoanThanh && !k.hoanThanh.xong, 'Phối hợp phải có nút trạng thái');
-    if (k.viecChinh) assert(typeof k.viecChinh.attemptId === 'number' && 'moTa' in k.viecChinh, 'khối Mô tả việc chính');
+    if (k.viecChinh) assert(k.viecChinh.loai === 'sos' && typeof k.viecChinh.id === 'number' && 'moTa' in k.viecChinh, 'khối Mô tả việc chính');
     ht.suaKhoiChu(P.admin, 'phoi_hop', x.id, { khoi: 'ket_qua', noiDung: 'GVCN đã trao đổi ngắn với HV sau giờ học, HV hứa làm bài.', noiDungCu: k.ketQua?.noiDung ?? null });
     assert(ht.hoanThanhViec(P.admin, 'phoi_hop', x.id, { xong: true }).hoanThanh.xong, 'Phối hợp không Hoàn thành');
     assert(!ht.hoanThanhViec(P.admin, 'phoi_hop', x.id, { xong: false }).hoanThanh.xong, 'Phối hợp không mở lại');
