@@ -366,20 +366,24 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   const md = new Set(c.macDinh);
   const tuThemLai = !c.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && md.has(p.userId);
   if (!c.coTheSua && !tuThemLai) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
-  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho, c.branchId);
+  const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   tx(() => {
-    const luc = nowIso();
-    /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
-    const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(attemptId, p.userId, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
-      ...ds.filter((u) => md.has(u) && !c.theoDoi.some((t) => t.id === u))];
-    if (!moi.length) return;
-    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', ?1, 'theo_doi', NULL, value, ?2, ?3 FROM json_each(?4)`)
-      .run(attemptId, p.userId, luc, JSON.stringify(moi.map(String)));
-    writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { them: moi } });
+    const moi = themDongTheoDoi(c, ds, p.userId);
+    if (moi.length) writeAudit({ actorUserId: p.userId, action: 'sos_cha.theo_doi', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { them: moi } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
+}
+/** TRONG tx: thêm người theo dõi việc chính SOS + lịch sử; trả người vừa thêm. Nơi tự thêm (N287) bỏ người đang phụ trách trước khi gọi. */
+export function themDongTheoDoi(c: ChaSos, ds: readonly number[], boi: number, luc = nowIso()): number[] {
+  const md = new Set(c.macDinh);
+  /* Người mặc định: không dòng — đã bỏ thì một dòng lịch sử "thêm" (hết bỏ), đang theo dõi thì thôi. */
+  const moi = [...(db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'sos', ?1, CAST(value AS INTEGER), 'tay', ?2, ?3 FROM json_each(?4) WHERE true
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(c.attemptId, boi, luc, JSON.stringify(ds.filter((u) => !md.has(u)))) as { user_id: number }[]).map((r) => r.user_id),
+    ...ds.filter((u) => md.has(u) && !c.theoDoi.some((t) => t.id === u))];
+  if (moi.length) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', ?1, 'theo_doi', NULL, value, ?2, ?3 FROM json_each(?4)`)
+    .run(c.attemptId, boi, luc, JSON.stringify(moi.map(String)));
+  return moi;
 }
 export function boTheoDoiCha(p: Principal, attemptId: number, uid: number): ChaSos {
   const c = chaCuaLuot([attemptId], p).get(attemptId);
@@ -406,28 +410,31 @@ export function doiPhuTrachCha(p: Principal, attemptId: number, body: { userId?:
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const cu = c.phuTrachTay ? c.phuTrach?.id ?? null : null;
   if ((body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu)) !== cu) throw conflict('Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
-  const chon = body.userId == null || body.userId === '' ? null : kiemNguoiNhanLo([body.userId], c.branchId)[0];
+  const chon = body.userId == null || body.userId === '' ? null : kiemNguoiNhanLo([body.userId])[0];
   const moi = chon === c.phuTrachLuat?.id ? null : chon;   // chọn đúng người theo luật = về mặc định
   if (moi === cu) return c;
-  ghiPhuTrach(p, c, cu, moi);
+  ghiPhuTrach(p, c, cu, moi, () => { if (moi !== null && moi !== p.userId) themDongTheoDoi(c, [p.userId], p.userId); });   // N287 ②: người giao tự theo dõi
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
 /** N273 c19: Hoàn tác lần đổi người phụ trách gần nhất — 409 khi sau đó đã đổi tiếp. */
 export function hoanTacPhuTrachCha(p: Principal, attemptId: number): ChaSos {
   const c = chaCuaLuot([attemptId], p).get(attemptId);
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
-  const l = db().prepare(`SELECT cu, moi, boi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'phu_trach' ORDER BY id DESC LIMIT 1`).get(attemptId) as { cu: string | null; moi: string | null; boi: number | null } | undefined;
+  const l = db().prepare(`SELECT cu, moi, boi, luc FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'phu_trach' ORDER BY id DESC LIMIT 1`).get(attemptId) as { cu: string | null; moi: string | null; boi: number | null; luc: string } | undefined;
   if (!l) throw conflict('Không có lần đổi người phụ trách nào để hoàn tác.');
   if (!c.coTheDoiPhuTrach && l.boi !== p.userId) throw forbidden('Chỉ người đã đổi, Head hoặc Quản trị hoàn tác được.');
   const cu = c.phuTrachTay ? c.phuTrach?.id ?? null : null;
   if ((l.moi == null ? null : Number(l.moi)) !== cu) throw conflict('Người phụ trách đã đổi tiếp — mở lại việc để xem.');
-  ghiPhuTrach(p, c, cu, l.cu == null ? null : Number(l.cu));
+  ghiPhuTrach(p, c, cu, l.cu == null ? null : Number(l.cu), () => {   // N287 ②: gỡ theo dõi mà chính lần giao đó thêm cho người giao
+    if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?1 AND user_id = ?2 AND them_boi = ?2 AND luc >= ?3`).run(attemptId, l.boi, l.luc).changes) ghiLanSos(attemptId, 'theo_doi', String(l.boi), null, p.userId);
+  });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
-function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null): void {
+function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null, theoDoi: () => void): void {
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, phu_trach_id) VALUES (?1, ?2) ON CONFLICT(attempt_id) DO UPDATE SET phu_trach_id = ?2`).run(c.attemptId, moi);
     ghiLanSos(c.attemptId, 'phu_trach', cu == null ? null : String(cu), moi == null ? null : String(moi), p.userId);
+    theoDoi();
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.phu_trach', entityType: 'assessment_attempt', entityId: c.attemptId, entityLabel: c.ten, before: { phuTrach: cu }, after: { phuTrach: moi } });
     /* Người vừa nhận việc chính (theo luật khi về mặc định) — một tin; luật chuông chung của PR-58 thay sau. */
     const nhan = moi ?? c.phuTrachLuat?.id ?? null;

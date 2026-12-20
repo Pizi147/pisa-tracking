@@ -9530,6 +9530,9 @@ await runPrTinhHinhTests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 // GV-1 (N58, chủ SP 20/11): giao việc liên phòng ban — phụ trách · theo dõi · hạn · Meeting ba phần · /my-work
 const { runPrGiaoViecTests } = bocTep('prGiaoViec', await import('./prGiaoViec.tests.ts'));
 await runPrGiaoViecTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
+// N287 (chủ SP 20/12): giao việc, theo dõi bất kì ai · việc đã giao
+const { runPrN287Tests } = bocTep('prN287', await import('./prN287.tests.ts'));
+await runPrN287Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrSuaHanVaiTests } = bocTep('prSuaHanVai', await import('./prSuaHanVai.tests.ts'));
 await runPrSuaHanVaiTests({ check, assert, P } as any);
 // TL-1 (N61, chủ SP 20/11): trả lại vi phạm — quyền · ba lựa chọn · Trao đổi với PH tạm dừng · rút · Hoàn tác · /my-work · migrate (HTTP thật)

@@ -196,9 +196,9 @@ const KHU_TEST_SOS = /^\/phan-tich\/tong-hop(\/o)?\/?$/;
 /* RA-2511 Q1 (chủ SP 25/11): `/metrics/*` — web chỉ gọi từ "Việc đang tồn" của Họp tuần (Công việc › Báo cáo, `SignalList` mở `/metrics/:id` của `/signals`);
    không màn TVV nào gọi → cùng khu Công việc (`work.view`): TVV / Head tutor 403, kể cả `?rows=1`. */
 const KHU_VIEC = [/^\/my-work(\/|$)/, /^\/mgmt-tasks(\/|$)/, /^\/meeting(\/|$)/, /^\/tasks(\/|$)/, /^\/signals\/?$/, /^\/yeu-cau\/dem\/?$/, /^\/metrics(\/|$)/];
-/** UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1): TVV không có `work.view` vẫn đọc `GET /my-work` — route trả CHỈ việc TVV của chính mình (`NHOM_VIEC_TVV`). */
+/** UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1) + N287 (Head tutor được giao việc): vai không có `work.view` vẫn đọc `GET /my-work` — route trả CHỈ việc TVV của chính mình (`NHOM_VIEC_TVV`). */
 const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
-  method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.includes('consultant'))
+  method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.some((k) => k === 'consultant' || k === 'head_tutor'))
     /* GV-1 (N58): tab "Đang theo dõi" mọi vai — chỉ đọc dòng theo dõi của chính người gọi. */
     || /^\/my-work\/theo-doi\/?$/.test(duong)
     /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. N142: Đã hoàn thành / Lưu trữ › Công việc — `nguoi` khác qua `gvDangXem` (403 ngoài phạm vi). */
@@ -213,7 +213,7 @@ const laViecVhCuaToi = (p: Principal, duong: string, method: string, body?: any)
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.chaLoai != null && body.chaLoai !== '') return true;
   /* CHA-CON (chủ SP 30/11): người phụ trách một việc Vận hành chia việc con bên dưới việc của mình (`parentTaskId`) — `createMgmtTask` kiểm người phụ trách việc cha. */
   if (method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong) && body?.parentTaskId != null && body.parentTaskId !== '') return true;
-  /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (chi nhánh chung với người nhận — `createMgmtTask` kiểm) · đọc Loại việc (`listNhom` lọc theo vai). */
+  /* N226 (L-VT1): mọi vai tạo + giao việc tay gốc (N287: cho bất kì tài khoản nào) · đọc Loại việc (`listNhom` lọc theo vai). */
   if ((method === 'POST' && /^\/mgmt-tasks\/?$/.test(duong)) || (method === 'GET' && /^\/mgmt-tasks\/nhom\/?$/.test(duong))) return true;
   /* N226: người giao Dừng lặp (`/lap`) · Xoá việc mình giao (`DELETE`) — hàm dịch vụ kiểm người giao. */
   const m = (method === 'GET' || method === 'PATCH' || method === 'DELETE' ? /^\/mgmt-tasks\/(\d+)\/?$/
@@ -592,12 +592,12 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     nhom: nhom === 'nhan_vien' || nhom === 'gv_speaking' ? nhom : 'giao_vien',
     studentId: qInt(req, 'studentId'),
     cungChiNhanh: qStr(req, 'cungChiNhanh') === '1',
-    /* N226 việc nháp: `cungVoi` = Phụ trách đã chọn → chi nhánh việc sẽ ghi (cùng hàm `cnChung` của đường tạo việc) cho ô Theo dõi / việc con. */
-    chiNhanh: qInt(req, 'chiNhanh') ?? (qInt(req, 'cungVoi') ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) : null),
-    moiVai: nhom === 'giao_viec',   // GV-2 (N58): ô giao việc liên phòng ban — mọi vai ở chi nhánh của việc
+    /* N287: chi nhánh chỉ để xếp thứ tự. Việc nháp chưa có chi nhánh: theo `cungVoi` (Phụ trách đã chọn, cùng hàm `cnChung` của đường tạo việc), không thì người giao. */
+    chiNhanh: qInt(req, 'chiNhanh') ?? (nhom === 'giao_viec' ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) ?? mgmtSvc.cnChung(principalOf(req).userId, null) : null),
+    moiVai: nhom === 'giao_viec',   // N287: ô giao việc — mọi tài khoản còn làm việc
+    gan: qStr(req, 'gan') === '1',
     /* PR-47 (b): id người trong tuyến (≤ 50 số nguyên dương) — chỉ đổi THỨ TỰ trong tập người đã được phép thấy, không mở rộng tập. */
     uuTien: (qStr(req, 'uuTien') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50),
-    quyen: ['chot', 'xep_lich', 'khong_bpxl', 'nhan_tin', 'kq_hop'].includes(qStr(req, 'quyen') ?? '') ? qStr(req, 'quyen') as 'chot' | 'xep_lich' | 'khong_bpxl' | 'nhan_tin' | 'kq_hop' : null,   // LPB-1: Chốt / Xét lại · Xếp lịch MT · việc TVV / Bàn giao
   });
 }));
 
@@ -2379,11 +2379,13 @@ api.post('/students/:id/cycles', requireAuth, wrap((req) => {
 }));
 
 /** Một lộ trình, để panel Kế hoạch học nạp đúng giá trị đang có. */
+/** N287: xem một lộ trình — xem được HV, hoặc đang được giao Thi thật / Bước tiếp của đúng lộ trình này (đã ghi được từ LPB-1). */
+const xemLoTrinh = (p: Principal, c: { id: number; student_id: number }): boolean => can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })
+  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id);
 api.get('/cycles/:id', requireAuth, wrap((req) => {
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id },
-    'Học viên này nằm ngoài phạm vi bạn được xem.');
+  if (!xemLoTrinh(principalOf(req), c)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   /* THI-LAI-1-KN: KQ thi thật lần trước (đủ 4 kỹ năng) — form Kết quả thi thật lấy điểm kỹ năng em không thi lại. Một câu, chỉ lộ trình FT. */
   return c.route ? { ...c, thiTruoc: thiThatSvc.thiTruocCua(c) } : c;
 }));
@@ -2453,7 +2455,8 @@ api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   const p = principalOf(req);
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  if (!can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) && !khungSvc.duocGiao(p, 'buoc_tiep', c.id)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');   // LPB-1: người được giao
+  /* LPB-1: người được giao Bước tiếp · N287: panel Thi thật (`quyen=1`) đọc thêm cờ này, người được giao Thi thật mở được panel của mình. */
+  if (!(qStr(req, 'quyen') === '1' ? xemLoTrinh(p, c) : can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }) || khungSvc.duocGiao(p, 'buoc_tiep', c.id))) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   lenhSvc.quetLenhDenHan();   // hẹn bắt đầu tới tuần → bắt đầu trước khi đọc
   /* N224 lệch 1: chưa có KQ (mục null) — `quyen=1` (panel Thi thật) trả riêng cờ `coTheChon`, cùng hàm lúc chọn: bước 2 mở theo quyền thật. */
   return buocTiepSvc.trangThaiBuocTiep(p, c.id) ?? (qStr(req, 'quyen') === '1' ? { coTheChon: buocTiepSvc.coTheChonBuocTiep(p, c.id) } : null);
@@ -3592,7 +3595,18 @@ api.get('/students', requireAuth, wrap((req) => {
 api.get('/students/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   lenhSvc.quetLenhDenHan();
-  return profileSvc.studentProfile(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
+  /* N287: panel Bổ sung hồ sơ — người không sửa được HV chỉ nhận ô còn thiếu, khi đọc được đúng việc đó. */
+  if (req.query.boSung === '1') {
+    const h = studentSvc.hoSoChiThieu(principalOf(req), pInt(req, 'id'));
+    if (h) { giaoViecSvc.xemGiaoViec(principalOf(req), 'bo_sung_ho_so', pInt(req, 'id')); return h; }
+  }
+  const d: any = profileSvc.studentProfile(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
+  /* Người sửa được hồ sơ mà không đổi được Tuần / Target theo vai (Admin, CX): được giao việc này thì điền được ô còn thiếu — cùng luật `updateCycle`. */
+  if (req.query.boSung === '1' && d.cycle && d.viewer) {
+    const lt = cycleSvc.truongGiaoLoTrinh(principalOf(req), { id: d.cycle.id, student_id: pInt(req, 'id'), status: 'active' });
+    if (lt.length) d.viewer = { ...d.viewer, doiTuanBatDau: d.viewer.doiTuanBatDau || lt.includes('startWeek'), canEditCycle: d.viewer.canEditCycle || lt.includes('targetScore') };
+  }
+  return d;
 }));
 
 /* OV-13j: Lịch sử sửa thông tin học viên (mới nhất trước; `truoc` = con trỏ trang trước trả về). */

@@ -37,9 +37,9 @@ export const VAI_MO_TRANG = {
   phanTich: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx', 'scheduler'],
   tabGiaoVien: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx'],
   quanTri: ['system_admin', 'manager', 'branch_director'],
-  /* Test và Công việc: mọi vai trừ Head tutor. */
+  /* Test: mọi vai trừ Head tutor. Công việc: mọi vai (N287: TVV, Head tutor chỉ việc của mình). */
   test: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
-  congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
+  congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'head_tutor', 'scheduler', 'branch_director', 'lead_consultant'],
 } as const satisfies Record<string, readonly Role[]>;
 export const tenVai = (vai: readonly Role[]): string => vai.map((r) => ROLE_LABEL[r]).join(', ');
 /** N269 ⑬ (chủ SP 18/12): câu chặn trang — ≤ 3 vai thì kể tên, nhiều hơn thì gọi chung. */

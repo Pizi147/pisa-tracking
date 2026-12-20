@@ -26,8 +26,8 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { KEY_TAKEN_MESSAGE, canManageDiscipline, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent } from './access.ts';
-import { conHieuLuc, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { conLam, noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -40,7 +40,7 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
    */ viec?: 'xu_ly' | number | { taoBoi: number | null }): void {
   if (canManageDiscipline(p, studentId)) return;
   const u = pt();
-  if (u != null && u === p.userId && conHieuLuc(p.userId, studentId)) return;
+  if (u != null && u === p.userId && conLam(p.userId)) return;
   if (viec !== undefined && (typeof viec !== 'object' || viec.taoBoi === p.userId)) {
     /* N219 A3: người giữ theo lớp gốc (quá hạn / em rời lớp trước hạn / Head làm thay) — cùng hàm Công việc. */
     const em = trangThaiYThuc([studentId]).get(studentId);
@@ -660,7 +660,7 @@ export function suaTepBo(p: Principal, measureId: number, v: { tepBo?: unknown }
 
 /** Panel tạo lần xử lý (chưa có id): tệp của các vi phạm đã chọn — để vẽ khối "Từ vi phạm" trước khi lưu. Quyền xem Ý thức em (BPXL không — N63 ⑤). */
 export function tepViPham(p: Principal, studentId: number, violationIds: unknown): AttachmentRow[] {
-  requireViewStudent(p, studentId);
+  if (xemYThucHv(p, studentId) || !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
   const ids = [...new Set((Array.isArray(violationIds) ? violationIds : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
   if (!ids.length || ids.length > TEP_BO_TOI_DA) throw badRequest('Chọn từ 1 vi phạm.');
   return tepCacViPham(studentId, ids);
@@ -706,27 +706,29 @@ export type YThucHocVien = {
 
 export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chuoi' | 'tat-ca' } = {}): YThucHocVien {
   const hv = hocVien(studentId);
-  requireViewStudent(p, studentId);
+  /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
+  const quyenGoc = canManageDiscipline(p, studentId);
+  const xemHv = xemYThucHv(p, studentId);
+  if (!xemHv && !quyenGoc && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
   const homNay = demoToday();
   const trang = trangThaiYThuc([studentId], homNay);
   const em = trang.get(studentId)!;
-  const phamVi = o.phamVi === 'tat-ca' ? 'tat-ca' : 'chuoi';
+  const phamVi = xemHv && o.phamVi === 'tat-ca' ? 'tat-ca' : 'chuoi';
   const trongChuoi = (cycleId: number | null) => phamVi === 'tat-ca' || !em.chuoi.length || (cycleId != null && em.chuoi.includes(cycleId));
   const tatCa = violationsByIds(em.dsViPham.map((v) => v.id)).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.id - a.id);
   /* Vi phạm chưa đóng luôn hiện (kể cả ghi ở chuỗi trước) — việc còn dở không được giấu theo phạm vi. */
   const viPham = tatCa.filter((v) => trongChuoi(v.cycleId) || (v.trangThai !== 'da_xu_ly' && v.trangThai !== 'cho_duyet'));
-  const quyenGoc = canManageDiscipline(p, studentId);
   /* RC03 (a) + N219 A3: người GIỮ việc Vi phạm (em rời lớp gốc trước hạn / quá hạn / Head làm thay) — cùng hàm với Công việc (`nguoiGiuYThuc`) và quyền máy chủ
      (`requireLamViecYThuc`): panel cho họ nút Chỉ ghi nhận / Xác nhận xử lý, "Người xử lý" là họ. Khai bậc / sửa khai vẫn theo quyền gốc (máy chủ chỉ mở việc đó). */
   const nguoiGiu = em.conViecXuLy ? nguoiGiuYThuc(trang, homNay).get(`x:${studentId}`) ?? null : null;
-  const canManage = quyenGoc || giuQuanYThuc(p, studentId, nguoiGiu);
   const demNhom = new Map<string, number>();
   for (const v of viPham) for (const c of v.categories) demNhom.set(c, (demNhom.get(c) ?? 0) + 1);   // N82: vi phạm nhiều nhóm đếm ở mỗi nhóm
-  /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính). */
+  /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính) + người xem đang được giao việc này (N287). */
   const mot = db().prepare(
     `SELECT EXISTS (SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_loai = 'hoc_vien_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho') AS bao,
-            (SELECT full_name FROM users WHERE id = ?) AS gvcn`,
-  ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0) as { bao: number; gvcn: string | null };
+            (SELECT full_name FROM users WHERE id = ?) AS gvcn, ${DUOC_GIAO_VP_SQL} AS giao`,
+  ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0, studentId, p.userId, p.userId) as { bao: number; gvcn: string | null; giao: number };
+  const canManage = quyenGoc || !!mot.giao || giuQuanYThuc(p, studentId, nguoiGiu);
   const daBaoQl = !!mot.bao;
   /* UI-3 (mockup K3 "2 tệp ›"): số tệp bằng chứng của các vi phạm đang hiện — một câu theo lô (một em, vài dòng). */
   const soTep = new Map<number, number>();
@@ -757,7 +759,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     /* N126 ㉖b: "Cả lịch sử" đánh dấu dòng ngoài chuỗi (`trongChuoi`) — hồ sơ HV xem HẾT, dòng cũ mờ + nhãn lớp. */
     dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay }),
     hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
-    tinhHinh: tinhHinhCuaEm(p, [studentId], homNay),
+    tinhHinh: xemHv ? tinhHinhCuaEm(p, [studentId], homNay) : [],
     /** Mockup v20 D1 "Lưu xong: TVV … nhận việc báo PH": TVV phụ trách em (cùng câu đọc học viên, không thêm câu). */
     tvv: hv.tvv ?? null,
     coTheBao: can(boVaiCx(p), PERMISSIONS.VIOLATION_RECORD, { studentId, classId: em.lopId }),   // A3-06: CX là phía TVV — mẫu "Hỏi tình hình", không "GV báo TVV"
@@ -958,7 +960,7 @@ export function chiGhiNhan(p: Principal, studentId: number): { ok: true; ids: nu
 
 /** Hoàn tác "Chỉ ghi nhận" (60 giây, như "Không xử lý"): lần ghi nhận gần nhất của CHÍNH người này cho em → bỏ dấu, việc về như cũ (hạn cũ). */
 export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids: number[] } {
-  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, ptXuLy(studentId), 'xu_ly');
+  requireLamViecYThuc(p, studentId, MANAGE_MESSAGE, () => (duocGiaoViPham(p, studentId) ? p.userId : null), 'xu_ly');   // N287: việc vừa xong vẫn là của người được giao
   const tu = new Date(Date.now() - HOAN_TAC_KHONG_XU_LY_MS).toISOString();
   const ds = db().prepare(`SELECT id, ghi_nhan_luc FROM violations WHERE student_id = ? AND ghi_nhan_boi = ? AND ghi_nhan_luc >= ? AND chi_nhac = 0
                                 AND ghi_nhan_luc <> created_at`)   /* GVCN tự ghi (dấu = lúc tạo) không phải lần "Chỉ ghi nhận" */
@@ -972,6 +974,7 @@ export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids
     /* Phản hồi do chính lần ghi nhận này ghi (vi phạm chưa nằm trong lần xử lý nào) → bỏ, như Hoàn tác "Không xử lý". */
     db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id IN (SELECT value FROM json_each(?))
                    AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(ids));
+    db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ? AND phu_trach_id = ? AND trang_thai = 'xong'`).run(studentId, p.userId);   // N287: việc về lại người được giao, như Hoàn tác xử lý
     xoaNho();
     chotHanXuLy([studentId]);
     for (const id of ids) addHistory(id, 'ghi_nhan', luc, null, p.userId, 'Hoàn tác');

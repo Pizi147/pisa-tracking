@@ -13,12 +13,12 @@ export async function runPrGvChuaLopTests(t: any) {
   const pc: any = await import('../classes/phanCongGv.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  const { khuVucHienThi, tabCongViecHienThi, PERMISSIONS } = await import('../../../shared/domain/index.ts');
+  const { khuVucHienThi, tabCongViecHienThi, PERMISSIONS, ROLES } = await import('../../../shared/domain/index.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const mg: any = await import('../worklist/mgmttasks.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   const students: any = await import('../students/students.ts');
-  const { VAI_GIAO_VIEC, timNguoi } = await import('../platform/timNguoi.ts');
+  const { timNguoi } = await import('../platform/timNguoi.ts');
 
   const mb = (conn.prepare(`SELECT id FROM branches WHERE code = 'MB'`).get() as { id: number }).id;
   const gvId = accounts.createAccount(P.admin, {
@@ -51,11 +51,12 @@ export async function runPrGvChuaLopTests(t: any) {
     const goc = conn.prepare('SELECT role_id, branch_id FROM user_roles WHERE user_id = ?').get(gvId) as { role_id: number; branch_id: number };
     const doi = (vai: string) => conn.prepare('UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE key = ?) WHERE user_id = ?').run(vai, gvId);
     try {
-      const ket = VAI_GIAO_VIEC.filter((vai) => { doi(vai); return !navOf(gv()).work; });
+      /* N287: ô Giao việc hiện mọi vai → vai nào cũng phải có Công việc để mở việc được giao. */
+      const ket = ROLES.filter((vai) => { doi(vai); return !navOf(gv()).work; });
       assert(!ket.length, `vai chọn được mà không có Công việc: ${ket.join(', ')}`);
       doi('head_tutor');
-      assert(!navOf(gv()).work, 'Head tutor không có khu Công việc');
-      assert(!timNguoi(P.mbManager, { moiVai: true, chiNhanh: mb, q: 'GV Chưa Có Lớp' }).some((x) => x.id === gvId), 'nên không nằm trong ô Giao việc');
+      assert(navOf(gv()).work, 'N287: Head tutor có Công việc');
+      assert(timNguoi(P.mbManager, { moiVai: true, chiNhanh: mb, q: 'GV Chưa Có Lớp' }).some((x) => x.id === gvId), 'N287: và nằm trong ô Giao việc');
     } finally {
       conn.prepare('UPDATE user_roles SET role_id = ? WHERE user_id = ?').run(goc.role_id, gvId);
     }

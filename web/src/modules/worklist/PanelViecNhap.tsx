@@ -102,7 +102,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const seq = useRef(0);
   const tepInput = useRef<HTMLInputElement>(null);
   const idCua = (n: NguoiChon | null) => (n?.kieu === 'toi' ? toi?.id ?? null : n?.kieu === 'tai_khoan' ? n.id : null);
-  /* Người giao nhiều chi nhánh: Theo dõi + việc con chỉ gợi ý người cùng chi nhánh với Phụ trách (máy chủ chặn khác chi nhánh). */
+  /* Người giao nhiều chi nhánh: Theo dõi + việc con xếp người cùng chi nhánh với Phụ trách lên trước (N287: chỉ là thứ tự). */
   const timCung = useTimNguoi(cnMot, idCua(v.nguoi));
 
   /* N273 c16: việc con chỉ bắt Tên — thiếu người / hạn thì theo việc chính (máy chủ cũng vậy). */

@@ -95,7 +95,7 @@ function lopTheoHuong(ds: readonly Lop[], huong: ChonHuong, ma: ProgrammeCode | 
 const conTrongPanel = (tu: { pathname: string; search: string }, den: { pathname: string; search: string }) =>
   tu.pathname === den.pathname && new URLSearchParams(tu.search).get('viec') === new URLSearchParams(den.search).get('viec');
 
-export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { classId: number; emMo: number | null; onDaMoEm: () => void; theoVai: boolean; panel?: { onDong: () => void; onDone?: () => void } }) {
+export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { classId: number; emMo: number | null; onDaMoEm: () => void; theoVai: boolean; panel?: { onDong: () => void; onDone?: () => void; maLop?: string | null } }) {
   const { homNay } = useNgayNghiepVu();
   const dt = useDienThoai();
   const bang = useManHinh(panel ? '(min-width: 768px)' : '(min-width: 1280px)');
@@ -173,6 +173,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   useChanRoiNhap(soDoi > 0, t('Thay đổi lộ trình của {n} HV chưa lưu — rời đi sẽ mất.', { n: soDoi }), panel ? conTrongPanel : conTrongCuoiKhoa);
   const quayLai = () => { if (location.key !== 'default') navigate(-1); else navigate(`/hoc-vien/lop/${classId}`); };
   const trongKhung = (nd: ReactNode) => (panel ? <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong}>{nd}</KhungPanel> : nd);
+  /* N287: việc Chốt lộ trình giao cho người không chốt được — nói ai chốt, không hộp lỗi. */
+  if (panel && kh.error?.status === 403) return (
+    <KhungPanel tieuDe={panel.maLop ? t('Chốt lộ trình · {code}', { code: panel.maLop }) : t('Chốt lộ trình')} onDong={panel.onDong}>
+      <p className="text-sm text-dim" role="status">{t('Chỉ Head / Quản trị chốt lộ trình của lớp.')}</p>
+    </KhungPanel>
+  );
   if (kh.error) return trongKhung(<ErrorState message={kh.error.message} hint={kh.error.hint} status={kh.error.status} onRetry={kh.reload} />);
   if (kh.loading || !d) return trongKhung(panel ? <Skeleton rows={8} /> : <div className="page"><Skeleton rows={8} /></div>);
 
@@ -1222,7 +1228,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
 }
 
 /** Panel Chốt lộ trình ở Công việc (khe 720): vai xem như trang hồ sơ lớp. */
-export function PanelChotLoTrinh({ classId, onDong, onDone }: { classId: number; onDong: () => void; onDone?: () => void }) {
+export function PanelChotLoTrinh({ classId, maLop, onDong, onDone }: { classId: number; maLop?: string | null; onDong: () => void; onDone?: () => void }) {
   const vai = vaiXemHocVien(useSession().session?.roles);
-  return <CuoiKhoaLop classId={classId} emMo={null} onDaMoEm={() => undefined} theoVai={!!vai && vai !== 'cx'} panel={{ onDong, onDone }} />;
+  return <CuoiKhoaLop classId={classId} emMo={null} onDaMoEm={() => undefined} theoVai={!!vai && vai !== 'cx'} panel={{ onDong, onDone, maLop }} />;
 }

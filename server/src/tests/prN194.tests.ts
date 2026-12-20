@@ -107,12 +107,12 @@ export async function runPrN194Tests(t: YThucTestKit) {
   xoaNho();
   let blNhac: any;
 
-  check('N197-1 · danh sách "@": tài khoản hoạt động ở chi nhánh việc, trừ mình — có GV MB chưa xem được, không có GV CP / tài khoản khoá; trần câu', () => {
+  check('N197-1 · danh sách "@": N287: mọi tài khoản đang hoạt động, trừ mình — có GV MB chưa xem được, có GV CP, không có tài khoản khoá; trần câu', () => {
     xoaNho(); const c0 = soCauSql();
     const ns = bl.nguoiNhac(tvv, 'bao_ph', id);
     const cau = soCauSql() - c0; xoaNho();
     const co = (u: number) => ns.some((n: any) => n.id === u);
-    assert(co(ngoai.userId) && co(gvcn.userId) && !co(tvv.userId) && !co(cp.userId) && !co(khoa.userId), JSON.stringify(ns.map((n: any) => n.id)));
+    assert(co(ngoai.userId) && co(gvcn.userId) && !co(tvv.userId) && co(cp.userId) && !co(khoa.userId), JSON.stringify(ns.map((n: any) => n.id)));
     console.log(`    đo N197: danh sách "@" ${cau} câu`);
     assert(cau <= TRAN_BINH_LUAN.nguoi, `danh sách "@" ${cau} câu > trần`);   // cổng đọc việc + MỘT câu danh sách
     assert(ma(() => bl.nguoiNhac(cp, 'bao_ph', id)) === 403, 'người ngoài không lấy được danh sách');
@@ -148,9 +148,8 @@ export async function runPrN194Tests(t: YThucTestKit) {
     bl.boNhac(tvv, blNhac.id, { userIds: [ngoai.userId] }); xoaNho();   // lặp lại không lỗi
   });
 
-  check('N197-4 · khác chi nhánh / tài khoản khoá → 400 (không lưu gì); sửa thêm người MỚI → áp cho người mới; người theo dõi nhắc được', () => {
+  check('N197-4 · tài khoản khoá → 400 (không lưu gì; N287: khác chi nhánh nhắc được — N287-7); sửa thêm người MỚI → áp cho người mới; người theo dõi nhắc được', () => {
     const n0 = (mot(`SELECT COUNT(*) AS n FROM viec_binh_luan WHERE loai = 'bao_ph' AND ref_id = ?`, id)).n;
-    assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [cp.userId] })) === 400, 'khác chi nhánh → 400');
     assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [khoa.userId] })) === 400, 'tài khoản khoá → 400');
     assert(ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: 'abc' })) === 400 && ma(() => bl.vietBinhLuan(tvv, 'bao_ph', id, { noiDung: 'x', nhac: [0] })) === 400, 'nhac sai → 400');
     assert((mot(`SELECT COUNT(*) AS n FROM viec_binh_luan WHERE loai = 'bao_ph' AND ref_id = ?`, id)).n === n0, 'không lưu bình luận');

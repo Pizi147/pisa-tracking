@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
@@ -37,10 +38,10 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 type LoaiTd = LoaiGiao | 'tra_lai' | 'van_hanh' | 'tuyen' | 'cham' | 'bc_ph' | 'case';
 /** TUYEN-3 (N72 ①, mockup v27 T8): dòng MỘT TUYẾN (máy chủ `theoDoiTuyen`) — `loai` tuyến · `khoa`; `viec` = việc N58 gom vào dòng này. */
 type DongTuyen = { loai: 'vi_pham' | 'phoi_hop' | 'tinh_hinh' | 'cap_bac' | 'chuyen_lop' | 'doi_gv'; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null;
-  classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[] };
+  classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[]; toiGiao?: true };
 export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
   phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null;
-  /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean;
+  /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true;
   /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem };
 type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[] };
 export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
@@ -65,13 +66,23 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   /** Mở từ đường dẫn (`theo=`, F5, Quay lại): dòng đang chọn tìm thấy trong danh sách vừa nạp → panel dựng lại, không request thêm. */ onCo: (d: DongTd) => void }) {
   const { data, error, loading, reload } = useApi<TheoDoi>('/my-work/theo-doi');
   /* TUYEN-3 (N72 ①): MỘT dòng một tuyến — việc N58 thuộc tuyến (`viec`) gom vào dòng tuyến, bỏ khỏi mục theo loại việc. */
-  const tuyen = (data?.tuyen ?? []).map(tuDongTuyen);
+  const moiTuyen = (data?.tuyen ?? []).map(tuDongTuyen);
   const gom = new Set((data?.tuyen ?? []).flatMap((x) => x.viec));
-  const nhom = (data?.nhom ?? []).map((g) => ({ ...g, mo: g.mo.filter((x) => !gom.has(khoaTd(x))), vuaXong: g.vuaXong.filter((x) => !gom.has(khoaTd(x))) }));
+  /* N287 ①: chip "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
+  const [params, setParams] = useSearchParams();   // ở địa chỉ như "Khẩn cấp" (`loc=`): F5, Quay lại giữ nguyên
+  const chiGiao = params.get('loc') === 'da-giao';
+  const doiGiao = () => { const next = new URLSearchParams(params); if (chiGiao) next.delete('loc'); else next.set('loc', 'da-giao'); setParams(next, { replace: true }); };
+  const giaoKhoa = new Set((data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong]).filter((x) => x.toiGiao).map(khoaTd));
+  const laGiao = (d: DongTd) => (d.tuyen ? !!d.tuyen.toiGiao || d.tuyen.viec.some((k) => giaoKhoa.has(k)) : !!d.toiGiao);
+  const giu = (d: DongTd) => !chiGiao || laGiao(d);
+  const tuyen = moiTuyen.filter(giu);
+  const le = (ds: DongTd[]) => ds.filter((x) => !gom.has(khoaTd(x)));
+  const nhom = (data?.nhom ?? []).map((g) => ({ ...g, mo: le(g.mo).filter(giu), vuaXong: le(g.vuaXong).filter(giu) }));
+  const soGiao = [...moiTuyen, ...(data?.nhom ?? []).flatMap((g) => le(g.mo))].filter((d) => d.trangThai === 'mo' && laGiao(d)).length;
   const nhomTuyen = [...new Set(tuyen.filter((x) => x.trangThai === 'mo').map((x) => tenTuyen(x.tuyen!)))].sort((a, b) => thuTu(a) - thuTu(b))
     .map((l) => ({ l, mo: tuyen.filter((x) => x.trangThai === 'mo' && tenTuyen(x.tuyen!) === l) }));
   useEffect(() => {
-    const ds = chon ? [...tuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])] : [];
+    const ds = chon ? [...moiTuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])] : [];
     /* Link chuông `theo-doi=loai:id` — việc đã gộp vào tuyến thì khớp theo việc, panel mở tuyến chứa nó. */
     const d = ds.find((x) => khoaTd(x) === chon) ?? ds.find((x) => `${x.loai}:${x.refId}` === chon) ?? null;
     if (d) onCo(d);
@@ -85,7 +96,11 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   if (loading && !data) return <Card><Skeleton rows={6} /></Card>;
   const xongTuyen = tuyen.filter((x) => x.trangThai === 'xong');
   const xong = [...xongTuyen, ...nhom.flatMap((g) => g.vuaXong)];
+  const elGiao = (giaoKhoa.size > 0 || chiGiao) && (
+    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={doiGiao}>{t('Đã giao')}{soGiao > 0 && <b className="tabular-nums">{soGiao}</b>}</button></div>
+  );
   if (!nhom.some((g) => g.mo.length) && !nhomTuyen.length && !xong.length) {
+    if (chiGiao) return <div>{elGiao}<p className="text-sm text-dim" role="status">{t('Chưa có việc nào bạn giao')}</p></div>;
     /* mockup v27 T8c: rỗng — tuyến tự vào đây khi làm xong phần mình. */
     return (
       <section className="card grid justify-items-center gap-1.5 px-5 pb-8 pt-8 text-center" role="status">
@@ -97,7 +112,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   }
   const moXong = gap.has('+vua-xong');
   return (
-    <div className="cvA-cq td-A"><div className="cvA">
+    <div className="cvA-cq td-A">{elGiao}<div className="cvA">
       {nhomTuyen.map((g, i) => {
         const k = `tuyen:${g.l}`, id = `td-tuyen-${i}`, dongGap = gap.has(k), q = g.mo.filter((x) => x.quaHan).length;
         return (

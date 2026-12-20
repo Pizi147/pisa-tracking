@@ -12,6 +12,7 @@ import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCua } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, type LoaiGiao } from './giaoViec.ts';
+import { duocGiao } from './khungViec.ts';
 import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen } from '../yThuc/tuyen.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
@@ -68,7 +69,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   const cx = /^(kyvong|khai_bac|moc):(\d+)$/.exec(khoa);
   if (cx) {
     const id = Number(cx[2]);
-    congBinhLuan(p, cx[1] === 'kyvong' ? 'ky_vong' : cx[1] === 'khai_bac' ? 'khai_bac' : 'ngay_thi', id);
+    if (cx[1] !== 'moc' || !duocGiao(p, 'xep_lich_mt', id)) congBinhLuan(p, cx[1] === 'kyvong' ? 'ky_vong' : cx[1] === 'khai_bac' ? 'khai_bac' : 'ngay_thi', id);
     const lop = cx[1] !== 'moc' ? id : lopCua((db().prepare(`SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?`).get(id) as { sid: number | null } | undefined)?.sid ?? null, null)?.id;
     const nhom = cx[1] === 'kyvong' ? 'ky_vong_dau_ra' : cx[1] === 'khai_bac' ? 'khai_bac' : 'missing_data';
@@ -91,6 +92,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
     const laLop = loai === 'ban_giao' || loai === 'ban_giao_gv' || loai === 'nhan_tin';
     const l = lopCua(laLop ? null : v.studentId, loai === 'ban_giao' ? id : laLop ? v.row.class_id ?? null : null);
     return dongToiThieu(khoa, NHOM[loai] ?? loai, { viecId: loai === 'xu_ly' ? null : id, studentId: v.studentId, studentName: v.tenEm, classId: l?.id ?? null, classCode: l?.code ?? null,
+      ...(loai === 'phoi_hop' ? { tieuDe: v.tieuDe } : {}),   // panel lấy tên việc từ dòng
       ...(v.xong ? { xong: v.xong.ngay, nguoiXong: v.xong.nguoi, phuTrachNay: null } : {}),
       ...(loai === 'buoc_tiep' || loai === 'thi_that' ? { cycleId: id } : {}),
       ...(k ? { khungViec: { loai, id } } : {}) });

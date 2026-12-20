@@ -401,11 +401,11 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       const insEnr = conn
         .prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`)
         .run(d.sid, d.toClassId, d.ngay, nowIso());
-      conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
+      const sangCn = conn.prepare('UPDATE students SET branch_id = ?1 WHERE id = ?2 AND branch_id IS NOT ?1').run(toClass.branch_id, d.sid).changes > 0;
       /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử. */
       ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
       /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
-      sauDoiChiNhanhEm([d.sid], p.userId);
+      sauDoiChiNhanhEm([d.sid], p.userId, sangCn ? [d.sid] : []);
       if (giu.length) rutBaoPhRoiLop({ studentIds: [d.sid] });   // N215: em Tạm dừng rời lớp giữ chỗ
       addJourney({
         studentId: d.sid, eventType: 'transfer', eventDate: d.ngay, title: `Chuyển sang lớp ${toClass.code}`,
@@ -442,12 +442,12 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   const insEnr = conn
     .prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`)
     .run(d.sid, d.toClassId, d.ngay, nowIso());
-  conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(toClass.branch_id, d.sid);
+  const sangCn = conn.prepare('UPDATE students SET branch_id = ?1 WHERE id = ?2 AND branch_id IS NOT ?1').run(toClass.branch_id, d.sid).changes > 0;
   /* CV-LOI: Case chưa có người phụ trách của em → gán theo lớp mới (GV môn → GVCN), cùng giao dịch, có lịch sử.
      N140: đổi chương trình → gán SAU khi giữ / đóng Case chương trình cũ (`closeCasesOnProgrammeSwitch`) — Case sắp đóng không giao cho GV lớp mới. */
   if (!luat.dongCase) ganChuCaseThieu({ studentIds: [d.sid], actorId: p.userId, luc: nowIso(), ngay: d.ngay });
   /* GV-1 (N58, 2 · 7): em đổi lớp → người theo dõi `gvcn` theo GVCN lớp mới; người được giao hết vai ở chi nhánh mới → việc về người theo luật. */
-  sauDoiChiNhanhEm([d.sid], p.userId, new Map([[d.sid, enr.branch_id as number]]));
+  sauDoiChiNhanhEm([d.sid], p.userId, sangCn ? [d.sid] : [], new Map([[d.sid, enr.branch_id as number]]));
 
   const curCycle = conn.prepare(`SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active'`).get(d.sid) as any;
   /*
@@ -788,7 +788,7 @@ export function apDungCaLop(p: Principal, o: {
   const ganTruoc = o.dongs.map((d) => d.sid).filter((sid) => !diFt.has(sid));
   if (ganTruoc.length) ganChuCaseThieu({ studentIds: ganTruoc, actorId: p.userId, luc: now, ngay: o.ngay });   // rỗng = quét cả hệ thống → không gọi   // N83: mốc = ngày chuyển của lô
   /* GV-1 (N58, 2 · 7): như chuyển lớp một em — cả lô một lượt. */
-  sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId, cnCu);
+  sauDoiChiNhanhEm(o.dongs.map((d) => d.sid), p.userId, o.dongs.filter((d) => cnCu.get(d.sid) !== d.toClass.branchId).map((d) => d.sid), cnCu);
 
   /* PR-NT (chủ sản phẩm 04/10): lên lớp / học lại lớp thường giữ Target + Dự kiến thi — đọc khoá cũ MỘT câu trước khi đóng. */
   const khoaCu = new Map<number, any>();

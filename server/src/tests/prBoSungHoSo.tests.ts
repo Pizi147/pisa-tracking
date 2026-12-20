@@ -14,7 +14,7 @@ export async function runPrBoSungHoSoTests(t: YThucTestKit) {
   check('BS-1 · không chiThieu → `an` luôn false (thieuLucMo rỗng), form đầy đủ giữ thứ tự ô và đường cũ', () => {
     const s = doc('web/src/modules/students/StudentManagePanel.tsx');
     assert(/const ct = tiep\?\.chiThieu \?\? null;/.test(s) && /useState<string\[\]>\(\(\) => !ct \? \[\] :/.test(s), 'thieuLucMo rỗng khi không chiThieu');
-    assert(/const an = \(k: string\) => thieuLucMo\.includes\(k\);/.test(s), 'an chỉ đọc thieuLucMo');
+    assert(/const an = \(k: string\) => \(chiO \?\? thieuLucMo\)\.includes\(k\);/.test(s) && /const chiO = quyen\.chiO \?\? null;/.test(s), 'an chỉ đọc thieuLucMo (N287: người được giao — đọc chiO máy chủ trả)');
     /* Form thường: tiêu đề + quy chế + chân như cũ, thân = phanDay. */
     assert(/<KhungPanel hd="sua-thong-tin" tieuDe=\{tiep && tiep\.tong > 1 \? [^\n]*hocVien=\{studentName\} lop=\{lop\} onDong=\{onClose\}\n\s*\/\*[^\n]*\*\/\n\s*quyChe=\{tiep \? quyCheBoSungHoSo\(\) : null\}\n\s*chan=\{chanForm\}>\n\s*\{phanDay\}\n\s*<\/KhungPanel>/.test(s), 'return thường giữ nguyên');
     const than = s.slice(s.indexOf('const phanDay = ('), s.indexOf('if (ct) {'));

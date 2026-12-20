@@ -6,7 +6,7 @@ import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
-import { conHieuLuc } from '../worklist/hieuLuc.ts';
+import { CN_EM, CON_LAM, HOAT_DONG_O, conHieuLuc, conLam } from '../worklist/hieuLuc.ts';
 
 /**
  * QUYỀN CỦA MODULE Ý THỨC — MỘT nơi (thiet-ke/Y_THUC_VI_PHAM_VA_BIEN_PHAP.md mục 6).
@@ -82,6 +82,14 @@ export const xemLienHePh = (p: Principal, em: { id: number; tvv: number | null; 
   giuPhanMo || canManageDiscipline(p, em.id) || laTvvCuaEm(p, { consultant_user_id: em.tvv, student_id: em.id, em_branch: em.cn })
   || p.grants.some((g) => ['manager', 'system_admin', 'cx'].includes(g.roleKey) && (g.branchId === null || g.branchId === em.cn));
 
+/** Việc vừa xong = chính người đó lưu xử lý / Chỉ ghi nhận trong 7 ngày (như "Vừa xong"; dòng `viec_xu_ly` không có giờ xong). Tham số: id HV, người xem, người xem. */
+export const DUOC_GIAO_VP_SQL = `(EXISTS (SELECT 1 FROM viec_xu_ly x WHERE x.id = ? AND x.phu_trach_id = ? AND (x.trang_thai = 'mo' OR (x.trang_thai = 'xong' AND (
+    EXISTS (SELECT 1 FROM discipline_measures d WHERE d.student_id = x.id AND d.created_by = x.phu_trach_id AND d.created_at >= date('now', '-7 days'))
+    OR EXISTS (SELECT 1 FROM violations g WHERE g.student_id = x.id AND g.ghi_nhan_boi = x.phu_trach_id AND g.ghi_nhan_luc >= date('now', '-7 days')))))) AND ${CON_LAM('?')})`;
+/** N287: đang được giao việc Vi phạm của em ở đợt này (mở, hoặc vừa xong để xem lại / Hoàn tác) — mở được đúng việc đó dù không xem được HV. */
+export const duocGiaoViPham = (p: Principal, studentId: number): boolean =>
+  !!(db().prepare(`SELECT ${DUOC_GIAO_VP_SQL} AS co`).get(studentId, p.userId, p.userId) as { co: number }).co;
+
 export function requireRecordViolation(p: Principal, studentId: number) {
   require_(p, PERMISSIONS.VIOLATION_RECORD, { classId: lopGanNhat(studentId), studentId },   // RKC-3b: GV lớp ghi danh gần nhất của em Tạm dừng / đã học xong
     'Bạn chỉ ghi được vi phạm của học viên thuộc phạm vi mình phụ trách.');
@@ -99,14 +107,11 @@ export function canEditViolation(p: Principal, v: { student_id: number; reported
 
 /**
  * TL-1 (N61): quyền THEO VIỆC — người đang giữ việc "Vi phạm bị trả lại" ĐANG MỞ của đúng vi phạm này (người được giao, hoặc người nhận theo luật khi chưa
- * giao ai) sửa / xoá được nó dù không còn là người ghi hợp lệ. Còn hoạt động + còn vai ở chi nhánh em (như `conHieuLuc`). Một câu, chỉ khi hai cửa trên đóng.
+ * giao ai) sửa / xoá được nó dù không còn là người ghi hợp lệ. Người được giao: còn làm việc (N287); người nhận theo luật: còn vai ở chi nhánh em. Một câu, chỉ khi hai cửa trên đóng.
  */
 function nguoiNhanTraLai(uid: number, violationId: number): boolean {
-  return !!db().prepare(`SELECT 1 FROM vi_pham_tra_lai t JOIN users u ON u.id = ?1 AND u.status = 'active' AND u.deleted_at IS NULL
-      WHERE t.violation_id = ?2 AND t.trang_thai = 'mo' AND (t.phu_trach_id = ?1 OR (t.phu_trach_id IS NULL AND t.nguoi_nhan = ?1))
-        AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = ?1 AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE(
-          (SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = t.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1),
-          (SELECT s.branch_id FROM students s WHERE s.id = t.student_id))))`).get(uid, violationId);
+  return !!db().prepare(`SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = ?2 AND t.trang_thai = 'mo'
+      AND ((t.phu_trach_id = ?1 AND ${CON_LAM('?1')}) OR (t.phu_trach_id IS NULL AND t.nguoi_nhan = ?1 AND ${HOAT_DONG_O('?1', CN_EM('t.student_id'))}))`).get(uid, violationId);
 }
 
 /** Khoá gửi lại (idempotency) đã gắn với bản ghi của người khác hoặc của học viên khác — không phát lại, để khỏi lộ dữ liệu ngoài phạm vi. */
@@ -120,11 +125,13 @@ export const EDIT_VIOLATION_MESSAGE =
 export function violationOwner(violationId: number) {
   const v = db().prepare('SELECT student_id, reported_by FROM violations WHERE id = ?').get(violationId) as any;
   if (!v) throw notFound('Không tìm thấy vi phạm');
+  /* N287: người giữ việc "Vi phạm bị trả lại" còn mở sửa được cả bằng chứng của đúng vi phạm đó, dù không xem được HV. */
+  const xem = (p: Principal, them = false) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId) && !(them && duocGiaoViPham(p, v.student_id))) requireViewStudent(p, v.student_id); };
   return {
-    requireView: (p: Principal) => requireViewStudent(p, v.student_id),
+    requireView: (p: Principal) => xem(p, true),   // người được giao việc Vi phạm: chỉ xem bằng chứng
     requireEdit: (p: Principal) => {
-      requireViewStudent(p, v.student_id);
-      if (!canEditViolation(p, v)) throw forbidden('Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.');
+      xem(p);
+      if (!canEditViolation(p, { ...v, id: violationId })) throw forbidden('Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.');
     },
   };
 }
@@ -158,7 +165,7 @@ export function measureOwner(measureId: number) {
 
 /**
  * BAOPH-0 (N72 ⑥, rà #2233 P1-6): người được giao việc Ý thức (Xử lý vi phạm / Đã thực hiện) KHÔNG quản lý Ý thức của em vẫn làm trọn việc của mình — lần xử lý do
- * chính họ lập (nháp, tệp bằng chứng, Hoàn tác, xem lại) hoặc lần được giao "Đã thực hiện". Chỉ khi còn hoạt động + còn vai ở chi nhánh em (như N58).
+ * chính họ lập (nháp, tệp bằng chứng, Hoàn tác, xem lại) hoặc lần được giao "Đã thực hiện". Người được giao: chỉ khi còn làm việc (N287); chỉ lập nháp: còn vai ở chi nhánh em.
  */
 /**
  * N83 (PTA 01/12): lần xử lý Head đã duyệt mà "Đã thực hiện" QUÁ HẠN — GVCN lớp em học LÚC HẠN (người giữ việc ở Công việc) thực hiện. Hạn lấy ĐÚNG nguồn của
@@ -178,9 +185,9 @@ export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: numb
      · "Đã thực hiện" được giao (`phu_trach_id`): lúc chờ thực hiện, hoặc lần chính mình đã ghi thực hiện;
      · lần xử lý mình lập: còn NHÁP, hoặc mình đang là người được giao Xử lý vi phạm của em ở đợt này (`viec_xu_ly` mo / xong — xong = vừa lưu, Hoàn tác / xem lại). */
   const giaoDth = m.phu_trach_id === p.userId && (m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId));
-  const tao = m.created_by === p.userId && (m.status === 'nhap'
-    || !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId));
-  return ((giaoDth || tao) && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
+  const lap = m.created_by === p.userId;
+  const dangGiu = lap && !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId);
+  return ((giaoDth || dangGiu) && conLam(p.userId)) || (lap && m.status === 'nhap' && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
     /* PR-48 ①: lần đã đóng (xong / thu hồi…) ở lại người giữ đợt. N273 c14: lần CHỜ "Đã thực hiện" đi theo `nguoiGiuYThuc` (`giuThucHienLucHan`) — em chuyển lớp → GVCN mới, không mở thêm cho GVCN cũ. */
     || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));
 }

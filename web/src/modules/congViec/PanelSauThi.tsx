@@ -334,7 +334,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               )}
               {/* N203 (D): khoá vì không quyền → nói ai chọn (máy chủ: `coQuyenBuocTiep` — TVV của em, quản lý Head / GĐCN / QT / CX / Lead TVV, người được giao). */}
               {/* N224: Lưu trữ không khoá — chỉ vai không chọn được (cả lúc chưa có KQ) mới thấy câu này. */}
-              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn Bước tiếp.')}</p>}
+              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao việc Bước tiếp chọn được.')}</p>}
             </Truong>
             {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}

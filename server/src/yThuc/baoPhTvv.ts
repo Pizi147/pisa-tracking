@@ -30,7 +30,7 @@ import { BAC_CO_MEETING, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LE
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, conHieuLuc, donViec, duongTinViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoTheoDoi, donViec, duongTinViec, ghiLan, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, noiDungNguonTvv, type DeNghiBo } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
@@ -475,9 +475,7 @@ function loadViec(id: number): any {
  */
 export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null }): boolean =>
   /* GV-1 (N58): người được giao làm được đúng việc này dù vai thường không có quyền. */
-  (v.phu_trach_id != null && v.phu_trach_id === p.userId && (conHieuLuc(p.userId, v.student_id)
-    /* PR-84 (N291 B1): HV sang chi nhánh khác — TVV của HV làm nốt ĐÚNG việc đang đứng tên mình (`tvvCuLamNot`), còn vai TVV. */
-    || (v.consultant_user_id === p.userId && tvvConVai(p.userId, null))))
+  (v.phu_trach_id != null && v.phu_trach_id === p.userId && conLam(p.userId))
   /* BAOPH-0 (N72 ⑤): mọi nguồn (kể cả Meeting CX) em chưa có TVV → Head — GVCN thôi báo (bỏ nhánh PHOI-HOP-V2 "GVCN báo"). */
   || laTvvCuaEm(p, v) || coQuyenBuocTiep(p, v.student_id) || can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: v.student_id });
 /** HAN-BAO-PH (chủ SP 03/11, 17.1): sửa hạn = người ghi được + GVCN lớp em đang học / QL (`discipline.manage`). Tách quyền ghi — GVCN sửa hạn, không ghi kết quả. */
@@ -641,7 +639,7 @@ export function lichHopCua(phoiHopId: number | null | undefined): LichHop | null
  */
 export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}): ViecBaoPhView | null {
   const v = loadViec(id);
-  if (!(v.trang_thai === 'xong' && laNguoiLucXong(p.userId, `bao-ph:${id}`))) requireGhi(p, v);   // XM-2 N142: người lúc xong
+  if (!(v.trang_thai === 'xong' && laNguoiLucXong(p.userId, `bao-ph:${id}`, 'bao_ph'))) requireGhi(p, v);   // XM-2 N142: người lúc xong
   if (v.trang_thai === 'mo') return o.traVe === false ? null : xemViecBaoPh(p, id);
   if (v.trang_thai !== 'xong') throw conflict('Việc đã bỏ — dùng Khôi phục.');
   tx(() => {
@@ -748,6 +746,9 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   };
 }
 
+/** N287: người ngoài phạm vi HV (được giao / theo dõi một việc) chỉ thấy nội dung của việc mình giữ / theo dõi, không thấy việc Trao đổi với PH khác của em. */
+const TD_BAO_PH = `EXISTS (SELECT 1 FROM viec_theo_doi td WHERE td.loai = 'bao_ph' AND td.ref_id = x.id AND td.user_id = ?) AS toi_td`;
+const thayNoiDung = (p: Principal, r: any) => !!r.toi_td || r.phu_trach_id === p.userId || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id });
 /**
  * N223: nội dung của việc Trao đổi với PH từng em — MỘT câu cho mọi em (`CAU_VIEC`, mọi hàng đang mở) + mô tả máy điền từng nội dung (vi phạm / nguồn TVV đọc như panel lẻ).
  * Em một nội dung → không có (panel lẻ như cũ, không thẻ); `giuMot` (panel lô ⑥c): em một nội dung vẫn trả — mô tả của em lấy ở đây.
@@ -757,11 +758,11 @@ export function noiDungCacEm(p: Principal, sids: readonly number[], homNay: stri
   const kq = new Map<string, any[]>();   // khoá `khoaNd` (HV + loại) · hàng thô → `NoiDungBaoPh` ở vòng cuối
   if (!sids.length) return kq;
   /* N280 ② (chủ SP 19/12): việc = HV + CÙNG LOẠI — "lần ghi gần nhất" (cờ mới) cũng chỉ trong loại. */
-  const rows = db().prepare(`SELECT x.*, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
+  const rows = (db().prepare(`SELECT x.*, ${TD_BAO_PH}, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
       COALESCE((SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l JOIN viec_bao_ph o ON o.id = l.viec_id WHERE o.student_id = x.student_id AND o.trang_thai != 'mo'
         AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('x')}), '') AS ghi_cuoi
     FROM (${CAU_VIEC} WHERE v.student_id IN (SELECT value FROM json_each(?)) AND v.trang_thai = 'mo') x ORDER BY x.student_id, x.id`)
-    .all(JSON.stringify([...new Set(sids)])) as any[];
+    .all(p.userId, JSON.stringify([...new Set(sids)])) as any[]).filter((r) => thayNoiDung(p, r));
   for (const r of rows) { const k = khoaNd(r.student_id, loaiHang(r)); const ds = kq.get(k); if (ds) ds.push(r); else kq.set(k, [r]); }
   for (const [k, ds] of kq) if (ds.length < 2 && !giuMot?.has(k)) kq.delete(k);
   const giu = [...kq.values()].flat();
@@ -787,12 +788,12 @@ export const khoaNd = (sid: number, loai: LoaiBaoPh) => `${sid}|${loai}`;
  * ponytail: "cùng lần" = cùng người ghi · ngày · ghi chú, giờ ghi cách nhau < 5 giây (`ghiKetQuaBaoPh` ghi từng việc trong một giao dịch, không mã lô); thêm cột lô nếu cần chính xác tuyệt đối.
  */
 function noiDungDaBao(p: Principal, id: number, homNay: string): NoiDungBaoPh[] {
-  const rows = db().prepare(`SELECT x.*, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
+  const rows = (db().prepare(`SELECT x.*, ${TD_BAO_PH}, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien,
       '9999' AS ghi_cuoi
     FROM (${CAU_VIEC} WHERE v.trang_thai = 'xong' AND v.id IN (SELECT l2.viec_id FROM viec_bao_ph_lan l1 JOIN viec_bao_ph_lan l2 ON l2.ket_qua = 'da_bao' AND l2.ghi_boi = l1.ghi_boi
         AND l2.ngay = l1.ngay AND l2.ghi_chu IS l1.ghi_chu AND abs(julianday(l2.ghi_luc) - julianday(l1.ghi_luc)) * 86400 < 5
       WHERE l1.id = (SELECT MAX(z.id) FROM viec_bao_ph_lan z WHERE z.viec_id = ? AND z.ket_qua = 'da_bao'))) x
-    WHERE x.student_id = (SELECT student_id FROM viec_bao_ph WHERE id = ?) ORDER BY x.id`).all(id, id) as any[];
+    WHERE x.student_id = (SELECT student_id FROM viec_bao_ph WHERE id = ?) ORDER BY x.id`).all(p.userId, id, id) as any[]).filter((r) => thayNoiDung(p, r));
   return rows.length < 2 ? [] : rows.map((r, i) => noiDungCua(p, r, i, homNay, undefined, null));
 }
 function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: ReturnType<typeof khoangTamDung>[number] | undefined, vpLo: ((v: any) => ViPhamXuLy[]) | null): NoiDungBaoPh {

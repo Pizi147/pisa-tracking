@@ -276,7 +276,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom }: {
       {loiTai && !data && <div className="space-y-3 pt-3.5">{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="relative space-y-4 pt-3.5">
-          {hoiMo && <HopMoLai ten={data.title} han={data.due ?? null} bao={[{ id: data.assigneeUserId, ten: data.assigneeName }, ...(data.theoDoi ?? [])].filter((x: any, i: number, a: any[]) => x.ten && x.id !== session?.user?.id && a.findIndex((y: any) => y.id === x.id) === i).map((x: any) => x.ten)}
+          {hoiMo && <HopMoLai ten={data.title} han={data.due ?? null} bao={data.assigneeUserId && data.assigneeName && data.assigneeUserId !== session?.user?.id ? [data.assigneeName] : []}
             onMo={() => { setHoiMo(false); void moLai(); }} onDong={() => setHoiMo(false)} />}
           {/* N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" như việc máy (K8: một dòng trạng thái). */}
           {data.xong && !coHangXong && <HangHoanThanh xong={data.xong.ngay} nguoi={data.xong.nguoi} />}
@@ -516,10 +516,10 @@ function OLap({ value, onChange, id }: { value: LapForm; onChange: (v: LapForm) 
 }
 
 /**
- * Nguồn ô chọn người của form (N59: giao cho BẤT KỲ ai có tài khoản ở chi nhánh của việc — mọi vai, không chỉ GV / Head): `/ref/nguoi?nhom=giao_viec`
- * như khối giao việc GV-2. Một câu mỗi lần gõ (trần ở `tocDoDuong.ts`). `cn` null = chi nhánh duy nhất của người giao (máy chủ cũng gán vậy khi tạo).
+ * Nguồn ô chọn người của form (N287: giao cho BẤT KỲ ai còn làm việc, cùng chi nhánh của việc đứng trước): `/ref/nguoi?nhom=giao_viec`
+ * như khối giao việc GV-2. Một câu mỗi lần gõ (trần ở `tocDoDuong.ts`). `cn` null = xếp theo chi nhánh của người giao.
  */
-/** `cungVoi` (N226 việc nháp chưa có chi nhánh): chỉ người cùng chi nhánh với người này — Theo dõi / việc con theo Phụ trách đã chọn (L-VT1). */
+/** `cungVoi` (N226 việc nháp chưa có chi nhánh): xếp người cùng chi nhánh với người này lên trước — Theo dõi / việc con theo Phụ trách đã chọn. */
 export function useTimNguoi(cn: number | null, cungVoi: number | null = null, uuTien: readonly number[] = []): TimXa {
   const ref = useRef(cn);
   ref.current = cn;
@@ -535,10 +535,10 @@ export function useTimNguoi(cn: number | null, cungVoi: number | null = null, uu
       if (ref.current) qs.set('chiNhanh', String(ref.current));
       else if (cung.current) qs.set('cungVoi', String(cung.current));
       if (ut.current.length) qs.set('uuTien', ut.current.join(','));
-      const ds: { id: number; name: string; role: string | null; branches: string[] }[] = await api.get(`/ref/nguoi?${qs}`);
+      const ds: { id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[] = await api.get(`/ref/nguoi?${qs}`);
       const trong = new Set(ut.current);
       const co = ds.some((r) => trong.has(r.id));
-      return ds.map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.branches.join('/')].filter(Boolean).join(' · '),
+      return ds.map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
         ...(co ? (trong.has(r.id) ? { nhom: t('Trong tuyến'), dau: true as const } : { nhom: t('Khác') }) : {}) }));
     },
   }));

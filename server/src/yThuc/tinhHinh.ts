@@ -19,7 +19,7 @@ import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRec
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { baoTheoDoi, conHieuLuc, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conLam, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -229,7 +229,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ trả lời câu TVV hỏi.');
   /* GV-1 (N58): người được giao trả lời được đúng câu này. */
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.');
+  if (!(r.phu_trach_id === p.userId && conLam(p.userId)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head ghi được kết quả.');
   if (r.trang_thai === 'rut') throw badRequest('TVV đã rút câu hỏi.');
   const traLoi = kiemChu(v.traLoi, 'Kết quả');
   tx(() => {
@@ -252,8 +252,8 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
 export function moLaiTinhHinh(p: Principal, id: number): { ok: true } {
   const r = load(id);
   if (r.chieu !== 'tvv_gvcn') throw badRequest('Chỉ câu TVV hỏi mới mở lại được.');
-  if (!(r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)
-    && !(r.trang_thai === 'xong' && laNguoiLucXong(p.userId, `yt_hoi_tinh_hinh:${id}`))) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
+  if (!(r.phu_trach_id === p.userId && conLam(p.userId)) && !canManageDiscipline(p, r.student_id) && !giuLucHan(p, r)
+    && !(r.trang_thai === 'xong' && laNguoiLucXong(p.userId, `yt_hoi_tinh_hinh:${id}`, 'tinh_hinh'))) throw forbidden('Chỉ GVCN lớp HV đang học, người được giao hoặc Head mở lại được.');
   if (r.trang_thai !== 'xong') return { ok: true };
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET trang_thai = 'mo' WHERE id = ? AND trang_thai = 'xong'`).run(id);
@@ -310,7 +310,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
       baoPh: r.bp_id ? { id: r.bp_id, trangThai: r.bp_tt, tvv: r.tvv_ten ?? null, lan: lan ? { ketQua: lan.k, ngay: lan.n, noiDung: lan.g ?? null } : null,
         coTheGhi: r.bp_tt === 'mo' && coTheGhi(p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.bp_pt }) } : null,
       coTheSua: r.trang_thai === 'mo' && choKq && (r.nguoi_gui === p.userId || ql(r.student_id)),
-      coTheTraLoi: r.chieu === 'tvv_gvcn' && r.trang_thai !== 'rut' && ((r.phu_trach_id === p.userId && conHieuLuc(p.userId, r.student_id)) || canManageDiscipline(p, r.student_id) || giuQuanYThuc(p, r.student_id, giu.get(r.id))),
+      coTheTraLoi: r.chieu === 'tvv_gvcn' && r.trang_thai !== 'rut' && ((r.phu_trach_id === p.userId && conLam(p.userId)) || canManageDiscipline(p, r.student_id) || giuQuanYThuc(p, r.student_id, giu.get(r.id))),
       hoanTacDuoc: r.chieu === 'tvv_gvcn' && r.trang_thai === 'xong' && r.tra_loi_boi === p.userId && trongHoanTac(r.tra_loi_luc),
     };
   });

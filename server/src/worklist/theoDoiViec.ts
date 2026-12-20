@@ -5,7 +5,7 @@
  *     việc TÍNH KHI ĐỌC, không id → bảng phụ `viec_khoa(id, loai, khoa)` cấp id lần đầu có người theo dõi (đọc không tạo dòng).
  *   · `case`  — Case (khoá = id Case).
  * Quyền: thêm / bỏ người khác = người sửa được việc (chấm: người giữ việc hoặc Head lớp — `qlDiem`; Báo cáo PH: người giữ phần hoặc Head / Quản trị — `quyenBc`;
- * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: có vai đang hiệu lực ở chi nhánh của việc (`kiemNguoiNhanLo`).
+ * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: còn làm việc (`kiemNguoiNhanLo`) + xem được việc.
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
  * N204 ② (chủ SP 11/12 "Bỏ người theo dõi mặc định ở Case - PA", thay PR ① N167): Case — cả Phương án, Kết quả PA (cùng khoá Case) — KHÔNG có người theo dõi
  * mặc định; chỉ người được thêm tay / được tag (dòng `viec_theo_doi`). Chấm / Báo cáo PH: không có (L01a "không có").
@@ -55,7 +55,7 @@ function suaDuoc(q: Principal, v: QuyenViec): boolean {
 }
 /**
  * Xem được việc (người xem · người ĐƯỢC THÊM theo dõi · dòng tab Đang theo dõi): sửa được hoặc `STUDENT_VIEW` lớp / HV — KHÔNG tính vai BPXL (N57: BPXL chỉ xếp lịch,
- * không đọc điểm / Case / Báo cáo PH — như `KHUNG_KHONG_BPXL`). 0 câu (quyền nạp sẵn trong principal).
+ * không đọc điểm / Case / Báo cáo PH). 0 câu (quyền nạp sẵn trong principal).
  */
 function xemDuoc(q0: Principal, v: QuyenViec): boolean {
   const q = boVaiBpxl(q0);
@@ -121,7 +121,7 @@ export function themTheoDoiViec(p: Principal, loai: string, khoa: string, body: 
   const v = viecCua(p, loai, khoa);
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
-  const ds = kiemNguoiNhanLo(tho, v.branchId);
+  const ds = kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
   /* Rà PTA #2442: người được thêm phải XEM được việc (BPXL / không có quyền xem lớp · HV → tab Đang theo dõi lộ tên HV / lớp / Case). Mỗi người một câu nạp vai. */
   const khong = ds.map((id) => loadPrincipal(id)).filter((q) => !xemDuoc(q, v));

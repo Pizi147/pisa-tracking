@@ -26,6 +26,7 @@ import { NutNhomViec } from '../worklist/NhomViec.tsx';
 import { HopChoDuyet } from '../duyet/HopChoDuyet.tsx';
 import { YeuCauCuaToi } from '../duyet/YeuCauCuaToi.tsx';
 import { LopCuaToi, dungLopCuaToi, type LopKetThuc, type TestSapToi } from './LopCuaToi.tsx';
+import { vaiTongQuan } from '../worklist/duongTongQuan.ts';
 import { BaoCaoPhSapMo, type SapToiGv } from './SapToi.tsx';
 import { PaDangChayKhoi, viecPdcTheoKhoa } from './PaDangChay.tsx';
 import { NutTask } from './NutTask.tsx';
@@ -505,7 +506,9 @@ export function HoTroHocVienTab() {
   /* N251 ① (PR-38a): `?viec=` (chuông, F5) không có trong việc đang mở / Đã hoàn thành đã tải → MỘT request mở việc theo khoá (`/my-work/mo`: việc đã xong mọi ngày,
      việc người khác mình được xem, việc chỉ thấy qua tuyến — quyền máy chủ). Không mở được → toast lý do + về danh sách, không màn chữ (thay XM SVX / A-5). */
   /* PR-38c (agent PR-40): Admin (trang chấm điểm) vẫn tra link việc chính SOS — trước đây không gửi request, không mở, không báo (N251 ①). Dòng chấm điểm giữ như cũ. */
-  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || viec.startsWith('sos_cha:'));
+  /* N287: Admin được giao việc bất kì → tra như mọi người; chỉ dòng CHẤM ĐIỂM giữ như cũ. */
+  const khoaViecGiao = !!viec && (!!giaoCuaDong({ key: viec }) || /^(sos_cha|buoc_tiep|thi_that|ban_giao|ban_giao_gv):/.test(viec));
+  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || khoaViecGiao);
   /* PR-04 (K3-03 · B5-03): khoá việc tay `mgmt:<id>` ngoài danh sách (người giao không phụ trách, chi nhánh khác, đã xong / xoá) → MỘT GET chi tiết (quyền máy chủ). */
   const idMgmt = viec ? /^mgmt:(\d+)$/.exec(viec)?.[1] ?? null : null;
   const dxCho = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;   // Đã hoàn thành đang tải — có thể có sẵn dòng, chưa tra
@@ -795,7 +798,7 @@ export function HoTroHocVienTab() {
   const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
   const loiVanHanh = <NutNhomViec branchId={branchId} cnMot={cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null} onDoi={() => invalidate('/my-work')} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
-  const laGv = laGvThuong && !session?.nav?.trangDauTest;
+  const laGv = laGvThuong && !session?.nav?.trangDauTest && vaiTongQuan(session) !== 'ht';   // N287: Head tutor không dạy lớp
   /* PR-05 (B1-06): số trên "Yêu cầu của tôi" — GV không có `/yeu-cau/dem` của khung App (chỉ người duyệt): MỘT GET nhẹ (một câu GROUP BY), không tải danh sách thẻ. */
   const demToi = useApi<DemYeuCau>(laGv && session?.nav?.workRequests ? '/yeu-cau/dem' : null, []).data;
   /* GD-1: "Lớp của tôi" — phân công trong phiên + việc đã nạp (`/my-work`), không request thêm. */
@@ -878,6 +881,8 @@ export function HoTroHocVienTab() {
     const m = /^([a-z_]+):(\d+)$/.exec(k);
     if (!m) return;
     const loaiK = m[1], id = Number(m[2]);
+    /* N287: bước `ban_giao_mon` lấy id = LỚP nguồn, tin lấy id = việc khung → mở nhầm lớp. Việc đã quá 7 ngày: báo, không mở nhầm. */
+    if (loaiK === 'ban_giao_mon') { toast.push('error', t('Không mở được việc này.')); return; }
     /* Chủ SP 17/12 (TVV): CÙNG đường bước tuyến (`moBuoc`) — dòng có sẵn trong danh sách (việc tôi phụ trách: link chuông cũ `theo-doi=`) mở bằng dòng đó; trước: dòng
        tối thiểu không có HV → Trao đổi với PH không "làm tại chỗ" → đổi trang về Công việc trống. Việc Vận hành: bước `mgmt`. */
     const buoc = { loai: loaiK === 'van_hanh' ? 'mgmt' : loaiK, id };
@@ -1092,7 +1097,7 @@ export function HoTroHocVienTab() {
   const nhomXem = tabs.filter((x) => x.key === 'theo-doi' || x.key === 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }));
   const doiNhom = (k: string) => boChuRoi(() => {
     const next = new URLSearchParams(params); next.set('nhom', k); next.delete('loai'); next.delete('the');
-    if (next.get('loc') === 'khan') next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp
+    if (['khan', 'da-giao'].includes(next.get('loc') ?? '')) next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp, Đã giao
     boViecLac(next, (x) => trongTabK(x, k));
     setParams(next, { replace: true });
   });

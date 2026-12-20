@@ -118,7 +118,9 @@ export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCy
   /** OV-10b: ô Liên hệ — QL, Quản trị, TVV, CX, Admin; GV không thấy (chủ SP 13/10). */
   nhapLienHe?: boolean;
   /** [XM-C1] ô Tuần bắt đầu — máy chủ `duocDoiMon`: QL, Quản trị, GVCN, TVV chi nhánh em. */
-  doiTuanBatDau?: boolean };
+  doiTuanBatDau?: boolean;
+  /** N287: người được giao Bổ sung hồ sơ mà không sửa được HV — CHỈ các ô này (máy chủ `hoSoChiThieu`); rỗng = chỉ xem. */
+  chiO?: string[] };
 
 /**
  * SỬA THÔNG TIN MỘT EM TỪ DÒNG BẢNG (PR-OV2b — ⋯ dòng ở hồ sơ lớp / Học viên & Lớp): nạp hồ sơ em rồi mở đúng panel của ⋯ hồ sơ HV.
@@ -127,7 +129,7 @@ export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCy
 export function SuaThongTinMotEm({ viec = 'info', studentId, studentName, lop, onClose, onDone, tiep }: {
   viec?: ViecQuanLy; studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: () => void; tiep?: TiepEm;
 }) {
-  const { data, error, reload } = useApi<any>(`/students/${studentId}`, [studentId]);
+  const { data, error, reload } = useApi<any>(`/students/${studentId}${tiep?.chiThieu ? '?boSung=1' : ''}`, [studentId]);
   const [deXuat, setDeXuat] = useState(false);
   const [sangInfo, setSangInfo] = useState(false);
   if (error) return <KhungPanel hd="sua-thong-tin" tieuDe={NHAN_VIEC[viec]} hocVien={studentName} lop={lop} onDong={onClose}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
@@ -162,9 +164,10 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const { homNay } = useNgayNghiepVu();
   /* RKC (chủ SP 07/11, mở Q-B1 — thay SUA-LUU-TRU): em đã lưu trữ sửa được mọi ô như em đang học (lộ trình, Target, điểm đầu vào…), có lịch sử. */
   const quanLy = quyen.canEdit;                        // QL, GVCN
-  const doiTuan = !!quyen.doiTuanBatDau;               // Tuần bắt đầu: QL, Quản trị, GVCN · [XM-C1] TVV chi nhánh em (máy chủ `duocDoiMon`)
+  const chiO = quyen.chiO ?? null;
+  const doiTuan = !!quyen.doiTuanBatDau || !!chiO?.includes('tuan');               // Tuần bắt đầu: QL, Quản trị, GVCN · [XM-C1] TVV chi nhánh em (máy chủ `duocDoiMon`)
   const ghiChu = quyen.canEdit || !!quyen.coTheSuaThem;           // QL, GVCN · OV-8b: TVV / CX sửa Ghi chú
-  const targetThang = !!quyen.canEditCycle || !!quyen.coTheSuaThem;   // QL / Quản trị · OV-8b: TVV / CX
+  const targetThang = !!quyen.canEditCycle || !!quyen.coTheSuaThem || !!chiO?.includes('target');   // QL / Quản trị · OV-8b: TVV / CX
   const targetDeXuat = quanLy && !targetThang;                    // GVCN
   /* OV-11e → OV-11d (Q8 chủ SP chốt): ô tích KCK chỉ QL / Quản trị / TVV; GVCN, CX, Admin chỉ đọc (máy chủ `reviseTarget` + đề xuất cũng chặn). */
   const oKck = !!quyen.doiKck;   // QUYEN-CN: theo chi nhánh em (trước: mọi vai của tài khoản)
@@ -278,10 +281,31 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   if (loiMay) loi.push(loiMay);
   const cauDoi = tuan !== tuanCu ? cauMtSeDoi(cycle?.lichMt ?? [], attempts, tuan, homNay) : undefined;   // OV-6b1: lịch MT của lớp (API)
 
+  /** N287: người được giao — chỉ gửi ô được điền (máy chủ từ chối cả lần lưu nếu có ô khác). */
+  const luuChiO = async () => {
+    const hs = { ...(dob !== (student.dob ?? '') ? { dob } : {}), ...(email.trim() !== (student.email ?? '') ? { email: email.trim() } : {}) };
+    const lt = { ...(cycle && tuan !== tuanCu ? { startWeek: tuan } : {}), ...(doiTarget ? { targetScore: Number(target), lyDo: lyDo.trim() } : {}), ...(doiSoMt ? { soMt: soMt.trim() || null } : {}) };
+    const coHs = Object.keys(hs).length > 0, coLt = Object.keys(lt).length > 0;
+    const taiLai = () => { for (const k of ['/students', '/cycles', '/giao-viec']) invalidate(k); invalidateGop('/my-work'); };
+    try {
+      if (coHs) await api.patch(`/students/${student.id}`, hs);
+      if (coLt) await api.patch(`/cycles/${cycle.id}`, lt);
+    } finally { taiLai(); }
+    if (coHs) toast.hoanTac(coLt ? `${t('Đã lưu')} · ${t('Hoàn tác chỉ phần thông tin')}` : t('Đã lưu'), () => {
+      api.patch(`/students/${student.id}`, Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? ''])))
+        .then(() => { taiLai(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+    }, { key: `sua-hv:${student.id}` });
+    else toast.push('ok', t('Đã lưu'));
+    onDone();
+  };
   const luu = async () => {
     lf.bam();
     if (loi.length > 0) return;
     setBusy(true);
+    if (chiO) {
+      try { await luuChiO(); } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); }
+      return;
+    }
     const xong: string[] = [];
     let phan = t('Thông tin');
     try {
@@ -437,12 +461,12 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
               {coLt ? t('Đề xuất sửa Target / thông tin khác…') : t('Đề xuất sửa lộ trình / thông tin khác…')}</button>
           )}
   </>;
-  const an = (k: string) => thieuLucMo.includes(k);
+  const an = (k: string) => (chiO ?? thieuLucMo).includes(k);
   const chanForm = {
         daSua,
         conThieu: lf.conThieu(loi),
         phu: tiep?.conLai ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={tiep.boQua} disabled={busy}>{t('Bỏ qua ›')}</button> : undefined,
-        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
+        chinh: chiO && !chiO.length ? undefined : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={luu} disabled={busy}>{busy ? t('Đang lưu…') : tiep?.conLai ? t('Lưu · HV tiếp ›') : t('Lưu')}</button>,
   };
   const phanDay = (
     <>
@@ -576,6 +600,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
         <div className="grid gap-4 pt-3 md:grid-cols-[auto_minmax(0,1fr)]">
           <CotDsHv>{ct.dsHv}</CotDsHv>
           <div className="flex min-w-0 flex-col gap-3">
+            {chiO && !chiO.length && <p className="m-0 text-sm text-slate-300">{t('Không còn ô nào bạn cần điền.')}</p>}
             {an('ngay-sinh') && oNgaySinh}
             {an('email') && oEmail}
             {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (Head · GVCN · TVV, `doiTuanBatDau`). */}
@@ -584,10 +609,10 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
             {an('so-mt') && oSoMt}
             {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}
             {an('lo-trinh') && <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu · Target: HV chưa có lộ trình đang chạy —')} <Link className="link font-semibold" to={duongHoSoHocVien(student.id)}>{t('mở Lộ trình mới ở hồ sơ HV ›')}</Link></p>}
-            <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
+            {!chiO && <details className="bg-chi-tiet" open={!thieuLucMo.length || undefined}>
               <summary><b className="font-semibold text-slate-100">{t('Thông tin khác')}</b></summary>
               <div className="flex flex-col gap-3">{phanDay}</div>
-            </details>
+            </details>}
           </div>
         </div>
       </KhungPanel>

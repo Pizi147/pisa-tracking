@@ -12,7 +12,8 @@ import { khungCuaViec, nguoiCuaViec, type LoaiGiao } from './giaoViec.ts';
 import type { LoaiBinhLuan } from './binhLuan.ts';
 
 type Khoa = [string, number];
-export type He = { ids: ReadonlySet<number>; /** chi nhánh việc chính — người trong hệ phải còn vai ở đó (hoặc BPXL). */ cn: number | null };
+/** `ids` = mọi người trong hệ (còn vai ở chi nhánh `cn` của việc chính); `qua` (N287) = người được CHỌN TAY — phụ trách, thêm tay, "@" — không xét chi nhánh. */
+export type He = { ids: ReadonlySet<number>; qua: ReadonlySet<number>; cn: number | null };
 type Goc = { sos: number } | { khung: number[] } | { cay: number } | { viec: [LoaiGiao, number] };
 
 function gocCua(loai: LoaiBinhLuan, id: number): Goc | null {
@@ -39,17 +40,18 @@ const CAY = `WITH RECURSIVE cay_(id) AS (
     UNION SELECT value FROM json_each(?2)
     UNION SELECT t.id FROM tasks t JOIN cay_ ON t.parent_task_id = cay_.id)
   SELECT t.id, t.assignee_user_id AS a, t.created_by AS b, t.branch_id AS cn FROM cay_ JOIN tasks t ON t.id = cay_.id`;
-/* Theo dõi (gồm "@") + người đã giao của mọi việc trong hệ — MỘT câu. */
-const THEO_DOI = `SELECT t.user_id AS u FROM json_each(?1) j CROSS JOIN viec_theo_doi t ON t.loai = json_extract(j.value, '$[0]') AND t.ref_id = json_extract(j.value, '$[1]')
-  UNION SELECT l.boi FROM json_each(?1) j CROSS JOIN viec_giao_lan l ON l.loai = json_extract(j.value, '$[0]') AND l.ref_id = json_extract(j.value, '$[1]') AND l.truong = 'phu_trach'
-  UNION SELECT h.actor_user_id FROM json_each(?1) j CROSS JOIN task_history h ON json_extract(j.value, '$[0]') = 'van_hanh' AND h.task_id = json_extract(j.value, '$[1]') AND h.field = 'assignee_user_id'`;
+/* Theo dõi (gồm "@") + người đã giao của mọi việc trong hệ — MỘT câu. N287: `qua` = thêm tay / được nhắc. */
+const THEO_DOI = `SELECT t.user_id AS u, t.nguon IN ('tay', 'tag') AS qua FROM json_each(?1) j CROSS JOIN viec_theo_doi t ON t.loai = json_extract(j.value, '$[0]') AND t.ref_id = json_extract(j.value, '$[1]')
+  UNION SELECT l.boi, 0 FROM json_each(?1) j CROSS JOIN viec_giao_lan l ON l.loai = json_extract(j.value, '$[0]') AND l.ref_id = json_extract(j.value, '$[1]') AND l.truong = 'phu_trach'
+  UNION SELECT h.actor_user_id, 0 FROM json_each(?1) j CROSS JOIN task_history h ON json_extract(j.value, '$[0]') = 'van_hanh' AND h.task_id = json_extract(j.value, '$[1]') AND h.field = 'assignee_user_id'`;
 
 /** Người của hệ chứa việc `(loai, id)`; null = việc không thuộc hệ nào. */
 export function heCua(loai: LoaiBinhLuan, id: number): He | null {
   let g = gocCua(loai, id);
   if (!g) return null;
-  const ids = new Set<number>();
+  const ids = new Set<number>(); const qua = new Set<number>();
   const them = (...us: (number | null | undefined)[]) => { for (const u of us) if (u) ids.add(u); };
+  const giao = (...us: (number | null | undefined)[]) => { for (const u of us) if (u) { ids.add(u); qua.add(u); } };
   const khoa: Khoa[] = [];
   let cn: number | null = null;
   let goc: number[] = [];   // việc chính là việc tay (cây / khung tuyến)
@@ -59,7 +61,7 @@ export function heCua(loai: LoaiBinhLuan, id: number): He | null {
     else {
       cn = c.branchId;
       const tu = nguoiCuaTuyen([{ loai: 'phoi_hop', khoa: String(g.sos) }]);
-      them(c.phuTrach?.id, ...c.theoDoi.map((t) => t.id), ...tu.ids);
+      giao(c.phuTrach?.id, ...tu.qua); them(...c.theoDoi.map((t) => t.id), ...tu.ids);
       khoa.push(['sos', g.sos], ...tu.viec);
     }
   }
@@ -70,10 +72,10 @@ export function heCua(loai: LoaiBinhLuan, id: number): He | null {
     cn = ds[0].cn; goc = g.khung;
     const tu = nguoiCuaTuyen(ds.map((t) => tuyenCua(t.tuyen_loai, t.tuyen_khoa)));
     const lop = [...new Set(ds.flatMap((t) => [t.class_id, ...JSON.parse(t.lenh ?? '[]') as number[]]))];
-    them(...ds.map((t) => t.a), ...tu.ids, ...theoDoiMacDinh({ nhom: 'van_hanh_lop', cn, lop, giu: [], tru: [] }).map((x) => x.u));
+    giao(...ds.map((t) => t.a), ...tu.qua); them(...tu.ids, ...theoDoiMacDinh({ nhom: 'van_hanh_lop', cn, lop, giu: [], tru: [] }).map((x) => x.u));
     khoa.push(...tu.viec);
     /* Bàn giao môn: bước tuyến mang id LỚP, khu bình luận theo dòng `viec_ban_giao_mon`. */
-    if (ds[0].tuyen_loai === 'chuyen_lop') for (const r of db().prepare('SELECT id FROM viec_ban_giao_mon WHERE lop_id IN (SELECT value FROM json_each(?))').all(JSON.stringify(lop)) as { id: number }[]) khoa.push(['ban_giao_mon', r.id]);
+    if (ds[0].tuyen_loai === 'chuyen_lop') for (const r of db().prepare('SELECT id, phu_trach_id AS pt FROM viec_ban_giao_mon WHERE lop_id IN (SELECT value FROM json_each(?))').all(JSON.stringify(lop)) as { id: number; pt: number | null }[]) { khoa.push(['ban_giao_mon', r.id]); giao(r.pt); }
   }
   if ('cay' in g) goc = [g.cay];
   if ('viec' in g) khoa.push(g.viec);
@@ -81,9 +83,9 @@ export function heCua(loai: LoaiBinhLuan, id: number): He | null {
   if ('viec' in g) {
     if (!cay.length) return null;   // một việc đứng lẻ: cổng đọc việc đã đủ
     const v = nguoiCuaViec(g.viec[0], g.viec[1]);
-    cn = v.cn; them(...v.ids);
+    cn = v.cn; giao(...v.pt); them(...v.ids);
   }
-  for (const r of cay) { them(r.a, r.b); khoa.push(['van_hanh', r.id]); if ('cay' in g && r.id === g.cay) cn = r.cn; }
-  for (const r of db().prepare(THEO_DOI).all(JSON.stringify(khoa)) as { u: number | null }[]) them(r.u);
-  return { ids, cn };
+  for (const r of cay) { giao(r.a); them(r.b); khoa.push(['van_hanh', r.id]); if ('cay' in g && r.id === g.cay) cn = r.cn; }
+  for (const r of db().prepare(THEO_DOI).all(JSON.stringify(khoa)) as { u: number | null; qua: number }[]) (r.qua ? giao : them)(r.u);
+  return { ids, qua, cn };
 }

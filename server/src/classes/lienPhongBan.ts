@@ -521,11 +521,12 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string): void
   theoDoiNhanTinLo([...theoDoi].flatMap(([vid, uids]) => [...uids].map((u) => [vid, u] as [number, number])), boi);
 }
 
-/** Người theo dõi việc Nhận thông tin theo LÔ — MỘT câu cho mọi cặp (việc, người); bỏ người đang giữ, người không còn hiệu lực; trùng bỏ qua. */
+/** N287: người ra lệnh / lưu = 'tay'; người máy thêm theo vai (GVCN lớp nguồn, CVXL, phụ trách chính) = 'head' → hết vai đó là thôi đọc (`THEO_DOI_CON`).
+    Người theo dõi việc Nhận thông tin theo LÔ — MỘT câu cho mọi cặp (việc, người); bỏ người đang giữ, người không còn hiệu lực; trùng bỏ qua. */
 function theoDoiNhanTinLo(cap: readonly [number, number][], boi: number | null): void {
   if (!cap.length) return;
   db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
-      SELECT 'nhan_tin', v.id, json_extract(j.value, '$[1]'), 'tay', ?2, ?3 FROM json_each(?1) j JOIN viec_nhan_tin v ON v.id = json_extract(j.value, '$[0]')
+      SELECT 'nhan_tin', v.id, json_extract(j.value, '$[1]'), CASE WHEN json_extract(j.value, '$[1]') IS ?2 THEN 'tay' ELSE 'head' END, ?2, ?3 FROM json_each(?1) j JOIN viec_nhan_tin v ON v.id = json_extract(j.value, '$[0]')
        WHERE json_extract(j.value, '$[1]') IS NOT COALESCE(v.phu_trach_id, v.nguoi_luat)
          AND (${HL_NHAN_TIN("json_extract(j.value, '$[1]')", 'v.branch_id')} OR ${GVCN_NGUON_NT("json_extract(j.value, '$[1]')", 'v.id')})   -- LOI-4: GVCN lớp nguồn khác CN
       ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(J(cap), boi, nowIso());
@@ -692,7 +693,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
 /** Hoàn tác / Mở lại (⋯) — việc đã xác nhận về đang mở (hạn giữ). */
 export function moLaiNhanTin(p: Principal, id: number, o: { traVe?: boolean } = {}): (KhoiGiaoViec & { nhanTin: NhanTinView }) | null {
   const v = docViec('nhan_tin', id);
-  if (!coTheLam(p, v) && !(v.row.trang_thai === 'xong' && laNguoiLucXong(p.userId, `nhan_tin:${id}`))) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
+  if (!coTheLam(p, v) && !(v.row.trang_thai === 'xong' && laNguoiLucXong(p.userId, `nhan_tin:${id}`, 'nhan_tin'))) throw forbidden('Chỉ người phụ trách, lead BPXL hoặc Head chi nhánh mở lại được việc này.');
   if (v.row.trang_thai !== 'xong') throw badRequest('Việc chưa xác nhận — không có gì để mở lại.');
   tx(() => {
     if (!db().prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ? AND trang_thai = 'xong'`).run(id).changes) throw conflict('Việc vừa được cập nhật — mở lại.');

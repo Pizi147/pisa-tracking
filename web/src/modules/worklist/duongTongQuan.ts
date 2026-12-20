@@ -9,7 +9,8 @@ export type VaiTq = 'tvv' | 'gv' | 'khac' | 'ht' | 'ql' | 'admin' | 'cx';
 export const vaiTongQuan = (s: Pick<Session, 'nav' | 'roles'> | null | undefined): VaiTq => {
   const nav = s?.nav;
   return nav?.hvCuaToi ? 'tvv'
-    : !nav?.analysis || nav.chiTestSos ? (nav?.work ? 'gv' : nav?.students ? 'khac' : 'ht')
+    : !nav?.analysis || nav.chiTestSos ? (nav?.work && !(nav.tutor && !nav.students) ? 'gv' :   // N287: Head tutor có Công việc, trang đầu vẫn là Tutor
+      nav?.students ? 'khac' : 'ht')
       : laVaiQuanLy(s?.roles) ? 'ql' : nav?.workChamDiem ? 'admin' : s?.roles?.includes('cx') ? 'cx' : 'ql';
 };
 export const thamSoTq = (branchId: number | null, ct: ChuongTrinh) => `${branchId ? `branchId=${branchId}` : ''}${thamSoCt(ct)}`.replace(/^&/, '');

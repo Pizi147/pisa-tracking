@@ -36,7 +36,8 @@ export function navOf(p: Principal): NavQuyen {
   const tutor = coPhamVi(PERMISSIONS.TUTOR_VIEW);
   const students = can(p, PERMISSIONS.STUDENT_VIEW, { anyScope: true });   // PR-13: GV chưa có lớp vẫn có ô tìm (kết quả rỗng)
   /* UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1, C05): TVV có Công việc — CHỈ việc của chính mình (`/my-work` lọc `NHOM_VIEC_TVV`), không Chấm điểm / Case / duyệt. */
-  const viecTvv = !viec && p.roleKeys.includes('consultant');
+  /* N287: Head tutor như TVV — được giao việc thì có Công việc, chỉ việc của chính mình. */
+  const viecTvv = !viec && p.roleKeys.some((k) => k === 'consultant' || k === 'head_tutor');
   const work = support || (viec && (board || meeting)) || viecTvv;
   const overview = !(work && (!analysis || hvCuaToi)) && !(tutor && !analysis && !work && !students);
   /* BPXL-1 (N57): Chuyên viên Xếp lịch (không kèm vai GV, không Tổng quan) — trang đầu Kế hoạch Test, menu Test · Học viên & Lớp · Công việc. */
