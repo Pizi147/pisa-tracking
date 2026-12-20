@@ -1724,11 +1724,11 @@ const LICH_SU_KHONG_CHU = new Set(['phu_trach', 'theo_doi', 'han', 'han_tinh_lai
  * kết quả, lý do, chữ trong lịch sử, tên việc con) chỉ khi bước đó trong tuyến cho người xem đọc nội dung (`docNd`: quyền đọc nội dung bước — xem Ý thức em hoặc quyền riêng của bước, KHÔNG nhánh dòng PH; `xemViecQuaTuyen` tính).
  * CHỈ gọi sau cổng tuyến (`xemViecQuaTuyen`: xem được khung + việc là bước của tuyến). Đường ghi không đổi: vẫn `requireDoc` + quyền làm → người chỉ xem 403.
  */
-export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean }): KhoiGiaoViec & { chiXem: true } {
+export function xemGiaoViecChiDoc(p: Principal, loai: LoaiGiao, id: number, o: { ten: string; docNd: boolean; /** Chỉ nhờ việc con (`chiNhoCon`): tên máy / tên riêng có thể mang mức xử lý. */ kin?: boolean }): KhoiGiaoViec & { chiXem: true } {
   const v = docViec(loai, id);
   const g = dungKhoi(p, loai, id, v);
   const nd = o.docNd;
-  return { ...g, chiXem: true, tieuDe: o.ten,
+  return { ...g, chiXem: true, tieuDe: o.ten, ...(o.kin ? { tenMay: o.ten, tenRieng: null } : {}),
     coTheSuaHan: false, deNghiHan: false, coTheDoiNguoi: false, coTheSuaTheoDoi: false, hoanTacDuoc: false, coTheSuaMoTa: false, coTheSuaTen: false, coTheKhan: false,   // `quanViecCon` giữ: người giữ việc chính thêm việc con ở bước của người khác (N289 c)
     coTheSuaKetQua: false, hoanThanh: g.hoanThanh && { ...g.hoanThanh, coThe: false },
     tep: [],   // N244: tải tệp qua cổng đọc việc (`requireDoc`) — người chỉ xem qua tuyến không mở được ảnh, nên không liệt kê

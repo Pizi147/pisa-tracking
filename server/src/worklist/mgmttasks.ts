@@ -8,7 +8,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
-import { khoaCuaViec, kiemViecQuaTuyen, kiemXemTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
+import { khoaCuaViec, kiemXemTuyen, theoDoiVeCon, viecChinhQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -725,12 +725,10 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
     return !!cha && quyenXem(p, cha).xem;
   }
   if (!t.cha_loai || t.cha_id == null) return false;
-  const k = t.cha_loai === 'sos' ? { loai: 'phoi_hop' as const, khoa: String(t.cha_id) }
-    : LOAI_CO_TUYEN.has(t.cha_loai) ? khoaCuaViec(t.cha_loai as Parameters<typeof khoaCuaViec>[0], t.cha_id) : null;
-  if (k) {
-    try { kiemXemTuyen(p, k); return true; }
-    catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }
-  }
+  try {
+    const k = khoaTuyenCha(t.cha_loai, t.cha_id);
+    if (k) { kiemXemTuyen(p, k); return true; }
+  } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; }   // tuyến ngoài quyền / việc chính không còn
   return !!db().prepare(`SELECT 1 FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id != ?3 AND (assignee_user_id = ?4 OR created_by = ?4) LIMIT 1`).get(t.cha_loai, t.cha_id, t.id, p.userId)
     && laHieuLuc(p.userId, t.branch_id ?? null);
 }
@@ -803,6 +801,17 @@ export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: {
  * N222 ② (B2): việc chính khác loại của việc con tay — tên, HV, khoá tuyến (SOS: tuyến Phối hợp của lượt; khác: `khoaCuaViec`, null = loại không có tuyến dựng sẵn)
  * + việc con giao tay của việc chính (bước trong tuyến). Việc chính không còn / không đọc được → null (panel giữ tuyến riêng). SOS 1 câu (`chaCuaLuot`), khác 2–3 câu — chỉ khi mở panel.
  */
+/** Khoá tuyến của việc chính khác loại — cổng mở việc con (`xemQuaTuyen`) và khối Tuyến của panel việc con cùng một tuyến. `v` = việc chính đã đọc (không có thì đọc khi cần). Loại không có tuyến dựng sẵn → null. */
+function khoaTuyenCha(loai: string, id: number, v?: ReturnType<typeof docViec>): KhoaTuyen | null {
+  if (loai === 'sos') return { loai: 'phoi_hop', khoa: String(id) };
+  /* N283: đợt Xử lý vi phạm đã khép — tuyến `em{id}` không còn (404) → tuyến của lần xử lý mới nhất, cùng tuyến panel việc chính đang vẽ. Bàn giao → tuyến khung Chuyển lớp / Đổi GV. */
+  const viec = () => v ?? docViec(docLoai(loai), id);
+  if (loai === 'xu_ly' && !viec().mo) {
+    const lan = (db().prepare(`SELECT MAX(id) AS id FROM discipline_measures WHERE student_id = ? AND status != 'nhap'`).get(id) as { id: number | null }).id;
+    if (lan) return { loai: 'vi_pham', khoa: String(lan) };
+  }
+  return LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : khungChinh(docLoai(loai), viec())?.tuyen ?? null;
+}
 function chaViecCua(p: Principal, loai: string, id: number) {
   try {
     const c = loai === 'sos' ? chaCuaLuot([id], p).get(id) : null;
@@ -810,14 +819,17 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     const v = c ? null : docViec(docLoai(loai), id);
     const con = c ? c.viecCon : db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.progress AS tienDo, u.full_name AS nguoi FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
         WHERE t.cha_loai = ? AND t.cha_id = ? ORDER BY t.due_date IS NULL, t.due_date, t.id`).all(loai, id) as { id: number; ten: string; han: string | null; tienDo: string; nguoi: string | null }[];
-    /* N283: đợt Xử lý vi phạm đã khép — tuyến `em{id}` không còn (404) → tuyến của lần xử lý mới nhất, cùng tuyến panel việc chính đang vẽ. Bàn giao → tuyến khung Chuyển lớp / Đổi GV. */
-    const lan = loai === 'xu_ly' && !v!.mo ? (db().prepare(`SELECT MAX(id) AS id FROM discipline_measures WHERE student_id = ? AND status != 'nhap'`).get(id) as { id: number | null }).id : null;
-    const kt = c ? { loai: 'phoi_hop', khoa: String(id) } : lan ? { loai: 'vi_pham', khoa: String(lan) }
-      : LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : khungChinh(docLoai(loai), v!)?.tuyen ?? null;
+    const kt = khoaTuyenCha(loai, id, v ?? undefined);
     /* PR-79 (N152): người nhận ngoài lớp không đọc được việc chính → `xem` (chỉ đọc qua tuyến); tuyến cũng không có việc đó → nút chỉ là chữ. Người đọc được: 0 câu thêm. */
-    const doc = !v || (docDuoc(p, v) && docThan(p, v));
-    const xem = !doc && kt && quaTuyen(p, kt as KhoaTuyen, loai, id) ? `${kt.loai}:${kt.khoa}` : null;
-    return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
+    const doc0 = !v || (docDuoc(p, v) && docThan(p, v));
+    /* Đọc được chỉ vì máy thêm theo dõi theo việc con (N287 ④) → cũng đi đường chỉ đọc qua tuyến. Người giữ việc, người xem được Ý thức HV: 0 câu. */
+    const veCon = doc0 && !!kt && !!v?.studentId && !v.phuTrach.includes(p.userId) && !xemYThucHv(p, v.studentId) && theoDoiVeCon(p, loai, id);
+    const qt0 = doc0 && !veCon ? null : kt ? viecChinhQuaTuyen(p, kt, loai, id) : { mo: false, kin: true };
+    const qt = doc0 && !qt0?.kin ? null : qt0, doc = !qt;
+    const xem = qt?.mo ? `${kt!.loai}:${kt!.khoa}` : null;
+    /* Rà PTA #3225: tên máy của Đã thực hiện · Trao đổi với PH · Meeting mang mức xử lý → người chỉ nhận việc con thấy tên loại việc · HV. */
+    const ten = c ? `SOS · ${c.ten}` : qt?.kin && v!.studentId && !laKhung(loai) ? `${(v!.tenMay ?? v!.tieuDe).split(' · ')[0]} · ${v!.tenEm}` : v!.tieuDe;
+    return { loai: c ? 'sos_cha' : loai, id, moDuoc: doc || !!xem, xem, ten, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
       em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con };
   } catch { return null; }
 }
@@ -830,7 +842,6 @@ const docThan = (p: Principal, v: ReturnType<typeof docViec>): boolean => {
   if (v.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) return true;   // N77: BPXL đọc cả bảng
   return can(p, PERMISSIONS.STUDENT_VIEW, v.studentId != null ? { studentId: v.studentId } : { classId: v.row.class_id });
 };
-const quaTuyen = (p: Principal, k: KhoaTuyen, loai: string, id: number) => { try { return !!kiemViecQuaTuyen(p, k, loai, id); } catch { return false; } };
 /** Khoá mở panel việc khung (`GET /my-work/mo`). Bổ sung hồ sơ gộp theo người × lớp, không mở riêng một HV → null (tên việc chính chỉ là chữ). */
 const khoaKhung = (loai: LoaiKhung, id: number, r: any): string | null => (loai === 'bo_sung_ho_so' ? null : loai === 'ban_giao_mon' ? `ban_giao_mon:${r.lop_id}:${r.mon}`
   : `${loai === 'xep_lich_mt' ? 'moc' : loai === 'chot_lo_trinh' ? 'chotft' : loai}:${id}`);
@@ -2071,6 +2082,10 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
       .all(ds, p.userId) as { u: number; cn: number | null }[]).filter((r) => laHieuLuc(r.u, r.cn ?? null));
     const v = `loai = 'van_hanh' AND ref_id ${IN}`;
     goTheoDoiChinh(chup, chinhCuaVh(t.parent_task_id, t.cha_loai, t.cha_id), ds);   // N287 ④: trước khi xoá lịch sử việc
+    /* Người đó còn việc con khác của việc chính: dòng theo dõi nhận giờ của việc con còn lại — vẫn nhận ra là máy thêm (`THEO_DOI_CUA`, tuyen.ts), không mở mức xử lý / điểm. */
+    if (t.cha_loai && !t.parent_task_id) conn.prepare(`UPDATE viec_theo_doi SET luc = x.luc FROM (SELECT assignee_user_id AS u, MAX(created_at) AS luc FROM tasks WHERE cha_loai = ?1 AND cha_id = ?2 AND id NOT IN (SELECT value FROM json_each(?3)) GROUP BY 1) x
+      WHERE loai = ?1 AND ref_id = ?2 AND user_id = x.u AND nguon = 'tay' AND viec_theo_doi.luc IN (SELECT created_at FROM tasks WHERE id IN (SELECT value FROM json_each(?3))
+        UNION SELECT created_at FROM task_history WHERE field = 'assignee_user_id' AND task_id IN (SELECT value FROM json_each(?3)))`).run(t.cha_loai, t.cha_id, ds);
     for (const sql of [
       `DELETE FROM task_followers WHERE task_id ${IN}`, `DELETE FROM task_history WHERE task_id ${IN}`, `DELETE FROM task_updates WHERE task_id ${IN}`, `DELETE FROM task_students WHERE task_id ${IN}`,
       `DELETE FROM task_case_links WHERE task_id ${IN}`, `DELETE FROM unit_report_task_links WHERE task_id ${IN}`,
@@ -2082,7 +2097,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     /* PR-47 (e): tin giao việc (`gv:van_hanh:{id}:…`) — xoá / Hoàn tác thêm việc con không để tin cũ mở sang việc dùng lại id. Khoảng khoá → chỉ mục `ix_notifications_dedup`; CAST: số gắn vào có thể là REAL ("22.0"). */
     for (const id of ids) chup.chay(`DELETE FROM notifications WHERE dedup_key >= 'gv:van_hanh:' || CAST(?1 AS INTEGER) || ':' AND dedup_key < 'gv:van_hanh:' || CAST(?1 AS INTEGER) || ';'`, id);
     chup.chay(`DELETE FROM tasks WHERE id ${IN}`, ds);   // một câu: khoá ngoại cha ⇄ con kiểm cuối câu
-    if (t.parent_task_id) dongBoViecChinh({ cha: [t.parent_task_id] , boi: p.userId });   // S3: việc chính tuyến — việc con còn lại đã xong hết → tự xong
+    if (t.parent_task_id) dongBoViecChinh({ cha: [t.parent_task_id], boi: p.userId, dungLai: true });   // S3: việc chính tuyến hết việc con mở → tự xong; xoá không phải vừa xong (N284): người đã tự mở lại thì giữ mở, việc tay giữ nguyên
     const thungRacId = ghiThungRac(conn, { loai: 'viec', doiTuongId: taskId, nhan: `Việc ${t.code} · ${t.title}`, branchId: t.branch_id ?? null, nguoi: p.userId, chup });
     /* PR-64 (đề xuất PTA): người nhận việc (và việc con) biết việc của mình đã bị xoá — Khôi phục gỡ tin (`khoiPhucRac`). Không link: việc không còn. */
     for (const r of nhan) notify({ nhom: 'biet', userId: r.u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã xoá việc · ${t.title}`, dedupKey: `xoa-vh:${taskId}` });

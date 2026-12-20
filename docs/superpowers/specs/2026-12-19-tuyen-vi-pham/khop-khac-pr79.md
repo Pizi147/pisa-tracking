@@ -37,6 +37,27 @@ Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Q
 - Vi phạm: Tuyến chỉ xong khi cả họp và Trao đổi với PH xong.
 - Hoàn tác cả lượt (ví dụ Hoàn tác chuyển lớp) vẫn trả việc chính tự xong về như trước, vì đó là trả nguyên trạng chứ không phải việc con kéo việc chính.
 
+## Rà PTA trên #3225 (20/12)
+
+Cả ba lỗi tái hiện được bằng phép kiểm đỏ trước khi sửa (`prN283.tests.ts`).
+
+| Lỗi | Trước | Sau |
+|---|---|---|
+| 1. Người chỉ nhận việc con thấy thông tin vi phạm / điểm | Tuyến và việc con có mức xử lý, số vi phạm, chi tiết bước; SOS có mô tả sửa tay, kết quả, lịch sử | Máy chủ bỏ hết các phần đó ở `/tuyen`, `/mgmt-tasks/:id` và đường xem việc qua tuyến. Vẫn thấy khung tuyến, người làm, hạn. GVCN, Head, người có bước thật: không đổi |
+| 2. Xoá / Hoàn tác "+ Việc con" làm việc chính tự Xong | Việc chính đã tự Mở lại bị Xong lại, có chuông; việc tay cũ cũng bị Xong | Việc có tuyến: đã tự Mở lại thì giữ mở. Việc tay không tuyến: xoá việc con không đổi trạng thái |
+| 3. Hàng việc con hiện trong Tuyến mà bấm bị 403 | Dưới lần xử lý đã khép và dưới Bàn giao | Mở được, chỉ xem. Người không có mặt trong tuyến vẫn 403. Một hàm tìm tuyến dùng chung (`khoaTuyenCha`) |
+
+Gốc của lỗi 1: được giao việc con thì máy cũng thêm người đó vào Theo dõi việc chính (N287 ④), nên bộ lọc phải bỏ cả dòng theo dõi do máy thêm. Người được thêm theo dõi bằng tay giữ như cũ.
+
+Số câu SQL trên bản chép thật, trước → sau: `/tuyen` không đổi ở cả 6 ca đo; QT mở việc con 20 → 20; BPXL 32 → 32; GV ngoài lớp mở việc con của SOS 23 → 23, của Trao đổi với PH 29 → 34; TVV mở việc con của GV khác 39 (trước là 403). Không nâng trần nào.
+
+Còn lại, không sửa trong PR này:
+
+1. **Cần PTA quyết.** Người nhận việc con mở thẳng việc chính Trao đổi với PH (`bao-ph:…`, hoặc từ Đang theo dõi) vẫn đọc đủ mức xử lý, mô tả, kết quả, lịch sử, vì N287 ④ (PR-82) cho người theo dõi đọc việc chính.
+2. Việc chính có tuyến: xoá việc con mở cuối thì việc chính tự Xong; Khôi phục việc con thì việc chính vẫn Xong. Việc tay không bị.
+3. Mô tả / kết quả bị ẩn hiện thành "Chưa có mô tả" / "Chưa có". Đề xuất: bỏ hẳn khối khi người xem không được đọc.
+4. [XM] Cây việc tay ba tầng (có từ trước, chưa xác nhận): việc giữa tự xong thì việc trên cùng có thể vẫn mở.
+
 ## [XM]
 
 1. "Không xử lý" cũ mà sau đó HV có vi phạm mới: không còn mã lần để gắn, nên không có "+ Việc con".
