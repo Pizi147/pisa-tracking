@@ -57,7 +57,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'tinh_hinh.hoan_tac': 'Hoàn tác gửi tình hình học tập', 'tinh_hinh.tra_loi': 'Ghi kết quả tình hình học tập', 'tinh_hinh.hoan_tac_tra_loi': 'Hoàn tác kết quả tình hình học tập',   // TINH-HINH
   'tinh_hinh.bo_rut': 'Hoàn tác rút tình hình học tập',   // S4-LUAT đề xuất 10
   /* TL-1 (N61): trả lại vi phạm. */
-  'tra_lai.tao': 'Trả lại vi phạm', 'tra_lai.hoan_tac': 'Hoàn tác trả lại vi phạm', 'tra_lai.rut': 'Rút yêu cầu trả lại', 'tra_lai.da_sua': 'Sửa vi phạm bị trả lại',
+  'tra_lai.tao': 'Trả lại vi phạm', 'tra_lai.hoan_tac': 'Hoàn tác trả lại vi phạm', 'tra_lai.rut': 'Rút yêu cầu trả lại', 'tra_lai.da_sua': 'Sửa vi phạm bị trả lại', 'tra_lai.khong_sua': 'Gửi lại vi phạm, không sửa',
   'tra_lai.giu_nguyen': 'Giữ nguyên vi phạm bị trả lại', 'tra_lai.da_xoa': 'Xoá vi phạm bị trả lại', 'tra_lai.thu_hoi': 'Thu hồi lần xử lý bị trả lại', 'tra_lai.tvv_da_bao': 'TVV đã báo PH — đóng yêu cầu trả lại',
   'tra_lai.hoan_tac_gv': 'Hoàn tác GV gửi lại / giữ nguyên vi phạm bị trả lại',   // AUDIT-2111 B1-11
   /* GV-1 (N58): giao việc liên phòng ban + phần Meeting CX / GĐCN. */
@@ -121,7 +121,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'user_roles_set': 'Đổi vai tài khoản', 'user_roles_hoan_tac': 'Hoàn tác đổi vai tài khoản', 'user_permissions_set': 'Đổi quyền tài khoản', 'user_skills_set': 'Sửa kỹ năng tài khoản', 'password_reset': 'Đặt lại mật khẩu',
   'violation.delete': 'Xoá vi phạm', 'violation.edit': 'Sửa vi phạm', 'violation.record': 'Ghi vi phạm',
   'violation.khong_xu_ly': 'Không xử lý vi phạm', 'violation.khong_xu_ly.hoan_tac': 'Hoàn tác Không xử lý',   // LG-12
-  'violation.khoi_phuc': 'Khôi phục vi phạm (về Chờ GVCN quyết)', 'violation.khoi_phuc.hoan_tac': 'Hoàn tác Khôi phục vi phạm',   // N158
+  'violation.khoi_phuc': 'Khôi phục vi phạm (về Chờ xử lý)', 'violation.khoi_phuc.hoan_tac': 'Hoàn tác Khôi phục vi phạm',   // N158
   'violation.ghi_nhan': 'Chỉ ghi nhận vi phạm', 'violation.ghi_nhan.hoan_tac': 'Hoàn tác Chỉ ghi nhận',   // N246
   'work.remind': 'Nhắc việc',
   /* TU-b: trang Tutor. */

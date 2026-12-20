@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -80,14 +80,32 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
   };
   return (
     <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="rounded-lg border p-3 space-y-1.5" style={{ borderColor: 'var(--line)' }}>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <span className="text-lg font-bold tabular-nums text-slate-100">{h.chinh}</span>
-        {h.phu && <span className="text-xs tabular-nums text-slate-400">{h.phu}</span>}
-        {cuoiKhoa.daChuyen && cuoiKhoa.lop && <span className="text-xs text-slate-500">{t('lớp {lop} (đã chuyển)', { lop: cuoiKhoa.lop })}</span>}
-      </div>
+      {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng dài giữ dòng riêng. */}
+      {h.pct ? (
+        <div className="flex flex-wrap gap-x-10 gap-y-3">
+          <O nhan={t('Final Test')}><b className="text-lg font-bold tabular-nums text-slate-100">{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
+          {h.phu && <O nhan={t('Kỹ năng')}>{h.phu.split(' · ').map((x) => { const i = x.lastIndexOf(' '); return <span key={x} className="whitespace-nowrap"><span className="text-slate-400">{x.slice(0, i)}</span> <b className="font-semibold tabular-nums text-slate-100">{x.slice(i + 1)}</b></span>; })}</O>}
+          {h.kyVong && <O nhan={t('Kỳ vọng')}>{h.kyVong.kv} <span className={`tabular-nums ${h.kyVong.daDanhDau || h.kyVong.trangThai === t('Đạt') ? 'text-slate-100' : 'text-slate-500'}`}>{h.kyVong.trangThai === t('Đạt') ? `✓ ${h.kyVong.trangThai}` : h.kyVong.trangThai}</span>
+            {coTheKetLuan && (
+              <span className="flex gap-1.5">
+                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={danhDauDat}>{t('Đạt')}</button>
+                {/* KY-VONG-MT0: MT0 đạt mốc → Đạt; "Không đạt" tắt có lý do (máy chủ cũng chặn). */}
+                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setMoKhongDat(true)} disabled={!!cuoiKhoa.kyVongMt0?.dat}
+                  title={cuoiKhoa.kyVongMt0?.dat ? t('MT0 đã đạt mốc {ct} — Kết quả đầu ra là Đạt.', { ct: ct ?? '' }) : undefined}>{t('Không đạt')}</button>
+              </span>
+            )}
+          </O>}
+          {cuoiKhoa.daChuyen && cuoiKhoa.lop && <O nhan={t('Lớp')}>{cuoiKhoa.lop} <span className="text-[13px] text-slate-500">{t('đã chuyển')}</span></O>}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-lg font-bold tabular-nums text-slate-100">{h.chinh}</span>
+          {cuoiKhoa.daChuyen && cuoiKhoa.lop && <span className="text-xs text-slate-500">{t('lớp {lop} (đã chuyển)', { lop: cuoiKhoa.lop })}</span>}
+        </div>
+      )}
       {/* Nhãn hướng gợi ý có thể dài ("Lên ELE + bổ trợ miễn phí …"): chip được xuống dòng thay vì đẩy trang tràn ngang ở 375 px (PR-UXD). */}
-      {h.nhan && <div className="[&>span]:max-w-full [&>span]:whitespace-normal [&>span]:rounded-xl"><Level tone={TONE[h.tone]}>{h.nhan}</Level></div>}
-      {h.kyVong && (
+      {h.nhan && h.nhan !== 'Pass' && <div className="[&>span]:max-w-full [&>span]:whitespace-normal [&>span]:rounded-xl"><Level tone={TONE[h.tone]}>{h.nhan}</Level></div>}
+      {h.kyVong && !h.pct && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="text-slate-400">{h.kyVong.nhan}</span>
           <span className={`tabular-nums ${h.kyVong.daDanhDau ? 'text-slate-100' : 'text-slate-500'}`}>{h.kyVong.trangThai}</span>
@@ -112,6 +130,11 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
       )}
     </section>
   );
+}
+
+/** PR-85 khung ⑥: một ô có nhãn của khối Final Test. */
+function O({ nhan, children }: { nhan: string; children: ReactNode }) {
+  return <div className="min-w-0"><div className="mb-1 text-xs font-semibold text-slate-500">{nhan}</div><div className="flex min-h-[26px] flex-wrap items-center gap-x-2 gap-y-1 text-sm">{children}</div></div>;
 }
 
 /** Ô "Không đạt Kỳ vọng": nguyên nhân Trung tâm / Học viên · kỹ năng · phương án (Học viên, bắt buộc, không Case — N17) — cùng luật trang Cuối khoá. */

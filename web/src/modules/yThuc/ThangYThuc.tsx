@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NutLuat } from '../../ui/NutLuat.tsx';
+import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { TEN_GHI_NHAN_XU_LY, BAC_0_NHAN, bacDu, kindCuaBac, ngayNgan, nhanLoaiXuLy, oThang, type OThang } from '@shared/domain/index.ts';
 import { DauTich } from './NhanViPham.tsx';
 import type { BacThangDong, YThucHocVien } from './kieu.ts';
@@ -49,7 +50,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   /* So phần tên trước " +" — bậc gộp "Report 4 + Meeting CX/GĐCN" vẫn khớp đề xuất "Report 4". */
   const goc = (x: string) => x.split(' +')[0].trim();
   const deXuatTrenThang = !!d.deXuat && goc(d.keTiep.nhan) === goc(d.deXuat.nhan);
-  const nhanDeXuat = d.deXuat ? (d.deXuat.status === 'cho_duyet' ? t('chờ Head') : t('Head đã duyệt')) : null;
+  const nhanDeXuat = d.deXuat ? (d.deXuat.status === 'cho_duyet' ? t('dự kiến') : t('Head đã duyệt')) : null;
   const o = oThang(d.dongThang).map((x): ONut => {
     const ten = x.tt === 'gop' ? t('{x} bậc trước đó đã xử lý', { x: x.soGop ?? 0 }) : bacDu(dich(x.nhan));
     const lan = x.tt === 'qua' || x.tt === 'dang' ? ngayCua(x.kind) : undefined;
@@ -91,7 +92,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
         <ThanhBuoc o={o} aria={aria} className="w-full max-w-[640px]" />
         {d.deXuat && !deXuatTrenThang && (
           <p className="m-0 text-[13px] text-dim">
-            {t('Đề xuất')} <b className="font-semibold text-[color:var(--text)]">{bacDu(dich(d.deXuat.nhan))}</b> · {nhanDeXuat}
+            {d.deXuat.status === 'cho_duyet' ? <BadgeDuKien nhan={d.deXuat.nhan} /> : <>{t('Đề xuất')} <b className="font-semibold text-[color:var(--text)]">{bacDu(dich(d.deXuat.nhan))}</b> · {nhanDeXuat}</>}
           </p>
         )}
         {lanXuLy && lanDs.length > 0 && (lanDs.length > 3 ? (

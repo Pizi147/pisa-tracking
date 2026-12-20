@@ -519,6 +519,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* GD-4a: ✕ một dáng `NUT_DONG` (36 / 44), cùng ô với ⋯ (`dau.ghim`) và ⓘ quy chế — cùng tâm dọc trong hàng đầu. */
   /* L15: panel tại chỗ 375 phủ kín màn (che "?" thanh trên) → "?" Hướng dẫn trong đầu panel, chỉ khi việc có quy chế; ≥ 640 không có (thanh trên / "?" nổi). */
   const hoi375 = quyChe && taiCho && !trongCot ? <button type="button" className={`${NUT_DONG} sm:hidden`} aria-label={t('Hướng dẫn việc này')} onClick={moHuongDan}>?</button> : null;
+  /* K4: không ⋯ một mục — mục duy nhất thành chữ bấm thẳng (vd "Lịch sử" ở panel chỉ xem). */
+  const m1 = mucThem.length === 1 && !mucThem[0].tieuDe ? mucThem[0] : null;
+  const nutMotMuc = m1 && <button type="button" className={`link min-h-[44px] shrink-0 appearance-none border-0 bg-transparent px-2 py-0 text-[13px] sm:min-h-0 ${m1.nguyHiem ? 'text-late' : ''}`}
+    disabled={m1.tat} title={m1.title} onClick={m1.onChon}>{m1.nhan}</button>;
   const nutDong = trongCot ? null : <button type="button" className={NUT_DONG} onClick={(e) => roi(e.currentTarget, () => dongMoi.current())} aria-label={t('Đóng')}>✕</button>;
   /* NHẸ HƠN (v23 `.pn-dau`): ĐẦU MỘT DÒNG ≥ 52 px — ‹ view trước · tên việc 16 / 700 · phần phụ (em · lớp · hạn, chữ phụ 14, "·" giữa) · góc ⓘ · i / n · ⋯ · ✕.
      Bỏ dòng loại "Việc · …". Thiếu chỗ thì phần phụ xuống dòng (375: tên + góc dòng 1, phần phụ dòng 2). Mỗi mục mang "·" ĐỨNG TRƯỚC, khung cắt ngang
@@ -578,7 +582,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         <span className="ml-auto flex shrink-0 items-center max-sm:self-start">{hoi375}{oDem}
           {/* N137: ⋯ của panel nối thêm mục thân panel gửi lên (`BaoMucDau`); panel chưa có ⋯ → ⋯ riêng chỉ các mục đó. */}
           {(dau?.ghim ?? cvNgoai?.ghim) ? <MucDauPanel.Provider value={mucThem}>{dau?.ghim ?? cvNgoai?.ghim}</MucDauPanel.Provider>
-            : mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />}{nutDong}</span>
+            : nutMotMuc ?? (mucThem.length > 0 && <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucThem} />)}{nutDong}</span>
       )}
     </header>
   );
@@ -620,7 +624,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
             {/* NHẸ HƠN (v23 `.pn-chan`): chân MỘT hàng mỏng ≥ 52 px — trái trạng thái lưu, phải nút. */}
-            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 pl-5 pr-3 sm:[&_.btn]:h-9 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
+            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 px-5 sm:[&_.btn]:h-9 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
               {huy && !chan.huyPhai && nutHuy(huy, chan)}
               {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
               {trai ? <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] max-sm:order-first max-sm:basis-full has-[[role=alert]]:order-first has-[[role=alert]]:basis-full">{trai}</span> : <span className="flex-1 max-sm:hidden" />}

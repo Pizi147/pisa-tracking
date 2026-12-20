@@ -10,6 +10,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { ChipHan, NhanLich } from '../../ui/Nhan.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
+import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
 import { IconGap, IconTamDung } from '../../ui/BieuTuong.tsx';
@@ -56,7 +57,7 @@ export function DongThongTin({ tt, tvv, mon, deXuatTarget, yThuc, onYThuc, lichT
   /** GD-7 (③ K5, R3.6 · L6 / 2.3): GV lớp, em chưa có Target — ô Target "Chưa có" màu nhắc + "Đề xuất sửa" tại chỗ (không thành việc). */
   deXuatTarget?: () => void;
   /** A3-12 (③ K9d): ô "Ý thức" cuối dòng — bậc đã tới ("WL 2" đỏ, "REPORT 1") + "chờ QL" khi có đề xuất chờ duyệt; dữ liệu `/y-thuc` đã nạp. null = không ô. */
-  yThuc?: { bac: string | null; wl: boolean; choQl: boolean } | null; onYThuc?: () => void }) {
+  yThuc?: { bac: string | null; wl: boolean; /** Tên bậc đang chờ Head duyệt. */ duKien: string | null } | null; onYThuc?: () => void }) {
   const [moLich, setMoLich] = useState(false);
   const [ttLich, setTtLich] = useState<HangHien['tt']>(undefined);
   if (!tt?.lop) return <p className="m-0 text-[13px] text-slate-400">{t('Chưa xếp lớp')}</p>;
@@ -99,10 +100,9 @@ export function DongThongTin({ tt, tvv, mon, deXuatTarget, yThuc, onYThuc, lichT
     tvv && <NhanGt key="tvv" n={t('TVV')} g={tvv} />,
     yThuc && <NhanGt key="yt" n={t('Ý thức')} g={
       <button type="button" onClick={onYThuc} className="min-h-[44px] min-w-[44px] appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[color:var(--text)] hover:text-[color:var(--accent)] sm:min-h-0 sm:min-w-0"
-        aria-label={[t('Ý thức'), yThuc.bac, yThuc.choQl ? t('chờ Head') : null, t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
+        aria-label={[t('Ý thức'), yThuc.bac, yThuc.duKien ? t('Dự kiến {nhan}', { nhan: bacNgan(dich(yThuc.duKien)) }) : null, t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
         {yThuc.bac && <span className={yThuc.wl ? 'text-bad' : undefined}>{yThuc.bac}</span>}
-        {yThuc.bac && yThuc.choQl && <span className="text-dim"> · </span>}
-        {yThuc.choQl && <span className="font-medium text-dim">{t('chờ Head')}</span>}
+        {yThuc.duKien && <>{yThuc.bac && ' '}<BadgeDuKien nhan={yThuc.duKien} /></>}
       </button>} />,
   ].filter(Boolean);
   /* U02 dòng 1 (mockup `.facts`): ô nhãn trên – giá trị dưới, vạch dọc ngăn ô. */

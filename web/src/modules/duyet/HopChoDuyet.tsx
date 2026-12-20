@@ -22,11 +22,11 @@ import { TheYeuCau } from './TheYeuCau.tsx';
 import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi,
+  LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanTrangThaiYc, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
-type Hop = { the: TheYeuCauDto[]; dem: Record<KhoaChip, number>; demBiet: number; homNay: string; lopDangLoc?: { id: number; code: string } | null; khacChiNhanh?: number };
+type Hop = { the: TheYeuCauDto[]; theDaXuLy?: TheYeuCauDto | null; dem: Record<KhoaChip, number>; demBiet: number; homNay: string; lopDangLoc?: { id: number; code: string } | null; khacChiNhanh?: number };
 
 /** `?the=12` → cuộn tới thẻ, viền nhấn 2 giây. Dùng chung hộp và Yêu cầu của tôi. */
 /** PR-LUI-a2: Từ chối nhiều gửi theo lô (mỗi thẻ ~16 câu SQL) — một request ≤ 200 câu. */
@@ -107,10 +107,11 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   if (quaHan) qs.set('quaHan', '1');
   /* DUYET-QL: dòng mở ra xin chip SOS + dòng điểm + số Lịch sử (PANEL-MC, +1 câu `latestAttempts`, Lịch sử đếm trong câu đọc thẻ). */
   qs.set('boiCanh', '1');
+  const theTuLink = gon ? dau ?? null : Number(params.get('the')) || null;
+  if (theTuLink && xem === 'cho') qs.set('the', String(theTuLink));   // N305 ⑤: thẻ đã xử lý → máy chủ trả trạng thái (`theDaXuLy`)
   const url = `/yeu-cau?${qs}`;
   const { data, loading, error, reload } = useApi<Hop>(url, [url]);
   /* Mở từ chuông (`?the=12`) mà thẻ không còn trong danh sách đang xem (đã có người xử lý / tự đóng / khác chi nhánh đang lọc). */
-  const theTuLink = gon ? dau ?? null : Number(params.get('the')) || null;
   const theMo = theTuLink ? data?.the.find((x) => x.id === theTuLink) ?? null : null;
 
   /* Hàng loạt: một loại một lúc (luật ở `chonMot` / `chonHet`). */
@@ -357,7 +358,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       {/* Thẻ mở từ chuông không còn trong danh sách đang xem (đã xử lý / tự đóng / khác bộ lọc). */}
       {theTuLink && data && !theMo && (
         <div className="card flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-slate-300" role="status">
-          <span className="min-w-0 flex-1">{xem === 'cho' ? t('Yêu cầu này đã xử lý hoặc tự đóng.') : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
+          <span className="min-w-0 flex-1">{data.theDaXuLy ? [data.theDaXuLy.trangThai === 'tu_choi' ? t('Đã từ chối') : nhanTrangThaiYc(data.theDaXuLy.trangThai, data.theDaXuLy.tuDuyet).chu, data.theDaXuLy.nguoiDuyet, data.theDaXuLy.xuLyLuc ? ngayNgan(data.theDaXuLy.xuLyLuc) : null].filter(Boolean).join(' · ')
+            : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
           {xem !== 'da-xu-ly' && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setParam('the', null)}>{t('Đóng')}</button>
         </div>

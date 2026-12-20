@@ -2,10 +2,10 @@ import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
-import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
+import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { lopXemTam, type Principal } from '../permissions.ts';
+import { can, lopXemTam, type Principal } from '../permissions.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
@@ -35,8 +35,8 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
        FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ? AND l.trang_thai != 'huy' AND NOT ${LENH_BI_THAY_SQL('l')}   -- N255: bỏ quyết định đã có quyết định sau thay
      UNION ALL SELECT 'td', l.id, NULL, NULL, NULL, NULL, NULL, NULL, NULL   -- N273 c1: HV Tạm dừng giữ quyết định chờ — hạn bàn giao dừng (không tính vào hạn dải)
        FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id WHERE l.lop_nguon_id = ? AND l.trang_thai = 'cho' AND s.status = 'inactive'
-     UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, NULL, NULL, NULL
-       FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id
+     UNION ALL SELECT 'dich', l.lop_nguon_id, n.code, l.trang_thai, l.tuan_bat_dau, l.xac_nhan_luc, l.student_id, s.full_name, NULL   -- PR-85: HV sắp nhận có tên
+       FROM lenh_chuyen_lop l JOIN classes n ON n.id = l.lop_nguon_id JOIN students s ON s.id = l.student_id
       WHERE l.lop_dich_id = ? AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau >= ?)) AND ${CO_PHIEU_SQL('l')}   -- N268 ②: không phiếu → không đếm · N269 ⑫: HV đã rời lớp này không còn ở Đã nhận
      UNION ALL SELECT 'mon', b.lenh_id, b.mon, NULL, NULL, NULL, NULL, NULL, NULL
        FROM ban_giao_mon b WHERE b.lam_lai = 0 AND b.lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ?)
@@ -117,7 +117,9 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
       n: dich.length, tuLop: [...new Map(dich.map((r) => [r.a as number, { id: r.a as number, code: r.b as string }])).values()],
       tuan: min(dich.map((r) => r.d))!, daXacNhan: dich.filter((r) => !!r.e).length,
     } : null;
-  const sapNhan = nhom(rows.filter((r) => r.k === 'dich' && r.c === 'cho'));
+  const dsSap = rows.filter((r) => r.k === 'dich' && r.c === 'cho');
+  /* PR-85 (N305): "Sắp nhận" ghi tên HV (≤ 3); bấm mở hồ sơ khi người xem có quyền xem HV ở lớp đang học. */
+  const sapNhan = nhom(dsSap) && { ...nhom(dsSap)!, hv: dsSap.length <= 3 ? dsSap.map((r) => ({ id: r.f as number, ten: r.g as string, mo: can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.a as number }) })) : [] };
   const daNhan = nhom(rows.filter((r) => r.k === 'dich' && r.c === 'da_chuyen'));
   /* BAN-GIAO-2: lớp nguồn — lệnh đã chuyển ≤ 14 ngày khi dải Bàn giao đã hết (xác nhận đủ): người viết vẫn có chỗ mở / sửa phiếu. */
   /* Dải "Đã chuyển" (hết đợt chờ): đợt mới nhất (cùng hàm) — panel mở không chọn em cũng ra đúng đợt này. */

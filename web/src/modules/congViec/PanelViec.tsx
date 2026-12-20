@@ -334,7 +334,8 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       return <PanelXemViec key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
     /* N234 PR-C (mockup v40-b): Admin theo dõi Báo cáo PH — panel đợt ⇄ chi tiết lớp (cùng panel). */
     case 'bc_ph_dot':
-      return <PanelTheoDoiBc key={it.key} it={it} onDong={onDong} onTiep={onTiep} />;
+      /* PR-89: không `key` theo khoá dòng — sửa hạn đổi khoá (`bc-dot:…:{hạn}`), panel phải đứng yên (nơi mở đã đặt key cho việc khác). */
+      return <PanelTheoDoiBc it={it} onDong={onDong} onTiep={onTiep} />;
     case 'missing_data':
       /* R3-W2 (rà 24/11): mốc PA chưa có lịch — Nhập dự kiến thi = panel Chốt ngày thi của lộ trình · Xếp lịch MTn = panel Lịch MT (hàng chưa xếp có nút Xếp lịch). */
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */

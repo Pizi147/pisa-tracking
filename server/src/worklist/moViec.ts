@@ -51,6 +51,14 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
   if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;
+  /* N301: nhiều nhắc nhở của một HV = một dòng Đã hoàn thành (khoá = nội dung đầu) — chuông / link của nội dung sau mở đúng dòng đó. */
+  const bp = /^bao-ph:(\d+)$/.exec(khoa);
+  if (bp) {
+    const ngayBao = (v: string) => `(SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = ${v}.id AND l.ket_qua = 'da_bao')`;
+    const dau = db().prepare(`SELECT MIN(o.id) AS id FROM viec_bao_ph b JOIN viec_bao_ph o ON o.student_id = b.student_id AND o.nhac_nho_id IS NOT NULL AND o.trang_thai = 'xong' AND ${ngayBao('o')} = ${ngayBao('b')}
+      WHERE b.id = ? AND b.nhac_nho_id IS NOT NULL AND b.trang_thai = 'xong'`).get(Number(bp[1])) as { id: number | null };
+    if (dau.id && dau.id < Number(bp[1])) return moViecTheoKhoa(p, `bao-ph:${dau.id}`);
+  }
   /* Việc chính "SOS · {HV}" (khoá = lượt): người xem được tuyến Phối hợp → dòng tối thiểu, panel tự đọc tuyến (như `PanelSosTheoDoi`). */
   const sos = /^sos_cha:(\d+)$/.exec(khoa);
   if (sos) {

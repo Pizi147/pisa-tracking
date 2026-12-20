@@ -57,7 +57,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
   });
 
   check('Hộp Trả lại cả lần ghi người nhận THEO LUẬT (nguoiNhanTraLai), không phải người lưu', () => {
-    assert(/nhanTraLai: nhanTl \?/.test(doc('server/src/yThuc/baoPhTvv.ts')) && /nguoiNhanTraLai\(\{ student_id: v\.student_id, violation_id: null \}\)/.test(doc('server/src/yThuc/baoPhTvv.ts')), 'máy chủ: nhanTraLai từ nguoiNhanTraLai');
+    assert(/nhanTraLai: nhanTl \?/.test(doc('server/src/yThuc/baoPhTvv.ts')) && /nguoiNhanTraLai\(\{ student_id: v\.student_id, violation_id: v\.nhac_nho_id \?\? null \}\)/.test(doc('server/src/yThuc/baoPhTvv.ts')), 'máy chủ: nhanTraLai từ nguoiNhanTraLai');
     const w = doc('web/src/modules/congViec/PanelBaoPhTvv.tsx');
     assert(/v\.nhanTraLai && t\('về \{ten\}'/.test(w) && !/t\('về GVCN \{ten\}', \{ ten: v\.boiCanh\.nguoiLuu/.test(w), 'hộp Trả lại dùng nhanTraLai');
   });
@@ -74,7 +74,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
     const i = r.indexOf("api.post('/y-thuc/tra-lai/:id/hoan-tac'");
     const than = r.slice(i, r.indexOf('}));', i));
     assert(/suaLanCuaTraLai\(/.test(than) && /xuLySvc\.hoanTacSuaLan\(/.test(than), 'route hoàn tác trả lại chưa rẽ sang hoanTacSuaLan');
-    assert(/ket_qua === 'da_sua' && r\.measure_id && !timGhiDao\(db\(\), LOAI_DAO_GV/.test(doc('server/src/yThuc/traLai.ts')), 'suaLanCuaTraLai: chỉ khi yêu cầu không có bản đảo tra_lai.gv');
+    assert(/\(r\.ket_qua === 'da_sua' \|\| r\.ket_qua === 'khong_sua'\) && r\.measure_id && !timGhiDao\(db\(\), LOAI_DAO_GV/.test(doc('server/src/yThuc/traLai.ts')), 'suaLanCuaTraLai: chỉ khi yêu cầu không có bản đảo tra_lai.gv');
   });
 
   if (!conn) return;

@@ -146,7 +146,7 @@ export async function runPrRa49Tests(t: any) {
 
   check('R49-9/10 · ChuNhe không nằm trong <p>; OChu sr-only đọc dd/mm/yy hh:mm', () => {
     for (const f of ['web/src/modules/congViec/KhoiEmBaoPh.tsx', 'web/src/modules/congViec/PanelMeeting.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/yThuc/KhoiViecChinh.tsx',
-      'web/src/modules/yThuc/XemXuLyPanel.tsx', 'web/src/modules/yThuc/XuLyDaXong.tsx']) {
+      'web/src/modules/yThuc/XuLyDaXong.tsx']) {
       assert(!doc(f).split('\n').some((l) => /<p[ >]/.test(l) && l.includes('<ChuNhe')), `${f}: ChuNhe trong <p>`);
     }
     assert(doc('web/src/modules/congViec/KhoiGiaoViec.tsx').includes('<span className="sr-only">{lucVn(luc)}</span>'), 'sr-only còn ISO thô');

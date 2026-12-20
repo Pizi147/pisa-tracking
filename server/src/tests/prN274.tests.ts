@@ -62,7 +62,7 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(/const elTt = !!data && tab !== 'duyet' && tab !== 'theo-doi' && \(/.test(s), 'Trạng thái hiện mọi tab danh sách việc (không phụ thuộc có việc xong)');
     assert(!/coDaXong/.test(s), 'bỏ điều kiện coDaXong (Trạng thái biến mất khi chưa có việc xong)');
-    assert(/const elLuuTru = elTt && <Link to=\{duongLuuTru\}/.test(s) && /\{elTt\}\{elLuuTru\}/.test(s.replace(/\s+/g, '')), '"Lưu trữ ›" là link đứng ngay sau Trạng thái');
+    assert(/const elLuuTru = elTt && <Link to=\{duongLuuTru\}/.test(s) && /\{elTt\}(\{elXem\})?\{elLuuTru\}/.test(s.replace(/\s+/g, '')), '"Lưu trữ ›" là link đứng ngay sau Trạng thái (PR-85 mockup v45: cặp Xem chen giữa)');
     assert(s.includes("t('Của TVV')") && s.includes("t('Của BPXL')"), 'Lead TVV "Của TVV", Lead BPXL "Của BPXL"');
     assert(/ownerVai\??\.includes\('consultant'\)/.test(s), 'Lead TVV "Của TVV" lọc theo vai người phụ trách');
     assert(/qsDx[\s\S]{0,400}nguoi/.test(s), 'Đã hoàn thành gửi bộ lọc người cho máy chủ');

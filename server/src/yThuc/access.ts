@@ -4,7 +4,7 @@ import { PERMISSIONS, addDaysIso } from '../../../shared/domain/index.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import { demoToday } from '../demoConfig.ts';
-import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, duyetYThuc, laTvvCuaEm, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { CN_EM, CON_LAM, HOAT_DONG_O, conHieuLuc, conLam } from '../worklist/hieuLuc.ts';
 
@@ -151,11 +151,12 @@ export function coordinationOwner(actionId: number) {
 
 /** Kho tệp: quyền của biện pháp làm chủ. Xem = quyền xem học viên; thêm/gỡ = quyền xử lý Ý thức (B10: vẫn bổ sung được khi đã thực hiện). */
 export function measureOwner(measureId: number) {
-  const m = db().prepare('SELECT id, student_id, status, created_by, phu_trach_id, confirmed_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
+  const m = db().prepare(`SELECT m.id, m.student_id, m.status, m.created_by, m.phu_trach_id, m.confirmed_by, m.cycle_id, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   return {
     requireView: (p: Principal) => { if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id); },
     requireEdit: (p: Principal) => {
+      chanLanLoTrinhCu(m);
       if (lamXuLyDuocGiao(p, m)) return;   // BAOPH-0 (rà #2233 P1-6): người được giao đính kèm bằng chứng của lần xử lý mình lập / được giao
       requireViewStudent(p, m.student_id);
       requireManageDiscipline(p, m.student_id, 'Bạn không có quyền đính kèm hoặc gỡ bằng chứng của lần xử lý này.');
@@ -179,17 +180,49 @@ export function giuThucHienLucHan(p: Principal, m: { id?: number; student_id: nu
   const em = trangThaiYThuc([m.student_id], homNay).get(m.student_id);   // N219 A3: + em rời lớp gốc trước hạn (`nguoiGiuYThuc`)
   return !!em && giuQuanYThuc(p, m.student_id, nguoiGiuYThuc(new Map([[m.student_id, em]]), homNay).get(`d:${m.id}`));
 }
-export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null }): boolean {
+export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null;
+  /** Đọc sẵn theo lô (`khoiPhucDuoc`): người đang giữ việc Xử lý vi phạm của em · người giữ đợt (`nguoiGiuLanXuLy`). */ giuXl?: number | null; giuDot?: number | null }): boolean {
   if (canManageDiscipline(p, m.student_id)) return false;
   /* Rà #2233 vòng 2 P1-B: không mở theo "người lập" mãi mãi (GVCN cũ rời lớp không còn đụng bằng chứng — SUA-NO-RA). Chỉ:
      · "Đã thực hiện" được giao (`phu_trach_id`): lúc chờ thực hiện, hoặc lần chính mình đã ghi thực hiện;
      · lần xử lý mình lập: còn NHÁP, hoặc mình đang là người được giao Xử lý vi phạm của em ở đợt này (`viec_xu_ly` mo / xong — xong = vừa lưu, Hoàn tác / xem lại). */
   const giaoDth = m.phu_trach_id === p.userId && (m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId));
   const lap = m.created_by === p.userId;
-  const dangGiu = lap && !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId);
+  const dangGiu = lap && m.giuXl !== undefined ? m.giuXl === p.userId : lap && !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId);
   return ((giaoDth || dangGiu) && conLam(p.userId)) || (lap && m.status === 'nhap' && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
     /* PR-48 ①: lần đã đóng (xong / thu hồi…) ở lại người giữ đợt. N273 c14: lần CHỜ "Đã thực hiện" đi theo `nguoiGiuYThuc` (`giuThucHienLucHan`) — em chuyển lớp → GVCN mới, không mở thêm cho GVCN cũ. */
-    || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));
+    || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, m.giuDot !== undefined ? m.giuDot : nguoiGiuLanXuLy(m.id, m.student_id)));
+}
+
+/** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi; N300: cờ `coTheKhoiPhuc` từng dòng Lịch sử). */
+export function quyenSuaXuLyGoc(p: Principal, m: Parameters<typeof lamXuLyDuocGiao>[1]): boolean {
+  return duyetYThuc(p, { studentId: m.student_id }) || canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m);   // rà vòng 2 P2 (2): người được giao đợt này
+}
+
+/**
+ * N304 (PTA 21/12): lần xử lý của lộ trình cũ (không thuộc chuỗi đang học của HV) — chỉ xem với mọi vai. Một điều kiện cho panel (`xemXuLy` → `chiXem`) và mọi cửa
+ * ghi: `loadXuLy` (mọi lệnh ghi của xuLy.ts), `measureOwner` (tệp / liên kết), `suaMoTaLan`, `traLai`. Trạng thái em nhớ theo request.
+ */
+export const LO_TRINH_CU = 'Lần này thuộc lộ trình cũ, chỉ xem';
+/** Cột `lt_khac` của câu nạp lần (bí danh `m`): HV có lộ trình khác có thể là lộ trình đang học (seq sau hoặc đang chạy) — 0 thì lần không thể ở lộ trình cũ, khỏi tính chuỗi. */
+export const LT_KHAC_SQL = `EXISTS (SELECT 1 FROM learning_cycles c JOIN learning_cycles o ON o.student_id = c.student_id AND o.id <> c.id
+  WHERE c.id = m.cycle_id AND (o.seq > c.seq OR o.status = 'active')) AS lt_khac`;
+export function laLanLoTrinhCu(m: { student_id: number; cycle_id?: number | null; lt_khac?: number }): boolean {
+  if (m.cycle_id == null || m.lt_khac === 0) return false;
+  const chuoi = trangThaiYThuc([m.student_id], demoToday()).get(m.student_id)?.chuoi ?? [];
+  return chuoi.length > 0 && !chuoi.includes(m.cycle_id);
+}
+export function chanLanLoTrinhCu(m: { student_id: number; cycle_id?: number | null; lt_khac?: number }): void {
+  if (laLanLoTrinhCu(m)) throw forbidden(LO_TRINH_CU);
+}
+
+/** N300: các lần ĐÃ THU HỒI (`ds`) mà người xem khôi phục được — như `quyenSuaXuLyGoc` từng lần, nhưng số câu không tăng theo số lần (danh sách Lịch sử). */
+export function khoiPhucDuoc(p: Principal, ds: readonly { id: number; student_id: number; created_by: number | null; giuXl: number | null; lop: number | null; han: string | null }[]): Set<number> {
+  if (!ds.length) return new Set();
+  napTruocPhamVi(ds.map((m) => m.student_id));
+  const quan = (sid: number) => duyetYThuc(p, { studentId: sid }) || canManageDiscipline(p, sid);
+  const giu = nguoiGiuCacDot(ds.filter((m) => !quan(m.student_id)).map((m) => ({ k: m.id, sid: m.student_id, lop: m.lop, han: m.han })));
+  return new Set(ds.filter((m) => quan(m.student_id) || lamXuLyDuocGiao(p, { id: m.id, student_id: m.student_id, status: 'thu_hoi', created_by: m.created_by, giuXl: m.giuXl, giuDot: giu.get(m.id) ?? null })).map((m) => m.id));
 }
 
 /**
@@ -204,9 +237,14 @@ export function nguoiGiuLanXuLy(measureId: number, sid: number): number | undefi
 }
 /** PR-48: người giữ một đợt Ý thức đã đóng (lớp gốc, hạn) — xem `nguoiGiuLanXuLy`. Dùng chung với Phụ trách của việc Xử lý vi phạm đã xong (`docViec`). */
 export function nguoiGiuDot(sid: number, lop: number | null, han: string | null): number | undefined {
-  if (lop == null || lop === activeClassOf(sid)) return undefined;
-  const g = roiLop([[sid, lop]]).get(`${sid}:${lop}`);
-  return g ? nguoiGiuGoc([{ k: 0, sid, han, roi: g.roi, cnGoc: g.cn }], demoToday()).get(0) : undefined;
+  return nguoiGiuCacDot([{ k: 0, sid, lop, han }]).get(0);
+}
+/** `nguoiGiuDot` cho cả lô — khoá `k`. */
+function nguoiGiuCacDot(ds: readonly { k: number; sid: number; lop: number | null; han: string | null }[]): Map<number, number> {
+  const roi = ds.filter((d): d is typeof d & { lop: number } => d.lop != null && d.lop !== activeClassOf(d.sid));
+  if (!roi.length) return new Map();
+  const g = roiLop(roi.map((d) => [d.sid, d.lop]));
+  return nguoiGiuGoc(roi.flatMap((d) => { const r = g.get(`${d.sid}:${d.lop}`); return r ? [{ k: d.k, sid: d.sid, han: d.han, roi: r.roi, cnGoc: r.cn }] : []; }), demoToday());
 }
 
 /** GVCN đang hiệu lực của lớp em đang học (không có → null). */

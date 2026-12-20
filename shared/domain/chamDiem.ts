@@ -8,7 +8,7 @@
 import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
 import { t } from '../i18n/index.ts';
-import { fmtBand } from './display.ts';
+import { fmtBand, ngayNgan } from './display.ts';
 import { bandTieuChi } from './tongKetLoTrinh.ts';
 
 /** Lịch Test lọc lớp nào (PR-UX1 Q4): lớp người xem có phân công, hay cả phạm vi được xem. */
@@ -114,9 +114,8 @@ export function demNguocSuaDau(cuoiTuan: string | null, homNay: string): string 
   const het = cuoiTuan.slice(0, 10);
   const nay = homNay.slice(0, 10);
   if (nay > het) return null;
-  if (nay === het) return t('Còn hôm nay để sửa');
-  const soNgay = Math.round((Date.parse(`${het}T00:00:00Z`) - Date.parse(`${nay}T00:00:00Z`)) / 86400000);
-  return t('Còn {soNgay} ngày để sửa', { soNgay });
+  /* N292 ② / Q2 (PTA 20/12): hạn = ngày, không "Còn n ngày". */
+  return t('Sửa được tới {ngay}', { ngay: ngayNgan(het) });
 }
 
 /** Thứ Hai của tuần kế tiếp — dùng khi lớp thường ghi "-" và môn đó tự dời (C08). */

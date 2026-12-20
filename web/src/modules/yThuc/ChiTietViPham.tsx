@@ -30,8 +30,10 @@ export type ViolationDetail = {
  * CHI TIẾT MỘT VI PHẠM — vẽ ngay dưới dòng khi mở tại chỗ (YT-1, YT-13).
  * Bốn khối: Bằng chứng · Lần xử lý (nút mở đúng lần xử lý) · Đã sửa {n} lần · Xem · Sửa/Xoá tại dòng. Quyền Sửa/Xoá = `d.canEdit` (máy chủ).
  */
-export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
+export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy }: {
   violationId: number;
+  /** N304: vi phạm của lộ trình cũ — chỉ đọc. */
+  chiXem?: boolean;
   onSua: (v: ViolationDetail) => void;
   onDaXoa: () => void;
   onMoXuLy: (id: number) => void;
@@ -55,8 +57,8 @@ export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
   if (!d) return <Skeleton rows={3} />;
 
   const soLanSua = demLanSua(d.history);
-  const suaDuoc = d.canEdit;
-  const xoaDuoc = d.canEdit;
+  const suaDuoc = d.canEdit && !chiXem;
+  const xoaDuoc = suaDuoc;
 
   const xoa = async () => {
     setBusy(true); setErrXoa(null);
@@ -77,7 +79,7 @@ export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
         <div className="break-words">{d.moTa.trim() ? <ChuNhe chu={dg.chu(1)} /> : <span className="text-slate-500">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={dg} /></div>
       </div>
       {/* U10.8: nhãn cùng dòng với "+ Tệp · + Liên kết" (mockup `.bc`). */}
-      <BangChung ownerType="violation" ownerId={d.id} canEdit={d.canEdit} onChanged={reload} />
+      <BangChung ownerType="violation" ownerId={d.id} canEdit={suaDuoc} onChanged={reload} />
 
       <div>
         <p className="text-xs text-slate-500 m-0 mb-1">{t('Lần xử lý')}</p>
@@ -128,7 +130,7 @@ export function ChiTietViPham({ violationId, onSua, onDaXoa, onMoXuLy }: {
         {suaDuoc && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => onSua(d)}>{t('Sửa')}</button>}
         {/* B1-10: xoá thẳng + toast Hoàn tác (không hỏi lại). */}
         {xoaDuoc && <button type="button" className="btn btn-sm max-sm:min-h-[44px] btn-ghost text-rose-200" disabled={busy} onClick={xoa}>{t('Xoá')}</button>}
-        {d.traLai?.coThe && !traLai && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => setTraLai(true)}>{t('Trả lại')}</button>}
+        {d.traLai?.coThe && !traLai && !chiXem && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => setTraLai(true)}>{t('Trả lại')}</button>}
       </div>
       {errXoa && <p className="text-xs text-rose-300 m-0">{errXoa}</p>}
     </div>

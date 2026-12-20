@@ -37,6 +37,7 @@ import { DauViecCongViec, KhungTaiCho, NUT_DONG, NhanTruongDam, QuayLaiPanel, bo
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { PanelViec } from './PanelViecLuoi.tsx';
 import { lazyHop } from '../../ui/lazyHop.tsx';
+import { BaoDoiKhoa } from './PanelTheoDoiBc.tsx';
 import { BaoDaGiao, BaoDoiViec, lamMoiGiaoViec, type DoiViec } from './KhoiGiaoViec.tsx';
 import type { DongTd } from './TabTheoDoi.tsx';
 /* GV-2: tab "Đang theo dõi" — mảnh riêng, tải khi mở tab (cùng lúc gọi `/my-work/theo-doi`). */
@@ -551,6 +552,16 @@ export function HoTroHocVienTab() {
     }, (e: any) => { if (!huy) khongMo(viec, e); });
     return () => { huy = true; };
   }, [traChiTiet, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* PR-89: panel theo dõi Báo cáo PH vừa sửa hạn cả dòng → khoá dòng đổi: địa chỉ + dòng được chọn theo khoá mới, panel KHÔNG dựng lại (`khoaGoc` giữ key lúc mở). */
+  const khoaGoc = useRef(new Map<string, string>());
+  const doiKhoa = (tu: string, den: string, due: string) => {
+    const w = ngoai.current.get(tu) ?? chon;
+    if (viecNay.current !== tu || !w) return;
+    if (den !== tu) khoaGoc.current.set(den, khoaGoc.current.get(tu) ?? tu);
+    ngoai.current.set(den, { ...w, key: den, due }); setNgoaiLan((n) => n + 1);
+    setParams((cu) => { const x = new URLSearchParams(cu); x.set('viec', den); return x; }, { replace: true, state: soMucPanel(stLs) ? { panelSau: soMucPanel(stLs) } : undefined });
+    reload();   // T8 hoãn tải lại khi panel mở — ở đây dòng phải đổi hạn / gộp dòng ngay
+  };
   /* MỘT request mỗi lần mở khoá: `traXong` chập chờn khi danh sách / Đã hoàn thành tải lại (đổi nhóm) không gọi lại; kết quả chỉ dùng khi `viec` vẫn là khoá đó. */
   const daTra = useRef<string | null>(null);
   const viecNay = useRef(viec);
@@ -589,6 +600,7 @@ export function HoTroHocVienTab() {
   const cuon = useRef(0);
   const mo = (it: WorkItem, lc?: number, ln?: number | null) => {
     if (!lamTaiCho(it)) { navigate(duongDoiTrang(it)); return; }
+    khoaGoc.current.clear();
     if (it.key.startsWith('pdc-lop:') || data?.paDangChay?.some((x) => `action:${x.paId}` === it.key && !phang(dsGoc).some((y) => y.key === it.key))) pdcMo.current.set(it.key, it);
     const next = new URLSearchParams(params);
     next.set('viec', it.key);
@@ -1086,9 +1098,6 @@ export function HoTroHocVienTab() {
       )}
     </span>
   );
-  /* N274 (PR-59): "Lưu trữ ›" luôn cạnh Trạng thái, sát mép phải hàng lọc (N278 Q6) — việc xong cũ hơn 30 ngày, mang nhóm / chữ tìm / người đang xem (`duongLuuTru`). */
-  const elLuuTru = elTt && <Link to={duongLuuTru} className="ml-auto inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Lưu trữ ›')}</Link>;
-  const hangDk = gonLoc ? <>{elTim}{hopLoc}{elLuuTru}</> : <>{elPhamVi}{elChonGv}{elTim}{elLop}{elKhan}{elCn}{elTt}{elLuuTru}</>;
   /* Số trên ô nhóm = số việc (dòng, cùng đơn vị đầu trang) trong phạm vi đang nhìn — chip Khẩn cấp bật thì theo chip; đỏ khi có quá hạn. */
   const soO = (k: string, b: BadgeTab | null): { so: number | null; do: boolean; mo?: boolean } => {
     if (k === 'theo-doi') return { so: null, do: false };
@@ -1111,6 +1120,11 @@ export function HoTroHocVienTab() {
     boViecLac(next, (x) => trongTabK(x, k));
     setParams(next, { replace: true });
   });
+  /* N274 (PR-59): "Lưu trữ ›" luôn cạnh Trạng thái, sát mép phải hàng lọc (N278 Q6) — việc xong cũ hơn 30 ngày, mang nhóm / chữ tìm / người đang xem (`duongLuuTru`). */
+  const elLuuTru = elTt && <Link to={duongLuuTru} className={`${nhomXem.length ? '' : 'ml-auto '}inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]`}>{t('Lưu trữ ›')}</Link>;
+  /* N307 (mockup v45): Đang theo dõi · Chờ duyệt cùng hàng ô tìm — sát trái "Lưu trữ ›" (trước: trong bảng nhóm / dòng đếm việc). */
+  const elXem = nhomXem.length > 0 && <CapXem panelId="cv-tab-than" value={khanXuyen ? '' : tab ?? ''} onChange={doiNhom} xem={nhomXem} />;
+  const hangDk = gonLoc ? <>{elTim}{hopLoc}{elXem}{elLuuTru}</> : <>{elPhamVi}{elChonGv}{elTim}{elLop}{elKhan}{elCn}{elTt}{elXem}{elLuuTru}</>;
   /* v35 a4 (rà A): đang tìm, nhóm đang xem không còn việc đang làm khớp — các ô nhóm khác còn việc khớp (số ô, đã có). */
   const nhomKhop = dangTim ? tabs.filter((x) => x.key !== tab && x.key !== 'theo-doi' && x.key !== 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, so: soO(x.key, x.badge).so ?? 0 })).filter((x) => x.so > 0) : [];
   /* v35 (mockup a4): tìm ở Chưa hoàn thành mà có việc đã hoàn thành khớp (máy chủ đếm, 30 ngày) → "+ n việc đã hoàn thành khớp · Xem" sang Tất cả. */
@@ -1153,8 +1167,6 @@ export function HoTroHocVienTab() {
             </span>
           ))}
           <span className="cv-dau-tao ml-auto flex flex-wrap items-center gap-2">{nutTao}</span>
-          {/* N181 (mockup v36): khung < 560 px — Đang theo dõi · Chờ duyệt lên dòng đếm việc (bản trong bảng nhóm ẩn), hai hàng nhóm không thành ba. */}
-          {data && !data.scopeEmpty && <span className={`contents ${xemLopHep ? 'max-lg:hidden' : ''}`}><CapXem dau panelId="cv-tab-than" value={khanXuyen ? '' : tab ?? ''} onChange={doiNhom} xem={nhomXem} /></span>}
         </header>
         {/* GD-1 (mockup v21 K8a/b): < 1024 px — công tắc hai đoạn "Việc · Lớp của tôi" thay khung phải. */}
         {(laGv || laTvv) && data && !data.scopeEmpty && (
@@ -1171,10 +1183,9 @@ export function HoTroHocVienTab() {
         {/* CV-1 (N101, N114, mockup v30 `.o-nhom`): BẢNG NHÓM — năm nhóm + Đang theo dõi + Chờ duyệt, không trượt ngang. */}
         {data && !data.scopeEmpty && tabs.length > 0 && <div className={xemLopHep ? 'max-lg:hidden' : undefined}>
           <BangNhom panelId="cv-tab-than" value={khanXuyen ? '' : tab ?? ''} onChange={doiNhom}
-            nhom={tabs.filter((x) => x.key !== 'theo-doi' && x.key !== 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))}
-            xem={nhomXem} />
+            nhom={tabs.filter((x) => x.key !== 'theo-doi' && x.key !== 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))} />
         </div>}
-        {(coPhamVi || coChipKhan || coTim || !!elTt || dsCn.length > 1 || (!laGvThuong && branchCount > 1)) && (
+        {(coPhamVi || coChipKhan || coTim || !!elTt || !!elXem || dsCn.length > 1 || (!laGvThuong && branchCount > 1)) && (
           <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden flex-nowrap ${gonLoc ? '' : '[&>*:not(.cv-tim)]:shrink-0'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi" ref={datHang}>{hangDk}</div>
         )}
         {chipLoc.length > 0 && (
@@ -1291,9 +1302,9 @@ export function HoTroHocVienTab() {
                   {/* Panel vẫn gắn khi thẻ "Hết việc" hiện: "Xem lại việc vừa lưu" mở lại đúng panel đã lưu (sửa / hoàn tác của chính panel). */}
                   <div hidden={!!het}>
                     <ViecVuaLuu.Provider value={viecVuaLuu}><BaoHoanTac.Provider value={(f) => ghiHoanTac(chon.key, f)}><BaoDaGiao.Provider value={() => giaoDi.current.set(chon.key, chon)}><BaoDoiViec.Provider value={baoDoiViec}>
-                    <PanelViec key={`${chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
+                    <BaoDoiKhoa.Provider value={doiKhoa}><PanelViec key={`${khoaGoc.current.get(chon.key) ?? chon.key}:${lan}`} xemUrl it={chon} lopCham={lopCham} onLopCham={(id) => setParam('lc', String(id))} onDong={dong} onDaLam={() => daLam(chon)} onTaiLai={reload}
                       onTiep={keTiep ? () => mo(keTiep) : hienTai && !theoDoiChon ? () => setHet({ nhom: hienTai.nhom, ke: keNhomKhac }) : null}
-                      onMo={(x) => boChuRoi(() => mo(x))} />
+                      onMo={(x) => boChuRoi(() => mo(x))} /></BaoDoiKhoa.Provider>
                     </BaoDoiViec.Provider></BaoDaGiao.Provider></BaoHoanTac.Provider></ViecVuaLuu.Provider>
                   </div>
                 </DauViecCongViec.Provider></KhanDongCtx.Provider>

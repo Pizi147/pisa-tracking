@@ -27,7 +27,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   const tu: any = await import('../yThuc/tuyen.ts');
   const att: any = await import('../platform/attachments.ts');
   const { myWork } = await import('../worklist/mywork.ts');
-  const { xoaNho, soCauSql, soDongSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts') as any;
+  const { xoaNho, soCauSql, soDongSql, chayTrongRequest, voiXacNhan } = await import('../platform/nguCanhRequest.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
   const { TRAN_TUYEN, TRAN_L61 } = await import('./tocDoDuong.ts');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -145,15 +145,15 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   }));
 
   /* Tuyến quá hạn (spec 02/12 4.2): trả lại là VIỆC CON của Trao đổi với PH — đứng sau bước đó, `cha` = 'bao_ph'. */
-  await checkAsync('TUYEN0-4 · TRẢ LẠI: TVV trả lần xử lý → Trao đổi với PH ⏸ Chờ GV sửa + việc con "Lần xử lý bị trả lại" (GVCN, đang); gửi lại → Trao đổi với PH chạy tiếp', () => thu(() => {
+  await checkAsync('TUYEN0-4 · TRẢ LẠI: TVV trả lần xử lý → Trao đổi với PH ⏸ Chờ GVCN sửa (N292) + việc con "Lần xử lý bị trả lại" (GVCN, đang); gửi lại → Trao đổi với PH chạy tiếp', () => thu(() => {
     const sid = moiEm();
     const { mid, bpId } = xuLy(sid);
     const r = tl.traLai(tvv, { measureId: mid, lyDo: 'Ghi rõ HV nói chuyện vào lúc nào trong giờ' });
     const a = tuyen(tvv, 'vi_pham', mid);
     assert(ten(a) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:tam_dung → GVCN sửa lần xử lý:dang', `trả lại: ${ten(a)}`);
-    assert(a.buoc[3].nguoi === gvcn.fullName && a.buoc[3].cha === 'bao_ph' && a.buoc[2].chiTiet === 'Chờ GV sửa' && a.buoc[2].han === null, `bước trả lại / tạm dừng: ${JSON.stringify(a.buoc.slice(2))}`);
+    assert(a.buoc[3].nguoi === gvcn.fullName && a.buoc[3].cha === 'bao_ph' && a.buoc[2].chiTiet === 'Chờ GVCN sửa' && a.buoc[2].han === null, `bước trả lại / tạm dừng: ${JSON.stringify(a.buoc.slice(2))}`);
     assert(tu.tuyenCuaViec(tvv, 'tra_lai', r.id)?.khoa === String(mid) && tu.tuyenCuaViec(tvv, 'bao_ph', bpId)?.khoa === String(mid), 'việc trả lại / Trao đổi với PH → cùng tuyến lần xử lý');
-    tl.guiLaiTraLai(gvcn, r.id, {});
+    voiXacNhan(() => tl.guiLaiTraLai(gvcn, r.id, {}));
     const b = tuyen(gvcn, 'vi_pham', mid);
     assert(ten(b) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:dang → GVCN sửa lần xử lý:xong', `gửi lại: ${ten(b)}`);
     assert(theoDoi(gvcn).find((d) => d.khoa === String(mid))?.nhan === `Đang ở TVV trao đổi với PH · ${tvv.fullName}`, 'GVCN gửi lại → theo dõi tuyến');
@@ -209,7 +209,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     const r2 = tl.traLai(tvv, { measureId: nhap.id, lyDo: 'Ghi rõ biên bản đã ký chưa' });
     assert(viec(gvcn, 'yt_tra_lai').length === 1 && ma(() => tl.xemTraLai(gvcn, r2.id)) === 200, 'GVCN: Lần xử lý bị trả lại — có việc, mở được');
     assert(cung(vp(gvcn, 'tra_lai', r2.id), vids), 'L61: lần xử lý bị trả lại mang vi phạm của lần đó');
-    tl.guiLaiTraLai(gvcn, r2.id, {});
+    voiXacNhan(() => tl.guiLaiTraLai(gvcn, r2.id, {}));
     assert(viec(gvcn, 'yt_tra_lai').length === 0 && viec(tvv, 'bao_ph_yt').length === 1, 'GVCN gửi lại → TVV còn Trao đổi với PH');
     /* ⑥ GVCN thu hồi (N125) → áp ngay: không thẻ chờ Head, TVV hết Trao đổi với PH (chưa báo PH). */
     xu.thuHoiXuLy(gvcn, nhap.id, { lyDo: 'Ghi nhầm HV, thu hồi lần xử lý' });

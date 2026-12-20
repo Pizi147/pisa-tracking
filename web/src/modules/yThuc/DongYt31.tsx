@@ -108,6 +108,15 @@ export const BacNguoi = ({ bac, children }: { bac?: string | null; children: Rea
   <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{bac && <ChipBacNho nhan={bac} />}{children}</span>
 );
 
+/** N298: kết quả Meeting CX / GĐCN của lần, ngay dưới bậc ở dòng Lịch sử. */
+export const KetQuaHopDong = ({ kq }: { kq: { ngay: string | null; noiDung: string; nguoi: string | null } }) => (
+  <span className="basis-full text-[13px] text-dim" title={kq.nguoi ?? undefined}>{[t('Đã họp'), kq.ngay ? ngayNgan(kq.ngay) : null].filter(Boolean).join(' ')}{kq.noiDung && `: ${kq.noiDung}`}</span>
+);
+/** N298: "Khôi phục" ngay ở dòng lần đã thu hồi. */
+export const NutKhoiPhucLan = ({ nhan, busy, onClick }: { nhan: string; busy: boolean; onClick: () => void }) => (
+  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[26px]" disabled={busy} aria-label={t('Khôi phục lần xử lý {nhan}', { nhan })} onClick={onClick}>{t('Khôi phục')}</button>
+);
+
 /**
  * Ô BƯỚC ĐANG LÀM: chuỗi chấm · tên bước ngắn (nút gạch chân → panel việc khi người xem mở được: `MoViecBuoc` / `moRieng`) · người ("Bạn" đậm); nhiều bước cùng lúc: "+n bước" cạnh chuỗi chấm, tên bước đầu xuống dòng (v44) — `mot`: một hàng (dòng SOS).
  * Tuyến đã xong: "Xong {ngày}". Không mở được → tên là chữ thường (bấm dòng vẫn bung Tuyến).

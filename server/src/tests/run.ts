@@ -10096,6 +10096,10 @@ const { runPrN295Tests } = bocTep('prN295', await import('./prN295.tests.ts'));
 await runPrN295Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);   // PR-88
 const { runPrN279Tests } = bocTep('prN279', await import('./prN279.tests.ts'));
 await runPrN279Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);   // PR-76 · N279 ②–⑦
+const { runPrN298Tests } = bocTep('prN298', await import('./prN298.tests.ts'));
+await runPrN298Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);   // PR-87
+const { runNhacNhoTests } = bocTep('nhacNho', await import('./nhacNho.tests.ts'));
+await runNhacNhoTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);   // PR-90
 // ==================================================================== #4 bản rà 11/11: + Case gọn (mức mặc định, tên tự sinh, một ngưỡng chữ)
 const { runPrCaseGonTests } = bocTep('prCaseGon', await import('./prCaseGon.tests.ts'));
 await runPrCaseGonTests({ check, assert, conn, P, classId } as any);
@@ -10426,6 +10430,12 @@ const { runPrN234Tests } = bocTep('prN234', await import('./prN234.tests.ts'));
 await runPrN234Tests({ check, assert, conn, P, TODAY, classId } as any);
 const { runPrN281Tests } = bocTep('prN281', await import('./prN281.tests.ts'));
 await runPrN281Tests({ check, assert, conn, P, TODAY, classId } as any);
+/* PR-89 (N298 ⑧, chủ SP 20/12): sửa hạn Báo cáo PH cho mọi lớp trong dòng theo dõi. */
+const { runPrN298HanTests } = bocTep('prN298Han', await import('./prN298Han.tests.ts'));
+await runPrN298HanTests({ check, assert, conn, P, TODAY, classId } as any);
+/* PR-85 (N292 · N298 ⑦ · N307 · N308 · N295 ⑭): nhãn trạng thái, dòng việc một kiểu, hạn chỉ bằng màu. */
+const { runPrNhanTrangThaiTests } = bocTep('prNhanTrangThai', await import('./prNhanTrangThai.tests.ts'));
+await runPrNhanTrangThaiTests({ check, assert, conn } as any);
 /* PR-27 (rà toàn web 16/12, A1 + A8): lọc liên hệ PH ở máy chủ · ma trận quyền tự động (mọi đường có tham số × vai MB × đối tượng HD). */
 const { runPrRa27QuyenTests } = bocTep('prRa27Quyen', await import('./prRa27Quyen.tests.ts'));
 await runPrRa27QuyenTests({ check, checkAsync, assert, conn, P } as any);
@@ -10499,6 +10509,9 @@ await runPrCTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* PR-F (N289, N295): Lưu và xử lý · ghi nhận + nhắc nhở vào lần xử lý · bỏ ô Ngày / Người · link cũ `yt-xong`. */
 const { runPrFTests } = bocTep('prF', await import('./prF.tests.ts'));
 await runPrFTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-E (N298 ⑤, N300, N303): thêm / bớt vào lần chưa hoàn tất + Hoàn tác · Khôi phục ở dòng Lịch sử · kết quả họp · Xếp lịch họp không tên bậc. */
+const { runPrETests } = bocTep('prE', await import('./prE.tests.ts'));
+await runPrETests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

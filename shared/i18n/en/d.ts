@@ -443,7 +443,7 @@ const EN_D_WEB = {
   ' (cấp bậc xác nhận từ trước)': ' (level confirmed before)',
   '· lần này': '· this time',
 
-  /* Xác nhận xử lý / Đề xuất QL duyệt (XacNhanXuLyPanel), Xem lần xử lý (XemXuLyPanel) */
+  /* Xác nhận xử lý / Đề xuất QL duyệt (XacNhanXuLyPanel), một lần xử lý (XuLyDaXong) */
   'Loại': 'Type',
   'Bậc vừa đổi — đã mở lại với bậc mới.': 'The level just changed — reopened with the new level.',
   'Đã gửi Head duyệt {nhan} cho {ten}. Head trả lời trong {n} ngày.': 'Sent {nhan} for {ten} to the Head. Reply within {n} days.',

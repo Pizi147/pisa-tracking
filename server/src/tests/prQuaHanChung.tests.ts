@@ -168,12 +168,12 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(!ghi2.length, 'chạy lại không đổi');
   }));
 
-  await checkAsync('QHC-7 · N203 (chủ SP 10/12, thay N81): Trao đổi với PH quá hạn > 30 ngày thôi hiện ở Công việc (hàm đêm đóng); 30 ngày vẫn hiện', () => thu(() => {
+  await checkAsync('QHC-7 · N295 ③ (thay N203): Trao đổi với PH quá hạn bao lâu vẫn hiện ở Công việc, không tự đóng', () => thu(() => {
     const sid = moiEm(); const { bp } = xuLy(sid);
     conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -40), bp);
     xoaNho();
     const it = ((myWork(tvv, {}) as any).items as any[]).find((x) => x.key === `bao-ph:${bp}`);
-    assert(!it, `> 30 ngày vẫn hiện: ${JSON.stringify(it)}`);
+    assert(it?.urgency === 'overdue', `40 ngày: ${JSON.stringify(it)}`);
     conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -30), bp);
     xoaNho();
     const it30 = ((myWork(tvv, {}) as any).items as any[]).find((x) => x.key === `bao-ph:${bp}`);

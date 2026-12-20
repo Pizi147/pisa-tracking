@@ -211,7 +211,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         ? <span className="whitespace-nowrap" title={GIAI_THICH_KCK}>{r.cycle.target != null && <>{fmtBand(r.cycle.target)} · </>}{KCK}</span>
         : <TargetText band={r.cycle?.target} kck={false} />;
       case 'ph': return r.lienHe ? <OPhuHuynh l={r.lienHe} /> : <span className="text-faint">—</span>;
-      case 'nut': return <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })} />;
+      case 'nut': return <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })} lopNut={NUT_BA_TRAN} />;
       case 'mt': return h ? <Link to={duongHoSoHocVien(r.id, { dot: h.id })} className="whitespace-nowrap text-slate-100 no-underline hover:underline">{h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)}</Link> : <span className="text-faint">—</span>;
       case 'l': case 'r': case 'w': case 's': case 'ovr': return oDiem(r, h, c.key);
       case 'kq': return <OKetQua r={r} h={h} kq={kq.get(r.id)!} />;
@@ -607,15 +607,17 @@ function OKetQua({ r, h, kq }: { r: Hang; h: Moc | null; kq: ReturnType<typeof k
   return <KetLuan row={r} cotMocTrong={!h} />;
 }
 
+/** PR-85 khung ① (unslop 20/12): ⋯ ở dòng bảng luôn thấy, không khung (vùng bấm 44 px ở điện thoại giữ). */
+const NUT_BA_TRAN = "relative inline-grid place-items-center h-7 min-w-7 px-1 rounded-md border-0 bg-transparent text-[16px] font-semibold leading-none text-dim hover:bg-[var(--nut-hover)] hover:text-slate-100 bam cursor-pointer after:absolute after:-inset-[9px] after:content-[''] sm:after:hidden";
+
 /** Ngày thi — chữ 13 px (BANG-EM-GON, không chip): "Thi **dd/mm**" (đã chốt) · Đã thi · "Dự kiến **MM/YYYY**" (P5); chưa có lịch → "—" nhạt (Đ6). */
 function OLichThi({ l, homNay, the }: { l?: LichThi; homNay: string; the?: boolean }) {
   /* Thẻ 375: không vẽ "—" lẻ cạnh chip Kết quả — chỉ còn tên đọc màn. */
   if ((!l || l.trangThai === 'chua-co') && the) return <span className="sr-only">{t('Chưa có lịch')}</span>;
   if (!l || l.trangThai === 'chua-co') return <span className="text-slate-500" title={t('Chưa có lịch')}><span aria-hidden>—</span><span className="sr-only">{t('Chưa có lịch')}</span></span>;
-  /* U03 (mockup `.lich`): chip nhạt màu "đang làm" — Thi dd/mm · Dự kiến MM/YYYY; "Đã thi" chữ thường. */
-  const CHU = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-sm bg-[rgb(var(--doing-bg-rgb))] px-[7px] text-xs font-semibold text-doing [&_b]:font-semibold [&_b]:tabular-nums';
-  if (l.trangThai === 'da-chot-ngay' && l.ngay) return <span className={CHU}>{t('Thi')} <b>{ngay(l.ngay)}</b></span>;
+  /* PR-85 khung ① (unslop 20/12): không chip — đã chốt "Thi dd/mm"; dự kiến chỉ tháng, chữ mờ ("Dự kiến" cho trình đọc màn). */
+  if (l.trangThai === 'da-chot-ngay' && l.ngay) return <span className="whitespace-nowrap text-[13px]">{t('Thi')} <b className="font-semibold tabular-nums">{ngay(l.ngay)}</b></span>;
   if (l.trangThai === 'da-thi') return <span className="whitespace-nowrap text-[13px] text-dim">{t('Đã thi')}</span>;
-  return <span className={CHU} title={l.tuan ? tuanLich(l.tuan, homNay) : undefined}>{t('Dự kiến')} <b>{nhanThang(l.thang!)}</b></span>;
+  return <span className="whitespace-nowrap text-[13px] tabular-nums text-dim" title={l.tuan ? tuanLich(l.tuan, homNay) : undefined}><span className="sr-only">{t('Dự kiến')} </span>{nhanThang(l.thang!)}</span>;
 }
 

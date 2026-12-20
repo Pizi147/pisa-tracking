@@ -27,15 +27,12 @@ function OTab({ x, chon, tab, laXem, onChange, pid }: { x: ONhom; chon: boolean;
   );
 }
 
-/**
- * CẶP CHỖ XEM (N181, mockup v36): Đang theo dõi · Chờ duyệt — tablist riêng (← → giữa hai chỗ xem). `dau`: bản đặt trên dòng đếm việc
- * của đầu trang (chỉ hiện khi khung < 560 px, `.cv-cot`); bản trong `BangNhom` ẩn ở bề rộng đó — luôn chỉ một bản nhìn thấy.
- */
-export function CapXem({ xem, value, onChange, panelId, dau }: { xem: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string; dau?: boolean }) {
+/** CẶP CHỖ XEM (N181; N307 mockup v45): Đang theo dõi · Chờ duyệt — tablist riêng (← → giữa hai chỗ xem), viên viền trên hàng ô tìm, sát trái "Lưu trữ ›". */
+export function CapXem({ xem, value, onChange, panelId }: { xem: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string }) {
   if (!xem.length) return null;
   const vao = xem.some((x) => x.key === value) ? value : xem[0].key;
   return (
-    <div role="tablist" aria-label={t('Chỗ xem')} className={dau ? 'cv-xem-dau' : 'cv-nhom-xem'} onKeyDown={phimHangTab}>
+    <div role="tablist" aria-label={t('Chỗ xem')} className="cv-xem-hl" onKeyDown={phimHangTab}>
       {xem.map((x) => <OTab key={x.key} x={x} chon={x.key === value} tab={x.key === vao} laXem onChange={onChange} pid={panelId} />)}
     </div>
   );
@@ -43,11 +40,11 @@ export function CapXem({ xem, value, onChange, panelId, dau }: { xem: readonly O
 
 /**
  * BẢNG NHÓM Công việc (N181 — mockup v36 `khung-tab-cong-viec.html`, thay lưới ô v30 của N114): nhóm việc kiểu GẠCH CHÂN bên trái (số sát chữ, không hộp,
- * không vạch ngăn); Đang theo dõi · Chờ duyệt (`xem`) dạng viên sát phải. TỐI ĐA 2 HÀNG khi ≥ 560 px: ≥ 1200 px khung một hàng · 560–1199 xuống hàng, cặp
- * xem cuối hàng chót · < 560 dàn đều 2 + 2 + 1 (mỗi tab một dòng), cặp xem lên dòng đếm việc (`CapXem dau` ở đầu trang). Tablist WAI-ARIA: ← → Home End chuyển focus.
+ * không vạch ngăn). TỐI ĐA 2 HÀNG khi ≥ 560 px: ≥ 1200 px khung một hàng · 560–1199 xuống hàng
+ * · < 560 dàn đều 2 + 2 + 1 (mỗi tab một dòng). Cặp chỗ xem nay ở hàng ô tìm (N307). Tablist WAI-ARIA: ← → Home End chuyển focus.
  */
-export function BangNhom({ nhom, xem, value, onChange, panelId }: {
-  nhom: readonly ONhom[]; xem: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string;
+export function BangNhom({ nhom, value, onChange, panelId }: {
+  nhom: readonly ONhom[]; value: string; onChange: (k: string) => void; panelId?: string;
 }) {
   /* Không ô nào đang chọn (chip Khẩn cấp lọc xuyên nhóm) hoặc đang ở chỗ xem: ô đầu nhận Tab — bảng vẫn tới được bằng bàn phím. */
   const vao = nhom.some((x) => x.key === value) ? value : nhom[0]?.key;
@@ -57,7 +54,6 @@ export function BangNhom({ nhom, xem, value, onChange, panelId }: {
         <div role="tablist" aria-label={t('Nhóm việc')} className="cv-nhom-bang" onKeyDown={phimHangTab}>
           {nhom.map((x) => <OTab key={x.key} x={x} chon={x.key === value} tab={x.key === vao} laXem={false} onChange={onChange} pid={panelId} />)}
         </div>
-        <CapXem xem={xem} value={value} onChange={onChange} panelId={panelId} />
       </div>
     </div>
   );

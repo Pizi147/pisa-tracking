@@ -108,7 +108,7 @@ for (const [ten, loai, them, y] of MAU) {
   for (const k of ['dau', 'moTa', 'rieng', 'binhLuan', 'nhatKy']) if (!o.includes(k)) sai(`thiếu khối "${k}"`);
   const c = chuTran(h);
   if (!/Câu việc mẫu\./.test(c)) sai('ô Mô tả không có chữ');
-  const nutHt = [...h.matchAll(/<button[^>]*>((?:(?!<\/button>).)*)<\/button>/gs)].filter((x) => /^\s*(✓ )?Hoàn thành\s*$/.test(chuTran(x[1]))).length;
+  const nutHt = [...h.matchAll(/<button[^>]*>((?:(?!<\/button>).)*)<\/button>/gs)].filter((x) => /^\s*(✓ )?(Chưa hoàn thành|Hoàn thành)( · \d+ nội dung)?\s*$/.test(chuTran(x[1]))).length;   // N292: một cặp nhãn (TrangThaiViec)
   if (y.ht !== undefined && nutHt !== y.ht) sai(`${nutHt} nút "Hoàn thành" (đúng: ${y.ht})`);
   if (y.chinh !== undefined && o.includes('moTaChinh') !== y.chinh) sai(y.chinh ? 'thiếu Mô tả việc chính' : 'không được có Mô tả việc chính');
   if (y.chinh && !/Mô tả việc con/.test(c)) sai('có việc chính mà ô của việc không tên "Mô tả việc con"');

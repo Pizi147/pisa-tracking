@@ -53,14 +53,14 @@ export function trangThaiLichThi(
   return { trangThai: ke.month <= homNay.slice(0, 7) ? 'chua-chot-ngay' : 'du-kien', ngay: null, thang: ke.month, tuan };
 }
 /** Nhãn của `trangThaiLichThi`, tách đôi cho dòng "nhãn **giá trị**" (đầu hồ sơ): { nhan: 'Thi', gt: '21/11 · còn 9 ngày' } · 'Đã thi' · 'Chưa chốt ngày thi'
- *  '11/2026' / 'W2 DEC' · 'Dự kiến thi' · 'Chưa có tháng thi' (gt rỗng). `tep`: tệp xuất — bỏ "còn n ngày" (chữ trong tệp không cũ theo ngày mở). */
+ *  '11/2026' / 'W2 DEC' · 'Dự kiến thi' · 'Chưa có tháng thi' (gt rỗng). `tep`: tệp xuất — bỏ "hôm nay" (chữ trong tệp không cũ theo ngày mở). N292 ②: không "còn n ngày". */
 export function tachNhanLichThi(l: LichThi, homNay: string, tep = false): { nhan: string; gt: string } {
   const moc = l.tuan ? tuanLich(l.tuan, homNay) : l.thang ? nhanThang(l.thang) : '';
   switch (l.trangThai) {
     case 'da-thi': return { nhan: t('Đã thi'), gt: shortDate(l.ngay, homNay) };
     case 'da-chot-ngay': {
       const con = Math.round((Date.parse(`${l.ngay}T00:00:00Z`) - Date.parse(`${homNay}T00:00:00Z`)) / 86_400_000);
-      const sau = tep ? '' : con === 0 ? ` · ${t('hôm nay')}` : con <= 14 ? ` · ${t('còn {n} ngày', { n: con })}` : '';
+      const sau = tep ? '' : con === 0 ? ` · ${t('hôm nay')}` : '';
       return { nhan: t('Thi'), gt: `${shortDate(l.ngay, homNay)}${sau}` };
     }
     case 'chua-chot-ngay': return { nhan: t('Chưa chốt ngày thi'), gt: moc };

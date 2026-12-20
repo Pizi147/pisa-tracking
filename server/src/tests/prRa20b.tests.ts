@@ -74,7 +74,7 @@ export async function runPrRa20bTests(t: any) {
     const dg = d.dotDaXong({ viPham: [vp(1, 'tra_lai')], dongThoiGian: [] });
     assert(dg && dg.dong === true, 'không lần, không Không xử lý → việc đã đóng');
     const xn = fs.readFileSync('web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'utf8');
-    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("t('Chờ quyết')"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ quyết" (v42)');
+    assert(xn.indexOf('dotDaXong(d)') > 0 && xn.indexOf('dotDaXong(d)') < xn.indexOf("<NhomViPham ten={t('Chờ xử lý')}"), 'panel Xử lý xét đợt đã xong TRƯỚC khi vẽ khối "Chờ xử lý" (v42; tên khối đổi theo PR-90 N302)');
     /* N246 (PTA rà #3047): đợt "Chỉ ghi nhận" (dấu ≠ lúc tạo) → khung việc đã xong của đợt (không "việc đã đóng"), kể cả khi em có lần xử lý CŨ hơn;
        GVCN tự ghi (dấu = lúc tạo) không phải đợt ghi nhận; lần xử lý mới hơn đợt ghi nhận → lần đó. */
     const gnVp = (id: number, luc: string, tao = '2026-09-10T01:00:00Z') => vp(id, 'da_ghi_nhan', { ghiNhanLuc: luc, createdAt: tao });
@@ -99,7 +99,7 @@ export async function runPrRa20bTests(t: any) {
     assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),
       'đổi quyết định (GVCN / Head / QT — canManage): ✓ Hoàn thành bấm bỏ (Hoàn tác / Khôi phục) · Xử lý vi phạm (đưa lại vào lần); người theo dõi chỉ thấy ô tĩnh');
     const dx = fs.readFileSync('web/src/modules/yThuc/XuLyDaXong.tsx', 'utf8');
-    assert(dx.includes("m?.coTheThuHoi && <button") && dx.includes('<XemXuLyPanel measureId={lan}'), 'khung lần xử lý đã xong: "Thu hồi…" theo quyền (mở panel lần — cùng hộp Thu hồi)');
+    assert(dx.includes("m?.coTheThuHoi && <button") && dx.includes('/thu-hoi`'), 'panel lần xử lý: "Thu hồi…" theo quyền, hỏi và thu hồi ngay tại panel (PR-E N298)');
   });
 
   check('RA20b-6 · N242: việc con của tuyến vi phạm đã khép có "Quay lại việc chính" (mở Xử lý đã xong); việc đã xong không ô "Chưa có hạn"; lô không báo việc chính', () => {

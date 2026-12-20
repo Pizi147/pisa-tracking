@@ -56,6 +56,7 @@ export const EN_HD3_ADMIN = {
   /* N234 PR-C: thẻ Theo dõi Báo cáo PH. */
   'Công việc › Báo cáo PH': 'Tasks › Parent report',
   'Đợt báo cáo PH của chi nhánh đã mở.': 'A branch parent report round has opened.',
+  'Bấm ngày hạn: đổi cho mọi lớp Fast Track trong dòng; một lớp cần hạn khác thì sửa ở tab Báo cáo của lớp.': 'Press the deadline: it changes for every Fast Track class in the row; to give one class a different deadline, edit it in that class’s Reports tab.',
   'Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.': 'Press a round row: classes still missing come first, with whose sections are missing.',
   'Bấm lớp xem từng phần × HV; cần viết / xuất: <b>Mở tab Báo cáo ›</b>.': 'Press a class to see each section × student; to write / export: <b>Open Report tab ›</b>.',
   'Mọi lớp đủ: dòng tự xong, rời danh sách việc đang làm.': 'Every class complete: the row finishes by itself and leaves the open list.',

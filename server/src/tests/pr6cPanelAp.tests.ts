@@ -39,7 +39,6 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
       ['duyet/TheYeuCau.tsx', /useBaoDangSua\(!!o && /],
       ['students/KetLuanKhoa.tsx', /daSua: nn !== /],
       ['yThuc/KhaiBacPanel.tsx', /const doiSauLuu = bac !== goc\.bac[\s\S]*daSua: doiSauLuu/],
-      ['yThuc/XemXuLyPanel.tsx', /daSua: sua \|\| !!tt/],
       ['yThuc/RecordViolationPanel.tsx', /const daSua = editing && violation\n[\s\S]*chan=\{\{[\s\S]*daSua, huyPhai/],
     ];
     const thieu = can.filter(([f, re]) => !re.test(doc(W + f).replace(/\r\n/g, '\n'))).map(([f]) => f);
@@ -137,12 +136,12 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
     /* CASE-PA-UI (v16 f3 · j3): Xoá Case hỏi MỘT lần NGAY TẠI CHỖ (`.hoi-xoa`), Kết thúc PA sớm = lý do trong thẻ — không hộp đè; MenuXoaPa gỡ. */
     /* DUONG-LUI-2 (B1-10): Xoá vi phạm không còn hộp hỏi (Hoàn tác + Thùng rác) — chỉ còn hộp Thu hồi / Rút xử lý. */
     assert(!/<ConfirmDialog /.test(doc(W + 'yThuc/DeleteViolationConfirm.tsx')), 'Xoá vi phạm không còn hộp hỏi');
-    const can: [string, number][] = [['yThuc/XemXuLyPanel.tsx', 1]];
+    const can: [string, number][] = [['yThuc/XuLyDaXong.tsx', 1]];
     for (const [f, n] of can) {
       const s = doc(W + f);
       assert((s.match(/<ConfirmDialog /g) ?? []).length === n && !/<KhungPanel[^>]*longTrong/.test(s), `${f}: còn panel đè / thiếu hộp nhỏ`);
     }
-    assert(/useBaoDangSua\(!!lyDo\.trim\(\)\)/.test(doc(W + 'cases/CasePanel.tsx')) && /daSua=\{!rutDuoc && !!lyDo\.trim\(\)\}/.test(doc(W + 'yThuc/XemXuLyPanel.tsx')), 'ô lý do chưa giữ chữ');
+    assert(/useBaoDangSua\(!!lyDo\.trim\(\)\)/.test(doc(W + 'cases/CasePanel.tsx')) && /daSua=\{!rutDuoc && !!lyDo\.trim\(\)\}/.test(doc(W + 'yThuc/XuLyDaXong.tsx')), 'ô lý do chưa giữ chữ');
     /* PTA 28/10: dòng PA gọn (`DongPaGon`) phải có "Kết thúc PA" — PA quy chế đang chạy chỉ vẽ dạng gọn. */
     const cp = doc(W + 'cases/CasePanel.tsx');
     assert(/nut\.ketThuc && <button[^\n]*'ket-thuc-mt' : 'ket-thuc'\)/.test(cp) && (cp.match(/coTheKetThucPa: vw\.coTheKetThucPa/g) ?? []).length === 1,

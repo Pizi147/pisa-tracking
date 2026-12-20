@@ -31,16 +31,16 @@ export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; n
 /** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */
 export const tenBaoPh = (ve: string, hv?: string | null): string => ['Trao đổi với PH', ve, hv].filter(Boolean).join(' · ');
 /**
- * N280 ② (chủ SP 19/12): sáu loại Trao đổi với PH — chỉ gộp việc cùng HV + cùng người giữ + CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
+ * N280 ② (chủ SP 19/12), N301: bảy loại Trao đổi với PH — chỉ gộp việc cùng HV + cùng người giữ + CÙNG LOẠI. Thứ tự nhánh như `viecBaoPhCuaToi`
  * (dòng gộp Final + Chuyển lớp mang nguồn Final = 'test'). `LOAI_BP_SQL` là bản SQL của cùng hàm (phép kiểm so hai bản trên bản chép).
  */
-export type LoaiBaoPh = 'vi_pham' | 'tinh_hinh' | 'sos' | 'meeting' | 'test' | 'chuyen_lop';
-export const loaiBaoPh = (r: { phoiHopId?: number | null; phKind?: string | null; lenhChuyenId?: number | null; tinhHinhId?: number | null }): LoaiBaoPh =>
+export type LoaiBaoPh = 'vi_pham' | 'nhac_nho' | 'tinh_hinh' | 'sos' | 'meeting' | 'test' | 'chuyen_lop';
+export const loaiBaoPh = (r: { phoiHopId?: number | null; phKind?: string | null; lenhChuyenId?: number | null; tinhHinhId?: number | null; nhacNhoId?: number | null }): LoaiBaoPh =>
   r.phoiHopId != null ? (r.phKind === 'talk_family' ? 'sos' : r.phKind === 'bao_ph_tvv' ? 'test' : 'meeting')
-    : r.lenhChuyenId != null ? 'chuyen_lop' : r.tinhHinhId != null ? 'tinh_hinh' : 'vi_pham';
+    : r.lenhChuyenId != null ? 'chuyen_lop' : r.tinhHinhId != null ? 'tinh_hinh' : r.nhacNhoId != null ? 'nhac_nho' : 'vi_pham';
 /** `v` = bí danh `viec_bao_ph`; kind của Phối hợp nguồn đọc theo `v.phoi_hop_id` (một câu con, chỉ hàng có Phối hợp). */
 export const LOAI_BP_SQL = (v: string) => `(CASE WHEN ${v}.phoi_hop_id IS NOT NULL THEN COALESCE((SELECT CASE k.kind WHEN 'talk_family' THEN 'sos' WHEN 'bao_ph_tvv' THEN 'test' END
-  FROM sos_coordination_actions k WHERE k.id = ${v}.phoi_hop_id), 'meeting') WHEN ${v}.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN ${v}.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' ELSE 'vi_pham' END)`;
+  FROM sos_coordination_actions k WHERE k.id = ${v}.phoi_hop_id), 'meeting') WHEN ${v}.lenh_chuyen_id IS NOT NULL THEN 'chuyen_lop' WHEN ${v}.tinh_hinh_id IS NOT NULL THEN 'tinh_hinh' WHEN ${v}.nhac_nho_id IS NOT NULL THEN 'nhac_nho' ELSE 'vi_pham' END)`;
 export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; lenh?: boolean; lopMoi?: { id: number; code: string } | null; tuan?: string | null }):
   { nguon: string; lop: { id: number; code: string } | null } | null {
   if (r.phKind && laViecTvvBaoPh(r.phKind)) {
@@ -100,5 +100,20 @@ export function hanBaoPhHieuLuc(han: string, khoang: readonly { tu: string; den:
   return h;
 }
 
+/** N295 ⑨: nội dung đang tích của việc Trao đổi với PH — người dùng đã chọn (`chon`) thì theo họ, còn lại: nội dung "mới" không tích sẵn. N298 ②: nội dung đang chờ GVCN sửa không tích. */
+export const tichNoiDung = (nds: readonly { id: number; moi: boolean; traLai?: readonly unknown[] }[], chon: ReadonlyMap<number, boolean>): number[] => nds.filter((x) => !x.traLai?.length && (chon.get(x.id) ?? !x.moi)).map((x) => x.id);
+
 export const KET_QUA_BAO_PH = ['da_bao', 'chua_lien_he'] as const;
 export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];
+
+/**
+ * PR-85 khung ⑤ (N292, unslop 20/12 đã duyệt): ô Mô tả của MỘT HV trong panel nhóm Chuyển lớp lặp nguyên văn đầu panel — dòng phụ "Chuyển lớp · A → B",
+ * dòng HV ghi tên — thì bỏ tên ở đầu ô, câu đầu "**HV** chuyển **A → B**." và dòng "Lớp mới". Chỉ khi đầu panel ghi đúng một lớp cũ VÀ một lớp mới, và
+ * trùng lớp của HV. Câu đầu có "đạt Final" mà không có dòng "Thực trạng" → giữ (thông tin riêng). SOS / Test (đạt / chưa đạt, lượt) → luôn giữ.
+ */
+export function moTaLapDauPanel(moTa: { cauDau: string; dong: { nhan: string }[] }, em: { lopCu?: string | null; lopMoi?: string | null },
+  dau: { lopCu: string | null; lopMoi: string | null } | null): boolean {
+  if (!dau?.lopCu || !dau.lopMoi || em.lopCu !== dau.lopCu || em.lopMoi !== dau.lopMoi) return false;
+  if (!moTa.cauDau.includes(`chuyển **${dau.lopCu} → ${dau.lopMoi}**.`)) return false;
+  return !moTa.cauDau.includes('đạt Final') || moTa.dong.some((d) => d.nhan === 'Thực trạng');
+}

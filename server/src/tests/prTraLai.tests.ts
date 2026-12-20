@@ -72,8 +72,10 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
   };
   const ck = new Map<number, string>();
   for (const p of [tvv, tvv2, admin, cx, bpxl, gvKhac, gvbm, gvcn, ql, P.admin]) ck.set(p.userId, await vao(p.userId));
-  const goi = async (p: any, method: string, url: string, body?: unknown) => {
-    const res = await fetch(`http://127.0.0.1:${cong}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie: ck.get(p.userId)! }, body: body === undefined ? undefined : JSON.stringify(body) });
+  /** N298 ⑬: đồng ý câu hỏi "Chưa sửa gì, vẫn gửi?". */
+  const CHUA_SUA = { 'x-xac-nhan': encodeURIComponent('Chưa sửa gì, vẫn gửi?') };
+  const goi = async (p: any, method: string, url: string, body?: unknown, dau: Record<string, string> = {}) => {
+    const res = await fetch(`http://127.0.0.1:${cong}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie: ck.get(p.userId)!, ...dau }, body: body === undefined ? undefined : JSON.stringify(body) });
     let json: any = null;
     try { json = await res.json(); } catch { /* không thân */ }
     return { status: res.status, json };
@@ -186,7 +188,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert((await goi(gvKhac, 'PATCH', `/violations/${vids[0]}`, sua)).status === 200, 'người được giao sửa được');
       assert((await goi(gvKhac, 'PATCH', `/violations/${vids[1]}`, sua)).status === 403, 'vi phạm khác → 403');
       assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' })).status === 403, 'người nhận cũ (đã giao đi) → 403');
-      assert((await goi(gvKhac, 'POST', `/y-thuc/tra-lai/${id}/gui-lai`, {})).status === 200, 'người được giao gửi lại');
+      assert((await goi(gvKhac, 'POST', `/y-thuc/tra-lai/${id}/gui-lai`, {}, CHUA_SUA)).status === 200, 'người được giao gửi lại');
       assert((await goi(gvKhac, 'PATCH', `/violations/${vids[0]}`, { ten: 'Nói chuyện riêng' })).status === 403, 'đã xong → hết quyền theo việc');
     }));
 
@@ -350,7 +352,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert((await goi(gvbm, 'POST', `/thung-rac/${x.json.thungRacId}/khoi-phuc`)).status === 200, 'khôi phục');
       assert(!tin(`tra-lai-kq:${id}`).length && !mot(`SELECT 1 FROM notifications WHERE dedup_key >= ? AND dedup_key < ?`, `gv:tra_lai:${id}:ket_qua:`, `gv:tra_lai:${id}:ket_qua;`),
         'tin kết quả "GV đã xoá" (TVV + người theo dõi) gỡ');
-      assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/gui-lai`, {})).status === 200, 'GV gửi lại');
+      assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/gui-lai`, { sua: { description: 'Nói chuyện riêng lúc cô giảng bài phần 3' } })).status === 200, 'GV gửi lại');
       const t = mot('SELECT title, read_at FROM notifications WHERE dedup_key = ? AND user_id = ?', `tra-lai-kq:${id}`, tvv.userId);
       assert(t && t.read_at === null && /^GV đã sửa/.test(t.title), `tin mới chưa đọc: ${JSON.stringify(t)}`);
     }));
@@ -457,7 +459,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const c = (await tra(tvv, { measureId: mid })).json.id;
       await goi(gvbm, 'POST', `/y-thuc/tra-lai/${b}/giu-nguyen`, { traLoi: 'HV nói chuyện cả buổi, cô đã nhắc ba lần' });
       assert(cho() === c, `cả lần còn mở → vẫn chờ (${cho()})`);
-      await goi(gvcn, 'POST', `/y-thuc/tra-lai/${c}/gui-lai`, {});
+      await goi(gvcn, 'POST', `/y-thuc/tra-lai/${c}/gui-lai`, {}, CHUA_SUA);
       assert(cho() === null, 'hết yêu cầu mở → hết dừng');
       const d = (await tra(tvv, { violationId: vids[2] })).json.id;
       assert(cho() === d, 'trả tiếp → dừng');
@@ -656,6 +658,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
   const { catLpb0 } = await import('./catBaoPh0.ts');
   const { migratePrLpb0 } = await import('../migrate/prLpb0.ts');
   const { migratePrN159 } = await import('../migrate/prN159.ts');
+  const { migratePrN301 } = await import('../migrate/prN301.ts');
   check('TL-14 · migrate prTraLai: chạy hai lần không đổi; tự lành khi thiếu chỉ mục; DB cũ sau migrate giống schema.sql; DB mới không bị đổi', () => {
     const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
     const SCHEMA = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8').replace(/\r\n/g, '\n');
@@ -679,7 +682,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
     migratePrTuyen0(cu, []);   // TUYEN-0: DB cũ đi tiếp migrate sau (chỉ mục vi_pham_tra_lai.xong_boi)
     themCotPrVaiMoi(cu, []);   // VAI-0: viec_bao_ph.nguoi_luat
     migratePrLpb0(cu, []);   // LPB-0
-    migratePrN159(cu, []);   // N159: viec_bao_ph.vi_pham_them (cột cuối, chạy sau LPB-0)
+    migratePrN159(cu, []); migratePrN301(cu, []);   // N159: viec_bao_ph.vi_pham_them (cột cuối, chạy sau LPB-0)
     const moi = new SqliteDb(':memory:'); moi.exec(SCHEMA);
     const cot = (d: any, bang: string) => JSON.stringify((d.prepare(`PRAGMA table_info(${bang})`).all() as any[]).map((x) => `${x.name}:${x.type}:${x.notnull}`));
     for (const bang of ['viec_bao_ph', 'vi_pham_tra_lai']) assert(cot(cu, bang) === cot(moi, bang), `${bang}: ${cot(cu, bang)} ≠ ${cot(moi, bang)}`);

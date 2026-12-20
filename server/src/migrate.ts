@@ -180,6 +180,7 @@ import { migratePrTlNapBai } from './migrate/prTlNapBai.ts';
 import { migratePrN204TuanGoc } from './migrate/prN204TuanGoc.ts';
 import { migratePrN215 } from './migrate/prN215.ts';
 import { migratePrN223 } from './migrate/prN223.ts';
+import { migratePrN301 } from './migrate/prN301.ts';
 import { migratePrN206 } from './migrate/prN206.ts';
 import { migratePrN226 } from './migrate/prN226.ts';
 import { migratePrN224 } from './migrate/prN224.ts';
@@ -293,7 +294,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* YT-BAO-PH: viec_bao_ph.bao_lai_cua — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrBaoLaiPh(conn, applied));
     /* RÀ 11/11 G1-02: attempt_skills.plan_source_truoc_vang — ĐẦU migrate, chỉ thêm (đường "-" đọc / ghi). */ buoc(() => themCotPrPlanSourceVang(conn, applied));
     /* PHOI-HOP-V2: viec_bao_ph.phoi_hop_id — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrPhoiHopTvv(conn, applied));
-    /* TINH-HINH: violations.chi_nhac + bảng tinh_hinh_hoc_tap + viec_bao_ph.tinh_hinh_id — ĐẦU migrate, chỉ thêm (trạng thái Ý thức, myWork đọc). */ buoc(() => migratePrTinhHinh(conn, applied));
+    /* TINH-HINH: violations.chi_nhac + bảng tinh_hinh_hoc_tap + viec_bao_ph.tinh_hinh_id — ĐẦU migrate, chỉ thêm (trạng thái Ý thức, myWork đọc). */ buoc(() => migratePrTinhHinh(conn, applied)); buoc(() => migratePrN301(conn, applied));
     /* LG-12: violations.yeu_cau_xu_ly + khong_xu_ly_* — ĐẦU migrate, chỉ thêm cột (trạng thái Ý thức đọc). */ buoc(() => migratePrYeuCauXuLy(conn, applied));
     /* VI-PHAM-NHIEU (N82): violations.nhom_ds + ky_nang_ds — ĐẦU migrate, chỉ thêm cột (mọi nơi đọc vi phạm). */ buoc(() => migratePrViPhamNhieu(conn, applied));
     /* RESET-HAN-CASE: cột sos_cases.han_them_pa — ĐẦU migrate, chỉ thêm (`hanThemPa` / `XU_LY_COT_SQL` đọc). */ buoc(() => themCotHanThemPa(conn, applied));
@@ -554,7 +555,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* HAN-BAO-PH: lần 2 — DB cũ vừa có bảng Trao đổi với PH ở bước trên (lần ĐẦU migrate bỏ qua bảng chưa có). */ buoc(() => themCotPrHanBaoPh(conn, applied));
     /* YT-BAO-PH: lần 2 (như HAN-BAO-PH). */ buoc(() => themCotPrBaoLaiPh(conn, applied));
     /* PHOI-HOP-V2: lần 2 (như YT-BAO-PH). */ buoc(() => themCotPrPhoiHopTvv(conn, applied));
-    /* TINH-HINH: lần 2 (DB cũ vừa có bảng violations / viec_bao_ph). */ buoc(() => migratePrTinhHinh(conn, applied));
+    /* TINH-HINH: lần 2 (DB cũ vừa có bảng violations / viec_bao_ph). */ buoc(() => migratePrTinhHinh(conn, applied)); buoc(() => migratePrN301(conn, applied));
     /* LG-12: lần 2 (DB cũ vừa có bảng violations). */ buoc(() => migratePrYeuCauXuLy(conn, applied));
     /* VI-PHAM-NHIEU: lần 2. */ buoc(() => migratePrViPhamNhieu(conn, applied));
     /* LG-5c: bảng gv_cham_cot (GV chấm S đầu cột theo người × lớp × đợt) — chỉ thêm. */ buoc(() => migratePrGvChamCot(conn, applied));

@@ -191,11 +191,11 @@ export function nhanTin(n: { kind: string | null; title?: string | null }): { lo
   }
   /* TL-2 (mockup v22 T6a): tin trả lại vi phạm — kết quả ("GV đã sửa", "GV đã trả lời"…) / "Vi phạm bị trả lại" là LOẠI tin, nội dung bỏ phần đầu. */
   if (n.kind === 'tra_lai_vi_pham') {
-    const m = /^(GV đã sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
+    const m = /^(GV đã sửa|Gửi lại, không sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
     if (m) return { loai: dich(m[1]), viPham: false, chu: m[2].replace(/^(Vi phạm|Lần xử lý) bị trả lại · /, ''), kq: null };
   }
-  /* N295 ㉕: tin một lượt chuyển lớp "Chuyển lớp · 3 HV" — phần đầu đã là loại tin. */
-  if (n.kind === 'cl_luot') return { loai: loaiTin(n.kind), viPham: false, chu: tit.replace(/^[^·]+ · /, ''), kq: null };
+  /* N295 ㉕ · N305: tin một lượt chuyển lớp "Chuyển lớp | Bàn giao | Nhận thông tin | Trao đổi với PH · 3 HV" — phần đầu là loại tin. */
+  if (n.kind === 'cl_luot') return { loai: tit.split(' · ')[0], viPham: false, chu: tit.replace(/^[^·]+ · /, ''), kq: null };
   const { kq, chu } = tachTin({ kind: n.kind, title: tit });
   return { loai: loaiTin(n.kind), viPham: false, chu, kq };
 }

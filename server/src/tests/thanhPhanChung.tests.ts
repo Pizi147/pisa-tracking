@@ -295,12 +295,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   /* GD-4d (PTA Plan rà #1641): một chân panel việc chỉ MỘT nút "Đóng" — chân thường đã có "Đóng" mặc định (`huy`) thì `NutDongPanel` / `NutVaTiep`
      không vẽ thêm; panel đặt "Đóng" sát nút (⑤ D1a) dùng `huy: null`. */
-  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý: Đóng trái, Thôi phải', () => {
+  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý: Đóng trái, không "Thôi"', () => {
     const khung = doc('web/src/ui/KhungPanel.tsx');
     assert(/DongKhungPanel\.Provider value=\{trongCot \|\| \(chan && !chan\.v3 && huy\) \? null : dong\}/.test(khung), 'KhungPanel phải tắt DongKhungPanel khi chân đã có nút Đóng mặc định');
     assert(/useContext\(DongKhungPanel\)/.test(doc('web/src/ui/KhuonViec.tsx')), 'NutDongPanel phải đọc DongKhungPanel');
-    /* PR-C (N293): "Đóng" luôn ở trái như mọi panel việc; "Thôi" (ra khỏi chế độ Xử lý) sang nhóm nút phải. */
-    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Đóng'\), onClick: onDong[\s\S]{0,400}onClick=\{thoiXl\}>\{t\('Thôi'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: chân chế độ Xử lý có Đóng trái + Thôi phải');
+    /* PR-C (N293): "Đóng" luôn ở trái như mọi panel việc; N305 ④: không còn nút "Thôi". */
+    const xn = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
+    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Đóng'\), onClick: onDong/.test(xn) && !xn.includes("t('Thôi')"), 'Xác nhận xử lý: chân chế độ Xử lý có Đóng trái, không Thôi');
   });
 
   check('NEN (9) · E1: không còn Drawer; E3: Esc/mũi tên ở đầu trang, "Không tìm thấy học viên", "Bỏ qua tới nội dung"', () => {
@@ -345,14 +346,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   /* V22 (chủ SP 14/11, DESIGN.md): hạn / số quá hạn chỉ bằng MÀU (đỏ quá · vàng gần · thường chưa tới), KHÔNG ⚠ / biểu tượng. ⚠ chỉ còn cho lỗi, chặn,
      xác nhận. Chống tái phát: ⚠ (hay `<IconCanhBao`) đứng trong vài chục ký tự quanh chữ / khoá hạn trên CÙNG một dòng mã (bỏ chú thích) → lỗi;
      CSS: `content: '⚠'` ở bộ chọn hạn / số xấu → lỗi. */
-  /* So-tay B27 (chủ SP 16/12, thay "không ⚠" của V22 cho NGÀY hạn): ngày quá hạn có ⚠ trước ngày — chỉ qua MỘT thành phần `DauQuaHan`; tự dựng ⚠ cạnh hạn vẫn cấm. */
-  check('B27 (16/12) + V22: ⚠ trước ngày quá hạn chỉ qua `DauQuaHan` (⚠ aria-hidden + sr-only "quá hạn"); không ⚠ / IconCanhBao tự dựng cạnh chữ hạn (web .tsx, shared/domain), không ::before ⚠ cho hạn / số xấu (index.css)', () => {
+  /* N308 (chủ SP 21/12, thay B27 16/12): hạn CHỈ bằng màu ngày — không ⚠, không vòng tròn; `DauQuaHan` / `DauHan` chỉ còn chữ ẩn cho trình đọc màn hình. */
+  check('N308 (21/12) + V22: không ⚠ / IconCanhBao cạnh chữ hạn (web .tsx, shared/domain, không ngoại lệ), không ::before ⚠ / vòng sắp hạn (index.css); DauQuaHan = chỉ sr-only "quá hạn"', () => {
     const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
     const HAN = /quá hạn|hạn hôm nay|hạn \{|hạn \$\{|còn \{n\} ngày|\{n\} ngày|quaHan|qua-han|'qua'|late:|overdue|treNgay|daysOverdue|ganHan|\bhan\b/i;
     /* Ngoại lệ có lý do: [tệp, mẩu chữ của dòng]. */
-    const NGOAI_LE: [string, string][] = [
-      ['web/src/ui/Nhan.tsx', 'export const DauQuaHan = () =>'],   // B27: chỗ duy nhất vẽ ⚠ của hạn
-    ];
+    const NGOAI_LE: [string, string][] = [];   // N308: không còn chỗ nào vẽ ⚠ của hạn
     const tep = [...tepNguon('web/src').filter((f) => f.endsWith('.tsx')), ...tepNguon('shared/domain')];
     const loi: string[] = [];
     for (const f of tep) {
@@ -368,13 +367,14 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     }
     assert(loi.length === 0, `${loi.length} chỗ hạn tự dựng ⚠ (V22: hạn không biểu tượng): ` + loi.slice(0, 6).join(' · '));
     const nhan = doc('web/src/ui/Nhan.tsx');
-    assert(/export const DauQuaHan = \(\) => <><span aria-hidden className="dau-han">⚠<\/span><span className="sr-only">\{t\('quá hạn'\)\} <\/span><\/>;/.test(nhan), 'B27: DauQuaHan = ⚠ (ẩn với trình đọc) + sr-only "quá hạn"');
+    assert(/export const DauHan = [^\n]*<span className="sr-only">\{muc === 'qua' \? t\('quá hạn'\) : t\('sắp tới hạn'\)\} <\/span>/.test(nhan) && /export const DauQuaHan = \(\) => <DauHan muc="qua" \/>;/.test(nhan)
+      && !/aria-hidden[^\n]*⚠/.test(nhan), 'N308: DauHan / DauQuaHan chỉ chữ sr-only, không ⚠');
     const css = doc('web/src/index.css');
-    assert(/\.dau-han \{[^}]*width: 14px;[^}]*justify-content: center;/.test(css) && /\.cvA-hn\.sap::before \{[^}]*width: 14px;/.test(css), '⚠ và vòng sắp hạn chung ô 14 px căn giữa (chủ SP 16/12)');
-    /* B27 "mọi màn": các chỗ hạn tự tô màu (không qua Han / ChipHan) cũng gọi DauQuaHan — tóm tuyến (Chờ bạn / Đang xử lý / hồ sơ HV), bước Tuyến, Duyệt, phần mở SOS, Trả lại, Chưa làm, bảng lượt. */
+    assert(!/\.dau-han\b/.test(css) && !/\.cvA-hn\.sap::before/.test(css), 'N308: CSS ô 14 px của ⚠ / vòng sắp hạn phải không còn');
+    /* B27 "mọi màn" (N308 giữ lời gọi: chữ ẩn cho trình đọc): các chỗ hạn tự tô màu (không qua Han / ChipHan) cũng gọi DauQuaHan — tóm tuyến (Chờ bạn / Đang xử lý / hồ sơ HV), bước Tuyến, Duyệt, phần mở SOS, Trả lại, Chưa làm, bảng lượt. */
     for (const f of ['web/src/modules/yThuc/DongTuyenHs.tsx', 'web/src/modules/yThuc/KhoiTuyen.tsx', 'web/src/modules/duyet/DsDuyet.tsx', 'web/src/modules/students/MoRongSos.tsx',
       'web/src/modules/yThuc/TraLai.tsx', 'web/src/modules/phanTich/PanelChuaLam.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/ui/Han.tsx', 'web/src/ui/DongHan.tsx']) {
-      assert(/<DauQuaHan \/>/.test(doc(f)), `${f}: ngày quá hạn thiếu <DauQuaHan /> (B27)`);
+      assert(/<DauQuaHan \/>|<DauHan muc=\{muc\} \/>/.test(doc(f)), `${f}: ngày quá hạn thiếu chữ ẩn <DauQuaHan /> / <DauHan> (B27, N308)`);
     }
     assert(!/className="chu">\{t\('hạn'\)\}/.test(doc('web/src/modules/yThuc/KhoiTuyen.tsx')), 'KhoiTuyen: bước Tuyến không hiện chữ "hạn" trước ngày (chủ SP 16/12)');
     assert(!/sr-only">\{t\('quá hạn'\)\}/.test(boChuThich(nhan.replace(/export const DauQuaHan[^\n]*/, ''))), 'Nhan.tsx: chữ sr-only "quá hạn" tự dựng — dùng DauQuaHan');
@@ -602,7 +602,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   check('BADGE-QUA-HAN · hạn đã qua = MỘT badge đỏ chung (`BadgeHan`); không chữ đỏ / chip tự dựng cạnh "quá hạn n ngày" (chủ SP 15/11)', () => {
     const nh = doc('web/src/ui/Nhan.tsx');
-    assert(/export function BadgeHan/.test(nh) && /addDaysIso\(homNay, -ngay\)/.test(nh) && /<DauQuaHan \/>\}\{ngayNgan\(han\)\}/.test(nh), 'QuaHan + ChipHan (24/11) chỉ ngày tô màu (QuaHan: hạn = hôm nay − n), không badge');
+    assert(/export function BadgeHan/.test(nh) && /addDaysIso\(homNay, -ngay\)/.test(nh) && /<DauHan muc=\{muc\} \/>\{ngayNgan\(han\)\}/.test(nh), 'QuaHan + ChipHan (24/11) chỉ ngày tô màu (QuaHan: hạn = hôm nay − n), không badge');
     assert(/if \(t === 'qua-han'\) return <BadgeHan muc="qua"/.test(doc('web/src/ui/ui.tsx')), 'NhanTrangThai quá hạn = BadgeHan');
     assert(/if \(tt === 'qua-han'\) return <BadgeHan/.test(nh) && /if \(tt === 'qua_han'\) return <BadgeHan/.test(doc('web/src/modules/yThuc/NhanViPham.tsx'))
       && /tong === 'qua'\s*\? `\$\{lopBadgeHan\('qua'\)\}/.test(doc('web/src/modules/yThuc/khoiYThuc.tsx')), 'XM-1: quá hạn của Case / vi phạm / việc Ý thức = BadgeHan');

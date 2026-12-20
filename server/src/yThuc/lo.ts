@@ -27,6 +27,7 @@ import { MANAGE_MESSAGE, boNhapTep, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKh
 import { rutYeuCau } from '../duyet/yeuCau.ts';
 import { KEY_TAKEN_MESSAGE } from './access.ts';
 import { noiTheoDoiTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { dongBoNhacNho } from './nhacNho.ts';
 
 /** Một lô tối đa — một lớp đông nhất ~40 em; chặn thân request quá lớn. */
 const LO_TOI_DA = 200;
@@ -203,8 +204,9 @@ export function loXuLy(p: Principal, classId: number, v: {
     }),
   };
   /* BAOPH-0 (4.6): khối giao việc Xử lý vi phạm của các em vừa xử lý kết thúc — MỘT câu cho cả lô. PTA 30/11: theo dõi tuyến đi theo (hai câu cho cả lô). */
-  xongViecXuLy(kq.em.filter((e) => e.ok).map((e) => e.studentId));
+  xongViecXuLy(daLuu.map(([sid]) => sid));   // PR-90: chỉ em lưu ở lượt NÀY — gửi lại cùng khoá không đụng đợt đã xong (hạn cũ còn cho Hoàn tác) hay đợt mới đang mở
   noiTheoDoiTuyen(daLuu);
+  dongBoNhacNho(daLuu.map(([sid]) => sid));   // N301: nhắc nhở vào lần xử lý rời việc của TVV — vài câu cho cả lô
   return kq;
 }
 

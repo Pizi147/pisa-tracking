@@ -1,0 +1,80 @@
+<!doctype html><meta charset=utf-8><style>:root{--bg:#050a16;--sf:#111c33;--sf2:#172440;--ln:#22324f;--ls:#33496f;--ac:#9cbde7;--acs:#bdd3ef;--aco:#192b46;--tx:#e7edf7;--td:#bac6de;--tf:#9eacc8;--late:#e89a8c;--soon:#e3c27a;--soonb:#33291a;--soonl:#7d6738;--mut:#1c2945;--ok:#94d1ae;--okb:#1e322b;--nut:#1c3355;--lateb:#341c1d;--latel:#7e4841}@font-face{font-family:BV;font-weight:400;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-400-normal.woff2);}@font-face{font-family:BV;font-weight:400;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-400-normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9;}@font-face{font-family:BV;font-weight:500;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-500-normal.woff2);}@font-face{font-family:BV;font-weight:500;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-500-normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9;}@font-face{font-family:BV;font-weight:600;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-600-normal.woff2);}@font-face{font-family:BV;font-weight:600;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-600-normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9;}@font-face{font-family:BV;font-weight:700;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-700-normal.woff2);}@font-face{font-family:BV;font-weight:700;src:url(../../node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-700-normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9;}@font-face{font-family:IN;font-weight:400;src:url(../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2);unicode-range:U+30-39}@font-face{font-family:IN;font-weight:500;src:url(../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2);unicode-range:U+30-39}@font-face{font-family:IN;font-weight:600;src:url(../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2);unicode-range:U+30-39}@font-face{font-family:IN;font-weight:700;src:url(../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2);unicode-range:U+30-39}
+*{box-sizing:border-box;margin:0;padding:0}html{overflow:hidden}body{background:var(--bg);color:var(--tx);font:500 14px/1.35 IN,BV;-webkit-font-smoothing:antialiased}
+.nhan{font-size:15px;font-weight:700;margin-bottom:12px;color:var(--tx)}
+.tabs{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;border-bottom:1px solid var(--ln)}
+.tab{position:relative;height:44px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--td);font-size:14px;font-weight:600;white-space:nowrap}.tab:first-child{margin-left:-10px}.tab b{color:var(--tx);font-weight:600}.tab b.do{color:var(--late);font-weight:700}
+.tab.on{color:var(--tx)}.tab.on:after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--ac)}
+.t .vien{border-radius:99px}.vien{height:36px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ls);border-radius:8px;font-size:13px;color:var(--td);white-space:nowrap}.vien b{font-weight:600;color:var(--tx)}
+.hl{display:flex;align-items:center;gap:8px;margin:12px 0}.tim{height:36px;flex:0 1 200px;min-width:110px;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:8px;border:1px solid var(--ls);border-radius:8px;padding:0 12px;background:var(--sf);color:var(--tf);font-weight:400}
+.nut{height:36px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ls);border-radius:8px;padding:0 12px;background:var(--nut);font-weight:600;white-space:nowrap}.lt{font-size:13px;font-weight:600;color:var(--acs);padding:0 4px;white-space:nowrap}.day{margin-left:auto}
+svg{flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.the{border:1px solid var(--ln);border-radius:12px;background:var(--sf);overflow:hidden;margin-bottom:12px}
+.dai{display:flex;align-items:center;gap:10px;min-height:46px;background:var(--sf2);font-size:13px;color:var(--td);border-bottom:1px solid var(--ln)}.dai b{font-weight:600;color:var(--tx)}.dai strong{font-size:16px;font-weight:700;color:var(--tx)}.dai .q,.dai .q b{color:var(--late);font-weight:600}
+.hn{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:5px;font-size:13px;font-weight:600;color:var(--td);white-space:nowrap;font-variant-numeric:tabular-nums}.hn svg{position:relative;top:2px}.hn.ok{color:var(--ok)}.hn.qua{color:var(--late)}.hn.sap{color:var(--soon)}.hn .kh{border:1px solid var(--latel);background:var(--lateb);color:var(--late);border-radius:4px;font-size:12px;font-weight:700;padding:0 6px;line-height:16px;margin-right:3px}
+.kn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:4px;background:var(--mut);font-size:12px;font-weight:600;color:var(--td);margin-left:3px}
+.nh{display:inline-block;border:1px solid var(--soonl);background:var(--soonb);color:var(--soon);border-radius:4px;font-size:12px;font-weight:700;padding:0 5px;line-height:16px;margin-left:6px;vertical-align:1px}
+.nh.s{border-color:var(--latel);background:var(--lateb);color:var(--late)}
+/* TRƯỚC */
+.t .dai{border-left:3px solid var(--ac);padding-left:14px}
+.t .v{display:grid;grid-template-columns:84px minmax(0,1fr) max-content;grid-template-areas:'l a h' '. c c';row-gap:3px;padding:10px 14px 10px 16px;border-top:1px solid var(--ln);align-items:baseline}.dai+.v{border-top:0!important}
+.t .l{grid-area:l;font-size:13px;font-weight:600;color:var(--td)}.t .a{grid-area:a;font-weight:600}.t .c{grid-area:c;font-size:13px;color:var(--td);display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}.t .c b{color:var(--tx);font-weight:600}.t .c i{font-style:normal;color:var(--tf)}.t .c em{font-style:normal;color:var(--tx);font-weight:500}.t .hn{grid-area:h}
+.t .dot{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:'l h' 'a a' 'c c'}.t .kl{grid-template-areas:'a a h' 'c c c'}
+.t .v.on{background:var(--aco);box-shadow:inset 3px 0 0 var(--acs)}
+/* SAU */
+.s .dai{padding-left:12px;gap:8px}
+.s .v{display:grid;grid-template-columns:96px minmax(0,1fr) max-content;grid-template-areas:'l a h' 'l c p';column-gap:12px;row-gap:4px;padding:10px 16px;border-top:1px solid var(--ln);align-items:baseline;min-height:62px}
+.s .l{grid-area:l;font-size:13px;font-weight:600;color:var(--td);white-space:nowrap;font-variant-numeric:tabular-nums}.s .a{grid-area:a;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s .a small{font-size:13px;font-weight:500;color:var(--tf);margin-left:8px}
+.s .c{grid-area:c;display:flex;align-items:center;min-height:20px;font-size:13px;color:var(--td);min-width:0}.s .c span.x{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s .c .kn:first-of-type{margin-left:3px}.s .c .kn:nth-of-type(2){margin-left:8px}
+.s .hn{grid-area:h}.s .p{grid-area:p;justify-self:end;font-size:13px;color:var(--tf);white-space:nowrap}
+.s .mot{grid-template-areas:'l a h';align-content:center}.s:not(.w) .mot .p{display:none}
+.s .con{min-height:0;padding-top:0;padding-bottom:10px;border-top:0;grid-template-areas:'l a h'}.s .con .a{font-weight:500;font-size:13px;color:var(--td);position:relative;padding-left:16px}.s .con .a:before{content:'';position:absolute;left:2px;top:9px;width:8px;height:1px;background:var(--ls)}
+.s .v.on{background:var(--aco);box-shadow:inset 3px 0 0 var(--acs)}
+.s:not(.w) .con .p{display:none}.s .hn svg{display:none}.s .tabs{gap:0}.s .tab{padding:0 18px 0 0}.s .tab:first-child{margin-left:0}.s .tab.on:after{left:0;right:18px}.w .mot .c{display:none}.tim span{overflow:hidden;text-overflow:ellipsis}
+/* SAU rộng */
+.w .v{grid-template-columns:96px minmax(0,5fr) minmax(0,7fr) minmax(0,3fr) 112px;grid-template-areas:'l a c p h';column-gap:20px;min-height:48px;padding:6px 20px;align-items:center}.w .v .p{justify-self:start}.w .mot{grid-template-areas:'l a a p h'}.w .v.con{min-height:36px;padding:0 20px 8px}.w .c{font-size:14px}.w .p{font-size:14px}
+.cot{display:grid;grid-template-columns:96px minmax(0,5fr) minmax(0,7fr) minmax(0,3fr) 112px;column-gap:20px;padding:0 21px 8px;font-size:13px;font-weight:600;color:var(--tf)}.cot :last-child{text-align:right}
+body{width:1496px;padding:24px}</style><body><div id=r></div><script>
+const I={up:'<svg width=16 height=16 viewBox="0 0 16 16" stroke-width=1.75><path d="M3.5 10 8 5.5 12.5 10"/></svg>',dn:'<svg width=14 height=14 viewBox="0 0 16 16" stroke-width=1.75><path d="M4 6l4 4 4-4"/></svg>',
+ ki:'<svg width=14 height=14 viewBox="0 0 16 16" stroke-width=1.6><circle cx=7 cy=7 r=4.5 /><path d="m10.5 10.5 3 3"/></svg>',
+ qua:'<svg width=14 height=14 viewBox="0 0 16 16" stroke-width=1.7><path d="M8 2.2 14.3 13.4H1.7z"/><path d="M8 6.4v3.2M8 11.6v.1"/></svg>',sap:'<svg width=14 height=14 viewBox="0 0 16 16" stroke-width=2><circle cx=8 cy=8 r=5.2 /></svg>'};
+const han=x=>{if(!x)return '<span class=hn></span>';const [m,d]=x.includes(':')?x.split(':'):['',x];const k=m.startsWith('K');const q=m.replace('K','');return `<span class="hn ${q=='q'?'qua':q=='s'?'sap':q=='x'?'ok':''}">${k?'<span class=kh>Khẩn</span>':''}${q=='q'?I.qua:q=='s'?I.sap:''}${d}</span>`};
+const kn=s=>(s||'').split(' ').filter(Boolean).map(k=>`<span class=kn>${k}</span>`).join('');
+const dai=(g)=>`<div class=dai>${I.up}<strong>${g.ten}</strong><span><b>${g.n}</b> việc</span>${g.q?`<span class=q><b>${g.q}</b> quá hạn</span>`:''}</div>`;
+// TRƯỚC: đúng cách web đang vẽ
+const truoc=g=>`<div class=the>${dai(g)}${g.ds.map(r=>r.tr).join('')}</div>`;
+const T=(l,a,c,h,k='')=>`<div class="v ${k}"><span class=l>${l}</span><span class=a>${a}</span><span class=c>${c}</span>${han(h)}</div>`;
+const S=(l,a,c,k,h,o={})=>`<div class="v ${o.k||''} ${!c&&!o.k?'mot':''}"><span class=l>${l}</span><span class=a>${a}</span>${c?`<span class=c><span class=x>${c}</span>${kn(k)}</span>`:(o.w?'<span class=c></span>':'')}<span class=p>${o.p||''}</span>${han(h)}</div>`;
+const sau=(g,w)=>`<div class=the>${dai(g)}${g.ds.map(r=>(r.s||[]).map(x=>S(x[0],x[1],x[2],x[3],x[4],{...(x[5]||{}),w})).join('')).join('')}</div>`;
+const s1=m=>`<span class="nh ${m[0]=='S'?'s':''}">${m}</span>`;
+const G={
+bc:{ten:'Báo cáo PH',n:14,q:1,ds:[
+ {tr:T('1 lớp','Báo cáo tuần · W3 DEC','<b>1 lớp thiếu</b> CP FT 147','q:20/12/26','dot on'),s:[['CP FT 147','Thiếu báo cáo','Theo dõi Báo cáo tuần · W3 DEC','','q:20/12/26',{k:'on'}]]},
+ {tr:T('1 lớp','Báo cáo Final · W3 DEC','<b>1 lớp thiếu</b> CP BE 73','s:22/12/26','dot'),s:[['CP BE 73','Thiếu báo cáo','Theo dõi Báo cáo Final · W3 DEC','','s:22/12/26']]},
+ {tr:T('CP FT 147','1 HV','W4 DEC · Viết Báo cáo PH · Báo cáo tuần','27/12/26'),s:[['CP FT 147','1 HV','Báo cáo tuần · W4 DEC','','27/12/26']]},
+ {tr:T('5 lớp','Báo cáo tháng · Tháng 12','<b>4 lớp thiếu</b> CP FT 116, CP FT 131, CP FT 137 +1 lớp','30/12/26','dot'),s:[['5 lớp','Thiếu 4 lớp<small>CP FT 116, CP FT 131, CP FT 137 +1</small>','Theo dõi Báo cáo tháng · Tháng 12','','30/12/26']]},
+ {tr:T('CP FT 116','6 HV','Viết Báo cáo PH · Báo cáo tháng','30/12/26'),s:[['CP FT 116','6 HV','Báo cáo tháng · Tháng 12','','30/12/26']]}]},
+pf:{ten:'Progress / Final',n:5,q:2,ds:[
+ {tr:T('CP BE 114','13 HV','<b>Final</b><i>W3 DEC</i>'+`<span>${kn('L')}</span>`,'q:18/12/26'),s:[['CP BE 114','13 HV','Final · W3 DEC','L','q:18/12/26']]},
+ {tr:T('CP ELE 81','2 HV','<b>Progress</b><i>W3 DEC</i>'+`<span>${kn('L S')}</span>`,'q:20/12/26'),s:[['CP ELE 81','2 HV','Progress · W3 DEC','L S','q:20/12/26']]}]},
+ca:{ten:'Phương án',n:3,q:0,ds:[
+ {tr:T('CP FT RF 13','Trần Minh An'+s1('S2'),'<b>Xác nhận PA</b><b>MT2</b><i>W3 DEC</i>'+`<span>${kn('W')}</span>`,'s:22/12/26'),s:[['CP FT RF 13','Trần Minh An'+s1('S2'),'Xác nhận PA · MT2 · W3 DEC','W','s:22/12/26']]},
+ {tr:T('CP FT 137','4 HV','<b>Thêm PA</b><b>MT3</b><i>W3 DEC</i>'+`<span>${kn('R')}</span>`,'24/12/26'),s:[['CP FT 137','4 HV','Thêm PA · MT3 · W3 DEC','R','24/12/26']]}]},
+vp:{ten:'Vi phạm',n:2,q:0,ds:[
+ {tr:T('CP FT 131','Lê Hoàng Nam'+s1('RP2'),'<em>Xử lý vi phạm</em>3 vi phạm','Ks:22/12/26'),s:[['CP FT 131','Lê Hoàng Nam'+s1('RP2'),'Xử lý vi phạm · 3 vi phạm','','Ks:22/12/26']]},
+ {tr:T('CP FT 139','Phạm Thu Hà'+s1('RP1'),'<em>Trao đổi với PH</em>Nhắc nhở','25/12/26'),s:[['CP FT 139','Phạm Thu Hà'+s1('RP1'),'Trao đổi với PH · Nhắc nhở','','25/12/26']]}]},
+so:{ten:'Phối hợp SOS',n:1,q:0,ds:[
+ {tr:T('CP FT 131','Ngô Gia Bảo'+s1('S3'),'<em>Xếp lịch họp</em>2 / 3 việc con xong','s:22/12/26')+T('','– Trao đổi với PH','Nguyễn Văn B','23/12/26','kl'),s:[['CP FT 131','Ngô Gia Bảo'+s1('S3'),'Xếp lịch họp · 2 / 3 việc con xong','','s:22/12/26'],['','Trao đổi với PH','','','23/12/26',{k:'con'}]]},
+ {tr:T('CP FT 116','<span style="color:var(--ok)">✓</span> Đỗ Khánh Linh'+s1('S2'),'<em>Ghi kết quả họp</em>','x:21/12/26'),s:[['CP FT 116','<span style="color:var(--ok)">✓</span> Đỗ Khánh Linh'+s1('S2'),'Ghi kết quả họp','','x:21/12/26']]}]},
+td:{ten:'Đang theo dõi · Phương án',n:1,q:0,ds:[
+ {tr:T('CP FT 139','Hoàng Anh Thư','Đang ở Kết quả PA · Nguyễn Văn B','05/01/27','dot'),s:[['CP FT 139','Hoàng Anh Thư','Đang ở Kết quả PA · Nguyễn Văn B','','05/01/27']]}]},
+gi:{ten:'Việc được giao',n:2,q:0,ds:[
+ {tr:T('','Chuẩn bị phòng thi Mock Test tháng 1','','26/12/26','kl'),s:[['','Chuẩn bị phòng thi Mock Test tháng 1','','','26/12/26']]},
+ {tr:T('CP BE 73','Vũ Đức Huy','<em>Chuyển lớp</em>→ CP FT 147 · W1 JAN','28/12/26'),s:[['CP BE 73','Vũ Đức Huy','Chuyển lớp → CP FT 147 · W1 JAN','','28/12/26']]}]}
+};
+const tabs=`<div class=tabs><span class=tab>Tất cả <b class=do>38</b></span><span class=tab>Chấm bài <b class=do>5</b></span><span class=tab>Case & phương án <b>9</b></span><span class=tab>Ý thức & phối hợp <b>6</b></span><span class=tab>Hồ sơ & lộ trình <b>2</b></span><span class="tab on">Vận hành <b class=do>16</b></span></div>`;
+const tim=`<span class=tim>${I.ki}<span>Tìm HV, lớp, việc</span></span><span class=nut>Lọc ${I.dn}</span>`;
+const xem='<span class=vien>Đang theo dõi</span><span class=vien>Chờ duyệt <b>2</b></span>';
+const dauT=tabs.replace('border','border')+`<div class=hl style="margin:4px 0;justify-content:flex-end">${xem}</div><div class=hl>${tim}<span class="lt day">Lưu trữ ›</span></div>`;
+const dauS=tabs+`<div class=hl>${tim}<span class=day></span>${xem}<span class=lt>Lưu trữ ›</span></div>`;
+
+document.getElementById('r').innerHTML=`<div style='display:grid;grid-template-columns:700px 700px;gap:48px'><div class=t><div class=nhan>Trước</div>${dauT}${Object.values(G).map(truoc).join('')}</div><div class=s><div class=nhan>Sau</div>${dauS}${Object.values(G).map(g=>sau(g)).join('')}</div></div>`;</script>

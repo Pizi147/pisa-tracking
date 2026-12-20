@@ -22,7 +22,7 @@ import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
-import { chotHanXuLy, trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
@@ -912,6 +912,7 @@ export function apDungCaLop(p: Principal, o: {
   }
   /* N215: bài Progress ở lại lớp cũ (Q12) — Trao đổi với PH chưa làm của bài đó rút (TVV báo theo lớp em đang học). */
   rutBaoPhRoiLop({ studentIds: o.dongs.map((d) => d.sid) });
+  nhacNhoTheoLoTrinh(o.dongs.map((d) => d.sid));   // N301
 
   // 7) Hành trình — MỘT INSERT nhiều dòng.
   {
