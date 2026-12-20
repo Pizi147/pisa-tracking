@@ -7,7 +7,7 @@ import {
   type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
-import { chaCuaLuot } from '../yThuc/sosCha.ts';
+import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
 import { kiemXemTuyen, viecChinhQuaTuyen } from '../yThuc/tuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { can, scopeFor, type Principal, type Scope } from '../permissions.ts';
@@ -1012,6 +1012,8 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canThemCon: !(t.cha_loai && !t.cha_id) && (coQuyenViec(p, t) || q.phuTrach || q.nguoiTao),   // `cha_id` 0: việc con của đợt trước đã tách — không còn việc chính
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
       canXoa: quyenXoaViec(p, t) && chanXoaViec(t) === null,
+      /* N295 ㉒: số việc con bị xoá theo (cả cây, như `xoaViec`). */
+      conXoa: subs.length ? (conn.prepare(`${CAY_VH('?1')} SELECT COUNT(*) AS n FROM cay_`).get(taskId) as { n: number }).n : 0,
     },
   };
 }
@@ -1639,7 +1641,11 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     /* N269 ② (chủ SP 18/12): chuông "Xong" ghi ai làm — "A đã xong · việc" (web tách nhãn Xong + người, `truongTin`). */
     } else bao(t, p.userId, suKien, [TASK_PROGRESS_LABEL[input.progress as TaskProgress], note].filter(Boolean).join(' · '), uid, suKien === 'xong' ? `${p.fullName ?? 'Ai đó'} đã xong` : undefined,
       /* N273 c3: việc con xong → người giữ việc chính */ suKien === 'xong' && t.parent_task_id ? [(conn.prepare('SELECT assignee_user_id AS u FROM tasks WHERE id = ?').get(t.parent_task_id) as any)?.u ?? null] : []);
-    dongBoViecChinh({ task: [taskId] , boi: p.userId });   // S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại)
+    /* S3 D1: việc con giao tay cuối xong → việc chính tự xong (N284: không mở lại). N295 ㉑: người phụ trách việc chính chỉ nhận MỘT tin — tin Xong của việc chính thay tin việc con. */
+    if (dongBoViecChinh({ task: [taskId] , boi: p.userId }).includes(t.parent_task_id)) {
+      conn.prepare('DELETE FROM notifications WHERE dedup_key = ? AND user_id = (SELECT assignee_user_id FROM tasks WHERE id = ?)').run(`gv:van_hanh:${taskId}:xong:${uid}`, t.parent_task_id);
+    }
+    if (t.cha_loai === 'sos' && closed(before) && !closed(input.progress)) goTinTuXongSos({ luot: t.cha_id });
     return mgmtTaskDetail(p, taskId);
   });
 }

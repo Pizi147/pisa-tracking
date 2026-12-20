@@ -1,6 +1,6 @@
 # Khớp / khác · PR-79: Việc con ở mọi việc, việc con và việc chính độc lập (N283, N284, N289 c, N291 ⑥)
 
-Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N284, N289 c, N291 ⑥, N105, N137, N212, N251; K4, K5, K6, K8, K11, K18, K19, K22. Không có mockup (C2: đưa nút và khối sẵn có tới mọi chỗ). Có migrate: chỉ trigger SOS, không đổi dòng dữ liệu.
+Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N284, N289 c, N291 ⑥, N295 ⑳ ㉑ ㉒, N105, N137, N212, N251; K4, K5, K6, K8, K11, K18, K19, K22. Không có mockup (C2: đưa nút và khối sẵn có tới mọi chỗ). Có migrate: chỉ trigger SOS, không đổi dòng dữ liệu.
 
 ## Thao tác TRƯỚC → SAU
 
@@ -12,7 +12,7 @@ Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N2
 | GVCN mở bước Trao đổi với PH của TVV | Chỉ xem | Thêm được việc con, không sửa được gì khác của bước | "N289 c…" |
 | Người giao việc tay | Không thêm được nếu không phải Vận hành | Thêm được | "việc tay: việc con còn mở…" |
 | Lần xử lý vi phạm đã xong | Không thêm được | Thêm được, gắn đúng lần đang xem | "Xử lý vi phạm đã xong…" |
-| Việc con cuối xong, việc chính là việc tay | Việc chính vẫn mở | Việc chính tự xong, có lịch sử và Hoàn tác | "việc tay: việc con cuối…" |
+| Việc con cuối xong, việc chính là việc tay | Việc chính vẫn mở | Việc chính tự xong, có lịch sử và Hoàn tác; hỏi người vừa bấm (mục N295) | "việc tay: việc con cuối…" |
 | Thêm / mở lại việc con khi việc chính đã xong (tay, Chuyển lớp, Đổi GV, SOS) | Việc chính tự mở lại | Việc chính giữ xong | "việc tay: việc con cuối…", "SOS tự xong…" |
 | Tự bỏ xong việc chính | Đêm quét có thể đóng lại | Giữ mở tới khi có việc con khác vừa xong; bỏ quét đêm | "việc tay: việc con cuối…" |
 | Việc con của Nhận thông tin, Bàn giao, Thi thật, Bước tiếp, Tình hình, Meeting, Trao đổi với PH, Xử lý vi phạm | Có chỗ thiếu Tuyến hoặc "Quay lại việc chính" là chữ chết | Luôn có Tuyến của việc chính; bấm Quay lại mở đúng việc chính | "việc con của việc khác loại…" |
@@ -30,6 +30,25 @@ Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N2
 | Thêm việc con để trống hạn, việc chính đã quá hạn | Lấy hạn đã qua | Để trống | "việc tay bị Dừng…" |
 
 Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Quay lại. Không bỏ thao tác nào.
+
+## Ba ý N295 (chủ SP 20/12)
+
+| Chỗ | Trước | Sau | Phép kiểm |
+|---|---|---|---|
+| ㉑ Việc con cuối xong (sửa N284 ④) | Việc chính tự xong, không hỏi ai | Vẫn tự xong trong cùng lần lưu. Người vừa bấm thấy hộp "Hoàn thành việc chính?": nút chính Hoàn thành, nút phụ Để mở; Esc, ✕ hay bấm nền = vẫn xong | `prN283` 4 ca N295, bấm thử |
+| ㉑ Người phụ trách việc chính | Tin của việc con, có lúc thêm tin nữa | Một tin "Xong" cho việc chính; chính họ bấm thì không có tin | như trên |
+| ㉑ Bấm "Để mở" | – | Việc chính mở lại, giữ hạn, ghi nhật ký; tin cũ đổi thành "Mọi việc con đã xong", không gửi tin thứ hai | như trên |
+| ㉑ Hoàn tác việc con cuối | Tin Xong còn ở chuông | Gỡ tin nếu chưa đọc; việc chính giữ xong (N284) | như trên |
+| ⑳ GVCN mở lại việc chính SOS | Việc không về danh sách | Về Công việc của GVCN, kể cả khi mọi việc con đã xong | như trên |
+| ㉒ Xoá việc chính còn việc con | Hộp xoá không nói gì về việc con | "Xoá cả n việc con" | như trên |
+
+- Hộp hiện ở mọi đường xong việc con, vì máy chủ báo kèm câu trả lời của lần lưu. Việc do máy đóng (quá hạn, dọn HV) không có hộp, vẫn có tin.
+- Một lần lưu làm nhiều việc chính tự xong: một hộp, liệt kê tên.
+- "Để mở" chỉ nhận đúng người vừa xong việc con cuối và đúng lần tự xong đó. Người khác bị từ chối (403), việc đã đổi từ lúc đó thì báo lại (409). Không mở thêm quyền nào trên việc chính; hộp chỉ có tên việc.
+- ㉒ đã kiểm: xoá việc chính đưa cả cây việc con vào Thùng rác, Hoàn tác trả lại đủ. Riêng xoá việc Bàn giao KHÔNG xoá việc con giao tay, nên hộp đó không ghi câu này.
+- Bấm thử thấy và sửa: chuông đọc tin "Mọi việc con đã xong" thành "✓ Xong"; một lần Esc đóng cả hộp lẫn thông báo "Hoàn tác".
+- Số câu SQL: lần lưu có đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục. Nâng hai trần đúng +2: Hoàn tác thu hồi 44 → 46, lưu điểm FT chốt lượt 191 → 193. Không thêm request; riêng "Để mở" là một request.
+- `ponytail:` một chú thích mới ở `xetTuXongSos`: người xong việc con trong vòng 5 giây sau khi máy vừa dọn cùng lượt đó thì không có hộp, tin vẫn có.
 
 ## Không đổi vì luật
 

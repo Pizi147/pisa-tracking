@@ -26,6 +26,7 @@ import { addHistory, editViolation, violationsByIds, type ViolationView } from '
 import { baoTheoDoi, conHieuLuc, docViec, donViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { boNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import { goTinTuXongSos } from './sosCha.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { chotHanXuLy } from './trangThai.ts';
 
@@ -163,6 +164,7 @@ function moLaiDeTraLai(ids: readonly number[], traId: number, boi: number): void
     boNguoiLucXong(`bao-ph:${id}`);
   }
   dongBoViecChinh({ baoPh: ids, boi });
+  goTinTuXongSos({ phoiHop: (db().prepare(`SELECT phoi_hop_id AS p FROM viec_bao_ph WHERE id IN (${DS_JSON}) AND phoi_hop_id IS NOT NULL`).all(JSON.stringify(ids)) as { p: number }[]).map((r) => r.p) });
 }
 /** Hoàn tác của `moLaiDeTraLai`: việc còn mở (chưa ai ghi thêm) → về đã xong, gỡ lịch sử mở lại. Theo chỉ mục (loai, ref_id). */
 function veXongSauTraLai(ids: readonly number[], traId: number, boi: number): void {

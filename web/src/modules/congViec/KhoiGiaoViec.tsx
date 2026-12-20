@@ -697,6 +697,24 @@ export function HopMoLai({ ten, han, bao, nut, dang, onMo, onDong }: {
   );
 }
 
+/** N295 ㉒: xoá việc chính còn việc con — nói rõ số việc con xoá theo (Thùng rác + Hoàn tác như cũ). */
+export function HopXoaViec({ ten, con, onXoa, onDong }: { ten: string; con: number; onXoa: () => void; onDong: () => void }) {
+  const nutDe = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const h = setTimeout(() => nutDe.current?.focus()); return () => clearTimeout(h); }, []);
+  return (
+    <HopNho nhan={t('Xoá việc')} onDong={onDong}>
+      <div className="grid gap-2 p-4">
+        <p className="m-0 text-sm font-semibold">{t('Xoá việc “{ten}”?', { ten })}</p>
+        <p className="m-0 text-[13px] text-dim">{t('Xoá cả {n} việc con', { n: con })}</p>
+        <div className="mt-1 flex justify-end gap-2">
+          <button ref={nutDe} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Để nguyên')}</button>
+          <button type="button" className="btn btn-sm btn-danger min-h-[44px] sm:min-h-0" onClick={onXoa}>{t('Xoá việc')}</button>
+        </div>
+      </div>
+    </HopNho>
+  );
+}
+
 export function HopNho({ nhan, nut, tren = 'top-4', onDong, children }: { nhan: string; nut?: RefObject<HTMLElement | null>; tren?: string; onDong: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const moc = useRef<HTMLSpanElement>(null);

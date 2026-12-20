@@ -212,7 +212,7 @@ export function truongTin(n: { kind: string | null; title?: string | null; ten_h
   const doan = chu.split(' · ');
   if (!kq && l0 === loaiTin(null) && doan.length > 1) {
     const tag = /^(.+) nhắc bạn trong bình luận$/.exec(doan[0]);
-    const xong = /^(.+) đã xong$/.exec(doan[0]);   // N269 ②: chuông việc tay "A đã xong · việc" → nhãn Xong (✓) + người
+    const xong = doan[0] !== 'Mọi việc con đã xong' && /^(.+) đã xong$/.exec(doan[0]);   // N269 ②: chuông việc tay "A đã xong · việc" → nhãn Xong (✓) + người
     if (tag) { loai = t('Nhắc tên bạn'); ai = tag[1]; doan.shift(); } else if (xong) { loai = t('Xong'); ai = xong[1]; doan.shift(); } else if (doan[0].length <= NHAN_DAU_TOI_DA) loai = doan.shift()!;
   }
   let han: string | null = null, hv: string | null = null;

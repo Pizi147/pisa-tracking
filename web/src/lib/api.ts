@@ -116,6 +116,13 @@ export function onInvalidate(fn: InvalidateListener) {
  * hỏi người dùng bằng hộp chung (`HopXacNhanChung`), đồng ý thì gửi lại cùng header `x-xac-nhan: 1`. Mọi nơi gọi `api.*` có sẵn, không sửa từng chỗ.
  * Không có hộp (phép kiểm) / bấm Đóng → lỗi đi tiếp như cũ (câu hỏi = câu lỗi).
  */
+/** N295 ㉑: việc chính vừa tự xong vì người này xong việc con cuối (header `x-tu-xong`) → `HopTuXong` hỏi Hoàn thành / Để mở. */
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; ten?: string };
+let khiTuXong: ((ds: ViecTuXong[]) => void) | null = null;
+export function datKhiTuXong(fn: (ds: ViecTuXong[]) => void): () => void {
+  khiTuXong = fn;
+  return () => { if (khiTuXong === fn) khiTuXong = null; };
+}
 let hoiXacNhan: ((cau: string, nut?: string, khong?: string) => Promise<boolean>) | null = null;
 /* Một hộp một lúc: hai request cùng cần hỏi (gõ nhanh hai ô) → hỏi lần lượt, không hộp sau đè hộp trước (promise treo). */
 let hangHoi: Promise<unknown> = Promise.resolve();
@@ -210,6 +217,8 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
     }
     throw new ApiError(res.status, cau, payload?.details);
   }
+  const tuXong = khiTuXong && method !== 'GET' ? res.headers?.get('x-tu-xong') : null;
+  if (tuXong) try { khiTuXong!(JSON.parse(decodeURIComponent(tuXong))); } catch { /* hộp hỏi không được làm hỏng lần lưu đã xong */ }
   return payload as T;
 }
 

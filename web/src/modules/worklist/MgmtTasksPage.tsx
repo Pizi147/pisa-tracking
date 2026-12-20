@@ -20,7 +20,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { BaoDoiViec, HopMoLai, KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
+import { BaoDoiViec, HopMoLai, HopXoaViec, KhoiGiaoViec, OChu, type KhoiGv, type ThaoTacKhoi } from '../congViec/KhoiGiaoViec.tsx';
 import { CoHangXong, HangHoanThanh } from '../congViec/KhungViecChung.tsx';
 import { ThemViecCon, TuyenViecChinh, type TuyenCha, type ViecConBuoc } from '../congViec/MucViecCon.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -152,6 +152,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom, xemCon
   const [updating, setUpdating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingSub, setAddingSub] = useState(false);
+  const [hoiXoa, setHoiXoa] = useState(false);   // N295 ㉒: còn việc con → hỏi trước
   const [hoiMo, setHoiMo] = useState(false);   // N273 c8 · N275: ⋯ Mở lại → hộp hỏi trước
   const [themMoTa, setThemMoTa] = useState(false);   // N137: "Thêm mô tả" ở ⋯ (không khối Mô tả rỗng)
   const tepRef = useRef<(() => void) | null>(null);
@@ -238,7 +239,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom, xemCon
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),
     ...(data.viewer.canMoLai && !data.viewer.viecTay ? [{ key: 'mo-lai', nhan: t('Mở lại'), onChon: () => setHoiMo(true) }] : []),
-    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => void xoaViec() }] : []),
+    ...(data.viewer.canXoa ? [{ key: 'xoa', nhan: t('Xoá việc'), keTruoc: data.viewer.canEdit ? ('do' as const) : false, nguyHiem: true, onChon: () => (data.viewer.conXoa ? setHoiXoa(true) : void xoaViec()) }] : []),
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
     ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: u.by })),
@@ -289,6 +290,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, quayLai, nhom, xemCon
       {loiTai && !data && <div className="space-y-3 pt-3.5">{!chuoi.length && xemCon?.cha && <BaoCha d={{ nhan: xemCon.cha.ten, onClick: moMgmt(xemCon.cha), khoa: `mgmt:${xemCon.cha.id}` }} />}{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="relative space-y-4 pt-3.5">
+          {hoiXoa && <HopXoaViec ten={data.title} con={data.viewer.conXoa} onXoa={() => { setHoiXoa(false); void xoaViec(); }} onDong={() => setHoiXoa(false)} />}
           {hoiMo && <HopMoLai ten={data.title} han={data.due ?? null} bao={data.assigneeUserId && data.assigneeName && data.assigneeUserId !== session?.user?.id ? [data.assigneeName] : []}
             onMo={() => { setHoiMo(false); void moLai(); }} onDong={() => setHoiMo(false)} />}
           {/* N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" như việc máy (K8: một dòng trạng thái). */}

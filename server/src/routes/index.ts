@@ -39,6 +39,7 @@ import * as tinhHinhSvc from '../yThuc/tinhHinh.ts';
 import * as traLaiSvc from '../yThuc/traLai.ts';
 import * as tuyenSvc from '../yThuc/tuyen.ts';
 import * as sosChaSvc from '../yThuc/sosCha.ts';
+import { deMoViecChinh } from '../worklist/tuXong.ts';
 import * as theoDoiViecSvc from '../worklist/theoDoiViec.ts';
 import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
@@ -3165,6 +3166,11 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach/hoan-tac', requireAuth, wr
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.hoanThanhCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+/* N295 ㉑: "Để mở" việc chính vừa tự xong { viec: [{ loai, id }] } — chỉ người vừa xong việc con cuối. */
+api.post('/viec-chinh/de-mo', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return deMoViecChinh(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
 }));
 api.delete('/tuyen/:loai/:khoa/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

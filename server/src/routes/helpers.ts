@@ -1,6 +1,13 @@
 import type { Request, Response, NextFunction } from 'express';
 import { scenarioMode } from '../demoConfig.ts';
 import { HttpError, toInt } from '../util.ts';
+import { layTuXong } from '../platform/nguCanhRequest.ts';
+
+/** N295 ㉑: header `x-tu-xong` — mọi id, tên của 15 việc đầu (header có trần ~16 KB; tên tiếng Việt mã hoá dài ×3). */
+const ghiHeaderTuXong = (res: Response): void => {
+  const ds = layTuXong();
+  if (ds.length) res.setHeader('x-tu-xong', encodeURIComponent(JSON.stringify(ds.map((d, i) => (i < 15 ? { ...d, ten: d.ten.slice(0, 80) } : { loai: d.loai, id: d.id })))));
+};
 
 /** Bọc handler async để lỗi đi vào error middleware. */
 export const wrap =
@@ -8,7 +15,7 @@ export const wrap =
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await fn(req, res);
-      if (result !== undefined && !res.headersSent) res.json(result);
+      if (result !== undefined && !res.headersSent) { ghiHeaderTuXong(res); res.json(result); }
     } catch (err) {
       next(err);
     }

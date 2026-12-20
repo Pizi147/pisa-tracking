@@ -39,7 +39,12 @@ type Kho = {
   nguoiLam?: number;
   /** RKC (chủ SP 07/11 "không chặn cứng"): các câu hỏi người dùng đã đồng ý (header `x-xac-nhan`, mã câu) — xem `canXacNhan` (util.ts). '*' = mọi câu (phép kiểm). */
   xacNhan?: ReadonlySet<string> | '*';
+  /** N295 ㉑: việc chính vừa TỰ xong do chính người bấm request này xong việc con cuối — `wrap` trả ở header `x-tu-xong`, web hỏi Hoàn thành / Để mở. */
+  tuXong?: ViecTuXong[];
 };
+
+/** Việc chính vừa tự xong (chỉ tên — không lộ nội dung khác). */
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; ten: string };
 
 /**
  * TD3-0: `top` gộp theo câu (`sql` = 80 ký tự đầu, gộp khoảng trắng; không lưu tham số) — câu chạy nhiều lần (theo lô, theo em) cộng dồn,
@@ -135,6 +140,14 @@ export function layMoc(): unknown {
 }
 
 const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
+
+/** N295 ㉑: nhớ việc chính vừa tự xong của request (ngoài request / không phải người bấm → bỏ qua). */
+export function ghiTuXong(ds: readonly ViecTuXong[]): void {
+  const s = khoGoc();
+  if (!s || nguoiLam() === null) return;
+  for (const d of ds) if (!s.tuXong?.some((x) => x.loai === d.loai && x.id === d.id)) (s.tuXong ??= []).push(d);
+}
+export const layTuXong = (): readonly ViecTuXong[] => khoGoc()?.tuXong ?? [];
 
 /**
  * TOC-PUT (chủ SP 30/11, giảm compute): db.ts gọi ở MỌI câu ghi (`run`, `RETURNING`, `exec`) — nhớ bảng đích. BEGIN / COMMIT / SAVEPOINT / RELEASE không đổi

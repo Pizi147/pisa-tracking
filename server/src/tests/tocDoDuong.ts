@@ -2400,7 +2400,7 @@ export const TRAN_BAO_PH_LO_CL = { cau: 30, dong: 200 };
 export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15 câu · 30 dòng · 6 em 17 câu · 115 dòng → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 /** KHAN (N84): bật / tắt Khẩn cấp việc giao tay (`POST /giao-viec/:loai/:id/khan`, đường mới — kiểm quyền, ghi, lịch sử, tin, trả chi tiết). Đo 30/11: bật 24 · tắt 23 câu → câu đo + 6. */
 /** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
-export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 44 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6
+export const TRAN_THU_HOI = { thuHoi: 53, hoanTac: 46 };   // đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6 · PR-79 (N295 ㉑): lần lưu đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục (mốc + lượt vừa tự xong, `xetTuXongSos`) → 46
 /** N159: GVCN Sửa cả lần xử lý (`PUT /discipline-measures/:id/lan`, + Báo PH bổ sung) · Hoàn tác (`…/lan/hoan-tac`) · TVV ghi Trao đổi với PH (`POST /y-thuc/bao-ph/ghi`, kiểm mốc `xuLyLuc`) — đo ở prN159 N159-7. */
 export const TRAN_SUA_LAN = { sua: 74, hoanTac: 55, ghiBaoPh: 28, doiBac: 51, duyetDoiBac: 82 };   // PR-78 (N282): Head duyệt đổi bậc sang Meeting sinh phần Meeting (Xếp lịch họp + Kết quả meeting + theo dõi CX) — đo 76 → 82 (đường ghi, ít gặp) · PR-75 (N279 ①): duyệt đổi bậc sinh việc báo PH MỚI → một tin chuông TVV (+1 câu ghi) 68 → 69 · PR-70 (N278 ②): Head duyệt đổi bậc = xong ngay, tin "Để biết" qua `baoSauDuyetDeXuat` (+1 câu đọc lần xử lý) 67 → 68 · N278 ③ TVV ghi trả chi tiết có Mô tả GVCN (`moTaBaoPh`, +1 câu theo khoá chính) 27 → 28 · đo 08/12 (sau x4): sửa lần 68 câu (Báo PH bổ sung + ảnh chụp Hoàn tác ~19 + trả chi tiết lần ~15 + rút đề xuất đổi bậc ~6) · Hoàn tác 49 · TVV ghi 21 (mốc đọc trong câu sẵn có) · đổi bậc gửi Head 45 · Head duyệt đổi bậc 61 → đo + 6
 /** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
@@ -2487,7 +2487,7 @@ export const TRAN_GHI_LO = {
   luuDiemFt: 85, luuDiemFtDong: 138,
   /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
      (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */
-  luuDiemFtChotLuot: 191, luuDiemFtChotLuotDong: 231,   // PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB) · PR-75 (N279 ①): đo 190 → 191, ghi tin chuông việc mới (đọc chung câu chốt Lead TVV)
+  luuDiemFtChotLuot: 193, luuDiemFtChotLuotDong: 231,   // PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB) · PR-75 (N279 ①): đo 190 → 191, ghi tin chuông việc mới (đọc chung câu chốt Lead TVV) · PR-79 (N295 ㉑): đo 193, lần lưu đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục
   /* N91 (PTA 30/11): lưu LẠI môn cuối khi lượt đã chốt, SOS không đổi → KHÔNG đồng bộ lại việc con: đúng số main (103 câu · 223 dòng). */
   luuDiemFtLuuLai: 86, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới) · PR-21b: 80 câu · 132 dòng
   luuDiemThuong: 86, luuDiemThuongDong: 125,
