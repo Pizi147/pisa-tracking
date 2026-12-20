@@ -106,9 +106,12 @@ export async function runPrChaConTests(t: YThucTestKit) {
     const x = tao(a, { parentTaskId: goc.id, title: 'Tầng hai', assigneeUserId: b.userId, due: addDays(TODAY, 4) });   // GV phụ trách chia việc
     assert(x.parentTaskId === goc.id, 'người phụ trách tạo được việc con');
     assert(await ma(() => tao(la, { parentTaskId: x.id })) === 403, 'người không phụ trách → 403');
-    /* PR-47 ① (tuyến hai tầng): việc con không chia thêm — người phụ trách lẫn người giao → 400. Tầng ba dưới đây là việc cháu CŨ. */
-    assert(await ma(() => tao(a, { parentTaskId: x.id, assigneeUserId: b.userId, due: addDays(TODAY, 3) })) === 400, 'người giao việc con chia thêm được');
-    assert(await ma(() => tao(b, { parentTaskId: x.id, assigneeUserId: c.userId, due: addDays(TODAY, 3) })) === 400, 'người phụ trách việc con chia thêm được');
+    /* N283 (tuyến hai tầng): người giao / người phụ trách việc con thêm được — việc mới gắn vào việc chính. Tầng ba dưới đây là việc cháu CŨ. */
+    for (const p of [a, b]) {
+      const moi = tao(p, { parentTaskId: x.id, assigneeUserId: p.userId, due: addDays(TODAY, 3) });
+      assert(moi.parentTaskId === goc.id, `thêm ở việc con gắn vào ${moi.parentTaskId}`);
+      mg.xoaViec(p, moi.id);
+    }
     const y = chau(b, x, { title: 'Tầng ba', assigneeUserId: c.userId, due: addDays(TODAY, 3) });
 
     const dy = mg.mgmtTaskDetail(c, y.id);
@@ -116,7 +119,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(dy.hangMuc === 'bao-ph', `tầng ba theo hạng mục việc gốc: ${dy.hangMuc}`);
     assert(mg.mgmtTaskDetail(c, x.id).subtasks.some((s: any) => s.id === y.id), 'người tầng ba mở được việc cha');
     assert(mg.mgmtTaskDetail(c, goc.id).id === goc.id, 'người tầng ba mở được việc gốc');
-    assert(mg.mgmtTaskDetail(a, goc.id).viewer.canThemCon === true && mg.mgmtTaskDetail(b, x.id).viewer.canThemCon === false && mg.mgmtTaskDetail(c, x.id).viewer.canThemCon === false, 'nút thêm việc con: việc chính theo người phụ trách; việc con không có (PR-47 ①)');
+    assert(mg.mgmtTaskDetail(a, goc.id).viewer.canThemCon === true && mg.mgmtTaskDetail(b, x.id).viewer.canThemCon === true && mg.mgmtTaskDetail(c, x.id).viewer.canThemCon === false, 'nút thêm việc con: theo người phụ trách, cả ở việc con (N283); người chỉ xem không có');
     const dongC = (myWork(c) as any).items.find((i: any) => i.key === `mgmt:${y.id}`);
     assert(dongC && dongC.hangMuc === 'bao-ph' && /Tầng hai/.test(dongC.contextLabel), `"Của tôi" tầng ba: ${JSON.stringify(dongC)}`);
     assert(await ma(() => mg.editMgmtTask(b, y.id, { due: addDays(TODAY, 6) })) === 200, 'người chia việc sửa hạn việc con');
@@ -133,7 +136,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(dong(y.id).progress === 'doing' && cuaToi(c).includes(`mgmt:${y.id}`), 'tầng ba còn mở, còn ở "Của tôi"');
     assert(mg.mgmtTaskDetail(c, x.id).openSubTitles.length === 1, 'tầng hai: còn 1 việc con');
     assert(mg.updateMgmtTask(c, y.id, { progress: 'done' }).progress === 'done', 'tầng ba hoàn thành sau cha');
-    assert(await ma(() => tao(a, { parentTaskId: goc.id })) === 400, 'việc đã khép → không chia thêm');
+    assert(await ma(() => tao(a, { parentTaskId: goc.id })) === 200, 'việc đã xong vẫn thêm được việc con (N283)');
   }));
 
   await checkAsync('CC-5 (PTA 30/11) · bảng Vận hành: cha xong còn con mở vẫn "Đang mở", không Quá hạn / Cần quyết định; con cuối xong → Vừa hoàn thành', () => thu(async () => {
@@ -179,7 +182,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(mot('SELECT group_id FROM tasks WHERE id = ?', y.id).group_id === g.id, 'tầng ba theo nhóm việc gốc');
   }));
 
-  await checkAsync('CC-7 (rà #2366) · ba tầng: đếm cả cháu · người giữ cha đã Hoàn thành vẫn quản con · dừng cha khép cả cây · không chia dưới việc đã khép', () => thu(async () => {
+  await checkAsync('CC-7 (rà #2366) · ba tầng: đếm cả cháu · người giữ cha đã Hoàn thành vẫn quản con · dừng cha khép cả cây · việc đã khép vẫn thêm được việc con (N283)', () => thu(async () => {
     const x = taiKhoan('x7'), y = taiKhoan('y7'), z = taiKhoan('z7'), w = taiKhoan('w7');
     const a = tao(ql, { assigneeUserId: x.userId, theoDoiIds: [w.userId] });
     const b = tao(x, { parentTaskId: a.id, title: 'Con B', assigneeUserId: y.userId });
@@ -191,7 +194,7 @@ export async function runPrChaConTests(t: YThucTestKit) {
     assert(dongA?.subOpen === 1, `A còn 1 (cháu): ${dongA?.subOpen}`);
     const td = theoDoi(w, a.id);
     assert(td.length === 1 && td[0].nhanTrangThai === 'Hoàn thành · còn 1 việc con', `Đang theo dõi A: ${JSON.stringify(td)}`);
-    assert(await ma(() => tao(ql, { parentTaskId: a.id })) === 400, 'Head không chia dưới việc đã khép');
+    assert(await ma(() => tao(ql, { parentTaskId: a.id })) === 200, 'Head thêm việc con dưới việc đã khép (N283)');
     const a2 = tao(ql, { assigneeUserId: x.userId });
     const b2 = tao(x, { parentTaskId: a2.id, assigneeUserId: y.userId });
     const c2 = chau(y, b2, { assigneeUserId: z.userId });

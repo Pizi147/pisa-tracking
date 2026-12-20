@@ -114,7 +114,7 @@ export async function runPrN204cTests(t: any) {
     assert(get('SELECT tuyen_khoa FROM tasks WHERE id = ?', k0.id).tuyen_khoa === ls[0], 'khôi phục: neo về');
   }));
 
-  check('N204-3 · tự xong khi mọi bước của lô xong; một bước mở lại → khung mở lại', () => thu(() => {
+  check('N204-3 · tự xong khi mọi bước của lô xong; một bước mở lại → khung GIỮ xong (N284)', () => thu(() => {
     const { nguon, dich } = dung();
     const ls = ra(nguon, dich, [em(nguon), em(nguon)]);
     const id = khung(nguon)[0].id;
@@ -129,7 +129,7 @@ export async function runPrN204cTests(t: any) {
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo' WHERE id = ?`).run(bp);
     xoaNho();
     tuyenChinh.dongBoViecChinh({ baoPh: [bp] });
-    assert(get('SELECT progress FROM tasks WHERE id = ?', id).progress === 'not_started', 'mở lại theo việc con');
+    assert(get('SELECT progress FROM tasks WHERE id = ?', id).progress === 'done', 'việc con mở lại kéo khung mở lại');
     /* Khung đã xong không vào "việc tôi đã làm". */
     conn.prepare(`UPDATE tasks SET progress = 'done', completed_at = ? WHERE id = ?`).run(TODAY, id);
     assert(!gv.viecTayXongCuaToi(P.mbManager.userId, addDays(TODAY, -7), TODAY).some((i: any) => i.id === id || String(i.key ?? '').endsWith(`:${id}`)), 'khung không ở việc tôi đã làm');

@@ -58,15 +58,15 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
     assert(!cho.length, `còn bước chờ: ${JSON.stringify(cho.map((x) => x.chiTiet))}`);
   }));
 
-  check('c2: hết việc con → việc chính tự xong CÓ dòng dữ liệu + lịch sử; một việc con mở lại → việc chính mở lại', thu(() => {
+  check('c2: hết việc con → việc chính tự xong CÓ dòng dữ liệu + lịch sử; một việc con mở lại → việc chính GIỮ xong (N284)', thu(() => {
     assert(cha().trangThai === 'mo', 'dựng: việc chính đang mở');
     xongHet();
     assert(sosCha().ly_do === 'tu_xong' && sosCha().xong_luc, `dòng: ${JSON.stringify(sosCha())}`);
     assert(lan('tu_xong_con') === 1 && cha().trangThai === 'tu_xong', `trạng thái ${cha().trangThai} · lịch sử ${lan('tu_xong_con')}`);
     const x = get(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1`, L.id, KHONG);
     conn.prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`).run(x.id);
-    assert(!sosCha().xong_luc && sosCha().ly_do == null && lan('tu_mo_lai_con') === 1, `mở lại: ${JSON.stringify(sosCha())}`);
-    assert(cha().trangThai === 'mo' && cha().conMo >= 1, 'việc chính chưa mở lại');
+    assert(sosCha().xong_luc && sosCha().ly_do === 'tu_xong' && lan('tu_mo_lai_con') === 0, `bị mở lại: ${JSON.stringify(sosCha())}`);
+    assert(cha().trangThai === 'tu_xong' && cha().conMo >= 1, 'việc chính bị mở lại');
   }));
 
   check('c2: Mở lại việc tự xong (Hoàn tác) → mở tới lần đổi việc con kế; Hoàn thành tay không bị trigger đè', thu(() => {

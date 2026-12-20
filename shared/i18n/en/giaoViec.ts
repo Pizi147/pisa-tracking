@@ -75,7 +75,6 @@ export const EN_GIAO_VIEC = {
   'Không có lần đổi lịch họp mới sau lần báo PH — không cần báo lại.': 'No meeting change since parents were told — no need to tell them again.',
   'Không hoàn tác được nữa — việc đã ghi lần mới hoặc đã đổi.': 'Can no longer undo — the task has a new entry or has changed.',
   'Việc của tình hình này là Trao đổi với PH của TVV — giao ở việc Trao đổi với PH.': 'This update\'s task is the counsellor\'s parent call — assign it there.',
-  'Việc chính đã kết thúc — mở lại việc chính trước khi thêm việc con.': 'The main task is closed — reopen it before adding sub-tasks.',
   /* KHAN (N84) */
   'Khẩn cấp': 'Urgent',
   'Đổi Khẩn cấp': 'Change urgent',

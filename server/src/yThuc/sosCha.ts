@@ -79,10 +79,10 @@ const CON_TONG = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attem
   + (SELECT COUNT(*) FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress != 'stopped')`;
 
 /**
- * N273 c2 (chủ SP 18/12): việc chính hết việc con → TỰ XONG có dòng dữ liệu (`viec_sos_cha.ly_do` 'tu_xong' + lịch sử 'tu_xong_con'); việc con mở lại → mở lại
- * ('tu_mo_lai_con'). Giữ ở MỌI đường ghi việc con (~50 chỗ: GVCN, TVV, Meeting, Lưu trữ, quá hạn 30 ngày, huỷ lượt…) bằng trigger trên bốn bảng việc con — cùng
+ * N273 c2 (chủ SP 18/12): việc chính hết việc con → TỰ XONG có dòng dữ liệu (`viec_sos_cha.ly_do` 'tu_xong' + lịch sử 'tu_xong_con'). N284 (chủ SP 19/12, thay vế
+ * "việc con mở lại → mở lại"): thêm / mở lại việc con KHÔNG kéo việc chính mở lại. Giữ ở MỌI đường ghi việc con (~50 chỗ: GVCN, TVV, Meeting, Lưu trữ, quá hạn 30 ngày, huỷ lượt…) bằng trigger trên bốn bảng việc con — cùng
  * `CON_MO` qua view `v_sos_cha_dem`. Chỉ khép khi lượt còn việc sống (`LUOT_CO_VIEC_SONG` — như luật tính khi đọc trước đây; dòng Meeting CX / nguồn TVV
- * không có trạng thái "xong" riêng nên không chờ chúng). Sinh việc con (INSERT) chỉ mở lại. Người bấm Mở lại việc tự xong → mở đến lần đổi việc con kế tiếp.
+ * không có trạng thái "xong" riêng nên không chờ chúng). Người bấm Mở lại việc tự xong → mở đến lần đổi việc con kế tiếp.
  */
 const KHONG_JSON = `'${JSON.stringify(KHONG_VIEC_GVCN_SOS)}'`;
 export const VIEW_SOS_CHA_DEM = `CREATE VIEW IF NOT EXISTS v_sos_cha_dem AS SELECT a.id AS attempt_id, ${CON_MO.replaceAll('?2', KHONG_JSON)} AS con_mo,
@@ -90,31 +90,22 @@ export const VIEW_SOS_CHA_DEM = `CREATE VIEW IF NOT EXISTS v_sos_cha_dem AS SELE
   FROM assessment_attempts a`;
 const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 const DA_XONG = (a: string) => `EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = ${a} AND c.xong_luc IS NOT NULL)`;
-const MO_LAI_SQL = (a: string) => `INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', ${a}, 'tu_mo_lai_con', NULL, NULL, NULL, ${NOW_SQL}
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = ${a} AND c.ly_do = '${LY_DO_TU_XONG_SOS}' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = ${a}) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ${a} AND ly_do = '${LY_DO_TU_XONG_SOS}' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = ${a}) > 0;`;
 const KHEP_SQL = (a: string) => `INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', d.attempt_id, 'tu_xong_con', NULL, NULL, NULL, ${NOW_SQL}
     FROM v_sos_cha_dem d WHERE d.attempt_id = ${a} AND d.con_mo = 0 AND d.song AND NOT ${DA_XONG(a)};
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, ${NOW_SQL}, '${LY_DO_TU_XONG_SOS}'
     FROM v_sos_cha_dem d WHERE d.attempt_id = ${a} AND d.con_mo = 0 AND d.song AND NOT ${DA_XONG(a)}
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;`;
 const QUA_PH = (r: string) => `(SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = ${r}.phoi_hop_id)`;
-const TRG = (ten: string, khi: string, a: string, khep = true) => [ten, `CREATE TRIGGER IF NOT EXISTS ${ten} ${khi}
+const TRG = (ten: string, khi: string, a: string) => [ten, `CREATE TRIGGER IF NOT EXISTS ${ten} ${khi}
 BEGIN
-  ${khep ? KHEP_SQL(a) : ''}
-  ${MO_LAI_SQL(a)}
+  ${KHEP_SQL(a)}
 END`] as const;
-/** Trigger giữ việc chính SOS tự xong / mở lại theo việc con — migrate `prN273Tuyen` tạo trên DB cũ; `schema.sql` có bản chép (phép kiểm `prN273e` so khớp). */
+/** Trigger giữ việc chính SOS tự xong theo việc con — migrate `prN273Tuyen` tạo trên DB cũ, `prN283` đổi bản còn tự mở lại; `schema.sql` có bản chép (phép kiểm `prN273e` so khớp). */
 export const TRIGGER_SOS_CHA: Record<string, string> = Object.fromEntries([
-  TRG('trg_sos_cha_ph_moi', `AFTER INSERT ON sos_coordination_actions`, 'NEW.attempt_id', false),
   TRG('trg_sos_cha_ph_doi', `AFTER UPDATE OF status ON sos_coordination_actions WHEN NEW.status IS NOT OLD.status`, 'NEW.attempt_id'),
-  TRG('trg_sos_cha_tvv_moi', `AFTER INSERT ON viec_bao_ph WHEN NEW.phoi_hop_id IS NOT NULL`, QUA_PH('NEW'), false),
   TRG('trg_sos_cha_tvv_doi', `AFTER UPDATE OF trang_thai ON viec_bao_ph WHEN NEW.phoi_hop_id IS NOT NULL AND NEW.trang_thai IS NOT OLD.trang_thai`, QUA_PH('NEW')),
   TRG('trg_sos_cha_tvv_tach', `AFTER UPDATE OF phoi_hop_id ON viec_bao_ph WHEN OLD.phoi_hop_id IS NOT NULL AND NEW.phoi_hop_id IS NOT OLD.phoi_hop_id`, QUA_PH('OLD')),
-  TRG('trg_sos_cha_mp_moi', `AFTER INSERT ON meeting_phan`, QUA_PH('NEW'), false),
   TRG('trg_sos_cha_mp_doi', `AFTER UPDATE OF trang_thai ON meeting_phan WHEN NEW.trang_thai IS NOT OLD.trang_thai`, QUA_PH('NEW')),
-  TRG('trg_sos_cha_task_moi', `AFTER INSERT ON tasks WHEN NEW.cha_loai = 'sos'`, 'NEW.cha_id', false),
   TRG('trg_sos_cha_task_doi', `AFTER UPDATE OF progress ON tasks WHEN NEW.cha_loai = 'sos' AND NEW.progress IS NOT OLD.progress`, 'NEW.cha_id'),
 ]);
 
@@ -237,7 +228,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
       thay: String(r.ly_do ?? '').startsWith(THAY) ? Number(String(r.ly_do).slice(THAY.length)) : null,
       phuTrachTay: r.pt_tay != null, phuTrachLuat: luat ? { id: luat, ten: tenCua.get(luat) ?? null } : null, coTheDoiPhuTrach: !!p && vaiHeadQt(p, r.cn ?? null),
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
-      branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: JSON.parse(r.vcon ?? '[]'), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua && trangThai !== 'xong',
+      branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: JSON.parse(r.vcon ?? '[]'), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua,
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
   }

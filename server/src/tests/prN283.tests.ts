@@ -1,0 +1,232 @@
+/**
+ * PR-79 (N283, N284, N289 c, N291 ⑥ — chủ SP 19–20/12): "+ Việc con" ở mọi việc, mọi trạng thái · việc con / việc chính độc lập · trạng thái đổi thì cờ của khối đổi theo.
+ * Mỗi ca chạy trong giao dịch rồi cuộn lại (`thu`).
+ */
+export async function runPrN283Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
+  const { check, assert, conn, P, TODAY, addDays } = t;
+  if (!conn) return;
+  console.log('\nPR-79 · N283 N284: việc con mọi trạng thái, việc con / việc chính độc lập');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const ht: any = await import('../worklist/hoanThanh.ts');
+  const sc: any = await import('../yThuc/sosCha.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const mig: any = await import('../migrate/prN283.ts').catch(() => ({}));
+  const d: any = await import('../../../shared/domain/index.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const sua = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+  const HAN = addDays(TODAY, 5);
+  const QL = P.mbManager, A = P.coreTeacher, B = P.subjectTeacher;
+  const tao = (p: any, x: any): number => { xoaNho(); const id = mg.createMgmtTask(p, { title: 'N283 việc', due: HAN, ...x }).id; xoaNho(); return id; };
+  const dat = (p: any, id: number, progress: string) => { xoaNho(); const r = mg.updateMgmtTask(p, id, { progress }); xoaNho(); return r; };
+  const tt = (id: number) => get('SELECT progress FROM tasks WHERE id = ?', id).progress as string;
+  const xem = (p: any, loai: string, id: number) => { xoaNho(); return gv.xemGiaoViec(p, loai, id); };
+  const lichSu = (id: number) => all(`SELECT old_value || '>' || new_value || ':' || COALESCE(reason, '') x FROM task_history WHERE task_id = ? AND field = 'progress' ORDER BY id`, id).map((r) => r.x);
+
+  /* ---- Việc tay ---- */
+  check('việc tay đã xong: thêm việc con được, việc chính giữ xong; nút (`canThemCon`) vẫn có', thu(() => {
+    const cha = tao(QL, { assigneeUserId: A.userId });
+    dat(A, cha, 'done');
+    assert(mg.mgmtTaskDetail(A, cha).viewer.canThemCon === true, 'người phụ trách mất nút khi việc xong');
+    const con = tao(A, { parentTaskId: cha, assigneeUserId: B.userId });
+    assert(tt(cha) === 'done' && get('SELECT parent_task_id p FROM tasks WHERE id = ?', con).p === cha, `việc chính ${tt(cha)}`);
+    const dung = tao(QL, { assigneeUserId: A.userId });
+    sua(`UPDATE tasks SET progress = 'stopped' WHERE id = ?`, dung);
+    assert(ma(() => mg.createMgmtTask(A, { title: 'con', due: HAN, parentTaskId: dung })) === 200 && tt(dung) === 'stopped', 'việc Dừng hẳn');
+    assert(ma(() => mg.createMgmtTask(A, { title: 'con', due: HAN, parentTaskId: 99999999 })) === 404, 'việc đã xoá phải 404');
+  }));
+
+  check('việc tay: việc con còn mở vẫn Hoàn thành việc chính; người ngoài không thêm được', thu(() => {
+    const cha = tao(QL, { assigneeUserId: A.userId });
+    const con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
+    assert(ma(() => mg.updateMgmtTask(A, cha, { progress: 'done' })) === 200 && tt(cha) === 'done' && tt(con) === 'not_started', `${tt(cha)} · ${tt(con)}`);
+    const ngoai = loadPrincipal(get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND u.status = 'active'
+        AND u.deleted_at IS NULL AND u.id NOT IN (?, ?) AND NOT EXISTS (SELECT 1 FROM user_roles y JOIN roles z ON z.id = y.role_id WHERE y.user_id = u.id AND z.key != 'teacher') ORDER BY u.id LIMIT 1`, A.userId, B.userId).id);
+    assert(ma(() => mg.createMgmtTask(ngoai, { title: 'x', due: HAN, parentTaskId: cha })) === 403, 'người ngoài thêm được việc con');
+  }));
+
+  check('việc tay: việc con cuối xong → việc chính tự xong + lịch sử; mở lại việc con → việc chính giữ xong; bỏ xong bằng tay → giữ mở tới khi có việc con khác vừa xong', thu(() => {
+    const cha = tao(QL, { assigneeUserId: A.userId });
+    const c1 = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId }), c2 = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
+    dat(B, c1, 'done');
+    assert(tt(cha) === 'not_started', 'còn việc con mở mà đã tự xong');
+    dat(B, c2, 'done');
+    assert(tt(cha) === 'done' && lichSu(cha).at(-1) === 'not_started>done:tu_xong', `chưa tự xong: ${tt(cha)} ${lichSu(cha)}`);
+    dat(B, c2, 'doing');
+    assert(tt(cha) === 'done', 'mở lại việc con kéo việc chính mở lại');
+    dat(A, cha, 'doing');
+    assert(tt(cha) === 'doing', 'bỏ xong bằng tay');
+    dat(B, c2, 'done');
+    assert(tt(cha) === 'done', 'có việc con vừa xong mà không tự xong');
+  }));
+
+  check('việc con giao tay: nút có ở việc con; việc mới gắn vào VIỆC CHÍNH (hai tầng); người làm việc con thêm được', thu(() => {
+    const cha = tao(QL, { assigneeUserId: A.userId });
+    const con = tao(QL, { parentTaskId: cha, assigneeUserId: B.userId });
+    xoaNho();
+    assert(mg.mgmtTaskDetail(B, con).viewer.canThemCon === true, 'việc con không có nút');
+    const moi = tao(B, { parentTaskId: con, assigneeUserId: B.userId });
+    assert(get('SELECT parent_task_id p FROM tasks WHERE id = ?', moi).p === cha, 'việc mới không gắn vào việc chính');
+    dat(B, con, 'done');
+    assert(ma(() => mg.createMgmtTask(B, { title: 'x', due: HAN, parentTaskId: con })) === 200, 'việc con đã xong');
+  }));
+
+  check('cập nhật ngay: bỏ Hoàn thành trả đủ cờ của khối như tải lại', thu(() => {
+    const id = get(`SELECT v.id FROM viec_bao_ph v WHERE v.trang_thai = 'mo' AND v.tra_lai_id IS NULL ORDER BY v.id LIMIT 1`).id;
+    sua(`INSERT INTO viec_ket_qua (loai, ref_id, noi_dung, sua_boi, sua_luc) VALUES ('bao_ph', ?, 'Đã gọi', ?, '2026-12-01') ON CONFLICT DO UPDATE SET noi_dung = 'Đã gọi'`, id, P.admin.userId);
+    const CO = ['mo', 'quanViecCon', 'khan', 'coTheKhan', 'coTheXoa', 'tamDung', 'conMo', 'khungChinh'];
+    const so = (r: any) => { const g = xem(P.admin, 'bao_ph', id); const lech = CO.filter((k) => JSON.stringify(r[k]) !== JSON.stringify(g[k])); assert(!lech.length, `lệch ${lech.map((k) => `${k}: ${JSON.stringify(r[k])} ≠ ${JSON.stringify(g[k])}`)}`); return g; };
+    xoaNho(); so(ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: true }));
+    xoaNho(); const g = so(ht.hoanThanhViec(P.admin, 'bao_ph', id, { xong: false }));
+    assert(g.mo && g.quanViecCon, 'việc mở lại phải thêm được việc con');
+  }));
+
+  /* ---- Việc máy sinh: mọi loại, đã xong / đã bỏ ---- */
+  const DONG: [string, string, string[]][] = [
+    ['bao_ph', `UPDATE viec_bao_ph SET trang_thai = ?1 WHERE id = ?2`, ['xong', 'bo']],
+    ['phoi_hop', `UPDATE sos_coordination_actions SET status = ?1, performed_on = '2026-12-01' WHERE id = ?2`, ['done', 'removed']],
+    ['tinh_hinh', `UPDATE tinh_hinh_hoc_tap SET trang_thai = ?1 WHERE id = ?2`, ['xong']],
+    ['meeting', `UPDATE meeting_phan SET trang_thai = ?1 WHERE id = ?2`, ['xong', 'bo']],
+    ['tra_lai', `UPDATE vi_pham_tra_lai SET trang_thai = ?1 WHERE id = ?2`, ['xong']],
+    ['nhan_tin', `UPDATE viec_nhan_tin SET trang_thai = ?1 WHERE id = ?2`, ['xong', 'bo']],
+    ['ban_giao_mon', `UPDATE viec_ban_giao_mon SET trang_thai = ?1 WHERE id = ?2`, ['xong']],
+  ];
+  const bangCua: Record<string, string> = { bao_ph: 'viec_bao_ph', phoi_hop: 'sos_coordination_actions', tinh_hinh: 'tinh_hinh_hoc_tap', meeting: 'meeting_phan', tra_lai: 'vi_pham_tra_lai', nhan_tin: 'viec_nhan_tin', ban_giao_mon: 'viec_ban_giao_mon' };
+  const coLoai: string[] = [];
+  check('mọi loại việc đã xong / đã bỏ: có nút, thêm được, việc giữ nguyên trạng thái, việc con hiện trong khối', thu(() => {
+    for (const [loai, cau, tts] of DONG) for (const x of tts) {
+      const id = all(`SELECT id FROM ${bangCua[loai]} ORDER BY id LIMIT 60`).map((r) => r.id as number).find((i) => ma(() => gv.xemGiaoViec(P.admin, loai, i)) === 200);
+      if (!id) continue;   // dữ liệu nền không có loại này — báo ở ca dưới
+      coLoai.push(loai);
+      const cot = loai === 'phoi_hop' ? 'status' : 'trang_thai';
+      try { sua(cau, x, id); } catch { continue; }   // CHECK của bảng không có trạng thái này
+      const g0 = xem(P.admin, loai, id);
+      assert(g0.quanViecCon, `${loai} ${x}: không có nút`);
+      const r = ma(() => mg.createMgmtTask(P.admin, { title: `con ${loai}`, due: HAN, chaLoai: loai, chaId: id, assigneeUserId: A.userId }));
+      assert(r === 200, `${loai} ${x}: tạo ${r}`);
+      const g = xem(P.admin, loai, id);
+      assert(g.viecCon.some((c: any) => c.ten === `con ${loai}`), `${loai} ${x}: việc con không hiện`);
+      assert(get(`SELECT ${cot} c FROM ${bangCua[loai]} WHERE id = ?`, id).c === x, `${loai} ${x}: trạng thái bị đổi`);
+    }
+    assert(['bao_ph', 'phoi_hop', 'meeting'].every((l) => coLoai.includes(l)), `dữ liệu nền thiếu loại: ${coLoai}`);
+  }));
+
+  /* ---- Vi phạm: việc chính Xử lý vi phạm đã xong, lần xử lý cũ, người giữ việc chính ở bước của người khác ---- */
+  check('Xử lý vi phạm đã xong: việc con gắn đúng LẦN đang xem, không mở lại dòng việc; đợt sau không lấy mất', thu(() => {
+    const m = get(`SELECT m.id, m.student_id sid FROM discipline_measures m JOIN enrollments e ON e.student_id = m.student_id AND e.status = 'active' WHERE m.status = 'done' ORDER BY m.id LIMIT 1`);
+    assert(m, 'dựng: không có lần xử lý đã xong');
+    const r = ma(() => mg.createMgmtTask(P.admin, { title: 'con lần', due: HAN, chaLoai: 'da_thuc_hien', chaId: m.id, assigneeUserId: A.userId }));
+    assert(r === 200, `tạo: ${r}`);
+    assert(get('SELECT status s FROM discipline_measures WHERE id = ?', m.id).s === 'done', 'lần xử lý bị đổi');
+    sua(`INSERT INTO viec_xu_ly (id, student_id, trang_thai, tao_luc) VALUES (?1, ?1, 'xong', '2026-12-01') ON CONFLICT(id) DO UPDATE SET trang_thai = 'xong'`, m.sid);
+    gv.damBaoDong('xu_ly', m.sid);   // đợt mới
+    const g = xem(P.admin, 'da_thuc_hien', m.id);
+    assert(g.quanViecCon && g.viecCon.some((c: any) => c.ten === 'con lần'), 'việc con của lần mất khi có đợt mới');
+  }));
+
+  check('việc khung / Xử lý vi phạm vừa xong: thêm việc con không dọn việc con cũ, không mở lại dòng', thu(() => {
+    const sid = get(`SELECT e.student_id s FROM enrollments e WHERE e.status = 'active' AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = e.student_id) ORDER BY e.id LIMIT 1`).s;
+    sua(`INSERT INTO viec_xu_ly (id, student_id, trang_thai, tao_luc) VALUES (?1, ?1, 'mo', '2026-12-01') ON CONFLICT(id) DO UPDATE SET trang_thai = 'mo'`, sid);
+    sua(`INSERT INTO tasks (code, title, kind, task_type, progress, source_type, created_by, created_at, cha_loai, cha_id) VALUES ('CV-N283A', 'con cũ', 'branch_ops', 'long_term', 'not_started', 'manual', ?, '2026-12-01', 'xu_ly', ?)`, P.admin.userId, sid);
+    sua(`UPDATE viec_xu_ly SET trang_thai = 'xong' WHERE id = ?`, sid);
+    assert(ma(() => mg.createMgmtTask(P.admin, { title: 'con mới', due: HAN, chaLoai: 'xu_ly', chaId: sid, assigneeUserId: A.userId })) === 200, 'không tạo được');
+    assert(get('SELECT trang_thai t FROM viec_xu_ly WHERE id = ?', sid).t === 'xong', 'dòng Xử lý vi phạm bị mở lại');
+    assert(all(`SELECT title FROM tasks WHERE cha_loai = 'xu_ly' AND cha_id = ?`, sid).length === 2, 'việc con cũ bị tách');
+    assert(xem(P.admin, 'xu_ly', sid).viecCon.length === 2, 'khối không hiện đủ việc con');
+  }));
+
+  check('việc con của việc khác loại: luôn có Tuyến của việc chính (đọc được hoặc Giao việc · Thực hiện) + khoá mở việc chính khung', thu(() => {
+    const con = (chaLoai: string, chaId: number) => { const id = tao(P.admin, { chaLoai, chaId, assigneeUserId: A.userId }); xoaNho(); return mg.mgmtTaskDetail(P.admin, id).chaViec; };
+    /* Xử lý vi phạm đã khép: tuyến `em{id}` trả 404 — phải trỏ lần xử lý. */
+    const m = all(`SELECT student_id sid, MAX(id) id FROM discipline_measures WHERE status != 'nhap' GROUP BY student_id ORDER BY 1`).find((r) => !xem(P.admin, 'xu_ly', r.sid).mo);
+    assert(m, 'dựng: không có HV đã xử lý xong');
+    const x = con('xu_ly', m.sid);
+    assert(x?.tuyen?.khoa === String(m.id) && ma(() => tuyen.dungTuyen(P.admin, x.tuyen)) === 200, `xu_ly: ${JSON.stringify(x?.tuyen)}`);
+    /* Việc khung không tuyến dựng sẵn. */
+    const lt = get('SELECT id FROM learning_cycles ORDER BY id LIMIT 1').id;
+    for (const l of ['thi_that', 'buoc_tiep']) {
+      const c = con(l, lt);
+      assert(c && !c.tuyen && c.don && typeof c.don.xong === 'boolean' && c.khoa === `${l}:${lt}`, `${l}: ${JSON.stringify(c)}`);
+    }
+  }));
+
+  check('N289 c: GVCN (giữ việc chính vi phạm) thêm việc con ở bước Trao đổi với PH của TVV; người chỉ theo dõi thì không', thu(() => {
+    const v = all(`SELECT b.id, m.student_id sid FROM viec_bao_ph b JOIN discipline_measures m ON m.id = b.measure_id ORDER BY b.id LIMIT 80`)
+      .map((r) => ({ ...r, gvcn: get(`SELECT ta.user_id u FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_to IS NULL
+        JOIN user_roles ur ON ur.user_id = ta.user_id AND ur.status = 'active' WHERE e.student_id = ? AND e.status = 'active' LIMIT 1`, r.sid)?.u }))
+      .find((r) => r.gvcn && !gv.xemGiaoViec(P.admin, 'bao_ph', r.id).phuTrach.some((x: any) => x.id === r.gvcn));
+    assert(v, 'dựng: không có việc Trao đổi với PH của lần xử lý');
+    const g = loadPrincipal(v.gvcn);
+    assert(ma(() => mg.createMgmtTask(g, { title: 'con GVCN', due: HAN, chaLoai: 'bao_ph', chaId: v.id, assigneeUserId: v.gvcn })) === 200, 'GVCN không thêm được');
+    xoaNho();
+    const k = tuyen.khoaCuaViec('bao_ph', v.id);
+    const q = tuyen.xemViecQuaTuyen(g, k, 'bao_ph', v.id);
+    assert(q.quanViecCon && q.viecCon.some((c: any) => c.ten === 'con GVCN'), 'panel xem qua tuyến không có nút / không thấy việc con');
+    const tdId = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND u.status = 'active' AND u.deleted_at IS NULL AND u.id != ?
+        AND NOT EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id WHERE e.student_id = ? AND ta.user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM user_roles y JOIN roles z ON z.id = y.role_id WHERE y.user_id = u.id AND z.key != 'teacher') ORDER BY u.id LIMIT 1`, v.gvcn, v.sid).id;
+    sua(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('bao_ph', ?, ?, 'tay', ?, '2026-12-01')`, v.id, tdId, P.admin.userId);
+    assert(ma(() => mg.createMgmtTask(loadPrincipal(tdId), { title: 'x', due: HAN, chaLoai: 'bao_ph', chaId: v.id })) === 403, 'người theo dõi thêm được việc con');
+  }));
+
+  /* ---- SOS ---- */
+  const L = get(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL AND s.status = 'active' WHERE COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'
+      AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?)))
+      AND NOT EXISTS (SELECT 1 FROM viec_sos_cha v WHERE v.attempt_id = a.id AND v.xong_luc IS NOT NULL) ORDER BY a.id LIMIT 1`, JSON.stringify(d.KHONG_VIEC_GVCN_SOS));
+  const cha = () => { xoaNho(); return sc.chaCuaLuot([L.id], P.admin).get(L.id); };
+  const xongHet = () => {
+    sua(`UPDATE meeting_phan SET trang_thai = 'xong' WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, L.id);
+    sua(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)`, L.id);
+    sua(`UPDATE tasks SET progress = 'done' WHERE cha_loai = 'sos' AND cha_id = ? AND progress NOT IN ('done', 'stopped')`, L.id);
+    sua(`UPDATE sos_coordination_actions SET status = 'done', performed_on = '2026-12-14' WHERE attempt_id = ? AND status = 'pending'`, L.id);
+  };
+  check('SOS: Hoàn thành khi việc con còn mở; đã xong vẫn thêm việc con, không mở lại', thu(() => {
+    xoaNho();
+    assert(sc.hoanThanhCha(P.admin, L.id, {}).trangThai === 'xong', 'không Hoàn thành được khi việc con còn mở');
+    assert(cha().quanViecCon === true, 'SOS đã xong mất nút');
+    assert(ma(() => mg.createMgmtTask(P.admin, { title: 'con sos', due: HAN, chaLoai: 'sos', chaId: L.id, assigneeUserId: A.userId })) === 200, 'không thêm được');
+    assert(cha().trangThai === 'xong' && cha().viecCon.some((c: any) => c.ten === 'con sos'), 'việc chính mở lại / việc con không hiện');
+  }));
+  check('SOS tự xong: thêm / mở lại việc con → việc chính GIỮ xong (N284), không thêm dòng "mở lại theo việc con"', thu(() => {
+    xongHet();
+    assert(cha().trangThai === 'tu_xong', 'dựng: chưa tự xong');
+    assert(ma(() => mg.createMgmtTask(P.admin, { title: 'con sos', due: HAN, chaLoai: 'sos', chaId: L.id, assigneeUserId: A.userId })) === 200, 'không thêm được');
+    assert(cha().trangThai === 'tu_xong', 'thêm việc con kéo việc chính mở lại');
+    const x = get(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1`, L.id, JSON.stringify(d.KHONG_VIEC_GVCN_SOS));
+    sua(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL WHERE id = ?`, x.id);
+    assert(cha().trangThai === 'tu_xong', 'mở lại việc con kéo việc chính mở lại');
+    assert(!get(`SELECT 1 c FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_mo_lai_con'`, L.id), 'còn dòng "mở lại theo việc con"');
+  }));
+  check('migrate trigger SOS: DB cũ (trigger còn tự mở lại) → trigger mới; trạng thái cũ giữ nguyên; chạy lại không đổi', thu(() => {
+    assert(mig.migratePrN283, 'chưa có migrate');
+    xongHet();
+    const truoc = JSON.stringify(all('SELECT * FROM viec_sos_cha ORDER BY attempt_id'));
+    for (const ten of mig.TRIGGER_BO) conn.exec(`CREATE TRIGGER ${ten} AFTER INSERT ON tasks WHEN NEW.cha_loai = 'sos' BEGIN UPDATE viec_sos_cha SET xong_luc = NULL WHERE attempt_id = NEW.cha_id; END`);
+    conn.exec('DROP TRIGGER trg_sos_cha_task_doi');
+    conn.exec(`CREATE TRIGGER trg_sos_cha_task_doi AFTER UPDATE OF progress ON tasks WHEN NEW.cha_loai = 'sos' BEGIN UPDATE viec_sos_cha SET xong_luc = NULL WHERE attempt_id = NEW.cha_id; END`);
+    const ghi: string[] = [];
+    mig.migratePrN283(conn, ghi);
+    const chup = () => JSON.stringify(all(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'trg_sos_cha%' ORDER BY name`));
+    const sau = chup();
+    assert(ghi.length === 1 && mig.TRIGGER_BO.every((x: string) => !sau.includes(`"${x}"`)) && !/xong_luc = NULL/.test(sau), `sau migrate: ${sau.slice(0, 300)}`);
+    assert(JSON.stringify(Object.keys(sc.TRIGGER_SOS_CHA).sort()) === JSON.stringify(JSON.parse(sau).map((r: any) => r.name)), 'thiếu / thừa trigger');
+    const lai: string[] = [];
+    mig.migratePrN283(conn, lai);
+    assert(!lai.length && chup() === sau && JSON.stringify(all('SELECT * FROM viec_sos_cha ORDER BY attempt_id')) === truoc, 'chạy lại có đổi / trạng thái cũ bị đổi');
+  }));
+
+  /* ---- N291 ⑥: Chuyển lớp ---- */
+  check('N291 ⑥: việc chính Chuyển lớp Hoàn thành được khi bước con còn mở, và vẫn thêm việc con', thu(() => {
+    const v = get(`SELECT t.id, t.tuyen_khoa k FROM tasks t WHERE t.tuyen_loai = 'chuyen_lop' AND t.progress NOT IN ('done', 'stopped') ORDER BY t.id LIMIT 1`);
+    assert(v, 'dựng: không có việc chính Chuyển lớp đang mở');
+    xoaNho();
+    const ct = mg.mgmtTaskDetail(P.admin, v.id);
+    assert(ct.canProgress !== false && ma(() => mg.updateMgmtTask(P.admin, v.id, { progress: 'done' })) === 200 && tt(v.id) === 'done', `không Hoàn thành được: ${tt(v.id)}`);
+    assert(ma(() => mg.createMgmtTask(P.admin, { title: 'con CL', due: HAN, parentTaskId: v.id })) === 200 && tt(v.id) === 'done', 'thêm việc con');
+  }));
+}

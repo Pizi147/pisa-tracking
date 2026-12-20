@@ -9,7 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
+import { LOAI_HOAN_THANH, baoSuaXong, coTheHoanThanh, coTheoTrangThai, khungChinh, lyDoChan, daXong, docViec, hanCua, hanKhiBoXong, laXong, phanHoanThanh, moLaiPhanMeeting, suaMoTa, thuSuaXong, xemGiaoViec, xongPhanMeeting, type KhoiGiaoViec, type LoaiGiao } from './giaoViec.ts';
 import { ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha, moLaiCoordination } from '../yThuc/phoiHop.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
@@ -23,6 +23,7 @@ export const TRAN_KET_QUA = TRAN_CHU_DAI;
 
 /** CV-M2b (PTA rà #2427, compute): nút trạng thái trả PHẦN ĐỔI — web gộp vào khối đang mở (không dựng lại cả khối). `lichSuMoi` = dòng lịch sử của lần bấm. */
 export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 'conMo'> & { hoanThanh: NonNullable<KhoiGiaoViec['hoanThanh']>; lichSuMoi: KhoiGiaoViec['lichSu'] }
+  & Pick<KhoiGiaoViec, 'tamDung' | 'khan' | 'coTheKhan' | 'coTheXoa' | 'quanViecCon' | 'khungChinh'>   // N284 ①: mọi cờ theo trạng thái — panel đổi ngay, không tải lại
   & Partial<Pick<KhoiGiaoViec, 'han' | 'hanChon'>> & {
     /** N223 ⑤: việc đã ở trạng thái được bấm (bấm đôi / hai người cùng bấm) — web báo "đã xong" rồi tải lại panel, không báo lưu. */
     daCo?: true };
@@ -30,7 +31,9 @@ export type DoiHoanThanh = Pick<KhoiGiaoViec, 'loai' | 'id' | 'mo' | 'ketQua' | 
 const phanDoi = (p: Principal, loai: LoaiGiao, id: number, tu?: string, han = false): DoiHoanThanh => {
   const v = docViec(loai, id);
   const h = han ? hanCua(v) : null;
-  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phanHoanThanh(v, tu), ...(h && { han: h.han, hanChon: h.chon }) };
+  const { coKhan, ...phan } = phanHoanThanh(v, tu);
+  return { loai, id, mo: v.mo, hoanThanh: { xong: laXong(v), coThe: coTheHoanThanh(p, v) }, ...phan, ...coTheoTrangThai(p, v, coKhan),
+    khungChinh: v.row.attempt_id ? null : khungChinh(loai, v), ...(h && { han: h.han, hanChon: h.chon }) };
 };
 
 /** PR-10 (K2-02): `nhanh` (khi `xong` = false) = Hoàn tác ngay trên toast — về nguyên trạng: không dời hạn, không chuông "mở lại". */

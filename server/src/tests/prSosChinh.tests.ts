@@ -32,7 +32,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
       LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE vc.xong_luc IS NULL AND COALESCE(a.kind, 'mock') = 'mock' ORDER BY x.attempt_id LIMIT 1`).get() as any)?.id as number;
   const doc = (p: any) => sc.chaCuaLuot([luot], p).get(luot);
 
-  check('SOSC-1 · + Thêm việc con: GVCN tạo việc tay dưới việc chính, vào "còn n việc con"; GVBM / Head chi nhánh khác 403; Hoàn thành tay → 400', () => thu(() => {
+  check('SOSC-1 · + Thêm việc con: GVCN tạo việc tay dưới việc chính, vào "còn n việc con"; GVBM / Head chi nhánh khác 403; Hoàn thành tay vẫn thêm được (N283)', () => thu(() => {
     assert(luot, 'seed: cần lượt SOS của HV MB FT 101, việc chính chưa Hoàn thành');
     const c0 = doc(P.coreTeacher);
     assert(c0.quanViecCon && c0.coTheSua && c0.viecCon.length === 0, `GVCN quản việc con: ${JSON.stringify({ q: c0.quanViecCon, s: c0.coTheSua, n: c0.viecCon.length })}`);
@@ -47,7 +47,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(r.cha_loai === 'sos' && r.cha_id === luot && r.branch_id === c1.branchId, JSON.stringify(r));
     assert(ma(() => mt.mgmtTaskDetail(P.coreTeacher, v.id)) === 200 && ma(() => mt.mgmtTaskDetail(P.lrTeacher, v.id)) === 200, 'GVCN / người nhận không mở được việc con');
     sc.hoanThanhCha(P.coreTeacher, luot, {});
-    assert(!doc(P.coreTeacher).quanViecCon && ma(() => tao(P.coreTeacher, 'sosc-xong')) === 400, 'việc chính Hoàn thành tay vẫn thêm được việc con');
+    assert(doc(P.coreTeacher).quanViecCon && ma(() => tao(P.coreTeacher, 'sosc-xong')) === 200 && doc(P.coreTeacher).trangThai === 'xong', 'việc chính Hoàn thành tay: thêm được việc con, giữ xong (N283)');
   }));
 
   check('SOSC-2 · Theo dõi việc chính: GVCN thêm / bỏ (lịch sử có tên), GVBM khác 403, người theo dõi tự bỏ được; thấy tuyến ở Đang theo dõi', () => thu(() => {
@@ -192,7 +192,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   }));
 
   /* PR-47 (② · (b) · (c) · ⑤). */
-  check('PR47-1 · việc con SOS: tin người nhận "Việc mới · …" (không "Đổi người phụ trách"); GĐCN chi nhánh KHÔNG tự Theo dõi việc con SOS / việc tay (N258); tuyến hai tầng: việc con không chia thêm (①)', () => thu(() => {
+  check('PR47-1 · việc con SOS: tin người nhận "Việc mới · …" (không "Đổi người phụ trách"); GĐCN chi nhánh KHÔNG tự Theo dõi việc con SOS / việc tay (N258); thêm ở việc con → gắn vào việc chính SOS (N283)', () => thu(() => {
     const c = doc(P.coreTeacher);
     /* Người nhận phải có vai ở chi nhánh việc (tin chỉ tới người còn vai ở đó). */
     const [gd, pt] = (conn.prepare(`SELECT DISTINCT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
@@ -206,11 +206,12 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(tin.some((r) => r.u === pt) && tin.every((r) => r.title === 'Việc mới · PR47 gọi PH'), `tin giao: ${JSON.stringify(tin)} · người nhận ${pt}`);
     const td = (conn.prepare(`SELECT user_id FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ?`).all(v.id) as any[]).map((r) => r.user_id);
     assert(!td.includes(gd), `GĐCN tự theo dõi việc con SOS: ${JSON.stringify(td)}`);
-    /* ① tuyến hai tầng (PTA 17/12): việc con không chia thêm — nút ẩn, máy chủ chặn. */
-    assert(mt.mgmtTaskDetail(P.coreTeacher, v.id).viewer.canThemCon === false, 'việc con SOS còn "+ Việc con"');
-    let chan = '';
-    try { mt.createMgmtTask(P.coreTeacher, { title: 'PR47 cháu', parentTaskId: v.id, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1c' }); } catch (e: any) { chan = String(e?.message); }
-    assert(/không chia thêm/.test(chan), `tạo được việc cháu: ${chan}`);
+    /* N283 (PTA 20/12, thay PR-47 ①): việc con có "+ Việc con", việc mới gắn vào việc chính SOS — tuyến vẫn hai tầng. */
+    assert(mt.mgmtTaskDetail(P.coreTeacher, v.id).viewer.canThemCon === true, 'việc con SOS thiếu "+ Việc con"');
+    const them = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 thêm ở việc con', parentTaskId: v.id, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1c' });
+    const dThem = conn.prepare('SELECT parent_task_id p, cha_loai l, cha_id i FROM tasks WHERE id = ?').get(them.id) as any;
+    assert(dThem.p === null && dThem.l === 'sos' && dThem.i === luot, `không gắn vào việc chính SOS: ${JSON.stringify(dThem)}`);
+    mt.xoaViec(P.coreTeacher, them.id);
     /* Xoá (Hoàn tác thêm việc con) rút tin giao của id đó — id dùng lại không mở tin cũ. */
     const ch = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 con 2', chaLoai: 'sos', chaId: luot, assigneeUserId: pt, idempotencyKey: 'pr47-1e' });
     const tinCh = () => conn.prepare(`SELECT 1 FROM notifications WHERE dedup_key LIKE ?`).get(`gv:van_hanh:${ch.id}:%`);
@@ -228,7 +229,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     /* N258 (PTA 17/12): việc con của việc tay cũng không tự thêm GĐCN; việc chính việc tay vẫn còn "+ Việc con". */
     const vc = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 con việc tay', parentTaskId: vt.id, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1f' });
     assert(!vc.theoDoi.some((x: any) => x.id === gd), `GĐCN tự theo dõi việc con việc tay: ${JSON.stringify(vc.theoDoi)}`);
-    assert(vc.viewer.canThemCon === false, 'việc con việc tay còn "+ Việc con"');
+    assert(vc.viewer.canThemCon === true, 'việc con việc tay thiếu "+ Việc con" (N283)');
   }));
 
   check('PR47-2 · (b) GET /tuyen trả `nguoiIds` (người có bước); ô giao việc `uuTien` đưa họ lên đầu trước khi cắt 20 — id ngoài phạm vi không thêm người', () => thu(() => {

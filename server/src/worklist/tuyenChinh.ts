@@ -211,10 +211,11 @@ export function moLaiViecChinh(ds: readonly DongChinh[], boi: number | null = 0)
 /** Việc con vừa đổi (id theo loại) — tìm việc chính của nó. */
 export type ConDoi = { lenh?: readonly number[]; baoPh?: readonly number[]; nhanTin?: readonly number[]; banGiaoGv?: readonly number[]; task?: readonly number[];
   /** Id việc chính trực tiếp (việc con vừa bị xoá — không còn dòng để tìm cha). */ cha?: readonly number[];
-  /** S5: người thao tác — không nhận chuông tự xong / mở lại của chính lần này (0 = máy). */ boi?: number | null; /** PR-84: Hoàn tác — không chuông. */ hoanTac?: boolean };
+  /** S5: người thao tác — không nhận chuông tự xong của chính lần này (0 = máy). */ boi?: number | null; /** PR-84: Hoàn tác — không chuông. */ hoanTac?: boolean;
+  /** N284: chỉ dựng lại tuyến, không có việc con nào vừa xong — việc chính người dùng đã tự mở lại thì giữ mở. */ dungLai?: boolean };
 
 /**
- * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở; đã tự xong mà việc con mở lại → mở lại. Việc chính người dùng tự xong / dừng / mở lại: giữ.
+ * TRONG tx, sau khi việc con đổi: việc chính tự xong khi không còn việc con mở. N284: một chiều — việc con mở lại thì việc chính giữ xong. Việc tay không tuyến: chỉ theo việc con giao tay.
  * Một câu tìm việc chính (thường 0 dòng → dừng) + một câu dựng tuyến khi có + câu ghi.
  */
 export function dongBoViecChinh(c: ConDoi): void {
@@ -231,26 +232,25 @@ export function dongBoViecChinh(c: ConDoi): void {
         UNION SELECT p.tuyen_loai, p.tuyen_khoa FROM tasks p WHERE p.id IN (SELECT value FROM json_each(?6)) AND p.tuyen_loai IS NOT NULL),
       k(l, k) AS (SELECT l, k FROM k0 WHERE l != 'chuyen_lop' UNION SELECT 'chuyen_lop', l2.id FROM k0 JOIN lenh_chuyen_lop l1 ON l1.id = k0.k
         JOIN lenh_chuyen_lop l2 ON l2.lop_nguon_id = l1.lop_nguon_id AND l2.ngay_ra_lenh = l1.ngay_ra_lenh WHERE k0.l = 'chuyen_lop')
-      SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k`)
+      SELECT ${COT_CHINH} FROM tasks t JOIN k ON t.tuyen_loai = k.l AND t.tuyen_khoa = k.k
+      UNION ALL SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai IS NULL AND t.id IN (SELECT parent_task_id FROM tasks WHERE id IN (SELECT value FROM json_each(?5)) UNION SELECT value FROM json_each(?6))`)
     .all(a(c.lenh), a(c.baoPh), a(c.nhanTin), a(c.banGiaoGv), a(c.task), a(c.cha)) as DongChinh[];
-  datTheoCon(rows, c.hoanTac ? null : c.boi ?? 0);
+  datTheoCon(rows, c.hoanTac ? null : c.boi ?? 0, !c.hoanTac && !c.dungLai);
 }
 
-/** Lõi tự xong / mở lại theo việc con (đã đọc dòng việc chính). L32 / L34 không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý. */
-export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0): void {
-  const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && !r.mo_tay) || (r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
+/**
+ * Lõi tự xong theo việc con (đã đọc dòng việc chính). Không còn việc con nào (xoá hết) → giữ mở: xoá không phải xong, người giao tự xử lý.
+ * N284: chỉ đóng, không tự mở lại; người đã tự mở lại việc chính (`mo_tay`) thì chỉ đóng khi có việc con VỪA xong (`vuaXong`). Riêng Hoàn tác cả lượt (`boi = null`) trả về như trước.
+ */
+export function datTheoCon(rows: readonly DongChinh[], boi: number | null = 0, vuaXong = false): void {
+  const can = rows.filter((r) => (r.progress !== 'done' && r.progress !== 'stopped' && (vuaXong || !r.mo_tay)) || (boi === null && r.progress === 'done' && r.ly_do === LY_DO_TU_XONG));
   if (!can.length) return;
-  const dung = can.filter((r) => coTuyenDung(r.l));
+  const dung = can.filter((r) => r.l && coTuyenDung(r.l));
   const tuyen = viecMoCuaTuyen(dung.map((r) => tuyenCua(r.l, r.k)), false);
   /* N204 H3: Bàn giao môn (`viecBanGiao` ~8 câu) chỉ tính cho khung Chuyển lớp mà mọi bước khác đã xong — còn bước khác mở thì khung chưa xong, khỏi tính. */
   const hetKhac = dung.filter((r) => r.l === 'chuyen_lop' && r.con_mo + (tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0) === 0);
   if (hetKhac.length) for (const [k, v] of viecMoCuaTuyen(hetKhac.map((r) => tuyenCua(r.l, r.k)))) tuyen.set(k, v);
-  const mo = (r: DongChinh) => r.con_mo + (tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0);
+  const mo = (r: DongChinh) => r.con_mo + (r.l ? tuyen.get(khoaTuyen(r.l, r.k))?.mo ?? 0 : 0);
   ghiTienDo(can.filter((r) => r.progress !== 'done' && mo(r) === 0 && (coTuyenDung(r.l) || r.con_tong > 0)), 'done', LY_DO_TU_XONG, null, boi);
   ghiTienDo(can.filter((r) => r.progress === 'done' && mo(r) > 0), 'not_started', LY_DO_MO_LAI, null, boi);
-}
-
-/** Hàm đêm (lưới an toàn): việc chính đang mở — tự xong theo việc con (đường ghi nào lỡ không gọi `dongBoViecChinh`). */
-export function quetViecChinh(): void {
-  datTheoCon(db().prepare(`SELECT ${COT_CHINH} FROM tasks t WHERE t.tuyen_loai IS NOT NULL AND t.${MO}`).all() as DongChinh[]);
 }

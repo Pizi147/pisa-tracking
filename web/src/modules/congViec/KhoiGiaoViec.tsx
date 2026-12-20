@@ -112,9 +112,9 @@ export const thaoTacChung: ThaoTacKhoi = {
 };
 /** CV-M2b · N219 A5 Q4 (`them.cung`: việc Trao đổi với PH khác của cùng em xong / mở lại cùng lần bấm). */
 export async function hoanThanhGv(g: KhoiGv, xong: boolean, them: { cung?: readonly number[]; nhanh?: true; /** Hoàn tác Mở lại: ngày báo cũ (vắng = hôm nay). */ ngay?: string } = {}): Promise<KhoiGv> {
-  const d = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo' | 'daCo'> & Partial<Pick<KhoiGv, 'han' | 'hanChon'>> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
-  /* Mở lại: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
-  return { ...g, mo: d.mo, hoanThanh: d.hoanThanh, ketQua: d.ketQua, conMo: d.conMo, lichSu: [...g.lichSu, ...(d.lichSuMoi ?? [])], ...(d.han !== undefined && { han: d.han, hanChon: d.hanChon ?? null }), ...(d.daCo && { daCo: true as const }) };
+  const { lichSuMoi, ...d } = await api.post<Pick<KhoiGv, 'mo' | 'hoanThanh' | 'ketQua' | 'conMo'> & Partial<KhoiGv> & { lichSuMoi?: KhoiGv['lichSu'] }>(`${duongGiaoViec(g.loai, g.id)}/hoan-thanh`, { xong, ...them });
+  /* N284 ①: ghép MỌI cờ máy chủ trả (quyền thêm việc con, xoá, khẩn… đổi theo trạng thái) — panel đúng ngay, không tải lại. Mở lại: hạn đã qua → máy chủ dời hôm nay + 3, trả hạn mới. */
+  return { ...g, ...d, lichSu: [...g.lichSu, ...(lichSuMoi ?? [])] };
 }
 /**
  * Sau mọi thao tác giao việc: danh sách việc + tab Đang theo dõi + hồ sơ HV đọc lại. R3-T5 (rà 24/11): biết em (`sid`) → `/students` chỉ hồ sơ đúng em

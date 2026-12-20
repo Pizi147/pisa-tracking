@@ -296,6 +296,9 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, tenTiep
       /* N238 (chủ SP 17/12): việc đã xong — CÙNG khung "Xử lý · {HV}", gắn cố định lần xử lý của đợt đó (tuyến `vi_pham:{lần}`), không đọc đợt đang mở. */
       if (it.key.startsWith('yt-xong:')) return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={it.lanXuLy ?? null} vpIds={it.vpIds ?? []} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} />;
       return <XacNhanXuLyPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+    /* N283: link cũ tới việc "Đã thực hiện" (bỏ từ N278 ②) — mở lần xử lý đó, không để khung trống. */
+    case 'yt_thuc_hien':
+      return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={soCuaKhoa(it.key)} vpIds={[]} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} />;
     case 'yt_hoi_tinh_hinh':
       /* TINH-HINH (mockup v20 F2): TVV hỏi tình hình — GVCN ghi kết quả tại chỗ. */
       return <PanelHoiTinhHinh key={it.key} id={soCuaKhoa(it.key)!} ten={it.studentName} lop={lop} cauHoi={it.reason ?? ''} han={it.due} dau={dauTuViec(it)}

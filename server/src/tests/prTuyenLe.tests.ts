@@ -111,7 +111,7 @@ export async function runPrTuyenLeTests(t: any) {
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'not_started', 'việc lần 1 còn mở');
   }));
 
-  check('TLE-8 · xoá việc con: xoá hết → việc chính GIỮ mở (cả lưới đêm); còn việc con đã xong → tự xong; khôi phục → mở lại', () => thu(() => {
+  check('TLE-8 · xoá việc con: xoá hết → việc chính GIỮ mở; còn việc con đã xong → tự xong; khôi phục việc con → việc chính giữ xong (N284)', () => thu(() => {
     const L = lop();
     const r = them(L, ['Tle Hoa']);
     const c = chinh('hv_moi', r.nhap);
@@ -123,11 +123,11 @@ export async function runPrTuyenLeTests(t: any) {
       assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'còn việc con đã xong → tự xong');
       xoaNho();
       khoiPhuc.khoiPhucRac(P.mbManager, rac);
-      assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'not_started', 'khôi phục việc con → mở lại');
+      assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'khôi phục việc con kéo việc chính mở lại');
+      conn.prepare(`UPDATE tasks SET progress = 'not_started' WHERE id = ?`).run(c.id);
       conn.prepare(`UPDATE tasks SET progress = 'not_started' WHERE id = ?`).run(ds[0].id);
     }
     for (const x of con(c.id)) mgmt.xoaViec(P.mbManager, x.id);
-    tuyenChinh.quetViecChinh();
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === p0, 'xoá hết việc con: việc chính giữ mở');
   }));
 
@@ -141,7 +141,7 @@ export async function runPrTuyenLeTests(t: any) {
     assert(c && Number(c.code.slice(3)) >= 10061, `việc chính: ${c?.code}`);
   }));
 
-  check('TLE-P3b · rà PTA #2777 (2): xoá HV có lệnh chuyển lớp → việc chính Dừng hẳn + gỡ khoá tuyến (lưới đêm không "tự xong", lệnh mới dùng lại id không mở lại việc cũ); khôi phục HV → khoá về', () => thu(() => {
+  check('TLE-P3b · rà PTA #2777 (2): xoá HV có lệnh chuyển lớp → việc chính Dừng hẳn + gỡ khoá tuyến (không "tự xong", lệnh mới dùng lại id không mở lại việc cũ); khôi phục HV → khoá về', () => thu(() => {
     const v = get(`SELECT t.id, l.id AS lenh, l.student_id AS sid FROM tasks t JOIN lenh_chuyen_lop l ON l.id = t.tuyen_khoa
       WHERE t.tuyen_loai = 'chuyen_lop' AND t.progress NOT IN ('done', 'stopped')
         AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh AND x.id != l.id) ORDER BY t.id LIMIT 1`);   // N204 H1: khung một em (lô nhiều em: dời neo — prN204c)
@@ -149,24 +149,24 @@ export async function runPrTuyenLeTests(t: any) {
     const rac = xoaHv.xoaHocVien(P.admin, v.sid).thungRacId;
     const t1 = get('SELECT progress, tuyen_loai, tuyen_khoa FROM tasks WHERE id = ?', v.id);
     assert(t1.progress === 'stopped' && t1.tuyen_loai === null && t1.tuyen_khoa === null, JSON.stringify(t1));
-    tuyenChinh.quetViecChinh();
-    assert(get('SELECT progress FROM tasks WHERE id = ?', v.id).progress === 'stopped' && !tuyenChinh.docViecChinh('chuyen_lop', [v.lenh]).size, 'lưới đêm / khoá lệnh cũ');
+    assert(!tuyenChinh.docViecChinh('chuyen_lop', [v.lenh]).size, 'khoá lệnh cũ');
     xoaNho();
     khoiPhuc.khoiPhucRac(P.admin, rac);
     const t2 = get('SELECT progress, tuyen_loai, tuyen_khoa FROM tasks WHERE id = ?', v.id);
     assert(t2.tuyen_loai === 'chuyen_lop' && t2.tuyen_khoa === v.lenh && t2.progress === 'stopped', `khôi phục: ${JSON.stringify(t2)}`);
   }));
 
-  check('TLE-P3c · rà PTA #2777 (3): người mở lại việc chính đã tự xong → giữ mở (đồng bộ + lưới đêm không đóng lại)', () => thu(() => {
+  check('TLE-P3c · rà PTA #2777 (3): người mở lại việc chính đã tự xong → giữ mở khi chỉ dựng lại tuyến; có việc con VỪA xong thì tự xong (N284)', () => thu(() => {
     const c = chinh('hv_moi', them(lop(), ['Tle Mo']).nhap);
     for (const x of con(c.id)) conn.prepare(`UPDATE tasks SET progress = 'done' WHERE id = ?`).run(x.id);
-    tuyenChinh.quetViecChinh();
+    tuyenChinh.dongBoViecChinh({ cha: [c.id] });
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'tự xong');
     xoaNho();
     mgmt.updateMgmtTask(P.mbManager, c.id, { progress: 'doing' });
-    tuyenChinh.quetViecChinh();
-    tuyenChinh.dongBoViecChinh({ cha: [c.id] });
+    tuyenChinh.dongBoViecChinh({ cha: [c.id], dungLai: true });
     assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'doing', 'mở tay: giữ mở');
+    tuyenChinh.dongBoViecChinh({ cha: [c.id] });
+    assert(get('SELECT progress FROM tasks WHERE id = ?', c.id).progress === 'done', 'có việc con vừa xong: tự xong');
   }));
 
 

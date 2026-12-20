@@ -28,7 +28,9 @@ export function PanelXemViec({ it, onDong }: { it: WorkItem; onDong: () => void 
           {/* PTA soi #2719: CÙNG nội dung panel thường (như `PanelPhoiHop` việc con SOS: Mô tả việc chính gập · Mô tả việc con điền sẵn tên phần việc · Tuyến của
               việc, máy chủ gửi kèm) — chỉ khác: máy chủ tắt mọi cờ làm / sửa. */}
           <KhoiGiaoViec g={g} dat={() => {}} reload={reload} tenHv={it.studentName || undefined} moTaMacDinh={g.loai === 'phoi_hop' ? `${g.tieuDe}.` : undefined} />
-          {g.tuyen ? <TuyenViec g={g} tuyen={g.tuyen} anCha dang={laBuocCua(g)} /> : <MucViecCon g={g} onDoi={reload} />}
+          {g.tuyen && <TuyenViec g={g} tuyen={g.tuyen} anCha dang={laBuocCua(g)} />}
+          {/* N289 (c): người giữ VIỆC CHÍNH thêm việc con ngay ở bước của người khác (`quanViecCon` máy chủ). */}
+          <MucViecCon g={g} onDoi={reload} coTuyen={!!g.tuyen} />
           {/* PR-68 (N251): cùng tầng cuối khung chung — Bình luận + Nhật ký (`BlNhatKy`), không bản chép riêng. */}
           <BlNhatKy g={g} />
         </>}

@@ -226,7 +226,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
               onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
           </ul>
         </div>}
-        {gv.g && khung && <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />}
+        {gv.g && khung && <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} chau={{ loai: gv.g.loai, id: gv.g.id, ds: gv.g.viecCon ?? [] }} />}
         {gv.g && <MucViecCon g={gv.g as KhoiGv} onDoi={gv.reload} coTuyen={!!khung} />}
         {/* PTA chốt 09/12 (XM ⋯ mockup p1): không ⋯ một mục — Nhật ký gập cuối lô, cùng kiểu panel lẻ (đổi người / hạn / theo dõi của lô). */}
         <BinhLuanViec loai="bao_ph" id={gv.g?.id} />

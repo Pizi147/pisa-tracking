@@ -15,8 +15,8 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, LOAI_GIAO, laNguoiTheoDoi, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
-import { laKhung } from './khungViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docLoai, docViec, ghiLan, hanCua, khungChinh, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
+import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -134,12 +134,12 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
   if (!t.cha_loai || !t.cha_id) return false;
   const loai = t.cha_loai, id = t.cha_id;
   return nho(`giu-cha:${loai}:${id}:${p.userId}`, () => {
-    /* PR SOS-chính: việc con của việc chính "SOS · {HV}" — GVCN / Head của HV (quyền sửa việc chính), việc chính chưa Hoàn thành tay. */
+    /* PR SOS-chính: việc con của việc chính "SOS · {HV}" — GVCN / Head của HV (quyền sửa việc chính); N283: cả khi việc chính đã xong. */
     if (loai === 'sos') return !!chaCuaLuot([id], p).get(id)?.quanViecCon;
     try {
       const v = docViec(docLoai(loai), id);
-      /* LPB-1: việc khung — như Xử lý vi phạm, chỉ đợt đang mở (dòng bảng phụ 'mo'). */
-      return v.mo && v.phuTrach.includes(p.userId) && ((v.loai !== 'xu_ly' && !laKhung(v.loai)) || v.row.trang_thai === 'mo');
+      /* LPB-1: việc khung — như Xử lý vi phạm, việc đang mở thì chỉ đợt này (dòng bảng phụ 'mo'). N283: việc đã xong vẫn quản việc con của mình. */
+      return v.phuTrach.includes(p.userId) && (!v.mo || (v.loai !== 'xu_ly' && !laKhung(v.loai)) || v.row.trang_thai === 'mo');
     } catch { return false; }
   });
 }
@@ -809,11 +809,23 @@ function chaViecCua(p: Principal, loai: string, id: number) {
     const v = c ? null : docViec(docLoai(loai), id);
     const con = c ? c.viecCon : db().prepare(`SELECT t.id, t.title AS ten, t.due_date AS han, t.progress AS tienDo, u.full_name AS nguoi FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
         WHERE t.cha_loai = ? AND t.cha_id = ? ORDER BY t.due_date IS NULL, t.due_date, t.id`).all(loai, id) as { id: number; ten: string; han: string | null; tienDo: string; nguoi: string | null }[];
-    const kt = c ? { loai: 'phoi_hop', khoa: String(id) } : LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : null;
-    return { loai: c ? 'sos_cha' : loai, id, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt,
+    /* N283: đợt Xử lý vi phạm đã khép — tuyến `em{id}` không còn (404) → tuyến của lần xử lý mới nhất, cùng tuyến panel việc chính đang vẽ. Bàn giao → tuyến khung Chuyển lớp / Đổi GV. */
+    const lan = loai === 'xu_ly' && !v!.mo ? (db().prepare(`SELECT MAX(id) AS id FROM discipline_measures WHERE student_id = ? AND status != 'nhap'`).get(id) as { id: number | null }).id : null;
+    const kt = c ? { loai: 'phoi_hop', khoa: String(id) } : lan ? { loai: 'vi_pham', khoa: String(lan) }
+      : LOAI_CO_TUYEN.has(loai) ? khoaCuaViec(loai as Parameters<typeof khoaCuaViec>[0], id) : khungChinh(docLoai(loai), v!)?.tuyen ?? null;
+    return { loai: c ? 'sos_cha' : loai, id, ten: c ? `SOS · ${c.ten}` : v!.tieuDe, tuyen: kt, ...(v && laKhung(loai) ? { khoa: khoaKhung(loai, id, v.row), ...(kt ? {} : { don: donKhung(v) }) } : {}),
       em: c ? { id: c.studentId, ten: c.ten } : v!.studentId ? { id: v!.studentId, ten: v!.tenEm } : null, con };
   } catch { return null; }
 }
+/** Khoá mở panel việc khung (`GET /my-work/mo`). Bổ sung hồ sơ gộp theo người × lớp, không mở riêng một HV → null (tên việc chính chỉ là chữ). */
+const khoaKhung = (loai: LoaiKhung, id: number, r: any): string | null => (loai === 'bo_sung_ho_so' ? null : loai === 'ban_giao_mon' ? `ban_giao_mon:${r.lop_id}:${r.mon}`
+  : `${loai === 'xep_lich_mt' ? 'moc' : loai === 'chot_lo_trinh' ? 'chotft' : loai}:${id}`);
+/** Việc khung không có tuyến dựng sẵn (Thi thật, Bước tiếp…): đủ để web vẽ "Giao việc · Thực hiện" như panel việc đó (`tuyenViecDon`). */
+const donKhung = (v: ReturnType<typeof docViec>) => {
+  const ten = new Map((db().prepare(`SELECT id, full_name AS ten FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify([...v.phuTrach, v.row.giao_boi ?? 0])) as { id: number; ten: string }[]).map((x) => [x.id, x.ten]));
+  return { giaoBoi: v.pt ? ten.get(v.row.giao_boi) ?? null : null, giaoLuc: v.pt ? (v.row.giao_luc ?? null) as string | null : null,
+    lam: v.phuTrach.map((u) => ten.get(u)).filter(Boolean).join(', ') || null, han: hanCua(v).han, xong: !v.mo };
+};
 const LOAI_CO_TUYEN = new Set(['xu_ly', 'da_thuc_hien', 'bao_ph', 'nhan_tin', 'phoi_hop', 'meeting', 'tinh_hinh', 'tra_lai']);
 
 /** Một công việc, kèm việc con, lịch sử cập nhật, lịch sử dời hạn, các Case làm căn cứ, người theo dõi, nhóm, lặp lại, tệp. */
@@ -985,9 +997,9 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       canDungLap: !!goc?.lap_kieu && (coQuyenViec(p, goc) || laNguoiGiaoVh(p, goc)),
       /** KHAN (N84): bật / tắt Khẩn cấp — người giao · Head / Quản trị / CX / GĐCN của chi nhánh (cùng hàm `datKhanVh`). */
       canKhan: !closed(t.progress) && (coQuyenViec(p, t) || quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) || q.nguoiTao || giuViecCha(p, t) || (!viecTayVh(t) && (coQuyen || q.phuTrach || q.nguoiChuyen()))),   // = `coTheKhanVh`, dùng lại `q` (0 câu)
-      /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh hoặc người phụ trách việc (đang mở); cùng điều kiện `createMgmtTask`. */
-      /** PR-47 ① (PTA 17/12, N137 · N212): tuyến hai tầng — việc con (dưới việc tay hay SOS…) không chia thêm; việc cháu cũ vẫn mở qua panel việc con. */
-      canThemCon: !t.parent_task_id && !t.cha_loai && !closed(t.progress) && (coQuyenViec(p, t) || q.phuTrach),
+      /** CHA-CON (chủ SP 30/11): "+ Việc con" — Head / Quản trị / CX của chi nhánh, người phụ trách, người giao; cùng điều kiện `createMgmtTask`. N283: mọi trạng thái, cả ở việc con
+       *  (việc mới gắn vào việc chính — tuyến vẫn hai tầng, N137 · N212). */
+      canThemCon: !(t.cha_loai && !t.cha_id) && (coQuyenViec(p, t) || q.phuTrach || q.nguoiTao),   // `cha_id` 0: việc con của đợt trước đã tách — không còn việc chính
       /** R2 C8: Xoá (Thùng rác) — chưa có cập nhật; cùng hàm với `xoaViec`. */
       canXoa: quyenXoaViec(p, t) && chanXoaViec(t) === null,
     },
@@ -1237,6 +1249,18 @@ function taoViecVh(p: Principal, input: {
   const conn = db();
   let parent: any = null;
   let phuTrachCha = false;
+  /* N283 (PTA 20/12): thêm ở một VIỆC CON → việc mới gắn vào việc chính của nó (tuyến vẫn hai tầng). Quyền xét ở việc con đang đứng: người làm · người giao · người giữ việc chính · Vận hành. */
+  let quaCon = false;
+  if (input.parentTaskId && !noi?.cha) {
+    const docCon = (id: number) => conn.prepare('SELECT assignee_user_id, created_by, branch_id, parent_task_id, cha_loai, cha_id FROM tasks WHERE id = ?').get(id) as any;
+    let c = docCon(input.parentTaskId);
+    if (c && (c.parent_task_id || c.cha_loai)) {
+      quaCon = coQuyenViec(p, c) || ((c.assignee_user_id === p.userId || c.created_by === p.userId) && laHieuLuc(p.userId, c.branch_id ?? null)) || giuViecCha(p, c);
+      if (!quaCon) throw forbidden('Chỉ người giao, người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.');
+      while (c?.parent_task_id) { input = { ...input, parentTaskId: c.parent_task_id }; c = docCon(c.parent_task_id); }   // việc cháu cũ: lên tới việc chính
+      if (c?.cha_loai) input = { ...input, parentTaskId: null, chaLoai: c.cha_loai, chaId: c.cha_id };
+    }
+  }
   /* 4.6: việc cha là việc Ý thức (đọc + quyền xem theo khối giao việc) — một việc cha (không kèm việc cha Vận hành), không lặp. */
   const cha = input.chaLoai == null || input.chaLoai === '' ? null : (() => {
     if (input.parentTaskId) throw badRequest('Việc con chỉ gắn một việc chính.');
@@ -1246,35 +1270,28 @@ function taoViecVh(p: Principal, input: {
       const sid = Number(input.chaId);
       const c = chaCuaLuot([sid], p).get(sid);
       if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
-      if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.');
-      if (!c.quanViecCon) throw badRequest('Việc chính đã kết thúc — mở lại việc chính trước khi thêm việc con.');
-      return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true };
+      if (!c.coTheSua && !quaCon) throw forbidden('Chỉ GVCN của học viên hoặc Head thêm được việc con của việc chính.');
+      return { loai: 'sos' as const, id: sid, branchId: c.branchId, giu: true, mo: true };
     }
     const loai = docLoai(input.chaLoai), id = Number(input.chaId);
     /* PTA rà #2261 P2: đọc việc cha một lần, kiểm quyền (người giữ · Head / QT / CX chi nhánh việc cha) TRƯỚC — không lộ trạng thái việc cha cho người ngoài. */
     const v = docViec(loai, id);
-    const giu = v.phuTrach.includes(p.userId);
-    if (!giu && !quanLyVanHanh(p, { branchId: v.branchId })) throw forbidden('Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.');
-    if (!v.mo) throw badRequest('Việc chính đã kết thúc — mở lại việc chính trước khi thêm việc con.');   // rà #2233 P2-2
-    return { loai, id, branchId: v.branchId, giu };
+    if (!quaCon && !themConDuoc(p, v)) throw forbidden('Chỉ người đang giữ việc này, Head, Quản trị hoặc CX mới thêm được việc con.');
+    return { loai, id, branchId: v.branchId, giu: true, mo: v.mo };   // N283: việc đã xong vẫn thêm được việc con
   })();
   if (input.parentTaskId) {
     parent = noi?.cha ?? conn.prepare('SELECT * FROM tasks WHERE id = ?').get(input.parentTaskId) as any;
     if (!parent) throw notFound('Không tìm thấy việc chính.');
     /*
      * PR-Dọn (quét #5b): việc con chỉ gắn vào việc cha mình quản lý được — không tạo việc con ở chi nhánh khác. CHA-CON (chủ SP 30/11): người PHỤ TRÁCH việc cha
-     * (còn hiệu lực ở chi nhánh, việc đang mở) chia tiếp việc con bên dưới việc của mình — nhiều tầng. Việc mới luôn là lá của cây (không đổi cha sau khi tạo) → không thành vòng.
+     * (còn hiệu lực ở chi nhánh) chia việc con bên dưới việc của mình; N283: việc đã xong vẫn chia được. Việc mới luôn là lá của cây (không đổi cha sau khi tạo) → không thành vòng.
      */
-    if (noi?.cha) phuTrachCha = true;   // lô gộp: người giao việc chính vừa qua kiểm quyền ở trên (cùng giao dịch)
+    if (noi?.cha || quaCon) phuTrachCha = true;   // lô gộp: người giao việc chính vừa qua kiểm quyền ở trên (cùng giao dịch)
     else if (!coQuyenViec(p, parent)) {
       /* N226: + người giao việc cha (người tạo) — giao việc chính kèm việc con trong một lần, chia thêm sau đó. */
       phuTrachCha = (parent.assignee_user_id === p.userId || parent.created_by === p.userId) && laHieuLuc(p.userId, parent.branch_id ?? null);
       if (!phuTrachCha) throw forbidden('Chỉ người giao, người phụ trách việc này, Head, Quản trị hoặc CX mới chia được việc con.');
     }
-    /* Rà #2366 (4): việc đã khép không chia thêm — mọi người, như nút `canThemCon`. */
-    if (closed(parent.progress)) throw badRequest('Việc đã khép — không chia thêm việc con.');
-    /* PR-47 ① (N137 · N212): tuyến hai tầng — việc con không chia thêm (lô gộp `noi` chỉ gắn việc con vào việc chính vừa tạo). */
-    if (!noi?.cha && (parent.parent_task_id || parent.cha_loai)) throw badRequest('Việc con không chia thêm việc con — thêm ở việc chính.');
     /* N273 c16: việc con mặc định người nhận + hạn của việc chính (không bắt chọn). */
     if (!input.assigneeUserId && !input.assigneeName && parent.assignee_user_id) input = { ...input, assigneeUserId: parent.assignee_user_id };
     if (!input.due && parent.due_date) input = { ...input, due: parent.due_date };
@@ -1361,7 +1378,7 @@ function taoViecVh(p: Principal, input: {
     const cu = theoKhoaGui('tasks', 'created_by', p.userId, khoa);
     if (cu) return cu;
     /* TUYEN-1: việc con của Xử lý vi phạm gắn ĐỢT đang mở — đợt chưa có dòng (hoặc dòng đợt trước) → làm dòng đợt này (tách việc con đợt trước). */
-    if (cha && cha.loai !== 'sos') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc)
+    if (cha?.mo && cha.loai !== 'sos') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc) · N283: việc đã xong KHÔNG làm lại dòng (mở lại việc, tách việc con cũ)
     const ma = nextCode(conn, noi?.ma);
     if (noi) noi.ma = ma;   // việc con kế cấp mã sau mã này (không câu MAX)
     const lucTao = nowIso();

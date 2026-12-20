@@ -455,7 +455,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, tenTiep, chiXem, nh
           {/* TUYEN-1 (mockup v27 T3): khối Tuyến ngay dưới khối việc — thay dòng tóm lần xử lý (`TomLanXuLy`). Meeting: TUYEN-2. */}
           {/* TUYEN-1 (mockup v27 T3): danh sách vi phạm (bấm xem · Trả lại từng vi phạm) nằm trong bước "GV ghi n vi phạm" của Tuyến — bấm bước là mở. */}
           {/* N212: Trao đổi với PH của khung Chuyển lớp → Tuyến của VIỆC CHÍNH (bước này nhấn), như mọi việc con. */}
-          {gv.g && khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} />
+          {gv.g && khung ? <TuyenViecChinh cha={khung} dang={laBuocCua(gv.g)} chau={{ loai: gv.g.loai, id: gv.g.id, ds: gv.g.viecCon ?? [] }} />
             : khoiNd ? null   // N223 (mockup ①) · N280 ①: nhiều nội dung (cả đã báo) — Tuyến từng nội dung ở link "Tuyến ›" của thẻ
             : <TuyenViec g={gv.g} tuyen={v.tuyen} anCha moSan={guiCoNoiDung} thanRieng={(b) => (b.khoa === 'ghi' && dsVp ? dsVp : null)} />}
         </>}

@@ -254,8 +254,6 @@ export const EN_R1_EN_LOI = {
   'Từ tuần phải là hôm nay hoặc Thứ Hai từ tuần sau trở đi.': 'From week must be today or a Monday from next week on.',
   'Viết một câu bàn giao.': 'Write one handover sentence.',
   'Việc con chỉ gắn một việc chính.': 'A sub-task has only one main task.',
-  'Việc đã khép — không chia thêm việc con.': 'The task is closed — no more sub-tasks can be added.',
-  'Việc con không chia thêm việc con — thêm ở việc chính.': 'A sub-task cannot have its own sub-tasks — add it to the main task.',
   'Việc giao giáo viên phải chọn kỹ năng.': 'A teacher task needs a skill.',
   'Việc giao giáo viên phải chọn lớp.': 'A teacher task needs a class.',
   'Việc phải cùng chi nhánh với đơn vị báo cáo.': 'The task must be in the same branch as the reporting unit.',

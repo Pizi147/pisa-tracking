@@ -3097,22 +3097,14 @@ CREATE TABLE IF NOT EXISTS doi_nguoi_cham (
   class_id INTEGER NOT NULL REFERENCES classes(id), mon TEXT NOT NULL, tuan TEXT NOT NULL, tao_boi INTEGER REFERENCES users(id), tao_luc TEXT NOT NULL,
   PRIMARY KEY (class_id, mon, tuan)
 );
--- N273 c2 (chủ SP 18/12): việc chính SOS tự xong / mở lại theo việc con ở MỌI đường ghi — view đếm + trigger bốn bảng việc con. Sinh từ `yThuc/sosCha.ts`
--- (`VIEW_SOS_CHA_DEM`, `TRIGGER_SOS_CHA`); khớp migrate/prN273Tuyen.ts; phép kiểm prN273e so khớp.
+-- N273 c2 (chủ SP 18/12): việc chính SOS tự xong theo việc con ở MỌI đường ghi (N284: không tự mở lại) — view đếm + trigger bốn bảng việc con. Sinh từ `yThuc/sosCha.ts`
+-- (`VIEW_SOS_CHA_DEM`, `TRIGGER_SOS_CHA`); khớp migrate/prN273Tuyen.ts, prN283.ts; phép kiểm prN273e so khớp.
 CREATE VIEW v_sos_cha_dem AS SELECT a.id AS attempt_id, (SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each('["talk_family","bao_ph_tvv","cx_meeting_student","cx_meeting_family"]')))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress NOT IN ('done', 'stopped')) AS con_mo,
   (EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha')) AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled') AS song
   FROM assessment_attempts a;
-CREATE TRIGGER trg_sos_cha_ph_moi AFTER INSERT ON sos_coordination_actions
-BEGIN
-  
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', NEW.attempt_id, 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.attempt_id AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.attempt_id) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = NEW.attempt_id AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.attempt_id) > 0;
-END;
 CREATE TRIGGER trg_sos_cha_ph_doi AFTER UPDATE OF status ON sos_coordination_actions WHEN NEW.status IS NOT OLD.status
 BEGIN
   INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', d.attempt_id, 'tu_xong_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
@@ -3120,18 +3112,6 @@ BEGIN
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'tu_xong'
     FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.attempt_id AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.attempt_id AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', NEW.attempt_id, 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.attempt_id AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.attempt_id) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = NEW.attempt_id AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.attempt_id) > 0;
-END;
-CREATE TRIGGER trg_sos_cha_tvv_moi AFTER INSERT ON viec_bao_ph WHEN NEW.phoi_hop_id IS NOT NULL
-BEGIN
-  
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id), 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
 END;
 CREATE TRIGGER trg_sos_cha_tvv_doi AFTER UPDATE OF trang_thai ON viec_bao_ph WHEN NEW.phoi_hop_id IS NOT NULL AND NEW.trang_thai IS NOT OLD.trang_thai
 BEGIN
@@ -3140,10 +3120,6 @@ BEGIN
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'tu_xong'
     FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id), 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
 END;
 CREATE TRIGGER trg_sos_cha_tvv_tach AFTER UPDATE OF phoi_hop_id ON viec_bao_ph WHEN OLD.phoi_hop_id IS NOT NULL AND NEW.phoi_hop_id IS NOT OLD.phoi_hop_id
 BEGIN
@@ -3152,18 +3128,6 @@ BEGIN
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'tu_xong'
     FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id) AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id) AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id), 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id) AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id)) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id) AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = OLD.phoi_hop_id)) > 0;
-END;
-CREATE TRIGGER trg_sos_cha_mp_moi AFTER INSERT ON meeting_phan
-BEGIN
-  
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id), 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
 END;
 CREATE TRIGGER trg_sos_cha_mp_doi AFTER UPDATE OF trang_thai ON meeting_phan WHEN NEW.trang_thai IS NOT OLD.trang_thai
 BEGIN
@@ -3172,18 +3136,6 @@ BEGIN
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'tu_xong'
     FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id), 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id) AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = (SELECT x.attempt_id FROM sos_coordination_actions x WHERE x.id = NEW.phoi_hop_id)) > 0;
-END;
-CREATE TRIGGER trg_sos_cha_task_moi AFTER INSERT ON tasks WHEN NEW.cha_loai = 'sos'
-BEGIN
-  
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', NEW.cha_id, 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.cha_id AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = NEW.cha_id AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id) > 0;
 END;
 CREATE TRIGGER trg_sos_cha_task_doi AFTER UPDATE OF progress ON tasks WHEN NEW.cha_loai = 'sos' AND NEW.progress IS NOT OLD.progress
 BEGIN
@@ -3192,8 +3144,4 @@ BEGIN
   INSERT INTO viec_sos_cha (attempt_id, xong_luc, ly_do) SELECT d.attempt_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'tu_xong'
     FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id AND d.con_mo = 0 AND d.song AND NOT EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.cha_id AND c.xong_luc IS NOT NULL)
     ON CONFLICT(attempt_id) DO UPDATE SET xong_luc = excluded.xong_luc, xong_boi = NULL, ly_do = excluded.ly_do;
-  INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'sos', NEW.cha_id, 'tu_mo_lai_con', NULL, NULL, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE EXISTS (SELECT 1 FROM viec_sos_cha c WHERE c.attempt_id = NEW.cha_id AND c.ly_do = 'tu_xong' AND c.xong_luc IS NOT NULL) AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id) > 0;
-  UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = NEW.cha_id AND ly_do = 'tu_xong' AND xong_luc IS NOT NULL
-    AND (SELECT d.con_mo FROM v_sos_cha_dem d WHERE d.attempt_id = NEW.cha_id) > 0;
 END;
