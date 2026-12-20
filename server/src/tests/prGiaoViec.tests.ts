@@ -552,6 +552,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(ve.han === gk.han && ve.hanChon === null, 'Về mặc định → han_chon NULL, hạn mặc định tính lại');
   }));
 
+  /** N279 ③ (chủ SP 19/12): CX chỉ theo dõi Trao đổi với PH của lần xử lý có Meeting → đổi lần xử lý của việc thành bậc có Meeting rồi đồng bộ. */
+  const coMeeting = (id: number) => {
+    conn.prepare("UPDATE discipline_measures SET kind = 'meeting_cx' WHERE id = (SELECT measure_id FROM viec_bao_ph WHERE id = ?)").run(id);
+    gv.theoDoiVaiBaoPh({ studentIds: [mot('SELECT student_id s FROM viec_bao_ph WHERE id = ?', id).s] });
+    return id;
+  };
   await checkAsync('TD-HEAD-CX · (chủ SP 21/11) Trao đổi với PH về vi phạm: Head + CX chi nhánh HV theo dõi mặc định (head / cx) trong MỘT câu · trừ người theo luật · đổi vai / đổi TVV / đổi chi nhánh chuyển theo · tự bỏ không bị thêm lại · migrate hai lần không đổi', () => thu(async () => {
     const { migratePrGiaoViec: mig } = await import('../migrate/prGiaoViec.ts');
     const cpId = mot(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
@@ -566,6 +572,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(cau <= TRAN_GHI_LO.xacNhanXuLy && dong <= TRAN_GHI_LO.xacNhanXuLyDong, `ghi + xác nhận xử lý: ${cau} câu / ${dong} dòng > trần ${TRAN_GHI_LO.xacNhanXuLy} / ${TRAN_GHI_LO.xacNhanXuLyDong}`);
     const td = () => theoDoi('bao_ph', id);
     const co = (u: number, nguon: string) => td().some((r) => r.user_id === u && r.nguon === nguon);
+    assert(co(ql.userId, 'head') && !td().some((r) => r.user_id === cx.userId), `không Meeting: CX không theo dõi ${JSON.stringify(td())}`);
+    coMeeting(id);
     assert(co(ql.userId, 'head') && co(cx.userId, 'cx') && co(gvcn.userId, 'gvcn') && co(gvbm.userId, 'gv_ghi') && !td().some((r) => r.user_id === tvv.userId), `mặc định: ${JSON.stringify(td())}`);
     assert(!td().some((r) => r.user_id === ngoai.userId), 'người chi nhánh khác không theo dõi');
     /* Head chỉ xem: không thành việc của Head, có ở tab Đang theo dõi. */
@@ -574,7 +582,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(gv.viecTheoDoi(ql).nhom.find((g: any) => g.loai === 'bao_ph')?.mo.some((x: any) => x.refId === id), 'Head: tab Đang theo dõi');
     /* Em chưa có TVV → Head là người theo luật: không thêm Head; CX vẫn thêm. */
     const sid2 = moiEm(); conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid2);
-    const id2 = xuLy(sid2).id;
+    const id2 = coMeeting(xuLy(sid2).id);
     assert(!theoDoi('bao_ph', id2).some((r) => r.nguon === 'head') && theoDoi('bao_ph', id2).some((r) => r.user_id === cx.userId && r.nguon === 'cx'), `không TVV: ${JSON.stringify(theoDoi('bao_ph', id2))}`);
     /* Đổi TVV: gán TVV cho em 2 → Head thêm; bỏ TVV em 1 → Head thôi. */
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, sid2); gv.theoTvvHienTai(sid2);
@@ -645,14 +653,14 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     const hc = taiKhoan('headcx', 'manager');
     accounts.setRoles(P.admin, hc.userId, [{ role: 'manager', branches: ['MB'] }, { role: 'cx', branches: ['MB'] }]);
     const sid2 = moiEm(); conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid2);
-    const id2 = xuLy(sid2).id;
+    const id2 = coMeeting(xuLy(sid2).id);
     gv.theoDoiVaiBaoPh();
     assert(!theoDoi('bao_ph', id2).some((r) => r.user_id === hc.userId), `Head kiêm CX (người theo luật) không theo dõi: ${JSON.stringify(theoDoi('bao_ph', id2))}`);
     assert(theoDoi('bao_ph', id2).some((r) => r.user_id === cx.userId && r.nguon === 'cx'), 'CX thường vẫn theo dõi');
     /* (5) Khôi phục tài khoản: việc sinh trong lúc bị xoá được theo dõi sau khôi phục. */
     const cxXoa = taiKhoan('cxxoa', 'cx');
     xoaTK.xoaTaiKhoan(P.admin, cxXoa.userId);
-    const sid3 = moiEm(); const id3 = xuLy(sid3).id;
+    const sid3 = moiEm(); const id3 = coMeeting(xuLy(sid3).id);
     assert(!theoDoi('bao_ph', id3).some((r) => r.user_id === cxXoa.userId), 'đang bị xoá: không theo dõi');
     xoaTK.khoiPhucTaiKhoan(P.admin, cxXoa.userId);
     assert(theoDoi('bao_ph', id3).some((r) => r.user_id === cxXoa.userId && r.nguon === 'cx'), 'khôi phục → theo dõi việc sinh lúc bị xoá');
@@ -694,7 +702,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
   }));
 
   await checkAsync('GV-3 (rà PTA) · việc về lại người theo luật (TVV): khối không liệt kê người phụ trách trong Theo dõi; giao đi lần nữa thì hiện lại', () => thu(async () => {
-    const sid = moiEm(); const id = baoPhViPham(sid);
+    const sid = moiEm(); const id = coMeeting(baoPhViPham(sid));
     giao(ql, 'bao_ph', id, admin.userId);
     assert(gv.xemGiaoViec(ql, 'bao_ph', id).theoDoi.some((x: any) => x.id === tvv.userId), 'TVV mất việc → theo dõi');
     /* PTA chốt: nhãn theo VAI ở chi nhánh việc, không theo nguồn — Head người giao (dòng người dùng / nguồn tay) vẫn là 'head'; CX 'cx'; GVCN; GV ghi; TVV. */

@@ -4,7 +4,7 @@
  *
  *  · TVV "Trao đổi với PH · Chuyển lớp" = một nguồn nữa của `viec_bao_ph` (`lenh_chuyen_id`): mọi lệnh có lớp đích, thi hành "Từ tuần …" (`raLenh` — lẻ, Cuối khoá,
  *    Xét lại, duyệt đề xuất, Lộ trình mới). "Ngay hôm nay" / không lớp đích (Bảo lưu, Dừng học) / xếp lớp lần đầu: không việc. Hạn Chủ nhật (`hanChuNhat`).
- *    Em chưa có TVV → Lead TVV chốt lúc sinh (`chotLeadBaoPh`) → Head. Theo dõi: Head + CX + Lead TVV (`theoDoiVaiBaoPh`) + người ra lệnh.
+ *    Em chưa có TVV → Lead TVV chốt lúc sinh (`chotLeadBaoPh`) → Head. Theo dõi: Head + Lead TVV (`theoDoiVaiBaoPh`) + người ra lệnh.
  *    Gộp với "Kết quả Final" đang mở (một dòng hai nguồn, hạn muộn hơn) — chiều ngược ở `dongBoViecTvvLuot`.
  *    Lệnh sửa: việc mở đọc nội dung từ lệnh; đã báo mà lớp đích / tuần đổi → "Báo lại · Chuyển lớp". Huỷ: mở → tự đóng; đã báo → "Báo lại · Huỷ chuyển lớp"
  *    (sửa sang Bảo lưu / Dừng học — không lớp đích: KHÔNG báo lại, chủ SP 28/11 LOI-4).
@@ -278,7 +278,7 @@ function dongBoBaoPh(ls: Lenh[], homNay: string): void {
       RETURNING id`).all(J(them), han, luc) as { id: number }[];
   const ids = moi.map((r) => r.id);
   if (ids.length) chotLeadBaoPh(ids);   // VAI-0 (N76b): em chưa có TVV → Lead TVV gán chi nhánh em → Head
-  /* Theo dõi mặc định (N72 ⑤): Head + CX + Lead TVV chi nhánh em (`theoDoiVaiBaoPh`) + người ra lệnh — một câu cho cả lô. */
+  /* Theo dõi mặc định (N72 ⑤): Head + Lead TVV chi nhánh em (`theoDoiVaiBaoPh`) + người ra lệnh — một câu cho cả lô. */
   conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
       SELECT 'bao_ph', v.id, l.nguoi_ra_lenh, 'tay', l.nguoi_ra_lenh, ?2 FROM viec_bao_ph v JOIN lenh_chuyen_lop l ON l.id = v.lenh_chuyen_id
        WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${HOAT_DONG_O('l.nguoi_ra_lenh', 'COALESCE((SELECT c.branch_id FROM classes c WHERE c.id = l.lop_nguon_id), 0)')}

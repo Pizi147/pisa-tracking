@@ -38,7 +38,7 @@ import { nguoiLucHan } from '../cases/lucHan.ts';
 import type { WorkItem } from './mywork.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { boDotTruoc, docViecKhung, docViecKhungLo, type ViecKhung } from './khungDoc.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
@@ -169,11 +169,12 @@ const macDinhKhungCua = (v: Viec, daBo?: (uid: number) => boolean): NguoiMacDinh
  * (`tuyenChinh`). Đứng một mình: vi phạm (Trao đổi với PH vi phạm / báo lại / chờ GV sửa · Vi phạm bị trả lại · Xử lý vi phạm · Đã thực hiện) → nhóm vi phạm ·
  * Chuyển lớp / Nhận thông tin chưa có việc chính → bàn giao · Tình hình học tập · Trao đổi với PH khác → L04 chung. Bảng: ban-giao-tuyen-viec.md 8.7.
  */
-export const nhomViecLe = (loai: string, r: { phoi_hop_id?: number | null; lenh_chuyen_id?: number | null; measure_id?: number | null; bao_lai_cua?: number | null; tra_lai_id?: number | null },
+export const nhomViecLe = (loai: string, r: { phoi_hop_id?: number | null; ph_kind?: string | null; lenh_chuyen_id?: number | null; measure_id?: number | null; bao_lai_cua?: number | null; tra_lai_id?: number | null },
   coChinh: boolean): NhomTheoDoi | null =>
   loai === 'phoi_hop' || loai === 'meeting' || laKhung(loai) ? null
   : loai === 'nhan_tin' ? (coChinh ? null : 'ban_giao')
-  : loai === 'bao_ph' ? (r.phoi_hop_id != null ? null : r.lenh_chuyen_id != null ? (coChinh ? null : 'ban_giao')
+  : loai === 'bao_ph' ? (r.phoi_hop_id != null && r.ph_kind !== 'bao_ph_tvv' ? null :   // N279 ③: kết quả Test không thuộc tuyến SOS → như việc lẻ
+    r.lenh_chuyen_id != null ? (coChinh ? null : 'ban_giao')
     : r.measure_id != null || r.bao_lai_cua != null || r.tra_lai_id != null ? 'vi_pham' : 'hv')
   : loai === 'tinh_hinh' ? 'hv' : 'vi_pham';
 /* Câu SQL dùng chung panel + tab: lớp đang học của em (JSON) · lớp nguồn + đích của lệnh chuyển lớp (JSON) · tuyến có việc chính (Chuyển lớp theo lệnh; Nhận thông tin: Đổi GV theo việc, Chuyển lớp theo lệnh của dòng). */
@@ -194,17 +195,17 @@ const macDinhCua = (v: Viec, daBo?: (uid: number) => boolean): NguoiMacDinh[] =>
       CASE WHEN ?3 > 0 THEN (SELECT ${CHINH_NT_SQL('v')} FROM viec_nhan_tin v WHERE v.id = ?3) ELSE ${CHINH_CL_SQL('?2')} END AS chinh`)
     .get(v.studentId, v.loai === 'bao_ph' ? v.row.lenh_chuyen_id ?? null : null, nt) as { lop: string; lenh: string | null; chinh: number };
   const nhom = nhomViecLe(v.loai, v.row, !!k.chinh);
-  return nhom ? theoDoiMacDinh({ nhom, cn: v.branchId, lop: lopLe(v.loai, k.lop, k.lenh), gvcn: v.gvcn, tru: v.phuTrach, daBo }) : [];
+  return nhom ? theoDoiMacDinh({ nhom, cn: v.branchId, lop: lopLe(v.loai, k.lop, k.lenh), gvcn: v.gvcn, tvv: v.loai === 'bao_ph' ? v.tvv : null, tru: v.phuTrach, daBo }) : [];
 };
 /** PR ① (N167): người theo dõi mặc định nhận chuông giao / đổi hạn như người có dòng — trừ người đã bỏ (T1). Chỉ đường ghi: +1 câu khi có người mặc định.
  * ponytail: Khẩn + lượt quét "xong" việc khung chưa gửi người mặc định (Khẩn: nơi gọi tự truyền người nhận; quét đêm: tránh câu theo từng việc) — S5 `thong-bao`. */
 /**
  * HAN-6 (PTA rà PR ①): chuông sửa hạn Trao đổi với PH — người mặc định từ dòng việc nơi gọi ĐÃ đọc (`loadViec`), không đọc lại việc (`docViec` 5 câu):
  * MỘT câu: lớp đang học (mới nhất trước) + GVCN lớp đó (như `gvcnCuaEm`) + việc chính Chuyển lớp + lịch sử bỏ theo dõi.
- * ponytail: người giữ trừ ra = người được giao + TVV của HV (không lùi Lead / Head như `docViec`) — Head giữ thay vẫn nhận chuông như người theo dõi.
+ * ponytail: người giữ trừ ra = người được giao, không có → TVV của HV (không lùi Lead / Head như `docViec`) — Head giữ thay vẫn nhận chuông như người theo dõi.
  */
 export const nhanMacDinhBaoPh = (x: { id: number; student_id: number; em_branch: number | null; phu_trach_id: number | null; consultant_user_id: number | null;
-  lenh_chuyen_id: number | null; lc_nguon_id: number | null; lc_dich_id: number | null; phoi_hop_id: number | null; measure_id: number | null; bao_lai_cua: number | null; tra_lai_id: number | null }): number[] => {
+  lenh_chuyen_id: number | null; lc_nguon_id: number | null; lc_dich_id: number | null; phoi_hop_id: number | null; ph_kind: string | null; measure_id: number | null; bao_lai_cua: number | null; tra_lai_id: number | null }): number[] => {
   if (nhomViecLe('bao_ph', x, false) == null) return [];
   const k = db().prepare(`SELECT (SELECT json_group_array(class_id) FROM (SELECT class_id FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC)) AS lop,
       (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = (SELECT class_id FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1)
@@ -216,7 +217,7 @@ export const nhanMacDinhBaoPh = (x: { id: number; student_id: number; em_branch:
   if (!nhom) return [];
   const lopEm: number[] = JSON.parse(k.lop);
   return theoDoiMacDinh({ nhom, cn: x.em_branch, lop: [...lopEm, ...(x.lenh_chuyen_id != null ? [x.lc_nguon_id, x.lc_dich_id] : [])], gvcn: k.gvcn,
-    tru: [x.phu_trach_id, x.consultant_user_id], daBo: daBoTheoLichSu(JSON.parse(k.lan)) }).map((m) => m.u);
+    tvv: x.consultant_user_id, tru: [x.phu_trach_id ?? x.consultant_user_id], daBo: daBoTheoLichSu(JSON.parse(k.lan)) }).map((m) => m.u);
 };
 const daBoCua = (v: Viec) => daBoTheoLichSu(db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = ? AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(v.loai, v.id) as any[]);
 const themMacDinh = (v: Viec): number[] => {
@@ -1205,6 +1206,8 @@ const coCotNguoiLuat = (): boolean => {
   if (co) coCotNguoiLuatCua.add(c);
   return co;
 };
+/** N279 ③ (chủ SP 19/12): CX chỉ theo dõi Trao đổi với PH của lần xử lý CÓ Meeting (gồm báo lại / bổ sung của lần đó). */
+const CO_MEETING = (v: string) => `EXISTS (SELECT 1 FROM discipline_measures dm_ WHERE dm_.id = COALESCE(${v}.measure_id, ${v}.bao_lai_cua) AND dm_.kind IN (${BAC_CO_MEETING.map((k) => `'${k}'`).join(', ')}))`;
 export const VAI_THEO_DOI_BAO_PH = (v: string, s: string) => {
   const cn = CN_EM(`${v}.student_id`);
   /* RA-2711 (N72 ⑤ / N76): người giữ theo luật như `nguoiGiuBaoPh` — TVV CÒN vai → Lead TVV đã chốt (còn vai ở CN em) → Head. Head theo dõi khi người giữ không
@@ -1218,7 +1221,7 @@ export const VAI_THEO_DOI_BAO_PH = (v: string, s: string) => {
   AND ((r.key = 'manager' AND (${v}.phu_trach_id IS NOT NULL OR ${tvvCon} OR ${leadGiu}) AND ur.branch_id = ${cn})
     OR (r.key = '${VAI_GDCN}' AND ur.branch_id = ${cn})   -- LOI-4 (chủ SP 28/11): GĐCN chi nhánh HV theo dõi như Head (GĐCN không giữ việc theo luật — N75), nguồn 'head'
     OR (r.key = 'lead_consultant' AND ur.branch_id = ${cn} AND ${tvvCon})   -- VAI-0 (N76): Lead TVV chi nhánh HV theo dõi (nguồn 'cx')
-    OR (r.key = 'cx' AND (ur.branch_id IS NULL OR ur.branch_id = ${cn})
+    OR (r.key = 'cx' AND ${CO_MEETING(v)} AND (ur.branch_id IS NULL OR ur.branch_id = ${cn})
       AND NOT (${v}.phu_trach_id IS NULL AND NOT ${tvvCon} AND NOT ${leadGiu} AND EXISTS (SELECT 1 FROM user_roles m_ JOIN roles mr_ ON mr_.id = m_.role_id WHERE m_.user_id = ur.user_id
         AND mr_.key = 'manager' AND m_.status = 'active' AND (m_.branch_id IS NULL OR m_.branch_id = ${cn})))))`;
 };
@@ -2666,9 +2669,14 @@ const LE_CTE = `cn_(id) AS (SELECT value FROM json_each(?6) UNION SELECT id FROM
       hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active'
         UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_)),
       k(loai, id, sid, phoi_hop_id, lenh_chuyen_id, measure_id, bao_lai_cua, tra_lai_id, chinh, cn_viec) AS (
-        SELECT 'bao_ph', b.id, b.student_id, b.phoi_hop_id, b.lenh_chuyen_id, b.measure_id, b.bao_lai_cua, b.tra_lai_id, ${CHINH_CL_SQL('b.lenh_chuyen_id')}, NULL
+        SELECT 'bao_ph', b.id, b.student_id, NULL, b.lenh_chuyen_id, b.measure_id, b.bao_lai_cua, b.tra_lai_id, ${CHINH_CL_SQL('b.lenh_chuyen_id')}, NULL
           FROM hv JOIN viec_bao_ph b ON b.student_id = hv.sid
-         WHERE b.phoi_hop_id IS NULL AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id)) >= ?3)
+         WHERE (b.phoi_hop_id IS NULL OR (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = b.phoi_hop_id) = 'bao_ph_tvv') AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id)) >= ?3)
+        /* N279 ③: TVV phụ trách HV theo dõi việc đã giao cho người khác (UNION: người vừa TVV vừa GV / Head một dòng). */
+        UNION SELECT 'bao_ph', b.id, b.student_id, NULL, b.lenh_chuyen_id, b.measure_id, b.bao_lai_cua, b.tra_lai_id, ${CHINH_CL_SQL('b.lenh_chuyen_id')}, NULL
+          FROM students s JOIN viec_bao_ph b ON b.student_id = s.id
+         WHERE s.consultant_user_id = ?1 AND b.phu_trach_id IS NOT NULL AND (b.phoi_hop_id IS NULL OR (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = b.phoi_hop_id) = 'bao_ph_tvv')
+           AND (b.trang_thai = 'mo' OR COALESCE(b.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id)) >= ?3)
         UNION ALL SELECT 'tra_lai', tl.id, tl.student_id, NULL, NULL, NULL, NULL, NULL, 0, NULL FROM hv JOIN vi_pham_tra_lai tl ON tl.student_id = hv.sid
          WHERE tl.trang_thai = 'mo' OR tl.xong_luc >= ?3
         UNION ALL SELECT 'tinh_hinh', th.id, th.student_id, NULL, NULL, NULL, NULL, NULL, 0, NULL FROM hv JOIN tinh_hinh_hoc_tap th ON th.student_id = hv.sid
@@ -2691,7 +2699,7 @@ const thamSoLe = (p: Principal): [string, number, string, string] => {
 /** Dòng ứng viên (`md`) chỉ giữ khi tôi đúng là người theo dõi mặc định — CÙNG `theoDoiMacDinh` với panel. */
 const laMacDinhLe = (p: Principal, r: any) => {
   const nhom = nhomViecLe(r.loai, { phoi_hop_id: r.le_ph, lenh_chuyen_id: r.le_lenh_id, measure_id: r.le_xl, bao_lai_cua: r.le_bl, tra_lai_id: r.le_cho }, !!r.le_chinh);
-  return !!nhom && theoDoiMacDinh({ nhom, cn: r.le_cn, lop: lopLe(r.loai, r.le_lop, r.le_lenh), gvcn: gvcnCuaLop(r.le_lop_cn) }).some((x) => x.u === p.userId);
+  return !!nhom && theoDoiMacDinh({ nhom, cn: r.le_cn, lop: lopLe(r.loai, r.le_lop, r.le_lenh), gvcn: gvcnCuaLop(r.le_lop_cn), tvv: r.loai === 'bao_ph' ? r.tvv : null }).some((x) => x.u === p.userId);
 };
 
 export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: string; mo: DongTheoDoi[]; vuaXong: DongTheoDoi[] }[] } {

@@ -289,7 +289,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
     const bl = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, bao_lai_cua, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)
       .run(measureId, v.student_id, `${v.nhan} đã thu hồi`, hanBaoPh(demoToday()), nowIso()).lastInsertRowid);
     chotLeadBaoPh([bl]);   // VAI-0 (N76b)
-    /* BAOPH-0 (N72 ⑤): theo dõi mặc định Báo lại PH — GVCN lớp em (người tạo lần xử lý) + người chốt thu hồi + Head + CX. */
+    /* BAOPH-0 (N72 ⑤): theo dõi mặc định Báo lại PH — GVCN lớp em (người tạo lần xử lý) + người chốt thu hồi + Head + CX (N279 ③: chỉ lần xử lý có Meeting). */
     const g = gvcnCuaEm(v.student_id, demoToday());
     themTheoDoiDong('bao_ph', bl, [g.gvcn], 'gvcn', null, g.branchId ?? null);
     themTheoDoiDong('bao_ph', bl, [boi], 'tay', boi, g.branchId ?? null);
@@ -327,7 +327,7 @@ const nhanViecTvvNguon = (kind: string, pb: number | null, aKind: string | null)
 
 /**
  * TRONG tx — đồng bộ dòng nguồn (`VIEC_TVV_BAO_PH`) của các lượt với việc TVV (`viec_bao_ph.phoi_hop_id`), MỘT câu đọc; chạy lặp không đổi gì:
- *  · nguồn Cần xử lý, chưa có việc → sinh việc (hạn N2 từ hôm nay) + theo dõi mặc định: Head + CX (`theoDoiVaiBaoPh`) + người tạo (GVCN lớp em; `nguoiTao` — người chốt Final);
+ *  · nguồn Cần xử lý, chưa có việc → sinh việc (hạn N2 từ hôm nay) + theo dõi mặc định: Head (+ CX khi có Meeting, N279 ③) (`theoDoiVaiBaoPh`) + người tạo (GVCN lớp em; `nguoiTao` — người chốt Final);
  *  · nguồn Cần xử lý, việc đã đóng vì nguồn gỡ → mở lại, hạn mới · nguồn do HỆ THỐNG bỏ (điểm sửa, mức SOS đổi) → việc còn mở "Đã bỏ" lý do hệ thống.
  * Nguồn người dùng bỏ / xong / Lưu trữ: việc đã theo cùng lúc (`nguonTheoViecTvv`, `dongViecLuuTru`) — không đụng.
  */
@@ -395,7 +395,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
   /* N258 (chủ SP 16/12): Trao đổi với PH sinh từ SOS (bước con tuyến SOS) KHÔNG tự thêm người theo dõi — chỉ việc kết quả Progress / Final. */
   const theoDoi = moi.filter((m) => !m.sos);
   if (theoDoi.length) {
-    /* Rà #2233 P2-3: theo dõi theo LÔ — GVCN hiệu lực lớp em đang học (nguồn `gvcn`) · người tạo (còn hoạt động ở chi nhánh em) · Head + CX — ba câu cho cả lô. */
+    /* Rà #2233 P2-3: theo dõi theo LÔ — GVCN hiệu lực lớp em đang học (nguồn `gvcn`) · người tạo (còn hoạt động ở chi nhánh em) · Head (+ CX khi có Meeting) — ba câu cho cả lô. */
     const ids = JSON.stringify(theoDoi.map((m) => m.id));
     db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
         SELECT 'bao_ph', v.id, g.uid, 'gvcn', NULL, ?2 FROM viec_bao_ph v JOIN (SELECT v2.id AS vid, (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id

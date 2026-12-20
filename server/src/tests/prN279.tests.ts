@@ -207,4 +207,70 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const { id } = dxs.guiDeXuatSua(gvcn, sid, { truong: 'target', moi: 7.5, lyDo: 'PH muốn mục tiêu cao hơn' });
     boHuyY(id, () => yc.duyetYeuCau(QL, id), 'Target');
   }));
+
+  // ------------------------------------------------------------------ ③ người theo dõi việc Trao đổi với PH
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const nguoiVai = (...vai: string[]) => new Set(all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.status = 'active' AND r.key IN (${vai.map((v) => `'${v}'`).join()})`).map((r) => r.u as number));
+  /** Head + GĐCN chi nhánh MB, mọi GV đang dạy lớp của HV. */
+  const dich = (sid: number) => [...new Set(all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id JOIN branches b ON b.id = ur.branch_id
+      WHERE r.key IN ('manager', 'branch_director') AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL AND b.code = 'MB'
+      UNION SELECT ta.user_id FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.status = 'active' WHERE e.student_id = ? AND ta.status = 'active'
+        AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)`, sid, TODAY, TODAY).map((r) => r.u as number))].sort((a, b) => a - b);
+  const theoDoiCua = (id: number): number[] => { xoaNho(); return gv.xemGiaoViec(P.admin, 'bao_ph', id).theoDoi.map((x: any) => x.id).sort((a: number, b: number) => a - b); };
+  const trongTab = (u: number, id: number) => { xoaNho(); return gv.viecTheoDoi(loadPrincipal(u)).nhom.filter((g: any) => g.loai === 'bao_ph').flatMap((g: any) => [...g.mo, ...g.vuaXong]).filter((d: any) => d.refId === id); };
+  const vpDuyet = (kind: string) => { const x = deXuat(kind); yc.duyetYeuCau(QL, x.the); xoaNho(); return { ...x, viec: one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', x.mid).id as number }; };
+  const cxDat = nguoiVai('cx'), bpxl = nguoiVai('scheduler', 'lead_scheduler');
+  check('N279 ③ · Vi phạm không Meeting: người theo dõi = Head + GĐCN + mọi GV của HV; không CX, không BPXL; ai cũng thấy ở Đang theo dõi', thu(() => {
+    const x = vpDuyet('wl_3');
+    const co = theoDoiCua(x.viec), can = dich(x.sid);
+    assert(can.length >= 3 && JSON.stringify(co) === JSON.stringify(can), `có ${co} ≠ cần ${can}`);
+    assert(!co.some((u) => (cxDat.has(u) || bpxl.has(u)) && !can.includes(u)), 'CX / BPXL');
+    for (const u of can) assert(trongTab(u, x.viec).length === 1, `tab của ${u}`);
+    assert(!trongTab(x.tvv, x.viec).length, 'TVV đang giữ việc → không ở Đang theo dõi');
+  }));
+  check('N279 ③ · Vi phạm có Meeting: thêm CX chi nhánh HV', thu(() => {
+    const x = vpDuyet('meeting_cx');
+    const co = theoDoiCua(x.viec), can = dich(x.sid), them = co.filter((u) => !can.includes(u));
+    assert(can.every((u) => co.includes(u)) && them.length > 0 && them.every((u) => cxDat.has(u)), `có ${co}, cần ${can}, thêm ${them}`);
+  }));
+  check('N279 ③ · Việc giao cho người khác → TVV phụ trách theo dõi (panel, tab, tin kết quả); bỏ theo dõi được', thu(() => {
+    const x = vpDuyet('wl_3');
+    const khac = P.subjectTeacher.userId;
+    gv.doiPhuTrach(QL, 'bao_ph', x.viec, { userId: khac, phuTrachCu: null });
+    assert(theoDoiCua(x.viec).includes(x.tvv) && !theoDoiCua(x.viec).includes(khac), `panel ${theoDoiCua(x.viec)}`);
+    assert(trongTab(x.tvv, x.viec).length === 1, 'tab TVV');
+    const moc = mocTin();
+    conn.exec('SAVEPOINT bao'); bp.ghiKetQuaBaoPh(loadPrincipal(khac), { viecIds: [x.viec], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false });
+    assert(tinMoi(x.tvv, moc).length === 1, `tin kết quả ${chu(tinMoi(x.tvv, moc))}`);
+    conn.exec('ROLLBACK TO bao'); conn.exec('RELEASE bao');
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id = ?`).run(x.viec, x.tvv);
+    assert(trongTab(x.tvv, x.viec).length === 1, 'tính khi đọc: không cần dòng lưu');
+    xoaNho(); gv.boTheoDoi(loadPrincipal(x.tvv), 'bao_ph', x.viec, x.tvv);
+    assert(!theoDoiCua(x.viec).includes(x.tvv) && !trongTab(x.tvv, x.viec).length, 'đã bỏ');
+  }));
+  check('N279 ③ · Kết quả Test: mọi GV của HV theo dõi, không CX; Trao đổi gia đình của SOS không tự thêm ai (N258)', thu(() => {
+    const e = emMoi();
+    const cy = one('SELECT id FROM learning_cycles WHERE student_id = ?', e.sid).id;
+    const at = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?, ?, 1, 'final', ?, 'done', ?)`).run(cy, e.sid, classId('MB FT 101'), TODAY).lastInsertRowid);
+    const them = (kind: string) => Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at) VALUES (?, ?, ?, 'pending', ?)`).run(at, e.sid, kind, TODAY).lastInsertRowid);
+    const t = them('bao_ph_tvv'), s = them('talk_family');
+    bp.dongBoViecTvvLuot([at]); xoaNho();
+    const id = (ph: number) => one('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', ph)?.id as number;
+    const co = theoDoiCua(id(t));
+    assert(JSON.stringify(co) === JSON.stringify(dich(e.sid)), `Test: có ${co} ≠ cần ${dich(e.sid)}`);
+    for (const u of co) assert(trongTab(u, id(t)).length === 1, `tab của ${u}`);
+    assert(!theoDoiCua(id(s)).length, `SOS: ${theoDoiCua(id(s))}`);
+  }));
+  check('N279 ③ · Dọn khi nâng cấp: dòng CX máy thêm cũ bị xoá, người thêm tay / được nhắc giữ; chạy lại không đổi', thu(() => {
+    const x = vpDuyet('wl_3');
+    gv.theoDoiVaiBaoPh();
+    conn.prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ? AND user_id IN (SELECT value FROM json_each(?))`).run(x.viec, JSON.stringify([...cxDat]));
+    const ds = [[...cxDat][0], P.admin.userId, gvcn.userId];
+    const ghi = conn.prepare(`INSERT OR REPLACE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('bao_ph', ?, ?, ?, ?, ?)`);
+    ghi.run(x.viec, ds[0], 'cx', null, TODAY); ghi.run(x.viec, ds[1], 'tay', QL.userId, TODAY); ghi.run(x.viec, ds[2], 'tag', QL.userId, TODAY);
+    const cua = () => all(`SELECT user_id u FROM viec_theo_doi WHERE loai = 'bao_ph' AND ref_id = ?`, x.viec).map((r) => r.u as number);
+    const n = gv.theoDoiVaiBaoPh();
+    assert(n === 1 && !cua().includes(ds[0]) && ds.slice(1).every((u) => cua().includes(u)), `bỏ ${n} dòng, còn ${cua()}`);
+    assert(gv.theoDoiVaiBaoPh() === 0, 'chạy lại không đổi');
+  }));
 }
