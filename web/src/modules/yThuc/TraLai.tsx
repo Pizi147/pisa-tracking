@@ -174,7 +174,7 @@ export function LichSuViPham({ id, hn }: { id: number; hn: string }) {
 
 /**
  * DANH SÁCH VI PHẠM của panel Trao đổi với PH (T1, T3a, T6b, T8b): dòng bấm được (ngày · môn · tên · người ghi · ›), MỘT dòng mở một lúc, chi tiết ngay dưới dòng —
- * Ghi lúc (ngày giờ · người ghi · buổi) · Nội dung (+ Dịch) · Lịch sử vi phạm · "Trả lại" (phía TVV, việc còn mở, vi phạm chưa đang chờ). 375: bỏ cột người ghi.
+ * Ghi lúc (ngày giờ · người ghi · buổi) · Nội dung (+ Dịch) · Lịch sử vi phạm · "Trả lại" ngay trên dòng (phía TVV, việc còn mở, vi phạm chưa đang chờ), ô lý do mở dưới dòng.
  * Dữ liệu dòng = dữ liệu panel đã nạp (không request thêm khi mở dòng).
  */
 export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
@@ -191,7 +191,7 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
       {viPham.map((x, i) => (
         <DongVp key={x.id} x={x} mau={mau} dau={i === 0} mo={moId === x.id} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
           traLaiDuoc={(typeof coTheTraLai === 'function' ? coTheTraLai(x.id) : coTheTraLai) && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
-          onBam={() => { setMoId(moId === x.id ? null : x.id); setNhap(null); }} onNhap={(b) => setNhap(b ? x.id : null)}
+          onBam={() => setMoId(moId === x.id ? null : x.id)} onNhap={(b) => setNhap(b ? x.id : null)}
           onTraLai={async (lyDo) => { await onTraLai(x.id, lyDo); setNhap(null); }} />
       ))}
     </ul>
@@ -255,16 +255,17 @@ function DongVp({ x, mau, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap,
   const ten = d.chu(0).trim() || t('Vi phạm');
   return (
     <li className={dau ? '' : 'border-t'} style={{ borderColor: 'var(--line)' }}>
+      <div className="flex items-center pr-3" style={mo ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : undefined}>
       <button type="button" aria-expanded={mo} aria-controls={mo ? ma : undefined} onClick={onBam}
-        className="grid min-h-[44px] w-full appearance-none grid-cols-[84px_auto_minmax(0,1fr)_auto_16px] items-center gap-2 border-0 px-3 py-1.5 text-left font-[inherit] text-sm text-[color:var(--text)] hover:bg-[color:var(--accent-soft)] max-sm:grid-cols-[86px_auto_minmax(0,1fr)_16px]"
-        style={mo ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : { background: 'transparent' }}>
+        className="grid min-h-[44px] min-w-0 flex-1 appearance-none grid-cols-[84px_auto_minmax(0,1fr)] items-center gap-2 border-0 bg-transparent px-3 py-1.5 text-left font-[inherit] text-sm text-[color:var(--text)] hover:bg-[color:var(--accent-soft)]">
         <span className="whitespace-nowrap text-[13px] font-medium tabular-nums text-dim">{ngayHan(x.ngay)}</span>
         <CotMon x={x} mau={mau} />
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words">{ten}</span>
+        <span className="grid min-w-0"><span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 break-words">{ten} <span aria-hidden className={`inline-block text-faint transition-transform ${mo ? '-rotate-90' : 'rotate-90'}`}>›</span></span>
           {cho ? <TheChoGv /> : x.daSua ? <span className="inline-flex h-5 items-center whitespace-nowrap rounded border px-1.5 text-xs text-dim" style={{ borderColor: 'var(--line-strong)' }}>{t('đã sửa')}</span> : null}</span>
-        <span className="whitespace-nowrap text-xs text-faint max-sm:hidden">{x.nguoiGhi ?? ''}</span>
-        <span aria-hidden className={`text-faint transition-transform ${mo ? 'rotate-90' : ''}`}>›</span>
+          {x.nguoiGhi && <span className="text-xs text-dim">{x.nguoiGhi}</span>}</span>
       </button>
+      {traLaiDuoc && <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[32px]" aria-expanded={dangNhap} onClick={() => onNhap(!dangNhap)}>{t('Trả lại')}</button>}
+      </div>
       {mo && (
         <div id={ma} className="grid grid-cols-[84px_auto_minmax(0,1fr)] gap-x-2 gap-y-2.5 border-t px-3 py-2.5 text-sm max-sm:grid-cols-1 [&>:not(.cot-dem)]:col-start-3 max-sm:[&>:not(.cot-dem)]:col-start-1" style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--accent-soft) 40%, var(--surface))' }}>
           {/* Chi tiết thẳng cột tên vi phạm (cùng cột ngày + cột chip của dòng). */}
@@ -283,11 +284,11 @@ function DongVp({ x, mau, dau, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap,
             <TepViPham id={x.id} />
           </dl>
           {(x.daSua || cho) && <LichSuViPham id={x.id} hn={hn} />}
-          {dangNhap
-            ? <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />
-            : traLaiDuoc && <div className="flex justify-end"><button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => onNhap(true)}>{t('Trả lại')}</button></div>}
         </div>
       )}
+      {dangNhap && <div className="border-t px-3 py-2.5" style={{ borderColor: 'var(--line)' }}>
+        <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />
+      </div>}
     </li>
   );
 }

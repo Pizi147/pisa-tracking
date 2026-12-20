@@ -76,7 +76,7 @@ const goi = await build({
     import { MemoryRouter } from 'react-router-dom';
     import { SessionCtx } from './lib/session.tsx';
     import { ThanViec } from './modules/congViec/KhungViecChung.tsx';
-    export const ve = (g, tuyen, tay) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 2, role: 'qt', name: 'Người Làm' } } }}><ThanViec gv={{ g, reload() {}, dat() {} }} tuyen={tuyen} rieng={<i>phần làm riêng</i>} thaoTac={tay ? { suaChu: async () => g } : undefined} /></SessionCtx.Provider></MemoryRouter>);
+    export const ve = (g, tuyen, tay, chaLoai) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 2, role: 'qt', name: 'Người Làm' } } }}><ThanViec gv={{ g, reload() {}, dat() {} }} tuyen={tuyen} chaLoai={chaLoai} rieng={<i>phần làm riêng</i>} thaoTac={tay ? { suaChu: async () => g } : undefined} /></SessionCtx.Provider></MemoryRouter>);
   ` },
   bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty' },
   alias: { '@shared': path.resolve('shared') },
@@ -116,6 +116,13 @@ for (const [ten, loai, them, y] of MAU) {
   if (y.bpxl && (o.includes('casePa') || /type="(date|time|datetime-local)"/.test(h.slice(h.indexOf('data-o="rieng"'))) || /Vi phạm/.test(c))) sai('BPXL thấy Case / ô ngày giờ / vi phạm (N293)');
   if (y.ht && !o.includes('ketQua')) sai('việc có nút Hoàn thành mà thiếu ô Kết quả');
   if (/BƯỚC KHÁC/.test(c)) sai('có bước Tuyến mở sẵn — nội dung việc khác lộ ra thân (N296 ②)');
+}
+/* Việc chính: Mô tả › Case › Kết quả (N293 ①) — Case của việc con thì đi cùng Mô tả việc chính, đứng trước Mô tả việc con. */
+const coCase = { ...tuyen, loai: 'phoi_hop', cha: { cases: [{ id: 1, kyNang: 'L', skill: 'L', status: 'active', plans: [], pas: [] }] } };
+for (const [ten, them, chaLoai, dung] of [['Việc chính SOS', {}, 'sos', /Câu việc mẫu[\s\S]*Case &amp; phương án[\s\S]*Kết quả/], ['TVV · SOS có Case', { viecChinh: sos }, undefined, /Chữ việc chính mẫu[\s\S]*Case &amp; phương án[\s\S]*Câu việc mẫu/]]) {
+  let h = '';
+  try { h = ve(goc('phoi_hop', them), coCase, undefined, chaLoai); } catch (e) { loi.push(`${ten}: không dựng được — ${String(e?.message ?? e).split('\n')[0]}`); continue; }
+  if (!dung.test(h)) loi.push(`${ten}: Case & phương án sai chỗ`);
 }
 for (const l of loi) console.error(`✗ khuôn panel · ${l}`);
 console.log(`khuôn panel: ${MAU.length} mẫu, ${nhom.length} nhóm việc${loi.length ? `, ${loi.length} LỖI` : ', đạt'}`);

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
+import { BaoCha, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
@@ -12,6 +12,7 @@ import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { chiXemAi } from './KhoiEmBaoPh.tsx';
 import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
+import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 
 /** `GET /phoi-hop-sos/:id/meeting` — các phần người xem đọc được (Xếp lịch họp · Kết quả meeting). */
@@ -29,11 +30,15 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   useEffect(() => setBan(null), [data]);
   const toast = useToast();
   const baoDoi = useContext(BaoDoiViec);
+  const moViec = useContext(MoViecBuoc);
   const g = ban ?? data?.phan.find((x) => x.meeting?.phan === (it.group === 'meeting_ket_qua' ? 'ket_qua' : 'xep_lich')) ?? data?.phan[0] ?? null;
   const m = g?.meeting ?? null;
   /* N287: mở từ chuông / link — dòng không mang HV, lớp → lấy từ tuyến của lượt (cùng request). */
   const em = data?.tuyen?.em;
   const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g));
+  if (g) dau.han = null;   // hạn ở khối đầu, không lặp trên dòng HV
+  /* BPXL: máy chủ không trả `viecChinh` (không đọc chữ GVCN, N293) — nút ‹ về việc chính lấy theo tuyến. */
+  const cha = g && !g.viecChinh ? data?.tuyen?.cha ?? null : null;
   const khung = { hd: 'phoi-hop-sos' as const, tieuDe: g?.tenRieng ?? m?.ten ?? t('Meeting CX/GĐCN'), onDong };
   if (error) return <KhungPanel {...khung} dau={dau}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !m) return <KhungPanel {...khung} dau={dau}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
@@ -57,6 +62,7 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   return (
     <KhungPanel {...khung} dau={muc.length ? { ...dau, ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={muc} /> } : dau} chan={chanViec({ onDong, onTiep, xem })}>
       {/* KC-1 (N126 ⑨): `onDaLam` chỉ khi đổi trạng thái; đổi thuộc tính không phải "xong". */}
+      {cha && <BaoCha d={{ nhan: cha.ten, onClick: moViec?.({ loai: 'sos_cha', id: cha.attemptId, ten: cha.ten }) ?? null, khoa: `sos_cha:${cha.attemptId}` }} />}
       <div className="pt-4"><ThanViec gv={{ g, reload, dat: setBan }} tuyen={data?.tuyen} tenHv={it.studentName ?? em?.ten} onDaDoi={onDaLam} /></div>
     </KhungPanel>
   );
