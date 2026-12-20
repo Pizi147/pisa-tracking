@@ -320,8 +320,7 @@ export function xoaHocVien(p: Principal, studentId: number, _input: { maXacNhan?
     const khac = `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN ${LO_LENH_SQL('tasks.tuyen_khoa')} AND x.id NOT IN (${LE}))`;
     const neo = `tuyen_loai = 'chuyen_lop' AND tuyen_khoa IN (${LE}) AND ${khac} IS NOT NULL`;
     chup.chupSua('tasks', neo, studentId);
-    const neoMoi = (conn.prepare(`SELECT ${khac} AS k FROM tasks WHERE ${neo}`).all(studentId) as { k: number }[]).map((r) => r.k);
-    conn.prepare(`UPDATE tasks SET tuyen_khoa = ${khac} WHERE ${neo}`).run(studentId);
+    const neoMoi = (conn.prepare(`UPDATE tasks SET tuyen_khoa = ${khac} WHERE ${neo} RETURNING tuyen_khoa AS k`).all(studentId) as { k: number | string }[]).map((r) => Number(r.k));
     dungViecChinhLenh(LE, 'Học viên đã bị xoá', studentId);
     for (const c of CAU_XOA_HOC_VIEN) {
       if (c.bang === 'attachments#tep') {
