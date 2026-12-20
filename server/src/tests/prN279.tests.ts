@@ -273,4 +273,60 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(n === 1 && !cua().includes(ds[0]) && ds.slice(1).every((u) => cua().includes(u)), `bỏ ${n} dòng, còn ${cua()}`);
     assert(gv.theoDoiVaiBaoPh() === 0, 'chạy lại không đổi');
   }));
+  // ------------------------------------------------------------------ ⑥ việc chờ GVCN sửa
+  const tl: any = await import('../yThuc/traLai.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const canLam = (u: number, f: object = {}) => { xoaNho(); return (mw.myWork(loadPrincipal(u), f) as any).items as any[]; };
+  const coViec = (u: number, id: number, f?: object) => canLam(u, f).filter((x: any) => x.key === `bao-ph:${id}` || x.noiDung?.ids?.includes(id));
+  const dongEmTab = (u: number, sid: number) => { xoaNho(); return gv.viecTheoDoi(loadPrincipal(u)).nhom.flatMap((g: any) => g.mo).filter((d: any) => d.studentId === sid); };
+  const tra = (u: number, mid: number) => { xoaNho(); return tl.traLai(loadPrincipal(u), { measureId: mid, lyDo: 'Mô tả vi phạm chưa rõ ngày giờ' }).id as number; };
+  const tenGv = () => one('SELECT full_name t FROM users WHERE id = ?', gvcn.userId).t as string;
+  check('N279 ⑥ · TVV trả lại → việc rời Cần làm, đúng MỘT dòng ở Đang theo dõi "Đang ở GVCN sửa · tên", không quá hạn; GVCN gửi lại → về Cần làm', thu(() => {
+    const x = vpDuyet('wl_3');
+    const truoc = canLam(x.tvv).length;
+    assert(coViec(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, x.viec).length, 'trước khi trả: ở Cần làm');
+    const id = tra(x.tvv, x.mid);
+    assert(!coViec(x.tvv, x.viec).length && canLam(x.tvv).length === truoc - 1, `sau khi trả còn ở Cần làm: ${coViec(x.tvv, x.viec).length}, số việc ${truoc} → ${canLam(x.tvv).length}`);
+    const ds = dongEmTab(x.tvv, x.sid);
+    assert(ds.length === 1 && ds[0].loai === 'bao_ph' && ds[0].refId === x.viec && ds[0].giuCho === true && !ds[0].quaHan, `tab: ${JSON.stringify(ds)}`);
+    assert(ds[0].nhanTrangThai === `Đang ở GVCN sửa · ${tenGv()}`, ds[0].nhanTrangThai);
+    xoaNho(); tl.giuNguyenTraLai(gvcn, id, { traLoi: 'Đã kiểm tra lại, ngày giờ đúng như mô tả' });
+    assert(coViec(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, x.viec).length, 'GVCN gửi lại → về Cần làm');
+  }));
+  check('N279 ⑥ · TVV rút / Hoàn tác trả lại → về Cần làm', thu(() => {
+    const x = vpDuyet('wl_3');
+    for (const ve of [(i: number) => tl.rutTraLai(loadPrincipal(x.tvv), i), (i: number) => tl.hoanTacTraLai(loadPrincipal(x.tvv), i)]) {
+      const id = tra(x.tvv, x.mid);
+      assert(!coViec(x.tvv, x.viec).length && trongTab(x.tvv, x.viec).length === 1, 'đang chờ');
+      xoaNho(); ve(id);
+      assert(coViec(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, x.viec).length, 'đã về');
+    }
+  }));
+  check('N279 ⑥ · Head trả lại thay TVV → TVV vẫn thấy ở Đang theo dõi; Head "Tất cả" không còn việc ở TVV, có việc của GVCN', thu(() => {
+    const x = vpDuyet('wl_3');
+    const id = tra(QL.userId, x.mid);
+    assert(!coViec(x.tvv, x.viec).length && dongEmTab(x.tvv, x.sid).filter((d: any) => d.refId === x.viec).length === 1, `TVV: ${JSON.stringify(dongEmTab(x.tvv, x.sid))}`);
+    assert(!coViec(QL.userId, x.viec, { nguoi: 'tat-ca' }).length, 'Head Tất cả');
+    assert(canLam(gvcn.userId).some((d: any) => d.key === `yt_tra_lai:${id}`), 'việc sửa ở GVCN');
+  }));
+  check('N279 ⑥ · Việc đã giao người khác, GVCN phải sửa → người được giao: rời Cần làm, một dòng ở Đang theo dõi; TVV vẫn theo dõi', thu(() => {
+    const x = vpDuyet('wl_3');
+    const khac = P.subjectTeacher.userId;
+    gv.doiPhuTrach(QL, 'bao_ph', x.viec, { userId: khac, phuTrachCu: null });
+    assert(coViec(khac, x.viec).length === 1, 'người được giao có việc');
+    tra(x.tvv, x.mid);
+    assert(!coViec(khac, x.viec).length, 'rời Cần làm người được giao');
+    const a = trongTab(khac, x.viec), b = trongTab(x.tvv, x.viec);
+    assert(a.length === 1 && a[0].giuCho === true && b.length === 1 && !b[0].giuCho, `được giao ${JSON.stringify(a)} · TVV ${JSON.stringify(b)}`);
+  }));
+  check('N279 ⑥ · Một HV có việc chờ sửa + việc còn làm: chỉ việc chờ rời đi', thu(() => {
+    const x = vpDuyet('wl_3');
+    const v2 = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, bao_lai_cua, nhan, han, trang_thai, tao_luc) SELECT student_id, measure_id, nhan, han, 'mo', tao_luc FROM viec_bao_ph WHERE id = ?`).run(x.viec).lastInsertRowid);
+    assert(coViec(x.tvv, x.viec).length === 1 && coViec(x.tvv, v2).length === 1, 'trước: gộp một dòng');
+    tra(x.tvv, x.mid);
+    conn.prepare('UPDATE viec_bao_ph SET tra_lai_id = NULL WHERE id = ?').run(v2);
+    const con = coViec(x.tvv, v2);
+    assert(con.length === 1 && !con[0].noiDung && !con[0].choGvSua && !coViec(x.tvv, x.viec).length, `còn: ${JSON.stringify(con)}`);
+    assert(trongTab(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, v2).length, 'tab chỉ có việc chờ');
+  }));
 }
