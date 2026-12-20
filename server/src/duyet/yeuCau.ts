@@ -13,6 +13,7 @@ import { fmtDateGioVn } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
 import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
@@ -163,8 +164,10 @@ export function chotYeuCau(
         trangThai === 'tu_dong' ? lyDo : null, tuDuyet ? 1 : 0, mocNghiepVu(), r.id).changes as number;
       if (!doi) continue;
       n += doi;
+      /* N279 ④: quyết lại → tin "Head huỷ quyết định · chờ duyệt lại" chưa đọc đã cũ, gỡ (tin kết quả mới thay nó). Khoảng khoá theo chỉ mục `dedup_key`. */
+      conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`duyet_huy:${r.id}:`, `duyet_huy:${r.id};`);
       /* #6 (rà 11/11 G3-7): Duyệt đề xuất Ý thức có tin RIÊNG "Cần làm" (`baoSauDuyetDeXuat`) — không gửi thêm tin chung "Đã duyệt" (Để biết). */
-      const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac') 
+      const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac')
         && !(r.loai === 'y_thuc' && (trangThai === 'duyet' || (trangThai === 'tu_dong' && lyDo === LY_DO_TU_CHOT_Y_THUC)));   // N279 ④: tự chốt cũng đã có tin "Tự chốt …" (`baoSauDuyetDeXuat`)
       if (baoNguoiXin) {
         const ketQua = trangThai === 'duyet' ? 'Đã duyệt'
@@ -508,7 +511,7 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     kq.chip = d.chip;
   }
   for (const r of conn.prepare(
-    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR (trang_thai = 'tu_choi' AND xu_ly_luc >= ?))
+    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet y WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR (trang_thai = 'tu_choi' AND xu_ly_luc >= ? AND NOT ${DA_GUI_LAI('y')}))
       GROUP BY trang_thai`).all(p.userId, tuNgay(NGAY_DA_XU_LY)) as any[]) {
     if (r.trang_thai === 'cho') kq.cuaToiCho = r.n; else kq.cuaToiTuChoi = r.n;
   }
@@ -848,12 +851,15 @@ function theHuyDuoc(conn: any, rows: any[]): Set<number> {
 /**
  * N279 ④ (PTA 20/12): tin của quyết định vừa huỷ — CHƯA đọc thì gỡ im lặng (người nhận chưa biết gì, khỏi nhận hai tin ngược nhau); ĐÃ đọc thì giữ làm lịch sử
  * (đổi khoá để quyết lại vẫn báo được) và đúng người đó nhận MỘT tin "Head huỷ quyết định". Gửi tin mới trước, xoá tin cũ sau: id không bị dùng lại (Hoàn tác chèn lại được).
+ * `docViecMoi` = người đã đọc tin "Việc mới" của việc Trao đổi với PH vừa bị gỡ theo quyết định (TVV) — tin mở hồ sơ HV, vì họ không có thẻ duyệt.
  */
-function baoHuy(conn: any, p: Principal, yc: any, def: DinhNghiaLoai): void {
+function baoHuy(conn: any, p: Principal, yc: any, def: DinhNghiaLoai, docViecMoi: readonly number[]): void {
   const khoa = JSON.stringify([`duyet_ket_qua:${yc.id}`, `tu_duyet:${yc.id}`, ...(def.khoaTinKetQua?.(yc) ?? [])]);   // PR-05 (B1-07): + khoá kết quả của bảng nguồn
   const duoi = `:huy:${nowIso()}`, hv = tenHocVien(conn, yc.hoc_vien_id);
   const daDoc = conn.prepare('SELECT DISTINCT user_id AS u FROM notifications WHERE read_at IS NOT NULL AND user_id != ? AND dedup_key IN (SELECT value FROM json_each(?))').all(p.userId, khoa) as { u: number }[];
-  notifyLo(daDoc.map(({ u }) => ({ nhom: 'biet' as const, userId: u, kind: 'duyet_ket_qua',
+  const den = new Map<number, string | null>(docViecMoi.filter((u) => u !== p.userId).map((u) => [u, duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' })]));
+  for (const { u } of daDoc) den.set(u, null);
+  notifyLo([...den].map(([u, duong]) => ({ nhom: 'biet' as const, userId: u, kind: 'duyet_ket_qua', duong,
     title: `Head huỷ quyết định · ${metaCua(yc.loai).nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
     entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}` })));
   conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE read_at IS NOT NULL AND dedup_key IN (SELECT value FROM json_each(?))').run(duoi, khoa);
@@ -889,6 +895,9 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
     const def = dinhNghiaCua(yc.loai)!;
     /* #8: đảo xoá dòng thêm trước, trả dòng sửa sau (lộ trình / lượt mới của Duyệt chuyển lớp) — khoá ngoại kiểm lúc chốt giao dịch. */
     conn.pragma('defer_foreign_keys = ON');
+    /* N279 ④: đọc TRƯỚC khi đảo — đảo gỡ việc Trao đổi với PH cùng tin "Việc mới" của nó (`donViec`). */
+    const docViecMoi = yc.loai !== 'y_thuc' ? [] : (conn.prepare(`SELECT DISTINCT n.user_id AS u FROM viec_bao_ph b JOIN notifications n
+        ON n.dedup_key >= 'bao-ph-moi:' || b.id || ':' AND n.dedup_key < 'bao-ph-moi:' || b.id || ';' WHERE b.measure_id = ? AND n.read_at IS NOT NULL`).all(yc.doi_tuong_id) as { u: number }[]).map((r) => r.u);
     if (def.khiHuy) {
       def.khiHuy(p, yc);
       const dongLai = def.huyThanhDong ?? null;   // N125: loại không còn bước duyệt → thẻ đóng, không về "chờ"
@@ -917,7 +926,7 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
       def.dao?.sau?.(p, yc);
       xoaNho();   // trạng thái Ý thức / Case nhớ trong request đã cũ
     }
-    baoHuy(conn, p, yc, def);
+    baoHuy(conn, p, yc, def, docViecMoi);
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },
       after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });

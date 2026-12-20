@@ -66,3 +66,12 @@ Gộp main → `npm ci` → chép `mig.sqlite`, đo số câu `/my-work` TVV + H
 - ⑤ `hang.tuChoi` có lý do, người, ngày. Một câu theo chỉ mục, chỉ chạy khi HV có lần bị từ chối chưa gửi lại. `quyet_luc` chỉ ghi ngày nên từ chối hai lần cùng ngày lấy nhầm lần cũ → thêm thứ tự theo id trong `board.ts`.
 - ⑦ `POST /yeu-cau/:id/huy-quyet-dinh/hoan-tac`. `tocDoDuong.ts` chỉ liệt kê GET; số câu đã có trần ở phép kiểm LUIa2-9.
 - Số câu sau khi làm xong bằng trước ở mọi vai: TVV 34, Head 77 / 80, GĐCN 69 / 78, CX 78 / 5, BPXL 9.
+
+## Sửa sau khi agent người dùng bấm thử (20/12)
+- ⑦ Huỷ quyết định: TVV đã đọc tin Việc mới thì nhận một tin "Head huỷ quyết định", bấm ra hồ sơ HV › Ý thức. Duyệt lại thì gỡ tin huỷ chưa đọc.
+- ④ TVV rút yêu cầu sửa hoặc báo PH khi GVCN chưa đọc tin trả lại → gỡ tin đó, không gửi tin kết thúc. TL-8, TL-10 ở `prTraLai.tests.ts` đổi theo (trước đây khẳng định ngược).
+- ④ Mở lại việc báo PH → gỡ tin "Có kết quả" chưa đọc.
+- ⑤ Số thẻ từ chối không đếm thẻ GVCN đã gửi lại (`DA_GUI_LAI`, dùng chung với chuông).
+- ⑥ Trả lại, rút, báo một phần nội dung (và Hoàn tác): việc chưa xong nên danh sách tải lại, không đánh dấu Xong; panel vẫn mở (`doiChuaXong`).
+- Head mở thẻ từ chuông rồi duyệt: trang Chờ duyệt không co nửa màn. Người theo dõi là Lead TVV có nhãn vai.
+- Đo lại: số câu `/my-work` không đổi ở mọi vai.

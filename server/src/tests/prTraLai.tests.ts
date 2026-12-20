@@ -228,6 +228,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
       const c = await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV hai lần không nghe máy' });
       assert(c.status === 400 && dong(id).trang_thai === 'mo', `CV-M2: chưa liên hệ không ghi mới: ${c.status} ${c.json?.error}`);
+      conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ? OR dedup_key LIKE ?').run(TODAY, `tra-lai:${id}`, `tra-lai:${id}:%`);   // N279 ④ (chủ SP 19/12): GV đã đọc tin trả lại mới nhận tin kết thúc; chưa đọc → tin trả lại gỡ im lặng (prN279)
       const r = await goi(tvv, 'POST', '/y-thuc/bao-ph/ghi', { viecIds: [bp], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
       assert(r.status === 200 && dong(id).trang_thai === 'xong' && dong(id).ket_qua === 'tvv_da_bao', `đã báo: ${r.status} ${r.json?.error} ${JSON.stringify(dong(id))}`);
       assert(JSON.stringify(tin(`tra-lai-kq:${id}`)) === JSON.stringify([gvbm.userId]), `GV nhận tin: ${JSON.stringify(tin(`tra-lai-kq:${id}`))}`);
@@ -254,6 +255,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE id = ?').run(addDays(TODAY, -2), bp);
       const id = (await tra(tvv, { violationId: vids[0] })).json.id;
       assert((await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/rut`)).status === 403, 'GV rút → 403');
+      conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ? OR dedup_key LIKE ?').run(TODAY, `tra-lai:${id}`, `tra-lai:${id}:%`);   // N279 ④ (chủ SP 19/12): GV đã đọc tin trả lại mới nhận tin kết thúc; chưa đọc → tin trả lại gỡ im lặng (prN279)
       const r = await goi(tvv2, 'POST', `/y-thuc/tra-lai/${id}/rut`);
       assert(r.status === 200 && r.json.trangThai === 'rut' && mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', bp).tra_lai_id === null, `rút: ${r.status} ${r.json?.error}`);
       assert(mot('SELECT han_chon FROM viec_bao_ph WHERE id = ?', bp).han_chon === hanTheoNgay(TODAY, 3) && items(tvv).find((x) => x.key === `bao-ph:${bp}`)?.urgency !== 'overdue',

@@ -391,8 +391,13 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const aid = writeAudit({ actorUserId: boi, action: o.trangThai === 'rut' ? 'tra_lai.rut' : `tra_lai.${o.ketQua}`, entityType: 'vi_pham_tra_lai', entityId: r.id,
     entityLabel: `${r.student_code} · ${chu}`, before: { trangThai: 'mo' }, after: { trangThai: o.trangThai, ketQua: o.ketQua ?? null, traLoi: o.traLoi ?? null } });
   const phiaTvv = o.trangThai === 'rut' || o.ketQua === 'tvv_da_bao';
+  /* N279 ④: TVV rút / đã báo PH khi người nhận CHƯA đọc tin "bị trả lại" → gỡ tin đó, không gửi tin kết thúc (người đó chưa biết gì). Đã đọc → một tin như cũ. */
+  const khoaTra = [`tra-lai:${r.id}`, `tra-lai:${r.id}:nhan:`, `tra-lai:${r.id}:nhan;`];
+  const CHUA_DOC = 'FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))';
+  const chuaBiet = phiaTvv ? (db().prepare(`SELECT DISTINCT user_id AS u ${CHUA_DOC}`).all(...khoaTra) as { u: number }[]).map((x) => x.u) : [];
+  if (chuaBiet.length) db().prepare(`DELETE ${CHUA_DOC}`).run(...khoaTra);
   const daBao = baoTheoDoi('tra_lai', r.id, boi ?? 0, { suKien: phiaTvv ? 'bo' : 'ket_qua', tieuDe, chiTiet: [chu, o.traLoi].filter(Boolean).join(' · '), khoa: aid,
-    studentId: r.student_id, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), boQua: [phiaTvv ? null : r.nguoi_tra] });
+    studentId: r.student_id, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), boQua: phiaTvv ? chuaBiet : [r.nguoi_tra] });
   /* rà #1927 (8): người trả chỉ nhận tin khi còn hoạt động + còn vai ở chi nhánh em. */
   const den = phiaTvv ? phuTrach : conHieuLuc(r.nguoi_tra, r.student_id) ? [r.nguoi_tra] : [];
   /* TL-2 (mockup v22 T6a): tin TVV = "{kết quả} · {em} · {người làm}" + nội dung (vi phạm sau sửa / lời trả lời); bấm tin mở đúng panel Trao đổi với PH đang chờ.
@@ -402,7 +407,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const tm = sau ? tachTenMoTa(sau.ten, sau.description, sau.category) : null;
   const noiDung = o.traLoi ?? (tm ? [tm.ten, tm.moTa].filter(Boolean).join(' · ') || null : null);
   for (const uid of den) {
-    if (uid === boi || daBao.has(uid)) continue;
+    if (uid === boi || daBao.has(uid) || chuaBiet.includes(uid)) continue;
     notify({ nhom: 'biet', userId: uid, kind: KIND, title: phiaTvv ? `${chu} · ${tieuDe}` : [chu, r.full_name, tenBoi].filter(Boolean).join(' · '), body: noiDung?.slice(0, 160) ?? null,
       entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai-kq:${r.id}`,
       duong: !phiaTvv && dungBp.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dungBp[0]}`)}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });

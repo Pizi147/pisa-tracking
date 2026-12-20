@@ -648,6 +648,8 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     if (v.phoi_hop_id != null) traHanKhiMoLai(v.phoi_hop_id);   // PR-25 N179 ①: Xong lúc đề nghị bỏ đang chờ → Mở lại trả hạn tạm
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
+    /* N279 ④: kết quả vừa rút lại → tin "Có kết quả" CHƯA đọc của nó gỡ (xong lại gửi một tin mới, không thành hai). Tin gộp nhiều việc mang id việc đầu. */
+    db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))').run(`bao-ph-vp:${id}`, `gv:bao_ph:${id}:ket_qua:`, `gv:bao_ph:${id}:ket_qua;`);
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
     dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
   });

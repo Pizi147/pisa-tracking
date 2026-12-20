@@ -12,9 +12,11 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
   const yc: any = await import('../duyet/yeuCau.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const attachments: any = await import('../platform/attachments.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
+  const { dichMau } = await import('../../../shared/i18n/index.ts');
   console.log('\nPR-76 · N279 ②–⑦: chuông và theo dõi');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -290,6 +292,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const ds = dongEmTab(x.tvv, x.sid);
     assert(ds.length === 1 && ds[0].loai === 'bao_ph' && ds[0].refId === x.viec && ds[0].giuCho === true && !ds[0].quaHan, `tab: ${JSON.stringify(ds)}`);
     assert(ds[0].nhanTrangThai === `Đang ở GVCN sửa · ${tenGv()}`, ds[0].nhanTrangThai);
+    assert(dichMau('en', ds[0].nhanTrangThai) === `With homeroom teacher to fix · ${tenGv()}`, dichMau('en', ds[0].nhanTrangThai));
     xoaNho(); tl.giuNguyenTraLai(gvcn, id, { traLoi: 'Đã kiểm tra lại, ngày giờ đúng như mô tả' });
     assert(coViec(x.tvv, x.viec).length === 1 && !trongTab(x.tvv, x.viec).length, 'GVCN gửi lại → về Cần làm');
   }));
@@ -351,5 +354,85 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     yc.tuChoiYeuCau(QL, x.the, LY_DO);
     xoaNho(); yc.huyQuyetDinh(QL, x.the);
     assert(!panel(x.sid).hang.tuChoi && panel(x.sid).deXuat?.id === x.mid, JSON.stringify(panel(x.sid).hang.tuChoi));
+  }));
+  // ------------------------------------------------------------------ sau lượt "người dùng bấm thử" 20/12
+  const docHetTin = (u: number, moc: number) => conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND id > ?').run(TODAY, u, moc);
+  const chuaDoc = (u: number, moc: number) => tinMoi(u, moc).filter((r) => !r.read_at);
+  for (const daDoc of [false, true]) {
+    check(`N279 ④ · Head huỷ duyệt, TVV ${daDoc ? 'ĐÃ đọc tin "Việc mới" → đúng một tin "Head huỷ quyết định"; duyệt lại → chỉ còn tin việc mới' : 'CHƯA đọc tin "Việc mới" → gỡ im lặng'}`, thu(() => {
+      const x = deXuat(), moc = mocTin();
+      yc.duyetYeuCau(QL, x.the);
+      assert(tinMoi(x.tvv, moc).length === 1 && /^Việc mới/.test(tinMoi(x.tvv, moc)[0].title), `duyệt: ${chu(tinMoi(x.tvv, moc))}`);
+      if (daDoc) docHetTin(x.tvv, moc);
+      yc.huyQuyetDinh(QL, x.the);
+      const t = chuaDoc(x.tvv, moc);
+      assert(daDoc ? t.length === 1 && /^Head huỷ quyết định/.test(t[0].title) : !t.length, `huỷ: ${chu(t)}`);
+      yc.duyetYeuCau(QL, x.the);
+      const l = chuaDoc(x.tvv, moc);
+      assert(l.length === 1 && /^Việc mới/.test(l[0].title), `duyệt lại: ${chu(l)}`);
+    }));
+  }
+  check('N279 ⑦ · TVV đã đọc tin "Việc mới": Huỷ → Hoàn tác thu tin huỷ, tin cũ về như trước', thu(() => {
+    const x = deXuat(), moc = mocTin();
+    boHuyY(x.the, () => { yc.duyetYeuCau(QL, x.the); docHetTin(x.tvv, moc); }, 'TVV đã đọc');
+  }));
+  check('N279 ④ · GVCN đã đọc, Head huỷ rồi duyệt lại khi tin huỷ chưa đọc → GVCN còn đúng một tin chưa đọc', thu(() => {
+    const x = deXuat(), moc = mocTin();
+    yc.duyetYeuCau(QL, x.the); docHetTin(gvcn.userId, moc);
+    yc.huyQuyetDinh(QL, x.the); yc.duyetYeuCau(QL, x.the);
+    const t = chuaDoc(gvcn.userId, moc);
+    assert(t.length === 1 && t[0].dedup_key === `yt-da-duyet:${x.mid}`, chu(t));
+  }));
+  for (const [ten, dong] of [['TVV rút', (x: any, id: number) => tl.rutTraLai(loadPrincipal(x.tvv), id)],
+    ['TVV đã báo PH', (x: any) => bp.ghiKetQuaBaoPh(loadPrincipal(x.tvv), { viecIds: [x.viec], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false })]] as const) {
+    for (const daDoc of [false, true]) {
+      check(`N279 ④ · Trả lại rồi ${ten}, GVCN ${daDoc ? 'đã đọc tin trả lại → một tin kết thúc' : 'chưa đọc → tin trả lại gỡ, không thêm tin kết thúc'}`, thu(() => {
+        const x = vpDuyet('wl_3'), moc = mocTin();
+        const id = tra(x.tvv, x.mid);
+        assert(tinMoi(gvcn.userId, moc).length === 1, `trả lại: ${chu(tinMoi(gvcn.userId, moc))}`);
+        if (daDoc) docHetTin(gvcn.userId, moc);
+        xoaNho(); dong(x, id);
+        const t = chuaDoc(gvcn.userId, moc).filter((r) => /tra-lai|tra_lai/.test(r.dedup_key));
+        assert(t.length === (daDoc ? 1 : 0), chu(t));
+      }));
+    }
+  }
+  check('N279 ④ · TVV báo PH xong, mở lại rồi xong lại khi tin chưa đọc → mỗi người một tin "Có kết quả"', thu(() => {
+    const x = vpDuyet('wl_3'), moc = mocTin(), p = loadPrincipal(x.tvv);
+    const xong = () => { xoaNho(); bp.ghiKetQuaBaoPh(p, { viecIds: [x.viec], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false }); xoaNho(); };
+    const kq = () => all(`SELECT user_id u, COUNT(*) n FROM notifications WHERE id > ? AND read_at IS NULL AND (dedup_key LIKE 'gv:bao_ph:%:ket_qua:%' OR dedup_key LIKE 'bao-ph-vp:%') GROUP BY user_id`, moc);
+    xong();
+    const dau = kq();
+    assert(dau.length >= 3 && dau.every((r) => r.n === 1), JSON.stringify(dau));
+    bp.moLaiBaoPh(p, x.viec, { traVe: false });
+    assert(!kq().length, `mở lại còn ${JSON.stringify(kq())}`);
+    xong();
+    assert(JSON.stringify(kq()) === JSON.stringify(dau), JSON.stringify(kq()));
+  }));
+  check('N279 ⑤ · Bị từ chối, GVCN gửi lại → "Yêu cầu của tôi" không còn đếm lần bị từ chối cũ', thu(() => {
+    const truoc = yc.demYeuCau(gvcn).cuaToiTuChoi, x = deXuat();
+    yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL 3'); xoaNho();
+    assert(yc.demYeuCau(gvcn).cuaToiTuChoi === truoc + 1, 'bị từ chối: +1');
+    const n2 = xu.deXuat(gvcn, x.sid, { kind: 'wl_3', violationIds: [x.vp], note: 'Gửi lại, đã thêm biên bản' });
+    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: n2.id, url: 'https://example.com/bang-chung-2', displayName: 'Biên bản 2' });
+    xu.guiDeXuat(gvcn, n2.id); xoaNho();
+    assert(yc.demYeuCau(gvcn).cuaToiTuChoi === truoc, `gửi lại: ${yc.demYeuCau(gvcn).cuaToiTuChoi} ≠ ${truoc}`);
+  }));
+  check('N279 ⑥ · TVV báo PH khi đang chờ GVCN sửa → tuyến ghi "TVV đã báo PH", không "Đã gửi lại"', thu(() => {
+    const x = vpDuyet('wl_3'), id = tra(x.tvv, x.mid);
+    bp.ghiKetQuaBaoPh(loadPrincipal(x.tvv), { viecIds: [x.viec], ketQua: 'da_bao', ghiChu: 'Đã gọi PH, PH đồng ý nhắc HV' }, { traVe: false }); xoaNho();
+    const b = tuyen.dungTuyen(QL, tuyen.khoaCuaViec('tra_lai', id)).buoc.find((y: any) => y.khoa === `tl${id}` || y.viec?.id === id);
+    assert(b?.chiTiet === 'TVV đã báo PH', JSON.stringify(b));
+  }));
+  check('N279 ③ · Nhãn người theo dõi: Lead TVV không bị ghi là CX', thu(() => {
+    const x = vpDuyet('meeting_cx');
+    const cn = one('SELECT branch_id b FROM students WHERE id = ?', x.sid).b;
+    const u = P.subjectTeacher.userId;
+    conn.prepare('DELETE FROM user_roles WHERE user_id = ?').run(u);
+    conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) SELECT ?, id, ?, 'active', ? FROM roles WHERE key = 'lead_consultant'`).run(u, cn, TODAY);
+    conn.prepare(`INSERT OR REPLACE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('bao_ph', ?, ?, 'cx', NULL, ?)`).run(x.viec, u, TODAY);
+    xoaNho();
+    const d = gv.xemGiaoViec(P.admin, 'bao_ph', x.viec).theoDoi.find((y: any) => y.id === u);
+    assert(d?.vai === 'lead_tvv', JSON.stringify(d));
   }));
 }

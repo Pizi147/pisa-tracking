@@ -27,6 +27,11 @@ export const THONG_BAO_TOI_DA = 50;
 /** Case của đối tượng một thẻ duyệt — `sos_case` là chính Case, `intervention` là Case của PA; thẻ khác (Ý thức, lịch…) NULL. */
 const CASE_CUA_THE = (y: string) => `(CASE ${y}.doi_tuong_loai WHEN 'sos_case' THEN ${y}.doi_tuong_id
   WHEN 'intervention' THEN (SELECT ci.case_id FROM case_interventions ci WHERE ci.id = ${y}.doi_tuong_id) END)`;
+/** Thẻ bị từ chối `y` đã được người xin GỬI LẠI bằng thẻ mới hơn (chuông hết "cần làm", "Yêu cầu của tôi" thôi đếm).
+ * PR-Dọn: thẻ gắn Case phải cùng CASE (thẻ cho Case B không xoá việc của thẻ bị từ chối ở Case A); thẻ không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên so theo HV.
+ * ponytail: nối thẻ cũ → thẻ mới bằng cột riêng nếu sau này có luồng gửi lại khác đối tượng. */
+export const DA_GUI_LAI = (y: string) => `EXISTS (SELECT 1 FROM yeu_cau_duyet y2 WHERE y2.id > ${y}.id AND y2.loai = ${y}.loai AND y2.nguoi_xin IS ${y}.nguoi_xin
+    AND y2.hoc_vien_id IS ${y}.hoc_vien_id AND y2.lop_id IS ${y}.lop_id AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE(y)})`;
 
 /** DON-LUONG K42a: dòng "Cần làm" ĐÃ ĐỌC bị dòng mới đẩy khỏi 50 dòng đầu — lấy thêm tối đa bấy nhiêu, xếp sau (thứ tự 50 dòng đầu giữ). */
 export const CAN_LAM_DA_DOC_THEM = 20;
@@ -98,13 +103,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
                     WHEN n.entity_type = 'yeu_cau_duyet' AND n.kind IN ('duyet_moi', 'duyet_qua_han', 'bao_len') THEN
                       CASE WHEN ycd.trang_thai = 'cho' THEN 1 ELSE 0 END
                     WHEN n.entity_type = 'yeu_cau_duyet' AND n.kind = 'duyet_tu_choi' THEN
-                      CASE WHEN ycd.trang_thai = 'tu_choi' AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y2
-                             WHERE y2.id > ycd.id AND y2.loai = ycd.loai AND y2.nguoi_xin IS ycd.nguoi_xin
-                               AND y2.hoc_vien_id IS ycd.hoc_vien_id AND y2.lop_id IS ycd.lop_id
-                               /* PR-Dọn: thẻ gắn Case phải cùng CASE (thẻ cho Case B không xoá việc của thẻ bị từ chối ở Case A); thẻ
-                                  không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên vẫn so theo HV như cũ.
-                                  ponytail: nối thẻ cũ → thẻ mới bằng cột riêng nếu sau này có luồng gửi lại khác đối tượng. */
-                               AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE('ycd')}) THEN 1 ELSE 0 END
+                      CASE WHEN ycd.trang_thai = 'tu_choi' AND NOT ${DA_GUI_LAI('ycd')} THEN 1 ELSE 0 END
                   END AS con_viec
              FROM notifications n
              LEFT JOIN sos_cases sc ON n.entity_type = 'sos_case' AND sc.id = n.entity_id
