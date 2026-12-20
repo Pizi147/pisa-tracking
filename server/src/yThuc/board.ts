@@ -172,8 +172,9 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   /* PR-F: nhắc nhở đã vào một lần còn hiệu lực → như vi phạm của lần: chỉ hiện ở dòng của lần, không ở Chờ / Lịch sử. */
   const nhacVaoLan = new Map(emIds.flatMap((sid) => [...daVaoLan(trang.get(sid))]));
   const tenVp = new Map<number, string>();   // UI-3 (mockup K6): tên vi phạm của mỗi lần xử lý — từ chính danh sách đã đọc, không thêm câu
+  const ngayGhi = new Map<number, string>();
   for (const v of violationsOfStudents(emIds)) {
-    tenVp.set(v.id, v.ten);
+    tenVp.set(v.id, v.ten); ngayGhi.set(v.id, v.reportedOn);
     if (!trongChuoi(v.studentId, v.cycleId)) continue;
     out.push({
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
@@ -245,7 +246,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
       tenViPham: m.violationIds.map((id) => tenVp.get(id)).filter((x): x is string => !!x), baoPh: phu.get(m.id)?.baoPh ?? null, ...(m.status === 'thu_hoi' ? { baoLai: phu.get(m.id)?.baoLai ?? null } : {}), viPhamIds: m.violationIds, ...(phu.get(m.id)?.hopMo ? { hopMo: true as const } : {}), ...dau(sid, m.cycleId),
     });
   }
-  for (const x of out) if (viPhamDangCho(x, homNay) || (x.loai === 'xu-ly' && phu.get(x.id)?.xin)) x.dangCho = true;   // lần đang xin thu hồi: chờ Head
+  for (const x of out) if (viPhamDangCho(x.loai === 'vi-pham' ? { ...x, ngayGhi: ngayGhi.get(x.id) } : x, homNay) || (x.loai === 'xu-ly' && phu.get(x.id)?.xin)) x.dangCho = true;   // lần đang xin thu hồi: chờ Head
   out.sort((a, b) => b.ngay.localeCompare(a.ngay) || (a.loai === b.loai ? b.id - a.id : a.loai === 'xu-ly' ? -1 : 1));
   return out;
 }

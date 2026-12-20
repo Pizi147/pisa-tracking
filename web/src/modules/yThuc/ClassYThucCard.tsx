@@ -282,7 +282,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     }
   }
   for (const [sid, g] of ghiEm) {
-    const nhom = [{ nhan: t('Đã ghi nhận'), ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), ds: theoNgay(vpO(g.nhac)) }].filter((x) => x.ds.length);
+    const nhom = [{ nhan: t('Đã ghi nhận'), nhat: true, ds: theoNgay(vpO(g.ghi)) }, { nhan: t('Nhắc nhở'), nhat: true, ds: theoNgay(vpO(g.nhac)) }].filter((x) => x.ds.length);
     kDang.push({ key: `gn${sid}`, sid, moc: nhom.flatMap((x) => x.ds.map((v) => v.ngay)).sort().pop()!, nhom, tom: null,
       /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
       cuoi: d.canManage && g.ghi.length ? (

@@ -351,3 +351,25 @@ Không còn câu nào chờ chủ SP.
 ## 12. Ngoài phạm vi
 - **Đủ khuôn cho việc không có bản ghi giao** (mục 2.3: Theo dõi, Khẩn cấp, Mô tả, việc con): PR-86, ngay sau PR-C.
 - **Đợt vi phạm mới mở ra có sẵn Mô tả đợt trước** (lỗi có sẵn; PTA 20/12: để PR sau, ghi ở Việc để sau). Dựng lại: GVCN gõ Mô tả ở việc Xử lý → khép đợt (Đã thực hiện hoặc "Chỉ ghi nhận") → ghi một vi phạm mới cần xử lý cho HV đó → mở việc Xử lý: ô Mô tả đã có chữ cũ. Nguyên nhân: `viec_mo_ta('xu_ly', student_id)` là một dòng cho cả HV, khép đợt không dọn. Hướng sửa: lúc khép đợt, chuyển chữ sang `discipline_measures.note` của lần vừa sinh rồi mới dọn dòng; Hoàn tác trả lại dòng. Không dọn thẳng, vì việc TVV của lần cũ đang đọc chính dòng này. Đợt khép không sinh lần xử lý thì chữ chỉ còn trong lịch sử. PR-C chỉ hết phần chữ sửa ở việc đã xong.
+
+## 13. Thêm vào đợt 1 (20/12)
+
+**N302: danh sách vi phạm và vi phạm đã ghi nhận**
+
+| # | Trước | Sau |
+|---|---|---|
+| ① | Dòng vi phạm lệch cột, chip và nhãn chen nhau | Một khung `DsViPham`, cột thẳng: ô tích, ngày, "nhóm — tên", người ghi, nhãn hoặc nút. Form Xử lý có hai nhóm "Chờ quyết", "Đã ghi nhận, nhắc nhở" trong cùng khung. Dùng ở form Xử lý, việc đã xong, việc TVV, việc bị trả lại |
+| ② | Vi phạm đã ghi nhận / nhắc nhở rời "Vi phạm đang chờ" sau 30 ngày | Ghi từ 20/12/26 (`CHO_MAI_TU_NGAY_GHI`): ở lại tới khi vào một lần xử lý. Ghi trước đó: giữ 30 ngày. Không migrate |
+| ③ | Dòng đã ghi nhận / nhắc nhở chữ đậm như dòng chờ quyết | Chữ mờ, vẫn bấm được: hồ sơ HV, hồ sơ lớp, form Xử lý |
+
+**Sửa sau lượt bấm thử**
+- Form Xử lý: bấm "Thôi" rồi "Đóng" khi có chữ thì hỏi trước khi bỏ chữ.
+- Vi phạm bị người khác xoá khi form đang mở: bấm Lưu báo lỗi, danh sách cập nhật, chữ đang gõ giữ nguyên.
+- Huỷ lệnh chuyển lớp thì rút tin bàn giao; khôi phục thì gửi lại.
+- Huỷ họp: dòng mặc định của việc không còn nhắc họp với CX / GĐCN.
+- Thẻ Chờ duyệt đếm đúng số vi phạm của lần xử lý.
+- Mô tả của việc Xử lý đã xong không mất khi GVCN tự ghi thêm một vi phạm, và có câu lập sẵn khi GVCN để trống ô Mô tả cho TVV (N251).
+
+**[XM] chờ PTA**
+- Form Xử lý lấy hạn của đợt cũ khi đợt mới mở: luật về hạn, chưa sửa.
+- Vi phạm ghi nhận thuộc lộ trình cũ: form Xử lý không nhận, nên theo ② sẽ ở "Vi phạm đang chờ" mãi.

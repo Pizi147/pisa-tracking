@@ -613,6 +613,13 @@ function baoGvDich(boi: number, l: any, chua: readonly string[]): Set<number> {
   return nhan;
 }
 
+/** TRONG tx: huỷ quyết định → gỡ tin "Đã có bàn giao" (GV lớp đích không còn quyền mở); khôi phục → gửi lại nếu phiếu đã xác nhận. */
+export const thuTinBanGiao = (lenhId: number): void => { db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_TIN_DICH(lenhId)); };
+export function guiLaiTinBanGiao(boi: number, lenhId: number): void {
+  const l = docLenhPhieu(lenhId);
+  if (l.xac_nhan_luc) baoGvDich(boi, l, JSON.parse(l.tu_dien ?? '{}').gvbmChuaBanGiao ?? []);
+}
+
 /** Hành trình bàn giao (khoá `ban_giao:{lệnh}`). Chuông GV lớp đích: `baoGvDich` (N268 ③). */
 function baoBanGiao(p: Principal, l: any, nx: string) {
   addJourney({

@@ -255,6 +255,9 @@ export async function runPrN295Tests(t: any) {
       assert(tin(gvcn, a)[0]?.body === t1[0].body, 'gửi lại cũng nêu môn thiếu');
       await ghiMon(b, dsMon); duoc(await goi(nguon, 'POST', `/lenh-chuyen/${lenhCho(b).id}/xac-nhan`, nx), 'xác nhận đủ');
       assert(tin(gvcn, b).length === 1 && !tin(gvcn, b)[0].body, 'đủ môn: chữ cũ');
+      /* Bấm thử đợt 1 (ca 14): huỷ quyết định → GV lớp đến hết quyền mở, tin "Đã có bàn giao" gỡ theo; khôi phục → có lại. */
+      const lb = lenhCho(b).id; duoc(await huy(head, b), 'huỷ'); assert(!tin(gvcn, b).length && !tin(gvbm, b).length && tin(gvcn, a).length === 1, 'huỷ: gỡ tin của đúng HV');
+      const pq: any = await import('../permissions.ts'), lc: any = await import('../classes/lenhChuyen.ts'); const kp = lc.khoiPhucLenh(pq.loadPrincipal(head), [lb]); assert(kp.ok.length === 1, JSON.stringify(kp.failed)); assert(tin(gvcn, b).length === 1 && tin(gvbm, b).length === 1, 'khôi phục: có lại tin');
     });
   } finally { may.close(); }
 

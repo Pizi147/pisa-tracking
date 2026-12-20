@@ -31,18 +31,6 @@ export function nhanMon(skill: string | null, skills?: readonly string[]): strin
   const ds = skills?.length ? skills : skill ? [skill] : [];
   return ds.length ? ds.map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase()).join(' · ') : null;
 }
-type Mon = { skill: string | null; skills?: readonly string[] };
-/** N278 ④ (4.1a, K9): mỗi nhãn chip khác nhau của danh sách một lần — mẫu cho `CotMon`. */
-export const mauMon = (ds: readonly Mon[]): Mon[] => [...new Map(ds.flatMap((x) => { const m = nhanMon(x.skill, x.skills); return m ? [[m, x] as const] : []; })).values()];
-/** Ô chip của dòng: chip thật + chip ẩn của mỗi nhãn trong `mau`, xếp cùng ô → cột rộng bằng chip dài nhất (không đo), tên vi phạm thẳng cột. `x` rỗng = chỉ chừa chỗ. */
-export function CotMon({ x, mau }: { x?: Mon; mau: readonly Mon[] }) {
-  return (
-    <span className="grid shrink-0 justify-items-start [&>*]:col-start-1 [&>*]:row-start-1">
-      {x && <ChipMon skill={x.skill} skills={x.skills} />}
-      <span aria-hidden className="invisible grid [&>*]:col-start-1 [&>*]:row-start-1">{mau.map((v, i) => <ChipMon key={i} skill={v.skill} skills={v.skills} />)}</span>
-    </span>
-  );
-}
 export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhiều kỹ năng → "R · S". */ skills?: readonly string[] }) {
   const m = nhanMon(skill, skills);
   /* N278 ④ (4.1a): nhiều môn không xuống dòng ("L · R" vỡ hai dòng khi cột hẹp). */

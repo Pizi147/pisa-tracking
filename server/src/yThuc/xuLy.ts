@@ -131,7 +131,7 @@ function viPhamChon(em: EmYThuc, ids: unknown): number[] {
   const nhac = la.length ? nhacNhoChon(em, la) : new Map<number, number | null>();
   for (const id of list) {
     const t = em.viPham.get(id);
-    if (!t && !nhac.has(id)) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
+    if (!t && !nhac.has(id)) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.');
     if (t?.t === 'da_xu_ly' || t?.t === 'cho_duyet') throw badRequest('Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.');
     const cy = t ? em.dsViPham.find((v) => v.id === id)?.cycleId : nhac.get(id);
     if (cy != null && em.chuoi.length && !em.chuoi.includes(cy)) throw badRequest('Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.');   // N203
@@ -508,11 +508,12 @@ export function suaXuLy(p: Principal, measureId: number, v: { note?: unknown; pe
  * PR-C (N293): chữ GVCN của MỘT lần xử lý — "Mô tả việc chính" ở việc con vi phạm và Mô tả của việc Xử lý đã xong. Một chữ, một nơi: `discipline_measures.note`;
  * dòng `viec_mo_ta('xu_ly', HV)` gõ ở việc chính (một dòng cho cả HV) còn che `note` thì đọc trước (`MO_TA_TAY_SQL`) và được dọn khi sửa.
  */
-export type LanMoTa = { id: number; student_id: number; kind: string; status: string; note: string | null; created_by: number | null; tay: string | null };
+export type LanMoTa = { id: number; student_id: number; kind: string; custom_name?: string | null; status: string; note: string | null; created_by: number | null; tay: string | null };
 const COT_LAN = () => `m.*, ${MO_TA_TAY_SQL} AS tay`;
-/** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"). */
+/** Lần xử lý mà việc "Xử lý vi phạm" đã xong của HV đang giữ chữ — null: chưa có lần nào, hoặc đợt sau khép mà không sinh lần ("Không xử lý", "Chỉ ghi nhận"; GVCN tự ghi có dấu = lúc tạo, không tính — cùng luật `dotDaXong`). */
 export function lanCuaViecXong(studentId: number): LanMoTa | null {
-  const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id AND COALESCE(w.khong_xu_ly_luc, w.ghi_nhan_luc) > m.created_at) AS dot_sau
+  const m = db().prepare(`SELECT ${COT_LAN()}, EXISTS (SELECT 1 FROM violations w WHERE w.student_id = m.student_id
+        AND COALESCE(w.khong_xu_ly_luc, NULLIF(w.ghi_nhan_luc, w.created_at)) > m.created_at) AS dot_sau
       FROM discipline_measures m WHERE m.student_id = ? AND m.status IN ('done', 'cho_duyet', 'da_duyet') ORDER BY m.id DESC LIMIT 1`).get(studentId) as any;
   return m && m.status === 'done' && !m.dot_sau ? m : null;
 }
@@ -560,7 +561,7 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
       baoSuaXong(vc, p, 'sửa mô tả');
     }
     writeAudit({ actorUserId: p.userId, action: 'discipline.edit_info', entityType: 'discipline_measure', entityId: measureId,
-      entityLabel: `${hv.student_code} · sửa ${nhanLoaiXuLy(m.kind, (m as any).custom_name)}`, before: { note: cu ?? m.note }, after: { note } });
+      entityLabel: `${hv.student_code} · sửa ${nhanLoaiXuLy(m.kind, m.custom_name)}`, before: { note: cu ?? m.note }, after: { note } });
   });
 }
 
@@ -1250,7 +1251,7 @@ const CAN_MOT_VI_PHAM = 'Lần xử lý phải còn ít nhất 1 vi phạm — m
 function kiemViPhamThem(m: any, them: readonly number[]): void {
   for (const id of them) {
     const vp = db().prepare('SELECT student_id FROM violations WHERE id = ?').get(id) as any;
-    if (!vp || vp.student_id !== m.student_id) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — mở lại panel.');
+    if (!vp || vp.student_id !== m.student_id) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.');
     const giu = db().prepare(
       `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
         WHERE mv.violation_id = ? AND mv.measure_id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet')`,

@@ -4,7 +4,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { bacDu, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { DongViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham } from './DongViPham.tsx';
 import type { XuLyView } from './kieu.ts';
 
 /** Cụm "Chờ xử lý" (cùng `laCho` của XacNhanXuLyPanel): chưa xử lý, chưa vào Lịch sử, không Dừng. */
@@ -50,17 +50,15 @@ export function GopViPham({ m, tickThem, onDoi }: { m: XuLyView; tickThem?: read
           {m.daBaoPh ? ` ${t('TVV nhận việc Trao đổi với PH bổ sung.')}` : ''}
         </p>
       </div>
-      <ul className="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+      <DsViPham>
         {/* N236: một vi phạm thì không ô tick (không có gì để chọn) — nút "Gộp vào lần này · 1". */}
         {ds.map((v) => (
-          <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200">
-            <DongViPham v={v} ngay={ngayNgan(v.occurredOn)} bo={!chon.has(v.id)} tienTo={dich(v.categoryLabel)}
-              truoc={ds.length < 2 ? undefined : <label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
+          <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} bo={!chon.has(v.id)} tienTo={dich(v.categoryLabel)}
+              truoc={ds.length < 2 ? undefined : <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
                 disabled={busy} onChange={() => doi(v.id)} aria-label={t('Gộp vào lần này: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>}
-              duoi={v.reportedByName ?? undefined} />
-          </li>
+              nguoi={v.reportedByName} />
         ))}
-      </ul>
+      </DsViPham>
       <div className="flex justify-end">
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" disabled={busy || !chon.size} onClick={() => void gop()}>
           {busy ? t('Đang lưu…') : t('Gộp vào lần này · {n}', { n: chon.size })}

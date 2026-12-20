@@ -101,15 +101,14 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(mot === ba, `không N+1: ${mot} / ${ba}`);
   }));
 
-  check('N278y-5 · 4.1a: chip môn một dòng (`whitespace-nowrap`); danh sách vi phạm Trao đổi với PH: cột chip `auto` theo chip dài nhất (không 28 px cố định), chi tiết thẳng cột tên', () => {
-    const b = doc('web/src/modules/yThuc/BangLan.tsx');
-    assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b), 'ChipMon nowrap');
-    const r = doc('web/src/modules/yThuc/TraLai.tsx');
-    assert(!/84px_28px/.test(r) && /grid-cols-\[84px_auto_minmax\(0,1fr\)\]/.test(r), 'cột chip auto');
-    assert(/const mau = mauMon\(viPham\)/.test(r) && /<CotMon x=\{x\} mau=\{mau\} \/>/.test(r) && /<CotMon mau=\{mau\} \/>/.test(r), 'mọi dòng + chi tiết cùng bộ chip ẩn');
-    assert(/export function CotMon/.test(b) && /export const mauMon/.test(b), 'CotMon + mauMon dùng chung ở BangLan');
-    /* Panel Xử lý (Chờ quyết · đã ghi nhận · lịch sử) và khung lần đã xong: cùng cột chip. */
-    assert(/mau \? <CotMon x=\{v\} mau=\{mau\} \/>/.test(doc('web/src/modules/yThuc/DongViPham.tsx')), 'DongViPham dùng CotMon khi có mau');
-    assert(/const mauVp = mauMon\(\[\.\.\.theoId\.values\(\)\]\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')) && /const mauVp = mauMon\(vp\)/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'panel Xử lý + khung lần đã xong cùng bộ chip');
+  check('N278y-5 · 4.1a, sửa theo N302 ①: chip môn một dòng, đứng NGAY SAU tên; mọi danh sách vi phạm dùng chung `DsViPham` + `DongViPham` (một bộ cột)', () => {
+    const b = doc('web/src/modules/yThuc/BangLan.tsx'), v = doc('web/src/modules/yThuc/DongViPham.tsx');
+    assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b) && !/CotMon|mauMon/.test(b), 'ChipMon nowrap, hết cột chừa chip');
+    assert(v.indexOf("d.chu(0).trim() || t('Vi phạm')") > 0 && v.indexOf("d.chu(0).trim() || t('Vi phạm')") < v.indexOf('<ChipMon'), 'chip sau tên');
+    assert((v.match(/grid-cols-subgrid/g) ?? []).length >= 2, 'dòng là subgrid của khung');
+    for (const f of ['yThuc/XacNhanXuLyPanel', 'yThuc/XuLyDaXong', 'yThuc/GopViPham', 'yThuc/XemXuLyPanel', 'yThuc/TraLai', 'congViec/PanelTraLai']) {
+      const x = doc(`web/src/modules/${f}.tsx`);
+      assert(x.includes('<DsViPham') && x.includes('<DongViPham'), `${f} dùng danh sách chung`);
+    }
   });
 }

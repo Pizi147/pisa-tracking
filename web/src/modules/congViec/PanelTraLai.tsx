@@ -15,7 +15,7 @@ import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { XuLyView } from '../yThuc/kieu.ts';
-import { DongViPham } from '../yThuc/DongViPham.tsx';
+import { DongViPham, DsViPham } from '../yThuc/DongViPham.tsx';
 import { TepTuViPham } from '../yThuc/TepTuViPham.tsx';
 import { lucVn } from './gioVn.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
@@ -253,7 +253,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
           {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
             <>
               <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
-                <ul id={lf.oId('vi-pham-lan')} className="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style={{ borderColor: 'var(--line)' }}>
+                <DsViPham id={lf.oId('vi-pham-lan')}>
                   {dsVpLan.map((v) => {
                     const s = suaVp[v.id];
                     const trong = vChon.includes(v.id);
@@ -262,21 +262,21 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                     const moSua = moVp === v.id || (!!s && !!loiTenVp(s));
                     const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
                     return (
-                      <li key={v.id} className="px-3 py-2 text-sm text-slate-200">
-                        <DongViPham v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
-                          truoc={<label className="-m-3 shrink-0 cursor-pointer p-3"><input type="checkbox" className="mt-0.5 block" checked={trong} disabled={tt === 'dang'}
+                        <DongViPham key={v.id} v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
+                          truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang'}
                             onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
-                          phu={lan.canManage ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
-                            onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button> : undefined}
-                          duoi={<>{dich(v.categoryLabel)}{lan.viPham.some((x) => x.id === v.id) ? '' : t(' · chưa xử lý')}{s ? t(' · đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t(' · đã lưu') : ''}</>} />
-                        {moSua && <div className="mt-2 flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
+                          nguoi={v.reportedByName} tienTo={dich(v.categoryLabel)}
+                          nhan={<>{!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}{lan.canManage && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
+                            onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button>}</>}
+                          duoi={s ? t('Đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t('Đã lưu') : undefined}>
+                        {moSua && <div className="flex flex-col gap-3 rounded-lg p-3" style={{ background: 'var(--surface-2)' }}>
                           <KhoiSuaVp vid={v.id} gt={goc} ct={ctV} hn={hn} loi={lf.loiCua(loiO, `vp-${v.id}`)} oTen={lf.o(loiO, `vp-${v.id}`)} onDoi={doi} khoa={dangLuu} />
                         </div>}
                         {baoXungDot(v.id)}
-                      </li>
+                        </DongViPham>
                     );
                   })}
-                </ul>
+                </DsViPham>
               </Truong>
               <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
               {lan.status === 'done' && (

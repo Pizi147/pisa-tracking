@@ -9,8 +9,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { bacDu, bacNgan, duongHoSoHocVien, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
-import { DongViPham } from './DongViPham.tsx';
-import { mauMon } from './BangLan.tsx';
+import { DongViPham, DsViPham } from './DongViPham.tsx';
 import { useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { KhuonThan } from '../congViec/KhuonThan.tsx';
 import { ThanViec, chanViec } from '../congViec/KhungViecChung.tsx';
@@ -44,7 +43,6 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
 
   if (moLan && lan) return <XemXuLyPanel measureId={lan} onClose={onClose} onDone={() => { taiM(); onDone?.(); }} />;
   const vp: ViPhamV4[] = m ? m.viPham : (d?.viPham ?? []).filter((v) => vpIds.includes(v.id));
-  const mauVp = mauMon(vp);
   const x = dauViec({ em: { id: studentId, ten }, lop });
   const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
     dong2: [lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý')] };
@@ -65,9 +63,7 @@ export function XuLyDaXong({ studentId, lan, vpIds, lop, dau: dauTai, onClose, o
         {m?.coTheThuHoi && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setMoLan(true)}>{t('Thu hồi…')}</button>}
       </div>
       {vp.length === 0 ? <p className="m-0 text-[13px] text-dim">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
-        <ul className="m-0 list-none divide-y divide-[color:var(--line)] rounded-lg border p-0" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-          {vp.map((v) => <li key={v.id} className="min-h-[48px] px-3 py-2 text-sm text-slate-200"><DongViPham v={v} mau={mauVp} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} duoi={v.reportedByName ?? undefined} /></li>)}
-        </ul>
+        <DsViPham>{vp.map((v) => <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} />)}</DsViPham>
       )}
       {!m && kx && <p className="m-0 whitespace-pre-wrap break-words text-sm text-slate-200"><span className="text-dim">{t('Lý do')}: </span>{kx.lyDo}</p>}
       {m && (

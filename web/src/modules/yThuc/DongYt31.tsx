@@ -61,7 +61,7 @@ const VP_HOVER = 'hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]';
  * không gọi API cho từng tooltip).
  */
 export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
-  nhom: { nhan: string; chua?: boolean; ds: VpO[] }[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void;
+  nhom: { nhan: string; chua?: boolean; /** N302 ③: đã ghi nhận / nhắc nhở, chữ mờ. */ nhat?: boolean; ds: VpO[] }[]; dangMo: number | null; onMo: (v: VpO, nut: HTMLElement) => void;
   /** Chữ ở cột Ngày: mọi vi phạm cùng ngày đó thì không ghi lại ngày. */ ngayO?: string;
   /** Chữ phụ dưới các nhóm (vd "Trong 2 tuần: n / 3" — thông tin vấn đề, không phải bước). */ phu?: ReactNode;
 }) {
@@ -70,15 +70,15 @@ export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
     <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
       {nhom.map((g) => (
         <span key={g.nhan} className="grid grid-cols-[minmax(0,1fr)] gap-px">
-          <span className={`text-xs font-semibold ${g.chua ? 'text-soon' : 'text-dim'}`}>{g.nhan} · {g.ds.length}</span>
+          <span className={`text-xs font-semibold ${g.chua ? 'text-soon' : g.nhat ? 'text-faint' : 'text-dim'}`}>{g.nhan} · {g.ds.length}</span>
           <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-px p-0">
             {g.ds.map((v) => (
               <li key={v.id}>
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngayNgan(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
-                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium text-[color:var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
-                  {!boNgay && <span className="shrink-0 text-xs font-medium tabular-nums text-dim">{ngayNgan(v.ngay).slice(0, 5)}</span>}
+                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium ${g.nhat ? 'text-faint' : 'text-[color:var(--text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
+                  {!boNgay && <span className={`shrink-0 text-xs font-medium tabular-nums ${g.nhat ? 'text-faint' : 'text-dim'}`}>{ngayNgan(v.ngay).slice(0, 5)}</span>}
                   <span className="min-w-0 truncate" title={v.ten}><span className={`${MO_LAN} group-hover:decoration-current group-focus-visible:decoration-current`}>{v.ten}</span></span>
                   {v.mon && <span className="-ml-0.5 shrink-0">· <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></span>}
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}

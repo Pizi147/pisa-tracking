@@ -19,6 +19,8 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
   const { boLichTuTao } = await import('./luotThu.ts');
   const { createApp } = await import('../app.ts') as any;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const { hopChoDuyet } = await import('../duyet/yeuCau.ts') as any;
   console.log('\nPR-F · Lưu và xử lý · ghi nhận, nhắc nhở vào lần xử lý');
   const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r/g, '');
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -136,6 +138,40 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(ma(() => moViecTheoKhoa(gvcn, `yt-xong:${sid}:2020-01-01`)) === 404, 'ngày không có việc');
   }));
 
+  check('PRF-9 · N302 ②: GVCN tự lưu (ghi từ 20/12/26) → ở "Vi phạm đang chờ" dù buổi đã 40 ngày; vào lần xử lý → theo lần, báo PH xong → Lịch sử; ghi trước mốc giữ 30 ngày', thu(() => {
+    const sid = em(), v = ghi(sid, { p: gvcn }), n = ghi(sid, { chiNhac: true });
+    const dat = (ngayGhi: string) => { conn.prepare('UPDATE violations SET reported_on = ?, occurred_on = ? WHERE id IN (?, ?)').run(ngayGhi, addDays(TODAY, -40), v, n); xoaNho(); };
+    dat('2026-12-19');
+    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && !dong(sid, id).dangCho, 'ghi trước mốc, quá 30 ngày → Lịch sử như cũ');
+    dat('2026-12-20');
+    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && dong(sid, id).dangCho, 'ghi từ mốc → vẫn đang chờ');
+    const lopThay = board.bangYThucLop(gvcn, lop).dongThoiGian.find((x: any) => x.loai === 'vi-pham' && x.id === v); xoaNho();
+    assert(lopThay?.dangCho, 'hồ sơ lớp cùng cờ');
+    const r = xuLy(sid, [v, n]), lan = () => xem(sid).dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === r.id);
+    assert(!dong(sid, v)?.dangCho && !dong(sid, n)?.dangCho && lan().dangCho, 'đưa vào lần xử lý → chỉ ở dòng của lần');
+    conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE measure_id = ?").run(r.id); xoaNho();
+    assert(!lan().dangCho && !dong(sid, v)?.dangCho, 'TVV đã báo PH → Lịch sử');
+  }));
+
+  check('PRF-10 · bấm thử đợt 1: GVCN tự ghi sau khi xử lý → việc đã xong vẫn giữ chữ của lần; "Chỉ ghi nhận" ở form → sang đợt mới; thẻ Chờ duyệt đếm vi phạm đang ở trong lần', thu(() => {
+    const sid = em(), r = xuLy(sid, [ghi(sid)]);
+    conn.prepare("UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?").run(r.id);
+    const sau = ghi(sid, { p: gvcn });
+    assert(one('SELECT ghi_nhan_luc = created_at AS b FROM violations WHERE id = ?', sau).b === 1 && xu.lanCuaViecXong(sid)?.id === r.id, 'tự ghi không khép đợt mới');
+    xoaNho(); assert(gv.xemGiaoViec(gvcn, 'xu_ly', sid).moTa?.noiDung === 'HV đã cam kết làm bài', 'việc xong: chữ GVCN của lần');
+    const tr = em(); xuLy(tr, [ghi(tr)], { note: '' });
+    assert(/vi phạm \*\*[\s\S]*\*\*Bậc:\*\* Report 1$/m.test(gv.xemGiaoViec(gvcn, 'xu_ly', tr).moTaTuDong ?? ''), 'để trống Mô tả cho TVV → việc xong vẫn có câu lập sẵn (N251)');
+    conn.prepare("UPDATE violations SET ghi_nhan_luc = '2099-01-01T00:00:00.000Z' WHERE id = ?").run(sau);
+    assert(xu.lanCuaViecXong(sid) === null, 'ghi nhận ở form = đợt sau');
+    const e2 = em(), a = ghi(e2), dx = xu.deXuat(gvcn, e2, { kind: 'wl_3', violationIds: [a], note: 'Vi phạm nặng, đề nghị Head duyệt' }); xoaNho();
+    conn.prepare("INSERT INTO attachments (owner_type, owner_id, kind, display_name, url, uploaded_by, created_at) VALUES ('discipline_measure', ?, 'link', 'bc', 'https://example.com/bc', ?, '2026-01-01')").run(dx.id, gvcn.userId);
+    xu.guiDeXuat(gvcn, dx.id); xoaNho();
+    const the = () => { xoaNho(); return hopChoDuyet(P.mbManager).the.find((x: any) => x.hocVienId === e2 && x.loai === 'y_thuc'); };
+    assert(/^1 vi phạm/.test(the().phu), `lúc gửi: ${JSON.stringify(the())}`);
+    conn.prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)').run(dx.id, ghi(e2), gvcn.userId, '2026-01-01');
+    assert(/^2 vi phạm/.test(the().phu), 'gộp thêm một vi phạm → thẻ ghi 2');
+  }));
+
   check('PRF-8 · web: form Xử lý tích sẵn (chờ quyết + ghi nhận + nhắc nhở), không ô Ngày / Người, "Mô tả cho TVV", Tuyến ghi bậc đang chọn; nút Xử lý ở dòng Đã ghi nhận', () => {
     const x = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
     assert(x.includes('setChon(new Set([...con.filter(laCho).map((v) => v.id), ...gn, ...them]));') && x.includes("t('Đã ghi nhận, nhắc nhở')"), 'tích sẵn cả cụm');
@@ -143,5 +179,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(/const tuyenVe = [^\n]*quaHeadDuyet\(tuyenPanel, d\.qlApThang \? null : soNgayQl, /.test(x), 'Tuyến theo bậc đang chọn, cả khi áp thẳng');
     assert(x.includes('!chiGhi && (') && /const tuyenXl: Tuyen \| null = xl && !d\.tuyen && vpTich\.length/.test(x), 'chỉ còn vi phạm đã ghi nhận: không báo trống, vẫn có Tuyến');
     assert(/nut: d\.canManage && !x\.chiNhac/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')) && /cuoi: d\.canManage && g\.ghi\.length/.test(doc('web/src/modules/yThuc/ClassYThucCard.tsx')), 'nút Xử lý theo quyền, không ở nhắc nhở');
+    assert(x.includes('daSua={!!moTa.trim() || anh.coAnh}'), 'bấm Thôi rồi Đóng còn chữ → vẫn hỏi (K5)');
+    assert(/some\(\(id\) => !con\.has\(id\)\)\) \{ setChon\([^\n]*gv\.reload\(\); \}/.test(x), 'vi phạm bị xoá khi form mở → Mô tả lập sẵn đọc lại');
   });
 }

@@ -1859,14 +1859,14 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const bac = !viPham?.length ? null : loai === 'xu_ly' ? (r.bac_ke ? `${nhanLoaiXuLy(r.bac_ke, null)} (bậc kế)` : null)
     : loai === 'da_thuc_hien' ? nhanCoQuyetBac(nhanLoaiXuLy(r.kind, r.custom_name ?? null), r) : loai === 'bao_ph' ? r.nhan ?? null : loai === 'meeting' && r.xl_kind ? nhanLoaiXuLy(r.xl_kind, r.xl_ten ?? null) : null;
   /* N174: Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn kể vi phạm; PR-C: loại khác một dòng mặc định (`dongMacDinh`). */
-  const moTaTuDong = loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null)
+  const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
+  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(ten(r), vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null)) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null)
     : dongMacDinh({ loai, id, row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
   /* PR-C: việc con của một lần xử lý — chữ GVCN của lần đó (chỉ chữ gốc, Bậc ở chip). Việc Xử lý đã xong: Mô tả = chữ của lần. */
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
-  const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null;
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
   const tenVp = (viPham && lanXl && r.vi_pham_them != null ? viPhamXuLy(lanXl) : viPham ?? []).map((x) => x.ten);
-  const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, viPhamXuLy(lanXong.id).map((x) => x.ten)) : null;
+  const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, vpXong!.map((x) => x.ten)) : null;
   const qLan = lanXong ? quyenMoTaLan(p, lanXong) : null;
   return {
     moTaTuDong,

@@ -561,15 +561,19 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
 export const laDongLs = (x: { loai: string; status?: string; trangThai?: string; dangCho?: boolean }) => !x.dangCho
   && (x.loai === 'xu-ly' ? x.status === 'done' || x.status === 'thu_hoi' : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
 
-/** Ghi nhận / nhắc nhở ở "Vi phạm đang chờ" tới hết ngày thứ 30 từ ngày vi phạm (N280 ④.1). */
+/**
+ * N302 ② (chủ SP 20/12): ghi nhận / nhắc nhở GHI từ ngày này ở "Vi phạm đang chờ" tới khi vào một lần xử lý, không tự xuống Lịch sử.
+ * Ghi trước ngày này: giữ luật cũ (N280 ④.1), hết ngày thứ 30 từ ngày vi phạm thì xuống Lịch sử.
+ */
+export const CHO_MAI_TU_NGAY_GHI = '2026-12-20';
 export const NGAY_CHO_GHI_NHAN = 30;
 /**
  * PR-D (N280 ④.1) — MỘT luật "Vi phạm đang chờ" cho hồ sơ HV và hồ sơ lớp; máy chủ gắn cờ `dangCho` từng dòng, web chỉ đọc cờ.
- *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận / nhắc nhở → `NGAY_CHO_GHI_NHAN` ngày · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
+ *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận / nhắc nhở → tới khi vào lần xử lý (ghi trước `CHO_MAI_TU_NGAY_GHI`: `NGAY_CHO_GHI_NHAN` ngày) · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
  *   Lần xử lý: chờ Head, Head đã duyệt → chờ · đã chốt → tới khi TVV báo PH xong VÀ mọi phần Meeting xong (không việc / việc bị bỏ → Lịch sử ngay) · thu hồi → tới khi báo lại PH xong.
  */
 export function viPhamDangCho(x: {
-  loai: string; ngay: string; trangThai?: string; rutLuc?: string; dung?: boolean; khongXuLy?: unknown;
+  loai: string; ngay: string; /** Vi phạm: ngày GHI (`reported_on`), khác ngày xảy ra. */ ngayGhi?: string; trangThai?: string; rutLuc?: string; dung?: boolean; khongXuLy?: unknown;
   status?: string; baoPh?: { trangThai: string } | null; baoLai?: { trangThai: string } | null; hopMo?: boolean;
 }, homNay: string): boolean {
   if (x.loai === 'xu-ly') {
@@ -577,7 +581,8 @@ export function viPhamDangCho(x: {
     if (x.status === 'thu_hoi') return x.baoLai?.trangThai === 'mo';
     return x.status === 'done' && (x.baoPh?.trangThai === 'mo' || !!x.hopMo);
   }
-  if (x.trangThai === 'da_ghi_nhan') return !x.rutLuc && !x.dung && !x.khongXuLy && ngayCach(x.ngay, homNay) <= NGAY_CHO_GHI_NHAN;
+  if (x.trangThai === 'da_ghi_nhan') return !x.rutLuc && !x.dung && !x.khongXuLy
+    && ((x.ngayGhi ?? '') >= CHO_MAI_TU_NGAY_GHI || ngayCach(x.ngay, homNay) <= NGAY_CHO_GHI_NHAN);
   return x.trangThai === 'moi' || x.trangThai === 'can_xu_ly' || x.trangThai === 'qua_han';
 }
 
