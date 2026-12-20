@@ -4,7 +4,7 @@ import { PERMISSIONS, addDaysIso } from '../../../shared/domain/index.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import { demoToday } from '../demoConfig.ts';
-import { boVaiBpxl, can, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, duyetYThuc, laTvvCuaEm, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { CN_EM, CON_LAM, HOAT_DONG_O, conHieuLuc, conLam } from '../worklist/hieuLuc.ts';
 
@@ -190,6 +190,11 @@ export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: numb
   return ((giaoDth || dangGiu) && conLam(p.userId)) || (lap && m.status === 'nhap' && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
     /* PR-48 ①: lần đã đóng (xong / thu hồi…) ở lại người giữ đợt. N273 c14: lần CHỜ "Đã thực hiện" đi theo `nguoiGiuYThuc` (`giuThucHienLucHan`) — em chuyển lớp → GVCN mới, không mở thêm cho GVCN cũ. */
     || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, nguoiGiuLanXuLy(m.id, m.student_id)));
+}
+
+/** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi; N300: cờ `coTheKhoiPhuc` từng dòng Lịch sử). */
+export function quyenSuaXuLyGoc(p: Principal, m: Parameters<typeof lamXuLyDuocGiao>[1]): boolean {
+  return duyetYThuc(p, { studentId: m.student_id }) || canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m);   // rà vòng 2 P2 (2): người được giao đợt này
 }
 
 /**

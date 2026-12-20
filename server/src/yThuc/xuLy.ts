@@ -19,14 +19,14 @@ import {
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, viPhamDangCho,
 } from '../../../shared/domain/index.ts';
 import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { baoSuaXong, conLam, damBaoDong, docViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -585,7 +585,7 @@ export type XuLyView = {
   /** Bậc của em SAU KHI thu hồi lần này (0 = chưa có bậc) — chỉ khi không còn lần sau; hộp hỏi nói "bậc về Report 1". */
   bacVe: number | null;
   /** Vi phạm của em CHƯA nằm trong lần xử lý nào — danh sách thêm của `Sửa vi phạm` (rỗng khi không sửa được). */
-  chuaXuLy: ViolationView[];
+  chuaXuLy: (ViolationView & { /** N303: đang ở "Vi phạm đang chờ" (`viPhamDangCho`). */ dangCho?: true })[];
   /** Thẻ duyệt mới nhất (đề xuất cần QL) — lý do từ chối nằm ở đây (Q13). */
   the: TheYeuCauDto | null;
   /** LUAT-5: thẻ thu hồi mới nhất — chờ / từ chối (lý do) / đã duyệt (ai · lúc · lý do). */
@@ -626,11 +626,16 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     lanSau: sau ? nhanLoaiXuLy(sau.kind, sau.custom_name) : null, bacVe, thuHoi,
     thuHoiThang: coTheSua && duyetYThuc(p, { studentId: m.student_id }),
     daBaoPh: coTheSua && THU_HOI_DUOC.has(m.status) && !!db().prepare("SELECT 1 FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'").get(id),
-    chuaXuLy: em ? violationsByIds(em.dsViPham.map((v) => v.id).filter((vid) => {
-      const t = em.viPham.get(vid);
-      return t && t.t !== 'da_xu_ly' && t.t !== 'cho_duyet' && !vIds.includes(vid);
-    })) : [],
+    chuaXuLy: em ? themDuoc(m, em) : [],
   };
+}
+
+/** N303: mục còn thêm được vào lần `m` — vi phạm chưa vào lần nào + nhắc nhở còn chờ, cùng lộ trình (N203). `dangCho` = đang ở "Vi phạm đang chờ". */
+function themDuoc(m: any, em: EmYThuc): (ViolationView & { dangCho?: true })[] {
+  const vao = daVaoLan(em), homNay = demoToday();
+  const nhac = db().prepare('SELECT id, cycle_id AS cycleId FROM violations WHERE student_id = ? AND chi_nhac = 1 AND rut_luc IS NULL').all(m.student_id) as { id: number; cycleId: number | null }[];
+  return violationsByIds([...em.dsViPham, ...nhac].filter((v) => !vao.has(v.id) && !lechLoTrinh(m, em, v.cycleId)).map((v) => v.id))
+    .map((v) => (viPhamDangCho({ loai: 'vi-pham', ngay: v.occurredOn, ngayGhi: v.reportedOn, trangThai: v.trangThai, rutLuc: v.rutLuc ?? undefined, dung: (v as any).dung, khongXuLy: v.khongXuLy }, homNay) ? { ...v, dangCho: true } : v));
 }
 
 // ---------------------------------------------------------------- Tệp đính kèm của lần xử lý (TEP-XU-LY, N116 ③)
@@ -852,7 +857,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     gvcn: mot.gvcn ?? null,
     macDinh: macDinhTick(viPham.map((v) => ({ id: v.id, t: v.trangThai, occurredOn: v.occurredOn })), homNay),
     /* N126 ㉖b: "Cả lịch sử" đánh dấu dòng ngoài chuỗi (`trongChuoi`) — hồ sơ HV xem HẾT, dòng cũ mờ + nhãn lớp. */
-    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay }),
+    dongThoiGian: dongThoiGian([studentId], trang, { chiTrongChuoi: phamVi === 'chuoi', danhDauChuoi: phamVi === 'tat-ca', p, homNay, kqHop: xemHv }),
     hang: (({ xuLyGanNhat, tuChoi, thuHoi, baoPh }) => ({ xuLyGanNhat, tuChoi: tuChoi && !em.deXuat ? { ...tuChoi, ...lyDoTuChoi(tuChoi.id) } : null, thuHoi, baoPh }))(hangCuaEm(p, em, hv.full_name, hv.student_code, homNay)),
     tinhHinh: xemHv ? tinhHinhCuaEm(p, [studentId], homNay) : [],
     /** Mockup v20 D1 "Lưu xong: TVV … nhận việc báo PH": TVV phụ trách em (cùng câu đọc học viên, không thêm câu). */
@@ -1206,10 +1211,6 @@ export function guiDeXuat(p: Principal, measureId: number) {
 function quyenSuaXuLy(p: Principal, m: any): boolean {
   return !CHI_XEM.has(m.status) && quyenSuaXuLyGoc(p, m);
 }
-/** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi). */
-function quyenSuaXuLyGoc(p: Principal, m: any): boolean {
-  return duyetYThuc(p, { studentId: m.student_id }) || canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m);   // rà vòng 2 P2 (2): người được giao đợt này
-}
 
 /** N125 ②: lần máy huỷ vì hết vi phạm — chỉ xem (khôi phục ở Thùng rác). */
 const DA_HUY = 'Lần xử lý đã huỷ (hết vi phạm) — chỉ xem.';
@@ -1247,16 +1248,23 @@ function requireSuaXuLy(p: Principal, m: any, quyenKhac = false) {
 const dsViPhamGui = (v: unknown): number[] => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((x) => Number.isInteger(x) && x > 0))];
 const CAN_MOT_VI_PHAM = 'Lần xử lý phải còn ít nhất 1 vi phạm — muốn bỏ hết thì Thu hồi lần xử lý.';
 
-/** Vi phạm thêm vào lần `m`: cùng em, chưa nằm trong lần xử lý khác còn hiệu lực. */
+/** N203: mục thuộc lộ trình đã kết thúc — không vào lần xử lý của lộ trình khác. */
+const lechLoTrinh = (m: any, em: EmYThuc, cy: number | null): boolean => cy != null && cy !== m.cycle_id && em.chuoi.length > 0 && !em.chuoi.includes(cy);
+
+/** Vi phạm thêm vào lần `m`: cùng em, chưa nằm trong lần xử lý khác còn hiệu lực. N303: nhắc nhở cũng vào được — trừ nhắc nhở đã rút, mục lộ trình cũ. */
 function kiemViPhamThem(m: any, them: readonly number[]): void {
+  if (!them.length) return;
+  const em = emCua(m.student_id);
   for (const id of them) {
-    const vp = db().prepare('SELECT student_id FROM violations WHERE id = ?').get(id) as any;
+    const vp = db().prepare('SELECT student_id, cycle_id, rut_luc FROM violations WHERE id = ?').get(id) as any;
     if (!vp || vp.student_id !== m.student_id) throw badRequest('Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.');
     const giu = db().prepare(
       `SELECT 1 FROM measure_violations mv JOIN discipline_measures x ON x.id = mv.measure_id
         WHERE mv.violation_id = ? AND mv.measure_id != ? AND x.status IN ('done', 'cho_duyet', 'da_duyet')`,
     ).get(id, m.id);
     if (giu) throw badRequest('Một vi phạm đã chọn đã nằm trong lần xử lý khác — mở lại panel.');
+    if (vp.rut_luc) throw badRequest('Một nhắc nhở đã chọn đã rút — mở lại panel.');
+    if (lechLoTrinh(m, em, vp.cycle_id)) throw badRequest('Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.');
   }
 }
 
@@ -1264,7 +1272,7 @@ function kiemViPhamThem(m: any, them: readonly number[]): void {
  * TRONG tx (Sửa vi phạm · Sửa cả lần): vi phạm của lần `cu` → `moi`. Thêm: cùng em, chưa nằm trong lần xử lý khác. Mỗi thay đổi một dòng lịch sử vi phạm;
  * vi phạm rời lần về cụm chờ từ lúc này; Trao đổi với PH "Chờ GV sửa" tính lại. Hạn xử lý + nhật ký + `updated_at` ở nơi gọi.
  */
-function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly number[]): { them: number[]; bo: number[] } {
+function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly number[], hoanTac = false): { them: number[]; bo: number[] } {
   const measureId = m.id as number;
   const them = moi.filter((x) => !cu.includes(x));
   const bo = cu.filter((x) => !moi.includes(x));
@@ -1272,10 +1280,16 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   if (!them.length && !bo.length) return { them, bo };
   /* N159: THÊM trước, BỎ sau — xoá trước thì SQLite dùng lại rowid vừa xoá cho dòng thêm (bảng không có cột id), Hoàn tác (`ghi_dao`) không phân biệt được. */
   const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
+  /* N303: Hoàn tác "thêm vào lần" (mục CHÍNH người này vừa thêm) → mục về đúng trạng thái trước khi thêm; bỏ ra thường thì về cụm chờ như mới (N158). */
+  const vuaThem = new Set(!hoanTac ? [] : (db().prepare('SELECT violation_id AS id FROM measure_violations WHERE measure_id = ? AND added_by = ? AND added_at > ?')
+    .all(measureId, p.userId, new Date(Date.now() - HOAN_TAC_SUA_LAN_MS).toISOString()) as { id: number }[]).map((r) => r.id));
   for (const id of them) { link.run(measureId, id, p.userId, nowIso()); noteMeasureChange(id, null, measureId, p.userId); }
   for (const id of bo) { db().prepare('DELETE FROM measure_violations WHERE measure_id = ? AND violation_id = ?').run(measureId, id); noteMeasureChange(id, measureId, null, p.userId); }
   /* N158 (rà code-review): vi phạm rời lần xử lý → VỀ cụm chờ từ lúc này (mốc `khoi_phuc_luc`) — lần cũ (có thể > 14 ngày) không tính là "bỏ ra". */
-  if (bo.length) db().prepare(`UPDATE violations SET khoi_phuc_luc = ? WHERE id IN (${bo.map(() => '?').join(',')})`).run(nowIso(), ...bo);
+  const roi = bo.filter((id) => !vuaThem.has(id)), tra = bo.filter((id) => vuaThem.has(id));
+  if (roi.length) db().prepare(`UPDATE violations SET khoi_phuc_luc = ? WHERE id IN (${DS_JSON})`).run(nowIso(), JSON.stringify(roi));
+  if (tra.length) db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id IN (${DS_JSON}) AND phan_hoi_ngay = ? AND ghi_nhan_luc IS NULL
+      AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(tra), demoToday());   // như `hoanTacXuLy`
   ghiPhanHoi(them);
   /* TL-1 (rà #1927 (2)): vi phạm vào / ra lần xử lý → "Chờ GV sửa" của Trao đổi với PH theo yêu cầu còn mở của lần đó (hết dừng → tính lại hạn). */
   const bp = db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(measureId) as { id: number } | undefined;
@@ -1283,17 +1297,23 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   return { them, bo };
 }
 
-/** Thêm / bỏ vi phạm của lần xử lý. Thêm: cùng em, chưa nằm trong lần xử lý khác. Còn ≥ 1. Mỗi thay đổi một dòng lịch sử vi phạm. */
-export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds?: unknown }): XuLyView {
+/**
+ * Thêm / bỏ vi phạm của lần xử lý. Thêm: cùng em, chưa nằm trong lần xử lý khác. Còn ≥ 1 vi phạm thật. Mỗi thay đổi một dòng lịch sử vi phạm.
+ * N303: `them` / `bo` tính trên danh sách ĐANG CÓ lúc ghi — hai người cùng thêm không xoá mục của nhau; Hoàn tác = gửi ngược lại + `hoanTac`. `violationIds` (cả danh sách)
+ * quy về them / bo. MỌI lối thêm / bớt đi qua đây.
+ */
+export function suaViPhamXuLy(p: Principal, measureId: number, v: { violationIds?: unknown; them?: unknown; bo?: unknown; hoanTac?: unknown }): XuLyView {
   const m = loadXuLy(measureId);
   const hv = hocVien(m.student_id);
   requireSuaXuLy(p, m);
   chanKhiChoDoiBac(m);
-  const moi = dsViPhamGui(v.violationIds);
-  if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
+  const hoanTac = v.hoanTac === true;
+  const vao = dsViPhamGui(v.them), ra = new Set(dsViPhamGui(v.bo));
   tx(() => {
     const cu = viPhamCua(measureId);
-    const { them, bo } = doiViPhamLan(p, m, cu, moi);
+    const moi = v.violationIds !== undefined ? dsViPhamGui(v.violationIds) : [...cu.filter((x) => !ra.has(x)), ...vao.filter((x) => !cu.includes(x))];
+    if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
+    const { them, bo } = doiViPhamLan(p, m, cu, moi, hoanTac);
     if (!them.length && !bo.length) return;
     db().prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run(nowIso(), measureId);
     chotHanXuLy([m.student_id]);
@@ -1472,7 +1492,10 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
   db().prepare(`UPDATE discipline_measures SET status = 'thay_the', updated_at = ? WHERE id = ?`).run(nowIso(), c.id);
   db().prepare(`UPDATE attachments SET owner_id = ? WHERE owner_type = 'discipline_measure' AND owner_id = ?`).run(n.id, c.id);
   const cu = viPhamCua(c.id), moi = viPhamCua(n.id);
-  for (const v of moi) noteMeasureChange(v, cu.includes(v) ? c.id : null, n.id, boi);
+  /* N303: mục thêm vào đề xuất lúc chờ Head đã có dòng lịch sử của nó (`doiViPhamLan`) — không ghi lần hai. */
+  const daGhi = new Set((db().prepare(`SELECT h.violation_id AS id FROM violation_history h WHERE h.violation_id IN (${DS_JSON}) AND h.field = 'measure' AND h.new_value = ?`)
+    .all(JSON.stringify(moi), String(n.id)) as { id: number }[]).map((r) => r.id));
+  for (const v of moi) if (cu.includes(v) || !daGhi.has(v)) noteMeasureChange(v, cu.includes(v) ? c.id : null, n.id, boi);
   const bo = cu.filter((v) => !moi.includes(v));
   for (const v of bo) noteMeasureChange(v, c.id, null, boi);
   if (bo.length) db().prepare(`UPDATE violations SET khoi_phuc_luc = ? WHERE id IN (${DS_JSON})`).run(nowIso(), JSON.stringify(bo));

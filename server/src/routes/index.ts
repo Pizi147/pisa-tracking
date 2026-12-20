@@ -1764,7 +1764,8 @@ api.delete('/violations/:id', requireAuth, wrap((req) => {
 /** PR-LUI-a1: Sửa vi phạm của lần xử lý đã xác nhận / Xoá lần xử lý mới nhất của chuỗi (bậc tính lại). Quyền kiểm ở `xuLy.ts` (Q5). */
 api.patch('/discipline-measures/:id/vi-pham', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xuLySvc.suaViPhamXuLy(principalOf(req), pInt(req, 'id'), { violationIds: yThucBody(req).violationIds });
+  const b = yThucBody(req);
+  return xuLySvc.suaViPhamXuLy(principalOf(req), pInt(req, 'id'), { violationIds: b.violationIds, them: b.them, bo: b.bo, hoanTac: b.hoanTac });
 }));
 /** N159 (Luồng D): Sửa CẢ LẦN xử lý trong một lần lưu — vi phạm · ghi chú · ngày · người · tệp bỏ; `traLaiId` = việc Sửa lần xử lý (lưu = gửi lại TVV);
  *  `capNhatLuc` lệch → 409. Quyền + kiểm ở `xuLy.ts`. */

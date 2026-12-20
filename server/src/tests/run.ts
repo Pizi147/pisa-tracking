@@ -10499,6 +10499,9 @@ await runPrCTests({ check, assert, conn, P, TODAY, addDays, classId } as any);
 /* PR-F (N289, N295): Lưu và xử lý · ghi nhận + nhắc nhở vào lần xử lý · bỏ ô Ngày / Người · link cũ `yt-xong`. */
 const { runPrFTests } = bocTep('prF', await import('./prF.tests.ts'));
 await runPrFTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* PR-E (N298 ⑤, N300, N303): thêm / bớt vào lần chưa hoàn tất + Hoàn tác · Khôi phục ở dòng Lịch sử · kết quả họp · Xếp lịch họp không tên bậc. */
+const { runPrETests } = bocTep('prE', await import('./prE.tests.ts'));
+await runPrETests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
