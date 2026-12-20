@@ -18,6 +18,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const sc: any = await import('../yThuc/sosCha.ts');
   const accounts: any = await import('../platform/accounts.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   const attachments: any = await import('../platform/attachments.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -362,4 +363,23 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
     for (const cam of ['15:00', '09:00']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
   }));
+
+  check('PRC-17 · N294 ①: "Hoàn thành luôn?" chỉ hỏi khi vừa gõ Kết quả, chữ đã lưu, hoàn thành được', () => {
+    const du = { vuaGo: true, coThe: true, xong: false, daRut: false, thieu: false, ketQua: 'PH đã rõ' };
+    assert(d.nenHoiHoanThanh(du), 'đủ điều kiện → hỏi');
+    for (const x of [{ vuaGo: false }, { coThe: false }, { xong: true }, { daRut: true }, { thieu: true }, { ketQua: null }, { ketQua: '  ' }])
+      assert(!d.nenHoiHoanThanh({ ...du, ...x }), `không hỏi: ${JSON.stringify(x)}`);
+  });
+
+  for (const [ten, nenHoi, tra, htDuoc, mong, roi] of [
+    ['không cần hỏi → rời ngay', false, null, true, '', true],
+    ['bỏ hộp → ở lại', true, null, true, 'hoi', false],
+    ['Chỉ lưu → rời, không hộp việc chính', true, 'luu', true, 'hoi', true],
+    ['Hoàn thành hỏng → ở lại, không hộp việc chính', true, 'ht', false, 'hoi ht', false],
+    ['Hoàn thành → hộp việc chính → rời', true, 'ht', true, 'hoi ht chinh', true],
+  ] as const) {
+    const nk: string[] = [];
+    const kq = await d.gacRoiViec({ nenHoi, hoi: async () => { nk.push('hoi'); return tra; }, hoanThanh: async () => { nk.push('ht'); return htDuoc; }, doiViecChinh: async () => { nk.push('chinh'); } });
+    check(`PRC-18 · N295 ㉑ hai hộp lần lượt: ${ten}`, () => assert(nk.join(' ') === mong && kq === roi, `${nk.join(' ')} → ${kq}`));
+  }
 }

@@ -24,7 +24,7 @@ import { HangAnh, useAnhO, type AnhO, type TepO } from '../../ui/HangAnh.tsx';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, addDaysIso, locNguoiChon, loiLyDoTuChoi, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, gacRoiViec, locNguoiChon, loiLyDoTuChoi, nenHoiHoanThanh, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -346,12 +346,16 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   };
   const hoiSau = useRef<(nut: HTMLElement) => Promise<boolean>>(async () => true);
   hoiSau.current = async (nut) => {
-    if (!daGo.current || !ht?.coThe || ht.xong || ht.daRut || thieuHt || !g.ketQua?.noiDung?.trim()) return true;
-    const tra = await new Promise<'ht' | 'luu' | null>((tra) => setHoiHt({ nut, tra }));
-    setHoiHt(null);
-    if (tra === null) { nut.focus(); return false; }
-    if (tra === 'ht') { if (!await htBam.current(true)) return false; await doiHopTuXong(); }
-    return true;
+    return gacRoiViec({
+      nenHoi: nenHoiHoanThanh({ vuaGo: daGo.current, coThe: !!ht?.coThe, xong: !!ht?.xong, daRut: !!ht?.daRut, thieu: !!thieuHt, ketQua: g.ketQua?.noiDung }),
+      hoi: async () => {
+        const tra = await new Promise<'ht' | 'luu' | null>((r) => setHoiHt({ nut, tra: r }));
+        setHoiHt(null);
+        if (tra === null) nut.focus();
+        return tra;
+      },
+      hoanThanh: () => htBam.current(true), doiViecChinh: doiHopTuXong,
+    });
   };
   const htBam = useRef(doiHoanThanh); htBam.current = doiHoanThanh;
   const dkGac = useContext(GacRoiPanel);

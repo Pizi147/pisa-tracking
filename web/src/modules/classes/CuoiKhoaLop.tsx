@@ -12,7 +12,6 @@ import { DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { IconKhoa } from '../../ui/BieuTuong.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
-import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';

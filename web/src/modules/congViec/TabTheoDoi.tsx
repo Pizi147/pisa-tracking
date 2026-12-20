@@ -12,7 +12,6 @@ import { KhungPanel, MucDauNgoai, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
-import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { buocNgan, mucHan } from '@shared/domain/index.ts';
@@ -30,7 +29,6 @@ import { buocDaiDien } from '../yThuc/viecCuaBuoc.ts';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
-import { BinhLuanViec } from './BinhLuanViec.tsx';
 import { PanelTraLai } from './PanelTraLai.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */

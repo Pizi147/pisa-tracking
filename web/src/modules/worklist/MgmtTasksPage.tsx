@@ -133,7 +133,6 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
   nhom?: readonly NhomViec[];
 }) {
   const { homNay } = useNgayNghiepVu();
-  const { session } = useSession();
   const toast = useToast();
   const dt = useDienThoai();
   /* CHA-CON (chủ SP 30/11): đi lại cha ↔ con trong CÙNG panel (không panel lồng) — "‹ {việc trước}" về đúng việc vừa xem. */

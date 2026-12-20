@@ -1,7 +1,6 @@
 /** TL-2 (N61, mockup v22 tra-lai-vi-pham) — giao diện trả lại vi phạm: panel Trao đổi với PH (TVV), chi tiết vi phạm, việc GV "Vi phạm bị trả lại". Khoá = chữ Việt. */
 export const EN_TRA_LAI_2 = {
   '1 vi phạm': '1 incident',
-  'Bạn chỉ xem': 'View only',
   'Bạn chọn': 'Your choice',
   'Chờ GV sửa': 'Waiting for teacher',
   'Cả lần xử lý': 'Whole action',
@@ -46,7 +45,6 @@ export const EN_TRA_LAI_2 = {
   'Đã gửi trả lời · TVV nhận tin': 'Reply sent · consultant notified',
   'Đã rút · hạn Trao đổi với PH {ngay} chạy lại': 'Withdrawn · parent report due {ngay} runs again',
   'Đã trả lại cho {ten}': 'Returned to {ten}',
-  'Hạn tạm dừng khi chờ GV · GV gửi lại → hạn mới 5 ngày': 'Due date paused while waiting for the teacher · teacher sends back → new 5-day due date',
   'Rút yêu cầu trả lại': 'Withdraw send-back',
   'Rút': 'Withdraw',
   'tạm dừng': 'paused',

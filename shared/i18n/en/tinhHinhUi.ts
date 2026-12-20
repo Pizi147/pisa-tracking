@@ -53,7 +53,6 @@ export const EN_TINH_HINH_UI = {
   'Hết hôm nay': 'Due today',
   'Hết hạn: giữ quyết định GVCN': 'When due: homeroom decision stands',
   'Tình hình học tập · TVV hỏi': 'Learning update · consultant asks',
-  'Đã trả lời · Bạn': 'Replied · You',
   'Sửa nhắc nhở': 'Edit reminder',
   'Ghi nhắc nhở': 'Log reminder',
   'Lưu nhắc nhở': 'Save reminder',

@@ -241,7 +241,6 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
   const anHan = useContext(AnHan);
   const lam = a.lamDuoc ?? luot.canAct;   // GV-2: cờ theo từng việc (người được giao)
   const { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan } = useViec(a, onVua, onChanged);
-  const { homNay } = useNgayNghiepVu();
   const cho = tvv ? a.tvv!.trangThai === 'mo' : a.status === 'pending';
   const han = tvv ? (cho ? a.tvv!.han : null) : cho && !a.deNghiBo ? a.han : null;   // N179 ①: tạm dừng chờ Head — không hiện hạn tạm
   const nen = vua ? 'bg-[rgb(var(--ok-bg-rgb)/0.7)]' : mo === 'xac-nhan' || mo === 'ghi' ? 'bg-[color:var(--accent-soft)]' : noi ? 'shadow-[inset_3px_0_0_var(--accent)]' : '';
@@ -336,7 +335,6 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
 /** Ô ③: Nội dung GVCN ghi (2 dòng + Xem đủ); Meeting CX: TVV báo gì — chờ / chưa liên hệ được / đã báo; người có quyền thấy nút Ghi kết quả. */
 function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; tvv: boolean; du: boolean; onDu: () => void; onGhi: () => void;
   /** Hồ sơ: hạn Trao đổi với PH đã ở cột hạn, nút Ghi kết quả / Sửa ở cột nút của dòng. */ anHan?: boolean }) {
-  const { homNay } = useNgayNghiepVu();
   const v = a.tvv;
   const chu = (s: string | null) => s ? (
     <>
