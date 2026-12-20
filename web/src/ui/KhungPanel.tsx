@@ -605,7 +605,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
           </footer>
         )}
         {taoKhe && (!chan || chan.v3) && (
-          <div ref={setKheRieng} className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-2.5 empty:hidden max-sm:px-4" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} />
+          <div ref={setKheRieng} className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-2.5 empty:hidden sm:[&_.btn]:h-9 max-sm:px-4" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} />
         )}
         {kheThe && chan && createPortal(<>
           {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
@@ -620,7 +620,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
             {/* NHẸ HƠN (v23 `.pn-chan`): chân MỘT hàng mỏng ≥ 52 px — trái trạng thái lưu, phải nút. */}
-            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 pl-5 pr-3 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
+            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 pl-5 pr-3 sm:[&_.btn]:h-9 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
               {huy && !chan.huyPhai && nutHuy(huy, chan)}
               {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
               {trai ? <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] max-sm:order-first max-sm:basis-full has-[[role=alert]]:order-first has-[[role=alert]]:basis-full">{trai}</span> : <span className="flex-1 max-sm:hidden" />}

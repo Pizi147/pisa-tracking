@@ -2510,8 +2510,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-nhom-so { margin-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
   .cv-nhom-so.do { color: var(--danger); font-weight: 700; }
   .cv-nhom-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  /* Chỗ xem = viên của B: ≥ 1200 không viền, chữ nhạt + biểu tượng; chọn = nền accent đặc, chữ đậm; số quá hạn trên nền accent = chip đỏ (cặp màu "quá hạn"). */
-  .cv-nhom-o-xem { height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 500; }
+  /* Chỗ xem = nút cùng cỡ, cùng góc bo với nút cạnh nó (chủ SP duyệt 20/12): ≥ 1200 không viền, chữ nhạt + biểu tượng; chọn = nền accent đặc, chữ đậm; số quá hạn trên nền accent = chip đỏ (cặp màu "quá hạn"). */
+  .cv-nhom-o-xem { height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 500; }
   .cv-nhom-o-xem .cv-nhom-so { font-size: 13px; color: var(--text-dim); }
   .cv-nhom-o-xem:hover { background: var(--surface); }
   .cv-nhom-o-xem[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
@@ -2524,7 +2524,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     /* Viên có viền ở bề rộng này → mép phải viên = mép nội dung (hàng lùi 10 px mỗi bên cho gạch chân; mockup để −4 thì viên lố 14 px). */
     .cv-nhom-xem { position: relative; margin: 0 10px 0 auto; }
     .cv-nhom-xem::before { content: ''; position: absolute; left: -7px; top: 50%; width: 1px; height: 20px; margin-top: -11px; background: var(--line-strong); }
-    .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line); }
+    .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line-strong); }
     .cv-nhom-ic { display: none; }
   }
   /* < 560 (PR-TB3 theo mockup `thiet-ke/2026-12-12-nhac-viec/` ⑨): tab xuống hàng tự nhiên, dàn đều (space-around) — 375 = 2 + 2 + 1; mỗi tab MỘT dòng, không gãy chữ. */
@@ -2546,7 +2546,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-dem .cv-dem-qua { display: block; }
     /* Viên 7 px lề, cách 4 (mockup 9 · 6): số hai chữ số ("Chờ duyệt 10") vẫn để "24 việc đang làm" một dòng ở 375. */
     .cv-xem-dau { display: flex; order: 3; margin-left: auto; gap: 4px; }
-    .cv-xem-dau .cv-nhom-o-xem { height: 44px; padding: 0 7px; border-color: var(--line); }
+    .cv-xem-dau .cv-nhom-o-xem { padding: 0 11px; border-color: var(--line-strong); }
+    @media (max-width: 639px) { .cv-xem-dau .cv-nhom-o-xem { height: 44px; padding: 0 7px; } }
     .cv-xem-dau .cv-nhom-ic { display: none; }
   }
 }
