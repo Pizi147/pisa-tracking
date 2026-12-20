@@ -128,4 +128,22 @@ export async function runPrNhanTrangThaiTests(t: { check: any; assert: any; conn
       assert(sua(x.vid, null, x.gvbm, x.gvcn), 'đổi người phụ trách sang GVCN → Chờ GVCN sửa');
     } finally { conn.exec('ROLLBACK'); }
   });
+
+  check('PR85-K5 khung ⑤: Mô tả HV trong nhóm Chuyển lớp bỏ phần lặp đầu panel — chỉ khi lặp nguyên văn; SOS / Test / Final không kèm Thực trạng thì giữ', async () => {
+    const { moTaLapDauPanel: lap } = await import('../../../shared/domain/baoPhTvv.ts');
+    const cl = (dat = false, tt = false) => ({ cauDau: `**HV 01** ${dat ? 'đạt Final, ' : ''}chuyển **CP FT 141 → CP FT 142**.`,
+      dong: [...(tt ? [{ nhan: 'Thực trạng' }] : []), { nhan: 'Lớp mới' }, { nhan: 'Vào lớp' }, { nhan: 'GVCN lớp mới' }] });
+    const em = { lopCu: 'CP FT 141', lopMoi: 'CP FT 142' };
+    const dau = { lopCu: 'CP FT 141', lopMoi: 'CP FT 142' };
+    assert(lap(cl(), em, dau), 'BỎ: đầu panel "Chuyển lớp · CP FT 141 → CP FT 142", câu đầu lặp nguyên văn');
+    assert(lap(cl(true, true), em, dau), 'BỎ: "đạt Final" đã có ở dòng Thực trạng');
+    assert(!lap(cl(true, false), em, dau), 'GIỮ: "đạt Final" không có dòng Thực trạng — thông tin riêng');
+    assert(!lap(cl(), em, { lopCu: null, lopMoi: 'CP FT 142' }), 'GIỮ: nhóm nhiều lớp cũ — đầu panel không ghi lớp cũ');
+    assert(!lap(cl(), { lopCu: 'CP FT 140', lopMoi: 'CP FT 142' }, { lopCu: 'CP FT 140', lopMoi: 'CP FT 142' }), 'GIỮ: câu đầu không khớp lớp đầu panel');
+    assert(!lap(cl(), em, null), 'GIỮ: nhóm trộn nguồn / không phải Chuyển lớp');
+    assert(!lap({ cauDau: '**HV 01** chưa đạt kỳ vọng sau **MT1**.', dong: [] }, em, dau), 'GIỮ: SOS / Test — câu đầu mang kết quả, lượt');
+    const kh = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
+    assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp mới'/.test(kh) && /\{!boLap && <span/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp mới, tên đầu ô khi boLap');
+    assert(/dauLop=\{laChuyenLop && !tron \?/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm chỉ truyền lớp khi dòng 2 ghi "Chuyển lớp · A → B"');
+  });
 }

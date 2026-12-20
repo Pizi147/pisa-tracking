@@ -199,7 +199,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     <ul className="lo-ds" aria-label={t('Học viên trong nhóm')}>
       {/* PTA 16/12 (mockup v41 a7 `.be-h`): hàng tiêu đề chữ "Học viên | Kết quả" khi dòng ghi Kết quả — chỉ chữ, không điều khiển; 375 ẩn (dòng xếp chồng). */}
       {laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>}
-      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY} kq={laChuyenLop}
+      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} tuCu={laChuyenLop && !motLop('lopCu')} dauLop={laChuyenLop && !tron ? { lopCu: motLop('lopCu') ?? null, lopMoi: motLop('lopMoi') ?? null } : null} nguon={laChuyenLop ? t('Chuyển lớp') : nguon[0] ?? ''} goiY={goiY} kq={laChuyenLop}
         onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)}
         hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} chungCu={chungCu} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
         onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
@@ -241,8 +241,8 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
 /** N223: HV đang có ≥ 2 nội dung mở — N252: không tick sẵn ở Hoàn thành {n} HV (ghi riêng từng nội dung). */
 const nhieuNoiDung = (em: EmLo | undefined) => em?.trangThai === 'mo' && (em.noiDung?.length ?? 0) >= 2;
 
-function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe, hang, chon, khoaChon, chungCu, loi, onChon }: {
-  c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string;
+function DongEm({ c, em, mo, tuanChinh, tuCu, dauLop, nguon, goiY, kq, onMo, onDoi, onLe, hang, chon, khoaChon, chungCu, loi, onChon }: {
+  c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; tuCu: boolean; nguon: string; goiY: string; dauLop: { lopCu: string | null; lopMoi: string | null } | null;
   /** PR-28 A7 (mockup v41 a7): lô Chuyển lớp — dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi TVV chưa ghi); mở dòng mới thấy mô tả đủ. */ kq?: boolean;
   onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; /** PR-28: lô có khối Tuyến lô → không truyền (không "Tuyến ›" từng dòng). */ onLe?: () => void;
   /** N252: hook dòng cho "Hoàn thành {n} HV" · ô tick (undefined = không có: HV đã xong / chỉ xem) · lý do HV này chưa lưu. */
@@ -289,7 +289,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, nguon, goiY, kq, onMo, onDoi, onLe
         </button>
       </div>
       {loi && <p role="alert" className="lo-loi">⚠ {loi}</p>}
-      {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)}
+      {mo && <ThanEmBaoPh e={e} em={em} ten={c.studentName} nguon={nguon} dauLop={dauLop} viecId={c.viecId!} goiY={goiY} oRef={o} onLe={onLe} onDaBo={() => onDoi(true)}
         noiDung={nds.length ? <KhoiNoiDung trongLo ds={nds} dangTich={tich} tich={nhieu && em.coThe && !e.xong} daBao={null} onTuyen={() => onLe?.()} onDoi={em.coThe ? () => onDoi(false) : undefined}
           onTich={(id, co) => setChonTich((s0) => new Map(s0).set(id, co))} /> : undefined} />}
     </li>

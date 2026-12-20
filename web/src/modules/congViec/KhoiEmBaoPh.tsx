@@ -8,7 +8,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
+import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, kiemGhiRoKhac, moTaLapDauPanel, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
@@ -183,16 +183,16 @@ function DongNhanXet({ x }: { x: NhanXet }) {
 }
 
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
-export function MoTaEmBaoPh({ moTa, ten, phai, tran }: { moTa: MoTaBaoPh; ten: string; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
+export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp mới". */ boLap?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
   const dai = moTa.dong.some((d) => d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
   return (
     <div className="vb lo-mota">
-      {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span><span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
+      {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{!boLap && <span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>}{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
-        {!tran && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
+        {!tran && !boLap && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
         <ul className="lo-mt-ds">
-          {moTa.dong.map((d, i) => (
+          {moTa.dong.filter((d) => !(boLap && d.nhan === 'Lớp mới')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
               {d.chu && <ChuNhe chu={d.chu} />}
               {d.con && <ul>{d.con.map((c, j) => <li key={j}><ChuNhe chu={c} /></li>)}</ul>}
@@ -211,8 +211,9 @@ export function MoTaEmBaoPh({ moTa, ten, phai, tran }: { moTa: MoTaBaoPh; ten: s
 /**
  * N171 (mockup v35 `thanLo`): THÂN một em của lô — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · chân (Tuyến › · Bỏ việc… · Xong / Mở lại). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaBo, noiDung }: {
+export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
   e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; goiY: string;
+  /** PR-85 khung ⑤: lớp cũ → mới đầu panel nhóm ghi (một lớp mỗi bên) — Mô tả của HV không nói lại. */ dauLop?: { lopCu: string | null; lopMoi: string | null } | null;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
 }) {
@@ -230,7 +231,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaB
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className="lo-than">
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} phai={lkTuyen} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (

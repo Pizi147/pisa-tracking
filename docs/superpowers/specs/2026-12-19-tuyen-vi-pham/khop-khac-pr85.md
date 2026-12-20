@@ -30,9 +30,9 @@ Nguồn: `ke-hoach-pr85.md`. Luật: N292, N295 ⑭, N298 ⑦, N305 ⑤, N307, N
 | ① BangHoSoLop | ngày không chip, ⋯ không khung | `*-lop` | KHỚP |
 | ③ PanelTheoDoiBc | "Thiếu n / N lớp" | — | KHỚP |
 | ④ ChuyenLopPanel | bỏ câu bàn giao lặp | — | KHỚP |
-| ⑤ Mô tả việc lẻ bỏ câu đầu lặp | — | — | GIỮ nguyên, [XM] |
+| ⑤ Mô tả HV bỏ phần lặp đầu panel | `MoTaEmBaoPh` (`boLap`), `moTaLapDauPanel` | `1440-tvv-khung5-nhom-chuyen-lop`, `cap-khung5-mo-ta` | KHỚP — BỎ tên đầu ô, câu "HV chuyển A → B.", dòng "Lớp mới" khi đầu panel nhóm ghi "Chuyển lớp · A → B"; GIỮ: SOS / Test (kết quả, lượt), "đạt Final" không có dòng Thực trạng, nhóm nhiều lớp cũ / trộn nguồn (prNhanTrangThai K5) |
 | ⑥ KetLuanKhoa | bốn ô có nhãn | — | KHỚP |
 
-## [XM] chưa làm
-- Ảnh cặp mockup | web và bản sáng: chưa chụp (chỉ web, tối, 1440 + 1280).
-- Khung ⑤ chưa sửa: cần soát `cauDau` của SOS / Mock trước, phòng mất thông tin riêng.
+## Ảnh cặp mockup | web (1440, tối; scratchpad `anh85`)
+- `cap-v45-1-truoc-sau` (v45 khung 1 ↔ GVCN Cần làm), `cap-v45-3-rong` (v45 khung 3 ↔ Head Cần làm), `cap-khung5-mo-ta` (unslop 20/12 khung 5 ↔ panel nhóm Chuyển lớp).
+- Bản sáng (`danh-sach-viec-2-sang-hep`): BỎ (PTA 21/12).

@@ -105,3 +105,15 @@ export const tichNoiDung = (nds: readonly { id: number; moi: boolean; traLai?: r
 
 export const KET_QUA_BAO_PH = ['da_bao', 'chua_lien_he'] as const;
 export type KetQuaBaoPh = (typeof KET_QUA_BAO_PH)[number];
+
+/**
+ * PR-85 khung ⑤ (N292, unslop 20/12 đã duyệt): ô Mô tả của MỘT HV trong panel nhóm Chuyển lớp lặp nguyên văn đầu panel — dòng phụ "Chuyển lớp · A → B",
+ * dòng HV ghi tên — thì bỏ tên ở đầu ô, câu đầu "**HV** chuyển **A → B**." và dòng "Lớp mới". Chỉ khi đầu panel ghi đúng một lớp cũ VÀ một lớp mới, và
+ * trùng lớp của HV. Câu đầu có "đạt Final" mà không có dòng "Thực trạng" → giữ (thông tin riêng). SOS / Test (đạt / chưa đạt, lượt) → luôn giữ.
+ */
+export function moTaLapDauPanel(moTa: { cauDau: string; dong: { nhan: string }[] }, em: { lopCu?: string | null; lopMoi?: string | null },
+  dau: { lopCu: string | null; lopMoi: string | null } | null): boolean {
+  if (!dau?.lopCu || !dau.lopMoi || em.lopCu !== dau.lopCu || em.lopMoi !== dau.lopMoi) return false;
+  if (!moTa.cauDau.includes(`chuyển **${dau.lopCu} → ${dau.lopMoi}**.`)) return false;
+  return !moTa.cauDau.includes('đạt Final') || moTa.dong.some((d) => d.nhan === 'Thực trạng');
+}
