@@ -3,7 +3,7 @@
  *  ① Trao đổi gia đình / Trao đổi với PH về kết quả Test (Progress · Final) đang Cần xử lý → việc TVV (`viec_bao_ph.phoi_hop_id`) + theo dõi mặc định (GVCN lớp em, Head, CX) — GVCN / Head thôi giữ.
  *  ② C8 — việc "Trao đổi với PH sau Meeting" (TVV, sau Meeting CX/GĐCN) còn mở: lượt đã có việc Trao đổi gia đình → "Đã bỏ" lý do `system_gop_trao_doi`; lượt có Trao đổi gia đình
  *     (GVCN đã xác nhận, chưa có việc TVV) → đổi thành việc Trao đổi gia đình (nguồn = dòng đó); lượt không có Trao đổi gia đình → giữ (lần báo PH duy nhất).
- *  ③ Head + CX theo dõi mọi việc Trao đổi với PH đang mở (`theoDoiVaiBaoPh`), người gửi Tình hình theo dõi việc Tình hình đang mở.
+ *  ③ Head (+ CX khi có Meeting, N279 ③) theo dõi mọi việc Trao đổi với PH đang mở (`theoDoiVaiBaoPh`), người gửi Tình hình theo dõi việc Tình hình đang mở.
  * Nhật ký: MỘT dòng `audit_logs` (`migrate.baoph0`) giữ id từng nhóm → `khoiPhucBaoPh0` trả lại ① ② (việc chưa ai ghi thì gỡ; theo dõi ③ để nguyên — tự lành theo vai).
  */
 import { nowIso } from '../util.ts';
@@ -46,7 +46,7 @@ export function doiBaoPh0(conn: any): KetQuaBaoPh0 {
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_gop_trao_doi', bo_boi = NULL, bo_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(nowIso(), r.id);
     gop.push(r.id);
   }
-  /* ③ người gửi Tình hình (việc đang mở) + Head / CX mọi việc Trao đổi với PH đang mở. */
+  /* ③ người gửi Tình hình (việc đang mở) + Head / CX (N279 ③: có Meeting) việc Trao đổi với PH đang mở. */
   conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'bao_ph', v.id, t.nguoi_gui, 'tay', t.nguoi_gui, ?
       FROM viec_bao_ph v JOIN tinh_hinh_hoc_tap t ON t.id = v.tinh_hinh_id WHERE v.trang_thai = 'mo' ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso());
   theoDoiVaiBaoPh();

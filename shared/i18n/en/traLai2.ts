@@ -60,6 +60,9 @@ export const EN_TRA_LAI_2 = {
   'Lần xử lý bị trả lại': 'Action sent back',
   'Hạn tính lại sau khi GV gửi lại': 'Due date recalculated after the teacher sent back',
   'Đang tải…': 'Loading…',
+  /* N279 ⑥: dòng Đang theo dõi của người giữ việc (`nhanTrangThai` máy chủ, sau đó " · {tên}"). */
+  'Đang ở GVCN sửa': 'With homeroom teacher to fix',
+  'Đang ở GV sửa': 'With teacher to fix',
   /* AUDIT-2111 gói 2 (HOAN-TAC-DUNG). */
   'GV đã hoàn tác xoá': 'Teacher undid the deletion',
   'Quá thời gian Hoàn tác — nhờ TVV trả lại lần nữa nếu cần sửa.': 'Undo time has passed — ask the consultant to send it back again if it needs fixing.',

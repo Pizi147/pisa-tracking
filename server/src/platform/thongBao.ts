@@ -27,6 +27,11 @@ export const THONG_BAO_TOI_DA = 50;
 /** Case của đối tượng một thẻ duyệt — `sos_case` là chính Case, `intervention` là Case của PA; thẻ khác (Ý thức, lịch…) NULL. */
 const CASE_CUA_THE = (y: string) => `(CASE ${y}.doi_tuong_loai WHEN 'sos_case' THEN ${y}.doi_tuong_id
   WHEN 'intervention' THEN (SELECT ci.case_id FROM case_interventions ci WHERE ci.id = ${y}.doi_tuong_id) END)`;
+/** Thẻ bị từ chối `y` đã được người xin GỬI LẠI bằng thẻ mới hơn (chuông hết "cần làm", "Yêu cầu của tôi" thôi đếm).
+ * PR-Dọn: thẻ gắn Case phải cùng CASE (thẻ cho Case B không xoá việc của thẻ bị từ chối ở Case A); thẻ không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên so theo HV.
+ * ponytail: nối thẻ cũ → thẻ mới bằng cột riêng nếu sau này có luồng gửi lại khác đối tượng. */
+export const DA_GUI_LAI = (y: string) => `EXISTS (SELECT 1 FROM yeu_cau_duyet y2 WHERE y2.id > ${y}.id AND y2.loai = ${y}.loai AND y2.nguoi_xin IS ${y}.nguoi_xin
+    AND y2.hoc_vien_id IS ${y}.hoc_vien_id AND y2.lop_id IS ${y}.lop_id AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE(y)})`;
 
 /** DON-LUONG K42a: dòng "Cần làm" ĐÃ ĐỌC bị dòng mới đẩy khỏi 50 dòng đầu — lấy thêm tối đa bấy nhiêu, xếp sau (thứ tự 50 dòng đầu giữ). */
 export const CAN_LAM_DA_DOC_THEM = 20;
@@ -62,6 +67,9 @@ export const DANH_DAU_TOI_DA = 200;
 const TIN_BAO_PH_DA_BO = `(COALESCE(n.dedup_key, '') GLOB 'bao-ph-moi:*' AND n.duong <> '/cong-viec' AND EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.id = n.entity_id AND b.trang_thai = 'bo'
   AND NOT EXISTS (SELECT 1 FROM viec_bao_ph o WHERE o.student_id = b.student_id AND o.trang_thai = 'mo' AND ${LOAI_BP_SQL('o')} = ${LOAI_BP_SQL('b')})))`;
 
+/** N279 ②: tin "Duyệt xử lý vi phạm" CHƯA ĐỌC ẩn khi thẻ không còn chờ (duyệt, từ chối, rút, tự chốt…) — lọc lúc đọc như trên; Huỷ quyết định thì thẻ chờ lại, tin tự hiện. Đã đọc: giữ làm lịch sử. */
+const TIN_DUYET_DA_XONG = `(COALESCE(n.dedup_key, '') GLOB 'duyet-yt:*' AND n.read_at IS NULL AND COALESCE(ycd.trang_thai, '') <> 'cho')`;
+
 /* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
@@ -95,13 +103,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
                     WHEN n.entity_type = 'yeu_cau_duyet' AND n.kind IN ('duyet_moi', 'duyet_qua_han', 'bao_len') THEN
                       CASE WHEN ycd.trang_thai = 'cho' THEN 1 ELSE 0 END
                     WHEN n.entity_type = 'yeu_cau_duyet' AND n.kind = 'duyet_tu_choi' THEN
-                      CASE WHEN ycd.trang_thai = 'tu_choi' AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y2
-                             WHERE y2.id > ycd.id AND y2.loai = ycd.loai AND y2.nguoi_xin IS ycd.nguoi_xin
-                               AND y2.hoc_vien_id IS ycd.hoc_vien_id AND y2.lop_id IS ycd.lop_id
-                               /* PR-Dọn: thẻ gắn Case phải cùng CASE (thẻ cho Case B không xoá việc của thẻ bị từ chối ở Case A); thẻ
-                                  không gắn Case (Ý thức…) gửi lại là một đối tượng mới, nên vẫn so theo HV như cũ.
-                                  ponytail: nối thẻ cũ → thẻ mới bằng cột riêng nếu sau này có luồng gửi lại khác đối tượng. */
-                               AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE('ycd')}) THEN 1 ELSE 0 END
+                      CASE WHEN ycd.trang_thai = 'tu_choi' AND NOT ${DA_GUI_LAI('ycd')} THEN 1 ELSE 0 END
                   END AS con_viec
              FROM notifications n
              LEFT JOIN sos_cases sc ON n.entity_type = 'sos_case' AND sc.id = n.entity_id
@@ -113,7 +115,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
              LEFT JOIN discipline_measures dm ON n.entity_type = 'discipline_measure' AND dm.id = n.entity_id
              LEFT JOIN yeu_cau_duyet ycd ON n.entity_type = 'yeu_cau_duyet' AND ycd.id = n.entity_id
              LEFT JOIN users uu ON n.kind = 'dang_ky' AND n.entity_type = 'user' AND uu.id = n.entity_id
-            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} ${trong}
+            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
@@ -206,5 +208,7 @@ export function docNhieu(userId: number, vao: unknown, ngay: string | null): num
 
 /** "Đọc hết" (Q18): MỘT câu — chỉ tắt chấm chưa đọc của CHÍNH người gọi, không xoá dòng. Trả số dòng đã đánh dấu. */
 export function docHet(userId: number, ngay: string): number {
-  return Number(db().prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL').run(ngay, userId).changes ?? 0);
+  return Number(db().prepare(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL
+      AND NOT (COALESCE(dedup_key, '') GLOB 'duyet-yt:*' AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.id = entity_id AND y.trang_thai = 'cho'))`)   /* N279 ②: tin đang ẩn (TIN_DUYET_DA_XONG) không thành "đã đọc" */
+    .run(ngay, userId).changes ?? 0);
 }

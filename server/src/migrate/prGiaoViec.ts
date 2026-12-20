@@ -107,7 +107,7 @@ export function migratePrGiaoViec(conn: any, applied: string[]) {
     for (const r of ds) ghi.run(r.id, r.xong_luc ?? luc);
     if (ds.length) applied.push(`N67: ${ds.length} phần Xếp lịch họp tự xong theo Kết quả meeting đã xong (dữ liệu trước N67).`);
   }
-  /* TD-HEAD-CX (chủ SP 21/11): Trao đổi với PH về vi phạm ĐANG MỞ thêm bù Head + CX chi nhánh em theo dõi (bỏ dòng hết điều kiện). Tự lành — chạy lại chỉ đổi khi vai / dữ liệu đổi;
+  /* TD-HEAD-CX (chủ SP 21/11): Trao đổi với PH về vi phạm ĐANG MỞ thêm bù Head (+ CX khi lần xử lý có Meeting, N279 ③) chi nhánh em theo dõi (bỏ dòng hết điều kiện). Tự lành — chạy lại chỉ đổi khi vai / dữ liệu đổi;
      người đã bỏ theo dõi không bị thêm lại. */
   if (co(conn, 'viec_bao_ph') && co(conn, 'viec_theo_doi') && co(conn, 'viec_giao_lan')) {
     const n = theoDoiVaiBaoPh();

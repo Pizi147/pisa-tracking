@@ -799,7 +799,6 @@ const EN_B_WEB = {
   'Case quá hạn xác nhận nguyên nhân': 'Case overdue for cause confirmation',
   'Case quá hạn xác nhận': 'Case overdue for confirmation',
   'Không cần theo dõi': 'Stop tracking',
-  'Xử lý Ý thức cần duyệt': 'Conduct action to approve',
   'Ý thức quá hạn': 'Conduct overdue',
   'Đề xuất chuyển lớp': 'Class transfer proposal',
   'Bàn giao quá hạn': 'Handover overdue',

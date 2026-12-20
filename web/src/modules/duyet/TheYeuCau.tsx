@@ -2,6 +2,7 @@ import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type Key
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
+import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NhanTrangThai, NutChon } from '../../ui/ui.tsx';
@@ -226,7 +227,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
     try {
       await api.post(`/yeu-cau/${yc.id}/huy-quyet-dinh`);
       invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/cases'); invalidate('/tong-quan');
-      toast.push('ok', t('Đã huỷ quyết định · thẻ về Chờ duyệt'));
+      toastDaHuyQd(toast, yc.id, () => onXong(yc.id));
       onXong(yc.id);
     } catch (e: any) {
       const loi = e instanceof ApiError ? e.message : t('Mất kết nối, chưa huỷ được. Kiểm tra mạng rồi bấm lại.');

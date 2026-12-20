@@ -102,6 +102,37 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
   return { kq, g };
 }
 
+/** Sổ đi theo việc (người theo dõi, hạn, chuông…): đảo phải xoá chúng TRƯỚC việc — `donViec` dọn theo việc, xoá sau thì thiếu dòng. */
+const SO_PHU = /^(viec_(theo_doi|giao_lan|han_lan|mo_ta|ten|ket_qua|khan|binh_luan)|task_\w+|notifications)$/;
+
+/**
+ * N279 ⑦: như `chayCoChup` nhưng tự SO trước | sau thay vì khai từng kiểu ghi — dùng khi `fn` đi nhiều đường (Huỷ quyết định: mỗi loại một đường đảo). Mỗi nhóm hai câu đọc:
+ * dòng đổi → "sửa", dòng mất → "xoá", dòng mới → "thêm" (nhóm khai `sua` thì không tính dòng mới). Điều kiện `dk` phải BỀN qua `fn` (theo khoá, không theo trạng thái) — dòng
+ * cũ mà sau `fn` mới khớp sẽ bị coi là dòng mới và bị XOÁ lúc đảo; không chắc thì khai `sua`.
+ */
+export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { kq: T; g: GhiDao } {
+  const doc = (d: DongChup) => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args) as Dong[];
+  const truoc = new Map<string, Map<unknown, Dong>>();
+  for (const d of [...ds.filter((x) => !SO_PHU.test(x.bang)), ...ds.filter((x) => SO_PHU.test(x.bang))]) {
+    if (!truoc.has(d.bang)) truoc.set(d.bang, new Map());
+    for (const r of doc(d)) truoc.get(d.bang)!.set(r.__r, r);
+  }
+  const kq = fn();
+  const tao: Muc[] = [], sua: Muc[] = [], xoa: Muc[] = [];
+  for (const [bang, cu] of truoc) {
+    const nay = docTheoRowid(conn, bang, [...cu.keys()]);
+    const moi = new Map<unknown, Dong>();
+    for (const d of ds) if (d.bang === bang && d.k !== 'sua') for (const r of doc(d)) if (!cu.has(r.__r)) moi.set(r.__r, r);
+    const het = [...cu.values()];
+    tao.push({ k: 'tao', bang, truoc: [...moi.values()], sau: [] });
+    sua.push({ k: 'sua', bang, truoc: het.filter((r) => nay.has(r.__r) && JSON.stringify(r) !== JSON.stringify(nay.get(r.__r))), sau: [] });
+    xoa.push({ k: 'xoa', bang, truoc: het.filter((r) => !nay.has(r.__r)), sau: [] });
+  }
+  const g = new GhiDao(conn);
+  g.muc = [...xoa, ...sua, ...tao].filter((m) => m.truoc.length);   // `daoLai` đi ngược: xoá dòng thêm (con trước cha) → trả dòng sửa → chèn lại dòng mất
+  return { kq, g };
+}
+
 /** Lưu một bản ghi đảo (cùng giao dịch, NGAY SAU thao tác — tự chụp trạng thái sau). Trả id. */
 export function luuGhiDao(conn: any, o: { loai: string; bang: string; id: number; nguoi: number | null; ghi: GhiDao }): number {
   o.ghi.chot();
@@ -117,7 +148,7 @@ export function timGhiDao(conn: any, loai: string, bang: string, id: number): Ba
 }
 
 /** Cột thay đổi mà KHÔNG phải thay đổi nghiệp vụ — bỏ qua khi so "còn đúng sau": người nhận đọc chuông (`read_at`) không chặn Hoàn tác. */
-const BO_QUA: Record<string, readonly string[]> = { notifications: ['read_at'] };
+const BO_QUA: Record<string, readonly string[]> = { notifications: ['read_at', 'danh_dau'] };
 const boQua = (bang: string, d: Dong | undefined): Dong | undefined => {
   const cot = BO_QUA[bang];
   if (!d || !cot) return d;
@@ -145,7 +176,7 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) ===
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
-const ID_TU_DO = new Set(['viec_theo_doi']);
+const ID_TU_DO = new Set(['viec_theo_doi', 'notifications']);
 
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.

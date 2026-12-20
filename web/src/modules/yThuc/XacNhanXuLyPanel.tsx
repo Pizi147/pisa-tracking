@@ -622,6 +622,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       </Truong>
     </div>
   );
+  const tc = d.hang.tuChoi;
   const khoiVp = (
     <section aria-label={t('Vi phạm')} className="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-[10px] border px-3.5 pb-2.5 pt-3 max-sm:px-2.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--accent-line)' }}>
       <div className="flex min-h-[30px] flex-wrap items-center gap-2.5">
@@ -649,6 +650,13 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
             </span>
           )}
       </div>
+      {/* N279 ⑤: Head từ chối → lý do ngay chỗ GVCN sửa và gửi lại (mẫu dải từ chối của Case); gửi lại thì hết. */}
+      {tc && !dauKhoi && (
+        <p className="m-0 break-words rounded-lg bg-late-bg px-3 py-2 text-[13px] text-slate-200" role="status">
+          <b className="font-semibold text-late">{t('Head từ chối')} {bacDu(dich(tc.nhan))}</b>{tc.lyDo ? ` · “${tc.lyDo}”` : ''}
+          <span className="text-dim">{[tc.nguoi, tc.luc && ngayNgan(tc.luc)].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>
+        </p>
+      )}
       {dauKhoi ? (dauKhoi.length
         ? <ul id={lf.oId('vi-pham')} tabIndex={-1} className={DS} style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>{dauKhoi.map((v) => dongVp(v, true))}</ul>
         : <p className="m-0 text-[13px] text-dim">{t('Không còn vi phạm chờ xử lý')}</p>)

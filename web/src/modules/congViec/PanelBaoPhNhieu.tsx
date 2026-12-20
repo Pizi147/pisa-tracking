@@ -119,7 +119,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
       : bacNgan(nguon.slice(1).join(' · ')) || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {
-    if (!doi || xong === undefined) { if (doi) onDaLam(); reload(); if (doi) setMo(k); return; }
+    if (!doi || xong === undefined) { if (doi && baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else if (doi) onDaLam(); reload(); if (doi) setMo(k); return; }   // chưa xong cả việc: tải lại, không tô "✓"
     onDaLam(); setDoiTt((d) => ({ ...d, [k]: { trangThai: xong ? 'xong' : 'mo', ngayBao: ngay ?? null } }));
     if (xong) setMo(conMo.find((c) => c.viecId !== k && ds.indexOf(c) > ds.findIndex((x) => x.viecId === k))?.viecId ?? conMo.find((c) => c.viecId !== k)?.viecId ?? null);
     else setMo(k);

@@ -3310,6 +3310,11 @@ api.post('/yeu-cau/:id/huy-quyet-dinh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return yeuCauSvc.huyQuyetDinh(principalOf(req), pInt(req, 'id'));
 }));
+/** N279 ⑦: Hoàn tác ngay sau Huỷ quyết định — chỉ người vừa huỷ, 15 phút, dữ liệu còn y nguyên (`boHuyQuyetDinh`). */
+api.post('/yeu-cau/:id/huy-quyet-dinh/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return yeuCauSvc.boHuyQuyetDinh(principalOf(req), pInt(req, 'id'));
+}));
 /* Kèm `soLichSu` (một câu đếm) — panel duyệt cộng "Lịch sử · n" tại chỗ sau khi quyết. */
 api.post('/yeu-cau/:id/duyet', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

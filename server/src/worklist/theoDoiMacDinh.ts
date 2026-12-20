@@ -28,7 +28,7 @@ const LUAT: Record<NhomTheoDoi, { ql: boolean; gvbm: boolean; gvcn: boolean; adm
 };
 
 /** Nhãn vai của người theo dõi mặc định (web: chip, cùng khoá `VaiTheoDoi`). `gv` = GVBM · `giao` = người giao · `viec_con` = người có việc con / bước (L04a). */
-export type VaiMacDinh = 'head' | 'gdcn' | 'admin' | 'gvcn' | 'gv' | 'giao' | 'viec_con';
+export type VaiMacDinh = 'head' | 'gdcn' | 'admin' | 'gvcn' | 'gv' | 'tvv' | 'giao' | 'viec_con';
 export type NguoiMacDinh = { u: number; k: VaiMacDinh };
 
 export type NguonMacDinh = {
@@ -36,6 +36,8 @@ export type NguonMacDinh = {
   /** Lớp mà GV (mọi phân công đang hiệu lực) là GVBM của việc: lớp của HV; chuyển lớp / đổi GV: lớp nguồn + lớp đích. Rỗng khi việc không về HV / lớp. */
   lop?: readonly (number | null | undefined)[];
   gvcn?: number | null; giaoBoi?: number | null;
+  /** N279 ③: TVV phụ trách HV — chỉ việc Trao đổi với PH (đang giữ việc thì `tru` bỏ ra). */
+  tvv?: number | null;
   /** L04a: người giữ việc con / bước của tuyến — đang làm, đã làm, hoặc chờ tới lượt. */
   giu?: readonly (number | null | undefined)[];
   /** Người đang phụ trách — không theo dõi việc của chính mình. */
@@ -66,6 +68,7 @@ export function theoDoiMacDinh(n: NguonMacDinh): NguoiMacDinh[] {
   if (l.admin) for (const u of adminO(n.cn)) them(u, 'admin');
   if (l.gvcn) them(n.gvcn, 'gvcn');
   if (l.gvbm) for (const u of gvCuaLop(n.lop ?? [])) them(u, 'gv');
+  them(n.tvv, 'tvv');
   them(n.giaoBoi, 'giao');
   for (const u of n.giu ?? []) them(u, 'viec_con');
   const tru = new Set(n.tru ?? []);

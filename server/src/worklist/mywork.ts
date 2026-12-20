@@ -1008,6 +1008,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const h = demoToday();
     for (let i = ds.length - 1; i >= 0; i--) {
       const it = ds[i];
+      if (it.choGvSua) { ds.splice(i, 1); continue; }   // N279 ⑥: đang ở GVCN sửa → Đang theo dõi của người giữ (`viecTheoDoi`), GV gửi lại thì tự về
       if (it.group === 'score' || it.urgency !== 'overdue' || !anQuaHan30(it.group, it.due, h)) continue;   // chấm: lọc từng bài (`gomBaiChuaCham`)
       ds.splice(i, 1);
     }

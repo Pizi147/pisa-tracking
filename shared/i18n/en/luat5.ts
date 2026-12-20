@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_LUAT5 = {
-  'Thu hồi xử lý Ý thức': 'Revoke conduct action',
+  'Thu hồi xử lý vi phạm': 'Revoke incident action',
   'Thu hồi…': 'Revoke…',
   'Thu hồi': 'Revoke',
   'Gửi Head': 'Send to Head',
