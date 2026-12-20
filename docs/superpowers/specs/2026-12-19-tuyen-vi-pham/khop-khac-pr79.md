@@ -1,0 +1,50 @@
+# Khớp / khác · PR-79: Việc con ở mọi việc, việc con và việc chính độc lập (N283, N284, N289 c, N291 ⑥)
+
+Nguồn: `ke-hoach-pr79.md`, `prompt-pr79-viec-con-moi-cho.md`. Luật: N283, N284, N289 c, N291 ⑥, N105, N137, N212, N251; K4, K5, K6, K8, K11, K18, K19, K22. Không có mockup (C2: đưa nút và khối sẵn có tới mọi chỗ). Có migrate: chỉ trigger SOS, không đổi dòng dữ liệu.
+
+## Thao tác TRƯỚC → SAU
+
+| Chỗ | TRƯỚC | SAU | Phép kiểm (`prN283`) |
+|---|---|---|---|
+| Bỏ Hoàn thành | Phải tải lại trang mới có "+ Việc con" | Nút, trạng thái, Khẩn cấp, Xoá đổi ngay | "cập nhật ngay…" |
+| Việc đã xong / dừng (mọi loại ở ma trận) | Không có "+ Việc con" | Có. Thêm xong việc chính vẫn xong, việc con hiện trong Tuyến | "mọi loại việc đã xong…" |
+| Panel việc con giao tay | Không có "+ Việc con" | Có. Việc mới gắn vào việc chính, Tuyến vẫn hai tầng | "việc con giao tay…" |
+| GVCN mở bước Trao đổi với PH của TVV | Chỉ xem | Thêm được việc con, không sửa được gì khác của bước | "N289 c…" |
+| Người giao việc tay | Không thêm được nếu không phải Vận hành | Thêm được | "việc tay: việc con còn mở…" |
+| Lần xử lý vi phạm đã xong | Không thêm được | Thêm được, gắn đúng lần đang xem | "Xử lý vi phạm đã xong…" |
+| Việc con cuối xong, việc chính là việc tay | Việc chính vẫn mở | Việc chính tự xong, có lịch sử và Hoàn tác | "việc tay: việc con cuối…" |
+| Thêm / mở lại việc con khi việc chính đã xong (tay, Chuyển lớp, Đổi GV, SOS) | Việc chính tự mở lại | Việc chính giữ xong | "việc tay: việc con cuối…", "SOS tự xong…" |
+| Tự bỏ xong việc chính | Đêm quét có thể đóng lại | Giữ mở tới khi có việc con khác vừa xong; bỏ quét đêm | "việc tay: việc con cuối…" |
+| Việc con của Nhận thông tin, Bàn giao, Thi thật, Bước tiếp, Tình hình, Meeting, Trao đổi với PH, Xử lý vi phạm | Có chỗ thiếu Tuyến hoặc "Quay lại việc chính" là chữ chết | Luôn có Tuyến của việc chính; bấm Quay lại mở đúng việc chính | "việc con của việc khác loại…" |
+| Việc con trong Tuyến khi các bước chạy cùng lúc | Tách thành dải "Cùng lúc" thứ hai, đếm sai | Thụt dưới đúng bước, một dải | bấm thử |
+| Khối "Việc chính · SOS" ở panel việc con, khi SOS tự xong | Nút "Hoàn thành", bấm thì báo lỗi | Nút "Hoàn tác" như xong tay | bấm thử |
+| Hoàn thành "Chuyển lớp · …" khi bước con còn mở | Được | Không đổi, thêm phép kiểm | "N291 ⑥…" |
+
+Giữ nguyên: mọi ô sửa, Hoàn tác, Bình luận, Nhật ký, đường Quay lại. Không bỏ thao tác nào.
+
+## Không đổi vì luật
+
+- Việc có Kết quả riêng (Trao đổi với PH, Tình hình, Meeting…): việc con xong hết không tự xong việc đó (N105).
+- Vi phạm: Tuyến chỉ xong khi cả họp và Trao đổi với PH xong.
+- Hoàn tác cả lượt (ví dụ Hoàn tác chuyển lớp) vẫn trả việc chính tự xong về như trước, vì đó là trả nguyên trạng chứ không phải việc con kéo việc chính.
+
+## [XM]
+
+1. "Không xử lý" cũ mà sau đó HV có vi phạm mới: không còn mã lần để gắn, nên không có "+ Việc con".
+2. Case, Nhập điểm, Báo cáo PH: PR-83.
+3. Việc con của đợt Xử lý vi phạm đã xong vẫn bị tách khỏi việc chính khi HV có đợt mới (như trước).
+
+## Tốc độ + compute (số câu SQL một request, bản chép thật)
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Mở Trao đổi với PH (đang mở / đã xong) | 22 / 22 | 22 / 22 |
+| Mở Xử lý vi phạm (GVCN) | 19 | 20 |
+| Mở Thi thật đã xong | 15 | 16 |
+| Mở việc tay có tuyến | 18 | 18 |
+| Mở việc con giao tay của việc khác loại | 20 | 20 |
+| Bỏ xong Trao đổi với PH | 26 | 25 |
+| Xong một việc tay / một việc con | 30 / 29 | 30 / 29 |
+| Thêm việc con | 28 | 28 |
+
+Không thêm request khi mở panel, trừ panel "Không xử lý", lần xử lý cũ và lần chờ duyệt: thêm 1 GET để vẽ khối Việc con. Bớt một lượt quét đêm.

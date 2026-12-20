@@ -34,6 +34,7 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); return false; } finally { setDang(false); }
   };
   const trangThai = cha.trangThai === 'xong' ? t('Hoàn thành') : cha.trangThai === 'tu_xong' ? (cha.thay ? t('Thay bởi {mt}', { mt: `MT${cha.thay}` }) : t('Tự xong theo việc con')) : t('Còn {n} việc con', { n: cha.conMo });
+  const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
     <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
@@ -45,8 +46,8 @@ export function KhoiViecChinh({ cha: goc }: { cha: ChaSos }) {
             onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
             : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: ngayHan(cha.han) })}</span> : null}
           {cha.coTheSua && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang}
-            onClick={() => void goi('hoan-thanh', cha.trangThai === 'xong' ? { hoanTac: true } : {}).then((ok) => { if (ok && cha.trangThai !== 'xong') toast.push('ok', t('Xong')); })}>
-            {cha.trangThai === 'xong' ? t('Hoàn tác') : t('Hoàn thành')}</button>}
+            onClick={() => void goi('hoan-thanh', daXong ? { hoanTac: true } : {}).then((ok) => { if (ok && !daXong) toast.push('ok', t('Xong')); })}>
+            {daXong ? t('Hoàn tác') : t('Hoàn thành')}</button>}
         </span>
       </div>
       {sua ? (

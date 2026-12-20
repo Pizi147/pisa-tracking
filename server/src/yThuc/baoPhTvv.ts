@@ -649,7 +649,6 @@ export function moLaiBaoPh(p: Principal, id: number, o: { traVe?: boolean } = {}
     ghiLan('bao_ph', id, 'mo_lai', null, null, p.userId);
     boNguoiLucXong(`bao-ph:${id}`);   // XM-2
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_mo_lai', entityType: 'viec_bao_ph', entityId: id, entityLabel: `${v.student_code} · Mở lại Trao đổi với PH · ${v.nhan}` });
-    dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1: việc chính Chuyển lớp tự xong → mở lại
   });
   return o.traVe === false ? null : xemViecBaoPh(p, id);
 }
