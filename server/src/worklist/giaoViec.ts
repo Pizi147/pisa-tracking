@@ -416,14 +416,17 @@ export function damBaoDong(loai: LoaiGiao, id: number): void {
   db().prepare(`INSERT INTO viec_xu_ly (id, student_id, trang_thai, tao_luc) VALUES (?1, ?1, 'mo', ?2) ON CONFLICT(id) DO UPDATE
       SET trang_thai = 'mo', han_chon = NULL, phu_trach_id = NULL, giao_boi = NULL, giao_luc = NULL, tao_luc = ?2`).run(id, nowIso());
 }
+/** Dòng `viec_xu_ly` là của một đề xuất còn chờ Head (gửi sau khi có dòng; đề xuất đổi bậc không đụng việc). */
+export const DE_XUAT_CUA_DONG_SQL = `EXISTS (SELECT 1 FROM discipline_measures dx WHERE dx.student_id = viec_xu_ly.id AND dx.status IN ('cho_duyet', 'da_duyet') AND dx.thay_cho IS NULL AND dx.updated_at >= viec_xu_ly.tao_luc)`;
 /**
  * 4.6: TRONG tx — em vừa được xử lý (lưu xử lý / gửi đề xuất) → khối giao việc "Xử lý vi phạm" của đợt này `xong` (rà #2233 P2-1: giữ dòng để Hoàn tác xử lý trả lại
  * người được giao / hạn; đợt sau `damBaoDong` làm dòng mới). Một câu cho cả lô.
  * PR-90: dòng đã `xong` lúc đợt này đóng là của đợt TRƯỚC (đợt này chưa ai giao / đặt hạn — màn đọc trống, `boDotTruoc`) → xoá trắng, không thì khung đã xong và Hoàn tác của
- * đợt này lấy hạn / người giữ cũ.
+ * đợt này lấy hạn / người giữ cũ. `conDeXuat` (Chỉ ghi nhận): đề xuất của đợt trước còn chờ Head thì dòng `xong` vẫn là của đề xuất đó → giữ, Head từ chối / người gửi rút
+ * còn trả về đúng người. Lúc GỬI đề xuất không truyền: lần vừa gửi đã `cho_duyet`, và N184 không cho gửi khi lần trước còn chờ.
  */
-export function xongViecXuLy(studentIds: readonly number[]): void {
-  const giu = (cot: string) => `${cot} = CASE trang_thai WHEN 'mo' THEN ${cot} END`;
+export function xongViecXuLy(studentIds: readonly number[], o: { conDeXuat?: boolean } = {}): void {
+  const giu = (cot: string) => `${cot} = CASE WHEN trang_thai = 'mo'${o.conDeXuat ? ` OR ${DE_XUAT_CUA_DONG_SQL}` : ''} THEN ${cot} END`;
   if (studentIds.length) db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'xong', ${['han_chon', 'phu_trach_id', 'giao_boi', 'giao_luc'].map(giu).join(', ')}
       WHERE trang_thai IN ('mo', 'xong') AND id IN (${DS_JSON})`).run(JSON.stringify(studentIds));
 }
@@ -2919,7 +2922,7 @@ const dangSua = (r: any): string => {
 };
 
 export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: string; mo: DongTheoDoi[]; vuaXong: DongTheoDoi[] }[] } {
-  const nhacDaCo = new Set<string>();
+  const nhacDaCo = new Map<string, { d: DongTheoDoi; cho: boolean }>();
   const today = demoToday();
   const tu = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const rows = (db().prepare(
@@ -2933,6 +2936,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END AS b_dung,   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
             tl.trang_thai AS tl_tt, COALESCE(tl.han_chon, tl.han) AS tl_han, tl.xong_luc AS tl_luc, tl.measure_id AS tl_xl, tl.nguoi_nhan AS tl_nhan, nn.full_name AS tl_nhan_ten,
             (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id) AS b_xong,
+            CASE WHEN b.nhac_nho_id IS NOT NULL AND b.trang_thai = 'xong' THEN (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id AND l.ket_qua = 'da_bao') END AS b_ngay,   -- N301: đợt báo
             x.status AS x_tt, x.kind AS x_kind, x.custom_name AS x_ten, x.created_at AS x_tao, x.han_chon AS x_hc, x.pb_moc AS x_pb, x.updated_at AS x_luc,
             th.trang_thai AS th_tt, th.han AS th_han, COALESCE(th.tra_loi_luc, th.rut_luc) AS th_luc,
             mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, mp.tao_luc AS mp_ngay,
@@ -3100,8 +3104,17 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
       phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}), ...(r.md === 2 ? { giuCho: true as const } : {}) };
       che(d, r);
-    /* N301: nhiều nhắc nhở của một HV = MỘT việc → một dòng. ponytail: chuông mở nhắc nhở thứ hai thì tab không chọn sẵn dòng, panel vẫn mở đủ. */
-    if (r.b_nn) { const k = `${r.sid}|${tt}|${r.b_cho ?? ''}`; if (nhacDaCo.has(k)) continue; nhacDaCo.add(k); }
+    /* N301: nhiều nhắc nhở của một HV = MỘT việc → một dòng: việc mở gộp như `gomBaoPhTheoEm` (nội dung chờ GV sửa đứng sau, hạn sớm nhất), việc đã báo mỗi ngày báo một dòng
+       như Việc đã xong. ponytail: chuông mở nhắc nhở thứ hai thì tab không chọn sẵn dòng, panel vẫn mở đủ. */
+    if (r.b_nn) {
+      const k = `${r.sid}|${r.pt ?? ''}|${tt}|${r.b_ngay ?? ''}`, cho = !!r.b_cho, cu = nhacDaCo.get(k);
+      if (cu) {
+        if (cu.cho === cho) Object.assign(cu.d, d.refId < cu.d.refId ? d : {}, { han: [cu.d.han, d.han].filter(Boolean).sort()[0] ?? null, quaHan: cu.d.quaHan || d.quaHan });
+        else if (cu.cho) { Object.assign(cu.d, d); cu.cho = false; }
+        continue;
+      }
+      nhacDaCo.set(k, { d, cho });
+    }
     if (!r.pt && ptIds?.length) theoVai.push([d, ptIds]);
     const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;
     (tt === 'mo' ? g.mo : g.vuaXong).push(d);

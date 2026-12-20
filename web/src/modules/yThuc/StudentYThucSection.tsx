@@ -242,7 +242,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '' : undefined,
       viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
       bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan),
-      daXuLy: <span className="text-[color:var(--text)]">{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>,
+      daXuLy: <span className="text-[color:var(--text)]">{x.status === 'done' ? x.nguoi : dich(x.statusLabel)}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   });
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').map((x): DongLs31 => {

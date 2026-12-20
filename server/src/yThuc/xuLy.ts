@@ -27,7 +27,7 @@ import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
-import { baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
+import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
  * BAOPH-0 (N72 ⑥, 4.6): như `requireManageDiscipline` + người ĐƯỢC GIAO đúng việc này (còn hoạt động + còn vai ở chi nhánh em — như N58) — `pt` đọc người được giao
@@ -807,6 +807,8 @@ function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThu
   const studentId = em.studentId;
   const viPham = violationsByIds(em.dsViPham.filter((v) => v.cycleId != null && em.chuoi.includes(v.cycleId)).map((v) => v.id))
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.id - a.id);
+  /* Vi phạm của đề xuất chờ Head / đã duyệt: chỉ hiện ở dòng của lần đó, như lần đã xử lý. */
+  const trongDeXuat = new Set(em.xuLy.filter((m) => m.status === 'cho_duyet' || m.status === 'da_duyet').flatMap((m) => m.violationIds));
   return {
     studentId, ten: hv.full_name, maHv: hv.student_code, homNay, chiXem: true,
     canManage: false, canRecord: false, canSuaKhai: false, coTheKhai: false, qlApThang: false, suaKhaiCanDuyet: false, coTheBao: false, coTheHoi: false, moHopDuyet: false,
@@ -816,7 +818,8 @@ function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThu
     dongThang: dongThang(em.bac, em.khai), khai: em.khai && { ...em.khai, coTheSua: false, cho: null },
     nhom: null, han: null, hanXem: null, soBatBuoc: 0, soMoi: 0, quaHanNgay: null, deXuat: null, lanDangDi: null, luuTru: null, daBaoQl: false, gvcn: null, tvv: hv.tvv ?? null,
     phamVi: 'tat-ca', viPham: viPham.map((v) => ({ ...v, soTep: 0 })), macDinh: { tick: [], cuHon: [] }, demCuoi: { tong: 0, theoNhom: [] },
-    dongThoiGian: dongThoiGian([studentId], new Map([[studentId, em]]), { chiTrongChuoi: true, homNay }).map(({ dangCho: _, ...x }) => x as DongThoiGianYt),
+    dongThoiGian: dongThoiGian([studentId], new Map([[studentId, em]]), { chiTrongChuoi: true, homNay })
+      .map(({ dangCho: _, ...x }) => (x.loai === 'vi-pham' && trongDeXuat.has(x.id) ? { ...x, trangThai: 'cho_duyet' } : x) as DongThoiGianYt),
     hang: { xuLyGanNhat: null, tuChoi: null, thuHoi: null, baoPh: null },
     /* Tình hình học tập không chia theo lộ trình: vẫn đủ, chỉ đọc. */
     tinhHinh: tinhHinhCuaEm(p, [studentId], homNay).map((x) => ({ ...x, coTheSua: false, coTheTraLoi: false, hoanTacDuoc: false, baoPh: x.baoPh && { ...x.baoPh, coTheGhi: false } })),
@@ -1074,7 +1077,7 @@ export function chiGhiNhan(p: Principal, studentId: number): { ok: true; ids: nu
     ghiPhanHoi(ids);
     xoaNho();
     chotHanXuLy([studentId]);
-    xongViecXuLy([studentId]);   // BAOPH-0: dòng giao việc của đợt này kết thúc
+    xongViecXuLy([studentId], { conDeXuat: true });   // BAOPH-0: dòng giao việc của đợt này kết thúc
     for (const id of ids) addHistory(id, 'ghi_nhan', null, luc, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'violation.ghi_nhan', entityType: 'student', entityId: studentId,
       entityLabel: `${hv.student_code} · Chỉ ghi nhận ${ids.length} vi phạm`, after: { ids } });
@@ -1099,7 +1102,7 @@ export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids
     /* Phản hồi do chính lần ghi nhận này ghi (vi phạm chưa nằm trong lần xử lý nào) → bỏ, như Hoàn tác "Không xử lý". */
     db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id IN (SELECT value FROM json_each(?))
                    AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(ids));
-    db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ? AND phu_trach_id = ? AND trang_thai = 'xong'`).run(studentId, p.userId);   // N287: việc về lại người được giao, như Hoàn tác xử lý
+    db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ? AND phu_trach_id = ? AND trang_thai = 'xong' AND NOT ${DE_XUAT_CUA_DONG_SQL}`).run(studentId, p.userId);   // N287: việc về lại người được giao, như Hoàn tác xử lý
     xoaNho();
     chotHanXuLy([studentId]);
     for (const id of ids) addHistory(id, 'ghi_nhan', luc, null, p.userId, 'Hoàn tác');

@@ -21,6 +21,9 @@ export async function runNhacNhoTests(t: any) {
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const board: any = await import('../yThuc/board.ts');
   const lo: any = await import('../yThuc/lo.ts');
+  const stu: any = await import('../students/students.ts');
+  const att: any = await import('../platform/attachments.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
@@ -37,7 +40,7 @@ export async function runNhacNhoTests(t: any) {
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { setConfig('demo_date', D); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const gvcn = P.coreTeacher, gvbm = P.subjectTeacher;
-  const { CHO_MAI_TU_NGAY_GHI, demDongViec } = await import('../../../shared/domain/index.ts');
+  const { CHO_MAI_TU_NGAY_GHI, demDongViec, laDongLs } = await import('../../../shared/domain/index.ts');
   const { setConfig } = await import('../demoConfig.ts');
   /* Luật chỉ áp cho nhắc nhở ghi từ mốc → đồng hồ demo đứng sau mốc, trong chính giao dịch cuộn lại. */
   const D: string = TODAY > CHO_MAI_TU_NGAY_GHI ? TODAY : addDays(CHO_MAI_TU_NGAY_GHI, 1), D4: string = addDays(D, 3);
@@ -264,6 +267,13 @@ export async function runNhacNhoTests(t: any) {
   });
 
   // ------------------------------------------------------------------ vi phạm lộ trình cũ (N304)
+  /** Gửi đề xuất xử lý lên Head → mã yêu cầu duyệt. */
+  const gui = (e: any, v: number[], ai: any) => {
+    const nhap = xu.deXuat(ai, e.sid, { kind: 'wl_3', violationIds: v, note: 'HV vi phạm nhiều lần, cần Head quyết' });
+    att.addLink(ai, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bang-chung', displayName: 'Biên bản' });
+    xu.guiDeXuat(ai, nhap.id); xoaNho();
+    return one("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'", nhap.id).id as number;
+  };
   /** HV có đủ loại dòng ở lộ trình đang học: vi phạm còn chờ, nhắc nhở, vi phạm đã xử lý + lần xử lý, vi phạm không gắn lộ trình (dữ liệu cũ). */
   const emDuDong = () => {
     const e = emMoi(), cho = ghi(e.sid, { nhac: false, ten: 'Còn chờ N304' }), xong = ghi(e.sid, { nhac: false, ten: 'Đã xử lý N304' }), lan = xuLy(e.sid, [xong]);
@@ -314,6 +324,20 @@ export async function runNhacNhoTests(t: any) {
     const bt0 = xemLt(gvcn, e.sid, nay); xoaNho();
     assert(JSON.stringify(bt0) === JSON.stringify(xu.yThucHocVien(gvcn, e.sid, { phamVi: 'tat-ca' })) && bt0.canManage, 'lộ trình đang học phải như thường');
   }));
+  check('N304 · đề xuất còn chờ Head / đã duyệt ở lộ trình cũ: mở lộ trình cũ thấy ở Lịch sử kèm trạng thái, một nơi, đề xuất không đổi; lộ trình đang học không hiện', thu(() => {
+    for (const [tt, nhan] of [['cho_duyet', 'Chờ Head duyệt'], ['da_duyet', 'Đã duyệt · chờ thực hiện']] as const) {
+      const e = emDuDong(), the = gui(e, [e.cho], gvcn), m = one('SELECT doi_tuong_id id FROM yeu_cau_duyet WHERE id = ?', the).id as number;
+      if (tt === 'da_duyet') { conn.prepare("UPDATE discipline_measures SET status = 'da_duyet', quyet_luc = ? WHERE id = ?").run(D, m); xoaNho(); }
+      const lan = (ds: any[]) => ds.find((x) => x.loai === 'xu-ly' && x.id === m);
+      assert(lan(dongHv(e.sid)).dangCho && !laDongLs(lan(dongHv(e.sid))), `${tt}: lộ trình đang học phải ở "đang chờ"`);
+      moLoTrinh(e.sid); assert(!lan(dongHv(e.sid)), `${tt}: còn hiện ở lộ trình mới`);
+      const r = xemLt(gvcn, e.sid, e.cu), ls = r.dongThoiGian.filter(laDongLs);
+      assert(lan(ls)?.statusLabel === nhan, `${tt}: Lịch sử không có lần này — ${khoa(ls)}`);
+      assert(!ls.some((x: any) => x.loai === 'vi-pham' && x.id === e.cho) && ls.some((x: any) => x.id === e.lan), `${tt}: vi phạm hiện hai nơi — ${khoa(ls)}`);
+      assert(!r.deXuat && !r.lanDangDi && one('SELECT status s FROM discipline_measures WHERE id = ?', m).s === tt, `${tt}: chỉ xem mà đổi đề xuất`);
+    }
+    assert(/x\.status === 'done' \? x\.nguoi : dich\(x\.statusLabel\)/.test(readFileSync('web/src/modules/yThuc/StudentYThucSection.tsx', 'utf8')), 'Lịch sử chưa ghi trạng thái');
+  }));
   check('N304 · lộ trình không phải của HV đó → 404; người không xem được HV → 403; link chuông cũ tới vi phạm, lần xử lý cũ vẫn mở được', thu(() => {
     const e = emDuDong(), khac = emDuDong(); moLoTrinh(e.sid);
     const ma = (fn: () => void) => { try { fn(); return 200; } catch (x: any) { return x.status; } };
@@ -347,6 +371,75 @@ export async function runNhacNhoTests(t: any) {
     gui(); gui(); xu.hoanTacXuLy(gvcn, one('SELECT MAX(id) id FROM discipline_measures WHERE student_id = ?', g.sid).id);
     assert(khoi(g.sid).han === addDays(D, 9), `gửi lại cả lượt rồi Hoàn tác: hạn ${khoi(g.sid).han}`);
     assert(m1 > 0, '');
+  }));
+
+  // ------------------------------------------------------------------ PTA rà PR-90 (21/12)
+  check('N301 · việc đóng vì HV vào Lưu trữ: chưa báo PH thì không xuống Lịch sử; Hoàn tác Tạm dừng → hạn cũ; Quay lại học → sinh lại, hạn mới; còn Lưu trữ thì không', thu(() => {
+    const nhacPh = (sid: number, id: number) => dongHv(sid).find((y) => y.loai === 'vi-pham' && y.id === id);
+    const dung = (sid: number) => { stu.setStudentStatus(P.mbManager, sid, 'inactive', D, 'Bảo lưu N301'); xoaNho(); };
+    const a = emCoViec(2), cu = mo(a.sid).map((h) => [h.id, h.han]); dung(a.sid);
+    assert(!mo(a.sid).length && hang(a.sid).every((h) => h.bo_ly_do === 'system_luu_tru'), 'Tạm dừng không đóng việc');
+    dem(a.cn, addDays(D, 9)); assert(!mo(a.sid).length, 'HV còn ở Lưu trữ mà sinh lại');
+    stu.hoanTacTamDung(P.mbManager, a.sid); xoaNho();
+    assert(JSON.stringify(mo(a.sid).map((h) => [h.id, h.han])) === JSON.stringify(cu), `Hoàn tác Tạm dừng: ${JSON.stringify(mo(a.sid))}`);
+    const b = emCoViec(), id = mo(b.sid)[0].id; dung(b.sid);
+    stu.setStudentStatus(P.mbManager, b.sid, 'active', D, 'Học tiếp N301'); xoaNho();
+    const x = nhacPh(b.sid, b.vps[0]); assert(x.dangCho && !x.nhacPh, `chưa báo PH mà đã vào Lịch sử: ${JSON.stringify(x)}`);
+    dem(b.cn, addDays(D, 9));
+    assert(mo(b.sid).length === 1 && mo(b.sid)[0].id === id && mo(b.sid)[0].han === addDays(D, 13), `quay lại học: ${JSON.stringify(hang(b.sid).map((h) => [h.trang_thai, h.bo_ly_do, h.han]))}`);
+    assert(nhacPh(b.sid, b.vps[0]).nhacPh?.trangThai === 'mo', 'sinh lại mà màn không ghi đang trao đổi');
+    /* Vào lần xử lý trong lúc việc còn đóng, rồi Hoàn tác: không lôi hạn trước Tạm dừng về. */
+    const c = emCoViec(); dung(c.sid); stu.setStudentStatus(P.mbManager, c.sid, 'active', D, 'Học tiếp N301'); xoaNho();
+    xu.hoanTacXuLy(gvcn, xuLyNhac(c.sid, c.vps)); xoaNho(); assert(!mo(c.sid).length, 'Hoàn tác xử lý mở lại việc đã đóng lúc Lưu trữ');
+  }));
+  check('N301 · nhắc nhở về lại khi HV đang có việc nhắc nhở mở hạn khác → theo hạn việc đang mở (một việc một hạn)', thu(() => {
+    const e = emCoViec(), m = xuLyNhac(e.sid, e.vps); assert(!mo(e.sid).length, 'ca dựng');
+    ghi(e.sid, { ten: 'Đợt sau N301', lui: -6 }); dem(e.cn, addDays(D, 9));
+    const dang = mo(e.sid)[0]; assert(mo(e.sid).length === 1 && dang.han === addDays(D, 13), `việc đợt sau: ${JSON.stringify(mo(e.sid).map((h) => h.han))}`);
+    gv.suaHan(loadPrincipal(e.tvv), 'bao_ph', dang.id, { han: addDays(D, 15), hanCu: null }); xoaNho();
+    xu.hoanTacXuLy(gvcn, m); xoaNho();
+    const hs = mo(e.sid); assert(hs.length === 2 && hs.every((h) => h.han === dang.han && h.han_chon === addDays(D, 15)), `hai hạn: ${JSON.stringify(hs.map((h) => [h.han, h.han_chon]))}`);
+  }));
+  check('PR-90 · Chỉ ghi nhận vi phạm mới khi đề xuất trước còn chờ Head → Head từ chối / người gửi rút: việc vẫn về người được giao, hạn cũ', thu(() => {
+    const dong = (sid: number) => one('SELECT trang_thai, phu_trach_id, han_chon FROM viec_xu_ly WHERE id = ?', sid);
+    for (const [ket, ai] of [['tuChoi', gvbm], ['rut', gvbm], ['rut', gvcn]] as const) {
+      const e = emMoi(), v = [1, 2].map(() => ghi(e.sid, { nhac: false }));
+      gv.doiPhuTrach(gvcn, 'xu_ly', e.sid, { userId: gvbm.userId, phuTrachCu: null }); gv.suaHan(gvcn, 'xu_ly', e.sid, { han: addDays(D, 9), hanCu: null });
+      conn.prepare('UPDATE viec_xu_ly SET phu_trach_id = ? WHERE id = ?').run(ai.userId, e.sid); xoaNho();   // Head giao đích danh GVCN
+      const the = gui(e, v, ai);
+      ghi(e.sid, { nhac: false, ten: 'Vi phạm sau N301' }); xu.chiGhiNhan(gvcn, e.sid); xoaNho();
+      xu.hoanTacGhiNhan(gvcn, e.sid); xoaNho(); assert(dong(e.sid).trang_thai === 'xong', `${ket}: Hoàn tác Chỉ ghi nhận mở lại đợt của đề xuất đang chờ`);
+      xu.chiGhiNhan(gvcn, e.sid); xoaNho();
+      if (ket === 'tuChoi') yc.tuChoiYeuCau(P.admin, the, 'Chưa đủ căn cứ'); else yc.rutYeuCau(ai, the);
+      const r = dong(e.sid);
+      assert(r.trang_thai === 'mo' && r.phu_trach_id === ai.userId && r.han_chon === addDays(D, 9), `${ket}: ${JSON.stringify(r)}`);
+    }
+    /* Đợt 1 đã xử lý xong (có hạn, người giao) → đợt 2 gửi đề xuất rồi rút: không lấy hạn, người của đợt 1. */
+    const e = emMoi(), v1 = ghi(e.sid, { nhac: false });
+    gv.doiPhuTrach(gvcn, 'xu_ly', e.sid, { userId: gvbm.userId, phuTrachCu: null }); gv.suaHan(gvcn, 'xu_ly', e.sid, { han: addDays(D, 9), hanCu: null }); xoaNho();
+    xuLy(e.sid, [v1]); const the = gui(e, [1, 2].map(() => ghi(e.sid, { nhac: false })), gvcn); yc.rutYeuCau(gvcn, the);
+    assert(dong(e.sid).phu_trach_id === null && dong(e.sid).han_chon === null, `đợt 2 lấy người / hạn đợt 1: ${JSON.stringify(dong(e.sid))}`);
+  }));
+  check('N301 · Đang theo dõi: hai đợt đã báo khác ngày = hai dòng; một nội dung Chờ GV sửa vẫn MỘT dòng, trạng thái và hạn của nội dung còn báo được', thu(() => {
+    const td = (sid: number, o: 'mo' | 'vuaXong') => { xoaNho(); const ds = gv.viecTheoDoi(gvcn).nhom.flatMap((g: any) => g[o]).filter((x: any) => x.loai === 'bao_ph' && x.studentId === sid); xoaNho(); return ds as any[]; };
+    const bao = (e: any, ngay: string) => { const ids = mo(e.sid).map((h) => h.id); bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: ids, ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
+      for (const id of ids) conn.prepare('UPDATE viec_bao_ph_lan SET ngay = ? WHERE viec_id = ?').run(ngay, id); };
+    const a = emCoViec(2); bao(a, D4); ghi(a.sid); ghi(a.sid, { lui: -5 }); dem(a.cn, addDays(D, 9)); bao(a, addDays(D, 9));
+    assert(td(a.sid, 'vuaXong').length === 2, `hai đợt đã báo: ${td(a.sid, 'vuaXong').length} dòng`);
+    for (const i of [0, 1]) {
+      const e = emCoViec(2), tvv = loadPrincipal(e.tvv); conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE nhac_nho_id = ?').run(addDays(D, -1), e.vps[i]);
+      tl.traLai(tvv, { violationId: e.vps[i], lyDo: 'Cần ghi rõ bài nào chưa làm' });
+      const ds = td(e.sid, 'mo'), con = mo(e.sid).find((h) => h.tra_lai_id == null);
+      assert(ds.length === 1 && ds[0].nhanTrangThai === 'Chưa báo' && ds[0].han === con.han && !ds[0].quaHan && ds[0].refId === con.id, `nội dung ${i + 1} chờ sửa: ${JSON.stringify(ds)}`);
+      tl.traLai(tvv, { violationId: e.vps[1 - i], lyDo: 'Cần ghi rõ bài nào chưa làm' });
+      assert(td(e.sid, 'mo').length === 1 && /sửa/.test(td(e.sid, 'mo')[0].nhanTrangThai), `mọi nội dung chờ sửa: ${JSON.stringify(td(e.sid, 'mo'))}`);
+    }
+  }));
+  check('N301 · Hoàn tác lần xử lý có cả nhắc nhở và vi phạm → tin TVV tách đúng loại', thu(() => {
+    const e = emMoi(), n = ghi(e.sid), v = ghi(e.sid, { nhac: false }), cua = () => tin(e.tvv, 'vp-tvv:').filter((x) => x.title.includes(e.ten));
+    const m = xuLy(e.sid, [n, v]); assert(!cua().length, 'ca dựng: tin cũ chưa gỡ');
+    xu.hoanTacXuLy(gvcn, m);
+    assert(cua().map((x) => `${x.title.split(' · ')[0]} ${JSON.parse(x.dedup_key.slice(7))}`).sort().join('|') === [`Nhắc nhở ${n}`, `Vi phạm mới ${v}`].join('|'), JSON.stringify(cua().map((x) => [x.title, x.dedup_key])));
   }));
 
   // ------------------------------------------------------------------ tin

@@ -557,9 +557,9 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
  */
 /** YT-a — dòng thuộc Lịch sử Ý thức: vi phạm đã xem · lần xử lý xong / đã thu hồi (máy chủ đếm `soLs`, web vẽ — một cửa). */
 /* GD-19 (mockup ⑪ K7, PTA quyết XM-2): vi phạm KHÔNG việc (Mới — bỏ "Đã xem", LG-11 · "Không xử lý" — LG-12 · Đã xem cũ) nằm ở Lịch sử, nút Xác nhận xử lý tại dòng. */
-/* PR-D (N280 ④.1): dòng còn cờ `dangCho` nằm ở "Vi phạm đang chờ", không ở Lịch sử. */
+/* PR-D (N280 ④.1): dòng còn cờ `dangCho` nằm ở "Vi phạm đang chờ", không ở Lịch sử. N304: lần chờ Head / đã duyệt luôn mang cờ, trừ khi xem lộ trình cũ → Lịch sử. */
 export const laDongLs = (x: { loai: string; status?: string; trangThai?: string; dangCho?: boolean }) => !x.dangCho
-  && (x.loai === 'xu-ly' ? x.status === 'done' || x.status === 'thu_hoi' : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
+  && (x.loai === 'xu-ly' ? ['done', 'thu_hoi', 'cho_duyet', 'da_duyet'].includes(x.status ?? '') : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
 
 /**
  * N302 ② (chủ SP 20/12): ghi nhận / nhắc nhở GHI từ ngày này ở "Vi phạm đang chờ" tới khi vào một lần xử lý, không tự xuống Lịch sử.

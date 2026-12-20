@@ -785,7 +785,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     const trang = doc('web/src/modules/students/StudentDetailPage.tsx'), tab = doc('web/src/modules/yThuc/StudentYThucSection.tsx');
     /* N126 ㉖b (PTA rà #2541): một hằng URL `duongYThucHv` (kieu.ts) cho đầu hồ sơ + tab + panel Xác nhận xử lý / Khai bậc. */
     const kieu = doc('web/src/modules/yThuc/kieu.ts');
-    assert(kieu.includes('`/students/${id}/y-thuc?pham-vi=tat-ca`') && trang.includes('duongYThucHv(id)') && tab.includes('duongYThucHv(studentId)') && !/violation-warning/.test(trang + tab), 'một đường');
+    assert(kieu.includes('`/students/${id}/y-thuc?pham-vi=tat-ca${') && trang.includes('duongYThucHv(id, p.loTrinh)') && trang.includes('loTrinh={p.loTrinh}') && tab.includes('duongYThucHv(studentId, loTrinh)') && !/violation-warning/.test(trang + tab), 'một đường');
   });
 
   check('PR-Qb (7) · BangHoSoLop.tsx (UI-HO-SO-LOP thay ClassRoster): nhãn đợt dùng duongHoSoHocVien, không còn tự dựng /mock-test/ ở đó', () => {

@@ -524,8 +524,8 @@ export const xuLyCon = (v: any): 'con' | 'thu_hoi' | 'tu_choi' | 'rut' | 'huy' |
     : v.xu_ly_status === 'tu_choi' ? 'tu_choi' : v.xu_ly_status === 'huy' ? 'huy' : 'con';
 
 /** N295 ⑱ (PR-C): GV / máy đã RÚT nội dung của việc → "Đã rút", không báo được nữa. Việc do NGƯỜI bỏ vẫn ghi lại được (RKC-3a). */
-/** N301: nhắc nhở được máy đưa ra khỏi việc (không phải người bỏ) — về lại thì vào việc tiếp. */
-export const LY_DO_NHAC_ROI_SQL = `'system_nhac_roi', 'system_nhac_lo_trinh'`;
+/** N301: nhắc nhở được máy đưa ra khỏi việc (không phải người bỏ; gồm HV vào Lưu trữ) — PH chưa được báo, về lại thì vào việc tiếp. */
+export const LY_DO_NHAC_ROI_SQL = `'system_nhac_roi', 'system_nhac_lo_trinh', 'system_luu_tru'`;
 const LY_DO_DA_RUT: ReadonlySet<string> = new Set(['system_bo_sung_rut', 'system_huy', 'system_rut', 'system_rut_tinh_hinh', 'system_nhac_roi', 'system_nhac_lo_trinh'] satisfies LyDoHeThong[]);
 export const daRutBaoPh = (v: { trang_thai?: string; bo_ly_do?: string | null }): boolean => v.trang_thai === 'bo' && LY_DO_DA_RUT.has(v.bo_ly_do ?? '');
 export type ViecBaoPhView = {

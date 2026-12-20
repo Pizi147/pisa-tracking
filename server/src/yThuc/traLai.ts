@@ -560,7 +560,7 @@ export function traLaiCuaViPham(p: Principal, violationId: number, s: { consulta
 /** L61: `traLaiCuaViPham` cho cả danh sách vi phạm CÙNG một em — yêu cầu mở một câu; người xem phía TVV đọc thêm Trao đổi với PH + thẻ thu hồi của mọi vi phạm một câu. */
 export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): Map<number, { coThe: boolean; dangMo: TraLaiMo | null }> {
   const mo = new Map(traLaiDangMo({ violationIds: ids, measureIds: [] }).filter((t) => t.violationId != null).map((t) => [t.violationId!, t]));
-  const the = ids.length && coTheTraLai(p, s) ? db().prepare(`SELECT mv.violation_id AS vid, v.trang_thai, v.measure_id, v.bao_lai_cua, v.phoi_hop_id, v.tinh_hinh_id, NULL AS nhac_nho_id, m.status AS xu_ly_status,
+  const the = ids.length && coTheTraLai(p, s) ? db().prepare(`SELECT mv.violation_id AS vid, v.trang_thai AS trang_thai, v.measure_id AS measure_id, v.bao_lai_cua AS bao_lai_cua, v.phoi_hop_id AS phoi_hop_id, v.tinh_hinh_id AS tinh_hinh_id, NULL AS nhac_nho_id, m.status AS xu_ly_status,
       EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = v.measure_id) AS cho_thu_hoi
     FROM measure_violations mv JOIN viec_bao_ph v ON v.measure_id = mv.measure_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
     WHERE mv.violation_id IN (${DS_JSON})

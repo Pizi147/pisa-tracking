@@ -10,9 +10,9 @@ import { nowIso } from '../util.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
-import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
+import { KHONG_TVV_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { CHO_MAI_TU_NGAY_GHI, addDaysIso, duongHoSoHocVien, hanBaoPh, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
-import { CHI_NHANH_EM, chotLeadBaoPh, nguoiGiuBaoPh, type LY_DO_HE_THONG } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, chotLeadBaoPh, type LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { dongBoTamDung } from './traLai.ts';
 import { datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 
@@ -20,6 +20,8 @@ import { datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './tran
 const NGAY_CHO = 3;
 const ROI = 'system_nhac_roi' satisfies keyof typeof LY_DO_HE_THONG;
 const LO_TRINH = 'system_nhac_lo_trinh' satisfies keyof typeof LY_DO_HE_THONG;
+/** Việc đóng vì HV vào Lưu trữ: Hoàn tác Tạm dừng tự mở lại (`moLaiViecLuuTru`, hạn cũ); HV Quay lại học thì coi như đã rời → sinh lại với hạn mới. */
+const LUU_TRU = 'system_luu_tru' satisfies keyof typeof LY_DO_HE_THONG;
 const ngayVN = (cot: string) => `date(${cot}, '+7 hours')`;
 /**
  * Ngày bắt đầu đếm 3 ngày = muộn nhất của: ngày ghi · đổi vi phạm thành nhắc nhở · lần xử lý chứa nó bị thu hồi / huỷ / Head từ chối.
@@ -50,7 +52,7 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
         b.id AS id, b.trang_thai AS tt, b.bo_ly_do AS ly, b.han AS han, b.han_chon AS hanChon
       FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN viec_bao_ph b ON b.nhac_nho_id = v.id
       WHERE v.student_id IN (SELECT value FROM json_each(?2)) AND (b.id IS NOT NULL OR (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1))
-        AND (b.id IS NULL OR b.trang_thai = 'mo' OR (b.trang_thai = 'bo' AND b.bo_ly_do IN ('${ROI}', '${LO_TRINH}')))   -- đã xong / người bỏ: không đụng
+        AND (b.id IS NULL OR b.trang_thai = 'mo' OR (b.trang_thai = 'bo' AND b.bo_ly_do IN ('${ROI}', '${LO_TRINH}', '${LUU_TRU}')))   -- đã xong / người bỏ: không đụng
       ORDER BY v.id`).all(CHO_MAI_TU_NGAY_GHI, JSON.stringify([...new Set(sids)])) as Hang[];
   if (!ds.length || (!o.dem && !ds.some((r) => r.id != null))) return;
   if (!o.trang) xoaNho();
@@ -66,15 +68,16 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
     const vao = daVaoLan(em);
     const ngoai = (r: Hang) => r.cid != null && em.chuoi.length > 0 && !em.chuoi.includes(r.cid);
     const du = (r: Hang) => !!r.duoc && !vao.has(r.vp) && !ngoai(r);
+    for (const r of hang) if (r.tt === 'mo' && !du(r)) { const ly = r.duoc && ngoai(r) ? LO_TRINH : ROI; dong.run(ly, luc, r.id); r.tt = 'bo'; r.ly = ly; }
+    let mo = hang.find((r) => r.tt === 'mo');
     for (const r of hang) {
-      if (r.tt === 'mo' && !du(r)) { const ly = r.duoc && ngoai(r) ? LO_TRINH : ROI; dong.run(ly, luc, r.id); r.tt = 'bo'; r.ly = ly; }
-      else if (r.tt === 'bo' && !r.luuTru && du(r) && (r.ly === LO_TRINH || o.ve?.includes(r.vp))) {
-        conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id = ?`).run(r.id);
-        r.tt = 'mo'; moLai.push(r.id!); emDoi.add(sid);
-      }
+      if (r.tt !== 'bo' || r.luuTru || !du(r) || !(r.ly === LO_TRINH || (r.ly === ROI && o.ve?.includes(r.vp)))) continue;
+      /* Về việc cũ với hạn cũ; HV đang có việc nhắc nhở mở thì theo hạn việc đó (một việc một hạn). */
+      if (mo) { r.han = mo.han; r.hanChon = mo.hanChon; }
+      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL, han = ?, han_chon = ? WHERE id = ?`).run(r.han, r.hanChon, r.id);
+      r.tt = 'mo'; mo ??= r; moLai.push(r.id!); emDoi.add(sid);
     }
     const cho = hang.filter((r) => r.tt !== 'mo' && !r.luuTru && du(r));
-    const mo = hang.find((r) => r.tt === 'mo');
     if (!cho.length || (!mo && !(o.dem && cho.some((r) => r.moc! <= addDaysIso(homNay, -NGAY_CHO))))) continue;
     const han = mo?.han ?? hanBaoPh(homNay), hanChon = mo?.hanChon ?? null;
     for (const r of cho) {
@@ -111,11 +114,11 @@ const CHUA_VAO_VIEC = `v.rut_luc IS NULL AND NOT EXISTS (SELECT 1 FROM viec_bao_
 const TIN_CUA = `json_each(?) u JOIN notifications n ON n.user_id = u.value AND n.dedup_key >= '${KHOA_TIN}' AND n.dedup_key < 'vp-tvv;'`;
 /** Người nhận của từng HV: TVV; chưa có TVV → Lead TVV gán chi nhánh (sớm nhất) → Head. ponytail: Lead nhận tin có thể khác Lead được chia việc sau này (chia theo số việc lúc sinh). */
 function nguoiNhanTin(sids: readonly number[]): Map<number, number> {
-  const ds = db().prepare(`SELECT s.id, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
+  const ds = db().prepare(`SELECT s.id, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
         CASE WHEN ${KHONG_TVV_SQL('s')} THEN (SELECT ur.user_id FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id WHERE rl.key = 'lead_consultant'
           AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id LIMIT 1) END AS lead
-      FROM students s WHERE s.id IN (${DS_JSON})`).all(JSON.stringify([...new Set(sids)])) as { id: number; tvv: number | null; lead: number | null }[];
-  return new Map(ds.flatMap((r) => { const u = r.tvv ?? r.lead ?? nguoiGiuBaoPh(r.id)[0]; return u ? [[r.id, u] as const] : []; }));
+      FROM students s WHERE s.id IN (${DS_JSON})`).all(JSON.stringify([...new Set(sids)])) as { id: number; cn: number | null; tvv: number | null; lead: number | null }[];
+  return new Map(ds.flatMap((r) => { const u = r.tvv ?? r.lead ?? headCua(r.cn); return u ? [[r.id, u] as const] : []; }));
 }
 
 /**
@@ -136,7 +139,7 @@ export function tinViPhamTvv(ids: readonly number[], lai = false): void {
   const nhom = new Map<string, any[]>();
   for (const r of ds) {
     const u = nhan.get(r.sid);
-    const k = `${u}|${r.cid}|${r.ghi}`;
+    const k = `${u}|${r.cid}|${r.ghi}|${r.nhac}`;   // nhắc nhở và vi phạm: hai tin, mỗi tin đúng loại
     if (u && u !== r.ghi) nhom.set(k, [...(nhom.get(k) ?? []), r]);
   }
   notifyLo([...nhom.values()].map((rs) => {
