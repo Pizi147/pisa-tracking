@@ -180,7 +180,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
   - Bỏ ở việc một HV (`KhoiEmBaoPh`), từng HV và Kết quả chung của panel nhiều HV (`PanelBaoPhNhieu`). Ngày báo = ngày bấm Hoàn thành: web không gửi `ngay`, máy chủ tự lấy hôm nay (đã có sẵn). Gọi từ hôm trước thì ghi vào Kết quả.
   - Dữ liệu cũ giữ nguyên, không migrate. Việc đã xong hiện ngày đã ghi (`viec_bao_ph_lan.ngay`), không lấy ngày bấm (`ghi_luc`). Bản chép có 15 / 313 lần báo mang ngày gọi sớm hơn ngày bấm, cả 15 việc đều đã xong.
   - Bẫy: "Mở lại" rồi "Hoàn tác" ghi thêm một lần báo. `PanelBaoPhTvv` gửi lại ngày cũ, `useEmBaoPh` thì gửi hôm nay, nên việc cũ mất ngày đã ghi. Khi gộp về khuôn phải giữ cách của `PanelBaoPhTvv`; vì vậy máy chủ vẫn nhận `ngay`. Mở lại rồi bấm Hoàn thành mới thì lấy hôm nay.
-  - Chờ PTA xác nhận: form TVV ở bảng Phối hợp (`BangPhoiHop.tsx`, `FormTvv`) cũng có ô "Ngày" cho cùng loại việc, nhưng không nằm trong panel. Đề xuất bỏ luôn để một luật.
+  - Bỏ cả ô "Ngày" ở form TVV của bảng Phối hợp (`BangPhoiHop.tsx`, `FormTvv`), cùng luật (PTA chốt 20/12). Form chỉ còn Nội dung.
 - **Vi phạm GV đã rút (chủ SP chốt N295 ⑱, "Thay chỗ bấm hoàn thành thành đã rút mờ mờ là ok"):**
   - Chỗ nút "○ Hoàn thành" ở khối đầu là chữ **"Đã rút"** mờ, không phải nút. Chân cũng không có nút Hoàn thành. Nội dung, bình luận, nhật ký vẫn xem được.
   - "Đã rút" = việc báo PH đang `bo` với một trong các mã: `system_bo_sung_rut` (GVCN bỏ vi phạm thêm), `system_huy` (lần xử lý hết vi phạm), `system_rut` (GVCN rút đề xuất), `system_rut_tinh_hinh` (GV rút tình hình học tập, nhãn trong code đúng là "GV đã rút").
@@ -194,7 +194,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
   - Hộp cũ có báo hạn mới. Bỏ hộp thì ô Hạn vẫn báo "Đã đổi hạn · Hoàn tác" như hiện nay, không thêm chữ.
   - Hoàn tác trả đủ: trạng thái xong, hạn cũ, ngày báo PH cũ (N294 ②), tin "mở lại" rút khỏi chuông.
   - Giữ nguyên hộp hỏi của Mở lại LỚP (N273 c13), không phải việc.
-- **Hai hộp không chồng nhau (N294 ① với N295 ㉑, hộp của PR-79):** gõ Kết quả ở việc con cuối rồi bấm Việc tiếp / Đóng → "Hoàn thành luôn?" → Hoàn thành → hộp đóng hẳn → mới hiện hộp "Hoàn thành cả việc chính?" → trả lời xong mới sang việc tiếp hoặc đóng. Chọn "Chỉ lưu" thì không có hộp thứ hai. Hoàn thành hỏng thì cũng không có. Bản PR-79 đã đọc (`97c70f082`) chưa có hộp này: đọc lại tên hàm sau khi PR-79 merge.
+- **Hai hộp không chồng nhau (N294 ① với N295 ㉑, hộp của PR-79):** gõ Kết quả ở việc con cuối rồi bấm Việc tiếp / Đóng → "Hoàn thành luôn?" → Hoàn thành → hộp đóng hẳn → mới hiện hộp "Hoàn thành cả việc chính?" → trả lời xong mới sang việc tiếp hoặc đóng. Chọn "Chỉ lưu" thì không có hộp thứ hai. Hoàn thành hỏng thì cũng không có. PR-79 thêm hộp này ở `f14acce8a`: **việc đầu tiên của giai đoạn 2** là soát ca hai hộp theo bản trên main, rồi mới code.
 - **Thiếu Kết quả (mục 7):** chỉ báo khi máy chủ bắt buộc. Hiện chỉ việc báo PH bắt buộc; không thêm điều kiện chặn cho loại khác (K1).
 - **Vừa xong:** ngày cạnh ✓, toast Hoàn tác, "Việc tiếp ›". Bỏ chữ xong ở chân.
 - **"Đang theo dõi":** cùng kiểu nút cạnh nó (`NutTask.tsx`).
@@ -215,7 +215,7 @@ Tên trên panel bỏ " · {HV}" và phần ngữ cảnh, vì HV đã ở dòng 
 | Sửa Mô tả việc chính của vi phạm | mở việc xử lý | tại việc con, đúng quyền |
 | Hoàn thành việc chính SOS từ việc con tay | nút trong thân | "Quay lại việc chính" rồi bấm, giữ quyền N284 |
 | Mở hồ sơ lớp | nút ở chân "Đã làm · hồ sơ lớp ›" | tên lớp ở dòng 2 (link sẵn có) |
-| Chọn Ngày gọi ở việc TVV báo PH (một HV, nhiều HV) | ô trong thân | **BỎ** (N294 ②), lấy ngày bấm Hoàn thành; ngày cũ vẫn hiện |
+| Chọn Ngày gọi ở việc TVV báo PH (một HV, nhiều HV, form TVV ở bảng Phối hợp) | ô trong thân / form | **BỎ** (N294 ②), lấy ngày bấm Hoàn thành; ngày cũ vẫn hiện |
 | Hoàn thành việc có vi phạm GV đã rút | bấm được, việc thành xong | **BỎ** (N295 ⑱), chữ "Đã rút" mờ; GV khôi phục thì nút trở lại |
 | Mở lại việc đã xong / đã dừng | hộp hỏi ở panel dùng khối đầu chung và việc Vận hành | mở ngay, toast Hoàn tác (N295 ⑲) |
 | Gõ Kết quả rồi bấm Việc tiếp / Đóng | lưu rồi đi luôn | lưu, hỏi "Hoàn thành luôn?" (N294 ①) |
@@ -245,7 +245,7 @@ Ngoài các dòng BỎ, CHẶN ở trên, mất thêm thao tác nào thì dừng
    - có vi phạm mới, chưa có dòng `viec_xu_ly`: sửa lần 1 → việc con của lần 1 ra chữ mới, ô Mô tả của việc đang mở còn nguyên.
 
    Ngày báo PH (N294 ②):
-   - Hoàn thành không gửi `ngay` → lần báo mang ngày hôm nay, cả việc một HV và "Hoàn thành {n} HV";
+   - Hoàn thành không gửi `ngay` → lần báo mang ngày hôm nay, cả việc một HV, "Hoàn thành {n} HV" và form TVV ở bảng Phối hợp;
    - việc cũ có ngày gọi sớm hơn ngày bấm → vẫn hiện ngày đã ghi; Mở lại rồi Hoàn tác → vẫn ngày đó; Mở lại rồi Hoàn thành mới → hôm nay;
    - `prCvM2` giữ ý kiểm ngày sai dạng / sau hôm nay → 400, vì máy chủ còn nhận `ngay` cho Hoàn tác.
 
@@ -283,6 +283,7 @@ Thêm: lưu hỏng giữa chừng · Enter / Esc ở hộp hỏi · việc con c
 - `/my-work`, chuông, hàm đêm: không thêm câu.
 
 ## 10. Thứ tự làm
+0. Rebase main sau khi PR-79 merge, soát lại ca hai hộp (mục 5) theo code thật.
 1. Phép kiểm khuôn + `KhuonViec`, `ThanViec`, `chanViec`; chuyển `KhungViecChung` sang. Kiểm: 8 loại khung không đổi ngoài chân.
 2. Máy chủ: `dongMacDinh`, `viecChinh` vi phạm, lọc BPXL, `ngay_gio`, tin đổi lịch. Kiểm: `prC.tests.ts`.
 3. Việc báo PH, Meeting, Phối hợp, việc chính SOS, việc tay, tình hình, nhắn tin.
@@ -306,8 +307,12 @@ Không còn câu nào chờ chủ SP.
 - Chữ Mô tả việc chính của vi phạm lưu vào Mô tả lần xử lý ở hồ sơ (mục 3.1).
 - Việc con tay giao cho BPXL: không Mô tả việc chính, không Case, như việc BPXL tự giao. Giao cho GV bộ môn: đọc Mô tả việc chính, không Case (N293 ② chỉ kể GĐCN / CX / TVV).
 - Các dòng mặc định đề xuất ở mục 3.2.
-- Ba chỗ N294 chưa nói rõ: ✕ làm như "Đóng"; panel nhiều HV không hỏi "Hoàn thành luôn?"; bỏ luôn ô "Ngày" ở form TVV của bảng Phối hợp (mục 5).
-- "Đã rút" áp cả việc báo PH của tình hình học tập mà GV đã rút, không riêng vi phạm (mục 5).
+- Hai chỗ N294 ① chưa nói rõ: ✕ làm như "Đóng"; panel nhiều HV không hỏi "Hoàn thành luôn?" (mục 5).
+
+**PTA đã chốt 20/12 (theo luật đã có, không phải lời mới của chủ SP):**
+- Bỏ ô "Ngày" ở form TVV của bảng Phối hợp (N294 ②); dữ liệu cũ giữ nguyên, máy chủ vẫn nhận `ngay` cho Hoàn tác.
+- "Đã rút" áp cả việc báo PH của tình hình học tập mà GV đã rút (N295 ⑱, N293).
+- Giữ hộp hỏi khi mở lại LỚP: ⑲ chỉ nói mở lại việc.
 
 ## 12. Ngoài phạm vi
 - **Đủ khuôn cho việc không có bản ghi giao** (mục 2.3: Theo dõi, Khẩn cấp, Mô tả, việc con): PR-86, ngay sau PR-C.
