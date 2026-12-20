@@ -121,7 +121,8 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const dung = () => mot('SELECT tra_lai_id FROM viec_bao_ph WHERE id = ?', x.bp).tra_lai_id;
     const yc = () => mot('SELECT * FROM vi_pham_tra_lai WHERE id = ?', r);
     assert(dung() === r, `Trao đổi với PH dừng: ${dung()}`);
-    assert(ma(() => sua(gvcn, x.mid, { violationIds: [a, b], traLaiId: r })) === 400, 'không sửa gì → 400 (Giữ nguyên)');
+    /* PR-87 (N298): chưa sửa gì → hỏi "Chưa sửa gì, vẫn gửi?" (409, không ghi gì) thay cho 400. */
+    assert(ma(() => sua(gvcn, x.mid, { violationIds: [a, b], traLaiId: r })) === 409 && dung() === r, 'không sửa gì → 409 hỏi, không gửi lại');
     assert(ma(() => sua(gvcn, x.mid, { violationIds: [a], traLaiId: r2 })) === 400, 'yêu cầu của lần khác → 400');
     assert(ma(() => sua(gvKhac, x.mid, { violationIds: [a], traLaiId: r })) === 403, 'GV ngoài → 403');
     sua(gvcn, x.mid, { violationIds: [a], traLaiId: r }); xoaNho();

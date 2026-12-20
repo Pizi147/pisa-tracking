@@ -20,7 +20,7 @@ import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '.
 import { demoToday } from '../demoConfig.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { canManageDiscipline, gvcnCuaEm } from './access.ts';
+import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, xuLyCon } from './baoPhTvv.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
 import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
@@ -195,8 +195,9 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   if (!Number.isInteger(id0) || id0 <= 0) throw badRequest('Vi phạm / lần xử lý không hợp lệ.');
   const lyDo = kiemChu(body.lyDo, 'Lý do');
   const goc = vid ? db().prepare('SELECT id, student_id, reported_by FROM violations WHERE id = ?').get(vid) as any
-    : db().prepare('SELECT id, student_id, kind, custom_name FROM discipline_measures WHERE id = ?').get(mid) as any;
+    : db().prepare(`SELECT m.id, m.student_id, m.kind, m.custom_name, m.cycle_id, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(mid) as any;
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
+  if (mid) chanLanLoTrinhCu(goc);   // N304
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
   if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.');
   /* N61 (sửa theo N278 ②, chủ SP 18/12 Q2): Trao đổi với PH đã bỏ thì không trả lại; ĐÃ XONG vẫn trả được — việc tự mở lại (`moLaiDeTraLai`). Vi phạm chưa có lần

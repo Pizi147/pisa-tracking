@@ -23,6 +23,7 @@ export async function runNhacNhoTests(t: any) {
   const lo: any = await import('../yThuc/lo.ts');
   const stu: any = await import('../students/students.ts');
   const att: any = await import('../platform/attachments.ts');
+  const acc: any = await import('../yThuc/access.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
@@ -358,6 +359,41 @@ export async function runNhacNhoTests(t: any) {
     }
     const web = readFileSync('web/src/modules/yThuc/XuLyDaXong.tsx', 'utf8');
     assert(/const g = m\?\.chiXem \? null/.test(web) && /const con = m\?\.chiXem \? null/.test(web), 'panel lộ trình cũ còn khối việc / việc con của đợt đang học');
+  }));
+  check('N304 · mọi lệnh ghi gọi thẳng lên lần của lộ trình cũ → 403 "lộ trình cũ, chỉ xem"; lộ trình đang học vẫn được; Head vẫn quyết đề xuất còn chờ', thu(() => {
+    const { measureOwner, LO_TRINH_CU } = acc;
+    const ma = (fn: () => void) => { try { fn(); xoaNho(); return 'ok'; } catch (x: any) { xoaNho(); return x.status === 403 && x.message === LO_TRINH_CU ? 'chan' : `${x.status} ${x.message}`; } };
+    const lenh = (p: any, tvv: number, m: number, vp: number): Record<string, () => void> => ({
+      sua: () => xu.suaXuLy(p, m, { note: 'Sửa N304' }),
+      suaLan: () => xu.suaLanXuLy(p, m, { note: 'Sửa cả lần N304', violationIds: [vp] }),
+      themVp: () => xu.suaViPhamXuLy(p, m, { them: [vp] }),
+      moTa: () => xu.suaMoTaLan(p, m, { moTa: 'Mô tả N304' }),
+      hoanTacSua: () => xu.hoanTacSuaLan(p, m),
+      tep: () => measureOwner(m).requireEdit(p),
+      tepBo: () => xu.suaTepBo(p, m, { tepBo: [] }),
+      lienKet: () => att.addLink(p, { ownerType: 'discipline_measure', ownerId: m, url: 'https://example.com/n304', displayName: 'N304' }),
+      traLai: () => tl.traLai(loadPrincipal(tvv), { measureId: m, lyDo: 'Cần sửa lần N304' }),
+      xinThuHoi: () => xu.thuHoiXuLy(gvcn, m, { lyDo: 'Xin thu hồi N304' }),
+      thuHoi: () => xu.thuHoiXuLy(p, m, { lyDo: 'Thu hồi N304' }),
+      hoanTacXuLy: () => xu.hoanTacXuLy(p, m),
+      xoa: () => xu.xoaXuLy(p, m),
+    });
+    const cu = emDuDong(), nay = emDuDong();
+    xu.thuHoiXuLy(P.admin, cu.lan, { lyDo: 'Thu hồi trước N304' }); xoaNho();
+    const lanTh = cu.lan, lanDone = xuLy(cu.sid, [ghi(cu.sid, { nhac: false, ten: 'Lần hai N304' })]);
+    const th = one('SELECT doi_tuong_id id FROM yeu_cau_duyet WHERE id = ?', gui(cu, [cu.cho], gvcn)).id as number, vpCu = ghi(cu.sid, { nhac: false, ten: 'Chờ thêm N304' });
+    moLoTrinh(cu.sid); xoaNho();
+    for (const [k, f] of Object.entries(lenh(P.admin, cu.tvv, lanDone, vpCu))) assert(ma(f) === 'chan', `lộ trình cũ · ${k}: ${ma(f)}`);
+    for (const [k, f] of Object.entries({ khoiPhuc: () => xu.khoiPhucThuHoi(P.admin, lanTh), hoanTacThuHoi: () => xu.hoanTacThuHoi(P.admin, lanTh),
+      hoanTacKhoiPhuc: () => xu.hoanTacKhoiPhucThuHoi(P.admin, lanTh), suaDeXuat: () => xu.suaDeXuatYThuc(th, 'Ghi chú N304'), rutDeXuat: () => xu.rutDeXuatYThuc(gvcn, th, []) }))
+      assert(ma(f) === 'chan', `lộ trình cũ · ${k}: ${ma(f)}`);
+    assert(one('SELECT status s FROM discipline_measures WHERE id = ?', lanTh).s === 'thu_hoi' && one('SELECT status s FROM discipline_measures WHERE id = ?', lanDone).s === 'done', 'bị chặn mà vẫn ghi');
+    /* Lộ trình đang học: không lệnh nào bị chặn vì lộ trình (lỗi khác theo trạng thái thì được); sửa, tệp, liên kết chạy thật. */
+    const vpNay = ghi(nay.sid, { nhac: false, ten: 'Chờ thêm N304 nay' });
+    for (const [k, f] of Object.entries(lenh(P.admin, nay.tvv, nay.lan, vpNay))) assert(ma(f) !== 'chan', `lộ trình đang học · ${k} bị chặn`);
+    /* Head vẫn quyết đề xuất còn chờ ở lộ trình cũ. */
+    const chot = ma(() => xu.chotDeXuatYThuc(th, D, P.mbManager.userId)), sau = one('SELECT status s FROM discipline_measures WHERE id = ?', th).s;
+    assert(chot === 'ok' && sau !== 'cho_duyet', `Head không duyệt được đề xuất ở lộ trình cũ: ${chot} · ${sau}`);
   }));
   check('N304 · lộ trình không phải của HV đó → 404; người không xem được HV → 403; link chuông cũ tới vi phạm, lần xử lý cũ vẫn mở được', thu(() => {
     const e = emDuDong(), khac = emDuDong(); moLoTrinh(e.sid);

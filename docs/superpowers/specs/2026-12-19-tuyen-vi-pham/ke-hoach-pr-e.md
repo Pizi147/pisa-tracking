@@ -24,6 +24,7 @@ Thuộc đợt 2 (N299). Luật: N63 ⑤ · N105 · N125 · N159 · N184 · N238
 - `xemXuLy`: `chuaXuLy` thêm nhắc nhở còn chờ. `kiemViPhamThem` chặn thêm nhắc nhở đã rút và mục của lộ trình cũ (N203). Giữ luật PR-F: mỗi lần còn ≥ 1 vi phạm thật.
 - **Lỗi có sẵn phải chữa cho N303:** PATCH `…/vi-pham` nhận CẢ danh sách, nên hai người cùng thêm thì người sau xoá mục của người trước, và Hoàn tác cũng xoá mất. Sửa: cùng đường đó nhận thêm `them` / `bo`, tính trong tx trên danh sách hiện tại; Hoàn tác gửi ngược lại. `violationIds` vẫn nhận như cũ.
 - Thêm mục: không đổi bậc, không gửi Head lại. TVV đã báo PH xong thì đi đường bổ sung N159 sẵn có. Tin cho TVV do PR-87 gửi; nhắc nhở rời việc riêng của TVV do PR-90.
+- **N309 (PTA duyệt 21/12):** lần xử lý thuộc lộ trình cũ chỉ xem cả ở máy chủ: mọi lệnh ghi (sửa, thu hồi, xin thu hồi, khôi phục, hoàn tác, trả lại, tệp, liên kết) → 403 "Lần này thuộc lộ trình cũ, chỉ xem". Một điều kiện chung `laLanLoTrinhCu` (`access.ts`), cùng điều kiện `chiXem` của panel. Head duyệt / từ chối đề xuất và máy tự chốt không chặn.
 
 ## 3. Các ca phải đúng
 - Đã đếm trên bản chép 18/12: 12 lần `da_duyet` chưa ghi thực hiện đều được `migrate/prN278z.ts` (đã ở main) chuyển thành xong, nên bỏ nút không làm kẹt lần nào. Yêu cầu thu hồi đang chờ Head: 0, nên không chuyển nút "Rút yêu cầu thu hồi" (N125).

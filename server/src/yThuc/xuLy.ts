@@ -26,7 +26,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, duocGiaoViPham, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -537,9 +537,10 @@ export function quyenMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' 
 }
 /** Sửa chữ đó (trống = về câu máy). So-và-đổi theo chữ ĐANG HIỆN, kể cả khi đang đọc từ dòng che → Hoàn tác = gửi lại chữ cũ. */
 export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unknown; moTaCu?: unknown }): void {
-  const m = db().prepare(`SELECT ${COT_LAN()} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as LanMoTa | undefined;
+  const m = db().prepare(`SELECT ${COT_LAN()}, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as LanMoTa | undefined;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   if (CHI_XEM.has(m.status)) throw badRequest('Lần xử lý không còn hiệu lực — chỉ xem.');
+  chanLanLoTrinhCu(m as LanMoTa & { cycle_id: number | null });
   const q = quyenMoTaLan(p, m);
   if (q.khoa) chanKhiChoDoiBac(m);
   if (!q.coTheSua) throw forbidden('Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.');
@@ -622,7 +623,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
   const khoiPhuc = m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), quanLy = (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status);
   let coTheSua = quyenSuaXuLy(p, m);
   /* N304: lần của lộ trình cũ chỉ đọc với mọi vai (web cũng bỏ khối việc / việc con của đợt đang học) — trạng thái em nhớ theo request. */
-  const chiXem = m.cycle_id != null && (({ chuoi }) => chuoi.length > 0 && !chuoi.includes(m.cycle_id))(emCua(m.student_id));
+  const chiXem = laLanLoTrinhCu(m);
   if (chiXem) coTheSua = false;
   const em = coTheSua ? emCua(m.student_id) : null;
   const sau = em ? lanSauCua(m, em) : null;
@@ -1281,9 +1282,14 @@ const DA_THAY = 'Lần xử lý đã đổi bậc (Head duyệt) — chỉ xem, 
 /** Lần không sửa / làm việc được nữa (N159 x4: + lần đã thay · đề xuất đổi bậc đã rút). */
 const CHI_XEM: ReadonlySet<string> = new Set(['nhap', 'thu_hoi', 'huy', 'thay_the', 'rut']);
 
-function loadXuLy(id: number): any {
-  const m = db().prepare('SELECT * FROM discipline_measures WHERE id = ?').get(id) as any;
+/**
+ * Mọi lệnh ghi lên một lần xử lý nạp lần qua đây → lần của lộ trình cũ bị chặn 403 ở một chỗ (N304).
+ * ponytail: `quyetHead` — Head duyệt / từ chối / huỷ quyết định và máy tự chốt KHÔNG chặn: đề xuất ở lộ trình cũ vẫn chờ thật, chặn thì treo mãi.
+ */
+function loadXuLy(id: number, quyetHead = false): any {
+  const m = db().prepare(`SELECT m.*, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(id) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
+  if (!quyetHead) chanLanLoTrinhCu(m);
   return m;
 }
 
@@ -1554,7 +1560,7 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
  * báo PH bậc mới. TRONG giao dịch của nơi gọi. Không còn chờ → false.
  */
 function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: number | null, tuChot: boolean): boolean {
-  const c = loadXuLy(n.thay_cho);
+  const c = loadXuLy(n.thay_cho, true);
   if (!THU_HOI_DUOC.has(c.status)) throw conflict('Lần xử lý cũ không còn hiệu lực — đề xuất đổi bậc không áp được, từ chối đề xuất này.');
   if (!db().prepare(`UPDATE discipline_measures SET status = 'done', ${XONG_KHI_DUYET}, confirmed_by = ?, confirmed_at = ?, quyet_luc = ?, updated_at = ? WHERE id = ? AND status = 'cho_duyet'`)
     .run(homNay, c.confirmed_by ?? null, c.confirmed_at ?? null, homNay, nowIso(), n.id).changes) return false;
@@ -1571,7 +1577,7 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
   ghiPhanHoi(moi.filter((v) => !cu.includes(v)));
   xoaNho();
   dongViecTheoXuLy(c.id, 'system_thay_the', null, boi);
-  const m = loadXuLy(n.id);
+  const m = loadXuLy(n.id, true);
   sinhViecBaoPh({ id: m.id, studentId: m.student_id, kind: m.kind, customName: m.custom_name ?? null }, homNay);
   chotHanXuLy([m.student_id]);
   baoSauDuyetDeXuat(boi, m.id, tuChot, c);
@@ -1821,7 +1827,7 @@ export function apDungThuHoi(boi: number | null, m: any, hv: { student_code: str
 
 /** Hộp Chờ duyệt: QL Duyệt thẻ thu hồi (TRONG tx của hộp) — kiểm lại như lúc gửi rồi áp. */
 export function duyetThuHoiYThuc(p: Principal, measureId: number, lyDo: string, baoLai = true): void {
-  const m = loadXuLy(measureId);
+  const m = loadXuLy(measureId, true);
   if (!THU_HOI_DUOC.has(m.status)) throw badRequest('Lần xử lý này không còn để thu hồi. Danh sách đã được làm mới.');
   hoiLanSau(m, true);
   apDungThuHoi(p.userId, m, hocVien(m.student_id), lyDo, baoLai);
@@ -1831,7 +1837,7 @@ export function duyetThuHoiYThuc(p: Principal, measureId: number, lyDo: string, 
  * QL Huỷ quyết định duyệt thu hồi bấm nhầm (trong ngày — PR-LUI-a2, TRONG tx của hộp): lần xử lý về đã xử lý. Chặn khi đã có lần sau, hoặc vi phạm của lần này đã vào lần xử lý khác (bậc / vi phạm sẽ đếm hai lần).
  */
 export function huyThuHoiYThuc(p: Principal, measureId: number, hoanTac = false): void {
-  const m = loadXuLy(measureId);
+  const m = loadXuLy(measureId, true);   // Hoàn tác / Khôi phục của người gửi đã qua `loadXuLy` chặn ở hàm gọi
   if (m.status !== 'thu_hoi') throw badRequest('Lần xử lý này không còn ở trạng thái Đã thu hồi.');
   hoiLanSau(m, false);
   const vIds = viPhamCua(measureId);
@@ -2046,7 +2052,7 @@ export function quetYThucHetHan(conn: any, homNay: string): number {
         chotDeXuatYThuc(y.doi_tuong_id, homNay, null, true);
       }
       else {
-        const m = loadXuLy(y.doi_tuong_id);
+        const m = loadXuLy(y.doi_tuong_id, true);
         if (!THU_HOI_DUOC.has(m.status)) return;
         /* Như `khiDuyet` của thẻ: thẻ giữ số lúc chốt (bậc về / số vi phạm). */
         const sl = y.hoc_vien_id ? soLieuThuHoi([{ measureId: y.doi_tuong_id, studentId: y.hoc_vien_id }]).get(y.doi_tuong_id) : undefined;

@@ -151,11 +151,12 @@ export function coordinationOwner(actionId: number) {
 
 /** Kho tệp: quyền của biện pháp làm chủ. Xem = quyền xem học viên; thêm/gỡ = quyền xử lý Ý thức (B10: vẫn bổ sung được khi đã thực hiện). */
 export function measureOwner(measureId: number) {
-  const m = db().prepare('SELECT id, student_id, status, created_by, phu_trach_id, confirmed_by FROM discipline_measures WHERE id = ?').get(measureId) as any;
+  const m = db().prepare(`SELECT m.id, m.student_id, m.status, m.created_by, m.phu_trach_id, m.confirmed_by, m.cycle_id, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   return {
     requireView: (p: Principal) => { if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id); },
     requireEdit: (p: Principal) => {
+      chanLanLoTrinhCu(m);
       if (lamXuLyDuocGiao(p, m)) return;   // BAOPH-0 (rà #2233 P1-6): người được giao đính kèm bằng chứng của lần xử lý mình lập / được giao
       requireViewStudent(p, m.student_id);
       requireManageDiscipline(p, m.student_id, 'Bạn không có quyền đính kèm hoặc gỡ bằng chứng của lần xử lý này.');
@@ -196,6 +197,23 @@ export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: numb
 /** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi; N300: cờ `coTheKhoiPhuc` từng dòng Lịch sử). */
 export function quyenSuaXuLyGoc(p: Principal, m: Parameters<typeof lamXuLyDuocGiao>[1]): boolean {
   return duyetYThuc(p, { studentId: m.student_id }) || canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m);   // rà vòng 2 P2 (2): người được giao đợt này
+}
+
+/**
+ * N304 (PTA 21/12): lần xử lý của lộ trình cũ (không thuộc chuỗi đang học của HV) — chỉ xem với mọi vai. Một điều kiện cho panel (`xemXuLy` → `chiXem`) và mọi cửa
+ * ghi: `loadXuLy` (mọi lệnh ghi của xuLy.ts), `measureOwner` (tệp / liên kết), `suaMoTaLan`, `traLai`. Trạng thái em nhớ theo request.
+ */
+export const LO_TRINH_CU = 'Lần này thuộc lộ trình cũ, chỉ xem';
+/** Cột `lt_khac` của câu nạp lần (bí danh `m`): HV có lộ trình khác có thể là lộ trình đang học (seq sau hoặc đang chạy) — 0 thì lần không thể ở lộ trình cũ, khỏi tính chuỗi. */
+export const LT_KHAC_SQL = `EXISTS (SELECT 1 FROM learning_cycles c JOIN learning_cycles o ON o.student_id = c.student_id AND o.id <> c.id
+  WHERE c.id = m.cycle_id AND (o.seq > c.seq OR o.status = 'active')) AS lt_khac`;
+export function laLanLoTrinhCu(m: { student_id: number; cycle_id?: number | null; lt_khac?: number }): boolean {
+  if (m.cycle_id == null || m.lt_khac === 0) return false;
+  const chuoi = trangThaiYThuc([m.student_id], demoToday()).get(m.student_id)?.chuoi ?? [];
+  return chuoi.length > 0 && !chuoi.includes(m.cycle_id);
+}
+export function chanLanLoTrinhCu(m: { student_id: number; cycle_id?: number | null; lt_khac?: number }): void {
+  if (laLanLoTrinhCu(m)) throw forbidden(LO_TRINH_CU);
 }
 
 /** N300: các lần ĐÃ THU HỒI (`ds`) mà người xem khôi phục được — như `quyenSuaXuLyGoc` từng lần, nhưng số câu không tăng theo số lần (danh sách Lịch sử). */

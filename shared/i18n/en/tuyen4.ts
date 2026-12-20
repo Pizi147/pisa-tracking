@@ -2,4 +2,5 @@
 export const EN_TUYEN_4 = {
   'Xem tuyến': 'View flow',
   'Chờ xử lý': 'Awaiting handling',
+  'Lần này thuộc lộ trình cũ, chỉ xem': 'This belongs to a previous learning path — view only',
 };

@@ -61,6 +61,7 @@ PRE-1 … PRE-8 hỏng trên máy chủ cũ, đạt sau khi sửa; PRE-10, PRE-1
 | Hồ sơ lớp có tăng câu SQL theo số lần thu hồi không | Không, ở cả năm vai | PRE-11 |
 | Web còn hai panel không | Không; khối thêm ẩn khi khoá đổi bậc | PRE-9 |
 | Lần xử lý của lộ trình cũ (xong / chờ Head / đã duyệt / đã thu hồi), mở từ Lịch sử lộ trình cũ | Chỉ đọc với GVCN, Head, QT, TVV: không Sửa, Thu hồi, Khôi phục, Trả lại, tệp; không khối việc / việc con của đợt đang học. Lộ trình đang học như thường | `nhacNho` "N304 · panel lần xử lý của lộ trình cũ" |
+| Gọi thẳng API ghi lên lần của lộ trình cũ (PTA duyệt 21/12) | 403 "Lần này thuộc lộ trình cũ, chỉ xem" cho sửa, sửa cả lần, thêm vi phạm, mô tả, Hoàn tác sửa, tệp, liên kết, trả lại, xin thu hồi, thu hồi, Hoàn tác thu hồi, Khôi phục, Hoàn tác khôi phục, Hoàn tác lần, xoá, sửa / rút đề xuất. Một điều kiện (`laLanLoTrinhCu`, `access.ts`) cho panel và mọi cửa ghi (`loadXuLy`, `measureOwner`, `suaMoTaLan`, `traLai`). Head duyệt / từ chối / huỷ quyết định và máy tự chốt không chặn. Lộ trình đang học như thường | `nhacNho` "N304 · mọi lệnh ghi gọi thẳng…" |
 
 ## 5. Tốc độ (số câu SQL, bản chép dữ liệu, 21/12)
 
@@ -91,6 +92,10 @@ Hồ sơ lớp, thứ tự QT / Head / GVCN / GV bộ môn / TVV:
 
 Sửa thêm sau gộp: "Chờ quyết" → "Chờ xử lý" ở `XacNhanXuLyPanel`; panel lần xử lý của lộ trình cũ chỉ đọc (`xemXuLy` trả `chiXem`); dòng chờ Head ở Lịch sử lộ trình cũ có badge bậc dự kiến thay tên bậc; khoá EN cho câu lỗi mới của 89.
 Migrate N301 chạy hai lần trên bản chép mig.sqlite: lần một thêm cột, lần hai "Không có gì để nâng cấp", cấu trúc và số dòng không đổi.
+
+Chặn ghi lần của lộ trình cũ ở máy chủ: +0 câu (điều kiện "HV có lộ trình khác" nằm trong chính câu nạp lần; chỉ khi có mới tính chuỗi).
+Sau gộp, `prN159` N159-3 / N159-7 đỏ, đã đỏ sẵn trên nhánh 87 + 90 (9d551a964), bản E trước gộp đạt: N159-3 theo đổi có chủ ý của 87 ("Chưa sửa gì, vẫn gửi?" 409 thay 400) → sửa phép kiểm; N159-7 thêm câu cố định của 90 (đồng bộ nhắc nhở → việc TVV, gỡ tin vi phạm cho TVV) → nâng `TRAN_SUA_LAN` hoanTac 55 → 61, ghiBaoPh 30 → 32, duyetDoiBac 82 → 86, lý do tại dòng.
+Cùng đợt rà: `prTuyenQuaHan` TQH-7 (trần Thu hồi) đỏ sẵn ở cả E (+1 câu `themDuoc`, N300) lẫn 90 (+3 / +4 câu đồng bộ nhắc nhở → TVV) → `TRAN_THU_HOI` 53 / 46 → 58 / 52 (đo 56 / 50); `prRa20b` RA20b-5 tìm khối tên cũ "Chờ quyết" (90 đổi thành "Chờ xử lý") → sửa phép kiểm. 83 tệp kiểm có gọi lần xử lý đều đạt (trừ N279 ⑤ lỗi giờ 0h–7h, biết trước); `tocDo.run` 97 / 97.
 
 Để dành cho lượt bấm thử cuối đợt: câu [B] của K19; ca "Để mở" của 87; phần 89 (bấm dòng, vai CX / BPXL, `kiem-t8-cong-viec`, `kiem-o-soan`); mở lần xử lý ở Lịch sử lộ trình cũ bằng từng vai.
 `prN279` ca "N279 ⑤" đỏ khi chạy 0h–7h: lỗi giờ có từ trước, không sửa.
