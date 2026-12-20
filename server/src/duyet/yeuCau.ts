@@ -15,12 +15,13 @@ import { navOf } from '../platform/nav.ts';
 import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
-import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
   PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
+import { dongHuy } from './hoanTacHuy.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
@@ -671,6 +672,7 @@ export function rutYeuCau(p: Principal, id: number) {
 }
 
 const GD_RUT = { loai: 'rut', bang: 'yeu_cau_duyet' } as const;
+const GD_HUY = { loai: 'huy_quyet_dinh', bang: 'yeu_cau_duyet' } as const;
 /**
  * Hoàn tác Rút (rà Hoàn tác 25/11): CHỈ người đã rút, trong `HOAN_TAC_PHUT` phút, khi thẻ (và dòng đã xoá) còn y như lúc rút và chưa có thẻ mới đang chờ
  * cho cùng việc → thẻ về `cho` đúng như trước (hạn, người duyệt, lý do); quyền kiểm lại như lúc rút (`hoanTacRut.kiem`). Nhật ký `request.withdraw_undo`.
@@ -868,6 +870,13 @@ export function huyQuyetDinh(p: Principal, id: number) {
   kiemDuyetThe(p, truoc);
   return tx(() => {
     const conn = db();
+    /* N279 ⑦: chụp trước | sau để Hoàn tác ngay sau Huỷ trả đúng trạng thái đã quyết (không chạy lại Duyệt). */
+    const { kq, g } = chupKhac(conn, dongHuy(truoc), () => { const x = huyTrongTx(p, id, conn); chayHenNgay(); return x; });
+    luuGhiDao(conn, { ...GD_HUY, id, nguoi: p.userId, ghi: g });
+    return { ...kq, coTheHoanTac: true };
+  });
+}
+function huyTrongTx(p: Principal, id: number, conn: any) {
     const yc = conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;
     const loi = lyDoKhongHuy(yc);
     if (loi) throw yc.trang_thai === 'cho' ? conflict(loi) : badRequest(loi);   // Q-RL2c: huỷ lần hai (thẻ đã về chờ) → 409
@@ -913,6 +922,25 @@ export function huyQuyetDinh(p: Principal, id: number) {
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },
       after: { trangThai: def.huyThanhDong ? 'tu_dong' : 'cho' } });
     return { ok: true, id, trangThai: (def.huyThanhDong ? 'tu_dong' : 'cho') as 'cho' | 'tu_dong' };
-  });
 }
 
+/**
+ * N279 ⑦ (chủ SP 19/12): HOÀN TÁC HUỶ QUYẾT ĐỊNH — chỉ người vừa huỷ, trong `HOAN_TAC_PHUT` phút, khi mọi dòng còn y như lúc huỷ → thẻ, dòng nguồn, việc sinh theo và
+ * chuông về đúng như trước khi huỷ; vẫn Huỷ lại được. Ai đổi tiếp (duyệt lại, sửa…) → 409.
+ */
+export function boHuyQuyetDinh(p: Principal, id: number) {
+  return tx(() => {
+    const conn = db(), yc = docThe(id), g = timGhiDao(conn, GD_HUY.loai, GD_HUY.bang, id);
+    kiemDuyetThe(p, yc);
+    if (g && g.nguoi !== p.userId) throw forbidden('Chỉ người vừa huỷ mới hoàn tác được.');
+    if (!g) throw conflict('Yêu cầu này không có lần huỷ quyết định nào để hoàn tác.');
+    if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict('Đã quá lâu sau khi huỷ — duyệt lại nếu vẫn cần.');
+    conn.pragma('defer_foreign_keys = ON');   // chèn lại dòng con trước dòng cha
+    daoLai(conn, g, p.userId);
+    const sau = docThe(id);
+    writeAudit({ actorUserId: p.userId, action: 'request.undo_undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(sau.loai).nhan,
+      before: { trangThai: yc.trang_thai }, after: { trangThai: sau.trang_thai } });
+    xoaNho();
+    return { ok: true, id, trangThai: sau.trang_thai };
+  });
+}

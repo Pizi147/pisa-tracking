@@ -101,4 +101,51 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     assert(gv.length === 1 && nhan.every((n: string) => gv[0].title.includes(n)), chu(gv));
     assert(tinMoi(P.admin.userId, moc).length === 1, 'người theo dõi tay: một tin');
   }));
+
+  // ------------------------------------------------------------------ ⑦ Hoàn tác Huỷ quyết định
+  const ma = (fn: () => unknown): number => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
+  /** Ảnh MỌI bảng (kể cả chuông — trừ dấu đã đọc không đổi ở đây); bỏ nhật ký và bản ghi đảo (chỉ ghi thêm). */
+  const BO = new Set(['audit_logs', 'ghi_dao', 'sqlite_sequence', 'demo_config']);
+  const anh = () => Object.fromEntries(all(`SELECT name FROM sqlite_master WHERE type = 'table'`).filter((x) => !BO.has(x.name))
+    .map((x) => [x.name, JSON.stringify(all(`SELECT * FROM ${x.name}`).map((r) => JSON.stringify(r)).sort())]));
+  const lech = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).filter((k) => a[k] !== b[k]);
+  /** Quyết → huỷ → Hoàn tác huỷ: mọi bảng y như lúc vừa quyết; sai người 403, bấm hai lần 409; sau đó vẫn Huỷ lại và Hoàn tác lại được. */
+  const boHuyY = (id: number, quyet: () => unknown, ten: string, nguoi = QL) => {
+    yc.quetYeuCau();
+    quyet(); xoaNho();
+    for (const lan of [1, 2]) {
+      const truoc = anh();
+      const kq = yc.huyQuyetDinh(nguoi, id); xoaNho();
+      assert(kq.coTheHoanTac === true, `${ten}: huỷ trả cờ Hoàn tác`);
+      assert(lech(truoc, anh()).includes('yeu_cau_duyet'), `${ten}: huỷ có đổi thẻ`);
+      assert(ma(() => yc.boHuyQuyetDinh(P.admin, id)) === 403, `${ten}: người khác 403`);
+      yc.boHuyQuyetDinh(nguoi, id); xoaNho();
+      const l = lech(truoc, anh());
+      assert(!l.length, `${ten} lần ${lan}: lệch ${l.join(', ')}`);
+      assert(ma(() => yc.boHuyQuyetDinh(nguoi, id)) === 409, `${ten}: hoàn tác hai lần 409`);
+    }
+  };
+  check('N279 ⑦ · Vi phạm WL 3 duyệt → Huỷ → Hoàn tác: lần xử lý, việc Trao đổi với PH, chuông về y như đã duyệt; Huỷ lại được', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.duyetYeuCau(QL, x.the), 'WL 3'); }));
+  check('N279 ⑦ · Vi phạm có Meeting duyệt → Huỷ → Hoàn tác: hai phần họp + người theo dõi trở lại', thu(() => { const x = deXuat('meeting_cx'); boHuyY(x.the, () => yc.duyetYeuCau(QL, x.the), 'Meeting CX'); }));
+  check('N279 ⑦ · Vi phạm Từ chối → Huỷ → Hoàn tác: lý do từ chối còn nguyên', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL 3'), 'từ chối'); }));
+  check('N279 ⑦ · GVCN đã đọc tin: Hoàn tác thu tin "Head huỷ quyết định", tin cũ về như trước', thu(() => {
+    const x = deXuat();
+    boHuyY(x.the, () => { yc.duyetYeuCau(QL, x.the); conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ?').run(TODAY, `yt-da-duyet:${x.mid}`); }, 'đã đọc');
+  }));
+  check('N279 ⑦ · Huỷ xong có người đổi tiếp (duyệt lại) → Hoàn tác 409, không đổi gì; quá 15 phút → 409', thu(() => {
+    const x = deXuat();
+    yc.duyetYeuCau(QL, x.the); yc.huyQuyetDinh(QL, x.the); yc.duyetYeuCau(QL, x.the); xoaNho();
+    const truoc = anh();
+    assert(ma(() => yc.boHuyQuyetDinh(QL, x.the)) === 409, 'đã duyệt lại → 409');
+    assert(!lech(truoc, anh()).length, '409 không đổi gì');
+    yc.huyQuyetDinh(QL, x.the);
+    conn.prepare(`UPDATE ghi_dao SET luc = ? WHERE loai = 'huy_quyet_dinh'`).run(new Date(Date.now() - 16 * 60_000).toISOString());
+    assert(ma(() => yc.boHuyQuyetDinh(QL, x.the)) === 409, 'quá 15 phút → 409');
+  }));
+  const dxs: any = await import('../duyet/deXuatSua.ts');
+  check('N279 ⑦ · Đề xuất sửa Target duyệt → Huỷ → Hoàn tác: Target + bài + Hành trình y như đã duyệt', thu(() => {
+    const { sid } = emMoi();
+    const { id } = dxs.guiDeXuatSua(gvcn, sid, { truong: 'target', moi: 7.5, lyDo: 'PH muốn mục tiêu cao hơn' });
+    boHuyY(id, () => yc.duyetYeuCau(QL, id), 'Target');
+  }));
 }
