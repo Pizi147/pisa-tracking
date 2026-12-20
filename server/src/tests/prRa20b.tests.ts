@@ -99,7 +99,7 @@ export async function runPrRa20bTests(t: any) {
     assert(xn.includes('/y-thuc/ghi-nhan/hoan-tac') && xn.includes('/khoi-phuc') && xn.includes('oHt={oHt}') && /d\.canManage && <button ref=\{nutXl\}[^>]*onClick=\{xuLyLai\}/.test(xn),
       'đổi quyết định (GVCN / Head / QT — canManage): ✓ Hoàn thành bấm bỏ (Hoàn tác / Khôi phục) · Xử lý vi phạm (đưa lại vào lần); người theo dõi chỉ thấy ô tĩnh');
     const dx = fs.readFileSync('web/src/modules/yThuc/XuLyDaXong.tsx', 'utf8');
-    assert(dx.includes("m?.coTheThuHoi && <button") && dx.includes('<XemXuLyPanel measureId={lan}'), 'khung lần xử lý đã xong: "Thu hồi…" theo quyền (mở panel lần — cùng hộp Thu hồi)');
+    assert(dx.includes("m?.coTheThuHoi && <button") && dx.includes('/thu-hoi`'), 'panel lần xử lý: "Thu hồi…" theo quyền, hỏi và thu hồi ngay tại panel (PR-E N298)');
   });
 
   check('RA20b-6 · N242: việc con của tuyến vi phạm đã khép có "Quay lại việc chính" (mở Xử lý đã xong); việc đã xong không ô "Chưa có hạn"; lô không báo việc chính', () => {

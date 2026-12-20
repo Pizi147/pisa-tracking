@@ -295,12 +295,13 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   /* GD-4d (PTA Plan rà #1641): một chân panel việc chỉ MỘT nút "Đóng" — chân thường đã có "Đóng" mặc định (`huy`) thì `NutDongPanel` / `NutVaTiep`
      không vẽ thêm; panel đặt "Đóng" sát nút (⑤ D1a) dùng `huy: null`. */
-  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý: Đóng trái, Thôi phải', () => {
+  check('GD-4d · chân panel việc một nút "Đóng": KhungPanel chặn NutDongPanel khi chân đã có huy; Xác nhận xử lý: Đóng trái, không "Thôi"', () => {
     const khung = doc('web/src/ui/KhungPanel.tsx');
     assert(/DongKhungPanel\.Provider value=\{trongCot \|\| \(chan && !chan\.v3 && huy\) \? null : dong\}/.test(khung), 'KhungPanel phải tắt DongKhungPanel khi chân đã có nút Đóng mặc định');
     assert(/useContext\(DongKhungPanel\)/.test(doc('web/src/ui/KhuonViec.tsx')), 'NutDongPanel phải đọc DongKhungPanel');
-    /* PR-C (N293): "Đóng" luôn ở trái như mọi panel việc; "Thôi" (ra khỏi chế độ Xử lý) sang nhóm nút phải. */
-    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Đóng'\), onClick: onDong[\s\S]{0,400}onClick=\{thoiXl\}>\{t\('Thôi'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'Xác nhận xử lý: chân chế độ Xử lý có Đóng trái + Thôi phải');
+    /* PR-C (N293): "Đóng" luôn ở trái như mọi panel việc; N305 ④: không còn nút "Thôi". */
+    const xn = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
+    assert(/chan=\{xl \? \{\s*huy: \{ nhan: t\('Đóng'\), onClick: onDong/.test(xn) && !xn.includes("t('Thôi')"), 'Xác nhận xử lý: chân chế độ Xử lý có Đóng trái, không Thôi');
   });
 
   check('NEN (9) · E1: không còn Drawer; E3: Esc/mũi tên ở đầu trang, "Không tìm thấy học viên", "Bỏ qua tới nội dung"', () => {

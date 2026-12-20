@@ -107,7 +107,7 @@ export async function runPrN273bTests(t: any) {
     assert(tin(GV, `yt-khoi-phuc:${id}`) === 0, 'thu hồi lại: tin "đã khôi phục" cũ gỡ');
     xoaNho(); xu.khoiPhucThuHoi(P.coreTeacher, id);
     assert(tin(GV, `yt-khoi-phuc:${id}`) === 0 && one('SELECT status FROM discipline_measures WHERE id = ?', id).status === 'done', 'GVCN tự khôi phục: không tin cho mình');
-    assert(/khoi-phuc\/hoan-tac/.test(doc('server/src/routes/index.ts')) && /khoi-phuc\/hoan-tac/.test(doc('web/src/modules/yThuc/XemXuLyPanel.tsx')), 'route + web gọi Hoàn tác');
+    assert(/khoi-phuc\/hoan-tac/.test(doc('server/src/routes/index.ts')) && /khoi-phuc\/hoan-tac/.test(doc('web/src/modules/yThuc/khoiPhucLan.ts')), 'route + web gọi Hoàn tác');
   }));
 
   check('N273 24 · lớp đã kết thúc: báo cáo PH tháng bỏ đợt mở sau ngày kết thúc, giữ đợt mở trước', thu(null, () => {

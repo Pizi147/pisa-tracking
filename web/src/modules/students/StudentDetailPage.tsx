@@ -171,7 +171,7 @@ export default function StudentDetailPage() {
   /* N63 ⑤: BPXL không xem Ý thức (máy chủ 403) — không gọi; tab chỉ còn Phối hợp (việc Xếp lịch họp của BPXL mở ở đó). Cờ máy chủ `xemYThuc` (theo em) khi hồ sơ đã về;
      trước đó theo vai để vẫn gọi SONG SONG với hồ sơ (không thêm một lượt mạng cho mọi người). */
   const xemYtVai = xemYThucTheoVai(useSession().session?.roles);
-  const yThuc = useApi<{ canRecord?: boolean; coTheBao?: boolean; coTheHoi?: boolean; gvcn?: string | null; bac?: number; bacNhan?: string | null; deXuat?: { status: string } | null }>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
+  const yThuc = useApi<{ canRecord?: boolean; coTheBao?: boolean; coTheHoi?: boolean; gvcn?: string | null; bac?: number; bacNhan?: string | null; deXuat?: { status: string; nhan: string } | null }>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
   /* GD-7 (③ R3.2): việc đang mở ở panel việc tại chỗ + danh sách lúc mở (để "Việc tiếp ›" đi đúng thứ tự khi việc vừa xong rời danh sách). */
   const [viecMo, setViecMo] = useState<{ it: WorkItem; ds: Viec[] } | null>(null);
   /* KC-3 (critique P2-1, N95): mở bước từ trong panel → "‹" về việc trước (như Công việc). */
@@ -287,8 +287,8 @@ export default function StudentDetailPage() {
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
     .find((x) => dsViec.some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
   /* A3-12 (③ K9d): ô "Ý thức" đầu hồ sơ khi em có bậc hoặc đề xuất chờ QL duyệt — đọc `/y-thuc` đã nạp, không thêm câu. */
-  const yt = yThuc.data, choQl = yt?.deXuat?.status === 'cho_duyet', bacYt = yt?.bacNhan ? bacNgan(dich(yt.bacNhan)) : null;
-  const oYThuc = yt && ((yt.bac ?? 0) > 0 || choQl) ? { bac: bacYt, wl: !!bacYt?.startsWith('WL'), choQl } : null;
+  const yt = yThuc.data, duKien = yt?.deXuat?.status === 'cho_duyet' ? yt.deXuat.nhan : null, bacYt = yt?.bacNhan ? bacNgan(dich(yt.bacNhan)) : null;
+  const oYThuc = yt && ((yt.bac ?? 0) > 0 || duKien) ? { bac: bacYt, wl: !!bacYt?.startsWith('WL'), duKien } : null;
   const xemYt = data.xemYThuc ?? xemYtVai;   // máy chủ quyết theo em (BPXL kiêm GV lớp khác)
   const nhanTab = (k: keyof typeof HO_SO_TAB_LABEL) => (k === 'y-thuc' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
   const daLamViec = () => { invalidate('/my-work'); invalidate(`/students/${data.id}/y-thuc`); reload(); yThuc.reload(); };

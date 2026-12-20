@@ -1,6 +1,6 @@
 # PR-E · Một panel cho lần xử lý vi phạm (N280 ④.4, N289, N295 ④, N298 ⑤, N300, N303, N305 ④): kế hoạch
 
-Viết 20/12/26 từ `origin/main` `8e4026cb7`. **Chưa sửa code, chờ PTA duyệt.** Khung `thiet-ke/v44/` E1 E2 E3 E5; không làm E4 / C10. Không migrate, không thêm đường API.
+Viết 20/12/26 từ `origin/main` `8e4026cb7`. **PTA duyệt 20/12, theo đề xuất + điều kèm ở mục 8.** Khung `thiet-ke/v44/` E1 E2 E3 E5; không làm E4 / C10. Không migrate, không thêm đường API.
 Thuộc đợt 2 (N299). Luật: N63 ⑤ · N105 · N125 · N159 · N184 · N238 · N251 · N269 · N283 · N293 · K4 K5 K6 K8.
 
 ## 1. Khung → thành phần → tệp (`web/src/modules/yThuc/`)
@@ -51,7 +51,8 @@ Lúc code mở mỗi màn vừa sửa một lần trên bản chép. Mức ① �
 ## 7. Trùng tệp
 - `StudentYThucSection`, `ClassYThucCard`, `board.ts`, `shared/domain/yThuc.ts` chung với PR-90: E chỉ thêm trường và nút, không dời hàm. `xuLy.ts`: `xemXuLy`, `kiemViPhamThem`, `suaViPhamXuLy`; PR-87 gửi tin ở chính `suaViPhamXuLy`, cần giữ lời gọi của nhau khi gộp.
 
-## 8. Câu hỏi cho PTA (làm theo đề xuất nếu PTA đồng ý)
+## 8. Câu hỏi cho PTA: duyệt cả bốn theo đề xuất (20/12)
+Điều PTA kèm: ① chỉ nhánh việc họp của vi phạm; "Xếp lịch họp" không gửi tên bậc ở trường nào, "ghi kết quả họp" giữ; chip SOS giữ nguyên. ② TVV nhận việc bổ sung như N159. ③ mọi lối thêm / bớt qua một chỗ trong `suaViPhamXuLy`, luôn còn ≥ 1 vi phạm thật. ④ như đề xuất. Lần có đề xuất đổi bậc đang chờ Head: khối không dùng được thì ẩn, không để bấm rồi mới báo lỗi.
 1. **`giaoViec.ts` là tệp của 87–90.** Nay dòng việc họp gửi tên bậc cho cả BPXL (`contextLabel`, nhánh meeting cuối `giaoViec.ts`), trái N63 ⑤; phép kiểm N282-6 mới soát panel, chưa soát dòng Công việc. Đề xuất: E sửa đúng mấy dòng đó, 87–90 không đụng.
 2. **"Chưa hoàn tất" khi TVV đã báo PH xong nhưng chưa họp?** Đề xuất: vẫn cho thêm; TVV nhận việc bổ sung như N159.
 3. **Thêm `them` / `bo` vào đường `…/vi-pham`** (mục 2)? Đề xuất: có, vì không sửa thì mất mục khi hai người cùng thêm.

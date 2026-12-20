@@ -13,7 +13,7 @@ export type ViPhamV4 = {
   /** N82: mọi nhóm / kỹ năng; nhãn ở trên đã ghép. */ categories: string[]; skills: string[];
   occurredOn: string; reportedOn: string; reportedBy: number; reportedByName: string | null;
   /** PR-LUI-a1: `ten` = Vi phạm (dòng chính), `moTa` = Mô tả (có thể rỗng). */
-  ten: string; moTa: string; description: string;
+  ten: string; moTa: string; description: string; /** Nhắc nhở (không tính bậc). */ chiNhac?: boolean;
   trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; quaHanNgay: number | null; lyDoQuaHan: 'xu-ly' | 'xem' | null;
   ghiNhanLuc: string | null; ghiNhanBoiName: string | null;
   /** LG-12 / GD-19: người ghi yêu cầu GVCN xử lý · GVCN "Không xử lý" (null = chưa / đã Hoàn tác). Máy chủ cũ không trả → undefined. */
@@ -75,6 +75,8 @@ export type DongThoiGianYt =
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
       tenViPham: string[]; baoPh: BaoPhLan | null; trongChuoi?: boolean;
+      /** PR-E (N298): lần đã thu hồi người xem khôi phục được · kết quả họp của lần. */
+      coTheKhoiPhuc?: true; ketQuaHop?: { ngay: string | null; noiDung: string; nguoi: string | null };
       /** G3-14: lần đã thu hồi — việc "Báo lại PH" của TVV (`baoPh` giữ việc gốc). */
       baoLai?: BaoPhLan | null;
       /** Y-THUC-V2: vi phạm của lần (một lần = một khối dòng). */
@@ -207,13 +209,15 @@ export type XuLyView = {
   /** TUYEN-0: tuyến của lần xử lý này. */
   tuyen?: Tuyen | null;
   status: string; statusLabel: string; bac: number; note: string | null;
-  performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string;
+  performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string; /** Người lưu / gửi lần này. */ taoBoi: string | null;
   nguoiId: number | null; nguoiNgoai: string | null;
   viPham: ViPhamV4[]; soTep: number; canManage: boolean; the: TheYeuCauDto | null;
   /** TEP-XU-LY (N116 ③): id tệp vi phạm trong đợt đã bỏ khỏi khối Tệp (`KhoiTepXuLy`). */
   tepBo: number[];
   /** PR-LUI-a1: Sửa vi phạm · LUAT-5: Thu hồi… (quyền do máy chủ tính). `lanSau` = tên lần sau (còn thì chưa thu hồi được); `bacVe` = bậc sau khi thu hồi. */
-  coTheSua: boolean; coTheKhoiPhuc?: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null; chuaXuLy: ViPhamV4[];
+  coTheSua: boolean; coTheKhoiPhuc?: boolean; coTheThuHoi: boolean; lanSau: string | null; bacVe: number | null;
+  /** N303: vi phạm chưa vào lần nào + nhắc nhở, cùng lộ trình; `dangCho` = đang ở "Vi phạm đang chờ". */ chuaXuLy: (ViPhamV4 & { dangCho?: true })[];
+  /** N159 x4: đề xuất đổi bậc của lần này đang chờ Head — vi phạm, mô tả khoá tới khi Head quyết. */ thayThe: { id: number; nhan: string } | null;
   /** LUAT-5: thẻ thu hồi mới nhất — chờ QL / QL từ chối (lý do) / đã thu hồi (ai · lúc · lý do). */
   thuHoi: TheYeuCauDto | null;
   /** LUAT-5: máy chủ tính — người xem thu hồi thẳng (QL trong phạm vi em) hay gửi QL. */

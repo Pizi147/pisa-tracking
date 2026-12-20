@@ -136,7 +136,7 @@ function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
 
 /** Một dòng Nhật ký của việc (lịch sử giao · lần báo PH…). */
 export type DongNk = { luc: string; nguoi: string | null; tieu: ReactNode; phu?: (string | null | undefined)[] };
-export function NhatKyViec({ g, them }: { g: KhoiGv; them?: DongNk[] }) {
+export function NhatKyViec({ g, them }: { /** null = chỉ có dòng riêng của panel. */ g: KhoiGv | null; them?: DongNk[] }) {
   const hn = useHn();
   const ds: DongNk[] = [...(them ?? []), ...dongLichSuGiao(g, hn)].sort((a, b) => b.luc.localeCompare(a.luc));
   return (

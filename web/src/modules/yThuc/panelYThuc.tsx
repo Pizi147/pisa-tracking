@@ -3,7 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import type { ViolationDetail } from './ChiTietViPham.tsx';
-const XemXuLyPanel = lazyHop(() => import('./XemXuLyPanel.tsx').then((x) => x.XemXuLyPanel), (p) => p.measureId == null);
+const XuLyDaXong = lazyHop(() => import('./XuLyDaXong.tsx').then((x) => x.XuLyDaXong));
 const KhaiBacPanel = lazyHop(() => import('./KhaiBacPanel.tsx').then((x) => x.KhaiBacPanel));
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const XacNhanXuLyPanel = lazyHop(() => import('./XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
@@ -23,7 +23,7 @@ export type PanelYThuc =
 
 /**
  * MỘT PANEL MỘT LÚC (PR-YT4) — `RecordViolationPanel` (+ Vi phạm / Nhắc nhở / Sửa) · `XacNhanXuLyPanel` (Xác nhận xử lý + Đề xuất QL duyệt) ·
- * `KhaiBacPanel` · `XemXuLyPanel` (chỉ đọc). Xoá vi phạm: xoá thẳng + Hoàn tác (`xoaViPham`, B1-10).
+ * `KhaiBacPanel` · `XuLyDaXong` (một lần xử lý, N298). Xoá vi phạm: xoá thẳng + Hoàn tác (`xoaViPham`, B1-10).
  */
 export function usePanelYThuc({ onDone, roster, maLop, classId }: {
   onDone: (x?: { ids: number[]; chiNhac: boolean }) => void;
@@ -64,7 +64,7 @@ export function usePanelYThuc({ onDone, roster, maLop, classId }: {
           onKhai={(sid) => mo({ loai: 'khai', studentId: sid })} />
       )}
       {panel?.loai === 'khai' && <KhaiBacPanel studentId={panel.studentId} sua={panel.sua} onClose={dong} onDone={onDone} />}
-      <XemXuLyPanel measureId={panel?.loai === 'xem' ? panel.id : null} onClose={dong} onDone={onDone} />
+      {panel?.loai === 'xem' && <XuLyDaXong key={panel.id} lan={panel.id} lop={maLop ?? null} onClose={dong} onDone={onDone} />}
     </>
   );
 

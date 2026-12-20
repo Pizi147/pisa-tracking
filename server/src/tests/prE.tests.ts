@@ -3,6 +3,7 @@
  * ở dòng Lịch sử · kết quả họp · việc Xếp lịch họp không mang tên bậc. Kế hoạch `docs/superpowers/specs/2026-12-19-tuyen-vi-pham/ke-hoach-pr-e.md`.
  * Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrETests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
@@ -72,6 +73,10 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
     const ds = () => doc(() => xu.xemXuLy(gvcn, m).chuaXuLy as any[]);
     assert(bo(...ds().map((x) => x.id)) === bo(b, n) && ds().every((x) => x.dangCho), JSON.stringify(ds().map((x) => [x.id, x.dangCho])));
     assert(/đã rút/.test(loi(() => sua(m, { them: [r] }))), 'nhắc nhở đã rút');
+    const khac = em(), k = ghi(khac), cu = ghi(sid);
+    assert(/không thuộc học viên này/.test(loi(() => sua(m, { them: [k] }))), 'vi phạm của HV khác');
+    conn.prepare('UPDATE violations SET cycle_id = (SELECT id FROM learning_cycles WHERE student_id = ?) WHERE id = ?').run(khac, cu);
+    assert(/lộ trình đã kết thúc/.test(loi(() => sua(m, { them: [cu] }))), 'vi phạm của lộ trình khác');
     sua(m, { them: [n] });
     assert(bo(...ds().map((x) => x.id)) === bo(b), 'đã thêm thì rời danh sách');
     assert(!dong(gvcn, sid).find((x) => x.loai === 'vi-pham' && x.id === n).dangCho, 'nhắc nhở rời "Vi phạm đang chờ"');
@@ -180,5 +185,20 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
       const q = await goi({ them: [999999] });
       assert(q.s === 400 && /không thuộc học viên này/.test(JSON.stringify(q.j)), `${q.s} ${JSON.stringify(q.j).slice(0, 200)}`);
     } finally { may.close(); }
+  });
+
+  check('PRE-9 · web: một panel cho một lần xử lý (không còn XemXuLyPanel), khối thêm ẩn khi khoá đổi bậc, Khôi phục ở dòng Lịch sử một đường, "Dự kiến" thay "chờ Head", form xử lý không "Thôi"', () => {
+    const doc = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8').replace(/\r\n/g, '\n');
+    assert(!existsSync('web/src/modules/yThuc/XemXuLyPanel.tsx'), 'XemXuLyPanel đã xoá');
+    for (const f of ['yThuc/panelYThuc.tsx', 'yThuc/XacNhanXuLyPanel.tsx', 'congViec/PanelViec.tsx']) assert(doc(f).includes('<XuLyDaXong '), `${f} mở cùng một panel`);
+    const p = doc('yThuc/XuLyDaXong.tsx');
+    assert(p.includes('const suaVp = !!m?.coTheSua && !m.thayThe;') && p.includes('{m && suaVp && <GopViPham'), 'khoá đổi bậc thì ẩn khối thêm');
+    assert(p.includes("rutDuoc && <button") && p.includes('m?.coTheThuHoi && <button') && p.includes('m?.coTheKhoiPhuc && <button'), 'đủ Rút đề xuất · Thu hồi · Khôi phục');
+    for (const f of ['yThuc/StudentYThucSection.tsx', 'yThuc/ClassYThucCard.tsx']) {
+      const x = doc(f);
+      assert(x.includes('x.coTheKhoiPhuc && <NutKhoiPhucLan') && x.includes('useKhoiPhucLan(') && x.includes('<KetQuaHopDong'), `${f}: Khôi phục + kết quả họp ở dòng`);
+      assert(x.includes('<BadgeDuKien nhan={x.nhan} />'), `${f}: badge Dự kiến`);
+    }
+    assert(!doc('yThuc/XacNhanXuLyPanel.tsx').includes("t('Thôi')"), 'form xử lý chỉ còn Đóng');
   });
 }

@@ -106,7 +106,7 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     assert(/export function ChipMon[\s\S]{0,400}whitespace-nowrap/.test(b) && !/CotMon|mauMon/.test(b), 'ChipMon nowrap, hết cột chừa chip');
     assert(v.indexOf('className="vp-kn"') > 0 && v.indexOf('className="vp-kn"') < v.indexOf("d.chu(0).trim() || t('Vi phạm')"), 'chip trước tên');
     assert(/\.vp-ds > li, \.vp-hang \{[^}]*subgrid/.test(doc('web/src/index.css')), 'dòng là subgrid của khung');
-    for (const f of ['yThuc/XacNhanXuLyPanel', 'yThuc/XuLyDaXong', 'yThuc/GopViPham', 'yThuc/XemXuLyPanel', 'yThuc/TraLai', 'congViec/PanelTraLai']) {
+    for (const f of ['yThuc/XacNhanXuLyPanel', 'yThuc/XuLyDaXong', 'yThuc/GopViPham', 'yThuc/TraLai', 'congViec/PanelTraLai']) {
       const x = doc(`web/src/modules/${f}.tsx`);
       assert(x.includes('<DsViPham') && x.includes('<DongViPham'), `${f} dùng danh sách chung`);
     }

@@ -13,7 +13,7 @@ import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { BacNguoi, BangLs31, DauCot31, DongLuot31, DongYt31, MO_LAN, OBuoc31, ODaXuLy31, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
+import { BacNguoi, KetQuaHopDong, NutKhoiPhucLan, BangLs31, DauCot31, DongLuot31, DongYt31, MO_LAN, OBuoc31, ODaXuLy31, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
@@ -22,6 +22,8 @@ import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type 
 import { dich, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
+import { useKhoiPhucLan } from './khoiPhucLan.ts';
+import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
 /** Lọc lịch sử theo loại — Vi phạm (đã ghi nhận, lần xử lý, thu hồi) · Nhắc nhở. Tình hình có bảng riêng ở tab 2 (PR-D). */
@@ -111,6 +113,8 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   /** PR4 (ĐB-1): việc người khác mà người xem có quyền — panel việc v30 (`viecCuaBuoc`). */
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
   const [lsVua, setLsVua] = useState<number[]>([]);
+  const khoiPhucLan = useKhoiPhucLan(() => reload());
+  const [dangKp, setDangKp] = useState(false);
   /* Hộp mô tả + tệp của MỘT vi phạm (v31 a2b) — neo ở dòng vi phạm vừa bấm. */
   const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null> } | null>(null);
   const dauRef = useRef<HTMLElement>(null);
@@ -154,6 +158,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   const lopVp = new Map(d.viPham.map((v) => [v.id, v.classCode] as const));
   const vpCua = (ids: readonly number[]) => ids.map((id) => vpTheoId.get(id)).filter((v): v is VpO => !!v).sort((a, b) => b.ngay.localeCompare(a.ngay));
   const xemXl = (id: number) => mo({ loai: 'xem', id });
+  const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
   const xls = d.dongThoiGian.filter((x): x is XuLyDong => x.loai === 'xu-ly');
   const xlTheoId = new Map(xls.map((x) => [x.id, x]));
   const moVp = (v: VpO, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
@@ -205,7 +210,7 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
   for (const x of xls.filter((m) => m.dangCho)) {
     const tvv = tvvLine(x.baoPh);
     dong.push({ key: `xl${x.id}`, ngay: ngayNgan(x.ngay), nhom: { nhan: nhanLanCho(x), ds: vpCua(x.viPhamIds) }, tom: tomCua('vi_pham', String(x.id)),
-      xl: [{ chu: <BacNguoi bac={x.status === 'thu_hoi' ? null : tenBac(x.nhan)}>{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi ?? d.gvcn}{th?.id === x.id && <span className="text-dim">{t('xin thu hồi')}</span>}</BacNguoi> }, ...(tvv ? [tvv] : [])] });
+      xl: [{ chu: <BacNguoi bac={x.status === 'thu_hoi' || x.status === 'cho_duyet' ? null : tenBac(x.nhan)}>{x.status === 'cho_duyet' && <BadgeDuKien nhan={x.nhan} />}{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi ?? d.gvcn}{th?.id === x.id && <span className="text-dim">{t('xin thu hồi')}</span>}</BacNguoi> }, ...(tvv ? [tvv] : [])] });
   }
   for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && x.dangCho && x.trangThai === 'da_ghi_nhan') {
     dong.push({ key: `v${x.id}`, ngay: ngayNgan(x.ngay), nhom: { nhan: x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nhat: true, ds: vpCua([x.id]).map((v) => ({ ...v, vua: lsVua.includes(v.id) })) }, xl: [{ chu: <span className="text-faint">{nguoiVp(x)}</span> }], tom: null,
@@ -240,7 +245,8 @@ export function StudentYThucSection({ studentId, thuong: thuongVao }: {
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '' : undefined,
       viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
       bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan),
-      daXuLy: <span className="text-[color:var(--text)]">{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>,
+      daXuLy: <><span className="text-[color:var(--text)]">{x.status === 'thu_hoi' ? t('Đã thu hồi') : x.nguoi}{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>
+        {x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   });
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').map((x): DongLs31 => {

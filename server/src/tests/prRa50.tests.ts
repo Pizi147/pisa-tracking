@@ -169,7 +169,7 @@ export async function runPrRa50Tests(t: any) {
     assert(chuong(P.coreTeacher.userId, id) === 0, 'chuông thu hồi rút');
     assert(one(`SELECT COUNT(*) AS n FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'tu_dong'`, id).n === 1, 'thẻ thu hồi giữ làm lịch sử');
     assert(ma(() => xu.khoiPhucThuHoi(P.coreTeacher, id)) === 409, 'khôi phục lần nữa 409');
-    assert(/khoi-phuc/.test(doc('server/src/routes/index.ts')) && /Khôi phục/.test(doc('web/src/modules/yThuc/XemXuLyPanel.tsx')), 'route + nút');
+    assert(/khoi-phuc/.test(doc('server/src/routes/index.ts')) && /Khôi phục/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'route + nút');
   }));
 
   check('R50-9 · chuyển lớp: Head chỉ nhận "chuyển vào" khi đổi chi nhánh (nhóm bo) — không tin việc Ý thức ở lại (giữ hành vi)', () => {

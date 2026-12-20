@@ -2410,6 +2410,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-nhan-khan { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
   .cv-nhan { min-width: 0; padding: 0 5px; }
   .cv-nhan-bac { border-color: rgb(var(--soon-line-rgb)); background: rgb(var(--soon-bg-rgb)); color: var(--warn); }
+  .cv-nhan-dk { border-style: dashed; border-color: var(--line-strong); color: var(--text-dim); font-weight: 600; }
   .cv-dau-nhap { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px dashed var(--warn); border-radius: 50%; }
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
@@ -3202,7 +3203,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .khuon > .than-rieng { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .khuon > .than-rieng:not(:has(> :not(:empty))) { display: none; }   /* phần làm riêng chưa có gì — không để khoảng trống giữa Mô tả và Kết quả */
   .khuon > :empty { display: none; }
-  .pn-than .kgv + .muc-pn, .pn-than .khuon > [data-o="dau"] + :not(:empty) > .muc-pn:first-child, .pn-than .khuon > [data-o="dau"] + :empty + * > .muc-pn:first-child { border-top: 0; padding-top: 4px; }
+  .pn-than .kgv + .muc-pn, .pn-than .khuon > [data-o="dau"] + :not(:empty) > .muc-pn:first-child, .pn-than .khuon > [data-o="dau"] + :empty + * > .muc-pn:first-child, .pn-than .khuon > [data-o]:first-child > .muc-pn:first-child { border-top: 0; padding-top: 4px; }
   .vb.muc-pn { gap: 10px; }
   .vb-dau > .muc-h { margin: 0; }
   .tn-dau > .muc-h { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }

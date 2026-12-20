@@ -304,7 +304,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Luật Ý thức (thang, bắt buộc, sáu nhãn) | `shared/domain/yThuc.ts` (`THANG`, `batBuocTu`, `trangThaiViPham`) · nhãn lịch sử, cảnh báo trùng `shared/domain/yThucGon.ts` |
 | Một cửa trạng thái mọi em | `server/src/yThuc/trangThai.ts` (`trangThaiYThuc`, `emCuaLop`) |
 | Ghi / sửa / xoá vi phạm, ghi nhiều | `server/src/yThuc/violations.ts` (`recordViolations`) · `web/src/modules/yThuc/{RecordViolationPanel,ChiTietViPham,DeleteViolationConfirm}.tsx` (xoá: `xoaViPham` một hàm) |
-| Xác nhận xử lý · Khai bậc · Đề xuất · Đã thực hiện · Thu hồi | `server/src/yThuc/xuLy.ts` (`thuHoiXuLy`, `suaXuLy`) · `web/src/modules/yThuc/{XacNhanXuLyPanel,KhaiBacPanel,DaThucHienPanel,XemXuLyPanel}.tsx` |
+| Xác nhận xử lý · Khai bậc · Đề xuất · Đã thực hiện · Thu hồi | `server/src/yThuc/xuLy.ts` (`thuHoiXuLy`, `suaXuLy`) · `web/src/modules/yThuc/{XacNhanXuLyPanel,KhaiBacPanel,XuLyDaXong,GopViPham}.tsx` · `khoiPhucLan.ts` |
 | Nhiều em cùng lúc ở mức lớp (lô) | `server/src/yThuc/lo.ts` (`loXuLy`, `loCapBac`) · `web/src/modules/yThuc/{LoYThucPanel,KhaiBacLoPanel}.tsx` |
 | Tab Ý thức lớp · tab Ý thức HV | `server/src/yThuc/board.ts` (`bangYThucLop`) · `web/src/modules/yThuc/{ClassYThucCard,StudentYThucSection}.tsx` |
 | Thang, nhãn vi phạm, panel chung | `web/src/modules/yThuc/{ThangYThuc,NhanViPham,panelYThuc}.tsx` · kiểu `web/src/modules/yThuc/kieu.ts` |

@@ -570,7 +570,7 @@ export function suaMoTaLan(p: Principal, measureId: number, body: { moTa?: unkno
 export type XuLyView = {
   id: number; studentId: number; ten: string; kind: string; nhan: string; customName: string | null;
   status: string; statusLabel: string; bac: number; note: string | null;
-  performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string;
+  performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string; /** N289: người lưu / gửi (dòng Nhật ký). */ taoBoi: string | null;
   /** OV-7a: điền sẵn ô Người thực hiện khi Sửa — tài khoản (`nguoiId`) hoặc tên ngoài (`nguoiNgoai`). */
   nguoiId: number | null; nguoiNgoai: string | null;
   viPham: ViolationView[]; soTep: number; canManage: boolean;
@@ -598,9 +598,9 @@ export type XuLyView = {
 
 export function xemXuLy(p: Principal, id: number): XuLyView {
   const m = db().prepare(
-    `SELECT m.*, s.full_name AS ten, COALESCE(m.performer_name, pu.full_name) AS nguoi,
+    `SELECT m.*, s.full_name AS ten, COALESCE(m.performer_name, pu.full_name) AS nguoi, cu.full_name AS tao_boi,
             (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep
-       FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users pu ON pu.id = m.performed_by WHERE m.id = ?`,
+       FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by WHERE m.id = ?`,
   ).get(id) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   const duocGiao = lamXuLyDuocGiao(p, m);
@@ -619,7 +619,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     status: m.status, statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status, bac: bacCuaLoai(m.kind),
     note: m.note ?? null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
-    quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, capNhatLuc: m.updated_at ?? m.created_at,
+    quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, taoBoi: m.tao_boi ?? null, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
     viPham: violationsByIds(vIds), soTep: m.so_tep, tepBo: docTepBo(m.tep_bo), canManage: (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status), the,   // PR-48 ①: người giữ việc (A3) — cùng cửa đính kèm `measureOwner`
     coTheSua, coTheKhoiPhuc: m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), coTheThuHoi: coTheSua && THU_HOI_DUOC.has(m.status) && thuHoi?.trangThai !== 'cho',   // RKC-3a: lần giữa thu hồi được (máy chủ hỏi nêu lần sau)
@@ -1584,7 +1584,7 @@ function hoiLanSau(m: any, thuHoi: boolean): void {
   if (!sau) return;
   const ten = nhanLoaiXuLy(sau.kind, sau.custom_name);
   if (thuHoi) canXacNhan('Đã có {ten} sau lần này — vẫn thu hồi? {ten} giữ nguyên, bậc tính lại.', { ten }, 'Vẫn thu hồi');
-  else canXacNhan('Đã có {ten} sau lần này — vẫn huỷ quyết định thu hồi? Bậc tính lại.', { ten }, 'Vẫn huỷ');
+  else canXacNhan('Đã có {ten} sau lần này — vẫn khôi phục? Bậc tính lại.', { ten }, 'Vẫn khôi phục');
 }
 
 /** Đường DELETE cũ (PR-LUI-a1). Luật 5: lần xử lý đã lưu không xoá — GVCN 403 (gửi QL thu hồi), QL 400 (Thu hồi kèm lý do). Không xoá vật lý. */
