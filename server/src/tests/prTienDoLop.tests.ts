@@ -115,7 +115,8 @@ export async function runPrTienDoLopTests(t: any) {
     assert(hs.lop.find((l: any) => l.classId === LOP).kyNang.join() === 'writing2', 'hồ sơ HV: GV W2 chỉ ghi W2');
   }));
   check('TDL-6 · N265: ô Cả lớp không đè chữ người khác — mốc cũ → 409 kèm chữ mới + người + giờ, không ghi; "Giữ của tôi" (mốc mới) ghi được; xoá cùng luật; ô vừa bị xoá → người xoá; không gửi mốc (Hoàn tác) ghi như cũ; mốc sai kiểu 400', () => thu(() => {
-    const ghiMoc = (p: any, noiDung: unknown, moc: unknown) => tdl.ghiTienDoLop(p, LOP, { skill: 'listening', tuan, noiDung, moc });
+    // Mốc là giờ ghi (mili-giây): chờ sang mili-giây mới để hai lần ghi liền nhau không trùng mốc (như TDL-7).
+    const ghiMoc = (p: any, noiDung: unknown, moc: unknown) => { const t0 = Date.now(); while (Date.now() < t0 + 2) { /* chờ */ } return tdl.ghiTienDoLop(p, LOP, { skill: 'listening', tuan, noiDung, moc }); };
     const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
     // GVCN và QL cùng mở ô trống (mốc null); QL lưu trước → GVCN nhận 409, chữ QL còn nguyên.
     const a = ghiMoc(P.mbManager, 'Part 1 form.', null);

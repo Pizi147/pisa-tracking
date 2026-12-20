@@ -24,7 +24,7 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
     assert(!/t\('Huỷ'\)/.test(o) && !/t\('Lưu'\)/.test(o), 'OChu còn nút Huỷ / Lưu');
     assert(/e\.key === 'Escape'\) \{ e\.preventDefault\(\); void ghi\(\); \}/.test(o), 'Esc chưa lưu');
     assert(/if \(xong\) setTt\(\(x\) => \(x\?\.k === 'da' \? null : x\)\)/.test(o), 'Hoàn thành chưa ẩn Hoàn tác của ô');
-    assert(/<OKetQua key=\{moKq\} g=\{gGoc\}/.test(k) && /return <OChu xong=\{!!g\.hoanThanh\?\.xong\}/.test(k), 'ô Kết quả của khối chưa nhận xong');
+    assert(/<OKetQua key=\{moKq\} g=\{gGoc\}/.test(k) && /return <OChu data-hd=[^\n]* xong=\{!!g\.hoanThanh\?\.xong\}/.test(k), 'ô Kết quả của khối chưa nhận xong');
   });
 
   check('R36b-c · Mở lại dời hạn → DongHan "Đã đổi hạn · Hoàn tác" (trả hạn trước)', () => {

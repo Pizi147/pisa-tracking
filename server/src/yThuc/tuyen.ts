@@ -19,7 +19,7 @@ import {
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -933,7 +933,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   let chiXemYt: boolean | undefined;   // tính khi gặp bước Ý thức đầu tiên (tuyến không có bước Ý thức: 0 lần hỏi quyền)
   const chiXem = () => (chiXemYt ??= !!t.em && xemEm && !vaiQuanLyLam(p, t.cn) && !quanYThucNho(p, t.em.id));
   /* N295 ㉖: GVCN lớp sắp vào xem được hồ sơ HV nhưng chưa đọc được phiếu Bàn giao của lớp nguồn → bước đó mở panel chỉ đọc như trước. */
-  const kinPhieu = (b: BuocNoi) => b.viec!.loai === 'ban_giao' && xemEm && !!lopDenXem(p, t.em!.id) && !!chiXemLopDen(p, t.em!.id, studentCtx(t.em!.id).classId);   // `lopDenXem` trước: một câu cả request, người khác không tốn câu nào
+  const kinPhieu = (b: BuocNoi) => b.viec!.loai === 'ban_giao' && xemEm && !teachesClass(p, b.viec!.id)
+    && !!lopDenXem(p, t.em!.id) && !!chiXemLopDen(p, t.em!.id, studentCtx(t.em!.id).classId);   // người đang dạy lớp nguồn: 0 câu; `lopDenXem` trước: một câu cả request
   const viecMo = (b: BuocNoi): ViecBuoc | null => !b.viec ? null : b.viec.loai === 'mgmt' || (docHet && !(VIEC_Y_THUC.has(b.viec.loai) && chiXem()) && !kinPhieu(b)) || b.ids.includes(p.userId) || b.lam.includes(p.userId)
     || (b.viec.loai === 'nhan_tin' && p.roleKeys.includes('scheduler')) || (b.viec.loai === 'meeting' && b.khoa.endsWith(':xep_lich') && laLeadBpxl(p))
     || (hd && !kin && theoDoiCon(p, t.cn, `${b.viec.loai}:${b.viec.id}`)) ? b.viec
