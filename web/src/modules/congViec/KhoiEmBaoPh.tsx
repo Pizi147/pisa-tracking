@@ -14,13 +14,14 @@ import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
 import { TheDeNghiBo } from '../yThuc/BangPhoiHop.tsx';
 import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
+import type { ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 
 /** Máy chủ `moTaBaoPhLo` / Chuyển lớp (`GET /y-thuc/bao-ph-lo`): câu đầu + mục nhãn đậm (ký hiệu nhẹ `ChuNhe`). */
 type NhanXet = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
 type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[] };
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
 /** N223: một nội dung của việc Trao đổi với PH (máy chủ `NoiDungBaoPh`). */
-export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null };
+export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[] };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {
   chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean;

@@ -7,7 +7,6 @@ import { KhoiGiaoViec, dongLichSuGiao, useGiaoViec, useHn, type KhoiGv, type Loa
 import { MucViecCon, TuyenCuaViec, TuyenViec, laBuocCua } from './MucViecCon.tsx';
 import { KhoiCasePa } from './KhoiCasePa.tsx';
 import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
-import { guiCoNoiDung } from '../yThuc/KhoiTuyen.tsx';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
@@ -111,12 +110,10 @@ export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, on
   if (!g) return null;
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
-  /* Mở sẵn nội dung bước trước cần đọc: chữ GV gửi · lịch họp BPXL xếp (N293 ③) — trừ bước của chính việc này (đã có ô Kết quả). */
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  const moSan = (b: BuocTuyen) => (guiCoNoiDung(b) || b.khoa.endsWith(':xep_lich')) && !laToi(b);
   return <KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
-    tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase moSan={moSan} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
+    tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={<BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} />}
     nhatKy={<NhatKyViec g={g} them={nhatKy} />} />;

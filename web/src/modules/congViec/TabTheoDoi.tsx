@@ -418,13 +418,12 @@ function TuyenTai({ duong }: { duong: string }) {
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   return data ? <ThanTuyen data={data} lo /> : <Skeleton rows={4} />;
 }
-/** Khối Tuyến mở sẵn bước đang ở + bước xong gần nhất (theo quyền C3); bấm tên bước mở panel việc của bước. */
+/** Khối Tuyến của HV (N296: không bước nào mở sẵn); bấm tên bước mở panel việc của bước. */
 function ThanTuyen({ data, lo }: { data: Tuyen; lo: boolean }) {
-  const xongCuoi = data.buoc.filter((b) => b.trangThai === 'xong' && b.coNoiDung).at(-1)?.khoa;
   return (
     <div className="grid gap-1.5">
       {lo && <b className="text-sm font-semibold">{data.em?.ten}</b>}
-      <KhoiTuyen tuyen={data} moSan={(b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.khoa === xongCuoi} />
+      <KhoiTuyen tuyen={data} />
     </div>
   );
 }

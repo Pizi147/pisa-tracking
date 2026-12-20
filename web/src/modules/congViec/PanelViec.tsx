@@ -54,7 +54,7 @@ import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaV
 import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
-import { dauTuViec } from './dauPanelViec.tsx';
+import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
 import { PanelTheoDoiBc } from './PanelTheoDoiBc.tsx';
 const PanelChotNgayThi = lazyHop(() => import('./PanelSauThi.tsx').then((x) => x.PanelChotNgayThi));
@@ -660,7 +660,7 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
     : viec1.a.status === 'pending' ? mucBo1
     : khoiPhucDuoc(viec1.a) ? [{ key: 'khoi-phuc', nhan: t('Khôi phục'), onChon: () => void moLai1(true) }] : [];   // N165: mở từ bước ✕ của Tuyến (Meeting thi gần)
   /* YT-3 (N91): panel MỘT việc con (`phoi_hop_viec:`) — dòng phụ là HV · lớp (không "1 HV cần làm"); hạn đã ở khối Hạn của khung chung. */
-  const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode }),
+  const dau = mot ? { ...dauViec({ em: it.studentId ? { id: it.studentId, ten: it.studentName } : undefined, lop: it.classCode, ngCanh: chipNguon(gv.g) }),
     ghim: mucMot.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={mucMot} /> : undefined } : dauViec({
     /* PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem (`xemCua`) — không lặp chip ở dòng phụ. */
     ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} HV cần báo', { n }) : t('{n} HV cần làm', { n })}`}</>,

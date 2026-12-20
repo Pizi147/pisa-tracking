@@ -8,17 +8,17 @@ import { BoiCanh, dauViec } from '../../ui/KhuonViec.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo, type ViPhamBaoPh } from '../yThuc/TraLai.tsx';
+import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo, type ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, type KetQuaBaoPh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { lucVn } from './gioVn.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
-import { guiCoNoiDung, type Tuyen } from '../yThuc/KhoiTuyen.tsx';
+import { chipNguon } from './dauPanelViec.tsx';
+import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { BoViec, MoTaEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
 import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
@@ -27,8 +27,6 @@ type DeNghiBoTvv = CoordAction['deNghiBo'];
 /** `GET /y-thuc/bao-ph/:id` (máy chủ `xemViecBaoPh`). */
 type ViecBaoPh = {
   id: number; studentId: number; ten: string; nhan: string; /** N126 ⑰: trao đổi về gì. */ ve: string; han: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string;
-  /** PTA 30/11 (kiểm kê 2 Q3): lần đổi / huỷ / khôi phục lịch họp gần nhất của lượt · `baoLaiDuoc` → nút "Báo lại PH" (mở lại chính việc này). */
-  lichHop?: { loai: 'doi' | 'huy' | 'khoi_phuc'; /** PR-C: `cu` / `moi` là chữ ở Kết quả (lịch họp không còn ô riêng). */ chu?: true; cu: string | null; moi: string | null; lyDo: string | null; nguoi: string | null; luc: string } | null; baoLaiDuoc?: boolean;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean; nhanXuLy: string | null;
@@ -73,6 +71,7 @@ export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trong
   onTich: (id: number, co: boolean) => void; onTuyen: (x: NoiDung) => void;
 }) {
   const ngayHan = useNgayHan();
+  const { homNay } = useNgayNghiepVu();
   return (
     <div className={`${trongLo ? '' : 'muc-pn '}flex flex-col gap-2.5`}>
       {!trongLo && <DauMuc chu={t('Nội dung')} so={ds.length} phai={<span className="text-[13px] font-medium text-dim">{daBao ? t('đã báo trong một lần gọi') : tich ? t('tích = báo trong lần gọi này') : null}</span>} />}
@@ -103,6 +102,7 @@ export function KhoiNoiDung({ ds, khongTich, tich, daBao, onTich, onTuyen, trong
                 </span>
               </div>
               {x.moTa && <div className="nd-mt"><ChuNhe chu={x.moTa} /></div>}
+              {!!x.viPham?.length && <div className="nd-mt"><DsViPhamBaoPh viPham={x.viPham} mo={[]} coTheTraLai={false} hn={homNay ?? ''} onTraLai={async () => {}} /></div>}
             </div>
           );
         })}
@@ -144,12 +144,10 @@ function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTv
 
 /** "0912 345 678" — chỉ để đọc (N126 ⑱: không nút gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
-/** "10/12 · 09:00" từ `YYYY-MM-DD[ HH:MM]`. */
-const ngayGioHop = (s: string | null, f: (d: string) => string) => (s ? `${f(s.slice(0, 10))}${s.length > 10 ? ` · ${s.slice(11, 16)}` : ''}` : t('chưa có ngày'));
 
 /**
  * TRAO ĐỔI VỚI PH (PR-C, N293): MỘT khuôn cho mọi nguồn (vi phạm · SOS · Meeting · Test · tình hình · chuyển lớp) — Kết quả, Hoàn thành, Mô tả việc chính, vi phạm + Trả lại,
- * Tuyến… do `ThanViec` vẽ. Riêng của việc này: khối Nội dung (N223, ô tích), lệnh chuyển lớp, lịch họp vừa đổi, dải Chờ GV sửa, Bỏ việc / Trả lại cả lần ở ⋯.
+ * Tuyến… do `ThanViec` vẽ. Riêng của việc này: khối Nội dung (N223, ô tích), lệnh chuyển lớp, dải Chờ GV sửa, Bỏ việc / Trả lại cả lần ở ⋯.
  */
 export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, motNoiDung }: {
   it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null;
@@ -188,14 +186,10 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
 
   /* N212: bước gộp mở từ khung Chuyển lớp không mang HV (`moBuocChung`, tuyến lô) → HV của chính việc; chưa tải thì không vẽ (không "· " thừa). */
   const em = it.studentName ? { id: it.studentId!, ten: it.studentName } : v ? { id: v.studentId, ten: v.ten } : null;
-  /* N126 ⑰: một tên "Trao đổi với PH" + trao đổi về gì — từ dòng việc, không có (mở từ hồ sơ) thì từ máy chủ (`veGiBaoPh`, cùng hàm). */
-  const ve = it.contextLabel ?? v?.ve ?? null;
-  const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
-  const loaiChung = [...new Set(ndsMay.length ? ndsMay.map((x) => x.ten) : daBaoVua?.ds.map((x) => x.ten) ?? it.noiDung?.nguon ?? [])];
   const cl = v?.chuyenLop;
-  const tieuDe = (it.noiDung && !motNoiDung) || nhieu || daBaoNd ? [nhom, loaiChung.length === 1 ? dich(loaiChung[0]) : null].filter(Boolean).join(' · ')   // N223 · N280 ②: nhiều nội dung cùng loại — tên loại; chi tiết ở thẻ
-    : cl ? [nhom, t('Chuyển lớp'), cl.lopCu && cl.lopMoi ? `${cl.lopCu.code} → ${cl.lopMoi.code}` : null].filter(Boolean).join(' · ')
-    : ve ? `${nhom} · ${bacNgan(ve.split(' · ').map((x) => dich(x)).join(' · '))}` : nhom;
+  const gop = (!!it.noiDung && !motNoiDung) || nhieu || !!daBaoNd;
+  /* PR-C (N293): tên việc trần — trao đổi về gì ở chip dòng HV · lớp và câu Mô tả; tên người dùng tự đặt (N167) thắng. */
+  const tieuDe = gv.g?.tenRieng ?? dich(NHAN_LOAI_VIEC.bao_ph_yt);
   /* TL-2 (N61, PTA chốt): Trả lại chỉ khi máy chủ cho (việc mở hoặc đã xong — N278 ③, phía TVV) + không đang chờ Head duyệt thu hồi + không mở từ tab theo dõi. */
   const dsMo = v?.traLai ?? [];
   const mucMenu = [
@@ -205,7 +199,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} /> : null,
-      ngCanh: cl?.maTuan ? t('Vào {tuan}', { tuan: cl.maTuan }) : null }),
+      ngCanh: gop ? null : chipNguon(gv.g) ?? (cl?.maTuan ? t('Vào {tuan}', { tuan: cl.maTuan }) : null) }),
     ghim: mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };
   if (chiXem) dau.loai = `${t('Đang theo dõi')} · ${t('Trao đổi với PH')}`;   // mockup G5
@@ -263,12 +257,8 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   };
   const nhieuThe = nhieu || (!!daBaoNd && v.trangThai === 'xong');
   const ph = v.lienHe;
-  const lh = v.lichHop;
-  const gioHop = (s: string | null) => (lh?.chu ? <ChuNhe chu={s || t('chưa có ngày')} /> : ngayGioHop(s, ngayHan));
   const sauMoTa = nhieuThe ? null : <>
     {v.bangDiem && <MoTaEmBaoPh tran moTa={v.bangDiem} ten={v.ten} />}
-    {/* TINH-HINH: chữ GV gửi nằm ở bước "GV gửi tình hình" (mở sẵn); tuyến không có bước đó thì hiện ngay đây. */}
-    {v.tinhHinhId != null && v.boiCanh.noiDung && !v.tuyen?.buoc.some(guiCoNoiDung) && <div className="whitespace-pre-line break-words text-sm"><ChuNhe chu={v.boiCanh.noiDung} /></div>}
     {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). N126 ⑱: số là chữ, không nút gọi. */}
     {HIEN_PH && g.viecChinh?.loai !== 'sos' && (ph.ten || ph.sdt) && (
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}
@@ -282,11 +272,6 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
       onTich={(id, co) => setKhongTich((s0) => { const n = new Set(s0); if (co) n.delete(id); else n.add(id); return n; })} onTuyen={setXemNd} />,
     it.khongTvv && it.studentId != null && <KhoiKhongTvv key="tvv" loai={it.khongTvv} studentId={it.studentId} />,
     cl && !nhieuThe && <KhoiChuyenLop key="cl" c={cl} />,
-    lh && <BoiCanh key="lh" dong={[[t('Lịch họp'), <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal">
-      <span>{lh.loai === 'huy' ? [t('Huỷ họp'), lh.lyDo].filter(Boolean).join(' · ') : lh.loai === 'khoi_phuc' ? t('Khôi phục họp')
-        : <>{gioHop(lh.cu)} → <b className="font-semibold">{gioHop(lh.moi)}</b></>}</span>
-      <span className="text-[13px] text-dim">{[lh.nguoi, lucVn(lh.luc)].filter(Boolean).join(' · ')}</span>
-    </span>]]} />,
     v.deNghiBo && v.phoiHopId && <TheChoBoBaoPh key="dn" phoiHopId={v.phoiHopId} dn={v.deNghiBo} />,
   ].filter(Boolean);
   const hopBo = () => {

@@ -56,7 +56,7 @@ export function dongMacDinh(v: NguonDong): string | null {
     case 'meeting': {
       const voi = r.xu_ly_id != null || r.kind === 'cx_meeting_family' ? 'với HV và PH' : 'với HV';
       if (r.phan === 'xep_lich') return `Xếp lịch họp CX/GĐCN ${voi}${r.xu_ly_id != null ? ' về vi phạm' : sauMt}.`;   // BPXL không nhận bậc / số vi phạm
-      return `Họp ${voi} về ${r.xu_ly_id != null ? viPham + (v.bac ? `, xử lý ${gon(v.bac)}` : '') : s}, ghi kết quả họp.`;
+      return `Họp ${voi} về ${r.xu_ly_id != null ? viPham : s}, ghi kết quả họp.`;
     }
     case 'tra_lai': return r.measure_id ? 'Sửa lần xử lý bị trả lại, gửi lại TVV.' : 'Sửa vi phạm bị trả lại, gửi lại TVV.';
     case 'nhan_tin': return cauNhanTin(v.id, r);

@@ -556,7 +556,7 @@ export type ViecBaoPhView = {
     gvcnMoi: string | null; huong: string | null; lyDo: string | null; nguoiRaLenh: string | null; ngayRaLenh: string | null; lenhDaHuy: boolean; neo: number } | null;
 };
 
-export type NoiDungBaoPh = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null };
+export type NoiDungBaoPh = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296 ③: danh sách vi phạm của nội dung (trống: nguồn khác). */ viPham: ViPhamXuLy[] };
 
 /** Vi phạm của lần xử lý (ngày tăng dần) — `noiDung` một câu ("Không làm bài tập về nhà (09/09, 10/09)") + danh sách cho panel tách trường. */
 /** NHẸ HƠN PR-2b: `nhom` = mã nhóm vi phạm (`violations.category`, đã đọc cùng câu) — panel Trao đổi với PH mở dòng hiện "Nhóm". */
@@ -816,7 +816,7 @@ function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: Ret
   const han = hanBaoPhHieuLuc(v.han, khoang, v.han_chon);
   return { id: v.id, ten: ten.replace(/^Kết quả /, ''), chiTiet: ct.join(' · ') || null, lop, lopCu: !!lop && !!v.lop_hien && lop !== v.lop_hien && v.lenh_chuyen_id == null,
     han, quaHan: quaHanBaoPh(han, homNay, v.tra_lai_id), moi: i > 0 && (v.tao_luc ?? '') > v.ghi_cuoi,
-    moTa: vpLo && v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? null : boiCanhCua(p, v, vp).noiDung ?? null };
+    moTa: vpLo && v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? null : boiCanhCua(p, v, vp).noiDung ?? null, viPham: vp };
 }
 
 // ---------------------------------------------------------------- ghi kết quả / bỏ việc

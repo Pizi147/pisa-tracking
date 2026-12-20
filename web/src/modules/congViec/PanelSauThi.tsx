@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
@@ -17,7 +16,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { chuMon, duongHoSoHocVien, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
+import { chuMon, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
@@ -88,8 +87,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const napLai = useRef<unknown>(null);
   const khoiPhuc = useKhoiPhucThiThat(cycleId, () => { napLai.current = cy.data ?? true; setChup(null); setSuaDiem(false); cy.reload(); bt.reload(); onDaLam(); });
 
-  /* CV-5c (mockup v30 d20): tiêu đề "Thi thật · {HV}" — tên HV vẫn là link xem hồ sơ. */
-  const tieuDe = `${t('Thi thật')} · ${em.ten}`;
+  const tieuDe = t('Thi thật');
   /* P13 KET-PET: lộ trình KET / PET — điểm Cambridge (số nguyên trong thang), Overall · Grade · CEFR máy tính; không Bước tiếp. */
   const kt = c && !c.route ? kyThiCuaChuongTrinh(c.programme_code) : null;
   const coKq = coKqCua(c);
@@ -103,11 +101,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   };
   if (c && (!diem || (napLai.current && cy.data && cy.data !== napLai.current))) { napLai.current = null; napDiem(c); }
   const target: number | null = c?.target_score ?? null;
-  /* CV-5c (mockup v30 d20): dòng 2 = lớp · ngày thi (hạn ở ô Hạn của khung việc — bỏ chip hạn R4 P3 trùng); Target / thang ở dải căn cứ trong thân; trạng thái nằm ở chân (bỏ chip trùng). */
-  const dau = {
-    ...dauViec({ lop, ngCanh: c && ngayThi ? (kt ? `${kt.ten} ${ngayHan(ngayThi)}` : t('thi {ngay}', { ngay: ngayHan(ngayThi) })) : null }),
-    tieu: <>{t('Thi thật')} · <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link></>,
-  };
+  /* CV-5c (mockup v30 d20): dòng 2 = HV · lớp · ngày thi (hạn ở ô Hạn của khung việc — bỏ chip hạn R4 P3 trùng); Target / thang ở dải căn cứ trong thân; trạng thái nằm ở chân (bỏ chip trùng). */
+  const dau = dauViec({ em, lop, ngCanh: c && ngayThi ? (kt ? `${kt.ten} ${ngayHan(ngayThi)}` : t('thi {ngay}', { ngay: ngayHan(ngayThi) })) : null });
   const rong = quayLai ? 'rong' as const : undefined;
   if (lichSu) return <LichSuThayDoi loai="thi-that" id={cycleId} dong2={[em.ten, lop]} quayLai={{ nhan: t('Thi thật'), onClick: () => setLichSu(false) }} onClose={onDong} khoiPhuc={khoiPhuc} />;
   const loiTai = cy.error ?? bt.error;

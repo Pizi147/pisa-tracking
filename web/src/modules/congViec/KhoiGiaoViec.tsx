@@ -46,7 +46,7 @@ type Nguoi = { id: number; ten: string | null };
 export type KhoiGv = {
   /** N223 ⑤ (chỉ trong kết quả nút trạng thái): việc đã ở trạng thái vừa bấm — người khác vừa bấm / bấm đôi. */ daCo?: true;
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
-  loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; studentId: number; mo: boolean; branchId: number | null;
+  loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; /** N167: tên máy (không " · HV") · tên người dùng đặt (null = theo máy). */ tenMay?: string; tenRieng?: string | null; studentId: number; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
   han: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
   /** N119: người xem là người NHẬN qua giao tay — bấm Hạn mở hộp "Đề nghị hạn mới" (`coTheSuaHan` false). `hanDeNghi` = thẻ đang chờ Head (Rút khi `cuaToi`). */
@@ -80,7 +80,8 @@ export type KhoiGv = {
   /** N244: tệp `gv_<loai>` (ảnh Mô tả / Kết quả theo `khoi`) — cùng lượt đọc khối. Không có (việc vận hành) = hàng ảnh tự tải. */ tep?: TepO[];
   /** CV-M2 (N91): mô tả việc chính "SOS · {HV}" cho việc con. */
   /** PR-C: + việc con của Xử lý vi phạm (`xu_ly`, id = lần xử lý) — chữ GVCN; `khoa` = lý do chỉ đọc. */
-  viecChinh?: { loai: 'sos' | 'xu_ly'; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string | null } | null;
+  /** N296: `tinh_hinh` = chữ GV gửi (chỉ đọc). `sos` / `bac`: chip ngữ cảnh ở đầu panel (`chipNguon`). */
+  viecChinh?: { loai: 'sos' | 'xu_ly' | 'tinh_hinh'; sos?: number | null; bac?: string | null; id: number; moTa: string | null; tuDong: boolean; coTheSua: boolean; khoa?: string | null } | null;
   /** N204 ④ (L16): việc chính Chuyển lớp (khung) chứa việc — Trao đổi với PH · Nhận thông tin · Bàn giao · Bàn giao môn. */
   khungChinh?: TuyenCha | null;   // N212: + tuyến của việc chính (panel việc con vẽ khối Tuyến của việc chính)
   /** CV-M2 (N112): số việc con còn mở. */

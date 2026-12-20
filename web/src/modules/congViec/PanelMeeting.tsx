@@ -2,8 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
-import { dauTuViec } from './dauPanelViec.tsx';
-import { ChipSos } from '../../ui/ChipSos.tsx';
+import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -16,7 +15,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { Tuyen } from '../yThuc/kieu.ts';
 
 /** `GET /phoi-hop-sos/:id/meeting` — các phần người xem đọc được (Xếp lịch họp · Kết quả meeting). */
-type MeetingBaPhan = { phan: KhoiGv[]; boiCanh: { sos: number | null }; tuyen?: Tuyen | null };
+type MeetingBaPhan = { phan: KhoiGv[]; tuyen?: Tuyen | null };
 /** N282: dòng Meeting → đường panel (Meeting vi phạm theo lần xử lý). */
 const duongCua = (it: WorkItem) => (it.xuLyId ? `/y-thuc/xu-ly/${it.xuLyId}/meeting` : it.phoiHopId ? `/phoi-hop-sos/${it.phoiHopId}/meeting` : null);
 
@@ -34,8 +33,8 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const m = g?.meeting ?? null;
   /* N287: mở từ chuông / link — dòng không mang HV, lớp → lấy từ tuyến của lượt (cùng request). */
   const em = data?.tuyen?.em;
-  const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, data?.boiCanh.sos ? <ChipSos muc={data.boiCanh.sos} tinh /> : null);
-  const khung = { hd: 'phoi-hop-sos' as const, tieuDe: m?.ten ?? t('Meeting CX/GĐCN'), onDong };
+  const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g));
+  const khung = { hd: 'phoi-hop-sos' as const, tieuDe: g?.tenRieng ?? m?.ten ?? t('Meeting CX/GĐCN'), onDong };
   if (error) return <KhungPanel {...khung} dau={dau}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !m) return <KhungPanel {...khung} dau={dau}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 

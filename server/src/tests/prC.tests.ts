@@ -170,7 +170,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     }
     assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'Xếp lịch họp CX/GĐCN với HV và PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
     const q = khoi(P.admin, 'meeting', x.kq.id);
-    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && /^Họp với HV và PH về 1 vi phạm, xử lý RP4/.test(q.moTaTuDong), JSON.stringify([q.viecChinh, q.moTaTuDong]));
+    assert(q.viecChinh?.loai === 'xu_ly' && q.viecChinh.moTa === CHU && q.viPham.length === 1 && q.viecChinh.bac && q.moTaTuDong === 'Họp với HV và PH về 1 vi phạm, ghi kết quả họp.', JSON.stringify([q.viecChinh, q.moTaTuDong]));
   }));
 
   check('PRC-7 · Lịch họp: Hoàn thành không gửi giờ → giữ `ngay_gio` đã có; sửa Kết quả Xếp lịch đã xong → tin đổi lịch tới TVV, GVCN, người giữ Kết quả họp; chưa xong → không tin', thu(() => {
@@ -316,5 +316,50 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(cha().han === addDays(TODAY, 3), `mở lại dời hạn: ${cha().han}`);
     doc(() => sc.hoanThanhCha(P.admin, luot, { nhanh: true }));
     assert(cha().trangThai !== 'mo' && cha().han === qua, `Hoàn tác: ${cha().trangThai} ${cha().han}`);
+  }));
+
+  // ------------------------------------------------------------------ N296: panel việc con không pha phần của bước khác
+  check('PRC-14 · N296: việc TVV (mới · xong · báo lại · bổ sung · chỉ ghi nhận không chữ · gộp) và việc họp vi phạm có Mô tả việc chính + danh sách vi phạm', thu(() => {
+    const co = (ten: string, k: any, n: number) => assert(k.viecChinh?.loai === 'xu_ly' && k.viecChinh.moTa && k.viecChinh.bac && k.viPham?.length === n && k.viPham.every((x: any) => x.ten && x.nguoiGhi), `${ten}: ${JSON.stringify([k.viecChinh, k.viPham])}`);
+    const x = lan1(); co('TVV mới', khoi(tvv, 'bao_ph', x.bp), 1);
+    kq(x.bp); doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true })); co('TVV xong', khoi(tvv, 'bao_ph', x.bp), 1);
+    const them = ghiVp(x.sid, 'Đi muộn PRC');
+    const con = (vp: string | null) => Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, bao_lai_cua, vi_pham_them, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, 'Report 1', ?, 'mo', ?)`)
+      .run(x.mid, vp, x.sid, TODAY, new Date().toISOString()).lastInsertRowid);
+    const bl = con(null), bs = con(JSON.stringify([them]));
+    co('báo lại', khoi(tvv, 'bao_ph', bl), 1);
+    co('bổ sung', khoi(tvv, 'bao_ph', bs), 1);
+    assert(khoi(tvv, 'bao_ph', bs).viPham[0].id === them, 'bổ sung: chỉ vi phạm thêm');
+    const sid = emMoi(); const y = xuLy(sid, [ghiVp(sid), ghiVp(sid, 'Quên sách PRC')], ''); co('GVCN không viết chữ', khoi(tvv, 'bao_ph', y.bp), 2);
+    const h = lanHop(); co('họp vi phạm', khoi(P.admin, 'meeting', h.kq.id), 1);
+    /* Việc gộp (N280 ②): danh sách nằm ở từng thẻ nội dung. */
+    const z = xuLy(sid, [ghiVp(sid, 'Đi muộn PRC')], CHU);
+    const nd = doc(() => bp.xemViecBaoPh(tvv, z.bp)).noiDung;
+    assert(nd.length === 2 && nd.every((m: any) => m.viPham.length && m.viPham.every((v: any) => v.ten)) && nd.reduce((n: number, m: any) => n + m.viPham.length, 0) === 3, JSON.stringify(nd));
+  }));
+
+  check('PRC-15 · N296: chữ GV gửi tình hình là Mô tả việc chính của việc TVV, chỉ đọc (sửa qua việc con → chặn cả QT)', thu(() => {
+    const sid = emMoi();
+    const [id] = th.guiTinhHinh(P.subjectTeacher, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV vắng nhiều, cần báo PH' }).ids;
+    xoaNho();
+    const b = one('SELECT id FROM viec_bao_ph WHERE tinh_hinh_id = ?', id).id as number;
+    for (const p of [tvv, P.admin]) {
+      const c = khoi(p, 'bao_ph', b).viecChinh;
+      assert(c?.loai === 'tinh_hinh' && c.moTa === 'HV vắng nhiều, cần báo PH' && c.coTheSua === false, JSON.stringify(c));
+      assert(ma(() => sua(p, { bp: b }, 'Chữ khác hẳn', 'HV vắng nhiều, cần báo PH')) === 403, 'sửa chữ GV → 403');
+    }
+    assert(one('SELECT noi_dung n FROM tinh_hinh_hoc_tap WHERE id = ?', id).n === 'HV vắng nhiều, cần báo PH', 'chữ GV còn nguyên');
+  }));
+
+  check('PRC-16 · N296: đổi lịch họp → panel việc TVV không có phần riêng ngoài khối Tuyến; tin và Nhật ký việc họp vẫn ghi', thu(() => {
+    const h = lanHop();
+    const ghi = (chu: string) => doc(() => ht.suaKhoiChu(P.admin, 'meeting', h.xep.id, { khoi: 'ket_qua', noiDung: chu, noiDungCu: khoi(P.admin, 'meeting', h.xep.id).ketQua?.noiDung ?? '' }));
+    ghi('Họp 09:00 thứ hai, phòng 3'); doc(() => ht.hoanThanhViec(P.admin, 'meeting', h.xep.id, { xong: true }));
+    const id0 = one('SELECT MAX(id) m FROM notifications').m;
+    ghi('Họp 15:00 thứ năm, phòng 5');
+    assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin đổi lịch');
+    assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc họp');
+    const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
+    for (const cam of ['15:00', '09:00']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
   }));
 }

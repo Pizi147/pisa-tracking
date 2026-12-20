@@ -5,7 +5,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import type { KhoiGv } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
-import { dauTuViec } from './dauPanelViec.tsx';
+import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 /** N152: khoá dòng `xem_viec:{tuyến loai:khoa}|{việc loai:id}` (`moBuocChung`) → đường đọc chỉ xem qua tuyến. */
 export const duongXemViec = (key: string): string => {
   const [tuyen, viec] = key.slice('xem_viec:'.length).split('|');
@@ -20,7 +20,7 @@ export function PanelXemViec({ it, onDong, onTiep }: { it: WorkItem; onDong: () 
   const { data: g, error, reload } = useApi<KhoiGv>(duongXemViec(it.key), [it.key]);
   const ai = g?.phuTrach.map((x) => x.ten).filter(Boolean).join(', ') || t('Head chi nhánh');
   return (
-    <KhungPanel tieuDe={dich(it.tieuDe || g?.tieuDe || '')} dau={{ ...dauTuViec(it), han: null }} onDong={onDong}
+    <KhungPanel tieuDe={dich(it.tieuDe || g?.tieuDe || '')} dau={{ ...dauTuViec(it, chipNguon(g)), han: null }} onDong={onDong}
       chan={chanViec({ onDong, onTiep, xem: g ? t('Chỉ xem · {ai} làm', { ai }) : null })}>
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !g ? <Skeleton rows={4} />

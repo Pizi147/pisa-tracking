@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ChipBacNho } from '../yThuc/DongYt31.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, Truong, useNhap, useXoaNhap } from '../../ui/KhungPanel.tsx';
@@ -10,7 +10,7 @@ import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, duongHoSoHocVien, monViPham, tenMonNgan } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -77,16 +77,11 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   /* N244: ảnh Ghi chú GVCN — lần xử lý đã có (ô chỉ hiện khi lần đã thực hiện): ảnh tải ngay vào lần, chữ lưu khi Gửi lại. */
   const anhGhiChu = useAnhO({ ownerType: 'discipline_measure', ownerId: lan?.status === 'done' ? lan.id : null, khoi: 'noi_dung', tenO: t('Ghi chú GVCN') });
 
-  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại · {nhan}', { nhan: d.nhanXuLy ?? '' }) : t('Vi phạm bị trả lại');
+  const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Vi phạm bị trả lại');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
   const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
-    ngCanh: caLan ? null : d?.lanXuLy ? bacDu(d.lanXuLy.nhan) : null });
+    ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
-  /* CV-6 (mockup v30 d8): "Vi phạm bị trả lại · {HV}" (tên là link hồ sơ), dòng phụ lớp (+ bậc lần xử lý). */
-  if (d) {
-    Object.assign(dau, { tieu: <>{tieuDe} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.tenEm}</Link></> });
-    dau.dong2 = dau.dong2.slice(1);
-  }
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 

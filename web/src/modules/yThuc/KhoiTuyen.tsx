@@ -38,10 +38,6 @@ export function ChuoiCham({ chuoi }: { chuoi: readonly TrangThaiBuoc[] }) {
     .filter(([n]) => n).map(([n, c]) => `${n} ${c}`).join(', ');
   return <span className="cc" role="img" aria-label={nhan}>{chuoi.map((x, i) => <i key={i} className={{ xong: 'x', dang: 'd', cho: 'c', tam_dung: 't', bo: 'b' }[x]} />)}</span>;
 }
-/** Bước đang ở có nội dung (lời trả lại…) — panel bỏ hộp riêng khi Tuyến đã mở sẵn phần này. */
-export const dangCoNoiDung = (b: BuocTuyen) => b.trangThai === 'dang' && b.coNoiDung;
-/** Bước "GV gửi / TVV hỏi tình hình" (khoá máy chủ `gui`) có nội dung. */
-export const guiCoNoiDung = (b: BuocTuyen) => b.khoa === 'gui' && b.coNoiDung;
 /** Tuyến dài hơn chừng này bước → gập các bước đã xong (mockup v27: T0 b gập 6 bước; T2 · T3 · T4 mở sẵn 5 bước). */
 const GAP_KHI = 5;
 /** S11 (mockup v35 c1, L14): trường riêng theo loại bước (máy chủ `them`) — Điểm · Thiếu (Máy báo SOS) · Lịch họp (+ lần dời gần nhất; bước ghi kết quả họp chỉ giờ họp, như mockup). */
@@ -74,7 +70,7 @@ function Dau({ tt }: { tt: TrangThaiBuoc }) {
  * Bước chưa tới lượt (○) chỉ xám ở đây — không thành việc / số / chuông (N72 ③). > 5 bước: gập các bước đã xong (bước cha còn con mở luôn hiện).
  */
 type PropTuyen = { className?: string;
-  /** Bước mở sẵn nội dung (mockup v27: T4 lời TVV trả ở bước đang ở · T7 nội dung GV gửi) — thay hộp nội dung riêng của panel. */ moSan?: (b: BuocTuyen) => boolean;
+  /** Bước mở sẵn nội dung — chỉ hồ sơ HV; panel việc không mở sẵn bước nào (N296). */ moSan?: (b: BuocTuyen) => boolean;
   /** Nội dung panel tự vẽ cho một bước (vd Trao đổi với PH: danh sách vi phạm có "Trả lại" ở bước "GV ghi n vi phạm") — thay chữ máy chủ khi mở; null = như thường. */
   thanRieng?: (b: BuocTuyen) => ReactNode | null;
   /**

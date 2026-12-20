@@ -100,6 +100,7 @@ export function suaKhoiChu(p: Principal, loai: LoaiGiao, id: number, body: { kho
   if (body.khoi === 'mo_ta_chinh') {
     const cha = xemGiaoViec(p, loai, id).viecChinh;
     if (!cha) throw badRequest('Việc này không có việc chính.');
+    if (cha.loai === 'tinh_hinh') throw forbidden('Chữ GV gửi chỉ sửa ở tình hình học tập của HV.');
     (cha.loai === 'sos' ? suaMoTaCha : suaMoTaLan)(p, cha.id, { moTa: body.noiDung, moTaCu: body.noiDungCu });
     return xemGiaoViec(p, loai, id);
   }
