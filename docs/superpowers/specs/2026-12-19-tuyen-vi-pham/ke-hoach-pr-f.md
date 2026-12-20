@@ -1,70 +1,47 @@
 # PR-F · GVCN Lưu và xử lý (N280 ④.3, N289, N295 ① ②): kế hoạch
 
-Viết 20/12/26 từ `origin/main` `48b991d2a`, đọc thêm nhánh PR-C `420ffe603` (chưa merge). **Chưa sửa code.** Mockup `thiet-ke/v44/` F1–F5. Bấm thử mức ① đủ. Không migrate, không thêm đường API.
-Luật: N280 · N289 · N159 · N184 · N246 · N293 ④ ⑤ · N295 ① ② · K4 K5 K8 K11 K18 K19.
+Viết 20/12/26 từ `origin/main` `48b991d2a`. **Chưa sửa code.** Mockup `thiet-ke/v44/` F1–F5. Không migrate, không thêm đường API.
+Thuộc **đợt 1 = C + F + 88 (N299)**: F chỉ code trên nhánh mình, session PR-C gộp nhánh, bấm thử, check, mở PR chung.
 
-## 1. Khung → thành phần → tệp
-| Khung | Thành phần | Tệp (`web/src/modules/yThuc/`) | |
+## 1. Khung → thành phần → tệp (`web/src/modules/yThuc/`)
+| | Thành phần | Tệp | |
 |---|---|---|---|
-| F1 | Chân: Đóng · Lưu và xử lý · **Lưu vi phạm**. Chỉ khi 1 HV + loại Vi phạm + người ghi là GVCN của HV; đổi HV / loại thì nút mất ngay | `RecordViolationPanel.tsx` | MỚI |
-| F2 F3 F4 | Nhiều HV · GV khác · Nhắc nhở: chân như nay | như trên | GIỮ |
-| F5 | Lưu xong, cùng panel đổi sang "Xử lý · {HV}"; chip "Vừa ghi" | `panelYThuc.tsx`, `XacNhanXuLyPanel.tsx` | MỚI |
-| F5 | Danh sách: chờ quyết, dưới là "Đã ghi nhận, nhắc nhở · n", tất cả tích sẵn, bỏ tích được | `XacNhanXuLyPanel.tsx` | SỬA |
-| F5 | Ô Ngày, ô Người thực hiện | như trên | BỎ |
-| F5 | "Ghi chú xử lý" → "Mô tả cho TVV" (4 chỗ + chữ Anh) | như trên, `shared/i18n/en/viPhamB.ts` | SỬA |
-| F1 | Nhóm và Môn cùng kiểu ô chọn, cao 32, bo 8; thẻ HV và "+ Học viên" bo 8 | `RecordViolationPanel.tsx`, `ChonHocVien` | SỬA |
-| N295 ① | Dòng "Đã ghi nhận" có nút Xử lý, tích sẵn vi phạm đó; chỉ người có quyền; đã vào lần xử lý thì không có | `StudentYThucSection.tsx`, `ClassYThucCard.tsx` | MỚI |
-| – | Nhóm gập Lịch sử (ghi nhận quá 30 ngày, không tích sẵn) · Chèn · Tệp · ba lối bậc · Không xử lý · "Chỉ ghi nhận · n" chỉ đếm chờ quyết | `XacNhanXuLyPanel.tsx` | GIỮ |
+| F1 | Chân: Đóng · Lưu và xử lý · **Lưu vi phạm**, chỉ khi 1 HV + loại Vi phạm + người ghi là GVCN; đổi HV / loại thì nút mất ngay. F2 F3 F4 chân như nay | `RecordViolationPanel.tsx` | MỚI |
+| F5 | Lưu xong, cùng panel đổi sang "Xử lý · {HV}", chip "Vừa ghi"; cả hai nơi mở thẳng form (`thaoTacDongHocVien.tsx`, `NutTask.tsx`) | `panelYThuc.tsx`, `XacNhanXuLyPanel.tsx` | MỚI |
+| F5 | Chờ quyết, dưới là "Đã ghi nhận, nhắc nhở · n" (còn ở Vi phạm đang chờ), tất cả tích sẵn, bỏ tích được | `XacNhanXuLyPanel.tsx` | SỬA |
+| F5 | Ô Ngày, ô Người thực hiện: máy chủ lấy ngày lưu, người lưu | như trên | BỎ |
+| F5 | "Ghi chú xử lý" → "Mô tả cho TVV" + chữ Anh | như trên, `viPhamB.ts` | SỬA |
+| F1 | Nhóm, Môn cùng kiểu, cao 32, bo 8; thẻ HV, "+ Học viên" bo 8 | `RecordViolationPanel.tsx`, `ChonHocVien` | SỬA |
+| N295 ① | Nút Xử lý ở dòng "Đã ghi nhận", tích sẵn vi phạm đó; đã vào lần xử lý thì không có | `StudentYThucSection.tsx`, `ClassYThucCard.tsx` | MỚI |
+| – | Lịch sử gập (quá 30 ngày, không tích sẵn), Chèn, Tệp, ba lối bậc, Không xử lý, "Chỉ ghi nhận · n" chỉ đếm chờ quyết | `XacNhanXuLyPanel.tsx` | GIỮ |
 
-Hai nơi mở thẳng form ghi (`classes/thaoTacDongHocVien.tsx`, `congViec/NutTask.tsx`) cũng phải đổi được sang form Xử lý.
-
-## 2. Thao tác TRƯỚC → SAU
-| Thao tác | Trước | Sau |
-|---|---|---|
-| GVCN ghi xong muốn xử lý | Đóng, tìm lại HV, bấm Xử lý | Một nút |
-| Lưu vi phạm hỏng | Ở lại form, giữ chữ | Giữ nguyên, không đổi panel |
-| Vi phạm đã lưu, tệp hỏng | Ở lại form, Thử lại | Sang Xử lý; báo tệp hỏng + Thử lại ở đó, không ghi lại vi phạm |
-| Hoàn tác khi form Xử lý đang mở | Không có ca này | Vi phạm rời form; hết vi phạm thì đóng panel |
-| Đóng khi chưa xử lý | Không có ca này | Vi phạm vẫn lưu, nằm ở "Chờ bạn quyết" hoặc "Đã ghi nhận" (GVCN tự ghi) |
-| HV có lần đang đi (N184) | Mở lần đó | Như cũ, vi phạm mới tích sẵn ở khối Gộp (`GopViPham` có sẵn `tickThem`) |
-| Ngày, người thực hiện | Tự chọn | Máy chủ lấy ngày lưu, người lưu |
-| Vi phạm đã ghi nhận | Mở nhóm Lịch sử, tự tích | Tích sẵn nếu còn ở "Vi phạm đang chờ" |
-
-Bấm hai lần không tạo hai vi phạm: giữ `idempotencyKey` + `busy`. `moLuc` lấy lúc form Xử lý nạp xong, tức sau khi vi phạm đã lưu.
+## 2. Các ca phải đúng
+- Lưu hỏng: ở lại form, giữ chữ. Bấm hai lần: một vi phạm (`idempotencyKey` sẵn có).
+- Vi phạm đã lưu, tệp hỏng: vẫn sang Xử lý, báo tệp hỏng + Thử lại ở đó, không ghi lại vi phạm.
+- Hoàn tác khi form Xử lý đang mở: vi phạm rời form; hết vi phạm thì đóng panel.
+- Đóng khi chưa xử lý: vi phạm vẫn lưu. HV có lần đang đi (N184): mở lần đó, vi phạm mới tích sẵn ở khối Gộp.
 
 ## 3. Máy chủ, tốc độ + compute
-- `xacNhanXuLy`: web không gửi ngày thì lấy hôm nay; người thì đã tự lấy người lưu. Bản web cũ còn gửi vẫn nhận.
 - Bậc tính theo số lần xử lý, không theo số vi phạm tích → tích sẵn thêm **không đổi bậc**.
-- Tích sẵn "đã ghi nhận": đọc cờ `dangCho` có sẵn ở `dongThoiGian` (PR-D), 0 câu.
-- Nhắc nhở (câu hỏi 1): `/y-thuc` trả thêm danh sách nhắc nhở còn chờ, dùng dòng đã đọc cho `dongThoiGian`; `viPhamChon` nhận nhắc nhở đúng HV, chưa rút, chưa vào lần nào. Nhắc nhở đã vào lần xử lý thì bỏ cờ `dangCho` (`board.ts`), không hiện hai nơi.
-- Nút "Lưu và xử lý": `GET /violations/similar` (form đã gọi) trả thêm một cờ "là GVCN", khoảng 1 câu, 0 request. Quyền xử lý vẫn do máy chủ chặn.
-- Lưu và xử lý = 1 POST như nay + 1 GET `/y-thuc` khi đổi panel. Ghi số đo trước / sau theo `tocDoDuong.ts`.
+- Đã ghi nhận: dùng cờ `dangCho` sẵn có, 0 câu. Nhắc nhở (câu 1): `/y-thuc` trả thêm các dòng còn chờ; `viPhamChon` nhận nhắc nhở đúng HV, chưa rút, chưa vào lần nào; đã vào lần thì hết cờ `dangCho`.
+- Cờ "là GVCN" đi kèm `GET /violations/similar` mà form đã gọi: khoảng 1 câu, 0 request. Ghi số đo trước / sau (`tocDoDuong.ts`).
 
 ## 4. Hai lỗi báo từ PR-D: cả hai đúng
-1. **Chọn RP2 mà Tuyến ghi RP1.** Đọc code: `quaHeadDuyet` (web) chỉ chèn bước Head, giữ tên bậc kế của máy chủ. Sửa ở web: bước Xử lý vi phạm ghi bậc đang chọn, gồm cả khi Head / QT áp thẳng.
-2. **Link cũ báo "Không tìm thấy việc."** Dựng lại trên bản chép (đã migrate cục bộ). Khoá `yt-xong:{HV}:{ngày}` chỉ người đã làm mở được; QT và TVV bị 404 ở đợt có lần xử lý, TVV bị 403 ở đợt Chỉ ghi nhận. Đợt không có hạn (153 / 276) không tìm ra cả người làm. Khoá `yt_xu_ly:{HV}` mở tốt. Sửa `server/src/worklist/moViec.ts`: tìm lần xử lý hoặc vi phạm theo HV + ngày, qua đúng cổng quyền xem HV.
+1. Chọn RP2 mà Tuyến ghi RP1: `quaHeadDuyet` (web) giữ tên bậc kế của máy chủ → ghi bậc đang chọn, gồm cả khi Head / QT áp thẳng.
+2. Link cũ "Không tìm thấy việc.": đã dựng lại trên bản chép, khoá `yt-xong:{HV}:{ngày}` chỉ người làm mở được → `worklist/moViec.ts` tìm theo HV + ngày, qua đúng cổng quyền xem HV.
 
-## 5. Phép kiểm
-- Mới (`prF.tests.ts`): thiếu ngày / người → hôm nay, người lưu · cờ GVCN đúng người · tích thêm không đổi bậc · nhắc nhở vào lần: luật 3 / 2 tuần và bậc không đổi, chỉ hiện một nơi, Hoàn tác lần xử lý trả về đang chờ · nhắc nhở của HV khác / đã rút bị chặn · `yt-xong:{HV}:{ngày}` mở được với QT, TVV, Head, GV ngoài phạm vi bị chặn · Tuyến ghi đúng bậc đang chọn.
-- Cũ phải soát theo nhãn và ô đã bỏ: `panelUx3`, `pr6cPanelAp`, `prDonB`, `prKhung`, `prNenPanel`, `prYt4`, `suaLoiNong`, `thanhPhanChung`, `prS4Luat`, `prN35`, `prN278y`, `prRa20b`, `prEn`.
-- Kèm: bảng K19, hướng dẫn `gv.ts` + chữ Anh, `khop-khac-pr-f.md`, ảnh cặp 1440 / 1280.
+## 5. Phép kiểm máy (`prF.tests.ts`) và ảnh
+Quyền (cờ GVCN, GV khác, `yt-xong:` ngoài phạm vi bị chặn) · thiếu ngày / người → hôm nay, người lưu · gửi lại cùng khoá không tạo hai · Hoàn tác vi phạm và lần xử lý trả đúng chỗ · nhắc nhở không đổi luật 3 / 2 tuần, bậc, chỉ hiện một nơi · Tuyến đúng bậc. Sửa phép kiểm cũ theo ô, nhãn đã đổi; chỉ chạy nhóm liên quan.
+Mở mỗi màn vừa sửa một lần, 4 ảnh 1440: form ghi F1 · form Xử lý F5 · hồ sơ HV · hồ sơ lớp. Kèm `khop-khac-pr-f.md`, bảng K19.
 
-## 6. Ma trận bấm thử ①
-| | Ca |
-|---|---|
-| Vai | GVCN · GV bộ môn · GVCN kiêm GV lớp khác · Head · QT · TVV (đọc "Mô tả cho TVV") |
-| Lối vào | hồ sơ HV · hồ sơ lớp · ⋯ dòng HV · "+ Task" · Công việc |
-| HV | chưa có gì · có ghi nhận + nhắc nhở · Phải xử lý (N295 ②) · lần đang đi · bậc kế cần Head duyệt · RP4+M có Meeting |
-| Sự cố | lưu hỏng · bấm hai lần · tệp hỏng · Hoàn tác lúc form mở · phiên khác ghi thêm vi phạm · đóng giữa chừng |
+## 6. Năm tình huống cho lượt bấm cuối đợt
+1. GVCN ghi vi phạm cho HV đang có ghi nhận + nhắc nhở → Lưu và xử lý → Lưu xử lý → TVV mở việc, đọc đúng "Mô tả cho TVV".
+2. Lưu và xử lý → bấm Hoàn tác khi form Xử lý đang mở; làm lại rồi đóng giữa chừng.
+3. GVCN ghi cho HV có lần đang đi → vào khối Gộp, không có lần mới.
+4. GVCN bấm Xử lý ở dòng "Đã ghi nhận" (hồ sơ HV, hồ sơ lớp), chọn RP2 → Tuyến ghi RP2, Head duyệt.
+5. GV bộ môn và QT mở form ghi: chân như nay; QT mở link cũ của việc đã xong.
 
-Sau đó chạy agent `nguoi-dung-bam-thu`, rồi xin PTA lượt check.
-
-## 7. Trùng tệp với PR-C (PR-C merge trước)
-- `XacNhanXuLyPanel.tsx`: PR-C sửa import, chân form, thân panel. F chỉ sửa chỗ tích sẵn, hai ô bỏ, nhãn ô Mô tả, dòng gửi máy chủ, `quaHeadDuyet`. Chỗ chắc chắn trùng: dòng điều kiện nút ở chân (`loiNguoi`) và `tuyenVe`.
-- `server/src/yThuc/xuLy.ts`: F đổi hai chỗ nhỏ (`xacNhanXuLy`, `viPhamChon`) + một trường trả về. Không đụng `tuyen.ts`, `baoPhTvv.ts`, `KhungPanel.tsx`, `KhoiTuyen.tsx`, `XuLyDaXong.tsx`.
-- Làm trước phần không trùng (form ghi, `panelYThuc`, nút ở dòng Đã ghi nhận, `moViec`); phần trùng làm sau khi PTA báo gộp main.
-- N293 ⑤: "Mô tả cho TVV" là ô nhập ở form Xử lý; không chép sang Mô tả việc con.
-
-## 8. Câu hỏi cho PTA
-1. **Nhắc nhở đưa vào xử lý.** Nay máy chủ không cho. Đề xuất: cho vào, vẫn là nhắc nhở (không tính 3 vi phạm / 2 tuần, không đổi bậc); mỗi lần xử lý vẫn cần ít nhất 1 vi phạm thật, như nay.
-2. **Form có nhiều dòng vi phạm cho cùng 1 HV** ("+ Thêm vi phạm"): có nút "Lưu và xử lý" không? Đề xuất: có, tích sẵn tất cả dòng vừa ghi.
+## 7. Trùng tệp với PR-C và câu hỏi
+- `XacNhanXuLyPanel.tsx`: F chỉ sửa tích sẵn, hai ô bỏ, nhãn, dòng gửi máy chủ, `quaHeadDuyet`; trùng chắc chắn ở điều kiện nút chân form và `tuyenVe`. `xuLy.ts`: hai chỗ nhỏ + một trường. F ghi rõ các chỗ này khi bàn giao để PR-C gộp.
+- **Câu 1.** Nhắc nhở vào lần xử lý (nay máy chủ chặn)? Đề xuất: cho vào, vẫn là nhắc nhở, không tính 3 / 2 tuần, không đổi bậc; mỗi lần vẫn cần ≥ 1 vi phạm thật như nay.
+- **Câu 2.** Form nhiều dòng vi phạm cho 1 HV có "Lưu và xử lý"? Đề xuất: có, tích sẵn mọi dòng vừa ghi.
