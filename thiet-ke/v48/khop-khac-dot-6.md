@@ -15,8 +15,8 @@ Web: nhánh `claude/dot-6-phan-hoi-tvv`, bản chép DB, tên HV và người th
 | 2 · Overall x / kỳ vọng y · Target z | `phoiHop.ts` `moTaBaoPhLo` nhánh Mock | cap-khung-2 | KHỚP |
 | 2 · "Thiếu": kỹ năng **band** −x (đỏ), thấp trước | `thieuLuot` (chung với "Máy báo SOS" `diemSosLuot`), web `KhoiEmBaoPh.tsx` lớp `.so-thieu` | cap-khung-2 | KHỚP |
 | 2 · "Kỳ vọng tiếp theo": MTn+1 · tuần · **band** | `expectationFor` + tuần lượt kế (câu con trong câu tuần sẵn có) | cap-khung-2 | KHỚP |
-| 2 · "Nhận xét GV" + nút Dịch | `NhanXetMoTa` + `DongNhanXet` / `NutDichGop` sẵn có; chỉ khi có nhận xét và `coTheXemLuotCham` | — (lô chụp không có nhận xét; phép kiểm Dot6-2 kiểm không có dòng khi không có nhận xét) | KHỚP luật, chưa có ảnh |
-| 2 · "Case": kỹ năng · trạng thái · nguyên nhân · PA · người giữ | `caseCuaLuotLo` (một câu cho cả lô); chưa PA thì bỏ phần PA, không "—" (PTA ghi chú 1) | cap-khung-2 | KHỚP |
+| 2 · "Nhận xét GV" + nút Dịch | `NhanXetMoTa` + `DongNhanXet` / `NutDichGop` sẵn có; chỉ khi có nhận xét và `coTheXemLuotCham` | bấm thử: nhóm UB FT 27 MT2 hiện đủ chữ (ban đầu web cắt 2 dòng + "Xem thêm" — đã sửa theo mockup "đủ chữ", lớp thường giữ kiểu cũ); không có nhận xét thì không có dòng (Dot6-2) | KHỚP |
+| 2 · "Case": kỹ năng · trạng thái · nguyên nhân · PA · người giữ | cột `CASE_LUOT_JSON` trong câu tuần sẵn có (0 câu thêm); chưa PA thì bỏ phần PA, không "—" (PTA ghi chú 1) | cap-khung-2 | KHỚP |
 | 3 · "MT0: Overall x / kỳ vọng y" · "Thiếu" · "Phương án: Học Tutor · n buổi · kỹ năng" | `kyVong.ts` trong `viecPhKetLuanFt` (không đụng hàm khác — Đợt 3) | cap-khung-3 | KHỚP chữ |
 | 3 · Số thiếu tô đỏ | Mô tả việc này là chữ lưu (`tasks.note`, người sửa được), không mang màu | cap-khung-3 | KHÁC: chữ thường, không đỏ |
 | 3 · MT0 chưa có Overall | không dòng MT0 / Thiếu; giữ dòng "Kỹ năng" như cũ | — | GIỮ |
