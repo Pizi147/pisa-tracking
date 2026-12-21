@@ -3,4 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_DOT3 = {
   'Người này không còn làm việc — chọn người khác.': 'This person no longer works here — pick someone else.',
+  'Chờ {ten} chọn': 'Waiting for {ten} to choose',
+  'Chờ TVV chọn': 'Waiting for the consultant to choose',
+  '{ten} sẽ chốt': '{ten} will decide',
 } satisfies Record<string, Dich>;

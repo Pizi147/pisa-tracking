@@ -11,6 +11,7 @@ import { notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { dungViecChinh, maMoi, moLaiViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
 import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
@@ -131,9 +132,10 @@ export function lopKyVong(p: Principal, branchId: number | null): LopKyVong[] {
 }
 
 /** Lớp nguồn BE/ELE + quyền Quản lý (`request.approve` ở lớp đó). */
-function lopNguon(p: Principal, classId: number): { id: number; code: string; ct: string } {
-  /* PR-DON: quyền trước — người không quyền nhận 403 dù lớp có hay không (không dò được lớp tồn tại). */
-  if (!can(p, PERMISSIONS.REQUEST_APPROVE, { classId })) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
+function lopNguon(p: Principal, classId: number, doc = false): { id: number; code: string; ct: string } {
+  /* PR-DON: quyền trước — người không quyền nhận 403 dù lớp có hay không (không dò được lớp tồn tại).
+     Đợt 3 (N287 ③): ĐỌC panel — cả người phụ trách / theo dõi việc Kỳ vọng của đúng lớp này (một câu, chỉ khi quyền Head hỏng). */
+  if (!can(p, PERMISSIONS.REQUEST_APPROVE, { classId }) && !(doc && laNguoiCuaKhoa(p.userId, 'ky_vong', `kyvong:${classId}`))) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
   const c = db().prepare('SELECT id, code, programme_code FROM classes WHERE id = ?').get(classId) as any;
   if (!c) throw notFound('Không tìm thấy lớp.');
   const ct = programmeOf(c.programme_code);
@@ -143,7 +145,7 @@ function lopNguon(p: Principal, classId: number): { id: number; code: string; ct
 
 /** GET panel: em của lớp + ngưỡng + lớp FT + GV cũ từng kỹ năng (khối "Lưu sẽ"). */
 export function panelKyVong(p: Principal, classId: number) {
-  const lop = lopNguon(p, classId);
+  const lop = lopNguon(p, classId, true);
   const em = emKyVong({ classId });
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {

@@ -37,6 +37,7 @@ import { nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangTha
 import { nguoiLucHan } from '../cases/lucHan.ts';
 import type { WorkItem } from './mywork.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
+import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
 import { BAC_CO_MEETING, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
@@ -1114,9 +1115,24 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
     const nhanMoi = moi === null ? v.macDinh : [];
     tinRieng(nhanMoi.filter((u) => !daBao.has(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
     tinRieng(v.phuTrach.filter((u) => u !== moi && !nhanMoi.includes(u) && !daBao.has(u)), p.userId, v, `Việc chuyển sang ${tenMoi}`, aid);
+    baoHeadChotHo(p, v, loai, id, moi);
     return gid;
   });
   return { ...xemGiaoViec(p, loai, id), hoanTac: ghiDaoId };
+}
+
+/**
+ * N295 ⑯ (Đợt 3): Chốt lộ trình giao cho người KHÔNG chốt được → Head chi nhánh lớp (người sẽ chốt) nhận MỘT tin; giao lại cho người chốt được / về mặc định /
+ * Hoàn tác → gỡ tin chưa đọc. Head tự giao thì không báo chính mình. Một câu đọc quyền người mới + một câu ghi / xoá tin.
+ */
+function baoHeadChotHo(p: Principal, v: ReturnType<typeof docViec>, loai: LoaiGiao, id: number, pt: number | null): void {
+  if (loai !== 'chot_lo_trinh') return;
+  const head = headCua(v.branchId);
+  if (!head) return;
+  const khoa = `chot-ho:${id}`;
+  if (pt !== null && pt !== head && !coTheChotLoTrinh(loadPrincipal(pt), id)) {
+    if (head !== p.userId) notify({ nhom: 'viec', userId: head, kind: 'giao_viec', title: `Bạn sẽ chốt: ${v.tieuDe}`, entityType: 'class', entityId: id, dedupKey: khoa, duong: '/cong-viec' });
+  } else db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(head, khoa);
 }
 
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
@@ -1129,6 +1145,7 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   tx(() => {
     daoLai(db(), g, p.userId);
     const sau = docViec(loai, id);
+    baoHeadChotHo(p, sau, loai, id, sau.pt);
     ghiLan(loai, id, 'phu_trach', v.pt, sau.pt, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.hoan_tac', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe,
       before: { phuTrach: v.pt }, after: { phuTrach: sau.pt } });

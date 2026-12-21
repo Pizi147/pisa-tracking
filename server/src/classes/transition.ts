@@ -11,6 +11,10 @@ import { setStudentStatus } from '../students/students.ts';
 import { apDungBaoLuuCaLop, apDungCaLop, type DongCaLop } from './luatLoTrinh.ts';
 import { nhapRowToView, tiepTheoTheoHocVien } from './loTrinhTiep.ts';
 import { coTheChotLoTrinh, coTheRaLenh, phanCongO } from './quyenChuyenLop.ts';
+import { duocGiao } from '../worklist/khungViec.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
+
+const tenNguoi = (uid: number | null): string | null => uid ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(uid) as { full_name: string } | undefined)?.full_name ?? null : null;
 import { standingFor } from '../students/standing.ts';
 import { cuoiKhoaTheoHocVien, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { boMonCt } from '../normal/regular.ts';
@@ -101,7 +105,8 @@ export function transitionPlan(p: Principal, classId: number) {
     .prepare('SELECT c.*, b.code AS branch_code, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?')
     .get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
-  require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  /* N295 ⑯ (Đợt 3): người được giao việc Chốt lộ trình lớp này (kể cả không chốt được) đọc được trang — nút chốt theo `coTheRaLenh`, `nguoiChot` nói ai chốt. */
+  if (!can(p, PERMISSIONS.ATTEMPT_VIEW, { classId }) && !duocGiao(p, 'chot_lo_trinh', classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
 
   /* OV-6b2: lớp liên tục (PET, KET…) không có Chuyển tiếp lớp / Lộ trình tiếp theo. */
   if (laLienTuc(cls)) throw badRequest(CAU_LIEN_TUC.loTrinhTiep);
@@ -317,6 +322,8 @@ export function transitionPlan(p: Principal, classId: number) {
     canEdit: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
     /** Quản lý ra quyết định + nháp (`coTheRaLenh`). OV-3b: GVCN thôi ghi Hướng; GVCN lớp đề xuất Kết quả đầu ra. */
     coTheRaLenh: raLenhDuoc,
+    /** N295 ⑯ (Đợt 3): không chốt được → tên Head chi nhánh lớp (người sẽ chốt). Một câu, chỉ khi không chốt được. */
+    nguoiChot: raLenhDuoc ? null : tenNguoi(headCua(cls.branch_id)),
     laGvcn: !raLenhDuoc && phanCongO(conn, p.userId, classId).gvcn,
     coTheChotKq: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
     today: demoToday(),

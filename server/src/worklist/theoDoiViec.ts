@@ -33,6 +33,12 @@ export const BANG_VIEC_KHOA = `CREATE TABLE IF NOT EXISTS viec_khoa (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);`;
 
+/** Đợt 3 · Việc 7: nhớ tên việc, lớp, HV của dòng `viec_khoa` — chỉ điền cột còn trống (dòng cũ điền ở lần ghi kế, không đè). Một câu; gọi sau INSERT. */
+export function ghiNhanKhoa(loai: string, khoa: string, o: { nhan: string | null; lop: number | null; hv: number | null }): void {
+  db().prepare('UPDATE viec_khoa SET nhan = COALESCE(nhan, ?), lop_id = COALESCE(lop_id, ?), hv_id = COALESCE(hv_id, ?) WHERE loai = ? AND khoa = ? AND (nhan IS NULL OR lop_id IS NULL OR hv_id IS NULL)')
+    .run(o.nhan, o.lop, o.hv, loai, khoa);
+}
+
 export type TheoDoiViec = {
   loai: LoaiTheoDoiViec; khoa: string;
   /** `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (PR ①, không dòng). */
@@ -119,7 +125,10 @@ export function docTheoDoiViec(p: Principal, loai: string, khoa: string): TheoDo
 /** id của việc — Case: id Case; chấm / Báo cáo PH: dòng `viec_khoa` (tạo nếu chưa có). Gọi TRONG giao dịch. */
 function idCua(v: ReturnType<typeof viecCua>, taoNeuThieu: boolean): number | null {
   if (v.refCase !== null) return v.refCase;
-  if (taoNeuThieu) db().prepare('INSERT INTO viec_khoa (loai, khoa, tao_luc) VALUES (?, ?, ?) ON CONFLICT(loai, khoa) DO NOTHING').run(v.loai, v.khoa, nowIso());
+  if (taoNeuThieu) {
+    db().prepare('INSERT INTO viec_khoa (loai, khoa, tao_luc) VALUES (?, ?, ?) ON CONFLICT(loai, khoa) DO NOTHING').run(v.loai, v.khoa, nowIso());
+    ghiNhanKhoa(v.loai, v.khoa, { nhan: v.ten, lop: v.lopId, hv: v.ctx?.studentId ?? null });
+  }
   return (db().prepare('SELECT id FROM viec_khoa WHERE loai = ? AND khoa = ?').get(v.loai, v.khoa) as { id: number } | undefined)?.id ?? null;
 }
 

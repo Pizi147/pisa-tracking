@@ -16,6 +16,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
+import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
@@ -391,13 +392,37 @@ export function chonDot(ds: readonly DotBc[], ma: string | null | undefined, hom
 export function napChung(p: Principal, classId: number, dotMa?: string | null) {
   const c = docLop(classId);
   const q = quyenBc(p, c);
-  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
-  if (!q.xem && dotMa && !q.gvCu().has(dotMa)) throw forbidden('Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.');
   const homNay = demoToday();
+  const qv = !q.xem && !q.gvCu().size ? quaViecBc(p.userId, c, homNay) : null;
+  if (!q.xem && !q.gvCu().size && !qv?.size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (!q.xem && dotMa && !q.gvCu().has(dotMa) && !qv?.has(dotMa)) throw forbidden('Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.');
   const d = dotCuaLop(c, homNay);
   if (!d) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
-  if (!q.xem) return { c, q, homNay, ...d, ds: d.ds.filter((x) => q.gvCu().has(x.ma)), dau: null, daBo: [] as DotBc[], sapMo: [] as DotBc[] };
-  return { c, q, homNay, ...d };
+  if (!q.xem) return { c, q, qv, homNay, ...d, ds: d.ds.filter((x) => q.gvCu().has(x.ma) || qv?.has(x.ma)), dau: null, daBo: [] as DotBc[], sapMo: [] as DotBc[] };
+  return { c, q, qv, homNay, ...d };
+}
+
+/**
+ * Đợt 3 (N287 ③): người phụ trách / theo dõi việc Báo cáo PH của lớp (khoá `bc-ph:{GV}:{lớp}:{đợt}` — phần GV đó viết ở đợt đó; `bc-ph-qh:{lớp}:{đợt}` — mọi phần)
+ * xem được ĐÚNG đợt + phần đó; người phụ trách viết được (Việc 3), người theo dõi chỉ xem. Đợt → phần → vai (phụ trách thắng).
+ * Hai câu khoá + (chỉ khi có khoá) đợt / phân công của lớp — nơi gọi chỉ gọi khi quyền sẵn có đã hỏng.
+ */
+function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string, VaiCuaViec>> {
+  const khoa = [...khoaCuaNguoi(uid, ['bc_ph'], `bc-ph:*:${c.id}:*`), ...khoaCuaNguoi(uid, ['bc_ph_qh'], `bc-ph-qh:${c.id}:*`)];
+  const m = new Map<string, Map<string, VaiCuaViec>>();
+  const dot = khoa.length ? dotCuaLop(c, homNay) : null;
+  if (!dot) return m;
+  for (const k of khoa) {
+    const t = k.khoa.split(':'), qh = k.loai === 'bc_ph_qh';
+    if (t[qh ? 1 : 2] !== String(c.id)) continue;   // GLOB `*` qua cả ":" — đúng lớp ở đúng vị trí
+    const d = dot.ds.find((x) => x.ma === t.slice(qh ? 2 : 3).join(':'));
+    if (!d) continue;
+    const phan = qh ? dot.bo.map((x) => x.khoa)
+      : [...nguoiPhanDot(dongPcBc([c.id]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === Number(t[1]))).map(([ph]) => ph);
+    const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
+    for (const ph of phan) if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
+  }
+  return m;
 }
 
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
@@ -473,12 +498,12 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
 
 /** GET /classes/:id/bao-cao-ph/phan?dot=&phan= — panel một phần: em, bản ghi đợt này, mức đợt trước (đặt sẵn), điểm gốc, người sửa cuối. */
 export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined, phanKhoa: string) {
-  const { c, q, homNay, bo, ds } = napChung(p, classId, dotMa);
+  const { c, q, qv, homNay, bo, ds } = napChung(p, classId, dotMa);
   const ph = bo.find((x) => x.khoa === phanKhoa);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
   const d = chonDot(ds, dotMa, homNay);
-  /* Rà #2353 P1-1: GV đã rời lớp chỉ mở phần mình còn phải viết của đợt đó. */
-  if (!q.xem && !q.cuaToi(d).has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
+  /* Rà #2353 P1-1: GV đã rời lớp chỉ mở phần mình còn phải viết của đợt đó. Đợt 3: người của việc — đúng phần của việc. */
+  if (!q.xem && !q.cuaToi(d).has(ph.khoa) && !qv?.get(d.ma)?.has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
   const truoc = dotTruoc(d, ds);
   /* BC-PH-KY-NANG: em không cần phần này (không học / Head bỏ) không có trong panel — không phải viết. */
   const em = emCuaDot(c, bo, d, homNay).filter((e) => !e.khong[phanKhoa]);
@@ -493,7 +518,9 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
   const goc = ph.coDiem ? diemGoc(c, d, phanKhoa, em.map((e) => e.id)) : new Map();
   return {
     lop: { id: c.id, ma: c.code }, dot: { ma: d.ma, nhan: nhanDotBc(d, homNay), han: d.han }, dotTruoc: truoc ? nhanDotBc(truoc, homNay) : null,
-    phan: ph.khoa, viet: q.cuaToi(d).has(ph.khoa), vietHo: q.vietHo, ft: laDotFt(c, d),
+    phan: ph.khoa, vietHo: q.vietHo, ft: laDotFt(c, d),
+    /* Đợt 3 (N287 ③): người phụ trách việc Báo cáo PH viết được phần của việc (cả khi xem được lớp) — hỏi khoá chỉ khi chưa viết được. */
+    viet: q.cuaToi(d).has(ph.khoa) || (!q.vietHo && (qv ?? quaViecBc(p.userId, c, homNay)).get(d.ma)?.get(ph.khoa) === 'phu_trach'),
     em: em.map((e) => {
       const r = bg.get(`${d.ma}:${e.id}`);
       const t = truoc && bg.get(`${truoc.ma}:${e.id}`);
@@ -512,12 +539,12 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
  * Turso: lớp (nhớ) + đợt (tiến độ, tuỳ chỉnh) + MỘT câu lịch sử (chỉ mục đợt × em × phần).
  */
 export function lichSuBaoCaoPh(p: Principal, classId: number, dotMa: string | null | undefined, phanKhoa: string, studentId: number | null) {
-  const { c, q, homNay, bo, ds } = napChung(p, classId, dotMa);
+  const { c, q, qv, homNay, bo, ds } = napChung(p, classId, dotMa);
   const ph = bo.find((x) => x.khoa === phanKhoa);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
   if (!studentId) throw badRequest('Thiếu học viên');
   const d = chonDot(ds, dotMa, homNay);
-  if (!q.xem && !q.cuaToi(d).has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
+  if (!q.xem && !q.cuaToi(d).has(ph.khoa) && !qv?.get(d.ma)?.has(ph.khoa)) throw forbidden('Bạn chỉ xem được phần mình viết ở lớp cũ.');
   const dong = db().prepare(
     `SELECT l.id, l.luc, l.kieu, l.truoc, l.sau, u.full_name AS ten FROM bao_cao_ph_ls l LEFT JOIN users u ON u.id = l.nguoi
       WHERE l.dot = ? AND l.student_id = ? AND l.phan = ? AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = ?)
@@ -531,7 +558,9 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
   const homNay = demoToday();
   const q = quyenBc(p, c, homNay);
-  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
+  let qv: Map<string, Map<string, VaiCuaViec>> | undefined;
+  const viecBc = () => (qv ??= quaViecBc(p.userId, c, homNay));   // Đợt 3 (N287 ③): người phụ trách việc Báo cáo PH — chỉ hỏi khi quyền sẵn có hỏng
+  if (!q.xem && !q.gvCu().size && !viecBc().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
   /* BC-GOP-HANG: chỉ cần mốc tuần để tính đợt — bỏ câu đếm em đang học của `classProgressMany` (tự lưu chạy nhiều lần mỗi ngày). */
   const moc = tienDoMocLop(classId);
   const d0 = dotCuaLop(c, homNay, moc ? new Map([[classId, moc]]) : undefined);
@@ -540,7 +569,7 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
-  const toi = q.cuaToi(d).has(ph.khoa);
+  const toi = q.cuaToi(d).has(ph.khoa) || viecBc().get(d.ma)?.get(ph.khoa) === 'phu_trach';
   if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const sid = toInt(body?.studentId);
   /* BO-BAO-CAO-PH: em vừa bị bỏ đợt này vẫn lưu được (panel đang mở — chữ đang gõ không mất); em bỏ không tính "lớp đủ". */
@@ -618,14 +647,16 @@ export function datNhanhBaoCaoPh(p: Principal, classId: number, body: any) {
   const c = docLop(classId);
   const homNay = demoToday();
   const q = quyenBc(p, c, homNay);
-  if (!q.xem && !q.gvCu().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
+  let qv: Map<string, Map<string, VaiCuaViec>> | undefined;
+  const viecBc = () => (qv ??= quaViecBc(p.userId, c, homNay));   // Đợt 3 (N287 ③): người phụ trách việc Báo cáo PH — chỉ hỏi khi quyền sẵn có hỏng
+  if (!q.xem && !q.gvCu().size && !viecBc().size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');   // PR-27 A8: phạm vi trước đợt / phần
   const d0 = dotCuaLop(c, homNay);
   if (!d0) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
   const d = d0.ds.find((x) => x.ma === String(body?.dot ?? ''));
   if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
   const ph = d0.bo.find((x) => x.khoa === body?.phan);
   if (!ph) throw badRequest('Phần báo cáo không hợp lệ');
-  const toi = q.cuaToi(d).has(ph.khoa);
+  const toi = q.cuaToi(d).has(ph.khoa) || viecBc().get(d.ma)?.get(ph.khoa) === 'phu_trach';
   if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const muc = body?.muc as MucBc;
   if (!(MUC_BC as readonly unknown[]).includes(muc)) throw badRequest('Mức tiêu chí không hợp lệ');

@@ -6,8 +6,8 @@
  * Trả lời một tầng: `cha_id` = gốc luồng; trả lời một trả lời vẫn vào luồng đó, `tra_loi_id` giữ dòng được trả lời ("↳ tên").
  * Chuông (tin "Cập nhật", không vào số việc): phụ trách · người giao · người theo dõi trừ người viết; trả lời báo thêm người viết dòng gốc + dòng được trả lời.
  * N197 (chủ SP 10/12): NHẮC người ("@") — `nhac: number[]` (cột JSON `nhac`). Người được nhắc: mọi tài khoản còn làm việc (N287 `CON_LAM`, cùng luật
- * người theo dõi); chưa xem được việc → vào Theo dõi (nguồn 'tag'; Hoàn tác = `boNhac`). Case / SOS (không có Theo dõi kiểu khung): chỉ nhắc người đã xem được,
- * không thì 400 — không mở quyền mới. Chuông "nhắc bạn" THAY chuông bình luận thường của người đó (một chuông). Sửa thêm người mới → áp cho người mới.
+ * người theo dõi); chưa xem được việc → vào Theo dõi (nguồn 'tag'; Hoàn tác = `boNhac`). Đợt 3 (N287 ③): Case / SOS cũng vậy — người chưa xem được vào Theo dõi
+ * của ĐÚNG Case (`viec_theo_doi` loai 'case', ref = Case) / việc chính SOS (loai 'sos', ref = lần thi), đọc được việc đó, không mở hồ sơ HV. Chuông "nhắc bạn" THAY chuông bình luận thường của người đó (một chuông). Sửa thêm người mới → áp cho người mới.
  */
 import { DS_JSON, db, tx } from '../db.ts';
 import { can, loadPrincipal, type Principal } from '../permissions.ts';
@@ -52,6 +52,8 @@ export function docLoaiBinhLuan(v: unknown): LoaiBinhLuan {
 const laQt = (p: Principal) => p.roleKeys.includes('system_admin');
 /** Việc có danh sách Theo dõi (`viec_theo_doi`) — Case / SOS / việc chỉ xem thì không (N197: chỉ nhắc người đã xem được). */
 const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos' && !laChiXem(loai);
+/** "@" người chưa xem được → vào Theo dõi của việc (Đợt 3: cả Case / SOS). Việc chỉ xem (Kỳ vọng, Khai bậc, Ngày thi) không có Theo dõi → vẫn 400. */
+const vaoTheoDoi = (loai: LoaiBinhLuan): boolean => coTheoDoi(loai) || loai === 'case' || loai === 'sos';
 
 type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** N295 ⑥: người liên quan nhận tin dù chỉ theo dõi (họp vi phạm). */ rieng?: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
@@ -221,15 +223,12 @@ function kiemNhac(loai: LoaiBinhLuan, id: number, v: Cong, ids: number[]): KiemN
   const ok = new Set(rows.map((r) => r.u));
   const ngoai = ids.filter((u) => !ok.has(u));
   if (ngoai.length) throw loi(400, '{ten} không còn tài khoản đang hoạt động — bỏ nhắc người này rồi gửi lại.', { ten: tenCua(ngoai).map((n) => n.ten ?? '?').join(', ') });
-  /* Case / SOS không có Theo dõi kiểu khung: người trong hệ việc bình luận được thì nhắc được. */
+  /* Case / SOS / việc chỉ xem: người trong hệ việc bình luận được thì nhắc được. */
   const xem = coTheoDoi(loai) ? (u: number) => xemDuoc(u, loai, id) : binhLuanDuoc(loai, id);
   const chuaXem = ids.filter((u) => !xem(u));
   /* security-review: vào Theo dõi = được đọc việc → người nhận qua cùng luật chọn người theo dõi (`kiemNguoiNhanLo`: N287 — mọi tài khoản còn làm việc). */
-  if (chuaXem.length && coTheoDoi(loai)) kiemNguoiNhanLo(chuaXem);
-  if (chuaXem.length && !coTheoDoi(loai)) {
-    throw loi(400, loai === 'case' ? '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.' : loai === 'sos' ? '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.'
-      : '{ten} chưa xem được việc này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });
-  }
+  if (chuaXem.length && vaoTheoDoi(loai)) kiemNguoiNhanLo(chuaXem);
+  else if (chuaXem.length) throw loi(400, '{ten} chưa xem được việc này — chỉ nhắc được người đã xem được việc.', { ten: tenCua(chuaXem).map((n) => n.ten ?? '?').join(', ') });
   return { ids, chuaXem };
 }
 
@@ -241,6 +240,14 @@ function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: num
     v.damBao?.();
     const cn = v.cn!();
     for (const u of k.chuaXem) if (themTheoDoiDong(loai, id, [u], 'tag', p.userId, cn)) { ghiLan(loai, id, 'theo_doi', null, u, p.userId); them.push(u); }
+  } else if (k.chuaXem.length && vaoTheoDoi(loai)) {
+    /* Đợt 3: Case / SOS — cùng bảng theo dõi của Case (`theoDoiViec.ts`) / việc chính SOS (`sosCha.ts`); lịch sử `viec_giao_lan` như hai nơi đó. Một câu mỗi bảng. */
+    const luc = nowIso(), json = JSON.stringify(k.chuaXem);
+    const moi = (db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, CAST(value AS INTEGER), 'tag', ?3, ?4 FROM json_each(?5) WHERE true
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(loai, id, p.userId, luc, json) as { user_id: number }[]).map((r) => r.user_id);
+    if (moi.length) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT ?1, ?2, 'theo_doi', NULL, value, ?3, ?4 FROM json_each(?5)`)
+      .run(loai, id, p.userId, luc, JSON.stringify(moi.map(String)));
+    them.push(...moi);
   }
   const ten = p.fullName ?? 'Ai đó';
   notifyLo(k.ids.map((u) => ({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `${ten} nhắc bạn trong bình luận · ${(v.chiBl && coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(loadPrincipal(u), loai, id)?.ten) || tieuDe}`, body: noiDung.slice(0, 160),
@@ -256,17 +263,18 @@ const duongBl = (loai: LoaiBinhLuan, id: number, v: Cong, blId: number): string 
   : loai === 'case' ? (v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${blId}` : null) : `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}`;
 
 /**
- * Danh sách "@" — tải MỘT lần khi gõ "@" lần đầu (web lọc). Việc có Theo dõi: MỘT câu (N287: mọi tài khoản còn làm việc, người liên quan đứng trước, trừ mình).
- * Case / SOS: người liên quan (phụ trách · người giữ việc · theo dõi · người đã bình luận) mà XEM ĐƯỢC việc — không lộ người ngoài.
+ * Danh sách "@" — tải MỘT lần khi gõ "@" lần đầu (web lọc). Việc có Theo dõi + Case / SOS (Đợt 3): MỘT câu (N287: mọi tài khoản còn làm việc, người liên quan
+ * đứng trước, trừ mình). Việc chỉ xem: người liên quan mà bình luận được — không lộ người ngoài.
  */
 export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNhac[] {
   const v = congBinhLuan(p, loai, id);
-  if (coTheoDoi(loai) && !v.chiBl) {
+  if (vaoTheoDoi(loai) && !v.chiBl) {
+    const lienQuan = coTheoDoi(loai) ? v.pt ?? v.them() : v.them();   // SOS: `them()` đọc việc chính (người giữ, theo dõi, HV) — `pt` chỉ có sau lượt đọc đó
     return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?1 AND ${CON_LAM('u.id')}
         ORDER BY u.id NOT IN (SELECT value FROM json_each(?2) UNION SELECT user_id FROM viec_theo_doi WHERE loai = ?3 AND ref_id = ?4
           UNION SELECT nguoi_id FROM viec_binh_luan WHERE loai = ?3 AND ref_id = ?4 UNION SELECT consultant_user_id FROM students WHERE id = ?5 AND consultant_user_id IS NOT NULL
           UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
-            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(v.pt ?? v.them()), loai, id, v.studentId) as NguoiNhac[];
+            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(lienQuan), loai, id, v.studentId) as NguoiNhac[];
   }
   const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
   /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */

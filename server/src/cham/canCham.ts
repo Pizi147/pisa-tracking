@@ -13,7 +13,7 @@ import { notFound } from '../util.ts';
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  activeAt, bangLop, can, classScopeSql, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
+  activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, listAttempts, type MonDoiLich } from '../fasttrack/attempts.ts';
@@ -28,6 +28,7 @@ import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
 import { nguoiGiuO, oCuaToi } from '../worklist/scoreDebt.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { sExTuan, type DongSEx } from './sExpert.ts';
+import { khoaCuaNguoi } from '../worklist/viecKhoa.ts';
 
 /**
  * LOC-TVV (chủ SP 28/11): bộ lọc TVV của Lịch Test — chỉ em có `consultant_user_id` = TVV đó. Head / Quản trị / CX (+ Lead TVV) chọn TVV bất kỳ;
@@ -68,7 +69,11 @@ export function chamSheet(
   opts: { periodId?: number | null; kind?: string | null; attemptNo?: number; tvv?: number | null } = {},
   today: string = demoToday(),
 ) {
-  const kq = bangCham(p, classId, opts, today);
+  /* Đợt 3 (N287 ③): người theo dõi đúng việc Nhập điểm (lớp · bài · tuần thi — khoá `score:{lớp}|{bài}|p{tuần}|u{người giữ}`) đọc được lưới tuần đó dù không xem
+     được lớp; ô sửa vẫn theo quyền của họ (không có → chỉ xem), tên HV không mở hồ sơ (`emChiXemBoTro`). Một câu, chỉ khi quyền lớp đã hỏng. */
+  const quaViec = opts.periodId != null && !opts.attemptNo && !coTheXemLuotCham(p, { classId, kind: opts.kind })
+    && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0;
+  const kq = bangCham(p, classId, opts, today, quaViec);
   /* LOC-TVV: lưới mở tại chỗ của Lịch Test lọc theo TVV — bỏ hàng em ngoài tập ở máy chủ (web không nhận em của TVV khác). */
   if (opts.tvv) {
     const em = emCuaTvv(opts.tvv);
@@ -79,7 +84,7 @@ export function chamSheet(
 }
 
 function bangCham(
-  p: Principal, classId: number, opts: { periodId?: number | null; kind?: string | null; attemptNo?: number }, today: string,
+  p: Principal, classId: number, opts: { periodId?: number | null; kind?: string | null; attemptNo?: number }, today: string, quaViec = false,
 ) {
   const cls = db()
     .prepare('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?')
@@ -92,12 +97,12 @@ function bangCham(
   };
   /* PR-MT0: MT0 ở lớp thường chấm band — lưới FT chỉ các MT0 của lớp (tuỳ chọn tuần). */
   if (opts.kind === 'mt0') {
-    return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, { theo: 'mt0', periodId: opts.periodId ?? null }, today), thuong: null };
+    return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, { theo: 'mt0', periodId: opts.periodId ?? null }, today, quaViec), thuong: null };
   }
   if (isRatioClass(classId)) {
-    return { ...chung, mode: 'ratio' as const, thuong: regularSheet(p, classId, opts.kind ?? undefined, today, opts.attemptNo), ft: null };
+    return { ...chung, mode: 'ratio' as const, thuong: regularSheet(p, classId, opts.kind ?? undefined, today, opts.attemptNo, undefined, quaViec), ft: null };
   }
-  return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, opts.attemptNo ? { theo: 'luot', attemptNo: opts.attemptNo } : opts.periodId ?? null, today), thuong: null };
+  return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, opts.attemptNo ? { theo: 'luot', attemptNo: opts.attemptNo } : opts.periodId ?? null, today, quaViec), thuong: null };
 }
 
 // ---------------------------------------------------------------- Khối 1 · Test quá hạn chấm

@@ -41,6 +41,7 @@ import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
 import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from './doiPa.ts';
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, LY_DO_DU_PA, TOI_DA_PA_CHAY, choDoiPa, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
+import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
 import { moGhiKqTu, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
@@ -523,6 +524,9 @@ function giuNguoiKhac(p: Principal, caseId: number | null | undefined, c: { clas
 }
 export function suaDuocCase(p: Principal, c: { id?: number; class_id?: number | null; eff_student_id?: number | null; topic?: string | null; owner_user_id?: number | null }): boolean {
   if (giuNguoiKhac(p, c.id, c)) return false;
+  /* Đợt 3 (N287 ③, chủ SP ①): người phụ trách Case (Head giao — kể cả GV chi nhánh khác) làm được Case khi còn vai có `sos.edit` ở BẤT KÌ chi nhánh nào
+     (mất vai → Head làm thay như cũ, rà A2). 0 câu. */
+  if (c.owner_user_id != null && c.owner_user_id === p.userId && p.grants.some((g) => g.permissions.has(PERMISSIONS.SOS_EDIT))) return true;
   /* rà A2 (2): người GIỮ Case (N140) làm được ⇔ còn làm theo CÙNG điều kiện Head làm thay (`giuMatVai` — `GIU_CON_LAM_SQL`): mất vai thì Head làm, không kẹt hai phía. */
   if (c.id != null && caseDangGiu().theoCase.get(c.id) === p.userId && !can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id))) return !giuMatVai().has(c.id);
   return can(p, PERMISSIONS.SOS_EDIT, sosEditCtx(c));
@@ -2536,8 +2540,10 @@ export function kiemXemCase(p: Principal, caseId: number) {
   /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
      của lớp tạm dừng ở chi nhánh khác bấm được Nhận Case thì mở được Case (trước 403, cả `nhanCase` trả `caseDetail` cũng 403 → lưu bị huỷ). Chỉ thêm quyền, không bớt. */
   if (!ivCuaCase.some((iv) => (iv.status === 'planned' || iv.status === 'started') && giu.get(iv.id) === p.userId)
-    && !(c.owner_user_id === p.userId && suaDuocCase(p, c))   // N219 A2: chủ Case xem được Case mình giữ (em đã rời lớp / lớp cũ kết thúc)
-    && !(c.current_class_id == null && c.eff_student_id != null && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, ctxLopNhan(c.eff_student_id)))) {
+    && c.owner_user_id !== p.userId   // N219 A2 + Đợt 3 (N287 ③): chủ Case xem được Case mình giữ — em đã rời lớp, lớp cũ kết thúc, hay người được giao ở chi nhánh khác
+    && !(c.current_class_id == null && c.eff_student_id != null && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, ctxLopNhan(c.eff_student_id)))
+    && !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id })
+    && !laTheoDoiCase(p.userId, caseId)) {   // Đợt 3 (N287 ③): người theo dõi đọc đúng Case này (không mở hồ sơ HV) — một câu, chỉ khi các cửa trên đóng
     require_(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id }, 'Case này nằm ngoài phạm vi bạn được xem.');   // BPXL-1: không Case
   }
   return { c, ivCuaCase, giu };

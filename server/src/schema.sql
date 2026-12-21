@@ -3080,7 +3080,9 @@ CREATE TABLE IF NOT EXISTS viec_khoa (
   id INTEGER PRIMARY KEY, loai TEXT NOT NULL, khoa TEXT NOT NULL, tao_luc TEXT NOT NULL,
   -- N154 PR2 (chủ SP 08/12): người được giao việc tính khi đọc (NULL = theo luật); branch_id = chi nhánh việc (hiệu lực: người còn vai ở đó). Khớp migrate/prGhiDe.ts.
   phu_trach_id INTEGER REFERENCES users(id), branch_id INTEGER REFERENCES branches(id),
-  giao_boi INTEGER REFERENCES users(id), giao_luc TEXT
+  giao_boi INTEGER REFERENCES users(id), giao_luc TEXT,
+  -- Đợt 3 · Việc 7 (N294 ③): tên việc, lớp, HV lúc gắn — dòng nhắc đã hết vẫn mở được đủ tên (K8). Khớp migrate/prDot3ViecKhoa.ts.
+  nhan TEXT, lop_id INTEGER REFERENCES classes(id), hv_id INTEGER REFERENCES students(id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_viec_khoa ON viec_khoa(loai, khoa);
 CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt ON viec_khoa(phu_trach_id) WHERE phu_trach_id IS NOT NULL;

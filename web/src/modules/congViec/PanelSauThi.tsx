@@ -325,9 +325,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               {doiChon && b.chon && (
                 <div className="mt-1.5"><DongDangDoi tu={NHAN_SAU_THI[b.chon]} onGiu={() => { setChon(null); lf.datLai(); if (tt === 'loi') setTt(null); }} /></div>
               )}
-              {/* N203 (D): khoá vì không quyền → nói ai chọn (máy chủ: `coQuyenBuocTiep` — TVV của em, quản lý Head / GĐCN / QT / CX / Lead TVV, người được giao). */}
-              {/* N224: Lưu trữ không khoá — chỉ vai không chọn được (cả lúc chưa có KQ) mới thấy câu này. */}
-              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{t('Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao việc Bước tiếp chọn được.')}</p>}
+              {/* N295 ⑮ (Đợt 3): khoá vì không quyền → "Chờ {tên} chọn" (máy chủ `nguoiChon`: TVV của HV, không TVV → Head). N224: Lưu trữ không khoá. */}
+              {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{b.nguoiChon ? t('Chờ {ten} chọn', { ten: b.nguoiChon }) : t('Chờ TVV chọn')}</p>}
             </Truong>
             {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}

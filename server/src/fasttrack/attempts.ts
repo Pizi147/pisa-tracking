@@ -2846,6 +2846,8 @@ export type ChonLuotFT = { theo: 'tuan'; periodId: number | null } | { theo: 'lu
 /** Bảng nhập điểm theo lớp × tuần kế hoạch, hoặc lớp × số lượt MT (`ChonLuotFT`). */
 export function classScoreSheet(
   p: Principal, classId: number, chonVao: number | null | ChonLuotFT, today: string = demoToday(),
+  /** Đợt 3 (N287 ③): `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi — bỏ kiểm xem lớp; ô sửa vẫn theo quyền người xem. */
+  quaViec = false,
 ) {
   const chon: ChonLuotFT = chonVao !== null && typeof chonVao === 'object' ? chonVao : { theo: 'tuan', periodId: chonVao };
   if (chon.theo === 'luot' && !(Number.isInteger(chon.attemptNo) && chon.attemptNo > 0)) {
@@ -2858,7 +2860,7 @@ export function classScoreSheet(
   if (!cls) throw notFound('Không tìm thấy lớp');
   /* Kiểm quyền TRƯỚC mọi truy vấn dữ liệu HV (PR-DL). */
   /* LOP-THUONG-QUYEN: lưới MT0 — GV Speaking chấm S chéo mở được ở lớp thường cùng chi nhánh (`kind`). */
-  requireXemLuotCham(p, { classId, kind: chon.theo === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (!quaViec) requireXemLuotCham(p, { classId, kind: chon.theo === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   /*
    * BẢNG NÀY LÀ BẢNG MOCK TEST. Lớp thường có bảng riêng (`regularSheet`): chấm theo số câu đúng/tổng số câu, bài tên
    * "Giữa khoá"/"Cuối khoá". Mở nhầm bảng là đọc sai cả kết quả — bảng này gọi mọi lượt là "MT{n}" và chấm theo band.

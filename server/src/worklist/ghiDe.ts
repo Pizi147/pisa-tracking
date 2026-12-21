@@ -20,6 +20,7 @@ import { quyenBc } from '../classes/baoCaoPh.ts';
 import { CN_EM, CON_LAM, conLam } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
+import { ghiNhanKhoa } from './theoDoiViec.ts';
 import type { WorkGroupKey, WorkItem } from './mywork.ts';
 
 export const LOAI_GHI_DE = ['khai_bac', 'ky_vong', 'bc_ph', 'bc_ph_qh', 'mt_cu', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi'] as const;
@@ -197,6 +198,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     db().prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id, branch_id, giao_boi, giao_luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?3)
         ON CONFLICT(loai, khoa) DO UPDATE SET phu_trach_id = ?4, branch_id = ?5, giao_boi = ?6, giao_luc = ?3`)
       .run(c.loai, c.khoa, luc, moi, c.branchId, moi === null ? null : p.userId);
+    ghiNhanKhoa(c.loai, c.khoa, { nhan: TEN[c.loai], lop: c.classId, hv: c.studentId });
     const id = dongCua(c)!.id;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'phu_trach', ?, ?, ?, ?)`)
       .run(c.loai, id, ptNay == null ? null : String(ptNay), moi == null ? null : String(moi), p.userId, luc);
