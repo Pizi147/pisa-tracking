@@ -11,6 +11,7 @@ export async function runPrDot4Tests(t: any) {
   const mig315: any = await import('../migrate/prN315.ts');
   const mig317: any = await import('../migrate/prN317.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const ph: any = await import('../yThuc/phoiHop.ts');
   const dlt: any = await import('../fasttrack/doiLoTrinh.ts');
   const tk: any = await import('../loTrinh/tongKet.ts');
   const bc: any = await import('../loTrinh/banChup.ts');
@@ -195,6 +196,36 @@ export async function runPrDot4Tests(t: any) {
     htcn.hoanTacChuyenNgay(P.mbManager, r0.sid, r.dao);
     assert(one('SELECT status FROM sos_coordination_actions WHERE id = ?', phId).status === 'pending', 'Hoàn tác: Phối hợp chờ lại');
     assert(viec().trang_thai === 'mo' && coViec(), `Hoàn tác: việc TVV hiện lại: ${JSON.stringify(viec())}`);
+  }));
+
+  check('N317-4 (bấm thử ca 5) · HV FT có Meeting CX gia đình chờ (việc TVV "Trao đổi với PH · Meeting" + hai phần Meeting) → chuyển sang lớp thường: việc TVV và phần Meeting đóng; Hoàn tác → mở lại', () => thu(() => {
+    const bp: any = baoPh;
+    const r0 = one(`SELECT e.student_id sid, a.id aid, s.consultant_user_id tvv FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 AND c.code LIKE 'MB FT%'
+      JOIN students s ON s.id = e.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
+      JOIN learning_cycles cy ON cy.student_id = e.student_id AND cy.status = 'active' AND cy.route IS NOT NULL
+      JOIN assessment_attempts a ON a.cycle_id = cy.id AND a.kind = 'mock' AND a.status != 'cancelled'
+      WHERE e.status = 'active' AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND x.band IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho')
+      ORDER BY e.student_id, a.id DESC LIMIT 1`);
+    assert(r0, 'có HV FT với MT có điểm');
+    conn.prepare(`DELETE FROM sos_coordination_actions WHERE attempt_id = ? AND kind IN ('talk_family', 'cx_meeting_family')
+      AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = sos_coordination_actions.id) AND NOT EXISTS (SELECT 1 FROM meeting_phan m WHERE m.phoi_hop_id = sos_coordination_actions.id)`).run(r0.aid);
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_changed' WHERE attempt_id = ? AND kind IN ('talk_family', 'cx_meeting_family')`).run(r0.aid);
+    const phId = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_family', 1, 'pending', ?)`)
+      .run(r0.aid, r0.sid, new Date().toISOString()).lastInsertRowid);
+    ph.dongBoViecTvv(phId, null);
+    const viec = () => one(`SELECT id, trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ? ORDER BY id DESC LIMIT 1`, phId);
+    const phanMo = () => one(`SELECT COUNT(*) n FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, phId).n as number;
+    assert(viec()?.trang_thai === 'mo' && phanMo() > 0, `có việc TVV + phần Meeting: ${JSON.stringify({ v: viec(), p: phanMo() })}`);
+    const pTvv = loadPrincipal(r0.tvv);
+    const coViec = () => { xoaNho(); return bp.viecBaoPhCuaToi(pTvv, { today, tatCa: false, branchId: null }).some((x: any) => x.key === `bao-ph:${viec().id}`); };
+    assert(coViec(), 'việc ở Công việc TVV trước khi chuyển');
+    const r = chuyenNgay(P.mbManager, r0.sid, DEN);
+    assert(one('SELECT status FROM sos_coordination_actions WHERE id = ?', phId).status === 'removed', 'Meeting đóng');
+    assert(viec().trang_thai !== 'mo' && !coViec() && phanMo() === 0, `việc TVV + phần Meeting hết: ${JSON.stringify({ v: viec(), p: phanMo() })}`);
+    xoaNho();
+    htcn.hoanTacChuyenNgay(P.mbManager, r0.sid, r.dao);
+    assert(viec().trang_thai === 'mo' && coViec() && phanMo() > 0, `Hoàn tác: việc TVV + phần Meeting mở lại: ${JSON.stringify({ v: viec(), p: phanMo() })}`);
   }));
 
   check('N317-4 · việc Trao đổi với PH từ Phối hợp SOS của bài lớp KHÁC lớp đang học → hiện mã lớp của bài', () => thu(() => {

@@ -667,7 +667,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   return {
     hienTai: {
       lop: { id: enr.class_id, code: enr.code }, ma: (enr.programme_code ?? null) as ProgrammeCode | null,
-      ft, chiNhanhId: enr.branch_id, route: (enr.route ?? null) as string | null,
+      ft, chiNhanhId: enr.branch_id, route: (cyc?.route ?? enr.route ?? null) as string | null,   // bấm thử Đợt 4: lộ trình của HV (như `routeNguon`), không của lớp
       tuanHoc: (() => {
         /* PR-UXF-a Q6 (Q31-11): FT không giới hạn tuần — "tuần học n" của EM (từ tuần bắt đầu lộ trình, bỏ tuần Tạm dừng), không mẫu số. */
         if (ft) {

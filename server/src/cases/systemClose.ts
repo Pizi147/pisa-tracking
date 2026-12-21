@@ -1,9 +1,10 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
-import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, type SystemCloseReason } from '../../../shared/domain/index.ts';
+import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, laViecTvvBaoPh, type SystemCloseReason } from '../../../shared/domain/index.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
+import { dongBoViecTvv } from '../yThuc/phoiHop.ts';
 import { datDongKhep, henChuyenCase, kyCuoiXong } from './hanChuyenLop.ts';
 import { chuKyHoc } from '../fasttrack/skillSchedule.ts';
 
@@ -67,7 +68,7 @@ export function loTrinhDaDong(cycleId: number | null | undefined): boolean {
 export function dongPhoiHopLoTrinh(cycleIds: readonly number[], on: string): number[] {
   if (!cycleIds.length) return [];
   const conn = db();
-  const rows = conn.prepare(`SELECT x.id, x.attempt_id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
+  const rows = conn.prepare(`SELECT x.id, x.attempt_id, x.kind FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
       WHERE x.status = 'pending' AND a.cycle_id IN (${cycleIds.map(() => '?').join(',')})`).all(...cycleIds) as any[];
   const ids = rows.map((r) => r.id as number);
   theoLo(ids, (lo, ph) => {
@@ -75,6 +76,8 @@ export function dongPhoiHopLoTrinh(cycleIds: readonly number[], on: string): num
       WHERE id IN (${ph})`).run(on, nowIso(), ...lo);
   });
   dongBoViecTvvLuot([...new Set(rows.map((r) => r.attempt_id as number))]);   // BAOPH-0 (rà #2233 P1-2): việc TVV của nguồn đóng theo
+  /* N317 ④ (bấm thử Đợt 4): nguồn khác (Meeting CX / GĐCN, GVCN meeting…) — việc TVV "Trao đổi với PH · Meeting" + hai phần Meeting đóng theo, như khi bỏ dòng. */
+  for (const r of rows) if (!laViecTvvBaoPh(r.kind)) dongBoViecTvv(r.id, 'pending');
   return ids;
 }
 export function moLaiPhoiHopLoTrinh(ids: readonly number[]): void {
@@ -82,8 +85,10 @@ export function moLaiPhoiHopLoTrinh(ids: readonly number[]): void {
     db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?
       WHERE id IN (${ph}) AND status = 'removed' AND remove_reason_code = 'system_ket_thuc_lo_trinh'`).run(nowIso(), ...lo);
   });
-  if (ids.length) dongBoViecTvvLuot((db().prepare(`SELECT DISTINCT attempt_id AS id FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`)
-    .all(JSON.stringify(ids)) as any[]).map((r) => r.id as number));   // BAOPH-0 (P1-2): mở lại việc TVV
+  if (!ids.length) return;
+  const rows = db().prepare(`SELECT id, attempt_id, kind, status FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as any[];
+  dongBoViecTvvLuot([...new Set(rows.map((r) => r.attempt_id as number))]);   // BAOPH-0 (P1-2): mở lại việc TVV
+  for (const r of rows) if (!laViecTvvBaoPh(r.kind) && r.status === 'pending') dongBoViecTvv(r.id, 'removed');   // N317 ④: việc TVV Meeting + phần Meeting mở lại
 }
 
 export function closeCasesBySystem(input: {
