@@ -217,4 +217,51 @@ export async function runPrN298HanTests(t: { check: any; assert: any; conn: any;
     const h = hoan(P.mbManager, k);
     assert(h.panel?.key === r.key && hanCua(FT101, M10).han === '2026-12-20' && !h.boQua.length, 'Hoàn tác: ' + JSON.stringify({ key: h.panel?.key, r: r.key }));
   }));
+
+  /* Đợt 3 · Việc 10: dòng Theo dõi BC đợt có Mô tả + theo dõi + việc con + Khẩn — sửa hạn cả dòng đổi khoá, mọi thứ đi theo; Hoàn tác về khoá cũ, vẫn đủ. */
+  const tdv: any = await import('../worklist/theoDoiViec.ts');
+  const vhm: any = await import('../worklist/mgmttasks.ts');
+  const kdm: any = await import('../worklist/khanDong.ts');
+  const ganDu = (r: any, moTa: string, ai: number) => {
+    tdv.themTheoDoiKhoa(P.mbManager, 'bc_ph_dot', r.key, { userIds: [ai] });
+    tdv.suaMoTaKhoa(P.mbManager, 'bc_ph_dot', r.key, { moTa, moTaCu: null });
+    const con = vhm.createMgmtTask(P.mbManager, { title: `Nhắc GV ${moTa}`, chaLoai: 'khoa', chaKhoa: { loai: 'bc_ph_dot', khoa: r.key }, assigneeUserId: ai, due: '2027-01-02' });
+    xoaNho();
+    return con.id as number;
+  };
+  const khoi = (key: string) => { xoaNho(); return tdv.docKhoiKhoa(P.mbManager, 'bc_ph_dot', key); };
+  const khanO = (key: string) => hang('SELECT han FROM viec_khan_dong WHERE khoa = ?', key)[0]?.han ?? null;
+  check('Dot3-10 · sửa hạn cả dòng Theo dõi BC đợt: khoá mới mang Mô tả, theo dõi, việc con, Khẩn; Hoàn tác về khoá cũ vẫn đủ; hai dòng thành một → gộp, tách lại → dòng kia vẫn đủ', () => thu(() => {
+    const r = dongCo(FT101), ai = P.lrTeacher.userId;
+    const con = ganDu(r, 'Ghi chú dòng', ai);
+    kdm.datKhanDong(P.mbManager, { khoa: r.key, khan: true, khanCu: false, nhom: 'bc_ph_dot' }); xoaNho();
+    assert(khanO(r.key) === r.han, 'Khẩn bật theo khoá + hạn');
+    const du = (key: string, han: string, nhan: string) => {
+      const b = khoi(key);
+      assert(b.theoDoi.some((x: any) => x.id === ai) && b.moTa?.noiDung === 'Ghi chú dòng' && b.viecCon.some((c: any) => c.id === con) && khanO(key) === han,
+        `${nhan}: ${JSON.stringify({ td: b.theoDoi, mt: b.moTa, con: b.viecCon, khan: khanO(key) })}`);
+    };
+    const k = gui(P.mbManager, r, '2027-01-05');
+    assert(k.panel?.key && k.panel.key !== r.key, 'khoá đổi theo hạn');
+    du(k.panel.key, '2027-01-05', 'khoá mới');
+    assert(!hang(`SELECT 1 FROM viec_khoa WHERE loai = 'bc_ph_dot' AND khoa = ?`, r.key).length && khanO(r.key) === null, 'khoá cũ không còn gì');
+    const h = hoan(P.mbManager, k);
+    assert(h.panel?.key === r.key, 'Hoàn tác về khoá cũ');
+    du(r.key, r.han, 'Hoàn tác');
+
+    /* Hai dòng thành một (PR89-H6): dòng FT 102 hạn riêng có Mô tả riêng (mới hơn) + người theo dõi khác. */
+    suaLe(FT102, '2027-01-08');
+    const r2 = dongCo(FT102), ai2 = P.mbManager.userId === ai ? P.admin.userId : nguoi('office_admin')!.userId;
+    const con2 = ganDu(r2, 'Ghi chú dòng 2', ai2);
+    const g = gui(P.mbManager, dongCo(FT101), '2027-01-08');
+    assert(g.panel?.key === r2.key, 'gộp vào dòng đã có');
+    const b = khoi(r2.key);
+    assert(b.theoDoi.some((x: any) => x.id === ai) && b.theoDoi.some((x: any) => x.id === ai2) && b.moTa?.noiDung === 'Ghi chú dòng 2'
+      && b.viecCon.some((c: any) => c.id === con) && b.viecCon.some((c: any) => c.id === con2), 'gộp: ' + JSON.stringify({ td: b.theoDoi, mt: b.moTa, con: b.viecCon }));
+    hoan(P.mbManager, g);
+    const a = khoi(dongCo(FT101).key), b2 = khoi(r2.key);
+    assert(a.theoDoi.some((x: any) => x.id === ai) && b2.theoDoi.some((x: any) => x.id === ai2) && b2.viecCon.some((c: any) => c.id === con2) && b2.moTa?.noiDung === 'Ghi chú dòng 2',
+      'tách lại: dòng FT 102 vẫn đủ, dòng FT 101 có theo dõi: ' + JSON.stringify({ a: a.theoDoi, b: b2.theoDoi, con: b2.viecCon }));
+  }));
+
 }
