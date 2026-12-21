@@ -448,6 +448,13 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
     ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, hoặc panel việc Trao đổi với PH: bấm để mở) › bấm dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn.',
     tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ case'],
   },
+  {
+    /* N317 ④ (chủ SP 21/12 "Giữ, sửa hướng dẫn"): việc báo kết quả lớp cũ không tự đóng khi HV lên lớp; nguồn bao_ph_tvv → TVV bỏ thẳng (không qua Đề nghị bỏ). */
+    id: 'bao-ket-qua-lop-cu', ten: 'Việc báo kết quả của lớp cũ',
+    may: ['HV chuyển lớp hay lên FT: việc Trao đổi với PH về kết quả Progress / Final của lớp cũ vẫn giữ tới khi bạn báo xong.', 'Dòng việc ghi mã lớp của bài, không phải lớp mới.'],
+    ban: 'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do.',
+    tuKhac: ['lớp cũ', 'đã chuyển lớp', 'lên ft', 'việc cũ', 'kết quả final', 'báo final', 'báo progress'],
+  },
 ];
 /** HD3-3 — Trường hợp CX gặp (N52: CX không có việc của mình; học thuật chỉ xem). */
 export const TINH_HUONG_CX: TinhHuongHd[] = [

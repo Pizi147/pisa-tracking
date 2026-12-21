@@ -37,4 +37,10 @@ export const EN_DOT4 = {
   'Chuyển lớp: Progress, Final theo lớp mới': 'Transfer: Progress, Final follow the new class',
   'Sửa tên lộ trình cũ ghi nhầm': 'Fix an old pathway recorded wrong',
   'TVV: thẻ PH hỏi tình hình, hỏi kỹ': 'Consultants: cards for parent questions',
+  'Việc báo kết quả của lớp cũ': 'Result call for the old class',
+  'HV chuyển lớp hay lên FT: việc Trao đổi với PH về kết quả Progress / Final của lớp cũ vẫn giữ tới khi bạn báo xong.':
+    'Student transfers or moves to FT: the parent call about the old class’s Progress / Final result stays until you finish it.',
+  'Dòng việc ghi mã lớp của bài, không phải lớp mới.': 'The task row shows the class of the test, not the new class.',
+  'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do.':
+    'Call the parent, write the <b>Result</b>, click <b>Done</b>; parent already knows another way: write that, then <b>Done</b>, or <b>More actions</b> › <b>Drop task…</b>, pick a reason.',
 } as const;
