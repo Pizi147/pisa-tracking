@@ -74,7 +74,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const ngayLan = m ? (choHead || m.status === 'tu_choi' ? the?.taoLuc ?? m.createdAt : m.performedOn) : null;
   const x = dauViec({ em: { id: studentId, ten }, lop });
   const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
-    dong2: [lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
+    dong2: [m?.lopCu ?? lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
   const moiNhat = m ? m.status === 'done' && !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);
   /* N304: lần của lộ trình cũ — không khối việc / việc con (thuộc đợt đang học), chỉ đọc. */

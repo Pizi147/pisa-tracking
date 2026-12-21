@@ -212,7 +212,7 @@ export type XuLyView = {
   id: number; studentId: number; ten: string; kind: string; nhan: string; customName: string | null;
   /** TUYEN-0: tuyến của lần xử lý này. */
   tuyen?: Tuyen | null;
-  status: string; statusLabel: string; bac: number; note: string | null; /** N313 ① */ moTaMay?: string | null;
+  status: string; statusLabel: string; bac: number; note: string | null; /** N313 ① */ moTaMay?: string | null; /** N313 ③ */ lopCu?: string | null;
   performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string; /** Người lưu / gửi lần này. */ taoBoi: string | null;
   nguoiId: number | null; nguoiNgoai: string | null;
   viPham: ViPhamV4[]; soTep: number; canManage: boolean; the: TheYeuCauDto | null;

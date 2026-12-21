@@ -18,7 +18,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChipBac, TabNho, type VpDong } from './BangLan.tsx';
-import { BangLs31, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
+import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
 import { CauLuat, ChipLuot, DauCotCho, DauCotDang, DongCho, DongDang, DongKhac, DongLuot, DongSos, HanO, KhungLsEm, NhomLop, type VpCho } from './NhomYThucLop.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -280,7 +280,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (x.loai === 'xu-ly') {
       const nhan = tenBac(x.nhan), xin = thuHoiCho.has(x.id);
       kDang.push({ key: `xl${x.id}`, sid: x.studentId, moc: x.ngay, nhom: [{ nhan: nhanLanCho(x), ds: theoNgay(vpO(x.viPhamIds)) }], tom: tomCua('vi_pham', String(x.id)), xl: x.id,
-        phu: xin ? t('Xin thu hồi {nhan} · chờ Head', { nhan }) : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : x.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan }) : x.status === 'thu_hoi' ? t('Báo lại · đã thu hồi') : null,
+        phu: xin ? t('Xin thu hồi {nhan} · chờ Head', { nhan }) : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} /> : x.status === 'da_duyet' ? t('Head đã duyệt {nhan}', { nhan }) : x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} /> : null,
         cuoi: d.coTheDuyet && (xin || x.status === 'cho_duyet') ? khayDuyet(x.id, xin, tenEm(x.studentId)) : undefined });
     } else if (x.trangThai === 'da_ghi_nhan' && !oChoQuyet.has(x.id)) {
       const g = ghiEm.get(x.studentId) ?? ghiEm.set(x.studentId, { ghi: [], nhac: [], ph: [] }).get(x.studentId)!;
@@ -339,9 +339,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     const b = x.baoPh;
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? rows.flatMap((y) => (y.loai === 'vi-pham' && x.viPhamIds.includes(y.id) && y.lopCu ? [y.lopCu] : []))[0] ?? '' : undefined,
       viPham: <span className="text-[13px] font-medium">{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds, undefined, vpm).map((v) => v.nhom || v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</span>,
-      /* v42 a8 (PTA chốt): Kết quả lần xử lý = "RP2 · 21/11" — link mở lần xử lý (tuyến, N238); đã thu hồi gạch ngang. */
-      daXuLy: x.status === 'thu_hoi' ? <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><button type="button" className={`${NUT_LS} text-faint line-through`} onClick={() => xemXl(x.id)}>{t('Đã thu hồi')}</button>
-          {x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}</span>
+      /* v42 a8 (PTA chốt): Kết quả lần xử lý = "RP2 · 21/11" — link mở lần xử lý (tuyến, N238); đã thu hồi: `DaThuHoi` (N313 ②). */
+      daXuLy: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} />
         : <span className="flex flex-wrap items-center"><span><button type="button" className="link appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={() => xemXl(x.id)}>{tenBac(x.nhan)} · {ngayNgan(x.ngay).slice(0, 5)}</button>{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</span>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   }).sort((a, b) => b.ngay.localeCompare(a.ngay));
@@ -363,7 +362,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (!x) return null;
     if (x.loai === 'vi-pham') return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${x.chiNhac ? `${t('Nhắc nhở')}: ` : ''}${x.nhom || x.viPham}`, kq: ketQuaVp(x) };
     return { gan: [ngayNgan(x.ngay).slice(0, 5), gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.nhom || v.ten) : x.tenViPham)].filter(Boolean).join(' · '),
-      kq: x.status === 'thu_hoi' ? <span className="text-faint line-through">{t('Đã thu hồi')}</span> : `${tenBac(x.nhan)} · ${ngayNgan(x.ngay).slice(0, 5)}` };
+      kq: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} /> : `${tenBac(x.nhan)} · ${ngayNgan(x.ngay).slice(0, 5)}` };
   };
 
   /* ---------------- Nhóm tab Vi phạm ---------------- */

@@ -32,6 +32,12 @@ export const badgeCho = (n: number, han: readonly (string | null | undefined)[],
 };
 /** Tên bấm được: gạch chân mờ sẵn, rê / focus thì rõ (mockup v44 `.mo-lan`). */
 export const MO_LAN = 'underline decoration-[color:var(--line-strong)] decoration-1 underline-offset-4';
+/** N313 ②: lần đã thu hồi — một kiểu ở mọi danh sách: chữ mờ gạch chân mờ, bấm mở lần xử lý + Khôi phục cạnh bên khi được (người chỉ xem: không nút). */
+export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: ReactNode }) => (
+  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <button type="button" className={`appearance-none border-0 bg-transparent p-0 text-left text-[13px] text-faint max-sm:min-h-11 ${MO_LAN}`} onClick={onMo}>{t('Đã thu hồi')}</button>{khoiPhuc}
+  </span>
+);
 
 /** Chip bậc nhỏ (bảng lịch sử, dòng): WL nền đỏ nhạt, Report trung tính — cùng màu chip mốc của thang. */
 export function ChipBacNho({ nhan }: { nhan: string }) {

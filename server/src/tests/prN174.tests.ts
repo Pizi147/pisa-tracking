@@ -95,5 +95,23 @@ export async function runPrN174Tests(t: YThucTestKit) {
     assert(c1 === c0, `số câu ${c0} → ${c1}`);
     xoaNho();
   });
+
+  check('N174-5 · N313 ③: xemXuLy.lopCu — lần ở lớp khác lớp đang học → mã lớp đó; cùng lớp / không lớp → null; không thêm câu', () => {
+    const em = moiEm(), a = viPham(em.id, -2);
+    const m = xu.xacNhanXuLy(P.coreTeacher, em.id, { violationIds: [a], performedOn: TODAY, performerName: null, note: 'Gọi PH chiều nay' }); xoaNho();
+    const { soCauSql, trongBoNho } = nc;
+    const xem = () => { xoaNho(); const s0 = soCauSql(); const v = trongBoNho(() => xu.xemXuLy(P.coreTeacher, m.id)); return { v, n: soCauSql() - s0 }; };
+    const r0 = xem();
+    assert(r0.v.lopCu === null, `cùng lớp: ${r0.v.lopCu}`);
+    const khac = conn.prepare(`SELECT id, code FROM classes WHERE id != COALESCE((SELECT class_id FROM discipline_measures WHERE id = ?), -1) ORDER BY id LIMIT 1`).get(m.id) as any;
+    const cu = (conn.prepare('SELECT class_id FROM discipline_measures WHERE id = ?').get(m.id) as any).class_id;
+    try {
+      conn.prepare('UPDATE discipline_measures SET class_id = ? WHERE id = ?').run(khac.id, m.id);
+      const r1 = xem();
+      assert(r1.v.lopCu === khac.code && r1.n === r0.n, `lớp cũ: ${r1.v.lopCu} · câu ${r0.n} → ${r1.n}`);
+      conn.prepare('UPDATE discipline_measures SET class_id = NULL WHERE id = ?').run(m.id);
+      assert(xem().v.lopCu === null, 'không lớp → null');
+    } finally { conn.prepare('UPDATE discipline_measures SET class_id = ? WHERE id = ?').run(cu, m.id); xoaNho(); }
+  });
 }
 
