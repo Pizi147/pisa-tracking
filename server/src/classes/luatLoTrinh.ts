@@ -485,6 +485,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
        PR-MT0: ghi SAU khi MT0 đã sang lộ trình FT (bản chụp khoá cũ không giữ MT0 đã thành đầu vào FT), TRƯỚC khi Case FT→FT đi theo. */
     if (curCycle) ghiBanChup(conn, [curCycle.id], { lyDo: sauThi ? 'lo_trinh_moi' : luat.endKind as 'len_lop' | 'hoc_lai' | 'sang_ft' | 'chuyen_lop', ngay: d.ngay, lopId: enr.class_id, routeMoi: denLop.lt });
     if (veTh) doiMt0KhiVeThuong(curCycle.id, veTh);
+    /* N317 ④ (Q-RL3): lộ trình FT đóng không qua Lộ trình mới (vd FT → lớp thường) — Phối hợp SOS còn chờ của nó đóng theo, việc TVV không mồ côi. */
+    if (curCycle?.route != null && !sauThi) dongPhoiHopLoTrinh([curCycle.id], d.ngay);
   }
 
   /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 không đi theo (PR-MT0): chưa điểm thì huỷ. */

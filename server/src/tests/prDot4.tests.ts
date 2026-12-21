@@ -9,6 +9,9 @@ export async function runPrDot4Tests(t: any) {
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const reg: any = await import('../normal/regular.ts');
   const mig315: any = await import('../migrate/prN315.ts');
+  const mig317: any = await import('../migrate/prN317.ts');
+  const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const { classProgress } = await import('../classes/schedule.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { mondayOf, ensurePeriod } = await import('../platform/week.ts');
@@ -33,7 +36,7 @@ export async function runPrDot4Tests(t: any) {
     const dich = llt.lopDichHopLe(lop(den), enr.class_id);
     const { boiCanh, huong } = llt.huongChuyenMotEm(enr, dich, today, llt.tuCuoiKhoaCua(enr, today, undefined));
     const raLenh = () => lenh.raLenh(p, { lopNguonId: enr.class_id, boiCanh, tuanChung: today,
-      dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich.id, lyDo: 'Thử chuyển ngay' })] });
+      dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich.id, lyDo: 'Thử chuyển ngay', mucTieu: 6.5 })] });
     return htcn.chuyenNgayCoHoanTac(p, sid, [enr.class_id, dich.id], raLenh, (x: any) => x.daChuyen.includes(sid));
   };
   const luot = (sid: number, kind: string) => one(`SELECT a.id, a.class_id, a.status, a.cancel_reason, p.week_start FROM assessment_attempts a
@@ -161,5 +164,60 @@ export async function runPrDot4Tests(t: any) {
     const ap2: string[] = [];
     m.migratePrN315(conn, ap2);
     assert(ap2.length === 0, 'có khoá thì không chạy');
+  }));
+  check('N317-4 · HV FT có Phối hợp SOS chờ (MT có điểm) → chuyển sang lớp thường: Phối hợp đóng "Kết thúc lộ trình", việc TVV hết; Hoàn tác → hiện lại', () => thu(() => {
+    const bp: any = baoPh;
+    const r0 = one(`SELECT e.student_id sid, c.code, a.id aid, s.consultant_user_id tvv FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 AND c.code LIKE 'MB FT%'
+      JOIN students s ON s.id = e.student_id AND s.archived_at IS NULL AND s.consultant_user_id IS NOT NULL
+      JOIN learning_cycles cy ON cy.student_id = e.student_id AND cy.status = 'active' AND cy.route IS NOT NULL
+      JOIN assessment_attempts a ON a.cycle_id = cy.id AND a.kind = 'mock' AND a.status != 'cancelled'
+      WHERE e.status = 'active' AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND x.band IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho')
+      ORDER BY e.student_id, a.id DESC LIMIT 1`);
+    assert(r0, 'có HV FT với MT có điểm');
+    conn.prepare(`DELETE FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family'`).run(r0.aid);
+    const phId = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'talk_family', 1, 'pending', ?)`)
+      .run(r0.aid, r0.sid, new Date().toISOString()).lastInsertRowid);
+    bp.dongBoViecTvvLuot([r0.aid]);
+    const viec = () => one(`SELECT id, trang_thai FROM viec_bao_ph WHERE phoi_hop_id = ? ORDER BY id DESC LIMIT 1`, phId);
+    assert(viec()?.trang_thai === 'mo', `có việc TVV: ${JSON.stringify(viec())}`);
+    const pTvv = loadPrincipal(r0.tvv);
+    const coViec = () => { xoaNho(); return bp.viecBaoPhCuaToi(pTvv, { today, tatCa: false, branchId: null }).some((x: any) => x.key === `bao-ph:${viec().id}`); };
+    assert(coViec(), 'việc ở Công việc TVV trước khi chuyển');
+    const r = chuyenNgay(P.mbManager, r0.sid, DEN);
+    const ph = one('SELECT status, remove_reason_code c FROM sos_coordination_actions WHERE id = ?', phId);
+    assert(ph.status === 'removed' && ph.c === 'system_ket_thuc_lo_trinh', `Phối hợp đóng: ${JSON.stringify(ph)}`);
+    assert(viec().trang_thai !== 'mo' && !coViec(), `việc TVV hết: ${JSON.stringify(viec())}`);
+    xoaNho();
+    htcn.hoanTacChuyenNgay(P.mbManager, r0.sid, r.dao);
+    assert(one('SELECT status FROM sos_coordination_actions WHERE id = ?', phId).status === 'pending', 'Hoàn tác: Phối hợp chờ lại');
+    assert(viec().trang_thai === 'mo' && coViec(), `Hoàn tác: việc TVV hiện lại: ${JSON.stringify(viec())}`);
+  }));
+
+  check('N317-4 · việc Trao đổi với PH từ Phối hợp SOS của bài lớp KHÁC lớp đang học → hiện mã lớp của bài', () => thu(() => {
+    const bp: any = baoPh;
+    const r0 = one(`SELECT v.id, v.student_id sid, s.consultant_user_id tvv, a.class_id lop, a.id aid FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id AND x.kind = 'talk_family'
+      JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = v.student_id AND s.consultant_user_id IS NOT NULL WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL LIMIT 1`);
+    if (!r0) { console.log('    (seed không có việc Trao đổi với PH từ Phối hợp SOS — bỏ qua)'); return; }
+    const khac = one(`SELECT id, code FROM classes WHERE id != ? AND is_fast_track = 1 ORDER BY id LIMIT 1`, r0.lop);
+    conn.prepare('UPDATE assessment_attempts SET class_id = ? WHERE id = ?').run(khac.id, r0.aid);
+    xoaNho();
+    const it = bp.viecBaoPhCuaToi(loadPrincipal(r0.tvv), { today, tatCa: false, branchId: null, studentId: r0.sid }).find((x: any) => x.viecId === r0.id || x.noiDung?.ids?.includes(r0.id));
+    assert(it && it.classCode === khac.code, `mã lớp của bài: ${JSON.stringify(it && { c: it.classCode, k: khac.code })}`);
+  }));
+  check('N317-4 · migrate prN317: Phối hợp chờ của lộ trình FT đã đóng → đóng "Kết thúc lộ trình"; lần hai không đổi; lộ trình lớp thường không đụng', () => thu(() => {
+    const m: any = mig317;
+    const r0 = one(`SELECT a.id aid, a.student_id sid, a.cycle_id cy FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.route IS NOT NULL
+      WHERE a.kind = 'mock' AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`);
+    const rt = one(`SELECT a.id aid, a.student_id sid, a.cycle_id cy FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.route IS NULL
+      WHERE a.kind = 'final' AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`);
+    const them = (r: any) => Number(conn.prepare(`INSERT OR REPLACE INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting', 1, 'pending', ?)`)
+      .run(r.aid, r.sid, new Date().toISOString()).lastInsertRowid);
+    const ft = them(r0), th = them(rt);
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id IN (?, ?)`).run(r0.cy, rt.cy);
+    const dong = m.dongPhoiHopFtDaDong(conn);
+    assert(dong.includes(ft) && !dong.includes(th), `đóng đúng: ${JSON.stringify(dong)}`);
+    assert(one('SELECT remove_reason_code c FROM sos_coordination_actions WHERE id = ?', ft).c === 'system_ket_thuc_lo_trinh', 'lý do hệ thống');
+    assert(m.dongPhoiHopFtDaDong(conn).length === 0, 'lần hai không đổi');
   }));
 }
