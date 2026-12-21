@@ -280,8 +280,10 @@ export default function StudentDetailPage() {
     const x = dsViec.find((y) => { const w = viecSangPanel(y, emHs); return !!w && khopBuoc(v, w); });
     if (x) return () => lamViec(x);
     /* KC-3 (N126 ①): bước không trong "Việc cần làm" của hồ sơ → CÙNG panel việc từ bước (quyền máy chủ). */
-    return em ? moBuocChung(v, { ...em, ten: em.ten || data.fullName, lop: em.lop ?? data.currentClass?.code ?? null },
-      (w) => { if (viecMo && viecMo.it.key !== w.key) setTruocHs(viecMo.it); setViecMo({ it: w, ds: [] }); }, (chu) => toast.push('error', chu)) : null;
+    /* Đợt 6 (K8): nơi gọi không kèm em (Tuyến trong panel, "Quay lại việc chính") → HV của trang. */
+    const e = em ?? emHs;
+    return moBuocChung(v, { ...e, ten: e.ten || data.fullName, lop: e.lop ?? data.currentClass?.code ?? null },
+      (w) => { if (viecMo && viecMo.it.key !== w.key) setTruocHs(viecMo.it); setViecMo({ it: w, ds: [] }); }, (chu) => toast.push('error', chu));
   };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
