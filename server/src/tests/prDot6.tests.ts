@@ -8,6 +8,7 @@ export async function runPrDot6Tests(t: any) {
   const sosCha: any = await import('../yThuc/sosCha.ts');
   const phoiHop: any = await import('../yThuc/phoiHop.ts');
   const kyVong: any = await import('../normal/kyVong.ts');
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐỢT 6 · phản hồi TVV: nhãn Cuối khoá · một mức SOS · thu hồi bớt lặp');
 
@@ -108,5 +109,22 @@ export async function runPrDot6Tests(t: any) {
     conn.prepare(`UPDATE tasks SET note = 'cu' WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?`).run(r.sid);
     kyVong.viecPhKetLuanFt(P.admin, r.cid, [{ sid: r.sid, dat: false, nguyenNhan: 'trung_tam', mon: ['reading', 'writing'], lyDo: null }]);
     assert(note() === 'cu', 'việc đã có không ghi lại Mô tả');
+  }));
+  await check('Dot6b-1: việc con SOS (Trao đổi gia đình) lẻ — Mô tả có "Nhận xét GV" như việc nhóm: chỉ kỹ năng thiếu, đủ chữ; không điểm lặp Mô tả việc chính; không nhận xét → không dòng', () => thu(() => {
+    const r = one(`SELECT b.id, x.id ph, x.attempt_id aid FROM viec_bao_ph b JOIN sos_coordination_actions x ON x.id = b.phoi_hop_id AND x.kind = 'talk_family'
+      JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock' ORDER BY b.id DESC`);
+    assert(r, 'có việc Trao đổi với PH của tuyến SOS Mock');
+    const thieu = (phoiHop.moTaBaoPhLo(P.admin, [r.ph]).get(r.ph)?.dong.find((d: any) => d.nhan === 'Thiếu')?.thieu ?? []).map((x: any) => x.skill);
+    assert(thieu.length, 'lượt có kỹ năng thiếu');
+    conn.prepare(`UPDATE assessment_scores SET comment = 'Nhan xet thu ' || skill WHERE attempt_id = ?`).run(r.aid);
+    xoaNho();
+    const m = bp.xemViecBaoPh(P.admin, r.id).bangDiem;
+    assert(m && m.dong.length === 1 && m.dong[0].nhan === 'Nhận xét GV' && m.dong[0].du, `chỉ một dòng Nhận xét GV đủ chữ: ${JSON.stringify(m?.dong)}`);
+    assert(m.dong[0].nhanXet.length && m.dong[0].nhanXet.every((x: any) => thieu.includes(x.kyNang.replace(/^writing[12]$/, 'writing'))), `chỉ kỹ năng thiếu ${thieu}: ${JSON.stringify(m.dong[0].nhanXet)}`);
+    const coW = all(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill IN ('writing1', 'writing2')`, r.aid).length;
+    if (thieu.includes('writing') && coW) assert(m.dong[0].nhanXet.some((x: any) => /^writing[12]$/.test(x.kyNang)), `W thiếu (N314, một kỹ năng) → nhận xét W1 / W2: ${JSON.stringify(m.dong[0].nhanXet)}`);
+    conn.prepare(`UPDATE assessment_scores SET comment = NULL, nhan_xet_phu_trach = NULL WHERE attempt_id = ?`).run(r.aid);
+    xoaNho();
+    assert(bp.xemViecBaoPh(P.admin, r.id).bangDiem === null, 'không nhận xét → không dòng');
   }));
 }

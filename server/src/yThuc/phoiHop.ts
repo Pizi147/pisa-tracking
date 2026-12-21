@@ -471,11 +471,23 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
 const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
-  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id) }]));
+  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id), diem: bundle.scores.get(id) ?? [] }]));
 });
 /** Kỹ năng bắt buộc dưới kỳ vọng của lượt, thấp trước: tên · mã · band · thiếu — "Máy báo SOS" (`diemSosLuot`) và Mô tả Trao đổi với PH (Đợt 6) CÙNG số. */
 const thieuLuot = (a: any, r: AttemptResult) => r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
   .sort((x, y) => x.band! - y.band!).map((v) => ({ kn: tenMon(a.programme_code, v.skill), skill: v.skill, b: v.band!, x: Number(fmtBand(r.expectation! - v.band!)) }));
+/** Đợt 6: "Nhận xét GV" của lượt Mock — chỉ kỹ năng thiếu, người xem được bài chấm (Mô tả việc nhóm và việc con SOS lẻ CÙNG hàm). */
+const nhanXetThieu = (p: Principal, a: any, r: AttemptResult, diem: any[]): NhanXetMoTa[] => !coTheXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind }) ? [] : thieuLuot(a, r).flatMap((v) =>
+  /* N314: W thiếu là một kỹ năng (W1 + W2) — nhận xét ghi theo từng task. */
+  diem.filter((d: any) => d.skill === v.skill || (v.skill === 'writing' && (d.skill === 'writing1' || d.skill === 'writing2'))).flatMap((d: any) =>
+    (['comment', 'nhan_xet_phu_trach'] as const).filter((cot) => d[cot]?.trim())
+      .map((cot) => ({ attemptId: a.id, kyNang: d.skill, ten: (d.skill === v.skill ? v.kn : tenMon(a.programme_code, d.skill)) + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }))));
+/** Đợt 6b (PTA 22/12): việc con SOS lẻ — dòng "Nhận xét GV" như việc nhóm (Mô tả việc chính đã có điểm). Lô điểm `ketQuaLuotSos` nhớ theo request (Tuyến đã đọc), không nhận xét → null. */
+export function nhanXetSosLuot(p: Principal, attemptId: number): MoTaBaoPh | null {
+  const k = ketQuaLuotSos([attemptId]).get(attemptId);
+  const nx = k && (k.a.kind ?? 'mock') === 'mock' ? nhanXetThieu(p, k.a, k.r, k.diem) : [];
+  return nx.length ? { cauDau: '', luot: '', chuaDat: false, dong: [{ nhan: 'Nhận xét GV', nhanXet: nx, du: true }], datMon: null } : null;
+}
 export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[]; huy: NonNullable<TheSosLuot['huy']> };
 /** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Máy báo SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
 export function diemSosLuot(id: number): DiemSos | null {
@@ -1238,11 +1250,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const a = k?.a;
       const th = k ? thieuLuot(k.a, k.r) : [];
       const kvKe = a ? expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at) : null;
-      const nx: NhanXetMoTa[] = !a || !coTheXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind }) ? [] : th.flatMap((v) => {
-        const d = k!.diem.find((x: any) => x.skill === v.skill) as any;
-        return (['comment', 'nhan_xet_phu_trach'] as const).filter((cot) => d?.[cot]?.trim())
-          .map((cot) => ({ attemptId: a.id, kyNang: v.skill, ten: v.kn + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }));
-      });
+      const nx = a ? nhanXetThieu(p, a, k!.r, k!.diem) : [];
       /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
       const cs = (a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : []).map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
         x.pa ? INTERVENTION_KIND_LABEL[x.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? x.pa : null, x.nguoiGiu].filter(Boolean).join(' · '));
