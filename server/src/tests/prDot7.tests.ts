@@ -149,4 +149,31 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     assert(quyen(xa, o) === null, 'Hoàn tác: người được giao hết quyền');
     assert(oViec().every((c) => truoc.get(`${c.attemptId}|${c.skill}`) === c.userId), 'Hoàn tác: Nợ điểm về người theo luật');
   }));
+
+  check('Dot7-2b · Theo dõi Nhập điểm: Head thêm người theo dõi chi nhánh khác → người đó thấy ở Đang theo dõi, mở lưới tuần của việc chỉ xem (không ô nào sửa được, lưu 403); người ngoài 403', () => thu(() => {
+    const today = demoToday();
+    const moc30 = new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10);
+    const head = P.mbManager;
+    xoaNho();
+    const it = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])])
+      .find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0 && (!x.due || x.due >= moc30));   // N81: quá hạn > 30 ngày không hiện ở Đang theo dõi
+    assert(it, 'seed: cần một việc Nhập điểm có người giữ, chưa quá hạn 30 ngày');
+    const [, cid, kind, per] = KHOA_CHAM.exec(it.key)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
+    const o = (sd.noDiemKemTuan(head, today, [cid]) as any[]).find((c) => !c.chamCheo);
+    assert(o, 'seed: lớp của việc không có ô nợ');
+    const xem = taiKhoan('tdcham7', 'teacher', 'CP'), ngoai = taiKhoan('ngcham7', 'teacher', 'CP');
+    assert(ma(() => cham.chamSheet(ngoai, cid, { periodId: per, kind })) === 403, 'người ngoài mở được lưới');
+    td.themTheoDoiViec(head, 'cham', it.key, { userIds: [xem.userId] });
+    xoaNho();
+    const d = (td.nhomTheoDoiViec(xem) as any[]).flatMap((g) => [...g.mo, ...g.vuaXong]).find((x: any) => x.khoa === it.key);
+    assert(d && d.loai === 'cham', `Đang theo dõi thiếu việc Nhập điểm ${it.key}: ${JSON.stringify(d)}`);
+    const luoi = cham.chamSheet(xem, cid, { periodId: per, kind }) as any;
+    const bang = luoi.ft ?? luoi.thuong;
+    assert(bang?.rows?.length, 'người theo dõi phải thấy lưới tuần của việc');
+    const sua = JSON.stringify(bang).match(/"canEdit(?:[A-Za-z]*)?":true/g);
+    assert(!sua, `người theo dõi: lưới phải chỉ xem, thấy ${sua?.length} ô sửa được`);
+    assert(perm.scoreEditPath(xem, cid, o.skill, { lich_su: 0, kind, id: o.attemptId }) === null, 'người theo dõi: không có quyền nhập');
+    assert(ma(() => att.saveScore(xem, o.attemptId, o.skill, luoi.ft ? { band: 6 } : { rawScore: 10 })) === 403, 'người theo dõi lưu điểm: 403');
+    assert(ma(() => cham.chamSheet(ngoai, cid, { periodId: per, kind })) === 403, 'sau khi thêm theo dõi: người ngoài vẫn 403');
+  }));
 }
