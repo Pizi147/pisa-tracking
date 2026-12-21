@@ -3,7 +3,7 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -415,16 +415,22 @@ export type CoordinationTurn = {
  * PHOI-HOP-SOS-INFO (chủ SP 06/11): THẺ KẾT QUẢ của một lượt từ kết quả ĐÃ TÍNH — FT: `resultOf` (Overall, kỳ vọng, kỹ năng ✗ của CHÍNH lượt); lớp thường:
  * `evaluateRegular` (% tổng, ngưỡng lớp, môn không đạt). MỘT hàm cho thẻ Phối hợp (`turnsOf`) và dòng việc (`dongPhoiHopLop`) — cùng chữ ba nơi. 0 câu SQL.
  */
-export function theSosTuKetQua(a: any, kq: { ft: AttemptResult } | { thuong: ReturnType<typeof evaluateRegular>; truot: string[] }): TheSosLuot {
+export function theSosTuKetQua(a: any, kq: { ft: AttemptResult } | { thuong: ReturnType<typeof evaluateRegular>; truot: string[] }, rows?: readonly any[]): TheSosLuot {
   if ('ft' in kq) {
     const r = kq.ft;
+    const huy = huyCuaLuot(rows, r);
     return { luot: `MT${a.attempt_no}`, ovr: r.overall, moc: r.expectation, tam: r.provisional || !r.chot,
-      truot: r.verdicts.filter((v) => v.passed === false).map((v) => tenMonNgan(null, v.skill)) };
+      truot: r.verdicts.filter((v) => v.passed === false).map((v) => tenMonNgan(null, v.skill)), ...(huy.length ? { huy } : {}) };
   }
   const r = kq.thuong;
   return { luot: nhanDot(a.kind, a.attempt_no), ovr: r.tyLeTong === null ? null : r.tyLeTong * 100, moc: r.passThreshold * 100, pt: true, tam: r.provisional,
     truot: kq.truot.map((s) => tenMonNgan(a.programme_code, s)) };
 }
+
+/** N314: kỹ năng phải học bị huỷ, không điểm, của một lượt — từ dòng kỹ năng đã nạp, 0 câu. */
+const huyCuaLuot = (rows: readonly any[] | undefined, r: AttemptResult): NonNullable<TheSosLuot['huy']> =>
+  (rows ?? []).filter((k) => k.required === 1 && k.sit_status === 'cancelled' && r.verdicts.find((v) => v.skill === k.skill)?.band == null)
+    .map((k) => ({ kn: tenMonNgan(null, k.skill), ma: k.huy_vang ?? 0 }));
 
 /** Hàng lượt + tên em + chương trình / lộ trình — MỘT câu cho cả tập (dùng chung `turnsOf` và `dongPhoiHopLop`, không N+1). */
 function docLuotTheoId(ids: readonly number[]): Map<number, any> {
@@ -452,7 +458,7 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
     const a = luot.get(id);
     if (!a || a.status === 'cancelled') continue;
     out.set(id, { attemptId: id, studentId: a.student_id, studentName: a.full_name,
-      the: theSosTuKetQua(a, { ft: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []) }) });
+      the: theSosTuKetQua(a, { ft: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []) }, bundle.skillRows.get(id)) });
   }
   return out;
 }
@@ -465,9 +471,9 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
 const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
-  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []) }]));
+  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id) }]));
 });
-export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[] };
+export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[]; huy: NonNullable<TheSosLuot['huy']> };
 /** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Máy báo SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
 export function diemSosLuot(id: number): DiemSos | null {
   const k = ketQuaLuotSos([id]).get(id);
@@ -475,7 +481,7 @@ export function diemSosLuot(id: number): DiemSos | null {
   const { a, r } = k;
   const thieu = r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
     .sort((x, y) => x.band! - y.band!).map((v) => ({ kn: tenMon(a.programme_code, v.skill), x: Number(fmtBand(r.expectation! - v.band!)) }));
-  return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu };
+  return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu, huy: huyCuaLuot(k.rows, r) };
 }
 
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
@@ -509,6 +515,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const k = kq.get(id);
     if (!k) continue;
     const { a, r } = k;
+    const huy = dongBiHuy({ ovr: r.overall, tam: r.provisional || !r.chot, huy: huyCuaLuot(k.rows, r) });   // N314: ngay sau dòng Overall
     /* Mẫu (chủ SP 03/12, mockup v30 `MO_TA_SOS`): câu đầu "**HV** đang ở trạng thái **SOS n** sau **MTn · W…**." + danh sách: Overall **x:** kỹ năng thiếu "Reading **−1.5**",
        kỹ năng đạt "đạt kỳ vọng" · kỳ vọng tiếp theo (MT kế · tuần · **band** · Target **y**) · "**Vai:** việc." — ký hiệu nhẹ (`chuDinhDang`), web hiện đậm / danh sách, không lộ dấu. */
     const kn = r.verdicts.filter((v) => v.required && v.band != null && r.expectation != null)
@@ -518,7 +525,8 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const vai = viecTheoVai.get(id);
     const tw = tuan.get(id);
     out.set(id, [`**${a.full_name}** đang ở trạng thái **SOS ${r.sosLevel ?? 0}${r.provisional || !r.chot ? ' (tạm)' : ''}** sau **MT${a.attempt_no}${ma(tw?.w)}**.`,
-      `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}:** ${kn.join(' · ')}`,
+      kn.length ? `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}:** ${kn.join(' · ')}` : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,
+      huy ? `- **${huy.nhan}:** ${huy.chu}` : null,
       kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
       ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
   }
@@ -709,7 +717,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     let the: TheSosLuot;
     if (laMock) {
       const res = resultOf(a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], bundle.skillRows.get(a.id) ?? []);
-      sosLevel = res.sosLevel; the = theSosTuKetQua(a, { ft: res });
+      sosLevel = res.sosLevel; the = theSosTuKetQua(a, { ft: res }, bundle.skillRows.get(a.id));
     } else {
       /* Lớp thường: KHÔNG có mức SOS — chữ kết quả qua `nhanKetQuaThuong`, đọc từ điểm đã nạp (không SQL, không `resultOf` FT). */
       const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(a.id), bundle.scores.get(a.id)), a.bo_mon), bundle.scores.get(a.id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(a.id));
@@ -1175,6 +1183,7 @@ export function noiDungNguonTvv(p: Principal, id: number): string | null {
 /** N156: nội dung máy điền theo lượt (Trao đổi gia đình) — danh sách, nhãn đậm: "- **MT2:** Overall **5.5** / kỳ vọng 6 *(tạm)*" · "- **Kỹ năng trượt:** …". */
 const noiDungLuot = (s: TheSosLuot) => dsNoiDung([
   `**${s.luot}:** Overall **${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}`,
+  ...((h) => (h ? [`**${h.nhan}:** ${h.chu}`] : []))(dongBiHuy(s)),   // N314
   ...(s.truot.length ? [`**Kỹ năng trượt:** ${s.truot.join(', ')}`] : []),
 ]);
 
@@ -1185,7 +1194,9 @@ export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot:
 /** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
 export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[] };
 /** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
-export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null };
+export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null;
+  /** N314: kỹ năng bị huỷ của lượt Mock ("L", "R") — dòng 2 của lô. */
+  huy?: string[] };
 
 /**
  * N171 (mockup v35 `thanLo`, chủ SP 08/12): MÔ TẢ việc Trao đổi với PH theo khung SOS (`moTaSosTuDong`) — câu đầu + mỗi mục một dòng nhãn đậm, theo LÔ việc nguồn.
@@ -1216,8 +1227,9 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
         luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
         dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
+          ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Kỹ năng trượt
           ...(s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : [])],
-        datMon: null,
+        datMon: null, ...(s.huy?.length ? { huy: s.huy.map((x) => x.kn) } : {}),
       };
       for (const x of t.actions) ra.set(x.id, moTa);
       continue;

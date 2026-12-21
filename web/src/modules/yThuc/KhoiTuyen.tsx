@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
-import { bacNgan, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
+import { bacNgan, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -45,6 +45,7 @@ const truongThem = ({ them: x, khoa }: BuocTuyen, ngay: (s: string) => string): 
   [t('Điểm'), x?.diem ? [t('Overall {x}', { x: fmtBand(x.diem.overall) }), x.diem.kyVong != null ? t('kỳ vọng MT{mt} {x}', { mt: x.diem.mt, x: fmtBand(x.diem.kyVong) }) : null,
     x.diem.target != null ? t('Target {x}', { x: fmtBand(x.diem.target) }) : null, x.diem.tam ? t('tạm') : null].filter(Boolean).join(' · ') : null],
   [t('Thiếu'), x?.thieu?.length ? x.thieu.map((k) => `${k.kn} −${fmtBand(k.x)}`).join(' · ') : null],
+  [t('Bị huỷ'), x?.huy?.length ? chuBiHuy(x.huy) : null],
   [t('Lịch họp'), x?.lichHop ? [ngayGioHop(x.lichHop.ngayGio), x.lichHop.doi && !khoa.endsWith(':ket_qua') ? t('đổi {luc} từ {tu}', { luc: ngay(x.lichHop.doi.luc), tu: x.lichHop.doi.tu ? ngayGioHop(x.lichHop.doi.tu) : '—' }) : null].filter(Boolean).join(' · ') : null],
 ];
 

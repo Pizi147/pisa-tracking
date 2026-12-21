@@ -1,5 +1,5 @@
 import { ODiem } from './ODiem.tsx';
-import { chuDiem, chuTruotSos, datTheSos, mucDiem, nhanDocTheSos, type TheSosEm, type TheSosLuot } from '@shared/domain/index.ts';
+import { chuBiHuy, chuDiem, chuTruotSos, datTheSos, mucDiem, nhanDocTheSos, type TheSosEm, type TheSosLuot } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -15,6 +15,7 @@ export function TheKetQuaSos({ th, ten, anLuot = false }: { th: TheSosLuot; ten?
     <>
       {th.ovr != null && <Diem th={th} pt={!!th.pt} />}
       {truot && <span className="whitespace-nowrap font-medium text-dim">{truot}</span>}
+      {th.huy?.length ? <span className="whitespace-nowrap text-dim" title={chuBiHuy(th.huy)}>{t('huỷ {ds}', { ds: th.huy.map((x) => x.kn).join(', ') })}</span> : null}
       {th.tam && <span className="text-faint" title={t('Lượt chưa chốt điểm')}>{t('tạm')}</span>}
     </>
   );

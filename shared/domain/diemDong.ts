@@ -5,6 +5,7 @@
  */
 import { t } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
+import { lyDoHuyTuMa } from './vang.ts';
 
 /** `dat`: true đạt · false dưới kỳ vọng / ngưỡng · null chưa đủ căn cứ (chưa điểm, môn bỏ, không kỳ vọng). `cua`: kỹ năng GV đang xem phụ trách (hồ sơ GV). */
 export type KnDiem = { k: string; v: number | null; dat: boolean | null; cua?: boolean };
@@ -86,6 +87,8 @@ export type TheSosLuot = {
   truot: string[];
   /** Lượt chưa chốt — kết luận còn đổi được. */
   tam: boolean;
+  /** N314: kỹ năng phải học, bị huỷ, không có điểm ("L" + mã `huy_vang`). Không có thì bỏ trường. */
+  huy?: { kn: string; ma: number }[];
 };
 
 /** Thẻ + em của một lượt — payload của dòng việc Phối hợp SOS (`WorkItem.theSos`). */
@@ -104,5 +107,18 @@ export function nhanDocTheSos(th: TheSosLuot): string {
   const goc = th.ovr == null ? th.luot : `${th.luot}, ${[pt ? t('Tổng') : 'Overall', dauDiem(dat), chuDiem(th.ovr, pt)].filter(Boolean).join(' ')}`;
   const so = th.moc == null ? '' : chuDiem(th.moc, pt);
   const dich = dat !== false || th.moc == null ? goc : pt ? t('{goc}, dưới ngưỡng {moc}', { goc, moc: so }) : t('{goc}, dưới kỳ vọng {moc}', { goc, moc: so });
-  return [dich, chuTruotSos(th)].filter(Boolean).join(', ');
+  return [dich, chuTruotSos(th), th.huy?.length ? t('bị huỷ {ds}', { ds: chuBiHuy(th.huy) }) : null].filter(Boolean).join(', ');
+}
+
+/** N314: "L (huỷ tay) · R, W (vắng 2 lần)" — gộp theo lý do, giữ thứ tự kỹ năng. */
+export function chuBiHuy(huy: NonNullable<TheSosLuot['huy']>): string {
+  const nhom = new Map<string, string[]>();
+  for (const x of huy) { const ly = lyDoHuyTuMa(x.ma) ?? t('huỷ tay'); nhom.set(ly, [...(nhom.get(ly) ?? []), x.kn]); }
+  return [...nhom].map(([ly, kn]) => `${kn.join(', ')} (${ly})`).join(' · ');
+}
+
+/** N314: dòng "Bị huỷ n kỹ năng: …" cho mô tả SOS / nội dung báo PH — "Điểm đã chốt, không có Overall" khi lượt chốt mà Overall trống. */
+export function dongBiHuy(th: Pick<TheSosLuot, 'ovr' | 'tam' | 'huy'>): { nhan: string; chu: string } | null {
+  if (!th.huy?.length) return null;
+  return { nhan: t('Bị huỷ {n} kỹ năng', { n: th.huy.length }), chu: chuBiHuy(th.huy) + (th.ovr == null && !th.tam ? t('. Điểm đã chốt, không có Overall') : '') };
 }

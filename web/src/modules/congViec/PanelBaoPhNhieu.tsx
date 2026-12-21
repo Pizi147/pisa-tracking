@@ -233,7 +233,8 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
   const ov = mt?.dong.find((d) => d.nhan === 'Overall')?.chu;
   const diem = ov ? bo2(ov).replace(/kỳ vọng\s*/, '').trim() : '';
   const truot = (mt?.dong.find((d) => d.nhan === 'Kỹ năng trượt')?.chu ?? '').split(',').map((x) => bo2(x).trim()).filter(Boolean);
-  if (mt?.luot) return { chu: [mt.luot.split(' · ')[0], diem && !diem.startsWith('—') ? diem : null].filter(Boolean).join(' · '), truot };
+  const coOv = diem && !diem.startsWith('—');
+  if (mt?.luot) return { chu: [mt.luot.split(' · ')[0], coOv ? diem : mt.huy?.length ? t('huỷ {ds}', { ds: mt.huy.join(', ') }) : null].filter(Boolean).join(' · '), truot };   // N314: không Overall vì huỷ → nói huỷ
   return c.contextLabel ? { chu: bacNgan(dich(c.contextLabel)), truot: [] } : null;
 }
 

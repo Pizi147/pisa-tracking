@@ -63,3 +63,7 @@ export function lyDoHuy(o: { huyVang?: boolean; huyTay?: boolean; huyQuaHan?: bo
   if (o.huyTay) return null;   // NHAP-DIEM-b: Huỷ điểm tay — chỉ "huỷ"
   return o.sit === 'cancelled' ? t('Head từ chối dời') : null;
 }
+
+/** N314: lý do từ mã `attempt_skills.huy_vang` của kỹ năng đã huỷ (1 vắng 2 lần · 2 huỷ tay · 3 quá hạn chấm · khác: dữ liệu trước N38). Huỷ tay → null như `lyDoHuy`. */
+export const lyDoHuyTuMa = (ma: number | null | undefined): string | null =>
+  lyDoHuy({ huyVang: ma === 1, huyTay: ma === 2, huyQuaHan: ma === 3, sit: 'cancelled' });

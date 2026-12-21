@@ -101,6 +101,8 @@ export type BuocTuyen = {
   them?: {
     diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };
     thieu?: { kn: string; x: number }[];
+    /** N314: kỹ năng bị huỷ — chữ qua `chuBiHuy`. */
+    huy?: { kn: string; ma: number }[];
     lichHop?: { ngayGio: string; doi: { tu: string | null; luc: string } | null };
   };
 };
