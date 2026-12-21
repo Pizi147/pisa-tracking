@@ -6,11 +6,12 @@ import { ODiem } from '../../ui/ODiem.tsx';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
+import { maHuyKn } from '../../ui/Nhan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { BieuDoD, ChuGiaiD, kqSo, type CaseD, type DiemD, type ThiD } from './BieuDoD.tsx';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import {
-  duongDotTest, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, soKyVong, tenBaiThuong, tenMt0DauVao, tuanLich, type LayLaiThi,
+  duongDotTest, kyNangThiLai, lyDoHuyTuMa, laMt0DauVao, mondayOfDate, ngay, soKyVong, tenBaiThuong, tenMt0DauVao, tuanLich, type LayLaiThi,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
@@ -182,7 +183,7 @@ function ODiemTo({ nhan, goc, title, phu, phuDam = false, phuDo = false, chon, t
 /** Lượt kèm điểm từng ô + nhận xét MT (UI-CHART-D, `GET /students/:id`) — lớp thường: `skills` + `nguongDat`. */
 type LuotD = Luot & {
   classId?: number | null; studentId?: number | null; mode?: string;
-  diemKn?: Record<string, number | null>; nhanXet?: Record<string, string>; doiKyNang?: string[];
+  diemKn?: Record<string, number | null>; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
   skills?: { skill: string; score: number | null; total: number | null }[] | null; nguongDat?: number;
 };
 /** Phần lộ trình chart D đọc (`cycle` của hồ sơ). */
@@ -264,7 +265,9 @@ function duLieuKn({ kn, row, attempts, cy, sEx, homNay, tenKn, ten, onMoCase }: 
       /* Vắng (dời / đang vắng) khác chưa có điểm (việc nhập còn nợ) — hai dấu, hai chữ. */
       const vang = !!a.vangCu?.[kn] || !!a.doiKyNang?.includes(kyNangDot(kn));
       /* HSL-GON (chủ SP 05/11): dấu vắng giữ hình riêng trên biểu đồ, nhưng chữ không ghi "dời S · vắng W2 SEP" — ghi chú lịch chỉ ở màn Test. */
-      const chu = !hocKn ? t('không học') : t('chưa có điểm');
+      const ma = a.status === 'cancelled' ? undefined : maHuyKn(a.huyKn, kn);   // N314: kỹ năng bị huỷ không phải "chưa có điểm"
+      const ly = ma === undefined ? null : lyDoHuyTuMa(ma);
+      const chu = !hocKn ? t('không học') : ma !== undefined ? (ly ? `${t('đã huỷ')} · ${ly}` : t('đã huỷ')) : t('chưa có điểm');
       diem.push({ khoa: `a${a.id}`, ten: tenL, tuan, v: null, kv, loai: !hocKn ? 'khong' : vang ? 'vang' : 'thieu', chu, a,
         goi: { tieu: `${tenL} · ${tuanLich(tuan)}`, dong: [`${tenKn}: ${chu}`], href, chuLink: t('Hồ sơ lượt {mt} ›', { mt: tenL }) } });
     }

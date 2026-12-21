@@ -16,6 +16,8 @@ export type ODiemLuot = { v: number; kq: KqDiem; tc?: (number | null)[] | null; 
 export type DongLuotDiem = {
   attemptId: number; studentId: number; ten: string; classId: number | null; lop: string; mt: number; tuan: string;
   kn: Record<KnLuot, ODiemLuot>; ovr: ODiemLuot; kyVong: number | null; knCua?: KnLuot[];
+  /** N314: ô không điểm của kỹ năng phải học bị huỷ → mã lý do (`huy_vang`); web vẽ chip "Đã huỷ". */
+  huyKn?: Partial<Record<KnLuot, number>>;
 };
 
 /** Ô Tăng / Giữ / Giảm: điểm MỘT kỹ năng lượt trước → lượt sau (cùng em), chênh, kỳ vọng của lượt sau. `kn` = nhãn ngắn ("W1"). */

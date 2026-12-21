@@ -13,6 +13,8 @@ export async function runPrN314Tests(t: YThucTestKit) {
   const nc: any = await import('../platform/nguCanhRequest.ts');
   const { xoaNho } = nc;
   const prof: any = await import('../students/profile.ts');
+  const classes: any = await import('../classes/classes.ts');
+  const th: any = await import('../phanTich/tongHop.ts');
 
   check('N314-1 · chuBiHuy gộp theo lý do; nhanDocTheSos nêu kỹ năng huỷ', () => {
     const huy = [{ kn: 'L', ma: 2 }, { kn: 'R', ma: 1 }, { kn: 'W', ma: 1 }];
@@ -68,5 +70,24 @@ export async function runPrN314Tests(t: YThucTestKit) {
       assert(goc.so <= 90 && so <= 90, `số câu ${goc.so} / ${so} vượt trần 90 (tocDoDuong)`);
       console.log(`    · số câu /students/{hv}: ${goc.so} (ca dựng: ${so})`);
     } finally { conn.exec('ROLLBACK TO n314b; RELEASE n314b'); xoaNho(); }
+  });
+
+  check('N314-4 · hồ sơ lớp (classes.ts) + bảng lượt Phân tích (tongHop.ts): cùng kỹ năng huỷ, ô có điểm thì không', () => {
+    const P = (t as any).P;
+        const a = conn.prepare(`SELECT a.id, a.class_id FROM assessment_attempts a WHERE a.kind = 'mock' AND a.status != 'cancelled' AND a.class_id IS NOT NULL
+        AND (SELECT COUNT(*) FROM attempt_skills s WHERE s.attempt_id = a.id AND s.required = 1) = 4
+        AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND x.skill = 'speaking' AND x.band IS NOT NULL) ORDER BY a.id DESC LIMIT 1`).get() as any;
+    conn.exec('SAVEPOINT n314c');
+    try {
+      conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill IN ('listening', 'writing1', 'writing2')`).run(a.id);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 1 WHERE attempt_id = ? AND skill IN ('listening', 'writing')`).run(a.id);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 2 WHERE attempt_id = ? AND skill = 'speaking'`).run(a.id);   // huỷ nhưng còn điểm
+      xoaNho();
+      const h = (classes.classRoster(P.admin, a.class_id) as any[]).flatMap((r) => r.history ?? []).find((x: any) => x.id === a.id);
+      assert(h && h.huyKn?.listening === 1 && h.huyKn?.writing === 1, `classes: ${JSON.stringify(h?.huyKn)}`);
+      xoaNho();
+      const d = th.dongLuotDiemCua(P.admin, [a.id]).get(a.id);
+      assert(d.huyKn?.l === 1 && d.huyKn?.w1 === 1 && d.huyKn?.w2 === 1 && d.huyKn?.s === undefined && d.kn.s !== null, `tongHop: ${JSON.stringify(d.huyKn)}`);
+    } finally { conn.exec('ROLLBACK TO n314c; RELEASE n314c'); xoaNho(); }
   });
 }

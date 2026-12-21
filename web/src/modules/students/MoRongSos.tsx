@@ -3,19 +3,19 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
-import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { ChipDaHuy, DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { ChuPa, tenViecTiep } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAND, KHOI, KN, MUC_H, NHAN_KN, NutHoSoEm, TAG, caseKn, type Kn } from '../classes/BangHoSoLop.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat, type DongSos } from './BangSos.tsx';
 import type { ViecEm } from './DanhSachHvLop.tsx';
 import {
-  CASE_CATEGORY_LABEL, OUTCOME_TONE, duongHoSoHocVien, hangCanHoTro, mucHan, ngayNgan, soKyVong, tenMon, tenMonNgan, tuanLich, type NguCanhDs,
+  CASE_CATEGORY_LABEL, OUTCOME_TONE, duongHoSoHocVien, hangCanHoTro, lyDoHuyTuMa, mucHan, ngayNgan, soKyVong, tenMon, tenMonNgan, tuanLich, type NguCanhDs,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** `GET /hoc-vien-lop/em/:id` → `diemGan` (máy chủ `hocVienSos.ts` `diemGan`): 2 lượt gần nhất (mới trước) + Đầu vào khi < 3 lượt. */
-type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null };
+type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null; huy?: number };
 type LuotGan = { id: number; nhan: string; kyVong: number | null; o: Record<string, ODiemGan> };
 type DauVao = { listening: number | null; reading: number | null; writing: number | null; writing1?: number | null; writing2?: number | null; speaking: number | null };
 type DiemGan = { ratio: boolean; luot: LuotGan[]; dauVao: DauVao | null };
@@ -86,6 +86,7 @@ export function MoRongSos({ r, viec, ds, coTheBaoCase, onChiTiet, onThemCase }: 
   const oCua = (l: LuotGan | undefined, k: string) => l?.o[thuong ? k : BAND[k as Kn]] ?? null;
   const so = (v: number | null, tong: number | null) => (v == null ? '–' : tong != null ? `${v}/${tong}` : fmtBand(v));
   const oDiem = (o: ODiemGan | null, kyVong: number | null, gon = false) => {
+    if (o?.v == null && o?.huy !== undefined) return <ChipDaHuy ly={lyDoHuyTuMa(o.huy)} />;   // N314
     if (!o || o.v == null) return <span className="text-faint">–</span>;
     if (thuong) {
       const kq = o.kq === 'pass' ? 'dat' : o.kq === 'fail' ? 'duoi' : null;
