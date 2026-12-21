@@ -50,4 +50,19 @@ export async function runPrDot6Tests(t: any) {
     const tom = sosCha.tomChaSosCuaHv(r.sid);
     if (tom?.attemptId === r.id) assert(tom.sos === 1, `panel Case: ${tom.sos}`);
   }));
+  await check('Dot6-1: khối Case & phương án — người giữ Case trên dòng; có nguyên nhân mà chưa PA → "Chờ PA" (không "Chờ xác nhận PA"); chưa mô tả vẫn "Chờ mô tả Case" dù có PA', () => thu(() => {
+    const r = one(`SELECT c.id cid, g.attempt_id aid FROM sos_cases c JOIN case_signals g ON g.case_id = c.id AND g.status != 'withdrawn'
+      JOIN case_issues i ON i.case_id = c.id AND i.role = 'primary' WHERE c.tam = 0 AND c.status != 'done' AND c.owner_user_id IS NOT NULL
+      AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = g.attempt_id AND x.status != 'removed') ORDER BY c.id LIMIT 1`);
+    assert(r, 'có Case đang mở có nguyên nhân + người giữ');
+    const ten = one('SELECT u.full_name t FROM sos_cases c JOIN users u ON u.id = c.owner_user_id WHERE c.id = ?', r.cid).t;
+    conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id = ?`).run(r.cid);
+    const ca = () => sosCha.chaCuaLuot([r.aid], P.admin, { kemCase: true }).get(r.aid)?.cases?.find((x: any) => x.id === r.cid);
+    const a = ca();
+    assert(a?.trangThai === 'cho_pa' && a.nguoiGiu === ten, `Chờ PA + người giữ: ${JSON.stringify(a)}`);
+    conn.prepare(`UPDATE case_interventions SET status = 'planned' WHERE case_id = ?`).run(r.cid);
+    conn.prepare(`DELETE FROM case_issues WHERE case_id = ?`).run(r.cid);
+    const b = ca();
+    if (one('SELECT COUNT(*) n FROM case_interventions WHERE case_id = ?', r.cid).n) assert(b?.trangThai === 'cho_mo_ta', `chưa mô tả dù có PA: ${JSON.stringify(b)}`);
+  }));
 }

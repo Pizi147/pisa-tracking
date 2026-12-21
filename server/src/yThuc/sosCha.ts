@@ -120,7 +120,7 @@ export const TRIGGER_SOS_CHA: Record<string, string> = Object.fromEntries([
  * `p` (tuỳ chọn): cờ `coTheSua` (GVCN lớp em / Head — quyền quản lý Ý thức em).
  */
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — CÙNG câu `chaCuaLuot` (cột con JSON), chỉ khi panel việc chính cần (`kemCase`). Case tạm không vào (lượt chưa chốt). */
-const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done',
+const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done', 'giu', (SELECT u.full_name FROM users u WHERE u.id = c.owner_user_id),   -- Đợt 6 (N317 ①): người giữ Case
       'band', (SELECT g.band FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       'kv', (SELECT g.expectation FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       -- XM #2660 (e1b): "MT trước" = điểm CÙNG kỹ năng ở lượt Mock liền trước của lộ trình (điểm đã huỷ không tính)
@@ -138,15 +138,16 @@ const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'c
       'paXn', (SELECT iv.preset = 0 OR iv.confirmed_at IS NOT NULL FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1)))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
-/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ xác nhận PA · Đang chạy · Xong. */
+/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong';
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-  pa: x.pa ?? null, truoc: x.truoc ?? null,
-  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+  pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
 
 /**
  * E2 (mockup v33): panel Case của HV đang SOS — dòng đầu "SOS n · MTn W… · Phối hợp · Xong a/b ›" (mở việc chính). Lượt Mock FT MỚI NHẤT của HV còn việc chính đang mở
