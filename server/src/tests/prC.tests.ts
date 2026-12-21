@@ -429,6 +429,20 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(/roi\(e\.currentTarget, \(\) => boChuRoi\(onClick\)\)/.test(fs.readFileSync('web/src/ui/KhungPanel.tsx', 'utf8')), 'NutTiep hỏi giữ chữ');
   }));
 
+  check('PRC-23 · Đợt 3 · e: Kết quả họp chưa ghi Kết quả → Hoàn thành 400 "Còn thiếu Kết quả."; ghi rồi thì xong; đầu panel có giờ họp của phần Xếp lịch', thu(() => {
+    const x = lanHop();
+    conn.prepare('UPDATE meeting_phan SET ngay_gio = ? WHERE id = ?').run(`${addDays(TODAY, 2)} 09:30`, x.xep.id);
+    const g = khoi(P.admin, 'meeting', x.kq.id).meeting;
+    assert(g.phan === 'ket_qua' && g.gioHop === `${addDays(TODAY, 2)} 09:30`, `gioHop: ${JSON.stringify(g)}`);
+    assert(doc(() => ht.hoanThanhViec(P.admin, 'meeting', x.xep.id, { xong: true })).hoanThanh.xong, 'Xếp lịch không cần Kết quả');
+    let loi: any = null;
+    try { doc(() => ht.hoanThanhViec(P.admin, 'meeting', x.kq.id, { xong: true })); } catch (e) { loi = e; }
+    assert(loi?.status === 400 && /Còn thiếu Kết quả/.test(String(loi.message)), `chưa có Kết quả phải 400: ${loi?.status} ${loi?.message}`);
+    assert(one('SELECT trang_thai t FROM meeting_phan WHERE id = ?', x.kq.id).t === 'mo', 'chặn thì việc vẫn mở');
+    doc(() => ht.suaKhoiChu(P.admin, 'meeting', x.kq.id, { khoi: 'ket_qua', noiDung: 'PH đồng ý kèm thêm', noiDungCu: '' }));
+    assert(doc(() => ht.hoanThanhViec(P.admin, 'meeting', x.kq.id, { xong: true })).hoanThanh.xong, 'có Kết quả thì Hoàn thành được');
+  }));
+
   check('PRC-17 · N294 ①: "Hoàn thành luôn?" chỉ hỏi khi vừa gõ Kết quả, chữ đã lưu, hoàn thành được', () => {
     const du = { vuaGo: true, coThe: true, xong: false, daRut: false, thieu: false, ketQua: 'PH đã rõ' };
     assert(d.nenHoiHoanThanh(du), 'đủ điều kiện → hỏi');

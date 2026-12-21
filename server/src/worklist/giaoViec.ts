@@ -279,6 +279,8 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
   if (loai === 'meeting') {
     /* N282: phần Meeting của lần xử lý vi phạm (`xu_ly_id`) — không dòng phối hợp; `xl_kind` / `xl_ten` = bậc xử lý. */
     r = db().prepare(`SELECT mp.*, COALESCE(x.student_id, mp.student_id) AS student_id, x.kind, x.attempt_id, x.performed_on AS ph_ngay, m.kind AS xl_kind, m.custom_name AS xl_ten, m.status AS xl_status, m.kind AS mt_kind, m.note AS mt_note, ${MO_TA_TAY_SQL} AS mt_tay,
+        COALESCE((SELECT k.ngay_gio FROM meeting_phan k WHERE k.phoi_hop_id = mp.phoi_hop_id AND k.phan = 'xep_lich'),
+          (SELECT k.ngay_gio FROM meeting_phan k WHERE k.xu_ly_id = mp.xu_ly_id AND k.phan = 'xep_lich')) AS gio_hop,   -- Đợt 3 · e: giờ họp (phần Xếp lịch) ở đầu panel Kết quả họp — chỉ mục duy nhất
         s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS em_branch FROM meeting_phan mp
         LEFT JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id LEFT JOIN discipline_measures m ON m.id = mp.xu_ly_id
         JOIN students s ON s.id = COALESCE(x.student_id, mp.student_id) WHERE mp.id = ?`).get(id);
@@ -1740,7 +1742,7 @@ export type KhoiGiaoViec = {
       mô tả việc chính như SOS; `traLai` yêu cầu đang mở · `coTheTraLai` người xem bấm Trả lại tại chỗ (CÙNG luật `traLai`). null = không phải việc vi phạm / không xem được Ý thức em. */
   viPham: (ViPhamXuLy & { traLai: TraLaiMo | null; coTheTraLai: boolean })[] | null;
   /** Phần Meeting (loai meeting). */
-  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`) · lần đó đã thu hồi / huỷ. */ xuLyId: number | null; hetHieuLuc: boolean; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
+  meeting?: { phan: PhanMeeting; ten: string; phoiHopId: number | null; /** N282: phần Meeting của lần xử lý vi phạm (thay `phoiHopId`) · lần đó đã thu hồi / huỷ. */ xuLyId: number | null; hetHieuLuc: boolean; /** Chủ SP 03/12: Meeting CX/GĐCN có PH (`cx_meeting_family`) — false = họp với HV. */ coPh: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; /** Đợt 3 · e: giờ họp của phần Xếp lịch (đầu panel Kết quả họp). */ gioHop: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** Họp đã huỷ trong dữ liệu cũ (lý do · ai · lúc) · được Khôi phục họp. */ huy: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheKhoiPhuc: boolean };
 };
@@ -1981,7 +1983,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     ...coTheoTrangThai(p, v, !!mt.khan),
     lichSu: lan.map((l) => ({ truong: l.truong, cu: l.cu ?? null, moi: l.moi ?? null, cuTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.cu), moiTen: CHU_LICH_SU.has(l.truong) ? null : tenSo(l.moi),   /* VH-1b: mô tả "12" không phải id người */ nguoi: l.nguoi ?? null, luc: l.luc })),
     ...(loai === 'meeting' ? { meeting: {
-      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, hetHieuLuc: hetHieuLuc(r), coPh: r.xu_ly_id != null || r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, ketQua: r.ket_qua ?? null,
+      phan: r.phan, ten: TEN_PHAN[r.phan as PhanMeeting], phoiHopId: r.phoi_hop_id ?? null, xuLyId: r.xu_ly_id ?? null, hetHieuLuc: hetHieuLuc(r), coPh: r.xu_ly_id != null || r.kind === 'cx_meeting_family', trangThai: r.trang_thai, ngayGio: r.ngay_gio ?? null, gioHop: r.gio_hop ?? null, ketQua: r.ket_qua ?? null,
       xongBoi: r.xong_boi ? tenCua.get(r.xong_boi) ?? null : null, xongLuc: r.xong_luc ?? null, nhapHoBoi: r.nhap_ho_boi ? tenCua.get(r.nhap_ho_boi) ?? null : null,
       coTheLam: r.trang_thai !== 'bo' && coTheLamMeeting(p, v),
       /* Khôi phục họp (phần đang bỏ vì huỷ — lần ghi mới nhất `huy_hop`). */
@@ -2129,6 +2131,8 @@ export function xongPhanMeeting(p: Principal, id: number, body: { ngayGio?: unkn
   if (v.row.trang_thai === 'bo') throw badRequest(v.row.xu_ly_id ? 'Họp đã huỷ hoặc lần xử lý không còn hiệu lực — phần này chỉ xem.' : 'Meeting đã đưa về Cần xử lý — phần này chỉ xem.');
   if (!coTheLamMeeting(p, v)) throw forbidden(lyDoChan(p, v.branchId, v.row.phan === 'ket_qua' ? 'Chỉ CX, TVV của HV hoặc Head ghi được kết quả meeting.' : 'Chỉ BPXL, người được giao hoặc Head xếp được lịch họp.'));
   const ketQua = chuTuDo(body.ketQua, 'Kết quả', TRAN_CHU_DAI);
+  /* Đợt 3 · e (PTA 22/12): Kết quả họp theo mẫu Trao đổi với PH — không xong khi chưa ghi Kết quả (chữ web: "Còn thiếu Kết quả ↑"). */
+  if (v.row.phan === 'ket_qua' && !(ketQua ?? v.row.ket_qua ?? '').trim()) throw badRequest('Còn thiếu Kết quả.');
   let ngayGio: string | null = body.ngayGio === undefined ? v.row.ngay_gio ?? null : null;   // PR-C: panel không còn ô Ngày / Giờ — không gửi thì giữ lịch đã có
   if (v.row.phan === 'xep_lich' && body.ngayGio != null && body.ngayGio !== '') {
     const m = NGAY_GIO.exec(String(body.ngayGio).trim());
@@ -2797,7 +2801,8 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     /* PR-E (N63 ⑤, N298 ⑤): Meeting vi phạm — Xếp lịch họp (BPXL) không mang tên bậc ở trường nào; ghi kết quả (GĐCN / CX) có nhãn bậc. */
     attemptId: null, contextLabel: !r.th_id ? tenViec(r.kind) : xep ? null : nhanLoaiXuLy(r.kind, r.ten), ...(r.th_id && !xep ? { bac: nhanLoaiXuLy(r.kind, r.ten) } : {}), level: sos ? { tone: sos >= 3 ? 'danger' : sos === 2 ? 'warn' : 'info', text: `SOS ${sos}` } : null, reason: xep ? 'Xếp lịch họp, ghi kết quả rồi bấm Hoàn thành' : 'Ghi kết quả buổi họp rồi bấm Hoàn thành',
     tieuDe: `${xep ? 'Xếp lịch họp' : 'Kết quả họp'} · ${r.full_name}`, phu: null, actionLabel: xep ? 'Hoàn thành' : 'Ghi KQ',
-    href: duongHoSoHocVien(r.student_id, r.th_id ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }), due: han, statusLabel: CHUA_HT, viecId: r.id,
+    /* Đợt 3 (bấm thử, K4): đường của dòng mở đúng panel việc ở Công việc — không về tab hồ sơ HV. */
+    href: `/cong-viec?viec=${xep ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, due: han, statusLabel: CHUA_HT, viecId: r.id,
     ...(r.th_id ? { xuLyId: r.th_id } : { phoiHopId: r.ph_id }) };   // N282: Meeting vi phạm — panel theo lần xử lý
 }
 

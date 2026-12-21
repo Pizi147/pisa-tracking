@@ -417,6 +417,34 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(ma(() => td.docKhoiKhoa(P.mbManager, 'khai_bac', 'kyvong:1')) === 400 && ma(() => td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', `bc-dot:${MB}:x`)) === 400, 'khoá sai dạng phải 400');
   }));
 
+  check('Dot3-a · panel dòng nhắc Khai bậc / Kỳ vọng: ô Phụ trách đổi tại chỗ — Head coThe, người theo dõi không; đổi xong khối có người mới; người ngoài 403', () => thu(() => {
+    const xa = taiKhoan('pta', 'manager', 'CP'), tdA = taiKhoan('tda', 'teacher', 'CP'), ngoai = taiKhoan('ngoaia', 'teacher', 'CP');
+    for (const [loai, khoa] of [['khai_bac', `khai_bac:${lop}`], ['ky_vong', `kyvong:${lop}`]] as const) {
+      const k0 = td.docKhoiKhoa(P.mbManager, loai, khoa);
+      assert(k0.ghiDe && k0.ghiDe.coThe === true && k0.ghiDe.pt === null, `${loai}: Head phải đổi được, chưa ghi đè: ${JSON.stringify(k0.ghiDe)}`);
+      td.themTheoDoiKhoa(P.mbManager, loai, khoa, { userIds: [tdA.userId] }); xoaNho();
+      assert(td.docKhoiKhoa(tdA, loai, khoa).ghiDe?.coThe === false, `${loai}: người theo dõi không đổi được người`);
+      assert(ma(() => ghiDe.doiGhiDe(tdA, loai, { khoa, userId: tdA.userId, phuTrachCu: null })) === 403, `${loai}: người theo dõi tự giao 403`);
+      assert(ma(() => ghiDe.doiGhiDe(ngoai, loai, { khoa, userId: ngoai.userId, phuTrachCu: null })) === 403, `${loai}: người ngoài đổi người 403`);
+      ghiDe.doiGhiDe(P.mbManager, loai, { khoa, userId: xa.userId, phuTrachCu: null }); xoaNho();
+      const k1 = td.docKhoiKhoa(P.mbManager, loai, khoa);
+      assert(k1.ghiDe?.pt?.id === xa.userId && k1.ghiDe.pt.ten, `${loai}: khối chưa có người mới: ${JSON.stringify(k1.ghiDe)}`);
+      assert(ma(() => ghiDe.doiGhiDe(P.mbManager, loai, { khoa, userId: null, phuTrachCu: ngoai.userId })) === 409, `${loai}: Hoàn tác với người cũ lệch phải 409`);
+    }
+    assert(td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', `bc-dot:${MB}:2026-12-31:${encodeURIComponent('Tháng 12')}`).ghiDe === undefined, 'Theo dõi BC đợt: không có ghi đè');
+  }));
+
+  check('Dot3-f · panel Viết Báo cáo PH: Head đổi người viết tại chỗ (ghi đè bc_ph), Hoàn tác về mặc định; GV viết / người ngoài 403', () => thu(() => {
+    if (!kBc) return;
+    const xa = taiKhoan('ptf', 'teacher', 'CP'), ngoai = taiKhoan('ngoaif', 'teacher', 'CP');
+    assert(ma(() => ghiDe.doiGhiDe(P.coreTeacher, 'bc_ph', { khoa: kBc, userId: xa.userId, phuTrachCu: null })) === 403, 'GV viết tự giao cho người khác: 403');
+    assert(ma(() => ghiDe.doiGhiDe(ngoai, 'bc_ph', { khoa: kBc, userId: ngoai.userId, phuTrachCu: null })) === 403, 'người ngoài: 403');
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: kBc, userId: xa.userId, phuTrachCu: null }); xoaNho();
+    assert(mot('SELECT phu_trach_id AS p FROM viec_khoa WHERE loai = ? AND khoa = ?', 'bc_ph', kBc)?.p === xa.userId, 'ghi đè bc_ph đã lưu');
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: kBc, userId: null, phuTrachCu: xa.userId }); xoaNho();
+    assert(!mot('SELECT phu_trach_id AS p FROM viec_khoa WHERE loai = ? AND khoa = ?', 'bc_ph', kBc)?.p, 'Hoàn tác về mặc định');
+  }));
+
   check('Dot3-9 · việc con của dòng nhắc: gắn khoá (cha_loai khoa); người nhận theo dõi việc chính (trừ người phụ trách dòng); khuôn có việc con; ‹ việc chính; dòng Công việc; xong hết không tự xong; xoá thì thôi theo dõi; người ngoài 403', () => thu(() => {
     const vh: any = vhMod;
     const khoa = `khai_bac:${lop}`;

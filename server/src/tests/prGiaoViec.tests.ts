@@ -279,12 +279,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(tt().trang_thai === 'mo' && tt().xong_luc == null && lan().join() === 'tu_xong,tu_mo_lai' && coDong(), `Hoàn tác Kết quả → Xếp lịch về như trước: ${JSON.stringify(tt())} ${lan()}`);
     /* Người làm đã Hoàn thành Xếp lịch (có ngày giờ) → Hoàn tác Kết quả không đụng. */
     gv.xongPhanMeeting(ql, xep.id, { ngayGio: `${TODAY} 15:00` });
-    gv.xongPhanMeeting(cx, kq.id, {});
+    gv.xongPhanMeeting(cx, kq.id, { ketQua: 'Gia đình đồng ý' });
     gv.moLaiPhanMeeting(cx, kq.id);
     assert(tt().trang_thai === 'xong' && tt().xong_boi === ql.userId && tt().ngay_gio === `${TODAY} 15:00`, `Xếp lịch người làm giữ: ${JSON.stringify(tt())}`);
     /* Mở lại Meeting (Đưa lại → xác nhận lại) mà Kết quả vẫn xong → Xếp lịch tự xong. */
     gv.moLaiPhanMeeting(ql, xep.id);
-    gv.xongPhanMeeting(cx, kq.id, {});
+    gv.xongPhanMeeting(cx, kq.id, { ketQua: 'Gia đình đồng ý' });
     assert(await ma(() => gv.moLaiPhanMeeting(ql, xep.id)) === 409 && tt().trang_thai === 'xong', 'C-9: Kết quả đã xong → mở lại Xếp lịch 409, Xếp lịch giữ xong (không hiện lại việc / quá hạn)');
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ?").run(xep.id);   // dựng 'chưa xong' để thử nhánh bỏ Meeting
     /* N91: Đưa lại không đóng phần — Bỏ việc Meeting đóng; Khôi phục → phần mở lại, Kết quả vẫn xong → Xếp lịch tự xong. */

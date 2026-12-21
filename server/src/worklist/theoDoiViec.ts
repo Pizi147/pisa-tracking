@@ -233,23 +233,27 @@ function bo(p: Principal, v: ViecKhoa, uid: number): void {
 /** Khuôn của dòng nhắc — cùng tên trường khối giao (`KhoiGv` web) cho phần khuôn: Theo dõi · Mô tả · Nhật ký · việc con. Phụ trách · Hạn lấy từ dòng Công việc. */
 export type KhoiKhoa = TheoDoiViec & { id: number; coTheSuaTheoDoi: boolean; moTa: MoTaKhoa | null; coTheSuaMoTa: boolean; viecCon: ConKhoa[]; quanViecCon: boolean;
   /** Việc 9: chỉ khi web hỏi (`?tt=1` — mở từ "‹ Quay lại việc chính", không có dòng Công việc): còn mở + Phụ trách · Hạn · nhãn theo CÙNG hàm Công việc. */
-  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null } };
+  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
+  /** Bấm thử Đợt 3 (PTA 22/12, K4): Khai bậc / Kỳ vọng — người được giao (ghi đè) + ai đổi được, để ô Phụ trách của panel đổi tại chỗ (`POST /ghi-de/:loai`). */
+  ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
 function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
   if (!(LOAI_NHAC as readonly string[]).includes(loai)) throw badRequest('Loại việc không hợp lệ.');
   return viecCua(p, loai, khoa);
 }
-function khoi(v: ViecKhoa, tt = false): KhoiKhoa {
+function khoi(p: Principal, v: ViecKhoa, tt = false): KhoiKhoa {
   const { con, ...d } = doc(v);
+  const g = v.loai === 'khai_bac' || v.loai === 'ky_vong' ? ghiDeHieuLuc().get(`${v.loai}|${v.khoa}`) : undefined;   // nhớ theo request (0 câu thêm)
+  const ghiDe = v.loai === 'khai_bac' || v.loai === 'ky_vong' ? { ghiDe: { pt: g ? { id: g.pt, ten: g.ten } : null, coThe: doiDuoc(p, v.branchId) } } : {};
   /* Việc 9: việc con chỉ ở dòng nhắc có `viec_khoa` (Case chưa người giữ: việc con thêm ở Case). */
   const it = tt && v.loai !== 'no_owner' ? trangThaiNhac(v.loai as Exclude<LoaiNhac, 'no_owner'>, v.khoa) : undefined;
   return { ...d, coTheSuaTheoDoi: v.coTheSua, coTheSuaMoTa: v.coTheSua, viecCon: con, quanViecCon: v.coTheSua && v.refCase === null,
-    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}) };
+    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}), ...ghiDe };
 }
 /** `GET /giao-viec-khoa/:loai?khoa=[&tt=1]` — một câu sau kiểm quyền (+ một lượt Công việc khi `tt`); KHÔNG ghi (chưa có dòng → khuôn trống). Người ngoài → 403. */
 export function docKhoiKhoa(p: Principal, loai: string, khoa: string, o: { tt?: boolean } = {}): KhoiKhoa {
   const v = viecNhac(p, loai, khoa);
   kiemXem(p, v);
-  return khoi(v, !!o.tt);
+  return khoi(p, v, !!o.tt);
 }
 
 /** Việc 9: dòng `viec_khoa` của việc con (`tasks.cha_loai = 'khoa'`, `cha_id`). Một câu. */
@@ -320,13 +324,13 @@ export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_ow
 export function themTheoDoiKhoa(p: Principal, loai: string, khoa: string, body: { userIds?: unknown }): KhoiKhoa {
   const v = viecNhac(p, loai, khoa);
   them(p, v, body);
-  return khoi(v);
+  return khoi(p, v);
 }
 export function boTheoDoiKhoa(p: Principal, loai: string, khoa: string, uid: number): KhoiKhoa {
   const v = viecNhac(p, loai, khoa);
   kiemXem(p, v);
   bo(p, v, uid);
-  return khoi(v);
+  return khoi(p, v);
 }
 /**
  * `PUT /giao-viec-khoa/:loai/mo-ta` { khoa, moTa, moTaCu } — so-và-đổi như Mô tả việc giao (`suaMoTa`): `moTaCu` BẮT BUỘC = chữ đang thấy (khác → 409); rỗng = bỏ;
@@ -353,7 +357,7 @@ export function suaMoTaKhoa(p: Principal, loai: string, khoa: string, body: { mo
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'mo_ta', ?, ?, ?, ?)`).run(bang, id, cu, moi, p.userId, nowIso());
     writeAudit({ actorUserId: p.userId, action: 'giao_viec.mo_ta', entityType: bang, entityId: id, entityLabel: v.ten, before: { khoa: v.khoa, moTa: cu }, after: { moTa: moi } });
   });
-  return khoi(v);
+  return khoi(p, v);
 }
 
 /** Dòng tab "Đang theo dõi" — cùng dáng `DongTheoDoi` (giaoViec.ts); `khoa` = khoá việc (mở panel), `viec` = dòng Công việc của việc chấm (panel Nhập điểm cần lượt / tuần). */

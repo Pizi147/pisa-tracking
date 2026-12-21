@@ -229,7 +229,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
                 onChange={() => doi(e.studentId)} aria-label={t('Chọn {ten}', { ten: e.ten })} />}
           <span className={`min-w-0 text-sm font-semibold ${xong ? 'text-slate-400' : 'text-slate-100'}`}>
             {viec === 'xu-ly' && !xong
-              ? <button type="button" className="text-left font-semibold hover:underline" onClick={() => khongNang(e.studentId, 'xu-ly')}>{e.ten}</button> : e.ten}
+              ? <button type="button" className="appearance-none border-0 bg-transparent p-0 text-left font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid" onClick={() => khongNang(e.studentId, 'xu-ly')}>{e.ten}</button> : e.ten}
             {viec === 'xu-ly' && <span className="ml-1.5 font-bold text-[color:var(--accent)]">→ {bacNgan(dich(xong ? k!.nhan ?? '' : m.keTiep.nhan))}</span>}
           </span>
           {viec === 'xu-ly' && !xong && (

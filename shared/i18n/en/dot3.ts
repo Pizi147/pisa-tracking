@@ -6,4 +6,5 @@ export const EN_DOT3 = {
   'Chờ {ten} chọn': 'Waiting for {ten} to choose',
   'Chờ TVV chọn': 'Waiting for the consultant to choose',
   '{ten} sẽ chốt': '{ten} will decide',
+  'Còn thiếu Kết quả.': 'Result missing.',
 } satisfies Record<string, Dich>;
