@@ -3,7 +3,7 @@
  * sửa nhãn lộ trình đã kết thúc. Mỗi ca ghi trong giao dịch rồi cuộn lại.
  */
 export async function runPrDot4Tests(t: any) {
-  const { check, assert, conn, P } = t;
+  const { check, assert, assertThrows, conn, P } = t;
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
@@ -11,6 +11,9 @@ export async function runPrDot4Tests(t: any) {
   const mig315: any = await import('../migrate/prN315.ts');
   const mig317: any = await import('../migrate/prN317.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const dlt: any = await import('../fasttrack/doiLoTrinh.ts');
+  const tk: any = await import('../loTrinh/tongKet.ts');
+  const bc: any = await import('../loTrinh/banChup.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { classProgress } = await import('../classes/schedule.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -219,5 +222,33 @@ export async function runPrDot4Tests(t: any) {
     assert(dong.includes(ft) && !dong.includes(th), `đóng đúng: ${JSON.stringify(dong)}`);
     assert(one('SELECT remove_reason_code c FROM sos_coordination_actions WHERE id = ?', ft).c === 'system_ket_thuc_lo_trinh', 'lý do hệ thống');
     assert(m.dongPhoiHopFtDaDong(conn).length === 0, 'lần hai không đổi');
+  }));
+
+  check('N317-6 · lộ trình FT đã kết thúc ghi nhầm LT2 → sửa LT1: lộ trình + bản chụp đổi nhãn, lịch MT đứng yên, Hoàn tác về LT2; GV 403; lớp thường / Khác / trùng 400', () => thu(() => {
+    const r0 = one(`SELECT cy.id, cy.student_id sid FROM learning_cycles cy JOIN students s ON s.id = cy.student_id AND s.archived_at IS NULL
+      JOIN branches br ON br.id = s.branch_id AND br.code = 'MB' WHERE cy.route IS NOT NULL AND cy.status = 'active' ORDER BY cy.id LIMIT 1`);
+    assert(r0, 'có lộ trình FT ở MB');
+    conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ?`).run(r0.id);   // đóng như đổi lộ trình / kết thúc: bản chụp lúc đóng
+    bc.ghiBanChup(conn, [r0.id], { lyDo: 'ket_thuc', ngay: today, nguon: 'luc_dong' });
+    conn.prepare(`UPDATE learning_cycles SET route = 'LT2', route_ten = NULL WHERE id = ?`).run(r0.id);
+    conn.prepare(`UPDATE ban_chup_lo_trinh SET route = 'LT2' WHERE cycle_id = ?`).run(r0.id);
+    const nhan = () => ({ c: one('SELECT route r FROM learning_cycles WHERE id = ?', r0.id).r, b: all('SELECT DISTINCT route r FROM ban_chup_lo_trinh WHERE cycle_id = ?', r0.id).map((x) => x.r).join() });
+    const lich = () => JSON.stringify(all(`SELECT id, status, planned_period_id FROM assessment_attempts WHERE cycle_id = ? ORDER BY id`, r0.id));
+    const lich0 = lich();
+    const dong = tk.cacLoTrinh(P.mbManager, r0.sid).find((d: any) => d.id === r0.id);
+    assert(dong?.suaLt === true && dong.route === 'LT2', `Các lộ trình cho sửa: ${JSON.stringify(dong && { s: dong.suaLt, r: dong.route })}`);
+    assertThrows(() => dlt.doiLoTrinh(P.subjectTeacher, r0.id, { route: 'LT1' }), /Chỉ Head/, 'GV không có quyền → 403');
+    assertThrows(() => dlt.doiLoTrinh(P.mbManager, r0.id, { route: 'LT2' }), /trùng/, 'trùng → 400');
+    assertThrows(() => dlt.doiLoTrinh(P.mbManager, r0.id, { route: 'KHAC' }), /Khác/, 'Khác → 400');
+    const kq = dlt.doiLoTrinh(P.mbManager, r0.id, { route: 'LT1' });
+    assert(nhan().c === 'LT1' && nhan().b === 'LT1', `đổi nhãn cả hai bảng: ${JSON.stringify(nhan())}`);
+    assert(lich() === lich0, 'lịch MT không đổi');
+    assert(one(`SELECT 1 x FROM journey_events WHERE student_id = ? AND title = 'Sửa lộ trình đã kết thúc: LT2 → LT1'`, r0.sid), 'Hành trình');
+    assert(one(`SELECT 1 x FROM audit_logs WHERE entity_type = 'learning_cycle' AND entity_id = ? AND action = 'cycle.update' ORDER BY id DESC LIMIT 1`, r0.id), 'nhật ký cycle.update');
+    assert(dlt.hoanTacDoiLoTrinh(P.mbManager, r0.id, kq.dao).route === 'LT2', 'Hoàn tác trả LT2');
+    assert(nhan().c === 'LT2' && nhan().b === 'LT2', `Hoàn tác cả hai bảng: ${JSON.stringify(nhan())}`);
+    assert(!one(`SELECT 1 x FROM journey_events WHERE student_id = ? AND title = 'Sửa lộ trình đã kết thúc: LT2 → LT1'`, r0.sid), 'Hoàn tác bỏ dòng Hành trình');
+    const thuong = one(`SELECT id FROM learning_cycles WHERE route IS NULL AND status != 'active' AND student_id IN (SELECT s.id FROM students s JOIN branches br ON br.id = s.branch_id AND br.code = 'MB') LIMIT 1`);
+    if (thuong) assertThrows(() => dlt.doiLoTrinh(P.mbManager, thuong.id, { route: 'LT1' }), /Chuyển lớp/, 'lớp thường → 400');
   }));
 }

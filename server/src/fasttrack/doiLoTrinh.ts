@@ -44,9 +44,11 @@ export function dongDaoDoiLoTrinh(cycleId: number, studentId: number): DongDao[]
 const loTrinhChonDuoc = (): string[] => activeRouteCodes().filter((c) => c !== ROUTE_KHAC);
 
 /** Kiểm lộ trình đích của lộ trình `c` (400 nói rõ) → mã đã chuẩn hoá. Một luật cho đổi thẳng, Duyệt và lúc GV gửi đề xuất. */
-export function kiemLoTrinhMoi(c: { route: string | null; status: string }, route: unknown): string {
+export function kiemLoTrinhMoi(c: { route: string | null; status: string }, route: unknown,
+  /** N317 ⑥: Sửa thông tin cho sửa NHÃN lộ trình đã kết thúc; Duyệt / đề xuất GV không truyền. */
+  o: { choDong?: boolean } = {}): string {
   if (!c.route) throw badRequest('Lớp thường đi theo chương trình — đổi bằng Chuyển lớp.');
-  if (c.status !== 'active') throw badRequest('Lộ trình đã kết thúc — không đổi lộ trình.');
+  if (c.status !== 'active' && !o.choDong) throw badRequest('Lộ trình đã kết thúc — không đổi lộ trình.');
   const moi = String(route ?? '').trim();
   if (moi === ROUTE_KHAC) throw badRequest('Lộ trình "Khác" mở ở Bước tiếp › Lộ trình mới.');
   if (!loTrinhChonDuoc().includes(moi)) throw badRequest('Chọn một lộ trình còn dùng.');
@@ -140,10 +142,11 @@ const CHI_DOI_LO_TRINH = 'Chỉ Head, Admin, GVCN hoặc TVV của HV đổi đ�
 /** Sửa thông tin › ô "Lộ trình đang học": kiểm quyền, đổi + chụp `ghi_dao` cùng giao dịch. Trả tóm tắt + id bản ghi Hoàn tác. */
 export function doiLoTrinh(p: Principal, cycleId: number, body: { route?: unknown; lyDo?: unknown }): TomTatDoiLoTrinh & { dao: number; cau: string } {
   const conn = db();
-  const c = conn.prepare('SELECT id, student_id FROM learning_cycles WHERE id = ?').get(cycleId) as any;
+  const c = conn.prepare('SELECT id, student_id, status FROM learning_cycles WHERE id = ?').get(cycleId) as any;
   if (!c) throw notFound('Không tìm thấy lộ trình');
   if (!duocDoiLoTrinh(p, { studentId: c.student_id })) throw forbidden(CHI_DOI_LO_TRINH);
   const lyDo = typeof body.lyDo === 'string' ? body.lyDo.slice(0, 2000) : null;
+  if (c.status !== 'active') return doiNhanLoTrinhDong(p.userId, c, body.route);
   return tx(() => {
     const g = new GhiDao(conn);
     const ds = dongDaoDoiLoTrinh(cycleId, c.student_id);
@@ -154,6 +157,33 @@ export function doiLoTrinh(p: Principal, cycleId: number, body: { route?: unknow
     g.boKhongDoi('attempt_skills');
     const dao = luuGhiDao(conn, { loai: LOAI_DAO, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g });
     return { ...tom, dao, cau: cauTomTat(tom) };
+  });
+}
+
+/**
+ * N317 ⑥ — lộ trình FT ĐÃ KẾT THÚC ghi nhầm (khai LT2, đúng là LT1): chỉ sửa NHÃN ở lộ trình + bản chụp. Không dời lịch, không tạo / huỷ MT, kỳ vọng và SOS
+ * đã tính lúc thi giữ (N182: lộ trình đã đóng không sinh gì mới). Hoàn tác dùng chung `hoanTacDoiLoTrinh` (cùng `LOAI_DAO`).
+ */
+function doiNhanLoTrinhDong(actorUserId: number, c: { id: number; student_id: number }, route: unknown): TomTatDoiLoTrinh & { dao: number; cau: string } {
+  const conn = db();
+  return tx(() => {
+    const cy = conn.prepare('SELECT route, status FROM learning_cycles WHERE id = ?').get(c.id) as any;
+    const moi = kiemLoTrinhMoi(cy, route, { choDong: true });
+    const cu = cy.route as string;
+    const g = new GhiDao(conn);
+    g.sua('learning_cycles', 'id = ?', c.id);
+    g.sua('ban_chup_lo_trinh', 'cycle_id = ?', c.id);
+    g.theoDoi('journey_events', 'student_id = ?', [c.student_id], () => {
+      conn.prepare('UPDATE learning_cycles SET route = ?, route_ten = NULL WHERE id = ?').run(moi, c.id);
+      conn.prepare('UPDATE ban_chup_lo_trinh SET route = ? WHERE cycle_id = ?').run(moi, c.id);
+      addJourney({
+        studentId: c.student_id, cycleId: c.id, eventType: 'cycle_start', eventDate: demoToday(), title: `Sửa lộ trình đã kết thúc: ${cu} → ${moi}`,
+        detail: null, refTable: 'learning_cycles', refId: c.id, createdBy: actorUserId,
+      });
+    });
+    writeAudit({ actorUserId, action: 'cycle.update', entityType: 'learning_cycle', entityId: c.id, before: { route: cu }, after: { route: moi } });
+    const dao = luuGhiDao(conn, { loai: LOAI_DAO, bang: 'learning_cycles', id: c.id, nguoi: actorUserId, ghi: g });
+    return { cu, moi, doi: [], tao: [], huy: [], giu: 0, dao, cau: '' };
   });
 }
 
