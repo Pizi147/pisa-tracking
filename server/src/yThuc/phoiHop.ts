@@ -1251,7 +1251,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
         luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
         dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${a?.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
           ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Thiếu
-          ...(th.length ? [{ nhan: 'Thiếu', thieu: th.map(({ kn, b, x }) => ({ kn, b, x })) }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
+          ...(th.length ? [{ nhan: 'Thiếu', thieu: th }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
           ...(a && kvKe != null ? [{ nhan: 'Kỳ vọng tiếp theo', chu: `MT${a.attempt_no + 1}${ma(w?.wn)} · **${fmtBand(kvKe)}**` }] : []),
           ...(nx.length ? [{ nhan: 'Nhận xét GV', nhanXet: nx }] : []),
           ...(cs.length ? [{ nhan: 'Case', con: cs }] : [])],

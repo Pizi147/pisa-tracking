@@ -147,7 +147,7 @@ export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
   pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
-  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.paTt === 'started' ? 'dang' : x.paXn && x.paTt !== 'completed' ? 'dang' : x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
 /** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
 export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', dang: 'Đang chạy', xong: 'Xong' };
 /** Đợt 6 (N317 ②): Case của các lượt (Mô tả Trao đổi với PH theo lô) — MỘT câu, cùng cột con khối Case & phương án. Nơi gọi lọc quyền xem Case. */
