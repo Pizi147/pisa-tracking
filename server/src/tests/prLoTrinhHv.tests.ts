@@ -162,7 +162,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(route(e.cy) === 'LT1', `Admin Hoàn tác: ${route(e.cy)}`);
   }));
 
-  check('LTHV-6 · chặn: lớp thường, "Khác", trùng, mã lạ, lộ trình đã đóng → 400 nói rõ; HV tạm dừng vẫn đổi được', () => thu(() => {
+  check('LTHV-6 · chặn: lớp thường, "Khác", trùng, mã lạ, → 400 nói rõ; HV tạm dừng vẫn đổi được; lộ trình đã đóng chỉ sửa nhãn (N317 ⑥)', () => thu(() => {
     const e = them(lopMoi('LT1', W(-7)), W(-7));
     assert(/trùng/.test(loiCua(() => lt.doiLoTrinh(P.admin, e.cy, { route: 'LT1' }))), 'trùng');
     assert(/Lộ trình mới/.test(loiCua(() => lt.doiLoTrinh(P.admin, e.cy, { route: 'KHAC' }))), 'Khác');
@@ -173,7 +173,9 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     lt.doiLoTrinh(P.admin, e.cy, { route: 'LT2' });
     assert(route(e.cy) === 'LT2', 'tạm dừng đổi được');
     conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id = ?`).run(e.cy);
-    assert(/đã kết thúc/.test(loiCua(() => lt.doiLoTrinh(P.admin, e.cy, { route: 'RF' }))), 'đã đóng');
+    const lich = JSON.stringify(luot(e.cy).map((a) => [a.attempt_no, a.status, a.tuan]));
+    lt.doiLoTrinh(P.admin, e.cy, { route: 'RF' });
+    assert(route(e.cy) === 'RF' && JSON.stringify(luot(e.cy).map((a) => [a.attempt_no, a.status, a.tuan])) === lich, 'đã đóng: chỉ đổi nhãn, lịch giữ');
   }));
 
   check('LTHV-7 · GV bộ môn đề xuất lộ trình → QL Duyệt = cùng lõi (MT3 huỷ, MT1 có điểm giữ); Huỷ quyết định trả lộ trình + lịch y như trước', () => thu(() => {

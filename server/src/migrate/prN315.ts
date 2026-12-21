@@ -37,5 +37,5 @@ export function migratePrN315(conn: any, applied: string[]) {
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_N315)) return;
   const r = luotTheoLopMoi(conn);
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N315, demoToday(), nowIso());
-  if (r.doi.length || r.huy.length) applied.push(`N315: lượt Test chưa điểm của HV đã chuyển lớp giữa khoá theo lớp mới — dời ${r.doi.length} (${r.doi.join(', ')}), huỷ ${r.huy.length} (${r.huy.join(', ')}).`);
+  if (r.doi.length || r.huy.length) applied.push(`N315: lượt Test chưa điểm của HV đã chuyển lớp theo lớp mới — dời ${r.doi.length} (${r.doi.join(', ')}), huỷ ${r.huy.length} (${r.huy.join(', ')}).`);
 }

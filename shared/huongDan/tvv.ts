@@ -446,7 +446,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
     id: 'ai-giu-case', ten: 'Xem ai đang giữ Case',
     may: ['Mỗi Case có việc kế (mô tả, xác nhận PA, ghi kết quả PA) và người giữ việc đó; Case chưa có PA vẫn có người giữ.'],
     ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, hoặc panel việc Trao đổi với PH: bấm để mở) › bấm dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn.',
-    tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ case'],
+    tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ Case'],
   },
   {
     /* N317 ④ (chủ SP 21/12 "Giữ, sửa hướng dẫn"): việc báo kết quả lớp cũ không tự đóng khi HV lên lớp; nguồn bao_ph_tvv → TVV bỏ thẳng (không qua Đề nghị bỏ). */

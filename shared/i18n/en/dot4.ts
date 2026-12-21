@@ -32,7 +32,7 @@ export const EN_DOT4 = {
     'Student profile, tab <b>Pathways & classes</b>, block <b>Pathways</b>: click the pathway name, pick again; wrong click: <b>Undo</b>.',
   'Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.':
     'Can: schedule / move tests, delete / restore Mocks, enter / edit scores, edit student info, change pathway (also a finished one recorded wrong), transfer students of your branch, edit regular class schedule, export Excel and parent reports.',
-  'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình Cuối khoá, viết phần báo cáo PH của GV.': 'Heads only: extend marking due, Target, subjects, end-of-course pathway decisions, a teacher’s parent report part.',
+  'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo, viết phần báo cáo PH của GV.': 'Heads only: extend marking due, Target, subjects, next-pathway decisions, a teacher’s parent report part.',
   'TVV, Admin tự chuyển lớp HV': 'Consultants, Admins transfer students themselves',
   'Chuyển lớp: Progress, Final theo lớp mới': 'Transfer: Progress, Final follow the new class',
   'Sửa tên lộ trình cũ ghi nhầm': 'Fix an old pathway recorded wrong',
