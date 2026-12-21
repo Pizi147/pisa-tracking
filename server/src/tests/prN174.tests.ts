@@ -80,5 +80,20 @@ export async function runPrN174Tests(t: YThucTestKit) {
     assert(xu.xemXuLy(P.coreTeacher, m2.id).moTaMay === null, 'chữ người gõ → null');
     xoaNho();
   });
+
+  check('N174-4 · N313 ①: viPhamXuLy mang soTep cùng câu (0 / 1 tệp) — số câu mở khối Xử lý vi phạm không đổi khi có tệp', () => {
+    const em = moiEm(), a = viPham(em.id, -2, 'Nói to');
+    const { soCauSql, trongBoNho } = nc;
+    const demCau = (): number => { xoaNho(); const s0 = soCauSql(); trongBoNho(() => gv.xemGiaoViec(P.coreTeacher, 'xu_ly', em.id)); return soCauSql() - s0; };
+    assert(bp.viPhamXuLy(null, [a])[0].soTep === 0, '0 tệp');
+    const c0 = demCau();
+    conn.prepare("INSERT INTO attachments (owner_type, owner_id, kind, display_name, url, uploaded_by, created_at) VALUES ('violation', ?, 'link', 'anh', 'https://example.com/a', ?, '2026-01-01')").run(a, P.w1Teacher.userId);
+    xoaNho();
+    const k = gv.xemGiaoViec(P.coreTeacher, 'xu_ly', em.id);
+    assert(bp.viPhamXuLy(null, [a])[0].soTep === 1 && k.viPham.find((x: any) => x.id === a)?.soTep === 1, '1 tệp');
+    const c1 = demCau();
+    assert(c1 === c0, `số câu ${c0} → ${c1}`);
+    xoaNho();
+  });
 }
 
