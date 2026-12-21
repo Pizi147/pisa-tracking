@@ -148,6 +148,16 @@ export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong
 const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
   pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
   trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+/** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
+export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', dang: 'Đang chạy', xong: 'Xong' };
+/** Đợt 6 (N317 ②): Case của các lượt (Mô tả Trao đổi với PH theo lô) — MỘT câu, cùng cột con khối Case & phương án. Nơi gọi lọc quyền xem Case. */
+export function caseCuaLuotLo(ids: readonly number[]): Map<number, CaseLuot[]> {
+  const out = new Map<number, CaseLuot[]>();
+  if (!ids.length) return out;
+  for (const r of db().prepare(`SELECT a.id, ${CASE_LUOT_JSON} AS cs FROM assessment_attempts a WHERE a.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(ids)])) as any[])
+    out.set(r.id, (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot));
+  return out;
+}
 
 /**
  * E2 (mockup v33): panel Case của HV đang SOS — dòng đầu "SOS n · MTn W… · Phối hợp · Xong a/b ›" (mở việc chính). Lượt Mock FT MỚI NHẤT của HV còn việc chính đang mở
