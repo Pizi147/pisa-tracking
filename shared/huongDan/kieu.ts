@@ -88,5 +88,5 @@ export type HuongDan = {
  * HD3-1 "Có gì mới" (đặc tả 15 mục 4.8): số phiên bản nội dung Hướng dẫn — tăng sau mỗi đợt đổi lớn (kèm dòng ở `CO_GI_MOI`). Tài khoản lưu số
  * phiên bản đã xem (`users.da_xem_huong_dan`); nhỏ hơn số này → chấm trên "?". Ở đây (không ở `index.ts`): thanh trên đọc mà không kéo nội dung.
  */
-export const PHIEN_BAN_HD = 5;   // 17/12: mọi vai giao việc, panel việc một khung, chuông ba tab, Trạng thái + Lưu trữ ở Công việc, vi phạm Chỉ ghi nhận
+export const PHIEN_BAN_HD = 6;   // 21/12: chuyển lớp (TVV, Admin, Test theo lớp mới), sửa lộ trình cũ ghi nhầm, thẻ PH hỏi của TVV. Bản 5 (17/12): mọi vai giao việc, panel việc một khung, chuông ba tab, Trạng thái + Lưu trữ ở Công việc, vi phạm Chỉ ghi nhận
 export type PhanHd = 'viec' | 'man' | 'luat' | 'tu';

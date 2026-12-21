@@ -10515,6 +10515,9 @@ await runPrETests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId 
 /* N313 + N314 (chủ SP 21/12): kỹ năng bị huỷ nói rõ là huỷ · mô tả lần xử lý một dòng · Đã thu hồi · lớp cũ. */
 const { runPrN314Tests } = bocTep('prN314', await import('./prN314.tests.ts'));
 await runPrN314Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 4 (N315, N317 ④ ⑥): chuyển lớp thường giữa khoá theo lớp mới · FT → thường đóng Phối hợp SOS · sửa nhãn lộ trình đã kết thúc. */
+const { runPrDot4Tests } = bocTep('prDot4', await import('./prDot4.tests.ts'));
+await runPrDot4Tests({ check, assert, assertThrows, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

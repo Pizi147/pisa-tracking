@@ -12,7 +12,7 @@ const CV = '/cong-viec';
 const HV = '/hoc-vien';
 const TEST = '/test/lich';
 const KH = '/test/ke-hoach';
-const KHONG_QL = { ten: 'Dời hạn chấm, chuyển lớp', cua: 'việc của Head' } as const;
+const KHONG_QL = { ten: 'Dời hạn chấm', cua: 'việc của Head' } as const;   // N143: Admin chuyển lớp được
 
 const mucGv = (man: string, id: string): MucHd => HD_GV.man.find((m) => m.id === man)!.muc.find((m) => m.id === id)!;
 
@@ -158,7 +158,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
       may: ['Bạn chỉ có việc Chấm bài.', 'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.'],
-      ban: 'Nhờ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.',
+      ban: 'Nhờ Head: dời hạn chấm, Target, môn học, viết phần báo cáo PH của GV.',
       tuKhac: ['quyền', 'không thấy', 'chỉ Head', 'permission'],
     },
     {
@@ -182,10 +182,18 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'em-chuyen-lop', ten: 'HV chuyển lớp',
-      may: ['Việc theo phân công ở lớp HV đang học; lượt có điểm đứng yên.'],
-      ban: 'Chuyển lớp là việc của Head; bạn đổi được lộ trình của HV nếu cần.',
+      may: ['Việc theo phân công ở lớp HV đang học; lượt có điểm đứng yên.', 'Progress, Final chưa có điểm theo lịch lớp mới; lớp mới đã qua mốc thì huỷ.'],
+      /* N143: Admin chuyển lớp HV ở lớp thuộc chi nhánh mình (lớp đến chi nhánh nào cũng được); quyết định Head đã chốt thì không sửa. */
+      ban: 'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.',
       ai: ['GV bộ môn, GVCN lớp cũ làm Bàn giao.'],
-      tuKhac: ['chuyển lớp', 'đổi lớp', 'transfer'],
+      tuKhac: ['chuyển lớp', 'đổi lớp', 'ph muốn chuyển lớp', 'transfer'],
+    },
+    {
+      /* N317 ⑥ */
+      id: 'sua-lo-trinh-cu', ten: 'Lộ trình cũ ghi nhầm',
+      may: ['Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · RF); lịch, kỳ vọng, SOS giữ nguyên.'],
+      ban: 'Hồ sơ HV, tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>: bấm tên lộ trình, chọn lại; bấm nhầm: <b>Hoàn tác</b>.',
+      tuKhac: ['ghi nhầm lộ trình', 'sửa lộ trình cũ', 'lộ trình đã kết thúc', 'lt1', 'lt2'],
     },
     {
       id: 'em-tam-dung', ten: 'HV tạm dừng / kết thúc học',
@@ -198,7 +206,6 @@ export const HD_ADMIN: HuongDan = {
     { ten: 'Duyệt yêu cầu, đề xuất PA', cua: 'việc của Head', tuKhac: ['duyệt', 'approve'] },
     { ten: 'Dời hạn chấm', cua: 'việc của Head', tuKhac: ['dời hạn', 'reschedule'] },
     { ten: 'Đổi Target, môn học', cua: 'việc của Head', tuKhac: ['target', 'môn học', 'tutor'] },
-    { ten: 'Chuyển lớp', cua: 'việc của Head', tuKhac: ['đổi lớp', 'chuyển lớp', 'change class', 'transfer'] },
     { ten: 'Viết phần báo cáo PH của GV', cua: 'việc của Head', tuKhac: ['viết hộ', 'báo cáo ph'] },
     { ten: 'Xác nhận Case, PA', cua: 'việc của GV', tuKhac: ['case', 'phương án', 'sos'] },
   ],
@@ -218,13 +225,13 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
-      khongLam: [{ ten: 'Chuyển lớp, Target', cua: 'việc của Head' }],
+      khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } }],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
       dangO: { cau: 'Một lớp: HV, điểm Mock Test của lớp, Báo cáo PH.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
-      khongLam: [{ ten: 'Chuyển lớp, Target', cua: 'việc của Head' }],
+      khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [
         { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Mock Test của lớp</b>.'] },
         { id: 'ad-lop-sua-lich', viec: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', buoc: ['<b>⋯ › Thông tin lớp</b>: tuần khai giảng, Progress, Final.'] },
@@ -313,7 +320,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',
       dangO: { cau: 'Sửa thông tin và lộ trình của một HV.' },
-      khongLam: [{ ten: 'Chuyển lớp, Target', cua: 'việc của Head' }],
+      khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · RF).', 'Target, môn học: nhờ Head / TVV; <b>Lưu</b>.'] }],
     },
     {
@@ -331,7 +338,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, chuyển lớp, viết phần báo cáo PH của GV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo, viết phần báo cáo PH của GV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };

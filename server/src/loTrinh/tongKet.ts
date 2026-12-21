@@ -18,6 +18,7 @@ import { trangThaiBuocTiep, type TrangThaiBuocTiep } from './buocTiep.ts';
 import { caseVaGhiNhanLoTrinh } from './ghiNhan.ts';
 import { nguongDatLop, programmeByCode } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
+import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 
 type Tone = 'ok' | 'soon' | 'late' | 'muted';
 /** P13: `kyThi` = số liệu KQ thi thật KET / PET — web ghép chữ bằng `t()` (EN); `chinh` / `phu` giữ cho nơi đọc cũ. */
@@ -81,6 +82,8 @@ export type DongCacLoTrinh = {
   lyDo: LyDoDong | null; ketQua: KetQuaGon | null; huong: string | null;
   /** OV-13m: lộ trình FT mới nhất có kết quả thi thật — "Đã xong · OVR …" + Chọn bước tiếp / Hẹn bắt đầu / chờ QL · TVV. */
   buocTiep: TrangThaiBuocTiep | null;
+  /** N317 ⑥: lộ trình FT đã kết thúc — người đổi được lộ trình sửa nhãn ghi nhầm (LT1 · LT2 · RF) ngay ở tên. */
+  suaLt?: boolean; route?: string | null;
 };
 
 export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
@@ -109,6 +112,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
   const lopDang = dangChay.length ? (conn.prepare(
     `SELECT e.class_id, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status IN ('active', 'paused') ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(studentId) as any) : null;
   const bt = cycles[0].route ? trangThaiBuocTiep(p, cycles[0].id) : null;   // `cycles` xếp seq giảm: [0] = mới nhất
+  const suaLt = cycles.some((c) => c.route && c.status !== 'active') && duocDoiLoTrinh(p, { studentId });
   return cycles.map((c): DongCacLoTrinh => {
     const b = bc.get(c.id);
     /* N51: Học tiếp — lộ trình đang chạy tiếp: hàng "Đang học" như thường (Đổi / Hoàn tác ở panel Bước tiếp của hồ sơ). */
@@ -125,6 +129,7 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
     return {
       id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(b.bat_dau_ngay, b.dong_ngay, homNay),
       dangHoc: false, lyDo: b.ly_do, ketQua: ketQuaKyThiGon(c) ?? ketQuaBanChup(b), huong: nhanHuong(b.huong_tiep), buocTiep,
+      ...(suaLt && c.route ? { suaLt, route: c.route as string } : {}),
     };
   });
 }

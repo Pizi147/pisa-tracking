@@ -1,4 +1,5 @@
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
+import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
 import { batDauChupDiem, ketThucChupDiem } from '../fasttrack/hoanTacDiem.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
@@ -519,6 +520,61 @@ export function taoBaiThuongMacDinh(cycleIds: readonly number[], actorUserId: nu
   /* OV-6b2: lớp liên tục (PET, KET…) không có Progress / Final — em vào lớp có Checkpoint kế tiếp. */
   const lienTuc = lopThuong.filter((id) => moc.get(id)?.mocLap);
   return lienTuc.length ? [...ids, ...sinhCheckpointKeTiep(lienTuc, ngayVao, actorUserId, cys.map((c) => c.id as number))] : ids;
+}
+
+/** N315: lý do huỷ lượt chưa điểm khi HV chuyển sang lớp đã qua mốc (hoặc không có mốc đó). */
+export const LY_DO_HUY_CHUYEN_LOP = 'Chuyển lớp: lớp mới đã qua mốc';
+
+/**
+ * N315 (chủ SP 21/12): HV lớp thường chuyển lớp giữa khoá → lượt Progress / Final CHƯA có điểm nào theo lớp MỚI: tuần mốc của lớp mới (lớp + GV chấm
+ * đã đổi ở nơi gọi qua `class_id`); lớp mới đã qua mốc (tuần mốc kết thúc trước `ngay`) hoặc không có mốc → huỷ. Lượt có điểm (dù một môn) không đụng (N71).
+ * Môn đã huỷ giữ nguyên. Việc HỆ THỐNG: không kiểm quyền, chạy TRONG tx của nơi gọi. Số câu không theo số lượt (≤ 1 đọc + 2 câu mỗi tuần mốc + huỷ theo lô).
+ * Chạy lại không đổi thêm (lượt đã đúng tuần bỏ qua). Trả id đã dời / đã huỷ.
+ */
+export function theoLopMoiKhiChuyen(ids: readonly number[], toClassId: number, ngay: string, actorUserId: number | null): { doi: number[]; huy: number[] } {
+  const ra = { doi: [] as number[], huy: [] as number[] };
+  if (!ids.length || programmeOfClass(toClassId)?.scoringMode !== 'ratio') return ra;
+  const conn = db();
+  const luot: any[] = [];
+  theoLo([...new Set(ids)], (lo, ph) => {
+    luot.push(...(conn.prepare(`SELECT a.id, a.student_id, a.cycle_id, a.kind, a.planned_period_id,
+        EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status != 'cancelled' AND COALESCE(k.planned_period_id, 0) != COALESCE(a.planned_period_id, 0)) lech
+      FROM assessment_attempts a WHERE a.id IN (${ph}) AND a.kind IN ('progress', 'final') AND a.status = 'planned'
+        AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`).all(...lo) as any[]));
+  });
+  if (!luot.length) return ra;
+  const pr = classProgressMany([toClassId]).get(toClassId);
+  const tuanMoc = (kind: string) => {
+    const w = kind === 'progress' ? pr?.progressWeekStart : pr?.finalWeekStart;
+    return w && addDays(w, 6) >= ngay ? w : null;
+  };
+  const tuan = ensurePeriods([...new Set(luot.map((a) => tuanMoc(a.kind)).filter((w): w is string => !!w))]);
+  const theoTuan = new Map<number, any[]>();
+  for (const a of luot) {
+    const w = tuanMoc(a.kind);
+    if (!w) { ra.huy.push(a.id); continue; }
+    const t = tuan.get(w)!;
+    if (a.planned_period_id === t.id && !a.lech) continue;
+    (theoTuan.get(t.id) ?? theoTuan.set(t.id, []).get(t.id)!).push(a);
+  }
+  const ma = (conn.prepare('SELECT code FROM classes WHERE id = ?').get(toClassId) as any)?.code ?? '';
+  const codeCu = tuanTheoId(luot.map((a) => a.planned_period_id).filter(Boolean));
+  const now = nowIso();
+  for (const [pid, ds] of theoTuan) {
+    const dsId = ds.map((a) => a.id as number);
+    theoLo(dsId, (lo, ph) => {
+      conn.prepare(`UPDATE assessment_attempts SET planned_period_id = ?, tuan_goc_id = ?, updated_at = ? WHERE id IN (${ph})`).run(pid, pid, now, ...lo);
+      conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'auto', updated_at = ? WHERE sit_status != 'cancelled' AND attempt_id IN (${ph})`).run(pid, now, ...lo);
+    }, THAM_SO_TOI_DA - 3);
+    const code = [...tuan.values()].find((t) => t.id === pid)!.code;
+    for (const a of ds) logSchedule(a.id, { action: 'moved', field: 'planned_period', oldValue: codeCu.get(a.planned_period_id)?.code ?? null, newValue: code, reason: `Theo lớp ${ma}`, actor: actorUserId });
+    chenNhieuDong('INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, detail, ref_table, ref_id, created_by, created_at)',
+      ds.map((a) => [a.student_id, a.cycle_id, 'mock_scheduled', ngay, `${ATTEMPT_KIND_LABEL[a.kind as AttemptKind]} theo lớp ${ma} · ${code}`, null, 'assessment_attempts', a.id, actorUserId, now]));
+    ra.doi.push(...dsId);
+  }
+  capNhatConOCho(ra.doi);
+  huyLuotChuaDiem(actorUserId, ra.huy, LY_DO_HUY_CHUYEN_LOP);
+  return ra;
 }
 
 /** Chữ Hành trình / lịch sử lịch của lượt Checkpoint TỰ SINH (`sinhCheckpointKeTiep`) — dấu để migrate `prTatCp` chỉ ẩn Checkpoint tự sinh, không đụng lượt QL xếp tay. */

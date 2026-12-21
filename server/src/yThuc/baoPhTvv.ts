@@ -1221,7 +1221,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
       const traoDoi = r.ph_kind === 'talk_family';
       /* TUYEN-2 (mockup v27 T11c, N72 ⑤): mọi nguồn báo PH là MỘT nhóm "Trao đổi với PH" — dòng lớp × nguồn × đợt, "n em" mở tại chỗ (`gopNguon`, khuôn A). */
       const { nguon } = nguonBaoPh({ phKind: r.ph_kind, phLuot: r.ph_luot, nhan: r.nhan })!;
-      const lopBai = r.ph_kind === 'bao_ph_tvv' && r.pa_class_id != null;   // N215: Trao đổi với PH về kết quả Test — lớp của BÀI (em tạm dừng / đã chuyển vẫn đúng lớp)
+      const lopBai = (r.ph_kind === 'bao_ph_tvv' || traoDoi) && r.pa_class_id != null;   // N215: Trao đổi với PH về kết quả Test — lớp của BÀI (em tạm dừng / đã chuyển vẫn đúng lớp) · N317 ④: cả Phối hợp SOS
       items.push({
         key: `bao-ph:${r.id}`, group: 'bao_ph_yt', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: lopBai ? r.pa_class_id : r.class_id ?? null, classCode: lopBai ? r.pa_class_code : r.class_code ?? null,

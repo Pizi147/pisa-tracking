@@ -19,7 +19,7 @@ import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, pr
 import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
-import { isRatioClass, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
+import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, sauChuyenCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -485,6 +485,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
        PR-MT0: ghi SAU khi MT0 đã sang lộ trình FT (bản chụp khoá cũ không giữ MT0 đã thành đầu vào FT), TRƯỚC khi Case FT→FT đi theo. */
     if (curCycle) ghiBanChup(conn, [curCycle.id], { lyDo: sauThi ? 'lo_trinh_moi' : luat.endKind as 'len_lop' | 'hoc_lai' | 'sang_ft' | 'chuyen_lop', ngay: d.ngay, lopId: enr.class_id, routeMoi: denLop.lt });
     if (veTh) doiMt0KhiVeThuong(curCycle.id, veTh);
+    /* N317 ④ (Q-RL3): lộ trình FT đóng không qua Lộ trình mới (vd FT → lớp thường) — Phối hợp SOS còn chờ của nó đóng theo, việc TVV không mồ côi. */
+    if (curCycle?.route != null && !sauThi) dongPhoiHopLoTrinh([curCycle.id], d.ngay);
   }
 
   /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 không đi theo (PR-MT0): chưa điểm thì huỷ. */
@@ -494,6 +496,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND a.kind != 'mt0'
         AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`).all(curCycle.id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number);
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
+    /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
+    theoLopMoiKhiChuyen(diTheo, d.toClassId, d.ngay, p.userId);
     /* TD7b: lớp đích có thể chấm theo cách khác (bộ môn, band ↔ số câu đúng) → cờ "còn ô chờ" của các lượt vừa đổi lớp. */
     capNhatConOCho(diTheo);
     /* LO-TRINH-THEO-HV (chủ SP 11/11, thay OV-13l "đổi mã theo lớp"): lộ trình theo EM — FT → FT sang lớp khác lộ trình vẫn giữ LT1 / LT2 / RF của em;
@@ -663,7 +667,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   return {
     hienTai: {
       lop: { id: enr.class_id, code: enr.code }, ma: (enr.programme_code ?? null) as ProgrammeCode | null,
-      ft, chiNhanhId: enr.branch_id, route: (enr.route ?? null) as string | null,
+      ft, chiNhanhId: enr.branch_id, route: (cyc?.route ?? enr.route ?? null) as string | null,   // bấm thử Đợt 4: lộ trình của HV (như `routeNguon`), không của lớp
       tuanHoc: (() => {
         /* PR-UXF-a Q6 (Q31-11): FT không giới hạn tuần — "tuần học n" của EM (từ tuần bắt đầu lộ trình, bỏ tuần Tạm dừng), không mẫu số. */
         if (ft) {
