@@ -24,7 +24,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { CHU_TT_CASE, caseCuaLuotLo, giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
+import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -1196,7 +1196,8 @@ type ChiTietThuong = { a: any; r: ReturnType<typeof evaluateRegular>; truot: str
 export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
 /** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
 export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[];
-  /** Đợt 6 (N317 ②): "Thiếu" — kỹ năng · band · thiếu so kỳ vọng (web tô đỏ phần thiếu). */ thieu?: { kn: string; b: number; x: number }[] };
+  /** Đợt 6 (N317 ②): "Thiếu" — kỹ năng · band · thiếu so kỳ vọng (web tô đỏ phần thiếu). */ thieu?: { kn: string; b: number; x: number }[];
+  /** Đợt 6 (mockup v48 khung 2): nhận xét đủ chữ, không cắt + "Xem thêm". */ du?: boolean };
 /** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null;
   /** N314: kỹ năng bị huỷ của lượt Mock ("L", "R") — dòng 2 của lô. */
@@ -1219,16 +1220,15 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
   const tuan = new Map((db().prepare(`SELECT a.id, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, f.created_at AS fc,
         (SELECT rp.week_start FROM report_periods rp WHERE rp.id = f.planned_period_id) AS fw,
         (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id   -- Đợt 6: tuần lượt Mock kế (Kỳ vọng tiếp theo), cùng câu
-          WHERE COALESCE(a.kind, 'mock') = 'mock' AND n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn
+          WHERE COALESCE(a.kind, 'mock') = 'mock' AND n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn,
+        CASE WHEN COALESCE(a.kind, 'mock') = 'mock' THEN ${CASE_LUOT_JSON} END AS cs   -- Đợt 6: Case của lượt Mock, cùng câu (0 câu thêm)
       FROM assessment_attempts a LEFT JOIN assessment_attempts f ON f.id = (SELECT n.id FROM assessment_attempts n
         WHERE a.kind = 'progress' AND n.cycle_id = a.cycle_id AND n.kind = 'final' AND n.status != 'cancelled' ORDER BY n.id LIMIT 1)
       WHERE a.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(turns.map((t) => t.attemptId))) as any[]).map((r) => [r.id as number, r]));
   const homNay = demoToday();
   const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
   /* Đợt 6 (N317 ②, mockup v48 khung 2): lượt Mock — điểm từng kỹ năng thiếu · Target · Kỳ vọng tiếp theo · Nhận xét GV · Case. CÙNG lô điểm với mô tả lập sẵn
-     (điểm `turnsOf` vừa đọc, cùng `resultOf` với `diemSosLuot`) + MỘT câu Case cho lượt mà người xem xem được Case (ATTEMPT_VIEW, như khối Case & phương án). */
-  const mock = turns.filter((t) => !ct.has(t.attemptId)).map((t) => t.attemptId);
-  const caseM = caseCuaLuotLo(mock.filter((id) => { const a = kqM.get(id)?.a; return a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }); }));
+     (điểm `turnsOf` vừa đọc, cùng `resultOf` với `diemSosLuot`) + Case trong câu tuần ở trên — chỉ người xem được Case (ATTEMPT_VIEW, như khối Case & phương án). */
   for (const t of turns) {
     const w = tuan.get(t.attemptId);
     const c = ct.get(t.attemptId);
@@ -1244,7 +1244,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           .map((cot) => ({ attemptId: a.id, kyNang: v.skill, ten: v.kn + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }));
       });
       /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
-      const cs = (caseM.get(t.attemptId) ?? []).map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
+      const cs = (a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : []).map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
         x.pa ? INTERVENTION_KIND_LABEL[x.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? x.pa : null, x.nguoiGiu].filter(Boolean).join(' · '));
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
@@ -1253,7 +1253,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Thiếu
           ...(th.length ? [{ nhan: 'Thiếu', thieu: th }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
           ...(a && kvKe != null ? [{ nhan: 'Kỳ vọng tiếp theo', chu: `MT${a.attempt_no + 1}${ma(w?.wn)} · **${fmtBand(kvKe)}**` }] : []),
-          ...(nx.length ? [{ nhan: 'Nhận xét GV', nhanXet: nx }] : []),
+          ...(nx.length ? [{ nhan: 'Nhận xét GV', nhanXet: nx, du: true }] : []),
           ...(cs.length ? [{ nhan: 'Case', con: cs }] : [])],
         datMon: null, ...(s.huy?.length ? { huy: s.huy.map((x) => x.kn) } : {}),
       };
