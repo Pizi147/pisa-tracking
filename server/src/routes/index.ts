@@ -3159,7 +3159,7 @@ api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
   return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
 }));
 /* Đợt 3 · Việc 8 (N294 ③): khuôn dòng nhắc theo khoá (Khai bậc · Kỳ vọng · Theo dõi BC đợt · Chưa có người) — Theo dõi · Mô tả · Nhật ký. GET không ghi. */
-api.get('/giao-viec-khoa/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docKhoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''))));
+api.get('/giao-viec-khoa/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docKhoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), { tt: req.query.tt === '1' })));
 api.post('/giao-viec-khoa/:loai/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.themTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
@@ -4006,7 +4006,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     watcherUserId: b.watcherUserId ? Number(b.watcherUserId) : null,
     due: b.due ?? null, note: b.note ?? null,
     parentTaskId: b.parentTaskId ? Number(b.parentTaskId) : null,
-    chaLoai: b.chaLoai, chaId: b.chaId,   // BAOPH-0 (4.6): việc con của việc Ý thức / Phối hợp / Trao đổi với PH
+    chaLoai: b.chaLoai, chaId: b.chaId, chaKhoa: b.chaKhoa,   // BAOPH-0 (4.6): việc con của việc Ý thức / Phối hợp / Trao đổi với PH · Đợt 3 Việc 9: dòng nhắc { loai, khoa }
     caseIds: Array.isArray(b.caseIds) ? b.caseIds.map(Number) : [],
     unitReportId: b.unitReportId ? Number(b.unitReportId) : null,
     idempotencyKey: b.idempotencyKey,   // PR-GVa: chuẩn hoá ở `chuanKhoaGui` (chuỗi lạ → không khoá)

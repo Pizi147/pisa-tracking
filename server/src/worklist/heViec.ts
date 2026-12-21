@@ -23,6 +23,7 @@ function gocCua(loai: LoaiBinhLuan, id: number): Goc | null {
     const r = db().prepare(`WITH RECURSIVE len_(id) AS (SELECT ?1 UNION SELECT t.parent_task_id FROM tasks t JOIN len_ ON t.id = len_.id WHERE t.parent_task_id IS NOT NULL)
         SELECT t.id, t.cha_loai, t.cha_id, t.tuyen_loai FROM len_ JOIN tasks t ON t.id = len_.id WHERE t.parent_task_id IS NULL`).get(id) as any;
     if (!r) return null;
+    if (r.cha_loai === 'khoa') return { cay: r.id };   // Đợt 3 · Việc 9: việc con của dòng nhắc — hệ = cây việc tay (dòng nhắc không có hệ việc)
     if (r.cha_loai) return gocCua(r.cha_loai, r.cha_id);
     return r.tuyen_loai === 'chuyen_lop' || r.tuyen_loai === 'doi_gv' ? { khung: [r.id] } : { cay: r.id };
   }

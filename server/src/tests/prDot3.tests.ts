@@ -31,6 +31,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const migDot3: any = await import('../migrate/prDot3ViecKhoa.ts');
   const vk: any = await import('../worklist/viecKhoa.ts');
+  const vhMod: any = await import('../worklist/mgmttasks.ts');
 
   const lop = classId('MB FT 101') as number;
   const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
@@ -331,5 +332,46 @@ export async function runPrDot3Tests(t: YThucTestKit) {
       assert(td.boTheoDoiKhoa(xa, loai, khoa, xa.userId).theoDoi.every((x: any) => x.id !== xa.userId), `${loai}: tự bỏ theo dõi`);
     }
     assert(ma(() => td.docKhoiKhoa(P.mbManager, 'khai_bac', 'kyvong:1')) === 400 && ma(() => td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', `bc-dot:${MB}:x`)) === 400, 'khoá sai dạng phải 400');
+  }));
+
+  check('Dot3-9 · việc con của dòng nhắc: gắn khoá (cha_loai khoa); người nhận theo dõi việc chính (trừ người phụ trách dòng); khuôn có việc con; ‹ việc chính; dòng Công việc; xong hết không tự xong; xoá thì thôi theo dõi; người ngoài 403', () => thu(() => {
+    const vh: any = vhMod;
+    const khoa = `khai_bac:${lop}`;
+    const xa = taiKhoan('con9', 'teacher', 'CP'), ngoai = taiKhoan('ngoai9', 'teacher', 'CP');
+    const tao = (p: any, o: object = {}) => vh.createMgmtTask(p, { title: 'Gọi PH nhắc khai', chaLoai: 'khoa', chaKhoa: { loai: 'khai_bac', khoa }, assigneeUserId: xa.userId, due: '2026-12-30', ...o });
+    assert(ma(() => tao(ngoai)) === 403, 'người ngoài thêm việc con: 403');
+    assert(ma(() => tao(P.mbManager, { chaKhoa: { loai: 'khai_bac', khoa: 'kyvong:1' } })) === 400, 'khoá sai dạng: 400');
+    const t1 = tao(P.mbManager);
+    const kid = mot(`SELECT id FROM viec_khoa WHERE loai = 'khai_bac' AND khoa = ?`, khoa)?.id as number;
+    const r = mot('SELECT cha_loai, cha_id FROM tasks WHERE id = ?', t1.id);
+    assert(kid && r.cha_loai === 'khoa' && r.cha_id === kid, `việc con phải gắn khoá: ${JSON.stringify(r)}`);
+    xoaNho();
+    assert(td.laTheoDoi(xa.userId, 'khai_bac', khoa), 'người nhận việc con tự vào theo dõi việc chính (N287 ④)');
+    const k = td.docKhoiKhoa(P.mbManager, 'khai_bac', khoa);
+    assert(k.quanViecCon === true && k.viecCon.some((c: any) => c.id === t1.id && c.ten === 'Gọi PH nhắc khai' && c.nguoi), `khuôn thiếu việc con: ${JSON.stringify(k.viecCon)}`);
+    assert(td.docKhoiKhoa(xa, 'khai_bac', khoa).quanViecCon === false, 'người theo dõi không thêm việc con');
+    const ct = vh.mgmtTaskDetail(xa, t1.id);
+    assert(ct.chaViec?.loai === 'k:khai_bac' && ct.chaViec.khoa === khoa && ct.chaViec.moDuoc && /Xác nhận cấp bậc/.test(ct.chaViec.ten), `‹ việc chính sai: ${JSON.stringify(ct.chaViec)}`);
+    assert(ma(() => vh.mgmtTaskDetail(ngoai, t1.id)) === 403, 'người ngoài đọc việc con: 403');
+    const w = mw.myWork(xa, {}) as any;
+    const dongCon = [...(w.items ?? []), ...(w.dong ?? [])].find((x: any) => x.key === `mgmt:${t1.id}`);
+    assert(dongCon && /Xác nhận cấp bậc/.test(dongCon.contextLabel ?? ''), `dòng việc con thiếu tên việc chính: ${JSON.stringify(dongCon)}`);
+    const t2 = tao(P.mbManager, { title: 'Việc con 2' });
+    const tt0 = td.docKhoiKhoa(P.mbManager, 'khai_bac', khoa, { tt: true }).trangThai;
+    assert(tt0 && typeof tt0.mo === 'boolean', `thiếu trạng thái: ${JSON.stringify(tt0)}`);
+    for (const id of [t1.id, t2.id]) vh.updateMgmtTask(xa, id, { progress: 'done' });
+    xoaNho();
+    assert(td.docKhoiKhoa(P.mbManager, 'khai_bac', khoa, { tt: true }).trangThai.mo === tt0.mo, 'việc con xong hết: việc chính không tự đổi trạng thái');
+    assert(mot('SELECT COUNT(*) AS n FROM viec_khoa WHERE id = ?', kid).n === 1, 'dòng việc chính còn');
+    const pt = taiKhoan('pt9', 'teacher', 'MB').userId;
+    ghiDe.doiGhiDe(P.mbManager, 'khai_bac', { khoa, userId: pt, phuTrachCu: mot('SELECT phu_trach_id AS p FROM viec_khoa WHERE id = ?', kid).p ?? null }); xoaNho();
+    const t4 = tao(P.mbManager, { title: 'Việc con 4', assigneeUserId: pt }); xoaNho();
+    assert(!td.laTheoDoi(pt, 'khai_bac', khoa), 'người phụ trách dòng nhận việc con: không vào Theo dõi dòng của mình');
+    vh.xoaViec(P.mbManager, t4.id); xoaNho();
+    const t3 = tao(P.mbManager, { title: 'Việc con 3' });
+    vh.xoaViec(P.mbManager, t3.id); xoaNho();
+    assert(td.laTheoDoi(xa.userId, 'khai_bac', khoa), 'còn việc con khác: vẫn theo dõi');
+    vh.xoaViec(P.mbManager, t2.id); vh.xoaViec(P.mbManager, t1.id); xoaNho();   // như N287-35: lần theo dõi gắn giờ tạo việc con đầu
+    assert(!td.laTheoDoi(xa.userId, 'khai_bac', khoa), 'xoá hết việc con: thôi theo dõi việc chính');
   }));
 }

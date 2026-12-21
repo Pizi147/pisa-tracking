@@ -195,7 +195,7 @@ function xemCua(it: WorkItem, toi: string | null): ChiXem | null {
     : it.group === 'no_owner' && it.caseId ? { loai: 'case', id: it.caseId } : null;
   const nhac = KHOA_NHAC.find(([g, , re]) => g === it.group && re.test(it.key));
   return { pt, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
-    khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, han: it.due ?? null } : null };
+    khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, han: it.due ?? null, tt: !!(it as { tuViecCon?: boolean }).tuViecCon } : null };
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
   const k = it.khungViec ?? khungBuoc(it);

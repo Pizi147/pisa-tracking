@@ -721,7 +721,7 @@ export function khungCuaViec(loai: LoaiGiao, id: number, conMo = false): number[
   return tu ? (db().prepare(`SELECT DISTINCT t.id ${tu}${conMo ? ` AND ${MO_CHINH}` : ''}`).all(id) as { id: number }[]).map((r) => r.id) : [];
 }
 /** N287 ④: việc chính của tuyến chứa việc `v` — SOS (`attempt_id`) hoặc khung Chuyển lớp / Đổi GV; việc không thuộc tuyến nào → []. */
-export type Chinh = { loai: LoaiTheoDoi | 'sos'; id: number };
+export type Chinh = { loai: LoaiTheoDoi | 'sos' | `k:${string}`; id: number };   // `k:{loại}` = dòng nhắc (Đợt 3 · Việc 9, id = `viec_khoa`)
 function chinhCuaViec(v: Viec): Chinh[] {
   if ((v.loai === 'phoi_hop' || v.loai === 'meeting' || v.loai === 'bao_ph') && v.row.attempt_id) return [{ loai: 'sos', id: v.row.attempt_id as number }];
   return khungCuaViec(v.loai, v.id, true).map((id) => ({ loai: 'van_hanh' as const, id }));   // chỉ việc chính CÒN MỞ — lớp có thể có nhiều đợt chuyển cũ
@@ -734,8 +734,9 @@ export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number,
       if (cha && cha.phuTrach?.id !== uid) themDongTheoDoi(cha, [uid], boi, luc);
       continue;
     }
+    const giu = c.loai.startsWith('k:') ? 'SELECT 1 FROM viec_khoa k WHERE k.id = ?2 AND k.phu_trach_id = u.id' : 'SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id';
     const n = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
-        WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id)
+        WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT EXISTS (${giu})
         ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid).changes;
     if (n) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', NULL, ?, ?, ?)`).run(c.loai, c.id, String(uid), boi, luc);
   }
@@ -747,7 +748,7 @@ export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number,
  */
 export function goTheoDoiChinh(chup: BoChup, ds: readonly Chinh[], ids: string): void {
   for (const c of ds) {
-    const anhEm = c.loai === 'van_hanh' ? 't.parent_task_id = ?2' : 't.cha_loai = ?1 AND t.cha_id = ?2';
+    const anhEm = c.loai === 'van_hanh' ? 't.parent_task_id = ?2' : c.loai.startsWith('k:') ? `t.cha_loai = 'khoa' AND t.cha_id = ?2` : 't.cha_loai = ?1 AND t.cha_id = ?2';
     const con = (cot: string) => `(SELECT 1 FROM tasks t WHERE ${anhEm} AND t.assignee_user_id = ${cot} AND t.id NOT IN (SELECT value FROM json_each(?3)))
       ${c.loai === 'van_hanh' ? 'AND NOT EXISTS (SELECT 1 FROM tasks g WHERE g.id = ?2 AND g.tuyen_loai IS NOT NULL)'
     : c.loai === 'sos' ? `AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions x LEFT JOIN viec_bao_ph b ON b.phoi_hop_id = x.id LEFT JOIN meeting_phan m ON m.phoi_hop_id = x.id
@@ -2486,7 +2487,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     /* CHA-CON: việc nhiều tầng — hạng mục / lớp / HV theo việc GỐC (`gt`, câu con chỉ cho dòng có cha); `pt` = việc cha trực tiếp (tên ở dòng phụ). */
     const hv = `FROM task_students ts WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL`;
     const COT_VH = `SELECT 'van_hanh', t.id, NULL, t.assignee_user_id, CASE WHEN t.created_by != t.assignee_user_id THEN t.created_by END, t.due_date, NULL, t.title, t.parent_task_id,
-              COALESCE(pt.group_id, t.group_id), COALESCE(t.class_id, pt.class_id, gt.class_id), t.progress, pt.title, NULL, t.branch_id, NULL, COALESCE(gt.hang_muc, t.hang_muc), NULL, NULL,
+              COALESCE(pt.group_id, t.group_id), COALESCE(t.class_id, pt.class_id, gt.class_id), t.progress,
+              COALESCE(pt.title, (SELECT k_.nhan FROM viec_khoa k_ WHERE t.cha_loai = 'khoa' AND k_.id = t.cha_id)), NULL, t.branch_id, NULL, COALESCE(gt.hang_muc, t.hang_muc), NULL, NULL,
               (SELECT GROUP_CONCAT(ten, ', ') FROM (SELECT DISTINCT s.full_name AS ten FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id IN (t.id, pt.id, gt.id) AND ts.case_id IS NULL)),
               CASE WHEN ${TU_GIAO_SQL('t')} THEN 1 END
          FROM tasks t LEFT JOIN tasks pt ON pt.id = t.parent_task_id LEFT JOIN tasks gt ON t.parent_task_id IS NOT NULL AND gt.id = ${GOC_VH('t.parent_task_id')}`;

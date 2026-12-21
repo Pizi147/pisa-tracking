@@ -140,7 +140,8 @@ export function TuyenCuaViec({ g, mon }: { g: KhoiGv; mon?: string | null }) {
  * `coTuyen`: panel đã vẽ Tuyến máy chủ (qua `TuyenViec`) → ở đây chỉ form. Không → Tuyến của khối (`g.tuyen`, vd Tình hình: TVV hỏi ✓ · GVCN trả lời) hoặc tự dựng (`tuyenViecDon`) + việc con.
  * Tạo = `POST /mgmt-tasks` (`chaLoai`, `chaId`); quyền `quanViecCon` của máy chủ (LOI-4). Tick / sửa hạn việc con: ở panel việc con (bấm tên bước).
  */
-export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string; coTuyen?: boolean;
+export function MucViecCon({ g, onDoi, chaLoai, gan, coTuyen, mon, uuTien }: { g: KhoiGv; onDoi: () => void; /** PR SOS-chính: việc chính SOS gắn `chaLoai` 'sos' (khối dựng lại mang loai 'phoi_hop'). */ chaLoai?: string;
+  /** Đợt 3 · Việc 9: gắn việc con khác loại × id (dòng nhắc theo khoá). */ gan?: GanCon; coTuyen?: boolean;
   /** N212: môn của việc Bàn giao môn (bước Tuyến khoá theo lớp × môn). */ mon?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — ô Người phụ trách đưa lên đầu. */ uuTien?: readonly number[] }) {
   const [them, setThem] = useState(false);
@@ -156,7 +157,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
     <>
       {!coTuyen && <TuyenCuaViec g={g} mon={mon} />}
       {taoDuoc && (them
-        ? <ThemViecCon branchId={g.branchId} gan={{ chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
+        ? <ThemViecCon branchId={g.branchId} gan={gan ?? { chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
           onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} onTaiLai={() => { invalidate('/my-work'); onDoi(); }} />
         : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}
     </>
@@ -168,7 +169,7 @@ export function MucViecCon({ g, onDoi, chaLoai, coTuyen, mon, uuTien }: { g: Kho
  * (máy chủ bắt Người phụ trách + Hạn, L-VT4 — form báo trước khi gửi); loại khác `chaLoai` + `chaId`. Người theo dõi thêm ở panel việc con sau khi tạo.
  * PR-47 (e): "Đã thêm việc con · Hoàn tác" — xoá việc vừa tạo (người tạo xoá được khi chưa có cập nhật).
  */
-export type GanCon = { chaLoai: string; chaId: number } | { parentTaskId: number };
+export type GanCon = { chaLoai: string; chaId: number } | { parentTaskId: number } | { chaLoai: 'khoa'; chaKhoa: { loai: string; khoa: string } };
 export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTien, onHuy, onXong, onTaiLai }: { branchId: number | null; gan: GanCon; hanDau?: string;
   /** N273 c16: người nhận việc chính — mặc định của việc con (đổi được; để trống thì máy chủ cũng lấy theo việc chính). */ nguoiDau?: NguoiChon | null; uuTien?: readonly number[];
   onHuy: () => void; onXong: () => void; /** sau Hoàn tác: đọc lại panel. */ onTaiLai: () => void }) {

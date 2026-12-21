@@ -59,9 +59,10 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
 
 /** Đợt 3 · Việc 8: dòng nhắc có khuôn theo khoá (máy chủ `docKhoiKhoa`). */
 export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner';
-type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean };
-/** Nguồn khoá + phần lấy từ dòng Công việc (Phụ trách · Hạn tính theo luật — máy chủ không dựng lại danh sách). */
-export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; han: string | null };
+type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean;
+  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null } };
+/** Nguồn khoá + phần lấy từ dòng Công việc (Phụ trách · Hạn tính theo luật — máy chủ không dựng lại danh sách). `tt`: mở từ việc con (không có dòng) → máy chủ trả trạng thái. */
+export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; han: string | null; tt?: boolean };
 const duongKhoa = (n: NguonKhoa, them = '') => `/giao-viec-khoa/${n.loai}${them}?khoa=${encodeURIComponent(n.khoa)}`;
 
 /**
@@ -69,15 +70,18 @@ const duongKhoa = (n: NguonKhoa, them = '') => `/giao-viec-khoa/${n.loai}${them}
  * từ dòng. Đổi người ở cột Phụ trách của danh sách (`OPtGhiDe`) như trước; Khẩn ở nút Khẩn của dòng (`NutKhanDong`). Ghi trả lại bản mới (vẽ ngay, không đọc lại).
  */
 export function useKhoiKhoa(n: NguonKhoa | null) {
-  const { data, error, reload } = useApi<KhoiKhoa>(n ? duongKhoa(n) : null, [n?.loai, n?.khoa]);
+  const { data, error, reload } = useApi<KhoiKhoa>(n ? `${duongKhoa(n)}${n.tt ? '&tt=1' : ''}` : null, [n?.loai, n?.khoa, n?.tt]);
   const [ban, setBan] = useState<KhoiKhoa | null>(null);
   useEffect(() => setBan(null), [data]);
   const v = ban ?? data ?? null;
-  const sang = (x: KhoiKhoa): KhoiGv => ({
-    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: n!.pt ? [{ id: 0, ten: n!.pt }] : [],
-    han: n!.han, hanMacDinh: n!.han, moTa: x.moTa, coTheSuaMoTa: x.coTheSuaMoTa, coTheSuaTep: false, tep: [], coTheSuaTheoDoi: x.coTheSuaTheoDoi,
+  const tt = data?.trangThai ?? null;   // chỉ bản GET có (`tt`); bản ghi trả về không mang — giữ của lần đọc
+  const sang = (x: KhoiKhoa): KhoiGv => {
+    const pt = tt ? tt.pt : n!.pt, han = tt ? tt.han : n!.han;
+    return {
+    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: pt ? [{ id: 0, ten: pt }] : [],
+    han, hanMacDinh: han, moTa: x.moTa, coTheSuaMoTa: x.coTheSuaMoTa, coTheSuaTep: false, tep: [], coTheSuaTheoDoi: x.coTheSuaTheoDoi,
     viecCon: x.viecCon, quanViecCon: x.quanViecCon, hoanThanh: null, ketQua: null, coTheSuaKetQua: false,
-  });
+  }; };
   const dat = (x: KhoiKhoa) => { setBan(x); return sang(x); };
   const thaoTac: ThaoTacKhoi = {
     doiNguoi: LOI, hoanTacNguoi: LOI, suaHan: LOI, chuTep: 'k',
@@ -86,5 +90,5 @@ export function useKhoiKhoa(n: NguonKhoa | null) {
     suaChu: async (_g, _khoi, noiDung, noiDungCu) => dat(await api.put<KhoiKhoa>(duongKhoa(n!, '/mo-ta'), { moTa: noiDung, moTaCu: noiDungCu })),
   };
   const g = v && n ? sang(v) : null;
-  return { gv: { g, reload, dat: () => {} }, thaoTac, loi: !!error };   // bản mới đã đặt trong `thaoTac`
+  return { gv: { g, reload, dat: () => {} }, thaoTac, loi: !!error, xong: tt ? !tt.mo : false };   // bản mới đã đặt trong `thaoTac`
 }

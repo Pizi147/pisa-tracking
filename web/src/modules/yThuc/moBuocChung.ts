@@ -45,6 +45,13 @@ export function moBuocChung(v: { loai: string; id: number; mon?: string; lenh?: 
         studentName: em?.ten ?? '', classId: null, classCode: em?.lop ?? null, tieuDe: v.ten ?? '', due: g.han ?? v.han ?? null, reason: null, mine: false, ownerId: null, urgency: 'normal' } as unknown as WorkItem);
     }, (e: any) => loi?.(e?.message ?? t('Không mở được việc này.'))).finally(() => { dang = false; }); };
   }
+  /* Đợt 3 · Việc 9: việc chính là dòng nhắc (`k:{loại}` + khoá) — panel dòng nhắc theo khoá như ở danh sách; trạng thái đọc cùng khuôn (`tuViecCon` → `tt`). 0 request khi bấm. */
+  if (v.loai.startsWith('k:') && v.khoa) {
+    const loai = v.loai.slice(2);
+    const w = { key: v.khoa, group: loai === 'ky_vong' ? 'ky_vong_dau_ra' : loai, classId: Number(/^(?:khai_bac|kyvong):(\d+)$/.exec(v.khoa)?.[1]) || null, classCode: null,
+      tieuDe: v.ten ?? '', owner: null, ownerId: null, mine: false, due: null, studentId: null, studentName: null, reason: null, urgency: 'normal', tuViecCon: true } as unknown as WorkItem;
+    return () => mo(w);
+  }
   /* N283: việc chính là việc khung (Thi thật, Bước tiếp, Bàn giao…) — máy chủ dựng dòng theo khoá, một GET khi bấm. */
   if (v.khoa) {
     const k = v.khoa; let dang = false;
