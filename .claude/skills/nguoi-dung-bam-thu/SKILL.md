@@ -9,6 +9,8 @@ Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm th
 
 ## Khi nào
 
+**Từ 20/12 (N299, chủ SP), thắng các dòng dưới:** gọi agent MỘT lượt ở CUỐI ĐỢT (nhiều PR liên quan đã gộp một nhánh), 10–15 tình huống chính, chỉ vai bị ảnh hưởng, tối đa 30 phút. Không gọi cho từng PR, không gọi lượt hai: sửa xong session tự bấm lại đúng ca đã sửa. Ghi giới hạn này vào đề bài của agent.
+
 - Phần đã chạy được và đã qua phép kiểm riêng của PR → gọi agent → sửa → RỒI mới `npm run check` đầy đủ (sửa sau check thì phải check lại).
 - Chỉ mức ① ĐỦ: PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV.
 - Mức ② GỌN (PR chỉ đổi hiển thị một màn): không gọi agent, session tự bấm màn đó với vai bị ảnh hưởng + ảnh 1440 / 1280.
