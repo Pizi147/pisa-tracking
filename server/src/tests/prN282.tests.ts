@@ -3,6 +3,7 @@
  * (GĐCN / CX) như Meeting SOS; tuyến Vi phạm có hai bước; Thu hồi / Huỷ quyết định / Hoàn tác đóng / mở lại; migrate chỉ thêm, chạy lại không làm gì.
  * Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
+import { hopDaHuy } from './hopDaHuy.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
@@ -187,7 +188,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(ma(() => xu.hoanTacXuLy(gvcn, y.mid)) === 400 && phan(y.mid).length === 2, 'chặn khi Meeting có kết quả');
   }));
 
-  check('N282-18 · Hoàn tác lần xử lý (≤ 60 giây) khi phần Meeting đã có người ghi (bình luận / mô tả / đổi hạn / huỷ họp / ảnh / việc con) → 400, mọi thứ còn nguyên; lần bên cạnh chưa ai ghi → hoàn tác như cũ', thu(() => {
+  check('N282-18 · Hoàn tác lần xử lý (≤ 60 giây) khi phần Meeting đã có người ghi (bình luận / mô tả / đổi hạn / họp đã huỷ từ trước / ảnh / việc con) → 400, mọi thứ còn nguyên; lần bên cạnh chưa ai ghi → hoàn tác như cũ', thu(() => {
     const anh = (mid: number) => JSON.stringify([one('SELECT status FROM discipline_measures WHERE id = ?', mid), phan(mid), ...['viec_giao_lan:ref_id', 'viec_han_lan:viec_id', 'viec_mo_ta:ref_id', 'viec_binh_luan:ref_id'].map((x) => {
       const [b, c] = x.split(':');
       return all(`SELECT * FROM ${b} WHERE loai = 'meeting' AND ${c} IN (SELECT id FROM meeting_phan WHERE xu_ly_id = ?)`, mid);
@@ -197,7 +198,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
       ['bình luận', (id) => bl.vietBinhLuan(P.admin, 'meeting', id, { noiDung: 'PH rảnh sau 18:00' })],
       ['mô tả', (id) => gv.suaMoTa(P.admin, 'meeting', id, { moTa: 'Họp về việc đi trễ', moTaCu: null })],
       ['đổi hạn', (id) => gv.suaHan(P.admin, 'meeting', id, { han: addDays(TODAY, 9), hanCu: null })],
-      ['huỷ họp', (id) => gv.huyHop(P.admin, id, { lyDo: 'PH xin dời' })],
+      ['họp đã huỷ từ trước', (id) => hopDaHuy(conn, id, P.admin.userId, 'PH xin dời')],
       ['ảnh', (id) => attachments.addLink(P.admin, { ownerType: 'gv_meeting', ownerId: id, url: 'https://example.com/anh', displayName: 'Ảnh' })],
       ['việc con', (id) => conn.prepare(`INSERT INTO tasks (code, title, created_by, created_at, updated_at, cha_loai, cha_id) VALUES ('N282-VC', 'Gọi PH', ?, ?, ?, 'meeting', ?)`).run(P.admin.userId, TODAY, TODAY, id)],
     ];
@@ -308,7 +309,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const y = lanRp4();
     const [xepY] = phan(y.mid);
     xoaNho();
-    gv.huyHop(P.admin, xepY.id, { lyDo: 'PH xin dời' });
+    hopDaHuy(conn, xepY.id, P.admin.userId, 'PH xin dời');
     xoaNho();
     xu.thuHoiXuLy(gvcn, y.mid, { lyDo: 'GVCN ghi nhầm bậc xử lý cho HV', baoLai: false });
     xoaNho();
@@ -550,9 +551,9 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho();
     assert(phan(x.mid).every((r) => r.trang_thai === 'mo' && r.branch_id === cnId('MB') && cxTheo(r.id).includes(cxD) && !cxTheo(r.id).includes(cxB)), `Hoàn tác Hoàn thành sau đổi chi nhánh: ${cxTheo(kq.id)}`);
     assert(sos() === sosTruoc, 'họp SOS: không đụng');
-    /* Huỷ họp → HV đổi chi nhánh → Khôi phục họp: chi nhánh + CX hiện tại. */
+    /* Họp đã huỷ từ trước → HV đổi chi nhánh → Khôi phục họp: chi nhánh + CX hiện tại. */
     const h = lanRp4();
-    gv.huyHop(P.admin, phan(h.mid)[0].id, { lyDo: 'PH bận, hẹn lại sau' });
+    hopDaHuy(conn, phan(h.mid)[0].id, P.admin.userId, 'PH bận, hẹn lại sau');
     doiCn(h.sid, 'CP');
     gv.khoiPhucHop(P.admin, phan(h.mid)[0].id);
     xoaNho();

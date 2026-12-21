@@ -1,6 +1,8 @@
 /**
  * PR-87 (N295 ③ ⑤ ⑥ ⑧–⑬ ⑰, N298 ②–④, N303, N305 ① ②): chuông và báo PH bổ sung. Ca ghi chạy trong giao dịch cuộn lại; ca chuyển lớp gọi HTTP thật.
  */
+import { hopDaHuy } from './hopDaHuy.ts';
+import fs from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrN298Tests(t: any) {
@@ -159,17 +161,78 @@ export async function runPrN298Tests(t: any) {
     assert(ds.map((t) => t.user_id).join() === [...new Set([gvcn.userId, x.tvv, x.gd])].sort((a, b) => a - b).join(), JSON.stringify(ds));
     assert(ds.every((t) => t.duong.startsWith(`/cong-viec?theo-doi=meeting:${x.xep.id}&bl=`)), JSON.stringify(ds));
   }));
-  check('Huỷ họp rồi Khôi phục: chưa đọc tin huỷ → gỡ, không tin mới; đã đọc → nhận "Khôi phục họp"', thu(() => {
+  check('Họp đã huỷ từ trước rồi Khôi phục: chưa đọc tin huỷ → gỡ, không tin mới; đã đọc → nhận "Khôi phục họp"', thu(() => {
     const x = lanHop(), moc = mocTin();
-    nhu(P.admin.userId, () => gv.huyHop(P.admin, x.xep.id, { lyDo: 'PH xin dời' }));
-    const nhan = tinHop(moc, 'gv:meeting').map((t) => t.user_id);
-    assert(nhan.includes(gvcn.userId) && nhan.includes(x.tvv), `tin huỷ tới GVCN, TVV: ${nhan}`);
+    hopDaHuy(conn, x.xep.id, P.admin.userId, 'PH xin dời', [gvcn.userId, x.tvv]);
     doc(gvcn.userId);
     nhu(P.admin.userId, () => gv.khoiPhucHop(P.admin, x.xep.id));
     const sau = tinHop(moc, 'gv:meeting');
     assert(!sau.some((t) => /Huỷ họp/.test(t.title) && t.read_at == null), 'tin huỷ chưa đọc phải gỡ');
     assert(sau.some((t) => t.user_id === gvcn.userId && /^Khôi phục họp/.test(t.title)), 'đã đọc tin huỷ: được báo họp trở lại');
     assert(!sau.some((t) => t.user_id === x.tvv), `chưa đọc: không còn tin nào: ${JSON.stringify(sau.filter((t) => t.user_id === x.tvv))}`);
+  }));
+  check('N312 ① · không còn đường Huỷ họp ở máy chủ, web; Xếp lịch họp chỉ có Kết quả + Hoàn thành', thu(() => {
+    const nguon = ['server/src/routes/index.ts', 'web/src/modules/congViec/PanelMeeting.tsx'].map((f) => fs.readFileSync(f, 'utf8')).join();
+    assert(!('huyHop' in gv) && !/huy-hop/.test(nguon) && /khoi-phuc-hop/.test(nguon), 'còn đường Huỷ họp / mất Khôi phục họp');
+    const x = lanHop(), g = nhu(x.bpxl, () => gv.xemGiaoViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id));
+    assert(!('coTheHuy' in g.meeting) && !g.meeting.coTheKhoiPhuc && g.hoanThanh.coThe && g.coTheSuaKetQua, JSON.stringify(g.meeting));
+  }));
+  check('N312 ② · BPXL Hoàn thành Xếp lịch họp vi phạm: người giữ Kết quả họp + GVCN mỗi người một tin mở được việc, TVV không, người bấm không; Hoàn tác gỡ tin chưa đọc; Hoàn thành lại → vẫn một tin', thu(() => {
+    const x = lanHop(), moc = mocTin();
+    const tin = () => tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`);
+    /* Người theo dõi (CX chi nhánh) đã nhận tin này từ trước — không đổi. */
+    const theo = all(`SELECT user_id FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ?`, x.xep.id).map((r) => r.user_id as number);
+    assert(!theo.includes(x.gd), 'dữ liệu thử: người giữ Kết quả họp không phải người theo dõi');
+    const du = [...new Set([x.gd, gvcn.userId, ...theo])].filter((u) => u !== x.bpxl).sort((a, b) => a - b).join();
+    assert(!du.split(',').includes(String(x.tvv)), 'TVV không nhận');
+    xepXong(x);
+    assert(tin().map((t) => t.user_id).join() === du && tin().every((t) => t.duong === (t.user_id === x.gd ? `/cong-viec?theo-doi=meeting:${x.kq.id}` : `/cong-viec?theo-doi=meeting:${x.xep.id}`)), JSON.stringify(tin()));
+    for (const t of tin()) { xoaNho(); assert(gv.xemGiaoViec(loadPrincipal(t.user_id), 'meeting', x.xep.id).id === x.xep.id, 'người nhận mở được việc'); }
+    const hoanTac = () => nhu(x.bpxl, () => ht.hoanThanhViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { xong: false }));
+    hoanTac();
+    assert(!tin().length, `Hoàn tác: ${JSON.stringify(tin())}`);
+    xepXong(x);
+    assert(tin().map((t) => t.user_id).join() === du, 'Hoàn thành lại: mỗi người một tin');
+    doc(x.gd);
+    hoanTac();
+    assert(tin().map((t) => t.user_id).join() === String(x.gd), 'Hoàn tác: tin đã đọc giữ, chưa đọc gỡ');
+  }));
+  check('N312 ② · tin mang chữ BPXL vừa ghi; Kết quả họp đã xong → người giữ mở việc Xếp lịch họp như cũ', thu(() => {
+    const x = lanHop();
+    let moc = mocTin();
+    const xong = () => nhu(x.bpxl, () => gv.xongPhanMeeting(loadPrincipal(x.bpxl), x.xep.id, { ketQua: '19h thứ Tư 23/12, phòng 201' }));
+    const cua = () => tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`).find((t) => t.user_id === x.gd);
+    xong();
+    assert(cua()?.body === '19h thứ Tư 23/12, phòng 201' && cua().duong === `/cong-viec?theo-doi=meeting:${x.kq.id}`, JSON.stringify(cua()));
+    nhu(x.bpxl, () => ht.hoanThanhViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { xong: false }));
+    conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(x.kq.id);
+    moc = mocTin();
+    xong();
+    assert(cua()?.duong === `/cong-viec?theo-doi=meeting:${x.xep.id}`, JSON.stringify(cua()));
+  }));
+  check('N312 ② · một người giữ cả hai phần tự bấm Hoàn thành → không tự nhận tin', thu(() => {
+    const x = lanHop(() => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE role_id IN (SELECT id FROM roles WHERE key IN ('scheduler', 'branch_director', 'cx', 'consultant'))`).run());
+    const moc = mocTin();
+    xepXong(x);
+    assert(!tinHop(moc, 'gv:meeting').some((t) => t.user_id === x.bpxl), 'người bấm không có tin');
+  }));
+  check('N312 ② · chiều ngược lại (GĐCN / CX ghi Kết quả họp) không thêm tin cho BPXL', thu(() => {
+    const y = lanHop(), moc = mocTin();
+    nhu(y.gd, () => gv.xongPhanMeeting(loadPrincipal(y.gd), y.kq.id, { ketQua: 'Đã họp với PH' }));
+    assert(!tinHop(moc, 'gv:meeting').some((t) => t.user_id === y.bpxl), 'BPXL không nhận tin Kết quả họp');
+  }));
+  check('N312 ② · họp SOS: Hoàn thành Xếp lịch họp → người giữ Kết quả họp có một tin mở việc họp; Hoàn tác gỡ', thu(() => {
+    const h = one(`SELECT a.id xep, k.id kq FROM meeting_phan a JOIN meeting_phan k ON k.phoi_hop_id = a.phoi_hop_id AND k.phan = 'ket_qua' AND k.trang_thai = 'mo'
+      JOIN sos_coordination_actions x ON x.id = a.phoi_hop_id AND x.status = 'pending' WHERE a.phan = 'xep_lich' AND a.trang_thai = 'mo' ORDER BY a.id`);
+    assert(h, 'dữ liệu thử có họp SOS còn mở');
+    const gd = giu({ id: h.kq }), moc = mocTin();
+    const tin = () => tinHop(moc, `gv:meeting:${h.xep}:ket_qua`);
+    nhu(P.admin.userId, () => ht.hoanThanhViec(P.admin, 'meeting', h.xep, { xong: true }));
+    const cua = tin().filter((t) => t.user_id === gd);
+    assert(cua.length === 1 && cua[0].duong === `/cong-viec?theo-doi=meeting:${h.kq}`, JSON.stringify(tin()));
+    assert(new Set(tin().map((t) => t.user_id)).size === tin().length, 'không ai nhận hai tin');
+    nhu(P.admin.userId, () => ht.hoanThanhViec(P.admin, 'meeting', h.xep, { xong: false }));
+    assert(!tin().length, 'Hoàn tác gỡ');
   }));
   check('Kết quả họp vi phạm: tin của GVCN mở panel việc, không mở hồ sơ HV', thu(() => {
     const x = lanHop(), moc = mocTin();

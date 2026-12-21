@@ -125,7 +125,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         xoaNho();
         let g: any;
         try { g = ty.xemViecQuaTuyen(p, k, v.loai, v.id); } catch (e: any) { sai.push(`chỉ xem lỗi ${e?.status}: ${ten}`); continue; }
-        const bat = COI_GHI.filter((c) => g[c]).concat(g.hoanThanh?.coThe ? ['hoanThanh'] : [], g.meeting?.coTheLam || g.meeting?.coTheHuy || g.meeting?.coTheKhoiPhuc ? ['meeting'] : [],
+        const bat = COI_GHI.filter((c) => g[c]).concat(g.hoanThanh?.coThe ? ['hoanThanh'] : [], g.meeting?.coTheLam || g.meeting?.coTheKhoiPhuc ? ['meeting'] : [],
           g.viecChinh?.coTheSua ? ['viecChinh'] : []);
         if (!g.chiXem || bat.length) sai.push(`khối chỉ đọc còn cờ ghi ${bat}: ${ten}`);
         /* Rà bảo mật N152: bước chỉ mở dòng PH (BPXL giữ Xếp lịch họp — `docEm`) không mở chữ của việc (ghi chú GVCN, mô tả / kết quả việc chính). */
@@ -161,7 +161,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
         ...(g.hoanThanh ? [['hoàn thành', () => hoanThanh.hoanThanhViec(p, v.loai, v.id, { xong: !g.hoanThanh.xong })],   // LOAI_HOAN_THANH: loại khác ghi kết quả trong luồng riêng
           ['kết quả', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'ket_qua', noiDung: 'x', noiDungCu: g.ketQua?.noiDung ?? null })]] as [string, () => unknown][] : []),
         ...(g.viecChinh ? [['mô tả việc chính', () => hoanThanh.suaKhoiChu(p, v.loai, v.id, { khoi: 'mo_ta_chinh', noiDung: 'x', noiDungCu: g.viecChinh.moTa ?? null })]] as [string, () => unknown][] : []),
-        ...(v.loai === 'meeting' ? [['xong phần họp', () => gv.xongPhanMeeting(p, v.id, {})], ['huỷ họp', () => gv.huyHop(p, v.id, {})]] as [string, () => unknown][] : []),
+        ...(v.loai === 'meeting' ? [['xong phần họp', () => gv.xongPhanMeeting(p, v.id, {})], ['khôi phục họp', () => gv.khoiPhucHop(p, v.id)]] as [string, () => unknown][] : []),
       ];
       for (const [ten, f] of ghi) {
         soGhi++;

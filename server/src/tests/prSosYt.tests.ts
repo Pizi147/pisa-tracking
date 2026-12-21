@@ -11,6 +11,7 @@ export async function runPrSosYtTests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
+  const { hopDaHuy } = await import('./hopDaHuy.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const viol: any = await import('../yThuc/violations.ts');
@@ -170,23 +171,17 @@ export async function runPrSosYtTests(t: any) {
     gv.xongPhanMeeting(P.admin, h.xep.id, { ngayGio: addDays(TODAY, 7) + ' 14:00', ketQua: 'Đã gọi PH xác nhận' });
     assert(soTin() === truoc + 1, 'lưu y nguyên không gửi tin');
   }));
-  check('SOSYT-4b · Huỷ họp (lý do tuỳ chọn): hai phần Meeting "Đã bỏ · Huỷ họp", người theo dõi nhận tin; Khôi phục họp về như trước; họp đã có kết quả → 409', () => thu(() => {
+  check('SOSYT-4b · N312 ①: họp đã huỷ từ trước — hai phần Meeting "Đã bỏ · Huỷ họp" vẫn xem được (lý do), Khôi phục họp về như trước; không còn đường huỷ mới', () => thu(() => {
     const h = hop();
-    const k = gv.huyHop(P.admin, h.xep.id, { lyDo: 'PH bận, hẹn tuần sau' });
+    hopDaHuy(conn, h.xep.id, P.admin.userId, 'PH bận, hẹn tuần sau');
     xoaNho();
+    const k = gv.xemGiaoViec(P.admin, 'meeting', h.xep.id);
     const bo = tuyen.dungTuyen(P.admin, tuyen.khoaCuaViec('meeting', h.xep.id)).buoc.filter((b: any) => b.trangThai === 'bo');
     assert(bo.length && JSON.stringify(bo).includes('Huỷ họp'), `PR-C: họp đã huỷ vẫn là bước ✕ trong Tuyến: ${JSON.stringify(bo)}`);
-    assert(k.meeting.trangThai === 'bo' && k.meeting.huy?.lyDo === 'PH bận, hẹn tuần sau' && k.meeting.coTheKhoiPhuc && !k.meeting.coTheHuy, `phần: ${JSON.stringify(k.meeting)}`);
+    assert(k.meeting.trangThai === 'bo' && k.meeting.huy?.lyDo === 'PH bận, hẹn tuần sau' && k.meeting.coTheKhoiPhuc, `phần: ${JSON.stringify(k.meeting)}`);
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', h.aid).every((r) => r.trang_thai === 'bo'), 'phần còn mở');
-    assert(tin(`gv:meeting:${h.xep.id}:huy_hop:`).includes(TVV), 'TVV không nhận tin huỷ họp');
-    xoaNho();
     const kp = gv.khoiPhucHop(P.admin, h.xep.id);
     assert(kp.meeting.trangThai === 'xong' && !kp.meeting.huy && get('SELECT trang_thai FROM meeting_phan WHERE id = ?', h.kq.id).trang_thai === 'mo', `khôi phục: ${kp.meeting.trangThai}`);
-    xoaNho();
-    gv.xongPhanMeeting(P.admin, h.kq.id, { ketQua: 'Đã họp' });
-    let ma: number | null = null;
-    try { gv.huyHop(P.admin, h.xep.id, {}); } catch (e: any) { ma = e?.status ?? -1; }
-    assert(ma === 409, `họp đã có kết quả vẫn huỷ được: ${ma}`);
   }));
 
   check('SOSYT-1d · chi nhánh có HAI Head, Kết quả meeting không CX / GĐCN: Công việc "Tất cả", sổ nghĩa vụ, Tuyến cùng MỘT Head (`headCua`) — Head sau không giữ', () => thu(() => {

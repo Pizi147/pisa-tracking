@@ -28,7 +28,7 @@ export async function runPrN273fTests(t: { check: any; assert: any; conn: any; P
   check('N273 c3 · ma trận: người theo dõi chỉ nhận Xong (Có kết quả) / Dừng / Bỏ — mọi sự kiện khác cột người theo dõi = bo', () => {
     const m = doc('server/src/worklist/giaoViec.ts').match(/const NHOM_SU_KIEN[^{]*\{([\s\S]*?)\};/)?.[1] ?? '';
     const cap = [...m.matchAll(/(\w+): \['(\w+)', '(\w+)'\]/g)].map((x) => [x[1], x[3]]);
-    assert(cap.length >= 14, `đọc được ma trận: ${cap.length} dòng`);
+    assert(cap.length >= 13, `đọc được ma trận: ${cap.length} dòng`);
     const sai = cap.filter(([k, td]) => (['xong', 'ket_qua', 'dung', 'bo'].includes(k) ? td !== 'biet' : td !== 'bo'));
     assert(!sai.length, `cột người theo dõi sai: ${JSON.stringify(sai)}`);
   });

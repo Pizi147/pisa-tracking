@@ -595,9 +595,9 @@ export function moPhanMeetingLuot(attemptId: number): void {
 /**
  * Tuyến quá hạn PR-B (spec 02/12 5.2, rà #2505 (4)): Meeting CX/GĐCN — dòng phối hợp là KHUNG, đi theo hai phần Meeting (TRONG tx của phần Meeting):
  *  · Kết quả meeting XONG → dòng xong (ngày họp, nội dung = kết quả; việc TVV sau Meeting đồng bộ như lúc GVCN xác nhận) · SỬA kết quả → ngày / nội dung / mốc đổi theo;
- *  · Hoàn tác Kết quả → dòng xong SAU lần xong đó về chờ · HUỶ HỌP → dòng "Đã bỏ · Huỷ họp" (lý do) · KHÔI PHỤC họp → dòng về chờ.
+ *  · Hoàn tác Kết quả → dòng xong SAU lần xong đó về chờ · KHÔI PHỤC họp đã huỷ (dữ liệu cũ, `system_huy_hop`) → dòng về chờ.
  */
-export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' | 'sua' | 'mo_lai' | 'huy_hop' | 'khoi_phuc',
+export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' | 'sua' | 'mo_lai' | 'khoi_phuc',
   o: { ngay?: string | null; ketQua?: string | null; boi: number | null; tu?: string | null }): void {
   const r = loadAction(actionId);
   if (!laMeetingCx(r.kind)) return;
@@ -613,9 +613,6 @@ export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' 
     db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', performed_on = NULL, performed_by = NULL, note = NULL, updated_at = ? WHERE id = ? AND status = 'done'`)
       .run(luc, actionId);
     dongBoViecTvv(actionId, 'done');
-  } else if (suKien === 'huy_hop' && r.status === 'pending') {
-    db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_huy_hop', remove_reason_text = ?, removed_by = ?, removed_at = ?, updated_at = ?
-        WHERE id = ? AND status = 'pending'`).run(o.ketQua ?? null, o.boi, luc, luc, actionId);
   } else if (suKien === 'khoi_phuc' && r.status === 'removed' && r.remove_reason_code === 'system_huy_hop') {
     db().prepare(`UPDATE sos_coordination_actions SET status = 'pending', remove_reason_code = NULL, remove_reason_text = NULL, removed_by = NULL, removed_at = NULL, updated_at = ?,
         created_at = MAX(created_at, ?) WHERE id = ? AND status = 'removed'`).run(luc, nowNghiepVu(), actionId);   // A3: khôi phục — hạn không lùi về mốc cũ

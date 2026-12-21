@@ -429,6 +429,7 @@ export const EN_R1_EN = {
   'Lộ trình chạy tiếp': 'Pathway continues',
   'Ra khỏi Lưu trữ': 'Leaves the Archive',
   'dd/mm/yyyy hoặc mm/yyyy': 'dd/mm/yyyy or mm/yyyy',
+  'Vào lớp': 'Joins class',
   'Vào lớp {lop}': 'Joins {lop}',
   'Lộ trình cũ giữ ở Hành trình': 'Old pathway stays in Journey',
   'Chưa điền — hoặc tích KCK': 'Not filled in — or tick KCK',
