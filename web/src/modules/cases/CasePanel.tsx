@@ -50,6 +50,7 @@ import { NutKhanDong } from '../../ui/NutKhanDong.tsx';
 import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
+import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
  * thẻ; kết quả các tuần trước ở "Lịch sử cập nhật" thu gọn).
@@ -115,7 +116,7 @@ export type CaseDetail = {
   chuongTrinh?: string | null;
   /** Người phụ trách chính (mục 2.3) · R1-NO-CU (D17): nút "Đổi người…" — quyền + ứng viên do máy chủ tính. */
   ownerUserId?: number | null; owner?: string | null;
-  doiChu?: { duoc: boolean; ungVien: { id: number; ten: string | null }[] };
+  doiChu?: { duoc: boolean; ungVien: { id: number; ten: string | null }[]; branchId: number | null };
   /** Case mở song song có chủ ý với một Case khác cùng hạng mục. */
   parallel: boolean;
   /** Lớp chấm điểm đạt/tổng (Normal) hay band 0–9 (Fast Track). */
@@ -646,18 +647,18 @@ function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number 
   const bao = useContext(BaoLuuCase);
   const duoc = !!data.doiChu?.duoc;   // RKC-2b: Case đã đóng cũng đổi người được (máy chủ quyết)
   const ten = data.owner ?? t('Chưa có');
-  const ds = (data.doiChu?.ungVien ?? []).map((u) => ({ id: u.id, ten: u.ten ?? '—' }));
+  const tim = useTimNguoi(data.doiChu?.ungVien, data.doiChu?.branchId);   // PR-83: mọi tài khoản còn làm việc, GV của HV lên đầu
   const doi = async (id: number, cu: number | null) => {
     setLoi(null); bao({ tt: 'dang' });
     const d = await api.post<CaseDetail>(`/cases/${data.id}/nguoi-phu-trach`, { ownerId: id, ownerCu: cu });
     bao({ tt: 'da', luc: gioLuu() });
     if (d && (d as any).id) onDoi(d); else { reload(); invalidate('/my-work'); }
   };
-  const chon = async (id: number) => {
+  const chon = async (id: number, tenMoi: string) => {
     const cu = data.ownerUserId ?? null;
     setMoHop(false);
     if (id === cu) return;
-    try { await doi(id, cu); setDaDoi({ cu, ten: ds.find((u) => u.id === id)?.ten ?? '' }); }
+    try { await doi(id, cu); setDaDoi({ cu, ten: tenMoi }); }
     catch (e: any) { bao({ tt: 'loi' }); setLoi(e?.message ?? t('Không lưu được')); if (e instanceof ApiError && e.status === 409) reload(); }
   };
   return (
@@ -669,9 +670,9 @@ function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number 
       {loi && <span role="alert" className="basis-full text-[13px] text-bad">⚠ {loi}</span>}
       {moHop && (
         <div className="w-full basis-full"><div className="sm:max-w-[340px]">
-          <ChonNguoi nhom="giao_vien" choToi={false} choNgoai={false} tuMo ariaLabel={t('Người phụ trách')} ds={ds}
+          <ChonNguoi nhom="giao_vien" choToi={false} choNgoai={false} tuMo ariaLabel={t('Người phụ trách')} tim={tim}
             value={data.ownerUserId ? { kieu: 'tai_khoan', id: data.ownerUserId, ten } : null}
-            onChange={(v) => { if (v?.kieu === 'tai_khoan') void chon(v.id); else setMoHop(false); }} />
+            onChange={(v) => { if (v?.kieu === 'tai_khoan') void chon(v.id, v.ten); else setMoHop(false); }} />
         </div></div>
       )}
     </>

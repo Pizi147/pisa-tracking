@@ -313,7 +313,6 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(ds[0].cungCn && ds.findIndex((r) => r.id === tvv.userId) < ds.findIndex((r) => r.id === xaBpxl.userId), 'cùng chi nhánh đứng trước');
     assert(goi('NHDN', { uuTien: [xaBpxl.userId] })[0].id === xaBpxl.userId, 'người liên quan lên đầu');
     assert(ds.find((r) => r.id === xaGv.userId).branches.join() === 'CP', 'ghi đúng chi nhánh của người đó');
-    assert(!goi('NHDN', { gan: true }).some((r) => r.id === xaGv.userId), 'gan: chỉ người cùng chi nhánh việc');
     assert(Object.keys(ds[0]).every((k) => ['id', 'name', 'role', 'branches', 'toanHt', 'cungLop', 'monDay', 'cungCn', 'lopMa', 'cnMa'].includes(k)), `không lộ trường khác: ${Object.keys(ds[0])}`);
     conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(xaGv.userId);
     assert(!goi('NHDN').some((r) => r.id === xaGv.userId), 'người khoá không hiện');
@@ -334,6 +333,30 @@ export async function runPrN287Tests(t: YThucTestKit) {
     xoaNho();
     gv.xemGiaoViec(xaGv, 'chot_lo_trinh', id);
     assert(!coTheChotLoTrinh(loadPrincipal(xaGv.userId), id), 'giao việc không cấp quyền chốt');
+    /* N295 ⑯ (Đợt 3): người được giao đọc được trang Chốt lộ trình của đúng lớp — không nút chốt, có tên Head sẽ chốt. */
+    const { transitionPlan } = await import('../classes/transition.ts');
+    const tp = transitionPlan(loadPrincipal(xaGv.userId), id);
+    assert(tp.coTheRaLenh === false && typeof tp.nguoiChot === 'string' && tp.nguoiChot.length > 0, `nguoiChot: ${tp.nguoiChot}`);
+  }));
+  await checkAsync('Dot3-6 · Chốt lộ trình giao cho người không chốt được: Head nhận MỘT tin; giao lại cho Head / Hoàn tác gỡ tin chưa đọc; người không liên quan vẫn 403', () => thu(async () => {
+    const { transitionPlan } = await import('../classes/transition.ts');
+    const { headCua } = await import('../worklist/nguoiNhan.ts');
+    const id = viecMo('chot_lo_trinh')!;
+    const head = headCua(mot('SELECT branch_id AS b FROM classes WHERE id = ?', id).b)!;
+    const tin = () => (conn.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL").get(head, `chot-ho:${id}`) as any).n as number;
+    const bt = taiKhoan('dot3cl', 'teacher', 'CP');
+    assert(await ma(() => transitionPlan(loadPrincipal(bt.userId), id)) === 403, 'chưa được giao: 403');
+    gv.doiPhuTrach(P.admin, 'chot_lo_trinh', id, { userId: xaGv.userId, phuTrachCu: null }); xoaNho();
+    assert(tin() === 1, `Head nhận một tin: ${tin()}`);
+    gv.doiPhuTrach(P.admin, 'chot_lo_trinh', id, { userId: bt.userId, phuTrachCu: xaGv.userId }); xoaNho();
+    assert(tin() === 1, 'giao tiếp cho người khác không chốt được: vẫn một tin');
+    gv.hoanTacGiao(P.admin, 'chot_lo_trinh', id); xoaNho();
+    assert(tin() === 1, 'Hoàn tác về người không chốt được: còn tin');
+    gv.doiPhuTrach(P.admin, 'chot_lo_trinh', id, { userId: head, phuTrachCu: xaGv.userId }); xoaNho();
+    assert(tin() === 0, 'giao cho Head: gỡ tin chưa đọc');
+    gv.hoanTacGiao(P.admin, 'chot_lo_trinh', id); xoaNho();
+    assert(tin() === 1, 'Hoàn tác về người không chốt được: tin trở lại');
+    assert(await ma(() => transitionPlan(loadPrincipal(bt.userId), id)) === 403, 'người giao trước (đã mất việc): 403');
   }));
   await checkAsync('N287-36 · Bổ sung hồ sơ giao cho người chi nhánh khác: đọc đúng ô còn thiếu (không kèm hồ sơ), điền được, Hoàn tác được; người sửa được HV dùng hồ sơ đầy đủ', () => thu(async () => {
     const st: any = await import('../students/students.ts'); const cy: any = await import('../fasttrack/cycles.ts');

@@ -7,7 +7,6 @@ const VAI_BUOC: Record<string, readonly [string, string]> = {
   'Xử lý vi phạm': ['GVCN', 'xử lý'], 'Đã thực hiện': ['GVCN', 'thực hiện xử lý'], 'Trao đổi với PH': ['TVV', 'trao đổi với PH'], 'Báo lại PH': ['TVV', 'báo lại PH'],
   'Vi phạm bị trả lại': ['GV', 'sửa vi phạm'], 'Lần xử lý bị trả lại': ['GVCN', 'sửa lần xử lý'], 'Tình hình học tập': ['GVCN', 'trả lời tình hình'],
   'Nhận thông tin (BPXL)': ['BPXL', 'nhận thông tin'], 'Bàn giao': ['GV cũ', 'bàn giao'], 'Lưu phân công': ['Head', 'lưu phân công'], 'Quyết định chuyển lớp': ['Head', 'chuyển lớp'],
-  'Xếp lịch họp': ['BPXL', 'xếp lịch họp'], 'Kết quả meeting': ['GĐCN/CX', 'ghi kết quả họp'],
 };
 const LA_VAI = /^(GVCN|GVBM|GV|TVV|Lead TVV|Head|BPXL|CX|GĐCN|Quản trị)\s/;
 export function tenBuocTuyen(ten: string, vai?: string, themVai = false): string {

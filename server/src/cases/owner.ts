@@ -12,6 +12,7 @@ import { conflict, loi, nowIso } from '../util.ts';
 import { activeClassOf, gvcnCuaEm } from '../yThuc/access.ts';
 import { kiemXemCase } from './cases.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
+import { CN_EM, conLam } from '../worklist/hieuLuc.ts';
 
 /**
  * R1-L1 (rà 24/11, PTA rà #2024): chủ Case CÒN LÀM = tài khoản đang hoạt động, chưa xoá, còn ÍT NHẤT một vai đang hiệu lực (bất kỳ chi nhánh). Không xét chi nhánh
@@ -319,15 +320,16 @@ export function duocDoiChuCase(p: Principal, caseId: number): boolean {
   return !!c && duocDoi(p, c);
 }
 /**
- * Chi tiết Case (`doiChu`): nút "Đổi người…" hiện khi có quyền, Case còn mở (không tạm) và có người KHÁC người đang phụ trách để chọn.
- * Danh sách GV chỉ trả cho người đổi được.
+ * Chi tiết Case (`doiChu`): nút "Đổi người…" hiện khi có quyền (N287 ③, PR-83: chọn được BẤT KÌ AI còn làm việc qua `/ref/nguoi`).
+ * `ungVien` = GV phụ trách HV (lên đầu ô chọn), `branchId` = chi nhánh của HV (xếp thứ tự) — chỉ trả cho người đổi được.
  */
 export function doiChuCua(p: Principal, caseId: number) {
   const c = caseDoiChu(caseId);
   /* N154: quyền (không câu) trước — người không phải Head không tốn câu đọc phân công. */
-  const ungVien = c && duocDoi(p, c) ? ungVienCua(c) : [];   // N271 e: Case tạm đổi được
-  const duoc = !!c && ungVien.some((u) => u.id !== c.owner_user_id);
-  return { duoc, ungVien: duoc ? ungVien : [] };
+  const duoc = !!c && duocDoi(p, c);   // N271 e: Case tạm đổi được
+  if (!duoc) return { duoc, ungVien: [], branchId: null };
+  const cn = (db().prepare(`SELECT ${CN_EM('?')} AS cn`).get(c.student_id) as { cn: number | null } | undefined)?.cn ?? null;
+  return { duoc, ungVien: ungVienCua(c), branchId: cn };
 }
 
 /**
@@ -349,8 +351,9 @@ export function doiChuCase(p: Principal, caseId: number, body: { ownerId?: unkno
     /* RKC-2b (PTA 07/11 "không chặn ở bất kỳ đâu"): Case đã đóng đổi người phụ trách thẳng được — lịch sử `sos_case_history` + nhật ký; web Hoàn tác = đổi lại người cũ. */
     if (c.owner_user_id !== ownerCu) throw loi(409, 'Người phụ trách vừa đổi — tải lại.');
     if (ownerId === ownerCu) throw loi(400, 'Người này đang phụ trách Case.');
-    const moi = ungVienCua(c).find((u) => u.id === ownerId);
-    if (!moi) throw loi(400, 'Chỉ chọn GV phụ trách HV này (lớp phát sinh Case hoặc lớp đang học).');
+    /* N287 ③ (PR-83): bất kì ai còn làm việc — người ngoài lớp / chi nhánh làm được ĐÚNG Case này (cổng Case nhận người phụ trách). */
+    if (!conLam(ownerId)) throw loi(400, 'Người này không còn làm việc — chọn người khác.');
+    const moi = db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(ownerId) as { ten: string | null };
     const conn = db();
     chotTruocDoiNguoi({ caseIds: [caseId] });   // XM-2 N142: việc đã xong của Case giữ người lúc xong
     if (conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS ?').run(ownerId, nowIso(), caseId, ownerCu).changes !== 1) {

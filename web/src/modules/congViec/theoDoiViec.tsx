@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { api } from '../../lib/api.ts';
+import { useEffect, useRef, useState } from 'react';
+import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
@@ -48,11 +48,60 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
      có dữ liệu"); đã có người theo dõi thì vẫn hiện để bỏ được. Nhật ký của việc gom không nhắc Theo dõi, không có dòng nào thì không vẽ. */
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
-  const o = g && !(gom && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được; chấm giữ luật cũ (Đợt 7). */
+  const o = g && !(loai === 'cham' && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
     </LichSuGap>
   ) : null;
   return { o, nhatKy };
+}
+
+/** Đợt 3 · Việc 8: dòng nhắc có khuôn theo khoá (máy chủ `docKhoiKhoa`). */
+export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner';
+type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean;
+  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
+  /** Khai bậc / Kỳ vọng: người được giao (ghi đè, null = theo luật) + người xem đổi được không. */ ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
+/** Nguồn khoá + phần lấy từ dòng Công việc (Phụ trách · Hạn tính theo luật — máy chủ không dựng lại danh sách). `tt`: mở từ việc con (không có dòng) → máy chủ trả trạng thái. */
+export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; han: string | null; tt?: boolean };
+const duongKhoa = (n: NguonKhoa, them = '') => `/giao-viec-khoa/${n.loai}${them}?khoa=${encodeURIComponent(n.khoa)}`;
+
+/**
+ * Khối của dòng nhắc (dáng `KhoiGv` cho `ThanViec`): Theo dõi · Mô tả · Nhật ký · việc con từ `GET /giao-viec-khoa` (một request khi mở; GET không ghi), Phụ trách · Hạn
+ * từ dòng. Đổi người ở cột Phụ trách của danh sách (`OPtGhiDe`) như trước; Khẩn ở nút Khẩn của dòng (`NutKhanDong`). Ghi trả lại bản mới (vẽ ngay, không đọc lại).
+ */
+export function useKhoiKhoa(n: NguonKhoa | null) {
+  const { data, error, reload } = useApi<KhoiKhoa>(n ? `${duongKhoa(n)}${n.tt ? '&tt=1' : ''}` : null, [n?.loai, n?.khoa, n?.tt]);
+  const [ban, setBan] = useState<KhoiKhoa | null>(null);
+  useEffect(() => setBan(null), [data]);
+  const v = ban ?? data ?? null;
+  const tt = ban?.trangThai ?? data?.trangThai ?? null;   // chỉ bản GET có (`tt`); bản ghi trả về không mang — giữ của lần đọc
+  const vua = useRef<{ cu: number | null; moi: number | null } | null>(null);   // lần đổi người vừa rồi — Hoàn tác đổi lại
+  const sang = (x: KhoiKhoa): KhoiGv => {
+    const gd = x.ghiDe ?? v?.ghiDe;   // bản ghi Theo dõi / Mô tả không mang — giữ của lần đọc
+    const pt = gd?.pt?.ten ?? (tt ? tt.pt : n!.pt), han = tt ? tt.han : n!.han;
+    return {
+    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: pt ? [{ id: gd?.pt?.id ?? 0, ten: pt }] : [],
+    duocGiao: !!gd?.pt, coTheDoiNguoi: !!gd?.coThe, hoanTacDuoc: !!vua.current, macDinh: [{ id: 0, ten: '' }],   // người theo luật không có tên ở đây → "Về mặc định" trơn
+    han, hanMacDinh: han, moTa: x.moTa, coTheSuaMoTa: x.coTheSuaMoTa, coTheSuaTep: false, tep: [], coTheSuaTheoDoi: x.coTheSuaTheoDoi,
+    viecCon: x.viecCon, quanViecCon: x.quanViecCon, hoanThanh: null, ketQua: null, coTheSuaKetQua: false,
+  }; };
+  const dat = (x: KhoiKhoa) => { setBan(x); return sang(x); };
+  /* Bấm thử Đợt 3 (PTA 22/12, K4): ô Phụ trách đổi tại chỗ bằng đường ghi đè của cột Phụ trách (`OPtGhiDe`) — cùng quyền, cùng 409; đọc lại khối + danh sách. */
+  const doiPt = async (moi: number | null, cu: number | null) => {
+    await api.post(`/ghi-de/${n!.loai}`, { khoa: n!.khoa, userId: moi, phuTrachCu: cu });
+    invalidate('/my-work');
+    return dat(await api.get<KhoiKhoa>(`${duongKhoa(n!)}&tt=1`));
+  };
+  const thaoTac: ThaoTacKhoi = {
+    doiNguoi: async (g, uid) => { const cu = g.duocGiao ? g.phuTrach[0]?.id ?? null : null; vua.current = { cu, moi: uid }; return doiPt(uid, cu); },
+    hoanTacNguoi: async () => { const l = vua.current; vua.current = null; return l ? doiPt(l.cu, l.moi) : LOI(); },
+    suaHan: LOI, chuTep: 'k',
+    themTheoDoi: async (_g, ids) => dat(await api.post<KhoiKhoa>(duongKhoa(n!, '/theo-doi'), { userIds: ids })),
+    boTheoDoi: async (_g, uid) => dat(await api.del<KhoiKhoa>(duongKhoa(n!, `/theo-doi/${uid}`))),
+    suaChu: async (_g, _khoi, noiDung, noiDungCu) => dat(await api.put<KhoiKhoa>(duongKhoa(n!, '/mo-ta'), { moTa: noiDung, moTaCu: noiDungCu })),
+  };
+  const g = v && n ? sang(v) : null;
+  return { gv: { g, reload, dat: () => {} }, thaoTac, loi: !!error, xong: tt ? !tt.mo : false };   // bản mới đã đặt trong `thaoTac`
 }

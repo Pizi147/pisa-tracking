@@ -3,9 +3,9 @@
  * Nhập MT cũ · Xếp lại MT trùng tuần · Xếp lại lịch (dời do vắng) · MT sau ngày thi · Nhập dự kiến thi.
  *  · Khoá việc = khoá dòng Công việc (`WorkItem.key`). Ghi đè lưu ở `viec_khoa (loai, khoa)` (bảng id việc tính khi đọc — PR Theo dõi việc): `phu_trach_id`
  *    + `branch_id` + người / lúc giao. Có ghi đè → đọc ghi đè; không → người theo luật như cũ. Đổi phân công lớp KHÔNG xoá ghi đè.
- *    Ghi đè chỉ hiệu lực khi người được giao còn hoạt động + còn vai ở chi nhánh việc (`HOAT_DONG_O`) — hết → việc về người theo luật (đọc), dòng giữ.
- *  · Ai đổi: Head / GĐCN / Quản trị chi nhánh việc (N142). Ứng viên: tài khoản cùng chi nhánh ĐÃ làm được đúng việc đó theo quyền sẵn có (`lamDuoc`) —
- *    không mở quyền mới (mở quyền cho người ngoài lớp = PR sau, [XM]).
+ *    Ghi đè chỉ hiệu lực khi người được giao còn làm việc (còn vai ở BẤT KÌ chi nhánh nào — `CON_LAM`, PR-83) — hết → việc về người theo luật (đọc), dòng giữ.
+ *  · Ai đổi: Head / GĐCN / Quản trị chi nhánh việc (N142). Người được giao: BẤT KÌ AI còn làm việc (N287 ③, PR-83); người ĐÃ làm được việc theo quyền sẵn có
+ *    (`lamDuoc`) lên đầu ô chọn (`ungVien`).
  *  · Lịch sử: `viec_giao_lan` (truong 'phu_trach', ref_id = id `viec_khoa`) + nhật ký + chuông người mới / người mất việc. Hoàn tác = đổi lại người cũ.
  *  · Đọc (`/my-work`): MỘT câu mỗi request (`ghiDeHieuLuc`, nhớ theo request). Việc giao cho tôi mà lượt của tôi không sinh → tính lại từ góc Head chi nhánh
  *    ("Tất cả", chỉ nhóm đó + lớp đó) — chỉ khi có dòng giao cho tôi.
@@ -17,9 +17,10 @@ import { bangLop, can, isCoreTeacherOf, loadPrincipal, type Principal } from '..
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
-import { CN_EM, HOAT_DONG_O } from './hieuLuc.ts';
+import { CN_EM, CON_LAM, conLam } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
+import { ghiNhanKhoa } from './theoDoiViec.ts';
 import type { WorkGroupKey, WorkItem } from './mywork.ts';
 
 export const LOAI_GHI_DE = ['khai_bac', 'ky_vong', 'bc_ph', 'bc_ph_qh', 'mt_cu', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi'] as const;
@@ -32,7 +33,7 @@ const TIEN_TO: readonly (readonly [string, LoaiGhiDe, WorkGroupKey])[] = [
   ['mt-thi:', 'mt_thi', 'missing_data'], ['moc:', 'du_kien_thi', 'missing_data'],
 ];
 const NHOM: Record<LoaiGhiDe, WorkGroupKey> = Object.fromEntries(TIEN_TO.map(([, l, g]) => [l, g])) as Record<LoaiGhiDe, WorkGroupKey>;
-const TEN: Record<LoaiGhiDe, string> = {
+export const TEN: Record<LoaiGhiDe, string> = {
   khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra', bc_ph: 'Viết Báo cáo PH', bc_ph_qh: 'Báo cáo PH quá hạn', mt_cu: 'Nhập điểm MT cũ',
   mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', du_kien_thi: 'Nhập dự kiến thi',
 };
@@ -99,7 +100,7 @@ export function ghiDeHieuLuc(): Map<string, GhiDe> {
   return nho('n154:ghi-de', () => new Map((db().prepare(
     `SELECT k.id, k.loai, k.khoa, k.phu_trach_id AS pt, u.full_name AS ten, g.full_name AS giao_boi, k.branch_id
        FROM viec_khoa k JOIN users u ON u.id = k.phu_trach_id LEFT JOIN users g ON g.id = k.giao_boi
-      WHERE k.phu_trach_id IS NOT NULL AND ${HOAT_DONG_O('k.phu_trach_id', 'k.branch_id')}`,
+      WHERE k.phu_trach_id IS NOT NULL AND ${CON_LAM('k.phu_trach_id')}`,
   ).all() as any[]).map((r) => [`${r.loai}|${r.khoa}`, { id: r.id, loai: r.loai, khoa: r.khoa, pt: r.pt, ten: r.ten ?? null, giaoBoi: r.giao_boi ?? null, branchId: r.branch_id ?? null }])));
 }
 
@@ -132,7 +133,8 @@ export function apDungGhiDe(p: Principal, items: WorkItem[], o: { tatCa: boolean
     if (g.pt !== p.userId || coDong.has(`${g.loai}|${g.khoa}`)) continue;
     const it = o.sinhLai(g.loai, g);
     if (!it) continue;
-    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}) });
+    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}),
+      ...(it.group === 'missing_data' && it.studentId && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: it.studentId }) ? { ngoaiHv: true as const } : {}) });
   }
 }
 /** Nhóm Công việc + lớp của khoá — lượt lồng sinh lại việc chỉ dựng nhóm đó, lớp đó. */
@@ -143,9 +145,10 @@ export const nguoiXemGoc = (branchId: number | null): number | null => headCua(b
 // ---------------------------------------------------------------- Hộp Đổi người
 
 type Nguoi = { id: number; ten: string | null };
-export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; ungVien: Nguoi[] };
+/** `ungVien` = người liên quan (đã làm được việc) — ô chọn đưa lên đầu; chọn được mọi tài khoản còn làm việc (`/ref/nguoi`, `branchId` xếp thứ tự). */
+export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
 
-/** Ứng viên: tài khoản hoạt động có vai ở chi nhánh việc (vai làm được loại đó) VÀ làm được đúng việc (`lamDuoc`). Một câu + nạp vai từng ứng viên (vài người). */
+/** Người liên quan: tài khoản hoạt động có vai ở chi nhánh việc (vai làm được loại đó) VÀ làm được đúng việc (`lamDuoc`). Một câu + nạp vai từng người (vài người). */
 function ungVienCua(c: NguCanh): Nguoi[] {
   const vai = c.loai === 'bc_ph' || c.loai === 'khai_bac' || c.loai === 'mt_cu' ? ['teacher', 'manager', 'system_admin', VAI_GDCN] : ['manager', 'system_admin', VAI_GDCN];
   /* GV: chỉ GV có phân công ở lớp việc (GV lớp khác không qua `lamDuoc`) — khỏi nạp vai cả chi nhánh. */
@@ -171,7 +174,7 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
   if (!doiDuoc(p, c.branchId)) throw forbidden('Chỉ Head, GĐCN hoặc Quản trị đổi được người phụ trách việc này.');
   const pt = ptHieuLuc(c);
   const ten = pt ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(pt) as any)?.full_name ?? null : null;
-  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten } : null, ungVien: ungVienCua(c) };
+  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten } : null, ungVien: ungVienCua(c), branchId: c.branchId };
 }
 
 /**
@@ -188,7 +191,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
   const ptNay = ptHieuLuc(c);
   if (cu !== ptNay) throw new HttpError(409, 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
   if (moi === ptNay) return xemHopGhiDe(p, c.loai, c.khoa);
-  if (moi !== null && !ungVienCua(c).some((u) => u.id === moi)) throw badRequest('Chỉ chọn người làm được việc này ở chi nhánh của việc.');
+  if (moi !== null && !conLam(moi)) throw badRequest('Người này không còn làm việc — chọn người khác.');
   const tenMoi = moi === null ? null : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? null;
   tx(() => {
     const luc = nowIso();
@@ -196,6 +199,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     db().prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id, branch_id, giao_boi, giao_luc) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?3)
         ON CONFLICT(loai, khoa) DO UPDATE SET phu_trach_id = ?4, branch_id = ?5, giao_boi = ?6, giao_luc = ?3`)
       .run(c.loai, c.khoa, luc, moi, c.branchId, moi === null ? null : p.userId);
+    ghiNhanKhoa(c.loai, c.khoa, { nhan: TEN[c.loai], lop: c.classId, hv: c.studentId });
     const id = dongCua(c)!.id;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'phu_trach', ?, ?, ?, ?)`)
       .run(c.loai, id, ptNay == null ? null : String(ptNay), moi == null ? null : String(moi), p.userId, luc);

@@ -16,7 +16,7 @@ type Em = {
   goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null;
   ketLuan: { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: string[]; ghiChu: string | null; tutor?: number | null; /** máy suy từ MT0, chưa ai lưu */ tuDong?: true } | null;
 };
-type Panel = { lop: { id: number; code: string; ct: string }; nguong: number; em: Em[]; lopFt: string[] };
+type Panel = { sua: boolean; lop: { id: number; code: string; ct: string }; nguong: number; em: Em[]; lopFt: string[] };
 /** `buoi`: N163 — số buổi Tutor / kỹ năng khi Học viên (chữ đang gõ; 0…mốc Trung tâm). */
 type Chon = { dat: boolean | null; nn: 'trung_tam' | 'hoc_sinh' | null; lyDo: string; buoi: string };
 const NHAN: Record<RegularSkill, string> = { listening: 'L', reading: 'R', writing: 'W', speaking: 'S' };
@@ -72,11 +72,13 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
       setChon({}); reload(); onDaLam();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
+  /** Đợt 3: người phụ trách / theo dõi không quyền Head chỉ xem — tắt mọi ô chọn / ô gõ, không nút Lưu. */
+  const xem = data?.sua === false;
   const mau = (v: number | null) => (v == null || !data ? '' : v >= data.nguong ? '' : 'kv-duoi');
   const chan = {
     trai: loi ? <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span> : undefined,
     phu: onTiep ? <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined,
-    chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !guiDuoc.length} onClick={() => void luu()}>
+    chinh: xem ? undefined : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" disabled={busy || !guiDuoc.length} onClick={() => void luu()}>
       {busy ? t('Đang lưu…') : soCase ? t('Lưu · tạo {n} Case', { n: soCase }) : t('Lưu · {n} HV', { n: guiDuoc.length })}</button>,
   };
   return (
@@ -103,8 +105,8 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                     <span role="cell" className="kv-kl">
                       {!coMt0(e) ? <span className="text-[13px] text-dim">{t('Chờ MT0 · chưa đủ 3 kỹ năng có điểm')}</span> : (
                         <span className="hop-chon kv-chon" role="group" aria-label={t('Kết luận {ten}', { ten: e.ten })}>
-                          <button type="button" className="hop-chon-o" aria-pressed={c.dat === true} onClick={() => dat(e, { dat: true })}>{t('Đạt')}</button>
-                          <button type="button" className="hop-chon-o" aria-pressed={c.dat === false} disabled={!!e.goiY?.dat}
+                          <button type="button" className="hop-chon-o" aria-pressed={c.dat === true} disabled={xem} onClick={() => dat(e, { dat: true })}>{t('Đạt')}</button>
+                          <button type="button" className="hop-chon-o" aria-pressed={c.dat === false} disabled={xem || !!e.goiY?.dat}
                             title={e.goiY?.dat ? t('MT0 đã đạt mốc — Kết quả đầu ra là Đạt') : undefined}
                             onClick={() => dat(e, { dat: false, nn: c.nn ?? 'trung_tam' })}>{t('Không đạt')}</button>
                         </span>
@@ -115,13 +117,13 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                     <div className="kv-nn">
                       <span className="text-[13px] font-semibold text-dim">{t('Nguyên nhân')}</span>
                       <span className="hop-chon kv-chon" role="group" aria-label={t('Nguyên nhân {ten}', { ten: e.ten })}>
-                        <button type="button" className="hop-chon-o" aria-pressed={c.nn === 'trung_tam'} onClick={() => dat(e, { nn: 'trung_tam' })}>{t('Trung tâm')}</button>
-                        <button type="button" className="hop-chon-o" aria-pressed={c.nn === 'hoc_sinh'} onClick={() => dat(e, { nn: 'hoc_sinh' })}>{t('Học viên')}</button>
+                        <button type="button" className="hop-chon-o" aria-pressed={c.nn === 'trung_tam'} disabled={xem} onClick={() => dat(e, { nn: 'trung_tam' })}>{t('Trung tâm')}</button>
+                        <button type="button" className="hop-chon-o" aria-pressed={c.nn === 'hoc_sinh'} disabled={xem} onClick={() => dat(e, { nn: 'hoc_sinh' })}>{t('Học viên')}</button>
                       </span>
                       {c.nn === 'hoc_sinh' && (
                         <label className="inline-flex items-center gap-2 text-[13px] text-dim">
                           {t('Tutor')}
-                          <input className="field w-16 text-center tabular-nums" inputMode="numeric" maxLength={2} value={c.buoi}
+                          <input className="field w-16 text-center tabular-nums" inputMode="numeric" maxLength={2} value={c.buoi} disabled={xem}
                             aria-label={t('Số buổi Tutor / kỹ năng của {ten} (0–{n})', { ten: e.ten, n: tutor })} aria-invalid={buoiSo(c) === null || undefined}
                             onChange={(ev) => dat(e, { buoi: ev.target.value })} />
                           {t('buổi')}
@@ -133,7 +135,7 @@ export function PanelXetKyVong({ it, onDong, onDaLam, onTiep }: { it: WorkItem; 
                           : t('tạo Case khi HV vào lớp FT')}</span>
                       )}
                       {c.nn === 'hoc_sinh' && (
-                        <input className="field min-w-0 basis-full" maxLength={2000} value={c.lyDo} aria-label={t('Phương án của {ten}', { ten: e.ten })}
+                        <input className="field min-w-0 basis-full" maxLength={2000} value={c.lyDo} disabled={xem} aria-label={t('Phương án của {ten}', { ten: e.ten })}
                           placeholder={t('Phương án của HV, ví dụ: tự học thêm 1 tháng')} onChange={(ev) => dat(e, { lyDo: ev.target.value })} />
                       )}
                     </div>

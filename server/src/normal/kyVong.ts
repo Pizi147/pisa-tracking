@@ -12,6 +12,7 @@ import { notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { dungViecChinh, maMoi, moLaiViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
+import { khoaCuaNguoi } from '../worklist/viecKhoa.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
 import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
@@ -131,10 +132,24 @@ export function lopKyVong(p: Principal, branchId: number | null): LopKyVong[] {
   });
 }
 
+/**
+ * Đợt 3 (N287 ③): người của việc Kỳ vọng mà panel lớp nguồn `classId` thuộc về — khoá `kyvong:{lớp}` theo `lopKyVong`: lớp nguồn, hoặc lớp FT HV đã sang
+ * (một dòng gom HV nhiều lớp nguồn). Một câu `viec_khoa` của người đó; có dòng khác lớp nguồn thì thêm một câu `lenh_chuyen_lop`.
+ */
+function laNguoiKyVongCuaNguon(uid: number, classId: number): boolean {
+  const lop = khoaCuaNguoi(uid, ['ky_vong'], 'kyvong:*').map((k) => Number(k.khoa.slice('kyvong:'.length))).filter(Number.isInteger);
+  if (lop.includes(classId)) return true;
+  if (!lop.length) return false;
+  return !!db().prepare(`SELECT 1 FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = ?1 AND l.huong = 'fast_track' AND l.trang_thai IN ('cho', 'da_chuyen')
+      AND (l.lop_dich_id IN (SELECT value FROM json_each(?2)) OR EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id IN (SELECT value FROM json_each(?2)))) LIMIT 1`)
+    .get(classId, JSON.stringify(lop));
+}
+
 /** Lớp nguồn BE/ELE + quyền Quản lý (`request.approve` ở lớp đó). */
-function lopNguon(p: Principal, classId: number): { id: number; code: string; ct: string } {
-  /* PR-DON: quyền trước — người không quyền nhận 403 dù lớp có hay không (không dò được lớp tồn tại). */
-  if (!can(p, PERMISSIONS.REQUEST_APPROVE, { classId })) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
+function lopNguon(p: Principal, classId: number, doc = false): { id: number; code: string; ct: string } {
+  /* PR-DON: quyền trước — người không quyền nhận 403 dù lớp có hay không (không dò được lớp tồn tại).
+     Đợt 3 (N287 ③): ĐỌC panel — cả người phụ trách / theo dõi việc Kỳ vọng của đúng lớp này (một câu, chỉ khi quyền Head hỏng). */
+  if (!can(p, PERMISSIONS.REQUEST_APPROVE, { classId }) && !(doc && laNguoiKyVongCuaNguon(p.userId, classId))) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.');
   const c = db().prepare('SELECT id, code, programme_code FROM classes WHERE id = ?').get(classId) as any;
   if (!c) throw notFound('Không tìm thấy lớp.');
   const ct = programmeOf(c.programme_code);
@@ -144,10 +159,12 @@ function lopNguon(p: Principal, classId: number): { id: number; code: string; ct
 
 /** GET panel: em của lớp + ngưỡng + lớp FT + GV cũ từng kỹ năng (khối "Lưu sẽ"). */
 export function panelKyVong(p: Principal, classId: number) {
-  const lop = lopNguon(p, classId);
+  const lop = lopNguon(p, classId, true);
   const em = emKyVong({ classId });
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {
+    /* Đợt 3: người phụ trách / theo dõi (không quyền Head) chỉ xem — panel tắt ô chọn, không nút Lưu (PUT vẫn 403). */
+    sua: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
     lop, nguong: NGUONG_KY_VONG[lop.ct], em,
     lopFt: [...new Set(em.flatMap((e) => (e.lopFt ? [e.lopFt] : [])))].sort(),
     gvCu: Object.fromEntries(REGULAR_SKILLS.map((k) => [k, gv.get(`${classId}|${k}`)?.ten ?? null])) as Record<RegularSkill, string | null>,

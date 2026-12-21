@@ -166,18 +166,14 @@ export async function runPrN194Tests(t: YThucTestKit) {
     assert(r.id > 0, 'người theo dõi viết + nhắc được');
   });
 
-  check('N197-5 · Case: chỉ nhắc người đã xem được Case — người ngoài 400, không thêm theo dõi', () => {
+  check('N197-5 · Case (Đợt 3 · N287 ③): nhắc người chưa xem được Case → vào theo dõi Case (nguồn tag); ô "@" có mọi người còn làm việc, trừ mình', () => {
     const c = cases.reportIssue(gvcn, { studentId: sid, idempotencyKey: `n197-case-${sid}`, topic: 'listening', primaryCode: d.issuesForTopic('listening')[0].code,
       title: 'Case N197', summary: 'HV nghe sai nhiều câu ở bài tuần này.' }); xoaNho();
     const cid = c.id ?? c.case?.id;
-    assert(ma(() => bl.vietBinhLuan(gvcn, 'case', cid, { noiDung: 'x', nhac: [cp.userId] })) === 400, 'người không xem được Case → 400');
     const ns = bl.nguoiNhac(gvcn, 'case', cid); xoaNho();
-    assert(!ns.some((n: any) => n.id === cp.userId || n.id === gvcn.userId), JSON.stringify(ns));
-    const nguoiXem = ns[0];
-    if (nguoiXem) {
-      const r = bl.vietBinhLuan(gvcn, 'case', cid, { noiDung: 'nhờ xem', nhac: [nguoiXem.id] }); xoaNho();
-      assert(r.daThem.length === 0, 'Case: không thêm theo dõi');
-    }
+    assert(ns.some((n: any) => n.id === cp.userId) && !ns.some((n: any) => n.id === gvcn.userId), JSON.stringify(ns));
+    const r = bl.vietBinhLuan(gvcn, 'case', cid, { noiDung: 'nhờ xem', nhac: [cp.userId] }); xoaNho();
+    assert(r.daThem.length === 1 && r.daThem[0].id === cp.userId, 'Case: người chưa xem được vào theo dõi');
   });
 
   check('Chủ SP 17/12 · chuông bình luận: TVV phụ trách THEO LUẬT (cột rỗng) nhận tin, link `?viec=bao-ph:&bl=`; người theo dõi không nhận', () => {

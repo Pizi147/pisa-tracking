@@ -16,10 +16,12 @@ const KHUON = {
   mgmt: ['worklist/MgmtTasksPage.tsx'], bao_ph_yt: ['congViec/PanelBaoPhTvv.tsx', 'congViec/PanelBaoPhNhieu.tsx'], phoi_hop_tvv: ['congViec/PanelBaoPhTvv.tsx', 'congViec/PanelViec.tsx'],
   phoi_hop_sos: ['congViec/PanelViec.tsx'], meeting_xep_lich: ['congViec/PanelMeeting.tsx'], meeting_ket_qua: ['congViec/PanelMeeting.tsx'], nhan_tin: ['congViec/PanelNhanTin.tsx'],
   xem_viec: ['congViec/PanelXemViec.tsx'],
+  /* Đợt 3 · Việc 8 (N294 ③): dòng nhắc — khuôn đủ theo khoá (`KhungKhoa`: ThanViec), thân luồng riêng ở ô `rieng`. */
+  ky_vong_dau_ra: ['congViec/KhungViecChung.tsx'], khai_bac: ['congViec/KhungViecChung.tsx'], bc_ph_dot: ['congViec/KhungViecChung.tsx'], no_owner: ['congViec/KhungViecChung.tsx'],
 };
 /** Việc có luồng riêng: khối đầu + Bình luận + Nhật ký do khung bọc ngoài (`BocThan` / `khungViec` / khung chỉ xem) đưa vào cùng khuôn; chân riêng của luồng. */
-const LUONG = new Set(['ky_vong_dau_ra', 'cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test', 'nhan_case', 'no_plan', 'score', 'bao_cao_ph', 'ban_giao', 'khai_bac',
-  'buoc_tiep', 'thi_that', 'bc_ph_dot', 'missing_data', 'bo_sung_ho_so', 'chot_len_ft', 'no_owner']);
+const LUONG = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test', 'nhan_case', 'no_plan', 'score', 'bao_cao_ph', 'ban_giao',
+  'buoc_tiep', 'thi_that', 'missing_data', 'bo_sung_ho_so', 'chot_len_ft']);
 const pv = doc('web/src/modules/congViec/PanelViec.tsx');
 const thanSwitch = pv.slice(pv.indexOf('function PanelMotViec('), pv.indexOf('default:', pv.indexOf('function PanelMotViec(')));
 const nhom = [...new Set([...thanSwitch.matchAll(/case '([a-z_]+)':/g)].map((m) => m[1]))];

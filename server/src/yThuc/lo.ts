@@ -17,11 +17,12 @@ import {
   BAC_0_NHAN, PERMISSIONS, VIOLATION_CATEGORY_LABEL, kindCuaBac, macDinhTick, ngayTheoGioVN, nhanLoaiXuLy, laWl, CHU_WL_CAN_BANG_CHUNG,
   type NhomEm, type ViolationCategory, soTenViet } from '../../../shared/domain/index.ts';
 import { kem, type ChuKhoa } from '../../../shared/i18n/index.ts';
-import { can, duyetYThuc, require_, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, duyetYThuc, require_, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, loi, notFound, todayInBusinessTz } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { requireViewClass } from './access.ts';
+import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
 import { emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { MANAGE_MESSAGE, boNhapTep, guiSuaKhai, khoiPhucSuaKhai, kiemKhai, luuKhai, luuSuaKhai, luuXuLy, moTa, ngayThucHien, nguoiThucHien } from './xuLy.ts';
 import { rutYeuCau } from '../duyet/yeuCau.ts';
@@ -97,7 +98,10 @@ const tomTat = (em: EmYThuc, ids: readonly number[]) => {
 /** Bảng chọn nhiều của tab Ý thức lớp: MỌI em đang học (kể cả em chưa có vi phạm — để Xác nhận cấp bậc), theo tên. */
 export function loYThucLop(p: Principal, classId: number): BangLo {
   const cls = lopCua(classId);
-  requireViewClass(p, classId);
+  /* Đợt 3 (N287 ③): người của việc Xác nhận cấp bậc lớp này đọc được bảng — người phụ trách khai được (`chuanBi`), người theo dõi chỉ xem; xử lý vi phạm không mở. */
+  const xemLop = can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId });
+  const vaiViec = xemLop ? null : laNguoiCuaKhoa(p.userId, 'khai_bac', `khai_bac:${classId}`);
+  if (!xemLop && !vaiViec) requireViewClass(p, classId);
   const homNay = demoToday();
   const ids = emCuaLop(classId);
   const trang = trangThaiYThuc(ids, homNay);
@@ -112,8 +116,8 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
       studentId: sid, ten: hv.get(sid)?.full_name ?? '', nhom: e.nhom,
       bac: e.bac, bacNhan: e.bac > 0 ? nhanLoaiXuLy(kindCuaBac(e.bac)) : null,
       keTiep: { nhan: nhanLoaiXuLy(e.keTiep.kind), bac: e.keTiep.bac },
-      xuLy: { duoc: !lx, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick, ...(canBc ? { canBc: true as const } : {}) },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
-      capBac: { duoc: !lc, lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
+      xuLy: { duoc: !lx && !vaiViec, lyDo: lx, soViPham: tick.length, tomTat: tomTat(e, tick), ids: tick, ...(canBc ? { canBc: true as const } : {}) },   // TEP-XU-LY lô: id vi phạm trong đợt → khối Tệp của HV
+      capBac: { duoc: !lc && vaiViec !== 'theo_doi', lyDo: lc, khai: e.khai ? e.khai.bac : null, luc: e.khai ? e.khai.luc : null,
         cho: e.khai?.cho ? { id: e.khai.cho.id, bac: e.khai.cho.bac, han: e.khai.cho.han } : null },
     };
   }).sort((a, b) => soTenViet(a.ten, b.ten));
@@ -124,9 +128,12 @@ export function loYThucLop(p: Principal, classId: number): BangLo {
  * Khung chung của hai hành động: lớp có thật, quyền xử lý Ý thức của LỚP — MỘT lần (GV khác 403 cả lô), danh sách em sạch, em đang học lớp này
  * (ghi danh `active`, đúng lớp em đang học như `activeClassOf` / `lopId`), trạng thái + ngày nghiệp vụ đọc một lượt.
  */
-function chuanBi(p: Principal, classId: number, studentIds: unknown[]) {
+function chuanBi(p: Principal, classId: number, studentIds: unknown[], khaiBac = false) {
   const cls = lopCua(classId);
-  require_(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }, MANAGE_MESSAGE);
+  /* Đợt 3 (N287 ③): Xác nhận cấp bậc (khai / Hoàn tác) — cả người phụ trách được giao việc `khai_bac:{lớp}` (một câu, chỉ khi quyền gốc hỏng). */
+  if (!can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }) && !(khaiBac && laNguoiCuaKhoa(p.userId, 'khai_bac', `khai_bac:${classId}`) === 'phu_trach')) {
+    require_(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId }, MANAGE_MESSAGE);
+  }
   const ids = [...new Set(studentIds.map(Number).filter((x) => Number.isInteger(x) && x > 0))];
   if (!ids.length) throw badRequest('Chọn ít nhất một HV.');
   if (ids.length > LO_TOI_DA) throw loi(400, 'Một lần tối đa {n} HV.', { n: LO_TOI_DA });
@@ -216,7 +223,7 @@ export function loXuLy(p: Principal, classId: number, v: {
  */
 export function loCapBac(p: Principal, classId: number, v: { em?: unknown; thang?: unknown; ghiChu?: unknown }): { em: KqEm[] } {
   const ds = (Array.isArray(v.em) ? v.em : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
-  const c = chuanBi(p, classId, ds.map((x) => x.studentId));
+  const c = chuanBi(p, classId, ds.map((x) => x.studentId), true);
   const chung = kiemKhai({ bac: 0, thang: v.thang, ghiChu: v.ghiChu });
   const theoEm = new Map(ds.map((x) => [Number(x.studentId), x]));
   return {
@@ -286,7 +293,7 @@ function banTruocCuaMinh(p: Principal, sid: number, sau: number): { bac: number;
  */
 export function loHoanTacCapBac(p: Principal, classId: number, v: { em?: unknown }): { em: KqEm[] } {
   const ds = (Array.isArray(v.em) ? v.em : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object');
-  const c = chuanBi(p, classId, ds.map((x) => x.studentId));
+  const c = chuanBi(p, classId, ds.map((x) => x.studentId), true);
   const theoEm = new Map(ds.map((x) => [Number(x.studentId), x]));
   return {
     em: tungEm(c, (sid, em, hv) => {

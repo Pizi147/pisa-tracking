@@ -18,6 +18,7 @@ import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
 import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
+import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
@@ -136,6 +137,7 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
   if (!t.cha_loai || !t.cha_id) return false;
   const loai = t.cha_loai, id = t.cha_id;
   return nho(`giu-cha:${loai}:${id}:${p.userId}`, () => {
+    if (loai === 'khoa') return !!quyenKhoaCha(p, id)?.sua;   // Đợt 3 · Việc 9: dòng nhắc — người sửa được dòng (phụ trách sau ghi đè · Head / GĐCN / Quản trị)
     /* PR SOS-chính: việc con của việc chính "SOS · {HV}" — GVCN / Head của HV (quyền sửa việc chính); N283: cả khi việc chính đã xong. */
     if (loai === 'sos') return !!chaCuaLuot([id], p).get(id)?.quanViecCon;
     try {
@@ -393,6 +395,7 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
     if (!g.cha_loai) return true;
     /* ponytail: việc chính SOS khép = bấm Hoàn thành tay (`viec_sos_cha.xong_luc`); hạn việc chính khác loại không xét — đọc qua `chaCuaLuot` / `docViec` nếu cần. */
     if (g.cha_loai === 'sos') return !(conn.prepare('SELECT xong_luc FROM viec_sos_cha WHERE attempt_id = ?').get(g.cha_id) as any)?.xong_luc;
+    if (g.cha_loai === 'khoa') { const k = khoaCuaId(g.cha_id); return !!k && k.loai !== 'no_owner' && !!trangThaiNhac(k.loai as Exclude<LoaiNhac, 'no_owner'>, k.khoa, ky); }   // Việc 9: dòng nhắc còn sinh
     try { return docViec(docLoai(g.cha_loai), g.cha_id).mo; } catch { return false; }
   };
   const dungTuDong = (g: any) => {
@@ -726,6 +729,7 @@ function xemQuaTuyen(p: Principal, t: any): boolean {
     return !!cha && quyenXem(p, cha).xem;
   }
   if (!t.cha_loai || t.cha_id == null) return false;
+  if (t.cha_loai === 'khoa') return !!quyenKhoaCha(p, t.cha_id)?.xem;   // Đợt 3 · Việc 9: người xem được dòng nhắc (kể cả người theo dõi) đọc việc con
   try {
     const k = khoaTuyenCha(t.cha_loai, t.cha_id);
     if (k) { kiemXemTuyen(p, k); return true; }
@@ -803,6 +807,11 @@ export function ketQuaVh(p: Principal, taskId: number): { ten: string; ketQua: {
  * + việc con giao tay của việc chính (bước trong tuyến). Việc chính không còn / không đọc được → null (panel giữ tuyến riêng). SOS 1 câu (`chaCuaLuot`), khác 2–3 câu — chỉ khi mở panel.
  */
 function chaViecCua(p: Principal, loai: string, id: number) {
+  if (loai === 'khoa') {
+    /* Đợt 3 · Việc 9: dòng nhắc — "‹ Quay lại việc chính" mở panel dòng nhắc theo khoá (`k:{loại}` + khoá); người không xem được dòng → chỉ chữ. */
+    const q = quyenKhoaCha(p, id);
+    return q ? { loai: `k:${q.loai}`, id, moDuoc: q.xem, xem: null, ten: q.ten, tuyen: null, khoa: q.khoa, em: null, con: [] } : null;
+  }
   try {
     const c = loai === 'sos' ? chaCuaLuot([id], p).get(id) : null;
     if (loai === 'sos' && !c) return null;
@@ -1235,6 +1244,8 @@ function taoViecVh(p: Principal, input: {
   hangMuc?: unknown; classId?: unknown; studentIds?: unknown;
   /** BAOPH-0 (N72 ⑥, 4.6): việc con của một việc Ý thức / Phối hợp / Trao đổi với PH (`LOAI_GIAO` × id) — thay `parentTaskId`; chi nhánh = chi nhánh của em. */
   chaLoai?: unknown; chaId?: unknown;
+  /** Đợt 3 · Việc 9: việc chính là dòng nhắc — `{ loai, khoa }` (`chaLoai` 'khoa'; khuôn chưa có dòng `viec_khoa` thì chưa có id). */
+  chaKhoa?: unknown;
   /** N226 tạo gộp: việc con nhanh (cùng giao dịch, một chuông mỗi người nhận) · Khẩn · id tệp của việc nguồn để chép (Nhân bản). */
   viecCon?: unknown; khan?: unknown; tepTu?: unknown;
   /** N226 (L-VT4): lượt tạo đi qua `POST /mgmt-tasks` — bắt người nhận + hạn. */
@@ -1282,6 +1293,11 @@ function taoViecVh(p: Principal, input: {
   const cha = input.chaLoai == null || input.chaLoai === '' ? null : (() => {
     if (input.parentTaskId) throw badRequest('Việc con chỉ gắn một việc chính.');
     if (input.unitReportId) throw badRequest('Việc con của việc Ý thức không gắn họp đơn vị.');   // PTA rà #2261 P2
+    /* Đợt 3 · Việc 9 (N294 ③): việc con của dòng nhắc (Khai bậc · Kỳ vọng · Theo dõi BC đợt) — `cha_id` = dòng `viec_khoa`; việc chính KHÔNG tự xong theo việc con. */
+    if (input.chaLoai === 'khoa') {
+      const k = chaKhoa(p, input.chaKhoa, input.chaId, quaCon);
+      return { loai: 'khoa' as const, id: k.id, branchId: k.branchId, giu: true, mo: false, pt: k.pt };
+    }
     /* PR SOS-chính (PTA 02/12, N87): việc con tay của việc chính "SOS · {HV}" (khoá = lượt) — GVCN / Head của HV; chi nhánh = chi nhánh HV. */
     if (input.chaLoai === 'sos') {
       const sid = Number(input.chaId);
@@ -1391,11 +1407,13 @@ function taoViecVh(p: Principal, input: {
    * ở trên chạy TRƯỚC khi tra khoá. Không khoá thì luôn là việc mới (không còn gộp theo tiêu đề trong 10 giây — từng nuốt group/note/watcher).
    */
   const khoa = chuanKhoaGui(input.idempotencyKey);
+  /* Việc 9: người nhận là người phụ trách dòng nhắc (theo luật / ghi đè) → không vào Theo dõi của chính dòng mình. Đọc trước giao dịch (một lượt Công việc, chỉ khi gắn dòng nhắc + có người nhận). */
+  const ptNhac = cha?.loai === 'khoa' && input.assigneeUserId ? cha.pt() : null;
   const taoMoi = () => tx(() => {
     const cu = theoKhoaGui('tasks', 'created_by', p.userId, khoa);
     if (cu) return cu;
     /* TUYEN-1: việc con của Xử lý vi phạm gắn ĐỢT đang mở — đợt chưa có dòng (hoặc dòng đợt trước) → làm dòng đợt này (tách việc con đợt trước). */
-    if (cha?.mo && cha.loai !== 'sos') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc) · N283: việc đã xong KHÔNG làm lại dòng (mở lại việc, tách việc con cũ)
+    if (cha?.mo && cha.loai !== 'sos' && cha.loai !== 'khoa') damBaoDong(cha.loai, cha.id);   // LPB-1: + việc khung (bảng phụ id = đơn vị việc) · N283: việc đã xong KHÔNG làm lại dòng (mở lại việc, tách việc con cũ)
     const ma = nextCode(conn, noi?.ma);
     if (noi) noi.ma = ma;   // việc con kế cấp mã sau mã này (không câu MAX)
     const lucTao = nowIso();
@@ -1429,7 +1447,7 @@ function taoViecVh(p: Principal, input: {
     /* VH-1 (N58/N59): người tạo tự theo dõi + người theo dõi đã chọn (người phụ trách không cần theo dõi chính việc mình). */
     if (lienQuan) ghiHocVien(id, lienQuan.studentIds);
     themTheoDoiDong('van_hanh', id, [p.userId, ...theoDoi].filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
-    if (input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);
+    if (input.assigneeUserId && ptNhac !== input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);
     const aid = writeAudit({
       actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: id,
       entityLabel: title,
@@ -1960,8 +1978,10 @@ function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; mo
 }
 
 /** N287 ④: việc chính trực tiếp của một việc tay — chỉ loại có danh sách theo dõi riêng (việc tay, việc có khối giao, SOS); loại khác (Case…) → []. */
-const chinhCuaVh = (parentId: number | null | undefined, chaLoai: string | null | undefined, chaId: number | null | undefined): Chinh[] =>
-  parentId ? [{ loai: 'van_hanh', id: parentId }] : chaLoai && chaId && (chaLoai === 'sos' || (LOAI_GIAO as readonly string[]).includes(chaLoai)) ? [{ loai: chaLoai as Chinh['loai'], id: chaId }] : [];
+const chinhCuaVh = (parentId: number | null | undefined, chaLoai: string | null | undefined, chaId: number | null | undefined): Chinh[] => {
+  if (chaLoai === 'khoa' && chaId) { const k = khoaCuaId(chaId); return k ? [{ loai: `k:${k.loai}`, id: chaId }] : []; }   // Việc 9: theo dõi dòng nhắc lưu loai `k:{loại}`
+  return parentId ? [{ loai: 'van_hanh', id: parentId }] : chaLoai && chaId && (chaLoai === 'sos' || (LOAI_GIAO as readonly string[]).includes(chaLoai)) ? [{ loai: chaLoai as Chinh['loai'], id: chaId }] : [];
+};
 
 const LOAI_DAO_GIAO = 'van_hanh.giao';
 const HOAN_TAC_GIAO_MS = 60_000;

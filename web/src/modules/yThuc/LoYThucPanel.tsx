@@ -46,14 +46,15 @@ const CHIP_BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
 export function LoYThucPanel(props: Omit<Parameters<typeof LoYThucPanelBa>[0], 'onKhongNang' | 'giuLai'>) {
   /* N126 ⑲ (chủ SP chọn A): "Không nâng…" của một HV → panel Xử lý MỘT HV THAY panel lô (một panel một lúc — không lồng), "‹ Xử lý · n HV" về lại lô;
      KHÔNG mất chữ (CLAUDE.md): mô tả chung là nháp (`useNhap`); tick · Mô tả riêng · tệp bỏ · ngày · người giữ ở `giuLai` qua lượt ‹ về. */
-  const [giu, setGiu] = useState<number | null>(null);
+  /* Đợt 3 · Việc 8.5 (N294 ③, chủ SP "Từng HV chứ"): bấm tên HV → việc Xử lý của HV đó (Theo dõi · Mô tả · Nhật ký của lần xử lý), cùng lối "‹ Xử lý · n HV". */
+  const [giu, setGiu] = useState<{ sid: number; cheDo: 'giu' | 'xu-ly' } | null>(null);
   const giuLai = useRef<TrangThaiLo | null>(null);
   /* KHAI-BAC-LO (chủ SP 28/10): Xác nhận cấp bậc theo lô là panel riêng (Chọn tất cả · Áp bậc · một nút Lưu · Hoàn tác) — mọi lối vào cũ đi qua đây. */
   if (props.viec === 'cap-bac') return <KhaiBacLoPanel classId={props.classId} lop={props.lop} han={props.han} studentIds={props.studentIds} onClose={props.onClose} onDone={props.onDone} />;
-  if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={setGiu} giuLai={giuLai} />;
+  if (giu === null) return <LoYThucPanelBa {...props} onKhongNang={(sid, cheDo = 'giu') => setGiu({ sid, cheDo })} giuLai={giuLai} />;
   return (
     <QuayLaiPanel.Provider value={{ nhan: props.studentIds ? t('Xử lý · {n} HV', { n: props.studentIds.length }) : t('Xử lý vi phạm'), giu: true, onClick: () => setGiu(null) }}>
-      <XacNhanXuLyPanel key={giu} studentId={giu} cheDo="giu" lop={props.lop} classId={props.classId} onClose={props.onClose} onDone={props.onDone} />
+      <XacNhanXuLyPanel key={giu.sid} studentId={giu.sid} cheDo={giu.cheDo} lop={props.lop} classId={props.classId} onClose={props.onClose} onDone={props.onDone} />
     </QuayLaiPanel.Provider>
   );
 }
@@ -64,7 +65,7 @@ type TrangThaiLo = { tick: Set<number>; rieng: Record<number, string>; moRieng: 
 
 function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, onKhongNang, giuLai }: {
   /** N126 ⑲: mở panel một HV ở "Không nâng" (`giuLai` giữ phần đang làm dở để ‹ về còn nguyên). */
-  onKhongNang: (studentId: number) => void; giuLai: { current: TrangThaiLo | null };
+  onKhongNang: (studentId: number, cheDo?: 'giu' | 'xu-ly') => void; giuLai: { current: TrangThaiLo | null };
   classId: number; lop?: string | null; viec: ViecLo;
   /** Hạn sớm nhất của dòng việc (Công việc) — chip hạn ở đầu panel. */
   han?: string | null;
@@ -94,7 +95,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
   const [ngayTh, setNgayTh] = useState(cu?.ngayTh ?? homNay);
   const [nguoi, setNguoi] = useState<NguoiChon | null>(cu?.nguoi ?? { kieu: 'toi' });
   const [moTa, setMoTa] = useNhap('lo-mo-ta', '');
-  const khongNang = (sid: number) => { giuLai.current = { tick, rieng, moRieng, tepBo, tepRieng, ngayTh, nguoi }; onKhongNang(sid); };
+  const khongNang = (sid: number, cheDo?: 'giu' | 'xu-ly') => { giuLai.current = { tick, rieng, moRieng, tepBo, tepRieng, ngayTh, nguoi }; onKhongNang(sid, cheDo); };
   const dong = () => {
     for (const id of nhapDo.current.values()) void api.del(`/y-thuc/xu-ly/${id}`).catch(() => { /* nháp đã dùng hoặc đã xoá */ });
     onClose();
@@ -227,7 +228,8 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
             : <input type="checkbox" className="h-[18px] w-[18px] cursor-pointer max-sm:m-[13px]" checked={tick.has(e.studentId)}
                 onChange={() => doi(e.studentId)} aria-label={t('Chọn {ten}', { ten: e.ten })} />}
           <span className={`min-w-0 text-sm font-semibold ${xong ? 'text-slate-400' : 'text-slate-100'}`}>
-            {e.ten}
+            {viec === 'xu-ly' && !xong
+              ? <button type="button" className="appearance-none border-0 bg-transparent p-0 text-left font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid" onClick={() => khongNang(e.studentId, 'xu-ly')}>{e.ten}</button> : e.ten}
             {viec === 'xu-ly' && <span className="ml-1.5 font-bold text-[color:var(--accent)]">→ {bacNgan(dich(xong ? k!.nhan ?? '' : m.keTiep.nhan))}</span>}
           </span>
           {viec === 'xu-ly' && !xong && (

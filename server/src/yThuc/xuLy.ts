@@ -26,7 +26,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -305,7 +305,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
 
 export function khaiBac(p: Principal, studentId: number, v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }) {
   const hv = hocVien(studentId);
-  requireManageDiscipline(p, studentId, MANAGE_MESSAGE);
+  if (!canManageDiscipline(p, studentId) && vaiKhaiBacEm(p.userId, studentId) !== 'phu_trach') requireManageDiscipline(p, studentId, MANAGE_MESSAGE);   // Đợt 3 (N287 ③)
   /* N66 (chủ SP 24/11): khai được cả khi chuỗi đã có lần xử lý trên web — bậc khai là bậc đã tới (lần cũ giữ trong lịch sử). */
   return luuKhai(p, hv, studentId, kiemKhai(v), demoToday());
 }
@@ -336,7 +336,7 @@ export function luuKhai(p: Principal, hv: { student_code: string }, studentId: n
 export function suaKhaiBac(p: Principal, studentId: number, v: { bac?: unknown; thang?: unknown; ghiChu?: unknown; bacCu?: unknown }) {
   const hv = hocVien(studentId);
   const ql = duyetYThuc(p, { studentId });
-  if (!ql) requireManageDiscipline(p, studentId, MANAGE_MESSAGE);
+  if (!ql && !canManageDiscipline(p, studentId) && vaiKhaiBacEm(p.userId, studentId) !== 'phu_trach') requireManageDiscipline(p, studentId, MANAGE_MESSAGE);   // Đợt 3 (N287 ③)
   const bacCu = v.bacCu === undefined || v.bacCu === null ? undefined : Number(v.bacCu);
   /* N70 (chủ SP 24/11): người duyệt Ý thức (Head / Quản trị) sửa áp ngay; GVCN sửa bậc ĐÃ KHAI → yêu cầu chờ Head, bậc cũ giữ. */
   if (!ql) return guiSuaKhai(p, hv, studentId, kiemKhai(v), demoToday(), { bacCu });
@@ -871,7 +871,10 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
   const quyenGoc = canManageDiscipline(p, studentId);
   const xemHv = xemYThucHv(p, studentId);
-  if (!xemHv && !quyenGoc && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
+  /* Đợt 3 (N287 ③): người của việc Xác nhận cấp bậc lớp em đọc được panel; người phụ trách khai / sửa khai được (như quyền gốc), người theo dõi chỉ xem. */
+  const vaiKhai = quyenGoc ? null : vaiKhaiBacEm(p.userId, studentId);
+  const khaiGoc = quyenGoc || vaiKhai === 'phu_trach';
+  if (!xemHv && !quyenGoc && !vaiKhai && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
   const homNay = demoToday();
   const trang = trangThaiYThuc([studentId], homNay);
   if (o.loTrinh != null && !trang.get(studentId)!.chuoi.includes(o.loTrinh)) {
@@ -906,10 +909,10 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   return {
     studentId, ten: hv.full_name, maHv: hv.student_code, homNay,
     canManage, canRecord: can(p, PERMISSIONS.VIOLATION_RECORD, { studentId, classId: em.lopId }),
-    canSuaKhai: !!em.khai && (duyetYThuc(p, { studentId }) || (quyenGoc && em.khai.coTheSua)),
-    coTheKhai: quyenGoc && khaiMoDuoc(em),   // N66: cả khi chuỗi đã có lần xử lý trên web
+    canSuaKhai: !!em.khai && (duyetYThuc(p, { studentId }) || (khaiGoc && em.khai.coTheSua)),
+    coTheKhai: khaiGoc && khaiMoDuoc(em),   // N66: cả khi chuỗi đã có lần xử lý trên web
     qlApThang: quyenGoc && duyetYThuc(p, { studentId }),
-    suaKhaiCanDuyet: !!em.khai && quyenGoc && !duyetYThuc(p, { studentId }),
+    suaKhaiCanDuyet: !!em.khai && khaiGoc && !duyetYThuc(p, { studentId }),
     moHopDuyet: can(p, PERMISSIONS.REQUEST_APPROVE, { studentId }),
     chuoi: { nhan: em.nhanChuoi, cycleIds: em.chuoi, soXuLy: em.xuLy.filter((m) => m.status === 'done' && m.cycleId != null && em.chuoi.includes(m.cycleId)).length },
     bac: em.bac, bacNhan: em.bac > 0 ? nhanLoaiXuLy(kindCuaBac(em.bac)) : null,

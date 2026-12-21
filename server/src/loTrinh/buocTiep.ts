@@ -49,6 +49,7 @@ import { gvcnCua } from '../fasttrack/skillSchedule.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { CO_KET_QUA_THI_SQL } from '../students/tamDung.ts';
 import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khungViec.ts';
+import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { docTaoViec } from '../worklist/tuyenLe.ts';
@@ -129,6 +130,8 @@ const dauKq = (c: any) => JSON.stringify([!!c.thi_that_khong_thi, c.thi_that_l ?
 
 export type TrangThaiBuocTiep = {
   chon: LuaChonSauThi | null; luc: string | null; boi: string | null; goiY: HuongSauThi | null; coTheChon: boolean; luuTru: boolean;
+  /** Đợt 3 (N295 ⑮): người xem không chọn được → tên người sẽ chọn (TVV của HV; không TVV → Head chi nhánh HV, N6). null khi chọn được / không ai. */
+  nguoiChon: string | null;
   /** OV-13m: "Đã xong · OVR 6.5 · Đạt Target" · hạn chọn (ngày có kết quả + 7) · Thứ Hai hẹn bắt đầu + lớp hẹn · lớp đang giữ ("Lớp này") · Target giữ. */
   daXong: string; han: string; hen: string | null; henLop: string | null; lopNay: { id: number; code: string } | null; target: string; ngayThi: string | null;
   studentId: number; cycleId: number;
@@ -208,7 +211,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
   return {
     chon, luc: c.buoc_tiep_luc ?? (ketThucSan ? c.em_finished ?? null : null), boi: c.boi_ten ?? null,
     goiY: goiYSauThi({ khongThi: !!c.thi_that_khong_thi, ketLuan: ketLuanCua(c) }),
-    coTheChon, luuTru: !!c.em_archived, daGiaHan: sauThiHieuLuc({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
+    coTheChon, nguoiChon: coTheChon ? null : nguoiChonBuocTiep(c.student_id), luuTru: !!c.em_archived, daGiaHan: sauThiHieuLuc({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
     coTheGiaHan: !chon && coTheChon,   // rà #436: giai đoạn chờ bước tiếp — chỉ người chọn được (`coTheGiaHanSauThi`)
     daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
@@ -223,6 +226,14 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
     chiTiet: chiTietDaChon(c, g, chon, coTheChon, hoanTacDuoc),
   };
+}
+/** Đợt 3 (N295 ⑮): ai sẽ chọn Bước tiếp — TVV còn làm việc của HV, không có thì Head chi nhánh HV (N6). Một câu (+ một câu tên Head khi không TVV). */
+function nguoiChonBuocTiep(studentId: number): string | null {
+  const r = db().prepare(`SELECT s.branch_id AS cn, u.full_name AS tvv FROM students s
+      LEFT JOIN users u ON u.id = s.consultant_user_id AND u.status = 'active' AND u.deleted_at IS NULL WHERE s.id = ?`).get(studentId) as { cn: number | null; tvv: string | null } | undefined;
+  if (r?.tvv) return r.tvv;
+  const h = headCua(r?.cn ?? null);
+  return h ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(h) as { full_name: string } | undefined)?.full_name ?? null : null;
 }
 /** HOTFIX-MO-KHOA: Hoàn tác không trả đúng như trước được (em đã đổi sau đó, lộ trình mới đã có điểm, lệnh chuyển lớp đã chạy) — một câu ngắn, đường làm thay là "Đổi". */
 /* N224 ②: em ở Lưu trữ vẫn có "Đổi" — câu chỉ một đường. */

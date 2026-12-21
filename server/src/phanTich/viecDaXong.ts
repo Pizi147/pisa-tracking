@@ -276,7 +276,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     const x = r.l === 'tl' ? { key: `yt_tra_lai:${r.id}`, group: 'yt_tra_lai', nguoiBam: r.phan ?? null /* TVV báo PH / máy khép yêu cầu thay GV: "Hoàn thành · người làm" */, tieuDe: 'Vi phạm bị trả lại', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'th' ? { key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc' }) }
       : r.l === 'mp' ? { key: `${r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua'}:${r.id}`, group: r.phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua',
-          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'GĐCN/CX ghi kết quả họp', ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
+          tieuDe: r.phan === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp', ...(r.ph < 0 ? { xuLyId: -r.ph } : { phoiHopId: r.ph }) /* panel Meeting tại chỗ (lamTaiCho) */, href: duongHoSoHocVien(r.hv, r.ph < 0 ? { tab: 'y-thuc' } : { tab: 'y-thuc', sub: 'phoi-hop' }) }
       : { key: `nhan_tin:${r.id}`, group: 'nhan_tin', tieuDe: 'Nhận thông tin', href: `/cong-viec?viec=nhan_tin:${r.id}` };
     them({ ...lopCua(r), hv: r.hv ?? null, ten: r.ten ?? null, owner, han, xong: ngay(r.xong) }, x);
   }

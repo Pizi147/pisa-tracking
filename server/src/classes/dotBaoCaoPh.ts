@@ -20,8 +20,9 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { viecBaoCaoPhGv, type ViecBcGv } from './xuatBaoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import { docLop, docTuyChinhDot, dotCuaLop, lopFt, quyenBc, type LopBc } from './baoCaoPh.ts';
-import { dongTheoDoiBcPh, panelCuaLop } from './theoDoiBcPh.ts';
+import { dongTheoDoiBcPh, panelCuaLop, type DongBcPh } from './theoDoiBcPh.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coGanKhoa, doiKhoa } from '../worklist/viecKhoa.ts';
 import { boPhanBc, ngay, nhanDotBc, type DotBc } from '../../../shared/domain/index.ts';
 
 const TOI_DA_LOP = 50;
@@ -191,13 +192,15 @@ function suaHanDong(p: Principal, body: any) {
   const hoanTac = body?.hoanTac === true, han = body?.han, homNay = demoToday();
   const gui = [...new Map((Array.isArray(body?.lop) ? body.lop as any[] : []).map((x) => ({ classId: toInt(x?.classId) ?? 0, ma: String(x?.ma ?? ''), han: x?.han })).map((x) => [`${x.classId}|${x.ma}`, x])).values()];
   /* Request ghi không nhớ câu đọc → đọc / kiểm trong một bộ nhớ tạm (mọi câu ghi nằm sau), dựng panel trong bộ nhớ tạm khác: số câu không theo số lớp. */
-  const { cn, boQua, doi } = trongBoNho(() => {
+  const { cn, boQua, doi, cu } = trongBoNho(() => {
     const lop = new Map(lopQuyen(p, dsSo(gui.map((x) => x.classId), TOI_DA_LOP)).map((c) => [c.id, c]));
     if (!gui.every((x) => lop.has(x.classId) && lopFt(lop.get(x.classId)!) && /^(thang:\d{4}-\d{2}|them:\d+)$/.test(x.ma))) throw badRequest('Đợt này sửa hạn ở tab Báo cáo của lớp');
     if (!isIsoDate(han) || (hoanTac && !gui.every((x) => isIsoDate(x.han)))) throw badRequest('Chọn ngày hạn');
     const ids = [...lop.keys()], cn = lop.get(ids[0])!.branch_id;
+    let dongNay: DongBcPh | undefined;
     if (!hoanTac) {
       const ds = dongTheoDoiBcPh([cn], homNay), dong = ds.find((d) => d.key === body?.key);
+      dongNay = dong;
       const nay = new Map((dong?.lop ?? []).map((l) => [`${l.id}|${l.dot?.ma}`, l.ma])), thay = new Map(gui.map((x) => [`${x.classId}|${x.ma}`, lop.get(x.classId)!.code]));
       const lech = [...new Set([...[...thay].filter(([k]) => !nay.has(k)), ...[...nay].filter(([k]) => !thay.has(k))].map(([, ma]) => ma))];
       if (lech.length) {
@@ -217,7 +220,10 @@ function suaHanDong(p: Principal, body: any) {
     }
     const mo = doi.reduce((a, x) => (x.han < x.d.mo && x.d.mo > a ? x.d.mo : a), '');
     if (mo) throw loi(400, 'Hạn phải từ {ngay} (ngày đợt mở)', { ngay: ngay(mo, homNay) });
-    return { cn, boQua, doi };
+    /* Đợt 3 · Việc 10: dòng chứa lớp đầu TRƯỚC khi đổi — Mô tả / theo dõi / việc con / Khẩn theo khoá mới. Hoàn tác: chỉ dựng danh sách khi khoá cũ có gắn gì (một câu). */
+    const cu = !doi.length ? undefined : dongNay
+      ?? (coGanKhoa('bc_ph_dot', `bc-dot:${cn}:${doi[0].d.han}:*`) ? dongTheoDoiBcPh([cn], homNay).find((d) => d.lop.some((l) => l.id === doi[0].c.id && l.dot?.ma === doi[0].d.ma)) : undefined);
+    return { cn, boQua, doi, cu };
   });
   if (doi.length) tx(() => {
     const laThem = (x: typeof doi[number]) => x.d.loai === 'them', goc = (x: typeof doi[number]) => x.d.hanGoc ?? x.d.han;
@@ -235,6 +241,9 @@ function suaHanDong(p: Principal, body: any) {
       return { actorUserId: p.userId, action: laThem(x) ? 'bao_cao_ph.dot_sua' : 'bao_cao_ph.dot_han', entityType: 'class', entityId: x.c.id, entityLabel: x.c.code, before: ghi(x.d.han), after: ghi(x.han) };
     }));
     tinHanSom(p, doi.map((x) => ({ c: x.c, ma: x.d.ma })), doi[0].d.han, doi[0].han, hoanTac, true);
+    /* Lớp FT: dòng riêng theo hạn → khoá mới = cùng tên, hạn mới (tên dòng không theo hạn sửa — `khoaTen` dùng hạn gốc). Dòng cũ còn lớp không đổi (Hoàn tác tách) → `cuCon`. */
+    if (cu) doiKhoa('bc_ph_dot', { khoa: cu.key, han: cu.han }, () => ({ khoa: `bc-dot:${cn}:${doi[0].han}:${cu.key.split(':').slice(3).join(':')}`, han: doi[0].han,
+      cuCon: cu.lop.some((l) => !doi.some((x) => x.c.id === l.id && x.d.ma === l.dot?.ma)) }));
   });
   const dau = doi[0] ? { id: doi[0].c.id, ma: doi[0].d.ma } : { id: gui[0].classId, ma: gui[0].ma };
   return { lopDoi: [...new Set(doi.map((x) => x.c.id))], boQua, han: han as string, truoc: doi.map((x) => ({ classId: x.c.id, ma: x.d.ma, han: x.d.han })), panel: trongBoNho(() => panelCuaLop(p, cn, dau.id, dau.ma)) };

@@ -1,4 +1,5 @@
 import { capNhatConOCho } from './conOCho.ts';
+import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemSoMtMoi, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
@@ -987,7 +988,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         caseId: c?.id ?? null,
         caseLevel: c?.sos_level ?? null,
         caseFollowUp: c?.followUp ?? null,
-        canPlanWeek: choSuaLichTest(p, { classId: a.class_id }),
+        canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
         activeSkillCount: regularSkills.length,
       };
     }
@@ -1076,7 +1077,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
       caseId: bundle.cases.get(a.id)?.id ?? null,
       caseLevel: bundle.cases.get(a.id)?.sos_level ?? null,
       caseFollowUp: bundle.cases.get(a.id)?.followUp ?? null,
-      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }),
+      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
       activeSkillCount: active.length,
     };
   });
@@ -1216,7 +1217,8 @@ export function attemptDetail(p: Principal, attemptId: number) {
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
   const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
-  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id)) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
+  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — mở lượt trong panel Lịch MT của việc (ô điểm vẫn theo quyền của họ). */
+  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
 
   const scores = scoresOf(attemptId);
   /*
@@ -1360,7 +1362,7 @@ function viewerChiXem<T extends Record<string, unknown>>(v: T): T {
 
 function viewerLuot(p: Principal, a: any, skillRows: SkillRow[]) {
   return {
-      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }),
+      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
       /** PR-XLMT (T38): GVCN của lớp — Báo vắng / Xếp lại bài vắng theo bảng thao tác `thaoTacKyNang`. */
       laGvcn: !!a.class_id && isCoreTeacherOf(p, a.class_id),
       canCancel: choHuyKhoiPhucLichTest(p, { classId: a.class_id }),
@@ -2846,6 +2848,8 @@ export type ChonLuotFT = { theo: 'tuan'; periodId: number | null } | { theo: 'lu
 /** Bảng nhập điểm theo lớp × tuần kế hoạch, hoặc lớp × số lượt MT (`ChonLuotFT`). */
 export function classScoreSheet(
   p: Principal, classId: number, chonVao: number | null | ChonLuotFT, today: string = demoToday(),
+  /** Đợt 3 (N287 ③): `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi — bỏ kiểm xem lớp; ô sửa vẫn theo quyền người xem. */
+  quaViec = false,
 ) {
   const chon: ChonLuotFT = chonVao !== null && typeof chonVao === 'object' ? chonVao : { theo: 'tuan', periodId: chonVao };
   if (chon.theo === 'luot' && !(Number.isInteger(chon.attemptNo) && chon.attemptNo > 0)) {
@@ -2858,7 +2862,7 @@ export function classScoreSheet(
   if (!cls) throw notFound('Không tìm thấy lớp');
   /* Kiểm quyền TRƯỚC mọi truy vấn dữ liệu HV (PR-DL). */
   /* LOP-THUONG-QUYEN: lưới MT0 — GV Speaking chấm S chéo mở được ở lớp thường cùng chi nhánh (`kind`). */
-  requireXemLuotCham(p, { classId, kind: chon.theo === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (!quaViec) requireXemLuotCham(p, { classId, kind: chon.theo === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   /*
    * BẢNG NÀY LÀ BẢNG MOCK TEST. Lớp thường có bảng riêng (`regularSheet`): chấm theo số câu đúng/tổng số câu, bài tên
    * "Giữa khoá"/"Cuối khoá". Mở nhầm bảng là đọc sai cả kết quả — bảng này gọi mọi lượt là "MT{n}" và chấm theo band.

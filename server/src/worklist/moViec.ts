@@ -5,7 +5,7 @@
  * Thứ tự: (1) việc đã xong của tôi (`daXongCua`, khoá đúng) → (2) việc giao / khung theo khoá, cổng `requireDoc` → (3) 403 thì qua tuyến (N152, chỉ đọc).
  */
 import { db } from '../db.ts';
-import type { Principal } from '../permissions.ts';
+import { bangLop, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { quyenBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
@@ -19,6 +19,9 @@ import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
+import { laNguoiCuaKhoa } from './viecKhoa.ts';
+import { nguoiXemGoc } from './ghiDe.ts';
+import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
 const NHOM: Partial<Record<LoaiGiao, string>> = {
@@ -47,7 +50,14 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
     classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
 };
 
+/** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
+  const d = moViecGoc(p, khoa);
+  ganKhanDuoc(p, [d as unknown as WorkItem]);
+  return d;
+}
+
+function moViecGoc(p: Principal, khoa: string): Dong {
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
   if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;
@@ -113,7 +123,13 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?`).get(id) as { sid: number | null } | undefined)?.sid ?? null, null)?.id;
     const nhom = cx[1] === 'kyvong' ? 'ky_vong_dau_ra' : cx[1] === 'khai_bac' ? 'khai_bac' : 'missing_data';
     const r = myWork(p, { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, ...(lop ? { chiLop: lop } : {}) }) as { items?: WorkItem[] };
-    const d = (r.items ?? []).find((it) => it.key === khoa);
+    let d = (r.items ?? []).find((it) => it.key === khoa);
+    /* Đợt 3 (N287 ③, bấm thử): người phụ trách / theo dõi ngoài phạm vi lớp (cổng trên đã cho qua) — dòng dựng từ lượt của Head chi nhánh (`trangThaiNhac`), không thao tác Head. */
+    if (!d && cx[1] !== 'moc' && lop && laNguoiCuaKhoa(p.userId, cx[1] === 'kyvong' ? 'ky_vong' : 'khai_bac', khoa)) {
+      const head = nguoiXemGoc(bangLop().get(lop)?.branchId ?? null);
+      const g = head ? (myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, chiLop: lop }) as { items?: WorkItem[] }).items?.find((it) => it.key === khoa) : undefined;
+      if (g) d = { ...g, mine: false, doiNguoi: undefined } as WorkItem;
+    }
     if (!d) throw notFound('Không tìm thấy việc.');
     return d as unknown as Dong;
   }

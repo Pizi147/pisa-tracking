@@ -125,6 +125,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
   /** Đường có tham số nhưng không có "đối tượng ngoài phạm vi" để thử — lý do ngay đây. */
   const MIEN: { re: RegExp; lyDo: string }[] = [
     { re: /^\/theo-doi-viec\/:loai/, lyDo: ':loai là loại việc, :userId — danh sách theo dõi của CHÍNH người gọi, không đọc đối tượng của người khác' },
+    { re: /^\/giao-viec-khoa\/:loai/, lyDo: 'Đợt 3 · Việc 8: :loai là loại dòng nhắc, :userId — người trong danh sách theo dõi; đối tượng nằm ở ?khoa= — theoDoiViec.viecNhac + kiemXem theo khoá (prDot3 Dot3-8 người ngoài 403)' },
     { re: /^\/ghi-de\/:loai$/, lyDo: ':loai là loại ghi đè; đối tượng nằm ở ?khoa= / thân — dịch vụ ghiDe kiểm quyền theo khoá (prGhiDe)' },
     { re: /^\/metrics\/:id$/, lyDo: ':id là tên chỉ số (không phải đối tượng); phạm vi theo ?branchId= — prRa17PhanTich kiểm khung + phạm vi' },
     { re: /^\/admin\/cau-hinh/, lyDo: ':loai là tên cấu hình toàn hệ thống — cổng quyền Quản trị, không có đối tượng chi nhánh' },

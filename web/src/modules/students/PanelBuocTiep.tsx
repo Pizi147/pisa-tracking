@@ -20,6 +20,8 @@ import { HanBam } from '../../ui/HanBam.tsx';
 /** `GET /cycles/:id/buoc-tiep` (máy chủ `trangThaiBuocTiep`). */
 export type TrangThaiBuocTiep = {
   chon: LuaChonSauThi | null; luc: string | null; boi: string | null; coTheChon: boolean;
+  /** N295 ⑮ (Đợt 3): không chọn được → người sẽ chọn (TVV của HV, không TVV → Head). */
+  nguoiChon?: string | null;
   /** Em đang ở Lưu trữ (N224: chọn / đổi như em đang học — `coTheChon` đã tính). */
   luuTru?: boolean;
   /** P7: gợi ý hướng (Đạt Target → Tạm dừng / Kết thúc học; chưa đạt / Không thi → Lộ trình mới). */

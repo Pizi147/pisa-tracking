@@ -7,6 +7,7 @@ import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, duyetYThuc, laTvvCuaEm, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { CN_EM, CON_LAM, HOAT_DONG_O, conHieuLuc, conLam } from '../worklist/hieuLuc.ts';
+import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 
 /**
  * QUYỀN CỦA MODULE Ý THỨC — MỘT nơi (thiet-ke/Y_THUC_VI_PHAM_VA_BIEN_PHAP.md mục 6).
@@ -89,6 +90,18 @@ export const DUOC_GIAO_VP_SQL = `(EXISTS (SELECT 1 FROM viec_xu_ly x WHERE x.id 
 /** N287: đang được giao việc Vi phạm của em ở đợt này (mở, hoặc vừa xong để xem lại / Hoàn tác) — mở được đúng việc đó dù không xem được HV. */
 export const duocGiaoViPham = (p: Principal, studentId: number): boolean =>
   !!(db().prepare(`SELECT ${DUOC_GIAO_VP_SQL} AS co`).get(studentId, p.userId, p.userId) as { co: number }).co;
+
+/**
+ * Đợt 3 (N287 ③): vai của `uid` ở việc Xác nhận cấp bậc (khoá `khai_bac:{lớp}`) của lớp HV đang học — người phụ trách khai được, người theo dõi chỉ đọc panel
+ * Ý thức của HV đó. Một câu khoá + (chỉ khi có khoá) một câu ghi danh.
+ */
+export function vaiKhaiBacEm(uid: number, studentId: number): VaiCuaViec | null {
+  const vai = new Map(khoaCuaNguoi(uid, ['khai_bac'], 'khai_bac:*').map((k) => [Number(k.khoa.slice('khai_bac:'.length)), k.vai]));
+  if (!vai.size) return null;
+  const r = db().prepare(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active' AND class_id IN (SELECT value FROM json_each(?)) LIMIT 1`)
+    .get(studentId, JSON.stringify([...vai.keys()])) as { c: number } | undefined;
+  return r ? vai.get(r.c)! : null;
+}
 
 export function requireRecordViolation(p: Principal, studentId: number) {
   require_(p, PERMISSIONS.VIOLATION_RECORD, { classId: lopGanNhat(studentId), studentId },   // RKC-3b: GV lớp ghi danh gần nhất của em Tạm dừng / đã học xong

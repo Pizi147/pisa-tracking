@@ -1275,7 +1275,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
   attemptNo?: number,
   /** HSL-MAY-CHU: chỉ MỘT lượt (`regularAttemptDetail`) — kể cả lượt đã huỷ, em đã rời lớp / ở Lưu trữ. */
   chiLuot?: number,
-  /** LOP-CU: `regularAttemptDetail` đã cho xem qua lớp em đang học (`xemLuotQuaLopDangHoc`) — bỏ kiểm xem lớp; ô sửa vẫn theo lớp. */
+  /** LOP-CU: `regularAttemptDetail` đã cho xem qua lớp em đang học (`xemLuotQuaLopDangHoc`) — bỏ kiểm xem lớp; ô sửa vẫn theo lớp.
+   *  Đợt 3 (N287 ③): cả bảng — `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi. */
   xemQuaEm = false) {
   const conn = db();
   const cls = conn
@@ -1283,7 +1284,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
     .get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
   /* N71 · Q2: GV cũ còn bài thi chưa chấm ở lớp (`giuOCu`) mở được bảng để nhập. */
-  if (!(xemQuaEm && chiLuot) && !giuOCu(p, classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được cấp quyền.');
+  if (!xemQuaEm && !giuOCu(p, classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được cấp quyền.');
 
   const progLop = programmeOfClass(classId);
   if (!progLop || progLop.scoringMode !== 'ratio') {

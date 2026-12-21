@@ -279,12 +279,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(tt().trang_thai === 'mo' && tt().xong_luc == null && lan().join() === 'tu_xong,tu_mo_lai' && coDong(), `Hoàn tác Kết quả → Xếp lịch về như trước: ${JSON.stringify(tt())} ${lan()}`);
     /* Người làm đã Hoàn thành Xếp lịch (có ngày giờ) → Hoàn tác Kết quả không đụng. */
     gv.xongPhanMeeting(ql, xep.id, { ngayGio: `${TODAY} 15:00` });
-    gv.xongPhanMeeting(cx, kq.id, {});
+    gv.xongPhanMeeting(cx, kq.id, { ketQua: 'Gia đình đồng ý' });
     gv.moLaiPhanMeeting(cx, kq.id);
     assert(tt().trang_thai === 'xong' && tt().xong_boi === ql.userId && tt().ngay_gio === `${TODAY} 15:00`, `Xếp lịch người làm giữ: ${JSON.stringify(tt())}`);
     /* Mở lại Meeting (Đưa lại → xác nhận lại) mà Kết quả vẫn xong → Xếp lịch tự xong. */
     gv.moLaiPhanMeeting(ql, xep.id);
-    gv.xongPhanMeeting(cx, kq.id, {});
+    gv.xongPhanMeeting(cx, kq.id, { ketQua: 'Gia đình đồng ý' });
     assert(await ma(() => gv.moLaiPhanMeeting(ql, xep.id)) === 409 && tt().trang_thai === 'xong', 'C-9: Kết quả đã xong → mở lại Xếp lịch 409, Xếp lịch giữ xong (không hiện lại việc / quá hạn)');
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'mo', xong_boi = NULL, xong_luc = NULL WHERE id = ?").run(xep.id);   // dựng 'chưa xong' để thử nhánh bỏ Meeting
     /* N91: Đưa lại không đóng phần — Bỏ việc Meeting đóng; Khôi phục → phần mở lại, Kết quả vẫn xong → Xếp lịch tự xong. */
@@ -959,7 +959,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     /* DB trước GV-1: cắt ba dòng cột giao việc + khối bảng GV-1 khỏi chữ schema.sql. */
     /* VAI-0: bỏ viec_bao_ph.nguoi_luat + chỉ mục (themCotPrVaiMoi thêm lại bên dưới) — bộ cắt cũ khớp dòng `tra_lai_id` cuối bảng. */
     const cat = catBaoPh0(catLpb0(catLpb1(SCHEMA)).replace(/\n {2}nguoi_luat INTEGER REFERENCES users\(id\) {3}-- VAI-0 \(N76b\)[^\n]*/, '').replace(/CREATE INDEX IF NOT EXISTS idx_viec_bao_ph_luat[^\n]*\n/, ''))   // BAOPH-0: bước sau GV-1 — cắt trước, chạy lại themCotPrBaoPh0 trước khi so
-      /* N154 PR2: bỏ cột người được giao của viec_khoa (migrate/prGhiDe.ts) — không thuộc phép kiểm này. */
+      /* Đợt 3 · Việc 7 (migrate/prDot3ViecKhoa.ts), rồi N154 PR2 (migrate/prGhiDe.ts): bỏ cột tên / lớp / HV + người được giao của viec_khoa — không thuộc phép kiểm này. */
+      .replace(/,\n {2}-- Đợt 3 · Việc 7[^\n]*\n {2}nhan TEXT[^\n]*\n\)/, '\n)')
       .replace(/,\n {2}-- N154 PR2[^\n]*\n {2}phu_trach_id[^\n]*\n {2}giao_boi[^\n]*\n\)/, '\n)').replace(/CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt[^\n]*\n/, '')
       /* TUYEN-0 (sau TL-1): bỏ khối bảng bỏ theo dõi tuyến + chỉ mục người làm bước. */
       .replace(/-- TUYEN-0 \(N72 ①\)[\s\S]*?idx_tra_lai_xong_boi[^\n]*\n/, '')

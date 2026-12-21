@@ -33,7 +33,9 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
 /** PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (máy chủ `nhomTheoDoiViec`, câu riêng). */
-type LoaiTd = LoaiGiao | 'tra_lai' | 'van_hanh' | 'tuyen' | 'cham' | 'bc_ph' | 'case';
+type LoaiTd = LoaiGiao | 'tra_lai' | 'van_hanh' | 'tuyen' | 'cham' | 'bc_ph' | 'case' | 'khai_bac' | 'ky_vong' | 'bc_ph_dot';
+/** Đợt 3 · Việc 8: dòng nhắc theo dõi được → nhóm Công việc của panel. */
+const NHOM_NHAC: Partial<Record<LoaiTd, string>> = { khai_bac: 'khai_bac', ky_vong: 'ky_vong_dau_ra', bc_ph_dot: 'bc_ph_dot' };
 /** TUYEN-3 (N72 ①, mockup v27 T8): dòng MỘT TUYẾN (máy chủ `theoDoiTuyen`) — `loai` tuyến · `khoa`; `viec` = việc N58 gom vào dòng này. */
 type DongTuyen = { loai: 'vi_pham' | 'phoi_hop' | 'tinh_hinh' | 'cap_bac' | 'chuyen_lop' | 'doi_gv'; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null;
   classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[]; toiGiao?: true };
@@ -274,6 +276,13 @@ function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   if (d.loai === 'bc_ph' && d.khoa) {
     const [, nguoi, lop] = d.khoa.split(':');
     const it = { key: d.khoa, group: 'bao_cao_ph', classId: Number(lop), classCode: d.classCode, ownerId: Number(nguoi), mine: false, tieuDe: d.tieuDe, studentId: null, studentName: null } as unknown as WorkItem;
+    return <PanelViec key={khoaTd(d)} it={it} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
+  }
+  /* Đợt 3 · Việc 8: dòng nhắc (Khai bậc · Kỳ vọng · Theo dõi BC đợt) — panel của chính việc như ở danh sách (khuôn theo khoá); lớp lấy từ khoá. */
+  if (NHOM_NHAC[d.loai] && d.khoa) {
+    const lop = /^(?:khai_bac|kyvong):(\d+)$/.exec(d.khoa)?.[1];
+    const it = { key: d.khoa, group: NHOM_NHAC[d.loai], classId: lop ? Number(lop) : null, classCode: d.classCode, tieuDe: d.tieuDe, owner: d.phuTrach, ownerId: null, mine: false,
+      due: d.han, studentId: null, studentName: null } as unknown as WorkItem;
     return <PanelViec key={khoaTd(d)} it={it} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   }
   if (d.loai === 'case') {

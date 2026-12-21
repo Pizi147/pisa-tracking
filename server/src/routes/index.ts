@@ -67,6 +67,7 @@ import * as cycleSvc from '../fasttrack/cycles.ts';
 import * as thiThatSvc from '../loTrinh/thiThat.ts';
 import * as buocTiepSvc from '../loTrinh/buocTiep.ts';
 import * as khungSvc from '../worklist/khungViec.ts';
+import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
@@ -598,7 +599,6 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     /* N287: chi nhánh chỉ để xếp thứ tự. Việc nháp chưa có chi nhánh: theo `cungVoi` (Phụ trách đã chọn, cùng hàm `cnChung` của đường tạo việc), không thì người giao. */
     chiNhanh: qInt(req, 'chiNhanh') ?? (nhom === 'giao_viec' ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) ?? mgmtSvc.cnChung(principalOf(req).userId, null) : null),
     moiVai: nhom === 'giao_viec',   // N287: ô giao việc — mọi tài khoản còn làm việc
-    gan: qStr(req, 'gan') === '1',
     /* PR-47 (b): id người trong tuyến (≤ 50 số nguyên dương) — chỉ đổi THỨ TỰ trong tập người đã được phép thấy, không mở rộng tập. */
     uuTien: (qStr(req, 'uuTien') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50),
   });
@@ -2387,7 +2387,9 @@ api.post('/students/:id/cycles', requireAuth, wrap((req) => {
 /** Một lộ trình, để panel Kế hoạch học nạp đúng giá trị đang có. */
 /** N287: xem một lộ trình — xem được HV, hoặc đang được giao Thi thật / Bước tiếp của đúng lộ trình này (đã ghi được từ LPB-1). */
 const xemLoTrinh = (p: Principal, c: { id: number; student_id: number }): boolean => can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })
-  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id);
+  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id)
+  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — panel Lịch MT / Chốt ngày thi của việc (không mở hồ sơ HV). */
+  || vaiViecMtEm(p.userId, c.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) !== null;
 api.get('/cycles/:id', requireAuth, wrap((req) => {
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
@@ -2682,7 +2684,7 @@ api.get('/cycles/:id/suggested-mocks', requireAuth, wrap((req) => {
   /* PR-Dọn (quét #10): chỉ người xem được em của lộ trình. */
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  if (!xemLoTrinh(principalOf(req), c)) require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   /* PR-LM: lịch đề xuất ghép lượt thật (trạng thái, tuần từng kỹ năng, kỳ vọng) — panel Lộ trình xếp / dời / huỷ lịch / nhập điểm tại chỗ. */
   const bang = keHoachSvc.lichMtLoTrinh(c.id);
   const ctx = { classId: bang.classId, studentId: c.student_id };
@@ -3158,6 +3160,20 @@ api.post('/theo-doi-viec/:loai', requireAuth, wrap((req) => {
 api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
+}));
+/* Đợt 3 · Việc 8 (N294 ③): khuôn dòng nhắc theo khoá (Khai bậc · Kỳ vọng · Theo dõi BC đợt · Chưa có người) — Theo dõi · Mô tả · Nhật ký. GET không ghi. */
+api.get('/giao-viec-khoa/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docKhoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), { tt: req.query.tt === '1' })));
+api.post('/giao-viec-khoa/:loai/theo-doi', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.themTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.delete('/giao-viec-khoa/:loai/theo-doi/:userId', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.boTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
+}));
+api.put('/giao-viec-khoa/:loai/mo-ta', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.suaMoTaKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* N273 c19: Head đổi người phụ trách việc chính (null = theo luật) · Hoàn tác lần đổi gần nhất. */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach', requireAuth, wrap((req) => {
@@ -3993,7 +4009,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     watcherUserId: b.watcherUserId ? Number(b.watcherUserId) : null,
     due: b.due ?? null, note: b.note ?? null,
     parentTaskId: b.parentTaskId ? Number(b.parentTaskId) : null,
-    chaLoai: b.chaLoai, chaId: b.chaId,   // BAOPH-0 (4.6): việc con của việc Ý thức / Phối hợp / Trao đổi với PH
+    chaLoai: b.chaLoai, chaId: b.chaId, chaKhoa: b.chaKhoa,   // BAOPH-0 (4.6): việc con của việc Ý thức / Phối hợp / Trao đổi với PH · Đợt 3 Việc 9: dòng nhắc { loai, khoa }
     caseIds: Array.isArray(b.caseIds) ? b.caseIds.map(Number) : [],
     unitReportId: b.unitReportId ? Number(b.unitReportId) : null,
     idempotencyKey: b.idempotencyKey,   // PR-GVa: chuẩn hoá ở `chuanKhoaGui` (chuỗi lạ → không khoá)

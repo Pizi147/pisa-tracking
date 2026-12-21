@@ -6,6 +6,7 @@ import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { ngayGioHop } from '@shared/domain/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { BaoDoiViec, duongGiaoViec, lamMoiGiaoViec, type KhoiGv } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
@@ -35,7 +36,10 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   const m = g?.meeting ?? null;
   /* N287: mở từ chuông / link — dòng không mang HV, lớp → lấy từ tuyến của lượt (cùng request). */
   const em = data?.tuyen?.em;
+  /* Đợt 3 · e (PTA 22/12): đầu panel Kết quả họp ghi giờ họp (phần Xếp lịch). */
+  const gio = g?.meeting?.phan === 'ket_qua' && g.meeting.gioHop ? t('Họp {gio}', { gio: ngayGioHop(g.meeting.gioHop) }) : null;
   const dau = dauTuViec(it.studentName || !em ? it : { ...it, studentId: em.id, studentName: em.ten, classCode: it.classCode ?? em.lop ?? null }, chipNguon(g));
+  if (gio) dau.dong2.push(gio);
   if (g) dau.han = null;   // hạn ở khối đầu, không lặp trên dòng HV
   /* BPXL: máy chủ không trả `viecChinh` (không đọc chữ GVCN, N293) — nút ‹ về việc chính lấy theo tuyến. */
   const cha = g && !g.viecChinh ? data?.tuyen?.cha ?? null : null;

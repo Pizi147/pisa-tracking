@@ -90,6 +90,7 @@ export type WorkItem = {
   choGvSua?: boolean;
   /** GV-2 (N58): việc người khác giao cho tôi — tên người giao (thẻ "{tên} giao"). */
   giaoBoi?: string | null;
+  ngoaiHv?: true;
   /** N287: việc chính SOS giao cho tôi. */
   giaoToi?: true;
   /** N154 PR2: người xem (Head / GĐCN / QT) đổi được người phụ trách việc tính lúc đọc — cột Phụ trách bấm được (`OPtGhiDe`). */

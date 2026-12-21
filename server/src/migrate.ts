@@ -115,6 +115,7 @@ import { migratePrN91 } from './migrate/prN91.ts';
 import { migratePrN134 } from './migrate/prN134.ts';
 import { migratePrDauVao } from './migrate/prDauVao.ts';
 import { migratePrGhiDe } from './migrate/prGhiDe.ts';
+import { migratePrDot3ViecKhoa } from './migrate/prDot3ViecKhoa.ts';
 import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
 import { migratePrTuyenChinh } from './migrate/prTuyenChinh.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
@@ -715,6 +716,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDauVao(conn, applied));
   /* N154 PR2 (chủ SP 08/12): viec_khoa thêm người được giao — đổi người việc tính lúc đọc; chỉ thêm cột. */
   buoc(() => migratePrGhiDe(conn, applied));
+  /* Đợt 3 · Việc 7 (N294 ③): viec_khoa nhớ tên việc, lớp, HV lúc gắn — chỉ thêm cột. */
+  buoc(() => migratePrDot3ViecKhoa(conn, applied));
   /* XM-2 N142 (chủ SP 07/12): người phụ trách lúc xong của việc đã xong — chỉ tạo bảng. */
   buoc(() => migratePrNguoiXong(conn, applied));
   /* N158 (PTA chốt 09/12): violations.khoi_phuc_luc — Khôi phục vi phạm từ Lịch sử; chỉ thêm cột (sau rut_luc như schema.sql). */

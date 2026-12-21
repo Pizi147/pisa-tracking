@@ -14,6 +14,4 @@ export const EN_N197 = {
   'Danh sách người được nhắc không hợp lệ.': 'Invalid mention list.',
   'Người này không được nhắc trong bình luận này.': 'This person was not mentioned in this comment.',
   '{ten} không còn tài khoản đang hoạt động — bỏ nhắc người này rồi gửi lại.': '{ten} no longer has an active account — remove the mention and send again.',
-  '{ten} chưa xem được Case này — chỉ nhắc được người đã xem được việc.': '{ten} cannot view this Case yet — you can only mention people who can view it.',
-  '{ten} chưa xem được việc SOS này — chỉ nhắc được người đã xem được việc.': '{ten} cannot view this SOS task yet — you can only mention people who can view it.',
 } satisfies Record<string, Dich>;
