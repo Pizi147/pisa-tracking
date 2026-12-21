@@ -471,8 +471,7 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
 const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
-  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id),
-    /** Đợt 6 (N317 ②): dòng điểm (nhận xét GV) cho Mô tả Trao đổi với PH — cùng lô. */ diem: bundle.scores.get(id) ?? [] }]));
+  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id) }]));
 });
 /** Kỹ năng bắt buộc dưới kỳ vọng của lượt, thấp trước: tên · mã · band · thiếu — "Máy báo SOS" (`diemSosLuot`) và Mô tả Trao đổi với PH (Đợt 6) CÙNG số. */
 const thieuLuot = (a: any, r: AttemptResult) => r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
@@ -667,7 +666,7 @@ export function dongBoViecTvv(id: number, truoc: string | null): void {
 }
 
 /** Dựng các "lượt" (một lượt = một SOS Event) từ một tập việc phối hợp đã lọc quyền. */
-function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>): CoordinationTurn[] {
+function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>, kqMock?: Map<number, { a: any; r: AttemptResult; diem: any[] }>): CoordinationTurn[] {
   if (!rows.length) return [];
   const conn = db();
   const attachments = countAttachments('sos_coordination_action', rows.map((r) => r.id));
@@ -721,6 +720,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     if (laMock) {
       const res = resultOf(a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], bundle.skillRows.get(a.id) ?? []);
       sosLevel = res.sosLevel; the = theSosTuKetQua(a, { ft: res }, bundle.skillRows.get(a.id));
+      kqMock?.set(attemptId, { a, r: res, diem: bundle.scores.get(a.id) ?? [] });   // Đợt 6: Mô tả Mock của `moTaBaoPhLo` dùng lại, 0 câu thêm
     } else {
       /* Lớp thường: KHÔNG có mức SOS — chữ kết quả qua `nhanKetQuaThuong`, đọc từ điểm đã nạp (không SQL, không `resultOf` FT). */
       const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(a.id), bundle.scores.get(a.id)), a.bo_mon), bundle.scores.get(a.id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(a.id));
@@ -1213,7 +1213,8 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
   if (!ids.length) return ra;
   const rows = db().prepare(`SELECT * FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(ids)])) as any[];
   const ct = new Map<number, ChiTietThuong>();
-  const turns = turnsOf(p, rows, ct);
+  const kqM = new Map<number, { a: any; r: AttemptResult; diem: any[] }>();
+  const turns = turnsOf(p, rows, ct, kqM);
   if (!turns.length) return ra;
   const tuan = new Map((db().prepare(`SELECT a.id, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, f.created_at AS fc,
         (SELECT rp.week_start FROM report_periods rp WHERE rp.id = f.planned_period_id) AS fw,
@@ -1225,9 +1226,8 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
   const homNay = demoToday();
   const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
   /* Đợt 6 (N317 ②, mockup v48 khung 2): lượt Mock — điểm từng kỹ năng thiếu · Target · Kỳ vọng tiếp theo · Nhận xét GV · Case. CÙNG lô điểm với mô tả lập sẵn
-     (`ketQuaLuotSos`, nhớ theo request) + MỘT câu Case cho lượt mà người xem xem được Case (ATTEMPT_VIEW, như khối Case & phương án). */
+     (điểm `turnsOf` vừa đọc, cùng `resultOf` với `diemSosLuot`) + MỘT câu Case cho lượt mà người xem xem được Case (ATTEMPT_VIEW, như khối Case & phương án). */
   const mock = turns.filter((t) => !ct.has(t.attemptId)).map((t) => t.attemptId);
-  const kqM = mock.length ? ketQuaLuotSos(mock) : new Map<number, never>();
   const caseM = caseCuaLuotLo(mock.filter((id) => { const a = kqM.get(id)?.a; return a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }); }));
   for (const t of turns) {
     const w = tuan.get(t.attemptId);
