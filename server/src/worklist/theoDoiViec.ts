@@ -167,10 +167,9 @@ function doc(v: ViecKhoa): TheoDoiViec & { id: number; moTa: MoTaKhoa | null; co
 /** N287 ③: `uid` đang theo dõi đúng việc này (Case: id Case; chấm / Báo cáo PH: dòng `viec_khoa`). Một câu. */
 export function laTheoDoi(uid: number, loai: LoaiTheoDoiViec | 'no_owner', khoa: string): boolean {
   if (loai === 'no_owner') return laTheoDoi(uid, 'case', khoa.slice('owner:'.length));
-  const lk = loai.startsWith('k:') ? loai.slice(2) : loai;
   const bang = (LOAI_NHAC as readonly string[]).includes(loai) ? `k:${loai}` : loai;
   return !!db().prepare(`SELECT 1 FROM viec_theo_doi t WHERE t.loai = ?4 AND t.user_id = ?3
-      AND t.ref_id = (CASE WHEN ?1 = 'case' THEN CAST(?2 AS INTEGER) ELSE (SELECT id FROM viec_khoa WHERE loai = ?1 AND khoa = ?2) END)`).get(lk, khoa, uid, bang);
+      AND t.ref_id = (CASE WHEN ?1 = 'case' THEN CAST(?2 AS INTEGER) ELSE (SELECT id FROM viec_khoa WHERE loai = ?1 AND khoa = ?2) END)`).get(loai, khoa, uid, bang);
 }
 
 const LOAI_TD_CU = new Set<string>(LOAI_THEO_DOI_VIEC);

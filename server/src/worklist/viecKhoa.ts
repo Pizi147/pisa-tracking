@@ -94,7 +94,7 @@ export function doiKhoa(loai: string, cu: { khoa: string; han: string | null }, 
   const LOAI = `loai IN (?1, 'k:' || ?1)`;   // theo dõi / Mô tả / lịch sử dòng nhắc lưu loai `k:{loại}`; lịch sử Phụ trách theo loại
   c.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT loai, ?3, user_id, nguon, them_boi, luc FROM viec_theo_doi WHERE ${LOAI} AND ref_id = ?2
     ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(loai, r.id, den);
-  c.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) SELECT loai, ?3, noi_dung, sua_boi, sua_luc FROM viec_mo_ta WHERE ${LOAI} AND ref_id = ?2 AND true
+  c.prepare(`INSERT INTO viec_mo_ta (loai, ref_id, noi_dung, sua_boi, sua_luc) SELECT loai, ?3, noi_dung, sua_boi, sua_luc FROM viec_mo_ta WHERE ${LOAI} AND ref_id = ?2
     ON CONFLICT(loai, ref_id) DO UPDATE SET noi_dung = excluded.noi_dung, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc WHERE excluded.sua_luc > viec_mo_ta.sua_luc`).run(loai, r.id, den);
   if (m.cuCon) return 'chep';
   c.prepare(`UPDATE tasks SET cha_id = ? WHERE cha_loai = 'khoa' AND cha_id = ?`).run(den, r.id);
