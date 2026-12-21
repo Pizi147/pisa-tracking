@@ -36,7 +36,7 @@ export type TraLaiView = {
   lanXuLy: { id: number; nhan: string; soViPham: number } | null;
   coTheRut: boolean; hoanTacDuoc: boolean; coTheLam: boolean; coTheXoa: boolean; coTheThuHoi: boolean;
 };
-export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean };
+export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean; /** N313 ①: số tệp (không có = chưa biết, vẫn hỏi `/attachments` khi mở). */ soTep?: number };
 
 /** Sau mọi thao tác trả lại: danh sách việc + hồ sơ HV + tab Ý thức + chuông đọc lại. */
 const KHOA_TRA_LAI = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/violations', '/notifications', '/giao-viec'];
@@ -177,19 +177,22 @@ export function LichSuViPham({ id, hn }: { id: number; hn: string }) {
  * Ghi lúc (ngày giờ · người ghi · buổi) · Nội dung (+ Dịch) · Lịch sử vi phạm · "Trả lại" ngay trên dòng (phía TVV, việc còn mở, vi phạm chưa đang chờ), ô lý do mở dưới dòng.
  * Dữ liệu dòng = dữ liệu panel đã nạp (không request thêm khi mở dòng).
  */
-export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai }: {
+export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai, moSan = false }: {
   /** L61: cờ chung (panel Trao đổi với PH) hoặc theo từng vi phạm (`coTheTraLai` máy chủ của khối giao việc). */
   viPham: ViPhamBaoPh[]; mo: TraLaiMo[]; coTheTraLai: boolean | ((id: number) => boolean); hn: string;
   onTraLai: (vid: number, lyDo: string) => Promise<void>;
+  /** N313 ①: việc đang mở — dòng có lời GV mở sẵn (bản gọn); mỗi dòng tự gập / mở. */ moSan?: boolean;
 }) {
-  const [moId, setMoId] = useState<number | null>(null);
+  /* Dòng người dùng đã bấm (giữ khi dữ liệu tải lại); chưa bấm thì theo `moSan`. */
+  const [tay, setTay] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const dangMo = (x: ViPhamBaoPh) => tay.get(x.id) ?? (moSan && !!x.moTa.trim());
   const [nhap, setNhap] = useState<number | null>(null);
   return (
     <DsViPham>
       {viPham.map((x) => (
-        <DongVp key={x.id} x={x} mo={moId === x.id} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
+        <DongVp key={x.id} x={x} mo={dangMo(x)} gon={!tay.has(x.id)} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
           traLaiDuoc={(typeof coTheTraLai === 'function' ? coTheTraLai(x.id) : coTheTraLai) && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
-          onBam={() => setMoId(moId === x.id ? null : x.id)} onNhap={(b) => setNhap(b ? x.id : null)}
+          onBam={() => setTay((m) => new Map(m).set(x.id, !dangMo(x)))} onNhap={(b) => setNhap(b ? x.id : null)}
           onTraLai={async (lyDo) => { await onTraLai(x.id, lyDo); setNhap(null); }} />
       ))}
     </DsViPham>
@@ -212,9 +215,9 @@ export type ViPhamCuaViecDong = ViPhamBaoPh & { traLai: TraLaiMo | null; coTheTr
  * L61 (luật công việc: "việc chính lẫn việc con đều cho xem HV có những vi phạm nào … người có quyền bấm được Trả lại ngay ở đó"): danh sách vi phạm của việc
  * (dữ liệu đi cùng khối giao việc, không request thêm) — cùng dòng mở tại chỗ của panel Trao đổi với PH; Trả lại → Hoàn tác trên thông báo.
  */
-export function ViPhamCuaViec({ ds, hn, onDoi }: { ds: ViPhamCuaViecDong[]; hn: string; onDoi: () => void }) {
+export function ViPhamCuaViec({ ds, hn, onDoi, moSan }: { ds: ViPhamCuaViecDong[]; hn: string; onDoi: () => void; moSan?: boolean }) {
   const traLai = useTraLaiViPham(onDoi);
-  return <DsViPhamBaoPh viPham={ds} mo={ds.flatMap((x) => (x.traLai ? [x.traLai] : []))} coTheTraLai={(id) => !!ds.find((x) => x.id === id)?.coTheTraLai} hn={hn} onTraLai={traLai} />;
+  return <DsViPhamBaoPh viPham={ds} mo={ds.flatMap((x) => (x.traLai ? [x.traLai] : []))} coTheTraLai={(id) => !!ds.find((x) => x.id === id)?.coTheTraLai} hn={hn} onTraLai={traLai} moSan={moSan} />;
 }
 
 /** PR-2b (góp ý 4 "chữ dài cần đậm / tách dòng"): tách mô tả thành câu ngắn (theo dấu chấm / xuống dòng). */
@@ -240,8 +243,8 @@ function TepViPham({ id }: { id: number }) {
   </>;
 }
 
-function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
-  x: ViPhamBaoPh; mo: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
+function DongVp({ x, mo, gon, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
+  x: ViPhamBaoPh; mo: boolean; gon: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
   onBam: () => void; onNhap: (b: boolean) => void; onTraLai: (lyDo: string) => Promise<void>;
 }) {
   const ngayHan = useNgayHan();
@@ -249,13 +252,13 @@ function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai 
   const the = cho ? <TheChoGv chu={cho.nhan} /> : x.daSua ? t('đã sửa') : undefined;
   return (
     <DongViPham v={x} ngay={ngayHan(x.ngay)} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
-      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
+      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} gon={gon} />}>
       {dangNhap && <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />}
     </DongViPham>
   );
 }
-/** Phần mở của dòng: Ngày · người ghi · Mô tả (tách câu, đậm số) · Tệp · Lịch sử (nhóm và tên đã có ở dòng). */
-function ChiTietVp({ x, cho, hn }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: string }) {
+/** Phần mở của dòng: Ngày · người ghi · Mô tả (tách câu, đậm số) · Tệp · Lịch sử (nhóm và tên đã có ở dòng). `gon` (N313 ①, mở sẵn chưa bấm): bỏ dòng Ngày · người ghi (dòng đã có). */
+function ChiTietVp({ x, cho, hn, gon = false }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: string; gon?: boolean }) {
   const ngayHan = useNgayHan();
   const d = useDichGop([
     { chu: x.ten, nguon: { bang: 'violations', id: x.id, cot: 'ten' } },
@@ -263,14 +266,14 @@ function ChiTietVp({ x, cho, hn }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: s
   ]);
   return <>
     <dl className="m-0 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-[13px] [&>dt]:text-dim max-sm:[&>dt:not(:first-child)]:mt-1.5">
-      <dt>{t('Ngày · người ghi')}</dt>
+      {!gon && <><dt>{t('Ngày · người ghi')}</dt>
       <dd className="m-0 tabular-nums"><b className="font-semibold">{x.ghiLuc ? lucVn(x.ghiLuc) : ngayHan(x.ngay)}</b>
-        {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd>
+        {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd></>}
       {x.moTa.trim() && <>
         <dt>{t('Mô tả')}</dt>
         <dd className="m-0 grid gap-1 break-words leading-relaxed">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></dd>
       </>}
-      <TepViPham id={x.id} />
+      {x.soTep !== 0 && <TepViPham id={x.id} />}
     </dl>
     {(x.daSua || cho) && <LichSuViPham id={x.id} hn={hn} />}
   </>;

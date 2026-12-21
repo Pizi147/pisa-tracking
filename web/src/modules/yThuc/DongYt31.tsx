@@ -32,6 +32,12 @@ export const badgeCho = (n: number, han: readonly (string | null | undefined)[],
 };
 /** Tên bấm được: gạch chân mờ sẵn, rê / focus thì rõ (mockup v44 `.mo-lan`). */
 export const MO_LAN = 'underline decoration-[color:var(--line-strong)] decoration-1 underline-offset-4';
+/** N313 ②: lần đã thu hồi — một kiểu ở mọi danh sách: chữ mờ gạch chân mờ, bấm mở lần xử lý + Khôi phục cạnh bên khi được (người chỉ xem: không nút). */
+export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: ReactNode }) => (
+  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <button type="button" className={`appearance-none border-0 bg-transparent p-0 text-left text-[13px] text-faint max-sm:min-h-11 ${MO_LAN}`} onClick={onMo}>{t('Đã thu hồi')}</button>{khoiPhuc}
+  </span>
+);
 
 /** Chip bậc nhỏ (bảng lịch sử, dòng): WL nền đỏ nhạt, Report trung tính — cùng màu chip mốc của thang. */
 export function ChipBacNho({ nhan }: { nhan: string }) {
@@ -47,9 +53,9 @@ export type VpO = { id: number; ngay: string; ten: string; mon: string | null; s
   /** Vừa thao tác (vd vừa ghi Nhắc nhở) — nền nhấn tại dòng. */ vua?: boolean };
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vi phạm: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
-/** v42 a1: "BTVN — Nộp thiếu" (nhóm — tên, như dòng vi phạm trong panel); tên trùng nhóm thì chỉ nhóm. */
+/** v42 a1 → N313 ⑥: "BTVN · Nộp thiếu" (nhóm · tên); tên trùng nhóm thì chỉ nhóm. */
 export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
-  ({ id: v.id, ngay: v.ngay, ten: v.nhom && v.ten && v.ten !== v.nhom ? `${v.nhom} — ${v.ten}` : v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
+  ({ id: v.id, ngay: v.ngay, ten: v.nhom && v.ten && v.ten !== v.nhom ? `${v.nhom} · ${v.ten}` : v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
 const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
 /* N126 ⑤: nền vi phạm đậm hơn nền dòng (dòng cũng sáng khi rê) — không lẫn vào nhau. Viết đủ tên lớp cho Tailwind. */

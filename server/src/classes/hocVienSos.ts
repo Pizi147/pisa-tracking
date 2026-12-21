@@ -28,6 +28,7 @@ import { diemTuStanding, nhanLuot } from '../worklist/diemDong.ts';
 import { sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
+import { huyVangKn } from '../../../shared/domain/vang.ts';
 
 export type CaseTomTat = {
   id: number; topic: string | null; kyNang: string | null;
@@ -257,7 +258,7 @@ function monThuong(ct: string | null): { ct: string | null; mon: readonly string
 }
 
 /** Ô điểm một kỹ năng / môn của một lượt: FT `v` = band; lớp thường `v` = điểm đúng, `tong` = tổng, `kq` theo ngưỡng lớp (`evaluateRegular`). */
-export type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null };
+export type ODiemGan = { v: number | null; tong: number | null; kq: 'pass' | 'fail' | null; /** N314: ô không điểm của kỹ năng bị huỷ — mã lý do. */ huy?: number };
 export type LuotGan = { id: number; nhan: string; kyVong: number | null; o: Record<string, ODiemGan> };
 /**
  * PR-30 (thiết kế 17/12 mục 6): điểm 2 lượt gần nhất của lộ trình đang xét (lượt `standing` + lượt có điểm liền trước), mới nhất trước, + Đầu vào khi
@@ -283,8 +284,11 @@ function diemGan(studentId: number, cycleId: number | null, attemptId: number, c
         return [k, { v: r?.raw_score ?? null, tong: r?.raw_total ?? null, kq: s.under ? 'fail' : s.evaluable ? 'pass' : null }];
       })) };
     }
-    return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong,
-      o: Object.fromEntries(diem.map((r) => [r.skill, { v: r.band ?? null, tong: null, kq: null }])) };
+    const o: Record<string, ODiemGan> = Object.fromEntries(diem.map((r) => [r.skill, { v: r.band ?? null, tong: null, kq: null }]));
+    /* N314: kỹ năng bị huỷ, ô trống → "Đã huỷ" (dòng lịch `writing` phủ W1 · W2). 0 câu (lịch đã nạp). */
+    for (const [k, ma] of Object.entries(huyVangKn(bundle.skillRows.get(a.id)).huyKn))
+      for (const s of k === 'writing' ? ['writing1', 'writing2'] : [k]) if (o[s]?.v == null) o[s] = { v: null, tong: null, kq: null, huy: ma };
+    return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o };
   });
   const dauVao = !ratio && coDv && cycle
     ? dauVaoCua(cycle, dvId ? Object.fromEntries((bundle.scores.get(dvId) ?? []).map((r) => [r.skill, r.band ?? null])) : undefined) : null;

@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, coBoTroFinal, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, coBoTroFinal, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -526,6 +526,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
         overall: result.overall,
         /* PR-N1 K2-10: kỳ vọng của ĐÚNG mốc này (không phải target) + Writing tổng (SOS xét cột này, §5.7). */
         expectation: result.expectation, writing: result.bands?.writing ?? null,
+        ...huyVangKn(bundle.skillRows.get(a.id)),   // N314: ô không điểm ghi "Đã huỷ" / "Vắng" như hồ sơ HV
         /* P8 (N13): ô em không học + Overall "Không đủ bộ môn" — bảng lớp vẽ theo cờ máy chủ. */
         khongHoc: cells.filter((x) => x.khongHoc).map((x) => x.skill), khongDuBoMon: result.khongDuBoMon,
         /*
@@ -608,6 +609,8 @@ export function classRoster(p: Principal, classId: number, q?: string) {
         ratios: (t as any).ratios ?? null,
         /** Kỹ năng đã dời do vắng → mã tuần cũ (`chuDoiVang` ở web). */
         vangCu: vangCu.get(t.id) ?? null,
+        /* N314: ô không điểm ghi "Đã huỷ" / "Vắng" (`oHuyVang` ở web). */
+        status: t.status, huyKn: ((t as any).huyKn ?? {}) as Record<string, number>, vangKn: ((t as any).vangKn ?? []) as string[],
       }));
     const tt = s.cycle_id ? thiThat.get(s.cycle_id) : undefined;
 

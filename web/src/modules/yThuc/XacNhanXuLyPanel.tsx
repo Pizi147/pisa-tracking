@@ -523,8 +523,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       : ls || gn ? (!v.khongXuLy && !v.dung && !v.chiNhac && d.canManage ? <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[30px]" onClick={() => void khoiPhuc(v)}>{t('Khôi phục')}</button> : null)
       : tl?.coTheTraLai && !tl.traLai && traMo !== v.id ? <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[30px]" onClick={() => setTraMo(v.id)}>{t('Trả lại')}</button> : null;
     const ten = tl?.nguoiGhi ?? v.reportedByName;
+    /* N313 ①: nhóm Chờ xử lý — dòng có lời GV mở sẵn (`moSan`); Đã ghi nhận / lịch sử không. */
     return (
-      <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong} nhat={gn} nguoi={v.reportedByName}
+      <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong} nhat={gn} nguoi={v.reportedByName} moSan={!ls && !gn && !!v.moTa?.trim()}
         truoc={xl ? <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={trong} onChange={() => doi(v.id)}
           aria-label={t('Đưa vào xử lý: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label> : undefined}
         tienTo={loaiTt ? [loaiTt, nhom !== v.ten && nhom].filter(Boolean).join(' · ') : nhom} nhan={nhan} nut={nut} duoi={cau}>

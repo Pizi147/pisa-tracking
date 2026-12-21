@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { addDaysIso, deadlineView, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
+import { addDaysIso, deadlineView, fmtBand, lyDoHuyTuMa, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { IconKhong } from './BieuTuong.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -96,6 +96,17 @@ export function ChipDaHuy({ ly, onMo }: { ly?: string | null;
     return <button type="button" title={nhan} aria-label={nhan} onClick={onMo} onFocus={onMo} className={`${lop} cursor-text hover:border-[color:var(--accent)] max-sm:min-h-[44px]`}>{t('Đã huỷ')}</button>;
   }
   return <span title={chu} aria-label={chu} className={lop}>{t('Đã huỷ')}</span>;
+}
+/** N314: mã lý do huỷ của kỹ năng `k` — dòng kỹ năng ghi `writing`, cột bảng có thể là `writing1` / `writing2`. */
+export const maHuyKn = (huyKn: Readonly<Record<string, number>> | null | undefined, k: string): number | undefined =>
+  huyKn?.[k] ?? (k.startsWith('writing') ? huyKn?.writing : undefined);
+export const dangVangKn = (vangKn: readonly string[] | null | undefined, k: string): boolean =>
+  !!vangKn?.some((x) => x === k || (x === 'writing' && k.startsWith('writing')));
+/** N314 (chủ SP 21/12): ô kỹ năng KHÔNG điểm của bảng điểm MT — bị huỷ → chip "Đã huỷ" (rê thấy lý do) · đang vắng → "Vắng" · còn lại "–" (chưa có điểm). */
+export function OKhongDiem({ huyKn, vangKn, k }: { huyKn?: Readonly<Record<string, number>> | null; vangKn?: readonly string[] | null; k: string }) {
+  const ma = maHuyKn(huyKn, k);
+  if (ma !== undefined) return <ChipDaHuy ly={lyDoHuyTuMa(ma)} />;
+  return dangVangKn(vangKn, k) ? <span className="text-dim">{t('Vắng')}</span> : <>{fmtBand(null)}</>;
 }
 /** Khung chip SOS (cùng họ góc 4 px với kết quả — C23). */
 export const CHIP_SOS = 'inline-flex h-[22px] min-w-[30px] shrink-0 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none tabular-nums';

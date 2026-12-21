@@ -12,14 +12,14 @@ import { OTuanDay } from './TuanDayGv.tsx';
 import { HangTab } from './HangTab.tsx';
 import { XemThem, useXemThem } from './PhanTrang.tsx';
 import { ErrorState, Skeleton } from './ui.tsx';
-import { DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
+import { ChipDaHuy, DauQuaHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { Han } from './Han.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { useSession } from '../lib/session.tsx';
 import { fmtBand } from '../lib/format.ts';
 import type { ApiError } from '../lib/api.ts';
 import {
-  KN_LUOT_BANG, bacNgan, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, outcomeLabelFor, tuanLich,
+  KN_LUOT_BANG, bacNgan, lyDoHuyTuMa, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, outcomeLabelFor, tuanLich,
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type ODiemLuot,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -226,6 +226,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     const v = h.kn[k];
     const o = v
       ? <NutDiemMt attemptId={h.attemptId} skill={O_KY_NANG[k]} nhan={`MT${h.mt} · ${NHAN_KN_LUOT[k]} ${fmtBand(v.v)}`}><ODiem so={fmtBand(v.v)} kq={v.kq} nhan={NHAN_KN_LUOT[k]} /></NutDiemMt>
+      : h.huyKn?.[k] !== undefined ? <ChipDaHuy ly={lyDoHuyTuMa(h.huyKn[k])} />   // N314
       : <ODiemO kn={k} o={v} nhan={NHAN_KN_LUOT[k]} />;
     return h.knCua?.includes(k) ? <span className={CUA}>{o}</span> : o;
   };

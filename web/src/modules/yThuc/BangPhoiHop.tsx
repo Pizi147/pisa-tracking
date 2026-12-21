@@ -20,7 +20,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
   COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, kiemGhiRoKhac, laMeetingCx,
-  reasonNeedsText, mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
+  reasonNeedsText, mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
 import { chuTomTuyen, HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
@@ -64,6 +64,14 @@ export function DiemMotDong({ th, anLuot = false }: { th: CoordTurn['the']; anLu
           ))}
         </span>
       )}
+      {th.huy?.length ? (   // N314: kỹ năng bị huỷ — cùng dáng khối "Trượt", chip trung tính, rê thấy lý do
+        <span aria-hidden className="inline-flex flex-wrap items-center gap-1" title={chuBiHuy(th.huy)}>
+          <span className="mr-0.5 text-xs font-medium text-faint">{t('Bị huỷ')}</span>
+          {th.huy.map((k) => (
+            <span key={k.kn} className="inline-flex h-5 min-w-5 items-center justify-center whitespace-nowrap rounded border px-1 text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{k.kn}</span>
+          ))}
+        </span>
+      ) : null}
     </span>
   );
 }

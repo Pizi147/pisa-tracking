@@ -17,7 +17,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
+import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
 import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -688,12 +688,15 @@ function KetQuaMt({ a, gon = false }: { a: any; /** 375: "✓ Đạt", chip SOS 
   const du = a.scored >= a.required && a.evaluable && !a.kckDuoi;
   if (du && a.sosLevel === 0) return gon ? <span className="inline-flex items-center whitespace-nowrap rounded border border-doing-line px-2 py-0.5 text-xs font-semibold text-kq-bang">✓ {t('Đạt')}</span>
     : <KetQuaDot phan="overall" coDiem={a.scored} yeuCau={a.required} dat sos={0} chot={a.chot} />;
-  if (du && gon && a.sosLevel > 0) return <ChipSos muc={a.sosLevel} dot={`MT${a.attemptNo}`} hienKyNang={false} />;
-  if (du && a.sosLevel > 0 && a.expectation != null) {
+  const sos = a.sosLevel > 0 && !a.kckDuoi && (du || a.chot);   // N314 (PTA 21/12): đã chốt thiếu kỹ năng huỷ cũng "SOS 1 · S" như hồ sơ lớp
+  if (sos && gon) return <ChipSos muc={a.sosLevel} dot={`MT${a.attemptNo}`} hienKyNang={false} />;
+  if (sos && a.expectation != null) {
     const duoi = (['listening', 'reading', 'writing', 'speaking'] as const).filter((k) => a.bands?.[k] != null && a.bands[k] < a.expectation).map((k) => CHU_KY_NANG[k === 'writing' ? 'writing1' : k].slice(0, 1));
     return <ChipSos muc={a.sosLevel} kyNang={duoi} dot={`MT${a.attemptNo}`} />;
   }
-  return <KetQuaDot coDiem={a.scored} yeuCau={a.required} dat={a.evaluable ? a.sosLevel === 0 : null} sos={a.sosLevel ?? null} chot={a.chot} kckDuoi={a.kckDuoi} />;
+  const soHuy = Object.keys(a.huyKn ?? {}).length;   // N314: rê thấy số kỹ năng bị huỷ
+  const kq = <KetQuaDot coDiem={a.scored} yeuCau={a.required} dat={a.evaluable ? a.sosLevel === 0 : null} sos={a.sosLevel ?? null} chot={a.chot} kckDuoi={a.kckDuoi} />;
+  return soHuy && a.status !== 'cancelled' ? <span title={t('{n} kỹ năng bị huỷ', { n: soHuy })}>{kq}</span> : kq;
 }
 
 /** Kết quả của hàng Thi thật: Đạt Target / Chưa đạt Target · −0.5 (OVR so Target lúc nhập) · đã thi chờ KQ · chưa thi · không thi. */
@@ -765,8 +768,10 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
     /* N120 (chủ SP 02/12): ô số = mở tại chỗ — bấm điểm một kỹ năng mở CÙNG hộp chấm (sửa nếu có quyền, không thì chỉ xem + Dịch nhận xét); "MTn ›" vẫn đổi trang. */
     return b != null
       ? <NutDiemMt attemptId={a.id} skill={k} nhan={`${laDv(a) ? tenMt0DauVao() : `MT${a.attemptNo}`} · ${w ? CHU_KY_NANG[k] : skillLabel(kd)} ${fmtBand(b)}`}><DiemKq diem={b} kyVong={kyVongCua(a)} /></NutDiemMt>
-      : fmtBand(b);
+      : oTrong(a, k);
   };
+  /* N314: ô không điểm — huỷ / vắng / "–"; cả lượt đã huỷ giữ cách vẽ cũ. */
+  const oTrong = (a: any, k: string) => (a.status === 'cancelled' ? fmtBand(null) : <OKhongDiem huyKn={a.huyKn} vangKn={a.vangKn} k={k} />);
   /*
    * ĐIỆN THOẠI (PR-UXD Q9): mỗi lượt MỘT thẻ — đầu thẻ `MT2 · W3 SEP` + Kết quả bên phải (tầng 1), rồi Điểm L R W S · Overall · Kỳ vọng ·
    * Lớp (tầng 3, cuối). Cùng trường `a.*` và cùng link `attemptHref` / `duongDotTest` với bảng — đổi bảng thì đổi thẻ.
@@ -792,7 +797,8 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
     );
   };
   if (dienThoai) {
-    const coDiem = (a: any, k: typeof KN_MOCK[number]) => (k === 'writing1' || k === 'writing2' ? a.bands?.writing != null || a.diemKn?.[k === 'writing1' ? 'w1' : 'w2'] != null : a.bands?.[k] != null);
+    const coDiem = (a: any, k: typeof KN_MOCK[number]) => (k === 'writing1' || k === 'writing2' ? a.bands?.writing != null || a.diemKn?.[k === 'writing1' ? 'w1' : 'w2'] != null : a.bands?.[k] != null)
+      || (a.status !== 'cancelled' && (maHuyKn(a.huyKn, k) !== undefined || dangVangKn(a.vangKn, k)));   // N314
     return (
       <div>
         {hienDauVao && (
@@ -880,7 +886,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
                   {a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : <Info pending>{t('Chưa có tuần')}</Info>}
                 </td>
                 {/* HSL-GON (chủ SP 05/11): lượt chưa tới tuần → ô điểm "–" như mọi ô chưa điểm (cột Tuần đã nói), không ô gộp "Chưa tới tuần". */}
-                {chuaToi(a) ? [...KN_MOCK, 'ovr'].map((k) => <td key={k} className={so}>{fmtBand(null)}</td>) : <>
+                {chuaToi(a) ? [...KN_MOCK, 'ovr'].map((k) => <td key={k} className={so}>{k !== 'ovr' && maHuyKn(a.huyKn, k) !== undefined ? oTrong(a, k) : fmtBand(null)}</td>) : <>
                   {KN_MOCK.map((k) => (
                     <td key={k} className={so}>{diemKyNang(a, k)}</td>
                   ))}

@@ -1,7 +1,7 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import {
-  KN_LUOT_BANG, KN_LUOT_CUA, NHAN_KN_LUOT, khoaBai, nhanBai, soSanhDiem, tenMonNgan, type DongBaiThuong, type DongLuotDiem, type ODiemLuot,
+  KN_LUOT_BANG, KN_LUOT_CUA, huyVangKn, type KnLuot, NHAN_KN_LUOT, khoaBai, nhanBai, soSanhDiem, tenMonNgan, type DongBaiThuong, type DongLuotDiem, type ODiemLuot,
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
   nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
 } from '../../../shared/domain/index.ts';
@@ -473,11 +473,17 @@ export function dongLuotDiemCua(p: Principal, attemptIds: readonly number[]): Ma
       return { v: band, kq: ket, ...(tc ? { tc } : {}), ...(raw ? { raw } : {}) };
     };
     const ovr = d?.ovr ?? kq.overall ?? null;
+    const kn = { l: o(KN_LUOT_BANG.l), r: o(KN_LUOT_BANG.r), w1: o(KN_LUOT_BANG.w1), w2: o(KN_LUOT_BANG.w2), s: o(KN_LUOT_BANG.s) };
+    /* N314: kỹ năng bị huỷ mà ô trống — `writing` của dòng lịch phủ cả W1 · W2. 0 câu (dòng lịch đã nạp). */
+    const { huyKn: hk } = huyVangKn(bundle.skillRows.get(a.id));
+    const huyKn = Object.fromEntries((Object.keys(kn) as KnLuot[]).flatMap((k) => {
+      const ma = hk[KN_LUOT_BANG[k]] ?? (k === 'w1' || k === 'w2' ? hk.writing : undefined);
+      return kn[k] === null && ma !== undefined ? [[k, ma]] : [];
+    })) as Partial<Record<KnLuot, number>>;
     out.set(a.id, {
       attemptId: a.id, studentId: a.student_id, ten: d?.ten ?? ten.get(a.student_id) ?? '', classId: a.class_id ?? null, lop: a.class_code ?? '',
       mt: a.attempt_no, tuan: a.week_start,
-      kn: { l: o(KN_LUOT_BANG.l), r: o(KN_LUOT_BANG.r), w1: o(KN_LUOT_BANG.w1), w2: o(KN_LUOT_BANG.w2), s: o(KN_LUOT_BANG.s) },
-      ovr: ovr === null ? null : { v: ovr, kq: soSanhDiem(ovr, kv) }, kyVong: kv,
+      kn, ovr: ovr === null ? null : { v: ovr, kq: soSanhDiem(ovr, kv) }, kyVong: kv, ...(Object.keys(huyKn).length ? { huyKn } : {}),
     });
   }
   return out;

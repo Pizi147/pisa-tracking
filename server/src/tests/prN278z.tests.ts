@@ -110,7 +110,7 @@ export async function runPrN278zTests(t: { check: any; assert: any; conn: any; P
     const e = emMoi();
     const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: '' });
     const m3 = md({ mid: m.id, tvv: e.tvv });
-    assert(/vi phạm \*\*Không làm bài N278z\*\*/.test(m3) && !/Ghi chú GVCN/.test(m3), `(3): ${m3}`);
+    assert(/^\*\*Report 1\*\* · 1 vi phạm · \d\d\/\d\d$/.test(m3) && !/Ghi chú GVCN/.test(m3), `(3): ${m3}`);   // N313 ①: câu lập sẵn một dòng
   }));
 
   check('N278z-5 · 4.1b (Q2): TVV Trả lại được cả khi Báo PH đã xong → Báo PH mở lại chờ GVCN sửa; Hoàn tác / Rút → về đã xong', thu(() => {

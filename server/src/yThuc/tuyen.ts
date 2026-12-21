@@ -74,6 +74,8 @@ export type NhanNd = 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
 export type TruongBuoc = {
   diem?: { overall: number | null; kyVong: number | null; mt: number; target: number | null; tam: boolean };
   thieu?: { kn: string; x: number }[];
+  /** N314: kỹ năng phải học bị huỷ, không điểm ("L" + mã `huy_vang`). */
+  huy?: { kn: string; ma: number }[];
   lichHop?: { ngayGio: string; doi: { tu: string | null; luc: string } | null };
 };
 export type Tuyen = {
@@ -1167,7 +1169,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   const d = diemSosLuot(Number(t.khoa));
   const len: BuocTuyen[] = d ? [{ khoa: 'len_sos', ten: `Máy báo SOS ${d.sos}`, trangThai: 'xong', chiTiet: kemCase && d.overall != null ? `Overall ${fmtBand(d.overall)}` : null,   // L14 (mockup c1): tuần · MT đã ở tiêu đề → chỉ Overall; BPXL không thấy điểm
     nguoi: null, laToi: false, ngay: ngay10(cha?.sosLuc), han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null,
-    ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}) } } : {}) }] : [];
+    ...(kemCase ? { them: { diem: { overall: d.overall, kyVong: d.kyVong, mt: d.mt, target: d.target, tam: d.tam }, ...(d.thieu.length ? { thieu: d.thieu } : {}), ...(d.huy.length ? { huy: d.huy } : {}) } } : {}) }] : [];
   /* PTA 09/12: bước máy KHÔNG tính vào "Xong a/b" — cùng số với danh sách / chuỗi chấm (`xuat`) và dòng "SOS · HV" (`demBuocSos`). */
   const t2 = { ...t, buoc: [...len, ...t.buoc] };
   if (cha && chiXepLich(p, tn)) return { ...t2, cha: { ...cha, moTa: null, ketQua: null, lichSu: [], cases: undefined } };

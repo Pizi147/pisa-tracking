@@ -10512,6 +10512,9 @@ await runPrFTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId 
 /* PR-E (N298 ⑤, N300, N303): thêm / bớt vào lần chưa hoàn tất + Hoàn tác · Khôi phục ở dòng Lịch sử · kết quả họp · Xếp lịch họp không tên bậc. */
 const { runPrETests } = bocTep('prE', await import('./prE.tests.ts'));
 await runPrETests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* N313 + N314 (chủ SP 21/12): kỹ năng bị huỷ nói rõ là huỷ · mô tả lần xử lý một dòng · Đã thu hồi · lớp cũ. */
+const { runPrN314Tests } = bocTep('prN314', await import('./prN314.tests.ts'));
+await runPrN314Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

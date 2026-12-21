@@ -9,7 +9,7 @@ import { Bang, NutXep, OBang } from '../../ui/Bang.tsx';
 import { useXepCot } from '../../ui/xepCot.ts';
 import { ODiem, OKhongHoc } from '../../ui/ODiem.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { Nhan, NhanKetPa, NhanKq } from '../../ui/Nhan.tsx';
+import { Nhan, NhanKetPa, NhanKq, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
 import { ChipDuoiKck } from '../../ui/KetQuaDot.tsx';
 import { ErrorState, Skeleton, TargetText } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -39,7 +39,11 @@ type CaseLop = {
   ownerName: string | null; detectedAt: string; interventionCount: number; tam?: boolean;
 };
 type Hang = RosterRow & { lichThi?: LichThi; standing?: KetQuaVao | null; next?: (RosterRow['next'] & { weekStart?: string | null }) | null };
-type Moc = RosterRow['history'][number] & { writing?: number | null; expectation?: number | null; khongHoc?: string[]; khongDuBoMon?: boolean };
+type Moc = RosterRow['history'][number] & { writing?: number | null; expectation?: number | null; khongHoc?: string[]; khongDuBoMon?: boolean; status?: string;
+  /** N314: kỹ năng phải học bị huỷ (mã lý do) · đang vắng. */ huyKn?: Record<string, number>; vangKn?: string[] };
+/** N314: ô không điểm của kỹ năng bị huỷ / đang vắng → chip "Đã huỷ" / "Vắng" như hồ sơ HV; null = để ô "–" như cũ. */
+const oHuyVang = (h: Moc, s: string) => (h.status !== 'cancelled' && (maHuyKn(h.huyKn, s) !== undefined || dangVangKn(h.vangKn, s))
+  ? <OKhongDiem huyKn={h.huyKn} vangKn={h.vangKn} k={s} /> : null);
 type Loc = 'tat-ca' | 'sos' | 'thieu';
 type KyO = 'l' | 'r' | 'w' | 'w1' | 'w2' | 's' | 'ovr';
 /** U03: năm ô kỹ năng của vùng mở rộng (W tách W1 · W2). */
@@ -178,6 +182,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
     if (k === 'w' ? kh.includes('writing1') && kh.includes('writing2') : k !== 'ovr' && kh.includes(BAND[k])) return <OKhongHoc nhan={k.toUpperCase()} />;
     if (k === 'ovr' && h.overall == null && h.khongDuBoMon && h.scoredRequired === h.requiredCount) return <NhanKq kq="thieu">{t('Không đủ bộ môn')}</NhanKq>;
     const v = k === 'ovr' ? h.overall : k === 'w' ? h.writing ?? null : h.bands?.[BAND[k]] ?? null;
+    const hv = v === null && k !== 'ovr' ? oHuyVang(h, k === 'w' ? 'writing' : BAND[k]) : null;
+    if (hv) return hv;
     /* #860: MT nhập lịch sử là kết quả hiện tại — tô ✓ / ✗ như MT thường (chủ SP 03/11). */
     const o = <ODiem kieu="gon" so={v === null ? null : fmtBand(v)} kq={soKyVong(v, h.expectation ?? null)} nhan={k === 'ovr' ? 'Overall' : k.toUpperCase()} kyVong={h.expectation != null ? fmtBand(h.expectation) : undefined} />;
     if (k === 'ovr' || k === 'w1' || k === 'w2' || v === null) return o;
@@ -424,10 +430,12 @@ function MoRongEm({ r, kn, ca, ds, classId, coTheBaoCase, quaHan, onKn, onChiTie
                       </OBang>
                     );
                     if (k.key === 'kv') return <OBang key={k.key} c={k}>{h.kind === 'mt0' ? null : h.expectation != null ? fmtBand(h.expectation) : '–'}</OBang>;   // N264: dòng Đầu vào · MT0 Kỳ vọng trống
-                    if (k.key === 'ovr' || k.key === 'w') return <OBang key={k.key} c={k}>{o(k.key === 'ovr' ? h.overall : h.writing, h.expectation)}</OBang>;
+                    if (k.key === 'ovr' || k.key === 'w') return <OBang key={k.key} c={k}>{(k.key === 'w' && h.writing == null && oHuyVang(h, 'writing')) || o(k.key === 'ovr' ? h.overall : h.writing, h.expectation)}</OBang>;
                     const s = BAND[k.key as Kn] as EntrySkill;
                     const d = dongTieuChi(s, h.tieuChi?.[s]);
                     const v = h.bands?.[s] ?? null;
+                    const hv = v === null ? oHuyVang(h, s) : null;
+                    if (hv) return <OBang key={k.key} c={k}>{hv}</OBang>;
                     /* N120 (chủ SP 02/12): ô điểm MT bấm mở CÙNG hộp chấm (sửa / chỉ xem + Dịch nhận xét); tiêu chí vẫn hiện khi rê. */
                     const so = v != null && (h.kind === 'mock' || h.kind === 'mt0')
                       ? <NutDiemMt attemptId={h.id} skill={s} nhan={`${h.kind === 'mt0' ? tenMt0DauVao() : dich(h.label)} · ${NHAN_KN[k.key as Kn]} ${fmtBand(v)}`}>{o(v, h.expectation)}</NutDiemMt> : null;

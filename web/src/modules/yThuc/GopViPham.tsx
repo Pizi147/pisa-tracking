@@ -35,9 +35,9 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
 
   return (
     <section aria-label={t('Vi phạm mới')} className="muc-pn">
-      <DauMuc chu={het ? t('Chưa vào lần xử lý nào') : t('Vi phạm mới')} so={ds.length} phai={
+      <DauMuc chu={het ? t('Vi phạm khác') : t('Vi phạm mới')} so={ds.length} phai={
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[30px]" disabled={busy || !chon.size} onClick={() => void gop()}>
-          {busy ? t('Đang lưu…') : t('Thêm vào lần này · {n}', { n: chon.size })}
+          {busy ? t('Đang lưu…') : t('Thêm · {n}', { n: chon.size })}
         </button>} />
       <DsViPham>
         {/* N236: một mục thì không ô tích (không có gì để chọn). */}
@@ -45,7 +45,7 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
           <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={v.chiNhac ? t('Nhắc nhở') : undefined}
             nut={<span aria-hidden="true" />}
             truoc={ds.length < 2 ? undefined : <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
-              disabled={busy} onChange={() => doi(v.id)} aria-label={t('Thêm vào lần này: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>} />
+              disabled={busy} onChange={() => doi(v.id)} aria-label={t('Thêm: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>} />
         ))}
       </DsViPham>
     </section>

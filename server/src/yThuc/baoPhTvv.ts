@@ -594,64 +594,56 @@ export type NoiDungBaoPh = { id: number; ten: string; chiTiet: string | null; lo
 
 /** Vi phạm của lần xử lý (ngày tăng dần) — `noiDung` một câu ("Không làm bài tập về nhà (09/09, 10/09)") + danh sách cho panel tách trường. */
 /** NHẸ HƠN PR-2b: `nhom` = mã nhóm vi phạm (`violations.category`, đã đọc cùng câu) — panel Trao đổi với PH mở dòng hiện "Nhóm". */
-export type ViPhamXuLy = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills: string[]; nhom: string; nguoiGhi: string | null; ghiLuc: string | null; daSua: boolean };
+export type ViPhamXuLy = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills: string[]; nhom: string; nguoiGhi: string | null; ghiLuc: string | null; daSua: boolean;
+  /** N313 ①: số tệp của vi phạm (cùng câu) — dòng mở sẵn chỉ gọi `/attachments` khi > 0. */ soTep: number };
 /** L61: `ids` (vi phạm chưa vào lần xử lý — cụm của việc Xử lý vi phạm / vi phạm bị trả lại) thay cho `measureId` — cùng câu, cùng chữ. */
 export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): ViPhamXuLy[] {
   if (ids ? !ids.length : !measureId) return [];
   /* TL-2 (mockup v22 T1 / T6b): người ghi + lúc ghi + "đã sửa" (GV sửa rồi gửi lại) đọc CÙNG câu — panel mở chi tiết vi phạm không cần request thêm. */
   return (db().prepare(
     `SELECT x.id, x.ten, x.description, x.category, x.nhom_ds, x.occurred_on, x.skill, x.ky_nang_ds, x.created_at, u.full_name AS nguoi_ghi,
-        EXISTS (SELECT 1 FROM violation_history h WHERE h.violation_id = x.id AND h.field = 'tra_lai_da_sua') AS da_sua
+        EXISTS (SELECT 1 FROM violation_history h WHERE h.violation_id = x.id AND h.field = 'tra_lai_da_sua') AS da_sua,
+        (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'violation' AND a.owner_id = x.id) AS so_tep
       FROM ${ids ? `violations x LEFT JOIN users u ON u.id = x.reported_by WHERE x.id IN (${DS_JSON})`
         : 'measure_violations mv JOIN violations x ON x.id = mv.violation_id LEFT JOIN users u ON u.id = x.reported_by WHERE mv.measure_id = ?'} ORDER BY x.occurred_on, x.id`,
   ).all(ids ? JSON.stringify(ids) : measureId) as any[]).map((r) => {
     const tm = tachTenMoTa(r.ten, r.description, r.category);   // VI-PHAM-MO: cùng chữ với các danh sách vi phạm khác; mô tả mở tại chỗ, không request thêm
     return { id: r.id as number, ngay: r.occurred_on as string, ten: tm.ten || ((VIOLATION_CATEGORY_LABEL as Record<string, string>)[r.category] ?? String(r.category)), moTa: tm.moTa, skill: r.skill ?? null, skills: kyNangViPham(r), nhom: nhomViPham(r).join(','),   /* N82: mọi nhóm, dấu phẩy */
      
-      nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua };
+      nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua, soTep: r.so_tep as number };
   });
 }
 /**
- * N174 (chủ SP 08/12 tối): MÔ TẢ LẬP SẴN của việc vi phạm (Trao đổi với PH · Xử lý vi phạm · bị trả lại · Đã thực hiện) — cùng khung `moTaSosTuDong`: câu đầu
- * "**Em** vi phạm **{tên}** · {ngày}." + mỗi mục một dòng nhãn đậm (Bậc · Mô tả của GV). Nhiều vi phạm → mỗi vi phạm một dòng "**tên** · ngày — mô tả".
- * N190 (chủ SP 10/12): bỏ "lần n trong khoá", kỹ năng / môn, "GV ghi" — danh sách vi phạm dưới Mô tả vẫn có kỹ năng + người ghi. Đọc khi mở, không lưu; ký hiệu nhẹ (`chuDinhDang`) — web hiện đậm / danh sách, chuông / Excel dùng `chuTron`.
+ * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
+ * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
  */
-export function moTaViPham(hv: string, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten' | 'moTa'>[], bac: string | null, ghiChu?: string | null): string | null {
+export function moTaViPham(vp: readonly Pick<ViPhamXuLy, 'ngay'>[], bac: string | null, ghiChu?: string | null): string | null {
   if (!vp.length) return ghiChu?.trim() || null;
   const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-  /* Mô tả của GV vào MỘT dòng mục: bỏ dấu danh sách, nối dòng bằng " · " (giữ đậm / link). */
-  const motDong = (s: string) => s.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ');
-  const dong = (nhan: string, gt: string | null | undefined) => (gt ? `- **${nhan}:** ${gt}` : null);
-  /* PTA rà #2784: mô tả = tên, hoặc tên cắt từ mô tả (dữ liệu cũ, "…") → chỉ hiện MỘT lần (mô tả đủ thay tên). */
-  const hien = (x: { ten: string; moTa: string }): { ten: string; moTa: string } => {
-    const mt = motDong(x.moTa), tron = chuMotDong(mt);
-    if (!mt || tron === x.ten) return { ten: `**${x.ten}**`, moTa: '' };
-    return x.ten.endsWith('…') && tron.startsWith(x.ten.slice(0, -1).trimEnd()) ? { ten: mt, moTa: '' } : { ten: `**${x.ten}**`, moTa: mt };
-  };
-  const mot = vp.length === 1 ? vp[0] : null;
-  const dau = mot ? `**${hv}** vi phạm **${mot.ten}** · ${ngay(mot.ngay)}.`
-    : `**${hv}** có **${vp.length} vi phạm** · ${ngay(vp[0].ngay)} – ${ngay(vp[vp.length - 1].ngay)}.`;
-  const muc = mot
-    ? [dong('Bậc', bac), dong('Mô tả của GV', hien(mot).moTa)]
-    : [dong('Bậc', bac), ...vp.map((x) => { const h = hien(x); return `- ${h.ten} · ${ngay(x.ngay)}${h.moTa ? ` — ${h.moTa}` : ''}`; })];
-  return [dau, ...muc, dong('Ghi chú GVCN', ghiChu ? motDong(ghiChu) : null)].filter(Boolean).join('\n');
+  const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
+  const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
+  const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
+  return chu ? `${dau}\n- **Ghi chú GVCN:** ${chu}` : dau;
 }
 
 /** Ghi chú lần xử lý do NGƯỜI gõ — câu máy tự ghi "**bậc** · vi phạm" (`moTaTuDong` ở xuLy.ts) → ''. `ten` = tên vi phạm của lần. */
 export function ghiChuNguoiGo(r: { kind: string; note: string | null }, ten: readonly string[]): string {
   const note = r.note?.trim() ?? '';
   const dau = `**${nhanLoaiXuLy(r.kind)}**`;
-  return note === dau || (note.startsWith(`${dau} · `) && note.slice(dau.length + 3).split(', ').every((t) => ten.includes(t))) ? '' : note;
+  return note === dau || (note.startsWith(`${dau} · `) && laDsTen(note.slice(dau.length + 3), ten)) ? '' : note;
 }
+/** Chuỗi chỉ gồm tên vi phạm nối ", " (như `moTaTuDong`). Tên có thể chứa ", " ("Thiếu bài W1, W2 NOV") → thay tên dài trước rồi xem phần còn lại chỉ là dấu nối. */
+const laDsTen = (s: string, ten: readonly string[]) =>
+  /^\0(, \0)*$/.test([...new Set(ten)].filter(Boolean).sort((a, b) => b.length - a.length).reduce((r, t) => r.split(t).join('\0'), s));
 
 /**
  * N278 ③ (PR-70, chủ SP 18/12 "việc TVV có đủ mô tả"): Mô tả việc Trao đổi với PH của MỘT lần xử lý — (1) mô tả GVCN sửa ở việc chính Xử lý vi phạm (lần này là lần
  * mới nhất, việc chính đã khép) › (2) ghi chú / lý do GVCN (kể cả lý do Không nâng; câu máy tự ghi "**bậc** · vi phạm" — `moTaTuDong` ở xuLy.ts — không tính) ›
  * (3) câu lập sẵn. (1)(2) kèm dòng Bậc, không kể lại vi phạm (danh sách ngay dưới). Hàm thuần: `r` = kind · note · `MO_TA_TAY_SQL` đọc trong câu đọc việc (không thêm câu).
  */
-export function moTaTuLan(r: { kind: string; note: string | null; tay: string | null } | undefined, hv: string, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten' | 'moTa'>[], bac: string | null): string | null {
+export function moTaTuLan(r: { kind: string; note: string | null; tay: string | null } | undefined, vp: readonly Pick<ViPhamXuLy, 'ngay' | 'ten'>[], bac: string | null): string | null {
   const chu = r?.tay?.trim() || (r ? ghiChuNguoiGo(r, vp.map((x) => x.ten)) : '');
-  return chu ? [chu, bac ? `- **Bậc:** ${bac}` : null].filter(Boolean).join('\n') : moTaViPham(hv, vp, bac);
+  return chu ? [chu, bac ? `- **Bậc:** ${bac}` : null].filter(Boolean).join('\n') : moTaViPham(vp, bac);
 }
 
 /**
@@ -712,7 +704,7 @@ function boiCanhCua(p: Principal, v: any, vp: ViPhamXuLy[]): ViecBaoPhView['boiC
     ? { nguoiLuu: v.th_nguoi ?? null, luuLuc: v.th_luc ?? null, lop: v.th_lop ?? null, noiDung: v.th_nd ?? null, viPham: [], ghiChu: v.th_nd ?? null }
     : v.nhac_nho_id != null
     /* N301: nhắc nhở của GV (người ghi, lúc ghi, mô tả) — chưa có bậc, chưa có lần xử lý. */
-    ? { nguoiLuu: vp[0]?.nguoiGhi ?? null, luuLuc: vp[0]?.ghiLuc ?? null, lop: null, noiDung: moTaViPham(v.full_name, vp, null), viPham: vp, ghiChu: null }
+    ? { nguoiLuu: vp[0]?.nguoiGhi ?? null, luuLuc: vp[0]?.ghiLuc ?? null, lop: null, noiDung: moTaViPham(vp, null), viPham: vp, ghiChu: null }
     : v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind)
     /* BAOPH-0 (N72 ⑤): nội dung MÁY điền theo nguồn (Trao đổi gia đình: lượt · Overall · kỹ năng trượt; kết quả Test: 4 nội dung) — GVCN không xác nhận bước này. */
     ? { nguoiLuu: null, luuLuc: v.tao_luc ?? null, lop: null, noiDung: noiDungNguonTvv(p, v.phoi_hop_id), viPham: [], ghiChu: null }
@@ -721,7 +713,7 @@ function boiCanhCua(p: Principal, v: any, vp: ViPhamXuLy[]): ViecBaoPhView['boiC
     /* LOI-4 (chủ SP 28/11, luật 7): ghi chú GVCN gửi Meeting — ai xem được Ý thức em thì xem (cùng Tuyến / panel Meeting / hồ sơ HV); người theo dõi tay khác không. */
     ? (() => { const nd = xemYThucHv(p, v.student_id) ? v.ph_note?.trim() || null : null;
       return { nguoiLuu: v.ph_nguoi ?? null, luuLuc: v.ph_ngay ?? null, lop: null, noiDung: nd, viPham: [], ghiChu: nd }; })()
-    : { nguoiLuu: v.m_nguoi ?? null, luuLuc: v.m_luc ?? null, ngayLam: v.m_ngay ?? null, lop: v.m_lop ?? null, noiDung: v.measure_id != null ? moTaTuLan(v.m_kind ? { kind: v.m_kind, note: v.m_note ?? null, tay: v.m_tay ?? null } : undefined, v.full_name, vp, nhanQuyetBac(v)) : moTaViPham(v.full_name, vp, nhanQuyetBac(v), v.m_note ?? null), viPham: vp, ghiChu: v.m_note?.trim() || null, xuLyId: v.measure_id ?? v.bao_lai_cua ?? null };
+    : { nguoiLuu: v.m_nguoi ?? null, luuLuc: v.m_luc ?? null, ngayLam: v.m_ngay ?? null, lop: v.m_lop ?? null, noiDung: v.measure_id != null ? moTaTuLan(v.m_kind ? { kind: v.m_kind, note: v.m_note ?? null, tay: v.m_tay ?? null } : undefined, vp, nhanQuyetBac(v)) : moTaViPham(vp, nhanQuyetBac(v), v.m_note ?? null), viPham: vp, ghiChu: v.m_note?.trim() || null, xuLyId: v.measure_id ?? v.bao_lai_cua ?? null };
 }
 
 export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {

@@ -416,7 +416,6 @@ export const EN_SOT_QUAN_TRI = {
   'Máy chốt Hỏi tình hình (không có trả lời)': 'System closed Progress check (no reply)',
   'Máy chốt Nhận thông tin (HV đã vào lớp)': 'System closed Information receipt (student joined the class)',
   'Hoàn tác Xác nhận xử lý': 'Undo confirmed action',
-  'Báo lại · đã thu hồi': 'Update parents · withdrawn',
   'Gán người phụ trách Case': 'Assign case owner',
   'Ghi kết quả báo phụ huynh': 'Record parent contact result',
   'Bỏ việc báo phụ huynh': 'Drop parent contact task',
