@@ -1,3 +1,4 @@
+import { fmtBand } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -473,7 +474,7 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
       if (!m?.goiY || m.goiY.overall == null || nguong === undefined) return [];
       const thieu = m.goiY.monTruot.map((k) => ({ k, b: m.bands[k]! })).sort((x, y) => x.b - y.b);
       return [`- MT0: Overall **${m.goiY.overall}** / kỳ vọng ${nguong}`,
-        ...(thieu.length ? [`- Thiếu: ${thieu.map((x) => `${tenMon(null, x.k)} **${x.b.toFixed(1)}** −${(nguong - x.b).toFixed(1)}`).join(' · ')}`] : [])];
+        ...(thieu.length ? [`- Thiếu: ${thieu.map((x) => `${tenMon(null, x.k)} **${fmtBand(x.b)}** −${fmtBand(nguong - x.b)}`).join(' · ')}`] : [])];
     };
     const ten = new Map<number, { ten: string; tvv: number | null }>();
     theoLo(moi.map((d) => d.sid), (lo, ph) => {
