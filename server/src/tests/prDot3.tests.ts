@@ -35,6 +35,8 @@ export async function runPrDot3Tests(t: YThucTestKit) {
   const moSua: any = await import('../platform/moSuaLichTest.ts');
   const at: any = await import('../fasttrack/attempts.ts');
   const lt: any = await import('../classes/lichThi.ts');
+  const mv: any = await import('../worklist/moViec.ts');
+  const weekMod: any = await import('../platform/week.ts');
 
   const lop = classId('MB FT 101') as number;
   const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
@@ -122,6 +124,8 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     xoaNho();
     assert(choSuaLichTest(pt, ctx), 'phụ trách: sửa được lịch Test của HV đó');
     assert(ma(() => at.attemptDetail(pt, em.aid)) === 200, 'phụ trách: mở được lượt');
+    assert(at.attemptDetail(pt, em.aid).viewer?.canPlanWeek === true, 'phụ trách: lượt có cờ canPlanWeek (thấy nút dời / xếp lịch)');
+    assert(at.attemptDetail(xem, em.aid).viewer?.canPlanWeek === false, 'theo dõi: không cờ canPlanWeek');
     assert(!choSuaLichTest(xem, ctx) && ma(() => at.attemptDetail(xem, em.aid)) === 200, 'theo dõi: xem được, không sửa');
     assert(!choSuaLichTest(la, ctx) && ma(() => at.attemptDetail(la, em.aid)) === 403, 'không liên quan: 403');
     if (khac) assert(!choSuaLichTest(pt, { studentId: khac.sid }) && ma(() => at.attemptDetail(pt, khac.aid)) === 403, 'HV khác: 403');
@@ -226,6 +230,30 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(ma(() => kv.panelKyVong(ql, fou)) === 200, 'người được giao Kỳ vọng đọc được panel');
     if (khacFou) assert(ma(() => kv.panelKyVong(ql, khacFou)) === 403, 'Kỳ vọng lớp khác: 403');
     assert(ma(() => kv.panelKyVong(la, fou)) === 403, 'Kỳ vọng: người không liên quan 403');
+    /* Bấm thử Đợt 3: mở việc từ Công việc / tin (`/my-work/mo`) — người được giao + người theo dõi ở chi nhánh khác mở được; người không liên quan 403. */
+    /* Dựng một dòng Kỳ vọng (như Dọn-a 6b): HV lớp BE có lệnh lên Fast Track đang chờ + MT0 chưa đạt. */
+    const be = classId('MB BE 04') as number;
+    const emK = mot(`SELECT e.student_id AS sid, (SELECT id FROM learning_cycles WHERE student_id = e.student_id ORDER BY id DESC LIMIT 1) AS cy FROM enrollments e
+        WHERE e.class_id = ? AND e.status = 'active' ORDER BY e.student_id LIMIT 1`, be);
+    const homNay = t.TODAY as string, luc0 = new Date().toISOString();
+    conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, tao_luc)
+      VALUES (?, ?, ?, 'fast_track', 'cuoi-khoa', ?, ?, ?, 'cho', ?)`).run(emK.sid, be, lop, weekMod.mondayOf(t.addDays(homNay, 7)), P.mbManager.userId, homNay, luc0);
+    const aK = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?, ?, 0, 'mt0', ?, 'planned', ?)`)
+      .run(emK.cy, emK.sid, be, luc0).lastInsertRowid);
+    for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band) VALUES (?,?,?)').run(aK, k, 3.5);
+    const qlKv = taiKhoan('qlkv', 'manager', 'CP'), tdKv = taiKhoan('tdkv', 'teacher', 'CP');
+    ghiDe.doiGhiDe(P.mbManager, 'ky_vong', { khoa: `kyvong:${be}`, userId: qlKv.userId, phuTrachCu: null });
+    td.themTheoDoiKhoa(P.mbManager, 'ky_vong', `kyvong:${be}`, { userIds: [tdKv.userId] });
+    xoaNho();
+    const moKv = (u: any) => ma(() => mv.moViecTheoKhoa(u, `kyvong:${be}`));
+    assert(moKv(P.mbManager) === 200, 'tiền đề: Head mở được dòng Kỳ vọng');
+    assert(moKv(qlKv) === 200, 'người được giao Kỳ vọng (chi nhánh khác) mở được việc (/my-work/mo)');
+    assert(moKv(tdKv) === 200 && ma(() => kv.panelKyVong(tdKv, be)) === 200, 'người theo dõi Kỳ vọng mở được việc + panel');
+    assert(!mv.moViecTheoKhoa(tdKv, `kyvong:${be}`).doiNguoi, 'người theo dõi không có nút đổi người của Head');
+    assert(ma(() => bl.nguoiNhac(tdKv, 'ky_vong', be)) === 200, 'người theo dõi bình luận được (cổng Bình luận)');
+    const ttd = td.nhomTheoDoiViec(tdKv).flatMap((g: any) => g.mo).find((d: any) => d.khoa === `kyvong:${be}`);
+    assert(ttd && ttd.trangThai === 'mo', `Đang theo dõi: dòng Kỳ vọng còn mở (gom lượt) ${JSON.stringify(ttd)}`);
+    assert(moKv(la) === 403, 'mở Kỳ vọng: người không liên quan 403');
 
     const sv = emLop(lop), svKhac = mot(`SELECT student_id AS s FROM enrollments WHERE class_id != ?1 AND status = 'active'
       AND student_id NOT IN (SELECT student_id FROM enrollments WHERE class_id = ?1 AND status = 'active') ORDER BY student_id LIMIT 1`, lop).s as number;
@@ -237,6 +265,9 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(ma(() => xl.yThucHocVien(ql, svKhac)) === 403, 'HV lớp khác: 403');
     assert(ma(() => hs.studentProfile(ql, sv)) === 403, 'hồ sơ HV: 403');
     assert(ma(() => lo.loYThucLop(la, lop)) === 403, 'Khai bậc: người không liên quan 403');
+    const moKb = (u: any) => ma(() => mv.moViecTheoKhoa(u, `khai_bac:${lop}`));
+    if (moKb(P.mbManager) === 200) assert(moKb(ql) === 200, 'người được giao Khai bậc mở được việc (/my-work/mo)');
+    assert(moKb(la) === 403, 'mở Khai bậc: người không liên quan 403');
   }));
 
   /* ---------------------------------------------------------------- Việc 3 · người được giao làm được đúng việc */
@@ -302,6 +333,8 @@ export async function runPrDot3Tests(t: YThucTestKit) {
       assert(r.daThem.some((n: any) => n.id === xa.userId), `${loai}: báo đã thêm theo dõi ${JSON.stringify(r.daThem)}`);
       assert(mot('SELECT nguon FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?', loai, id, xa.userId)?.nguon === 'tag', `${loai}: theo dõi nguồn tag`);
       assert(mot('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key = ?', xa.userId, `bl:nhac:${r.id}:${xa.userId}`).n === 1, `${loai}: nhận tin`);
+      if (loai === 'case') assert(mot('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', xa.userId, `bl:nhac:${r.id}:${xa.userId}`).duong === `/cong-viec?theo-doi=case:${id}&bl=${r.id}`,
+        'case: tin "@" mở panel Case ở Đang theo dõi (không trỏ hồ sơ HV)');
       assert(doc() === 200, `${loai}: được nhắc thì đọc được việc`);
       assert(ma(() => hs.studentProfile(xa, mot('SELECT student_id AS s FROM sos_cases WHERE id = ?', caseId).s)) === 403, `${loai}: không mở hồ sơ HV`);
       bl.xoaBinhLuan(nguoi, r.id, true);

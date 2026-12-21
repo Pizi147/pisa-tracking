@@ -283,17 +283,40 @@ export function quyenKhoaCha(p: Principal, id: number): { sua: boolean; xem: boo
  * Dòng nhắc còn mở ⇔ CÙNG hàm Công việc còn sinh đúng khoá (Khai bậc / Kỳ vọng: lượt "Tất cả" của Head chi nhánh lớp, chỉ nhóm + lớp đó; Theo dõi BC đợt:
  * `dongTheoDoiBcPh` đã nhớ). null = đã xong. Dùng ở tab Đang theo dõi, khuôn (`tt`) và việc con lặp (việc chính còn mở).
  */
-export function trangThaiNhac(loai: Exclude<LoaiNhac, 'no_owner'>, khoa: string, today = demoToday()): { han: string | null; pt: string | null; ptId: number | null; nhan: string | null } | null {
-  if (loai === 'bc_ph_dot') {
-    const cn = Number(/^bc-dot:(\d+):/.exec(khoa)?.[1]);
-    const d = cn ? dongTheoDoiBcPh([cn], today).find((x) => x.key === khoa) : undefined;
-    return d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: d.lop.length === 1 ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp` } : null;
+export function trangThaiNhac(loai: Exclude<LoaiNhac, 'no_owner'>, khoa: string, today = demoToday()): TrangThaiNhac | null {
+  return trangThaiNhacNhieu([{ loai, khoa }], today).get(khoa) ?? null;
+}
+type TrangThaiNhac = { han: string | null; pt: string | null; ptId: number | null; nhan: string | null };
+/** Như `trangThaiNhac` cho nhiều dòng (tab Đang theo dõi, K18 không N+1): một lượt `dongTheoDoiBcPh` cho mọi chi nhánh; một lượt Công việc mỗi (Head, nhóm) — một lớp thì chỉ lớp đó. */
+export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_owner'>; khoa: string }[], today = demoToday()): Map<string, TrangThaiNhac | null> {
+  const kq = new Map<string, TrangThaiNhac | null>();
+  const bc = ds.filter((x) => x.loai === 'bc_ph_dot');
+  const cns = [...new Set(bc.map((x) => Number(/^bc-dot:(\d+):/.exec(x.khoa)?.[1])).filter((n) => n > 0))];
+  const dongBc = cns.length ? dongTheoDoiBcPh(cns, today) : [];
+  for (const { khoa } of bc) {
+    const d = dongBc.find((x) => x.key === khoa);
+    kq.set(khoa, d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: d.lop.length === 1 ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp` } : null);
   }
-  const lop = Number(/^(?:khai_bac|kyvong):(\d+)$/.exec(khoa)?.[1]);
-  const head = lop ? nguoiXemGoc(bangLop().get(lop)?.branchId ?? null) : null;
-  const w = head ? ((myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([NHOM_NHAC[loai]]), boGiao: true, chiLop: lop }) as any).items ?? []) as WorkItem[] : [];
-  const x = w.find((y) => y.key === khoa);
-  return x ? { han: x.due ?? null, pt: x.owner ?? null, ptId: x.ownerId ?? null, nhan: x.statusLabel ?? null } : null;
+  const nhom = new Map<string, { head: number; cn: number | null; loai: Exclude<LoaiNhac, 'no_owner' | 'bc_ph_dot'>; lop: Set<number>; khoa: string[] }>();
+  for (const { loai, khoa } of ds) {
+    if (loai === 'bc_ph_dot') continue;
+    const lop = Number(/^(?:khai_bac|kyvong):(\d+)$/.exec(khoa)?.[1]);
+    const cn = lop ? bangLop().get(lop)?.branchId ?? null : null;
+    const head = lop ? nguoiXemGoc(cn) : null;
+    if (!head) { kq.set(khoa, null); continue; }
+    const k = `${head}|${cn}|${loai}`;
+    const g = nhom.get(k) ?? { head, cn, loai, lop: new Set<number>(), khoa: [] };
+    g.lop.add(lop); g.khoa.push(khoa); nhom.set(k, g);
+  }
+  for (const g of nhom.values()) {
+    const pham = g.lop.size === 1 ? { chiLop: [...g.lop][0] } : { branchId: g.cn ?? undefined };
+    const w = ((myWork(loadPrincipal(g.head), { nguoi: 'tat-ca', chiNhom: new Set([NHOM_NHAC[g.loai]]), boGiao: true, ...pham }) as any).items ?? []) as WorkItem[];
+    for (const khoa of g.khoa) {
+      const x = w.find((y) => y.key === khoa);
+      kq.set(khoa, x ? { han: x.due ?? null, pt: x.owner ?? null, ptId: x.ownerId ?? null, nhan: x.statusLabel ?? null } : null);
+    }
+  }
+  return kq;
 }
 export function themTheoDoiKhoa(p: Principal, loai: string, khoa: string, body: { userIds?: unknown }): KhoiKhoa {
   const v = viecNhac(p, loai, khoa);
@@ -397,12 +420,13 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
       }
     }
   }
-  /* Đợt 3 · Việc 8 (8.3): dòng nhắc tôi theo dõi — còn mở ⇔ `trangThaiNhac`. Hết → "Đã xong" với tên đã nhớ (`viec_khoa.nhan`). Một lượt mỗi dòng nhắc (chỉ khi có).
+  /* Đợt 3 · Việc 8 (8.3): dòng nhắc tôi theo dõi — còn mở ⇔ `trangThaiNhac`. Hết → "Đã xong" với tên đã nhớ (`viec_khoa.nhan`). Gom lượt (`trangThaiNhacNhieu`).
      ponytail: dòng nhắc không có ngày xong → nằm ở "Vừa xong" tới khi bỏ theo dõi; thêm cột xong vào `viec_khoa` nếu chủ SP cần cắt 7 ngày. */
+  const ttNhac = trangThaiNhacNhieu(rows.filter((r) => r.loai.startsWith('k:') && r.khoa).map((r) => ({ loai: r.loai.slice(2) as 'khai_bac' | 'ky_vong' | 'bc_ph_dot', khoa: r.khoa! })), today);
   for (const r of rows) {
     if (!r.loai.startsWith('k:') || !r.khoa) continue;
     const loai = r.loai.slice(2) as 'khai_bac' | 'ky_vong' | 'bc_ph_dot';
-    const it = trangThaiNhac(loai, r.khoa, today);
+    const it = ttNhac.get(r.khoa) ?? null;
     if (it?.ptId === p.userId) continue;
     them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: r.nhan ?? `${TEN_NHOM[loai]}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: null, studentName: null, classCode: r.ma_lop ?? null,
       phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong', nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Đã xong', xongLuc: null });
