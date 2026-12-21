@@ -44,10 +44,11 @@ function laGvcnCua(p: Principal, ctx: Ctx): boolean {
  * Sửa được lịch Test của lớp / em trong `ctx`: Quản lý / Admin / Quản trị (`PLAN_WEEK` theo chi nhánh) như cũ; GVCN lớp đó chỉ khi công tắc BẬT.
  * Không phân quyền cho GV bộ môn, Admin / QL ngoài chi nhánh.
  */
-export function choSuaLichTest(p: Principal, ctx: Ctx): boolean {
+export function choSuaLichTest(p: Principal, ctx: Ctx, hvViec: number | null = ctx.studentId ?? null): boolean {
   return can(p, PERMISSIONS.PLAN_WEEK, ctx) || (dangMoSuaLichTest() && laGvcnCua(p, ctx))
-    /* Sửa N287 (Đợt 3): người phụ trách việc Xếp lại MT trùng tuần / Xếp lại lịch / MT sau ngày thi của ĐÚNG HV này (cả ngoài chi nhánh) — lịch Test của HV đó. */
-    || (!!ctx.studentId && vaiViecMtEm(p.userId, ctx.studentId, LOAI_MT_LICH) === 'phu_trach');
+    /* Sửa N287 (Đợt 3): người phụ trách việc Xếp lại MT trùng tuần / Xếp lại lịch / MT sau ngày thi của ĐÚNG HV này (cả ngoài chi nhánh) — lịch Test của HV đó.
+       `hvViec` riêng: danh sách lượt giữ ctx theo lớp (thêm `studentId` vào ctx làm `can` tra chi nhánh từng HV — N+1 ở /my-work). */
+    || (!!hvViec && vaiViecMtEm(p.userId, hvViec, LOAI_MT_LICH) === 'phu_trach');
 }
 /** Việc dữ liệu MT sửa bằng Lịch MT của lộ trình. */
 export const LOAI_MT_LICH = ['mt_trung', 'xep_lai_vang', 'mt_thi'] as const;

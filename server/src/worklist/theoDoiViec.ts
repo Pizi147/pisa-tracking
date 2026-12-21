@@ -423,7 +423,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
       }
     }
   }
-  /* Đợt 3 · Việc 8 (8.3): dòng nhắc tôi theo dõi — còn mở ⇔ `trangThaiNhac`. Hết → "Đã xong" với tên đã nhớ (`viec_khoa.nhan`). Gom lượt (`trangThaiNhacNhieu`).
+  /* Đợt 3 · Việc 8 (8.3): dòng nhắc tôi theo dõi — còn mở ⇔ `trangThaiNhac`. Hết → "Xong" với tên đã nhớ (`viec_khoa.nhan`). Gom lượt (`trangThaiNhacNhieu`).
      ponytail: dòng nhắc không có ngày xong → nằm ở "Vừa xong" tới khi bỏ theo dõi; thêm cột xong vào `viec_khoa` nếu chủ SP cần cắt 7 ngày. */
   const ttNhac = trangThaiNhacNhieu(rows.filter((r) => r.loai.startsWith('k:') && r.khoa).map((r) => ({ loai: r.loai.slice(2) as 'khai_bac' | 'ky_vong' | 'bc_ph_dot', khoa: r.khoa! })), today);
   for (const r of rows) {
@@ -432,7 +432,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     const it = ttNhac.get(r.khoa) ?? null;
     if (it?.ptId === p.userId) continue;
     them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: r.nhan ?? `${TEN_NHOM[loai]}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: null, studentName: null, classCode: r.ma_lop ?? null,
-      phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong', nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Đã xong', xongLuc: null });
+      phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong', nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null });
   }
   for (const r of rows) {
     if (!r.xem) continue;

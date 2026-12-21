@@ -64,12 +64,12 @@ export const CoHangXong = createContext(false);
  * XM-2 (mockup v34 `.ht-tin`, v35 D): panel mở từ Đã hoàn thành — "Hoàn thành dd/mm · người lúc xong" + "Phụ trách nay {người}" khi việc nay người khác giữ.
  * Mở lại / Hoàn tác giữ ở chỗ cũ trong từng panel (Bàn giao "Mở lại", Sau thi "Hoàn tác", Kết quả PA "Sửa") — không vẽ nút trùng.
  */
-export function HangHoanThanh({ xong, nguoi, nay }: { /** null = việc không có ngày xong (dòng nhắc đã hết) → "Đã xong". */ xong: string | null; nguoi?: string | null; nay?: string | null }) {
+export function HangHoanThanh({ xong, nguoi, nay }: { /** null = việc không có ngày xong (dòng nhắc đã hết) → "Xong". */ xong: string | null; nguoi?: string | null; nay?: string | null }) {
   const ngayHan = useNgayHan();
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b pb-2.5 pt-3 text-[14px]" style={{ borderColor: 'var(--line)' }}>
       <span className="inline-flex items-center gap-2"><span className="text-[12px] font-semibold text-[color:var(--text-faint)]">{t('Hoàn thành')}</span>
-        <b className="font-semibold tabular-nums">{xong ? ngayHan(xong) : t('Đã xong')}</b>{nguoi && <span className="text-[color:var(--text-dim)]">· {nguoi}</span>}</span>
+        <b className="font-semibold tabular-nums">{xong ? ngayHan(xong) : t('Xong')}</b>{nguoi && <span className="text-[color:var(--text-dim)]">· {nguoi}</span>}</span>
       {nay && <span className="inline-flex items-center gap-2"><span className="text-[12px] font-semibold text-[color:var(--text-faint)]">{t('Phụ trách nay')}</span><b className="font-semibold">{nay}</b></span>}
     </div>
   );
@@ -161,7 +161,7 @@ function KhungKhoa({ x, n, children }: { x: ChiXem; n: NguonKhoa; children: Reac
   /* Thân panel gắn MỘT lần (không đổi khung khi khối về — không tải thân hai lần): chờ khối; lỗi → khung chỉ xem. */
   if (loi) return <KhungChiXem x={x}>{children}</KhungChiXem>;
   if (!gv.g) return <div className="pt-4"><Skeleton rows={4} /></div>;
-  /* Việc 9: mở từ việc con khi dòng nhắc đã hết → một dòng trạng thái "Hoàn thành · Đã xong" (K8), khuôn vẫn đủ. */
+  /* Việc 9: mở từ việc con khi dòng nhắc đã hết → một dòng trạng thái "Hoàn thành · Xong" (K8), khuôn vẫn đủ. */
   return <>{xong && <HangHoanThanh xong={null} />}<div className="pt-4"><ThanViec gv={gv} thaoTac={thaoTac} khongTuyen bl={x.bl ?? null} oHan={oHan} cuoi={cuoi} onDaDoi={() => invalidate('/my-work')}
     gan={{ chaLoai: 'khoa', chaKhoa: { loai: n.loai, khoa: n.khoa } }}
     rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>} /></div></>;

@@ -256,6 +256,14 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     const ttd = td.nhomTheoDoiViec(tdKv).flatMap((g: any) => g.mo).find((d: any) => d.khoa === `kyvong:${be}`);
     assert(ttd && ttd.trangThai === 'mo', `Đang theo dõi: dòng Kỳ vọng còn mở (gom lượt) ${JSON.stringify(ttd)}`);
     assert(moKv(la) === 403, 'mở Kỳ vọng: người không liên quan 403');
+    /* Bấm thử Đợt 3 (ảnh t2): HV đã sang FT → dòng Kỳ vọng khoá theo lớp FT (`lopKyVong`), panel đọc lớp nguồn — người của dòng FT vẫn mở được panel. */
+    const ftKv = taiKhoan('ftkv', 'teacher', 'CP');
+    conn.prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id) VALUES ('ky_vong', ?, ?, ?)`).run(`kyvong:${lop}`, luc0, ftKv.userId);
+    xoaNho();
+    assert(ma(() => kv.panelKyVong(ftKv, be)) === 200, 'người của dòng Kỳ vọng theo lớp FT mở được panel lớp nguồn');
+    const nguonKhac = mot(`SELECT id FROM classes WHERE programme_code IN ('FOU', 'BE', 'ELE') AND id NOT IN (SELECT lop_nguon_id FROM lenh_chuyen_lop
+        WHERE lop_dich_id = ?1 OR student_id IN (SELECT student_id FROM enrollments WHERE class_id = ?1)) ORDER BY id LIMIT 1`, lop).id as number;
+    assert(ma(() => kv.panelKyVong(ftKv, nguonKhac)) === 403, 'nhưng không mở được Kỳ vọng lớp nguồn không liên quan (403)');
 
     const sv = emLop(lop), svKhac = mot(`SELECT student_id AS s FROM enrollments WHERE class_id != ?1 AND status = 'active'
       AND student_id NOT IN (SELECT student_id FROM enrollments WHERE class_id = ?1 AND status = 'active') ORDER BY student_id LIMIT 1`, lop).s as number;

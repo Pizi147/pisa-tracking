@@ -988,7 +988,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         caseId: c?.id ?? null,
         caseLevel: c?.sos_level ?? null,
         caseFollowUp: c?.followUp ?? null,
-        canPlanWeek: choSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }),
+        canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
         activeSkillCount: regularSkills.length,
       };
     }
@@ -1077,7 +1077,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
       caseId: bundle.cases.get(a.id)?.id ?? null,
       caseLevel: bundle.cases.get(a.id)?.sos_level ?? null,
       caseFollowUp: bundle.cases.get(a.id)?.followUp ?? null,
-      canPlanWeek: choSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }),
+      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
       activeSkillCount: active.length,
     };
   });
@@ -1362,7 +1362,7 @@ function viewerChiXem<T extends Record<string, unknown>>(v: T): T {
 
 function viewerLuot(p: Principal, a: any, skillRows: SkillRow[]) {
   return {
-      canPlanWeek: choSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }),
+      canPlanWeek: choSuaLichTest(p, { classId: a.class_id }, a.student_id),
       /** PR-XLMT (T38): GVCN của lớp — Báo vắng / Xếp lại bài vắng theo bảng thao tác `thaoTacKyNang`. */
       laGvcn: !!a.class_id && isCoreTeacherOf(p, a.class_id),
       canCancel: choHuyKhoiPhucLichTest(p, { classId: a.class_id }),

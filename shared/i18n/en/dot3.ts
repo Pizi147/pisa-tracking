@@ -7,4 +7,7 @@ export const EN_DOT3 = {
   'Chờ TVV chọn': 'Waiting for the consultant to choose',
   '{ten} sẽ chốt': '{ten} will decide',
   'Còn thiếu Kết quả.': 'Result missing.',
+  'Việc con của Case thêm ở Case.': 'Add sub-tasks of a case from the case.',
+  'Chỉ người phụ trách, Head, GĐCN hoặc Quản trị thêm được việc con.': 'Only the assignee, Head, Branch Director or System Admin can add sub-tasks.',
+  'Chỉ người phụ trách, Head, GĐCN hoặc Quản trị sửa được mô tả.': 'Only the assignee, Head, Branch Director or System Admin can edit the description.',
 } satisfies Record<string, Dich>;
