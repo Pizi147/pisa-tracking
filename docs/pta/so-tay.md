@@ -56,7 +56,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **B24** Mỗi dòng là các trường tách bằng · hoặc cột, không viết thành câu. Bớt badge: dòng việc tối đa 2 chip, tối đa một điểm màu nổi · 12/12; NH1, NH3 · dễ quét mắt.
 - **B25** Dòng việc không ghi "ai giao" · N94 · người giao xem trong panel.
 - **B26** Thời gian: ưu tiên mã tuần `W2 OCT`, luôn trên một dòng. Ngày chỉ dùng cho hạn cụ thể, ngày thi, ngày sinh, nhật ký · 30/09; 20/11 · dễ đọc.
-- **B27** Hạn: hiện ngày dd/mm/yy, tô màu chữ (thường / vàng / đỏ); quá hạn thêm ⚠ trước ngày, không ghi chữ "Quá hạn n ngày" · chủ SP 16/12 (thay "không kèm ⚠" 12/12); NH4; V22 [MT 2, 17].
+- **B27** Hạn: hiện ngày dd/mm/yy, CHỈ tô màu chữ (thường / vàng sắp / đỏ quá), không ⚠, không vòng tròn, không ghi chữ "Quá hạn n ngày" · chủ SP 21/12, N308 (thay "quá hạn thêm ⚠" 16/12); NH4; V22 [MT 2, 17].
 
 **Ô nhập, bảng, số**
 - **B28** Ô ngày ở mọi nơi: ô gõ được + nút lịch (`ONgay`), không có hàng nút "Hôm nay · Hôm qua" · 06/10 · gọn.
@@ -102,8 +102,8 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   - ≥ 90 % KHỚP, đây chỉ là mức sàn, vẫn phải rà theo vai.
 
   Nguồn: 20–21/10 [MT 12].
-- **C11** Trước khi gửi ảnh: BẤM THỬ từng loại việc theo từng vai, kể cả QT, bằng kịch bản Playwright tự viết (mở panel, bấm bước tuyến, định dạng, Khẩn, sửa hạn) · N126 02/12 · ảnh tĩnh không bắt được lỗi thao tác [MT 7].
-- **C12** PR đụng panel việc: rà bằng ma trận loại việc × vị trí (việc chính / việc con / dòng con trong lô) × trạng thái × vai, trên bản chép thật. Prompt phải ghi N251 · 17/12; 16/12 · vá từng ca thì vẫn lọt.
+- **C11** (N299, 20/12: chỉ làm MỘT lần cuối đợt, 10–15 tình huống chính, ≤ 30 phút; thắng câu dưới) Trước khi gửi ảnh: BẤM THỬ từng loại việc theo từng vai, kể cả QT, bằng kịch bản Playwright tự viết (mở panel, bấm bước tuyến, định dạng, Khẩn, sửa hạn) · N126 02/12 · ảnh tĩnh không bắt được lỗi thao tác [MT 7].
+- **C12** (N299, 20/12: chỉ làm MỘT lần cuối đợt, 10–15 tình huống chính, ≤ 30 phút; thắng câu dưới) PR đụng panel việc: rà bằng ma trận loại việc × vị trí (việc chính / việc con / dòng con trong lô) × trạng thái × vai, trên bản chép thật. Prompt phải ghi N251 · 17/12; 16/12 · vá từng ca thì vẫn lọt.
 - **C13** Chụp ảnh CẢ MÀN (danh sách + panel) ở 1440 / 1280 tối (không cần 375 từ 16/12), với việc ít cột lẫn nhiều cột, kể cả trạng thái rỗng của từng tab × vai · 24/11 · ảnh cắt riêng panel che mất lỗi.
 - **C14** Soi từng chi tiết:
   - dò từng cột của MỌI bảng trong ảnh, kể cả phần ngoài phạm vi PR;
@@ -124,7 +124,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **C17b** unslop (chủ SP 20/12) ở MỌI việc có giao diện, sau impeccable: soát danh sách dấu hiệu "trông như AI làm" (`references/signs.md`) ở chế độ polish, sửa khoảng cách, thẳng hàng, biểu tượng, chữ, chuyển động trong phạm vi PR. unslop ĐƯỢC ĐỀ XUẤT đổi bất kì thứ gì, kể cả phông, bảng màu, bố cục đã khoá (K16), nhưng chỉ là đề xuất: vẽ mockup trước | sau cho chủ SP xem, duyệt rồi mới làm; chưa duyệt thì không đưa vào code · N288 · chủ SP 20/12.
 - **C18** Session code không chạy impeccable `init` / `document` / `hooks on` / `install|update`. PRODUCT.md và DESIGN.md chỉ session planning tạo. Không commit `.impeccable/`. PR có sửa giao diện gõ `/ponytail lite` đầu phiên · CLAUDE.md.
 - **C19** Tinh chỉnh, không làm lại: phông Be Vietnam Pro (chữ số lấy từ Inter), bảng màu và bố cục đã khoá thì giữ, trừ khi kế hoạch PR ghi đổi hoặc có mockup mới được duyệt · CLAUDE.md.
-- **C21** Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus 5.5 KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa. **Bấm thử 3 mức (chủ SP 16/12):** ① ĐỦ (agent `nguoi-dung-bam-thu`, mọi vai, vòng đời việc) chỉ cho PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV; ② GỌN (không agent: session tự bấm đúng màn vừa sửa với vai bị ảnh hưởng + ảnh 1440 / 1280) cho PR chỉ đổi hiển thị một màn; ③ KHÔNG BẤM (chỉ check + số đo trước / sau) cho PR tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác. Kế hoạch PR / đề bài session ghi rõ mức.
+- **C21** (N299, 20/12: chỉ làm MỘT lần cuối đợt, 10–15 tình huống chính, ≤ 30 phút; thắng câu dưới) Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus 5.5 KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa. **Bấm thử 3 mức (chủ SP 16/12):** ① ĐỦ (agent `nguoi-dung-bam-thu`, mọi vai, vòng đời việc) chỉ cho PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV; ② GỌN (không agent: session tự bấm đúng màn vừa sửa với vai bị ảnh hưởng + ảnh 1440 / 1280) cho PR chỉ đổi hiển thị một màn; ③ KHÔNG BẤM (chỉ check + số đo trước / sau) cho PR tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác. Kế hoạch PR / đề bài session ghi rõ mức.
 - **C20** Mọi prompt mockup / PR giao diện chép các câu: cột cân (B31), ✕ / ⋯ (C14), ít chữ (B17–B19), N251 nếu đụng panel · 24/11; 14/11 · lỗi lặp lại.
 
 ## D. Code, PR, check, RAM
@@ -216,6 +216,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F15** Không cài thêm plugin / skill khi chưa hỏi chủ SP · CLAUDE.md · mỗi plugin luôn bật đều tốn token.
 - **F16** Chủ SP bảo "chỉ đánh giá + kế hoạch" thì không tự sửa web. Rà khách quan, không bảo vệ thiết kế cũ, kể cả của chính mình · 20/10.
 - **F17** Tiết kiệm token: báo cáo session code tối đa 15 dòng; planning trả lời ngắn, không chép lại diff; đọc tệp lớn bằng grep / từng đoạn · plan 1.3b, 1.3c.
+- **F18** Câu hỏi của session con về hết PTA Plan: session con không hỏi thẳng chủ SP, không để nút / câu hỏi ở phiên mình, gom vào báo cáo cuối lượt kèm đề xuất. PTA tự trả lời câu kỹ thuật / đã có luật, câu cần chủ SP đưa về chat ngay trong lượt; mỗi báo cáo có mục "Đang chờ bạn" · N309, 21/12.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.

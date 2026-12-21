@@ -69,6 +69,8 @@ Thứ tự đề xuất: A, B (không cần mockup, chạy ngay sau Rà H) → m
 - **XM-2** ② danh sách "loại" ở mục 1 — Meeting CX/GĐCN và Phối hợp SOS cùng tuyến SOS: gộp hay tách? Khuyến nghị: tách (đúng tên nguồn, chủ SP nói "cùng MỘT LOẠI").
 - **XM-3** ③ TVV xong việc Meeting: giữ nút Hoàn thành hay nút "Đã báo PH"? Khuyến nghị: một nút "Xong · đã báo PH" như việc Trao đổi với PH khác (ảnh 2), bỏ ô Hoàn thành trùng.
 
+**Chủ SP trả lời 19/12 (session PTA Plan mới):** XM-1 **Tách ngay** · XM-2 **Để riêng** — "rõ là 2 người làm khác nhau mà? Chỉ gộp khi cùng một loại việc và cùng người phụ trách làm thôi" · XM-3 "Chỉ cần có phần kết quả được ghi bên dưới và ô hoàn thành để bấm vào hoàn thành thôi, làm đồng bộ đi xem nào, giống base.vn nữa" → bỏ nút "Kết quả: Đã báo PH" / "Xong · đã báo PH" ở MỌI việc Trao đổi với PH; ô kết quả + ô Hoàn thành như việc khác (mockup C vẽ, áp cả PR-A nếu chạm panel). Đã ghi N280.
+
 ## 5. Liên quan
 - Rà H (`../2026-12-19-ra-h/prompt.md`) đang / sẽ chạy trên main; lỗi Rà H trùng mục này → gom vào PR tương ứng, không PR riêng.
 - Việc để sau: dọn tên loại cũ `da_thuc_hien` / `yt_thuc_hien` / `da_duyet` (PR-70 "Cố ý GIỮ") — sau PR-E.

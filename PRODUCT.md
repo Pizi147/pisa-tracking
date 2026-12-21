@@ -49,4 +49,4 @@ Công cụ làm việc nội bộ (chế độ Operate) thay sổ điểm và b�
 
 ## Accessibility & Inclusion
 - Chữ không nhỏ hơn 11 px; vùng bấm ≥ 44 px trên điện thoại.
-- Màu trạng thái luôn kèm chữ/ký hiệu (quá hạn luôn có ⚠), đủ tương phản ở cả sáng và tối.
+- Màu trạng thái luôn kèm chữ/ký hiệu (riêng hạn chỉ tô màu ngày, kèm chữ ẩn cho trình đọc màn hình, N308), đủ tương phản ở cả sáng và tối.
