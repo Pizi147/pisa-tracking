@@ -47,7 +47,7 @@ export const BANG_CUA_HOC_VIEN: readonly string[] = [
 ];
 
 /** Dòng của NGƯỜI KHÁC trỏ vào dữ liệu của em (Q5) — đặt NULL, không xoá. Cả ba cột cho phép NULL. */
-export const CANH_NULL: readonly string[] = ['sos_cases.previous_case_id', 'case_followups.evidence_attempt_id', 'tasks.source_sos_case_id'];
+export const CANH_NULL: readonly string[] = ['sos_cases.previous_case_id', 'case_followups.evidence_attempt_id', 'tasks.source_sos_case_id', 'viec_khoa.hv_id'];
 
 // ---------------------------------------------------------------- các tập (SQL con, tham số ?1)
 const Y = 'SELECT id FROM learning_cycles WHERE student_id = ?1';
@@ -112,6 +112,8 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
   { bang: 'sos_cases', sql: `UPDATE sos_cases SET previous_case_id = NULL WHERE previous_case_id IN (${C}) AND id NOT IN (${C})` },
   { bang: 'case_followups', sql: `UPDATE case_followups SET evidence_attempt_id = NULL WHERE evidence_attempt_id IN (${A}) AND id NOT IN (${F})` },
   { bang: 'tasks', sql: `UPDATE tasks SET source_sos_case_id = NULL WHERE source_sos_case_id IN (${C})` },
+  /* Đợt 3 · Việc 7: dòng nhắc nhớ HV (`viec_khoa.hv_id`) — giữ dòng (theo dõi / Mô tả của dòng khác khoá), bỏ HV và tên việc mang tên HV; chụp → khôi phục em thì về. */
+  { bang: 'viec_khoa', sql: 'UPDATE viec_khoa SET hv_id = NULL, nhan = NULL WHERE hv_id = ?1' },
   /* liên kết mềm */
   { bang: 'attachments#tep', sql: `SELECT url FROM attachments WHERE kind = 'file' AND (${DK_TEP})` },
   { bang: 'attachments', sql: `DELETE FROM attachments WHERE ${DK_TEP}` },
