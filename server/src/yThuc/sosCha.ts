@@ -69,6 +69,10 @@ const THAY = 'thay:';
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 /** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc
    hệ thống bỏ, chưa ai làm) → không việc chính, không "Tự xong" (Công việc, Tuyến, panel); lượt chốt lại thì việc hồi → việc chính về. */
+/** Đợt 6 (lỗi SOS 2 / SOS 1, HV id 195): mức SOS của lượt = tín hiệu chưa thu hồi mà kỹ năng CÒN điểm — kỹ năng đã huỷ điểm / ghi vắng giữ tín hiệu cũ
+ *  (Case xoá để lại 'linked') không còn đẩy mức; cùng mức Mô tả / Tuyến tính lại từ điểm. Đầu panel, dòng Công việc, panel Case cùng câu này. */
+const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
+  AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
@@ -116,7 +120,7 @@ export const TRIGGER_SOS_CHA: Record<string, string> = Object.fromEntries([
  * `p` (tuỳ chọn): cờ `coTheSua` (GVCN lớp em / Head — quyền quản lý Ý thức em).
  */
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — CÙNG câu `chaCuaLuot` (cột con JSON), chỉ khi panel việc chính cần (`kemCase`). Case tạm không vào (lượt chưa chốt). */
-const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done',
+export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done', 'giu', (SELECT u.full_name FROM users u WHERE u.id = c.owner_user_id),   -- Đợt 6 (N317 ①): người giữ Case
       'band', (SELECT g.band FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       'kv', (SELECT g.expectation FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       -- XM #2660 (e1b): "MT trước" = điểm CÙNG kỹ năng ở lượt Mock liền trước của lộ trình (điểm đã huỷ không tính)
@@ -134,15 +138,20 @@ const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'c
       'paXn', (SELECT iv.preset = 0 OR iv.confirmed_at IS NOT NULL FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1)))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
-/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ xác nhận PA · Đang chạy · Xong. */
+/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_xac_nhan' | 'dang' | 'xong';
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-  pa: x.pa ?? null, truoc: x.truoc ?? null,
-  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : x.pa && x.paTt === 'started' ? 'dang' : x.pa && x.paXn && x.paTt !== 'completed' ? 'dang' : x.pa && x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+  pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.paTt === 'started' ? 'dang' : x.paXn && x.paTt !== 'completed' ? 'dang' : x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+/** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
+export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', dang: 'Đang chạy', xong: 'Xong' };
+/** Đợt 6 (N317 ②): cột `CASE_LUOT_JSON` → Case của lượt (Mô tả Trao đổi với PH theo lô đọc cột này trong câu sẵn có). Nơi gọi lọc quyền xem Case. */
+export const caseTuJson = (cs: string | null | undefined): CaseLuot[] => (JSON.parse(cs ?? '[]') as any[]).filter(Boolean).map(caseLuot);
 
 /**
  * E2 (mockup v33): panel Case của HV đang SOS — dòng đầu "SOS n · MTn W… · Phối hợp · Xong a/b ›" (mở việc chính). Lượt Mock FT MỚI NHẤT của HV còn việc chính đang mở
@@ -153,7 +162,7 @@ export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptN
   cases: Pick<CaseLuot, 'id' | 'kyNang' | 'trangThai'>[] } | null {
   const r = db().prepare(`SELECT a.id, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong,
       ${CASE_LUOT_JSON} AS cs,
-      (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos
+      ${SOS_LUOT} AS sos
      FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
     WHERE a.student_id = ?1 AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL AND ${LUOT_CO_VIEC_SONG}
     ORDER BY a.attempt_no DESC, a.id DESC LIMIT 1`).get(studentId, JSON.stringify(KHONG_VIEC_GVCN_SOS)) as any;
@@ -174,7 +183,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   const rows = db().prepare(
     `SELECT a.id, a.student_id AS sid, s.full_name AS ten, ${CHI_NHANH_EM} AS cn,
             -- L17 (tiêu đề panel việc chính "SOS n · MTn – HV" ở mọi đường mở): số MT · cấp SOS · tuần thi — cùng câu, 0 câu thêm
-            a.attempt_no AS mt_so, (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos_muc,
+            a.attempt_no AS mt_so, ${SOS_LUOT} AS sos_muc,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi,
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
@@ -540,7 +549,7 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
   return (db().prepare(
     `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, COALESCE(e.class_id, a.class_id) AS class_id, e.class_id IS NOT NULL AS dang, vc.han_chon, vc.phu_trach_id, vc.attempt_id IS NOT NULL AND ${MO_TAY_SOS} AS mo_tay,
             ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo,
-            ${CON_TONG} AS con_tong, (SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn') AS sos,
+            ${CON_TONG} AS con_tong, ${SOS_LUOT} AS sos,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL
        LEFT JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id IN (SELECT value FROM json_each(?1))

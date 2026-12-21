@@ -14,6 +14,7 @@ export const MoCaseTaiCho = createContext<((caseId: number) => void) | null>(nul
 /* N131 ④: MỘT bộ chữ trạng thái Case / PA. Dấu nhìn kèm chữ: vòng nét đứt = chờ · chấm đặc = đang chạy · ✓ = xong. */
 const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang' | 'xong' }> = {
   cho_mo_ta: { chu: () => t('Chờ mô tả Case'), dau: 'cho' },
+  cho_pa: { chu: () => t('Chờ PA'), dau: 'cho' },   // Đợt 6 (N317 ①): có nguyên nhân / mô tả, chưa có PA
   cho_xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
   xong: { chu: () => t('Xong'), dau: 'xong' },
@@ -34,16 +35,16 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
   const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); if (gapSan) return; try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
   if (!cases.length) return null;
   const dem = (k: CaseLuot['trangThai']) => cases.filter((c) => c.trangThai === k).length;
-  const tom = (['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
     <div className="cpa-bo"><section className={`cpa ${moKhoi ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
       <button type="button" className="cpa-dau" aria-expanded={moKhoi} onClick={doiKhoi}>
         <h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: cases.length }), nhanLuot].filter(Boolean).join(' · ')}</span>
-        <span className="cpa-tom">{tom}</span>
+        {!moKhoi && <span className="cpa-tom">{tom}</span>}{/* Đợt 6 (v48 khung 1): mở thì bảng đã đủ, không lặp */}
         <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
       </button>
       {moKhoi && <>
-      <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Trạng thái')}</span><span>{t('Hạn')}</span><span /></div>
+      <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Người giữ')}</span><span>{t('Trạng thái')}</span><span>{t('Hạn')}</span><span /></div>
       {cases.map((c) => {
         const bung = mo === c.id;
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
@@ -57,6 +58,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
               <span className="cp-kn"><b>{kn}</b>{thieu != null && <b className="so chua">−{fmtBand(thieu)}</b>}</span>
               <span className="cp-case">{c.nguyenNhan ? dich(c.nguyenNhan) : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
               <span className="cp-pa">{pa ?? <span className="text-faint">—</span>}</span>
+              <span className="cp-ng">{c.nguoiGiu ?? <span className="text-faint">—</span>}</span>
               <span className={`cp-tt tt-${tt.dau}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
                 : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>

@@ -18,6 +18,7 @@ export const EN_UI_Y_THUC_HV = {
   'đề xuất chờ Head': 'proposed, awaiting Head',
   'Head đã duyệt': 'Head approved',
   'Xem lần xử lý': 'View action',
+  'Xem lần xử lý · {nhan}': 'View action · {nhan}',
   '· kế tiếp': '· next',
   'Xác nhận hay Đề xuất?': 'Confirm or propose?',
   'Xác nhận xử lý: lưu ngay bậc lần này. Đề xuất Head duyệt: Head duyệt trước khi làm (WL, phương án khác).':
