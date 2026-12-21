@@ -1,5 +1,6 @@
 /** Đợt 4 (21/12, N315 · N317): nút "?" TVV + Admin (chuyển lớp, PH hỏi, ai giữ Case, sửa lộ trình cũ ghi nhầm) + Có gì mới bản 6. Khoá = chữ Việt; `<b>` = nhãn Anh trên web. */
 export const EN_DOT4 = {
+  'Chuyển từ {tuan}': 'Transfer from {tuan}',   // PTA 21/12: nút hộp Chuyển lớp ghi tuần
   'PH muốn HV sang lớp khác: bạn tự chuyển, không cần nhờ Head.': 'Parent wants another class: you transfer the student yourself, no need to ask the Head.',
   'Lộ trình đã kết thúc ghi nhầm: tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>, bấm tên lộ trình, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.':
     'Finished pathway recorded wrong: tab <b>Pathways & classes</b>, block <b>Pathways</b>, click the pathway name, pick again; only the name changes, with <b>Undo</b>.',
@@ -18,10 +19,13 @@ export const EN_DOT4 = {
   'Hồ sơ HV, tab <b>Học thuật</b>: bấm ô điểm mở lượt Test (điểm, nhận xét, Case); khối <b>Case & phương án</b>: nguyên nhân, PA; cần GV giải thích thêm: <b>Hỏi tình hình học tập</b>.':
     'Student profile, tab <b>Academic</b>: click a score cell to open the test round (scores, comments, Cases); block <b>Cases & PAs</b>: causes, PAs; need the teacher to explain more: <b>Ask for learning update</b>.',
   'Xem ai đang giữ Case': 'See who holds a Case',
-  'Mỗi Case có việc kế (mô tả, xác nhận PA, ghi kết quả PA) và người giữ việc đó; Case chưa có PA vẫn có người giữ.':
-    'Each Case has a next task (describe, confirm PA, record PA result) and a holder; a Case without a PA still has a holder.',
-  'Khối <b>Case & phương án</b> (hồ sơ HV, hoặc panel việc Trao đổi với PH: bấm để mở) › bấm dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn.':
-    'Block <b>Cases & PAs</b> (student profile, or the parent-call task panel: click to open) › click a skill row › line <b>Next task</b>: task · holder · due.',
+  'Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, không ai giao tay.':
+    'A Case belongs to a skill: the system opens it when the student is SOS in that skill; nobody assigns it by hand.',
+  'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.':
+    'The holder is the teacher of that skill in the class of the test, old class included; none: the homeroom teacher.',
+  'Case chưa có PA vẫn có người giữ.': 'A Case without a PA still has a holder.',
+  'Khối <b>Case & phương án</b> (hồ sơ HV, panel Trao đổi với PH) › dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn; chỉ Head đổi người giữ (bấm tên), bạn cần đổi thì nhắn Head.':
+    'Block <b>Cases & PAs</b> (student profile, parent-call panel) › skill row › line <b>Next task</b>: task · holder · due; only the Head changes the holder (click the name), need a change: message the Head.',
   'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở <b>Các lộ trình</b>); lịch, kỳ vọng, SOS giữ nguyên.': 'Finished pathway: only the name can be fixed (click it in <b>Pathways</b>); schedule, expectations, SOS stay.',
   'Nhờ Head: dời hạn chấm, Target, môn học, viết phần báo cáo PH của GV.': 'Ask the Head: extend marking due, Target, subjects, a teacher’s parent report part.',
   'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.':

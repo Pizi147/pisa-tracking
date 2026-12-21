@@ -300,7 +300,8 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
     catch (e: any) { toast.push('error', loiMayChu(e)); } finally { setBusy(false); }
   };
 
-  const nhanChinh = dx ? (duyet ? t('Lưu') : t('Gửi đề xuất')) : ngayNay ? t('Chuyển ngay') : duyet ? t('Duyệt và quyết định') : dichChu(lenh ? CHU_CHUYEN_LOP.luu : CHU_CHUYEN_LOP.quyetDinh);
+  const nhanChinh = dx ? (duyet ? t('Lưu') : t('Gửi đề xuất')) : ngayNay ? t('Chuyển ngay') : duyet ? t('Duyệt và quyết định') : lenh ? dichChu(CHU_CHUYEN_LOP.luu)
+    : tuan && homNayMay ? t('Chuyển từ {tuan}', { tuan: tuanLich(tuan, homNayMay) }) : dichChu(CHU_CHUYEN_LOP.quyetDinh);   // PTA 21/12: nút ghi tuần, không tưởng đã chuyển ngay
   /* OV-13l: khối "Khi chuyển" của chuyển ngay — em sang lớp mới khi lưu; cùng chương trình (lộ trình giữ) thì bài Test đang dở (kể cả điểm đã nhập) đi theo em. */
   const dongNgay = ngayNay && dich && dangHoc ? [t('HV sang {lop} ngay khi lưu', { lop: dich.code }),
     ...(xemLop?.luat?.khoa === 'giu' ? [t('Bài Test đang dở đi theo HV sang {moi}; bài đã làm xong ở lại {cu}', { moi: dich.code, cu: dangHoc.lop.code })] : [])] : [];
@@ -601,7 +602,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
           </p>
         ),
         chinh: <button type="button" className="btn btn-primary min-h-[44px] max-sm:flex-1 sm:min-h-0" onClick={() => void gui()} disabled={busy || !canGui.length || choXem}>
-          {busy ? t('Đang lưu…') : homNay && laChuyenNgay(tuan, homNay) ? t('Chuyển ngay · {n} HV', { n: canGui.length }) : `${dichChu(CHU_CHUYEN_LOP.quyetDinh)} · ${t('{n} HV', { n: canGui.length })}`}</button>,
+          {busy ? t('Đang lưu…') : homNay && laChuyenNgay(tuan, homNay) ? t('Chuyển ngay · {n} HV', { n: canGui.length }) : `${tuan && homNay ? t('Chuyển từ {tuan}', { tuan: tuanLich(tuan, homNay) }) : dichChu(CHU_CHUYEN_LOP.quyetDinh)} · ${t('{n} HV', { n: canGui.length })}`}</button>,
       }}>
       {data.em.length > TOI_DA_NHIEU_EM && <p className="mb-0 mt-1 text-xs text-slate-400">{t('Hiện {a}/{b} HV — chuyển xong sẽ hiện tiếp.', { a: TOI_DA_NHIEU_EM, b: data.em.length })}</p>}
 

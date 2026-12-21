@@ -444,8 +444,9 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   },
   {
     id: 'ai-giu-case', ten: 'Xem ai đang giữ Case',
-    may: ['Mỗi Case có việc kế (mô tả, xác nhận PA, ghi kết quả PA) và người giữ việc đó; Case chưa có PA vẫn có người giữ.'],
-    ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, hoặc panel việc Trao đổi với PH: bấm để mở) › bấm dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn.',
+    /* PTA 21/12: theo luật N8 ② (Case của kỹ năng) + N154 (chỉ Head đổi người giữ) + N219 A2 / N140 (GV lớp của bài, kể cả lớp cũ; chưa có → GVCN — `chonChuCase`). */
+    may: ['Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, không ai giao tay.', 'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.', 'Case chưa có PA vẫn có người giữ.'],
+    ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, panel Trao đổi với PH) › dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn; chỉ Head đổi người giữ (bấm tên), bạn cần đổi thì nhắn Head.',
     tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ Case'],
   },
   {
