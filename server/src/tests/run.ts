@@ -10518,6 +10518,9 @@ await runPrN314Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, class
 /* Đợt 4 (N315, N317 ④ ⑥): chuyển lớp thường giữa khoá theo lớp mới · FT → thường đóng Phối hợp SOS · sửa nhãn lộ trình đã kết thúc. */
 const { runPrDot4Tests } = bocTep('prDot4', await import('./prDot4.tests.ts'));
 await runPrDot4Tests({ check, assert, assertThrows, conn, P } as any);
+/* Đợt 3 (PR-83 + PR-86 · N287 ③ ④, N294 ③, N295 ⑮ ⑯): việc tính lúc đọc giao / theo dõi cho bất kì ai · dòng máy nhắc đủ khuôn. */
+const { runPrDot3Tests } = bocTep('prDot3', await import('./prDot3.tests.ts'));
+await runPrDot3Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

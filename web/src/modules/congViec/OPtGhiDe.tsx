@@ -4,18 +4,19 @@ import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { HopNho } from './KhoiGiaoViec.tsx';
+import { HopNho, useTimNguoi } from './KhoiGiaoViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Nguoi = { id: number; ten: string | null };
 /** Máy chủ `server/src/worklist/ghiDe.ts` `HopGhiDe`. */
-type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; ungVien: Nguoi[] };
+type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
 const duong = (loai: string, khoa?: string) => `/ghi-de/${loai}${khoa ? `?khoa=${encodeURIComponent(khoa)}` : ''}`;
 
 /**
  * N154 PR2 (chủ SP 08/12 "bấm vào cái sửa được luôn hiện box chọn người"): cột Phụ trách của dòng việc TÍNH LÚC ĐỌC (Khai bậc, Kỳ vọng, Báo cáo PH, Nhập MT cũ…) —
- * Head / GĐCN / QT (`it.doiNguoi` máy chủ gắn) bấm tên → hộp nhỏ chọn người (ứng viên máy chủ gửi) + "Về mặc định". Người khác chỉ thấy tên.
+ * Head / GĐCN / QT (`it.doiNguoi` máy chủ gắn) bấm tên → hộp nhỏ chọn BẤT KÌ AI còn làm việc (PR-83: ô chọn chung, người liên quan máy chủ gửi lên đầu)
+ * + "Về mặc định". Người khác chỉ thấy tên.
  * Lưu ngay; Hoàn tác = đổi lại người cũ (toast).
  */
 export function OPtGhiDe({ it, ten }: { it: WorkItem; ten: string }) {
@@ -59,7 +60,7 @@ function HopGhiDe({ loai, khoa, dangLam, onDong }: { loai: string; khoa: string;
     } finally { setDang(false); }
   };
   /* Bỏ người đang làm (được giao hoặc theo luật) — chọn lại chính họ không đổi gì. */
-  const ds = (data?.ungVien ?? []).filter((u) => u.id !== (cu?.id ?? dangLam)).map((u) => ({ id: u.id, ten: u.ten ?? '—' }));
+  const tim = useTimNguoi(data?.ungVien, data?.branchId, cu?.id ?? dangLam);
   return (
     <div className="grid w-[420px] max-w-full">
       <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
@@ -73,7 +74,7 @@ function HopGhiDe({ loai, khoa, dangLam, onDong }: { loai: string; khoa: string;
         {error ? <p role="alert" className="m-0 text-[13px] text-bad">⚠ {error.message}</p>
           : !data ? <p className="m-0 text-[13px] text-dim">{t('Đang tải…')}</p>
           : <ChonNguoi value={chon ? { kieu: 'tai_khoan', id: chon.id, ten: chon.ten ?? '' } : null} onChange={(v) => { setChon(v?.kieu === 'tai_khoan' ? { id: v.id, ten: v.ten } : null); setLoi(null); }}
-              nhom="nhan_vien" ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Gõ tên người')} ariaLabel={t('Người phụ trách mới')} tieuDe={t('Đổi người phụ trách')} />}
+              nhom="nhan_vien" tim={tim} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Gõ tên người')} ariaLabel={t('Người phụ trách mới')} tieuDe={t('Đổi người phụ trách')} />}
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
       </div>
       {/* Nhấn nút chân không làm ô tìm mất focus (như hộp Đổi người của khung việc). */}

@@ -1,0 +1,6 @@
+/** Đợt 3 (22/12, PR-83 + PR-86 · N287 ③ ④, N294 ③, N295 ⑮ ⑯): giao / theo dõi việc tính lúc đọc cho bất kì ai, dòng máy nhắc đủ khuôn. Khoá = chữ Việt. */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT3 = {
+  'Người này không còn làm việc — chọn người khác.': 'This person no longer works here — pick someone else.',
+} satisfies Record<string, Dich>;

@@ -108,33 +108,28 @@ export async function runPrTheoDoiViecTests(t: YThucTestKit) {
     assert(!gv.nhomTheoDoiViec(P.coreTeacher).some((g: any) => g.loai === 'cham' && g.mo.some((d: any) => d.khoa === kChamMo)), 'người giữ việc thấy việc mình ở Đang theo dõi');
   }));
 
-  check('TDV-5 · người được thêm phải XEM được việc (rà PTA #2442): chỉ vai BPXL / GV lớp khác → 400 nêu tên; tab + đọc lọc lại theo quyền xem (quyền đổi sau khi thêm)', () => thu(() => {
+  check('TDV-5 · PR-83 (N287 ③, thay rà #2442): thêm được BPXL / GV lớp khác — người đó thấy ở tab, đọc được ĐÚNG việc đó; người không theo dõi vẫn 403', () => thu(() => {
     const bpxl = accounts.createAccount(P.admin, { email: `tdv.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-tdv-bpxl', fullName: 'Thử TDV BPXL', roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId as number;
-    /* GV chi nhánh MB KHÔNG có phân công nào ở MB FT 101 (GV chỉ xem lớp mình dạy) — qua `kiemNguoiNhanLo`, không qua quyền xem. */
-    const idNgoai = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
+    /* GV chi nhánh MB KHÔNG có phân công nào ở MB FT 101 (GV chỉ xem lớp mình dạy). */
+    const ngoaiId = (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
         WHERE r.key = 'teacher' AND ur.status = 'active' AND b.code = 'MB' AND ur.user_id NOT IN (SELECT ta.user_id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = 'MB FT 101')
-          AND NOT EXISTS (SELECT 1 FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE x.user_id = ur.user_id AND y.key != 'teacher') ORDER BY ur.user_id LIMIT 1`).get() as any)?.id;
-    assert(idNgoai, 'seed: cần GV MB không dạy MB FT 101');
-    const ngoai = loadPrincipal(idNgoai);
-    const loiCua = (fn: () => unknown) => { try { fn(); return null; } catch (e: any) { return { st: e?.status, msg: String(e?.message ?? '') }; } };
+          AND NOT EXISTS (SELECT 1 FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE x.user_id = ur.user_id AND y.key != 'teacher') ORDER BY ur.user_id`).all() as any[]).map((r) => r.id);
+    assert(ngoaiId.length >= 2, 'seed: cần hai GV MB không dạy MB FT 101');
+    const ngoai = loadPrincipal(ngoaiId[0]), khac = loadPrincipal(ngoaiId[1]);
     for (const [loai, k] of [['cham', kChamMo], ['case', String(caseId)], ...(kBc ? [['bc_ph', kBc]] : [])] as [string, string][]) {
       const nguoiThem = loai === 'case' ? P.mbManager : P.coreTeacher;
-      const e1 = loiCua(() => td.themTheoDoiViec(nguoiThem, loai, k, { userIds: [bpxl] }));
-      assert(e1?.st === 400, `${loai}: thêm BPXL không 400: ${JSON.stringify(e1)}`);
-      const e2 = loiCua(() => td.themTheoDoiViec(nguoiThem, loai, k, { userIds: [ngoai.userId] }));
-      assert(e2?.st === 400 && e2.msg.includes(ngoai.fullName), `${loai}: thêm GV lớp khác không 400 nêu tên: ${JSON.stringify(e2)}`);
+      td.themTheoDoiViec(nguoiThem, loai, k, { userIds: [bpxl, ngoai.userId] });
+      assert(td.docTheoDoiViec(ngoai, loai, k).theoDoi.some((x: any) => x.id === ngoai.userId), `${loai}: người theo dõi không đọc được`);
+      assert(ma(() => td.docTheoDoiViec(khac, loai, k)) === 403, `${loai}: người không theo dõi đọc được`);
     }
-    /* Dòng có sẵn (thêm khi còn quyền) của người nay không xem được → tab không hiện, đọc 403. */
-    td.themTheoDoiViec(P.coreTeacher, 'cham', kChamMo, { userIds: [P.subjectTeacher.userId] });
-    const id = (conn.prepare(`SELECT id FROM viec_khoa WHERE loai = 'cham' AND khoa = ?`).get(kChamMo) as any).id;
-    const luc = new Date().toISOString();
-    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('cham', ?, ?, 'tay', ?, ?)`).run(id, ngoai.userId, P.coreTeacher.userId, luc);
-    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('case', ?, ?, 'tay', ?, ?)`).run(caseId, ngoai.userId, P.mbManager.userId, luc);
     xoaNho();
-    /* Chỉ kiểm việc của MB FT 101 không lộ. */
-    const r = td.nhomTheoDoiViec(ngoai), lo = r.flatMap((g: any) => g.mo.concat(g.vuaXong)).filter((d: any) => d.khoa === kChamMo || d.khoa === String(caseId));
-    assert(!lo.length, `tab lộ việc người xem không xem được: ${JSON.stringify(lo)}`);
-    assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', kChamMo)) === 403, 'GV lớp khác đọc được người theo dõi việc chấm');
+    const r = td.nhomTheoDoiViec(ngoai), co = r.flatMap((g: any) => g.mo.concat(g.vuaXong)).map((d: any) => d.khoa);
+    assert(co.includes(kChamMo), `tab thiếu việc chấm đang theo dõi: ${JSON.stringify(co)}`);
+    const chu = (conn.prepare('SELECT owner_user_id AS u FROM sos_cases WHERE id = ?').get(caseId) as any)?.u;
+    if (chu !== ngoai.userId) assert(co.includes(String(caseId)), `tab thiếu Case đang theo dõi: ${JSON.stringify(co)}`);
+    assert(!td.nhomTheoDoiViec(khac).flatMap((g: any) => g.mo.concat(g.vuaXong)).some((d: any) => d.khoa === kChamMo), 'người không theo dõi thấy việc');
+    td.boTheoDoiViec(P.coreTeacher, 'cham', kChamMo, ngoai.userId);
+    assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', kChamMo)) === 403, 'bị gỡ khỏi theo dõi mà vẫn đọc được');
   }));
 
   const meeting: any = await import('../worklist/meeting.ts');

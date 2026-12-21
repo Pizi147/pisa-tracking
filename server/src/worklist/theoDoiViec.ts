@@ -5,7 +5,7 @@
  *     việc TÍNH KHI ĐỌC, không id → bảng phụ `viec_khoa(id, loai, khoa)` cấp id lần đầu có người theo dõi (đọc không tạo dòng).
  *   · `case`  — Case (khoá = id Case).
  * Quyền: thêm / bỏ người khác = người sửa được việc (chấm: người giữ việc hoặc Head lớp — `qlDiem`; Báo cáo PH: người giữ phần hoặc Head / Quản trị — `quyenBc`;
- * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: còn làm việc (`kiemNguoiNhanLo`) + xem được việc.
+ * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: bất kì ai còn làm việc (`kiemNguoiNhanLo`, N287 ③) — xem được đúng việc đó (`laTheoDoi`).
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
  * N204 ② (chủ SP 11/12 "Bỏ người theo dõi mặc định ở Case - PA", thay PR ① N167): Case — cả Phương án, Kết quả PA (cùng khoá Case) — KHÔNG có người theo dõi
  * mặc định; chỉ người được thêm tay / được tag (dòng `viec_theo_doi`). Chấm / Báo cáo PH: không có (L01a "không có").
@@ -18,7 +18,7 @@ import { listAttempts } from '../fasttrack/attempts.ts';
 import { gomBaiNhapDiem, type BaiChuaCham, type WorkItem } from './mywork.ts';
 import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
-import { badRequest, forbidden, loi, notFound, nowIso } from '../util.ts';
+import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo } from './giaoViec.ts';
 import { quyenBc } from '../classes/baoCaoPh.ts';
@@ -104,9 +104,15 @@ function doc(v: ReturnType<typeof viecCua>): TheoDoiViec {
   return { loai: v.loai, khoa: v.khoa, theoDoi, lichSu, coTheSua: v.coTheSua, branchId: v.branchId };
 }
 
+/** N287 ③: `uid` đang theo dõi đúng việc này (Case: id Case; chấm / Báo cáo PH: dòng `viec_khoa`). Một câu. */
+export function laTheoDoi(uid: number, loai: LoaiTheoDoiViec, khoa: string): boolean {
+  return !!db().prepare(`SELECT 1 FROM viec_theo_doi t WHERE t.loai = ?1 AND t.user_id = ?3
+      AND t.ref_id = (CASE WHEN ?1 = 'case' THEN CAST(?2 AS INTEGER) ELSE (SELECT id FROM viec_khoa WHERE loai = ?1 AND khoa = ?2) END)`).get(loai, khoa, uid);
+}
+
 export function docTheoDoiViec(p: Principal, loai: string, khoa: string): TheoDoiViec {
   const v = viecCua(p, loai, khoa);
-  if (!v.xem) throw forbidden('Bạn không xem được việc này.');
+  if (!v.xem && !laTheoDoi(p.userId, v.loai, v.khoa)) throw forbidden('Bạn không xem được việc này.');
   return doc(v);
 }
 
@@ -123,9 +129,7 @@ export function themTheoDoiViec(p: Principal, loai: string, khoa: string, body: 
   if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
   const ds = kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');
-  /* Rà PTA #2442: người được thêm phải XEM được việc (BPXL / không có quyền xem lớp · HV → tab Đang theo dõi lộ tên HV / lớp / Case). Mỗi người một câu nạp vai. */
-  const khong = ds.map((id) => loadPrincipal(id)).filter((q) => !xemDuoc(q, v));
-  if (khong.length) throw loi(400, '{ten} không xem được việc này — chọn người khác.', { ten: khong.map((q) => q.fullName).join(', ') });
+  /* N287 ③ (PR-83): thêm được BẤT KÌ AI còn làm việc — người được thêm xem ĐÚNG việc này (`laTheoDoi`), không mở quyền lớp / HV. */
   tx(() => {
     const id = idCua(v, true)!;
     const luc = nowIso();
@@ -185,13 +189,8 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     r.u = Number(r.loai === 'cham' ? m[2] : m[1]); r.lopId = Number(r.loai === 'cham' ? m[1] : m[2]);
     if (r.u !== p.userId) (giu.get(r.u) ?? giu.set(r.u, new Set()).get(r.u)!).add(r.lopId);
   }
-  /* Rà PTA #2442: lọc lại theo quyền XEM lúc đọc (quyền đổi sau khi thêm) — cùng `xemDuoc` với panel; Case: ngữ cảnh đọc một lô (1 câu khi có Case). */
-  const ctxCase = rows.some((r) => r.loai === 'case') ? ctxSuaCaseNhieu(rows.filter((r) => r.loai === 'case').map((r) => r.ref_id)) : new Map<number, CtxCase>();
-  for (const r of rows) {
-    const ctx = r.loai !== 'case' ? null : ctxCase.get(r.ref_id) ?? null;
-    r.xem = r.loai === 'case' ? !!ctx && xemDuoc(p, { loai: 'case', lopId: ctx.classId ?? null, nguoi: null, branchId: null, ctx })
-      : r.lopId != null && xemDuoc(p, { loai: r.loai, lopId: r.lopId, nguoi: r.u, branchId: bangLop().get(r.lopId)?.branchId ?? null, ctx: null });
-  }
+  /* N287 ③ (PR-83): người theo dõi xem được ĐÚNG việc mình theo dõi (thay lọc `xemDuoc` của #2442) — việc dựng bằng vai người giữ việc bên dưới. */
+  for (const r of rows) r.xem = r.loai === 'case' || r.lopId != null;
   for (const [u, lops] of giu) for (const l of [...lops]) if (!rows.some((r) => r.xem && r.u === u && r.lopId === l)) lops.delete(l);
   for (const [u, lops] of giu) if (!lops.size) giu.delete(u);
   const moc = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today;

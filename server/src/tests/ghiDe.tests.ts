@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM N154 PR2 (chủ SP 08/12) — đổi người phụ trách việc TÍNH LÚC ĐỌC (`worklist/ghiDe.ts`): Head đổi → việc đứng tên người mới (người theo luật mất việc ở
- * "Của tôi", người mới thấy kể cả khi lượt của họ không sinh việc đó); GV 403; ngoài ứng viên 400; lệch người 409; Về mặc định trả lại; lịch sử + nhật ký + thông báo.
+ * "Của tôi", người mới thấy kể cả khi lượt của họ không sinh việc đó); GV 403; người không còn làm việc 400 (PR-83: còn làm việc thì ai cũng được); lệch người 409; Về mặc định trả lại; lịch sử + nhật ký + thông báo.
  * Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -78,12 +78,13 @@ export async function runGhiDeTests(t: YThucTestKit) {
     assert(ls.cu === String(ca.moi) && ls.moi === null, `lịch sử về mặc định: ${JSON.stringify(ls)}`);
   }));
 
-  check('GD-3 GV 403 · ngoài ứng viên 400 · lệch người 409 · khoá sai 400 · thiếu phuTrachCu 400 — bị chặn thì không ghi', () => thu(() => {
+  check('GD-3 GV 403 · người không còn làm việc 400 · lệch người 409 · khoá sai 400 · thiếu phuTrachCu 400 — bị chặn thì không ghi', () => thu(() => {
     const gv = perm.loadPrincipal(ca.gv);
     assert(maLoi(() => ghiDe.doiGhiDe(gv, ca.loai, { khoa: ca.key, userId: ca.moi, phuTrachCu: null })) === 403, 'GV → 403');
     assert(maLoi(() => ghiDe.xemHopGhiDe(gv, ca.loai, ca.key)) === 403, 'GV mở hộp → 403');
     const tvv = one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' ORDER BY ur.user_id`).id;
-    assert(maLoi(() => ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: ca.key, userId: tvv, phuTrachCu: null })) === 400, 'TVV ngoài ứng viên → 400');
+    conn.prepare(`UPDATE users SET status = 'inactive' WHERE id = ?`).run(tvv);
+    assert(maLoi(() => ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: ca.key, userId: tvv, phuTrachCu: null })) === 400, 'tài khoản đã nghỉ → 400');
     assert(maLoi(() => ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: ca.key, userId: ca.moi, phuTrachCu: ca.gv })) === 409, 'phuTrachCu lệch → 409');
     assert(maLoi(() => ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: 'x' + ca.key, userId: ca.moi, phuTrachCu: null })) === 400, 'khoá sai → 400');
     assert(maLoi(() => ghiDe.doiGhiDe(P.admin, ca.loai, { khoa: ca.key, userId: ca.moi })) === 400, 'thiếu phuTrachCu → 400');

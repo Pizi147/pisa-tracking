@@ -97,12 +97,10 @@ export function timNguoi(
     chiNhanh?: number | null;
     /** N287: ô giao việc — mọi tài khoản còn làm việc, `chiNhanh` chỉ xếp thứ tự (`nhom=giao_viec` ở `/ref/nguoi`). */
     moiVai?: boolean;
-    /** N287: ô giao việc — chỉ người cùng chi nhánh việc / toàn hệ thống / liên quan. */
-    gan?: boolean;
     /** PR-47 (b): ô giao việc — người có bước trong tuyến lên đầu (trước khi cắt 12 / 20), web ghi nhóm "Trong tuyến". */
     uuTien?: readonly number[] },
 ): HangNguoi[] {
-  if (opts.moiVai) return timNguoiGiaoViec(opts.q ?? '', opts.chiNhanh ?? null, new Set(opts.uuTien ?? []), !!opts.gan);
+  if (opts.moiVai) return timNguoiGiaoViec(opts.q ?? '', opts.chiNhanh ?? null, new Set(opts.uuTien ?? []));
   const nhom: NhomNguoi = opts.nhom === 'nhan_vien' || opts.nhom === 'gv_speaking' ? opts.nhom : 'giao_vien';
   const term = (opts.q ?? '').trim();
   /* PR-Dọn (Q2): hỏi theo một em → phải xem được em đó, TRƯỚC khi đọc lớp / người dạy của em. */
@@ -159,9 +157,8 @@ export function timNguoi(
 const TRAN_GIAO_VIEC = 2000;
 /**
  * N287 (chủ SP 20/12): ô giao việc / theo dõi — MỌI tài khoản còn làm việc, một câu. Thứ tự: người liên quan (`uuTien`) → cùng chi nhánh việc / toàn hệ thống → còn lại.
- * `chiGan`: chỉ hai bậc đầu (Case, Nhập điểm, Báo cáo PH — máy chủ còn chặn người ngoài tới PR-83).
  */
-function timNguoiGiaoViec(q: string, cnViec: number | null, uuTien: ReadonlySet<number>, chiGan: boolean): HangNguoi[] {
+function timNguoiGiaoViec(q: string, cnViec: number | null, uuTien: ReadonlySet<number>): HangNguoi[] {
   const rows = db().prepare(
     `SELECT u.id, u.full_name, u.code, MIN(r.name_vi) AS role, GROUP_CONCAT(DISTINCT b.code) AS ma, MAX(ur.branch_id IS NULL) AS toan,
             MAX(ur.branch_id IS NULL OR ur.branch_id = ?1) AS gan, (SELECT code FROM branches WHERE id = ?1) AS cn_ma
@@ -170,7 +167,7 @@ function timNguoiGiaoViec(q: string, cnViec: number | null, uuTien: ReadonlySet<
   ).all(cnViec) as { id: number; full_name: string; code: string; role: string | null; ma: string | null; toan: number; gan: number | null; cn_ma: string | null }[];
   const needle = normalizeName(q.trim());
   const bac = (r: { id: number; gan: number | null }) => (uuTien.has(r.id) ? 0 : r.gan ? 1 : 2);
-  return rows.filter((r) => (!chiGan || bac(r) < 2) && (!needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle)))
+  return rows.filter((r) => !needle || normalizeName(r.full_name).includes(needle) || normalizeName(r.code ?? '').includes(needle))
     .sort((a, b) => bac(a) - bac(b) || soTenViet(a.full_name, b.full_name) || a.id - b.id).slice(0, needle ? 12 : 20)
     .map((r) => {
       const ma = r.ma ? r.ma.split(',') : [];

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { doiHopTuXong } from '../../ui/HopTuXong.tsx';
 import { KhuonThan, type OKhuon } from './KhuonThan.tsx';
@@ -14,7 +14,7 @@ import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
-import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
+import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
@@ -674,17 +674,32 @@ function nguonNguoi(g: KhoiGv[], tenCn: () => ReadonlyMap<string, string>, bo: R
     them(x.giaoBoi, t('người giao'));
     x.theoDoi.forEach((n) => them(n, NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : t('đang theo dõi')));
   }
-  const cn = g[0]?.branchId ?? null;
+  return timTuLienQuan(lq, g[0]?.branchId ?? null, tenCn, bo);
+}
+/** Lõi ô chọn người: `lq` (Liên quan) trước, rồi mọi tài khoản còn làm việc (`/ref/nguoi`, cùng chi nhánh `cn` lên trước — N287 ③). */
+function timTuLienQuan(lq: ReadonlyMap<number, NguoiTrongDs>, cn: number | null, tenCn: () => ReadonlyMap<string, string>, bo: ReadonlySet<number> = new Set()): (q: string) => Promise<NguoiTrongDs[]> {
   return async (q) => {
     const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
     if (cn) qs.set('chiNhanh', String(cn));
-    if (g.some((x) => ['cham', 'bc_ph', 'case'].includes(x.loai as string))) qs.set('gan', '1');   // PR-83 mới mở cho người ngoài chi nhánh
     const ds = await api.get<{ id: number; name: string; role: string | null; branches: string[]; toanHt?: true }[]>(`/ref/nguoi?${qs}`);
     const dau = locNguoiChon([...lq.values()], q);
     /* Lỗi cẩm nang 03/12: vai toàn hệ thống ghi "Toàn hệ thống" (không gắn mã chi nhánh của việc). */
     return [...dau, ...ds.filter((r) => !lq.has(r.id) && !bo.has(r.id)).map((r) => ({ id: r.id, ten: r.name, phu: [r.role, r.toanHt ? t('Toàn hệ thống') : r.branches.join('/')].filter(Boolean).join(' · '),
       nhom: r.toanHt ? t('Toàn hệ thống') : (r.branches[0] && tenCn().get(r.branches[0])) ?? r.branches[0] ?? t('Chi nhánh'), anSoNhom: true as const }))];
   };
+}
+/**
+ * PR-83 (N287 ③): ô chọn người của việc KHÔNG có khối giao việc (đổi người việc tính lúc đọc, người phụ trách Case) — cùng nguồn với ô Phụ trách việc có bản ghi:
+ * `lienQuan` (máy chủ gửi) lên đầu, rồi cùng chi nhánh `cn`, rồi chi nhánh khác. `bo` = người không hiện (đang phụ trách).
+ */
+export function useTimNguoi(lienQuan: readonly { id: number; ten: string | null }[] | undefined, cn: number | null | undefined, bo?: number | null): TimXa {
+  const tenCn = useTenCn();
+  const khoa = `${(lienQuan ?? []).map((n) => n.id).join(',')}|${cn ?? ''}|${bo ?? ''}`;
+  return useMemo(() => {
+    const lq = new Map<number, NguoiTrongDs>();
+    for (const n of lienQuan ?? []) if (n.ten && n.id !== bo) lq.set(n.id, { id: n.id, ten: n.ten, nhom: t('Liên quan') });
+    return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0 };
+  }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /**

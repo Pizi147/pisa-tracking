@@ -598,7 +598,6 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
     /* N287: chi nhánh chỉ để xếp thứ tự. Việc nháp chưa có chi nhánh: theo `cungVoi` (Phụ trách đã chọn, cùng hàm `cnChung` của đường tạo việc), không thì người giao. */
     chiNhanh: qInt(req, 'chiNhanh') ?? (nhom === 'giao_viec' ? mgmtSvc.cnChung(principalOf(req).userId, qInt(req, 'cungVoi') ?? null) ?? mgmtSvc.cnChung(principalOf(req).userId, null) : null),
     moiVai: nhom === 'giao_viec',   // N287: ô giao việc — mọi tài khoản còn làm việc
-    gan: qStr(req, 'gan') === '1',
     /* PR-47 (b): id người trong tuyến (≤ 50 số nguyên dương) — chỉ đổi THỨ TỰ trong tập người đã được phép thấy, không mở rộng tập. */
     uuTien: (qStr(req, 'uuTien') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50),
   });

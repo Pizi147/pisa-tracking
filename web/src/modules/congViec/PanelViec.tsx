@@ -607,7 +607,7 @@ function PanelChonPhuTrach({ it, onDong, onDaLam }: { it: WorkItem; onDong: () =
             <div className="flex flex-col gap-3 pt-3">
               <p className="m-0 text-sm text-slate-300">{tenNganCase(data)} · {data.owner ? t('phụ trách: {ten}', { ten: data.owner }) : t('Chưa có người phụ trách')}</p>
               {data.doiChu?.duoc
-                ? <DoiNguoiPhuTrach caseId={data.id} ownerCu={data.ownerUserId ?? null} ungVien={data.doiChu.ungVien} onXong={() => { onDaLam(); onDong(); }} onTaiLai={reload} />
+                ? <DoiNguoiPhuTrach caseId={data.id} ownerCu={data.ownerUserId ?? null} ungVien={data.doiChu.ungVien} branchId={data.doiChu.branchId} onXong={() => { onDaLam(); onDong(); }} onTaiLai={reload} />
                 : (
                   <p className="m-0 text-sm text-slate-300" role="status">
                     {t('Chưa chọn được người ở đây — mở hồ sơ HV.')}{' '}

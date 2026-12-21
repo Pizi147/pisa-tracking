@@ -313,7 +313,6 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(ds[0].cungCn && ds.findIndex((r) => r.id === tvv.userId) < ds.findIndex((r) => r.id === xaBpxl.userId), 'cùng chi nhánh đứng trước');
     assert(goi('NHDN', { uuTien: [xaBpxl.userId] })[0].id === xaBpxl.userId, 'người liên quan lên đầu');
     assert(ds.find((r) => r.id === xaGv.userId).branches.join() === 'CP', 'ghi đúng chi nhánh của người đó');
-    assert(!goi('NHDN', { gan: true }).some((r) => r.id === xaGv.userId), 'gan: chỉ người cùng chi nhánh việc');
     assert(Object.keys(ds[0]).every((k) => ['id', 'name', 'role', 'branches', 'toanHt', 'cungLop', 'monDay', 'cungCn', 'lopMa', 'cnMa'].includes(k)), `không lộ trường khác: ${Object.keys(ds[0])}`);
     conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(xaGv.userId);
     assert(!goi('NHDN').some((r) => r.id === xaGv.userId), 'người khoá không hiện');

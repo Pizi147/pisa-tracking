@@ -9,7 +9,6 @@ export const EN_R1_NO_CU = {
   'Case tạm chưa là việc — chưa đổi người được.': 'Provisional case — the owner can’t be changed yet.',
   'Người phụ trách vừa đổi — tải lại.': 'The owner was just changed — reload.',
   'Người này đang phụ trách Case.': 'This person already owns the case.',
-  'Chỉ chọn GV phụ trách HV này (lớp phát sinh Case hoặc lớp đang học).': 'Pick a teacher of this student (the class where the case arose, or the current class).',
   'phụ trách: {ten}': 'owner: {ten}',
   'Đổi người…': 'Change owner…',
   'Đã đổi người phụ trách: {ten}': 'Owner changed: {ten}',
