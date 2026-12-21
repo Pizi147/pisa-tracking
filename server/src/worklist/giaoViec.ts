@@ -1691,7 +1691,7 @@ export type KhoiGiaoViec = {
   /** VH-1b (N62): Mô tả tuỳ chọn (một chỗ chung theo loai × id) — `noiDung` gửi lại làm `moTaCu` khi sửa; người theo dõi chỉ đọc. */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean;
   /** N174: Mô tả LẬP SẴN của việc vi phạm (`moTaViPham`) — hiện khi chưa có `moTa`, bấm là sửa (lưu thành mô tả). Không lưu. */ moTaTuDong?: string | null;
-  /** N187: chữ GV ghi trong Mô tả lập sẵn — chỉ để web đoán ngôn ngữ (nút Dịch). */ chuGv?: string[];
+  /** N187 → N313: chữ người gõ trong Mô tả lập sẵn (ghi chú GVCN của Đã thực hiện) — chỉ để web đoán ngôn ngữ (nút Dịch). */ chuGv?: string[];
   /** N167 tên ghi đè: `tenMay` phần tên máy (không " · HV") · `tenRieng` tên người dùng đặt (null = theo máy; gửi lại làm `tenCu`) · cùng quyền tuyến như Mô tả. */
   tenMay: string; tenRieng: string | null; coTheSuaTen: boolean;
   /** KHAN (N84): cờ Khẩn cấp · người xem bật / tắt được (người giao · Head / Quản trị / CX / GĐCN của chi nhánh; việc đang mở). */
@@ -1919,7 +1919,8 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     : loai === 'da_thuc_hien' ? nhanCoQuyetBac(nhanLoaiXuLy(r.kind, r.custom_name ?? null), r) : loai === 'bao_ph' ? r.nhan ?? null : loai === 'meeting' && r.xl_kind ? nhanLoaiXuLy(r.xl_kind, r.xl_ten ?? null) : null;
   /* N174: Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn kể vi phạm; PR-C: loại khác một dòng mặc định (`dongMacDinh`). */
   const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
-  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(ten(r), vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null)) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(ten(r), viPham, bac, loai === 'da_thuc_hien' ? r.note ?? null : null) : null)
+  const ghiChuDt = loai === 'da_thuc_hien' && viPham?.length ? ghiChuNguoiGo(r, viPham.map((x) => x.ten)) : '';   // N313: chữ GVCN người gõ (câu máy tự ghi lọc ra)
+  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null)) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null) : null)
     : dongMacDinh({ loai, id, row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
   /* PR-C: việc con của một lần xử lý — chữ GVCN của lần đó (chỉ chữ gốc, Bậc ở chip). Việc Xử lý đã xong: Mô tả = chữ của lần. */
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
@@ -1931,12 +1932,13 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     moTaTuDong,
     tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
     /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
-    chuGv: viPham?.length && (loai === 'xu_ly' || loai === 'da_thuc_hien') ? viPham.flatMap((x) => [x.ten, x.moTa]).filter(Boolean) : undefined,
+    /* N313: Mô tả lập sẵn không còn kể chữ GV → chỉ ghi chú GVCN người gõ (Đã thực hiện); không có thì không nút Dịch ở Mô tả (nút Dịch từng dòng vi phạm giữ). */
+    chuGv: ghiChuDt ? [ghiChuDt] : undefined,
     hoanThanh: coHt ? { xong: laXong(v), coThe: htDuoc && !(loai === 'meeting' && hetHieuLuc(r)) && !daRutBaoPh(r), ...(daRutBaoPh(r) && { daRut: true as const }) } : null,   // N282: lần xử lý đã thu hồi → phần họp đã xong không mở lại (`moLaiPhanMeeting` 409), Kết quả vẫn sửa được
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null }
-      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(ten(r), viPham, null), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
+      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
         : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),
     khungChinh: cha ? null : khungChinh(loai, v),

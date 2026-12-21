@@ -49,7 +49,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     xoaNho();
     return { mid: m.id as number, bp: mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number };
   };
-  const bac = (mt: string | null | undefined) => (mt ?? '').split('\n').find((d) => d.startsWith('- **Bậc:** ')) ?? '';
+  const bac = (mt: string | null | undefined) => (mt ?? '').split('\n')[0].split(' · ')[0];   // N313 ①: bậc đứng đầu dòng một "**bậc** · n vi phạm · ngày"
 
   check('N187-1 · quyetBac: so với bậc ngay trước lần đó — lần đầu Nâng bậc; cùng / thấp hơn bậc đang có Không nâng bậc; nhảy ≥ 2 Vượt bậc; ngoài thang; thu hồi; nhãn đã nói thu hồi thì không lặp', () => {
     const sid = moiEm();
@@ -68,7 +68,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const a = viPham(sid, -3);
     const x = xuLy(sid, [a]);
     const dt = gv.xemGiaoViec(gvcn, 'da_thuc_hien', x.mid); xoaNho();
-    assert(/^- \*\*Bậc:\*\* .+ \(Nâng bậc\)$/.test(bac(dt.moTaTuDong)), `Đã thực hiện: ${bac(dt.moTaTuDong)}`);
+    assert(/^\*\*.+\*\* \(Nâng bậc\)$/.test(bac(dt.moTaTuDong)), `Đã thực hiện: ${bac(dt.moTaTuDong)}`);
     const kb = gv.xemGiaoViec(gvcn, 'bao_ph', x.bp); xoaNho();
     assert(kb.moTaTuDong === 'Trao đổi với PH về 1 vi phạm, xử lý RP1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
     const r = tl.traLai(tvv, { measureId: x.mid, lyDo: 'Ghi rõ lần xử lý này gồm những vi phạm nào' }).id as number; xoaNho();
@@ -77,8 +77,9 @@ export async function runPrN187Tests(t: YThucTestKit) {
     viPham(sid, -1);
     const kx = gv.xemGiaoViec(gvcn, 'xu_ly', sid); xoaNho();
     assert(!kx.moTaTuDong || / \(bậc kế\)$/.test(bac(kx.moTaTuDong)), `Xử lý vi phạm: ${bac(kx.moTaTuDong)}`);
-    /* ③ chữ GV ghi (tên + mô tả vi phạm) cho web đoán ngôn ngữ nút Dịch. */
-    assert(Array.isArray(dt.chuGv) && dt.chuGv.includes('Nói chuyện riêng trong giờ'), `chuGv: ${JSON.stringify(dt.chuGv)}`);
+    /* ③ → N313: Mô tả lập sẵn không kể chữ GV — `chuGv` chỉ còn ghi chú GVCN người gõ (cũng là dòng Ghi chú GVCN); không có thì không. */
+    assert(JSON.stringify(dt.chuGv) === JSON.stringify(['Nhắc nhở HV sau giờ học, HV hứa sửa']) && dt.moTaTuDong.endsWith('\n- **Ghi chú GVCN:** Nhắc nhở HV sau giờ học, HV hứa sửa'), `chuGv: ${JSON.stringify(dt.chuGv)} | ${dt.moTaTuDong}`);
+    assert(kx.chuGv === undefined, `Xử lý vi phạm không chuGv: ${JSON.stringify(kx.chuGv)}`);
   });
 
   await checkAsync('N187-3 · nguồn dịch giao_viec_mo_ta: đọc đúng chữ web thấy (Mô tả đã lưu, không thì lập sẵn), giao_viec_mo_ta_chinh: Mô tả việc chính · người không đọc được việc → 403 · loại lạ → 400', async () => {
