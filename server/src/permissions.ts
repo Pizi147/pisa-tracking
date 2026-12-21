@@ -6,6 +6,7 @@ import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
 import { duocGiaoO, giaoCham, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
+import { ghiDeHieuLuc } from './worklist/ghiDe.ts';
 import { docViecCuoi, loaiHoanTac, type LoaiHoanTac } from './students/tamDung.ts';
 
 /**
@@ -1025,7 +1026,7 @@ export function editableSkills(p: Principal, classId: number, skills: readonly s
   const lichSu = !!luot?.lich_su;
   const qlLichSu = lichSu && qlDiem(p, { classId });
   /* `today` từ nơi gọi (danh sách) — không hỏi ngày nghiệp vụ lại cho từng lượt. */
-  const gvcnLichSu = lichSu && !qlLichSu && isCoreTeacherOf(p, classId, luot!.today);
+  const gvcnLichSu = lichSu && !qlLichSu && (isCoreTeacherOf(p, classId, luot!.today) || ptMtCu(p, classId));
   return skills.filter(
     (skill) => can(p, PERMISSIONS.SCORE_EDIT, { classId, skill })
       || qlLichSu || gvcnLichSu
@@ -1042,6 +1043,8 @@ export function editableSkills(p: Principal, classId: number, skills: readonly s
  * mọi ô ở cả bốn kỹ năng (PR-MTa T22 thay "GVCN chỉ ô trống"); lý do tuỳ chọn.
  */
 export type LuotQuyen = { lich_su: number; today?: string; kind?: string | null };
+/** Đợt 7 · Việc 3: người được giao (ghi đè) việc "Nhập điểm MT cũ" của lớp — nhập / sửa lượt MT cũ như GVCN. Ghi đè đọc một câu mỗi request (`ghiDeHieuLuc`). */
+const ptMtCu = (p: Principal, classId: number): boolean => ghiDeHieuLuc().get(`mt_cu|lich-su:${classId}`)?.pt === p.userId;
 
 /**
  * KỸ NĂNG LÀ VIỆC CỦA CHÍNH NGƯỜI NÀY — chỉ đường PHÂN CÔNG, không tính đường sửa hộ.
@@ -1093,7 +1096,7 @@ export function scoreEditPath(p: Principal, classId: number, skill: string,
   if (skill === 'speaking' && laGvSpeakingSua(p, classId, undefined, attempt?.kind)) return 'assigned';
   /* Đợt 7 · Việc 2 (N287 ③): người được giao việc Nhập điểm (kể cả chi nhánh khác, không phân công) nhập đúng ô của việc — lớp · bài · tuần thi · người giữ theo luật. */
   if (attempt?.id && giaoCham().lop(p.userId, classId) && duocGiaoO(p, classId, skill, tuanThiCuaO(attempt.id, skill), attempt.kind, demoToday())) return 'assigned';
-  if (attempt?.lich_su === 1 && (qlDiem(p, { classId }) || isCoreTeacherOf(p, classId))) return 'lich_su';
+  if (attempt?.lich_su === 1 && (qlDiem(p, { classId }) || isCoreTeacherOf(p, classId) || ptMtCu(p, classId))) return 'lich_su';
   /* PR-XLMT (chủ sản phẩm chốt 29/09): Quản lý (xếp lịch được lớp đó) sửa điểm qua đường `override` ở mọi lúc — RB-5 vẫn đòi lý do. */
   if (can(p, PERMISSIONS.SCORE_OVERRIDE, { classId }) || qlDiem(p, { classId })) return 'override';
   return null;
