@@ -66,6 +66,51 @@ export function tenTepPdf(bc: { lop: string; hocVien: string }, nhanDot: string,
   return ten;
 }
 
+/** N318 / N319: khối không vừa chỗ còn lại thì sang trang sau nguyên khối; chỉ cắt khi chỗ trống còn ≥ 30 % trang (hoặc khối dài hơn một trang). */
+export const CHO_TRONG_CAT = 0.3;
+/** Một khối báo cáo: `cao` chiều cao từng hàng; `dau` số hàng đầu khối phải đi liền (phần đầu có thêm ≥ 2 hàng tiêu chí); `lap` hai hàng lặp khi sang trang. */
+export type KhoiXep = { cao: number[]; dau: number; lap: number[] };
+/** Hàng `tu` … `den - 1` của khối `khoi` in trên một trang; `lap` = phần sau của khối bị cắt, in trước hàng tên "(tiếp)" + hàng mức. */
+export type PhanTrang = { khoi: number; tu: number; den: number; lap: boolean };
+
+/**
+ * Xếp các khối vào trang (thuật toán `xep()` của mockup v47). `cao` chiều cao vùng in một trang, `cach` khoảng giữa hai khối,
+ * `dauTrang1` chiều cao đầu trang (chỉ trang 1). Cắt giữa các hàng: phần đầu ≥ `dau` + 2 hàng, phần sau ≥ 2 hàng (cộng hàng lặp) — không trang
+ * nào kết thúc bằng hàng tên khối hay hàng mức. Trang trống mà vẫn không cắt đúng luật được (hàng rất cao): lấy mọi hàng vừa, ít nhất một.
+ */
+export function xepTrang(khoi: KhoiXep[], o: { cao: number; cach: number; dauTrang1: number }): PhanTrang[][] {
+  const tong = (a: number[], tu = 0, den = a.length) => a.slice(tu, den).reduce((x, y) => x + y, 0);
+  const trang: PhanTrang[][] = [[]];
+  let dung = o.dauTrang1;
+  khoi.forEach((k, ik) => {
+    const n = k.cao.length;
+    for (let tu = 0, lap = false; tu < n;) {
+      const cach = dung > 0 ? o.cach : 0;
+      const con = o.cao - dung - cach, caoLap = lap ? tong(k.lap) : 0;
+      const can = caoLap + tong(k.cao, tu);
+      let den = n;
+      if (can > con) {
+        den = -1;
+        if (con >= CHO_TRONG_CAT * o.cao || can > o.cao) {
+          for (let i = tu + (lap ? 2 : k.dau + 2), s = caoLap + tong(k.cao, tu, i); i <= n - 2 && s <= con; s += k.cao[i], i++) den = i;
+        }
+        if (den < 0 && dung === 0) {
+          den = tu + 1;
+          for (let s = caoLap + k.cao[tu]; den < n && s + k.cao[den] <= con; s += k.cao[den], den++);
+        }
+      }
+      if (den > tu) {
+        trang[trang.length - 1].push({ khoi: ik, tu, den, lap });
+        dung += cach + caoLap + tong(k.cao, tu, den);
+        if (den < n) lap = true;
+        tu = den;
+      }
+      if (tu < n) { trang.push([]); dung = 0; }
+    }
+  });
+  return trang;
+}
+
 export async function dungPdfBaoCao(lib: typeof PdfLib, fontkit: unknown, phong: { r: Uint8Array; b: Uint8Array }, bc: BaoCaoPdf): Promise<Uint8Array> {
   const k = bc.ft ? FT : THUONG;
   const pdf = await lib.PDFDocument.create();

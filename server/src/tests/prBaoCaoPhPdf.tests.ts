@@ -130,6 +130,37 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     assert(!thuong.includes('wrapText'), 'xuất Excel khác (không xuong) không được đổi kiểu ô');
   });
 
+  await checkAsync('N318-1 · xếp trang: khối vừa → in liền; không vừa + trống < 30 % → sang trang nguyên khối; trống ≥ 30 % hoặc dài hơn trang → cắt (đầu ≥ dau + 2, sau ≥ 2, phần sau lặp)', async () => {
+    const { xepTrang } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
+    const o = (dauTrang1: number) => ({ cao: 100, cach: 0, dauTrang1 });
+    const k = (n: number, dau = 1, h = 10) => ({ cao: Array(n).fill(h), dau, lap: [5, 5] });
+    const s = (x: unknown) => JSON.stringify(x);
+    const p = (tu: number, den: number, lap = false, khoi = 0) => ({ khoi, tu, den, lap });
+    let r = xepTrang([k(3)], o(50));
+    assert(s(r) === s([[p(0, 3)]]), `vừa: ${s(r)}`);
+    r = xepTrang([k(5)], o(75));
+    assert(s(r) === s([[], [p(0, 5)]]), `trống 25 %: ${s(r)}`);
+    r = xepTrang([k(8)], o(60));
+    assert(s(r) === s([[p(0, 4)], [p(4, 8, true)]]), `trống 40 %: ${s(r)}`);
+    r = xepTrang([k(5, 0)], o(55));
+    assert(s(r) === s([[p(0, 3)], [p(3, 5, true)]]), `phần sau ≥ 2 hàng: ${s(r)}`);
+    r = xepTrang([k(15)], o(90));
+    assert(s(r) === s([[], [p(0, 10)], [p(10, 15, true)]]), `dài hơn trang: ${s(r)}`);
+    r = xepTrang([k(2), k(3)], o(0));
+    assert(s(r) === s([[p(0, 2), p(0, 3, false, 1)]]), `hai khối một trang: ${s(r)}`);
+    r = xepTrang([{ cao: [150], dau: 0, lap: [5] }, k(2)], o(30));
+    assert(s(r) === s([[], [p(0, 1)], [p(0, 2, false, 1)]]), `hàng cao hơn trang: ${s(r)}`);
+    /* Không trang nào kết thúc bằng hàng tên khối / hàng mức: mọi phần bị cắt có đủ đầu khối + 2 hàng; phần sau ≥ 2 hàng, mở đầu bằng hàng lặp. */
+    for (let d = 0; d < 100; d += 7) {
+      const ds = [k(11, 3, 9), k(8, 4, 13), k(20, 4, 11), k(6, 2, 17)];
+      for (const t of xepTrang(ds, o(d))) for (const x of t) {
+        if (x.den < ds[x.khoi].cao.length) assert(x.den - x.tu >= (x.lap ? 2 : ds[x.khoi].dau + 2), `đầu ${d}: ${s(x)}`);
+        assert(ds[x.khoi].cao.length - x.tu >= 2 || x.tu === 0, `phần sau < 2 hàng ${d}: ${s(x)}`);
+        assert(x.lap === (x.tu > 0), `lặp ${d}: ${s(x)}`);
+      }
+    }
+  });
+
   await checkAsync('PDF-6 · tên tệp từng HV có đợt (U05): "{Lớp} - {Tên} - {Đợt}.pdf"; ký tự cấm bị lọc; trùng tên → (2), (3)', async () => {
     const { tenTepPdf } = await import('../../../shared/domain/pdfBaoCaoPh.ts');
     const co: Record<string, unknown> = {};
