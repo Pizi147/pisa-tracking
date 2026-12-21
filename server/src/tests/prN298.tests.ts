@@ -207,6 +207,7 @@ export async function runPrN298Tests(t: any) {
     /* Đợt 3 · Việc 12 (PTA 21/12): người giữ Kết quả họp đọc "Đến lượt bạn · Kết quả họp", GVCN giữ "Có kết quả". */
     const gv0 = tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`).find((t) => t.user_id === gvcn.userId);
     assert(cua().title.startsWith('Đến lượt bạn · Kết quả họp') && gv0?.title.startsWith('Có kết quả · '), JSON.stringify([cua().title, gv0?.title]));
+    assert(/^Đến lượt bạn · Kết quả họp · [^·]+$/.test(cua().title) && !gv0!.title.includes('Meeting CX/GĐCN'), JSON.stringify([cua().title, gv0?.title]));   // N319 ②: một tên như dòng Công việc
     nhu(x.bpxl, () => ht.hoanThanhViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { xong: false }));
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(x.kq.id);
     moc = mocTin();

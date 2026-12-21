@@ -21,6 +21,7 @@ import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 import { laNguoiCuaKhoa } from './viecKhoa.ts';
 import { nguoiXemGoc } from './ghiDe.ts';
+import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
 const NHOM: Partial<Record<LoaiGiao, string>> = {
@@ -49,7 +50,14 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
     classCode: qua.t.em?.lop ?? qua.t.lop?.code ?? null, tieuDe: qua.b.ten });
 };
 
+/** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
+  const d = moViecGoc(p, khoa);
+  ganKhanDuoc(p, [d as unknown as WorkItem]);
+  return d;
+}
+
+function moViecGoc(p: Principal, khoa: string): Dong {
   const xong = daXongCua(p, { khoa }).ds[0];
   /* PR-36b (d): `mine` theo người xem như dòng /my-work — thiếu thì Công việc coi việc đã xong của chính mình là "theo dõi" (mất "Việc tiếp ›" sau tải lại). */
   if (xong) return { ...xong, mine: xong.ownerId === p.userId } as unknown as Dong;

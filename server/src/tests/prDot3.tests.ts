@@ -250,6 +250,8 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(moKv(qlKv) === 200, 'người được giao Kỳ vọng (chi nhánh khác) mở được việc (/my-work/mo)');
     assert(moKv(tdKv) === 200 && ma(() => kv.panelKyVong(tdKv, be)) === 200, 'người theo dõi Kỳ vọng mở được việc + panel');
     assert(!mv.moViecTheoKhoa(tdKv, `kyvong:${be}`).doiNguoi, 'người theo dõi không có nút đổi người của Head');
+    assert((mv.moViecTheoKhoa(P.mbManager, `kyvong:${be}`) as any).khanDuoc === true && !(mv.moViecTheoKhoa(tdKv, `kyvong:${be}`) as any).khanDuoc,
+      'mở bằng link (/my-work/mo): Head có Khẩn như ở Tất cả; người theo dõi không');   // bấm thử Đợt 3
     assert(ma(() => bl.nguoiNhac(tdKv, 'ky_vong', be)) === 200, 'người theo dõi bình luận được (cổng Bình luận)');
     const ttd = td.nhomTheoDoiViec(tdKv).flatMap((g: any) => g.mo).find((d: any) => d.khoa === `kyvong:${be}`);
     assert(ttd && ttd.trangThai === 'mo', `Đang theo dõi: dòng Kỳ vọng còn mở (gom lượt) ${JSON.stringify(ttd)}`);
