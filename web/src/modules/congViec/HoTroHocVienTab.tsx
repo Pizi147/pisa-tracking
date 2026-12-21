@@ -1042,7 +1042,7 @@ export function HoTroHocVienTab() {
   /* N142 (mockup v34 a2 · b1 · b4 · b5) → v35 L19: ô tìm + "Mọi lớp" — một bộ lọc cho đang làm + đã hoàn thành. */
   const elTim = coTim && (
     /* Q6 (chủ SP 18/12 tối, "đơn giản thôi"): ô cố định ~200 px để bộ lọc dàn trải; focus / đang có chữ ~280 px (còn chỗ). Không co dần, không kính lúp. */
-    <label className={`cv-tim relative grow-0 ${go ? 'basis-[280px]' : 'basis-[200px] focus-within:basis-[280px]'} max-sm:flex-1 ${gonLoc ? 'min-w-0' : 'min-w-[200px]'}`}>
+    <label className={`cv-tim relative ${gonLoc ? 'basis-full' /* Đợt 3 · Việc 12 (#3228): hàng gọn — ô tìm một hàng riêng, không cụt "Tìm H" */ : `grow-0 ${go ? 'basis-[280px]' : 'basis-[200px] focus-within:basis-[280px]'} max-sm:flex-1 min-w-[200px]`}`}>
       <span className="sr-only">{t('Tìm HV, mã HV, lớp, tên việc')}</span>
       <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 fill-none stroke-current text-dim" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
       <input type="search" value={go} onChange={(e) => setGo(e.target.value)} placeholder={t('Tìm HV, lớp, việc')}
@@ -1186,7 +1186,7 @@ export function HoTroHocVienTab() {
             nhom={tabs.filter((x) => x.key !== 'theo-doi' && x.key !== 'duyet').map((x) => ({ key: x.key, nhan: x.nhan, ...soO(x.key, x.badge) }))} />
         </div>}
         {(coPhamVi || coChipKhan || coTim || !!elTt || !!elXem || dsCn.length > 1 || (!laGvThuong && branchCount > 1)) && (
-          <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden flex-nowrap ${gonLoc ? '' : '[&>*:not(.cv-tim)]:shrink-0'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi" ref={datHang}>{hangDk}</div>
+          <div className={`relative flex items-center gap-x-2 gap-y-2 empty:hidden ${gonLoc ? 'flex-wrap' : 'flex-nowrap [&>*:not(.cv-tim)]:shrink-0'} ${xemLopHep ? 'max-lg:hidden' : ''}`} data-hd="cv-pham-vi" ref={datHang}>{hangDk}</div>
         )}
         {chipLoc.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" aria-live="polite">

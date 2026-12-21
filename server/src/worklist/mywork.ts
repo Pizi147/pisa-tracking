@@ -358,7 +358,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
     hint: 'Meeting CX/GĐCN — xếp lịch họp, ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có BPXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
-    label: 'GĐCN/CX ghi kết quả họp',
+    label: 'Kết quả họp',
     hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. Mặc định GĐCN; GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
   },
   nhan_tin: {

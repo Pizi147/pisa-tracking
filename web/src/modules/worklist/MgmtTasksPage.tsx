@@ -232,8 +232,6 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
     <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg></button> : null;
   const menuViec = data ? [
     ...(data.viewer.canEdit ? [{ key: 'sua', nhan: t('Sửa nội dung'), onChon: () => setEditing(true) }] : []),
-    /* N137: chưa có việc con → không khối "Việc con" rỗng; thêm việc con ở ⋯. */
-    ...(data.viewer.canThemCon ? [{ key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setAddingSub(true) }] : []),
     /* CV-2 (N97): Dừng việc (và tiến độ cũ "Tạm ngưng") vào ⋯ — trạng thái thường bằng nút Đang làm ⇄ Hoàn thành. */
     /* PR-03 (K3-11): + người giao việc tay (`canDung` — máy chủ cùng điều kiện). */
     ...((data.viewer.canDung ?? data.viewer.canUpdate) && !dong(data.progress) ? [{ key: 'dung', nhan: t('Dừng việc…'), onChon: () => setUpdating(true) }] : []),

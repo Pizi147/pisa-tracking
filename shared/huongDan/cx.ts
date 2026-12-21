@@ -38,7 +38,7 @@ const VIEC_CX: ViecHd[] = [
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Ý thức & Phối hợp' },
     buoc: ['GVCN giữ Meeting ở <b>Chọn phối hợp</b> thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>GĐCN/CX ghi kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.'],
+      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>Kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'report 4', 'meeting'],
   },
   {
@@ -115,7 +115,7 @@ const HD_CX_DAY: HuongDan = {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'cx-vh', ten: 'Giao việc, theo dõi', buoc: ['Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người; <b>+ Giao việc</b> ở đầu trang.', 'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.', '<b>Nhóm…</b>: tạo, đổi tên, sắp ▲▼, ẩn nhóm của chi nhánh.'] }, { id: 'cx-cv', ten: 'Xem, sửa việc', buoc: ['<b>Của tôi · Của GV · Tất cả</b> (Lead TVV: <b>Của TVV</b>); chi nhánh mặc định <b>Tất cả chi nhánh</b>.',
-        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>GĐCN/CX ghi kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }, MUC_LOC_CV],
+        'Bấm dòng mở việc ngay tại trang; lưu là xong — lịch sử ghi tên bạn, việc vẫn của người giữ.', 'Bạn làm: <b>Kết quả họp</b> và việc được giao ở tab <b>Vận hành</b> của Công việc.'] }, MUC_LOC_CV],
     },
     { id: 'yeu-cau', ten: 'Yêu cầu của tôi', duong: [`${CV}/yeu-cau`], dangO: { cau: 'Đề nghị bạn đã gửi và kết quả.', truoc: { chu: 'Công việc', duong: CV } },
       muc: [{ id: 'cx-yc', ten: 'Xem yêu cầu đã gửi', buoc: ['Mỗi dòng một đề nghị: trạng thái <b>Chờ</b> · <b>Đã duyệt</b> · <b>Từ chối</b>; bấm dòng xem chi tiết.'] }] },

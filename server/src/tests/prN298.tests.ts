@@ -197,18 +197,21 @@ export async function runPrN298Tests(t: any) {
     hoanTac();
     assert(tin().map((t) => t.user_id).join() === String(x.gd), 'Hoàn tác: tin đã đọc giữ, chưa đọc gỡ');
   }));
-  check('N312 ② · tin mang chữ BPXL vừa ghi; Kết quả họp đã xong → người giữ mở việc Xếp lịch họp như cũ', thu(() => {
+  check('N312 ② · tin mang chữ BPXL vừa ghi; người giữ Kết quả họp đọc "Đến lượt bạn · Kết quả họp" (Đợt 3 · Việc 12); Kết quả họp đã xong → người giữ mở việc Xếp lịch họp như cũ', thu(() => {
     const x = lanHop();
     let moc = mocTin();
     const xong = () => nhu(x.bpxl, () => gv.xongPhanMeeting(loadPrincipal(x.bpxl), x.xep.id, { ketQua: '19h thứ Tư 23/12, phòng 201' }));
     const cua = () => tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`).find((t) => t.user_id === x.gd);
     xong();
     assert(cua()?.body === '19h thứ Tư 23/12, phòng 201' && cua().duong === `/cong-viec?theo-doi=meeting:${x.kq.id}`, JSON.stringify(cua()));
+    /* Đợt 3 · Việc 12 (PTA 21/12): người giữ Kết quả họp đọc "Đến lượt bạn · Kết quả họp", GVCN giữ "Có kết quả". */
+    const gv0 = tinHop(moc, `gv:meeting:${x.xep.id}:ket_qua`).find((t) => t.user_id === gvcn.userId);
+    assert(cua().title.startsWith('Đến lượt bạn · Kết quả họp') && gv0?.title.startsWith('Có kết quả · '), JSON.stringify([cua().title, gv0?.title]));
     nhu(x.bpxl, () => ht.hoanThanhViec(loadPrincipal(x.bpxl), 'meeting', x.xep.id, { xong: false }));
     conn.prepare("UPDATE meeting_phan SET trang_thai = 'xong' WHERE id = ?").run(x.kq.id);
     moc = mocTin();
     xong();
-    assert(cua()?.duong === `/cong-viec?theo-doi=meeting:${x.xep.id}`, JSON.stringify(cua()));
+    assert(cua()?.duong === `/cong-viec?theo-doi=meeting:${x.xep.id}` && cua().title.startsWith('Có kết quả · '), JSON.stringify(cua()));   // Kết quả họp đã xong → không "Đến lượt bạn"
   }));
   check('N312 ② · một người giữ cả hai phần tự bấm Hoàn thành → không tự nhận tin', thu(() => {
     const x = lanHop(() => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE role_id IN (SELECT id FROM roles WHERE key IN ('scheduler', 'branch_director', 'cx', 'consultant'))`).run());

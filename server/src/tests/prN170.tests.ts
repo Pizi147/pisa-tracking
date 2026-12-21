@@ -271,7 +271,7 @@ export async function runPrN170Tests(t: any) {
     }
   }));
 
-  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "GĐCN/CX ghi kết quả họp"; có GĐCN chi nhánh → Kết quả giao GĐCN (N58: GĐCN → CX → Head)', () => thu(() => {
+  check('N164-1 · Tuyến: KHÔNG dòng khung Meeting CX/GĐCN; bước Meeting không thụt, cùng lúc; bước Kết quả "Kết quả họp" (Đợt 3 · Việc 11); có GĐCN chi nhánh → Kết quả giao GĐCN (N58: GĐCN → CX → Head)', () => thu(() => {
     lenSos(); coKetQua();
     const cx = meetingCx();
     const buoc = tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[];
@@ -279,12 +279,12 @@ export async function runPrN170Tests(t: any) {
     assert(!buoc.some((b) => /chọn phối hợp/i.test(b.ten ?? '')), 'còn bước Chọn phối hợp');
     const mt = buoc.filter((b) => b.viec?.loai === 'meeting');
     assert(mt.length === 2 && mt.every((b) => !b.cha && b.cungLuc), `bước Meeting: ${JSON.stringify(mt.map((b) => [b.ten, b.cha, b.cungLuc]))}`);
-    assert(/^GĐCN\/CX ghi kết quả họp$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
+    assert(/^Kết quả họp$/.test(mt[1].ten), `tên bước Kết quả: ${mt[1].ten}`);
     const gd = taiKhoan(d.VAI_GDCN);
     taiKhoan('cx');
     lenSos(); coKetQua();
     const b2 = (tuyen.dungTuyen(gv, { loai: 'phoi_hop', khoa: String(luot.id) }).buoc as any[]).filter((b) => b.viec?.loai === 'meeting');
-    assert(b2[1].ten === 'GĐCN/CX ghi kết quả họp', `có GĐCN: ${b2[1].ten}`);
+    assert(b2[1].ten === 'Kết quả họp', `có GĐCN: ${b2[1].ten}`);
     const kq = get(`SELECT phu_trach_id pt, nguoi_luat nl FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, meetingCx().id);
     const laGd = (u: number) => !!get(`SELECT 1 x FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = ? AND ur.status = 'active'`, u, d.VAI_GDCN);
     assert(laGd(kq.nl ?? kq.pt) && gd.userId, `Kết quả họp mặc định chưa là GĐCN: ${JSON.stringify(kq)}`);

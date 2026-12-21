@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Skeleton } from '../../ui/ui.tsx';
@@ -6,7 +6,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BaoCha, BaoMucDau, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { BaoCha, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { useAnhO } from '../../ui/HangAnh.tsx';
 import { TRAN_CHU_DAI, giaTriDauGiaoViec, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
@@ -146,12 +146,7 @@ export function MucViecCon({ g, onDoi, chaLoai, gan, coTuyen, mon, uuTien }: { g
   /** PR-47 (b): id người có bước trong tuyến — ô Người phụ trách đưa lên đầu. */ uuTien?: readonly number[] }) {
   const [them, setThem] = useState(false);
   const taoDuoc = !!g.quanViecCon;   // N283: mọi trạng thái — quyền do máy chủ tính
-  const baoMucDau = useContext(BaoMucDau);
-  useEffect(() => {
-    if (!baoMucDau || !taoDuoc) return undefined;
-    baoMucDau('viec-con', { key: 'viec-con', nhan: t('Thêm việc con'), onChon: () => setThem(true) });
-    return () => baoMucDau('viec-con', null);
-  }, [baoMucDau, taoDuoc]);
+  /* Đợt 3 · Việc 11 (#3228): không còn "Thêm việc con" ở ⋯ — nút "+ Việc con" ngay khối này (K4). */
   const { homNay } = useNgayNghiepVu();
   return (
     <>

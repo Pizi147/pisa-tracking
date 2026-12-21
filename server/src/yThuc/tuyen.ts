@@ -435,7 +435,7 @@ const chuHop = (s: string) => `**Họp ${ngayNgan(s.slice(0, 10))}${s.length > 1
  *  chưa sinh (chờ GVCN xử lý / Head duyệt) → `{ phan }`, bước ○ ghi `boChu` ("sau khi …"). */
 function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null; homNay: string; cungLuc: boolean; dn: boolean; boChu: string }): BuocNoi {
   const ph = r.phan as 'xep_lich' | 'ket_qua';
-  const tenP = ph === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả meeting';
+  const tenP = ph === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp';   // Đợt 3 · Việc 11 (#3228): một tên, không vai trên tên bước — người giữ hiện bên cạnh
   /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (BPXL · GĐCN → CX;
      người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
   /* QUYỀN-DÒNG: phần đã sinh — CÙNG hàm với Công việc / panel (`nguoiMeeting`: TVV hết vai ở CN em không giữ). */
@@ -445,7 +445,7 @@ function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null
   const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
     : laTvv ? { ids: [t.tvv!], nguoi: o.tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
   /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
-  /* N164 ③ (chủ SP 08/12): tên bước Kết quả = "GĐCN/CX ghi kết quả họp" ở mọi nơi (cả khi Head giữ vì chi nhánh không có GĐCN / CX — tên người hiện bên cạnh). */
+  /* N164 ③ → Đợt 3 · Việc 11: tên bước Kết quả = "Kết quả họp" ở mọi nơi (cả khi Head giữ vì chi nhánh không có GĐCN / CX — tên người hiện bên cạnh). */
   const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
   const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
           const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';

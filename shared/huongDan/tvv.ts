@@ -69,11 +69,11 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, GĐCN/CX ghi kết quả họp; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
-    id: 'meeting-phan', ten: 'Xếp lịch họp, GĐCN/CX ghi kết quả họp', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
+    id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả họp', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc sinh ngay, cùng lúc với việc của người khác.',
-    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ở <b>GĐCN/CX ghi kết quả họp</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi hộ được.'],
+    buoc: ['Bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ở <b>Kết quả họp</b>: ghi kết quả rồi bấm <b>Hoàn thành</b>; TVV cũng ghi hộ được.'],
     xong: 'Phần đó Hoàn thành; ba phần không chờ nhau.',
     sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
     khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có GĐCN / CX: Head ghi kết quả.'],
