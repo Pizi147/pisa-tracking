@@ -193,7 +193,7 @@ export async function runPrBaoCaoPhPdfTests(t: { check: any; checkAsync: any; as
     const mau = (ma: string) => {
       const ft = ma !== 'thuong';
       return { ft, diaChi: 'Số A2-16-17, khu đô thị Monbay, P.Hồng Hải, TP. Hạ Long, Quảng Ninh.', soDienThoai: '02033.659.199/082.228.9288',
-        hocVien: ft ? 'Trần Hà Phương' : 'Nguyễn Minh Anh', lop: ft ? 'MB FT 564' : 'MB BE 116',
+        hocVien: ft ? 'Trần Thị B' : 'Nguyễn Văn A', lop: ft ? 'MB FT 564' : 'MB BE 116',
         phan: d.boPhanBc(ft ? 'FT' : 'BE').map((p: any) => ({ khoa: p.khoa, ngan: p.ngan, gv: CHU[ma][p.ngan][0], chu: CHU[ma][p.ngan][1], diem: CHU[ma][p.ngan][2],
           nhom: p.nhom.map((n: any) => ({ vi: n.vi, en: n.en, ds: n.ds.map((x: any) => ({ vi: x.vi, en: x.en, muc: 'tot' })) })) })) };
     };

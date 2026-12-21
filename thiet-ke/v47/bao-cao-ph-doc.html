@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo PH · khổ dọc · v47</title>
+<!-- N318 (chủ SP 21/12): đổi HÌNH THỨC theo bản ELE — khổ dọc A4, logo, lề hẹp, khối không bị cắt cụt; nội dung lớp thường + FT và 5 mức giữ nguyên.
+     Tên người, tên HV trong mockup là tên giả. Logo: logo-pisa-hong.png (PTA dựng từ bản đen nền trong chủ SP gửi, tô hồng #F15A98). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+:root { --xanh: #293a91; --hong: #f25a98; --ke: #b7b7b7; --o: #808080; --le: 9mm; --zoom: .8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #14161b; color: #e6e8ee; font: 14px/1.4 'Be Vietnam Pro', system-ui, sans-serif; }
+.thanh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 14px 32px; background: #1b1e25; border-bottom: 1px solid #2a2e38; }
+.thanh h1 { margin: 0; font-size: 16px; font-weight: 600; }
+.chon { display: flex; border: 1px solid #343946; border-radius: 8px; overflow: hidden; }
+.chon button { all: unset; cursor: pointer; padding: 6px 14px; font-size: 13px; color: #aeb4c2; }
+.chon button[aria-pressed="true"] { background: #2b3142; color: #fff; }
+.chon button:focus-visible { outline: 2px solid #7d8cff; outline-offset: -2px; }
+.so-trang { margin-left: auto; color: #8b92a3; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ban { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; padding: 28px 24px 48px; }
+.trang-boc { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.trang-boc small { color: #7b8292; font-size: 12px; font-variant-numeric: tabular-nums; }
+.trang { zoom: var(--zoom); width: 210mm; height: 297mm; background: #fff; color: #000; padding: var(--le); position: relative; box-shadow: 0 1px 0 #0003, 0 8px 24px #0006;
+  font-family: Quicksand, sans-serif; font-size: 7.4pt; line-height: 1.3; }
+/* đầu trang */
+.dau { display: grid; grid-template-columns: 1.15fr 1.25fr .6fr; align-items: center; gap: 4mm; background: var(--xanh); color: #fff; padding: 3.2mm 4mm; min-height: 24mm; }
+.dau .cty b { display: block; font-size: 8pt; margin-bottom: .6mm; }
+.dau .tieu { text-align: center; }
+.dau .tieu b { display: block; font-size: 8.4pt; }
+.dau .tieu .hv { margin-top: 1mm; font-weight: 700; }
+.dau img { justify-self: end; height: 9.5mm; }
+/* bảng */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 3.5mm; }
+col.tc { width: 40%; } col.m { width: 12%; }
+td { border: .25mm solid var(--ke); padding: .9mm 1.4mm; vertical-align: top; }
+td.giua { text-align: center; vertical-align: middle; }
+i { font-style: italic; }
+tr.hong td { background: var(--hong); color: #fff; font-weight: 700; border-color: var(--hong); vertical-align: middle; }
+tr.xanh td { background: var(--xanh); color: #fff; font-weight: 700; border-color: var(--xanh); vertical-align: middle; }
+tr.xanh td.giua i, tr.xanh td i { font-weight: 700; }
+tr.nhom td { font-weight: 700; }
+.nhan { font-weight: 700; }
+.o { display: inline-block; width: 3.3mm; height: 3.3mm; border: .35mm solid var(--o); border-radius: .6mm; vertical-align: middle; position: relative; }
+.o.co { background: var(--o); }
+.o.co::after { content: ''; position: absolute; left: .95mm; top: .25mm; width: .8mm; height: 1.6mm; border: solid #fff; border-width: 0 .35mm .35mm 0; transform: rotate(45deg); }
+/* chỗ trống khi khối sang trang — chỉ để chủ SP thấy, không in */
+.lo { position: absolute; left: var(--le); right: var(--le); border: .3mm dashed #c9cfe0; border-radius: 1mm; display: grid; place-items: center; color: #8a93ad; font: 600 8pt 'Be Vietnam Pro', sans-serif; }
+#do { position: absolute; left: -9999px; top: 0; width: 210mm; padding: 0 var(--le); font-family: Quicksand, sans-serif; font-size: 7.4pt; line-height: 1.3; }
+</style>
+</head>
+<body>
+<div class="thanh">
+  <h1>Báo cáo PH · khổ dọc</h1>
+  <div class="chon" role="group" aria-label="Mẫu">
+    <button aria-pressed="true" data-mau="thuong">Lớp thường</button>
+    <button aria-pressed="false" data-mau="ft">FT</button>
+    <button aria-pressed="false" data-mau="dai">FT · nhận xét dài</button>
+  </div>
+  <span class="so-trang" id="soTrang"></span>
+</div>
+<div class="ban" id="ban"></div>
+<div id="do"></div>
+
+<script>
+const MUC = [['Xuất sắc', 'Outstanding'], ['Tốt', 'Good'], ['Khá', 'Sound'], ['Trung bình', 'Fair'], ['Yếu', 'Basic']];
+const CN = { ten: 'PISA INTERNATIONAL LANGUAGES CONSULTANCY', dc: 'Số A2-16-17, khu đô thị Monbay, P.Hồng Hải, TP. Hạ Long, Quảng Ninh.', sdt: '02033.659.199/082.228.9288' };
+const TC = {
+  L: [['Nghe hiểu từ vựng và ngôn ngữ diễn đạt theo ngữ cảnh', 'Comprehends lexical resources and expressions according to spoken context.'], ['Nắm bắt các thông tin cụ thể trong bài', 'Grasps for specific information in the recording'], ['Nhận biết các âm trong bài', 'Identifies phonemes'], ['Nghe hiểu đại ý chung của bài', 'Understands the main ideas in the recording']],
+  R: [['Đọc hiểu ý chính trong bài, nắm bắt suy luận và ý nghĩa ngụ ý', 'Reads for gist to understand inferences and implied meaning.'], ['Định vị từ khoá trong bài và câu hỏi.', 'Locates keywords in reading passage and questions.'], ['Từ vựng và ngữ pháp', 'Vocabulary and grammar'], ['Kĩ năng làm bài', 'Exam techniques.']],
+  W: [['Sử dụng đa dạng cấu trúc ngữ pháp với độ chính xác ngày càng cao.', 'Uses a range of grammar structures with increasing accuracy.'], ['Trả lời đúng yêu cầu đề bài, bám sát chủ đề.', 'Addresses the prompt clearly and stays on topic.'], ['Kết nối ý mạch lạc bằng từ nối phù hợp.', 'Connects ideas clearly using appropriate linking words.'], ['Sử dụng chính xác, đa dạng từ vựng học thuật.', 'Uses a variety of academic vocabulary accurately.'], ['Sắp xếp ý tưởng hợp lý với câu chủ đề rõ ràng.', 'Organizes ideas logically with clear topic sentences.']],
+  W1: [['Áp dụng ngữ pháp đa dạng với sự linh hoạt và chính xác', 'Applies diverse grammatical range with flexibility and accuracy'], ['Sử dụng ngôn ngữ phù hợp và chính xác.', 'Uses appropriate language with accuracy.'], ['Sử dụng đa dạng cụm từ nối để tăng tính liên kết và mạch lạc.', 'Uses a variety of linking devices to increase coherence and cohesion.'], ['Sắp xếp, trình bày và so sánh dữ liệu theo yêu cầu đề bài.', 'Organises, presents and compares data as required by the tasks.']],
+  W2: [['Áp dụng ngữ pháp đa dạng với sự linh hoạt và chính xác', 'Applies diverse grammatical range with flexibility and accuracy'], ['Sử dụng ngôn ngữ phù hợp và chính xác.', 'Uses appropriate language with accuracy.'], ['Sử dụng đa dạng cụm từ nối để tăng tính liên kết và mạch lạc.', 'Uses a variety of linking devices to increase coherence and cohesion.'], ['Xác định chủ đề và phân tích yêu cầu của đề bài.', 'Identifies topics and analyses requirements in the tasks.']],
+  S: [['Độ trôi chảy và mạch lạc', 'Fluency and coherence'], ['Sử dụng từ ngữ đa dạng và chính xác', 'Lexical Resource'], ['Sử dụng linh hoạt chính xác cấu trúc ngữ pháp', 'Grammatical Range and Accuracy'], ['Phát âm', 'Pronunciation']],
+};
+const CHUNG = [['I. TRÁCH NHIỆM HỌC TẬP CỦA HỌC VIÊN', 'LEARNING PROFILE', [['Chuyên cần & Đúng giờ', 'Attendance & Punctuality'], ['Chuẩn bị trước khi đến lớp', 'Preparation for class'], ['Hoàn thành bài tập về nhà', 'Homework completion']]],
+  ['II. THÁI ĐỘ HỌC TẬP', 'LEARNING ATTITUDE', [['Thể hiện sự tôn trọng', 'Respect'], ['Hứng thú học tập & Làm việc nhóm', 'Engagement and Cooperation'], ['Động lực học tập', 'Motivation'], ['Sự kiên trì khi gặp khó khăn trong học tập', 'Persistence']]]];
+const TEN = { L: ['NGHE', 'LISTENING'], R: ['ĐỌC', 'READING'], W: ['PREP - WRITING TASK', ''], W1: ['VIẾT 1', 'WRITING 1'], W2: ['VIẾT 2', 'WRITING 2'], S: ['NÓI', 'SPEAKING'] };
+const NGAN = 'Em có khả năng nghe hiểu khá tốt và tiến bộ ổn định. Em nên mở rộng vốn từ theo chủ đề, luyện bài nghe khó hơn và chú ý các cách diễn đạt đồng nghĩa để tăng độ chính xác.';
+const DAI = 'Em thể hiện thái độ học tập tốt và tiến bộ rõ qua từng buổi. Em nhận diện từ vựng theo ngữ cảnh tương đối chính xác, nắm bắt tốt thông tin cụ thể và hiểu được ý chính của bài. Khả năng phân biệt âm khá tốt giúp em xử lý thông tin hiệu quả và ít bỏ lỡ chi tiết quan trọng. Trong thời gian tới em nên duy trì phong độ, mở rộng vốn từ vựng theo chủ đề, luyện tập với các bài có độ khó cao hơn và chú ý những cách diễn đạt đồng nghĩa. Mỗi ngày em nên dành mười lăm phút nghe lại bài cũ, ghi chép từ mới vào sổ và tự kiểm tra cuối tuần. Giáo viên sẽ theo dõi thêm qua các buổi Tutor và gửi nhận xét chi tiết hơn ở lần báo cáo sau. '.repeat(3);
+
+const MAU = {
+  thuong: { ft: false, hv: 'Nguyễn Văn A', lop: 'MB BE 116', gvcn: 'Lê Thu Trang', tieu: ['NHẬN XÉT GIỮA KỲ/CUỐI KỲ LỚP THƯỜNG', 'STUDENTS REPORTS FOR NORMAL CLASS'],
+    chung: 'Em đi học đều, đúng giờ, hoà đồng với các bạn. Em đã cố gắng ở nhiều môn, vẫn còn môn cần đầu tư thêm thời gian ôn tập. Mong học kỳ tới em tiếp tục tự giác và bứt phá ở môn còn yếu.',
+    phan: [['L', 'Mr. David Tran', '32/40', NGAN, 1], ['R', 'Ms. Hoàng Mai', '36/40 (Đạt)', 'Em đọc khá tốt, nắm chắc nội dung và làm bài tương đối chính xác. Em nên chủ động học thêm từ vựng mới để tự tin với dạng bài khó hơn.', 1], ['W', 'Ms. Hoàng Mai', '31 (Đạt)', 'Em đã làm quen các dạng bài thường gặp và nắm cấu trúc ngữ pháp cơ bản. Em cần chủ động hơn trong việc trau dồi ngữ pháp, từ vựng và cách hành văn.', 2], ['S', 'Mr. Steven Cole', '34/40', 'Em nên luyện thêm phát âm và cách phát triển ý: chú ý trọng âm từ, âm cuối và sắp xếp ý logic. Mỗi ngày dành năm phút luyện shadowing.', 2]] },
+  ft: { ft: true, hv: 'Trần Thị B', lop: 'MB FT 564', gvcn: 'Đặng Thu Hà', tieu: ['NHẬN XÉT ĐỊNH KỲ FT', 'STUDENTS MONTHLY REPORTS'],
+    chung: 'Trong tháng em có thái độ học tập tích cực, lắng nghe chỉ dẫn của giáo viên và tập trung vào nội dung học. Em nên duy trì chuyên cần như hiện tại.',
+    phan: [['L', 'Mr. Dũng Nguyễn', '', NGAN, 2], ['R', 'Ms. Vi Nguyên', '', 'Dù vào lớp sau các bạn, em thể hiện thái độ học tốt, nhận biết các cụm paraphrase khá tốt. Em nên xem lại các buổi trước về dạng điền từ và T/F/NG.', 2], ['W1', 'Ms. Mai Anh', '', 'Em ít tham gia được các ca học với lớp nên giáo viên cần theo dõi thêm để nhận xét chi tiết.', -1], ['W2', 'Ms. Mai Anh', '', 'Em ít tham gia được các ca học với lớp nên giáo viên cần theo dõi thêm để nhận xét chi tiết.', -1], ['S', 'Mr. Hà Đặng', '', 'Em nói khá liên tục nhưng đôi khi dừng để tìm ý hoặc tìm từ. Em đã thử dùng câu phức và từ vựng đa dạng hơn nhưng còn lỗi, phát âm cần cải thiện nhiều.', 2]] },
+};
+MAU.dai = { ...MAU.ft, phan: MAU.ft.phan.map((p, i) => i === 0 || i === 4 ? [p[0], p[1], p[2], DAI, p[4]] : p) };
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const oMuc = (chon) => MUC.map((_, j) => `<td class="giua"><span class="o${j === chon ? ' co' : ''}"></span></td>`).join('');
+const hangMuc = (vi, en) => `<tr class="xanh" data-k="muc"><td>${vi}<br><i>${en}</i></td>${MUC.map(([v, e]) => `<td class="giua">${v}<br><i>${e}</i></td>`).join('')}</tr>`;
+const hangTen = (vi, en, nhanGv, gv, tiep) => `<tr class="hong" data-k="ten"><td>${vi}${tiep ? ' (tiếp)' : ''}${en ? `<br><i>${en}</i>` : ''}</td><td colspan="5">${nhanGv} ${esc(gv)}</td></tr>`;
+
+/* Mỗi khối = danh sách hàng + số hàng đầu phải đi liền nhau + hàng lặp khi khối sang trang. */
+function khoi(m) {
+  const ds = [];
+  const c = [hangTen('NHẬN XÉT', '', 'Giáo viên chủ nhiệm <i>(Core teacher)</i>:', m.gvcn),
+    `<tr><td class="nhan">Nhận xét chung <i>(General comment)</i>:</td><td colspan="5">${esc(m.chung)}</td></tr>`];
+  CHUNG.forEach(([vi, en, tc], i) => {
+    c.push(i === 0 ? hangMuc(vi, en) : `<tr class="nhom"><td>${vi}<br><i>${en}</i></td><td colspan="5"></td></tr>`);
+    tc.forEach(([v, e], j) => c.push(`<tr><td>${j + 1}. ${v}<br><i>${e}</i></td>${oMuc(1)}</tr>`));
+  });
+  ds.push({ ten: 'Nhận xét', hang: c, dau: 3, lap: [hangTen('NHẬN XÉT', '', 'Giáo viên chủ nhiệm <i>(Core teacher)</i>:', m.gvcn, 1), hangMuc('Mức', 'Level')] });
+  for (const [k, gv, diem, chu, muc] of m.phan) {
+    const [vi, en] = TEN[k];
+    const h = [hangTen(vi, en, 'Giáo viên <i>(Teacher)</i>:', gv),
+      `<tr><td class="nhan">Điểm:<br><i>Score:</i></td><td colspan="5" class="nhan">${diem}</td></tr>`,
+      `<tr><td class="nhan">Đề xuất cải thiện <i>(Suggestion)</i>:</td><td colspan="5">${esc(chu)}</td></tr>`,
+      hangMuc('Cấp độ đạt được', 'Level achieved'),
+      ...TC[k].map(([v, e]) => `<tr><td>${v}<br><i>${e}</i></td>${oMuc(muc)}</tr>`)];
+    ds.push({ ten: vi.charAt(0) + vi.slice(1).toLowerCase(), hang: h, dau: 4, lap: [hangTen(vi, en, 'Giáo viên <i>(Teacher)</i>:', gv, 1), hangMuc('Cấp độ đạt được', 'Level achieved')] });
+  }
+  return ds;
+}
+
+const MM = 96 / 25.4, H = (297 - 2 * 9) * MM, CACH = 3.5 * MM;
+function do_(html) {
+  const d = document.getElementById('do');
+  d.innerHTML = `<table><colgroup><col class="tc">${'<col class="m">'.repeat(5)}</colgroup><tbody>${html}</tbody></table>`;
+  return [...d.querySelectorAll('tr')].map((tr) => tr.getBoundingClientRect().height);
+}
+function caoDau(m) {
+  const d = document.getElementById('do');
+  d.innerHTML = dauHtml(m);
+  return d.firstElementChild.getBoundingClientRect().height;
+}
+const dauHtml = (m) => `<div class="dau"><div class="cty"><b>${CN.ten}</b>Địa chỉ: ${CN.dc}<br>Số điện thoại: ${CN.sdt}</div>
+  <div class="tieu"><b>${m.tieu[0]}</b><b>${m.tieu[1]}</b><div class="hv">Học sinh / Student name: ${esc(m.hv)}<br>Lớp / Class: ${m.lop}</div></div>
+  <img src="logo-pisa-hong.png" alt="PISA"></div>`;
+
+/* Xếp trang: khối vừa chỗ còn lại → in liền; không vừa → sang trang sau nguyên khối, trừ khi để trống quá 30 % trang
+   thì ngắt giữa các hàng (đầu khối ≥ 2 tiêu chí đi cùng, phần sau ≥ 2 hàng, phần sau lặp hàng tên + hàng mức). */
+function xep(m) {
+  const trang = [{ phan: [], dung: caoDau(m) }];
+  const cuoi = () => trang[trang.length - 1];
+  const dat = (ten, hang, cao) => { const t = cuoi(); const c = t.phan.length || t.dung ? CACH : 0; t.phan.push({ ten, hang }); t.dung += c + cao; };
+  for (const k of khoi(m)) {
+    let hang = k.hang, cao = do_(hang.join('')), dau = k.dau;
+    for (;;) {
+      const tong = cao.reduce((a, b) => a + b, 0), con = H - cuoi().dung - CACH;
+      if (tong <= con) { dat(k.ten, hang, tong); break; }
+      let cat = -1;
+      if (con >= 0.3 * H || tong > H) {
+        for (let i = dau + 2, s = cao.slice(0, i).reduce((a, b) => a + b, 0); i <= hang.length - 2; s += cao[i], i++) if (s <= con) cat = i; else break;
+      }
+      if (cat > 0) {
+        dat(k.ten, hang.slice(0, cat), cao.slice(0, cat).reduce((a, b) => a + b, 0));
+        hang = [...k.lap, ...hang.slice(cat)]; cao = do_(hang.join('')); dau = 2;
+      } else cuoi().lo = { ten: k.ten, tu: cuoi().dung };
+      trang.push({ phan: [], dung: 0 });
+    }
+  }
+  return trang;
+}
+
+function ve(ma) {
+  const m = MAU[ma], ds = xep(m);
+  document.getElementById('ban').innerHTML = ds.map((t, i) => {
+    const lo = t.lo && H - t.lo.tu > 14 * MM
+      ? `<div class="lo" style="top:calc(9mm + ${(t.lo.tu + CACH) / MM}mm);bottom:9mm">${t.lo.ten} không đủ chỗ → sang trang ${i + 2}</div>` : '';
+    return `<div class="trang-boc"><div class="trang">${i === 0 ? dauHtml(m) : ''}${t.phan.map((p, j) =>
+      `<table class="${i > 0 && j === 0 ? 'khoi-dau' : ''}" style="${i > 0 && j === 0 ? 'margin-top:0' : ''}"><colgroup><col class="tc">${'<col class="m">'.repeat(5)}</colgroup><tbody>${p.hang.join('')}</tbody></table>`).join('')}${lo}</div>
+      <small>Trang ${i + 1} / ${ds.length}</small></div>`;
+  }).join('');
+  document.getElementById('soTrang').textContent = `${ds.length} trang · A4 dọc`;
+}
+document.querySelectorAll('.chon button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.chon button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  ve(b.dataset.mau);
+}));
+Promise.all(['400 10px Quicksand', '700 10px Quicksand'].map((x) => document.fonts.load(x))).then(() => ve('thuong'));
+</script>
+</body>
+</html>
