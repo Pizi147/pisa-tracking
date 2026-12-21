@@ -10,6 +10,7 @@ import { ChuLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { ODoiCham, nhomDoiCham } from './ODoiCham.tsx';
+import { OPtGhiDe } from './OPtGhiDe.tsx';
 import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
 import { gioVnNay } from './gioVn.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -25,12 +26,15 @@ import { dich, t } from '@shared/i18n/index.ts';
  * CV-4 (mockup v30 d1 · d2 · b2): KHỐI ĐẦU panel chấm — cùng khung `.kgv` của CV-2 (N113): Phụ trách · Hạn. Việc chấm có luồng riêng (lưới tự lưu) nên
  * không nút trạng thái (N105); hạn theo luật chấm (không bấm gia hạn ở đây). Theo dõi: việc chấm chưa có bản ghi giao việc — [XM] khop-khac.
  */
-export function KhoiDauCham({ it, theoDoi, onTaiLai }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner' | 'ownerId' | 'due' | 'nguoiGop'> & Partial<Pick<WorkItem, 'doiCham' | 'classId' | 'classCode' | 'con'>>; theoDoi?: ReactNode; onTaiLai?: () => void }) {
+export function KhoiDauCham({ it, theoDoi, onTaiLai }: { it: Pick<WorkItem, 'key' | 'mine' | 'owner' | 'ownerId' | 'due' | 'nguoiGop'> & Partial<Pick<WorkItem, 'doiCham' | 'doiNguoi' | 'classId' | 'classCode' | 'con'>>; theoDoi?: ReactNode; onTaiLai?: () => void }) {
   const { session } = useSession();
   const pt = it.key === KHOA_CHAM_SPEAKING ? t('GV Speaking') : it.nguoiGop?.length ? it.nguoiGop.join(', ')
     : it.mine ? session?.user?.fullName ?? '' : it.owner ?? (it.ownerId === null ? t('Chưa có người') : '');
   /* N225: bài đã thi mà GV lúc thi ≠ GV đang dạy, người xem đổi được → tên là ô bấm ▾ (máy chủ chỉ gửi `doiCham` khi bấm được). */
   const doi = nhomDoiCham(it as WorkItem);
+  /* Đợt 7 · Việc 2 (N287 ③): Head / GĐCN / QT giao việc Nhập điểm cho BẤT KÌ AI (ô chọn chung, người liên quan lên đầu) — thay ô GV lúc thi ↔ đang dạy. */
+  const [ptMoi, setPtMoi] = useState<{ ten: string | null } | null>(null);
+  if (it.doiNguoi) return <KhoiPtHan pt={<OPtGhiDe it={{ doiNguoi: it.doiNguoi, ownerId: it.ownerId }} ten={ptMoi?.ten ?? pt} onDoi={(ten) => { setPtMoi(ten === null ? null : { ten }); if (ten === null) onTaiLai?.(); }} />} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
   /* key theo nhóm: đổi việc → hộp mới; cùng việc đọc lại sau lưu → giữ trạng thái vừa chọn trong ô. */
   return <KhoiPtHan pt={doi.length ? <ODoiCham key={doi.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ds={doi} chu={pt} onTaiLai={onTaiLai} /> : pt} han={it.due} loaiHan={LOAI_HAN_CUA_VIEC.score ?? 'nhap-diem'} theoDoi={theoDoi} />;
 }

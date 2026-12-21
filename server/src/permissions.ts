@@ -5,7 +5,7 @@ import { demoToday } from './demoConfig.ts';
 import { forbidden } from './util.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoBang } from './platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from './platform/mocHeThong.ts';
-import { laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
+import { duocGiaoO, giaoCham, laNguoiGiuO, tuanThiCuaO } from './worklist/scoreDebt.ts';
 import { docViecCuoi, loaiHoanTac, type LoaiHoanTac } from './students/tamDung.ts';
 
 /**
@@ -1091,6 +1091,8 @@ export function scoreEditPath(p: Principal, classId: number, skill: string,
   if (can(p, PERMISSIONS.SCORE_EDIT, { classId, skill, attemptId: attempt?.id })) return 'assigned';   // N71 · Q2: ô của lượt (GV cũ)
   /* PR-HSM: GV Speaking chấm S chéo lớp FT cùng chi nhánh — nhật ký như nhập điểm thường (`score.edit`), tên GV chấm ghi ở ô. */
   if (skill === 'speaking' && laGvSpeakingSua(p, classId, undefined, attempt?.kind)) return 'assigned';
+  /* Đợt 7 · Việc 2 (N287 ③): người được giao việc Nhập điểm (kể cả chi nhánh khác, không phân công) nhập đúng ô của việc — lớp · bài · tuần thi · người giữ theo luật. */
+  if (attempt?.id && giaoCham().lop(p.userId, classId) && duocGiaoO(p, classId, skill, tuanThiCuaO(attempt.id, skill), attempt.kind, demoToday())) return 'assigned';
   if (attempt?.lich_su === 1 && (qlDiem(p, { classId }) || isCoreTeacherOf(p, classId))) return 'lich_su';
   /* PR-XLMT (chủ sản phẩm chốt 29/09): Quản lý (xếp lịch được lớp đó) sửa điểm qua đường `override` ở mọi lúc — RB-5 vẫn đòi lý do. */
   if (can(p, PERMISSIONS.SCORE_OVERRIDE, { classId }) || qlDiem(p, { classId })) return 'override';

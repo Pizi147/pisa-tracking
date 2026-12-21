@@ -4,7 +4,7 @@ import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemSoMtMoi, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
+import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from './hoanTat.ts';
@@ -544,8 +544,8 @@ export function skillCells(
     /* N38 L2: huỷ vắng 2 lần không phải "Quản lý đổi kết luận" — không ghi câu này ở ô đã huỷ. */
     const noShowNote = row?.no_show_settled_at && !row.no_show_cu && row.no_show_period_id === view.periodId && view.sitStatus !== 'absent' && view.sitStatus !== 'cancelled'
       ? NO_SHOW_OVERRIDDEN_NOTE : null;
-    /* N71 · Q2 (P1-3): GV cũ (`giuOCu`) sửa được / có việc ĐÚNG ô mình giữ lúc thi (`oCuaToi` với `nay` = false); hỏi chỉ khi có phân công cũ. */
-    const giuCu = !!attempt.class_id && giuOCu(p, attempt.class_id, skill) && oCuaToi(p, attempt.class_id, skill, view.weekStart, today, false);
+    /* N71 · Q2 (P1-3): GV cũ (`giuOCu`) sửa được / có việc ĐÚNG ô mình giữ lúc thi (`oCuaToi` với `nay` = false); Đợt 7: + người được giao việc Nhập điểm (`giuOGhi`). */
+    const giuCu = !!attempt.class_id && giuOGhi(p, attempt.class_id, skill, view.weekStart, today, attempt.kind);
     const suaDuoc = editable.includes(skill) || giuCu;
     const daChot = row?.no_show_settled_at && !row.no_show_cu && !hasScore && row.no_show_period_id && attempt.class_id
       ? (() => {
@@ -778,7 +778,12 @@ export const CON_O_SQL = `a.status != 'cancelled' AND a.o_cho_tu <= ? AND NOT ${
 function nguoiLamMon(giu: ReturnType<typeof nguoiGiuO>, classId: number | null, skills: readonly string[], kind: string,
   tuanOf: (s: string) => string | null | undefined): Record<string, string | null> {
   const out: Record<string, string | null> = {};
-  for (const s of skills) out[s] = laChamCheo(kind, s) ? CHAM_CHEO : classId === null ? null : giu(classId, s, tuanOf(s))?.ten ?? null;
+  const giao = giaoCham();   // Đợt 7 · Việc 2: ô có người được giao việc Nhập điểm → tên người được giao
+  for (const s of skills) {
+    if (laChamCheo(kind, s)) { out[s] = CHAM_CHEO; continue; }
+    const luat = classId === null ? null : giu(classId, s, tuanOf(s));
+    out[s] = (classId !== null && giao.o(classId, kind, tuanOf(s), luat?.userId ?? null)?.ten) || (luat?.ten ?? null);
+  }
   return out;
 }
 

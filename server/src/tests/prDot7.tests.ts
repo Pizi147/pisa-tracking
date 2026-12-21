@@ -86,4 +86,67 @@ export async function runPrDot7Tests(t: YThucTestKit) {
       assert(td.docKhoiKhoa(xa, loai, key).moTa?.noiDung === 'Ghi chú Đợt 7', `${loai}: người theo dõi không thấy Mô tả`);
     });
   });
+
+  /* ---------------------------------------------------------------- Việc 2 · giao Nhập điểm cho bất kì ai */
+  const att: any = await import('../fasttrack/attempts.ts');
+  const gd: any = await import('../worklist/ghiDe.ts');
+  const sd: any = await import('../worklist/scoreDebt.ts');
+  const perm: any = await import('../permissions.ts');
+  const cham: any = await import('../cham/canCham.ts');
+  const { demoToday } = await import('../demoConfig.ts');
+  const KHOA_CHAM = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
+
+  check('Dot7-2 · Head giao Nhập điểm cho GV chi nhánh khác → GV đó nhập đúng ô của việc (lớp · bài · tuần), ô khác 403; người giữ theo luật vẫn nhập; Nợ điểm thuộc người được giao; Hoàn tác về như cũ', () => thu(() => {
+    const today = demoToday();
+    const head = P.mbManager;
+    xoaNho();
+    const ds = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
+    const it = ds.find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0);
+    assert(it, 'seed: cần một việc Nhập điểm có người giữ (khoá theo đợt)');
+    const [, cid, kind, per, u] = KHOA_CHAM.exec(it.key)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
+    const tuan = String(mot('SELECT week_start AS w FROM report_periods WHERE id = ?', per).w).slice(0, 10);
+    const loaiLuot = (aid: number) => mot('SELECT kind FROM assessment_attempts WHERE id = ?', aid).kind ?? 'mock';
+    const oViec = () => (sd.noDiemKemTuan(head, today, [cid]) as any[]).filter((c) => !c.chamCheo && c.tuanThi?.slice(0, 10) === tuan && loaiLuot(c.attemptId) === kind);
+    const truoc = new Map(oViec().map((c) => [`${c.attemptId}|${c.skill}`, c.userId]));
+    const o = oViec().find((c) => c.userId === u);
+    assert(o, `seed: việc ${it.key} không có ô nợ`);
+    const khac = (sd.scoreDebtCells(head, today, null) as any[]).find((c) => !c.chamCheo && c.classId !== cid);
+    assert(khac, 'seed: cần một ô nợ ở lớp khác');
+    const luat = loadPrincipal(u);
+    const xa = taiKhoan('giaocham', 'teacher', 'CP'), la = taiKhoan('lacham7', 'teacher', 'CP');
+    const quyen = (q: any, c: any) => perm.scoreEditPath(q, c.classId, c.skill, { lich_su: 0, kind: loaiLuot(c.attemptId), id: c.attemptId });
+    assert(quyen(xa, o) === null, 'trước khi giao: GV chi nhánh khác không nhập được');
+    assert(quyen(luat, o) !== null, 'seed: người giữ theo luật nhập được');
+    /* Hộp đổi người: Head mở được; GV không. */
+    assert(gd.xemHopGhiDe(head, 'cham', it.key).tieuDe, 'Head mở hộp đổi người Nhập điểm');
+    assert(ma(() => gd.doiGhiDe(luat, 'cham', { khoa: it.key, userId: xa.userId, phuTrachCu: null })) === 403, 'GV tự giao việc Nhập điểm: 403');
+    assert(ma(() => gd.doiGhiDe(head, 'cham', { khoa: `score:${cid}|${kind}|p${per}|u${u}|cc`, userId: xa.userId, phuTrachCu: null })) === 400, 'khoá chấm chéo: 400');
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: xa.userId, phuTrachCu: null });
+    xoaNho();
+    assert(quyen(xa, o) === 'assigned', 'người được giao nhập được ô của việc');
+    assert(quyen(xa, khac) === null, 'người được giao không nhập ô lớp khác');
+    assert(quyen(luat, o) !== null, 'người giữ theo luật vẫn nhập được (N225)');
+    assert(quyen(la, o) === null, 'người không liên quan: không nhập được');
+    /* Lưới tuần của việc: người được giao đọc được, ô của việc sửa được. */
+    const luoi = cham.chamSheet(xa, cid, { periodId: per, kind }) as any;
+    const hang = ((luoi.ft ?? luoi.thuong)?.rows ?? []) as any[];
+    const oLuoi = hang.flatMap((r) => (r.cells ?? r.skills ?? []).map((x: any) => ({ ...x, attemptId: x.attemptId ?? r.attemptId }))).find((x: any) => x.attemptId === o.attemptId && x.skill === o.skill);
+    assert(!luoi.ft || oLuoi?.canEdit === true, `lưới: ô của việc phải sửa được: ${JSON.stringify(oLuoi)}`);
+    /* Ghi thật một ô. */
+    const ghi = luoi.ft ? { band: 6 } : { rawScore: 10 };
+    assert(ma(() => att.saveScore(xa, o.attemptId, o.skill, ghi)) === 200, 'người được giao lưu điểm được');
+    assert(ma(() => att.saveScore(xa, khac.attemptId, khac.skill, ghi)) === 403, 'ô lớp khác: 403');
+    xoaNho();
+    /* Nợ điểm: ô còn lại của việc thuộc người được giao, không còn ô nào của người giữ theo luật ở việc này. */
+    const sau = oViec();
+    assert(sau.every((c) => c.userId !== u) && sau.some((c) => c.userId === xa.userId) === (sau.length > 0), `Nợ điểm phải thuộc người được giao: ${JSON.stringify(sau)}`);
+    /* Công việc: người được giao có dòng, người theo luật không còn. */
+    const cv = (q: any) => (mw.myWork(q, {}).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]).some((x) => x.key === it.key);
+    if (sau.length) assert(cv(xa) && !cv(luat), 'Công việc: dòng thuộc người được giao');
+    /* Hoàn tác: về người theo luật. */
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: null, phuTrachCu: xa.userId });
+    xoaNho();
+    assert(quyen(xa, o) === null, 'Hoàn tác: người được giao hết quyền');
+    assert(oViec().every((c) => truoc.get(`${c.attemptId}|${c.skill}`) === c.userId), 'Hoàn tác: Nợ điểm về người theo luật');
+  }));
 }
