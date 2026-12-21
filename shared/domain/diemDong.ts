@@ -113,7 +113,7 @@ export function nhanDocTheSos(th: TheSosLuot): string {
 /** N314: "L (huỷ tay) · R, W (vắng 2 lần)" — gộp theo lý do, giữ thứ tự kỹ năng. */
 export function chuBiHuy(huy: NonNullable<TheSosLuot['huy']>): string {
   const nhom = new Map<string, string[]>();
-  for (const x of huy) { const ly = lyDoHuyTuMa(x.ma) ?? t('huỷ tay'); nhom.set(ly, [...(nhom.get(ly) ?? []), x.kn]); }
+  for (const x of huy) { const ly = lyDoHuyTuMa(x.ma); nhom.set(ly, [...(nhom.get(ly) ?? []), x.kn]); }
   return [...nhom].map(([ly, kn]) => `${kn.join(', ')} (${ly})`).join(' · ');
 }
 

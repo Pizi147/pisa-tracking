@@ -64,9 +64,9 @@ export function lyDoHuy(o: { huyVang?: boolean; huyTay?: boolean; huyQuaHan?: bo
   return o.sit === 'cancelled' ? t('Head từ chối dời') : null;
 }
 
-/** N314: lý do từ mã `attempt_skills.huy_vang` của kỹ năng đã huỷ (1 vắng 2 lần · 2 huỷ tay · 3 quá hạn chấm · khác: dữ liệu trước N38). Huỷ tay → null như `lyDoHuy`. */
-export const lyDoHuyTuMa = (ma: number | null | undefined): string | null =>
-  lyDoHuy({ huyVang: ma === 1, huyTay: ma === 2, huyQuaHan: ma === 3, sit: 'cancelled' });
+/** N314: lý do từ mã `attempt_skills.huy_vang` của kỹ năng đã huỷ (1 vắng 2 lần · 2 huỷ tay · 3 quá hạn chấm · khác: dữ liệu trước N38). Chip rê thấy lý do nên huỷ tay cũng có chữ. */
+export const lyDoHuyTuMa = (ma: number | null | undefined): string =>
+  lyDoHuy({ huyVang: ma === 1, huyTay: ma === 2, huyQuaHan: ma === 3, sit: 'cancelled' }) ?? t('huỷ tay');
 
 /** N314: từ dòng lịch kỹ năng ĐÃ NẠP của một lượt — kỹ năng phải học bị huỷ (mã lý do) · đang vắng. Bảng điểm MT vẽ "Đã huỷ" / "Vắng"; "–" chỉ còn nghĩa chưa có điểm. */
 export function huyVangKn(rows: readonly { skill: string; required?: number; sit_status: string; huy_vang?: number | null }[] | undefined): { huyKn: Record<string, number>; vangKn: string[] } {

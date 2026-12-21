@@ -49,7 +49,7 @@ const KN_BAND: Record<string, 'listening' | 'reading' | 'writing' | 'speaking'> 
  * ghi "thi thật" ở góc, dòng phụ = MT cuối để so; chờ kết quả → ô "Chờ kết quả", ô kỹ năng giữ điểm MT, góc ghi nguồn.
  */
 export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onChon, homNay, mon = null, thi = null }: {
-  rows: SkillBoardRow[]; attempts: (Luot & { bands?: Record<string, number | null>; diemKn?: Record<string, number | null> })[];
+  rows: SkillBoardRow[]; attempts: (Luot & { bands?: Record<string, number | null>; diemKn?: Record<string, number | null>; huyKn?: Record<string, number> })[];
   ketQuaId: number | null; /** N264 (PR-43b): lượt đầu vào của lộ trình (`baseline.attemptId`) — chưa có Kết quả mà MT0 đầu vào có điểm → đầu hồ sơ lấy MT0. */ dauVaoId?: number | null; chon: ChonKn; onChon: (k: ChonKn) => void; homNay: string | null;
   /** P8 (mockup k7): môn đăng ký của lộ trình (null = đủ) — hồ sơ chỉ vẽ ô môn em học; Overall thiếu bộ môn ghi "không đủ bộ môn". */
   mon?: readonly string[] | null;
@@ -91,7 +91,7 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
     /* U02 dòng 2 (PTA: bỏ chênh lệch — đã ở U07): MỘT dòng phụ "MT2 · kỳ vọng 7.5" — nguồn + mốc so. */
     <ODiemTo key="ov" nhan="Overall" chon={chon === OVERALL} onClick={() => onChon(OVERALL)}
       phu={a?.khongDuBoMon && a.overall == null ? (hep ? t('thiếu môn') : t('không đủ bộ môn'))
-        : a?.overall == null ? (coDiem ? t('chưa có điểm') : null)
+        : a?.overall == null ? (Object.keys(a?.huyKn ?? {}).length ? t('{n} kỹ năng bị huỷ', { n: Object.keys(a!.huyKn!).length }) : coDiem ? t('chưa có điểm') : null)   // N314: không Overall vì huỷ, không phải chờ điểm
         : nguon ? (a.expectation != null ? t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) }) : null) : nguonKv(tenLuot(a), a.expectation)}>
       <ODiem kieu="lon" so={a?.overall != null ? fmtBand(a.overall) : null} kq={soKyVong(a?.overall, a?.expectation)} lech={hut(a?.overall, a?.expectation)} nhan="Overall" kyVong={a?.expectation != null ? fmtBand(a.expectation) : undefined} />
     </ODiemTo>
@@ -266,8 +266,7 @@ function duLieuKn({ kn, row, attempts, cy, sEx, homNay, tenKn, ten, onMoCase }: 
       const vang = !!a.vangCu?.[kn] || !!a.doiKyNang?.includes(kyNangDot(kn));
       /* HSL-GON (chủ SP 05/11): dấu vắng giữ hình riêng trên biểu đồ, nhưng chữ không ghi "dời S · vắng W2 SEP" — ghi chú lịch chỉ ở màn Test. */
       const ma = a.status === 'cancelled' ? undefined : maHuyKn(a.huyKn, kn);   // N314: kỹ năng bị huỷ không phải "chưa có điểm"
-      const ly = ma === undefined ? null : lyDoHuyTuMa(ma);
-      const chu = !hocKn ? t('không học') : ma !== undefined ? (ly ? `${t('đã huỷ')} · ${ly}` : t('đã huỷ')) : t('chưa có điểm');
+      const chu = !hocKn ? t('không học') : ma !== undefined ? `${t('đã huỷ')} · ${lyDoHuyTuMa(ma)}` : t('chưa có điểm');
       diem.push({ khoa: `a${a.id}`, ten: tenL, tuan, v: null, kv, loai: !hocKn ? 'khong' : vang ? 'vang' : 'thieu', chu, a,
         goi: { tieu: `${tenL} · ${tuanLich(tuan)}`, dong: [`${tenKn}: ${chu}`], href, chuLink: t('Hồ sơ lượt {mt} ›', { mt: tenL }) } });
     }
