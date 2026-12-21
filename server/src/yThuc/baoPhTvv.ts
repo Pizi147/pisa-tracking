@@ -630,8 +630,11 @@ export function moTaViPham(vp: readonly Pick<ViPhamXuLy, 'ngay'>[], bac: string 
 export function ghiChuNguoiGo(r: { kind: string; note: string | null }, ten: readonly string[]): string {
   const note = r.note?.trim() ?? '';
   const dau = `**${nhanLoaiXuLy(r.kind)}**`;
-  return note === dau || (note.startsWith(`${dau} · `) && note.slice(dau.length + 3).split(', ').every((t) => ten.includes(t))) ? '' : note;
+  return note === dau || (note.startsWith(`${dau} · `) && laDsTen(note.slice(dau.length + 3), ten)) ? '' : note;
 }
+/** Chuỗi chỉ gồm tên vi phạm nối ", " (như `moTaTuDong`). Tên có thể chứa ", " ("Thiếu bài W1, W2 NOV") → thay tên dài trước rồi xem phần còn lại chỉ là dấu nối. */
+const laDsTen = (s: string, ten: readonly string[]) =>
+  /^\0(, \0)*$/.test([...new Set(ten)].filter(Boolean).sort((a, b) => b.length - a.length).reduce((r, t) => r.split(t).join('\0'), s));
 
 /**
  * N278 ③ (PR-70, chủ SP 18/12 "việc TVV có đủ mô tả"): Mô tả việc Trao đổi với PH của MỘT lần xử lý — (1) mô tả GVCN sửa ở việc chính Xử lý vi phạm (lần này là lần

@@ -113,5 +113,14 @@ export async function runPrN174Tests(t: YThucTestKit) {
       assert(xem().v.lopCu === null, 'không lớp → null');
     } finally { conn.prepare('UPDATE discipline_measures SET class_id = ? WHERE id = ?').run(cu, m.id); xoaNho(); }
   });
+
+  check('N174-6 · N313 ①: câu máy tự ghi có tên vi phạm chứa ", " vẫn nhận ra (không hiện câu dài cũ); chữ người gõ giữ nguyên', () => {
+    const ten = ['Không nộp BTVN', 'Homework not submitted', 'Homework not submitted', 'Thiếu bài W1, W2 NOV; Không chịu viết'];
+    const r = (note: string) => bp.ghiChuNguoiGo({ kind: 'report_5', note }, ten);
+    assert(r('**Report 5** · Không nộp BTVN, Homework not submitted, Thiếu bài W1, W2 NOV; Không chịu viết') === '', 'tên có dấu phẩy');
+    assert(r('**Report 5** · Homework not submitted') === '', 'một tên');
+    assert(r('**Report 5** · Không nộp BTVN, đã gọi PH') === '**Report 5** · Không nộp BTVN, đã gọi PH', 'có chữ người gõ');
+    assert(r('Gọi PH chiều nay') === 'Gọi PH chiều nay', 'chữ người gõ');
+  });
 }
 
