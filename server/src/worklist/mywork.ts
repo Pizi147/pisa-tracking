@@ -196,6 +196,8 @@ export type WorkItem = {
   emTen?: string[];
   /** GV-1 (N58): việc người khác giao cho người xem — tên người giao (dòng "{tên} giao"). Không có = việc theo luật. */
   giaoBoi?: string | null;
+  /** Sửa N287 (Đợt 3): việc dữ liệu MT giao cho người không xem được HV — panel của việc (Lịch MT), không panel Sửa thông tin HV. */
+  ngoaiHv?: true;
   /** N287: việc chính SOS giao cho người xem (không có tên người giao) — lớp của việc không phải "Lớp cũ" của họ. */
   giaoToi?: true;
   /** N226 L-VT3: việc tay tự giao cho mình — chỉ người đó thấy (người khác xem việc của họ bỏ dòng). */

@@ -4,6 +4,7 @@
  * (lớp, đợt, tuần…), không nhận khoá từ web. Case không ở đây (theo dõi Case gắn id Case — `laTheoDoi` ở `theoDoiViec.ts`).
  */
 import { db } from '../db.ts';
+import { nho } from '../platform/nguCanhRequest.ts';
 
 export type VaiCuaViec = 'phu_trach' | 'theo_doi';
 
@@ -21,6 +22,42 @@ export function khoaCuaNguoi(uid: number, loai: readonly string[], mau: string):
 /** Vai của `uid` ở đúng một khoá (khoá máy chủ dựng, không ký tự GLOB); người phụ trách thắng người theo dõi. null = không phải người của việc. */
 export function laNguoiCuaKhoa(uid: number, loai: string, khoa: string): VaiCuaViec | null {
   return khoaCuaNguoi(uid, [loai], khoa)[0]?.vai ?? null;
+}
+
+/** Việc dữ liệu MT theo HV (ghi đè ở `ghiDe.ts`): Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi · Nhập dự kiến thi. */
+export type LoaiViecMtEm = 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'du_kien_thi';
+/** HV của khoá khi dòng cũ chưa có `hv_id` (trước Việc 7): số đầu sau tiền tố → HV. */
+const HV_CUA_KHOA: Record<LoaiViecMtEm, string> = {
+  mt_trung: 'SELECT ?1 AS sid',
+  xep_lai_vang: 'SELECT student_id AS sid FROM assessment_attempts WHERE id = ?1',
+  mt_thi: 'SELECT student_id AS sid FROM learning_cycles WHERE id = ?1',
+  du_kien_thi: `SELECT COALESCE(sc.student_id, a.student_id) AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+    LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?1`,
+};
+/**
+ * Sửa N287 (chủ SP 22/12 "cứ để cho mở nhé đừng chặn cứng nhiều quá"): vai của `uid` ở việc dữ liệu MT loại `loai` của HV `sid` — người phụ trách (ghi đè) sửa / chốt
+ * được dữ liệu MT của đúng HV đó (Lịch MT, dự kiến thi), người theo dõi chỉ xem. Không mở hồ sơ HV. Một câu (+ một câu mỗi dòng cũ thiếu `hv_id`), nhớ theo request;
+ * nơi gọi chỉ gọi khi quyền sẵn có đã hỏng.
+ * ponytail: quyền theo dòng `viec_khoa` còn trỏ tới người đó, không xét việc còn mở (như Nhập điểm / Khai bậc của Đợt 3) — đóng theo "còn việc" nếu cần chặt hơn.
+ */
+export function vaiViecMtEm(uid: number, sid: number, loai: readonly LoaiViecMtEm[]): VaiCuaViec | null {
+  /* Danh sách gọi theo từng HV (`choSuaLichTest`): người không có dòng MT nào dừng ở một câu mỗi request. */
+  const co = nho(`co-mt:${uid}`, () => !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai IN ('mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi')
+      AND (k.phu_trach_id = ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.ref_id = k.id AND t.loai IN (k.loai, 'k:' || k.loai))) LIMIT 1`).get(uid));
+  if (!co) return null;
+  return nho(`vai-mt:${uid}:${sid}:${loai.join(',')}`, () => {
+    const ds = db().prepare(`SELECT k.loai, k.khoa, k.hv_id, CASE WHEN k.phu_trach_id IS ?1 THEN 'phu_trach' ELSE 'theo_doi' END AS vai FROM viec_khoa k
+       WHERE k.loai IN (SELECT value FROM json_each(?2)) AND (k.hv_id = ?3 OR k.hv_id IS NULL)
+         AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1))`)
+      .all(uid, JSON.stringify(loai), sid) as { loai: LoaiViecMtEm; khoa: string; hv_id: number | null; vai: VaiCuaViec }[];
+    let vai: VaiCuaViec | null = null;
+    for (const r of ds) {
+      const so = Number(/^[a-z-]+:(\d+)/.exec(r.khoa)?.[1] ?? NaN);
+      const hv = r.hv_id ?? (Number.isInteger(so) ? (db().prepare(HV_CUA_KHOA[r.loai]).get(so) as { sid: number | null } | undefined)?.sid ?? null : null);
+      if (hv === sid && vai !== 'phu_trach') vai = r.vai;
+    }
+    return vai;
+  });
 }
 
 /** `uid` đang theo dõi Case `caseId` (`viec_theo_doi` loai `case`, ref = id Case). Một câu. */

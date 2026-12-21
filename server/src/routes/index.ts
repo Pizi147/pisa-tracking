@@ -67,6 +67,7 @@ import * as cycleSvc from '../fasttrack/cycles.ts';
 import * as thiThatSvc from '../loTrinh/thiThat.ts';
 import * as buocTiepSvc from '../loTrinh/buocTiep.ts';
 import * as khungSvc from '../worklist/khungViec.ts';
+import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
@@ -2386,7 +2387,9 @@ api.post('/students/:id/cycles', requireAuth, wrap((req) => {
 /** Một lộ trình, để panel Kế hoạch học nạp đúng giá trị đang có. */
 /** N287: xem một lộ trình — xem được HV, hoặc đang được giao Thi thật / Bước tiếp của đúng lộ trình này (đã ghi được từ LPB-1). */
 const xemLoTrinh = (p: Principal, c: { id: number; student_id: number }): boolean => can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })
-  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id);
+  || khungSvc.duocGiao(p, 'buoc_tiep', c.id) || khungSvc.duocGiao(p, 'thi_that', c.id)
+  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — panel Lịch MT / Chốt ngày thi của việc (không mở hồ sơ HV). */
+  || vaiViecMtEm(p.userId, c.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) !== null;
 api.get('/cycles/:id', requireAuth, wrap((req) => {
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
@@ -2681,7 +2684,7 @@ api.get('/cycles/:id/suggested-mocks', requireAuth, wrap((req) => {
   /* PR-Dọn (quét #10): chỉ người xem được em của lộ trình. */
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  if (!xemLoTrinh(principalOf(req), c)) require_(principalOf(req), PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   /* PR-LM: lịch đề xuất ghép lượt thật (trạng thái, tuần từng kỹ năng, kỳ vọng) — panel Lộ trình xếp / dời / huỷ lịch / nhập điểm tại chỗ. */
   const bang = keHoachSvc.lichMtLoTrinh(c.id);
   const ctx = { classId: bang.classId, studentId: c.student_id };

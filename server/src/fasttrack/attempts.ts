@@ -1,4 +1,5 @@
 import { capNhatConOCho } from './conOCho.ts';
+import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemSoMtMoi, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
@@ -1216,7 +1217,8 @@ export function attemptDetail(p: Principal, attemptId: number) {
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
   const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
-  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id)) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
+  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — mở lượt trong panel Lịch MT của việc (ô điểm vẫn theo quyền của họ). */
+  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
 
   const scores = scoresOf(attemptId);
   /*

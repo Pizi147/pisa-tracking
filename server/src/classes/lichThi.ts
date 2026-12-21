@@ -16,6 +16,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
+import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { lopTrongPhamVi } from './classes.ts';
 import { phamViTrang, sqlTvv } from './hocVienLop.ts';
@@ -315,7 +316,8 @@ export function luuLichThi(
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* N108: bỏ việc giao "Chốt ngày thi" (LPB-1) — chỉ người sửa được hồ sơ em. */
-  if (!coTheSua(p, c.student_id)) throw forbidden('Bạn không có quyền sửa dự kiến thi của HV này.');
+  /* Sửa N287 (Đợt 3): người phụ trách việc Nhập dự kiến thi của đúng HV này (cả ngoài chi nhánh) chốt được. */
+  if (!coTheSua(p, c.student_id) && vaiViecMtEm(p.userId, c.student_id, ['du_kien_thi']) !== 'phu_trach') throw forbidden('Bạn không có quyền sửa dự kiến thi của HV này.');
   const doc = () => db().prepare(`SELECT cy.*, rp.week_start AS exam_week_start, ${cotSauThi('cy', 'rp')}, ${COT_LICH_THI_SQL} FROM learning_cycles cy
       LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id LEFT JOIN users gu ON gu.id = cy.lich_thi_ghi_chu_boi WHERE cy.id = ?`).get(cycleId) as any;
   const cu = luuTuCot(doc());

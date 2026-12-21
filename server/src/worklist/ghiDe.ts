@@ -133,7 +133,8 @@ export function apDungGhiDe(p: Principal, items: WorkItem[], o: { tatCa: boolean
     if (g.pt !== p.userId || coDong.has(`${g.loai}|${g.khoa}`)) continue;
     const it = o.sinhLai(g.loai, g);
     if (!it) continue;
-    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}) });
+    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}),
+      ...(it.group === 'missing_data' && it.studentId && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: it.studentId }) ? { ngoaiHv: true as const } : {}) });
   }
 }
 /** Nhóm Công việc + lớp của khoá — lượt lồng sinh lại việc chỉ dựng nhóm đó, lớp đó. */

@@ -32,6 +32,9 @@ export async function runPrDot3Tests(t: YThucTestKit) {
   const migDot3: any = await import('../migrate/prDot3ViecKhoa.ts');
   const vk: any = await import('../worklist/viecKhoa.ts');
   const vhMod: any = await import('../worklist/mgmttasks.ts');
+  const moSua: any = await import('../platform/moSuaLichTest.ts');
+  const at: any = await import('../fasttrack/attempts.ts');
+  const lt: any = await import('../classes/lichThi.ts');
 
   const lop = classId('MB FT 101') as number;
   const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
@@ -100,6 +103,35 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     const ds2 = tn.timNguoi(P.coreTeacher, { q: 'DOT3', moiVai: true, chiNhanh: MB }) as any[];
     const j = (id: number) => ds2.findIndex((r) => r.id === id);
     assert(j(gan.userId) >= 0 && j(xa2.userId) > j(gan.userId), `cùng chi nhánh trước, chi nhánh khác sau (có mặt): ${ds2.map((r) => r.name)}`);
+  }));
+
+  /* ---------------------------------------------------------------- Sửa N287 (chủ SP 22/12): việc dữ liệu MT giao người ngoài chi nhánh */
+  check('Dot3-MT · việc dữ liệu MT giao người chi nhánh khác: phụ trách xếp lịch / chốt dự kiến thi được; theo dõi chỉ xem; không liên quan 403; hồ sơ HV 403; HV khác 403', () => thu(() => {
+    const em = mot(`SELECT a.id AS aid, a.student_id AS sid, a.cycle_id AS cy FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active'
+        WHERE e.class_id = ? AND a.cycle_id IS NOT NULL ORDER BY a.id LIMIT 1`, lop);
+    assert(em, 'seed: cần một lượt MT có lộ trình ở MB FT 101');
+    const khac = mot(`SELECT a.id AS aid, a.student_id AS sid FROM assessment_attempts a WHERE a.student_id != ? ORDER BY a.id LIMIT 1`, em.sid);
+    const pt = taiKhoan('mtpt', 'teacher', 'CP'), xem = taiKhoan('mtxem', 'teacher', 'CP'), la = taiKhoan('mtla', 'teacher', 'CP');
+    const ctx = { studentId: em.sid };
+    const { choSuaLichTest } = moSua;
+    assert(!choSuaLichTest(pt, ctx) && ma(() => at.attemptDetail(pt, em.aid)) === 403, 'trước khi giao: không sửa, không xem');
+    const luc = new Date().toISOString();
+    /* Dòng cũ chưa có hv_id: HV đọc từ khoá. */
+    const id = conn.prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id) VALUES ('mt_trung', ?, ?, ?)`).run(`mt-trung:${em.sid}:1`, luc, pt.userId).lastInsertRowid;
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) VALUES ('k:mt_trung', ?, ?, ?)`).run(id, xem.userId, luc);
+    xoaNho();
+    assert(choSuaLichTest(pt, ctx), 'phụ trách: sửa được lịch Test của HV đó');
+    assert(ma(() => at.attemptDetail(pt, em.aid)) === 200, 'phụ trách: mở được lượt');
+    assert(!choSuaLichTest(xem, ctx) && ma(() => at.attemptDetail(xem, em.aid)) === 200, 'theo dõi: xem được, không sửa');
+    assert(!choSuaLichTest(la, ctx) && ma(() => at.attemptDetail(la, em.aid)) === 403, 'không liên quan: 403');
+    if (khac) assert(!choSuaLichTest(pt, { studentId: khac.sid }) && ma(() => at.attemptDetail(pt, khac.aid)) === 403, 'HV khác: 403');
+    assert(ma(() => hs.studentProfile(pt, em.sid)) === 403, 'hồ sơ HV: 403');
+    /* Nhập dự kiến thi: chỉ người phụ trách dòng du_kien_thi (khoá `moc:` nối Case) chốt được — chưa giao → 403. */
+    assert(ma(() => lt.luuLichThi(pt, em.cy, { ghiChu: 'thu' })) === 403, 'chưa giao Nhập dự kiến thi: 403');
+    conn.prepare(`INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id, hv_id) VALUES ('du_kien_thi', 'moc:999999', ?, ?, ?)`).run(luc, pt.userId, em.sid);
+    xoaNho();
+    assert(ma(() => lt.luuLichThi(pt, em.cy, { ghiChu: 'thu' })) === 200, 'phụ trách Nhập dự kiến thi: chốt được');
+    assert(ma(() => lt.luuLichThi(xem, em.cy, { ghiChu: 'thu2' })) === 403, 'theo dõi: không chốt');
   }));
 
   /* ---------------------------------------------------------------- Việc 2 · cổng đọc cho người của việc */
