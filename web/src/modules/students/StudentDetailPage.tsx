@@ -688,8 +688,9 @@ function KetQuaMt({ a, gon = false }: { a: any; /** 375: "✓ Đạt", chip SOS 
   const du = a.scored >= a.required && a.evaluable && !a.kckDuoi;
   if (du && a.sosLevel === 0) return gon ? <span className="inline-flex items-center whitespace-nowrap rounded border border-doing-line px-2 py-0.5 text-xs font-semibold text-kq-bang">✓ {t('Đạt')}</span>
     : <KetQuaDot phan="overall" coDiem={a.scored} yeuCau={a.required} dat sos={0} chot={a.chot} />;
-  if (du && gon && a.sosLevel > 0) return <ChipSos muc={a.sosLevel} dot={`MT${a.attemptNo}`} hienKyNang={false} />;
-  if (du && a.sosLevel > 0 && a.expectation != null) {
+  const sos = a.sosLevel > 0 && !a.kckDuoi && (du || a.chot);   // N314 (PTA 21/12): đã chốt thiếu kỹ năng huỷ cũng "SOS 1 · S" như hồ sơ lớp
+  if (sos && gon) return <ChipSos muc={a.sosLevel} dot={`MT${a.attemptNo}`} hienKyNang={false} />;
+  if (sos && a.expectation != null) {
     const duoi = (['listening', 'reading', 'writing', 'speaking'] as const).filter((k) => a.bands?.[k] != null && a.bands[k] < a.expectation).map((k) => CHU_KY_NANG[k === 'writing' ? 'writing1' : k].slice(0, 1));
     return <ChipSos muc={a.sosLevel} kyNang={duoi} dot={`MT${a.attemptNo}`} />;
   }

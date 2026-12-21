@@ -37,6 +37,9 @@ Khung `thiet-ke/v46/` 1–4 (chủ SP duyệt 21/12). N314 không có khung riê
 | Ô kỹ năng không điểm ở bảng Mock Test | "–" cho mọi trường hợp | "Đã huỷ" (rê thấy lý do) / "Vắng" / "–" chưa có điểm. Cả lượt đã huỷ: giữ cách vẽ cũ |
 | Rê kết quả lượt có kỹ năng huỷ | Không có gì | "n kỹ năng bị huỷ" |
 | Thẻ Overall đầu hồ sơ khi lượt có kỹ năng huỷ | "— · chưa có điểm" | "— · n kỹ năng bị huỷ" (bấm thử 21/12) |
+| Cột Kết quả hồ sơ HV, lượt đã chốt có kỹ năng huỷ | "SOS 1 · 1/4 kỹ năng" | "SOS 1 · S" như hồ sơ lớp (PTA 21/12) |
+| Mô tả SOS khi không có Overall | "- Overall —: Speaking −1.0" | "- Speaking −1.0" (PTA 21/12) |
+| Cột Người ghi ở bảng Vi phạm trong panel | tên dài xuống dòng, cột 116px | một dòng, cột 144px, quá dài thì "…" + rê thấy đủ tên (K9, PTA 21/12) |
 | Rê chip kỹ năng huỷ tay | – | "Đã huỷ · huỷ tay" như mọi lý do khác (bấm thử 21/12) |
 | Đọc SOS khi kỹ năng bị huỷ | "Không có Overall", không rõ vì sao | Dòng "Bị huỷ n kỹ năng: …"; lượt đã chốt nói rõ không còn chờ điểm |
 | Nội dung đã báo PH | Bản chụp lúc báo | Giữ bản chụp (`noi_dung_luc_bao`), không đổi theo |

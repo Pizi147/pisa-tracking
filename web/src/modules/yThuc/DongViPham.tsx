@@ -61,7 +61,7 @@ export function DongViPham({ v, ngay, truoc, nguoi, nhan, nut, duoi, tienTo, bo 
           {nhan && <span className="vp-nhan">{nhan}</span>}
           {duoi && <div className="vp-duoi">{duoi}</div>}
         </div>
-        {nguoi && <span className="vp-nguoi">{nguoi}</span>}
+        {nguoi && <span className="vp-nguoi" title={nguoi}>{nguoi}</span>}
         {nut && <span className="vp-nut">{nut}</span>}
       </div>
       {mo && (

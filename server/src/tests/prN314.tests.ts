@@ -41,6 +41,7 @@ export async function runPrN314Tests(t: YThucTestKit) {
       xoaNho();
       const s = ph.moTaSosTuDong([id]).get(id) as string;
       assert(/^- \*\*Bị huỷ 2 kỹ năng:\*\* L \(huỷ tay\) · R \(vắng 2 lần\)/m.test(s), s);
+      assert(!s.includes('Overall **—:**'), 'không Overall thì không "Overall —:" (PTA 21/12)');
       /* Đổi R thành chưa có điểm: không còn trong câu huỷ. */
       conn.prepare(`UPDATE attempt_skills SET sit_status = 'scheduled', huy_vang = 0 WHERE attempt_id = ? AND skill = 'reading'`).run(id);
       xoaNho();

@@ -525,7 +525,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const vai = viecTheoVai.get(id);
     const tw = tuan.get(id);
     out.set(id, [`**${a.full_name}** đang ở trạng thái **SOS ${r.sosLevel ?? 0}${r.provisional || !r.chot ? ' (tạm)' : ''}** sau **MT${a.attempt_no}${ma(tw?.w)}**.`,
-      kn.length ? `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}:** ${kn.join(' · ')}` : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,
+      kn.length ? (r.overall != null ? `- Overall **${fmtBand(r.overall)}:** ${kn.join(' · ')}` : `- ${kn.join(' · ')}`) : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,   // PTA 21/12: không Overall thì không "Overall —:"
       huy ? `- **${huy.nhan}:** ${huy.chu}` : null,
       kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
       ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));

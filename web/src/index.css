@@ -3208,7 +3208,8 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .vp-tich { position: relative; z-index: 1; grid-column: 1; width: 18px; margin-right: 14px; }
   .vp-ngay { grid-column: 2; width: 76px; margin-right: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgb(var(--text-dim-rgb)); }
   .vp-nd { grid-column: 3; min-width: 0; }
-  .vp-nguoi { grid-column: 4; width: 116px; margin-left: 14px; overflow-wrap: anywhere; font-size: 13px; line-height: 18px; color: rgb(var(--text-dim-rgb)); }
+  .vp-nguoi { grid-column: 4; width: 144px; margin-left: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;   /* K9 (PTA 21/12): một dòng, rê thấy đủ tên */
+    font-size: 13px; line-height: 18px; color: rgb(var(--text-dim-rgb)); }
   .vp-nut { position: relative; z-index: 1; grid-column: 5; display: flex; justify-content: flex-end; min-width: 72px; margin-left: 14px; white-space: nowrap; }
   .vp-cot > .vp-ngay { color: inherit; }
   .vp-loai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 2px; font-size: 13px; line-height: 18px; color: rgb(var(--text-faint-rgb)); }
