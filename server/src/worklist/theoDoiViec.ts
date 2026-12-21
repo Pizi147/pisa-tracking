@@ -265,6 +265,13 @@ export function docKhoiKhoa(p: Principal, loai: string, khoa: string, o: { tt?: 
   return khoi(p, v, !!o.tt);
 }
 
+/** Đợt 7 · Việc 4: `POST /giao-viec-khoa/:loai/id` — id dòng `viec_khoa` (tạo nếu chưa có) cho khối Bình luận (Theo dõi BC đợt) của khuôn chưa có dòng; người xem được. Người ngoài 403. */
+export function idKhoa(p: Principal, loai: string, khoa: string): { id: number } {
+  const v = viecNhac(p, loai, khoa);
+  kiemXem(p, v);
+  return { id: tx(() => idCua(v, true)!) };
+}
+
 /** Việc 9: dòng `viec_khoa` của việc con (`tasks.cha_loai = 'khoa'`, `cha_id`). Một câu. */
 export const khoaCuaId = (id: number): { loai: string; khoa: string } | undefined =>
   db().prepare('SELECT loai, khoa FROM viec_khoa WHERE id = ?').get(id) as { loai: string; khoa: string } | undefined;

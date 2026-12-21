@@ -13,6 +13,7 @@ export async function runPrDot7Tests(t: YThucTestKit) {
   const { loadPrincipal } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const td: any = await import('../worklist/theoDoiViec.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   let so = 0;
@@ -224,5 +225,39 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     gd.doiGhiDe(head, 'mt_cu', { khoa: key, userId: null, phuTrachCu: xa.userId });
     xoaNho();
     assert(quyen(xa, o) === null && ma(() => bang(xa)) === 403, 'Hoàn tác: người được giao hết quyền');
+  }));
+
+  /* ---------------------------------------------------------------- Việc 4 · Bình luận Theo dõi BC đợt */
+  check('Dot7-4 · Theo dõi BC đợt có Bình luận: người theo dõi (chi nhánh khác) đọc + viết; Admin chi nhánh + người theo dõi nhận chuông; "@" người chưa xem → vào Theo dõi (Hoàn tác bỏ); người ngoài 403', () => thu(() => {
+    const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
+    const khoa = `bc-dot:${MB}:2026-12-31:${encodeURIComponent('Tháng 12')}`;
+    const xa = taiKhoan('td4', 'teacher', 'CP'), ngoai = taiKhoan('ngoai4', 'teacher', 'CP'), duocNhac = taiKhoan('nhac4', 'teacher', 'CP');
+    /* Khuôn chưa có dòng `viec_khoa`: người xem được lấy id (tạo dòng); người ngoài 403. */
+    assert(ma(() => td.idKhoa(ngoai, 'bc_ph_dot', khoa)) === 403, 'người ngoài lấy id dòng nhắc: 403');
+    const id = td.idKhoa(P.mbManager, 'bc_ph_dot', khoa).id as number;
+    assert(id > 0 && td.idKhoa(P.mbManager, 'bc_ph_dot', khoa).id === id, 'id dòng nhắc ổn định');
+    td.themTheoDoiKhoa(P.mbManager, 'bc_ph_dot', khoa, { userIds: [xa.userId] });
+    xoaNho();
+    assert(ma(() => bl.dsBinhLuan(ngoai, 'bc_ph_dot', id)) === 403 && ma(() => bl.vietBinhLuan(ngoai, 'bc_ph_dot', id, { noiDung: 'x' })) === 403, 'người ngoài đọc / viết bình luận: 403');
+    const r = bl.vietBinhLuan(xa, 'bc_ph_dot', id, { noiDung: 'Lớp này còn thiếu', nhac: [duocNhac.userId] });
+    assert(bl.dsBinhLuan(xa, 'bc_ph_dot', id).some((d: any) => d.id === r.id), 'người theo dõi đọc được bình luận vừa viết');
+    assert(r.daThem.some((n: any) => n.id === duocNhac.userId), '"@" người chưa xem → vào Theo dõi');
+    xoaNho();
+    assert(ma(() => bl.dsBinhLuan(duocNhac, 'bc_ph_dot', id)) === 200 && td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', khoa).theoDoi.some((n: any) => n.id === duocNhac.userId),
+      'người được nhắc: thấy ở Theo dõi của dòng, đọc được bình luận');
+    assert(mot('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', duocNhac.userId, `bl:nhac:${r.id}:${duocNhac.userId}`)?.duong === `/cong-viec?theo-doi=bc_ph_dot:${id}&bl=${r.id}`,
+      'người được nhắc nhận chuông mở Đang theo dõi');
+    const admin = mot(`SELECT ur.user_id AS u FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id WHERE ro.key = 'office_admin' AND ur.status = 'active' AND (ur.branch_id = ? OR ur.branch_id IS NULL) LIMIT 1`, MB)?.u;
+    if (admin) assert(mot('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', admin, `bl:bc_ph_dot:${id}:${r.id}`)?.duong === `/cong-viec?viec=${encodeURIComponent(khoa)}&bl=${r.id}`,
+      'Admin chi nhánh (người phụ trách) nhận chuông mở đúng dòng');
+    const r2 = bl.vietBinhLuan(P.mbManager, 'bc_ph_dot', id, { noiDung: 'Đã nhắc GV' });
+    assert(mot('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key = ?', xa.userId, `bl:bc_ph_dot:${id}:${r2.id}`).n === 1, 'người theo dõi nhận chuông bình luận');
+    /* Hoàn tác "Đã thêm vào theo dõi". */
+    bl.boNhac(xa, r.id, { userIds: [duocNhac.userId] });
+    xoaNho();
+    assert(ma(() => bl.dsBinhLuan(duocNhac, 'bc_ph_dot', id)) === 403, 'Hoàn tác "@": người được nhắc hết quyền đọc');
+    /* id không phải Theo dõi BC đợt: 404. */
+    const khac = mot(`SELECT id FROM viec_khoa WHERE loai != 'bc_ph_dot' LIMIT 1`)?.id;
+    if (khac) assert(ma(() => bl.dsBinhLuan(P.admin, 'bc_ph_dot', khac)) === 404, 'id dòng khác loại: 404');
   }));
 }

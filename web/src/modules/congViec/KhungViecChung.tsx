@@ -158,11 +158,19 @@ function KhungKhoa({ x, n, children }: { x: ChiXem; n: NguonKhoa; children: Reac
   const { gv, thaoTac, loi, xong } = useKhoiKhoa(n);
   const [cuoi, setCuoi] = useState<ReactNode>(null);
   const [oHan, setOHan] = useState<ReactNode>(null);
+  /* Đợt 7 · Việc 4: Theo dõi BC đợt — Bình luận theo id dòng `viec_khoa`; khuôn chưa có dòng → một POST lấy id (tạo dòng) khi mở. */
+  const bc = n.loai === 'bc_ph_dot';
+  const [idBc, setIdBc] = useState<number | null>(null);
+  const idDong = gv.g?.id || idBc;
+  useEffect(() => {
+    if (bc && gv.g && !gv.g.id && !idBc) void api.post<{ id: number }>(`/giao-viec-khoa/bc_ph_dot/id?khoa=${encodeURIComponent(n.khoa)}`).then((r) => setIdBc(r.id), () => {});
+  }, [bc, gv.g?.id, idBc, n.khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bl = bc ? (idDong ? { loai: 'bc_ph_dot', id: idDong } : null) : x.bl ?? null;
   /* Thân panel gắn MỘT lần (không đổi khung khi khối về — không tải thân hai lần): chờ khối; lỗi → khung chỉ xem. */
   if (loi) return <KhungChiXem x={x}>{children}</KhungChiXem>;
   if (!gv.g) return <div className="pt-4"><Skeleton rows={4} /></div>;
   /* Việc 9: mở từ việc con khi dòng nhắc đã hết → một dòng trạng thái "Hoàn thành · Xong" (K8), khuôn vẫn đủ. */
-  return <>{xong && <HangHoanThanh xong={null} />}<div className="pt-4"><ThanViec gv={gv} thaoTac={thaoTac} khongTuyen bl={x.bl ?? null} oHan={oHan} cuoi={cuoi} onDaDoi={() => invalidate('/my-work')}
+  return <>{xong && <HangHoanThanh xong={null} />}<div className="pt-4"><ThanViec gv={gv} thaoTac={thaoTac} khongTuyen bl={bl} oHan={oHan} cuoi={cuoi} onDaDoi={() => invalidate('/my-work')}
     gan={{ chaLoai: 'khoa', chaKhoa: { loai: n.loai, khoa: n.khoa } }}
     rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>} /></div></>;
 }
