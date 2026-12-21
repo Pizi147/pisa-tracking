@@ -19,8 +19,8 @@ export const EN_DOT4 = {
   'Hồ sơ HV, tab <b>Học thuật</b>: bấm ô điểm mở lượt Test (điểm, nhận xét, Case); khối <b>Case & phương án</b>: nguyên nhân, PA; cần GV giải thích thêm: <b>Hỏi tình hình học tập</b>.':
     'Student profile, tab <b>Academic</b>: click a score cell to open the test round (scores, comments, Cases); block <b>Cases & PAs</b>: causes, PAs; need the teacher to explain more: <b>Ask for learning update</b>.',
   'Xem ai đang giữ Case': 'See who holds a Case',
-  'Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, không ai giao tay.':
-    'A Case belongs to a skill: the system opens it when the student is SOS in that skill; nobody assigns it by hand.',
+  'Case là của kỹ năng: máy mở khi HV có SOS ở kỹ năng đó, GV cũng tự mở được; không có người giao.':
+    'A Case belongs to a skill: the system opens it when the student is SOS in that skill, teachers can open one too; nobody assigns it.',
   'Người giữ là GV dạy kỹ năng đó ở lớp của bài, kể cả lớp cũ; chưa có thì GVCN.':
     'The holder is the teacher of that skill in the class of the test, old class included; none: the homeroom teacher.',
   'Case chưa có PA vẫn có người giữ.': 'A Case without a PA still has a holder.',
