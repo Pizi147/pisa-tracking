@@ -33,7 +33,7 @@ const TIEN_TO: readonly (readonly [string, LoaiGhiDe, WorkGroupKey])[] = [
   ['mt-thi:', 'mt_thi', 'missing_data'], ['moc:', 'du_kien_thi', 'missing_data'],
 ];
 const NHOM: Record<LoaiGhiDe, WorkGroupKey> = Object.fromEntries(TIEN_TO.map(([, l, g]) => [l, g])) as Record<LoaiGhiDe, WorkGroupKey>;
-const TEN: Record<LoaiGhiDe, string> = {
+export const TEN: Record<LoaiGhiDe, string> = {
   khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra', bc_ph: 'Viết Báo cáo PH', bc_ph_qh: 'Báo cáo PH quá hạn', mt_cu: 'Nhập điểm MT cũ',
   mt_trung: 'Xếp lại MT trùng tuần', xep_lai_vang: 'Xếp lại lịch', mt_thi: 'MT sau ngày thi', du_kien_thi: 'Nhập dự kiến thi',
 };

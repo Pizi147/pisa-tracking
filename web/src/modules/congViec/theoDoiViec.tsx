@@ -56,3 +56,35 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
   ) : null;
   return { o, nhatKy };
 }
+
+/** Đợt 3 · Việc 8: dòng nhắc có khuôn theo khoá (máy chủ `docKhoiKhoa`). */
+export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner';
+type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean };
+/** Nguồn khoá + phần lấy từ dòng Công việc (Phụ trách · Hạn tính theo luật — máy chủ không dựng lại danh sách). */
+export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; han: string | null };
+const duongKhoa = (n: NguonKhoa, them = '') => `/giao-viec-khoa/${n.loai}${them}?khoa=${encodeURIComponent(n.khoa)}`;
+
+/**
+ * Khối của dòng nhắc (dáng `KhoiGv` cho `ThanViec`): Theo dõi · Mô tả · Nhật ký · việc con từ `GET /giao-viec-khoa` (một request khi mở; GET không ghi), Phụ trách · Hạn
+ * từ dòng. Đổi người ở cột Phụ trách của danh sách (`OPtGhiDe`) như trước; Khẩn ở nút Khẩn của dòng (`NutKhanDong`). Ghi trả lại bản mới (vẽ ngay, không đọc lại).
+ */
+export function useKhoiKhoa(n: NguonKhoa | null) {
+  const { data, error, reload } = useApi<KhoiKhoa>(n ? duongKhoa(n) : null, [n?.loai, n?.khoa]);
+  const [ban, setBan] = useState<KhoiKhoa | null>(null);
+  useEffect(() => setBan(null), [data]);
+  const v = ban ?? data ?? null;
+  const sang = (x: KhoiKhoa): KhoiGv => ({
+    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: n!.pt ? [{ id: 0, ten: n!.pt }] : [],
+    han: n!.han, hanMacDinh: n!.han, moTa: x.moTa, coTheSuaMoTa: x.coTheSuaMoTa, coTheSuaTep: false, tep: [], coTheSuaTheoDoi: x.coTheSuaTheoDoi,
+    viecCon: x.viecCon, quanViecCon: x.quanViecCon, hoanThanh: null, ketQua: null, coTheSuaKetQua: false,
+  });
+  const dat = (x: KhoiKhoa) => { setBan(x); return sang(x); };
+  const thaoTac: ThaoTacKhoi = {
+    doiNguoi: LOI, hoanTacNguoi: LOI, suaHan: LOI, chuTep: 'k',
+    themTheoDoi: async (_g, ids) => dat(await api.post<KhoiKhoa>(duongKhoa(n!, '/theo-doi'), { userIds: ids })),
+    boTheoDoi: async (_g, uid) => dat(await api.del<KhoiKhoa>(duongKhoa(n!, `/theo-doi/${uid}`))),
+    suaChu: async (_g, _khoi, noiDung, noiDungCu) => dat(await api.put<KhoiKhoa>(duongKhoa(n!, '/mo-ta'), { moTa: noiDung, moTaCu: noiDungCu })),
+  };
+  const g = v && n ? sang(v) : null;
+  return { gv: { g, reload, dat: () => {} }, thaoTac, loi: !!error };   // bản mới đã đặt trong `thaoTac`
+}

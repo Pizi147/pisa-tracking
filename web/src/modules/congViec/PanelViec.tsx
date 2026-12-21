@@ -53,7 +53,7 @@ import { useGiaoViec } from './KhoiGiaoViec.tsx';
 import { BocThan, HangHoanThanh, ThanViec, chanViec, type ChiXem, type KhungCuaViec } from './KhungViecChung.tsx';
 import { KhoiDauCham, PanelNhapDiemTuan, hetViec, useXongViecCham } from './PanelNhapDiemTuan.tsx';
 import { KhoiTheoDoiCase, caseCuaViec } from './KhoiTheoDoiCase.tsx';
-import { khoaChamTheoDoi, useTheoDoiViec } from './theoDoiViec.tsx';
+import { khoaChamTheoDoi, useTheoDoiViec, type LoaiNhac } from './theoDoiViec.tsx';
 import { chipNguon, dauTuViec } from './dauPanelViec.tsx';
 import { PanelXemViec } from './PanelXemViec.tsx';
 import { PanelTheoDoiBc } from './PanelTheoDoiBc.tsx';
@@ -116,8 +116,7 @@ export function PanelViec(p: PropsViec) {
   const lopCase = useRef<HTMLDivElement>(null);
   const { xong, nguoiXong, phuTrachNay, neoLo } = p.it;
   const toi = useSession().session?.user?.fullName ?? null;
-  const tdCase = useTheoDoiViec('case', p.it.group === 'no_owner' && p.it.caseId ? String(p.it.caseId) : null);
-  const chiXem = xemCua(p.it, toi, tdCase);
+  const chiXem = useMemo(() => xemCua(p.it, toi), [p.it, toi]);
   /* N251 ②: dòng Bàn giao xong có khung của đợt (`khungViec`) → Tuyến ở khung chung (`MucViecCon`), không vẽ Tuyến lô lần hai. */
   const loRieng = neoLo && !p.it.khungViec ? neoLo : null;
   const dauXong = useMemo(() => (xong ? <><HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} />{loRieng ? <TuyenLoXong neo={loRieng} /> : null}</> : null), [xong, nguoiXong, phuTrachNay, loRieng]);
@@ -180,7 +179,10 @@ function TuyenLoXong({ neo }: { neo: number }) {
 /** Dòng lớp của `PanelPhoiHop` (không phải việc lẻ / việc chính SOS / việc Meeting một HV) — cùng điều kiện rẽ nhánh ở `PanelMotViec`. */
 const laDongLopPh = (it: WorkItem) => (it.group === 'phoi_hop_sos' && !it.key.startsWith('sos_cha:') && !it.key.startsWith('phoi_hop_viec:') && !it.key.startsWith('phoi-hop-giao-xong:'))
   || (it.group === 'phoi_hop_tvv' && !(it.viecId && !it.con?.length));
-function xemCua(it: WorkItem, toi: string | null, tdCase: { o: ReactNode; nhatKy: ReactNode }): ChiXem | null {
+/** Đợt 3 · Việc 8 (N294 ③): dòng nhắc có khuôn theo khoá — khoá đúng mẫu máy chủ (`viecCua`); khoá khác (dòng Đã hoàn thành…) giữ khung chỉ xem. */
+const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_bac', /^khai_bac:\d+$/], ['ky_vong_dau_ra', 'ky_vong', /^kyvong:\d+$/],
+  ['bc_ph_dot', 'bc_ph_dot', /^bc-dot:\d+:/], ['no_owner', 'no_owner', /^owner:\d+$/]];
+function xemCua(it: WorkItem, toi: string | null): ChiXem | null {
   const lo = it.group === 'yt_xu_ly' && laLo(it);
   const thi = it.group === 'missing_data' && it.kind === 'thi' && it.key.startsWith('moc:');
   /* Dòng lớp Phối hợp SOS / Meeting CX (GVCN, nhiều HV): chưa giao — Phụ trách · Hạn chỉ xem; việc lẻ đã có khối giao (`useGiaoViec`). Khoá lớp × khoá chữ → không Bình luận ([XM] như khoá ghép). */
@@ -191,9 +193,9 @@ function xemCua(it: WorkItem, toi: string | null, tdCase: { o: ReactNode; nhatKy
     : it.group === 'khai_bac' && it.classId ? { loai: 'khai_bac', id: it.classId }
     : thi ? { loai: 'ngay_thi', id: soCuaKhoa(it.key)! }
     : it.group === 'no_owner' && it.caseId ? { loai: 'case', id: it.caseId } : null;
-  const caseCo = it.group === 'no_owner' && !!it.caseId;
+  const nhac = KHOA_NHAC.find(([g, , re]) => g === it.group && re.test(it.key));
   return { pt, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
-    theoDoi: caseCo ? tdCase.o : null, nhatKy: caseCo ? tdCase.nhatKy : null };
+    khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, han: it.due ?? null } : null };
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
   const k = it.khungViec ?? khungBuoc(it);

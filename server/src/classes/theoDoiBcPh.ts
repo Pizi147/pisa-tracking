@@ -79,7 +79,7 @@ export function dongTheoDoiBcPh(cns: readonly number[], homNay: string): DongBcP
 }
 
 /** Vai xem panel theo dõi: Admin chi nhánh + Head / GĐCN / Quản trị (như "Tất cả"). GV, TVV… → 403. */
-const VAI_XEM_TD = ['office_admin', 'manager', 'branch_director', 'system_admin'] as const;
+export const VAI_XEM_TD = ['office_admin', 'manager', 'branch_director', 'system_admin'] as const;
 /** Khoá dòng `bc-dot:{cn}:{hạn}:{tên}` → dòng đang có (cửa sổ theo dõi) của chi nhánh người xem được; ngoài phạm vi → 403, không còn → 404. */
 function dongCuaKhoa(p: Principal, key: string): DongBcPh {
   const cn = Number(/^bc-dot:(\d+):/.exec(key)?.[1]);

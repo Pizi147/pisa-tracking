@@ -10,10 +10,12 @@ import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { Skeleton } from '../../ui/ui.tsx';
 import type { DeadlineKind } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 import { BinhLuanViec } from './BinhLuanViec.tsx';
+import { useKhoiKhoa, type NguonKhoa } from './theoDoiViec.tsx';
 /**
  * LPB-3 (N73 ⑤, mockup v28 L6a–L6d): KHUNG VIỆC CHUNG trên panel SẴN CÓ của việc TVV (Chốt ngày thi · Bước tiếp · KQ thi thật), Bàn giao (lớp · môn · đổi GV) và
  * việc Head (Chốt lộ trình · Xét lại · Xếp lịch MT). Dòng Công việc mang `khungViec` (máy chủ LPB-1) → `BocThan` → `KhungPanel` bọc thân panel chính:
@@ -39,13 +41,15 @@ export function OHanKhoi({ children }: { children: ReactNode }) {
 
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
 /** PR-38c (N251, chủ SP 16/12 chỉ xem): việc chưa có bản ghi giao việc — Phụ trách · Hạn (· Theo dõi) chỉ xem từ dòng Công việc, + Bình luận / Nhật ký khi có. */
-export type ChiXem = { pt: ReactNode; han: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode };
+export type ChiXem = { pt: ReactNode; han: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode;
+  /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc — khuôn đủ theo khoá (`KhungKhoa`): Theo dõi · Mô tả · Nhật ký · việc con; Phụ trách · Hạn vẫn từ dòng. */ khoa?: NguonKhoa | null };
 
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
 /** `dau`: hàng đầu thân panel, trên khối Phụ trách (XM-2: hàng Hoàn thành của việc đã xong) — có cả khi việc không có khung chung. */
 /** `xem`: việc không có khung giao (`k` null) — khung chỉ xem cùng bố cục (`KhungChiXem`). */
 export function BocThan({ k, xem = null, onXoa, dau = null, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; children: ReactNode }) {
   const boc = useMemo(() => (k ? (than: ReactNode) => <>{dau}<KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung></>
+    : xem?.khoa ? (than: ReactNode) => <>{dau}<KhungKhoa x={xem} n={xem.khoa!}>{than}</KhungKhoa></>
     : xem ? (than: ReactNode) => <>{dau}<KhungChiXem x={xem}>{than}</KhungChiXem></>
     : dau ? (than: ReactNode) => <>{dau}{than}</> : null), [k, xem, onXoa, dau]);
   return <CoKhoiHan.Provider value={!!(k || xem)}><CoHangXong.Provider value={!!dau}><BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider></CoHangXong.Provider></CoKhoiHan.Provider>;
@@ -109,7 +113,8 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
  * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
  * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
  */
-export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, onDoi, ...o }: {
+export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, onDoi, bl, ...o }: {
+  /** Đợt 3 · Việc 8: Bình luận theo khoá sẵn có của việc (dòng nhắc: `khai_bac` · lớp…) — null = không Bình luận; không truyền = theo loại × id khối. */ bl?: { loai: string; id: number } | null;
   gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
   mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
   /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
@@ -123,7 +128,7 @@ export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, on
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
     tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} coTuyen uuTien={tuyen?.nguoiIds} />}
-    binhLuan={<BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} />}
+    binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}
     nhatKy={<NhatKyViec g={g} them={nhatKy} />} />;
 }
 
@@ -142,6 +147,21 @@ function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
   return <div className="pt-4"><KhuonThan dau={<KhoiPtHan pt={x.pt} han={x.han} loaiHan={x.loaiHan} theoDoi={x.theoDoi} oHan={oHan} />}
     rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>}
     binhLuan={x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />} nhatKy={x.nhatKy} cuoi={cuoi} /></div>;
+}
+
+/**
+ * Đợt 3 · Việc 8: khuôn đủ của dòng nhắc — `ThanViec` (cùng khuôn mọi việc) với khối theo khoá; thân panel sẵn có ở ô `rieng` (khe Hạn / khe cuối như khung chỉ xem).
+ * Lỗi → khung chỉ xem (thân panel vẫn dùng được). Không Tuyến khi chưa có việc con (không chuỗi giả "Tạo việc · Thực hiện").
+ */
+function KhungKhoa({ x, n, children }: { x: ChiXem; n: NguonKhoa; children: ReactNode }) {
+  const { gv, thaoTac, loi } = useKhoiKhoa(n);
+  const [cuoi, setCuoi] = useState<ReactNode>(null);
+  const [oHan, setOHan] = useState<ReactNode>(null);
+  /* Thân panel gắn MỘT lần (không đổi khung khi khối về — không tải thân hai lần): chờ khối; lỗi → khung chỉ xem. */
+  if (loi) return <KhungChiXem x={x}>{children}</KhungChiXem>;
+  if (!gv.g) return <div className="pt-4"><Skeleton rows={4} /></div>;
+  return <div className="pt-4"><ThanViec gv={gv} thaoTac={thaoTac} khongTuyen bl={x.bl ?? null} oHan={oHan} cuoi={cuoi} onDaDoi={() => invalidate('/my-work')}
+    rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>} /></div>;
 }
 
 /** Một dòng Nhật ký của việc (lịch sử giao · lần báo PH…). */

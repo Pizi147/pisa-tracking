@@ -30,6 +30,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const migDot3: any = await import('../migrate/prDot3ViecKhoa.ts');
+  const vk: any = await import('../worklist/viecKhoa.ts');
 
   const lop = classId('MB FT 101') as number;
   const MB = mot('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
@@ -207,8 +208,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(kq.ok, `khai lô: ${JSON.stringify(kq)}`);
     assert(ma(() => xl.khaiBac(ql, svKhac, { bac: 1 })) === 403, 'HV lớp khác: 403');
     /* Người theo dõi (dòng `viec_theo_doi` cùng khoá — khối Theo dõi của dòng nhắc mở ở Việc 8). */
-    const kid = mot(`SELECT id FROM viec_khoa WHERE loai = 'khai_bac' AND khoa = ?`, `khai_bac:${lop}`).id;
-    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, luc) VALUES ('khai_bac', ?, ?, 'tay', '2026-12-22')`).run(kid, xem.userId);
+    td.themTheoDoiKhoa(P.mbManager, 'khai_bac', `khai_bac:${lop}`, { userIds: [xem.userId] });
     xoaNho();
     const pv = xl.yThucHocVien(xem, moKhai[0]);
     assert(pv.coTheKhai === false && pv.canSuaKhai === false, 'người theo dõi chỉ xem');
@@ -297,5 +297,39 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     conn.prepare("UPDATE viec_khoa SET nhan = 'Tên cũ' WHERE loai = 'bc_ph' AND khoa = ?").run(kb);
     td.themTheoDoiViec(P.admin, 'bc_ph', kb, { userIds: [P.coreTeacher.userId] });
     assert(mot('SELECT nhan FROM viec_khoa WHERE loai = ? AND khoa = ?', 'bc_ph', kb).nhan === 'Tên cũ', 'không đè tên đã nhớ');
+  }));
+
+  check('Dot3-8 · khuôn dòng nhắc theo khoá: đọc không tạo dòng; Mô tả lưu + lịch sử + Hoàn tác (409 khi cũ); theo dõi → người đó đọc được + thấy ở Đang theo dõi; người ngoài 403', () => thu(() => {
+    const ten = encodeURIComponent('Tháng 12');
+    const ds: [string, string][] = [['khai_bac', `khai_bac:${lop}`], ['ky_vong', `kyvong:${lop}`], ['bc_ph_dot', `bc-dot:${MB}:2026-12-31:${ten}`], ['no_owner', `owner:${caseId}`]];
+    const xa = taiKhoan('td8', 'teacher', 'CP'), ngoai = taiKhoan('ngoai8', 'teacher', 'CP');
+    for (const [loai, khoa] of ds) {
+      const soKhoa = mot('SELECT COUNT(*) AS n FROM viec_khoa').n;
+      const k0 = td.docKhoiKhoa(P.mbManager, loai, khoa);
+      assert(k0.moTa === null && Array.isArray(k0.viecCon) && !k0.viecCon.length && k0.coTheSuaMoTa && k0.coTheSuaTheoDoi, `${loai}: khuôn trống sai: ${JSON.stringify(k0)}`);
+      if (loai !== 'no_owner') assert(!k0.theoDoi.length, `${loai}: chưa ai theo dõi`);
+      assert(mot('SELECT COUNT(*) AS n FROM viec_khoa').n === soKhoa, `${loai}: GET đã ghi viec_khoa`);
+      assert(ma(() => td.docKhoiKhoa(ngoai, loai, khoa)) === 403, `${loai}: người ngoài đọc được`);
+      assert(ma(() => td.suaMoTaKhoa(ngoai, loai, khoa, { moTa: 'x', moTaCu: null })) === 403, `${loai}: người ngoài sửa được Mô tả`);
+      const k1 = td.suaMoTaKhoa(P.mbManager, loai, khoa, { moTa: 'Ghi chú A', moTaCu: null });
+      assert(k1.moTa?.noiDung === 'Ghi chú A' && k1.lichSu.some((l: any) => l.truong === 'mo_ta' && l.moi === 'Ghi chú A'), `${loai}: Mô tả / lịch sử: ${JSON.stringify(k1)}`);
+      if (loai !== 'no_owner') assert(mot('SELECT COUNT(*) AS n FROM viec_khoa').n === soKhoa + 1, `${loai}: sửa Mô tả lần đầu phải tạo dòng viec_khoa`);
+      assert(ma(() => td.suaMoTaKhoa(P.mbManager, loai, khoa, { moTa: 'B', moTaCu: null })) === 409, `${loai}: Mô tả cũ lệch phải 409`);
+      assert(td.suaMoTaKhoa(P.mbManager, loai, khoa, { moTa: '', moTaCu: 'Ghi chú A' }).moTa === null, `${loai}: Hoàn tác chưa trả chữ cũ`);
+      const k2 = td.themTheoDoiKhoa(P.mbManager, loai, khoa, { userIds: [xa.userId] });
+      assert(k2.theoDoi.some((x: any) => x.id === xa.userId), `${loai}: chưa thêm theo dõi`);
+      xoaNho();
+      const kx = td.docKhoiKhoa(xa, loai, khoa);
+      assert(!kx.coTheSuaMoTa && !kx.coTheSuaTheoDoi, `${loai}: người theo dõi chỉ đọc`);
+      if (loai !== 'no_owner') {
+        const nhom = td.nhomTheoDoiViec(xa) as any[];
+        assert(nhom.some((g) => [...g.mo, ...g.vuaXong].some((d: any) => d.khoa === khoa && d.tieuDe)), `${loai}: không thấy ở Đang theo dõi: ${JSON.stringify(nhom)}`);
+      }
+      /* Theo dõi thêm ở khuôn này = người của việc ở cổng đọc (Việc 3): Khai bậc mở panel Ý thức HV của lớp. */
+      if (loai === 'khai_bac') assert(ma(() => xl.yThucHocVien(xa, emLop(lop))) === 200, 'khai_bac: người theo dõi không mở được panel Ý thức HV');
+      if (loai === 'ky_vong') assert(vk.laNguoiCuaKhoa(xa.userId, 'ky_vong', khoa) === 'theo_doi', 'ky_vong: cổng đọc không nhận người theo dõi');
+      assert(td.boTheoDoiKhoa(xa, loai, khoa, xa.userId).theoDoi.every((x: any) => x.id !== xa.userId), `${loai}: tự bỏ theo dõi`);
+    }
+    assert(ma(() => td.docKhoiKhoa(P.mbManager, 'khai_bac', 'kyvong:1')) === 400 && ma(() => td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', `bc-dot:${MB}:x`)) === 400, 'khoá sai dạng phải 400');
   }));
 }

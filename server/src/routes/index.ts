@@ -3158,6 +3158,20 @@ api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.boTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
 }));
+/* Đợt 3 · Việc 8 (N294 ③): khuôn dòng nhắc theo khoá (Khai bậc · Kỳ vọng · Theo dõi BC đợt · Chưa có người) — Theo dõi · Mô tả · Nhật ký. GET không ghi. */
+api.get('/giao-viec-khoa/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docKhoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''))));
+api.post('/giao-viec-khoa/:loai/theo-doi', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.themTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.delete('/giao-viec-khoa/:loai/theo-doi/:userId', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.boTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), pInt(req, 'userId'));
+}));
+api.put('/giao-viec-khoa/:loai/mo-ta', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.suaMoTaKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
+}));
 /* N273 c19: Head đổi người phụ trách việc chính (null = theo luật) · Hoàn tác lần đổi gần nhất. */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
