@@ -22,7 +22,7 @@ const duongCua = (it: WorkItem) => (it.xuLyId ? `/y-thuc/xu-ly/${it.xuLyId}/meet
 
 /**
  * PANEL MEETING (PR-C, N293): phần của người mở (Xếp lịch họp · Kết quả meeting) trong KHUÔN CHUNG — lịch họp, kết quả họp ghi ở ô Kết quả; phần kia,
- * GVCN xác nhận, Trao đổi với PH là bước ở khối Tuyến. Riêng của Meeting: Huỷ họp / Khôi phục họp ở ⋯.
+ * GVCN xác nhận, Trao đổi với PH là bước ở khối Tuyến. Riêng của Meeting: Khôi phục họp (đã huỷ trong dữ liệu cũ) ở ⋯.
  */
 export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam: () => void; onTiep: (() => void) | null }) {
   const { data, error, reload } = useApi<MeetingBaPhan>(duongCua(it), [it.phoiHopId, it.xuLyId]);
@@ -43,19 +43,15 @@ export function PanelMeeting({ it, onDong, onDaLam, onTiep }: { it: WorkItem; on
   if (error) return <KhungPanel {...khung} dau={dau}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
   if (!g || !m) return <KhungPanel {...khung} dau={dau}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
-  /* N168 (chủ SP 08/12): Huỷ họp như Xoá việc — huỷ NGAY, thông báo "Đã huỷ họp · Hoàn tác" (= Khôi phục họp). Không phải "xong": danh sách tải lại, dòng không ✓. */
-  const doiHop = async (duong: 'huy-hop' | 'khoi-phuc-hop') => {
+  /* N312 ①: không còn Huỷ họp; họp đã huỷ từ trước vẫn khôi phục được. Không phải "xong": danh sách tải lại, dòng không ✓. */
+  const khoiPhuc = async () => {
     try {
-      const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/${duong}`, duong === 'huy-hop' ? { lyDo: null } : undefined);
+      const moi = await api.post<KhoiGv>(`${duongGiaoViec('meeting', g.id)}/khoi-phuc-hop`);
       setBan(moi); baoDoi?.({ loai: 'meeting', id: moi.id, han: moi.han, moLai: true, taiLai: true }); lamMoiGiaoViec(g.studentId); reload();
-      if (duong === 'huy-hop') toast.hoanTac(t('Đã huỷ họp'), () => { void doiHop('khoi-phuc-hop'); }, { key: `huy-hop:${g.id}` });
-      else toast.push('ok', t('Đã khôi phục họp'));
+      toast.push('ok', t('Đã khôi phục họp'));
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); reload(); }
   };
-  const muc = [
-    ...(m.phan === 'xep_lich' && m.coTheHuy ? [{ key: 'huy-hop', nhan: t('Huỷ họp'), onChon: () => void doiHop('huy-hop') }] : []),
-    ...(m.coTheKhoiPhuc ? [{ key: 'khoi-phuc-hop', nhan: t('Khôi phục họp'), onChon: () => void doiHop('khoi-phuc-hop') }] : []),
-  ];
+  const muc = m.coTheKhoiPhuc ? [{ key: 'khoi-phuc-hop', nhan: t('Khôi phục họp'), onChon: () => void khoiPhuc() }] : [];
   const xem = m.huy ? [t('Đã huỷ họp'), m.huy.lyDo, m.huy.nguoi, lucVn(m.huy.luc)].filter(Boolean).join(' · ')
     : m.trangThai === 'bo' ? (m.hetHieuLuc ? t('Lần xử lý không còn hiệu lực') : t('Meeting đã đưa về Cần xử lý'))
     : g.hoanThanh?.coThe ? null : chiXemAi(g);

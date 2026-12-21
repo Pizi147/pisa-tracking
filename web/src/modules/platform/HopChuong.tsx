@@ -152,7 +152,8 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
 
   const tin = (n: any, k: NhomNgayTin) => {
     const x = truongTin(n);
-    const lyDo = (n.kind === 'discipline_de_biet' || n.kind === 'tra_lai_vi_pham') && n.body ? dich(n.body) : null;   // "Không xử lý" / TL-2 lý do trả lại (lời 48)
+    /* "Không xử lý" / TL-2 lý do trả lại (lời 48) · N312 ②: kết quả họp vừa ghi (giờ họp) — ô trống thì máy chủ ghi "Hoàn thành", nhãn tin đã nói. */
+    const lyDo = (n.kind === 'discipline_de_biet' || n.kind === 'tra_lai_vi_pham' || (/^gv:meeting:\d+:ket_qua:/.test(n.dedup_key ?? '') && n.body !== 'Hoàn thành')) && n.body ? dich(n.body) : null;
     /* N234 PR-C (v40-b b6): tin sáng theo dõi Báo cáo PH — hàng ba = mã lớp thiếu (thân tin "A, B, C +k lớp"). */
     const phu = n.kind === 'bc_ph_dot' && n.body ? dich(n.body).split(/, | (?=\+)/)
       : THAN_TIN.has(n.kind) && n.body ? [x.hv, dich(n.body)] : [x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null];

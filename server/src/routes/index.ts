@@ -3283,11 +3283,7 @@ api.post('/giao-viec/meeting/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return giaoViecSvc.moLaiPhanMeeting(principalOf(req), pInt(req, 'id'));
 }));
-/* PTA 30/11 (kiểm kê 2 Q3): Huỷ họp { lyDo? } · Khôi phục họp (Hoàn tác huỷ). */
-api.post('/giao-viec/meeting/:id/huy-hop', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return giaoViecSvc.huyHop(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
-}));
+/* Khôi phục họp đã huỷ trong dữ liệu cũ (N312 ①: không còn đường huỷ họp). */
 api.post('/giao-viec/meeting/:id/khoi-phuc-hop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return giaoViecSvc.khoiPhucHop(principalOf(req), pInt(req, 'id'));

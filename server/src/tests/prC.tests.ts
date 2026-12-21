@@ -3,6 +3,7 @@
  * một dòng Mô tả mặc định, lịch họp không mất khi Hoàn thành lại, Đã rút, ngày báo PH, mở lại rồi Hoàn tác. Khuôn phía web: `scripts/kiem-khuon-panel.mjs`.
  * Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
+import { hopDaHuy } from './hopDaHuy.ts';
 import fs from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
@@ -414,7 +415,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(khoi(P.admin, 'meeting', h.kq.id).viPham.every((v: any) => v.coTheTraLai === false), 'việc họp chỉ đọc');
     assert(khoi(tvv, 'bao_ph', h.bp).viPham.some((v: any) => v.coTheTraLai === true), 'việc TVV trả lại được');
     const dem = () => { const t = doc(() => tuyen.dungTuyen(tvv, tuyen.khoaCuaViec('bao_ph', h.bp))); return { tong: t.tong, dung: t.buoc.filter((b: any) => !(b.cha && b.cungLuc) && b.trangThai !== 'bo').length, bo: t.buoc.filter((b: any) => b.trangThai === 'bo').length }; };
-    doc(() => gv.huyHop(P.admin, h.xep.id, {}));
+    hopDaHuy(conn, h.xep.id, P.admin.userId);
     const s = dem();
     assert(s.bo >= 1 && s.tong === s.dung, JSON.stringify(s));
   }));

@@ -5,6 +5,7 @@
  *  QHC-4 người viết Bàn giao đổi GV hết vai → về người theo luật · QHC-5 SOS: hạn con +4 (tính cả ngày lên SOS); Meeting CX không còn dòng "Xác nhận" GVCN, Kết quả
  *  meeting xong → dòng phối hợp xong (Hoàn tác → về chờ) · QHC-6 KQ thi thật có hạn 14 ngày + migrate một lần · QHC-7 N81 không ẩn tuyến trong bảng luật
  */
+import { hopDaHuy } from './hopDaHuy.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
@@ -143,10 +144,9 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'done', 'Kết quả meeting xong → dòng phối hợp xong');
     gv.moLaiPhanMeeting(P.admin, x.kq);
     assert(mot('SELECT status FROM sos_coordination_actions WHERE id = ?', x.id).status === 'pending', 'Hoàn tác → dòng về chờ');
-    /* Rà #2505 (4): huỷ họp → dòng "Đã bỏ · Huỷ họp"; khôi phục họp → về chờ. */
-    gv.huyHop(P.admin, x.kq, { lyDo: 'Gia đình bận, không họp được' });
-    const h = mot('SELECT status, remove_reason_code AS c FROM sos_coordination_actions WHERE id = ?', x.id);
-    assert(h.status === 'removed' && h.c === 'system_huy_hop', `huỷ họp: ${JSON.stringify(h)}`);
+    /* Rà #2505 (4), N312 ①: họp đã huỷ từ trước (dòng "Đã bỏ · Huỷ họp") — khôi phục họp → về chờ. */
+    hopDaHuy(conn, x.kq, P.admin.userId, 'Gia đình bận, không họp được');
+    xoaNho();
     const lot = mot('SELECT attempt_id AS a FROM sos_coordination_actions WHERE id = ?', x.id).a, cau = phoiHop.moTaSosTuDong([lot]).get(lot) as string;
     assert(cau.includes('**TVV:** Trao đổi với Phụ huynh HV') && !cau.includes('**CX/GĐCN:**'), `huỷ họp: Mô tả còn dòng TVV, hết dòng họp:\n${cau}`);
     gv.khoiPhucHop(P.admin, x.kq);

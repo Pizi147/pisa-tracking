@@ -73,7 +73,7 @@ export type KhoiGv = {
   tuyen?: Tuyen | null;
   meeting?: { phan: 'xep_lich' | 'ket_qua'; ten: string; phoiHopId: number | null; /** N282 */ xuLyId?: number | null; hetHieuLuc?: boolean; coPh?: boolean; trangThai: 'mo' | 'xong' | 'bo'; ngayGio: string | null; ketQua: string | null;
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
-    /** PTA 30/11: họp đã huỷ · được Huỷ họp / Khôi phục họp (máy chủ `huyHop` / `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheHuy?: boolean; coTheKhoiPhuc?: boolean };
+    /** Họp đã huỷ trong dữ liệu cũ · được Khôi phục họp (máy chủ `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheKhoiPhuc?: boolean };
   /** CV-M2 (N100, N105, N113): nút trạng thái — null = việc có luồng riêng (không nút). */
   hoanThanh?: { xong: boolean; coThe: boolean; /** N295 ⑱: GV đã rút vi phạm — chữ "Đã rút" mờ thay nút. */ daRut?: boolean } | null;
   /** CV-M2: khối Kết quả / ghi chú (chưa ghi ở khối → chữ của luồng cũ). */
