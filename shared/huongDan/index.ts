@@ -183,9 +183,9 @@ export function theCuaViec(vaiXem: VaiHd, ma: string, mine: boolean): { the: Vie
 
 /** "Có gì mới" của phiên bản `PHIEN_BAN_HD` — ≤ 5 dòng, mỗi dòng ≤ ~8 từ, một ý (chủ SP 17/12), chung mọi vai; `the` = id thẻ mở khi bấm (không có: dòng chữ). */
 export const CO_GI_MOI: { chu: Khoa; the?: string }[] = [
-  { chu: 'Giao việc ở mọi vai', the: 'giao-viec' },
-  { chu: 'Việc đã xong vẫn mở lại được' },
-  { chu: 'Chuông: 3 tab, bấm là mở việc', the: 'xem-chuong' },
-  { chu: 'Lọc việc theo Trạng thái' },
-  { chu: 'Vi phạm: thêm Chỉ ghi nhận' },
+  /* Bản 6 (21/12, Đợt 4 · N315 · N317): thay danh sách bản 5. */
+  { chu: 'TVV, Admin tự chuyển lớp HV', the: 'chuyen-lop' },
+  { chu: 'Chuyển lớp: Progress, Final theo lớp mới' },
+  { chu: 'Sửa tên lộ trình cũ ghi nhầm', the: 'doi-lo-trinh' },
+  { chu: 'TVV: thẻ PH hỏi tình hình, hỏi kỹ' },
 ];

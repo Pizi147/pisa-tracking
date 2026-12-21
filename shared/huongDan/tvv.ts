@@ -214,9 +214,10 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     id: 'chuyen-lop', ten: 'Chuyển lớp một HV', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…' },
     loiTat: ['ho-so-lop', 'p-chuyen-lop'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng chỗ.',
+    khiCo: 'PH muốn HV sang lớp khác: bạn tự chuyển, không cần nhờ Head.',
     buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Chuyển lớp…</b>', 'Chọn <b>Lớp chuyển đến</b>, <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.',
       '<b>Chuyển ngay</b> (hôm nay, có Hoàn tác) hoặc lưu quyết định cho tuần khác; quyết định lộ trình Head đã chốt: nhờ Head sửa.'],
-    tuKhac: ['đổi lớp', 'chuyển lớp', 'sang lớp', 'change class', 'transfer'],
+    tuKhac: ['đổi lớp', 'chuyển lớp', 'sang lớp', 'ph muốn chuyển lớp', 'phụ huynh xin chuyển', 'change class', 'transfer'],
   },
   {
     /* N108 (chủ SP 01/12): không còn là việc ở Công việc — Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi", HV đó lên đầu (không quá hạn, không đếm). */
@@ -263,8 +264,9 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     loiTat: ['hoc-vien', 'p-sua-thong-tin'], cung: 'mở cùng hộp.',
     buoc: ['Ở hồ sơ HV, bấm <b>Sửa thông tin</b>, khối <b>Lộ trình đang học</b>: chọn LT1, LT2 hoặc RF; ô <b>Môn học</b> chỉ TVV, Head, GVCN đổi.',
       'Lượt MT đã có điểm giữ nguyên lịch; lượt chưa thi xếp lại theo lộ trình mới, không về tuần đã qua.',
-      'Môn, Target, điểm đầu vào giữ nguyên; xem lại ở <b>Lịch sử</b>.'],
-    tuKhac: ['lt1', 'lt2', 'rf', 'đổi lộ trình', 'môn', 'route'],
+      'Môn, Target, điểm đầu vào giữ nguyên; xem lại ở <b>Lịch sử</b>.',
+      /* N317 ⑥ */ 'Lộ trình đã kết thúc ghi nhầm: tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>, bấm tên lộ trình, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.'],
+    tuKhac: ['lt1', 'lt2', 'rf', 'đổi lộ trình', 'môn', 'route', 'ghi nhầm lộ trình', 'sửa lộ trình cũ', 'lộ trình đã kết thúc'],
   },
   {
     id: 'bao-cao-ph-lop', ten: 'Xem, xuất báo cáo PH của lớp', nhom: 'hv',
@@ -420,10 +422,31 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
     tuKhac: ['thu hồi', 'từ chối', 'đã bỏ', 'revoke'],
   },
   {
-    id: 'em-chuyen-lop', ten: 'HV chuyển lớp',
-    may: ['Việc theo HV, không theo lớp: dòng ghi lớp HV đang học.', 'Tình hình học tập hỏi trước đó → GVCN lớp mới trả lời.'],
-    ban: 'Trao đổi với PH về lớp mới; việc tự vào Công việc của TVV phụ trách HV.',
-    tuKhac: ['chuyển lớp', 'đổi lớp', 'transfer'],
+    id: 'em-chuyen-lop', ten: 'HV chuyển lớp, PH xin chuyển', the: 'chuyen-lop',
+    may: ['Việc theo HV, không theo lớp: dòng ghi lớp HV đang học.', 'Tình hình học tập hỏi trước đó → GVCN lớp mới trả lời.',
+      /* N315 */ 'Progress, Final chưa có điểm theo lịch lớp mới; lớp mới đã qua mốc thì huỷ.',
+      /* N317 ④ */ 'Từ FT sang lớp thường: việc Phối hợp SOS của lộ trình FT tự đóng.'],
+    ban: 'PH muốn chuyển: bạn tự chuyển ở hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b>; rồi Trao đổi với PH về lớp mới.',
+    tuKhac: ['chuyển lớp', 'đổi lớp', 'ph muốn chuyển lớp', 'phụ huynh xin chuyển', 'transfer'],
+  },
+  /* N317 ⑤ ② ① (21/12): câu TVV hỏi thật — viết theo cái web làm hôm nay. */
+  {
+    id: 'ph-hoi-tinh-hinh', ten: 'PH hỏi tình hình học tập',
+    may: ['GVCN lớp HV nhận câu hỏi, hạn {hang:tinh_hinh} tính cả ngày hỏi; lớp chưa có GVCN thì Head.', 'GVCN trả lời → bạn nhận chuông; máy không tự sinh việc gọi lại PH.'],
+    ban: 'Bấm <b>Hỏi tình hình học tập</b> (<b>⋯</b> dòng HV, hoặc <b>+ Task</b> đầu hồ sơ), gõ <b>Câu hỏi</b>, <b>Gửi GVCN</b>; có trả lời thì mở chuông đọc rồi gọi PH.',
+    tuKhac: ['ph hỏi', 'học thế nào', 'hỏi gv', 'hỏi gvcn', 'tình hình'],
+  },
+  {
+    id: 'ph-hoi-chi-tiet', ten: 'PH hỏi kỹ kết quả Test',
+    may: ['Hồ sơ HV có đủ: điểm từng kỹ năng, kỳ vọng, nhận xét GV, Case, PA của từng lượt.'],
+    ban: 'Hồ sơ HV, tab <b>Học thuật</b>: bấm ô điểm mở lượt Test (điểm, nhận xét, Case); khối <b>Case & phương án</b>: nguyên nhân, PA; cần GV giải thích thêm: <b>Hỏi tình hình học tập</b>.',
+    tuKhac: ['ph hỏi kỹ', 'kỹ năng nào', 'vì sao sos', 'nhận xét', 'chi tiết điểm'],
+  },
+  {
+    id: 'ai-giu-case', ten: 'Xem ai đang giữ Case',
+    may: ['Mỗi Case có việc kế (mô tả, xác nhận PA, ghi kết quả PA) và người giữ việc đó; Case chưa có PA vẫn có người giữ.'],
+    ban: 'Khối <b>Case & phương án</b> (hồ sơ HV, hoặc panel việc Trao đổi với PH: bấm để mở) › bấm dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn.',
+    tuKhac: ['ai giữ', 'ai phụ trách', 'ai giao', 'chưa có pa', 'người giữ case'],
   },
 ];
 /** HD3-3 — Trường hợp CX gặp (N52: CX không có việc của mình; học thuật chỉ xem). */
@@ -527,7 +550,8 @@ export const LUAT_TVV: MucHd[] = [
     'Chưa gọi được: việc vẫn mở, giữ hạn. Sửa hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Meeting CX/GĐCN: BPXL xếp lịch, CX ghi kết quả, TVV báo PH — không chờ nhau. HV chưa có TVV: GVCN báo.'] },
-  { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.'] },
+  { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.',
+    /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở <b>Các lộ trình</b>); lịch, kỳ vọng, SOS giữ nguyên.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },
 ];
 
