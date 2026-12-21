@@ -10,7 +10,9 @@ export async function runPrN314Tests(t: YThucTestKit) {
   console.log('\nN314 · kỹ năng bị huỷ nói rõ là huỷ');
   const d: any = await import('../../../shared/domain/index.ts');
   const ph: any = await import('../yThuc/phoiHop.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const nc: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho } = nc;
+  const prof: any = await import('../students/profile.ts');
 
   check('N314-1 · chuBiHuy gộp theo lý do; nhanDocTheSos nêu kỹ năng huỷ', () => {
     const huy = [{ kn: 'L', ma: 2 }, { kn: 'R', ma: 1 }, { kn: 'W', ma: 1 }];
@@ -42,5 +44,29 @@ export async function runPrN314Tests(t: YThucTestKit) {
       const s2 = ph.moTaSosTuDong([id]).get(id) as string;
       assert(/^- \*\*Bị huỷ 1 kỹ năng:\*\* L \(huỷ tay\)$/m.test(s2) && !s2.includes('Điểm đã chốt'), s2);
     } finally { conn.exec('ROLLBACK TO n314; RELEASE n314'); xoaNho(); }
+  });
+
+  check('N314-3 · hồ sơ HV: huyKn (mã lý do) · vangKn; kỹ năng có điểm / không phải học không có mặt; số câu trong trần', () => {
+    const P = (t as any).P;
+    const a = conn.prepare(`SELECT a.id, a.student_id, a.cycle_id FROM assessment_attempts a WHERE a.kind = 'mock' AND a.status != 'cancelled'
+        AND (SELECT COUNT(*) FROM attempt_skills s WHERE s.attempt_id = a.id AND s.required = 1) = 4 ORDER BY a.id LIMIT 1`).get() as any;
+    const { chayTrongRequest, soCauSql } = nc;
+    const doc = () => { xoaNho(); const truoc = soCauSql(); const hs: any = chayTrongRequest('GET', () => prof.studentProfile(P.admin, a.student_id, a.cycle_id));
+      return { x: hs.attempts.find((y: any) => y.id === a.id), so: soCauSql() - truoc }; };
+    const goc = doc();
+    conn.exec('SAVEPOINT n314b');
+    try {
+      conn.prepare(`INSERT OR IGNORE INTO assessment_scores (attempt_id, skill, band) VALUES (?, 'speaking', 6)`).run(a.id);
+      conn.prepare(`UPDATE assessment_scores SET band = 6 WHERE attempt_id = ? AND skill = 'speaking'`).run(a.id);
+      conn.prepare(`DELETE FROM assessment_scores WHERE attempt_id = ? AND skill IN ('listening', 'reading', 'writing1', 'writing2')`).run(a.id);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 2 WHERE attempt_id = ? AND skill = 'listening'`).run(a.id);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'reading'`).run(a.id);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 1, required = 0 WHERE attempt_id = ? AND skill = 'writing'`).run(a.id);
+      const { x, so } = doc();
+      assert(x.huyKn?.listening === 2 && !('writing' in x.huyKn) && !('speaking' in x.huyKn), JSON.stringify(x.huyKn));
+      assert(x.vangKn.includes('reading') && !x.vangKn.includes('speaking'), JSON.stringify(x.vangKn));
+      assert(goc.so <= 90 && so <= 90, `số câu ${goc.so} / ${so} vượt trần 90 (tocDoDuong)`);
+      console.log(`    · số câu /students/{hv}: ${goc.so} (ca dựng: ${so})`);
+    } finally { conn.exec('ROLLBACK TO n314b; RELEASE n314b'); xoaNho(); }
   });
 }

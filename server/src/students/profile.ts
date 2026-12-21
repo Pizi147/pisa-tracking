@@ -602,7 +602,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   if (attemptRows.length) {
     const ids = attemptRows.map((a) => a.id);
     theoLo(ids, (lo, ph) => {
-      for (const r of conn.prepare(`SELECT attempt_id, skill, required, sit_status, absence_move_count, bo_task, scope_reason, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`)
+      for (const r of conn.prepare(`SELECT attempt_id, skill, required, sit_status, absence_move_count, huy_vang, bo_task, scope_reason, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`)
         .all(...lo) as any[]) lichCua.set(r.attempt_id, [...(lichCua.get(r.attempt_id) ?? []), r]);
     });
     diemCuaLuot(ids);   // TD2-a: nạp sẵn khoá `diem:` của `scoresOf` (một lần đọc dùng chung với `loadBundle`)
@@ -632,6 +632,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       /* PR-HSM (K4-33): kỹ năng từng dời do vắng / đang vắng · có phần bị huỷ mà lượt chưa huỷ. */
       doiKyNang: (kyNangCua.get(a.id) ?? []).filter((k) => k.absence_move_count > 0 || k.sit_status === 'absent').map((k) => k.skill as string),
       huyPhan: a.status !== 'cancelled' && (kyNangCua.get(a.id) ?? []).some((k) => k.sit_status === 'cancelled'),
+      /* N314: kỹ năng phải học bị huỷ (mã lý do) · đang vắng — bảng Mock Test nói rõ, "–" chỉ còn nghĩa chưa có điểm. */
+      huyKn: Object.fromEntries((kyNangCua.get(a.id) ?? []).filter((k) => k.sit_status === 'cancelled').map((k) => [k.skill, k.huy_vang ?? 0])) as Record<string, number>,
+      vangKn: (kyNangCua.get(a.id) ?? []).filter((k) => k.sit_status === 'absent').map((k) => k.skill as string),
       vangCu: vangCu.get(a.id) ?? null,
     };
     if (t.mode === 'ratio') {

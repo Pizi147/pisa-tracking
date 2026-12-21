@@ -8,4 +8,5 @@ export const EN_N314 = {
   'Bị huỷ': 'Cancelled',
   'Bị huỷ {n} kỹ năng': (b) => `${b.n} ${Number(b.n) === 1 ? 'skill' : 'skills'} cancelled`,
   '. Điểm đã chốt, không có Overall': '. Scores are final, no Overall',
+  '{n} kỹ năng bị huỷ': (b) => `${b.n} ${Number(b.n) === 1 ? 'skill' : 'skills'} cancelled`,
 } satisfies Record<string, Dich>;
