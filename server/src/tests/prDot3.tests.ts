@@ -123,6 +123,22 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(doc(xa, per) === 403, 'bị gỡ khỏi theo dõi: 403 lại');
   }));
 
+  check('Dot3-2e · rà bảo mật: tự nhận "người giữ" bằng khoá mang id mình (Nhập điểm, Báo cáo PH) rồi tự thêm theo dõi → 403, không đọc được lưới / bảng', () => thu(() => {
+    const [, cid, kind, per] = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u\d+$/.exec(kCham)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
+    const ke = taiKhoan('kegia', 'teacher', 'CP');
+    const gia = `score:${cid}|${kind}|p${per}|u${ke.userId}`;
+    assert(ma(() => td.themTheoDoiViec(ke, 'cham', gia, { userIds: [ke.userId] })) === 403, 'tự thêm theo dõi khoá Nhập điểm giả: 403');
+    xoaNho();
+    assert(ma(() => cham.chamSheet(ke, cid, { periodId: per, kind })) === 403, 'không đọc được lưới');
+    assert(ma(() => cham.chamSheet(ke, cid, { periodId: per, kind: '*' })) === 403, 'kind GLOB: 403');
+    if (kBc) {
+      const t = kBc.split(':'), lop = Number(t[2]), dot = t.slice(3).join(':');
+      assert(ma(() => td.themTheoDoiViec(ke, 'bc_ph', `bc-ph:${ke.userId}:${lop}:${dot}`, { userIds: [ke.userId] })) === 403, 'tự thêm theo dõi khoá Báo cáo PH giả: 403');
+      xoaNho();
+      assert(ma(() => bc.trangBaoCaoPh(ke, lop, dot)) === 403, 'không đọc được bảng Báo cáo PH');
+    }
+  }));
+
   check('Dot3-2b · Case: người theo dõi đọc đúng Case (không sửa), người làm ở chi nhánh khác đọc + sửa được (Việc 3); Case khác / hồ sơ HV / bị gỡ / không liên quan 403', () => thu(() => {
     const xa = taiKhoan('xacase', 'teacher', 'CP'), chu = taiKhoan('chucase', 'teacher', 'CP'), la = taiKhoan('lacase', 'teacher', 'CP');
     const khac = mot('SELECT id FROM sos_cases WHERE id != ? ORDER BY id LIMIT 1', caseId).id as number;

@@ -419,6 +419,7 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
     if (!d) continue;
     const phan = qh ? dot.bo.map((x) => x.khoa)
       : [...nguoiPhanDot(dongPcBc([c.id]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === Number(t[1]))).map(([ph]) => ph);
+    if (!phan.length) continue;   // rà bảo mật Đợt 3: khoá không còn phần nào → không mở đợt (danh sách HV)
     const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
     for (const ph of phan) if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
   }

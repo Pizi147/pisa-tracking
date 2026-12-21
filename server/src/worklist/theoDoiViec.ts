@@ -11,7 +11,7 @@
  * mặc định; chỉ người được thêm tay / được tag (dòng `viec_theo_doi`). Chấm / Báo cáo PH: không có (L01a "không có").
  */
 import { db, tx } from '../db.ts';
-import { bangLop, boVaiBpxl, can, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
+import { bangLop, boVaiBpxl, can, coTheXemLuotCham, loadPrincipal, qlDiem, type Principal } from '../permissions.ts';
 import { CASE_CATEGORY_SHORT, PERMISSIONS, TRAN_CHU_DAI, quaHan30, type CaseCategory } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
@@ -66,7 +66,12 @@ type QuyenViec = { loai: 'cham' | 'bc_ph' | 'case'; lopId: number | null; nguoi:
 /** Sửa được việc (thêm / bỏ người theo dõi khác): chấm — người giữ hoặc Head lớp (`qlDiem`); Báo cáo PH — người giữ phần hoặc `vietHo`; Case — `SOS_EDIT`. */
 function suaDuoc(q: Principal, v: QuyenViec): boolean {
   if (v.loai === 'case') return can(q, PERMISSIONS.SOS_EDIT, v.ctx!);
-  return v.nguoi === q.userId || (v.loai === 'cham' ? qlDiem(q, { classId: v.lopId! }) : v.branchId !== null && quyenBc(q, { id: v.lopId!, branch_id: v.branchId }).vietHo);
+  if (v.loai === 'cham') return (v.nguoi === q.userId && coTheXemLuotCham(q, { classId: v.lopId! })) || qlDiem(q, { classId: v.lopId! });
+  /* Rà bảo mật Đợt 3: `nguoi` đọc từ KHOÁ người gọi gửi — chỉ là người giữ khi chính họ có quyền sẵn có ở lớp (người giữ ô / phần thật luôn có), không thì ai cũng
+     tự nhận "người giữ" khoá mang id mình, tự thêm theo dõi rồi đọc qua cổng việc (`quaViec`, `quaViecBc`). */
+  if (v.branchId === null) return false;
+  const bc = quyenBc(q, { id: v.lopId!, branch_id: v.branchId });
+  return (v.nguoi === q.userId && (bc.xem || bc.gvCu().size > 0)) || bc.vietHo;
 }
 /**
  * Xem được việc (người xem · người ĐƯỢC THÊM theo dõi · dòng tab Đang theo dõi): sửa được hoặc `STUDENT_VIEW` lớp / HV — KHÔNG tính vai BPXL (N57: BPXL chỉ xếp lịch,
