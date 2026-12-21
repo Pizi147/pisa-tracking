@@ -59,7 +59,9 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
 }
 
 /** Đợt 3 · Việc 8: dòng nhắc có khuôn theo khoá (máy chủ `docKhoiKhoa`). */
-export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner';
+export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner' | LoaiNhacMt;
+/** Đợt 7 · Việc 1: dòng nhắc MT có khuôn (Theo dõi · Mô tả) — loại ghi đè ở máy chủ (`ghiDe.ts`). */
+export type LoaiNhacMt = 'mt_cu' | 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'du_kien_thi';
 type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean;
   trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
   /** Khai bậc / Kỳ vọng: người được giao (ghi đè, null = theo luật) + người xem đổi được không. */ ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
