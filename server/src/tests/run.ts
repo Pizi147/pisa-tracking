@@ -10521,6 +10521,8 @@ await runPrDot4Tests({ check, assert, assertThrows, conn, P } as any);
 /* Đợt 3 (PR-83 + PR-86 · N287 ③ ④, N294 ③, N295 ⑮ ⑯): việc tính lúc đọc giao / theo dõi cho bất kì ai · dòng máy nhắc đủ khuôn. */
 const { runPrDot3Tests } = bocTep('prDot3', await import('./prDot3.tests.ts'));
 await runPrDot3Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot6Tests } = bocTep('prDot6', await import('./prDot6.tests.ts'));
+await runPrDot6Tests({ check, assert, assertThrows, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

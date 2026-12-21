@@ -40,12 +40,13 @@ export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: Reac
 );
 
 /** Chip bậc nhỏ (bảng lịch sử, dòng): WL nền đỏ nhạt, Report trung tính — cùng màu chip mốc của thang. */
-export function ChipBacNho({ nhan }: { nhan: string }) {
+export function ChipBacNho({ nhan, onMo }: { nhan: string; /** Đợt 6: có thì chip là nút mở lần xử lý. */ onMo?: () => void }) {
   const wl = /^(WL|WARNING)/i.test(nhan);
-  return (
-    <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-xs font-bold ${wl ? 'text-late' : 'text-[color:var(--text)]'}`}
-      style={wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>{nhan}</span>
-  );
+  const lop = `inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded border px-1.5 text-xs font-bold ${wl ? 'text-late' : 'text-[color:var(--text)]'}`;
+  const style = wl ? { borderColor: 'rgb(var(--bad-line-rgb))', background: 'rgb(var(--bad-bg-rgb))' } : { borderColor: 'var(--line-strong)', background: 'var(--surface-2)' };
+  return onMo
+    ? <button type="button" className={`${lop} cursor-pointer appearance-none hover:border-[color:var(--text-dim)]`} style={style} aria-label={t('Xem lần xử lý · {nhan}', { nhan })} onClick={onMo}>{nhan}</button>
+    : <span className={lop} style={style}>{nhan}</span>;
 }
 
 /** Một vi phạm trong ô Vi phạm. */
@@ -110,8 +111,8 @@ export function ODaXuLy31({ dong }: { dong: { nhan?: string; chu: ReactNode }[] 
 }
 
 /** Bậc + người (ô Đã xử lý PR-D, cột Kết quả). */
-export const BacNguoi = ({ bac, children }: { bac?: string | null; children: ReactNode }) => (
-  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{bac && <ChipBacNho nhan={bac} />}{children}</span>
+export const BacNguoi = ({ bac, onMo, children }: { bac?: string | null; onMo?: () => void; children: ReactNode }) => (
+  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{bac && <ChipBacNho nhan={bac} onMo={onMo} />}{children}</span>
 );
 
 /** N298: kết quả Meeting CX / GĐCN của lần, ngay dưới bậc ở dòng Lịch sử. */
@@ -228,7 +229,7 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
 }
 
 /** Một dòng bảng lịch sử. `bac` = nhãn bậc (chip) trước `daXuLy`; `baoPh` = ngày đã báo PH (✓) hoặc chữ. */
-export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean;
+export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; /** Đợt 6: bấm chip bậc mở lần xử lý. */ moBac?: () => void; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean;
   /** N126 ㉖b: dòng của lộ trình / lớp cũ — mờ + nhãn lớp dưới ngày ('' = không rõ lớp → "Lớp cũ"). */ cu?: string };
 
 /**
@@ -258,7 +259,7 @@ const MO = 'opacity-75 transition-opacity group-focus-within:opacity-100 group-h
 function oLs(x: DongLs31, key: string): ReactNode {
   return key === 'ngay' ? <span className="whitespace-nowrap tabular-nums">{ngayNgan(x.ngay)}</span>
           : key === 'vp' ? x.viPham
-          : key === 'xl' ? <BacNguoi bac={x.bac}>{x.daXuLy}</BacNguoi>
+          : key === 'xl' ? <BacNguoi bac={x.bac} onMo={x.moBac}>{x.daXuLy}</BacNguoi>
           : x.baoPh == null ? <span className="text-faint">–</span> : typeof x.baoPh === 'string' ? <span className="text-dim">{x.baoPh}</span>
           : <span className="tabular-nums"><span aria-hidden className="text-ok">✓ </span><span className="sr-only">{t('Đã báo PH')} </span>{ngayNgan(x.baoPh.ngay)}</span>;
 }

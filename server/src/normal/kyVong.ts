@@ -1,3 +1,4 @@
+import { fmtBand } from '../../../shared/domain/display.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { mocThuong, tutorHvMacDinh, NGUONG_KY_VONG, PERMISSIONS, REGULAR_SKILLS, caseDedupKey, categoryOf, goiYKyVong, ketLuanKyVong, kyNangHuy, kyNangLopDich, programmeOf, tenMon, hanKyGhiKetQua, tuanMuonNhatMt0, type GoiYKyVong, type RegularSkill, soTenViet, hanChuNhat } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -454,7 +455,7 @@ export function huyCaseKyVongKhongCon(actor: number | null, ds: readonly Pick<Do
  * ponytail: khoá theo HV (không theo lớp nguồn) — em lên FT hai lần từ hai lớp BE/ELE dùng chung một việc; tách khoá khi thật có ca đó.
  */
 export const TUYEN_KET_LUAN_FT = 'ket_luan_ft';
-export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { sid: number; dat: boolean | null; nguyenNhan?: string | null; mon?: readonly string[]; lyDo?: string | null }[]): { tao: number; dung: number } {
+export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { sid: number; dat: boolean | null; nguyenNhan?: string | null; mon?: readonly string[]; lyDo?: string | null; tutor?: number | null }[]): { tao: number; dung: number } {
   if (!ds.length) return { tao: 0, dung: 0 };
   const conn = db();
   const co = new Map((conn.prepare(`SELECT t.id, t.tuyen_khoa AS k, t.progress, t.title, t.assignee_user_id AS u, (SELECT h.reason FROM task_history h WHERE h.task_id = t.id AND h.field = 'progress' ORDER BY h.id DESC LIMIT 1) AS ly_do
@@ -467,7 +468,16 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
   const moi = ds.filter((d) => d.dat === false && !co.has(d.sid));
   const nhan: { id: number; sid: number; tieuDe: string; u: number | null }[] = [];
   if (moi.length) {
-    const lop = conn.prepare('SELECT code, branch_id AS cn FROM classes WHERE id = ?').get(classId) as { code: string; cn: number | null };
+    const lop = conn.prepare('SELECT code, branch_id AS cn, programme_code AS ct FROM classes WHERE id = ?').get(classId) as { code: string; cn: number | null; ct: string | null };
+    const mt0 = mt0TheoLop(moi.map((d) => ({ sid: d.sid, lop: classId, ct: lop.ct })));   // Đợt 6 (N317 ②): MT0 của em trong Mô tả — cả lô, 2 câu
+    /* Đợt 6 (mockup v48 khung 3): "MT0: Overall x / kỳ vọng y" · "Thiếu: kỹ năng **band** −x" (thấp trước). MT0 chưa có Overall → không dòng nào (Mô tả như cũ). */
+    const nguong = NGUONG_KY_VONG[programmeOf(lop.ct) ?? ''];
+    const dongMt0 = (m: { bands: Record<RegularSkill, number | null>; goiY: GoiYKyVong | null } | undefined): string[] => {
+      if (!m?.goiY || m.goiY.overall == null || nguong === undefined) return [];
+      const thieu = m.goiY.monTruot.map((k) => ({ k, b: m.bands[k]! })).sort((x, y) => x.b - y.b);
+      return [`- MT0: Overall **${m.goiY.overall}** / kỳ vọng ${nguong}`,
+        ...(thieu.length ? [`- Thiếu: ${thieu.map((x) => `${tenMon(null, x.k)} **${fmtBand(x.b)}** −${fmtBand(nguong - x.b)}`).join(' · ')}`] : [])];
+    };
     const ten = new Map<number, { ten: string; tvv: number | null }>();
     theoLo(moi.map((d) => d.sid), (lo, ph) => {
       for (const r of conn.prepare(`SELECT id, full_name, consultant_user_id FROM students WHERE id IN (${ph})`).all(...lo) as any[]) ten.set(r.id, { ten: r.full_name, tvv: r.consultant_user_id ?? null });
@@ -479,8 +489,12 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
     const ma = maMoi(moi.length);
     const dong = moi.map((d, i) => {
       const e = ten.get(d.sid)!;
+      const kv = { dat: false, nguyenNhan: (d.nguyenNhan ?? null) as DongKyVong['nguyenNhan'], tutor: d.tutor };
       const moTa = [`**${e.ten}** · ${lop.code}`, `- Kết luận FT: Không đạt kỳ vọng${d.nguyenNhan === 'trung_tam' ? ' · Trung tâm' : d.nguyenNhan === 'hoc_sinh' ? ' · Học viên' : ''}`,
-        ...(d.mon?.length ? [`- Kỹ năng: ${d.mon.map((m) => tenMon(null, m)).join(', ')}`] : []), ...(d.lyDo ? [`- Lý do: ${d.lyDo}`] : [])].join('\n');
+        ...dongMt0(mt0.get(d.sid)),
+        /* Đợt 6 (mockup v48 khung 3): có Case + PA Tutor → "Phương án: Học Tutor · n buổi · kỹ năng" thay dòng Kỹ năng; không PA → giữ dòng Kỹ năng như cũ. */
+        ...(d.mon?.length ? [coCaseKyVong(kv) ? `- Phương án: Học Tutor · ${buoiCua(kv)} buổi · ${d.mon.map((m) => tenMon(null, m)).join(', ')}`
+          : `- Kỹ năng: ${d.mon.map((m) => tenMon(null, m)).join(', ')}`] : []), ...(d.lyDo ? [`- Lý do: ${d.lyDo}`] : [])].join('\n');
       const u = nguoi(e.tvv), tieuDe = `Trao đổi với PH · kết luận FT · ${e.ten}`;
       return { sid: d.sid, tieuDe, u, row: [ma[i], tieuDe, 'branch_ops', 'long_term', lop.cn, u, han, 'not_started', moTa, 'tuyen', p.userId, luc, 'bao-ph', classId, TUYEN_KET_LUAN_FT, d.sid] };
     });

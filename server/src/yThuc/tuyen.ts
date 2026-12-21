@@ -361,6 +361,8 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
       if (luuTru && !th) t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã đóng', trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...moc(de.xuLy ?? m.updated_at) }));
       else t.buoc.push(buoc({ khoa: 'da_thu_hoi', ten: 'Đã thu hồi', trangThai: 'bo', nguoi: th?.duyetTen ?? th?.xinTen ?? null, ...moc(th?.xuLy ?? m.updated_at),
         ids: [th?.xin, th?.duyet].filter(Boolean) as number[], lam: [th?.xin, th?.duyet].filter(Boolean) as number[], nd: th?.lyDo ?? null, nhanNd: 'ly_do' }));
+      /* Đợt 6: dòng "Đã thu hồi" đã nói lý do — bước bị bỏ vì thu hồi (Trao đổi với PH, họp) chỉ còn ✕, không lặp chữ. */
+      if (!(luuTru && !th)) for (const b of t.buoc) if (b.trangThai === 'bo' && b.khoa !== 'da_thu_hoi' && (b.chiTiet === LY_DO_HE_THONG.system_thu_hoi || b.chiTiet === boMt)) b.chiTiet = null;
       const lai = bp.find((b) => b.baoLai === m.id && b.them == null);
       if (lai) t.buoc.push(...buocBaoPh(t, lai, { khoa: 'bao_lai', ten: 'Báo lại PH', tvvTen }));
     }

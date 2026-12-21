@@ -97,7 +97,7 @@ export function KhoiTraLai({ khoa, nhan = t('Lý do trả lại'), goiY, veAi, h
         {(veAi || han) && <span className="min-w-0 text-xs text-dim">{[veAi && t('Về {ten}', { ten: veAi }), han && t('hạn sửa {ngay}', { ngay: han })].filter(Boolean).join(' · ')}</span>}
         <span className="ml-auto flex gap-2">
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" disabled={dang} onClick={onHuy}>{t('Đóng')}</button>
-          <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" disabled={dang} onClick={() => void gui()}>{dang ? t('Đang lưu…') : nutGui}</button>
+          <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[32px]" disabled={dang || !!loiLyDo(lyDo)} onClick={() => void gui()}>{dang ? t('Đang lưu…') : nutGui}</button>
         </span>
       </div>
     </div>

@@ -1076,6 +1076,7 @@ const EN_B_MAY = {
   'Xác nhận PA · {skillLabel} · {hv}': 'Confirm PA · {skillLabel} · {hv}',
   'Chờ xác nhận nguyên nhân': 'Awaiting cause',
   'Chờ xác nhận PA': 'Awaiting PA confirmation',
+  'Chờ PA': 'Awaiting PA',
   'Nhờ TVV báo phụ huynh (4 nội dung), xong thì đánh dấu đã làm: kết quả, môn khó khăn, nguyên nhân, phương án hỗ trợ và khả năng học lại.': 'Ask the counsellor to inform parents (4 points), then mark it done: results, difficult subjects, cause, support plan and chance of repeating.',
   'Trao đổi với PH về kết quả Test · {x} · {x2}': 'Report Test results to parents · {x} · {x2}',
   'Mở Phối hợp SOS': 'Open SOS coordination',

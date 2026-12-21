@@ -4,7 +4,7 @@ import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
-import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
@@ -24,7 +24,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
+import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -471,16 +471,30 @@ function theSosCuaLuot(ids: readonly number[]): Map<number, TheSosEm> {
 const ketQuaLuotSos = (ids: readonly number[]) => nho(`sos-kq:${[...ids].sort((x, y) => x - y).join(',')}`, () => {
   const luot = docLuotTheoId(ids);
   const bundle = loadBundle([...ids], { boCase: true });
-  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id) }]));
+  return new Map([...luot].map(([id, a]) => [id, { a, r: resultOf(a, bundle.scores.get(id) ?? [], bundle.skips.get(id) ?? [], bundle.skillRows.get(id) ?? []), rows: bundle.skillRows.get(id), diem: bundle.scores.get(id) ?? [] }]));
 });
+/** Kỹ năng bắt buộc dưới kỳ vọng của lượt, thấp trước: tên · mã · band · thiếu — "Máy báo SOS" (`diemSosLuot`) và Mô tả Trao đổi với PH (Đợt 6) CÙNG số. */
+const thieuLuot = (a: any, r: AttemptResult) => r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
+  .sort((x, y) => x.band! - y.band!).map((v) => ({ kn: tenMon(a.programme_code, v.skill), skill: v.skill, b: v.band!, x: Number(fmtBand(r.expectation! - v.band!)) }));
+/** Đợt 6: "Nhận xét GV" của lượt Mock — chỉ kỹ năng thiếu, người xem được bài chấm (Mô tả việc nhóm và việc con SOS lẻ CÙNG hàm). */
+const nhanXetThieu = (p: Principal, a: any, r: AttemptResult, diem: any[]): NhanXetMoTa[] => !coTheXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind }) ? [] : thieuLuot(a, r).flatMap((v) =>
+  /* N314: W thiếu là một kỹ năng (W1 + W2) — nhận xét ghi theo từng task. */
+  diem.filter((d: any) => d.skill === v.skill || (v.skill === 'writing' && (d.skill === 'writing1' || d.skill === 'writing2'))).flatMap((d: any) =>
+    (['comment', 'nhan_xet_phu_trach'] as const).filter((cot) => d[cot]?.trim())
+      .map((cot) => ({ attemptId: a.id, kyNang: d.skill, ten: (d.skill === v.skill ? v.kn : tenMon(a.programme_code, d.skill)) + (cot === 'nhan_xet_phu_trach' ? ' · GV phụ trách' : ''), cot, chu: d[cot] as string }))));
+/** Đợt 6b (PTA 22/12): việc con SOS lẻ — dòng "Nhận xét GV" như việc nhóm (Mô tả việc chính đã có điểm). Lô điểm `ketQuaLuotSos` nhớ theo request (Tuyến đã đọc), không nhận xét → null. */
+export function nhanXetSosLuot(p: Principal, attemptId: number): MoTaBaoPh | null {
+  const k = ketQuaLuotSos([attemptId]).get(attemptId);
+  const nx = k && (k.a.kind ?? 'mock') === 'mock' ? nhanXetThieu(p, k.a, k.r, k.diem) : [];
+  return nx.length ? { cauDau: '', luot: '', chuaDat: false, dong: [{ nhan: 'Nhận xét GV', nhanXet: nx, du: true }], datMon: null } : null;
+}
 export type DiemSos = { sos: number; mt: number; overall: number | null; kyVong: number | null; target: number | null; tam: boolean; thieu: { kn: string; x: number }[]; huy: NonNullable<TheSosLuot['huy']> };
 /** S11 (mockup v35 c1, L14): trường "Điểm" · "Thiếu" của bước "Máy báo SOS" — CÙNG số với mô tả lập sẵn. Lượt không phải Mock / không SOS → null. */
 export function diemSosLuot(id: number): DiemSos | null {
   const k = ketQuaLuotSos([id]).get(id);
   if (!k || (k.a.kind ?? 'mock') !== 'mock' || !k.r.sosLevel) return null;
   const { a, r } = k;
-  const thieu = r.expectation == null ? [] : r.verdicts.filter((v) => v.required && v.band != null && v.passed === false)
-    .sort((x, y) => x.band! - y.band!).map((v) => ({ kn: tenMon(a.programme_code, v.skill), x: Number(fmtBand(r.expectation! - v.band!)) }));
+  const thieu = thieuLuot(a, r).map(({ kn, x }) => ({ kn, x }));
   return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu, huy: huyCuaLuot(k.rows, r) };
 }
 
@@ -664,7 +678,7 @@ export function dongBoViecTvv(id: number, truoc: string | null): void {
 }
 
 /** Dựng các "lượt" (một lượt = một SOS Event) từ một tập việc phối hợp đã lọc quyền. */
-function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>): CoordinationTurn[] {
+function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>, kqMock?: Map<number, { a: any; r: AttemptResult; diem: any[] }>): CoordinationTurn[] {
   if (!rows.length) return [];
   const conn = db();
   const attachments = countAttachments('sos_coordination_action', rows.map((r) => r.id));
@@ -718,6 +732,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     if (laMock) {
       const res = resultOf(a, bundle.scores.get(a.id) ?? [], bundle.skips.get(a.id) ?? [], bundle.skillRows.get(a.id) ?? []);
       sosLevel = res.sosLevel; the = theSosTuKetQua(a, { ft: res }, bundle.skillRows.get(a.id));
+      kqMock?.set(attemptId, { a, r: res, diem: bundle.scores.get(a.id) ?? [] });   // Đợt 6: Mô tả Mock của `moTaBaoPhLo` dùng lại, 0 câu thêm
     } else {
       /* Lớp thường: KHÔNG có mức SOS — chữ kết quả qua `nhanKetQuaThuong`, đọc từ điểm đã nạp (không SQL, không `resultOf` FT). */
       const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(a.id), bundle.scores.get(a.id)), a.bo_mon), bundle.scores.get(a.id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(a.id));
@@ -1192,7 +1207,9 @@ type ChiTietThuong = { a: any; r: ReturnType<typeof evaluateRegular>; truot: str
 /** Nhận xét GV của một môn — web hiện kèm nút Dịch (`ChuDich`, nguồn `assessment_scores` · lượt · môn · cột). */
 export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
 /** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
-export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[] };
+export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[];
+  /** Đợt 6 (N317 ②): "Thiếu" — kỹ năng · band · thiếu so kỳ vọng (web tô đỏ phần thiếu). */ thieu?: { kn: string; b: number; x: number }[];
+  /** Đợt 6 (mockup v48 khung 2): nhận xét đủ chữ, không cắt + "Xem thêm". */ du?: boolean };
 /** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null;
   /** N314: kỹ năng bị huỷ của lượt Mock ("L", "R") — dòng 2 của lô. */
@@ -1209,26 +1226,43 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
   if (!ids.length) return ra;
   const rows = db().prepare(`SELECT * FROM sos_coordination_actions WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(ids)])) as any[];
   const ct = new Map<number, ChiTietThuong>();
-  const turns = turnsOf(p, rows, ct);
+  const kqM = new Map<number, { a: any; r: AttemptResult; diem: any[] }>();
+  const turns = turnsOf(p, rows, ct, kqM);
   if (!turns.length) return ra;
   const tuan = new Map((db().prepare(`SELECT a.id, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w, f.created_at AS fc,
-        (SELECT rp.week_start FROM report_periods rp WHERE rp.id = f.planned_period_id) AS fw
+        (SELECT rp.week_start FROM report_periods rp WHERE rp.id = f.planned_period_id) AS fw,
+        (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id   -- Đợt 6: tuần lượt Mock kế (Kỳ vọng tiếp theo), cùng câu
+          WHERE COALESCE(a.kind, 'mock') = 'mock' AND n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn,
+        CASE WHEN COALESCE(a.kind, 'mock') = 'mock' THEN ${CASE_LUOT_JSON} END AS cs   -- Đợt 6: Case của lượt Mock, cùng câu (0 câu thêm)
       FROM assessment_attempts a LEFT JOIN assessment_attempts f ON f.id = (SELECT n.id FROM assessment_attempts n
         WHERE a.kind = 'progress' AND n.cycle_id = a.cycle_id AND n.kind = 'final' AND n.status != 'cancelled' ORDER BY n.id LIMIT 1)
       WHERE a.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(turns.map((t) => t.attemptId))) as any[]).map((r) => [r.id as number, r]));
   const homNay = demoToday();
   const ma = (w: string | null | undefined) => (w ? ` · ${tuanLich(w, homNay)}` : '');
+  /* Đợt 6 (N317 ②, mockup v48 khung 2): lượt Mock — điểm từng kỹ năng thiếu · Target · Kỳ vọng tiếp theo · Nhận xét GV · Case. CÙNG lô điểm với mô tả lập sẵn
+     (điểm `turnsOf` vừa đọc, cùng `resultOf` với `diemSosLuot`) + Case trong câu tuần ở trên — chỉ người xem được Case (ATTEMPT_VIEW, như khối Case & phương án). */
   for (const t of turns) {
     const w = tuan.get(t.attemptId);
     const c = ct.get(t.attemptId);
     if (!c) {   // Mock FT (Trao đổi gia đình)
       const s = t.the;
+      const k = kqM.get(t.attemptId);
+      const a = k?.a;
+      const th = k ? thieuLuot(k.a, k.r) : [];
+      const kvKe = a ? expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at) : null;
+      const nx = a ? nhanXetThieu(p, a, k!.r, k!.diem) : [];
+      /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
+      const cs = (a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : []).map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
+        x.pa ? INTERVENTION_KIND_LABEL[x.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? x.pa : null, x.nguoiGiu].filter(Boolean).join(' · '));
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
         luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
-        dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
-          ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Kỹ năng trượt
-          ...(s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : [])],
+        dong: [{ nhan: 'Overall', chu: `**${s.ovr ?? '—'}**${s.moc != null ? ` / kỳ vọng ${s.moc}` : ''}${a?.target_at_attempt != null ? ` · Target ${fmtBand(a.target_at_attempt)}` : ''}${s.tam ? ' *(tạm)*' : ''}` },
+          ...((h) => (h ? [h] : []))(dongBiHuy(s)),   // N314: sau Overall, trước Thiếu
+          ...(th.length ? [{ nhan: 'Thiếu', thieu: th }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
+          ...(a && kvKe != null ? [{ nhan: 'Kỳ vọng tiếp theo', chu: `MT${a.attempt_no + 1}${ma(w?.wn)} · **${fmtBand(kvKe)}**` }] : []),
+          ...(nx.length ? [{ nhan: 'Nhận xét GV', nhanXet: nx, du: true }] : []),
+          ...(cs.length ? [{ nhan: 'Case', con: cs }] : [])],
         datMon: null, ...(s.huy?.length ? { huy: s.huy.map((x) => x.kn) } : {}),
       };
       for (const x of t.actions) ra.set(x.id, moTa);

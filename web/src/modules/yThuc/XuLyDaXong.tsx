@@ -150,6 +150,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
         <DauMuc chu={!m ? t('Không xử lý') : choHead || m.status === 'tu_choi' ? t('Đề xuất') : m.status === 'done' ? t('Đã xử lý') : dich(m.statusLabel)} phai={<>
           <span className="vp-phai">{(!m ? [kx!.boiName, ngayNgan(kx!.luc.slice(0, 10))]
             : choHead || m.status === 'tu_choi' ? [dich(m.statusLabel), the && t('gửi {ngay}', { ngay: ngayNgan(the.taoLuc) })]
+            : m.status === 'thu_hoi' ? []   // Đợt 6: người + ngày đã ở đầu panel và ô Thu hồi
             : [m.performedOn ? ngayNgan(m.performedOn) : null, m.nguoi]).filter(Boolean).join(' · ')}</span>
           {rutDuoc && <button type="button" className={nutMuc} onClick={() => { setLoiMay(null); setHoi(true); }}>{t('Rút đề xuất')}</button>}
           {!rutDuoc && m?.coTheThuHoi && <button type="button" className={nutMuc} onClick={() => { setLoiMay(null); setDaBam(false); setHoi(true); }}>{t('Thu hồi…')}</button>}
