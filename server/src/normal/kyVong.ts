@@ -163,6 +163,8 @@ export function panelKyVong(p: Principal, classId: number) {
   const em = emKyVong({ classId });
   const gv = phanCongDangHieuLuc([classId], demoToday());
   return {
+    /* Đợt 3: người phụ trách / theo dõi (không quyền Head) chỉ xem — panel tắt ô chọn, không nút Lưu (PUT vẫn 403). */
+    sua: can(p, PERMISSIONS.REQUEST_APPROVE, { classId }),
     lop, nguong: NGUONG_KY_VONG[lop.ct], em,
     lopFt: [...new Set(em.flatMap((e) => (e.lopFt ? [e.lopFt] : [])))].sort(),
     gvCu: Object.fromEntries(REGULAR_SKILLS.map((k) => [k, gv.get(`${classId}|${k}`)?.ten ?? null])) as Record<RegularSkill, string | null>,
