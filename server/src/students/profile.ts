@@ -500,7 +500,8 @@ function dongThongTin(i: {
         : { tuan: khoa.tuanHienTai, tong: null, dangDung: !!dangDung };
     }
     const tuanCk = i.tuanCuoiKhoa ?? khoa.tuanKetThuc;
-    if (tuanCk) thiDuKien = { nhan: ATTEMPT_KIND_SHORT.final, gt: tuanLich(tuanCk, today) };
+    /* Đợt 6: không còn lượt Final ở lớp đang học → tuần kết thúc lớp mang nhãn "Cuối khoá", không gán "Final Test". */
+    if (tuanCk) thiDuKien = { nhan: i.tuanCuoiKhoa ? ATTEMPT_KIND_SHORT.final : 'Cuối khoá', gt: tuanLich(tuanCk, today) };
     if (dangChay) thiIelts = nhanThi(dangChay);
   } else if (dangChay) {
     const batDau = dangChay.start_period_id

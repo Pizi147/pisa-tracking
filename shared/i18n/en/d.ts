@@ -179,6 +179,7 @@ const EN_D_WEB = {
   'chưa có người thực hiện': 'no one assigned',
   'Bổ trợ {buoiMoiTuan} buổi/tuần · {x} · trừ buổi Free': 'Extra class {buoiMoiTuan}/week · {x} · minus Free sessions',
   'đến Cuối khoá': 'to end of course',
+  'Cuối khoá': 'Course end',
   'được thay': 'replaced',
   'điều chỉnh {length} lần': (b) => `adjusted ${b.length}×`,
   'Mở PA trong ngăn Case': 'Open PA in the case drawer',
