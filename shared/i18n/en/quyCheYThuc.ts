@@ -35,5 +35,5 @@ export const EN_QUY_CHE_YTHUC = {
   'Target giữ, đầu vào = KQ thi thật, Case cũ đóng': 'Target kept, entry = real exam result, old Case closes',
   'HV đã đạt Target: gợi ý Target cũ + 1.0, sửa được.': 'Target reached: suggested old Target + 1.0, editable.',
   'HV vào Lưu trữ · hạn {han}': (b) => `Student moves to Archive · due ${b.han}`,
-  'Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu, Target là xong': 'No due date · done when Birth date, Email, Start week, Target are filled',
+  'Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu LT, Target là xong': 'No due date · done when Birth date, Email, LT start week, Target are filled',
 } satisfies Record<string, Dich>;

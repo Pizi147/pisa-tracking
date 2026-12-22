@@ -7,7 +7,7 @@ import { Empty, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacNgan, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
+import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
 import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
@@ -212,7 +212,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const moVp = (v: { id: number }, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
 
   /* ---------------- Ô Học viên (tên · chip bậc · "Lịch sử · n" — v31 a1) ---------------- */
-  const tenBac = (n: string) => bacNgan(dich(n));   // N126 ③: nhãn ngắn RP1 · WL1 · RP4+M — một hàm
+  const tenBac = (n: string) => bacDu(dich(n));   // N126 ③: nhãn ngắn RP1 · WL1 · RP4+M — một hàm
   const hvEm = (sid: number, khoa = sid) => {
     const e = emLop.get(sid);
     const ten = tenEm(sid);

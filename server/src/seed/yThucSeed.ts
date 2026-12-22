@@ -125,7 +125,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'c6', on: '2026-09-09', category: 'classroom', skill: 'writing2', by: 'T_LINH', text: 'Rời chỗ đi lại trong giờ, nhắc hai lần' },
     ],
     measures: [
-      { key: 'cm1', kind: 'report_1', performedOn: '2026-08-07', performer: 'T_HA', note: 'Gửi Report 1 cho phụ huynh qua Zalo, mẹ HV đã đọc.', violations: ['c1', 'c2', 'c3'] },
+      { key: 'cm1', kind: 'report_1', performedOn: '2026-08-07', performer: 'T_HA', note: 'Gửi RP 1.1 cho phụ huynh qua Zalo, mẹ HV đã đọc.', violations: ['c1', 'c2', 'c3'] },
     ],
   },
 
@@ -153,11 +153,11 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'e10', on: '2026-09-12', category: 'homework', skill: 'writing1', by: 'T_KHOA', text: 'Không nộp bài Writing Task 1 buổi 12/09' },
     ],
     measures: [
-      { key: 'em1', kind: 'report_1', performedOn: '2026-06-26', performer: 'T_HA', note: 'Gửi Report 1 cho phụ huynh, mẹ HV đã đọc.', violations: ['e1', 'e2', 'e3'] },
+      { key: 'em1', kind: 'report_1', performedOn: '2026-06-26', performer: 'T_HA', note: 'Gửi RP 1.1 cho phụ huynh, mẹ HV đã đọc.', violations: ['e1', 'e2', 'e3'] },
       { key: 'em2', kind: 'report_2', performedOn: '2026-07-24', performer: 'T_HA', note: 'Gọi mẹ HV báo tình hình bỏ bài, gia đình đồng ý nhắc HV.', violations: ['e4', 'e5', 'e6'] },
       {
         key: 'em3', kind: 'wl_1', performedOn: '2026-09-04', performer: 'T_HA', note: 'Gửi Warning Letter 1, phụ huynh ký nhận.',
-        violations: ['e7', 'e8', 'e9'], evidence: ['WL 1 — Nguyễn Minh An.pdf'],
+        violations: ['e7', 'e8', 'e9'], evidence: ['WL1 — Nguyễn Minh An.pdf'],
       },
     ],
   },
@@ -165,7 +165,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
   /* ============================================================ (f) Lương Gia Bảo — khai bậc 6 (WL 2) + 3 vi phạm → đề xuất WL 3 chờ QL */
   {
     moi: { ten: 'Lương Gia Bảo', target: 6.5 },
-    khai: { bac: 6, thang: '2026-07', ghiChu: 'WL 2 tháng 7 ở lớp cũ, Head Vy ký', on: '2026-08-17' },
+    khai: { bac: 6, thang: '2026-07', ghiChu: 'WL2 tháng 7 ở lớp cũ, Head Vy ký', on: '2026-08-17' },
     violations: [
       { key: 'f1', on: '2026-09-07', category: 'attendance', skill: null, by: 'T_HA', text: 'Nghỉ hai buổi liền không báo' },
       { key: 'f2', on: '2026-09-08', category: 'conduct', skill: 'speaking', by: 'T_TRANG', text: 'Cãi lại giáo viên trong giờ Speaking' },
@@ -173,7 +173,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
     ],
     deXuat: {
       kind: 'wl_3', violations: ['f1', 'f2', 'f3'], guiOn: '2026-09-11', ket: { cho: true },
-      note: 'HV đã qua WL 2 ở lớp cũ, nay tiếp tục nghỉ và cãi lại GV — đề xuất WL 3.', evidence: 'Biên bản buổi Speaking 08-09 — Lương Gia Bảo.pdf',
+      note: 'HV đã qua WL2 ở lớp cũ, nay tiếp tục nghỉ và cãi lại GV — đề xuất WL3.', evidence: 'Biên bản buổi Speaking 08-09 — Lương Gia Bảo.pdf',
     },
   },
 
@@ -186,7 +186,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
     ],
     deXuat: {
       kind: 'suspension', violations: ['g1', 'g2'], guiOn: '2026-09-10',
-      ket: { tuChoi: '2026-09-12', lyDo: 'Chưa đủ căn cứ đình chỉ — xử lý theo thang (Report 1) và mời PH gặp GVCN.' },
+      ket: { tuChoi: '2026-09-12', lyDo: 'Chưa đủ căn cứ đình chỉ — xử lý theo thang (RP 1.1) và mời PH gặp GVCN.' },
       note: 'Hai vi phạm nghiêm trọng liên tiếp, ảnh hưởng bạn cùng lớp — đề xuất đình chỉ 3 buổi.', evidence: 'Tường trình của bạn cùng lớp — Kiều Minh Đức.pdf',
     },
   },
@@ -194,7 +194,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
   /* ============================================================ (i) Tô Ngọc Hân — HS cũ đã bị Report 2 trước khi dùng web (H5) */
   {
     moi: { ten: 'Tô Ngọc Hân', target: 6.5 },
-    khai: { bac: 2, thang: '2026-08', ghiChu: 'Report 2 tháng 8, cô Hà gửi PH', on: '2026-08-18' },
+    khai: { bac: 2, thang: '2026-08', ghiChu: 'RP 1.2 tháng 8, cô Hà gửi PH', on: '2026-08-18' },
     violations: [
       { key: 'i1', on: '2026-09-11', category: 'homework', skill: 'writing2', by: 'T_LINH', text: 'Không nộp bài Writing Task 2 tuần này', ghiNhan: '2026-09-11' },
     ],
@@ -214,7 +214,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
   /* ============================================================ (k) Mạc Tuấn Kiệt — khai WL 1 → Report 4 + Meeting → Report 5; một vi phạm Mới */
   {
     moi: { ten: 'Mạc Tuấn Kiệt', target: 6.0 },
-    khai: { bac: 3, thang: '2026-07', ghiChu: 'WL 1 tháng 7 ở lớp cũ', on: '2026-08-17' },
+    khai: { bac: 3, thang: '2026-07', ghiChu: 'WL1 tháng 7 ở lớp cũ', on: '2026-08-17' },
     violations: [
       { key: 'k1', on: '2026-08-24', category: 'attendance', skill: null, by: 'T_HA', text: 'Nghỉ hai buổi đầu tuần không báo' },
       { key: 'k2', on: '2026-08-25', category: 'homework', skill: 'reading', by: 'T_HA', text: 'Không nộp bài Reading tuần 2' },
@@ -225,9 +225,9 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'k7', on: '2026-09-12', category: 'homework', skill: 'writing1', by: 'T_KHOA', text: 'Không nộp bài Writing Task 1 buổi 12/09' },
     ],
     measures: [
-      { key: 'km1', kind: 'report_4_meeting', performedOn: '2026-08-28', performer: 'T_HA', note: 'Gửi Report 4, gặp HV cùng CX sau giờ học.', violations: ['k1', 'k2', 'k3'] },
+      { key: 'km1', kind: 'report_4_meeting', performedOn: '2026-08-28', performer: 'T_HA', note: 'Gửi RP 2.1, gặp HV cùng CX sau giờ học.', violations: ['k1', 'k2', 'k3'] },
       {
-        key: 'km2', kind: 'report_5', performedOn: '2026-09-09', performer: 'T_HA', note: 'Gửi Report 5 cho phụ huynh, bố HV đã đọc và hẹn nhắc HV.',
+        key: 'km2', kind: 'report_5', performedOn: '2026-09-09', performer: 'T_HA', note: 'Gửi RP 2.2 cho phụ huynh, bố HV đã đọc và hẹn nhắc HV.',
         violations: ['k4', 'k5', 'k6'],
       },
     ],
@@ -244,7 +244,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'm5', on: '2026-09-02', category: 'conduct', skill: 'writing1', by: 'T_KHOA', text: 'Bỏ về giữa giờ Writing sau khi bị nhắc' },
     ],
     measures: [
-      { key: 'mm1', kind: 'report_1', performedOn: '2026-08-21', performer: 'T_HA', note: 'Gửi Report 1 cho phụ huynh qua Zalo.', violations: ['m1', 'm2', 'm3'] },
+      { key: 'mm1', kind: 'report_1', performedOn: '2026-08-21', performer: 'T_HA', note: 'Gửi RP 1.1 cho phụ huynh qua Zalo.', violations: ['m1', 'm2', 'm3'] },
     ],
     deXuat: {
       kind: 'meeting_cx', violations: ['m4', 'm5'], guiOn: '2026-09-02', ket: { duyet: '2026-09-04', thucHien: '2026-09-08', ghiChu: 'HV hứa xin lỗi bạn trước lớp.' },
@@ -261,7 +261,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'l3', on: '2026-07-09', category: 'homework', skill: 'writing', by: 'T_DUNG', text: 'Không nộp bài Writing tuần 6' },
     ],
     measures: [
-      { key: 'lm1', kind: 'report_1', performedOn: '2026-07-10', performer: 'T_YEN', note: 'Gửi Report 1 cho phụ huynh cuối tuần 6.', violations: ['l1', 'l2', 'l3'] },
+      { key: 'lm1', kind: 'report_1', performedOn: '2026-07-10', performer: 'T_YEN', note: 'Gửi RP 1.1 cho phụ huynh cuối tuần 6.', violations: ['l1', 'l2', 'l3'] },
     ],
   },
 
@@ -304,7 +304,7 @@ export const Y_THUC_SEEDS: StudentYThuc[] = [
       { key: 'h5', on: '2026-09-09', category: 'attendance', skill: null, by: 'T_YEN', text: 'Đi muộn 25 phút, lớp Fast Track mới' },
     ],
     measures: [
-      { key: 'hm1', kind: 'report_1', performedOn: '2026-08-06', performer: 'T_YEN', note: 'Gửi Report 1 về việc nghỉ học không báo.', violations: ['h1', 'h2', 'h3'] },
+      { key: 'hm1', kind: 'report_1', performedOn: '2026-08-06', performer: 'T_YEN', note: 'Gửi RP 1.1 về việc nghỉ học không báo.', violations: ['h1', 'h2', 'h3'] },
       { key: 'hm2', kind: 'report_2', performedOn: '2026-08-08', performer: 'T_YEN', note: 'Gọi phụ huynh báo HV chưa nộp bài tuần đầu.', violations: ['h4'] },
     ],
   },

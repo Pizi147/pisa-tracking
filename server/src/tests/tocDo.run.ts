@@ -1868,6 +1868,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 10 · Việc 1 (N325): chụp lại 8 băm (QT / GVBM / ADMIN toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ gợi ý (`hint`) của hai nhóm: Trao đổi với PH ghi riêng hạn vi phạm, Kết quả PA
        đọc thứ từ bảng hạn. Đã so JSON ×3 main 91ba7cfb9 ↔ nhánh, 11 góc: 3.894 dòng việc trùng, không thêm, không mất, không việc nào đổi hạn.
        Trước: QL toi ca8719df1a6c66c4 · GVCN toi 6baa9f1ebe3333fd · GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 · GVS toi fdea1912d5102137 */
+    /* Đợt 10 phiên B (N346, N351, chủ SP 22/12): chụp lại 6 băm (QL / QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ: tên bậc "Report 1 · WL 2 · Report 4 + Meeting CX/GĐCN" → "RP 1.1 · WL2 · RP 2.1 + M";
+       "Tuần bắt đầu" (câu nhắc hồ sơ thiếu) và "Tuần bắt đầu học" (tên trường thiếu) → "Tuần bắt đầu LT". Đã kiểm: thay ngược các chữ đó trong JSON thì cả 11 băm trùng ảnh trước.
+       Trước: GVCN toi / GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

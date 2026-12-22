@@ -97,8 +97,8 @@ export function lamDuoc(q: Principal, c: NguCanh): boolean {
   switch (c.loai) {
     case 'khai_bac': return can(q, PERMISSIONS.DISCIPLINE_MANAGE, { classId: c.classId! });
     case 'ky_vong': return can(q, PERMISSIONS.REQUEST_APPROVE, { classId: c.classId! });
-    case 'bc_ph': return q.userId === c.gv || quyenBc(q, { id: c.classId!, branch_id: c.branchId! }).vietHo;
-    case 'bc_ph_qh': return quyenBc(q, { id: c.classId!, branch_id: c.branchId! }).vietHo;
+    case 'bc_ph': return q.userId === c.gv || quyenBc(q, { id: c.classId!, branch_id: c.branchId! }).qlViec;
+    case 'bc_ph_qh': return quyenBc(q, { id: c.classId!, branch_id: c.branchId! }).qlViec;
     case 'mt_cu': return isCoreTeacherOf(q, c.classId!) || can(q, PERMISSIONS.PLAN_WEEK, { classId: c.classId! });
     case 'cham': return q.userId === c.gv || teachesClass(q, c.classId) || can(q, PERMISSIONS.SCORE_EDIT, { classId: c.classId! });   // người giữ theo luật, GV của lớp, Head
     default: return can(q, PERMISSIONS.CASE_APPROVE, { studentId: c.studentId! });

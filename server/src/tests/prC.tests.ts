@@ -59,7 +59,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   const CHU = 'Nhắc nhở HV sau giờ học, HV hứa sửa';
   const lan1 = (note = CHU) => { const sid = emMoi(); return { sid, ...xuLy(sid, [ghiVp(sid)], note) }; };
   /** Report 4 + Meeting: hai phần Meeting vi phạm. */
-  const lanHop = () => { const sid = emMoi(); const vp = ghiVp(sid); xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' }); xoaNho(); const x = { sid, ...xuLy(sid, [vp], CHU) };
+  const lanHop = () => { const sid = emMoi(); const vp = ghiVp(sid); xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho(); const x = { sid, ...xuLy(sid, [vp], CHU) };
     const [xep, kq] = all('SELECT * FROM meeting_phan WHERE xu_ly_id = ? ORDER BY phan DESC', x.mid); return { ...x, xep, kq }; };
   const khoi = (p: any, loai: string, id: number) => doc(() => gv.xemGiaoViec(p, loai, id));
   const chinh = (p: any, x: { bp: number }) => khoi(p, 'bao_ph', x.bp).viecChinh;
@@ -150,13 +150,13 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     }
     /* Đổi bậc chờ Head duyệt. */
     const luc = one('SELECT updated_at u FROM discipline_measures WHERE id = ?', x.mid).u;
-    doc(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [vp], capNhatLuc: luc, kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }));
+    doc(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [vp], capNhatLuc: luc, kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }));
     const yId = one(`SELECT y.id FROM yeu_cau_duyet y JOIN discipline_measures m ON m.id = y.doi_tuong_id WHERE y.loai = 'y_thuc' AND m.thay_cho = ? AND y.trang_thai = 'cho'`, x.mid).id;
     const vc = chinh(gvcn, x);
     assert(vc.coTheSua === false && /duyệt/.test(vc.khoa) && vc.moTa === cu, JSON.stringify(vc));
     assert(ma(() => sua(gvcn, x, 'Chen ngang', cu)) >= 400 && note(x.mid) === cu, 'máy chủ từ chối ở việc con');
     assert(ma(() => ht.suaKhoiChu(gvcn, 'xu_ly', sid, { khoi: 'mo_ta', noiDung: 'Chen ngang', noiDungCu: cu, lan: x.mid })) >= 400 && note(x.mid) === cu, 'máy chủ từ chối ở việc đã xong');
-    doc(() => yc.tuChoiYeuCau(P.mbManager, yId, 'Giữ bậc cũ, chưa cần lên Report 2'));
+    doc(() => yc.tuChoiYeuCau(P.mbManager, yId, 'Giữ bậc cũ, chưa cần lên RP 1.2'));
     assert(chinh(gvcn, x).coTheSua === true && chinh(gvcn, x).moTa === cu && khoi(gvcn, 'xu_ly', sid).coTheSuaMoTa === true, JSON.stringify(chinh(gvcn, x)));
     doc(() => sua(gvcn, x, 'Sửa sau khi Head từ chối', cu));
     assert(note(x.mid) === 'Sửa sau khi Head từ chối', String(note(x.mid)));
@@ -171,7 +171,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     const ty = doc(() => tuyen.dungTuyen(bpxl, { loai: 'vi_pham', khoa: String(x.mid) }));
     for (const [ten, o] of [['khối việc', k], ['tuyến', ty]] as const) {
       const chu = JSON.stringify(o);
-      for (const cam of ['Không làm bài PRC', 'Report 4', 'RP4', CHU]) assert(!chu.includes(cam), `${ten} lộ "${cam}"`);
+      for (const cam of ['Không làm bài PRC', 'RP 2.1', 'RP 2.1', CHU]) assert(!chu.includes(cam), `${ten} lộ "${cam}"`);
     }
     assert(k.viecChinh === null && k.viPham === null && k.moTaTuDong === 'Xếp lịch họp CX/GĐCN với HV và PH về vi phạm.', JSON.stringify([k.viecChinh, k.viPham, k.moTaTuDong]));
     const q = khoi(P.admin, 'meeting', x.kq.id);
@@ -337,7 +337,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     const x = lan1(); co('TVV mới', khoi(tvv, 'bao_ph', x.bp), 1);
     kq(x.bp); doc(() => ht.hoanThanhViec(tvv, 'bao_ph', x.bp, { xong: true })); co('TVV xong', khoi(tvv, 'bao_ph', x.bp), 1);
     const them = ghiVp(x.sid, 'Đi muộn PRC');
-    const con = (vp: string | null) => Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, bao_lai_cua, vi_pham_them, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, 'Report 1', ?, 'mo', ?)`)
+    const con = (vp: string | null) => Number(conn.prepare(`INSERT INTO viec_bao_ph (measure_id, bao_lai_cua, vi_pham_them, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, 'RP 1.1', ?, 'mo', ?)`)
       .run(x.mid, vp, x.sid, TODAY, new Date().toISOString()).lastInsertRowid);
     const bl = con(null), bs = con(JSON.stringify([them]));
     co('báo lại', khoi(tvv, 'bao_ph', bl), 1);

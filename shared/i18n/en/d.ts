@@ -330,7 +330,7 @@ const EN_D_WEB = {
   'Chọn bậc cao nhất HV đã bị xử lý': 'Pick the highest level already applied',
   'Lần xử lý kế tiếp của HV: {nhanLoaiXuLy}.': 'Next action for this student: {nhanLoaiXuLy}.',
   'Chi tiết': 'Details',
-  'Ví dụ: RP2 tháng 8, cô Hà gửi PH': 'E.g. RP2 in August, sent to parents by Ms Ha',
+  'Ví dụ: RP 1.2 tháng 8, cô Hà gửi PH': 'E.g. RP 1.2 in August, sent to parents by Ms Ha',
   'GVCN đã xem, không cần xử lý': 'Core teacher has seen it, no action needed',
 
   /* Phối hợp SOS */
@@ -454,7 +454,6 @@ const EN_D_WEB = {
   'Gửi Head duyệt · trả lời trong 5 ngày': 'Send to Head · reply within 5 days',
   'Bằng chứng · bắt buộc': 'Evidence · required',
   'Biên bản, thư, ảnh chụp… — Head xem bằng chứng trước khi duyệt.': 'Minutes, letters, photos… — the Head reviews evidence before approving.',
-  'Cần xử lý nặng hơn: Meeting CX/GĐCN, WL 3, Đình chỉ…': 'Need a stronger action: Meeting CX/BD, WL 3, Suspension…',
   /* #6 (rà 11/11): đề xuất một màn. */
 
   'Sau khi gửi': 'After sending',
@@ -482,8 +481,7 @@ const EN_D_WEB = {
   'Cũ hơn · Đã ghi nhận ({length})': 'Older · Noted ({length})',
   'Chọn ít nhất một vi phạm.': 'Pick at least one incident.',
   'Lý do đề xuất': 'Reason for proposal',
-  'Ví dụ: Đã đưa REPORT 1, nhắc HV trước lớp': 'E.g. Gave Report 1, reminded the student in class',
-  'Ví dụ: Vi phạm lần 4 sau WL 2, đã báo PH': 'E.g. 4th incident after WL 2, parents informed',
+  'Ví dụ: Đã đưa RP 1.1, nhắc HV trước lớp': 'E.g. Gave RP 1.1, reminded the student in class',
   'Tệp hoặc liên kết (không bắt buộc) đính kèm sau khi lưu.': 'Files or links (optional) can be attached after saving.',
   'Chọn ngày thực hiện': 'Pick the date done',
   'Đã lưu lần xử lý': 'Action saved',
@@ -632,8 +630,7 @@ const EN_D_SHARED = {
   'Môn{so}': 'Subject{so}',
   'Chọn Môn': 'Pick a subject',
   'Vi phạm{so}': 'Incident{so}',
-  'Report 4 + Meeting CX/GĐCN': 'Report 4 + Meeting CX/BD',
-  'Report {BAC_REPORT_TIEP} trở lên': 'Report {BAC_REPORT_TIEP}+',
+  'RP 3.1 trở lên': 'RP 3.1 and above',
   'Xử lý (loại cũ)': 'Action (old type)',
   'Đang soạn': 'Draft',
   'Chờ Head duyệt': 'Awaiting Head',

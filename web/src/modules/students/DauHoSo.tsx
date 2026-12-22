@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { HopLich, type HangHien, type LuuBody } from './HangLichThi.tsx';
 import { Link } from 'react-router-dom';
-import { HIEN_PH, LOAI_HAN_CUA_VIEC, bacNgan, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, chuTuanHoc, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { HIEN_PH, LOAI_HAN_CUA_VIEC, bacDu, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, chuTuanHoc, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { IconNhom, thePhu } from '../congViec/DanhSachViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
@@ -100,7 +100,7 @@ export function DongThongTin({ tt, tvv, mon, deXuatTarget, yThuc, onYThuc, lichT
     tvv && <NhanGt key="tvv" n={t('TVV')} g={tvv} />,
     yThuc && <NhanGt key="yt" n={t('Ý thức')} g={
       <button type="button" onClick={onYThuc} className="min-h-[44px] min-w-[44px] appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[color:var(--text)] hover:text-[color:var(--accent)] sm:min-h-0 sm:min-w-0"
-        aria-label={[t('Ý thức'), yThuc.bac, yThuc.duKien ? t('Dự kiến {nhan}', { nhan: bacNgan(dich(yThuc.duKien)) }) : null, t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
+        aria-label={[t('Ý thức'), yThuc.bac, yThuc.duKien ? t('Dự kiến {nhan}', { nhan: bacDu(dich(yThuc.duKien)) }) : null, t('mở tab Ý thức & Phối hợp')].filter(Boolean).join(', ')}>
         {yThuc.bac && <span className={yThuc.wl ? 'text-bad' : undefined}>{yThuc.bac}</span>}
         {yThuc.duKien && <>{yThuc.bac && ' '}<BadgeDuKien nhan={yThuc.duKien} /></>}
       </button>} />,
@@ -191,7 +191,7 @@ function DongViecHs({ x, onLam, dangMo }: { x: Viec; onLam: (x: Viec) => void; d
   /* Tên việc thường bắt đầu bằng nhãn nút ("Ghi kết quả PA · Reading") → tên = nhãn, phần sau thành thẻ phụ; không thì đoạn đầu của chữ. */
   const ten = chu.startsWith(nut) ? nut : chu.split(' · ')[0];
   /* N126 ③: tên bậc trong thẻ phụ dạng ngắn ("RP2", "WL1"). */
-  const the = thePhu([chu.slice(ten.length).replace(/^[\s·]+/, ''), ...(x.the ?? []).map((th) => dichChu(th))]).map(bacNgan);
+  const the = thePhu([chu.slice(ten.length).replace(/^[\s·]+/, ''), ...(x.the ?? []).map((th) => dichChu(th))]).map(bacDu);
   const bam = x.mo ? () => onLam(x) : undefined;
   return (
     <div data-hd="hs-viec" data-khoa={x.key} onClick={bam}

@@ -394,7 +394,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   bo_sung_ho_so: {
     label: 'Bổ sung hồ sơ thiếu',
-    hint: 'Học viên của bạn còn thiếu Ngày sinh, Email, Tuần bắt đầu hoặc Target (FT). Không tính thời gian.',
+    hint: 'Học viên của bạn còn thiếu Ngày sinh, Email, Tuần bắt đầu LT hoặc Target (FT). Không tính thời gian.',
   },
   /* PR-LT2b (M-05, T47): Mini Test sau bổ trợ miễn phí — hạn = ngày buổi cuối + 2. */
   mini_test: {

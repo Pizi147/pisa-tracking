@@ -445,8 +445,8 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
 
   await checkAsync('TUYEN0-9 · SỬA CẤP BẬC (N70): GVCN gửi → Head duyệt (đang); Head duyệt → xong', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, thang: TODAY.slice(0, 7), ghiChu: 'Report 2 tháng trước, cô Hà gửi' });
-    xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: TODAY.slice(0, 7), ghiChu: 'Thực ra mới Report 1', bacCu: 2 });
+    xu.khaiBac(gvcn, sid, { bac: 2, thang: TODAY.slice(0, 7), ghiChu: 'RP 1.2 tháng trước, cô Hà gửi' });
+    xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: TODAY.slice(0, 7), ghiChu: 'Thực ra mới RP 1.1', bacCu: 2 });
     const id = mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac' AND doi_tuong_id = ? AND trang_thai = 'cho'`, sid).id;
     const a = tuyen(gvcn, 'cap_bac', id);
     assert(ten(a) === 'Sửa cấp bậc:xong → Head duyệt:dang' && a.buoc[0].chiTiet === 'bậc 2 → 1', `sửa bậc: ${ten(a)} · ${a.buoc[0].chiTiet}`);

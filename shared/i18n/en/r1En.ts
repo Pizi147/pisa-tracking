@@ -54,8 +54,8 @@ export const EN_R1_EN = {
   'Head xếp lịch MT': 'Heads schedule MTs',
   'Áp lịch cho {n} lượt': (b) => `Apply schedule to ${so(b.n, 'attempt', 'attempts')}`,
   'Lịch đã đúng': 'Schedule is up to date',
-  'Chưa có Tuần bắt đầu': 'No start week yet',
-  'Điền Tuần bắt đầu ở Sửa thông tin — lịch MT đề xuất hiện ngay ở đây.': 'Set the start week in Edit details — the suggested MT schedule appears here right away.',
+  'Chưa có Tuần bắt đầu LT': 'No LT start week yet',
+  'Điền Tuần bắt đầu LT ở Sửa thông tin — lịch MT đề xuất hiện ngay ở đây.': 'Set the LT start week in Edit details — the suggested MT schedule appears here right away.',
   'Số thứ tự lượt Mock Test trong lộ trình này, kèm kỳ vọng của lượt. Sang lộ trình mới thì đánh lại từ 1.':
     'Mock Test attempt number in this pathway, with its expected band. A new pathway starts again from 1.',
   'Tuần hệ thống tính ra từ tuần bắt đầu học (tuần thứ mấy — mốc mặc định Fast Track tuần 6 · 12 · 16 · 20 · 24). Áp lịch chỉ xếp lượt chưa có lịch.':

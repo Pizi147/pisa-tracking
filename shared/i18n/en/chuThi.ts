@@ -11,7 +11,6 @@ export const EN_CHU_THI = {
   '{khongDay} Làm bài {tuan}.': '{khongDay} Test {tuan}.',
   'Đã thi': 'Exam taken',
   'Dời lịch thi': 'Reschedule test',
-  'Không dự thi': 'Absent',
   'Vắng — dấu "-" trong tuần thi': 'Absent — "-" in the test week',
   'Hết hạn duyệt — phần thi bị huỷ': 'Approval deadline passed — skill cancelled',
   'Xếp lại lịch thi': 'Reschedule test',

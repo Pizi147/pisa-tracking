@@ -39,9 +39,9 @@ export async function runPrWlBangChungTests(t: any) {
     xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi WL qua Zalo cho phụ huynh', ...them });
   const soDone = (sid: number) => hang(`SELECT kind FROM discipline_measures WHERE student_id = ? AND status = 'done'`, sid).length;
 
-  await checkAsync('WLBC-1 · lẻ: WL 1 không tệp riêng → 400 + không ghi gì; tệp gộp từ vi phạm KHÔNG tính (chủ SP 07/12); thư riêng → chốt, tệp vi phạm vẫn gộp', () => thu(() => {
+  await checkAsync('WLBC-1 · lẻ: WL1 không tệp riêng → 400 + không ghi gì; tệp gộp từ vi phạm KHÔNG tính (chủ SP 07/12); thư riêng → chốt, tệp vi phạm vẫn gộp', () => thu(() => {
     const sid = moiEm(); const ids = vps(sid);
-    assert(xu.yThucHocVien(gvcn, sid).keTiep.kind === 'wl_1', 'bậc kế WL 1');
+    assert(xu.yThucHocVien(gvcn, sid).keTiep.kind === 'wl_1', 'bậc kế WL1');
     assert(/^400 .*WL/.test(loi(() => xacNhan(sid, ids))), loi(() => xacNhan(sid, ids)));
     assert(soDone(sid) === 0 && xu.yThucHocVien(gvcn, sid).soBatBuoc > 0, 'lỗi thì không ghi, vi phạm giữ nguyên');
     lk(gvbm, 'violation', ids[0], 'anh-vp');
@@ -71,19 +71,19 @@ export async function runPrWlBangChungTests(t: any) {
     assert(/^400 /.test(loi(() => xacNhan(sid2, ids2, { nhapId: n2.id }))), 'nháp của người khác');
   }));
 
-  await checkAsync('WLBC-3 · ngoài WL giữ N117: Report 1 / Report 2 chốt không cần tệp', () => thu(() => {
+  await checkAsync('WLBC-3 · ngoài WL giữ N117: RP 1.1 / RP 1.2 chốt không cần tệp', () => thu(() => {
     const sid = moiEm(0); const ids = vps(sid);
-    assert(xacNhan(sid, ids).kind === 'report_1', 'Report 1');
+    assert(xacNhan(sid, ids).kind === 'report_1', 'RP 1.1');
   }));
 
-  await checkAsync('WLBC-4 · lô: HV WL có thư riêng (nhapId) chốt WL 1; HV WL chỉ có tệp vi phạm → lỗi tại hàng chỉ "Sửa riêng" (không ghi); HV Report thường vẫn chốt', () => thu(() => {
+  await checkAsync('WLBC-4 · lô: HV WL có thư riêng (nhapId) chốt WL1; HV WL chỉ có tệp vi phạm → lỗi tại hàng chỉ "Sửa riêng" (không ghi); HV Report thường vẫn chốt', () => thu(() => {
     const co = moiEm(); const khong = moiEm(); const thuong = moiEm(0);
     vps(co); const vKhong = vps(khong); vps(thuong);
     lk(gvbm, 'violation', vKhong[0], 'anh-vp');
     const nh = xu.nhapXuLy(gvcn, co); lk(gvcn, 'discipline_measure', nh.id, 'thu-wl1');
     const r = lo.loXuLy(gvcn, cid, { em: [{ studentId: co, nhapId: nh.id }, { studentId: khong }, { studentId: thuong }], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi thư cho phụ huynh' });
     const kq = (s: number) => r.em.find((x: any) => x.studentId === s);
-    assert(kq(co).ok && kq(co).nhan === 'WL 1' && kq(thuong).ok, JSON.stringify(r));
+    assert(kq(co).ok && kq(co).nhan === 'WL1' && kq(thuong).ok, JSON.stringify(r));
     assert(hang(`SELECT 1 FROM discipline_measures WHERE id = ?`, nh.id).length === 0, 'nháp của HV đã dùng');
     assert(!kq(khong).ok && kq(khong).loi.khoa === 'Cần thư WL riêng — Sửa riêng để thêm tệp.' && soDone(khong) === 0, JSON.stringify(kq(khong)));
   }));
@@ -115,9 +115,9 @@ export async function runPrWlBangChungTests(t: any) {
     assert(hang(`SELECT 1 FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, m.id).length === 1, 'tệp lần đầu còn ở lần xử lý');
   }));
 
-  await checkAsync('WLBC-5 · đề xuất vượt bậc / WL 3: gửi không tệp → 400, nháp còn; có tệp → chờ duyệt; Head gỡ tệp rồi Duyệt → 400, thẻ còn chờ', () => thu(async () => {
+  await checkAsync('WLBC-5 · đề xuất vượt bậc / WL3: gửi không tệp → 400, nháp còn; có tệp → chờ duyệt; Head gỡ tệp rồi Duyệt → 400, thẻ còn chờ', () => thu(async () => {
     const sid = moiEm(0); const ids = vps(sid);
-    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: ids, note: 'Vi phạm lặp lại nhiều, đề xuất WL 1 luôn' });
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: ids, note: 'Vi phạm lặp lại nhiều, đề xuất WL1 luôn' });
     assert(/^400 .*WL/.test(loi(() => xu.guiDeXuat(gvcn, nhap.id))), 'không tệp');
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'nhap', 'nháp còn');
     const f = lk(gvcn, 'discipline_measure', nhap.id);
@@ -135,9 +135,9 @@ export async function runPrWlBangChungTests(t: any) {
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, n2.id)[0].status === 'cho_duyet', 'Meeting không cần tệp');
   }));
 
-  await checkAsync('WLBC-6 · Head áp thẳng WL 3: không tệp → 400 (không chốt); có link → đã duyệt', () => thu(() => {
+  await checkAsync('WLBC-6 · Head áp thẳng WL3: không tệp → 400 (không chốt); có link → đã duyệt', () => thu(() => {
     const sid = moiEm(0); const ids = vps(sid);
-    const nhap = xu.deXuat(ql, sid, { kind: 'wl_3', violationIds: ids, note: 'Head quyết WL 3 cho HV này' });
+    const nhap = xu.deXuat(ql, sid, { kind: 'wl_3', violationIds: ids, note: 'Head quyết WL3 cho HV này' });
     assert(/^400 .*WL/.test(loi(() => xu.guiDeXuat(ql, nhap.id))), 'áp thẳng không tệp');
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'nhap', 'chưa chốt');
     lk(ql, 'discipline_measure', nhap.id);
@@ -145,16 +145,16 @@ export async function runPrWlBangChungTests(t: any) {
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'done', 'đã duyệt');
   }));
 
-  await checkAsync('WLBC-8 · "Không nâng" WL (bậc ≤ bậc hiện tại) giữ N117: GVCN gửi + Head duyệt không tệp được; Head áp thẳng WL 2 lặp lại không tệp được', () => thu(() => {
+  await checkAsync('WLBC-8 · "Không nâng" WL (bậc ≤ bậc hiện tại) giữ N117: GVCN gửi + Head duyệt không tệp được; Head áp thẳng WL2 lặp lại không tệp được', () => thu(() => {
     const sid = moiEm(6); const ids = vps(sid);   // đã ở WL 2 (bậc 6)
-    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: ids, note: 'Lặp lại WL 1, không nâng bậc' });
+    const nhap = xu.deXuat(gvcn, sid, { kind: 'wl_1', violationIds: ids, note: 'Lặp lại WL1, không nâng bậc' });
     xu.guiDeXuat(gvcn, nhap.id);
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'cho_duyet', 'gửi không tệp được');
     const yid = (conn.prepare("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?").get(nhap.id) as any).id;
     yc.duyetYeuCau(ql, yid);
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, nhap.id)[0].status === 'done', 'Head duyệt không tệp được');
     const sid2 = moiEm(6); const ids2 = vps(sid2);
-    const n2 = xu.deXuat(ql, sid2, { kind: 'wl_2', violationIds: ids2, note: 'Head giữ WL 2, không nâng bậc' });
+    const n2 = xu.deXuat(ql, sid2, { kind: 'wl_2', violationIds: ids2, note: 'Head giữ WL2, không nâng bậc' });
     xu.guiDeXuat(ql, n2.id);
     assert(hang(`SELECT status FROM discipline_measures WHERE id = ?`, n2.id)[0].status === 'done', 'áp thẳng không nâng không tệp được');
   }));

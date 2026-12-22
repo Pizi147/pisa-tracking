@@ -370,8 +370,8 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   const goc = s.noShow && s.movedFromStart && s.weekStart && s.movedFromStart !== s.weekStart ? tuanLich(s.movedFromStart, homNay) : null;
   const coDiem = cell.diem !== null;
   /* Một dòng trạng thái: như dòng phụ của bảng điểm lớp một kỹ năng (`DongThuongMot`), thêm hạn khi môn còn nợ. */
-  const tt: { chu: string; kind: 'done' | 'idle' | 'doing' | 'waiting' } = coDiem ? { chu: t('Đã có điểm'), kind: 'done' }
-    : s.khongDuThi ? { chu: t('Vắng'), kind: 'idle' }
+  const tt: { chu: string; kind: 'done' | 'idle' | 'doing' | 'waiting'; title?: string } = coDiem ? { chu: t('Đã có điểm'), kind: 'done' }
+    : s.khongDuThi ? { chu: t('Đã huỷ'), kind: 'idle', title: t('Đã huỷ · không thi') }
     : dung ? { chu: chuDung!, kind: s.progress === 'absent' ? 'waiting' : 'idle' }
     : s.progress === 'upcoming' ? { chu: t('Làm bài {tuan}', { tuan: s.weekStart ? tuanLich(s.weekStart, homNay) : '—' }), kind: 'waiting' }
     : { chu: t('Chờ điểm'), kind: 'doing' };
@@ -419,7 +419,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
             ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>}
           </div>
           <div role="cell" aria-colindex={4} className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
-            <Status kind={tt.kind}>{tt.chu}</Status>
+            <Status kind={tt.kind} title={tt.title}>{tt.chu}</Status>
             {/* Quá hạn: đỏ khi là việc của người xem; việc người khác chữ mờ (cùng màu chip "Còn lại" của người khác). */}
             {han && (quaHan && canEdit && !chiDoc ? <div><BadgeHan muc="qua">{han}</BadgeHan></div> : <div className="text-xs text-slate-400">{han}</div>)}
             {/* LUOT-TEN-GV: môn còn nợ mà người xem không nhập được — tên GV môn (khung "Chờ điểm · hạn …" + tên). */}

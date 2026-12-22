@@ -21,9 +21,9 @@ export const EN_PHAN_TICH_V2 = {
   'theo lớp → ngày thi': 'by class → exam date',
   'Danh sách kết quả': 'Results list',
   'Cách tính thanh kết quả': 'How the result bar is counted',
-  'KCK gồm HV không cam kết Target và HV đã nhận WL 2. HV không có Target không tính vào %.': 'No-commitment includes students without a Target commitment and students who received WL 2. Students without a Target are not counted in %.',
+  'KCK gồm HV không cam kết Target và HV đã nhận WL2. HV không có Target không tính vào %.': 'No-commitment includes students without a Target commitment and students who received WL2. Students without a Target are not counted in %.',
   'Điểm kỹ năng so Target overall của HV: trên = Vượt · bằng = Đạt · dưới = Chưa đạt.': 'Skill band versus the student’s overall Target: above = Above · equal = Met · below = Below.',
-  'Thi lại một kỹ năng: chỉ kỹ năng thi lần này. KCK (gồm WL 2) không vào %.': 'Resitting one skill: only the skill taken this time. No-commitment (incl. WL 2) is not counted in %.',
+  'Thi lại một kỹ năng: chỉ kỹ năng thi lần này. KCK (gồm WL2) không vào %.': 'Resitting one skill: only the skill taken this time. No-commitment (incl. WL2) is not counted in %.',
   'Mỗi GV đếm HV mình từng dạy kỹ năng đó có KQ trong kỳ, trừ KCK. Một HV có thể tính cho nhiều GV.': 'Each teacher counts the students they taught that skill with a result in the period, excl. no-commitment. A student can count for several teachers.',
   'Điểm kỹ năng GV dạy so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt.': 'Band of the skill this teacher taught vs Target: above = Above · equal = Met · below = Below.',
   'Mỗi HV GV từng dạy kỹ năng này tính một lần. Điểm kỹ năng GV dạy so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. Trừ KCK.': 'Each student this teacher taught counts once. Band of the taught skill vs Target: above = Above · equal = Met · below = Below. Excludes KCK.',
@@ -64,7 +64,7 @@ export const EN_PHAN_TICH_V2 = {
   'trong kỳ · lượt kỹ năng': 'in period · skill attempts',
   'trong kỳ · trừ KCK': 'in period · excl. no-commitment',
   'Tổng thể · gồm KCK': 'Overall · incl. no-commitment',
-  'KCK (gồm WL 2)': 'No commitment (incl. WL 2)',
+  'KCK (gồm WL2)': 'No commitment (incl. WL2)',
   'Không vào %': 'Not in %',
   'Vấn đề · PA': 'Problem · intervention',
   'HV có Final': 'students with a Final',
@@ -74,6 +74,6 @@ export const EN_PHAN_TICH_V2 = {
   /* PT-a (mockup v19): hàng chân S chéo chung, cột % đúng hạn. */
   'chưa ai nhận · GV có kỹ năng S cùng thấy': 'unclaimed · every S teacher sees them',
   'Bậc · hiện tại › kế': 'Level · current › next',
-  'Bậc cao nhất đã xử lý › lần bắt buộc kế tiếp; WL 3 cần Head duyệt': 'Highest level handled › next required action; WL 3 needs Head approval',
+  'Bậc cao nhất đã xử lý › lần bắt buộc kế tiếp; WL3 cần Head duyệt': 'Highest level handled › next required action; WL3 needs Head approval',
   'đã qua hạn · + {n} bài S chéo chung': 'past due · + {n} shared S cross-marking tests',
 } satisfies Record<string, Dich>;

@@ -99,7 +99,7 @@ export const EN_HD_V2 = {
   'Bấm dòng để làm ngay; lưu xong việc rời danh sách.': 'Click a row to do it now; once saved it leaves the list.',
   'Theo dõi yêu cầu đã gửi': 'Track requests you sent',
   'Mở <b>Công việc › Yêu cầu của tôi</b>.': 'Open <b>Work › My requests</b>.',
-  'Chờ duyệt · Đã duyệt · Bị từ chối (kèm lý do); bị từ chối: sửa và gửi lại.': 'Pending · Approved · Rejected (with reason); rejected: edit and resend.',
+  'Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại.': 'While pending, <b>Edit</b> or <b>Withdraw</b> right on the row; if declined, edit and resend.',
   'Xem số của bạn': 'See your numbers',
   'Tài khoản › Hồ sơ giáo viên': 'Account › Teacher profile',
   'cùng số, gọn hơn.': 'same numbers, shorter.',

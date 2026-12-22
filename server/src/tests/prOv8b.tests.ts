@@ -110,9 +110,9 @@ export async function runPrOv8bTests(t: YThucTestKit) {
           FROM assessment_attempts a WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status != 'cancelled'`, em.cycleId).map((r) => [r.id, r]));
       const truoc = lich();
       /* Turso: TVV đổi tuần = đúng đường QL (+ kiểm quyền `duocDoiMon`), không câu lặp. */
-      const doQl = (() => { conn.exec('SAVEPOINT ql'); try { xoaNho(); const c0 = soCauSql(), d0 = soDongSql(); cycles.updateCycle(P.cpManager, em.cycleId, { startWeek: moi }); return [soCauSql() - c0, soDongSql() - d0]; } finally { conn.exec('ROLLBACK TO ql'); conn.exec('RELEASE ql'); xoaNho(); } })();
+      const doQl = (() => { conn.exec('SAVEPOINT ql'); try { xoaNho(); const c0 = soCauSql(), d0 = soDongSql(); cycles.updateCycle(P.cpManager, em.cycleId, { startWeek: moi, doiMt: true }); return [soCauSql() - c0, soDongSql() - d0]; } finally { conn.exec('ROLLBACK TO ql'); conn.exec('RELEASE ql'); xoaNho(); } })();
       const c1 = soCauSql(), d1 = soDongSql();
-      cycles.updateCycle(v.TVV, em.cycleId, { startWeek: moi });
+      cycles.updateCycle(v.TVV, em.cycleId, { startWeek: moi, doiMt: true });
       const doTvv = [soCauSql() - c1, soDongSql() - d1];
       console.log(`    PATCH /cycles tuần bắt đầu: QL ${doQl[0]} câu / ${doQl[1]} dòng · TVV ${doTvv[0]} câu / ${doTvv[1]} dòng`);
       assert(doTvv[0] <= TRAN_GHI_LO.doiTuanBatDau, `TVV đổi tuần ${doTvv[0]} câu > ${TRAN_GHI_LO.doiTuanBatDau}`);

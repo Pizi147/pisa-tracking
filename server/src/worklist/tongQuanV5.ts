@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { bangLop, lopDayDu, type Principal } from '../permissions.ts';
@@ -170,7 +170,7 @@ export function oTongQuanTvv(p: Principal, o: string): { n: number; tieuDe: stri
     tieuDe: t('Trao đổi với PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}', { dung: ds.filter(dungHan).length, tong: ds.length, tre }),
     rows: ds.map((d) => ({
       id: d.id, title: d.ten, href: `/hoc-vien/${d.hv}`,
-      sub: [d.nhan, t('hạn {ngay}', { ngay: dd(d.han) }), dungHan(d) ? t('Đúng hạn') : d.trangThai === 'xong' ? t('Xong trễ') : t('Chưa báo')].join(' · '),
+      sub: [bacNgan(d.nhan), t('hạn {ngay}', { ngay: dd(d.han) }), dungHan(d) ? t('Đúng hạn') : d.trangThai === 'xong' ? t('Xong trễ') : t('Chưa báo')].join(' · '),
     })),
   };
 }

@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, BAC_CO_MEETING, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -655,18 +655,18 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { kind?: string; customName?: string | null; bacKe?: string | null; soViPham?: number; soTep?: number; cach?: 'ngoai' | 'khong_nang' | 'vuot'; nhanCu?: string };
       d.soTep = ngu.them.get(yc.id)?.so_tep ?? d.soTep;
       d.soViPham = ngu.them.get(yc.id)?.so_vp || d.soViPham;   // từ chối / rút gỡ hết vi phạm khỏi lần → giữ số lúc gửi
-      const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null);
+      const nhan = nhanLoaiXuLy(d.kind ?? '', d.customName ?? null), nhanCu = bacNgan(d.nhanCu);   // N346: thẻ cũ lưu tên bậc cũ ở `nhanCu`, `bacKe`
       /* TINH-HINH: cách lưu lúc gửi (`cachDeXuat`); thẻ cũ không có → LUAT-5: loại trên thang = không tăng bậc. */
       const cach = d.cach ?? ((THANG as readonly string[]).includes(d.kind ?? '') ? 'khong_nang' : 'ngoai');
       return {
-        tieuDe: d.nhanCu ? `Đổi bậc · ${d.nhanCu} → ${nhan}` : `${CACH_NHAN[cach]} · ${nhan}`,   // N159 x4: sửa lần đã xử lý mà đổi bậc
+        tieuDe: nhanCu ? `Đổi bậc · ${nhanCu} → ${nhan}` : `${CACH_NHAN[cach]} · ${nhan}`,   // N159 x4: sửa lần đã xử lý mà đổi bậc
         /* #6 (G3-5): vi phạm + bằng chứng xem NGAY trong panel duyệt (web đọc khi mở panel) — dòng thẻ chỉ còn số. */
         phu: [d.soViPham ? `${d.soViPham} vi phạm` : null, d.soTep ? `${d.soTep} bằng chứng` : null].filter(Boolean).join(' · ') || null,
         dong: [
           `${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
-          ...(d.bacKe ? [`Bậc thang kế tiếp: ${d.bacKe}`] : []),
+          ...(d.bacKe ? [`Bậc thang kế tiếp: ${bacNgan(d.bacKe)}`] : []),
         ],
-        neuDuyet: `${d.nhanCu ? `${d.nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') ? ' · BPXL xếp lịch họp · GĐCN/CX ghi kết quả họp' : ''}.`,   // N282
+        neuDuyet: `${nhanCu ? `${nhanCu} được thay bằng ${nhan} · TVV nhận việc báo PH bậc mới` : 'Xử lý xong ngay · TVV nhận việc báo PH'}${BAC_CO_MEETING.includes(d.kind ?? '') ? ' · BPXL xếp lịch họp · GĐCN/CX ghi kết quả họp' : ''}.`,   // N282
         mo: yc.hoc_vien_id ? duongHoSoHocVien(yc.hoc_vien_id, { tab: 'y-thuc' }) : undefined,
         duLieu: { cach, soTep: d.soTep ?? 0 },   // rà 25/11 (7b): hộp Rút nêu đúng số tệp sẽ mất (số đếm sống ở `nap`)
       };

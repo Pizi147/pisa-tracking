@@ -3,11 +3,10 @@
  * Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn (N174), Tình hình học tập (hỏi GVCN) giữ câu hỏi → null.
  */
 import { db } from '../db.ts';
-import { loaiBaoPh, tenViec, tuanLich } from '../../../shared/domain/index.ts';
+import { bacNgan, loaiBaoPh, tenViec, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CON_DONG } from '../classes/lienPhongBan.ts';
 
-const gon = (bac: string) => bac.replace(/^Report (\d+)/, 'RP$1');
 const sosMt = (sos: number | null | undefined, mt: number | null | undefined) => `SOS${sos ? ` ${sos}` : ''}${mt ? ` sau MT${mt}` : ''}`;
 const maLop = (id: number | null | undefined): string | null => (id ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(id) as { code: string } | undefined)?.code ?? null : null);
 /** Lớp đích của các lệnh chuyển lớp còn chờ bàn giao ở lớp nguồn. */
@@ -50,9 +49,9 @@ export function dongMacDinh(v: NguonDong): string | null {
       if (k === 'test') return `Trao đổi với PH về ${r.ph_luot && !/final/i.test(r.nhan ?? '') ? `kết quả MT${r.ph_luot}` : /^kết quả/i.test(r.nhan ?? '') ? `kết quả${r.nhan.slice('kết quả'.length)}` : r.nhan || 'kết quả Test'}.`;
       if (k === 'tinh_hinh') return 'Trao đổi với PH về tình hình học tập.';
       if (k === 'chuyen_lop') { const m = maLop(JSON.parse(r.md_lenh ?? '[]')?.[1]); return m ? `Trao đổi với PH về chuyển sang lớp ${m}.` : 'Trao đổi với PH về chuyển lớp.'; }
-      if (r.bao_lai_cua && !r.vi_pham_them) return `Báo lại PH: xử lý ${gon(r.nhan ?? 'vi phạm')}.`;   // nhãn đã có "… đã thu hồi"
+      if (r.bao_lai_cua && !r.vi_pham_them) return `Báo lại PH: xử lý ${bacNgan(r.nhan ?? 'vi phạm')}.`;   // nhãn đã có "… đã thu hồi"
       if (r.vi_pham_them) return 'Trao đổi với PH về vi phạm bổ sung.';
-      return `Trao đổi với PH về ${viPham}${v.bac ? `, xử lý ${gon(v.bac)}` : ''}.`;
+      return `Trao đổi với PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}.`;
     }
     case 'meeting': {
       const voi = r.xu_ly_id != null || r.kind === 'cx_meeting_family' ? 'với HV và PH' : 'với HV';

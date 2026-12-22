@@ -616,7 +616,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(!loi.length, `dáng quá hạn tự dựng — dùng BadgeHan / QuaHan / ChipHan: ${loi.slice(0, 5).join(' | ')}`);
   });
 
-  check('KHONG-TRAN-CHU · chip chữ dài (mốc vi phạm "REPORT 4 + MEETING CX/GĐCN", mức Cần hỗ trợ) xuống dòng TRONG khung: không cao cố định, ▾ giữ cuối; có công cụ quét DOM (chủ SP 15/11)', () => {
+  check('KHONG-TRAN-CHU · chip chữ dài (mốc vi phạm "RP 2.1 + M", mức Cần hỗ trợ) xuống dòng TRONG khung: không cao cố định, ▾ giữ cuối; có công cụ quét DOM (chủ SP 15/11)', () => {
     const bl = doc('web/src/modules/yThuc/BangLan.tsx');
     const dauChip = bl.indexOf('export function ChipBac'); const chip = bl.slice(dauChip, bl.indexOf('{mo && (', dauChip));
     assert(/inline-flex min-h-6 max-w-full/.test(chip) && !/[\s`"]h-6\b|max-sm:h-11/.test(chip) && /shrink-0 text-xs text-slate-500">▾/.test(chip), 'ChipBac: min-h, không h-6, ▾ shrink-0');

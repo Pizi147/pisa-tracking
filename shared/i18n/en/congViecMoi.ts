@@ -8,7 +8,7 @@ export const EN_CONG_VIEC_MOI = {
   'việc đã hoàn thành · 30 ngày': 'tasks completed · 30 days',
   'Khớp:': 'Matching:',
   'Không có yêu cầu nào đang chờ': 'No pending requests',
-  'Tất cả yêu cầu ›': 'All requests ›',
+  'Từ chối {ngay}': 'Declined {ngay}',
   'việc đang theo dõi': 'tasks followed',
   'Chưa theo dõi việc nào': 'Not following any tasks',
   'Làm xong phần của bạn trong một việc, việc đó tự vào đây.': 'When you finish your part of a task, it appears here.',

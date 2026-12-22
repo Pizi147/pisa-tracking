@@ -1259,7 +1259,7 @@ export function HoTroHocVienTab() {
             />
           )}
           {(tab === 'van-hanh' || tabVe === 'tat-ca') && !khanXuyen && !!data?.daBoQua?.length && <DaBoQua ds={data.daBoQua} homNay={homNay} onKhoiPhuc={khoiPhuc} />}
-          {tab === 'yeu-cau' && <YeuCauCuaToi gon />}
+          {tab === 'yeu-cau' && <YeuCauCuaToi />}
         </div>
       </div>
         {/* Cột phải dính khi cuộn danh sách dài (mockup `.khu-panel` sticky). */}

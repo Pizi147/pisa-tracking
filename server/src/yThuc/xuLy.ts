@@ -457,7 +457,7 @@ export function kiemKhai(v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }
   const bac = Number(v.bac);
   /* Khai tối đa bậc 6 (WL 2) — hết mạch chính. ponytail: em đã qua Report 7+ trước khi dùng web thì khai WL 2, tăng dần trên web.
      OV-13d (Q5): bậc 0 = "Chưa có xử lý vi phạm" — xác nhận em chưa từng bị xử lý (thoát việc khai bậc, lần kế vẫn Report 1). */
-  if (!Number.isInteger(bac) || bac < 0 || bac > THANG.length) throw badRequest('Chọn bậc đã xử lý: Chưa có xử lý vi phạm, Report 1 … WL 2.');
+  if (!Number.isInteger(bac) || bac < 0 || bac > THANG.length) throw badRequest('Chọn bậc đã xử lý: Chưa có xử lý vi phạm, RP 1.1 … WL2.');
   const thangStr = String(v.thang ?? '').trim();
   const laThang = /^\d{4}-(0[1-9]|1[0-2])$/.test(thangStr);
   if (thangStr && !laThang && !(isIsoDate(thangStr) && new Date(`${thangStr}T00:00:00Z`).toISOString().slice(0, 10) === thangStr)) {
@@ -1176,7 +1176,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   const em = emCua(studentId);
   chanLanMoi(em);   // N184
   if (!deXuatHopLe(kind, em.bac)) {
-    throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL 3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
+    throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
   }
   let customName: string | null = null;
   if (kind === 'other') {

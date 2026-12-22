@@ -562,7 +562,7 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
       assert(x0.nguoiGhi === gvbm.fullName && !!x0.ghiLuc && x0.daSua === false, `vi phạm trong panel: ${JSON.stringify(x0)}`);
       assert(v.choGvSua && v.traLai.length === 1 && v.traLai[0].lyDo === LY_DO && v.traLai[0].nguoiNhan === gvbm.fullName && !!v.traLai[0].traLuc, `yêu cầu mở: ${JSON.stringify(v.traLai)}`);
       const xem = (await goi(gvbm, 'GET', `/y-thuc/tra-lai/${id}`)).json;
-      assert(xem.lanXuLy?.soViPham === 2 && /REPORT|Report/.test(xem.lanXuLy.nhan), `lần xử lý: ${JSON.stringify(xem.lanXuLy)}`);
+      assert(xem.lanXuLy?.soViPham === 2 && /^RP \d\.\d/.test(xem.lanXuLy.nhan), `lần xử lý: ${JSON.stringify(xem.lanXuLy)}`);
       conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(addDays(TODAY, 1), bp);   // hạn đã chỉnh sớm hơn hạn mới → máy tính lại
       const g = await goi(gvbm, 'POST', `/y-thuc/tra-lai/${id}/gui-lai`, { sua: { ten: 'Nói chuyện riêng lúc cô giảng phần 2' } });
       assert(g.status === 200, `gửi lại: ${g.status} ${g.json?.error}`);

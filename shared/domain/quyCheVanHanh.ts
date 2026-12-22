@@ -11,7 +11,7 @@ import { tuanLich } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { laMtCuKyNang } from './vang.ts';
 
-const CHI_TIET_MT_CU = (): string => t('Tuần Test đã qua 2 tuần: "-" ghi Không dự thi — không dời, không tính lần vắng.');
+const CHI_TIET_MT_CU = (): string => t('Tuần Test đã qua 2 tuần: "-" ghi Đã huỷ, không dời, không tính lần vắng.');
 
 /**
  * NHẬP ĐIỂM (Q1, Q2, Q5, Q6, Q7, Q9, Q58). Chủ SP 14/11 (plan.md, #1619): "đã có chữ MT thì tức là Mock test, tính như luật MT bình thường" —
@@ -32,7 +32,7 @@ function quyCheNhapDiemGoc(o: Parameters<typeof quyCheNhapDiem>[0]): QuyChe {
   /* Luật vắng Mock áp cho Mock FT và MỌI MT0; chỉ Progress / Final lớp thường là "dời, không tự huỷ". */
   const theoMock = !o.thuong || !!o.mt0;
   if (o.mtCu) return { chu: t('MT cũ: không hạn · MT trong 4 tuần gần đây vẫn sinh Case') };
-  if (o.tuanThi && h && laMtCuKyNang(o.tuanThi, h)) return { chu: t('"-" lúc này = Không dự thi, không dời'), chiTiet: CHI_TIET_MT_CU() };
+  if (o.tuanThi && h && laMtCuKyNang(o.tuanThi, h)) return { chu: t('"-" lúc này = Đã huỷ, không dời'), chiTiet: CHI_TIET_MT_CU() };
   if (o.tuanThi && h && mondayOfDate(h) < mondayOfDate(o.tuanThi)) {
     /* QC-Q82 [XM]: theo mã NHAP-DIEM-a (`doiVeTuanNayNeuChua`) — lưu điểm trước tuần Test thì máy TỰ dời về tuần này, không hỏi, không cần QL
        (bảng 83 câu ghi "hỏi dời về tuần này rồi lưu"; câu cũ "nhờ QL dời lịch" là luật trước 14/11). */

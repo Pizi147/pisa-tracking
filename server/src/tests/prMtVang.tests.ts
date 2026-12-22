@@ -33,7 +33,7 @@ export async function runPrMtVangTests(t: YThucTestKit) {
     assert(!dm.laMtCuKyNang(WS, '2026-11-15') && dm.laMtCuKyNang(WS, '2026-11-16') && dm.laMtCuKyNang('2026-10-26', QUA), 'mốc MT cũ = thứ Hai tuần thi + 14');
     const lt = (homNay: string) => dm.luatVangThuong(WS, homNay);
     assert(lt(TRONG).tuanMoi === W1S && lt(BU).tuanMoi === W1S && lt(QUA).khongDuThi === true, `lớp thường: ${JSON.stringify([lt(TRONG), lt(BU), lt(QUA)])}`);
-    assert(!dm.cauDaGhiVang('L', 'HV', { kq: 'khong-du-thi' }).includes('huỷ') && dm.cauDaGhiVang('L', 'HV', { kq: 'khong-du-thi' }).includes('Không dự thi'), 'câu Không dự thi');
+    assert(dm.cauDaGhiVang('L', 'HV', { kq: 'khong-du-thi' }) === 'Đã huỷ L · HV', 'N342: câu báo "-" ở MT cũ');
   });
 
   check('MV-0b · thao tác: hộp kỹ năng 3 nút Dời · Vắng · Xoá; không còn Xếp lại bài vắng / Đưa lại vào đợt / Không mock lại', () => {

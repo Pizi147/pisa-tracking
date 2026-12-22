@@ -81,7 +81,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
   }));
   check('N279 ④b · Từ chối rồi Huỷ khi GVCN chưa đọc → cũng gỡ im lặng', thu(() => {
     const x = deXuat(), moc = mocTin();
-    yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL 3');
+    yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL3');
     assert(tinMoi(gvcn.userId, moc).length === 1, `từ chối: một tin ${chu(tinMoi(gvcn.userId, moc))}`);
     yc.huyQuyetDinh(QL, x.the);
     assert(!tinMoi(gvcn.userId, moc).length, chu(tinMoi(gvcn.userId, moc)));
@@ -117,7 +117,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const moc = mocTin(), x = deXuat();
     const nhan = all(`SELECT user_id u, title, entity_type, entity_id, kind, duong FROM notifications WHERE id > ? AND dedup_key = ?`, moc, `duyet-yt:${x.the}`);
     assert(JSON.stringify(nhan.map((r) => r.u).sort()) === JSON.stringify(headCua('MB')) && nhan.length > 0, `người nhận ${JSON.stringify(nhan)} ≠ ${headCua('MB')}`);
-    assert(nhan[0].title === `Việc mới · Duyệt xử lý vi phạm · WL 3 · ${x.ten}`, nhan[0].title);
+    assert(nhan[0].title === `Việc mới · Duyệt xử lý vi phạm · WL3 · ${x.ten}`, nhan[0].title);
     assert(tinDuyet(QL.userId, x.the).length === 1 && tinChuaDoc(QL.userId).ds.some((n: any) => n.dedup_key === `duyet-yt:${x.the}`), 'hiện ở chuông + pop-up');
     assert(duongThongBao({ ...nhan[0], student_id: x.sid, attempt_id: null })?.includes(String(x.the)), `đường ${duongThongBao({ ...nhan[0], student_id: x.sid, attempt_id: null })}`);
     assert(!all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ? AND dedup_key = ?', moc, gvcn.userId, `duyet-yt:${x.the}`).length, 'GVCN không nhận');
@@ -155,7 +155,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
     const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV' });
     xoaNho();
     const moc = mocTin();
-    xu.suaLanXuLy(gvcn, m.id, { kind: 'report_2', violationIds: [e.vp], note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần', capNhatLuc: one('SELECT COALESCE(updated_at, created_at) l FROM discipline_measures WHERE id = ?', m.id).l });
+    xu.suaLanXuLy(gvcn, m.id, { kind: 'report_2', violationIds: [e.vp], note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần', capNhatLuc: one('SELECT COALESCE(updated_at, created_at) l FROM discipline_measures WHERE id = ?', m.id).l });
     xoaNho();
     const tin = all(`SELECT user_id u FROM notifications WHERE id > ? AND dedup_key LIKE 'duyet-yt:%'`, moc);
     assert(tin.length === headCua('MB').length, JSON.stringify(tin));
@@ -187,9 +187,9 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
       assert(ma(() => yc.boHuyQuyetDinh(nguoi, id)) === 409, `${ten}: hoàn tác hai lần 409`);
     }
   };
-  check('N279 ⑦ · Vi phạm WL 3 duyệt → Huỷ → Hoàn tác: lần xử lý, việc Trao đổi với PH, chuông về y như đã duyệt; Huỷ lại được', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.duyetYeuCau(QL, x.the), 'WL 3'); }));
+  check('N279 ⑦ · Vi phạm WL3 duyệt → Huỷ → Hoàn tác: lần xử lý, việc Trao đổi với PH, chuông về y như đã duyệt; Huỷ lại được', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.duyetYeuCau(QL, x.the), 'WL3'); }));
   check('N279 ⑦ · Vi phạm có Meeting duyệt → Huỷ → Hoàn tác: hai phần họp + người theo dõi trở lại', thu(() => { const x = deXuat('meeting_cx'); boHuyY(x.the, () => yc.duyetYeuCau(QL, x.the), 'Meeting CX'); }));
-  check('N279 ⑦ · Vi phạm Từ chối → Huỷ → Hoàn tác: lý do từ chối còn nguyên', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL 3'), 'từ chối'); }));
+  check('N279 ⑦ · Vi phạm Từ chối → Huỷ → Hoàn tác: lý do từ chối còn nguyên', thu(() => { const x = deXuat(); boHuyY(x.the, () => yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL3'), 'từ chối'); }));
   check('N279 ⑦ · GVCN đã đọc tin: Hoàn tác thu tin "Head huỷ quyết định", tin cũ về như trước', thu(() => {
     const x = deXuat();
     boHuyY(x.the, () => { yc.duyetYeuCau(QL, x.the); conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ?').run(TODAY, `yt-da-duyet:${x.mid}`); }, 'đã đọc');
@@ -412,7 +412,7 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
   }));
   check('N279 ⑤ · Bị từ chối, GVCN gửi lại → "Yêu cầu của tôi" không còn đếm lần bị từ chối cũ', thu(() => {
     const truoc = yc.demYeuCau(gvcn).cuaToiTuChoi, x = deXuat();
-    yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL 3'); xoaNho();
+    yc.tuChoiYeuCau(QL, x.the, 'Chưa đủ bằng chứng để lên WL3'); xoaNho();
     assert(yc.demYeuCau(gvcn).cuaToiTuChoi === truoc + 1, 'bị từ chối: +1');
     const n2 = xu.deXuat(gvcn, x.sid, { kind: 'wl_3', violationIds: [x.vp], note: 'Gửi lại, đã thêm biên bản' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: n2.id, url: 'https://example.com/bang-chung-2', displayName: 'Biên bản 2' });

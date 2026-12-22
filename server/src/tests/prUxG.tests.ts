@@ -119,8 +119,8 @@ export async function runPrUxGTests(t: YThucTestKit) {
     assert(y1.gt === 'Không có vi phạm', JSON.stringify(y1));
     const y2 = d.oYThuc({ bacTen: null, nhom: 'moi', soBatBuoc: 0, keTiep: null, han: null, quaHanNgay: null, deXuat: null, soMo: 1, tamDung: false });
     assert(y2.gt === 'Chưa xử lý lần nào' && y2.phu === '1 vi phạm mở · chưa bắt buộc', JSON.stringify(y2));
-    const y3 = d.oYThuc({ bacTen: 'Report 1', nhom: null, soBatBuoc: 0, keTiep: null, han: null, quaHanNgay: null, deXuat: null, soMo: 0, tamDung: false });
-    assert(y3.gt === 'Report 1' && y3.phu === 'không có vi phạm mở', JSON.stringify(y3));
+    const y3 = d.oYThuc({ bacTen: 'RP 1.1', nhom: null, soBatBuoc: 0, keTiep: null, han: null, quaHanNgay: null, deXuat: null, soMo: 0, tamDung: false });
+    assert(y3.gt === 'RP 1.1' && y3.phu === 'không có vi phạm mở', JSON.stringify(y3));
   });
   check('G5b · khối Thang xử lý: hai nút "Xác nhận xử lý" / "Đề xuất QL duyệt" chỉ hiện khi có vi phạm chưa xử lý xong (≥ 1; quyết định 02/10 xử lý được cả khi mới 1 vi phạm)', () => {
     const s = doc('web/src/modules/yThuc/ThangYThuc.tsx');

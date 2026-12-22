@@ -213,7 +213,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
           </Truong>
         )}
         {!tt.cycleId && (
-          <Truong nhan={t('Tuần bắt đầu')} as="div">
+          <Truong nhan={t('Tuần bắt đầu LT')} as="div">
             <OTuanBatDau tuanChon={tuanChonDuoc(homNay)} tuan={tuan} setTuan={setTuan} homNay={homNay} oProps={{}} />
           </Truong>
         )}

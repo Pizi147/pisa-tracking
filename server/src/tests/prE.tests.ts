@@ -51,7 +51,7 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
   const lan = (p: any, sid: number, mid: number) => dong(p, sid).find((r) => r.loai === 'xu-ly' && r.id === mid);
   const lichSu = (v: number) => one("SELECT COUNT(*) n FROM violation_history WHERE violation_id = ? AND field = 'measure'", v).n as number;
   const baoPh = (sid: number, viecId: number) => doc(() => bp.ghiKetQuaBaoPh(loadPrincipal(one('SELECT consultant_user_id u FROM students WHERE id = ?', sid).u), { viecIds: [viecId], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV về lần xử lý.' }));
-  const bac3 = (sid: number) => doc(() => xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' }));
+  const bac3 = (sid: number) => doc(() => xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
 
   check('PRE-1 · `them` / `bo` tính trên danh sách đang có: hai người cùng thêm không mất mục của nhau; bỏ hết vi phạm thật → chặn; mục đã có / không có → bỏ qua', thu(() => {
     const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
@@ -117,7 +117,7 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
 
   check('PRE-5 · lần chờ Head: thêm vi phạm + nhắc nhở được, Head duyệt thì theo lần; lần ĐỀ XUẤT đổi bậc đang chờ cũng thêm được, lần cũ vẫn khoá', thu(() => {
     const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
-    doc(() => xu.suaLanXuLy(gvcn, m, { violationIds: [a], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm', capNhatLuc: one('SELECT COALESCE(updated_at, created_at) u FROM discipline_measures WHERE id = ?', m).u }));
+    doc(() => xu.suaLanXuLy(gvcn, m, { violationIds: [a], kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm', capNhatLuc: one('SELECT COALESCE(updated_at, created_at) u FROM discipline_measures WHERE id = ?', m).u }));
     const dx = one('SELECT id FROM discipline_measures WHERE thay_cho = ?', m)?.id as number;
     assert(dx && one('SELECT status s FROM discipline_measures WHERE id = ?', dx).s === 'cho_duyet', 'có đề xuất đổi bậc đang chờ');
     const b = ghi(sid), n = ghi(sid, { chiNhac: true });
@@ -158,10 +158,10 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
       const u = gv.nguoiMeeting(g.phan, g.branch_id, g.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', sid).u).u as number;
       return doc(() => mw.myWork(loadPrincipal(u)).groups.flatMap((q: any) => q.items)).find((q: any) => q.key === id); };
     const x = viec(`meeting_xep_lich:${xep.id}`);
-    assert(x && !/report|meeting \+|RP ?4|WL|warning|thôi học/i.test(JSON.stringify({ ...x, key: '', group: '' }).replace(/Meeting CX\/GĐCN/g, '')), `xếp lịch lộ bậc: ${JSON.stringify(x)}`);
+    assert(x && !/report|meeting \+|RP ?\d|WL|warning|thôi học/i.test(JSON.stringify({ ...x, key: '', group: '' }).replace(/Meeting CX\/GĐCN/g, '')), `xếp lịch lộ bậc: ${JSON.stringify(x)}`);
     doc(() => gv.xongPhanMeeting(P.admin, xep.id, { ngayGio: `${TODAY} 09:00`, ketQua: 'Hẹn PH sáng nay' }));
     const k = viec(`meeting_ket_qua:${kq.id}`);
-    assert(k?.bac && /Report 4/.test(k.bac), `ghi kết quả có bậc: ${JSON.stringify(k)}`);
+    assert(k?.bac && /^RP 2\.1 \+ M/.test(k.bac), `ghi kết quả có bậc: ${JSON.stringify(k)}`);
     doc(() => gv.xongPhanMeeting(P.admin, kq.id, { ketQua: 'PH đồng ý kèm HV làm bài mỗi tối' }));
     const r = lan(gvcn, sid, m).ketQuaHop;
     assert(r?.noiDung === 'PH đồng ý kèm HV làm bài mỗi tối' && r.nguoi && String(r.ngay).startsWith(TODAY), JSON.stringify(r));

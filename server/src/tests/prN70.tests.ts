@@ -56,7 +56,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-2 · GVCN khai LẦN ĐẦU áp ngay (không thẻ); GVCN SỬA → thẻ `sua_khai_bac` chờ Head, bậc CHƯA đổi ở mọi nơi; lý do bắt buộc; gửi lại = thay nội dung (một thẻ); GVBM 403', () => thu(() => {
     const sid = moiEm();
-    const r0 = xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'Report 2 bản giấy' });
+    const r0 = xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'RP 1.2 bản giấy' });
     assert(r0.ok === true && !r0.guiDuyet && khai(sid).bac === 2 && the(sid).length === 0, 'khai lần đầu áp ngay');
     assert(hs(gvcn, sid).suaKhaiCanDuyet === true && hs(head, sid).suaKhaiCanDuyet === false, 'cờ nút "Gửi Head duyệt" theo người xem');
 
@@ -65,21 +65,21 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
     const ngan = loi(() => xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: THANG, ghiChu: 'ok', bacCu: 2 }));   // B-2 (N50 ⑥): lý do ≥ 8 ký tự
     assert(ngan.status === 400 && /8 ký tự/.test(ngan.msg) && the(sid).length === 0, `B-2: lý do 2 ký tự vẫn qua: ${ngan.status} ${ngan.msg}`);
-    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: NGAY, ghiChu: 'Thực ra mới Report 1', bacCu: 2 });
+    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: NGAY, ghiChu: 'Thực ra mới RP 1.1', bacCu: 2 });
     const y = the(sid);
     assert(r.guiDuyet === true && r.yeuCauId === y[0].id && r.bac === 2, JSON.stringify(r));
     assert(y.length === 1 && y[0].trang_thai === 'cho' && y[0].phan_loai === 'y-thuc' && y[0].nguoi_xin === gvcn.userId && y[0].hoc_vien_id === sid
-      && y[0].ly_do === 'Thực ra mới Report 1' && y[0].han_duyet === hanDuyetMacDinh('y_thuc', TODAY), JSON.stringify(y));
+      && y[0].ly_do === 'Thực ra mới RP 1.1' && y[0].han_duyet === hanDuyetMacDinh('y_thuc', TODAY), JSON.stringify(y));
     const d = JSON.parse(y[0].du_lieu);
     assert(d.bacCu === 2 && d.bac === 1 && d.thang === NGAY, y[0].du_lieu);
-    assert(khai(sid).bac === 2 && khai(sid).thang === THANG && khai(sid).ghi_chu === 'Report 2 bản giấy', 'dòng khai còn nguyên');
+    assert(khai(sid).bac === 2 && khai(sid).thang === THANG && khai(sid).ghi_chu === 'RP 1.2 bản giấy', 'dòng khai còn nguyên');
     const h = hs(gvcn, sid);
     assert(h.bac === 2 && h.keTiep.bac === 3 && h.khai.bac === 2, 'bậc cũ giữ ở hồ sơ');
     assert(h.khai.cho && h.khai.cho.id === y[0].id && h.khai.cho.bac === 1 && h.khai.cho.han === y[0].han_duyet, JSON.stringify(h.khai));
 
     /* Thẻ ở Chờ duyệt của Head: nhóm Ý thức, bậc cũ → bậc mới. */
     const hop = yc.hopChoDuyet(head, {}).the.find((x: any) => x.id === y[0].id);
-    assert(hop && hop.phanLoai === 'y-thuc' && /Report 2 → Report 1/.test(hop.tieuDe) && hop.kieuNut === 'duyet-tu-choi', JSON.stringify(hop));
+    assert(hop && hop.phanLoai === 'y-thuc' && /RP 1\.2 → RP 1\.1/.test(hop.tieuDe) && hop.kieuNut === 'duyet-tu-choi', JSON.stringify(hop));
 
     /* Gửi lại = thay nội dung, vẫn một thẻ. */
     const r2 = xu.suaKhaiBac(gvcn, sid, { bac: 0, ghiChu: 'Chưa xử lý lần nào', bacCu: 2 });
@@ -92,12 +92,12 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-3 · Head DUYỆT → bậc đổi (ngày / tháng, ghi chú theo yêu cầu), thẻ "duyet", GVCN có chuông, nhật ký sửa cấp bậc; Head huỷ quyết định trong ngày → bậc về như cũ', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'Report 2' });
-    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: NGAY, ghiChu: 'Thực ra mới Report 1', bacCu: 2 });
+    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'RP 1.2' });
+    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, thang: NGAY, ghiChu: 'Thực ra mới RP 1.1', bacCu: 2 });
     assert(loi(() => yc.duyetYeuCau(gvcn, r.yeuCauId)).status === 403 && khai(sid).bac === 2, 'GVCN tự duyệt: 403');
     const kq = yc.duyetYeuCau(head, r.yeuCauId);
     const k = khai(sid);
-    assert(k.bac === 1 && k.thang === NGAY && k.ghi_chu === 'Thực ra mới Report 1' && k.sua_boi === gvcn.userId, JSON.stringify(k));   // PR-05 (B1-17): người sửa = người gửi; Head ở thẻ
+    assert(k.bac === 1 && k.thang === NGAY && k.ghi_chu === 'Thực ra mới RP 1.1' && k.sua_boi === gvcn.userId, JSON.stringify(k));   // PR-05 (B1-17): người sửa = người gửi; Head ở thẻ
     assert(the(sid)[0].trang_thai === 'duyet' && hs(gvcn, sid).bac === 1 && hs(gvcn, sid).khai.cho === null, 'thẻ đã duyệt, hồ sơ bậc mới');
     assert(get("SELECT kind FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `duyet_ket_qua:${r.yeuCauId}`)?.kind === 'duyet_ket_qua', 'chuông kết quả cho GVCN');
     assert(get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'discipline.declare_level_edit' AND entity_type = 'student' AND entity_id = ?", sid).n === 1, 'nhật ký');
@@ -108,7 +108,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('C-4 (N70, RKC-3b) · Huỷ quyết định thẻ sửa bậc: đã có lần xử lý MỚI sau lần duyệt → chặn có lý do + bước tiếp, bậc giữ', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2' });
     const r = xu.suaKhaiBac(gvcn, sid, { bac: 4, ghiChu: 'Lên bậc 4 theo hồ sơ', bacCu: 2 });
     yc.duyetYeuCau(head, r.yeuCauId);
     conn.prepare("INSERT INTO discipline_measures (student_id, kind, status, owner_user_id, created_by, created_at) VALUES (?, 'report_4_meeting', 'done', ?, ?, ?)")
@@ -120,12 +120,12 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-4 · Head TỪ CHỐI (lý do bắt buộc) → bậc cũ giữ, thẻ "tu_choi" + lý do, chuông "bị từ chối" cho GVCN; GVCN gửi lại được (thẻ mới)', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL 1' });
-    const r = xu.suaKhaiBac(gvcn, sid, { bac: 5, ghiChu: 'Lên Report 5', bacCu: 3 });
+    xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1' });
+    const r = xu.suaKhaiBac(gvcn, sid, { bac: 5, ghiChu: 'Lên RP 2.2', bacCu: 3 });
     assert(loi(() => yc.tuChoiYeuCau(head, r.yeuCauId, '')).status === 400, 'thiếu lý do');
-    yc.tuChoiYeuCau(head, r.yeuCauId, 'Hồ sơ giấy chỉ có WL 1');
+    yc.tuChoiYeuCau(head, r.yeuCauId, 'Hồ sơ giấy chỉ có WL1');
     const y = the(sid)[0];
-    assert(y.trang_thai === 'tu_choi' && y.ly_do_tu_choi === 'Hồ sơ giấy chỉ có WL 1' && khai(sid).bac === 3 && hs(gvcn, sid).khai.cho === null, JSON.stringify(y));
+    assert(y.trang_thai === 'tu_choi' && y.ly_do_tu_choi === 'Hồ sơ giấy chỉ có WL1' && khai(sid).bac === 3 && hs(gvcn, sid).khai.cho === null, JSON.stringify(y));
     assert(get("SELECT kind FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `duyet_ket_qua:${r.yeuCauId}`)?.kind === 'duyet_tu_choi', 'chuông từ chối');
     const r2 = xu.suaKhaiBac(gvcn, sid, { bac: 4, ghiChu: 'Gửi lại kèm biên bản', bacCu: 3 });
     assert(r2.yeuCauId !== r.yeuCauId && the(sid).length === 2 && the(sid)[1].trang_thai === 'cho', 'gửi lại sau từ chối = thẻ mới');
@@ -133,7 +133,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-5 · GVCN RÚT yêu cầu còn chờ → thẻ tự đóng "Người gửi đã rút", bậc giữ; người khác rút 403', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2' });
     const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, ghiChu: 'Nhầm bậc, xin hạ xuống', bacCu: 2 });
     assert(loi(() => yc.rutYeuCau(gvbm, r.yeuCauId)).status === 403, 'người khác rút: 403');
     yc.rutYeuCau(gvcn, r.yeuCauId);
@@ -143,7 +143,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-6 · Head / Quản trị SỬA áp ngay (không thẻ). Bậc đã khác lúc GVCN gửi → thẻ không còn hiện ở hồ sơ, Head duyệt bị chặn + thẻ tự đóng, bậc của Head giữ', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2' });
     const a = xu.suaKhaiBac(head, sid, { bac: 3, ghiChu: 'Head sửa theo hồ sơ', bacCu: 2 });
     assert(a.ok === true && !a.guiDuyet && khai(sid).bac === 3 && the(sid).length === 0, 'Head áp ngay');
     const b = xu.suaKhaiBac(P.admin, sid, { bac: 2, ghiChu: 'Quản trị sửa', bacCu: 3 });
@@ -160,9 +160,9 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-7 · Quá hạn duyệt (như thẻ Ý thức): máy chốt theo GVCN — bậc đổi, thẻ "tu_dong" lý do giữ quyết định GVCN; thẻ chưa quá hạn không đụng', () => thu(() => {
     const a = moiEm(), b = moiEm();
-    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, b, { bac: 2, ghiChu: 'Report 2' });
-    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, thang: THANG, ghiChu: 'Hạ về Report 1', bacCu: 2 });
-    xu.suaKhaiBac(gvcn, b, { bac: 1, ghiChu: 'Hạ về Report 1', bacCu: 2 });
+    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'RP 1.2' }); xu.khaiBac(gvcn, b, { bac: 2, ghiChu: 'RP 1.2' });
+    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, thang: THANG, ghiChu: 'Hạ về RP 1.1', bacCu: 2 });
+    xu.suaKhaiBac(gvcn, b, { bac: 1, ghiChu: 'Hạ về RP 1.1', bacCu: 2 });
     conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(addDays(TODAY, -1), ra.yeuCauId);
     xu.quetYThucHetHan(conn, TODAY);
     assert(khai(a).bac === 1 && khai(a).thang === THANG && khai(a).sua_boi === gvcn.userId, JSON.stringify(khai(a)));
@@ -172,8 +172,8 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('C-7 · quét hết hạn thẻ Ý thức: một thẻ lỗi (đối tượng không còn) bị bỏ qua + log, thẻ khác vẫn chốt — không ném lỗi cả lượt quét', () => thu(() => {
     const a = moiEm();
-    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' });
-    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, thang: THANG, ghiChu: 'Hạ về Report 1', bacCu: 2 });
+    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'RP 1.2' });
+    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, thang: THANG, ghiChu: 'Hạ về RP 1.1', bacCu: 2 });
     const han = addDays(TODAY, -1);
     conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(han, ra.yeuCauId);
     const xau = Number(conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, han_duyet, trang_thai, tao_luc) VALUES ('thu_hoi_y_thuc', 'can_quyet', 'discipline_measure', 987654321, ?, 'cho', ?)`)
@@ -188,7 +188,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-8 · Lô cả lớp (GVCN): HV chưa khai áp ngay, HV đã khai → gửi Head duyệt từng HV (bậc giữ); thiếu ghi chú chung → HV đã khai báo riêng; Hoàn tác lô: xoá dòng vừa khai + rút thẻ vừa gửi; GVCN không hoàn tác "về bậc trước" được; Head lô áp ngay', () => thu(() => {
     const moi = moiEm(), cu = moiEm(), cu2 = moiEm();
-    xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, cu2, { bac: 3, ghiChu: 'WL 1' });
+    xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'RP 1.2' }); xu.khaiBac(gvcn, cu2, { bac: 3, ghiChu: 'WL1' });
     const bang = lo.loYThucLop(gvcn, cid);
     assert(bang.laQl === false && bang.em.find((x: any) => x.studentId === cu).capBac.cho === null, 'bảng lô: chưa có thẻ chờ');
 
@@ -235,13 +235,13 @@ export async function runPrN70Tests(t: YThucTestKit) {
   const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
   await checkAsync('N70-9 · Tốc độ: hồ sơ Ý thức + bảng lô KHÔNG thêm câu khi HV có thẻ sửa bậc đang chờ; một lần gửi + lô 4 HV gửi Head duyệt trong trần `TRAN_GHI_LO` (tocDoDuong.ts)', () => thu(() => {
     const a = moiEm();
-    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'RP 1.2' });
     const hs0 = dem(() => hs(gvcn, a)), lo0 = dem(() => lo.loYThucLop(gvcn, cid));
-    const n1 = dem(() => xu.suaKhaiBac(gvcn, a, { bac: 1, ghiChu: 'Hạ về Report 1', bacCu: 2 }));
+    const n1 = dem(() => xu.suaKhaiBac(gvcn, a, { bac: 1, ghiChu: 'Hạ về RP 1.1', bacCu: 2 }));
     const hs1 = dem(() => hs(gvcn, a)), lo1 = dem(() => lo.loYThucLop(gvcn, cid));
     assert(hs(gvcn, a).khai.cho && hs1 === hs0 && lo1 === lo0, `hồ sơ ${hs0} → ${hs1} câu · bảng lô ${lo0} → ${lo1} câu`);
     const ems = Array.from({ length: 4 }, () => moiEm());
-    for (const sid of ems) xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2' });
+    for (const sid of ems) xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2' });
     const n = dem(() => { const r = lo.loCapBac(gvcn, cid, { em: ems.map((studentId) => ({ studentId, bac: 1 })), ghiChu: 'Rà lại hồ sơ giấy' }); assert(r.em.every((x: any) => x.ok && x.guiDuyet), JSON.stringify(r)); });
     console.log(`      đo: hồ sơ Ý thức ${hs1} câu · bảng lô ${lo1} câu (có / không thẻ chờ như nhau) · một lần gửi ${n1} câu · lô gửi duyệt ${n} câu / 4 HV = ${(n / 4).toFixed(1)}`);
     assert(n1 <= TRAN_GHI_LO.guiSuaKhai, `một lần gửi ${n1} câu > trần ${TRAN_GHI_LO.guiSuaKhai}`);
@@ -251,7 +251,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
   /* ---------------------------------------------------------------- PTA rà sâu #2058 */
   await checkAsync('N70-10 · GVCN gửi mà bậc VÀ ngày / tháng đều bằng dòng khai → 400 "Chưa đổi gì", không tạo thẻ; chỉ đổi ngày / tháng thì vẫn gửi được', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'RP 1.2' });
     const l = loi(() => xu.suaKhaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'Chỉ đổi ghi chú', bacCu: 2 }));
     assert(l.status === 400 && /Chưa đổi gì/.test(l.msg) && the(sid).length === 0, `${l.status} ${l.msg}`);
     const r = xu.suaKhaiBac(gvcn, sid, { bac: 2, thang: NGAY, ghiChu: 'Ghi lại đúng ngày', bacCu: 2 });
@@ -260,7 +260,7 @@ export async function runPrN70Tests(t: YThucTestKit) {
 
   await checkAsync('N70-11 · Hoàn tác lô với HV có thẻ gửi TỪ TRƯỚC lô (lô ghi đè): thẻ KHÔNG bị rút — khôi phục nội dung cũ (lý do, bậc xin, ngày / tháng, người gửi); thẻ mới tạo trong lô thì rút', () => thu(() => {
     const cu = moiEm(), moi = moiEm();
-    xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, moi, { bac: 2, ghiChu: 'Report 2' });
+    xu.khaiBac(gvcn, cu, { bac: 2, ghiChu: 'RP 1.2' }); xu.khaiBac(gvcn, moi, { bac: 2, ghiChu: 'RP 1.2' });
     const r0 = xu.suaKhaiBac(gvcn, cu, { bac: 1, thang: NGAY, ghiChu: 'Gửi từ panel một HV', bacCu: 2 });
     const r = lo.loCapBac(gvcn, cid, { em: [{ studentId: cu, bac: 4 }, { studentId: moi, bac: 3 }], ghiChu: 'Lô ghi đè' });
     const kq = (sid: number) => r.em.find((x: any) => x.studentId === sid);
@@ -279,15 +279,15 @@ export async function runPrN70Tests(t: YThucTestKit) {
       roles: [{ role: 'cx', branches: [cn] }] }).userId);
     const cxMb = taoCx('MB'), cxCp = taoCx('CP');
     const a = moiEm(), b = moiEm();
-    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'Report 2' }); xu.khaiBac(gvcn, b, { bac: 2, ghiChu: 'Report 2' });
-    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, ghiChu: 'Hạ về Report 1', bacCu: 2 });
-    const rb = xu.suaKhaiBac(gvcn, b, { bac: 3, ghiChu: 'Lên WL 1', bacCu: 2 });
+    xu.khaiBac(gvcn, a, { bac: 2, ghiChu: 'RP 1.2' }); xu.khaiBac(gvcn, b, { bac: 2, ghiChu: 'RP 1.2' });
+    const ra = xu.suaKhaiBac(gvcn, a, { bac: 1, ghiChu: 'Hạ về RP 1.1', bacCu: 2 });
+    const rb = xu.suaKhaiBac(gvcn, b, { bac: 3, ghiChu: 'Lên bậc WL1', bacCu: 2 });
     for (const cx of [cxCp, cxMb]) {
-      assert(loi(() => yc.duyetYeuCau(cx, ra.yeuCauId)).status === 403 && loi(() => yc.tuChoiYeuCau(cx, rb.yeuCauId, 'Hồ sơ giấy chỉ có Report 2')).status === 403, 'CX: 403');
+      assert(loi(() => yc.duyetYeuCau(cx, ra.yeuCauId)).status === 403 && loi(() => yc.tuChoiYeuCau(cx, rb.yeuCauId, 'Hồ sơ giấy chỉ có RP 1.2')).status === 403, 'CX: 403');
     }
     assert(khai(a).bac === 2 && khai(b).bac === 2 && the(a)[0].trang_thai === 'cho' && the(b)[0].trang_thai === 'cho', 'CX bị chặn: thẻ vẫn chờ, bậc giữ');
     yc.duyetYeuCau(head, ra.yeuCauId);
-    yc.tuChoiYeuCau(head, rb.yeuCauId, 'Hồ sơ giấy chỉ có Report 2');
+    yc.tuChoiYeuCau(head, rb.yeuCauId, 'Hồ sơ giấy chỉ có RP 1.2');
     assert(khai(a).bac === 1 && the(a)[0].trang_thai === 'duyet' && khai(b).bac === 2 && the(b)[0].trang_thai === 'tu_choi', JSON.stringify([the(a)[0], the(b)[0]]));
     const t2 = xu.suaKhaiBac(cxMb, b, { bac: 4, ghiChu: 'CX sửa theo hồ sơ', bacCu: 2 });
     assert(!t2.guiDuyet && khai(b).bac === 4, 'CX sửa thẳng áp ngay');
@@ -298,12 +298,12 @@ export async function runPrN70Tests(t: YThucTestKit) {
      lộ trình của dòng khai (`cycleId`), không chỉ bậc — kẻo ghi nhầm vào dòng khai của chuỗi mới. */
   await checkAsync('N70-14 · Áp thẻ mà dòng khai hiện tại thuộc CHUỖI KHÁC lúc gửi (bậc trùng) → 409, dòng khai không đổi; đúng chuỗi thì áp', () => thu(() => {
     const sid = moiEm();
-    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'Report 2' });
-    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, ghiChu: 'Hạ về Report 1', bacCu: 2 });
+    xu.khaiBac(gvcn, sid, { bac: 2, thang: THANG, ghiChu: 'RP 1.2' });
+    const r = xu.suaKhaiBac(gvcn, sid, { bac: 1, ghiChu: 'Hạ về RP 1.1', bacCu: 2 });
     const y = the(sid)[0]; const d = JSON.parse(y.du_lieu);
     const lech = { id: y.id, doi_tuong_id: sid, du_lieu: JSON.stringify({ ...d, cycleId: d.cycleId + 100000 }) };
     const l = loi(() => xu.apDungSuaKhai(head.userId, lech));
-    assert(l.status === 409 && khai(sid).bac === 2 && khai(sid).ghi_chu === 'Report 2', `${l.status} ${l.msg} ${JSON.stringify(khai(sid))}`);
+    assert(l.status === 409 && khai(sid).bac === 2 && khai(sid).ghi_chu === 'RP 1.2', `${l.status} ${l.msg} ${JSON.stringify(khai(sid))}`);
     yc.duyetYeuCau(head, r.yeuCauId);
     assert(khai(sid).bac === 1, 'đúng chuỗi: áp');
   }));

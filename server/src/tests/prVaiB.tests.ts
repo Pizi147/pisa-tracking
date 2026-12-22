@@ -227,15 +227,15 @@ export async function runPrVaiBTests(t: YThucTestKit) {
       hoTro: ['Writing Task 2', 'Speaking'],
       viec: [{ loai: 'nguyen-nhan', chu: 'Xác nhận nguyên nhân Speaking', kyNangTen: 'Speaking', quaHanNgay: null },
         { loai: 'ghi-ket-qua', chu: 'Kết quả tuần W4 SEP · PA …', kyNangTen: 'Writing Task 2', quaHanNgay: 3 }],
-      yThuc: { nhom: 'bat_buoc', keTiep: 'Report 2', han: '2026-10-04', quaHanNgay: null, deXuat: null },
+      yThuc: { nhom: 'bat_buoc', keTiep: 'RP 1.2', han: '2026-10-04', quaHanNgay: null, deXuat: null },
     });
-    assert(JSON.stringify(chu(r)) === JSON.stringify(['MT1 SOS 2: đang hỗ trợ Writing Task 2 và Speaking', 'PA Writing Task 2 quá hạn Kết quả 3 ngày', 'Ý thức: bắt buộc Report 2, hạn hết 04/10/26']), JSON.stringify(r));
+    assert(JSON.stringify(chu(r)) === JSON.stringify(['MT1 SOS 2: đang hỗ trợ Writing Task 2 và Speaking', 'PA Writing Task 2 quá hạn Kết quả 3 ngày', 'Ý thức: bắt buộc RP 1.2, hạn hết 04/10/26']), JSON.stringify(r));
     assert(r.map((m) => m.tone).join() === 'sos2,danger,warn', `màu: ${r.map((m) => m.tone)}`);
   });
 
   check('VAI-b (3) · cauTomTat: Tạm dừng / KCK / Sắp chuyển / Đã kết thúc đứng đầu, bỏ mệnh đề cuối; không bao giờ quá 3 mảnh', () => {
     const day = { hoTro: ['Reading'], viec: [{ loai: 'ghi-ket-qua', chu: 'Kết quả', kyNangTen: 'Reading', quaHanNgay: 2 }],
-      yThuc: { nhom: 'bat_buoc', keTiep: 'Report 1', han: '2026-10-04', quaHanNgay: null, deXuat: null } };
+      yThuc: { nhom: 'bat_buoc', keTiep: 'RP 1.1', han: '2026-10-04', quaHanNgay: null, deXuat: null } };
     const td = cau({ ...day, dacBiet: { loai: 'tam-dung', tu: '2026-09-07' } });
     /* OV-11d (CA2-12): Tạm dừng nói ở dải ngay dưới (ngày, lý do, nút Quay lại học) — câu không lặp "Tạm dừng từ". */
     assert(!td.some((m) => m.chu.startsWith('Tạm dừng')) && td.length === 3, JSON.stringify(td));
@@ -277,8 +277,8 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(d.oHocThuat([{ short: 'L', label: 'L', category: 'listening', missed: null, cases: [] }, { short: 'R', label: 'R', category: 'reading', missed: null, cases: [] }]).phu === 'chưa có điểm', 'chưa điểm');
     assert(d.oHocThuat([{ short: 'L', label: 'L', category: 'listening', missed: false, cases: [] }, { short: 'R', label: 'R', category: 'reading', missed: null, cases: [] }]).phu === 'Không có Case mở', 'thiếu điểm một kỹ năng');
     assert(d.oHocThuat([]).phu === 'chưa có điểm', 'bảng trống (PET)');
-    const y = d.oYThuc({ bacTen: 'Report 1', nhom: 'bat_buoc', soBatBuoc: 3, keTiep: 'Report 2', han: '2026-10-04', quaHanNgay: null, deXuat: null, soMo: 3, tamDung: false }, '2026-09-14');
-    assert(y.gt === 'Report 1' && y.tren === 'bậc đã xử lý' && y.phu === '3 vi phạm / 2 tuần → bắt buộc Report 2 · hạn hết 04/10/26' && y.tone === 'warn', JSON.stringify(y));
+    const y = d.oYThuc({ bacTen: 'RP 1.1', nhom: 'bat_buoc', soBatBuoc: 3, keTiep: 'RP 1.2', han: '2026-10-04', quaHanNgay: null, deXuat: null, soMo: 3, tamDung: false }, '2026-09-14');
+    assert(y.gt === 'RP 1.1' && y.tren === 'bậc đã xử lý' && y.phu === '3 vi phạm / 2 tuần → bắt buộc RP 1.2 · hạn hết 04/10/26' && y.tone === 'warn', JSON.stringify(y));
     const y0 = d.oYThuc(null);
     assert(y0.gt === 'Không có vi phạm' && y0.phu === '', JSON.stringify(y0));
     const st = (o: Record<string, unknown>) => d.oSapToi({ ketLuan: null, sauCuoiKhoa: null, ratio: false, kck: false, bacKe: null, homNay: HN,

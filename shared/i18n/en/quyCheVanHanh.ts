@@ -3,7 +3,7 @@ import type { Dich } from '../en.ts';
 
 export const EN_QUY_CHE_VANHANH = {
   'MT cũ: không hạn · MT trong 4 tuần gần đây vẫn sinh Case': 'Past MT: no due date · MTs in the last 4 weeks still create Cases',
-  '"-" lúc này = Không dự thi, không dời': '"-" now = Did not sit, no move',
+  '"-" lúc này = Đã huỷ, không dời': '"-" now = Cancelled, no move',
   'Chưa tới tuần Test {tuan} · lưu điểm thì máy dời về tuần này': (b) => `Test week ${b.tuan} not reached · saving a score moves it to this week`,
   'Quá hạn từ {ngay}, vẫn nhập được · "-" = vắng, dời sang tuần sau': (b) => `Overdue since ${b.ngay}, still editable · "-" = absent, moves to next week`,
   'Quá hạn từ {ngay}, vẫn nhập được · "-" = vắng, lần 2 huỷ': (b) => `Overdue since ${b.ngay}, still editable · "-" = absent, 2nd time cancelled`,

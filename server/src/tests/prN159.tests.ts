@@ -201,7 +201,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const m0 = lan(x.mid);
     assert(m0.kind === 'report_1' && bacEm(sid) === 1, `lần đầu: ${m0.kind} bậc ${bacEm(sid)}`);
     assert(ma(() => sua(gvcn, x.mid, { violationIds: [a, b], kind: 'khong_co' })) === 400, 'bậc lạ → 400');
-    sua(gvcn, x.mid, { violationIds: [a, b, c], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b, c], kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t1 = thay(x.mid);
     assert(t1 && t1.kind === 'report_2' && lan(x.mid).status === 'done' && lan(x.mid).kind === 'report_1' && vpLan(x.mid) === [a, b].sort((p, q) => p - q).join(), 'lần cũ giữ nguyên');
     assert(vpLan(t1.id) === [a, b, c].sort((p, q) => p - q).join() && bacEm(sid) === 1, `đề xuất mang đủ vi phạm, bậc vẫn 1: ${bacEm(sid)}`);
@@ -210,19 +210,19 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const v1 = xu.xemXuLy(gvcn, x.mid); xoaNho();
     assert(v1.thayThe?.id === t1.id && xu.xemXuLy(gvcn, t1.id).thayCho === x.mid, 'xem lần: thayThe / thayCho'); xoaNho();
     /* gửi lại → đề xuất cũ tự rút (thẻ đóng tự động), còn một */
-    sua(gvcn, x.mid, { violationIds: [a, b, c], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b, c], kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t2 = thay(x.mid);
     /* PTA rà #2783 P2-3: đề xuất rút giữ dòng (`rut`) — id không bị dòng mới lấy lại */
     assert(t2 && t2.id !== t1.id && lan(t1.id)?.status === 'rut' && lan(t1.id).thay_cho == null && !vpLan(t1.id) && the(t1.id)?.trang_thai === 'tu_dong' && hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length === 1, `đề xuất mới thay đề xuất cũ: ${t2?.id}/${t1.id} cũ ${lan(t1.id)?.status} thẻ ${the(t1.id)?.trang_thai} số ${hang('SELECT id FROM discipline_measures WHERE thay_cho = ?', x.mid).length}`);
     /* Head từ chối → lần cũ nguyên, bậc giữ */
-    yc.tuChoiYeuCau(P.mbManager, the(t2.id).id, 'Giữ Report 1, chưa cần nâng'); xoaNho();
+    yc.tuChoiYeuCau(P.mbManager, the(t2.id).id, 'Giữ RP 1.1, chưa cần nâng'); xoaNho();
     assert(lan(t2.id).status === 'tu_choi' && lan(x.mid).status === 'done' && bacEm(sid) === 1, 'từ chối không mất gì');
     /* PTA rà #2783 P2-2: vi phạm thêm của đề xuất bị từ chối không thành Cần xử lý */
     const tC = tt.trangThaiYThuc([sid], TODAY).get(sid).viPham.get(c)?.t;
     assert(!vpLan(t2.id) && tC !== 'can_xu_ly' && tC !== 'qua_han', `từ chối gỡ vi phạm của đề xuất: ${vpLan(t2.id)} · ${tC}`);
     /* gửi lần nữa → Head duyệt → thay */
     daBao(x.bp);
-    sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t3 = thay(x.mid);
     /* PTA rà #2783 P1: đề xuất chụp lần cũ → còn chờ thì không đổi riêng lần cũ (Head duyệt sẽ ghi đè) */
     for (const [ten, fn] of [['sửa ghi chú', () => xu.suaXuLy(gvcn, x.mid, { note: 'Ghi chú đổi lúc đề xuất đang chờ' })],
@@ -239,10 +239,10 @@ export async function runPrN159Tests(t: YThucTestKit) {
     yc.huyQuyetDinh(P.mbManager, the(t3.id).id); xoaNho();
     assert(lan(x.mid).status === 'done' && lan(t3.id).status === 'cho_duyet' && !mot('SELECT 1 FROM viec_bao_ph WHERE measure_id = ?', t3.id) && bacEm(sid) === 1, 'huỷ quyết định về như trước');
     /* GVCN lưu giữ bậc cũ → đề xuất rút */
-    sua(gvcn, x.mid, { violationIds: [a, b], note: 'Giữ Report 1 — ghi chú thêm sau buổi nhắc' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b], note: 'Giữ RP 1.1 — ghi chú thêm sau buổi nhắc' }); xoaNho();
     assert(!thay(x.mid) && lan(t3.id).status === 'rut' && the(t3.id).trang_thai === 'tu_dong', 'lưu giữ bậc → rút');
     /* thu hồi lần cũ → đề xuất rút */
-    sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a, b], kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }); xoaNho();
     const t4 = thay(x.mid);
     xu.thuHoiXuLy(gvcn, x.mid, { lyDo: 'Ghi nhầm học viên' }); xoaNho();
     assert(lan(t4.id).status === 'rut' && lan(x.mid).status === 'thu_hoi', 'thu hồi lần cũ → đề xuất rút');
@@ -254,7 +254,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const x = xuLy(sid, [a]);
     conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('discipline_measure', ?, 'link', 'https://example.com/thu-canh-cao', 'Thư cảnh cáo', ?, ?)`)
       .run(x.mid, gvcn.userId, new Date().toISOString());
-    sua(gvcn, x.mid, { violationIds: [a], kind: 'wl_1', note: 'Đổi sang WL 1 — đã gửi thư cảnh cáo cho gia đình' }); xoaNho();
+    sua(gvcn, x.mid, { violationIds: [a], kind: 'wl_1', note: 'Đổi sang WL1 — đã gửi thư cảnh cáo cho gia đình' }); xoaNho();
     const t = mot(`SELECT id FROM discipline_measures WHERE thay_cho = ? AND status = 'cho_duyet'`, x.mid);
     conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = ? WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'`).run(addDays(TODAY, -1), t.id);
     xu.quetYThucHetHan(conn, TODAY); xoaNho();
@@ -271,7 +271,7 @@ export async function runPrN159Tests(t: YThucTestKit) {
     const moc = luc(x.mid);
     const suaLan = demCau(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [a, b], capNhatLuc: moc, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa — thêm vi phạm' }));
     const hoanTac = demCau(() => xu.hoanTacSuaLan(gvcn, x.mid));
-    const doiBac = demCau(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [a, b], capNhatLuc: luc(x.mid), kind: 'report_2', note: 'Đổi sang Report 2 vì HV tái phạm nhiều lần' }));
+    const doiBac = demCau(() => xu.suaLanXuLy(gvcn, x.mid, { violationIds: [a, b], capNhatLuc: luc(x.mid), kind: 'report_2', note: 'Đổi sang RP 1.2 vì HV tái phạm nhiều lần' }));
     const yId = mot(`SELECT y.id FROM yeu_cau_duyet y JOIN discipline_measures m ON m.id = y.doi_tuong_id WHERE y.loai = 'y_thuc' AND m.thay_cho = ? AND y.trang_thai = 'cho'`, x.mid).id;
     const duyet = demCau(() => yc.duyetYeuCau(P.mbManager, yId));
     console.log(`      (đo: sửa lần ${suaLan} câu · Hoàn tác ${hoanTac} · TVV ghi ${bao} · đổi bậc gửi Head ${doiBac} · Head duyệt đổi bậc ${duyet})`);

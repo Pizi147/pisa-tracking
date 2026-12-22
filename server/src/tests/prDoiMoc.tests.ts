@@ -194,7 +194,7 @@ export async function runPrDoiMocTests(t: YThucTestKit) {
     assert(truoc.length >= 1, 'tiền đề: có lịch MT');
     const mt1b = one(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' ORDER BY attempt_no LIMIT 1`, b).id;
     conn.prepare('INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?,?,?,?)').run(mt1b, 'listening', 6, today);
-    const r = schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(3)) });
+    const r = schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(3)), doiMt: true });
     xoaNho();
     assert(r.hvDoiMt === 1, `hvDoiMt ${r.hvDoiMt}`);
     assert(batDau(a) === W(3) && batDau(b) === W(1), `Tuần bắt đầu: ${batDau(a)} / ${batDau(b)}`);
@@ -207,7 +207,7 @@ export async function runPrDoiMocTests(t: YThucTestKit) {
     const truoc = lichMt(a);
     assert(!('dao' in cycles.updateCycleCoHoanTac(P.admin, a, { note: 'không đổi tuần' })), 'lần lưu không gửi Tuần bắt đầu: không chụp');
     xoaNho(); let s0 = soCauSql(), d0 = soDongSql();
-    const r = cycles.updateCycleCoHoanTac(P.admin, a, { startWeek: W(4) });
+    const r = cycles.updateCycleCoHoanTac(P.admin, a, { startWeek: W(4), doiMt: true });
     const n = soCauSql() - s0, dong = soDongSql() - d0;
     assert(r.dao > 0 && batDau(a) === W(4) && lichMt(a)[0].tuan !== truoc[0].tuan, `đổi: dao ${r.dao}, ${batDau(a)}`);
     assert(ma(() => cycles.hoanTacTuanBatDau(P.normalSubjectTeacher, a, r.dao)) === 403, 'GV không sửa được → 403');

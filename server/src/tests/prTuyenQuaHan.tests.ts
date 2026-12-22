@@ -191,8 +191,8 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     /* Đề xuất chờ Head (cho_duyet): vi phạm duy nhất bị máy rút → huy, thẻ Head tự đóng. */
     const sid2 = moiEm(); const v2 = viPham(sid2);
     const t2 = tra({ violationId: v2 });
-    const nhap = xu.deXuat(gvcn, sid2, { kind: 'wl_3', violationIds: [v2], note: 'Đề xuất WL 3 cho gia đình, chờ Head' });
-    att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Thư WL 3' });   // N146
+    const nhap = xu.deXuat(gvcn, sid2, { kind: 'wl_3', violationIds: [v2], note: 'Đề xuất WL3 cho gia đình, chờ Head' });
+    att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Thư WL3' });   // N146
     xu.guiDeXuat(gvcn, nhap.id);
     quaMoc(t2);
     tqh.tuyenQuaHanChiNhanh(cn, TODAY);

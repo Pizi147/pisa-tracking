@@ -286,7 +286,7 @@ function diemGan(studentId: number, cycleId: number | null, attemptId: number, c
     }
     const o: Record<string, ODiemGan> = Object.fromEntries(diem.map((r) => [r.skill, { v: r.band ?? null, tong: null, kq: null }]));
     /* N314: kỹ năng bị huỷ, ô trống → "Đã huỷ" (dòng lịch `writing` phủ W1 · W2). 0 câu (lịch đã nạp). */
-    for (const [k, ma] of Object.entries(huyVangKn(bundle.skillRows.get(a.id)).huyKn))
+    for (const [k, ma] of Object.entries(huyVangKn(bundle.skillRows.get(a.id), diem).huyKn))
       for (const s of k === 'writing' ? ['writing1', 'writing2'] : [k]) if (o[s]?.v == null) o[s] = { v: null, tong: null, kq: null, huy: ma };
     return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o };
   });

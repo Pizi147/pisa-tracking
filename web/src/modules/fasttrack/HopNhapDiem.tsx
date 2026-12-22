@@ -115,8 +115,8 @@ export const lucNgan = (iso: string, homNay: string) => `${ngay(iso, homNay)} ${
  * OV-11a (TE-2/TE-3): ô mở hộp ở chế độ VẮNG (dòng "Vắng lần n", không nút Vắng) khi dấu "-" đã chốt là của CHÍNH tuần thi (vắng chờ
  * Quản lý, huỷ phần thi), hoặc bài đã dời và đang xem ở lưới TUẦN GỐC. Ở tuần thi bù / nơi không theo tuần: ô thường.
  */
-/** Lý do "Đã huỷ" của ô (Rulebook §21.4 T5) — chỉ ô huỷ do "-" (có `daChot`): lần ≥ 2 = vắng 2 lần, còn lại Quản lý từ chối / không duyệt dời. */
-export const lyDoHuyO = (c: Cell) => (c.daChot ? lyDoHuy({ huyVang: c.daChot.lan >= 2, sit: c.sitStatus }) : null);
+/** Lý do "Đã huỷ" của ô (Rulebook §21.4 T5) — "-" ở MT cũ = không thi (N342); ô huỷ do "-" (có `daChot`): lần ≥ 2 = vắng 2 lần, còn lại Quản lý từ chối / không duyệt dời. */
+export const lyDoHuyO = (c: Cell) => (c.progress !== 'cancelled' && c.noShow?.state === 'khong-du-thi' ? t('không thi') : c.daChot ? lyDoHuy({ huyVang: c.daChot.lan >= 2, sit: c.sitStatus }) : null);
 
 export const oVangCua = (c: Cell, tuanXem?: string | null) =>
   !!c.daChot && (!c.daChot.doiSang || (!!tuanXem && !!c.weekStart && c.weekStart !== tuanXem));
@@ -135,8 +135,8 @@ function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: 
   }
   if (vangGoc && c.daChot?.doiSang) return { ...hai(t('Vắng'), `→ ${c.daChot.doiSang}`), doc: t('Vắng, đã dời sang {doiSang}', { doiSang: c.daChot.doiSang }), kieu: 'vang' };
   if (c.daChot && !c.daChot.doiSang && c.sitStatus === 'absent') return { ...hai(t('Vắng'), t('chưa dời')), doc: t('Vắng, chưa dời'), kieu: 'vang' };
-  /* N38 L3: "-" ở MT cũ của kỹ năng (≥ 2 tuần) = Không dự thi — bấm ô gỡ "-" / nhập điểm như ô "-" khác. */
-  if (c.noShow?.state === 'khong-du-thi') return { ...hai(t('Vắng'), t('không dự thi')), doc: t('Không dự thi'), kieu: 'chot' };
+  /* N342 (N38 L3): "-" ở MT cũ của kỹ năng (≥ 2 tuần) = "Đã huỷ", cùng dáng ô huỷ — bấm ô nhập điểm / Khôi phục như ô "-" khác. */
+  if (c.noShow?.state === 'khong-du-thi') return { chu: t('Đã huỷ'), doc: `${t('Đã huỷ')} · ${lyDoHuyO(c)}`, kieu: 'huy' };
   if (c.noShow) return { chu: '-', doc: c.noShow.text, kieu: null };
   /* OV-15b (mockup 2 · 6): band trước, số câu là dòng phụ dưới ô (`SoCau`). */
   if (c.rawScore !== null) {
@@ -181,8 +181,6 @@ const KIEU_O = {
   trong: 'border-dashed border-[color:var(--accent)]',
   nhap: 'border-dashed !border-[color:rgb(var(--soon-rgb))] text-[13px] text-[color:var(--text-dim)]',
   huy: '!border-muted-line bg-muted-bg text-xs font-semibold text-muted',   // SUA-2211-B: cùng dáng `ChipDaHuy`
-  /* OV-11a (CA3-2): Không dự thi — hai dòng chữ như ô Vắng, màu trung tính (trạng thái cuối, không phải việc). */
-  chot: 'text-[13px] text-slate-400',
 } as const;
 
 /** N120: ô điểm CHỈ XEM bấm được — giữ dáng chữ (không viền nút), vòng focus khi dùng phím, vùng chạm 44 px ở 375. */

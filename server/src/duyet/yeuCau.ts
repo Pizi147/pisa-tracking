@@ -579,11 +579,16 @@ export function lichSuYeuCau(p: Principal, id: number): { dong: { luc: string; n
     chu: NHAN_HANH_DONG[r.action] ? t(NHAN_HANH_DONG[r.action] as Parameters<typeof t>[0]) : [nhanHanhDongNhatKy(r.action), r.entity_label].filter(Boolean).join(' · ') })) };   // DUYET-QL: nhãn nhật ký chung, không lộ mã máy
 }
 
-/** Dòng gốc các thẻ `nguoiXin` đã gửi (đang chờ + gửi trong NGAY_CUA_TOI ngày), sau lượt quét — CÙNG tập thẻ của "Yêu cầu của tôi". Hồ sơ GV đếm số trên dòng này (không dựng thẻ). */
-export function dongYeuCauCuaToi(nguoiXin: number, homNay = demoToday()): YeuCauRow[] {
+/** N353: thẻ `y` bị từ chối CÒN VIỆC — quyết trong NGAY_DA_XU_LY ngày (tham số `?`), người gửi chưa gửi lại. Một luật cho số ở cột mục và nhóm "Bị từ chối". */
+const TU_CHOI_CON_VIEC = `(y.trang_thai = 'tu_choi' AND y.xu_ly_luc >= ? AND NOT ${DA_GUI_LAI('y')})`;
+
+/** Dòng gốc các thẻ `nguoiXin` đã gửi (đang chờ + gửi trong NGAY_CUA_TOI ngày + bị từ chối còn việc), sau lượt quét — CÙNG tập thẻ của "Yêu cầu của tôi". Hồ sơ GV đếm số trên dòng này (không dựng thẻ). */
+export function dongYeuCauCuaToi(nguoiXin: number, homNay = demoToday()): (YeuCauRow & { con_viec: 0 | 1 })[] {
   quetYeuCau(homNay);
+  const moc = tuNgay(NGAY_DA_XU_LY);
   return db().prepare(
-    `SELECT * FROM yeu_cau_duyet WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR tao_luc >= ?)`).all(nguoiXin, tuNgay(NGAY_CUA_TOI)) as any[];
+    `SELECT y.*, ${TU_CHOI_CON_VIEC} AS con_viec FROM yeu_cau_duyet y WHERE y.nguoi_xin = ? AND (y.trang_thai = 'cho' OR y.tao_luc >= ? OR ${TU_CHOI_CON_VIEC})`,
+  ).all(moc, nguoiXin, tuNgay(NGAY_CUA_TOI), moc) as any[];
 }
 
 /** Yêu cầu của tôi: mọi thẻ đang chờ + thẻ đã xử lý trong 60 ngày gần nhất. */
@@ -592,7 +597,7 @@ export function yeuCauCuaToi(p: Principal) {
   const conn = db();
   const rows = dongYeuCauCuaToi(p.userId, homNay);
   const ngu = napNguCanh(conn, rows, homNay);
-  const the = rows.map((r) => theRa(r, ngu));
+  const the = rows.map((r) => ({ ...theRa(r, ngu), conViec: !!r.con_viec }));
   return { the: [...sapThe(the.filter((x) => x.trangThai === 'cho')), ...the.filter((x) => x.trangThai !== 'cho').sort(xepDaXuLy)], homNay };
 }
 
@@ -627,7 +632,7 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     kq.chip = d.chip;
   }
   for (const r of conn.prepare(
-    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet y WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR (trang_thai = 'tu_choi' AND xu_ly_luc >= ? AND NOT ${DA_GUI_LAI('y')}))
+    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet y WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR ${TU_CHOI_CON_VIEC})
       GROUP BY trang_thai`).all(p.userId, tuNgay(NGAY_DA_XU_LY)) as any[]) {
     if (r.trang_thai === 'cho') kq.cuaToiCho = r.n; else kq.cuaToiTuChoi = r.n;
   }

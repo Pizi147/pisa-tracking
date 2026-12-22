@@ -2276,7 +2276,7 @@ api.post('/classes/:id/sua-ca-lop/xem-truoc', requireAuth, wrap((req) => {
 api.post('/classes/:id/sua-ca-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = req.body ?? {};
-  return suaCaLopSvc.luuSuaCaLop(principalOf(req), pInt(req, 'id'), { rows: b.rows, lyDoTarget: b.lyDoTarget, idempotencyKey: b.idempotencyKey, hoanTac: b.hoanTac === true });
+  return suaCaLopSvc.luuSuaCaLop(principalOf(req), pInt(req, 'id'), { rows: b.rows, lyDoTarget: b.lyDoTarget, idempotencyKey: b.idempotencyKey, hoanTac: b.hoanTac === true, doiMt: b.doiMt, daoMt: b.daoMt });
 }));
 
 // ============================================================ Thêm học viên hàng loạt
@@ -2409,6 +2409,8 @@ api.patch('/cycles/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return cycleSvc.updateCycleCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** N351: MT nào dời nếu đổi Tuần bắt đầu LT và chọn "Dời MT theo" — không ghi. */
+api.get('/cycles/:id/mt-se-doi', requireAuth, wrap((req) => cycleSvc.xemMtSeDoi(principalOf(req), pInt(req, 'id'), req.query.startWeek)));
 /** B5-07: Hoàn tác lần đổi Tuần bắt đầu (toast) { dao }. */
 api.post('/cycles/:id/tuan-bat-dau/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
@@ -2678,6 +2680,8 @@ api.post('/ban-giao-gv/:id/mo-lai/hoan-tac', requireAuth, wrap((req) => {
  * Đổi tuần bắt đầu và mốc kiểm tra của lớp. Quyền: Admin CN và Quản lý CN (mục 7.6).
  * Đặt mốc về trống là quay lại mốc mặc định của chương trình, không phải xoá mốc.
  */
+/** N351: MT nào dời nếu đổi khai giảng lớp FT và chọn "Dời MT theo" — không ghi. */
+api.get('/classes/:id/progress/mt-se-doi', requireAuth, wrap((req) => scheduleSvc.xemMtKhaiGiang(principalOf(req), pInt(req, 'id'), Number(req.query.startPeriodId))));
 api.patch('/classes/:id/progress', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return scheduleSvc.setClassProgress(principalOf(req), pInt(req, 'id'), req.body ?? {});
