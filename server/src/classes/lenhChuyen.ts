@@ -325,13 +325,17 @@ function phieuLamLai(p: Principal, nguon: any, sids: number[], han: { gvbm: stri
       `UPDATE ban_giao_mon SET lam_lai = 1 WHERE lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND lop_nguon_id = ? AND student_id IN (${ph}))`,
     ).run(nguon.id, ...lo);
   });
-  const ten = sids.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(sids[0]) as any)?.full_name ?? 'học viên' : `${sids.length} HV`;
+  /* Đợt 12 mục 10: một chuông mỗi lớp mỗi ngày (web gửi tách lời gọi, sửa lại trong ngày) — tên / số HV gộp theo nhật ký hôm nay. */
+  const ngayTin = luc.slice(0, 10);
+  const daBao = conn.prepare(`SELECT after_json FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'ban_giao.lam_lai' AND created_at >= ?`).all(nguon.id, ngayTin) as { after_json: string }[];
+  const em = [...new Set([...sids, ...daBao.flatMap((r) => JSON.parse(r.after_json).hocVien as number[])])];
+  const ten = em.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(em[0]) as any)?.full_name ?? 'học viên' : `${em.length} HV`;
   const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];
   for (const { user_id: userId } of gv) {
     if (userId === p.userId) continue;
     notify({ nhom: 'viec',
       userId, kind: 'lam_lai_ban_giao', title: `Cần làm lại bàn giao · ${ten} · ${nguon.code}`, body: 'Head đổi lộ trình — phiếu cũ đã điền sẵn',
-      entityType: 'class', entityId: nguon.id, dedupKey: `lam_lai_ban_giao:${nguon.id}:${luc}`, duong: `/hoc-vien/lop/${nguon.id}?viec=ban-giao`,
+      entityType: 'class', entityId: nguon.id, dedupKey: `lam_lai_ban_giao:${nguon.id}:${ngayTin}`, duong: `/hoc-vien/lop/${nguon.id}?viec=ban-giao`,
     });
   }
   writeAudit({ actorUserId: p.userId, action: 'ban_giao.lam_lai', entityType: 'class', entityId: nguon.id, entityLabel: nguon.code, after: { hocVien: sids } });
