@@ -464,6 +464,10 @@ export type Mt0View = {
   trangThai: TrangThaiMt0; coDiem: boolean; sos: { skill: AssessedSkill; band: number }[];
 };
 
+/** Tuần đầu của một lượt theo các kỹ năng còn phải làm (câu con SQL, `a` = bí danh `assessment_attempts`). */
+export const TUAN_LUOT_SQL = (a: string): string => `(SELECT MIN(pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
+                WHERE k.attempt_id = ${a}.id AND k.required = 1 AND k.sit_status != 'cancelled')`;
+
 /** MT0 chưa huỷ (mới nhất) của mỗi em — MỘT câu lượt + MỘT câu điểm mỗi lô. */
 export function mt0TheoHocVien(sids: readonly number[]): Map<number, Mt0View> {
   const out = new Map<number, Mt0View>();
@@ -474,8 +478,7 @@ export function mt0TheoHocVien(sids: readonly number[]): Map<number, Mt0View> {
     rows.push(...conn.prepare(
       `SELECT a.id, a.student_id, a.status, a.target_at_attempt, a.deadline_override, cy.route, cy.status AS cy_status, lt.huong, c.programme_code,
               (SELECT GROUP_CONCAT(k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id AND k.sit_status = 'cancelled') AS huy,
-              (SELECT MIN(pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
-                WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled') AS tuan
+              ${TUAN_LUOT_SQL('a')} AS tuan
          FROM assessment_attempts a
          JOIN learning_cycles cy ON cy.id = a.cycle_id
          LEFT JOIN classes c ON c.id = a.class_id

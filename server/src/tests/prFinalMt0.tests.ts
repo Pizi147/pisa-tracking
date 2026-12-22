@@ -1152,4 +1152,27 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(tuanMt0(a) === '2027-01-18', 'tuần trống: Vẫn xếp thì lưu');
     });
   });
+
+  // ------------------------------------------------------------------ N355 · ba điểm sau bấm thử
+  const transition: any = await import('../classes/transition.ts');
+  const dai: any = await import('../classes/daiChuyenLop.ts');
+  check('FinalMt0-9a · tuần MT0 sau khi chốt: Cuối khoá, xem trước Chuyển lớp, dải "Sắp chuyển" cùng ghi tuần của lượt MT0 thật (kể cả đã dời tay); chưa có MT0 thì như cũ', () => {
+    thu('2027-01-13', () => {
+      const l = taoLop('BE', '2027-01-11', 2), ft = lopDich('FT', true), [a, b] = l.sids;
+      const doc = (sid: number) => {
+        xoaNho();
+        const x = luat.xemChuyenLop(QL, sid, ft);
+        return [transition.transitionPlan(QL, l.classId).students.find((s: any) => s.id === sid)?.mt0?.tuan ?? null,
+          d.khiChuyenTheoTuan(x.khiChuyen, x.mt0, '2027-01-25').find((c: string) => c.startsWith('MT0')), dai.daiHocVien(QL, sid)?.mt0Tuan ?? null];
+      };
+      const can = (sid: number, w: string) => {
+        const r = doc(sid);
+        assert(r[0] === w && r[1] === `MT0 làm đầu vào, đang ở ${d.tuanLich(w, '2027-01-13')}` && r[2] === w, `cần ${w}: ${JSON.stringify(r)}`);
+      };
+      ra(l.classId, a, 'fast_track', ft, '2027-01-25'); can(a, '2027-01-18');
+      attempts.setPlanningWeek(QL, mt0Cua(a)[0].id, ky('2027-01-25'), 'Phép kiểm', { force: true }); can(a, '2027-01-25');
+      const r = doc(b);
+      assert(r[0] === null && r[1] === `MT0 làm đầu vào, tự xếp ${d.tuanLich('2027-01-18', '2027-01-13')}` && r[2] === null, `chưa chốt: ${JSON.stringify(r)}`);
+    });
+  });
 }

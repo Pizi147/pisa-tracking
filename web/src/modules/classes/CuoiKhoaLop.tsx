@@ -43,6 +43,7 @@ type Em = {
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
   cuoiKhoa: { tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
   progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[] } | null;
+  /** N355: lượt MT0 đang có — tuần hiện ở ô MT0 khi chưa có điểm. */ mt0?: { tuan: string | null } | null;
   lenh: Lenh | null; nhap?: Nhap | null; nhanXet: string | null; nhanXetLuc: string | null;
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
     bands: Record<RegularSkill, number | null> | null; chot: KetLuanKv | null } | null;
@@ -499,11 +500,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
     return <span className="text-sm font-medium text-faint">{t('chưa thi')}</span>;   // NH9: cùng cỡ / độ đậm với "chưa thi" dạng nút
   };
-  /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; không có MT0 → "—". */
+  /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; chưa có điểm → tuần đang xếp (N355); không có MT0 → "—". */
   const oMt0 = (e: Em, gon = false) => {
     const k = e.kqdr;
     if (k?.mt0 && k.goiY) return nutDiem(e, `${k.goiY.dat ? '✓' : '✗'} ${b1(k.mt0.overall)}`, k.goiY.dat, t('MT0 {d} — xem điểm từng kỹ năng', { d: b1(k.mt0.overall) }), gon);
     if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
+    if (e.mt0?.tuan) return <span className="text-[13px] tabular-nums text-dim">{tuanLich(e.mt0.tuan, h)}</span>;
     return <span className="text-faint">—</span>;
   };
   const oKv = (e: Em, x: Dong) => {

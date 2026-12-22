@@ -335,6 +335,7 @@ export type DaiHocVien = {
   loai: 'sap' | 'da' | 'cho-duyet';
   lenhId: number; lopNguon: { id: number; code: string }; lopDich: { id: number; code: string } | null; huong: string; tuan: string;
   nguoiRaLenh: string | null; ngayRaLenh: string;
+  /** N355: tuần của lượt MT0 đang có — quyết định lên FT chưa tới tuần chuyển. */ mt0Tuan?: string | null;
   banGiao: { soMon: number; daGhi: number; hanGvcn: string | null; daXacNhan: boolean; nguoiXacNhan: string | null; ngayXacNhan: string | null; thay: boolean } | null;
   loi: string | null;
   /** Nút theo vai: bàn giao (GVCN / Quản lý thay) · bàn giao môn (GVBM) · huỷ quyết định (Quản lý, lệnh còn chờ — kể cả chưa chuyển được) · đọc bàn giao (đã xác nhận / đã chuyển). */
@@ -490,8 +491,8 @@ export type DuLieuKhiChuyen = {
   /** `luatDoiLop(...).khoa` — giữ lộ trình/khoá đang chạy hay đóng rồi mở mới. */
   khoa: 'giu' | 'dong-mo';
   routeNguon: string | null; routeDich: string | null; maNguon: string | null;
-  /** Thường → FT: MT0 sẽ là đầu vào; `tuXep` = mã tuần MT0 tự xếp (chưa có MT0), null = MT0 đã có. */
-  mt0: { tuXep: string | null } | null;
+  /** Thường → FT: MT0 sẽ là đầu vào; `tuXep` = mã tuần MT0 tự xếp (chưa có MT0), null = MT0 đã có, `dangO` = mã tuần của lượt đó (N355). */
+  mt0: { tuXep: string | null; dangO?: string | null } | null;
   /** Thường → FT: Target đã có (§7 giữ như cũ) — null thì web hỏi. */
   target: { giaTri: MucTieuLenh; nguon: 'gvcn' | 'khoa' | 'quyet-dinh' } | null;
   /** FT → thường (B4): đúng việc `veLopThuong` sẽ làm. */
@@ -514,7 +515,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   const dong: string[] = [];
   if (!x.nguonFt && x.dichFt) {
     dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`);
-    if (x.mt0) dong.push(x.mt0.tuXep ? cauMt0TuXep(x.mt0.tuXep) : 'MT0 làm đầu vào');
+    if (x.mt0) dong.push(x.mt0.tuXep ? cauMt0TuXep(x.mt0.tuXep) : `MT0 làm đầu vào${x.mt0.dangO ? `, đang ở ${x.mt0.dangO}` : ''}`);
     if (x.target) dong.push(`Target ${hienMucTieu(x.target.giaTri)} (${x.target.nguon === 'gvcn' ? 'GVCN ghi' : x.target.nguon === 'quyet-dinh' ? 'đã quyết' : 'khoá'})`);
   } else if (x.nguonFt && !x.dichFt) {
     dong.push(`Đóng lộ trình FT ${x.routeNguon ?? ''}`.trim());

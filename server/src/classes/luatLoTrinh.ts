@@ -27,7 +27,7 @@ import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangT
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
-import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
+import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { mocQuyetDinh } from './mocChuyen.ts';
@@ -593,7 +593,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   let huong: { boiCanh: 'cuoi-khoa' | 'giua-khoa'; huong: HuongLenh } | null = null;
   let targetSan: MucTieuLenh | null = null;
   let nguonTarget: 'gvcn' | 'khoa' | 'quyet-dinh' | null = null;
-  let mt0: { tuXep: string | null; theoTuan?: Record<string, string> } | null = null;
+  let mt0: { tuXep: string | null; dangO?: string | null; theoTuan?: Record<string, string> } | null = null;
   let veThuong: { route: string | null; mt0: { coDiem: boolean; kyNang: string[] } | null; mockHuy: string[]; giuDiem: string[] } | null = null;
   let khoi: { khiChuyen: string[]; canhBao: boolean } = { khiChuyen: [], canhBao: false };
   /** LPB-2b: "Sau khi lưu · việc tự giao" — chỉ khi đã chọn lớp đích (cùng GET, không request mới). */
@@ -618,10 +618,10 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       const lc = conn.prepare(`SELECT muc_tieu, khong_cam_ket FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       if (lc && (lc.khong_cam_ket || typeof lc.muc_tieu === 'number')) { targetSan = ghepMucTieu(lc.muc_tieu, lc.khong_cam_ket); nguonTarget = 'quyet-dinh'; }
       /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá, hoặc giữa khoá trước cửa sổ Chốt lộ trình (N347), thì `dongBoMt0` mở lại / tự xếp (`tuanMt0May`). */
-      const m = cyc && !cyc.route ? conn.prepare(`SELECT status FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
+      const m = cyc && !cyc.route ? conn.prepare(`SELECT status, ${TUAN_LUOT_SQL('assessment_attempts')} AS tuan FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
       const tuanFinal = pr?.finalWeekStart ?? null;
       const cuoiKhoaCoMt0 = coMt0(tuLop.ma, 'fast_track') && (tuCuoiKhoa || (finalRoiMt0(tuanFinal) && mondayOf(homNay) < mocLoTrinh(tuanFinal!).nhacTu));
-      if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null };
+      if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null, dangO: m.status !== 'cancelled' && m.tuan ? tuanLich(m.tuan, homNay) : null };
       else if (!m && cuoiKhoaCoMt0) {
         const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
         const tuanCua = (vao: string | null) => { const w = tuanMt0May(tuanFinal, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay), vao); return w && tuanLich(w, homNay); };
