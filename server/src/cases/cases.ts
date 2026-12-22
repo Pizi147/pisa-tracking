@@ -48,6 +48,7 @@ import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
+import { moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
@@ -382,6 +383,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     /* RKC-2a: lần Hoàn thành đã kết thúc sớm PA chưa khép → trả các PA + thẻ chờ về như cũ (chỉ khi chưa ai đổi chúng sau đó; đổi rồi thì PA giữ đã dừng). */
     const gd = timGhiDao(conn, 'hoan_thanh_case', 'sos_cases', caseId);
     if (gd && daoDuoc(gd)) daoLai(conn, gd, p.userId);
+    if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', ?, ?, ?)`)

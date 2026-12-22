@@ -358,6 +358,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
   const hcl: any = await import('../cases/hanChuyenLop.ts');
   const hoSo: any = await import('../students/profile.ts');
   const thongBao: any = await import('../platform/thongBao.ts');
+  const xn: any = await import('../platform/nguCanhRequest.ts');
   const doiNgay = (n: string) => { cfg.setConfig('demo_date', n); xoaNho(); };
   /** HV BE 65 % có bộ lên FT; GVS[0..2] dạy lớp cũ, GVS[3] chủ nhiệm lớp FT. Thêm một Case Listening thường (không thuộc bộ). */
   const dungLop = (kind: 'BE' | 'ELE' = 'BE') => {
@@ -449,6 +450,63 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(soCase() === truoc + 1 && c.cycle_id !== x.cyc && !bo.some((p) => p.case_id === c.id), `${JSON.stringify(moi).slice(0, 200)} ${soCase()} ${truoc}`);
       assert(!get('SELECT 1 FROM case_interventions WHERE case_id = ?', c.id) && paCua(x.sid).length === bo.length, 'PA chép qua lại');
       assert(bo.every((p) => giuCua(p.case_id)?.ngay === '2027-01-28'), 'Case bổ trợ mất chỗ giữ');
+    });
+  });
+
+  /** Bộ đã khép T5 28/01 (hai GV dạy trở lên); trả bộ trước lúc khép + PA của GV dạy thứ hai. */
+  const dungDaKhep = () => {
+    const x = dungSangFt();
+    doiNgay('2027-01-25'); lenh.thiHanhLenhDenHan('2027-01-25');
+    const pa = paCua(x.sid), m = mts(x.sid)[0], hai = pa.find((q) => q.performer_user_id !== pa[0].performer_user_id)!;
+    doiNgay('2027-01-28'); hcl.banGiaoCaseCho(); xoaNho();
+    assert(!paCua(x.sid).length && !mts(x.sid).length, 'bộ chưa khép');
+    return { ...x, pa, m, hai };
+  };
+  const viecBo = (u: number, sid: number) => viecCua(u, sid).filter((i) => i.group === 'mini_test' || i.group === 'ghi_ket_qua_pa');
+  const dem = (n: string) => { doiNgay(n); lenh.thiHanhLenhDenHan(n); hcl.banGiaoCaseCho(); xoaNho(); };
+
+  check('FinalMt0-9b · N355 ②: Head mở lại Case bổ trợ sau ngày khép: PA + Mini Test của Case đó về như trước, việc hiện lại ở đúng GV; hàm đêm không khép lại; GV ghi bù, Hoàn tác, Head ghi thay đều được', () => {
+    thu('2027-01-13', () => {
+      const x = dungDaKhep(), gv = x.hai.performer_user_id;
+      doiNgay('2027-02-01'); cases.moLaiCase(QL, x.hai.case_id); xoaNho();
+      const bo = (r: any) => JSON.stringify([r.student_id, r.cycle_id, r.tu_attempt_id, r.nhom_bo_tro, r.so_buoi, r.ngay_du_kien, r.han, r.len_ft, r.ty_le, r.khong_lam]);
+      const conMo = (l: string) => {
+        assert(paCua(x.sid).map((q) => q.id).join() === String(x.hai.id) && paCua(x.sid)[0].status === 'started' && caseSt(x.hai.case_id).s !== 'done', `${l}: ${JSON.stringify([paCua(x.sid).map((q) => [q.id, q.status]), caseSt(x.hai.case_id)])}`);
+        assert(mts(x.sid).length === 1 && bo(mts(x.sid)[0]) === bo(x.m), `${l}: ${JSON.stringify(mts(x.sid))}`);
+        const v = viecBo(gv, x.sid);
+        assert(v.length === 1 && v[0].caseId === x.hai.case_id && v[0].paId === x.hai.id, `${l}, việc của GV: ${JSON.stringify(v.map((i) => [i.key, i.caseId, i.paId]))}`);
+        assert(!viecBo(x.pa[0].performer_user_id, x.sid).length && !viecBo(GVS[3], x.sid).length, `${l}: GV khác có việc`);
+        assert(x.pa.filter((q) => q.id !== x.hai.id).every((q) => caseSt(q.case_id).s === 'done'), `${l}: Case khác mở theo`);
+      };
+      conMo('vừa mở lại');
+      dem('2027-02-02'); dem('2027-02-11'); conMo('sau hàm đêm');
+      ghiCuoi(gv, x.hai, '2027-02-11'); xoaNho();
+      assert(mts(x.sid)[0].ty_le === 0.8 && caseSt(x.hai.case_id).s === 'done' && !viecBo(gv, x.sid).length, `ghi bù: ${JSON.stringify([mts(x.sid)[0], caseSt(x.hai.case_id)])}`);
+      const lan = () => get('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC', x.hai.id).id;
+      cases.hoanTacKetQua(loadPrincipal(gv), lan()); xoaNho(); conMo('sau Hoàn tác');
+      ghiCuoi(QL.userId, x.hai, '2027-02-11'); xoaNho();
+      assert(mts(x.sid)[0].ty_le === 0.8 && caseSt(x.hai.case_id).s === 'done', 'Head ghi thay');
+    });
+  });
+
+  check('FinalMt0-9c · N355 ②: Head đóng Case vừa mở lại → việc hết, Mini Test không treo; mở lại Case thứ hai của bộ không sinh Mini Test thứ hai. Giữ như cũ: Case thường và bộ luật cũ mở lại thì PA giữ đã dừng', () => {
+    thu('2027-01-13', () => {
+      const x = dungDaKhep(), gv = x.hai.performer_user_id;
+      doiNgay('2027-02-01'); cases.moLaiCase(QL, x.hai.case_id); xoaNho(); cases.moLaiCase(QL, x.pa[0].case_id); xoaNho();
+      assert(mts(x.sid).length === 1 && paCua(x.sid).length === 2 && viecBo(x.pa[0].performer_user_id, x.sid).length === 1 && viecBo(gv, x.sid).length === 1, `hai Case: ${JSON.stringify(paCua(x.sid).map((q) => q.id))}`);
+      for (const id of [x.hai.case_id, x.pa[0].case_id]) xn.voiXacNhan(() => cases.closeCaseOutcome(QL, id, { outcome: 'improved', note: 'Head đóng: HV đã học đủ ở lớp mới' }));
+      xoaNho();
+      assert(caseSt(x.hai.case_id).s === 'done' && !viecBo(gv, x.sid).length && !viecBo(x.pa[0].performer_user_id, x.sid).length && !viecBo(QL.userId, x.sid).length, `Head đóng mà việc còn: ${JSON.stringify(viecBo(gv, x.sid).map((i) => i.key))}`);
+      cases.moLaiCase(QL, x.thuong); xoaNho();
+      assert(caseSt(x.thuong).s !== 'done' && mts(x.sid).length === 1, 'Case thường');
+    });
+    thu('2027-01-13', () => {
+      const x = dungSangFt(), pa = paCua(x.sid);
+      conn.prepare('UPDATE mini_test SET len_ft = 0 WHERE student_id = ?').run(x.sid);
+      doiNgay('2027-01-25'); lenh.thiHanhLenhDenHan('2027-01-25'); xoaNho();
+      assert(caseSt(pa[0].case_id).s === 'done' && !mts(x.sid).length, 'bộ luật cũ khép ngay lúc sang FT');
+      cases.moLaiCase(QL, pa[0].case_id); xoaNho();
+      assert(caseSt(pa[0].case_id).s !== 'done' && !paCua(x.sid).length && !mts(x.sid).length, 'bộ luật cũ mở lại: PA giữ đã dừng, không Mini Test');
     });
   });
 
@@ -1150,6 +1208,20 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(e?.status === 400 && /MT0 phải trước MT1/.test(e.message), e?.message);
       xepFt(a, '2027-01-18', { force: true });
       assert(tuanMt0(a) === '2027-01-18', 'tuần trống: Vẫn xếp thì lưu');
+    });
+  });
+
+  check('FinalMt0-8d · DỜI MT0 (xếp nhiều) vào tuần vừa sau MT1 vừa có MT khác: chặn, không chỉ hỏi; tuần trống sau MT1 thì vẫn chỉ hỏi', () => {
+    thu('2027-01-06', () => {
+      const l = taoFt(1, '2026-12-14', '2026-12-21'), [a] = l.sids;
+      kh.xepMoi(QL, { studentId: a, attemptNo: 2, tuan: caTuan('2027-01-11'), force: true });
+      xepFt(a, '2027-01-18', { force: true });
+      const doi = (w: string, them: any) => lo(l.classId, [a], w, { attemptNo: 0, ...them }).dong.find((x: any) => x.studentId === a);
+      const xem = doi('2027-01-11', { xemTruoc: true });
+      doi('2027-01-11', { force: true });
+      assert(tuanMt0(a) === '2027-01-18' && /MT2/.test(JSON.stringify(xem)), `trùng MT2: ${tuanMt0(a)} · ${JSON.stringify(xem).slice(0, 600)}`);
+      doi('2027-01-25', { force: true });
+      assert(tuanMt0(a) === '2027-01-25', `tuần trống: ${tuanMt0(a)}`);
     });
   });
 

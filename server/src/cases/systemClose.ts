@@ -205,10 +205,28 @@ export const BO_CON_MO_SQL = `EXISTS (SELECT 1 FROM case_interventions ivo JOIN 
 /** Đóng (xoá) Mini Test chưa ghi vì HV sang FT + một dòng lịch sử ở Case đầu của bộ. */
 export function dongMiniTest(actorUserId: number | null, mts: readonly { id: number; student_id: number; nhom_bo_tro: string; case_id: number | null }[]): void {
   if (!mts.length) return;
-  theoLo(mts.map((m) => m.id), (lo, ph) => { db().prepare(`DELETE FROM mini_test WHERE id IN (${ph})`).run(...lo); });
+  /* N355 ②: bộ lên FT giữ nguyên dòng vừa xoá trong lịch sử, để mở lại Case thì trả về (`moLaiBoFinal`). */
+  const boFt = new Map<number, string>();
+  theoLo(mts.map((m) => m.id), (lo, ph) => {
+    for (const r of db().prepare(`DELETE FROM mini_test WHERE id IN (${ph}) RETURNING *`).all(...lo) as any[]) if (r.len_ft === 1) boFt.set(r.id, JSON.stringify(r));
+  });
   chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
-    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', actorUserId, nowIso()]));
+    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', boFt.get(m.id) ?? m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', actorUserId, nowIso()]));
   writeAudit({ actorUserId, action: 'cuoi_khoa.mini_test_dong', entityType: 'mini_test', entityId: null, after: { miniTest: mts.map((m) => m.id), hocVien: mts.map((m) => m.student_id) } });
+}
+/**
+ * N355 ②: mở lại Case bổ trợ sau Final mà máy đã khép vì HV sang FT → Mini Test chưa ghi và PA của chính Case đó về như trước lúc khép, để ghi bù.
+ * Không dựng lại dòng giữ `cho_khep`, nên lượt quét không khép lại. Bộ luật cũ (`len_ft` = 0) và Case khác: không đụng. Trong giao dịch của `moLaiCase`.
+ */
+export function moLaiBoFinal(caseId: number): void {
+  const conn = db();
+  conn.prepare(`INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, len_ft)
+    SELECT j->>'student_id', j->>'cycle_id', j->>'tu_attempt_id', j->>'nhom_bo_tro', j->>'so_buoi', j->>'ngay_du_kien', j->>'han', 1 FROM (
+      SELECT h.old_value AS j FROM sos_case_history h WHERE h.field = 'dong_mini_test' AND h.old_value LIKE '{%' AND h.case_id IN (
+        SELECT bo.case_id FROM case_interventions iv JOIN case_interventions bo ON bo.nhom_bo_tro = iv.nhom_bo_tro WHERE iv.case_id = ? AND iv.nhom_bo_tro LIKE 'mt:%')
+      ORDER BY h.id DESC LIMIT 1)`).run(caseId);
+  conn.prepare(`UPDATE case_interventions SET status = CASE WHEN confirmed_at IS NULL THEN 'planned' ELSE 'started' END, closed_reason = NULL, updated_at = ?
+    WHERE case_id = ? AND status = 'cancelled' AND closed_reason = 'system_closed' AND nhom_bo_tro IN (SELECT m.nhom_bo_tro FROM mini_test m WHERE m.len_ft = 1)`).run(nowIso(), caseId);
 }
 
 /**
