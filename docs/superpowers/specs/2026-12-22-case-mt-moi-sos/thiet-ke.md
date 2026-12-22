@@ -1,6 +1,6 @@
 # Đợt 11 · Tuyến Case khi MT mới còn SOS, và gộp việc Case (N331, N332)
 
-Trạng thái: **ĐỀ XUẤT, chờ chủ SP duyệt**. Chưa có mockup, chưa code. Hiện trạng và số đếm: `hien-trang.md`.
+Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Mockup màn Chọn PA: `thiet-ke/v53/chon-pa.html`, chờ duyệt; chưa code. Hiện trạng và số đếm: `hien-trang.md`.
 Bản 2 (22/12 đêm): thêm phần SOS đổi mức, bỏ hẳn dùng chung giữa các kỹ năng.
 
 ## Vì sao
@@ -56,7 +56,7 @@ Theo PA cũ so với PA quy chế mới, không theo mức tăng hay giảm. S�
 | J | Nhảy số MT (MT2 huỷ, thi MT3) | theo hàng MT3 | như nay |
 | K | Quản trị đổi quy chế giữa hai MT | mỗi lượt theo bản lúc lượt đó chốt | như nay |
 
-H, I sửa N86 ("việc con giữ nguyên") riêng cho việc Phối hợp SOS chưa làm: cần chủ SP đồng ý.
+H, I sửa N86 ("việc con giữ nguyên") riêng cho việc Phối hợp SOS chưa làm: chủ SP đã đồng ý 22/12.
 
 ## Các trường hợp khác
 | # | Trường hợp | Đề xuất |
@@ -74,6 +74,17 @@ H, I sửa N86 ("việc con giữ nguyên") riêng cho việc Phối hợp SOS c
 
 Cần kiểm lúc viết kế hoạch code: sửa điểm làm mất SOS khi GV chưa chọn / đã chọn · HV chuyển lớp giữa chừng (việc sang GV lớp mới) · HV KCK chuyển thành SOS.
 
+## Màn Chọn PA (mockup `thiet-ke/v53/chon-pa.html`, chờ duyệt)
+Khuyên **cách 1** (đúng khung panel 60 % đang có). Cách 2 (bảng MT1 | MT2 + lịch 12 tuần) phải nới panel lên 1120, danh sách Công việc còn 320, form tụt khỏi màn 900; phần lớn HV chỉ có 1 PA chạy nên lịch không giúp thêm.
+- Khối Case thêm hai dòng SOS, Quy chế; Điểm thành MT cũ → MT mới. Nguyên nhân, Mô tả + Xem Case, Nhận xét GV phụ trách (Speaking), Theo lượt giữ nguyên.
+- Mục "PA đang chạy": mỗi PA một dòng, bên phải là điều sẽ xảy ra theo ô đang chọn: "Được thay" (+ "ghi Kết quả cuối" khi đã tới mốc) hoặc "Chạy tiếp" + mốc mới. Ngay dưới là ba ô ngang, thứ tự cố định Chạy thêm · Thay · Giữ; chọn sẵn theo bảng trên, không nhãn "Mặc định".
+- Thay khi có từ 2 PA: tick ngay ở dòng PA. Bỏ tick hết thì về Chạy thêm (đủ 3 PA thì báo cần tick 1 PA, vì Chạy thêm đang mờ).
+- Giữ: ẩn form PA. Khác loại thì có Lý do (không bắt buộc, tối đa 500 ký tự như nay), nút "Gửi Head duyệt". Đổi qua lại giữa ba ô không mất chữ đã gõ.
+- Nút ⋯ giữ ba lối cũ: Ghi kết quả, Đề xuất PA khác, Không cần theo dõi. Chân giữ dòng "Tiếp: …".
+- Nhiều HV cùng khoá: mỗi HV một dòng có ba lựa chọn riêng, form dùng chung cho HV Thay / Chạy thêm. HV nào Giữ khác loại thì Lý do hiện ngay dưới dòng HV đó và chỉ HV đó gửi Head, nút ghi rõ "Xác nhận 3 · gửi Head 1".
+- Đã lưu: "✓ Đã thay / Đã chạy thêm / Đã giữ · tên · giờ · Hoàn tác" dưới khối trạng thái, ô vẫn sửa lại được. Chờ Head: "25/12/26 tự duyệt" + Rút.
+- Thẻ PA trong panel Case dùng cùng khối này.
+
 ## Gộp việc Case (N332)
 Khoá gộp: loại việc + kỹ năng + lớp + lượt MT + loại PA (Kết quả PA thêm hạn). Chỉ gộp nhiều HV; không bao giờ gộp hai kỹ năng.
 - Dòng "n HV" ở Công việc, Nhắc việc, hồ sơ lớp, panel nhóm, khối "PA đang chạy": theo khoá trên.
@@ -85,4 +96,4 @@ Khoá gộp: loại việc + kỹ năng + lớp + lượt MT + loại PA (Kết 
 Hệ quả phải báo: GV thấy nhiều dòng hơn (Kết quả PA toàn web 249 → 316 dòng trên bản chép).
 
 ## Bước kế
-Chủ SP duyệt → mockup màn Chọn PA (K10) → duyệt → kế hoạch code Đợt 11, sau Đợt 10.
+Chủ SP duyệt mockup màn Chọn PA (K10) → kế hoạch code Đợt 11, sau Đợt 10 và đợt Final + MT0.

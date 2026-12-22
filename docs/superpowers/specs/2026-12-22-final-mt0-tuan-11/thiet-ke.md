@@ -1,6 +1,6 @@
 # Từ 1/2027: Final xong, tuần sau mới MT0 và bổ trợ (N335)
 
-Trạng thái: **ĐỀ XUẤT**. Còn 2 câu cần hỏi chị Vi (mục cuối). Chưa code. Rà bằng đọc code + đếm trên bản chép, chưa bấm thử.
+Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Kế hoạch code: `ke-hoach.md`. Còn 2 câu cần hỏi chị Vi (mục cuối). Chưa code. Rà bằng đọc code + đếm trên bản chép, chưa bấm thử.
 Placement test = MT0 (chủ SP 22/12).
 
 ## Chị Vi muốn gì
@@ -59,4 +59,4 @@ Tuần MT0: `server/src/fasttrack/mt0.ts:85`, `skillSchedule.ts:735` (`mt0TheoFi
 Luật phải sửa khi duyệt: N20, N25, T5, T5b, PR-CT2.
 
 ## Bước kế
-Chị Vi trả lời 2 câu, chủ SP duyệt → kế hoạch code, một đợt riêng, ưu tiên trước Đợt 11 vì lớp đầu tiên chốt lộ trình tuần 04/01.
+Đợt riêng sau Đợt 10, trước Đợt 11: lớp đầu tiên chốt lộ trình tuần 04/01.

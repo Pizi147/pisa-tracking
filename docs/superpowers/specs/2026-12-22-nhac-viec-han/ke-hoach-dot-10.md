@@ -1,18 +1,19 @@
-# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới cho việc mới, Admin nhập hộ
+# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt
 
 > **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi Đợt 9 đã merge** (cùng sửa Công việc, `index.css`, `shared/domain`); nền là `origin/main` mới nhất.
 
-**Mục tiêu:** đưa vào web bốn ý chủ SP nêu và duyệt 22/12. Một nhánh, một check, một PR.
+**Mục tiêu:** đưa vào web sáu ý chủ SP nêu và duyệt 22/12. Một nhánh, một check, một PR.
 
 **Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable` polish / critique / audit, `unslop` polish.
 
 **Nguồn:**
-- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc); N234 ④, N209 4.1, N246, N2, N301, N91, N147.
+- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
 - Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Mockup ĐÃ DUYỆT: `thiet-ke/v51/nhac-viec-han.html` (`?k=2` cả màn, **Cách 2** · `?k=3` vai và trạng thái · `?k=4` hạn có giờ).
+- Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
 - Số dòng dưới đây theo `f0afb15b1`; sau Đợt 9 có thể lệch, tìm theo tên hàm.
 
 ## Ràng buộc
-- **Việc đang mở giữ hạn cũ.** Lời chủ SP 22/12 khuya: "những hạn cũ cứ để như cũ, chỉ có công việc mới thì cập nhật hạn mặc định mới". Không dòng nào đang mở được đổi hạn vì lên bản.
+- **Việc đang mở giữ hạn cũ.** Lời chủ SP 22/12 khuya: "những hạn cũ cứ để như cũ, chỉ có công việc mới thì cập nhật hạn mặc định mới". Không dòng nào đang mở được đổi hạn vì lên bản. **Ngày áp dụng** của cả đợt = 00:00 giờ VN ngày hôm sau ngày lên bản (Việc 1 và Việc 6 dùng chung một mốc).
 - Mặc định của hạn vẫn là hết ngày và không hiện giờ. Không thêm điều kiện chặn (K1, K3).
 - Hình ảnh theo mockup sát, giữ mọi thao tác cũ (K11). `khop-khac-dot-10.md` có bảng thao tác TRƯỚC → SAU.
 - Giờ là giờ VN, theo đồng hồ nghiệp vụ (`nowNghiepVu`), không lấy giờ UTC.
@@ -75,10 +76,62 @@
 - [ ] MT, MT0, Progress, Final, S chéo: Admin đã nhập được. Chỉ viết phép kiểm cho cả năm, không sửa code nếu xanh.
 - [ ] Lịch sử ghi tên Admin; việc của GV đóng như GV tự làm. Phép kiểm `Dot10-4`: Admin viết, sửa Báo cáo PH và Mini Test ở chi nhánh mình; chi nhánh khác bị từ chối; `/my-work` và chuông của Admin trước = sau. **Commit.**
 
+## Việc 5 · Hạn chuyển lớp theo tuần vào lớp (N333)
+**Mốc:** Chủ nhật trước tuần HV vào lớp, không sớm hơn hôm nay. Mọi hạn ở đây được **lưu lúc sinh việc**, nên việc đang mở tự giữ hạn cũ, không cần migrate. Chỉ tính lại khi có người đổi tuần, đổi lớp sau khi lên bản.
+
+- [ ] **Hàm chung** `hanTruocTuanVao(tuanVao, homNay)` ở `shared/domain/baoPhTvv.ts`, cạnh `hanChuNhat`: thứ Hai của `tuanVao` trừ 1 ngày; sớm hơn `homNay` thì lấy `homNay`. KHÔNG sửa `hanChuNhat` (`tuyenLe.ts:73`, `kyVong.ts:502` cũng dùng).
+- [ ] **TVV** (`dongBoBaoPh`, `lienPhongBan.ts` ~239): bỏ biến `han` chung cho cả lô, tính **theo từng lệnh**:
+  - việc mới và "Báo lại · Chuyển lớp": mốc mới; mẫu `'huy'` giữ `hanChuNhat(homNay)`.
+  - mở lại: mốc mới, thay `MAX(han, …)`.
+  - đổi tuần / đổi lớp khi việc còn mở (`mau`): ghi cả `lenh_mau` lẫn `han` mới. Chỉ khi mẫu thật sự đổi.
+  - gộp vào Kết quả Final (`gop`): `han` = mốc mới, thay `MAX`.
+  - `gopFinalVaoChuyenLop`: hôm nay còn trong hạn của việc chuyển lớp thì gộp và giữ hạn đó; đã qua thì trả `null` để Final thành việc riêng.
+  - `han_chon` (hạn người dùng chọn) không đụng.
+- [ ] **BPXL** (`viec_nhan_tin`): `taoViec` nhận tham số `han`. Một việc gom nhiều HV thì lấy mốc **sớm nhất** của các HV còn trong bảng. HV thêm vào, đổi tuần, rời bảng thì tính lại `han` của việc còn mở, một câu cho cả lô. Việc sinh trước khi lên bản chỉ tính lại khi có một trong ba thay đổi đó.
+- [ ] **Bàn giao:** `hanBanGiaoLenh` (`shared/domain/chuyenLop.ts:102`) thêm `tuanVao`, `homNay`: "Từ tuần …" → mốc mới (kể cả Cuối khoá lớp thường, bỏ phần lấy muộn hơn với tuần Final); "Ngay hôm nay" → như nay. Nơi gọi:
+  - `lenhChuyen.ts:136`: một hạn cho cả lô → theo từng dòng.
+  - Câu ghi lệnh (~243): `COALESCE(hạn cũ, hạn mới)` làm đổi tuần không dời hạn. Sửa: tuần đổi và `xac_nhan_luc` trống thì lấy hạn mới, còn lại giữ như nay.
+  - `schedule.ts` ~809 (dời tuần Final): tính theo `tuan_bat_dau` của lệnh, không theo ngày ra lệnh.
+  - `viecHocVien.ts:251`: đường lùi cho lệnh cũ không có hạn, giữ.
+- [ ] **Đổi GV từ tuần sau:** `hanViecBanGiaoGv` (`phanCongGv.ts:83`) khi hiệu lực sau hôm nay → `hanTruocTuanVao(hieuLuc, homNay)`; đổi ngay thì vẫn 5 ngày. `sinhNhanTinDoiGv`: hiệu lực sớm nhất trong các cặp của lớp; đổi ngay thì `hanChuNhat`.
+- [ ] **Head duyệt Đề xuất chuyển lớp:** `han_duyet` lúc gửi = sớm hơn trong hai mốc: 3 ngày (Việc 1) và mốc mới theo tuần GVCN chọn. Chưa chọn tuần hoặc "Ngay hôm nay" thì 3 ngày. GVCN sửa tuần của thẻ còn chờ (`khiSua`) thì tính lại.
+- [ ] **Xem trước trong panel Chuyển lớp:** `seGiaoChuyenLop` (~441) đang trả hạn theo hôm nay. Web tính bằng hàm chung theo tuần đang chọn, đổi tuần là số đổi ngay, **không thêm request**. Cùng cách ở `ChuyenLopPanel.tsx:63, 219, 415, 519` và `HopLuuPhanCong.tsx:174, 224`.
+- [ ] **Chữ:** `mywork.ts:441, 457`, `hanMacDinh.ts:37, 109`, `HanMacDinhAdmin.tsx:32–34`, tìm thêm "Chủ nhật tuần ra lệnh" trong `shared/huongDan`, `shared/i18n/en`. Một câu: "Hạn: Chủ nhật trước tuần HV vào lớp."
+- [ ] Phép kiểm `Dot10-5`, ra lệnh thứ Tư 30/12/2026 trừ khi ghi khác:
+  - vào T2 11/01 → TVV, bàn giao, BPXL đều CN 10/01; đổi sang T2 18/01 → cả ba 17/01; đổi về T2 04/01 → 03/01.
+  - ra lệnh T7 02/01 vào T2 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó.
+  - hai HV cùng lô vào 04/01 và 18/01 → việc BPXL 03/01; HV thứ nhất bị huỷ → 17/01.
+  - Final có điểm 08/01 → gộp, hạn 10/01; có điểm 12/01 → việc riêng.
+  - "Ngay hôm nay", huỷ sau khi đã báo, hạn đã tự chọn, bàn giao đã xác nhận: như trước.
+  - Sửa theo luật mới: `prLpb0`, `prCt`, `prOv13l`, `prOv3b`, `prOv11d`, `prPhanCongGv`, `prSuaLichLop`, `prBanGiaoDot`, `prQtv2Han`, `prTuyenLe`. Mỗi chỗ sửa ghi một dòng lý do trong mô tả PR. **Commit.**
+
+## Việc 6 · Head không duyệt thì làm theo người gửi (N334)
+**Cách làm:** quá hạn thì web đi **đúng đường Duyệt đang có** (`voiGhiDao` + `khiDuyet` + `chotYeuCau('duyet')`), người duyệt để trống, lý do "Tự duyệt vì quá hạn". Nhờ vậy lịch sử, Huỷ quyết định và Hoàn tác dùng lại nguyên, không viết đường thứ hai.
+
+- [ ] **Loại nào tự duyệt:** thêm cờ `tuDuyetKhiHet: true` vào định nghĩa loại ở `loaiYeuCau.ts`: `de_xuat_pa`, `khong_theo_doi`, `xin_xoa`, `sua_thong_tin`, `de_xuat_chuyen_lop`, `doi_han`, `bo_phoi_hop`. Giữ nguyên `y_thuc`, `sua_khai_bac`, `giu_pa_gv` (đã theo người gửi), `lich_thi`, `xin_y_kien`, đăng ký tài khoản.
+- [ ] **Chỉ thẻ gửi từ ngày áp dụng:** `prDot10Han` ghi khoá `demo_config` `tu_duyet_tu`. Không có khoá thì KHÔNG tự duyệt thẻ nào. Thẻ gửi trước đó như cũ, kể cả Đề nghị bỏ (hết hạn thì việc chạy lại).
+- [ ] **Quét** (`quetThat`, `yeuCau.ts:208`): sau bước đóng thẻ hết ý nghĩa, lấy thẻ quá hạn của các loại trên, tối đa 20 thẻ một lượt. **Mỗi thẻ một giao dịch riêng**, đọc lại thẻ còn `cho` ngay trong giao dịch (Head bấm cùng lúc thì bỏ qua). Mẫu: `quetYThucHetHan` (`yThuc/xuLy.ts` ~2043).
+- [ ] **Chạy bằng vai nào:** một `Principal` hệ thống dựng tại chỗ: `userId: null`, tên "Hệ thống", đúng một grant ở chi nhánh của thẻ với đúng các quyền mà `khiDuyet` của loại đó kiểm. Chỉ sống trong lần gọi, không lưu, không đi qua đường API. Tiền lệ: `nguoiLam(…, { heThong: true })` (`loTrinh/buocTiep.ts:374`). Kiểu `userId` đang là số: mở thành `number | null` ở đúng các hàm nhận vai này, không dùng số 0 (hỏng khoá ngoại).
+  Hàm phải nhận người làm trống: `respondToPlan`, `apDungDoiPa`, `apDungXinXoa` (tự gọi `chotYeuCau` trước khi xoá), `apDungKhongTheoDoi` (`closed_by`, `actor_user_id`), `apDungDeXuatChuyenLop` → `raLenh` (`nguoi_ra_lenh`: cột bắt buộc thì ghi **người gửi**), `apDungDeNghiHan`, `apDungDeNghiBo`. Cột nào không cho trống thì ghi người gửi, lịch sử vẫn ghi "Hệ thống · Tự duyệt vì quá hạn".
+- [ ] **Đề xuất chuyển lớp:** truyền `lopDichId`, `tuan`, `resetBac` đã lưu trong thẻ, không để hàm tự đoán. Lệnh sinh ra có đủ bàn giao, báo PH, Nhận thông tin như Head bấm (hạn theo Việc 5).
+- [ ] **Đổi hạn việc giao tay:** người trả lời là **người giao** (N226), không phải Head. Áp cùng cách; câu chữ ghi "Người giao".
+- [ ] **Đề nghị bỏ** (sửa N170, N179 ①): hết hạn thì bỏ việc, thay `khiHetHan: chayLaiSauDung`. Từ chối, rút vẫn chạy lại như nay. `chotYeuCau` thôi coi hết hạn là bị từ chối. Câu "quá … chưa duyệt: chạy lại" trên thẻ đổi theo dòng nói trước ở dưới.
+- [ ] **Không làm được thì thẻ ở lại:** `khiDuyet` ném lỗi luật → huỷ giao dịch của thẻ đó, ghi `loi_tu_duyet` (cột mới của `yeu_cau_duyet`), thẻ vẫn `cho`, báo Head và người gửi **một lần**. Thẻ có `loi_tu_duyet` thì không thử lại; người gửi sửa thẻ thì xoá lỗi và thử lại. Lỗi máy (không phải lỗi luật) thì ghi log và để lượt sau thử lại, không báo người dùng. WL thiếu thư cảnh cáo đi cùng cách hiện lý do.
+  Các ca phải ra lý do đọc được: chưa chọn lớp đến · lớp đến đã đóng · sửa thông tin loại "khác" · hạn mới đã qua · Case đủ 3 PA. Đọc các câu lỗi đang có, câu nào nói với Head ("Chọn lớp…") thì viết lại cho người đọc thẻ.
+- [ ] **Báo:** người gửi và mọi Head nhận thẻ mỗi người một tin "Đã làm theo yêu cầu, Head chưa trả lời trong hạn · {loại} · {HV}"; bấm vào mở đúng việc, Case hoặc hồ sơ như tin duyệt thường. Người vừa là người gửi vừa là Head nhận một tin.
+- [ ] **Nhãn:** thẻ `duyet` không có người duyệt → **"Tự duyệt · quá hạn"** (`nhanTrangThaiYc`, `chuong.ts:160`, `TheYeuCau.tsx:545`). Không trùng "Đã duyệt · tự duyệt" (Head tự duyệt yêu cầu của mình). Thẻ Xử lý vi phạm, Sửa khai bậc, Giữ PA đã tự chốt cũng dùng nhãn này thay "Tự đóng".
+- [ ] **Nói trước trên thẻ đang chờ**, ở cả Chờ duyệt của Head và Yêu cầu của tôi: "Head chưa trả lời đến hết {ngày} thì làm theo yêu cầu này". Thẻ có lỗi: "Chưa làm theo được: {lý do}". Không hiện ở loại không tự duyệt và thẻ gửi trước ngày áp dụng.
+- [ ] **Huỷ quyết định:** Head huỷ được như thẻ mình duyệt. Riêng Đổi hạn loại khác việc giao tay và Chuyển lớp: như nay (sửa hạn ở việc, huỷ quyết định chuyển). Huỷ xong thẻ về Chờ duyệt đã quá hạn: phải ghi `loi_tu_duyet` = "Head đã huỷ", nếu không lượt quét sau sẽ **tự duyệt lại ngay**.
+- [ ] **Chữ:** cả danh sách "Chữ sai phải sửa cùng" ở đặc tả, thêm chú thích `cases.ts:1277`.
+- [ ] Phép kiểm `Dot10-6`: mỗi loại trong bảy loại chạy đủ ba ca: hết hạn đúng ngày cuối (chưa duyệt) và hôm sau (đã duyệt, kết quả giống Head bấm) · lỗi luật (thẻ còn, có lý do, đúng một tin) · Head huỷ rồi quét lại (không tự duyệt lại). Thêm: một thẻ lỗi không kéo theo thẻ khác; hai lượt quét cùng lúc ra một kết quả; thẻ gửi trước ngày áp dụng không đổi; không có khoá thì không tự duyệt; người không phải Head không gọi được đường này qua API; Đề nghị bỏ bị từ chối vẫn chạy lại; Xin ý kiến vẫn chờ.
+- [ ] Trên bản chép: 7 thẻ đang chờ trước = sau khi quét. **Commit.**
+
 ## Tốc độ + compute (K18)
 - Nhắc việc: 0 request mới, tính trên bản `/my-work` đã tải.
 - `/my-work`: thêm đúng 1 câu đọc `viec_han_gio` (chỉ có dòng của việc người ta chọn giờ). Loại báo PH đọc trong câu sẵn có.
 - Việc 1: 0 câu mới (bản hạn đã nhớ trong tiến trình).
+- Việc 5: 0 câu mới; hạn tính trong cùng câu ghi. Việc BPXL đổi hạn: tối đa 1 câu cho cả lô.
+- Việc 6: lượt quét không có thẻ quá hạn thì số câu như nay. Có thẻ thì mỗi thẻ bằng một lần Head bấm Duyệt; quét chạy một lần mỗi 60 giây cho cả hệ thống.
 - Ghi số câu và thời gian `/my-work`, Công việc, chuông trước | sau vào mô tả PR; trần ở `tocDoDuong.ts` chỉ được nới đúng 1 câu.
 
 ## Câu hỏi logic (K19)
@@ -94,6 +147,13 @@
 | GV có 6 việc hôm nay, không việc Khẩn | Quan trọng hiện đủ 6 | Dot10-3 |
 | Head duyệt ở Nhắc việc | "Chờ bạn duyệt" như cũ | bấm thử |
 | Admin viết hộ phần cuối của một lớp | lớp thành Đủ, việc của GV đóng, Admin không có việc mới | Dot10-4 |
+| HV vào lớp T2 11/01, Head đổi sang T2 18/01 khi TVV chưa báo PH | hạn của TVV, GV cũ, BPXL cùng dời sang 17/01 | Dot10-5 |
+| Ra lệnh thứ Bảy cho HV vào lớp thứ Hai | hạn Chủ nhật, không rơi sau ngày vào lớp | Dot10-5 |
+| Final có điểm sau khi HV đã vào lớp mới | TVV có việc báo kết quả riêng | Dot10-5 |
+| GVCN đề xuất chuyển lớp đủ lớp và tuần, Head im lặng 3 ngày | quyết định chuyển được lập, có bàn giao và báo PH | Dot10-6 |
+| GVCN đề xuất chuyển lớp mà chưa chọn lớp | thẻ còn chờ, Head và GVCN thấy lý do | Dot10-6 |
+| GV đề nghị bỏ việc, Head im lặng | việc được bỏ, khôi phục được | Dot10-6 |
+| Head huỷ một thẻ tự duyệt | thẻ về chờ và ở yên đó | Dot10-6 + bấm thử |
 
 ## Bấm thử cuối đợt (K13)
 Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
@@ -106,14 +166,19 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 7. GV ghi Kết quả PA của một PA cũ và một PA mới.
 8. Admin viết hộ Báo cáo PH từ Theo dõi, nhập Mini Test, xem Công việc của mình không thêm gì.
 9. Quản trị › Hạn mặc định: thấy các dòng mới, đổi thử một số, Hoàn tác.
-Ảnh: Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, 1440 và 1280.
+10. Head chuyển lớp một HV từ tuần sau nữa: hạn xem trước đổi khi đổi tuần; TVV, GV cũ, BPXL thấy cùng hạn; Head đổi tuần, ba hạn dời theo.
+11. GV gửi Thêm PA và GVCN gửi Đề nghị bỏ; đẩy ngày qua hạn; hai bên nhận tin, PA chạy, việc bỏ.
+12. Head mở Đã xử lý, thấy "Tự duyệt · quá hạn", bấm Huỷ quyết định, tải lại trang, thẻ vẫn chờ.
+13. GVCN đề xuất chuyển lớp không chọn lớp, qua hạn: thẻ còn chờ và có lý do ở cả hai bên.
+Ảnh: Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
 
 ## Xong khi
-- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4 (hạn, migrate, quyền).
+- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6 (hạn, migrate, quyền); `/security-review` cho Việc 6 (vai hệ thống).
 - [ ] Gộp origin/main, `npm run check` đầy đủ: EXIT 0 và qua mọi bước kiem-*.
 - [ ] Mở PR, gửi ảnh cặp mockup | web cho PTA. Không commit ảnh, không merge, không deploy.
 
 ## Không làm
 - Không đổi hạn của việc đang mở, không thêm nút "áp hạn mới cho việc cũ".
 - Không nhắc chuông theo giờ (chủ SP chưa yêu cầu).
-- Không đổi hạn nào ngoài bảng ở Việc 1.
+- Không đổi hạn nào ngoài bảng ở Việc 1 và các hạn chuyển lớp ở Việc 5.
+- Không tự duyệt Xin ý kiến, đăng ký tài khoản, Dời Test lần 2.

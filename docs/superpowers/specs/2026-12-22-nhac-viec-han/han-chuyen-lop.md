@@ -1,6 +1,6 @@
 # Hạn các việc chuyển lớp, chuyển lộ trình (N333)
 
-Trạng thái: phần TVV là luật chủ SP; phần còn lại **ĐỀ XUẤT, chờ chủ SP duyệt**. Đọc code `f0afb15b1`, đếm trên bản chép, chưa bấm thử. Duyệt xong thì thành Việc 5 của Đợt 10.
+Trạng thái: phần TVV là luật chủ SP; phần còn lại **chủ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Đọc code `f0afb15b1`, đếm trên bản chép, chưa bấm thử. Làm ở Đợt 10, Việc 5.
 
 ## Đang sai thế nào
 Hạn lấy theo NGÀY RA LỆNH (`hanChuNhat`: T2–T5 → Chủ nhật tuần đó, T6–CN → 3 ngày sau), không theo tuần HV vào lớp. 94 việc TVV báo PH chuyển lớp trên bản chép: 71 sớm hơn mốc của N333, 20 rơi vào sau ngày HV đã vào lớp, 3 việc còn lại đúng hoặc lệch trong tuần.
@@ -16,10 +16,10 @@ Hạn lấy theo NGÀY RA LỆNH (`hanChuNhat`: T2–T5 → Chủ nhật tuần 
 | Kết quả Final gộp Chuyển lớp | TVV | lấy hạn muộn hơn, có thể sau ngày vào lớp | mốc mới; Final có điểm sau mốc thì tách thành việc riêng |
 | Huỷ lệnh sau khi đã báo PH | TVV | theo ngày huỷ | giữ (không còn lớp mới) |
 | "Ngay hôm nay", Học tiếp đổi lớp | TVV | không có việc (L30); Học tiếp có chuông | giữ |
-| Bàn giao | GVBM, GVCN lớp cũ | theo ngày ra lệnh | đề xuất: cùng mốc |
-| Nhận thông tin · Chuyển lớp | BPXL | theo ngày ra lệnh | đề xuất: cùng mốc |
-| Bàn giao, Nhận thông tin khi đổi GV từ tuần sau | GV cũ, BPXL | theo ngày lưu, có thể sau khi GV mới dạy | đề xuất: Chủ nhật trước tuần GV mới dạy |
-| Head duyệt đề xuất chuyển lớp | Head | 5 ngày (N325: 3) | đề xuất: không muộn hơn mốc mới |
+| Bàn giao | GVBM, GVCN lớp cũ | theo ngày ra lệnh | cùng mốc |
+| Nhận thông tin · Chuyển lớp | BPXL | theo ngày ra lệnh | cùng mốc |
+| Bàn giao, Nhận thông tin khi đổi GV từ tuần sau | GV cũ, BPXL | theo ngày lưu, có thể sau khi GV mới dạy | Chủ nhật trước tuần GV mới dạy |
+| Head duyệt đề xuất chuyển lớp | Head | 5 ngày (N325: 3) | không muộn hơn mốc mới |
 | Chốt lộ trình | Head | T5 tuần trước Final (N20) | giữ |
 | Bước tiếp sau thi thật | TVV | 7 ngày | giữ, lúc này chưa có lớp mới |
 

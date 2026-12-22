@@ -1,6 +1,6 @@
 # Head không duyệt thì làm theo người gửi (N334)
 
-Trạng thái: **luật đã chốt** (chủ SP 22/12); cách áp từng loại dưới đây là **đề xuất**. Chưa code. Rà bằng đọc code + đếm thẻ trên bản chép, chưa bấm thử.
+Trạng thái: **luật đã chốt** (chủ SP 22/12); cách áp từng loại dưới đây **chủ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Kế hoạch code: Đợt 10, Việc 6. Chưa code. Rà bằng đọc code + đếm thẻ trên bản chép, chưa bấm thử.
 
 ## Luật
 Quá hạn mà Head chưa trả lời: web làm đúng điều người gửi xin, như khi Head bấm Duyệt. Hạn trả lời: 3 ngày cho mọi loại (N325, Đợt 10), đếm cả ngày gửi; "Giữ PA" giữ gửi + 3 ngày như nay.
@@ -53,4 +53,4 @@ Phải đổi khi áp: `shared/domain/quyCheVanHanh.ts:129` ("quá hạn vẫn c
 Khung có sẵn: `server/src/duyet/yeuCau.ts:208` (`quetThat`), khoá `hetHan` / `quet` / `khiDuyet` của từng loại ở `server/src/duyet/loaiYeuCau.ts`. Mẫu làm theo người gửi: `quetGiuPaGv` (`sosAuto.ts:269`). Cần kiểm lúc viết kế hoạch code: hàm duyệt của từng loại đang kiểm quyền người duyệt, web tự chốt thì chạy bằng vai nào.
 
 ## Bước kế
-Chủ SP xem → kế hoạch code. Đề xuất đi cùng Đợt 10: cùng nói về hạn và Nhắc việc, và Đợt 10 đã đổi hạn trả lời của Head.
+Làm ở Đợt 10, Việc 6 (`2026-12-22-nhac-viec-han/ke-hoach-dot-10.md`).
