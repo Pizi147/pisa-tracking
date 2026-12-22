@@ -150,7 +150,7 @@ function kiemBanSao(c: any, ten: string, soSanh?: string): void {
  *  2. Ghi ra một file TẠM `<tên>.dang-ghi` bằng `VACUUM INTO` (SQLite tự từ chối nếu file đã có). Tên tạm không bao giờ
  *     khớp dạng tên bản sao lưu — ghi hỏng giữa chừng (Drive đầy…) thì file dở không bao giờ bị coi là một bản sao lưu.
  *  3. MỞ LẠI file tạm (ATTACH trên chính kết nối bộ nhớ), kiểm lần nữa, so từng bảng; xong DETACH.
- *  4. Chép file tạm sang tên thật với cờ "không ghi đè" (COPYFILE_EXCL), so dung lượng, xoá file tạm.
+ *  4. Chép file tạm sang tên thật với cờ "không ghi đè" (COPYFILE_EXCL), so dung lượng, mở lại file thật kiểm như bước 3, xoá file tạm.
  * Vì sao không ghi thẳng ra file rồi đổi tên: trên Windows, libsql đã `prepare` câu lệnh thì `close()` chưa nhả file
  * (đã thử 22/09: xoá/đổi tên → EPERM), còn DETACH thì nhả ngay; và `rename` trên Windows GHI ĐÈ file cùng tên.
  * Hỏng ở bất kỳ bước nào → chỉ xoá file tạm của chính lần này, và file thật chỉ khi chính lần này đã tạo ra nó.
@@ -184,6 +184,11 @@ export function saoLuuRaFile(nguon: any, duongDan: string, o: { giaoDich?: boole
       throw e;
     }
     if (fs.statSync(duongDan).size !== fs.statSync(tam).size) throw new Error('Chép ra file thật bị thiếu byte.');
+    /* N330: mở lại chính file thật (ổ mạng ghi đủ byte mà hỏng nội dung vẫn bị bắt) — nơi gọi có thể xoá dữ liệu gốc ngay sau đó. */
+    try {
+      boNho.exec(`ATTACH '${duongDan.replace(/'/g, "''")}' AS that`);
+      try { kiemBanSao(boNho, 'that', 'main'); } finally { boNho.exec('DETACH that'); }
+    } catch (e) { throw new Error(`File ${path.basename(duongDan)} mở lại bị hỏng (${(e as Error).message}).`); }
     fs.rmSync(tam, { force: true });
     return ketQua;
   } catch (e) {

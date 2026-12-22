@@ -10532,6 +10532,9 @@ await runPrDot8Tests({ check, assert, assertThrows, conn, P } as any);
 
 const { runPrDot9Tests } = bocTep('prDot9', await import('./prDot9.tests.ts'));
 await runPrDot9Tests({ check, assert, assertThrows, conn, P } as any);
+/* N330 (chủ SP 22/12): `npm run dong-chi-nhanh` — lưu trữ rồi xoá một chi nhánh khỏi bản chép. */
+const { runPrDongChiNhanhTests } = bocTep('prDongChiNhanh', await import('./prDongChiNhanh.tests.ts'));
+await runPrDongChiNhanhTests({ check, assert, assertThrows, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
