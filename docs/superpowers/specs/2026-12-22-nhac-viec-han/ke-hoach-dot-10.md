@@ -12,6 +12,8 @@
 - Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
 - Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`, Việc 10 theo `cdab8b36e`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
 
+> **23/12: hai đợt trên đã gộp (#3244, #3247), bắt đầu được.** Số dòng đã dò lại ở `5105c318b`; lệch thì tìm theo tên hàm. Final + MT0 thêm khoá hạn `cham_final_len_ft` (chấm Final lớp có HV lên FT): không thuộc bảy ô của N325, giữ nguyên.
+
 ## Chia hai phiên (N356, chủ SP 23/12)
 
 | | Phiên A · Hạn và nhắc việc | Phiên B · Điểm, vi phạm, lịch MT |
@@ -32,7 +34,7 @@
 | `YeuCauCuaToi.tsx`, `TheYeuCau.tsx` | dòng nói trước, nhãn "Tự duyệt" (Việc 6) | bỏ `gon`, nối `onO` (Việc 11 ①) |
 | `yeuCau.ts` | `quetThat`, `chotYeuCau` (Việc 6) | `demYeuCau`, `dongYeuCauCuaToi` (Việc 11 ①) |
 | `baoPhTvv.ts`, `giaoViec.ts` | hạn theo loại, hạn có giờ (Việc 1, 2, 5) | nhãn bậc cũ (Việc 9) |
-| `schedule.ts` | dời tuần Final, ~809 (Việc 5) | lõi xếp MT và khai giảng, ~880 (Việc 10) |
+| `schedule.ts` | dời tuần Final, ~805 (Việc 5) | lõi xếp MT và khai giảng, ~880 (Việc 10) |
 | `lenhChuyen.ts`, `chuyenLop.ts`, `ChuyenLopPanel.tsx` | hạn chuyển lớp (Việc 5) | không sửa |
 | `mywork.ts`, `theoDoiViec.ts`, `quyCheYThuc.ts`, `shared/huongDan`, `shared/i18n/en`, `tocDoDuong.ts`, `run.ts` | dòng của việc mình | dòng của việc mình |
 
@@ -98,9 +100,9 @@
 - [ ] Phép kiểm `Dot10-3`: màu hạn ở ngày thứ 3 (vàng) và ngày thứ 4 (thường); muộn / hôm nay / ngày thứ 7 / ngày thứ 8 / không hạn / Khẩn hạn xa / bị trả lại không hạn / hạn hôm nay đã qua giờ; số ở tab = số ở đầu mục = số dòng; số trên nút. **Commit.**
 
 ## Việc 4 · Admin nhập hộ (N324)
-- [ ] Báo cáo PH: thêm `office_admin` vào `VAI_VIET_HO` (`server/src/classes/baoCaoPh.ts:26`), đúng chi nhánh của Admin. `vietHo` còn được dùng ở `ghiDe.ts:100–101`, `theoDoiViec.ts:82`, `mywork.ts:2652`: kiểm từng chỗ để Admin **chỉ có thêm quyền viết**, không có thêm việc, chuông, số đếm (N234 ④).
+- [ ] Báo cáo PH: thêm `office_admin` vào `VAI_VIET_HO` (`server/src/classes/baoCaoPh.ts:26`), đúng chi nhánh của Admin. `vietHo` còn được dùng ở `ghiDe.ts:100–101`, `theoDoiViec.ts:82`, `mywork.ts:2657`: kiểm từng chỗ để Admin **chỉ có thêm quyền viết**, không có thêm việc, chuông, số đếm (N234 ④).
 - [ ] Từ panel Theo dõi Báo cáo PH (`PanelTheoDoiBc.tsx`, bảng phần × HV của một lớp), Admin bấm ô là viết được ngay: dùng lại ô viết của `TabBaoCaoPh.tsx`, không panel lồng panel. Viết xong quay về đúng lớp, đúng chỗ cuộn, số thiếu giảm.
-- [ ] Mini Test: thêm Admin chi nhánh vào `quyenGhiMiniTest` (`server/src/normal/cuoiKhoa.ts:824`); màn đang hiện ô Mini Test cho Head thì hiện cho Admin.
+- [ ] Mini Test: thêm Admin chi nhánh vào `quyenGhiMiniTest` (`server/src/normal/cuoiKhoa.ts:851`); màn đang hiện ô Mini Test cho Head thì hiện cho Admin.
 - [ ] MT, MT0, Progress, Final, S chéo: Admin đã nhập được. Chỉ viết phép kiểm cho cả năm, không sửa code nếu xanh.
 - [ ] Lịch sử ghi tên Admin; việc của GV đóng như GV tự làm. Phép kiểm `Dot10-4`: Admin viết, sửa Báo cáo PH và Mini Test ở chi nhánh mình; chi nhánh khác bị từ chối; `/my-work` và chuông của Admin trước = sau. **Commit.**
 
@@ -119,12 +121,12 @@
 - [ ] **Bàn giao:** `hanBanGiaoLenh` (`shared/domain/chuyenLop.ts:102`) thêm `tuanVao`, `homNay`: "Từ tuần …" → mốc mới (kể cả Cuối khoá lớp thường, bỏ phần lấy muộn hơn với tuần Final); "Ngay hôm nay" → như nay. Nơi gọi:
   - `lenhChuyen.ts:136`: một hạn cho cả lô → theo từng dòng.
   - Câu ghi lệnh (~243): `COALESCE(hạn cũ, hạn mới)` làm đổi tuần không dời hạn. Sửa: tuần đổi và `xac_nhan_luc` trống thì lấy hạn mới, còn lại giữ như nay.
-  - `schedule.ts` ~809 (dời tuần Final): tính theo `tuan_bat_dau` của lệnh, không theo ngày ra lệnh.
+  - `schedule.ts` ~805 (dời tuần Final): tính theo `tuan_bat_dau` của lệnh, không theo ngày ra lệnh.
   - `viecHocVien.ts:251`: đường lùi cho lệnh cũ không có hạn, giữ.
 - [ ] **Đổi GV từ tuần sau:** `hanViecBanGiaoGv` (`phanCongGv.ts:83`) khi hiệu lực sau hôm nay → `hanTruocTuanVao(hieuLuc, homNay)`; đổi ngay thì vẫn 5 ngày. `sinhNhanTinDoiGv`: hiệu lực sớm nhất trong các cặp của lớp; đổi ngay thì `hanChuNhat`.
 - [ ] **Head duyệt Đề xuất chuyển lớp:** `han_duyet` lúc gửi = sớm hơn trong hai mốc: 3 ngày (Việc 1) và mốc mới theo tuần GVCN chọn. Chưa chọn tuần hoặc "Ngay hôm nay" thì 3 ngày. GVCN sửa tuần của thẻ còn chờ (`khiSua`) thì tính lại.
 - [ ] **Xem trước trong panel Chuyển lớp:** `seGiaoChuyenLop` (~441) đang trả hạn theo hôm nay. Web tính bằng hàm chung theo tuần đang chọn, đổi tuần là số đổi ngay, **không thêm request**. Cùng cách ở `ChuyenLopPanel.tsx:63, 219, 415, 519` và `HopLuuPhanCong.tsx:174, 224`.
-- [ ] **Chữ:** `mywork.ts:441, 457`, `hanMacDinh.ts:37, 109`, `HanMacDinhAdmin.tsx:32–34`, tìm thêm "Chủ nhật tuần ra lệnh" trong `shared/huongDan`, `shared/i18n/en`. Một câu: "Hạn: Chủ nhật trước tuần HV vào lớp."
+- [ ] **Chữ:** `mywork.ts:441, 457`, `hanMacDinh.ts:39, 111`, `HanMacDinhAdmin.tsx:33–35`, tìm thêm "Chủ nhật tuần ra lệnh" trong `shared/huongDan`, `shared/i18n/en`. Một câu: "Hạn: Chủ nhật trước tuần HV vào lớp."
 - [ ] Phép kiểm `Dot10-5`, ra lệnh thứ Tư 30/12/2026 trừ khi ghi khác:
   - vào T2 11/01 → TVV, bàn giao, BPXL đều CN 10/01; đổi sang T2 18/01 → cả ba 17/01; đổi về T2 04/01 → 03/01.
   - ra lệnh T7 02/01 vào T2 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó.
@@ -150,7 +152,7 @@
 - [ ] **Nhãn:** thẻ `duyet` không có người duyệt → **"Tự duyệt · quá hạn"** (`nhanTrangThaiYc`, `chuong.ts:160`, `TheYeuCau.tsx:545`). Không trùng "Đã duyệt · tự duyệt" (Head tự duyệt yêu cầu của mình). Thẻ Xử lý vi phạm, Sửa khai bậc, Giữ PA đã tự chốt cũng dùng nhãn này thay "Tự đóng".
 - [ ] **Nói trước trên thẻ đang chờ**, ở cả Chờ duyệt của Head và Yêu cầu của tôi: "Head chưa trả lời đến hết {ngày} thì làm theo yêu cầu này". Thẻ có lỗi: "Chưa làm theo được: {lý do}". Không hiện ở loại không tự duyệt và thẻ gửi trước ngày áp dụng.
 - [ ] **Huỷ quyết định:** Head huỷ được như thẻ mình duyệt. Riêng Đổi hạn loại khác việc giao tay và Chuyển lớp: như nay (sửa hạn ở việc, huỷ quyết định chuyển). Huỷ xong thẻ về Chờ duyệt đã quá hạn: phải ghi `loi_tu_duyet` = "Head đã huỷ", nếu không lượt quét sau sẽ **tự duyệt lại ngay**.
-- [ ] **Chữ:** cả danh sách "Chữ sai phải sửa cùng" ở đặc tả, thêm chú thích `cases.ts:1277`.
+- [ ] **Chữ:** cả danh sách "Chữ sai phải sửa cùng" ở đặc tả, thêm chú thích `cases.ts:1279`.
 - [ ] Phép kiểm `Dot10-6`: mỗi loại trong bảy loại chạy đủ ba ca: hết hạn đúng ngày cuối (chưa duyệt) và hôm sau (đã duyệt, kết quả giống Head bấm) · lỗi luật (thẻ còn, có lý do, đúng một tin) · Head huỷ rồi quét lại (không tự duyệt lại). Thêm: một thẻ lỗi không kéo theo thẻ khác; hai lượt quét cùng lúc ra một kết quả; thẻ gửi trước ngày áp dụng không đổi; không có khoá thì không tự duyệt; người không phải Head không gọi được đường này qua API; Đề nghị bỏ bị từ chối vẫn chạy lại; Xin ý kiến vẫn chờ.
 - [ ] Trên bản chép: 7 thẻ đang chờ trước = sau khi quét. **Commit.**
 
@@ -242,7 +244,7 @@ Khung hình: `thiet-ke/v56/doi-mt-theo.html` (mở tệp là bấm thử đượ
 - [ ] **Bỏ dòng báo cũ** dưới ô (chưa chắc dời): `phu={cauDoi}` ở `StudentManagePanel` (~419), dòng `mt` ở `SuaCaLopPanel` (~338), câu "HV bắt đầu từ tuần khai giảng cũ, chưa có điểm MT: lịch MT dời theo." ở `ClassProgressPanel` (199). Câu "Đã lưu … · n HV dời lịch MT" giữ. Bỏ khoá dịch không còn ai dùng.
 - [ ] **Báo sau khi lưu** (một HV): "Đã đổi Tuần bắt đầu LT · Hoàn tác"; chọn dời thì "Đã đổi Tuần bắt đầu LT, dời MT2, MT3 · Hoàn tác".
 - [ ] **Hoàn tác** không hiện hộp, không chờ.
-- [ ] **Nhãn "Tuần bắt đầu LT"** ở chỗ nói về lộ trình của HV: `StudentManagePanel` (270, 367, 419, 607, 611, 645), `SuaCaLopPanel` (44, 118), `suaCaLop.ts:54`, `StudentPlanPanel:113`, `IntakePanel:290`, `nhapHocVien.ts:206`, `intake.ts` (câu báo lỗi 223, 382, 428), `PanelLoTrinhMoi` (45, 373), `QuayLaiHoc:216`, `lichSuSua.ts:48`, `schedule.ts:917`, `mywork.ts:395`, `quyCheYThuc.ts:80`, `fasttrack.ts:75`, câu báo lỗi trong `cycles.ts`. Lớp thường cũng dùng nhãn này vì "LT" là lộ trình; màn nào viết tắt "LT" = "Lớp thường" (`StudentsPage.tsx:383`) thì viết đủ chữ ở đó.
+- [ ] **Nhãn "Tuần bắt đầu LT"** ở chỗ nói về lộ trình của HV: `StudentManagePanel` (270, 367, 419, 607, 611, 645), `SuaCaLopPanel` (44, 118), `suaCaLop.ts:54`, `StudentPlanPanel:113`, `IntakePanel:290`, `nhapHocVien.ts:206`, `intake.ts` (câu báo lỗi 223, 382, 428), `PanelLoTrinhMoi` (45, 373), `QuayLaiHoc:216`, `lichSuSua.ts:48`, `schedule.ts:913`, `mywork.ts:395`, `quyCheYThuc.ts:80`, `fasttrack.ts:75`, câu báo lỗi trong `cycles.ts`. Lớp thường cũng dùng nhãn này vì "LT" là lộ trình; màn nào viết tắt "LT" = "Lớp thường" (`StudentsPage.tsx:383`) thì viết đủ chữ ở đó.
   - **Dán Excel:** cột nhận cả "Tuần bắt đầu" (tệp cũ) lẫn "Tuần bắt đầu LT".
   - **KHÔNG đổi** ở: Chuyển lớp (`ChuyenLopPanel`, `chuyenLop.ts`, `chuyenLopChung`, `lenhChuyen.ts`, `hangLoat.ts`), tuần khai giảng của lớp, bộ lọc thời gian, `xuatMt.ts`.
 - [ ] **Hướng dẫn:** `huongDan/tvv.ts:528, 534` và `i18n/en/hdV3c.ts:107, 168` đang nói "MT chưa thi dời theo": đổi thành "Đổi <b>Tuần bắt đầu LT</b>: web hỏi <b>Dời MT theo</b> hay <b>Không dời</b>; MT đã có điểm giữ nguyên." Các câu khác có nhãn cũ (`tvv.ts:124, 532`) đổi theo.
@@ -267,7 +269,7 @@ Số dòng theo `53abda5ea`. Không mockup mới: ① dùng lại danh sách v26
 - [ ] Nhóm Bị từ chối = `tu_choi` và `conViec`. Thẻ từ chối khác vào Đã xử lý, cột cuối ghi "Từ chối 02/12/26" như các kết quả khác. Bỏ phép lọc gần đúng ở web (so loại, HV, lớp).
 - [ ] **Giữ:** trang `/cong-viec/yeu-cau` (chuông `?the=`, vai không có mục này ở cột trái); luật đỏ khi có thẻ bị từ chối; hộp hỏi trước khi rút đề xuất Ý thức; câu báo + Hoàn tác sau Rút.
 - [ ] Đang gõ ở ô Sửa… mà bấm sang mục khác: hỏi trước như các ô khác của màn Công việc, không mất chữ (K5). Nay `TheYeuCau dong` chưa chắc báo ra ngoài: nối `onO` vào `boChuRoi` nếu chưa có.
-- [ ] Hướng dẫn `huongDan/gv.ts:378` và bản EN: "Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại."
+- [ ] Hướng dẫn `huongDan/gv.ts:379` và bản EN: "Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại."
 
 ### ② "MT sau ngày thi": ngày thi sang cột Chi tiết
 - [ ] `HanA` (`DanhSachViec.tsx:493`): bỏ nhánh riêng `mt-thi:`; việc không hạn thì ô trống như mọi việc khác ("không hạn" cho trình đọc màn hình).
