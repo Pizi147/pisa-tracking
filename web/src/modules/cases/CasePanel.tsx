@@ -249,7 +249,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const laMt = !!data.sos?.laMt;
   /* Đang chạy lên trên, đã khép xuống dưới; mới nhất trước. PA mới của đề xuất đổi PA đang chờ / bị từ chối nằm ở thẻ PA gốc. */
   /* L54 (chủ SP 07/12, ảnh 5): form Xác nhận Case đã có PA Bổ trợ (xem + Sửa) — mục ② không lặp lại thẻ đó; Case chưa xác nhận thì PA không hiện như đã chốt. */
-  const boTroTrongXn = (x: any) => x.kind === 'bo_tro' && x.chuaChay && data.trangThaiV4?.k === 'cho-nguyen-nhan' && !!vw.coTheXacNhanCase && canDong;
+  const boTroTrongXn = (x: any) => x.kind === 'bo_tro' && x.chuaChay && !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
   const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')) && !boTroTrongXn(x)).sort((a, b) =>
     Number(daBatDau(b)) - Number(daBatDau(a)) || (b.id as number) - (a.id as number));
   const lichSu = buildLichSu(data, ngan, homNay);
@@ -340,7 +340,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const suaCase = !!vw.coTheSua;   // RKC-2a: Case đã hoàn thành sửa thẳng (có lịch sử)
   const [nhomNhap, setNhomNhap] = useState<string[]>([]);   // Case MT chưa mô tả: nhóm lưu CÙNG mô tả (một lần ghi, như Mô tả Case cũ)
   const choNhanXet = data.trangThaiV4?.k === 'cho-nhan-xet';
-  const choXacNhan = data.trangThaiV4?.k === 'cho-nguyen-nhan' && !!vw.coTheXacNhanCase && canDong;
+  const choXacNhan = !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
   const s = data.choXacNhanS?.coTheXacNhan && canDong ? data.choXacNhanS : null;
   const viecMoTa = (choNhanXet && !!vw.canEdit) || !!s;
   const nguoiViec = data.ownerUserId && data.ownerUserId !== toi ? data.owner : null;
@@ -1021,7 +1021,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const choDuyet = iv.approvalState === 'pending';
   const xacNhanDuoc = !!(vw.canEdit && iv.awaitingConfirmation && data.sos?.hasCause) && !caseXong;
   /* L50 (chủ SP 07/12): Case SOS chưa đủ (nhóm nguyên nhân + mô tả) → không ghi kết quả; ca cũ đã lệch (PA đang chạy) hiện lý do thay nút. */
-  const caseChuaDu = !!(data.sos?.fromSos && !data.sos?.hasCause);
+  const caseChuaDu = !!(data.sos?.fromSos && !data.sos?.hasCause) && iv.kind !== 'bo_tro_mien_phi';   // N355 ③: bổ trợ sau Final không chờ Xác nhận Case
   const hanGhi = iv.actionDue && dangChay ? deadlineView({ kind: 'cap-nhat-pa', due: iv.actionDue, today: homNay }) : null;
   const toiKy = !iv.actionDue || !!iv.gvCuCuoi || toiKyGhi(iv.actionDue, homNay);   // N151: như máy chủ — không hạn (Case tạm) / GV cũ ghi lần cuối (N71) không theo kỳ
   const ghiDuoc = nut.ketQua && !iv.awaitingConfirmation && !iv.chuaChay && iv.ghiDuoc !== false && !caseChuaDu;

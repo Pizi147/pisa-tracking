@@ -2975,7 +2975,7 @@ export function caseDetail(p: Principal, caseId: number) {
       const st = sosSt;
       const v4 = {
         status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
-        choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam,
+        choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, boTroFinal: st.boTroFinal,
         lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
         rutSuaDiem: laRutSuaDiem(c),
       };
@@ -4075,7 +4075,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   const sos = sosCua.get(caseId) ?? sosCaseState(caseId);
   const v4 = {
     status: c.status, fromSos: sos.fromSos, hasCause: sos.hasCause, laMt: sos.laMt, dismissed: !!sos.dismissed, systemClosed: !!c.system_close_reason,
-    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam,
+    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam, boTroFinal: sos.boTroFinal,
     lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     rutSuaDiem: laRutSuaDiem(c),
   };
@@ -4345,9 +4345,10 @@ export function updateResult(p: Principal, interventionId: number, input: {
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
   const duong = kiemQuyenPa(p, iv, c);
-  /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT. */
+  /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT.
+     N355 ③ (23/12): trừ PA bổ trợ sau Final — bộ của bài Final, không chờ Xác nhận Case Progress mà nó gắn vào. */
   const stCase = sosCaseState(iv.case_id);
-  if (stCase.fromSos && !stCase.hasCause) {
+  if (stCase.fromSos && !stCase.hasCause && iv.kind !== 'bo_tro_mien_phi') {
     throw conflict(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới ghi kết quả PA.' : 'Xác nhận Case trước (nhóm nguyên nhân + mô tả), rồi mới ghi kết quả PA.');
   }
   /* N151 (chủ SP 07/12, thay RKC-2b ③ 11/11 "ghi KQ lần đầu = Xác nhận PA"): PA quy chế phải được XÁC NHẬN trước, rồi chạy đủ kỳ mới ghi kết quả. */

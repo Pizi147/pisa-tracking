@@ -139,13 +139,15 @@ export type SosCaseState = {
   choDoiPa: boolean;
   /** OV-13a (Q2): Case tạm của lượt Mock FT chưa chốt ("Chờ chốt SOS") — không hạn / việc. */
   tam: boolean;
+  /** N355 ③: đang có PA bổ trợ sau Final (`bo_tro_mien_phi`, chỉ `normal/cuoiKhoa.ts` tạo) chạy trong Case. */
+  boTroFinal: boolean;
 };
 
 /** Điều kiện SQL "case `sc` đang có thẻ Không cần theo dõi chờ duyệt" — MỘT chỗ cho `awaitingCauseCaseIds` và thẻ Báo QL. */
 export const CO_THE_KHONG_THEO_DOI = (sc = 'sc') => `EXISTS (SELECT 1 FROM yeu_cau_duyet y_k WHERE y_k.loai = 'khong_theo_doi'
   AND y_k.doi_tuong_loai = 'sos_case' AND y_k.doi_tuong_id = ${sc}.id AND y_k.trang_thai = 'cho')`;
 
-const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: false, choNhanXet: false, awaitingCause: false, dueOn: null, dismissed: null, choDuyetKhongTheoDoi: null, coPaChoXacNhan: false, choDoiPa: false, tam: false };
+const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: false, choNhanXet: false, awaitingCause: false, dueOn: null, dismissed: null, choDuyetKhongTheoDoi: null, coPaChoXacNhan: false, choDoiPa: false, tam: false, boTroFinal: false };
 
 /** Trạng thái SOS của NHIỀU Case một lượt (PR-HVL): một câu SELECT (một tham số JSON — S5), không hỏi từng Case. Case không tồn tại → trạng thái rỗng. */
 export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCaseState> {
@@ -157,6 +159,7 @@ export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCas
       EXISTS (SELECT 1 FROM case_issues WHERE case_id = sc.id AND role = 'primary') AS has_cause,
       EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')}) AS pa_cho,
       EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND ${CHO_DOI_PA('iv')}) AS doi_cho,
+      EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.kind = 'bo_tro_mien_phi' AND iv.status IN ('planned','started')) AS bo_final,
       (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'khong_theo_doi' AND y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = sc.id
           AND y.trang_thai = 'cho' ORDER BY y.id DESC LIMIT 1) AS han_the,
       ${CO_THE_KHONG_THEO_DOI('sc')} AS co_the
@@ -179,6 +182,7 @@ export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCas
         coPaChoXacNhan: !!c.pa_cho && c.status !== 'done',
         choDoiPa: !!c.doi_cho && c.status !== 'done',
         tam: !!c.tam && c.status !== 'done',
+        boTroFinal: !!c.bo_final && c.status !== 'done',
       });
     }
   });

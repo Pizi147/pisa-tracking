@@ -164,7 +164,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const tenCase = data.tenSos ? [tenNganCase(data), data.tenSos.mt ? `MT${data.tenSos.mt}` : null].filter(Boolean).join(' · ')
     : bai ? `${tenNganCase(data)} · ${dichChu(bai)}` : (data.title ?? tenNganCase(data));
   /* A1-04: Case còn chờ xác nhận → nút chính là "Xác nhận Case" trong thân; "Việc tiếp ›" ở chân thành nút viền. */
-  const choXn = data.trangThaiV4?.k === 'cho-nguyen-nhan' && !!vw.coTheXacNhanCase && canDong;
+  const choXn = !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
   const v = data.viecTiep ?? null;
   const sua = !!vw.coTheSua;   // RKC-2a: sửa tên / kỹ năng cả khi Case đã hoàn thành
   const bao: BaoThanCase = { formMo: setFormMo, daLuu: (x) => {

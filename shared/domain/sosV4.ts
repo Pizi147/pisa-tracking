@@ -116,7 +116,10 @@ export type CaseV4Input = {
   choDoiPa?: boolean;
   /** OV-13a (Q2): Case tạm của lượt Mock FT chưa chốt — "Chờ chốt SOS", không hạn / việc. */
   tam?: boolean;
+  /** N355 ③: Case có PA bổ trợ sau Final đang chạy — chưa xác nhận cũng đọc theo PA đó (trạng thái, hạn), không "Chờ xác nhận Case" với hạn cũ; bước Xác nhận Case vẫn còn (`sos.awaitingCause`). */
+  boTroFinal?: boolean;
 };
+const theoBoTroFinal = (c: CaseV4Input) => !!c.boTroFinal && c.fromSos && !c.hasCause;
 
 /** MỘT nhãn trạng thái cho một Case (§7.3) — xét từ trên xuống. */
 export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiCaseV4; t: TrangThai; chu: string; han: string | null } {
@@ -126,6 +129,7 @@ export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiC
   if (c.status === 'done') return { k: 'xong', t: 'xong', chu: t('Xong'), han: null };
   if (c.tam) return { k: 'tam', t: 'dang-lam', chu: t('Chờ chốt SOS'), han: null };
   if (c.choDuyetKhongTheoDoi) return { k: 'cho-duyet-khong-theo-doi', t: 'cho-duyet', chu: t('Chờ Head duyệt · không theo dõi'), han: null };
+  if (theoBoTroFinal(c)) return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
   const tt: TrangThai = c.hanXacNhan && c.hanXacNhan < homNay ? 'qua-han' : 'can-lam';
   if (c.fromSos && !c.hasCause) return c.laMt ? { k: 'cho-nhan-xet', t: tt, chu: t('Chờ mô tả Case'), han: c.hanXacNhan }
     : { k: 'cho-nguyen-nhan', t: tt, chu: t('Chờ xác nhận Case'), han: c.hanXacNhan };
@@ -178,7 +182,7 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   if (s.k === 'cho-duyet-khong-theo-doi') return { chu: t('Chờ Head duyệt · không theo dõi'), loaiHan: null, han: null };
   /* OV-13b: PA gốc chưa chạy chờ QL duyệt đổi PA — việc của QL, không hạn (PA gốc không phải "đang chạy"). */
   if (s.k === 'cho-duyet-doi-pa') return { chu: t('Chờ duyệt đổi PA'), loaiHan: null, han: null };
-  const choXn = pas.find((p) => p.choXacNhan && !p.xong);
+  const choXn = theoBoTroFinal(c) ? undefined : pas.find((p) => p.choXacNhan && !p.xong);
   if (choXn) return { chu: t('Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
   const chayTatCa = pas.filter((p) => !p.xong && !p.choXacNhan && !p.choDuyet);
   /* PR-S5F-a: có PA ở lớp mới (bổ trợ miễn phí) thì việc tiếp là của PA đó; PA lớp cũ chỉ thành việc tiếp khi không còn PA nào khác, ghi rõ "(lớp cũ)". */

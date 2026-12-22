@@ -1228,6 +1228,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
   // ------------------------------------------------------------------ N355 · ba điểm sau bấm thử
   const transition: any = await import('../classes/transition.ts');
   const dai: any = await import('../classes/daiChuyenLop.ts');
+  const sosAuto: any = await import('../cases/sosAuto.ts');
   check('FinalMt0-9a · tuần MT0 sau khi chốt: Cuối khoá, xem trước Chuyển lớp, dải "Sắp chuyển" cùng ghi tuần của lượt MT0 thật (kể cả đã dời tay); chưa có MT0 thì như cũ', () => {
     thu('2027-01-13', () => {
       const l = taoLop('BE', '2027-01-11', 2), ft = lopDich('FT', true), [a, b] = l.sids;
@@ -1245,6 +1246,68 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       attempts.setPlanningWeek(QL, mt0Cua(a)[0].id, ky('2027-01-25'), 'Phép kiểm', { force: true }); can(a, '2027-01-25');
       const r = doc(b);
       assert(r[0] === null && r[1] === `MT0 làm đầu vào, tự xếp ${d.tuanLich('2027-01-18', '2027-01-13')}` && r[2] === null, `chưa chốt: ${JSON.stringify(r)}`);
+    });
+  });
+
+  /** Case Progress máy tạo (PA quy chế, hạn xác nhận 08/01 đã qua) GV chưa xác nhận; `final` = điểm Final gắn thêm PA bổ trợ vào Case đó. */
+  const caseChuaXn = (final: boolean) => {
+    const { l, ft } = dungLop(), [sid] = l.sids, mon = MON('BE')[0];
+    const cyc = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id, category = d.categoryOf(mon) ?? mon;
+    const cid = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, owner_user_id, status, created_at, detected_at, origin_kind, title, dedup_key, han_xac_nhan) VALUES (?,?,?,?,?, 'open', ?, '2027-01-03', 'mock', 'Phép kiểm Progress', ?, '2027-01-08')`)
+      .run(sid, cyc, category, mon, GVS[0], new Date().toISOString(), d.caseDedupKey({ category, studentId: sid, cycleId: cyc })).lastInsertRowid);
+    conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, preset, planned_date, created_at) VALUES (?, 'bo_tro', 'Bổ trợ', 'planned', 1, NULL, ?)`).run(cid, new Date().toISOString());
+    lenFt(sid); ra(l.classId, sid, 'fast_track', ft, '2027-01-25');
+    if (final) nhap(sid, deu('BE', 65));
+    xoaNho();
+    return { sid, cid, l, pa: paCua(sid).find((q) => q.case_id === cid) };
+  };
+  /** Case đó ở ba chỗ: panel, hồ sơ (thẻ Case + Hành trình), việc của người dạy. */
+  const xemCase = (x: { sid: number; cid: number }, u = GVS[0]) => {
+    xoaNho();
+    const gv = loadPrincipal(u), pn = cases.caseDetail(gv, x.cid), the = cases.skillSupportBoard(gv, x.sid).rows.flatMap((r: any) => r.cases).find((c: any) => c.id === x.cid);
+    const ht = hanhTrinh.hanhTrinhHocVien(gv, x.sid, null).hop.flatMap((h: any) => h.vanDe).find((v: any) => v.caseId === x.cid);
+    return { pn, the, ht, gon: { k: pn.trangThaiV4.k, viec: pn.viecTiep?.chu, han: pn.viecTiep?.han, theK: the.trangThaiV4.k, theHan: the.viecTiep?.han, ht: JSON.stringify(ht.trangThai), cho: ht.cho },
+      viec: viecCua(u, x.sid).filter((i) => i.caseId === x.cid).map((i) => [i.group, i.due, i.statusLabel]) };
+  };
+
+  check('FinalMt0-9d · N355 ③: bổ trợ sau Final gắn vào Case Progress chưa xác nhận: PA mang trạng thái và hạn của chính nó ở panel, hồ sơ, hành trình, Công việc; ghi được kết quả; GV vẫn xác nhận được Case', () => {
+    thu('2027-01-13', () => {
+      const x = caseChuaXn(true), pa = x.pa;
+      assert(pa && pa.performer_user_id === GVS[0], `bổ trợ không gắn vào Case cũ: ${JSON.stringify(paCua(x.sid).map((q) => q.case_id))}`);
+      const m = mts(x.sid)[0];
+      const kiem = (l: string) => {
+        const v = xemCase(x), g = v.gon, chu = JSON.stringify(g);
+        assert(g.k === 'dang-lam' && g.theK === 'dang-lam' && !/xác nhận|Quá hạn/.test(chu) && g.cho === null, `${l}: ${chu}`);
+        assert(v.pn.viecTiep.paId === pa.id && (g.han ?? '9') > '2027-01-13' && g.theHan === g.han, `${l}, hạn: ${chu}`);
+        return v;
+      };
+      const v = kiem('vừa có điểm');
+      assert(v.pn.sos.awaitingCause && v.pn.viewer.coTheXacNhanCase && v.viec.some((i: any) => i[0] === 'cause' && i[1] === '2027-01-08'), `GV mất việc Xác nhận Case: ${JSON.stringify(v.viec)}`);
+      doiNgay(m.han); const w = kiem('tới hạn');
+      assert(w.viec.some((i: any) => (i[0] === 'mini_test' || i[0] === 'ghi_ket_qua_pa') && i[1] === m.han) || viecBo(GVS[0], x.sid).some((i) => i.due === m.han), `việc của PA: ${JSON.stringify(viecBo(GVS[0], x.sid).map((i) => [i.group, i.due]))} ${m.han}`);
+      const loiGhi = loi(() => ghiCuoi(GVS[0], pa, m.han)); xoaNho();
+      assert(!loiGhi && mts(x.sid)[0].ty_le === 0.8, `ghi kết quả: ${loiGhi?.message}`);
+    });
+    thu('2027-01-13', () => {
+      const x = caseChuaXn(true);
+      sosAuto.xacNhanCase(loadPrincipal(GVS[0]), x.cid, { nhom: [d.issuesForTopic(MON('BE')[0], 'BE')[0].code], observation: 'HV hụt ý chính ở đoạn dài', moTa: 'HV hụt ý chính ở đoạn dài' }); xoaNho();
+      const v = xemCase(x);
+      assert(v.pn.sos.hasCause && !v.pn.sos.awaitingCause && paCua(x.sid).some((q) => q.id === x.pa.id), JSON.stringify(v.gon));
+    });
+  });
+
+  check('FinalMt0-9e · giữ như cũ: Case Progress chưa xác nhận không có bổ trợ Final vẫn "Chờ xác nhận Case", vẫn mang hạn, vẫn chặn ghi PA thường', () => {
+    thu('2027-01-13', () => {
+      const x = caseChuaXn(false), v = xemCase(x), g = v.gon;
+      assert(!x.pa && g.k === 'cho-nguyen-nhan' && g.theK === 'cho-nguyen-nhan' && g.viec === 'Xác nhận Case' && g.han === '2027-01-08' && g.theHan === g.han && g.cho === 'nguyen-nhan' && /xác nhận/.test(g.ht), JSON.stringify(g));
+      assert(v.viec.length === 1 && v.viec[0][0] === 'cause', JSON.stringify(v.viec));
+    });
+    thu('2027-01-13', () => {
+      const x = caseChuaXn(true);
+      const thuong = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, 'self_study', 'Tự học theo bộ đề', 'started', ?, '2027-01-04', '2027-01-13', ?)`).run(x.cid, GVS[0], new Date().toISOString()).lastInsertRowid);
+      xoaNho();
+      const e = loi(() => cases.updateResult(loadPrincipal(GVS[0]), thuong, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: '2027-01-13' }));
+      assert(e?.status === 409 && /Xác nhận Case trước/.test(e.message), `PA thường: ${e?.message}`);
     });
   });
 }
