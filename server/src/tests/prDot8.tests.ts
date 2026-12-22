@@ -18,6 +18,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
   const td: any = await import('../worklist/theoDoiViec.ts');
   const cham: any = await import('../cham/canCham.ts');
   const att: any = await import('../fasttrack/attempts.ts');
+  const bl: any = await import('../worklist/binhLuan.ts');
   let so = 0;
   const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
     email: `dot8.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot8-${ten}`, fullName: `DOT8 ${ten.toUpperCase()} ${so}`, roles: [{ role, branches: [cn] }],
@@ -78,6 +79,23 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     xoaNho();
     const dh = mv.moViecTheoKhoa(head, it.key);
     assert(dh.key === it.key && !dh.daGiaoCho, `Head mở việc: ${JSON.stringify({ daGiaoCho: dh.daGiaoCho })}`);
+    /* (4) Về mặc định: B mất việc, không còn ghi đè để mở theo khoá → chuông về trang Công việc (không link việc mở ra lỗi). */
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: null, phuTrachCu: b.userId });
+    const tinB = conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND title LIKE 'Việc chuyển sang%' ORDER BY id DESC LIMIT 1`).get(b.userId) as { duong: string } | undefined;
+    assert(tinB?.duong === '/cong-viec', `Về mặc định: chuông người mất việc phải về Công việc: ${tinB?.duong}`);
+  }));
+
+  check('Dot8-2c · Kỳ vọng đã giao A → B: A (chỉ từng giữ) đọc Bình luận được, viết 403; B viết được', () => thu(() => {
+    const head = P.mbManager;
+    const lop = (conn.prepare(`SELECT id FROM classes WHERE code = 'MB FT 101'`).get() as { id: number }).id;
+    const khoa = `kyvong:${lop}`;
+    const a = taiKhoan('kv1', 'teacher', 'CP'), b = taiKhoan('kv2', 'teacher', 'CP');
+    gd.doiGhiDe(head, 'ky_vong', { khoa, userId: a.userId, phuTrachCu: null });
+    gd.doiGhiDe(head, 'ky_vong', { khoa, userId: b.userId, phuTrachCu: a.userId });
+    xoaNho();
+    assert(ma(() => bl.dsBinhLuan(a, 'ky_vong', lop)) === 200, 'người từng giữ: đọc Bình luận');
+    assert(ma(() => bl.vietBinhLuan(a, 'ky_vong', lop, { noiDung: 'dot8 thu' })) === 403, 'người từng giữ: viết Bình luận phải 403');
+    assert(ma(() => bl.vietBinhLuan(b, 'ky_vong', lop, { noiDung: 'dot8 thu' })) === 200, 'người được giao: viết Bình luận');
   }));
 
   check('Dot8-2b · dòng nhắc MT (MT sau ngày thi) đã giao A → B: A mở link → dòng + "Đã giao cho B", chỉ xem; khuôn đọc được; người ngoài 403', () => thu(() => {

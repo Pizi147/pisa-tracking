@@ -61,6 +61,7 @@ const bangTd = (loai: LoaiBinhLuan): string => (loai === 'bc_ph_dot' ? 'k:bc_ph_
 
 type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** N295 ⑥: người liên quan nhận tin dù chỉ theo dõi (họp vi phạm). */ rieng?: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
+  /** Đợt 8: chỉ qua cổng nhờ từng giữ việc đã giao đi — đọc được, không viết. */ chiDoc?: true;
   /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[];
   /** Đợt 7: khoá dòng Công việc (Theo dõi BC đợt) — link chuông. */ khoa?: string };
 /** N220: `p` thuộc hệ việc và còn vai ở chi nhánh của việc chính (hoặc BPXL); N287: người được chọn tay (`qua`) — còn vai ở đâu cũng được. Vai đã nạp trong `p` — 0 câu. */
@@ -135,19 +136,23 @@ function congChiXem(p: Principal | null, loai: LoaiChiXem, id: number): Cong {
       ung: () => headGdcnO(r?.cn).map((x) => x.u) };
   }
   const l = db().prepare('SELECT code, branch_id AS cn FROM classes WHERE id = ?').get(id) as { code: string; cn: number | null } | undefined;
+  let chiDoc = false;
   if (p) {
     /* Quyền trước (như `lopNguon`) — người không quyền nhận 403 dù lớp có hay không. */
     /* Đợt 3 (N287 ③, bấm thử): người phụ trách / theo dõi đúng việc này (khoá dựng từ id) đọc + bình luận được, không xét chi nhánh — chỉ hỏi khi quyền sẵn có hỏng. */
-    const nguoiViec = () => !!laNguoiCuaKhoa(p.userId, loai, `${loai === 'ky_vong' ? 'kyvong' : 'khai_bac'}:${id}`);
+    const khoa = `${loai === 'ky_vong' ? 'kyvong' : 'khai_bac'}:${id}`;
+    /* Đợt 8: người chỉ từng giữ việc (đã giao đi) đọc được, không viết (`chiDoc`) — câu thứ hai chỉ khi đã qua cổng nhờ việc. */
+    const nguoiViec = () => { const vai = laNguoiCuaKhoa(p.userId, loai, khoa); if (vai && !laNguoiCuaKhoa(p.userId, loai, khoa, false)) chiDoc = true; return !!vai; };
     if (loai === 'ky_vong') { if (!can(p, PERMISSIONS.REQUEST_APPROVE, { classId: id }) && !nguoiViec()) throw forbidden('Chỉ Head mới đánh được Kỳ vọng.'); }
     else { try { requireViewClass(p, id); } catch (e) { if (!nguoiViec()) throw e; } }
     if (!l) throw notFound('Không tìm thấy lớp.');
   }
   const ung = () => [...headGdcnO(l?.cn).map((x) => x.u), ...(db().prepare(`SELECT user_id AS u FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND effective_to IS NULL`)
     .all(id) as { u: number }[]).map((x) => x.u)];
+  const doc = chiDoc ? { chiDoc: true as const } : {};
   return loai === 'ky_vong'
-    ? { ung, tieuDe: `Xét kỳ vọng sau lên FT · ${l?.code ?? ''}`, studentId: null, them: () => [headCua(l?.cn)].filter((u): u is number => !!u) }
-    : { ung, tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${l?.code ?? ''}`, studentId: null, them: () => [gvcnCuaLop(id) ?? headCua(l?.cn)].filter((u): u is number => !!u) };
+    ? { ...doc, ung, tieuDe: `Xét kỳ vọng sau lên FT · ${l?.code ?? ''}`, studentId: null, them: () => [headCua(l?.cn)].filter((u): u is number => !!u) }
+    : { ...doc, ung, tieuDe: `Xác nhận cấp bậc vi phạm HV cũ · ${l?.code ?? ''}`, studentId: null, them: () => [gvcnCuaLop(id) ?? headCua(l?.cn)].filter((u): u is number => !!u) };
 }
 
 /* Vai ngắn cạnh tên (mockup): vai đang hoạt động "cao" nhất — một câu con trong câu đọc, không câu thêm. */
@@ -340,6 +345,7 @@ export function boNhac(p: Principal, blId: number, body: { userIds?: unknown }):
 /** Viết bình luận / trả lời (`traLoiId`, `nhac`) → dòng vừa lưu (web chỉ thêm dòng này). Chuông + Theo dõi trong cùng tx. */
 export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown; nhac?: unknown; coAnh?: unknown }): DongGui {
   const v = congBinhLuan(p, loai, id);
+  if (v.chiDoc) throw forbidden('Việc đã giao cho người khác — bạn chỉ xem.');
   const noiDung = docChu(body.noiDung, body.coAnh === true);
   const chuBao = noiDung || 'Ảnh';   // chuông / Theo dõi của bình luận chỉ có ảnh
   const k = kiemNhac(loai, id, v, docNhac(body.nhac, p));
