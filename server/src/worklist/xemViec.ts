@@ -116,11 +116,10 @@ function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: numbe
   ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
   const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
   const gap = new Map<number, NguoiChon & { hang: number }>();
-  const THU_TU = THU_TU_LOAI;
   const them = (id: number, ten: string, vai: string) => {
     const loai = LOAI_VAI[vai];
     const cu = gap.get(id);
-    if (!cu || THU_TU.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU.indexOf(loai) });
+    if (!cu || THU_TU_LOAI.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU_LOAI.indexOf(loai) });
   };
   for (const d of dong) if (hop(d.vai, d.cn)) them(d.id, d.ten, d.vai);
   const lopGv = new Map<number, string[]>();
