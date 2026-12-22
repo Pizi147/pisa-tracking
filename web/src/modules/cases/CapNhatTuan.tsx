@@ -276,8 +276,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const lanCuoi = lanCuoiTuNhien || ketThucVang;
   /* Hàng "HV vắng buổi": PA có buổi học (số buổi / Tutor), ghi mới, chưa phải lần cuối tự nhiên. */
   const coVang = !sua && !lanCuoiTuNhien && (!!pa.soBuoi || coBuoi);
-  /* PR-LT2b (M-05): lần ghi cuối của PA Bổ trợ miễn phí bắt buộc kèm Mini Test — một lần cho cả nhóm PA của em. */
-  const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi';
+  /* PR-LT2b (M-05): lần ghi cuối của PA Bổ trợ miễn phí GIỮ Mini Test (`miniTestHan`) bắt buộc kèm Mini Test; PA khác trong bộ chỉ ghi kết quả của mình (Đợt 11 · Việc 7). */
+  const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi' && (!!pa.miniTestHan || !!g?.miniTest);
   const [mtDung, setMtDung] = useState<string>(dau.mtDung);
   const [mtTong, setMtTong] = useState<string>(dau.mtTong);
   const mtTi = tyLeMiniTest(mtDung, mtTong);
@@ -402,7 +402,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       /* #3: kết quả đã lưu → hoàn thành Case cùng lần bấm. Lỗi ở bước này không mất kết quả: nói rõ "chưa hoàn thành Case", nút Hoàn thành Case vẫn ở Case. */
       let daHt = false;
       let loiHt: string | null = null;
-      if (coMiniTest && batSan) daHt = true;   // GD-20d: Mini Test đạt → máy chủ đã hoàn thành Case khi lưu (PR-LT2b) — không gọi lần hai
+      const mayXong = (coMiniTest && batSan) || ct?.status === 'done';   // GD-20d: Mini Test đạt → máy chủ đã hoàn thành Case khi lưu (PR-LT2b) — không gọi lần hai
+      if (mayXong) daHt = true;
       else if (coHt && hoanThanhCase) {
         try { await api.post(`/cases/${hoanThanhCase.caseId}/outcome`, { outcome: mucHt, note: noteHt.trim(), closedOn: (decision === 'end' ? endOn : on) || undefined }); daHt = true; }
         catch (e: any) { loiHt = e?.message ?? t('Không lưu được'); }
@@ -414,7 +415,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       /* PR-64 (K5): Case vừa hoàn thành cùng lần bấm cũng có Hoàn tác — mở lại Case (cửa sổ ngắn của người vừa hoàn thành) rồi đảo lần ghi; Case do Mini Test của
          lần này đóng: đảo lần ghi tự mở lại. Kết quả đổi thành nháp (máy chủ) — không mất chữ. */
       const fMoi = sua ? null : (ct?.followups ?? []).filter((f: any) => f.interventionId === pa.id).reduce((m: any, f: any) => (!m || f.id > m.id ? f : m), null);
-      const moCase = daHt && !(coMiniTest && batSan) && hoanThanhCase ? hoanThanhCase.caseId : null;
+      const moCase = daHt && !mayXong && hoanThanhCase ? hoanThanhCase.caseId : null;
       const hanKe = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.actionDue ?? null;
       (diTiep && tiep ? tiep.lam : onSaved)({
         chu: daHt || (pa.gvCuCuoi && pa.gvCuDongCase && outcome !== 'insufficient' && !sua) ? t('Đã lưu kết quả · đã hoàn thành Case') : pa.gvCuCuoi && !sua ? DA_LUU.end : loiHt ? t('Đã lưu kết quả · chưa hoàn thành Case: {loi}', { loi: loiHt }) : sua ? t('Đã sửa kết quả') : lanCuoi ? t('Đã lưu kết quả cuối — PA theo quy chế kết thúc') : deXuat ? t('Đã lưu · gửi Head duyệt đổi PA') : DA_LUU[decision as PlanDecision],

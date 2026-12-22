@@ -1,8 +1,5 @@
 /**
- * PHÉP KIỂM MO-TA-CHUNG (góp ý GV 03/12 mục A — `docs/superpowers/specs/2026-12-03-gop-y-gv-design.md`):
- *   GV ghi Mô tả Case MT của một HV; cùng HV + cùng lượt còn Case khác CHÍNH GV đó phụ trách CHƯA có mô tả → panel có "Dùng chung cho {kỹ năng}"
- *   (`caseDetail.moTaChung`). Lưu (`PATCH /cases/:id` + `dungChung`) = MỘT giao dịch ghi cả các Case tick; Case đã có mô tả (người khác / sửa riêng) không bị đè;
- *   mỗi Case có lịch sử + nhật ký riêng; sau đó mỗi Case tách hẳn.
+ * PHÉP KIỂM MÔ TẢ RIÊNG TỪNG CASE (Đợt 11 · Việc 7, N331) — thay MO-TA-CHUNG (góp ý GV 03/12 A): bỏ "Dùng chung cho {kỹ năng}", mỗi Case một mô tả.
  * Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -23,9 +20,8 @@ export async function runPrMoTaChungTests(t: YThucTestKit) {
   const svc: any = await import('../fasttrack/attempts.ts');
   const cases: any = await import('../cases/cases.ts');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
-  const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
-  console.log('\nMO-TA-CHUNG · Mô tả Case dùng chung cho Case khác cùng HV + cùng lượt của chính GV');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  console.log('\nMÔ TẢ RIÊNG · mỗi Case một mô tả, không dùng chung (Đợt 11 · Việc 7)');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
@@ -70,61 +66,26 @@ export async function runPrMoTaChungTests(t: YThucTestKit) {
   const nhomW = () => d.issuesForTopic('writing1')[0].code as string;
   const MT = 'Task 1 chưa nêu xu hướng chính, thiếu so sánh số liệu.';
 
-  check('MTC-1 · caseDetail: Case MT chưa mô tả có `moTaChung` = Case khác cùng HV + cùng lượt của chính GV, chưa mô tả (kèm tên kỹ năng); Case đã có mô tả → rỗng', () => thu(() => {
+  check('MTC-1 · Đợt 11 Việc 7 (N331): Case không còn gợi ý dùng chung; web cũ gửi `dungChung` → không lỗi, chỉ Case đang mở đổi; Case kia giữ nguyên cả lịch sử', () => thu(() => {
     const { c1, c2, gv } = haiCase();
-    const ct = cases.caseDetail(gv, c1.id);
-    assert(Array.isArray(ct.moTaChung) && ct.moTaChung.length === 1 && ct.moTaChung[0].id === c2.id && /W2|Writing 2|Task 2/i.test(ct.moTaChung[0].ten),
-      `moTaChung: ${JSON.stringify(ct.moTaChung)}`);
-    /* Người xem không phụ trách Case kia → không gợi ý. */
-    const khac = P.mbManager.userId === gv.userId ? P.admin : P.mbManager;
-    assert(!(cases.caseDetail(khac, c1.id).moTaChung ?? []).length, 'người không phụ trách Case W2: không có ô dùng chung');
-    cases.suaCase(gv, c2.id, { observation: 'W2 viết riêng: lạc đề, ý chưa phát triển.', nhom: [nhomW()] });
-    xoaNho();
-    assert(!(cases.caseDetail(gv, c1.id).moTaChung ?? []).length, 'Case W2 đã có mô tả: không còn ô dùng chung');
+    assert(!('moTaChung' in cases.caseDetail(gv, c1.id)), 'không còn `moTaChung`');
+    const suCu = all('SELECT * FROM sos_case_history WHERE case_id = ?', c2.id).length;
+    cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()], dungChung: [c2.id] });
+    assert(moTa(c1.id)?.observation === MT, `W1 phải có mô tả: ${JSON.stringify(moTa(c1.id))}`);
+    assert(!moTa(c2.id)?.observation, `W2 không được đổi: ${JSON.stringify(moTa(c2.id))}`);
+    assert(all('SELECT * FROM sos_case_history WHERE case_id = ?', c2.id).length === suCu, 'W2 không thêm lịch sử');
   }));
 
-  check('MTC-2 · Lưu Mô tả W1 + dungChung [W2] → cả hai có mô tả (người ghi = GV, tách khỏi nhận xét), lịch sử + nhật ký riêng mỗi Case; gõ tiếp cùng phiên → W2 đi theo', () => thu(() => {
+  check('MTC-2 · mô tả hai Case giống nhau (đã chép trước đây) → sửa Case này không kéo theo Case kia', () => thu(() => {
     const { c1, c2, gv } = haiCase();
-    cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()], dungChung: [c2.id] });
-    const m1 = moTa(c1.id), m2 = moTa(c2.id);
-    assert(m1?.observation === MT && m2?.observation === MT, `mô tả: ${JSON.stringify([m1, m2])}`);
-    assert(m2.created_by === gv.userId, 'Case W2: người ghi = GV (sửa riêng, nhận xét sau không đè)');
-    assert(one(`SELECT 1 x FROM sos_case_history WHERE case_id = ? AND field = 'observation' AND new_value = ?`, c2.id, MT), 'lịch sử Case W2');
-    assert(one(`SELECT 1 x FROM audit_logs WHERE action = 'case.edit' AND entity_id = ? AND after_json LIKE ?`, c2.id, '%dungChungTu%'), 'nhật ký Case W2 ghi nguồn dùng chung');
-    /* Ô tự lưu: gõ tiếp cùng phiên → bản mới đi theo cho Case W2 (chưa ai sửa riêng). */
-    const MT2 = `${MT} Cần luyện câu tổng quan.`;
-    cases.suaCase(gv, c1.id, { observation: MT2, dungChung: [c2.id] });
-    assert(moTa(c2.id)?.observation === MT2, `gõ tiếp: W2 phải theo: ${moTa(c2.id)?.observation}`);
-  }));
-
-  check('MTC-3 · không đè: Case W2 đã có mô tả khác / sửa riêng sau đó / người khác phụ trách / lượt khác → giữ nguyên', () => thu(() => {
-    const { c1, c2, gv } = haiCase();
-    cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()], dungChung: [c2.id] });
-    const RIENG = 'W2 sửa riêng: ý chưa phát triển, thiếu ví dụ.';
-    cases.suaCase(gv, c2.id, { observation: RIENG });
+    cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()] });
+    cases.suaCase(gv, c2.id, { observation: MT, nhom: [nhomW()] });
     cases.suaCase(gv, c1.id, { observation: `${MT} Thêm.`, dungChung: [c2.id] });
-    assert(moTa(c2.id)?.observation === RIENG, `W2 đã sửa riêng bị đè: ${moTa(c2.id)?.observation}`);
-    /* Người khác phụ trách / lượt khác. */
-    const b = haiCase();
-    run('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', P.admin.userId === b.gv.userId ? QL.userId : P.admin.userId, b.c2.id);
-    xoaNho();
-    cases.suaCase(b.gv, b.c1.id, { observation: MT, nhom: [nhomW()], dungChung: [b.c2.id, c2.id] });
-    assert(!moTa(b.c2.id)?.observation, 'Case của người khác: không ghi');
-    assert(moTa(c2.id)?.observation === RIENG, 'Case lượt khác: không ghi');
+    assert(moTa(c2.id)?.observation === MT, `W2 giữ nguyên: ${moTa(c2.id)?.observation}`);
   }));
 
-  check('MTC-4 · Turso: lưu kèm 1 Case dùng chung ≤ lưu riêng + 10 câu (thay vì gọi lần hai ~ cả đường lưu), ≤ trần `moTaChung`', () => {
-    const dem = (fn: () => unknown) => { xoaNho(); const s0 = soCauSql(); fn(); return soCauSql() - s0; };
-    const rieng = thu(() => { const { c1, gv } = haiCase(); return dem(() => cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()] })); });
-    const chung = thu(() => { const { c1, c2, gv } = haiCase(); return dem(() => cases.suaCase(gv, c1.id, { observation: MT, nhom: [nhomW()], dungChung: [c2.id] })); });
-    console.log(`    MTC-4 đo: lưu riêng ${rieng} câu · kèm 1 Case dùng chung ${chung} câu`);
-    assert(chung <= rieng + 10, `kèm dùng chung ${chung} > riêng ${rieng} + 10`);
-    assert(chung <= TRAN_GHI_LO.moTaChung, `trần ${chung}/${TRAN_GHI_LO.moTaChung}`);
-  });
-
-  check('MTC-5 · web: ô Mô tả Case có tick "Dùng chung cho {kỹ năng}" (mặc định bật) và gửi `dungChung` cùng lần lưu', () => {
+  check('MTC-3 · web: ô Mô tả Case không còn "Dùng chung cho {kỹ năng}"', () => {
     const cp = fs.readFileSync(path.join(REPO, 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
-    assert(/Dùng chung cho \{kn\}/.test(cp), 'thiếu nhãn "Dùng chung cho {kn}"');
-    assert(/dungChung/.test(cp) && /moTaChung/.test(cp), 'thiếu gửi dungChung / đọc moTaChung');
+    assert(!/Dùng chung cho|dungChung|moTaChung/.test(cp), 'CasePanel còn phần dùng chung mô tả');
   });
 }

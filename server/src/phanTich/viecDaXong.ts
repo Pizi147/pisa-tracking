@@ -30,7 +30,7 @@ import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../workli
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
-import { nhomChung } from '../cases/boTro.ts';
+import { nhomBoSauFinal } from '../cases/boTro.ts';
 import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
@@ -489,7 +489,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   const suKien = kq.length ? suKienChuyen([...new Set(kq.map((r) => r.case_id as number))], [...new Set(kq.map((r) => r.iv as number))]) : new Map();
   /* N208 Q2 (PTA 12/12): PA mà GVBM khác chủ Case giữ (GVBM đúng môn, GVCN với Case / nhóm chung) — kỳ đã ghi thuộc người LÚC HẠN kỳ (`nguoiLucHan`, N83), không phải
      GV hôm nay. Bổ trợ miễn phí `mt:` (Người dạy giữ) giữ như cũ. Một câu, chỉ khi có dòng như vậy. */
-  const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomChung(r.nhom_bo_tro));
+  const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomBoSauFinal(r.nhom_bo_tro));
   /* N219 A2: chủ Case giữ kỳ chưa tới hạn (`nguoiGiuKetQua`) — kỳ GHI SAU HẠN cũng theo người lúc hạn như Công việc (kỳ quá hạn về người lúc hạn trước chủ). */
   const sauHan = (r: any) => !!r.han && String(r.han).slice(0, 10) < String(r.xong).slice(0, 10);
   const lucKq = kq.length ? nguoiLucHan(kq.flatMap((r, i) => {
@@ -526,7 +526,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     const xong = String(r.xong).slice(0, 10);
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
     const nguoi = thayO.has(i) ? p.userId : nguoiCua(r, i);
-    const k = `${r.nhom_bo_tro ?? `iv:${r.iv}`}|${nguoi}`;
+    const k = `${r.iv}|${nguoi}`;
     if (nguoi == null || !coAi.has(nguoi) || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: nguoi, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,

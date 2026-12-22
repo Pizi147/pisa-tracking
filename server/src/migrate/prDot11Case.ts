@@ -8,10 +8,26 @@ import { dongViecLuotCu } from '../yThuc/phoiHop.ts';
  * làm gì; khớp `schema.sql`.
  */
 export function themCotPrDot11Case(conn: any, applied: string[]) {
-  const cot = (conn.prepare("SELECT name FROM pragma_table_info('case_interventions')").all() as any[]).map((r) => r.name);
-  if (!cot.length || cot.includes('moc_tu_luot')) return;
-  conn.exec('ALTER TABLE case_interventions ADD COLUMN moc_tu_luot INTEGER REFERENCES assessment_attempts(id)');
-  applied.push('N331: thêm case_interventions.moc_tu_luot.');
+  const thieu = (bang: string, ten: string) => {
+    const cot = (conn.prepare(`SELECT name FROM pragma_table_info('${bang}')`).all() as any[]).map((r) => r.name);
+    return cot.length > 0 && !cot.includes(ten);
+  };
+  if (thieu('case_interventions', 'moc_tu_luot')) {
+    conn.exec('ALTER TABLE case_interventions ADD COLUMN moc_tu_luot INTEGER REFERENCES assessment_attempts(id)');
+    applied.push('N331: thêm case_interventions.moc_tu_luot.');
+  }
+  if (thieu('case_followups', 'mini_test_id')) {
+    conn.exec('ALTER TABLE case_followups ADD COLUMN mini_test_id INTEGER');
+    applied.push(`Đợt 11 · Việc 7: thêm case_followups.mini_test_id (${danhDauMiniTestCu(conn)} lần ghi cũ có Mini Test).`);
+  }
+}
+
+/** Lần ghi cũ đã ghi Mini Test = lần ghi cuối ĐẦU TIÊN của bộ (trước Việc 7 một lần ghi khép cả bộ, các dòng sau là bản chép). Chỉ gọi lúc thêm cột. */
+export function danhDauMiniTestCu(conn: any): number {
+  if (!conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mini_test'").get()) return 0;
+  return conn.prepare(`UPDATE case_followups SET mini_test_id = (SELECT m.id FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro WHERE iv.id = case_followups.intervention_id)
+    WHERE mini_test_id IS NULL AND id IN (SELECT MIN(f.id) FROM mini_test m JOIN case_interventions iv ON iv.nhom_bo_tro = m.nhom_bo_tro AND iv.kind = 'bo_tro_mien_phi'
+      JOIN case_followups f ON f.intervention_id = iv.id AND f.next_step = 'complete' WHERE m.ty_le IS NOT NULL OR m.khong_lam IS NOT NULL GROUP BY m.id)`).run().changes as number;
 }
 
 export const KHOA_THAY_MT = 'n331_dong_viec_mt_cu_da_chay';

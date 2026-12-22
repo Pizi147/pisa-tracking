@@ -297,6 +297,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     const { mt, gv } = miniTestMo();
     ck.ghiMiniTest(gv, mt.id, { tyLe: 60, ngay: TODAY });
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status !== 'done') && !theMt(mt.id).length, '60%: Case mở, không thẻ Báo Head');
+    conn.prepare(`UPDATE case_interventions SET status = 'completed', closed_reason = 'het_moc' WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`).run(mt.nhom_bo_tro);   // Đợt 11 · Việc 7: Mini Test không tự khép PA — PA đã ghi kết quả cuối
     const chuongQl = demChuong(P.mbManager.userId);
     ck.ghiMiniTest(gv, mt.id, { tyLe: 55, ngay: TODAY });
     assert(!theMt(mt.id).length && demChuong(P.mbManager.userId) === chuongQl, '60 → 55: không thẻ, không chuông');
@@ -322,8 +323,9 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(caseNhom(mt.nhom_bo_tro).every((c) => c.status === 'done' && c.outcome_note === 'Mini Test 85% ≥ 70%'), '≥ 70 → ≥ 70: Case giữ Hoàn thành, chữ theo % mới');
   }));
 
-  await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA nhóm mở lại, Case như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {
+  await checkAsync('Rà chặn cứng ① · Mini Test có Hoàn tác: lần ghi đầu → về "chưa ghi" (PA không đổi, Case như trước); lần sửa → về số cũ; người khác 403', () => thu(() => {
     const { mt, gv } = miniTestMo();
+    conn.prepare(`UPDATE case_interventions SET status = 'completed', closed_reason = 'het_moc' WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`).run(mt.nhom_bo_tro);   // Đợt 11 · Việc 7: Mini Test không tự khép PA — PA đã ghi kết quả cuối
     const paTruoc = all(`SELECT id, status, closed_reason FROM case_interventions WHERE nhom_bo_tro = ? ORDER BY id`, mt.nhom_bo_tro);
     const caseTruoc = caseNhom(mt.nhom_bo_tro);
     const r1 = ck.ghiMiniTest(gv, mt.id, { tyLe: 80, ngay: TODAY });

@@ -54,7 +54,7 @@ export async function runPrViecCuaToiTests(t: any) {
 
   check('Hồ sơ HV · lần ghi cuối PA bổ trợ khi Mini Test chờ → không có "Ghi kết quả" (cùng `boKetQuaChoMiniTest` của Công việc)', () => {
     const s = nguon('server/src/students/viecHocVien.ts');
-    assert(/choMini = n\.miniTest && n\.miniTest\.tyLe === null/.test(s) && /!\(pl\.lanCuoi && choMini && pl\.nhom === choMini\)/.test(s), 'viecHocVien bỏ KQ PA lần cuối khi Mini Test chờ');
+    assert(/choMini = n\.miniTest && n\.miniTest\.tyLe === null && !n\.miniTest\.khongLam \? n\.miniTest\.paId/.test(s) && /!\(pl\.lanCuoi && pl\.id === choMini\)/.test(s), 'viecHocVien bỏ KQ PA lần cuối khi Mini Test chờ');
   });
 
   /* GD-7a (XM-10): hồ sơ HV có thêm Nhập điểm + Trả lời tình hình của người xem — MỘT hàm với Công việc (cùng khoá), xong thì hết ở cả hai nơi. */

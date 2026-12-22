@@ -140,8 +140,6 @@ export type CaseDetail = {
   nguyenNhanTheoLuot?: { attemptId: number; luot: string; nhanXet: string | null; nhanXetPhuTrach?: string | null; nhom: { code: string; label: string }[] }[];
   /** SV-NX-CASE (N8 ③): nhận xét Speaking chấm chéo chờ GV phụ trách xác nhận Case (null = không chờ). */
   choXacNhanS?: { nhanXet: string | null; nguoiCham: string | null; luot: string; han: string | null; coTheXacNhan: boolean } | null;
-  /** MO-TA-CHUNG (góp ý GV 03/12 A): Case MT chưa mô tả — Case khác cùng HV + cùng lượt của chính người xem, chưa mô tả (tick "Dùng chung cho {kỹ năng}"). */
-  moTaChung?: { id: number; ten: string }[];
   /** N140 PR-A2/A4: Case giữ ở GV cũ tới hết kỳ cuối · chờ người nhận chọn (null = không). */
   banGiao?: BanGiaoCase | null;
   viewer: { canEdit: boolean; canClose: boolean; canApprove: boolean; /** Xác nhận Case Progress (PR-64 a8: chỉ người sửa được Case, GVCN không). */ coTheXacNhanCase?: boolean;
@@ -769,20 +767,14 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
     try { await api.post(`/cases/${data.id}/xac-nhan-s`, { cach: 'viet', moTa: nhapS.trim() }); setNhapS(''); setGo(false); setDaXn(t('Đã xác nhận Case')); onXong(); }
     catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
-  /* MO-TA-CHUNG (góp ý GV 03/12 A): danh sách chụp lúc mở panel (Case còn trống) — sau lần lưu đầu Case đã có mô tả nhưng ô tự lưu gõ tiếp vẫn gửi
-     cho các Case đang tick (máy chủ chỉ ghi Case còn trống / còn đúng bản chung của mình). Đóng ô = xong; mở lại thì mỗi Case sửa riêng. */
-  const [chung] = useState(() => (laMt && !chu ? data.moTaChung ?? [] : []));
-  const [bo, setBo] = useState<number[]>([]);
-  const dungChung = chung.filter((c) => !bo.includes(c.id)).map((c) => c.id);
   /* N272 a2: hẹn giờ tự lưu của ô giữ `luu` cũ — đọc nhóm MỚI NHẤT qua ref; chọn thêm nhóm trong lúc đang gửi → gửi tiếp trước khi báo "Đã lưu". */
   const nhomRef = useRef(nhomNhap);
   nhomRef.current = nhomNhap;
   const luu = async (x: string) => {
     const nhom = nhomRef.current;
-    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom } : {}), ...(dungChung.length ? { dungChung } : {}) } : { luc: data.capNhatLuc, summary: x };
+    const body = laMt ? { luc: data.capNhatLuc, observation: x, ...(!chinh ? { nhom } : {}) } : { luc: data.capNhatLuc, summary: x };
     let d = await api.patch<CaseDetail>(`/cases/${data.id}`, body);
     if (laMt && !chinh && nhomRef.current.join() !== nhom.join() && nhomRef.current.length) d = await api.patch<CaseDetail>(`/cases/${data.id}`, { luc: d.capNhatLuc, nhom: nhomRef.current });
-    if (dungChung.length) { invalidate('/cases'); invalidate('/my-work'); }
     onDoi(d);
   };
   const xacNhanS = async (cach: 'dung' | 'giu') => {
@@ -803,17 +795,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
     </div>
   ) : go ? (
     <OGoTuLuu dau={chu} toiThieu={toiThieu} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
-      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onDong={() => setGo(false)}
-      kem={chung.length > 0 && (
-        <span className="flex flex-wrap gap-x-4 pt-1">
-          {chung.map((c) => (
-            <label key={c.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-200 sm:min-h-0">
-              <input type="checkbox" className="h-4 w-4" checked={!bo.includes(c.id)} onChange={(e) => setBo((b) => (e.target.checked ? b.filter((x) => x !== c.id) : [...b, c.id]))} />
-              {t('Dùng chung cho {kn}', { kn: c.ten })}
-            </label>
-          ))}
-        </span>
-      )} />
+      chan={laMt && !chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onDong={() => setGo(false)} />
   ) : chu && !s ? (
     sua ? <GiaTriSua kieu="chu" nhan={t('Sửa mô tả')} onClick={() => setGo(true)}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></GiaTriSua>
       : <MoTaGon dai={chu.length > 180}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></MoTaGon>

@@ -5,7 +5,7 @@ import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, daiDienNhomBoTro, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, tenNhomMon, MON_CHON, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, nhomCuaViec, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, nhomCuaViec, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -30,7 +30,7 @@ import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
 import { luaChonCham, monNhomCham, nguoiGiuO, phanCongDangHieuLuc, type LuaChonCham } from './scoreDebt.ts';
 import { nguoiGiuNhom, quanLyDoiCham } from './doiNguoiCham.ts';
-import { NGUOI_DAY_NHOM, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
+import { CASE_GIU_MINI_TEST, NGUOI_DAY_NHOM, PA_GIU_MINI_TEST, nguoiDayPa, nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { caseDangGiu, giuMatVai } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, suaDuocCase } from '../cases/cases.ts';
@@ -921,7 +921,6 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
 export const cauPaGhiKetQua = (them = '', cot = '') =>
   `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
-              (SELECT mt.len_ft FROM mini_test mt WHERE mt.student_id = s.id AND mt.nhom_bo_tro = iv.nhom_bo_tro) AS bo_len_ft,   -- N345: bộ lên FT — mỗi PA một người dạy
               CASE WHEN sc.owner_user_id IS NOT NULL THEN NOT ${CHU_CON_LAM('sc.owner_user_id')} END AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
@@ -939,10 +938,6 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
          LEFT JOIN classes cc ON cc.id = cur.class_id
         WHERE iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
           AND ${PA_NO_KET_QUA('iv', 'sc', 's')}`;   /* L-1: CÙNG điều kiện sổ nghĩa vụ (`obligations`) — N46 lộ trình đã có KQ thi thật như Tạm dừng */
-
-/** N345: bộ bổ trợ lên FT — việc của mỗi PA đứng tên người dạy PA đó; bộ khác một người cho cả nhóm (`nguoiGiuKetQua`). Chỉ là tên và "Của tôi", không đổi quyền ghi. */
-export const giuBoLenFt = (iv: { bo_len_ft?: number | null; performer_user_id?: number | null }, giu: number | null | undefined): number | null =>
-  (iv.bo_len_ft && iv.performer_user_id ? iv.performer_user_id : giu ?? null);
 
 /** Tên PA trên dòng việc / "PA đang chạy": mô tả, không có thì tên loại. */
 export const tenPaCua = (iv: { description?: string | null; kind: string }): string =>
@@ -1277,7 +1272,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const reviewedCases = new Set<number>();
   /*
    * GIAM-COMPUTE-2: SQL bỏ trước đúng dòng `duocThay` (dưới) chắc chắn bỏ — trước mọi người xem đọc PA tới hạn của CẢ hệ thống. Ngoài "Tất cả" người xem chỉ giữ / làm
-   * dòng khi: dạy lớp hiện tại của em (GVCN / GVBM của `nguoiGiuKetQua`, `teachesClass` — mọi phân công, tập cha), là chủ Case, là Người dạy, hoặc PA có nhóm bổ trợ (giữ cả nhóm cho `monCuaNhom`).
+   * dòng khi: dạy lớp hiện tại của em (GVCN / GVBM của `nguoiGiuKetQua`, `teachesClass` — mọi phân công, tập cha), là chủ Case, là Người dạy.
    */
   /* N219 A2 (đảo rà #2683 (1), N140): Case đang giữ mà người giữ mất vai — Head chi nhánh em làm thay kỳ cuối: dòng "của tôi" của Head, người giữ (sổ nghĩa vụ,
      cột Phụ trách) vẫn là người giữ (`giuMatVai`; 0 câu khi không Case nào đang giữ). */
@@ -1285,7 +1280,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const thayToi = [...matVai].filter(([, m]) => headCua(m.cn) === p.userId).map(([c]) => c);
   const laThay = new Set(thayToi);
   const locGhiKq = `${f.branchId ? ' AND COALESCE(cc.branch_id, ac.branch_id) = ?' : ''}${tatCa ? '' : ` AND (COALESCE(cur.class_id, a.class_id) IN
-          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ? OR iv.nhom_bo_tro IS NOT NULL${!tatCa && thayToi.length ? `
+          (SELECT ta.class_id FROM teacher_assignments ta WHERE ta.user_id = ?) OR sc.owner_user_id = ? OR iv.performer_user_id = ?${!tatCa && thayToi.length ? `
           OR sc.id IN (SELECT value FROM json_each(?))` : ''}
           OR s.id IN (SELECT e9.student_id FROM teacher_assignments t9 JOIN enrollments e9 ON e9.class_id = t9.class_id
                        WHERE t9.user_id = ? AND e9.status IN ('transferred', 'completed')))`}`;   /* N83: em đã rời lớp người xem dạy — kỳ quá hạn lúc còn ở lớp vẫn của họ (`nguoiGiuKetQua`) */
@@ -1371,15 +1366,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       WHERE s.skill = 'speaking' AND s.cho_phu_trach_xem = 1${locNxS.map((x) => ` AND ${x}`).join('')}`,
   ).all(...(tatCa ? [] : lopS), ...(f.branchId ? [f.branchId] : [])) as any[];
   const miniTest = !co('mini_test') ? [] : docNho(   // TOC-DO-2511: Tổng quan kèm Tất cả + Của tôi đọc một lần
-      `SELECT m.id, m.student_id, m.han, m.nhom_bo_tro, m.len_ft, s.full_name, cur.class_id AS cur_class_id, c.code AS class_code, c.branch_id,
+      `SELECT m.id, m.student_id, m.han, m.nhom_bo_tro, s.full_name, cur.class_id AS cur_class_id, c.code AS class_code, c.branch_id,
               (SELECT MIN(sc.owner_user_id) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS owner,
               (SELECT NOT ${CHU_CON_LAM('o.u')} FROM (SELECT MIN(sc.owner_user_id) AS u FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
                   WHERE iv.nhom_bo_tro = m.nhom_bo_tro) o WHERE o.u IS NOT NULL) AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
-              (SELECT MIN(iv.case_id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS case_id,
-              (SELECT MIN(iv.id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro AND iv.status IN ('planned', 'started')) AS pa_id,
-              ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day,
-              (SELECT json_array(iv.id, iv.case_id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro AND iv.kind = 'bo_tro_mien_phi'
-                  AND iv.status IN ('planned', 'started') AND iv.performer_user_id = ? ORDER BY iv.id LIMIT 1) AS pa_toi_day
+              ${CASE_GIU_MINI_TEST('m.nhom_bo_tro')} AS case_id, ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AS pa_id, ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day
          FROM mini_test m JOIN students s ON s.id = m.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
         WHERE ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()}   -- N131 (PTA chốt): việc = lần ghi cuối Kết quả PA, hiện từ ngày buổi cuối (ngày Mini Test dự kiến)
@@ -1388,7 +1379,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           AND NOT (EXISTS (SELECT 1 FROM case_interventions ivl JOIN sos_cases scl ON scl.id = ivl.case_id WHERE ivl.nhom_bo_tro = m.nhom_bo_tro AND scl.status = 'done' AND scl.system_close_reason IN ('luu_tru', 'course_ended'))
             AND NOT EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done'))
         ORDER BY m.han, m.id`,
-    p.userId, today).map((r) => ({ ...r }));   // chép dòng — dưới gán `m.gv`
+    today).map((r) => ({ ...r }));   // chép dòng — dưới gán `m.gv`
   /*
    * TD-VIEC: việc Ý thức (5b) của em chỉ đến người xem khi họ là GVCN lớp em đang học (`gvcnId`) hoặc có `case.approve` (QL, Quản trị) — người không có
    * `case.approve` chỉ đọc em ở lớp mình chủ nhiệm (mọi phân công GVCN `active`, tập cha của GVCN hiệu lực hôm nay); trước đọc mọi em có vi phạm cả hệ thống.
@@ -1406,18 +1397,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* PR-PA (§8): người giữ việc — cùng hàm với chỉ số `pa-can-cap-nhat` và quyền ghi; tính một lần cho mọi dòng. */
   const giuLucHan = new Set<number>();   // N85: kỳ quá hạn người giữ lúc hạn ≠ người hôm nay
   const giu = nguoiGiuKetQua([...ghiKetQua, ...paGvCu].map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null, ownerUserId: r.owner_user_id ?? null,
-    chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, pa: r, studentId: r.eff_student_id ?? null })), today, giuLucHan);   // N83: kỳ quá hạn → người giữ lúc hạn
+    chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, nguoiDay: nguoiDayPa(r), pa: r, studentId: r.eff_student_id ?? null })), today, giuLucHan);   // N83: kỳ quá hạn → người giữ lúc hạn
   /* N71 2b': trong hạn GV cũ (Người dạy ≠ người giữ việc — cùng `gvCu` của bảng kỹ năng) → dòng thuộc GV cũ, không thành việc của chủ Case mới cùng lúc. */
   paGvCu = paGvCu.filter((r) => giu.get(r.id) !== r.performer_user_id);
   const giaHanGvCu = new Set(paGvCu.map((r) => r.id as number));
   ghiKetQua = ghiKetQua.filter((r) => !giaHanGvCu.has(r.id));
-  for (const r of ghiKetQua) r.owner_id = giuBoLenFt(r, giu.get(r.id));
-  /* PR-LT2a (M-03): PA bổ trợ chung gộp MỘT dòng mỗi nhóm — `reason` nêu các môn chung. */
-  const monCuaNhom = new Map<string, string[]>();
-  for (const r of ghiKetQua) {
-    if (r.kind !== 'bo_tro' || !r.nhom_bo_tro) continue;
-    monCuaNhom.set(r.nhom_bo_tro, [...(monCuaNhom.get(r.nhom_bo_tro) ?? []), r.topic]);
-  }
+  for (const r of ghiKetQua) r.owner_id = giu.get(r.id) ?? null;
   const duocThay = ghiKetQua.filter((iv) => {
     if (f.branchId && iv.eff_branch_id !== f.branchId) return false;
     /* PR-S5F-b: lọc rẻ trước (việc của mình · lớp mình dạy · QL quá hạn), quyền sau — tính từ cột đã JOIN, không đọc lại từng Case. */
@@ -1432,8 +1417,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       ? quyenBoTro(p, { ...iv, ctx: { classId: iv.eff_class_id ?? null, studentId: iv.eff_student_id ?? null, topic: iv.topic ?? null } })
       : can(p, PERMISSIONS.SOS_EDIT, { classId: iv.eff_class_id, studentId: iv.eff_student_id, skill: iv.topic ?? undefined });
   });
-  /* PR-SO (D2): chọn PA đại diện nhóm SAU phạm vi/quyền — cùng hàm với chỉ số `pa-can-cap-nhat`. */
-  for (const iv of daiDienNhomBoTro(duocThay, boKetQuaChoMiniTest(duocThay, today))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
+  /* Đợt 11 · Việc 7: mỗi PA một dòng (không gộp nhóm bổ trợ) — cùng tập với chỉ số `pa-can-cap-nhat`. */
+  const boVi = boKetQuaChoMiniTest(duocThay, today);
+  for (const iv of duocThay.filter((r) => !boVi(r))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
     const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
     const u = urgencyOf(han, today);
     const thay = laThay.has(iv.case_id) && iv.owner_id === matVai.get(iv.case_id)?.nguoiCu && iv.owner_id !== p.userId;
@@ -1449,9 +1435,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       attemptId: iv.attempt_id ?? null, attemptNo: iv.attempt_no ?? null, tuanThi: iv.tuan_thi ?? null,
       caseId: iv.case_id as number, level: levelOf(iv), ...truongCase(iv),
       contextLabel: nhanDot(iv.attempt_kind, iv.attempt_no), count: null,
-      reason: [tenPa, iv.kind === 'bo_tro' && iv.nhom_bo_tro && (monCuaNhom.get(iv.nhom_bo_tro)?.length ?? 0) > 1
-        ? `PA chung · ${tenNhomMon(ctCua(iv.eff_class_id), MON_CHON.filter((k) => monCuaNhom.get(iv.nhom_bo_tro)!.includes(k)))}` : null,
-        mine ? null : 'chưa ghi'].filter(Boolean).join(' — '),
+      reason: [tenPa, mine ? null : 'chưa ghi'].filter(Boolean).join(' — '),
       tieuDe: tuanCuoi ? `Kết quả cuối · ${tenPa}` : `Ghi kết quả PA${sauCham(iv.topic, ctCua(iv.eff_class_id))}`,
       phu: tuanCuoi ? `Kết quả cuối · ${tenPa}` : duoiKyNang(iv.topic, ctCua(iv.eff_class_id)).trim(),
       actionLabel: tuanCuoi ? 'Kết quả cuối' : 'Ghi kết quả PA',   // EN-e: một việc một tên · UI-CONG-VIEC: động từ "Ghi" (tên thao tác đúng nghĩa)
@@ -1895,14 +1879,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const giuMt = nguoiGiuMiniTest(miniTest.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.cur_class_id, owner: m.owner ?? null, nguoiDay: m.nguoi_day ?? null,
     chuNghi: m.chu_nghi == null ? undefined : !!m.chu_nghi, han: m.han, sid: m.student_id })), mtLucHan);
   for (const m of miniTest) {
-    m.gv = m.len_ft && m.pa_toi_day ? p.userId : giuMt.get(m.id) ?? null;   // N345: bộ lên FT — GV nào thấy việc của PA mình dạy
+    m.gv = giuMt.get(m.id) ?? null;
     if (f.branchId && m.branch_id !== f.branchId) continue;
     const mine = m.gv ? m.gv === p.userId : isCoreTeacherOf(p, m.cur_class_id, today);
     const cuaGv = tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: m.cur_class_id, studentId: m.student_id });
-    /* GV-CU-BO-TRO: một Người dạy giữ việc cho cả nhóm; GVCN lớp mới và Người dạy môn kia (FOU hai GV cũ) theo dõi + làm thay (`quyenGhiMiniTest`).
-       Người dạy mở PA (và Case) của chính mình — lưu qua `quyenBoTro` của PA đó. */
-    if (m.pa_toi_day) [m.pa_id, m.case_id] = JSON.parse(m.pa_toi_day);
-    const theoDoi = !mine && (!!m.pa_toi_day || (isCoreTeacherOf(p, m.cur_class_id, today) && !mtLucHan.has(m.id)));
+    /* GV-CU-BO-TRO: MỘT bài, một người giữ (PA giữ Mini Test); GVCN lớp mới theo dõi + làm thay. Người dạy PA khác của bộ có dòng Kết quả PA của mình (Việc 7). */
+    const theoDoi = !mine && isCoreTeacherOf(p, m.cur_class_id, today) && !mtLucHan.has(m.id);
     if (!mine && !cuaGv && !theoDoi) continue;
     items.push({
       key: `minitest:${m.id}`, group: 'mini_test', urgency: urgencyOf(m.han, today), paId: m.pa_id ?? null,

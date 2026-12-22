@@ -562,7 +562,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     conn.prepare('DELETE FROM assessment_attempts WHERE id = ?').run(a);
   });
 
-  check('Dọn-a (6c) · pa-can-cap-nhat = Ghi kết quả PA: nhóm 3 PA bổ trợ chung quá hạn → 1; cùng người giữ việc; HV Tạm dừng → không có ở cả hai', () => {
+  check('Dọn-a (6c) · pa-can-cap-nhat = Ghi kết quả PA: nhóm 3 PA bổ trợ chung quá hạn → 3 dòng, mỗi PA một (Đợt 11 · Việc 7); cùng người giữ việc; HV Tạm dừng → không có ở cả hai', () => {
     const { sid } = emMoi('MB FOU 12');
     const c = cases.reportIssue(P.normalCoreTeacher, { studentId: sid, topic: 'reading', title: 'Case bổ trợ chung Dọn-a', summary: 'Case dùng cho phép kiểm PA bổ trợ chung.',
       primaryCode: d.issuesForTopic('reading')[0].code, idempotencyKey: `dona-6c-${sid}` });
@@ -576,9 +576,11 @@ export async function runPrDonATests(t: YThucTestKit) {
     const cs = chiSo();
     const cuaCs = cs.ids.filter((id: number) => ivIds.includes(id));
     const v = viec();
-    assert(cuaCs.length === 1 && v.length === 1 && cuaCs[0] === Math.min(...ivIds) && v[0].key === `action:${cuaCs[0]}`, JSON.stringify({ chiSo: cuaCs, viec: v.map((i: any) => i.key) }));
-    const nguoiCs = cs.chiTiet?.get(cuaCs[0])?.nguoi?.[0] ?? null;
-    assert(nguoiCs === v[0].ownerId, `người giữ việc: chỉ số ${nguoiCs} · Công việc ${v[0].ownerId}`);
+    assert(cuaCs.length === 3 && v.length === 3 && v.every((i: any) => cuaCs.includes(Number(i.key.split(':')[1]))), JSON.stringify({ chiSo: cuaCs, viec: v.map((i: any) => i.key) }));
+    for (const i of v) {
+      const nguoiCs = cs.chiTiet?.get(Number(i.key.split(':')[1]))?.nguoi?.[0] ?? null;
+      assert(nguoiCs === i.ownerId, `người giữ việc: chỉ số ${nguoiCs} · Công việc ${i.ownerId}`);
+    }
     studentsSvc.setStudentStatus(P.admin, sid, 'inactive', TODAY, 'Tạm dừng thử Dọn-a');
     assert(!chiSo().ids.some((id: number) => ivIds.includes(id)) && viec().length === 0, 'HV Tạm dừng vẫn còn ở chỉ số / Công việc');
   });

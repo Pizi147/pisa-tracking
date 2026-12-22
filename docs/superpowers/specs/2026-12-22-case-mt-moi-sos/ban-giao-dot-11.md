@@ -9,6 +9,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 3 xong: chọn PA ở máy chủ (`cases/chonPa.ts`, `xacNhanPaQuyChe` nhận `chon` + `thayIds` + `lyDo`), D11-10 … D11-20. Web mới gửi tối thiểu (`batDau`, `chon: 'them'`); màn thật ở Việc 8.
 - Việc 4 xong: `dongViecLuotCu` (`yThuc/phoiHop.ts`), gọi lúc MT mới sinh việc lần đầu hoặc đủ điểm mà không SOS; D11-21 … D11-25. Migrate `migratePrDot11Case` trên bản chép: đóng 9 việc ở 6 HV, chạy lại không đổi gì.
 - Việc 5 xong: chọn PA không hỏi Người dạy, Số buổi; ghi Kết quả để trống hai ô vẫn lưu được (N339); D11-26 … D11-31. Bản chép: 535 dòng buổi, tổng 793 trước = sau. Chưa mở hai màn Tutor trên web (làm ở Việc 8 / bấm thử).
+- Việc 7 xong: bỏ "Dùng chung cho {kỹ năng}"; mỗi PA bổ trợ một dòng Kết quả của chính nó; ghi / sửa / hoàn tác một môn không đụng môn khác; Mini Test một dòng; D11-32 … D11-37, MTC-1 … 3. Không cần Việc nào khác, tách ra trước 18/01/2027 được. Bản chép: 0 nhóm `mt:`, migrate không đổi dòng nào. Kế: Việc 6 → 8 → 9 → 10.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -31,3 +32,8 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 5: lần ghi để trống số buổi lưu dòng buổi với số 1 (cột không cho trống); "trống" đọc từ `case_followups.so_buoi` (`SO_BUOI_DONG`), nên không cộng vào tổng. Trang Tutor hiện "—" khi có lần ghi mà 0 buổi.
 - Việc 5: số buổi dự kiến cũng không bắt buộc; PA không có số buổi thì ô ở Kết quả để trống, không điền sẵn 1; Tự học không có ô số buổi khi PA không có số.
 - Sửa kèm cho Việc 4: DB dựng mới ghi sẵn dấu `n331_dong_viec_mt_cu_da_chay` (`duLieuNen.ts`, `kiemSauInit.ts`).
+- Việc 7: PA giữ Mini Test = PA đang chạy có người dạy, id nhỏ nhất. Kết quả cuối của PA đó kèm Mini Test; GV môn khác không còn dòng Mini Test "làm thay", chỉ có dòng Kết quả của mình.
+- Việc 7: Case tự Hoàn thành khi Mini Test ≥ 70 % VÀ PA của Case đó đã khép; trước đây ghi Mini Test khép cả bộ.
+- Việc 7: PA Bổ trợ giữa khoá nhiều môn (`gk:`) theo người giữ như PA thường (chủ Case, kỳ quá hạn thì GVBM lúc hạn); GVBM môn đó, GVCN, Quản lý ghi được. Lịch dạy vẫn chung.
+- Việc 7: cột mới `case_followups.mini_test_id` cho biết lần ghi nào kèm Mini Test. Nhóm `gk:` hai PA hạn khác nhau: chỉ số "PA cần cập nhật" chỉ đếm PA đã tới hạn, Công việc hiện thêm PA hạn ngày mai (như PA thường).
+- Phép kiểm P1-04 (`prAuViec`): bản nền cũng đỏ với HV 58 vì phép kiểm gộp cả dòng họp của Head; đã lọc đúng việc phối hợp.

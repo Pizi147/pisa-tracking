@@ -81,13 +81,13 @@ export async function runPrTu22Tests(t: any) {
     assert(!ids.includes(a.ivId) && !ids.includes(b.ivId), `còn: ${ids.filter((x) => x === a.ivId || x === b.ivId)}`);
   }));
 
-  check('TU2-2 (3b) · rà #1864: nhóm Bổ trợ còn PA tới hạn (đã là việc) → PA anh em hạn xa KHÔNG ở paDangChay; hết PA tới hạn thì hiện · HV hai ghi danh: một dòng mỗi PA', () => thu(() => {
+  check('TU2-2 (3b) · rà #1864: nhóm Bổ trợ: PA tới hạn là việc, PA anh em hạn xa vẫn ở paDangChay (mỗi PA một dòng — Đợt 11 · Việc 7) · HV hai ghi danh: một dòng mỗi PA', () => thu(() => {
     const a = pa({ sau: 1 }), b = pa({ sau: 15 });
     conn.prepare("UPDATE case_interventions SET kind = 'bo_tro', nhom_bo_tro = 'mt:tu22-nhom' WHERE id IN (?, ?)").run(a.ivId, b.ivId);
     assert(viec().some((i) => i.key === `action:${a.ivId}` && i.mine), 'nhóm: PA tới hạn là việc của GV');
-    assert(!dangChay().some((r) => r.paId === a.ivId || r.paId === b.ivId), 'nhóm vừa là việc vừa là đang chạy');
+    assert(!dangChay().some((r) => r.paId === a.ivId) && dangChay().some((r) => r.paId === b.ivId), 'PA tới hạn chỉ là việc; PA anh em hạn xa ở khối đang chạy');
     conn.prepare("UPDATE case_interventions SET status = 'completed' WHERE id = ?").run(a.ivId);
-    assert(dangChay().some((r) => r.paId === b.ivId), 'hết PA tới hạn: nhóm về khối đang chạy');
+    assert(dangChay().some((r) => r.paId === b.ivId), 'PA kia khép: PA này vẫn ở khối đang chạy');
     const c = pa();
     const lop2 = get('SELECT id FROM classes WHERE id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1', LOP, LOP).id;
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', '2026-07-27', ?)`).run(c.sid, lop2, new Date().toISOString());

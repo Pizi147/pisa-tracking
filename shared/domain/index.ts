@@ -93,7 +93,6 @@ export * from './phanTichGv.ts';
 export * from './nhomQuyen.ts';
 export * from './baoCaoDonVi.ts';
 export * from './taiKhoan.ts';
-export * from './daiDienBoTro.ts';
 export * from './diemTheoLuot.ts';
 export * from './chiNhanhMacDinh.ts';
 export * from './mt0.ts';
