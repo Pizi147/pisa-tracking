@@ -60,7 +60,7 @@ export function lyDoBaoLenYThuc(em: EmYThuc | undefined): { viec: 'yt_xu_ly' | '
   const qua = em.daDuyet.find((x) => x.quaHan);
   if (qua) {
     const nhan = nhanLoaiXuLy(qua.kind, qua.customName);
-    return { viec: 'yt_thuc_hien', viecId: qua.id, ngan: `${nhan} đã duyệt chưa thực hiện`, cau: `${nhan} Head đã duyệt, quá 5 ngày chưa thực hiện` };
+    return { viec: 'yt_thuc_hien', viecId: qua.id, ngan: `${nhan} đã duyệt chưa thực hiện`, cau: `${nhan} Head đã duyệt, quá hạn chưa thực hiện` };
   }
   return null;
 }

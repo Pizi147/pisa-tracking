@@ -590,7 +590,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
        LEFT JOIN viec_bao_ph_lan l ON l.id = (SELECT MAX(x.id) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id) LEFT JOIN users lu ON lu.id = l.ghi_boi
       WHERE v.phoi_hop_id IN (${DS_JSON})`,
   ).all(JSON.stringify(ids)) as any[]) {
-    const han = hanBaoPhHieuLuc(v.han, khoangTuSuKien(v.dung), v.han_chon);
+    const han = hanBaoPhHieuLuc(v.han, 'meeting', khoangTuSuKien(v.dung), v.han_chon);
     const goc = { consultant_user_id: v.consultant_user_id ?? null, student_id: v.student_id, phoi_hop_id: v.phoi_hop_id, phu_trach_id: v.phu_trach_id ?? null, giao_boi: v.giao_boi ?? null };   // GV-1: người được giao
     out.set(v.phoi_hop_id, {
       viecId: v.id, trangThai: v.trang_thai, han, hanMacDinh: v.han, hanChon: v.han_chon ?? null, quaHan: v.trang_thai === 'mo' && han < homNay,

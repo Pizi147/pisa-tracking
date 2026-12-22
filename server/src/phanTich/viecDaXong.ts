@@ -24,7 +24,7 @@ import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
-import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
+import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
@@ -129,7 +129,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
   /* 3. Trao đổi với PH (TVV của em) — lần "đã báo" đầu. PHOI-HOP-V2: việc sau Meeting CX là loại việc riêng (`phoi_hop_tvv`, khớp Công việc). */
   const nhacDaCo = new Set<string>();   // N301: nhắc nhở của một HV báo PH cùng lượt = MỘT việc → một dòng, khoá = nội dung đầu
   for (const r of conn.prepare(
-    `SELECT v.id, v.nhac_nho_id, v.phoi_hop_id, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
+    `SELECT v.id, v.nhac_nho_id, v.phoi_hop_id, ${LOAI_BP_SQL('v')} AS loai_bp, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
             (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot, v.measure_id, v.bao_lai_cua, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             (SELECT MIN(x.ngay) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao') AS xong,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
@@ -137,7 +137,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       WHERE s.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ? ORDER BY v.id`,
   ).all(json, c.tu, c.cuoi) as any[]) {
     if (r.nhac_nho_id) { const k = `${r.hv}|${r.owner}|${r.xong}`; if (nhacDaCo.has(k)) continue; nhacDaCo.add(k); }
-    them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, khoangTuSuKien(r.dung), r.han_chon), xong: r.xong ? String(r.xong).slice(0, 10) : null },
+    them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, r.loai_bp, khoangTuSuKien(r.dung), r.han_chon), xong: r.xong ? String(r.xong).slice(0, 10) : null },
       /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Trao đổi với PH). */
       /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')
@@ -269,7 +269,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
       WHERE v.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ?`,
   ).all(json, c.tu, c.cuoi, json, c.tu, c.cuoi, mocN91, json, c.tu, json, c.tu, c.cuoi) as any[]) {   // mốc N91: phần Meeting xong trước — hạn từ ngày GVCN xác nhận như cũ
     const ngay = (s: string | null | undefined) => (s ? (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ngayTheoGioVN(s)) : null);
-    const han = r.l === 'mp' ? r.han_chon ?? hanPhanMeeting(r.phan, ngay(r.moc) ?? c.homNay)
+    const han = r.l === 'mp' ? r.han_chon ?? hanPhanMeeting(r.phan, ngay(r.moc) ?? c.homNay, r.ph < 0)
       : r.han_chon ?? r.han;
     /* Không ai theo luật (em không GVCN · phần Meeting không BPXL / CX): MỘT Head (`headCua`) của chi nhánh HIỆN TẠI của em — lớp đang học, không có → hồ sơ
        (như Công việc `viecHoiTinhHinhCuaToi` / `viecGiaoChoToi`, Tuyến `CHI_NHANH_EM`). */

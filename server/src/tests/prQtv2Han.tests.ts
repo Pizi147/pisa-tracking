@@ -18,13 +18,13 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
 
   check('QTV2-H-1 · bảng rỗng = bản gốc: hạn ra đúng giá trị cũ', () => thu(() => {
     conn.exec('DELETE FROM cau_hinh_phien_ban'); ch.xoaNhoHan();
-    assert(d.hanBaoPh('2026-09-14') === '2026-09-18', `Trao đổi với PH ${d.hanBaoPh('2026-09-14')}`);   // N2: lưu T2 14/09 → hết T6 18/09
+    assert(d.hanBaoPh('2026-09-14', 'vi_pham') === '2026-09-18', `Trao đổi với PH ${d.hanBaoPh('2026-09-14', 'vi_pham')}`);   // N2: lưu T2 14/09 → hết T6 18/09
     assert(d.mocLoTrinh('2026-09-21').hanChot === '2026-09-17', 'chốt lộ trình T5 tuần trước Final');
     assert(wk.defaultScoreDeadline('2026-09-14') === '2026-09-23' && d.hanChamMt0('2026-09-16') === '2026-09-23', 'chấm T4 tuần sau');
     assert(d.soNgayHanXacNhan({ sosLevel: 3 }) === 3 && d.soNgayHanXacNhan({ sosLevel: 1 }) === 5 && d.soNgayHanXacNhan({ sosLevel: 3, thuong: true }) === 5, 'xác nhận 5 / 3');
     assert(d.hanDuyetNgay() === 5 && d.hanBanGiao('2026-09-14').gvcn === d.hanTheoNgay('2026-09-14', 7), 'duyệt 5, bàn giao 7');
     assert(d.hanKyGhiKetQua('2026-09-17') === '2026-09-29', 'ghi KQ PA kỳ 1 hạn 29/09');
-    assert(!('meeting_cx' in d.HAN_MAC_DINH_GOC) && d.MA_HAN.length === 18, 'Meeting CX / GĐCN phải ở Case & SOS (một hạn một chỗ sửa)');
+    assert(!('meeting_cx' in d.HAN_MAC_DINH_GOC) && d.MA_HAN.length === 21, 'Meeting CX / GĐCN phải ở Case & SOS (một hạn một chỗ sửa)');
   }));
 
   check('QTV2-H-2 · lưu: chỉ Quản trị; sai → 400 nêu hạn; tuPhienBan cũ → 409; giống hệt → không thêm bản', () => thu(() => {
@@ -51,10 +51,10 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
     const truoc = d.addDaysIso(homNay, -3); const sau = d.addDaysIso(homNay, 2);
     const moi = goc(); moi.bao_ph_vi_pham.ngay = 7;
     const r = ch.luuHanMacDinh(P.admin, { han: moi, tuPhienBan: 0 });
-    assert(d.hanBaoPh(truoc) === d.addDaysIso(truoc, 4), `việc cũ đổi hạn: ${d.hanBaoPh(truoc)}`);
-    assert(d.hanBaoPh(sau) === d.addDaysIso(sau, 6) && d.hanBaoPh(homNay) === d.addDaysIso(homNay, 6), `việc sau không theo hạn mới: ${d.hanBaoPh(sau)}`);
+    assert(d.hanBaoPh(truoc, 'vi_pham') === d.addDaysIso(truoc, 4), `việc cũ đổi hạn: ${d.hanBaoPh(truoc, 'vi_pham')}`);
+    assert(d.hanBaoPh(sau, 'vi_pham') === d.addDaysIso(sau, 6) && d.hanBaoPh(homNay, 'vi_pham') === d.addDaysIso(homNay, 6), `việc sau không theo hạn mới: ${d.hanBaoPh(sau, 'vi_pham')}`);
     const h = ch.luuHanMacDinh(P.admin, { han: r.truocHan, tuPhienBan: r.id, khoiPhucTu: r.truocId });
-    assert(h.id > r.id && d.hanBaoPh(sau) === d.addDaysIso(sau, 4), 'Hoàn tác không về hạn cũ');
+    assert(h.id > r.id && d.hanBaoPh(sau, 'vi_pham') === d.addDaysIso(sau, 4), 'Hoàn tác không về hạn cũ');
     assert((conn.prepare(`SELECT COUNT(*) n FROM cau_hinh_phien_ban`).get() as any).n === 2, 'Hoàn tác xoá bản thay vì thêm');
     const nk = conn.prepare(`SELECT action FROM audit_logs WHERE entity_type = 'cau_hinh.han_mac_dinh' ORDER BY id DESC LIMIT 1`).get() as any;
     assert(nk?.action === 'cau_hinh.han_mac_dinh.khoi_phuc', `Hoàn tác về bản gốc (id 0) ghi "${nk?.action}"`);
@@ -80,12 +80,12 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
     conn.exec('DELETE FROM cau_hinh_phien_ban'); ch.xoaNhoHan();
     const homNay = dm.nowNghiepVu().slice(0, 10);
     const sinh = d.addDaysIso(homNay, -2);
-    const han = d.hanBaoPh(sinh);   // bản gốc: sinh + 4 → sau ngày đổi
+    const han = d.hanBaoPh(sinh, 'vi_pham');   // bản gốc: sinh + 4 → sau ngày đổi
     const moi = goc(); moi.bao_ph_vi_pham.ngay = 9;
     ch.luuHanMacDinh(P.admin, { han: moi, tuPhienBan: 0 });
-    assert(han === d.addDaysIso(sinh, 4) && d.hanBaoPh(sinh) === han, 'tiền đề: việc cũ giữ hạn cũ');
+    assert(han === d.addDaysIso(sinh, 4) && d.hanBaoPh(sinh, 'vi_pham') === han, 'tiền đề: việc cũ giữ hạn cũ');
     /* Tạm dừng từ ngày sinh tới hôm nay → hạn mới = ngày quay lại + N lúc sinh (4), không + 8 của bản mới. */
-    const kq = d.hanBaoPhHieuLuc(han, [{ tu: sinh, den: homNay }]);
+    const kq = d.hanBaoPhHieuLuc(han, 'vi_pham', [{ tu: sinh, den: homNay }]);
     assert(kq === [han, d.addDaysIso(homNay, 4)].sort()[1], `Quay lại học theo N lúc sinh: ${kq}`);
   }));
 

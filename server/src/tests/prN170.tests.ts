@@ -541,7 +541,7 @@ export async function runPrN170Tests(t: any) {
     lenSos();
     const m = meetingCx(), ql = taiKhoan('manager');
     const mp = get(`SELECT * FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, m.id);
-    const goc = mp.han_chon ?? d.hanPhanMeeting(mp.phan, d.ngayTheoGioVN(mp.tao_luc) ?? mp.tao_luc.slice(0, 10));
+    const goc = mp.han_chon ?? d.hanPhanMeeting(mp.phan, d.ngayTheoGioVN(mp.tao_luc) ?? mp.tao_luc.slice(0, 10), mp.phoi_hop_id == null && mp.xu_ly_id != null);
     assert(m.preset === 1 && goc, `seed: Meeting hệ thống có phần mở + hạn: ${goc}`);
     dnb.deNghiBo(gv, m.id, BO); xoaNho();
     const the = theCho(m.id), dl = JSON.parse(the.du_lieu);

@@ -21,19 +21,24 @@ export const HAN_MAC_DINH_GOC = {
   ql_duyet_pa: { ngay: 5 },
   /** PA khác quy chế (`giu_pa_gv`, SOS-TAM-PA): hạn = hết ngày gửi + `ngay`; quá hạn QL chưa trả lời máy chốt theo GV (luật 11/11). */
   giu_pa_gv: { ngay: 3 },
-  /** Ghi kết quả PA: mỗi `kyTuan` tuần một lần, hết thứ Ba (OV-12a). */
-  ghi_kq_pa: { kyTuan: 2 },
+  /** Ghi kết quả PA: mỗi `kyTuan` tuần một lần, hết thứ `thu` của tuần sau kỳ (OV-12a: thứ Ba; N325: PA bắt đầu từ ngày áp dụng → thứ Năm). */
+  ghi_kq_pa: { kyTuan: 2, thu: 3 },
   /** PA quy chế "1 tháng": ngày tạo + `ngay`, tới Chủ nhật kế. */
   ket_thuc_pa: { ngay: 31 },
   xu_ly_vi_pham: { ngay: 5 },
   /** Trao đổi với PH sau xử lý vi phạm (N2): `ngay` ngày lịch TÍNH CẢ ngày lưu (lưu T2 14/09 → hết T6 18/09). */
   bao_ph_vi_pham: { ngay: 5 },
+  /** N325: Trao đổi với PH loại khác (Test, SOS, sau họp, chuyển lớp, Tình hình học tập) — `khoaHanBaoPh`. */
+  bao_ph_khac: { ngay: 5 },
   /** TL-1 (N61): GV sửa vi phạm bị TVV trả lại — `ngay` ngày lịch TÍNH CẢ ngày trả (trả T2 14/09 → hết T4 16/09). */
   tra_lai_vi_pham: { ngay: 3 },
   /** Meeting CX / GĐCN (N58, chủ SP 22/11) — PR-63 (PTA 18/12) bỏ: hạn theo dòng Meeting CX ở Case & SOS (`hanPhanMeeting`, sos.ts), không hiện ở Hạn mặc định;
    *  GIỮ khoá: việc tạo TRƯỚC mốc lên bản (`KHOA_HAN_MEETING`) vẫn tính theo đây, bản hạn đã lưu vẫn hợp lệ. */
   meeting_xep_lich: { ngay: 5 },
   meeting_ket_qua: { ngay: 14 },
+  /** N325: Xếp lịch họp của lần xử lý vi phạm (họp SOS theo Case & SOS) · việc chính Phối hợp SOS (việc con giữ `HAN_SOS_CON_NGAY`). */
+  xep_lich_vi_pham: { ngay: 5 },
+  sos_chinh: { ngay: 5 },
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },
   /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo L33 (`hanBanGiao` = `hanChuNhat`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
@@ -50,8 +55,8 @@ export type MaHan = keyof typeof HAN_MAC_DINH_GOC;
 export const TEN_HAN: Record<MaHan, string> = {
   cham_test: 'Chấm Mock / Test lớp thường', cham_final_len_ft: 'Chấm Final lớp có HV lên FT', xac_nhan_case: 'Xác nhận Case · thêm PA', xac_minh_tin_hieu: 'Xác nhận nguyên nhân Case', ql_duyet_pa: 'Head trả lời Chờ duyệt',
   giu_pa_gv: 'Head trả lời PA khác quy chế',
-  ghi_kq_pa: 'Ghi kết quả PA', ket_thuc_pa: 'PA quy chế "1 tháng"', xu_ly_vi_pham: 'Xử lý vi phạm', bao_ph_vi_pham: 'Trao đổi với PH sau xử lý vi phạm', tra_lai_vi_pham: 'Vi phạm bị trả lại',
-  meeting_xep_lich: 'Xếp lịch họp', meeting_ket_qua: 'Kết quả họp',   // Đợt 3 · Việc 11: một tên
+  ghi_kq_pa: 'Ghi kết quả PA', ket_thuc_pa: 'PA quy chế "1 tháng"', xu_ly_vi_pham: 'Xử lý vi phạm', bao_ph_vi_pham: 'Trao đổi với PH sau xử lý vi phạm', bao_ph_khac: 'Trao đổi với PH việc khác', tra_lai_vi_pham: 'Vi phạm bị trả lại',
+  meeting_xep_lich: 'Xếp lịch họp', meeting_ket_qua: 'Kết quả họp', xep_lich_vi_pham: 'Xếp lịch họp vi phạm', sos_chinh: 'Phối hợp SOS',   // Đợt 3 · Việc 11: một tên
   chot_lo_trinh: 'Chốt lộ trình lớp thường', ban_giao_chuyen_lop: 'Bàn giao chuyển lớp', ban_giao_doi_gv: 'Bàn giao đổi GV', buoc_tiep_sau_thi: 'Bước tiếp sau thi thật', xet_lai: 'Xét lại lộ trình',
 };
 const TEN_TRUONG_HAN: Record<string, string> = { ngay: '', ngayGap: ' (gấp)', xemNgay: ' (còn xem)', kyTuan: ' (tuần)', tuanLech: ' (tuần)', thu: ' (thứ)' };
@@ -118,6 +123,7 @@ const soVoi = (n: number, dv: 'ngay' | 'tuan') => (dv === 'tuan' ? t('{n} tuần
 function chuHan(ma: string, truong?: string): string | null {
   if (!(MA_HAN as string[]).includes(ma)) return null;
   const v = hanTai(ma as MaHan) as Record<string, number>;
+  if (truong === 'thu') return THU_HD[v.thu] ? t(THU_HD[v.thu]) : null;   // Kết quả PA: "hết thứ Năm"
   if (truong) return truong in v && DON_VI[truong] ? soVoi(v[truong], DON_VI[truong]) : null;
   if ('tuanLech' in v) return THU_HD[v.thu] && TUAN_HD[v.tuanLech] !== undefined ? t('{thu} {tuan}', { thu: t(THU_HD[v.thu]), tuan: t(TUAN_HD[v.tuanLech]) }) : null;
   if ('kyTuan' in v) return soVoi(v.kyTuan, 'tuan');

@@ -1,4 +1,5 @@
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
+import { KHOA_PR_DOT10 } from '../migrate/prDot10Han.ts';
 import { chotNguoiLuatMeeting, xongPhanMeeting } from '../worklist/giaoViec.ts';
 import { chotNguoiNhanTin } from '../classes/lienPhongBan.ts';
 import { capNhatTinVang } from '../keHoach/tinVang.ts';
@@ -262,6 +263,7 @@ function runSeedTho() {
 
     setConfig('demo_date', DEMO_DATE);
     setConfig(KHOA_MOC_BC_PH_VIEC_GV, DEMO_DATE);   // LG-3: mốc bật việc GV "Viết Báo cáo PH" = ngày seed
+    setConfig(KHOA_PR_DOT10, '');   // N325: bộ demo dùng số gốc, không thêm bản hạn; DB chính mới (init) thì `migrate` thêm bản
     setConfig('scenario_mode', 'normal');
     setConfig('seeded_at', NOW);
 

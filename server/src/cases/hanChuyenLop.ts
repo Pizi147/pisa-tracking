@@ -132,7 +132,7 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
     const cu = a.han_chon ?? hanSos(a.sos_luc);
     if (cu && moiCha > cu) ds.push(['hoc_tiep:sos_cha.han_chon', a.id, a.han_chon ?? null, moiCha]);
   }
-  const moiPh = hanBaoPh(ngay);
+  const moiPh = hanBaoPh(ngay, 'sos');
   for (const v of conn.prepare(`SELECT v.id, v.han, v.han_chon FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
       WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})`).all(cycleId) as any[]) {
     if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]);

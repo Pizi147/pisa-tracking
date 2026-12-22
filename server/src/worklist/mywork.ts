@@ -412,7 +412,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
     /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). */
-    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return `Kết quả PA ghi ${k === 2 ? 'hai' : k} tuần một lần, xong trước hết Thứ Ba sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`; },
+    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai' : k} tuần một lần, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
   },
 
   /* --------------------------------------------- những nghĩa vụ khác, vẫn phải thấy được */
@@ -438,7 +438,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
     label: 'Trao đổi với PH',
-    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112
@@ -450,7 +450,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   yt_thuc_hien: {
     label: 'Thực hiện xử lý',   // N112
-    hint: 'Head đã duyệt đề xuất — ghi ngày đã thực hiện trong 5 ngày kể từ ngày duyệt.',
+    get hint() { return chenHan('Head đã duyệt đề xuất — ghi ngày đã thực hiện trong {han:xu_ly_vi_pham} kể từ ngày duyệt.'); },
   },
   ban_giao: {
     label: 'Bàn giao',

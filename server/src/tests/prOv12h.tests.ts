@@ -221,7 +221,7 @@ export async function runPrOv12hTests(t: any) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, studentId);
     phoiHop.confirmCoordination(gvcn(), id, { performedOn: TODAY, note: 'Mời bố mẹ họp với GĐCN' });
     const v = viecTvv(id);
-    assert(v && v.trang_thai === 'mo' && v.han === d.hanBaoPh(TODAY) && v.measure_id === null, `việc TVV: ${JSON.stringify(v)}`);
+    assert(v && v.trang_thai === 'mo' && v.han === d.hanBaoPh(TODAY, 'meeting') && v.measure_id === null, `việc TVV: ${JSON.stringify(v)}`);
     xoaNho();
     const cua = mywork.myWork(tvv, {}).items.flatMap((x: any) => [x, ...(x.con ?? [])]).find((x: any) => x.key === `bao-ph:${v.id}`);
     assert(cua?.group === 'phoi_hop_tvv' && cua.mine, `TVV thấy: ${JSON.stringify(cua && { g: cua.group, m: cua.mine })}`);
@@ -301,7 +301,7 @@ export async function runPrOv12hTests(t: any) {
     phoiHop.moLaiCoordination(gvcn(), id2);
     phoiHop.confirmCoordination(gvcn(), id2, { performedOn: TODAY });
     const w = viecTvv(id2);
-    assert(w.trang_thai === 'mo' && w.han_chon === '2020-01-01' && w.han === d.hanBaoPh(TODAY), `giữ: ${JSON.stringify({ t: w.trang_thai, hc: w.han_chon, h: w.han })}`);
+    assert(w.trang_thai === 'mo' && w.han_chon === '2020-01-01' && w.han === d.hanBaoPh(TODAY, 'meeting'), `giữ: ${JSON.stringify({ t: w.trang_thai, hc: w.han_chon, h: w.han })}`);
   }));
 
   check('PHV2-6 · rà PTA (5): không xoá dòng việc TVV — Đưa lại giữ dòng "Đã bỏ" hệ thống; việc người dùng đã bỏ giữ lý do', () => thu(() => {

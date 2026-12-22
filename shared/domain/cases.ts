@@ -1036,7 +1036,7 @@ export const PLAN_DECISION_LABEL: Record<PlanDecision, string> = {
   ask_manager: t('Xin hỗ trợ từ Head'),
 };
 export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
-  keep: t('Phương án chạy tiếp như cũ. Kết quả kỳ sau ghi trước hết Thứ Ba sau kỳ.'),
+  keep: t('Phương án chạy tiếp như cũ. Kỳ sau ghi kết quả tiếp.'),
   adjust: t('Cùng phương án, sửa nội dung, số buổi hoặc người. Bản cũ giữ trong lịch sử.'),
   replace: t('Khép phương án này (Được thay thế) và mở phương án mới. Đổi loại phương án thì chọn ở đây.'),
   end: t('Khép phương án này. Case chỉ hoàn thành được khi mọi phương án đã khép.'),

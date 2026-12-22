@@ -80,7 +80,7 @@ export const EN_HD3_TVV = {
   'Tạm dừng, kết thúc: HV vào Lưu trữ.': 'Pause or end: the student goes to Archive.',
   'GVCN xử lý vi phạm, thu hồi cần báo lại, hoặc GV báo tình hình.': 'The core teacher handles an incident, a revoke needs a new call, or a teacher reports status.',
   'Gọi số ở khối <b>Phụ huynh</b>.': 'Call the number in the <b>Parent</b> block.',
-  '{han:bao_ph_vi_pham} tính cả ngày có việc; đổi ở <b>Sửa hạn</b>.': '{han:bao_ph_vi_pham} counting the day the task starts; change it in <b>Edit deadline</b>.',
+  '{han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}; đổi ở <b>Sửa hạn</b>.': '{han:bao_ph_khac}, incidents {han:bao_ph_vi_pham}; change it in <b>Edit deadline</b>.',
   'HV chưa có TVV: Head chi nhánh làm; TVV khác, GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the branch Head does it; other consultants, core teachers and CX can enter it from the profile.',
   'Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.': 'Your list holds only your tasks; another branch consultant’s tasks can be edited from the student profile.',
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; <b>Gia hạn</b> ở dòng.': '{han:buoc_tiep_sau_thi} from the result date; <b>Extend</b> on the row.',

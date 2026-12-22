@@ -326,7 +326,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
             </>
           )}
           {/* GD-4b dòng quy chế (lô): xử lý = Q45 (nhiều TVV, không tên) · ghi nhận = Q44 — ngay trên nút chính. */}
-          {!xongHet && viec !== 'cap-bac' && <DongQuyChe px="px-0" qc={viec === 'xu-ly' ? quyCheXuLy('nang', { tvv: null, han: ngayNgan(hanBaoPh(homNay)), soNgay: 0 }) : quyCheXemViPham()} />}
+          {!xongHet && viec !== 'cap-bac' && <DongQuyChe px="px-0" qc={viec === 'xu-ly' ? quyCheXuLy('nang', { tvv: null, han: ngayNgan(hanBaoPh(homNay, 'vi_pham')), soNgay: 0 }) : quyCheXemViPham()} />}
         </CanLam>
         {khongDua.length > 0 && viec !== 'cap-bac' && (
           <div className="flex flex-col gap-1.5">

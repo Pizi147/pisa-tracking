@@ -9,9 +9,11 @@ import { ngayTheoGioVN } from './display.ts';
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
 /** QTV2-HAN: số ngày cộng thêm = hạn (tính cả ngày lưu) − 1, theo bản tại `moc` (gốc 5 − 1 = 4). */
-export const ngayCongBaoPh = (moc?: string | null) => hanTai('bao_ph_vi_pham', moc).ngay - 1;
+/** N325: vi phạm và nhắc nhở theo hạn riêng, năm loại còn lại theo `bao_ph_khac`. */
+export const khoaHanBaoPh = (loai: LoaiBaoPh) => (loai === 'vi_pham' || loai === 'nhac_nho' ? 'bao_ph_vi_pham' as const : 'bao_ph_khac' as const);
+export const ngayCongBaoPh = (loai: LoaiBaoPh, moc?: string | null) => hanTai(khoaHanBaoPh(loai), moc).ngay - 1;
 /** Cửa sổ SQL "quay lại": N lớn nhất qua mọi bản (giảm hạn không làm sót việc cũ); `hanBaoPhHieuLuc` lọc lại đúng bản. */
-export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v.bao_ph_vi_pham.ngay)) - 1;
+export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().flatMap((b) => [b.v.bao_ph_vi_pham.ngay, b.v.bao_ph_khac.ngay])) - 1;
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
  * nhãn nguồn + lớp của dòng (N223: bỏ khoá gộp lớp × nguồn — mỗi em một việc). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
@@ -51,7 +53,7 @@ export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; 
 
   return null;
 }
-export const hanBaoPh = (luu: string): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(d)); };
+export const hanBaoPh = (luu: string, loai: LoaiBaoPh): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(loai, d)); };
 /**
  * LPB-0 (N73 ③, chủ SP 26/11): hạn "Chủ nhật gần nhất" của việc liên phòng ban (Trao đổi với PH · Chuyển lớp, Nhận thông tin · Chuyển lớp / Đổi GV) —
  * sinh T2–T5 → Chủ nhật tuần đó; cách Chủ nhật ≤ 2 ngày thì 3 ngày: T6 → T2, T7 → T3, CN → T4 tuần sau. Ngày giờ VN.
@@ -80,9 +82,9 @@ export const KHOA_TRA_LAI_MOC = 'pr_tra_lai_moc_da_chay';
  * N đúng khi bản tại (han − N) cho đúng N. Không cột thêm (ngày sinh suy từ hạn gốc). Không N nào khớp (dữ liệu trước phiên bản) → bản tại ngày hạn như cũ.
  * Nhiều N cùng khớp (đổi hạn hai lần sát nhau) → N lớn nhất (ngày sinh sớm nhất — Tạm dừng không bị bỏ sót).
  */
-function ngayCongLucSinh(han: string): number {
-  const khop = [...new Set(cacBanHan().map((b) => b.v.bao_ph_vi_pham.ngay - 1))].filter((n) => ngayCongBaoPh(addDaysIso(han, -n)) === n);
-  return khop.length ? Math.max(...khop) : ngayCongBaoPh(han);
+function ngayCongLucSinh(han: string, loai: LoaiBaoPh): number {
+  const khop = [...new Set(cacBanHan().map((b) => b.v[khoaHanBaoPh(loai)].ngay - 1))].filter((n) => ngayCongBaoPh(loai, addDaysIso(han, -n)) === n);
+  return khop.length ? Math.max(...khop) : ngayCongBaoPh(loai, han);
 }
 
 /**
@@ -91,9 +93,9 @@ function ngayCongLucSinh(han: string): number {
  * K7 (v4b L2): em Tạm dừng thì việc ẩn, không quá hạn; Quay lại học → hạn mới = ngày quay lại + 4 (không sớm hơn hạn gốc).
  * `khoang` = khoảng Tạm dừng của em (`khoangTamDung`); chỉ khoảng đã kết thúc, bắt đầu không sau hạn gốc, kết thúc từ ngày lưu (= hạn gốc − 4).
  */
-export function hanBaoPhHieuLuc(han: string, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null): string {
+export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null): string {
   if (hanChon) return hanChon;   // HAN-BAO-PH (chủ SP 03/11): hạn người dùng chọn dùng ĐÚNG ngày đó — không trượt theo Tạm dừng
-  const n = ngayCongLucSinh(han);
+  const n = ngayCongLucSinh(han, loai);
   const taoNgay = addDaysIso(han, -n);
   let h = han;
   for (const k of khoang) if (k.den && k.tu <= h && k.den >= taoNgay) h = [h, addDaysIso(k.den, n)].sort()[1];

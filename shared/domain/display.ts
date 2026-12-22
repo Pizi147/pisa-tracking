@@ -386,7 +386,7 @@ export function kyGhiKetQua(han: string, homNay: string): string {
  */
 export function nhanTuanGhiKetQua(actionDue: string | null, homNay: string): { tieuDe: string; soKy: number } {
   if (!validIso(actionDue)) return { tieuDe: t('Kết quả PA'), soKy: 1 };
-  if (homNay < congNgay(actionDue, -15)) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(congNgay(actionDue, -14), homNay) }), soKy: 1 };
+  if (homNay < tuanKetQuaCuaHan(actionDue)) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(congNgay(actionDue, -14), homNay) }), soKy: 1 };
   const soKy = homNay < actionDue ? 1 : Math.floor(daysBetween(actionDue, homNay) / 14) + 1;
   if (soKy === 1) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(actionDue, homNay) }), soKy };
   const dau = tuanKetQuaCuaHan(actionDue);

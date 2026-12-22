@@ -17,7 +17,7 @@ import { demoToday } from '../demoConfig.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
+  BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -151,7 +151,7 @@ const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = 
 /** Hàm (không hằng): `CHI_NHANH_EM` của baoPhTvv chưa khởi tạo khi tệp này nạp trong vòng baoPhTvv → tuyenChinh → tuyen (S3 D1). */
 const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
-const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
+const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'loai', ${LOAI_BP_SQL('b')}, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
     'cho', CASE WHEN b.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('b.tra_lai_id', 'b.student_id')} THEN 'gvcn' ELSE 'gv' END END, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
@@ -232,7 +232,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
       ...moc(b.boLuc), cha: o.cha ?? null, viec, ids: giu.ids, vai: giu.vai }));
   } else {
     /* `dung` qua json lồng là mảng (kiểu json giữ qua câu con) — `khoangTuSuKien` nhận chuỗi. */
-    const han = hanBaoPhHieuLuc(b.han, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
+    const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
       ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
@@ -424,7 +424,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
 }
 
 /** JSON các phần Meeting (đầu vào `buocMeeting`) — một câu con, 0 câu thêm. */
-const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
+const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'xl', mp.xu_ly_id, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat,
                 -- S11 (mockup v35 c1): lần dời lịch họp gần nhất (sửa ĐỔI ngày giờ) — cùng câu, 0 câu thêm
                 'doi', CASE WHEN mp.phan = 'xep_lich' THEN (SELECT json_object('tu', json_extract(l.cu, '$.ngayGio'), 'luc', l.luc) FROM viec_giao_lan l
@@ -455,7 +455,7 @@ function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null
   if (r.id == null) return buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: o.boChu, ...giu });
   const vm: ViecBuoc = { loai: 'meeting', id: r.id };
   const b = (r.tt === 'mo'
-    ? buoc({ khoa: kp, ten: tenP, trangThai: o.dn ? 'tam_dung' : 'dang', chiTiet: o.dn ? DN_BO : null, ...giu, han: o.dn ? null : r.hanChon ?? hanPhanMeeting(ph, ngay10(r.tao) ?? o.homNay), cungLuc: o.cungLuc, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
+    ? buoc({ khoa: kp, ten: tenP, trangThai: o.dn ? 'tam_dung' : 'dang', chiTiet: o.dn ? DN_BO : null, ...giu, han: o.dn ? null : r.hanChon ?? hanPhanMeeting(ph, ngay10(r.tao) ?? o.homNay, r.xl != null), cungLuc: o.cungLuc, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
     : r.tt === 'xong'
       ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: o.cungLuc, nd, nhanNd,
         ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })

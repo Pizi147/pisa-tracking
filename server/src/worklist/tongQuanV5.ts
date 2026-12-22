@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { dauNgayVnUtc, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh } from '../../../shared/domain/index.ts';
+import { dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { bangLop, lopDayDu, type Principal } from '../permissions.ts';
@@ -133,15 +133,15 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
 type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null };
 function baoPhTrongKy(p: Principal, ky: { tu: string; den: string }): DongBaoPh[] {
   const ds = (db().prepare(
-    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, v.han, v.han_chon, v.trang_thai AS trangThai,
+    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.trang_thai AS trangThai,
             (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngayBao
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE (v.phu_trach_id = ? OR (v.phu_trach_id IS NULL AND s.consultant_user_id = ?)) AND s.status != 'finished'   -- NGHI-HOC-LUU-TRU: bỏ HV đã nghỉ học · rà 25/11 PR 2: người giữ như sổ đúng hạn (viecDaXong)
         AND v.trang_thai != 'bo' AND v.tao_luc >= ? AND v.tao_luc < ? ORDER BY v.han, v.id`,   // R1-L6: ngày tạo theo giờ VN · BAOPH-0 (N72 ⑤, PTA [XM] 1): MỌI việc TVV báo PH (cả nguồn Phối hợp) — một loại việc
-  ).all(p.userId, p.userId, dauNgayVnUtc(ky.tu), dauNgayVnUtc(addDays(ky.den, 1))) as (DongBaoPh & { han_chon: string | null })[]);
+  ).all(p.userId, p.userId, dauNgayVnUtc(ky.tu), dauNgayVnUtc(addDays(ky.den, 1))) as (DongBaoPh & { han_chon: string | null; loai: LoaiBaoPh })[]);
   /* HAN-BAO-PH (chủ SP 03/11, 17.3): "đúng hạn" so với HẠN HIỆU LỰC (hạn đã chọn, Quay lại học) — cùng hàm với Công việc / hồ sơ; một câu Tạm dừng. */
   const khoang = khoangTamDung([...new Set(ds.map((d) => d.hv))]);
-  return ds.map(({ han_chon, ...d }) => ({ ...d, han: hanBaoPhHieuLuc(d.han, khoang[d.hv], han_chon) }));
+  return ds.map(({ han_chon, loai, ...d }) => ({ ...d, han: hanBaoPhHieuLuc(d.han, loai, khoang[d.hv], han_chon) }));
 }
 const dungHan = (d: DongBaoPh) => d.trangThai === 'xong' && !!d.ngayBao && d.ngayBao.slice(0, 10) <= d.han;
 

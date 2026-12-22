@@ -750,7 +750,7 @@ export const HD_GV: HuongDan = {
   luat: [
     { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.', 'Chấm Speaking chung không tính quá hạn.'] },
     { id: 'han-xac-nhan', ten: 'Hạn Xác nhận PA', buoc: ['{han:xac_nhan_case} từ ngày chốt lượt, tính cả ngày đầu.', 'SOS 3 / Gấp: {han:xac_nhan_case.ngayGap}.', 'Progress Test lớp thường: Xác nhận Case trong {han:xac_nhan_case}.'] },
-    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>Thứ Ba</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
+    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
       chi: { hd: ['cv-dong', 'cd-dong'], duong: '/cong-viec', chu: 'Mỗi việc có chip hạn ở cuối dòng.' } },
     { id: 'han-vi-pham', ten: 'Hạn Xử lý vi phạm', buoc: ['HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.', 'Bậc cần Head thì Head duyệt; lưu xử lý → TVV báo phụ huynh trong {han:bao_ph_vi_pham}.'] },
     { id: 'han-ql', ten: 'Head trả lời đề xuất', buoc: ['Head trả lời Đề xuất PA / Xin hỗ trợ trong <b>hạn duyệt</b> (mặc định {han:ql_duyet_pa}, Quản trị đổi được), tính cả ngày gửi.'] },

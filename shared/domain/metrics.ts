@@ -186,7 +186,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'hv-can-xu-ly', ten: 'Học viên cần xử lý',
     cauHoi: 'Có bao nhiêu học viên đang phải xử lý Ý thức (bắt buộc hoặc quá hạn)?',
     donVi: 'hoc-vien',
-    tapDuDieuKien: 'Học viên đang học thuộc nhóm Quá hạn hoặc Bắt buộc xử lý (≥ 3 vi phạm trong tuần này + tuần trước; hoặc vi phạm Mới quá 5 ngày chưa ai xem; hoặc đề xuất đã duyệt quá 5 ngày chưa thực hiện). CÙNG cửa trạng thái với tab Ý thức, dòng danh sách lớp và việc của GVCN — không đếm riêng.',
+    tapDuDieuKien: 'Học viên đang học thuộc nhóm Quá hạn hoặc Bắt buộc xử lý (≥ 3 vi phạm trong tuần này + tuần trước; hoặc vi phạm Mới quá hạn chưa ai xem; hoặc đề xuất đã duyệt quá hạn chưa thực hiện). CÙNG cửa trạng thái với tab Ý thức, dòng danh sách lớp và việc của GVCN — không đếm riêng.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi học viên chỉ đếm 1 lần', drilldown: '/metrics/hv-can-xu-ly',
   },
   {
@@ -200,7 +200,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'bien-phap-cho-duyet', ten: 'Đề xuất Ý thức chờ Head duyệt',
     cauHoi: 'Hiện có bao nhiêu đề xuất xử lý Ý thức đang chờ Head duyệt?',
     donVi: 'bien-phap',
-    tapDuDieuKien: 'Đề xuất Meeting CX/GĐCN · WL 3 · Đình chỉ học tạm thời · Khác đang chờ Head (thẻ Ý thức ở hộp Chờ duyệt, hạn 5 ngày). Chia theo loại bằng tham số kind.',
+    tapDuDieuKien: 'Đề xuất Meeting CX/GĐCN · WL 3 · Đình chỉ học tạm thời · Khác đang chờ Head (thẻ Ý thức ở hộp Chờ duyệt). Chia theo loại bằng tham số kind.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi đề xuất chỉ đếm 1 lần', drilldown: '/metrics/bien-phap-cho-duyet',
   },
   {

@@ -8,7 +8,7 @@ import { chenHan } from './hanMacDinh.ts';
 import { HAN_KHAI_BAC_NGAY } from './quaHan.ts';
 
 /** Q36 (luat/3 Y-17): GV › Báo tình hình học tập. */
-export const quyCheBaoTinhHinh = (): QuyChe => ({ chu: chenHan(t('TVV báo PH trong {han:bao_ph_vi_pham} · kết quả về chuông của bạn')) });
+export const quyCheBaoTinhHinh = (): QuyChe => ({ chu: chenHan(t('TVV báo PH trong {han:bao_ph_khac} · kết quả về chuông của bạn')) });
 
 /** Q63 (luat/3 Y-18): TVV › Hỏi tình hình học tập. */
 export const quyCheHoiTinhHinh = (): QuyChe => ({ chu: chenHan(t('GVCN trả lời trong {hang:tinh_hinh} · kết quả về chuông của bạn')) });
@@ -52,7 +52,7 @@ export const quyChePhoiHopSos = (chon: 'xac-nhan' | 'meeting' | 'bo', han: strin
 
 /** Q62 (luat/2 việc phoi_hop_tvv): TVV › Trao đổi với PH sau Meeting CX/GĐCN. */
 export const quyChePhoiHopTvv = (han: string | null): QuyChe => ({
-  chu: chenHan(han ? t('Hạn {han} ({han:bao_ph_vi_pham} từ ngày GVCN xác nhận) · GV đọc được nội dung', { han }) : t('Hạn {han:bao_ph_vi_pham} từ ngày GVCN xác nhận · GV đọc được nội dung')),
+  chu: chenHan(han ? t('Hạn {han} ({han:bao_ph_khac} từ ngày GVCN xác nhận) · GV đọc được nội dung', { han }) : t('Hạn {han:bao_ph_khac} từ ngày GVCN xác nhận · GV đọc được nội dung')),
 });
 
 

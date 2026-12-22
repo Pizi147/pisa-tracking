@@ -103,7 +103,7 @@ export function guiTinhHinh(p: Principal, v: { chieu?: unknown; studentIds?: unk
       if (chieu === 'gv_tvv') {
         /* Việc TVV — người giữ suy khi đọc (TVV của em; không có → QL), chuông từ /my-work như Trao đổi với PH. */
         const viec = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (NULL, ?, ?, ?, 'mo', ?, ?)`)
-          .run(s.id, NHAN_VIEC_TINH_HINH, hanBaoPh(homNay), nowIso(), id).lastInsertRowid);
+          .run(s.id, NHAN_VIEC_TINH_HINH, hanBaoPh(homNay, 'tinh_hinh'), nowIso(), id).lastInsertRowid);
         viecMoi.push(viec);
         /* BAOPH-0 (N72 ⑤): theo dõi mặc định — người gửi + Head + CX (như Trao đổi với PH về vi phạm). */
         themTheoDoiDong('bao_ph', viec, [p.userId], 'tay', p.userId, g.branchId ?? s.branch_id ?? null);
@@ -299,7 +299,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   const giu = nguoiGiuTinhHinh(rows.filter((r) => r.trang_thai === 'mo' && r.chieu === 'tvv_gvcn'), homNay);
   return rows.map((r) => {
     const lan = r.bp_lan ? JSON.parse(r.bp_lan) : null;
-    const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han)) : null;
+    const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, 'tinh_hinh', khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han)) : null;
     const choKq = r.chieu === 'gv_tvv' ? !lan : r.tra_loi == null;
     /* Rà 25/11 PR 2: TVV "Bỏ việc" (`bo`) = khép như Công việc (chỉ `mo` là việc), trạng thái riêng — trước vẫn mở + quá hạn ở tab Ý thức. */
     const trangThai: TinhHinhView['trangThai'] = r.trang_thai === 'rut' ? 'rut' : r.chieu === 'gv_tvv' ? (r.bp_tt === 'xong' ? 'xong' : r.bp_tt === 'bo' ? 'bo' : 'mo') : r.trang_thai;
