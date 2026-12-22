@@ -27,16 +27,22 @@ import { mondayOf } from '../platform/week.ts';
 
 export type TomTatDoiLoTrinh = { cu: string; moi: string; doi: string[]; tao: string[]; huy: string[]; giu: number };
 
-const LUOT = 'attempt_id IN (SELECT id FROM assessment_attempts WHERE cycle_id = ?)';
+const TRONG = 'IN (SELECT value FROM json_each(?))';
+const LUOT = `attempt_id IN (SELECT id FROM assessment_attempts WHERE cycle_id ${TRONG})`;
 /** Bảng + điều kiện đổi lộ trình chạm — MỘT nguồn cho Hoàn tác (Sửa thông tin) và Huỷ quyết định (đề xuất "lộ trình" ở Chờ duyệt). */
 export function dongDaoDoiLoTrinh(cycleId: number, studentId: number): DongDao[] {
+  return dongDaoLoTrinhNhieu([cycleId], [studentId]);
+}
+/** N351: cùng các dòng, cho nhiều lộ trình (Sửa cả lớp, khai giảng lớp FT). */
+export function dongDaoLoTrinhNhieu(cycleIds: readonly number[], studentIds: readonly number[]): DongDao[] {
+  const cy = JSON.stringify(cycleIds), sid = JSON.stringify(studentIds);
   return [
-    { bang: 'learning_cycles', dk: 'id = ?', args: [cycleId], k: 'sua' },
-    { bang: 'assessment_attempts', dk: 'cycle_id = ?', args: [cycleId], k: 'ca' },
-    { bang: 'attempt_skills', dk: LUOT, args: [cycleId], k: 'ca' },
-    { bang: 'attempt_schedule_history', dk: LUOT, args: [cycleId], k: 'them' },
-    { bang: 'case_milestones', dk: 'case_id IN (SELECT id FROM sos_cases WHERE cycle_id = ?)', args: [cycleId], k: 'them' },
-    { bang: 'journey_events', dk: 'student_id = ?', args: [studentId], k: 'them' },
+    { bang: 'learning_cycles', dk: `id ${TRONG}`, args: [cy], k: 'sua' },
+    { bang: 'assessment_attempts', dk: `cycle_id ${TRONG}`, args: [cy], k: 'ca' },
+    { bang: 'attempt_skills', dk: LUOT, args: [cy], k: 'ca' },
+    { bang: 'attempt_schedule_history', dk: LUOT, args: [cy], k: 'them' },
+    { bang: 'case_milestones', dk: `case_id IN (SELECT id FROM sos_cases WHERE cycle_id ${TRONG})`, args: [cy], k: 'them' },
+    { bang: 'journey_events', dk: `student_id ${TRONG}`, args: [sid], k: 'them' },
   ];
 }
 

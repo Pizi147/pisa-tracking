@@ -647,7 +647,6 @@ export const EN_C = {
   'Lớp còn {n} bài chưa nhập điểm': (b) => `Class has ${soNhieu(b.n, 'paper', 'papers')} without scores`,
 
   /* Máy chủ: badge Thiếu thông tin (`schedule.ts` MISSING_LABEL), việc tiếp rút gọn (`viecTiepCuaEm`), tên loại PA / kết quả PA (hiện ở Hành trình). */
-  'Tuần bắt đầu học': 'Start week',
   'Tháng/năm dự kiến thi': 'Expected exam month',
   'Ngày sinh': 'Date of birth',
   'Tuần bắt đầu của lớp': 'Class start week',

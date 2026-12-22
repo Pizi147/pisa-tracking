@@ -12,7 +12,7 @@ import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, kiemKieuO, notFou
 import { can as coQuyen, require_, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, periodById } from '../platform/week.ts';
-import { apLichMacDinh } from '../classes/schedule.ts';
+import { apLichMacDinh, doiMtTheoTuan, mtSeDoi, type MtSeDoi } from '../classes/schedule.ts';
 import { taoMtMacDinh } from './mtMacDinh.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
@@ -215,10 +215,10 @@ export function createCycle(p: Principal, input: {
 /** Ô Tuần bắt đầu của lộ trình `c` → Thứ Hai ISO; sai → 400. Cận năm chỉ khi ĐỔI (PR-TOC). Chung cho `updateCycle` và Sửa cả lớp (PR-SL). */
 export function docTuanBatDau(c: any, v: unknown): string {
   const w = docNgayNhap(v, demoToday());
-  if (!w.iso) throw loiHttp(400, 'Tuần bắt đầu: {x}', { x: w.loi ?? 'bắt buộc' });
+  if (!w.iso) throw loiHttp(400, 'Tuần bắt đầu LT: {x}', { x: w.loi ?? 'bắt buộc' });
   const cu = c.start_period_id ? periodById(c.start_period_id)?.weekStart ?? null : null;
   const ngoai = mondayOf(w.iso) !== cu ? docNgayNhap(w.iso, demoToday(), canNamGan(demoToday())).loi : null;
-  if (ngoai) throw loiHttp(400, 'Tuần bắt đầu: {ngoai}', { ngoai });
+  if (ngoai) throw loiHttp(400, 'Tuần bắt đầu LT: {ngoai}', { ngoai });
   return mondayOf(w.iso);
 }
 
@@ -235,7 +235,7 @@ export function kiemTuanSauLoTrinhTruoc(p: Principal, c: { student_id: number; s
   if (!som || tuanMoi >= som) return null;
   if (p.roleKeys.includes('system_admin')) return som;
   const tuan = tuanLich(som, demoToday());
-  throw loiHttp(400, 'Tuần bắt đầu: là tuần HV vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.',
+  throw loiHttp(400, 'Tuần bắt đầu LT: là tuần HV vào lộ trình này — lộ trình trước kết thúc {tuan}, sớm nhất gõ được {tuan}. Cần sớm hơn: nhờ Quản trị.',
     { tuan }, { ma: 'TUAN_TRUOC_LO_TRINH_TRUOC', somNhat: som });
 }
 
@@ -283,7 +283,7 @@ function truongThieuLoTrinh(sid: number, cycleId: number, daLam: readonly string
 }
 
 /**
- * B5-07 (memory "Không khoá cứng"): đổi Tuần bắt đầu (dời cả MT) có Hoàn tác — chụp `ghi_dao` cùng giao dịch như đổi lộ trình (`dongDaoDoiLoTrinh`).
+ * B5-07 (memory "Không khoá cứng"): đổi Tuần bắt đầu (cả MT khi chọn "Dời MT theo", N351) có Hoàn tác — chụp `ghi_dao` cùng giao dịch như đổi lộ trình (`dongDaoDoiLoTrinh`).
  * Chỉ PATCH /cycles/:id (panel) — lần lưu không gửi Tuần bắt đầu đi thẳng `updateCycle` (không tốn thêm câu); Sửa cả lớp gọi `updateCycle`. Trả `dao` khi có dòng đổi.
  */
 const LOAI_DAO_TUAN = 'lo_trinh.tuan';
@@ -303,6 +303,18 @@ const duocSuaTuanBatDau = (p: Principal, c: any) => coQuyen(p, PERMISSIONS.STUDE
   || (coQuyen(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id }) && duocDoiMon(p, { studentId: c.student_id }))
   || truongGiaoLoTrinh(p, c).includes('startWeek');
 
+/** N351 `GET /cycles/:id/mt-se-doi?startWeek=` — MT nào dời nếu lưu tuần này và chọn "Dời MT theo". Quyền + phép chặn như lưu (N221 ⓑ báo ngay, trước 5 giây chờ); không ghi. */
+export function xemMtSeDoi(p: Principal, cycleId: number, startWeek: unknown): MtSeDoi[] {
+  const c = cycleById(cycleId);
+  if (!c) throw notFound('Không tìm thấy lộ trình');
+  if (!duocSuaTuanBatDau(p, c)) throw forbidden(CHI_SUA_THONG_TIN);
+  const w = docTuanBatDau(c, startWeek);
+  const cu = c.start_period_id ? periodById(c.start_period_id)?.weekStart ?? null : null;
+  if (w === cu) return [];
+  kiemTuanSauLoTrinhTruoc(p, c, w);
+  return cu && c.route ? mtSeDoi([{ cycleId, tuanMoi: w }]) : [];   // đang trống: điền lần đầu, MT đã có tuần đứng yên → không hỏi
+}
+
 /** POST /cycles/:id/tuan-bat-dau/hoan-tac { dao } — đảo lần đổi Tuần bắt đầu (mọi dòng còn y như sau lúc đổi, không thì 409 nói rõ). */
 export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown): { ok: true } {
   const c = cycleById(cycleId);
@@ -321,6 +333,9 @@ export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown)
 }
 
 export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /** N254: Học tiếp — MT tăng thêm xếp từ tuần này. */ tuTuanMtMoi?: string }) {
+  /* N351: lựa chọn "Dời MT theo" — không phải trường của lộ trình (không qua danh sách trường được sửa). Chỉ `true` mới dời. */
+  const doiMt = patch?.doiMt === true;
+  if (patch && 'doiMt' in patch) { const { doiMt: _bo, ...con } = patch; patch = con; }
   const patchVao = patch;   // rà #2280: trường người gọi gửi (trước khi suy tuần / tháng)
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
@@ -342,7 +357,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
     if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 20)) throw loiHttp(400, 'Số lượng MT: số nguyên 1–20');
     patch = { ...patch, soMt: v };
   }
-  kiemKieuO(patch, ['startWeek', 'examDate', 'note'], [], (k) => ({ startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', note: 'Ghi chú' })[k] ?? k);
+  kiemKieuO(patch, ['startWeek', 'examDate', 'note'], [], (k) => ({ startWeek: 'Tuần bắt đầu LT', examDate: 'Dự kiến thi', note: 'Ghi chú' })[k] ?? k);
   /* PR-TOC: cận năm (năm nay −3 … +3) chỉ áp khi giá trị ĐỔI — lộ trình cũ gửi lại đúng giá trị đang lưu không bị chặn. */
   const can = canNamGan(demoToday());
   if (patch.startWeek !== undefined) {           // Thông tin HV gửi Thứ Hai ISO từ ô ngày thống nhất kiểu tuần
@@ -368,7 +383,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
    * khi đổi. Id tuần không có thật để vòng ghi bên dưới báo như cũ.
    */
   let tuanBdMoi: string | null = null;   // N221 ⓑ: tuần bắt đầu mới (chỉ khi đổi) — lấy luôn ở vòng này, không đọc tuần lần nữa
-  for (const [k, cot, nhan] of [['startPeriodId', 'start_period_id', 'Tuần bắt đầu'], ['examPeriodId', 'exam_period_id', 'Dự kiến thi']] as const) {
+  for (const [k, cot, nhan] of [['startPeriodId', 'start_period_id', 'Tuần bắt đầu LT'], ['examPeriodId', 'exam_period_id', 'Dự kiến thi']] as const) {
     const v = patch[k];
     if (v == null || v === '' || Number(v) === c[cot]) continue;
     const tuan = periodById(Number(v))?.weekStart;
@@ -433,7 +448,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
       continue;
     }
     if (k === 'startPeriodId' && v && !periodById(Number(v))) {
-      throw badRequest('Tuần bắt đầu học không hợp lệ.');
+      throw badRequest('Tuần bắt đầu LT không hợp lệ.');
     }
     sets.push(`${map[k]} = ?`); params.push(v);
   }
@@ -455,6 +470,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
     if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null)) apLichMacDinh(cycleId, p.userId, { chiTao: true, tuTuan: o?.tuTuanMtMoi });
   });
   const after = cycleById(cycleId);
+  let mtDoi: number[] = [];   // N351: MT vừa dời — câu báo "dời MT2, MT3"
   // Đổi dự kiến thi là sự kiện đáng ghi vào hành trình học.
   if (patch.examPeriodId !== undefined && patch.examPeriodId !== c.exam_period_id) {
     const before = c.exam_period_id ? periodById(c.exam_period_id)?.code ?? null : null;
@@ -468,31 +484,29 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
     });
   }
   /*
-   * ĐỔI TUẦN BẮT ĐẦU HỌC LÀ ĐỔI CẢ LỊCH MT — nhưng chỉ những lượt hệ thống từng tự xếp và CHƯA có điểm (K2-33).
-   *
-   * Đây là chỗ giữ lời hứa của mục 7.6: "hệ thống không được ghi đè cái Quản lý đã xếp".
-   * Lượt nào `plan_source = 'manual'`, đã có điểm hoặc đã làm xong thì đứng yên; phần còn lại chạy theo
-   * mốc mới. Q6: đây là LUẬT hệ thống, không phải thao tác xếp tuần — chạy cả khi người sửa là GVCN (trước đây nuốt lỗi quyền im lặng).
+   * ĐỔI TUẦN BẮT ĐẦU (N351, chủ SP 22/12 — thay K2-33 "luôn dời"): MT chỉ dời khi người sửa chọn "Dời MT theo" (`doiMt: true`); không chọn / không gửi thì mọi MT
+   * đứng yên. Điền lần đầu (đang trống): xếp MT chưa có tuần, MT đã có tuần giữ. Lượt xếp tay, có điểm, tuần đã qua luôn đứng yên (mục 7.6, N221 ⓐ).
+   * Q6: đây là LUẬT hệ thống, không phải thao tác xếp tuần — chạy cả khi người sửa là GVCN.
    */
   if (patch.startPeriodId !== undefined && patch.startPeriodId !== c.start_period_id && after?.start_period_id) {
-    /* N221 ⓐ (chủ SP 14/12, mọi vai): không dời MT về tuần đã qua — cùng luật `doiLoTrinh` (lượt đang ở tuần đã qua cũng đứng yên). */
-    const r = apLichMacDinh(cycleId, p.userId, { theoMoc: true, khongVeQua: true });
-    if (r.moved.length) {
+    if (!c.start_period_id) apLichMacDinh(cycleId, p.userId);
+    else {
       const homNay = demoToday();
       addJourney({
         studentId: c.student_id, cycleId, eventType: 'cycle_start', eventDate: homNay,
         title: 'Đổi tuần bắt đầu học',
-        detail: `${r.moved.map((x) => `MT${x.attemptNo}`).join(', ')} dời sang ${r.moved.map((x) => tuanLich(x.weekStart, homNay)).join(', ')}`,
+        detail: [c.start_period_id, after.start_period_id].map((id) => tuanLich(periodById(id)!.weekStart, homNay)).join(' → '),
         refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId,
       });
+      if (doiMt) mtDoi = doiMtTheoTuan([cycleId], p.userId).get(cycleId)?.map((x) => x.attemptNo) ?? [];
     }
   }
 
   /* N221 ⓑ: Quản trị gõ sớm hơn lộ trình trước → ghi rõ trong nhật ký (Lịch sử sửa hiện ở dòng nguồn). */
-  const ghiVuot = vuotTruoc ? `Quản trị gõ Tuần bắt đầu sớm hơn lộ trình trước (kết thúc ${tuanLich(vuotTruoc, demoToday())})` : null;
+  const ghiVuot = vuotTruoc ? `Quản trị gõ Tuần bắt đầu LT sớm hơn lộ trình trước (kết thúc ${tuanLich(vuotTruoc, demoToday())})` : null;
   writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
     before: c, after: ghiVuot ? { ...after, _nguon: ghiVuot, _somHonLoTrinhTruoc: vuotTruoc } : after });
-  return after;
+  return mtDoi.length ? { ...after, mtDoi } : after;
 }
 
 /**

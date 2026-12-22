@@ -31,7 +31,7 @@ export const EN_HD3_TVV = {
   'HV chưa có TVV: Head chi nhánh làm.': 'No consultant: the branch Head does it.',
   'HV chưa có TVV: Head chi nhánh làm; GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the branch Head does it; core teachers and CX can enter it from the profile.',
   'HV chưa có TVV: Head; GVCN lớp cuối cũng nhập được kết quả.': 'No consultant: the Head; the last core teacher can also enter the result.',
-  'HV của TVV thiếu Ngày sinh, Email, Tuần bắt đầu hoặc Target (FT).': 'A consultant’s student lacks birth date, email, start week or Target (FT).',
+  'HV của TVV thiếu Ngày sinh, Email, Tuần bắt đầu LT hoặc Target (FT).': 'A consultant’s student lacks birth date, email, LT start week or Target (FT).',
   'HV vào Lưu trữ: Trao đổi với PH ẩn, hạn dừng; Chốt ngày thi, Bổ sung hồ sơ hết.': 'The student goes to Archive: parent calls hide and deadlines stop; exam date and profile tasks end.',
   'HV đã kết thúc học thì Head mở lại.': 'Once study has ended, a Head reopens it.',
   'GVCN thu hồi / Head từ chối xử lý': 'Core teacher revokes / Head rejects an action',

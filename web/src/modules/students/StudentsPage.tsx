@@ -383,7 +383,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     <span role="group" aria-label={t('Chương trình')} className="doan">
       {(['ft', 'thuong'] as const).map((k) => (
         <button key={k} type="button" aria-pressed={khung === k} onClick={() => { if (khung !== k) { nhoKhung(k); setParam({ khung: k }); } }}>
-          {k === 'ft' ? (dienThoai ? 'FT' : 'Fast Track') : dienThoai ? 'LT' : t('Lớp thường')}<b className="tabular-nums">{soLopTheoKhung[k]}</b>
+          {k === 'ft' ? (dienThoai ? 'FT' : 'Fast Track') : t('Lớp thường')}<b className="tabular-nums">{soLopTheoKhung[k]}</b>
         </button>
       ))}
     </span>

@@ -220,4 +220,173 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       assert(diem(a, k).entered_by === adMb.userId, kind);
     }
   }));
+
+  /* ---------------------------------------------------------------- Việc 10 (N351) */
+  const schedule: any = await import('../classes/schedule.ts');
+  const cycles: any = await import('../fasttrack/cycles.ts');
+  const suaCaLop: any = await import('../classes/suaCaLop.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const { mondayOf }: any = await import('../platform/week.ts');
+  const { addDays } = await import('../util.ts');
+  const { demoToday } = await import('../demoConfig.ts');
+  const { soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
+  const T2 = mondayOf(demoToday()) as string;
+  const W = (n: number) => addDays(T2, 7 * n) as string;
+  const pid = (w: string) => ensurePeriod(w).id as number;
+  let soLop = 0;
+  /** Lớp FT khai giảng `W(kg)`; mỗi phần tử = tuần bắt đầu của một HV (MT mặc định tự tạo: tuần học 6 · 12 · 16). */
+  const lopFt = (kg: number, bd: number[]) => {
+    const lop = intake.createClass(P.admin, { code: `MB FT D10-${++soLop}`, branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: W(kg), startPeriodId: pid(W(kg)) }).id as number;
+    const r = intake.commitIntake(P.admin, { classId: lop, rows: bd.map((n, i) => ({ fullName: `D10 HV ${soLop}-${i}`, target: 6.5, startWeek: W(n), email: emailThu(), dob: '2010-01-01' })) });
+    assert(r.added === bd.length, JSON.stringify(r.failed));
+    xoaNho();
+    return { lop, hv: (r.studentIds as number[]).map((sid) => ({ sid, cy: one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number })) };
+  };
+  /** Toàn bộ lịch MT của lộ trình: tuần gốc, tuần từng kỹ năng, nguồn xếp. */
+  const lich = (cy: number) => JSON.stringify(all(
+    `SELECT a.attempt_no, a.planned_period_id, a.plan_source, a.status, k.skill, k.planned_period_id kp, k.plan_source ks FROM assessment_attempts a
+       LEFT JOIN attempt_skills k ON k.attempt_id = a.id WHERE a.cycle_id = ? ORDER BY a.id, k.skill`, cy));
+  const tuanMt = (cy: number) => new Map(all(`SELECT a.attempt_no no, p.week_start w FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id
+      WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status != 'cancelled'`, cy).map((r) => [r.no as number, r.w as string | null]));
+  const batDau = (cy: number) => one('SELECT p.week_start w FROM learning_cycles c JOIN report_periods p ON p.id = c.start_period_id WHERE c.id = ?', cy).w as string;
+  const luotSo = (cy: number, no: number) => one(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' AND attempt_no = ?`, cy, no).id as number;
+  const xepLai = (cy: number, no: number, w: string, nguon = 'auto') => {
+    const a = luotSo(cy, no);
+    conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, plan_source = ? WHERE id = ?').run(pid(w), nguon, a);
+    conn.prepare('UPDATE attempt_skills SET planned_period_id = ?, plan_source = ? WHERE attempt_id = ?').run(pid(w), nguon, a);
+    xoaNho();
+  };
+  /** Ba đường đổi tuần, cùng dáng: xem trước · lưu · Hoàn tác. Lớp FT đi đường khai giảng nên HV phải bắt đầu đúng khai giảng cũ. */
+  const DUONG = {
+    'Sửa thông tin HV': (_lop: number, h: any) => ({
+      xem: (w: string) => cycles.xemMtSeDoi(P.admin, h.cy, w), luu: (w: string, them: object) => cycles.updateCycleCoHoanTac(P.admin, h.cy, { startWeek: w, ...them }),
+      hoan: (_cu: string, _moi: string, r: any) => cycles.hoanTacTuanBatDau(P.admin, h.cy, r.dao) }),
+    'Sửa cả lớp': (lop: number, h: any) => ({
+      xem: (w: string) => suaCaLop.xemTruocSuaCaLop(P.admin, lop, { rows: [{ studentId: h.sid, startWeek: w }] }).mtSeDoi, luu: (w: string, them: object) => suaCaLop.luuSuaCaLop(P.admin, lop, { rows: [{ studentId: h.sid, startWeek: w }], ...them }),
+      hoan: (cu: string, moi: string, r: any) => suaCaLop.luuSuaCaLop(P.admin, lop, { rows: [{ studentId: h.sid, startWeek: cu, cu: { startWeek: moi } }], hoanTac: true, daoMt: r.daoMt }) }),
+    'Khai giảng lớp FT': (lop: number, _h: any) => ({
+      xem: (w: string) => schedule.xemMtKhaiGiang(P.admin, lop, pid(w)), luu: (w: string, them: object) => schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(w), ...them }),
+      hoan: (cu: string, _moi: string, r: any) => schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(cu), dao: r.dao }) }),
+  };
+  for (const [ten, mo] of Object.entries(DUONG)) {
+    check(`Dot10-10 · ${ten}: không gửi / gửi khác \`true\` → mọi MT đứng yên, Tuần bắt đầu vẫn đổi; \`true\` → dời theo`, () => thu(() => {
+      const { lop, hv: [h] } = lopFt(1, [1]), d = mo(lop, h), goc = lich(h.cy), cu = tuanMt(h.cy);
+      [{}, { doiMt: false }, { doiMt: 'true' }, { doiMt: 1 }].forEach((them, i) => {
+        d.luu(W(2 + i), them); xoaNho();
+        assert(lich(h.cy) === goc && batDau(h.cy) === W(2 + i), `${JSON.stringify(them)}: ${lich(h.cy)} · ${batDau(h.cy)}`);
+      });
+      d.luu(W(9), { doiMt: true }); xoaNho();
+      assert([...tuanMt(h.cy)].every(([no, w]) => w === addDays(cu.get(no)!, 56)), `dời 8 tuần: ${JSON.stringify([...tuanMt(h.cy)])}`);
+      assert(one(`SELECT COUNT(*) n FROM journey_events WHERE cycle_id = ? AND title = 'Dời MT theo Tuần bắt đầu LT'`, h.cy).n === 1, 'một dòng hành trình');
+    }));
+    check(`Dot10-10b · ${ten}: "Không dời" rồi về tuần cũ → không hỏi; Hoàn tác lần "Dời" → MT về chỗ TRƯỚC lần đó, không về tuần công thức`, () => thu(() => {
+      const { lop, hv: [h] } = lopFt(1, [1]), d = mo(lop, h), goc = lich(h.cy);
+      d.luu(W(3), {}); xoaNho();
+      assert(d.xem(W(1)).length === 0, `về tuần cũ: ${JSON.stringify(d.xem(W(1)))}`);
+      const r = d.luu(W(5), { doiMt: true }); xoaNho();
+      assert(lich(h.cy) !== goc && batDau(h.cy) === W(5), 'tiền đề: đã dời');
+      d.hoan(W(3), W(5), r); xoaNho();
+      assert(lich(h.cy) === goc && batDau(h.cy) === W(3), `Hoàn tác: ${batDau(h.cy)} ${lich(h.cy)}`);
+    }));
+  }
+
+  check('Dot10-10c · xem trước = kết quả thật, cả ba đường: MT xếp tay, có điểm, đã qua, trùng tuần, đảo thứ tự; xem trước không ghi dòng nào', () => {
+    const CA: Record<string, (cy: number) => void> = {
+      'thường': () => {},
+      'xếp tay': (cy) => xepLai(cy, 2, W(13), 'manual'),
+      'có điểm': (cy) => { conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'listening', 6, ?)`).run(luotSo(cy, 1), demoToday()); },
+      'đã qua': (cy) => xepLai(cy, 1, W(-3)),
+      'trùng tuần': (cy) => xepLai(cy, 3, W(13), 'manual'),
+      'đảo thứ tự': (cy) => xepLai(cy, 2, W(8), 'manual'),
+      'chưa có tuần': (cy) => { const a = luotSo(cy, 3); conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(a); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(a); xoaNho(); },
+    };
+    let coDoi = 0, coGiu = 0;
+    for (const [ten, mo] of Object.entries(DUONG)) for (const [ca, dung] of Object.entries(CA)) for (const buoc of [-9, -2, 2, 7]) thu(() => {
+      const { lop, hv: [h] } = lopFt(1, [1]);
+      dung(h.cy);
+      const d = mo(lop, h), w = W(1 + buoc);
+      if (ten === 'Khai giảng lớp FT') pid(w);   // đường này nhận id tuần: tuần khai giảng có sẵn, tuần MT thì không
+      const bang = ['report_periods', 'assessment_attempts', 'attempt_skills', 'journey_events', 'audit_logs', 'attempt_schedule_history', 'ghi_dao'];
+      const demTruoc = bang.map(dem).join(), l0 = lich(h.cy), t0 = tuanMt(h.cy);
+      const xem = d.xem(w) as any[];
+      assert(bang.map(dem).join() === demTruoc && lich(h.cy) === l0, `${ten} · ${ca} · ${buoc}: xem trước có ghi`);
+      d.luu(w, { doiMt: true }); xoaNho();
+      const that = [...tuanMt(h.cy)].filter(([no, x]) => t0.has(no) && x !== t0.get(no)).map(([no, x]) => ({ studentId: h.sid, mt: no, tuanCu: t0.get(no) ?? null, tuan: x }));
+      const sx = (x: any[]) => JSON.stringify([...x].sort((a, b) => a.mt - b.mt).map((m) => [m.studentId, m.mt, m.tuanCu, m.tuan]));
+      assert(sx(xem) === sx(that), `${ten} · ${ca} · ${buoc}: xem ${sx(xem)} · thật ${sx(that)}`);
+      if (that.length) coDoi += 1; if (that.length < t0.size) coGiu += 1;
+    });
+    assert(coDoi > 20 && coGiu > 20, `tiền đề: phải có cả ca dời lẫn ca giữ (${coDoi} / ${coGiu})`);
+  });
+
+  check('Dot10-10d · khai giảng W1 → W3 rồi Hoàn tác: HV vốn bắt đầu W3 đứng yên, HV còn lại về W1 cùng MT; `dao` của lớp khác bị từ chối', () => thu(() => {
+    const { lop, hv: [a, b] } = lopFt(1, [1, 3]), goc = [lich(a.cy), lich(b.cy)];
+    const r = schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(3)), doiMt: true }); xoaNho();
+    assert(r.hvDoiMt === 1 && r.dao > 0 && batDau(a.cy) === W(3) && lich(b.cy) === goc[1], JSON.stringify([r.hvDoiMt, r.dao]));
+    const khac = lopFt(3, [3]);
+    assert(ma(() => schedule.setClassProgress(P.admin, khac.lop, { startPeriodId: pid(W(1)), dao: r.dao })) === 404, 'dao lớp khác');
+    schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(1)), dao: r.dao }); xoaNho();
+    assert(batDau(a.cy) === W(1) && batDau(b.cy) === W(3) && lich(a.cy) === goc[0] && lich(b.cy) === goc[1], `${batDau(a.cy)} / ${batDau(b.cy)}`);
+    /* Không HV nào phải đổi (dao null): Hoàn tác vẫn không kéo HV khác theo. */
+    schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(3)), dao: null }); xoaNho();
+    assert(batDau(a.cy) === W(1), 'dao null: không chạy A7');
+  }));
+
+  check('Dot10-10e · Sửa cả lớp, có người vừa sửa MT: Hoàn tác giữ MT, các ô khác về cũ, đếm vào ô giữ; `daoMt` lớp khác không đảo gì', () => thu(() => {
+    const { lop, hv: [a] } = lopFt(1, [1]);
+    const r = suaCaLop.luuSuaCaLop(P.admin, lop, { rows: [{ studentId: a.sid, startWeek: W(3) }], doiMt: true }); xoaNho();
+    assert(r.daoMt > 0, JSON.stringify(r));
+    xepLai(a.cy, 2, W(18), 'manual');
+    const nguoiSua = lich(a.cy);
+    const h = suaCaLop.luuSuaCaLop(P.admin, lop, { rows: [{ studentId: a.sid, startWeek: W(1), cu: { startWeek: W(3) } }], hoanTac: true, daoMt: r.daoMt }); xoaNho();
+    assert(h.giu === 1 && lich(a.cy) === nguoiSua && batDau(a.cy) === W(1), JSON.stringify(h));
+    const khac = lopFt(1, [1]), g = lich(khac.hv[0].cy);
+    assert(suaCaLop.luuSuaCaLop(P.admin, khac.lop, { rows: [{ studentId: khac.hv[0].sid, fullName: 'D10 Tên Khác' }], hoanTac: true, daoMt: r.daoMt }).giu === 1 && lich(khac.hv[0].cy) === g && lich(a.cy) === nguoiSua, 'daoMt lớp khác');
+  }));
+
+  check('Dot10-10f · điền lần đầu: không hỏi, MT chưa có tuần được xếp, MT xếp tay đứng yên', () => thu(() => {
+    const { hv: [a] } = lopFt(1, [1]);
+    xepLai(a.cy, 1, W(9), 'manual');
+    for (const no of [2, 3]) { const x = luotSo(a.cy, no); conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(x); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(x); }
+    conn.prepare('UPDATE learning_cycles SET start_period_id = NULL WHERE id = ?').run(a.cy); xoaNho();
+    assert(cycles.xemMtSeDoi(P.admin, a.cy, W(2)).length === 0, 'không hỏi');
+    cycles.updateCycle(P.admin, a.cy, { startWeek: W(2) }); xoaNho();
+    const m = tuanMt(a.cy);
+    assert(m.get(1) === W(9) && m.get(2) === W(13) && m.get(3) === W(17), JSON.stringify([...m]));
+  }));
+
+  check('Dot10-10g · xem trước cùng quyền và cùng phép chặn với lưu; nhiều HV không thêm câu theo HV', () => thu(() => {
+    const { lop, hv } = lopFt(1, [1, 1, 1, 1, 1, 1]), a = hv[0];
+    for (const p of [P.normalSubjectTeacher]) {
+      assert(ma(() => cycles.xemMtSeDoi(p, a.cy, W(3))) === 403 && ma(() => cycles.updateCycle(p, a.cy, { startWeek: W(3) })) === 403, 'HV: 403');
+      assert(ma(() => schedule.xemMtKhaiGiang(p, lop, pid(W(3)))) === 403 && ma(() => schedule.setClassProgress(p, lop, { startPeriodId: pid(W(3)) })) === 403, 'lớp: 403');
+    }
+    assert(ma(() => cycles.xemMtSeDoi(P.admin, a.cy, 'abc')) === 400 && ma(() => schedule.xemMtKhaiGiang(P.admin, lop, 0)) === 400, 'tuần sai');
+    conn.prepare(`UPDATE learning_cycles SET seq = 2 WHERE id = ?`).run(a.cy);
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, ended_at, status, created_at) VALUES (?, 1, NULL, 'FOU', ?, ?, 'closed', ?)`).run(a.sid, W(-20), W(0), W(-20)); xoaNho();
+    assert(ma(() => cycles.xemMtSeDoi(P.mbManager, a.cy, W(-2))) === 400 && loiCuoi.startsWith('Tuần bắt đầu LT: '), `N221 ⓑ báo ngay: ${loiCuoi}`);
+    assert(ma(() => cycles.xemMtSeDoi(P.admin, a.cy, W(-2))) === 200, 'Quản trị vẫn gõ được');
+    const cau = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };
+    const motHv = cau(() => cycles.xemMtSeDoi(P.admin, hv[1].cy, W(3))), caLop = cau(() => schedule.xemMtKhaiGiang(P.admin, lop, pid(W(3))));
+    console.log(`    (đo: xem trước một HV ${motHv} câu · cả lớp 6 HV ${caLop} câu)`);
+    assert(motHv <= TRAN_GHI_LO.xemMtSeDoi && caLop <= TRAN_GHI_LO.xemMtKhaiGiang, `${motHv} / ${caLop}`);
+  }));
+
+  check('Dot10-10h · hộp: khoá đủ 5 giây bằng `disabled`, "Không dời" nhận focus, hỏi trước mọi lần gửi; dán Excel nhận tên cột cũ và mới', () => {
+    const hop = doc('web/src/ui/HopDoiMt.tsx');
+    assert(/KHOA_GIAY = 5/.test(hop) && /disabled=\{con > 0\} onClick=\{\(\) => onChon\(true\)\}/.test(hop) && /khong\.current\?\.focus\(\)/.test(hop) && /onClose=\{\(\) => onChon\(null\)\}/.test(hop), 'hộp');
+    const truoc = (f: string, hoi: string, gui: RegExp) => { const s = doc(f), i = s.indexOf(hoi), j = s.slice(i).search(gui); assert(i > 0 && j > 0 && /doiMt === null\) return/.test(s.slice(i, i + j)), `${f}: hỏi trước khi gửi`); };
+    truoc('web/src/modules/students/StudentManagePanel.tsx', 'doiMt = await hoiDoiMt()', /luuChiO\(doiMt\)|api\.patch/);
+    truoc('web/src/modules/students/SuaCaLopPanel.tsx', 'const doiMt = await hoi(', /api\.post/);
+    truoc('web/src/modules/classes/ClassProgressPanel.tsx', 'doiMt = await hoi(', /api\.patch/);
+    const { laDongTieuDe, docDongDan } = shared;
+    for (const cot of ['Tuần bắt đầu', 'Tuần bắt đầu LT', 'Tuần bắt đầu học']) {
+      const d = [['Họ tên', 'Ngày sinh', 'Email', cot], ['D10 A', '01/01/2010', 'a@example.com', 'W1 JAN']];
+      assert(laDongTieuDe(d[0]) && docDongDan(d, false).cot.includes('startWeek'), cot);
+    }
+    const con = ['web/src', 'server/src', 'shared'].flatMap(tep).filter((f) => /cauMtSeDoi|canhBaoMt/.test(doc(f)));
+    assert(!con.length, `còn câu cảnh báo cũ: ${con.join()}`);
+  });
 }

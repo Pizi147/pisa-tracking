@@ -72,7 +72,7 @@ export const CLASS_PHASES = [
 export type ClassPhase = (typeof CLASS_PHASES)[number];
 
 export const CLASS_PHASE_LABEL: Record<ClassPhase, string> = {
-  unknown: t('Chưa khai tuần bắt đầu'),
+  unknown: t('Chưa khai Tuần bắt đầu LT'),
   not_started: t('Chưa khai giảng'),
   running: t('Đang học'),
   progress_soon: t('Tuần sau có Progress Test'),
