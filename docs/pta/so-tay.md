@@ -18,7 +18,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 
 ## B. UX và giao diện
 **Nguyên tắc**
-- **B1** UX là hàng đầu. Mọi thiết kế, prompt, code hay lần rà PR đều nhìn từ từng vai trước khi bàn cách làm: ai mở màn, để làm gì, thấy gì, cần thấy gì, chỗ nào thừa / thiếu / chưa hợp lý. Rà theo nhóm câu U (`docs/pta/cau-hoi-logic.md`) · 17/12 · đúng luật nhưng người dùng vẫn lạc (N242–N245).
+- **B1** UX là hàng đầu. Mọi thiết kế, prompt, code hay lần rà PR đều nhìn từ từng vai trước khi bàn cách làm: ai mở màn, để làm gì, thấy gì, cần thấy gì, chỗ nào thừa / thiếu / chưa hợp lý. Rà theo nhóm câu U (`docs/pta/cau-hoi-logic.md`) · 17/12 · đúng luật nhưng người dùng vẫn lạc (N242–N245). Mọi màn, mọi mockup và màn chỉ để xem: trả lời thêm U9–U26, tra bảng "Dùng khi nào" ở đầu `cau-hoi-logic.md` (N357).
 - **B2** Nghĩ tới đầu ra trước. Việc không ảnh hưởng đầu ra thì không thêm bước, câu hỏi, trạng thái hay điều kiện chặn · luật cứng 08/10 · workflow gọn, không ai bị kẹt.
 - **B3** Mặc định làm điều hiển nhiên, không hỏi lại (vd đổi mốc lớp thì bài dời theo) · 08/10 · bớt thao tác.
 - **B4** Trước mỗi quyết định về workflow, trả lời 6 câu: việc từ đâu ra · ai làm, ai chốt, ai cần biết · cần thông tin gì · đầu ra là gì · bước nào bắt buộc · sửa sai bằng đường nào · 11/10 · không thêm bước "cho đủ quy trình".
