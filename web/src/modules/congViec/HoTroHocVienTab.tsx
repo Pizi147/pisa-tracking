@@ -1031,7 +1031,8 @@ export function HoTroHocVienTab() {
           setParams(next, { replace: true });
         })}
         /* N274 (PR-59, thay VAI-1): Lead TVV "Của TVV", Lead BPXL "Của BPXL". NHẸ HƠN PR-2a: "Của GV · n" = số quá hạn. */
-        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined }))} />
+        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined,
+          doc: k === 'gv' && soGvQuaHan ? `${laLeadTvv ? t('Của TVV') : laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k]}, ${t('{n} quá hạn', { n: soGvQuaHan })}` : undefined }))} />
     </span>
   );
   const elChonGv = coPhamVi && laViec && nhanChon && (

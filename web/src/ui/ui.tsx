@@ -532,7 +532,7 @@ export function NutChon({ chon, onClick, children, nho, className = '', disabled
 
 /** BỘ LỌC NÚT ĐOẠN (UX-E E6): một kiểu cho mọi bộ lọc; tab trang vẫn là `HangTab` gạch chân. */
 type BoLocDoanProps<K extends string> = {
-  muc: { key: K; nhan: string; so?: number | string | null; title?: string;
+  muc: { key: K; nhan: string; so?: number | string | null; title?: string; /** Tên đọc màn khi chữ + số chưa đủ nghĩa ("Của GV, 3 quá hạn"). */ doc?: string;
     /** v8 · N126 ⑲: MỘT mục tắt (mờ, không chọn được) nhưng vẫn hiện — chữ là lý do (rê chuột / đọc màn hình); không `disabled` để rê vẫn ra lý do. */
     tat?: string }[]; value: K; onChange: (k: K) => void; ariaLabel: string;
   /** VIEC-NHO-2: nhóm giữ chỗ nhưng tắt (mờ 40 %, không bấm, không nút nào chọn) — chữ là lý do khi rê chuột. */
@@ -574,7 +574,7 @@ export function BoLocDoan<K extends string>({ muc, value, onChange, ariaLabel, t
       {muc.map((m, i) => {
         const chon = !tat && m.key === value;
         return (
-          <button key={m.key} type="button" aria-pressed={chon} title={tat ? undefined : m.title} disabled={!!tat} onClick={() => onChange(m.key)} style={{ borderColor: 'var(--line)' }}
+          <button key={m.key} type="button" aria-pressed={chon} aria-label={m.doc} title={tat ? undefined : m.title} disabled={!!tat} onClick={() => onChange(m.key)} style={{ borderColor: 'var(--line)' }}
             className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-3 text-[13px] disabled:pointer-events-none max-sm:px-2 sm:min-h-[32px] ${lien ? (i ? 'border-l' : '') : `max-sm:rounded-lg max-sm:border ${i ? 'sm:border-l' : ''}`} ${
               chon ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent font-medium text-slate-400 hover:text-slate-200'}`}>
             {m.nhan}
