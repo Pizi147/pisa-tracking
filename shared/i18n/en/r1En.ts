@@ -228,6 +228,7 @@ export const EN_R1_EN = {
   'Bỏ những gì vừa sửa?': 'Discard your edits?',
   'Tiếp tục sửa': 'Keep editing',
   'Bỏ thay đổi': 'Discard changes',
+  'Bỏ thay đổi?': 'Discard changes?',
   'Đã sửa {n} HV nhưng chưa lưu. Đóng panel thì các thay đổi này mất.': (b) => `${so(b.n, 'student', 'students')} edited but not saved. Closing the panel loses these changes.`,
   /* Hồ sơ lớp › Lịch Test của lớp / Tuần khai giảng */
   'Từ 1 đến {n}': 'From 1 to {n}',
