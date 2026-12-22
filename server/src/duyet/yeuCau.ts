@@ -174,6 +174,8 @@ export function chotYeuCau(
       /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
       /* N273 c22: yêu cầu về Case / PA → tin mở thẳng Case / PA; đề nghị hạn của việc → mở thẳng panel việc (không về Yêu cầu của tôi). Xin xoá: Case đã vào Thùng rác → như cũ. */
       const laViec = String(r.dt_loai).startsWith('viec:');
+      /* Đề nghị đổi hạn: tin nói tên VIỆC (đã kèm tên HV nếu có); cắt trước để chữ kết quả ở cuối không mất. */
+      const ve: string | null = r.loai === 'doi_han' ? String(JSON.parse(r.du_lieu ?? '{}').tieuDe ?? '').trim().slice(0, 100) || r.hv : r.hv;
       const duongXin = () => (laViec ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true, r.nguoi_xin)
         : r.hoc_vien_id != null && r.case_id != null ? duongHoSoHocVien(r.hoc_vien_id, { caseId: r.case_id, ...(r.pa_id != null && { paId: r.pa_id }) })
         : r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
@@ -182,7 +184,7 @@ export function chotYeuCau(
         const duongHead = laViec ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, false)
           : r.hoc_vien_id == null ? duongThe(r.id, 'duyet') : duongHoSoHocVien(r.hoc_vien_id, r.case_id != null ? { caseId: r.case_id } : undefined);
         const { ai, den } = nguoiTraLoi(r);
-        const title = `Đã làm theo yêu cầu, ${ai} chưa trả lời trong hạn · ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''}`.slice(0, 200);
+        const title = `Đã làm theo yêu cầu, ${ai} chưa trả lời trong hạn · ${meta.nhan}${ve ? ` · ${ve}` : ''}`.slice(0, 200);
         const nhan = new Map<number, string | null>(den.map((u) => [u, duongHead]));
         if (r.nguoi_xin != null) nhan.set(r.nguoi_xin, duongXin());
         notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}` })));
@@ -200,7 +202,7 @@ export function chotYeuCau(
           /* PR-VAI-a (Q19): từ chối là việc CẦN LÀM (sửa và gửi lại) — tách loại để chuông xếp đúng nhóm; duyệt / trả lời vẫn là tin để biết. */
           /* N170 (PTA 08/12): Đề nghị bỏ hết hạn duyệt = bước vẫn phải làm → chuông như bị từ chối (không loại chuông mới). */
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
-          title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
+          title: `Yêu cầu ${meta.nhan}${ve ? ` · ${ve}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
           duong: duongXin(),
         });

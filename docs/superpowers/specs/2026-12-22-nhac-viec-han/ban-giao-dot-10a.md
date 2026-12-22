@@ -1,6 +1,6 @@
 # Bàn giao · dot-10a (Đợt 10, Việc 1, 2, 3, 5, 6)
 
-Nhánh `claude/dot-10a-han-nhac-viec-2ff861`, gốc `91ba7cfb9`. Kế hoạch: `ke-hoach-dot-10.md`. Việc 4, 7–11 là của `dot-10b`.
+Nhánh `claude/dot-10a-han-nhac-viec-2ff861`, gốc `91ba7cfb9`. Kế hoạch: `ke-hoach-dot-10.md`. Việc 4, 7–11 là của `dot-10b`. Đã gộp `dot-10b` (`a88aa36d4`) vào nhánh; PR đặt nền là nhánh 10b, 10b vào main trước.
 
 ## Trạng thái
 | Việc | Trạng thái | Phép kiểm |
@@ -66,3 +66,16 @@ Thẻ đang chờ trên bản chép, mã trước và mã sau (cả hai nâng c�
 - Việc giao tay: Hoàn tác đổi giờ trả đúng ngày; nay có nút "Bỏ hạn" theo `thiet-ke.md` (việc không có hạn mặc định thì là "Bỏ hạn").
 - Huỷ lệnh chuyển lớp: việc Kết quả Final lấy hạn sớm hơn giữa hạn đang có và hạn tính từ hôm nay.
 - Trần `QL /my-work?nguoi=tat-ca` 79 → 82: bảng giờ, thẻ quá hạn chờ tự duyệt, mốc `tu_duyet_tu`; hai câu sau tối đa một lần mỗi phút.
+
+- Trần ra lệnh cả lớp 96 → 97, huỷ 87 → 88: một câu cập nhật hạn Nhận thông tin mỗi lô, 10 HV và 20 HV cùng thêm đúng một câu.
+- `migrate` trên bản chép chạy ba lần liền: EXIT 0, từ lần hai "Không có gì để nâng cấp", 137 bảng và 197.204 dòng không đổi số.
+
+## Người dùng bấm thử (12 tình huống × 7 vai, sau khi gộp 10b)
+Phần chính chạy đúng: hạn mới, giờ, chuyển lớp theo tuần, tự duyệt. Đã sửa, phép kiểm Dot10-7n, 7o:
+- Chờ duyệt: chữ dài đẩy nút Duyệt ra ngoài màn ở 1440 → chữ xuống dòng, cột hạn và hai nút luôn còn trên màn (1440, 1280).
+- Bước Phối hợp đã bỏ ghi "Chưa hoàn thành" → "Đã bỏ"; vẫn bấm được để hoàn thành.
+- Thanh đếm ngược của thẻ Ý thức luôn 5 vạch → theo số ngày của hạn.
+- "Chuyển lớp W2 JAN · vào 2027" → một mã tuần "W2 JAN 2027".
+- Chuông kết quả Đề nghị đổi hạn thiếu tên việc → có tên việc.
+
+Có từ trước, chưa sửa: tiêu đề trang Công việc bị cắt với người nhiều chi nhánh khi cột "Lớp của tôi" đang mở.

@@ -409,7 +409,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             {(ht.daRut || g.meeting?.huy || (!gGoc.mo && !ht.xong && !ht.coThe)) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : g.meeting?.huy ? t('Đã huỷ') : t('Đã bỏ')}</span>
               /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
-                chu={phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
+                chu={!gGoc.mo && !ht.xong ? t('Đã bỏ') : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}

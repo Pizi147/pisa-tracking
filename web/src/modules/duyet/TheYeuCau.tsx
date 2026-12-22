@@ -22,7 +22,7 @@ import { useSession } from '../../lib/session.tsx';
 import {
   CASE_DISMISS_REASONS, CHU_TOI_THIEU, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, ngayNgan, nhanThe, tuLamTheoNguoiGui, reasonNeedsText,
   type TheYeuCauDto, type TruongDeXuat,
-  kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi,
+  kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi, ngayTheoGioVN,
 } from '@shared/domain/index.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -352,7 +352,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
                 )}
               </span>
             </>}
-            {(yThuc || yc.loai === 'sua_khai_bac') && cho && yc.hanDuyet && <><span>{t('Hạn tự chốt')}</span><span><DemNguocYThuc han={yc.hanDuyet} loi={noiTruoc} /></span></>}
+            {(yThuc || yc.loai === 'sua_khai_bac') && cho && yc.hanDuyet && <><span>{t('Hạn tự chốt')}</span><span><DemNguocYThuc han={yc.hanDuyet} soNgay={hanDuyetNgay(ngayTheoGioVN(yc.taoLuc))} loi={noiTruoc} /></span></>}
             {noiTruoc && !yThuc && yc.loai !== 'sua_khai_bac' && <><span>{t('Quá hạn')}</span><span>{noiTruoc}</span></>}
             {!cho && !boKetQua && <><span>{t('Kết quả')}</span><span><KetQua yc={yc} ngan={ngan} /></span></>}
             {yc.mo && <><span aria-hidden /><span><Link to={yc.mo} className="link font-semibold">{typeof yc.duLieu?.caseId === 'number' ? t('Hồ sơ Case ›') : t('Mở ›')}</Link></span></>}

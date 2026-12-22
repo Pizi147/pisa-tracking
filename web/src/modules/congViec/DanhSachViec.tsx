@@ -449,7 +449,7 @@ const boDongTu = (group: string, vi: string) => { const r = DONG_TU[group]; retu
  * Tuần là MỘT thẻ riêng "W4 JUL" (AUDIT-UI B4 — mockup bỏ chữ "tuần" của U01 #3: thẻ tách riêng, có tháng, không lẫn W1 Writing).
  * Lượt Progress / Final đi liền tuần trong một thẻ: "Progress Test W3 AUG" → "Progress W3 AUG".
  */
-const MA_TUAN = /\b(W[1-5] [A-Z]{3})\b/;
+const MA_TUAN = /\b(W[1-5] [A-Z]{3}(?: \d{4})?)\b/;
 const LA_SO = /^\d+ (em|việc|bài|HV|lớp)$/;
 const tachTuan = (x: string): string[] => {
   if (x.startsWith(t('Kỳ {ky}', { ky: '' }))) return [dich(x)];   // A1-10: thẻ kỳ ("{kỳ} W4 AUG – W1 SEP") một chip, không tách mã tuần
@@ -537,7 +537,7 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
     for (const x of m.split(' · ').map((y) => y.trim()).filter(Boolean)) {
       if (x.startsWith(t('Kỳ {ky}', { ky: '' }))) { rest.push(dich(x)); continue; }   // thẻ kỳ ("{kỳ} W4 AUG – W1 SEP") giữ nguyên
       /* N126 ⑪: "vào W4 SEP" (Chuyển lớp) — tuần đã đứng đầu dòng ("W4 SEP - Chuyển lớp"): bỏ cả mẩu, không để "vào" cụt hay tuần lặp. */
-      const vao = /^vào (W[1-5] [A-Z]{3})$/.exec(x);
+      const vao = /^vào (W[1-5] [A-Z]{3}(?: \d{4})?)$/.exec(x);
       if (vao) { tuanTin ??= vao[1]; continue; }
       const w = MA_TUAN.exec(x);
       const y = w ?`${x.slice(0, w.index)}${x.slice(w.index + w[0].length)}`.trim() : x;

@@ -827,4 +827,19 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     const doc = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
     assert(/hanMacDinh: null, hanChon: d\.due \?\? null/.test(doc('modules/worklist/MgmtTasksPage.tsx')), 'khoiCua: hạn đang có là hạn cũ để Hoàn tác');
   });
+  cho6('Dot10-7n · chuông kết quả Đề nghị đổi hạn nói tên việc: duyệt, từ chối, tự duyệt; tên dài không làm mất chữ kết quả', () => {
+    const tin = (id: number) => nhieu(`SELECT title t FROM notifications WHERE dedup_key = ?`, `duyet_ket_qua:${id}`).map((x) => x.t as string);
+    const a = viecTay6(); yc.duyetYeuCau(HEAD, a.id, {}); bang(tin(a.id), ['Yêu cầu Đề nghị đổi hạn · Gọi PH lớp FT 101 · Đã duyệt'], 'duyệt');
+    const b = viecTay6(); yc.tuChoiYeuCau(HEAD, b.id, 'Giữ hạn cũ'); bang(tin(b.id), ['Yêu cầu Đề nghị đổi hạn · Gọi PH lớp FT 101 · Bị từ chối: Giữ hạn cũ'], 'từ chối');
+    const c = viecTay6(); conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_set(du_lieu, '$.tieuDe', ?) WHERE id = ?`).run('Gọi PH '.repeat(40), c.id); yc.duyetYeuCau(HEAD, c.id, {});
+    assert(tin(c.id)[0].endsWith(' · Đã duyệt'), tin(c.id)[0]);
+  });
+  check('Dot10-7o · web: bốn chỗ người dùng thử thấy sai', () => {
+    const doc = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
+    const ds = doc('modules/congViec/DanhSachViec.tsx');
+    assert(ds.includes('const MA_TUAN = /\\b(W[1-5] [A-Z]{3}(?: \\d{4})?)\\b/;') && ds.includes('/^vào (W[1-5] [A-Z]{3}(?: \\d{4})?)$/'), 'mã tuần năm sau ("W2 JAN 2027") là một mẩu, không rơi chữ "vào 2027"');
+    assert(!/grid-cols-5|5 - Math/.test(doc('modules/duyet/DemNguocYThuc.tsx')), 'thanh đếm ngược theo số ngày của hạn, không cứng 5 vạch');
+    assert(/!gGoc\.mo && !ht\.xong \? t\('Đã bỏ'\)/.test(doc('modules/congViec/KhoiGiaoViec.tsx')), 'việc đã bỏ còn bấm được: chữ "Đã bỏ", không "Chưa hoàn thành"');
+    assert(!/\.dyc-ds \{[^}]*minmax\(max-content/.test(doc('index.css')), 'Chờ duyệt: cột chữ phải co được, không đẩy nút Duyệt ra ngoài');
+  });
 }

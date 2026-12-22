@@ -32,6 +32,8 @@ Khung duyệt: `thiet-ke/v51/nhac-viec-han.html?k=4`.
 | Đổi ngày | chỉ đổi ngày | giữ giờ đang chọn |
 | Hạn việc con mới | lấy ngày của việc chính | lấy cả ngày và giờ |
 | Gia hạn Chọn bước tiếp | chỉ ngày | thêm giờ |
+| Việc giao tay: Bỏ hạn | không có nút | có |
+| Giờ của hạn ở tab Ý thức, việc chính SOS | không có | hiện dưới ngày |
 | Lưu hỏng, phiên hết | giữ ngày, Thử lại | giữ ngày và giờ, Thử lại |
 | Hạn Báo cáo PH, hạn theo khoá, mốc đợt | chỉ ngày | giữ, không có giờ |
 
@@ -79,5 +81,7 @@ Không bỏ thao tác nào.
 | Thẻ không tự làm được | không có | thẻ ở lại, ghi lý do, một tin cho Head và người gửi |
 | Trước hạn, trên thẻ | chỉ có hạn | nói trước việc gì xảy ra khi quá hạn |
 | Người gửi rút, sửa thẻ | có | giữ |
+| Chờ duyệt, dòng có chữ dài | nút Duyệt bị đẩy ra ngoài màn | chữ xuống dòng, nút luôn trên màn |
+| Đếm ngược của thẻ Ý thức | luôn 5 vạch | mỗi ngày của hạn một vạch |
 
 Thẻ gửi trước ngày áp dụng: như cũ. Không bỏ thao tác nào.
