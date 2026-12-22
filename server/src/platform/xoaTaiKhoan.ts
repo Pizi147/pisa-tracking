@@ -257,40 +257,45 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
   const chan = lyDoChan(p, u);
   if (chan) throw badRequest(chan);
   if (lopGvcnCua(u)) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: lopGvcnCua(u)! }, 'Vẫn xoá');
-  return tx(() => {
-    const conn = db();
-    const soDauVet = demDauVet(userId).tong;   // tính lại TRONG giao dịch (nhật ký): hai Quản trị bấm cùng lúc, hoặc người này vừa ghi gì đó
-    const cach = 'mem' as const;   // G5-10: luôn xoá mềm (khôi phục được)
-    /*
-     * G5-10 (rà PTA #1418): Hoàn tác / Khôi phục phải trả ĐỦ — chụp vào nhật ký (`before`) các dòng sắp bỏ: email phụ, quyền riêng, phân công đang chạy.
-     * Mật khẩu GIỮ (đăng nhập + phiên đã chặn status khác 'active' — `auth.ts`); tuỳ chọn + theo dõi việc giữ (vô hại khi tài khoản khoá).
-     */
-    const emailPhu = (conn.prepare('SELECT email, created_at FROM user_emails WHERE user_id = ?1').all(userId) as any[]);
-    const quyenRieng = (conn.prepare('SELECT permission_id, branch_id, note, granted_by, created_at FROM user_permissions WHERE user_id = ?1').all(userId) as any[]);
-    const phanCong = (conn.prepare(`SELECT id, effective_to AS den FROM teacher_assignments WHERE user_id = ?1 AND status = 'active'`).all(userId) as any[]);
-    /* N203 (C, N69): HV người này phụ trách (TVV) → không còn TVV (đúng câu cảnh báo); id nhớ ở nhật ký để Khôi phục trả lại. */
-    const hvTvv = (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?1').all(userId) as any[]).map((r) => r.id as number);
-    if (hvTvv.length) conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE consultant_user_id = ?1').run(userId);
-    conn.prepare(
-      `UPDATE users SET status = 'deleted', deleted_at = ?2, full_name = full_name || ' (đã xoá)', email = 'da-xoa-' || id || '@invalid'
-        WHERE id = ?1`,
-    ).run(userId, nowIso());
-    for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'notifications', 'push_dang_ky']) {
-      conn.prepare(`DELETE FROM ${bang} WHERE user_id = ?1`).run(userId);
-    }
-    /* `user_roles` không có effective_to — đóng như setRoles (Q11). RKC-6: nhớ đúng các dòng vai vừa đóng (nhật ký) để Khôi phục trả lại. */
-    const roleIds = (conn.prepare(`SELECT id FROM user_roles WHERE user_id = ?1 AND status = 'active'`).all(userId) as any[]).map((r) => r.id as number);
-    conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?1 AND status = 'active'`).run(userId);
-    conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ?2 WHERE user_id = ?1 AND status = 'active'`)
-      .run(userId, homNay);
-    donGiaoHetHieuLuc({ userId }, p.userId);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
-    const chuyen = chuyenViecNguoiNghi(userId, p.userId);   // N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục không trả lại)
-    writeAudit({
-      actorUserId: p.userId, action: 'user.delete', entityType: 'users', entityId: userId, entityLabel: u.full_name,
-      before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen },
-    });
-    return { ok: true as const, cach, chuyen };   // E-5: web báo "Đã chuyển n Case · m PA"
+  return tx(() => xoaTaiKhoanTrongGd(userId, p.userId));
+}
+
+/** Lõi xoá mềm, chạy TRONG giao dịch của nơi gọi, KHÔNG xét quyền / điều kiện chặn. `boi` null = máy làm (N330, đóng chi nhánh). */
+export function xoaTaiKhoanTrongGd(userId: number, boi: number | null): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
+  const homNay = demoToday();
+  const u = docNguoi(userId, homNay);
+  const conn = db();
+  const soDauVet = demDauVet(userId).tong;   // tính lại TRONG giao dịch (nhật ký): hai Quản trị bấm cùng lúc, hoặc người này vừa ghi gì đó
+  const cach = 'mem' as const;   // G5-10: luôn xoá mềm (khôi phục được)
+  /*
+   * G5-10 (rà PTA #1418): Hoàn tác / Khôi phục phải trả ĐỦ — chụp vào nhật ký (`before`) các dòng sắp bỏ: email phụ, quyền riêng, phân công đang chạy.
+   * Mật khẩu GIỮ (đăng nhập + phiên đã chặn status khác 'active' — `auth.ts`); tuỳ chọn + theo dõi việc giữ (vô hại khi tài khoản khoá).
+   */
+  const emailPhu = (conn.prepare('SELECT email, created_at FROM user_emails WHERE user_id = ?1').all(userId) as any[]);
+  const quyenRieng = (conn.prepare('SELECT permission_id, branch_id, note, granted_by, created_at FROM user_permissions WHERE user_id = ?1').all(userId) as any[]);
+  const phanCong = (conn.prepare(`SELECT id, effective_to AS den FROM teacher_assignments WHERE user_id = ?1 AND status = 'active'`).all(userId) as any[]);
+  /* N203 (C, N69): HV người này phụ trách (TVV) → không còn TVV (đúng câu cảnh báo); id nhớ ở nhật ký để Khôi phục trả lại. */
+  const hvTvv = (conn.prepare('SELECT id FROM students WHERE consultant_user_id = ?1').all(userId) as any[]).map((r) => r.id as number);
+  if (hvTvv.length) conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE consultant_user_id = ?1').run(userId);
+  conn.prepare(
+    `UPDATE users SET status = 'deleted', deleted_at = ?2, full_name = full_name || ' (đã xoá)', email = 'da-xoa-' || id || '@invalid'
+      WHERE id = ?1`,
+  ).run(userId, nowIso());
+  for (const bang of ['demo_sessions', 'user_emails', 'user_permissions', 'notifications', 'push_dang_ky']) {
+    conn.prepare(`DELETE FROM ${bang} WHERE user_id = ?1`).run(userId);
+  }
+  /* `user_roles` không có effective_to — đóng như setRoles (Q11). RKC-6: nhớ đúng các dòng vai vừa đóng (nhật ký) để Khôi phục trả lại. */
+  const roleIds = (conn.prepare(`SELECT id FROM user_roles WHERE user_id = ?1 AND status = 'active'`).all(userId) as any[]).map((r) => r.id as number);
+  conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?1 AND status = 'active'`).run(userId);
+  conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ?2 WHERE user_id = ?1 AND status = 'active'`)
+    .run(userId, homNay);
+  donGiaoHetHieuLuc({ userId }, boi);   // GV-1 (N58, 2): việc giao cho người bị xoá → về người theo luật (có lịch sử); dòng theo dõi giữ (Khôi phục), chuông bỏ người đã xoá
+  const chuyen = chuyenViecNguoiNghi(userId, boi as number);   // cột người làm nhận NULL (máy làm). N69: Case / PA / tín hiệu / lần xử lý người này đứng tên → người theo luật (Khôi phục không trả lại)
+  writeAudit({
+    actorUserId: boi, action: 'user.delete', entityType: 'users', entityId: userId, entityLabel: u.full_name,
+    before: { email: u.email, vai: u.vai ? u.vai.split(',') : [], roleIds, emailPhu, quyenRieng, phanCong, hvTvv }, after: { cach, soDauVet, chuyen },
   });
+  return { ok: true as const, cach, chuyen };   // E-5: web báo "Đã chuyển n Case · m PA"
 }
 
 /**
