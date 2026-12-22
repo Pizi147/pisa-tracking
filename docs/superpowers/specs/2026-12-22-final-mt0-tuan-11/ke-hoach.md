@@ -1,12 +1,12 @@
 # Kế hoạch đợt Final + MT0 · Final xong, tuần sau mới MT0 và bổ trợ (N335)
 
-> **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi Đợt 10 đã merge** (cùng sửa `hanMacDinh.ts`, `chuyenLop.ts`, `schedule.ts`). Nền là `origin/main` mới nhất.
+> **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Làm trước Đợt 10, song song với đợt Công việc mới** (PTA xếp lại 22/12 vì hạn 04/01/2027; hai đợt không chung tệp chức năng). Nền: main `65763326b` trở lên. Không sửa `web/src/modules/congViec/`, `web/src/index.css`, `tongQuan.ts`, `giaoViec.ts`, `theoDoiViec.ts`, `tuyen.ts`: đợt Công việc mới đang giữ. Tệp chung (`shared/huongDan`, `shared/i18n/en`, `tocDoDuong.ts`, `tests/run.ts`): chỉ thêm / sửa đúng dòng của mình; ai merge sau thì gộp main rồi chạy lại check.
 
 **Mục tiêu:** lớp BE, ELE, FOU có Final từ tuần 04/01/2027 mà HV lên FT: thi Final xong, tuần sau mới thi MT0 và học bổ trợ kỹ năng trượt, tuần kế tiếp vào FT. Một nhánh, một check, một PR.
 
 **Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: `karpathy-guidelines`, `ponytail` full, `superpowers:test-driven-development`.
 
-**Nguồn:** `plan.md` N335 (sửa N20, N25, T5, T5b, PR-CT2), N273 c10, N182, N199, N163. Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Số dòng theo `f0afb15b1`, sau Đợt 10 tìm theo tên hàm.
+**Nguồn:** `plan.md` N335 (sửa N20, N25, T5, T5b, PR-CT2), N273 c10, N182, N199, N163. Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Số dòng theo `f0afb15b1`; Đợt 9 đã gộp nên có thể lệch, tìm theo tên hàm.
 
 **Cần xong trước:** thứ Hai 04/01/2027. Lớp BE đầu tiên (Final tuần 11/01) chốt lộ trình trong tuần đó, và chốt là web tạo MT0.
 

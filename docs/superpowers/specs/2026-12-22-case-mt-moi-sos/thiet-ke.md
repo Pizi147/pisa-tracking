@@ -158,4 +158,4 @@ MT0 không sinh Case ở đường nào (đã kiểm), nên N340 không đụng 
 Còn phải đọc lúc viết kế hoạch code: `BangSos`, `MoRongSos`, `ChiTietKyNang`; trang Phân tích đếm PA "Được thay" ra sao; chữ chuông và email về PA.
 
 ## Bước kế
-Mockup Chọn PA đã duyệt (N341). PTA viết kế hoạch code Đợt 11 sau khi Đợt 10 và đợt Final + MT0 xong, trên code mới nhất lúc đó.
+Mockup Chọn PA đã duyệt (N341). Kế hoạch code đã viết 22/12 (N343): `ke-hoach.md` cùng thư mục, gồm mọi chỗ PTA quyết thêm khi đọc code. Đợt 11 bắt đầu khi Đợt 10 đã merge.
