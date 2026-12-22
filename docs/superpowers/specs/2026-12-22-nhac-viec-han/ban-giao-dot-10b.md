@@ -13,4 +13,11 @@ Chạy riêng cho nhanh: `PISA_NHOM=2/4 PISA_CHI_TEP=prDot10b node dist-server/s
 - **Việc 11 (N353) xong.** ① Cột mục "Yêu cầu của tôi" dùng đủ danh sách v26 như trang riêng (bỏ `gon`). Một mảnh SQL `TU_CHOI_CON_VIEC` cho số ở cột và nhóm "Bị từ chối" (cờ `conViec`); thẻ từ chối đã gửi lại / quá 30 ngày về Đã xử lý, ghi "Từ chối dd/mm/yy". Đang gõ ở ô Sửa… mà đổi dòng, đổi mục, rời trang thì hỏi: `GacChuDo` (`KhungPanel.tsx`). ② "MT sau ngày thi": cột Chi tiết ghi "MT2, 3 · Thi dd/mm/yy", cột Hạn trống. Phép kiểm `Dot10-11` … `11c`. Sửa phép kiểm cũ `prBoSungHoSo` BS-1: panel Sửa thông tin nay có hộp dời MT của Việc 10.
 - **Rà sâu xong** (`/code-review high`, hai lượt): sửa hai lỗi ở `150abecf5`. Tăng Số lượng MT cùng lúc đổi Tuần bắt đầu LT thì MT mới theo tuần mới, Hoàn tác trả cả hai; Hoàn tác MT của Sửa cả lớp chỉ nhận người đã lưu. Phép kiểm `Dot10-10e2`, `Dot10-10i`.
 - **Máy kiểm giao diện:** so nhánh với `origin/main`, không có cảnh báo mới thật. Hai chỗ mới là `.hop-doi-mt-nut:disabled` (cố ý không mờ để đọc được số đếm) và dòng `DanhSachViec` (thẻ bấm có từ trước, nhánh chỉ đổi `title`).
-- **Còn lại:** bấm thử một lượt, ảnh 1440 / 1280, `npm run check` đầy đủ (xin lượt PTA), mở PR. Bảng khớp khác: `thiet-ke/v56/khop-khac-dot-10b.md`.
+- **Bấm thử một lượt xong**, sửa ở `4db75c043`, `0451fb330`, đã bấm lại đúng ca:
+  - Hộp "Dời MT theo" từng hứa dời cả MT xếp tay: bấm dời ở lưới ghi dấu người xếp ở KỸ NĂNG, lượt vẫn `auto`. Nay MT có kỹ năng xếp tay, đang vắng hoặc đã thi đứng yên cả lượt và không vào hộp (cột con `giu` ở `apLichMacDinhLo`). Lõi này dùng chung với đổi lộ trình LT ↔ RF: lượt lẫn kỹ năng xếp tay nay đứng yên cả lượt, trước đây dời một phần.
+  - So xem trước = tin báo = kết quả thật trên bản chép: 705 lộ trình × 5 lần đổi tuần, 0 ca lệch.
+  - MT dời theo thì tuần gốc (`tuan_goc_id`) theo tuần mới, không còn hiện tuần cũ in đậm.
+  - Ô "-" ở MT cũ (`no_show_cu`) ghi "Đã huỷ" ở bảng Mock Test của hồ sơ HV, hồ sơ lớp, SOS, Phân tích (mã 4 ở `huyVangKn`). Phép kiểm `Dot10-7d`.
+  - Bảng khai bậc cả lớp đủ bảy chip; ngày ở Yêu cầu của tôi không đè chữ; ô lọc lớp giữ mã lớp khi danh sách rỗng.
+- **Chờ chủ SP quyết:** đổi Tuần khai giảng lớp FT bỏ qua HV đã có điểm đầu vào (`lopKhaiGiangCu`), nên nhiều HV không được đổi và không được hỏi dời MT.
+- **Còn lại:** `npm run check` đầy đủ (xin lượt PTA), mở PR. Bảng khớp khác: `thiet-ke/v56/khop-khac-dot-10b.md`.
