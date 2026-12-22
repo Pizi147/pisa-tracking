@@ -1221,7 +1221,7 @@ export function HoTroHocVienTab() {
         {tab === 'theo-doi' && <div className="flex items-center gap-2 [&>*:not(.cv-tim)]:shrink-0">{elTim}<div ref={setKhuLocTheo} className="contents" /></div>}
       </div>
 
-        <div id="cv-tab-than" role="region" aria-label={khanXuyen ? t('Khẩn cấp') : tenTab(tab)} className={`cv-than lg:isolate ${coPanel || coBen ? 'lg:[container:cv-ds/inline-size]' : ''} ${anTrenDienThoai} ${xemLopHep ? 'max-lg:hidden' : ''} ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined}>
+        <div id="cv-tab-than" role="region" aria-label={khanXuyen ? t('Khẩn cấp') : tenTab(tab)} className={`cv-than lg:isolate ${coPanel || coBen ? 'lg:[container:cv-ds/inline-size]' : ''} ${anTrenDienThoai} ${xemLopHep ? 'max-lg:hidden' : ''} ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined} {...{ inert: cu ? '' : undefined }}>
           {/* V5: lỗi tải chỉ ở vùng danh sách — đầu trang, bộ lọc giữ. */}
           {error && ((error.status === 403 || error.status === 404) && xemMotGv ? (
             /* N141 (mockup v34 a11): link người ngoài đội (403) hoặc không còn (404) — nói lý do + đường về, không trang lỗi. */
