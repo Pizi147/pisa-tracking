@@ -511,12 +511,17 @@ export function HoTroHocVienTab() {
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
   else if (laQuanLy && !chiChamDiem && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
   if (chiChamDiem) qsDx.set('tabAdmin', '1');
-  /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem. */
+  /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem / lớp đang lọc (Đợt 12 mục 23). */
   const duongLuuTru = (() => {
     const s = new URLSearchParams({ tab: 'viec', nguon: 'cv' });
     if ((TAB_CV as readonly string[]).includes(tab) && !chiChamDiem) s.set('nhom', tab);   // tab Admin (Điểm, Báo cáo PH) không là nhóm của Lưu trữ
     if (tim) s.set('q', q.trim());
     if (xemMotGv) s.set('nguoi', String(nguoi));
+    if (lopLoc) {
+      s.set('lop', String(lopLoc));
+      const ma = phang(dsGoc).find((x) => x.classId === lopLoc)?.classCode;   // chỉ để ghi trên nút bỏ lọc ở Lưu trữ
+      if (ma) s.set('maLop', ma);
+    }
     return `/hoc-vien/luu-tru?${s}`;
   })();
   const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null);
