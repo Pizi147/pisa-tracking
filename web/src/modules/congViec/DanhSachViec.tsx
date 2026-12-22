@@ -553,7 +553,6 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
 /** Ghép các phần thông tin: `·` giữa các phần (K3-26: một dấu phân cách, kể cả sau tuần). */
 export const ghepChu = (parts: readonly (string | null | undefined | false)[]): string => parts.filter((x): x is string => !!x).join(' · ');
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
-const dauGv = (chu: string) => (chu ? ' · ' : '');
 
 /** Việc TVV theo từng em (Trao đổi với PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
@@ -788,8 +787,8 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
         </span>
         {dotBc ? <span className="cvA-ct">{t('Theo dõi {ten}', { ten: dich(it.tieuDe) })}</span> : <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
           <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl} mk={mk} ghiMuc={ghiMuc} />
-          {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
-          {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}<TenGon ten={nguoi} /></span>}
+          {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
+          {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
         </span>}
         {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
         <HanA it={it} daXong={daXong} xanh={!dong.gach} />
@@ -827,8 +826,8 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
       {/* Chủ SP 03/12: việc con SOS không chữ chi tiết → không ô trống (dòng hẹp khỏi thừa một tầng; dòng rộng ô trống vẫn giữ cột). */}
       {(!conSos || chu || kt || (!dong.coPt && nguoi && !daXong)) ? <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
         <OChiTiet it={it} chu={chu} diem={diem} tenO={conSos} mk={mk} />
-        {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
-        {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}<TenGon ten={nguoi} /></span>}
+        {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}
+        {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
       </span> : <span className="cvA-ct" aria-hidden data-trong="" />}
       {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
       <HanA it={it} daXong={daXong} xanh={!dong.gach} />

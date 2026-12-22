@@ -2444,6 +2444,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
   .cv-kt .cv-tuan, .cv-kt .cv-them { white-space: nowrap; }
+  /* Đợt 12 mục 26: chữ phụ sau ô chi tiết (chưa có TVV, người phụ trách) — có " · " khi phía trước CÓ VẼ gì (tên việc, lượt, ô kỹ năng, chữ phụ), trống thì không. */
+  .cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-them { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt phần phụ ở cuối trước, tên việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }

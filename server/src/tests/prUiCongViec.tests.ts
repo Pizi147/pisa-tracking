@@ -60,4 +60,10 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     assert(s.includes("inert: cu && refreshing ? '' : undefined"), '#cv-tab-than phải inert theo cu && refreshing');
   });
+  check('Đợt 12 mục 26 · " · " trước chữ phụ theo ô chi tiết CÓ VẼ gì, không theo chuỗi `chu` (Thi thật chưa có ngày thi: chu rỗng, tên việc vẫn vẽ)', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
+    const css = fs.readFileSync('web/src/index.css', 'utf8');
+    assert((s.match(/className="cv-kt-them /g) ?? []).length === 4 && !/dauGv|chu \? ' · '/.test(s), 'chữ phụ + người phụ trách ở hai dáng dòng dùng chung lớp cv-kt-them, không tự chèn dấu theo `chu`');
+    assert(css.includes(".cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }"), 'thiếu luật CSS chèn dấu khi phía trước có nội dung');
+  });
 }
