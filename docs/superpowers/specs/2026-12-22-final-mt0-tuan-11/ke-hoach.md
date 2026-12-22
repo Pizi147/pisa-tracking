@@ -14,7 +14,7 @@
 - Lớp có tuần Final trước 04/01/2027: **mọi thứ như cũ**. Pre FOU và HV không lên FT: như cũ.
 - MT0 đã dời tay hoặc đã có điểm: không đụng.
 - Không thêm điều kiện chặn, không thêm bước cho Head hay GV (K1, K3).
-- Việc 1–5 chỉ đổi chữ và số trên màn sẵn có, không cần mockup. **Việc 6 đổi lưới Kế hoạch Test: cần mockup v55 được duyệt (K10)**; gọi skill `thiet-ke` đầu tiên (K15).
+- Việc 1–5 chỉ đổi chữ và số trên màn sẵn có, không cần mockup. **Việc 6 đổi lưới Kế hoạch Test: theo mockup v55, chủ SP đã duyệt 22/12 (K10)**; gọi skill `thiet-ke` đầu tiên (K15).
 
 ## Hai câu đang chờ chị Vi
 Làm theo đề xuất, mỗi câu nằm ở **một** hằng số để đổi trong một dòng:
@@ -79,7 +79,7 @@ Làm theo đề xuất, mỗi câu nằm ở **một** hằng số để đổi 
 - [ ] Phép kiểm `FinalMt0-5`: điền sẵn 25/01 cho dòng FT và 18/01 cho dòng ELE trong cùng một lớp BE; Final 28/12 điền sẵn 04/01 cho cả hai; bàn giao của HV lên FT hạn 24/01. **Commit.**
 
 ## Việc 6 · MT0 là một MT bình thường ở Kế hoạch Test (N340)
-**Chỉ làm khi chủ SP đã duyệt mockup `thiet-ke/v55/ke-hoach-test-mt0.html`** (năm khung; hình ảnh theo sát, thao tác theo bảng dưới). Chưa duyệt lúc tới việc này thì xong Việc 1–5 trước, hỏi PTA.
+**Mockup `thiet-ke/v55/ke-hoach-test-mt0.html` CHỦ SP ĐÃ DUYỆT 22/12** (năm khung; hình ảnh theo sát, thao tác theo bảng dưới).
 
 | Chỗ | Hôm nay | Sau |
 |---|---|---|
