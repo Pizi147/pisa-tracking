@@ -87,12 +87,12 @@ export async function runPrTlTqTests({ check, assert, P }: Ctx) {
     assert(true);
   });
 
-  check('Q1 · /tong-quan/v5?ct=ft QL: bangChiNhanh ≤ 22 câu (trước 31)', () => {
+  check('Q1 · /tong-quan/v5?ct=ft QL: bangChiNhanh ≤ 23 câu (trước 31; Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm)', () => {
     const bang = () => bangChiNhanh(P.mbManager, { ct: 'ft', chuY: true });
     demCauGet(bang);   // ấm bảng tham chiếu (nhớ tiến trình theo phiên bản)
     const cau = demCauGet(bang);
     console.log(`   bangChiNhanh QL ft: ${cau} câu`);
-    assert(cau <= 22, `${cau} câu`);
+    assert(cau <= 23, `${cau} câu`);
   });
   check('Q2 · tapDatMt + tapKqMt cùng request ≤ 9 câu (trước 13)', () => {
     const k = khoangMacDinh(demoToday());

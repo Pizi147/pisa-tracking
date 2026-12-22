@@ -1826,8 +1826,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '6baa9f1ebe3333fd', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '20c69e78fee82569', 'QT tat-ca': '83ad327c82853674',
-    'QT tat-ca cn': '3985bc01e835107a', 'QL gvcn': '00a22e2ee5ff9514', 'GVS toi': 'fdea1912d5102137',
+    'GVCN_THUONG toi': '6baa9f1ebe3333fd', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '77abab336486d358', 'QT tat-ca': 'f258e3a6e6dfa4d2',
+    'QT tat-ca cn': 'f871c7603393befb', 'QL gvcn': '00a22e2ee5ff9514', 'GVS toi': 'fdea1912d5102137',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1862,6 +1862,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 2 PR-90 (N304, chủ SP 20/12): chụp lại 6 băm (QL / QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ của việc xử lý vi phạm: "chờ GVCN quyết" → "chờ xử lý"
        (`reason`, `statusLabel`). Đã kiểm: trả hai chữ cũ trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: GVCN toi / GVCN_THUONG toi 3af717186c653af6 · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9 · QL gvcn ef31243194e9d593 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
+    /* Đợt 7 · Việc 2 (giao Nhập điểm cho bất kì ai, N320): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ thêm `doiNguoi` { loai: 'cham', khoa: 'score:…' } ở dòng
+       Nhập điểm (Head / QT đổi người tại chỗ). Đã so JSON 'QL tat-ca' main b221931c2 ↔ nhánh: 424 dòng thêm đều là trường đó, không trường nào khác lệch.
+       Trước: QL tat-ca 20c69e78fee82569 · QT tat-ca 83ad327c82853674 · QT tat-ca cn 3985bc01e835107a (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
