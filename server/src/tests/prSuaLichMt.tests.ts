@@ -664,9 +664,18 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     mong(kh, d, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'đang bù vắng (như dòng 42): tuần gốc và tuần thi về DSHS', 14); bang(xem(kh, 14), [], 'dòng 14 không cần xem');
     mong(kh, e, { doi: [[1, 1, -6, -3]], yen: [2] }, 'tuần về đã có MT có điểm: để yên, chưa thêm', 15); bang(xem(kh, 15).filter((x: string) => x === 'Thiếu MT').length, 2, 'đưa danh sách');
     mong(kh, f, { yen: [1], them: [[2, 3, 3]] }, 'đang bù vắng, không chiếm tuần của MT nào: giữ tuần bù', 16);
-    mong(kh, g, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'lượt thi thật rơi đúng tuần của MT thiếu: vẫn theo DSHS', 17);
+    mong(kh, g, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'lượt thi thật rơi đúng tuần của MT thiếu: vẫn theo DSHS', 17); bang(kh.hv.find((x: any) => x.dong === 17)!.dien, [{ attemptId: null, so: 2, kyNang: 'listening', band: 5, tuan: w(0) }], 'điểm vào MT vừa thêm');
     ghi(ds, thi); bang(kyNangCua(d.luot[0]), cu.map((x) => (x[2] === 'cancelled' ? x : [x[0], -2, ...x.slice(2)])), 'kỹ năng còn thi về DSHS, phần huỷ và dấu vắng đứng yên');
     bang(ghi(ds, thi).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-37 · luật 15: lượt thi tuần này điền vào MT của tuần này, không vào MT trước chưa có điểm; tuần này chưa có L / R thì không điền; chạy lại = 0', () => thu(() => {
+    const thi = thiCua({ ten: TEN, k: 0, l: 5, r: 6 }, { ten: 'Lê Thị Vờ', k: 0, l: 4 }, { ten: 'Lê Thị Vờ Hai', k: 0 });
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 0 }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -2 }, { so: 2, goc: 0 }] }), c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: 0 }] });
+    const ds = [dong(11, a, [0]), dong(12, b, [-2, 0]), dong(13, c, [0])], kh = tinh(ds, thi), dien = (d: number) => (kh.hv.find((x: any) => x.dong === d)?.dien ?? []).map((x: any) => [x.so, x.kyNang, x.band, n(x.tuan)]);
+    bang([dien(11), dien(12), dien(13)], [[[1, 'listening', 5, 0], [1, 'reading', 6, 0]], [[2, 'listening', 4, 0]], []], 'điền');
+    for (const d of [11, 12, 13]) mong(kh, a, {}, 'lịch không đổi', d);
+    ghi(ds, thi); bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
   check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {

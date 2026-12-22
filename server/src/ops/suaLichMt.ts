@@ -285,10 +285,10 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const ban = new Set(cap.flatMap(({ tuan, luot: a }) => (a && !xoa.has(a) && (giuTay(a, tuan) || coDiem(a)) ? [tuanThi(a)] : [])));
   /* Lượt thi thật chưa thuộc MT nào có điểm → MT chưa điểm có tuần DSHS gần nhất trước nó (≤ 3 tuần). */
   const daNhan = new Set(cap.flatMap((x) => (x.tuan && x.luot && !xoa.has(x.luot) ? that.get(x.luot) ?? [] : [])));
-  const cho = cap.filter((x) => x.tuan && x.tuan < homNay && !(x.luot && (xoa.has(x.luot) || coDiem(x.luot)))).map((x) => x.tuan!);
+  const cho = cap.filter((x) => x.tuan && x.tuan <= homNay && !(x.luot && (xoa.has(x.luot) || coDiem(x.luot)))).map((x) => x.tuan!);
   const thiCuaO = new Map<string, string>();
   for (const m of [...buoi.keys()].sort()) {
-    if (daNhan.has(m) || (m === homNay && oCua.has(m))) continue;   // tuần này: của MT DSHS ghi đúng tuần này, không gán về MT trước
+    if (daNhan.has(m)) continue;
     const t = lonNhat(cho.filter((x) => { const k = soTuan(m, x); return k >= 0 && k <= 3 && !thiCuaO.has(x); }));
     if (t) thiCuaO.set(t, m);
   }
