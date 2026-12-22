@@ -1,16 +1,16 @@
-# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt, chữ "Đã huỷ"
+# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt, chữ "Đã huỷ", tên mức vi phạm, Tuần bắt đầu LT
 
 > **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi đợt Công việc mới VÀ đợt Final + MT0 đã merge** (cùng sửa `index.css`, `NhacViec.tsx`, `hanMacDinh.ts`, `chuyenLop.ts`, `schedule.ts`, `ChuyenLopPanel.tsx`); nền là `origin/main` mới nhất.
 
-**Mục tiêu:** đưa vào web bảy ý chủ SP nêu và duyệt 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
+**Mục tiêu:** đưa vào web chín ý chủ SP nêu 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
 
-**Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: gọi `thiet-ke` đầu tiên (K15, đang ở bước 5 dựng vì mockup đã duyệt), `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable`, `kiem.mjs --tu 1280 --bo 63,19`, `unslop` polish.
+**Model:** Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Skill: gọi `thiet-ke` đầu tiên (K15, đang ở bước 5 dựng vì mockup đã duyệt), `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable`, `kiem.mjs --tu 1280 --bo 63,19`, `unslop` polish.
 
 **Nguồn:**
-- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt), N342 (chữ "Đã huỷ"); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
+- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt), N342 (chữ "Đã huỷ"), N346 (tên mức vi phạm), N351 (đổi Tuần bắt đầu: chọn "Dời MT theo" hay "Không dời"); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
 - Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Mockup ĐÃ DUYỆT: `thiet-ke/v51/nhac-viec-han.html` (`?k=2` cả màn, **Cách 2** · `?k=3` vai và trạng thái · `?k=4` hạn có giờ).
 - Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
-- Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
+- Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`, Việc 10 theo `cdab8b36e`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
 
 ## Ràng buộc
 - **Việc đang mở giữ hạn cũ.** Lời chủ SP 22/12 khuya: "những hạn cũ cứ để như cũ, chỉ có công việc mới thì cập nhật hạn mặc định mới". Không dòng nào đang mở được đổi hạn vì lên bản. **Ngày áp dụng** của cả đợt = 00:00 giờ VN ngày hôm sau ngày lên bản (Việc 1 và Việc 6 dùng chung một mốc).
@@ -65,9 +65,9 @@
   - Trao đổi với PH ghi rõ về việc gì (kết quả Test / vi phạm / …) theo `loaiBaoPh`, mỗi loại một nhóm.
   - Việc giao tay: tên người giao gõ đứng ở chỗ lớp + HV, dài thì "…", rê chuột thấy đủ.
   - Một HV thì tên, nhiều HV thì "4 HV", rê chuột thấy tên các em.
-  - Hạn: đỏ muộn, vàng hôm nay, xám sắp tới; giờ mờ dưới ngày. Mục Hôm nay ghi ngày một lần ở đầu mục, dòng chỉ hiện giờ nếu có.
+  - Hạn: đỏ muộn; vàng khi hạn trong 3 ngày (hôm nay + 2 ngày tới, `laGanHan`, N349), nên mục Sắp tới có dòng vàng; xa hơn màu thường; giờ mờ dưới ngày. Số ở đầu mục Sắp tới vàng khi mục có dòng vàng. Khung đang chạy đã tô theo `laGanHan`: giữ, không làm mất. Mục Hôm nay ghi ngày một lần ở đầu mục, dòng chỉ hiện giờ nếu có.
 - [ ] **Giữ:** không thêm request; bấm dòng mở panel tại chỗ, khung sang trái; "✓ Xong" giữ chỗ và không đếm; "Chờ bạn duyệt" (Head); pop-up tin mới; phím mũi tên, Tab, Esc; "Mở Công việc ›". Không chữ "còn n ngày".
-- [ ] Phép kiểm `Dot10-3`: muộn / hôm nay / ngày thứ 7 / ngày thứ 8 / không hạn / Khẩn hạn xa / bị trả lại không hạn / hạn hôm nay đã qua giờ; số ở tab = số ở đầu mục = số dòng; số trên nút. **Commit.**
+- [ ] Phép kiểm `Dot10-3`: màu hạn ở ngày thứ 3 (vàng) và ngày thứ 4 (thường); muộn / hôm nay / ngày thứ 7 / ngày thứ 8 / không hạn / Khẩn hạn xa / bị trả lại không hạn / hạn hôm nay đã qua giờ; số ở tab = số ở đầu mục = số dòng; số trên nút. **Commit.**
 
 ## Việc 4 · Admin nhập hộ (N324)
 - [ ] Báo cáo PH: thêm `office_admin` vào `VAI_VIET_HO` (`server/src/classes/baoCaoPh.ts:26`), đúng chi nhánh của Admin. `vietHo` còn được dùng ở `ghiDe.ts:100–101`, `theoDoiViec.ts:82`, `mywork.ts:2652`: kiểm từng chỗ để Admin **chỉ có thêm quyền viết**, không có thêm việc, chuông, số đếm (N234 ④).
@@ -153,13 +153,91 @@
 - [ ] Mọi mục khác trong ⋯ của dòng (Sửa thông tin, Tạm dừng / Thôi học, Lộ trình tiếp theo, Kết quả thi thật) đi cùng đường nên cũng hết lỗi này; thử Thôi học.
 - [ ] Phép kiểm `Dot10-8` (quét mã): `MenuEm` không tự vẽ panel. Bấm thử: bước 15. **Commit.**
 
+## Việc 9 · Tên mới của mức xử lý vi phạm (N346)
+**Cách làm:** đổi chữ ở MỘT chỗ (`shared/domain/yThuc.ts`), mọi màn theo. `kind` trong DB, khoá API, khoá thống kê (`report_1`, `report_tiep`…), thứ tự bậc, quyền, hạn: giữ nguyên. Không migrate. Loại A (đổi chữ theo mẫu sẵn có), không cần mockup.
+
+| `kind` | Tên hôm nay (đủ · ngắn) | Tên mới, một dạng duy nhất |
+|---|---|---|
+| `report_1` | Report 1 · RP1 | RP 1.1 |
+| `report_2` | Report 2 · RP2 | RP 1.2 |
+| `wl_1` | WL 1 · WL1 | WL1 |
+| `report_4_meeting` | Report 4 + Meeting CX/GĐCN · RP4+M | RP 2.1 + M |
+| `report_5` | Report 5 · RP5 | RP 2.2 |
+| `wl_2` | WL 2 · WL2 | WL2 |
+| `report_7`, `report_8` | Report 7, 8 · RP7, RP8 | RP 3.1, RP 3.2 |
+| `report_N` (N ≥ 9) | Report N · RPN | RP 3.(N − 6): `report_9` = RP 3.3 (chủ SP chốt 22/12) |
+| `report_tiep` (thống kê) | Report 7 trở lên | RP 3.1 trở lên |
+| `wl_3` (ngoài thang, cần Head) | WL 3 · WL3 | WL3 |
+
+- [ ] `MEASURE_KIND_LABEL`, `nhanLoaiXuLy`, `tenNganBac` ra tên mới (một nguồn, không còn dạng "đủ" và "ngắn"). Tên bậc giống nhau ở bản Việt và Anh.
+- [ ] `bacNgan(s)` đổi vai: nhận chuỗi CŨ đã lưu (tin chuông, `viec_bao_ph.nhan`, thẻ duyệt, nhật ký) và trả tên mới: `Report 4 + Meeting …` / `RP4+M` → `RP 2.1 + M`; `Report n` / `RPn` → theo bảng; `WL n` → `WLn`. Gọi lại trên tên mới không đổi ("RP 1.1" không thành "RP 1.1.1"). Số không có trong thang cũ (Report 3, Report 6) để nguyên. KHÔNG áp lên ô chữ người gõ (Mô tả, Kết quả, lý do, tên vi phạm).
+- [ ] **Bẫy 1 · `ghiChuNguoiGo` (`baoPhTvv.ts`)** so mô tả đã lưu với tên bậc để biết "máy ghi" hay "người gõ". Đổi tên mà không sửa thì mọi mô tả máy ghi CŨ ("**Report 1** · …") thành chữ người gõ, dòng Mô tả gọn (N313 ①) hỏng. So sau khi đưa cả hai về tên mới.
+- [ ] **Bẫy 2 · nhãn cũ đọc thẳng:** máy chủ đọc `viec_bao_ph.nhan` / `v.nhan` ở `giaoViec.ts` (tiêu đề, `bac`), `baoPhTvv.ts` (`nhanCua`, `gopVe`, tin "Nội dung mới"), `dongMacDinh.ts` (`gon`, thay bằng `bacNgan`). Việc cũ "Report 1" gộp cùng việc mới "RP 1.1" phải ra MỘT bậc, không ra "Report 1, RP 1.1".
+- [ ] **Bẫy 3 · chỗ cắt chữ:** `DanhSachHvLop.tsx` lấy phần trước " + " làm chip, sẽ mất "+ M": bỏ lệnh cắt. `startsWith('WL')` (tô đỏ) vẫn đúng.
+- [ ] **Danh sách viết tay:** `KhaiBacLoPanel.tsx` `NGAN_BAC` và `YThucPhoiHop.tsx` ("Thang (bậc kế)") lấy từ `THANG`. Danh sách ở Phân tích đang SAI luật 02/10 (thiếu Report 5, để WL 3 làm bậc 6): sửa luôn, kèm câu ở `metrics.ts` (hai chỗ "6 = WL 3") và `sotPhanTich.ts`.
+- [ ] **Bề ngang:** tên mới dài hơn. Hàng 7 chip khai bậc (`KhaiBacLoPanel`, cột 348 px, điểm gãy 720 px), thanh bước 7 ô (`ThangYThuc`), chip ở dòng Công việc, hồ sơ lớp, đầu hồ sơ HV: đo ở 1440 và 1280, chữ không xuống dòng giữa "RP" và "1.1" (dấu cách không ngắt lúc hiện, chuỗi gốc giữ dấu cách thường), chip không tràn (K9).
+- [ ] Chữ hướng dẫn, "?", câu báo lỗi, chữ mẫu trong ô (`shared/huongDan`, `shared/i18n/en`, `xuLy.ts`, `KhaiBacPanel.tsx`), dữ liệu mẫu `yThucSeed.ts`; bỏ khoá dịch không còn ai dùng.
+- [ ] Phép kiểm `Dot10-9`: bảng tên từng `kind`; `bacNgan` với từng dạng cũ và gọi hai lần; mô tả máy ghi cũ vẫn là máy ghi; lô có việc cũ + việc mới cùng bậc ra một bậc; quét `shared` + `web/src` + `server/src` không còn "Report n" / "RPn" / "WL n" ngoài chú thích, `bacNgan` và `migrate*`. Sửa phép kiểm so chữ cũ (khoảng 270 dòng ở 45 tệp): đổi chữ mong đợi, không nới điều kiện. **Commit riêng**, đứng ĐẦU đợt để các việc sau viết theo tên mới.
+
+## Việc 10 · Đổi Tuần bắt đầu: chọn "Dời MT theo" hay "Không dời" (N351)
+**Lời chủ SP 22/12:** ① "khi thay đổi tuần bắt đầu, không đổi lịch MT nữa nhé, và ghi rõ là tuần bắt đầu LT" ② "Sẽ có lựa chọn là dời theo hoặc không dời và sẽ có một cái thông báo trước khi dời sẽ bị dời MT theo, xong bắt phải đợi 5s mới được bấm dời nhé, các trường hợp dời lẻ cũng nên như vậy". Lời ② thắng.
+
+Khung hình: `thiet-ke/v56/doi-mt-theo.html` (mở tệp là bấm thử được), **chủ SP duyệt 22/12 đêm** (K10): làm sát khung này. Không migrate, không sửa lịch MT đang có (Monbay do lệnh `sua-lich-mt` lo, N348).
+
+**Ba đường đổi tuần:** Sửa thông tin HV (`PATCH /cycles/:id`), Sửa cả lớp (`POST /classes/:id/sua-ca-lop`), Tuần khai giảng lớp FT (`PATCH /classes/:id/progress`). Kế hoạch Test không đổi Tuần bắt đầu.
+
+### Máy chủ
+- [ ] **Lõi tính trước, không ghi** (`server/src/classes/schedule.ts`): `YeuCauLichMt` thêm `tuanBd?: string` (tuần giả định, thay tuần đang lưu trong `goiYLo`); `apLichMacDinhLo` thêm `chiXem?: boolean`: chạy đúng phần chọn lượt dời (kể cả giữ lại vì trùng tuần N130, vì đảo thứ tự N239), trả `moved`, dừng trước khối ghi. Khi `chiXem`: so bằng tuần (`tuan_cu` với `weekStart`), không gọi `ensurePeriods`.
+- [ ] **Hai hàm dùng chung cho cả ba đường**, đặt cạnh lõi:
+  - `mtSeDoi(ds: { cycleId: number; tuanMoi: string }[]): { studentId: number; mt: number; tuanCu: string; tuan: string }[]` = lõi với `chiXem`, `theoMoc`, `khongVeQua`. Rỗng = không MT nào dời.
+  - `doiMtTheoTuan(cycleIds: number[], nguoi: number): Map<number, { attemptNo: number; weekStart: string }[]>` = lõi với `theoMoc`, `khongVeQua` theo tuần ĐÃ lưu, một lần gọi cho cả lô; ghi hành trình mỗi HV có MT dời: "MT2, MT3 dời sang W2 OCT, W2 NOV".
+  Vì sao không giữ `cauMtSeDoi`: nó tính riêng, không biết lõi giữ lại lượt nào. Chọn "Không dời" rồi đổi tuần về như cũ thì nó vẫn báo "sẽ dời" dù MT đang ở đúng tuần đó. Bỏ `cauMtSeDoi`, `canhBaoMt`, đoạn đọc MT theo lô ở `suaCaLop.ts` (~326–346), trường `lichMt` ở `profile.ts:969`.
+- [ ] **Chỉ `doiMt === true` mới dời.** Thiếu, `false`, hay giá trị khác: MT, tuần gốc, `plan_source` y nguyên.
+  - `updateCycle` (`cycles.ts` ~471–490): lộ trình đã có tuần thì gọi `doiMtTheoTuan([cycleId])` khi `patch.doiMt === true`; lộ trình đang trống mà điền lần đầu thì `apLichMacDinh(cycleId, p.userId)` không `theoMoc` (xếp MT chưa có tuần, MT đã có tuần đứng yên), không cần `doiMt`. Hành trình ghi mỗi lần đổi tuần đã có: `W2 OCT → W4 OCT` (nay chỉ ghi khi có MT dời).
+  - `suaCaLop.ts` (~405): trong vòng lặp gọi `updateCycle` không kèm `doiMt`; hết vòng lặp, `doiMt === true` thì gọi `doiMtTheoTuan` MỘT lần cho mọi lộ trình vừa đổi tuần của lô, cùng giao dịch.
+  - `schedule.ts` (~880–893, A7): Tuần bắt đầu của HV vẫn theo khai giảng mới; `doiMtTheoTuan(cys)` chỉ khi `input.doiMt === true`. `hvDoiMt` = số HV có MT dời thật.
+- [ ] **Xem trước:** `GET /cycles/:id/mt-se-doi?startWeek=` và `GET /classes/:id/progress/mt-se-doi?startPeriodId=` trả `mtSeDoi(…)`, quyền như đường lưu tương ứng. Đường HV chạy trước đúng phép chặn "sớm hơn lộ trình trước" (N221 ⓑ, tách từ `updateCycle` ra hàm dùng chung): lỗi phải hiện ngay, không để người ta chờ 5 giây rồi mới báo. Đường lớp dùng chung câu chọn HV với A7. Sửa cả lớp: `xem-truoc` trả `mtSeDoi` thay `canhBaoMt`.
+- [ ] **Hoàn tác trả đúng cái đã đổi** (không tính lại bằng công thức: MT đã "Không dời" ở lần trước không nằm ở tuần công thức):
+  - Một HV: `updateCycleCoHoanTac` / `hoanTacTuanBatDau` giữ nguyên, đã chụp đủ dòng.
+  - Khai giảng lớp FT: phần A7 (cả hai lựa chọn) bọc `chayCoChup` theo các bảng của `dongDaoDoiLoTrinh`, cho nhiều lộ trình; trả `dao`. Hoàn tác gửi lại mốc cũ kèm `dao`: máy chủ `daoLai` thay cho chạy A7. Sửa luôn lỗi cũ: nay Hoàn tác kéo theo cả HV vốn đã bắt đầu đúng tuần khai giảng mới.
+  - Sửa cả lớp: chỉ bọc lần gọi `doiMtTheoTuan`; mỗi lô trả `daoMt`. Hoàn tác gửi `daoMt` của lô đó: `daoLai` MT trước, rồi trả các ô như nay. `daoDuoc` sai (có người vừa sửa MT) thì giữ MT, các ô khác vẫn về cũ, cộng vào `giu`.
+  - `dao` / `daoMt` chỉ nhận bản ghi đúng loại và đúng lớp trên đường gọi.
+- [ ] **GIỮ `theoMoc`, `khongVeQua`:** `doiLoTrinh.ts:101` (LT ↔ RF) vẫn dùng, không hỏi. Sửa chú thích K2-33 ở `cycles.ts`, `schedule.ts` (71, 164–171, 878).
+
+### Web
+- [ ] **`HopDoiMt`** (một thành phần, dựng từ `Modal` ở `web/src/ui/Drawer.tsx`), nhận danh sách `mtSeDoi`:
+  - Tiêu đề "Dời MT theo?". Mỗi dòng một MT, tuần đang xếp và tuần mới, thẳng cột: `MT2  W4 JAN 2027 → W1 FEB 2027` (tuần cũ chữ mờ, tuần mới đậm: người chọn thấy "Không dời" thì MT nằm ở đâu). Nhiều HV thì gộp theo (MT, tuần cũ, tuần mới) và thêm cột `12 HV`. Quá 8 dòng thì cuộn trong hộp, dòng thứ 9 lộ nửa. Không câu giải thích (K6).
+  - Hai nút, theo mẫu `HopBoChu` (lựa chọn an toàn là nút chính, bên phải): **"Không dời"** nút chính, bấm được ngay, nhận focus khi mở; **"Dời MT theo (5)"** khoá, đếm ngược 5 → 1, hết giờ thành "Dời MT theo", bề rộng nút không đổi. Lúc khoá: chữ mờ, không nền, không dùng độ mờ 45 % của `.btn:disabled` (phải đọc được số đếm). Mỗi lần mở đếm lại từ đầu. Đếm như `DaiVuaGiao` (`KhoiGiaoViec.tsx` ~667: mốc giờ + `setInterval`, không trừ dần), để tab bị ẩn vẫn đúng.
+  - ✕ / Esc / bấm nền = chưa lưu gì, chữ đang sửa còn nguyên.
+  - Không dùng `ConfirmDialog` / `canXacNhan`: chúng chỉ có hai ngả, ở đây cần ba.
+- [ ] **Hộp hiện TRƯỚC mọi lần gửi**, chỉ khi tuần đổi và danh sách không rỗng; rỗng thì lưu luôn. Xem trước lỗi mạng thì báo lỗi, không lưu. Chỗ gắn: `StudentManagePanel` (`luu` ~301, `luuChiO` ~285), `SuaCaLopPanel` (`luu` ~182, dùng sẵn `xem`, chỉ tính HV trong `guiDuoc`, một lựa chọn cho mọi lô), `ClassProgressPanel` (`save` ~106, chỉ lớp FT).
+- [ ] **Bỏ dòng báo cũ** dưới ô (chưa chắc dời): `phu={cauDoi}` ở `StudentManagePanel` (~419), dòng `mt` ở `SuaCaLopPanel` (~338), câu "HV bắt đầu từ tuần khai giảng cũ, chưa có điểm MT: lịch MT dời theo." ở `ClassProgressPanel` (199). Câu "Đã lưu … · n HV dời lịch MT" giữ. Bỏ khoá dịch không còn ai dùng.
+- [ ] **Báo sau khi lưu** (một HV): "Đã đổi Tuần bắt đầu LT · Hoàn tác"; chọn dời thì "Đã đổi Tuần bắt đầu LT, dời MT2, MT3 · Hoàn tác".
+- [ ] **Hoàn tác** không hiện hộp, không chờ.
+- [ ] **Nhãn "Tuần bắt đầu LT"** ở chỗ nói về lộ trình của HV: `StudentManagePanel` (270, 367, 419, 607, 611, 645), `SuaCaLopPanel` (44, 118), `suaCaLop.ts:54`, `StudentPlanPanel:113`, `IntakePanel:290`, `nhapHocVien.ts:206`, `intake.ts` (câu báo lỗi 223, 382, 428), `PanelLoTrinhMoi` (45, 373), `QuayLaiHoc:216`, `lichSuSua.ts:48`, `schedule.ts:917`, `mywork.ts:395`, `quyCheYThuc.ts:80`, `fasttrack.ts:75`, câu báo lỗi trong `cycles.ts`. Lớp thường cũng dùng nhãn này vì "LT" là lộ trình; màn nào viết tắt "LT" = "Lớp thường" (`StudentsPage.tsx:383`) thì viết đủ chữ ở đó.
+  - **Dán Excel:** cột nhận cả "Tuần bắt đầu" (tệp cũ) lẫn "Tuần bắt đầu LT".
+  - **KHÔNG đổi** ở: Chuyển lớp (`ChuyenLopPanel`, `chuyenLop.ts`, `chuyenLopChung`, `lenhChuyen.ts`, `hangLoat.ts`), tuần khai giảng của lớp, bộ lọc thời gian, `xuatMt.ts`.
+- [ ] **Hướng dẫn:** `huongDan/tvv.ts:528, 534` và `i18n/en/hdV3c.ts:107, 168` đang nói "MT chưa thi dời theo": đổi thành "Đổi <b>Tuần bắt đầu LT</b>: web hỏi <b>Dời MT theo</b> hay <b>Không dời</b>; MT đã có điểm giữ nguyên." Các câu khác có nhãn cũ (`tvv.ts:124, 532`) đổi theo.
+
+### Phép kiểm `Dot10-10`
+- [ ] Ba đường, không gửi `doiMt` và gửi `false`: tuần gốc, tuần từng kỹ năng, `plan_source` của mọi MT trước = sau; lớp FT thì Tuần bắt đầu của HV vẫn đổi.
+- [ ] Ba đường, `doiMt: true`: như luật cũ (N221 ⓐ không về tuần đã qua; có điểm, xếp tay đứng yên; N130, N239).
+- [ ] **Xem trước = kết quả thật:** với HV có MT trùng tuần, MT đảo thứ tự, MT xếp tay, MT đã qua: danh sách `mtSeDoi` đúng bằng MT dời thật khi lưu `doiMt: true`; và xem trước không ghi dòng nào (kể cả `report_periods`).
+- [ ] Đổi W2 → W4 "Không dời", rồi W4 → W2: danh sách rỗng, lưu luôn.
+- [ ] Hoàn tác: W2 → W4 "Không dời", W4 → W6 "Dời", Hoàn tác thì MT về đúng chỗ trước lần hai; cả ba đường. Lớp FT có HV vốn bắt đầu W4: đổi khai giảng W2 → W4 rồi Hoàn tác, HV đó vẫn W4. Sửa cả lớp có người vừa sửa MT: MT giữ, ô khác về cũ.
+- [ ] Điền lần đầu: MT xếp đủ, không hỏi; MT xếp tay đứng yên. Đổi LT ↔ RF, Quay lại học, tăng Số lượng MT: như cũ. MT0 đứng yên (lõi chỉ gợi ý từ MT1).
+- [ ] Tuần sớm hơn lộ trình trước: xem trước báo lỗi ngay, Quản trị vẫn gõ được. Người không có quyền sửa: xem trước cũng 403.
+- [ ] Hộp: nút dời khoá đủ 5 giây, bấm hay Enter trong lúc khoá không có tác dụng; đóng hộp không gửi gì. Dán Excel với tên cột cũ và mới.
+- [ ] Phép kiểm cũ: thêm `doiMt: true` ở `prDoiMoc.tests.ts` (DM-6, DM-7), `prOv8b.tests.ts:118`, `prMt.tests.ts`; `prSl.tests.ts:219–232` đổi theo `mtSeDoi`; `keHoachTest.tests.ts:992, 1004` và `prN239.tests.ts:257, 261` gọi thẳng lõi nên giữ. **Commit.**
+
 ## Tốc độ + compute (K18)
 - Nhắc việc: 0 request mới, tính trên bản `/my-work` đã tải.
 - `/my-work`: thêm đúng 1 câu đọc `viec_han_gio` (chỉ có dòng của việc người ta chọn giờ). Loại báo PH đọc trong câu sẵn có.
 - Việc 1: 0 câu mới (bản hạn đã nhớ trong tiến trình).
 - Việc 5: 0 câu mới; hạn tính trong cùng câu ghi. Việc BPXL đổi hạn: tối đa 1 câu cho cả lô.
 - Việc 6: lượt quét không có thẻ quá hạn thì số câu như nay. Có thẻ thì mỗi thẻ bằng một lần Head bấm Duyệt; quét chạy một lần mỗi 60 giây cho cả hệ thống.
-- Việc 7, 8: 0 câu mới, 0 request mới.
+- Việc 7, 8, 9: 0 câu mới, 0 request mới.
+- Việc 10: thêm 1 request xem trước, chỉ lúc bấm Lưu mà tuần có đổi (Sửa cả lớp: 0, dùng `xem-truoc` sẵn có). Dời theo lô một lần thay vì từng HV. Đặt trần cho hai đường xem trước trong `tocDoDuong.ts` (đo + 3); ghi số đo trước và sau của ba đường lưu.
 - Ghi số câu và thời gian `/my-work`, Công việc, chuông trước | sau vào mô tả PR; trần ở `tocDoDuong.ts` chỉ được nới đúng 1 câu.
 
 ## Câu hỏi logic (K19)
@@ -184,6 +262,16 @@
 | Head huỷ một thẻ tự duyệt | thẻ về chờ và ở yên đó | Dot10-6 + bấm thử |
 | Gõ "-" cho bài đã qua 2 tuần | ô "Đã huỷ", không tính lần vắng, khôi phục được | Dot10-7 |
 | Gõ "-" cho bài tuần này | vẫn là Vắng, dời tuần sau | Dot10-7 |
+| HV đã qua Report 5 trước ngày lên bản | mọi màn ghi RP 2.2, bậc kế WL2 | Dot10-9 + bản chép |
+| TVV có một việc cũ "Report 1" và một việc mới cùng bậc | một dòng, bậc "RP 1.1" | Dot10-9 |
+| TVV sửa Tuần bắt đầu LT, có MT sẽ dời, bấm "Không dời" | tuần đổi, mọi MT đứng yên | Dot10-10 + bấm thử |
+| Bấm "Dời MT theo" sau 5 giây | đúng các MT hộp đã nêu dời, đúng tuần đã nêu | Dot10-10 + bấm thử |
+| Đóng hộp | chưa lưu gì, chữ còn nguyên | Dot10-10 + bấm thử |
+| Head đổi Tuần khai giảng lớp FT, chọn "Không dời" | Tuần bắt đầu của HV theo khai giảng mới, MT đứng yên | Dot10-10 |
+| Hoàn tác sau khi dời cả lớp | tuần và MT về đúng trước lần lưu, không hỏi lại | Dot10-10 + bấm thử |
+| Bản web cũ còn mở, gửi lên không có lựa chọn | không dời | Dot10-10 |
+| HV chưa có Tuần bắt đầu LT, GVCN điền lần đầu | máy xếp MT như nay | Dot10-10 |
+| GVCN xử lý ở RP 2.1 + M | vẫn sinh Xếp lịch họp + Kết quả meeting | phép kiểm N282 có sẵn |
 
 ## Bấm thử cuối đợt (K13)
 Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
@@ -202,10 +290,12 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 13. GVCN đề xuất chuyển lớp không chọn lớp, qua hạn: thẻ còn chờ và có lý do ở cả hai bên.
 14. GV gõ "-" cho một bài MT cách 3 tuần: ô "Đã huỷ", rê chuột thấy "không thi", Khôi phục, nhập điểm; xem cùng ô ở Kế hoạch Test và hồ sơ Mock.
 15. Học viên & Lớp › ⋯ › Chuyển lớp › Ngay hôm nay: panel còn, có câu báo và Hoàn tác.
-Ảnh: Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
+16. Tên mức vi phạm: GVCN khai bậc cả lớp, xử lý một HV lên RP 2.1 + M; TVV mở việc báo PH; Head mở thẻ WL3; mở một lần xử lý cũ, chuông cũ, Phân tích › Ý thức và Excel. Không chỗ nào còn "Report 1" / "RP1".
+17. TVV đổi Tuần bắt đầu LT của một HV đã có MT: hộp nêu MT nào sang tuần nào; đóng hộp, "Không dời", "Dời MT theo" mỗi kiểu một lần, đối chiếu Kế hoạch Test, Hoàn tác. Lặp lại ở Sửa cả lớp và Tuần khai giảng lớp FT. Một HV chưa có tuần: điền vào thì có lịch MT, không hỏi.
+Ảnh: bảng khai bậc cả lớp, thanh bước vi phạm, tuyến vi phạm (tên mới); hộp dời MT (đang đếm, đã mở nút; một HV, cả lớp); Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
 
 ## Xong khi
-- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6 (hạn, migrate, quyền); `/security-review` cho Việc 6 (vai hệ thống).
+- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6, 10 (hạn, migrate, quyền, lịch MT + Hoàn tác); `/security-review` cho Việc 6 (vai hệ thống).
 - [ ] Gộp origin/main, `npm run check` đầy đủ: EXIT 0 và qua mọi bước kiem-*.
 - [ ] Mở PR, gửi ảnh cặp mockup | web cho PTA. Không commit ảnh, không merge, không deploy.
 
@@ -213,4 +303,5 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 - Không đổi hạn của việc đang mở, không thêm nút "áp hạn mới cho việc cũ".
 - Không nhắc chuông theo giờ (chủ SP chưa yêu cầu).
 - Không đổi hạn nào ngoài bảng ở Việc 1 và các hạn chuyển lớp ở Việc 5.
+- Không sửa lại lịch MT đã bị kéo trước đây ngoài Monbay. Không hỏi "Dời MT theo" ở đổi LT ↔ RF, Quay lại học, Số lượng MT, ô "kéo MT sau" ở Kế hoạch Test.
 - Không tự duyệt Xin ý kiến, đăng ký tài khoản, Dời Test lần 2.

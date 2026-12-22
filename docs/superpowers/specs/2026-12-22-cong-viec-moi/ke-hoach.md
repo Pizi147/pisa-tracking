@@ -15,7 +15,7 @@
 - Hình ảnh theo mockup sát. Tính năng theo bảng "Thao tác: trước và sau" ở cuối mockup: mọi dòng "Có / Giữ nguyên" phải còn.
 - Bề ngang (px): cột mục **216**, thu gọn **76**; khung việc **800** (từ 1440), **768** (1280); khung Lớp của tôi / HV của tôi **480** (1440), **420** (1280); ở 1280 đang mở việc mà mở rộng cột thì cột **160**, nhãn được xuống hai dòng.
 - Chữ mới, đúng từng chữ: `Mọi việc` · `Thu gọn` · `Mở rộng` · `Quá hạn` · `Hôm nay` · `Tuần này` · `Tuần sau` · `Sau đó` · `Chưa có hạn` · `Tuần trước` · `Trước đó`. Đủ bản tiếng Anh ở `shared/i18n/en`.
-- Cấm "còn n ngày" (N292 ②). Mục 0 việc ẩn số, không "–" (PR-39 ⑦). Số quá hạn đỏ.
+- Cấm "còn n ngày" (N292 ②). Mục 0 việc ẩn số, không "–" (PR-39 ⑦). **Màu số cạnh mục (N349):** có quá hạn → đỏ; không quá hạn mà có việc hạn trong 3 ngày (`laGanHan`: hôm nay + 2 ngày tới) → vàng (`--soon-rgb`); còn lại màu thường. Chỉ đổi màu chữ, không thêm vạch, nền, chữ "gần hạn".
 - `aria-current="page"` cho mục đang chọn; hình trong cột là biểu tượng nét có sẵn của app, không thêm bộ mới.
 - Đường dẫn cũ vẫn chạy: `?nhom=case-hoc-thuat`, `?nhom=duyet&the=…`, `?viec=…`, `?loc=khan`, `?loc=da-giao`, `/cong-viec/yeu-cau?the=…`, Lưu trữ mang theo nhóm / chữ tìm / người.
 - Không gõ được chữ thì không mất chữ: đổi mục, thu gọn, mở rộng đều đi qua `boChuRoi` như đổi nhóm hiện nay; **thu gọn / mở rộng cột không được dựng lại panel** (chữ đang gõ còn nguyên, không hỏi gì).
@@ -87,14 +87,14 @@ Trong mỗi mục xếp bằng `soSanhDongViec` sẵn có (N135: Khẩn → hạ
 **Tạo ra:** `web/src/modules/congViec/CotMuc.tsx`
 
 ```ts
-export type MucCot = { key: string; nhan: string; hinh: TenHinh; so: number | null; do?: boolean; mo?: boolean; /** đổi trang, hiện "›" */ den?: string };
+export type MucCot = { key: string; nhan: string; hinh: TenHinh; so: number | null; do?: boolean; /** N349: không quá hạn, có việc hạn trong 3 ngày */ vang?: boolean; mo?: boolean; /** đổi trang, hiện "›" */ den?: string };
 export function CotMuc(p: { nhom: readonly MucCot[][]; chon: string; thu: boolean; onThu: (thu: boolean) => void; onChon: (key: string) => void }): JSX.Element;
 ```
 
 `nhom` là ba cụm cách nhau một vạch mảnh: ① Mọi việc · Khẩn cấp (ẩn khi 0 và không đang chọn) ② các nhóm việc ③ Đang theo dõi · Chờ duyệt (người có quyền duyệt) · Yêu cầu của tôi (GV, có quyền gửi yêu cầu) · Lưu trữ ›.
 
 - Khung `<nav aria-label="Mục công việc">`, mỗi mục một `<button>`; Lưu trữ là link (`den` = `duongLuuTru`). Nút đầu cột `aria-expanded`, tên `Thu gọn` / `Mở rộng`.
-- Thu gọn: hình + số. Tên mục hiện khi rê chuột hoặc phím Tab tới (chip bên phải hình, như mockup), và luôn có trong `aria-label` kèm số: `Chấm bài · 12 việc · có việc quá hạn`. Số trên 99 ghi `99+` khi thu gọn, đủ số khi mở rộng.
+- Thu gọn: hình + số. Tên mục hiện khi rê chuột hoặc phím Tab tới (chip bên phải hình, như mockup), và luôn có trong `aria-label` kèm số: `Chấm bài · 12 việc · có việc quá hạn`; số vàng thì `… · có việc gần hạn`. Số trên 99 ghi `99+` khi thu gọn, đủ số khi mở rộng.
 - Đang tìm: nhóm không khớp mờ đi (`mo`, N142 b4), vẫn bấm được.
 - Cột dính khi cuộn danh sách; cột dài hơn màn thì tự cuộn trong nó.
 - Dưới 1024 px: cột thành một hàng ngang cuộn được trên đầu danh sách, chỉ CSS, không làm thành phần thứ hai; ẩn nút thu gọn.
@@ -110,6 +110,13 @@ export function CotMuc(p: { nhom: readonly MucCot[][]; chon: string; thu: boolea
 
 "Mở việc" gồm panel việc, Giao việc, Đang theo dõi, bình luận việc; không gồm duyệt tại dòng ở Chờ duyệt.
 
+**Màu số (N349, chủ SP 22/12):** `do` thắng `vang`.
+- Nhóm việc: `vang` = `BadgeTab.ganHan > 0` và không quá hạn. `ganHan` từng nhóm đã có sẵn, không thêm request.
+- Chờ duyệt: `demHop` (`shared/domain/yeuCauDuyet.ts`) trả thêm `ganHan`, đếm bằng `laGanHan` trên các dòng đã nạp (0 câu SQL thêm); chỗ đang gán cứng `ganHan: 0` lấy số này.
+- Khẩn cấp vẫn đỏ. Mọi việc màu thường (là tổng, tô thì lúc nào cũng có màu). Yêu cầu của tôi: đỏ khi bị từ chối như cũ. Đang theo dõi, Lưu trữ không có số.
+- Đầu mục trong danh sách (`DaiNhom`): Hôm nay vàng cả chữ và số, như Quá hạn đỏ cả chữ và số; Tuần này, Tuần sau, đầu mục loại việc: chỉ số vàng, khi mục không có quá hạn mà có việc hạn trong 3 ngày; loại việc có quá hạn giữ "n quá hạn" đỏ, số việc màu thường. Đầu mục gập cũng tô (đếm trên cả mục, không phải phần đang hiện). Áp cả Đang theo dõi và Chờ duyệt. Bộ lọc Đã hoàn thành: không tô.
+
+- [ ] Phép kiểm màu (N349): chỉ gần hạn → vàng; có cả quá hạn và gần hạn → đỏ; hạn ngày thứ 4 → màu thường; việc tạm dừng không tính; Mọi việc luôn màu thường; Hôm nay vàng cả chữ và số; việc đã xong không tô.
 - [ ] Phép kiểm máy cho `useThuCot` tách thành hàm thuần `cotSau(truoc: { thu: boolean; tay: boolean }, su: 'mo' | 'dong' | 'bam', nho: boolean): { thu: boolean; tay: boolean }` ở `shared/domain/tongQuan.ts`, đủ bốn dòng bảng trên.
 - [ ] Phép kiểm đọc mã: `CotMuc` có `aria-current`, ẩn số khi 0, không "–"; thay hai phép kiểm đọc `BangNhom.tsx` ở `prPR39`, `prDot9`.
 - [ ] Làm `CotMuc` + CSS, xoá `BangNhom.tsx` và CSS không còn ai dùng (`git grep` trước khi xoá). Commit.
@@ -122,6 +129,7 @@ export function CotMuc(p: { nhom: readonly MucCot[][]; chon: string; thu: boolea
 - Hàng lọc khi không mở việc: ô tìm · của ai · Chọn người · Mọi lớp · Trạng thái (ba nút). Bỏ chip Khẩn cấp và Lưu trữ khỏi hàng.
 - Hàng lọc khi đang mở việc: ô tìm · **Trạng thái thành một ô bấm xổ, vẫn hiện** · nút Lọc (của ai, Chọn người, Mọi lớp). Hết chỗ thì ô tìm co trước, không cái nào biến mất (N274, N278 ②).
 - Danh sách của quản lý khi đang mở việc: người phụ trách nằm dưới mã lớp. Mã lớp + tên dài cắt bằng "…", rê thấy đủ.
+- **Danh sách gọn (N352, chủ SP 22/12):** khung việc mở + danh sách ≤ 560 px thì tên HV và người phụ trách rút còn tên đệm + tên gọi (đệm Thị / Văn: họ + tên gọi; tên nước ngoài: tên gọi), dòng dưới còn tên việc · lượt · kỹ năng; giữ "chưa có TVV", tiến độ việc con, số nội dung, lý do Trao đổi với PH. Tên đủ ở `title` và khung việc. Chỉ CSS, không thêm request. Chờ duyệt, Đang theo dõi, màn rộng ghi tên đủ. Thay ý "tên dài cắt bằng …" ở dòng trên.
 - Yêu cầu của tôi (GV): thành mục `yeu-cau` của cột (`?nhom=yeu-cau`), nội dung là `YeuCauCuaToi gon` đang gập ở cuối trang; số = chờ duyệt + bị từ chối, đỏ khi có bị từ chối. Bỏ khối gập cuối trang. Trang `/cong-viec/yeu-cau?the=` giữ nguyên.
 - Ô "Việc · Lớp của tôi" dưới 1024 px giữ nguyên.
 
@@ -131,7 +139,7 @@ export function CotMuc(p: { nhom: readonly MucCot[][]; chon: string; thu: boolea
 
 - **Đang theo dõi:** cùng đầu trang và ô chi nhánh; hàng lọc: ô tìm · `Đã giao n` · Mọi lớp; danh sách chia theo hạn bằng `chiaMucHan` (dòng tuyến và dòng theo dõi lẻ dùng cùng một cách đổi sang `{ due, urgency }`), "Vừa xong 7 ngày" gập ở cuối như cũ. Đầu trang ghi `n việc đang theo dõi`.
 - Máy chủ thêm `cn: number | null` cho ba loại dòng theo dõi (chi nhánh của lớp, không có lớp thì của HV). Lấy từ bảng đã nạp trong hàm, **không thêm câu SQL theo dòng**. Dòng không có chi nhánh hiện ở mọi lựa chọn.
-- Ô chi nhánh ở Đang theo dõi lọc danh sách theo `cn`. Mockup đã duyệt vẽ ô này ở đây; PTA đã nêu với chủ SP, chưa có ý ngược lại.
+- Ô chi nhánh ở Đang theo dõi lọc danh sách theo `cn`. **Chủ SP chốt 22/12 (N344).**
 - **Chờ duyệt:** giữ `HopChoDuyet`, duyệt tại dòng, chọn nhiều; chỉ đổi chỗ đứng trong lưới.
 
 - [ ] Phép kiểm: `cn` có ở cả ba loại dòng; số câu SQL của `GET /my-work/theo-doi` không tăng (`tocDoDuong.ts`).

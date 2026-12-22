@@ -8,7 +8,7 @@
 
 **Đặc tả:** [thiet-ke.md](thiet-ke.md) (bảng ba lựa chọn, A–K, 10 trường hợp, 15 chỗ dễ vỡ: đọc trước khi làm) · [hien-trang.md](hien-trang.md) · mockup `thiet-ke/v53/chon-pa.html`, **Cách 1**.
 
-**Nền:** main `52ff8c75f` trở lên. Model Opus 5.5 high; phương án B Sonnet 5.5 high. Một nhánh, một check, một PR (K13). **Có migrate** (`prDot11Case`). PTA `/code-review high` trước khi xin gộp (K30).
+**Nền:** main `52ff8c75f` trở lên. Model Opus 5.6 high; phương án B Sonnet 5.6 high. Một nhánh, một check, một PR (K13). **Có migrate** (`prDot11Case`). PTA `/code-review high` trước khi xin gộp (K30).
 
 **Mã luật:** N331, N332, N334, N339, N341, N343 · giữ N38, N46, N78, N92, N106, N108, N151, N157, N182, N223, N280 · SỬA N86 (chỉ việc Phối hợp SOS chưa làm), N252, N259 · K2–K9, K11, K12, K15, K17–K20, K22.
 
@@ -170,7 +170,9 @@ export function quyCheNangHon(moi: string | null, cu: string | null): boolean;
 - Mô tả Case: bỏ ô "Dùng chung cho {kỹ năng}" ở web (`CasePanel.tsx` 143, 775–811) và cả đường máy chủ (`ghiMoTaChung`, tham số `dungChung`, danh sách `cases.ts:2603`). Gửi `dungChung` từ web cũ: bỏ qua, không lỗi. Mô tả đã chép giữ nguyên.
 - PA Bổ trợ chung nhiều môn: ghi, sửa, hoàn tác kết quả môn nào chỉ đổi môn đó. Bỏ phần chép (`chepKetQuaNhom`, `anhEmNhom` ở `cases.ts:5529`, 4949–4981, `giuKetQua.ts:62`, `viecDaXong.ts:492`). Giữ khoá `nhom_bo_tro` vì Mini Test và lịch dạy chung còn dùng; topic `tong_hop` giữ như nay.
 
-- [ ] Phép kiểm: hai môn cùng nhóm, ghi kết quả môn A → môn B còn nguyên việc · hoàn tác A không đụng B · Mini Test chung vẫn chạy (phép kiểm cũ xanh).
+- **Bộ bổ trợ sau Final (`mt:{lượt}`, đợt Final + MT0 để lại):** mỗi kỹ năng một dòng việc Kết quả, do **người dạy của chính PA đó** giữ (`nguoiDayNhom` đang chọn một người cho cả nhóm, `daiDienNhomBoTro` đang gộp một dòng: bỏ với việc Kết quả). Mini Test vẫn một bài, một dòng; ghi Mini Test không tự khép và không giấu việc Kết quả của kỹ năng khác (`boKetQuaChoMiniTest`). **Phải lên trước 18/01/2027:** lớp đầu tiên học bổ trợ tuần 18/01, ghi kết quả đến 26/01. Đợt 11 không kịp thì tách riêng việc này làm trước.
+
+- [ ] Phép kiểm: hai GV dạy hai kỹ năng của một bộ `mt:` → mỗi GV một dòng của mình, ghi Mini Test xong dòng Kết quả của GV kia còn nguyên · hai môn cùng nhóm, ghi kết quả môn A → môn B còn nguyên việc · hoàn tác A không đụng B · Mini Test chung vẫn chạy (phép kiểm cũ xanh).
 - [ ] Đỏ → viết → xanh → commit.
 
 ## Việc 8 · Màn Chọn PA một HV (web)
