@@ -172,10 +172,10 @@ export async function runPrRa50Tests(t: any) {
     assert(/khoi-phuc/.test(doc('server/src/routes/index.ts')) && /Khôi phục/.test(doc('web/src/modules/yThuc/XuLyDaXong.tsx')), 'route + nút');
   }));
 
-  check('R50-9 · chuyển lớp: Head chỉ nhận "chuyển vào" khi đổi chi nhánh (nhóm bo) — không tin việc Ý thức ở lại (giữ hành vi)', () => {
+  check('R50-9 · chuyển lớp: Head nhận "chuyển vào" để biết (N329, thay nhóm bo) — không tin việc Ý thức ở lại (giữ hành vi)', () => {
     const l = doc('server/src/classes/luatLoTrinh.ts');
     const khoi = l.slice(l.indexOf('export function thongBaoChuyenVao'), l.indexOf('\n}\n', l.indexOf('export function thongBaoChuyenVao')));
-    assert(/if \(doiChiNhanh\) \{\n\s*for \(const q of ql\)/.test(khoi) && (khoi.match(/notify\(/g) ?? []).length === 2 && !/ở lại/.test(khoi), 'không tin Ý thức ở lại cho Head');
+    assert(/nhom: gvcn \? 'viec' : 'biet'/.test(khoi) && (khoi.match(/notify(Lo)?\(/g) ?? []).length === 1 && !/ở lại/.test(khoi), 'không tin Ý thức ở lại cho Head');
   });
 
   /* N273 c14 (chủ SP 18/12) thay N269 ⑩: chuyển lớp mọi kiểu (cả cuối khoá) → hạn tính lại từ ngày vào lớp; không còn nhánh giữ hạn cũ. */

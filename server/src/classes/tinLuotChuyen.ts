@@ -44,13 +44,14 @@ const doc = (body: string): DongLuot[] => JSON.parse(body).ds;
 /** TRONG tx. `sid` = HV của lần lưu; `tu` = lúc bắt đầu lưu (tin có từ trước chỉ được sửa tại chỗ thì để yên); `lop` = lớp nguồn / lớp đến (đường mở tin). */
 export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, lop: { nguon: number; dich: number | null }): void {
   const conn = db();
-  const le = conn.prepare(`SELECT n.id AS id, n.user_id AS u, n.kind AS kind, n.title AS title, n.body AS body, n.dedup_key AS k FROM notifications n
+  const le = conn.prepare(`SELECT n.id AS id, n.user_id AS u, n.kind AS kind, n.title AS title, n.body AS body, n.dedup_key AS k,
+        EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = ?3 AND ta.user_id = n.user_id AND ta.is_core = 1 AND ta.status = 'active') AS gvcn FROM notifications n
       WHERE n.created_at >= ?1 AND n.dedup_key IN (SELECT 'cl-khong-bg:' || id FROM lenh_chuyen_lop WHERE student_id = ?2 UNION ALL SELECT 'cl-bg:' || lop_nguon_id || ':' || id FROM lenh_chuyen_lop WHERE student_id = ?2
         UNION ALL SELECT 'cl-nt:' || d.viec_id || ':' || l.id FROM lenh_chuyen_lop l JOIN viec_nhan_tin_dong d ON d.lenh_id = l.id WHERE l.student_id = ?2
         UNION ALL SELECT 'bao-ph-moi:' || id || ':' || tao_luc FROM viec_bao_ph WHERE student_id = ?2 AND lenh_chuyen_id IS NOT NULL UNION ALL SELECT 'transfer:' || id FROM enrollments WHERE student_id = ?2)
-    UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key FROM lenh_chuyen_lop l
+    UNION ALL SELECT n.id, n.user_id, n.kind, n.title, n.body, n.dedup_key, 0 FROM lenh_chuyen_lop l
       JOIN notifications n ON n.dedup_key >= 'lenh_doi:' || l.id || ':' AND n.dedup_key < 'lenh_doi:' || l.id || ';' WHERE l.student_id = ?2 AND n.created_at >= ?1`)
-    .all(tu, sid) as { id: number; u: number; kind: string; title: string; body: string | null; k: string }[];
+    .all(tu, sid, lop.dich) as { id: number; u: number; kind: string; title: string; body: string | null; k: string; gvcn: number }[];
   if (!le.length) return;
   const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(sid) as { full_name: string }).full_name;
   const goc = `${DAU}${boi}:${luot}`, luc = nowIso(), laPh = (k: string) => dauKhoa(k) === 'bao-ph-moi', khoaCua = (k: string) => (laPh(k) ? `${goc}:ph` : goc);
@@ -62,15 +63,15 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
     const chu = (x: (typeof le)[number]) => [x.title.replace(`${hv} chuyển vào lớp`, 'Chuyển vào lớp').replace(/^Việc mới · /, '').replace(` · ${hv}`, '').replace(/^Chuyển lớp · /, ''), x.body].filter(Boolean).join(' · ');
     const tin = Object.fromEntries(cua.map((x) => [x.k, chu(x)]));
     const moi = [...ds.filter((d) => d.sid !== sid), { sid, hv, luc, tin: { ...ds.find((d) => d.sid === sid)?.tin, ...tin } }];
-    ghiLuot(u, khoaCua(cua[0].k), ds, moi, luc, `/hoc-vien/lop/${(cua.some((x) => x.kind === 'lenh_doi') ? null : lop.dich) ?? lop.nguon}`);
+    ghiLuot(u, khoaCua(cua[0].k), ds, moi, luc, `/hoc-vien/lop/${(cua.some((x) => x.kind === 'lenh_doi') ? null : lop.dich) ?? lop.nguon}`, cua.some((x) => x.gvcn));
   }
 }
-function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly DongLuot[], luc: string, duongLop: string): void {
+function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly DongLuot[], luc: string, duongLop: string, gvcn = false): void {
   const title = tieuDe(moi), duong = duongViec(moi) ?? duongLop;
   db().prepare(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, duong) VALUES (?, 'cl_luot', ?, ?, ?, ?, ?)
     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL`).run(u, title, than(moi), khoa, luc, duong);
-  /* Việc cho mình ("chuyển vào lớp", việc của lượt) mới đẩy điện thoại — một lần cho cả lượt. */
-  const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => k.startsWith('transfer:') || dauKhoa(k) in VIEC));
+  /* Việc cho mình ("chuyển vào lớp" của GVCN lớp đến — GV bộ môn, Head chỉ để biết, N329; việc của lượt) mới đẩy điện thoại — một lần cho cả lượt. */
+  const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => (gvcn && k.startsWith('transfer:')) || dauKhoa(k) in VIEC));
   if (!coViec(cu) && coViec(moi)) choDay(tinDayViec([{ nhom: 'viec', userId: u, kind: 'cl_luot', title, dedupKey: khoa, duong }]));
 }
 

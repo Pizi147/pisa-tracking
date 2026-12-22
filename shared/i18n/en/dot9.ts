@@ -7,5 +7,6 @@ export const EN_DOT9 = {
   '{x} — chọn tuần thi khác.': '{x} — choose another test week.',
   'Tuần thi không hợp lệ.': 'Invalid test week.',
   'Tuần thi chưa tới — chọn tuần này trở về trước.': 'That test week has not come yet — choose this week or earlier.',
+  'đang có {n} vi phạm cần xử lý': (b: Record<string, unknown>) => `${b.n} open ${Number(b.n) === 1 ? 'incident' : 'incidents'} to act on`,
   'giữ ở {tuan}, {trung} đã có {mt}': 'kept in {tuan}, {trung} already has {mt}',
 } as const;

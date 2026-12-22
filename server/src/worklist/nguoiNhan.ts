@@ -101,6 +101,13 @@ export const conVaiO = (u: number | null | undefined, vai: string, cn: number | 
 /** PTA 28/11 (a): Head + GĐCN gán ĐÚNG chi nhánh `cn` (mọi người, như theo dõi Trao đổi với PH) — 0 câu (cùng tập `giuVai`). */
 export const headGdcnO = (cn: number | null | undefined): { u: number; k: string }[] =>
   (cn ? giuVai().filter((x) => (x.k === 'manager' || x.k === 'branch_director') && x.b === cn).filter((x, i, a) => a.findIndex((y) => y.u === x.u) === i) : []);
+/** N329: người cần biết HV vào lớp (GV đang dạy + Head gán đúng chi nhánh, còn hoạt động) → có là GVCN không. Một câu (Head: 0 câu, `giuVai`). */
+export function nguoiVaoLop(lopId: number, cn: number | null): Map<number, boolean> {
+  const ra = new Map((db().prepare(`SELECT ta.user_id AS u, MAX(ta.is_core) AS gvcn FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
+      WHERE ta.class_id = ? AND ta.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL GROUP BY ta.user_id`).all(lopId) as { u: number; gvcn: number }[]).map((r) => [r.u, r.gvcn === 1]));
+  for (const { u } of headGdcnO(cn)) if (conVaiO(u, 'manager', cn) && !ra.has(u)) ra.set(u, false);
+  return ra;
+}
 /** Người giữ vai Head / GĐCN / Quản trị (còn hiệu lực) — việc của họ không là việc "GV" ở Tổng quan / Công việc "Của GV". 0 câu thêm (cùng tập `giuVai`). */
 export const nguoiQuanLy = (): Set<number> => new Set(giuVai().filter((x) => x.k === 'manager' || x.k === 'branch_director' || x.k === 'system_admin').map((x) => x.u));
 /** N173 (chủ SP 08/12): Admin chi nhánh (`office_admin`) gán ĐÚNG chi nhánh `cn` — theo dõi mặc định việc vận hành lớp (`theoDoiMacDinh`). 0 câu (cùng tập `giuVai`). */

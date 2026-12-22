@@ -172,4 +172,111 @@ export async function runPrDot9Tests(t: YThucTestKit) {
       assert(loiCua(() => hoanTac.hoanTacSuaDiem(P.admin, r.dao))?.status === 409, 'task kia có điểm sau đó → 409');
     });
   });
+
+  /* ---------------------------------------------------------------- Việc 7 (N329) */
+  const accounts: any = await import('../platform/accounts.ts'), intake: any = await import('../classes/intake.ts');
+  const tt: any = await import('../students/trangThaiHv.ts'), sv: any = await import('../students/students.ts'), lc: any = await import('../classes/lenhChuyen.ts');
+  const { hoanTacChuyenNgay, chuyenNgayCoHoanTac }: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const { chayTrongRequest, nhoCaRequest }: any = await import('../platform/nguCanhRequest.ts');
+  let so = 0;
+  /** Hai lớp FT của MB, mỗi lớp có GVCN, GV bộ môn, BPXL riêng; Head riêng; HV thêm vào lớp A. */
+  const dungLop = () => {
+    const cn = one(`SELECT id, branch_id FROM classes WHERE code = 'MB FT 102'`), luc = new Date().toISOString();
+    const tk = (role: string) => accounts.createAccount(P.admin, { email: `dot9.${role}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot9-${so}`, fullName: `Dot9 ${role} ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number;
+    const cot = Object.keys(one('SELECT * FROM classes WHERE id = ?', cn.id)).filter((k) => k !== 'id' && k !== 'code').join(', ');
+    const lop = () => {
+      const id = Number(conn.prepare(`INSERT INTO classes (code, ${cot}) SELECT ?, ${cot} FROM classes WHERE id = ?`).run(`D9-${++so}`, cn.id).lastInsertRowid), gvcn = tk('teacher'), gvbm = tk('teacher'), bpxl = tk('scheduler');
+      for (const [u, mon, core] of [[gvcn, null, 1], [gvbm, 'reading', 0], [gvbm, 'listening', 0]] as const) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?, '2026-01-01', 'active', ?)`).run(u, id, mon, core, luc);
+      conn.prepare('INSERT INTO lop_xep_lich (class_id, user_id, gan_boi, gan_luc) VALUES (?, ?, ?, ?)').run(id, bpxl, P.admin.userId, luc);
+      return { id, gvcn, gvbm, bpxl };
+    };
+    const A = lop(), B = lop(), head = tk('manager'); xoaNho();
+    const hv = () => { const ten = `Dot9 HV ${++so}`; intake.commitIntake(P.admin, { classId: A.id, rows: [{ fullName: ten, target: 7, email: `dot9.${so}@example.com`, dob: '2010-01-01' }], idempotencyKey: `dot9-${so}` }); xoaNho(); return one('SELECT id FROM students WHERE full_name = ?', ten).id as number; };
+    return { A, B, head, hv };
+  };
+  /** Chạy một thao tác như request ghi, khoá đẩy giả → tin mới của từng người + ai được đẩy điện thoại. */
+  const bat = (fn: () => any) => {
+    const khoa = { VAPID_PUBLIC_KEY: 'x', VAPID_PRIVATE_KEY: 'x', VAPID_SUBJECT: 'mailto:x@example.com' }, cu = Object.keys(khoa).map((k) => [k, process.env[k]] as const);
+    const moc = one('SELECT COALESCE(MAX(id), 0) n FROM notifications').n; let kq: any, day: any[] = [];
+    Object.assign(process.env, khoa);
+    try { chayTrongRequest('POST', () => { kq = fn(); day = [...nhoCaRequest('dayTin:hangCho', () => [])]; }); } finally { for (const [k, v] of cu) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    xoaNho();
+    const tin = (u: number) => all('SELECT title, body, kind, dedup_key FROM notifications WHERE user_id = ? AND id > ? ORDER BY id', u, moc);
+    return { kq, tin, day: (u: number) => day.filter((x) => x.userId === u).length };
+  };
+  type Lop9 = { id: number; gvcn: number; gvbm: number; bpxl: number };
+  /** [số tin, có đẩy] của GVCN · GV bộ môn · Head · BPXL. */
+  const soat = (viec: string, b: ReturnType<typeof bat>, l: Lop9, head: number, mong: [number, boolean][]) => {
+    [l.gvcn, l.gvbm, head, l.bpxl].forEach((u, i) => assert(b.tin(u).length === mong[i][0] && (b.day(u) > 0) === mong[i][1],
+      `${viec} · ${['GVCN', 'GV bộ môn', 'Head', 'BPXL'][i]}: ${b.tin(u).length} tin, đẩy ${b.day(u)} (cần ${mong[i]}) ${JSON.stringify(b.tin(u))}`));
+  };
+  const bangTin = () => JSON.stringify(all('SELECT user_id, title, body, dedup_key FROM notifications ORDER BY user_id, dedup_key'));
+  const VIEC: [number, boolean] = [1, true], BIET: [number, boolean] = [1, false], KHONG: [number, boolean] = [0, false];
+
+  check('Dot9-7 · Quay lại học / Lộ trình mới giữ lớp: GVCN, GV bộ môn, Head, BPXL mỗi người đúng một tin, có / không tạo việc; người bấm không nhận; Hoàn tác gỡ tin (việc đã tạo thì còn tin "Dừng hẳn" như trước)', () => {
+    for (const cach of ['hoc_tiep', 'lo_trinh_moi']) for (const taoViec of [true, false]) thu(() => {
+      const { A, head, hv } = dungLop(), s = hv();
+      sv.setStudentStatus(P.admin, s, 'inactive', HN, 'thử'); xoaNho();
+      const truoc = bangTin(), b = bat(() => tt.quayLaiHoc(P.admin, s, { cach, route: 'LT2', taoViec }));
+      soat(`${cach} việc=${taoViec}`, b, A, head, taoViec ? [VIEC, BIET, BIET, VIEC] : [BIET, BIET, BIET, BIET]);
+      assert(b.tin(A.gvbm)[0].title.startsWith(cach === 'hoc_tiep' ? 'Quay lại học · Dot9 HV' : 'Lộ trình mới · Dot9 HV'), b.tin(A.gvbm)[0].title);
+      assert(!b.tin(P.admin.userId).length, 'người bấm không nhận');
+      sv.hoanTacQuayLai(P.admin, s); xoaNho();
+      for (const u of taoViec ? [A.gvbm, head] : [A.gvcn, A.gvbm, head, A.bpxl]) assert(!b.tin(u).some((x) => !x.title.startsWith('Dừng hẳn')), `Hoàn tác còn tin: ${JSON.stringify(b.tin(u))}`);
+      if (!taoViec) assert(bangTin() === truoc, 'bảng tin như trước');
+    });
+  });
+
+  check('Dot9-7b · chuyển lớp ngay: một HV · lượt nhiều HV · cả lớp → GV bộ môn + Head một tin để biết (không đẩy), GVCN là việc; người bấm giữ vai Head / GV bộ môn không nhận; Hoàn tác hết tin', () => {
+    const dong = (B: Lop9) => (studentId: number) => lc.dongTuBody({ studentId, huong: 'chuyen_lop', toClassId: B.id, lyDo: 'thử', banGiao: false });
+    const ra = (p: any, A: Lop9, B: Lop9, ds: number[], luot?: string) => { const r = chuyenNgayCoHoanTac(p, ds, [A.id, B.id], () => lc.raLenh(p, { lopNguonId: A.id, boiCanh: 'giua-khoa', tuanChung: HN, dongs: ds.map(dong(B)), luot }), (x: any) => x.daChuyen.length > 0,
+      ds.length > 1 ? { bang: 'classes', id: A.id } : undefined); assert(r.ok.length === ds.length && !r.failed.length, JSON.stringify(r.failed)); return r; };
+    for (const n of [1, 3]) for (const luot of [undefined, 'dot9-luot']) thu(() => {
+      const { A, B, head, hv } = dungLop(), ds = Array.from({ length: n }, hv), truoc = bangTin(), dao: number[] = [];
+      const b = bat(() => { for (const s of ds) dao.push(ra(P.admin, A, B, [s], luot).dao); });
+      if (n === 1 || luot) soat(`${n} HV luot=${luot}`, b, B, head, [VIEC, BIET, BIET, KHONG]);   // BPXL: chuyển lớp không gửi tin, như trước
+      if (luot) for (const u of [B.gvcn, B.gvbm, head]) assert(JSON.parse(b.tin(u)[0].body).ds.length === n, `một tin đủ ${n} HV: ${JSON.stringify(b.tin(u))}`);
+      assert(!b.tin(P.admin.userId).length, 'người bấm không nhận');
+      for (const s of [...ds].reverse()) { hoanTacChuyenNgay(P.admin, s, dao[ds.indexOf(s)]); xoaNho(); }
+      assert(bangTin() === truoc, `Hoàn tác n=${n} luot=${luot}: còn tin ${JSON.stringify([B.gvcn, B.gvbm, head].map(b.tin))}`);
+    });
+    thu(() => {
+      const { A, B, head, hv } = dungLop(), ds = [hv(), hv(), hv()], truoc = bangTin();
+      const b = bat(() => ra(P.admin, A, B, ds));
+      soat('cả lớp', b, B, head, [[3, true], BIET, BIET, KHONG]);   // GVCN: từng HV như trước
+      assert(b.tin(B.gvbm)[0].title.startsWith('Đã nhận 3 HV vào lớp') && b.tin(head)[0].title === b.tin(B.gvbm)[0].title, b.tin(B.gvbm)[0].title);
+      hoanTacChuyenNgay(P.admin, A.id, b.kq.dao, 'classes'); xoaNho();
+      assert(bangTin() === truoc, 'Hoàn tác cả lớp: hết tin');
+    });
+    thu(() => {
+      const { A, B, hv } = dungLop(), s = hv();
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'writing', 0, '2026-01-01', 'active', ?)`).run(P.mbManager.userId, B.id, HN); xoaNho();
+      const b = bat(() => ra(P.mbManager, A, B, [s]));
+      assert(!b.tin(P.mbManager.userId).length && b.tin(B.gvbm).length === 1, 'người bấm vừa Head vừa GV bộ môn: không nhận; GV khác một tin');
+    });
+  });
+
+  check('Dot9-7c · quay lại học sang LỚP KHÁC: GV bộ môn, Head một tin "chuyển vào lớp" (không thêm tin "Quay lại học" / "Lộ trình mới"); không tạo việc → GVCN cũng một tin', () => {
+    for (const cach of ['hoc_tiep', 'lo_trinh_moi']) for (const taoViec of [true, false]) thu(() => {
+      const { A, B, head, hv } = dungLop(), s = hv();
+      sv.setStudentStatus(P.admin, s, 'inactive', HN, 'thử'); xoaNho();
+      const b = bat(() => tt.quayLaiHoc(P.admin, s, { cach, route: 'LT2', lopMoiId: B.id, mucTieu: 7, taoViec }));
+      soat(`${cach} lớp khác việc=${taoViec}`, b, B, head, [[taoViec ? 2 : 1, true], BIET, BIET, taoViec ? VIEC : BIET]);   // GVCN khi tạo việc: tin vào lớp + việc nhận thông tin, như trước
+      assert(b.tin(B.gvbm)[0].kind === 'transfer_in' && b.tin(head)[0].kind === 'transfer_in', 'tin chuyển vào lớp');
+    });
+  });
+
+  check('Dot9-7d · thêm HV lộ trình "Khác": có tên → lưu tên, không số MT, không lượt MT; thiếu tên / quá dài → lỗi ở ô tên của đúng dòng đó; dán "khác" nhận; mã lạ vẫn theo lớp', () => thu(() => {
+    const { A } = dungLop();
+    const row = (n: number, o: object) => ({ fullName: `Dot9 Khac ${n}`, target: 7, email: `dot9.khac${n}@example.com`, dob: '2010-01-01', ...o });
+    const x = intake.previewIntake(P.admin, { classId: A.id, rows: [row(1, { route: 'khác', routeTen: ' Ôn riêng ', soMt: '5' }), row(2, { route: 'Khác' }), row(3, { route: 'KHAC', routeTen: 'x'.repeat(81) }), row(4, { route: 'lt2' }), row(5, { route: 'ZZ' })] });
+    const loiO = (i: number) => x.rows[i].issues.filter((e: any) => e.muc === 'loi').map((e: any) => e.field).join();
+    assert(!loiO(0) && loiO(1) === 'routeTen' && loiO(2) === 'routeTen' && !loiO(3) && !loiO(4), JSON.stringify(x.rows.map((r: any) => r.issues)));
+    intake.commitIntake(P.admin, { classId: A.id, rows: [row(1, { route: 'khác', routeTen: ' Ôn riêng ', soMt: '5' }), row(4, { route: 'lt2', soMt: '5' })], idempotencyKey: 'dot9-khac' });
+    const lo = (n: number) => one(`SELECT c.id, c.route, c.route_ten, c.so_mt, (SELECT COUNT(*) FROM assessment_attempts a WHERE a.cycle_id = c.id AND COALESCE(a.kind, 'mock') = 'mock') mt, (SELECT title FROM journey_events j WHERE j.student_id = s.id AND j.event_type = 'cycle_start') hanh
+      FROM students s JOIN learning_cycles c ON c.student_id = s.id WHERE s.full_name = ?`, `Dot9 Khac ${n}`);
+    const k = lo(1), l = lo(4);
+    assert(k.route === 'KHAC' && k.route_ten === 'Ôn riêng' && k.so_mt === null && k.mt === 0 && k.hanh.includes('Ôn riêng'), JSON.stringify(k));
+    assert(l.route === 'LT2' && l.route_ten === null && l.so_mt === 5 && l.mt > 0, JSON.stringify(l));
+  }));
 }

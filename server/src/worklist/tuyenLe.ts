@@ -16,7 +16,7 @@ import { badRequest, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBan.ts';
 import { baoTheoDoi, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
-import { conVaiO, headCua, headGdcnO } from './nguoiNhan.ts';
+import { headCua, nguoiVaoLop } from './nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
@@ -33,9 +33,10 @@ const TEN: Record<LoaiTuyenLe, string> = { hv_moi: 'HV mới', lo_trinh_moi: 'L�
 const J = (x: unknown) => JSON.stringify(x);
 /**
  * PR-TB2 (XM-3, PTA 12/12): sự kiện HV khi KHÔNG tạo việc = nhật ký (xem ở hồ sơ HV, thiết kế 4.2) → `bo`; chỉ giữ `biet` khi người nhận (GVCN / BPXL)
- * phải đổi việc đang làm: HV mới / quay lại / tạm dừng đổi sĩ số + lịch thi của lớp. Lộ trình mới, lớp mới: không đổi việc đang làm.
+ * phải đổi việc đang làm: HV mới / quay lại / tạm dừng đổi sĩ số + lịch thi của lớp. Lớp mới: không đổi việc đang làm.
+ * N329 (chủ SP 22/12): Lộ trình mới cũng `biet` — không tích "Tạo việc" thì GVCN + BPXL vẫn có chuông.
  */
-const NHOM_KHONG_VIEC: Record<LoaiTuyenLe, 'biet' | 'bo'> = { hv_moi: 'biet', quay_lai: 'biet', tam_dung: 'biet', lo_trinh_moi: 'bo', lop_moi: 'bo', dung_hoc: 'bo' };
+const NHOM_KHONG_VIEC: Record<LoaiTuyenLe, 'biet' | 'bo'> = { hv_moi: 'biet', quay_lai: 'biet', tam_dung: 'biet', lo_trinh_moi: 'biet', lop_moi: 'bo', dung_hoc: 'bo' };
 
 export type SuKienLe = {
   /** Khoá việc chính: HV (quay lại, tạm dừng) · lộ trình (lộ trình mới) · lô nhập (HV mới) · lớp (lớp mới). */
@@ -47,6 +48,8 @@ export type SuKienLe = {
   tao: boolean;
   /** TVV của em (N177 `dung_hoc`: việc con TVV báo PH). */
   tvv?: number | null;
+  /** N329: HV vừa sang LỚP KHÁC trong cùng thao tác — GV + Head lớp đó đã có tin "chuyển vào lớp" (`thongBaoChuyenVao`), không báo lần hai. */
+  sangLop?: boolean;
 };
 
 /** Dữ liệu demo (`runSeed`) là HV / lớp đã có từ trước — như bản chính: không việc, không chuông. Chỉ seed tắt. */
@@ -66,7 +69,7 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   for (const [ten, u] of vai) {
     if (u != null && u !== p.userId && !con.some((c) => c[1] === u)) con.push([ten, u]);   // một người giữ cả hai vai → một việc
   }
-  if (loai === 'hv_moi') baoGvLop(p, lop, e, con.map((c) => c[1]));
+  if (BAO_GV_LOP.has(loai) && !e.sangLop) baoGvLop(p, loai, lop, e, con.map((c) => c[1]));   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
   if (!con.length) return [];
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
   const tieuDe = `${TEN[loai]} · ${ai}`;
@@ -75,7 +78,8 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const moTa = [!e.hv.length ? `**${lop.code}**` : e.dong.some((d) => d.startsWith(DAU_LOP)) ? `**${ai}**` : `**${ai}** · ${lop.code}`, ...e.dong].join('\n');
   const cha = e.tao ? taoViecChinh(loai, [{ khoa: e.khoa, boi: p.userId, tieuDe, moTa, cn: lop.branch_id, lop: lop.id, hv: e.hv.map((h) => h.id), han }]).get(e.khoa) : undefined;
   if (!cha) {   // không tích, hoặc việc cùng khoá còn mở (không tạo lần hai) → chuông để người nhận vẫn biết lần này (dừng học: chuông Kết thúc học đã báo)
-    if (loai !== 'dung_hoc') for (const [, u] of con) notify({ nhom: NHOM_KHONG_VIEC[loai], userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
+    const daBao = e.sangLop ? nguoiVaoLop(lop.id, lop.branch_id) : new Map<number, boolean>();
+    if (loai !== 'dung_hoc') for (const [, u] of con) if (!daBao.has(u)) notify({ nhom: NHOM_KHONG_VIEC[loai], userId: u, kind: 'giao_viec', title: tieuDe, body: `${lop.code} · ${e.tao ? 'việc cùng tuyến đang mở' : 'không tạo việc'}`,
       entityType: 'class', entityId: lop.id, dedupKey: `tuyen-le:${loai}:${e.khoa}:${u}:${demoToday()}` });
     return [];
   }
@@ -90,27 +94,26 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   return con.map((c) => c[1]);
 }
 
+const BAO_GV_LOP: ReadonlySet<LoaiTuyenLe> = new Set(['hv_moi', 'quay_lai', 'lo_trinh_moi']);
 /**
  * S5 L44: HV mới vào lớp → GV khác của lớp (GV bộ môn; GVCN / BPXL đã nhận việc hoặc chuông ở trên) biết — MỘT chuông mỗi người cho cả lô, không tạo việc.
  * Một câu đọc GV lớp (còn hoạt động) + một câu chèn tin.
  */
-function baoGvLop(p: Principal, lop: { id: number; code: string; branch_id: number | null }, e: SuKienLe, daNhan: readonly number[]): void {
+function baoGvLop(p: Principal, loai: LoaiTuyenLe, lop: { id: number; code: string; branch_id: number | null }, e: SuKienLe, daNhan: readonly number[]): void {
   if (!e.hv.length) return;
-  /* N277 (chủ SP 18/12): Head của chi nhánh lớp CŨNG nhận MỘT chuông mỗi lô; người bấm là Head thì không tự báo mình (lọc `p.userId` chung). 0 câu (`giuVai`). */
-  const head = headGdcnO(lop.branch_id).map((x) => x.u).filter((u) => conVaiO(u, 'manager', lop.branch_id));
-  const gv = [...new Set([...(db().prepare(`SELECT DISTINCT ta.user_id AS u FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-      WHERE ta.class_id = ? AND ta.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL`).all(lop.id) as { u: number }[]).map((r) => r.u), ...head])]
-    .filter((u) => u !== p.userId && !daNhan.includes(u));
+  /* N277 (chủ SP 18/12): Head của chi nhánh lớp CŨNG nhận MỘT chuông mỗi lô; người bấm là Head thì không tự báo mình (lọc `p.userId` chung). */
+  const gv = [...nguoiVaoLop(lop.id, lop.branch_id).keys()].filter((u) => u !== p.userId && !daNhan.includes(u));
   const ten = e.hv.length === 1 ? e.hv[0].ten : `${e.hv.length} HV`;
-  notifyLo(gv.map((userId) => ({ nhom: 'biet', userId, kind: 'hv_moi', title: `HV mới · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
-    entityType: 'class', entityId: lop.id, dedupKey: `hv-moi:${e.khoa}:${lop.id}`, duong: `/hoc-vien/lop/${lop.id}` })));
+  notifyLo(gv.map((userId) => ({ nhom: 'biet', userId, kind: 'hv_moi', title: `${TEN[loai]} · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
+    entityType: 'class', entityId: lop.id, /* khoá `tuyen-le:…` để Hoàn tác thu cùng chuông GVCN / BPXL (`thuChuong`) */
+    dedupKey: loai === 'hv_moi' ? `hv-moi:${e.khoa}:${lop.id}` : `tuyen-le:${loai}:${e.khoa}:gv:${lop.id}:${demoToday()}`, duong: `/hoc-vien/lop/${lop.id}` })));
 }
 
 /** Sự kiện của MỘT HV (quay lại, tạm dừng, lộ trình mới): lớp = ghi danh đang học / tạm dừng mới nhất. Một câu. `tao` = ô từ thân yêu cầu. */
-export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: number, dong: readonly string[], tao: unknown): void {
+export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: number, dong: readonly string[], tao: unknown, sangLop = false): void {
   const r = db().prepare(`SELECT s.full_name AS ten, (SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused')
       ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1) AS lop FROM students s WHERE s.id = ?`).get(sid) as { ten: string; lop: number | null } | undefined;
-  if (r?.lop) tuyenLe(p, loai, { khoa, lop: r.lop, hv: [{ id: sid, ten: r.ten }], dong, tao: docTaoViec(loai, tao) });
+  if (r?.lop) tuyenLe(p, loai, { khoa, lop: r.lop, hv: [{ id: sid, ten: r.ten }], dong, tao: docTaoViec(loai, tao), sangLop });
 }
 
 /**

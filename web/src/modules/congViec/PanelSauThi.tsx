@@ -16,7 +16,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { laBand } from '../students/StudentPlanPanel.tsx';
 import { PanelBuocTiep, useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../students/PanelBuocTiep.tsx';
-import { chuMon, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
+import { chuMon, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuGradeKyThi, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, type HuongSauThi } from '@shared/domain/index.ts';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
@@ -247,7 +247,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     : daLuuK === 'hoc_tiep'
       ? [[t('Bắt đầu'), b.hen ? tuanLich(b.hen, homNay ?? '') : null], ['Target', b.target || null], [t('Lớp'), b.henLop ?? b.lopNay?.code ?? null], [t('Kỹ năng học'), dich(chuMon(b.monDangKy ?? null))]]
       : [[t('Lộ trình'), ct.loTrinh], ['Target', ct.target], [t('Môn học'), dich(chuMon(ct.mon ?? null))], [t('Lớp'), ct.lop], [t('Bắt đầu'), ct.tuan ? tuanLich(ct.tuan, homNay ?? '') : null],
-        [t('Số lượng MT'), ct.soMt ?? null]];
+        [t('Số lượng MT'), ct.vao?.route === ROUTE_KHAC ? null : ct.soMt ?? null]];
   /* Hàng dưới bảng điểm: kết luận Target, Grade, Tuần dạy, trạng thái lưu điểm, Sửa điểm / Không thi / Huỷ sửa — giữ mọi thao tác cũ. */
   const hangDuoi = [
     !moDiem && kq && (kq.ketLuan === 'reached' ? <NhanKq key="kq" kq="dat">{t('Đạt Target {tg}', { tg: fmtBand(target) })}</NhanKq>

@@ -6,6 +6,7 @@ import { docONgay } from './oNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { t } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
+import { ROUTE_KHAC } from './students.ts';
 
 export type MucVanDe = 'loi' | 'luu_y';
 /** Một vấn đề của một ô. `loi` chặn thêm dòng đó; `luu_y` chỉ để biết. `row` = số dòng trong lưới (0 = cả lô). */
@@ -208,7 +209,9 @@ const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu', batBu
  *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
 export const cotLuoiNhap = (lopThuong: boolean): CotLuoi[] =>
   lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_SO_MT, COT_TUAN];
-const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
+const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', routeTen: 'Tên lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
+/** N329: ô / cột "Lộ trình" → mã lộ trình ("lt2" → LT2; "Khác", "khac" → KHAC); chữ lạ trả về chữ hoa để nơi gọi báo. */
+export const maLoTrinhNhap = (v: unknown): string => { const s = String(v ?? '').trim(); return chuanTieuDe(s) === 'khac' ? ROUTE_KHAC : s.toUpperCase(); };
 export const nhanCotNhap = (field: string) => cotLuoiNhap(false).find((c) => c.key === field)?.nhan ?? NHAN_KHAC[field] ?? field;
 
 /**
