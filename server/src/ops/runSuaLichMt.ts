@@ -86,7 +86,7 @@ function bang(kh: KeHoachSua, dshs: DongDshs[]) {
       return [...dau(dong), tuan(h.batDau), h.luot.filter((a) => !a.huy).map((a) => `${mt(a)} ${tuan(tuanThi(a) ?? a.goc) || 'chưa có tuần'}`).join(', ')];
     })],
     ['Điền điểm L R', ['MT', 'Tuần thi thật', 'Listening', 'Reading', 'Chuyển tuần thi'], dien],
-    ['Không điền điểm', ['MT', 'Kỹ năng', 'Điểm', 'Vì sao'], kh.khongDien.map((x) => [...dau(x.dong), `MT${x.so}`, TEN_KN[x.kyNang], x.band, x.viSao])],
+    ['Không điền điểm', ['MT', 'Kỹ năng', 'Điểm', 'Vì sao'], kh.khongDien.map((x) => [...dau(x.dong), x.so === null ? 'không có' : `MT${x.so}`, TEN_KN[x.kyNang], x.band, x.viSao])],
     ['MT đã xoá trên web', ['MT', 'DSHS ghi', 'Tuần trước khi xoá'], kh.daXoa.map((x) => { const a = luotCua.get(x.attemptId)!; return [...dau(x.dong), mt(a), tuan(x.dshs) || 'không ghi', tuan(a.goc)]; })],
   ];
   return dungXlsxSheet(XLSX, trangXuat.map(([ten, cot, hang]) => ({ ten, aoa: [['Dòng DSHS', 'HV', 'Lớp', ...cot], ...hang] })));

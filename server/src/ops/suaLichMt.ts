@@ -32,7 +32,7 @@ export type KeHoachSua = {
   homNay: string; hv: SuaHv[];
   deYen: { dong: number; attemptId: number; goc: string | null; dshs: string | null }[];
   canXem: { dong: number; cho: string; noiDung: string }[];
-  khongDien: { dong: number; so: number; kyNang: string; band: number; viSao: string }[];
+  khongDien: { dong: number; so: number | null /* lượt thi không vào MT nào */; kyNang: string; band: number; viSao: string }[];
   daXoa: { dong: number; attemptId: number; dshs: string | null }[];
   chuaCoLich: number[];
 };
@@ -246,8 +246,16 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const som = d.mt.filter((x) => { const k = soTuan(x.tuan, batDau); return k < 0 && k >= -2; }).filter((x) => coThat.some((e) => soTuan(e, x.tuan) >= 0 && soTuan(e, x.tuan) <= 2)
     && coThat.every((e) => oMt.every((y) => Math.abs(soTuan(e, y.tuan)) > 2)));
   if (som.length) { xem('Tuần bắt đầu', `MT ${som.map((x) => tenTuan(x.tuan)).join(', ')} trong DSHS sớm hơn tuần bắt đầu ${tenTuan(batDau)}, vẫn tính vì có điểm khớp`); oMt.unshift(...som); }
-  if (!oMt.length) { kh.chuaCoLich.push(d.dong); return ra; }
+  /** Lượt thi có L / R từ tuần bắt đầu trở đi mà không vào MT nào (`nhan`: các lượt đã vào): không để mất im lặng. */
+  const baoSot = (nhan: ReadonlySet<string | null>, vi: (m: string) => string) => {
+    const daCo = new Set(h.luot.map((a) => tuanCoDiem(a, thi)));
+    for (const [m, b] of buoi) if (m >= batDau && !nhan.has(m) && !daCo.has(m)) for (const k of LR) if (b[k] !== null) kh.khongDien.push({ dong: d.dong, so: null, kyNang: k, band: b[k]!, viSao: `thi ${tenTuan(m)}: ${vi(m)}` });
+  };
+  if (!oMt.length) { kh.chuaCoLich.push(d.dong); baoSot(new Set(), () => 'DSHS chưa ghi lịch MT'); return ra; }
   const oCua = new Map(oMt.map((x) => [x.tuan, x]));
+  /** Tuần có hai ô DSHS nói khác nhau (kỹ năng, hết lượt): không tự chọn ô nào. */
+  const noi = (x: (typeof oMt)[number]) => `${x.hetLuot}:${[...(x.kyNang ?? [])].sort()}`;
+  const oLech = new Set(oMt.filter((x) => noi(x) !== noi(oCua.get(x.tuan)!)).map((x) => x.tuan));
   for (const x of oMt) if (/W\s*5/i.test(x.chu) && weekInfo(x.tuan).weekNo !== 5) xem(`MT${x.cot}`, `DSHS ghi ${x.chu.replace(/\s+/g, ' ')} nhưng tháng đó chỉ có 4 tuần: đọc là ${tenTuan(x.tuan)}`);
 
   const cap = ghepMt([...oCua.keys()].sort(), luot, thi);
@@ -260,22 +268,25 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const cua = cap.filter((y) => y.tuan && y.luot && xa(y) >= 0 && xa(y) <= 4 && (xoa.has(y.luot) || (!coDiem(y.luot) && loai.get(y.luot) === 'may'))).sort((y, z) => xa(y) - xa(z))[0];
     if (cua) [x.tuan, cua.tuan] = [cua.tuan, null];
   }
-  /* Lượt thi thật chưa thuộc MT nào có điểm → MT chưa điểm có tuần DSHS gần nhất trước nó (≤ 3 tuần). */
+  /* Lượt thi thật chưa thuộc MT nào có điểm → MT còn trống L / R có tuần DSHS gần nhất trước nó (≤ 3 tuần). Lượt có L / R chọn trước; lượt chỉ có Writing không lấn sang MT sớm hơn. */
   const daNhan = new Set(cap.flatMap((x) => (x.tuan && x.luot && !xoa.has(x.luot) ? that.get(x.luot) ?? [] : [])));
-  const cho = cap.filter((x) => x.tuan && x.tuan <= homNay && !(x.luot && (xoa.has(x.luot) || coDiem(x.luot)))).map((x) => x.tuan!);
-  const thiCuaO = new Map<string, string>();
-  for (const m of [...buoi.keys()].sort()) {
+  const ganTruoc = (m: string, ds: Cap[]) => ds.filter((x) => x.tuan && x.tuan <= homNay && soTuan(m, x.tuan) >= 0 && soTuan(m, x.tuan) <= 3).sort((x, y) => y.tuan!.localeCompare(x.tuan!))[0];
+  const thiCuaO = new Map<string, string>(), coLr = (m: string) => LR.some((k) => buoi.get(m)![k] !== null);
+  /** Còn ô L / R trống, hoặc đã có đúng một điểm của lượt `m` (vừa điền từ lượt đó ở lần chạy trước). */
+  const nhanDuoc = (a: LuotWeb, m: string) => LR.some((k) => { const o = a.kn[k]; return o?.band == null && o?.tho == null || o.band !== null && o.band === buoi.get(m)![k]; });
+  for (const m of [...buoi.keys()].sort((x, y) => Number(coLr(y)) - Number(coLr(x)) || x.localeCompare(y))) {
     if (daNhan.has(m)) continue;
-    const t = lonNhat(cho.filter((x) => { const k = soTuan(m, x); return k >= 0 && k <= 3 && !thiCuaO.has(x); }));
-    if (t) thiCuaO.set(t, m);
+    const x = ganTruoc(m, cap.filter(({ tuan: t, luot: a }) => t && !thiCuaO.has(t) && !(a && (xoa.has(a) || that.get(a) || !nhanDuoc(a, m)))));
+    if (!x || (!coLr(m) && ganTruoc(m, cap)!.tuan! > x.tuan!)) continue;
+    thiCuaO.set(x.tuan!, m);
   }
 
   /** MT dời tay về tuần DSHS để nhường tuần cho MT thiếu (luật 7). */
   const ve = new Set<LuotWeb>();
   /** Tuần đã có MT đứng yên (dời tay, có điểm, đang bù vắng, chưa huỷ được, hoặc trong `ketTuan`): không xếp MT khác vào (N130). */
   const ban = new Set<string | null>();
-  /** MT phải giữ nguyên tuần trên web vì tuần DSHS của nó đã có MT khác. */
-  const ketTuan = new Set<LuotWeb>();
+  /** MT phải giữ nguyên trên web: tuần DSHS của nó đã có MT khác, hoặc có hai ô nói khác nhau. */
+  const ketTuan = new Set(cap.flatMap(({ tuan, luot: a }) => (a && !xoa.has(a) && oLech.has(tuan!) ? [a] : [])));
   /** Luật 0a, 0b: MT dời tay chỉ được giữ khi DSHS (không ghi thì tuần trên web) là tuần này hoặc đã qua; từ tuần sau thì theo DSHS như MT máy xếp. */
   const giuTay = (a: LuotWeb, t: string | null) => !ve.has(a) && loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
   /** Tuần thi mới khi chỉ giữ các kỹ năng `kn` (null = tất cả). `giu`: kỹ năng còn phải thi; `hoi`: kỹ năng xếp lại từ đầu (dấu vắng ghi đúng tuần mới thì để nguyên). */
@@ -321,8 +332,8 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     for (const { tuan, luot: a } of cap) if (a && !xoa.has(a) && (coDiem(a) || ketTuan.has(a) || (!tuan && d.oLa.length))) for (const w of chiem(a)) ban.add(w);
     for (const { a, t } of conXep) if (t >= homNay || !giuTay(a, t)) for (const w of xepMt(a, t).tuanBu) ban.add(w);
     for (const x of cap) {
-      if (x.luot || oCua.get(x.tuan!)!.hetLuot) continue;
-      const ds = traVe(x.tuan!);
+      if (x.luot || (!oLech.has(x.tuan!) && oCua.get(x.tuan!)!.hetLuot)) continue;
+      const ds = oLech.has(x.tuan!) ? null : traVe(x.tuan!);
       if (!ds) break;   // MT này chưa thêm được thì các MT thiếu sau cũng chờ: không dời thêm MT nào
       for (const a of ds) ve.add(a);
     }
@@ -354,8 +365,10 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   for (const { tuan: t, luot: a } of cap) {
     if (a && xoa.has(a)) { kh.daXoa.push({ dong: d.dong, attemptId: a.id, dshs: t }); doi(a, datSo(a), {}); continue; }   // luật 14
     const o = t ? oCua.get(t)! : null, e = t ? thiCuaO.get(t) ?? null : null;
+    const lech = t !== null && oLech.has(t) ? `DSHS có hai ô cùng ${tenTuan(t)} ghi khác nhau (${oMt.filter((x) => x.tuan === t).map((x) => x.chu.replace(/\s+/g, ' ')).join(' · ')})` : null;
     if (!a) {   // luật 7, 9
-      if (o!.hetLuot) continue;
+      if (lech && !thieu) { xem('Thiếu MT', `${lech}: chưa thêm`); thieu = true; continue; }
+      if (!lech && o!.hetLuot) continue;
       if (thieu) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng một MT trước đó chưa thêm được: chưa thêm`); continue; }
       let thiMoi = e ?? t!;
       if (ban.has(thiMoi)) {
@@ -370,6 +383,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const ten = `MT${a.so}`, dangThi = tuanThi(a), diem = coDiem(a), lay = that.get(a) ?? e;
     const luu = (so: number, goc: string | null, thiMoi: string | null, kyNang: string[] | null = null, hoi: string[] = []) => { sau.push({ luot: a, so, dshs: t, goc, thi: thiMoi, kyNang, hoi, lay }); };
     const nhamMt = () => { const luc = that.get(a) ?? dangThi; if (t && diem && luc && (soTuan(t, luc) > 4 || soTuan(t, homNay) >= 2)) xem(ten, `Đã có điểm (thi ${tenTuan(luc)}) nhưng DSHS xếp MT này ${tenTuan(t)}: có thể điểm nhập nhầm MT`); };
+    if (lech) { const so = datSo(a); xem(ten, `${lech}: giữ nguyên ${ten}`); doi(a, so, {}); luu(so, a.goc, dangThi); continue; }
     if (giuTay(a, t)) {   // luật 0b
       const so = datSo(a), chiGoc = t !== null && a.goc !== t && (loai.get(a) === 'chi-goc' || (a.goc !== null && soTuan(a.goc, t) === 1));
       if (chiGoc) doi(a, so, { goc: t, viSao: loai.get(a) === 'tay' ? 'dời tay muộn hơn DSHS 1 tuần: chỉ sửa tuần gốc' : 'tuần gốc do máy xếp, tuần thi do người chọn: chỉ sửa tuần gốc' });
@@ -411,7 +425,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     return new Map<string, string | null>((x.luot ? conThi(x.luot).map(([k]) => k) : [...LR]).concat(x.hoi)
       .map((k) => [k, !x.luot ? x.thi : s && !s.bu.includes(k) ? s.thiKn : x.luot.kn[k].tuan]));
   };
-  const homNayBan = sau.filter((x) => [...tuanKn(x).values()].includes(homNay));
+  const homNayBan = new Set(sau.filter((x) => [...tuanKn(x).values()].includes(homNay)));
   for (const x of sau) for (const k of x.lay ? LR : []) {
     const band = buoi.get(x.lay!)![k], o = x.luot?.kn[k];
     if (band === null || (o && (o.band !== null || o.tho !== null))) continue;
@@ -424,9 +438,15 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     if (viSao) kh.khongDien.push({ dong: d.dong, so: x.so, kyNang: k, band, viSao });
     else {
       const dang = tuanKn(x).get(k) ?? null;   // NHAP-DIEM-a: như GV nhập điểm sớm; tuần này đã có MT khác thì giữ (N130)
-      ra.dien.push({ attemptId: x.luot?.id ?? null, so: x.so, kyNang: k, band, tuan: x.lay!, tuCu: dang && dang > homNay && homNayBan.every((y) => y === x) ? dang : null });
+      const ve = !!dang && dang > homNay && [...homNayBan].every((y) => y === x);
+      if (ve) homNayBan.add(x);
+      ra.dien.push({ attemptId: x.luot?.id ?? null, so: x.so, kyNang: k, band, tuan: x.lay!, tuCu: ve ? dang : null });
     }
   }
+  baoSot(new Set(sau.map((x) => x.lay)), (m) => {
+    const x = ganTruoc(m, cap);
+    return !x ? 'không có MT nào trong 3 tuần trước đó' : !x.luot ? `MT ${tenTuan(x.tuan)} chưa có trên web` : xoa.has(x.luot) ? `MT${x.luot.so} gần nhất đã xoá trên web` : 'MT gần nhất đã có điểm hoặc lượt thi khác';
+  });
   return ra;
 }
 

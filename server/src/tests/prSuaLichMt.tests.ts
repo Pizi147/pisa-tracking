@@ -723,6 +723,50 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     ghi(ds); bang([trungTuan(), ghi(ds).daSua], [[], 0], 'không HV nào hai MT cùng tuần; chạy lại');
   }));
 
+  check('SLM-40 · hai ô DSHS cùng tuần: giống nhau thì như một ô; khác kỹ năng hoặc hết lượt thì MT giữ nguyên trên web (thiếu thì chưa thêm), đưa danh sách; chạy lại = 0', () => thu(() => {
+    const NV = { k: 2, kyNang: ['speaking', 'writing'] }, NĐ = { k: 2, kyNang: ['listening', 'reading'] }, hv = (i: number, ...mt: MtGia[]) => dungHv({ ten: `Lê Thị Vờ ${i}`, mt });
+    const a = hv(0, { so: 1, goc: 1 }, { so: 2, goc: 4 }), b = hv(1, { so: 1, goc: 1 }), c = hv(2, { so: 1, goc: 1 }), d = hv(3, { so: 1, goc: -2 });
+    const e = hv(4, { so: 1, goc: -3, band: { listening: 6 } }), f = hv(5, { so: 1, goc: 4 }, { so: 2, goc: 6 }), g = hv(6, { so: 1, goc: 1 });
+    const ds = [dong(11, a, [NV, NĐ, 5]), dong(12, b, [2, 2]), dong(13, c, [2, { k: 2, het: true }]), dong(14, d, [-2, NV, NĐ, 6]), dong(15, e, [{ ...NV, k: -4 }, { ...NĐ, k: -4 }]), dong(16, f, [NV, NĐ, 4]),
+      dong(17, g, [NĐ, { k: 2, kyNang: ['reading', 'listening'] }])], kh = tinh(ds);
+    mong(kh, a, { doi: [[2, 2, 5, 5]] }, 'khác kỹ năng: MT1 giữ, MT2 vẫn theo DSHS'); bang(xem(kh, 11), ['MT1'], 'dòng 11');
+    mong(kh, b, { doi: [[1, 1, 2, 2]] }, 'giống nhau', 12); bang(xem(kh, 12), [], 'dòng 12');
+    mong(kh, c, {}, 'một ô ghi hết lượt', 13); bang(xem(kh, 13), ['MT1'], 'dòng 13');
+    mong(kh, d, {}, 'MT thiếu', 14); bang(xem(kh, 14), ['Thiếu MT', 'Thiếu MT'], 'dòng 14');
+    mong(kh, e, {}, 'MT có điểm cũng không đổi tuần gốc', 15); bang(xem(kh, 15), ['MT1'], 'dòng 15');
+    mong(kh, f, {}, 'MT1 giữ tuần 4 nên MT2 không vào được', 16); bang(xem(kh, 16), ['MT1', 'MT2'], 'dòng 16');
+    mong(kh, g, { doi: [[1, 1, 2, 2, 'reading,listening']] }, 'cùng kỹ năng, khác thứ tự gõ', 17); bang(xem(kh, 17), [], 'dòng 17');
+    ghi(ds); bang(ghi(ds).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-41 · luật 15: MT đã có điểm Writing / Speaking vẫn nhận lượt thi; MT hai tuần thi lấy tuần có L / R; lượt có L / R không vào MT nào thì báo; chạy lại = 0', () => thu(() => {
+    const hv = (i: number, ...mt: MtGia[]) => dungHv({ ten: `Lê Thị Vờ ${i}`, mt }), t = (i: number, k: number, l?: number, r?: number) => ({ ten: `Lê Thị Vờ ${i}`, k, l, r });
+    const a = hv(0, { so: 1, goc: -3, band: { speaking: 6 } }), b = hv(1, { so: 1, goc: -5 }, { so: 2, goc: -3 }), c = hv(2, { so: 1, goc: -4, band: { listening: 5, reading: 5 } });
+    const d = hv(3, { so: 1, goc: -5, band: { writing: 6 } }, { so: 2, goc: -4, band: { listening: 7 } }), e = hv(4, { so: 1, goc: -3 }), f = hv(5, { so: 1, goc: 3 });
+    const thi = thiCua(t(0, -2, 5, 6), t(1, -3), t(1, -2, 4, 4.5), t(2, -9, 2, 2), t(2, -4, 5, 5), t(2, -3, 3, 3.5), t(3, -3, 5, 6), t(4, -7, 3), t(4, -3, 5, 6), t(5, -1, 4));
+    const ds = [dong(11, a, [-3]), dong(12, b, [-5, -3]), dong(13, c, [-4]), dong(14, d, [-5, -4]), dong(15, e, [-3]), dong(16, f, [])], kh = tinh(ds, thi);
+    const dien = (d2: number) => (kh.hv.find((x: any) => x.dong === d2)?.dien ?? []).map((x: any) => [x.so, x.kyNang, x.band, n(x.tuan)]);
+    bang(dien(11), [[1, 'listening', 5, -2], [1, 'reading', 6, -2]], 'mới có Speaking: vẫn điền L, R'); mong(kh, a, {}, 'MT có điểm giữ tuần thi');
+    bang(dien(12), [[2, 'listening', 4, -2], [2, 'reading', 4.5, -2]], 'hai tuần thi: lấy tuần có L / R'); mong(kh, b, { doi: [[2, 2, -3, -2]] }, 'MT1 không nhận buổi chỉ có Writing của MT2', 12);
+    bang(dien(14), [[2, 'reading', 6, -3]], 'đã có Listening khác điểm: chỉ điền Reading, giữ Listening');
+    const sot = (d2: number) => kh.khongDien.filter((x: any) => x.dong === d2).map((x: any) => [x.so, x.kyNang, x.band, x.viSao]), ma = (k: number) => weekInfo(w(k)).code;
+    bang([sot(11), sot(12), sot(14)], [[], [], []], 'vào MT rồi thì không báo');
+    bang(sot(13), [[null, 'listening', 3, `thi ${ma(-3)}: MT gần nhất đã có điểm hoặc lượt thi khác`], [null, 'reading', 3.5, `thi ${ma(-3)}: MT gần nhất đã có điểm hoặc lượt thi khác`]], 'MT gần nhất đã có điểm; lượt trước tuần bắt đầu không báo');
+    bang(sot(15), [[null, 'listening', 3, `thi ${ma(-7)}: không có MT nào trong 3 tuần trước đó`]], 'không MT nào ở gần');
+    bang(sot(16), [[null, 'listening', 4, `thi ${ma(-1)}: DSHS chưa ghi lịch MT`]], 'DSHS chưa ghi lịch');
+    ghi(ds, thi); bang(ghi(ds, thi).daSua, 0, 'chạy lại');
+    bang(tinh(ds, thi).khongDien, kh.khongDien, 'danh sách không điền như cũ');
+  }));
+
+  check('SLM-42 · hai MT cùng đang xếp tuần sau, cùng được điền điểm đã thi: MT đầu lùi về tuần này, MT sau giữ tuần (N130); ghi được, chạy lại = 0', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, thi: 1, ls: tay(1) }, { so: 2, goc: 0, thi: 3, ls: tay(3) }] });
+    const thi = thiCua({ ten: TEN, k: -1, l: 5, r: 6 }, { ten: TEN, k: 0, l: 4, r: 4.5 }), ds = [dong(11, h, [-2, 0])], kh = tinh(ds, thi);
+    bang(kh.hv[0].dien.map((x: any) => [x.so, x.kyNang, x.band, n(x.tuCu)]), [[1, 'listening', 5, 1], [1, 'reading', 6, 1], [2, 'listening', 4, null], [2, 'reading', 4.5, null]], 'bản xem trước');
+    ghi(ds, thi);
+    const tuanLr = (a: number) => hang(`SELECT p.week_start w FROM attempt_skills k JOIN report_periods p ON p.id = k.planned_period_id WHERE k.attempt_id = ? AND k.skill IN ('listening', 'reading')`, a).map((x) => n(x.w));
+    bang([h.luot.map(tuanLr), trungTuan(), ghi(ds, thi).daSua], [[[0, 0], [3, 3]], [], 0], 'tuần L / R; không trùng tuần; chạy lại');
+  }));
+
   check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, không thêm chỗ hai MT cùng tuần (N130), chạy lại = 0', () => thu(() => {
     let hat = 7; const nn = (k: number) => { hat = (hat * 48271) % 2147483647; return hat % k; }, chon = <T>(ds: readonly T[]): T => ds[nn(ds.length)];
     const ds: DongDshs[] = [], thi: { ten: string; k: number; l: number | null; r: number | null }[] = [];
@@ -745,8 +789,9 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
       }
       const h = dungHv({ ten, batDau: -10, mt }), o: OGia[] = []; let t = -9 + nn(4);
       for (let j = 0; j < 1 + nn(4); j++, t += 2 + nn(4)) o.push(nn(4) ? t : { k: t, kyNang: chon([['writing'], ['reading'], ['listening', 'reading']]) });
+      if (!nn(12)) o.splice(1, 0, { k: (o[0] as any).k ?? o[0], kyNang: ['speaking'] });   // hai ô cùng tuần, khác kỹ năng
       ds.push(dong(100 + i, h, o));
-      for (let j = nn(3); j > 0; j--) thi.push({ ten, k: -nn(9), l: 2 + 2 * j, r: nn(2) ? 2 + 2 * j : null });   // mỗi lượt một điểm: hai lượt cùng điểm thì không biết là lượt nào
+      for (let j = nn(3); j > 0; j--) thi.push({ ten, k: -nn(9), ...(nn(5) ? { l: 2 + 2 * j, r: nn(2) ? 2 + 2 * j : null } : { l: null, r: null }) });   // mỗi lượt một điểm: hai lượt cùng điểm thì không biết là lượt nào
     }
     const luot = thiCua(...thi), kh = S.tinhSuaLichMt('SLM', ds, luot), hong: string[] = [], trungCu = trungTuan();
     for (const h of kh.hv) {   // từng HV một để biết HV nào hỏng
