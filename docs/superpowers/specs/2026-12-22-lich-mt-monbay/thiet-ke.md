@@ -57,12 +57,15 @@ Không điền, đưa danh sách: kỹ năng HV không học (`required = 0`) ·
 Luật 4 ngưỡng 8 tuần: tránh coi lịch gõ nhầm năm là lịch bù.
 Đụng tuần (N130): tuần DSHS đã có MT dời tay của HV đó → MT máy xếp giữ nguyên, đưa danh sách.
 
-## Bản 7 (lệnh 6754ed19d, PTA thử lại 23/12) — số mới nhất
-203 HV: đổi 279 MT, thêm 48, huỷ 14, tuần bắt đầu 100 HV, điền 196 ô (114 MT, 73 HV; 67 ô thi trong 4 tuần), không điền 16 ô (11 HV), để yên 255 MT, cần xem 33 dòng. Ghi đủ 203, chạy lần hai 0 HV; quick_check, khoá ngoại sạch; mốc Case lệch 0; hàm đêm không dời lại MT nào vừa sửa ở dòng 42.
-Khác bản 6: dòng 42 (luật 7) và 14 ô L / R thi 21/12 của 7 HV (dòng 20, 42, 91, 111, 214, 223, 226), sinh 7 Case tạm, 0 chuông.
-Cả lệnh: Case +26 (23 tạm, 3 thật), 8 Case tạm có sẵn thành Case thật (dòng 40, 44, 110), theo dõi +15, báo PH +3, chuông +8 (3 báo PH, 3 SOS, 2 huỷ họp).
+## Bản 8 (lệnh 625e93da3, PTA thử lại 23/12): số mới nhất
+206 HV: đổi 279 MT, thêm 48, huỷ 14, tuần bắt đầu 100 HV, điền 230 ô (132 MT, 84 HV), không điền 44 ô (23 HV), để yên 255 MT, cần xem 33 dòng. Ghi đủ 206, chạy lần hai 0 HV; quick_check, khoá ngoại sạch. Chạy `--lam` với trang DSHS khác bản duyệt: dừng, không ghi gì.
+Khác bản 7: lịch như cũ, trừ tuần thi MT2 dòng 47 (W2 → W3 SEP 2026). Điền thêm 34 ô / 18 MT: dòng 24, 47 (MT2, MT3), 61, 63 (MT1, MT2), 66, 80, 81, 82, 85, 100, 119, 122, 161, 208, 213, 245. Trang "Không điền điểm" thêm 28 dòng: lượt thi từ tuần bắt đầu trở đi không vào MT nào nay được báo.
+Cả lệnh: Case +32 (1709 → 1741; 27 tạm, 5 thật), 11 Case tạm có sẵn thành Case thật (dòng 40, 44, 110, 245), theo dõi +25, báo PH +5, chuông +12. So với bản 7: Case +6, theo dõi +10, báo PH +2, chuông +4. Dòng 119 (MT3) và 245 (MT1) đủ điểm thi 15–17/12 nên thành SOS thật: gọi gia đình, họp GVCN, họp CX (119 với gia đình, 245 với HV).
 Dòng 89 dồn số MT2 → MT3 nên SOS nặng hơn: họp CX với HV (đã xếp lịch 14/12) bị bỏ, thay bằng họp với gia đình, đúng luật Phối hợp sẵn có.
-Bảng: `sua-lich-mt-monbay-7.xlsx` (gửi chủ SP, không commit). Các số bên dưới là của bản 5.
+Không còn ô L / R nào sót mà không báo. Dòng 21, 43: MT2 trống vì điểm của lượt thi MT2 đang nằm ở MT3 trên web; lệnh không chuyển điểm.
+Đề xuất sửa tay trên web, chờ chủ SP (theo ngày thi và mã đề trong pisa_students): 21 MT2 = L 7.5 / R 7.5, MT3 = L 7 / R 6 · 43 MT2 = L 4.5 / R 5.5, MT3 = L 5.5 / R 6 · 22 MT3 = L 7 / R 8.5 (web đang lặp điểm MT2) · 66 MT3 Reading = 5.5, MT4 Listening = 4.5 (web đang lấy điểm Placement Test 17/11) · 153 MT1 Listening = 6 (web 6.5).
+Dòng 29: lệnh không đổi số MT được, web cũng không có chỗ đổi; MT đầu của HV vẫn mang số MT2.
+Bảng: `sua-lich-mt-monbay-8.xlsx` (gửi chủ SP, không commit). Các số bên dưới là của bản 5.
 
 ## Kết quả thử trên bản chép web 18/12 (bản 5)
 246 HV ghép được hồ sơ. Đổi lịch / tuần bắt đầu ở **183 HV**: tuần gốc 263 MT, tuần thi 179 MT (gộp lại 274 MT, 146 HV), thêm 47 MT (40 HV), huỷ 14 MT (8 HV), tuần bắt đầu 100 HV (bảng tay bản 5 ghi 98).
