@@ -15,7 +15,7 @@ import { chayHenNgay, db, laDbTuXa, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { ATTEMPT_KIND_LABEL, STUDENT_STATUS_LABEL, tenMon } from '../../../shared/domain/index.ts';
 import { dungXlsxSheet, type SheetXuat } from '../../../shared/xlsxSheet.ts';
-import { xoaTaiKhoanTrongGd } from '../platform/xoaTaiKhoan.ts';
+import { docNguoi, xoaTaiKhoanTrongGd } from '../platform/xoaTaiKhoan.ts';
 import { bangCuaLoai } from '../platform/thungRac.ts';
 import { donGiaoHetHieuLuc } from '../worklist/giaoViec.ts';
 import { BANG_KHONG_CHEP_DONG, KHONG_NOI_BO, demDong, saoLuuRaFile, tenBanSaoLuu, tenSql } from './saoLuu.ts';
@@ -346,7 +346,7 @@ function xoa(m: Mat): void {
 
   /* Người SAU dữ liệu: Case / việc của chi nhánh đã đi nên không sinh nhật ký, chuông chuyển việc. */
   for (const id of m.giu) donGiaoHetHieuLuc({ userId: id }, null);
-  for (const id of m.khoa) xoaTaiKhoanTrongGd(id, null);
+  for (const id of m.khoa) xoaTaiKhoanTrongGd(docNguoi(id, demoToday()), demoToday(), null);
   chayHenNgay();
 
   if (c.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Còn dòng trỏ tới bản ghi đã xoá.');

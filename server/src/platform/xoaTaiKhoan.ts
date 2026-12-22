@@ -160,7 +160,7 @@ type Nguoi = {
 };
 
 /** Người + vai + chi nhánh + đủ dữ kiện để chặn — MỘT câu. */
-function docNguoi(userId: number, homNay: string): Nguoi {
+export function docNguoi(userId: number, homNay: string): Nguoi {
   const u = db().prepare(
     `SELECT u.id, u.full_name, u.email, u.status, u.approval_state,
             (SELECT group_concat(DISTINCT r.name_vi) FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -257,13 +257,12 @@ export function xoaTaiKhoan(p: Principal, userId: number): { ok: true; cach: 'me
   const chan = lyDoChan(p, u);
   if (chan) throw badRequest(chan);
   if (lopGvcnCua(u)) canXacNhan('Người này đang là GVCN lớp {ds} — vẫn xoá? Lớp sẽ thiếu GVCN.', { ds: lopGvcnCua(u)! }, 'Vẫn xoá');
-  return tx(() => xoaTaiKhoanTrongGd(userId, p.userId));
+  return tx(() => xoaTaiKhoanTrongGd(u, homNay, p.userId));
 }
 
 /** Lõi xoá mềm, chạy TRONG giao dịch của nơi gọi, KHÔNG xét quyền / điều kiện chặn. `boi` null = máy làm (N330, đóng chi nhánh). */
-export function xoaTaiKhoanTrongGd(userId: number, boi: number | null): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
-  const homNay = demoToday();
-  const u = docNguoi(userId, homNay);
+export function xoaTaiKhoanTrongGd(u: Nguoi, homNay: string, boi: number | null): { ok: true; cach: 'mem'; chuyen: ReturnType<typeof chuyenViecNguoiNghi> } {
+  const userId = u.id;
   const conn = db();
   const soDauVet = demDauVet(userId).tong;   // tính lại TRONG giao dịch (nhật ký): hai Quản trị bấm cùng lúc, hoặc người này vừa ghi gì đó
   const cach = 'mem' as const;   // G5-10: luôn xoá mềm (khôi phục được)
