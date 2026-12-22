@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DiemTheoLop } from './DiemTheoLop.tsx';
+import { LuoiTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { DongTheoDoi, OChu } from '../congViec/KhoiGiaoViec.tsx';
 import { OPtGhiDe } from '../congViec/OPtGhiDe.tsx';
@@ -59,9 +60,10 @@ export function PanelNhapDiemLop({ classId, classCode, luot, loc, onDong, quayLa
       /* GD-4b Q58: link `?trong=cu` (nhập MT cũ). Lượt / vai nằm trong `DiemTheoLop` — câu theo lượt (Q1, Q82) không vẽ ở đây. */
       quyChe={loc === 'cu' ? quyCheNhapDiem({ thuong: false, mtCu: true }) : null}>
       {loc === 'cu' && <KhoiMtCu classId={classId} />}
-      <div className="pt-3">
+      {/* Đợt 8 · 2b (K9): lưới trong panel như Nhập điểm tuần — cột ô 80, cột tên lấy phần còn lại, không tràn phải ở 1440 / 1280. */}
+      <LuoiTrongPanel className="luoi-trong-panel pt-3">
         <DiemTheoLop classId={classId} gon chonMon luotBanDau={luot ?? undefined} locBanDau={loc} onMaLop={setMaTai} />
-      </div>
+      </LuoiTrongPanel>
     </KhungPanel>
   );
 }
