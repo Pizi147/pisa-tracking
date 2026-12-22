@@ -288,7 +288,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const cho = cap.filter((x) => x.tuan && x.tuan < homNay && !(x.luot && (xoa.has(x.luot) || coDiem(x.luot)))).map((x) => x.tuan!);
   const thiCuaO = new Map<string, string>();
   for (const m of [...buoi.keys()].sort()) {
-    if (daNhan.has(m)) continue;
+    if (daNhan.has(m) || (m === homNay && oCua.has(m))) continue;   // tuần này: của MT DSHS ghi đúng tuần này, không gán về MT trước
     const t = lonNhat(cho.filter((x) => { const k = soTuan(m, x); return k >= 0 && k <= 3 && !thiCuaO.has(x); }));
     if (t) thiCuaO.set(t, m);
   }
@@ -356,8 +356,8 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
       // luật 3, "Giữ tuần bù": báo vắng đúng tuần DSHS, đang bù tuần muộn hơn → đứng ngoài mọi phép so dưới đây
       const bu = diem || t < homNay ? [] : con.filter(([k, v]) => v.tuan && v.tuan > t && chuaDiem(a).some((x) => x.k === k && x.vang === t)).map(([k]) => k);
       const giu = con.filter(([k]) => !bu.includes(k)).map(([, v]) => v.tuan), dang = lonNhat(giu);
-      const vang = !!dang && dang >= homNay && soTuan(dang, t) <= 8 && coVang(a.lichSu), yen = diem || (vang && t < homNay);
-      let [thiMoi, viSao] = diem ? [dang, 'đã có điểm: giữ tuần thi'] : t >= homNay ? [t, 'chưa thi: theo DSHS'] : vang ? [dang, 'vắng, đang xếp bù: giữ tuần thi']
+      const vang = !!dang && dang >= homNay && soTuan(dang, t) <= 8 && coVang(a.lichSu), yen = diem || (vang && t < homNay && !ve.has(a));
+      let [thiMoi, viSao] = diem ? [dang, 'đã có điểm: giữ tuần thi'] : t >= homNay ? [t, 'chưa thi: theo DSHS'] : vang ? ve.has(a) ? [t, 'nhường tuần cho MT thiếu: theo DSHS'] : [dang, 'vắng, đang xếp bù: giữ tuần thi']
         : e ? [e, 'theo lượt thi thật (pisa_students)'] : [t, 'đã qua: theo DSHS'];
       if (!yen && thiMoi !== dang && ban.has(thiMoi!)) [thiMoi, viSao] = [t, 'đã qua: theo DSHS'];   // N130
       const hoi = !yen && thiMoi! >= homNay && thiMoi !== dang ? chuaDiem(a).filter((x) => !bu.includes(x.k) && (!kn || kn.includes(x.k)) && (!x.vang || x.vang < thiMoi!)).map((x) => x.k) : [];

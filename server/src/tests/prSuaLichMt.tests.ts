@@ -649,20 +649,23 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(ghi(ds).daSua, 0, 'chạy lại');
   }));
 
-  check('SLM-36 · luật 7: MT dời tay chưa điểm chiếm tuần của MT thiếu → về DSHS rồi thêm đủ; dây chuyền; bù vắng giữ tuần thi; MT có điểm chặn thì để yên', () => thu(() => {
-    const diem = { listening: 5 }, thi = thiCua({ ten: TEN, k: -8, l: 5 }, { ten: 'Lê Thị Vờ', k: -8, l: 5 }, { ten: 'Lê Thị Vờ Bốn', k: -5, l: 5 });
+  check('SLM-36 · luật 7: MT dời tay chưa điểm chiếm tuần của MT thiếu → về DSHS rồi thêm đủ; dây chuyền; đang bù vắng cũng về DSHS; MT có điểm chặn thì để yên', () => thu(() => {
+    const diem = { listening: 5 }, thi = thiCua({ ten: TEN, k: -8, l: 5 }, { ten: 'Lê Thị Vờ', k: -8, l: 5 }, { ten: 'Lê Thị Vờ Bốn', k: -5, l: 5 }, { ten: 'Lê Thị Vờ Sáu', k: 0, l: 5 });
     const a = dungHv({ ten: TEN, batDau: -9, mt: [{ so: 1, goc: -8, band: diem }, { so: 2, goc: -1, ls: tay(-1) }] });
     const b = dungHv({ ten: 'Lê Thị Vờ', batDau: -9, mt: [{ so: 1, goc: -8, band: diem }, { so: 2, goc: -2, ls: tay(-2) }, { so: 3, goc: 0, ls: tay(0) }] });
     const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: -5, ls: tay(-5) }, { so: 2, goc: -1, ls: tay(-1) }] });
-    const d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: 0, kn: { listening: { ...VANG, tuan: -1 }, reading: { ...VANG, tuan: -1 }, writing: { tuan: -1 } }, ls: [...tay(0), ['skill_week_moved_absence', -1, 'Vắng — tự dời', false, 'reading']] }] });
+    const bu = { so: 1, goc: 0, kn: { listening: { ...VANG, tuan: -1 }, reading: { ...VANG, tuan: -1 }, writing: { tuan: -1, absence_move_count: 1, vang: -2 } }, ls: [...tay(0), ['skill_week_moved_absence', -1, 'Vắng — tự dời', false, 'reading'] as Ls] };
+    const d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [bu] }), f = dungHv({ ten: 'Lê Thị Vờ Năm', mt: [bu] }), g = dungHv({ ten: 'Lê Thị Vờ Sáu', mt: [{ so: 1, goc: 0, ls: tay(0) }] });
     const e = dungHv({ ten: 'Lê Thị Vờ Bốn', mt: [{ so: 1, goc: -3, band: diem }, { so: 2, goc: 0, ls: tay(0) }] });
-    const ds = [dong(11, a, [-8, -3, -1, 3]), dong(12, b, [-8, -4, -2, 0]), dong(13, c, [-7, -3, -1]), dong(14, d, [-2, 0]), dong(15, e, [-6, -3, 0, 4])], cu = kyNangCua(d.luot[0]), kh = tinh(ds, thi);
+    const ds = [dong(11, a, [-8, -3, -1, 3]), dong(12, b, [-8, -4, -2, 0]), dong(13, c, [-7, -3, -1]), dong(14, d, [-2, 0]), dong(15, e, [-6, -3, 0, 4]), dong(16, f, [-2, 3]), dong(17, g, [-2, 0])], cu = kyNangCua(d.luot[0]), kh = tinh(ds, thi);
     mong(kh, a, { doi: [[2, 2, -3, -3]], them: [[3, -1, -1], [4, 3, 3]] }, 'về DSHS, thêm đủ hai MT');
     mong(kh, b, { doi: [[2, 2, -4, -4], [3, 3, -2, -2]], them: [[4, 0, 0]] }, 'dây chuyền', 12);
     mong(kh, c, { yen: [1], doi: [[2, 2, -3, -3]], them: [[3, -1, -1]] }, 'MT dời tay khác vẫn để yên', 13);
-    mong(kh, d, { doi: [[1, 1, -2, 0]], them: [[2, 0, 0]] }, 'đang bù vắng: chỉ sửa tuần gốc', 14);
+    mong(kh, d, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'đang bù vắng (như dòng 42): tuần gốc và tuần thi về DSHS', 14); bang(xem(kh, 14), [], 'dòng 14 không cần xem');
     mong(kh, e, { doi: [[1, 1, -6, -3]], yen: [2] }, 'tuần về đã có MT có điểm: để yên, chưa thêm', 15); bang(xem(kh, 15).filter((x: string) => x === 'Thiếu MT').length, 2, 'đưa danh sách');
-    ghi(ds, thi); bang(kyNangCua(d.luot[0]), cu, 'bù vắng: từng kỹ năng đứng yên');
+    mong(kh, f, { yen: [1], them: [[2, 3, 3]] }, 'đang bù vắng, không chiếm tuần của MT nào: giữ tuần bù', 16);
+    mong(kh, g, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'lượt thi thật rơi đúng tuần của MT thiếu: vẫn theo DSHS', 17);
+    ghi(ds, thi); bang(kyNangCua(d.luot[0]), cu.map((x) => (x[2] === 'cancelled' ? x : [x[0], -2, ...x.slice(2)])), 'kỹ năng còn thi về DSHS, phần huỷ và dấu vắng đứng yên');
     bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
