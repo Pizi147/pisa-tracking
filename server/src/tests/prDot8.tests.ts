@@ -154,6 +154,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     assert(!d.laCauMauPaCu('Tập trung Task 1 dạng bản đồ, từ vựng mô tả xu hướng') && !d.laCauMauPaCu(''), 'chữ GV gõ không phải câu mẫu');
     // Xác nhận cùng lúc: nhãn máy gán không tính là nội dung; nội dung GV đã ghi thì giữ
     assert(d.noiDungGvCuaPa('Tutor · đến lúc thi') === '' && d.noiDungGvCuaPa('Tự học · 1 tháng') === '' && d.noiDungGvCuaPa(null) === '' && d.noiDungGvCuaPa('ngắn') === '', 'nhãn máy gán / quá ngắn → không là nội dung');
+    for (const [ct, mon] of [['BE', 'W'], ['FOU', 'G']]) { const s = d.moTaBoTro(ct, mon); assert(s && d.noiDungGvCuaPa(s) === '', `nhãn PA Bổ trợ máy gán (${ct}: ${s}) → không là nội dung`); }
     assert(d.noiDungGvCuaPa('  Tập trung Task 1 dạng bản đồ ') === 'Tập trung Task 1 dạng bản đồ', 'nội dung GV ghi → giữ');
     const xn = web('yThuc/CaseSosControls.tsx'), lo = web('congViec/XacNhanPaLo.tsx'), fp = web('cases/FormPa.tsx'), tc = web('cases/ThaoTacCase.tsx');
     assert(![xn, lo, fp, tc].some((s) => /mauNoiDungPa|mẫu · sửa được/.test(s)), 'ba form không còn câu mẫu / nhãn "mẫu · sửa được"');

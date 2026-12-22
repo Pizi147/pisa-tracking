@@ -149,8 +149,11 @@ export const ketQuaNhanh = (outcome: string, note: string) => ({ decision: 'keep
 
 /** J9: bỏ phần mốc máy gán ở đuôi tên PA (`Tutor · đến lúc thi` → `Tutor`); tên người dạy tự viết giữ nguyên. */
 export const tenPaGon = (ten: string) => ten.replace(/ · (đến lúc thi|đến MT\d+|1 tháng)$/, '');
-/** Đợt 8 · N321: nội dung PA do người ghi (≥ ngưỡng chữ) — nhãn máy gán (`Tutor · đến lúc thi`) không tính là nội dung → ''. */
-export const noiDungGvCuaPa = (moTa: string | null | undefined): string => { const s = (moTa ?? '').trim(); return s.length >= CHU_TOI_THIEU && tenPaGon(s) === s ? s : ''; };
+/** Đợt 8 · N321: nội dung PA do người ghi (≥ ngưỡng chữ) — nhãn máy gán (`Tutor · đến lúc thi`, Bổ trợ `… · đến Cuối khoá · trừ buổi Free` của `moTaBoTro`) không tính là nội dung → ''. */
+export const noiDungGvCuaPa = (moTa: string | null | undefined): string => {
+  const s = (moTa ?? '').trim();
+  return s.length >= CHU_TOI_THIEU && tenPaGon(s) === s && !/ · đến Cuối khoá · trừ buổi Free$/.test(s) ? s : '';
+};
 
 /** Một PA như `viecTiepCuaCase` cần. Chỉ truyền PA CHƯA huỷ. */
 export type PaViecTiep = {
