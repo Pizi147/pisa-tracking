@@ -569,7 +569,7 @@ const EN_D_SHARED = {
   'Không cần': 'Not needed',
   'GVCN meeting với HV': 'Core teacher meets student',
   'CX / GĐCN meeting với HV': 'CX / BD meets student',
-  'Nêu hướng dẫn và trọng tâm cụ thể': 'Give specific guidance and focus',
+  'Tập trung phần nào, kiến thức nào': 'Which part, which knowledge to focus on',
   'PA giao cho {ten}': 'Plan assigned to {ten}',
   'đến Mini Test · {ngay}': 'to Mini Test · {ngay}',
   'đến Mini Test': 'to Mini Test',

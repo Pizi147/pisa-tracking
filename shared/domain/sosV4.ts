@@ -22,7 +22,7 @@ import { CHU_TOI_THIEU } from './khac.ts';
 /** Hạn Xác nhận PA (MT) / Xác nhận Case (Progress): 5 ngày ('2026-09-14' → '2026-09-18'); MT Gấp / SOS 3: 3 ngày (→ '2026-09-16'); Progress luôn 5. */
 export const hanXacNhan = (ngay: string, muc: { sosLevel?: number | null; urgency?: string | null; thuong?: boolean } = {}) => hanTheoNgay(ngay, soNgayHanXacNhan({ ...muc, moc: ngay }));
 
-export const GOI_Y_MO_TA_PA = t('Nêu hướng dẫn và trọng tâm cụ thể');                       // Q28-1; N273 c6: PA về chủ Case, bỏ "ai sẽ thực hiện"
+export const GOI_Y_MO_TA_PA = t('Tập trung phần nào, kiến thức nào');   // Đợt 8 · N321                       // Q28-1; N273 c6: PA về chủ Case, bỏ "ai sẽ thực hiện"
 export const GOI_Y_KET_QUA_PA = t('Đã cải thiện ở phần nào, như thế nào, kết quả cụ thể');  // Q28-2; PR-LUI-a2: "ai" đã có ô Người phụ trách
 
 /** Mốc quy chế tính từ NGÀY XÁC NHẬN PA (§3.1d, K3-46): dùng lại `sosPlanEndDate` với createdOn = ngày xác nhận. */
@@ -149,6 +149,11 @@ export const ketQuaNhanh = (outcome: string, note: string) => ({ decision: 'keep
 
 /** J9: bỏ phần mốc máy gán ở đuôi tên PA (`Tutor · đến lúc thi` → `Tutor`); tên người dạy tự viết giữ nguyên. */
 export const tenPaGon = (ten: string) => ten.replace(/ · (đến lúc thi|đến MT\d+|1 tháng)$/, '');
+/** Đợt 8 · N321: nội dung PA do người ghi (≥ ngưỡng chữ) — nhãn máy gán (`Tutor · đến lúc thi`, Bổ trợ `… · đến Cuối khoá · trừ buổi Free` của `moTaBoTro`) không tính là nội dung → ''. */
+export const noiDungGvCuaPa = (moTa: string | null | undefined): string => {
+  const s = (moTa ?? '').trim();
+  return s.length >= CHU_TOI_THIEU && tenPaGon(s) === s && !/ · đến Cuối khoá · trừ buổi Free$/.test(s) ? s : '';
+};
 
 /** Một PA như `viecTiepCuaCase` cần. Chỉ truyền PA CHƯA huỷ. */
 export type PaViecTiep = {

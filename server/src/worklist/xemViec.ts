@@ -3,6 +3,7 @@ import { can, coVaiCx, type Principal } from '../permissions.ts';
 import { db } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { demoToday } from '../demoConfig.ts';
+import { ghiDeHieuLuc } from './ghiDe.ts';
 
 /**
  * PR-OV2a — XEM VIỆC CỦA NGƯỜI KHÁC ("Tất cả trong phạm vi", "Của GV", Nhắc). `het`: QL / Quản trị (`case.approve`, như trước). `cham-diem`:
@@ -33,6 +34,7 @@ export function nhinNhuQl(p: Principal): Principal {
 /** N141: loại nhân sự trong bộ chọn người (nhóm trong hộp chọn). */
 export type LoaiNguoiChon = 'gv' | 'tvv' | 'bpxl' | 'quan-ly';
 export type NguoiChon = { id: number; ten: string; loai: LoaiNguoiChon; moTa: string };
+const THU_TU_LOAI: LoaiNguoiChon[] = ['gv', 'tvv', 'bpxl', 'quan-ly'];
 const LOAI_VAI: Record<string, LoaiNguoiChon> = {
   teacher: 'gv', consultant: 'tvv', scheduler: 'bpxl', manager: 'quan-ly', branch_director: 'quan-ly', cx: 'quan-ly', lead_consultant: 'quan-ly', office_admin: 'quan-ly',
 };
@@ -69,7 +71,18 @@ export const cnLuatChon = (p: Principal): number[] | null => {
  * mà vai ở chi nhánh khác vẫn thuộc, như `phamViHoSoGv`), nhớ theo request. `chiNguoi`: chỉ đọc vai / phân công của MỘT người (`?nguoi=` — không đọc cả danh sách).
  */
 export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
-  return nho(`n141:chon:${p.userId}:${chiNguoi ?? ''}`, () => nguoiTheoLuat(p, luatChon(p), chiNguoi));
+  return nho(`n141:chon:${p.userId}:${chiNguoi ?? ''}`, () => {
+    const luat = luatChon(p);
+    const ds = nguoiTheoLuat(p, luat, chiNguoi);
+    /* Đợt 8 (bấm thử): người chi nhánh khác đang giữ việc đã giao trong chi nhánh của luật (N287 giao bất kì ai) — lọc được như người trong chi nhánh; số liệu vẫn
+       theo chi nhánh của luật (`cnLuatChon`). Chỉ luật chọn mọi nhân sự (Quản trị / Head / GĐCN). Ghi đè nhớ theo request; câu vai chỉ khi có người thêm. */
+    const co = new Set(ds.map((n) => n.id));
+    const them = new Set([...ghiDeHieuLuc().values()].filter((g) => g.pt !== p.userId && !co.has(g.pt) && (!chiNguoi || g.pt === chiNguoi)
+      && luat.some((l) => l.vai.has('teacher') && l.vai.has('consultant') && (l.cn === null || l.cn === g.branchId))).map((g) => g.pt));
+    if (!them.size) return ds;
+    const moi = nguoiTheoLuat(p, [{ vai: new Set(Object.keys(LOAI_VAI)), cn: null }], chiNguoi).filter((n) => them.has(n.id));
+    return [...ds, ...moi].sort((a, b) => THU_TU_LOAI.indexOf(a.loai) - THU_TU_LOAI.indexOf(b.loai) || a.ten.localeCompare(b.ten, 'vi'));
+  });
 }
 
 /**
@@ -103,11 +116,10 @@ function nguoiTheoLuat(p: Principal, luat: { vai: ReadonlySet<string>; cn: numbe
   ).all(homNay, homNay, ...(chiNguoi ? [chiNguoi] : [])) as { id: number; cn: number; code: string }[] : [];
   const hop = (vai: string, cn: number | null) => luat.some((l) => l.vai.has(vai) && (l.cn === null || l.cn === cn));
   const gap = new Map<number, NguoiChon & { hang: number }>();
-  const THU_TU: LoaiNguoiChon[] = ['gv', 'tvv', 'bpxl', 'quan-ly'];
   const them = (id: number, ten: string, vai: string) => {
     const loai = LOAI_VAI[vai];
     const cu = gap.get(id);
-    if (!cu || THU_TU.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU.indexOf(loai) });
+    if (!cu || THU_TU_LOAI.indexOf(loai) < cu.hang) gap.set(id, { id, ten, loai, moTa: TEN_VAI[vai] ?? '', hang: THU_TU_LOAI.indexOf(loai) });
   };
   for (const d of dong) if (hop(d.vai, d.cn)) them(d.id, d.ten, d.vai);
   const lopGv = new Map<number, string[]>();

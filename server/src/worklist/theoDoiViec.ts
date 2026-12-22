@@ -26,6 +26,7 @@ import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
 import type { WorkGroupKey } from './mywork.ts';
 import { VAI_XEM_TD, cnTheoDoiBc, dongTheoDoiBcPh } from '../classes/theoDoiBcPh.ts';
+import { tungGiu } from './viecKhoa.ts';
 
 export const LOAI_THEO_DOI_VIEC = ['cham', 'bc_ph', 'case'] as const;
 /**
@@ -187,7 +188,8 @@ const viecCuaCu = (p: Principal, loai: string, khoa: string) => { if (!LOAI_TD_C
 const docCu = (v: ViecKhoa): TheoDoiViec => { const { id: _id, moTa: _m, con: _c, ...d } = doc(v); return d; };
 
 function kiemXem(p: Principal, v: ViecKhoa): void {
-  if (!v.xem && !laTheoDoi(p.userId, v.loai, v.khoa)) throw forbidden('Bạn không xem được việc này.');
+  /* Đợt 8 · Việc 2: người từng giữ việc đã giao đi đọc khuôn (chỉ xem — `coTheSua` theo quyền sẵn có). */
+  if (!v.xem && !laTheoDoi(p.userId, v.loai, v.khoa) && !tungGiu(p.userId, v.lk, v.khoa)) throw forbidden('Bạn không xem được việc này.');
 }
 export function docTheoDoiViec(p: Principal, loai: string, khoa: string): TheoDoiViec {
   const v = viecCuaCu(p, loai, khoa);

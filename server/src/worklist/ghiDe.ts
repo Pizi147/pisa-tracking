@@ -42,6 +42,8 @@ export const TEN: Record<LoaiGhiDe, string> = {
 /** Khoá Nhập điểm giao được: theo đợt, không chấm chéo (`|cc`), không khoá lượt chưa xếp tuần. Nhóm: lớp · bài · đợt · người giữ theo luật (0 = chưa có). */
 export const KHOA_CHAM_GIAO = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
 
+/** Đợt 8: loại ghi đè theo tiền tố khoá (không xét nhóm dòng) — tra ghi đè của một khoá mở bằng link. */
+export const loaiTheoKhoa = (khoa: string): LoaiGhiDe | null => TIEN_TO.find(([tt]) => khoa.startsWith(tt))?.[1] ?? null;
 /** Loại ghi đè của một dòng Công việc (null = không thuộc PR này). `moc:` chỉ "Nhập dự kiến thi" — "Xếp lịch MT" đã có khung `xep_lich_mt`. */
 export function loaiCua(it: Pick<WorkItem, 'key' | 'group' | 'kind'>): LoaiGhiDe | null {
   const t = TIEN_TO.find(([tt]) => it.key.startsWith(tt));
@@ -230,7 +232,8 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
       notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong });
     };
     if (moi !== null) tin(moi, `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`);
-    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', '/cong-viec');
+    /* Đợt 8 · Việc 2: người vừa mất việc cũng mở thẳng việc (panel "Đã giao cho …"). Về mặc định (`moi` null) thì không còn ghi đè để mở theo khoá → trang Công việc như cũ. */
+    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', moi !== null ? `/cong-viec?viec=${encodeURIComponent(c.khoa)}` : '/cong-viec');
   });
   return xemHopGhiDe(p, c.loai, c.khoa);
 }

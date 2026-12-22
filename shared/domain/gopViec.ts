@@ -92,7 +92,7 @@ export const khoaDemCu = (it: Pick<ViecGopDuoc, 'group' | 'due' | 'khung' | 'cas
  */
 const theoTuanThi = (it: ViecGopDuoc) => it.group === 'score' && !!it.tuanThi && !laViecChamCheo(it);
 /** Khoá dòng gộp mà việc này thuộc về; việc giữ từng dòng → null. Giao diện dùng để giữ việc vừa xong trong dòng gộp của nó. */
-/** MT-QUA-THI: việc "MT sau ngày thi" (lẻ `mt-thi:{lộ trình}` · dòng gộp lớp `…|mt-thi`) — mục "Lịch MT" ở Việc quản lý. */
+/** MT-QUA-THI: việc "MT sau ngày thi" (lẻ `mt-thi:{lộ trình}` · dòng gộp lớp `…|mt-thi`) — mục "MT sau ngày thi" (Đợt 8). */
 export const laViecLichMt = (it: { key: string }): boolean => it.key.startsWith('mt-thi:') || it.key.endsWith('|mt-thi');
 export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (!gopDuoc(it)) return null;

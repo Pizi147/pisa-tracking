@@ -8,7 +8,7 @@
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { mucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
-import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
+import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
 /* PR-Pb2-a (Q31-1, T60): chỉ còn hai khung, FT trước. Nút "Cả hai" đã bỏ — khối không theo kỹ năng gộp bằng `null`. */
@@ -206,7 +206,8 @@ const MUC_CV = [
   ['vi-pham', t('Vi phạm'), 'y-thuc'], ['phoi-hop', t('Phối hợp SOS'), 'y-thuc'], ['bao-ph', t('Trao đổi với PH'), 'y-thuc'],
   /* RC15 (PR-35): mục "Lộ trình" = việc QL "Chốt lộ trình · lớp" + tuyến Lộ trình mới (GVCN / BPXL nhận thông tin — `HANG_MUC` PTA 09/12); tên cũ "Chốt lộ trình" đọc như việc của Head. */
   ['chuyen-lop', t('Chuyển lớp'), 'ho-so'], ['lo-trinh', t('Lộ trình'), 'ho-so'], ['ky-vong', t('Xét kỳ vọng sau lên FT'), 'ho-so'], ['thi-that', t('Thi thật'), 'ho-so'],
-  ['lich-mt', t('Lịch MT'), 'ho-so'], ['bo-sung', t('Bổ sung hồ sơ'), 'ho-so'], ['phan-cong', t('Phân công'), 'ho-so'],
+  /* Đợt 8 · Việc 4 (chủ SP 23/12, K6 một việc một tên): "MT sau ngày thi" mục riêng — cùng tên với dòng gộp, đầu panel, chuông giao việc. */
+  ['lich-mt', t('Lịch MT'), 'ho-so'], ['mt-thi', t('MT sau ngày thi'), 'ho-so'], ['bo-sung', t('Bổ sung hồ sơ'), 'ho-so'], ['phan-cong', t('Phân công'), 'ho-so'],
   ['bc-ph', t('Báo cáo PH'), 'van-hanh'], ['giao', t('Việc được giao'), 'van-hanh'], ['khac', t('Khác'), 'van-hanh'],
 ] as const;
 type MaMuc = (typeof MUC_CV)[number][0];
@@ -233,7 +234,7 @@ const MUC_CUA_LOAI: Record<string, MaMuc> = {
  * ("Việc được giao" / "Khác"). Máy chủ kiểm khoá bằng danh sách này.
  */
 export const HANG_MUC_CV: readonly (readonly [string, string])[] = MUC_CV
-  .filter(([k]) => !['giao', 'khac', 'cham-cheo', 'mt-cu', 'lich-mt', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
+  .filter(([k]) => !['giao', 'khac', 'cham-cheo', 'mt-cu', 'lich-mt', 'mt-thi', 'nhan-case'].includes(k)).map(([k, ten]) => [k, ten] as const);
 /** Khoá hạng mục trước CV-M1 (việc tay đã lưu, web cũ gửi) → mục mới chứa nó. */
 const HANG_MUC_CU: Record<string, string> = {
   'bao-ph-test': 'bao-ph', 'tinh-hinh': 'bao-ph', 'tra-lai': 'vi-pham', 'xep-lich': 'phoi-hop', 'kq-meeting': 'phoi-hop', 'nhan-tin': 'chuyen-lop', 'ban-giao': 'chuyen-lop',
@@ -262,7 +263,8 @@ export function mucCuaViec(it: { group: string; key: string; kind?: string | nul
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return chuanHangMuc(it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
   if (it.group === 'score') return it.kind === 'progress' || it.kind === 'final' ? 'pf' : it.kind === 'checkpoint' ? 'cp' : 'mock';
-  if (it.key.startsWith('lich-su:')) return 'mt-cu';   // C8: Nhập điểm MT cũ — Chấm bài › MT cũ
+  if (it.key.startsWith('lich-su:')) return 'mt-cu';
+  if (laViecLichMt(it)) return 'mt-thi';   // C8: Nhập điểm MT cũ — Chấm bài › MT cũ
   if (it.group === 'bao_ph_yt' && it.nhomChuyenLop) return 'chuyen-lop';   // B6: Trao đổi với PH · Chuyển lớp
   if (it.xuLyId && it.group.startsWith('meeting_')) return 'vi-pham';   // N282: Meeting của lần xử lý vi phạm — không nằm dưới "Phối hợp SOS"
   return MUC_CUA_LOAI[it.group] ?? 'khac';

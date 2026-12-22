@@ -20,7 +20,8 @@ export function ChonNguoiXem({ nhan, chon, tenChon, branchId, onChon }: {
   const [q, setQ] = useState('');
   const { data, error, reload } = useApi<{ ds: NguoiChon[] }>(mo ? `/my-work/nguoi-chon${branchId ? `?branchId=${branchId}` : ''}` : null, [mo, branchId]);
   const tim = boDau(q).toLowerCase().trim();
-  const ds = (data?.ds ?? []).filter((n) => !tim || boDau(`${n.ten} ${n.moTa}`).toLowerCase().includes(tim));
+  /* Đợt 8 · Việc 1: người đang có việc xếp đầu mỗi nhóm (sort ổn định — giữ thứ tự tên của máy chủ). */
+  const ds = (data?.ds ?? []).filter((n) => !tim || boDau(`${n.ten} ${n.moTa}`).toLowerCase().includes(tim)).sort((a, b) => Number(b.viec > 0) - Number(a.viec > 0));
   const nhom = (['gv', 'tvv', 'bpxl', 'quan-ly'] as const).map((k) => ({ k, ds: ds.filter((n) => n.loai === k) })).filter((x) => x.ds.length);
   const dong = () => { setMo(false); setQ(''); };
   return (

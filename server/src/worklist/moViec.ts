@@ -19,8 +19,8 @@ import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
-import { laNguoiCuaKhoa } from './viecKhoa.ts';
-import { doiDuoc, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
+import { laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
+import { doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
@@ -52,9 +52,37 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
 
 /** Đợt 3 (bấm thử): mở bằng link / chuông cũng có Khẩn (`khanDuoc`) như dòng ở "Tất cả" (0 câu — vai nạp sẵn). */
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
-  const d = moViecGoc(p, khoa);
+  let d: Dong | null = null, loi: unknown = null;
+  try { d = moViecGoc(p, khoa); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; loi = e; }
+  /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — dòng của việc dựng từ góc Head (dòng ĐANG MỞ trước; đường thường của người giữ theo luật chỉ còn dòng xong cũ
+     cùng khoá → panel từng ghi "Hoàn thành" khi việc còn đang làm — bấm thử Đợt 8); dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
+  const cu = nguoiCu(p, khoa);
+  if (cu) d = dongViecGiao(cu, khoa) ?? d;
+  if (!d) throw loi;
+  if (cu) d = { ...d, ownerId: cu.g.pt, owner: cu.g.ten, mine: false, doiNguoi: undefined, daGiaoCho: cu.g.ten ?? '', ...(cu.lam ? {} : { chiXem: true }) };
   ganKhanDuoc(p, [d as unknown as WorkItem]);
   return d;
+}
+
+/**
+ * Đợt 8 · Việc 2 (chủ SP 23/12): người xem là NGƯỜI CŨ của việc tính lúc đọc đã giao đi (ghi đè còn hiệu lực, người khác giữ) — làm được theo vai / phân công
+ * (`lamDuoc`: người theo luật, GV lớp, Head lớp… → panel sửa như thường) hoặc có tên ở nhật ký giao của đúng việc (`tungGiu` → chỉ xem). Head / GĐCN / QT đổi
+ * được người: xem như cũ (null). Không ghi đè ở khoá này: 0 câu (ghi đè nhớ theo request).
+ */
+function nguoiCu(p: Principal, khoa: string) {
+  const loai = loaiTheoKhoa(khoa);
+  const g = loai ? ghiDeHieuLuc().get(`${loai}|${khoa}`) : undefined;
+  if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId)) return null;
+  const c = nguCanh(loai, khoa);
+  const lam = lamDuoc(p, c);
+  return lam || tungGiu(p.userId, loai, khoa) ? { loai, g, c, lam } : null;
+}
+/** Dòng của việc đã giao: dựng từ góc Head chi nhánh (như Kỳ vọng / Khai bậc ở `moViecGoc`), chỉ nhóm + lớp của việc; hết việc thì dòng xong của người được giao. */
+function dongViecGiao(cu: NonNullable<ReturnType<typeof nguoiCu>>, khoa: string): Dong | null {
+  const head = nguoiXemGoc(cu.c.branchId);
+  const ds = head ? (myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([nhomCua(cu.loai)]), boGiao: true, branchId: cu.g.branchId, ...(cu.c.classId ? { chiLop: cu.c.classId } : {}) }) as { items?: WorkItem[] }).items ?? [] : [];
+  const d = ds.flatMap((x) => [x, ...((x as { con?: WorkItem[] }).con ?? [])]).find((x) => x.key === khoa) ?? daXongCua(loadPrincipal(cu.g.pt), { khoa, boTuGiao: true }).ds[0];
+  return (d ?? null) as unknown as Dong | null;
 }
 
 function moViecGoc(p: Principal, khoa: string): Dong {

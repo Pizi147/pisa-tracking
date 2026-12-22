@@ -23,7 +23,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     ['C4', { group: 'score', key: d.KHOA_CHAM_SPEAKING }, 'cham-diem', 'cham-cheo'],
     ['C8', { group: 'missing_data', key: 'lich-su:4' }, 'cham-diem', 'mt-cu'],
     ['T1', { group: 'missing_data', key: 'moc:5' }, 'ho-so', 'lich-mt'],
-    ['T3', { group: 'missing_data', key: 'mt-thi:6' }, 'ho-so', 'lich-mt'],
+    ['T3', { group: 'missing_data', key: 'mt-thi:6' }, 'ho-so', 'mt-thi'],   // Đợt 8 (chủ SP 23/12): mục riêng "MT sau ngày thi"
     ['K1', { group: 'cause', key: 'cause:1' }, 'case-hoc-thuat', 'mo-ta'],
     ['K2', { group: 'ghi_nhan_xet', key: 'ghi_nhan_xet:1' }, 'case-hoc-thuat', 'mo-ta'],
     ['K3', { group: 'xem_nx_s', key: 'xem_nx_s:1' }, 'case-hoc-thuat', 'mo-ta'],

@@ -21,8 +21,9 @@ export const laBand = (s: string) => s.trim() !== '' && Number.isFinite(Number(s
  * OV-11d (HV-15): Tuần bắt đầu · ngày thi dự kiến · Target · Điểm đầu vào CHỈ ở Sửa thông tin (một khái niệm một chỗ sửa) — panel này không còn ô nhập.
  * Lịch MT giữ tinh thần cũ: hệ thống ĐỀ XUẤT rồi để người bấm áp, và khi áp thì KHÔNG đụng lượt Quản lý đã chốt tay hay lượt đã làm xong.
  */
-export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, onClose, onDone, onTiep }: {
+export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, onClose, onDone, onTiep, tieuDe }: {
   cycleId: number; studentName: string; ratio: boolean;
+  /** Đợt 8 · Việc 4: mở từ việc "MT sau ngày thi" — đầu panel cùng tên việc (mặc định "Lịch MT"). */ tieuDe?: string;
   /** Chưa có Tuần bắt đầu → nút sang Sửa thông tin (nơi duy nhất sửa ô này). */
   onSuaThongTin?: () => void;
   onClose: () => void; onDone: () => void; onTiep?: (() => void) | null;
@@ -76,7 +77,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
   })();
 
   return (
-    <KhungPanel tieuDe={t('Lịch MT')} hocVien={studentName} rong="rong" onDong={hopMo ? () => { /* Esc đóng hộp xếp lịch trước */ } : onClose}
+    <KhungPanel tieuDe={tieuDe ?? t('Lịch MT')} hocVien={studentName} rong="rong" onDong={hopMo ? () => { /* Esc đóng hộp xếp lịch trước */ } : onClose}
       chan={{ huy: { nhan: t('Đóng'), onClick: onClose, disabled: busy }, chinh: onTiep ? <NutTiep onClick={onTiep} /> : undefined }}>
       {/* N287: việc Xếp lịch MT giao cho người không xem được lộ trình — nói ai xếp, không hộp lỗi (như Chốt lộ trình). */}
       {cycle.error?.status === 403 ? <p className="pt-3 text-sm text-dim" role="status">{t('Chỉ Head / Quản trị / BPXL xếp lịch MT.')}</p>
@@ -100,7 +101,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
                 {/* OV-11d (HV-22): không áp được thì nói lý do bằng chữ (không nút mờ). */}
                 {!bang?.coTheXep ? <span className="text-xs text-slate-400">{t('Head xếp lịch MT')}</span>
                   : actionable ? <button className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={applyPlan}>{t('Áp lịch cho {n} lượt', { n: actionable })}</button>
-                  : !trungTuan.length && <span className="text-xs text-slate-400">{khacDeXuat ? t('{n} lượt khác tuần đề xuất · giữ lịch đã xếp', { n: khacDeXuat }) : t('Lịch đã đúng')}</span>}
+                  : !trungTuan.length && !soSauThi && <span className="text-xs text-slate-400">{khacDeXuat ? t('{n} lượt khác tuần đề xuất · giữ lịch đã xếp', { n: khacDeXuat }) : t('Lịch đã đúng')}</span>}
               </div>
               {trungTuan.map(([w, ds]) => (
                 <p key={w} className="mb-2 text-sm font-semibold text-late">

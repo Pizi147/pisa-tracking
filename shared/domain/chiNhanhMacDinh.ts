@@ -20,6 +20,8 @@ export type DauVaoChiNhanh = {
  */
 export const THAM_SO_DICH = ['the', 'lop', 'classId', 'mo-viec', 'open', 'viec'] as const;
 export const coDichLienKet = (q: { has(k: string): boolean }): boolean => THAM_SO_DICH.some((k) => q.has(k));
+/** Đợt 8 · Việc 4: trang Công việc — `?viec=` KHÔNG bỏ chi nhánh mặc định (việc ngoài danh sách mở theo khoá `/my-work/mo`, N251 ①): mọi lối vào cùng một số việc. */
+export const coDichLienKetCongViec = (q: { has(k: string): boolean }): boolean => THAM_SO_DICH.some((k) => k !== 'viec' && q.has(k));
 
 export function chiNhanhMacDinh(i: DauVaoChiNhanh): number | null {
   if (i.daChon === 'tat-ca') return null;

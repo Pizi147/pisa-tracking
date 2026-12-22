@@ -9,7 +9,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  CHU_TOI_THIEU, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, mauNoiDungPa, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
+  CHU_TOI_THIEU, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, noiDungGvCuaPa, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
 } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -36,13 +36,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
   const { homNay, ngan: nganNgay } = useNgayNghiepVu();
   const [ds] = useState<Em[]>(() => it.con ?? []);
   const [tick, setTick] = useState<ReadonlySet<string>>(() => new Set(ds.map((x) => x.key)));
-  /* Góp ý GV 03/12 C (v33 c1f): cả lô cùng loại PA → Nội dung chung điền sẵn câu mẫu (sửa được; để nguyên vẫn lưu — XM-1). */
-  const [mau] = useState(() => {
-    const k = [...new Set(ds.map((x) => x.pa?.kind).filter(Boolean))];
-    const kn = [...new Set(ds.map((x) => x.phu && dich(x.phu)).filter(Boolean))];
-    return k.length === 1 ? mauNoiDungPa(k[0]!, kn.length === 1 ? kn[0] : null, null) : '';
-  });
-  const [moTa, setMoTa] = useState(mau);
+  /* Đợt 8 · N321: Nội dung chung mở ra trống — GV tự ghi (bỏ câu mẫu v33). */
+  const [moTa, setMoTa] = useState('');
   const [batDau, setBatDau] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(null);
   const [rieng, setRieng] = useState<Record<string, Rieng>>({});
@@ -60,8 +55,9 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
   const ngay = batDau || homNay;
   const riengCua = (k: string) => rieng[k] ?? RIENG_TRONG;
   const datRieng = (k: string, p: Partial<Rieng>) => setRieng((m) => ({ ...m, [k]: { ...riengCua(k), ...p } }));
-  /* Nội dung chung bắt buộc trừ khi mọi em đang tick đã có nội dung riêng đủ dài. */
-  const canChung = chon.some((x) => riengCua(x.key).moTa.trim().length < TOI_THIEU);
+  /* Nội dung chung bắt buộc trừ khi mọi em đang tick đã có nội dung riêng đủ dài, hoặc nội dung người đã ghi ở PA (N272 a7 — nhãn máy gán không tính, N321). */
+  const coRieng = (x: Em) => riengCua(x.key).moTa.trim().length >= TOI_THIEU || !!noiDungGvCuaPa(x.pa?.moTa);
+  const canChung = chon.some((x) => !coRieng(x));
   const ngan = t('Nội dung cần ít nhất {n} ký tự', { n: TOI_THIEU });
   const oRieng = (x: Em) => `noi-dung-${x.paId}`;
   const dai = (s: string) => t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.noiDungPa, n: s.trim().length });
@@ -73,7 +69,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
     ...(moTa.trim().length > TRAN_CHU.noiDungPa ? [{ khoa: 'noi-dung', nhan: t('Nội dung / hướng dẫn'), lyDo: dai(moTa) }] : []),
     ...chon.filter((x) => riengCua(x.key).moTa.trim().length > TRAN_CHU.noiDungPa).map((x) => ({ khoa: oRieng(x), nhan: x.studentName, lyDo: dai(riengCua(x.key).moTa) })),
   ];
-  const daSua = (!!moTa.trim() && moTa !== mau) || !!batDau || !!nguoi || Object.values(rieng).some((r) => r.moTa.trim() || r.batDau || r.nguoi);
+  const daSua = !!moTa.trim() || !!batDau || !!nguoi || Object.values(rieng).some((r) => r.moTa.trim() || r.batDau || r.nguoi);
   const loai = [...new Set(ds.map((x) => x.pa?.kind).filter((k): k is string => !!k))];
   const tenLoai = loai.map((k) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k).join(' · ');
   const coNguoi = ds.some((x) => coNguoiDay(x.pa?.kind ?? 'self_study'));
@@ -84,11 +80,10 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
     if (!chon.length || loi.length) return;
     const theoPa = new Map(chon.map((x) => [x.paId, x.key]));
     const chung = { description: moTa.trim(), batDau: ngay, ...(nguoi ? datLaiNguoi(nguoi) : {}) };
-    /* N272 a7: ô chung còn nguyên câu mẫu → PA đã có nội dung (máy gán theo quy chế, vd "đến lúc thi") giữ nội dung của nó, không bị câu mẫu đè. */
-    const giuCu = moTa.trim() === mau.trim();
+    /* N272 a7 + N321: ô chung trống → PA đã có nội dung người ghi giữ nội dung đó (nhãn máy gán "Tutor · đến lúc thi" không tính). */
     const hang = chon.map((x) => {
       const r = riengCua(x.key);
-      const cu = giuCu && (x.pa?.moTa ?? '').trim().length >= TOI_THIEU ? x.pa!.moTa!.trim() : '';
+      const cu = moTa.trim() ? '' : noiDungGvCuaPa(x.pa?.moTa);
       return { id: x.paId as number, ...(r.moTa.trim() ? { description: r.moTa.trim() } : cu ? { description: cu } : {}), ...(r.batDau ? { batDau: r.batDau } : {}), ...(r.nguoi ? datLaiNguoi(r.nguoi) : {}) };
     });
     const m = hang.length;
@@ -167,7 +162,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep }: {
         {conLai.length > 0 && (
           <CanLam>
             {tenLoai && <span className="text-[14px] font-bold text-slate-100">{dich(tenLoai)}{it.sos ? <span className="ml-2 text-[13px] font-normal text-slate-400">{t('quy chế SOS {sos}', { sos: it.sos })}</span> : null}</span>}
-            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} phuNhan={mau && moTa === mau ? t('mẫu · sửa được') : undefined} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU }}>
+            <Truong nhan={t('Nội dung / hướng dẫn')} batBuoc={canChung} loi={lf.loiCua(loi, 'noi-dung')} dem={{ co: moTa.trim().length, can: TOI_THIEU }}>
               <textarea className="field w-full" rows={2} value={moTa} disabled={busy} {...lf.o(loi, 'noi-dung')}
                 onChange={(e) => setMoTa(e.target.value)} placeholder={GOI_Y_MO_TA_PA} />
             </Truong>

@@ -47,11 +47,17 @@ export type ChiXem = { pt: ReactNode; han: string | null; loaiHan: DeadlineKind;
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
 /** `dau`: hàng đầu thân panel, trên khối Phụ trách (XM-2: hàng Hoàn thành của việc đã xong) — có cả khi việc không có khung chung. */
 /** `xem`: việc không có khung giao (`k` null) — khung chỉ xem cùng bố cục (`KhungChiXem`). */
-export function BocThan({ k, xem = null, onXoa, dau = null, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; children: ReactNode }) {
-  const boc = useMemo(() => (k ? (than: ReactNode) => <>{dau}<KhungViecChung k={k} onXoa={onXoa}>{than}</KhungViecChung></>
-    : xem?.khoa ? (than: ReactNode) => <>{dau}<KhungKhoa x={xem} n={xem.khoa!}>{than}</KhungKhoa></>
-    : xem ? (than: ReactNode) => <>{dau}<KhungChiXem x={xem}>{than}</KhungChiXem></>
-    : dau ? (than: ReactNode) => <>{dau}{than}</> : null), [k, xem, onXoa, dau]);
+/** Đợt 8 · Việc 2: `tin` = dòng "Đã giao cho …" (trên `dau`, không tính là hàng Hoàn thành); `khoa` = người cũ chỉ xem — ô / nút của thân panel tắt. */
+export function BocThan({ k, xem = null, onXoa, dau = null, tin = null, khoa = false, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; tin?: ReactNode; khoa?: boolean; children: ReactNode }) {
+  const boc = useMemo(() => {
+    const d = tin || dau ? <>{tin}{dau}</> : null;
+    /* ponytail: <fieldset disabled> chỉ tắt ô / nút trong thân (không tắt nút đưa ra chân panel qua portal) — máy chủ vẫn 403 khi ghi. */
+    const giu = (than: ReactNode) => (khoa ? <fieldset disabled className="contents">{than}</fieldset> : than);
+    return k ? (than: ReactNode) => <>{d}<KhungViecChung k={k} onXoa={onXoa}>{giu(than)}</KhungViecChung></>
+      : xem?.khoa ? (than: ReactNode) => <>{d}<KhungKhoa x={xem} n={xem.khoa!}>{giu(than)}</KhungKhoa></>
+      : xem ? (than: ReactNode) => <>{d}<KhungChiXem x={xem}>{giu(than)}</KhungChiXem></>
+      : d || khoa ? (than: ReactNode) => <>{d}{giu(than)}</> : null;
+  }, [k, xem, onXoa, dau, tin, khoa]);
   return <CoKhoiHan.Provider value={!!(k || xem)}><CoHangXong.Provider value={!!dau}><BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider></CoHangXong.Provider></CoKhoiHan.Provider>;
 }
 /** PR-38c: panel được bọc khung có khối Phụ trách · Hạn → không lặp chip hạn ở dòng phụ tiêu đề. */
