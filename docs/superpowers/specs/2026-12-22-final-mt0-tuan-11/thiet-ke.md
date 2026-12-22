@@ -60,3 +60,11 @@ Luật phải sửa khi duyệt: N20, N25, T5, T5b, PR-CT2.
 
 ## Bước kế
 Đợt riêng sau Đợt 10, trước Đợt 11: lớp đầu tiên chốt lộ trình tuần 04/01.
+
+## MT0 ở Kế hoạch Test (N340)
+Trạng thái: mockup `thiet-ke/v55/ke-hoach-test-mt0.html`, **chờ chủ SP duyệt**. Chỉ một phương án, đúng hệ: lưới này so tuần theo cột nên cách vượt khung không giúp nhanh hơn.
+
+- MT0 có cột riêng và mở cùng hộp với mọi MT. Lớp FT: trước MT1, chỉ hiện khi lớp có HV có MT0 (bản chép: 157 trên 664 HV FT đang học có MT0, nên luôn hiện thì phần lớn ô trống). Lớp BE, ELE, FOU: sau Final, luôn có.
+- Ai xếp được MT thì xếp được MT0, cho cả HV chưa chọn Lên FT và HV vào thẳng FT. Xếp MT0 không đổi hướng của HV.
+- MT0 xếp tay do người quyết: máy không tự huỷ, không tự dời.
+- MT0 vẫn là điểm đầu vào: chip SOS chỉ để nhìn, không Case, không tính vào số MT phải thi.

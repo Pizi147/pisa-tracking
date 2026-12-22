@@ -1,6 +1,6 @@
 # Đợt 11 · Tuyến Case khi MT mới còn SOS, và gộp việc Case (N331, N332)
 
-Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Mockup màn Chọn PA: `thiet-ke/v53/chon-pa.html`, chờ duyệt (đã sửa theo N339); chưa code. Hiện trạng và số đếm: `hien-trang.md`.
+Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Mockup màn Chọn PA `thiet-ke/v53/chon-pa.html` **Cách 1 ĐÃ DUYỆT** (N341), kèm N339; chưa code. Hiện trạng và số đếm: `hien-trang.md`.
 Bản 2 (22/12 đêm): thêm phần SOS đổi mức, bỏ hẳn dùng chung giữa các kỹ năng.
 
 ## Vì sao
@@ -74,7 +74,7 @@ H, I sửa N86 ("việc con giữ nguyên") riêng cho việc Phối hợp SOS c
 
 Cần kiểm lúc viết kế hoạch code: sửa điểm làm mất SOS khi GV chưa chọn / đã chọn · HV chuyển lớp giữa chừng (việc sang GV lớp mới) · HV KCK chuyển thành SOS.
 
-## Màn Chọn PA (mockup `thiet-ke/v53/chon-pa.html`, chờ duyệt)
+## Màn Chọn PA (mockup `thiet-ke/v53/chon-pa.html`, Cách 1, đã duyệt N341)
 Khuyên **cách 1** (đúng khung panel 60 % đang có). Cách 2 (bảng MT1 | MT2 + lịch 12 tuần) phải nới panel lên 1120, danh sách Công việc còn 320, form tụt khỏi màn 900; phần lớn HV chỉ có 1 PA chạy nên lịch không giúp thêm.
 - Khối Case thêm hai dòng SOS, Quy chế; Điểm thành MT cũ → MT mới. Nguyên nhân, Mô tả + Xem Case, Nhận xét GV phụ trách (Speaking), Theo lượt giữ nguyên.
 - Mục "PA đang chạy": mỗi PA một dòng, bên phải là điều sẽ xảy ra theo ô đang chọn: "Được thay" (+ "ghi Kết quả cuối" khi đã tới mốc) hoặc "Chạy tiếp" + mốc mới. Ngay dưới là ba ô ngang, thứ tự cố định Chạy thêm · Thay · Giữ; chọn sẵn theo bảng trên, không nhãn "Mặc định".
@@ -110,5 +110,52 @@ Khoá gộp: loại việc + kỹ năng + lớp + lượt MT + loại PA (Kết 
 
 Hệ quả phải báo: GV thấy nhiều dòng hơn (Kết quả PA toàn web 249 → 316 dòng trên bản chép).
 
+## Ghép vào tuyến Case (N341)
+Chủ SP 22/12: "tuyến case đang có cả một hệ thống và tuyến riêng đấy nhé […] tích hợp những thay đổi này cho hợp lý, trường thông tin rõ ràng". Rà code `f0afb15b1` (đọc code, chưa bấm thử).
+
+**Cách ghép:** không thêm bước, không thêm chỗ nhập. "Chọn PA" chính là bước Xác nhận PA đang có; khi Case còn PA chạy thì bước đó có ba ô.
+
+| Bước đang có | Ai · hạn | Nhập gì ở bước này | Đọc lại ở đâu | Đợt 11 đổi |
+|---|---|---|---|---|
+| 1 Case mở / theo MT mới | máy | không | đầu panel Case | thêm dòng SOS cũ → mới, Quy chế; việc phối hợp MT cũ chưa làm thì tự đóng (H, I) |
+| 2 Mô tả Case | chủ Case · 5 ngày (Gấp, SOS 3: 3 ngày) | Nguyên nhân *, Mô tả * | khối Case ở mọi panel Case | bỏ "Dùng chung cho {kỹ năng}" (N332) |
+| 3 Xác nhận PA, hoặc **Chọn PA** khi còn PA chạy | chủ Case · chung hạn bước 2 | ba ô · Nội dung *, Bắt đầu * · Lý do khi Giữ khác loại | thẻ PA, Lịch sử Case | N331; bỏ Người dạy, Số buổi (N339) |
+| 3b Head duyệt Giữ | Head · 3 ngày, im lặng thì theo GV (N334) | Duyệt / Từ chối | Chờ duyệt, thẻ PA | giữ |
+| 4 Kết quả PA, lặp tới lần cuối | chủ Case; Bổ trợ miễn phí: Người dạy · 2 tuần (PA 1 buổi: 1 tuần) | Số buổi, Người dạy / Tutor (không bắt buộc) · Nội dung, nhận xét như nay | thẻ PA, trang Tutor, hồ sơ GV | N339 |
+| 5 Đóng Case | Head, GV đúng môn | như nay | Lịch sử | giữ |
+
+Thêm PA, Đề xuất PA khác, Sửa PA, Không cần theo dõi: giữ chỗ cũ, chỉ bỏ hai ô N339 khỏi form PA (`FormPa.tsx`, dùng ở 6 chỗ).
+Mỗi trường chỉ nhập ở một bước: PA là "làm gì, từ khi nào"; Kết quả là "ai dạy, mấy buổi, ra sao".
+
+### Màn phải đổi cùng lúc
+| Màn | Đổi |
+|---|---|
+| Thẻ PA trong thân Case (`CasePanel.tsx` `ThanCase`) | ba ô nằm ở đây; panel Công việc, hồ sơ HV, hồ sơ Mock, panel nhiều HV nhúng cùng thân này nên đổi theo |
+| "Xác nhận cả · n HV" (`XacNhanPaLo.tsx`) | sửa riêng: lựa chọn theo từng HV |
+| Khối Case & phương án (`KhoiCasePa`, dữ liệu `sosCha.ts` `CASE_LUOT_JSON`) | sửa riêng: hiện mọi PA đang chạy, không chỉ PA mới nhất |
+| Khối Tuyến của việc Phối hợp SOS | không thêm dòng; Case vẫn là khối riêng + "Việc tiếp" |
+
+### Chỗ dễ vỡ, cách làm
+| # | Hôm nay | Đợt 11 |
+|---|---|---|
+| 1 | PA quy chế trùng loại PA đang chạy thì máy không tạo PA chờ (`createPresetPlan`, `paQuyCheTheoGv`), nên không có gì để hỏi GV | luôn tạo PA chờ khi MT mới còn SOS và Case còn PA chạy. Giữ cùng loại: PA chờ khép ngay, không qua Head |
+| 2 | Case chưa có nguyên nhân thì không tạo PA chờ (`sos.ts:538`) | Mô tả Case trước; ghi xong thì hiện Chọn PA |
+| 3 | PA cũ bị đẩy sang Kết quả cuối ngay khi MT mới về (`paHetMocTruotLai`), trước khi GV chọn | dời lệnh này sang lúc GV chọn Thay. PA đã bị đẩy từ trước: Giữ / Chạy thêm đặt mốc theo quy chế mới |
+| 4 | Giữ PA cũ vẫn ghi "đến MT2" vì mốc tính theo lượt sinh ra PA (`mtKeTheoPa`) | chữ mốc theo lượt MT vừa chọn |
+| 5 | Có PA chờ thì khối Case ghi "Chờ xác nhận PA" dù PA cũ đang chạy | còn PA chạy thì ghi "Chờ chọn PA" + PA đang chạy |
+| 6 | "Chọn PA" chỉ bật khi PA GV khác loại; `giuPaGv` chỉ nhận PA GV và trỏ PA đầu | nhận mọi PA đang chạy, kể cả quy chế MT cũ; nhớ đủ danh sách PA giữ |
+| 7 | Xác nhận nhiều HV bị từ chối khi có PA GV khác loại; trần 3 PA kiểm ở hai chỗ | gửi lựa chọn từng HV; trần 3 PA tính sau khi đã trừ PA được thay |
+| 8 | "Được thay" chưa ai dùng nữa từ N157 | dùng lại `closed_reason='superseded'` + `superseded_by`; Hoàn tác trả đủ trạng thái, mốc, lý do của PA cũ |
+| 9 | Số buổi để trống thì mất dòng Tutor (tên + nội dung), vì `buoiTutorCua` trả rỗng | vẫn ghi dòng Tutor |
+| 10 | Dòng Tutor không có số buổi được lưu và đếm là 1 | lần ghi không có số buổi thì trang Tutor + Excel ghi "—", không cộng buổi; xét theo `case_followups.so_buoi`, không cần đổi bảng |
+| 11 | Lần ghi trống số buổi bị ẩn tên Tutor (`CasePanel.tsx:1033,1642`) và bị coi là "lần ghi cũ" (`cases.ts:5080`) | vẫn hiện, vẫn sửa được số buổi về sau |
+| 12 | Trống khác 0: chỉ 0 buổi mới miễn Nội dung | giữ |
+| 13 | "Chưa chọn" màu cam, "chưa chọn người dạy" (`CasePanel.tsx:1048,1155`) | bỏ nhắc: trường này không bắt buộc, không phải việc còn thiếu |
+| 14 | Form Xác nhận luôn gửi Số buổi | bỏ ô thì không gửi trường đó, để số máy đã gán (PA 1 buổi, Bổ trợ miễn phí) còn nguyên |
+| 15 | PA không có người dạy: Bổ trợ miễn phí về GVCN, hồ sơ GV không liệt kê PA | giữ; ghi Người dạy ở Kết quả thì lần ghi đó vào hồ sơ GV |
+
+MT0 không sinh Case ở đường nào (đã kiểm), nên N340 không đụng tuyến này. Mockup v53 đủ cho bước 3; bước 4 chỉ bỏ dấu bắt buộc, không đổi bố cục nên không cần mockup (K10).
+Còn phải đọc lúc viết kế hoạch code: `BangSos`, `MoRongSos`, `ChiTietKyNang`; trang Phân tích đếm PA "Được thay" ra sao; chữ chuông và email về PA.
+
 ## Bước kế
-Chủ SP duyệt mockup màn Chọn PA (K10) → kế hoạch code Đợt 11, sau Đợt 10 và đợt Final + MT0.
+Mockup Chọn PA đã duyệt (N341). PTA viết kế hoạch code Đợt 11 sau khi Đợt 10 và đợt Final + MT0 xong, trên code mới nhất lúc đó.

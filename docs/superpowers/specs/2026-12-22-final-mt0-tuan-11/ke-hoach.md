@@ -14,7 +14,7 @@
 - Lớp có tuần Final trước 04/01/2027: **mọi thứ như cũ**. Pre FOU và HV không lên FT: như cũ.
 - MT0 đã dời tay hoặc đã có điểm: không đụng.
 - Không thêm điều kiện chặn, không thêm bước cho Head hay GV (K1, K3).
-- Chỉ đổi chữ và số trên màn sẵn có, nên không cần mockup (K10).
+- Việc 1–5 chỉ đổi chữ và số trên màn sẵn có, không cần mockup. **Việc 6 đổi lưới Kế hoạch Test: cần mockup v55 được duyệt (K10)**; gọi skill `thiet-ke` đầu tiên (K15).
 
 ## Hai câu đang chờ chị Vi
 Làm theo đề xuất, mỗi câu nằm ở **một** hằng số để đổi trong một dòng:
@@ -78,7 +78,30 @@ Làm theo đề xuất, mỗi câu nằm ở **một** hằng số để đổi 
 - [ ] HV vào FT sớm ở tuần 10 hoặc 11: cho phép. MT0 theo HV, GV cũ chấm, đứng trước MT1.
 - [ ] Phép kiểm `FinalMt0-5`: điền sẵn 25/01 cho dòng FT và 18/01 cho dòng ELE trong cùng một lớp BE; Final 28/12 điền sẵn 04/01 cho cả hai; bàn giao của HV lên FT hạn 24/01. **Commit.**
 
+## Việc 6 · MT0 là một MT bình thường ở Kế hoạch Test (N340)
+**Chỉ làm khi chủ SP đã duyệt mockup `thiet-ke/v55/ke-hoach-test-mt0.html`** (năm khung; hình ảnh theo sát, thao tác theo bảng dưới). Chưa duyệt lúc tới việc này thì xong Việc 1–5 trước, hỏi PTA.
+
+| Chỗ | Hôm nay | Sau |
+|---|---|---|
+| Lưới lớp FT | ô nhỏ chồng trên ô MT1, bấm thì sang hồ sơ Mock | cột MT0 trước MT1, rộng 186 như cột MT; chỉ có khi lớp có ít nhất một HV có MT0 (tính cả MT0 đã xoá) |
+| Lưới lớp BE, ELE, FOU | ô nhỏ dưới ô Final | cột MT0 sau Final, rộng 220, luôn có; dòng phụ "đề xuất {tuần}" = `tuanMt0` của lớp |
+| Bấm ô MT0 | đổi trang | mở `HopKyNang` tại chỗ: dời cả lượt, dời / vắng / xoá từng môn, lịch sử, ghi chú; tên lượt vẫn dẫn sang hồ sơ |
+| Ô trống | không có gì | nút lặng "+ MT0" (viền đứt, chữ mờ; không phải nút "Xếp MTn" đậm) |
+| "+ MT" cuối hàng FT | MT kế tiếp · S Ex | thêm "MT0 · đầu vào" khi lớp chưa có cột MT0 và HV chưa có MT0 |
+| "Xếp nhiều MT", khối Đợt | MT mới · MT1… | thêm MT0 sau "MT mới"; "MT mới" không bao giờ tự chọn MT0 |
+
+- [ ] Web `web/src/modules/test/keHoach/`: `LuoiKeHoach.tsx` lấy cột từ `data.cot`, bỏ hai chỗ vẽ `OMt` MT0 (dưới `ci === 0` và sau `final`), dùng lại `ODotGon`, `ODaXoa`. MT0 có điểm: Overall, **không ✓ ✗** (không có kỳ vọng). Hàng S Ex vẫn thẳng cột MT1: ô dưới MT0 để trống, không đánh số S Ex theo chỉ số cột. `chiMt0` (GV Speaking): vẫn chỉ thấy MT0. Trang lượt của MT0 dùng kind `mt0`. Cột MT0 không tính vào "đợt đang tới" lúc tự cuộn khi HV đã có MT1.
+- [ ] Máy chủ `server/src/keHoach/keHoachTest.ts`: `HangFT.mt0`, `HangThuong.mt0` thành một đợt như mọi đợt (kỹ năng, tuần, Overall, ghi chú, đã xoá, đã huỷ). Không thêm câu SQL theo từng HV. `POST /ke-hoach-test/hang-loat` nhận đợt 0: đã có điểm → "MT0 đã có điểm" (không xếp được); đã có lịch → dời; chưa có → tạo.
+- [ ] Tạo tay: `createAttempt` (`server/src/fasttrack/attempts.ts`) đang ghi cứng `'mock'` và `kiemSoMtMoi` chặn số nhỏ hơn 1 → số 0 thành `kind = 'mt0'`. Một lộ trình một MT0 (UNIQUE `cycle_id, attempt_no`): đã có dòng huỷ thì hồi sinh bằng `hoiSinhLuot`, không tạo dòng hai. Lượt và `attempt_skills` đều `plan_source = 'manual'`.
+- [ ] Máy không đụng MT0 xếp tay: `dongBoMt0` nhánh huỷ (bỏ hướng Lên FT) và `noiMt0VaoFt` nhánh Không lên FT (`server/src/fasttrack/mt0.ts`) bỏ qua dòng `manual`; `mt0TheoFinal` đã bỏ qua sẵn. HV sau đó chọn Lên FT mà đã có MT0 xếp tay: dùng luôn MT0 đó, không tạo thêm. Kết thúc lộ trình vẫn huỷ lượt chưa thi như mọi MT (N182).
+- [ ] MT0 xếp tay là đầu vào (N264): HV đang FT chưa có đầu vào (`baseline_attempt_id`, `baseline_score` trống) thì điểm MT0 thành đầu vào, cùng cách `noiMt0VaoFt`. Đã có đầu vào thì **không ghi đè**.
+- [ ] Tuần điền sẵn khi bấm "+ MT0": lớp thường = `tuanMt0`; FT chưa thi MT1 = tuần trước MT1, đã qua thì tuần này; còn lại = tuần này. Sai thứ tự với MT1 chỉ hỏi "Vẫn xếp vào tuần này" (`kiemTuanMt0Cho`), không chặn.
+- [ ] Quyền: ai xếp được MT thì xếp được MT0 (`requireSuaLichTest`), không thêm quyền mới. GV chỉ xem: ô là liên kết như mọi MT, ô trống là "—".
+- [ ] **Không đổi:** chip SOS của MT0 chỉ để nhìn, như nay; MT0 không sinh Case hay việc Phối hợp; không tính vào "Chưa đủ lịch MT", số MT, "Lệch thứ tự MT". Người chấm MT0 như nay. Pre FOU, KET, PET: không có cột MT0.
+- [ ] Phép kiểm `FinalMt0-6`: xếp tay cho HV ELE chưa chọn Lên FT → có MT0, hướng của HV không đổi; chốt lên lớp thường rồi đổi hướng → MT0 còn nguyên · HV FT vào thẳng → tạo, có điểm thì thành đầu vào; HV đã có đầu vào → đầu vào giữ nguyên · xoá rồi xếp lại → vẫn một dòng · hai người cùng bấm → một MT0 · xếp nhiều với đợt 0: ba kết quả tạo, dời, đã có điểm · điểm MT0 dưới kỳ vọng → 0 Case, 0 việc Phối hợp · người không có quyền → 403. **Commit.**
+
 ## Tốc độ + compute (K18)
+- Kế hoạch Test: 0 request mới, 0 câu SQL theo từng HV; ghi số câu và thời gian trước, sau của `/ke-hoach-test` với lớp đông nhất trên bản chép.
 - `/my-work` và Cần chấm: thêm tối đa 1 câu cho cả danh sách (lớp nào có HV lên FT). Đọc cùng câu lấy lớp nếu gộp được.
 - Tạo MT0 cả lớp: thêm 1 câu đọc tuần Final của từng HV.
 - Trang Cuối khoá: 0 request mới.
@@ -97,6 +120,9 @@ Làm theo đề xuất, mỗi câu nằm ở **một** hằng số để đổi 
 | Head kết thúc lớp ở tuần 11 | việc chấm MT0 còn | 4 |
 | Chốt lộ trình muộn, sau khi thi Final | MT0 vẫn vào tuần sau Final; tuần đó đã qua thì tuần này | 1 |
 | Lớp hết khoá ở tuần 11 nhưng HV chưa sang FT | HV vẫn trong lớp cũ, việc của GV cũ còn đủ | 3, 4 |
+| Xếp tay MT0 cho HV chưa chọn Lên FT, sau đó HV lên lớp thường | MT0 còn, không ai huỷ hộ | 6 |
+| HV FT đã thi MT1, xếp MT0 | hỏi lại, vẫn xếp được; không đổi MT1 | 6 + bấm thử |
+| HV có MT0 xếp tay rồi mới chọn Lên FT | dùng MT0 đó, không có cái thứ hai | 6 |
 | "Chuyển ngay hôm nay" ở tuần 10 | MT0 giữ ở tuần 11, bổ trợ vẫn do GV cũ dạy | 2, 5 |
 
 **Phép kiểm cũ phải sửa theo luật mới:** `prMt0`, `prLc`, `prCuoiKhoa`, `prLtGon`, `prMt0Em`, `prCt2`. Ngày thử trước 04/01/2027 thì giữ kỳ vọng cũ, thêm bản sau mốc. Mỗi chỗ sửa ghi một dòng lý do trong mô tả PR. Chạy lại: `prLt2b`, `prKv`, `prKyVongMt0`, `prOv3b`, `prN71`, `prQtv2Han`.
@@ -111,7 +137,8 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép, đẩy ng�
 6. Head kết thúc lớp ngày 18/01: GV vẫn thấy việc chấm MT0.
 7. HV sang FT 25/01: GV cũ ghi Mini Test ngày 26/01 được; ngày 28/01 việc đã khép, Case mở lại được.
 8. GVCN lớp FT: thấy MT0 làm đầu vào, không thấy bổ trợ lớp thường còn nợ.
-9. Lớp có Final 28/12: đi lại bước 1 đến 3, mọi thứ như trước.
+9. Head ở Kế hoạch Test: bấm "+ MT0" cho một HV FT và một HV ELE, dời Speaking, báo vắng, xoá, khôi phục; xếp MT0 cho 3 HV bằng "Xếp nhiều MT"; GV chỉ xem không thấy nút.
+10. Lớp có Final 28/12: đi lại bước 1 đến 3, mọi thứ như trước.
 
 Ảnh: Cuối khoá, Kế hoạch Test, panel PA bổ trợ, panel Chuyển lớp một HV; 1440.
 
