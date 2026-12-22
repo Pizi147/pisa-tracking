@@ -38,7 +38,7 @@ function cauHeQua(tt: ThaoTac, mon: string, laThuong: boolean, vang: ReturnType<
     case 'doi-han': return t('Hạn chấm mới chỉ áp cho {mon}; hết ngày hạn mới tính quá hạn.', { mon });
     case 'bo-ky-nang': return t('{mon} ra khỏi MT này, không tính vào kết quả. Khôi phục được ngay ở dòng {mon}.', { mon });
     case 'bao-vang': return vang?.khongDuThi
-      ? t('Tuần Test đã qua 2 tuần: ghi Không dự thi cho {mon} — không dời, không tính lần vắng.', { mon })
+      ? t('Tuần Test đã qua 2 tuần: ghi Đã huỷ cho {mon}, không dời, không tính lần vắng.', { mon })
       : laThuong
         ? t('Ghi "-" cho {mon}: dời sang {x}; vắng mấy lần cũng không tự huỷ — cần thì ⋯ › Huỷ điểm.', { mon, x: vang?.tuanMoi ?? t('tuần sau') })
         : t('Ghi "-" cho {mon}: lần đầu dời sang tuần sau tuần Test; vắng 2 lần thì huỷ.', { mon });

@@ -45,7 +45,7 @@ const TRUONG: Record<string, [string, LoaiLichSu, Kieu]> = {
   exam_period_id: ['Dự kiến thi', 'target', 'tuan'],
   exam_month: ['Dự kiến thi', 'target', 'thang'],
   exam_date: ['Ngày thi', 'target', 'ngay'],
-  start_period_id: ['Tuần bắt đầu', 'target', 'tuan'],
+  start_period_id: ['Tuần bắt đầu LT', 'target', 'tuan'],
   status: ['Trạng thái', 'trang-thai', 'trangThai'],
   archived_at: ['Lưu trữ', 'trang-thai', 'ngay'],
   /* OV-13m: Bước tiếp sau thi (`cycle.buoc_tiep`). */

@@ -23,7 +23,9 @@ import {
   tieuChiPhan, tieuChiTrong, type BanGhiBc, type DiemGocBc, type DotBc, type KhongCan, type MucBc, type PhanBc, type QuyetKyNang, type TuyChinhDot,
 } from '../../../shared/domain/index.ts';
 
-const VAI_VIET_HO = ['manager', 'system_admin'];
+/** N324 (chủ SP 22/12): Admin viết hộ được như Head, chỉ quyền VIẾT; quyền giao / theo dõi việc vẫn là `qlViec`. */
+const VAI_VIET_HO = ['manager', 'system_admin', 'office_admin'];
+const VAI_QL_VIEC = ['manager', 'system_admin'];
 /** BC-DOT-QL: ai quyết đợt nào cần báo cáo (bỏ / thêm đợt) — như quyền xuất, trừ TVV (chủ SP 06/11). */
 const VAI_QUYET_DOT = ['manager', 'system_admin', 'office_admin'];
 
@@ -58,6 +60,8 @@ export function quyenBc(p: Principal, c: Pick<Lop, 'id' | 'branch_id'>, homNay =
     /** Rà #2353 P1-1: GV đã rời lớp — đợt → phần mình còn phải viết (rỗng = không được gì). */
     gvCu,
     vietHo: vai.some((v) => VAI_VIET_HO.includes(v)),
+    /** Nhận ghi đè người phụ trách, sửa người theo dõi việc Báo cáo PH: Head / GĐCN / Quản trị (Admin không, N234 ④). */
+    qlViec: vai.some((v) => VAI_QL_VIEC.includes(v)),
     /** PR b: xuất Excel — QL, Admin, TVV (chủ SP 05/11). */
     xuat: vai.some((v) => VAI_XUAT_BC.includes(v)),
     /** BC-DOT-QL: bỏ / thêm đợt — QL, Quản trị, Admin ở chi nhánh lớp (TVV, GV không); GĐCN mang `roleKey` 'manager' (VAI-0). N281: cũng là quyền sửa hạn đợt. */

@@ -149,7 +149,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(ghi.trim().length > 0 && ghi !== 'Head sửa ghi chú lần xử lý', `Mô tả trống khi sửa: "${ghi}"`);
   }));
 
-  await checkAsync('OV7a-2b · N278 ② (PR-70): Head duyệt WL 3 = xong ngay (không còn "Đã thực hiện" / "Chưa thực hiện"); GVCN sửa ngày · người · ghi chú ở Sửa; GVBM 403', () => thu(() => {
+  await checkAsync('OV7a-2b · N278 ② (PR-70): Head duyệt WL3 = xong ngay (không còn "Đã thực hiện" / "Chưa thực hiện"); GVCN sửa ngày · người · ghi chú ở Sửa; GVBM 403', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 2);
     const g = guiWl3(sid, [v1]);
     yc.duyetYeuCau(P.mbManager, g.the.id);
@@ -163,7 +163,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
 
   await checkAsync('OV7a-2c · Ý thức: Khai bậc — GVCN sửa bậc đã khai; N50 (8): có lần xử lý GVCN vẫn sửa (nhật ký), QL sửa được và thang tính lại', () => thu(() => {
     const sid = moiEm(); const [v1] = nVp(sid, 1);
-    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2 tháng 8, cô Hà gửi' });
+    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2 tháng 8, cô Hà gửi' });
     assert(xu.yThucHocVien(gvcn, sid).canSuaKhai === true, 'GVCN thấy Sửa');
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai → gửi Head duyệt; Head duyệt mới đổi (chi tiết: prN70). */
     const g1 = xu.suaKhaiBac(gvcn, sid, { bac: 3, ghiChu: 'Report 3 tháng 8, cô Hà gửi' });
@@ -176,7 +176,7 @@ export async function runPrOv7aTests(t: YThucTestKit) {
     assert(xu.yThucHocVien(gvcn, sid).canSuaKhai === true && xu.yThucHocVien(P.mbManager, sid).canSuaKhai === true, 'N50 (8): GVCN + QL đều thấy Sửa');
     yc.duyetYeuCau(P.mbManager, xu.suaKhaiBac(gvcn, sid, { bac: 4, ghiChu: 'GVCN sửa sau khi có lần xử lý' }).yeuCauId);
     assert(nhatKy('discipline.declare_level_edit', sid).length === 2, 'N50 (8): GVCN sửa sau lần xử lý có nhật ký');
-    xu.suaKhaiBac(P.mbManager, sid, { bac: 5, ghiChu: 'Head sửa: HV đã qua Report 5 trước khi dùng web' });
+    xu.suaKhaiBac(P.mbManager, sid, { bac: 5, ghiChu: 'Head sửa: HV đã qua RP 2.2 trước khi dùng web' });
     const hv = xu.yThucHocVien(P.mbManager, sid);
     assert(hv.bac === 5 && hv.keTiep.bac === 6, `thang tính lại từ bậc mới: ${hv.bac} → ${hv.keTiep.bac}`);
     assert(maLoi(() => xu.suaKhaiBac(gvbm, sid, { bac: 1, ghiChu: 'GVBM sửa khai bậc' })) === 403, 'GVBM 403');

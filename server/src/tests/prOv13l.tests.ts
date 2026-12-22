@@ -292,7 +292,7 @@ export async function runPrOv13lTests(t: YThucTestKit) {
     `INSERT INTO discipline_measures (student_id, cycle_id, kind, status, performed_on, note, created_at, created_by) VALUES (?, ?, 'report_1', 'done', ?, 'N36', ?, ?)`,
   ).run(sid, cyc, addDays(TODAY, -3), NOW, QL.userId);
   const bac = (sid: number) => yt.trangThaiYThuc([sid]).get(sid).bac as number;
-  await checkAsync('N36-1 · Cuối khoá Lên lớp "Ngay hôm nay": dòng có Reset bậc → khoá mới reset_bac_y_thuc = 1, bậc về 0; dòng không tích → giữ bậc (Report 1)', async () => {
+  await checkAsync('N36-1 · Cuối khoá Lên lớp "Ngay hôm nay": dòng có Reset bậc → khoá mới reset_bac_y_thuc = 1, bậc về 0; dòng không tích → giữ bậc (RP 1.1)', async () => {
     const fou = lop('FOU', 10), be = lop('BE', 1);
     const a1 = em(fou, { ma: 'FOU' }), a2 = em(fou, { ma: 'FOU' });
     report1(a1.sid, a1.cyc); report1(a2.sid, a2.cyc);

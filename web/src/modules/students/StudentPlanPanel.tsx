@@ -110,7 +110,7 @@ export function StudentPlanPanel({ cycleId, studentName, ratio, onSuaThongTin, o
               ))}
 
               {!startPeriodId ? (
-                <Empty title={t('Chưa có Tuần bắt đầu')} hint={t('Điền Tuần bắt đầu ở Sửa thông tin — lịch MT đề xuất hiện ngay ở đây.')}
+                <Empty title={t('Chưa có Tuần bắt đầu LT')} hint={t('Điền Tuần bắt đầu LT ở Sửa thông tin — lịch MT đề xuất hiện ngay ở đây.')}
                   action={onSuaThongTin ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={onSuaThongTin}>{t('Sửa thông tin')}</button> : undefined} />
               ) : rows.length === 0 ? (
                 sugg.error ? <ErrorState message={sugg.error.message} hint={sugg.error.hint} status={sugg.error.status} onRetry={sugg.reload} /> : <Skeleton rows={3} />

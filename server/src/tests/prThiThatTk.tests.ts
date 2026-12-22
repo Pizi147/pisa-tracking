@@ -51,13 +51,13 @@ export async function runPrThiThatTkTests(t: any) {
     assert(!r.gv.some((x: any) => x.ds.some((m: any) => m.cycleId === c.cycleId)), 'HV tổng tuần 0 không vào gv');
   });
 
-  check('THI-THAT V2 · KCK báo cáo gồm WL 2: trừ khỏi số chính, vào "Tổng thể" (HV có Target); HV không Target không vào % nào', () => {
+  check('THI-THAT V2 · KCK báo cáo gồm WL2: trừ khỏi số chính, vào "Tổng thể" (HV có Target); HV không Target không vào % nào', () => {
     const v = kq({ ovr: 7, target: 6 }), dd = kq({ ovr: 6, target: 6 }), x = kq({ ovr: 5, target: 6 });
     const k1 = kq({ ovr: 5, target: 6, kck: true }), w2 = kq({ ovr: 7, target: 6, wl2: true }), kt = kq({ ovr: 5, target: null, kck: true });
     const r = d.thongKeThiThat([v, dd, x, k1, w2, kt], new Map());
     assert(r.tong.exceed === 1 && r.tong.dat === 1 && r.tong.fail === 1, `trừ KCK: ${JSON.stringify(r.tong)}`);
     assert(r.tong.tongThe.exceed === 2 && r.tong.tongThe.dat === 1 && r.tong.tongThe.fail === 2, `tổng thể: ${JSON.stringify(r.tong.tongThe)}`);
-    assert(r.tong.kck === 3 && !d.coMucThi(w2) && d.laKckBaoCao(w2), 'WL 2 vào nhóm KCK của báo cáo');
+    assert(r.tong.kck === 3 && !d.coMucThi(w2) && d.laKckBaoCao(w2), 'WL2 vào nhóm KCK của báo cáo');
   });
 
   check('THI-THAT · W thi thật vào W1 và W2; thi lại W → GV L không có mục; KCK không vào gv', () => {

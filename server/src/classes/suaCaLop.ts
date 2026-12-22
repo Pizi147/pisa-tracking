@@ -1,6 +1,6 @@
 import { db, theoLo, tx } from '../db.ts';
 import {
-  CHI_SUA_THONG_TIN, CO_DIEM_SQL, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, cauMtSeDoi, coONhapLienHe, locLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
+  CHI_SUA_THONG_TIN, chuTargetKck, fmtBand, docEmail, PERMISSIONS, LO_LUU_SUA_CA_LOP, TOI_DA_LUU_SUA_CA_LOP, chiaLoSuaCaLop, ROI_LOP_SUA_CA_LOP, coONhapLienHe, locLienHe, NHAN_LIEN_HE, kyThiCuaChuongTrinh, type VanDeNhap, soTenViet, tenMonNgan, luuMon, luuMonCt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chanGiaoDichNeuSapHetGio } from '../platform/hanGio.ts';
 import { voiNguon, writeAudit } from '../platform/audit.ts';
@@ -11,7 +11,9 @@ import {
   docDuKienThi, docTargetCua, docTuanBatDau, kiemTuanSauLoTrinhTruoc, duocDoiTarget, loiDoiTarget, reviseTarget, updateCycle,
 } from '../fasttrack/cycles.ts';
 import { donKhoaGuiCu, laLopThuong } from './intake.ts';
-import { lichMtCua } from './schedule.ts';
+import { doiMtTheoTuan, mtSeDoi } from './schedule.ts';
+import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
+import { chayCoChup, daoDuoc, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
 import { apMonDangKy, boMonThuong, duocDoiMon, type TomTatMon } from '../fasttrack/monDangKy.ts';
@@ -38,7 +40,9 @@ export type DongSua = {
   cu?: Record<string, unknown>;
 };
 /** PR-11: `hoanTac` = lần lưu là Hoàn tác — ô lệch `cu` thì bỏ (giữ sửa của người khác), không 409. */
-type DauVao = { rows: DongSua[]; lyDoTarget?: string; hoanTac?: boolean };
+type DauVao = { rows: DongSua[]; lyDoTarget?: string; hoanTac?: boolean;
+  /** N351: đổi Tuần bắt đầu — chỉ `true` mới dời MT (một lựa chọn cho cả lô). */ doiMt?: unknown;
+  /** N351: Hoàn tác — bản ghi đảo MT của đúng lô đó. */ daoMt?: unknown };
 
 export const TOI_DA_DONG_SUA_CA_LOP = 60;
 /** Panel này không có nút "Đề xuất sửa" (khác `CHI_QL_SUA` của đường một em) — chỉ nói ai được đổi. */
@@ -51,7 +55,7 @@ export const CHI_QL_DOI_TARGET = 'Chỉ Head, TVV hoặc CX đổi được Targ
 export const duocSuaCaLop = (p: Principal, ctx: Ctx) => can(p, PERMISSIONS.STUDENT_EDIT, ctx) || can(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx);
 const HO_SO = ['fullName', 'dob', 'email', 'consultantUserId', 'phone', 'parentName', 'parentRelation', 'parentPhone'] as const;
 const LO_TRINH = ['startWeek', 'examDate', 'target', 'baseline', 'monDangKy', 'dvL', 'dvR', 'dvW1', 'dvW2', 'dvW', 'dvS', 'dvGrammar'] as const;
-const NHAN: Record<string, string> = { monDangKy: 'Môn học', fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', consultantUserId: 'TVV', startWeek: 'Tuần bắt đầu', examDate: 'Dự kiến thi', target: 'Target', baseline: 'Đầu vào Overall', dvL: 'Đầu vào L', dvR: 'Đầu vào R', dvW1: 'Đầu vào W1', dvW2: 'Đầu vào W2', dvW: 'Đầu vào W', dvS: 'Đầu vào S', dvGrammar: 'Đầu vào Grammar', ...NHAN_LIEN_HE };
+const NHAN: Record<string, string> = { monDangKy: 'Môn học', fullName: 'Họ tên', dob: 'Ngày sinh', email: 'Email', consultantUserId: 'TVV', startWeek: 'Tuần bắt đầu LT', examDate: 'Dự kiến thi', target: 'Target', baseline: 'Đầu vào Overall', dvL: 'Đầu vào L', dvR: 'Đầu vào R', dvW1: 'Đầu vào W1', dvW2: 'Đầu vào W2', dvW: 'Đầu vào W', dvS: 'Đầu vào S', dvGrammar: 'Đầu vào Grammar', ...NHAN_LIEN_HE };
 
 /**
  * Em ĐANG HỌC lớp `classId` (`ids` = chỉ những em này; `null` = cả lớp) + lộ trình hiện tại (đang chạy, seq lớn nhất — như
@@ -323,40 +327,25 @@ function kiemLo(p: Principal, classId: number, input: DauVao) {
     if (qua.includes(x.s.id)) x.issues.push({ row: i + 1, field: 'email', message: `${qua.length} HV đổi email cho nhau — mỗi lần lưu tối đa ${LO_LUU_SUA_CA_LOP} HV; lưu bớt rồi sửa tiếp.`, muc: 'loi' });
   }
 
-  /* Cảnh báo MT sẽ dời (M6) — cùng câu với panel Thông tin HV (`cauMtSeDoi`). Lượt của mọi lộ trình đổi tuần đọc MỘT câu theo lô. */
-  const doiTuan = dong.filter((x) => x.c?.route && x.tuanMoi);
-  const luotOf = new Map<number, any[]>();
-  theoLo(doiTuan.map((x) => x.c.id as number), (lo, ph) => {
-    for (const a of conn.prepare(`SELECT a.cycle_id, a.attempt_no AS attemptNo, a.status, a.plan_source AS planSource, ${CO_DIEM_SQL('a')} AS coDiem,
-        (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS weekStart
-        FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
-      if (!luotOf.has(a.cycle_id)) luotOf.set(a.cycle_id, []);
-      luotOf.get(a.cycle_id)!.push({ ...a, scored: !!a.coDiem });
-    }
-  });
-  const tuanCu = new Map<number, string | null>();
-  theoLo([...new Set(doiTuan.map((x) => x.cuTuan).filter((v): v is number => v != null))], (lo, ph) => {
-    for (const w of conn.prepare(`SELECT id, week_start FROM report_periods WHERE id IN (${ph})`).all(...lo) as any[]) tuanCu.set(w.id, w.week_start);
-  });
-  const canhBaoMt: Array<{ studentId: number; cau: string }> = [];
-  for (const x of doiTuan) {
-    if (x.tuanMoi === (x.cuTuan != null ? tuanCu.get(x.cuTuan) : null)) continue;
-    const cau = cauMtSeDoi(lichMtCua(cls, x.c.route), luotOf.get(x.c.id) ?? [], x.tuanMoi!, demoToday());
-    if (cau) canhBaoMt.push({ studentId: x.s.id, cau });
-  }
-  return { cls, dong, canhBaoMt, roiEmail };
+  return { cls, dong, roiEmail };
 }
 
+/** N351: HV lộ trình FT đang có Tuần bắt đầu và đổi sang tuần khác (điền lần đầu không hỏi dời). */
+const doiTuan = (x: { c: any; tuanMoi?: string }) => !!x.c?.route && !!x.c.start_period_id && !!x.tuanMoi && x.tuanMoi !== x.c.tuan_bd;
+const LOAI_DAO_MT = 'lop.doi_mt';
+
 export function xemTruocSuaCaLop(p: Principal, classId: number, input: DauVao) {
-  const { dong, canhBaoMt } = kiemLo(p, classId, input);
+  const { dong } = kiemLo(p, classId, input);
   return {
-    rows: dong.map((x) => ({ studentId: x.s.id as number, issues: x.issues })), canhBaoMt,
+    rows: dong.map((x) => ({ studentId: x.s.id as number, issues: x.issues })),
+    /** N351: MT sẽ dời nếu chọn "Dời MT theo" — cùng lõi lúc lưu; web chỉ tính HV gửi được. */
+    mtSeDoi: mtSeDoi(dong.filter(doiTuan).map((x) => ({ cycleId: x.c.id as number, tuanMoi: x.tuanMoi! }))),
     /** P8: tóm tắt đổi môn từng em (chỉ em đổi thật) — chân panel cộng lại. */
     monHoc: dong.filter((x) => x.monTom?.doi).map((x) => ({ studentId: x.s.id as number, ...x.monTom! })),
   };
 }
 
-export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number; boQua?: { studentId: number; ten: string }[]; giu?: number } {
+export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { idempotencyKey?: string }): { daSua: number; boQua?: { studentId: number; ten: string }[]; giu?: number; /** N351: bản ghi đảo MT của lô (Hoàn tác gửi lại). */ daoMt?: number } {
   const conn = db();
   /* Lưu theo lô (web gửi từng `LO_LUU_SUA_CA_LOP` em): một request không ghi cả lớp — 10 s của Netlify. */
   if (Array.isArray(input?.rows) && input.rows.length > TOI_DA_LUU_SUA_CA_LOP) {
@@ -394,6 +383,13 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     const vuaGhi = daGhi();
     if (vuaGhi) return JSON.parse(vuaGhi.value);
     let daSua = 0;
+    /* N351: Hoàn tác — trả MT về đúng chỗ trước lần lưu đó, TRƯỚC khi trả các ô; có người vừa sửa MT thì giữ MT, các ô khác vẫn về cũ. */
+    let giuMt = 0;
+    if (input.hoanTac === true && input.daoMt != null) {
+      const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.daoMt), LOAI_DAO_MT, cls.id) as BanGhiDao | undefined;
+      if (g && g.nguoi === p.userId && daoDuoc(g)) daoLai(conn, g, p.userId);
+      else giuMt = 1;
+    }
     const tu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM audit_logs').get() as any).m as number;   // OV-15i1: dòng nhật ký của lô nằm sau id này
     /* TD-HEAD-CX (rà PTA (3)): đổi TVV cả lớp → đồng bộ người theo dõi Head / CX MỘT lần cuối lô (không 2 câu mỗi em). */
     trongLoTheoDoi(() => { for (const { r, s, c, hoSo, doiTarget, monTom, dauVao } of dong) {
@@ -415,8 +411,17 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
         throw e;
       }
     } });
-    const giu = dong.reduce((n, x) => n + x.giu, 0);   // PR-11: Hoàn tác — số ô giữ bản người khác vừa sửa
-    const out = { daSua, ...(boQua.length ? { boQua } : {}), ...(giu ? { giu } : {}) };
+    /* N351: "Dời MT theo" — một lần cho mọi lộ trình vừa đổi tuần của lô, sau khi các ô đã lưu. */
+    let daoMt: number | null = null;
+    const cyDoi = input.doiMt === true ? dong.filter(doiTuan) : [];
+    if (cyDoi.length) {
+      chanGiaoDichNeuSapHetGio();
+      const ids = cyDoi.map((x) => x.c.id as number);
+      const { g } = chayCoChup(conn, dongDaoLoTrinhNhieu(ids, cyDoi.map((x) => x.s.id as number)), () => doiMtTheoTuan(ids, p.userId));
+      if (!g.rong) daoMt = luuGhiDao(conn, { loai: LOAI_DAO_MT, bang: 'classes', id: cls.id, nguoi: p.userId, ghi: g });
+    }
+    const giu = giuMt + dong.reduce((n, x) => n + x.giu, 0);   // PR-11: Hoàn tác — số ô giữ bản người khác vừa sửa
+    const out = { daSua, ...(boQua.length ? { boQua } : {}), ...(giu ? { giu } : {}), ...(daoMt ? { daoMt } : {}) };
     /* OV-15i1 (C22 "lô = một lần lưu"): MỘT mục ở Lịch sử lớp, mở ra từng em (đọc các dòng giữa `tu` và mục này). */
     if (daSua) writeAudit({ actorUserId: p.userId, action: 'class.sua_ca_lop', entityType: 'class', entityId: cls.id, entityLabel: cls.code, after: { daSua, tu } });
     if (key) {

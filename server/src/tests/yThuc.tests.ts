@@ -114,7 +114,7 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(e.vp.length === 2 && e.vp.every((v) => v.t === 'da_ghi_nhan' && v.ghiNhan) && e.nhom === null, JSON.stringify(e));
   });
 
-  check('YT4 (11) · DEMO (b) Lê Quang Huy: 3 vi phạm 08–10/09 ghi 10/09 → Cần xử lý, hạn hôm nay (còn 1 ngày), bậc kế Report 1', () => {
+  check('YT4 (11) · DEMO (b) Lê Quang Huy: 3 vi phạm 08–10/09 ghi 10/09 → Cần xử lý, hạn hôm nay (còn 1 ngày), bậc kế RP 1.1', () => {
     const e = em('Lê Quang Huy');
     assert(e.nhom === 'bat_buoc' && e.vp.length === 3 && e.vp.every((v) => v.t === 'can_xu_ly' && v.han === TODAY), JSON.stringify(e.vp));
     assert(e.ke === 'report_1' && t.addDays(TODAY, 0) === e.han, 'bậc kế / hạn');
@@ -134,14 +134,14 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(!the('bao_len_y_thuc', 'Vũ Hải Đăng').some((x) => x.trangThai === 'cho'), 'không thẻ Báo QL đang chờ');
   });
 
-  check('YT4 (11) · DEMO (e) Nguyễn Minh An: Report 1 → Report 2 → WL 1 (có tệp) → bậc kế "Report 4 + Meeting CX/GĐCN"; một vi phạm Mới', () => {
+  check('YT4 (11) · DEMO (e) Nguyễn Minh An: RP 1.1 → RP 1.2 → WL1 (có tệp) → bậc kế "RP 2.1 + M"; một vi phạm Mới', () => {
     const e = em('Nguyễn Minh An');
     assert(e.bac === 3 && e.ke === 'report_4_meeting' && e.nhom === 'moi', JSON.stringify({ bac: e.bac, ke: e.ke, nhom: e.nhom }));
     const wl1 = one(`SELECT id FROM discipline_measures WHERE student_id = ? AND kind = 'wl_1' AND status = 'done' AND id <= ?`, e.id, MMAX);
-    assert(wl1 && one(`SELECT COUNT(*) n FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, wl1.id).n === 1, 'WL 1 có tệp');
+    assert(wl1 && one(`SELECT COUNT(*) n FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, wl1.id).n === 1, 'WL1 có tệp');
   });
 
-  check('YT4 (11) · DEMO (f) Lương Gia Bảo: khai bậc 6 (WL 2) + 3 vi phạm → đề xuất WL 3 chờ QL, thẻ Ý thức có bằng chứng, hạn duyệt còn 2 ngày', () => {
+  check('YT4 (11) · DEMO (f) Lương Gia Bảo: khai bậc 6 (WL2) + 3 vi phạm → đề xuất WL3 chờ QL, thẻ Ý thức có bằng chứng, hạn duyệt còn 2 ngày', () => {
     const e = em('Lương Gia Bảo');
     assert(e.khai === 6 && e.nhom === 'cho_duyet' && e.vp.every((v) => v.t === 'cho_duyet'), JSON.stringify(e));
     assert(e.deXuat?.kind === 'wl_3' && e.deXuat.status === 'cho_duyet' && e.deXuat.han === t.addDays(TODAY, 1), JSON.stringify(e.deXuat));
@@ -156,7 +156,7 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(c.length === 1 && c[0].trangThai === 'tu_choi' && (c[0].lyDoTuChoi ?? '').length >= 10, JSON.stringify(c));
   });
 
-  check('YT4 (11) · DEMO (i) Tô Ngọc Hân: HS cũ khai bậc 2 (H5) → bậc kế WL 1, GVCN tự Xác nhận xử lý được (không cần QL)', () => {
+  check('YT4 (11) · DEMO (i) Tô Ngọc Hân: HS cũ khai bậc 2 (H5) → bậc kế WL1, GVCN tự Xác nhận xử lý được (không cần QL)', () => {
     const e = em('Tô Ngọc Hân');
     assert(e.khai === 2 && e.bac === 2 && e.ke === 'wl_1', JSON.stringify(e));
   });
@@ -167,27 +167,27 @@ export async function runYThucTests(t: YThucTestKit) {
     assert(e.nhom === 'bat_buoc' && e.han === '2026-09-16' && e.vp.every((v) => v.t === 'can_xu_ly'), JSON.stringify(e.vp));
   });
 
-  check('YT4 (11) · DEMO (k) Mạc Tuấn Kiệt: khai WL 1 → Report 4 + Meeting → Report 5 → bậc kế "WL 2" (không cần QL)', () => {
+  check('YT4 (11) · DEMO (k) Mạc Tuấn Kiệt: khai WL1 → RP 2.1 + M → RP 2.2 → bậc kế "WL2" (không cần QL)', () => {
     const e = em('Mạc Tuấn Kiệt');
     assert(e.khai === 3 && e.bac === 5 && e.ke === 'wl_2', JSON.stringify(e));
   });
 
-  check('YT4 (11) · DEMO (l) Nguyễn Bảo Trâm: lớp thường FOU → BE, Report 1 ở khoá trước vẫn cùng chuỗi → bậc kế Report 2 (Q-C)', () => {
+  check('YT4 (11) · DEMO (l) Nguyễn Bảo Trâm: lớp thường FOU → BE, RP 1.1 ở khoá trước vẫn cùng chuỗi → bậc kế RP 1.2 (Q-C)', () => {
     const e = em('Nguyễn Bảo Trâm');
     assert(e.lop === 'HD BE 21' && e.bac === 1 && e.ke === 'report_2', JSON.stringify(e));
     const r1 = one(`SELECT cycle_id FROM discipline_measures WHERE student_id = ? AND kind = 'report_1' AND id <= ?`, e.id, MMAX);
     const hienTai = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, e.id);
-    assert(r1 && hienTai && r1.cycle_id !== hienTai.id, 'Report 1 nằm ở lộ trình khoá trước');
+    assert(r1 && hienTai && r1.cycle_id !== hienTai.id, 'RP 1.1 nằm ở lộ trình khoá trước');
   });
 
-  check('YT4 (11) · DEMO (m) Hà Phương Linh: Meeting CX/GĐCN QL duyệt + Đã thực hiện → "Đã xử lý · Meeting CX/GĐCN", bậc giữ Report 1 (M-11)', () => {
+  check('YT4 (11) · DEMO (m) Hà Phương Linh: Meeting CX/GĐCN QL duyệt + Đã thực hiện → "Đã xử lý · Meeting CX/GĐCN", bậc giữ RP 1.1 (M-11)', () => {
     const e = em('Hà Phương Linh');
     assert(nhan('Hà Phương Linh').filter((x) => x === 'Đã xử lý · Meeting CX/GĐCN').length === 2, nhan('Hà Phương Linh').join(' ; '));
     assert(e.bac === 1 && e.ke === 'report_2' && e.nhom === 'da_xu_ly', JSON.stringify(e));
     assert(the('y_thuc', 'Hà Phương Linh').some((x) => x.trangThai === 'duyet'), 'thẻ đã duyệt');
   });
 
-  check('YT4 (11) · DEMO Q5 + T27 → N246: vi phạm GVCN tự ghi → Đã ghi nhận (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: Report 1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL 1)', () => {
+  check('YT4 (11) · DEMO Q5 + T27 → N246: vi phạm GVCN tự ghi → Đã ghi nhận (Đỗ Minh Khôi); N36: lớp thường → FT giữ bậc (Trần Hải Kiên: RP 1.1, 2 ở lớp BE → sang FT vẫn bậc 2, kế WL1)', () => {
     const k = em('Đỗ Minh Khôi');
     assert(k.vp.length === 2 && k.vp.every((v) => v.t === 'da_ghi_nhan'), JSON.stringify(k.vp));
     const ki = em('Trần Hải Kiên');
@@ -701,11 +701,11 @@ export async function runYThucTests(t: YThucTestKit) {
   const gvbmRead = await call(gvbm, 'GET', `/y-thuc/xu-ly/${r1.json?.id}`);
   const hs5 = makeStudent('HTTP WL3');
   const hv5 = violations(hs5.id, 4);
-  const khai5 = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/khai-bac`, { bac: 6, ghiChu: 'Đã WL 2 tháng 8 (giấy)' });
-  const wl3XuLy = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/xu-ly`, { violationIds: hv5.slice(0, 2), performedOn: TODAY, note: 'Sau WL 2 là Report 7, tự xác nhận được' });
-  const wl3Nhap = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/de-xuat`, { kind: 'wl_3', violationIds: hv5.slice(2), note: 'Đề xuất WL 3 sau WL 2' });
+  const khai5 = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/khai-bac`, { bac: 6, ghiChu: 'Đã WL2 tháng 8 (giấy)' });
+  const wl3XuLy = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/xu-ly`, { violationIds: hv5.slice(0, 2), performedOn: TODAY, note: 'Sau WL2 là RP 3.1, tự xác nhận được' });
+  const wl3Nhap = await call(gvcn, 'POST', `/students/${hs5.id}/y-thuc/de-xuat`, { kind: 'wl_3', violationIds: hv5.slice(2), note: 'Đề xuất WL3 sau WL2' });
   const wl3KhongTep = await call(gvcn, 'POST', `/y-thuc/xu-ly/${wl3Nhap.json?.id}/gui`);   // N146: WL không tệp → 400, nháp còn
-  await call(gvcn, 'POST', '/attachments/link', { ownerType: 'discipline_measure', ownerId: wl3Nhap.json?.id, url: 'https://example.com/wl3', displayName: 'Thư WL 3' });
+  await call(gvcn, 'POST', '/attachments/link', { ownerType: 'discipline_measure', ownerId: wl3Nhap.json?.id, url: 'https://example.com/wl3', displayName: 'Thư WL3' });
   const wl3Gui = await call(gvcn, 'POST', `/y-thuc/xu-ly/${wl3Nhap.json?.id}/gui`);
   const vPost = await call(gvbm, 'POST', '/violations', { studentId: hs.id, category: 'attendance', description: 'Đi muộn 15 phút buổi sáng', idempotencyKey: 'pj-http-1' });
   const vPostAgain = await call(gvbm, 'POST', '/violations', { studentId: hs.id, category: 'attendance', description: 'Đi muộn 15 phút buổi sáng', idempotencyKey: 'pj-http-1' });
@@ -739,11 +739,11 @@ export async function runYThucTests(t: YThucTestKit) {
     for (const k of ['nhom', 'dongThoiGian']) assert(k in (gvbmBoard.json ?? {}), `Tab Ý thức của lớp thiếu khung ${k} (M6)`);
   });
 
-  check('PR-J · #5 (PR-YT4) Gọi thẳng HTTP: bậc do máy chủ quyết (Report 1), panel cũ → 409; khai WL 2 → bậc kế Report 7 xác nhận một bước được (200), WL 3 chỉ đi bằng đề xuất: không tệp vẫn gửi được (N117)', () => {
+  check('PR-J · #5 (PR-YT4) Gọi thẳng HTTP: bậc do máy chủ quyết (RP 1.1), panel cũ → 409; khai WL2 → bậc kế RP 3.1 xác nhận một bước được (200), WL3 chỉ đi bằng đề xuất: không tệp vẫn gửi được (N117)', () => {
     assert(r1.status === 200 && r1.json?.kind === 'report_1' && r1.json?.status === 'done', `Lần đầu: ${r1.status} ${JSON.stringify(r1.json)}`);
     assert(r1Cu.status === 409 && /Bậc đã đổi/.test(r1Cu.json?.error ?? ''), `Panel cũ: ${r1Cu.status} ${r1Cu.json?.error}`);
     assert(khai5.status === 200, `Khai bậc 6: ${khai5.status} ${khai5.json?.error}`);
-    assert(wl3XuLy.status === 200 && wl3XuLy.json?.kind === 'report_7' && wl3XuLy.json?.status === 'done', `Sau WL 2 một bước: ${wl3XuLy.status} ${JSON.stringify(wl3XuLy.json)}`);
+    assert(wl3XuLy.status === 200 && wl3XuLy.json?.kind === 'report_7' && wl3XuLy.json?.status === 'done', `Sau WL2 một bước: ${wl3XuLy.status} ${JSON.stringify(wl3XuLy.json)}`);
     assert(wl3KhongTep.status === 400, `N146 · WL không tệp → 400: ${wl3KhongTep.status}`);
     assert(wl3Nhap.status === 200 && wl3Gui.status === 200 && wl3Gui.json?.status === 'cho_duyet', `N146 · có link thì gửi được: ${wl3Gui.status} ${wl3Gui.json?.error}`);
   });

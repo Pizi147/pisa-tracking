@@ -160,7 +160,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(one('SELECT ghi_nhan_luc = created_at AS b FROM violations WHERE id = ?', sau).b === 1 && xu.lanCuaViecXong(sid)?.id === r.id, 'tự ghi không khép đợt mới');
     xoaNho(); assert(gv.xemGiaoViec(gvcn, 'xu_ly', sid).moTa?.noiDung === 'HV đã cam kết làm bài', 'việc xong: chữ GVCN của lần');
     const tr = em(); xuLy(tr, [ghi(tr)], { note: '' });
-    assert(/^\*\*Report 1\*\* · 1 vi phạm · \d\d\/\d\d$/.test(gv.xemGiaoViec(gvcn, 'xu_ly', tr).moTaTuDong ?? ''), 'để trống Mô tả cho TVV → việc xong vẫn có câu lập sẵn (N251, một dòng N313)');
+    assert(/^\*\*RP 1\.1\*\* · 1 vi phạm · \d\d\/\d\d$/.test(gv.xemGiaoViec(gvcn, 'xu_ly', tr).moTaTuDong ?? ''), 'để trống Mô tả cho TVV → việc xong vẫn có câu lập sẵn (N251, một dòng N313)');
     conn.prepare("UPDATE violations SET ghi_nhan_luc = '2099-01-01T00:00:00.000Z' WHERE id = ?").run(sau);
     assert(xu.lanCuaViecXong(sid) === null, 'ghi nhận ở form = đợt sau');
     const e2 = em(), a = ghi(e2), dx = xu.deXuat(gvcn, e2, { kind: 'wl_3', violationIds: [a], note: 'Vi phạm nặng, đề nghị Head duyệt' }); xoaNho();

@@ -72,13 +72,13 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(h('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-15' }]) === '2026-09-19', 'dừng 1 ngày → 15 + 4');
   });
 
-  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Trao đổi với PH · Report 1 · HV", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
+  await checkAsync('SVYT-K1 · GVCN lưu xử lý → MỘT việc "Trao đổi với PH · RP 1.1 · HV", hạn hôm nay + 4, người giữ = TVV (việc của tôi + chuông)', () => thu(() => {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1] = nVp(sid, 1);
     const r = xuLy(gvcn, sid, [v1]);
     const ds = viecCua(sid);
-    assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'Report 1', JSON.stringify(ds));
+    assert(ds.length === 1 && ds[0].measure_id === r.id && ds[0].trang_thai === 'mo' && ds[0].han === addDays(TODAY, 4) && ds[0].nhan === 'RP 1.1', JSON.stringify(ds));
     const it = viecToi(tvv, sid);
-    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Vi phạm · Report 1 · SVYT HV/.test(it[0].tieuDe)
+    assert(it.length === 1 && it[0].mine && it[0].ownerId === tvv.userId && it[0].due === addDays(TODAY, 4) && /^Trao đổi với PH · Vi phạm · RP 1\.1 · SVYT HV/.test(it[0].tieuDe)
       && it[0].viecId === ds[0].id && it[0].urgency === 'normal' && it[0].statusLabel === 'Chưa hoàn thành', JSON.stringify(it));
     const tb = chuong(tvv);
     assert(tb.length === 1 && tb[0].n === 1 && tb[0].quaHan === 0, 'chuông TVV: ' + JSON.stringify(tb));
@@ -238,7 +238,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const tvv = tvvMoi(); const sid = moiEm(tvv); const [v1, v2] = nVp(sid, 2);
     xuLy(gvcn, sid, [v1]); xuLy(gvcn, sid, [v2]);
     const ds = viecCua(sid);
-    assert(ds.length === 2 && ds[0].nhan === 'Report 1' && ds[1].nhan === 'Report 2', JSON.stringify(ds));
+    assert(ds.length === 2 && ds[0].nhan === 'RP 1.1' && ds[1].nhan === 'RP 1.2', JSON.stringify(ds));
     const kq = ghi(tvv, ds.map((x: any) => x.id), 'da_bao', { ghiChu: 'Báo chung một cuộc gọi' });
     assert(kq.viec.length === 2 && hang('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id IN (?,?)', ds[0].id, ds[1].id).length === 2, 'hai dòng');
     const s2 = moiEm(tvvMoi()); xuLy(gvcn, s2, [nVp(s2, 1)[0]]);

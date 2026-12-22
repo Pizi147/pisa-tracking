@@ -18,7 +18,7 @@ import { CacLoTrinh } from './CacLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacNgan, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacDu, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
@@ -289,7 +289,7 @@ export default function StudentDetailPage() {
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
     .find((x) => dsViec.some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
   /* A3-12 (③ K9d): ô "Ý thức" đầu hồ sơ khi em có bậc hoặc đề xuất chờ QL duyệt — đọc `/y-thuc` đã nạp, không thêm câu. */
-  const yt = yThuc.data, duKien = yt?.deXuat?.status === 'cho_duyet' ? yt.deXuat.nhan : null, bacYt = yt?.bacNhan ? bacNgan(dich(yt.bacNhan)) : null;
+  const yt = yThuc.data, duKien = yt?.deXuat?.status === 'cho_duyet' ? yt.deXuat.nhan : null, bacYt = yt?.bacNhan ? bacDu(dich(yt.bacNhan)) : null;
   const oYThuc = yt && ((yt.bac ?? 0) > 0 || duKien) ? { bac: bacYt, wl: !!bacYt?.startsWith('WL'), duKien } : null;
   const xemYt = data.xemYThuc ?? xemYtVai;   // máy chủ quyết theo em (BPXL kiêm GV lớp khác)
   const nhanTab = (k: keyof typeof HO_SO_TAB_LABEL) => (k === 'y-thuc' && !xemYt ? (cy?.ratio ? t('Phối hợp') : t('Phối hợp SOS')) : HO_SO_TAB_LABEL[k]);   // N63 ⑤
@@ -599,7 +599,7 @@ export default function StudentDetailPage() {
       <StudentManagePanel
         viec={viecQuanLy ?? (p.viec === 'thi-that' && cy?.route ? 'outcome' : null)} onClose={() => { setViecQuanLy(null); if (p.viec === 'thi-that') xoaThamSo('viec'); }} lop={data.currentClass?.code}
         student={thongTinEmCua(data)} quyen={data.viewer} lopHoc={data.lopHoc ?? null}
-        cycle={cy} attempts={data.attempts} onDone={reload} soViPhamMo={data.dauHoSo?.soViPhamMo}
+        cycle={cy} onDone={reload} soViPhamMo={data.dauHoSo?.soViPhamMo}
         onDeXuatSua={data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined} onDoiViec={setViecQuanLy}
       />
     </div>

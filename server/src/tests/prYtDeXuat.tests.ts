@@ -67,10 +67,10 @@ export async function runPrYtDeXuatTests(t: YThucTestKit) {
     assert(hang(`SELECT 1 FROM viec_theo_doi t JOIN meeting_phan mp ON mp.id = t.ref_id WHERE t.loai = 'meeting' AND mp.xu_ly_id = ? AND t.user_id = ?`, mid, cx.userId).length === 2, 'CX theo dõi 2 phần Meeting');
   }));
 
-  await checkAsync('DX-3 · QL duyệt WL 3: GVCN có tin Để biết, CX không được báo', () => thu(() => {
+  await checkAsync('DX-3 · QL duyệt WL3: GVCN có tin Để biết, CX không được báo', () => thu(() => {
     const sid = moiEm(); const mid = gui(sid, 'wl_3');
     yc.duyetYeuCau(ql, theYc(mid));
-    assert(tin(gvcn.userId, mid).some((n) => n.dedup_key === `yt-da-duyet:${mid}`) && tin(cx.userId, mid).length === 0, 'WL 3');
+    assert(tin(gvcn.userId, mid).some((n) => n.dedup_key === `yt-da-duyet:${mid}`) && tin(cx.userId, mid).length === 0, 'WL3');
   }));
 
   await checkAsync('DX-4 · Chờ bạn duyệt: thẻ Ý thức không có dòng điểm / chip SOS; vi phạm + bằng chứng đọc ở GET /y-thuc/xu-ly/:id (kemTep)', () => thu(() => {

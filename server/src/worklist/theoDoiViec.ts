@@ -71,7 +71,7 @@ const KHOA_BC = /^bc-ph:(\d+):(\d+):[^\s]+$/;
 type CtxCase = NonNullable<ReturnType<ReturnType<typeof ctxSuaCaseNhieu>['get']>>;
 /** Phần việc dùng để xét quyền: chấm / Báo cáo PH — lớp + người giữ (từ khoá); Case — ngữ cảnh sửa Case. */
 type QuyenViec = { loai: 'cham' | 'bc_ph' | 'case'; lopId: number | null; nguoi: number | null; branchId: number | null; ctx: CtxCase | null };
-/** Sửa được việc (thêm / bỏ người theo dõi khác): chấm — người giữ hoặc Head lớp (`qlDiem`); Báo cáo PH — người giữ phần hoặc `vietHo`; Case — `SOS_EDIT`. */
+/** Sửa được việc (thêm / bỏ người theo dõi khác): chấm — người giữ hoặc Head lớp (`qlDiem`); Báo cáo PH — người giữ phần hoặc `qlViec`; Case — `SOS_EDIT`. */
 function suaDuoc(q: Principal, v: QuyenViec): boolean {
   if (v.loai === 'case') return can(q, PERMISSIONS.SOS_EDIT, v.ctx!);
   if (v.loai === 'cham') return (v.nguoi === q.userId && coTheXemLuotCham(q, { classId: v.lopId! })) || qlDiem(q, { classId: v.lopId! });
@@ -79,7 +79,7 @@ function suaDuoc(q: Principal, v: QuyenViec): boolean {
      tự nhận "người giữ" khoá mang id mình, tự thêm theo dõi rồi đọc qua cổng việc (`quaViec`, `quaViecBc`). */
   if (v.branchId === null) return false;
   const bc = quyenBc(q, { id: v.lopId!, branch_id: v.branchId });
-  return (v.nguoi === q.userId && (bc.xem || bc.gvCu().size > 0)) || bc.vietHo;
+  return (v.nguoi === q.userId && (bc.xem || bc.gvCu().size > 0)) || bc.qlViec;
 }
 /**
  * Xem được việc (người xem · người ĐƯỢC THÊM theo dõi · dòng tab Đang theo dõi): sửa được hoặc `STUDENT_VIEW` lớp / HV — KHÔNG tính vai BPXL (N57: BPXL chỉ xếp lịch,

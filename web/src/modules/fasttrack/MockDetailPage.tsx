@@ -887,10 +887,10 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
       else setHop({ t, r, c });
     };
     const c0 = cells[0];
-    /* OV-11a: MỘT dòng trạng thái — Không dự thi (CA3-5) thay "Chờ nhập điểm"; huỷ vì vắng ghi số lần thật. */
+    /* OV-11a: MỘT dòng trạng thái — "-" ở MT cũ = "Đã huỷ" (N342; lý do ở rê chuột) thay "Chờ nhập điểm"; huỷ vì vắng ghi số lần thật. */
     const khongDuThi = khongDuThiO(c0);
     const huy = prog === 'cancelled';
-    const nhanTT = khongDuThi ? t('Không dự thi')
+    const nhanTT = khongDuThi ? t('Đã huỷ')
       : huy && r.huyVang ? t('{progressLabel} · vắng {x} lần', { progressLabel: progressLabel('cancelled'), x: r.absenceMoveCount + 1 })
       : r.sitStatus === 'absent' && !r.pendingMove && !huy ? t('Vắng lần {x} · chưa dời', { x: r.absenceMoveCount + 1 })
       : progressLabel(prog);
@@ -929,7 +929,7 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
             </div>
             <div role="cell" className={`min-w-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 md:col-start-4 md:row-start-1 md:space-y-1 ${O_CHIP_XUONG_DONG}`}>
               {r.required ? (
-                <Status kind={prog === 'scored' ? 'done'
+                <Status title={khongDuThi ? t('Đã huỷ · không thi') : undefined} kind={prog === 'scored' ? 'done'
                   /* MT lịch sử: nhập bù, không hạn — xám như việc "không tính hạn", không màu chờ. */
                   : khongDuThi || prog === 'skipped' || prog === 'cancelled' || prog === 'not_scheduled' || prog === 'lich_su' ? 'idle'
                   : prog === 'due' || prog === 'sat' ? 'doing' : 'waiting'}>

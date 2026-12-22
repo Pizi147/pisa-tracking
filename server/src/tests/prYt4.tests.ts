@@ -47,7 +47,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const xong: Xl = { id: 9, kind: 'report_1', status: 'done', performedOn: '2026-09-15', quyetLuc: null };
     const ds = [vp(1, '2026-09-07', '2026-09-07', null, [xong]), vp(2, '2026-09-09', '2026-09-09', null, [xong]), vp(3, '2026-09-15')];
     assert(d.batBuocTu(ds).size === 0, 'không bắt buộc');
-    assert(tt(ds, 1, n('2026-09-16')).nhan === 'Đã xử lý · Report 1', 'nhãn đã xử lý');
+    assert(tt(ds, 1, n('2026-09-16')).nhan === 'Đã xử lý · RP 1.1', 'nhãn đã xử lý');
   });
   check('YT4 (1) · Chờ QL duyệt không bao giờ Quá hạn; Đã duyệt · chờ thực hiện có hạn ngày quyết + 4', () => {
     const cho = tt([vp(1, '2026-09-01', '2026-09-01', null, [{ id: 9, kind: 'wl_3', status: 'cho_duyet', performedOn: null, quyetLuc: null }])], 1, n('2026-09-29'));
@@ -142,12 +142,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(d.bacHienTai([x('wl_1', '2026-09-14T09:00:00.000Z')], 2, '2026-09-14') === 3 && d.bacHienTai([x('wl_1', '2026-09-13T09:00:00.000Z')], 2, '2026-09-14') === 2, 'mốc chỉ-ngày');
     assert(d.bacHienTai([x('wl_1', null)], 1, '2026-09-14T00:00:00.000Z') === 3 && d.bacHienTai([x('wl_1', '2026-01-01')], 1, null) === 3, 'thiếu mốc: tính như cũ');
     assert(d.bacKeTiep(2)!.kind === 'wl_1' && d.bacKeTiep(0)!.kind === 'report_1' && d.bacKeTiep(0)!.bac === 1, 'kế');
-    assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7', 'sau WL 2 là Report 7, không hết thang');
+    assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7', 'sau WL2 là RP 3.1, không hết thang');
   });
-  check('YT4 (1) · WL 3 + ngoài thang cần QL (NGOAI_THANG); bậc trong thang và Report 7+ thì không; loại lạ → "Xử lý (loại cũ)"', () => {
+  check('YT4 (1) · WL3 + ngoài thang cần QL (NGOAI_THANG); bậc trong thang và RP 3.1+ thì không; loại lạ → "Xử lý (loại cũ)"', () => {
     const ngoai = (k: string) => (d.NGOAI_THANG as readonly string[]).includes(k);
     assert(['wl_3', 'suspension', 'meeting_cx', 'other'].every(ngoai) && !['report_4_meeting', 'report_5', 'wl_2', 'report_8'].some(ngoai), 'ngoài thang');
-    assert(d.nhanLoaiXuLy('talk_short') === 'Xử lý (loại cũ)' && d.nhanLoaiXuLy('other', 'Gặp PH') === 'Gặp PH' && d.nhanLoaiXuLy('wl_2') === 'WL 2', 'nhãn');
+    assert(d.nhanLoaiXuLy('talk_short') === 'Xử lý (loại cũ)' && d.nhanLoaiXuLy('other', 'Gặp PH') === 'Gặp PH' && d.nhanLoaiXuLy('wl_2') === 'WL2', 'nhãn');
   });
   check('YT4 (1) · nhomEm: vừa chờ duyệt vừa quá hạn → Quá hạn; đã xử lý 7 ngày gần nhất', () => {
     assert(d.nhomEm({ ds: ['cho_duyet', 'qua_han'], coDeXuatCho: true, xuLyGanNhat: null }, '2026-09-14') === 'qua_han', 'quá hạn thắng');
@@ -162,10 +162,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     ], '2026-09-16');
     assert(r.tick.join() === '1,3,4' && r.cuHon.join() === '2', JSON.stringify(r));
   });
-  check('YT4 (1) · dongThang(2, khai 2) → hai bậc "khai", bậc 3 "lần này", sáu bậc mạch chính + Report 7', () => {
+  check('YT4 (1) · dongThang(2, khai 2) → hai bậc "khai", bậc 3 "lần này", sáu bậc mạch chính + RP 3.1', () => {
     const t2 = d.dongThang(2, { bac: 2 });
     assert(t2.map((x) => x.trangThai).join() === 'khai,khai,lan-nay,sau,sau,sau,sau', t2.map((x) => x.trangThai).join());
-    assert(t2.map((x) => x.nhan).join('|') === 'Report 1|Report 2|WL 1|Report 4 + Meeting CX/GĐCN|Report 5|WL 2|Report 7', t2.map((x) => x.nhan).join('|'));
+    assert(t2.map((x) => x.nhan).join('|') === 'RP 1.1|RP 1.2|WL1|RP 2.1 + M|RP 2.2|WL2|RP 3.1', t2.map((x) => x.nhan).join('|'));
     assert(d.dongThang(3, { bac: 2 }).map((x) => x.trangThai).join() === 'khai,khai,qua,lan-nay,sau,sau,sau', 'qua sau khai');
   });
   check('NHẸ HƠN PR-6 · oThang: bậc nổi (dang) = bậc đã xử lý gần nhất, bậc kế "ke", luôn 7 ô', () => {
@@ -174,18 +174,18 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(tt(2, null) === 'qua,dang,ke,sau,sau,sau,sau', `R2: ${tt(2, null)}`);
     assert(tt(2, { bac: 2 }) === 'khai,dang,ke,sau,sau,sau,sau' && d.oThang(d.dongThang(2, { bac: 2 }))[1].khai === true, `khai: ${tt(2, { bac: 2 })}`);
     assert(tt(3, { bac: 2 }) === 'khai,khai,dang,ke,sau,sau,sau', `khai + qua: ${tt(3, { bac: 2 })}`);
-    assert(tt(6, null) === 'qua,qua,qua,qua,qua,dang,ke', `WL 2: ${tt(6, null)}`);
+    assert(tt(6, null) === 'qua,qua,qua,qua,qua,dang,ke', `WL2: ${tt(6, null)}`);
     const t8 = d.oThang(d.dongThang(8, null));
-    assert(t8.length === 7 && t8.map((x) => x.ngan).join() === '…,RP5,WL2,RP7,RP8,RP9,RP10' && t8.map((x) => x.tt).join() === 'gop,qua,qua,qua,dang,ke,sau' && t8[0].soGop === 4, JSON.stringify(t8));
-    assert(d.oThang(d.dongThang(1, null)).map((x) => x.ngan).join() === 'RP1,RP2,WL1,RP4+M,RP5,WL2,RP7', 'tên ngắn');
+    assert(t8.length === 7 && t8.map((x) => x.ngan).join() === '…,RP 2.2,WL2,RP 3.1,RP 3.2,RP 3.3,RP 3.4' && t8.map((x) => x.tt).join() === 'gop,qua,qua,qua,dang,ke,sau' && t8[0].soGop === 4, JSON.stringify(t8));
+    assert(d.oThang(d.dongThang(1, null)).map((x) => x.ngan).join() === 'RP 1.1,RP 1.2,WL1,RP 2.1 + M,RP 2.2,WL2,RP 3.1', 'tên ngắn');
   });
-  check('YT4 (1) · Sau WL 2 thang không có đỉnh: Report 7, 8, 9… (số = bậc), không cần QL; WL 3 ngoài thang', () => {
+  check('YT4 (1) · Sau WL2 thang không có đỉnh: RP 3.1, 8, 9… (số = bậc), không cần QL; WL3 ngoài thang', () => {
     assert(d.bacKeTiep(5).kind === 'wl_2' && d.bacKeTiep(6).kind === 'report_7' && d.bacKeTiep(7).kind === 'report_8', 'bậc kế');
     assert(d.bacCuaLoai('report_5') === 5 && d.bacCuaLoai('wl_2') === 6 && d.bacCuaLoai('report_9') === 9 && d.bacCuaLoai('report_3') === 0 && d.bacCuaLoai('wl_3') === 0, 'bậc của loại');
-    assert(d.nhanLoaiXuLy('report_5') === 'Report 5' && d.nhanLoaiXuLy('report_9') === 'Report 9' && d.nhanLoaiXuLy('report_3') === 'Xử lý (loại cũ)', 'nhãn');
+    assert(d.nhanLoaiXuLy('report_5') === 'RP 2.2' && d.nhanLoaiXuLy('report_9') === 'RP 3.3' && d.nhanLoaiXuLy('report_3') === 'Xử lý (loại cũ)', 'nhãn');
     assert(d.khoaLoaiXuLy('report_9') === 'report_tiep' && d.khoaLoaiXuLy('report_5') === 'report_5' && d.bacHienTai([{ kind: 'wl_2' }, { kind: 'report_7' }, { kind: 'wl_3' }], null) === 7, 'khoá thống kê + bậc hiện tại');
     const t8 = d.dongThang(8, null);
-    assert(t8.length === 9 && t8[8].nhan === 'Report 9' && t8[8].trangThai === 'lan-nay' && t8[7].trangThai === 'qua', 'thang dài thêm theo bậc');
+    assert(t8.length === 9 && t8[8].nhan === 'RP 3.3' && t8[8].trangThai === 'lan-nay' && t8[7].trangThai === 'qua', 'thang dài thêm theo bậc');
   });
 
   // ------------------------------------------------------------------ Task 2 · migrate cấu trúc
@@ -442,7 +442,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(tat.length === 3 && new Set(tat.map((x) => x.studentId)).size === 3, 'mỗi HV một nhóm, HV sạch không có');
     assert(bd.nhom.qua_han[0].studentId === a && bd.nhom.bat_buoc[0].studentId === b && bd.nhom.moi[0].studentId === c, 'đúng nhóm');
     /* N246 luật 3: hạn = min(hạn chờ quyết của vi phạm đầu — ghi TODAY−3, hạn bắt buộc TODAY+3) = TODAY+1. */
-    assert(bd.nhom.bat_buoc[0].keTiep.nhan === 'Report 1' && bd.nhom.bat_buoc[0].soBatBuoc === 3 && bd.nhom.bat_buoc[0].han === addDays(TODAY, 1), JSON.stringify(bd.nhom.bat_buoc[0]));
+    assert(bd.nhom.bat_buoc[0].keTiep.nhan === 'RP 1.1' && bd.nhom.bat_buoc[0].soBatBuoc === 3 && bd.nhom.bat_buoc[0].han === addDays(TODAY, 1), JSON.stringify(bd.nhom.bat_buoc[0]));
     assert(bd.nhom.moi[0].moiTuoi === 0, 'tuổi vi phạm Mới');
   });
   check('UI-Y-THUC-LOP · Hàng HV: vi phạm chờ (cũ nhất trước) · Trao đổi với PH mới nhất · HV sạch còn việc Trao đổi với PH mở vào "Chờ TVV báo PH" · UI-Y-THUC-HV: tab HV cùng ô', () => {
@@ -450,7 +450,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const b = hv(lop.id); ba3(b);
     const d = hv(lop.id);
     const bp = (sid: number, han: string, tt = 'mo') => conn.prepare(
-      `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'Report 1', ?, ?, ?)`).run(sid, han, tt, `${TODAY}T03:00:00Z`);
+      `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'RP 1.1', ?, ?, ?)`).run(sid, han, tt, `${TODAY}T03:00:00Z`);
     bp(d, addDays(TODAY, -1));
     const bd = board.bangYThucLop(lop.gvcn, lop.id) as any;
     const hb = bd.nhom.bat_buoc[0];
@@ -599,12 +599,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const e = em(sid);
     assert([a, b, c].every((x) => e.viPham.get(x).t === 'can_xu_ly'), JSON.stringify([...e.viPham.values()].map((x: any) => x.t)));
   });
-  check('YT4 (4) · Xác nhận xử lý: bậc TỰ ĐIỀN Report 1 → Report 2 (client không gửi loại); vi phạm "Đã xử lý · Report 1"', () => {
+  check('YT4 (4) · Xác nhận xử lý: bậc TỰ ĐIỀN RP 1.1 → RP 1.2 (client không gửi loại); vi phạm "Đã xử lý · RP 1.1"', () => {
     const sid = hv();
     const [a, b] = [ghiVp(gvbm, sid), ghiVp(gvbm, sid, addDays(TODAY, -1))];
     const m1 = xl(gvcn, sid, [a], { kind: 'wl_3' });
     assert(m1.kind === 'report_1' && m1.status === 'done' && m1.bac === 1, JSON.stringify(m1));
-    assert(em(sid).viPham.get(a).nhan === 'Đã xử lý · Report 1' && em(sid).keTiep.kind === 'report_2', 'nhãn + bậc kế');
+    assert(em(sid).viPham.get(a).nhan === 'Đã xử lý · RP 1.1' && em(sid).keTiep.kind === 'report_2', 'nhãn + bậc kế');
     const m2 = xl(gvcn, sid, [b]);
     assert(m2.kind === 'report_2' && em(sid).bac === 2, `${m2.kind} · ${em(sid).bac}`);
   });
@@ -661,9 +661,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(!viecYtCu(pCu, s2)?.mine && viecYtCu(moi.gvcn, s2)?.mine, 'việc nằm ở GVCN lớp mới');
     assert(loiCua(() => xl(pCu, s2, [v2])).status === 403 && xl(moi.gvcn, s2, [v2]).kind === 'report_1', 'GVCN cũ 403, GVCN mới làm được');
   });
-  check('YT4 (4) · Khai bậc 2 (H5) → lần kế WL 1; thang có hai bậc "khai"; khai lần hai 400', () => {
+  check('YT4 (4) · Khai bậc 2 (H5) → lần kế WL1; thang có hai bậc "khai"; khai lần hai 400', () => {
     const sid = hv();
-    xuLy.khaiBac(gvcn, sid, { bac: 2, thang: '2026-08', ghiChu: 'Report 2 tháng 8 (giấy)' });
+    xuLy.khaiBac(gvcn, sid, { bac: 2, thang: '2026-08', ghiChu: 'RP 1.2 tháng 8 (giấy)' });
     const e = em(sid);
     assert(e.bac === 2 && e.keTiep.kind === 'wl_1' && e.khai.bac === 2 && e.khai.boi, JSON.stringify(e.khai));
     const hs = xuLy.yThucHocVien(gvcn, sid);
@@ -674,7 +674,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   /* OV-7a (chủ SP 13/10) thay "GVCN 403 · QL 400 sau lần xử lý": GVCN sửa bậc mình khai khi chuỗi chưa có lần xử lý; QL sửa cả sau lần xử lý (prOv7a 2c). */
   check('YT4 (4) · Sửa khai: GVCN + QL sửa được; N50 (8): sau lần xử lý đầu GVCN VẪN sửa (nhật ký), QL vẫn sửa; khai lại (chưa khai) sau lần xử lý → 400', () => {
     const sid = hv();
-    xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Report 1 tháng 8' });
+    xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'RP 1.1 tháng 8' });
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai → gửi Head duyệt, bậc giữ tới khi duyệt (chi tiết: prN70). */
     const g1 = xuLy.suaKhaiBac(gvcn, sid, { bac: 2, ghiChu: 'GVCN tự sửa' });
     assert(g1.guiDuyet === true && em(sid).bac === 1, 'N70: GVCN sửa → gửi Head duyệt, bậc giữ');
@@ -694,13 +694,13 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv();
     const m1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]); const m2 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     conn.prepare(`UPDATE discipline_measures SET confirmed_at = '2026-01-01T00:00:00.000Z' WHERE id IN (?, ?)`).run(m1.id, m2.id);   // tách mốc rõ ràng (không phụ thuộc mili giây)
-    assert(em(sid).bac === 2 && xuLy.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có Report 2 trên web: vẫn có nút khai');
-    xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Thực ra mới Report 1' });
+    assert(em(sid).bac === 2 && xuLy.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có RP 1.2 trên web: vẫn có nút khai');
+    xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Thực ra mới RP 1.1' });
     assert(em(sid).bac === 1 && em(sid).keTiep.kind === 'report_2', `hạ: bậc ${em(sid).bac}`);
     assert(xuLy.yThucHocVien(gvcn, sid).canSuaKhai === true && xuLy.yThucHocVien(gvcn, sid).bac === 1, 'hồ sơ cùng bậc, có Sửa');
     /* N70: sửa bậc đã khai áp ngay chỉ với Head / Quản trị — phép tính bậc theo mốc (N66) giữ nguyên. */
-    xuLy.suaKhaiBac(P.mbManager, sid, { bac: 3, ghiChu: 'WL 1 bản giấy', bacCu: 1 });
-    assert(em(sid).bac === 3 && em(sid).keTiep.kind === 'report_4_meeting', 'nâng WL1 → kế Report 4');
+    xuLy.suaKhaiBac(P.mbManager, sid, { bac: 3, ghiChu: 'WL1 bản giấy', bacCu: 1 });
+    assert(em(sid).bac === 3 && em(sid).keTiep.kind === 'report_4_meeting', 'nâng WL1 → kế RP 2.1');
     assert(loiCua(() => xuLy.suaKhaiBac(gvcn, sid, { bac: 2, ghiChu: 'so-và-đổi', bacCu: 1 })).status === 409 && em(sid).bac === 3, 'bậc đã đổi → 409, không ghi');
     /* Lần xử lý MỚI sau khai: bậc theo max (khai 1, Report 2 mới → 2; lần cũ trước khai không đẩy). */
     xuLy.suaKhaiBac(P.mbManager, sid, { bac: 0, ghiChu: 'Chưa có xử lý' });
@@ -722,7 +722,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú tuỳ chọn — chỉ bậc sai mới 400. */
   check('YT4 (4) · Khai bậc: bậc ngoài 0–6 → 400; ghi chú ngắn / rỗng hợp lệ', () => {
     const sid = hv();
-    assert(/Report 1 … WL 2/.test(loiCua(() => xuLy.khaiBac(gvcn, sid, { bac: 7, ghiChu: 'Report 7' })).msg), 'bậc 7');
+    assert(/RP 1\.1 … WL2/.test(loiCua(() => xuLy.khaiBac(gvcn, sid, { bac: 7, ghiChu: 'RP 3.1' })).msg), 'bậc 7');
     assert(xuLy.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'x' }).ok === true, 'ghi chú ngắn vẫn lưu');
   });
   check('YT4 (4) · Xoá vi phạm trong lần xử lý đã xong (V4-12): lần xử lý còn, bậc KHÔNG lùi', () => {
@@ -731,7 +731,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     viol.deleteViolation(gvcn, v);
     assert(em(sid).bac === 1 && xuLy.xemXuLy(gvcn, m.id).viPham.length === 0, 'bậc giữ');
   });
-  check('YT4 (4) · Chuỗi thang (Q-C, N36): lớp thường FOU → BE giữ bậc; sang FT vẫn giữ (Report 1 → kế Report 2); FT có cờ Reset bậc → về Report 1', () => {
+  check('YT4 (4) · Chuỗi thang (Q-C, N36): lớp thường FOU → BE giữ bậc; sang FT vẫn giữ (RP 1.1 → kế RP 1.2); FT có cờ Reset bậc → về RP 1.1', () => {
     const sid = hv();
     const cy = (conn.prepare('SELECT id FROM learning_cycles WHERE student_id = ? ORDER BY seq').get(sid) as any).id as number;
     conn.prepare(`UPDATE learning_cycles SET route = NULL, programme_code = 'FOU', status = 'completed', seq = 1 WHERE id = ?`).run(cy);
@@ -739,7 +739,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     banChup.ghiBanChup(conn, [cy], { lyDo: 'sua_tay', ngay: TODAY });
     const be = Number(conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?, 2, NULL, 'BE', '2026-08-03', 'active', ?)`)
       .run(sid, new Date().toISOString()).lastInsertRowid);
-    conn.prepare(`INSERT INTO discipline_measures (student_id, cycle_id, kind, status, performed_on, note, created_at, created_by) VALUES (?, ?, 'report_1', 'done', ?, 'Report 1 ở khoá FOU', ?, ?)`)
+    conn.prepare(`INSERT INTO discipline_measures (student_id, cycle_id, kind, status, performed_on, note, created_at, created_by) VALUES (?, ?, 'report_1', 'done', ?, 'RP 1.1 ở khoá FOU', ?, ?)`)
       .run(sid, cy, addDays(TODAY, -30), new Date().toISOString(), gvcn.userId);
     const e = em(sid);
     assert(e.chuoi.join() === `${cy},${be}` && e.bac === 1 && e.keTiep.kind === 'report_2' && e.nhanChuoi === 'lớp thường', JSON.stringify({ c: e.chuoi, b: e.bac }));
@@ -757,10 +757,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const h = em(sid);
     assert(h.chuoi.join() === `${cy},${be},${ft}` && h.bac === 3 && h.khai?.cycleId === ft, JSON.stringify({ c: h.chuoi, b: h.bac, k: h.khai }));
   });
-  check('YT4 (4) · WL 3 đã thực hiện là ngoài thang: không đẩy bậc, vẫn Xác nhận xử lý được ở bậc kế (Report 1)', () => {
+  check('YT4 (4) · WL3 đã thực hiện là ngoài thang: không đẩy bậc, vẫn Xác nhận xử lý được ở bậc kế (RP 1.1)', () => {
     const sid = hv();
     conn.prepare(`INSERT INTO discipline_measures (student_id, cycle_id, kind, status, performed_on, note, created_at, created_by)
-      VALUES (?, (SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'), 'wl_3', 'done', ?, 'WL 3', ?, ?)`)
+      VALUES (?, (SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'), 'wl_3', 'done', ?, 'WL3', ?, ?)`)
       .run(sid, sid, addDays(TODAY, -5), new Date().toISOString(), gvcn.userId);
     assert(em(sid).bac === 0 && em(sid).keTiep.kind === 'report_1', 'bậc giữ 0');
     assert(xl(gvcn, sid, [ghiVp(gvbm, sid)]).kind === 'report_1', 'vẫn xử lý được');
@@ -970,22 +970,22 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const a: string[] = []; migratePrYeuCauXuLy(conn, a); migratePrYeuCauXuLy(conn, a);
     assert(a.length === 0, a.join(' | '));
   });
-  check('YT4 (4) · PR-TB2 (N209 bảng 5, thay K5-16): QL "để biết" khi WL 1 / Report 4 là nhật ký — không tin; Report 1 không báo', () => {
+  check('YT4 (4) · PR-TB2 (N209 bảng 5, thay K5-16): QL "để biết" khi WL1 / RP 2.1 là nhật ký — không tin; RP 1.1 không báo', () => {
     const sid = hv();
     const r1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     const w1 = xl(gvcn, sid, [ghiVp(gvbm, sid)], thuWl(sid));
-    assert(thongBao(P.mbManager.userId, `yt-xu-ly:${r1.id}`).length === 0, 'Report 1 không báo');
+    assert(thongBao(P.mbManager.userId, `yt-xu-ly:${r1.id}`).length === 0, 'RP 1.1 không báo');
     const n = thongBao(P.mbManager.userId, `yt-xu-ly:${w1.id}`);
-    assert(!n.length && xuLy.xemXuLy(gvcn, w1.id), `PR-TB2: QL vẫn nhận tin WL 1: ${JSON.stringify(n)}`);
+    assert(!n.length && xuLy.xemXuLy(gvcn, w1.id), `PR-TB2: QL vẫn nhận tin WL1: ${JSON.stringify(n)}`);
   });
-  check('YT4 (4) · GET /students/:id/y-thuc: thang một dòng 6 bậc + Report 7, tick mặc định (K3-36), dòng thời gian trộn, dòng đếm cuối theo nhóm', () => {
+  check('YT4 (4) · GET /students/:id/y-thuc: thang một dòng 6 bậc + RP 3.1, tick mặc định (K3-36), dòng thời gian trộn, dòng đếm cuối theo nhóm', () => {
     const sid = hv();
     const a = ghiVp(gvbm, sid, addDays(TODAY, -1)); ghiVp(gvbm, sid, TODAY, 'attendance');
     xl(gvcn, sid, [a]);
     const hs = xuLy.yThucHocVien(gvcn, sid);
     assert(hs.dongThang.length === 7 && hs.dongThang[0].trangThai === 'qua' && hs.dongThang[1].trangThai === 'lan-nay', 'thang');
-    assert(hs.macDinh.tick.length === 1 && hs.dongThoiGian.some((x: any) => x.loai === 'xu-ly' && x.nhan === 'Report 1'), 'tick + dòng xử lý');
+    assert(hs.macDinh.tick.length === 1 && hs.dongThoiGian.some((x: any) => x.loai === 'xu-ly' && x.nhan === 'RP 1.1'), 'tick + dòng xử lý');
     assert(hs.demCuoi.tong === 2 && hs.demCuoi.theoNhom.length === 2 && hs.canManage && hs.coTheKhai, JSON.stringify(hs.demCuoi));   // N66: đã xử lý vẫn khai được
   });
 
@@ -998,11 +998,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   };
   const attachments: any = await import('../platform/attachments.ts');
 
-  check('YT4 (5) · Đề xuất: WL 3 đề xuất được bất kỳ lúc nào (không cần là bậc kế); bậc kế (mặc định) → 400 — TINH-HINH: vượt bậc nay đề xuất được; "Khác" thiếu tên → 400', () => {
+  check('YT4 (5) · Đề xuất: WL3 đề xuất được bất kỳ lúc nào (không cần là bậc kế); bậc kế (mặc định) → 400 — TINH-HINH: vượt bậc nay đề xuất được; "Khác" thiếu tên → 400', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
-    assert(xuLy.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [v], note: 'Đề xuất WL 3 sớm' }).kind === 'wl_3', 'WL 3 bất kỳ lúc nào');
+    assert(xuLy.deXuat(gvcn, sid, { kind: 'wl_3', violationIds: [v], note: 'Đề xuất WL3 sớm' }).kind === 'wl_3', 'WL3 bất kỳ lúc nào');
     assert(/Chọn cách cần Head duyệt/.test(loiCua(() => xuLy.deXuat(gvcn, sid, { kind: 'report_1', violationIds: [v], note: 'Bậc kế là mặc định' })).msg), 'bậc kế');
-    assert(xuLy.deXuat(gvcn, sid, { kind: 'report_2', violationIds: [v], note: 'Vượt bậc lên Report 2' }).kind === 'report_2', 'vượt bậc');
+    assert(xuLy.deXuat(gvcn, sid, { kind: 'report_2', violationIds: [v], note: 'Vượt bậc lên RP 1.2' }).kind === 'report_2', 'vượt bậc');
     assert(/Khác/.test(loiCua(() => xuLy.deXuat(gvcn, sid, { kind: 'other', customName: 'x', violationIds: [v], note: 'Loại khác thiếu tên' })).msg), 'Khác');
   });
   check('YT4 (5) · (N117: tệp tuỳ chọn) nháp chưa gửi không đổi trạng thái vi phạm; xoá được nháp, không xoá được đề xuất đã gửi', () => {
@@ -1031,11 +1031,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv(); const m = deXuatGui(gvcn, sid, 'suspension', [ghiVp(gvbm, sid)]);
     assert(loiCua(() => yc.duyetYeuCau(gvcn, theCho('y_thuc', m.id).id)).status === 403, 'GVCN duyệt');
   });
-  check('YT4 (5) · QL duyệt Đình chỉ → xong ngay (N278 ②): "Đã xử lý · Đình chỉ học tạm thời", ngày thực hiện = ngày duyệt; thẻ nói "Bậc thang kế tiếp: Report 1"; bậc GIỮ (M-11)', () => {
+  check('YT4 (5) · QL duyệt Đình chỉ → xong ngay (N278 ②): "Đã xử lý · Đình chỉ học tạm thời", ngày thực hiện = ngày duyệt; thẻ nói "Bậc thang kế tiếp: RP 1.1"; bậc GIỮ (M-11)', () => {
     const sid = hv(); const v = ghiVp(gvbm, sid);
     const m = deXuatGui(gvcn, sid, 'suspension', [v]);
     const the = yc.hopChoDuyet(P.mbManager, { studentId: sid }).the.find((x: any) => x.loai === 'y_thuc');
-    assert(the.tieuDe === 'Ngoài thang · Đình chỉ học tạm thời' && the.dong.some((d: string) => d === 'Bậc thang kế tiếp: Report 1'), JSON.stringify(the.dong));
+    assert(the.tieuDe === 'Ngoài thang · Đình chỉ học tạm thời' && the.dong.some((d: string) => d === 'Bậc thang kế tiếp: RP 1.1'), JSON.stringify(the.dong));
     yc.duyetYeuCau(P.mbManager, the.id);
     const r = conn.prepare('SELECT status, quyet_luc, performed_on FROM discipline_measures WHERE id = ?').get(m.id) as any;
     assert(r.status === 'done' && r.quyet_luc === TODAY && r.performed_on === TODAY, JSON.stringify(r));
@@ -1050,9 +1050,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(e.viPham.get(v).t === 'can_xu_ly' && e.han === addDays(TODAY, 4) && e.bac === 0, JSON.stringify(e.viPham.get(v)));
     assert(theCho('y_thuc', m.id).ly_do_tu_choi === 'Chưa đủ căn cứ để đình chỉ' && thongBao(gvcn.userId, `duyet_ket_qua:${theId}`).length === 1, 'thẻ + thông báo');
   });
-  check('YT4 (5) · WL 3 duyệt (xong ngay — N278 ②) → ngoài thang, bậc GIỮ 6 (WL 2), bậc kế vẫn Report 7', () => {
+  check('YT4 (5) · WL3 duyệt (xong ngay — N278 ②) → ngoài thang, bậc GIỮ 6 (WL2), bậc kế vẫn RP 3.1', () => {
     const sid = hv();
-    xuLy.khaiBac(gvcn, sid, { bac: 6, ghiChu: 'WL 2 tháng 8 (giấy)' });
+    xuLy.khaiBac(gvcn, sid, { bac: 6, ghiChu: 'WL2 tháng 8 (giấy)' });
     const m = deXuatGui(gvcn, sid, 'wl_3', [ghiVp(gvbm, sid)]);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m.id).id);
     assert(em(sid).bac === 6 && em(sid).keTiep.kind === 'report_7', `bậc ${em(sid).bac}`);
@@ -1092,11 +1092,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const ltSvc: any = await import('../classes/luatLoTrinh.ts');
   const viec = (who: any, key: string, o: Record<string, unknown> = {}) => (myworkSvc.myWork(who, o).items as any[]).find((x) => x.key === key);
 
-  check('YT4 (6) · GVCN có việc "Xử lý vi phạm · {HV} (3) · bậc kế tiếp: Report 1", hạn = min(chờ quyết của vi phạm đầu, ngày ghi thứ 3 + 4) (N246), mở tab lớp chọn sẵn HV + panel', () => {
+  check('YT4 (6) · GVCN có việc "Xử lý vi phạm · {HV} (3) · bậc kế tiếp: RP 1.1", hạn = min(chờ quyết của vi phạm đầu, ngày ghi thứ 3 + 4) (N246), mở tab lớp chọn sẵn HV + panel', () => {
     const sid = hv(); ba3(sid);
     const it = viec(gvcn, `yt_xu_ly:${sid}`);
     assert(it && it.group === 'yt_xu_ly' && it.due === addDays(TODAY, 1) && it.mine, JSON.stringify(it));
-    assert(/^Xử lý vi phạm · YT4 HV \d+ \(3\) · bậc kế tiếp: Report 1$/.test(it.tieuDe) && it.href === `/hoc-vien/lop/${LOP}?tab=y-thuc&hv=${sid}&mo=xu-ly`, `${it.tieuDe} · ${it.href}`);
+    assert(/^Xử lý vi phạm · YT4 HV \d+ \(3\) · bậc kế tiếp: RP 1\.1$/.test(it.tieuDe) && it.href === `/hoc-vien/lop/${LOP}?tab=y-thuc&hv=${sid}&mo=xu-ly`, `${it.tieuDe} · ${it.href}`);
     assert(d.nhomViecCua('yt_xu_ly') === 'y-thuc' && d.LOAI_HAN_CUA_VIEC.yt_xu_ly === 'xu-ly-vi-pham', 'nhóm + loại hạn');
   });
   check('YT4 (6) · Quá hạn → urgency overdue; nhóm "Ý thức & Phối hợp" TỰ MỞ (bỏ luật W02)', () => {
@@ -1142,9 +1142,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     /* Khai bậc — cùng quyền máy chủ: Head lưu được (200), Head CP / GVBM 403, DB không đổi. */
     const khai = () => (conn.prepare('SELECT COUNT(*) n FROM y_thuc_khai_bac WHERE student_id = ?').get(sid) as any).n as number;
     for (const [ten, p] of [['Head CP', P.cpManager], ['GVBM', gvbm]] as const) {
-      assert(loiCua(() => xuLy.khaiBac(p, sid, { bac: 1, ghiChu: 'Report 1 tháng 8' })).status === 403 && khai() === 0, `${ten}: 403, DB không đổi`);
+      assert(loiCua(() => xuLy.khaiBac(p, sid, { bac: 1, ghiChu: 'RP 1.1 tháng 8' })).status === 403 && khai() === 0, `${ten}: 403, DB không đổi`);
     }
-    xuLy.khaiBac(P.mbManager, sid, { bac: 1, ghiChu: 'Report 1 tháng 8 (Head khai thay)' });
+    xuLy.khaiBac(P.mbManager, sid, { bac: 1, ghiChu: 'RP 1.1 tháng 8 (Head khai thay)' });
     assert(khai() === 1 && (conn.prepare('SELECT khai_boi FROM y_thuc_khai_bac WHERE student_id = ?').get(sid) as any).khai_boi === P.mbManager.userId, 'Head khai thay: đã ghi, người khai = Head');
   });
   check('N64 · Xử lý vi phạm: QL + QT (góc nhìn QL) lamThay true, lưu 200 ghi đúng người làm; Head CP / GVBM lamThay false, 403, DB không đổi', () => {
@@ -1233,7 +1233,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(da().includes(d2.id), 'Head duyệt thì tính');
   });
   /* N66 (PTA rà #2016; N278 ② dời từ "Đã thực hiện" về lúc Head duyệt): đề xuất bậc thang tạo trước khi GVCN sửa cấp bậc → Head duyệt 409, đề xuất còn chờ. */
-  check('N66 · đề xuất vượt bậc (WL 1), GVCN sửa cấp bậc sau đó → Head duyệt 409, đề xuất còn chờ; ngoài thang vẫn duyệt được', () => {
+  check('N66 · đề xuất vượt bậc (WL1), GVCN sửa cấp bậc sau đó → Head duyệt 409, đề xuất còn chờ; ngoài thang vẫn duyệt được', () => {
     const sid = hv(); xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     const d = deXuatGui(gvcn, sid, 'wl_1', [ghiVp(gvbm, sid)]);
     conn.prepare(`UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(d.id);
@@ -1247,11 +1247,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d2.id).id);
     assert((conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(d2.id) as any).status === 'done', 'ngoài thang: ghi được');
   });
-  check('YT4 (7) · bien-phap-theo-loai: mười loại (+ report_tiep = Report 7+, loai-cu cho dòng cũ, Q2) tách riêng; lọc kind; tổng = bien-phap-da-thuc-hien', () => {
+  check('YT4 (7) · bien-phap-theo-loai: mười loại (+ report_tiep = RP 3.1+, loai-cu cho dòng cũ, Q2) tách riêng; lọc kind; tổng = bien-phap-da-thuc-hien', () => {
     const sid = hv(); xl(gvcn, sid, [ghiVp(gvbm, sid)]); const r2 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
     const r = ms7('bien-phap-theo-loai');
     assert(Object.keys(r.byKind).join() === [...d.MEASURE_KINDS, 'report_tiep', 'loai-cu'].join(), Object.keys(r.byKind).join());
-    assert(r.byKind.report_2.includes(r2.id) && !r.byKind.report_1.includes(r2.id), 'Report 2 riêng');
+    assert(r.byKind.report_2.includes(r2.id) && !r.byKind.report_1.includes(r2.id), 'RP 1.2 riêng');
     assert(ms7('bien-phap-theo-loai', { kind: 'report_2' }).ids.join() === r.byKind.report_2.join(), 'lọc kind');
     assert(r.ids.length === ms7('bien-phap-da-thuc-hien').ids.length, 'tổng các loại = tổng chỉ số');
   });
@@ -1262,8 +1262,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(!ms7('bien-phap-cho-duyet').ids.includes(m.id), 'ra');
     assert(d.metricById('bien-phap-dang-chuan-bi') === null && d.metricById('bien-phap-cho-duyet'), 'sổ chỉ số');
   });
-  check('YT4 (7) · hv-theo-bac: HV đang học chia bậc 0–7 (7 = Report 7+) theo cửa trạng thái; khai bậc 2 → khoá "2"', () => {
-    const sid = hv(); xuLy.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2 (giấy)' });
+  check('YT4 (7) · hv-theo-bac: HV đang học chia bậc 0–7 (7 = RP 3.1+) theo cửa trạng thái; khai bậc 2 → khoá "2"', () => {
+    const sid = hv(); xuLy.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2 (giấy)' });
     const s0 = hv();
     const r = ms7('hv-theo-bac');
     assert(Object.keys(r.byKind).join() === '0,1,2,3,4,5,6,7' && r.byKind['2'].includes(sid) && r.byKind['0'].includes(s0), JSON.stringify(Object.keys(r.byKind)));
@@ -1340,7 +1340,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/(role="radiogroup" aria-label=|<ChipRadio nhan=)\{t\('Cách xử lý'\)\}|<BoLocDoan v8 ariaLabel=\{t\('Bậc xử lý'\)\}/.test(s) && /t\('Xác nhận cấp bậc'\)/.test(s), '4 cách xử lý + dòng Xác nhận cấp bậc (Q7; rà 11/11 G3-11)');
   });
   /* KHAI-BAC-LO (chủ SP 28/10): ghi chú khai TUỲ CHỌN (từng em và theo lô). */
-  check('YT4 (8) · Khai bậc: bậc 0 "Chưa có xử lý vi phạm" (OV-13d) + sáu bậc (Report 1 … WL 2), ngày / tháng tuỳ chọn (N70), ghi chú tuỳ chọn; sửa bằng PUT', () => {
+  check('YT4 (8) · Khai bậc: bậc 0 "Chưa có xử lý vi phạm" (OV-13d) + sáu bậc (RP 1.1 … WL2), ngày / tháng tuỳ chọn (N70), ghi chú tuỳ chọn; sửa bằng PUT', () => {
     const s = docW(`${YT}/KhaiBacPanel.tsx`);
     assert(/BAC_KHAI = \[BAC_0_NHAN, \.\.\.THANG\./.test(s) && !/GHI_CHU_MIN/.test(s) && /nhan=\{t\('Ghi chú'\)\} tuyChon/.test(s) && /api\.put</.test(s) && /kieu="ngay-hoac-thang"/.test(s), 'khai bậc');
   });

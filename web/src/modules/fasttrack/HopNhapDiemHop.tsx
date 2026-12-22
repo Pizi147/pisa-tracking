@@ -145,7 +145,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
-  /* KIEM-TAY-1011 (3): ô "Không dự thi" (MT0 / MT cũ) — "Bỏ vắng" ở chân hộp như ô vắng đã chốt (cùng lệnh gỡ "-" của máy chủ). */
+  /* KIEM-TAY-1011 (3) · N342: ô "-" ở MT0 / MT cũ (hiện "Đã huỷ") — "Khôi phục" ở ⋯, cùng lệnh gỡ "-" của máy chủ. */
   const boKhongDuThi = nhapDuoc && !vang && cell.noShow?.state === 'khong-du-thi' && !doiDiem;
   /* Hộp có chữ đã gõ chưa gửi = một ô chưa lưu (bảng điểm theo lượt chặn đổi lượt — như hộp lý do cũ). */
   useBaoHopLyDoMo(busy, daGo);
@@ -484,7 +484,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     ...(vang ? (cell.daChot!.goDuoc ? [{ key: 'bo-vang', nhan: t('Bỏ vắng'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : [])
       : [
         ...(cell.diemHuy ? [{ key: 'khoi-phuc', nhan: CHU_THAO_TAC['khoi-phuc-diem'], onChon: () => void gui([{ khoiPhuc: true }], onDong, 'khac') }] : []),
-        ...(boKhongDuThi ? [{ key: 'bo-vang', nhan: t('Bỏ vắng'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : []),
+        ...(boKhongDuThi ? [{ key: 'bo-vang', nhan: t('Khôi phục'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : []),
       ]),
     ...(thaoTac?.doiLich ? [{ key: 'doi-lich', nhan: CHU_THAO_TAC['doi-lich'], onChon: () => { thaoTac.doiLich!(); onDong(); } }] : []),
     ...(thaoTac?.huyDiem ? [{ key: 'huy-diem', nhan: CHU_THAO_TAC['huy-diem'], nguyHiem: true, onChon: () => setHoiHuy(true) }] : []),

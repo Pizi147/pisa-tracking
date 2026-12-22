@@ -47,7 +47,7 @@ export async function runPrN221Tests(t: YThucTestKit) {
     `SELECT a.id, a.attempt_no AS no, p.week_start AS tuan FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id
       WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status = 'planned' ORDER BY a.attempt_no`, cy);
   const tuanQua = (cy: number) => lich(cy).filter((x) => x.tuan < tuanNay);
-  const sua = (p: any, cy: number, w: string) => { const r = cycles.updateCycle(p, cy, { startWeek: w }); xoaNho(); return r; };
+  const sua = (p: any, cy: number, w: string) => { const r = cycles.updateCycle(p, cy, { startWeek: w, doiMt: true }); xoaNho(); return r; };
   const loi = (fn: () => unknown) => { try { fn(); return null; } catch (e: any) { return e; } };
 
   check('N221-1 · lùi Tuần bắt đầu 10 tuần → không MT nào về tuần đã qua', () => thu(() => {
@@ -72,7 +72,7 @@ export async function runPrN221Tests(t: YThucTestKit) {
     for (const p of [P.coreTeacher, P.mbManager]) {
       const e = loi(() => sua(p, cy, tuan(-6)));
       assert(e?.status === 400 && e?.details?.ma === 'TUAN_TRUOC_LO_TRINH_TRUOC', `phải chặn: ${e?.status} ${e?.message}`);
-      assert(/sớm nhất gõ được .*nhờ Quản trị/.test(e.message) && e.message.startsWith('Tuần bắt đầu: '), e.message);
+      assert(/sớm nhất gõ được .*nhờ Quản trị/.test(e.message) && e.message.startsWith('Tuần bắt đầu LT: '), e.message);
     }
     assert(one('SELECT start_period_id s FROM learning_cycles WHERE id = ?', cy).s === bd0, 'không được lưu');
     /* Đúng tuần lộ trình trước kết thúc → được. */

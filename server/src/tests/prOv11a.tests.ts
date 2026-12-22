@@ -186,7 +186,7 @@ export async function runPrOv11aTests(t: YThucTestKit) {
     /* LUAT-34: nút luôn "Vắng" — `chuNutVang` bỏ. N38 L3: MT cũ "-" nói "Không dự thi" (bỏ "Đã huỷ · vắng MT cũ"). */
     assert(d.chuNutVang === undefined, 'chuNutVang đã bỏ');
     const ten = 'Kiều Thu Trang';
-    assert(d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }) === 'Đã ghi Không dự thi · R · Kiều Thu Trang', d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }));
+    assert(d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }) === 'Đã huỷ R · Kiều Thu Trang', d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }));
     assert(d.cauDaGhiVang('R', ten, { kq: 'doi', tuanMoi: 'W4 SEP' }) === 'Đã ghi vắng R · Kiều Thu Trang · dời W4 SEP', d.cauDaGhiVang('R', ten, { kq: 'doi', tuanMoi: 'W4 SEP' }));
     /* N38 L4: vướng lượt khác vẫn dời — câu nối cảnh báo. */
     assert(d.cauDaGhiVang('R', ten, { kq: 'doi', tuanMoi: 'W4 SEP', canhBao: 'Sát MT2.' }) === 'Đã ghi vắng R · Kiều Thu Trang · dời W4 SEP · Sát MT2.', 'cảnh báo');
@@ -196,8 +196,8 @@ export async function runPrOv11aTests(t: YThucTestKit) {
     assert(d.luatVangThuong('2026-08-31', TODAY).khongDuThi === true, '≥ 2 tuần → Không dự thi');
     const kn = (o2: any) => ({ trangThai: 'co-lich', tuan: '2026-09-07', periodId: 1, doiTu: null, batBuoc: true, khoa: null, sit: 'scheduled', ...o2 });
     const nhom = d.nhomKyNang({ listening: kn({ trangThai: 'xong' }), reading: kn({ khongDuThi: true }) }, TODAY);
-    assert(nhom.some((g: any) => g.kyNang.includes('reading') && g.viec === 'không dự thi'), `chip R không dự thi: ${JSON.stringify(nhom)}`);
-    assert(d.chipDongKyNang(kn({ khongDuThi: true }), TODAY)?.chu === 'Không dự thi', 'dòng R hộp một đợt');
+    assert(nhom.some((g: any) => g.kyNang.includes('reading') && g.viec === 'đã huỷ'), `chip R không dự thi: ${JSON.stringify(nhom)}`);
+    assert(d.chipDongKyNang(kn({ khongDuThi: true }), TODAY)?.chu === 'Đã huỷ', 'dòng R hộp một đợt');
     const gc = d.gomChip({ listening: kn({ trangThai: 'xong', khongDuThi: true }), reading: kn({ trangThai: 'xong' }) });
     assert(!gc.xong && gc.chip.some((c: any) => c.khongDuThi && c.kyNang.join() === 'listening'), `lớp thường: môn Không dự thi hiện riêng: ${JSON.stringify(gc)}`);
   });

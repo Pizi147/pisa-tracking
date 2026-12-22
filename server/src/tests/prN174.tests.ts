@@ -33,10 +33,10 @@ export async function runPrN174Tests(t: YThucTestKit) {
 
   check('N174-1 · moTaViPham (N313 ①): một dòng "**bậc** · n vi phạm · ngày"; bậc kèm ngoặc chỉ đậm tên; ghi chú người gõ một dòng; không vi phạm → ghi chú', () => {
     const v = (ngay: string) => ({ ngay });
-    assert(bp.moTaViPham([v('2026-12-14'), v('2026-12-15')], 'Report 1') === '**Report 1** · 2 vi phạm · 14/12 – 15/12', 'nhiều');
-    assert(bp.moTaViPham([v('2026-12-08')], 'Report 1 (bậc kế)') === '**Report 1** (bậc kế) · 1 vi phạm · 08/12', 'bậc kế: chỉ đậm tên bậc');
+    assert(bp.moTaViPham([v('2026-12-14'), v('2026-12-15')], 'RP 1.1') === '**RP 1.1** · 2 vi phạm · 14/12 – 15/12', 'nhiều');
+    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1 (bậc kế)') === '**RP 1.1** (bậc kế) · 1 vi phạm · 08/12', 'bậc kế: chỉ đậm tên bậc');
     assert(bp.moTaViPham([v('2026-12-08'), v('2026-12-08')], null) === '2 vi phạm · 08/12', 'cùng ngày, không bậc');
-    assert(bp.moTaViPham([v('2026-12-08')], 'Report 1', 'Gọi PH\n- hẹn lại') === '**Report 1** · 1 vi phạm · 08/12\n- **Ghi chú GVCN:** Gọi PH · hẹn lại', 'ghi chú người gõ');
+    assert(bp.moTaViPham([v('2026-12-08')], 'RP 1.1', 'Gọi PH\n- hẹn lại') === '**RP 1.1** · 1 vi phạm · 08/12\n- **Ghi chú GVCN:** Gọi PH · hẹn lại', 'ghi chú người gõ');
     /* Dữ liệu cũ (cột tên trống) mô tả dài có định dạng → tên cắt từ chữ trơn, không lộ ký hiệu; chữ thường như cũ. */
     const tm = tachTenMoTa(null, 'Em nói chuyện riêng nhiều lần trong giờ **Speaking**, đã nhắc hai lần nhưng không dừng\n- Dùng điện thoại', 'conduct');
     assert(!tm.ten.includes('**') && tm.ten.endsWith('…') && tm.moTa.includes('**Speaking**'), `tên cắt: ${tm.ten}`);
@@ -44,7 +44,7 @@ export async function runPrN174Tests(t: YThucTestKit) {
     /* PTA rà #2784: ngắn nhiều dòng → không lặp tên; `*` / `_` lẻ giữ */
     assert(JSON.stringify(tachTenMoTa(null, 'Đi muộn\n- 20 phút', 'conduct')) === JSON.stringify({ ten: 'Đi muộn · 20 phút', moTa: '' }), 'ngắn nhiều dòng không lặp tên');
     assert(tachTenMoTa(null, 'Điểm 3*4 sai, file bai_tap_1_2', 'conduct').ten === 'Điểm 3*4 sai, file bai_tap_1_2', '`*` / `_` lẻ giữ');
-    assert(bp.moTaViPham([], 'Report 1', ' Ghi chú ') === 'Ghi chú' && bp.moTaViPham([], null) === null, 'không vi phạm');
+    assert(bp.moTaViPham([], 'RP 1.1', ' Ghi chú ') === 'Ghi chú' && bp.moTaViPham([], null) === null, 'không vi phạm');
     assert(chuMotDong('**Đậm** dòng 1\n- mục a\n- mục [b](https://a.vn)') === 'Đậm dòng 1 · mục a · mục b (https://a.vn)' && chuMotDong(null) === '', chuMotDong('**Đậm** dòng 1\n- mục a'));
   });
 
@@ -62,7 +62,7 @@ export async function runPrN174Tests(t: YThucTestKit) {
     const bao = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
     const kb = gv.xemGiaoViec(P.coreTeacher, 'bao_ph', bao); xoaNho();
     /* PR-C (N293): Mô tả việc con một dòng; chữ GVCN ở Mô tả việc chính (chữ gốc, không dòng Bậc). */
-    assert(/^Trao đổi với PH về 2 vi phạm, xử lý RP\d\.$/.test(kb.moTaTuDong) && kb.moTa === null && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh?.moTa}`);
+    assert(/^Trao đổi với PH về 2 vi phạm, xử lý RP \d\.\d\.$/.test(kb.moTaTuDong) && kb.moTa === null && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh?.moTa}`);
     /* Tốc độ: khung lập trong bộ nhớ từ vi phạm đã đọc ("lần thứ" là câu con trong CÙNG câu vi phạm) — số câu mở panel ghi vào mô tả PR. */
     const { soCauSql, trongBoNho } = nc;
     const demCau = <T>(fn: () => T): number => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
@@ -117,9 +117,9 @@ export async function runPrN174Tests(t: YThucTestKit) {
   check('N174-6 · N313 ①: câu máy tự ghi có tên vi phạm chứa ", " vẫn nhận ra (không hiện câu dài cũ); chữ người gõ giữ nguyên', () => {
     const ten = ['Không nộp BTVN', 'Homework not submitted', 'Homework not submitted', 'Thiếu bài W1, W2 NOV; Không chịu viết'];
     const r = (note: string) => bp.ghiChuNguoiGo({ kind: 'report_5', note }, ten);
-    assert(r('**Report 5** · Không nộp BTVN, Homework not submitted, Thiếu bài W1, W2 NOV; Không chịu viết') === '', 'tên có dấu phẩy');
-    assert(r('**Report 5** · Homework not submitted') === '', 'một tên');
-    assert(r('**Report 5** · Không nộp BTVN, đã gọi PH') === '**Report 5** · Không nộp BTVN, đã gọi PH', 'có chữ người gõ');
+    assert(r('**RP 2.2** · Không nộp BTVN, Homework not submitted, Thiếu bài W1, W2 NOV; Không chịu viết') === '', 'tên có dấu phẩy');
+    assert(r('**RP 2.2** · Homework not submitted') === '', 'một tên');
+    assert(r('**RP 2.2** · Không nộp BTVN, đã gọi PH') === '**RP 2.2** · Không nộp BTVN, đã gọi PH', 'có chữ người gõ');
     assert(r('Gọi PH chiều nay') === 'Gọi PH chiều nay', 'chữ người gõ');
   });
 }

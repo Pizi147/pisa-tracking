@@ -7,20 +7,20 @@ import { MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { MenuDong } from '../../ui/MenuDong.tsx';
+import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { ExamPlanText, TargetText } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { skillShort } from '../../lib/format.ts';
-import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from '../classes/thaoTacDongHocVien.tsx';
+import { nhapDiemCua, type DongChoMenu, type LopCuaDong, type QuyenDong } from '../classes/thaoTacDongHocVien.tsx';
 import { ChipLichThi, kqOverall } from './GocLichThi.tsx';
 import { type DongSos } from './BangSos.tsx';
 import { TenEm as TenMoRong, bamHang } from '../classes/TenEm.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { HIEN_PH, bacDu, bacNgan, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
+import { HIEN_PH, bacDu, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -55,18 +55,24 @@ const chuSo = (n: number | null | undefined) => (n == null ? null : fmtBand(n));
 const trong = <span className="text-faint">—</span>;
 const KN5 = ['L', 'R', 'W1', 'W2', 'S'] as const;
 
-/** ⋯ CUỐI DÒNG HỌC VIÊN — cùng menu / panel với hồ sơ lớp (`useThaoTacDongHocVien`, quyền theo lớp của em); "Nhập điểm" mở panel lớp đúng lượt còn nợ. */
-function MenuEm({ h, lop, ev, onDoi }: { h: HvGon; lop: LopGon | undefined; ev?: EmVai; onDoi: () => void }) {
+/** Mục ⋯ của một dòng: hook `useThaoTacDongHocVien` ở TRANG giữ panel, dòng chỉ gọi mở (Đợt 10 việc 8). */
+export type MucCuaDong = (d: DongChoMenu, lop: LopCuaDong) => MucMenu[];
+export const KHONG_QUYEN: QuyenDong = { coTheSuaHocVien: false, coTheBaoCase: false, coTheGhiViPham: false, coTheNhapDiem: false };
+
+/**
+ * ⋯ CUỐI DÒNG HỌC VIÊN — cùng menu / panel với hồ sơ lớp (`useThaoTacDongHocVien`, quyền theo lớp của em); "Nhập điểm" mở panel lớp đúng lượt còn nợ.
+ * KHÔNG vẽ panel ở đây: lưu xong danh sách tải lại, HV rời lớp / rời bộ lọc thì dòng mất và kéo panel mất theo.
+ */
+function MenuEm({ h, lop, ev, mucCua }: { h: HvGon; lop: LopGon | undefined; ev?: EmVai; mucCua: MucCuaDong }) {
   const thuong = lop?.scoringMode === 'ratio';
-  const khong = { coTheSuaHocVien: false, coTheBaoCase: false, coTheGhiViPham: false, coTheNhapDiem: false };
-  /* TVV / CX: ⋯ theo vai (Sửa thông tin · Tạm dừng / Thôi học · Kết quả thi thật · Mở hồ sơ), quyền theo chính em (máy chủ) — như bảng V4 của vai. */
-  const tt = useThaoTacDongHocVien({ laLopThuong: thuong, quyen: ev ? { ...khong, theoVai: true } : lop?.viewer ?? khong,
-    maLop: lop?.code ?? null, classId: lop?.id ?? null, onDone: onDoi, kyThiLop: !!kyThiCuaChuongTrinh(lop?.programmeCode ?? null) });
   const nd = h.nhapDiem && lop ? nhapDiemCua(lop.id, thuong, [{ kind: h.nhapDiem.kind, kindLabel: h.nhapDiem.dot ?? h.nhapDiem.kind, myPending: ['*'], attemptNo: h.nhapDiem.attemptNo }]) : null;
-  const muc = tt.mucCua({ id: h.id, ten: h.ten, dangHoc: true, nhapDiem: nd, status: ev?.status ?? 'active', ft: ev?.ft ?? !thuong, maLop: lop?.code ?? null,
+  const muc = mucCua({ id: h.id, ten: h.ten, dangHoc: true, nhapDiem: nd, status: ev?.status ?? 'active', ft: ev?.ft ?? !thuong, maLop: lop?.code ?? null,
     xuLyYThuc: !!h.hang?.yThucHop?.canLam, tvv: h.tvv ?? null, ghiKqThi: h.choKq?.coTheNhap ? { cycleId: h.choKq.cycleId } : null,
-    ...(ev ? { suaThongTin: ev.viewer.suaThongTin, suaThem: ev.viewer.suaThem, kyThi: !!ev.kyThi } : {}) });
-  return <>{muc.length > 0 && <MenuDong muc={muc} nhan={t('Thao tác khác')} lopNut="ba-cham" />}{createPortal(tt.panels, document.body)}</>;
+    ...(ev ? { suaThongTin: ev.viewer.suaThongTin, suaThem: ev.viewer.suaThem, kyThi: !!ev.kyThi } : {}) },
+  /* TVV / CX: ⋯ theo vai (Sửa thông tin · Tạm dừng / Thôi học · Kết quả thi thật · Mở hồ sơ), quyền theo chính em (máy chủ) — như bảng V4 của vai. */
+  { laLopThuong: thuong, quyen: ev ? { ...KHONG_QUYEN, theoVai: true } : lop?.viewer ?? KHONG_QUYEN, classId: lop?.id ?? null,
+    kyThiLop: !!kyThiCuaChuongTrinh(lop?.programmeCode ?? null) });
+  return muc.length > 0 ? <MenuDong muc={muc} nhan={t('Thao tác khác')} lopNut="ba-cham" /> : null;
 }
 
 /** Chữ khớp ô tìm tô hồng (V14) — so không dấu, không phân biệt hoa thường; giữ nguyên chữ gốc. */
@@ -249,9 +255,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
   const [xuLy, setXuLy] = useState(false);
   const y = g.yThucHop;
   if (!g.yThuc) return trong;
-  /* N126 ③: nhãn bậc ngắn ở mọi chỗ ("RP1" · "WL1"). */
-  /* PTA rà #1685: ô hẹp chỉ chip BẬC ("REPORT 5"), không "+ MEETING …" bị cắt "…" — mốc đủ ở hộp mở ("Mốc"). */
-  const chip = bacNgan(dich(g.yThuc)).toUpperCase().split(' + ')[0];
+  const chip = mocTuNhan(dich(g.yThuc));   // N346: đủ tên bậc ("RP 2.1 + M")
   if (!y) return <Nhan tone="doing">{chip}</Nhan>;
   const cl = y.canLam;
   const tieu = t('Ý thức · {ten}', { ten: h.ten });
@@ -265,7 +269,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
           <dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd>
           <dt>{t('Mốc')}</dt><dd>{mocTuNhan(dich(g.yThuc))}</dd>
           <dt>{t('Lần này')}</dt><dd>{bacDu(dich(y.lanNay))}</dd>
-          {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: dich(y.baoPh.lan) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
+          {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: bacDu(dich(y.baoPh.lan)) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
             {y.baoPh.xong ? (y.baoPh.ngay ? t('Đã báo {ngay}', { ngay: shortDate(y.baoPh.ngay, homNay) }) : t('Đã báo PH')) : t('Chưa báo')}</span></dd></>}
         </dl>
         <span className="hop-chan">
@@ -287,7 +291,7 @@ const COT_HV: CotBang[] = [
   { key: 'lo', nhan: t('Lộ trình'), kieu: 'chu', rong: 128 },   // PR-18 (K4-03): "LT2 · MT 0/3" / "Target 6.5 · KCK" một dòng, không cắt
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 150 },   // chủ SP 26/11: −18 cho cột Lịch thi; PR-18 (K4-03): −32 cho Lộ trình — tổng giữ 956
   { key: 'ho', nhan: t('Hỗ trợ'), kieu: 'chu', rong: 172 },
-  { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 116 },   // PTA rà #1685: chip "REPORT 5" cần ~113 px — không "…"
+  { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 116 },   // PTA rà #1685: chip "RP 2.1 + M" vừa — không "…"
   { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 152 },   // GD-13a: ô Lịch thi nay là chữ (⑥ .lt-nho) — bớt 16 px cho Ý thức, tổng cố định giữ 956
   { key: 'viec', nhan: t('Việc cần làm'), kieu: 'viec' },
   { key: 'nut', nhan: '', kieu: 'nut', rong: 48 },
@@ -314,7 +318,7 @@ function OLich({ h, ev, onMoEm }: { h: HvGon; ev?: EmVai; onMoEm?: (id: number) 
 export type NhomLop = { id: number; nhan: string; dau: ReactNode; mo: boolean; onMo: () => void; hv: HvGon[] };
 type PropsBang = {
   nhom: NhomLop[]; lop: Map<number, LopGon>; viec: Map<number, ViecEm[]>; nguCanh: NguCanhDs; onMoViec: MoViec;
-  onDoi: () => void; vai?: VaiBang;
+  onDoi: () => void; mucCua: MucCuaDong; vai?: VaiBang;
   /** Người xem là TVV — chip việc gom theo tab Công việc của TVV. */
   tvv?: boolean;
   /** Chữ ô tìm (≥ 2 chữ) — tô hồng chữ khớp + nền dòng khớp. */
@@ -344,7 +348,7 @@ function useDai() {
  * BẢNG "TẤT CẢ" THEO LỚP (V11 U04, chủ SP duyệt 03/11): hàng lớp rồi — chỉ lớp đang mở — bảng em có tiêu đề cột riêng (B10: lớp gập không có hàng tiêu đề).
  * Cột: Học viên · Lộ trình · MT gần nhất · Hỗ trợ · Ý thức · Lịch thi · Việc cần làm · ⋯. Bấm ô Overall → dải dưới hàng em.
  */
-export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, onDoi, vai, tim, tvv, viecDaTai }: PropsBang) {
+export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, onDoi, mucCua, vai, tim, tvv, viecDaTai }: PropsBang) {
   const dai = useDai();
   /* Chủ SP 26/11 ("cột Việc cần làm trống mà rộng"): không em nào (trong mọi lớp đang lọc) có việc của người xem → bỏ cột; cột Học viên co giãn nhận phần dư
      (luật cột NH9: Học viên vừa đủ tên, các cột còn lại chia đều). CX giữ cột Phụ huynh. ponytail: chỉ xét lớp đang hiện — lọc đổi thì bảng tính lại. */
@@ -368,7 +372,7 @@ export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, onDoi, vai, tim,
       case 'lich': return <OLich h={h} ev={ev} onMoEm={vai?.onMoEm} />;
       case 'viec': return <OViecCan v={viec.get(h.id)} tvv={tvv} onMo={onMoViec} />;
       case 'ph': return ev ? <span className="block text-sm"><OPhuHuynh l={ev.lienHe} /></span> : trong;
-      default: return <MenuEm h={h} lop={lop.get(h.classId)} ev={ev} onDoi={onDoi} />;
+      default: return <MenuEm h={h} lop={lop.get(h.classId)} ev={ev} mucCua={mucCua} />;
     }
   };
   return (
@@ -408,7 +412,7 @@ export function TheHvGon({ nhom, ...p }: PropsBang) {
   );
 }
 
-function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, onDoi, vai, tim, tvv }: Omit<PropsBang, 'nhom'> & { h: HvGon; mo: boolean; onMo: () => void }) {
+function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, onDoi, mucCua, vai, tim, tvv }: Omit<PropsBang, 'nhom'> & { h: HvGon; mo: boolean; onMo: () => void }) {
   const g = h.hang;
   const v = viec.get(h.id);
   const ev = vai?.em.get(h.id);
@@ -418,7 +422,7 @@ function TheEm({ h, mo, onMo, lop, viec, nguCanh, onMoViec, onDoi, vai, tim, tvv
     <article className="the-em">
       <div className="the-em-1">
         <Link className="ten-ho-so khong-mui min-w-0" to={`/hoc-vien/${h.id}`} state={{ ds: nguCanh }}><ToKhop chu={h.ten} tim={tim} /></Link>
-        <span className="shrink-0"><MenuEm h={h} lop={lop.get(h.classId)} ev={ev} onDoi={onDoi} /></span>
+        <span className="shrink-0"><MenuEm h={h} lop={lop.get(h.classId)} ev={ev} mucCua={mucCua} /></span>
       </div>
       <div className="the-em-2">
         {ev?.status === 'inactive' && <span>{t('Tạm dừng')}</span>}

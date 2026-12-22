@@ -54,6 +54,8 @@ Sau luồng chính, đi các nhánh rẽ của nhóm trong `tinh-huong.md` và n
 ## Mỗi bước tự hỏi (đứng ở vai đang đóng)
 
 - **Hiểu ngay**: chữ ngắn, một thứ một tên, không phải đoán.
+- **Người mới**: người chưa từng dùng web nhìn 10 giây có biết đây là trang gì, về ai, phải làm gì không (U14, N357).
+- **Nổi đúng chỗ**: thứ đập vào mắt đầu tiên có phải thứ cần nhất không; chữ có quá nhiều không (U10, U17).
 - **Ít thao tác**: làm ngay tại chỗ được không, hay phải đi trang khác.
 - **Thừa**: nút, cột, khối, dòng chữ, tin báo không ai cần.
 - **Thiếu**: thông tin phải sang trang khác mới có; bước không biết làm tiếp gì.

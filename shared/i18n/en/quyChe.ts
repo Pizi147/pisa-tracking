@@ -4,7 +4,7 @@ export const EN_QUY_CHE = {
   'Chi tiết quy chế': 'Rule details',
   '"-" = vắng: môn đó dời sang tuần sau': '"-" = absent: the subject moves to next week',
   '"-" = vắng: lần 1 dời sang tuần sau · lần 2 huỷ': '"-" = absent: 1st time moves to next week · 2nd time cancelled',
-  'Tuần Test đã qua 2 tuần: "-" ghi Không dự thi — không dời, không tính lần vắng.': 'Test week over 2 weeks ago: "-" records Did not sit — no move, not counted as an absence.',
+  'Tuần Test đã qua 2 tuần: "-" ghi Đã huỷ, không dời, không tính lần vắng.': 'Test week over 2 weeks ago: "-" records Cancelled, no move, not counted as an absence.',
   'Head duyệt trong {han:giu_pa_gv} · quá hạn theo bạn': 'Head approves within {han:giu_pa_gv} · overdue goes your way',
   'Quá {han:giu_pa_gv} Head chưa trả lời: chốt theo PA của bạn.': 'No Head reply after {han:giu_pa_gv}: your plan is kept.',
   'PA quy chế chạy cùng PA của bạn': 'Rule plan runs alongside yours',

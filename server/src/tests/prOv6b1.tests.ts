@@ -62,7 +62,7 @@ export async function runPrOv6b1Tests(t: YThucTestKit) {
     const b = them(cu, 'OV6B FT Cũ', tuanNay);
     assert(tuanMt(b).join() === theoTuanHoc(tuanNay, [6, 12, 16]).join(), `lớp đang chạy: ${tuanMt(b)}`);
     const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, b).id;
-    cycles.updateCycle(P.admin, cy, { startPeriodId: week.ensurePeriod(addDays(tuanNay, 7)).id });
+    cycles.updateCycle(P.admin, cy, { startPeriodId: week.ensurePeriod(addDays(tuanNay, 7)).id, doiMt: true });
     assert(tuanMt(b).join() === theoTuanHoc(addDays(tuanNay, 7), [6, 12, 16]).join(), `đổi tuần bắt đầu: ${tuanMt(b)}`);
     /* Bản chụp là của LỘ TRÌNH LỚP: em mở lộ trình RF trong lớp LT1 [5,10,15] → lịch RF của cấu hình (4/8), không lấy lịch lớp. */
     const rf = them(moi.id, 'OV6B RF trong lớp LT', tuanNay);

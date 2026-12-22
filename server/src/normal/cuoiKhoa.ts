@@ -3,7 +3,7 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
-import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
+import { can, isCoreTeacherOf, laAdminCua, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 
 /** Rà #2542: HV của Case `sc` — mọi câu theo mã nhóm Mini Test lọc thêm HV (mã nhóm `mt:{bài}` vốn một HV; lọc cho chắc). */
@@ -787,7 +787,7 @@ export function ghiMiniTest(p: Principal, miniTestId: number, input: { tyLe?: un
   const mt = conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(miniTestId) as any;
   if (!mt) throw notFound('Không tìm thấy Mini Test.');
   const daGhi = mt.ty_le !== null;
-  if (!quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.', { x: daGhi ? 'sửa' : 'ghi' });
+  if (!quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN, Head hoặc Admin ghi được.', { x: daGhi ? 'sửa' : 'ghi' });
   const v = kiemMiniTest(mt, input);
   const lyDo = String(input.lyDo ?? '').trim();
   /* T7 (PR-MTa): sửa điểm Mini Test đã ghi — lý do tuỳ chọn (như sửa điểm Test). Rà chặn cứng ①: chụp mọi dòng lần lưu đổi (`ghi_dao`) → trả `dao`,
@@ -823,7 +823,7 @@ export function hoanTacMiniTest(p: Principal, daoVao: unknown) {
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — bấm Sửa ở dòng Mini Test để đổi lại.', { n: HOAN_TAC_PHUT });
   /* Rà #2601 (PTA): còn quyền ghi / sửa Mini Test này LÚC HOÀN TÁC (vd vừa mất phân công thì không đảo được). */
   const mt = conn.prepare('SELECT id, student_id, nhom_bo_tro FROM mini_test WHERE id = ?').get(g.doi_tuong_id) as any;
-  if (!mt || !quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN hoặc Head ghi được.', { x: 'sửa' });
+  if (!mt || !quyenGhiMiniTest(p, mt)) throw loi(403, 'Bạn không có quyền {x} Mini Test của học viên này — người dạy PA, GVCN, Head hoặc Admin ghi được.', { x: 'sửa' });
   tx(() => {
     daoLai(conn, g, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test_hoan_tac', entityType: 'mini_test', entityId: g.doi_tuong_id, after: { dao: g.id } });
@@ -847,11 +847,12 @@ function ghiMiniTestGoc(conn: any, p: Principal, mt: any, v: ReturnType<typeof k
   return { id: mt.id, tyLe: v.tyLe, ngay: v.ngay, dung: v.dung, tong: v.tong, dat: kq.dat };
 }
 
-/** Ai ghi / sửa được Mini Test: QL trong phạm vi · người dạy của nhóm · GVCN lớp em đang học · người giữ việc (PR-CT2). Hồ sơ HV dùng chung (`coTheSua`). */
+/** Ai ghi / sửa được Mini Test: QL trong phạm vi · Admin chi nhánh (N324) · người dạy của nhóm · GVCN lớp em đang học · người giữ việc (PR-CT2). Hồ sơ HV dùng chung (`coTheSua`). */
 export function quyenGhiMiniTest(p: Principal, mt: { id: number; student_id: number; nhom_bo_tro: string }): boolean {
   const conn = db();
   const lop = (conn.prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(mt.student_id) as any)?.class_id ?? null;
   return can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: mt.student_id, classId: lop ?? undefined })
+    || laAdminCua(p, { studentId: mt.student_id, classId: lop ?? undefined })
     || !!conn.prepare(`SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = ? AND iv.performer_user_id = ? AND ${HV_CUA_CASE()} = ? LIMIT 1`).get(mt.nhom_bo_tro, p.userId, mt.student_id)
     || (lop ? isCoreTeacherOf(p, lop) : false)
     || nguoiGiuMotMiniTest(conn, mt, lop) === p.userId;
