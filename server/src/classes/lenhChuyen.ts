@@ -135,7 +135,7 @@ export function raLenh(p: Principal, v: {
     const tuCuoiKhoa = v.boiCanh === 'cuoi-khoa' || (!nguonFt && mocKetKhoa(prNguon, homNay).tuCuoiKhoa);
     /* OV-3b: hạn bàn giao — lớp FT 5 ngày; lớp thường Cuối khoá hết tuần Final và ≥ 2 ngày sau chốt; giữa khoá 2 / 3 ngày. */
     const hanMoi = hanBanGiaoLenh({ nguonFt, boiCanh: v.boiCanh, tuanFinal: prNguon?.finalWeekStart ?? null, ngay: homNay });
-    const ck = tuCuoiKhoa ? cuoiKhoaTheoHocVien(v.lopNguonId, dongs.filter((d) => hopLe.has(d.studentId)).map((d) => d.studentId)) : null;
+    const ck = tuCuoiKhoa ? cuoiKhoaTheoHocVien(v.lopNguonId, dongs.filter((d) => hopLe.has(d.studentId)).map((d) => d.studentId), { tuanFinal: prNguon?.finalWeekStart ?? null }) : null;
     /*
      * PR-LCa: lớp nguồn thường — Lộ trình tiếp theo ở lớp này (Target Lên FT LCa-2 + Hướng cũ cho đồng bộ LCa-1) và khoá lớp thường đang
      * chạy (Target / KCK, LCa-2) của em hợp lệ: một câu mỗi bảng cho cả lô.

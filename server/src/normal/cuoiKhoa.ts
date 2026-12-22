@@ -191,7 +191,7 @@ function ketLuanCuaDong(r: any): Pick<EmCuoiKhoa, 'quyetDinh' | 'ketLuanFt'> {
  * Mọi em ĐANG học lớp thường `classId` (hoặc chỉ `sids`): bài Cuối khoá mới nhất, % tổng, gợi ý hướng, quyết định, kỳ vọng đầu ra.
  * 4 câu cho cả lớp (em × bài · lượt · điểm · lộ trình tiếp theo). Hướng gợi ý KHÔNG lưu — tính lại mỗi lần đọc nên sửa điểm là đổi theo.
  */
-export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o: { daRoi?: boolean } = {}): Map<number, EmCuoiKhoa> {
+export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o: { daRoi?: boolean; /** Tuần Final của lớp nơi gọi đã có sẵn → khỏi đọc lại. */ tuanFinal?: string | null } = {}): Map<number, EmCuoiKhoa> {
   const out = new Map<number, EmCuoiKhoa>();
   if (sids && !sids.length) return out;
   const conn = db();
@@ -207,7 +207,7 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const luotCuaEm = new Map<number, number | null>();
   for (const r of dong) luotCuaEm.set(r.student_id, r.attempt_id ?? luotCuaEm.get(r.student_id) ?? null);   // nhiều bài Final Test → bài id lớn nhất
   const tyLe = tyLeTongLo([...luotCuaEm.values()].filter((x): x is number => x !== null));
-  const tuanFinalLop = [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
+  const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
   for (const r of docNho(   // TOC-DO-2511: đầu hồ sơ lớp + bảng Cuối khoá cùng request
     `SELECT lt.*, u.full_name AS quyet_ten FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.quyet_boi WHERE lt.class_id = ?`, classId)) dinhKem.set(r.student_id, r);
