@@ -351,6 +351,8 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
   // ------------------------------------------------------------------ Việc 3 · sang FT khi bổ trợ chưa ghi xong
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
+  const tongQuan: any = await import('../worklist/tongQuan.ts');
+  const xoaKt: any = await import('../classes/xoaKetThucLop.ts');
   const cases: any = await import('../cases/cases.ts');
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const hcl: any = await import('../cases/hanChuyenLop.ts');
@@ -535,6 +537,30 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
+  check('FinalMt0-2l · lớp hai GV: việc Kết quả PA và "PA đang chạy" của mỗi GV đứng tên chính GV đó, đủ mọi PA mình dạy; người xem tất cả vẫn thấy một dòng mỗi HV', () => {
+    thu('2027-01-13', () => {
+      const x = dungLop(), [sid] = x.l.sids;
+      ra(x.l.classId, sid, 'fast_track', x.ft, '2027-01-25'); nhap(sid, deu('BE', 55));
+      const pa = paCua(sid), gv = [...new Set(pa.map((p) => p.performer_user_id as number))];
+      assert(gv.length > 1 && gv.some((u) => pa.filter((p) => p.performer_user_id === u).length > 1), 'tiền đề: có GV dạy hai PA');
+      const viec = (p: any, them: object = {}) => { xoaNho(); return (myWork(p, them).items as any[]).filter((i) => i.studentId === sid && ['ghi_ket_qua_pa', 'mini_test'].includes(i.group)); };
+      for (const u of gv) {
+        const cua = pa.filter((p) => p.performer_user_id === u).map((p) => p.id).sort(), p = loadPrincipal(u);
+        xoaNho();
+        const chay = (tongQuan.sapToiCuaGv(p).paDangChay as any[]).filter((r) => r.studentId === sid).map((r) => r.paId).sort();
+        assert(chay.join() === cua.join(), `đang chạy GV ${u}: ${chay} / ${cua}`);
+      }
+      for (const ngay of ['2027-01-24', '2027-01-26']) {
+        doiNgay(ngay);
+        for (const u of gv) {
+          const v = viec(loadPrincipal(u));
+          assert(v.length === 1 && v[0].mine && v[0].ownerId === u && !v[0].lamThay && pa.some((p) => p.id === v[0].paId && p.performer_user_id === u), `${ngay} GV ${u}: ${JSON.stringify(v.map((i) => [i.group, i.mine, i.ownerId, i.lamThay, i.paId]))}`);
+        }
+        assert(viec(QL, { nguoi: 'tat-ca' }).length === 1, `${ngay} Head: một dòng`);
+      }
+    });
+  });
+
   // ------------------------------------------------------------------ Việc 4 · hạn chấm Final + việc chấm MT0
   const scoreDebt: any = await import('../worklist/scoreDebt.ts');
   const canCham: any = await import('../cham/canCham.ts');
@@ -645,6 +671,19 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     assert(/bổ trợ/.test(nhan('2027-01-11')) && !/bổ trợ/.test(nhan('2026-12-28')), `${nhan('2027-01-11')} | ${nhan('2026-12-28')}`);
   });
 
+  check('FinalMt0-5e · hồ sơ HV: Head đã quyết Lên FT thì ghi "Lên FT", không ghi tên lớp kế', () => {
+    const nhan = (huong: string) => d.chuHopKetLuan({ ct: 'BE', tyLe: 0.55, scored: 4, required: 4, mon: [], goiY: d.goiYCuoiKhoa({ ct: 'BE', tyLe: 0.55, monTruot: ['listening'], tuanFinalLop: '2027-01-11' }),
+      quyetDinh: { huong, luc: '2027-01-14T08:00:00Z' }, ketLuanFt: null, homNay: '2027-01-14' }).nhan as string;
+    assert(/^Head đã quyết: Lên FT \+ bổ trợ · /.test(nhan('fast_track')) && /^Head đã quyết: Lên ELE/.test(nhan('len_lop')), `${nhan('fast_track')} | ${nhan('len_lop')}`);
+  });
+
+  check('FinalMt0-4e · hộp Kết thúc lớp biết lớp thường giữ HV đã chốt, lớp FT kết thúc học mọi HV', () => {
+    thu('2027-01-13', () => {
+      const l = taoLop('BE', '2027-01-11', 2), ft = lopDich('FT', true);
+      assert(xoaKt.xemXoaKetThuc(QL, l.classId).giuHvDaChot === true && xoaKt.xemXoaKetThuc(QL, ft).giuHvDaChot === false, 'cờ giữ HV');
+    });
+  });
+
   // ------------------------------------------------------------------ Việc 6 · MT0 ở Kế hoạch Test
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const khHt: any = await import('../keHoach/hoanTacLich.ts');
@@ -730,6 +769,23 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       xoaNho();
       const h = kh.luoiFT(QL, l.classId).hang.find((x: any) => x.studentId === a);
       assert(h.mt0.ovr === 2 && h.mt0.trangThaiDot === 'xong' && h.mt0.kyVong === null && h.soKeTiep === 1, JSON.stringify(h.mt0).slice(0, 300));
+    });
+  });
+
+  check('FinalMt0-6m · xoá rồi khôi phục giữ đúng tuần, kể cả khi MT0 nằm sau MT1 (xoá MT0, xoá MT1, xoá một kỹ năng)', () => {
+    thu('2027-01-06', () => {
+      const l = taoFt(1, '2027-01-04', '2027-01-18'), [a] = l.sids;
+      skillSch.clearScoringModeCache();   // id lớp dùng lại sau ROLLBACK của phép trước
+      xepFt(a, '2027-01-25', { force: true });
+      const mt0 = mt0Cua(a)[0].id, mt1 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock'`, a).id;
+      for (const [id, tuan] of [[mt0, '2027-01-25'], [mt1, '2027-01-18']]) {
+        const truoc = tuanCua(id), x = attempts.xoaLuot(QL, id); xoaNho();
+        attempts.duaLaiCaLuot(QL, id, x.kyNang); xoaNho();
+        assert(truoc === tuan && tuanCua(id) === tuan && !(conn.prepare('SELECT planned_period_id w FROM attempt_skills WHERE attempt_id = ?').all(id) as any[]).some((r) => r.w === null), `${id}: ${truoc} → ${tuanCua(id)}`);
+      }
+      skillSch.setSkillScope(QL, mt0, 'speaking', false, null); xoaNho();
+      skillSch.setSkillScope(QL, mt0, 'speaking', true, null);
+      assert(get(`SELECT planned_period_id w FROM attempt_skills WHERE attempt_id = ? AND skill = 'speaking'`, mt0).w === ky('2027-01-25'), 'một kỹ năng');
     });
   });
 

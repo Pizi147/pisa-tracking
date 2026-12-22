@@ -1377,7 +1377,7 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
  *   2. Kỹ năng đã có điểm → 409: web hỏi "Xoá điểm và huỷ kỹ năng?" rồi gửi `xoaDiem` (`setSkillSkip` xoá điểm trước, cùng tx).
  *
  * "Đưa lại vào đợt": kỹ năng không yêu cầu HOẶC đã huỷ phần thi (dữ liệu cũ, hệ thống huỷ) → bắt buộc, chờ thi. Tuần cũ còn hợp lệ
- * thì giữ; vướng thứ tự đợt (trùng / vượt lượt khác) thì về "Chưa xếp" — không chặn.
+ * thì giữ; vướng thứ tự đợt (trùng / vượt lượt khác; MT chỉ khi trùng tuần) thì về "Chưa xếp" — không chặn.
  */
 export function setSkillScope(
   p: Principal, attemptId: number, skill: string, required: boolean, reason?: string | null,
@@ -1406,10 +1406,10 @@ export function setSkillScope(
     }
     if (hasScore(attemptId, row.skill)) throw new HttpError(409, 'Kỹ năng đã có điểm — Xoá cả điểm?');
   }
-  /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). */
-  const boTuan = required && !giuHuy && !!row.week_start && (
-    !!kiemVuot(attemptId, tuanCuoiSauKhiDoi(ensureSkillRows(attemptId), new Map([[row.skill, row.week_start]]))!, row.week_start).chan
-    || (checkSkillWeekMove({ attemptId, skill: row.skill, newWeekStart: row.week_start }).thuTu?.length ?? 0) > 0);
+  /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). MT0 ↔ MT1 lệch thứ tự chỉ là câu hỏi lúc xếp (N340 ⑦) → giữ tuần;
+     chỉ trùng đúng tuần với MT khác (N130) mới bỏ. */
+  const ktTuan = required && !giuHuy && row.week_start ? checkSkillWeekMove({ attemptId, skill: row.skill, newWeekStart: row.week_start }) : null;
+  const boTuan = !!ktTuan?.thuTu?.length && (!laLuotMt(attempt.kind) || ktTuan.blockers.length > 0);
 
   return tx(() => {
     db()

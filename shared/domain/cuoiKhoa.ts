@@ -293,7 +293,8 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   if (g.dai === 'duoi_50') return { chinh, pct, phu, nhan: t('{nhan} · Head báo PH kết quả Test', { nhan: nhanGoiY(g) }), tone: 'bad', kyVong };
   /* 50–59%: chưa quyết → Quản lý cân nhắc; đã chuyển thì hiện điều Quản lý đã quyết (Q30-3, không còn thẻ). */
   if (!x.quyetDinh) return { chinh, pct, phu, nhan: t('Head cân nhắc: học lại hoặc lên (chọn khi chuyển lớp)'), tone: 'warn', kyVong };
+  const ft = x.quyetDinh.huong === 'fast_track', bac = ft ? 'FT' : tenBacKe(ct);
   const dich = x.quyetDinh.huong === 'hoc_lai' ? t('Học lại {bac}', { bac: tenBac(ct) })
-    : boTroKhiLen(g, x.quyetDinh.huong === 'fast_track') ? t('Lên {bac} + bổ trợ', { bac: tenBacKe(ct) }) : t('Lên {bac}', { bac: tenBacKe(ct) });
+    : boTroKhiLen(g, ft) ? t('Lên {bac} + bổ trợ', { bac }) : t('Lên {bac}', { bac });
   return { chinh, pct, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc.slice(0, 10), x.homNay) }), tone: 'warn', kyVong };
 }

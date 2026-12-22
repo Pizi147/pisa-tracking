@@ -109,6 +109,8 @@ export function xemXoaKetThuc(p: Principal, classId: number) {
     coTheKetThuc: !daKetThuc,
     lyDoChanKetThuc: daKetThuc ? 'Lớp đã kết thúc.' : null,
     luuYKetThuc: !daKetThuc && t.soDangHoc > 0 ? lyDoConEm(c, t.soDangHoc) : null,
+    /** Lớp thường: Kết thúc lớp chỉ kết thúc học HV chưa chốt lộ trình (`emChuaCoLenh`); lớp FT: mọi HV. */
+    giuHvDaChot: !c.is_fast_track,
     soSapNhan: t.soSapNhan,
   };
 }
