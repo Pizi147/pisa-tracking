@@ -113,10 +113,10 @@ Mỗi khối lệnh có token: dòng đầu `Set-PSReadLineOption -HistorySaveSt
 | 3 | **Xoá database bản chính cũ** | <https://app.turso.tech> › database **`pisatracking`** (không phải `pisatracking-demo`!) › **Settings** › **Delete** › gõ tên để xác nhận | `pisatracking` biến khỏi danh sách; `pisatracking-demo` vẫn còn | nhìn kỹ tên trước khi xoá; không chắc → hỏi session |
 | 4 | **Tạo lại đúng tên** | **Create Database**, tên **`pisatracking`**, vùng **Ohio** (mục 2 bước 3–7); copy URL + tạo **token mới**, ghi `CHÍNH (mới)` | URL dạng `libsql://pisatracking-pizi147.aws-us-east-2.turso.io` — **không** có `-demo` | tên bị chiếm → chờ vài phút tạo lại; vẫn lỗi → gửi session |
 | 5 | **Xoá sạch kho tệp cũ** | khối **5** dưới bảng; `npm run xoa-kho-tep`; gõ lại đúng tên kho khi được hỏi | dòng cuối `[xoa-kho-tep] Xong. Đã xoá n tệp — kho còn 0 tệp.` | tên kho có chữ `demo` → **dừng**, sai URL · `TỪ CHỐI` → đọc lý do, gửi session |
-| 6 | **Khởi tạo** | khối **6** dưới bảng (`npm run init-ban-chinh`) | dòng đầu `Đích: database BẢN CHÍNH — dữ liệu thật (pisatracking-…)`; dòng `Kho tệp …: trống.`; dòng cuối `Xong. Đã tạo tài khoản quản trị … và 5 chi nhánh`; độ dài mật khẩu khớp | dòng đầu có `THỬ`/`KHÔNG RÕ` → **Ctrl+C**, kiểm URL · `CẢNH BÁO: kho tệp … còn n tệp` → làm lại bước 5 · lỗi mạng → chạy lại đúng lệnh (đã ghi xong thì nó báo "đã có dữ liệu") |
-| 7 | Kiểm database | cùng cửa sổ: `npm run kiem-sau-init`, rồi **ĐÓNG cửa sổ** | dòng cuối `[kiem-sau-init] Đạt.`; thấy 5 chi nhánh (tên có dấu), 1 tài khoản | `CÓ VẤN ĐỀ: …` → chụp gửi session, chưa làm bước 8 |
+| 6 | **Khởi tạo** | khối **6** dưới bảng (`npm run init-ban-chinh`) | dòng đầu `Đích: database BẢN CHÍNH — dữ liệu thật (pisatracking-…)`; dòng `Kho tệp …: trống.`; dòng cuối `Xong. Đã tạo tài khoản quản trị … và 4 chi nhánh`; độ dài mật khẩu khớp | dòng đầu có `THỬ`/`KHÔNG RÕ` → **Ctrl+C**, kiểm URL · `CẢNH BÁO: kho tệp … còn n tệp` → làm lại bước 5 · lỗi mạng → chạy lại đúng lệnh (đã ghi xong thì nó báo "đã có dữ liệu") |
+| 7 | Kiểm database | cùng cửa sổ: `npm run kiem-sau-init`, rồi **ĐÓNG cửa sổ** | dòng cuối `[kiem-sau-init] Đạt.`; thấy 4 chi nhánh (tên có dấu), 1 tài khoản | `CÓ VẤN ĐỀ: …` → chụp gửi session, chưa làm bước 8 |
 | 8 | Netlify dùng token mới | cửa sổ mới, mục 6 với URL + **token mới** (`netlify env:set … --context production`, hỏi overwrite gõ `y`); rồi hai lệnh `netlify env:get` của mục 6 | production in `libsql://pisatracking-pizi147…`; deploy-preview in `libsql://pisatracking-demo-…` | sai một trong hai → **dừng**, chụp gửi session |
-| 9 | Lên chính thức + kiểm + nhập dữ liệu | `netlify deploy --build` (bản nháp, đăng nhập **tài khoản demo**, bấm thử vài trang) rồi `netlify deploy --build --prod`; mở `https://<tên-site>.netlify.app`, đăng nhập quản trị mới; mở `https://<tên-site>.netlify.app/api/demo/accounts`; rồi mục 9 | **không** có nút "Vào nhanh"; ngày là **hôm nay**; `/api/demo/accounts` báo `Không tìm thấy endpoint`; Quản trị thấy 5 chi nhánh. Tạo tài khoản QL/GV → lớp + phân công → học viên (email bắt buộc) | lỗi → chụp gửi session (**không còn bản cũ để quay lại** — dữ liệu cũ đã xoá ở bước 3) |
+| 9 | Lên chính thức + kiểm + nhập dữ liệu | `netlify deploy --build` (bản nháp, đăng nhập **tài khoản demo**, bấm thử vài trang) rồi `netlify deploy --build --prod`; mở `https://<tên-site>.netlify.app`, đăng nhập quản trị mới; mở `https://<tên-site>.netlify.app/api/demo/accounts`; rồi mục 9 | **không** có nút "Vào nhanh"; ngày là **hôm nay**; `/api/demo/accounts` báo `Không tìm thấy endpoint`; Quản trị thấy 4 chi nhánh. Tạo tài khoản QL/GV → lớp + phân công → học viên (email bắt buộc) | lỗi → chụp gửi session (**không còn bản cũ để quay lại** — dữ liệu cũ đã xoá ở bước 3) |
 | 10 | **Thứ Hai đầu tiên** xem cron | Netlify › site › **Logs** › **Functions** › **chot-vang** | dòng `[chot-vang] {"ngay":"<Thứ Hai đó>","daChuyen":…,"boQua":null,…}` lúc ~00:05 và ~06:05 | không có dòng nào / `"boQua":"chua-khoi-tao"` / `[chot-vang] lỗi` → chụp gửi session |
 
 **Khối 5 — xoá kho tệp** (Site ID và Personal access token: bảng cuối mục 10):
@@ -138,7 +138,7 @@ database THỬ (`…-demo-…`) luôn bị từ chối. Giữ cửa sổ này ch
 ```powershell
 $env:ADMIN_EMAIL='<email quản trị thật, đuôi .pisa@gmail.com>'
 $env:ADMIN_PASSWORD='<mật khẩu mới, ≥ 10 ký tự, chưa từng gửi ai>'
-$env:CHI_NHANH='MB=Monbay;BC=Bãi Cháy;CP=Cẩm Phả;UB=Uông Bí;HD=Hải Dương'
+$env:CHI_NHANH='MB=Monbay;BC=Bãi Cháy;CP=Cẩm Phả;UB=Uông Bí'
 npm run init-ban-chinh
 npm run kiem-sau-init
 ```
@@ -359,7 +359,7 @@ chốt, dừng giữa chừng là không có gì được ghi) rồi kiểm lạ
 Chờ vài phút (database ở Mỹ, mỗi lượt đi về mất nửa giây) — **đừng đóng cửa sổ** giữa chừng.
 
 > Tên chi nhánh có chữ **ẩ, ả, ư, ơ** có thể hiện thành **ô vuông** trong PowerShell (phông chữ của cửa sổ không vẽ được) —
-> **không sao**, dữ liệu vẫn đúng (đã kiểm 24/09: trên web hiện đủ "Cẩm Phả", "Hải Dương").
+> **không sao**, dữ liệu vẫn đúng (đã kiểm 24/09: trên web hiện đủ "Cẩm Phả").
 
 **Kết quả đúng:** dòng cuối có dạng
 `[init-ban-chinh] Xong. Đã tạo tài khoản quản trị <email của bạn> (userId 1) và 2 chi nhánh: MB (Monbay), BC (Bãi Cháy).`
@@ -389,6 +389,31 @@ npm run them-chi-nhanh -- <MÃ> '<Tên chi nhánh>'
 Ví dụ dòng cuối: `npm run them-chi-nhanh -- UB 'Uông Bí'`. Kết quả đúng:
 `[them-chi-nhanh] Xong. Đã thêm chi nhánh UB (Uông Bí), id <số>.` Mã đã có → chữ đỏ `TỪ CHỐI`, không thêm, không sửa gì.
 **Làm xong thì ĐÓNG cửa sổ PowerShell này.**
+
+**Đóng một chi nhánh** — cất hết dữ liệu của chi nhánh ra một thư mục ngoài web rồi xoá khỏi hệ thống. Chạy trên **bản chép ở máy** lúc deploy
+(sau `npm run migrate` lần hai, trước `npm run khoi-phuc`), không bao giờ chạy thẳng vào database trên mạng. Cửa sổ PowerShell MỚI, không có biến Turso:
+
+```powershell
+$env:PISA_DB='D:\Github\pisa-mig\mig.sqlite'
+npm run dong-chi-nhanh -- <MÃ>
+```
+
+Lệnh này **chỉ xem**, không ghi gì: số lớp, HV, Test, Case, việc, người sẽ khoá, danh sách HV sẽ xoá, số dòng từng bảng. Đọc kỹ danh sách HV.
+Có dòng `CÓ DỮ LIỆU CHÉO` → dừng, chụp gửi session (HV đã học ở chi nhánh khác phải chuyển xong trước). Đúng rồi thì chạy thật:
+
+```powershell
+$env:LUU_TRU_DIR='H:\My Drive\PISA TRACKING\luu-tru'
+npm run dong-chi-nhanh -- <MÃ> --lam
+```
+
+(Thư mục `luu-tru` phải tạo sẵn.) Lệnh tạo thư mục `<tên-chi-nhánh>-<năm-tháng-ngày>` gồm bản đầy đủ trước khi xoá (`pisa-truoc-khi-dong-<MÃ>.sqlite`)
+và `<MÃ>-du-lieu.xlsx`, mở lại kiểm đủ dòng rồi mới xoá. Kết quả đúng: dòng cuối `[dong-chi-nhanh] Xong. Đã xoá <tên> khỏi bản chép, khoá <n> tài khoản.`
+Chữ đỏ `DỪNG:` hoặc `Chưa làm gì cả` → chưa xoá gì; chụp gửi session. Chạy lại lần nữa phải báo `Không có chi nhánh <MÃ>.`
+
+- Người còn dạy / làm ở chi nhánh khác giữ tài khoản, chỉ mất vai ở chi nhánh này; người chỉ ở chi nhánh này bị khoá (Quản trị khôi phục được).
+- Tệp đính kèm trong kho tệp không bị xoá; đường dẫn nằm ở trang "Tệp" của tệp Excel.
+- Hai tệp lưu trữ có tên và điểm HV: chỉ để ở thư mục riêng, không gửi, không đưa lên web.
+- Các bản sao lưu cũ (mục 10) và database cũ trên Turso vẫn còn dữ liệu chi nhánh cho tới khi được xoá.
 
 ---
 
@@ -723,6 +748,7 @@ npm run hoan-tac-reset-han-case
 | `ADMIN_PASSWORD` | PowerShell, chỉ khi chạy `init-ban-chinh` | Chỉ cửa sổ PowerShell đó | Mật khẩu quản trị mới | 1a, 7 |
 | `CHI_NHANH` | PowerShell, chỉ khi chạy `init-ban-chinh` | Chỉ cửa sổ PowerShell đó | `MÃ=Tên;MÃ=Tên` | 1a, 7 |
 | `BACKUP_DIR` | PowerShell, khi sao lưu | Chỉ cửa sổ PowerShell đó | Thư mục Drive | 10 |
+| `LUU_TRU_DIR` | PowerShell, khi đóng một chi nhánh | Chỉ cửa sổ PowerShell đó | Thư mục lưu trữ ngoài web (tạo sẵn) | 7 |
 | `NETLIFY_SITE_ID` | PowerShell, khi sao lưu (tuỳ chọn), `xoa-kho-tep` (bắt buộc), `init-ban-chinh` (để kiểm kho tệp) | Chỉ cửa sổ PowerShell đó | Site ID | 1a, 10 |
 | `NETLIFY_AUTH_TOKEN` | Như `NETLIFY_SITE_ID` | Chỉ cửa sổ PowerShell đó | Personal access token | 1a, 10 |
 | `PISA_CHO_PHEP_MIGRATE_TURSO` | PowerShell, chỉ khi session code yêu cầu nâng cấp database | Chỉ cửa sổ PowerShell đó | Tên máy chủ database (URL bỏ `libsql://`) | 11.1 |
