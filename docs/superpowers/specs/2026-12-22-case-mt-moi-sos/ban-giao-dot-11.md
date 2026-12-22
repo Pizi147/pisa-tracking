@@ -45,7 +45,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 6: "Kết quả cuối" và "Ghi kết quả PA" vẫn chung một loại việc; Mini Test là dòng riêng. Khoá `gop:` cũ trong link chuông mở dòng đầu khớp.
 - Việc 6: số đếm (`khoaDemCu`, `donViDem`) giữ code; số dòng tăng theo cách gộp mới. Bản chép, QT xem Tất cả: 1.956 việc trước = sau (cùng khoá), 1.247 → 1.428 dòng, Kết quả PA 155 → 306 dòng.
 - Việc 6: Xác nhận PA cùng lúc nhiều HV khác kỹ năng / lớp / MT / loại PA → 400, chưa ghi PA nào. Hoàn tác cả lô không siết. Khối "PA đang chạy" ở web gom cùng luật.
-- Việc 6, đang chờ PTA: Head duyệt nhiều thẻ "Đề xuất PA" cùng lúc có siết theo N332 không (khuyến nghị: siết). Chưa đụng hộp Chờ duyệt.
+- Việc 6: hộp Chờ duyệt của Head giữ nguyên (PTA chốt 23/12), xem "Chờ chủ SP".
 - Việc 8: khối chọn ở `web/src/modules/yThuc/KhoiChonPa.tsx`; dữ liệu `iv.chonPa` (`duLieuChonPa`). Ba dòng SOS · Điểm · Quy chế nằm ở chặng Case của `CasePanel` (form trong thẻ PA không lặp lại).
 - Việc 8: còn Hoàn tác (10 giây) thì ba ô vẫn hiện; bấm ô khác = hoàn tác rồi mở lại form ở ô đó. Case chưa có Mô tả thì thẻ Chọn PA vẫn khoá như trước (L50).
 - Việc 8: "Chọn PA" ở Phân tích (`SoLieu.tsx`) mở panel, không xác nhận thẳng một nút.
@@ -53,3 +53,9 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 9: nhóm "Chọn PA" từ 2 HV mở thẳng bảng; "‹ Từng HV" về thân Case từng HV. Ba lựa chọn tải một lần `GET /interventions/chon-pa?ids=`. HV Giữ không cần Nội dung.
 - Việc 9: bỏ ô Người dạy chung ở Xác nhận PA nhiều HV (N339); PA đã có người thì sửa ở "Sửa riêng".
 - Việc 9: `SkillBoard`, `BangSos`, `MoRongSos`, `ChiTietKyNang` đã liệt kê đủ mọi PA, không sửa.
+
+## Chờ chủ SP
+- Head duyệt / từ chối nhiều thẻ Đề xuất PA cùng lúc khi khác kỹ năng, khác lớp: có siết theo N332 không? Web đang cho làm; mỗi thẻ vẫn giữ PA, nội dung, lịch sử riêng. Khi Từ chối nhiều thẻ, lý do gõ một lần được chép nguyên văn vào mọi thẻ đã chọn (`tuChoiNhieu`, `server/src/duyet/yeuCau.ts`).
+
+## Gộp (PTA 23/12)
+- Thứ tự vào main: 10b → 10a → 11 → 12, không gộp main khi chủ SP chưa duyệt. Bấm thử xong: `git merge claude/dot-10a-han-nhac-viec-2ff861` (không rebase), kiểm phần đụng nhau, mở lại một lần Công việc, Báo PH của TVV, chi tiết Mock Test, bảng Phối hợp / SOS; nhắn PTA sha; chờ lượt mới chạy check. PR đặt base là nhánh 10a.
