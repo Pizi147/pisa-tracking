@@ -36,3 +36,9 @@ Luật: cùng loại việc + cùng kỹ năng + cùng lớp. Rà bằng đọc 
 
 Lỗi phụ: nút trong form xác nhận chung ghi "{n} HV" nhưng đếm số PA (`XacNhanPaLo.tsx:142`).
 Để ý khi sửa: PA Bổ trợ chung nhiều môn mang nhiều kỹ năng trong một việc; số trên badge, chuông, Tổng quan đếm theo dòng nên sẽ đổi.
+
+## SOS đổi mức: số đếm (bản chép, 22/12)
+- 413 lần trượt lại có đủ mức cũ và mới: mức tăng 161, giảm 17, giữ nguyên 235.
+- PA quy chế cũ → mới: Tutor đến lúc thi giữ nguyên 145 · Tự học → Tutor 123 · Tutor đến MT này → Tutor mốc mới 124 · Tự học → Tự học 15 · Tutor → Tự học 6.
+- Đổi mức trong cùng MT từ 11/11, sau khi PA đã xác nhận: 48 lần, trong đó 11 lần PA quy chế đổi loại (10 nặng lên, 1 nhẹ đi). PA đã xác nhận không đổi, không ai được báo (`resyncUnconfirmedPresets`).
+- Việc Phối hợp SOS chưa làm của MT cũ khi MT sau đã có điểm: 27 việc. MT sau vẫn SOS: 5 HV; MT sau không SOS: 10 HV, 18 việc. Việc chính cũ tự khép chỉ khi MT mới có SOS (`khepLuotCu`), việc con giữ nguyên (N86).
