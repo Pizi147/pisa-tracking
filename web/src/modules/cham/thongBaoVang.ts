@@ -28,29 +28,36 @@ export function thongBaoSuaDiem(
   khoa: string, mon: string, tenHv: string | undefined, dao: number, sauKhi: (score: any) => void,
 ) {
   const key = `sua-diem:${khoa}`;
-  toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }), {
-    key, ms: HOAN_TAC_VANG_MS, demLui: true,
-    hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
-      (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work'].forEach(invalidate); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
-      (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
-  });
+  toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }), nutHoanTacDiem(toast, key, dao, sauKhi));
 }
 
+/** Nút Hoàn tác của một lần lưu điểm có `dao` (đè điểm · nhập vào phần đã huỷ). */
+const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
+  key, ms: HOAN_TAC_VANG_MS, demLui: true,
+  hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
+    (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work'].forEach(invalidate); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
+    (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key })) },
+});
+
 /** Việc máy TỰ làm kèm một lần lưu điểm (máy chủ trả `tuDong`). */
-export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; tuan?: string; giuTuan?: string };
+export type TuDongLuuDiem = { boVang?: boolean; boHuy?: boolean; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string };
 
 /**
  * Rà chặn cứng ⑤ (03/12): nhập điểm có thể kéo theo bỏ vắng / bỏ huỷ / dời bài về tuần này (NHAP-DIEM-a) — trước đây lặng lẽ. Một thông báo ngắn
  * nói đúng điều đã xảy ra; sửa lại ở hộp lịch của ô nếu nhầm.
  */
 export function thongBaoTuDong(
-  toast: { push: (kind: 'ok', text: string, opts?: { key?: string; ms?: number }) => void },
+  toast: Parameters<typeof thongBaoSuaDiem>[0],
   khoa: string, mon: string, tenHv: string | undefined, td: TuDongLuuDiem | null | undefined,
+  /** Đợt 9: nhập vào phần đã huỷ — Hoàn tác trả cả tuần lẫn trạng thái huỷ. */
+  hoanTac?: { dao: number; sauKhi: (score: any) => void } | null,
 ) {
   if (!td) return;
   const phan = [td.boVang ? t('bỏ vắng') : null, td.boHuy ? t('bỏ huỷ') : null, td.tuan ? t('dời về {tuan}', { tuan: td.tuan }) : null,
     /* N130 (góp ý GV 03/12): tuần này đã có MT khác → không dời, điểm lưu ở tuần đang xếp — nói rõ, không lặng lẽ. */
-    td.giuTuan ? t('giữ ở {tuan} — tuần này đã có MT khác', { tuan: td.giuTuan }) : null].filter(Boolean);
+    td.giuTuan ? (td.trungTuan ? t('giữ ở {tuan}, {trung} đã có {mt}', { tuan: td.giuTuan, trung: td.trungTuan, mt: td.trungMt ?? 'MT' })
+      : t('giữ ở {tuan} — tuần này đã có MT khác', { tuan: td.giuTuan })) : null].filter(Boolean);
   if (!phan.length) return;
-  toast.push('ok', t('Đã lưu {mon}{ai} — {viec}', { mon, ai: tenHv ? ` · ${tenHv}` : '', viec: phan.join(' · ') }), { key: `tu-dong:${khoa}`, ms: 8000 });
+  toast.push('ok', t('Đã lưu {mon}{ai} — {viec}', { mon, ai: tenHv ? ` · ${tenHv}` : '', viec: phan.join(' · ') }),
+    hoanTac ? nutHoanTacDiem(toast, `tu-dong:${khoa}`, hoanTac.dao, hoanTac.sauKhi) : { key: `tu-dong:${khoa}`, ms: 8000 });
 }

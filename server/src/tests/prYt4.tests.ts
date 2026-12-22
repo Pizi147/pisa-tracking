@@ -1199,7 +1199,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     const sid = hv(); ba3(sid);
     const moi = lopMoi('MB FT YT4TB');
     ltSvc.thongBaoChuyenVao({ sid, tenHocVien: 'HV thử', enrollmentMoiId: 900000 + sid, actorUserId: P.admin.userId, tuMa: 'MB FT 101', tuChiNhanh: 'Monbay',
-      doiChiNhanh: false, lyDo: null, denLop: { id: moi.id, code: 'MB FT YT4TB', branchId: mbId } });
+      lyDo: null, denLop: { id: moi.id, code: 'MB FT YT4TB', branchId: mbId } });
     const tb = thongBao(moi.gvcn.userId, `transfer:${900000 + sid}`);
     assert(tb.length === 1 && /· đang có 3 vi phạm cần xử lý$/.test(tb[0].body), JSON.stringify(tb));
   });

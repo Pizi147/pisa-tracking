@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom';
 import { buocDanhSach } from '@shared/domain/index.ts';
 import { CHIP_TRON } from './Nhan.tsx';
-import { IconGap } from './BieuTuong.tsx';
+import { IconDat, IconGap } from './BieuTuong.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -29,6 +29,8 @@ export type MucMenu = {
   tieuDe?: boolean;
   /** Ô tick (☑ / ☐): bấm là đổi, menu GIỮ MỞ để tick tiếp (PR-HK2: "Cột hiện" của Tổng hợp). */
   chon?: boolean;
+  /** N328 (mockup v52): menu CHỌN MỘT (ô chi nhánh) — mục đang chọn có ✓ + nền, bấm là chọn và đóng; mở ra focus đúng mục đó. `so`: số sát phải. */
+  dangChon?: boolean; so?: number;
   /** GD-4a (mockup ⑤ F1, [XM-7]): biểu tượng 16 px màu nhấn trước chữ (menu "+ Task") — nút-chip thì không có biểu tượng (lời 20). */
   bieuTuong?: ReactNode;
 };
@@ -124,7 +126,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
 
   /* Mở xong (đã có vị trí) → focus mục đầu. */
   const coViTri = viTri !== null;
-  useEffect(() => { if (mo && coViTri) tro(0); }, [mo, coViTri]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mo && coViTri) tro(Math.max(0, bam.findIndex((m) => m.dangChon))); }, [mo, coViTri]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!muc.length && !luonHien) return null;
   /* S4-GD (Tutor 20/11, đề xuất 1): chỉ MỘT mục bấm được (tiêu đề nhóm không tính), nút ⋯ trơn (không chữ riêng `chu` / `mat`, không chip) → nút chữ
@@ -165,15 +167,16 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
           {muc.map((m, i) => { const ke = i === 0 || muc[i - 1]?.tieuDe ? '' : m.keTruoc === 'do' || (m.nguyHiem && !muc[i - 1]?.nguyHiem) ? 'menu-muc-nguy' : m.keTruoc ? 'menu-muc-ke' : ''; return m.tieuDe ? (
             <div key={m.key} role="presentation" className="menu-nhom">{m.nhan}</div>
           ) : (
-            <button key={m.key} type="button" role={m.chon === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={m.chon} tabIndex={-1}
+            <button key={m.key} type="button" role={m.dangChon !== undefined ? 'menuitemradio' : m.chon === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={m.dangChon ?? m.chon} tabIndex={-1}
               onFocus={() => setDang(chiSo.get(m.key) ?? 0)}
               title={m.title} aria-disabled={m.tat ? 'true' : undefined}
               /* P3 UI-CHUNG: việc nguy hiểm có vạch đỏ ngay trên (không chỉ màu chữ); `dam` = vạch 2 px. */
-              className={`menu-muc ${m.tat ? 'text-slate-500 cursor-not-allowed' : `${m.nguyHiem ? 'text-rose-200' : 'text-slate-200'} bam`} ${ke}`}
+              className={`menu-muc ${m.dangChon ? 'menu-muc-chon' : ''} ${m.tat ? 'text-slate-500 cursor-not-allowed' : `${m.nguyHiem ? 'text-rose-200' : 'text-slate-200'} bam`} ${ke}`}
               style={m.keTruoc === 'dam' && ke === 'menu-muc-ke' ? { borderTop: '2px solid var(--line-strong)' } : undefined}
               onClick={(e) => { if (m.tat) { e.stopPropagation(); return; } if (m.chon === undefined) dongVeNut(); m.onChon(); }}>
               {m.chon !== undefined && <span aria-hidden>{m.chon ? '☑' : '☐'} </span>}
-              {m.bieuTuong ? <span className="flex items-center gap-2.5"><span aria-hidden className="text-[color:var(--accent)]">{m.bieuTuong}</span>{m.nhan}</span> : m.nhan}
+              {m.dangChon !== undefined ? <span className="flex items-center gap-2"><span aria-hidden className="grid w-3.5 shrink-0 place-items-center">{m.dangChon && <IconDat size={14} />}</span><span className="min-w-0">{m.nhan}</span>{m.so != null && <span className="ml-auto pl-2 text-[13px] font-semibold tabular-nums text-dim">{m.so}</span>}</span>
+                : m.bieuTuong ? <span className="flex items-center gap-2.5"><span aria-hidden className="text-[color:var(--accent)]">{m.bieuTuong}</span>{m.nhan}</span> : m.nhan}
               {dongPhu(m) && <span className="menu-muc-goi">{dongPhu(m)}</span>}
             </button>
           ); })}

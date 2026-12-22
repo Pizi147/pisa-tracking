@@ -5,13 +5,14 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, criteriaPatchFrom, kiemTieuChi, bandWriting, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { DemChu } from '../../ui/KhungPanel.tsx';
+import { ONgay } from '../../ui/ONgay.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -69,6 +70,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const gv0 = gvCu ?? gvMacDinh;
   const [gv, setGv] = useState<NguoiChon | null>(gv0);
   const [lyDo, setLyDo] = useState('');
+  /* Đợt 9: phần đã huỷ mà HV có làm bài → "Thi tuần" (máy chủ chọn sẵn tuần gần nhất đã qua chưa có MT khác) — lưu điểm thì phần thi về đúng tuần đó. */
+  const daHuy = cell.progress === 'cancelled' && nhapDuoc;
+  const goiYTuan = useApi<{ tuan: string }>(daHuy && ctx.attemptId ? `/attempts/${ctx.attemptId}/tuan-thi/${cell.skill}` : null).data?.tuan ?? null;
+  const [tuanChon, setTuanChon] = useState<string | null>(null);
+  const tuanThi = tuanChon ?? goiYTuan;
   /* "Đang lưu…" chỉ ở nút đã bấm; khoá chống bấm đôi là ref (state chưa kịp vẽ lại khi Enter lặp). */
   const [dangLuu, setDangLuu] = useState<null | 'luu' | 'tiep' | 'khac'>(null);
   const busy = dangLuu !== null;
@@ -136,7 +142,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* PR-19 K5-01: W / S mới gõ 1–3 tiêu chí, không Band = NHÁP (máy chủ giữ tiêu chí, band chưa có) — lưu xong ở lại hộp, báo thiếu mấy tiêu chí. */
   const thieuTc = motO || vang || bandText.trim() ? 0 : 4 - vals.filter((v) => v.trim() !== '' && v.trim() !== '-').length;
   const nhap = thieuTc > 0 && thieuTc < 4;
-  const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '');
+  const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
   /* KIEM-TAY-1011 (3): ô "Không dự thi" (MT0 / MT cũ) — "Bỏ vắng" ở chân hộp như ô vắng đã chốt (cùng lệnh gỡ "-" của máy chủ). */
@@ -195,6 +201,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (doiDiem && !diem.patch) { setLoi({ cau: diem.loi ?? LOI_SO_CAU, o: diem.o }); return; }
     /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
     if (doiNx && nx.trim().length > TRAN_CHU.nhanXetMt) { setLoi({ cau: `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}`, o: 0 }); return; }
+    if (doiDiem && daHuy && !tuanThi && !(diem.patch && 'noShow' in diem.patch)) { setLoi({ cau: t('Chọn tuần Test'), o: null }); return; }
     const them: SavePatch = {};
     if (doiNx) them.nhanXet = nx.trim() || null;
     if (doiNhom) them.nhomNguyenNhan = nhom;
@@ -206,13 +213,13 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id)))) them.gvCham = gvChamPayload(gv);
     const lenh: SavePatch[] = [];
     if (doiDiem && diem.patch) {
-      const p: SavePatch = { ...diem.patch, ...(hoiLyDo && lyDo.trim() ? { lyDo: lyDo.trim() } : {}) };
+      const p: SavePatch = { ...diem.patch, ...(hoiLyDo && lyDo.trim() ? { lyDo: lyDo.trim() } : {}), ...(daHuy && tuanThi && !('noShow' in diem.patch) ? { tuanThi } : {}) };
       /* "-" là lệnh, không mang nhận xét (máy chủ bỏ qua ở nhánh đó) → nhận xét / người chấm gửi lệnh sau. */
       if ('noShow' in p) { lenh.push(p); if (Object.keys(them).length) lenh.push(them); } else lenh.push({ ...p, ...them });
     } else if (Object.keys(them).length) lenh.push(them);
     if (!lenh.length) {
       /* Luật 3 — không đổi gì: ô còn trống → ở lại, nhắc; bài đã xong → "Lưu · bài tiếp" sang ngay (không gọi máy chủ), "Lưu" ở lại. */
-      if (vang) onDong();
+      if (vang && tuanChon === null) onDong();
       else if (nhap) setLuuAnh(anh);   // PR-19 K5-01: nháp đã lưu — nói rõ thiếu mấy tiêu chí, Enter lần nữa mới sang bài tiếp
       else if (!coDiemChinhThuc(cell) && !cell.noShow) setLoi({ cau: t('Ô còn trống — nhập điểm hoặc Vắng'), o: 0 });
       else if (tiep && onTiep) onTiep(false);
@@ -284,6 +291,14 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
             <button type="button" className="btn btn-sm btn-ghost ml-auto max-sm:min-h-[44px]" disabled={busy}
               onClick={() => void gui([{ noShow: false }], onDong, 'khac')}>{t('Bỏ vắng')}</button>
           )}
+        </div>
+      )}
+      {daHuy && (
+        /* `data-thi-tuan`: mở hộp con trỏ vẫn vào ô điểm. Enter trong ô tuần = chốt tuần đang gõ, không lưu cả hộp. */
+        <div data-thi-tuan className="flex items-start gap-2.5" onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}>
+          <span className="flex h-9 items-center text-xs font-medium text-slate-300">{t('Thi tuần')}</span>
+          <span className="w-[10rem]"><ONgay kieu="tuan" moc="dau" nutTrong khongPhu value={tuanThi || null} toiDa={homNay} disabled={busy} ariaLabel={t('Thi tuần')}
+            onChange={(v) => { setTuanChon(v ? mondayOfDate(v) : ''); setLoi(null); }} /></span>
         </div>
       )}
       {(!vang || nhapDuoc) && (motO ? (
@@ -596,7 +611,7 @@ function KhungHop({ anchor, ten, phu, nhanHop, daGo, cauBo, onDong, onKeyDown, c
   useLayoutEffect(() => { if (!dienThoai) anchor.scrollIntoView({ block: 'center', inline: 'nearest' }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { dat(); });   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const o = box.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([disabled]), textarea:not([disabled])');
+    const o = box.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([disabled]):not([data-thi-tuan] *), textarea:not([disabled])');
     o?.focus({ preventScroll: true });
     o?.select();
   }, []);

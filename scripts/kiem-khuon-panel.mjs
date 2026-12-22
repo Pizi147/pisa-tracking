@@ -78,7 +78,7 @@ const goi = await build({
     import { MemoryRouter } from 'react-router-dom';
     import { SessionCtx } from './lib/session.tsx';
     import { ThanViec } from './modules/congViec/KhungViecChung.tsx';
-    export const ve = (g, tuyen, tay, chaLoai) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 2, role: 'qt', name: 'Người Làm' } } }}><ThanViec gv={{ g, reload() {}, dat() {} }} tuyen={tuyen} chaLoai={chaLoai} rieng={<i>phần làm riêng</i>} thaoTac={tay ? { suaChu: async () => g } : undefined} /></SessionCtx.Provider></MemoryRouter>);
+    export const ve = (g, tuyen, tay, chaLoai, nhanXet) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 2, role: 'qt', name: 'Người Làm' } } }}><ThanViec gv={{ g, reload() {}, dat() {} }} tuyen={tuyen} chaLoai={chaLoai} nhanXet={nhanXet && <i>nhận xét mẫu</i>} rieng={<i>phần làm riêng</i>} thaoTac={tay ? { suaChu: async () => g } : undefined} /></SessionCtx.Provider></MemoryRouter>);
   ` },
   bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty' },
   alias: { '@shared': path.resolve('shared') },
@@ -95,8 +95,8 @@ R.useSyncExternalStore = (a, b, c) => kho2(a, b, c ?? b);
 const m = { exports: {} };
 new Function('module', 'exports', 'require', goi.outputFiles[0].text)(m, m.exports, can);
 const { ve } = m.exports;
-/* Thứ tự chủ SP duyệt 20/12 (mockup panel-chung-20-12) — chép tay ở đây để đổi `KhuonThan` là đỏ. */
-const thuTu = ['dau', 'moTaChinh', 'casePa', 'moTa', 'rieng', 'ketQua', 'tuyen', 'viecCon', 'binhLuan', 'nhatKy', 'cuoi'];
+/* Thứ tự chủ SP duyệt 20/12 (mockup panel-chung-20-12), N323 (22/12): Nhận xét GV dưới Mô tả việc chính, trên Case — chép tay ở đây để đổi `KhuonThan` là đỏ. */
+const thuTu = ['dau', 'moTaChinh', 'nhanXet', 'casePa', 'moTa', 'rieng', 'ketQua', 'tuyen', 'viecCon', 'binhLuan', 'nhatKy', 'cuoi'];
 const chuTran = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 for (const [ten, loai, them, y] of MAU) {
@@ -125,6 +125,13 @@ for (const [ten, them, chaLoai, dung] of [['Việc chính SOS', {}, 'sos', /Câu
   let h = '';
   try { h = ve(goc('phoi_hop', them), coCase, undefined, chaLoai); } catch (e) { loi.push(`${ten}: không dựng được — ${String(e?.message ?? e).split('\n')[0]}`); continue; }
   if (!dung.test(h)) loi.push(`${ten}: Case & phương án sai chỗ`);
+}
+/* N323: Trao đổi với PH của SOS — Mô tả việc chính › Nhận xét GV › Case (gập sẵn) › Mô tả việc con › Kết quả; không có việc chính thì Nhận xét, Case đứng sau Mô tả. */
+for (const [ten, them, dung] of [['TVV · SOS có nhận xét', { viecChinh: sos }, /^dau,moTaChinh,nhanXet,casePa,moTa,rieng,ketQua/], ['TVV · SOS không việc chính', {}, /^dau,moTa,rieng,ketQua/]]) {
+  const h = ve(goc('phoi_hop', them), coCase, undefined, undefined, true);
+  const o = [...h.matchAll(/data-o="(\w+)"/g)].map((x) => x[1]).join();
+  if (!dung.test(o)) loi.push(`${ten}: thứ tự khối ${o}`);
+  if (!/nhận xét mẫu[\s\S]*aria-expanded="false"[^>]*><h4>Case &amp; phương án/.test(h)) loi.push(`${ten}: Nhận xét GV phải đứng trước Case, Case gập sẵn`);
 }
 for (const l of loi) console.error(`✗ khuôn panel · ${l}`);
 console.log(`khuôn panel: ${MAU.length} mẫu, ${nhom.length} nhóm việc${loi.length ? `, ${loi.length} LỖI` : ', đạt'}`);

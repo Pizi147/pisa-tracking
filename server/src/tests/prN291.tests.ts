@@ -175,9 +175,9 @@ export async function runPrN291Tests(t: any) {
       assert((await hoan(tvvCp, a, da)).status === 403, 'TVV chi nhánh khác: 403');
     });
 
-    await checkAsync('N291-C3 · "Ngay hôm nay" sang chi nhánh khác: Head chi nhánh mới nhận tin nhận HV', async () => {
+    await checkAsync('N291-C3 · "Ngay hôm nay" sang chi nhánh khác: Head chi nhánh mới nhận tin nhận HV (N329: "chuyển vào lớp", không thêm "Đã nhận")', async () => {
       const a = moiEm();
-      const docTin = () => hang(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ?`, headCp, CP);
+      const docTin = () => hang(`SELECT title, body FROM notifications WHERE kind = 'sap_nhan' AND user_id = ? AND entity_id = ? AND dedup_key LIKE ?`, headCp, CP, `%:${TODAY}`);
       /* Lớp nguồn còn HV khác chờ sang cùng lớp: tin vẫn "Sắp nhận" nhưng nêu số đã nhận hôm nay. */
       const cho = moiEm(); duoc(await ra(tvv, cho, { toClassId: CP }), 'HV chờ');
       duoc(await ra(tvv, a, { toClassId: CP, tuan: TODAY }), 'chuyển ngay');
@@ -185,7 +185,7 @@ export async function runPrN291Tests(t: any) {
       const b = moiEm(), hetCho = hang(`SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND lop_dich_id = ? AND trang_thai = 'cho'`, FT, CP).map((x) => x.id);
       conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(hetCho));
       duoc(await ra(tvv, b, { toClassId: CP, tuan: TODAY }), 'chuyển ngay');
-      assert(docTin().length === 1 && /^Đã nhận \d+ HV vào lớp/.test(docTin()[0].title), `Head CP một tin "Đã nhận": ${JSON.stringify(docTin())}`);
+      assert(tin(headCp, 'transfer_in', b).length === 1, `Head CP một tin "chuyển vào lớp": ${JSON.stringify(tin(headCp, 'transfer_in', b))}`);
     });
 
     await checkAsync('N291-C4a · TVV báo PH xong việc Chuyển lớp: GVCN không nhận tin "đã báo PH vi phạm"', async () => {

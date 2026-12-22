@@ -432,8 +432,8 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
   return tx(() => {
     if (tamDung) setStudentStatus(q, studentId, 'active', date, 'Quay lại học', null, { lopKetThucDuoc: true });
     else hocLai(p, studentId, { date, lyDo: 'Quay lại học', lopKetThucDuoc: true, quayLai: true, baoSau: true });
-    transferStudent(q, studentId, lopMoiId, date, 'Quay lại học — lớp cũ đã kết thúc', { note: `Quay lại học — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.`, mucTieu: mucTieu as number | null });
-    tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec);   // S3 L34
+    transferStudent(q, studentId, lopMoiId, date, tt.chonLop ? 'Quay lại học — lớp cũ đã kết thúc' : 'Quay lại học', { note: tt.chonLop ? `Quay lại học — lớp ${tt.lopCu?.code ?? 'cũ'} đã kết thúc.` : 'Quay lại học.', mucTieu: mucTieu as number | null });
+    tuyenLeHv(p, 'quay_lai', studentId, studentId, dong, o.taoViec, true);   // S3 L34
     apThiMonQuayLai(p, studentId, thiTiep, mon);   // N224 ⑧: lộ trình đang chạy sau Chuyển lớp
     return db().prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   });

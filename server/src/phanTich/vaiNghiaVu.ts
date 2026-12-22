@@ -9,11 +9,11 @@ import type { VaiVh } from '../../../shared/domain/index.ts';
 /** Vai thường giữ từng kiểu việc (thứ tự ưu tiên) — vai thật = vai đầu mà người có; không có vai nào → vai cao nhất người đang có (Head giữ thay khi lùi). */
 const VAI_KIEU: Record<string, readonly VaiVh[]> = {
   xac_nhan_pa: ['Head', 'GV'],
-  ban_giao: ['GVCN'], yt_xu_ly: ['GVCN'], yt_thuc_hien: ['GVCN'], yt_hoi_tinh_hinh: ['GVCN'], yt_tra_lai: ['GVCN'], phoi_hop_sos: ['GVCN'], thi_that: ['GVCN'], khai_bac: ['GVCN'],
-  bao_ph_yt: ['TVV'], phoi_hop_tvv: ['TVV'], bo_sung_ho_so: ['TVV'],
+  ban_giao: ['GVCN'], yt_xu_ly: ['GVCN'], yt_thuc_hien: ['GVCN'], yt_hoi_tinh_hinh: ['GVCN'], yt_tra_lai: ['GVCN'], phoi_hop_sos: ['GVCN'], khai_bac: ['GVCN'],
+  bao_ph_yt: ['TVV'], phoi_hop_tvv: ['TVV'], bo_sung_ho_so: ['TVV'], thi_that: ['TVV'], buoc_tiep: ['TVV'],   // N6: hai việc sau thi của TVV; HV không có TVV → Head (đường lùi)
   meeting_xep_lich: ['BPXL', 'TVV'], nhan_tin: ['BPXL', 'TVV'],
   meeting_ket_qua: ['CX', 'GĐCN'],
-  buoc_tiep: ['Head'], bc_ph_qua_han: ['Head'],
+  bc_ph_qua_han: ['Head'],
 };
 /** Việc học thuật (Case, PA, Mini test…) → GV. */
 const vaiKieu = (kieu: string): readonly VaiVh[] => VAI_KIEU[kieu] ?? ['GV'];

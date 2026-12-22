@@ -14,7 +14,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
   chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
-  kyThiCuaChuongTrinh, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi,
+  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -23,7 +23,8 @@ import { NutMon } from '../../ui/NutMon.tsx';
 
 /** Một dòng của lưới: chữ thô như người nhập gõ/dán — máy chủ đọc và kiểm lại (ngày `dd/mm/yyyy`, email, band). */
 /** TVV-THEM: `consultantUserId` không có = theo máy chủ (cột chữ dán / người thêm là TVV); '' = để trống; số = TVV đã chọn. */
-type Row = Partial<Record<CotNhap | 'consultantUserId', string | number | null>>;
+/** N329: `routeTen` = tên lộ trình "Khác" (ô riêng dưới dòng). */
+type Row = Partial<Record<CotNhap | 'consultantUserId' | 'routeTen', string | number | null>>;
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
 type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
   monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean };
@@ -72,9 +73,9 @@ const RONG_TVV = 122;
 const RONG_TRANG_THAI = 78;
 /** Bề ngang lưới ở 1440 (vùng lưới 1399 px) — lưới FT đủ cột vừa đúng khung này. */
 const KHUNG_LUOI = 1396;
-/** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF; "Khác" mở ở Bước tiếp › Lộ trình mới). */
+/** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lớp FT có cột Lộ trình từng em (LT1 · LT2 · RF · Khác — N329: "Khác" kèm tên, ô ngay dưới dòng). */
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
-const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);
+const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI;
 
 /** Mũi tên nhỏ vẽ SVG (▸/▾ của Inter ở cỡ chữ nhỏ chỉ còn như một dấu chấm). */
 function MuiTen({ mo }: { mo: boolean }) {
@@ -385,8 +386,10 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                 const mo = moDong === i && ds.length > 0;
                 const giaTriTuan = String(r.startWeek ?? '') || tuanChung;
                 /* #9: ô trống = lộ trình lớp; chữ dán không phải mã (sai / chữ lạ) giữ ô gõ — xem trước báo lưu ý, lưu theo lớp. */
-                const ltGo = String(r.route ?? '').trim().toUpperCase();
+                const ltGo = maLoTrinhNhap(r.route);
                 const ltO = ltGo || cls?.route || '';
+                const ltKhac = cols.includes(COT_LO_TRINH) && ltGo === ROUTE_KHAC;
+                const loiTenLt = ltKhac && ds.find((x) => x.field === 'routeTen');
                 /* TVV-THEM: đã chọn ở ô thắng; chưa chọn → máy chủ quyết (cột chữ dán khớp tên / người thêm là TVV). */
                 const tvvChon = r.consultantUserId !== undefined ? r.consultantUserId : tvv.dong[i] !== undefined ? tvv.dong[i] : tvv.macDinh;
                 const tvvId = tvvChon === '' || tvvChon == null ? null : Number(tvvChon);
@@ -403,10 +406,12 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         return (
                           <td key={c.key} className={`td ${BAND.has(c.key) ? 'px-0.5' : 'px-1.5'} py-1.5`}>
                             {c.key === 'route' && LO_TRINH_NHAP.includes(ltO) ? (
-                              <select className={`field !pl-2${vien}`} aria-label={nhan} title={title} aria-invalid={loiO || undefined} value={ltO}
+                              <select className={`field !pl-1 !pr-0${vien}`} aria-label={nhan} title={title} aria-invalid={loiO || undefined} value={ltO}
                                 onChange={(e) => setCell(i, 'route', e.target.value === cls?.route ? '' : e.target.value)}>
-                                {LO_TRINH_NHAP.map((k) => <option key={k} value={k}>{k}</option>)}
+                                {LO_TRINH_NHAP.map((k) => <option key={k} value={k}>{maLoTrinhNgan(k)}</option>)}
                               </select>
+                            ) : c.key === 'soMt' && ltKhac ? (
+                              <span className="block text-right text-slate-500">—</span>
                             ) : c.key === 'startWeek' && (!giaTriTuan || ISO_NGAY.test(giaTriTuan)) ? (
                               <ONgay gon kieu="tuan" value={giaTriTuan} ariaLabel={nhan} invalid={loiO}
                                 onChange={(v) => setCell(i, 'startWeek', v === tuanChung ? '' : v)} />
@@ -454,6 +459,18 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                           )}
                       </td>
                     </tr>
+                    {ltKhac && (
+                      <tr>
+                        <td colSpan={cols.length + 3} className="td px-1.5 py-1.5">
+                          <label className="ml-auto mr-[160px] flex w-full max-w-[420px] items-center gap-2 text-xs text-slate-300">
+                            <span className="shrink-0">{t('Tên lộ trình')}<span className="text-bad"> *</span></span>
+                            <input className={`field${loiTenLt ? ' border-late' : ''}`} maxLength={80} autoComplete="off" placeholder={t('Ví dụ: Luyện Speaking 1–1')}
+                              aria-label={t('{cot} dòng {n}', { cot: t('Tên lộ trình'), n: i + 1 })} aria-invalid={!!loiTenLt || undefined} title={loiTenLt ? dich(loiTenLt.message) : undefined}
+                              value={String(r.routeTen ?? '')} onChange={(e) => setCell(i, 'routeTen', e.target.value)} />
+                          </label>
+                        </td>
+                      </tr>
+                    )}
                     {mo && (
                       <tr>
                         <td colSpan={cols.length + 3} className="td surface-2 px-2 py-2 text-[13px] text-slate-200">

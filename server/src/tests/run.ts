@@ -10529,6 +10529,9 @@ await runPrDot7Tests({ check, assert, assertThrows, conn, P } as any);
 /* Đợt 8 (chủ SP 23/12): sửa sau bấm thử Đợt 7 — người từng giữ mở việc đã giao đi, lọc Người phụ trách, lỗi nhỏ. */
 const { runPrDot8Tests } = bocTep('prDot8', await import('./prDot8.tests.ts'));
 await runPrDot8Tests({ check, assert, assertThrows, conn, P } as any);
+
+const { runPrDot9Tests } = bocTep('prDot9', await import('./prDot9.tests.ts'));
+await runPrDot9Tests({ check, assert, assertThrows, conn, P } as any);
 /* N330 (chủ SP 22/12): `npm run dong-chi-nhanh` — lưu trữ rồi xoá một chi nhánh khỏi bản chép. */
 const { runPrDongChiNhanhTests } = bocTep('prDongChiNhanh', await import('./prDongChiNhanh.tests.ts'));
 await runPrDongChiNhanhTests({ check, assert, assertThrows, conn, P } as any);
