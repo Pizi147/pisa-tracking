@@ -49,12 +49,12 @@ const khoaLop = (s: string) => (/RF|REFIRE/i.test(s) ? 'rf' : 'ft') + s.replace(
 const coDiem = (a: LuotWeb) => Object.values(a.kn).some((k) => k.band !== null);
 /** Kỹ năng còn phải thi (bỏ hai nửa Writing: theo kỹ năng `writing`). */
 const conThi = (a: LuotWeb) => Object.entries(a.kn).filter(([k, v]) => k !== 'writing1' && k !== 'writing2' && v.required && !v.huy);
-const tuanThi = (a: LuotWeb) => lonNhat(conThi(a).map(([, v]) => v.tuan));
+export const tuanThi = (a: LuotWeb) => lonNhat(conThi(a).map(([, v]) => v.tuan));
 
 /** Luật 0: lý do máy tự ghi (kể cả khi có tên người bấm việc khác). */
 const LY_DO_MAY = /^(dời theo|lùi theo|hoàn tác|quay lại học|nhập điểm|theo tuần final|sửa theo dshs)/i;
 const BON = ['listening', 'reading', 'writing', 'speaking'];
-const nguoiXep = (h: DongLichSu) => h.nguoi !== null && (((h.action === 'skill_week_set' || h.action === 'week_set') && !LY_DO_MAY.test(h.lyDo ?? ''))
+export const nguoiXep = (h: DongLichSu) => h.nguoi !== null && (((h.action === 'skill_week_set' || h.action === 'week_set') && !LY_DO_MAY.test(h.lyDo ?? ''))
   || ((h.action === 'created' || h.action === 'recreated') && h.lyDo !== 'Lịch MT mặc định'));
 /** Tuần NGƯỜI chọn, lần cuối của từng kỹ năng (người có thể xếp mỗi kỹ năng một tuần); rỗng = máy xếp hoặc người đã bỏ lịch. */
 export function tuanNguoiChon(lichSu: DongLichSu[]): Set<string> {
@@ -146,7 +146,7 @@ export function ghepMt(tuanDshs: string[], luotWeb: LuotWeb[], thi: LuotThi[]): 
 
 // ---------------------------------------------------------------- đọc web (theo lô, một lần)
 
-function docHoSo(cn: number): HoSoHv[] {
+export function docHoSo(cn: number): HoSoHv[] {
   const conn = db();
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const ds = new Map<number, HoSoHv>(hang('SELECT id, full_name, dob, status, archived_at FROM students WHERE branch_id = ? ORDER BY id', cn)
@@ -400,19 +400,19 @@ export function ghiSuaLichMt(tinh: () => KeHoachSua, duyet: KeHoachSua): { daSua
 
     // Kiểm cuối
     const diemMoi = diemCo();
-    for (const [id, r] of diemCu) if (diemMoi.get(id) !== r) throw new Error(`Kiểm cuối: điểm đã có bị đổi (ô ${id}). Chưa ghi gì.`);
-    if (diemMoi.size !== diemCu.size + daDien.size) throw new Error(`Kiểm cuối: thêm ${diemMoi.size - diemCu.size} ô điểm, đáng ra ${daDien.size}. Chưa ghi gì.`);
+    for (const [id, r] of diemCu) if (diemMoi.get(id) !== r) throw new Error(`Kiểm cuối: điểm đã có bị đổi (ô ${id}).`);
+    if (diemMoi.size !== diemCu.size + daDien.size) throw new Error(`Kiểm cuối: thêm ${diemMoi.size - diemCu.size} ô điểm, đáng ra ${daDien.size}.`);
     const yenMoi = chupYen();
     for (const k of new Set([...yenCu.keys(), ...yenMoi.keys()])) {
       const [a, , kn] = k.split(':');
       if (kn && daDien.has(`${a}:${kn}`)) continue;
       const bo = new Set(!kn && LR.some((x) => daDien.has(`${a}:${x}`)) ? [...COT_TU_DO, 'status', 'kck_at_attempt'] : COT_TU_DO);
       const gon = (r: any) => JSON.stringify(r, (c, v) => (bo.has(c) ? undefined : v));
-      if (gon(yenCu.get(k)) !== gon(yenMoi.get(k))) throw new Error(`Kiểm cuối: MT để yên bị đổi (${k}). Chưa ghi gì.`);
+      if (gon(yenCu.get(k)) !== gon(yenMoi.get(k))) throw new Error(`Kiểm cuối: MT để yên bị đổi (${k}).`);
     }
     const daLam = new Set(lam.map((h) => h.studentId));
     const sot = lam.length ? tinh().hv.filter((h) => daLam.has(h.studentId)) : [];
-    if (sot.length) throw new Error(`Kiểm cuối: ghi xong vẫn chưa hết chỗ cần sửa ở dòng ${sot.map((h) => h.dong).join(', ')}. Chưa ghi gì.`);
+    if (sot.length) throw new Error(`Kiểm cuối: ghi xong vẫn chưa hết chỗ cần sửa ở dòng ${sot.map((h) => h.dong).join(', ')}.`);
     return { daSua: lam.length, boQua };
   });
 }
@@ -464,7 +464,7 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
     for (const x of h.them) {
       const ky = mot('SELECT * FROM report_periods WHERE id = ?', ensurePeriod(x.thi).id);
       const cu = mot('SELECT * FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?', h.cycleId, x.so);
-      if (cu && cu.status !== 'cancelled') throw new Error(`Dòng ${h.dong}: MT${x.so} đã có. Chưa ghi gì.`);
+      if (cu && cu.status !== 'cancelled') throw new Error(`Dòng ${h.dong}: MT${x.so} đã có.`);
       let id: number = cu?.id;
       if (cu) hoiSinhLuot(HE_THONG, cu, { classId: em.lop, period: ky, targetScore: em.target, note: null, studentCode: em.ma });
       else {

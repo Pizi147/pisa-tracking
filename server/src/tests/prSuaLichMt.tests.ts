@@ -2,6 +2,11 @@
  * N348 (chủ SP 22/12): `npm run sua-lich-mt` — lịch MT Monbay theo DSHS, điền điểm Listening / Reading còn trống.
  * Luật 0–15: `docs/superpowers/specs/2026-12-22-lich-mt-monbay/thiet-ke.md`. HV, lớp, ngày sinh ở đây đều BỊA.
  */
+import cp from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Database from 'libsql';
 import * as XLSX from 'xlsx';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -110,6 +115,7 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
   const { addDays } = await import('../util.ts');
   const { apLichMacDinh } = await import('../classes/schedule.ts');
   const S = await import('../ops/suaLichMt.ts');
+  const { chepDbKiem } = await import('./banSaoDb.ts');
   type DongDshs = import('../ops/suaLichMtDoc.ts').DongDshs;
   type LuotThi = import('../ops/suaLichMtDoc.ts').LuotThi;
 
@@ -560,4 +566,61 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     reopenAttempt(P.admin, h.luot[2]);
     bang(lich(h)[2].slice(0, 4), [3, 'planned', 10, 10], 'khôi phục đúng tuần');
   }));
+
+  /* ---------------------------------------------------------------- Việc 4: lệnh, chạy bằng tiến trình con trên bản chép tạm */
+  check('SLM-28 · lệnh: từ chối thì thoát 1, DB y nguyên; xem trước ra duyet.json + Excel mười trang, DB y nguyên; --lam ghi; chạy lại = 0', () => {
+    /* Dữ liệu ghi thẳng (không cuộn lại) để tiến trình con đọc được: ca cuối của tệp, DB của tệp bỏ khi xong. */
+    dungHv({ ten: TEN, mt: [{ so: 1, goc: -2 }, { so: 2, goc: 3 }, { so: 3, goc: 9 }] });
+    dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -5, ls: tay(-5) }] });
+    const { thuMuc, tep } = chepDbKiem('slm');
+    const ma = (k: number) => weekInfo(w(k)).code, tepO = (ten: string) => path.join(thuMuc, ten);
+    fs.writeFileSync(tepO('dshs.xlsx'), tepDshs([
+      { ten: TEN, sinh: soExcel('2009-03-25'), lop: 'SL FT 901', mt: [ma(-1), ma(4)] },
+      { ten: 'Lê Thị Vờ', sinh: soExcel('2009-03-25'), lop: 'SL FT 901', mt: [ma(-3)] }], 'THÁNG 122026'));
+    fs.writeFileSync(tepO('thi.csv'), tepThi([{ ten: TEN, lop: 'SL FT 901', l: 6, r: 6, luc: `${w(-1)}T10:00:00Z` }]));
+    const ra = tepO('ra'); fs.mkdirSync(ra);
+    const soi = () => { const c = new Database(tep); try { return JSON.stringify(bangCo.map((b) => c.prepare(`SELECT * FROM "${b}"`).all())); } finally { c.close(); } };
+    const chay = (env: Record<string, string>, ...a: string[]) => {
+      const { TURSO_DATABASE_URL: _u, TURSO_AUTH_TOKEN: _t, PISA_DB: _d, ...sach } = process.env;
+      const r = cp.spawnSync(process.execPath, [fileURLToPath(new URL('../ops/runSuaLichMt.js', import.meta.url)), ...a], { env: { ...sach, ...env } as any, encoding: 'utf8', timeout: 60_000 });
+      return { ma: r.status, chu: r.stdout + r.stderr };
+    };
+    const DB = { PISA_DB: tep }, nguon = ['SLM', tepO('dshs.xlsx'), tepO('thi.csv')], du = [...nguon, '--trang', 'THÁNG 122026', '--ra', ra];
+    const goc = soi();
+    fs.writeFileSync(tepO('hong.json'), '{"hv":[{"studentId":1');
+    fs.writeFileSync(tepO('la.json'), '{"hv":[{"dong":11}]}');
+    const khong = tepO('khong-co.sqlite'), repo = path.dirname(fileURLToPath(import.meta.url));
+    for (const [ten, r, chu] of [
+      ['Turso', chay({ ...DB, TURSO_DATABASE_URL: 'libsql://x.invalid' }, ...du), /TURSO_DATABASE_URL/],
+      ['thiếu PISA_DB', chay({}, ...du), /PISA_DB/],
+      ['bản chép không có', chay({ PISA_DB: khong }, ...du), /không có tệp/i],
+      ['thiếu --ra', chay(DB, ...nguon, '--trang', 'THÁNG 122026'), /Cách gõ/],
+      ['thư mục không có', chay(DB, ...nguon, '--trang', 'THÁNG 122026', '--ra', tepO('khong-co')), /không có thư mục/i],
+      ['--ra trong repo', chay(DB, ...nguon, '--trang', 'THÁNG 122026', '--ra', repo), /trong repo/],
+      ['không có DSHS', chay(DB, 'SLM', tepO('x.xlsx'), tepO('thi.csv'), '--trang', 'THÁNG 122026', '--ra', ra), /không có tệp/i],
+      ['không có trang', chay(DB, ...nguon, '--trang', 'THÁNG 12026', '--ra', ra), /THÁNG 122026/],
+      ['tệp duyệt hỏng', chay(DB, ...du, '--lam', tepO('hong.json')), /tệp duyệt/i],
+      ['tệp duyệt lạ', chay(DB, ...du, '--lam', tepO('la.json')), /tệp duyệt/i],
+    ] as const) assert(r.ma === 1 && chu.test(r.chu) && /Chưa làm gì cả/.test(r.chu), `${ten}: ${r.ma} ${r.chu}`);
+    bang([soi() === goc, fs.existsSync(khong), fs.readdirSync(ra)], [true, false, []], 'từ chối: DB y nguyên, không tạo tệp');
+
+    const x = chay(DB, ...du);
+    assert(x.ma === 0, `xem trước: ${x.chu}`);
+    assert(!x.chu.includes(TEN) && x.chu.includes('Mới xem trước'), `màn hình không in tên HV: ${x.chu}`);
+    bang([soi() === goc, fs.readdirSync(ra).sort()], [true, ['duyet.json', 'sua-lich-mt.xlsx']], 'xem trước: DB y nguyên, hai tệp');
+    const wb = XLSX.read(fs.readFileSync(path.join(ra, 'sua-lich-mt.xlsx')));
+    bang(wb.SheetNames, ['Đổi lịch', 'Để yên (dời tay)', 'Thêm MT', 'Huỷ MT', 'Tuần bắt đầu', 'Cần bạn xem', 'DSHS chưa ghi lịch', 'Điền điểm L R', 'Không điền điểm', 'MT đã xoá trên web'], 'mười trang');
+    const trang = (ten: string) => XLSX.utils.sheet_to_json<string[]>(wb.Sheets[ten], { header: 1, defval: '' }).slice(1);
+    bang(trang('Đổi lịch').map((r) => r.slice(0, 8)), [[11, TEN, 'SL FT 901', 'MT1', ma(-2), ma(-1), ma(-2), ma(-1)], [11, TEN, 'SL FT 901', 'MT2', ma(3), ma(4), ma(3), ma(4)]], 'trang Đổi lịch');
+    bang(trang('Huỷ MT'), [[11, TEN, 'SL FT 901', 'MT3', ma(9), 'DSHS không ghi']], 'trang Huỷ MT');
+    bang(trang('Để yên (dời tay)').map((r) => r.slice(0, 8)), [[12, 'Lê Thị Vờ', 'SL FT 901', 'MT1', ma(-5), ma(-3), ma(-5), 'chưa']], 'trang Để yên');
+    bang(trang('Điền điểm L R').map((r) => r.slice(3, 7)), [['MT1', ma(-1), 6, 6]], 'trang Điền điểm');
+
+    const g = chay(DB, ...du, '--lam', path.join(ra, 'duyet.json'));
+    assert(g.ma === 0 && /Đã sửa 1 HV/.test(g.chu), `ghi: ${g.chu}`);
+    assert(soi() !== goc, 'đã ghi');
+    const l = chay(DB, ...du);
+    assert(l.ma === 0 && /HV cần sửa: 0/.test(l.chu), `chạy lại: ${l.chu}`);
+    try { fs.rmSync(thuMuc, { recursive: true, force: true }); } catch { /* Windows còn giữ tệp — run.ts dọn z2- sau 1 giờ */ }
+  });
 }
