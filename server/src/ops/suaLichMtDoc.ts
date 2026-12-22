@@ -3,7 +3,7 @@
  * Hai tệp có tên, ngày sinh, số điện thoại HV: chỉ đọc tại chỗ, không chép vào repo.
  */
 import * as XLSX from 'xlsx';
-import { mondayOf, weekInfo } from '../platform/week.ts';
+import { mondayOf } from '../platform/week.ts';
 import { addDays } from '../util.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 
@@ -18,11 +18,10 @@ const THANG = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'o
 /** 'JUNE' / 'JNUE' / '6' → 6; 0 = không đọc ra. */
 const docThang = (s: string) => (/^\d+$/.test(s) ? Number(s) : THANG.indexOf(s.toLowerCase().slice(0, 3).replace('jnu', 'jun')) + 1);
 
-/** Thứ Hai của tuần thứ `n` tháng `thang` (tuần thuộc tháng chứa thứ Năm → tuần chứa ngày 4 là W1); tuần không có thật → null. */
+/** Thứ Hai của tuần thứ `n` tháng `thang` (tuần thuộc tháng chứa thứ Năm → tuần chứa ngày 4 là W1). W5 của tháng chỉ có 4 tuần = tuần ngay sau W4 (như bảng chủ SP đã duyệt). */
 function thuHaiCua(n: number, thang: number, nam: number): string | null {
-  if (n < 1 || thang < 1 || thang > 12) return null;
-  const t2 = addDays(mondayOf(`${nam}-${String(thang).padStart(2, '0')}-04`), (n - 1) * 7);
-  return weekInfo(t2).month === thang ? t2 : null;
+  if (n < 1 || n > 5 || thang < 1 || thang > 12) return null;
+  return addDays(mondayOf(`${nam}-${String(thang).padStart(2, '0')}-04`), (n - 1) * 7);
 }
 
 const MA_TUAN = /W\s*(\d)\s*([A-Za-z]+)\s*(\d{4})/i;
@@ -104,15 +103,17 @@ export function docLuotThi(csv: string): Map<string, LuotThi[]> {
   return new Map([...ra].map(([k, ds]) => [k, ds.sort((a, b) => a.luc - b.luc).map(({ luc: _luc, ...x }) => x)]));
 }
 
-const DOAN = /(pre\s*found|normal|ft)\s*\d*\s*tu\s*(?:tuan\s*|w\s*)(\d)\s*\/?\s*(?:thang\s*|t)?(\d{1,2}|[a-z]{3,9})(?:\s*\/\s*(\d{4}))?/g;
+const TUAN_THANG = /\b(?:tuan|w)\s*0?(\d)\s*[/\-, ]*\s*(?:(?:thang\s*|t\s*)?0?(\d{1,2})|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b(?:\s*\/\s*(\d{4}))?/;
 /** Luật 11: tuần bắt đầu trên web là đầu đoạn Normal / Pre Found (lệch ≤ 1 tuần) → tuần đầu đoạn FT ngay sau; không thì null. */
 export function tuanVaoFt(loTrinh: string, tuanWeb: string): string | null {
-  const doan = [...boDau(loTrinh).toLowerCase().matchAll(DOAN)];
-  const ft = doan.findIndex((m) => m[1] === 'ft');
+  /* Mỗi đoạn lấy mã tuần đầu tiên. DSHS hay gõ thiếu: "Nomal", "Normal  Tuần 5 Tháng 10" (không có "từ"). */
+  const doan = boDau(loTrinh).toLowerCase().split(/(?=pre\s*found|nor?mal|ft)/)
+    .flatMap((d) => { const loai = /^(pre|nor?mal|ft)/.exec(d), m = TUAN_THANG.exec(d); return loai && m ? [{ ft: loai[1] === 'ft', tuan: Number(m[1]), thang: docThang(m[2] ?? m[3]), nam: m[4] }] : []; });
+  const ft = doan.findIndex((d) => d.ft);
   if (ft < 1) return null;
   const nam = Number(tuanWeb.slice(0, 4));
   /** Không ghi năm thì thử ba năm quanh tuần web. */
-  const cac = (m: RegExpMatchArray) => (m[4] ? [Number(m[4])] : [nam - 1, nam, nam + 1]).map((y) => thuHaiCua(Number(m[2]), docThang(m[3]), y)).filter((x): x is string => !!x);
-  if (!doan.slice(0, ft).some((m) => cac(m).some((t) => t >= addDays(tuanWeb, -7) && t <= addDays(tuanWeb, 7)))) return null;
+  const cac = (d: (typeof doan)[number]) => (d.nam ? [Number(d.nam)] : [nam - 1, nam, nam + 1]).map((y) => thuHaiCua(d.tuan, d.thang, y)).filter((x): x is string => !!x);
+  if (!doan.slice(0, ft).some((d) => cac(d).some((t) => t >= addDays(tuanWeb, -7) && t <= addDays(tuanWeb, 7)))) return null;
   return cac(doan[ft]).find((t) => t > tuanWeb) ?? null;
 }
