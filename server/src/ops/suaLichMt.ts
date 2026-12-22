@@ -16,6 +16,7 @@ import { addJourney, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, weekInfo } from '../platform/week.ts';
 import { addDays, badRequest, nowIso } from '../util.ts';
 import { laMtCu, trongCuaSoCase } from '../../../shared/domain/lichMt.ts';
+import { ASSESSED_SKILLS } from '../../../shared/domain/skills.ts';
 import { docTuan, khoaTen, tuanVaoFt, type DongDshs, type LuotThi } from './suaLichMtDoc.ts';
 
 export const LY_DO = 'Sửa theo DSHS';
@@ -59,7 +60,6 @@ export const tuanThi = (a: LuotWeb) => lonNhat(conThi(a).map(([, v]) => v.tuan))
 
 /** Luật 0: lý do máy tự ghi (kể cả khi có tên người bấm việc khác). */
 const LY_DO_MAY = /^(dời theo|lùi theo|hoàn tác|quay lại học|nhập điểm|theo tuần final|sửa theo dshs)/i;
-const BON = ['listening', 'reading', 'writing', 'speaking'];
 export const nguoiXep = (h: DongLichSu) => h.nguoi !== null && (((h.action === 'skill_week_set' || h.action === 'week_set') && !LY_DO_MAY.test(h.lyDo ?? ''))
   || ((h.action === 'created' || h.action === 'recreated') && h.lyDo !== 'Lịch MT mặc định'));
 /** Tuần NGƯỜI chọn, lần cuối của từng kỹ năng (người có thể xếp mỗi kỹ năng một tuần); rỗng = máy xếp hoặc người đã bỏ lịch. */
@@ -68,7 +68,7 @@ export function tuanNguoiChon(lichSu: DongLichSu[]): Set<string> {
   for (const h of lichSu) {
     const bo = h.nguoi !== null && h.action === 'skill_unscheduled';
     if (!bo && !nguoiXep(h)) continue;
-    for (const k of BON.includes(h.kyNang) ? [h.kyNang] : BON) chon.set(k, bo ? null : docTuan(h.moi ?? ''));
+    for (const k of (ASSESSED_SKILLS as readonly string[]).includes(h.kyNang) ? [h.kyNang] : ASSESSED_SKILLS) chon.set(k, bo ? null : docTuan(h.moi ?? ''));
   }
   return new Set([...chon.values()].filter((x): x is string => x !== null));
 }

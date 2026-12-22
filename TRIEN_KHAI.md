@@ -425,7 +425,7 @@ npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>
 ```
 
 Lệnh này **chỉ xem**, không ghi gì: tạo `sua-lich-mt.xlsx` (mười trang, trang "Cần bạn xem" đọc trước) và `duyet.json`. Sai tên trang → lệnh in các tên trang có trong tệp.
-Xem bảng, đúng rồi thì chạy lại **trên chính bản chép đó**, thêm tệp duyệt:
+Xem bảng, đúng rồi thì chép thêm một bản `mig.sqlite` để dành (lệnh không hoàn tác cả loạt; muốn bỏ thì dùng lại bản để dành), rồi chạy lại **trên chính bản chép đó**, thêm tệp duyệt:
 
 ```powershell
 npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'THÁNG 122026' --ra 'D:\Download\sua-lich-mt' --lam 'D:\Download\sua-lich-mt\duyet.json'
