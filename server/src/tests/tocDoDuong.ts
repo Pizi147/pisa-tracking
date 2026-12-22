@@ -606,6 +606,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Chung', vai: ['QL', 'GVCN'], url: '/me/profile' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/attempts?studentId={hv}' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/attempts/{luotHv}' },
+  /* Đợt 9: tuần chọn sẵn ở ô "Thi tuần" (mở hộp nhập điểm của phần đã huỷ). */
+  { trang: 'Nhập điểm', vai: ['QL', 'QT', 'GVCN'], url: '/attempts/{luotHv}/tuan-thi/listening' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/violations' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/violations/similar?studentId={hv}&category=homework' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN'], url: '/students/{hv}/cycles' },
@@ -1458,6 +1460,9 @@ export const TRAN: Record<string, number> = {
   'QT /attempts/{luotHv}': 39,   // đo 29
   'GVCN /attempts/{luotHv}': 42,   // đo 32
   'GVBM /attempts/{luotHv}': 42,   // đo 32
+  'QL /attempts/{luotHv}/tuan-thi/listening': 18,   // đo 8
+  'QT /attempts/{luotHv}/tuan-thi/listening': 17,   // đo 7
+  'GVCN /attempts/{luotHv}/tuan-thi/listening': 18,   // đo 8
   'QL /students/{hv}/violations': 21,   // đo 11
   'QT /students/{hv}/violations': 19,   // đo 9
   'GVCN /students/{hv}/violations': 21,   // đo 11
@@ -2344,6 +2349,9 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /attempts/{luotHv}': 84,   // đo 34
   'GVCN /attempts/{luotHv}': 89,   // đo 39
   'GVBM /attempts/{luotHv}': 89,   // đo 39
+  'QL /attempts/{luotHv}/tuan-thi/listening': 63,   // đo 13
+  'QT /attempts/{luotHv}/tuan-thi/listening': 60,   // đo 10
+  'GVCN /attempts/{luotHv}/tuan-thi/listening': 63,   // đo 13
   'QL /students/{hv}/violations': 91,   // đo 41
   'QT /students/{hv}/violations': 89,   // đo 39
   'GVCN /students/{hv}/violations': 91,   // đo 41

@@ -1261,12 +1261,13 @@ export function kiemDaToiTuanThi(row: { week_start: string | null }, today: stri
  * NHAP-DIEM-a (chủ SP 14/11 "bỏ chặn", đặc tả 5.5 + 6b; thay RKC 07/11 "người dời được lịch hỏi, người khác 400"): nhập ĐIỂM khi kỹ năng
  * CHƯA TỚI tuần thi (hoặc chưa xếp tuần) → máy TỰ DỜI kỹ năng đó (lớp thường: môn đó) VỀ TUẦN NÀY, không hỏi, không cần Quản lý. Nơi gọi đã kiểm
  * quyền nhập ô. Thao tác điểm → ngoại lệ N15 (không khoá cuối tuần). Trái thứ tự lượt / nhảy lượt → vẫn dời, câu cảnh báo vào lịch sử lịch;
- * tuần này đã có lượt MT khác (N130) → không dời, điểm lưu ở tuần đang xếp (`giuTuan`). Trả hàm ghi (trả mã tuần mới) để nơi lưu gọi TRONG giao dịch của mình (lưu hỏng → không dời). Tuần đã tới → null.
+ * tuần này đã có lượt MT khác (N130) → không dời, điểm lưu ở tuần đang xếp (`giuTuan`). `tuanThi` (Đợt 9, phần đã huỷ): dời về đúng tuần người
+ * nhập chọn, kể cả khi tuần cũ đã qua. Trả hàm ghi (trả mã tuần mới) để nơi lưu gọi TRONG giao dịch của mình (lưu hỏng → không dời). Tuần đã tới → null.
  */
 export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: number | null; student_id: number }, row: { skill: string; week_start: string | null },
-  today: string): (() => { tuan?: string; giuTuan?: string }) | null {
-  const nay = mondayOf(today);
-  if (row.week_start && row.week_start.slice(0, 10) <= nay) return null;
+  today: string, tuanThi: string | null = null): (() => { tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string }) | null {
+  const nay = tuanThi ?? mondayOf(today), cu = row.week_start?.slice(0, 10);
+  if (cu && (tuanThi ? cu === nay : cu <= nay)) return null;
   return () => {
     const conn = db();
     const { attempt, row: r } = loadOne(a.id, row.skill);
@@ -1278,16 +1279,18 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
      * LƯU điểm ở tuần đang xếp, không dời — web báo tại ô "giữ ở {tuần} — tuần này đã có MT khác". Chưa xếp tuần thì không có tuần để giữ → chặn, nói bước tiếp.
      */
     if (check.blockers.length) {
-      if (r.week_start) return { giuTuan: tuanLich(r.week_start, today) };
+      const mt = tuanThi ? mtKhacCungTuan(attempt.cycle_id, a.id, nay)[0] : undefined;
+      if (r.week_start) return { giuTuan: tuanLich(r.week_start, today), ...(mt !== undefined ? { trungTuan: tuanLich(nay, today), trungMt: `MT${mt}` } : {}) };
+      if (tuanThi) throw loi(400, '{x} — chọn tuần thi khác.', { x: check.blockers.join(' · ') });
       throw loi(400, '{x} — lưu điểm này sẽ dời bài về tuần này, trùng lượt MT. Kiểm lại đúng lượt chưa, hoặc dời lượt kia sang tuần khác rồi nhập.', { x: check.blockers.join(' · ') });
     }
     const canhBao = [vuot, ...check.warnings].filter(Boolean).join(' ');
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual', updated_at = ? WHERE id = ?`).run(pid, nowIso(), r.id);
-    const lyDo = 'Nhập điểm sớm — dời về tuần này';
+    const lyDo = tuanThi ? 'Nhập điểm phần đã huỷ — theo tuần thi' : 'Nhập điểm sớm — dời về tuần này';
     logSchedule(a.id, { action: 'skill_week_set', field: r.skill, oldValue: r.period_code, newValue: weekInfo(nay).code,
       reason: canhBao ? `${lyDo}. ${canhBao}` : lyDo, actor: p.userId });
     recomputeCompletionWeek(a.id, p.userId);
-    tinhLaiMtCu(a.id, today);
+    if (!tuanThi) tinhLaiMtCu(a.id, today);   // "Thi tuần" cách ≥ 2 tuần không biến lượt đang chấm thành MT cũ (mất hạn chấm + nợ của phần còn thiếu)
     writeAudit({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt', entityId: a.id,
       entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${r.skill}`,
@@ -1295,6 +1298,23 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
     });
     return { tuan: tuanLich(nay, today) };   // rà chặn cứng ⑤: nơi lưu trả về để web báo tại ô "dời về W1 DEC"
   };
+}
+
+/**
+ * Đợt 9 (chủ SP 22/12): ô "Thi tuần" khi nhập điểm phần ĐÃ HUỶ — tuần gần nhất đã qua mà HV chưa có MT khác, không lùi quá tuần đang xếp (tới đó thì giữ
+ * tuần đang xếp). Tuần đang xếp là tuần này trở đi → tuần này (điểm nhập sớm vốn dời về tuần này). Chỉ hỏi khi mở hộp ô đã huỷ.
+ */
+export function tuanThiGoiY(attemptId: number, skill: string, today: string = demoToday()): string {
+  const { attempt, row } = loadOne(attemptId, skill);
+  const nay = mondayOf(today), cu = row.week_start?.slice(0, 10) ?? null;
+  if (cu && cu >= nay) return nay;
+  const ban = new Set((db().prepare(
+    `SELECT DISTINCT pr.week_start w FROM assessment_attempts a JOIN attempt_skills ask ON ask.attempt_id = a.id AND ${TUAN_BAN_KN_SQL('ask')}
+       JOIN report_periods pr ON pr.id = ask.planned_period_id WHERE a.student_id = ? AND ${TUAN_BAN_LUOT_SQL('a')} AND a.id != ?`,
+  ).all(attempt.student_id, attemptId) as any[]).map((r) => r.w.slice(0, 10)));
+  let w = addDays(nay, -7);
+  while (w !== cu && ban.has(w)) w = addDays(w, -7);
+  return w;
 }
 
 /** GVCN đang hoạt động của một lớp. */

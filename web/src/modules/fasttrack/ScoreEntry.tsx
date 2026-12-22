@@ -105,6 +105,8 @@ export type SavePatch = {
   nhomNguyenNhan?: string[];
   /** Chấm trùng (PTA 30/11): điểm ô lúc mở hộp (`diemLucMoCua`) — máy chủ hỏi khi người khác vừa nhập điểm khác. */
   diemLucMo?: (number | null)[];
+  /** Đợt 9: phần đã huỷ — tuần HV thi thật (ISO), máy chủ xếp phần thi về tuần đó. */
+  tuanThi?: string;
 };
 
 /** Chấm trùng: "điểm lúc mở" của ô FT — cùng thứ tự máy chủ so (`kiemChamTrung`): [số câu, band, 4 tiêu chí]. */
@@ -217,12 +219,10 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
         thongBaoVang(toast, `${attemptId}:${skill}`, caBuoi ? `${ENTRY_SKILL_SHORT.writing1} · ${ENTRY_SKILL_SHORT.writing2}` : ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.vang,
           () => void save(skill, r?.daCat ? { khoiPhuc: true } : { noShow: false }));
       }
-      thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong);   // rà chặn cứng ⑤
+      const sauHoanTac = (s: any) => { setVuaLuu((v) => { const { [skill]: _bo, ...con } = v; return s ? { ...con, [skill]: s } : con; }); onSaved?.(); };
+      thongBaoTuDong(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r?.tuDong, r?.dao ? { dao: r.dao, sauKhi: sauHoanTac } : null);   // rà chặn cứng ⑤
       /* Rà chặn cứng ④: điểm đè điểm cũ, không hệ quả ngoài ô → Hoàn tác ngắn (`dao`, máy chủ trả ô về nguyên như trước). */
-      if (r?.dao) {
-        thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r.dao,
-          (s) => { if (s) setVuaLuu((v) => ({ ...v, [skill]: s })); onSaved?.(); });
-      }
+      if (r?.dao && !r.tuDong) thongBaoSuaDiem(toast, `${attemptId}:${skill}`, ENTRY_SKILL_SHORT[skill as EntrySkill], tenHv, r.dao, sauHoanTac);
       if (r?.score && patch.noShow === undefined) setVuaLuu((v) => ({ ...v, [skill]: r.score }));
       tt.thanhCong(skill);
       onSaved?.(!!(r?.hang && hangLuoi?.thay(r.hang)));   // SAU vô hiệu gộp ở trên (mốc `banTu` của lưới ≥ mốc lần ghi)

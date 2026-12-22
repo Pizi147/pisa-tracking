@@ -836,6 +836,9 @@ api.get('/attempts/:id', requireAuth, wrap((req) => {
   return attemptSvc.attemptDetail(principalOf(req), pInt(req, 'id'));
 }));
 
+/** Đợt 9: tuần chọn sẵn ở ô "Thi tuần" (hộp nhập điểm của phần đã huỷ) — chỉ gọi khi mở hộp đó. */
+api.get('/attempts/:id/tuan-thi/:skill', requireAuth, wrap((req) => attemptSvc.tuanThiCuaO(principalOf(req), pInt(req, 'id'), String(req.params.skill))));
+
 // -------------------------------------------------------------- PR-Rc2: Kế hoạch Test
 
 api.get('/ke-hoach-test/lop', requireAuth, wrap((req) =>
@@ -1302,6 +1305,7 @@ api.put('/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
     nhomNguyenNhan: b.nhomNguyenNhan,
     /* Chấm trùng (PTA 30/11): điểm ô lúc mở — `saveScore` kiểm kiểu, khác điểm người khác vừa nhập → hỏi. */
     diemLucMo: b.diemLucMo,
+    tuanThi: b.tuanThi,   // Đợt 9: phần đã huỷ — tuần HV thi thật
   }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));
 

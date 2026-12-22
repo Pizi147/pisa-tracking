@@ -86,4 +86,90 @@ export async function runPrDot9Tests(t: YThucTestKit) {
         AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = n.nguoi AND ur.status = 'active' AND r.key IN ('manager', 'system_admin', 'consultant', 'lead_consultant'))`).n;
     assert(lech === 0, `sổ không ghi GVCN: ${lech}`);
   });
+
+  /* ---------------------------------------------------------------- Việc 5 */
+  const d: any = await import('../../../shared/domain/index.ts');
+  const attempts: any = await import('../fasttrack/attempts.ts');
+  const absence: any = await import('../fasttrack/absence.ts');
+  const ss: any = await import('../fasttrack/skillSchedule.ts');
+  const hoanTac: any = await import('../fasttrack/hoanTacDiem.ts');
+  const week: any = await import('../platform/week.ts');
+  const { demoToday } = await import('../demoConfig.ts');
+  const { LUOT_LO_TRINH_CUOI_SQL } = await import('../students/tamDung.ts');
+  const HN = demoToday(), WS = d.mondayOfDate(HN), tuan = (n: number) => d.addDaysIso(WS, 7 * n);
+  const pid = (w: string) => week.ensurePeriod(w).id as number;
+  const loiCua = (fn: () => unknown): any => { try { fn(); } catch (e) { return e; } return null; };
+  /** Hai lượt Mock của một HV: `a` đã huỷ phần L ở 4 tuần trước (có điểm cất), `b` = MT khác, xếp tuần theo ca. */
+  const dungHuy = (tuanB: string | null, skill = 'listening') => {
+    const r = one(`SELECT a.id, b.id idb, b.attempt_no nob FROM assessment_attempts a JOIN assessment_attempts b ON b.cycle_id = a.cycle_id AND b.kind = 'mock' AND b.attempt_no > a.attempt_no AND b.status != 'cancelled'
+      JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL JOIN enrollments e ON e.student_id = s.id AND e.class_id = a.class_id AND e.status = 'active'
+      WHERE a.kind = 'mock' AND a.status != 'cancelled' AND a.lich_su = 0 AND b.lich_su = 0 AND a.class_id = ? AND ${LUOT_LO_TRINH_CUOI_SQL('a')} ORDER BY a.id, b.attempt_no LIMIT 1`, one(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id);
+    assert(r, 'có HV hai lượt MT');
+    for (const x of [r.id, r.idb]) {
+      ss.ensureSkillRows(x);
+      for (const b of ['assessment_scores', 'skill_move_requests', 'attempt_skill_skips', 'ket_qua_huy', 'case_signals']) conn.prepare(`DELETE FROM ${b} WHERE attempt_id = ?`).run(x);
+      conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0, absent_from_no_show = 0, deadline_override = NULL, bo_task = NULL WHERE attempt_id = ?`)
+        .run(x === r.id ? pid(tuan(-4)) : tuanB ? pid(tuanB) : null, x);
+      conn.prepare(`UPDATE assessment_attempts SET status = 'planned', lich_su = 0, planned_period_id = NULL, deadline_override = NULL WHERE id = ?`).run(x);
+    }
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id = (SELECT student_id FROM assessment_attempts WHERE id = ?)) AND attempt_id NOT IN (?, ?)`).run(r.id, r.id, r.idb);
+    xoaNho();
+    absence.huyDiemKn(P.admin, r.id, skill, true);
+    xoaNho();
+    return { a: r.id as number, no: r.nob as number, ky: (k = skill) => one('SELECT k.*, rp.week_start ws FROM attempt_skills k LEFT JOIN report_periods rp ON rp.id = k.planned_period_id WHERE k.attempt_id = ? AND k.skill = ?', r.id, k) };
+  };
+
+  check('Dot9-5 · nhập điểm phần đã huỷ kèm "Thi tuần": mặc định = tuần gần nhất đã qua chưa có MT khác; lưu → bỏ huỷ + về tuần chọn + hạn chấm theo tuần đó; không gửi → như cũ', () => thu(() => {
+    const x = dungHuy(tuan(-1));
+    assert(ss.tuanThiGoiY(x.a, 'listening', HN) === tuan(-2), `tuần trước đã có MT khác → lùi một tuần: ${ss.tuanThiGoiY(x.a, 'listening', HN)}`);
+    const r = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30, tuanThi: d.addDaysIso(tuan(-2), 3) }, HN);
+    assert(r.tuDong?.boHuy && r.tuDong.tuan && !r.tuDong.giuTuan && r.dao, `báo bỏ huỷ + dời + Hoàn tác: ${JSON.stringify(r.tuDong)}`);
+    assert(x.ky().sit_status === 'sat' && x.ky().ws === tuan(-2) && x.ky('reading').ws === tuan(-4), 'chỉ phần đó về tuần chọn (ngày giữa tuần → thứ Hai)');
+    const han = attempts.attemptDetail(P.admin, x.a).cells.find((c: any) => c.skill === 'listening');
+    const hanR = attempts.attemptDetail(P.admin, x.a).cells.find((c: any) => c.skill === 'reading');
+    assert(one('SELECT lich_su FROM assessment_attempts WHERE id = ?', x.a).lich_su === 0, 'tuần thi cách 2 tuần: lượt không thành MT cũ');
+    assert(han.deadline > hanR.deadline, `hạn chấm theo tuần mới: ${han.deadline} | ${hanR.deadline}`);
+  }));
+
+  check('Dot9-5b · tuần chọn đã có MT khác → lưu điểm, giữ tuần cũ, báo tên MT; tuần chưa tới / chữ lạ → 400, không lưu; không gửi "Thi tuần" → giữ tuần, không có Hoàn tác mới', () => {
+    thu(() => {
+      const x = dungHuy(tuan(-1));
+      for (const v of [tuan(1), 'abc', 5]) assert(loiCua(() => attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30, tuanThi: v }, HN))?.status === 400, `400: ${v}`);
+      assert(x.ky().sit_status === 'cancelled' && !one('SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND raw_score IS NOT NULL', x.a), 'lỗi thì không lưu gì');
+      const r = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30, tuanThi: tuan(-1) }, HN);
+      assert(r.tuDong.giuTuan && r.tuDong.trungTuan && r.tuDong.trungMt === `MT${x.no}` && !r.tuDong.tuan && x.ky().ws === tuan(-4) && x.ky().sit_status === 'sat', `giữ tuần cũ: ${JSON.stringify(r.tuDong)}`);
+    });
+    thu(() => {
+      const x = dungHuy(null);
+      const r = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 30 }, HN);
+      assert(r.tuDong.boHuy && !r.tuDong.tuan && !r.dao && x.ky().ws === tuan(-4), 'không gửi → như cũ');
+      const l = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 31, tuanThi: tuan(-1) }, HN);
+      assert(x.ky().ws === tuan(-4) && !l.tuDong, 'phần không còn huỷ: "Thi tuần" không có tác dụng');
+    });
+    thu(() => { const x = dungHuy(null); assert(ss.tuanThiGoiY(x.a, 'listening', HN) === tuan(-1), 'không vướng → tuần trước'); });
+  });
+
+  check('Dot9-5c · Hoàn tác: điểm, tuần, trạng thái huỷ, bản điểm cất về như trước, tín hiệu dựng trên điểm đó rút; Writing có task kia nhập sau → 409', () => {
+    thu(() => {
+      const x = dungHuy(null);
+      const anh = () => JSON.stringify([one('SELECT sit_status, huy_vang, absent_from_no_show, planned_period_id, absence_move_count FROM attempt_skills WHERE attempt_id = ? AND skill = ?', x.a, 'listening'),
+        all('SELECT skill, raw_score, band FROM assessment_scores WHERE attempt_id = ? AND (raw_score IS NOT NULL OR band IS NOT NULL)', x.a), one('SELECT status, planned_period_id FROM assessment_attempts WHERE id = ?', x.a),
+        all('SELECT id, khoi_phuc_luc FROM ket_qua_huy WHERE attempt_id = ? ORDER BY id', x.a)]);
+      const cu = anh();
+      const r = attempts.saveScore(P.admin, x.a, 'listening', { rawScore: 3, tuanThi: tuan(-1) }, HN);
+      assert(one(`SELECT COUNT(*) n FROM case_signals WHERE attempt_id = ? AND skill = 'listening' AND status != 'withdrawn'`, x.a).n > 0, 'điểm thấp → có tín hiệu');
+      assert(anh() !== cu, 'đã đổi'); xoaNho();
+      const h = hoanTac.hoanTacSuaDiem(P.admin, r.dao);
+      assert(anh() === cu, `về như trước:\n${cu}\n${anh()}`);
+      assert(h.score === null || h.score.band === null, 'trả ô trống');
+      assert(one(`SELECT COUNT(*) n FROM case_signals WHERE attempt_id = ? AND skill = 'listening' AND status != 'withdrawn'`, x.a).n === 0, 'tín hiệu rút');
+      assert(loiCua(() => hoanTac.hoanTacSuaDiem(P.admin, r.dao))?.status === 409, 'hoàn tác hai lần → 409');
+    });
+    thu(() => {
+      const x = dungHuy(null, 'writing'), w = { criteria: [5, 5, 5, 5] };
+      const r = attempts.saveScore(P.admin, x.a, 'writing1', { ...w, tuanThi: tuan(-1) }, HN);
+      attempts.saveScore(P.admin, x.a, 'writing2', w, HN);
+      assert(loiCua(() => hoanTac.hoanTacSuaDiem(P.admin, r.dao))?.status === 409, 'task kia có điểm sau đó → 409');
+    });
+  });
 }
