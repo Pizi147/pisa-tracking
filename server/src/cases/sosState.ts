@@ -70,6 +70,11 @@ export const HAN_KQ_NGOAI_TAM = (gt = '?') => `CASE WHEN EXISTS (SELECT 1 FROM s
  */
 export const PA_DE_CHON = (a = 'g') => `(${a}.status IN ('planned', 'started') AND ${a}.closed_reason IS NULL AND ${NOT_UNCONFIRMED_PRESET(a)}
   AND COALESCE(${a}.approval_state, 'approved') = 'approved' AND ${a}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi'))`;
+/** Bản JS của `PA_DE_CHON` cho nơi đã nạp PA (nhãn "Chờ chọn PA").
+ *  ponytail: chỉ PA của chính Case; HV có Case thứ hai cùng kỹ năng thì nhãn ở bảng vẫn là "Chờ xác nhận PA", panel (`duLieuChonPa`) vẫn hỏi ba ô. */
+export const laPaDeChon = (iv: { status: string; kind: string; closed_reason?: string | null; preset?: number | null; confirmed_at?: string | null; approval_state?: string | null }): boolean =>
+  (iv.status === 'planned' || iv.status === 'started') && !iv.closed_reason && !(iv.preset === 1 && !iv.confirmed_at)
+  && (iv.approval_state ?? 'approved') === 'approved' && iv.kind !== 'bo_tro' && iv.kind !== 'bo_tro_mien_phi';
 /** N331: id mọi Case của cùng HV, cùng kỹ năng với Case `c` (gồm chính nó) — bí danh `k` cho Case kia. */
 export const CASE_CUNG_KY_NANG = (c = 'sc') => `(SELECT ${c}.id UNION SELECT k.id FROM sos_cases k WHERE k.student_id = ${c}.student_id AND k.status != 'done' AND COALESCE(k.topic, k.category) = COALESCE(${c}.topic, ${c}.category))`;
 /** N331: PA "Được thay" ở MT mới, còn nợ Kết quả cuối — vẫn `started`, đã có lý do khép. Lần ghi kế là lần cuối. */

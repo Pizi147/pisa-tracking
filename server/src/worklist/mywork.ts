@@ -1719,8 +1719,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       ghi_nhan_xet: { key: `ghi_nhan_xet:${c.id}`, ly: `${skillLabel} dưới kỳ vọng${kck} — Case chưa có mô tả`,
         tieuDe: `Mô tả Case · ${skillLabel}${kck} · ${mt} · ${hv}`, nut: 'Mô tả Case', tt: 'Chờ mô tả Case' },
       xac_nhan_pa: c.chon_pa
-        /* SOS-TAM-PA (chủ SP 11/11): PA của GV khác PA quy chế — GV chọn một trong hai (cùng dòng việc, cùng hạn). */
-        ? { key: `xnpa:${c.iv_id}`, ly: `${skillLabel} — PA của GV khác PA quy chế, chọn một`, tieuDe: `Chọn PA · ${skillLabel} · ${hv}`, nut: 'Chọn PA', tt: 'Chờ chọn PA' }
+        /* N331: MT mới còn SOS mà HV còn PA đang chạy — GV chọn Chạy thêm · Thay · Giữ (cùng dòng việc, cùng hạn). */
+        ? { key: `xnpa:${c.iv_id}`, ly: `${skillLabel} — MT mới còn SOS, chọn PA`, tieuDe: `Chọn PA · ${skillLabel} · ${hv}`, nut: 'Chọn PA', tt: 'Chờ chọn PA' }
         : { key: `xnpa:${c.iv_id}`, ly: `${skillLabel} — PA theo quy chế chưa bắt đầu`,
         tieuDe: `Xác nhận PA · ${skillLabel} · ${hv}`, nut: 'Xác nhận PA', tt: 'Chờ xác nhận PA' },
     }[loai];

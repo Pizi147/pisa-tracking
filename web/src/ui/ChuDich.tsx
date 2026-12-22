@@ -169,6 +169,7 @@ export function tenViecTiep(v: { chu: string; paId?: number | null }): string {
   if (/^Kết quả cuối /.test(v.chu)) return t('Ghi kết quả cuối') + cu;
   if (/^Kết quả PA /.test(v.chu)) return t('Ghi kết quả PA') + cu;
   if (/^Xác nhận PA /.test(v.chu)) return t('Xác nhận PA');
+  if (/^Chọn PA /.test(v.chu)) return t('Chọn PA');
   return dich(v.chu);
 }
 

@@ -3,12 +3,12 @@
  * Giữ PA (`giuPaGv`), Head duyệt / hết 3 ngày và các đường Hoàn tác. Luật chọn sẵn, tới mốc, cần Head: `shared/domain/chonPa.ts`.
  */
 import { db } from '../db.ts';
-import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
+import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
-import { resultOf } from '../fasttrack/attempts.ts';
+import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
 import { caseAccess, mtKeTheoPa } from './cases.ts';
 import { rutDoiPa, tenLoaiPa } from './doiPa.ts';
 import { apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
@@ -34,7 +34,8 @@ export const paVuaXong = () => conflict(PA_VUA_XONG);
  * không sửa được thì PA của nó đứng ngoài. PA gốc đang chờ Head đổi vẫn trong danh sách (chọn xong thì thẻ rút).
  */
 export function paDangChay(p: Principal | null, caseId: number): any[] {
-  const ds = db().prepare(`SELECT g.*, u.full_name AS nguoi FROM sos_cases c JOIN case_interventions g ON g.case_id IN ${CASE_CUNG_KY_NANG('c')} LEFT JOIN users u ON u.id = g.performer_user_id
+  const ds = db().prepare(`SELECT g.*, u.full_name AS nguoi, kc.title AS case_ten, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = kc.attempt_id) AS case_mt
+      FROM sos_cases c JOIN case_interventions g ON g.case_id IN ${CASE_CUNG_KY_NANG('c')} JOIN sos_cases kc ON kc.id = g.case_id LEFT JOIN users u ON u.id = g.performer_user_id
      WHERE c.id = ? AND ${PA_DE_CHON('g')} ORDER BY g.case_id != c.id, g.id`).all(caseId) as any[];
   const duoc = new Map<number, boolean>([[caseId, true]]);
   return ds.filter((g) => {
@@ -159,20 +160,37 @@ export function duLieuChonPa(p: Principal, q: any) {
   const today = demoToday(), pa = ds.map(sangPaChay), moi = { loai: q.kind as string, mocQuyChe: (q.moc_quy_che ?? '') as string };
   const mtKe = mtKeTheoPa(q.case_id)(q);
   const chuMoc = (g: any | null) => mocChuPa({ span: q.moc_quy_che ?? null, followupDue: q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, ngayTinhMoc(g ?? {}, q.moc_quy_che, today)) : null, mtKe, daXacNhan: true }, today);
+  /* PA chưa tới mốc chạy tiếp tới mốc của chính nó. */
+  const mocRieng = (g: any) => mocChuPa({ span: g.moc_quy_che ?? null, followupDue: g.followup_due ?? null, mtKe: mtKeTheoPa(g.case_id)(g), daXacNhan: true }, today)
+    || (g.followup_due ? `đến ${tuanLich(g.followup_due, today)}` : null);
   /* Mức SOS và kỹ năng của lượt này so với lượt trước của Case (N331: GV thấy vì sao PA đổi). */
-  const luot = db().prepare(`SELECT a.* FROM assessment_attempts a WHERE a.id = COALESCE(?1, (SELECT attempt_id FROM sos_cases WHERE id = ?2))
+  /* `sua` = GV đã chọn PA cho chính lượt này rồi điểm bị sửa (E): mức SOS lúc đó và lúc sửa — so trong cùng một MT. */
+  const luot = db().prepare(`SELECT a.*, (SELECT h.old_value || '|' || h.created_at FROM case_interventions x JOIN sos_case_history h ON h.case_id = x.case_id AND h.field = 'sos_level' AND h.created_at >= x.confirmed_at
+       WHERE x.case_id = ?2 AND x.preset = 1 AND a.id = ?1 AND (x.moc_tu_luot = a.id OR (x.moc_tu_luot IS NULL
+         AND EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = x.case_id AND m.attempt_id = a.id AND m.kind IN ('opened', 'repeat') AND m.created_at <= x.created_at))) ORDER BY x.id DESC, h.id LIMIT 1) AS sua,
+      (SELECT COALESCE(topic, category) FROM sos_cases WHERE id = ?2) AS ky_nang FROM assessment_attempts a WHERE a.id = COALESCE(?1, (SELECT attempt_id FROM sos_cases WHERE id = ?2))
       OR a.id = (SELECT m.attempt_id FROM case_milestones m WHERE m.case_id = ?2 AND m.kind IN ('opened', 'repeat') AND m.attempt_id != COALESCE(?1, (SELECT attempt_id FROM sos_cases WHERE id = ?2)) ORDER BY m.id DESC LIMIT 1)
      ORDER BY a.attempt_no DESC`).all(q.moc_tu_luot ?? null, q.case_id) as any[];
-  const [nay, cu] = luot.map((a) => ({ mt: a.attempt_no as number, r: resultOf(a) }));
+  const [nay, truoc] = luot.map((a) => {
+    const o = scoresOf(a.id);
+    return { mt: a.attempt_no as number, r: resultOf(a, o), diem: o.find((s) => s.skill === a.ky_nang)?.band ?? null };
+  });
+  const [sosSua, lucSua] = ((luot[0]?.sua ?? '') as string).split('|');
+  const cu = lucSua ? undefined : truoc;
   const duoi = (x?: { r: ReturnType<typeof resultOf> }) => (x?.r.verdicts ?? []).filter((v) => v.passed === false).map((v) => v.skill as string);
+  const khac = (a?: typeof nay, b?: typeof nay) => (cu ? duoi(a).filter((s) => !duoi(b).includes(s)).map((s) => caseTopicLabel(s)) : []);
   return {
     paChay: ds.map((g, i) => ({ ...pa[i], ten: (g.description ?? null) as string | null, nguoi: (g.nguoi ?? g.performer_name ?? null) as string | null, tu: (g.started_date ?? null) as string | null,
-      nguon: g.preset === 1 ? 'quy_che' as const : 'gv' as const, caseId: g.case_id as number, toiMoc: daToiMoc(pa[i], today), mocMoi: daToiMoc(pa[i], today) ? chuMoc(g) : null })),
+      nguon: g.preset === 1 ? 'quy_che' as const : 'gv' as const, caseId: g.case_id as number, toiMoc: daToiMoc(pa[i], today), mocMoi: daToiMoc(pa[i], today) ? chuMoc(g) : mocRieng(g),
+      mt: g.preset === 1 ? (mtKeTheoPa(g.case_id)(g) ?? 1) - 1 || null : null,
+      tenCase: g.case_id === q.case_id ? null : g.case_mt ? `Case MT${g.case_mt}` : `Case ${g.case_ten ?? ''}`.trim() })),
     ...(({ chon, thayIds }) => ({ chonSan: chon, thayIds }))(chonSanPa(pa, moi, today)),
     duBa: ds.filter((g) => g.case_id === q.case_id && g.superseded_by == null).length >= TOI_DA_PA_CHAY,
     canHead: canHeadDuyetGiu(pa, moi),
-    mtCu: cu?.mt ?? null, mtMoi: nay?.mt ?? null, sosCu: cu?.r.sosLevel ?? null, sosMoi: nay?.r.sosLevel ?? null,
-    themKyNang: cu ? duoi(nay).filter((s) => !duoi(cu).includes(s)).map((s) => caseTopicLabel(s)) : [],
+    mtCu: lucSua ? nay.mt : cu?.mt ?? null, mtMoi: nay?.mt ?? null, sosCu: lucSua ? Number(sosSua) || null : cu?.r.sosLevel ?? null, sosMoi: nay?.r.sosLevel ?? null,
+    suaDiem: lucSua ? ngayTheoGioVN(lucSua) : null,
+    themKyNang: khac(nay, cu), botKyNang: khac(cu, nay),
+    diemCu: cu?.diem ?? null, diemMoi: nay?.diem ?? null, kyVong: nay?.r.expectation ?? null,
     quyChe: chuMoc(null),
   };
 }

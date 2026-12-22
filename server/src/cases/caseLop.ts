@@ -14,7 +14,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { can, type Principal } from '../permissions.ts';
 import { listCases, type MappedCase } from './cases.ts';
-import { choDoiPa, conNoCuoi, sosCaseStateMany } from './sosState.ts';
+import { choDoiPa, conNoCuoi, laPaDeChon, sosCaseStateMany } from './sosState.ts';
 import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
 
 export type PaCase = {
@@ -103,7 +103,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     }));
     const v4 = {
       status: c.status as 'open' | 'in_progress' | 'done', fromSos: s.fromSos, hasCause: s.hasCause, laMt: s.laMt, dismissed: !!s.dismissed, systemClosed: !!g.system_close_reason,
-      choDuyetKhongTheoDoi: !!s.choDuyetKhongTheoDoi, coPaChoXacNhan: s.coPaChoXacNhan, choDoiPa: s.choDoiPa, hanXacNhan: s.dueOn, tam: s.tam,
+      choDuyetKhongTheoDoi: !!s.choDuyetKhongTheoDoi, coPaChoXacNhan: s.coPaChoXacNhan, choDoiPa: s.choDoiPa, hanXacNhan: s.dueOn, tam: s.tam, coPaChay: cua(paTheoCase, c.id).some(laPaDeChon),
       lyDoHeThong: g.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[g.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     };
     const hanLapPa = hanThemPa({ detected_at: c.detectedAt, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc

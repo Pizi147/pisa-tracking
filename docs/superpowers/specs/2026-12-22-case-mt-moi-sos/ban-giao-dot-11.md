@@ -10,6 +10,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 4 xong: `dongViecLuotCu` (`yThuc/phoiHop.ts`), gọi lúc MT mới sinh việc lần đầu hoặc đủ điểm mà không SOS; D11-21 … D11-25. Migrate `migratePrDot11Case` trên bản chép: đóng 9 việc ở 6 HV, chạy lại không đổi gì.
 - Việc 5 xong: chọn PA không hỏi Người dạy, Số buổi; ghi Kết quả để trống hai ô vẫn lưu được (N339); D11-26 … D11-31. Bản chép: 535 dòng buổi, tổng 793 trước = sau. Chưa mở hai màn Tutor trên web (làm ở Việc 8 / bấm thử).
 - Việc 7 xong: bỏ "Dùng chung cho {kỹ năng}"; mỗi PA bổ trợ một dòng Kết quả của chính nó; ghi / sửa / hoàn tác một môn không đụng môn khác; Mini Test một dòng; D11-32 … D11-37, MTC-1 … 3. Không cần Việc nào khác, tách ra trước 18/01/2027 được. Bản chép: 0 nhóm `mt:`, migrate không đổi dòng nào. Kế: Việc 6 → 8 → 9 → 10.
+- Việc 8 xong: màn Chọn PA một HV (ba ô Chạy thêm · Thay · Giữ, Hoàn tác, gửi Head), D11-41 … D11-44. Đã bấm trên bản chép: khác loại, 2 PA, Thay → đổi sang Giữ → gửi Head → Hoàn tác, 1440 và 1280. Chưa bấm: Giữ cùng loại, PA ở Case khác, dòng "Chọn PA" ở bảng Số liệu (để lượt bấm thử).
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -42,3 +43,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 6: số đếm (`khoaDemCu`, `donViDem`) giữ code; số dòng tăng theo cách gộp mới. Bản chép, QT xem Tất cả: 1.956 việc trước = sau (cùng khoá), 1.247 → 1.428 dòng, Kết quả PA 155 → 306 dòng.
 - Việc 6: Xác nhận PA cùng lúc nhiều HV khác kỹ năng / lớp / MT / loại PA → 400, chưa ghi PA nào. Hoàn tác cả lô không siết. Khối "PA đang chạy" ở web gom cùng luật.
 - Việc 6, đang chờ PTA: Head duyệt nhiều thẻ "Đề xuất PA" cùng lúc có siết theo N332 không (khuyến nghị: siết). Chưa đụng hộp Chờ duyệt.
+- Việc 8: khối chọn ở `web/src/modules/yThuc/KhoiChonPa.tsx`; dữ liệu `iv.chonPa` (`duLieuChonPa`). Ba dòng SOS · Điểm · Quy chế nằm ở chặng Case của `CasePanel` (form trong thẻ PA không lặp lại).
+- Việc 8: còn Hoàn tác (10 giây) thì ba ô vẫn hiện; bấm ô khác = hoàn tác rồi mở lại form ở ô đó. Case chưa có Mô tả thì thẻ Chọn PA vẫn khoá như trước (L50).
+- Việc 8: "Chọn PA" ở Phân tích (`SoLieu.tsx`) mở panel, không xác nhận thẳng một nút.
+- Việc 8, có từ trước: React cảnh báo thứ tự hook ở `KhungPanel.tsx:106` (`useContext` sau `&&`); không phải của đợt này, chưa sửa.

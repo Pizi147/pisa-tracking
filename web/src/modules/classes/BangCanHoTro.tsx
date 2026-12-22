@@ -69,7 +69,7 @@ export function viecCase(c: CaseCua, ct: string | null, homNay: string) {
   /* So trên chữ GỐC của máy chủ (`viecTiep.chu`, tiếng Việt) — `viec.viec` đã theo tiếng của trang. */
   const goc = c.viecTiep?.chu ?? '';
   const loai = !viec ? undefined : goc.startsWith('Xác nhận Case') || goc.startsWith('Mô tả Case') ? 'xac-nhan' as const
-    : goc.startsWith('Xác nhận PA') ? 'xac-nhan-pa' as const : d?.ghiKetQua && d.paId != null ? 'ghi-ket-qua' as const : undefined;
+    : /^(Xác nhận|Chọn) PA/.test(goc) ? 'xac-nhan-pa' as const : d?.ghiKetQua && d.paId != null ? 'ghi-ket-qua' as const : undefined;
   return { viec, d, loai, choQl: goc.startsWith('Chờ Head duyệt') };
 }
 

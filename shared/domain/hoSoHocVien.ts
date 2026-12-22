@@ -293,7 +293,7 @@ export function oHocThuat(rows: readonly {
       const v = c.viecTiep?.chu ?? '';
       const viec = quaHanGhi || /^Kết quả/.test(v) ? 'kết quả'
         : v === 'Xác nhận Case' ? 'xác nhận Case' : v === 'Mô tả Case' ? 'mô tả Case'
-        : /^Xác nhận PA/.test(v) ? 'xác nhận PA' : null;
+        : /^Xác nhận PA/.test(v) ? 'xác nhận PA' : /^Chọn PA/.test(v) ? 'chọn PA' : null;
       /* T65 + Q13 (UXF-b): em Tạm dừng — MỌI hạn dừng: "Quá hạn" và "Cần làm" đổi thành nhãn vàng "Tạm dừng từ dd/mm" (chỉ đổi chữ). */
       if (tamDungTu && (t === 'qua-han' || t === 'can-lam')) { const nhanK = kem('Tạm dừng từ {tu}', { tu: ngay(tamDungTu, homNay) }); dong.push({ kn: r.short ?? r.label, nhan: nhanK.chu, nhanK, t: 'tam-dung', viec: null, category: r.category }); }
       else if (c.trangThaiV4?.k === 'tam') dong.push({ kn: r.short ?? r.label, nhan: c.trangThaiV4.chu ?? '', t, viec: null, category: r.category });   // OV-13a: "Chờ chốt SOS"

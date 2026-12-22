@@ -202,7 +202,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
     const v = c?.viecTiep ?? null;
     const buoc = c ? buocCase(c.trangThai.k, v) : null;
     const loai: ViecDong['loai'] | null = !v ? null : v.chu === 'Xác nhận Case' ? 'xac-nhan' : v.chu === 'Mô tả Case' ? 'ghi-nhan-xet'
-      : v.chu.startsWith('Xác nhận PA') ? 'xac-nhan-pa' : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' : v.chu === CHU_THEM_PA ? 'them-pa'
+      : /^(Xác nhận|Chọn) PA/.test(v.chu) ? 'xac-nhan-pa' : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' : v.chu === CHU_THEM_PA ? 'them-pa'
         : v.chu === 'Hoàn thành Case' ? 'hoan-thanh' : null;
     if (!v || !loai) { out.set(r.id, { viec: null, tinhTrang: v?.chu ?? c?.trangThai.chu ?? null, buoc }); continue; }
     const sua = !!p && can(p, PERMISSIONS.SOS_EDIT, ctxCase(r));
@@ -210,7 +210,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
     out.set(r.id, {
       tinhTrang: c!.trangThai.chu, buoc,
       viec: {
-        chu: loai === 'ghi-ket-qua' ? (v.chu.startsWith('Kết quả cuối') ? t('Kết quả cuối') : t('Kết quả PA')) : loai === 'xac-nhan-pa' ? t('Xác nhận PA') : v.chu,
+        chu: loai === 'ghi-ket-qua' ? (v.chu.startsWith('Kết quả cuối') ? t('Kết quả cuối') : t('Kết quả PA')) : loai === 'xac-nhan-pa' ? (v.chu.startsWith('Chọn PA') ? t('Chọn PA') : t('Xác nhận PA')) : v.chu,
         loai, loaiHan: v.loaiHan, han: v.han, caseId: r.id, paId: v.paId,
         /* Cùng cờ máy chủ: Ghi kết quả = `ghiDuoc`; Xác nhận PA = SOS_EDIT; Xác nhận Case Progress = SOS_EDIT (PR-64 a8: GVCN không, `coTheXacNhanCase`). */
         lam: loai === 'ghi-ket-qua' ? !!v.paId && !!ghiDuoc.get(v.paId) : sua,

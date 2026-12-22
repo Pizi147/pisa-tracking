@@ -465,20 +465,21 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   /* Khối làm tại chỗ của dòng đang mở (Xác nhận PA bấm thẳng · việc khác mở panel làm việc) — dùng chung cho dòng HV và dòng cũ. */
   const veMoRong = (r: DongSoLieu & { xong?: string }) => {
     const v = r.viec ?? null;
+    const xnThang = v?.loai === 'xac-nhan-pa' && v.chu !== 'Chọn PA' ? v.pa : null;   // N331: Chọn PA phải thấy PA đang chạy + ba ô → mở panel
     return (
           <div className="flex flex-col gap-3 px-4 pb-4 pt-1">
             {/* 6c-2: chỉ dòng làm được mới mở rộng (dòng chỉ đọc trả sớm ở trên). */}
             {v?.lam && (
               <CanLam trongDong>
-                {v.loai === 'xac-nhan-pa' && v.pa ? (
+                {xnThang ? (
                   <div className="flex flex-col gap-1">
-                    <span className="text-[14px] font-bold text-slate-100">{dich(INTERVENTION_KIND_LABEL[v.pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? v.pa.kind)}</span>
-                    {v.pa.description && <span className="text-sm text-slate-200">{dichDu(v.pa.description)}</span>}
-                    <span className="text-[13px] text-slate-400">{[v.pa.performer, v.pa.mocChu].filter(Boolean).join(' · ')}</span>
+                    <span className="text-[14px] font-bold text-slate-100">{dich(INTERVENTION_KIND_LABEL[xnThang.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? xnThang.kind)}</span>
+                    {xnThang.description && <span className="text-sm text-slate-200">{dichDu(xnThang.description)}</span>}
+                    <span className="text-[13px] text-slate-400">{[xnThang.performer, xnThang.mocChu].filter(Boolean).join(' · ')}</span>
                   </div>
                 ) : r.title && r.title !== r.ngCanh ? <span className="text-sm text-slate-200">{r.title}</span> : null}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {v.loai === 'xac-nhan-pa' && v.pa ? (
+                  {xnThang ? (
                     <>
                       <button type="button" className="btn btn-primary min-h-[44px] px-4 font-bold max-sm:w-full sm:min-h-[40px]" disabled={busy === r.id} onClick={() => void xacNhanPa(r)}>
                         {busy === r.id ? t('Đang lưu…') : t('Xác nhận PA')}

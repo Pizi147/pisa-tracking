@@ -143,8 +143,9 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     for (const pl of c.plans) {
       /* P1 G2-02: Case chờ QL duyệt "không theo dõi" — việc ở Quản lý, không giao Xác nhận PA (cùng `viecTiepCuaCase` và `mywork.ts` `CO_THE_KHONG_THEO_DOI`). */
       if (pl.choXacNhan && c.sos?.hasCause && !c.sos?.choDuyetKhongTheoDoi) {
-        ds.push({ key: `xnpa:${pl.id}`, loai: 'xac-nhan-pa', ...kem('Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
-          han: c.sos?.dueOn ?? null, tone: 'info', nguoiId: c.ownerId ?? null, nut: 'Xác nhận PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'xac-nhan-pa' } });
+        const chon = !!v?.chu.startsWith('Chọn PA');   // N331: Case còn PA đang chạy
+        ds.push({ key: `xnpa:${pl.id}`, loai: 'xac-nhan-pa', ...kem(chon ? 'Chọn PA {pa} · {kn}' : 'Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
+          han: c.sos?.dueOn ?? null, tone: 'info', nguoiId: c.ownerId ?? null, nut: chon ? 'Chọn PA' : 'Xác nhận PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'xac-nhan-pa' } });
       }
       /* N71: PA tự tạo trong hạn GV cũ — việc của Người dạy cũ, hạn thứ Ba tuần sau ngày chuyển (cùng Công việc 2b'); chủ Case mới chưa có việc này. */
       if (pl.gvCu) {

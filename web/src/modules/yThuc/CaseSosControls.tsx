@@ -29,6 +29,7 @@ import { chenHan, hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanC
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { fmtBand } from '../../lib/format.ts';
+import { KhoiChonPa, dongSosMoi, oChonPa, tenPa, type DlChonPa, type ODaChon } from './KhoiChonPa.tsx';
 
 /**
  * HOAN-TAC-XN: chỗ xác nhận không có dải (lưu xong về Case / sang bước kế) — toast "✓ … · Hoàn tác (n)" 10 giây như dải panel. Lỗi đảo (403 / 409)
@@ -69,8 +70,8 @@ export type PaQuyChe = {
   mocChu: string | null; awaitingConfirmation: boolean;
   /** OV-13b: đề xuất đổi PA mới nhất (chờ / bị từ chối kèm lý do). */
   doiPa?: { trangThai: 'cho' | 'tu_choi'; lyDoTuChoi: string | null; yeuCauId: number } | null;
-  /** SOS-TAM-PA (chủ SP 11/11): PA của GV đang chạy khác loại PA quy chế — việc "Chọn PA" (Theo PA quy chế · Giữ PA của tôi). */
-  chonPa?: { paChay: { id: number; loai: string; ten: string | null; nguoi: string | null }[] } | null;
+  /** N331: MT mới còn SOS mà HV còn PA đang chạy — việc "Chọn PA" (Chạy thêm · Thay · Giữ). */
+  chonPa?: DlChonPa | null;
 };
 
 /** Đầu panel v3 cho việc của một Case: chip hạn (chỉ người làm) · tên em (link xem hồ sơ, tách khỏi nút làm) · lớp · ngữ cảnh ("MT2 · Reading"). */
@@ -224,7 +225,8 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
  */
 export const MenuPaDau = createContext<((paId: number, muc: MucMenu[] | null) => void) | null>(null);
 
-export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }: ChungPanel & { pa: PaQuyChe; data: CaseDetail; onXong: (x?: DaLuuPanel) => void; tiep?: TiepViec;
+export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = null, ...chung }: ChungPanel & { pa: PaQuyChe; data: CaseDetail; onXong: (x?: DaLuuPanel) => void; tiep?: TiepViec;
+  /** Hoàn tác Chọn PA rồi mở lại: ô đã chọn. */ chonDau?: ODaChon | null;
   /** RKC-2b ③ (chủ SP 11/11): PA đã làm — ghi Kết quả luôn (lưu = Xác nhận PA), không qua bước xác nhận riêng. */
   onGhiKetQua?: () => void }) {
   const { homNay, ngan } = useNgayNghiepVu();
@@ -237,9 +239,10 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
   const xoaNhap = useXoaNhap();
   const [batDau, setBatDau] = useNhap(`xac-nhan-pa-bat-dau:${pa.id}`, homNay);
   const [cheDo, setCheDo] = useState<'xac-nhan' | 'doi' | 'ktd'>('xac-nhan');
-  /* GD-3 (mockup v21 K4a / K4b): Chọn PA — hai ô chọn, mặc định Theo PA quy chế; dòng quy chế + nút chính đổi theo ô đang chọn. */
-  const [chon, setChon] = useState<'quy-che' | 'giu'>('quy-che');
-  /* K4b: lý do "Giữ PA của tôi" — không bắt buộc (Q3), ≤ 500 ký tự (N35, máy chủ cũng chặn); nháp của việc như Nội dung PA. */
+  /* N331 (mockup v53 Cách 1): Chọn PA — ba ô, máy chủ chọn sẵn; form + nút chính đổi theo ô đang chọn. */
+  const [daBam, setDaBam] = useState<ODaChon | null>(chonDau);
+  const cp = pa.chonPa ?? null, o = cp && oChonPa(cp, daBam), giuPa = o?.chon === 'giu';
+  /* Lý do Giữ — không bắt buộc (Q3), ≤ 500 ký tự (N35, máy chủ cũng chặn); nháp của việc như Nội dung PA. */
   const [lyDoGiu, setLyDoGiu] = useNhap(`giu-pa-ly-do:${pa.id}`, '');
   const doi = useDoiPa(pa.kind);
   const [busy, setBusy] = useState(false);
@@ -251,27 +254,36 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
     ...(batDau ? [] : [{ khoa: 'bat-dau', nhan: t('Bắt đầu'), lyDo: t('Chọn ngày bắt đầu') }]),
   ];
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? t('PA theo quy chế'));
-  /* SOS-TAM-PA: "Chọn PA" — PA của GV khác loại PA quy chế. "Theo PA quy chế" = Xác nhận PA, chạy CÙNG PA của GV (N157); "Giữ PA của tôi" → QL duyệt 3 ngày. */
-  const paGv = pa.chonPa?.paChay.map((g) => ({ id: g.id, kind: g.loai, description: g.ten, performer: g.nguoi })) ?? null;
-  const tenGv = paGv ? paGv.map((g) => dich(INTERVENTION_KIND_LABEL[g.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? g.kind)).join(', ') : '';
-  const giu = async () => {
+  /* Đủ 3 PA chưa chọn ô nào, hoặc Thay mà chưa tick PA nào. */
+  const chuaChon = cheDo === 'xac-nhan' && !!o && (!o.chon || (o.chon === 'thay' && !o.thay.length));
+  /** Lỗi lưu: PA đang chạy vừa đổi ở nơi khác (409) → tải lại Case, chữ đang gõ giữ. */
+  const baoLoi = (e: any) => { setLoiLuu(e?.message ?? t('Không lưu được')); if (cp && e?.status === 409) invalidateCases(); };
+  /** Hoàn tác Xác nhận / Chọn PA: PA về chờ, chữ đã gõ về lại ô khi mở lại việc. */
+  const duongHoanTac = (goi: () => Promise<unknown>, traNhap: () => void) => async () => {
+    await goi();
+    traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau); traLaiO(`giu-pa-ly-do:${pa.id}`, lyDoGiu);
+    invalidateCases();
+  };
+  const daChon = cp && o ? { cp, loai: pa.kind, o } : undefined;
+  /* Giữ: cùng loại quy chế mới thì xong luôn; khác loại → Head duyệt, quá hạn chốt theo GV (N334). */
+  const giu = async (diTiep = false) => {
     if (lyDoGiu.trim().length > 500) return;   // báo tại ô, chữ giữ
-    setBusy(true); setLoiLuu(null);
+    setBusy(true); setLoiLuu(null); setBam(diTiep ? 'tiep' : 'luu');
     try {
-      const ct = await api.post<any>(`/interventions/${pa.id}/giu-pa-gv`, { lyDo: lyDoGiu.trim() || undefined });
-      xoaNhap();
+      const ct = await api.post<any>(`/interventions/${pa.id}/giu-pa-gv`, { lyDo: (cp?.canHead && lyDoGiu.trim()) || undefined });
+      const traNhap = xoaNhap();
       invalidateCases();
       const yc = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.doiPa?.yeuCauId ?? null;
-      onXong({
-        chu: t('Đã gửi Head duyệt'),
-        phu: chenHan(t('Giữ {gv} · quá {han:giu_pa_gv} chưa trả lời: chốt theo PA của bạn', { gv: tenGv })),
-        hoanTac: yc ? async () => { await api.post(`/yeu-cau/${yc}/rut`); invalidateCases(); } : undefined,
-      });
-    } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+      const x: DaLuuPanel = {
+        chu: yc ? t('Đã gửi Head duyệt') : t('Đã giữ'), phu: cp?.paChay.map((g) => tenPa(g.loai)).join(', '), chonPa: daChon,
+        hoanTac: duongHoanTac(() => api.post(yc ? `/yeu-cau/${yc}/rut` : `/interventions/${pa.id}/hoan-tac-xac-nhan`), traNhap),
+      };
+      if (diTiep && tiep) tiep.lam(x); else onXong(x);
+    } catch (e: any) { baoLoi(e); } finally { setBusy(false); }
   };
   const luu = async (diTiep = false) => {
     lf.bam();
-    if (loi.length > 0) return;
+    if (loi.length > 0 || chuaChon) return;
     setBusy(true); setLoiLuu(null); setBam(diTiep ? 'tiep' : 'luu');
     try {
       if (cheDo === 'doi') {
@@ -288,33 +300,25 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
       } else {
         /* Người, Số buổi: chỉ gửi khi đổi (N339: số máy gán còn nguyên; người máy gán đã nghỉ mà không đụng thì không bị 400); đổi thì đủ ba khoá — trống = xoá. */
         const ct = await api.post<any>(`/interventions/${pa.id}/xac-nhan-pa`, {
-          ...thanSuaPa(v, goc, { moi: '', cu: null }), description: v.description.trim(), batDau, ...(paGv ? { chon: 'them' } : {}),
+          ...thanSuaPa(v, goc, { moi: '', cu: null }), description: v.description.trim(), batDau, ...(o ? { chon: o.chon, ...(o.chon === 'thay' ? { thayIds: o.thay } : {}) } : {}),
         });
         invalidateCases();
         const iv = (ct?.interventions ?? []).find((x: any) => x.id === pa.id);
         const traNhap = xoaNhap();
         const x = {
-          chu: paGv ? t('Đã chọn PA quy chế') : t('Đã xác nhận PA'),
-          phu: [tenLoai, t('từ {tuanLich}', { tuanLich: tuanLich(batDau, homNay) }), iv?.actionDue ? t('hạn kết quả {ngay}', { ngay: ngan(iv.actionDue) }) : null,
-            paGv ? t('chạy cùng PA của GV') : null].filter(Boolean).join(' · '),
-          /* HOAN-TAC-XN: PA về chờ xác nhận (việc "Xác nhận PA" hiện lại cùng hạn), nội dung đã gõ về lại ô khi mở lại việc. */
-          hoanTac: async () => {
-            await api.post(`/interventions/${pa.id}/hoan-tac-xac-nhan`);
-            traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau);
-            invalidateCases();
-          },
+          chu: !o ? t('Đã xác nhận PA') : o.chon === 'thay' ? t('Đã thay') : t('Đã chạy thêm'), chonPa: daChon,
+          phu: [tenLoai, t('từ {tuanLich}', { tuanLich: tuanLich(batDau, homNay) }), iv?.actionDue ? t('hạn kết quả {ngay}', { ngay: ngan(iv.actionDue) }) : null].filter(Boolean).join(' · '),
+          hoanTac: duongHoanTac(() => api.post(`/interventions/${pa.id}/hoan-tac-xac-nhan`), traNhap),
         };
         if (diTiep && tiep) tiep.lam(x); else onXong(x);
       }
-    } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
+    } catch (e: any) { baoLoi(e); } finally { setBusy(false); }
   };
-  /* Đề xuất PA khác gửi Quản lý duyệt — việc chưa xong (PA gốc chờ duyệt), không có "· việc tiếp ›". */
-  const giuPa = !!paGv && chon === 'giu';
   /* v33 c1e: ba lối ít dùng → ⋯ (đầu panel khi có). Hàm bấm qua ref — mục báo lên cha không đổi theo từng lần vẽ. */
   const baoMenu = useContext(MenuPaDau);
   const goi = useRef({ ghi: onGhiKetQua, doi: () => {}, ktd: () => {} });
   goi.current = { ghi: onGhiKetQua, doi: () => { setCheDo('doi'); lf.datLai(); }, ktd: () => setCheDo('ktd') };
-  const hienPhu = cheDo === 'xac-nhan' && !giuPa;
+  const hienPhu = cheDo === 'xac-nhan';
   const mucPhu: MucMenu[] = hienPhu ? [
     ...(onGhiKetQua ? [{ key: 'ghi-kq', nhan: t('Ghi kết quả…'), onChon: () => goi.current.ghi?.() }] : []),
     { key: 'doi-pa', nhan: t('Đề xuất PA khác…'), onChon: () => goi.current.doi() },
@@ -325,12 +329,16 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
     baoMenu(pa.id, mucPhu.length ? mucPhu : null);
     return () => baoMenu(pa.id, null);
   }, [baoMenu, pa.id, hienPhu, !!onGhiKetQua]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const nut = cheDo === 'doi' || giuPa ? (
-    <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy} onClick={() => void (cheDo === 'doi' ? luu() : giu())}>
+  const guiHead = giuPa && !!cp?.canHead;
+  const lam = (diTiep: boolean) => void (giuPa && cheDo === 'xac-nhan' ? giu(diTiep) : luu(diTiep));
+  /* Đề xuất PA khác gửi Head duyệt — việc chưa xong (PA gốc chờ duyệt), không có "· việc tiếp ›". */
+  const nut = cheDo === 'doi' ? (
+    <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy} onClick={() => void luu()}>
       {busy ? t('Đang gửi…') : t('Gửi Head duyệt')}
     </button>
-  ) : <NutVaTiep chu={t('Xác nhận PA')} chuTiep={t('Xác nhận · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
-  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? !!lyDoGiu.trim() : !!v.description.trim();
+  ) : <NutVaTiep chu={guiHead ? t('Gửi Head duyệt') : cp ? t('Xác nhận') : t('Xác nhận PA')} chuTiep={guiHead ? t('Gửi · việc tiếp ›') : t('Xác nhận · việc tiếp ›')}
+    busy={busy} tat={chuaChon} bam={bam} tiep={tiep} luu={lam} />;
+  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? guiHead && !!lyDoGiu.trim() : !!v.description.trim();
   const theoLuot = data.nguyenNhanTheoLuot ?? [];
   const tuChoi = pa.doiPa?.trangThai === 'tu_choi' ? pa.doiPa : null;
   /* Nguyên nhân chính trước (cùng thứ tự `DongNguyenNhan`); "Xem Case" của panel việc nằm dưới Mô tả (mockup A1), không ở đầu panel. */
@@ -339,13 +347,13 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
   /* CASE-PA-UI: form nằm trong thẻ PA của panel Case — Case và tên PA đã ở ngay trên, không lặp. */
   const trongThe = useContext(KhungTrongThe);
   return (
-    <KhungPanel tieuDe={paGv ? t('Chọn PA · {kn}', { kn: data.categoryLabel ?? '' }) : t('Xác nhận PA · {kn}', { kn: data.categoryLabel ?? '' })} {...chung} quayLai={xemCase ? undefined : chung.quayLai} onDong={chung.onClose}
+    <KhungPanel tieuDe={cp ? t('Chọn PA · {kn}', { kn: data.categoryLabel ?? '' }) : t('Xác nhận PA · {kn}', { kn: data.categoryLabel ?? '' })} {...chung} quayLai={xemCase ? undefined : chung.quayLai} onDong={chung.onClose}
       /* GD-4b: Q16 / Q17 Chọn PA · Q14 Xác nhận PA (ngày Bắt đầu đang chọn) · Không cần theo dõi: câu Q15 nằm trong form đó. */
-      quyChe={cheDo !== 'xac-nhan' ? null : paGv ? quyCheChonPa(giuPa) : quyCheXacNhanPa(batDau && batDau !== homNay ? ngan(batDau) : null)}
+      quyChe={cheDo !== 'xac-nhan' ? null : cp ? quyCheChonPa(o?.chon ?? null, cp.canHead) : quyCheXacNhanPa(batDau && batDau !== homNay ? ngan(batDau) : null)}
       dau={dauCase(data, chung.lop, [`MT${data.tenSos?.mt ?? data.attemptNo ?? ''}`, data.categoryLabel ?? ''].filter(Boolean).join(' · '), true)}
       /* U01 #6 / #23 (audit 03/11, khung A1 · C1): chân dính MỘT hàng — trạng thái lưu / "Tiếp: …" trái · Xác nhận PA (phụ) · Xác nhận · việc tiếp › (chính). */
-      chan={cheDo === 'ktd' ? undefined : { huy: null, daSua, conThieu: lf.conThieu(loi), chinh: nut,
-        trai: busy || loiLuu || daSua ? <TrangThaiLuu tt={busy ? 'dang' : loiLuu ? 'loi' : 'nhap'} loi={loiLuu} onThuLai={() => void luu(bam === 'tiep')} />
+      chan={cheDo === 'ktd' ? undefined : { huy: null, daSua, conThieu: giuPa && cheDo === 'xac-nhan' ? undefined : lf.conThieu(loi), chinh: nut,
+        trai: busy || loiLuu || daSua ? <TrangThaiLuu tt={busy ? 'dang' : loiLuu ? 'loi' : 'nhap'} loi={loiLuu} onThuLai={() => lam(bam === 'tiep')} />
           : cheDo === 'xac-nhan' ? <DongTiep tiep={tiep} chan /> : undefined }}>
       <div className="flex flex-col gap-6 pt-4">
         {tuChoi && (
@@ -357,7 +365,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
         {!trongThe && <section aria-label="Case">
           <MucH>Case</MucH>
           <TruongDoc dong={[
-            [t('Điểm'), diemCase(data)],
+            ...(cp ? dongSosMoi(cp, pa.kind, ngan) : [[t('Điểm'), diemCase(data)] as [string, ReactNode]]),
             [t('Nguyên nhân'), nn.length ? <span className="flex flex-wrap gap-1.5">{nn.map((x) => <TheMuc key={x.code}>{dich(x.label)}</TheMuc>)}</span> : null],
             [t('Mô tả'), nn[0]?.observation || xemCase ? <>
               {nn[0]?.observation && <Trich><ChuDich chu={nn[0].observation} nguon={{ bang: 'case_issues', id: nn[0].id, cot: 'observation' }} /></Trich>}
@@ -379,32 +387,15 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
               <div className="flex flex-wrap items-center gap-2">
                 <MucH>{t('Đề xuất PA khác')}</MucH>
                 <span className="flex-1" />
-                <NutChu onClick={() => { setCheDo('xac-nhan'); lf.datLai(); }}>{t('‹ Xác nhận PA gốc')}</NutChu>
+                <NutChu onClick={() => { setCheDo('xac-nhan'); lf.datLai(); }}>{cp ? t('‹ Chọn PA') : t('‹ Xác nhận PA gốc')}</NutChu>
               </div>
               <FormDoiPa d={doi} lf={lf} studentId={data.student?.id} chuNgay={t('ngày Head duyệt')} />
               <p className="m-0 text-xs text-slate-400">{t('Nếu gửi: {goc} chờ, chưa chạy · Case "Chờ duyệt đổi PA"', { goc: tenLoai })}</p>
             </>
           ) : (
             <>
-              {paGv && (
-                <div className="flex flex-col gap-1.5">
-                <span id={`chon-pa-${pa.id}`} className="text-[13px] font-semibold text-slate-200">{t('Phương án')}</span>
-                <div role="radiogroup" aria-labelledby={`chon-pa-${pa.id}`} className="grid gap-2 sm:grid-cols-2" data-chon-pa>
-                  {([['quy-che', t('Theo PA quy chế'), [tenLoai, pa.soBuoi && pa.kind !== 'tutor' ? t('{n} buổi', { n: pa.soBuoi }) : null].filter(Boolean).join(' · ')],
-                    ['giu', t('Giữ PA của tôi'), paGv.map((g) => [dich(INTERVENTION_KIND_LABEL[g.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? g.kind), g.description, g.performer].filter(Boolean).join(' · ')).join(', ')]] as const).map(([k, ten, phu]) => (
-                    <button key={k} type="button" role="radio" aria-checked={chon === k} disabled={busy} onClick={() => setChon(k)}
-                      className={`grid min-h-[64px] content-start gap-0.5 rounded-[10px] border px-3 pb-2.5 pt-2.5 text-left appearance-none disabled:cursor-not-allowed disabled:opacity-50 ${chon === k ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[0_0_0_1px_var(--accent)]' : 'border-[color:var(--line-strong)] surface-2 hover:border-[color:var(--accent)]'}`}>
-                      <span className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                        <span aria-hidden className={`h-3.5 w-3.5 shrink-0 rounded-full border-[1.5px] ${chon === k ? 'border-[4px] border-[color:var(--accent)]' : 'border-[color:var(--o-vien,var(--line-strong))]'}`} />{ten}
-                      </span>
-                      <span className="pl-[22px] text-[13px] leading-snug text-slate-400">{phu}</span>
-                      {k === 'quy-che' && <span className="ml-[22px] mt-1 justify-self-start rounded border px-[5px] text-xs font-semibold leading-4 text-slate-500" style={{ borderColor: 'var(--line-strong)' }}>{t('Mặc định')}</span>}
-                    </button>
-                  ))}
-                </div>
-                </div>
-              )}
-              {giuPa && (
+              {cp && o && <KhoiChonPa cp={cp} loai={pa.kind} o={o} dat={setDaBam} ten={`chon-pa-${pa.id}`} khoa={busy} />}
+              {guiHead && (
                 <Truong nhan={t('Lý do')} dem={{ co: lyDoGiu.trim().length, toiDa: 500 }}
                   loi={lyDoGiu.trim().length > 500 ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: 500, n: lyDoGiu.trim().length }) : undefined}>
                   <textarea className="field w-full" rows={2} value={lyDoGiu} readOnly={busy} onChange={(e) => setLyDoGiu(e.target.value)} />
@@ -412,16 +403,16 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
               )}
               {!giuPa && <>
               {/* Mockup A1: "Phương án · Học Tutor" + thẻ "theo quy chế" · mốc — KHÔNG hộp lồng vạch trái. */}
-              {!trongThe && <MucH>{t('Phương án · {loai}', { loai: tenLoai })}<TheMuc>{t('theo quy chế')}</TheMuc>{pa.mocChu && <TheMuc>{dich(pa.mocChu)}</TheMuc>}</MucH>}
+              {!trongThe && <MucH>{t('Phương án · {loai}', { loai: tenLoai })}<TheMuc>{t('theo quy chế')}</TheMuc>{(cp?.quyChe ?? pa.mocChu) && <TheMuc>{dich((cp?.quyChe ?? pa.mocChu)!)}</TheMuc>}</MucH>}
               <FormPa phang xacNhan v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id} goc={goc}
                 ngay={(
                   <Truong nhan={t('Bắt đầu')} batBuoc loi={lf.loiCua(loi, 'bat-dau')}>
                     <ONgay kieu="ngay" value={batDau} onChange={setBatDau} toiThieu={homNay} ariaLabel={t('Bắt đầu')} id={lf.oId('bat-dau')} />
                   </Truong>
                 )} />
+              </>}
               {/* v33 c1e: không có ⋯ đầu panel (panel lô) → ⋯ ngay dưới form. */}
               {!baoMenu && <div className="-mt-1 flex justify-end"><MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucPhu} /></div>}
-              </>}
             </>
           )}
         </section>

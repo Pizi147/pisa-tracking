@@ -665,4 +665,59 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(anh() === truoc, 'chưa ghi gì');
     assert(sosAuto.xacNhanPaNhieu(QL, { chung, ds: [{ id: ds[0].id }] }).ok[0] === ds[0].id, 'một PA vẫn xong');
   }));
+
+  // ---------------------------------------------------------------- Việc 8 · màn Chọn PA một HV
+  const caseLop: any = await import('../cases/caseLop.ts');
+  check('D11-41 · Case còn PA chạy + PA chờ → "Chờ chọn PA", việc tiếp "Chọn PA …"; không còn PA chạy → chữ cũ; khoá trạng thái không đổi', () => {
+    const v4 = { status: 'in_progress', fromSos: true, hasCause: true, laMt: true, dismissed: false, systemClosed: false, choDuyetKhongTheoDoi: false, coPaChoXacNhan: true, hanXacNhan: '2026-12-30' };
+    const cho = { id: 2, ten: 'Tutor · đến MT3', batBuoc: true, choXacNhan: true, xong: false, actionDue: null, followupDue: null };
+    const a = dm.trangThaiCaseV4({ ...v4, coPaChay: true }, NAY), b = dm.trangThaiCaseV4(v4, NAY);
+    assert(a.chu === 'Chờ chọn PA' && a.k === 'cho-xac-nhan-pa' && a.han === '2026-12-30', JSON.stringify(a));
+    assert(b.chu === 'Chờ xác nhận PA' && b.k === a.k, JSON.stringify(b));
+    assert(dm.viecTiepCuaCase({ ...v4, coPaChay: true }, [cho], NAY).chu === 'Chọn PA Tutor' && dm.viecTiepCuaCase(v4, [cho], NAY).chu === 'Xác nhận PA Tutor', 'việc tiếp');
+    assert(dm.viecTiepCuaEm({ nhapDiem: null, yThuc: null, homNay: NAY, chuongTrinh: null, cases: [{ caseId: 1, topic: 'reading', viecTiep: dm.viecTiepCuaCase({ ...v4, coPaChay: true }, [cho], NAY) }] })[0].viec === 'Chọn PA R', 'rút gọn');
+  });
+
+  check('D11-42 · chi tiết Case, bảng Case lớp, hồ sơ HV cùng nói "Chọn PA" khi còn PA chạy; MT1 mới có PA chờ → "Xác nhận PA"', () => thu(() => {
+    dungHv(); cham(1, 1);
+    const c = caseL();
+    const chuCua = () => {
+      const d = cases.caseDetail(QL, c.id), l = caseLop.chiTietCaseMo(cases.listCases(QL, { studentId: sid }).rows).get(c.id);
+      return [d.trangThaiV4.chu, d.viecTiep.chu.slice(0, 11), l.trangThai.chu, l.viecTiep.chu.slice(0, 11)];
+    };
+    assert(JSON.stringify(chuCua()) === JSON.stringify(['Chờ xác nhận PA', 'Xác nhận PA', 'Chờ xác nhận PA', 'Xác nhận PA']), JSON.stringify(chuCua()));
+    xacNhan(choCua(c.id)[0].id); cham(2, 3);
+    const r = chuCua();
+    assert(r[0] === 'Chờ chọn PA' && r[2] === 'Chờ chọn PA' && r[1].startsWith('Chọn PA') && r[3].startsWith('Chọn PA'), JSON.stringify(r));
+  }));
+
+  check('D11-43 · dữ liệu màn Chọn PA: SOS cũ → mới, kỹ năng thêm / bớt, điểm của chính kỹ năng, lượt của PA đang chạy', () => thu(() => {
+    const { c, cu } = mt1DaChon(1);
+    cham(2, 3);
+    const x = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.id === choCua(c.id)[0].id).chonPa;
+    assert(x.mtCu === 1 && x.sosCu === 1 && x.mtMoi === 2 && x.sosMoi === 3 && x.suaDiem === null, JSON.stringify(x));
+    assert(x.themKyNang.length === 2 && x.botKyNang.length === 0, JSON.stringify([x.themKyNang, x.botKyNang]));
+    assert(x.diemCu === 3 && x.diemMoi === 3 && x.kyVong > 3 && x.kyVong === attempts.resultOf(one('SELECT * FROM assessment_attempts WHERE id = ?', MT(2))).expectation, JSON.stringify([x.diemCu, x.diemMoi, x.kyVong]));
+    const g = x.paChay.find((p: any) => p.id === cu.id);
+    assert(g.mt === 1 && g.tenCase === null, JSON.stringify(g));
+    /* Case Writing Task 2: điểm của đúng Task đó (lượt chỉ xét chung Writing). */
+    conn.prepare("UPDATE sos_cases SET topic = 'writing2', category = 'writing2' WHERE id = ?").run(c.id); xoaNho();
+    const w = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.chonPa).chonPa;
+    assert(w.diemCu === 7 && w.diemMoi === 7, `Writing Task 2: ${JSON.stringify([w.diemCu, w.diemMoi])}`);
+  }));
+
+  check('D11-44 · sửa điểm cùng MT nặng lên → "MT1 SOS 1 → MT1 SOS 3 · sửa điểm"; MT mới giảm mức → kỹ năng bớt', () => {
+    thu(() => {
+      const { c } = mt1DaChon(1);
+      diem(1, 'reading', 5); diem(1, 'speaking', 5);
+      const x = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.id === choCua(c.id)[0].id).chonPa;
+      assert(x.suaDiem === dm.ngayTheoGioVN(new Date().toISOString()) && x.mtCu === 1 && x.mtMoi === 1 && x.sosCu === 1 && x.sosMoi === 3 && !x.themKyNang.length, JSON.stringify(x));
+    });
+    thu(() => {
+      const { c } = mt1DaChon(3);
+      cham(2, 1);
+      const x = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.id === choCua(c.id)[0].id).chonPa;
+      assert(x.sosCu === 3 && x.sosMoi === 1 && x.botKyNang.length === 2 && !x.themKyNang.length, JSON.stringify(x));
+    });
+  });
 }

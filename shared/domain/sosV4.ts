@@ -121,6 +121,8 @@ export type CaseV4Input = {
   tam?: boolean;
   /** N355 ③: Case có PA bổ trợ sau Final đang chạy — chưa xác nhận cũng đọc theo PA đó (trạng thái, hạn), không "Chờ xác nhận Case" với hạn cũ; bước Xác nhận Case vẫn còn (`sos.awaitingCause`). */
   boTroFinal?: boolean;
+  /** N331: PA quy chế chờ mà Case còn PA khác đang chạy — bước là "Chọn PA" (khoá trạng thái vẫn `cho-xac-nhan-pa`). */
+  coPaChay?: boolean;
 };
 const theoBoTroFinal = (c: CaseV4Input) => !!c.boTroFinal && c.fromSos && !c.hasCause;
 
@@ -136,7 +138,7 @@ export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiC
   const tt: TrangThai = c.hanXacNhan && c.hanXacNhan < homNay ? 'qua-han' : 'can-lam';
   if (c.fromSos && !c.hasCause) return c.laMt ? { k: 'cho-nhan-xet', t: tt, chu: t('Chờ mô tả Case'), han: c.hanXacNhan }
     : { k: 'cho-nguyen-nhan', t: tt, chu: t('Chờ xác nhận Case'), han: c.hanXacNhan };
-  if (c.fromSos && c.coPaChoXacNhan) return { k: 'cho-xac-nhan-pa', t: tt, chu: t('Chờ xác nhận PA'), han: c.hanXacNhan };
+  if (c.fromSos && c.coPaChoXacNhan) return { k: 'cho-xac-nhan-pa', t: tt, chu: c.coPaChay ? t('Chờ chọn PA') : t('Chờ xác nhận PA'), han: c.hanXacNhan };
   if (c.fromSos && c.choDoiPa) return { k: 'cho-duyet-doi-pa', t: 'cho-duyet', chu: t('Chờ duyệt đổi PA'), han: null };
   return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
 }
@@ -188,7 +190,7 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   /* OV-13b: PA gốc chưa chạy chờ QL duyệt đổi PA — việc của QL, không hạn (PA gốc không phải "đang chạy"). */
   if (s.k === 'cho-duyet-doi-pa') return { chu: t('Chờ duyệt đổi PA'), loaiHan: null, han: null };
   const choXn = theoBoTroFinal(c) ? undefined : pas.find((p) => p.choXacNhan && !p.xong);
-  if (choXn) return { chu: t('Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
+  if (choXn) return { chu: t(c.coPaChay ? 'Chọn PA {tenPaGon}' : 'Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
   const chayTatCa = pas.filter((p) => !p.xong && !p.choXacNhan && !p.choDuyet);
   /* PR-S5F-a: có PA ở lớp mới (bổ trợ miễn phí) thì việc tiếp là của PA đó; PA lớp cũ chỉ thành việc tiếp khi không còn PA nào khác, ghi rõ "(lớp cũ)". */
   const chay = chayTatCa.some((p) => !p.lopCu) ? chayTatCa.filter((p) => !p.lopCu) : chayTatCa;
