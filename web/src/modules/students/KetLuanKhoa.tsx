@@ -209,16 +209,17 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
 
 /**
  * Ô MINI TEST (M-05) — Nằm ở: Hồ sơ HV → tab Học thuật, đầu tab (em đang học lộ trình mới có bổ trợ miễn phí).
- * Chưa ghi: `Mini Test · — · hạn 12/10` + [Ghi Mini Test] (khi có quyền và đã tới ngày buổi cuối → mở Ngăn Case, form Kết quả PA lần cuối có ô Mini Test — N131, cùng lối Công việc). Đã ghi: `72% · 10/10 · Đạt` / `Chưa đạt — đã báo QL`.
+ * Chưa ghi: `Mini Test 10/10/26 · hạn ghi 12/10/26` + [Ghi Mini Test] (khi có quyền và đã tới ngày buổi cuối → mở Ngăn Case, form Kết quả PA lần cuối có ô Mini Test — N131, cùng lối Công việc). Đã ghi: `72% · 10/10 · Đạt` / `Chưa đạt — đã báo QL`.
  */
 export function MiniTestO({ mt, onGhi, onMoCase }: { mt: MiniTestEm; onGhi: (caseId: number, paId: number) => void; /** N131 ③: sửa Mini Test = "Sửa kết quả" lần ghi cuối ở thẻ PA. */ onMoCase: (caseId: number, paId?: number) => void }) {
   const { homNay } = useNgayNghiepVu();
   if (mt.tyLe === null) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--line)' }}>
-        <span className="font-semibold text-slate-100">Mini Test</span>
-        <span className="text-slate-500">—</span>
-        <Han loai="mini-test" han={mt.han} />
+        <span className="font-semibold text-slate-100">Mini Test{mt.ngayDuKien && <span className="font-normal tabular-nums text-slate-300"> {ngay(mt.ngayDuKien, homNay)}</span>}</span>
+        <span aria-hidden className="text-slate-500">·</span>
+        {/* Hai ngày cạnh nhau (buổi cuối làm bài · hạn ghi kết quả) nên ngày hạn có chữ đi kèm. */}
+        <span className="text-[13px] text-dim">{t('hạn ghi')} <Han loai="mini-test" han={mt.han} /></span>
         {/* PR-S5F-a / N131: chỉ từ ngày buổi cuối — trước đó form Kết quả PA chưa phải lần cuối nên không có ô Mini Test. */}
         {mt.coTheGhi && mt.caseId && mt.paId && !!homNay && homNay >= mt.ngayDuKien && (
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onGhi(mt.caseId!, mt.paId!)}>{t('Kết quả PA')}</button>

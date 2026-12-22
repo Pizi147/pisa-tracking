@@ -460,6 +460,7 @@ const EN_B_WEB = {
   '· dời từ': '· moved from',
   'HV có làm bài? Số câu đúng': 'Did they sit? Correct answers',
   'Số câu đúng': 'Correct answers',
+  'hạn ghi': 'record by',
   'HV có làm bài?': 'Did they sit?',
   'Task {x} chưa có · ': 'Task {x} missing · ',
   'Writing = (Task 1 + Task 2 × 2) / 3 khi đủ hai task': 'Writing = (Task 1 + Task 2 × 2) / 3 once both tasks are in',
