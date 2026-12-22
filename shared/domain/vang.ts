@@ -39,7 +39,7 @@ export type KetQuaVang = { kq: 'doi' | 'huy' | 'khong-du-thi' | 'cho-o-kia'; tua
 /** Thông báo sau khi ghi — nói đúng hậu quả (CA3-1). */
 export function cauDaGhiVang(mon: string, tenHv: string | undefined, k: KetQuaVang | null | undefined): string {
   const em = tenHv ? ` · ${tenHv}` : '';
-  if (k?.kq === 'khong-du-thi') return t('Đã ghi Không dự thi · {mon}{em}', { mon, em });
+  if (k?.kq === 'khong-du-thi') return t('Đã huỷ {mon}{ai}', { mon, ai: em });
   const sau = k?.kq === 'doi' && k.tuanMoi ? t(' · dời {tuanMoi}', { tuanMoi: k.tuanMoi }) + (k.canhBao ? ` · ${k.canhBao}` : '') : k?.kq === 'huy' ? t(' · huỷ (vắng 2 lần)') : '';
   return t('Đã ghi vắng {mon}{em}{sau}', { mon, em, sau });
 }

@@ -6,3 +6,4 @@ Chạy riêng cho nhanh: `PISA_NHOM=2/4 PISA_CHI_TEP=prDot10b node dist-server/s
 | Việc | Trạng thái | Ghi chú |
 |---|---|---|
 | 9 · tên mức vi phạm (N346) | xong | `bacNgan` = dữ liệu, `bacDu` = chỗ hiện (dấu cách không ngắt). Thẻ duyệt: máy chủ đổi tên, web không đổi chữ người gõ. Bỏ bảng "tên đầy đủ" ở thang (nay một tên). Chưa đo bề ngang trên màn: làm lúc bấm thử. |
+| 7 · "Đã huỷ" (N342) | xong | Mọi "Không dự thi" thành "Đã huỷ", rê chuột "Đã huỷ · không thi", dáng ô `huy`, vẫn bấm được. Mục ⋯ và câu báo là "Khôi phục" / "Đã khôi phục L". Nhật ký giữ `Dấu "-"`. Sửa chữ mong đợi ở 7 tệp phép kiểm cũ, không nới điều kiện. |

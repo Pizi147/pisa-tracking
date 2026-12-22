@@ -203,8 +203,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
         toast.push('ok', t('Đã bỏ vắng {x}{x2} · {x3} {tuanVe}', { x: ENTRY_SKILL_SHORT[skill as EntrySkill], x2: tenHv ? ` · ${tenHv}` : '', x3: r.goVang.giuLich ? t('giữ') : t('về'), tuanVe: r.goVang.tuanVe }),
           { key: `vang:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void save(skill, { noShow: true }) } });
       } else if (r?.boKhongDuThi) {
-        /* KIEM-TAY-1011: gỡ "Không dự thi" (MT0 / MT cũ) — tuần không đổi; Hoàn tác = ghi lại "-" (máy chủ chốt lại Không dự thi). */
-        toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x}', { tenMonNgan: ENTRY_SKILL_SHORT[skill as EntrySkill], x: tenHv ? ` · ${tenHv}` : '' }),
+        /* KIEM-TAY-1011 · N342: gỡ "-" ở MT0 / MT cũ (ô "Đã huỷ") — tuần không đổi; Hoàn tác = ghi lại "-" (máy chủ chốt lại như cũ). */
+        toast.push('ok', t('Đã khôi phục {mon}{ai}', { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' }),
           { key: `vang:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void save(skill, { noShow: true }) } });
       }
       /* W1: điểm thường → gộp vô hiệu 1,5 s (mỗi ô từng kéo cả lưới lớp + /my-work tải lại); "-" / bỏ vắng / khôi phục đổi lịch → ngay.
@@ -674,8 +674,8 @@ export function ODiemThuong({
       );
     }
     /* OV-15b (4 dáng ô): ô của người khác chưa có điểm = trống (chữ chỉ cho trình đọc màn hình). */
-    const chu = cell.khongDuThi ? t('Vắng') : dau ? '-' : cell.chuaToiTuan && cell.tuanHienTai ? cell.tuanHienTai : <><span className="sr-only">{t('Chưa có')}</span><span className="text-transparent" aria-hidden>0</span></>;
-    const title = cell.khongDuThi ? t('{khongDay} Vắng · {x}', { khongDay, x: cell.tuanHienTai ?? '' }).trim()
+    const chu = cell.khongDuThi ? t('Đã huỷ') : dau ? '-' : cell.chuaToiTuan && cell.tuanHienTai ? cell.tuanHienTai : <><span className="sr-only">{t('Chưa có')}</span><span className="text-transparent" aria-hidden>0</span></>;
+    const title = cell.khongDuThi ? t('{khongDay} Đã huỷ · không thi · {x}', { khongDay, x: cell.tuanHienTai ?? '' }).trim()
       : dau && cell.tuanHienTai ? t('{khongDay} Đã dời sang {tuanHienTai}.', { khongDay, tuanHienTai: cell.tuanHienTai })
       : cell.chuaToiTuan && cell.tuanHienTai ? t('{khongDay} Làm bài {tuan}.', { khongDay, tuan: cell.tuanHienTai }) : khongDay;
     const chuDoc = <span className="text-xs text-slate-500 tabular-nums" title={title}>{chu}</span>;
@@ -688,7 +688,7 @@ export function ODiemThuong({
   const dangDau = diem.trim() === '-';
   const titleDiem = canhBao?.o === 'diem' ? canhBao.cau
     : coDiem ? [pt && ketQuaChu ? `${ketQuaChu} · ${pt}.` : '', t('Đã có điểm — bấm để sửa.'), lamBu].filter(Boolean).join(' ')
-    : cell.khongDuThi ? t('Vắng · {x}. Xoá "-" để bỏ; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? '' })
+    : cell.khongDuThi ? t('Đã huỷ · không thi · {x}. Xoá "-" để khôi phục; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? '' })
     : dau && !cell.chuaToiTuan
       ? t('Đã dời sang {x} (từ {x2}). Gõ số khi HV đã làm bài; HV lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
     : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
@@ -724,7 +724,7 @@ export function ODiemThuong({
       {lon && <NutDau title={nutDauTitle} an={!!cell.khongDuThi} tat={busy} onBam={bamVang} />}
     </span>
     {lon && coDiem && <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} chiChu={chiChuKetQua} />}
-    {cell.khongDuThi && dangDau && <span className="text-xs leading-4 text-slate-400" data-phu-odiem="">{t('Vắng')}</span>}
+    {cell.khongDuThi && dangDau && <span className="text-xs leading-4 text-slate-400" data-phu-odiem="">{t('Đã huỷ')}</span>}
     <DongLoiNhap id={idLoi} cau={canhBao?.cau ?? null} />
     </span>
   );

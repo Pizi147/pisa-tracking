@@ -36,8 +36,8 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const ds = ['Report 1', 'RP 1.1'].map((nhan) => shared.veGiBaoPh({ nhan, viPham: true }));
     assert(ds[0] === 'Vi phạm · RP 1.1' && new Set(ds).size === 1, ds.join(' | '));
   });
+  const tep = (d: string): string[] => readdirSync(join(process.cwd(), d), { withFileTypes: true }).flatMap((x) => x.name === 'tests' || /^migrate/i.test(x.name) ? [] : x.isDirectory() ? tep(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []);
   check('Dot10-9d · mã nguồn không còn tên bậc cũ ngoài chú thích, `bacNgan`, migrate; không nơi nào cắt "+ M"', () => {
-    const tep = (d: string): string[] => readdirSync(join(process.cwd(), d), { withFileTypes: true }).flatMap((x) => x.name === 'tests' || /^migrate/i.test(x.name) ? [] : x.isDirectory() ? tep(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []);
     const sot: string[] = [];
     for (const f of ['shared', 'web/src', 'server/src'].flatMap(tep)) {
       const s = doc(f).replace(/\/\*[\s\S]*?\*\//g, (x) => x.replace(/[^\n]/g, '')).split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, ''));
@@ -45,5 +45,73 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     }
     assert(!sot.length, sot.join('\n'));
     assert(!/split\(' \+ '\)/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'chip bậc ở hồ sơ lớp đủ "+ M"');
+  });
+
+  /* ---------------------------------------------------------------- dùng chung cho các ca ghi DB */
+  const { conn, P } = t as any;
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { ensurePeriod }: any = await import('../platform/week.ts');
+  const { ensureSkillRows }: any = await import('../fasttrack/skillSchedule.ts');
+  const thu = <T>(fn: () => T): T => {
+    conn.exec('BEGIN IMMEDIATE');
+    try { return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); }
+  };
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const classId = (ma: string) => one('SELECT id FROM classes WHERE code = ?', ma).id as number;
+  const dem = (b: string) => one(`SELECT COUNT(*) n FROM ${b}`).n as number;
+
+  /* ---------------------------------------------------------------- Việc 7 (N342) */
+  const attempts: any = await import('../fasttrack/attempts.ts');
+  const regular: any = await import('../normal/regular.ts');
+  /** Đưa mọi kỹ năng của lượt về tuần thi `tuan`, chưa điểm, chưa vắng. */
+  const datTuan = (aid: number, tuan: string) => {
+    const pid = ensurePeriod(tuan).id as number;
+    ensureSkillRows(aid);
+    conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ?').run(aid);
+    conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0 WHERE attempt_id = ?`).run(pid, aid);
+    conn.prepare(`UPDATE assessment_attempts SET status = 'planned', planned_period_id = ? WHERE id = ?`).run(pid, aid);
+    xoaNho();
+    return pid;
+  };
+  const luotCua = (lop: string, kind: string) => one(
+    `SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+       JOIN enrollments e ON e.student_id = s.id AND e.class_id = a.class_id AND e.status = 'active'
+      WHERE a.class_id = ? AND a.kind = ? AND a.status != 'cancelled' AND a.lich_su = 0
+        AND a.cycle_id = (SELECT MAX(x.cycle_id) FROM assessment_attempts x WHERE x.student_id = a.student_id) ORDER BY a.id LIMIT 1`, classId(lop), kind)?.id as number;
+  const kn = (aid: number, k: string) => one('SELECT * FROM attempt_skills WHERE attempt_id = ? AND skill = ?', aid, k);
+  const diem = (aid: number, k: string) => one('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?', aid, k);
+  check('Dot10-7 · Mock: "-" ở tuần thi cách 2 tuần = "Đã huỷ", không dời, không tính vắng, không Case / chuông; Khôi phục về ô chờ điểm; tuần gần vẫn dời', () => thu(() => {
+    const a = luotCua('MB FT 101', 'mock'), W = datTuan(a, '2026-11-02');
+    const truoc = [dem('sos_cases'), dem('notifications')];
+    const r = attempts.saveScore(P.lrTeacher, a, 'listening', { noShow: true }, '2026-11-25');
+    assert(shared.cauDaGhiVang('L', 'HV A', r.vang) === 'Đã huỷ L · HV A', JSON.stringify(r.vang));
+    const lop = classId('MB FT 101');
+    const o = (n: string) => (attempts.classScoreSheet(P.mbManager, lop, W, n) as any).rows.find((r: any) => r.attemptId === a).cells.find((c: any) => c.skill === 'listening');
+    assert(o('2026-11-25').noShow?.text === 'Đã huỷ · không thi · Tuần W1 NOV', JSON.stringify(o('2026-11-25').noShow));
+    assert(diem(a, 'listening').no_show_cu === 1 && kn(a, 'listening').absence_move_count === 0 && kn(a, 'listening').planned_period_id === W && kn(a, 'listening').sit_status === 'scheduled', 'dữ liệu như cũ');
+    assert(JSON.stringify([dem('sos_cases'), dem('notifications')]) === JSON.stringify(truoc), 'không Case, không chuông');
+    assert(attempts.saveScore(P.lrTeacher, a, 'listening', { noShow: false }, '2026-11-25').boKhongDuThi === true && !o('2026-11-25').noShow, 'Khôi phục về ô chờ điểm');
+    const gan = attempts.saveScore(P.lrTeacher, a, 'listening', { noShow: true }, '2026-11-04').vang;
+    assert(gan?.kq === 'doi' && /^Đã ghi vắng L · dời /.test(shared.cauDaGhiVang('L', undefined, gan)) && kn(a, 'listening').absence_move_count === 1, `tuần gần: ${JSON.stringify(gan)}`);
+  }));
+  check('Dot10-7b · lớp thường: cùng luật, cùng chữ; Khôi phục trả ô về chờ điểm, tuần đứng yên', () => thu(() => {
+    const a = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN students s ON s.id = a.student_id AND s.status = 'active' WHERE a.kind = 'progress' AND a.status != 'cancelled' AND c.status = 'active' ORDER BY a.id LIMIT 1`).id as number;
+    const W = datTuan(a, '2026-11-02'), k = kn(a, 'listening') ? 'listening' : all('SELECT skill FROM attempt_skills WHERE attempt_id = ?', a)[0].skill;
+    const r = regular.reportRegularNoShow(P.mbManager, a, k, true, '2026-11-25');
+    assert(r.khongDuThi === true && !r.moved && diem(a, k).no_show_cu === 1 && kn(a, k).planned_period_id === W, JSON.stringify({ ...r, result: undefined }));
+    const g = regular.reportRegularNoShow(P.mbManager, a, k, false, '2026-11-25');
+    assert(!g.moved && !g.giuLich && diem(a, k).no_show_cu === 0 && kn(a, k).planned_period_id === W, 'Khôi phục');
+    assert(regular.reportRegularNoShow(P.mbManager, a, k, true, '2026-11-04').moved === true, 'tuần gần vẫn dời');
+  }));
+  check('Dot10-7c · chip và chữ: "Đã huỷ" không thành việc còn nợ; mã nguồn hết chữ "Không dự thi"; ô vẫn bấm được, mục ⋯ là Khôi phục', () => {
+    const o = { trangThai: 'co-lich', tuan: '2026-11-02', periodId: 1, doiTu: null, batBuoc: true, khoa: null, sit: 'scheduled', khongDuThi: true };
+    const c = shared.chipDongKyNang(o, '2026-11-25'), n = shared.nhomKyNang({ listening: o }, '2026-11-25')[0];
+    assert(c.chu === 'Đã huỷ' && c.tone === 'muted' && n.viec === 'đã huỷ' && n.kieu === 'chua-lich' && /đã huỷ · không thi/.test(n.title), JSON.stringify([c, n]));
+    const sot = ['shared', 'web/src'].flatMap(tep).filter((f) => /không dự thi/i.test(doc(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')));
+    assert(!sot.length, sot.join(', '));
+    const hop = doc('web/src/modules/fasttrack/HopNhapDiem.tsx');
+    assert(/state === 'khong-du-thi'\) return \{ chu: t\('Đã huỷ'\), doc: .*kieu: 'huy' \}/.test(hop) && !/disabled=\{h\.kieu/.test(hop), 'ô Đã huỷ cùng dáng ô huỷ, không khoá');
+    assert(/boKhongDuThi \? \[\{ key: 'bo-vang', nhan: t\('Khôi phục'\)/.test(doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx')), 'mục ⋯ Khôi phục');
   });
 }

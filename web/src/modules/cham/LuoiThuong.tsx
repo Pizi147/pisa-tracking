@@ -258,7 +258,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
     } else if (r && r.giuLich) {
       toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x} · giữ {x2}', { tenMonNgan: tenMonNgan(ct, skill), x: tenHv ? ` · ${tenHv}` : '', x2: r.tuanMoi ?? t('tuần mới') }));   // PR-BV: tuần mới đã có điểm
     } else if (r) {
-      toast.push('ok', t('Đã bỏ vắng {tenMonNgan}{x}', { tenMonNgan: tenMonNgan(ct, skill), x: tenHv ? ` · ${tenHv}` : '' }));   // OV-11a: gỡ Không dự thi — tuần không đổi
+      toast.push('ok', t('Đã khôi phục {mon}{ai}', { mon: tenMonNgan(ct, skill), ai: tenHv ? ` · ${tenHv}` : '' }));   // N342: gỡ "Đã huỷ" (MT cũ), tuần không đổi
     }
     return r !== null;
   };
@@ -718,7 +718,7 @@ export function KetQua({ row, sheet, anCase = false, anTyLe = false, motDong = f
 
   /* Dòng phụ — một dòng, ≤ ~60 ký tự. */
   const doi = new Map<string, string[]>();
-  /* OV-11a: môn Không dự thi không "dời" — dòng phụ ghi đúng tên. */
+  /* OV-11a · N342: môn "-" ở MT cũ không "dời" — dòng phụ ghi "đã huỷ". */
   const kdt = row.skillSchedule.filter((s) => s.khongDuThi).map((s) => s.skill);
   /* LG-9: môn đã huỷ (Huỷ môn) không "dời" — dòng phụ ghi "đã huỷ". */
   const daHuy = row.skillSchedule.filter((s) => s.sitStatus === 'cancelled').map((s) => s.skill);
@@ -733,8 +733,10 @@ export function KetQua({ row, sheet, anCase = false, anTyLe = false, motDong = f
       chu: t('{x} dời sang {x2}', { x: doiDau[1].map(ngan).join(', '), x2: doiDau[0] }), tone: 'text-slate-400',
       title: t('{x}: HV không làm bài, môn đã dời sang {x2}.', { x: doiDau[1].map(du).join(', '), x2: doiDau[0] }),
     }
-    : kdt.length ? { chu: t('{x} vắng', { x: kdt.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: Vắng.', { x: kdt.map(du).join(', ') }) }
-    : daHuy.length ? { chu: t('{x} đã huỷ', { x: daHuy.map(ngan).join(', ') }), tone: 'text-slate-400', title: t('{x}: đã huỷ (vắng).', { x: daHuy.map(du).join(', ') }) }
+    : kdt.length || daHuy.length ? {   // N342: hai loại huỷ cùng một chữ → một dòng đủ môn, lý do ở rê chuột
+      chu: t('{x} đã huỷ', { x: [...kdt, ...daHuy].map(ngan).join(', ') }), tone: 'text-slate-400',
+      title: [kdt.length ? t('{x}: đã huỷ, không thi.', { x: kdt.map(du).join(', ') }) : '', daHuy.length ? t('{x}: đã huỷ (vắng).', { x: daHuy.map(du).join(', ') }) : ''].filter(Boolean).join(' '),
+    }
     : row.goiY
       ? { chu: dich(row.goiY.nhanNgan), tone: 'text-slate-500', title: `${nhanGoiY(row.goiY)}${kq.phu ? ` — ${kq.phu}` : ''}` }
     : kq.phu && !row.chip

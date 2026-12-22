@@ -410,7 +410,7 @@ export const HD_GV: HuongDan = {
   tinhHuong: [
     {
       id: 'em-vang-test', ten: 'HV vắng Test', the: 'nhap-diem',
-      may: ['Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.', 'Lớp thường: dời sang tuần sau, không bao giờ huỷ.', 'Tuần Test đã qua từ 2 tuần: ghi Không dự thi, không dời.'],
+      may: ['Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.', 'Lớp thường: dời sang tuần sau, không bao giờ huỷ.', 'Tuần Test đã qua từ 2 tuần: ghi Đã huỷ, không dời.'],
       ban: 'Gõ <b>-</b> hoặc bấm <b>Vắng</b>; ghi nhầm: <k>⋯</k> rồi <b>Bỏ vắng</b>, HV về tuần cũ.',
       ai: ['Mock lần 1: GVCN, GV kỹ năng đó nhận tin; tuần mới có việc nhập lại.', 'Mock lần 2: không việc, không tin; lớp thường từ lần 2: GVCN nhận tin.'],
       tuKhac: ['vang', 'vắng', 'nghỉ', 'absent', 'dời'],

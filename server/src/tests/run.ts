@@ -8005,7 +8005,7 @@ check('PR-G · Câu trạng thái đúng chữ của bộ chữ: gợi ý, khôn
     `Sau khi lưu: "${domain.noShowText(early, 'W3 SEP 2026', '2026-09-14')}"`);
   const settled = domain.noShowStateOf({ marked: true, hasScore: false, sameWeek: true, weekEnd: PRG_SUN, today: PRG_MON,
     enteredAfterWeekEnd: false, lateRule: 'cho-ql-hieu-chinh' });
-  assert(domain.noShowText(settled, 'W3 SEP 2026', PRG_MON) === 'Không dự thi · Tuần W3 SEP 2026',   // N38: chữ "Không dự thi"
+  assert(domain.noShowText(settled, 'W3 SEP 2026', PRG_MON) === 'Đã huỷ · không thi · Tuần W3 SEP 2026',   // N342 (thay "Không dự thi" N38)
     `Sau chốt: "${domain.noShowText(settled, 'W3 SEP 2026', PRG_MON)}"`);
   const late = domain.noShowStateOf({ marked: true, hasScore: false, sameWeek: true, weekEnd: PRG_SUN, today: '2026-09-28',
     enteredAfterWeekEnd: true, lateRule: 'cho-ql-hieu-chinh' });

@@ -343,7 +343,7 @@ export function noShowText(v: NoShowView, weekCode: string | null, today: string
   };
   switch (v.state) {
     case 'khong-co-bai': return t('Không có bài · Có thể sửa đến hết Chủ nhật {day}', { day: day(v.editableUntil!) });
-    case 'khong-du-thi': return t('Không dự thi · Tuần {x}', { x: weekCode ?? '' }).trim();
+    case 'khong-du-thi': return t('Đã huỷ · không thi · Tuần {x}', { x: weekCode ?? '' }).trim();
     case 'cho-ql-hieu-chinh': return t('Chờ Head hiệu chỉnh');
     default: return null;
   }
