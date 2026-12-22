@@ -31,9 +31,8 @@ if (!/const quaLoc = useBamNgoai\(locMo,/.test(s4) || !/ref=\{hopLocRef\} \{\.\.
 if (!/!hopLocRef\.current\?\.contains\(f\) && !hopLocDs\.current\?\.contains\(f\) && f\.closest\('\[role="dialog"\], \[data-noi-tren\]'\)\) return;/.test(s4)) loi.push(`${f4}: Esc trong Chọn người đóng luôn hộp Lọc`);
 // ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420; Lưu trữ › sát mép phải.
 if (/flex-\[0_1_420px\]/.test(s4) || !/basis-\[200px\] focus-within:basis-\[280px\]/.test(s4)) loi.push(`${f4}: ô tìm Công việc còn giãn 420 px (Q6: ~200, focus / có chữ ~280)`);
-/* N307 (mockup v45): có cặp chỗ xem thì cặp (`.cv-xem-hl`, margin-left: auto) đứng ngay trước Lưu trữ — cả cụm sát mép phải. */
-if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className=\{`\$\{nhomXem\.length \? '' : 'ml-auto '\}/.test(s4) || !/\{elXem\}\{elLuuTru\}<\/>;/.test(s4)
-  || !/\.cv-xem-hl \{[^}]*margin-left: auto/.test(fs.readFileSync('web/src/index.css', 'utf8'))) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
+/* N322 (mockup v49): cặp chỗ xem lên đầu trang — Lưu trữ một mình sát mép phải. */
+if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className="[^"]*\bml-auto\b/.test(s4) || !/\{elLuuTru\}<\/>;/.test(s4)) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
 // N285: hộp Lọc rộng theo nội dung — khoá bề rộng thì hàng Trạng thái / Chi nhánh (GV ≥ 3 chi nhánh) lòi ra ngoài hộp.
 if (!/aria-label=\{t\('Lọc việc'\)\} className="[^"]*\bw-max min-w-\[360px\]/.test(s4)) loi.push(`${f4}: hộp Lọc khoá bề rộng — hàng nút dài lòi ra ngoài hộp (N285)`);
 // N285: panel Hướng dẫn nằm trên thanh đầu — mở chuông / Tài khoản / ô tìm mà không đóng nó thì hộp bung ra bị che kín.

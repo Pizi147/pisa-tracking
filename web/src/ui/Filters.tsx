@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '../lib/useApi.ts';
 import { useSession } from '../lib/session.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
@@ -7,6 +7,7 @@ import { useToast } from './Toast.tsx';
 import { addDaysStr } from '../lib/format.ts';
 import { mondayOfDate, ngay, tuanLich } from '@shared/domain/index.ts';
 import { LichNho } from './LichNho.tsx';
+import { MenuDong, type MucMenu } from './MenuDong.tsx';
 import { t } from '@shared/i18n/index.ts';
 /* TOC-DO-2511: chi nhánh mặc định / nhớ ở `chiNhanhMacDinh.ts` (App + badge dùng — gói đầu không kéo lịch); xuất lại cho nơi cũ. */
 export { docChiNhanhDaNho, nhoChiNhanh, useChiNhanhMacDinh, useChiNhanhPhanTich } from './chiNhanhMacDinh.ts';
@@ -254,28 +255,27 @@ export function BranchFilter({ branchId, onBranch, hetHang = false, luon = false
 }
 
 /**
- * D3 CHON-CHI-NHANH (chủ SP 27/10): ô chọn chi nhánh gọn — nhãn nằm TRONG ô bên trái, cao 32 (điện thoại 44) bằng nút lọc / công tắc
- * cùng hàng, chữ 13 / 600. Một mẫu cho mọi trang (không nhãn chồng trên ô như `.label` + `.field` cũ).
+ * Ô chọn chi nhánh — MỘT mẫu cho mọi trang (N328, chủ SP 22/12, mockup v52; thay ô nhãn + `select` của D3): cao 36 (điện thoại 44) bằng nút cạnh nó, biểu tượng ghim +
+ * tên đang chọn; đang chọn một chi nhánh → viền + nền accent. Bấm = menu có ✓.
  */
-export function OChiNhanh({ branches, branchId, onBranch, tatCa = true, hetHang = false, nhan = t('Chi nhánh'), nhanTatCa = t('Tất cả') }: {
+export function OChiNhanh({ branches, branchId, onBranch, dem, tatCa = true, hetHang = false, nhan = t('Chi nhánh'), nhanTatCa = t('Tất cả chi nhánh'), bieuTuong }: {
   branches: Pick<Branch, 'id' | 'name'>[]; branchId: number | null; onBranch: (id: number | null) => void;
-  /** LOC-TVV: cùng ô cho bộ lọc khác (Lịch Test "TVV" · "Tất cả HV"). */
-  nhan?: string; nhanTatCa?: string;
+  /** Số việc từng chi nhánh trong menu (GV ở Công việc). */
+  dem?: (id: number | null) => number;
+  /** LOC-TVV: cùng ô cho bộ lọc khác (Lịch Test "TVV" · "Tất cả HV") — biểu tượng riêng thay ghim. */
+  nhan?: string; nhanTatCa?: string; bieuTuong?: ReactNode;
   hetHang?: boolean;
   /** HV & Lớp: phạm vi "Tất cả" nằm ở ô Phạm vi riêng — ô này chỉ chọn một chi nhánh. */
   tatCa?: boolean;
 }) {
-  return (
-    <label className={`inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border border-[var(--o-nhap-vien)] bg-[var(--o-nhap-nen)] text-[13px] font-semibold focus-within:border-[var(--accent)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] max-sm:min-h-[44px] ${hetHang ? 'relative max-sm:w-full' : ''}`}>
-      <span className="whitespace-nowrap pl-2.5 pr-1.5 text-slate-400">{nhan}</span>
-      <select className={`min-w-0 cursor-pointer self-stretch max-sm:min-h-[44px] rounded-r-lg border-0 bg-[var(--o-nhap-nen)] py-0 pl-1 font-semibold text-slate-100 outline-none ${hetHang ? 'flex-1 appearance-none pr-8' : 'pr-2'}`}
-        value={branchId ?? ''} onChange={(e) => onBranch(e.target.value ? Number(e.target.value) : null)}>
-        {tatCa && <option value="">{nhanTatCa}</option>}
-        {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </select>
-      {/* hetHang: mũi tên nét mảnh như `OChonThuong` (⑤ A6) thay mũi tên gốc của trình duyệt. */}
-      {hetHang && <svg aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--text-faint)]" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M1 1l4 4 4-4" /></svg>}
-    </label>
-  );
+  const ten = branches.find((b) => b.id === branchId)?.name ?? nhanTatCa;
+  const muc: MucMenu[] = [...(tatCa ? [{ id: null, name: nhanTatCa }] : []), ...branches].map((b) => ({ key: String(b.id ?? 'tat-ca'), nhan: b.name, dangChon: b.id === branchId, so: dem?.(b.id),
+    onChon: () => { if (b.id !== branchId) onBranch(b.id); } }));
+  return <MenuDong canhTrai luonHien nhan={`${nhan}: ${ten}`} muc={muc} lopNut={`o-cn ${branchId != null ? 'o-cn-loc' : ''} ${hetHang ? 'max-sm:w-full' : ''}`}
+    mat={<>
+      {bieuTuong ?? <svg aria-hidden viewBox="0 0 16 16" className="o-cn-ic h-[15px] w-[15px]" strokeWidth={1.6}><path d="M8 14.2s4.8-4.1 4.8-7.7a4.8 4.8 0 1 0-9.6 0c0 3.6 4.8 7.7 4.8 7.7z" /><circle cx="8" cy="6.4" r="1.7" /></svg>}
+      <span className="min-w-0 truncate">{ten}</span>
+      <svg aria-hidden viewBox="0 0 16 16" className="ml-auto h-3.5 w-3.5" strokeWidth={1.75}><path d="M4 6l4 4 4-4" /></svg>
+    </>} />;
 }
 
