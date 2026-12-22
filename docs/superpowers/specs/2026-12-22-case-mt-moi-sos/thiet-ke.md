@@ -1,6 +1,6 @@
 # Đợt 11 · Tuyến Case khi MT mới còn SOS, và gộp việc Case (N331, N332)
 
-Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Mockup màn Chọn PA: `thiet-ke/v53/chon-pa.html`, chờ duyệt; chưa code. Hiện trạng và số đếm: `hien-trang.md`.
+Trạng thái: **CHỦ SP DUYỆT 22/12 khuya** ("Duyệt cả bốn"). Mockup màn Chọn PA: `thiet-ke/v53/chon-pa.html`, chờ duyệt (đã sửa theo N339); chưa code. Hiện trạng và số đếm: `hien-trang.md`.
 Bản 2 (22/12 đêm): thêm phần SOS đổi mức, bỏ hẳn dùng chung giữa các kỹ năng.
 
 ## Vì sao
@@ -79,11 +79,26 @@ Khuyên **cách 1** (đúng khung panel 60 % đang có). Cách 2 (bảng MT1 | M
 - Khối Case thêm hai dòng SOS, Quy chế; Điểm thành MT cũ → MT mới. Nguyên nhân, Mô tả + Xem Case, Nhận xét GV phụ trách (Speaking), Theo lượt giữ nguyên.
 - Mục "PA đang chạy": mỗi PA một dòng, bên phải là điều sẽ xảy ra theo ô đang chọn: "Được thay" (+ "ghi Kết quả cuối" khi đã tới mốc) hoặc "Chạy tiếp" + mốc mới. Ngay dưới là ba ô ngang, thứ tự cố định Chạy thêm · Thay · Giữ; chọn sẵn theo bảng trên, không nhãn "Mặc định".
 - Thay khi có từ 2 PA: tick ngay ở dòng PA. Bỏ tick hết thì về Chạy thêm (đủ 3 PA thì báo cần tick 1 PA, vì Chạy thêm đang mờ).
+- Form PA quy chế chỉ có Nội dung * và Bắt đầu * (N339). Người dạy, Số buổi không có ở đây.
 - Giữ: ẩn form PA. Khác loại thì có Lý do (không bắt buộc, tối đa 500 ký tự như nay), nút "Gửi Head duyệt". Đổi qua lại giữa ba ô không mất chữ đã gõ.
 - Nút ⋯ giữ ba lối cũ: Ghi kết quả, Đề xuất PA khác, Không cần theo dõi. Chân giữ dòng "Tiếp: …".
 - Nhiều HV cùng khoá: mỗi HV một dòng có ba lựa chọn riêng, form dùng chung cho HV Thay / Chạy thêm. HV nào Giữ khác loại thì Lý do hiện ngay dưới dòng HV đó và chỉ HV đó gửi Head, nút ghi rõ "Xác nhận 3 · gửi Head 1".
 - Đã lưu: "✓ Đã thay / Đã chạy thêm / Đã giữ · tên · giờ · Hoàn tác" dưới khối trạng thái, ô vẫn sửa lại được. Chờ Head: "25/12/26 tự duyệt" + Rút.
 - Thẻ PA trong panel Case dùng cùng khối này.
+
+## Người dạy, Số buổi chuyển sang Kết quả (N339)
+Chủ SP 22/12: lúc chọn PA chưa cần, ghi Kết quả thì cập nhật được, không bắt buộc.
+
+| Chỗ | Hôm nay | Sau |
+|---|---|---|
+| Xác nhận PA Tutor | không có hai ô (N54) | giữ |
+| Xác nhận, Thêm, Thay, Đề xuất, Sửa PA loại khác | Người dạy, Số buổi trong "Thêm chi tiết" (Tutor GV tự thêm: "Tổng số buổi") | bỏ; PA cũ đã có giá trị thì vẫn hiện, sửa được |
+| Kết quả PA Tutor | Số buổi bắt buộc · Tutor không bắt buộc · Nội dung bắt buộc | Số buổi không bắt buộc; để trống thì một dòng Tutor + Nội dung |
+| Kết quả PA Bổ trợ | Số buổi bắt buộc khi PA có số buổi · Người dạy không bắt buộc | cả hai luôn có, không bắt buộc |
+| PA máy tạo có số buổi (Bổ trợ miễn phí sau Final, Tutor N163) | máy tính số buổi để đặt hạn | giữ |
+
+Chỗ code: `shared/domain/paDongBo.ts` (`coSoBuoiKy`, `kiemSoBuoiKy`, `kiemSoBuoiTuan`, `kiemBuoiTutor`, `loiKetQuaTuan`, `ghiNhanhDuoc`), `web/src/modules/cases/FormPa.tsx`, `CapNhatTuan.tsx`, `server/src/cases/cases.ts` (`updateResult`), lưới Kết quả PA nhiều HV, hướng dẫn GV `shared/huongDan/gv.ts`.
+Phải thử: Số buổi trống vẫn lưu, sửa lại, Hoàn tác · 0 buổi khác để trống (0 = nghỉ cả kỳ) · việc Kết quả khi chưa có người dạy về GV bộ môn · thống kê buổi theo người dạy (trang Người dạy) không đếm lần ghi trống · hạn kỳ khi PA không có số buổi = 2 tuần.
 
 ## Gộp việc Case (N332)
 Khoá gộp: loại việc + kỹ năng + lớp + lượt MT + loại PA (Kết quả PA thêm hạn). Chỉ gộp nhiều HV; không bao giờ gộp hai kỹ năng.
