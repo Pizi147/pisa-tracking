@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import * as XLSX from 'xlsx';
 import type { DongDshs } from './suaLichMtDoc.ts';
@@ -28,11 +29,15 @@ for (let d = fs.realpathSync(thuMuc); ; d = path.dirname(d)) {
   if (fs.existsSync(path.join(d, '.git'))) dung(`TỪ CHỐI: ${thuMuc} nằm trong repo — bảng Excel có tên HV, chọn thư mục khác.`);
   if (d === path.dirname(d)) break;
 }
-const docDuyet = (t: string): KeHoachSua => {
+/** Bản duyệt lập từ đâu: `--lam` phải chạy đúng những thứ này. */
+type Nguon = { ma: string; trang: string; dshs: string; thi: string };
+const docDuyet = (t: string): KeHoachSua & { nguon: Nguon } => {
   let k: any;
   try { k = JSON.parse(fs.readFileSync(t, 'utf8')); } catch { /* báo ở dưới */ }
   const du = typeof k?.homNay === 'string' && Array.isArray(k.hv) && k.hv.every((h: any) => Number.isInteger(h?.dong) && Number.isInteger(h.studentId) && typeof h.dau === 'string');
-  return du ? k : dung(`Tệp duyệt ${t} hỏng hoặc không phải duyet.json của lệnh này.`);
+  if (!du) dung(`Tệp duyệt ${t} hỏng hoặc không phải duyet.json của lệnh này.`);
+  if (!['ma', 'trang', 'dshs', 'thi'].every((x) => typeof k.nguon?.[x] === 'string')) dung(`Tệp duyệt ${t} là của bản lệnh cũ, không ghi lập từ trang và tệp nào. Chạy xem trước lại rồi duyệt lại.`);
+  return k;
 };
 const duyet = lam ? docDuyet(lam) : null;
 
@@ -89,9 +94,17 @@ function bang(kh: KeHoachSua, dshs: DongDshs[]) {
 
 try {
   in_(`Bản chép: ${DB_PATH}`);
-  const dshs = docDshs(fs.readFileSync(tepDshs), trang!), thi = docLuotThi(fs.readFileSync(tepThi, 'utf8'));
+  const bDshs = fs.readFileSync(tepDshs), bThi = fs.readFileSync(tepThi), bam = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+  const nguon: Nguon = { ma: ma.toUpperCase(), trang: trang!, dshs: bam(bDshs), thi: bam(bThi) };
+  const dshs = docDshs(bDshs, trang!), thi = docLuotThi(bThi.toString('utf8'));
   const tinh = () => tinhSuaLichMt(ma.toUpperCase(), dshs, thi);
   const kh = tinh();
+  if (duyet) {   // trước khi ghi: lệnh không hoàn tác cả loạt
+    const cu = duyet.nguon, khac = [
+      cu.ma !== nguon.ma && `chi nhánh (${cu.ma} → ${nguon.ma})`, cu.trang !== nguon.trang && `trang DSHS (${cu.trang} → ${nguon.trang})`,
+      cu.dshs !== nguon.dshs && 'nội dung tệp DSHS', cu.thi !== nguon.thi && 'nội dung tệp lượt thi', duyet.homNay !== kh.homNay && `tuần chạy (${tuan(duyet.homNay)} → ${tuan(kh.homNay)})`].filter(Boolean);
+    if (khac.length) throw new Error(`Khác lúc duyệt: ${khac.join(', ')}. Chạy xem trước lại rồi duyệt lại.`);
+  }
   const dem = (f: (h: KeHoachSua['hv'][number]) => number) => kh.hv.reduce((n, h) => n + f(h), 0);
   in_(`Tuần này: ${tuan(kh.homNay)} · HV cần sửa: ${kh.hv.length}`);
   in_(`Đổi ${dem((h) => h.doi.length)} MT · thêm ${dem((h) => h.them.length)} · huỷ ${dem((h) => h.huy.length)} · đổi tuần bắt đầu ${dem((h) => (h.batDau ? 1 : 0))} HV · điền ${dem((h) => h.dien.length)} ô điểm`);
@@ -99,14 +112,14 @@ try {
   if (!duyet) {
     /* Excel trước, duyệt sau: Excel đang mở (Windows khoá tệp) thì không để lại duyet.json mới cạnh bảng cũ. */
     fs.writeFileSync(path.join(thuMuc, 'sua-lich-mt.xlsx'), bang(kh, dshs));
-    fs.writeFileSync(path.join(thuMuc, 'duyet.json'), JSON.stringify(kh));
+    fs.writeFileSync(path.join(thuMuc, 'duyet.json'), JSON.stringify({ ...kh, nguon }));
     in_(`Mới xem trước, chưa ghi gì. Xem ${path.join(thuMuc, 'sua-lich-mt.xlsx')}; đúng rồi thì chạy lại với --lam ${path.join(thuMuc, 'duyet.json')}`);
   } else {
     const r = ghiSuaLichMt(tinh, duyet);
     for (const x of r.boQua) in_(`Bỏ qua dòng ${x.dong}: ${x.viSao}`);
     const noiDung = (h: KeHoachSua['hv'][number]) => JSON.stringify([h.doi, h.them, h.huy, h.dien, h.batDau]), cu = new Map(duyet.hv.map((h) => [h.studentId, h]));
     const khac = kh.hv.filter((h) => { const c = cu.get(h.studentId); return c?.dau === h.dau && noiDung(c) !== noiDung(h); });
-    if (khac.length) in_(`Khác bản duyệt vì vừa có điểm, sang tuần mới hoặc đổi tệp nguồn, đã ghi theo bản tính lại: dòng ${khac.map((h) => h.dong).join(', ')}`);
+    if (khac.length) in_(`Khác bản duyệt vì vừa có điểm trên web, đã ghi theo bản tính lại: dòng ${khac.map((h) => h.dong).join(', ')}`);
     in_(`Xong. Đã sửa ${r.daSua} HV, bỏ qua ${r.boQua.length}.`);
   }
 } catch (e) {

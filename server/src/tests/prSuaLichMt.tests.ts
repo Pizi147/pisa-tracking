@@ -698,7 +698,32 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
-  check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {
+  /** HV + tuần (từ tuần này) đang có hai lượt MT, đếm như việc "Xếp lại MT trùng tuần" của web (N130). */
+  const trungTuan = () => hang(`SELECT a.student_id hv, p.week_start w FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled'
+      JOIN report_periods p ON p.id = k.planned_period_id WHERE a.kind = 'mock' AND a.status != 'cancelled' AND p.week_start >= ? GROUP BY 1, 2 HAVING COUNT(DISTINCT a.id) > 1`, T0).map((x) => `${x.hv}:${n(x.w)}`);
+
+  check('SLM-39 · tuần bù được giữ là tuần bận (N130): MT kế giữ nguyên tuần, MT thiếu chưa thêm, đều đưa danh sách; MT bị giữ lại cũng chiếm tuần của nó', () => thu(() => {
+    const ls: Ls[] = [['absence_move', 1, 'Vắng', true]], BU = { tuan: 1, vang: -1, absence_move_count: 1 }, caMt = { listening: BU, reading: BU, writing: BU, speaking: BU };
+    const mt1 = { so: 1, goc: -1, thi: 1, kn: caMt, ls }, mt2 = { so: 2, goc: 1, thi: 2 }, doc = { tuan: 2, vang: 1, absence_move_count: 1 };
+    const a = dungHv({ ten: TEN, mt: [mt1, mt2] });
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 1, thi: 2, kn: { listening: { tuan: 1 }, reading: doc, writing: { tuan: 1 }, speaking: { tuan: 1 } }, ls }, { so: 2, goc: 2, thi: 3 }] });
+    const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [mt1] });
+    const d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [mt1, mt2, { so: 3, goc: 2, thi: 3 }, { so: 4, goc: 6, thi: 7 }] });
+    const e = dungHv({ ten: 'Lê Thị Vờ Bốn', mt: [{ so: 1, goc: 0, thi: 2, kn: { listening: { tuan: 0 }, reading: { ...doc, vang: 0 }, writing: { tuan: 0 }, speaking: { tuan: 0 } }, ls: [...tay(0), ...ls] }] });
+    const f = dungHv({ ten: 'Lê Thị Vờ Năm', mt: [mt1, mt2] });
+    const g = dungHv({ ten: 'Lê Thị Vờ Sáu', mt: [{ so: 1, goc: 3 }, { so: 2, goc: 4 }] });
+    const ds = [dong(11, a, [-1, 1]), dong(12, b, [1, 2]), dong(13, c, [-1, 1, 4]), dong(14, d, [-1, 1, 2, 6]), dong(15, e, [0, 2]), dong(16, f, [-1, 3]), dong(17, g, [4], { oLa: ['ô lạ'] })], kh = tinh(ds);
+    mong(kh, a, {}, 'MT1 bù đúng tuần DSHS của MT2: MT2 giữ tuần trên web'); bang(xem(kh, 11), ['MT2'], 'dòng 11');
+    mong(kh, b, {}, 'một kỹ năng đang bù cũng chiếm tuần', 12); bang(xem(kh, 12), ['MT2'], 'dòng 12');
+    mong(kh, c, {}, 'MT thiếu trùng tuần bù: chưa thêm, MT thiếu sau cũng chờ', 13); bang(xem(kh, 13), ['Thiếu MT', 'Thiếu MT'], 'dòng 13');
+    mong(kh, d, { doi: [[4, 4, 6, 6]] }, 'MT2 bị giữ ở tuần 2 nên MT3 cũng giữ; MT4 không vướng thì về DSHS', 14); bang(xem(kh, 14), ['MT2', 'MT3'], 'dòng 14');
+    mong(kh, e, { yen: [1] }, 'MT dời tay có kỹ năng đang bù không nhường được tuần cho MT thiếu', 15); bang(xem(kh, 15), ['Thiếu MT'], 'dòng 15');
+    mong(kh, f, { doi: [[2, 2, 3, 3]] }, 'không trùng tuần bù thì vẫn theo DSHS', 16); bang(xem(kh, 16), [], 'dòng 16');
+    mong(kh, g, {}, 'MT chưa huỷ vì có ô không đọc được vẫn chiếm tuần', 17); bang(xem(kh, 17), ['MT1', 'MT2'], 'dòng 17');
+    ghi(ds); bang([trungTuan(), ghi(ds).daSua], [[], 0], 'không HV nào hai MT cùng tuần; chạy lại');
+  }));
+
+  check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, không thêm chỗ hai MT cùng tuần (N130), chạy lại = 0', () => thu(() => {
     let hat = 7; const nn = (k: number) => { hat = (hat * 48271) % 2147483647; return hat % k; }, chon = <T>(ds: readonly T[]): T => ds[nn(ds.length)];
     const ds: DongDshs[] = [], thi: { ten: string; k: number; l: number | null; r: number | null }[] = [];
     for (let i = 0; i < 150; i++) {
@@ -712,6 +737,10 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
           else if (v === 4) { kn[s] = { tuan: Math.max(k, 0) + 1, vang: k, absence_move_count: 1 }; ls.push(['absence_move', Math.max(k, 0) + 1, 'Vắng', true, s]); }
           else if (v === 5) kn[s] = { tuan: null };
         }
+        if (!Object.keys(band).length && !nn(4)) {   // vắng cả MT, đang bù tuần khác
+          const bu = Math.max(k, 0) + 1 + nn(3); ls.push(['absence_move', bu, 'Vắng', true]);
+          for (const s of KN) kn[s] = { tuan: bu, vang: k, absence_move_count: 1 };
+        }
         mt.push({ so, goc: nn(9) ? k : null, thi: k, kn, ls, band, ...(nn(12) ? {} : { tt: 'cancelled' }) });
       }
       const h = dungHv({ ten, batDau: -10, mt }), o: OGia[] = []; let t = -9 + nn(4);
@@ -719,11 +748,12 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
       ds.push(dong(100 + i, h, o));
       for (let j = nn(3); j > 0; j--) thi.push({ ten, k: -nn(9), l: 2 + 2 * j, r: nn(2) ? 2 + 2 * j : null });   // mỗi lượt một điểm: hai lượt cùng điểm thì không biết là lượt nào
     }
-    const luot = thiCua(...thi), kh = S.tinhSuaLichMt('SLM', ds, luot), hong: string[] = [];
+    const luot = thiCua(...thi), kh = S.tinhSuaLichMt('SLM', ds, luot), hong: string[] = [], trungCu = trungTuan();
     for (const h of kh.hv) {   // từng HV một để biết HV nào hỏng
       try { ghi([ds[h.dong - 100]], luot); } catch (e: any) { hong.push(`${h.dong}: ${e.message}`); }
     }
     bang(hong, [], `${kh.hv.length} HV`);
+    bang(trungTuan().filter((x) => !trungCu.includes(x)), [], 'hai MT cùng tuần do lệnh gây ra');
     const dung = new Set(kh.hv.flatMap((h: any) => h.doi.filter((x: any) => x.xep || x.kyNang).map((x: any) => x.attemptId)));
     bang(hang(`SELECT a.id, p.week_start luot, (SELECT MAX(q.week_start) FROM attempt_skills k JOIN report_periods q ON q.id = k.planned_period_id WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled') kn
         FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.kind = 'mock'`).filter((x) => dung.has(x.id) && x.kn && x.luot !== x.kn), [], 'tuần của lượt = tuần muộn nhất của kỹ năng còn thi');
@@ -779,9 +809,36 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(trang('Để yên (dời tay)').map((r) => r.slice(0, 8)), [[12, 'Lê Thị Vờ', 'SL FT 901', 'MT1', ma(-5), ma(-3), ma(-5), 'chưa']], 'trang Để yên');
     bang(trang('Điền điểm L R').map((r) => r.slice(3)), [['MT1', ma(-1), 6, 6, '']], 'trang Điền điểm');
 
-    const g = chay(DB, ...du, '--lam', path.join(ra, 'duyet.json'));
+    /* Bản duyệt chỉ dùng được với đúng trang, đúng hai tệp nguồn, đúng tuần, đúng chi nhánh đã xem. */
+    const tepDuyet = path.join(ra, 'duyet.json'), ban = JSON.parse(fs.readFileSync(tepDuyet, 'utf8')), lam = ['--trang', 'THÁNG 122026', '--ra', ra, '--lam'];
+    const luu = (ten: string, o: object) => { fs.writeFileSync(tepO(ten), JSON.stringify(o)); return tepO(ten); };
+    const { nguon: _n, ...cu } = ban;
+    const wb2 = XLSX.read(fs.readFileSync(tepO('dshs.xlsx'))); wb2.SheetNames.push('THÁNG 112026'); wb2.Sheets['THÁNG 112026'] = wb2.Sheets['THÁNG 122026'];
+    fs.writeFileSync(tepO('hai-trang.xlsx'), XLSX.write(wb2, { type: 'buffer', bookType: 'xlsx' }));
+    const raHai = tepO('ra-hai'); fs.mkdirSync(raHai);
+    const haiTrang = ['SLM', tepO('hai-trang.xlsx'), tepO('thi.csv')], xemHai = chay(DB, ...haiTrang, '--trang', 'THÁNG 122026', '--ra', raHai);
+    assert(xemHai.ma === 0, xemHai.chu);
+    fs.writeFileSync(tepO('thi2.csv'), fs.readFileSync(tepO('thi.csv'), 'utf8') + '\n');
+    for (const [ten, r, chu] of [
+      ['đổi trang', chay(DB, ...haiTrang, '--trang', 'THÁNG 112026', '--ra', raHai, '--lam', path.join(raHai, 'duyet.json')), /trang DSHS \(THÁNG 122026 → THÁNG 112026\)/],
+      ['đổi tệp DSHS', chay(DB, ...haiTrang, ...lam, tepDuyet), /tệp DSHS/],
+      ['đổi tệp lượt thi', chay(DB, 'SLM', tepO('dshs.xlsx'), tepO('thi2.csv'), ...lam, tepDuyet), /tệp lượt thi/],
+      ['khác tuần', chay(DB, ...du, '--lam', luu('tuan.json', { ...ban, homNay: w(-1) })), /tuần/],
+      ['khác chi nhánh', chay(DB, ...du, '--lam', luu('cn.json', { ...ban, nguon: { ...ban.nguon, ma: 'MB' } })), /chi nhánh \(MB → SLM\)/],
+      ['tệp duyệt cũ', chay(DB, ...du, '--lam', luu('cu.json', cu)), /tệp duyệt/i],
+    ] as const) assert(r.ma === 1 && chu.test(r.chu) && /xem trước lại/i.test(r.chu) && /Chưa làm gì cả/.test(r.chu), `${ten}: ${r.ma} ${r.chu}`);
+    bang(soi() === goc, true, 'bản duyệt không khớp: DB y nguyên');
+
+    /* Chỉ thêm điểm trên web sau khi duyệt → vẫn ghi, giữ điểm GV. */
+    const c = new Database(tep); let luotDiem: number;
+    try {
+      luotDiem = (c.prepare(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id WHERE s.full_name = ? AND a.attempt_no = 1 AND s.branch_id = (SELECT id FROM branches WHERE code = 'SLM')`).get(TEN) as any).id;
+      c.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at) VALUES (?, 'listening', 7, ?, ?)`).run(luotDiem, P.admin.userId, LUC);
+    } finally { c.close(); }
+    const g = chay(DB, ...du, '--lam', tepDuyet);
     assert(g.ma === 0 && /Đã sửa 1 HV/.test(g.chu), `ghi: ${g.chu}`);
-    assert(soi() !== goc, 'đã ghi');
+    assert(/Khác bản duyệt vì vừa có điểm trên web.*dòng 11/.test(g.chu), `báo dòng khác: ${g.chu}`);
+    const c2 = new Database(tep); try { bang((c2.prepare(`SELECT band FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`).get(luotDiem) as any).band, 7, 'giữ điểm GV'); } finally { c2.close(); }
     const l = chay(DB, ...du);
     assert(l.ma === 0 && /HV cần sửa: 0/.test(l.chu), `chạy lại: ${l.chu}`);
     try { fs.rmSync(thuMuc, { recursive: true, force: true }); } catch { /* Windows còn giữ tệp — run.ts dọn z2- sau 1 giờ */ }

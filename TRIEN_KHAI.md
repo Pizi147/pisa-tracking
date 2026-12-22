@@ -432,6 +432,8 @@ npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>
 ```
 
 Kết quả đúng: dòng cuối `[sua-lich-mt] Xong. Đã sửa <n> HV, bỏ qua <m>.` Dòng `Bỏ qua dòng …` = HV có thay đổi sau lúc xem trước nên chưa sửa; muốn sửa thì xem trước lại.
+Dòng `Khác bản duyệt vì vừa có điểm trên web …` = HV vừa có thêm điểm sau lúc xem trước: vẫn sửa, giữ điểm trên web.
+Chữ đỏ `Khác lúc duyệt: …` = đổi chi nhánh, tên trang, nội dung một trong hai tệp nguồn, hoặc đã sang tuần mới so với lúc xem trước (`duyet.json` của bản lệnh cũ cũng bị từ chối): chưa ghi gì, chạy xem trước lại rồi duyệt lại.
 Chạy lại lệnh xem trước phải báo `HV cần sửa: 0` (hoặc chỉ còn các HV vừa bỏ qua). Chữ đỏ `DỪNG:` hoặc `Chưa làm gì cả` → chưa ghi gì; chụp gửi session.
 
 - Hai tệp nguồn, bảng Excel và `duyet.json` có thông tin HV: chỉ để ở máy, không gửi, không đưa lên web.
