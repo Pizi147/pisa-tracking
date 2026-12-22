@@ -633,6 +633,22 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     ghi(ds, thi); bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
+  check('SLM-35 · kỹ năng báo vắng đúng tuần DSHS, đang bù tuần khác → giữ tuần bù cùng dấu vắng, kỹ năng kia theo DSHS; vắng tuần khác thì vẫn theo DSHS', () => thu(() => {
+    const BU = { tuan: 2, vang: 1, absence_move_count: 1 }, bu = ['reading', 2, 'scheduled', 0, 1, 1], ls: any = [['absence_move', 2, 'Vắng', true, 'reading']];
+    const bon = (k: number, r: any) => [['listening', k, 'scheduled', 0, 0, 0], r, ['speaking', k, 'scheduled', 0, 0, 0], ['writing', k, 'scheduled', 0, 0, 0]];
+    const mt = (goc: number, r: any = BU) => [{ so: 1, goc, kn: { reading: r }, ls }];
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 1, thi: 2, ls, kn: { listening: { tuan: 1 }, reading: BU, writing: { tuan: 1 }, speaking: { tuan: 1 } } }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: mt(4) }), c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: mt(4) }), d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: mt(4, { ...BU, vang: -1 }) });
+    const nguyen = () => hang(`SELECT * FROM attempt_skills WHERE skill = 'reading' AND attempt_id IN (${[a, b, c].map((h) => h.luot[0]).join(',')}) ORDER BY id`), cu = nguyen();
+    const ds = [dong(11, a, [1]), dong(12, b, [1]), dong(13, c, [{ k: 1, kyNang: ['reading'] }]), dong(14, d, [1])];
+    const kh = tinh(ds);
+    bang(kh.hv.map((h: any) => [h.dong, h.doi.map((x: any) => [n(x.thiCu), n(x.thiMoi)])]), [[12, [[4, 2]]], [13, [[4, 2]]], [14, [[4, 1]]]], 'bản xem trước ghi tuần bù');
+    bang(ghi(ds).daSua, 3, 'dòng 11 không đổi');
+    bang([a, b, c, d].map((h) => lich(h)[0].slice(2, 4)), [[1, 2], [1, 2], [1, 2], [1, 1]], 'tuần gốc, tuần thi của lượt');
+    bang([a, b, c, d].map((h) => kyNangCua(h.luot[0])), [bon(1, bu), bon(1, bu), [bu], bon(1, ['reading', 1, 'scheduled', 0, 0, 0])], 'từng kỹ năng');
+    bang(nguyen(), cu, 'kỹ năng đang bù y nguyên');
+    bang(ghi(ds).daSua, 0, 'chạy lại');
+  }));
+
   check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {
     let hat = 7; const nn = (k: number) => { hat = (hat * 48271) % 2147483647; return hat % k; }, chon = <T>(ds: readonly T[]): T => ds[nn(ds.length)];
     const ds: DongDshs[] = [], thi: { ten: string; k: number; l: number | null; r: number | null }[] = [];
@@ -659,6 +675,9 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
       try { ghi([ds[h.dong - 100]], luot); } catch (e: any) { hong.push(`${h.dong}: ${e.message}`); }
     }
     bang(hong, [], `${kh.hv.length} HV`);
+    const dung = new Set(kh.hv.flatMap((h: any) => h.doi.filter((x: any) => x.xep || x.kyNang).map((x: any) => x.attemptId)));
+    bang(hang(`SELECT a.id, p.week_start luot, (SELECT MAX(q.week_start) FROM attempt_skills k JOIN report_periods q ON q.id = k.planned_period_id WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled') kn
+        FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.kind = 'mock'`).filter((x) => dung.has(x.id) && x.kn && x.luot !== x.kn), [], 'tuần của lượt = tuần muộn nhất của kỹ năng còn thi');
     bang(ghi(ds, luot).daSua, 0, 'chạy lại');
   }));
 
