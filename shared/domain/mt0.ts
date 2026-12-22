@@ -47,6 +47,9 @@ export function tuanMt0(o: { tuanFinalLop: string | null; tuanFinalCuoi: string 
   return addDaysIso(mondayOfDate((o.tuanFinalCuoi ?? o.tuanFinalLop!).slice(0, 10)), 7);
 }
 
+/** N340: tuần điền sẵn khi xếp tay MT0 — `tuan` = `tuanMt0` (lớp thường) hoặc tuần trước MT1 (FT); không có hoặc đã qua → tuần này (`nay` = thứ Hai). */
+export const tuanMt0DienSan = (tuan: string | null | undefined, nay: string): string => (tuan && tuan.slice(0, 10) > nay ? tuan.slice(0, 10) : nay);
+
 /**
  * Tuần vào lớp mới điền sẵn khi chuyển lớp ở Cuối khoá: tuần sau Final. N335: Lên FT có MT0 → Final + `TUAN_VAO_FT_SAU_FINAL` (tuần đó đã qua → tuần gần
  * nhất sau đó; Final còn xa quá danh sách → tuần cuối danh sách). `tuanChon` = các thứ Hai chọn được, tăng dần.
@@ -101,7 +104,7 @@ export const kyNangHuy = (x: readonly { skill: string; sit_status?: string | nul
 
 export type TrangThaiMt0 = 'cho' | 'dung' | 'khong_dung' | 'huy';
 
-/** Suy ra, không lưu: huỷ › nằm ở lộ trình FT = dùng › khoá đã đóng hoặc hướng ≠ Lên FT = không dùng › chờ. */
+/** Suy ra, không lưu: huỷ › nằm ở lộ trình FT = dùng › khoá đã đóng hoặc đã chọn đường khác (`huongFt` = Lên FT hoặc chưa chọn, N340) = không dùng › chờ. */
 export function trangThaiMt0(o: { status: string; trongLoTrinhFt: boolean; huongFt: boolean; khoaDaDong: boolean }): TrangThaiMt0 {
   if (o.status === 'cancelled') return 'huy';
   if (o.trongLoTrinhFt) return 'dung';

@@ -921,7 +921,7 @@ api.post('/ke-hoach-test/xep-moi', requireAuth, wrap((req) => {
   if (req.body?.kind) {
     const classId = toInt(req.body?.classId);
     if (!classId) throw badRequest('Thiếu lớp.');
-    return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { studentId }, () => keHoachSvc.luuLichKemGhiChu(p, ghi, () => keHoachSvc.xepMoiThuong(p, { classId, studentId, kind: req.body.kind, tuan, force: !!req.body.force })));
+    return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { studentId }, () => keHoachSvc.luuLichKemGhiChu(p, ghi, () => keHoachSvc.xepMoiThuong(p, { classId, studentId, kind: req.body.kind, tuan, force: !!req.body.force, bo: Array.isArray(req.body?.bo) ? req.body.bo : [], lyDoBo: req.body?.lyDoBo ?? null })));
   }
   return hoanTacLichSvc.emCoHoanTac(p, req.body?.hoanTac, { studentId }, () => keHoachSvc.luuLichKemGhiChu(p, ghi, () => keHoachSvc.xepMoi(p, {
     studentId, attemptNo: toInt(req.body?.attemptNo) ?? undefined, tuan, bo: Array.isArray(req.body?.bo) ? req.body.bo : [],

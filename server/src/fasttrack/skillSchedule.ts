@@ -939,7 +939,7 @@ export function kiemVuot(attemptId: number, tuanCuoiMoi: string, tuanMoi: string
 export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: string = tuanMoi): string | null {
   const conn = db();
   const a = conn.prepare(
-    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, cy.route, sp.week_start AS bat_dau
+    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, a.plan_source, cy.route, sp.week_start AS bat_dau
        FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods sp ON sp.id = cy.start_period_id
       WHERE a.id = ?`,
   ).get(attemptId) as any;
@@ -956,10 +956,11 @@ export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: 
       `SELECT MIN(pr.week_start) AS dau, MAX(pr.week_start) AS cuoi FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
          JOIN report_periods pr ON pr.id = k.planned_period_id WHERE x.cycle_id = ? AND x.kind = 'final' AND x.status != 'cancelled'`,
     ).get(a.cycle_id) as any;
+    /* N340: MT0 xếp tay cho HV đang học FT chỉ cần trước MT1, không tính mốc vào FT. */
     /* N335: sớm nhất tuần sau Final của em; em thi bù muộn thì "muộn nhất" tính từ tuần Final cuối của em. */
     const moi = finalRoiMt0(tuanFinalLop);
     const tuanSomNhat = a.route ? null : moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null }) : final?.dau ?? tuanFinalLop;
-    const tuanMuonNhat = tuanMuonNhatMt0({ tuanBatDauFt: a.route ? a.bat_dau ?? null : null, tuanCuoiKhoa: moi && final?.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop });
+    const tuanMuonNhat = tuanMuonNhatMt0({ tuanBatDauFt: a.route && a.plan_source !== 'manual' ? a.bat_dau ?? null : null, tuanCuoiKhoa: moi && final?.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop });
     return kiemTuanMt0({ tuanMoi: tuanCuoiMoi, tuanDau: tuanMoi, tuanSomNhat, tuanMuonNhat, tuanMt1: a.route ? tuanLuot('mock', 1, 'MIN') : null });
   }
   const cuoiMt0 = tuanLuot('mt0', 0, 'MAX');

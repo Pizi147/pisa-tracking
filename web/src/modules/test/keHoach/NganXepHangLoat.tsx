@@ -10,13 +10,13 @@ import { Nhan, type ToneNhan } from '../../../ui/Nhan.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { NutChon } from '../../../ui/ui.tsx';
 import {
-  O_KE_HOACH, emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich,
+  O_KE_HOACH, emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH,
   dsLoi,
 } from '@shared/domain/index.ts';
 import { moiKhoaGui } from '@shared/domain/khoaGui.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { chuTinhTrang, dotCuaEm, emXongDot, khoaDot, nhanDot, thanDot, type DotChon, type LopKH, type LuoiThuongData } from './kieu.ts';
+import { KY, chuTinhTrang, dotCuaEm, emXongDot, khoaDot, laDotMt0, nhanDot, thanDot, type DotChon, type LopKH, type LuoiThuongData } from './kieu.ts';
 import { KhungXepLich } from './NganXepLichMt.tsx';
 import { TuanNho, resolveTuan, type Tuan } from './TuanNho.tsx';
 
@@ -50,11 +50,9 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const lopTheoCt = lopThuong.filter((l) => !ctChon || l.chuongTrinh === ctChon);
   const th = useApi<LuoiThuongData>(classId ? `/ke-hoach-test/thuong/${classId}` : null);
   const sanSang = !!th.data && th.data.classId === classId;
-  /* K4-16, PF6: lặp ĐÚNG bộ môn của chương trình (Pre FOU một dòng Tổng hợp). */
-  const ky: readonly KyNangKH[] = th.data?.boMon ?? [];
-  const ct = th.data?.chuongTrinh ?? null;
 
-  const dots: DotChon[] = useMemo(() => (th.data?.cot ?? []).map((c) => ({ loai: 'thuong' as const, kind: c.kind })), [th.data]);
+  const dots: DotChon[] = useMemo(() => [...(th.data?.cot ?? []).map((c) => c.kind), ...(th.data?.cotMt0 ? ['mt0'] : [])]
+    .map((kind) => ({ loai: 'thuong' as const, kind })), [th.data]);
 
   const hangs: Hang[] = useMemo(
     () => (th.data?.hang ?? []).map((h) => ({ studentId: h.studentId, ten: h.ten, o: (d) => dotCuaEm({ loai: 'thuong', luoi: th.data!, hang: h }, d) })),
@@ -69,6 +67,10 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const [dot, setDot] = useState<DotChon | null>(null);
   useEffect(() => { if (!dot && dotConXep.length) setDot(dotConXep[0]); }, [dot, dotConXep]);
   const dotKey = dot ? khoaDot(dot) : null;
+  /* K4-16, PF6: lặp ĐÚNG bộ môn của chương trình (Pre FOU một dòng Tổng hợp). N340: MT0 luôn 4 kỹ năng như MT. */
+  const laMt0 = !!dot && laDotMt0(dot);
+  const ky: readonly KyNangKH[] = laMt0 ? KY : th.data?.boMon ?? [];
+  const ct = laMt0 ? null : th.data?.chuongTrinh ?? null;
 
   const emChuaXong = useMemo(
     () => (dot ? hangs.filter((h) => !emXongDot(h.o(dot))) : []),
@@ -110,7 +112,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
       void lam().catch(() => { /* người dùng vẫn chọn tay được */ });
     };
     if (dot.loai === 'thuong') {
-      const de = th.data?.cot.find((c) => c.kind === dot.kind)?.deXuat ?? homNay;
+      const de = laMt0 ? homNay && tuanMt0DienSan(th.data?.cotMt0?.deXuat, homNay) : th.data?.cot.find((c) => c.kind === dot.kind)?.deXuat ?? homNay;
       dat(de, de);
     }
     return () => { huy = true; };

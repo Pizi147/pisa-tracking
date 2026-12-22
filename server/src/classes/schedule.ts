@@ -17,7 +17,7 @@ import { mt0TheoFinal } from '../fasttrack/mt0.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, type ProgrammeInfo } from '../normal/regular.ts';
-import { coNho, goiY, nho } from '../platform/nguCanhRequest.ts';
+import { coNho, goiY, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 
 /**
  * TUẦN BẮT ĐẦU HỌC → LỊCH MT MẶC ĐỊNH, VÀ TIẾN ĐỘ LỚP.
@@ -509,6 +509,14 @@ export function mocKetKhoa(pr: TienDoMoc, homNay: string) {
  */
 export function tienDoMocLop(classId: number): ClassProgress | null {
   return tinhTienDoNhieu([classId], true).get(classId) ?? null;
+}
+
+/** Tuần Final của lớp (luật N335 hỏi nhiều lần trong một lần chuyển cả lớp): đọc một lần mỗi lớp trong request, kể cả request ghi. */
+export function tuanFinalCacLop(classIds: readonly number[]): ReadonlyMap<number, string | null> {
+  const da = nhoTheoBang(['classes', 'report_periods', 'programmes', 'programme_checkpoints', 'demo_config'], 'tuan-final-lop', () => new Map<number, string | null>());
+  const thieu = [...new Set(classIds)].filter((id) => !da.has(id));
+  if (thieu.length) { const td = tinhTienDoNhieu(thieu, true); for (const id of thieu) da.set(id, td.get(id)?.finalWeekStart ?? null); }
+  return da;
 }
 
 export function classProgressMany(classIds: number[]): Map<number, ClassProgress> {

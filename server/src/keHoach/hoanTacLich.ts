@@ -26,6 +26,7 @@ function dongLich(sids: readonly number[]): DongChup[] {
   const luot = `attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`;
   return [
     { bang: 'assessment_attempts', dk: `student_id ${em}`, args: [j], k: 'ca' },
+    { bang: 'learning_cycles', dk: `student_id ${em} AND status = 'active'`, args: [j], k: 'sua' },   // N340: đầu vào trỏ MT0 vừa xếp
     { bang: 'attempt_skills', dk: luot, args: [j], k: 'ca' },
     { bang: 'attempt_skill_skips', dk: luot, args: [j], k: 'ca' },
     { bang: 'assessment_scores', dk: luot, args: [j], k: 'ca' },

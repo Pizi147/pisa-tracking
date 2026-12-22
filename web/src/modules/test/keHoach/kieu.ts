@@ -38,6 +38,10 @@ export type DongSEx = {
   id: number; tuan: string; ngay: string | null; diem: number | null; nhanXet: string | null;
   nguoiCham: string | null; themBoi: string | null; sua: boolean; cham: boolean;
 };
+/** N340: MT0 của HV như một đợt; đã huỷ → `attemptId` null + `huy`. `khongDung`: HV không còn lên FT. */
+export type DotMt0 = DotFT & { khongDung: boolean };
+/** `deXuat` = tuần MT0 của lớp thường (null ở lớp FT); `tuanFinalLop` để tính tuần điền sẵn theo Final của từng HV. */
+export type CotMt0 = { deXuat: string | null; tuanFinalLop?: string | null };
 /** `soKeTiep` (PR-MT, K4-08): chỉ ô MT này có "+ xếp" — số MT liền mạch. */
 /** OV-15c (C21): ghi chú lịch thi hiện tại — chữ · ai · lúc. Khoá theo `khoaDot` (`mt4`, `progress`…). */
 export type GhiChuLich = { noiDung: string; ai: string | null; luc: string };
@@ -49,12 +53,12 @@ export type HangFT = {
   lechThuTu?: boolean;
   /** BPXL-2: em vắng tuần thi này — lọc "Vắng tuần này" (cùng luật số "Vắng · n em"). */
   vangTuan?: boolean;
-  /** MT0-THEO-EM (chủ SP 06/11): MT0 em mang từ lớp thường — ô chỉ xem trước MT1. */
-  mt0?: { attemptId: number; kn: KnO; khongDung: boolean } | null;
+  /** MT0-THEO-EM, N340: MT0 của lộ trình — cột riêng trước MT1. */
+  mt0?: DotMt0 | null;
   ghiChu?: Record<string, GhiChuLich>;
   sEx?: DongSEx[];
 };
-export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; cot: number[]; hang: HangFT[]; ghiChuLop?: GhiChuLich | null };
+export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean; /** N340: lớp có HV có MT0 → cột MT0 trước MT1. */ cotMt0?: CotMt0 | null; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; cot: number[]; hang: HangFT[]; ghiChuLop?: GhiChuLich | null };
 
 export type DotThuong = { attemptId: number | null; kn: KnO };
 /** `progress` | `final`; OV-6b2 lớp liên tục: `cp{n}` = Checkpoint n. */
@@ -62,12 +66,12 @@ export type KindThuong = string;
 export type CotThuong = { kind: KindThuong; nhan: string; deXuat: string | null; nhanDeXuat: string | null };
 export type HangThuong = {
   studentId: number; ten: string; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
-  /** PR-MT0 (mockup ④): MT0 của em — ô MT số 0 cạnh Final. */
-  mt0?: { attemptId: number; kn: KnO; khongDung: boolean } | null;
+  /** PR-MT0, N340: MT0 của HV — cột riêng sau Final. */
+  mt0?: DotMt0 | null;
   ghiChu?: Record<string, GhiChuLich>;
 };
 export type LuoiThuongData = {
-  classId: number; classCode: string; chiXem?: boolean; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; chuongTrinh: string | null; khaiGiang: string | null; tongTuan: number | null;
+  classId: number; classCode: string; chiXem?: boolean; /** N340: FOU, BE, ELE → cột MT0 sau Final. */ cotMt0?: CotMt0 | null; /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL ở lớp này — không Vắng / Huỷ điểm / thi lại / xoá MT có điểm (cờ theo lớp, không theo vai). */ diem: boolean; huy: boolean; han: boolean; chuongTrinh: string | null; khaiGiang: string | null; tongTuan: number | null;
   tuanHienTai: string | null; hvChuaCoLich: number; cot: CotThuong[]; hang: HangThuong[];
   /** Bộ môn của chương trình lớp (K4-16): FOU/BE/ELE 4 môn, Pre FOU `tong_hop`. */
   boMon: KyNangKH[];
@@ -78,10 +82,14 @@ export type LuoiThuongData = {
   chiMt0?: boolean;
 };
 
-/** Một đợt của lớp: FT = MT{n}, lớp thường = Giữa khoá / Cuối khoá. */
+/** Một đợt của lớp: FT = MT{n} (MT0 = số 0), lớp thường = Giữa khoá / Cuối khoá / `mt0`. */
 export type DotChon = { loai: 'ft'; attemptNo: number } | { loai: 'thuong'; kind: KindThuong };
 
-export const nhanDot = (d: DotChon): string => (d.loai === 'ft' ? `MT${d.attemptNo}` : nhanBai(khoaBaiThuong(d.kind)));
+export const nhanDot = (d: DotChon): string => (laDotMt0(d) ? 'MT0' : d.loai === 'ft' ? `MT${d.attemptNo}` : nhanBai(khoaBaiThuong(d.kind)));
+/** N340: đợt này là MT0 — khung như MT (4 kỹ năng, band) ở cả lớp thường. */
+export const laDotMt0 = (d: DotChon): boolean => khoaDot(d) === 'mt0';
+/** `kind` của lượt ở đợt này — trang lượt (`duongDotTest`). */
+export const kindDot = (d: DotChon): string => (laDotMt0(d) ? 'mt0' : d.loai === 'ft' ? 'mock' : khoaBaiThuong(d.kind));
 /** Khoá cột Kế hoạch (`cp2`) → khoá bài của máy chủ (`checkpoint:2`); Progress / Final giữ nguyên. */
 export const khoaBaiThuong = (kind: string): string => kind.replace(/^cp(\d+)$/, 'checkpoint:$1');
 export const khoaDot = (d: DotChon): string => (d.loai === 'ft' ? `mt${d.attemptNo}` : d.kind);
@@ -95,6 +103,7 @@ export function dotCuaEm(
   data: { loai: 'ft'; luoi: LuoiFTData; hang: HangFT } | { loai: 'thuong'; luoi: LuoiThuongData; hang: HangThuong },
   d: DotChon,
 ): { attemptId: number | null; kn: KnO; lichSu?: boolean; do?: boolean } {
+  if (laDotMt0(d)) return data.hang.mt0 ?? { attemptId: null, kn: {} };
   if (data.loai === 'ft' && d.loai === 'ft') return data.hang.dot[d.attemptNo] ?? { attemptId: null, kn: {} };
   if (data.loai === 'thuong' && d.loai === 'thuong') return data.hang.dot[d.kind] ?? { attemptId: null, kn: {} };
   return { attemptId: null, kn: {} };

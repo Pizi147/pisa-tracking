@@ -91,6 +91,13 @@ export function kiemSoMtMoi(ds: LuotSo[], n: number): string | null {
   return null;
 }
 
+/** N340: `null` = xếp tay được MT0 (một lộ trình một MT0; đã huỷ không còn điểm thì dùng lại dòng đó). */
+export function kiemMt0Moi(ds: LuotSo[]): string | null {
+  const a = ds.find((x) => x.attempt_no === 0);
+  if (a && a.status !== 'cancelled') return t('Lộ trình này đã có MT{n}. Đổi tuần thay vì tạo mới.', { n: 0 });
+  return a?.coDiem ? t('MT{n} đã huỷ nhưng còn điểm — không dùng lại số này.', { n: 0 }) : null;
+}
+
 /**
  * T1/T4 (PR-MTa, thay `kiemTuanDaQua`): tuần đã qua chỉ Quản lý / Quản trị (`quanLy` = có PLAN_WEEK) xếp được — không chặn theo ngày
  * em vào web, không chặn trộn tuần qua / tới. `ketThuc` = Chủ nhật tuần thi từng kỹ năng. `quaTuan` → web vẽ một dòng vàng;

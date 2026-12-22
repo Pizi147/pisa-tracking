@@ -543,4 +543,176 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       overall: null, expectation: null, belowSkills: [], failedSkills: [{ skill: 'listening', score: 5, total: 10 }], chuongTrinh: 'ELE', tyLeTong: 0.65, attemptWeekStart }).dong1;
     assert(/bổ trợ/.test(nhan('2027-01-11')) && !/bổ trợ/.test(nhan('2026-12-28')), `${nhan('2027-01-11')} | ${nhan('2026-12-28')}`);
   });
+
+  // ------------------------------------------------------------------ Việc 6 · MT0 ở Kế hoạch Test
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const khHt: any = await import('../keHoach/hoanTacLich.ts');
+  const KN = ['listening', 'reading', 'writing', 'speaking'];
+  const caTuan = (w: string) => Object.fromEntries(KN.map((k) => [k, ky(w)]));
+  const cyc = (sid: number) => get(`SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY id DESC`, sid);
+  const xepTay = (classId: number, sid: number, w: string, them: object = {}) => { xoaNho(); return kh.xepMoiThuong(QL, { classId, studentId: sid, kind: 'mt0', tuan: caTuan(w), ...them }); };
+  const xepFt = (sid: number, w: string, them: object = {}) => { xoaNho(); return kh.xepMoi(QL, { studentId: sid, attemptNo: 0, tuan: caTuan(w), ...them }); };
+  /** Lớp FT LT1 học từ `dau`, `n` HV vào thẳng (chưa có đầu vào); `mt1` = tuần MT1 xếp cho HV đầu. */
+  const taoFt = (n: number, dau: string, mt1?: string) => {
+    const classId = lopDich('FT', true, dau);
+    const sids = Array.from({ length: n }, (_, i) => {
+      const tag = `FT-${++seq}-${i}`, now = new Date().toISOString();
+      const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
+        .run(`PISA-${tag}`, `Học viên ${tag}`, `hoc vien ${tag.toLowerCase()}`, MB, now).lastInsertRowid);
+      conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(sid, classId, dau, now);
+      conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, target_score, started_at, start_period_id, status, created_at) VALUES (?, 1, 'LT1', 6, ?, ?, 'active', ?)`).run(sid, dau, ky(dau), now);
+      return sid;
+    });
+    if (mt1) kh.xepMoi(QL, { studentId: sids[0], attemptNo: 1, tuan: caTuan(mt1) });
+    return { classId, sids };
+  };
+  const cham = (aid: number, band: number) => { for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) attempts.saveScore(P.admin, aid, k, { band }); };
+  const lo = (classId: number, sids: number[], w: string, them: object) => { xoaNho(); return kh.xepHangLoat(QL, { classId, studentIds: sids, tuan: caTuan(w), ...them }); };
+
+  check('FinalMt0-6a · xếp tay MT0 cho HV ELE chưa chọn Lên FT: một MT0 dấu tay, hướng của HV không đổi; chốt Lên FT dùng luôn MT0 đó; đổi về lên lớp thường thì MT0 còn nguyên', () => {
+    thu('2027-01-06', () => {
+      const l = taoLop('ELE', '2027-01-11'), [sid] = l.sids;
+      const huong = () => JSON.stringify([get('SELECT huong FROM lo_trinh_tiep_theo WHERE student_id = ?', sid)?.huong ?? null, get('SELECT COUNT(*) n FROM lenh_chuyen_lop WHERE student_id = ?', sid).n]);
+      const truoc = huong();
+      xepTay(l.classId, sid, '2027-01-18');
+      const m = mt0Cua(sid);
+      assert(m.length === 1 && m[0].attempt_no === 0 && m[0].plan_source === 'manual' && tuanCua(m[0].id) === '2027-01-18' && huong() === truoc, JSON.stringify(m));
+      assert(get(`SELECT COUNT(*) n FROM attempt_skills WHERE attempt_id = ? AND plan_source = 'manual' AND required = 1`, m[0].id).n === 4, 'bốn môn dấu tay');
+      lenFt(sid); xoaNho();
+      assert(mt0Cua(sid).length === 1 && mt0Cua(sid)[0].id === m[0].id && tuanMt0(sid) === '2027-01-18', 'chọn Lên FT: dùng MT0 đó');
+      loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'hoc_lai' }); xoaNho();
+      assert(mt0Cua(sid)[0].status === 'planned' && tuanMt0(sid) === '2027-01-18', `đổi hướng: ${JSON.stringify(mt0Cua(sid))}`);
+    });
+  });
+
+  check('FinalMt0-6j · MT0 xếp tay của HV chưa chọn hướng là MT0 thường ở lưới (không mờ "không dùng"); chọn học lại thì mới "không dùng"', () => {
+    thu('2027-01-06', () => {
+      const l = taoLop('ELE', '2027-01-11'), [sid] = l.sids;
+      const o = () => { xoaNho(); return kh.luoiThuong(QL, l.classId).hang.find((h: any) => h.studentId === sid).mt0; };
+      xepTay(l.classId, sid, '2027-01-18');
+      assert(o()?.khongDung === false, `chưa chọn hướng: ${JSON.stringify(o())}`);
+      loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'hoc_lai' });
+      assert(o()?.khongDung === true, 'chọn học lại');
+    });
+  });
+
+  check('FinalMt0-6b · MT0 máy tạo vẫn huỷ khi đổi hướng; xoá MT0 rồi xếp lại vẫn một dòng; hai người cùng bấm chỉ có một MT0', () => {
+    thu('2027-01-06', () => {
+      const l = taoLop('BE', '2027-01-11', 2), [a, b] = l.sids;
+      lenFt(a); xoaNho();
+      loTrinh.ghiLoTrinhTiep(QL, a, { huong: 'hoc_lai' });
+      assert(mt0Cua(a)[0].status === 'cancelled', 'máy tạo thì máy huỷ');
+      xepTay(l.classId, a, '2027-01-25');
+      assert(mt0Cua(a).length === 1 && mt0Cua(a)[0].status === 'planned' && mt0Cua(a)[0].plan_source === 'manual' && tuanMt0(a) === '2027-01-25', JSON.stringify(mt0Cua(a)));
+      xepTay(l.classId, b, '2027-01-18');
+      const e = loi(() => xepTay(l.classId, b, '2027-01-18'));
+      assert(e?.status === 400 && /đã có MT0/.test(e.message) && mt0Cua(b).length === 1, `bấm lần hai: ${e?.message}`);
+      attempts.xoaLuot(QL, mt0Cua(b)[0].id); xoaNho();
+      const daXoa = kh.luoiThuong(QL, l.classId).hang.find((h: any) => h.studentId === b).mt0;
+      assert(daXoa?.attemptId === mt0Cua(b)[0].id && Object.values(daXoa.kn).every((o: any) => o.trangThai === 'khong-yeu-cau'), `ô đã xoá: ${JSON.stringify(daXoa)}`);
+      attempts.duaLaiCaLuot(QL, mt0Cua(b)[0].id);
+      assert(mt0Cua(b).length === 1 && tuanMt0(b) === '2027-01-18', 'khôi phục');
+    });
+  });
+
+  check('FinalMt0-6c · HV FT vào thẳng: MT0 xếp tay thành đầu vào; HV đã có đầu vào thì giữ nguyên; điểm thấp 0 Case, 0 việc Phối hợp', () => {
+    thu('2027-01-06', () => {
+      const l = taoFt(2, '2027-01-04'), [a, b] = l.sids;
+      conn.prepare(`UPDATE learning_cycles SET baseline_score = 4.5, baseline_source = 'manual' WHERE id = ?`).run(cyc(b).id);
+      const demCase = () => get('SELECT (SELECT COUNT(*) FROM sos_cases) + (SELECT COUNT(*) FROM nghia_vu) n').n;
+      xepFt(a, '2027-01-11'); xepFt(b, '2027-01-11');
+      const m = mt0Cua(a)[0];
+      assert(m.kind === 'mt0' && !m.lich_su && cyc(a).baseline_attempt_id === m.id && cyc(a).baseline_source === 'mt0', JSON.stringify(cyc(a)));
+      assert(cyc(b).baseline_attempt_id === null && cyc(b).baseline_score === 4.5 && cyc(b).baseline_source === 'manual', 'đã có đầu vào: giữ');
+      const truoc = demCase(); cham(m.id, 2);
+      assert(demCase() === truoc, 'điểm thấp không sinh việc');
+      xoaNho();
+      const h = kh.luoiFT(QL, l.classId).hang.find((x: any) => x.studentId === a);
+      assert(h.mt0.ovr === 2 && h.mt0.trangThaiDot === 'xong' && h.mt0.kyVong === null && h.soKeTiep === 1, JSON.stringify(h.mt0).slice(0, 300));
+    });
+  });
+
+  check('FinalMt0-6d · MT0 phải trước MT1: chỉ hỏi lại, đồng ý thì xếp được, MT1 không đổi; "MT mới" không bao giờ ra MT0', () => {
+    thu('2027-01-06', () => {
+      const l = taoFt(2, '2027-01-04', '2027-01-18'), [a, b] = l.sids;
+      const e = loi(() => xepFt(a, '2027-01-25'));
+      assert(e?.status === 400 && /MT0 phải trước MT1/.test(e.message) && !mt0Cua(a).length, e?.message);
+      xepFt(a, '2027-01-25', { force: true });
+      const mt1 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock'`, a).id;
+      assert(tuanMt0(a) === '2027-01-25' && tuanCua(mt1) === '2027-01-18', 'MT1 giữ');
+      const r = lo(l.classId, [b], '2027-01-25', { attemptNo: 'moi' });
+      assert(r.daLuu === 1 && !mt0Cua(b).length && get(`SELECT attempt_no n FROM assessment_attempts WHERE student_id = ?`, b).n === 1, JSON.stringify(r));
+    });
+  });
+
+  check('FinalMt0-6e · xếp nhiều với đợt MT0 (FT và lớp thường): chưa có → tạo, có lịch → dời, đã có điểm → không xếp được; sau MT1 → cảnh báo', () => {
+    thu('2027-01-06', () => {
+      const bo = (r: any, sid: number) => r.dong.find((x: any) => x.studentId === sid);
+      const f = taoFt(4, '2027-01-04', '2027-01-18'), [a, b, c, dd] = f.sids;
+      xepFt(b, '2027-01-11'); xepFt(c, '2027-01-11'); cham(mt0Cua(c)[0].id, 5);
+      const xem = lo(f.classId, [a, b, c, dd], '2027-01-25', { attemptNo: 0, xemTruoc: true });
+      assert(bo(xem, dd).viec === 'tao' && bo(xem, b).viec === 'doi' && /MT0 đã có điểm/.test(JSON.stringify(bo(xem, c))) && /MT0 phải trước MT1/.test(JSON.stringify(bo(xem, a))), JSON.stringify(xem.dong).slice(0, 900));
+      const chu = [dd, b].map((s) => d.nhanSeXep(bo(xem, s), null).chu);
+      assert(chu.every((x: string) => x === 'MT0 · W4 JAN 2027' || x === 'MT0 · W4 JAN'), `cột Sẽ xếp gọi đúng tên đợt: ${chu.join(' | ')}`);
+      const tuanC = tuanMt0(c);
+      const luu = lo(f.classId, [b, c, dd], '2027-01-25', { attemptNo: 0 });
+      assert(luu.daLuu === 2 && tuanMt0(b) === '2027-01-25' && tuanMt0(dd) === '2027-01-25' && tuanMt0(c) === tuanC, JSON.stringify([luu.daLuu, luu.dong.map((x: any) => [x.hanhDong, x.loi]), tuanMt0(b), mt0Cua(dd).length]));
+      const t = taoLop('ELE', '2027-01-11', 2);
+      xepTay(t.classId, t.sids[0], '2027-01-18');
+      const lt = lo(t.classId, t.sids, '2027-01-25', { kind: 'mt0' });
+      assert(lt.daLuu === 2 && t.sids.every((s) => mt0Cua(s).length === 1 && tuanMt0(s) === '2027-01-25'), JSON.stringify([lt.daLuu, lt.dong.map((x: any) => [x.hanhDong, x.loi, x.bai[0]?.cau])]));
+    });
+  });
+
+  check('FinalMt0-6f · lưới: cột MT0 của lớp ELE luôn có kèm tuần đề xuất, lớp FT chỉ khi có HV có MT0; Pre FOU không có và không xếp được; không quyền → 403', () => {
+    thu('2027-01-06', () => {
+      const e = taoLop('ELE', '2027-01-11'), pre = taoLop('PREFOU', '2027-01-11'), f = taoFt(2, '2027-01-04');
+      assert(kh.luoiThuong(QL, e.classId).cotMt0?.deXuat === '2027-01-18', JSON.stringify(kh.luoiThuong(QL, e.classId).cotMt0));
+      assert(kh.luoiThuong(QL, pre.classId).cotMt0 === null && loi(() => xepTay(pre.classId, pre.sids[0], '2027-01-18'))?.status === 400, 'Pre FOU');
+      assert(kh.luoiFT(QL, f.classId).cotMt0 === null, 'FT chưa ai có');
+      xepFt(f.sids[0], '2027-01-11'); xoaNho();
+      const g = kh.luoiFT(QL, f.classId);
+      assert(g.cotMt0 && !g.cot.includes(0) && g.hang.find((h: any) => h.studentId === f.sids[1]).mt0 === null, 'FT có một HV');
+      attempts.huyLuot(QL, mt0Cua(f.sids[0])[0].id, { lyDo: 'Phép kiểm' }); xoaNho();
+      const h = kh.luoiFT(QL, f.classId);
+      assert(h.cotMt0 && h.hang.find((x: any) => x.studentId === f.sids[0]).mt0?.huy === mt0Cua(f.sids[0])[0].id, 'đã huỷ vẫn thấy');
+      const gv = loadPrincipal(GVS[0]);
+      for (const fn of [() => kh.xepMoi(gv, { studentId: f.sids[1], attemptNo: 0, tuan: caTuan('2027-01-11') }), () => kh.xepMoiThuong(gv, { classId: e.classId, studentId: e.sids[0], kind: 'mt0', tuan: caTuan('2027-01-18') }),
+        () => kh.xepHangLoat(gv, { classId: f.classId, attemptNo: 0, studentIds: [f.sids[1]], tuan: caTuan('2027-01-11') })]) assert(loi(fn)?.status === 403, `không quyền: ${loi(fn)?.message}`);
+    });
+  });
+
+  check('FinalMt0-6g · Hoàn tác sau khi xếp MT0 cho HV FT: lượt mất, đầu vào về trống', () => {
+    thu('2027-01-06', () => {
+      const { sids: [a] } = taoFt(1, '2027-01-04');
+      const r = khHt.emCoHoanTac(QL, true, { studentId: a }, () => kh.xepMoi(QL, { studentId: a, attemptNo: 0, tuan: caTuan('2027-01-11') }));
+      assert(r.dao && cyc(a).baseline_attempt_id === mt0Cua(a)[0].id, 'tiền đề');
+      khHt.hoanTacXep(QL, r.dao);
+      assert(!mt0Cua(a).length && cyc(a).baseline_attempt_id === null && cyc(a).baseline_source === null, JSON.stringify(cyc(a)));
+    });
+  });
+
+  check('FinalMt0-6h · khôi phục MT0 máy đã huỷ = MT0 của người: đổi hướng lần nữa máy không huỷ lại; tuần giữ', () => {
+    thu('2027-01-06', () => {
+      const { sids: [a] } = taoLop('BE', '2027-01-11');
+      lenFt(a); xoaNho();
+      loTrinh.ghiLoTrinhTiep(QL, a, { huong: 'hoc_lai' });
+      assert(mt0Cua(a)[0].status === 'cancelled', 'tiền đề');
+      attempts.reopenAttempt(QL, mt0Cua(a)[0].id); xoaNho();
+      assert(mt0Cua(a)[0].status === 'planned' && tuanMt0(a) === '2027-01-18', JSON.stringify(mt0Cua(a)));
+      loTrinh.ghiLoTrinhTiep(QL, a, { huong: 'hoc_lai' }); xoaNho();
+      assert(mt0Cua(a)[0].status === 'planned', 'máy không huỷ lại');
+    });
+  });
+
+  check('FinalMt0-6i · chuyển sang lớp cùng chương trình: MT0 xếp tay chưa điểm theo HV sang lớp mới, giữ tuần', () => {
+    thu('2027-01-06', () => {
+      const x = taoLop('BE', '2027-01-11'), y = taoLop('BE', '2027-01-18'), [a] = x.sids;
+      xepTay(x.classId, a, '2027-01-25'); xoaNho();
+      luat.apDungMotDong(QL, { sid: a, ngay: '2027-01-06', toClassId: y.classId }); xoaNho();
+      const m = mt0Cua(a);
+      assert(m.length === 1 && m[0].status === 'planned' && m[0].class_id === y.classId && tuanMt0(a) === '2027-01-25', JSON.stringify(m));
+      assert(kh.luoiThuong(QL, y.classId).hang.find((h: any) => h.studentId === a).mt0?.attemptId === m[0].id, 'lưới lớp mới');
+    });
+  });
 }

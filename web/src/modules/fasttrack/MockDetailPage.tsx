@@ -260,7 +260,7 @@ export default function MockDetailPage() {
     } catch (e: any) { toast.push('error', e.message); }
   };
   /* Chủ SP 06/11: MT đã xoá (mọi kỹ năng ra khỏi đợt) — dải "Đã xoá" + Khôi phục đầu trang; ⋯ "Xoá MT{n}" cùng đường Kế hoạch Test (`xoaMt`). */
-  const daXoa = d.kind === 'mock' && !cancelled && kn4.length > 0 && kn4.every((r) => !r.required);
+  const daXoa = !cancelled && kn4.length > 0 && kn4.every((r) => !r.required);
   const lanXoa = daXoa ? d.history.find((h) => h.action === 'skill_skipped') ?? null : null;
   const mtNay = { attemptId: d.id, nhan: `MT${d.attemptNo}`, tenHv: d.student.name, onXong: reload };
   /* RKC: MT có điểm / đã làm bài vẫn Xoá — máy chủ hỏi "huỷ điểm rồi xoá?". RA-LOI-0711i: khoá cuối tuần N15 nói lý do tại nút. */
@@ -269,7 +269,7 @@ export default function MockDetailPage() {
   const khoiPhuc = () => { if (dangXoa) return; setDangXoa(true); void khoiPhucMt(toast, mtNay).finally(() => setDangXoa(false)); };
   /* PR-HOP1 + chủ SP 06/11: hộp một đợt như Kế hoạch Test, kèm ô "Ghi chú lịch Test" (đọc ghi chú hiện tại khi mở — một câu, chỉ lúc bấm). */
   const moHopLich = (anchor: HTMLElement, k: KyNangKH | null) => {
-    if (d.kind !== 'mock' || d.classId === null) { setHopLich({ anchor, k }); return; }
+    if (d.classId === null) { setHopLich({ anchor, k }); return; }
     void api.get<{ dong: GhiChuLich[] }>(`/ke-hoach-test/ghi-chu/lich-su?classId=${d.classId}&studentId=${d.student.id}&dot=mt${d.attemptNo}`)
       .then((r) => (r.dong[0]?.noiDung ? r.dong[0] : null), () => undefined)
       .then((ghiChu) => setHopLich({ anchor, k, ghiChu }));
@@ -297,7 +297,7 @@ export default function MockDetailPage() {
     }] : []),
     /* Chủ SP 06/11: "Xoá MT{n}" cuối menu, vạch đỏ — bị chặn thì vẫn hiện, TẮT, lý do ngay dưới mục (máy chủ trả cùng câu). Hậu quả ("Ô vẫn
        hiện Đã xoá, khôi phục được") nói ở toast Hoàn tác của bước xoá, không ghi dưới mục (GD-11c, [XM-4]). */
-    ...(d.viewer.canPlanWeek && d.kind === 'mock' && !cancelled && !huyHet && d.classId !== null ? [{
+    ...(d.viewer.canPlanWeek && !cancelled && !huyHet && d.classId !== null ? [{
       key: 'xoa', nhan: t('Xoá MT{attemptNo}', { attemptNo: d.attemptNo }), onChon: xoa, nguyHiem: true, keTruoc: 'do' as const,
       ...(lyDoXoa ? { tat: true, title: lyDoXoa } : {}),
     }] : []),

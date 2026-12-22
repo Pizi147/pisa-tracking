@@ -40,7 +40,7 @@ import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
-import { classProgressMany } from '../classes/schedule.ts';
+import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
 import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
@@ -125,7 +125,7 @@ function tinhTyLeTongLo(attemptIds: readonly number[]): Map<number, TyLeLuot> {
 }
 
 /** Tuần Final của LỚP — chọn luật bổ trợ khi lên FT (N335). */
-const tuanFinalCuaLop = (classId: number): string | null => classProgressMany([classId]).get(classId)?.finalWeekStart ?? null;
+const tuanFinalCuaLop = (classId: number): string | null => tuanFinalCacLop([classId]).get(classId) ?? null;
 const goiYCuaLuot = (t: TyLeLuot, tuanFinalLop: string | null) =>
   goiYCuoiKhoa({ ct: t.ct, tyLe: t.tyLe, monTruot: t.monTruot, nguong: t.nguong, moc: t.mocNguong, tuanFinalLop, mon: t.mon });
 
@@ -329,12 +329,13 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     });
   }
   const tyLe = tyLeTongLo([...luotCua.values()].map((l) => l.id));
+  const tuanFinalLop = tuanFinalCacLop(luotCua.size ? [...theoLop.keys()] : []);
 
   const boTro: DongBoTroFinal[] = [], baoPh = new Map<number, { sid: number; viec: readonly string[] }>(), kyVongCase: DongCaseKyVong[] = [];
   for (const d of dongs) {
     const luot = luotCua.get(d.sid), t = luot ? tyLe.get(luot.id) : undefined, toCycle = moi.get(d.sid);
     if (!luot || !t || t.tyLe === null || !toCycle) continue;   // chưa đủ điểm (Q30-4) hoặc không thuộc lớp thường — điểm nhập sau áp ở `capNhatCuoiKhoaSauChuyen`
-    const goiY = goiYCuaLuot(t, tuanFinalCuaLop(d.fromClassId));
+    const goiY = goiYCuaLuot(t, tuanFinalLop.get(d.fromClassId) ?? null);
     if (!goiY) continue;
     /* (2) lên + có bổ trợ (60–69%, hoặc 50–59% Quản lý cho lên); sang FT theo `boTroLenFt`. */
     const b = boTroKhiChot(d.huong, goiY, d.toFt);
@@ -447,6 +448,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     return chuCase.get(k)!;
   };
   const tuanFinal = tuanFinalCuaKhoa(dongs.flatMap((x) => (x.b.buoiMon ? [x.cycFinal] : [])));
+  const homNay = demoToday();
   type O = { x: DongBoTroFinal; soBuoi: number; moTa: string; mon: string; skill: string; category: string; batDau: string; lich: { ngayMiniTest: string; hanMiniTest: string }; phanTram: number };
   const o: O[] = [];
   const mtRows: unknown[][] = [], nhatKy: unknown[][] = [], thongBao: unknown[][] = [];
@@ -455,7 +457,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     if (daCoMt.has(`${x.sid}:${x.luot.id}`)) continue;
     const b = x.b, phanTram = Math.round(x.tyLe * 100);
     const monDay = mondayOf(x.ngay) === x.ngay ? x.ngay : mondayOf(addDays(x.ngay, 7));
-    const sauFinal = b.buoiMon ? addDays(mondayOf(tuanFinal.get(x.cycFinal)?.cuoi ?? x.ngay), 7) : null, homNay = demoToday();
+    const sauFinal = b.buoiMon ? addDays(mondayOf(tuanFinal.get(x.cycFinal)?.cuoi ?? x.ngay), 7) : null;
     const batDau = sauFinal ? (sauFinal > homNay ? sauFinal : homNay)
       : [monDay, khaiGiang.get(x.toClassId), x.tuanBatDau].filter((v): v is string => !!v).sort().at(-1)!;
     const lich = lichBoTro({ batDau: sauFinal ? mondayOf(batDau) : batDau, soTuan: b.soTuan });
@@ -937,7 +939,7 @@ export function ghiKetLuanFt(p: Principal, sid: number, input: { dat?: unknown; 
   /* N22 ② (P9b): MT0 quá tuần muộn nhất vẫn < 3 band → QL tự đánh (cùng luật trang Cuối khoá — `emKyVong.moTay`). */
   if (!goiY) {
     /* Một em: tuần muộn nhất theo lệnh Lên FT (em lên FT qua Lộ trình tiếp theo đã áp không có lệnh → theo tuần Final lớp BE/ELE). */
-    const muonNhat = tuanMuonNhatMt0({ tuanBatDauFt: nguon.tuan ?? null, tuanCuoiKhoa: classProgressMany([lopBeEle]).get(lopBeEle)?.finalWeekStart ?? null });
+    const muonNhat = tuanMuonNhatMt0({ tuanBatDauFt: nguon.tuan ?? null, tuanCuoiKhoa: tuanFinalCuaLop(lopBeEle) });
     if (!muonNhat || demoToday() <= addDays(muonNhat, 6)) throw badRequest(CHO_MT0);
   }
   if (typeof input.dat !== 'boolean') throw badRequest('Chọn Đạt hoặc Không đạt.');

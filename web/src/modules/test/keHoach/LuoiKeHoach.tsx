@@ -3,7 +3,6 @@ import { lazyHop } from '../../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
 import { Empty } from '../../../ui/ui.tsx';
 import { duongDotTest, duongHoSoHocVien, type KyNangKH } from '@shared/domain/index.ts';
-import { OMt } from '../../../ui/OMt.tsx';
 import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { fmtDateTime } from '../../../lib/format.ts';
 import { NutXepO, ODaXoa, ODotGon, OHuy, OTrong } from './ChipKyNang.tsx';
@@ -15,9 +14,9 @@ import { HopSEx } from './HopSEx.tsx';
 import { OSEx, sapSEx } from './HangSEx.tsx';
 import { MenuDong } from '../../../ui/MenuDong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { oGon, tuanLich } from '@shared/domain/index.ts';
+import { addDaysIso, mondayOfDate, oGon, tuanLich, tuanMt0, tuanMt0DienSan } from '@shared/domain/index.ts';
 import {
-  dotCuaEm, emXongDot, khoaBaiThuong, khoaDot, nhanDot,
+  dotCuaEm, emXongDot, khoaDot, kindDot, laDotMt0, nhanDot,
   type DongSEx, type DotChon, type DotFT, type HangFT, type HangThuong, type KnO, type LuoiFTData, type LuoiThuongData, type SoLoc,
 } from './kieu.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -50,7 +49,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
 }) {
   const [hop, setHop] = useState<Hop | null>(null);
   /** PR-OV4a: ô "Đã huỷ" đang mở hộp Khôi phục (`anchor` giữ để "Xếp MT{n} mới" mở hộp xếp đúng ô). */
-  const [huy, setHuy] = useState<{ attemptId: number; anchor: HTMLElement; hang: HangFT; cot: Cot } | null>(null);
+  const [huy, setHuy] = useState<{ attemptId: number; anchor: HTMLElement; hang: HangFT | HangThuong; cot: Cot } | null>(null);
   const [hetHang, setHetHang] = useState(false);
   const [sEx, setSEx] = useState<{ hang: HangFT; dong: DongSEx | null } | null>(null);
   /** Ô "Đã xoá" đang Khôi phục (chống bấm đúp). */
@@ -68,20 +67,23 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
 
   const cots: Cot[] = useMemo(() => {
     if (loai === 'ft') {
-      return (data as LuoiFTData).cot.map((n) => ({
+      const ds = (data as LuoiFTData).cot;
+      return (data.cotMt0 ? [0, ...ds] : ds).map((n) => ({
         key: `mt${n}`, dot: { loai: 'ft', attemptNo: n } as DotChon, tieu: `MT${n}`, phu: null, deXuat: null, nhanDeXuat: null,
       }));
     }
-    return (data as LuoiThuongData).cot.map((c) => ({
+    const mt0 = data.cotMt0 && { ...cotMt(0), dot: { loai: 'thuong', kind: 'mt0' } as DotChon,
+      phu: data.cotMt0.deXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: tuanLich(data.cotMt0.deXuat) }) : null };
+    return [...(data as LuoiThuongData).cot.map((c): Cot => ({
       key: c.kind, dot: { loai: 'thuong', kind: c.kind } as DotChon, tieu: c.nhan,
       phu: c.nhanDeXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: dich(c.nhanDeXuat) }) : null, deXuat: c.deXuat, nhanDeXuat: c.nhanDeXuat,
-    }));
+    })), ...(mt0 ? [mt0] : [])];
   }, [loai, data]);
 
   const rongDot = loai === 'ft' ? 186 : 220;   // 1440 vừa ≥ 6 MT (180 + 6×186 + 100 ≤ 1400), 1280 vừa ≥ 5; nhiều hơn → cuộn ngang, cột tên dính trái
   // lớp thường: tuần + tuần 4/8 + chữ trạng thái một dòng (ô 220)
   const dotDenLuot = useMemo(() => cots.findIndex((c) => (data.hang as Array<HangFT | HangThuong>).some((h) => (
-    !emXongDot(dotCuaEm(loai === 'ft' ? { loai: 'ft', luoi: data as LuoiFTData, hang: h as HangFT } : { loai: 'thuong', luoi: data as LuoiThuongData, hang: h as HangThuong }, c.dot))
+    !(laDotMt0(c.dot) && (h as HangFT).dot[1]?.attemptId) && !emXongDot(dotCuaEm(loai === 'ft' ? { loai: 'ft', luoi: data as LuoiFTData, hang: h as HangFT } : { loai: 'thuong', luoi: data as LuoiThuongData, hang: h as HangThuong }, c.dot))
   ))), [cots, data, loai]);
 
   /* C18: chọn em ở ô tìm → cuộn tới hàng em (giữa màn). */
@@ -113,13 +115,24 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
   /* UI-CHAM-TEST (mockup khu a): lớp dài hiện HANG_GON em đầu + "Hiện tất cả n"; đang tìm em / lọc em theo số thì hiện hết. */
   /* KHT-GON (critique): lớp dài thu gọn vẫn hiện MỌI em cần chú ý (vắng chưa dời, trễ chấm, MT kế tiếp chưa xếp trong cột đang vẽ) —
      không em nào bị khuất sau "Hiện tất cả". */
-  const canChuY = (h: HangFT | HangThuong) => vangChuaDoi(h) || chuaXepKeTiep(h) || (!!homNay && Object.values((h as HangFT).dot ?? {})
+  const canChuY = (h: HangFT | HangThuong) => vangChuaDoi(h) || chuaXepKeTiep(h) || (!!homNay && [...Object.values((h as HangFT).dot ?? {}), ...(h.mt0 ? [h.mt0] : [])]
     .some((d) => oGon(d.kn, homNay)?.tt?.loai === 'tre'));
   const hangs = hetHang || hvChon || locEm || tatCa.length <= HANG_GON + 2 ? tatCa
     : tatCa.filter((h, i) => i < HANG_GON || canChuY(h));
   const o = (h: HangFT | HangThuong, c: Cot): { attemptId: number | null; kn: KnO; lichSu?: boolean; do?: boolean; huy?: number } => dotCuaEm(
     loai === 'ft' ? { loai: 'ft', luoi: data as LuoiFTData, hang: h as HangFT } : { loai: 'thuong', luoi: data as LuoiThuongData, hang: h as HangThuong }, c.dot,
   );
+
+  /* N340: tuần điền sẵn của "+ MT0" — lớp thường theo tuần Final của HV, FT theo tuần trước MT1. */
+  const tuanCuaDot = (d?: { kn: KnO }) => Object.values(d?.kn ?? {}).flatMap((x) => (x?.batBuoc && x.tuan ? [x.tuan] : [])).sort();
+  const dienSanMt0 = (h: HangFT | HangThuong): string | null => {
+    if (!homNay) return null;
+    const mt1 = loai === 'ft' ? tuanCuaDot((h as HangFT).dot[1])[0] : undefined;
+    return tuanMt0DienSan(loai === 'ft' ? mt1 && addDaysIso(mondayOfDate(mt1.slice(0, 10)), -7)
+      : tuanMt0({ tuanFinalLop: data.cotMt0?.tuanFinalLop ?? null, tuanFinalCuoi: tuanCuaDot((h as HangThuong).dot.final).at(-1) ?? null }), mondayOfDate(homNay));
+  };
+  /** S Ex 1 thẳng cột MT1: cột MT0 đứng trước thì lệch một. */
+  const lechSEx = loai === 'ft' && data.cotMt0 ? 1 : 0;
 
   /* GD-11b (mockup ⑦ B7, R7.7 — thay thẻ từng em U05 khu E): 375 cùng lưới 1440, cuộn ngang trong thẻ, cột Học viên dính trái (120), tự cuộn tới
      đợt đang tới. */
@@ -158,24 +171,21 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                 {/* N239: lộ trình lệch thứ tự MT từ trước luật chặn — nhắc Head chỉnh một lần (lần chỉnh sau phải theo thứ tự). */}
                 {loai === 'ft' && (h as HangFT).lechThuTu && <span className="block text-xs font-semibold text-[color:var(--warn)]">{t('Lệch thứ tự MT')}</span>}
               </td>
-              {cots.map((c, ci) => {
+              {cots.map((c) => {
                 const dot = o(h, c);
                 /* GV chỉ xem: ô là link tới trang lượt (đổi trang) — Ctrl / chuột giữa mở tab mới. */
-                const trangLuot = chiXem && dot.attemptId !== null ? duongDotTest({ id: dot.attemptId, kind: c.dot.loai === 'ft' ? 'mock' : khoaBaiThuong(c.dot.kind), classId: data.classId, studentId: h.studentId }) : null;
+                const trangLuot = chiXem && dot.attemptId !== null ? duongDotTest({ id: dot.attemptId, kind: kindDot(c.dot), classId: data.classId, studentId: h.studentId }) : null;
+                const laMt0 = laDotMt0(c.dot);
+                const khungMt = loai === 'ft' || laMt0;   // MT0 của lớp thường vẽ như một MT
                 const moHop = (el: HTMLElement) => setHop({ anchor: el, hang: h, cot: c, kyNangDau: null });
                 return (
                   <td key={c.key} className="kh-td">
-                    {/* MT0-THEO-EM (chủ SP 06/11): MT0 em mang từ lớp thường — chỉ xem, đứng trước MT1; bấm mở hồ sơ Mock (dời / nhập theo lớp cũ). */}
-                    {loai === 'ft' && ci === 0 && (h as HangFT).mt0 && homNay && (() => {
-                      const m = (h as HangFT).mt0!;
-                      return <div className="px-2 pb-1"><OMt v={{ so: 0, attemptId: m.attemptId, kn: m.kn, cu: false, khongDung: m.khongDung }} homNay={homNay} href={duongDotTest({ id: m.attemptId, kind: 'mt0' })} /></div>;
-                    })()}
-                    {!homNay ? <span className="block px-2 text-xs text-faint">…</span> : chiMt0 ? <OTrong /> : dot.attemptId !== null ? (() => {
+                    {!homNay ? <span className="block px-2 text-xs text-faint">…</span> : chiMt0 && !laMt0 ? <OTrong /> : dot.attemptId !== null ? (() => {
                       /* KHT-GON (mockup #659): ô = tuần + kết quả / một chữ; ô kỹ năng, dòng riêng, dòng vắng chỉ khi cần (`oGon`). */
-                      const ct = loai === 'thuong' ? (data as LuoiThuongData).chuongTrinh : null;
+                      const ct = khungMt ? null : (data as LuoiThuongData).chuongTrinh;
                       const g = oGon(dot.kn, homNay, ct);
                       /* Chủ SP 06/11: MT đã xoá (mọi kỹ năng ra khỏi đợt) — ô mờ "Đã xoá" + Khôi phục, không ẩn thành "—". */
-                      if (!g && loai === 'ft' && dot.attemptId !== null) {
+                      if (!g && khungMt && dot.attemptId !== null) {
                         const id = dot.attemptId;
                         return (
                           <ODaXoa nhan={nhanDot(c.dot)} onMo={moHop} href={trangLuot} busy={dangKhoiPhuc === id}
@@ -184,18 +194,21 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       }
                       if (!g) return <OTrong title={t('Đợt này không có kỹ năng nào')} />;
                       const d = dot as DotFT;
-                      const kq = loai === 'ft' && d.ovr !== undefined ? { ovr: d.ovr, dat: d.kyVong == null ? null : d.ovr >= d.kyVong, kyVong: d.kyVong ?? null } : null;
+                      const kq = khungMt && d.ovr !== undefined ? { ovr: d.ovr, dat: d.kyVong == null ? null : d.ovr >= d.kyVong, kyVong: d.kyVong ?? null } : null;
                       const tuanChinh = Object.values(dot.kn).map((x) => x?.tuan).filter((w): w is string => !!w).sort()[0] ?? null;
+                      const khongDung = laMt0 && !!h.mt0?.khongDung;
                       return (
-                        <ODotGon o={g} kn={dot.kn} ct={ct} nhan={nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot}
+                        <div className={khongDung ? 'hang-mo' : undefined}><ODotGon o={g} kn={dot.kn} ct={ct} nhan={khongDung ? `MT0, ${t('không dùng')}` : nhanDot(c.dot)} ketQua={kq} anDiem={chiLich} onMo={moHop} href={trangLuot}
                           khoa={loai === 'thuong' ? { khaiGiang, tongTuan, tuan: tuanChinh } : null}
-                          chon={hop?.hang.studentId === h.studentId && hop.cot.key === c.key} />
+                          chon={hop?.hang.studentId === h.studentId && hop.cot.key === c.key} /></div>
                       );
-                    })() : loai === 'ft' && c.dot.loai === 'ft' ? (
-                      dot.huy ? (
-                        /* PR-OV4a: số MT chỉ có lượt đã huỷ — "đã huỷ"; bấm mở hộp Khôi phục (QL). */
-                        <OHuy onMo={chiXem ? undefined : (el) => setHuy({ attemptId: dot.huy!, anchor: el, hang: h as HangFT, cot: c })} />
-                      ) : c.dot.attemptNo === (h as HangFT).soKeTiep ? (
+                    })() : dot.huy ? (
+                      /* PR-OV4a: số MT chỉ có lượt đã huỷ — "đã huỷ"; bấm mở hộp Khôi phục (QL). */
+                      <OHuy onMo={chiXem ? undefined : (el) => setHuy({ attemptId: dot.huy!, anchor: el, hang: h, cot: c })} />
+                    ) : laMt0 ? (
+                      <NutXepO lang chu={t('+ MT0')} title={t('Xếp {maDot} cho HV này', { maDot: 'MT0' })} onMo={chiXem ? undefined : moHop} />
+                    ) : loai === 'ft' && c.dot.loai === 'ft' ? (
+                      c.dot.attemptNo === (h as HangFT).soKeTiep ? (
                         /* K4-08: chỉ MT kế tiếp có "Xếp MTn"; MT sau nữa "–" (mockup #659). GV chỉ xem: chữ mờ "chưa xếp". */
                         <NutXepO chu={t('Xếp MT{n}', { n: c.dot.attemptNo })} title={t('Bấm để xếp {maDot}', { maDot: nhanDot(c.dot) })} ke={thieu(h)} onMo={chiXem ? undefined : moHop} />
                       ) : c.dot.attemptNo === (h as HangFT).soKeTiep + 1 && !chiXem ? (
@@ -211,11 +224,6 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                         title={t('Xếp {maDot} cho HV này', { maDot: nhanDot(c.dot) }) + (c.deXuat ? t(' · đề xuất {tuan}', { tuan: tuanLich(c.deXuat) }) + (c.nhanDeXuat ? ` (${dich(c.nhanDeXuat)})` : '') : '')}
                         onMo={chiXem ? undefined : moHop} />
                     )}
-                    {/* PR-MT0 (mockup ④): ô MT0 ngay sau Final — bấm mở hồ sơ Mock để dời / nhập. */}
-                    {c.key === 'final' && (h as HangThuong).mt0 && homNay && (() => {
-                      const m = (h as HangThuong).mt0!;
-                      return <div className="px-2 pb-1"><OMt v={{ so: 0, attemptId: m.attemptId, kn: m.kn, cu: false, khongDung: m.khongDung }} homNay={homNay} href={duongDotTest({ id: m.attemptId, kind: 'mt0' })} /></div>;
-                    })()}
                     {/* C21: ghi chú lịch thi một dòng dưới chip — bấm sửa tại chỗ (Enter lưu · Esc huỷ). Chỉ ghi chú, không dời lịch. */}
                     {!chiMt0 && <GhiChuTaiCho khoa={{ classId: data.classId, studentId: h.studentId, dot: khoaDot(c.dot) }} ghiChu={h.ghiChu?.[khoaDot(c.dot)] ?? null}
                       onDoi={onReload} nhan={t('Ghi chú lịch Test {dot}', { dot: nhanDot(c.dot) })} className="px-2 pb-1" chiDoc={chiXem} />}
@@ -226,7 +234,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                 <td className="kh-td kh-td-giua">
                   <div className="flex flex-col items-start gap-1">
                     {/* G1-09: hàng đã có ô "Xếp MT{n}" (MT kế tiếp còn trống) → "+ MT" không lặp mục MT{n}, chỉ còn S Ex. */}
-                    <NutThemLuot hang={h as HangFT} coXep={cots.some((c) => c.dot.loai === 'ft' && c.dot.attemptNo === (h as HangFT).soKeTiep && o(h, c).attemptId === null && !o(h, c).huy)}
+                    <NutThemLuot hang={h as HangFT} themMt0={!data.cotMt0} coXep={cots.some((c) => c.dot.loai === 'ft' && c.dot.attemptNo === (h as HangFT).soKeTiep && o(h, c).attemptId === null && !o(h, c).huy)}
                       onMt={(n, el) => setHop({ anchor: el, hang: h, cot: cotMt(n), kyNangDau: null })}
                       onSEx={() => setSEx({ hang: h as HangFT, dong: null })} />
                   </div>
@@ -246,8 +254,8 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                   {cots.map((c, ci) => (
                     <td key={c.key} className="kh-td">
                       <div className="flex flex-col gap-1">
-                        <OSEx x={xep[ci] ?? null} so={ci + 1} onMo={mo} onThem={them} soKe={xep.length + 1} />
-                        {ci === cots.length - 1 && xep.slice(cots.length).map((x, k) => <OSEx key={x.id} x={x} so={cots.length + k + 1} onMo={mo} />)}
+                        {ci >= lechSEx && <OSEx x={xep[ci - lechSEx] ?? null} so={ci - lechSEx + 1} onMo={mo} onThem={them} soKe={xep.length + 1} />}
+                        {ci === cots.length - 1 && xep.slice(cots.length - lechSEx).map((x, k) => <OSEx key={x.id} x={x} so={cots.length - lechSEx + k + 1} onMo={mo} />)}
                       </div>
                     </td>
                   ))}
@@ -277,22 +285,23 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
         {data.ghiChuLop && <span className="text-[12px] text-slate-500">{[data.ghiChuLop.ai, fmtDateTime(data.ghiChuLop.luc)].filter(Boolean).join(' · ')}</span>}
       </div>
 
-      {huy && huy.cot.dot.loai === 'ft' && (() => {
-        const n = huy.cot.dot.attemptNo;
+      {huy && (() => {
+        const n = huy.cot.dot.loai === 'ft' ? huy.cot.dot.attemptNo : 0;
         return (
           <HopKhoiPhucMt attemptId={huy.attemptId} attemptNo={n} z="z-50" onDong={() => setHuy(null)} onXong={onReload}
-            onXepMoi={n === huy.hang.soKeTiep ? () => { setHop({ anchor: huy.anchor, hang: huy.hang, cot: huy.cot, kyNangDau: null }); setHuy(null); } : undefined} />
+            onXepMoi={n === (huy.hang as HangFT).soKeTiep ? () => { setHop({ anchor: huy.anchor, hang: huy.hang, cot: huy.cot, kyNangDau: null }); setHuy(null); } : undefined} />
         );
       })()}
       {sEx && <HopSEx studentId={sEx.hang.studentId} ten={sEx.hang.ten} dong={sEx.dong} onDong={() => setSEx(null)} onXong={onReload} />}
       {hop && (() => {
         const dot = o(hop.hang, hop.cot);
+        const laMt0 = laDotMt0(hop.cot.dot);
         return (
           <HopKyNang key={`${hop.hang.studentId}-${hop.cot.key}`} anchor={hop.anchor}
-            tieuDe={`${nhanDot(hop.cot.dot)} · ${hop.hang.ten}`} tenHv={hop.hang.ten} maLop={data.classCode} ghiChu={hop.hang.ghiChu?.[khoaDot(hop.cot.dot)] ?? null} loai={loai} classId={data.classId} studentId={hop.hang.studentId} diem={data.diem} huy={data.huy} han={data.han}
+            tieuDe={`${nhanDot(hop.cot.dot)} · ${hop.hang.ten}`} tenHv={hop.hang.ten} maLop={data.classCode} ghiChu={hop.hang.ghiChu?.[khoaDot(hop.cot.dot)] ?? null} loai={laMt0 ? 'ft' : loai} classId={data.classId} studentId={hop.hang.studentId} diem={data.diem} huy={data.huy} han={data.han}
             dot={hop.cot.dot} attemptId={dot.attemptId} kn={dot.kn} kyNangDau={hop.kyNangDau} lichSu={!!dot.lichSu}
-            deXuat={hop.cot.deXuat} khaiGiang={khaiGiang} tongTuan={tongTuan}
-            {...(loai === 'thuong' ? { ky: (data as LuoiThuongData).boMon, ct: (data as LuoiThuongData).chuongTrinh } : {})}
+            deXuat={laMt0 ? dienSanMt0(hop.hang) : hop.cot.deXuat} khaiGiang={khaiGiang} tongTuan={tongTuan}
+            {...(loai === 'thuong' && !laMt0 ? { ky: (data as LuoiThuongData).boMon, ct: (data as LuoiThuongData).chuongTrinh } : {})}
             onClose={() => setHop(null)} onSaved={onReload} onHienDien={onHienDien} />
         );
       })()}
@@ -308,14 +317,17 @@ const cotMt = (n: number): Cot => ({ key: `mt${n}`, dot: { loai: 'ft', attemptNo
  * "+ MT" cuối hàng HV (chủ SP 22/10, 10 mục 6): chọn loại — MT kế tiếp (hộp xếp đợt sẵn có `HopKyNang`, đường "Tạo MT" của Kế hoạch Test) · S Ex
  * (`HopSEx`, `/s-expert`). Không trần số MT (N14). Neo hộp xếp đợt vào chính nút.
  */
-function NutThemLuot({ hang, coXep, onMt, onSEx }: { hang: HangFT; coXep: boolean; onMt: (n: number, el: HTMLElement) => void; onSEx: () => void }) {
+function NutThemLuot({ hang, coXep, themMt0, onMt, onSEx }: { hang: HangFT; coXep: boolean;
+  /** N340: lớp chưa có cột MT0 → MT0 đầu tiên xếp từ đây, xếp xong thì cột hiện. */
+  themMt0: boolean; onMt: (n: number, el: HTMLElement) => void; onSEx: () => void }) {
   const neo = useRef<HTMLSpanElement>(null);
   /* Không ⋯ / menu một mục: còn mỗi S Ex thì là nút thẳng. */
-  if (coXep) return <button type="button" className="nut-them self-start" onClick={onSEx}>{t('+ S Ex')}</button>;
+  if (coXep && !themMt0) return <button type="button" className="nut-them self-start" onClick={onSEx}>{t('+ S Ex')}</button>;
   return (
     <span ref={neo} className="flex self-start">
       <MenuDong chu={t('+ MT')} lopNut="nut-them" muc={[
-        { key: 'mt', nhan: t('MT{n} · MT thường', { n: hang.soKeTiep }), onChon: () => onMt(hang.soKeTiep, neo.current!) },
+        ...(themMt0 ? [{ key: 'mt0', nhan: t('MT0 · đầu vào'), onChon: () => onMt(0, neo.current!) }] : []),
+        ...(coXep ? [] : [{ key: 'mt', nhan: t('MT{n} · MT thường', { n: hang.soKeTiep }), onChon: () => onMt(hang.soKeTiep, neo.current!) }]),
         { key: 'sex', nhan: t('S Ex · Speaking với chuyên gia'), onChon: onSEx },
       ]} />
     </span>

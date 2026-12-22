@@ -8,7 +8,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (`mocKhepBoTroFinal`, `dongMiniTest` ở `systemClose.ts`)
 - [x] Việc 4 · hạn chấm Final (`hanChamFinalLenFt`, khoá `cham_final_len_ft` ở Hạn mặc định), việc chấm MT0 còn khi lớp đã kết thúc
 - [x] Việc 5 · tuần vào FT điền sẵn (`tuanVaoLopMacDinh`), xem trước Chuyển lớp, chữ hướng dẫn
-- [ ] Việc 6 · MT0 ở Kế hoạch Test
+- [x] Việc 6 · MT0 ở Kế hoạch Test (cột MT0, + MT0, xếp nhiều, xoá / khôi phục / Hoàn tác, hồ sơ MT0)
 - [ ] Cuối đợt (rà, bấm thử, gộp main, check, PR)
 
 ## Ruling (chỗ quyết khác / thêm so với kế hoạch)
@@ -32,6 +32,13 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: panel Chuyển lớp nhiều HV không đổi; panel một HV chỉ đổi tuần khi tuần đang là tuần điền sẵn. Sai thì: Head tự chọn tuần.
 - Ruling: nhãn gợi ý ở Cuối khoá, Excel, hồ sơ, cột Kết quả xét mốc theo tuần của chính lượt Final (0 câu SQL thêm). Sai thì: HV thi bù qua mốc 04/01 thấy nhãn "+ bổ trợ" ở lớp luật cũ; bổ trợ thật vẫn theo tuần của lớp.
 - Hạn mặc định đã lưu trước đây tự ghép khoá mới từ bản gốc (`cauHinh.ts` `ghep`).
+- Ruling (Việc 6): MT0 xếp tay ở lộ trình FT chỉ cần trước MT1, không tính "muộn nhất" theo tuần vào FT. Chỉ là câu hỏi lại, không chặn. Sai thì: Head xếp MT0 muộn mà không bị hỏi.
+- Ruling: MT0 máy đã huỷ mà người khôi phục thì thành MT0 của người, máy không huỷ lại khi đổi hướng. Sai thì: Head xoá tay.
+- Ruling: chuyển sang lớp cùng chương trình thì MT0 xếp tay đi theo HV; MT0 máy tạo vẫn huỷ "Chuyển lớp" như cũ. Sai thì: Head dời tay.
+- Ruling: hồ sơ MT0 có Xoá, dải "Đã xoá", ghi chú lịch như MT. Hoàn tác xếp MT0 trả đầu vào về trống (chụp thêm `learning_cycles`).
+- Ruling: ô MT0 của HV đã chọn đường khác thì mờ "không dùng"; HV chưa chọn hướng thì là MT0 thường. Sai thì: chỉ khác độ đậm của ô.
+- Ruling: phép kiểm cũ `MT0-4b/c` đổi theo N340 (lưới nay có MT0).
+- Số câu: tuần Final của lớp hỏi nhiều lần trong một lượt chuyển cả lớp, nay nhớ trong request (`tuanFinalCacLop`); mốc khép bổ trợ đọc ngay trong câu lấy Case.
 
 ## Migrate trên bản chép `mig.sqlite`
 - Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0.

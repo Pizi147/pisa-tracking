@@ -273,7 +273,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganPr
         <div role="group" aria-label={t('Đợt')} className="flex flex-wrap gap-1.5">
           <NutChon nho chon={dot === 'moi'} onClick={() => setDot('moi')}
             title={t('Mỗi HV một đợt riêng: đợt nhỏ nhất chưa có lịch của HV; không có thì đợt kế tiếp.')}>{t('MT mới')}</NutChon>
-          {cot.map((n) => <NutChon key={n} nho chon={dot === n} onClick={() => setDot(n)}>MT{n}</NutChon>)}
+          {[0, ...cot].map((n) => <NutChon key={n} nho chon={dot === n} onClick={() => setDot(n)}>MT{n}</NutChon>)}
         </div>
       </Khoi>
 
@@ -414,13 +414,13 @@ function HangEm({ h, homNay, cot, dot, d, chon, dangXem, rieng, thiLai, onTick, 
         <td className="border-t px-2.5 py-1.5" style={{ borderColor: 'var(--line)' }}>
           {homNay ? (
             <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:gap-1.5">
-              {cot.filter((n) => h.dot[n]?.attemptId || n === h.soKeTiep || n === dich).map((n) => {
-                const o = h.dot[n];
+              {[0, ...cot].filter((n) => (n ? h.dot[n] : h.mt0)?.attemptId || n === h.soKeTiep || n === dich).map((n) => {
+                const o = n ? h.dot[n] : h.mt0;
                 const laDich = n === dich && seXep;
                 return (
                   <OMt key={n} v={{ so: n, attemptId: o?.attemptId ?? null, kn: o?.kn ?? {}, cu: !!o?.lichSu, goc: o?.goc ?? null }} homNay={homNay}
-                    chon={laDich} chuChon={laDich ? chuTuan : undefined} onClick={() => onDot(n)}
-                    ghiChu={rieng === n ? t('Đợt riêng của HV — bấm lại để bỏ') : t('Bấm để xếp đợt này cho riêng HV')} />
+                    chon={laDich} chuChon={laDich ? chuTuan : undefined} onClick={n ? () => onDot(n) : undefined}
+                    ghiChu={!n ? undefined : rieng === n ? t('Đợt riêng của HV — bấm lại để bỏ') : t('Bấm để xếp đợt này cho riêng HV')} />
                 );
               })}
             </div>

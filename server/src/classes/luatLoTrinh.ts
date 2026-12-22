@@ -473,11 +473,12 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     if (curCycle?.route != null && !sauThi) dongPhoiHopLoTrinh([curCycle.id], d.ngay);
   }
 
-  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 không đi theo (PR-MT0): chưa điểm thì huỷ. */
+  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 máy tạo không đi theo (PR-MT0): chưa điểm thì huỷ;
+     MT0 xếp tay đi theo (N340). */
   if (luat.khoa === 'giu' && curCycle && !sauThi) {
     /* N71 (rà 25/11): bài còn ô chờ điểm từ tuần thi TRƯỚC tuần chuyển (`O_CHO_TU_SQL`; `planned` ≠ chưa thi) ở lại lớp lúc thi — việc + quyền nhập của GV
        lớp cũ tới khi chấm xong (`LOP_CON_VIEC_SQL`). Bài tuần này (đang dở, OV-13l chủ SP) và bài chưa tới tuần thi đi theo em như cũ. */
-    const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND a.kind != 'mt0'
+    const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND (a.kind != 'mt0' OR a.plan_source = 'manual')
         AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`).all(curCycle.id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number);
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
     /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
