@@ -454,6 +454,8 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
   }
   if (!sets.length && !doiTarget && !doiLoTrinh) return c;
   params.push(cycleId);
+  /* Đổi cả Tuần bắt đầu lẫn Số lượng MT và chọn dời: `doiMtTheoTuan` ở dưới dời rồi tạo luôn MT còn thiếu; tạo trước thì MT mới né lịch cũ. */
+  const doiRoiTao = doiMt && !!c.start_period_id && !!patch.startPeriodId && patch.startPeriodId !== c.start_period_id;
   tx(() => {
     if (sets.length) db().prepare(`UPDATE learning_cycles SET ${sets.join(', ')} WHERE id = ?`).run(...params);
     if (sets.some((x) => x.startsWith('exam_'))) henDienMoc({ hv: [c.student_id] });   // PA quy chế "đến lúc thi": mốc = ngày thi mới, điền trước COMMIT
@@ -467,7 +469,7 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
     if (doiLoTrinh) apDoiLoTrinh(p.userId, cycleId, patch.route, { lyDo: typeof patch.lyDo === 'string' ? patch.lyDo : null, nhatKy: false });
     if (doiTarget) reviseTarget(p, cycleId, { newTarget: targetGui, reason: patch.lyDo });
     /* N239: tăng Số lượng MT → máy tạo thêm MT còn thiếu (giữ thứ tự, không sau ngày thi); giảm thì MT đã có giữ nguyên (Head huỷ nếu cần). */
-    if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null)) apLichMacDinh(cycleId, p.userId, { chiTao: true, tuTuan: o?.tuTuanMtMoi });
+    if (patch.soMt !== undefined && (patch.soMt ?? null) !== (c.so_mt ?? null) && !doiRoiTao) apLichMacDinh(cycleId, p.userId, { chiTao: true, tuTuan: o?.tuTuanMtMoi });
   });
   const after = cycleById(cycleId);
   let mtDoi: number[] = [];   // N351: MT vừa dời — câu báo "dời MT2, MT3"

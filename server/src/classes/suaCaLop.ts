@@ -387,7 +387,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     let giuMt = 0;
     if (input.hoanTac === true && input.daoMt != null) {
       const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.daoMt), LOAI_DAO_MT, cls.id) as BanGhiDao | undefined;
-      if (g && daoDuoc(g)) daoLai(conn, g, p.userId);
+      if (g && g.nguoi === p.userId && daoDuoc(g)) daoLai(conn, g, p.userId);
       else giuMt = 1;
     }
     const tu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM audit_logs').get() as any).m as number;   // OV-15i1: dòng nhật ký của lô nằm sau id này

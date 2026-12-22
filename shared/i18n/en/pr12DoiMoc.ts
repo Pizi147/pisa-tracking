@@ -4,6 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_PR12_DOI_MOC = {
   'Tuần bắt đầu LT': 'LT start week',
   'Đã đổi Tuần bắt đầu LT': 'LT start week changed',
+  'Đã đổi Số lượng MT': 'Number of MTs changed',
   'Đã đổi Tuần bắt đầu LT, dời {ds}': 'LT start week changed, {ds} moved',
   'Dời MT theo Tuần bắt đầu LT': 'MTs moved with LT start week',
   'Dời MT theo?': 'Move MTs too?',

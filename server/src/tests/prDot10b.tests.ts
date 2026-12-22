@@ -346,6 +346,35 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(suaCaLop.luuSuaCaLop(P.admin, khac.lop, { rows: [{ studentId: khac.hv[0].sid, fullName: 'D10 Tên Khác' }], hoanTac: true, daoMt: r.daoMt }).giu === 1 && lich(khac.hv[0].cy) === g && lich(a.cy) === nguoiSua, 'daoMt lớp khác');
   }));
 
+  check('Dot10-10e2 · Hoàn tác cả lớp: `daoMt` của người khác lưu thì MT đứng yên, ô vẫn về cũ', () => thu(() => {
+    const { lop, hv: [a] } = lopFt(1, [1]);
+    const r = suaCaLop.luuSuaCaLop(P.admin, lop, { rows: [{ studentId: a.sid, startWeek: W(3) }], doiMt: true }); xoaNho();
+    const daDoi = lich(a.cy);
+    const h = suaCaLop.luuSuaCaLop(P.mbManager, lop, { rows: [{ studentId: a.sid, fullName: 'D10 Tên Khác' }], hoanTac: true, daoMt: r.daoMt }); xoaNho();
+    assert(h.giu === 1 && lich(a.cy) === daDoi, JSON.stringify(h));
+  }));
+
+  check('Dot10-10i · đổi Tuần bắt đầu và tăng Số lượng MT một lần lưu: MT mới theo tuần mới, MT cũ chỉ dời khi chọn, câu báo không kể MT mới; Hoàn tác trả cả hai', () => thu(() => {
+    const mau = lopFt(3, [3]).hv[0];
+    cycles.updateCycle(P.admin, mau.cy, { soMt: 5 }); xoaNho();
+    const chuan = tuanMt(mau.cy);
+    assert(chuan.size === 5, JSON.stringify([...chuan]));
+    for (const doiMt of [false, true]) for (const lui of [false, true]) {
+      const tu = lui ? 9 : 1, { hv: [h] } = lopFt(tu, [tu]), goc = lich(h.cy), cu = tuanMt(h.cy);
+      const xem = cycles.xemMtSeDoi(P.admin, h.cy, W(3)).map((x: any) => x.mt);
+      const r = cycles.updateCycleCoHoanTac(P.admin, h.cy, { startWeek: W(3), soMt: '5', doiMt }); xoaNho();
+      const m = tuanMt(h.cy), ca = `doiMt ${doiMt} · từ W${tu}: ${JSON.stringify([...m])}`;
+      assert(m.size === 5 && [1, 2, 3].every((n) => m.get(n) === (doiMt ? chuan : cu).get(n)), ca);
+      if (doiMt || !lui) assert([4, 5].every((n) => m.get(n) === chuan.get(n)), ca);
+      else assert(m.get(4)! > cu.get(3)! && m.get(5)! > m.get(4)!, `MT mới vẫn sau MT cũ: ${ca}`);
+      assert(JSON.stringify(r.mtDoi ?? []) === JSON.stringify(doiMt ? xem : []) && xem.length === 3, `câu báo: ${JSON.stringify([r.mtDoi, xem])}`);
+      cycles.hoanTacTuanBatDau(P.admin, h.cy, r.dao); xoaNho();
+      assert(lich(h.cy) === goc && batDau(h.cy) === W(tu) && one('SELECT so_mt n FROM learning_cycles WHERE id = ?', h.cy).n !== 5, `Hoàn tác: ${ca}`);
+    }
+    const s = doc('web/src/modules/students/StudentManagePanel.tsx');
+    assert(/startWeek: tuan, \.\.\.oSo/.test(s) && /doiTuanBd \? \{\} : oSo/.test(s), 'panel gửi Số lượng MT cùng Tuần bắt đầu');
+  }));
+
   check('Dot10-10f · điền lần đầu: không hỏi, MT chưa có tuần được xếp, MT xếp tay đứng yên', () => thu(() => {
     const { hv: [a] } = lopFt(1, [1]);
     xepLai(a.cy, 1, W(9), 'manual');

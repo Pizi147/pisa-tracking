@@ -341,14 +341,15 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       const khoaDoi = Object.keys(moiTt).filter((k) => JSON.stringify(moiTt[k]) !== JSON.stringify(cuTt[k]));
       xong.push(t('thông tin'));
       /* Lộ trình — chỉ trường đã đổi (máy chủ kiểm lại). */
-      /* B5-07: Tuần bắt đầu LT gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`). */
+      /* B5-07: Tuần bắt đầu LT gửi RIÊNG để Hoàn tác chỉ đảo đúng lần đổi tuần (máy chủ trả `dao`); đổi cả Số lượng MT thì đi cùng, để MT mới xếp theo tuần mới. */
       const doiThi = !!(cycle && thi !== thiCu);
       let daoTuan: number | null = null, mtDoi: number[] = [];
       if (doiThi || doiTuanBd || doiSoMt) {
         phan = t('Lộ trình');
-        if (doiThi || doiSoMt) await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiSoMt ? { soMt: soMt.trim() || null } : {}) });
+        const oSo = doiSoMt ? { soMt: soMt.trim() || null } : {};
+        if (doiThi || (doiSoMt && !doiTuanBd)) await api.patch(`/cycles/${cycle.id}`, { ...(doiThi ? { examDate: thi } : {}), ...(doiTuanBd ? {} : oSo) });
         if (doiTuanBd) {
-          const r = await api.patch<{ dao?: number; mtDoi?: number[] }>(`/cycles/${cycle.id}`, { startWeek: tuan, ...(doiMt ? { doiMt } : {}) });
+          const r = await api.patch<{ dao?: number; mtDoi?: number[] }>(`/cycles/${cycle.id}`, { startWeek: tuan, ...oSo, ...(doiMt ? { doiMt } : {}) });
           daoTuan = r?.dao ?? null; mtDoi = r?.mtDoi ?? [];
         }
         xong.push(t('lộ trình'));
@@ -381,7 +382,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       } else if (!daLt && !daoTuan) toast.push('ok', cau);
       if (daoTuan) {
         const dao = daoTuan;
-        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : t('Đã đổi Tuần bắt đầu LT')].filter(Boolean).join(' · '), () => {
+        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : t('Đã đổi Tuần bắt đầu LT'), doiSoMt ? t('Đã đổi Số lượng MT') : null].filter(Boolean).join(' · '), () => {
           api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao })
             .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/ke-hoach-test']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
               (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
