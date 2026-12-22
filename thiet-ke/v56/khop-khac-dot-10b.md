@@ -33,3 +33,7 @@ Web: nhánh `claude/dot-10b-diem-vi-pham-lich-mt-56fea9`, bản chép DB. Ảnh 
 | Yêu cầu của tôi ở cột mục Công việc | bản rút gọn, sửa / rút phải sang trang | đủ ba nhóm, sửa / rút tại dòng; số ở cột = Đang chờ + Bị từ chối còn việc |
 | Đang gõ ở ô Sửa mà bấm mục khác, dòng khác, rời trang | mất chữ | hỏi "Bỏ chữ đang gõ?" |
 | Trang `/cong-viec/yeu-cau` | có | GIỮ |
+| MT có kỹ năng xếp tay khi đổi Tuần bắt đầu, đổi LT ↔ RF | kỹ năng máy xếp dời, kỹ năng xếp tay ở lại | cả MT đứng yên, không có trong hộp |
+| Bảng Mock Test (hồ sơ HV, hồ sơ lớp, SOS, Phân tích): ô "-" ở MT cũ | "—" | "Đã huỷ", rê chuột "không thi" |
+| Bảng khai bậc cả lớp | bốn cột, chip cuối bị cắt với tên mới | 1440: bốn cột, đủ bảy chip; 1280: chip xuống hàng hai của dòng |
+| Ô lọc lớp khi danh sách rỗng | "—" | mã lớp đang lọc |
