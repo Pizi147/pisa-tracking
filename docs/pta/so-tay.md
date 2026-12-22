@@ -184,6 +184,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **E5** Merge không dùng `--delete-branch`. Mẫu lệnh: `gh pr merge N --squash --match-head-commit <sha> && [state = MERGED] && git push origin --delete <nhánh>`; chờ GitHub báo CLEAN trước khi merge; không bao giờ nối bằng `;` · 06/12; 08/12 · từng xoá mất worktree và nhánh.
 - **E6** PR mở thẳng vào main. PR xếp chồng phải đổi base sang main trước khi merge; cuối đợt lọc PR có base ≠ main · 12/11; plan 1.5.
 - **E7** Tự gỡ xung đột (`run.ts`, `plan.md`: giữ cả hai bên); merge xong `git pull` thư mục chính · 08/10.
+- **E7b** Thư mục chính (planning) luôn đứng ở `main`; lưu tài liệu thì rẽ nhánh ngắn → PR → merge → về `main` và xoá nhánh trong cùng lượt · chủ SP 22/12.
 - **E8** Không nhắc tới deploy. Chủ SP bảo thì mới đưa hướng dẫn từng khối · 02/11.
 - **E9** PTA không bao giờ chạy `deploy --prod` / `--context production` hay chạm vào DB `pisatracking`; đó là bước tay của chủ SP · plan 1.4.
 - **E10** Các bước deploy:
