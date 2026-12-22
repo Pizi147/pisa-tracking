@@ -409,6 +409,7 @@ type NhatKyKetThuc = {
   dongLuuTru: DongLuuTru | null; /** Lớp đã kết thúc TRƯỚC lần này (nhật ký cũ không có → rỗng). */ lopDaKetThuc: number[];
   /** Mốc "Kết thúc học" của lần này (nhật ký trước rà #2939 không có). */ journeyId: number | null;
   /** N224 ⑦: người Kết thúc — GV chỉ hoàn tác việc mình làm (`quyenHoanTac`). */ actor: number | null;
+  /** Kết thúc do panel Bước tiếp — Hoàn tác ở panel đó. */ buocTiep: boolean;
 };
 function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
   const r = db().prepare(`SELECT before_json, after_json, actor_user_id FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
@@ -419,7 +420,7 @@ function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
       ghiDanhDong: a.ghiDanhDong.map((x: any) => (typeof x === 'number' ? { id: x, truoc: 'active' } : x)), loTrinhDong: a.loTrinhDong ?? [],
       dongCase: a.dongCase ?? [], rutTinHieu: a.rutTinHieu ?? [], truocStatus: JSON.parse(r.before_json ?? '{}')?.status ?? 'active',
       truocArchivedAt: JSON.parse(r.before_json ?? '{}')?.archivedAt ?? null, dongLuuTru: a.dongLuuTru ?? null, lopDaKetThuc: a.lopDaKetThuc ?? [], journeyId: a.journeyId ?? null,
-      actor: r.actor_user_id ?? null,
+      actor: r.actor_user_id ?? null, buocTiep: !!a.buocTiep,
     };
   } catch { return null; }
 }
@@ -641,7 +642,10 @@ export function hoanTacHocLai(p: Principal, studentId: number, o: { daKiem?: boo
     /* Rà #2217 P1: bỏ mốc "Học lại" lần đó (như Hoàn tác Quay lại) — không thì ô thi trước lần Học lại bị ẩn vĩnh viễn (`QUAY_LAI_SQL`). */
     if (a?.journeyId) conn.prepare(`DELETE FROM journey_events WHERE id = ? AND student_id = ? AND event_type = 'resume'`).run(a.journeyId, studentId);
     /* N224 ⑦ (thay rà #2939 ②): không thêm mốc "Hoàn tác Học lại" — mốc Học lại đã gỡ, em về đúng lần Kết thúc học cũ (mốc của nó còn). */
-    writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a, after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt } });
+    /* `veKetThuc`: em về lại đúng lần Kết thúc học ở hồ sơ → nút "Hoàn tác Kết thúc học" hiện lại (`loaiHoanTac`; lần kết thúc của Bước tiếp thì hoàn tác ở panel đó). */
+    const kt = nhatKyKetThucGanNhat(studentId);
+    writeAudit({ actorUserId: p.userId, action: 'student.rejoin_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code, before: a,
+      after: { status: 'finished', finishedAt: b.finishedAt, archivedAt: b.archivedAt, ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}) } });
     if (moi.loTrinhId) dungTuyenLe('lo_trinh_moi', moi.loTrinhId, 'Hoàn tác Học lại', '', p.userId); else dungTuyenLe('quay_lai', studentId, 'Hoàn tác Học lại', cuoi.luc, p.userId);   // S3 L32 / L34
     ghiSoHocVien([studentId]);   // SỔ NGHĨA VỤ: em đang học tại hạn đổi theo trạng thái
     nhacNhoTheoLoTrinh([studentId]);   // N301

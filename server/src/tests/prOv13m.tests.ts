@@ -366,4 +366,34 @@ export async function runPrOv13mTests(t: YThucTestKit) {
     } finally { conn.exec('ROLLBACK'); }
   });
   void loadPrincipal;
+
+  await checkAsync('M13-17 · Đợt 12: Hoàn tác Lộ trình mới — không gửi lại tin "Kết thúc học" (chưa đọc / đã đọc giữ nguyên); nút "Hoàn tác Kết thúc học" ở đầu hồ sơ còn', async () => {
+    await voiMayChu(TODAY, async (goi) => {
+      const tin = (sid: number) => all(`SELECT user_id u, read_at r, created_at c, dedup_key k FROM notifications WHERE kind = 'ket_thuc_hoc' AND instr(dedup_key, ?) > 0 ORDER BY user_id`, `,${sid},`);
+      /* A · Bước tiếp Kết thúc học → Đổi sang Lộ trình mới → Hoàn tác: về Kết thúc học, người nhận thấy đúng tin cũ (đã đọc vẫn đã đọc). */
+      const a = await coKetQua(goi);
+      await json(await goi(QL, `/cycles/${a.cy}/buoc-tiep`, post({ chon: 'ket_thuc' })));
+      conn.prepare(`UPDATE notifications SET read_at = ? WHERE kind = 'ket_thuc_hoc' AND instr(dedup_key, ?) > 0 AND user_id = ?`).run(NOW, `,${a.sid},`, a.gvcn);
+      const truoc = JSON.stringify(tin(a.sid));
+      assert(tin(a.sid).some((x) => x.u === a.gvcn && x.r), `GVCN phải có tin: ${truoc}`);
+      await json(await goi(QL, `/cycles/${a.cy}/buoc-tiep`, post({ chon: 'lo_trinh_moi', batDau: 'ngay' })));
+      assert(hs(a.sid).status === 'active' && !tin(a.sid).length, 'đang học lại → tin thu');
+      await json(await goi(QL, `/cycles/${a.cy}/buoc-tiep`, { method: 'DELETE' }));
+      assert(hs(a.sid).status === 'finished' && JSON.stringify(tin(a.sid)) === truoc, `tin phải như cũ: ${truoc} → ${JSON.stringify(tin(a.sid))}`);
+      /* B · Kết thúc học ở hồ sơ → Lộ trình mới → Hoàn tác: đầu hồ sơ vẫn còn "Hoàn tác Kết thúc học", bấm được. */
+      const b = await coKetQua(goi);
+      await json(await goi(QL, `/students/${b.sid}/status`, post({ status: 'finished' })));
+      assert((await json(await goi(QL, `/students/${b.sid}`))).lopHoc.quyen.hoanTac === 'ket_thuc', 'nút trước');
+      await json(await goi(QL, `/cycles/${b.cy}/buoc-tiep`, post({ chon: 'lo_trinh_moi', batDau: 'ngay' })));
+      await json(await goi(QL, `/cycles/${b.cy}/buoc-tiep`, { method: 'DELETE' }));
+      assert(hs(b.sid).status === 'finished', 'về Kết thúc');
+      const nut = (await json(await goi(QL, `/students/${b.sid}`))).lopHoc.quyen.hoanTac;
+      assert(nut === 'ket_thuc', `nút sau Hoàn tác Lộ trình mới: ${nut}`);
+      /* Em là người cuối nên lớp đã tự kết thúc → hộp hỏi "mở lại lớp" như mọi lần Hoàn tác Kết thúc học. */
+      const ht = post({ viec: 'hoan-tac-ket-thuc', studentIds: [b.sid] });
+      const hoi = await (await goi(QL, '/hang-loat-hoc-vien', ht)).json() as any;
+      await json(await goi(QL, '/hang-loat-hoc-vien', { ...ht, headers: { 'x-xac-nhan': encodeURIComponent(hoi.details?.ma ?? '') } }));
+      assert(hs(b.sid).status === 'active' && lt(b.cy).status === 'active', 'Hoàn tác Kết thúc học chạy được');
+    });
+  });
 }

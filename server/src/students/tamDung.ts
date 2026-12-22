@@ -31,6 +31,7 @@ export type LoaiHoanTac = 'tam_dung' | 'ket_thuc' | 'quay_lai';
  */
 export function loaiHoanTac(status: string, c: ViecCuoi | null): LoaiHoanTac | null {
   const a = c?.after; const b = c?.before;
+  if (c?.action === 'student.rejoin_undo') return status === 'finished' && a?.veKetThuc ? 'ket_thuc' : null;   // Hoàn tác Học lại đưa em về lần Kết thúc học — vẫn đảo được
   if (!c || c.action.endsWith('_undo') || a?.buocTiep) return null;
   if (c.action === 'student.rejoin') return status === 'active' && a?.quayLai ? 'quay_lai' : null;
   if (c.action !== 'student.status' || a?.status !== status) return null;

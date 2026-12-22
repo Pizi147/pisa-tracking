@@ -1175,8 +1175,9 @@ export function hoanTacDuoc(p: Principal, s: { id: number; status: string; viec_
   const c = docViecCuoi(s.viec_tt_cuoi);
   const loai = loaiHoanTac(s.status, c);
   if (!loai || !c) return null;
-  const lopKt = () => (c.after?.ghiDanhDong ?? []).map((e: { id: number }) => lopCua(e.id)).filter((x: number | undefined): x is number => x != null);
-  return quyenHoanTac(p, s.id, loai, c, lopKt) ? loai : null;
+  const kt = c.after?.veKetThuc;   // sau Hoàn tác Học lại: người + ghi danh của LẦN KẾT THÚC (như API `coTheHoanTacKetThuc`)
+  const lopKt = () => ((kt ?? c.after)?.ghiDanhDong ?? []).map((e: { id: number }) => lopCua(e.id)).filter((x: number | undefined): x is number => x != null);
+  return quyenHoanTac(p, s.id, loai, kt ? { ...c, actor: kt.actor } : c, lopKt) ? loai : null;
 }
 /**
  * N224: Bước tiếp sau thi theo vai — QL / phía TVV (`coQuyenBuocTiep`); em ở Lưu trữ thêm Admin chi nhánh (nhóm xử lý). `luuTru` không truyền → đọc em
