@@ -21,7 +21,7 @@ export type ChungDsDuyet = {
   dangO: ReadonlySet<number>;
   nhanId: number | null;
   lenh: LenhDong | null;
-  dangGui: number | null;
+  dangGui: ReadonlySet<number>;
   toi: number | null;
   chon: (y: TheYeuCauDto) => { checked: boolean; onChange: (v: boolean) => void } | null;
   onBam: (y: TheYeuCauDto) => void;
@@ -57,9 +57,10 @@ export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** 
     <div className="dyc"><div className="dyc-ds" aria-label={t('Yêu cầu chờ duyệt')}>
       {nhom.map(([ten, the, du]) => {
         const qua = du.filter((y) => y.trangThai === 'cho' && !!y.hanDuyet && y.hanDuyet < homNay).length;
+        const gan = !qua && du.some((y) => y.trangThai === 'cho' && !!y.hanDuyet && mucHan(y.hanDuyet, homNay) === 'sap');   // N349
         return (
           <section key={ten} className="dyc-nhom" aria-label={ten}>
-            <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: du.length })}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
+            <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: du.length }).split(/(\d+)/).map((x, i) => (gan && i === 1 ? <b key={i} className="dyc-gan">{x}</b> : x))}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
             {the.map((y) => <DongYc key={y.id} y={y} nhom={ten} {...c} />)}
           </section>
         );
@@ -78,7 +79,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
   const cho = y.trangThai === 'cho';
   const choQuyet = cho && y.kieuNut !== 'nhac';
   const dangMo = mo.has(y.id);
-  const khoa = dangO.has(y.id) || dangGui === y.id;
+  const khoa = dangO.has(y.id) || dangGui.has(y.id);
   const o = chon(y);
   const tieuDe = dich(y.tieuDe);
   /* PR-05 (B1-11): nhóm là phân loại (nhiều loại thẻ) — chỉ bỏ tiền tố trùng TÊN NHÓM, giữ tên loại ("Đề xuất PA · Speaking" trong nhóm Học thuật). */
@@ -121,7 +122,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
           {!choQuyet ? null : y.kieuNut === 'duyet-tu-choi' ? <>
             <button type="button" className="btn" disabled={khoa} onClick={() => onNut(y, 'tu-choi')}>{t('Từ chối')}</button>
             <button type="button" className="btn btn-primary" disabled={khoa} onClick={() => onNut(y, 'duyet')}
-              title={y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn tự gửi · tự duyệt được') : undefined}>{dangGui === y.id ? t('Đang lưu…') : t('Duyệt')}</button>
+              title={y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn tự gửi · tự duyệt được') : undefined}>{dangGui.has(y.id) ? t('Đang lưu…') : t('Duyệt')}</button>
           </> : (
             <button type="button" className="btn btn-primary" disabled={khoa} onClick={() => onNut(y, 'tra-loi')}>{t('Trả lời')}</button>
           )}

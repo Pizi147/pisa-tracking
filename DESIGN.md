@@ -133,8 +133,29 @@ components:
 
 > Bản ghi hệ giao diện **đang có** (nguồn: `web/src/index.css`, `web/src/ui/`), không phải thiết kế mới. Token gốc nằm trong
 > `index.css` — khi lệch, `index.css` đúng. Đổi phông, bảng màu, bố cục phải qua kế hoạch PR + mockup duyệt (CLAUDE.md).
-> **Thứ tự đọc (TL-V5, 24/10):** mục "Luật V5" (mới nhất, thắng khi khác) → "Luật 21/10" → phần mô tả bên dưới. Bảng mẫu sống: `/dev/thanh-phan`
+> **Thứ tự đọc (22/12):** "Luật V6" (chỉ màn Công việc, mới nhất) → "Luật NHẸ HƠN" → "Luật V5" → "Luật 21/10" → phần mô tả bên dưới. Bảng mẫu sống: `/dev/thanh-phan`
 > (`web/src/modules/dev/BangMauV5.tsx`, theo `thiet-ke/v5/bang-mau.html`).
+
+## Luật V6 · Công việc ba cột (N337, N338, N341 — chủ SP duyệt 22/12, mockup `thiet-ke/v54/cong-viec-vuot-khung.html`; mới nhất, chỉ áp cho màn Công việc)
+
+THAY N181, N322 (hàng nhóm gạch chân, cặp nút Đang theo dõi / Chờ duyệt, chip Khẩn cấp, chữ Lưu trữ trên hàng lọc).
+
+| # | Luật |
+|---|---|
+| CV1 | **Ba cột:** cột mục · danh sách (đầu trang + hàng lọc nằm trong cột này) · khung phải (Lớp của tôi / HV của tôi, hoặc khung việc). Từ 1024 px; hẹp hơn thì cột mục thành một hàng ngang cuộn được trên đầu danh sách |
+| CV2 | **Bề ngang (px):** cột mục **216**, thu gọn **76**; khung việc **800** (từ 1440), **768** (dưới 1440); khung Lớp của tôi / HV của tôi **480** (từ 1440), **420** (dưới 1440). Dưới 1440 đang mở việc mà mở rộng cột: cột **160**, nhãn được xuống hai dòng |
+| CV3 | **Cột mục (`CotMuc`):** ba cụm cách một vạch mảnh: Mọi việc · Khẩn cấp ; các nhóm việc ; Đang theo dõi · Chờ duyệt · Yêu cầu của tôi · Lưu trữ ›. Mỗi mục: hình nét của app + nhãn + số. Số 0 thì ẩn. Màu số theo việc gấp nhất của mục (N349): có quá hạn → đỏ; không thì có việc hạn trong 3 ngày (hôm nay và hai ngày tới) → vàng; còn lại màu thường. Mọi việc luôn màu thường. Thu gọn: hình + số (trên 99 ghi 99+), tên hiện khi rê chuột hoặc Tab tới. Đang tìm: nhóm không khớp mờ đi, vẫn bấm được |
+| CV4 | **Mọi việc chia theo hạn (`chiaMucHan`):** Quá hạn · Hôm nay · Tuần này · Tuần sau · Sau đó · Chưa có hạn; mục rỗng ẩn; Tuần sau, Sau đó gập sẵn. Màu đầu mục (N349): Quá hạn đỏ, Hôm nay vàng, cả chữ và số; mục khác không có quá hạn mà có việc hạn trong 3 ngày thì chỉ số vàng, kể cả khi đang gập. Trong một nhóm: chia theo loại việc như cũ (NH7) |
+| CV5 | **Danh sách gọn (N352, chủ SP 22/12):** chỉ khi khung việc đang mở và danh sách hẹp (≤ 560 px). Tên HV, người phụ trách = tên đệm + tên gọi; tên đệm Thị / Văn thì họ + tên gọi; tên nước ngoài = tên gọi (`tenGon`). Dòng dưới: tên việc · lượt · kỹ năng; giữ thêm tiến độ việc con, số nội dung, lý do Trao đổi với PH. Tên đủ ở `title` và khung việc |
+
+| Lúc (N338) | Cột mục |
+|---|---|
+| Không mở việc | Theo lựa chọn đã nhớ của người này; chưa chọn thì mở rộng |
+| Vừa mở một việc (kể cả bằng link) | Tự thu gọn, không ghi nhớ |
+| Đang mở việc, bấm Mở rộng | Mở rộng; bấm sang việc khác vẫn mở rộng |
+| Đóng việc | Về lựa chọn đã nhớ |
+
+Thu gọn / mở rộng không dựng lại khung việc: chữ đang gõ còn nguyên.
 
 ## Luật NHẸ HƠN (chủ SP 22/11 — đặc tả `docs/superpowers/specs/2026-11-22-nhe-hon-design.md`, mockup `thiet-ke/v23/`; mới nhất, thắng Luật V5 / 21/10 khi khác)
 

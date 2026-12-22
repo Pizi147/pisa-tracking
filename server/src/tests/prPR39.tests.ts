@@ -10,8 +10,7 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
   const doc = (p: string) => fs.readFileSync(p, 'utf8');
 
   check('⑦: tab / nút 0 việc không hiện số, không "–"', () => {
-    const b = doc('web/src/modules/congViec/BangNhom.tsx');
-    assert(/\{!!x\.so && /.test(b) && !/'–'/.test(b) && !/cv-nhom-so rong/.test(b), 'OTab ẩn số khi 0');
+    for (const f of ['congViec/CotMuc.tsx', 'students/NhomLuuTru.tsx']) { const b = doc(`web/src/modules/${f}`); assert(/\{!!x\.so && /.test(b) && !/'–'/.test(b), `${f}: ẩn số khi 0`); }
     assert(!/\.cv-nhom-so\.rong/.test(doc('web/src/index.css')), 'bỏ lớp rong');
   });
 

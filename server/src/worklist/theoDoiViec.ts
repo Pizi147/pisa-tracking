@@ -384,7 +384,7 @@ export function suaMoTaKhoa(p: Principal, loai: string, khoa: string, body: { mo
 
 /** Dòng tab "Đang theo dõi" — cùng dáng `DongTheoDoi` (giaoViec.ts); `khoa` = khoá việc (mở panel), `viec` = dòng Công việc của việc chấm (panel Nhập điểm cần lượt / tuần). */
 export type DongTdViec = { loai: LoaiTheoDoiViec; refId: number; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
-  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong'; nhanTrangThai: string; xongLuc: string | null; viec?: WorkItem };
+  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong'; nhanTrangThai: string; xongLuc: string | null; cn: number | null; viec?: WorkItem };
 const TEN_NHOM_CU: Partial<Record<LoaiTheoDoiViec, string>> = { cham: 'Nhập điểm', bc_ph: 'Báo cáo PH', case: 'Case', khai_bac: 'Xác nhận cấp bậc vi phạm', ky_vong: 'Kỳ vọng đầu ra',
   bc_ph_dot: 'Theo dõi Báo cáo PH' };
 /** Dòng nhắc MT: tên việc ở `ghiDe.ts` (đọc lúc gọi — hai tệp nạp vòng). */
@@ -417,6 +417,8 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
   const rows = db().prepare(`SELECT t.loai, t.ref_id, k.khoa, sc.status, sc.closed_at, sc.student_id, sc.category, sc.topic, s.full_name, sc.owner_user_id AS owner, ou.full_name AS owner_ten,
         (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = sc.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
       , k.nhan, k.lop_id, (SELECT code FROM classes WHERE id = k.lop_id) AS ma_lop, k.hv_id, (SELECT full_name FROM students WHERE id = k.hv_id) AS hv_ten
+      , COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = sc.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), s.branch_id,
+        (SELECT branch_id FROM students WHERE id = k.hv_id)) AS cn_hv
       FROM viec_theo_doi t
       LEFT JOIN viec_khoa k ON (t.loai IN ('cham', 'bc_ph') OR t.loai IN (SELECT value FROM json_each(?3))) AND k.id = t.ref_id
       LEFT JOIN sos_cases sc ON t.loai = 'case' AND sc.id = t.ref_id
@@ -440,6 +442,8 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
   for (const [u, lops] of giu) for (const l of [...lops]) if (!rows.some((r) => r.xem && r.u === u && r.lopId === l)) lops.delete(l);
   for (const [u, lops] of giu) if (!lops.size) giu.delete(u);
   const moc = getConfig(KHOA_MOC_BC_PH_VIEC_GV) || today;
+  /* Chi nhánh của dòng: lớp của việc → HV → khoá đợt Báo cáo PH (`bc-dot:{chi nhánh}:…`). */
+  const cnCua = (r: any): number | null => bangLop().get(r.lopId ?? r.lop_id)?.branchId ?? r.cn_hv ?? (Number(/^bc-dot:(\d+):/.exec(r.khoa ?? '')?.[1]) || null);
   const ctCua = (id: number | null | undefined) => (id ? bangLop().get(id)?.ct ?? null : null);
   const viecMo = new Map<string, { han: string | null; quaHan: boolean; lop: string | null; ten: string; nhan: string; viec?: WorkItem }>();
   for (const [u, lops] of giu) {
@@ -481,7 +485,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
         tieuDe: r.nhan ?? tenNhom(loai), ...(loai === 'du_kien_thi' ? { kind: 'thi' } : {}), cycleId: loTrinhNhacMt(loai, r.khoa), mine: false } as unknown as WorkItem;
     them({ loai, refId: r.ref_id, khoa: r.khoa, tieuDe: r.nhan ?? `${tenNhom(loai)}${r.ma_lop ? ` · ${r.ma_lop}` : ''}`, studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null,
       classCode: r.ma_lop ?? it?.it?.classCode ?? null, phuTrach: it?.pt ?? null, han: it?.han ?? null, quaHan: !!it?.han && it.han < today, trangThai: it ? 'mo' : 'xong',
-      nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null, ...(viec ? { viec } : {}) });
+      nhanTrangThai: it ? it.nhan ?? 'Đang mở' : 'Xong', xongLuc: null, cn: cnCua(r), ...(viec ? { viec } : {}) });
   }
   for (const r of rows) {
     if (!r.xem) continue;
@@ -490,13 +494,13 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
       const xong = r.status === 'done';
       them({ loai: 'case', refId: r.ref_id, khoa: String(r.ref_id), tieuDe: `Case ${CASE_CATEGORY_SHORT[(r.category ?? r.topic) as CaseCategory] ?? ''}`.trim(), studentId: r.student_id,
         studentName: r.full_name, classCode: r.lop ?? null, phuTrach: r.owner_ten ?? null, han: null, quaHan: false, trangThai: xong ? 'xong' : 'mo', nhanTrangThai: xong ? 'Đã đóng' : 'Đang mở',
-        xongLuc: xong ? r.closed_at : null });
+        xongLuc: xong ? r.closed_at : null, cn: cnCua(r) });
       continue;
     }
     const v = r.u !== p.userId ? viecMo.get(`${r.loai}|${r.khoa}`) : undefined;
     if (!v) continue;
     them({ loai: r.loai, refId: r.ref_id, khoa: r.khoa, tieuDe: `${tenNhom(r.loai as LoaiTheoDoiViec)} · ${v.lop ?? ''}`, studentId: null, studentName: null, classCode: v.lop,
-      phuTrach: v.ten, han: v.han, quaHan: v.quaHan, trangThai: 'mo', nhanTrangThai: v.nhan, xongLuc: null, ...(v.viec ? { viec: v.viec } : {}) });
+      phuTrach: v.ten, han: v.han, quaHan: v.quaHan, trangThai: 'mo', nhanTrangThai: v.nhan, xongLuc: null, cn: cnCua(r), ...(v.viec ? { viec: v.viec } : {}) });
   }
   const xep = (a: DongTdViec, b: DongTdViec) => Number(b.quaHan) - Number(a.quaHan) || (a.han ?? '9999').localeCompare(b.han ?? '9999');
   return ([...LOAI_THEO_DOI_VIEC, 'khai_bac', 'ky_vong', 'bc_ph_dot', ...LOAI_NHAC_MT] as const).filter((l) => out.has(l)).map((l) => ({ loai: l, ten: tenNhom(l), mo: out.get(l)!.mo.filter((d) => !(d.quaHan && quaHan30(d.han, today))).sort(xep),   // N81: như câu chính

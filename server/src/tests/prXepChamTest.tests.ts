@@ -42,7 +42,7 @@ export async function runPrXepChamTestTests(t: YThucTestKit) {
 
   check('XCT-5 → CV-M1 · web: Công việc chia mục bằng chiaMucTab một tham số (thứ tự máy chủ / web một hàm)', () => {
     const f = docSach('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert((f.match(/chiaMucTab\((?:dongCuaTab\([^)]*\)|ds)\)/g) ?? []).length === 2, 'chiaMucTab ở web phải dùng một tham số');
+    assert(f.includes("k === 'tat-ca' ? chiaMoiViec(ds, homNay) : chiaMucTab(ds)"), 'chiaMucTab ở web phải dùng một tham số');   // N337: danh sách + số đầu mục qua `chiaTab`
   });
 
   check('XCT-4 · Test › Chấm Test: ba danh sách (nợ chấm, bảng lớp, chấm tuần này) dùng xepLopCham (soSanhLopCham + khungDong)', () => {

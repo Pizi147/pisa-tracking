@@ -8,6 +8,8 @@ import { HopNho, useTimNguoi } from './KhoiGiaoViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
+import { TenGon } from './TenGon.tsx';
+
 type Nguoi = { id: number; ten: string | null };
 /** Máy chủ `server/src/worklist/ghiDe.ts` `HopGhiDe`. */
 type Hop = { loai: string; khoa: string; tieuDe: string; phuTrach: Nguoi | null; macDinh?: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
@@ -29,7 +31,7 @@ export function OPtGhiDe({ it, ten, onDoi }: { it: Pick<WorkItem, 'doiNguoi' | '
     /* Bấm trong ô (kể cả hộp nổi — sự kiện React đi qua cổng) không mở panel của dòng. */
     <span className="cvA-pt relative" onClick={(e) => e.stopPropagation()}>
       <button ref={nut} type="button" className="cvA-pt-bam" aria-haspopup="dialog" aria-expanded={mo} title={t('Đổi người phụ trách')} onClick={() => setMo(!mo)}>
-        {ten || '—'}<span aria-hidden className="mui">▾</span>
+        {ten ? <TenGon ten={ten} /> : '—'}<span aria-hidden className="mui">▾</span>
       </button>
       {mo && <HopNho nhan={t('Đổi người phụ trách')} nut={nut} onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} onDoi={onDoi} /></HopNho>}
     </span>

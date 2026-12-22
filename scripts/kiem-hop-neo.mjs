@@ -29,10 +29,10 @@ if (!/useLayoutEffect\(\(\) => \{ if \(gonDo && !locMo\) \{ canDu\.current = 0; 
 if (!/const quaLoc = useBamNgoai\(locMo,/.test(s4) || !/ref=\{hopLocRef\} \{\.\.\.quaLoc\}/.test(s4)) loi.push(`${f4}: hộp Lọc bỏ onMouseDownCapture của useBamNgoai — bấm trong Chọn người đóng cả hộp Lọc`);
 // ③ Esc từng lớp: focus ở hộp con (dialog / danh sách nổi ngoài hộp Lọc) thì Esc của hộp Lọc nhường. N285: thân hộp Lọc ở portal (`hopLocDs`) vẫn là "trong".
 if (!/!hopLocRef\.current\?\.contains\(f\) && !hopLocDs\.current\?\.contains\(f\) && f\.closest\('\[role="dialog"\], \[data-noi-tren\]'\)\) return;/.test(s4)) loi.push(`${f4}: Esc trong Chọn người đóng luôn hộp Lọc`);
-// ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420; Lưu trữ › sát mép phải.
+// ④ Q6 (chủ SP 18/12 tối): ô tìm cố định ~200, focus / có chữ ~280, không giãn 420.
 if (/flex-\[0_1_420px\]/.test(s4) || !/basis-\[200px\] focus-within:basis-\[280px\]/.test(s4)) loi.push(`${f4}: ô tìm Công việc còn giãn 420 px (Q6: ~200, focus / có chữ ~280)`);
-/* N322 (mockup v49): cặp chỗ xem lên đầu trang — Lưu trữ một mình sát mép phải. */
-if (!/const elLuuTru = elTt && <Link to=\{duongLuuTru\} className="[^"]*\bml-auto\b/.test(s4) || !/\{elLuuTru\}<\/>;/.test(s4)) loi.push(`${f4}: "Lưu trữ ›" không sát mép phải hàng lọc`);
+/* N337 (Luật V6, thay N322): Lưu trữ là mục cuối của cột mục, vẫn mang nhóm / chữ tìm / người đang xem. */
+if (!/\{ key: 'luu-tru', nhan: t\('Lưu trữ'\), so: null, den: duongLuuTru \}\],/.test(s4)) loi.push(`${f4}: "Lưu trữ" không còn là mục cuối cột mục`);
 // N285: hộp Lọc rộng theo nội dung — khoá bề rộng thì hàng Trạng thái / Chi nhánh (GV ≥ 3 chi nhánh) lòi ra ngoài hộp.
 if (!/aria-label=\{t\('Lọc việc'\)\} className="[^"]*\bw-max min-w-\[360px\]/.test(s4)) loi.push(`${f4}: hộp Lọc khoá bề rộng — hàng nút dài lòi ra ngoài hộp (N285)`);
 // N285: panel Hướng dẫn nằm trên thanh đầu — mở chuông / Tài khoản / ô tìm mà không đóng nó thì hộp bung ra bị che kín.
