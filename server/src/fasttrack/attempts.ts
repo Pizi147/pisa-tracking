@@ -1673,7 +1673,7 @@ function xoaDiemBaiThuong(p: Principal, a: ReturnType<typeof loadAttempt>, o: Sc
   db().prepare(`UPDATE assessment_scores SET raw_score = NULL, entered_by = ?, entered_at = ?, nhap_dau_ngay = NULL
       WHERE attempt_id = ? AND (band IS NOT NULL OR raw_score IS NOT NULL)`).run(p.userId, luc, a.id);
   for (const s of o) {
-    const path = scoreEditPath(p, a.class_id!, s.skill, { lich_su: 0, id: a.id });
+    const path = scoreEditPath(p, a.class_id!, s.skill, { lich_su: 0, kind: a.kind, id: a.id });
     writeAudit({
       actorUserId: p.userId, action: path === 'override' ? 'regular.score.override' : 'regular.score',
       entityType: 'assessment_score', entityId: s.id, entityLabel: `${maCt} · ${s.skill}`, before: s,

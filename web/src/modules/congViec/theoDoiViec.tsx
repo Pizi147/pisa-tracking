@@ -48,8 +48,9 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
      có dữ liệu"); đã có người theo dõi thì vẫn hiện để bỏ được. Nhật ký của việc gom không nhắc Theo dõi, không có dòng nào thì không vẽ. */
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
-  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được; chấm giữ luật cũ (Đợt 7). */
-  const o = g && !(loai === 'cham' && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được. Đợt 7 (bấm thử): Nhập điểm cũng vậy khi người xem
+     thêm được (Head / QT thêm người theo dõi đầu tiên); không thêm được và chưa ai theo dõi → không vẽ. */
+  const o = g && !(loai === 'cham' && !g.theoDoi.length && !g.coTheSuaTheoDoi) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />

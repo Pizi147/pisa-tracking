@@ -56,8 +56,8 @@ export function lamTaiCho(it: WorkItem): boolean {
     /* OV-13b (đặc tả OV-13 §1): Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ. Thiếu thông tin khác (Nhập điểm MT cũ, mốc thi) cần cả trang. */
     case 'bo_sung_ho_so': return !!it.emIds?.length;   // 06/11: sửa thông tin từng em tại chỗ, "Lưu · em tiếp ›"
     case 'missing_data': return (it.studentId !== null && (it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && !!it.cycleId)   // R3-W2: mốc PA · MT-QUA-THI: Lịch MT (N108 bỏ Chốt ngày thi)
-      /* Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ; Nhập MT cũ — khuôn (Theo dõi · Mô tả) + "Nhập điểm ›". */
-      || ((it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && !!it.cycleId) || (it.key.startsWith('lich-su:') && it.classId !== null);
+      /* Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ. Nhập MT cũ (PTA 22/12): vào thẳng trang Nhập điểm (khối Phụ trách · Theo dõi ở đầu trang). */
+      || ((it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && !!it.cycleId);
     /* UI-CV-TVV: Trao đổi với PH (TVV / QL khi em chưa có TVV). RC02 (PR-28): dòng dựng từ bước tuyến lô (`bao-ph:{id}`, không mang HV) — panel tự đọc HV của việc. */
     case 'bao_ph_yt': return !!it.viecId && (it.studentId !== null || it.key.startsWith('bao-ph:'));
     /* CV-LOI: Phân công GV môn / GVCN còn thiếu — tại chỗ · R1-NO-CU: "Chọn người phụ trách" (lớp đủ người) — hộp đổi người tại chỗ.

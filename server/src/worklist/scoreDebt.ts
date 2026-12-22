@@ -1,7 +1,7 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
-import { KHOA_CHAM_GIAO, ghiDeHieuLuc } from './ghiDe.ts';
+import { KHOA_CHAM_GIAO, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
@@ -154,7 +154,8 @@ function nguoiGiuOId(classId: number, skill: string, tuan: string, today: string
  */
 type GiaoCham = { id: number; ten: string | null };
 export function giaoCham(): { o: (classId: number, kind: string | null | undefined, tuan: string | null | undefined, luat: number | null) => GiaoCham | null; lop: (uid: number, classId: number) => boolean } {
-  const m = nho('giao-cham', () => {
+  /* Nhớ cả request ghi (đường ghi nhiều ô hỏi từng ô — K18): quên khi ghi `viec_khoa` / tài khoản / vai / đợt. */
+  const m = nhoTheoBang(['viec_khoa', 'users', 'user_roles', 'report_periods'], 'giao-cham', () => {
     const ds = [...ghiDeHieuLuc().values()].flatMap((g) => { const k = g.loai === 'cham' ? KHOA_CHAM_GIAO.exec(g.khoa) : null; return k ? [{ g, k }] : []; });
     const tuan = ds.length ? new Map((db().prepare(`SELECT id, week_start FROM report_periods WHERE id IN (SELECT value FROM json_each(?))`)
       .all(JSON.stringify([...new Set(ds.map((x) => Number(x.k[3])))])) as any[]).map((r) => [r.id as number, String(r.week_start).slice(0, 10)])) : new Map<number, string>();
@@ -168,7 +169,8 @@ export function giaoCham(): { o: (classId: number, kind: string | null | undefin
     return { o, lop };
   });
   return {
-    o: (classId, kind, tuan, luat) => (m.o.size && tuan ? m.o.get(`${classId}|${kind ?? 'mock'}|${tuan.slice(0, 10)}|${luat ?? 0}`) ?? null : null),
+    /* Môn chưa phân công: dòng "Tất cả" đứng tên Head chi nhánh của lớp (`gomBaiChuaCham` · `headCn`) → khoá `u{Head}`, không `u0`. */
+    o: (classId, kind, tuan, luat) => (m.o.size && tuan ? m.o.get(`${classId}|${kind ?? 'mock'}|${tuan.slice(0, 10)}|${luat ?? nguoiXemGoc(bangLop().get(classId)?.branchId ?? null) ?? 0}`) ?? null : null),
     lop: (uid, classId) => m.lop.has(`${uid}|${classId}`),
   };
 }

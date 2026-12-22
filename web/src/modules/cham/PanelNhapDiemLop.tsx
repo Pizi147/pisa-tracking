@@ -3,8 +3,31 @@ import { Link } from 'react-router-dom';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DiemTheoLop } from './DiemTheoLop.tsx';
+import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { DongTheoDoi } from '../congViec/KhoiGiaoViec.tsx';
+import { OPtGhiDe } from '../congViec/OPtGhiDe.tsx';
+import { useKhoiKhoa } from '../congViec/theoDoiViec.tsx';
 import { quyCheNhapDiem } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+
+/**
+ * Đợt 7 · Việc 1 (PTA 22/12): Nhập MT cũ — bấm dòng ở Công việc vào THẲNG trang này (không thêm lượt bấm, K3); Phụ trách (giao bất kì ai) · Theo dõi · Hạn
+ * ở đầu trang, cùng khối với Theo dõi Nhập điểm (`KhoiPtHan`). Một request (`GET /giao-viec-khoa/mt_cu`). Không quyền / việc đã xong → không vẽ.
+ */
+function KhoiMtCu({ classId }: { classId: number }) {
+  const khoa = `lich-su:${classId}`;
+  const { gv, thaoTac, loi, xong } = useKhoiKhoa({ loai: 'mt_cu', khoa, tieuDe: '', pt: null, han: null, tt: true });
+  const g = gv.g;
+  if (loi || xong || !g) return null;
+  const ten = g.phuTrach[0]?.ten ?? '';
+  return (
+    <div className="pt-4">
+      <KhoiPtHan han={g.han} loaiHan="viec-van-hanh"
+        pt={g.coTheDoiNguoi ? <OPtGhiDe it={{ doiNguoi: { loai: 'mt_cu', khoa }, ownerId: g.phuTrach[0]?.id ?? null }} ten={ten} onDoi={() => gv.reload()} /> : ten}
+        theoDoi={<DongTheoDoi gon ds={[g]} dat={() => {}} reload={gv.reload} thaoTac={thaoTac} />} />
+    </div>
+  );
+}
 
 /**
  * NHẬP ĐIỂM MỘT LỚP TẠI CHỖ (OV-15b mục 5, C16; mockup 2 khung 4) — thay tab Test › Điểm theo lớp. Mở từ ⋯ hàng lớp (Học viên & Lớp),
@@ -31,6 +54,7 @@ export function PanelNhapDiemLop({ classId, classCode, luot, loc, onDong, quayLa
     <KhungPanel hd="nhap-diem" tieuDe={ma ? (loc === 'cu' ? t('Nhập điểm MT cũ · {lop}', { lop: ma }) : t('Nhập điểm · {lop}', { lop: ma })) : t('Nhập điểm')} dau={dau} rong="bang" quayLai={quayLai} onDong={onDong}
       /* GD-4b Q58: link `?trong=cu` (nhập MT cũ). Lượt / vai nằm trong `DiemTheoLop` — câu theo lượt (Q1, Q82) không vẽ ở đây. */
       quyChe={loc === 'cu' ? quyCheNhapDiem({ thuong: false, mtCu: true }) : null}>
+      {loc === 'cu' && <KhoiMtCu classId={classId} />}
       <div className="pt-3">
         <DiemTheoLop classId={classId} gon chonMon luotBanDau={luot ?? undefined} locBanDau={loc} onMaLop={setMaTai} />
       </div>

@@ -95,6 +95,8 @@ export async function runPrDot7Tests(t: YThucTestKit) {
   const perm: any = await import('../permissions.ts');
   const cham: any = await import('../cham/canCham.ts');
   const dl: any = await import('../cham/diemTheoLuot.ts');
+  const rg: any = await import('../normal/regular.ts');
+  const mv: any = await import('../worklist/moViec.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const KHOA_CHAM = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
 
@@ -145,6 +147,23 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     /* Công việc: người được giao có dòng, người theo luật không còn. */
     const cv = (q: any) => (mw.myWork(q, {}).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]).some((x) => x.key === it.key);
     if (sau.length) assert(cv(xa) && !cv(luat), 'Công việc: dòng thuộc người được giao');
+    /* Bấm thử Đợt 7: chuông người được giao mở đúng việc (`?viec=` khoá) + mã lớp; hộp đổi người biết người theo luật ("Về mặc định" vẽ lại tên ngay). */
+    const tin = mot(`SELECT title, duong FROM notifications WHERE user_id = ? AND kind = 'giao_viec' ORDER BY id DESC LIMIT 1`, xa.userId);
+    const maLop = mot('SELECT code FROM classes WHERE id = ?', cid).code;
+    assert(tin?.duong === `/cong-viec?viec=${encodeURIComponent(it.key)}` && String(tin.title).includes(maLop), `chuông mở đúng việc + mã lớp: ${JSON.stringify(tin)}`);
+    assert(gd.xemHopGhiDe(head, 'cham', it.key).macDinh?.id === u, 'hộp đổi người: người theo luật (Về mặc định)');
+    /* Bấm thử Đợt 7: người được giao nhập hết ô → việc xong; Head mở lại theo khoá ra đúng việc của người được giao (không ra việc cũ của người theo luật). */
+    const cuaXa = sau.filter((c) => c.userId === xa.userId);
+    let du = cuaXa.length > 0;
+    for (const c of cuaXa) if (ma(() => att.saveScore(xa, c.attemptId, c.skill, luoi.ft ? { band: 6 } : { rawScore: 10 })) !== 200) du = false;
+    xoaNho();
+    assert(du && !oViec().some((c) => c.userId === xa.userId), 'người được giao nhập hết ô của việc');
+    {
+      const r = mv.moViecTheoKhoa(head, it.key);
+      assert(r.key === it.key && r.xong && r.owner === xa.fullName, `mở lại việc đã xong: đúng người được giao: ${JSON.stringify({ key: r.key, xong: r.xong, owner: r.owner })}`);
+      assert(mv.moViecTheoKhoa(luat, it.key).owner === xa.fullName, 'người theo luật mở link cũ: việc đã xong của người được giao');
+      assert(ma(() => mv.moViecTheoKhoa(la, it.key)) === 403, 'người ngoài mở việc đã xong: 403');
+    }
     /* Hoàn tác: về người theo luật. */
     gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: null, phuTrachCu: xa.userId });
     xoaNho();
@@ -177,6 +196,64 @@ export async function runPrDot7Tests(t: YThucTestKit) {
     assert(perm.scoreEditPath(xem, cid, o.skill, { lich_su: 0, kind, id: o.attemptId }) === null, 'người theo dõi: không có quyền nhập');
     assert(ma(() => att.saveScore(xem, o.attemptId, o.skill, luoi.ft ? { band: 6 } : { rawScore: 10 })) === 403, 'người theo dõi lưu điểm: 403');
     assert(ma(() => cham.chamSheet(ngoai, cid, { periodId: per, kind })) === 403, 'sau khi thêm theo dõi: người ngoài vẫn 403');
+    /* Giao việc cho người khác → dòng Đang theo dõi + panel ghi Phụ trách là người được giao. */
+    const nhan = taiKhoan('nhancham7', 'teacher', 'CP');
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: nhan.userId, phuTrachCu: null });
+    xoaNho();
+    const d2 = (td.nhomTheoDoiViec(xem) as any[]).flatMap((g) => [...g.mo, ...g.vuaXong]).find((x: any) => x.khoa === it.key);
+    assert(d2?.phuTrach === nhan.fullName && d2?.viec?.owner === nhan.fullName, `Đang theo dõi: Phụ trách phải là người được giao: ${JSON.stringify({ pt: d2?.phuTrach, owner: d2?.viec?.owner })}`);
+  }));
+
+  /** Việc Nhập điểm (khoá theo đợt) ở "Tất cả" của Head, lọc thêm theo `loc` → khoá tách + ô nợ của việc (không chấm chéo, đúng tuần, đúng loại bài). */
+  const viecCham = (head: any, loc: (it: any, cid: number, kind: string) => boolean) => {
+    xoaNho();
+    const ds = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
+    const it = ds.find((x) => { const k = KHOA_CHAM.exec(x.key); return k && loc(x, Number(k[1]), k[2]); });
+    if (!it) return null;
+    const [, cid, kind, per, u] = KHOA_CHAM.exec(it.key)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
+    const tuan = String(mot('SELECT week_start AS w FROM report_periods WHERE id = ?', per).w).slice(0, 10);
+    const oViec = () => (sd.noDiemKemTuan(head, demoToday(), [cid]) as any[])
+      .filter((c) => !c.chamCheo && c.tuanThi?.slice(0, 10) === tuan && (mot('SELECT kind FROM assessment_attempts WHERE id = ?', c.attemptId).kind ?? 'mock') === kind);
+    return { it, cid, kind, per, u, oViec };
+  };
+
+  check('Dot7-2c · môn CHƯA phân công: Head giao việc Nhập điểm (khoá u{Head}) cho GV chi nhánh khác → GV đó nhập được ô, Nợ điểm thuộc GV đó; người ngoài 403', () => thu(() => {
+    const head = P.mbManager;
+    const goc = viecCham(head, (x, _c, k) => Number(KHOA_CHAM.exec(x.key)![4]) > 0 && k === 'mock');
+    assert(goc, 'seed: cần một việc Nhập điểm Mock có người giữ');
+    const o0 = goc!.oViec()[0];
+    assert(o0, 'seed: việc không có ô nợ');
+    /* Bỏ mọi phân công môn đó ở lớp → môn chưa phân công: dòng "Tất cả" đứng tên Head chi nhánh. */
+    conn.prepare('DELETE FROM teacher_assignments WHERE class_id = ? AND skill = ?').run(goc!.cid, o0.skill);
+    const h = headCua(mot('SELECT branch_id AS b FROM classes WHERE id = ?', goc!.cid).b);
+    const v = viecCham(head, (x, c, k) => c === goc!.cid && k === 'mock' && x.key.endsWith(`|p${goc!.per}|u${h}`));
+    assert(v, `môn chưa phân công phải ra việc khoá u{Head} (${h}) ở lớp ${goc!.cid}`);
+    const o = v!.oViec().find((c) => c.skill === o0.skill);
+    assert(o, 'ô của môn chưa phân công phải còn trong Nợ điểm');
+    const xa = taiKhoan('chuapc7', 'teacher', 'CP'), la = taiKhoan('chuapcla7', 'teacher', 'CP');
+    const quyen = (q: any) => perm.scoreEditPath(q, o.classId, o.skill, { lich_su: 0, kind: 'mock', id: o.attemptId });
+    assert(quyen(xa) === null, 'trước khi giao: không nhập được');
+    gd.doiGhiDe(head, 'cham', { khoa: v!.it.key, userId: xa.userId, phuTrachCu: null });
+    xoaNho();
+    assert(quyen(xa) === 'assigned', 'người được giao nhập được ô môn chưa phân công');
+    assert(quyen(la) === null, 'người không liên quan: không nhập được');
+    assert(v!.oViec().filter((c) => c.skill === o0.skill).every((c) => c.userId === xa.userId), `Nợ điểm môn chưa phân công phải thuộc người được giao: ${JSON.stringify(v!.oViec())}`);
+    assert(ma(() => att.saveScore(xa, o.attemptId, o.skill, { band: 6 })) === 200, 'người được giao lưu điểm được');
+  }));
+
+  check('Dot7-2d · lớp THƯỜNG: Head giao việc Nhập điểm (Progress / Final…) cho GV chi nhánh khác → GV đó lưu được điểm lớp thường (trước giao 403); người ngoài 403', () => thu(() => {
+    const head = P.mbManager;
+    const v = viecCham(head, (x, _c, k) => Number(KHOA_CHAM.exec(x.key)![4]) > 0 && k !== 'mock' && k !== 'mt0');
+    assert(v, 'seed: cần một việc Nhập điểm lớp thường có người giữ');
+    const o = v!.oViec().find((c) => sd.laNguoiGiuO({ userId: v!.u }, v!.cid, c.skill, c.tuanThi, demoToday()));   // ô của chính việc (người giữ theo luật = đuôi khoá)
+    assert(o, 'seed: việc lớp thường không có ô nợ');
+    const xa = taiKhoan('thuong7', 'teacher', 'CP'), la = taiKhoan('thuongla7', 'teacher', 'CP');
+    const luu = (q: any) => ma(() => rg.saveRegularScore(q, o.attemptId, o.skill, { score: 1, total: 10 }, demoToday()));
+    assert(luu(xa) === 403, 'trước khi giao: GV chi nhánh khác lưu điểm lớp thường: 403');
+    gd.doiGhiDe(head, 'cham', { khoa: v!.it.key, userId: xa.userId, phuTrachCu: null });
+    xoaNho();
+    assert(luu(la) === 403, 'người không liên quan: 403');
+    assert(luu(xa) === 200, 'người được giao lưu điểm lớp thường được');
   }));
 
   check('Dot7-3 · Head giao Nhập MT cũ cho GV chi nhánh khác → người đó mở trang Điểm theo lớp đúng lượt MT của lớp, nhập ô MT cũ (ô lượt thường / lớp khác 403); người theo dõi chỉ xem; người ngoài 403; Hoàn tác về như cũ', () => thu(() => {

@@ -149,8 +149,8 @@ export function chuongTrinhCuaLuot(a: { class_id?: number | null; cycle_id?: num
 }
 
 /** Đường ghi điểm / "-" của lượt: có lớp → `scoreEditPath`; lượt không lớp → Quản lý / Quản trị phủ chi nhánh của em (`override`). */
-function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number }, skill: string): ReturnType<typeof scoreEditPath> {
-  if (a.class_id) return scoreEditPath(p, a.class_id, skill, { lich_su: 0, id: a.id });
+function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number; kind: string | null }, skill: string): ReturnType<typeof scoreEditPath> {
+  if (a.class_id) return scoreEditPath(p, a.class_id, skill, { lich_su: 0, kind: a.kind, id: a.id });   // Đợt 7: `kind` — khoá việc Nhập điểm được giao theo loại bài
   const ctx = { studentId: a.student_id };
   return can(p, PERMISSIONS.SCORE_OVERRIDE, ctx) || qlDiem(p, ctx) ? 'override' : null;
 }

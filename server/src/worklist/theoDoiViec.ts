@@ -450,8 +450,11 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
           attemptId: a.id, studentId: a.studentId, studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: u, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
       }
       for (const it of dongs.length ? gomBaiNhapDiem(pu, today, ctCua, dongs) : []) {
-        viecMo.set(`cham|${it.key}`, { han: it.due, quaHan: it.urgency === 'overdue', lop: it.classCode, ten: pu.fullName, nhan: it.statusLabel ?? 'Chưa nhập điểm',
-          viec: { ...it, mine: false, owner: pu.fullName } });
+        /* Đợt 7 · Việc 2: việc đã giao người khác (ghi đè `cham`) — Phụ trách là người được giao (ghi đè nhớ theo request, 0 câu thêm). */
+        const gd = ghiDeHieuLuc().get(`cham|${it.key}`);
+        const ten = gd ? gd.ten ?? '' : pu.fullName;
+        viecMo.set(`cham|${it.key}`, { han: it.due, quaHan: it.urgency === 'overdue', lop: it.classCode, ten, nhan: it.statusLabel ?? 'Chưa nhập điểm',
+          viec: { ...it, mine: false, owner: ten, ...(gd ? { ownerId: gd.pt } : {}) } });
       }
     }
     if (rows.some((r) => r.loai === 'bc_ph' && r.u === u)) {

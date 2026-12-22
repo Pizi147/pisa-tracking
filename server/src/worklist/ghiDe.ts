@@ -11,7 +11,7 @@
  *    ("Tất cả", chỉ nhóm đó + lớp đó) — chỉ khi có dòng giao cho tôi.
  */
 import { db, tx } from '../db.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { PERMISSIONS, VAI_GDCN } from '../../../shared/domain/index.ts';
 import { bangLop, can, isCoreTeacherOf, loadPrincipal, teachesClass, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -110,7 +110,8 @@ export const doiDuoc = (p: Principal, branchId: number | null): boolean =>
 type GhiDe = { id: number; loai: LoaiGhiDe; khoa: string; pt: number; ten: string | null; giaoBoi: string | null; branchId: number | null };
 /** Mọi ghi đè CÒN hiệu lực — MỘT câu mỗi request (chỉ mục một phần `phu_trach_id`). Khoá `loai|khoa`. */
 export function ghiDeHieuLuc(): Map<string, GhiDe> {
-  return nho('n154:ghi-de', () => new Map((db().prepare(
+  /* Nhớ cả request ghi (quyền từng ô hỏi lại — K18); quên khi ghi `viec_khoa` / tài khoản / vai. */
+  return nhoTheoBang(['viec_khoa', 'users', 'user_roles'], 'n154:ghi-de', () => new Map((db().prepare(
     `SELECT k.id, k.loai, k.khoa, k.phu_trach_id AS pt, u.full_name AS ten, g.full_name AS giao_boi, k.branch_id
        FROM viec_khoa k JOIN users u ON u.id = k.phu_trach_id LEFT JOIN users g ON g.id = k.giao_boi
       WHERE k.phu_trach_id IS NOT NULL AND ${CON_LAM('k.phu_trach_id')}`,
@@ -160,7 +161,8 @@ export const nguoiXemGoc = (branchId: number | null): number | null => headCua(b
 
 type Nguoi = { id: number; ten: string | null };
 /** `ungVien` = người liên quan (đã làm được việc) — ô chọn đưa lên đầu; chọn được mọi tài khoản còn làm việc (`/ref/nguoi`, `branchId` xếp thứ tự). */
-export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
+/** `macDinh`: người theo luật khi khoá mang người (Nhập điểm · Báo cáo PH) — web vẽ lại tên ngay sau "Về mặc định"; null = không biết từ khoá. */
+export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; macDinh: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
 
 /** Người liên quan: tài khoản hoạt động có vai ở chi nhánh việc (vai làm được loại đó) VÀ làm được đúng việc (`lamDuoc`). Một câu + nạp vai từng người (vài người). */
 function ungVienCua(c: NguCanh): Nguoi[] {
@@ -187,8 +189,9 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
   const c = nguCanh(loai, khoa);
   if (!doiDuoc(p, c.branchId)) throw forbidden('Chỉ Head, GĐCN hoặc Quản trị đổi được người phụ trách việc này.');
   const pt = ptHieuLuc(c);
-  const ten = pt ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(pt) as any)?.full_name ?? null : null;
-  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten } : null, ungVien: ungVienCua(c), branchId: c.branchId };
+  const tenCua = (id: number) => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null;
+  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
+    macDinh: c.gv ? { id: c.gv, ten: tenCua(c.gv) } : null, ungVien: ungVienCua(c), branchId: c.branchId };
 }
 
 /**
@@ -219,12 +222,15 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
       .run(c.loai, id, ptNay == null ? null : String(ptNay), moi == null ? null : String(moi), p.userId, luc);
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'ghi_de.mac_dinh' : 'ghi_de.giao', entityType: 'viec_khoa', entityId: id,
       entityLabel: TEN[c.loai], before: { khoa: c.khoa, phuTrach: ptNay }, after: { khoa: c.khoa, phuTrach: moi } });
-    const tin = (uid: number, title: string, nhom: NhomTin) => {
+    /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
+    const lop = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as any)?.code ?? null : null;
+    const ten = [TEN[c.loai], lop].filter(Boolean).join(' · ');
+    const tin = (uid: number, title: string, nhom: NhomTin, duong: string) => {
       if (uid === p.userId) return;
-      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong: '/cong-viec' });
+      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong });
     };
-    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${TEN[c.loai]}`, 'viec');
-    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${TEN[c.loai]}`, 'biet');
+    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`);
+    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', '/cong-viec');
   });
   return xemHopGhiDe(p, c.loai, c.khoa);
 }
