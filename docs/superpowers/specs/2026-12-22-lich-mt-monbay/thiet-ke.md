@@ -37,7 +37,7 @@ Không làm: lộ trình cũ; chi nhánh khác; sửa hay xoá điểm đã có;
 | 4 | Chưa có điểm, tuần DSHS đã qua, **đã ghi vắng** và web đang xếp bù từ tuần này (trong 8 tuần) | Giữ tuần bù. Không có dấu vắng thì không phải bù: theo luật 5, 6 |
 | 5 | Chưa có điểm, tuần DSHS đã qua, pisa_students có lượt thi trong 3 tuần sau đó | Tuần thi = tuần của lượt thi thật |
 | 6 | Còn lại (đã qua, chưa thi) | Tuần thi = tuần DSHS |
-| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Số trên Case đổi theo; kỳ vọng tăng theo số mới thì xét lại Case như luật 15 (chỉ MT thi trong 4 tuần gần đây). Tuần đó đã có MT khác → không thêm, đưa danh sách |
+| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Số trên Case đổi theo; kỳ vọng tăng theo số mới thì xét lại Case như luật 15 (chỉ MT thi trong 4 tuần gần đây). Tuần đó đã có MT khác → không thêm, đưa danh sách. *Session code tự thêm, chủ SP chưa duyệt:* một MT chưa thêm được vì trùng tuần thì các MT thiếu sau nó cũng chưa thêm (giữ thứ tự), đưa danh sách; dữ liệu 22/12 không HV nào gặp |
 | 8 | Web có, DSHS không ghi, chưa có điểm | "Đã huỷ" (khôi phục được), không đánh lại số; có điểm hoặc chưa xếp tuần thì giữ |
 | 9 | DSHS ghi hết / không có số lần test, học KCK | Chưa có điểm → "Đã huỷ"; có điểm thì giữ |
 | 10 | DSHS ghi một kỹ năng, vd "(W)" | MT đó chỉ xếp đúng kỹ năng ấy |
