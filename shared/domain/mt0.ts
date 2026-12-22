@@ -69,6 +69,15 @@ export function tuanMuonNhatMt0(o: { tuanBatDauFt: string | null; tuanCuoiKhoa: 
   return null;
 }
 
+/** Tuần sớm nhất / muộn nhất của MT0 xếp ở lớp thường — một luật cho xếp một HV và xếp nhiều. `final` = tuần Final của chính HV (thi bù muộn thì tính từ đó). */
+export function khungTuanMt0(tuanFinalLop: string | null, final: { dau: string; cuoi: string } | null | undefined): { tuanSomNhat: string | null; tuanMuonNhat: string | null } {
+  const moi = finalRoiMt0(tuanFinalLop);
+  return {
+    tuanSomNhat: moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null }) : final?.dau ?? tuanFinalLop,
+    tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: null, tuanCuoiKhoa: moi && final && final.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop }),
+  };
+}
+
 /**
  * Kiểm tuần mới của MT0: không sớm hơn tuần Cuối khoá (N335: tuần sau Final; `tuanSomNhat`, so với tuần sớm nhất `tuanDau`), muộn nhất tuần 2 FT (so với
  * tuần muộn nhất `tuanMoi`), luôn trước MT1. Hợp lệ → null.

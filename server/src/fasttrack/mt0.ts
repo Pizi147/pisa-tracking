@@ -80,13 +80,20 @@ export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly numb
   return doi.map((x) => x.id);
 }
 
-/** Mỗi lớp luật N335 có HV lên FT → ngày (giờ VN) đầu tiên có HV được chốt (dòng lịch sử MT0 tạo / chọn lại). Một câu cho mọi lớp, nhớ trong request. */
-const ngayChotLenFt = () => nhoTheoBang(['assessment_attempts', 'attempt_schedule_history', 'report_periods'], 'n335-chot-len-ft', () => new Map((db().prepare(
-  `SELECT m.class_id AS lop, MIN((SELECT MAX(h.created_at) FROM attempt_schedule_history h WHERE h.attempt_id = m.id AND h.action IN ('created', 'reopened'))) AS luc
-     FROM assessment_attempts m WHERE m.kind = 'mt0' AND m.status != 'cancelled' AND m.class_id IS NOT NULL
-      AND (SELECT MIN(p.week_start) FROM assessment_attempts f JOIN report_periods p ON p.id = f.planned_period_id
-            WHERE f.class_id = m.class_id AND f.kind = 'final' AND f.status != 'cancelled') >= ?
-    GROUP BY m.class_id`).all(MOC_FINAL_ROI_MT0) as { lop: number; luc: string | null }[]).map((r) => [r.lop, ngayVN(r.luc ?? '')])));
+/**
+ * Mỗi lớp luật N335 có HV lên FT → ngày (giờ VN) đầu tiên có HV được chốt (dòng lịch sử MT0 tạo / chọn lại). MT0 xếp tay (N340) chỉ tính khi HV có hướng Lên FT
+ * hoặc đã sang lộ trình FT, ngày = lúc chọn hướng. Một câu cho mọi lớp, nhớ trong request.
+ */
+const ngayChotLenFt = () => nhoTheoBang(['assessment_attempts', 'attempt_schedule_history', 'report_periods', 'lo_trinh_tiep_theo', 'learning_cycles'], 'n335-chot-len-ft', () => new Map((db().prepare(
+  `SELECT lop, MIN(CASE WHEN tay THEN MAX(COALESCE(luc, ''), COALESCE(chon, '')) ELSE luc END) AS luc FROM (
+     SELECT m.class_id AS lop, m.plan_source = 'manual' AS tay, COALESCE(lt.updated_at, cy.created_at) AS chon,
+            (SELECT MAX(h.created_at) FROM attempt_schedule_history h WHERE h.attempt_id = m.id AND h.action IN ('created', 'reopened')) AS luc
+       FROM assessment_attempts m JOIN learning_cycles cy ON cy.id = m.cycle_id
+       LEFT JOIN lo_trinh_tiep_theo lt ON lt.student_id = m.student_id AND lt.class_id = m.class_id AND lt.huong = 'fast_track'
+      WHERE m.kind = 'mt0' AND m.status != 'cancelled' AND m.class_id IS NOT NULL AND (m.plan_source != 'manual' OR lt.huong IS NOT NULL OR cy.route IS NOT NULL)
+        AND (SELECT MIN(p.week_start) FROM assessment_attempts f JOIN report_periods p ON p.id = f.planned_period_id
+              WHERE f.class_id = m.class_id AND f.kind = 'final' AND f.status != 'cancelled') >= ?)
+    GROUP BY lop`).all(MOC_FINAL_ROI_MT0) as { lop: number; luc: string | null }[]).map((r) => [r.lop, ngayVN(r.luc ?? '')])));
 /**
  * N335: bài Final này theo hạn chấm thứ Hai (`cham_final_len_ft`) không — lớp có HV lên FT, cả lớp một hạn. Head chốt sau thứ Hai đó thì giữ hạn thứ Tư,
  * việc không thành Muộn ngay khi Head bấm. Bài khác Final / tuần thi trước mốc: 0 câu.
@@ -293,18 +300,19 @@ export function noiMt0VaoFt(
   if (!co.length) return;
   const conn = db();
   const now = nowIso();
-  const mt0 = new Map<number, { id: number; coDiem: boolean; xepTay: boolean }>();
+  const mt0 = new Map<number, { id: number; coDiem: boolean; xepTay: boolean; con: boolean }>();
   theoLo(co.map((x) => x.cuCycleId!), (lo, ph) => {
     for (const r of conn.prepare(
       `SELECT a.id, a.cycle_id, a.plan_source,
-              EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS co_diem
+              EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS co_diem,
+              ${MT0_CON_SQL('a.id')} AS con
          FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.route IS NULL   -- chỉ MT0 còn ở khoá lớp thường
         WHERE a.kind = 'mt0' AND a.status != 'cancelled' AND a.cycle_id IN (${ph})`,
-    ).all(...lo) as any[]) mt0.set(r.cycle_id, { id: r.id, coDiem: !!r.co_diem, xepTay: r.plan_source === 'manual' });
+    ).all(...lo) as any[]) mt0.set(r.cycle_id, { id: r.id, coDiem: !!r.co_diem, xepTay: r.plan_source === 'manual', con: !!r.con });
   });
   const noi = co.flatMap((x) => {
     const m = mt0.get(x.cuCycleId!);
-    return m && x.ftCycleId ? [{ ...x, ftCycleId: x.ftCycleId, mt0Id: m.id }] : [];
+    return m && x.ftCycleId ? [{ ...x, ftCycleId: x.ftCycleId, mt0Id: m.id, con: m.con }] : [];
   });
   huyLuotChuaDiem(actorUserId, co.flatMap((x) => {
     const m = mt0.get(x.cuCycleId!);
@@ -316,9 +324,10 @@ export function noiMt0VaoFt(
     conn.prepare(`UPDATE assessment_attempts SET cycle_id = CASE id ${lo.map(() => 'WHEN ? THEN ?').join(' ')} END, updated_at = ?
                    WHERE id IN (${lo.map(() => '?').join(',')})`)
       .run(...lo.flatMap((x) => [x.mt0Id, x.ftCycleId]), now, ...lo.map((x) => x.mt0Id));
-    conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = CASE id ${lo.map(() => 'WHEN ? THEN ?').join(' ')} END, baseline_source = 'mt0'
-                   WHERE id IN (${lo.map(() => '?').join(',')}) AND baseline_attempt_id IS NULL AND baseline_score IS NULL`)
-      .run(...lo.flatMap((x) => [x.ftCycleId, x.mt0Id]), ...lo.map((x) => x.ftCycleId));
+    const dv = lo.filter((x) => x.con);   // MT0 đã xoá không làm đầu vào; khôi phục thì nối (`dauVaoTuMt0`)
+    if (dv.length) conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = CASE id ${dv.map(() => 'WHEN ? THEN ?').join(' ')} END, baseline_source = 'mt0'
+                   WHERE id IN (${dv.map(() => '?').join(',')}) AND baseline_attempt_id IS NULL AND baseline_score IS NULL`)
+      .run(...dv.flatMap((x) => [x.ftCycleId, x.mt0Id]), ...dv.map((x) => x.ftCycleId));
     /* PR-LCa (LCa-3): MT0 chưa điểm mang Target của lộ trình FT vừa mở (KCK: `datKck` xoá sau). */
     conn.prepare(`UPDATE assessment_attempts SET target_at_attempt = (SELECT cy.target_score FROM learning_cycles cy WHERE cy.id = assessment_attempts.cycle_id)
                    WHERE id IN (${lo.map(() => '?').join(',')})
@@ -332,10 +341,19 @@ export function noiMt0VaoFt(
   );
 }
 
-/** N340: MT0 xếp tay của HV đang ở lộ trình FT chưa có đầu vào → thành đầu vào, cùng luật `noiMt0VaoFt` (N264); đã có đầu vào thì giữ. */
+/** MT0 chưa bị xoá — "Xoá MT0" bỏ cả 4 kỹ năng, dòng lượt vẫn còn. Lượt không có dòng kỹ năng nào (dữ liệu cũ) là chưa xoá. */
+const MT0_CON_SQL = (id: string) => `COALESCE((SELECT MAX(k.required) FROM attempt_skills k WHERE k.attempt_id = ${id}), 1)`;
+
+/**
+ * N340: MT0 ở lộ trình FT ↔ đầu vào, cùng luật `noiMt0VaoFt` (N264): HV chưa có đầu vào → MT0 thành đầu vào, đã có thì giữ; MT0 đã xoá → đầu vào đang trỏ
+ * tới nó về trống. Trong `tx`.
+ */
 export function dauVaoTuMt0(attemptId: number): void {
-  db().prepare(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_source = 'mt0'
-                 WHERE id = (SELECT cycle_id FROM assessment_attempts WHERE id = ?) AND route IS NOT NULL AND baseline_attempt_id IS NULL AND baseline_score IS NULL`).run(attemptId, attemptId);
+  const conn = db(), lt = `id = (SELECT cycle_id FROM assessment_attempts WHERE id = ?)`;
+  if ((conn.prepare(`SELECT ${MT0_CON_SQL('?')} AS con`).get(attemptId) as any).con) {
+    conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = ?, baseline_source = 'mt0'
+                   WHERE ${lt} AND route IS NOT NULL AND baseline_attempt_id IS NULL AND baseline_score IS NULL`).run(attemptId, attemptId);
+  } else conn.prepare(`UPDATE learning_cycles SET baseline_attempt_id = NULL, baseline_source = NULL WHERE ${lt} AND baseline_attempt_id = ?`).run(attemptId, attemptId);
 }
 
 /** Lượt của lộ trình FT khi em về lớp thường (PR-CL B4) — MỘT kế hoạch cho xem trước (`xemChuyenLop.veThuong`) và thi hành (`veLopThuong`). */

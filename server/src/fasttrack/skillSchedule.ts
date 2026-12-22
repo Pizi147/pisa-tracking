@@ -3,7 +3,7 @@ import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
-  finalRoiMt0, gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMt0, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
+  gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -19,7 +19,7 @@ import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
-import { mt0TheoFinal } from './mt0.ts';
+import { dauVaoTuMt0, mt0TheoFinal, tuanFinalCuaKhoa } from './mt0.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
@@ -950,17 +950,10 @@ export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: 
       WHERE x.cycle_id = ? AND x.kind = ? AND x.attempt_no = ? AND x.status != 'cancelled'`,
   ).get(a.cycle_id, kind, no) as any)?.w ?? null;
   if (a.kind === 'mt0') {
-    const tuanFinalLop = a.route || !a.class_id ? null : classProgress(a.class_id).finalWeekStart;
-    /* Tuần Final của em (khoá lớp thường; chưa có bài Final thì theo lớp). Đã nối FT: không cần. */
-    const final = a.route ? null : conn.prepare(
-      `SELECT MIN(pr.week_start) AS dau, MAX(pr.week_start) AS cuoi FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
-         JOIN report_periods pr ON pr.id = k.planned_period_id WHERE x.cycle_id = ? AND x.kind = 'final' AND x.status != 'cancelled'`,
-    ).get(a.cycle_id) as any;
-    /* N340: MT0 xếp tay cho HV đang học FT chỉ cần trước MT1, không tính mốc vào FT. */
-    /* N335: sớm nhất tuần sau Final của em; em thi bù muộn thì "muộn nhất" tính từ tuần Final cuối của em. */
-    const moi = finalRoiMt0(tuanFinalLop);
-    const tuanSomNhat = a.route ? null : moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null }) : final?.dau ?? tuanFinalLop;
-    const tuanMuonNhat = tuanMuonNhatMt0({ tuanBatDauFt: a.route && a.plan_source !== 'manual' ? a.bat_dau ?? null : null, tuanCuoiKhoa: moi && final?.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop });
+    /* Đã nối FT: chỉ cần trước MT1, thêm tuần 2 FT khi MT0 do máy xếp (N340: xếp tay thì không). Còn ở lớp thường: theo tuần Final của lớp và của HV. */
+    const { tuanSomNhat, tuanMuonNhat } = a.route
+      ? { tuanSomNhat: null, tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: a.plan_source !== 'manual' ? a.bat_dau ?? null : null, tuanCuoiKhoa: null }) }
+      : khungTuanMt0(a.class_id ? classProgress(a.class_id).finalWeekStart : null, tuanFinalCuaKhoa([a.cycle_id]).get(a.cycle_id));
     return kiemTuanMt0({ tuanMoi: tuanCuoiMoi, tuanDau: tuanMoi, tuanSomNhat, tuanMuonNhat, tuanMt1: a.route ? tuanLuot('mock', 1, 'MIN') : null });
   }
   const cuoiMt0 = tuanLuot('mt0', 0, 'MAX');
@@ -1445,6 +1438,7 @@ export function setSkillScope(
       newValue: required ? (boTuan ? 'required:chua-xep' : 'required') : 'skipped',
       reason: reason ?? null, actor: p.userId,
     });
+    if (attempt.kind === 'mt0') dauVaoTuMt0(attemptId);   // N340: xoá hết kỹ năng → đầu vào về trống; khôi phục → nối lại
     const cw = recomputeCompletionWeek(attemptId, p.userId);
     writeAudit({
       actorUserId: p.userId, action: required ? 'attempt.restore_skill' : 'attempt.skip_skill',

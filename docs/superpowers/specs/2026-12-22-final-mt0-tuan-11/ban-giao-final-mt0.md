@@ -5,7 +5,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 ## Tiến độ
 - [x] Việc 1 · mốc + tuần MT0 + migrate `prFinalMt0`
 - [x] Việc 2 · bổ trợ trong tuần sau Final (`boTroKhiLen` là chỗ chọn duy nhất; cột mới `mini_test.len_ft`)
-- [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (`mocKhepBoTroFinal`, `dongMiniTest` ở `systemClose.ts`)
+- [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (hạn bộ bổ trợ đọc ngay trong câu lấy Case, `dongMiniTest` ở `systemClose.ts`)
 - [x] Việc 4 · hạn chấm Final (`hanChamFinalLenFt`, khoá `cham_final_len_ft` ở Hạn mặc định), việc chấm MT0 còn khi lớp đã kết thúc
 - [x] Việc 5 · tuần vào FT điền sẵn (`tuanVaoLopMacDinh`), xem trước Chuyển lớp, chữ hướng dẫn
 - [x] Việc 6 · MT0 ở Kế hoạch Test (cột MT0, + MT0, xếp nhiều, xoá / khôi phục / Hoàn tác, hồ sơ MT0)
@@ -38,6 +38,9 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: hồ sơ MT0 có Xoá, dải "Đã xoá", ghi chú lịch như MT. Hoàn tác xếp MT0 trả đầu vào về trống (chụp thêm `learning_cycles`).
 - Ruling: ô MT0 của HV đã chọn đường khác thì mờ "không dùng"; HV chưa chọn hướng thì là MT0 thường. Sai thì: chỉ khác độ đậm của ô.
 - Ruling: phép kiểm cũ `MT0-4b/c` đổi theo N340 (lưới nay có MT0).
+- Sửa sau rà: ① MT0 xếp tay của HV chưa chọn Lên FT không rút hạn chấm Final của lớp; ngày chốt = lúc chọn hướng (4d). ② Xoá MT0 của HV FT thì đầu vào về trống, khôi phục thì nối lại; MT0 đã xoá không thành đầu vào khi lên FT (6k). ③ Xếp nhiều và xếp một HV hỏi tuần sớm nhất / muộn nhất cùng một hàm `khungTuanMt0` (6l).
+- Ruling: ngày chốt của MT0 xếp tay lấy `lo_trinh_tiep_theo.updated_at`. Sai thì: Head sửa ghi chú hay Kỳ vọng sau thứ Hai làm hạn chấm lùi về thứ Tư (chỉ dễ hơn cho GV).
+- Số câu: tuần Final của lớp chỉ đọc khi có HV lên FT (Cuối khoá), nên trần sinh / huỷ bổ trợ giữ 96 / 87 như cũ.
 - Số câu: tuần Final của lớp hỏi nhiều lần trong một lượt chuyển cả lớp, nay nhớ trong request (`tuanFinalCacLop`); mốc khép bổ trợ đọc ngay trong câu lấy Case.
 
 ## Migrate trên bản chép `mig.sqlite`

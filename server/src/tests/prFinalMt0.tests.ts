@@ -692,6 +692,61 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
+  check('FinalMt0-4d · MT0 xếp tay của HV chưa chọn Lên FT không rút hạn chấm Final; chọn Lên FT tới hết T2 18/01 thì rút, chọn T3 thì giữ T4; đổi sang học lại thì về T4', () => {
+    thu('2027-01-20', () => {
+      const l = taoLop('ELE', '2027-01-11', 2), sid = l.sids[0];
+      const chonLuc = (luc: string) => { conn.prepare('UPDATE lo_trinh_tiep_theo SET updated_at = ? WHERE student_id = ?').run(luc, sid); xoaNho(); };
+      xepTay(l.classId, sid, '2027-01-18');
+      assert(hanFinal(l) === '2027-01-20', `chưa chọn hướng: ${hanFinal(l)}`);
+      lenFt(sid); chonLuc('2027-01-18T10:00:00.000Z');
+      assert(hanFinal(l) === '2027-01-18', `chọn T2: ${hanFinal(l)}`);
+      chonLuc('2027-01-18T18:30:00.000Z');   // 01:30 T3 19/01 giờ VN
+      assert(hanFinal(l) === '2027-01-20', `chọn T3: ${hanFinal(l)}`);
+      loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'hoc_lai' });
+      assert(hanFinal(l) === '2027-01-20' && mt0Cua(sid)[0].status === 'planned', `học lại: ${hanFinal(l)}`);
+    });
+  });
+
+  check('FinalMt0-6k · xoá MT0 của HV FT: đầu vào về trống, khôi phục thì nối lại; đầu vào nhập tay không đổi; xoá MT0 ở lớp thường rồi lên FT thì không thành đầu vào, khôi phục mới thành', () => {
+    thu('2027-01-06', () => {
+      const { sids: [a, b] } = taoFt(2, '2027-01-04');
+      conn.prepare(`UPDATE learning_cycles SET baseline_score = 4.5, baseline_source = 'manual' WHERE id = ?`).run(cyc(b).id);
+      for (const s of [a, b]) xepFt(s, '2027-01-11');
+      const dv = (s: number) => `${cyc(s).baseline_attempt_id === mt0Cua(s)[0].id ? 'mt0' : cyc(s).baseline_attempt_id}·${cyc(s).baseline_source}`;
+      assert(dv(a) === 'mt0·mt0' && dv(b) === 'null·manual', `tiền đề ${dv(a)} ${dv(b)}`);
+      for (const s of [a, b]) attempts.xoaLuot(QL, mt0Cua(s)[0].id);
+      assert(dv(a) === 'null·null' && dv(b) === 'null·manual' && cyc(b).baseline_score === 4.5, `xoá: ${dv(a)} ${dv(b)}`);
+      for (const s of [a, b]) attempts.duaLaiCaLuot(QL, mt0Cua(s)[0].id);
+      assert(dv(a) === 'mt0·mt0' && dv(b) === 'null·manual', `khôi phục: ${dv(a)} ${dv(b)}`);
+      const l = taoLop('BE', '2027-01-11'), [c] = l.sids, ft = lopDich('FT', true);
+      xepTay(l.classId, c, '2027-01-18'); attempts.xoaLuot(QL, mt0Cua(c)[0].id); xoaNho();
+      luat.apDungMotDong(QL, { sid: c, ngay: '2027-01-06', toClassId: ft }); xoaNho();
+      assert(cyc(c).route && mt0Cua(c)[0].cycle_id === cyc(c).id && dv(c) === 'null·null', `lên FT: ${cyc(c).route} ${dv(c)}`);
+      attempts.duaLaiCaLuot(QL, mt0Cua(c)[0].id);
+      assert(dv(c) === 'mt0·mt0', `khôi phục ở FT: ${dv(c)}`);
+    });
+  });
+
+  check('FinalMt0-6l · xếp nhiều MT0 lớp thường hỏi đúng như xếp một HV: HV thi bù Final muộn có "sớm nhất" riêng, quá xa thì hỏi "muộn nhất"; lớp luật cũ như cũ', () => {
+    thu('2027-01-06', () => {
+      const l = taoLop('ELE', '2027-01-11', 2), [a, b] = l.sids;
+      attempts.setPlanningWeek(QL, finalCua(b), ky('2027-01-18'));
+      const cau = (r: any, sid: number) => r.dong.find((x: any) => x.studentId === sid).bai[0]?.cau ?? null;
+      const xem = (w: string) => { const r = lo(l.classId, [a, b], w, { kind: 'mt0', xemTruoc: true }); return [cau(r, a), cau(r, b)]; };
+      const mot = (sid: number, w: string) => loi(() => xepTay(l.classId, sid, w))?.message ?? null;
+      const giong = (c: string | null, m: string | null) => c ? !!m?.startsWith(c) : m === null;
+      const x18 = xem('2027-01-18'), x08 = xem('2027-02-08');
+      assert(x18[0] === null && /MT0 sớm nhất/.test(x18[1] ?? ''), `tuần 18/01: ${x18}`);
+      assert(/MT0 muộn nhất/.test(x08[0] ?? '') && x08[1] === null, `tuần 08/02: ${x08}`);
+      assert(giong(x18[1], mot(b, '2027-01-18')) && giong(x08[0], mot(a, '2027-02-08')), `xếp một HV: ${mot(b, '2027-01-18')} | ${mot(a, '2027-02-08')}`);
+      const r = lo(l.classId, [a, b], '2027-01-18', { kind: 'mt0' });
+      assert(r.daLuu === 1 && mt0Cua(a).length === 1 && !mt0Cua(b).length, JSON.stringify(r.dong.map((x: any) => [x.hanhDong, x.loi])));
+      const cu = taoLop('ELE', '2026-12-28');
+      const xemCu = (w: string) => cau(lo(cu.classId, cu.sids, w, { kind: 'mt0', xemTruoc: true }), cu.sids[0]);
+      assert(xemCu('2026-12-28') === null && /MT0 sớm nhất/.test(xemCu('2026-12-21') ?? ''), `luật cũ: ${xemCu('2026-12-28')} | ${xemCu('2026-12-21')}`);
+    });
+  });
+
   check('FinalMt0-6h · khôi phục MT0 máy đã huỷ = MT0 của người: đổi hướng lần nữa máy không huỷ lại; tuần giữ', () => {
     thu('2027-01-06', () => {
       const { sids: [a] } = taoLop('BE', '2027-01-11');

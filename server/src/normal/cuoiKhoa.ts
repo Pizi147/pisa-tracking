@@ -329,7 +329,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     });
   }
   const tyLe = tyLeTongLo([...luotCua.values()].map((l) => l.id));
-  const tuanFinalLop = tuanFinalCacLop(luotCua.size ? [...theoLop.keys()] : []);
+  const tuanFinalLop = tuanFinalCacLop(dongs.filter((d) => d.toFt && luotCua.has(d.sid)).map((d) => d.fromClassId));
 
   const boTro: DongBoTroFinal[] = [], baoPh = new Map<number, { sid: number; viec: readonly string[] }>(), kyVongCase: DongCaseKyVong[] = [];
   for (const d of dongs) {
@@ -591,12 +591,13 @@ export function dongBoCheTaiFinal(p: Principal, classId: number, sids?: readonly
     ).all(...lo) as any[]) mt.set(r.student_id, r);
   });
   const homNay = demoToday();
-  const tuanFinalLop = tuanFinalCuaLop(classId);
+  const toFt = (l: any) => l.huong === 'fast_track' || !!l.is_fast_track;
+  const tuanFinalLop = [...lenh.values()].some(toFt) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const sinh: DongBoTroFinal[] = [], huy: any[] = [], giu: any[] = [];
   for (const [sid, x] of em) {
     const t = tyLe.get(x.a), l = lenh.get(sid), m = mt.get(sid);
     const du = !!t && t.tyLe !== null;
-    const b = du && l ? boTroKhiChot(l.huong, goiYCuaLuot(t!, tuanFinalLop), l.huong === 'fast_track' || !!l.is_fast_track) : null;
+    const b = du && l ? boTroKhiChot(l.huong, goiYCuaLuot(t!, tuanFinalLop), toFt(l)) : null;
     const can = !x.huy && !!b && (!!b.buoiMon || !l.is_fast_track);
     const doiLoai = can && !!m && !!m.len_ft !== !!b!.buoiMon;
     const boDuoc = !!m && m.ty_le === null && !m.dung;
