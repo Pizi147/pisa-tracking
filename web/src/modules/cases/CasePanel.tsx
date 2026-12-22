@@ -465,9 +465,10 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const paChoMoTa = khoaXn && dsPa.some(choMoTa);
   /* ② vòng nét đứt chỉ khi MỌI PA còn chờ xác nhận (chưa PA nào chạy); có PA chạy / không PA → như cũ. */
   const ttPa = !canDong ? 'xong' : ttCase === 'xong' || viecPa || dsPa.some((x) => !choMoTa(x)) ? 'dang' : 'cho';
+  const boFinalChay = dsPa.some((x) => x.kind === 'bo_tro_mien_phi' && (x.status === 'started' || x.status === 'planned'));   // N355 ③: PA này không chờ Xác nhận Case
   const paMuc = boTroXn ? (
-    <div className="muc cs-buoc" data-tt="cho">
-      <p className="muc-h">{t('Phương án')}<span className="muc-phu">{t('chạy khi xác nhận Case')}</span><span className="phai-h" ref={setOPaDau} /></p>
+    <div className="muc cs-buoc" data-tt={boFinalChay ? 'dang' : 'cho'}>
+      <p className="muc-h">{t('Phương án')}{!boFinalChay && <span className="muc-phu">{t('chạy khi xác nhận Case')}</span>}<span className="phai-h" ref={setOPaDau} /></p>
       <div className="ds-pa"><div ref={setOPa} />{dsThe}</div>
     </div>
   ) : (
