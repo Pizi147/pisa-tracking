@@ -1281,12 +1281,12 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
     if (check.blockers.length) {
       const mt = tuanThi ? mtKhacCungTuan(attempt.cycle_id, a.id, nay)[0] : undefined;
       if (r.week_start) return { giuTuan: tuanLich(r.week_start, today), ...(mt !== undefined ? { trungTuan: tuanLich(nay, today), trungMt: `MT${mt}` } : {}) };
-      if (tuanThi) throw loi(400, '{x} — chọn tuần thi khác.', { x: check.blockers.join(' · ') });
+      if (tuanThi) throw loi(400, '{x} — chọn tuần Test khác.', { x: check.blockers.join(' · ') });
       throw loi(400, '{x} — lưu điểm này sẽ dời bài về tuần này, trùng lượt MT. Kiểm lại đúng lượt chưa, hoặc dời lượt kia sang tuần khác rồi nhập.', { x: check.blockers.join(' · ') });
     }
     const canhBao = [vuot, ...check.warnings].filter(Boolean).join(' ');
     conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual', updated_at = ? WHERE id = ?`).run(pid, nowIso(), r.id);
-    const lyDo = tuanThi ? 'Nhập điểm phần đã huỷ — theo tuần thi' : 'Nhập điểm sớm — dời về tuần này';
+    const lyDo = tuanThi ? 'Nhập điểm phần đã huỷ — theo tuần Test' : 'Nhập điểm sớm — dời về tuần này';
     logSchedule(a.id, { action: 'skill_week_set', field: r.skill, oldValue: r.period_code, newValue: weekInfo(nay).code,
       reason: canhBao ? `${lyDo}. ${canhBao}` : lyDo, actor: p.userId });
     recomputeCompletionWeek(a.id, p.userId);

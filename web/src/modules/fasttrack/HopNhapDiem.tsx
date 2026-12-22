@@ -156,8 +156,8 @@ function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: 
  * thi bù — "vắng W3 SEP" (tuần cũ). Xuống dòng, không cắt (CA3-2).
  */
 function DongDau({ cell, thiBu = false }: { cell: Cell; thiBu?: boolean }) {
-  const { homNay } = useNgayNghiepVu(), trongPanel = useContext(OTrongPanel);   // Đợt 9: ô panel hẹp → chữ xuống dòng, không đè ô bên
-  /* LUAT-NX-MT: ô tuần thi bù — "vắng W3 SEP" (tuần cũ, `chuDoiVang` chung mọi ô điểm); lần vắng ở tooltip. R1-EN-2b: một dòng, mượn đệm ô ("absent W2 SEP" dài hơn 72 px). */
+  const { homNay } = useNgayNghiepVu(), trongPanel = useContext(OTrongPanel);
+  /* Ô tuần thi bù — "vắng W3 SEP" (`chuDoiVang`), lần vắng ở tooltip; một dòng, mượn đệm ô; panel hẹp thì xuống dòng. */
   if (thiBu && cell.daChot) {
     return <span className={`block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`} data-phu-odiem="" title={`${t('vắng lần')} ${Math.max(1, cell.daChot.lan)}`}>{chuDoiVang(cell.daChot.tuTuan, homNay)}</span>;
   }

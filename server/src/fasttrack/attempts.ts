@@ -2389,9 +2389,9 @@ export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhan
 
 /** Đợt 9: "Thi tuần" gửi lên → thứ Hai của tuần đó; không phải ngày / tuần chưa tới → 400. */
 function kiemTuanThi(v: unknown, today: string): string {
-  if (!isIsoDate(v)) throw badRequest('Tuần thi không hợp lệ.');
+  if (!isIsoDate(v)) throw badRequest('Tuần Test không hợp lệ.');
   const w = mondayOf(v);
-  if (w > mondayOf(today)) throw badRequest('Tuần thi chưa tới — chọn tuần này trở về trước.');
+  if (w > mondayOf(today)) throw badRequest('Tuần Test chưa tới — chọn tuần này trở về trước.');
   return w;
 }
 
