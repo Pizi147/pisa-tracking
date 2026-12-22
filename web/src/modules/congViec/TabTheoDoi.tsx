@@ -6,7 +6,6 @@ import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { DauKhan } from '../../ui/BieuTuong.tsx';
-import { ChipSos } from '../../ui/ChipSos.tsx';
 import { KhoiTuyen, MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { TrangThaiBuoc, Tuyen } from '../yThuc/kieu.ts';
 import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
@@ -18,7 +17,7 @@ import { ChonLop } from '../../ui/ChonLop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { chiaMucHan, laGanHan, mucHan } from '@shared/domain/index.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
-import { DaiNhom, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
+import { DaiNhom, NhanSos, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
 import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -223,7 +222,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
     <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || d.classCode ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
       <span className="cvA-lop">{d.classCode}</span>
       <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <NhanSos muc={sos} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={viec || undefined}>{viec}</span>
       <span className="cvA-pt" title={nguoi || undefined}><TenGon ten={nguoi ?? ''} /></span>
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(d.han)}</> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>

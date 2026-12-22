@@ -707,12 +707,16 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
     </span>
   );
 }
+/** Mức SOS cạnh tên HV — MỘT kiểu ở mọi danh sách Công việc (Mọi việc · Đang theo dõi). */
+export function NhanSos({ muc }: { muc: number }) {
+  return <span className={`cv-nhan ${lopSos(muc)}`} title={`SOS ${muc}`}><span className="sr-only">SOS {muc}</span><span aria-hidden>S{muc}</span></span>;
+}
 /** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (RP2 · WL1…) · vòng vàng nét đứt = có nháp (N98). */
 function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean; laCon?: boolean }) {
   if (daXong) return null;
   const sos = it.sos ?? (it.level ? mucSosTheoNhan(it.level.text) : null) ?? 0;
   return <>
-    {sos > 0 && !laCon && <span className={`cv-nhan ${lopSos(sos)}`} title={`SOS ${sos}`}><span className="sr-only">SOS {sos}</span><span aria-hidden>S{sos}</span></span>}
+    {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
     {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
     {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
