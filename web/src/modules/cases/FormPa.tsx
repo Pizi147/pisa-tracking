@@ -7,7 +7,7 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { CHU_TOI_THIEU_CASE,
   GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL,
-  coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, kiemGhiRoKhac, mauNoiDungPa, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
+  coNguoiDay, coSoBuoi, interventionKindsFor, khacNguoi, kiemGhiRoKhac, nguoiMacDinh, nhanNguoiDay, nhatKyPa,
   type GiaTriPa, type KetQuaNhatKy, type LoiTruong, type PaNhatKy,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -33,7 +33,7 @@ export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; 
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, phuNoiDung, kyNangMau }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -54,21 +54,16 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   tienTo?: string;
   /** Xác nhận PA. TU11 (chủ SP 19/11, mockup Ⓣ1 B1): PA Tutor không còn ô Số buổi khi xác nhận — số buổi ghi "a / b" ở Kết quả. */
   xacNhan?: boolean;
-  /** Góp ý GV 03/12 C (v33): Nội dung còn đúng câu mẫu → chữ mờ cạnh nhãn ("mẫu · sửa được"). */
-  phuNoiDung?: string;
-  /** Góp ý GV 03/12 C (v33 c1g) — Thêm PA: kỹ năng của Case → câu mẫu theo loại; đổi Loại khi Nội dung còn trống / còn đúng mẫu thì câu đổi theo. Có = gọn như Xác nhận PA (Thêm chi tiết). */
-  kyNangMau?: string | null;
+  /** Góp ý GV 03/12 C (v33 c1g) — Thêm PA gọn như Xác nhận PA (Thêm chi tiết). */
+  gonThem?: boolean;
 }) {
   const k = (x: string) => tienTo + x;
   const kinds = interventionKindsFor();
   const nhanNguoi = nhanNguoiDay(v.kind);
   /* Đổi Loại: Nội dung giữ; người còn là mặc định của loại cũ thì đổi theo mặc định của loại mới. */
-  const coMau = kyNangMau !== undefined;
-  const mauCu = coMau ? mauNoiDungPa(v.kind, kyNangMau) : '';
-  const doiLoai = (k: string) => dat({ kind: k, ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }),
-    ...(coMau && (!v.description.trim() || v.description === mauCu) ? { description: mauNoiDungPa(k, kyNangMau) } : {}) });
-  const gon = xacNhan || coMau;
-  const phuNd = phuNoiDung ?? (coMau && mauCu && v.description === mauCu ? t('mẫu · sửa được') : undefined);
+  /* Đợt 8 · N321: Nội dung GV tự ghi — đổi Loại giữ chữ đang gõ (bỏ câu mẫu). */
+  const doiLoai = (k: string) => dat({ kind: k, ...(khacNguoi(v.nguoi, nguoiMacDinh(v.kind)) ? {} : { nguoi: nguoiMacDinh(k) }) });
+  const gon = xacNhan || gonThem;
 
   const loai = chonLoai ? (
     <div>
@@ -92,7 +87,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   );
 
   const noiDung = (
-    <Truong nhan={t('Nội dung')} batBuoc phuNhan={phuNd} loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: v.description.trim().length, can: toiThieu }}>
+    <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: v.description.trim().length, can: toiThieu }}>
       <textarea className="field w-full" rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description}
         onChange={(e) => dat({ description: e.target.value })} placeholder={GOI_Y_MO_TA_PA} />
     </Truong>

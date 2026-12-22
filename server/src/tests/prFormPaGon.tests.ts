@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM FORM-PA-GON (góp ý GV 03/12 mục C — mockup `thiet-ke/v33/gop-y-gv.html`, chủ SP duyệt 03/12): form Xác nhận PA gọn.
- *  · Nội dung điền sẵn câu mẫu theo loại PA (XM-1 duyệt: để nguyên vẫn lưu được); loại không có mẫu đủ nghĩa → trống, GV tự viết.
+ *  · Đợt 8 · N321 (chủ SP 22/12, thay XM-1): Nội dung mở ra trống, GV tự ghi — bỏ câu mẫu theo loại PA.
  *  · Ba lối ít dùng (Ghi kết quả… · Đề xuất PA khác… · Không cần theo dõi…) vào ⋯; Người dạy / Số buổi vào "Thêm chi tiết".
  */
 import { readFileSync } from 'node:fs';
@@ -14,26 +14,19 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   console.log('\nFORM-PA-GON · Xác nhận PA gọn');
 
-  check('FPG-1 · câu mẫu Nội dung theo loại PA: Tutor / Tự học / Tăng cường có mẫu đủ ≥ 8 ký tự, lưu thẳng được; loại khác trống', () => {
-    const tu = d.mauNoiDungPa('tutor', 'Reading', 'đến MT3');
-    assert(tu === 'Học Tutor Reading 1–1, 2 buổi / tuần, đến MT3.', tu);
-    assert(d.mauNoiDungPa('tutor', 'Reading', null) === 'Học Tutor Reading 1–1, 2 buổi / tuần, đến MT kế tiếp.', 'không mốc → "đến MT kế tiếp"');
-    assert(d.mauNoiDungPa('self_study', 'Writing') === 'Tự học Writing theo lộ trình, nộp bài hằng tuần cho GV.', d.mauNoiDungPa('self_study', 'Writing'));
-    assert(d.mauNoiDungPa('extra_homework', 'Listening') === 'Thêm 2 bài Listening / tuần, GV chữa trên lớp.', d.mauNoiDungPa('extra_homework', 'Listening'));
-    assert(d.mauNoiDungPa('tutor', null, 'đến MT3') === 'Học Tutor 1–1, 2 buổi / tuần, đến MT3.', 'không kỹ năng: không hai dấu cách');
-    for (const k of ['teaching_adjust', 'extra_support', 'other_proposal', 'bo_tro']) assert(d.mauNoiDungPa(k, 'Reading', 'đến MT3') === '', `${k} không có mẫu`);
-    for (const k of ['tutor', 'self_study', 'extra_homework']) {
-      const v = { ...d.paMoi(k), description: d.mauNoiDungPa(k, 'Speaking', 'đến MT4') };
-      assert(d.loiFormPa(v, { toiThieu: d.CHU_TOI_THIEU_CASE }).every((l: any) => l.khoa !== 'noi-dung'), `${k}: mẫu phải qua kiểm Nội dung`);
-      assert(v.description.length <= d.TRAN_CHU.noiDungPa, `${k}: mẫu ≤ trần`);
+  check('FPG-1 · N321: Nội dung PA không điền sẵn — mọi loại mở ra trống và báo thiếu Nội dung khi lưu; nháp câu mẫu cũ coi là trống', () => {
+    assert(d.mauNoiDungPa === undefined, 'không còn câu mẫu');
+    for (const k of ['tutor', 'self_study', 'extra_homework', 'teaching_adjust', 'extra_support']) {
+      assert(d.paMoi(k).description === '', `${k}: Nội dung mở ra trống`);
+      assert(d.loiFormPa(d.paMoi(k), { toiThieu: d.CHU_TOI_THIEU_CASE }).some((l: any) => l.khoa === 'noi-dung'), `${k}: trống → báo thiếu Nội dung`);
     }
+    assert(d.laCauMauPaCu('Học Tutor Reading 1–1, 2 buổi / tuần, đến MT kế tiếp.') && !d.laCauMauPaCu('Học Tutor Reading: luyện dạng True/False/Not Given'), 'nhận câu mẫu cũ, không nhầm chữ GV');
   });
 
-  check('FPG-2 · web: Xác nhận PA điền mẫu + nhãn "mẫu · sửa được"; ba lối phụ vào ⋯; Người dạy / Số buổi trong "Thêm chi tiết"', () => {
+  check('FPG-2 · web: Xác nhận PA ô Nội dung trống (không "mẫu · sửa được"); ba lối phụ vào ⋯; Người dạy / Số buổi trong "Thêm chi tiết"', () => {
     const goc = join(process.cwd(), 'web/src/modules');
     const xn = readFileSync(join(goc, 'yThuc/CaseSosControls.tsx'), 'utf8');
-    assert(/mauNoiDungPa\(/.test(xn), 'XacNhanPaPanel phải điền sẵn câu mẫu (mauNoiDungPa)');
-    assert(xn.includes("t('mẫu · sửa được')"), 'nhãn "mẫu · sửa được" cạnh Nội dung khi còn đúng mẫu');
+    assert(!/mauNoiDungPa\(/.test(xn) && !xn.includes("t('mẫu · sửa được')"), 'XacNhanPaPanel không điền sẵn câu mẫu');
     assert(/<MenuDong/.test(xn), 'ba lối ít dùng vào ⋯');
     const fp = readFileSync(join(goc, 'cases/FormPa.tsx'), 'utf8');
     assert(fp.includes("t('Thêm chi tiết')"), 'Người dạy / Số buổi gập vào "Thêm chi tiết" khi Xác nhận PA');

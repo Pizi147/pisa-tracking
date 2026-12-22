@@ -24,6 +24,8 @@ export async function runPrDot8Tests(t: YThucTestKit) {
   const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
     email: `dot8.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot8-${ten}`, fullName: `DOT8 ${ten.toUpperCase()} ${so}`, roles: [{ role, branches: [cn] }],
   }).userId as number);
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
   const KHOA_CHAM = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
 
   check('Dot8-1 · Head lọc "Người phụ trách" = một GV → đúng việc người đó đang giữ, kể cả việc Nhập điểm vừa được giao; người giữ cũ không còn việc đó', () => thu(() => {
@@ -138,5 +140,25 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     assert(d.coDichLienKet(q('viec=x')), 'trang khác (badge App, Học viên & Lớp) đổi theo');
     assert(d.mucCuaViec({ group: 'missing_data', key: 'mt-thi:6' }) === 'mt-thi' && d.nhanMucCv('mt-thi') === 'MT sau ngày thi' && d.mucCuaViec({ group: 'missing_data', key: 'moc:6' }) === 'lich-mt',
       'mục MT sau ngày thi');
+  });
+
+  check('Dot8-5 · N321: Nội dung PA do GV tự ghi — ba form mở ra ô trống, bấm lưu khi trống báo tại ô; nhãn máy gán không là nội dung; nháp còn câu mẫu cũ mở ra trống', () => {
+    const web = (f: string) => readFileSync(join(process.cwd(), 'web/src/modules', f), 'utf8');
+    assert(d.mauNoiDungPa === undefined, 'bỏ câu mẫu (mauNoiDungPa)');
+    assert(d.GOI_Y_MO_TA_PA === 'Tập trung phần nào, kiến thức nào', `gợi ý trong ô (đang "${d.GOI_Y_MO_TA_PA}")`);
+    // ô trống → lỗi Nội dung tại ô, không gửi (cả Xác nhận PA lẫn Thêm PA dùng loiFormPa)
+    for (const k of ['tutor', 'self_study', 'extra_homework']) assert(d.loiFormPa(d.paMoi(k), { toiThieu: d.CHU_TOI_THIEU_CASE }).some((l: any) => l.khoa === 'noi-dung'), `${k}: ô trống phải báo thiếu Nội dung`);
+    // nháp cũ còn câu mẫu → coi như trống; chữ GV gõ giữ
+    assert(d.laCauMauPaCu('Học Tutor Writing Task 1 1–1, 2 buổi / tuần, đến lúc thi.') && d.laCauMauPaCu('Tự học Reading theo lộ trình, nộp bài hằng tuần cho GV.')
+      && d.laCauMauPaCu('Thêm 2 bài Listening / tuần, GV chữa trên lớp.'), 'nhận ra câu mẫu cũ');
+    assert(!d.laCauMauPaCu('Tập trung Task 1 dạng bản đồ, từ vựng mô tả xu hướng') && !d.laCauMauPaCu(''), 'chữ GV gõ không phải câu mẫu');
+    // Xác nhận cùng lúc: nhãn máy gán không tính là nội dung; nội dung GV đã ghi thì giữ
+    assert(d.noiDungGvCuaPa('Tutor · đến lúc thi') === '' && d.noiDungGvCuaPa('Tự học · 1 tháng') === '' && d.noiDungGvCuaPa(null) === '' && d.noiDungGvCuaPa('ngắn') === '', 'nhãn máy gán / quá ngắn → không là nội dung');
+    assert(d.noiDungGvCuaPa('  Tập trung Task 1 dạng bản đồ ') === 'Tập trung Task 1 dạng bản đồ', 'nội dung GV ghi → giữ');
+    const xn = web('yThuc/CaseSosControls.tsx'), lo = web('congViec/XacNhanPaLo.tsx'), fp = web('cases/FormPa.tsx'), tc = web('cases/ThaoTacCase.tsx');
+    assert(![xn, lo, fp, tc].some((s) => /mauNoiDungPa|mẫu · sửa được/.test(s)), 'ba form không còn câu mẫu / nhãn "mẫu · sửa được"');
+    assert(/description: ''/.test(xn) && /laCauMauPaCu\(/.test(xn), 'Xác nhận PA: ô trống, nháp câu mẫu cũ mở ra trống');
+    assert(/useState\(''\)/.test(lo) && /noiDungGvCuaPa\(/.test(lo) && !/giuCu = moTa\.trim\(\) === mau/.test(lo), 'Xác nhận cùng lúc: ô chung trống, giữ nội dung GV');
+    assert(!/description: mau|description: kyNang/.test(tc) && !/doiLoai[^\n]*description/.test(fp), 'Thêm PA: ô trống, đổi Loại giữ chữ đang gõ');
   });
 }

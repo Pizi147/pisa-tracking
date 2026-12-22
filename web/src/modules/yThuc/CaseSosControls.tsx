@@ -24,7 +24,7 @@ import { CHU_TOI_THIEU_CASE,
   datLaiNguoi, khacNguoi, loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, paPayload, type GiaTriPa,
   type CaseDismissReason,
 } from '@shared/domain/index.ts';
-import { mauNoiDungPa } from '@shared/domain/index.ts';
+import { laCauMauPaCu } from '@shared/domain/index.ts';
 import { chenHan, hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
@@ -233,11 +233,12 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
   /** RKC-2b ③ (chủ SP 11/11): PA đã làm — ghi Kết quả luôn (lưu = Xác nhận PA), không qua bước xác nhận riêng. */
   onGhiKetQua?: () => void }) {
   const { homNay, ngan } = useNgayNghiepVu();
-  /* Góp ý GV 03/12 C (v33, XM-1 duyệt): Nội dung điền sẵn câu mẫu theo loại PA — để nguyên vẫn lưu được. */
-  const mau = mauNoiDungPa(pa.kind, data.categoryLabel ? dich(data.categoryLabel) : null, pa.mocChu ? dich(pa.mocChu) : null);
-  const goc: GiaTriPa = { ...paMoi(pa.kind), description: mau, soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa) ?? nguoiMacDinh(pa.kind) };
+  /* Đợt 8 · N321 (chủ SP 22/12, thay XM-1 v33): Nội dung mở ra trống — GV ghi tập trung phần nào, kiến thức nào; quy chế chỉ là cách thức (thẻ cạnh Loại). */
+  const goc: GiaTriPa = { ...paMoi(pa.kind), description: '', soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa) ?? nguoiMacDinh(pa.kind) };
   /* 6b-3: nội dung đang gõ ở nháp của việc — ✕ khi đang "Xem Case" (form ẩn) vẫn hỏi, mở lại việc thì chữ còn. */
-  const [v, setV] = useNhap<GiaTriPa>(`xac-nhan-pa:${pa.id}`, goc);
+  const [nhap, setV] = useNhap<GiaTriPa>(`xac-nhan-pa:${pa.id}`, goc);
+  /* Nháp cũ trên máy còn nguyên câu mẫu (trước N321) → ô trống; chữ GV gõ giữ. */
+  const v = laCauMauPaCu(nhap.description) ? { ...nhap, description: '' } : nhap;
   const xoaNhap = useXoaNhap();
   const [batDau, setBatDau] = useNhap(`xac-nhan-pa-bat-dau:${pa.id}`, homNay);
   const [cheDo, setCheDo] = useState<'xac-nhan' | 'doi' | 'ktd'>('xac-nhan');
@@ -335,7 +336,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
       {busy ? t('Đang gửi…') : t('Gửi Head duyệt')}
     </button>
   ) : <NutVaTiep chu={t('Xác nhận PA')} chuTiep={t('Xác nhận · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
-  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? !!lyDoGiu.trim() : !!v.description.trim() && v.description !== mau;   // v33: còn đúng câu mẫu = chưa sửa gì
+  const daSua = cheDo === 'doi' ? doi.daSua : giuPa ? !!lyDoGiu.trim() : !!v.description.trim();
   const theoLuot = data.nguyenNhanTheoLuot ?? [];
   const tuChoi = pa.doiPa?.trangThai === 'tu_choi' ? pa.doiPa : null;
   /* Nguyên nhân chính trước (cùng thứ tự `DongNguyenNhan`); "Xem Case" của panel việc nằm dưới Mô tả (mockup A1), không ở đầu panel. */
@@ -418,7 +419,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
               {!giuPa && <>
               {/* Mockup A1: "Phương án · Học Tutor" + thẻ "theo quy chế" · mốc — KHÔNG hộp lồng vạch trái. */}
               {!trongThe && <MucH>{t('Phương án · {loai}', { loai: tenLoai })}<TheMuc>{t('theo quy chế')}</TheMuc>{pa.mocChu && <TheMuc>{dich(pa.mocChu)}</TheMuc>}</MucH>}
-              <FormPa phang xacNhan phuNoiDung={mau && v.description === mau ? t('mẫu · sửa được') : undefined} v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id}
+              <FormPa phang xacNhan v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id}
                 ngay={(
                   <Truong nhan={t('Bắt đầu')} batBuoc loi={lf.loiCua(loi, 'bat-dau')}>
                     <ONgay kieu="ngay" value={batDau} onChange={setBatDau} toiThieu={homNay} ariaLabel={t('Bắt đầu')} id={lf.oId('bat-dau')} />
