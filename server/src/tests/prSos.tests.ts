@@ -197,7 +197,7 @@ export async function runPrSosTests(t: YThucTestKit) {
       OR (n.entity_type = 'sos_case' AND n.entity_id IN (SELECT id FROM sos_cases WHERE student_id = ?)))`, w1, a.id, st.id);
     assert(w1 !== gvcn() && cuaW1.length === 0, `GV W1 nhận ${cuaW1.length}`);
   });
-  check('SOS (3) · MT2 trượt lại, Case ĐÃ có nguyên nhân → mốc repeat + một PA quy chế mới chờ xác nhận theo hàng MT2 + hạn xác nhận đặt lại; PA cũ "đến MT2" sang Kết quả cuối (K3-16)', () => {
+  check('SOS (3) · MT2 trượt lại, Case ĐÃ có nguyên nhân → mốc repeat + một PA quy chế mới chờ xác nhận theo hàng MT2 + hạn xác nhận đặt lại; PA cũ chạy nguyên tới lúc GV chọn (N331)', () => {
     const { st } = mt1Sos3('T3c');
     const c = caseOf(st.id, 'listening');
     ghiNguyenNhan(c.id);
@@ -211,8 +211,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     for (const k of ['listening', 'reading', 'speaking']) enter(a2, k, 5);
     const ivs = plansOf(c.id);
     assert(ivs.length === 2 && ivs[0].id === cu.id && ivs[0].status === 'started' && ivs[0].moc_quy_che === cu.moc_quy_che, JSON.stringify(ivs));
-    assert(ivs[0].followup_due <= TODAY && d.laLanGhiCuoi({ preset: true, followupDue: ivs[0].followup_due, actionDue: ivs[0].action_due }, TODAY),
-      `PA cũ chưa sang Kết quả cuối: ${JSON.stringify(ivs[0])}`);
+    assert(ivs[0].followup_due === addDays(TODAY, 20) && ivs[0].action_due === addDays(TODAY, 7), `PA cũ phải giữ nguyên mốc + hạn: ${JSON.stringify(ivs[0])}`);
     assert(ivs[1].status === 'planned' && ivs[1].confirmed_at === null && ivs[1].description === 'Tutor · đến MT3' && ivs[1].moc_quy_che === 'until_next_mt', JSON.stringify(ivs[1]));
     assert(get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', c.id).h === d.hanXacNhan(TODAY, { sosLevel: 1 }), 'hạn chưa đặt lại (L nhập trước: SOS 1 lúc đặt → 5 ngày)');
     assert(all(`SELECT kind FROM case_milestones WHERE case_id = ? AND attempt_id = ?`, c.id, a2.id).some((m: any) => m.kind === 'repeat'), 'thiếu mốc repeat');
@@ -220,7 +219,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     enter(a2, 'listening', 5);
     assert(plansOf(c.id).length === 2, 'chạy lặp nhân đôi PA');
   });
-  check('PA-TRUNG (07/11) · MT4 trượt lại, PA quy chế "Tutor · đến lúc thi" (MT3) ĐANG CHẠY → KHÔNG thêm PA quy chế thứ hai, hạn xác nhận giữ', () => {
+  check('PA-TRUNG (07/11) · MT4 trượt lại, PA quy chế "Tutor · đến lúc thi" (MT3) ĐANG CHẠY → vẫn một PA quy chế chờ để GV Chọn PA (N331 thay luật 07/11), hạn tính lại; PA đang chạy nguyên', () => {
     const st = makeStudent('PT1');
     const a3 = mkAttempt(st, 3);
     for (const k of ['listening', 'reading', 'speaking']) enter(a3, k, 5);
@@ -234,8 +233,9 @@ export async function runPrSosTests(t: YThucTestKit) {
     const a4 = mkAttempt(st, 4);
     for (const k of ['listening', 'reading', 'speaking']) enter(a4, k, 5);
     assert(all(`SELECT kind FROM case_milestones WHERE case_id = ? AND attempt_id = ?`, c.id, a4.id).some((m: any) => m.kind === 'repeat'), 'thiếu mốc repeat');
-    assert(plansOf(c.id).length === 1, `PA quy chế trùng: ${JSON.stringify(plansOf(c.id))}`);
-    assert(get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', c.id).h === han, 'hạn xác nhận bị đặt lại');
+    const ivs = plansOf(c.id);
+    assert(ivs.length === 2 && ivs[0].status === 'started' && ivs[1].status === 'planned' && ivs[1].moc_quy_che === 'until_exam' && ivs[1].moc_tu_luot === a4.id, JSON.stringify(ivs));
+    assert(get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', c.id).h > han, 'hạn chưa tính lại');
   });
   {
     const k316: any = await import('../migrate/prK316.ts');

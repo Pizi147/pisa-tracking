@@ -73,7 +73,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     for (const r of conn.prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${ph})`).all(json) as any[]) goc.set(r.id, r);
     for (const [k, v] of gom(conn.prepare(
       `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
-              iv.moc_quy_che, iv.created_at, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
+              iv.moc_quy_che, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
          FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.case_id IN (${ph}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[])) paTheoCase.set(k, v);
     for (const [k, v] of gom(conn.prepare(
@@ -87,8 +87,9 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const g = goc.get(c.id);
     if (!s || !g) continue;
     const moc = cua(mocTheoCase, c.id);
-    /* Cùng luật `mtKeTheoPa`: mốc opened/repeat mới nhất không muộn hơn PA (không có thì mốc cũ nhất), +1. */
-    const mtKe = (iv: { created_at: string }) => {
+    /* Cùng luật `mtKeTheoPa`: `moc_tu_luot`, rồi mốc opened/repeat mới nhất không muộn hơn PA (không có thì mốc cũ nhất), +1. */
+    const mtKe = (iv: { created_at: string; moc_tu_so?: number | null }) => {
+      if (iv.moc_tu_so != null) return iv.moc_tu_so + 1;
       const m = moc.find((x) => x.created_at <= iv.created_at) ?? moc[moc.length - 1];
       return m ? (m.attempt_no as number) + 1 : null;
     };

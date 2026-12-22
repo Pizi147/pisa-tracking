@@ -27,7 +27,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { coNho, daXacNhan, datNho, nho, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
@@ -5601,10 +5601,14 @@ export function chanHoanThanhCua(caseId: number) {
   })));
 }
 
-/** Số MT kế tiếp của lượt đã sinh mỗi PA quy chế: mốc `opened`/`repeat` mới nhất không muộn hơn PA. MỘT câu cho cả Case. */
-export function mtKeTheoPa(caseId: number): (iv: { created_at: string }) => number | null {
+/** Số thứ tự của một lượt — nhớ theo request. */
+const soLuot = (id: number): number =>
+  nhoTheoBang(['assessment_attempts'], `so-luot:${id}`, () => (db().prepare('SELECT attempt_no FROM assessment_attempts WHERE id = ?').get(id) as any).attempt_no as number);
+/** Số MT kế tiếp của lượt mà mỗi PA quy chế tính mốc: `moc_tu_luot` (N331), không có thì mốc `opened`/`repeat` mới nhất không muộn hơn PA. MỘT câu cho cả Case. */
+export function mtKeTheoPa(caseId: number): (iv: { created_at: string; moc_tu_luot?: number | null }) => number | null {
   const moc = docNhoTheoId(NAP_CASE.mocMt[0], [caseId], NAP_CASE.mocMt[1]).get(caseId) ?? [];
   return (iv) => {
+    if (iv.moc_tu_luot) return soLuot(iv.moc_tu_luot) + 1;
     const m = moc.find((x) => x.created_at <= iv.created_at) ?? moc[moc.length - 1];
     return m ? m.attempt_no + 1 : null;
   };

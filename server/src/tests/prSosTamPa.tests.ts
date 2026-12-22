@@ -265,7 +265,7 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     }
   }));
 
-  check('STP-9 · trượt lại (K3-16) vào Case thật: PA GV cùng loại PA quy chế mới → không PA mới, không việc', () => thu(() => {
+  check('STP-9 · MT sau còn SOS (N331) trên Case có PA GV cùng loại quy chế mới → vẫn một PA chờ để GV Chọn PA, PA GV không bị gắn dấu', () => thu(() => {
     dung(truoc);
     diem(truoc, 'listening', 3); chot(truoc);
     const c = caseKn(truoc, 'listening');
@@ -279,9 +279,9 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     diem(luot, 'listening', 3, { today: BU }); chot(luot, 7, BU);
     xoaNho();
     const moi = paCua(c.id).filter((x) => x.preset === 1 && !x.confirmed_at && x.status === 'planned');
-    assert(!moi.length, `không PA quy chế chờ mới: ${moi.map((x) => x.id)}`);
+    assert(moi.length === 1 && moi[0].kind === kMoi, `một PA quy chế chờ ${kMoi}: ${moi.map((x) => [x.id, x.kind])}`);
     const gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);
-    assert(gg.preset === 1 && !!gg.confirmed_at, 'PA GV mang dấu quy chế');
+    assert(gg.preset === 0 && gg.status === 'started', 'PA GV giữ nguyên, chạy tiếp');
   }));
 
   check('STP-10 · mức SOS đổi sau chốt: PA quy chế chờ đổi loại thành trùng PA GV → PA quy chế chờ huỷ, PA GV mang dấu, hết Chọn PA', () => thu(() => {

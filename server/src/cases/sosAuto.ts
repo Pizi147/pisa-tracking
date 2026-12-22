@@ -3,7 +3,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
   hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG, HAN_HANG,
-  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, TRAN_CHU, vuotTran, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
+  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, TRAN_CHU, vuotTran, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -87,9 +87,15 @@ export function createPresetPlan(input: {
      (MT3 → MT4, MT5) không sinh PA thứ hai. "Đến MTn" / "1 tháng" thì PA cũ hết ở mốc của nó → PA mới theo hàng lượt mới (K3-16). */
   if (p.span === 'until_exam' && db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND preset = 1 AND kind = ? AND moc_quy_che = 'until_exam'
       AND status IN ('planned', 'started')`).get(input.caseId, p.kind)) return null;
+  return chenPaCho(input);
+}
+/** Chèn PA quy chế CHỜ theo hàng của lượt; `mocTuLuot` = lượt MT mới mà mốc tính theo (N331), không có = theo mốc opened / repeat. */
+function chenPaCho(input: Parameters<typeof createPresetPlan>[0], mocTuLuot: number | null = null): number | null {
+  const p = presetFor(input.attempt, input.sosLevel);
+  if (!p) return null;
   const performer = suggestCaseOwner({ classId: input.attempt.class_id ?? null, category: input.category, studentId: input.attempt.student_id ?? null });   // N219 A2: người giữ phần đó ở lớp của lượt
   // Q28-3: PA quy chế KHÔNG tự chạy. Chờ xác nhận = preset=1, planned, confirmed_at NULL (UNCONFIRMED_PRESET). Mốc tính lúc Xác nhận PA.
-  return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span }])[0];
+  return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span, mocTuLuot }])[0];
 }
 
 /**
@@ -99,7 +105,7 @@ export function createPresetPlan(input: {
  * SOS3 xuất hiện. Đặc tả §4 nói phương án theo MỨC SOS CỦA CẢ LƯỢT, nên PA chờ xác nhận phải theo mức mới nhất. PA đã xác nhận thì
  * không bao giờ bị đụng.
  *
- * Áp cho Case mà lượt này mở (`opened`) hoặc trượt lại (`repeat`): PA chờ xác nhận chưa chạy nên đi theo hàng MT mới nhất.
+ * Áp cho Case ĐANG theo lượt này (mở `opened` hoặc trượt lại `repeat`) — sửa điểm MT cũ không kéo PA chờ của MT mới về hàng cũ (N331).
  */
 export function resyncUnconfirmedPresets(
   attempt: { id: number; attempt_no: number; cycle_id?: number | null },
@@ -110,11 +116,12 @@ export function resyncUnconfirmedPresets(
   /* PR-SOS: chỉ PA CHỜ XÁC NHẬN (PA đã xác nhận là việc thật — không đụng); `followup_due` luôn NULL tới lúc xác nhận. */
   const rows = (db()
     .prepare(
-      `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.moc_quy_che, iv.performer_user_id, iv.performer_name, sc.category
+      `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.moc_quy_che, iv.performer_user_id, iv.performer_name, iv.moc_tu_luot, sc.category,
+              EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.attempt_id = ?1 AND m.kind = 'opened') AS luot_mo
          FROM case_interventions iv
          JOIN sos_cases sc ON sc.id = iv.case_id
-        WHERE ${PA_QUY_CHE_CHUA_GHI('iv')} AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done'
-          AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ? AND m.kind IN ('opened', 'repeat'))`,
+        WHERE ${PA_QUY_CHE_CHUA_GHI('iv')} AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done' AND sc.attempt_id = ?1
+          AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ?1 AND m.kind IN ('opened', 'repeat'))`,
     )
     /* TURSO-LOG-1311 (Turso Top Queries 12/11: 40 lần × 38,6 K dòng): đi từ mốc của lượt (`idx_milestone_attempt`) — trước quét mọi PA chờ xác nhận;
        xếp theo id như thứ tự cũ (đọc PA theo `idx_iv_cho_xac_nhan` = id). */
@@ -124,13 +131,15 @@ export function resyncUnconfirmedPresets(
     /* PR-PA (§8): đổi loại thì người theo loại mới — Tự học không người; Tutor chưa có người → GVBM đúng kỹ năng (như lúc dựng). */
     const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: luot?.class_id ?? null, category: iv.category, studentId: luot?.student_id ?? null })) : null;
     const ten = coNguoiPa(p.kind) ? iv.performer_name : null;
-    if (iv.kind === p.kind && iv.description === p.description && iv.moc_quy_che === p.span && nguoi === iv.performer_user_id && ten === iv.performer_name) continue;
+    const tuLuot = iv.luot_mo ? iv.moc_tu_luot : attempt.id;   // N331: PA chờ đi theo MT mới
+    if (iv.kind === p.kind && iv.description === p.description && iv.moc_quy_che === p.span && iv.moc_tu_luot === tuLuot && nguoi === iv.performer_user_id && ten === iv.performer_name) continue;
     db()
       /* CAU-HINH-CASE-SOS: đổi loại → phiên bản danh sách PA đang dùng (như PA mới tạo, `chenPa`); giữ loại → giữ bản cũ. */
-      .prepare('UPDATE case_interventions SET pb_loai = CASE WHEN kind = ? THEN pb_loai ELSE ? END, kind = ?, description = ?, moc_quy_che = ?, performer_user_id = ?, performer_name = ?, updated_at = ? WHERE id = ?')
-      .run(p.kind, cauHinh('phuong_an').id || null, p.kind, p.description, p.span, nguoi, ten, nowIso(), iv.id);
-    /* SOS-TAM-PA (3.4): loại PA quy chế đổi thành trùng PA của GV → PA của GV mang dấu quy chế, PA quy chế chờ thôi (hết việc "Chọn PA"). */
-    if (iv.kind !== p.kind) {
+      .prepare('UPDATE case_interventions SET pb_loai = CASE WHEN kind = ? THEN pb_loai ELSE ? END, kind = ?, description = ?, moc_quy_che = ?, moc_tu_luot = ?, performer_user_id = ?, performer_name = ?, updated_at = ? WHERE id = ?')
+      .run(p.kind, cauHinh('phuong_an').id || null, p.kind, p.description, p.span, tuLuot, nguoi, ten, nowIso(), iv.id);
+    /* SOS-TAM-PA (3.4): loại PA quy chế đổi thành trùng PA của GV → PA của GV mang dấu quy chế, PA quy chế chờ thôi (hết việc "Chọn PA").
+       N331: chỉ khi chính lượt này mở Case (PA GV vừa viết cho lượt đó); MT sau trượt lại, hoặc PA hỏi lại vì sửa điểm (`moc_tu_luot`) → GV tự chọn. */
+    if (iv.kind !== p.kind && iv.luot_mo && !iv.moc_tu_luot) {
       const g = paGvMo(iv.case_id).find((x) => x.kind === p.kind);
       if (g) {
         ganDauQuyChe(g, p, null);
@@ -167,7 +176,7 @@ export function ganDauQuyChe(g: any, p: AcademicSupportPreset, actor: number | n
 }
 
 /**
- * PA QUY CHẾ CHO CASE LÚC SOS CHỐT / TRƯỢT LẠI (thay `createPresetPlan` ở các đường đó — luật chủ SP 11/11): PA GV cùng loại → gắn dấu, KHÔNG PA mới ('trung');
+ * PA QUY CHẾ CHO CASE TẠM LÚC SOS CHỐT (thay `createPresetPlan` ở đường đó — luật chủ SP 11/11; MT sau trượt lại: `taoPaChoChon`): PA GV cùng loại → gắn dấu, KHÔNG PA mới ('trung');
  * không → PA quy chế chờ xác nhận như cũ (id; có PA GV khác loại thì việc là "Chọn PA"); không có gì để điền / PA-TRUNG → null.
  */
 export function paQuyCheTheoGv(input: Parameters<typeof createPresetPlan>[0] & { attempt: any }, actor: number | null): 'trung' | number | null {
@@ -176,6 +185,35 @@ export function paQuyCheTheoGv(input: Parameters<typeof createPresetPlan>[0] & {
   const g = paGvMo(input.caseId).find((x) => x.kind === p.kind);
   if (g) { ganDauQuyChe(g, p, actor); return 'trung'; }
   return createPresetPlan(input);
+}
+
+/**
+ * MT MỚI CÒN SOS trên Case đang mở (N331) → LUÔN có đúng một PA quy chế chờ để GV Chọn PA (Case không còn PA chạy: Xác nhận PA như thường), kể cả khi PA đang
+ * chạy trùng loại / "đến lúc thi" (chọn sẵn Giữ). Đã có PA chờ (chưa gửi Head) → giữ nó, `resyncUnconfirmedPresets` đưa theo lượt mới. Trả id.
+ */
+export function taoPaChoChon(input: Parameters<typeof createPresetPlan>[0] & { attempt: any }): number | null {
+  const cu = db().prepare(`SELECT iv.id FROM case_interventions iv WHERE iv.case_id = ? AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned'
+      AND iv.kind NOT IN ('bo_tro', 'bo_tro_mien_phi') AND NOT ${CHO_DOI_PA('iv')}`).get(input.caseId) as any;
+  return cu?.id ?? chenPaCho(input, input.attempt.id);
+}
+
+/**
+ * SỬA ĐIỂM cùng MT sau khi GV đã chọn PA (N331 E, F): hỏi lại khi quy chế NẶNG LÊN (Tự học → Tutor) mà lượt này chưa hỏi loại đó và Case chưa chạy PA quy
+ * chế loại đó, hoặc khi PA chờ của lượt này đã rút vì điểm từng sửa thành đạt. Nhẹ đi / cùng loại / mức không đổi (`doiMuc` sai — lưu lại điểm MT cũ không
+ * hỏi hồi tố): không hỏi. Trả true khi vừa tạo PA chờ.
+ */
+export function hoiLaiPa(input: Parameters<typeof taoPaChoChon>[0], doiMuc: boolean): boolean {
+  const moi = presetFor(input.attempt, input.sosLevel);
+  if (!moi) return false;
+  const ds = db().prepare(`SELECT kind, status, closed_reason, moc_tu_luot, confirmed_at, superseded_by FROM case_interventions WHERE case_id = ? AND preset = 1
+      AND kind NOT IN ('bo_tro', 'bo_tro_mien_phi') ORDER BY id`).all(input.caseId) as any[];
+  if (ds.some((x) => x.status === 'planned' && !x.confirmed_at && !choDoiPa(x))) return false;
+  const cuaLuot = ds.filter((x) => x.moc_tu_luot === input.attempt.id);
+  const daRut = cuaLuot.some((x) => x.status === 'cancelled' && x.closed_reason === 'score_fixed') && !cuaLuot.some((x) => x.status !== 'cancelled');
+  const daCo = ds.some((x) => x.kind === moi.kind && x.status !== 'cancelled' && (x.moc_tu_luot === input.attempt.id || (x.status === 'started' && !x.closed_reason)));
+  const cu = ds.filter((x) => x.status !== 'cancelled').at(-1)?.kind ?? null;   // PA quy chế hỏi gần nhất
+  if (!daRut && (!doiMuc || daCo || !quyCheNangHon(moi.kind, cu))) return false;
+  return chenPaCho(input, input.attempt.id) !== null;
 }
 
 /** Đặt hạn ghi kết quả (từ hôm nay) cho PA đang chạy chưa có hạn của Case vừa hết tạm — PA ghi lúc SOS tạm không có hạn (`HAN_KQ_NGOAI_TAM`). */
@@ -516,7 +554,8 @@ export const mocTheoMtCuoi = (chuNhatMtCuoi: string | null | undefined, ngayXacN
  */
 export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string }[] {
   const conn = db();
-  const dk = `iv.preset = 1 AND iv.status = 'started' AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
+  /* N331: PA của GV được kéo theo MT mới cũng có `moc_tu_luot`; PA "Được thay" chờ Kết quả cuối giữ mốc. */
+  const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
   const rows: any[] = [];
   if (theo.tatCa) rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.status != 'done' AND ${dk}`).all() as any[]);
   if (theo.studentId != null) {
@@ -539,7 +578,7 @@ export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?
  * `keHoachMocQuyChe`): gốc là NGÀY BẮT ĐẦU PA (trước: gắn dấu / chọn PA tính từ hôm nay, đường đọc tính lại từ ngày bắt đầu → hai mốc, migrate chạy lại vẫn đổi).
  *  · "đến MT kế tiếp" = MT ngay sau lượt sinh PA, hết CN tuần đó, phải SAU ngày bắt đầu — PA không có mốc trước / đúng ngày bắt đầu; MT kế
  *    chưa xếp tuần → trống (điền sau); · "đến lúc thi" = ngày thi, chưa có thì MT cuối ≥ bắt đầu + 4 tuần (OV-13a B); · "1 tháng" từ ngày bắt đầu.
- * Lượt sinh PA: mốc opened / repeat mới nhất không muộn hơn PA, không có thì mốc cũ nhất (PA GV có trước Case — cùng luật `mtKeTheoPa` của chữ "đến MT{n}").
+ * Lượt tính mốc: `moc_tu_luot` (N331: PA hỏi / kéo ở MT mới), không có thì lượt sinh PA = mốc opened / repeat mới nhất không muộn hơn PA, không có thì mốc cũ nhất (PA GV có trước Case — cùng luật `mtKeTheoPa` của chữ "đến MT{n}").
  * PR-S3F #4: ngày thi + tuần MT kế tiếp + MT cuối lấy NGAY trong câu chọn — không câu thêm mỗi dòng.
  */
 const SRC_PA = (thuTu: string, dk: string) => `(SELECT m.attempt_id FROM case_milestones m JOIN assessment_attempts a ON a.id = m.attempt_id
@@ -555,7 +594,7 @@ const CHON_MOC = `SELECT iv.*, sc.cycle_id AS case_cycle_id, cy.exam_period_id, 
      FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
      LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
      LEFT JOIN report_periods ep ON ep.id = cy.exam_period_id
-     LEFT JOIN assessment_attempts src ON src.id = COALESCE(${SRC_PA('DESC', ' AND m.created_at <= iv.created_at')}, ${SRC_PA('ASC', '')})`;
+     LEFT JOIN assessment_attempts src ON src.id = COALESCE(iv.moc_tu_luot, ${SRC_PA('DESC', ' AND m.created_at <= iv.created_at')}, ${SRC_PA('ASC', '')})`;
 
 /** Mốc từ một dòng `CHON_MOC` (thuần) — `span` / `batDau` truyền vào vì Xác nhận PA tính trước khi ghi. */
 function mocTuDong(r: any, span: string, batDau: string): string | null {

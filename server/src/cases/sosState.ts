@@ -2,6 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
 import { banGiaoCaseCho } from './hanChuyenLop.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { nowIso } from '../util.ts';
 import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
 /**
@@ -250,4 +251,13 @@ export function xuLyCaseMany(caseIds: readonly number[], homNay: string): Map<nu
     return m;
   });
   return new Map([...dong].map(([id, [x]]) => [id, x]));
+}
+
+/** Điểm của lượt sửa thành đạt / Overall đạt khi GV CHƯA chọn → PA chờ của chính lượt đó rút (`score_fixed`), PA đang chạy giữ nguyên. */
+export function rutPaChoCuaLuot(caseIds: readonly number[], attemptId: number): void {
+  for (const caseId of caseIds) {
+    const n = db().prepare(`UPDATE case_interventions SET status = 'cancelled', closed_reason = 'score_fixed', updated_at = ? WHERE case_id = ? AND moc_tu_luot = ?
+        AND ${UNCONFIRMED_PRESET('case_interventions')} AND status = 'planned' AND NOT ${CHO_DOI_PA('case_interventions')}`).run(nowIso(), caseId, attemptId).changes;
+    if (n) dongBoTrangThaiCase(caseId);
+  }
 }
