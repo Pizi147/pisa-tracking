@@ -84,6 +84,13 @@ export function useBaoDangSua(co: boolean) {
   useEffect(() => { bao?.(o, co); }, [bao, o, co]);
   useEffect(() => () => bao?.(o, false), [bao, o]);
 }
+/** Đợt 12 mục 17: form trong panel đã có nháp lưu trên máy chủ — "Bỏ chữ" không xoá nháp đó, hộp hỏi phải nói đúng. */
+const BaoNhapGiu = createContext<((o: string, co: boolean) => void) | null>(null);
+export function useBaoNhapGiu(co: boolean) {
+  const bao = useContext(BaoNhapGiu);
+  const o = useId();
+  useEffect(() => { bao?.(o, co); return () => bao?.(o, false); }, [bao, o, co]);
+}
 /** N353: danh sách có form mở TẠI DÒNG, không nằm trong panel ("Yêu cầu của tôi") — form còn chữ (`useBaoDangSua`) thì đổi mục, đổi dòng, rời trang đều hỏi như panel. */
 export function GacChuDo({ viec, children }: { viec: string; children: ReactNode }) {
   const id = useId();
@@ -289,7 +296,7 @@ export const DemViecPanel = createContext<{ i: number; n: number; nhan: string }
  */
 export const BocThanPanel = createContext<((than: ReactNode) => ReactNode) | null>(null);
 
-export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, longTrong, z = 'z-50', dau, anDau = false, hd, onDong, children: thanGoc }: {
+export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRieng, tabs, vungTab, ngCanh, quayLai: quayLaiRieng, chan, quyChe, daSua: daSuaRieng, nhapGiu, longTrong, z = 'z-50', dau, anDau = false, hd, onDong, children: thanGoc }: {
   tieuDe: string;
   /** NHẸ HƠN: phần phụ CÙNG DÒNG đầu panel, sau tên việc (em · lớp · hạn) — chữ phụ, "·" giữa các mục. */
   phu?: ReactNode;
@@ -341,6 +348,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   quyChe?: { chu: string; chiTiet?: string } | null;
   /** 6c (lỗi 5): như `chan.daSua` cho panel KHÔNG có chân (form + nút lưu nằm trong thân). */
   daSua?: boolean;
+  /** Đợt 12 mục 17: đã có nháp lưu trên máy chủ (form ngoài dùng prop này, form lồng trong panel dùng `useBaoNhapGiu`). */
+  nhapGiu?: boolean;
   /** HD-V2: panel Case (`ngan-case`) / Nhập điểm — bấm "?" khi panel này mở thì tab Màn này đưa mục của panel lên trước (kể cả panel trong cột hồ sơ). */
   hd?: PanelHd;
   onDong: () => void; children: ReactNode;
@@ -394,6 +403,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   /* 6c (lỗi 5): form trong con báo qua `useBaoDangSua` — chữ chỉ ở state như `chan.daSua`. */
   const [conSua, baoSua] = useTapCoChu();
   const daSua = !!chan?.daSua || !!daSuaRieng || conSua || (!trongKhung && !!nhap?.coChu);
+  const [conNhapGiu, baoNhapGiu] = useTapCoChu();
   const trai = typeof chan?.trai === 'function' ? chan.trai(daSua) : chan?.trai;
   const [xongViec, setXongViec] = useState(false);
   const hanDau = xongViec ? null : dau?.han;
@@ -616,7 +626,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoSuaPanel.Provider value={baoSua}><BaoNhapGiu.Provider value={baoNhapGiu}>{children}</BaoNhapGiu.Provider></BaoSuaPanel.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
@@ -653,7 +663,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             </div>
           </footer>
         )}
-        {hoi && <HopBoChu viec={tieuDe} nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
+        {hoi && <HopBoChu viec={tieuDe} than={nhapGiu || conNhapGiu ? t('{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.', { viec: tieuDe }) : undefined}
+          nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
     </>
   );
   /* N246 (PTA rà #3047): mọi hạn / ngày trong panel dạng `dd/mm/yy` (như trang Công việc, N176 ②) — ô nhập `ONgay` không đổi. */

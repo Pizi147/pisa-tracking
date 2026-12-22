@@ -351,7 +351,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
   if (!unit || !cell) return null;
   return (
     <KhungPanel tieuDe={`${unit.unitName} · ${dich(cell.label)}`} onDong={onClose}
-      daSua={!chiDoc && (status !== (cell.status ?? '') || note !== (cell.note ?? ''))}
+      daSua={!chiDoc && (status !== (cell.status ?? '') || note !== (cell.note ?? ''))} nhapGiu={cell.trangThai === 'nhap'}
       ngCanh={cell.submittedAt ? `${t('đã nộp {ngay}', { ngay: fmtDateTime(cell.submittedAt) })}${cell.submittedBy ? ` · ${cell.submittedBy}` : ''}${cell.nopMuon ? ` · ${t('nộp muộn')}` : ''}`
         : cell.updatedAt ? t('nháp lưu {ngay}', { ngay: fmtDateTime(cell.updatedAt) }) : undefined}>
         <div className="space-y-4 pt-3">
