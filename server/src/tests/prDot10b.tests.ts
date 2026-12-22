@@ -389,4 +389,59 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const con = ['web/src', 'server/src', 'shared'].flatMap(tep).filter((f) => /cauMtSeDoi|canhBaoMt/.test(doc(f)));
     assert(!con.length, `còn câu cảnh báo cũ: ${con.join()}`);
   });
+
+  // ------------------------------------------------------------------ Việc 11 · Yêu cầu của tôi, MT sau ngày thi (N353)
+  const luc = (n: number) => `${addDays(TODAY, -n)}T03:00:00.000Z`;
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  const hoSoGv: any = await import('../giaoVien/hoSo.ts');
+  const gvYc = () => {
+    const p = P.coreTeacher;
+    conn.prepare(`UPDATE yeu_cau_duyet SET nguoi_xin = NULL WHERE nguoi_xin = ?`).run(p.userId);
+    const hv = all(`SELECT e.student_id sid, e.class_id lop, c.branch_id cn FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' ORDER BY e.id LIMIT 6`);
+    const the = (i: number, tt: string, tao: number, xuLy: number | null) => Number(conn.prepare(
+      `INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, lop_id, chi_nhanh_id, nguoi_xin, ly_do, ly_do_tu_choi, du_lieu, trang_thai, tu_duyet, tao_luc, xu_ly_luc)
+       VALUES ('sua_thong_tin', ?, 'student', ?, ?, ?, ?, ?, 'Lý do D10', ?, '{"truong":"khac","moi":"D10"}', ?, 0, ?, ?)`)
+      .run(shared.LOAI_YC_META.sua_thong_tin.phanLoai, hv[i].sid, hv[i].sid, hv[i].lop, hv[i].cn, p.userId, tt === 'tu_choi' ? 'Chưa đủ' : null, tt, luc(tao), xuLy === null ? null : luc(xuLy)).lastInsertRowid);
+    const xem = () => { xoaNho(); const d = yeuCau.demYeuCau(p), ds = yeuCau.yeuCauCuaToi(p).the as any[];
+      const tc = ds.filter((y) => y.trangThai === 'tu_choi' && y.conViec), cho = ds.filter((y) => y.trangThai === 'cho');
+      return { so: d.cuaToiCho + d.cuaToiTuChoi, cho: cho.length, tc: tc.map((y) => y.id), xl: ds.length - cho.length - tc.length }; };
+    return { p, the, xem };
+  };
+
+  check('Dot10-11 · Yêu cầu của tôi: số ở cột = Đang chờ + Bị từ chối còn việc; đã gửi lại, quá 30 ngày, đã duyệt vào Đã xử lý', () => thu(() => {
+    const { p, the, xem } = gvYc();
+    const con = the(0, 'tu_choi', 5, 1);
+    the(1, 'tu_choi', 6, 4); the(1, 'cho', 2, null);   // gửi lại cùng HV
+    the(2, 'cho', 1, null); the(3, 'tu_choi', 45, 40); the(4, 'duyet', 9, 8);
+    const x = xem();
+    assert(x.so === 3 && x.cho === 2 && x.tc.join() === String(con) && x.xl === 3, JSON.stringify(x));
+    const xua = the(5, 'tu_choi', 70, 1), y = xem();
+    assert(y.so === 4 && y.tc.includes(xua) && y.xl === 3, `gửi 70 ngày trước, từ chối hôm qua: ${JSON.stringify(y)}`);
+    /* Hồ sơ GV đếm trên cùng tập dòng. */
+    const dem2 = hoSoGv.hoSoGiaoVien(P.admin, p.userId).yeuCau, ds2 = hoSoGv.theYeuCauCuaGv(P.admin, p.userId);
+    assert(dem2.cho === ds2.filter((t: any) => t.trangThai === 'cho').length && ds2.some((t: any) => t.id === xua), JSON.stringify(dem2));
+  }));
+
+  check('Dot10-11b · Rút tại dòng: thẻ rời Đang chờ, số giảm 1; Hoàn tác thì về; người khác 403', () => thu(() => {
+    const { p, the, xem } = gvYc();
+    const a = the(0, 'cho', 1, null); the(1, 'cho', 1, null);
+    assert(xem().so === 2, 'đầu');
+    assert(ma(() => yeuCau.rutYeuCau(P.normalSubjectTeacher, a)) === 403, 'người khác');
+    const r = yeuCau.rutYeuCau(p, a), x = xem();
+    assert(x.so === 1 && x.cho === 1, JSON.stringify(x));
+    assert(r.coTheHoanTac, 'loại này hoàn tác được');
+    yeuCau.boRutYeuCau(p, a);
+    assert(xem().so === 2 && xem().cho === 2, JSON.stringify(xem()));
+  }));
+
+  check('Dot10-11c · web: cột mục dùng đủ danh sách; đang gõ thì hỏi; "MT sau ngày thi" không ghi ngày ở cột Hạn, Chi tiết có số MT và ngày thi', () => {
+    const yc = doc('web/src/modules/duyet/YeuCauCuaToi.tsx'), ds = doc('web/src/modules/congViec/DanhSachViec.tsx');
+    assert(!/gon/.test(yc) && /<YeuCauCuaToi \/>/.test(doc('web/src/modules/congViec/HoTroHocVienTab.tsx')) && /conViec/.test(yc) && !/y\.loai === x\.loai/.test(yc), 'một danh sách, không lọc gần đúng');
+    assert(/<GacChuDo /.test(yc) && (yc.match(/boChuRoi\(/g) ?? []).length === 3, 'đổi dòng / gập dòng / gập nhóm đều hỏi');
+    const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiXo'));
+    assert(!han.includes('mt-thi'), 'cột Hạn');
+    assert(/startsWith\('mt-thi:'\) && !daXong\) return \[it\.tieuDe\.replace\(\/ sau ngày thi · \.\*\$\/, ''\), dich\(it\.statusLabel\)\]/.test(ds), 'Chi tiết');
+    const con = ['web/src', 'shared'].flatMap(tep).filter((f) => /Tất cả yêu cầu ›|yêu cầu chờ duyệt ›/.test(doc(f)));
+    assert(!con.length, con.join());
+  });
 }

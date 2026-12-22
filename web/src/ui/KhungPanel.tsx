@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
-import { bacDu, docNhapChuyen, docNhapTuViec, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap } from '@shared/domain/index.ts';
+import { bacDu, docNhapChuyen, docNhapTuViec, ghiNhap, taoKhoPanel, xoaNhapViec, type KhoNhap, type NguonNhap } from '@shared/domain/index.ts';
 import { HopBoChu } from './Drawer.tsx';
-import { khoRoiNhap } from './chanRoiNhap.tsx';
+import { khoRoiNhap, useChanRoiNhap } from './chanRoiNhap.tsx';
 import { DongCanSua, useNoiLoi, type MucThieu } from './loiForm.tsx';
 import { useGiuFocus } from './giuFocus.ts';
 import { BaoOTrongNhan, coOTuNhan } from './ONgay.tsx';
@@ -84,6 +84,23 @@ export function useBaoDangSua(co: boolean) {
   useEffect(() => { bao?.(o, co); }, [bao, o, co]);
   useEffect(() => () => bao?.(o, false), [bao, o]);
 }
+/** N353: danh sách có form mở TẠI DÒNG, không nằm trong panel ("Yêu cầu của tôi") — form còn chữ (`useBaoDangSua`) thì đổi mục, đổi dòng, rời trang đều hỏi như panel. */
+export function GacChuDo({ viec, children }: { viec: string; children: ReactNode }) {
+  const id = useId();
+  const [co, bao] = useTapCoChu();
+  const [hoi, setHoi] = useState<{ nut: string; tiep: () => void } | null>(null);
+  useChanRoiNhap(co, t('{viec} chưa lưu — chữ đang gõ sẽ mất.', { viec }), CUNG_TRANG);
+  useEffect(() => {
+    if (!co) return undefined;
+    panelDangSua.set(id, (tiep, _o, nut) => setHoi({ tiep, nut: nut ?? t('Bỏ chữ, sang việc khác') }));
+    return () => { panelDangSua.delete(id); };
+  }, [id, co]);
+  return <BaoSuaPanel.Provider value={bao}>{children}
+    {hoi && <HopBoChu viec={viec} nut={hoi.nut} onO={() => setHoi(null)} onBo={() => { setHoi(null); hoi.tiep(); }} />}
+  </BaoSuaPanel.Provider>;
+}
+/* App tự đổi URL trong cùng trang thì nơi bấm đã hỏi qua `boChuRoi`; Back / tiến thì bộ chặn gốc hỏi. */
+const CUNG_TRANG: NguonNhap['conTrong'] = (a, b, kieu) => kieu !== 'POP' && a.pathname === b.pathname;
 
 /** N294 ① (PR-C): khối đầu việc (`KhoiGiaoViec`) đăng ký hàm gác — chạy khi bấm Đóng / ✕ / "Việc tiếp ›"; trả false = ở lại panel. Esc, bấm nền, đổi việc: không hỏi. */
 export type GacRoi = (nut: HTMLElement) => Promise<boolean>;

@@ -376,7 +376,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'yeu-cau', ten: 'Theo dõi yêu cầu đã gửi', nhom: 'khac',
       loiChinh: { man: 'yeu-cau', chu: 'Công việc › Yêu cầu của tôi', duong: '/cong-viec/yeu-cau' },
-      buoc: ['Mở <b>Công việc › Yêu cầu của tôi</b>.', 'Chờ duyệt · Đã duyệt · Bị từ chối (kèm lý do); bị từ chối: sửa và gửi lại.'],
+      buoc: ['Mở <b>Công việc › Yêu cầu của tôi</b>.', 'Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại.'],
       tuKhac: ['đề nghị', 'request'],
     },
     {

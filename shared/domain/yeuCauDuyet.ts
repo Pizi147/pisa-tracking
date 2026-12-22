@@ -255,6 +255,8 @@ export type TheYeuCauDto = {
   taoLuc: string;
   xuLyLuc: string | null;
   duLieu: Record<string, unknown> | null;
+  /** N353 (chỉ "Yêu cầu của tôi"): bị từ chối còn phải làm — trong 30 ngày, chưa gửi lại; cùng luật số ở cột mục (`cuaToiTuChoi`). */
+  conViec?: boolean;
   /** PR-LUI-a2: tab Đã xử lý — Quản lý huỷ được quyết định này (loại có đường đảo, quyết hôm nay, nguồn chưa chạy). */
   coTheHuy?: boolean;
   /** Thẻ Xin ý kiến đã trả lời mà người xem được sửa câu trả lời (cùng quyền duyệt thẻ). */
