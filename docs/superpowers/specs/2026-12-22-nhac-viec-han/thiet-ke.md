@@ -1,7 +1,7 @@
 # Đợt 10 · Nhắc việc, hạn có giờ, hạn vi phạm 3 ngày, Admin nhập hộ
 
 **Trạng thái: CHỦ SP ĐÃ DUYỆT 22/12 khuya** ("theo hết khuyến nghị"). Kế hoạch code: `ke-hoach-dot-10.md`. Luật N324–N327 (`plan.md` 1.6). Mockup `thiet-ke/v51/nhac-viec-han.html` (`?k=1` so sánh · `2` cả màn · `3` vai + trạng thái · `4` hạn có giờ).
-Code sau khi Đợt 9 merge. Model: Opus 5.5 high; phương án B: Sonnet 5.5 high. Một nhánh, một check, một PR (K13).
+Code sau khi Đợt 9 merge. Model: Opus 5.6 high; phương án B: Sonnet 5.6 high. Một nhánh, một check, một PR (K13).
 
 ## 1. Khung Nhắc việc (N327)
 
@@ -20,7 +20,7 @@ Code sau khi Đợt 9 merge. Model: Opus 5.5 high; phương án B: Sonnet 5.5 hi
 3. Việc Khẩn / Bị trả lại có hạn xa hơn 7 ngày hoặc không hạn: vẫn ở mục Sắp tới (nay đang ở Quan trọng, không để mất).
 4. Tên việc lấy từ `NHAN_LOAI_VIEC` (Kết quả PA, Nhập điểm…). Không lấy câu PA dài, không ghép mã lớp, số HV vào tên. Việc báo PH ghi rõ về việc gì: "Trao đổi với PH về kết quả Test" / "… về vi phạm". Việc giao tay: tên việc người giao gõ, đứng ở chỗ lớp + HV, cắt "…" khi dài, rê chuột thấy đủ.
 5. HV: một em thì tên, nhiều em thì "4 HV"; rê chuột thấy tên các em.
-6. Hạn: ngày có màu (đỏ muộn, vàng hôm nay, xám sắp tới), giờ mờ bên dưới. Mục Hôm nay ghi ngày một lần ở đầu mục, dòng chỉ hiện giờ nếu có.
+6. Hạn: ngày có màu (đỏ muộn; vàng khi hạn trong 3 ngày, tính cả hôm nay, N349; xa hơn màu thường); số ở đầu mục Sắp tới cũng vàng khi có dòng vàng, giờ mờ bên dưới. Mục Hôm nay ghi ngày một lần ở đầu mục, dòng chỉ hiện giờ nếu có.
 7. Trong mục: loại việc có hạn sớm nhất đứng trước; trong loại: hạn sớm trước, cùng hạn thì Khẩn trước.
 8. Số trên nút góc phải = Hôm nay + Muộn (không cộng Sắp tới, để số còn nghĩa "phải làm ngay"). Số ở đầu mục = số ở tab, không đếm việc vừa xong.
 9. Đầu mục dính khi cuộn.
