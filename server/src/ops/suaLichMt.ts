@@ -10,7 +10,7 @@ import { heQuaHuyLuot, hoiSinhLuot, refreshOutcome, resultOf, thanHuyLuot } from
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 import { entrySkillsOf } from '../fasttrack/scoring.ts';
-import { ensureSkillRows, logSchedule, tinhLaiMtCu } from '../fasttrack/skillSchedule.ts';
+import { doiVeTuanNayNeuChua, ensureSkillRows, logSchedule, tinhLaiMtCu } from '../fasttrack/skillSchedule.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, weekInfo } from '../platform/week.ts';
@@ -23,7 +23,7 @@ export const LY_DO = 'Sửa theo DSHS';
 
 export type DoiMt = { attemptId: number; soCu: number; soMoi: number; gocCu: string | null; gocMoi: string | null; thiCu: string | null; thiMoi: string | null; thiKn: string | null /* tuần ghi cho các kỹ năng; khác `thiMoi` khi có phần đang bù */; bu: string[] /* kỹ năng đang bù vì vắng đúng tuần DSHS: không đụng tới */; kyNang: string[] | null; hoi: string[] /* kỹ năng xếp lại từ đầu vì cả MT sang tuần này trở đi: huỷ / vắng / "đã thi" không điểm ở lịch cũ → chờ thi */; xep: boolean /* ghi lại tuần thi của mọi kỹ năng còn phải thi */; viSao: string };
 export type ThemMt = { so: number; goc: string; thi: string; kyNang: string[] | null };
-export type DienDiem = { attemptId: number | null /* null = MT vừa thêm, tìm theo `so` */; so: number; kyNang: 'listening' | 'reading'; band: number; tuan: string };
+export type DienDiem = { attemptId: number | null /* null = MT vừa thêm, tìm theo `so` */; so: number; kyNang: 'listening' | 'reading'; band: number; tuan: string; tuCu: string | null /* kỹ năng đang xếp ở tuần sau → về tuần này */ };
 export type SuaHv = {
   dong: number; studentId: number; cycleId: number; dau: string /* dấu vân tay lịch lúc tính, không có điểm */;
   doi: DoiMt[]; them: ThemMt[]; huy: { attemptId: number; viSao: string }[]; dien: DienDiem[]; batDau: { cu: string; moi: string } | null;
@@ -385,6 +385,13 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   // Luật 15
   const nhan = new Map<string, number>();
   for (const x of sau) if (x.lay) nhan.set(x.lay, (nhan.get(x.lay) ?? 0) + 1);
+  /** Tuần các kỹ năng của một MT sau khi sửa. */
+  const tuanKn = (x: (typeof sau)[number]) => {
+    const s = x.luot && ra.doi.find((y) => y.attemptId === x.luot!.id && y.xep);
+    return new Map<string, string | null>((x.luot ? conThi(x.luot).map(([k]) => k) : [...LR]).concat(x.hoi)
+      .map((k) => [k, !x.luot ? x.thi : s && !s.bu.includes(k) ? s.thiKn : x.luot.kn[k].tuan]));
+  };
+  const homNayBan = sau.filter((x) => [...tuanKn(x).values()].includes(homNay));
   for (const x of sau) for (const k of x.lay ? LR : []) {
     const band = buoi.get(x.lay!)![k], o = x.luot?.kn[k];
     if (band === null || (o && (o.band !== null || o.tho !== null))) continue;
@@ -395,7 +402,10 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
       : ![x.goc, x.thi].some((y) => y && Math.abs(soTuan(x.lay!, y)) <= 3) ? 'tuần thi thật cách tuần MT hơn 3 tuần'
       : nhan.get(x.lay!)! > 1 ? 'một lượt thi, hai MT cùng nhận' : null;
     if (viSao) kh.khongDien.push({ dong: d.dong, so: x.so, kyNang: k, band, viSao });
-    else ra.dien.push({ attemptId: x.luot?.id ?? null, so: x.so, kyNang: k, band, tuan: x.lay! });
+    else {
+      const dang = tuanKn(x).get(k) ?? null;   // NHAP-DIEM-a: như GV nhập điểm sớm; tuần này đã có MT khác thì giữ (N130)
+      ra.dien.push({ attemptId: x.luot?.id ?? null, so: x.so, kyNang: k, band, tuan: x.lay!, tuCu: dang && dang > homNay && homNayBan.every((y) => y === x) ? dang : null });
+    }
   }
   return ra;
 }
@@ -433,6 +443,7 @@ export function ghiSuaLichMt(tinh: () => KeHoachSua, duyet: KeHoachSua): { daSua
       ...hang(`SELECT * FROM attempt_skills WHERE attempt_id IN (${DS_JSON})`, yen).map((r): [string, any] => [`${r.attempt_id}:lich:${r.skill}`, r]),
       ...hang(`SELECT * FROM assessment_scores WHERE attempt_id IN (${DS_JSON})`, yen).map((r): [string, any] => [`${r.attempt_id}:diem:${r.skill}`, r])]);
     const diemCu = diemCo(), yenCu = chupYen();
+    const chuyen = new Set(lam.flatMap((h) => h.dien.filter((x) => x.tuCu).map((x) => `${x.attemptId}`)));
     const daDien = new Set<string>(), donSo = new Set(lam.flatMap((h) => h.doi.filter((x) => x.soMoi !== x.soCu).map((x) => `${x.attemptId}`)));
     for (const h of lam) ghiMotHv(h, daDien);
 
@@ -444,7 +455,7 @@ export function ghiSuaLichMt(tinh: () => KeHoachSua, duyet: KeHoachSua): { daSua
     for (const k of new Set([...yenCu.keys(), ...yenMoi.keys()])) {
       const [a, , kn] = k.split(':');
       if (kn && daDien.has(`${a}:${kn}`)) continue;
-      const bo = new Set(!kn && (donSo.has(a) || LR.some((x) => daDien.has(`${a}:${x}`))) ? [...COT_TU_DO, 'status', 'kck_at_attempt'] : COT_TU_DO);
+      const bo = new Set(!kn && (donSo.has(a) || LR.some((x) => daDien.has(`${a}:${x}`))) ? [...COT_TU_DO, 'status', 'kck_at_attempt', ...(chuyen.has(a) ? ['planned_period_id', 'lich_su'] : [])] : COT_TU_DO);
       const gon = (r: any) => JSON.stringify(r, (c, v) => (bo.has(c) ? undefined : v));
       if (gon(yenCu.get(k)) !== gon(yenMoi.get(k))) throw new Error(`Kiểm cuối: MT để yên bị đổi (${k}).`);
     }
@@ -565,7 +576,8 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
 /** Điền một ô còn trống; ô vừa có điểm hoặc HV không thi kỹ năng đó → không ghi, trả false. */
 function dienMotO(id: number, x: DienDiem): boolean {
   const conn = db();
-  const lich = conn.prepare(`SELECT id, sit_status FROM attempt_skills WHERE attempt_id = ? AND skill = ? AND required = 1 AND sit_status != 'cancelled'`).get(id, x.kyNang) as any;
+  const lich = conn.prepare(`SELECT k.id, k.skill, k.sit_status, p.week_start FROM attempt_skills k LEFT JOIN report_periods p ON p.id = k.planned_period_id
+      WHERE k.attempt_id = ? AND k.skill = ? AND k.required = 1 AND k.sit_status != 'cancelled'`).get(id, x.kyNang) as any;
   if (!lich) return false;
   const before = (conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(id, x.kyNang) as any) ?? null;
   const after = conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at, nhap_dau_ngay, note) VALUES (?, ?, ?, NULL, ?, ?, ?)
@@ -573,6 +585,12 @@ function dienMotO(id: number, x: DienDiem): boolean {
         no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
       WHERE band IS NULL AND raw_score IS NULL RETURNING *`).all(id, x.kyNang, x.band, nowIso(), demoToday(), GHI_CHU_DIEN)[0] as any;
   if (!after) return false;
+  if (lich.week_start > mondayOf(demoToday())) {
+    const a = conn.prepare('SELECT id, class_id, student_id, tuan_goc_id FROM assessment_attempts WHERE id = ?').get(id) as any;
+    const kq = doiVeTuanNayNeuChua(HE_THONG, a, lich, demoToday())?.();
+    if (!kq?.tuan !== !x.tuCu) throw new Error(`Kiểm cuối: ${x.kyNang} của MT${x.so} (lượt ${id}) chuyển tuần khác bản xem trước.`);
+    conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(a.tuan_goc_id, id);   // cả lượt về tuần này thì hàm trên kéo cả tuần gốc; tuần gốc = DSHS
+  }
   dongBanCat(conn, id, x.kyNang, 'Đã nhập điểm mới');
   writeAudit({ actorUserId: null, action: 'score.edit', entityType: 'assessment_attempt', entityId: id, entityLabel: x.kyNang, before, after });
   if (lich.sit_status === 'scheduled') {

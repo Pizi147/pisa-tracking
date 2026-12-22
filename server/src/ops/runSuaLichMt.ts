@@ -63,7 +63,8 @@ function bang(kh: KeHoachSua, dshs: DongDshs[]) {
   const dien = kh.hv.flatMap((h) => {
     const theoMt = new Map<number, typeof h.dien>();
     for (const x of h.dien) theoMt.set(x.so, [...(theoMt.get(x.so) ?? []), x]);
-    return [...theoMt].map(([so, ds]) => [...dau(h.dong), `MT${so}`, tuan(ds[0].tuan), ...['listening', 'reading'].map((k) => ds.find((x) => x.kyNang === k)?.band ?? '')]);
+    return [...theoMt].map(([so, ds]) => [...dau(h.dong), `MT${so}`, tuan(ds[0].tuan), ...['listening', 'reading'].map((k) => ds.find((x) => x.kyNang === k)?.band ?? ''),
+      ds.filter((x) => x.tuCu).map((x) => `${TEN_KN[x.kyNang]}: ${tuan(x.tuCu)} → ${tuan(kh.homNay)}`).join(' · ')]);
   });
   const trangXuat: [string, string[], (string | number)[][]][] = [
     ['Đổi lịch', ['MT', 'Tuần gốc: web', 'Tuần gốc: sửa thành', 'Tuần thi: web', 'Tuần thi: sửa thành', 'Vì sao', 'Chỉ thi'],
@@ -79,7 +80,7 @@ function bang(kh: KeHoachSua, dshs: DongDshs[]) {
       const h = ghepHv(dongCua.get(dong)!, hoSo) as HoSoHv;
       return [...dau(dong), tuan(h.batDau), h.luot.filter((a) => !a.huy).map((a) => `${mt(a)} ${tuan(tuanThi(a) ?? a.goc) || 'chưa có tuần'}`).join(', ')];
     })],
-    ['Điền điểm L R', ['MT', 'Tuần thi thật', 'Listening', 'Reading'], dien],
+    ['Điền điểm L R', ['MT', 'Tuần thi thật', 'Listening', 'Reading', 'Chuyển tuần thi'], dien],
     ['Không điền điểm', ['MT', 'Kỹ năng', 'Điểm', 'Vì sao'], kh.khongDien.map((x) => [...dau(x.dong), `MT${x.so}`, TEN_KN[x.kyNang], x.band, x.viSao])],
     ['MT đã xoá trên web', ['MT', 'DSHS ghi', 'Tuần trước khi xoá'], kh.daXoa.map((x) => { const a = luotCua.get(x.attemptId)!; return [...dau(x.dong), mt(a), tuan(x.dshs) || 'không ghi', tuan(a.goc)]; })],
   ];

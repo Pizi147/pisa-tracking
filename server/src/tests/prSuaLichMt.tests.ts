@@ -424,7 +424,7 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang([kh.hv.length, kh.khongDien.map((x: any) => [x.so, x.viSao])], [0, [[1, 'một lượt thi, hai MT cùng nhận'], [2, 'một lượt thi, hai MT cùng nhận']]], 'hai MT cùng nhận');
     const moi = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -4, band: { listening: 7 } }] });
     const km = tinh([dong(11, moi, [-4, -1])], thiCua({ ten: 'Lê Thị Vờ Ba', k: -4, l: 7 }, { ten: 'Lê Thị Vờ Ba', k: -1, l: 5 }));
-    bang(km.hv[0].dien, [{ attemptId: null, so: 2, kyNang: 'listening', band: 5, tuan: w(-1) }], 'MT vừa thêm');
+    bang(km.hv[0].dien, [{ attemptId: null, so: 2, kyNang: 'listening', band: 5, tuan: w(-1), tuCu: null }], 'MT vừa thêm');
   }));
 
   check('SLM-19 · chi nhánh không có → báo lỗi; HV chi nhánh khác không đụng', () => thu(() => {
@@ -664,7 +664,7 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     mong(kh, d, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'đang bù vắng (như dòng 42): tuần gốc và tuần thi về DSHS', 14); bang(xem(kh, 14), [], 'dòng 14 không cần xem');
     mong(kh, e, { doi: [[1, 1, -6, -3]], yen: [2] }, 'tuần về đã có MT có điểm: để yên, chưa thêm', 15); bang(xem(kh, 15).filter((x: string) => x === 'Thiếu MT').length, 2, 'đưa danh sách');
     mong(kh, f, { yen: [1], them: [[2, 3, 3]] }, 'đang bù vắng, không chiếm tuần của MT nào: giữ tuần bù', 16);
-    mong(kh, g, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'lượt thi thật rơi đúng tuần của MT thiếu: vẫn theo DSHS', 17); bang(kh.hv.find((x: any) => x.dong === 17)!.dien, [{ attemptId: null, so: 2, kyNang: 'listening', band: 5, tuan: w(0) }], 'điểm vào MT vừa thêm');
+    mong(kh, g, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'lượt thi thật rơi đúng tuần của MT thiếu: vẫn theo DSHS', 17); bang(kh.hv.find((x: any) => x.dong === 17)!.dien, [{ attemptId: null, so: 2, kyNang: 'listening', band: 5, tuan: w(0), tuCu: null }], 'điểm vào MT vừa thêm');
     ghi(ds, thi); bang(kyNangCua(d.luot[0]), cu.map((x) => (x[2] === 'cancelled' ? x : [x[0], -2, ...x.slice(2)])), 'kỹ năng còn thi về DSHS, phần huỷ và dấu vắng đứng yên');
     bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
@@ -676,6 +676,26 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang([dien(11), dien(12), dien(13)], [[[1, 'listening', 5, 0], [1, 'reading', 6, 0]], [[2, 'listening', 4, 0]], []], 'điền');
     for (const d of [11, 12, 13]) mong(kh, a, {}, 'lịch không đổi', d);
     ghi(ds, thi); bang(ghi(ds, thi).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-38 · điền điểm khi kỹ năng đang ở tuần sau: đúng kỹ năng đó về tuần này như GV nhập (NHAP-DIEM-a), tuần gốc giữ theo DSHS; tuần này đã có MT khác thì giữ tuần (N130)', () => thu(() => {
+    const NGHI = { required: 0 }, thi = thiCua(...[0, 0, -1, 0].map((k, i) => ({ ten: `Lê Thị Vờ ${i}`, k, l: 5, r: 6 })));
+    const a = dungHv({ ten: 'Lê Thị Vờ 0', mt: [{ so: 1, goc: 1, ls: tay(1) }] });   // dời tay sang tuần sau, DSHS ghi tuần này: chỉ sửa tuần gốc
+    const b = dungHv({ ten: 'Lê Thị Vờ 1', mt: [{ so: 1, goc: 0, thi: 1, ls: tay(1), kn: { writing: NGHI, speaking: NGHI } }] });   // để yên, chỉ học L / R: cả lượt về tuần này
+    const c = dungHv({ ten: 'Lê Thị Vờ 2', mt: [{ so: 1, goc: -1, thi: 1, ls: tay(1) }, { so: 2, goc: 0 }] });
+    const d = dungHv({ ten: 'Lê Thị Vờ 3', mt: [{ so: 1, goc: -1, thi: 1, ls: tay(1), kn: { writing: NGHI, speaking: NGHI } }] });   // thi tuần này, tuần gốc vẫn là tuần trước
+    const ds = [dong(11, a, [0]), dong(12, b, [0]), dong(13, c, [-1, 0]), dong(14, d, [-1])], kh = tinh(ds, thi);
+    bang(kh.hv.flatMap((x: any) => x.dien.map((y: any) => [x.dong, y.so, y.kyNang, n(y.tuCu)])), [11, 12, 13, 14].flatMap((x) => ['listening', 'reading'].map((k) => [x, 1, k, x === 13 ? null : 1])), 'bản xem trước ghi kỹ năng nào chuyển tuần');
+    ghi(ds, thi);
+    const xemMt = (id: number) => { const m = mot(`SELECT g.week_start g, p.week_start p FROM assessment_attempts a LEFT JOIN report_periods g ON g.id = a.tuan_goc_id LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.id = ?`, id);
+      return [n(m.g), n(m.p), ...KN.map((k) => { const x = mot(`SELECT p.week_start w, k.sit_status tt, s.band FROM attempt_skills k JOIN report_periods p ON p.id = k.planned_period_id LEFT JOIN assessment_scores s ON s.attempt_id = k.attempt_id AND s.skill = k.skill WHERE k.attempt_id = ? AND k.skill = ?`, id, k); return [n(x.w), x.tt, x.band]; })]; };
+    const L = (k: number) => [[k, 'sat', 5], [k, 'sat', 6]], W1 = [1, 'scheduled', null];
+    bang(xemMt(a.luot[0]), [0, 1, ...L(0), W1, W1], 'L, R về tuần này; W, S và tuần thi của MT ở tuần sau');
+    bang(xemMt(b.luot[0]), [0, 0, ...L(0), W1, W1], 'cả lượt về tuần này');
+    bang(xemMt(c.luot[0]), [-1, 1, ...L(1), W1, W1], 'tuần này đã có MT2: giữ tuần');
+    bang(xemMt(d.luot[0]), [-1, 0, ...L(0), W1, W1], 'tuần gốc không đổi theo');
+    bang(mot(`SELECT COUNT(*) n FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_week_set' AND reason LIKE 'Nhập điểm sớm%' AND actor_user_id IS NULL`, a.luot[0]).n, 2, 'lịch sử');
+    bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
   check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {
@@ -757,7 +777,7 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(trang('Đổi lịch').map((r) => r.slice(0, 8)), [[11, TEN, 'SL FT 901', 'MT1', ma(-2), ma(-1), ma(-2), ma(-1)], [11, TEN, 'SL FT 901', 'MT2', ma(3), ma(4), ma(3), ma(4)]], 'trang Đổi lịch');
     bang(trang('Huỷ MT'), [[11, TEN, 'SL FT 901', 'MT3', ma(9), 'DSHS không ghi']], 'trang Huỷ MT');
     bang(trang('Để yên (dời tay)').map((r) => r.slice(0, 8)), [[12, 'Lê Thị Vờ', 'SL FT 901', 'MT1', ma(-5), ma(-3), ma(-5), 'chưa']], 'trang Để yên');
-    bang(trang('Điền điểm L R').map((r) => r.slice(3, 7)), [['MT1', ma(-1), 6, 6]], 'trang Điền điểm');
+    bang(trang('Điền điểm L R').map((r) => r.slice(3)), [['MT1', ma(-1), 6, 6, '']], 'trang Điền điểm');
 
     const g = chay(DB, ...du, '--lam', path.join(ra, 'duyet.json'));
     assert(g.ma === 0 && /Đã sửa 1 HV/.test(g.chu), `ghi: ${g.chu}`);
