@@ -76,5 +76,14 @@ Luồng chính 10 tình huống đều đúng luật. Đã sửa và bấm lại
 - Công việc: dòng chấm MT0 của lớp thường ghi "MT0", trước đó chỉ "Mock Test".
 - Xếp nhiều MT: dời MT0 ghi cả tuần cũ như mockup (6e); MT1 trở đi giữ một tuần (PR-MTb).
 
-Chưa sửa, chờ chủ SP hoặc đợt sau: tuần MT0 chưa hiện ở Cuối khoá sau chốt, Chuyển lớp, dải "Sắp chuyển" · Case bổ trợ mở lại sau ngày khép thì không ghi bù được · bổ trợ gắn vào Case Progress cũ mang nhãn và hạn cũ · hồ sơ vẫn "Head cân nhắc" khi đã chốt mà chưa chuyển, hoặc chuyển trước khi có điểm Final (có từ trước).
+Chưa sửa, chờ chủ SP hoặc đợt sau: hồ sơ vẫn "Head cân nhắc" khi đã chốt mà chưa chuyển, hoặc chuyển trước khi có điểm Final (có từ trước).
 Chưa thử: kết quả của HV điểm Final muộn đến hết 27/01 · TVV sau khi HV vào FT · Khôi phục ngay trên ô "Đã xoá" · lớp FOU · ca lưu lỗi.
+
+## Sửa sau rà PTA và N355 (23/12)
+- Xếp mới MT0 vào tuần đã có MT khác: chặn, kể cả "Vẫn xếp" và khi xếp nhiều HV; dời khi xếp nhiều báo chặn ngay ở xem trước (N130; FinalMt0-8c, 8d).
+- Điểm 1: Cuối khoá, "Khi chuyển, web sẽ", dải Sắp chuyển hiện tuần của lượt MT0 thật (FinalMt0-9a).
+- Điểm 2: Head mở lại Case bổ trợ sau ngày khép thì PA và Mini Test về như trước, hàm đêm không khép lại (FinalMt0-9b, 9c). Đã thử trên bản chép thật: mở lại → hàm đêm → ghi bù → Hoàn tác.
+- Điểm 3: bổ trợ sau Final gắn vào Case Progress chưa xác nhận mang trạng thái và hạn của chính nó ở panel, hồ sơ, hành trình, Công việc (FinalMt0-9d, 9e).
+- Ruling: khép Case lúc lên FT thì cất nguyên dòng Mini Test (JSON) vào `sos_case_history.old_value` của dòng `dong_mini_test`, mở lại thì chèn đúng dòng đó. Không cần cột mới; Case đã khép trước bản này thì không có dòng để chèn.
+- Ruling: L50 (Case chưa đủ mô tả thì không ghi kết quả PA) bỏ qua riêng `bo_tro_mien_phi`, theo N355. PA khác vẫn bị chặn.
+- Ruling: danh sách của Head (Tổng quan, HV & Lớp, SOS, hồ sơ GV) vẫn ghi "Xác nhận Case", vì đó là việc của Case và phải khớp số đếm.

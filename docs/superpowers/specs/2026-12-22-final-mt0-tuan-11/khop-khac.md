@@ -25,6 +25,13 @@ Không bỏ thao tác nào.
 | "+ bổ trợ n buổi" | chỉ dòng lên lớp kế | thêm dòng Lên FT |
 | Chuyển lớp một HV | tuần điền sẵn: tuần sau | từ Cuối khoá vào lớp FT thì như trang Cuối khoá; dòng "MT0 xếp tuần …" đổi theo tuần đang chọn |
 
+## N355 (23/12): ba chỗ sửa thêm
+| Chỗ | Trước | Sau |
+|---|---|---|
+| Tuần MT0 sau khi chốt lên FT (Cuối khoá, Chuyển lớp, dải Sắp chuyển) | "—" hoặc không có | tuần của lượt MT0 thật, ví dụ W4 JAN |
+| Case bổ trợ Final Head mở lại sau ngày khép | không ghi bù được | việc hiện lại ở GV giữ Case, ghi bù Mini Test được |
+| Bổ trợ sau Final trong Case chưa xác nhận | "Chờ xác nhận Case", hạn cũ, không ghi được | "Đang làm", hạn của PA, ghi được; form Xác nhận Case giữ nguyên |
+
 ## Khung vẽ → web
 | Khung | Web | Kết quả |
 |---|---|---|
