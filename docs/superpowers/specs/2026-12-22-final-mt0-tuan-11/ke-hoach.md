@@ -129,6 +129,14 @@ Mỗi câu nằm ở **một** hằng số để đổi trong một dòng:
 - [ ] **Không đổi:** chip SOS của MT0 chỉ để nhìn, như nay; MT0 không sinh Case hay việc Phối hợp; không tính vào "Chưa đủ lịch MT", số MT, "Lệch thứ tự MT". Người chấm MT0 như nay. Pre FOU, KET, PET: không có cột MT0.
 - [ ] Phép kiểm `FinalMt0-6`: xếp tay cho HV ELE chưa chọn Lên FT → có MT0, hướng của HV không đổi; chốt lên lớp thường rồi đổi hướng → MT0 còn nguyên · HV FT vào thẳng → tạo, có điểm thì thành đầu vào; HV đã có đầu vào → đầu vào giữ nguyên · xoá rồi xếp lại → vẫn một dòng · hai người cùng bấm → một MT0 · xếp nhiều với đợt 0: ba kết quả tạo, dời, đã có điểm · điểm MT0 dưới kỳ vọng → 0 Case, 0 việc Phối hợp · người không có quyền → 403. **Commit.**
 
+## Việc 7 · Ba điểm sau bấm thử (N355, chủ SP 23/12)
+
+1. **Tuần MT0 hiện sau khi chốt.** Hộp MT0 của HV Lên FT ở Cuối khoá (`CuoiKhoaLop.tsx`, `oMt0` đang ra "—"), "Khi chuyển, web sẽ" ở panel Chuyển lớp (`ChuyenLopPanel.tsx`), dải "Sắp chuyển" ở hồ sơ HV (`DaiChuyenLop.tsx`) ghi tuần MT0 dạng `W2 JAN`. Lấy tuần của lượt MT0 thật, không tính lại; chưa có lượt thì giữ như nay. Một câu đọc cho cả danh sách, không đọc theo từng HV.
+2. **Case bổ trợ Final mở lại sau ngày khép** (`systemClose.ts`, `mocKhepBoFinal`). GV giữ Case và Head ghi bù Mini Test được; việc hiện lại ở Công việc của GV giữ Case. Hàm đêm không khép lại Case vừa mở; Case hiện tới khi ghi xong hoặc Head đóng. Hoàn tác, lịch sử như cũ.
+3. **Bổ trợ sau Final gắn vào Case Progress cũ chưa xác nhận.** PA đang chạy hiện trạng thái của chính nó ("Ghi kết quả" khi tới kỳ), không ghi "Chờ xác nhận Case" và không mang hạn cũ ở mọi chỗ hiện PA đó: panel (`CasePanel.tsx`), hành trình (`hanhTrinh.ts`), Công việc. Chỉ áp cho bổ trợ sau Final. GV vẫn mở Case xác nhận được như cũ.
+
+Phép kiểm: mỗi điểm ít nhất một ca đúng và một ca giữ như cũ (Case Progress chưa xác nhận mà không có bổ trợ Final thì vẫn ghi "Chờ xác nhận Case" và vẫn có hạn). Điểm 2 thử trên bản chép (K22): mở lại → chạy hàm đêm → vẫn mở → ghi bù → Hoàn tác.
+
 ## Tốc độ + compute (K18)
 - Kế hoạch Test: 0 request mới, 0 câu SQL theo từng HV; ghi số câu và thời gian trước, sau của `/ke-hoach-test` với lớp đông nhất trên bản chép.
 - `/my-work` và Cần chấm: thêm tối đa 1 câu cho cả danh sách (lớp nào có HV lên FT). Đọc cùng câu lấy lớp nếu gộp được.
