@@ -114,4 +114,11 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(/state === 'khong-du-thi'\) return \{ chu: t\('Đã huỷ'\), doc: .*kieu: 'huy' \}/.test(hop) && !/disabled=\{h\.kieu/.test(hop), 'ô Đã huỷ cùng dáng ô huỷ, không khoá');
     assert(/boKhongDuThi \? \[\{ key: 'bo-vang', nhan: t\('Khôi phục'\)/.test(doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx')), 'mục ⋯ Khôi phục');
   });
+  check('Dot10-8 · Học viên & Lớp: panel ⋯ do TRANG vẽ, ngoài danh sách; dòng HV chỉ gọi mở (Chuyển lớp "Ngay hôm nay" xong panel còn)', () => {
+    const ds = doc('web/src/modules/students/DanhSachHvLop.tsx'), trang = doc('web/src/modules/students/StudentsPage.tsx'), hook = doc('web/src/modules/classes/thaoTacDongHocVien.tsx');
+    const menu = ds.slice(ds.indexOf('function MenuEm('), ds.indexOf('const boDau'));
+    assert(menu.length > 200 && !/useThaoTacDongHocVien\(|createPortal|panels/.test(menu) && !/useThaoTacDongHocVien\(/.test(ds), 'MenuEm không giữ hook, không vẽ panel');
+    assert((trang.match(/useThaoTacDongHocVien\(/g) ?? []).length === 1 && /\n      \{thaoTac\.panels\}\n/.test(trang), 'trang vẽ panel ngoài mọi nhánh danh sách');
+    assert(/const maLop = mo\?\.lop \?\? bang\.maLop/.test(hook) && (hook.match(/setMo\(\{ viec/g) ?? []).length === (hook.match(/setMo\(\{ viec[^;]*lop: (d\.maLop|mo\?\.lop)/g) ?? []).length + 1, 'mọi lần mở nhớ mã lớp lúc bấm (trừ `moCase` của hồ sơ lớp)');
+  });
 }

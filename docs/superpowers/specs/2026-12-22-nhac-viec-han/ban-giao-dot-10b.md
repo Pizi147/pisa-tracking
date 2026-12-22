@@ -7,3 +7,4 @@ Chạy riêng cho nhanh: `PISA_NHOM=2/4 PISA_CHI_TEP=prDot10b node dist-server/s
 |---|---|---|
 | 9 · tên mức vi phạm (N346) | xong | `bacNgan` = dữ liệu, `bacDu` = chỗ hiện (dấu cách không ngắt). Thẻ duyệt: máy chủ đổi tên, web không đổi chữ người gõ. Bỏ bảng "tên đầy đủ" ở thang (nay một tên). Chưa đo bề ngang trên màn: làm lúc bấm thử. |
 | 7 · "Đã huỷ" (N342) | xong | Mọi "Không dự thi" thành "Đã huỷ", rê chuột "Đã huỷ · không thi", dáng ô `huy`, vẫn bấm được. Mục ⋯ và câu báo là "Khôi phục" / "Đã khôi phục L". Nhật ký giữ `Dấu "-"`. Sửa chữ mong đợi ở 7 tệp phép kiểm cũ, không nới điều kiện. |
+| 8 · panel ⋯ ở Học viên & Lớp | xong | Hook `useThaoTacDongHocVien` lên TRANG (`StudentsPage`), không chỉ lên bảng: HV cuối cùng của bộ lọc rời đi thì bảng cũng mất. Mỗi dòng truyền lớp + quyền qua `mucCua(d, lop)`; panel nhớ mã lớp lúc bấm. Còn chip Ý thức của dòng (`OYThuc`) tự vẽ panel Xác nhận xử lý, cùng kiểu lỗi, ngoài kế hoạch: đưa vào Việc để sau. |

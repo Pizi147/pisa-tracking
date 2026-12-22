@@ -53,6 +53,17 @@ export type DongChoMenu = {
   ghiKqThi?: { cycleId: number } | null;
 };
 
+/** Lớp và quyền của dòng. Bảng một lớp truyền một lần cho hook; danh sách nhiều lớp (Học viên & Lớp) truyền theo từng dòng ở `mucCua`. */
+export type LopCuaDong = {
+  laLopThuong: boolean; quyen: QuyenDong;
+  /** F14: lớp thường KET / PET — "Kết quả thi thật" như ⋯ hồ sơ HV (`cycle.kyThi`); dòng có `kyThi` riêng thì theo dòng. */
+  kyThiLop?: boolean;
+  /** Lớp của dòng — đích của "Lộ trình tiếp theo". */
+  classId?: number | null;
+  /** Mã lớp hiện ở đầu các ngăn mở từ dòng học viên (`Tên HV · MB FOU 12`). */
+  maLop?: string | null;
+};
+
 /** "Nhập điểm MT3" / "Nhập điểm Giữa khoá" khi em còn kỹ năng người xem phải chấm; không có thì không có mục (g3-072). */
 export function nhapDiemCua(
   classId: number, laLopThuong: boolean, timeline: readonly { kind: string; kindLabel: string; myPending: string[]; attemptNo?: number }[],
@@ -77,17 +88,11 @@ export function nhapDiemCua(
  * viên của hồ sơ lớp. Mục nào hiện do `mucMenuDongHocVien` (shared) quyết; panel do hook này giữ, một panel một lúc (G-8).
  * "Lộ trình tiếp theo" (OV-3b): sang hồ sơ lớp › Lộ trình tiếp theo, mở sẵn hộp của em; "Chuyển lớp": `ChuyenLopPanel`.
  */
-export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, classId, lopYThuc = null, kyThiLop = false }: {
-  laLopThuong: boolean; quyen: QuyenDong; onDone: () => void;
-  /** F14: lớp thường KET / PET — "Kết quả thi thật" như ⋯ hồ sơ HV (`cycle.kyThi`); dòng có `kyThi` riêng thì theo dòng. */
-  kyThiLop?: boolean;
+export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopCuaDong & {
+  onDone: () => void;
   /** S5: lớp đang mở (hồ sơ lớp) — Ghi vi phạm / Xác nhận xử lý tự làm mới phần Ý thức của lớp này, không gọi `onDone` (cả lớp). */
   lopYThuc?: number | null;
-  /** Lớp của dòng — đích của "Lộ trình tiếp theo". */
-  classId?: number | null;
-  /** Mã lớp hiện ở đầu các ngăn mở từ dòng học viên (`Tên HV · MB FOU 12`). */
-  maLop?: string | null;
-}): { mucCua: (d: DongChoMenu) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void } {
+}): { mucCua: (d: DongChoMenu, lop?: LopCuaDong) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void } {
   const navigate = useNavigate();
   const [mo, setMo] = useState<{
     viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
@@ -99,7 +104,7 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
   /* HVL-TINH-HINH: hộp Tình hình neo nút ⋯ vừa bấm (MenuDong trả focus về nút trước khi gọi `onChon`); 375 hộp là tấm dưới. */
   const neoTh = useRef<HTMLElement | null>(null);
   const { homNay } = useNgayNghiepVu();
-  const moTinhHinh = (d: DongChoMenu, hoi: boolean) => { neoTh.current = document.activeElement as HTMLElement | null; setMo({ viec: 'tinh-hinh', id: d.id, ten: d.ten, th: { hoi, tvv: d.tvv ?? null } }); };
+  const moTinhHinh = (d: DongChoMenu, hoi: boolean) => { neoTh.current = document.activeElement as HTMLElement | null; setMo({ viec: 'tinh-hinh', id: d.id, ten: d.ten, lop: d.maLop, th: { hoi, tvv: d.tvv ?? null } }); };
   /* Ghi KQ thi thật: lưu xong KHÔNG tải lại danh sách ngay (em rời bộ lọc "Đã thi" sẽ kéo panel đi mất khi còn Chọn bước tiếp) — tải lại lúc đóng panel. */
   const daLamKq = useRef(false);
   const daDoi = (id: number) => { invalidate('/hoc-vien-lop'); invalidate(`/students/${id}`); onDone(); };
@@ -107,18 +112,19 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
    * F14 (chủ SP 06/12): ⋯ dòng = việc HẰNG NGÀY (`mucMenuDongHocVien`: + Task Case · Vi phạm · Tình hình, Xác nhận xử lý, Nhập điểm, Ghi KQ thi thật) │ vạch │
    * việc QUẢN LÝ = đúng bộ ⋯ hồ sơ HV (`mucQuanLyDong` → `mucQuanLyHocVien`, mọi vai) — một nguồn, không hai danh sách. Mở tại chỗ; panel như hồ sơ.
    */
-  const quanLyCua = (d: DongChoMenu) => mucQuanLyDong({
+  const quanLyCua = (d: DongChoMenu, { quyen, laLopThuong, kyThiLop = false }: LopCuaDong) => mucQuanLyDong({
     suaHocVien: quyen.coTheSuaHocVien, chuyenTiep: !!quyen.coTheChuyenTiep, suaThongTin: d.suaThongTin ?? !!quyen.coTheSuaThongTin,
     suaThem: d.suaThem ?? !!quyen.coTheSuaThem, suaLoTrinh: !!quyen.coTheSuaLoTrinh, gvLop: !!quyen.laGvLop, nhapThiThat: !!quyen.coTheNhapThiThat,
     chuyenLop: quyen.coTheChuyenLop, tamDung: !!quyen.coTheTamDung,
   }, { status: d.status ?? (d.dangHoc ? 'active' : 'finished'), ft: d.ft ?? !laLopThuong, kyThi: d.kyThi ?? kyThiLop });
-  const moQuanLy = (d: DongChoMenu, k: ViecQuanLy) => {
-    if (k === 'chuyen-lop' || k === 'de-xuat-chuyen-lop') setMo({ viec: k, id: d.id, ten: d.ten });
+  const moQuanLy = (d: DongChoMenu, k: ViecQuanLy, classId?: number | null) => {
+    if (k === 'chuyen-lop' || k === 'de-xuat-chuyen-lop') setMo({ viec: k, id: d.id, ten: d.ten, lop: d.maLop });
     else if (k === 'lo-trinh-tiep' && classId) navigate(duongLoTrinhLop(classId, d.id));
     else setMo({ viec: 'sua-thong-tin', id: d.id, ten: d.ten, quanLy: k, lop: d.maLop });   // panel hồ sơ (`StudentManagePanel` / Lịch MT) — đọc hồ sơ em khi mở
   };
-  const mucCua = (d: DongChoMenu): MucMenu[] => {
-    const ql = quanLyCua(d);
+  const mucCua = (d: DongChoMenu, lop: LopCuaDong = bang): MucMenu[] => {
+    const { quyen } = lop;
+    const ql = quanLyCua(d, lop);
     const dangHoc = d.dangHoc && (d.status ?? 'active') === 'active';
     /* Hằng ngày. TVV / CX / Admin (`theoVai`): "Hỏi tình hình học tập" + Ghi KQ thi thật (quyền như máy chủ `coTheGhi` ≈ cờ `suaThem` đã nạp, 0 câu đọc trước). */
     /* Chủ SP 26/11: "Ghi KQ thi thật" — em Đã thi · chờ KQ (máy chủ `choKq`). "Kết quả thi thật" (quản lý) mở cùng panel Sau thi — có thì không lặp. */
@@ -142,32 +148,33 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
           if (k === 'ghi-kq-thi') { if (d.ghiKqThi) setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi.cycleId }); }
           else if (k === 'nhap-diem') { if (d.nhapDiem && !moLuoiDiemLop(d.nhapDiem.classId, { luot: d.nhapDiem.luot })) setMo({ viec: 'nhap-diem', id: d.id, ten: d.ten, lop: d.maLop, nhap: { classId: d.nhapDiem.classId, luot: d.nhapDiem.luot } }); }
           else if (k === 'tinh-hinh') moTinhHinh(d, !!quyen.theoVai);
-          else setMo({ viec: k as 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten });
+          else setMo({ viec: k as 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten, lop: d.maLop });
         },
       },
     ]);
     /* Quản lý: thứ tự + vạch của hồ sơ (`keTruoc` 'dam' / 'do' trước Xoá); mục đầu kẻ vạch thường khi trên có việc hằng ngày. */
     const quanLy = ql.map((m, i): MucMenu => ({
-      key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: i === 0 ? hangNgay.length > 0 : m.keTruoc, onChon: () => moQuanLy(d, m.key),
+      key: m.key, nhan: m.nhan, nguyHiem: m.nguyHiem, keTruoc: i === 0 ? hangNgay.length > 0 : m.keTruoc, onChon: () => moQuanLy(d, m.key, lop.classId),
     }));
     /* TVV / CX / Admin (OV-10b): lối "Mở hồ sơ" cuối (vai này không có tên em là liên kết ở mọi bảng). */
     return [...hangNgay, ...quanLy, ...(quyen.theoVai ? [{ key: 'ho-so', nhan: t('Mở hồ sơ'), keTruoc: true, onChon: () => navigate(duongHoSoHocVien(d.id)) }] : [])];
   };
 
   const xong = () => { setMo(null); onDone(); };
+  const maLop = mo?.lop ?? bang.maLop;   // Đợt 10 việc 8: mã lớp LÚC BẤM — danh sách nhiều lớp tải lại, HV sang lớp khác thì panel vẫn đứng yên
   const panels = (
     <>
       <QuickReport open={mo?.viec === 'case'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       <RecordViolationPanel open={mo?.viec === 'vi-pham'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} classId={lopYThuc} onDone={lopYThuc ? undefined : onDone}
-        onXuLy={({ studentId, ids }) => setMo({ viec: 'xu-ly-y-thuc', id: studentId, ten: mo?.ten ?? '', tick: ids })} />
+        onXuLy={({ studentId, ids }) => setMo({ viec: 'xu-ly-y-thuc', id: studentId, ten: mo?.ten ?? '', lop: mo?.lop, tick: ids })} />
       {/* OV-12e (mockup v3 §8): ⋯ → Xác nhận xử lý mở panel ngay trên trang; ✕ / Esc về đúng dòng. */}
       {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} tickThem={mo.tick} vuaGhi={!!mo.tick} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
       <ChuyenLopPanel open={mo?.viec === 'chuyen-lop' || mo?.viec === 'de-xuat-chuyen-lop'} cheDo={mo?.viec === 'de-xuat-chuyen-lop' ? 'de-xuat' : 'lenh'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       {mo?.viec === 'nhap-diem' && mo.nhap && (
-        <PanelNhapDiemLop classId={mo.nhap.classId} classCode={mo.lop ?? maLop} luot={mo.nhap.luot} onDong={xong} />
+        <PanelNhapDiemLop classId={mo.nhap.classId} classCode={maLop} luot={mo.nhap.luot} onDong={xong} />
       )}
       {/* HVL-TINH-HINH: DÙNG LẠI hộp Tình hình học tập (prTinhHinh, như "+ Task" hồ sơ HV) — em điền sẵn; gửi xong toast Hoàn tác, Đóng về đúng nút ⋯. */}
       {mo?.viec === 'tinh-hinh' && mo.th && (
@@ -175,11 +182,11 @@ export function useThaoTacDongHocVien({ laLopThuong, quyen, onDone, maLop, class
           che={mo.th.hoi ? { loai: 'hoi', em: { id: mo.id, ten: mo.ten }, gvcn: null } : { loai: 'bao', em: [{ id: mo.id, ten: mo.ten, tvv: mo.th.tvv }] }} />
       )}
       {mo?.viec === 'ghi-kq-thi' && mo.cycleId && (
-        <PanelSauThi key={mo.cycleId} cycleId={mo.cycleId} em={{ id: mo.id, ten: mo.ten }} lop={mo.lop ?? maLop ?? null} onTiep={null}
+        <PanelSauThi key={mo.cycleId} cycleId={mo.cycleId} em={{ id: mo.id, ten: mo.ten }} lop={maLop ?? null} onTiep={null}
           onDaLam={() => { daLamKq.current = true; }}
           onDong={() => { setMo(null); if (daLamKq.current) { daLamKq.current = false; daDoi(mo.id); } }} />
       )}
-      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={mo.lop ?? maLop} onClose={() => setMo(null)} onDone={xong} />}
+      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={xong} />}
     </>
   );
   /* U03: "+ Case" ở tóm tắt kỹ năng (kỹ năng chưa có Case) — cùng panel + Case của ⋯ dòng. */

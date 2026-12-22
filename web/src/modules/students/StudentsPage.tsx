@@ -26,7 +26,8 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { GocLichThi, khoangThang } from './GocLichThi.tsx';
 import { NganXuatDs } from './NganXuatDs.tsx';
 import { GocPhanCongGv } from './GocPhanCongGv.tsx';
-import { BangHvGon, BangSosGon, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
+import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
+import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
   LOC_CASE, LOC_HOC_VIEN_NHAN, LOC_KET_QUA, LOC_KY_NANG, NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, badgeHienTheoVai, badgeLop, docLocThem, duongLichTest,
   khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
@@ -217,6 +218,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     else navigate(it.href);
   };
   const lamMoi = () => { invalidate('/my-work'); invalidate('/hoc-vien-lop'); trang.reload(); work.reload(); theoVai.reload(); };
+  /* Đợt 10 việc 8: ⋯ của mọi dòng dùng MỘT hook ở trang — danh sách tải lại, dòng mất (Chuyển lớp "Ngay hôm nay", Thôi học) thì panel vẫn còn. Lớp + quyền: từng dòng tự truyền. */
+  const thaoTac = useThaoTacDongHocVien({ laLopThuong: false, quyen: KHONG_QUYEN, onDone: lamMoi });
   const [xuat, setXuat] = useState(false);
   const [idsLichThi, setIdsLichThi] = useState<number[]>([]);
 
@@ -633,8 +636,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 ) : undefined} />
             ) : (
               <>
-                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
-                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
+                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
+                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
                 {/* Phân trang chỉ cuối bảng (B-04 cũ — bỏ bản lặp trên). */}
                 {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
               </>
@@ -696,6 +699,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
             : goc === 'lich-thi' ? { macDinh: ['ten', 'gmail', 'lop', 'coSo', 'target', 'lichThi', 'ketLuan', 'ghiChuHop'] as KhoaCotXuatDs[] }
             : { mauMacDinh: 'ket-qua-thi' as const, macDinh: COT_XUAT_TAT_CA })} />
       )}
+      {thaoTac.panels}
       {viecMo && viecMo.ds[viecMo.i] && (
         <PanelViec key={viecMo.ds[viecMo.i].key} it={viecMo.ds[viecMo.i]} onDong={() => setViecMo(null)} onDaLam={lamMoi}
           onTiep={viecMo.i + 1 < viecMo.ds.length ? () => setViecMo({ ...viecMo, i: viecMo.i + 1 }) : null} />
