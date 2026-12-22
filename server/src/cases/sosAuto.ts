@@ -15,7 +15,7 @@ import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhan
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
-import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
+import { chotYeuCau, rutYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
 import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, donPaChoCu, dongBoTrangThaiCase, soPaDangChay, sosCaseState } from './sosState.ts';
 import { COT_PA_XAC_NHAN, chanTraChonPa, chupPa, conPaChay, ghiLichSuChon, keoPaToiMoc, ngayTinhMoc, paBiThay, paDangChay, paVuaXong, rutTheCu, sangPaChay, thayPa, theoDoiChon, traChonPa, traPa } from './chonPa.ts';
@@ -992,7 +992,7 @@ export function traXacNhanNgam(p: Principal, interventionId: number): boolean {
 
 /** Lô xác nhận chạy tới khi còn `DUNG_KHI_CON_MS` của lời gọi 10 s — PA đầu lô xác nhận sớm hơn lúc web hiện dải chừng ấy. */
 const LO_XAC_NHAN_MS = 10_000 - DUNG_KHI_CON_MS;
-/** HOÀN TÁC XÁC NHẬN PA CÙNG LÚC (dải sau `xacNhanPaNhieu`): `ids` = `ok` của lô; mỗi PA một giao dịch qua `hoanTacXacNhanPa`, PA lỗi báo riêng kèm mã HTTP. */
+/** HOÀN TÁC XÁC NHẬN PA CÙNG LÚC (dải sau `xacNhanPaNhieu`): `ids` = `ok` của lô; mỗi PA một giao dịch qua `hoanTacXacNhanPa` (N334: PA Giữ đã gửi Head → Rút thẻ), PA lỗi báo riêng kèm mã HTTP. */
 export function hoanTacXacNhanPaNhieu(p: Principal, body: unknown): { ok: number[]; loi: { id: unknown; loi: string; ma: number }[] } {
   const ids = (body as { ids?: unknown } | null)?.ids;
   if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_XAC_NHAN_PA_LO) throw loi(400, 'Chọn từ 1 đến {n} PA để hoàn tác.', { n: TRAN_XAC_NHAN_PA_LO });
@@ -1000,7 +1000,11 @@ export function hoanTacXacNhanPaNhieu(p: Principal, body: unknown): { ok: number
   const hong: { id: unknown; loi: string; ma: number }[] = [];
   for (const id of new Set(ids)) {
     if (!(Number.isInteger(id) && (id as number) > 0)) { hong.push({ id, loi: 'Mã PA không hợp lệ.', ma: 400 }); continue; }
-    try { hoanTacXacNhanPa(p, id as number, { chiGhi: true, themMs: LO_XAC_NHAN_MS }); ok.push(id as number); } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không hoàn tác được.', ma: e?.status ?? 500 }); }
+    try {
+      const the = db().prepare(`SELECT id FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(id) as any;
+      if (the) rutYeuCau(p, the.id); else hoanTacXacNhanPa(p, id as number, { chiGhi: true, themMs: LO_XAC_NHAN_MS });
+      ok.push(id as number);
+    } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không hoàn tác được.', ma: e?.status ?? 500 }); }
   }
   return { ok, loi: hong };
 }

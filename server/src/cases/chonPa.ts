@@ -12,7 +12,7 @@ import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
 import { caseAccess, mtKeTheoPa } from './cases.ts';
 import { rutDoiPa, tenLoaiPa } from './doiPa.ts';
 import { apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
-import { CASE_CUNG_KY_NANG, PA_DE_CHON, TOI_DA_PA_CHAY, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
+import { CASE_CUNG_KY_NANG, CHO_DOI_PA, PA_DE_CHON, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
 
 /** Cột PA mà Xác nhận PA / Chọn PA / chạy PA Bổ trợ / Sửa PA lúc xác nhận ghi — chụp vào nhật ký, Hoàn tác trả lại đúng. */
 export const COT_PA_XAC_NHAN = ['description', 'performer_user_id', 'performer_name', 'so_buoi', 'status', 'started_date', 'cycle_no', 'cycle_started_on',
@@ -193,4 +193,18 @@ export function duLieuChonPa(p: Principal, q: any) {
     diemCu: cu?.diem ?? null, diemMoi: nay?.diem ?? null, kyVong: nay?.r.expectation ?? null,
     quyChe: chuMoc(null),
   };
+}
+const TRAN_CHON_PA = 50;
+/** Dữ liệu ba lựa chọn cho CẢ nhóm "Chọn PA" (panel nhiều HV): PA không còn chờ chọn, đang chờ Head, hoặc người gọi không sửa được Case thì không có trong kết quả.
+ *  ponytail: ~8 câu / HV như màn một HV (nhóm theo N332 thường ≤ 10 HV); gộp câu theo lô khi nhóm lớn hơn. */
+export function duLieuChonPaNhieu(p: Principal, ids: readonly number[]): { id: number; chonPa: NonNullable<ReturnType<typeof duLieuChonPa>> }[] {
+  const mot = [...new Set(ids)];
+  if (!mot.length || mot.length > TRAN_CHON_PA || !mot.every((x) => Number.isInteger(x) && x > 0)) throw badRequest(`Chọn từ 1 đến ${TRAN_CHON_PA} PA.`);
+  const ds = db().prepare(`SELECT iv.* FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id IN (SELECT value FROM json_each(?)) AND ${UNCONFIRMED_PRESET('iv')}
+      AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done'`).all(JSON.stringify(mot)) as any[];
+  return ds.flatMap((q) => {
+    try { caseAccess(q.case_id).requireEdit(p, ''); } catch { return []; }
+    const chonPa = duLieuChonPa(p, q);
+    return chonPa ? [{ id: q.id as number, chonPa }] : [];
+  });
 }

@@ -60,7 +60,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const [chon, setChon] = useState<string>((ds.find((x) => !dau.xong.has(x.key)) ?? ds[0])?.key ?? '');
   const [xong, setXong] = useState<ReadonlySet<string>>(dau.xong);
   useEffect(() => { nhoNhom.set(it.key, { ds, xong }); }, [xong]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [cheDo, setCheDo] = useState<'mot' | 'lo'>('mot');
+  /* N331 (mockup v53): nhóm "Chọn PA" mở thẳng bảng mỗi HV một dòng ba lựa chọn; "‹ Từng HV" về thân Case từng HV. */
+  const laChon = loai === 'xac-nhan-pa' && ds.every((x) => x.chonPa);
+  const [cheDo, setCheDo] = useState<'mot' | 'lo'>(() => (laChon && new Set(ds.filter((x) => !dau.xong.has(x.key)).map((x) => x.studentId)).size > 1 ? 'lo' : 'mot'));
   /* Đóng sau "Bỏ chữ, đóng": gỡ thân Case trước (form lồng trong thân gỡ nguồn nháp của nó), rồi mới đóng — không bị hộp "rời đi" hỏi lần hai. */
   const [dong, setDong] = useState(false);
   /* ✕ / Esc (khung ngoài hoặc thân Case): còn chữ ở BẤT KỲ thân nào đang giữ (kể cả HV đang ẩn) → hỏi tại thân đó (mở lại đúng HV) rồi mới đóng. */
@@ -100,7 +102,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const boXongCase = (caseId: number) => { setXong((s) => new Set([...s].filter((k) => ds.find((y) => y.key === k)?.caseId !== caseId))); cv?.bao(null); };
   /* Chỉ báo danh sách "đã làm" (✓ cả dòng nhóm) khi MỌI việc trong nhóm đã lưu — lưu một PA / vài HV thì dòng nhóm vẫn còn (agent bấm thử PR-45). */
   const baoXong = (them: string[]) => { if (ds.every((y) => xong.has(y.key) || them.includes(y.key))) onDaLam(); };
-  const tenViec = t(TEN_VIEC[loai] as 'Mô tả Case');
+  const tenViec = laChon ? t('Chọn PA · {kn}', { kn: tenKyNangViec(ds[0]) ?? '' }) : t(TEN_VIEC[loai] as 'Mô tả Case');
 
   const danhSach = (
     <div className="cs-lo-ds" role="list" aria-label={t('Học viên')}>
@@ -130,7 +132,11 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
   const than = dong ? null : cheDo === 'lo' && loai === 'xac-nhan-pa' ? (
     <KhungTrongCot.Provider value>
-      <XacNhanPaLo it={{ ...it, con: ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa) }} onDong={() => setCheDo('mot')} onDaLam={() => { onDaLam(); }} />
+      <XacNhanPaLo it={{ ...it, con: ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa') }} onDong={() => setCheDo('mot')} onDaLam={() => {}} onXong={(ids, da) => {
+        const ks = ds.filter((x) => ids.includes(x.paId ?? 0)).map((x) => x.key);
+        setXong((s) => new Set(da ? [...s, ...ks] : [...s].filter((k) => !ks.includes(k))));
+        if (da) baoXong(ks);
+      }} />
     </KhungTrongCot.Provider>
   ) : em ? (
     <>
@@ -180,9 +186,9 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     </>
   ) : null;
 
-  const soXnLo = new Set(ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa' && !x.chonPa).map((x) => x.studentId)).size;   // đếm HV (không đếm Case); HV "Chọn PA" làm ở thân Case từng HV
+  const soXnLo = new Set(ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa').map((x) => x.studentId)).size;   // đếm HV (không đếm Case)
   const nutLo = loai === 'xac-nhan-pa' && cheDo === 'mot' && soXnLo > 1
-    ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
+    ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => setCheDo('lo')}>{laChon ? t('Chọn cả · {n} HV', { n: soXnLo }) : t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
     : undefined;
   const chan = {
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
@@ -191,7 +197,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       {!nutLo && onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
     chinh: nutLo,
   };
-  const phu = [it.classCode, it.luot ? it.luot.replace(/^mt:(\d+)$/i, 'MT$1') : null, it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
+  const phu = [it.classCode, (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
     <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
       dau={{ dong2: phu }}>
@@ -202,10 +208,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
           {cheDo === 'mot' && <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider>}</span></div>
       </div>
-      <div className="cs-lo pt-4">
+      {laChon && cheDo === 'lo' ? than : <div className="cs-lo pt-4">
         <CotDsHv rong={240}>{danhSach}</CotDsHv>
         <div className="cs-lo-than min-w-0">{than}</div>
-      </div>
+      </div>}
     </KhungPanel>
   );
 }

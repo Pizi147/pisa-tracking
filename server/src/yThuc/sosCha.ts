@@ -18,6 +18,7 @@ import { demoToday } from '../demoConfig.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
+import { CHO_DOI_PA, PA_DE_CHON, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
@@ -135,23 +136,30 @@ export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c
       'mt', (SELECT i.observation FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       -- N278 ⑥: id dòng Mô tả — nút Dịch (nguồn case_issues/observation) tại khối Case & phương án
       'mtId', (SELECT i.id FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
-      'pa', (SELECT iv.kind FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
-      'paTt', (SELECT iv.status FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
-      'paXn', (SELECT iv.preset = 0 OR iv.confirmed_at IS NOT NULL FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1)))
+      -- Đợt 11 (N331): mọi PA của Case, cũ trước mới sau — caseLuot lọc PA đang chạy / PA chờ
+      'pa', json((SELECT json_group_array(json_object('loai', iv.kind, 'tt', iv.status, 'cho', ${UNCONFIRMED_PRESET('iv')}, 'chay', ${PA_DE_CHON('iv')}, 'hieuLuc', iv.closed_reason IS NULL AND NOT (${UNCONFIRMED_PRESET('iv')} AND ${CHO_DOI_PA('iv')})
+          AND COALESCE(iv.approval_state, 'approved') = 'approved')) FROM (SELECT * FROM case_interventions WHERE case_id = c.id AND status != 'cancelled' ORDER BY id) iv))))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
-/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
+/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Chờ chọn PA (N331) · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
-  /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
+  /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. */ cacPa: { loai: string; cho: boolean }[];
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
   /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
-const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-  pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
-  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.paTt === 'started' ? 'dang' : x.paXn && x.paTt !== 'completed' ? 'dang' : x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+const caseLuot = (x: any): CaseLuot => {
+  const tat = x.pa as { loai: string; tt: string; cho: number; chay: number; hieuLuc: number }[];
+  const song = tat.filter((y) => y.hieuLuc && y.tt !== 'completed'), cuoi = tat.slice(-1);
+  const hien = song.length ? song : cuoi, cho = hien.filter((y) => y.cho && y.tt === 'planned');
+  return { id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
+    cacPa: hien.map((y) => ({ loai: y.loai, cho: cho.includes(y) })), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+    trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !hien.length ? 'cho_pa' : cho.some((y) => y.loai !== 'bo_tro') && hien.some((y) => y.chay) ? 'cho_chon'
+      : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'xong' : 'dang' };
+};
 /** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
-export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', dang: 'Đang chạy', xong: 'Xong' };
+export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', cho_chon: 'Chờ chọn PA', dang: 'Đang chạy', xong: 'Xong' };
 /** Đợt 6 (N317 ②): cột `CASE_LUOT_JSON` → Case của lượt (Mô tả Trao đổi với PH theo lô đọc cột này trong câu sẵn có). Nơi gọi lọc quyền xem Case. */
 export const caseTuJson = (cs: string | null | undefined): CaseLuot[] => (JSON.parse(cs ?? '[]') as any[]).filter(Boolean).map(caseLuot);
 

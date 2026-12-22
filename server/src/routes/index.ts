@@ -45,6 +45,7 @@ import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
+import * as chonPaSvc from '../cases/chonPa.ts';
 import { bangYThucLop } from '../yThuc/board.ts';
 import { maybeSimulateReadError, maybeSimulateSaveFailure, pInt, qInt, qStr, wrap } from './helpers.ts';
 
@@ -2961,6 +2962,8 @@ api.post('/interventions/:id/giu-pa-gv', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosAutoSvc.giuPaGv(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as any);
 }));
+/** N331: ba lựa chọn của từng HV trong nhóm "Chọn PA" — gọi một lần khi mở nhóm (`?ids=1,2,3`). */
+api.get('/interventions/chon-pa', requireAuth, wrap((req) => chonPaSvc.duLieuChonPaNhieu(principalOf(req), String(req.query.ids ?? '').split(',').map(Number))));
 /** OV-13c: Xác nhận PA cùng lúc (dòng gộp Công việc) — mỗi PA một giao dịch, PA lỗi báo riêng. */
 api.post('/interventions/xac-nhan-pa-lo', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

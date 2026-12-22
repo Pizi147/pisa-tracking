@@ -2311,7 +2311,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cpa-dau[aria-expanded='true'] .chev { transform: rotate(-90deg); margin-left: auto; }   /* mở: không còn tóm tắt đẩy — mũi tên giữ nguyên chỗ */
   .cpa-dau h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
   .cpa-dau > span { font-size: 13px; }
-  .cpa-cot, .cp-h { display: grid; grid-template-columns: 140px minmax(0, 1.5fr) 72px minmax(0, 1fr) 126px 68px 16px; align-items: center; column-gap: 10px; padding: 0 14px; }   /* Đợt 6 (v48 khung 1): + cột Người giữ */
+  .cpa-cot, .cp-h { display: grid; grid-template-columns: 140px minmax(0, 1.3fr) minmax(72px, 1fr) minmax(0, 1fr) 126px 68px 16px; align-items: center; column-gap: 10px; padding: 0 14px; }   /* Đợt 6 (v48 khung 1): + cột Người giữ */
   .cpa-cot { min-height: 30px; font-size: 12px; font-weight: 600; color: var(--text-faint); border-bottom: 1px solid var(--line); }
   .cp-h { min-height: 48px; font-size: 14px; color: var(--text); cursor: pointer; border-top: 1px solid var(--line); }
   .cpa-cot + div > .cp-h { border-top: 0; }

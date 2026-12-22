@@ -720,4 +720,37 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
       assert(x.sosCu === 3 && x.sosMoi === 1 && x.botKyNang.length === 2 && !x.themKyNang.length, JSON.stringify(x));
     });
   });
+
+  // ---------------------------------------------------------------- Việc 9 · nhiều HV, khối Case
+  const chonPaMod: any = await import('../cases/chonPa.ts');
+  check('D11-45 · dữ liệu Chọn PA cả nhóm = dữ liệu màn một HV; PA không còn chờ chọn / mã lạ thì bỏ; quá 50 mã → 400', () => thu(() => {
+    const { c, q, cu } = haiMt(1, 3);
+    const mot = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.id === q.id).chonPa;
+    const nhieu = chonPaMod.duLieuChonPaNhieu(QL, [q.id, cu.id, 999999, q.id]);
+    assert(JSON.stringify(nhieu) === JSON.stringify([{ id: q.id, chonPa: mot }]), JSON.stringify(nhieu));
+    assert(loiCua(() => chonPaMod.duLieuChonPaNhieu(QL, Array.from({ length: 51 }, (_, i) => i + 1)))?.status === 400, 'trần 50');
+    assert(loiCua(() => chonPaMod.duLieuChonPaNhieu(QL, []))?.status === 400, 'rỗng → 400');
+  }));
+
+  check('D11-46 · lô có HV Giữ khác loại: gửi Head riêng HV đó; Hoàn tác cả lô = rút thẻ, PA về chờ đúng như trước', () => thu(() => {
+    const { c, q } = haiMt(1, 3);
+    const truoc = anh();
+    const kq = sosAuto.xacNhanPaNhieu(QL, { chung: {}, ds: [{ id: q.id, chon: 'giu', lyDo: 'Mới tự học được hai tuần.' }] }); xoaNho();
+    assert(kq.ok[0] === q.id && theCho(q.id)?.trang_thai === 'cho' && theCho(q.id).ly_do === 'Mới tự học được hai tuần.', JSON.stringify(kq));
+    const ht = sosAuto.hoanTacXacNhanPaNhieu(QL, { ids: [q.id] }); xoaNho();
+    assert(ht.ok[0] === q.id && !ht.loi.length, JSON.stringify(ht));
+    assert(theCho(q.id)?.trang_thai !== 'cho' && anh() === truoc && viecChon(c.id).length === 1, 'thẻ rút, PA trước = sau, việc Chọn PA hiện lại');
+  }));
+
+  check('D11-47 · khối Case & phương án: Case có 2 PA chạy + PA chờ → liệt kê cả ba, "Chờ chọn PA"; chỉ một PA chờ → "Chờ xác nhận PA"', () => thu(() => {
+    dungHv(); cham(1, 1);
+    const c = caseL(), cuaLuot = (n: number) => { xoaNho(); return sosCha.chaCuaLuot([MT(n)], QL, { kemCase: true }).get(MT(n)).cases.find((x: any) => x.id === c.id); }, cs = () => cuaLuot(1);
+    assert(cs().trangThai === 'cho_xac_nhan' && cs().cacPa.length === 1, JSON.stringify(cs()));
+    const cu = xacNhan(choCua(c.id)[0].id); themPa(c.id, 'extra_homework');
+    assert(cs().trangThai === 'dang' && JSON.stringify(cs().cacPa.map((x: any) => x.loai)) === JSON.stringify([cu.kind, 'extra_homework']), JSON.stringify(cs()));
+    cham(2, 3);
+    const x = cuaLuot(2);
+    assert(x.trangThai === 'cho_chon' && x.cacPa.length === 3 && x.cacPa.filter((y: any) => y.cho).length === 1, JSON.stringify(x));
+    assert(sosCha.CHU_TT_CASE[x.trangThai] === 'Chờ chọn PA', 'chữ');
+  }));
 }

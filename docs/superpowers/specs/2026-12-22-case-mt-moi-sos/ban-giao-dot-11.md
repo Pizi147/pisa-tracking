@@ -10,7 +10,9 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 4 xong: `dongViecLuotCu` (`yThuc/phoiHop.ts`), gọi lúc MT mới sinh việc lần đầu hoặc đủ điểm mà không SOS; D11-21 … D11-25. Migrate `migratePrDot11Case` trên bản chép: đóng 9 việc ở 6 HV, chạy lại không đổi gì.
 - Việc 5 xong: chọn PA không hỏi Người dạy, Số buổi; ghi Kết quả để trống hai ô vẫn lưu được (N339); D11-26 … D11-31. Bản chép: 535 dòng buổi, tổng 793 trước = sau. Chưa mở hai màn Tutor trên web (làm ở Việc 8 / bấm thử).
 - Việc 7 xong: bỏ "Dùng chung cho {kỹ năng}"; mỗi PA bổ trợ một dòng Kết quả của chính nó; ghi / sửa / hoàn tác một môn không đụng môn khác; Mini Test một dòng; D11-32 … D11-37, MTC-1 … 3. Không cần Việc nào khác, tách ra trước 18/01/2027 được. Bản chép: 0 nhóm `mt:`, migrate không đổi dòng nào. Kế: Việc 6 → 8 → 9 → 10.
+- Việc 6 xong: việc Case chỉ gộp khi giống hết loại việc, kỹ năng, lớp, MT, loại PA; D11-38 … D11-40.
 - Việc 8 xong: màn Chọn PA một HV (ba ô Chạy thêm · Thay · Giữ, Hoàn tác, gửi Head), D11-41 … D11-44. Đã bấm trên bản chép: khác loại, 2 PA, Thay → đổi sang Giữ → gửi Head → Hoàn tác, 1440 và 1280. Chưa bấm: Giữ cùng loại, PA ở Case khác, dòng "Chọn PA" ở bảng Số liệu (để lượt bấm thử).
+- Việc 9 xong: bảng Chọn PA nhiều HV (`XacNhanPaLo.tsx`), khối Case hiện mọi PA đang chạy + "Chờ chọn PA"; D11-45 … D11-47. Bấm trên bản chép lô 4 HV: xác nhận 3, gửi Head 1, Hoàn tác cả lô (dòng PA trước = sau, chỉ khác giờ cập nhật). Kế: Việc 10, tự rà, bấm thử.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -47,3 +49,6 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 8: còn Hoàn tác (10 giây) thì ba ô vẫn hiện; bấm ô khác = hoàn tác rồi mở lại form ở ô đó. Case chưa có Mô tả thì thẻ Chọn PA vẫn khoá như trước (L50).
 - Việc 8: "Chọn PA" ở Phân tích (`SoLieu.tsx`) mở panel, không xác nhận thẳng một nút.
 - Việc 8, có từ trước: React cảnh báo thứ tự hook ở `KhungPanel.tsx:106` (`useContext` sau `&&`); không phải của đợt này, chưa sửa.
+- Việc 9: nhóm "Chọn PA" từ 2 HV mở thẳng bảng; "‹ Từng HV" về thân Case từng HV. Ba lựa chọn tải một lần `GET /interventions/chon-pa?ids=`. HV Giữ không cần Nội dung.
+- Việc 9: bỏ ô Người dạy chung ở Xác nhận PA nhiều HV (N339); PA đã có người thì sửa ở "Sửa riêng".
+- Việc 9: `SkillBoard`, `BangSos`, `MoRongSos`, `ChiTietKyNang` đã liệt kê đủ mọi PA, không sửa.
