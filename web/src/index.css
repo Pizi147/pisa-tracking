@@ -356,6 +356,7 @@
   @media (min-width: 768px) { body:has(.nv-nut) .vung-toast { bottom: 5.25rem; } }
   body:has([aria-modal="true"]) .vung-toast { top: auto; bottom: 5.25rem; }
   @media (min-width: 1280px) { body:has([aria-modal="true"]) .vung-toast { bottom: 1rem; right: auto; left: 1rem; } }
+  body:has([data-toan]) .vung-toast { bottom: 5.25rem; }   /* Đợt 12: panel rộng hết màn (Thêm HV) — góc trái dưới là nút chân panel, toast đứng trên chân */
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
   @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
 

@@ -674,7 +674,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
     /* NHẸ HƠN (v23): khung bắt đầu NGAY DƯỚI thanh menu (menu không bị phủ), tới đáy. */
     <div className={`fixed inset-x-0 !mt-0 ${z} flex justify-end`} style={{ top, bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-label={tieuDe}>
       <div className="absolute inset-0 bg-black/60" onClick={dong} />
-      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong60 ? 'lg:w-[60vw]' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
+      <div ref={khung} tabIndex={-1} data-pn={rong === 'toan' ? undefined : laBang ? 'bang' : 'viec'} data-toan={rong === 'toan' || undefined} className={`relative flex h-full w-full flex-col rounded-none border-l shadow-2xl -outline-offset-2 ${rong === 'toan' ? 'max-w-[1440px]' : rong === 'viet' ? 'sm:w-[960px] sm:max-w-full' : 'sm:w-[720px] sm:max-w-full'} ${rong === 'toan' ? '' : rong60 ? 'lg:w-[60vw]' : rong === 'viet' ? 'lg:w-[960px]' : 'lg:w-[720px]'}`}
         style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
         {voi(than)}
       </div>
