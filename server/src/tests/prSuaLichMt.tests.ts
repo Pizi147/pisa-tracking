@@ -319,13 +319,13 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     mong(tinh([dong(11, a, [-2])]), a, {}, 'gốc đã đúng: không có gì để đổi');
   }));
 
-  check('SLM-12 · luật 7: thiếu cuối thì thêm; thiếu đầu thì dồn số, kể cả MT dời tay; tuần đã có MT khác → danh sách; số của lượt đã huỷ', () => thu(() => {
+  check('SLM-12 · luật 7: thiếu cuối thì thêm; thiếu đầu thì dồn số, kể cả MT dời tay; MT dời tay chiếm tuần thì về DSHS; số của lượt đã huỷ', () => thu(() => {
     const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, band: { listening: 5 } }, { so: 2, goc: 2, ls: tay(2) }] });
     const kh = tinh([dong(11, a, [-6, -2, 2, 6])], thiCua({ ten: TEN, k: -2, l: 5 }));
     mong(kh, a, { doi: [[1, 2, -2, -2], [2, 3, 2, 2]], them: [[1, -6, -6], [4, 6, 6]] }, 'thêm đầu + cuối');
     const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 0, ls: tay(0) }] });
     const k2 = tinh([dong(11, b, [-2, 0])]);
-    mong(k2, b, { yen: [1] }, 'tuần 0 đã có MT dời tay'); bang(xem(k2, 11), ['Thiếu MT'], 'đưa danh sách');
+    mong(k2, b, { doi: [[1, 1, -2, -2]], them: [[2, 0, 0]] }, 'MT dời tay ở tuần 0 về DSHS, thêm MT thiếu'); bang(xem(k2, 11), [], 'không cần xem');
     const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -2, band: { listening: 5 } }, { so: 2, goc: 1, tt: 'cancelled' }, { so: 3, goc: 2 }] });
     mong(tinh([dong(11, c, [-6, -2, 2])], thiCua({ ten: 'Lê Thị Vờ Ba', k: -2, l: 5 })), c, { doi: [[1, 3, -2, -2], [3, 4, 2, 2]], them: [[1, -6, -6]] }, 'nhảy qua số 2 của lượt đã huỷ');
     mong(tinh([dong(11, c, [-2, 2])], thiCua({ ten: 'Lê Thị Vờ Ba', k: -2, l: 5 })), c, {}, 'có lượt huỷ ở giữa mà không thêm gì: không đánh lại số');
@@ -647,6 +647,23 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang([a, b, c, d].map((h) => kyNangCua(h.luot[0])), [bon(1, bu), bon(1, bu), [bu], bon(1, ['reading', 1, 'scheduled', 0, 0, 0])], 'từng kỹ năng');
     bang(nguyen(), cu, 'kỹ năng đang bù y nguyên');
     bang(ghi(ds).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-36 · luật 7: MT dời tay chưa điểm chiếm tuần của MT thiếu → về DSHS rồi thêm đủ; dây chuyền; bù vắng giữ tuần thi; MT có điểm chặn thì để yên', () => thu(() => {
+    const diem = { listening: 5 }, thi = thiCua({ ten: TEN, k: -8, l: 5 }, { ten: 'Lê Thị Vờ', k: -8, l: 5 }, { ten: 'Lê Thị Vờ Bốn', k: -5, l: 5 });
+    const a = dungHv({ ten: TEN, batDau: -9, mt: [{ so: 1, goc: -8, band: diem }, { so: 2, goc: -1, ls: tay(-1) }] });
+    const b = dungHv({ ten: 'Lê Thị Vờ', batDau: -9, mt: [{ so: 1, goc: -8, band: diem }, { so: 2, goc: -2, ls: tay(-2) }, { so: 3, goc: 0, ls: tay(0) }] });
+    const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: -5, ls: tay(-5) }, { so: 2, goc: -1, ls: tay(-1) }] });
+    const d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: 0, kn: { listening: { ...VANG, tuan: -1 }, reading: { ...VANG, tuan: -1 }, writing: { tuan: -1 } }, ls: [...tay(0), ['skill_week_moved_absence', -1, 'Vắng — tự dời', false, 'reading']] }] });
+    const e = dungHv({ ten: 'Lê Thị Vờ Bốn', mt: [{ so: 1, goc: -3, band: diem }, { so: 2, goc: 0, ls: tay(0) }] });
+    const ds = [dong(11, a, [-8, -3, -1, 3]), dong(12, b, [-8, -4, -2, 0]), dong(13, c, [-7, -3, -1]), dong(14, d, [-2, 0]), dong(15, e, [-6, -3, 0, 4])], cu = kyNangCua(d.luot[0]), kh = tinh(ds, thi);
+    mong(kh, a, { doi: [[2, 2, -3, -3]], them: [[3, -1, -1], [4, 3, 3]] }, 'về DSHS, thêm đủ hai MT');
+    mong(kh, b, { doi: [[2, 2, -4, -4], [3, 3, -2, -2]], them: [[4, 0, 0]] }, 'dây chuyền', 12);
+    mong(kh, c, { yen: [1], doi: [[2, 2, -3, -3]], them: [[3, -1, -1]] }, 'MT dời tay khác vẫn để yên', 13);
+    mong(kh, d, { doi: [[1, 1, -2, 0]], them: [[2, 0, 0]] }, 'đang bù vắng: chỉ sửa tuần gốc', 14);
+    mong(kh, e, { doi: [[1, 1, -6, -3]], yen: [2] }, 'tuần về đã có MT có điểm: để yên, chưa thêm', 15); bang(xem(kh, 15).filter((x: string) => x === 'Thiếu MT').length, 2, 'đưa danh sách');
+    ghi(ds, thi); bang(kyNangCua(d.luot[0]), cu, 'bù vắng: từng kỹ năng đứng yên');
+    bang(ghi(ds, thi).daSua, 0, 'chạy lại');
   }));
 
   check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {

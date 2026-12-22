@@ -260,8 +260,27 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const cua = cap.filter((y) => y.tuan && y.luot && xa(y) >= 0 && xa(y) <= 4 && (xoa.has(y.luot) || (!coDiem(y.luot) && loai.get(y.luot) === 'may'))).sort((y, z) => xa(y) - xa(z))[0];
     if (cua) [x.tuan, cua.tuan] = [cua.tuan, null];
   }
+  /** MT dời tay về tuần DSHS để nhường tuần cho MT thiếu (luật 7). */
+  const ve = new Set<LuotWeb>();
   /** Luật 0a, 0b: MT dời tay chỉ được giữ khi DSHS (không ghi thì tuần trên web) là tuần này hoặc đã qua; từ tuần sau thì theo DSHS như MT máy xếp. */
-  const giuTay = (a: LuotWeb, t: string | null) => loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
+  const giuTay = (a: LuotWeb, t: string | null) => !ve.has(a) && loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
+  /** Luật 7: các MT dời tay phải về tuần DSHS của mình thì tuần `t` mới trống, kể cả MT đang chiếm tuần nó về; null = có MT không dời được (đã có điểm, DSHS không ghi hay ghi hết lượt). */
+  const traVe = (t: string): LuotWeb[] | null => {
+    const ds: LuotWeb[] = [];
+    for (const { tuan, luot: a } of cap) {
+      if (!a || xoa.has(a) || tuanThi(a) !== t || !(coDiem(a) || giuTay(a, tuan))) continue;
+      const tiep = coDiem(a) || !tuan || oCua.get(tuan)!.hetLuot ? null : traVe(tuan);
+      if (!tiep) return null;
+      ds.push(a, ...tiep);
+    }
+    return ds;
+  };
+  for (const x of cap) {
+    if (x.luot || oCua.get(x.tuan!)!.hetLuot) continue;
+    const ds = traVe(x.tuan!);
+    if (!ds) break;   // MT này chưa thêm được thì các MT thiếu sau cũng chờ: không dời thêm MT nào
+    for (const a of ds) ve.add(a);
+  }
   /** Tuần đã có MT đứng yên (dời tay / có điểm): không xếp MT khác vào (N130). */
   const ban = new Set(cap.flatMap(({ tuan, luot: a }) => (a && !xoa.has(a) && (giuTay(a, tuan) || coDiem(a)) ? [tuanThi(a)] : [])));
   /* Lượt thi thật chưa thuộc MT nào có điểm → MT chưa điểm có tuần DSHS gần nhất trước nó (≤ 3 tuần). */
