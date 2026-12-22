@@ -2301,11 +2301,13 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cpa-dau { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; width: 100%; min-height: 44px; padding: 10px 14px; background: var(--surface-2); border: 0; border-bottom: 1px solid var(--line);
     font: inherit; color: inherit; text-align: left; cursor: pointer; }
   .cpa.gap .cpa-dau { border-bottom: 0; }
+  .cpa-ds.lo-mt-ds { margin: 0; padding: 10px 14px 12px 32px; font-size: 14px; line-height: 1.5; }   /* N323: Case của từng HV trong việc nhóm */
+  .vb-nd > .lo-mt-ds { margin: 0; }
   .cpa-dau:hover { background: var(--accent-soft); }
   .cpa-dau:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .cpa-tom { margin-left: auto; font-size: 13px; color: var(--text-dim); }
   .cpa-dau .chev { width: 12px; height: 12px; align-self: center; transform: rotate(90deg); color: var(--text-faint); }
-  .cpa-dau[aria-expanded='true'] .chev { transform: rotate(-90deg); }
+  .cpa-dau[aria-expanded='true'] .chev { transform: rotate(-90deg); margin-left: auto; }   /* mở: không còn tóm tắt đẩy — mũi tên giữ nguyên chỗ */
   .cpa-dau h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
   .cpa-dau > span { font-size: 13px; }
   .cpa-cot, .cp-h { display: grid; grid-template-columns: 140px minmax(0, 1.5fr) 72px minmax(0, 1fr) 126px 68px 16px; align-items: center; column-gap: 10px; padding: 0 14px; }   /* Đợt 6 (v48 khung 1): + cột Người giữ */

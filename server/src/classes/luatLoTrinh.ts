@@ -155,6 +155,7 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
         ft: !!r.is_fast_track, route: (r.route ?? null) as string | null,
         tenChuongTrinh: r.programme_code ? (programmeByCode(r.programme_code)?.name ?? null) : null,
         tuan: pr?.currentWeek && pr.totalWeeks && pr.currentWeek >= 1 ? tuanKhoa(pr.currentWeek, pr.totalWeeks) : null,
+        tuanCuoi: !!pr?.currentWeek && !!pr.totalWeeks && pr.currentWeek >= pr.totalWeeks,   // Đợt 9: panel Chuyển lớp nhắc "Lớp ở tuần cuối", không chặn
         gvcn: r.gvcn ?? null,
         ...(demHocVien ? { siSo: siSo.get(r.id) ?? 0 } : {}),
       };
