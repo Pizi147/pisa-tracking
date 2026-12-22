@@ -323,7 +323,8 @@ export default function StudentDetailPage() {
       <div>
         <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
-          dsDuPhong={lopTruocSau ? async () => {
+          /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */
+          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async () => {
             const r = await api.get<{ id: number; fullName: string; archived: boolean }[]>(`/classes/${lopTruocSau.id}/roster?chiId=1`);   // PR-TD2-b
             const ds = r.filter((x) => !x.archived);
             /* OV-11d (HV-24): em đang Tạm dừng vẫn giữ lớp — mở thẳng hồ sơ em vẫn có Trước · n/N · Sau (danh sách lớp chỉ có em đang học). */
