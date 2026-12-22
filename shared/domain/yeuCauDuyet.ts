@@ -31,6 +31,8 @@ export type LoaiYeuCau = (typeof LOAI_YEU_CAU)[number];
  */
 export const LOAI_NGUOI_XIN_SUA: readonly LoaiYeuCau[] = ['sua_thong_tin', 'de_xuat_chuyen_lop', 'khong_theo_doi', 'y_thuc', 'thu_hoi_y_thuc'];
 export const LY_DO_RUT = t('Người gửi đã rút');
+/** N334: dấu `loi_tu_duyet` của thẻ Head đã duyệt hoặc web tự duyệt rồi Head huỷ — thẻ chờ Head trả lời lại, không tự duyệt nữa (kể cả khi người gửi sửa). */
+export const HEAD_DA_HUY = t('Head đã huỷ');
 /** N170: thẻ "Đề nghị bỏ bước" gửi TRƯỚC ngày áp dụng N334 mà quá hạn duyệt → tự đóng; GVCN nhận chuông như bị từ chối với câu này. Thẻ gửi sau: bỏ bước theo người gửi. */
 export const LY_DO_HET_HAN_BO = t('Hết hạn duyệt, bước chạy lại');
 /** N70: thẻ sửa cấp bậc tự đóng vì bậc khai đã khác lúc gửi (Head / Quản trị vừa sửa thẳng) — ở shared để `loaiYeuCau.ts` ↔ `yThuc/xuLy.ts` không đọc hằng của nhau lúc nạp (vòng import). */

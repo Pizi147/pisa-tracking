@@ -27,7 +27,7 @@ import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
-import { laChoXuLy } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
@@ -714,7 +714,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
-            nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
+            nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu.
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
@@ -732,8 +732,8 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
     const t: TuyenNoi = { loai: 'chuyen_lop', khoa: String(r.id), tieuDe: `Chuyển lớp · ${r.nguon}${r.dich ? ` → ${r.dich}` : ''}`, em: { id: r.sid, ten: r.em_ten, lop: r.lop ?? null },
       chiXem: !!r.archived_at, buoc: [], luc: r.tao_luc, tvv: r.tvv ?? null, cn: r.cn ?? null, lop: { id: r.lop_nguon_id, code: r.nguon }, chinh, lo: `${r.lop_nguon_id}:${r.ngay_ra_lenh}`, dich: r.dich ?? null, neo: r.neo ?? undefined, hanGvbm: r.han_gvbm ?? null };
     const huy = r.trang_thai === 'huy';
-    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, vaiTen: r.ra_vai ?? undefined, ngay: r.ngay_ra_lenh,
-      ids: [r.nguoi_ra_lenh], lam: [r.nguoi_ra_lenh] }));
+    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : r.tu_duyet ? 'Tự duyệt · quá hạn' : null, nguoi: r.tu_duyet ? null : r.ra_ten ?? null,
+      vaiTen: (!r.tu_duyet && r.ra_vai) || undefined, ngay: r.ngay_ra_lenh, ids: [r.nguoi_ra_lenh], lam: r.tu_duyet ? [] : [r.nguoi_ra_lenh] }));
     if (r.han_gvcn && !huy && coPhieu(r.huong)) {   // N128 ①: bảo lưu không bàn giao
       const kb = r.kbg ? (JSON.parse(r.kbg) as [number | null, string | null, string | null, number | null]) : null;
       const gv = kb?.[0] ? [kb[0]] : chinh ? [chinh.id] : [];

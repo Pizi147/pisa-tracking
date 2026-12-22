@@ -1115,7 +1115,7 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
   const md = t('mặc định');
   return g.lichSu.map((l) => {
     const dau = ten ? `${ten} · ` : '';
-    const ngay = (s: string | null) => (s ? ngayNgan(s) : t('không hạn'));
+    const ngay = (s: string | null) => (s ? ngayGioHop(s) : t('không hạn'));
     if (l.truong === 'phu_trach') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Đổi người phụ trách')}`, phu: [`${l.cuTen ?? md} → ${l.moiTen ?? md}`] };
     if (l.truong === 'theo_doi') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.moi ? t('Thêm theo dõi') : t('Bỏ theo dõi')}`, phu: [(l.moiTen ?? l.cuTen) ?? ''] };
     if (l.truong === 'han') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Sửa hạn')}`, phu: [`${ngay(l.cu)} → ${ngay(l.moi)}`] };
