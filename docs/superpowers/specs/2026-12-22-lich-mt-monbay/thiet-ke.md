@@ -37,7 +37,7 @@ Không làm: lộ trình cũ; chi nhánh khác; sửa hay xoá điểm đã có;
 | 4 | Chưa có điểm, tuần DSHS đã qua, **đã ghi vắng** và web đang xếp bù từ tuần này (trong 8 tuần) | Giữ tuần bù. Không có dấu vắng thì không phải bù: theo luật 5, 6 |
 | 5 | Chưa có điểm, tuần DSHS đã qua, pisa_students có lượt thi trong 3 tuần sau đó | Tuần thi = tuần của lượt thi thật |
 | 6 | Còn lại (đã qua, chưa thi) | Tuần thi = tuần DSHS |
-| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Số trên Case đổi theo; kỳ vọng tăng theo số mới thì xét lại Case như luật 15 (chỉ MT thi trong 4 tuần gần đây). Tuần đó đã có MT khác → không thêm, đưa danh sách. *Session code tự thêm, chủ SP chưa duyệt:* một MT chưa thêm được vì trùng tuần thì các MT thiếu sau nó cũng chưa thêm (giữ thứ tự), đưa danh sách; dữ liệu 22/12 không HV nào gặp |
+| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Số trên Case đổi theo; kỳ vọng tăng theo số mới thì xét lại Case như luật 15 (chỉ MT thi trong 4 tuần gần đây). **Tuần đó đang có MT dời tay chưa điểm (chủ SP 22/12 khuya "đơn giản là đưa MT2 về đúng tuần gốc theo dshs và thêm như bình thường"):** đưa MT dời tay đó về tuần DSHS của chính nó như MT máy xếp (tuần gốc theo luật 1, tuần thi theo luật 3, 5, 6; **không áp luật 4 "giữ tuần bù"**, vì giữ thì hai MT trùng tuần, trái N130; MT đó **đang bù vắng** thì lấy thẳng tuần DSHS, không xét luật 5), rồi thêm MT thiếu; các MT thiếu sau nó cũng thêm. Vế này thắng luật 0b, chỉ ở MT đang chiếm tuần của một MT thiếu. Bản xem trước 22/12: 1 HV (dòng 42: MT4 đang ở W4 DEC, DSHS ghi W2 DEC; MT thiếu là W4 DEC). MT chiếm tuần **đã có điểm** (0 HV): MT thiếu đó chưa thêm, các MT thiếu sau nó cũng chờ, tất cả vào trang "Cần bạn xem" (chủ SP 23/12, nguyên văn: "đồng ý cách 1, giữ nguyên code"). Vì sao: thêm MT sau trước thì sai số MT, kéo theo sai kỳ vọng điểm |
 | 8 | Web có, DSHS không ghi, chưa có điểm | "Đã huỷ" (khôi phục được), không đánh lại số; có điểm hoặc chưa xếp tuần thì giữ |
 | 9 | DSHS ghi hết / không có số lần test, học KCK | Chưa có điểm → "Đã huỷ"; có điểm thì giữ |
 | 10 | DSHS ghi một kỹ năng, vd "(W)" | MT đó chỉ xếp đúng kỹ năng ấy |
@@ -45,17 +45,24 @@ Không làm: lộ trình cũ; chi nhánh khác; sửa hay xoá điểm đã có;
 | 12 | DSHS chưa ghi MT nào cho lộ trình này | Để yên, đưa danh sách |
 | 13 | Còn hai hồ sơ cùng tên cùng ngày sinh, không thấy hồ sơ, HV đã nghỉ, không còn lộ trình FT | Để yên, đưa danh sách |
 | 14 | MT đã bị người bấm "Xoá MT" trên web (mọi kỹ năng `required = 0`, lịch sử có lý do "Xoá MT"; trạng thái vẫn `planned`) | **Để yên, không dựng lại**, tuần DSHS gần nó nhất coi như đã dùng (không thêm MT mới thay). Đưa danh sách |
-| 15 | Ô Listening / Reading trống, có lượt thi thật của đúng MT đó | Điền band. Xem mục dưới |
+| 15 | Ô Listening / Reading trống, có lượt thi thật của đúng MT đó, **kể cả MT của tuần này** | Điền band. Lượt thi ghép với MT trùng khít tuần trước, rồi mới tới MT đã qua gần nhất. Kỹ năng đang xếp ở tuần sau mà HV đã thi tuần này (dòng 223, 226: L, R ở W5 DEC, thi 21/12) thì dời đúng kỹ năng đó về tuần này rồi mới điền, như web làm khi GV nhập điểm sớm (`doiVeTuanNayNeuChua`). MT đã có điểm Writing / Speaking mà L / R trống vẫn được điền; MT có hai tuần thi thì lấy tuần có L / R; lượt có L / R từ tuần bắt đầu trở đi không vào MT nào thì ghi ở trang "Không điền điểm" (PTA 23/12: bản 7 sót 38 ô của 18 HV vì thiếu ba ý này). Xem mục dưới |
 
 ### Luật 15: điền điểm L / R còn thiếu
 Chỉ ô **trống**; điểm đã có không đổi. Điền sau khi sửa lịch, trong cùng lần chạy; ô GV đã nhập trước lúc chạy thì bỏ qua.
 Không điền, đưa danh sách: kỹ năng HV không học (`required = 0`) · phần thi đã huỷ trên web · GV ghi vắng đúng tuần thi thật hoặc sau đó (vắng trước rồi thi bù thì điền) · điểm 0 · một lượt thi khớp hai MT mà MT kia đã nhận · tuần thi thật cách tuần MT (sau khi sửa) hơn 3 tuần.
-- **Thi trong 4 tuần gần đây:** như GV nhập: Case, việc Phối hợp, chuông chạy theo luật sẵn có.
+- **Thi trong 4 tuần gần đây:** như GV nhập: Case, việc Phối hợp, chuông chạy theo luật sẵn có. MT chưa đủ điểm các kỹ năng thì chỉ mở Case tạm "Chờ chốt SOS", chưa có chuông.
 - **Cũ hơn 4 tuần:** chỉ điền điểm, không sinh Case, việc, chuông (cùng ngưỡng 4 tuần của MT lịch sử, `luotSinhViec`). Không có vế này thì sinh 20 Case tạm cho bài từ tháng 7 đến tháng 11.
 - Ghi chú ô "Điền từ pisa_students" + nhật ký, người nhập trống, để sau này lọc ra được phần điền tạm.
 
 Luật 4 ngưỡng 8 tuần: tránh coi lịch gõ nhầm năm là lịch bù.
 Đụng tuần (N130): tuần DSHS đã có MT dời tay của HV đó → MT máy xếp giữ nguyên, đưa danh sách.
+
+## Bản 7 (lệnh 6754ed19d, PTA thử lại 23/12) — số mới nhất
+203 HV: đổi 279 MT, thêm 48, huỷ 14, tuần bắt đầu 100 HV, điền 196 ô (114 MT, 73 HV; 67 ô thi trong 4 tuần), không điền 16 ô (11 HV), để yên 255 MT, cần xem 33 dòng. Ghi đủ 203, chạy lần hai 0 HV; quick_check, khoá ngoại sạch; mốc Case lệch 0; hàm đêm không dời lại MT nào vừa sửa ở dòng 42.
+Khác bản 6: dòng 42 (luật 7) và 14 ô L / R thi 21/12 của 7 HV (dòng 20, 42, 91, 111, 214, 223, 226), sinh 7 Case tạm, 0 chuông.
+Cả lệnh: Case +26 (23 tạm, 3 thật), 8 Case tạm có sẵn thành Case thật (dòng 40, 44, 110), theo dõi +15, báo PH +3, chuông +8 (3 báo PH, 3 SOS, 2 huỷ họp).
+Dòng 89 dồn số MT2 → MT3 nên SOS nặng hơn: họp CX với HV (đã xếp lịch 14/12) bị bỏ, thay bằng họp với gia đình, đúng luật Phối hợp sẵn có.
+Bảng: `sua-lich-mt-monbay-7.xlsx` (gửi chủ SP, không commit). Các số bên dưới là của bản 5.
 
 ## Kết quả thử trên bản chép web 18/12 (bản 5)
 246 HV ghép được hồ sơ. Đổi lịch / tuần bắt đầu ở **183 HV**: tuần gốc 263 MT, tuần thi 179 MT (gộp lại 274 MT, 146 HV), thêm 47 MT (40 HV), huỷ 14 MT (8 HV), tuần bắt đầu 100 HV (bảng tay bản 5 ghi 98).
@@ -76,7 +83,7 @@ Ca riêng:
 - MT trong DSHS sớm hơn tuần bắt đầu 1 tuần nhưng điểm khớp lượt thi của lộ trình này: tính vào lộ trình này (dòng 91).
 - Giữ tuần bắt đầu vì DSHS có MT trước tuần FT: dòng 56. (Dòng 76, 79 bảng tay đọc sót "FT12 từ W2 June"; lệnh đổi thành W2 JUN 26 là đúng.)
 - Đổi số MT: chỉ dòng 22, 33, 89 (thêm ở đầu). Dòng 41 huỷ MT1, MT2, MT4 giữ số 4 (luật 8, 0c).
-- DSHS có thêm một MT mà tuần đó đã có MT khác: dòng 42, không thêm (dòng 39 nay thêm được MT5).
+- DSHS có thêm một MT mà tuần đó đã có MT khác: dòng 42, nay thêm được MT5 theo luật 7 (Speaking MT4 nằm lại W2 DEC, chưa có điểm).
 - Hồ sơ: 243, 246 chủ SP đã bỏ một hồ sơ trùng (bản 18/12 còn hai): lệnh tự nhận hồ sơ còn lại · 262 đã vào FT 576, DSHS chưa ghi MT nào nên không có gì để sửa · 269 không có hồ sơ, chủ SP bảo bỏ qua · 216 chưa có hồ sơ ở bản 18/12, dò lại lúc chạy · 324 mới cọc · 13, 17, 53, 54, 94, 95, 96, 132 đã kết thúc.
 
 ## Cách làm (đã cân nhắc)
