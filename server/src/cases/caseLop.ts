@@ -14,7 +14,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { can, type Principal } from '../permissions.ts';
 import { listCases, type MappedCase } from './cases.ts';
-import { choDoiPa, sosCaseStateMany } from './sosState.ts';
+import { choDoiPa, conNoCuoi, sosCaseStateMany } from './sosState.ts';
 import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
 
 export type PaCase = {
@@ -109,7 +109,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const hanLapPa = hanThemPa({ detected_at: c.detectedAt, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc
     const viecTiep = viecTiepCuaCase(v4, cua(paTheoCase, c.id).map((iv, i) => ({
       id: pas[i].id, ten: tenPaViecTiep(iv.kind, iv.description), batBuoc: pas[i].batBuoc, choXacNhan: pas[i].choXacNhan, xong: pas[i].xong,
-      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, mienPhi: iv.kind === 'bo_tro_mien_phi',
+      actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi',
     })), homNay, hanLapPa);
     const laSosFt = c.originKind === 'mock' && c.classKind === 'ft';
     const mt = mtTenCase(moc.map((x) => x.attempt_no as number), c.attemptNo);

@@ -23,7 +23,7 @@ import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBc
 import { quyenBc } from '../classes/baoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { lopChoChotLoTrinh, lopChotLoTrinhMo } from '../classes/lenhChuyen.ts';
-import { CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_GV_MO, PA_NO_KET_QUA, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
+import { CASE_CUNG_KY_NANG, CASE_THAT, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, PA_DE_CHON, PA_NO_KET_QUA, conNoCuoi, UNCONFIRMED_PRESET, sosCaseStateMany } from '../cases/sosState.ts';
 import { quyenBoTro } from '../cases/boTro.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL, boKetQuaChoMiniTest, henTyLe, nguoiGiuMiniTest, tyLeTongLo } from '../normal/cuoiKhoa.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
@@ -919,7 +919,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn.
  */
 export const cauPaGhiKetQua = (them = '', cot = '') =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
+  `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               (SELECT mt.len_ft FROM mini_test mt WHERE mt.student_id = s.id AND mt.nhom_bo_tro = iv.nhom_bo_tro) AS bo_len_ft,   -- N345: bộ lên FT — mỗi PA một người dạy
               CASE WHEN sc.owner_user_id IS NOT NULL THEN NOT ${CHU_CON_LAM('sc.owner_user_id')} END AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
@@ -1345,7 +1345,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       `SELECT sc.id, sc.topic, sc.summary, sc.origin_kind, sc.sos_level, sc.urgency, sc.owner_user_id, sc.attempt_id, sc.kck,
               ${COT_CASE}, iv.id AS iv_id, iv.kind AS iv_kind, iv.description AS iv_mo_ta, iv.performer_user_id AS iv_nguoi_id, iv.so_buoi AS iv_so_buoi,
               COALESCE(pu.full_name, iv.performer_name) AS iv_nguoi,
-              EXISTS (SELECT 1 FROM case_interventions g WHERE g.case_id = sc.id AND ${PA_GV_MO('g')} AND g.kind != iv.kind) AS chon_pa   /* SOS-TAM-PA: "Chọn PA" */
+              EXISTS (SELECT 1 FROM case_interventions g WHERE g.case_id IN ${CASE_CUNG_KY_NANG('sc')} AND ${PA_DE_CHON('g')}) AS chon_pa   /* N331: còn PA đang chạy → "Chọn PA" */
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id ${NOI_CASE} LEFT JOIN users pu ON pu.id = iv.performer_user_id
         WHERE ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done' AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CASE_SAU_THI_SQL('sc', 's.id')}   /* N46 · PA bổ trợ chờ kế hoạch, không chờ "Xác nhận PA" (M8) */
           AND EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')
@@ -1440,7 +1440,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const mine = iv.owner_id === p.userId || thay;
     reviewedCases.add(iv.case_id);
     /* PR-SOS (T22, M-17): PA theo quy chế chạm mốc → "Ghi kết quả cuối" (PA thường không có mốc — Q28-4). */
-    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
+    const tuanCuoi = laLanGhiCuoi({ preset: iv.preset === 1, followupDue: iv.followup_due ?? null, actionDue: han, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi' }, today);
     const tenPa = tenPaCua(iv);
     items.push({
       key: `action:${iv.id}`, group: 'ghi_ket_qua_pa', urgency: u, paId: iv.id, ...(thay ? { thayCho: matVai.get(iv.case_id)!.ten } : {}),

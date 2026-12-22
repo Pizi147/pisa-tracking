@@ -276,7 +276,7 @@ export async function runPrTutor2Tests(t: any) {
     cases.updateResult(GV, ivId, kq({ soBuoi: 3, buoiDuKien: 3, buoi: [gop({ soBuoi: 3 })] }));
     let iv = cases.caseDetail(GV, caseId).interventions.find((x: any) => x.id === ivId);
     assert(iv.coTongBuoi === true && iv.daDay === 3 && iv.soBuoi === 10, JSON.stringify({ c: iv.coTongBuoi, d: iv.daDay }));
-    conn.prepare(`UPDATE case_interventions SET moc_quy_che = 'until_exam', so_buoi = 2 WHERE id = ?`).run(ivId);
+    conn.prepare(`UPDATE case_interventions SET preset = 1, moc_quy_che = 'until_exam', so_buoi = 2 WHERE id = ?`).run(ivId);
     xoaNho();
     iv = cases.caseDetail(GV, caseId).interventions.find((x: any) => x.id === ivId);
     assert(iv.coTongBuoi === false, 'PA quy chế: không đếm tổng');

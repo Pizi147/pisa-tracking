@@ -407,7 +407,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     const r = get('SELECT * FROM case_interventions WHERE id = ?', tut);
     assert(r.so_buoi === 8 && r.status === 'started' && r.performer_user_id === GV_L, JSON.stringify(r));
     assert(revCua(tut).length === 1 && revCua(tut)[0].new_so_buoi === 8, 'nhật ký xác nhận có số buổi');
-    sosAuto.xacNhanPaQuyChe(P.lrTeacher, tu, duXacNhan(conn, tu, { description: 'Tự học Listening, nghe chép mỗi ngày 15 phút.', performerUserId: GV_L }));
+    sosAuto.xacNhanPaQuyChe(P.lrTeacher, tu, { ...duXacNhan(conn, tu, { description: 'Tự học Listening, nghe chép mỗi ngày 15 phút.', performerUserId: GV_L }), chon: 'them' });
     const s = get('SELECT * FROM case_interventions WHERE id = ?', tu);
     assert(s.performer_user_id === null && s.performer_name === null && s.status === 'started', `Tự học xác nhận: ${JSON.stringify(s)}`);
     /* Nhập bù không người: form.tests (F3-BF). */
@@ -587,7 +587,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     })));
     const MO_TA = 'Tutor Listening hai buổi mỗi tuần, chữa bài nghe Section 3.';
     sosAuto.xacNhanPaQuyChe(P.lrTeacher, a, { description: MO_TA, soBuoi: 4, performerSelf: false, performerUserId: null, performerName: null });
-    sosAuto.xacNhanPaQuyChe(P.lrTeacher, b, duXacNhan(conn, b, { description: MO_TA }));
+    sosAuto.xacNhanPaQuyChe(P.lrTeacher, b, { ...duXacNhan(conn, b, { description: MO_TA }), chon: 'them' });
     const ra = get('SELECT performer_user_id u, performer_name n, status FROM case_interventions WHERE id = ?', a);
     const rb = get('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE id = ?', b);
     assert(ra.u === null && ra.n === null && ra.status === 'started', `xoá người, vẫn chạy: ${JSON.stringify(ra)}`);

@@ -37,6 +37,7 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
 
   check('D11-2 · đã tới mốc · cần Head khi Giữ · quy chế nặng hơn', () => {
     assert(dm.daToiMoc(pa(1, 'tutor', 'until_next_mt', '2027-02-07'), NAY) && dm.daToiMoc(pa(1, 'self_study', 'one_month'), NAY), 'quy chế đến MT / 1 tháng: hết ở MT mới (K3-16)');
+    assert(dm.daToiMoc(pa(1, 'tutor', dm.MOC_DAT_KY_VONG, '2027-02-07'), NAY), 'MT trước đạt, đang chờ Kết quả cuối: MT sau trượt lại là đã hết mốc');
     assert(!dm.daToiMoc(pa(1, 'tutor', 'until_exam', '2026-12-01'), NAY), 'đến lúc thi: không hết ở MT');
     assert(dm.daToiMoc(pa(1, 'tutor', null, NAY), NAY) && !dm.daToiMoc(pa(1, 'tutor', null, '2026-12-24'), NAY) && !dm.daToiMoc(pa(1, 'tutor'), NAY), 'PA GV: theo ngày mốc');
     assert(!dm.canHeadDuyetGiu([pa(1, 'extra_support'), pa(2, 'tutor')], tutorMt) && dm.canHeadDuyetGiu([pa(1, 'extra_support')], tutorMt), 'Head chỉ khi không PA nào cùng loại');
@@ -104,8 +105,8 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   const paCua = (caseId: number) => all('SELECT * FROM case_interventions WHERE case_id = ? ORDER BY id', caseId);
   const choCua = (caseId: number) => paCua(caseId).filter((x) => x.preset === 1 && x.status === 'planned' && !x.confirmed_at);
   const viecChon = (caseId: number) => mywork.myWork(QL, { nguoi: 'tat-ca' }).items.filter((it: any) => it.caseId === caseId && it.group === 'xac_nhan_pa');
-  const xacNhan = (ivId: number) => {
-    sosAuto.xacNhanPaQuyChe(QL, ivId, duXacNhan(conn, ivId, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }));
+  const xacNhan = (ivId: number, them: Record<string, unknown> = {}, ai: any = QL) => {
+    sosAuto.xacNhanPaQuyChe(ai, ivId, { ...duXacNhan(conn, ivId, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }), ...them });
     xoaNho();
     return one('SELECT * FROM case_interventions WHERE id = ?', ivId);
   };
@@ -165,7 +166,7 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     hanMoi(c.id);
     diem(1, 'speaking', 5);
     assert(choCua(c.id).length === 1, `lưu lại: ${tom(c.id)}`);
-    xacNhan(cho[0].id);
+    xacNhan(cho[0].id, { chon: 'them' });
     diem(1, 'speaking', 5);
     assert(!choCua(c.id).length, `đã chọn, lưu lại: ${tom(c.id)}`);
     diem(1, 'reading', 7); diem(1, 'speaking', 7);
@@ -228,4 +229,216 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     mig.themCotPrDot11Case(conn, a);
     assert(!a.length && all(`SELECT name FROM pragma_table_info('case_interventions')`).some((x) => x.name === 'moc_tu_luot'), `lần chạy lại: ${a}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 3 · Chọn PA ở máy chủ
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  const { moLaiPaN157 } = await import('../migrate/prA3DuLieu.ts');
+  const iv = (id: number) => one('SELECT * FROM case_interventions WHERE id = ?', id);
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
+  const themPa = (caseId: number, kind: string) => {
+    cases.recordIntervention(QL, caseId, { kind, description: `PA của GV · ${kind} · theo dõi hằng tuần`, status: 'started', performerSelf: true, ...(kind === 'tutor' || kind === 'self_study' ? { soBuoi: 4 } : {}) });
+    xoaNho();
+    return paCua(caseId).filter((x) => x.preset === 0).at(-1);
+  };
+  /** MT1 SOS `s1` đã xác nhận PA, MT2 SOS `s2` → PA cũ `cu`, PA chờ `q`. */
+  const haiMt = (s1: 1 | 3, s2: 1 | 3) => {
+    const { c, cu } = mt1DaChon(s1);
+    cham(2, s2);
+    return { c, cu: iv(cu.id), q: choCua(c.id)[0] };
+  };
+  const theCho = (qId: number) => one(`SELECT * FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_id = ? ORDER BY id DESC`, qId);
+  const chonPa = (caseId: number, qId: number) => cases.caseDetail(QL, caseId).interventions.find((x: any) => x.id === qId).chonPa;
+  const lichSu = (caseId: number) => all(`SELECT new_value v FROM sos_case_history WHERE case_id = ? AND field = 'chon_pa' ORDER BY id`, caseId).map((x) => x.v as string);
+  /** Mọi dòng PA của HV + lịch sử Case (bỏ `updated_at`) — so trước = sau Hoàn tác. */
+  const anh = () => JSON.stringify([all(`SELECT * FROM case_interventions WHERE case_id IN (SELECT id FROM sos_cases WHERE student_id = ?) ORDER BY id`, sid).map(({ updated_at: _, ...x }) => x),
+    all('SELECT id, case_id, field, new_value FROM sos_case_history WHERE case_id IN (SELECT id FROM sos_cases WHERE student_id = ?) ORDER BY id', sid)]);
+  const nayTest = demoToday();
+
+  check('D11-10 · còn PA đang chạy mà không gửi lựa chọn → 409, không đổi gì; giá trị lạ → 400; hết PA chạy → xác nhận như thường', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    const truoc = anh();
+    assert(loiCua(() => xacNhan(q.id))?.status === 409 && loiCua(() => xacNhan(q.id, { chon: 'khac' }))?.status === 400 && anh() === truoc, 'chặn, không đổi gì');
+    const x = chonPa(c.id, q.id);
+    assert(x?.paChay.length === 1 && x.paChay[0].id === cu.id && x.paChay[0].toiMoc && x.chonSan === 'thay' && x.thayIds[0] === cu.id && x.canHead && !x.duBa, `màn Chọn PA: ${JSON.stringify(x)}`);
+    assert(x.sosCu === 1 && x.sosMoi === 3 && x.themKyNang.length === 2 && x.mtCu === 1 && x.mtMoi === 2, `SOS 1 → 3 thêm R, S: ${JSON.stringify(x)}`);
+    assert(viecChon(c.id)[0]?.chonPa === true, 'Công việc: "Chọn PA"');
+    conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'done' WHERE id = ?`).run(nayTest, cu.id);
+    xoaNho();
+    assert(chonPa(c.id, q.id) === null && !viecChon(c.id)[0]?.chonPa && xacNhan(q.id).status === 'started', 'không còn PA chạy → như thường');
+  }));
+
+  check('D11-11 · Chạy thêm: PA cũ đã tới mốc chạy tiếp tới mốc MT mới, PA chưa tới mốc nguyên; Hoàn tác trả đúng cả dòng', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    const g = themPa(c.id, 'extra_homework');
+    const truoc = anh();
+    const moi = xacNhan(q.id, { chon: 'them' });
+    const s = iv(cu.id);
+    assert(moi.status === 'started' && s.status === 'started' && s.closed_reason === null && s.superseded_by === null, tom(c.id));
+    assert(s.moc_tu_luot === MT(2) && s.moc_quy_che === q.moc_quy_che && s.followup_due === moi.followup_due, `kéo mốc: ${JSON.stringify([s.moc_tu_luot, s.moc_quy_che, s.followup_due, moi.followup_due])}`);
+    const { updated_at: _a, ...g1 } = iv(g.id), { updated_at: _b, ...g0 } = g;
+    assert(JSON.stringify(g1) === JSON.stringify(g0), 'PA GV chưa có mốc: nguyên');
+    assert(lichSu(c.id).at(-1) === 'Chạy thêm Học Tutor · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
+    sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+    assert(anh() === truoc, 'Hoàn tác: trước = sau');
+  }));
+
+  check('D11-12 · Thay: PA đã tới mốc còn nợ một Kết quả cuối; ghi xong khép, Sửa / Hoàn tác lần ghi về đúng "Được thay"; dữ liệu cũ (N157) không đụng', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    const truoc = anh();
+    const loi = loiCua(() => xacNhan(q.id, { chon: 'thay', thayIds: [] }));
+    assert(loi?.status === 400 && loiCua(() => xacNhan(q.id, { chon: 'thay', thayIds: [999999] }))?.status === 400, 'rỗng / mã lạ → 400');
+    const moi = xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
+    let s = iv(cu.id);
+    assert(moi.status === 'started' && s.status === 'started' && s.closed_reason === 'superseded' && s.superseded_by === q.id && s.action_due === cu.action_due && s.followup_due <= nayTest, `Được thay, còn nợ: ${JSON.stringify(s)}`);
+    assert(lichSu(c.id).at(-1) === 'Thay Xếp tự học bằng Học Tutor · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
+    moLaiPaN157(conn);
+    assert(JSON.stringify(iv(cu.id)) === JSON.stringify(s), 'migrate N157 chạy lại không mở PA đã Thay');
+    assert(cases.caseDetail(QL, c.id).interventions.find((x: any) => x.id === cu.id).lanCuoi === true, 'lần ghi tới = Kết quả cuối');
+    sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+    assert(anh() === truoc, 'Hoàn tác Thay: trước = sau');
+    xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
+    const nho = JSON.stringify((({ updated_at: _, ...x }) => x)(iv(cu.id)));
+    cases.updateResult(QL, cu.id, { outcome: 'partial', note: 'HV làm đủ bài nghe, còn sai Part 3.' }); xoaNho();
+    s = iv(cu.id);
+    assert(s.status === 'completed' && s.closed_reason === 'het_moc' && s.superseded_by === q.id, `Kết quả cuối khép: ${s.status} · ${s.closed_reason} · ${s.superseded_by}`);
+    assert(loiCua(() => sosAuto.hoanTacXacNhanPa(QL, q.id))?.status === 409, 'PA cũ đã có kết quả → Hoàn tác báo lý do');
+    const f = one('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC', cu.id);
+    cases.xoaKetQuaPa(QL, f.id); xoaNho();
+    const v = JSON.stringify((({ updated_at: _, ...x }) => x)(iv(cu.id)));
+    assert(v === nho, `Xoá lần ghi → về đúng "Được thay": ${v} ≠ ${nho}`);
+  }));
+
+  check('D11-13 · Thay một trong hai: PA chưa tới mốc kết thúc hôm nay, không đòi kết quả; PA không chọn chạy tiếp; PA vừa xong → 409', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    const g = themPa(c.id, 'extra_homework');
+    const truoc = anh();
+    xacNhan(q.id, { chon: 'thay', thayIds: [g.id] });
+    const s = iv(g.id), s2 = iv(cu.id);
+    assert(s.status === 'completed' && s.completed_date === nayTest && s.closed_reason === 'superseded' && s.superseded_by === q.id, `PA GV: ${JSON.stringify([s.status, s.closed_reason])}`);
+    assert(s2.status === 'started' && s2.closed_reason === null && s2.moc_tu_luot === MT(2), 'PA cũ như Chạy thêm');
+    sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+    assert(anh() === truoc, 'Hoàn tác: trước = sau');
+    conn.prepare(`UPDATE case_interventions SET status = 'completed', closed_reason = 'done' WHERE id = ?`).run(g.id);
+    const e = loiCua(() => xacNhan(q.id, { chon: 'thay', thayIds: [g.id] }));
+    assert(e?.status === 409 && /vừa xong/.test(e.message), `${e?.status} ${e?.message}`);
+  }));
+
+  check('D11-14 · đủ 3 PA đang chạy: Chạy thêm bị chặn (400), Thay một PA được', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    themPa(c.id, 'extra_homework'); themPa(c.id, 'teaching_adjust');
+    assert(chonPa(c.id, q.id).duBa, 'màn biết đủ 3');
+    const truoc = anh();
+    const e = loiCua(() => xacNhan(q.id, { chon: 'them' }));
+    assert(e?.status === 400 && /3 PA/.test(e.message) && anh() === truoc, `${e?.status} ${e?.message}`);
+    assert(xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] }).status === 'started', 'Thay được');
+  }));
+
+  check('D11-15 · Giữ, có PA cùng loại → không qua Head: PA quy chế "Đổi PA", PA giữ kéo mốc; Hoàn tác trả đúng', () => {
+    thu(() => {
+      const { c, cu, q } = haiMt(3, 3);
+      const truoc = anh();
+      assert(!chonPa(c.id, q.id).canHead, 'không cần Head');
+      sosAuto.xacNhanPaQuyChe(QL, q.id, { chon: 'giu' } as any); xoaNho();
+      const s = iv(cu.id), qq = iv(q.id);
+      assert(qq.status === 'completed' && qq.closed_reason === 'doi_pa' && qq.superseded_by === cu.id && !theCho(q.id), `PA quy chế: ${tom(c.id)}`);
+      assert(s.status === 'started' && s.moc_tu_luot === MT(2) && !viecChon(c.id).length, 'PA giữ kéo mốc, hết việc');
+      sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+      assert(anh() === truoc, 'Hoàn tác: trước = sau');
+    });
+    thu(() => {   // PA GV cùng loại quy chế mới, PA cũ khác loại
+      const { c, cu, q } = haiMt(1, 3);
+      const g = themPa(c.id, 'tutor');
+      const truoc = anh();
+      sosAuto.giuPaGv(QL, q.id, {}); xoaNho();
+      const s = iv(g.id);
+      assert(s.preset === 1 && s.moc_tu_luot === MT(2) && s.moc_quy_che === q.moc_quy_che && iv(cu.id).moc_tu_luot === MT(2), `PA GV mang dấu quy chế: ${tom(c.id)}`);
+      sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+      assert(anh() === truoc, 'Hoàn tác: trước = sau');
+    });
+  });
+
+  check('D11-16 · Giữ khác loại → Head: chờ thì mốc nguyên; Duyệt / im 3 ngày kéo mốc; Từ chối PA quy chế chạy thêm; Rút về chờ; Huỷ quyết định trả đúng', () => {
+    const gui = () => { const x = haiMt(1, 3); sosAuto.xacNhanPaQuyChe(QL, x.q.id, { chon: 'giu', lyDo: 'HV đang tự học tốt.' } as any); xoaNho(); return { ...x, y: theCho(x.q.id) }; };
+    thu(() => {
+      const { c, cu, q, y } = gui();
+      assert(y?.trang_thai === 'cho' && y.ly_do === 'HV đang tự học tốt.' && iv(cu.id).moc_tu_luot === cu.moc_tu_luot && !viecChon(c.id).length, 'chờ Head: PA giữ chưa kéo mốc');
+      const truoc = anh();
+      yeuCau.duyetYeuCau(P.admin, y.id, {}); xoaNho();
+      assert(iv(q.id).closed_reason === 'doi_pa' && iv(cu.id).status === 'started' && iv(cu.id).moc_tu_luot === MT(2), `Duyệt: ${tom(c.id)}`);
+      assert(lichSu(c.id).at(-1) === 'Giữ Xếp tự học · Head duyệt', `lịch sử: ${lichSu(c.id)}`);
+      yeuCau.huyQuyetDinh(P.admin, y.id); xoaNho();
+      assert(anh() === truoc, 'Huỷ quyết định: trước = sau');
+      yeuCau.tuChoiYeuCau(P.admin, y.id, 'Theo quy chế, SOS này cần Tutor.'); xoaNho();
+      assert(iv(q.id).status === 'started' && iv(cu.id).status === 'started', `Từ chối: ${tom(c.id)}`);
+    });
+    thu(() => {
+      const { cu, q, y } = gui();
+      sosAuto.quetGiuPaGv(conn, t.addDays(y.han_duyet, 1)); xoaNho();
+      assert(theCho(q.id).trang_thai === 'tu_dong' && iv(cu.id).moc_tu_luot === MT(2) && iv(q.id).closed_reason === 'doi_pa', 'im 3 ngày: chốt theo GV, kéo mốc');
+    });
+    thu(() => {
+      const { c, cu, q, y } = gui();
+      yeuCau.rutYeuCau(QL, y.id); xoaNho();
+      assert(choCua(c.id)[0]?.id === q.id && iv(q.id).superseded_by === null && viecChon(c.id).length === 1 && iv(cu.id).moc_tu_luot === cu.moc_tu_luot, `Rút: ${tom(c.id)}`);
+    });
+  });
+
+  check('D11-17 · thẻ Head cũ của MT trước tự rút khi GV chọn PA cho MT mới; Case còn đúng một PA chờ', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    sosAuto.xacNhanPaQuyChe(QL, q.id, { chon: 'giu' } as any); xoaNho();
+    const y = theCho(q.id);
+    cham(3, 3);
+    const q3 = choCua(c.id).find((x) => x.moc_tu_luot === MT(3));
+    assert(!!q3 && theCho(q.id).trang_thai === 'cho', `MT3 hỏi lại: ${tom(c.id)}`);
+    xacNhan(q3.id, { chon: 'thay', thayIds: [cu.id] });
+    assert(one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', y.id).trang_thai === 'tu_dong' && iv(q.id).status === 'cancelled' && !choCua(c.id).length, `thẻ cũ rút: ${tom(c.id)}`);
+    assert(iv(cu.id).closed_reason === 'superseded' && iv(q3.id).status === 'started', tom(c.id));
+  }));
+
+  check('D11-18 · hai Case cùng kỹ năng: PA Case kia vào danh sách, Thay được, lịch sử ghi ở cả hai; Hoàn tác trả đúng', () => thu(() => {
+    const { c, cu, q } = haiMt(1, 3);
+    const o = one('SELECT * FROM sos_cases WHERE id = ?', c.id);
+    const cot = Object.keys(o).filter((k) => k !== 'id');
+    const kia = Number(conn.prepare(`INSERT INTO sos_cases (${cot.join(', ')}) SELECT ${cot.map((k) => (k === 'dedup_key' ? 'NULL' : k)).join(', ')} FROM sos_cases WHERE id = ?`).run(c.id).lastInsertRowid);
+    conn.prepare('UPDATE case_interventions SET case_id = ? WHERE id = ?').run(kia, cu.id);
+    xoaNho();
+    const x = chonPa(c.id, q.id);
+    assert(x?.paChay[0]?.id === cu.id && x.paChay[0].caseId === kia && viecChon(c.id)[0]?.chonPa === true, `PA Case kia: ${JSON.stringify(x?.paChay)}`);
+    const truoc = anh();
+    xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
+    assert(iv(cu.id).closed_reason === 'superseded' && lichSu(kia).length === 1 && lichSu(c.id).at(-1) === lichSu(kia)[0], `lịch sử hai Case: ${lichSu(c.id)} | ${lichSu(kia)}`);
+    sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+    assert(anh() === truoc, 'Hoàn tác: trước = sau');
+  }));
+
+  check('D11-19 · Hoàn tác nhật ký cũ chỉ 4 cột: cột mới của PA giữ nguyên', () => thu(() => {
+    const { cu, q } = haiMt(1, 3);
+    xacNhan(q.id, { chon: 'them' });
+    const nk = one(`SELECT id, after_json FROM audit_logs WHERE action = 'case.preset.confirm' AND entity_id = ? ORDER BY id DESC`, q.id);
+    const sau = JSON.parse(nk.after_json);
+    delete sau.paDoi; delete sau.lichSu; delete sau.chon;
+    sau.paGvThay = [{ id: cu.id, truoc: { status: 'started', completed_date: null, closed_reason: null, superseded_by: null } }];
+    conn.prepare('UPDATE audit_logs SET after_json = ? WHERE id = ?').run(JSON.stringify(sau), nk.id);
+    const s = iv(cu.id);
+    sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
+    const { updated_at: _a, ...x } = iv(cu.id), { updated_at: _b, ...y } = s;
+    assert(JSON.stringify(x) === JSON.stringify(y), `cột ngoài 4 cột nguyên: ${JSON.stringify(x)}`);
+  }));
+
+  check('D11-20 · Bắt đầu lùi 3 ngày (`batDau`): ngày bắt đầu, hạn kết quả, mốc tính từ ngày đó; lô gửi lựa chọn theo từng HV; không quyền → 403', () => {
+    thu(() => {
+      dungHv(); cham(1, 1);
+      const q = choCua(caseL().id)[0], lui = t.addDays(nayTest, -3);
+      const x = xacNhan(q.id, { batDau: lui }), y = sosAuto.hanKyGhiKetQua?.(lui, nayTest, x.so_buoi);
+      assert(x.started_date === lui && x.followup_due === sosAuto.mocPaQuyChe(q.id, q.moc_quy_che, lui) && (!y || x.action_due === y), JSON.stringify([x.started_date, x.action_due, x.followup_due]));
+    });
+    thu(() => {
+      const { cu, q } = haiMt(1, 3);
+      const la = all(`SELECT id FROM users`).length ? P.outsider ?? P.hnTeacher ?? null : null;
+      if (la) assert(loiCua(() => xacNhan(q.id, { chon: 'them' }, la))?.status === 403, 'người ngoài: 403');
+      const chung = duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' });
+      const kq = sosAuto.xacNhanPaNhieu(QL, { chung, ds: [{ id: q.id, chon: 'thay', thayIds: [cu.id] }] }); xoaNho();
+      assert(kq.ok[0] === q.id && iv(cu.id).closed_reason === 'superseded', JSON.stringify(kq));
+    });
+  });
 }

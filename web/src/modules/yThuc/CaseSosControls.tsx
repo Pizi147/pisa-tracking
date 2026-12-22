@@ -70,7 +70,7 @@ export type PaQuyChe = {
   /** OV-13b: đề xuất đổi PA mới nhất (chờ / bị từ chối kèm lý do). */
   doiPa?: { trangThai: 'cho' | 'tu_choi'; lyDoTuChoi: string | null; yeuCauId: number } | null;
   /** SOS-TAM-PA (chủ SP 11/11): PA của GV đang chạy khác loại PA quy chế — việc "Chọn PA" (Theo PA quy chế · Giữ PA của tôi). */
-  chonPa?: { id: number; kind: string; description: string | null; performer: string | null }[] | null;
+  chonPa?: { paChay: { id: number; loai: string; ten: string | null; nguoi: string | null }[] } | null;
 };
 
 /** Đầu panel v3 cho việc của một Case: chip hạn (chỉ người làm) · tên em (link xem hồ sơ, tách khỏi nút làm) · lớp · ngữ cảnh ("MT2 · Reading"). */
@@ -257,7 +257,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
   ];
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? t('PA theo quy chế'));
   /* SOS-TAM-PA: "Chọn PA" — PA của GV khác loại PA quy chế. "Theo PA quy chế" = Xác nhận PA, chạy CÙNG PA của GV (N157); "Giữ PA của tôi" → QL duyệt 3 ngày. */
-  const paGv = pa.chonPa?.length ? pa.chonPa : null;
+  const paGv = pa.chonPa?.paChay.map((g) => ({ id: g.id, kind: g.loai, description: g.ten, performer: g.nguoi })) ?? null;
   const tenGv = paGv ? paGv.map((g) => dich(INTERVENTION_KIND_LABEL[g.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? g.kind)).join(', ') : '';
   const giu = async () => {
     if (lyDoGiu.trim().length > 500) return;   // báo tại ô, chữ giữ
@@ -294,7 +294,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
         const { description, soBuoi } = paPayload(v);
         /* Người: chỉ gửi khi đổi (người máy gán đã nghỉ mà không đụng thì không bị 400); đổi thì đủ ba khoá — trống = xoá người. */
         const ct = await api.post<any>(`/interventions/${pa.id}/xac-nhan-pa`, {
-          description, soBuoi, startedDate: batDau, ...(khacNguoi(v.nguoi, nguoiCuaPa(pa)) ? datLaiNguoi(v.nguoi) : {}),
+          description, soBuoi, batDau, ...(paGv ? { chon: 'them' } : {}), ...(khacNguoi(v.nguoi, nguoiCuaPa(pa)) ? datLaiNguoi(v.nguoi) : {}),
         });
         invalidateCases();
         const iv = (ct?.interventions ?? []).find((x: any) => x.id === pa.id);

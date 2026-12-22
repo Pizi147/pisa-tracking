@@ -4,7 +4,7 @@ import { badRequest, loi, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { caseAccess, caseCuaPa, caseDetail, kiemQuyenPa, loadCase, moLaiRoiLam, recordIntervention } from './cases.ts';
-import { choDoiPa, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
+import { choDoiPa, donPaChoCu, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
 import { DOI_PA_TOI_THIEU, INTERVENTION_KIND_LABEL, loaiPaDoi, laPaMacDinh, type InterventionKind } from '../../../shared/domain/index.ts';
 
 /**
@@ -112,6 +112,7 @@ export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong
   if (kieu !== 'huy') {
     const luc = (conn.prepare(`SELECT ${MOC_GOC('g')} AS m FROM case_interventions g WHERE g.id = ?`).get(goc.id) as any).m;
     conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_set(du_lieu, '$.gocLuc', ?) WHERE id = ?`).run(luc, yc.id);
+    if (kieu === 'tra') donPaChoCu(goc.case_id);   // sau `gocLuc`: PA gốc chờ của MT trước thôi vì MT sau đã có PA chờ → thẻ không huỷ quyết định được nữa
   }
 }
 

@@ -147,10 +147,10 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     /* CV-M1 (N109 ⑤): Chọn PA gộp dòng Phương án cùng lớp + người như mọi Case; panel lô (`moCaDong` web) bỏ qua dòng có Chọn PA. */
     assert(dm.khoaGopCua({ ...v, khung: 'ft' })?.startsWith('gop:pa:case:'), 'Chọn PA cùng dòng Phương án');
     const ct = cases.caseDetail(QL, c.id);
-    assert(ct.interventions.find((x: any) => x.id === q.id).chonPa?.[0]?.id === g.id, 'caseDetail: PA quy chế có chonPa → PA GV');
+    assert(ct.interventions.find((x: any) => x.id === q.id).chonPa?.paChay[0]?.id === g.id, 'caseDetail: PA quy chế có chonPa → PA GV');
     const lo = sosAuto.xacNhanPaNhieu(QL, { chung: { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }, ds: [{ id: q.id }] });
     assert(!lo.ok.length && lo.loi[0]?.ma === 409, `lô không chọn thay GV: ${JSON.stringify(lo)}`);
-    sosAuto.xacNhanPaQuyChe(QL, q.id, duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }));
+    sosAuto.xacNhanPaQuyChe(QL, q.id, { ...duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }), chon: 'them' });
     xoaNho();
     let gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);
     assert(gg.status === 'started' && gg.closed_reason === null && gg.superseded_by === null, `N157: PA GV vẫn chạy: ${gg.status} · ${gg.closed_reason} · ${gg.superseded_by}`);
@@ -164,8 +164,8 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
 
   check('STP-4b · N157: Case đã có 3 PA đang chạy → Xác nhận PA quy chế bị chặn (400, lý do), không PA nào bị khép', () => thu(() => {
     const { c, g, q } = chotVoiPaGv(khacLoai);
-    themPa(c.id, 'teaching_adjust'); themPa(c.id, 'extra_support');
-    const e = loiCua(() => sosAuto.xacNhanPaQuyChe(QL, q.id, duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' })));
+    themPa(c.id, 'teaching_adjust'); themPa(c.id, 'extra_homework');
+    const e = loiCua(() => sosAuto.xacNhanPaQuyChe(QL, q.id, { ...duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }), chon: 'them' }));
     assert(e?.status === 400 && /3 PA/.test(String(e.message)), `chặn: ${e?.status} ${e?.message}`);
     assert(one('SELECT status FROM case_interventions WHERE id = ?', q.id).status === 'planned', 'PA quy chế vẫn chờ');
     assert(one('SELECT status FROM case_interventions WHERE id = ?', g.id).status === 'started', 'PA GV vẫn chạy');

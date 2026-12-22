@@ -1610,6 +1610,10 @@ function buildLichSu(data: CaseDetail, ngan: (d: string | null | undefined) => s
       than: m.note ? <span className="block text-slate-400"><ChuNhe chu={m.note} /></span> : null,
     });
   }
+  /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */
+  for (const h of data.history ?? []) {
+    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: h.createdAt.slice(0, 10), dot: null, dotHref: null, tieuDe: h.newValue, badge: null, than: null });
+  }
   const tenPa = (id: number | null) => {
     const iv = (data.interventions ?? []).find((x: any) => x.id === id);
     return iv ? (dichDu(iv.description) || INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] || iv.kind) : null;

@@ -64,6 +64,25 @@ export const PA_GV_MO = (a = 'g') => `(${a}.preset = 0 AND ${a}.status IN ('plan
  */
 export const HAN_KQ_NGOAI_TAM = (gt = '?') => `CASE WHEN EXISTS (SELECT 1 FROM sos_cases t_k WHERE t_k.id = case_interventions.case_id AND t_k.tam = 1) THEN NULL ELSE ${gt} END`;
 
+/**
+ * N331: PA ĐANG CHẠY mà GV chọn Chạy thêm / Thay / Giữ — đã duyệt, chưa có lý do khép, không PA quy chế chờ, không Bổ trợ. Khác `PA_DANG_CHAY` (trần 3):
+ * PA gốc đang chờ Head đổi vẫn tính, đề xuất chờ duyệt thì không.
+ */
+export const PA_DE_CHON = (a = 'g') => `(${a}.status IN ('planned', 'started') AND ${a}.closed_reason IS NULL AND ${NOT_UNCONFIRMED_PRESET(a)}
+  AND COALESCE(${a}.approval_state, 'approved') = 'approved' AND ${a}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi'))`;
+/** N331: id mọi Case của cùng HV, cùng kỹ năng với Case `c` (gồm chính nó) — bí danh `k` cho Case kia. */
+export const CASE_CUNG_KY_NANG = (c = 'sc') => `(SELECT ${c}.id UNION SELECT k.id FROM sos_cases k WHERE k.student_id = ${c}.student_id AND k.status != 'done' AND COALESCE(k.topic, k.category) = COALESCE(${c}.topic, ${c}.category))`;
+/** N331: PA "Được thay" ở MT mới, còn nợ Kết quả cuối — vẫn `started`, đã có lý do khép. Lần ghi kế là lần cuối. */
+export const conNoCuoi = (iv: { status: string; closed_reason?: string | null }): boolean => iv.status === 'started' && iv.closed_reason === 'superseded';
+/** Mở lại PA đã khép theo Case: PA "Được thay" (trỏ PA quy chế đã xác nhận) giữ dấu, PA khác hết lý do khép. */
+export const LY_DO_KHI_MO_LAI = `CASE WHEN EXISTS (SELECT 1 FROM case_interventions m WHERE m.id = case_interventions.superseded_by AND m.preset = 1 AND m.confirmed_at IS NOT NULL) THEN 'superseded' END`;
+/** N331: một Case chỉ còn MỘT PA quy chế chờ — PA chờ của MT trước vừa được trả về (rút / từ chối thẻ Head) mà MT sau đã có PA chờ thì thôi. */
+export function donPaChoCu(caseId: number): void {
+  const cho = (a: string) => `${UNCONFIRMED_PRESET(a)} AND ${a}.status = 'planned' AND ${a}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi') AND NOT ${CHO_DOI_PA(a)}`;
+  db().prepare(`UPDATE case_interventions SET status = 'cancelled', closed_reason = 'dismissed', updated_at = ? WHERE case_id = ? AND ${cho('case_interventions')}
+    AND EXISTS (SELECT 1 FROM case_interventions m WHERE m.case_id = case_interventions.case_id AND m.id > case_interventions.id AND ${cho('m')})`).run(new Date().toISOString(), caseId);
+}
+
 export const PA_QUY_CHE_CHUA_GHI = (a = 'iv') => `(${a}.preset = 1 AND ${a}.confirmed_by IS NULL AND ${a}.status IN ('planned', 'started')
   AND NOT EXISTS (SELECT 1 FROM case_followups f_qc WHERE f_qc.intervention_id = ${a}.id))`;
 

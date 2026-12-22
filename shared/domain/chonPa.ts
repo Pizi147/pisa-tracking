@@ -2,14 +2,16 @@
  * CHỌN PA khi MT mới còn SOS mà Case còn PA đang chạy (N331, N341) — luật thuần: chọn sẵn ô nào, PA nào đã tới mốc, khi nào Giữ phải qua Head.
  * So PA cũ với PA quy chế mới, không theo mức SOS tăng hay giảm.
  */
+import { MOC_DAT_KY_VONG } from './sosV4.ts';
+
 export type LuaChonPa = 'them' | 'thay' | 'giu';
 export const LUA_CHON_PA: readonly LuaChonPa[] = ['them', 'thay', 'giu'];
 export type PaChay = { id: number; loai: string; quyChe: boolean; mocQuyChe: string | null; mocNgay: string | null };
 export type QuyCheMoi = { loai: string; mocQuyChe: string };
 
-/** PA đã hết ở MT mới: quy chế "1 tháng" / "đến MTn" (K3-16); PA của GV theo ngày mốc. "Đến lúc thi" không hết ở MT nào (PA-TRUNG). */
+/** PA đã hết ở MT mới: quy chế "1 tháng" / "đến MTn" (K3-16), PA đang chờ Kết quả cuối vì MT trước đạt; PA của GV theo ngày mốc. "Đến lúc thi" không hết ở MT nào (PA-TRUNG). */
 export function daToiMoc(pa: PaChay, homNay: string): boolean {
-  if (pa.mocQuyChe === 'one_month' || pa.mocQuyChe === 'until_next_mt') return true;
+  if (pa.mocQuyChe === 'one_month' || pa.mocQuyChe === 'until_next_mt' || pa.mocQuyChe === MOC_DAT_KY_VONG) return true;
   return !pa.quyChe && !!pa.mocNgay && pa.mocNgay <= homNay;
 }
 
