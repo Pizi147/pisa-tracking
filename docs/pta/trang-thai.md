@@ -2,11 +2,11 @@
 
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc. Không chép lại luật (plan.md 1.6) — chỉ con trỏ + việc đang dở.
 
-Cập nhật: 22/12 khuya. Main = `f0afb15b1` (Đợt 1–8 đã merge). Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới: migrate prN315, prN317, prDot3ViecKhoa, thêm prDot10Han + bảng giờ (Đợt 10), và lệnh `dong-chi-nhanh -- HD` (N330: hỏi chủ SP HV nào chuyển chi nhánh TRƯỚC khi sao lưu). Merge chỉ khi chủ SP duyệt. Luật tới **N330**. Tài liệu 22/12 khuya + mockup v51, v52: PR tài liệu #3239, chờ chủ SP bảo gộp.
+Cập nhật: 22/12 khuya. Main = `f0afb15b1` (Đợt 1–8 đã merge). Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới: migrate prN315, prN317, prDot3ViecKhoa, thêm prDot10Han + bảng giờ (Đợt 10), và lệnh `dong-chi-nhanh -- HD` (N330: hỏi chủ SP HV nào chuyển chi nhánh TRƯỚC khi sao lưu). Merge chỉ khi chủ SP duyệt. Luật tới **N333**. Tài liệu 22/12 khuya + mockup v51, v52: PR tài liệu #3239, chờ chủ SP bảo gộp.
 
 **ĐANG CHẠY (giao 22/12 khuya, hai session, worktree riêng, Opus 5.5 high):** **Đợt 9** (`2026-12-19-tuyen-vi-pham/ke-hoach-dot-9.md`: N322, N323, N328, N329, N6, ô Thi tuần; session `dot-9` = `local_1c229739-db1e-4140-be4e-3ab3946e2b9a`) · **Đóng Hải Dương** (`2026-12-22-dong-hai-duong/ke-hoach.md`, N330: một lệnh, không giao diện; session `dong-hai-duong` = `local_e9a5941c-91e4-4645-b82d-e22e8e088c0f`). **CHỜ Đợt 9 merge:** **Đợt 10** (`2026-12-22-nhac-viec-han/ke-hoach-dot-10.md`, N324–N327; chủ SP duyệt 22/12 khuya, Nhắc việc Cách 2, **hạn mới chỉ áp việc mới**). **Đợt 8 ĐÃ MERGE** (#3238 → `f0afb15b1`), session `dot-3` xong, chưa archive.
 
-Uỷ quyền đêm N320 HẾT. Việc PTA quyết thay: `docs/pta/tong-hop-23-12.md` (chủ SP đã xem ảnh, coi như ưng, trừ ý ở N323). Việc để sau Đợt 7: `grep -n "bấm thử Đợt 7" plan.md`.
+Uỷ quyền đêm N320 HẾT. Việc PTA quyết thay: `docs/pta/tong-hop-23-12.md` (chủ SP đã xem ảnh, coi như ưng, trừ ý ở N323). Việc để sau Đợt 7: `grep -n "bấm thử Đợt 7" plan.md`. **CHỜ CHỦ SP DUYỆT (22/12 đêm):** Case khi MT mới còn SOS + gộp việc Case → Đợt 11 (N331, N332, `2026-12-22-case-mt-moi-sos/thiet-ke.md`; duyệt xong vẽ mockup Chọn PA) · hạn chuyển lớp → thêm vào Đợt 10 (N333, `2026-12-22-nhac-viec-han/han-chuyen-lop.md`) · gộp PR 3239. 9 HV Hải Dương: xoá hết (N330), đã nhắn session.
 
 ## Việc đang dở — đợt "Tuyến gọn + Vi phạm" (N279–N286)
 - Kế hoạch: `docs/superpowers/specs/2026-12-19-tuyen-vi-pham/ke-hoach.md` (mục 3 chia PR, mục 4 ba [XM] đã chốt — ghi ở N280). Luật: `grep -n "^| N279 \|^| N28[0-6] " plan.md`; sửa kèm ở N223 ①, N243 ②, N246.

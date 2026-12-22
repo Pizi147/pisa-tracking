@@ -36,7 +36,7 @@ Dữ liệu lúc deploy sẽ khác: lệnh tự đếm lại, không ghi cứng 
 ## Việc 1 · Lệnh xem trước
 - Tệp mới `server/src/ops/dongChiNhanh.ts` (lõi, xuất `xemDongChiNhanh(conn, ma)` và `dongChiNhanh(conn, ma, thuMuc)`), `server/src/ops/runDongChiNhanh.ts` (dòng lệnh, theo mẫu `themChiNhanh.ts`), `package.json` thêm `dong-chi-nhanh`.
 - [ ] Phép kiểm trước `server/src/tests/prDongChiNhanh.tests.ts`: dựng hai chi nhánh giả có lớp, HV, Test, Case, vi phạm, việc, chuông, nhật ký, một GV dạy cả hai, một GV chỉ dạy chi nhánh bị đóng.
-- [ ] `npm run dong-chi-nhanh -- HD` in: số lớp, HV theo trạng thái, Test, Case mở, việc mở, số người giữ tài khoản, số người sẽ khoá, tổng dòng từng bảng sẽ đi. Kèm danh sách HV còn đang học (mã, tên, lớp) để chủ SP xem ai cần chuyển chi nhánh trước.
+- [ ] `npm run dong-chi-nhanh -- HD` in: số lớp, HV theo trạng thái, Test, Case mở, việc mở, số người giữ tài khoản, số người sẽ khoá, tổng dòng từng bảng sẽ đi. Kèm danh sách HV sẽ xoá (mã, tên, lớp), in ra màn hình để đối chiếu; không HV nào chuyển chi nhánh (chủ SP 22/12).
 - [ ] HV Hải Dương có ghi danh ở lớp chi nhánh khác, hoặc HV chi nhánh khác từng học lớp Hải Dương: in rõ và **dừng ở `--lam`**. Không đoán hộ. **Commit.**
 
 ## Việc 2 · Lưu trữ
@@ -83,7 +83,7 @@ Không đường API nào đổi. Lệnh chạy một lần trên tệp ở máy
 | Phân tích của chi nhánh khác | số không đổi | prDongChiNhanh + Việc 4 |
 
 ## Khi deploy (PTA làm cùng chủ SP, không phải session)
-1. Hỏi chủ SP: HV nào sang chi nhánh khác? Chuyển trên web **trước** khi sao lưu.
+1. Không chuyển HV nào: chủ SP 22/12 đã quyết "9 HV HD xóa hết đi nhé không giữ lại gì cả không chuyển đi đâu cả". Nêu lại số lớp, số HV, số tài khoản sẽ khoá để chủ SP xác nhận một lần rồi mới xoá thật.
 2. Sao lưu → chép → migrate hai lần → `dong-chi-nhanh -- HD` (xem trước), gửi số cho chủ SP.
 3. Chủ SP đồng ý → `--lam`, `LUU_TRU_DIR = H:\My Drive\PISA TRACKING\luu-tru`.
 4. Nạp lên database mới như thường. Database cũ giữ khoảng một tuần rồi mới xoá.
