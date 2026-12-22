@@ -1036,9 +1036,9 @@ export function xepMoi(p: Principal, i: {
 
   return tx(() => {
     const mt0 = attemptNo === 0;   // N340: MT0 xếp tay có luật tuần riêng, kiểm sau khi đặt đủ tuần (`kiemTuanMt0Cho`)
-    const kiem = mt0 ? { blockers: [], warnings: [] } : kiemTuanMoi(cycle.id, attemptNo, dungTuan.map((k) => periods.get(tuan[k]!).week_start), 'mock');   // LUAT-NX-MT: MT ↔ MT không chặn thứ tự
-    if (kiem.blockers.length) throw badRequest(kiem.blockers.join(' '));
-    if (kiem.warnings.length && !i.force) throw badRequest(`${kiem.warnings.join(' ')} ${CAU_XAC_NHAN}`);
+    const kiem = kiemTuanMoi(cycle.id, attemptNo, dungTuan.map((k) => periods.get(tuan[k]!).week_start), mt0 ? 'mt0' : 'mock');   // LUAT-NX-MT: MT ↔ MT không chặn thứ tự
+    if (kiem.blockers.length) throw badRequest(kiem.blockers.join(' '));   // N130: gồm cả MT0
+    if (!mt0 && kiem.warnings.length && !i.force) throw badRequest(`${kiem.warnings.join(' ')} ${CAU_XAC_NHAN}`);
 
     const som = dungTuan.map((k) => periods.get(tuan[k]!)).sort((x, y) => x.week_start.localeCompare(y.week_start))[0];
     const created = createAttempt(p, { studentId: i.studentId, cycleId: cycle.id, attemptNo, periodId: som.id }) as any;
@@ -1431,8 +1431,11 @@ function xetMotEmFT(i: {
     /* T1/T4 (PR-MTa): Quản lý xếp được tuần đã qua — `mtCu` báo trước lượt sẽ là MT cũ (tuần muộn nhất cách ≥ 2 tuần). */
     const qua = kiemTuanXep({ ketThuc: co.map((k) => i.periods.get(tuanEm[k]!).week_end), homNay: i.homNay, quanLy: true });
     const wCo = co.map((k) => String(i.periods.get(tuanEm[k]!).week_start)).sort();
-    const cauMt0 = laMt0 ? kiemMt0(wCo[0], wCo.at(-1)!) : null, wMt0 = { blockers: [] as string[], warnings: cauMt0 ? [cauMt0] : [] };
-    const kiem = laMt0 ? { ...wMt0, theoTuan: new Map(wCo.map((w) => [w, wMt0])) } : kiemTuanMoi(cycle.id, attemptNo, wCo, 'mock');   // LUAT-NX-MT
+    const kiem = kiemTuanMoi(cycle.id, attemptNo, wCo, laMt0 ? 'mt0' : 'mock');   // LUAT-NX-MT
+    if (laMt0) {   // N340: thứ tự của MT0 theo luật riêng (chỉ hỏi); hai MT một tuần vẫn chặn (N130)
+      const cau = kiemMt0(wCo[0], wCo.at(-1)!);
+      for (const c of kiem.theoTuan.values()) c.warnings = cau ? [cau] : [];
+    }
     const bai = baiMoi(co, tuanEm, i.periods, kiem);
     const khoa = khoaCuoiTuan({ tuan: co.map((k) => i.periods.get(tuanEm[k]!).week_start), homNay: i.homNay, quanTri: i.quanTri });
     if (khoa) return { dong: dong({ loi: khoa, bai, viec: 'tao', attemptNo }), attemptId: null };

@@ -1132,4 +1132,24 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     }));
     assert(kq.every((x) => x === 'chưa xếp'), kq.join(' | '));
   });
+
+  check('FinalMt0-8c · MT0 xếp mới vào tuần đã có MT khác: chặn kể cả khi "Vẫn xếp"; xếp nhiều thì dòng đó báo lỗi và không tạo MT0; tuần trống mà sau MT1 thì vẫn chỉ hỏi (N130, N340)', () => {
+    thu('2027-01-06', () => {
+      const l = taoFt(2, '2026-12-14', '2026-12-21'), [a, b] = l.sids;
+      kh.xepMoi(QL, { studentId: a, attemptNo: 2, tuan: caTuan('2027-01-11'), force: true });
+      for (const them of [{}, { force: true }, { force: true, tuan: { ...caTuan('2027-01-18'), speaking: ky('2027-01-11') } }]) {
+        const e = loi(() => xepFt(a, '2027-01-11', them));
+        assert(e?.status === 400 && /đã có MT2/.test(e.message) && !mt0Cua(a).length, `${JSON.stringify(Object.keys(them))}: ${e?.message}`);
+      }
+      const dong = (r: any, sid: number) => r.dong.find((x: any) => x.studentId === sid);
+      const xem = lo(l.classId, [a, b], '2027-01-11', { attemptNo: 0, xemTruoc: true });
+      assert(dong(xem, a).hanhDong === 'loi' && /đã có MT2/.test(dong(xem, a).loi) && dong(xem, b).hanhDong === 'tao', JSON.stringify(xem.dong).slice(0, 700));
+      const luu = lo(l.classId, [a, b], '2027-01-11', { attemptNo: 0, force: true });
+      assert(luu.daLuu === 1 && !mt0Cua(a).length && tuanMt0(b) === '2027-01-11', JSON.stringify(luu.dong).slice(0, 700));
+      const e = loi(() => xepFt(a, '2027-01-18'));
+      assert(e?.status === 400 && /MT0 phải trước MT1/.test(e.message), e?.message);
+      xepFt(a, '2027-01-18', { force: true });
+      assert(tuanMt0(a) === '2027-01-18', 'tuần trống: Vẫn xếp thì lưu');
+    });
+  });
 }
