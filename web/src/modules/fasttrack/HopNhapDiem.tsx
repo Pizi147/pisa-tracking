@@ -151,15 +151,17 @@ function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: 
   return { chu: null, doc: t('Nhập'), kieu: 'trong' };
 }
 
+/** "vắng W3 SEP" (`chuDoiVang`, lần vắng ở tooltip): một dòng, mượn đệm ô ("absent W2 SEP" dài hơn 72 px); panel Nhập điểm hẹp thì xuống dòng. */
+const lopVang = (trongPanel: boolean) => `block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`;
+
 /**
  * DÒNG NHỎ DƯỚI Ô: dấu "-" chưa chốt (DS02, Q17, C41) — còn cửa sổ sửa thì đếm ngược bằng chữ xám, câu đầy đủ ở tooltip; OV-11a: ô tuần
  * thi bù — "vắng W3 SEP" (tuần cũ). Xuống dòng, không cắt (CA3-2).
  */
 function DongDau({ cell, thiBu = false }: { cell: Cell; thiBu?: boolean }) {
   const { homNay } = useNgayNghiepVu(), trongPanel = useContext(OTrongPanel);
-  /* Ô tuần thi bù — "vắng W3 SEP" (`chuDoiVang`), lần vắng ở tooltip; một dòng, mượn đệm ô; panel hẹp thì xuống dòng. */
   if (thiBu && cell.daChot) {
-    return <span className={`block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`} data-phu-odiem="" title={`${t('vắng lần')} ${Math.max(1, cell.daChot.lan)}`}>{chuDoiVang(cell.daChot.tuTuan, homNay)}</span>;
+    return <span className={lopVang(trongPanel)} data-phu-odiem="" title={`${t('vắng lần')} ${Math.max(1, cell.daChot.lan)}`}>{chuDoiVang(cell.daChot.tuTuan, homNay)}</span>;
   }
   if (cell.noShow?.state !== 'khong-co-bai' || cell.daChot) return null;
   const dem = demNguocSuaDau(cell.noShow.editableUntil ?? null, homNay);
@@ -228,7 +230,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const coDongDau = (thiBu && !!cell.daChot) || (cell.noShow?.state === 'khong-co-bai' && !cell.daChot);
   const phu = coDongDau && !(anVang && thiBu) ? <DongDau cell={cell} thiBu={thiBu} />
     /* NEN-SUA (nợ #544): ô đã có điểm ở tuần thi bù giữ "vắng W3 SEP" (thay "n câu"). */
-    : cell.doiTu && !anVang ? <span className={`block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`} data-phu-odiem="">{chuDoiVang(cell.doiTu)}</span>
+    : cell.doiTu && !anVang ? <span className={lopVang(trongPanel)} data-phu-odiem="">{chuDoiVang(cell.doiTu)}</span>
     : h.phu ? <span className="block text-xs leading-4 text-slate-400" data-phu-odiem="">{h.phu}</span>
     : null;
   if (!suaDuoc(cell)) {
