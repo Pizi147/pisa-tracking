@@ -8,6 +8,7 @@
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { mucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
+import { mondayOfDate } from './week.ts';
 import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
@@ -289,6 +290,48 @@ export function chiaMucTab<T extends ViecGom & { key: string; kind?: string | nu
   return out;
 }
 
+/** N337: các khoảng hạn của "Mọi việc" + "Đang theo dõi" (thứ tự hiện). */
+const KHOANG_HAN = [
+  ['han-qua', t('Quá hạn')], ['han-hom-nay', t('Hôm nay')], ['han-tuan-nay', t('Tuần này')], ['han-tuan-sau', t('Tuần sau')], ['han-sau', t('Sau đó')], ['han-khong', t('Chưa có hạn')],
+] as const;
+/** Số tuần (thứ Hai → Chủ nhật) từ tuần chứa `moc` tới tuần chứa `ngay`; âm = trước. Nhận cả chuỗi có giờ. */
+export const cachTuan = (ngay: string, moc: string): number =>
+  Math.round((Date.parse(mondayOfDate(ngay.slice(0, 10))) - Date.parse(mondayOfDate(moc.slice(0, 10)))) / (7 * 86_400_000));
+/** N337: chia dòng theo HẠN (cạnh `chiaMucTab` chia theo loại); trong khoảng theo `soSanhDongViec`. Hạn đã qua mà máy chủ không tính quá hạn → Hôm nay (không mất dòng). */
+export function chiaMucHan<T extends ViecGom & { key: string; urgency: string; due?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] {
+  const khoang = (x: T): string => {
+    if (x.urgency === 'overdue') return 'han-qua';
+    if (!x.due) return 'han-khong';
+    if (x.due.slice(0, 10) <= homNay) return 'han-hom-nay';
+    const n = cachTuan(x.due, homNay);
+    return n === 0 ? 'han-tuan-nay' : n === 1 ? 'han-tuan-sau' : 'han-sau';
+  };
+  return KHOANG_HAN.map(([key, label]) => {
+    const items = dong.filter((x) => khoang(x) === key).sort(soSanhDongViec);
+    return { key, label, items, quaHan: key === 'han-qua' ? items.length : 0 };
+  }).filter((m) => m.items.length > 0);
+}
+
+/** N337: "Mọi việc" (và lọc Khẩn cấp) — theo hạn; Speaking chấm chéo không vào khoảng hạn (T18: không đếm), đứng riêng ở cuối. */
+export const chiaMoiViec = <T extends ViecGom & { key: string; urgency: string; due?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] =>
+  [...chiaMucHan(dong.filter((x) => !laViecChamCheo(x)), homNay), ...chiaMucTab(dong.filter(laViecChamCheo))];
+/** N337: "Mọi việc" lọc Đã hoàn thành — theo tuần hoàn thành, mới nhất trước. Việc vừa xong chưa có ngày = hôm nay. */
+export function chiaTuanXong<T extends { xong?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] {
+  const ngay = (x: T) => x.xong ?? homNay;
+  const ds = [...dong].sort((a, b) => ngay(b).localeCompare(ngay(a)));
+  return ([['xong-tuan-nay', t('Tuần này'), (n) => n >= 0], ['xong-tuan-truoc', t('Tuần trước'), (n) => n === -1], ['xong-truoc', t('Trước đó'), (n) => n < -1]] as [string, string, (n: number) => boolean][])
+    .map(([key, label, dung]) => ({ key, label, items: ds.filter((x) => dung(cachTuan(ngay(x), homNay))), quaHan: 0 })).filter((m) => m.items.length > 0);
+}
+
+/** N338: cột mục đang thu gọn chưa (`thu`), người dùng đã bấm nút trong lúc mở việc chưa (`tay`). */
+export type TrangThaiCot = { thu: boolean; tay: boolean };
+/** `mo` = từ không mở việc sang mở; `dong` = đóng việc; `bam` = bấm Thu gọn / Mở rộng. `nho` = lựa chọn đã nhớ (thu gọn?). */
+export function cotSau(truoc: TrangThaiCot, su: 'mo' | 'dong' | 'bam', nho: boolean): TrangThaiCot {
+  if (su === 'mo') return { thu: true, tay: false };
+  if (su === 'dong') return { thu: nho, tay: false };
+  return { thu: !truoc.thu, tay: true };
+}
+
 /**
  * BADGE TAB — AUDIT-UI B3 (chủ SP 08/11, thay CV-TAB 06/11 "đỏ / vàng / trắng"): MỘT nghĩa như badge menu V13 — số dòng CẦN LÀM NGAY (quá hạn + gần hạn, N148 `laGanHan`);
  * đỏ khi có quá hạn, vàng khi chỉ có gần hạn; 0 → không badge. Tổng dòng chỉ ở đầu trang. Nhận dòng nhìn thấy (`dongTab`); dữ liệu đã nạp, không gọi máy chủ.
@@ -302,18 +345,12 @@ export function badgeTab(dong: readonly { urgency: string; key?: string; student
      `tong` gồm chấm chéo — tab vẫn hiện khi chỉ có bài chấm chéo. */
   const dv = donViDem(dong.map((x) => ({ studentId: null, key: '', ...x })));
   const tinh = dv.filter((x) => !(x.key && laViecChamCheo({ key: x.key })));
-  const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, ganHan = tinh.filter((x) => laGanHan(x, homNay)).length;   // N148
+  const quaHan = tinh.filter((x) => x.urgency === 'overdue').length, ganHan = tinh.filter((x) => laGanHan(x, homNay) && !(x.key && laTheoDoiBc({ key: x.key }))).length;   // N148, N234
   return { so: quaHan + ganHan, n: tinh.length, quaHan, ganHan, tong: dv.length };
 }
-/**
- * Mở trang (chưa chọn tab): tab có NHIỀU việc quá hạn nhất của người xem (bằng nhau → tab đứng trước), không có thì tab đầu. AUDIT-1611 A2-11: QL mở
- * Công việc từng rơi vào "Chờ bạn duyệt" (1 quá hạn) khi "Việc quản lý" có 6.
- */
-export const tabMacDinh = (ds: readonly { key: string; badge: BadgeTab | null }[]): string | null => {
-  const max = Math.max(0, ...ds.map((x) => x.badge?.quaHan ?? 0));
-  return (max ? ds.find((x) => (x.badge?.quaHan ?? 0) === max) : ds[0])?.key ?? null;
-};
-
+/** N349: màu số cạnh một mục (cột mục, đầu mục) = việc gấp nhất trong mục: quá hạn → đỏ, hạn trong 3 ngày (`laGanHan`) → vàng, còn lại màu thường. */
+export type MauMuc = 'do' | 'vang' | null;
+export const mauMuc = (x: { quaHan: number; ganHan: number } | null | undefined): MauMuc => (x?.quaHan ? 'do' : x?.ganHan ? 'vang' : null);
 // ------------------------------------------------------------------ Cần xử lý (Quản lý)
 export type MaCanXuLy =
   | 'bai-qua-han-nhap-diem' | 'pa-can-cap-nhat' | 'phoi-hop-qua-han'

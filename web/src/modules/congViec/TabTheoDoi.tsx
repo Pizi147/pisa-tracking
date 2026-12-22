@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -12,10 +13,12 @@ import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungP
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
-import { BoLocDoan, Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { ChonLop } from '../../ui/ChonLop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { buocNgan, mucHan } from '@shared/domain/index.ts';
-import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
+import { chiaMucHan, laGanHan, mucHan } from '@shared/domain/index.ts';
+import { boDau } from '@shared/huongDan/kieu.ts';
+import { DaiNhom, docGap, ghiGap, lopCh } from './DanhSachViec.tsx';
 import { DaiChiXem, duongGiaoViec, lamMoiGiaoViec, useGiaoViec, useHn, type LoaiGiao } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -31,6 +34,7 @@ import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { KhoiTheoDoiCase } from './KhoiTheoDoiCase.tsx';
 
 import { PanelTraLai } from './PanelTraLai.tsx';
+import { TenGon } from './TenGon.tsx';
 /** `GET /my-work/theo-doi` (máy chủ `viecTheoDoi`). */
 /** VH-1: việc Vận hành (`van_hanh`) cũng có người theo dõi — không gắn học viên (`studentId` null), panel = panel Vận hành sẵn có. */
 /** PR Theo dõi việc: + việc chấm / Báo cáo PH / Case (máy chủ `nhomTheoDoiViec`, câu riêng). */
@@ -39,52 +43,59 @@ type LoaiTd = LoaiGiao | 'tra_lai' | 'van_hanh' | 'tuyen' | 'cham' | 'bc_ph' | '
 const NHOM_NHAC: Partial<Record<LoaiTd, string>> = { khai_bac: 'khai_bac', ky_vong: 'ky_vong_dau_ra', bc_ph_dot: 'bc_ph_dot' };
 /** TUYEN-3 (N72 ①, mockup v27 T8): dòng MỘT TUYẾN (máy chủ `theoDoiTuyen`) — `loai` tuyến · `khoa`; `viec` = việc N58 gom vào dòng này. */
 type DongTuyen = { loai: 'vi_pham' | 'phoi_hop' | 'tinh_hinh' | 'cap_bac' | 'chuyen_lop' | 'doi_gv'; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null;
-  classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[]; toiGiao?: true };
+  classCode: string | null; nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null; chuoi: TrangThaiBuoc[]; viec: string[]; khoaLo?: string[]; toiGiao?: true; cn: number | null; /** Tên HV của dòng gộp lô (ô tìm). */ tenHv?: string[] };
 export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
-  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null;
+  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null; /** Chi nhánh của việc (null = không gắn chi nhánh). */ cn: number | null;
   /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true; /** N279 ⑥: việc của tôi đang chờ GVCN sửa. */ giuCho?: true;
   /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem;
   /** Có mặt chỉ vì việc con: mở khối chỉ đọc qua tuyến này (`loại:khoá`). */ xem?: string };
-type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[] };
+type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[]; /** Mã lớp có trong tab → id (ô "Mọi lớp", `lop=`). */ lop?: Record<string, number> };
 export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
-/* LPB-3: việc có khung (LPB-1) theo dõi được → nhóm dùng dấu Vận hành. */
-const ICON: Partial<Record<LoaiTd, string>> = { bao_ph: 'bao-ph', phoi_hop: 'y-thuc', tinh_hinh: 'tinh-hinh', meeting: 'y-thuc', tra_lai: 'y-thuc', xu_ly: 'y-thuc', da_thuc_hien: 'y-thuc', van_hanh: 'van-hanh', tuyen: 'y-thuc' };
-/** Tên mục / tên tuyến — đúng tên nhóm việc ở Công việc (đặc tả 4.4). */
-/** Mục = tên tuyến (phần đầu `tieuDe` máy chủ: "Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Trao đổi với PH về kết quả Test"…) — thứ tự như mockup T8a, tên lạ xếp sau. */
+/** Tên tuyến = phần đầu `tieuDe` máy chủ ("Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Trao đổi với PH về kết quả Test"…). */
 const tenTuyen = (x: Pick<DongTuyen, 'tieuDe'>) => x.tieuDe.split(' · ')[0];
-const THU_TU_TUYEN = ['Vi phạm', 'Phối hợp SOS', 'Trao đổi với PH về kết quả Test', 'Tình hình học tập', 'Sửa cấp bậc'];
-const thuTu = (ten: string) => { const i = THU_TU_TUYEN.indexOf(ten); return i < 0 ? THU_TU_TUYEN.length : i; };
 /** Dòng tuyến → dòng danh sách chung (khoá `tuyen:{loai}:{khoa}`, nhãn "Đang ở {bước} · {người}" / "Xong {ngày}"). */
 const tuDongTuyen = (x: DongTuyen): DongTd => ({ loai: 'tuyen', refId: 0, tieuDe: x.tieuDe, studentId: x.studentId, studentName: x.studentName, classCode: x.classCode,
-  phuTrach: null, han: x.han, quaHan: x.quaHan, trangThai: x.ketThuc ? 'xong' : 'mo', nhanTrangThai: x.nhan, xongLuc: x.ketThucLuc, tuyen: x });
+  phuTrach: null, han: x.han, quaHan: x.quaHan, trangThai: x.ketThuc ? 'xong' : 'mo', nhanTrangThai: x.nhan, xongLuc: x.ketThucLuc, cn: x.cn, tuyen: x });
 
 /**
- * TAB "ĐANG THEO DÕI" (GV-2, N58; mockup v22 G5 / G6 / G7a) — mọi vai có Công việc. GỌI `/my-work/theo-doi` CHỈ khi tab đang mở (không lúc mở trang, tab không số).
- * Mục theo loại (dải `DaiNhom`, gập / mở nhớ như GAP-MO) · trong mục: vạch "Quá hạn" · "Còn hạn" (máy chủ đã xếp quá hạn trước) · "Vừa xong 7 ngày" một mục
- * cuối GẬP SẴN. Dòng: mắt · tên việc · em | Phụ trách {tên} · hạn · trạng thái bằng chữ (không nút). Bấm dòng = panel CHỈ ĐỌC (`PanelTheoDoi`).
+ * MỤC "ĐANG THEO DÕI" (GV-2, N58; N337, mockup v54 khung 12) — mọi vai có Công việc. GỌI `/my-work/theo-doi` CHỈ khi mục đang mở (không lúc mở trang, mục không số).
+ * Chia theo HẠN như Mọi việc (`chiaMucHan`), tên việc đứng đầu cột Việc; "Vừa xong 7 ngày" một mục cuối GẬP SẴN. Hàng lọc: ô tìm (của trang) · Đã giao · Mọi lớp.
+ * Bấm dòng = panel CHỈ ĐỌC (`PanelTheoDoi`).
  */
-export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | null; onMo: (d: DongTd) => void; nho?: string;
+export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho, cn, khuLoc, onDem, onXoaLoc }: { chon: string | null; onMo: (d: DongTd) => void; nho?: string;
   /** XM SVX: link chuông `theo-doi=loai:id` không có dòng (việc tôi giữ, tuyến đã xong quá 7 ngày) → trang mở việc như việc thường. */ onThieu?: (khoa: string) => void;
-  /** Mở từ đường dẫn (`theo=`, F5, Quay lại): dòng đang chọn tìm thấy trong danh sách vừa nạp → panel dựng lại, không request thêm. */ onCo: (d: DongTd) => void }) {
+  /** Mở từ đường dẫn (`theo=`, F5, Quay lại): dòng đang chọn tìm thấy trong danh sách vừa nạp → panel dựng lại, không request thêm. */ onCo: (d: DongTd) => void;
+  /** Ô chi nhánh ở đầu trang (null = mọi chi nhánh). */ cn: number | null;
+  /** Chỗ của "Đã giao" và "Mọi lớp" trong hàng lọc của trang. */ khuLoc: HTMLElement | null;
+  /** Số việc đang theo dõi (đúng danh sách đang lọc) cho đầu trang; null = chưa có. */ onDem: (n: number | null) => void;
+  /** Bỏ chữ tìm, lớp, "Đã giao" một lượt. */ onXoaLoc: () => void }) {
   const { data, error, loading, reload } = useApi<TheoDoi>('/my-work/theo-doi');
-  /* TUYEN-3 (N72 ①): MỘT dòng một tuyến — việc N58 thuộc tuyến (`viec`) gom vào dòng tuyến, bỏ khỏi mục theo loại việc. */
-  const moiTuyen = (data?.tuyen ?? []).map(tuDongTuyen);
-  const gom = new Set((data?.tuyen ?? []).flatMap((x) => x.viec));
-  /* N287 ① → N322: "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
-  const [params, setParams] = useSearchParams();   // ở địa chỉ như "Khẩn cấp" (`loc=`): F5, Quay lại giữ nguyên
+  const homNay = useHn();
+  const [params, setParams] = useSearchParams();   // bộ lọc ở địa chỉ (`loc=`, `q=`, `lop=`): F5, Quay lại giữ nguyên
+  const datThamSo = (k: string, v: string | null) => boChuRoi(() => { const next = new URLSearchParams(params); if (v) next.set(k, v); else next.delete(k); setParams(next, { replace: true }); });
   const chiGiao = params.get('loc') === 'da-giao';
-  const doiGiao = () => { const next = new URLSearchParams(params); if (chiGiao) next.delete('loc'); else next.set('loc', 'da-giao'); setParams(next, { replace: true }); };
-  const giaoKhoa = new Set((data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong]).filter((x) => x.toiGiao).map(khoaTd));
+  const lopLoc = Number(params.get('lop')) || null;
+  const tim = boDau(params.get('q') ?? '').toLowerCase().trim();
+  /* TUYEN-3 (N72 ①): MỘT dòng một tuyến — việc N58 thuộc tuyến (`viec`) gom vào dòng tuyến. */
+  const viec = (data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong]);
+  const gom = new Set((data?.tuyen ?? []).flatMap((x) => x.viec));
+  const tatCa = [...(data?.tuyen ?? []).map(tuDongTuyen), ...viec.filter((x) => !gom.has(khoaTd(x)))];
+  /* N287 ① → N322: "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
+  const giaoKhoa = new Set(viec.filter((x) => x.toiGiao).map(khoaTd));
   const laGiao = (d: DongTd) => (d.tuyen ? !!d.tuyen.toiGiao || d.tuyen.viec.some((k) => giaoKhoa.has(k)) : !!d.toiGiao);
-  const giu = (d: DongTd) => !chiGiao || laGiao(d);
-  const tuyen = moiTuyen.filter(giu);
-  const le = (ds: DongTd[]) => ds.filter((x) => !gom.has(khoaTd(x)));
-  const nhom = (data?.nhom ?? []).map((g) => ({ ...g, mo: le(g.mo).filter(giu), vuaXong: le(g.vuaXong).filter(giu) }));
-  const soGiao = [...moiTuyen, ...(data?.nhom ?? []).flatMap((g) => le(g.mo))].filter((d) => d.trangThai === 'mo' && laGiao(d)).length;
-  const nhomTuyen = [...new Set(tuyen.filter((x) => x.trangThai === 'mo').map((x) => tenTuyen(x.tuyen!)))].sort((a, b) => thuTu(a) - thuTu(b))
-    .map((l) => ({ l, mo: tuyen.filter((x) => x.trangThai === 'mo' && tenTuyen(x.tuyen!) === l) }));
+  /* N344: chỉ việc của chi nhánh đang chọn; việc không gắn chi nhánh hiện ở mọi lựa chọn. */
+  const trongCn = tatCa.filter((d) => cn == null || d.cn == null || d.cn === cn);
+  const dsLop = [...new Set(trongCn.map((d) => d.classCode))].flatMap((ma) => (ma && data?.lop?.[ma] ? [{ id: data.lop[ma], ma }] : [])).sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }));
+  const khop = trongCn.filter((d) => (!lopLoc || (!!d.classCode && data?.lop?.[d.classCode] === lopLoc))
+    && (!tim || [d.studentName, d.classCode, d.tieuDe, ...(d.tuyen?.tenHv ?? [])].some((s) => !!s && boDau(s).toLowerCase().includes(tim))));
+  const hien = khop.filter((d) => !chiGiao || laGiao(d));
+  const mo = hien.filter((d) => d.trangThai === 'mo');
+  const xong = hien.filter((d) => d.trangThai !== 'mo').sort((a, b) => (b.xongLuc ?? '').localeCompare(a.xongLuc ?? ''));
+  const soGiao = khop.filter((d) => d.trangThai === 'mo' && laGiao(d)).length;
+  const soMo = data ? mo.length : null;
+  useEffect(() => { onDem(soMo); }, [soMo]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const ds = chon ? [...moiTuyen, ...(data?.nhom ?? []).flatMap((g) => [...g.mo, ...g.vuaXong])] : [];
+    const ds = chon ? [...(data?.tuyen ?? []).map(tuDongTuyen), ...viec] : [];
     /* Link chuông `theo-doi=loai:id` — việc đã gộp vào tuyến thì khớp theo việc, panel mở tuyến chứa nó. */
     const d = ds.find((x) => khoaTd(x) === chon) ?? ds.find((x) => `${x.loai}:${x.refId}` === chon) ?? null;
     if (d) onCo(d);
@@ -94,102 +105,76 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   /* "Vừa xong 7 ngày" gập sẵn: nhớ là MỞ (khoá `+vua-xong`), không nhớ thì gập. */
   const [gap, setGap] = useState(() => docGap(khoa));
   const doi = (k: string, g: boolean) => { const s = new Set(gap); if (g) s.add(k); else s.delete(k); setGap(s); ghiGap(khoa, s); };
-  /* N322 (mockup v49, thay chip "Đã giao" của N287 ①): "Tất cả | Đã giao n" luôn hiện, cả khi 0. */
-  const elGiao = (
-    <div className="mb-3 flex [&_button]:text-[14px] sm:[&_button]:min-h-[34px]"><BoLocDoan ariaLabel={t('Đang theo dõi')} value={chiGiao ? 'da-giao' : 'tat-ca'} onChange={(k) => { if ((k === 'da-giao') !== chiGiao) doiGiao(); }}
-      muc={[{ key: 'tat-ca', nhan: t('Tất cả') }, { key: 'da-giao', nhan: t('Đã giao'), so: data ? soGiao : null }]} /></div>
-  );
-  if (error) return <div>{elGiao}<Card><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card></div>;
-  if (loading && !data) return <div>{elGiao}<Card><Skeleton rows={6} /></Card></div>;
-  const xongTuyen = tuyen.filter((x) => x.trangThai === 'xong');
-  const xong = [...xongTuyen, ...nhom.flatMap((g) => g.vuaXong)];
-  if (!nhom.some((g) => g.mo.length) && !nhomTuyen.length && !xong.length) {
-    if (chiGiao) return <div>{elGiao}<p className="text-sm text-dim" role="status">{t('Chưa có việc nào bạn giao')}</p></div>;
+  /* N322: "Đã giao n" luôn hiện, cả khi 0, đang tải, lỗi. */
+  const loc = khuLoc && createPortal(<>
+    <button type="button" aria-pressed={chiGiao} onClick={() => datThamSo('loc', chiGiao ? null : 'da-giao')} className={`o-cn ${chiGiao ? 'o-cn-loc' : ''}`}>
+      {t('Đã giao')}{data && <b className="font-semibold tabular-nums">{soGiao}</b>}</button>
+    {(dsLop.length > 0 || lopLoc) && <ChonLop className="w-auto min-w-[94px] max-w-[160px] shrink-0" gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopLoc} ds={dsLop} onChange={(id) => datThamSo('lop', id ? String(id) : null)} />}
+  </>, khuLoc);
+  if (error) return <>{loc}<Card><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card></>;
+  if (loading && !data) return <>{loc}<Card><Skeleton rows={6} /></Card></>;
+  if (!hien.length) return <>{loc}{tim || lopLoc || (chiGiao && khop.length > 0)
+    ? <Empty title={chiGiao && !tim && !lopLoc ? t('Chưa có việc nào bạn giao') : t('Không có việc nào khớp bộ lọc')} action={<button type="button" className="btn btn-sm" onClick={onXoaLoc}>{t('Xoá lọc')}</button>} />
     /* mockup v27 T8c: rỗng — tuyến tự vào đây khi làm xong phần mình. */
-    return (
-      <div>{elGiao}<section className="card grid justify-items-center gap-1.5 px-5 pb-8 pt-8 text-center" role="status">
-        <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current text-ok" strokeWidth={1.8}><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.8" /></svg>
-        <b className="text-[16px] font-bold">{t('Chưa theo dõi tuyến nào')}</b>
-        <span className="text-sm text-dim">{t('Làm xong phần của bạn trong một việc, tuyến đó tự vào đây.')}</span>
-      </section></div>
-    );
-  }
+    : chiGiao ? <Empty title={t('Chưa có việc nào bạn giao')} /> : <Empty title={t('Chưa theo dõi việc nào')} hint={t('Làm xong phần của bạn trong một việc, việc đó tự vào đây.')} />}</>;
+  const muc = chiaMucHan(mo.map((d) => ({ d, key: khoaTd(d), group: d.loai, urgency: d.quaHan ? 'overdue' as const : 'normal' as const, due: d.han, khan: d.khan, choGvSua: !!(d.giuCho || d.viec?.choGvSua) })), homNay);
   const moXong = gap.has('+vua-xong');
   return (
-    <div className="cvA-cq">{elGiao}<div className="cvA co-pt">
+    <>{loc}<div className="cvA-cq"><div className="cvA co-pt cvA-mot" style={{ '--lop-ch': lopCh(hien) } as CSSProperties}>
       {/* N307 (mockup v45): một tiêu đề cột như danh sách việc — khung hẹp (dòng hai tầng) CSS ẩn. */}
       <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span><span>{t('Phụ trách')}</span><span>{t('Hạn')}</span></div>
-      {nhomTuyen.map((g, i) => {
-        const k = `tuyen:${g.l}`, id = `td-tuyen-${i}`, dongGap = gap.has(k), q = g.mo.filter((x) => x.quaHan).length;
+      {muc.map((m) => {
+        const dongGap = gap.has(m.key), id = `td-${m.key}`;
         return (
-          <section key={k} className="card cvA-sub overflow-clip p-0" aria-label={dich(g.l)}>
-            <DaiNhom k={g.l === 'Tình hình học tập' ? 'tinh-hinh' : g.l.startsWith('Trao đổi với PH') ? 'bao-ph' : 'y-thuc'} nhan={dich(g.l)} chip={t('{n} việc', { n: g.mo.length })} mo={!dongGap} onMo={() => doi(k, !dongGap)} chevSauTen
-              dieuKhien={dongGap ? undefined : id} phu={q ? <span className="font-bold tabular-nums text-late">{q} {t('quá hạn')}</span> : null} />
-            {!dongGap && <ul id={id} className="cvA-sub">
-              <DsDong ds={g.mo} gop={g.l.startsWith('Trao đổi với PH')} chon={chon} onMo={onMo} />
-            </ul>}
-          </section>
-        );
-      })}
-      {nhom.filter((g) => g.mo.length).map((g) => {
-        const dongGap = gap.has(g.loai), q = g.mo.filter((x) => x.quaHan).length;
-        return (
-          <section key={g.loai} className="card cvA-sub overflow-clip p-0" aria-label={dich(g.ten)}>
-            <DaiNhom k={ICON[g.loai] ?? 'van-hanh'} nhan={dich(g.ten)} chip={t('{n} việc', { n: g.mo.length })} mo={!dongGap} onMo={() => doi(g.loai, !dongGap)} chevSauTen
-              dieuKhien={dongGap ? undefined : `td-${g.loai}`} phu={q ? <span className="font-bold tabular-nums text-late">{q} {t('quá hạn')}</span> : null} />
-            {!dongGap && <ul id={`td-${g.loai}`} className="cvA-sub">
-              <DsDong ds={g.mo} gop={g.loai === 'bao_ph'} chon={chon} onMo={onMo} />
-            </ul>}
+          <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
+            <DaiNhom nhan={m.label} chip={String(m.items.length)} mo={!dongGap} onMo={() => doi(m.key, !dongGap)} dieuKhien={dongGap ? undefined : id} qua={m.key === 'han-qua'}
+              gan={!m.items.some((x) => laGanHan(x, homNay)) ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'} />
+            {!dongGap && <ul id={id} className="cvA-sub"><DsDong ds={m.items.map((x) => x.d)} chon={chon} onMo={onMo} /></ul>}
           </section>
         );
       })}
       {xong.length > 0 && (
         <section className="card cvA-sub overflow-clip p-0" aria-label={t('Vừa xong 7 ngày')}>
-          <DaiNhom k="vua-xong" nhan={t('Vừa xong 7 ngày')} chip={[xongTuyen.length ? t('{n} tuyến', { n: xongTuyen.length }) : null, xong.length > xongTuyen.length ? t('{n} việc', { n: xong.length - xongTuyen.length }) : null].filter(Boolean).join(' · ')} mo={moXong} onMo={() => doi('+vua-xong', !moXong)} chevSauTen trungTinh
-            dieuKhien={moXong ? 'td-vua-xong' : undefined} />
+          <DaiNhom nhan={t('Vừa xong 7 ngày')} chip={String(xong.length)} mo={moXong} onMo={() => doi('+vua-xong', !moXong)} trungTinh dieuKhien={moXong ? 'td-vua-xong' : undefined} />
           {moXong && <ul id="td-vua-xong" className="cvA-sub">
             {xong.map((d) => <li key={khoaTd(d)} className="cvA-sub"><DongTheoDoiViec d={d} chon={chon === khoaTd(d)} onMo={() => onMo(d)} /></li>)}
           </ul>}
         </section>
       )}
-    </div></div>
+    </div></div></>
   );
 }
 
 /** Tên việc (bỏ mã lớp và tên em — hai ô riêng của dòng). */
 const tenDong = (d: DongTd) => d.tieuDe.split(' · ').filter((x) => x !== d.classCode && x !== d.studentName).join(' · ');
 /**
- * TUYEN-3 (rà PTA #2281): chữ chi tiết MỘT tầng, cùng khuôn mọi dòng — tuyến: nhãn máy chủ ("Đang ở Trao đổi với PH · Phan Mai" / "Xong 12/09/2026");
- * việc theo dõi tay (N58) còn mở: "Đang ở {tên việc ngắn} · {người phụ trách}" (nguồn đã ở tên mục); đã xong: trạng thái.
+ * N337 (mockup v54): cột Việc = tên việc đứng đầu ("Vi phạm · Đang ở Thực hiện xử lý"), người ở cột Phụ trách. Tuyến: nhãn máy chủ "Đang ở {bước} · {người}" tách làm hai;
+ * việc theo dõi tay (N58): tên việc + người phụ trách (N279 ⑥: "Đang ở GVCN sửa · {tên}"). Không HV: tên việc đã ở cột HV → không lặp. Xong: ngày ở cột cuối.
  */
-const chuDong = (d: DongTd) => (d.tuyen || d.trangThai !== 'mo' || d.nhanTrangThai.startsWith('Đang ở ') ? dich(d.nhanTrangThai)   // N279 ⑥: "Đang ở GVCN sửa · {tên}"
-  : [`${t('Đang ở')} ${dich(buocNgan(tenDong(d)))}`, d.phuTrach ? dich(d.phuTrach) : null].filter(Boolean).join(' · '));
-/**
- * N307 (mockup v45 "Đang theo dõi"): "Đang ở {bước} · {người}" — khung hẹp một chữ ở hàng dưới; khung rộng người sang cột Phụ trách (`.td-nguoi` / `.td-pt`).
- */
-function ChuTd({ chu }: { chu: string }) {
-  const i = chu.indexOf(' · ');
-  const [buoc, nguoi] = i < 0 ? [chu, ''] : [chu.slice(0, i), chu.slice(i + 3)];
-  return <>
-    <span className="cvA-ct" title={chu}>{buoc}{nguoi && <span className="td-nguoi"> · {nguoi}</span>}</span>
-    <span className="cvA-pt td-pt" title={nguoi || undefined}>{nguoi}</span>
-  </>;
+function chuDong(d: DongTd): { viec: string; nguoi: string } {
+  const [dang = '', ...nguoi] = d.trangThai === 'mo' && (d.tuyen || d.nhanTrangThai.startsWith('Đang ở ')) ? dich(d.nhanTrangThai).split(' · ') : [];
+  const ten = d.tuyen ? dich(tenTuyen(d.tuyen)) : dich(tenDong(d));
+  return { viec: [tenCot(d) === ten ? '' : ten, dang, d.trangThai === 'bo' ? dich(d.nhanTrangThai) : ''].filter(Boolean).join(' · '), nguoi: nguoi.join(' · ') || (d.phuTrach && d.trangThai === 'mo' ? dich(d.phuTrach) : '') };
 }
+/** Cột HV: tên HV · "n HV" của lô · không HV thì tên việc. */
+const tenCot = (d: DongTd) => d.studentName ?? (d.tuyen ? (d.tuyen.khoaLo ? dich(d.tieuDe.split(' · ').at(-1)!) : dich(tenTuyen(d.tuyen))) : dich(tenDong(d)));
+/** Trao đổi với PH: HV cùng lớp × nguồn gộp một dòng "n HV". */
+const laGop = (d: DongTd) => !!d.studentName && (d.loai === 'bao_ph' || (!!d.tuyen && tenTuyen(d.tuyen).startsWith('Trao đổi với PH')));
 /** Khoá gộp lớp × nguồn (mục Trao đổi với PH): tuyến — tên tuyến; việc N58 — tên việc đầy đủ ("Trao đổi với PH · Trao đổi với gia đình"). */
 const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${d.tuyen ? tenTuyen(d.tuyen) : tenDong(d)}`;
 
 /**
- * Dòng của một mục. `gop` (mục Trao đổi với PH — mockup v27 T8a "MB FOU 15 · 4 em"): em cùng lớp × nguồn gộp MỘT dòng "n em"; bấm dòng bung danh sách em ngay dưới
+ * Dòng của một mục. Trao đổi với PH (`laGop` — mockup v27 T8a "MB FOU 15 · 4 em"): em cùng lớp × nguồn gộp MỘT dòng "n em"; bấm dòng bung danh sách em ngay dưới
  * (mỗi em mở panel của mình). Em đang chọn (đường dẫn `theo=`) → dòng gộp bung sẵn.
  */
-function DsDong({ ds, gop, chon, onMo }: { ds: DongTd[]; gop: boolean; chon: string | null; onMo: (d: DongTd) => void }) {
+function DsDong({ ds, chon, onMo }: { ds: DongTd[]; chon: string | null; onMo: (d: DongTd) => void }) {
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set());
   const nhomGop = new Map<string, DongTd[]>();
-  if (gop) for (const d of ds) if (d.studentName) { const k = khoaGop(d); nhomGop.set(k, [...(nhomGop.get(k) ?? []), d]); }
+  for (const d of ds) if (laGop(d)) { const k = khoaGop(d); nhomGop.set(k, [...(nhomGop.get(k) ?? []), d]); }
   const daVe = new Set<string>();
   const ra: ReactNode[] = [];
   for (const d of ds) {
-    const k = gop && d.studentName ? khoaGop(d) : null;
+    const k = laGop(d) ? khoaGop(d) : null;
     const nhom = k ? nhomGop.get(k)! : null;
     if (!k || !nhom || nhom.length < 2) { ra.push(<li key={khoaTd(d)} className="cvA-sub"><DongTheoDoiViec d={d} chon={chon === khoaTd(d)} onMo={() => onMo(d)} /></li>); continue; }
     if (daVe.has(k)) continue;
@@ -208,9 +193,8 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
   const hn = useHn();
   const ngayHan = useNgayHan();
   const chuEm = ds.map(chuDong);
-  const nguoi = [...new Set(chuEm.map((c) => c.split(' · ').slice(1).join(' · ')).filter(Boolean))];
-  const buoc = chuEm[0].split(' · ')[0];
-  const chu = nguoi.length > 1 ? `${buoc} · ${t('{n} người', { n: nguoi.length })}` : chuEm[0];
+  const nguoi = [...new Set(chuEm.map((c) => c.nguoi).filter(Boolean))];
+  const pt = nguoi.length > 1 ? t('{n} người', { n: nguoi.length }) : nguoi[0] ?? '';
   const han = ds.map((x) => x.han).filter((h): h is string => !!h).sort()[0] ?? null;
   const qua = ds.some((x) => x.quaHan);
   const muc = qua ? 'qua' : han ? (mucHan(han, hn) === 'qua' ? 'xa' : mucHan(han, hn)) : 'xa';
@@ -220,7 +204,8 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
       <span className="cvA-ai"><button type="button" className="cvA-ten !font-semibold" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
         {t('{n} HV', { n: ds.length })}
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
-      <ChuTd chu={chu} />
+      <span className="cvA-ct" title={chuEm[0].viec}>{chuEm[0].viec}</span>
+      <span className="cvA-pt" title={nguoi.join(', ') || undefined}><TenGon ten={pt} /></span>
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(han)}</> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );
@@ -231,17 +216,16 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
   const hn = useHn();
   const ngayHan = useNgayHan();
   /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng — "Đang ở {bước ngắn} · {người}" / "Xong …"; chip SOS (Phối hợp SOS) cạnh tên em. */
-  const chu = chuDong(d);
+  const { viec, nguoi } = chuDong(d);
   const sos = d.tuyen?.loai === 'phoi_hop' ? Number(d.tieuDe.match(/SOS (\d)/)?.[1]) || null : null;
   const muc = d.quaHan ? 'qua' : d.han ? (mucHan(d.han, hn) === 'qua' ? 'xa' : mucHan(d.han, hn)) : 'xa';
-  /* Việc không gắn em: tên ngắn (bỏ phần đầu đã là tên mục — "Nhận thông tin · Chuyển lớp" → "Chuyển lớp") để cột em vừa chữ, cột chi tiết rộng nhất. */
-  const ten = d.studentName ?? (d.tuyen ? d.tieuDe.split(' · ').at(-1)! : dich(tenDong(d).split(' · ').slice(1).join(' · ') || tenDong(d)));
   return (
     <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || d.classCode ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
       <span className="cvA-lop">{d.classCode}</span>
-      <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
-        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span>{ten}</span></button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
-      <ChuTd chu={chu} />
+      <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
+        {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <ChipSos muc={sos} hienKyNang={false} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
+      <span className="cvA-ct" title={viec || undefined}>{viec}</span>
+      <span className="cvA-pt" title={nguoi || undefined}><TenGon ten={nguoi ?? ''} /></span>
       <span className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{d.trangThai === 'mo' && d.han ? <>{muc === 'qua' && <DauQuaHan />}{ngayHan(d.han)}</> : d.xongLuc ? <span className="text-faint">{lucVn(d.xongLuc)}</span> : <span className="sr-only">{t('không hạn')}</span>}</span>
     </div>
   );

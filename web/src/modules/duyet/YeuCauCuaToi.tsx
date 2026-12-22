@@ -100,18 +100,19 @@ function DanhSach({ ds, nhanId, reload }: { ds: TheYeuCauDto[]; nhanId: number |
 }
 
 export function YeuCauCuaToi({ gon = false }: {
-  /** OV-15d: phần cuối Công việc của GV — chỉ thẻ Bị từ chối (việc: Sửa và gửi lại) + một dòng "n yêu cầu chờ duyệt ›"; đủ ở `/cong-viec/yeu-cau`. */
+  /** N337: mục "Yêu cầu của tôi" ở cột trái Công việc của GV — chỉ thẻ Bị từ chối (việc: Sửa và gửi lại) + một dòng "n yêu cầu chờ duyệt ›"; đủ ở `/cong-viec/yeu-cau`. */
   gon?: boolean;
 } = {}) {
   const { data, loading, error, reload } = useApi<{ the: TheYeuCauDto[] }>('/yeu-cau?hop=cua-toi');
   const nhan = useTheNhanManh(data?.the);
   if (gon) {
-    if (!data) return null;
+    if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
+    if (!data) return <Skeleton rows={3} />;
     /* Bị từ chối CÒN VIỆC: chưa có thẻ cùng loại, cùng em / lớp gửi sau nó (đã sửa gửi lại → hết) — gần luật `con_viec` của chuông (thông báo.ts). */
     const tuChoi = data.the.filter((x) => x.trangThai === 'tu_choi'
       && !data.the.some((y) => y.id > x.id && y.loai === x.loai && y.hocVienId === x.hocVienId && y.lopId === x.lopId));
     const dangCho = data.the.filter((x) => x.trangThai === 'cho').length;
-    if (!tuChoi.length && !dangCho) return null;
+    if (!tuChoi.length && !dangCho) return <Empty title={t('Không có yêu cầu nào đang chờ')} action={<Link to="/cong-viec/yeu-cau" className="link text-[13px]">{t('Tất cả yêu cầu ›')}</Link>} />;
     return (
       <section className="space-y-2" aria-label={t('Yêu cầu của tôi')}>
         {tuChoi.length > 0 && <h2 className="m-0 text-sm font-semibold text-slate-200">{t('Bị từ chối')} <span className="tabular-nums text-slate-400">{tuChoi.length}</span></h2>}

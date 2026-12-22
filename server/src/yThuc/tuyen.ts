@@ -19,7 +19,7 @@ import {
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
   BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
-import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
@@ -1451,6 +1451,7 @@ export type DongTheoDoiTuyen = {
   /** LPB-0 (4.7): Chuyển lớp — MỘT dòng mỗi lô (lớp nguồn × ngày ra lệnh): khoá các tuyến em (mở ra chuỗi chấm từng em). */ khoaLo?: string[];
   lo?: string; chuaBaoPh?: boolean;
   /** N287 ①: việc chính SOS / Xử lý vi phạm tôi giao. */ toiGiao?: true;
+  /** Công việc mới: chi nhánh của tuyến (như dòng việc) · tên HV của dòng gộp lô — ô tìm. */ cn: number | null; tenHv?: string[];
 };
 
 /** LPB-0 (4.7): gom tuyến Chuyển lớp cùng lô thành một dòng "Chuyển lớp · {lớp cũ} · n em · còn k em chưa báo PH" — danh sách không dài theo số em. */
@@ -1469,7 +1470,7 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
     out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]} · ${ds.length} HV`, studentId: null, studentName: null,
       nhan: ketThuc ? ds[0].nhan : conBao ? `còn ${conBao} HV chưa báo PH` : `${ds.filter((d) => !d.ketThuc).length} HV đang chuyển`,
       han, quaHan: ds.some((d) => d.quaHan), ketThuc, ketThucLuc: ketThuc ? ds.map((d) => d.ketThucLuc ?? '').sort().at(-1) || null : null,
-      chuoi: ds.flatMap((d) => d.chuoi), viec: ds.flatMap((d) => d.viec), khoaLo: ds.map((d) => d.khoa) });
+      chuoi: ds.flatMap((d) => d.chuoi), tenHv: ds.flatMap((d) => d.studentName ?? []), viec: ds.flatMap((d) => d.viec), khoaLo: ds.map((d) => d.khoa) });
   }
   return out;
 }
@@ -1514,7 +1515,7 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
     if (x.ketThuc ? (x.ketThucLuc ?? '') < tu : t.buoc.some((b) => khongPhaiCon(b) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(p.userId))) continue;
     const dang = t.buoc.filter((b) => khongPhaiCon(b) && b.trangThai === 'dang');
     const han = dang.map((b) => b.han).filter((h): h is string => !!h).sort()[0] ?? null;
-    ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: x.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null,
+    ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: x.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null, cn: t.cn,
       nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
@@ -1539,13 +1540,16 @@ export function lamTruocKetThuc(buoc: readonly Pick<BuocNoi, 'ngay' | 'luc'>[], 
 }
 
 /** `GET /my-work/theo-doi` (P1-3): `nhom` (việc N58) bỏ việc thuộc tuyến đã "Bỏ theo dõi" + `tuyen` một dòng một tuyến. */
-export function voiTuyen<D extends { loai: string; refId: number; xlTuyen?: string }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[] } {
+export function voiTuyen<D extends { loai: string; refId: number; xlTuyen?: string; classCode?: string | null }, N extends { mo: D[]; vuaXong: D[] }>(p: Principal, v: { nhom: N[] }): { nhom: N[]; tuyen: DongTheoDoiTuyen[]; lop: Record<string, number> } {
   const them = new Map<string, string[]>();
   for (const g of v.nhom) for (const d of [...g.mo, ...g.vuaXong]) if (d.xlTuyen) (them.get(d.xlTuyen) ?? them.set(d.xlTuyen, []).get(d.xlTuyen)!).push(`${d.loai}:${d.refId}`);
   const { tuyen, an } = theoDoiTuyen(p, them);
-  if (!an.size) return { nhom: v.nhom, tuyen };
+  /* Công việc mới: ô "Mọi lớp" (`lop=` theo id, chung với danh sách việc) — mã lớp có mặt trong tab → id; bảng lớp nhớ sẵn, 0 câu theo dòng. */
+  const ma = new Set([...tuyen, ...v.nhom.flatMap((g) => [...g.mo, ...g.vuaXong])].map((d) => d.classCode));
+  const lop = Object.fromEntries([...lopDayDu().values()].filter((c) => ma.has(c.code)).map((c) => [c.code, c.id]));
+  if (!an.size) return { nhom: v.nhom, tuyen, lop };
   const giu = (d: D) => !an.has(`${d.loai}:${d.refId}`);
-  return { tuyen, nhom: v.nhom.map((g) => ({ ...g, mo: g.mo.filter(giu), vuaXong: g.vuaXong.filter(giu) })).filter((g) => g.mo.length || g.vuaXong.length) };
+  return { tuyen, lop, nhom: v.nhom.map((g) => ({ ...g, mo: g.mo.filter(giu), vuaXong: g.vuaXong.filter(giu) })).filter((g) => g.mo.length || g.vuaXong.length) };
 }
 
 /** "Bỏ theo dõi" cả tuyến (chính mình) — tuyến sinh việc mới sau đó không tự thêm lại; làm thêm bước / theo dõi tay thì hiện lại. Hoàn tác = `theoDoiLaiTuyen`. */
