@@ -5,7 +5,7 @@ import {
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, tenMonNgan,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -83,6 +83,8 @@ export type IntakeRow = {
   startWeek?: string;
   /** #9 (LO-TRINH-THEO-HV, chủ SP 11/11): lộ trình của EM ở lớp FT — trống = lộ trình lớp; lớp thường bỏ qua (có báo). */
   route?: string;
+  /** N329: tên lộ trình "Khác" (bắt buộc khi `route` = KHAC, tối đa 80 ký tự — như Lộ trình mới). */
+  routeTen?: string;
   /** Chữ "Tư vấn viên" (cột dán / file cũ) — vẫn ghi `consultant_name`; khớp tên một TVV chi nhánh lớp thì gán luôn tài khoản đó. */
   consultant?: string;
   /**
@@ -95,7 +97,7 @@ export type IntakeRow = {
 export type RowIssue = VanDeNhap;
 
 /** Ô chữ / ô số (nhận cả số từ lưới) của một dòng nhập — cho `kiemKieuO` (PR-TOC). */
-const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek', 'route', 'consultant'] as const;
+const COT_CHU = ['fullName', 'classCode', 'dob', 'email', 'examDate', 'startWeek', 'route', 'routeTen', 'consultant'] as const;
 /** OV-9: ô Target đã qua xem trước ("6.5 KCK" / "KCK" / số) → Target + dấu KCK để ghi lộ trình. */
 const targetCua = (v: unknown) => { const t = tachKck(v); return { so: t.so === '' || t.so == null ? null : Number(t.so), kck: t.kck }; };
 
@@ -268,8 +270,8 @@ export function previewIntake(
   if (w0?.loi) issues.push({ row: 0, field: 'startWeek', message: w0.loi, muc: 'loi' });
   const defaultWeek = w0?.loi ? null : w0?.iso ? mondayOf(w0.iso) : tuanMacDinh;
 
-  /* #9: lộ trình nhận được ở cột "Lộ trình" (lớp FT) — như ô ở Sửa thông tin: lộ trình FT đang dùng, trừ "Khác". */
-  const loTrinhNhap = cls.is_fast_track && cls.route ? activeRouteCodes().filter((c) => c !== ROUTE_KHAC) : [];
+  /* #9: lộ trình nhận được ở cột "Lộ trình" (lớp FT) — lộ trình FT đang dùng + "Khác" (N329, kèm tên). */
+  const loTrinhNhap = cls.is_fast_track && cls.route ? [...activeRouteCodes().filter((c) => c !== ROUTE_KHAC), ROUTE_KHAC] : [];
 
   /* TVV-THEM (chủ SP 28/11): MỘT câu cho cả lô — danh sách TVV chi nhánh lớp; người thêm là TVV trong đó → mặc định chính họ. */
   const tvv = dsTvv(null, cls.branch_id ?? null);
@@ -370,15 +372,6 @@ export function previewIntake(
       if (/^\d$/.test(s) && Number(s) <= 8) daThiToiMt = Number(s);
       else loi('daThiToiMt', 'Gõ số MT đã thi, 0–8');
     }
-    /* N239: Số lượng MT (bán bắt buộc) — lớp thường bỏ qua (có báo); FT trống = lưu, nhắc thiếu thông tin. */
-    let soMt: number | null | undefined = r.soMt === undefined ? undefined : null;   // null = ô gửi mà trống (thiếu thông tin), undefined = không gửi khoá
-    if (ratio) { soMt = undefined; if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
-    else if (coDuLieu(r.soMt)) {
-      const s = String(r.soMt).trim();
-      if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 20) soMt = Number(s);
-      else { soMt = undefined; loi('soMt', 'Gõ số MT HV mua, 1–20'); }
-    } else if (r.soMt !== undefined) luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');   // không gửi khoá (seed, script) = mặc định, không lưu ý
-
     /* TUẦN BẮT ĐẦU: ô trống thì dùng mặc định của cả lô. */
     let startWeek: string | null = defaultWeek;
     if (coDuLieu(r.startWeek)) {
@@ -390,16 +383,32 @@ export function previewIntake(
 
     /*
      * #9 LỘ TRÌNH THEO EM (chủ SP 11/11 "lộ trình theo HV, không theo lớp"): lớp FT nhận LT1 / LT2 / RF từng dòng (chữ thường được), trống = lộ trình lớp;
-     * mã lạ / "Khác" (cần tên — Lộ trình mới) → lưu ý rồi theo lớp, không chặn dòng. Lớp thường đi theo chương trình: cột bỏ qua có báo (K2-20).
+     * "Khác" (N329) cần tên — thiếu tên là lỗi của riêng dòng đó; mã lạ → lưu ý rồi theo lớp, không chặn dòng. Lớp thường đi theo chương trình: cột bỏ qua có báo (K2-20).
      */
     let route: string | null = cls.route ?? null;
+    let routeTen: string | null = null;
     if (coDuLieu(r.route)) {
-      const guiRoute = String(r.route).trim().toUpperCase();
+      const guiRoute = maLoTrinhNhap(r.route);
       if (!cls.is_fast_track || !cls.route) {
         luuY('route', `Bỏ qua — lớp thường đi theo chương trình`);
       } else if (loTrinhNhap.includes(guiRoute)) route = guiRoute;
-      else luuY('route', `Bỏ qua "${String(r.route).trim()}" — chọn ${loTrinhNhap.join(' · ')}; theo lớp (${cls.route})`);
+      else luuY('route', `Bỏ qua "${String(r.route).trim()}" — chọn ${loTrinhNhap.map(maLoTrinhNgan).join(' · ')}; theo lớp (${cls.route})`);
+      if (guiRoute === ROUTE_KHAC && route === ROUTE_KHAC) {
+        routeTen = String(r.routeTen ?? '').trim() || null;
+        if (!routeTen) loi('routeTen', 'Ghi tên lộ trình "Khác".');
+        else if (routeTen.length > 80) loi('routeTen', `Tối đa 80 ký tự (đang có ${routeTen.length})`);
+      }
     }
+
+    /* N239: Số lượng MT (bán bắt buộc) — lớp thường bỏ qua (có báo); FT trống = lưu, nhắc thiếu thông tin; lộ trình "Khác" không có lịch MT nên không hỏi (N329). */
+    let soMt: number | null | undefined = r.soMt === undefined ? undefined : null;   // null = ô gửi mà trống (thiếu thông tin), undefined = không gửi khoá
+    if (ratio) { soMt = undefined; if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
+    else if (route === ROUTE_KHAC) soMt = undefined;
+    else if (coDuLieu(r.soMt)) {
+      const s = String(r.soMt).trim();
+      if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 20) soMt = Number(s);
+      else { soMt = undefined; loi('soMt', 'Gõ số MT HV mua, 1–20'); }
+    } else if (r.soMt !== undefined) luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');   // không gửi khoá (seed, script) = mặc định, không lưu ý
 
     /*
      * BÁO TRƯỚC MT CŨ (K2-19, T1 PR-MTa): cùng luật với `taoMtMacDinh` lúc ghi — MT(n) ở tuần học `tuanHocCuaMt`, là MT cũ khi tuần
@@ -476,6 +485,7 @@ export function previewIntake(
       soMt,
       startWeek: startWeek ?? undefined,
       route: route ?? undefined,
+      routeTen: routeTen ?? undefined,
       consultant: r.consultant,
       consultantUserId,
       duplicates: duplicates.map((d) => ({ id: d.id, studentCode: d.student_code, fullName: d.full_name, dob: d.dob, email: d.email ?? null })),
@@ -670,6 +680,7 @@ export function commitIntake(
        * T9: dự kiến thi là NGÀY → lưu ngày + suy tháng, tuần; là THÁNG → chỉ tháng.
        */
       const routeOf = (r: (typeof ok)[number]) => (cls.route ? r.route ?? cls.route : null) as string | null;
+      const tenLt = (r: (typeof ok)[number]) => tenRoute({ route: routeOf(r), routeTen: r.routeTen });
       const examDateOf = (r: (typeof ok)[number]) => (r.examDate?.length === 10 ? r.examDate : null);
       const tuan = ensurePeriods([...ok.map(startWeek), ...ok.map(examDateOf).filter((x): x is string => !!x).map(mondayOf)]);
       const dongLt = ok.map((r, i) => {
@@ -689,13 +700,14 @@ export function commitIntake(
             ovr, hasEntry ? 'entrance' : null, ...bands, grammar,
             tuan.get(startWeek(r))!.id, startWeek(r), 'active', now,
             /* N239: lớp FT — số HV mua; ô để trống (web luôn gửi khoá) = 0 (thiếu thông tin); không gửi khoá (seed, script) = NULL (mặc định); lớp thường NULL. */
-            cls.is_fast_track && r.soMt !== undefined ? (r.soMt === null || r.soMt === '' ? 0 : Number(r.soMt)) : null];
+            cls.is_fast_track && r.soMt !== undefined ? (r.soMt === null || r.soMt === '' ? 0 : Number(r.soMt)) : null,
+            r.routeTen ?? null];
         });
       chenNhieuDong(
         `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
                                       baseline_score, baseline_source,
                                       baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_writing1, baseline_writing2, baseline_grammar,
-                                      start_period_id, started_at, status, created_at, so_mt)`, dongLt);
+                                      start_period_id, started_at, status, created_at, so_mt, route_ten)`, dongLt);
       /* OV-13j: mỗi em một dòng "Thêm học viên" — Lịch sử sửa thấy giá trị lúc nhập (cũ = trống). */
       writeAuditLo(ok.map((r, i) => {
         const [, , , , target_score, khong_cam_ket, exam_month, exam_date, , baseline_score, , baseline_listening, baseline_reading, baseline_writing,
@@ -715,7 +727,7 @@ export function commitIntake(
       });
       chenNhieuDong(
         'INSERT INTO journey_events (student_id, event_type, event_date, title, detail, ref_table, ref_id, created_by, created_at)',
-        ok.map((r, i) => [sids[i], 'cycle_start', startWeek(r), routeOf(r) ? `Bắt đầu lộ trình ${routeOf(r)}` : 'Bắt đầu khoá học',
+        ok.map((r, i) => [sids[i], 'cycle_start', startWeek(r), routeOf(r) ? `Bắt đầu lộ trình ${tenLt(r)}` : 'Bắt đầu khoá học',
           laLienTuc(cls) && !kyThiCuaChuongTrinh(cls.programme_code) ? null : r.target ? `Target ${hienTargetKck(targetCua(r.target).so, targetCua(r.target).kck)}` : 'Chưa có Target', 'learning_cycles', cycOf.get(sids[i]), p.userId, now]));
 
       /* N155: môn của lô ghi TRƯỚC khi tạo bài — bài mới theo môn (`apMonChoLuotMoi`, cả FT lẫn lớp thường). */

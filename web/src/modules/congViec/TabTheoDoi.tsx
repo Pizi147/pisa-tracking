@@ -12,7 +12,7 @@ import { KhungPanel, MucDauNgoai, QuayLaiPanel, boChuRoi } from '../../ui/KhungP
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
-import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { BoLocDoan, Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { buocNgan, mucHan } from '@shared/domain/index.ts';
 import { DaiNhom, docGap, ghiGap } from './DanhSachViec.tsx';
@@ -70,7 +70,7 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   /* TUYEN-3 (N72 ①): MỘT dòng một tuyến — việc N58 thuộc tuyến (`viec`) gom vào dòng tuyến, bỏ khỏi mục theo loại việc. */
   const moiTuyen = (data?.tuyen ?? []).map(tuDongTuyen);
   const gom = new Set((data?.tuyen ?? []).flatMap((x) => x.viec));
-  /* N287 ①: chip "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
+  /* N287 ① → N322: "Đã giao" — dòng tuyến tính là đã giao khi có việc trong tuyến do tôi giao (việc đã gom vẫn nằm ở `data.nhom`). */
   const [params, setParams] = useSearchParams();   // ở địa chỉ như "Khẩn cấp" (`loc=`): F5, Quay lại giữ nguyên
   const chiGiao = params.get('loc') === 'da-giao';
   const doiGiao = () => { const next = new URLSearchParams(params); if (chiGiao) next.delete('loc'); else next.set('loc', 'da-giao'); setParams(next, { replace: true }); };
@@ -94,22 +94,24 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho }: { chon: string | n
   /* "Vừa xong 7 ngày" gập sẵn: nhớ là MỞ (khoá `+vua-xong`), không nhớ thì gập. */
   const [gap, setGap] = useState(() => docGap(khoa));
   const doi = (k: string, g: boolean) => { const s = new Set(gap); if (g) s.add(k); else s.delete(k); setGap(s); ghiGap(khoa, s); };
-  if (error) return <Card><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card>;
-  if (loading && !data) return <Card><Skeleton rows={6} /></Card>;
+  /* N322 (mockup v49, thay chip "Đã giao" của N287 ①): "Tất cả | Đã giao n" luôn hiện, cả khi 0. */
+  const elGiao = (
+    <div className="mb-3 flex [&_button]:text-[14px] sm:[&_button]:min-h-[34px]"><BoLocDoan ariaLabel={t('Đang theo dõi')} value={chiGiao ? 'da-giao' : 'tat-ca'} onChange={(k) => { if ((k === 'da-giao') !== chiGiao) doiGiao(); }}
+      muc={[{ key: 'tat-ca', nhan: t('Tất cả') }, { key: 'da-giao', nhan: t('Đã giao'), so: data ? soGiao : null }]} /></div>
+  );
+  if (error) return <div>{elGiao}<Card><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card></div>;
+  if (loading && !data) return <div>{elGiao}<Card><Skeleton rows={6} /></Card></div>;
   const xongTuyen = tuyen.filter((x) => x.trangThai === 'xong');
   const xong = [...xongTuyen, ...nhom.flatMap((g) => g.vuaXong)];
-  const elGiao = (giaoKhoa.size > 0 || chiGiao) && (
-    <div className="mb-3 flex"><button type="button" className="cv-chip-khan" aria-pressed={chiGiao} onClick={doiGiao}>{t('Đã giao')}{soGiao > 0 && <b className="tabular-nums">{soGiao}</b>}</button></div>
-  );
   if (!nhom.some((g) => g.mo.length) && !nhomTuyen.length && !xong.length) {
     if (chiGiao) return <div>{elGiao}<p className="text-sm text-dim" role="status">{t('Chưa có việc nào bạn giao')}</p></div>;
     /* mockup v27 T8c: rỗng — tuyến tự vào đây khi làm xong phần mình. */
     return (
-      <section className="card grid justify-items-center gap-1.5 px-5 pb-8 pt-8 text-center" role="status">
+      <div>{elGiao}<section className="card grid justify-items-center gap-1.5 px-5 pb-8 pt-8 text-center" role="status">
         <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6 fill-none stroke-current text-ok" strokeWidth={1.8}><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.8" /></svg>
         <b className="text-[16px] font-bold">{t('Chưa theo dõi tuyến nào')}</b>
         <span className="text-sm text-dim">{t('Làm xong phần của bạn trong một việc, tuyến đó tự vào đây.')}</span>
-      </section>
+      </section></div>
     );
   }
   const moXong = gap.has('+vua-xong');

@@ -7,7 +7,7 @@ import { useMoSoLieu, useTenTrang } from '../../lib/quayLai.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { BranchFilter, OChiNhanh, WeekPicker, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
-import { IconGap } from '../../ui/BieuTuong.tsx';
+import { IconGap, IconNguoi } from '../../ui/BieuTuong.tsx';
 import { useDienThoai, useManHinh } from '../../ui/TheDong.tsx';
 import { CongTacKhung, phamViCoHaiKhung } from '../../ui/CongTacKhung.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -328,7 +328,7 @@ export function LichTestTab() {
   /* LOC-TVV (chủ SP 28/11 "TVV (tôi) và tất cả HV, mặc định là tôi"): MỘT ô chọn "TVV" cho mọi vai (`OChiNhanh`) — Head / Quản trị / CX: các TVV của chi nhánh
      đang xem; vai TVV: chính mình (mặc định) · "Tất cả HV" (`tvv=all`; Head không lọc là mặc định nên bỏ tham số). */
   const locTvv = data.tvv && (
-    <OChiNhanh nhan={t('TVV')} nhanTatCa={t('Tất cả HV')} hetHang={dienThoai} branchId={data.tvv.dang}
+    <OChiNhanh nhan={t('TVV')} nhanTatCa={t('Tất cả HV')} bieuTuong={<IconNguoi size={14} />} hetHang={dienThoai} branchId={data.tvv.dang}
       branches={data.tvv.ds ? data.tvv.ds.map((x) => ({ id: x.id, name: x.ten })) : [{ id: nguoiId ?? 0, name: session?.user?.fullName ?? t('TVV') }]}
       onBranch={(id) => datThamSo({ tvv: id ? String(id) : data.tvv!.ds ? null : 'all' })} />
   );

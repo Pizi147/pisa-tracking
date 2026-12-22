@@ -606,6 +606,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Chung', vai: ['QL', 'GVCN'], url: '/me/profile' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/attempts?studentId={hv}' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/attempts/{luotHv}' },
+  /* Đợt 9: tuần chọn sẵn ở ô "Thi tuần" (mở hộp nhập điểm của phần đã huỷ). */
+  { trang: 'Nhập điểm', vai: ['QL', 'QT', 'GVCN'], url: '/attempts/{luotHv}/tuan-thi/listening' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/violations' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/violations/similar?studentId={hv}&category=homework' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN'], url: '/students/{hv}/cycles' },
@@ -1458,6 +1460,9 @@ export const TRAN: Record<string, number> = {
   'QT /attempts/{luotHv}': 39,   // đo 29
   'GVCN /attempts/{luotHv}': 42,   // đo 32
   'GVBM /attempts/{luotHv}': 42,   // đo 32
+  'QL /attempts/{luotHv}/tuan-thi/listening': 18,   // đo 8
+  'QT /attempts/{luotHv}/tuan-thi/listening': 17,   // đo 7
+  'GVCN /attempts/{luotHv}/tuan-thi/listening': 18,   // đo 8
   'QL /students/{hv}/violations': 21,   // đo 11
   'QT /students/{hv}/violations': 19,   // đo 9
   'GVCN /students/{hv}/violations': 21,   // đo 11
@@ -2344,6 +2349,9 @@ export const TRAN_DONG: Record<string, number> = {
   'QT /attempts/{luotHv}': 84,   // đo 34
   'GVCN /attempts/{luotHv}': 89,   // đo 39
   'GVBM /attempts/{luotHv}': 89,   // đo 39
+  'QL /attempts/{luotHv}/tuan-thi/listening': 63,   // đo 13
+  'QT /attempts/{luotHv}/tuan-thi/listening': 60,   // đo 10
+  'GVCN /attempts/{luotHv}/tuan-thi/listening': 63,   // đo 13
   'QL /students/{hv}/violations': 91,   // đo 41
   'QT /students/{hv}/violations': 89,   // đo 39
   'GVCN /students/{hv}/violations': 91,   // đo 41
@@ -2471,7 +2479,7 @@ export const TRAN_DOI_LUOT_SAU = { luu: 121, kiemThem: 1 };   // Đợt 7 · Vi�
 /** N224 rà ⑩-6: chỉ GET Quay lại học nạp danh sách lớp; lưu hẹn / sửa hẹn / quay lại ngay chỉ kiểm lớp đến. Đo trước → sau (seed):
  *  GET 74 → 74 · lưu hẹn 80 → 12 · Hoàn tác hẹn 78 → 9 · quay lại ngay sang lớp khác 236 → 168.
  *  N276 (PR-53): quay lại ngay khôi phục Case lần Tạm dừng bỏ vào Thùng rác (`khoiPhucMuc` sẵn có, như Hoàn tác Tạm dừng) — đo 172 → 207 (+35: 1 câu nhật ký + phần khôi phục Case / PA của HV seed). */
-export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 225 };   // Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm (`ghiDeHieuLuc`, nhớ theo request), đọc lại sau mỗi lần ghi viec_khoa: ngay 222 → 225 · PR-90 (N301): ngay 215 → 222 — `chotHanXuLy` đối chiếu nhắc nhở và gỡ tin, 3 câu cố định mỗi lần chốt (đường này chốt hai lần), đo 221
+export const TRAN_QUAY_LAI = { get: 80, hen: 15, sua: 12, ngay: 226 };   // Đợt 9 (N329): tin "chuyển vào lớp" gửi cả GV bộ môn + Head — câu đọc người nhận gộp một, thêm đúng một câu cố định, không theo số người: ngay 225 → 226 · Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm (`ghiDeHieuLuc`, nhớ theo request), đọc lại sau mỗi lần ghi viec_khoa: ngay 222 → 225 · PR-90 (N301): ngay 215 → 222 — `chotHanXuLy` đối chiếu nhắc nhở và gỡ tin, 3 câu cố định mỗi lần chốt (đường này chốt hai lần), đo 221
 export const TRAN_CHIP_BC = 10;   // đo 9 (gồm đọc lớp, quyền, tiến độ, tuỳ chỉnh đợt) — không đổi theo số đợt
 /** N71: `/my-work` của GV lớp đã kết thúc còn việc (Báo cáo PH, bàn giao, Ghi kết quả PA GV cũ) — đo ở prN71 (myWork trong request). */
 export const TRAN_DOI_NGUOI_CHAM = { post: 40, myWork: 66 };   // Đợt 7 · Việc 2: +2 — Nợ điểm đọc ghi đè Nhập điểm (`giaoCham` → `ghiDeHieuLuc`, một câu, đọc lại sau ghi) → đo 40 · N225 (PR-32): đo seed 15/12 POST 32 câu (cổng + `noDiemKemTuan` một lớp + chốt việc vừa xong + ghi + nhật ký + chuông) · /my-work người nhận có nhóm đã chuyển 60 → đo + 6. Bản chép thật (lớp 15 L, 23/11 → nay): POST 29 · /my-work 55 (main 52)
@@ -2539,7 +2547,7 @@ export const TRAN_GHI_LO = {
   /** PR-84 (N291): POST /students/:id/transfer tuần sau MỘT HV — ra mới · người khác ghi đè · Hoàn tác. */
   chuyenTuanSau: 69, chuyenTuanSauDe: 65, hoanTacTuanSau: 56,   // đo 62 · 59 · 47 (trước PR-84: 52 · 42 · chưa có Hoàn tác tuần sau), trần + 6–9; cố định, không theo số HV
   /** DUONG-LUI-2 (P1-09): POST /classes/:id/transition "Ngay hôm nay" một em (web gửi một em một lời gọi) — ra lệnh Cuối khoá + thi hành + ghi_dao 22 bảng; đo trong prCuoiKhoa CK-7. */
-  chotCaLopNgay: 255,   // đo 196 câu, 217 dòng (không chụp 115 câu, 140 dòng — thao tác hiếm) → max(196 + 10, ⌈196 × 1,3⌉)
+  chotCaLopNgay: 260,   // Đợt 9 (N329): đo 257 — tin "chuyển vào lớp" gửi cả GV bộ môn + Head (câu đọc người nhận, cố định, không theo số người) · đo 196 câu, 217 dòng (không chụp 115 câu, 140 dòng — thao tác hiếm) → max(196 + 10, ⌈196 × 1,3⌉)
   /** #8: POST /students/:id/hoan-tac-chuyen-ngay — daoLai một bản ghi + nhật ký (cùng trần cho POST /classes/:id/hoan-tac-chuyen-ngay, CK-7). */
   hoanTacChuyenNgay: 39,   // đo 27 câu, 19 dòng → max(27 + 10, ⌈27 × 1,3⌉); BAOPH-0 +1 (người theo dõi nguồn gvcn về GVCN lớp cũ — `theoGvcnHienTai` sau khi đảo) · N215 (rà PTA #2897) +1 CHỈ khi lớp nguồn tự kết thúc lúc chuyển được đảo mở lại (`hoiBaoPhRoiLop`: một câu đọc nguồn Trao đổi với PH rút vì lớp kết thúc; CK-7 đo 38 → 39; Hoàn tác không mở lại lớp: +0)
   /** LO-TRINH-THEO-HV: POST /cycles/:id/lo-trinh (LT1 → RF, 3 MT: 1 có điểm giữ, 1 dời, 1 huỷ) — quyền, ghi_dao các bảng của MỘT lộ trình, lõi lịch MT, mốc Case, Hành trình, nhật ký. */

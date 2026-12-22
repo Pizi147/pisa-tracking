@@ -20,7 +20,7 @@ import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { chipNguon } from './dauPanelViec.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
-import { BoViec, MoTaEmBaoPh, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
+import { BoViec, MoTaEmBaoPh, MucNhanXetGv, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
 import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
 type DeNghiBoTvv = CoordAction['deNghiBo'];
 
@@ -283,8 +283,10 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   };
   const nhieuThe = nhieu || (!!daBaoNd && v.trangThai === 'xong');
   const ph = v.lienHe;
+  /* N323: nguồn SOS (`nhanXetSosLuot` — không câu đầu, không lượt) → mục Nhận xét GV trên Case; kết quả Progress / Final giữ bảng điểm dưới Mô tả. */
+  const nxSos = !nhieuThe && v.bangDiem && !v.bangDiem.luot ? v.bangDiem : null;
   const sauMoTa = nhieuThe ? null : <>
-    {v.bangDiem && <MoTaEmBaoPh tran moTa={v.bangDiem} ten={v.ten} />}
+    {v.bangDiem && !nxSos && <MoTaEmBaoPh tran moTa={v.bangDiem} ten={v.ten} />}
     {/* Chủ SP 03/12: việc con SOS không dòng Phụ huynh / SĐT (hồ sơ HV vẫn có). N126 ⑱: số là chữ, không nút gọi. */}
     {HIEN_PH && g.viecChinh?.loai !== 'sos' && (ph.ten || ph.sdt) && (
       <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-dim">{t('Phụ huynh')}
@@ -345,7 +347,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         {bo && hopBo()}
         {/* N223 (mockup ①) · N280 ①: nhiều nội dung → mô tả, vi phạm, Tuyến của từng nội dung ở thẻ của nó. */}
         <ThanViec gv={nhieuThe ? { ...gv, g: { ...g, moTaTuDong: null, viecChinh: null, viPham: null } } : gv} tuyen={v.tuyen} khongTuyen={nhieuThe} tenHv={em?.ten} onDaDoi={daiDoi} onDoi={reload}
-          sauMoTa={sauMoTa} rieng={rieng.length > 0 && rieng} thaoTac={{ ...thaoTacChung, hoanThanh }}
+          sauMoTa={sauMoTa} nhanXet={nxSos && <MucNhanXetGv moTa={nxSos} />} rieng={rieng.length > 0 && rieng} thaoTac={{ ...thaoTacChung, hoanThanh }}
           chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? (nds.every((x) => x.traLai.length) ? t('Chờ GV sửa') : t('Tích nội dung đã báo')) : null}
           nhatKy={v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu] }))} />
       </div>

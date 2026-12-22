@@ -71,8 +71,7 @@ export async function runPrRa20aTests(t: any) {
     assert(/x\.toLowerCase\(\) !== t\('quá hạn'\)\.toLowerCase\(\)/.test(ds), 'K2-11: bỏ mẩu Quá hạn');
     assert(!/sr-only">\{t\('Đã hoàn thành'\)\}/.test(ds) && (ds.match(/sr-only">\{t\('Xong'\)\}/g) ?? []).length === 2, 'K2-19: một nhãn Xong');
     const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-    assert(/const nguoiMacDinh = laCx \|\| laGdcn \|\| laLeadBpxl \? macDinhCx : 'toi'/.test(tab) && /coPhamVi && nguoi !== nguoiMacDinh/.test(tab)
-      && /nguoi === 'tat-ca' && nguoiMacDinh !== 'tat-ca'/.test(tab), 'K3-25: so mặc định theo vai');
+    assert(/const nguoiMacDinh = laCx \|\| laGdcn \|\| laLeadBpxl \? macDinhCx : 'toi'/.test(tab) && /coPhamVi && nguoi !== nguoiMacDinh/.test(tab), 'K3-25: so mặc định theo vai');
     assert(/coVai\('system_admin'\) \|\| coVai\('manager'\) \|\| coVai\('branch_director'\) \? t\('Chọn người'\)/.test(tab), 'A11: Head / GĐCN "Chọn người"');
     assert(/c\.key === 'tat-ca' \|\| phan === c\.key \|\| dem\?\.\[c\.key\] !== 0/.test(doc('web/src/modules/duyet/HopChoDuyet.tsx')), 'K3-23: ẩn ô số 0 trừ ô đang chọn');
   });

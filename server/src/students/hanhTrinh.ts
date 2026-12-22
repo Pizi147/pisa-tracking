@@ -2,7 +2,7 @@ import { db, theoLo } from '../db.ts';
 import {
   CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseCategoriesFor, caseTitle, chiaChuong, goiYCuoiKhoa, lapLaiQuaLop,
   ASSESSED_SKILLS, tenCaseSos, tenMon, tenMonNgan, tuanHocTai, type CaseCategory, type CaseChuongVao, type LopChuong, type TonePaChuong,
-  mondayOfDate, hienTargetKck, nhanMt0, type AssessedSkill, type DiemMoc, type DotRef, nhanBaiThuong, trangThaiCaseV4, trangThaiHop } from '../../../shared/domain/index.ts';
+  mondayOfDate, hienTargetKck, nhanMt0, tenRoute, type AssessedSkill, type DiemMoc, type DotRef, nhanBaiThuong, trangThaiCaseV4, trangThaiHop } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, require_, type Principal } from '../permissions.ts';
 import { allProgrammes, maCtCuaLuot, programmeByCode } from '../normal/regular.ts';
@@ -368,7 +368,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
       ? hienTargetKck(cy.target_score != null ? fmtBand(cy.target_score) : null, !!cy.khong_cam_ket) : null;
     return {
       enrollmentId: e.id, classId: e.class_id, code: e.class_code, ngan: String(e.class_code).split(' ').slice(1).join(' ') || e.class_code,
-      nhan: ft ? ['FT', cy?.route, dangHoc ? 'đang học' : target ? `Target ${target}` : null].filter(Boolean).join(' · ') : `${e.class_programme ?? '—'} · lớp thường`,
+      nhan: ft ? ['FT', cy && tenRoute(cy), dangHoc ? 'đang học' : target ? `Target ${target}` : null].filter(Boolean).join(' · ') : `${e.class_programme ?? '—'} · lớp thường`,
       ct: e.class_programme ?? null, ft, tu: e.started_at, den: e.ended_at ?? null, dangHoc,
       soTuan: ft ? null : soTuanGiua(e.started_at, e.ended_at ?? homNay), tuanHoc,
       gvcn: gvcnCua(e), endKind: e.end_kind ?? null, status: e.status, endReason: e.end_reason ?? null,

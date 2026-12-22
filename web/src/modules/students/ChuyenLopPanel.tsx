@@ -21,7 +21,7 @@ import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
 
 type LopDich = {
   id: number; code: string; chiNhanhId: number; branchCode: string | null; ma: string | null; ft: boolean; route: string | null;
-  tenChuongTrinh: string | null; tuan: string | null; gvcn: string | null; siSo?: number;
+  tenChuongTrinh: string | null; tuan: string | null; /** Đợt 9: đang ở tuần cuối khoá. */ tuanCuoi?: boolean; gvcn: string | null; siSo?: number;
 };
 type LopDichData = { lop: LopDich[]; nguon: { ft: boolean; tuCuoiKhoa: boolean; coTheChon?: boolean; ma?: string | null; /** N36: chỉ khi hỏi `bac=1` (form Đề xuất). */ bacYThuc?: number } };
 type LenhCho = { id: number; huong: string; lopDichId: number | null; tuan: string; mucTieu: MucTieuLenh | null; lyDo: string | null; loi: string | null; hanGvcn?: string | null; resetBac?: boolean; /** N286: Head chốt — chỉ xem, câu chỉ đường. */ khoa?: string | null };
@@ -95,6 +95,8 @@ function SeGiao({ ds, ngayNay, tao, onTao, disabled }: { ds: MotSeGiao[]; ngayNa
 export type DuyetDeXuat = { id: number; lopDichId: number | null; tuan: string | null; lyDo: string | null; /** N36: lựa chọn "Reset bậc vi phạm" của GVCN. */ resetBac?: boolean };
 
 /** Ô gõ tên lớp: gợi ý "mã lớp · FT LT1 · CP · 9 em" (GVCN đề xuất: không sĩ số — máy chủ không trả `siSo`). */
+/** Chuyển một HV và nhiều HV: lớp chọn đang ở tuần cuối khoá — chỉ nhắc, vẫn chuyển được. */
+const LopTuanCuoi = () => <span className="text-soon">{t('Lớp ở tuần cuối')}</span>;
 const dsLopDich = (lop: readonly LopDich[]): LopChon[] => lop.map((l) => ({ id: l.id, ma: l.code, phu: phuLopDich(l, 'siSo' in l) }));
 /** Mockup phần 2: "Còn thiếu: Lý do" ở chân (lý do từng ô vẫn nằm dưới ô); có ô ghi sai (Target 12) → "Cần sửa: …". */
 const conThieuChu = (daBam: boolean, loi: readonly LoiTruong[]) => (daBam && loi.length
@@ -389,7 +391,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
               <ChonLop ds={ds} value={toClassId} onChange={setToClassId} ariaLabel={t('Lớp chuyển đến')}
                 id={lf.oId('lop')} onBlur={lf.roi('lop')} invalid={!!lf.loiCua(loi, 'lop')} tat={busy} />
               {dich && (
-                <span className="mt-1 block text-xs text-slate-500">{[`${t('GVCN')} ${dich.gvcn ?? t('chưa có')}`, dich.tuan ? t('tuần học {n}', { n: dich.tuan.replace(/^(W|tuần )/, '') }) : null].filter(Boolean).join(' · ')}</span>
+                <span className="mt-1 block text-xs text-slate-500">{[`${t('GVCN')} ${dich.gvcn ?? t('chưa có')}`, dich.tuan && !dich.tuanCuoi ? t('tuần học {n}', { n: dich.tuan.replace(/^(W|tuần )/, '') }) : null].filter(Boolean).join(' · ')}{dich.tuanCuoi && <> · <LopTuanCuoi /></>}</span>
               )}
             </Truong>
             {!dx && dich && dangHoc && dich.chiNhanhId !== dangHoc.chiNhanhId && (
@@ -679,6 +681,7 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
       : lopDich.loading ? <span className="text-xs text-slate-500">{t('Đang tải lớp…')}</span>
         : <ChonLop ds={dsLopDich(dsLop)} value={lop} onChange={(id) => onLop(id, !!dsLop.find((l) => l.id === id)?.ft)} ariaLabel={t('Lớp chuyển đến của {ten}', { ten: e.ten })} tat={khoa} invalid={!!loi}
             moLopMoi={khoa ? undefined : moLopMoi} />;
+  const nhacTuan = !xong && dsLop.find((l) => l.id === lop)?.tuanCuoi && <span className="mt-1 block text-xs"><LopTuanCuoi /></span>;
   /* N236: em đã quyết định → không ô tick (không ô xám), giữ chỗ cho tên thẳng hàng. */
   const oChon = xong ? <span aria-hidden className="mt-1 inline-block h-4 w-4" />
     : <input type="checkbox" className="mt-1 h-4 w-4" aria-label={t('Chọn {ten}', { ten: e.ten })} checked={chon} disabled={busy} onChange={(ev) => onChon(ev.target.checked)} />;
@@ -705,7 +708,7 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
         </label>
         <p className="mb-2 mt-1 text-xs text-slate-400">{t('Đang ở {lop}', { lop: e.lopHienTai.code })}</p>
         <span className="mb-1 block text-[12px] font-bold text-slate-200">{t('Lớp chuyển đến')}</span>
-        {oLop}{oTarget}{chuLoi}
+        {oLop}{nhacTuan}{oTarget}{chuLoi}
       </div>
     );
   }
@@ -715,7 +718,7 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
       <span role="cell">{ten}</span>
       <span role="cell" className="pt-0.5">{final}</span>
       <span role="cell" className="pt-0.5 text-slate-200">{e.lopHienTai.code}</span>
-      <span role="cell" className="min-w-0">{oLop}{oTarget}{chuLoi}</span>
+      <span role="cell" className="min-w-0">{oLop}{nhacTuan}{oTarget}{chuLoi}</span>
     </div>
   );
 }

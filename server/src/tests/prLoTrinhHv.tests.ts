@@ -219,9 +219,9 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(n <= TRAN_GHI_LO.doiLoTrinh && h <= TRAN_GHI_LO.hoanTacDoiLoTrinh, `${n} / ${h}`);
   }));
 
-  check('LTHV-10 · Thêm học viên (#9): cột Lộ trình từng HV — trống = lộ trình lớp; LT2 / rf nhận (chữ thường được); mã lạ / "Khác" lưu ý rồi theo lớp; lịch MT theo lộ trình HV', () => thu(() => {
+  check('LTHV-10 · Thêm học viên (#9): cột Lộ trình từng HV — trống = lộ trình lớp; LT2 / rf nhận (chữ thường được); mã lạ lưu ý rồi theo lớp ("Khác" nhận từ N329 — Dot9-7d); lịch MT theo lộ trình HV', () => thu(() => {
     const lop = lopMoi('LT1', W(-7));
-    const dong = [['', 'LT1'], ['rf', 'RF'], ['LT2', 'LT2'], ['LT9', 'LT1'], ['KHAC', 'LT1']] as const;
+    const dong = [['', 'LT1'], ['rf', 'RF'], ['LT2', 'LT2'], ['LT9', 'LT1'], ['XX', 'LT1']] as const;
     const rows = dong.map(([r]) => ({ fullName: `LTHV HV ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route: r }));
     const pv = intake.previewIntake(P.mbManager, { classId: lop, rows });
     dong.forEach(([, ky], i) => assert(pv.rows[i].route === ky, `xem trước dòng ${i + 1}: ${pv.rows[i].route}`));

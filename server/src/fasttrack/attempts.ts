@@ -21,12 +21,12 @@ import {
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
 import { coKhoa, datGoiY, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { batDauChupDiem, ketThucChupDiem } from './hoanTacDiem.ts';
+import { batDauChupDiem, ketThucChupDiem, luuCoHoanTacHuy } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
-  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN, chuKyHoc,
+  chanCuoiTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN, chuKyHoc, tuanThiGoiY,
 } from './skillSchedule.ts';
 import {
   canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
@@ -1216,6 +1216,14 @@ export function scoreHistoryOf(attemptId: number, chiTiet = false) {
   });
 }
 
+/** Đợt 9: tuần chọn sẵn ở ô "Thi tuần" — người xem được lượt chấm. */
+export function tuanThiCuaO(p: Principal, attemptId: number, skill: string) {
+  if (!(ENTRY_SKILLS as readonly string[]).includes(skill)) throw badRequest('Kỹ năng không hợp lệ.');
+  const a = loadAttempt(attemptId);
+  requireXemLuotCham(p, { classId: a.class_id, studentId: a.student_id, kind: a.kind }, 'Lượt Mock này nằm ngoài phạm vi của bạn.');
+  return { tuan: tuanThiGoiY(attemptId, assessedSkillOf(skill as EntrySkill)) };
+}
+
 export function attemptDetail(p: Principal, attemptId: number) {
   const conn = db();
   const a = conn.prepare(`${ATTEMPT_SELECT} WHERE a.id = ?`).get(attemptId) as any;
@@ -2123,6 +2131,8 @@ export type ScorePatch = {
   nhomNguyenNhan?: string[] | null;
   /** Chấm trùng (PTA 30/11): điểm ô lúc người lưu MỞ — [số câu, band, 4 tiêu chí] (`kiemChamTrung`). Không gửi = không kiểm (đường máy). */
   diemLucMo?: unknown;
+  /** Đợt 9: "Thi tuần" — chỉ có nghĩa khi ghi điểm vào phần ĐÃ HUỶ: bỏ huỷ rồi xếp phần thi về tuần này (ngày bất kỳ trong tuần). Không gửi = giữ tuần cũ. */
+  tuanThi?: unknown;
 };
 
 /**
@@ -2377,6 +2387,14 @@ export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhan
   });
 }
 
+/** Đợt 9: "Thi tuần" gửi lên → thứ Hai của tuần đó; không phải ngày / tuần chưa tới → 400. */
+function kiemTuanThi(v: unknown, today: string): string {
+  if (!isIsoDate(v)) throw badRequest('Tuần Test không hợp lệ.');
+  const w = mondayOf(v);
+  if (w > mondayOf(today)) throw badRequest('Tuần Test chưa tới — chọn tuần này trở về trước.');
+  return w;
+}
+
 /** HOTFIX-2 (chủ SP 15/10): lệnh chỉ gồm nhận xét và / hoặc nhóm nguyên nhân. Route gửi đủ khoá (`undefined` khi không gửi) — chỉ xét khoá có giá trị. */
 function chiNhanXetNhom(patch: ScorePatch): boolean {
   const khoa = Object.keys(patch).filter((k) => (patch as Record<string, unknown>)[k] !== undefined);
@@ -2391,6 +2409,8 @@ export function saveScore(
     thiLai?: boolean;
     /** TOC-PUT: lưới đang mở (`GET /classes/:id/cham` của lớp này) — trả kèm `hang` (hàng vừa lưu, `hangLuoiFt`) để web thay hàng, khỏi tải lại lưới. */
     hang?: number | null;
+    /** Đợt 9: lượt gọi trong của `luuCoHoanTacHuy` — đã chụp để Hoàn tác. */
+    daChup?: boolean;
   } = {},
 ) {
   const conn = db();
@@ -2459,6 +2479,9 @@ export function saveScore(
     const dau = dauDaChot(attemptId, skill);
     if (dau) { const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any; return { score: dau, result: resultOf(fresh), attemptStatus: fresh.status }; }
   }
+  /* Đợt 9 (GV báo 18/12): phần đã huỷ mà nhập điểm → phần thi về đúng tuần HV thi (hạn chấm theo tuần đó), không nằm lại tuần đã huỷ. */
+  const tuanThi = ghiDiem && scheduleRow.sit_status === 'cancelled' && patch.tuanThi != null ? kiemTuanThi(patch.tuanThi, today) : null;
+  if (tuanThi && !o.daChup) return luuCoHoanTacHuy(conn, p, attemptId, assessed, (): any => saveScore(p, attemptId, skill, patch, today, { ...o, daChup: true }));
   if (sitChan && patch.noShow !== undefined) {
     throw loi(400, '{x} đã ghi vắng / đã huỷ — muốn thi lại thì chọn tuần ở hộp lịch.', { x: tenMon(null, assessed) });
   }
@@ -2490,7 +2513,7 @@ export function saveScore(
     /* Rà chặn cứng ④ (rà #2602): chụp ô + dấu hệ quả TRƯỚC mọi ghi — Hoàn tác chỉ cấp khi lần lưu không đổi gì ngoài ô (`hoanTacDiem.ts`). */
     const chup = ghiDiem && !o.thiLai ? batDauChupDiem(conn, attemptId, skill) : null;
     /* Rà chặn cứng ⑤: việc máy TỰ làm kèm lần lưu (bỏ vắng / bỏ huỷ / dời tuần) trả về `tuDong` — web báo tại ô, không lặng lẽ. */
-    const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string } = {};
+    const tuDong: { boVang?: true; boHuy?: true; tuan?: string; giuTuan?: string; trungTuan?: string; trungMt?: string } = {};
     /* N239: tuần máy tự đặt khi lưu điểm (ba việc dưới) không bao giờ bị chặn vì thứ tự MT — `khongChanThuTu`. */
     if (dauChot) { khongChanThuTu(() => goVangDaChot(p, attemptId, skill, dauChot, today)); scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; tuDong.boVang = true; }
     const sitTruoc = scheduleRow.sit_status;
@@ -2500,10 +2523,10 @@ export function saveScore(
       scheduleRow = { ...scheduleRow, sit_status: 'sat' };
     }
     /* NHAP-DIEM-a: chưa tới tuần thi → tự dời về tuần này, không hỏi (`doiVeTuanNayNeuChua`; N130 trùng lượt MT → chặn). */
-    const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today) : null;
+    const doiTuan = ghiDiem ? doiVeTuanNayNeuChua(p, a, scheduleRow, today, tuanThi) : null;
     const kqDoi = doiTuan ? khongChanThuTu(doiTuan) : undefined;
     if (kqDoi?.tuan) { tuDong.tuan = kqDoi.tuan; scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!; }
-    if (kqDoi?.giuTuan) tuDong.giuTuan = kqDoi.giuTuan;   // N130: tuần này đã có MT khác — điểm lưu ở tuần đang xếp
+    if (kqDoi?.giuTuan) Object.assign(tuDong, kqDoi);   // N130: tuần này (hoặc "Thi tuần" đã chọn) đã có MT khác — điểm lưu ở tuần đang xếp
     /* PR-21b: chưa ghi gì từ lúc chụp (không bỏ vắng / bỏ huỷ / dời tuần) → ô = dòng vừa chụp, khỏi đọc lại. */
     const daGhiTuChup = !!dauChot || sitTruoc === 'cancelled' || sitTruoc === 'absent' || kqDoi !== undefined;
     const chupO = chup && !daGhiTuChup ? chup.g.muc[0]?.truoc[0] : undefined;

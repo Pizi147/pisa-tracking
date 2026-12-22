@@ -12,9 +12,10 @@ import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
+import { nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
 import { can, require_, type Principal } from '../permissions.ts';
-import { addJourney, notify, writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
@@ -155,6 +156,7 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
         ft: !!r.is_fast_track, route: (r.route ?? null) as string | null,
         tenChuongTrinh: r.programme_code ? (programmeByCode(r.programme_code)?.name ?? null) : null,
         tuan: pr?.currentWeek && pr.totalWeeks && pr.currentWeek >= 1 ? tuanKhoa(pr.currentWeek, pr.totalWeeks) : null,
+        tuanCuoi: !!pr?.currentWeek && !!pr.totalWeeks && pr.currentWeek >= pr.totalWeeks,   // Đợt 9: panel Chuyển lớp nhắc "Lớp ở tuần cuối", không chặn
         gvcn: r.gvcn ?? null,
         ...(demHocVien ? { siSo: siSo.get(r.id) ?? 0 } : {}),
       };
@@ -193,46 +195,26 @@ export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string 
 
 // ---------------------------------------------------------------- thông báo nơi nhận (Q21)
 
-/** GVCN lớp chuyển đến (luôn) + mọi QL có grant chi nhánh đích (chỉ khi đổi chi nhánh) — trừ chính người bấm. */
+/**
+ * N329 (chủ SP 22/12): HV vào lớp → mọi GV đang dạy lớp đến + Head gán đúng chi nhánh lớp đến, mỗi người một tin, trừ người bấm. GVCN (`is_core`) là việc cho mình
+ * (chuông + đẩy), còn lại để biết (chỉ chuông). `chiGvcn`: nhiều HV vào một lớp trong một lần thi hành → người "để biết" nhận MỘT tin chung (`baoDaNhan`).
+ */
 export function thongBaoChuyenVao(i: {
   sid: number; tenHocVien: string; enrollmentMoiId: number; actorUserId: number | null;
-  tuMa: string; tuChiNhanh: string; doiChiNhanh: boolean; lyDo: string | null;
+  tuMa: string; tuChiNhanh: string; lyDo: string | null; chiGvcn?: boolean;
   denLop: { id: number; code: string; branchId: number };
 }) {
-  const conn = db();
-  const doiChiNhanh = i.doiChiNhanh;
-  const nguoiNhan = new Map<number, true>();
-  for (const r of conn
-    .prepare(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`)
-    .all(i.denLop.id) as any[]) nguoiNhan.set(r.user_id, true);
-  const branchDest = conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(i.denLop.id) as any;
-  const ql = conn
-    .prepare(
-      `SELECT DISTINCT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-        WHERE r.key = 'manager' AND ur.status = 'active' AND (ur.branch_id = ? OR ur.branch_id IS NULL)`,
-    )
-    .all(branchDest?.branch_id ?? i.denLop.branchId) as any[];
+  const nhan = nguoiVaoLop(i.denLop.id, i.denLop.branchId);
   /* K5-18 (PR-YT4): GVCN mới biết ngay em mang theo việc Ý thức (hạn đặt lại từ ngày chuyển — M-08). */
   const yt = trangThaiYThuc([i.sid]).get(i.sid);
   const soYt = yt?.soBatBuoc ?? 0;   // LG-11: chỉ vi phạm bắt buộc xử lý
   const body = `Từ ${i.tuMa} (${i.tuChiNhanh})${i.lyDo ? ` · ${i.lyDo}` : ''}${soYt > 0 ? ` · đang có ${soYt} vi phạm cần xử lý` : ''}`;
-  for (const userId of nguoiNhan.keys()) {
-    if (userId === i.actorUserId) continue;
-    notify({ nhom: 'viec',
-      userId, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
-      entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
-    });
-  }
-  if (doiChiNhanh) {
-    for (const q of ql) {
-      if (q.user_id === i.actorUserId || nguoiNhan.has(q.user_id)) continue;
-      notify({ nhom: 'bo',
-        userId: q.user_id, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
-        entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
-      });
-    }
-  }
+  notifyLo([...nhan].filter(([u, gvcn]) => u !== i.actorUserId && (gvcn || !i.chiGvcn)).map(([userId, gvcn]) => ({ nhom: gvcn ? 'viec' : 'biet',
+    userId, kind: 'transfer_in', title: `${i.tenHocVien} chuyển vào lớp ${i.denLop.code}`, body,
+    entityType: 'student', entityId: i.sid, dedupKey: `transfer:${i.enrollmentMoiId}`,
+  })));
 }
+
 
 // ---------------------------------------------------------------- P7: Lộ trình mới sau thi (N12)
 
@@ -367,6 +349,8 @@ export type DongApDung = {
   boiCanh: 'giua-khoa' | 'cuoi-khoa';
   /** N36: lộ trình mới (nếu mở) bắt đầu lại bậc vi phạm — từ lệnh `reset_bac`. */
   resetBac?: boolean;
+  /** N329: nhiều HV cùng vào lớp này trong một lần thi hành (`thongBaoChuyenVao` `chiGvcn`). */
+  nhieu?: boolean;
 };
 
 /**
@@ -426,7 +410,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       thongBaoChuyenVao({
         sid: d.sid, tenHocVien: (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(d.sid) as any).full_name,
         enrollmentMoiId: Number(insEnr.lastInsertRowid), actorUserId: p.userId,
-        tuMa: '—', tuChiNhanh: '—', doiChiNhanh: true, lyDo: d.lyDo ?? null,
+        tuMa: '—', tuChiNhanh: '—', lyDo: d.lyDo ?? null, chiGvcn: d.nhieu,
         denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
       });
       return { luat: null, toClassCode: toClass.code };
@@ -566,8 +550,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   thongBaoChuyenVao({
     sid: d.sid, tenHocVien: (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(d.sid) as any).full_name,
     enrollmentMoiId: Number(insEnr.lastInsertRowid), actorUserId: p.userId,
-    tuMa: enr.code, tuChiNhanh: enr.branch_name, doiChiNhanh: enr.branch_id !== toClass.branch_id,
-    lyDo: d.lyDo ?? null, denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
+    tuMa: enr.code, tuChiNhanh: enr.branch_name,
+    lyDo: d.lyDo ?? null, chiGvcn: d.nhieu, denLop: { id: d.toClassId, code: toClass.code, branchId: toClass.branch_id },
   });
 
   return { luat, toClassCode: toClass.code };

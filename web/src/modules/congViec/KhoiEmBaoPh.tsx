@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { DauMuc } from '../../ui/DauMuc.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { NutChon } from '../../ui/ui.tsx';
@@ -10,7 +11,8 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, fmtBand, kiemGhiRoKhac, moTaLapDauPanel, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import type { TrangThaiBuoc } from '../yThuc/kieu.ts';
+import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
+import { KhungCasePa } from './KhoiCasePa.tsx';
 import { lamMoiGiaoViec } from './KhoiGiaoViec.tsx';
 import { TheDeNghiBo } from '../yThuc/BangPhoiHop.tsx';
 import type { CoordAction } from '../yThuc/PhoiHopSosSection.tsx';
@@ -18,7 +20,8 @@ import type { TraLaiMo, ViPhamBaoPh } from '../yThuc/TraLai.tsx';
 
 /** Máy chủ `moTaBaoPhLo` / Chuyển lớp (`GET /y-thuc/bao-ph-lo`): câu đầu + mục nhãn đậm (ký hiệu nhẹ `ChuNhe`). */
 type NhanXet = { attemptId: number; kyNang: string; ten: string; cot: 'comment' | 'nhan_xet_phu_trach'; chu: string };
-type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[]; /** Đợt 6 (N317 ②): kỹ năng · band · thiếu (đỏ). */ thieu?: { kn: string; b: number; x: number }[]; du?: boolean };
+type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[]; /** Đợt 6 (N317 ②): kỹ năng · band · thiếu (đỏ). */ thieu?: { kn: string; b: number; x: number }[]; du?: boolean;
+  /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`). */ tt?: CaseLuot['trangThai'][] };
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null; /** N314: kỹ năng bị huỷ của lượt Mock. */ huy?: string[] };
 /** N223: một nội dung của việc Trao đổi với PH (máy chủ `NoiDungBaoPh`). */
 export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
@@ -188,30 +191,44 @@ export type DauLop = { lopCu: string | null; lopMoi: string | null; tuan: string
 /** Mô tả theo khung SOS: câu đầu + mỗi mục một dòng nhãn đậm; nhận xét dài → "Xem thêm" mở hết. */
 export function MoTaEmBaoPh({ moTa, ten, phai, tran, boLap, boTuan }: { moTa: MoTaBaoPh; ten: string; /** PR-85 khung ⑤: đầu panel đã ghi HV + lớp cũ → mới — bỏ tên ở đầu ô, câu đầu, dòng "Lớp mới". */ boLap?: boolean; /** N312 ③: tuần vào trùng tuần chung ở đầu panel — bỏ dòng "Vào lớp". */ boTuan?: boolean; /** PR-C: chỉ các dòng điểm, dưới ô Mô tả của khuôn chung. */ tran?: boolean; /** N280 ①: "Tuyến ›" góc phải đầu thẻ (lô). */ phai?: React.ReactNode }) {
   const [het, setHet] = useState(false);
-  /* Đợt 6 (mockup v48 khung 2): "Nhận xét GV" của lượt Mock đủ chữ — chỉ nhận xét lớp thường còn cắt + "Xem thêm". */
-  const duChu = (d: DongMoTa) => !!d.du;
-  const dai = moTa.dong.some((d) => !duChu(d) && d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
-  return (
+  /* N323: lượt Mock (việc con SOS) — Nhận xét GV và Case tách khỏi Mô tả thành khối riêng, đúng thứ tự Mô tả › Nhận xét GV › Case. */
+  const nx = moTa.dong.find((d) => d.du && d.nhanXet), cs = moTa.dong.find((d) => d.tt);
+  const [moCase, setMoCase] = useState(false);
+  const dai = moTa.dong.some((d) => d !== nx && d.nhanXet?.some((x) => x.chu.length > 110 || x.chu.includes('\n')));
+  return (<>
     <div className="vb lo-mota">
       {!tran && <div className="vb-dau"><span className="lo-mota-nhan">{t('Mô tả')}</span>{!boLap && <span className="min-w-0 truncate text-[13px] font-semibold">{ten}</span>}{phai && <span className="ml-auto shrink-0">{phai}</span>}</div>}
       <div className="vb-nd">
         {!tran && !boLap && <div className="m-0"><ChuNhe chu={moTa.cauDau} /></div>}
         <ul className="lo-mt-ds">
-          {moTa.dong.filter((d) => !(boLap && d.nhan === 'Lớp mới') && !(boTuan && d.nhan === 'Vào lớp')).map((d, i) => (
+          {moTa.dong.filter((d) => d !== nx && d !== cs && !(boLap && d.nhan === 'Lớp mới') && !(boTuan && d.nhan === 'Vào lớp')).map((d, i) => (
             <li key={i}><b>{d.nhan}:</b>{' '}
               {d.chu && <ChuNhe chu={d.chu} />}
               {d.thieu?.map((x, j) => <span key={j}>{j > 0 && ' · '}{x.kn} <b>{fmtBand(x.b)}</b> <span className="so-thieu">−{fmtBand(x.x)}</span></span>)}
               {d.con && <ul>{d.con.map((c, j) => <li key={j}><ChuNhe chu={c} /></li>)}</ul>}
               {d.nhanXet && <>
-                <ul className={`lo-nx-ds ${het || duChu(d) ? 'het' : ''}`}>{d.nhanXet.map((x) => <DongNhanXet key={`${x.attemptId}-${x.kyNang}-${x.cot}`} x={x} />)}</ul>
-                {dai && !duChu(d) && <button type="button" className="link lo-xem" aria-expanded={het} onClick={() => setHet((v) => !v)}>{het ? t('Thu gọn') : t('Xem thêm')}</button>}
+                <ul className={`lo-nx-ds ${het ? 'het' : ''}`}>{d.nhanXet.map((x) => <DongNhanXet key={`${x.attemptId}-${x.kyNang}-${x.cot}`} x={x} />)}</ul>
+                {dai && <button type="button" className="link lo-xem" aria-expanded={het} onClick={() => setHet((v) => !v)}>{het ? t('Thu gọn') : t('Xem thêm')}</button>}
               </>}
             </li>
           ))}
         </ul>
       </div>
     </div>
-  );
+    {nx && <div className="vb lo-mota"><div className="vb-dau"><span className="lo-mota-nhan">{t('Nhận xét GV')}</span></div><DsNhanXet ds={nx.nhanXet!} /></div>}
+    {cs && <KhungCasePa tt={cs.tt!} mo={moCase} onDoi={() => setMoCase((v) => !v)}>
+      {moCase && <ul className="lo-mt-ds cpa-ds">{cs.con!.map((c, j) => <li key={j}><ChuNhe chu={c} /></li>)}</ul>}
+    </KhungCasePa>}
+  </>);
+}
+
+/** Nhận xét GV đủ chữ, mỗi kỹ năng một dòng (việc con SOS: khối riêng của việc một HV và của từng HV trong việc nhóm). */
+const DsNhanXet = ({ ds }: { ds: NhanXet[] }) => <ul className="lo-mt-ds lo-nx-ds het">{ds.map((x) => <DongNhanXet key={`${x.attemptId}-${x.kyNang}-${x.cot}`} x={x} />)}</ul>;
+
+/** N323: mục "Nhận xét GV" của việc con SOS một HV — đứng giữa Mô tả việc chính và Case. */
+export function MucNhanXetGv({ moTa }: { moTa: MoTaBaoPh }) {
+  const ds = moTa.dong.flatMap((d) => d.nhanXet ?? []);
+  return <section className="vb muc-pn" aria-label={t('Nhận xét GV')}><div className="vb-dau"><DauMuc chu={t('Nhận xét GV')} /></div><div className="vb-nd"><DsNhanXet ds={ds} /></div></section>;
 }
 
 /**

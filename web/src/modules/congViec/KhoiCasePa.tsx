@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { INTERVENTION_KIND_LABEL, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
 import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -34,15 +34,8 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
   const [moKhoi, setMoKhoi] = useState(() => { if (gapSan) return false; try { return localStorage.getItem(KHOA_GAP) !== '1'; } catch { return true; } });
   const doiKhoi = () => { const v = !moKhoi; setMoKhoi(v); if (gapSan) return; try { if (v) localStorage.removeItem(KHOA_GAP); else localStorage.setItem(KHOA_GAP, '1'); } catch { /* không lưu được: lần sau mở */ } };
   if (!cases.length) return null;
-  const dem = (k: CaseLuot['trangThai']) => cases.filter((c) => c.trangThai === k).length;
-  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
-    <div className="cpa-bo"><section className={`cpa ${moKhoi ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
-      <button type="button" className="cpa-dau" aria-expanded={moKhoi} onClick={doiKhoi}>
-        <h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: cases.length }), nhanLuot].filter(Boolean).join(' · ')}</span>
-        {!moKhoi && <span className="cpa-tom">{tom}</span>}{/* Đợt 6 (v48 khung 1): mở thì bảng đã đủ, không lặp */}
-        <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-      </button>
+    <KhungCasePa tt={cases.map((c) => c.trangThai)} nhanLuot={nhanLuot} mo={moKhoi} onDoi={doiKhoi}>
       {moKhoi && <>
       <div className="cpa-cot" aria-hidden><span>{t('Kỹ năng')}</span><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Người giữ')}</span><span>{t('Trạng thái')}</span><span>{t('Hạn')}</span><span /></div>
       {cases.map((c) => {
@@ -88,6 +81,22 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
         );
       })}
       </>}
+    </KhungCasePa>
+  );
+}
+
+/** Khung + thanh gập "Case & phương án · n kỹ năng · tóm tắt trạng thái" — khối trên và Case của từng HV trong việc nhóm (N323) dùng chung. */
+export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: CaseLuot['trangThai'][]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
+  const dem = (k: CaseLuot['trangThai']) => tt.filter((x) => x === k).length;
+  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+  return (
+    <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
+      <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>
+        <h4>{t('Case & phương án')}</h4><span className="text-dim">{[t('{n} kỹ năng', { n: tt.length }), nhanLuot].filter(Boolean).join(' · ')}</span>
+        {!mo && <span className="cpa-tom">{tom}</span>}{/* Đợt 6 (v48 khung 1): mở thì bảng đã đủ, không lặp */}
+        <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+      </button>
+      {children}
     </section></div>
   );
 }

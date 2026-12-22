@@ -1209,7 +1209,8 @@ export type NhanXetMoTa = { attemptId: number; kyNang: string; ten: string; cot:
 /** Một mục của Mô tả: nhãn đậm + chữ (ký hiệu nhẹ) · danh sách con · hoặc danh sách nhận xét. */
 export type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXetMoTa[];
   /** Đợt 6 (N317 ②): "Thiếu" — kỹ năng · band · thiếu so kỳ vọng (web tô đỏ phần thiếu). */ thieu?: { kn: string; b: number; x: number }[];
-  /** Đợt 6 (mockup v48 khung 2): nhận xét đủ chữ, không cắt + "Xem thêm". */ du?: boolean };
+  /** Đợt 6 (mockup v48 khung 2): nhận xét đủ chữ, không cắt + "Xem thêm". */ du?: boolean;
+  /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`) — web tóm tắt trên thanh gập. */ tt?: string[] };
 /** `luot` + `chuaDat`: dòng 2 đầu lô (mockup v35 p1 "Progress W4 NOV · HV chưa đạt kỳ vọng") — cùng chữ câu đầu, không câu thêm. */
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null;
   /** N314: kỹ năng bị huỷ của lượt Mock ("L", "R") — dòng 2 của lô. */
@@ -1252,7 +1253,8 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const kvKe = a ? expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at) : null;
       const nx = a ? nhanXetThieu(p, a, k!.r, k!.diem) : [];
       /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
-      const cs = (a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : []).map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
+      const csL = a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : [];
+      const cs = csL.map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
         x.pa ? INTERVENTION_KIND_LABEL[x.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? x.pa : null, x.nguoiGiu].filter(Boolean).join(' · '));
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
@@ -1262,7 +1264,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           ...(th.length ? [{ nhan: 'Thiếu', thieu: th }] : s.truot.length ? [{ nhan: 'Kỹ năng trượt', chu: s.truot.join(', ') }] : []),
           ...(a && kvKe != null ? [{ nhan: 'Kỳ vọng tiếp theo', chu: `MT${a.attempt_no + 1}${ma(w?.wn)} · **${fmtBand(kvKe)}**` }] : []),
           ...(nx.length ? [{ nhan: 'Nhận xét GV', nhanXet: nx, du: true }] : []),
-          ...(cs.length ? [{ nhan: 'Case', con: cs }] : [])],
+          ...(cs.length ? [{ nhan: 'Case', con: cs, tt: csL.map((x) => x.trangThai) }] : [])],
         datMon: null, ...(s.huy?.length ? { huy: s.huy.map((x) => x.kn) } : {}),
       };
       for (const x of t.actions) ra.set(x.id, moTa);

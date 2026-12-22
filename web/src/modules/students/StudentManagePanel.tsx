@@ -190,7 +190,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, atte
   const thiCu: string = cycle?.examDate ?? cycle?.examMonth ?? '';
   const [thi, setThi] = useState(thiCu);
   /* N239: Số lượng MT (lộ trình FT) — trống = mặc định lộ trình; 0 (nhập HV để trống) hiện trống, là ô "Thiếu". */
-  const coSoMt = !!cycle && !cycle.ratio && !!cycle.route;
+  const coSoMt = !!cycle && !cycle.ratio && !!cycle.route && cycle.route !== ROUTE_KHAC;   // N329: "Khác" không có lịch MT
   const soMtCu: string = cycle?.soMt ? String(cycle.soMt) : '';
   const [soMt, setSoMt] = useState(soMtCu);
   const doiSoMt = coSoMt && soMt.trim() !== soMtCu;

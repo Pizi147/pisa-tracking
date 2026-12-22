@@ -9,7 +9,7 @@ import { LoiTaiNho, NutChon } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
@@ -106,7 +106,7 @@ export const loiHocTiep = (v: GiaTriHocTiep, bt: TrangThaiBuocTiep) => (bt.hocTi
   : v.lopKhac && !v.lopMoiId ? [{ khoa: 'lop-hoc-tiep', nhan: t('Lớp'), lyDo: t('Chọn lớp') }]
   : v.mon?.length === 0 ? [{ khoa: 'mon-hoc-tiep', nhan: t('Kỹ năng học'), lyDo: t('Chọn ít nhất một môn.') }]
   : loiTargetCua(v.tg) ? [{ khoa: 'target-hoc-tiep', nhan: 'Target', lyDo: loiTargetCua(v.tg)! }]
-  : loiSoMtCua(v.soMt) ? [{ khoa: 'so-mt-hoc-tiep', nhan: t('Số lượng MT'), lyDo: loiSoMtCua(v.soMt)! }] : []);
+  : bt.route !== ROUTE_KHAC && loiSoMtCua(v.soMt) ? [{ khoa: 'so-mt-hoc-tiep', nhan: t('Số lượng MT'), lyDo: loiSoMtCua(v.soMt)! }] : []);
 export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 'var(--surface)', daBatDau }: {
   bt: TrangThaiBuocTiep; v: GiaTriHocTiep; onChange: (v: GiaTriHocTiep) => void; loTrinh: string | null; bamLuu?: boolean; disabled?: boolean;
   /** Chủ SP 18/11 "khung rõ": nền khối khác nền chỗ đặt (panel hồ sơ: trên nền nhấn `CanLam` → surface; panel Sau thi: trên surface → surface-2). */
@@ -132,7 +132,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
         </div>
       ))}
       {/* N254 + N239: Số lượng MT của lộ trình đang học — điền sẵn, trống = mặc định lộ trình; tăng thì máy xếp thêm MT. */}
-      {buoc(++so, t('Số lượng MT'), (
+      {bt.route !== ROUTE_KHAC && buoc(++so, t('Số lượng MT'), (
         <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
           <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
             aria-invalid={!!loiSoMt || undefined} placeholder={loTrinh === 'RF' ? '2' : '3'} value={v.soMt ?? (bt.soMt != null ? String(bt.soMt) : '')} disabled={disabled}
@@ -201,9 +201,9 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const lf = useLoiForm();
   const tenCham = useChamLai(ten.trim());
   const tgMoi = !boTarget && tg.trim() && tg.trim().replace(',', '.') !== bt.target ? tg.trim().replace(',', '.') : null;
-  const khac = route === ROUTE_KHAC;
+  const khac = (route ?? routeGoiYLoTrinhMoi(bt.route)) === ROUTE_KHAC;   // lộ trình cũ là "Khác" → máy chủ gợi ý lại "Khác": đủ ô Tên ngay từ đầu
   const q = new URLSearchParams({
-    ...(route ? { route } : {}), ...(khac && tenCham ? { routeTen: tenCham } : {}), ...(khac && boTarget ? { boTarget: '1' } : {}),
+    ...(khac ? { route: ROUTE_KHAC } : route ? { route } : {}), ...(khac && tenCham ? { routeTen: tenCham } : {}), ...(khac && boTarget ? { boTarget: '1' } : {}),
     ...(lopKhac && lopMoiId ? { lopMoiId: String(lopMoiId) } : {}), ...(batDau !== 'ngay' ? { batDau } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
     ...(mon !== undefined ? { mon: (mon ?? ENTRY_SKILLS).join(',') } : {}),
   }).toString();
@@ -214,7 +214,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const lopDung = (dsLop.data?.lop ?? []).filter((l) => r && !kiemLopLoTrinhMoi(r, { code: l.code, ft: l.ft, route: l.route }));
   const loiTen = khac && !ten.trim() ? t('Ghi tên lộ trình "Khác".') : null;
   const loiMon = mon?.length === 0 ? t('Chọn ít nhất một môn.') : null;
-  const loiSoMt = loiSoMtCua(soMt);
+  const loiSoMt = khac ? null : loiSoMtCua(soMt);   // N329: lộ trình "Khác" không có lịch MT — không hỏi Số lượng MT
   const loiTg = boTarget ? null : loiTargetCua(tg);
   const loiLop = lopKhac && !lopMoiId ? t('Chọn lớp') : xem.data?.loi && !loiTen && !loiMon ? xem.data.loi : null;
   const lyDoTat = loiTen ?? loiMon ?? loiTg ?? loiSoMt ?? (loiLop ? (lopKhac ? t('Chọn lớp để lưu') : r === 'RF' ? t('Chọn lớp RF để lưu') : t('Chọn lớp đúng loại để lưu')) : null);
@@ -231,7 +231,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
         ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec } : {}),
-        ...(soMt.trim() ? { soMt: Number(soMt.trim()) } : {}),
+        ...(!khac && soMt.trim() ? { soMt: Number(soMt.trim()) } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -285,16 +285,16 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             {khac && !boTarget && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-sm font-semibold sm:min-h-0" onClick={() => setBoTarget(true)}>{t('Bỏ Target')}</button>}
           </div>
         ))}
-        {buoc(4, t('Số lượng MT'), (
+        {!khac && buoc(4, t('Số lượng MT'), (
           <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
             <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
               aria-invalid={!!loiSoMt || undefined} placeholder={r === 'RF' ? '2' : '3'} value={soMt} onChange={(e) => setSoMt(e.target.value)} />
             {loiSoMt && <span role="alert" className="text-sm text-bad">{loiSoMt}</span>}
           </div>
         ))}
-        {buoc(5, t('Bắt đầu'), <OBatDau value={batDau} onChange={setBatDau} />)}
-        {buoc(6, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
-        {buoc(7, t('Lớp'), (
+        {buoc(khac ? 4 : 5, t('Bắt đầu'), <OBatDau value={batDau} onChange={setBatDau} />)}
+        {buoc(khac ? 5 : 6, t('Thi tiếp'), <OThiTiep value={thi} onChange={setThi} disabled={tt === 'dang'} />)}
+        {buoc(khac ? 6 : 7, t('Lớp'), (
           <>
             <div role="radiogroup" aria-label={t('Lớp')} className="flex flex-wrap gap-1.5">
               <NutChon chon={!lopKhac} onClick={() => setLopKhac(false)}>{t('Giữ {lop}', { lop: xem.data?.lopGiu?.code ?? bt.lopNay?.code ?? lop ?? '' })}</NutChon>
@@ -359,7 +359,7 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
           <input className="field w-24 tabular-nums" inputMode="decimal" autoComplete="off" aria-label="Target" value={tg} disabled={tat} onChange={(e) => setTg(e.target.value)}
             onBlur={() => { const v = tg.trim().replace(',', '.'); if (v && v !== (ct.target ?? '')) onSua('target', { mucTieu: v }); }} />
         ))}
-        {o('soMt', t('Số lượng MT'), (
+        {route !== ROUTE_KHAC && o('soMt', t('Số lượng MT'), (
           <input className="field w-24 tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} autoComplete="off" aria-label={t('Số lượng MT')}
             placeholder={route === 'RF' ? '2' : '3'} value={soMt} disabled={tat} onChange={(e) => setSoMt(e.target.value)}
             onBlur={() => { if (soMt.trim() !== (ct.soMt != null ? String(ct.soMt) : '')) onSua('soMt', { soMt: soMt.trim() ? Number(soMt.trim()) : undefined }); }} />
