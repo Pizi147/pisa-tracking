@@ -198,12 +198,12 @@ export function taoPaChoChon(input: Parameters<typeof createPresetPlan>[0] & { a
   return cu?.id ?? chenPaCho(input, input.attempt.id);
 }
 
-export const paQuyCheCua = (caseIds: readonly number[]): any[] => db().prepare(`SELECT case_id, kind, status, closed_reason, moc_tu_luot, confirmed_at, superseded_by FROM case_interventions
+export const paQuyCheCua = (caseIds: readonly number[]): any[] => db().prepare(`SELECT case_id, kind, status, closed_reason, moc_tu_luot, moc_quy_che, confirmed_at, superseded_by FROM case_interventions
     WHERE case_id IN (SELECT value FROM json_each(?)) AND preset = 1 AND kind NOT IN ('bo_tro', 'bo_tro_mien_phi') ORDER BY id`).all(JSON.stringify(caseIds)) as any[];
 
 /**
  * SỬA ĐIỂM cùng MT sau khi GV đã chọn PA (N331 E, F): hỏi lại khi quy chế NẶNG LÊN (Tự học → Tutor) mà lượt này chưa hỏi loại đó và Case chưa chạy PA quy
- * chế loại đó, hoặc khi PA chờ của lượt này đã rút vì điểm từng sửa thành đạt. Nhẹ đi / cùng loại / mức không đổi (`doiMuc` sai — lưu lại điểm MT cũ không
+ * chế loại đó, hoặc khi điểm lượt này từng sửa thành đạt: PA chờ đã rút, hay mọi PA quy chế đang chạy đã sang Kết quả cuối (`datRoiTruot`). Nhẹ đi / cùng loại / mức không đổi (`doiMuc` sai — lưu lại điểm MT cũ không
  * hỏi hồi tố): không hỏi. Trả true khi vừa tạo PA chờ. `paQuyChe`: PA quy chế của các Case đọc một câu (`paQuyCheCua`).
  */
 export function hoiLaiPa(input: Parameters<typeof taoPaChoChon>[0], doiMuc: boolean, paQuyChe: readonly any[]): boolean {
@@ -215,8 +215,15 @@ export function hoiLaiPa(input: Parameters<typeof taoPaChoChon>[0], doiMuc: bool
   const daRut = cuaLuot.some((x) => x.status === 'cancelled' && x.closed_reason === 'score_fixed') && !cuaLuot.some((x) => x.status !== 'cancelled');
   const daCo = ds.some((x) => x.kind === moi.kind && x.status !== 'cancelled' && (x.moc_tu_luot === input.attempt.id || (x.status === 'started' && !x.closed_reason)));
   const cu = ds.filter((x) => x.status !== 'cancelled').at(-1)?.kind ?? null;   // PA quy chế hỏi gần nhất
-  if (!daRut && (!doiMuc || daCo || !quyCheNangHon(moi.kind, cu))) return false;
+  if (!daRut && !(doiMuc && datRoiTruot(input.caseId, input.attempt.id, ds)) && (!doiMuc || daCo || !quyCheNangHon(moi.kind, cu))) return false;
   return chenPaCho(input, input.attempt.id) !== null;
+}
+
+/** Điểm lượt này từng đạt nên mọi PA quy chế đang chạy đã sang "Kết quả cuối" (`paSangKetQuaCuoi`). MT SAU mới là lượt đạt thì không tính: lưu lại điểm MT cũ không hỏi. */
+function datRoiTruot(caseId: number, attemptId: number, ds: readonly any[]): boolean {
+  const chay = ds.filter((x) => x.status === 'started' && !x.closed_reason);
+  if (!chay.length || chay.some((x) => x.moc_quy_che !== MOC_DAT_KY_VONG)) return false;
+  return (db().prepare(`SELECT attempt_id AS a FROM case_milestones WHERE case_id = ? AND kind IN ('passed', 'overall_dat') ORDER BY attempt_no DESC, id DESC LIMIT 1`).get(caseId) as any)?.a === attemptId;
 }
 
 /** Đặt hạn ghi kết quả (từ hôm nay) cho PA đang chạy chưa có hạn của Case vừa hết tạm — PA ghi lúc SOS tạm không có hạn (`HAN_KQ_NGOAI_TAM`). */

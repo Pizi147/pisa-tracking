@@ -196,6 +196,39 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(choCua(c.id).length === 1 && choCua(c.id)[0].moc_tu_luot === MT(2), `trượt lại: ${tom(c.id)}`);
   }));
 
+  check('D11-48 · MT2 đã Chạy thêm, sửa điểm lên đạt rồi xuống trượt lại → hỏi lại một lần, Giữ thì PA chạy tiếp; MT sau đã đạt mà lưu lại điểm MT cũ → không hỏi', () => {
+    thu(() => {
+      const { c, cu } = mt1DaChon(3);
+      cham(2, 3);
+      const moi = xacNhan(choCua(c.id)[0].id, { chon: 'them' });
+      diem(2, 'listening', 7);
+      const moc = () => [cu.id, moi.id].map((id) => one('SELECT moc_quy_che m FROM case_interventions WHERE id = ?', id).m);
+      assert(moc().every((m) => m === 'dat_ky_vong'), `tiền đề: đạt → Kết quả cuối: ${tom(c.id)}`);
+      hanCu(c.id);
+      diem(2, 'listening', 3);
+      const cho = choCua(c.id);
+      assert(cho.length === 1 && cho[0].kind === 'tutor' && cho[0].moc_tu_luot === MT(2) && viecChon(c.id).length === 1, `trượt lại: ${tom(c.id)}`);
+      hanMoi(c.id);
+      diem(2, 'listening', 3);
+      assert(choCua(c.id).length === 1, `lưu lại: ${tom(c.id)}`);
+      xacNhan(cho[0].id, { chon: 'giu' });
+      assert(moc().every((m) => m === 'until_next_mt') && !choCua(c.id).length, `Giữ kéo mốc: ${tom(c.id)}`);
+      diem(2, 'listening', 3);
+      assert(!choCua(c.id).length, `đã chọn, lưu lại: ${tom(c.id)}`);
+    });
+    thu(() => {
+      const { c } = mt1DaChon(3);
+      diem(1, 'listening', 7); diem(1, 'listening', 3);
+      assert(choCua(c.id).length === 1 && choCua(c.id)[0].moc_tu_luot === MT(1), `MT1 đạt rồi trượt lại: ${tom(c.id)}`);
+    });
+    thu(() => {
+      const { c } = mt1DaChon(3);
+      cham(2, 0);
+      diem(1, 'listening', 3); diem(1, 'listening', 4);
+      assert(!choCua(c.id).length, `MT2 đã đạt, lưu lại MT1: ${tom(c.id)}`);
+    });
+  });
+
   check('D11-8 · Case KCK mà MT sau SOS → một PA chờ; vắng / kỹ năng huỷ → không hỏi; MT sau đạt kỹ năng đó → không hỏi', () => {
     thu(() => {
       dungHv();
