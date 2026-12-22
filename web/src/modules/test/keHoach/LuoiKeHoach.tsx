@@ -206,7 +206,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                       /* PR-OV4a: số MT chỉ có lượt đã huỷ — "đã huỷ"; bấm mở hộp Khôi phục (QL). */
                       <OHuy onMo={chiXem ? undefined : (el) => setHuy({ attemptId: dot.huy!, anchor: el, hang: h, cot: c })} />
                     ) : laMt0 ? (
-                      <NutXepO lang chu={t('+ MT0')} title={t('Xếp {maDot} cho HV này', { maDot: 'MT0' })} onMo={chiXem ? undefined : moHop} />
+                      <NutXepO lang chu="+ MT0" title={t('Xếp {maDot} cho HV này', { maDot: 'MT0' })} onMo={chiXem ? undefined : moHop} />
                     ) : loai === 'ft' && c.dot.loai === 'ft' ? (
                       c.dot.attemptNo === (h as HangFT).soKeTiep ? (
                         /* K4-08: chỉ MT kế tiếp có "Xếp MTn"; MT sau nữa "–" (mockup #659). GV chỉ xem: chữ mờ "chưa xếp". */

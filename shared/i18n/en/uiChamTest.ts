@@ -39,7 +39,6 @@ export const EN_UI_CHAM_TEST = {
   'Lượt thêm': 'Extra rounds',
   'MT{n} · MT thường': 'MT{n} · regular MT',
   'S Ex · Speaking với chuyên gia': 'Expert S · Speaking with an expert',
-  '+ MT0': '+ MT0',
   'MT0 · đầu vào': 'MT0 · entry level',
   'Lớp này không có MT0.': 'This class has no MT0.',
 } as const;
