@@ -3,7 +3,8 @@ import {
   NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
 import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
 import { daVaoLan, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
@@ -244,11 +245,12 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   /* Hạn hiệu lực trừ Tạm dừng — chỉ đọc khi có việc đang mở (một câu cho các em đó). */
   const mo = bp.filter((r) => r.bp_tt === 'mo');
   const khoang = mo.length ? khoangTamDung(mo.map((r) => r.student_id)) : {};
+  const gioHan = gioHanLo();
   for (const r of bp) {
     const han = r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, 'vi_pham', khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han);
     const lan = r.bp_lan ? JSON.parse(r.bp_lan) : null;
     phu.get(r.id)![r.laBaoLai ? 'baoLai' : 'baoPh'] = {
-      id: r.bp_id, trangThai: r.bp_tt, ngay: r.bp_ngay ?? null, han, quaHan: r.bp_tt === 'mo' && quaHanBaoPh(han, homNay, r.bp_cho), daChinh: r.bp_han_chon != null && r.bp_han_lan !== 2,   /* TL-2: hạn máy tính lại (mac_dinh 2) không là "đã chỉnh" */ ...(r.bp_cho ? { choGvSua: true as const } : {}),
+      id: r.bp_id, trangThai: r.bp_tt, ngay: r.bp_ngay ?? null, han, quaHan: r.bp_tt === 'mo' && quaHanBaoPh(han, homNay, r.bp_cho, gioHan('bao_ph', r.bp_id, han), gioNay()), daChinh: r.bp_han_chon != null && r.bp_han_lan !== 2,   /* TL-2: hạn máy tính lại (mac_dinh 2) không là "đã chỉnh" */ ...(r.bp_cho ? { choGvSua: true as const } : {}),
       /* Rà 25/11 PR 2 (N58, N64): người được giao / người giao có nút như ở Công việc — đọc `phu_trach_id`, `giao_boi` cùng câu. */
       coTheGhi: r.bp_tt === 'mo' && !!o.p && coTheGhi(o.p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.bp_pt }),
       coTheSuaHan: r.bp_tt === 'mo' && !!o.p && coTheSuaHan(o.p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.bp_pt, giao_boi: r.bp_gb }),
@@ -387,7 +389,7 @@ export function hangCuaEm(p: Principal, em: EmYThuc, ten: string, maHv: string, 
  *  Hạn hiệu lực trừ ngày tạm dừng như panel TVV. */
 function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>): Map<number, NonNullable<DongEm['baoPh']>> {
   const out = new Map<number, NonNullable<DongEm['baoPh']>>();
-  const khoang = khoangTamDung(ids);
+  const khoang = khoangTamDung(ids), gioHan = gioHanLo();
   theoLo(ids, (lo, ph) => {
     for (const r of db().prepare(
       `SELECT v.id, v.student_id, v.nhan, v.han, v.han_chon, CASE WHEN v.tra_lai_id IS NOT NULL THEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} END AS sua_gvcn, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS han_lan, v.trang_thai, v.tra_lai_id, v.phu_trach_id, s.consultant_user_id, m.kind AS m_kind, m.custom_name AS m_custom,
@@ -400,7 +402,7 @@ function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giao
       if (r.trang_thai === 'mo' && r.phu_trach_id != null) giaoCho?.set(r.student_id, r.phu_trach_id);
       out.set(r.student_id, {
         id: r.id, nhan: r.m_kind ? nhanLoaiXuLy(r.m_kind, r.m_custom ?? null) : r.nhan, han, trangThai: r.trang_thai,
-        nhanTrangThai: r.trang_thai === 'mo' && r.tra_lai_id ? nhanChoSua(!!r.sua_gvcn) : nhanTrangThaiBaoPh(r.trang_thai, r.so_lan > 0), quaHan: r.trang_thai === 'mo' && quaHanBaoPh(han, homNay, r.tra_lai_id), ngayXong: r.ngay_xong ?? null,
+        nhanTrangThai: r.trang_thai === 'mo' && r.tra_lai_id ? nhanChoSua(!!r.sua_gvcn) : nhanTrangThaiBaoPh(r.trang_thai, r.so_lan > 0), quaHan: r.trang_thai === 'mo' && quaHanBaoPh(han, homNay, r.tra_lai_id, gioHan('bao_ph', r.id, han), gioNay()), ngayXong: r.ngay_xong ?? null,
         coTheGhi: r.trang_thai === 'mo' && coTheGhi(p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.phu_trach_id }),
         daChinh: r.han_chon != null && r.han_lan !== 2,
       });

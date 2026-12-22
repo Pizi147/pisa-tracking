@@ -4016,7 +4016,7 @@ api.post('/mgmt-tasks', requireAuth, wrap((req) => {
     assigneeUserId: b.assigneeUserId ? Number(b.assigneeUserId) : null,
     assigneeName: typeof b.assigneeName === 'string' ? b.assigneeName : null,
     watcherUserId: b.watcherUserId ? Number(b.watcherUserId) : null,
-    due: b.due ?? null, note: b.note ?? null,
+    due: b.due ?? null, gio: b.gio, note: b.note ?? null,
     parentTaskId: b.parentTaskId ? Number(b.parentTaskId) : null,
     chaLoai: b.chaLoai, chaId: b.chaId, chaKhoa: b.chaKhoa,   // BAOPH-0 (4.6): việc con của việc Ý thức / Phối hợp / Trao đổi với PH · Đợt 3 Việc 9: dòng nhắc { loai, khoa }
     caseIds: Array.isArray(b.caseIds) ? b.caseIds.map(Number) : [],

@@ -2532,7 +2532,8 @@ CREATE TABLE IF NOT EXISTS viec_han_lan (
   mac_dinh INTEGER NOT NULL DEFAULT 0,   -- 1 = về hạn mặc định
   boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
   nguoi_cu INTEGER, ngay TEXT,           -- SỔ NGHĨA VỤ (chủ SP 10/11): dòng `chuyen_lop:*` — người giữ việc lớp cũ + ngày chuyển (cases/hanChuyenLop.ts)
-  nguoi_moi INTEGER                      -- N83 (PTA 01/12): dòng `cho_chuyen` — người nhận đã chọn tay lúc chuyển lớp (NULL = chọn theo lớp lúc bàn giao)
+  nguoi_moi INTEGER,                     -- N83 (PTA 01/12): dòng `cho_chuyen` — người nhận đã chọn tay lúc chuyển lớp (NULL = chọn theo lớp lúc bàn giao)
+  gio_cu TEXT, gio_moi TEXT              -- N326 (Đợt 10): giờ của hạn trước / sau (HH:MM), NULL = hết ngày
 );
 CREATE INDEX IF NOT EXISTS idx_viec_han_lan ON viec_han_lan(loai, viec_id);
 -- GV-1 (N58, chủ SP 20/11): GIAO VIỆC LIÊN PHÒNG BAN. Khoá việc = (loai, ref_id): loai bao_ph (viec_bao_ph) · phoi_hop (sos_coordination_actions) ·
@@ -2705,6 +2706,11 @@ CREATE INDEX IF NOT EXISTS idx_meeting_phan_giao ON meeting_phan(phu_trach_id) W
 -- Đọc qua nhoThamChieu (trigger tg_tc_viec_ten_* ở cuối tệp); lịch sử viec_giao_lan truong 'ten'; dọn cùng các chỗ dọn mô tả việc (VH1b-5 cắt khối có chữ bảng mô tả). migrate/prTenGhiDe.ts.
 CREATE TABLE IF NOT EXISTS viec_ten (
   loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ten TEXT NOT NULL, sua_boi INTEGER REFERENCES users(id), sua_luc TEXT NOT NULL,
+  PRIMARY KEY (loai, ref_id)
+);
+-- N326 (Đợt 10): GIỜ của hạn — chỉ có tác dụng khi `ngay` = hạn hiện tại của việc; loai = LOAI_GIAO · van_hanh · sos. Đọc qua nhoThamChieu (trigger ở cuối tệp). worklist/hanGio.ts
+CREATE TABLE IF NOT EXISTS viec_han_gio (
+  loai TEXT NOT NULL, ref_id INTEGER NOT NULL, ngay TEXT NOT NULL, gio TEXT NOT NULL, boi INTEGER REFERENCES users(id), luc TEXT NOT NULL,
   PRIMARY KEY (loai, ref_id)
 );
 -- N194 (chủ SP 10/12): BÌNH LUẬN + TRẢ LỜI trong việc — khoá việc (loai, ref_id) như viec_ten (loai = LOAI_GIAO · van_hanh · case).
@@ -2948,6 +2954,9 @@ CREATE TRIGGER tg_tc_users_del AFTER DELETE ON users BEGIN UPDATE moc_he_thong S
 CREATE TRIGGER tg_tc_viec_ten_ins AFTER INSERT ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 CREATE TRIGGER tg_tc_viec_ten_upd AFTER UPDATE ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 CREATE TRIGGER tg_tc_viec_ten_del AFTER DELETE ON viec_ten BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_han_gio_ins AFTER INSERT ON viec_han_gio BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_han_gio_upd AFTER UPDATE ON viec_han_gio BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
+CREATE TRIGGER tg_tc_viec_han_gio_del AFTER DELETE ON viec_han_gio BEGIN UPDATE moc_he_thong SET so = so + 1 WHERE khoa = 'tham-chieu'; END;
 
 /* BAO-CAO-PH (chủ SP 05–06/11): báo cáo gửi phụ huynh — MỘT dòng mỗi (đợt, em, phần). Đợt tính từ lịch lớp ('thang:2026-11' · 'progress:2026-11-16' · 'final:…'),
  * phần = kỹ năng phân công ('chung' = GVCN). `muc` JSON {tiêu chí: mức}, `dat_san` JSON [tiêu chí còn mức đặt sẵn theo đợt trước], `diem_sua` = điểm GV sửa tay

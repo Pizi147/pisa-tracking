@@ -156,6 +156,7 @@ export function boViecLacKhoiUrl(next: URLSearchParams, dangMo: boolean, conTron
 export type DongVanHanh = {
   progress: TaskProgress;
   due: string | null;
+  /** N326: hạn có giờ, đã qua giờ (người dựng dòng tính — tệp này không đọc đồng hồ). */ quaGio?: boolean;
   reviewOn: string | null;
   completedAt: string | null;
   /** Số việc con CHƯA khép của chính dòng này. */
@@ -172,7 +173,7 @@ const choCon = (r: DongVanHanh): boolean => r.progress === 'done' && r.subOpen >
 
 /** Q8: bốn định nghĩa — "Chờ người khác" và "Cần quyết định" CỐ Ý không chồng nhau. */
 function isQuaHan(r: DongVanHanh, homNay: string): boolean {
-  return !daKhep(r) && !!r.due && r.due.slice(0, 10) < homNay;
+  return !daKhep(r) && (!!r.quaGio || (!!r.due && r.due.slice(0, 10) < homNay));
 }
 function isChoNguoiKhac(r: DongVanHanh, homNay: string): boolean {
   return r.progress === 'paused' && (!r.reviewOn || r.reviewOn.slice(0, 10) > homNay);

@@ -45,7 +45,8 @@ import { giuViecQl, laLeadTvv, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
 import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
-import { dongViecGiao, dongXuLyHetDot, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
+import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
+import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, LOAI_KHUNG, sosGiaoCho, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
@@ -113,6 +114,7 @@ export type WorkItem = {
   /** CV-TAB b: chi nhánh của lớp (bảng lớp đã nhớ, 0 câu) — GV dạy nhiều chi nhánh lọc / gắn thẻ ở web. `null` = việc không gắn lớp. */
   cn?: number | null;
   due: string | null;
+  /** N326: giờ của hạn `HH:MM` (không có = hết ngày) — `ganGio`. */ gio?: string;
   statusLabel: string;
   /**
    * BÀI/CASE LIÊN QUAN — ô thứ hai của một dòng việc (mục 3.3).
@@ -1034,6 +1036,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   const chiGiao = () => {
     themKhungGiao(() => false);
+    ganGio(giao, demoToday());
     gomBaoPhTheoEm(giao);   // N223: mỗi em một việc Trao đổi với PH
     ganTenNguoi(giao, p.userId, f.kemVai);
     ganKhan(giao);   // KHAN (N84)
@@ -2419,6 +2422,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }
   boQua30(items);
+  ganGio(items, today);   // N326: trước khi gộp — hạn sớm nhất tính cả giờ
   gomBaoPhTheoEm(items);   // N223: SAU lọc 30 ngày (lọc từng nội dung), sau ghép việc giao (trùng khoá đã bỏ theo từng nội dung)
   ganTenNguoi(items, p.userId, f.kemVai);
 
@@ -2464,10 +2468,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const flat = [...items].sort((a, b) => {
     const w = weight(a.urgency) - weight(b.urgency);
     if (w !== 0) return w;
-    if (a.due && b.due) return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
-    if (a.due) return -1;
-    if (b.due) return 1;
-    return 0;
+    return soHanGio(a.due, a.gio, b.due, b.gio);
   });
 
   /* PR-GOP (§5): dòng hiển thị — một lớp × một loại việc; `items` giữ từng việc (hồ sơ GV). S11: số việc đếm DÒNG (`demSo`). */

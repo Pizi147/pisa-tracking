@@ -65,6 +65,8 @@ export const EN_GIAO_VIEC = {
   'Việc chính chưa Hoàn thành — không có gì để hoàn tác.': 'The main task is not completed — nothing to undo.',
   'Việc chính đã Hoàn thành.': 'The main task is already completed.',
   'Hạn không hợp lệ (YYYY-MM-DD).': 'Invalid due date (YYYY-MM-DD).',
+  'Giờ hạn không hợp lệ (HH:MM).': 'Invalid due time (HH:MM).',
+  'Chọn ngày trước khi chọn giờ.': 'Choose a date before the time.',
   /* PTA 30/11: Huỷ họp / Khôi phục họp / Báo lại PH */
   'Chỉ BPXL, người được giao hoặc Head huỷ được họp.': 'Only the scheduler, the assignee or Head can cancel the meeting.',
   'Chỉ BPXL, người được giao hoặc Head khôi phục được họp.': 'Only the scheduler, the assignee or Head can restore the meeting.',

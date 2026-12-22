@@ -28,7 +28,9 @@ import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3,
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
-import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
+import { ganGio, viecTayXongCuaToi } from '../worklist/giaoViec.ts';
+import { gioHanLo } from '../worklist/hanGio.ts';
+import { dungHan } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomChung } from '../cases/boTro.ts';
 import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
@@ -562,9 +564,12 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   }
 
   /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
-  for (const { xongLuc, ...it } of viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay)) {
+  const vtx = viecTayXongCuaToi(ai, addDaysIso(w.tu, -1), homNay);
+  ganGio(vtx, homNay);   // N326
+  const gioHan = gioHanLo();
+  for (const { xongLuc, ...it } of vtx) {
     const xong = ngayTheoGioVN(xongLuc);
-    if (xong && trong(xong)) out.push(xongDong(it as ViecGopDuoc, xong));
+    if (xong && trong(xong)) out.push({ ...xongDong(it as ViecGopDuoc, xong), dung: dungHan(it.due, it.gio, xongLuc) });
   }
   /* 4. XM SVX (chủ SP 09/12): việc chính "SOS · {HV}" đã xong — một câu; panel `PanelViecChinhSos` tự nạp chi tiết. PR-68 (N278 ①): dòng của người phụ trách
      (Head giao `phu_trach_id`, không thì GVCN lớp em lúc xong) VÀ người bấm (`xong_boi`) — việc tự xong / thay MTn / người khác bấm thay vẫn ở Đã hoàn thành người phụ trách.
@@ -582,6 +587,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     const v = xongDong({ key: `sos_cha:${r.id}`, group: 'phoi_hop_sos', urgency: 'normal', due: r.han_chon ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: nguoi, nguoiBam: r.xong_boi ?? null, attemptId: r.id, attemptNo: r.attempt_no ?? null, tieuDe: `SOS · ${r.ten ?? ''}`, contextLabel: r.attempt_no ? `MT${r.attempt_no}` : null,
       count: 1, actionLabel: '', href: duongHoSoHocVien(r.hv, { tab: 'y-thuc', sub: 'phoi-hop' }) } as ViecGopDuoc, xong);
+    v.dung = dungHan(r.han_chon, gioHan('sos', r.id, r.han_chon), r.xong_luc);
     out.push(v);
     if (r.xong_boi !== nguoi) daBam.add(v);   // dòng vẫn của người phụ trách
   }

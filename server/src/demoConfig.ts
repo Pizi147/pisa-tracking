@@ -61,6 +61,11 @@ export function nowNghiepVu(): string {
   return d === todayInBusinessTz() ? nowIso() : `${d}T03:00:00.000Z`;
 }
 
+/** N326: giờ VN lúc này (`HH:MM`) để so hạn có giờ; đang dùng ngày demo khác ngày thật → coi như đầu ngày. */
+export function gioNay(): string {
+  return demoToday() === todayInBusinessTz() ? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(11, 16) : '00:00';
+}
+
 export function scenarioMode(): ScenarioMode {
   /* Bản chính không có kịch bản giả lập lỗi — và trả sớm để khỏi tốn một lượt mạng tới Turso mỗi lần gọi. */
   if (laBanChinh()) return 'normal';

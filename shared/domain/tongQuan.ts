@@ -6,7 +6,7 @@
  * Không có con số nào được tính ở đây — số luôn đến từ `metricSet` (hợp đồng số liệu luật 1).
  */
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
-import { mucHan } from './hienThiNgay.ts';
+import { mucHan, soHanGio } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 import { mondayOfDate } from './week.ts';
 import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
@@ -157,7 +157,7 @@ export const khoaDongGiao = (loai: string, id: number): string | null => {
  * `chotft:`…) với hạn khác thì cờ cũ không sống lại.
  */
 export const khoaCoKhan = (key: string): string => key.replace(/\|q(?=\||$)/, '').replace(/\|u\d+(?=\||$)/, '');
-export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; key?: string; hangMuc?: string | null;
+export type ViecGom = { group: string; urgency: 'overdue' | 'today' | 'normal'; due: string | null; /** N326: giờ của hạn. */ gio?: string | null; key?: string; hangMuc?: string | null;
   /** KHAN (N84): việc Khẩn cấp lên đầu mục (`laKhan`). */ khan?: boolean; con?: readonly { khan?: boolean }[] | null };
 export type NhomViecXem<T> = {
   key: NhomViec | NhomViecTvv; label: string; items: T[];
@@ -174,7 +174,7 @@ export function gomNhomViec<T extends ViecGom>(items: T[], tvv = false): NhomVie
     const list = items.filter((i) => cua(i) === key)
       /* OV-14c: việc "Chấm Speaking · n bài" của GV Speaking đứng đầu nhóm (chủ SP 18/10). */
       .sort((a, b) => Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING)
-        || w(a.urgency) - w(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
+        || w(a.urgency) - w(b.urgency) || soHanGio(a.due, a.gio, b.due, b.gio));
     const quaHan = list.filter((i) => i.urgency === 'overdue').length;
     return {
       key, label: nhan(key), items: list,

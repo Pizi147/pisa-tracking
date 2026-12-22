@@ -5,6 +5,7 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { addDaysIso, laViecTvvBaoPh } from './sos.ts';
 import { ngayTheoGioVN } from './display.ts';
+import { daQuaHan } from './hienThiNgay.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -67,7 +68,7 @@ export const hanChuNhat = (sinh: string): string => {
  * TL-1 (rà #1927 (3)): MỘT luật quá hạn cho việc Trao đổi với PH ở mọi nơi đọc (Công việc, panel, tab lớp, hồ sơ HV, Đang theo dõi): đang "Chờ GV sửa" (`viec_bao_ph.tra_lai_id`
  * / `WorkItem.choGvSua`) → hạn tạm dừng, không quá hạn. `han` = hạn hiệu lực (`hanBaoPhHieuLuc`).
  */
-export const quaHanBaoPh = (han: string | null | undefined, homNay: string, choGvSua?: unknown): boolean => !choGvSua && !!han && han < homNay;
+export const quaHanBaoPh = (han: string | null | undefined, homNay: string, choGvSua?: unknown, gio?: string | null, gioNay = '00:00'): boolean => !choGvSua && daQuaHan(han, gio, homNay, gioNay);   // N326: + giờ
 /** TL-1 (N61): hạn GV xử lý vi phạm bị trả lại — `tra_lai_vi_pham` (gốc 3) ngày tính cả ngày trả, theo bản tại ngày trả. */
 export const hanTraLai = (ngay: string): string => addDaysIso(ngay, hanTai('tra_lai_vi_pham', ngay).ngay - 1);
 /** Tuyến quá hạn (spec 02/12 4.1): GV im lặng quá 2 ngày SAU hạn hiệu lực của việc trả lại → máy tự rút / tự thu hồi (gốc: ngày 5 tính cả ngày trả). */
