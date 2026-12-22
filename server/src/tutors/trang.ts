@@ -12,7 +12,7 @@ import { can, scopeFor, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { COT_TUTOR_TK, chuanTutor, tutorCuaGv } from '../cases/cases.ts';
+import { COT_TUTOR_TK, SO_BUOI_DONG, chuanTutor, tutorCuaGv } from '../cases/cases.ts';
 import { CHU_TOI_THIEU, KN_TUTOR, PERMISSIONS, TRAN_CHU_DAI, chuanSdt, knTutorCuaTopic, soTenViet } from '../../../shared/domain/index.ts';
 
 export type Khoang = { tu: string; den: string };
@@ -23,7 +23,7 @@ export type TyLe = [number, number];
 /** `luc` = ngày nghiệp vụ (`case_followups.observed_on`, YYYY-MM-DD — cùng nguồn ngày với bảng / panel sau S1 #1875) của lần ghi gần nhất từng loại; `ids` = id dòng buổi gây chú ý (N56 ⑥: panel mở đúng các dòng này, mọi thời gian). */
 export type ChuY = { chuanBi: number; taiLieu: number; feedbackGv: number; sao: number[]; ids: number[]; luc: Record<'chuanBi' | 'taiLieu' | 'feedbackGv' | 'sao', string> };
 export type NoiDay = { id: number; ten: string } | 'online' | null;
-export type SoTutor = { buoi: number; chuanBi: TyLe; taiLieu: TyLe; feedbackGv: TyLe; danhGia: number | null };
+export type SoTutor = { buoi: number; lan: number; chuanBi: TyLe; taiLieu: TyLe; feedbackGv: TyLe; danhGia: number | null };
 export type DongTutor = SoTutor & {
   id: number; ten: string; sdt: string | null; noiDay: NoiDay; kyNang: string[];
   ketLuan: { kl: KetLuan; luc: string } | null; chuY: string | null; thieu: ('sdt' | 'noiDay')[];
@@ -163,7 +163,7 @@ function thanhDong(r: any, cn: Map<number, string>, so: SoTutor, chuY: ChuY | un
     loai: r.user_id != null ? 'gv' : 'tutor', gvId: r.user_id ?? null, suaDuoc,
   };
 }
-const SO_RONG: SoTutor = { buoi: 0, chuanBi: [0, 0], taiLieu: [0, 0], feedbackGv: [0, 0], danhGia: null };
+const SO_RONG: SoTutor = { buoi: 0, lan: 0, chuanBi: [0, 0], taiLieu: [0, 0], feedbackGv: [0, 0], danhGia: null };
 
 /**
  * Bảng tutor trong khoảng. Head tutor / Quản trị: mọi tutor. QL: tutor có ≥ 1 buổi em chi nhánh mình trong khoảng (kể cả tutor nơi dạy chi nhánh khác)
@@ -176,13 +176,13 @@ export function bangTutor(p: Principal, k: Khoang) {
   // ponytail: đọc mọi buổi có tutor rồi lọc ngày qua case_followups (bảng buổi tutor nhỏ); nâng cấp = chỉ mục case_followups(observed_on) khi bảng lớn.
   /* TU2-5: "Buổi" = SUM(so_buoi) (dòng gộp 2 buổi đếm 2); 3 tỉ lệ đếm theo LẦN GHI (dòng) — COUNT(cột) chỉ đếm dòng có trả lời. */
   const so = new Map<number, SoTutor>((conn.prepare(
-    `SELECT b.tutor_id AS id, SUM(b.so_buoi) AS buoi, SUM(b.chuan_bi = 1) AS cb, COUNT(b.chuan_bi) AS cbn, SUM(b.tai_lieu = 1) AS tl, COUNT(b.tai_lieu) AS tln,
+    `SELECT b.tutor_id AS id, COALESCE(SUM(${SO_BUOI_DONG}), 0) AS buoi, COUNT(*) AS lan, SUM(b.chuan_bi = 1) AS cb, COUNT(b.chuan_bi) AS cbn, SUM(b.tai_lieu = 1) AS tl, COUNT(b.tai_lieu) AS tln,
             SUM(b.feedback_gv = 1) AS fb, COUNT(b.feedback_gv) AS fbn, AVG(b.danh_gia) AS sao
        FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
       WHERE b.tutor_id IS NOT NULL AND f.observed_on >= ? AND f.observed_on <= ?${l.sql}
       GROUP BY b.tutor_id`,
   ).all(k.tu, k.den, ...l.args) as any[]).map((r) => [r.id, {
-    buoi: r.buoi, chuanBi: [r.cb ?? 0, r.cbn], taiLieu: [r.tl ?? 0, r.tln], feedbackGv: [r.fb ?? 0, r.fbn], danhGia: tron1(r.sao),
+    buoi: r.buoi, lan: r.lan, chuanBi: [r.cb ?? 0, r.cbn], taiLieu: [r.tl ?? 0, r.tln], feedbackGv: [r.fb ?? 0, r.fbn], danhGia: tron1(r.sao),
   }]));
   const cn = docChiNhanh(conn);
   const chuY = canChuY(conn, branchIds);
@@ -195,7 +195,7 @@ export function bangTutor(p: Principal, k: Khoang) {
   if (danhBa) {
     const lg = locLop(danhBa.tatCa ? null : danhBa.chiNhanh);
     const ten = new Map<string, number>();
-    for (const r of conn.prepare(`SELECT b.tutor_ten, SUM(b.so_buoi) AS n FROM case_followup_buoi b WHERE b.tutor_id IS NULL AND b.tutor_ten != ''${lg.sql} GROUP BY b.tutor_ten`).all(...lg.args) as any[]) {
+    for (const r of conn.prepare(`SELECT b.tutor_ten, COALESCE(SUM(${SO_BUOI_DONG}), 0) AS n FROM case_followup_buoi b WHERE b.tutor_id IS NULL AND b.tutor_ten != ''${lg.sql} GROUP BY b.tutor_ten`).all(...lg.args) as any[]) {
       ten.set(khoaTen(r.tutor_ten), (ten.get(khoaTen(r.tutor_ten)) ?? 0) + r.n);
     }
     goTay = { soTen: ten.size, soBuoi: [...ten.values()].reduce((a, b) => a + b, 0) };
@@ -232,7 +232,7 @@ export function panelTutor(p: Principal, id: number, k: Khoang, ids?: number[]) 
   }
   const hang = conn.prepare(
     `SELECT b.id, f.observed_on, s.full_name AS hv, c.code AS lop, u.full_name AS nguoi_ghi, sc.topic,
-            b.hinh_thuc, b.chuan_bi, b.tai_lieu, b.feedback_gv, b.danh_gia, b.nhan_xet, b.nhan_xet_tutor, b.so_buoi
+            b.hinh_thuc, b.chuan_bi, b.tai_lieu, b.feedback_gv, b.danh_gia, b.nhan_xet, b.nhan_xet_tutor, ${SO_BUOI_DONG} AS so_buoi
        FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
        JOIN sos_cases sc ON sc.id = f.case_id LEFT JOIN students s ON s.id = sc.student_id
        LEFT JOIN classes c ON c.id = b.lop_id LEFT JOIN users u ON u.id = f.observer_user_id
@@ -241,7 +241,7 @@ export function panelTutor(p: Principal, id: number, k: Khoang, ids?: number[]) 
   ).all(id, ...(ids ?? [k.tu, k.den]), ...l.args) as any[];
   const sao = hang.filter((b) => b.danh_gia != null);
   const so: SoTutor = {
-    buoi: hang.reduce((a, b) => a + b.so_buoi, 0), chuanBi: tyLe(hang, 'chuan_bi'), taiLieu: tyLe(hang, 'tai_lieu'), feedbackGv: tyLe(hang, 'feedback_gv'),
+    buoi: hang.reduce((a, b) => a + (b.so_buoi ?? 0), 0), lan: hang.length, chuanBi: tyLe(hang, 'chuan_bi'), taiLieu: tyLe(hang, 'tai_lieu'), feedbackGv: tyLe(hang, 'feedback_gv'),
     danhGia: sao.length ? tron1(sao.reduce((a, b) => a + b.danh_gia, 0) / sao.length) : null,
   };
   const nhanXet = (conn.prepare(
@@ -436,7 +436,7 @@ export function xoaNhanXet(p: Principal, id: number): { ok: true; thungRacId: nu
 const docGoTay = (conn: any, chiNhanh: number[] | null) => {
   const l = locLop(chiNhanh);
   return conn.prepare(
-    `SELECT b.id, b.tutor_ten, b.so_buoi, f.observed_on, c.code AS lop FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
+    `SELECT b.id, b.tutor_ten, COALESCE(${SO_BUOI_DONG}, 0) AS so_buoi, f.observed_on, c.code AS lop FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
        LEFT JOIN classes c ON c.id = b.lop_id WHERE b.tutor_id IS NULL AND b.tutor_ten != ''${l.sql} ORDER BY f.observed_on, f.id`,
   ).all(...l.args) as any[];
 };
@@ -498,7 +498,7 @@ export function gopTen(p: Principal, v: { muc?: unknown }): { nhatKyId: number; 
     writeAudit({ actorUserId: p.userId, action: 'tutor.gop_ten', entityType: 'tutor', after: { hoanTac, gvMoi } });
     const nhatKyId = (conn.prepare('SELECT last_insert_rowid() AS id').get() as any).id as number;
     const soBuoiDong = new Map<number, number>(ds.map((r) => [r.id, r.so_buoi]));   // "buổi" = Σ so_buoi của các dòng đã gộp (dòng gộp 2 buổi đếm 2)
-    return { nhatKyId, soBuoi: hoanTac.reduce((a, h) => a + h.buoiIds.reduce((x, i) => x + (soBuoiDong.get(i) ?? 1), 0), 0) };
+    return { nhatKyId, soBuoi: hoanTac.reduce((a, h) => a + h.buoiIds.reduce((x, i) => x + (soBuoiDong.get(i) ?? 0), 0), 0) };
   });
 }
 
@@ -554,7 +554,7 @@ export function xuatSoBuoi(p: Principal, tu: unknown, den: unknown) {
   const l = locLop(branchIds);
   // ponytail: lọc ngày qua case_followups.observed_on (quét bảng buổi tutor nhỏ, như bangTutor); thêm chỉ mục case_followups(observed_on) khi bảng lớn.
   const hang = conn.prepare(
-    `SELECT b.tutor_id AS id, CASE WHEN b.tutor_id IS NULL THEN b.tutor_ten END AS ten_go, substr(f.observed_on, 1, 7) AS thang, SUM(b.so_buoi) AS n
+    `SELECT b.tutor_id AS id, CASE WHEN b.tutor_id IS NULL THEN b.tutor_ten END AS ten_go, substr(f.observed_on, 1, 7) AS thang, SUM(${SO_BUOI_DONG}) AS n
        FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
       WHERE f.observed_on >= ? AND f.observed_on <= ? AND (b.tutor_id IS NOT NULL OR b.tutor_ten != '')${l.sql} GROUP BY b.tutor_id, ten_go, thang`,
   ).all(`${tu}-01`, cuoiThang(den), ...l.args) as any[];
@@ -569,15 +569,16 @@ export function xuatSoBuoi(p: Principal, tu: unknown, den: unknown) {
     const d = dong.get(khoa) ?? (r.id
       ? { ten: t?.ten ?? '', loai: t?.user_id != null ? 'GV' : 'Tutor', noi: t?.chi_online ? 'Chỉ online' : cn.get(t?.noi_day_branch_id) ?? '', theo: new Map() }
       : { ten: `${String(r.ten_go).trim().replace(/\s+/g, ' ')} (gõ tay)`, loai: '—', noi: '', theo: new Map() });
-    d.theo.set(r.thang, (d.theo.get(r.thang) ?? 0) + r.n);
+    if (r.n != null) d.theo.set(r.thang, (d.theo.get(r.thang) ?? 0) + r.n);
     dong.set(khoa, d);
   }
   const ds = [...dong.values()].sort((x, y) => soTenViet(x.ten, y.ten));
   const tong = (d: Dong) => [...d.theo.values()].reduce((s, n) => s + n, 0);
+  const trong = (d: Dong) => !d.theo.size;   // N339: chỉ có lần ghi trống số buổi → "—"
   const nhanThang = (t: string) => `${t.slice(5)}/${t.slice(0, 4)}`;
   const aoa: (string | number | null)[][] = [
     ['Người dạy', 'Loại', 'Nơi dạy', ...thang.map(nhanThang), 'Tổng'],
-    ...ds.map((d) => [d.ten, d.loai, d.noi, ...thang.map((t) => d.theo.get(t) ?? 0), tong(d)]),
+    ...ds.map((d) => [d.ten, d.loai, d.noi, ...thang.map((t) => (trong(d) ? '—' : d.theo.get(t) ?? 0)), trong(d) ? '—' : tong(d)]),
     ['Tổng', '', '', ...thang.map((t) => ds.reduce((s, d) => s + (d.theo.get(t) ?? 0), 0)), ds.reduce((s, d) => s + tong(d), 0)],
   ];
   const dem = { nguoiDay: ds.length, buoi: ds.reduce((s, d) => s + tong(d), 0) };

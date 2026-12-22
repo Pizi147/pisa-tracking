@@ -26,7 +26,7 @@ const LA_LOC = (s: string | null): s is Loc => CAC_LOC.includes(s as Loc);
 const ngung = (d: DongTutor) => d.ketLuan?.kl === 'ngung';
 const khop: Record<Loc, (d: DongTutor) => boolean> = {
   'chu-y': (d) => !!d.chuY,
-  'dang-day': (d) => d.buoi > 0 && !ngung(d),
+  'dang-day': (d) => d.lan > 0 && !ngung(d),
   ngung,
   'tat-ca': () => true,
 };
@@ -134,7 +134,7 @@ export default function TutorPage() {
       case 'ten': return ten(d);
       case 'noi': return <span className="text-slate-400">{nhanNoiDay(d.noiDay)}</span>;
       case 'kn': return <span className="text-slate-400">{nhanKyNang(d.kyNang)}</span>;
-      case 'buoi': return <span className="tabular-nums">{d.buoi}</span>;
+      case 'buoi': return <span className="tabular-nums">{d.buoi || '—'}</span>;
       case 'sao': return sao(d.danhGia);
       case 'kl': return ketLuan(d);
       default: return tyLe(d, c.key as TieuChi);
@@ -153,7 +153,7 @@ export default function TutorPage() {
     <tr key={d.id} className={`bam ${mo?.id === d.id ? 'dang-mo' : ''} ${ngung(d) ? 'hang-mo' : ''}`} tabIndex={0}
       onClick={(e) => { if (!(e.target as Element).closest('button,a')) moHang(d); }} onKeyDown={phim(d)}>
       {cot.slice(0, 3).map((c) => o(d, c))}
-      {d.buoi > 0 ? cot.slice(3, 8).map((c) => o(d, c))
+      {d.lan > 0 ? cot.slice(3, 8).map((c) => o(d, c))
         : <OBang c={cot[3]} colSpan={5} className="!text-center text-[13px] text-faint">{t('chưa có buổi trong khoảng')}</OBang>}
       {o(d, cot[8])}
     </tr>
@@ -167,9 +167,9 @@ export default function TutorPage() {
       </div>
       <span className="text-[13px] text-slate-400">{[nhanKyNang(d.kyNang), nhanNoiDay(d.noiDay), d.thieu.length ? chuThieu(d) : null].filter(Boolean).join(' · ')}</span>
       {(d.chuY || d.ketLuan) && <div className="text-[13px]">{ketLuan(d)}{d.chuY && <span className="block text-xs text-faint">{chuSau(d)}</span>}</div>}
-      {d.buoi > 0 ? (
+      {d.lan > 0 ? (
         <div className="grid grid-cols-4 overflow-hidden rounded-lg border" style={{ borderColor: 'var(--line)' }}>
-          {[{ nhan: t('Buổi'), v: <span className="tabular-nums">{d.buoi}</span> }, ...TIEU_CHI.map((c) => ({ nhan: c.k === 'feedbackGv' ? t('Feedback') : c.nhan, v: tyLe(d, c.k) }))].map((o, i) => (
+          {[{ nhan: t('Buổi'), v: <span className="tabular-nums">{d.buoi || '—'}</span> }, ...TIEU_CHI.map((c) => ({ nhan: c.k === 'feedbackGv' ? t('Feedback') : c.nhan, v: tyLe(d, c.k) }))].map((o, i) => (
             <div key={i} className={`grid gap-0.5 px-2 py-1 ${i ? 'border-l' : ''}`} style={{ borderColor: 'var(--line)' }}>
               <span className="truncate text-xs text-slate-400">{o.nhan}</span><span className="text-[14px] font-semibold">{o.v}</span>
             </div>

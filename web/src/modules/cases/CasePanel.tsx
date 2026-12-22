@@ -26,7 +26,7 @@ import {
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
-import { DongBuoiTutor } from './BuoiTutorO.tsx';
+import { DongBuoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
@@ -1031,9 +1031,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   const dem = iv.coTongBuoi ? demBuoi(iv.daDay ?? 0, iv.soBuoi) : null;
   /* TU2-3 (mockup Ⓣ1 C1, R1.15): PA Tutor — dòng tóm tắt kỳ gần nhất "a / b buổi · {tutor}"; có nháp → nhãn "nháp a / b · dd/mm". */
   const laTutor = iv.kind === 'tutor';
-  const fTutor = laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.soBuoi != null) ?? null : null;
+  const fTutor = laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && (f.soBuoi != null || f.buoi?.length)) ?? null : null;
   /* PA có tổng ('x/tổng buổi' đã nói số buổi) → chỉ thêm tên tutor. */
-  const chuTutor = fTutor ? [dem ? null : abBuoi(fTutor.soBuoi, fTutor.buoiDuKien), [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor).filter(Boolean))].join(', ') || null].filter(Boolean).join(' · ') : null;
+  const chuTutor = fTutor ? [dem || fTutor.soBuoi == null ? null : abBuoi(fTutor.soBuoi, fTutor.buoiDuKien), [...new Set((fTutor.buoi ?? []).map((b: BuoiTutor) => b.tutor).filter(Boolean))].join(', ') || null].filter(Boolean).join(' · ') : null;
   const nhapKq = laTutor && dangChay ? iv.nhapKetQua ?? null : null;
   const chuNhap = nhapKq ? [t('nháp'), nhapKq.soBuoi != null ? `${nhapKq.soBuoi}${nhapKq.buoiDuKien != null ? ` / ${nhapKq.buoiDuKien}` : ''}` : null, ngan(nhapKq.luc)].filter(Boolean).join(' · ').replace(/^(nháp|draft) · /, '$1 ') : null;
   const all: any[] = data.interventions ?? [];
@@ -1046,7 +1046,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* Nhãn nháp bấm được (mở form ghi) khi chưa tới kỳ và người xem ghi được; tới kỳ thì nút "Ghi kết quả" đã mở form — nhãn chỉ là chữ. */
   const nhapBam = !!chuNhap && ghiDuoc && !toiKy && !mo;
   const phu = [iv.preset ? [t('Theo quy chế'), iv.mocChu ? dich(iv.mocChu) : null].filter(Boolean).join(' · ') : null,
-    coNguoiDay(iv.kind) ? (iv.performer ? `${nhanNguoiDay(iv.kind) === 'Người dạy' ? t('người dạy') : t('thực hiện')} ${iv.performer}` : t('chưa chọn người dạy')) : null,
+    coNguoiDay(iv.kind) && iv.performer ? `${nhanNguoiDay(iv.kind) === 'Người dạy' ? t('người dạy') : t('thực hiện')} ${iv.performer}` : null,
     dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor,
     fGan ? t('KQ {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) }) : null,
     !dangChay && iv.startedDate && iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : null].filter(Boolean).join(' · ')
@@ -1148,12 +1148,12 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           : <GiaTriSua kieu="go" nhan={t('Sửa số buổi')} sua={nut.sua} onClick={() => setSua('buoi')}><span className="tabular-nums">{t('{n} buổi', { n: iv.soBuoi })}</span></GiaTriSua>}
           {dem && <span className="flex items-center gap-2 text-[13px] text-slate-300"><VachBuoi da={dem.da} tong={dem.tong} tt={dem.tt} />{t('đã học {da}', { da: dem.da })}{dem.tt === 'du' ? ` · ${t('đủ buổi')}` : dem.tt === 'vuot' ? ` · ${t('vượt {x}', { x: dem.da - dem.tong })}` : ` · ${t('còn {n}', { n: dem.con })}`}</span>}</dd>
       </>}
-      {coNguoiDay(iv.kind) && <>
+      {coNguoiDay(iv.kind) && iv.performer && <>
         <dt>{nhanNguoiDay(iv.kind) === 'Người dạy' ? t('Người dạy') : t('Thực hiện')}</dt>
         <dd>
           {/* G2-09: PA không dạy (Tăng cường bài tập, Xếp tự học…) — "người thực hiện", không "người dạy". */}
           <GiaTriSua kieu="chon" nhan={nhanNguoiDay(iv.kind) === 'Người dạy' ? t('Đổi người dạy') : t('Đổi người thực hiện')} sua={nut.sua} mo={tt('nguoi')} onClick={() => setSua(tt('nguoi') ? null : 'nguoi')}>
-            {iv.performer || <span className="font-semibold text-soon">{t('Chưa chọn')}</span>}
+            {iv.performer}
           </GiaTriSua>
           {tt('nguoi') && (
             <div className="w-full basis-full"><div className="sm:max-w-[340px]">
@@ -1286,7 +1286,7 @@ function KetQuaDaGhi({ ds, fGan, homNay, ngan, onSua, lamMoi }: { ds: any[]; fGa
             </div>
             {f.buoi?.length > 0 ? (
               <ol className="m-0 list-none space-y-1 border-l p-0 pl-2.5 text-[13px] text-slate-400" style={{ borderColor: 'var(--line)' }} aria-label={t('Các dòng tutor')}>
-                {f.buoi.map((b: BuoiTutor, j: number) => <DongBuoiTutor key={j} b={b} i={j} nhieu={f.buoi.length > 1} cu={f.buoiDuKien == null} />)}
+                {f.buoi.map((b: BuoiTutor, j: number) => <DongBuoiTutor key={j} b={b} i={j} nhieu={f.buoi.length > 1} cu={tungBuoi(f)} />)}
               </ol>
             ) : f.note ? <span className="text-[13px] text-slate-300"><ChuDich chu={f.note} nguon={{ bang: 'case_followups', id: f.id, cot: 'note' }} /></span> : null}
             {f.nextStep && <span className="text-[13px] text-slate-400">{[dich(NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep), f.decisionNote].filter(Boolean).join(' · ')}</span>}
@@ -1644,12 +1644,12 @@ function buildLichSu(data: CaseDetail, ngan: (d: string | null | undefined) => s
           {f.nguoiDay && <span className="block text-xs text-slate-400">{t('Người dạy: {nguoiDay}', { nguoiDay: f.nguoiDay })}</span>}
           {/* OV-12h: Kết quả PA Tutor theo buổi. */}
           {/* TU2-3 (mockup Ⓣ1 C1, R1.16): "Kỳ … · a / b buổi" rồi các dòng Tutor; lần ghi cũ (không có b) giữ "Buổi n · tutor". */}
-          {f.buoi?.length > 0 && f.soBuoi != null && (
-            <span className="block text-xs font-semibold text-slate-300">{[f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : null, abBuoi(f.soBuoi, f.buoiDuKien)].filter(Boolean).join(' · ')}</span>
+          {f.buoi?.length > 0 && (f.soBuoi != null || f.cycleDue) && (
+            <span className="block text-xs font-semibold text-slate-300">{[f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : null, f.soBuoi != null ? abBuoi(f.soBuoi, f.buoiDuKien) : null].filter(Boolean).join(' · ')}</span>
           )}
           {f.buoi?.length > 0 && (
             <ol className="m-0 mt-0.5 list-none space-y-1.5 border-l p-0 pl-2.5 text-xs text-slate-400" style={{ borderColor: 'var(--line)' }} aria-label={t('Các dòng tutor')}>
-              {f.buoi.map((b: BuoiTutor, i: number) => <DongBuoiTutor key={i} b={b} i={i} nhieu={f.buoi.length > 1} cu={f.buoiDuKien == null} />)}
+              {f.buoi.map((b: BuoiTutor, i: number) => <DongBuoiTutor key={i} b={b} i={i} nhieu={f.buoi.length > 1} cu={tungBuoi(f)} />)}
             </ol>
           )}
           {f.remainingIssue && <span className="block text-xs text-slate-400">{t('Còn tồn / Ghi chú')}: <ChuDich chu={f.remainingIssue} nguon={{ bang: 'case_followups', id: f.id, cot: 'remaining_issue' }} /></span>}

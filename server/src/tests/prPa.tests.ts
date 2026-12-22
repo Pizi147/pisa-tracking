@@ -53,7 +53,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(d.kiemSoBuoiPa(null) === null && d.kiemSoBuoiPa('') === null && d.kiemSoBuoiPa(1) === null && d.kiemSoBuoiPa('60') === null, 'hợp lệ');
     assert([0, 61, 2.5, 'abc', -1].every((v) => d.kiemSoBuoiPa(v) === L), 'ngoài 1–60');
     assert(d.kiemSoBuoiPa(2, 3) === 'Đã dạy 3 buổi — Số buổi từ 3 trở lên, hoặc để trống' && d.kiemSoBuoiPa(3, 3) === null && d.kiemSoBuoiPa(null, 3) === null, 'nhỏ hơn đã dạy');
-    assert(d.kiemSoBuoiTuan(0) === null && d.kiemSoBuoiTuan('60') === null && [null, '', 61, -1, 1.5].every((v) => d.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
+    assert(d.kiemSoBuoiTuan(0) === null && d.kiemSoBuoiTuan('60') === null && d.kiemSoBuoiTuan('') === null && d.kiemSoBuoiTuan(null) === null && [61, -1, 1.5].every((v) => d.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
     const k = (a: number, b: number) => JSON.stringify(d.demBuoi(a, b));
     assert(k(5, 10) === JSON.stringify({ da: 5, tong: 10, con: 5, tt: 'chua' }) && k(10, 10) === JSON.stringify({ da: 10, tong: 10, con: 0, tt: 'du' })
       && k(12, 10) === JSON.stringify({ da: 12, tong: 10, con: 0, tt: 'vuot' }), 'demBuoi');
@@ -284,10 +284,10 @@ export async function runPrPaTests(t: YThucTestKit) {
   const fuCua = (iv: number) => all('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id', iv);
   const revCua = (iv: number) => all('SELECT * FROM case_intervention_revisions WHERE intervention_id = ? ORDER BY id', iv);
 
-  check('PA4 · Kết quả: PA có Số buổi → "Số buổi tuần này" bắt buộc 0–60; Người dạy tuần này không bắt buộc (PR-CT2); đếm 3 + 3 + 2 + 0 = 8/10 qua 4 tuần', () => {
+  check('PA4 · Kết quả: PA có Số buổi → "Số buổi tuần này" 0–60, không bắt buộc (N339) nhưng trống thì cần dòng Tutor; Người dạy tuần này không bắt buộc (PR-CT2); đếm 3 + 3 + 2 + 0 = 8/10 qua 4 tuần', () => {
     const { c, iv } = tutor10('KQ');
     const thieu = maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, nguoiDay: { performerUserId: GV_L } }));
-    assert(thieu.status === 400 && thieu.msg.includes('Số buổi kỳ này'), `thiếu số buổi: ${JSON.stringify(thieu)}`);
+    assert(thieu.status === 400 && thieu.msg.includes('dòng Tutor'), `thiếu số buổi lẫn dòng Tutor: ${JSON.stringify(thieu)}`);
     const vuot = maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, soBuoi: 61, nguoiDay: { performerUserId: GV_L } }));
     assert(vuot.status === 400 && vuot.msg.includes('Từ 0 đến 60 buổi'), `61: ${JSON.stringify(vuot)}`);
     assert(fuCua(iv).length === 0, 'lỗi mà vẫn ghi');
@@ -578,7 +578,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(d.thanSuaPa({ ...goc, nguoi: { kieu: 'ngoai', ten: 'Cô Lan' } }, goc, { moi: '', cu: null }).performerName === 'Cô Lan', 'người ngoài');
     const pl = d.paPayload({ ...tutor, kind: 'self_study', nguoi: { kieu: 'toi' } });
     assert(pl.soBuoi === 10 && !('performerSelf' in pl), 'Tự học: có Số buổi, không người');
-    assert(d.paPayload({ ...tutor, kind: 'teaching_adjust' }).soBuoi === null, 'loại không Số buổi → null');
+    assert(!('soBuoi' in d.paPayload({ ...tutor, kind: 'teaching_adjust' })) && !('soBuoi' in d.paPayload({ ...tutor, soBuoi: ' ' })), 'N339: loại không Số buổi / để trống → không gửi');
   });
   check('PA15 · Xác nhận PA: gửi khoá người = đặt lại (cả ba trống → xoá người, vẫn chạy — chủ SP 19/10 không bắt Người dạy); không gửi khoá nào → giữ người máy gán', () => {
     const c = caseThu('XN2');
@@ -628,15 +628,16 @@ export async function runPrPaTests(t: YThucTestKit) {
       && k(3, 10, '') === '3>3/10·7·chua·0' && k(3, 10, 'x') === '3>3/10·7·chua·0', 'demSauKetQua');
     const tutor = { kind: 'tutor', soBuoi: 10 };
     const khoa = (pa: any, tuan: string, ng: any) => d.loiKetQuaTuan(pa, tuan, ng).map((l: any) => `${l.khoa}:${l.lyDo}`).join('|');
-    assert(khoa(tutor, '2', null) === '' && khoa(tutor, '0', null) === '' && khoa(tutor, '', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'
+    assert(khoa(tutor, '2', null) === '' && khoa(tutor, '0', null) === '' && khoa(tutor, '', null) === '' && khoa(tutor, '61', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* N339 */
       && khoa(tutor, '1', { kieu: 'ngoai', ten: 'A' }) === '' && khoa({ kind: 'bo_tro', soBuoi: 10 }, '1', { kieu: 'ngoai', ten: 'A' }).startsWith('nguoi-day:Gõ tên')   /* TU1: Tutor không ô Người dạy */
-      && khoa({ kind: 'tutor', soBuoi: null }, '', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* OV-12h: mọi PA Tutor */
+      && khoa({ kind: 'tutor', soBuoi: null }, 'x', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* OV-12h: mọi PA Tutor */
       && khoa({ kind: 'tutor', soBuoi: null, cu: true }, '', null) === ''
       && khoa({ kind: 'self_study', soBuoi: 8 }, '2', null) === '', `loiKetQuaTuan: ${khoa(tutor, '2', null)}`);
     assert(JSON.stringify(d.thanKetQuaTuan(tutor, '0', null)) === '{"soBuoi":0}'
       && JSON.stringify(d.thanKetQuaTuan({ kind: 'self_study', soBuoi: 8 }, '2', { kieu: 'tai_khoan', id: 5, ten: 'X' })) === '{"soBuoi":2}'
       && JSON.stringify(d.thanKetQuaTuan({ kind: 'teaching_adjust', soBuoi: null }, '1', null)) === '{}'   /* N273 c6 */
-      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '1', null)) === '{"nguoiDay":{}}', 'thanKetQuaTuan');
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '1', null)) === '{"soBuoi":1,"nguoiDay":{}}'   /* N339: Bổ trợ luôn có ô */
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '', null)) === '{"soBuoi":null,"nguoiDay":{}}', 'thanKetQuaTuan');
     /* Máy chủ nhận đúng thân web gửi: 0 buổi hay 2 buổi không người dạy → đều lưu (PR-CT2). */
     const { c, iv } = tutor10('KQ0');
     cases.updateResult(P.lrTeacher, iv, { ...KQ, ...d.thanKetQuaTuan(tutor, '2', null), observedOn: t.addDays(TODAY, -7) });

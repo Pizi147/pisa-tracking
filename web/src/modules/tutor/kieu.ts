@@ -5,7 +5,8 @@ import { t } from '@shared/i18n/index.ts';
 export type KetLuan = 'on' | 'can_cai_thien' | 'ngung';
 export type TyLe = [number, number];
 export type NoiDay = { id: number; ten: string } | 'online' | null;
-export type SoTutor = { buoi: number; chuanBi: TyLe; taiLieu: TyLe; feedbackGv: TyLe; danhGia: number | null };
+/** `lan` = số lần ghi (dòng); N339: `lan` > 0 mà `buoi` = 0 → số buổi để trống, hiện "—". */
+export type SoTutor = { buoi: number; lan: number; chuanBi: TyLe; taiLieu: TyLe; feedbackGv: TyLe; danhGia: number | null };
 export type DongTutor = SoTutor & {
   id: number; ten: string; sdt: string | null; noiDay: NoiDay; kyNang: string[];
   ketLuan: { kl: KetLuan; luc: string } | null; chuY: string | null; thieu: ('sdt' | 'noiDay')[];
@@ -21,7 +22,7 @@ export type BangTutor = {
   coDanhBa: boolean; chiNhanhDanhBa: ChiNhanh[] | null;
 };
 export type BuoiDay = {
-  id: number; ngay: string; hocVien: string; lop: string | null; nguoiGhi: string | null; kn: string; soBuoi: number;
+  id: number; ngay: string; hocVien: string; lop: string | null; nguoiGhi: string | null; kn: string; soBuoi: number | null;
   chuanBi: boolean | null; taiLieu: boolean | null; feedbackGv: boolean | null; danhGia: number | null; nhanXet: string; nhanXetTutor: string | null;
 };
 export type NhanXet = { id: number; kl: KetLuan; noiDung: string; luc: string; suaLuc: string | null; nguoi: string; coSua: boolean; coXoa: boolean };

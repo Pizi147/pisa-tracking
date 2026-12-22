@@ -21,7 +21,7 @@ import { skillShort } from '../../lib/format.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, HOAN_TAC_PA_MS, INTERVENTION_KIND_LABEL, TRAN_CHU,
   dsLoi, duongHoSoHocVien, kiemGhiRoKhac, tenMonNgan, tuanLich, reasonNeedsText,
-  datLaiNguoi, khacNguoi, loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, paPayload, type GiaTriPa,
+  loiFormPa, nguoiCuaPa, nguoiMacDinh, paMoi, thanSuaPa, type GiaTriPa,
   type CaseDismissReason,
 } from '@shared/domain/index.ts';
 import { laCauMauPaCu } from '@shared/domain/index.ts';
@@ -154,12 +154,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
     try {
       let paSua: Record<string, unknown> | undefined;
       if (sua && v && goc) {
-        const p = paPayload(v);
-        paSua = {
-          ...(v.description.trim() !== goc.description.trim() ? { description: p.description } : {}),
-          ...(v.soBuoi.trim() !== goc.soBuoi.trim() ? { soBuoi: p.soBuoi } : {}),
-          ...(khacNguoi(v.nguoi, goc.nguoi) ? datLaiNguoi(v.nguoi) : {}),
-        };
+        paSua = thanSuaPa(v, goc, { moi: '', cu: null });
       }
       await api.post(`/cases/${caseId}/xac-nhan`, { nhom, moTa: moTa.trim(), ...(paSua && Object.keys(paSua).length ? { pa: paSua } : {}) });
       invalidateCases();
@@ -187,7 +182,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
       {cau2 && <p className="m-0 mt-0.5 text-[13px] text-slate-300">{cau2}</p>}
     </div></div>
   ) : (
-    <FormPa phang v={v} dat={(p) => setV((x) => (x ? { ...x, ...p } : x))} lf={lf} loi={loi} studentId={data.student?.id} quyChe={{ mocChu: pa.mocChu ?? null }}
+    <FormPa phang v={v} dat={(p) => setV((x) => (x ? { ...x, ...p } : x))} lf={lf} loi={loi} studentId={data.student?.id} goc={goc ?? undefined} quyChe={{ mocChu: pa.mocChu ?? null }}
       ngay={<NgayKhoa chu={pa.mocChu ?? t('đến Cuối khoá')} />} />
   );
   const nut = <NutVaTiep chu={t('Xác nhận Case')} chuTiep={t('Xác nhận · việc tiếp ›')} busy={busy} bam={bam} tiep={tiep} luu={(x) => void luu(x)} />;
@@ -291,10 +286,9 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
           hoanTac: yc ? async () => { await api.post(`/yeu-cau/${yc}/rut`); invalidateCases(); } : undefined,
         });
       } else {
-        const { description, soBuoi } = paPayload(v);
-        /* Người: chỉ gửi khi đổi (người máy gán đã nghỉ mà không đụng thì không bị 400); đổi thì đủ ba khoá — trống = xoá người. */
+        /* Người, Số buổi: chỉ gửi khi đổi (N339: số máy gán còn nguyên; người máy gán đã nghỉ mà không đụng thì không bị 400); đổi thì đủ ba khoá — trống = xoá. */
         const ct = await api.post<any>(`/interventions/${pa.id}/xac-nhan-pa`, {
-          description, soBuoi, batDau, ...(paGv ? { chon: 'them' } : {}), ...(khacNguoi(v.nguoi, nguoiCuaPa(pa)) ? datLaiNguoi(v.nguoi) : {}),
+          ...thanSuaPa(v, goc, { moi: '', cu: null }), description: v.description.trim(), batDau, ...(paGv ? { chon: 'them' } : {}),
         });
         invalidateCases();
         const iv = (ct?.interventions ?? []).find((x: any) => x.id === pa.id);
@@ -419,7 +413,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, ...chung }
               {!giuPa && <>
               {/* Mockup A1: "Phương án · Học Tutor" + thẻ "theo quy chế" · mốc — KHÔNG hộp lồng vạch trái. */}
               {!trongThe && <MucH>{t('Phương án · {loai}', { loai: tenLoai })}<TheMuc>{t('theo quy chế')}</TheMuc>{pa.mocChu && <TheMuc>{dich(pa.mocChu)}</TheMuc>}</MucH>}
-              <FormPa phang xacNhan v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id}
+              <FormPa phang xacNhan v={v} dat={(p) => setV((x) => ({ ...x, ...p }))} lf={lf} loi={loi} toiThieu={CHU_TOI_THIEU_CASE} studentId={data.student?.id} goc={goc}
                 ngay={(
                   <Truong nhan={t('Bắt đầu')} batBuoc loi={lf.loiCua(loi, 'bat-dau')}>
                     <ONgay kieu="ngay" value={batDau} onChange={setBatDau} toiThieu={homNay} ariaLabel={t('Bắt đầu')} id={lf.oId('bat-dau')} />

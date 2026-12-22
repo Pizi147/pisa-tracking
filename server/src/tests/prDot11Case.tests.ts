@@ -523,4 +523,91 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     const truoc = JSON.stringify([ph(1), ph(2)]);
     assert(!mig.dongViecMtCu(conn).hv.includes(sid) && JSON.stringify([ph(1), ph(2)]) === truoc, 'chạy lại không đổi gì');
   }));
+
+  // ---------------------------------------------------------------- Việc 5 · Người dạy, Số buổi không bắt buộc (N339)
+  const trang: any = await import('../tutors/trang.ts');
+  /** Case L của MT1 + PA `kind` không số buổi, đang chạy; `kq` ghi Kết quả bằng QL. */
+  const paChay = (kind = 'tutor') => {
+    dungHv(); cham(1, 1);
+    const c = caseL();
+    cases.recordIntervention(QL, c.id, { kind: kind === 'bo_tro' ? 'self_study' : kind, description: 'Kèm riêng Section 3 mỗi tuần', status: 'started', startedDate: demoToday() });
+    const id = paCua(c.id).filter((x) => x.preset !== 1).at(-1).id as number;
+    if (kind === 'bo_tro') conn.prepare(`UPDATE case_interventions SET kind = 'bo_tro', status = 'started', approval_state = NULL WHERE id = ?`).run(id);   // Bổ trợ không thêm tay được
+    xoaNho();
+    return { c, id };
+  };
+  const kq = (them: Record<string, unknown> = {}) => ({ decision: 'keep', outcome: 'partial', note: 'Làm đúng thêm ba câu so với tuần trước', observedOn: demoToday(), ...them });
+  const lanCuoi = (ivId: number) => one('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', ivId);
+  const dongCua = (fid: number) => all('SELECT * FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so', fid);
+  const nd = (x: Record<string, unknown> = {}) => ({ tutor: 'Tutor Ngoài', nhanXet: 'Chữa Section 3 điền bảng', ...x });
+  const dtoKq = (caseId: number, fid: number) => cases.caseDetail(QL, caseId).followups.find((x: any) => x.id === fid);
+
+  check('D11-26 · luật thuần: loại nào có ô Số buổi; trống hợp lệ, gõ sai vẫn báo; ghi nhanh giữ như cũ; dòng Tutor khi số buổi trống', () => {
+    assert(dm.coSoBuoiKy({ kind: 'tutor' }) && dm.coSoBuoiKy({ kind: 'bo_tro' }) && dm.coSoBuoiKy({ kind: 'bo_tro_mien_phi' }) && dm.coSoBuoiKy({ kind: 'self_study', soBuoi: 8 })
+      && !dm.coSoBuoiKy({ kind: 'self_study' }) && !dm.coSoBuoiKy({ kind: 'teaching_adjust' }) && !dm.coSoBuoiKy({ kind: 'tutor', cu: true }), 'coSoBuoiKy');
+    assert(dm.kiemSoBuoiTuan('') === null && dm.kiemSoBuoiTuan(null) === null && [61, -1, 1.5, 'x'].every((v) => dm.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
+    assert(dm.kiemSoBuoiKy('', '') === null && dm.kiemSoBuoiKy('', 2) === null && dm.kiemSoBuoiKy(1, 61) !== null, 'kiemSoBuoiKy');
+    assert(dm.ghiNhanhDuoc({ kind: 'bo_tro' }) && !dm.ghiNhanhDuoc({ kind: 'bo_tro', soBuoi: 5 }) && !dm.ghiNhanhDuoc({ kind: 'tutor' }) && !dm.ghiNhanhDuoc({ kind: 'bo_tro_mien_phi' }), 'ghi nhanh không đổi');
+    assert(dm.kiemBuoiTutor(null, [nd(), nd({ soBuoi: 3 })]) === null && !!dm.kiemBuoiTutor(null, []) && !!dm.kiemBuoiTutor(null, [nd({ nhanXet: '' })]) && !!dm.kiemBuoiTutor(0, [nd()]), 'kiemBuoiTutor');
+    const pa0 = dm.paPayload({ kind: 'bo_tro', description: 'Bổ trợ nhóm', soBuoi: '', nguoi: null, ghiRo: '' });
+    assert(!('soBuoi' in pa0) && !('performerUserId' in pa0) && dm.paPayload({ kind: 'bo_tro', description: 'Bổ trợ nhóm', soBuoi: '6', nguoi: null, ghiRo: '' }).soBuoi === 6, JSON.stringify(pa0));
+  });
+
+  check('D11-27 · Tutor trống số buổi + Nội dung → lưu, còn dòng Tutor, số buổi đọc ra trống; thiếu Nội dung → 400; 0 buổi → không dòng; gõ 61 → 400', () => thu(() => {
+    const { c, id } = paChay();
+    assert(loiCua(() => cases.updateResult(QL, id, kq({ buoi: [] })))?.status === 400 && loiCua(() => cases.updateResult(QL, id, kq({ buoi: [nd({ nhanXet: '' })] })))?.status === 400, 'thiếu Nội dung');
+    assert(loiCua(() => cases.updateResult(QL, id, kq({ soBuoi: 61, buoi: [nd()] })))?.status === 400 && !lanCuoi(id), '61 buổi');
+    cases.updateResult(QL, id, kq({ soBuoi: null, buoi: [nd()] })); xoaNho();
+    const f = lanCuoi(id);
+    assert(f.so_buoi === null && dongCua(f.id).length === 1, JSON.stringify([f.so_buoi, dongCua(f.id)]));
+    const d1 = dtoKq(c.id, f.id);
+    assert(d1.soBuoi === null && d1.buoi.length === 1 && d1.buoi[0].tutor === 'Tutor Ngoài' && d1.buoi[0].soBuoi === null, JSON.stringify(d1.buoi));
+  }));
+
+  check('D11-28 · sửa lần ghi trống số buổi: đổi Nội dung giữ dòng Tutor, bỏ trống Nội dung → 400, thêm số buổi được, đổi lựa chọn vẫn giữ dòng', () => thu(() => {
+    const { c, id } = paChay();
+    cases.updateResult(QL, id, kq({ buoi: [nd()] })); xoaNho();
+    const f = lanCuoi(id);
+    const sua = (them: Record<string, unknown>) => { cases.suaKetQua(QL, lanCuoi(id).id, kq(them)); xoaNho(); };
+    sua({ buoi: [nd({ nhanXet: 'Chữa Section 4 điền từ' })] });
+    assert(dongCua(f.id)[0].nhan_xet === 'Chữa Section 4 điền từ' && lanCuoi(id).so_buoi === null, 'sửa Nội dung');
+    assert(loiCua(() => sua({ buoi: [] }))?.status === 400 && dongCua(f.id).length === 1, 'không coi là lần ghi cũ');
+    sua({ outcome: 'improved', buoi: [nd()] });
+    assert(lanCuoi(id).outcome === 'improved' && dongCua(lanCuoi(id).id).length === 1 && lanCuoi(id).so_buoi === null, 'đổi lựa chọn (đường đảo)');
+    sua({ outcome: 'improved', soBuoi: 2, buoi: [nd({ soBuoi: 2 })] });
+    assert(dtoKq(c.id, lanCuoi(id).id).buoi[0].soBuoi === 2 && lanCuoi(id).so_buoi === 2, 'thêm số buổi');
+  }));
+
+  check('D11-29 · Bổ trợ không có số buổi: có ô, trống lưu được, gõ thì lưu; Tự học không số buổi không có ô', () => thu(() => {
+    const { id } = paChay('bo_tro');
+    cases.updateResult(QL, id, kq()); assert(lanCuoi(id).so_buoi === null, 'trống');
+    cases.suaKetQua(QL, lanCuoi(id).id, kq({ soBuoi: 3 })); assert(lanCuoi(id).so_buoi === 3, `gõ 3: ${lanCuoi(id).so_buoi}`);
+  }));
+
+  check('D11-30 · trang Tutor, panel, tên gõ tay, Excel: lần ghi trống số buổi không cộng Buổi, tỉ lệ vẫn đếm lần ghi', () => thu(() => {
+    const { id } = paChay();
+    const tid = one('SELECT id FROM tutors WHERE user_id IS NULL ORDER BY id').id as number;
+    const k = { tu: demoToday(), den: demoToday() }, th = demoToday().slice(0, 7);
+    const dongT = () => trang.bangTutor(QL, k).dong.find((x: any) => x.id === tid);
+    const oExcel = () => trang.xuatSoBuoi(QL, th, th).sheets[0].aoa;
+    const truoc = { b: dongT()?.buoi ?? 0, n: dongT()?.chuanBi[1] ?? 0, go: trang.bangTutor(QL, k).goTay.soBuoi, tong: oExcel().at(-1).at(-1) };
+    cases.updateResult(QL, id, kq({ buoi: [nd({ tutorId: tid, chuanBi: true }), nd({ tutor: 'Người Gõ Tay Mới' })] })); xoaNho();
+    const sau = dongT();
+    assert(sau.buoi === truoc.b && sau.lan > 0 && sau.chuanBi[1] === truoc.n + 1, `bảng: ${JSON.stringify([truoc, sau.buoi, sau.chuanBi])}`);
+    assert(trang.bangTutor(QL, k).goTay.soBuoi === truoc.go, 'dải tên gõ tay');
+    assert(trang.tenGoTay(QL).find((g: any) => g.ten === 'Người Gõ Tay Mới')?.soBuoi === 0, 'hộp Gộp');
+    const p = trang.panelTutor(QL, tid, k);
+    assert(p.so.buoi === truoc.b && p.buoi[0].soBuoi === null, `panel: ${JSON.stringify([p.so.buoi, p.buoi[0]])}`);
+    const x = oExcel();
+    assert(x.at(-1).at(-1) === truoc.tong && x.find((r: any) => String(r[0]).startsWith('Người Gõ Tay Mới')).at(-1) === '—', JSON.stringify(x.slice(-3)));
+  }));
+
+  check('D11-31 · Xác nhận PA không gửi Số buổi / Người dạy → số máy gán còn nguyên; gửi null thì xoá', () => thu(() => {
+    dungHv(); cham(1, 1);
+    const c = caseL(), cho = choCua(c.id)[0];
+    conn.prepare('UPDATE case_interventions SET so_buoi = 6 WHERE id = ?').run(cho.id);
+    const { soBuoi: _s, ...than } = duXacNhan(conn, cho.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }) as any;
+    sosAuto.xacNhanPaQuyChe(QL, cho.id, than);
+    assert(one('SELECT so_buoi s FROM case_interventions WHERE id = ?', cho.id).s === 6, 'còn nguyên');
+  }));
 }

@@ -41,10 +41,12 @@ export async function runPrTubTests(t: any) {
   const themTutor = (ten: string, noi: string | null = 'MB', kn = 'L,R', sdt: string | null = null) => Number(run(
     `INSERT INTO tutors (ten, sdt, noi_day_branch_id, chi_online, ky_nang, created_at) VALUES (?,?,?,?,?,?)`,
     ten, sdt, noi && noi !== 'online' ? cn(noi) : null, noi === 'online' ? 1 : 0, kn, '2026-09-01T00:00:00.000Z').lastInsertRowid);
-  const themBuoi = (tutorId: number | null, o: { cb?: number | null; tl?: number | null; fb?: number | null; sao?: number | null; ghi?: string; lop?: number; ten?: string; fu?: number } = {}) =>
-    Number(run(`INSERT INTO case_followup_buoi (followup_id, buoi_so, tutor_ten, nhan_xet, tutor_id, chuan_bi, tai_lieu, feedback_gv, danh_gia, lop_id, ghi_luc)
+  const themBuoi = (tutorId: number | null, o: { cb?: number | null; tl?: number | null; fb?: number | null; sao?: number | null; ghi?: string; lop?: number; ten?: string; fu?: number } = {}) => {
+    run('UPDATE case_followups SET so_buoi = COALESCE(so_buoi, 1) WHERE id = ?', o.fu ?? FU);   // N339: lần ghi trống số buổi không cộng vào "Buổi"
+    return Number(run(`INSERT INTO case_followup_buoi (followup_id, buoi_so, tutor_ten, nhan_xet, tutor_id, chuan_bi, tai_lieu, feedback_gv, danh_gia, lop_id, ghi_luc)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`, o.fu ?? FU, ++soBuoi, o.ten ?? 'x', 'Nhận xét buổi', tutorId, o.cb === undefined ? 1 : o.cb, o.tl === undefined ? 1 : o.tl,
     o.fb === undefined ? 1 : o.fb, o.sao ?? null, o.lop ?? lopCua('MB'), o.ghi ?? '2026-09-10T03:00:00.000Z').lastInsertRowid);
+  };
   const nhanXet = (tutorId: number, kl: string, luc: string, nguoi = HT.userId) =>
     run(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?,?,?,?,?)`, tutorId, kl, 'Nhận xét thử đủ dài', nguoi, luc);
   /* Rà #1872 C4: trang Tutor lọc theo ngày nghiệp vụ `observed_on` — đặt cả hai như lần ghi thật (ngày VN của lúc ghi). */

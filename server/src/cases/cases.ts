@@ -4487,7 +4487,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
   const { remainingIssue, soBuoiTuan, buoiDuKien, metrics } = kq;
   const nguoiDay = input.nguoiDay === undefined && opts.nguoiDayCu ? opts.nguoiDayCu : kq.nguoiDay;
   /* Rà #1862: sửa lần ghi chưa có dòng Tutor (trước OV-12h) mà không gửi dòng → giữ như cũ, không đòi dòng (như Sửa chữ). */
-  const buoi = input.buoi === undefined && opts.buoiTruoc && !opts.buoiTruoc.length ? null
+  const buoi = opts.giuCu || (input.buoi === undefined && opts.buoiTruoc && !opts.buoiTruoc.length) ? null
     : buoiTutorCua(iv, soBuoiTuan, input.buoi, opts.buoiTruoc);
   /* Điều chỉnh: chuẩn hoá TRƯỚC giao dịch; sai thì không ghi gì. Số buổi mới ≥ đã dạy SAU tuần này. */
   const adjustPatch = nextStep === 'adjust'
@@ -4778,7 +4778,7 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
 }, cu = false) {
   const remainingIssue = String(input.remainingIssue ?? '').trim() || null;
   if (remainingIssue && remainingIssue.length > TRAN_CHU_DAI) throw loi(400, 'Vấn đề còn tồn / Ghi chú tối đa {n} ký tự.', { n: TRAN_CHU_DAI });
-  /* PR-PA (§8): PA có Số buổi → Số buổi tuần này bắt buộc (0–60). PA không Số buổi: không lưu số.
+  /* PR-PA (§8), N339: loại có ô Số buổi (`coSoBuoiKy`) — trống được, có gõ thì 0–60. Loại khác: không lưu số.
      PR-CT2: Người dạy tuần này KHÔNG bắt buộc; có thì vẫn kiểm (tài khoản đang làm việc / tên ngoài). */
   const coDem = coSoBuoiKy({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, cu });   // OV-12h: mọi PA Tutor có ô này
   const loiTuan = coDem ? kiemSoBuoiKy(input.soBuoi, input.buoiDuKien) : null;   // TU2-1: "a / b"
@@ -4796,11 +4796,11 @@ function chuKetQuaTuan(p: Principal, iv: any, c: any, input: {
 }
 
 /**
- * OV-12h · TU3–TU6: MỌI PA Tutor → 1…a dòng Tutor, Σ số buổi = a (a = 0 không dòng); loại khác / không có ô số buổi → null (không ghi bảng).
+ * OV-12h · TU3–TU6: MỌI PA Tutor → 1…a dòng Tutor, Σ số buổi = a (a = 0 không dòng; N339: a trống vẫn ghi dòng, Nội dung bắt buộc); loại khác → null (không ghi bảng).
  * `tutorId` phải có trong danh bạ; `gvId` (TU4) phải là GV đang làm việc — dòng danh bạ của GV tìm / tạo trong giao dịch ghi (`ghiBuoiTutor`).
  */
 function buoiTutorCua(iv: any, soBuoiTuan: number | null, buoi: unknown, truoc: readonly DongBuoiCu[] = []): BuoiTutor[] | null {
-  if (!canBuoiTutor({ kind: iv.kind }) || soBuoiTuan === null) return null;
+  if (!canBuoiTutor({ kind: iv.kind })) return null;
   /* Lần ghi đang sửa: tutor đã có thì giữ (kể cả GV đã nghỉ) · Nội dung cũ giữ nguyên không bị chặn ≥ 8 ký tự. */
   const giuTutor = new Set(truoc.flatMap((r) => (r.tutor_id ? [r.tutor_id] : [])));
   /* ponytail: web cũ (trước TU2-3) chọn dòng GV của `/tutors/chon` gửi `tutorId` = −gvId (GV chưa có dòng danh bạ) — đổi về `gvId`; gỡ khi TU2-3 merge. */
@@ -4808,7 +4808,7 @@ function buoiTutorCua(iv: any, soBuoiTuan: number | null, buoi: unknown, truoc: 
   const sai = kiemBuoiTutor(soBuoiTuan, vao, new Set(truoc.map((r) => String(r.nhan_xet ?? '').trim())));
   if (sai) throw loi(400, 'Buổi tutor: {loi}.', { loi: sai });
   const ds: BuoiTutor[] = (vao as any[]).map((b) => ({
-    tutorId: b.gvId ? null : b.tutorId ?? null, gvId: b.gvId ?? null, soBuoi: b.soBuoi ?? 1, tutor: String(b.tutor ?? '').trim(), nhanXet: String(b.nhanXet).trim(),
+    tutorId: b.gvId ? null : b.tutorId ?? null, gvId: b.gvId ?? null, soBuoi: soBuoiTuan === null ? null : b.soBuoi ?? 1, tutor: String(b.tutor ?? '').trim(), nhanXet: String(b.nhanXet).trim(),
     hinhThuc: b.hinhThuc ?? null, chuanBi: b.chuanBi ?? null, taiLieu: b.taiLieu ?? null, feedbackGv: b.feedbackGv ?? null, danhGia: b.danhGia ?? null,
     nhanXetTutor: String(b.nhanXetTutor ?? '').trim() || null,
   }));
@@ -4861,11 +4861,13 @@ type DongBuoiCu = { buoi_so: number; tutor_id: number | null; nhan_xet?: string 
 /** Một câu đọc đủ cột (giữ `ghi_luc` / `lop_id`, nhật ký trước → sau qua `buoiTuDong`). */
 const docBuoiCu = (conn: any, followupId: number): DongBuoiCu[] =>
   conn.prepare(`SELECT b.buoi_so, b.ghi_luc, b.lop_id, ${COT_BUOI} FROM case_followup_buoi b WHERE b.followup_id = ? ORDER BY b.buoi_so`).all(followupId);
+/** N339: số buổi của dòng Tutor (bí danh `b`) — lần ghi để TRỐNG số buổi thì NULL (cột `b.so_buoi` là NOT NULL, lưu 1 cho đủ cột); mọi nơi đọc / cộng buổi qua đây. */
+export const SO_BUOI_DONG = '(SELECT CASE WHEN fs.so_buoi IS NOT NULL THEN b.so_buoi END FROM case_followups fs WHERE fs.id = b.followup_id)';
 /** Cột buổi trả web (caseDetail, Sửa kết quả) — bí danh `b`. */
-const COT_BUOI = 'b.tutor_id, b.tutor_ten, b.nhan_xet, b.hinh_thuc, b.chuan_bi, b.tai_lieu, b.feedback_gv, b.danh_gia, b.nhan_xet_tutor, b.so_buoi';
+const COT_BUOI = `b.tutor_id, b.tutor_ten, b.nhan_xet, b.hinh_thuc, b.chuan_bi, b.tai_lieu, b.feedback_gv, b.danh_gia, b.nhan_xet_tutor, ${SO_BUOI_DONG} AS so_buoi`;
 const coKhong = (v: number | null) => (v == null ? null : v === 1);
 const buoiTuDong = (b: any): BuoiTutor => ({
-  tutorId: b.tutor_id ?? null, soBuoi: b.so_buoi ?? 1, tutor: b.tutor_ten, nhanXet: b.nhan_xet, hinhThuc: b.hinh_thuc ?? null,
+  tutorId: b.tutor_id ?? null, soBuoi: b.so_buoi ?? null, tutor: b.tutor_ten, nhanXet: b.nhan_xet, hinhThuc: b.hinh_thuc ?? null,
   chuanBi: coKhong(b.chuan_bi), taiLieu: coKhong(b.tai_lieu), feedbackGv: coKhong(b.feedback_gv), danhGia: b.danh_gia ?? null, nhanXetTutor: b.nhan_xet_tutor ?? null,
 });
 /**
@@ -5042,7 +5044,7 @@ export function suaKetQua(p: Principal, followupId: number, input: VaoKetQua) {
     const buoiTruoc = docBuoiCu(conn, chinh.id);   // TU-a: đọc TRƯỚC khi đảo (xoá lần ghi xoá theo dòng buổi)
     daoKetQua(conn, p, x, khoaTep);
     const truocMax = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_followups').get() as any).m as number;
-    updateResult(p, iv.id, vao, { boQuaKy: true, khongTraCase: true, giuYeuCau: !!x.the, giuCu: laLanGhiCu(chinh, vao), buoiTruoc,
+    updateResult(p, iv.id, vao, { boQuaKy: true, khongTraCase: true, giuYeuCau: !!x.the, giuCu: laLanGhiCu(chinh, vao, buoiTruoc), buoiTruoc,
       nguoiDayCu: { userId: chinh.phu_trach_user_id ?? null, name: chinh.phu_trach_ten ?? null }, noteCu: String(chinh.note ?? '').trim() });   // OV-12h: lần ghi cũ không số buổi
     const moi = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(iv.id) as any;
     /* Quản lý sửa hộ: lần ghi vẫn là của người đã ghi (họ còn sửa tiếp được); ai sửa nằm ở nhật ký. */
@@ -5074,8 +5076,10 @@ export function suaKetQua(p: Principal, followupId: number, input: VaoKetQua) {
   return caseDetail(p, caseId);
 }
 
-/** OV-12h: lần ghi Tutor CŨ chưa có số buổi, sửa mà không gửi số buổi → giữ như trước (không hỏi). TU18: gửi số buổi = sửa đủ phần Tutor. */
-const laLanGhiCu = (f: any, vao: { soBuoi?: unknown }) => f.so_buoi == null && soBuoiTu(vao.soBuoi) === null;
+/** OV-12h: lần ghi Tutor CŨ chưa có số buổi lẫn dòng Tutor, sửa mà không gửi phần Tutor → giữ như trước (không hỏi). TU18: gửi số buổi = sửa đủ phần Tutor.
+    N339: lần ghi để trống số buổi vẫn có dòng Tutor — không phải lần ghi cũ. */
+const laLanGhiCu = (f: any, vao: { soBuoi?: unknown; buoi?: unknown }, truoc: readonly DongBuoiCu[]) =>
+  f.so_buoi == null && soBuoiTu(vao.soBuoi) === null && !truoc.length && !(Array.isArray(vao.buoi) && vao.buoi.length);
 
 /**
  * HOÀN TÁC LẦN GHI KẾT QUẢ VỪA LƯU (OV-13b: "✓ Đã lưu · Hoàn tác" ở dòng ghi nhanh / panel) — cùng quyền + chặn như Sửa (`nguCanhSuaKetQua`): đảo hệ quả
@@ -5217,7 +5221,8 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   const { chinh, iv } = x;
   /* Cùng quyền như lúc ghi (đường đảo kiểm qua `updateResult`); rà chặn cứng ③: người ghi (GV cũ N71, PA đã khép) sửa chữ lần của mình trong `HOAN_TAC_PHUT`. */
   if (!vuaLamTrongHanHoanTac(p, chinh.observer_user_id, chinh.created_at)) kiemQuyenPa(p, iv, x.c);
-  const cu = laLanGhiCu(chinh, vao);   // OV-12h: lần ghi cũ (không số buổi) giữ như trước
+  const truocBuoi = docBuoiCu(conn, chinh.id);
+  const cu = laLanGhiCu(chinh, vao, truocBuoi);   // OV-12h: lần ghi cũ (không số buổi) giữ như trước
   const vangKt = vao.ketThucVang === true;   // PTA 03/12: như `updateResult` — Kết thúc vì vắng: Nhận xét trống = lý do kết thúc
   const note = (vao.note ?? '').trim() || (vangKt ? String(vao.decisionNote ?? '').trim() : '');
   /* S4-LUAT (a): ghi chú (Tutor: ghép từ Nội dung các dòng) giữ nguyên chữ lần ghi cũ → không chặn ≥ 8 (lần ghi trước luật), như `kiemBuoiTutor`. */
@@ -5234,7 +5239,6 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   }
   const t = chuKetQuaTuan(p, iv, x.c, vao, cu);   // `vao.buoiDuKien`: web cũ không gửi "b" → `suaKetQua` đã điền "b" cũ
   /* OV-12h · TU18: sửa lần ghi Tutor (mọi lần, kể cả lần cũ) — gửi dòng Tutor, hoặc lần ghi đã có dòng, thì kiểm như lúc ghi và thay; lần ghi cũ không gửi thì giữ. */
-  const truocBuoi = docBuoiCu(conn, chinh.id);
   const buoi = cu || (vao.buoi === undefined && !truocBuoi.length) ? null
     : buoiTutorCua(iv, t.soBuoiTuan, vao.buoi, truocBuoi);
   /* Rà #1862: thân không có `nguoiDay` (web mới: PA Tutor không còn ô Người dạy kỳ này) → giữ người đã ghi, không xoá. */

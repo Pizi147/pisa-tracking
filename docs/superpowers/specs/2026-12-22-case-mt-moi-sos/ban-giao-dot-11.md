@@ -8,6 +8,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 2 xong: máy hỏi mỗi MT mới còn SOS (một PA chờ, `moc_tu_luot`), D11-3 … D11-9. 50 tệp phép kiểm liên quan: 2 074 đạt, 0 lỗi. Migrate trên bản chép: chạy lại không đổi gì.
 - Việc 3 xong: chọn PA ở máy chủ (`cases/chonPa.ts`, `xacNhanPaQuyChe` nhận `chon` + `thayIds` + `lyDo`), D11-10 … D11-20. Web mới gửi tối thiểu (`batDau`, `chon: 'them'`); màn thật ở Việc 8.
 - Việc 4 xong: `dongViecLuotCu` (`yThuc/phoiHop.ts`), gọi lúc MT mới sinh việc lần đầu hoặc đủ điểm mà không SOS; D11-21 … D11-25. Migrate `migratePrDot11Case` trên bản chép: đóng 9 việc ở 6 HV, chạy lại không đổi gì.
+- Việc 5 xong: chọn PA không hỏi Người dạy, Số buổi; ghi Kết quả để trống hai ô vẫn lưu được (N339); D11-26 … D11-31. Bản chép: 535 dòng buổi, tổng 793 trước = sau. Chưa mở hai màn Tutor trên web (làm ở Việc 8 / bấm thử).
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -26,3 +27,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 4: `khepLuotCu` chỉ khép lượt TRƯỚC (lộ trình cũ hơn, hoặc cùng lộ trình số MT nhỏ hơn); trước đây khép cả lượt của lộ trình mới hơn.
 - Việc 4: việc báo PH của TVV do TVV Khôi phục ở việc của mình (GVCN không khôi phục hộ, như luật cũ). Việc MT cũ "Thay bởi MTn" vẫn là bước ✕ ở Tuyến và mở được.
 - Việc 4, chưa làm: điểm MT1 nhập muộn, SAU khi MT2 đã chốt, vẫn sinh việc cho MT1 như trước (kế hoạch không nói).
+- Việc 5: ô Số buổi / Người dạy trong form PA chỉ hiện khi PA đang có giá trị đó (sửa được); Thêm, Thay, Đề xuất không hiện. Web chỉ gửi hai trường khi có giá trị hoặc khi đổi.
+- Việc 5: lần ghi để trống số buổi lưu dòng buổi với số 1 (cột không cho trống); "trống" đọc từ `case_followups.so_buoi` (`SO_BUOI_DONG`), nên không cộng vào tổng. Trang Tutor hiện "—" khi có lần ghi mà 0 buổi.
+- Việc 5: số buổi dự kiến cũng không bắt buộc; PA không có số buổi thì ô ở Kết quả để trống, không điền sẵn 1; Tự học không có ô số buổi khi PA không có số.
+- Sửa kèm cho Việc 4: DB dựng mới ghi sẵn dấu `n331_dong_viec_mt_cu_da_chay` (`duLieuNen.ts`, `kiemSauInit.ts`).

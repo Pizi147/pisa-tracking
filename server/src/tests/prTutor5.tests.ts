@@ -46,9 +46,9 @@ export async function runPrTutor5Tests(t: any) {
   const themTutor = (ten: string, noi: string | null = 'MB', o: { kn?: string; sdt?: string | null; tao?: number | null; gv?: number | null } = {}) => Number(run(
     `INSERT INTO tutors (ten, sdt, noi_day_branch_id, chi_online, ky_nang, created_at, created_by, user_id) VALUES (?,?,?,?,?,?,?,?)`,
     ten, o.sdt ?? null, noi && noi !== 'online' ? cn(noi) : null, noi === 'online' ? 1 : 0, o.kn ?? 'L,R', '2026-09-01T00:00:00.000Z', o.tao ?? null, o.gv ?? null).lastInsertRowid);
-  /** Lần ghi mới (ngày ghi = `iso`) — một dòng buổi có `so_buoi`, ba ô, lớp. */
+  /** Lần ghi mới (ngày ghi = `iso`, có số buổi — N339: trống thì không cộng) — một dòng buổi có `so_buoi`, ba ô, lớp. */
   /* Ngày nghiệp vụ `observed_on` = ngày VN của lúc ghi (như lần ghi thật trên bản chính) — trang Tutor lọc theo ngày này (rà #1872 C4). */
-  const themLan = (iso: string) => Number(run(`INSERT INTO case_followups (case_id, observed_on, created_at) VALUES (?,?,?)`, FU0.case_id,
+  const themLan = (iso: string) => Number(run(`INSERT INTO case_followups (case_id, observed_on, created_at, so_buoi) VALUES (?,?,?,1)`, FU0.case_id,
     new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10), iso).lastInsertRowid);
   const themDong = (fu: number, tutorId: number | null, o: { n?: number; cb?: number | null; tl?: number | null; fb?: number | null; sao?: number | null; lop?: string; ten?: string } = {}) =>
     Number(run(`INSERT INTO case_followup_buoi (followup_id, buoi_so, tutor_ten, nhan_xet, tutor_id, chuan_bi, tai_lieu, feedback_gv, danh_gia, lop_id, ghi_luc, so_buoi)
