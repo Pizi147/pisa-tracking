@@ -332,7 +332,7 @@ export function KeHoachTestTab() {
         <div className="bang-kh">
           {danhSach.map((l) => (
             <LopKeHoach key={l.id} lop={l} mo={moList.includes(l.id)} onToggle={() => toggle(l.id)} onHienDien={setHopMo} loc={locSo}
-              hvChon={l.id === classIdParam ? hvParam : null} cuonToi={l.id === cuonLop.current}
+              hvChon={l.id === classIdParam ? hvParam : null} cuonLop={cuonLop}
               onLocLop={(k) => doiSo(k, { lop: l.id })} />
           ))}
         </div>
