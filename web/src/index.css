@@ -2501,6 +2501,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 @layer components {
   .cv-trang .cvA { grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) var(--cot-han, 118px); column-gap: 12px; }
   .cv-trang .cvA.co-pt { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) minmax(0, 1.35fr) 168px 124px; column-gap: 16px; }
+  /* Yêu cầu của tôi: cột tên vừa đúng tên, Thông tin lấy hết phần còn lại; dài quá thì xuống dòng, không "…" (1440 có cột "Lớp của tôi" bên phải). */
+  @container (min-width: 641px) { .cv-trang .cvA.cvA-yc { grid-template-columns: minmax(88px, max-content) max-content minmax(0, 1fr) var(--cot-han, 118px); } }
+  .cv-trang .cvA-yc .cvA-ct { white-space: normal; }
   .cv-trang :is(.cvA-v, .cv-cot-dau) { padding-inline: 16px; }
   .cv-trang .cvA-v { grid-template-rows: minmax(43px, auto); }
   .cv-trang .cvA-mot { row-gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: clip; }
