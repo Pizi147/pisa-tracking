@@ -2875,7 +2875,7 @@ export function donTheoDoiCu(homNay: string): number {
 // ---------------------------------------------------------------- GET /my-work/theo-doi
 
 export type DongTheoDoi = { loai: LoaiTheoDoi; refId: number; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
-  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null; /** KHAN (N84). */ khan?: boolean;
+  phuTrach: string | null; han: string | null; quaHan: boolean; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; xongLuc: string | null; /** Công việc mới: chi nhánh của việc — ô chi nhánh ở đầu trang lọc tại máy; null = không gắn chi nhánh. */ cn: number | null; /** KHAN (N84). */ khan?: boolean;
   /** N287 ①: việc TÔI giao cho người khác — chip "Đã giao". */ toiGiao?: true;
   /** Theo dõi chỉ vì được giao việc con (`kinVeCon`) → mở khối chỉ đọc qua tuyến `loại:khoá`. */ xem?: string;
   /** N279 ⑥: việc của TÔI đang chờ GVCN sửa (rời Cần làm) — panel mở như việc của tôi (Rút yêu cầu, ghi kết quả), không phải chỉ xem. */ giuCho?: true;
@@ -2959,7 +2959,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, mp.tao_luc AS mp_ngay,
             CASE t.loai WHEN 'bao_ph' THEN COALESCE(b.measure_id, b.bao_lai_cua) WHEN 'meeting' THEN mp.xu_ly_id
               WHEN 'tra_lai' THEN COALESCE(tl.measure_id, ${XL_CUA_VI_PHAM('tl.violation_id', 'tl.tra_luc')}) END AS xl_tuyen,   -- N298 ⑦: khoá lần xử lý như khoaCuaViec
-            vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc,
+            vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc, vh.branch_id AS vh_cn, nt.branch_id AS nt_cn,
             (SELECT 1 FROM viec_khan k_ WHERE k_.loai = t.loai AND k_.ref_id = t.ref_id) AS khan,   -- KHAN (N84): cùng câu
             (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
@@ -3049,7 +3049,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (!v?.mo) continue;   // việc đã hết (người khác làm xong) — rời tab ngay, không chờ lượt quét
     const han = hanCua(v).han;
     const d: DongTheoDoi = { loai: g.loai, refId: g.id, tieuDe: v.tieuDe, studentId: v.studentId, studentName: v.studentId ? v.tenEm : null, classCode: v.studentId ? null : v.tenEm,
-      phuTrach: null, han, quaHan: !!han && han < today, trangThai: 'mo', nhanTrangThai: CHUA_HT, xongLuc: null, ...(v.row.giao_boi === p.userId ? { toiGiao: true as const } : {}) };
+      phuTrach: null, han, quaHan: !!han && han < today, trangThai: 'mo', nhanTrangThai: CHUA_HT, xongLuc: null, cn: v.branchId ?? null, ...(v.row.giao_boi === p.userId ? { toiGiao: true as const } : {}) };
     theoVai.push([d, [g.pt!]]);
     const n = theoLoai.get(g.loai) ?? theoLoai.set(g.loai, { mo: [], vuaXong: [] }).get(g.loai)!;
     n.mo.push(d);
@@ -3073,7 +3073,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
       if (luc && luc < addDays(today, -7)) continue;   // `xong_luc` theo ngày nghiệp vụ (`mocNghiepVu`)
       const han = hanCua(v).han;
       const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: v.tieuDe, studentId: v.studentId, studentName: v.studentId ? v.tenEm : null, classCode: v.studentId ? null : v.tenEm,
-        phuTrach: null, han, quaHan: tt === 'mo' && !!han && han < today, trangThai: tt, nhanTrangThai: tt === 'mo' ? CHUA_HT : tt === 'bo' ? 'Đã bỏ' : DA_HT, xongLuc: luc, ...(v.row.giao_boi === p.userId ? { toiGiao: true as const } : {}) };
+        phuTrach: null, han, quaHan: tt === 'mo' && !!han && han < today, trangThai: tt, nhanTrangThai: tt === 'mo' ? CHUA_HT : tt === 'bo' ? 'Đã bỏ' : DA_HT, xongLuc: luc, cn: v.branchId ?? null, ...(v.row.giao_boi === p.userId ? { toiGiao: true as const } : {}) };
       che(d, r);
       if (v.phuTrach.length) theoVai.push([d, v.phuTrach]);
       const g = theoLoai.get(loai) ?? theoLoai.set(loai, { mo: [], vuaXong: [] }).get(loai)!;
@@ -3121,7 +3121,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (r.md !== 2 && (r.pt ? r.pt === p.userId : luatLaToi)) continue;
     if (!r.pt && ptLuat === 'Head chi nhánh') ptIds = nho(`gv2:ql:${r.em_branch ?? 0}`, () => ql(r.em_branch ?? null));
     const d: DongTheoDoi = { loai, refId: r.ref_id, tieuDe: apTen(tieuDe, tenRieng.get(`${loai}:${r.ref_id}`), r.full_name), studentId: r.sid, studentName: r.full_name, classCode: r.class_code ?? null,
-      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}), ...(r.md === 2 ? { giuCho: true as const } : r.xl_tuyen ? { xlTuyen: `vi_pham:${r.xl_tuyen}` } : {}) };
+      phuTrach: r.pt ? r.pt_ten ?? null : ptLuat, han, quaHan: tt === 'mo' && (loai === 'bao_ph' ? quaHanBaoPh(han, today, r.b_cho) : !!han && han < today), trangThai: tt, nhanTrangThai: nhan, xongLuc: tt === 'mo' ? null : luc, cn: r.em_branch ?? r.vh_cn ?? r.nt_cn ?? r.mp_cn ?? null, ...(r.khan && tt === 'mo' ? { khan: true } : {}), ...(r.giao_boi === p.userId || r.giao_lai === p.userId ? { toiGiao: true as const } : {}), ...(r.md === 2 ? { giuCho: true as const } : r.xl_tuyen ? { xlTuyen: `vi_pham:${r.xl_tuyen}` } : {}) };
       che(d, r);
     /* N301: nhiều nhắc nhở của một HV = MỘT việc → một dòng: việc mở gộp như `gomBaoPhTheoEm` (nội dung chờ GV sửa đứng sau, hạn sớm nhất), việc đã báo mỗi ngày báo một dòng
        như Việc đã xong. ponytail: chuông mở nhắc nhở thứ hai thì tab không chọn sẵn dòng, panel vẫn mở đủ. */
@@ -3156,7 +3156,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     const tt: 'mo' | 'xong' | 'bo' = t.progress === 'done' ? 'xong' : t.progress === 'stopped' ? 'bo' : 'mo';
     const d: DongTheoDoi = { loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: null, classCode: null,
       phuTrach: t.pt_ten ?? 'Chưa giao', han: t.due_date ?? null, quaHan: tt === 'mo' && !!t.due_date && t.due_date < today, trangThai: tt,
-      nhanTrangThai: nhanTienDoVh(t.progress, TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress, t.con_mo ?? 0), xongLuc: tt === 'mo' ? null : t.updated_at ?? null };
+      nhanTrangThai: nhanTienDoVh(t.progress, TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress, t.con_mo ?? 0), xongLuc: tt === 'mo' ? null : t.updated_at ?? null, cn: t.branch_id ?? null };
     const g = theoLoai.get('van_hanh') ?? theoLoai.set('van_hanh', { mo: [], vuaXong: [] }).get('van_hanh')!;
     (tt === 'mo' ? g.mo : g.vuaXong).push(d);
   }

@@ -5,6 +5,7 @@ import { useNhapPaMoi, type NhapPaMoi } from '../../lib/nhapPa.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { DaiNhom, HanA, xepTin } from './DanhSachViec.tsx';
+import { TenGon } from './TenGon.tsx';
 
 /**
  * TU2-4 (TU8, TU9, TU17 — mockup Ⓣ1 D1–D5): khối "PA đang chạy" dưới nhóm "Kết quả PA" ở Công việc của GV — MỌI PA người xem giữ việc Kết quả, đang chạy,
@@ -77,7 +78,7 @@ function Dong({ khoa, lop, ai, tin, it, chon, onBam }: { khoa: string; lop: stri
     <div data-hd="cv-dong" data-khoa={khoa} onClick={onBam} className={`cvA-v ${chon ? 'dang-chon' : ''}`}>
       <span className="cvA-lop">{lop}</span>
       <span className="cvA-ai">
-        <button type="button" className="cvA-ten" aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onBam(); }}>{ai}</button>
+        <button type="button" className="cvA-ten" title={ai} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onBam(); }}><span><TenGon ten={ai} /></span></button>
       </span>
       <span className="cvA-ct" title={tin}>{tin}</span>
       <HanA it={it} daXong={false} />

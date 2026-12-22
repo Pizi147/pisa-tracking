@@ -1,13 +1,13 @@
-# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt, chữ "Đã huỷ", tên mức vi phạm, Tuần bắt đầu LT
+# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt, chữ "Đã huỷ", tên mức vi phạm, Tuần bắt đầu LT, hai điểm màn Công việc
 
 > **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi đợt Công việc mới VÀ đợt Final + MT0 đã merge** (cùng sửa `index.css`, `NhacViec.tsx`, `hanMacDinh.ts`, `chuyenLop.ts`, `schedule.ts`, `ChuyenLopPanel.tsx`); nền là `origin/main` mới nhất.
 
-**Mục tiêu:** đưa vào web chín ý chủ SP nêu 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
+**Mục tiêu:** đưa vào web mười ý chủ SP nêu 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
 
 **Model:** Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Skill: gọi `thiet-ke` đầu tiên (K15, đang ở bước 5 dựng vì mockup đã duyệt), `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable`, `kiem.mjs --tu 1280 --bo 63,19`, `unslop` polish.
 
 **Nguồn:**
-- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt), N342 (chữ "Đã huỷ"), N346 (tên mức vi phạm), N351 (đổi Tuần bắt đầu: chọn "Dời MT theo" hay "Không dời"); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
+- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt), N342 (chữ "Đã huỷ"), N346 (tên mức vi phạm), N351 (đổi Tuần bắt đầu: chọn "Dời MT theo" hay "Không dời"), N353 (hai điểm màn Công việc); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
 - Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Mockup ĐÃ DUYỆT: `thiet-ke/v51/nhac-viec-han.html` (`?k=2` cả màn, **Cách 2** · `?k=3` vai và trạng thái · `?k=4` hạn có giờ).
 - Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
 - Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`, Việc 10 theo `cdab8b36e`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
@@ -230,6 +230,36 @@ Khung hình: `thiet-ke/v56/doi-mt-theo.html` (mở tệp là bấm thử đượ
 - [ ] Hộp: nút dời khoá đủ 5 giây, bấm hay Enter trong lúc khoá không có tác dụng; đóng hộp không gửi gì. Dán Excel với tên cột cũ và mới.
 - [ ] Phép kiểm cũ: thêm `doiMt: true` ở `prDoiMoc.tests.ts` (DM-6, DM-7), `prOv8b.tests.ts:118`, `prMt.tests.ts`; `prSl.tests.ts:219–232` đổi theo `mtSeDoi`; `keHoachTest.tests.ts:992, 1004` và `prN239.tests.ts:257, 261` gọi thẳng lõi nên giữ. **Commit.**
 
+## Việc 11 · Hai điểm màn Công việc (N353)
+Số dòng theo `53abda5ea`. Không mockup mới: ① dùng lại danh sách v26 đã duyệt, ② chỉ chuyển chữ giữa hai cột. Không migrate.
+
+### ① "Yêu cầu của tôi" (GV) hiện đủ, Sửa / Rút tại dòng
+- [ ] **Web:** `HoTroHocVienTab.tsx:1262` dùng `<YeuCauCuaToi />`; bỏ nhánh `gon` và tham số `gon` trong `web/src/modules/duyet/YeuCauCuaToi.tsx`. Một danh sách cho cả hai chỗ: Bị từ chối, Đang chờ, Đã xử lý; bấm dòng mở nội dung + Sửa… · Rút · Mở ›. Bỏ hai khoá dịch không còn ai dùng: "Tất cả yêu cầu ›", "{n} yêu cầu chờ duyệt ›" (tìm nơi gọi trước khi xoá).
+- [ ] **Số ở cột = số trong danh sách.** Nay lệch: số chỉ đếm thẻ từ chối trong 30 ngày và chưa gửi lại (`demYeuCau`, `yeuCau.ts` ~521), còn trang đầy đủ xếp mọi thẻ từ chối 60 ngày vào Bị từ chối. Tách điều kiện đó thành một mảnh SQL (`xu_ly_luc >= mốc 30 ngày AND NOT DA_GUI_LAI`) dùng ở `demYeuCau` và `dongYeuCauCuaToi`: thẻ mang cờ `conViec`, và thẻ từ chối còn việc luôn có trong danh sách dù gửi đã quá 60 ngày. Không thêm câu SQL.
+- [ ] Nhóm Bị từ chối = `tu_choi` và `conViec`. Thẻ từ chối khác vào Đã xử lý, cột cuối ghi "Từ chối 02/12/26" như các kết quả khác. Bỏ phép lọc gần đúng ở web (so loại, HV, lớp).
+- [ ] **Giữ:** trang `/cong-viec/yeu-cau` (chuông `?the=`, vai không có mục này ở cột trái); luật đỏ khi có thẻ bị từ chối; hộp hỏi trước khi rút đề xuất Ý thức; câu báo + Hoàn tác sau Rút.
+- [ ] Đang gõ ở ô Sửa… mà bấm sang mục khác: hỏi trước như các ô khác của màn Công việc, không mất chữ (K5). Nay `TheYeuCau dong` chưa chắc báo ra ngoài: nối `onO` vào `boChuRoi` nếu chưa có.
+- [ ] Hướng dẫn `huongDan/gv.ts:378` và bản EN: "Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại."
+
+### ② "MT sau ngày thi": ngày thi sang cột Chi tiết
+- [ ] `HanA` (`DanhSachViec.tsx:493`): bỏ nhánh riêng `mt-thi:`; việc không hạn thì ô trống như mọi việc khác ("không hạn" cho trình đọc màn hình).
+- [ ] Cột Chi tiết của dòng lẻ, đọc từ trường sẵn có (`tieuDe`, `statusLabel`), không đổi máy chủ:
+
+| Nơi | Chi tiết |
+|---|---|
+| Mục "MT sau ngày thi" | **MT2, 3** · Thi 02/10/26 |
+| Mọi việc (Chưa có hạn) | MT sau ngày thi · **MT2, 3** · Thi 02/10/26 |
+| Đang mở khung việc, danh sách hẹp (N352) | như trên, bỏ ngày thi (khung việc có) |
+
+  Không lặp "sau ngày thi" hai lần trên một dòng (K6). Dòng gộp cả lớp giữ như nay; bung ra thì từng HV theo bảng trên.
+
+### Phép kiểm `Dot10-11`
+- [ ] GV có 2 thẻ chờ, 1 từ chối còn việc, 1 từ chối đã gửi lại, 1 từ chối 40 ngày trước, 1 đã duyệt: số ở cột = 3 = Đang chờ 2 + Bị từ chối 1; Đã xử lý 3.
+- [ ] Thẻ gửi 70 ngày trước, từ chối hôm qua: có trong danh sách và trong số.
+- [ ] Rút một thẻ ở mục: thẻ rời Đang chờ, số giảm 1; Hoàn tác thì thẻ về và số tăng lại. Thẻ của người khác: 403 như cũ.
+- [ ] Hồ sơ GV (`soYeuCauCuaGv`, `theYeuCauCuaGv`): số và danh sách vẫn cùng một tập.
+- [ ] Dòng `mt-thi:` không có chữ ở cột Hạn, Chi tiết có số MT và ngày thi; dòng gộp, dòng đã xong không đổi. Phép kiểm cũ `prMtQuaThi`, `prRa05`, `prUxG` G2d vẫn đạt. **Commit.**
+
 ## Tốc độ + compute (K18)
 - Nhắc việc: 0 request mới, tính trên bản `/my-work` đã tải.
 - `/my-work`: thêm đúng 1 câu đọc `viec_han_gio` (chỉ có dòng của việc người ta chọn giờ). Loại báo PH đọc trong câu sẵn có.
@@ -238,6 +268,7 @@ Khung hình: `thiet-ke/v56/doi-mt-theo.html` (mở tệp là bấm thử đượ
 - Việc 6: lượt quét không có thẻ quá hạn thì số câu như nay. Có thẻ thì mỗi thẻ bằng một lần Head bấm Duyệt; quét chạy một lần mỗi 60 giây cho cả hệ thống.
 - Việc 7, 8, 9: 0 câu mới, 0 request mới.
 - Việc 10: thêm 1 request xem trước, chỉ lúc bấm Lưu mà tuần có đổi (Sửa cả lớp: 0, dùng `xem-truoc` sẵn có). Dời theo lô một lần thay vì từng HV. Đặt trần cho hai đường xem trước trong `tocDoDuong.ts` (đo + 3); ghi số đo trước và sau của ba đường lưu.
+- Việc 11: 0 request mới lúc mở trang; danh sách yêu cầu vẫn chỉ tải khi mở mục, cùng đường gọi như nay. 0 câu mới, chỉ thêm điều kiện vào câu sẵn có.
 - Ghi số câu và thời gian `/my-work`, Công việc, chuông trước | sau vào mô tả PR; trần ở `tocDoDuong.ts` chỉ được nới đúng 1 câu.
 
 ## Câu hỏi logic (K19)
@@ -272,6 +303,8 @@ Khung hình: `thiet-ke/v56/doi-mt-theo.html` (mở tệp là bấm thử đượ
 | Bản web cũ còn mở, gửi lên không có lựa chọn | không dời | Dot10-10 |
 | HV chưa có Tuần bắt đầu LT, GVCN điền lần đầu | máy xếp MT như nay | Dot10-10 |
 | GVCN xử lý ở RP 2.1 + M | vẫn sinh Xếp lịch họp + Kết quả meeting | phép kiểm N282 có sẵn |
+| GV mở mục Yêu cầu của tôi | thấy đủ thẻ đang chờ, rút được tại dòng, số ở cột khớp | Dot10-11 + bấm thử |
+| Head xem việc "MT sau ngày thi" dưới Chưa có hạn | cột Hạn trống, ngày thi ở Chi tiết | Dot10-11 + ảnh |
 
 ## Bấm thử cuối đợt (K13)
 Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
@@ -292,7 +325,8 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 15. Học viên & Lớp › ⋯ › Chuyển lớp › Ngay hôm nay: panel còn, có câu báo và Hoàn tác.
 16. Tên mức vi phạm: GVCN khai bậc cả lớp, xử lý một HV lên RP 2.1 + M; TVV mở việc báo PH; Head mở thẻ WL3; mở một lần xử lý cũ, chuông cũ, Phân tích › Ý thức và Excel. Không chỗ nào còn "Report 1" / "RP1".
 17. TVV đổi Tuần bắt đầu LT của một HV đã có MT: hộp nêu MT nào sang tuần nào; đóng hộp, "Không dời", "Dời MT theo" mỗi kiểu một lần, đối chiếu Kế hoạch Test, Hoàn tác. Lặp lại ở Sửa cả lớp và Tuần khai giảng lớp FT. Một HV chưa có tuần: điền vào thì có lịch MT, không hỏi.
-Ảnh: bảng khai bậc cả lớp, thanh bước vi phạm, tuyến vi phạm (tên mới); hộp dời MT (đang đếm, đã mở nút; một HV, cả lớp); Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
+18. GV vào Yêu cầu của tôi ở cột trái: mở một thẻ đang chờ, sửa, rút, Hoàn tác; số ở cột đổi theo; gõ dở ở ô Sửa rồi bấm mục khác thì được hỏi.
+Ảnh: Yêu cầu của tôi ở Công việc (GV) và dòng "MT sau ngày thi" (Head; khung việc đóng, mở); bảng khai bậc cả lớp, thanh bước vi phạm, tuyến vi phạm (tên mới); hộp dời MT (đang đếm, đã mở nút; một HV, cả lớp); Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
 
 ## Xong khi
 - [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6, 10 (hạn, migrate, quyền, lịch MT + Hoàn tác); `/security-review` cho Việc 6 (vai hệ thống).
