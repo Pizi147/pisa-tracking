@@ -26,13 +26,14 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 16 · Đã sửa · Đang theo dõi ghi mức SOS bằng chip S1–S3 như Mọi việc (`NhanSos`). Đổi kèm: chip ở đó là chip tĩnh, bấm không còn hộp giải thích. Đầu panel vẫn ghi "SOS 3" (ngoài mục này).
 - 17 · Đã sửa · Chỉ form có "Lưu nháp" (Cập nhật tuần, Họp) nói "chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn" khi đã có nháp; nơi mất thật giữ câu cũ (`KhungPanel` `nhapGiu` / `useBaoNhapGiu`).
 - 18 · Đã sửa · Nút "Của GV n" có tên đọc màn "Của GV, n quá hạn" (`BoLocDoan` thêm `doc`).
-- 19 · Đã sửa · Đang tải người khác thì vùng danh sách `inert`, dòng cũ không bấm được.
+- 19 · Đã sửa · Đang tải người khác thì vùng danh sách `inert`, dòng cũ không bấm được. PTA rà: tải hỏng thì `cu` còn bật nên bị khoá luôn; giờ `inert` chỉ khi `cu && refreshing` (chặn GET trả 500 trên màn: trước khoá, sau bấm được; dòng vẫn mờ và có hộp "Chưa tải lại được · Thử lại").
 - 22 · Đã sửa · Lọc lớp không còn tự thêm mục cột trái chỉ có việc đã xong (GV lọc CP FT 138 từng thấy "Hồ sơ & lộ trình" trống). Gõ chữ tìm hay xem Đã hoàn thành thì như cũ.
 - 23 · Đã sửa · Sang Lưu trữ giữ lọc lớp (`?lop=`, `maLop` chỉ để ghi chữ); Lưu trữ › Công việc có nút "CP FT 138 ✕" để bỏ lọc.
+- 26 · Đã sửa (PTA thêm) · "Thi thậtchưa có TVV" và "chưa có TVVHân Đinh" dính nhau: dấu " · " bám theo chuỗi `chu` rỗng. Giờ CSS chèn dấu theo phần đã vẽ (`.cv-kt-them`, một luật cho chữ phụ + người phụ trách). Mục Thi thật không có dấu thừa ở đầu.
 
 Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`): 2521 đạt, 5 đỏ. 1 của đợt này (6c ① `KhungPanel`, mục 17) đã sửa, xanh. 4 còn lại có từ bản 10b đã gộp (`ba24696ff`): PR-HVL (7), BANG-2, BANG-3 (`HopDoiMt.tsx`), PR-27 A8 2 (`mt-se-doi`). Nhánh 10b có commit `b388017a3` sau đó để sửa, CHƯA gộp (chờ PTA báo sha). `tsc` web + 9 `kiem-*.mjs`: đạt. Chưa chạy check đầy đủ.
 
-Sau đó gộp 10b tới `0451fb330` (PTA báo, không xung đột): 2653 đạt, vẫn đúng 4 đỏ đó; `tsc` web + `kiem-*.mjs` đạt. `b388017a3` chưa gộp.
+Sau đó gộp 10b tới `0451fb330`, rồi tới `a88aa36d4` (PTA chốt, không xung đột), kèm mục 19 (sửa thêm) và 26: nhóm tệp liên quan **2775 đạt, 0 đỏ** (4 đỏ trước đó đã xanh); `tsc` web + `kiem-*.mjs` đạt. Chưa chạy check đầy đủ.
 
 Còn lại: 15, 20, 21 (chờ 10a). Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
 
