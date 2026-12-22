@@ -282,7 +282,7 @@ function PanelViecMau() {
       }}>
       <div className="flex flex-col gap-4 pt-4">
         <BoiCanh dong={[
-          ['GVCN ghi', 'Report 1 · nghỉ không phép 2 buổi (10/09, 12/09)'],
+          ['GVCN ghi', 'RP 1.1 · nghỉ không phép 2 buổi (10/09, 12/09)'],
           ['Người ghi', 'Ngô Bảo Nam · 14/09 10:00'],
           ['Liên hệ PH', <span key="p" className="tabular-nums">Mẹ · 0912 *** 418</span>],
         ]} />
@@ -303,7 +303,7 @@ function PanelViecMau() {
         </Truong>
         <label className="flex items-center gap-2 text-[13px] text-slate-400"><input type="checkbox" checked={mat} onChange={(e) => setMat(e.target.checked)} /> Giả lập mất mạng khi lưu</label>
         <LichSuGap so={2}>
-          <DsLichSu dong={[{ key: 1, gio: '14/09 10:00', ai: 'Ngô Bảo Nam', viec: 'lưu xử lý Report 1 → tạo việc Trao đổi với PH' }, { key: 2, gio: '12/09 18:20', ai: 'Ngô Bảo Nam', viec: 'ghi vi phạm lần 2 (nghỉ không phép)' }]} />
+          <DsLichSu dong={[{ key: 1, gio: '14/09 10:00', ai: 'Ngô Bảo Nam', viec: 'lưu xử lý RP 1.1 → tạo việc Trao đổi với PH' }, { key: 2, gio: '12/09 18:20', ai: 'Ngô Bảo Nam', viec: 'ghi vi phạm lần 2 (nghỉ không phép)' }]} />
         </LichSuGap>
       </div>
     </KhungPanel>

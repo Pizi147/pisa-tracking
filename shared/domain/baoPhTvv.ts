@@ -5,6 +5,7 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { addDaysIso, laViecTvvBaoPh } from './sos.ts';
 import { ngayTheoGioVN } from './display.ts';
+import { bacNgan } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -20,12 +21,12 @@ export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v
  */
 /**
  * N126 ⑰ (chủ SP 02/12): việc trao đổi với phụ huynh MỘT tên "Trao đổi với PH" (bỏ "Trao đổi với / gia đình"); mỗi việc có rõ "trao đổi về gì" — MỘT nhãn
- * nguồn cho dòng Công việc, đầu panel, Vừa xong: Phối hợp SOS · MT2 · Vi phạm · Report 1 (web rút RP1) · Meeting CX/GĐCN · Tình hình học tập · Kết quả Progress · Chuyển lớp.
+ * nguồn cho dòng Công việc, đầu panel, Vừa xong: Phối hợp SOS · MT2 · Vi phạm · RP 1.1 · Meeting CX/GĐCN · Tình hình học tập · Kết quả Progress · Chuyển lớp.
  */
 export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; meeting?: boolean; viPham?: boolean }): string {
   if (r.phKind === 'talk_family') return `Phối hợp SOS${r.phLuot ? ` · MT${r.phLuot}` : ''}`;
   if (r.meeting) return '';   // PR-C (N293): việc của TVV sau buổi họp gọi đúng "Trao đổi với PH"
-  if (r.viPham) return `Vi phạm · ${r.nhan}`;
+  if (r.viPham) return `Vi phạm · ${bacNgan(r.nhan)}`;   // N346: việc cũ lưu "Report 1" → tên mới, gộp cùng bậc với việc mới
   return r.nhan;   // Kết quả Progress / Final · Chuyển lớp · Tình hình học tập (nhãn máy ghi lúc sinh việc)
 }
 /** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */

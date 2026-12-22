@@ -57,7 +57,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   /** Report 4 + Meeting: khai bậc 3 (WL 1) → GVCN xác nhận xử lý (chốt, không cần duyệt). */
   const lanRp4 = () => {
     const e = emMoi();
-    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' });
     xoaNho();
     const m = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' });
     xoaNho();
@@ -77,9 +77,9 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
   const cxMb = () => all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' AND ur.status = 'active'
       AND (ur.branch_id IS NULL OR ur.branch_id = (SELECT id FROM branches WHERE code = 'MB'))`).map((r) => r.u as number);
 
-  check('N282-1 · RP4+M chốt → sinh Xếp lịch họp + Kết quả meeting (mở, đúng HV / chi nhánh / người theo luật); CX chi nhánh theo dõi; không còn tin "Để biết" CX cũ', thu(() => {
+  check('N282-1 · RP 2.1 + M chốt → sinh Xếp lịch họp + Kết quả meeting (mở, đúng HV / chi nhánh / người theo luật); CX chi nhánh theo dõi; không còn tin "Để biết" CX cũ', thu(() => {
     const x = lanRp4();
-    assert(one('SELECT kind, status FROM discipline_measures WHERE id = ?', x.mid).kind === 'report_4_meeting', 'bậc kế = Report 4 + Meeting');
+    assert(one('SELECT kind, status FROM discipline_measures WHERE id = ?', x.mid).kind === 'report_4_meeting', 'bậc kế = RP 2.1 + M');
     const ds = phan(x.mid);
     assert(ds.length === 2 && ds[0].phan === 'xep_lich' && ds[1].phan === 'ket_qua' && ds.every((r) => r.trang_thai === 'mo' && r.student_id === x.sid && r.phoi_hop_id === null),
       JSON.stringify(ds));
@@ -139,7 +139,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     }
   }));
 
-  check('N282-2 · Ngoài thang Meeting CX: gửi Head → chưa sinh; Head duyệt → sinh hai phần; Huỷ quyết định duyệt → gỡ; bậc không Meeting (WL 3) → không sinh', thu(() => {
+  check('N282-2 · Ngoài thang Meeting CX: gửi Head → chưa sinh; Head duyệt → sinh hai phần; Huỷ quyết định duyệt → gỡ; bậc không Meeting (WL3) → không sinh', thu(() => {
     const x = deXuat('meeting_cx');
     assert(phan(x.mid).length === 0, 'chờ Head: chưa sinh');
     yc.duyetYeuCau(P.mbManager, x.the());
@@ -154,7 +154,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const w = deXuat('wl_3');
     yc.duyetYeuCau(P.mbManager, w.the());
     xoaNho();
-    assert(phan(w.mid).length === 0 && one('SELECT status FROM discipline_measures WHERE id = ?', w.mid).status === 'done', 'WL 3: không Meeting');
+    assert(phan(w.mid).length === 0 && one('SELECT status FROM discipline_measures WHERE id = ?', w.mid).status === 'done', 'WL3: không Meeting');
   }));
 
   check('N282-3 · Thu hồi → phần chưa xong "Đã bỏ" + lịch sử lý do; Hoàn tác thu hồi → mở lại; phần đã xong giữ', thu(() => {
@@ -267,7 +267,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
     xoaNho();
     const k = gv.xemGiaoViec(nguoi, 'meeting', xep.id);
-    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/Report 4/.test(JSON.stringify(k)) && k.viPham === null && k.viecChinh === null, JSON.stringify({ m: k.meeting, t: k.tieuDe }));
+    assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/RP 2\.1/.test(JSON.stringify(k)) && k.viPham === null && k.viecChinh === null, JSON.stringify({ m: k.meeting, t: k.tieuDe }));
     /* H1: dòng Công việc của người giữ mang `xuLyId` (web mở panel Meeting theo lần) — Kết quả xong (Xếp lịch tự xong) → rời Công việc. */
     const dong = () => (mw.myWork(nguoi).groups as any[]).flatMap((g) => g.items).filter((i: any) => i.xuLyId === x.mid);
     xoaNho();
@@ -427,7 +427,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const kq = phan(x.mid)[1];
     const boiCanh = () => { xoaNho(); return gv.xemMeeting(P.admin, x.mid, 'xu_ly_id').boiCanh; };
     assert(boiCanh().ghiChu === 'Nhắc nhở và hẹn họp phụ huynh', `GVCN gõ → hiện: ${boiCanh().ghiChu}`);
-    conn.prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run('**Report 4 + Meeting CX/GĐCN** · Không làm bài N282', x.mid);
+    conn.prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run('**RP 2.1 + M** · Không làm bài N282', x.mid);
     assert(boiCanh().ghiChu === null, `máy tự điền → không hiện: ${boiCanh().ghiChu}`);
     xoaNho();
     /* Khoá ghi nhầm phần (chuông chỉ có id) → dòng đúng phần Kết quả, đủ HV + lớp. */
@@ -443,11 +443,11 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const e = emMoi();
     const choXuLy = () => { xoaNho(); const b = tuyen.dungTuyen(P.admin, { loai: 'vi_pham', khoa: `em${e.sid}` })?.buoc ?? []; xoaNho(); return b; };
     assert(!hop(choXuLy()).length, 'bậc kế không có Meeting → không bước họp');
-    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' });
     for (let i = 0; i < 2; i++) viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: `Không làm bài N282 ${i}`, occurredOn: addDays(TODAY, -1) });
     assert(JSON.stringify(hop(choXuLy())) === mau('sau khi xử lý'), `chờ xử lý: ${JSON.stringify(choXuLy().map((b: any) => [b.khoa, b.chiTiet]))}`);
     assert(JSON.stringify(hop(buoc(P.admin, deXuat('meeting_cx').mid))) === mau('sau khi Head duyệt'), 'chờ Head duyệt');
-    assert(!hop(buoc(P.admin, deXuat('wl_3').mid)).length, 'WL 3 chờ duyệt: không bước họp');
+    assert(!hop(buoc(P.admin, deXuat('wl_3').mid)).length, 'WL3 chờ duyệt: không bước họp');
   }));
 
   /** CX mới một vai ở chi nhánh `cn` (dòng thẳng, trong giao dịch của phép kiểm). */

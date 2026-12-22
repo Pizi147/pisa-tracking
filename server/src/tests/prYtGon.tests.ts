@@ -54,7 +54,7 @@ export async function runPrYtGonTests(t: YThucTestKit) {
     const mid = guiDinhChi(sid, v);
     yc.tuChoiYeuCau(ql, theYc(mid), 'Chưa đủ căn cứ đình chỉ');
     assert(xu.yThucHocVien(gvcn, sid).coTheKhai === true, 'sau từ chối phải khai được');
-    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'Report 2 tháng 8 trước khi dùng web' });
+    xu.khaiBac(gvcn, sid, { bac: 2, ghiChu: 'RP 1.2 tháng 8 trước khi dùng web' });
     const hs = xu.yThucHocVien(gvcn, sid);
     assert(hs.bac === 2 && hs.khai?.coTheSua === true, `bac ${hs.bac} coTheSua ${hs.khai?.coTheSua}`);
   }));
@@ -62,13 +62,13 @@ export async function runPrYtGonTests(t: YThucTestKit) {
   /* N66 (chủ SP 24/11) thay "có lần xử lý → không khai": GVCN vẫn khai được (bậc đã tới). */
   await checkAsync('GON-3 → N66 · có lần xử lý đã xong → GVCN vẫn khai được', () => thu(() => {
     const sid = moiEm(); const v = vp(sid);
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã gặp HV và gửi Report 1' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Hà', note: 'Đã gặp HV và gửi RP 1.1' });
     assert(xu.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có lần xử lý vẫn khai');
   }));
 
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
-  const xuLy = (sid: number, ids: number[]) => xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
+  const xuLy = (sid: number, ids: number[]) => xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' });
   const ma = (fn: () => unknown): number | null => { try { fn(); return null; } catch (e: any) { return e?.status ?? -1; } };
 
   await checkAsync('GON-4 · [XM 5] Hoàn tác ngay sau Xác nhận xử lý: lần xử lý + việc Trao đổi với PH xoá hẳn, vi phạm về Mới, bậc về 0, nhật ký measure_undo', () => thu(() => {

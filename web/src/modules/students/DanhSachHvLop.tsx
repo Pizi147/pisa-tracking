@@ -20,7 +20,7 @@ import { TenEm as TenMoRong, bamHang } from '../classes/TenEm.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { HIEN_PH, bacDu, bacNgan, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
+import { HIEN_PH, bacDu, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, maLoTrinhNgan, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -249,9 +249,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
   const [xuLy, setXuLy] = useState(false);
   const y = g.yThucHop;
   if (!g.yThuc) return trong;
-  /* N126 ③: nhãn bậc ngắn ở mọi chỗ ("RP1" · "WL1"). */
-  /* PTA rà #1685: ô hẹp chỉ chip BẬC ("REPORT 5"), không "+ MEETING …" bị cắt "…" — mốc đủ ở hộp mở ("Mốc"). */
-  const chip = bacNgan(dich(g.yThuc)).toUpperCase().split(' + ')[0];
+  const chip = mocTuNhan(dich(g.yThuc));   // N346: đủ tên bậc ("RP 2.1 + M")
   if (!y) return <Nhan tone="doing">{chip}</Nhan>;
   const cl = y.canLam;
   const tieu = t('Ý thức · {ten}', { ten: h.ten });
@@ -265,7 +263,7 @@ function OYThuc({ h, g, lop, onDoi }: { h: HvGon; g: HangHv; lop: LopGon | undef
           <dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd>
           <dt>{t('Mốc')}</dt><dd>{mocTuNhan(dich(g.yThuc))}</dd>
           <dt>{t('Lần này')}</dt><dd>{bacDu(dich(y.lanNay))}</dd>
-          {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: dich(y.baoPh.lan) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
+          {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: bacDu(dich(y.baoPh.lan)) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>
             {y.baoPh.xong ? (y.baoPh.ngay ? t('Đã báo {ngay}', { ngay: shortDate(y.baoPh.ngay, homNay) }) : t('Đã báo PH')) : t('Chưa báo')}</span></dd></>}
         </dl>
         <span className="hop-chan">
@@ -287,7 +285,7 @@ const COT_HV: CotBang[] = [
   { key: 'lo', nhan: t('Lộ trình'), kieu: 'chu', rong: 128 },   // PR-18 (K4-03): "LT2 · MT 0/3" / "Target 6.5 · KCK" một dòng, không cắt
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'chu', rong: 150 },   // chủ SP 26/11: −18 cho cột Lịch thi; PR-18 (K4-03): −32 cho Lộ trình — tổng giữ 956
   { key: 'ho', nhan: t('Hỗ trợ'), kieu: 'chu', rong: 172 },
-  { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 116 },   // PTA rà #1685: chip "REPORT 5" cần ~113 px — không "…"
+  { key: 'y', nhan: t('Ý thức'), kieu: 'chu', rong: 116 },   // PTA rà #1685: chip "RP 2.1 + M" vừa — không "…"
   { key: 'lich', nhan: t('Lịch thi'), kieu: 'chu', rong: 152 },   // GD-13a: ô Lịch thi nay là chữ (⑥ .lt-nho) — bớt 16 px cho Ý thức, tổng cố định giữ 956
   { key: 'viec', nhan: t('Việc cần làm'), kieu: 'viec' },
   { key: 'nut', nhan: '', kieu: 'nut', rong: 48 },

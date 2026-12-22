@@ -8,7 +8,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { bacDu, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -99,7 +99,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
      RC08 (H4, PR-33): việc khác — một tên với nhóm ở danh sách (`NHAN_LOAI_VIEC`) "Trao đổi với PH · Vi phạm"; bậc qua `bacNgan` như dòng danh sách (`tenViec`). */
   const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
   const tieu = laChuyenLop ? dich(tenBuocTuyen(BUOC_CL.tvv))
-    : nguon[0] && !tron ? `${nhom} · ${bacNgan(nguon[0])}` : nhom;
+    : nguon[0] && !tron ? `${nhom} · ${bacDu(nguon[0])}` : nhom;
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;
   const tong = ds.length - soBo;
@@ -112,7 +112,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const dong2 = tron ? cacNguon.join(' · ') : laChuyenLop ? [t('Chuyển lớp'), motLop('lopCu') && motLop('lopMoi') ? `${motLop('lopCu')} → ${motLop('lopMoi')}` : motLop('lopCu') ? t('từ {lop}', { lop: motLop('lopCu')! }) : null,
       tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }).replace(/ /g, '\u00a0') : null].filter(Boolean).join(' · ')   // mã tuần một dòng (375)
     : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('Dưới kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
-      : bacNgan(nguon.slice(1).join(' · ')) || null;
+      : bacDu(nguon.slice(1).join(' · ')) || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {
     if (!doi || xong === undefined) { if (doi && baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else if (doi) onDaLam(); reload(); if (doi) setMo(k); return; }   // chưa xong cả việc: tải lại, không tô "✓"
@@ -235,7 +235,7 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
   const truot = (mt?.dong.find((d) => d.nhan === 'Kỹ năng trượt')?.chu ?? '').split(',').map((x) => bo2(x).trim()).filter(Boolean);
   const coOv = diem && !diem.startsWith('—');
   if (mt?.luot) return { chu: [mt.luot.split(' · ')[0], coOv ? diem : mt.huy?.length ? t('huỷ {ds}', { ds: mt.huy.join(', ') }) : null].filter(Boolean).join(' · '), truot };   // N314: không Overall vì huỷ → nói huỷ
-  return c.contextLabel ? { chu: bacNgan(dich(c.contextLabel)), truot: [] } : null;
+  return c.contextLabel ? { chu: bacDu(dich(c.contextLabel)), truot: [] } : null;
 }
 
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
@@ -269,7 +269,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, dauLop, nguon, goiY, kq, onMo, onD
         : coChon && !kq && e.chu.trim() && e.chu.trim() !== chungCu ? <span className="lo-ngan"><b className="font-semibold">{t('Riêng')}:</b> {e.chu}</span>
         : kq ? <span className="lo-ngan">{em.tuan && em.tuan !== tuanChinh && <b className="lo-khac">{t('vào {tuan}', { tuan: em.tuan })} ·</b>}{e.chu.trim() || <span className="text-dim">—</span>}</span>
         : nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · {nguonEm(c).map((x) => dich(x)).join(' · ')}</span>
-        : nds[0] ? <span className="lo-ngan">{bacNgan([nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · '))}</span>
+        : nds[0] ? <span className="lo-ngan">{bacDu([nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · '))}</span>
         : tuCu && em.lopCu ? <span className="lo-ngan">{t('từ {lop}', { lop: em.lopCu })}</span>   // N193: lô nhiều lớp cũ — dòng em ghi lớp cũ
         : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b
  className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>

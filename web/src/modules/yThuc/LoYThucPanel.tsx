@@ -11,7 +11,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngayNgan, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu, bacNgan } from '@shared/domain/index.ts';
+import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, nguoiThanhPayload, nguoiThieu, hanBaoPh, ngayNgan, nhanLoaiXuLy, quyCheXemViPham, quyCheXuLy, type NguoiChon, bacDu } from '@shared/domain/index.ts';
 import { dich, dichChu, kem, t } from '@shared/i18n/index.ts';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
@@ -230,7 +230,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
           <span className={`min-w-0 text-sm font-semibold ${xong ? 'text-slate-400' : 'text-slate-100'}`}>
             {viec === 'xu-ly' && !xong
               ? <button type="button" className="appearance-none border-0 bg-transparent p-0 text-left font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid" onClick={() => khongNang(e.studentId, 'xu-ly')}>{e.ten}</button> : e.ten}
-            {viec === 'xu-ly' && <span className="ml-1.5 font-bold text-[color:var(--accent)]">→ {bacNgan(dich(xong ? k!.nhan ?? '' : m.keTiep.nhan))}</span>}
+            {viec === 'xu-ly' && <span className="ml-1.5 font-bold text-[color:var(--accent)]">→ {bacDu(dich(xong ? k!.nhan ?? '' : m.keTiep.nhan))}</span>}
           </span>
           {viec === 'xu-ly' && !xong && (
             <span className="flex items-center gap-3 max-sm:col-start-2 max-sm:col-end-[-1] max-sm:row-start-3">{/* 375: hàng riêng dưới dòng phụ — tên HV không bị ép */}
@@ -252,7 +252,7 @@ function LoYThucPanelBa({ classId, lop, viec, studentIds, han, onClose, onDone, 
           <div className="mt-2 pl-[26px]">
             <Truong nhan={t('Mô tả riêng')}>
               <textarea className="field w-full" rows={2} value={rieng[e.studentId] ?? ''} autoFocus
-                onChange={(ev) => setRieng((r) => ({ ...r, [e.studentId]: ev.target.value }))} placeholder={moTa || t('Ví dụ: Đã đưa REPORT 1, nhắc HV trước lớp')} />
+                onChange={(ev) => setRieng((r) => ({ ...r, [e.studentId]: ev.target.value }))} placeholder={moTa || t('Ví dụ: Đã đưa RP 1.1, nhắc HV trước lớp')} />
             </Truong>
             {/* a3c: tệp các vi phạm trong đợt của HV này tự gộp — ✕ bỏ / ↺ lấy lại (không có tệp thì không vẽ). */}
             <TepTuViPham studentId={e.studentId} ids={m.xuLy.ids} bo={tepBo[e.studentId] ?? new Set()} onBo={(v) => setTepBo((b) => ({ ...b, [e.studentId]: v }))} khoa={busy} />

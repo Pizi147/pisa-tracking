@@ -19,7 +19,7 @@ import { useSession } from '../lib/session.tsx';
 import { fmtBand } from '../lib/format.ts';
 import type { ApiError } from '../lib/api.ts';
 import {
-  KN_LUOT_BANG, bacNgan, lyDoHuyTuMa, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, outcomeLabelFor, tuanLich,
+  KN_LUOT_BANG, bacDu, lyDoHuyTuMa, NHAN_KN_LUOT, OUTCOME_MARK, TAB_VIEC_HAN, TAB_VIEC_HAN_LABEL, OUTCOME_TONE, dongTieuChi, duongDotTest, duongHoSoHocVien, khoangTuUrl, mucHan, nhanKhoang, ngay, outcomeLabelFor, tuanLich,
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type ODiemLuot,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -321,7 +321,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
       diem={{ l: h.kn.l?.v ?? null, r: h.kn.r?.v ?? null, w: h.kn.w?.v ?? null, s: h.kn.s?.v ?? null, ovr: h.ovr?.v ?? null }}>{oDiemH0(h, k)}</OTuanDay>);
 
   /* Phân tích V2 (đặc tả 5.2): panel ô "Tổng thể" có chip KCK / WL 2 ở từng em. */
-  const chipKckH = (h: HH) => (h.wl2 ? <span className="inline-flex h-[22px] items-center rounded border border-soon-line bg-soon-bg px-[7px] text-xs font-semibold text-soon">WL 2</span>
+  const chipKckH = (h: HH) => (h.wl2 ? <span className="inline-flex h-[22px] items-center rounded border border-soon-line bg-soon-bg px-[7px] text-xs font-semibold text-soon">WL2</span>
     : h.kck ? <span className="inline-flex h-[22px] items-center rounded border px-[7px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>KCK</span> : null);
   /* 2.1b: đầu panel chia sẵn theo lớp (không phải bấm thêm). */
   const chiaLopH = (() => { const m = new Map<string, number>(); for (const h of tatH) m.set(h.lop || '—', (m.get(h.lop || '—') ?? 0) + 1); return m.size > 1 ? [...m] : []; })();
@@ -425,7 +425,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const ttV = (h: HV): ReactNode => {
     const tt = h.trangThaiT as TrangThaiVp | null | undefined;
     if (!tt) return mo(dich(h.trangThai));
-    const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-ok`}>✓</span>, bacNgan(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
+    const [dau, chu, lop] = tt === 'da_xu_ly' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-ok`}>✓</span>, bacDu(dich(h.trangThai).replace(/^Đã xử lý\s*·\s*/, '')) || t('Đã xử lý'), 'text-dim']
       /* K7-01 · K7-13: chữ = nhãn máy chủ (`trangThaiViPham` — một hàm cho mọi panel): "Chờ Head duyệt" / "Đã duyệt · chờ thực hiện", "Không xử lý" / "Đã ghi nhận" / "Dừng…" (N246). */
       : tt === 'da_ghi_nhan' ? [<span key="d" aria-hidden className={`${O_DAU} font-bold text-faint`}>✓</span>, dich(h.trangThai), 'text-dim']
       : tt === 'cho_duyet' ? [<span key="d" aria-hidden className={VONG} style={{ border: '1.5px dashed rgb(var(--soon-rgb))' }} />, dich(h.trangThai), 'text-[color:var(--text)]']
@@ -459,8 +459,8 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     if (c.key === 'lop') return h.lop ?? mo('—');
     if (c.key === 'vp') return <span className="tabular-nums">{h.viPham}</span>;
     if (c.key === 'chua') return <span className={`tabular-nums ${h.chuaXuLy ? 'font-semibold text-bad' : 'text-faint'}`}>{h.chuaXuLy}</span>;
-    if (c.key === 'bac') return h.bac ? bacNgan(dich(h.bac)) : mo(t('Chưa xử lý lần nào'));
-    return h.lanXuLy ? bacNgan(dich(h.lanXuLy)) : mo('—');
+    if (c.key === 'bac') return h.bac ? bacDu(dich(h.bac)) : mo(t('Chưa xử lý lần nào'));
+    return h.lanXuLy ? bacDu(dich(h.lanXuLy)) : mo('—');
   };
   const cotVl: DinhNghiaCot[] = [
     { key: 'lop', nhan: t('Lớp'), kieu: 'ten', rong: 150 }, { key: 'gvcn', nhan: 'GVCN', kieu: 'chu', linhHoat: true },

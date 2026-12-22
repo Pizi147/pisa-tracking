@@ -11,7 +11,7 @@ import { DINH_TRAI, DaiChiSo, DauThe, MAU_SO_VOI_TRUOC, NutXemToanBo, NutXuat, R
 import { dich, t } from '@shared/i18n/index.ts';
 import { tenTepXuat } from './xuatV2.ts';
 import {
-  COT_XUAT_HV_CAN_CHU_Y, KHOA_LOAI_XU_LY, nhanKhoang, duongHoSoHocVien, nhanLoaiXuLy, nhanSoVoiTruoc, ngay, coViPhamLop,
+  COT_XUAT_HV_CAN_CHU_Y, KHOA_LOAI_XU_LY, THANG, nhanKhoang, duongHoSoHocVien, nhanLoaiXuLy, nhanSoVoiTruoc, ngay, coViPhamLop,
   type DongHvCanChuY, type DongLopViPham, type YThucPhanTichKetQua, bacDu, bacNgan } from '@shared/domain/index.ts';
 
 /**
@@ -60,8 +60,8 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     const hv: (string | number)[][] = [
       [t('Học viên cần chú ý · {moTa}', { moTa })], [],
       COT_XUAT_HV_CAN_CHU_Y.map((c) => dich(c)),
-      ...data.hvCanChuY.map((x) => [x.ten, x.email ?? '', x.lop ?? '', x.bac != null ? bacDu(dich(x.bac)) : t('Chưa xử lý lần nào'), x.bacKe != null ? bacDu(dich(x.bacKe)) : '', x.viPham, x.chuaXuLy,
-        `${x.bienPhapGanNhat != null ? bacDu(dich(x.bienPhapGanNhat)) : ''}${x.lanXuLyMoi ? ` ${t('(mới hơn: {ten} · {nhan})', { ten: bacDu(dich(x.lanXuLyMoi.ten)), nhan: dich(x.lanXuLyMoi.nhan) })}` : ''}`, x.ngay ? ngay(x.ngay, demoDate) : '']),
+      ...data.hvCanChuY.map((x) => [x.ten, x.email ?? '', x.lop ?? '', x.bac != null ? bacNgan(dich(x.bac)) : t('Chưa xử lý lần nào'), x.bacKe != null ? bacNgan(dich(x.bacKe)) : '', x.viPham, x.chuaXuLy,
+        `${x.bienPhapGanNhat != null ? bacNgan(dich(x.bienPhapGanNhat)) : ''}${x.lanXuLyMoi ? ` ${t('(mới hơn: {ten} · {nhan})', { ten: bacNgan(dich(x.lanXuLyMoi.ten)), nhan: dich(x.lanXuLyMoi.nhan) })}` : ''}`, x.ngay ? ngay(x.ngay, demoDate) : '']),
     ];
     const dongLop = (x: DongLopViPham, thut: boolean): (string | number)[] => [
       `${thut ? '  ' : ''}${dich(x.nhan)}`, x.viPham, x.chuaXuLy, x.hvCoViPham, x.siSo ?? '', nhanSoVoiTruoc(x.soVoiTruoc).chu, x.gvcn ?? '',
@@ -75,7 +75,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
     const pa: (string | number)[][] = [
       [t('Xử lý đã xong trong kỳ theo loại · {moTa}', { moTa })], [],
       [t('Loại xử lý'), t('Xong')],
-      ...KHOA_LOAI_XU_LY.filter((k) => k !== 'loai-cu' || data.bienPhapTheoLoai[k]).map((k) => [bacDu(nhanLoaiXuLy(k)), data.bienPhapTheoLoai[k] ?? 0]),
+      ...KHOA_LOAI_XU_LY.filter((k) => k !== 'loai-cu' || data.bienPhapTheoLoai[k]).map((k) => [bacNgan(nhanLoaiXuLy(k)), data.bienPhapTheoLoai[k] ?? 0]),
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hv), t('HV cần chú ý'));
@@ -111,8 +111,8 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
   const mauCx = (x: { chuaXuLy: number; quaHan?: number }) => (!x.chuaXuLy ? '' : x.quaHan ? 'text-bad' : 'text-soon');
   const bac = (x: DongHvCanChuY) => (
     <span className="text-[color:var(--text-dim)]">
-      {x.bac != null ? <b className="font-semibold text-slate-200">{bacNgan(dich(x.bac))}</b> : <span className="text-faint">{t('Chưa xử lý lần nào')}</span>}
-      {x.bacKe && <> › <span className="whitespace-nowrap">{bacNgan(dich(x.bacKe))}</span></>}
+      {x.bac != null ? <b className="font-semibold text-slate-200">{bacDu(dich(x.bac))}</b> : <span className="text-faint">{t('Chưa xử lý lần nào')}</span>}
+      {x.bacKe && <> › <span className="whitespace-nowrap">{bacDu(dich(x.bacKe))}</span></>}
     </span>
   );
 
@@ -125,8 +125,8 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
         { nhan: t('Vi phạm'), noiDung: <OSo giaTri={x.viPham} nguon={nguon(`hv:${x.studentId}`, 'vi-pham')} tieuDe={t('{ten} · vi phạm', { ten: x.ten })} /> },
         { nhan: t('Chưa xử lý'), noiDung: <OSo giaTri={x.chuaXuLy} nguon={nguon(`hv:${x.studentId}`, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.ten })} className={mauCx(x)} /> },
         { nhan: t('Bậc'), noiDung: bac(x) },
-        { nhan: t('Lần gần nhất'), noiDung: <>{x.bienPhapGanNhat ? `${bacNgan(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
-          {x.lanXuLyMoi && <div className="text-muted">{bacNgan(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}</> },
+        { nhan: t('Lần gần nhất'), noiDung: <>{x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
+          {x.lanXuLyMoi && <div className="text-muted">{bacDu(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}</> },
       ]} />
   );
   const theLop = (x: DongLopViPham) => {
@@ -171,8 +171,8 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
               <td className="td text-center tabular-nums"><OSo giaTri={x.chuaXuLy} nguon={nguon(`hv:${x.studentId}`, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.ten })} className={mauCx(x)} /></td>
               <td className="td">{bac(x)}</td>
               <td className="td whitespace-normal text-slate-300">
-                {x.bienPhapGanNhat ? `${bacNgan(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
-                {x.lanXuLyMoi && <div className={x.bienPhapGanNhat ? 'text-xs text-muted' : ''}>{bacNgan(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}
+                {x.bienPhapGanNhat ? `${bacDu(dich(x.bienPhapGanNhat))}${x.ngay ? ` · ${ngay(x.ngay, demoDate)}` : ''}` : !x.lanXuLyMoi && <span className="text-faint">—</span>}
+                {x.lanXuLyMoi && <div className={x.bienPhapGanNhat ? 'text-xs text-muted' : ''}>{bacDu(dich(x.lanXuLyMoi.ten))} · {dich(x.lanXuLyMoi.nhan)}</div>}
               </td>
             </tr>
           ))}
@@ -187,16 +187,16 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
       {/* GD-12a (⑨ Y2, R9.2): giải thích từng cột (trước ở `title` tiêu đề cột) + thang là danh sách viết tắt VIẾT HOA (lời 35, 36). */}
       <dl className="m-0 space-y-1">
         {([[t('Vi phạm'), t('Trong khoảng đang lọc')], [t('Chưa xử lý'), t('Mới · Cần xử lý · Quá hạn (Đã ghi nhận không tính)')],
-          [t('Bậc · hiện tại › kế'), t('Bậc cao nhất đã xử lý › lần bắt buộc kế tiếp; WL 3 cần Head duyệt')],
+          [t('Bậc · hiện tại › kế'), t('Bậc cao nhất đã xử lý › lần bắt buộc kế tiếp; WL3 cần Head duyệt')],
           [t('Lần xử lý gần nhất'), t('Lần đã xong gần nhất; lần chờ duyệt / bị từ chối ở dòng dưới')]] as const).map(([c, g]) => (
           <div key={c}><dt className="inline font-semibold text-slate-200">{c}: </dt><dd className="m-0 inline">{g}</dd></div>
         ))}
       </dl>
       <p className="m-0">{t('Thang (bậc kế):')}</p>
       <ol className="m-0 list-decimal space-y-0.5 pl-5">
-        {['Report 1', 'Report 2', 'WL 1', t('Report 4 + Meeting CX/GĐCN'), 'WL 2', 'WL 3'].map((b) => <li key={b}>{bacNgan(b)}{b === 'WL 3' ? ` (${t('cần Head')})` : ''}</li>)}
+        {[...THANG, 'report_tiep'].map((k) => <li key={k}>{nhanLoaiXuLy(k)}</li>)}
       </ol>
-      <p className="m-0">{t('Đề xuất ngoài thang không đổi bậc.')}</p>
+      <p className="m-0">{t('Đề xuất ngoài thang (WL3 · Meeting · Đình chỉ · Khác) cần Head duyệt, không đổi bậc.')}</p>
     </>
   );
 

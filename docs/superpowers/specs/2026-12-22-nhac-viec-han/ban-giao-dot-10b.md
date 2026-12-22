@@ -1,0 +1,8 @@
+# Bàn giao Đợt 10, phiên B (`claude/dot-10b-diem-vi-pham-lich-mt-56fea9`)
+
+Đọc tệp này trước khi làm tiếp. Kế hoạch: `ke-hoach-dot-10.md`, phiên B = Việc 9, 7, 8, 4, 10, 11 (đúng thứ tự). Mỗi Việc một commit, phép kiểm ở `server/src/tests/prDot10b.tests.ts`.
+Chạy riêng cho nhanh: `PISA_NHOM=2/4 PISA_CHI_TEP=prDot10b node dist-server/server/src/tests/run.js` (sau `npm run build:server`).
+
+| Việc | Trạng thái | Ghi chú |
+|---|---|---|
+| 9 · tên mức vi phạm (N346) | xong | `bacNgan` = dữ liệu, `bacDu` = chỗ hiện (dấu cách không ngắt). Thẻ duyệt: máy chủ đổi tên, web không đổi chữ người gõ. Bỏ bảng "tên đầy đủ" ở thang (nay một tên). Chưa đo bề ngang trên màn: làm lúc bấm thử. |

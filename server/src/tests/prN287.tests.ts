@@ -200,7 +200,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
       }
       case 'meeting_vi_pham': {   // N282: họp của lần xử lý vi phạm (Report 4 + Meeting) — không có dòng phối hợp
         const sid = em(); const vid = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
-        xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' }); xoaNho();
+        xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho();
         const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' });
         return mot("SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = 'xep_lich'", m.id).id;
       }

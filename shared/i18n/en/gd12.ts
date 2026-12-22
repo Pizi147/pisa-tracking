@@ -18,7 +18,7 @@ export const EN_GD12 = {
   'số sau dấu chấm (màu đỏ) là phần đã quá hạn duyệt.': 'the number after the dot (red) is the part past its approval deadline.',
   'Thang (bậc kế):': 'Ladder (next level):',
   'cần Head': 'needs a Head',
-  'Đề xuất ngoài thang không đổi bậc.': 'Off-ladder proposals do not change the level.',
+  'Đề xuất ngoài thang (WL3 · Meeting · Đình chỉ · Khác) cần Head duyệt, không đổi bậc.': 'Off-ladder proposals (WL3 · Meeting · Suspension · Other) need Head approval and do not change the level.',
   'lịch thi {a} – {b}': 'exams {a} – {b}',
   'Sắp thi · tới hết {thang} · còn SOS': 'Exam soon · through {thang} · still SOS',
   'HV đang học có lịch thi trong tháng này hoặc tháng sau — ngày đã chốt hoặc tháng dự kiến chưa chốt ngày — và đang SOS ở lượt MT mới nhất (hiện tại, không theo kỳ đang chọn). Đếm HV, không đếm lượt: khác số của tab SOS.':

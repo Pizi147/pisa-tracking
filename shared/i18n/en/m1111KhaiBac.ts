@@ -4,7 +4,7 @@ import type { Dich } from '../en.ts';
 export const EN_M1111_KHAI_BAC = {
   'trên web': 'on the web',
   'Bậc khai là gì': 'What is the declared level',
-  'Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ. R = Report · WL = thư cảnh cáo · R4 = Report 4 + Meeting CX/GĐCN.': 'Use when the level on the web is wrong; past actions stay. R = Report · WL = warning letter · R4 = Report 4 + CX/director meeting.',
+  'Dùng khi bậc trên web chưa đúng; lần xử lý cũ giữ. R = Report · WL = thư cảnh cáo · R4 = RP 2.1 + M.': 'Use when the level on the web is wrong; past actions stay. R = Report · WL = warning letter · R4 = RP 2.1 + CX/director meeting.',
   'Đổi {n} HV': 'Changing {n} students',
   '{n} HV hạ bậc': '{n} students lowered',
   'Đặt bậc': 'Set level',

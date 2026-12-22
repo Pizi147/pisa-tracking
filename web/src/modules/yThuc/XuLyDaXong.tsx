@@ -12,7 +12,7 @@ import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, bacNgan, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, lamMoiYThuc, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
@@ -74,7 +74,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const ngayLan = m ? (choHead || m.status === 'tu_choi' ? the?.taoLuc ?? m.createdAt : m.performedOn) : null;
   const x = dauViec({ em: { id: studentId, ten }, lop });
   const dau = { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{t('Xử lý')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(studentId)}>{ten}</Link></span>,
-    dong2: [m?.lopCu ?? lop ?? null, m ? bacNgan(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
+    dong2: [m?.lopCu ?? lop ?? null, m ? bacDu(dich(m.nhan)) : t('Không xử lý'), ngayLan ? ngayNgan(ngayLan) : null] };
   const kx = vp.find((v) => v.khongXuLy)?.khongXuLy ?? null;
   const moiNhat = m ? m.status === 'done' && !m.lanSau : !!kx && !d!.viPham.some((v) => !vpIds.includes(v.id) && v.createdAt > kx.luc);
   /* N304: lần của lộ trình cũ — không khối việc / việc con (thuộc đợt đang học), chỉ đọc. */
@@ -178,7 +178,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   /* N289: "Đã thực hiện" chỉ là một dòng Nhật ký, và chỉ khi ngày / người khác lúc lưu (hoặc lúc Head duyệt). */
   const lucChot = m?.quyetLuc ?? m?.createdAt ?? '';
   const nk: DongNk[] = !m ? [] : [
-    { luc: m.createdAt, nguoi: m.taoBoi, tieu: `${the ? t('Gửi Head duyệt') : t('Xử lý')} · ${bacNgan(dich(m.nhan))}` },
+    { luc: m.createdAt, nguoi: m.taoBoi, tieu: `${the ? t('Gửi Head duyệt') : t('Xử lý')} · ${bacDu(dich(m.nhan))}` },
     ...(the && m.quyetLuc && (the.trangThai === 'duyet' || the.trangThai === 'tu_choi') ? [{ luc: m.quyetLuc, nguoi: the.nguoiDuyet, tieu: the.trangThai === 'duyet' ? t('Head duyệt') : t('Head từ chối'), phu: [the.lyDoTuChoi] }] : []),
     ...(m.performedOn && (m.performedOn !== ngayTheoGioVN(lucChot) || m.nguoi !== m.taoBoi) ? [{ luc: lucChot, nguoi: m.nguoi, tieu: `${t('Đã thực hiện')} · ${ngayNgan(m.performedOn)}` }] : []),
     ...m.nhatKyThuHoi.map((r) => ({ luc: r.luc, nguoi: r.nguoi, tieu: r.viec === 'thu_hoi' ? t('Đã thu hồi') : t('Đã khôi phục'), phu: [r.lyDo] })),

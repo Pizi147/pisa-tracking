@@ -10532,6 +10532,8 @@ await runPrDot8Tests({ check, assert, assertThrows, conn, P } as any);
 
 const { runPrDot9Tests } = bocTep('prDot9', await import('./prDot9.tests.ts'));
 await runPrDot9Tests({ check, assert, assertThrows, conn, P } as any);
+const { runPrDot10bTests } = bocTep('prDot10b', await import('./prDot10b.tests.ts'));
+await runPrDot10bTests({ check, assert, assertThrows, conn, P } as any);
 /* N330 (chủ SP 22/12): `npm run dong-chi-nhanh` — lưu trữ rồi xoá một chi nhánh khỏi bản chép. */
 const { runPrDongChiNhanhTests } = bocTep('prDongChiNhanh', await import('./prDongChiNhanh.tests.ts'));
 await runPrDongChiNhanhTests({ check, assert, assertThrows, conn, P } as any);
