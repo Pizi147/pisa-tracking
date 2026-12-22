@@ -2,22 +2,40 @@
  * NHẸ HƠN PR-2a (chủ SP 22/11, mockup `thiet-ke/v23/cong-viec-*`): luật thuần của trang Công việc — dùng ở web và phép kiểm, không đọc dữ liệu.
  */
 import { mucHan } from './hienThiNgay.ts';
-import { tabCuaViec } from './tongQuan.ts';
+import { TAB_CV, tabCuaViec } from './tongQuan.ts';
 import { t } from '../i18n/index.ts';
 
 /** Head / QL "Của GV": chỉ việc quá hạn + sắp đến (hôm nay → còn ≤ 2 ngày, cùng mốc tô vàng `mucHan`). Việc không hạn không vào. */
 export const viecGapCuaGv = (it: { due?: string | null }, homNay: string): boolean => !!it.due && mucHan(it.due.slice(0, 10), homNay) !== 'xa';
 
 /**
- * Tab Admin (v23 ④, XM-4; PTA chốt XM-B 22/11): góc nhìn vận hành. "Tất cả" xếp mọi loại; Lịch thi / Hồ sơ chỉ hiện khi `/my-work` của Admin có việc loại đó.
+ * Tab Admin (v23 ④, XM-4; PTA chốt XM-B 22/11): góc nhìn vận hành. "Mọi việc" (N337) theo hạn; Lịch thi / Hồ sơ chỉ hiện khi `/my-work` của Admin có việc loại đó.
  */
 export const TAB_ADMIN = ['tat-ca', 'diem', 'bao-cao-ph', 'lich-thi', 'ho-so', 'van-hanh'] as const;
 const TAB_ADMIN_CUA_LOAI: Record<string, string> = {
   score: 'diem', bao_cao_ph: 'bao-cao-ph', bc_ph_qua_han: 'bao-cao-ph', bc_ph_dot: 'bao-cao-ph', missing_data: 'lich-thi', bo_sung_ho_so: 'ho-so',
 };
 export const tabAdminCua = (it: { group: string; key: string; hangMuc?: string | null }): string => TAB_ADMIN_CUA_LOAI[it.group] ?? tabCuaViec(it);
+/** N337: Admin kiêm vai khác (TVV…) có việc thuộc nhóm thường (Ý thức & SOS…) → nhóm đó thêm vào cột, để việc nào cũng có mục và các mục cộng lại bằng Mọi việc. */
+export function tabCuaAdmin(ds: readonly { group: string; key: string; hangMuc?: string | null }[]): readonly string[] {
+  const co = new Set(ds.map(tabAdminCua)), them = TAB_CV.filter((k) => co.has(k) && !(TAB_ADMIN as readonly string[]).includes(k));
+  return them.length ? [...TAB_ADMIN.slice(0, -1), ...them, 'van-hanh'] : TAB_ADMIN;
+}
+/**
+ * N352 (chủ SP 22/12): tên HV / nhân viên ở danh sách gọn = tên đệm + tên gọi ("Trần Nguyễn Thử Mẫu" → "Thử Mẫu"); tên đệm là "Thị" / "Văn" thì họ + tên gọi ("Nguyễn Thị Hà" → "Nguyễn Hà").
+ * Chỉ rút khi MỌI từ viết hoa chữ đầu và chỉ có chữ — "Chưa có người", "3 người", "HV mới · …", tên kèm năm sinh giữ nguyên.
+ * ponytail: tên nước ngoài đoán bằng chữ (không dấu, có f / j / w / z hoặc từ ≥ 7 chữ) → từ đầu (tên gọi); đoán sai thì vẫn đủ tên khi rê chuột.
+ */
+export function tenGon(ten: string): string {
+  const x = ten.normalize('NFC').trim(), w = x.split(/\s+/), cuoi = w[w.length - 1];
+  if (w.length < 2 || !w.every((k) => /^\p{Lu}[\p{L}'’-]*$/u.test(k))) return ten;
+  if (/^[\x20-\x7e]+$/.test(x) && /[fjwz]|[a-z]{7}/i.test(x)) return /[a-z]/.test(w[0]) ? w[0] : ten;
+  if (w.length < 3) return ten;
+  const dem = w[w.length - 2];
+  return `${/^(thị|văn)$/i.test(dem) ? w[0] : dem} ${cuoi}`;
+}
 export const NHAN_TAB_ADMIN: Record<string, string> = {
-  'tat-ca': t('Tất cả'), diem: t('Điểm'), 'bao-cao-ph': t('Báo cáo PH'), 'lich-thi': t('Lịch thi'), 'ho-so': t('Hồ sơ'), 'van-hanh': t('Vận hành'),
+  'tat-ca': t('Mọi việc'), diem: t('Điểm'), 'bao-cao-ph': t('Báo cáo PH'), 'lich-thi': t('Lịch thi'), 'ho-so': t('Hồ sơ'), 'van-hanh': t('Vận hành'),
 };
 
 /**

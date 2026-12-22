@@ -49,7 +49,7 @@ export default function CongViecPage() {
   }
 
   const cn = params.get('cn');
-  const lui = tabs.includes('ho-tro') && <Link to={`/cong-viec${cn ? `?cn=${cn}` : ''}`} className="link w-fit text-[13px] max-sm:py-2">{t('‹ Công việc')}</Link>;
+  const lui = tabs.includes('ho-tro') && <Link to={`/cong-viec?nhom=yeu-cau${cn ? `&cn=${cn}` : ''}`} className="link w-fit text-[13px] max-sm:py-2">{t('‹ Công việc')}</Link>;
   const tieuDe = <h1 className="m-0 text-xl font-bold text-slate-100">{nhanTabCongViec(tab, session?.nav ?? NAV_RONG)}</h1>;
   return (
     <HanNgan.Provider value>

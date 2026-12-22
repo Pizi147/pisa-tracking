@@ -113,7 +113,7 @@ export async function runPrRa05Tests(t: any) {
       }
     }));
 
-    check('RA05-5 · chữ + danh sách: Đã xử lý = kết quả · ai · ngày; Yêu cầu của tôi có số + mở sẵn khi bị từ chối; câu trỏ đúng tab; nhóm = tên chip; Xem thêm không giấu trọn nhóm', () => {
+    check('RA05-5 · chữ + danh sách: Đã xử lý = kết quả · ai · ngày; Yêu cầu của tôi có số, đỏ khi bị từ chối; câu trỏ đúng tab; nhóm = tên chip; Xem thêm không giấu trọn nhóm', () => {
       const ds = doc('web/src/modules/duyet/DsDuyet.tsx');
       assert(/t="da-huy" chu=\{t\('Từ chối'\)\}/.test(ds) && /chu=\{dich\(tt\.chu\)\}/.test(ds) && /y\.nguoiDuyet, y\.xuLyLuc && ngan\(y\.xuLyLuc\)/.test(ds), 'B1-05: nhãn kết quả + người quyết + ngày');
       assert(/const nhomCua = \(y: TheYeuCauDto\) => dich\(PHAN_LOAI_LABEL\[y\.phanLoai\]\)/.test(ds), 'B1-11: nhóm theo phân loại = tên chip');
@@ -121,7 +121,7 @@ export async function runPrRa05Tests(t: any) {
       const hop = doc('web/src/modules/duyet/HopChoDuyet.tsx');
       assert(/catHien\(ds, soHien\)/.test(hop) && !/ds\.slice\(0, soHien\)/.test(hop) && /tatCa=\{ds\}/.test(hop), 'B1-11: HopChoDuyet cắt bằng catHien');
       const tab = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
-      assert(/moSan=\{!!demToi\?\.cuaToiTuChoi\}/.test(tab) && /'\{n\} bị từ chối'/.test(tab), 'B1-06: số + mở sẵn');
+      assert(/k === 'yeu-cau'\) return \{ so: \(demToi\?\.cuaToiCho \?\? 0\) \+ \(demToi\?\.cuaToiTuChoi \?\? 0\), mau: demToi\?\.cuaToiTuChoi \? 'do' : null \}/.test(tab), 'B1-06 → N337: mục ở cột trái có số, đỏ khi bị từ chối');
       for (const f of ['server/src/yThuc/xuLy.ts', 'server/src/duyet/yeuCau.ts', 'server/src/cases/cases.ts']) assert(!/Đã quyết\)|Đã quyết\./.test(doc(f)), `B1-08: ${f} còn "Đã quyết"`);
       assert(/Chờ duyệt › Đã xử lý · 30 ngày/.test(doc('server/src/cases/cases.ts')), 'B1-08: câu mới');
     });
