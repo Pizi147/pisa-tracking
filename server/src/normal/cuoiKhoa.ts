@@ -1,7 +1,7 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
 import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
-import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -33,7 +33,7 @@ import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
-import { BO_CON_MO_SQL, chuyenCaseSangLoTrinh, dongCaseHeThongLo, dongMiniTest } from '../cases/systemClose.ts';
+import { BO_CON_MO_SQL, chuyenCaseSangLoTrinh, dongCaseHeThongLo, dongMiniTest, giuBoFinalSangFt } from '../cases/systemClose.ts';
 import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
@@ -341,8 +341,9 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
     const b = boTroKhiChot(d.huong, goiY, d.toFt);
     if (b) {
       boTro.push({
-        sid: d.sid, luot, ct: t.ct!, tyLe: t.tyLe, b, fromClassId: d.fromClassId, toClassId: d.toClassId, toFt: d.toFt,
-        cycleId: toCycle, ownerClassId: d.toClassId, ngay: d.ngay, cycFinal: luot.cyc,
+        sid: d.sid, luot, ct: t.ct!, tyLe: t.tyLe, b, fromClassId: d.fromClassId, toClassId: d.toClassId, ngay: d.ngay, cycFinal: luot.cyc,
+        /* N335: bộ lên FT luôn thuộc lớp cũ (lộ trình, chủ Case, môn), kể cả khi điểm Final về sau lúc HV đã sang FT. */
+        ...(b.buoiMon ? { toFt: false, daSangFt: d.toFt, cycleId: luot.cyc, ownerClassId: d.fromClassId } : { toFt: d.toFt, cycleId: toCycle, ownerClassId: d.toClassId }),
       });
     }
     /* (3) Quản lý báo PH kết quả Test: < 50 % luôn (kể cả cho lên — PTA Plan 25/10), 50–59 % Quản lý quyết học lại (Q6). Cùng luật tóm tắt chân (`tacDongChot`). */
@@ -405,6 +406,8 @@ export type DongBoTroFinal = {
   fromClassId: number; toClassId: number; toFt: boolean; cycleId: number; ownerClassId: number; ngay: string;
   /** Tuần bắt đầu của quyết định (sinh sớm) — PA không bắt đầu trước tuần này. */
   tuanBatDau?: string | null;
+  /** HV đã sang FT lúc sinh bộ (điểm Final về muộn): giữ Case ở GV cũ tới mốc khép (`giuBoFinalSangFt`). */
+  daSangFt?: boolean;
   /** Lộ trình của bài Final — tuần Final của HV đặt ngày bắt đầu của bộ lên FT theo N335 (`b.buoiMon`). */ cycFinal: number;
 };
 
@@ -463,7 +466,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     const lich = lichBoTro({ batDau: sauFinal ? mondayOf(batDau) : batDau, soTuan: b.soTuan });
     for (const [i, mon] of b.mon.entries()) {
       const soBuoi = b.buoiMon?.[i] ?? b.soBuoi;
-      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này HV có ${b.soBuoi} buổi bổ trợ${mondayOf(batDau) === sauFinal ? ' và MT0' : ''}.`
+      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này HV có ${b.soBuoi} buổi bổ trợ.`
         : CHU_BO_TRO(b.soBuoi, b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
       const skill = kyNangLopDich(mon, x.toFt);
       o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram });
@@ -500,7 +503,8 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
        VALUES ${rows.map(() => `(${Array(COT_CASE).fill('?').join(',')})`).join(',')} RETURNING id, dedup_key`,
     ).all(...rows.flat()) as any[]) coSan.set(r.dedup_key, { id: r.id, status: 'in_progress' });
   }, Math.floor(THAM_SO_TOI_DA / COT_CASE));
-  const daMo = new Set<string>(), daBaoDay = new Set<string>();
+  const daMo = new Set<string>(), daBaoDay = new Set<string>(), canGiu: { caseId: number; nguoiCu: number | null; han: string; ngay: string }[] = [];
+  const dayCua = (y: O) => gvCu.get(y.x.ngay)?.get(`${y.x.fromClassId}|${y.mon}`)?.userId ?? null;
   for (const y of o) {
     const khoa = khoaCua(y);
     const caseId = coSan.get(khoa)!.id;
@@ -510,13 +514,16 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       mocRows.push([caseId, laMoi ? 'opened' : 'repeat', y.x.luot.id, y.x.luot.attemptNo, y.x.ngay, `Final Test ${y.phanTram}% — bổ trợ miễn phí`, p.userId, nowIso(), `cuoi-khoa:${y.x.luot.id}:${caseId}`]);
       if (!laMoi) canDongBo.push(caseId);
       daMo.add(khoa);
+      if (y.x.daSangFt) canGiu.push({ caseId, nguoiCu: nguoiPhuTrach(y.x.ownerClassId, y.category) ?? dayCua(y), han: y.lich.hanMiniTest, ngay: y.x.ngay });
     }
-    const nguoiDay = gvCu.get(y.x.ngay)?.get(`${y.x.fromClassId}|${y.mon}`)?.userId ?? null;
+    const nguoiDay = dayCua(y);
     /* GV-CU-BO-TRO: chuông cho Người dạy (một lần mỗi em × người) — khoá cùng tiền tố `bo-tro-mien-phi:{lượt}:` nên huỷ bộ xoá theo (`huyBoTroFinal`). */
     if (nguoiDay && !daBaoDay.has(`${y.x.luot.id}:${nguoiDay}`)) {
       daBaoDay.add(`${y.x.luot.id}:${nguoiDay}`);
-      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `Final Test ${y.phanTram}% — bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
-        'student', y.x.sid, `bo-tro-mien-phi:${y.x.luot.id}:day:${nguoiDay}`, nowIso(), null]);
+      /* PTA 22/12: lớp nhiều GV — tin của bộ lên FT nêu đúng kỹ năng người đó dạy và mở thẳng Case có PA của họ. */
+      const mon = y.x.b.buoiMon ? ` · ${chuMonTruot(y.x.ct, o.filter((z) => z.x === y.x && dayCua(z) === nguoiDay).map((z) => z.mon))} · ` : ' — ';
+      thongBao.push([nguoiDay, 'bo_tro_mien_phi', 'Bạn dạy PA Bổ trợ miễn phí', `Final Test ${y.phanTram}%${mon}bạn ghi kết quả từng kỳ và Mini Test (hạn ${ngay(y.lich.hanMiniTest, y.x.ngay)}).`,
+        'student', y.x.sid, `bo-tro-mien-phi:${y.x.luot.id}:day:${nguoiDay}`, nowIso(), y.x.b.buoiMon ? duongHoSoHocVien(y.x.sid, { caseId }) : null]);
     }
     paRows.push({
       caseId, kind: 'bo_tro_mien_phi', description: y.moTa, soBuoi: y.soBuoi,
@@ -533,7 +540,8 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   dongBoTrangThaiCaseLo(canDongBo);   // SAU chenPa: Case cũ đi theo em (Giữa khoá / Progress Test) nhận PA mới — có thể đổi trạng thái; theo lô (Turso)
   chenNhieuDong('INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, len_ft)', mtRows);
   chenNhieuDong('INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong)', thongBao,
-    ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body');
+    ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong');
+  giuBoFinalSangFt(p.userId, canGiu);
   /* PR-CT2: khoá (em, lượt) — huỷ thì xoá, sinh lại thì một dòng với nội dung mới. */
   chenNhieuDong('INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, created_by, created_at, dedup_key)', nhatKy,
     ' ON CONFLICT(dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING');

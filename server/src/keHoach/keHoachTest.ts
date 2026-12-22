@@ -10,7 +10,7 @@
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { db, theoLo, tx } from '../db.ts';
-import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
+import { CONG_TAC_CP, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
 import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
@@ -1360,6 +1360,8 @@ function xetMotEmFT(i: {
   laQt: boolean;
   /** N340: lớp thường xếp MT0 — tuần Final của lớp. */
   tuanFinalLop?: string | null;
+  /** N347: tuần vào FT của quyết định đang chờ. */
+  tuanVao?: string | null;
 }): { dong: DongHangLoat; attemptId: number | null; tuan?: Partial<Record<KyNangKH, number>> } {
   const dong = (x: Partial<DongHangLoat>): DongHangLoat => ({ studentId: i.studentId, ten: i.ten, hanhDong: 'loi', bai: [], loi: null, ...x });
   const cycle = i.lo.cycleCua.get(i.studentId);
@@ -1375,7 +1377,7 @@ function xetMotEmFT(i: {
   /* N340: luật tuần của MT0 (sau Final, trước MT1) — chỉ hỏi lại, cùng khung với xếp một HV (`khungTuanMt0`); tính từ lô đã nạp (0 câu). */
   const tuanFinal = cuaEm.filter((x) => x.kind === 'final' && x.status !== 'cancelled')
     .flatMap((x) => rowsCua(x).filter((r) => r.required && r.sit_status !== 'cancelled' && r.week_start).map((r) => String(r.week_start).slice(0, 10))).sort();
-  const kiemMt0 = (tuanDau: string, tuanCuoi: string) => kiemTuanMt0({ tuanMoi: tuanCuoi, tuanDau, ...khungTuanMt0(i.tuanFinalLop ?? null, tuanFinal.length ? { dau: tuanFinal[0], cuoi: tuanFinal.at(-1)! } : null),
+  const kiemMt0 = (tuanDau: string, tuanCuoi: string) => kiemTuanMt0({ tuanMoi: tuanCuoi, tuanDau, ...khungTuanMt0(i.tuanFinalLop ?? null, tuanFinal.length ? { dau: tuanFinal[0], cuoi: tuanFinal.at(-1)! } : null, i.tuanVao),
     tuanMt1: cuaEm.filter((x) => x.kind === 'mock' && x.attempt_no === 1 && x.status !== 'cancelled')
       .flatMap((x) => rowsCua(x).filter((r) => r.required && r.sit_status !== 'cancelled' && r.week_start).map((r) => String(r.week_start).slice(0, 10))).sort()[0] ?? null });
   const ds: LuotXep[] = cuaEm.filter((a) => (laMt0 ? a.kind === 'mt0' : a.kind === 'mock')).map((a) => ({
@@ -1542,6 +1544,9 @@ export function xepHangLoat(p: Principal, i: {
 
   const lo = theoBai ? null : docFtTheoLo(studentIds);
   const tuanFinalLop = mt0 && laThuong ? classProgress(i.classId).finalWeekStart : null;
+  /* N347: tuần vào FT Head chọn — một câu cho cả lớp, chỉ lớp luật mới. */
+  const vaoFt = new Map((finalRoiMt0(tuanFinalLop) ? conn.prepare(`SELECT student_id, tuan_bat_dau FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' AND huong = 'fast_track'`)
+    .all(i.classId) as any[] : []).map((r) => [r.student_id as number, r.tuan_bat_dau as string]));
   const laQt = laQuanTriGoc(p);
   const boKhoa = theoBai ? false : (boKhoaCuoiTuan(p, { classId: i.classId }) || vuotKhoaCuoiTuan(p, { classId: i.classId }));   // một lần cho cả lô — không một câu đọc công tắc mỗi em
   const xet = studentIds.map((studentId) => {
@@ -1550,7 +1555,7 @@ export function xepHangLoat(p: Principal, i: {
     const rieng = Number(i.dotTheoEm?.[studentId]) || 0;
     return xetMotEmFT({
       studentId, ten, chon: rieng || (mt0 ? 0 : i.attemptNo!), ep: !!rieng, thiLai: (i.thiLai?.[studentId] ?? []).map(chonKyNang),
-      tuan, periods, homNay: today, lo: lo!, kyChon, quanTri: boKhoa, laQt, tuanFinalLop,
+      tuan, periods, homNay: today, lo: lo!, kyChon, quanTri: boKhoa, laQt, tuanFinalLop, tuanVao: vaoFt.get(studentId) ?? null,
     });
   });
   if (i.xemTruoc) return { dong: xet.map((x) => x.dong), daLuu: 0 };

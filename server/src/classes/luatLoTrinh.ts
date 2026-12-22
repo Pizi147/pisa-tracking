@@ -4,7 +4,7 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, coMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
+  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -593,7 +593,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   let huong: { boiCanh: 'cuoi-khoa' | 'giua-khoa'; huong: HuongLenh } | null = null;
   let targetSan: MucTieuLenh | null = null;
   let nguonTarget: 'gvcn' | 'khoa' | 'quyet-dinh' | null = null;
-  let mt0: { tuXep: string | null } | null = null;
+  let mt0: { tuXep: string | null; theoTuan?: Record<string, string> } | null = null;
   let veThuong: { route: string | null; mt0: { coDiem: boolean; kyNang: string[] } | null; mockHuy: string[]; giuDiem: string[] } | null = null;
   let khoi: { khiChuyen: string[]; canhBao: boolean } = { khiChuyen: [], canhBao: false };
   /** LPB-2b: "Sau khi lưu · việc tự giao" — chỉ khi đã chọn lớp đích (cùng GET, không request mới). */
@@ -617,14 +617,16 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       /* R-C6: lệnh `cho` mang Target → giữ Target đó (như R-C3), chữ "(đã quyết)". */
       const lc = conn.prepare(`SELECT muc_tieu, khong_cam_ket FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       if (lc && (lc.khong_cam_ket || typeof lc.muc_tieu === 'number')) { targetSan = ghepMucTieu(lc.muc_tieu, lc.khong_cam_ket); nguonTarget = 'quyet-dinh'; }
-      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá thì `dongBoMt0` mở lại / tự xếp (`tuanMt0May`). */
+      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá, hoặc giữa khoá trước cửa sổ Chốt lộ trình (N347), thì `dongBoMt0` mở lại / tự xếp (`tuanMt0May`). */
       const m = cyc && !cyc.route ? conn.prepare(`SELECT status FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
-      const cuoiKhoaCoMt0 = tuCuoiKhoa && coMt0(tuLop.ma, 'fast_track');
+      const tuanFinal = pr?.finalWeekStart ?? null;
+      const cuoiKhoaCoMt0 = coMt0(tuLop.ma, 'fast_track') && (tuCuoiKhoa || (finalRoiMt0(tuanFinal) && mondayOf(homNay) < mocLoTrinh(tuanFinal!).nhacTu));
       if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null };
       else if (!m && cuoiKhoaCoMt0) {
         const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
-        const tuan = tuanMt0May(pr?.finalWeekStart ?? null, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay));
-        mt0 = { tuXep: tuan && tuanLich(tuan, homNay) };
+        const tuanCua = (vao: string | null) => { const w = tuanMt0May(tuanFinal, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay), vao); return w && tuanLich(w, homNay); };
+        /* N347: MT0 theo tuần vào FT đang chọn — tính sẵn cho mọi tuần chọn được, đổi tuần không gọi lại. */
+        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries([homNay, ...tuanChonDuoc(homNay)].map((w) => [w, tuanCua(w)!])) } : {}) };
       }
     }
     if (ft && !denLop.ft && cyc) {

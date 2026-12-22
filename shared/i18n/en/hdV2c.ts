@@ -116,6 +116,5 @@ export const EN_HD_V2C = {
   'Mở <b>Phân tích</b>; chọn <b>Từ tuần → Đến tuần</b> (Chi nhánh mặc định một tháng, tab khác 2 tuần).': 'Open <b>Analysis</b>; choose <b>From week → To week</b> (Branch defaults to one month, other tabs to 2 weeks).',
   'Tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b>; bấm số mở danh sách tại trang.': 'Tabs <b>Branch</b> · <b>Real exams</b> · <b>SOS</b>; click a number to open the list on the page.',
   '<b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> (Phân tích V2).': '<b>Branch</b> · <b>Real exams</b> · <b>SOS</b> (Analysis V2).',
-  'Có Test đi kèm (Lên FT có MT0 tuần sau Final). Bỏ chọn: không có Test đi kèm.': 'Comes with a test (moving up to FT takes MT0 the week after Final). Untick: no test with it.',
-  'Có Test đi kèm (Lên FT có MT0 tuần Final). Bỏ chọn: không có Test đi kèm.': 'Comes with a test (moving up to FT takes MT0 in Final week). Untick: no test with it.',
+  'Có Test đi kèm (Lên FT có MT0). Bỏ chọn: không có Test đi kèm.': 'Comes with a test (moving up to FT takes MT0). Untick: no test with it.',
 } as const;

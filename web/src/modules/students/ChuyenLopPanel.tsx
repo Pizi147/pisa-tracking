@@ -16,7 +16,7 @@ import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, kyHieuLop, laChuyenNgay,
-  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, finalRoiMt0, tuanVaoLopMacDinh, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
+  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, khiChuyenTheoTuan, tuanVaoLopMacDinh, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
 
 type LopDich = {
@@ -30,7 +30,7 @@ export type XemChuyenLopData = {
   lenh: LenhCho | null; /** N291 B3: đề xuất của GVCN đang chờ duyệt → điền sẵn. */ deXuat?: { lopDichId: number | null; tuan: string | null; lyDo: string | null; nguoi: string | null } | null; tuanChon: string[]; today: string; tuanFinal?: string | null; boiCanh?: string | null;
   /** PR-CL (B3): null khi chưa chọn lớp. */
   /** PR-88 (N295 ㉔): mốc quyết định lúc mở panel. */ moc?: string;
-  huong: string | null; targetSan: MucTieuLenh | null; khiChuyen: string[]; canhBao: boolean; tuLopThuong: string | null;
+  huong: string | null; targetSan: MucTieuLenh | null; khiChuyen: string[]; mt0?: { tuXep: string | null; theoTuan?: Record<string, string> } | null; canhBao: boolean; tuLopThuong: string | null;
   /** Luật lộ trình của lớp đang chọn — `giu` = cùng chương trình, lộ trình + bài dở đi theo em (OV-13l). */
   luat?: { khoa: 'giu' | 'dong-mo' } | null;
   /** N36: bậc vi phạm hiện tại (em đang ở lộ trình lớp thường; FT = 0). */
@@ -388,7 +388,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
               <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-[13px] text-slate-300 sm:min-h-0">
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={theoCk} disabled={busy} onChange={(e) => { setTheoCk(e.target.checked); chonLop(null); }} />
                 {/* G4-22: câu giải thích vào ⓘ (luật bỏ chú thích tĩnh 07/11); bỏ chữ "chuyển ngay" — tuần chuyển vẫn là tuần đang chọn. */}
-                <span>{t('Theo luồng chuyển tiếp lộ trình')} <NutLuat>{finalRoiMt0(nen?.tuanFinal) ? t('Có Test đi kèm (Lên FT có MT0 tuần sau Final). Bỏ chọn: không có Test đi kèm.') : t('Có Test đi kèm (Lên FT có MT0 tuần Final). Bỏ chọn: không có Test đi kèm.')}</NutLuat></span>
+                <span>{t('Theo luồng chuyển tiếp lộ trình')} <NutLuat>{t('Có Test đi kèm (Lên FT có MT0). Bỏ chọn: không có Test đi kèm.')}</NutLuat></span>
               </label>
             )}
             {/* G4-21: khối đã tên "Lớp chuyển đến" — ô chỉ ghi "Lớp" (không lặp chữ ngay dưới). */}
@@ -426,7 +426,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
             <Khoi tieuDe={ngayNay ? `⚠ ${t('Khi chuyển, web sẽ — chuyển ngay (có Hoàn tác)')}` : t('Khi chuyển, web sẽ')}>
               {!xemLop ? <p className="m-0 text-sm text-slate-400">{xem.error ? xem.error.message : t('Đang xem trước…')}</p> : (
                 <div className={xemLop.canhBao || ngayNay ? 'rounded-lg border p-3' : ''} style={xemLop.canhBao || ngayNay ? khoiVang : undefined} role={xemLop.canhBao || ngayNay ? 'note' : undefined}>
-                  <ul className="m-0 list-disc space-y-1 pl-5 text-sm text-slate-200">{[...dongNgay, ...xemLop.khiChuyen.map((c) => dichChu(c))].map((c) => <li key={c}>{c}</li>)}</ul>
+                  <ul className="m-0 list-disc space-y-1 pl-5 text-sm text-slate-200">{[...dongNgay, ...khiChuyenTheoTuan(xemLop.khiChuyen, xemLop.mt0, tuan).map((c) => dichChu(c))].map((c) => <li key={c}>{c}</li>)}</ul>
                 </div>
               )}
             </Khoi>

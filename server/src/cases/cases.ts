@@ -1,7 +1,7 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
-import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
+import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, boBuoiRieng, soBuoiChep, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
 import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
@@ -5255,6 +5255,12 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
     .run(note, decisionNote, t.remainingIssue, t.soBuoiTuan, t.buoiDuKien, sau.phu_trach_user_id, sau.phu_trach_ten,
       vao.metrics !== undefined ? 1 : 0, t.metrics ? JSON.stringify(t.metrics) : null,
       vao.evidenceAttemptId !== undefined ? 1 : 0, vao.evidenceAttemptId ?? null, ...ids);
+  /* N345: bộ lên FT — sửa một lần ghi không đè số buổi, người dạy của PA khác trong bộ. */
+  if (ids.length > 1 && boBuoiRieng(conn, iv.nhom_bo_tro)) for (const r of x.dong.slice(1)) {
+    const pa = conn.prepare('SELECT id, so_buoi, performer_user_id, performer_name FROM case_interventions WHERE id = ?').get(r.intervention_id) as any;
+    conn.prepare('UPDATE case_followups SET so_buoi = ?, phu_trach_user_id = ?, phu_trach_ten = ? WHERE id = ?')
+      .run(soBuoiChep(conn, pa, t.soBuoiTuan, r.next_step === 'complete', r.id), pa.performer_user_id, pa.performer_name, r.id);
+  }
   if (chinh.next_step === 'adjust') conn.prepare(`UPDATE case_intervention_revisions SET reason = ? WHERE followup_id IN (${ph})`).run(decisionNote, ...ids);
   if (x.the && decisionNote !== chinh.decision_note) {
     conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ? WHERE id = ?')
@@ -5526,7 +5532,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
   if (!doi.length) return caseDetail(p, iv.case_id);
   /* Dòng anh em nhận ĐÚNG các ô vừa đổi; kiểm lại theo dòng đó (đã dạy, đã có Kết quả) — một dòng sai thì không dòng nào đổi. */
   const dong: { row: any; sau: Mat }[] = [{ row: iv, sau }];
-  for (const s of anhEmNhom(conn, iv)) {
+  for (const s of boBuoiRieng(conn, iv.nhom_bo_tro) ? [] : anhEmNhom(conn, iv)) {   // N345: bộ lên FT — mỗi PA số buổi, người dạy riêng
     /* Đổi người → chép CẢ HAI ô người (tài khoản XOR tên): dòng anh em có thể đang mang ô kia (vd. `nguoiGuiLen`, bàn giao chỉ đổi một dòng). */
     const chep = doi.some((k) => k === 'performerUserId' || k === 'performerName')
       ? [...new Set([...doi, 'performerUserId', 'performerName'] as (keyof Mat)[])] : doi;

@@ -775,7 +775,7 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
   capNhatConOChoLop([classId]);   // TD7b: tuần của kỹ năng + bài vừa dời cả lớp
   henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
   /* MT0 chưa thi, chưa ai dời tay đi theo Final (N335: luật theo tuần Final MỚI của lớp). */
-  if (kind === 'final') mt0TheoFinal(p.userId, (conn.prepare(`SELECT cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled'`).all(classId) as any[]).map((r) => r.cycle_id));
+  if (kind === 'final') mt0TheoFinal(p.userId, (conn.prepare(`SELECT cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled'`).all(classId) as any[]).map((r) => r.cycle_id), tuCu);
   writeAudit({ actorUserId: p.userId, action: 'class.progress.doi_bai', entityType: 'class', entityId: classId, entityLabel: kind,
     before: { week: cu.code }, after: { week: moi.code, kyNang: soKn } });
 }

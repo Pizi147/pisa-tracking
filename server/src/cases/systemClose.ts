@@ -301,6 +301,12 @@ export function moLaiCaseHeThongDong(input: {
  * N140 (chủ SP 06/12, T09; PTA XM-3): Case có chủ KHÔNG đóng ngay — GIỮ ở GV cũ (`cho_khep`), GV cũ làm xong kỳ cuối thì máy khép đúng lý do này (`banGiaoCaseCho`;
  * Case không còn gì của GV cũ khép ngay). Case không chủ + tín hiệu chờ của chương trình cũ: đóng / thu hồi như cũ. N273 c10: lên FT không giữ — khép tới mốc.
  */
+/** N335: mốc khép Case của bộ bổ trợ Final lên FT = thứ Năm của tuần chứa ngày muộn hơn trong {hạn Mini Test, ngày sang FT} — GV cũ ghi tới hết thứ Tư. */
+const mocKhepBoFinal = (han: string, sangFt: string): string => addDays(mondayOf(han > sangFt ? han : sangFt), 3);
+/** N335: điểm Final về SAU khi HV đã sang FT — Case bộ vừa sinh được giữ ở GV cũ tới đúng mốc như bộ sinh trước lúc chuyển (`closeCasesOnProgrammeSwitch`). */
+export function giuBoFinalSangFt(boi: number | null, ds: readonly { caseId: number; nguoiCu: number | null; han: string; ngay: string }[]): void {
+  henChuyenCase(ds.flatMap((x) => (x.nguoiCu ? [{ caseId: x.caseId, nguoiCu: x.nguoiCu, moc: mocKhepBoFinal(x.han, x.ngay), khep: 'moved_to_ft' as const }] : [])), boi);
+}
 export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentId: number, to: 'normal' | 'ft', on: string) {
   const reason = to === 'normal' ? 'moved_to_normal' as const : 'moved_to_ft' as const;
   const programme = to === 'normal' ? 'band' as const : 'ratio' as const;
@@ -313,7 +319,7 @@ export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentI
   /* N273 c10 (chủ SP 18/12): lên FT — không giữ chờ GV cũ (không Xác nhận / kỳ cuối), khép ngay; mốc tương lai → giữ tới mốc rồi máy khép (`banGiaoCaseCho`). */
   /* N335: Case bổ trợ trong tuần sau Final của HV lên FT (`han_bo`) — GV cũ còn ghi tới hết thứ Tư tuần đầu FT, mốc khép = thứ Năm. Sang FT sớm hơn hạn Mini Test
      thì tính từ tuần của hạn đó, để không cắt ngang tuần bổ trợ. */
-  const hanBo = new Map(to === 'ft' ? giu.filter((c) => c.han_bo).map((c) => [c.id as number, addDays(mondayOf(c.han_bo > on ? c.han_bo : on), 3)] as const) : []);
+  const hanBo = new Map(to === 'ft' ? giu.filter((c) => c.han_bo).map((c) => [c.id as number, mocKhepBoFinal(c.han_bo, on)] as const) : []);
   const nay = giu.length ? demoToday() : '';
   const xong = !giu.length || on > nay ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number).filter((id) => !((hanBo.get(id) ?? '') > nay)))
     : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));

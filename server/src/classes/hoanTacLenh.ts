@@ -14,7 +14,7 @@ import type { ProgrammeCode } from '../../../shared/domain/index.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { dongBoLienPhongLenh } from './lienPhongBan.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
-import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, dongBoCuoiKhoa, huyMotLenh, thongBaoSapNhan } from './lenhChuyen.ts';
+import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, dongBoCuoiKhoa, huyMotLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
 
 export const LOAI_TUAN_SAU = 'lenh.tuan_sau';
 type Dong = Record<string, any>;
@@ -67,8 +67,10 @@ export function hoanTacLenhTuanSau(p: Principal, sid: number, g: BanGhiDao): { l
     else {
       traVe('lenh_chuyen_lop', truoc, sau, l, { sua_luc: nowIso() });
       for (const b of muc.filter((x) => x.bang === 'ban_giao_mon')) b.truoc.forEach((d, i) => traVe('ban_giao_mon', d, b.sau[i]));
-      if (truoc.boi_canh === 'cuoi-khoa') dongBoCuoiKhoa(p, { ...l, ...truoc });
+      const nhuCu = { sid, len: truoc.huong === 'fast_track', tuLen: l.huong === 'fast_track', mucTieu: truoc.muc_tieu ?? null, doiTuan: doiTuanVao(l as any, truoc.tuan_bat_dau), mo: true };
+      if (truoc.boi_canh === 'cuoi-khoa') dongBoCuoiKhoa(p, { ...l, ...truoc }, nhuCu.doiTuan);
       else if (l.boi_canh === 'cuoi-khoa') dongBoCheTaiFinal(p, lopId, [sid]);
+      if (truoc.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, lopId, [nhuCu]);
       /* Tin "đã đổi quyết định" của lượt vừa hoàn tác: quyết định về như cũ thì gỡ. */
       conn.prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key GLOB ? AND created_at >= ?').run(truoc.nguoi_ra_lenh, KHOA_TIN_DOI(l.id, '*'), truoc.sua_luc);
       writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.sua', entityType: 'student', entityId: sid, entityLabel: hv,

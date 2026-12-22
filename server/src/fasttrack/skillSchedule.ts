@@ -19,7 +19,7 @@ import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
-import { dauVaoTuMt0, mt0TheoFinal, tuanFinalCuaKhoa } from './mt0.ts';
+import { TUAN_VAO_FT_SQL, dauVaoTuMt0, mt0TheoFinal, tuanFinalCuaKhoa } from './mt0.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
@@ -933,13 +933,13 @@ export function kiemVuot(attemptId: number, tuanCuoiMoi: string, tuanMoi: string
 
 /**
  * PR-MT0: tuần mới của lượt có hợp luật MT0 không. MT0: tuần muộn nhất (`tuanCuoiMoi`) ≤ thứ Hai tuần 2 FT (chưa có lộ trình FT: tuần
- * Cuối khoá + 14 ngày, N335 + 21) và trước MT1. MT1 của lộ trình có MT0: tuần mới (`tuanMoi`, sớm nhất vừa đặt) phải sau tuần muộn nhất của MT0.
+ * Cuối khoá + 14 ngày) và trước MT1. MT1 của lộ trình có MT0: tuần mới (`tuanMoi`, sớm nhất vừa đặt) phải sau tuần muộn nhất của MT0.
  * Lượt khác → null (không đọc thêm gì ngoài một câu).
  */
 export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: string = tuanMoi): string | null {
   const conn = db();
   const a = conn.prepare(
-    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, a.plan_source, cy.route, sp.week_start AS bat_dau
+    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, a.plan_source, cy.route, sp.week_start AS bat_dau, ${TUAN_VAO_FT_SQL('a')} AS vao
        FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods sp ON sp.id = cy.start_period_id
       WHERE a.id = ?`,
   ).get(attemptId) as any;
@@ -953,7 +953,7 @@ export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: 
     /* Đã nối FT: chỉ cần trước MT1, thêm tuần 2 FT khi MT0 do máy xếp (N340: xếp tay thì không). Còn ở lớp thường: theo tuần Final của lớp và của HV. */
     const { tuanSomNhat, tuanMuonNhat } = a.route
       ? { tuanSomNhat: null, tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: a.plan_source !== 'manual' ? a.bat_dau ?? null : null, tuanCuoiKhoa: null }) }
-      : khungTuanMt0(a.class_id ? classProgress(a.class_id).finalWeekStart : null, tuanFinalCuaKhoa([a.cycle_id]).get(a.cycle_id));
+      : khungTuanMt0(a.class_id ? classProgress(a.class_id).finalWeekStart : null, tuanFinalCuaKhoa([a.cycle_id]).get(a.cycle_id), a.vao);
     return kiemTuanMt0({ tuanMoi: tuanCuoiMoi, tuanDau: tuanMoi, tuanSomNhat, tuanMuonNhat, tuanMt1: a.route ? tuanLuot('mock', 1, 'MIN') : null });
   }
   const cuoiMt0 = tuanLuot('mt0', 0, 'MAX');

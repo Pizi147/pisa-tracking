@@ -10,6 +10,8 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - [x] Việc 5 · tuần vào FT điền sẵn (`tuanVaoLopMacDinh`), xem trước Chuyển lớp, chữ hướng dẫn
 - [x] Việc 6 · MT0 ở Kế hoạch Test (cột MT0, + MT0, xếp nhiều, xoá / khôi phục / Hoàn tác, hồ sơ MT0)
 - [ ] Cuối đợt (rà, bấm thử, gộp main, check, PR)
+- N350 + N347 (MT0 theo tuần vào FT), điểm Final về sau khi HV đã sang FT, chép kết quả đúng số buổi từng PA, tin cho GV thứ hai: xong, phép 1h, 2h–2k, 3e, 6l, 7a–7f.
+- Còn lại: bấm thử cuối đợt, check đầy đủ, PR.
 
 ## Ruling (chỗ quyết khác / thêm so với kế hoạch)
 - Ruling: `mt0TheoFinal` (một HV) và phần MT0 của `doiBaiTheoMoc` (cả lớp) gộp thành MỘT hàm theo lô ở `fasttrack/mt0.ts`, migrate dùng chung. Lý do: ba nơi cùng một luật. Sai thì: chỉ một chỗ phải sửa. Kèm theo: lớp dời Final giờ cũng ghi dòng lịch sử MT0 "Theo tuần Final Test" (trước không ghi).
@@ -42,6 +44,14 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: ngày chốt của MT0 xếp tay lấy `lo_trinh_tiep_theo.updated_at`. Sai thì: Head sửa ghi chú hay Kỳ vọng sau thứ Hai làm hạn chấm lùi về thứ Tư (chỉ dễ hơn cho GV).
 - Số câu: tuần Final của lớp chỉ đọc khi có HV lên FT (Cuối khoá), nên trần sinh / huỷ bổ trợ giữ 96 / 87 như cũ.
 - Số câu: tuần Final của lớp hỏi nhiều lần trong một lượt chuyển cả lớp, nay nhớ trong request (`tuanFinalCacLop`); mốc khép bổ trợ đọc ngay trong câu lấy Case.
+- Ruling (N350): cửa sổ Chốt lộ trình tính từ thứ Hai tuần trước Final. Bỏ "Theo luồng" thì không tạo MT0, MT0 đang có vẫn dời theo tuần vào. Huỷ quyết định Giữa khoá thì MT0 theo hướng ở Lộ trình tiếp theo, không có thì huỷ; Khôi phục mở lại. Sai thì: Head dời MT0 bằng tay.
+- Ruling: Head chỉ sửa Target thì MT0 không nhảy. Lớp dời Final qua tuần vào thì MT0 về tuần sau Final mới; HV lên sớm thì giữ.
+- Ruling: hoàn tác giữa hai quyết định Lên FT khác bối cảnh trong cùng cửa sổ có thể để lại MT0; rất hiếm, bỏ qua. Sai thì: Head xoá MT0.
+- Ruling: đề xuất ở cột MT0 và tuần điền sẵn của xếp nhiều vẫn tính theo tuần Final, không đọc tuần vào từng HV. Sai thì: ô gợi ý lệch một tuần, lúc xếp vẫn kiểm đúng.
+- Ruling: xem trước Chuyển lớp tính sẵn MT0 cho mọi tuần chọn được, đổi tuần không gọi lại máy chủ.
+- Ruling: điểm Final về sau khi HV đã sang FT thì bộ sinh ở lộ trình lớp cũ, chủ Case theo lớp cũ, giữ ở GV cũ tới thứ Năm như bộ sinh sớm. Không có chủ Case thì giữ ở người dạy PA.
+- Ruling (N345): bộ lên FT ghi một lần cho cả nhóm, bản chép lấy số buổi còn lại và người dạy của chính PA đó; ghi giữa tuần thì không vượt số buổi vừa ghi. Sửa PA và Điều chỉnh ở bộ này chỉ đổi đúng PA đang sửa. Bộ cũ và nhóm `gk:` như trước. **Tách hẳn kết quả từng kỹ năng: Đợt 11 Việc 7.**
+- Ruling: tin "Bạn dạy PA Bổ trợ miễn phí" của bộ lên FT ghi kỹ năng người đó dạy và mở thẳng Case của họ. Quyền không đổi: GV thứ hai mở được Case và hồ sơ trước và sau khi HV sang FT (phép 2i).
 
 ## Migrate trên bản chép `mig.sqlite`
 - Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0.

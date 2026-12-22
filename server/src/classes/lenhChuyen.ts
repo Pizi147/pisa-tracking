@@ -2,7 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson,
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
@@ -262,8 +262,9 @@ export function raLenh(p: Principal, v: {
           huongCu: ltt.get(h[0])?.huong ?? null,
           /* R9: Hướng LTT cũ đã là quyết định `cho` của lớp này → của QL, không phải GVCN. */
           cuLaQl: daCo.get(h[0])?.lop_nguon_id === v.lopNguonId && daCo.get(h[0])?.huong === ltt.get(h[0])?.huong,
+          doiTuan: doiTuanVao(daCo.get(h[0]), h[5]),
         })));
-      }
+      } else if (!nguonFt) mt0GiuaKhoa(p, v.lopNguonId, hang.map((h) => ({ sid: h[0], len: h[3] === 'fast_track', tuLen: daCo.get(h[0])?.huong === 'fast_track', mucTieu: h[6], doiTuan: doiTuanVao(daCo.get(h[0]), h[5]) })));
       /* PR-CT2 (§8): quyết định Cuối khoá lớp thường (ra / sửa) → bổ trợ Final sinh ngay nếu đã đủ điểm, đổi hướng thì huỷ phần chưa ai đụng. Cùng giao dịch.
          Mọi bối cảnh: lệnh Giữa khoá ghi đè lệnh Cuối khoá đang chờ cũng phải huỷ bộ sinh sớm (hàm tự lọc lệnh `cuoi-khoa`). */
       if (!nguonFt) dongBoCheTaiFinal(p, v.lopNguonId, hang.map((h) => h[0] as number));
@@ -494,6 +495,28 @@ export function suaLenh(p: Principal, id: number, v: Partial<DongLenhVao>): void
 }
 
 /** Huỷ MỘT lệnh còn `cho` trong giao dịch đang mở — không kiểm quyền, không gửi chuông (nơi gọi lo). */
+/** N347: tuần vào lớp mới khác quyết định trước (hoặc chưa có quyết định). */
+export const doiTuanVao = (cu: { huong: string; tuan_bat_dau: string } | undefined, tuan: string): boolean => cu?.huong !== 'fast_track' || mondayOf(cu.tuan_bat_dau) !== mondayOf(tuan);
+
+/**
+ * N347 ④, TRONG tx: quyết định Giữa khoá sang FT của lớp luật mới cũng có MT0; bỏ (huỷ, đổi hướng) thì MT0 về theo Lộ trình tiếp theo. Trong cửa sổ Chốt lộ trình,
+ * bỏ "Theo luồng" → không tạo mới. `mo` = quyết định chờ lại (Khôi phục, Hoàn tác). Lớp Final trước 04/01/2027, lớp nguồn FT: không làm gì.
+ */
+export function mt0GiuaKhoa(p: Principal, lopId: number, hang: readonly { sid: number; len: boolean; tuLen: boolean; mucTieu: number | null; doiTuan: boolean; mo?: boolean }[]): void {
+  const can = hang.filter((h) => h.len || h.tuLen);
+  const pr = can.length ? classProgressMany([lopId]).get(lopId) : null;
+  if (!pr || !finalRoiMt0(pr.finalWeekStart)) return;
+  const chiDoi = mondayOf(demoToday()) >= mocLoTrinh(pr.finalWeekStart!).nhacTu;
+  const ltt = new Map<number, Huong>();
+  theoLo(can.filter((h) => !h.len).map((h) => h.sid), (lo, ph) => {
+    for (const r of db().prepare(`SELECT student_id, huong FROM lo_trinh_tiep_theo WHERE class_id = ? AND student_id IN (${ph})`).all(lopId, ...lo) as any[]) ltt.set(r.student_id, r.huong);
+  });
+  dongBoMt0(p.userId, can.map((h) => ({
+    studentId: h.sid, classId: lopId, ma: pr.programmeCode as ProgrammeCode, huong: h.len ? 'fast_track' : ltt.get(h.sid) ?? 'chua_quyet', mucTieu: h.len ? h.mucTieu : null,
+    doiTuan: h.doiTuan, chiDoi: chiDoi || !h.len, mo: h.mo,
+  })));
+}
+
 export function huyMotLenh(p: Principal, l: any, why: string | null): void {
   const conn = db();
   const r = conn.prepare(
@@ -515,7 +538,7 @@ export function huyMotLenh(p: Principal, l: any, why: string | null): void {
   if (l.boi_canh === 'cuoi-khoa' && l.huong === 'fast_track') {
     const ma = (conn.prepare('SELECT programme_code FROM classes WHERE id = ? AND is_fast_track = 0').get(l.lop_nguon_id) as any)?.programme_code;
     if (ma) dongBoMt0(p.userId, [{ studentId: l.student_id, classId: l.lop_nguon_id, ma, huong: 'chua_quyet', mucTieu: null }]);
-  }
+  } else if (l.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: false, tuLen: l.huong === 'fast_track', mucTieu: null, doiTuan: true }]);
   const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(l.student_id) as any;
   writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.huy', entityType: 'student', entityId: l.student_id, entityLabel: hv?.full_name ?? null, before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { lyDo: why } });
 }
@@ -621,9 +644,10 @@ function guiChuongHuyNhieu(p: Principal, ds: any[], why: string | null) {
   }
 }
 
-/** TRONG tx: quyết định `l` chờ lại (Khôi phục, Hoàn tác) → phần đi kèm của quyết định Cuối khoá lớp thường như lúc ra lệnh. */
-export function dongBoCuoiKhoa(p: Principal, l: any): void {
+/** TRONG tx: quyết định `l` chờ lại (Khôi phục, Hoàn tác) → phần đi kèm của quyết định Cuối khoá lớp thường như lúc ra lệnh; Giữa khoá: MT0 (N347). */
+export function dongBoCuoiKhoa(p: Principal, l: any, doiTuan = true): void {
   const conn = db();
+  if (l.boi_canh === 'giua-khoa') return mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: l.huong === 'fast_track', tuLen: false, mucTieu: l.muc_tieu ?? null, doiTuan, mo: true }]);
   /*
    * PR-LCa (I1): quyết định Cuối khoá lớp thường chờ lại → Lộ trình tiếp theo + MT0 theo quyết định như `raLenh` (bất biến lệnh chờ ⇒
    * LTT cùng Hướng). Hướng LTT khác là do ghi SAU khi huỷ — của GVCN (`cuLaQl: false`). Mỗi lệnh một giao dịch nên đọc theo lệnh.
@@ -636,7 +660,7 @@ export function dongBoCuoiKhoa(p: Principal, l: any): void {
     dongBoTuLenh(p, [{
       studentId: l.student_id, classId: l.lop_nguon_id, ma: (nguonThuong.programme_code ?? null) as ProgrammeCode | null, huong: l.huong as Huong,
       lopDuKienId: l.lop_dich_id ?? null, mucTieu: l.muc_tieu ?? null, ngayXemLai: l.ngay_xem_lai ?? null,
-      huongCu: (nguonThuong.huong ?? null) as Huong | null, cuLaQl: false,
+      huongCu: (nguonThuong.huong ?? null) as Huong | null, cuLaQl: false, doiTuan,
     }]);
     dongBoCheTaiFinal(p, l.lop_nguon_id, [l.student_id]);   // PR-CT2 (§8): quyết định chờ lại → bổ trợ Final như lúc ra lệnh
   }

@@ -500,6 +500,11 @@ export type DuLieuKhiChuyen = {
   doiChiNhanh: boolean;
 };
 
+const cauMt0TuXep = (tuan: string): string => `MT0 làm đầu vào, tự xếp ${tuan}`;
+/** N347: dòng MT0 của khối "Khi chuyển, web sẽ" theo tuần vào FT đang chọn. */
+export const khiChuyenTheoTuan = (dong: readonly string[], mt0: { tuXep: string | null; theoTuan?: Record<string, string> } | null | undefined, tuan: string): string[] =>
+  dong.map((c) => (mt0?.tuXep && mt0.theoTuan?.[tuan] && c === cauMt0TuXep(mt0.tuXep) ? cauMt0TuXep(mt0.theoTuan[tuan]) : c));
+
 /**
  * PR-CL (B3): khối "Khi chuyển, web sẽ" — một nơi tính, web chỉ vẽ. Dòng rỗng bỏ. `canhBao` (viền vàng) khi FT → thường (học lại sau khi đã lên).
  * Chữ khớp mockup phần 2 + §7; Case theo đúng `dongCase` của `luatDoiLop`.
@@ -509,7 +514,7 @@ export function dongKhiChuyen(x: DuLieuKhiChuyen): { khiChuyen: string[]; canhBa
   const dong: string[] = [];
   if (!x.nguonFt && x.dichFt) {
     dong.push(`Đóng lộ trình ${ct}, mở lộ trình FT ${x.routeDich ?? 'LT1'}`);
-    if (x.mt0) dong.push(x.mt0.tuXep ? `MT0 làm đầu vào, tự xếp ${x.mt0.tuXep}` : 'MT0 làm đầu vào');
+    if (x.mt0) dong.push(x.mt0.tuXep ? cauMt0TuXep(x.mt0.tuXep) : 'MT0 làm đầu vào');
     if (x.target) dong.push(`Target ${hienMucTieu(x.target.giaTri)} (${x.target.nguon === 'gvcn' ? 'GVCN ghi' : x.target.nguon === 'quyet-dinh' ? 'đã quyết' : 'khoá'})`);
   } else if (x.nguonFt && !x.dichFt) {
     dong.push(`Đóng lộ trình FT ${x.routeNguon ?? ''}`.trim());

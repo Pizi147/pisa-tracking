@@ -6,7 +6,7 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from './conOCho.ts';
 import { chenNhieuDong, db, theoLo } from '../db.ts';
 import {
-  ASSESSED_SKILLS, MOC_FINAL_ROI_MT0, coMt0, finalRoiMt0, hanChamFinalLenFt, ngayVN, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
+  ASSESSED_SKILLS, MOC_FINAL_ROI_MT0, coMt0, finalRoiMt0, hanChamFinalLenFt, lenFtSom, ngayVN, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
   type AssessedSkill, type Huong, type ProgrammeCode, type TrangThaiMt0,
 } from '../../../shared/domain/index.ts';
 import { nowIso } from '../util.ts';
@@ -51,16 +51,25 @@ const MT0_MAY_XEP_SQL = `m.kind = 'mt0' AND m.status = 'planned'
   AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = m.id AND k.plan_source != 'auto')
   AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = m.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
 
+/** N347: tuần vào FT của HV có MT0 `m` — quyết định Lên FT đang chờ ở lớp của MT0, hoặc đầu lộ trình FT khi HV đã sang. Không có → null. */
+export const TUAN_VAO_FT_SQL = (m: string): string => `COALESCE(
+  (SELECT l.tuan_bat_dau FROM lenh_chuyen_lop l WHERE l.student_id = ${m}.student_id AND l.trang_thai = 'cho' AND l.huong = 'fast_track' AND l.lop_nguon_id = ${m}.class_id),
+  (SELECT sp.week_start FROM learning_cycles cv JOIN report_periods sp ON sp.id = cv.start_period_id WHERE cv.id = ${m}.cycle_id AND cv.route IS NOT NULL))`;
+
 /**
- * PR-MT0 (chủ SP chốt Q2 = A) + N335: Final của khoá lớp thường đổi tuần (một HV hoặc mốc cả lớp) → MT0 máy xếp cùng khoá đi theo: lớp luật mới = tuần
- * sau tuần Final CUỐI của HV, không kéo về tuần đã qua; lớp Final trước 04/01/2027 = tuần ĐẦU của Final. Không có MT0 → một câu đọc. Trong `tx`.
+ * PR-MT0 (chủ SP chốt Q2 = A) + N335: Final của khoá lớp thường đổi tuần (một HV hoặc mốc cả lớp) → MT0 máy xếp đi theo (kể cả MT0 đã theo HV sang lộ trình
+ * FT): lớp luật mới = `tuanMt0`, không kéo về tuần đã qua, tuần thi đã qua thì giữ; lớp Final trước 04/01/2027 = tuần ĐẦU của Final. `lopCu` = tuần Final của lớp
+ * trước khi dời: quyết định vốn vào SAU Final mà Final dời tới đúng hoặc qua tuần vào → tuần sau Final mới; HV lên sớm thì giữ. Không có MT0 → một câu đọc. Trong `tx`.
  */
-export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly number[]): number[] {
-  const mt0: { id: number; cycle_id: number; class_id: number | null; ky: string }[] = [];
+export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly number[], lopCu: string | null = null): number[] {
+  const mt0: { id: number; cycle_id: number; class_id: number | null; daSang: number; vao: string | null; ky: string }[] = [];
   theoLo(cycleIds, (lo, ph) => {
     mt0.push(...db().prepare(
-      `SELECT m.id, m.cycle_id, m.class_id, (SELECT GROUP_CONCAT(DISTINCT pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id WHERE k.attempt_id = m.id) AS ky
-         FROM assessment_attempts m WHERE m.cycle_id IN (${ph}) AND ${MT0_MAY_XEP_SQL}`,
+      `SELECT m.id, cy.id AS cycle_id, m.class_id, m.cycle_id != cy.id AS daSang, ${TUAN_VAO_FT_SQL('m')} AS vao,
+              (SELECT GROUP_CONCAT(DISTINCT pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id WHERE k.attempt_id = m.id) AS ky
+         FROM learning_cycles cy JOIN assessment_attempts m ON m.student_id = cy.student_id
+          AND (m.cycle_id = cy.id OR m.class_id = (SELECT f.class_id FROM assessment_attempts f WHERE f.cycle_id = cy.id AND f.kind = 'final' AND f.status != 'cancelled'))
+        WHERE cy.id IN (${ph}) AND ${MT0_MAY_XEP_SQL}`,
     ).all(...lo) as any[]);
   });
   if (!mt0.length) return [];
@@ -70,9 +79,14 @@ export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly numb
   const doi = mt0.flatMap((m) => {
     const f = final.get(m.cycle_id), tuanFinalLop = lop.get(m.class_id ?? 0) ?? null;
     if (!f) return [];
-    const moi = finalRoiMt0(tuanFinalLop);
-    const tuan = moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: f.cuoi })! : f.dau;
-    return m.ky === tuan || (moi && tuan < nay) ? [] : [{ id: m.id, tuan }];
+    if (!finalRoiMt0(tuanFinalLop)) return m.daSang || m.ky === f.dau ? [] : [{ id: m.id, tuan: f.dau }];
+    let tuanVao = m.vao;
+    if (lenFtSom(tuanVao, tuanFinalLop!)) {
+      if (!(lopCu && !lenFtSom(tuanVao, lopCu)) && !(m.ky >= mondayOf(tuanVao!))) return [];
+      tuanVao = null;
+    }
+    const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi: f.cuoi, tuanVao })!;
+    return m.ky === tuan || tuan < nay || m.ky < nay ? [] : [{ id: m.id, tuan }];
   });
   const now = nowIso(), ma = datTuanMt0(doi);
   chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, field, new_value, reason, actor_user_id, created_at)',
@@ -82,18 +96,19 @@ export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly numb
 
 /**
  * Mỗi lớp luật N335 có HV lên FT → ngày (giờ VN) đầu tiên có HV được chốt (dòng lịch sử MT0 tạo / chọn lại). MT0 xếp tay (N340) chỉ tính khi HV có hướng Lên FT
- * hoặc đã sang lộ trình FT, ngày = lúc chọn hướng. Một câu cho mọi lớp, nhớ trong request.
+ * hoặc đã sang lộ trình FT, ngày = lúc chọn hướng. HV lên FT sớm (MT0 không sau tuần Final) không tính (N347). Một câu cho mọi lớp, nhớ trong request.
  */
 const ngayChotLenFt = () => nhoTheoBang(['assessment_attempts', 'attempt_schedule_history', 'report_periods', 'lo_trinh_tiep_theo', 'learning_cycles'], 'n335-chot-len-ft', () => new Map((db().prepare(
   `SELECT lop, MIN(CASE WHEN tay THEN MAX(COALESCE(luc, ''), COALESCE(chon, '')) ELSE luc END) AS luc FROM (
      SELECT m.class_id AS lop, m.plan_source = 'manual' AS tay, COALESCE(lt.updated_at, cy.created_at) AS chon,
-            (SELECT MAX(h.created_at) FROM attempt_schedule_history h WHERE h.attempt_id = m.id AND h.action IN ('created', 'reopened')) AS luc
+            (SELECT MAX(h.created_at) FROM attempt_schedule_history h WHERE h.attempt_id = m.id AND h.action IN ('created', 'reopened')) AS luc,
+            (SELECT p.week_start FROM report_periods p WHERE p.id = m.planned_period_id) AS tuan,
+            (SELECT MIN(p.week_start) FROM assessment_attempts f JOIN report_periods p ON p.id = f.planned_period_id
+              WHERE f.class_id = m.class_id AND f.kind = 'final' AND f.status != 'cancelled') AS final
        FROM assessment_attempts m JOIN learning_cycles cy ON cy.id = m.cycle_id
        LEFT JOIN lo_trinh_tiep_theo lt ON lt.student_id = m.student_id AND lt.class_id = m.class_id AND lt.huong = 'fast_track'
-      WHERE m.kind = 'mt0' AND m.status != 'cancelled' AND m.class_id IS NOT NULL AND (m.plan_source != 'manual' OR lt.huong IS NOT NULL OR cy.route IS NOT NULL)
-        AND (SELECT MIN(p.week_start) FROM assessment_attempts f JOIN report_periods p ON p.id = f.planned_period_id
-              WHERE f.class_id = m.class_id AND f.kind = 'final' AND f.status != 'cancelled') >= ?)
-    GROUP BY lop`).all(MOC_FINAL_ROI_MT0) as { lop: number; luc: string | null }[]).map((r) => [r.lop, ngayVN(r.luc ?? '')])));
+      WHERE m.kind = 'mt0' AND m.status != 'cancelled' AND m.class_id IS NOT NULL AND (m.plan_source != 'manual' OR lt.huong IS NOT NULL OR cy.route IS NOT NULL))
+    WHERE final >= ? AND COALESCE(tuan, '9') > final GROUP BY lop`).all(MOC_FINAL_ROI_MT0) as { lop: number; luc: string | null }[]).map((r) => [r.lop, ngayVN(r.luc ?? '')])));
 /**
  * N335: bài Final này theo hạn chấm thứ Hai (`cham_final_len_ft`) không — lớp có HV lên FT, cả lớp một hạn. Head chốt sau thứ Hai đó thì giữ hạn thứ Tư,
  * việc không thành Muộn ngay khi Head bấm. Bài khác Final / tuần thi trước mốc: 0 câu.
@@ -105,17 +120,22 @@ export function finalLenFt(a: { kind?: string | null; class_id?: number | null }
 }
 
 /** Tuần máy xếp MT0 mới (và chữ "tự xếp …" ở xem trước Chuyển lớp): `tuanMt0`; luật mới chốt muộn, tuần đó đã qua → tuần này (`nay` = thứ Hai tuần này, nơi gọi đọc một lần). */
-export function tuanMt0May(tuanFinalLop: string | null, tuanFinalCuoi: string | null, nay: string): string | null {
-  const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi });
+export function tuanMt0May(tuanFinalLop: string | null, tuanFinalCuoi: string | null, nay: string, tuanVao: string | null = null): string | null {
+  const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi, tuanVao });
   return tuan && finalRoiMt0(tuanFinalLop) && tuan < nay ? nay : tuan;
 }
 
-export type DongMt0 = { studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; mucTieu: number | null };
+export type DongMt0 = {
+  studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; mucTieu: number | null;
+  /** N347: quyết định vừa ghi đổi tuần vào FT (hoặc là quyết định đầu tiên) → MT0 máy xếp đang chờ dời theo. */ doiTuan?: boolean;
+  /** N347 ④: trong cửa sổ Chốt lộ trình mà bỏ "Theo luồng" → chỉ dời MT0 đang có: không tạo, không mở lại (`mo` = khôi phục quyết định thì mở lại). */ chiDoi?: boolean; mo?: boolean;
+};
 
 /**
  * ĐỒNG BỘ MT0 sau khi ghi hướng Lộ trình tiếp theo (một em hoặc cả lớp) — gọi TRONG `tx`.
- * Lên FT (FOU/BE/ELE): chưa có → tạo ở tuần `tuanMt0` của HV (N335; chốt muộn, tuần đó đã qua → tuần này); đã huỷ → mở lại; chưa điểm → cập nhật Target.
- * Hướng khác: MT0 chưa điểm → huỷ ("Bỏ hướng Lên FT"); có điểm → giữ (trạng thái suy ra "không dùng").
+ * Lên FT (FOU/BE/ELE): chưa có → tạo ở tuần `tuanMt0` của HV (N335, theo tuần vào FT của quyết định đang chờ N347; tuần đó đã qua → tuần này); đã huỷ → mở lại;
+ * chưa điểm → cập nhật Target, tuần vào đổi thì dời theo (dời tay, tuần thi đã qua: giữ).
+ * Hướng khác: MT0 chưa điểm → huỷ ("Bỏ hướng Lên FT"), trừ khi quyết định Lên FT còn chờ; có điểm → giữ (trạng thái suy ra "không dùng").
  */
 export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void {
   if (!dongs.length) return;
@@ -123,18 +143,20 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   const now = nowIso();
   const sids = dongs.map((d) => d.studentId);
   /* Khoá lớp thường đang chạy + MT0 của khoá đó (kể cả đã huỷ) + có điểm chưa — MỘT câu mỗi lô. */
-  const khoa = new Map<number, { cycleId: number; target: number | null; mt0: { id: number; status: string; coDiem: boolean; classId: number | null; doiTay: boolean; xepTay: boolean } | null }>();
+  const khoa = new Map<number, { cycleId: number; target: number | null; lenh: { lop: number; vao: string } | null; mt0: { id: number; status: string; coDiem: boolean; classId: number | null; doiTay: boolean; xepTay: boolean; tuan: string | null } | null }>();
   theoLo(sids, (lo, ph) => {
     for (const r of conn.prepare(
-      `SELECT cy.id AS cycle_id, cy.student_id, cy.target_score, a.id AS mt0_id, a.status, a.class_id, a.plan_source,
+      `SELECT cy.id AS cycle_id, cy.student_id, cy.target_score, a.id AS mt0_id, a.status, a.class_id, a.plan_source, l.lop_nguon_id, l.tuan_bat_dau,
+              (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan,
               EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS co_diem,
               EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.plan_source != 'auto') AS doi_tay
          FROM learning_cycles cy LEFT JOIN assessment_attempts a ON a.cycle_id = cy.id AND a.kind = 'mt0'
+         LEFT JOIN lenh_chuyen_lop l ON l.student_id = cy.student_id AND l.trang_thai = 'cho' AND l.huong = 'fast_track'
         WHERE cy.status = 'active' AND cy.route IS NULL AND cy.student_id IN (${ph})`,
     ).all(...lo) as any[]) {
       khoa.set(r.student_id, {
-        cycleId: r.cycle_id, target: r.target_score ?? null,
-        mt0: r.mt0_id ? { id: r.mt0_id, status: r.status, coDiem: !!r.co_diem, classId: r.class_id ?? null, doiTay: !!r.doi_tay, xepTay: r.plan_source === 'manual' } : null,
+        cycleId: r.cycle_id, target: r.target_score ?? null, lenh: r.lop_nguon_id ? { lop: r.lop_nguon_id, vao: r.tuan_bat_dau } : null,
+        mt0: r.mt0_id ? { id: r.mt0_id, status: r.status, coDiem: !!r.co_diem, classId: r.class_id ?? null, doiTay: !!r.doi_tay, xepTay: r.plan_source === 'manual', tuan: r.tuan ?? null } : null,
       });
     }
   });
@@ -145,6 +167,9 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   const doiLop: { id: number; classId: number; cycleId: number }[] = [];
   /** N335: mở lại ở cùng lớp, chưa ai dời tay → xếp lại tuần (Final có thể đã đổi trong lúc huỷ). Lớp luật cũ giữ tuần đang có. */
   const xepLai: { id: number; classId: number; cycleId: number }[] = [];
+  /** N347: MT0 đang chờ, tuần vào FT vừa đổi. */
+  const theoVao: { id: number; classId: number; cycleId: number; tuan: string | null }[] = [];
+  const nay = mondayOf(demoToday());
   const huy: number[] = [];
   const doiTarget = new Map<number | null, number[]>();
   for (const d of dongs) {
@@ -152,7 +177,9 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
     if (!k) continue;   // dữ liệu cũ chưa có khoá lớp thường đang chạy — bỏ qua, không lỗi
     const target = d.mucTieu ?? k.target;
     if (coMt0(d.ma, d.huong)) {
+      if (d.chiDoi && (!k.mt0 || (k.mt0.status === 'cancelled' && !d.mo))) continue;
       if (!k.mt0) { tao.push({ ...d, cycleId: k.cycleId, target }); continue; }
+      if (d.doiTuan && k.mt0.status === 'planned' && !k.mt0.coDiem && !k.mt0.doiTay && (k.mt0.tuan ?? nay) >= nay) theoVao.push({ id: k.mt0.id, classId: d.classId, cycleId: k.cycleId, tuan: k.mt0.tuan });
       if (k.mt0.status === 'cancelled') {
         moLai.push(k.mt0.id);
         const dong = { id: k.mt0.id, classId: d.classId, cycleId: k.cycleId };
@@ -160,7 +187,7 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
         else if (!k.mt0.coDiem && !k.mt0.doiTay) xepLai.push(dong);
       }
       if (!k.mt0.coDiem) doiTarget.set(target, [...(doiTarget.get(target) ?? []), k.mt0.id]);
-    } else if (k.mt0 && k.mt0.status !== 'cancelled' && !k.mt0.coDiem && !k.mt0.xepTay) {   // N340: MT0 người xếp tay thì máy không huỷ
+    } else if (k.mt0 && k.mt0.status !== 'cancelled' && !k.mt0.coDiem && !k.mt0.xepTay && k.lenh?.lop !== d.classId) {   // N340: MT0 người xếp tay thì máy không huỷ
       huy.push(k.mt0.id);
     }
   }
@@ -178,18 +205,22 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
       conn.prepare(`UPDATE assessment_attempts SET target_at_attempt = ? WHERE id IN (${ph})`).run(target, ...lo);
     });
   }
-  const canTuan = [...tao, ...doiLop, ...xepLai];
+  const canTuan = [...tao, ...doiLop, ...xepLai, ...theoVao];
   if (!canTuan.length) return;
 
   /* Tuần Final của lớp + tuần Final của từng HV (thi bù muộn) — mỗi thứ một câu cho cả lô. Lớp chưa có tuần Cuối khoá → MT0 chưa xếp. */
   const tuanFinalLop = tuanFinalCacLop(canTuan.map((x) => x.classId));
   const final = tuanFinalCuaKhoa(canTuan.map((x) => x.cycleId));
-  const nay = mondayOf(demoToday());
+  const vaoCua = new Map([...khoa.values()].flatMap((k) => (k.lenh ? [[k.cycleId, k.lenh] as const] : [])));
   const tuanCua = (x: { classId: number; cycleId: number }): string | null => {
-    const f = final.get(x.cycleId);
-    return tuanMt0May(tuanFinalLop.get(x.classId) ?? null, f && f.classId === x.classId ? f.cuoi : null, nay);
+    const f = final.get(x.cycleId), l = vaoCua.get(x.cycleId);
+    return tuanMt0May(tuanFinalLop.get(x.classId) ?? null, f && f.classId === x.classId ? f.cuoi : null, nay, l?.lop === x.classId ? l.vao : null);
   };
-  datTuanMt0(xepLai.flatMap((x) => { const tuan = tuanCua(x); return tuan && finalRoiMt0(tuanFinalLop.get(x.classId)) ? [{ id: x.id, tuan }] : []; }));
+  const xep = (ds: readonly { id: number; classId: number; cycleId: number; tuan?: string | null }[]) =>
+    ds.flatMap((x) => { const tuan = tuanCua(x); return tuan && tuan !== x.tuan && finalRoiMt0(tuanFinalLop.get(x.classId)) ? [{ id: x.id, tuan }] : []; });
+  const doi = xep(theoVao), kyDoi = datTuanMt0([...xep(xepLai), ...doi]);
+  chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, field, new_value, reason, actor_user_id, created_at)',
+    doi.map((x) => [x.id, 'week_set', 'planned_period', kyDoi.get(x.tuan)!.code, 'Theo tuần vào Fast Track', actorUserId, now]));
   const ky = ensurePeriods([...new Set([...tao, ...doiLop].map(tuanCua).filter((x): x is string => !!x))]);
   const kyCua = (x: { classId: number; cycleId: number }) => { const t = tuanCua(x); return t ? ky.get(t) ?? null : null; };
   /* Một UPDATE mỗi lớp đích × tuần (thường một), không theo số em. */

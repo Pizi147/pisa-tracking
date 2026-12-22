@@ -33,18 +33,28 @@ export const hanChamFinalLenFt = (tuanThi: string): string => hanTheoTuanThi('ch
 
 /** N335 (chủ SP 22/12): lớp có tuần Final từ mốc này → thi Final xong, tuần sau mới MT0 + bổ trợ. Lớp Final trước mốc giữ cách cũ. */
 export const MOC_FINAL_ROI_MT0 = '2027-01-04';
-/** Chờ chị Vi: HV vào FT từ tuần Final + mấy tuần (BE, ELE: tuần 12). */
+/** N350: tuần vào FT điền sẵn = tuần Final + mấy tuần (BE, ELE: tuần 12); Head chọn tuần khác được. */
 export const TUAN_VAO_FT_SAU_FINAL = 2;
-/** Chờ chị Vi: trượt nhiều kỹ năng ở mức 50–59 % → tối đa mấy buổi bổ trợ trong tuần sau Final. */
+/** N345: trượt nhiều kỹ năng ở mức 50–59 % → tối đa mấy buổi bổ trợ trong tuần sau Final. */
 export const TRAN_BUOI_BO_TRO_LEN_FT = 6;
 
 /** Lớp theo luật N335 không — hỏi bằng tuần Final của LỚP (HV thi bù muộn không đổi luật). */
 export const finalRoiMt0 = (tuanFinalLop: string | null | undefined): boolean => !!tuanFinalLop && mondayOfDate(tuanFinalLop.slice(0, 10)) >= MOC_FINAL_ROI_MT0;
 
-/** Tuần MT0 mặc định. `tuanFinalCuoi` = tuần muộn nhất trong các kỹ năng Final còn thi của HV (chưa có bài Final → theo lớp). */
-export function tuanMt0(o: { tuanFinalLop: string | null; tuanFinalCuoi: string | null }): string | null {
+const thuHai = (ngay: string): string => mondayOfDate(ngay.slice(0, 10));
+/** N347: Head chọn vào FT không muộn hơn tuần Final của lớp = HV lên sớm (MT0 không chờ Final). Chưa có quyết định → không. */
+export const lenFtSom = (tuanVao: string | null | undefined, tuanFinalLop: string): boolean => !!tuanVao && thuHai(tuanVao) <= thuHai(tuanFinalLop);
+
+/**
+ * Tuần MT0 mặc định. `tuanFinalCuoi` = tuần muộn nhất trong các kỹ năng Final còn thi của HV (chưa có bài Final → theo lớp). `tuanVao` = tuần vào FT Head chọn
+ * (N347): MT0 ở tuần trước đó, vào ngay tuần sau Final thì cùng tuần; không trước tuần sau bài Final cuối, trừ HV lên sớm. Chưa có → tuần sau Final.
+ */
+export function tuanMt0(o: { tuanFinalLop: string | null; tuanFinalCuoi: string | null; tuanVao?: string | null }): string | null {
   if (!finalRoiMt0(o.tuanFinalLop)) return o.tuanFinalLop;
-  return addDaysIso(mondayOfDate((o.tuanFinalCuoi ?? o.tuanFinalLop!).slice(0, 10)), 7);
+  const sauFinal = addDaysIso(thuHai(o.tuanFinalCuoi ?? o.tuanFinalLop!), 7);
+  if (!o.tuanVao) return sauFinal;
+  const vao = thuHai(o.tuanVao), tuan = vao === addDaysIso(thuHai(o.tuanFinalLop!), 7) ? vao : addDaysIso(vao, -7);
+  return !lenFtSom(vao, o.tuanFinalLop!) && tuan < sauFinal ? sauFinal : tuan;
 }
 
 /** N340: tuần điền sẵn khi xếp tay MT0 — `tuan` = `tuanMt0` (lớp thường) hoặc tuần trước MT1 (FT); không có hoặc đã qua → tuần này (`nay` = thứ Hai). */
@@ -62,20 +72,22 @@ export function tuanVaoLopMacDinh(o: { ma: string | null; huong: string; tuanFin
   return ds.includes(sau(1)) ? sau(1) : ds[0] ?? '';
 }
 
-/** Tuần muộn nhất của MT0: thứ Hai tuần 2 FT; chưa có lộ trình FT thì tuần Cuối khoá + 14 ngày (N335: + 21, tuần 1 FT = Final + 2 tuần). */
+/** Tuần muộn nhất của MT0: thứ Hai tuần 2 FT; chưa có tuần vào FT thì tuần Cuối khoá + 14 ngày. */
 export function tuanMuonNhatMt0(o: { tuanBatDauFt: string | null; tuanCuoiKhoa: string | null }): string | null {
   if (o.tuanBatDauFt) return addDaysIso(mondayOfDate(o.tuanBatDauFt.slice(0, 10)), 7);
-  if (o.tuanCuoiKhoa) return addDaysIso(mondayOfDate(o.tuanCuoiKhoa.slice(0, 10)), finalRoiMt0(o.tuanCuoiKhoa) ? 21 : 14);
+  if (o.tuanCuoiKhoa) return addDaysIso(mondayOfDate(o.tuanCuoiKhoa.slice(0, 10)), 14);
   return null;
 }
 
-/** Tuần sớm nhất / muộn nhất của MT0 xếp ở lớp thường — một luật cho xếp một HV và xếp nhiều. `final` = tuần Final của chính HV (thi bù muộn thì tính từ đó). */
-export function khungTuanMt0(tuanFinalLop: string | null, final: { dau: string; cuoi: string } | null | undefined): { tuanSomNhat: string | null; tuanMuonNhat: string | null } {
-  const moi = finalRoiMt0(tuanFinalLop);
-  return {
-    tuanSomNhat: moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null }) : final?.dau ?? tuanFinalLop,
-    tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: null, tuanCuoiKhoa: moi && final && final.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop }),
-  };
+/**
+ * Tuần sớm nhất / muộn nhất của MT0 xếp ở lớp thường — một luật cho xếp một HV và xếp nhiều. `final` = tuần Final của chính HV (thi bù muộn thì tính từ đó);
+ * `tuanVao` = tuần vào FT Head chọn: muộn nhất tuần sau tuần đó, HV lên sớm không có "sớm nhất" (N347). Luật cũ không xét tuần vào.
+ */
+export function khungTuanMt0(tuanFinalLop: string | null, final: { dau: string; cuoi: string } | null | undefined, tuanVao: string | null = null): { tuanSomNhat: string | null; tuanMuonNhat: string | null } {
+  if (!finalRoiMt0(tuanFinalLop)) return { tuanSomNhat: final?.dau ?? tuanFinalLop, tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: null, tuanCuoiKhoa: tuanFinalLop }) };
+  const tuanSomNhat = lenFtSom(tuanVao, tuanFinalLop!) ? null : tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null });
+  const muon = tuanMuonNhatMt0({ tuanBatDauFt: tuanVao, tuanCuoiKhoa: final && final.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop });
+  return { tuanSomNhat, tuanMuonNhat: tuanSomNhat && muon! < tuanSomNhat ? tuanSomNhat : muon };
 }
 
 /**
