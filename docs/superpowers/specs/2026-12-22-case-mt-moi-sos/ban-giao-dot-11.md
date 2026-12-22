@@ -37,3 +37,8 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 7: PA Bổ trợ giữa khoá nhiều môn (`gk:`) theo người giữ như PA thường (chủ Case, kỳ quá hạn thì GVBM lúc hạn); GVBM môn đó, GVCN, Quản lý ghi được. Lịch dạy vẫn chung.
 - Việc 7: cột mới `case_followups.mini_test_id` cho biết lần ghi nào kèm Mini Test. Nhóm `gk:` hai PA hạn khác nhau: chỉ số "PA cần cập nhật" chỉ đếm PA đã tới hạn, Công việc hiện thêm PA hạn ngày mai (như PA thường).
 - Phép kiểm P1-04 (`prAuViec`): bản nền cũng đỏ với HV 58 vì phép kiểm gộp cả dòng họp của Head; đã lọc đúng việc phối hợp.
+- Việc 6: lượt trong khoá gộp là loại + số lượt (`mock2`, `progress1`), nên Progress 1 khác MT1. Case không có lượt / không có kỹ năng: phần đó rỗng, vẫn gộp với nhau.
+- Việc 6: "Kết quả cuối" và "Ghi kết quả PA" vẫn chung một loại việc; Mini Test là dòng riêng. Khoá `gop:` cũ trong link chuông mở dòng đầu khớp.
+- Việc 6: số đếm (`khoaDemCu`, `donViDem`) giữ code; số dòng tăng theo cách gộp mới. Bản chép, QT xem Tất cả: 1.956 việc trước = sau (cùng khoá), 1.247 → 1.428 dòng, Kết quả PA 155 → 306 dòng.
+- Việc 6: Xác nhận PA cùng lúc nhiều HV khác kỹ năng / lớp / MT / loại PA → 400, chưa ghi PA nào. Hoàn tác cả lô không siết. Khối "PA đang chạy" ở web gom cùng luật.
+- Việc 6, đang chờ PTA: Head duyệt nhiều thẻ "Đề xuất PA" cùng lúc có siết theo N332 không (khuyến nghị: siết). Chưa đụng hộp Chờ duyệt.

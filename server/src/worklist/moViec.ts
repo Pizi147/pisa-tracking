@@ -9,7 +9,7 @@ import { bangLop, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { quyenBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
-import { khoaGopCua } from '../../../shared/domain/gopViec.ts';
+import { khoaGopCu, khoaGopCua } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
@@ -219,9 +219,12 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   }
   const lop = Number(/^gop:[^:]+:[^:]+:(\d+):u\d+/.exec(khoa)?.[1]) || undefined;
   const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...(lop ? { chiLop: lop } : {}) }) as { dong?: WorkItem[] };
+  /* N332: khoá gộp Case nay thêm loại việc · kỹ năng · MT · loại PA — link chuông gửi trước đó mở dòng ĐẦU khớp phần cũ. */
+  const cu = khoa.startsWith('gop:') && khoaGopCu(khoa) === khoa;
   for (const d of r.dong ?? []) {
     /* N272 a3: link / F5 tới dòng gộp đã tan (còn một HV → dòng lẻ `action:…`) — dòng lẻ mang khoá gộp đó là CÙNG việc. */
     if (d.key === khoa || (khoa.startsWith('gop:') && khoaGopCua(d) === khoa)) return d as unknown as Dong;
+    if (cu && khoaGopCu(khoaGopCua(d) ?? d.key) === khoa) return d as unknown as Dong;
     const c = (d as { con?: WorkItem[] }).con?.find((x) => x.key === khoa);
     if (c) return c as unknown as Dong;
   }

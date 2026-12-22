@@ -146,8 +146,8 @@ export async function runPrN273cTests(t: { check: any; assert: any; conn: any; P
     const ds = d.gopViecTheoLop([v({ key: 'a' }), v({ key: 'b', studentId: 2, studentName: 'Bình' }), v({ key: 'c', studentId: 3, studentName: 'Chi', due: '2026-12-29' })], nhan);
     assert(ds.length === 2 && ds.some((x: any) => x.con?.length === 2) && ds.some((x: any) => !x.con && x.key === 'c'), `cùng hạn gộp, khác hạn riêng: ${JSON.stringify(ds.map((x: any) => [x.key, x.con?.length]))}`);
     const k = d.khoaGopCua(v({})) as string;
-    assert(k === 'gop:kq-pa:case:10:u7|h2026-12-22' && /[|:]u(\d+)(?:\||$)/.exec(k)?.[1] === '7', `khoá: ${k}`);
-    assert(d.khoaGopCua(v({ group: 'mini_test' })) === k, 'Mini Test cùng mục, cùng hạn → cùng dòng');
-    assert(d.khoaGopCua(v({ group: 'no_plan' })) === 'gop:pa:case:10:u7', 'mục khác không đổi khoá');
+    assert(d.khoaGopCu(k) === 'gop:kq-pa:case:10:u7|h2026-12-22' && /[|:]u(\d+)(?:\||$)/.exec(k)?.[1] === '7', `khoá: ${k}`);
+    assert(d.khoaGopCua(v({ group: 'mini_test' })) !== k, 'N332: Mini Test là loại việc khác → dòng riêng');
+    assert(d.khoaGopCua(v({ group: 'no_plan' })) === 'gop:pa:case:10:u7|vno_plan|k|m|p', 'mục khác không theo hạn');
   });
 }

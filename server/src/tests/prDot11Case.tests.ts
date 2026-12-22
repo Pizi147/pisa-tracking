@@ -610,4 +610,59 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     sosAuto.xacNhanPaQuyChe(QL, cho.id, than);
     assert(one('SELECT so_buoi s FROM case_interventions WHERE id = ?', cho.id).s === 6, 'còn nguyên');
   }));
+
+  // ---------------------------------------------------------------- Việc 6 · việc Case chỉ gộp khi giống hết (N332)
+  const moViec: any = await import('../worklist/moViec.ts');
+  const dong = (o: Record<string, unknown> = {}) => ({ key: 'a', group: 'xac_nhan_pa', urgency: 'normal', due: null, studentId: 1, studentName: 'An', classId: 10, classCode: 'MB FT 101', khung: 'ft',
+    ownerId: 7, owner: null, mine: true, tieuDe: 'Xác nhận PA', contextLabel: null, count: null, href: '/', actionLabel: 'Mở', caseSos: true, kn: 'reading', kyNang: ['R'], mt: 'mock2', loaiPa: 'tutor', ...o });
+  const nhanV = (g: string) => (({ xac_nhan_pa: 'Xác nhận PA', ghi_ket_qua_pa: 'Kết quả PA' }) as any)[g] ?? g;
+  const gop = (a: Record<string, unknown>, b: Record<string, unknown>) => dm.gopViecTheoLop([dong(a), dong({ key: 'b', studentId: 2, studentName: 'Bình', ...b })], nhanV);
+
+  check('D11-38 · khác kỹ năng / MT / loại PA / loại việc → hai dòng; giống hết → một dòng "2 HV"; Progress 1 khác MT1; "Chọn PA" có tên riêng', () => {
+    const mot = gop({}, {});
+    assert(mot.length === 1 && mot[0].con.length === 2 && mot[0].actionLabel === '2 HV', `giống hết: ${JSON.stringify(mot.map((x: any) => x.key))}`);
+    for (const [ten, a, b] of [['kỹ năng', {}, { kn: 'listening', kyNang: ['L'] }], ['W1 / W2 (ô kỹ năng cùng chữ W)', { kn: 'writing1', kyNang: ['W'] }, { kn: 'writing2', kyNang: ['W'] }], ['MT', {}, { mt: 'mock3' }],
+      ['Progress 1 / MT1', { mt: 'progress1' }, { mt: 'mock1' }], ['loại PA', {}, { loaiPa: 'self_study' }], ['Xác nhận PA / Thêm PA', {}, { group: 'no_plan', loaiPa: null }], ['Chọn PA / Xác nhận PA', { chonPa: true }, {}]] as [string, any, any][])
+      assert(gop(a, b).length === 2, `khác ${ten}: phải hai dòng`);
+    const chon = gop({ chonPa: true }, { chonPa: true });
+    assert(chon.length === 1 && chon[0].tieuDe === 'Chọn PA · MB FT 101 · 2 HV', chon[0].tieuDe);
+    const kq2 = gop({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }, { group: 'ghi_ket_qua_pa', due: '2026-12-29' });
+    assert(kq2.length === 2 && gop({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }, { group: 'ghi_ket_qua_pa', due: '2026-12-22' }).length === 1, 'Kết quả PA: thêm cùng hạn');
+    /* Việc không phải Case: khoá như cũ. */
+    assert(dm.khoaGopCua(dong({ group: 'phoi_hop' })) === 'gop:bao-ph:phoi_hop:10:u7', dm.khoaGopCua(dong({ group: 'phoi_hop' })));
+    const k = dm.khoaGopCua(dong({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }));
+    assert(dm.khoaGopCu(k) === 'gop:kq-pa:case:10:u7|h2026-12-22' && /[|:]u(\d+)(?:\||$)/.exec(k)?.[1] === '7', `khoá cũ của ${k}`);
+  });
+
+  check('D11-39 · dữ liệu thật của Công việc: mỗi dòng gộp Case cùng loại việc, kỹ năng, lượt, loại PA; tổng số việc con = số việc; link khoá gộp cũ mở được', () => thu(() => {
+    const w = mywork.myWork(QL, { nguoi: 'tat-ca' });
+    const caGop = w.dong.filter((x: any) => /^gop:[^:]+:case:/.test(x.key));
+    assert(caGop.length > 0, 'cần dòng gộp Case trong dữ liệu mẫu');
+    for (const g of caGop) for (const [ten, f] of [['loại việc', (c: any) => `${c.group}${c.chonPa ? '-chon' : ''}`], ['kỹ năng', (c: any) => c.kn ?? c.kyNang?.join('')], ['lượt', (c: any) => c.mt], ['loại PA', (c: any) => c.loaiPa]] as [string, any][])
+      assert(new Set(g.con.map(f)).size === 1, `${g.key}: khác ${ten} ${JSON.stringify(g.con.map(f))}`);
+    const caCase = w.items.filter((x: any) => x.caseId && ['ghi_nhan_xet', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'no_plan'].includes(x.group));
+    for (const x of caCase) {
+      const c = one('SELECT sc.topic, a.kind, a.attempt_no n FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.id = ?', x.caseId);
+      assert((x.mt ?? null) === (c.kind ? `${c.kind}${c.n ?? ''}` : null), `${x.key}: lượt ${x.mt} ≠ ${JSON.stringify(c)}`);
+      if (x.group === 'xac_nhan_pa' || x.group === 'ghi_ket_qua_pa') assert(x.loaiPa === one('SELECT kind k FROM case_interventions WHERE id = ?', x.paId).k, `${x.key}: loại PA ${x.loaiPa}`);
+    }
+    const phang = w.dong.flatMap((x: any) => dm.laCuaDong(x)).map((x: any) => x.key).sort();
+    assert(JSON.stringify(phang) === JSON.stringify(w.items.map((x: any) => x.key).sort()), 'dòng phủ đúng mọi việc');
+    const g = caGop[0], cu = dm.khoaGopCu(g.key);
+    assert(cu !== g.key && dm.khoaGopCu(moViec.moViecTheoKhoa(QL, cu).key) === cu, `link cũ ${cu}`);
+    assert(moViec.moViecTheoKhoa(QL, g.key).key === g.key, `link mới ${g.key}`);
+  }));
+
+  check('D11-40 · Xác nhận PA cùng lúc: hai kỹ năng / hai loại PA → 400, chưa ghi PA nào; một kỹ năng vẫn chạy', () => thu(() => {
+    dungHv(); cham(1, 3);
+    const cs = all(`SELECT id, topic FROM sos_cases WHERE student_id = ? AND status != 'done' ORDER BY id`, sid);
+    const ds = cs.flatMap((c) => choCua(c.id));
+    assert(ds.length >= 2, `cần PA chờ ở hai kỹ năng: ${JSON.stringify(cs)}`);
+    const chung = duXacNhan(conn, ds[0].id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' });
+    const truoc = anh();
+    const l = loiCua(() => sosAuto.xacNhanPaNhieu(QL, { chung, ds: ds.map((x) => ({ id: x.id })) }));
+    assert(l?.status === 400 && /cùng kỹ năng, lớp, MT và loại PA/.test(l.message), `cần 400: ${l?.status} ${l?.message}`);
+    assert(anh() === truoc, 'chưa ghi gì');
+    assert(sosAuto.xacNhanPaNhieu(QL, { chung, ds: [{ id: ds[0].id }] }).ok[0] === ds[0].id, 'một PA vẫn xong');
+  }));
 }

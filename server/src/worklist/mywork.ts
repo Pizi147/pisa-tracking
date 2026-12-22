@@ -132,6 +132,8 @@ export type WorkItem = {
   caseSos?: boolean;
   /** SOS-TAM-PA: dòng Xác nhận PA là "Chọn PA" (PA của GV khác PA quy chế) — không gộp vào Xác nhận PA cùng lúc. */
   chonPa?: boolean;
+  /** N332: lượt Test của Case + loại PA — khoá gộp dòng "n HV" (`khoaGopCua`). */
+  mt?: string | null; loaiPa?: string | null;
   /** CV-LOI (A13): Case chưa có người phụ trách vì lớp thiếu GV môn (`mon` = kỹ năng) hoặc thiếu GVCN (`mon` null) — panel Phân công đúng ô đó. */
   thieuNguoi?: { mon: string | null };
   /** PR-GOP (§5): dòng gộp "Loại việc · lớp · n em" — các việc thật của dòng (khoá, nút, hạn riêng). Chỉ có ở `dong`. */
@@ -522,6 +524,9 @@ export const sauCham = (topic: string | null | undefined, ct: string | null) => 
 function nhanDot(kind: string | null | undefined, no: number | null | undefined, macDinh = 'Case'): string {
   return nhanDotNgan(kind, no) ?? macDinh;
 }
+
+/** N332: lượt Test của Case trong khoá gộp (loại + số lượt: Progress 1 khác MT1). */
+const luotGop = (c: { attempt_kind?: string | null; attempt_no?: number | null }): string | null => (c.attempt_kind ? `${c.attempt_kind}${c.attempt_no ?? ''}` : null);
 
 const NOI_CASE = `LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
@@ -1089,8 +1094,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   };
   const ctCua = (classId: number | null | undefined) => lopCua(classId)?.ct ?? null;
   /** CV-M1: trường riêng của dòng Case — kỹ năng (N109 ①), mức SOS S1–S3 (N106), Case GV / Head tạo tay → "Case tự tạo" (N110, L55 — mô tả dài ở `reason`, rê chuột / panel). 0 câu (cột đã đọc). */
-  const truongCase = (c: { topic?: string | null; sos_level?: number | null; origin_kind?: string | null; summary?: string | null; eff_class_id?: number | null }) => ({
-    kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''),
+  const truongCase = (c: { topic?: string | null; sos_level?: number | null; origin_kind?: string | null; summary?: string | null; eff_class_id?: number | null;
+    attempt_kind?: string | null; attempt_no?: number | null }) => ({
+    kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''), mt: luotGop(c),
     /* PR-49 ⑤ (N263: W tách W1 · W2): ô kỹ năng gộp W1 / W2 thành "W" → HV có hai Case Writing ra hai tab "Writing" ở khung lô; môn riêng như Mô tả Case (`kn`) → "Writing Task 1 / 2". */
     ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}),
     ...(c.sos_level ? { sos: c.sos_level } : {}),
@@ -1370,7 +1376,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
               (SELECT MIN(sc.owner_user_id) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS owner,
               (SELECT NOT ${CHU_CON_LAM('o.u')} FROM (SELECT MIN(sc.owner_user_id) AS u FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
                   WHERE iv.nhom_bo_tro = m.nhom_bo_tro) o WHERE o.u IS NOT NULL) AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
-              ${CASE_GIU_MINI_TEST('m.nhom_bo_tro')} AS case_id, ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AS pa_id, ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day
+              ${CASE_GIU_MINI_TEST('m.nhom_bo_tro')} AS case_id, ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AS pa_id, ${NGUOI_DAY_NHOM('m.nhom_bo_tro')} AS nguoi_day,
+              (SELECT group_concat(DISTINCT sc.topic) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS mon,
+              (SELECT MIN(a.kind || COALESCE(a.attempt_no, '')) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN assessment_attempts a ON a.id = sc.attempt_id
+                WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS luot   -- N332: kỹ năng + lượt của bộ (khoá gộp)
          FROM mini_test m JOIN students s ON s.id = m.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active' JOIN classes c ON c.id = cur.class_id
         WHERE ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()}   -- N131 (PTA chốt): việc = lần ghi cuối Kết quả PA, hiện từ ngày buổi cuối (ngày Mini Test dự kiến)
@@ -1435,6 +1444,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       attemptId: iv.attempt_id ?? null, attemptNo: iv.attempt_no ?? null, tuanThi: iv.tuan_thi ?? null,
       caseId: iv.case_id as number, level: levelOf(iv), ...truongCase(iv),
       contextLabel: nhanDot(iv.attempt_kind, iv.attempt_no), count: null,
+      loaiPa: iv.kind,
       reason: [tenPa, mine ? null : 'chưa ghi'].filter(Boolean).join(' — '),
       tieuDe: tuanCuoi ? `Kết quả cuối · ${tenPa}` : `Ghi kết quả PA${sauCham(iv.topic, ctCua(iv.eff_class_id))}`,
       phu: tuanCuoi ? `Kết quả cuối · ${tenPa}` : duoiKyNang(iv.topic, ctCua(iv.eff_class_id)).trim(),
@@ -1472,7 +1482,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         studentId: iv.eff_student_id, studentName: iv.full_name ?? 'Học viên', classId: iv.eff_class_id ?? null, classCode: iv.class_code ?? null,
         attemptId: iv.attempt_id ?? null, attemptNo: iv.attempt_no ?? null, tuanThi: iv.tuan_thi ?? null, caseId: iv.case_id as number, level: levelOf(iv), ...truongCase(iv),
         contextLabel: nhanDot(iv.attempt_kind, iv.attempt_no), count: null,
-        reason: tenPa,
+        reason: tenPa, loaiPa: iv.kind,
         tieuDe: `Ghi kết quả PA${sauCham(iv.topic, ctCua(iv.eff_class_id))}`, phu: duoiKyNang(iv.topic, ctCua(iv.eff_class_id)).trim(), actionLabel: 'Ghi kết quả PA',
         href: can(p, PERMISSIONS.STUDENT_VIEW, { studentId: iv.eff_student_id })
           ? duongHoSoHocVien(iv.eff_student_id, { caseId: iv.case_id, paId: iv.id, viec: 'ghi-ket-qua' })
@@ -1719,7 +1729,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       studentId: c.eff_student_id, studentName: hv,
       classId: c.eff_class_id ?? null, classCode: c.class_code ?? null,
       attemptId: c.attempt_id ?? null, attemptNo: c.attempt_no ?? null,
-      caseId: c.id as number, level: levelOf(c), kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''),
+      caseId: c.id as number, level: levelOf(c), kyNang: kyHieuKyNang(ctCua(c.eff_class_id), c.topic ?? ''), mt: luotGop(c), loaiPa: loai === 'xac_nhan_pa' ? c.iv_kind : null,
       ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}),   // PR-49 ⑤: như `truongCase`
       contextLabel: nhanDot(c.attempt_kind, c.attempt_no),
       count: null,
@@ -1766,7 +1776,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         key: `xem_nx_s:${r.attempt_id}`, group: 'xem_nx_s', urgency: urgencyOf(r.due ?? null, today),
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id, classCode: r.class_code,
         attemptId: r.attempt_id, attemptNo: r.attempt_no, caseId: r.case_id, level: r.sos_level ?? null,
-        contextLabel: mt, count: null, kyNang: ['S'], ...(r.sos_level ? { sos: r.sos_level } : {}),
+        contextLabel: mt, count: null, kyNang: ['S'], mt: luotGop({ attempt_kind: r.kind, attempt_no: r.attempt_no }), ...(r.sos_level ? { sos: r.sos_level } : {}),
         reason: 'Người chấm chéo đã ghi nhận xét Speaking — chọn mô tả Case',
         tieuDe: `Xác nhận Case · Speaking · ${r.full_name} · ${mt}`, phu: 'Speaking',
         actionLabel: 'Xác nhận Case', href: duongHoSoHocVien(r.student_id, { caseId: r.case_id, viec: 'ghi-nhan-xet' }),
@@ -1891,7 +1901,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       studentId: m.student_id, studentName: m.full_name ?? 'Học viên',
       classId: m.cur_class_id, classCode: m.class_code ?? null,
       attemptId: null, attemptNo: null, caseId: m.case_id ?? null, level: null,
-      contextLabel: 'Bổ trợ miễn phí', count: null,
+      contextLabel: 'Bổ trợ miễn phí', count: null, kyNang: kyHieuKyNang(ctCua(m.cur_class_id), ...String(m.mon ?? '').split(',')), mt: m.luot ?? null, loaiPa: 'bo_tro_mien_phi',
       reason: 'HV đã học bổ trợ miễn phí — ghi Kết quả PA lần cuối kèm Mini Test (số câu đúng / tổng). Đạt thì Case tự hoàn thành.',
       tieuDe: `Kết quả PA · ${m.full_name ?? 'Học viên'}`,   // N131: một tên việc Kết quả PA (không "Ghi Mini Test")
       actionLabel: 'Kết quả PA',
@@ -2307,7 +2317,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const ids = [...choNhan].filter(([, x]) => x.nguoiMoi === p.userId || tatCa).map(([id]) => id);
     const da = new Set<number>();
     for (const c of !co('nhan_case') || !ids.length ? [] : db().prepare(`SELECT sc.id, sc.topic, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
-        u.full_name AS ten_cu, cl.id AS lop, cl.code, cl.branch_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
+        u.full_name AS ten_cu, a.kind AS attempt_kind, a.attempt_no, cl.id AS lop, cl.code, cl.branch_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
         LEFT JOIN users u ON u.id = h.nguoi_cu LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status IN ('active', 'paused') LEFT JOIN classes cl ON cl.id = cur.class_id
        WHERE h.loai = 'cho_nhan' AND sc.status != 'done' AND h.viec_id IN (SELECT value FROM json_each(?)) ORDER BY sc.id, cur.id DESC`).all(JSON.stringify(ids)) as any[]) {
@@ -2322,6 +2332,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       items.push({
         key: `nhan_case:${c.id}`, group: 'nhan_case', urgency: urgencyOf(x.han, today), studentId: c.sid, studentName: c.full_name ?? 'Học viên',
         classId: c.lop ?? null, classCode: c.code ?? null, attemptId: null, attemptNo: null, caseId: c.id, level: null, contextLabel: null, count: null,
+        kyNang: kyHieuKyNang(ctCua(c.lop), c.topic ?? ''), ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}), mt: luotGop(c),
         reason: `${c.ten_cu ?? 'GV cũ'} đã xong kỳ cuối — chọn Tiếp tục hoặc Dừng hẳn`, tieuDe: `Nhận Case · ${kn} · ${c.full_name ?? 'Học viên'} · từ ${c.ten_cu ?? 'GV cũ'}`,
         phu: kn, actionLabel: 'Nhận Case', href: duongHoSoHocVien(c.sid, { caseId: c.id }), ownerId: x.nguoiMoi, owner: null, mine, due: x.han, statusLabel: 'Chờ nhận Case',
       });

@@ -10,7 +10,7 @@ import { TenGon } from './TenGon.tsx';
 /**
  * TU2-4 (TU8, TU9, TU17 — mockup Ⓣ1 D1–D5): khối "PA đang chạy" dưới nhóm "Kết quả PA" ở Công việc của GV — MỌI PA người xem giữ việc Kết quả, đang chạy,
  * CHƯA tới hạn (máy chủ `paDangChay` của `/my-work`, đã nạp — 0 request thêm). KHÔNG phải việc: không vào "n việc", badge tab / menu, chuông.
- * Gom theo lớp: lớp ≥ 2 PA = dòng lớp "MB FT 101 · n em · Kỳ …" (bấm = lưới Ghi kết quả PA, như nhóm Kết quả PA); lớp 1 PA = "Lớp · tên em · lượt · kỹ năng · loại PA".
+ * Gom theo lớp + hạn + kỹ năng + lượt MT + loại PA (N332: giống hết mới gộp): ≥ 2 PA = dòng lớp "MB FT 101 · n HV · MT2 · Reading · Tutor · Kỳ …" (bấm = lưới Ghi kết quả PA, như nhóm Kết quả PA); lớp 1 PA = "Lớp · tên em · lượt · kỹ năng · loại PA".
  * CÙNG BỐN Ô khuôn A với mọi dòng việc (Lớp · HV / n em · Thông tin · Hạn), cùng lưới cột `.cvA` (slot `cuoi` của `DanhSachViec`); chữ dài xuống dòng, không "…".
  * Bấm dòng = form Ghi kết quả PA (Lưu nháp cạnh Lưu). Có nháp: "nháp 2 / 6 · 12/09" cuối ô thông tin, đổi ngay tại chỗ (`nhapPa.ts`).
  * ponytail: dòng việc giả (`viecTuPa`) dựng từ `paDangChay` để dùng lại panel Case / lưới có sẵn — thêm trường vào `PaDangChay` nếu panel cần nhiều hơn.
@@ -26,7 +26,7 @@ export const viecTuPa = (x: PaDangChay, uid: number | null): WorkItem => ({
   ghiNhanh: false,   // lưới tự quyết từ PA (`ghiNhanhDuoc` + PA Tutor), không từ cờ này
   ...(x.topic ? { kn: x.topic } : {}),   // PR-45: tab / dòng kỹ năng của khung lô ghi "Writing Task 1" — không rơi về tên HV (hai tab cùng tên)
 });
-const khoaLop = (g: Nhom) => `pdc-lop:${g.classId}|${g.ds[0].han}`;
+const khoaLop = (g: Nhom) => `pdc-lop:${g.khoa}`;
 /** Dòng gộp cả lớp (≥ 2 PA) → lưới Ghi kết quả PA; khoá riêng (`pdc-lop:`) để không trùng dòng gộp thật của máy chủ. */
 export const viecTuLop = (g: Nhom, uid: number | null): WorkItem => ({
   ...viecTuPa(g.ds[0], uid), key: khoaLop(g), paId: null, studentId: null, studentName: `${t('Lớp')} ${g.lop ?? ''}`, tieuDe: t('Ghi kết quả PA'),
@@ -34,7 +34,7 @@ export const viecTuLop = (g: Nhom, uid: number | null): WorkItem => ({
   con: g.ds.map((x) => ({ ...viecTuPa(x, uid), conTen: x.studentName, conPhu: '' })),
 });
 
-/** Dựng lại việc từ khoá trên địa chỉ (F5 / link) — `action:{paId}` hoặc `pdc-lop:{lớp}`; không có trong `paDangChay` → null. */
+/** Dựng lại việc từ khoá trên địa chỉ (F5 / link) — `action:{paId}` hoặc `pdc-lop:{khoá gom}`; không có trong `paDangChay` → null. */
 export function viecPdcTheoKhoa(ds: readonly PaDangChay[], khoa: string, uid: number | null): WorkItem | null {
   if (khoa.startsWith('action:')) { const x = ds.find((y) => `action:${y.paId}` === khoa); return x ? viecTuPa(x, uid) : null; }
   if (!khoa.startsWith('pdc-lop:')) return null;
@@ -50,8 +50,8 @@ const NGUONG_GAP = 10;
 const gomTheoLop = (ds: readonly PaDangChay[]): Nhom[] => {
   const m = new Map<string, Nhom>();
   for (const x of ds) {
-    /* PR-62 (PR-55): chỉ gộp PA cùng lớp CÙNG hạn (như c17 nhóm Kết quả PA) — hạn dòng = hạn từng HV trong panel. */
-    const k = x.classId != null ? `l${x.classId}|${x.han}` : `p${x.paId}`;   // PA không gắn lớp: một nhóm riêng
+    /* PR-62 (PR-55): chỉ gộp PA cùng lớp CÙNG hạn (như c17 nhóm Kết quả PA) — hạn dòng = hạn từng HV trong panel. N332: cùng kỹ năng, lượt MT, loại PA. */
+    const k = x.classId != null ? `${x.classId}|${x.han}|${x.topic ?? ''}|${x.dot ?? ''}|${x.kind}` : `p${x.paId}`;   // PA không gắn lớp: một nhóm riêng
     const g = m.get(k);
     if (g) g.ds.push(x); else m.set(k, { khoa: k, classId: x.classId, lop: x.classCode, ds: [x] });
   }
@@ -105,7 +105,7 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
             const ky = homNay ? kyGhiKetQua(x0.han, homNay) : null;
             const key = nhieu ? khoaLop(g) : `action:${x0.paId}`;
             const it = nhieu ? viecTuLop(g, uid) : viecTuPa(x0, uid);
-            const tin = nhieu ? (ky ? t('Kỳ {ky}', { ky }) : '') : [tinPa(x0), chuNhap(nhapCua(x0), ngan)].filter(Boolean).join(' · ');
+            const tin = nhieu ? [tinPa(x0), ky ? t('Kỳ {ky}', { ky }) : ''].filter(Boolean).join(' · ') : [tinPa(x0), chuNhap(nhapCua(x0), ngan)].filter(Boolean).join(' · ');
             const soEm = new Set(g.ds.map((x) => x.studentId)).size;
             return (
               <li key={g.khoa} className="cvA-sub">

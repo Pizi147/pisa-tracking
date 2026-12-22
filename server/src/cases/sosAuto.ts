@@ -843,6 +843,9 @@ export const TRAN_XAC_NHAN_PA_LO = 50;
 /** Rà #412: ~40 câu / PA — còn dưới 4 s của lời gọi (Netlify 10 s) thì không mở PA tiếp, trả về `chuaLam` để web gửi tiếp. */
 const DUNG_KHI_CON_MS = 4_000;
 
+/** N332: PA làm cùng lúc phải cùng kỹ năng · lớp · lượt MT · loại PA (`iv` PA, `sc` Case, `a` lượt của Case) — cùng lớp như `eff_class_id` của dòng việc. */
+export const KHOA_LO_PA = `(COALESCE(sc.topic, '') || '|' || COALESCE(a.class_id, (SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status = 'active' LIMIT 1), 0)
+  || '|' || COALESCE(a.kind || COALESCE(a.attempt_no, ''), '') || '|' || iv.kind)`;
 /**
  * XÁC NHẬN PA CÙNG LÚC (OV-13c, mockup OV-13 §3a): `chung` (Nội dung *, ngày bắt đầu, người dạy) áp cho mọi PA trong `ds`; mỗi phần tử
  * `{ id, ...riêng }` thắng `chung`. Người dạy chung KHÔNG đè PA đã có người (chỉ điền PA còn trống); người riêng thì đặt lại.
@@ -865,8 +868,11 @@ export function xacNhanPaNhieu(p: Principal, body: unknown): { ok: number[]; loi
   if (!ds.size) return { ok, loi: hong, chuaLam };
   /* Một câu cho cả lô: PA nào đã có người dạy (không đè bằng người chung) · PA nào đã xác nhận. */
   const ids = [...ds.keys()];
-  const hien = new Map((db().prepare(`SELECT id, case_id, confirmed_at, closed_reason, superseded_by, (performer_user_id IS NOT NULL OR COALESCE(TRIM(performer_name), '') != '') AS co_nguoi
-      FROM case_interventions WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => [r.id as number, r]));
+  const hien = new Map((db().prepare(`SELECT iv.id, iv.case_id, iv.confirmed_at, iv.closed_reason, iv.superseded_by,
+        (iv.performer_user_id IS NOT NULL OR COALESCE(TRIM(iv.performer_name), '') != '') AS co_nguoi, ${KHOA_LO_PA} AS khoa_lo
+      FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+     WHERE iv.id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => [r.id as number, r]));
+  if (new Set([...hien.values()].map((r) => r.khoa_lo)).size > 1) throw loi(400, 'Chỉ làm cùng lúc các HV cùng kỹ năng, lớp, MT và loại PA.');   // N332: từ chối CẢ lô trước khi ghi
   const nguoiChung = KHOA_NGUOI.some((k) => k in chung) ? Object.fromEntries(KHOA_NGUOI.filter((k) => k in chung).map((k) => [k, (chung as any)[k]])) : null;
   for (const [id, rieng] of ds) {
     const con = conLaiMs();
