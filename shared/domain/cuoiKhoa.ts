@@ -18,6 +18,7 @@ import { kyHieuLop } from './tenLop.ts';
 import { ngay } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { nguongMiniTest, nguongThuongTai } from './bandNguong.ts';
+import { TRAN_BUOI_BO_TRO_LEN_FT, finalRoiMt0 } from './mt0.ts';
 import { dich as dichChuoi, dichChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 
 export type DaiCuoiKhoa = 'duoi_50' | '50_59' | '60_69' | 'dat';
@@ -46,7 +47,8 @@ export function danhGiaDauRa(e: { du: boolean; tyLe: number | null; scored: numb
 /** "46 %" — làm tròn XUỐNG (tỷ lệ chưa làm tròn 0.4996 vẫn là "dưới 50 %"; ô Final ở Chuyển lớp nhiều em). */
 export const chuTyLeXetLai = (tyLe: number): string => `${Math.floor(tyLe * 100 + 1e-9)} %`;
 
-export type BoTroMienPhi = { soBuoi: number; soTuan: number; theoMon: boolean; mon: string[] /* ô chuẩn của lớp CŨ */ };
+export type BoTroMienPhi = { soBuoi: number; soTuan: number; theoMon: boolean; mon: string[] /* ô chuẩn của lớp CŨ */;
+  /** N335: số buổi của CHÍNH từng môn (song song `mon`) — chỉ bộ bổ trợ trong tuần sau Final của HV lên FT; `soBuoi` là tổng. */ buoiMon?: number[] };
 /** 'len' = lên bậc kế hoặc sang FT; null = 50–59, Quản lý cân nhắc. */
 export type HuongGoiY = 'hoc_lai' | 'len' | null;
 export type GoiYCuoiKhoa = {
@@ -54,6 +56,8 @@ export type GoiYCuoiKhoa = {
   /** 50–59%: chip "Quản lý cân nhắc" ở màn Chuyển lớp, bắt chọn trước khi gửi. */
   canQuanLy: boolean;
   boTroNeuLen: BoTroMienPhi | null;     // 50–59 (nếu Quản lý cho lên) và 60–69
+  /** Bổ trợ nếu lên FT (N335: trong tuần sau Final; lớp Final trước mốc: BE, ELE không, FOU như lên BE). Đọc qua `boTroKhiLen`. */
+  boTroLenFt: BoTroMienPhi | null;
   baoPhTvv: boolean;                    // < 50 (50–59 mà Quản lý chọn học lại thì máy chủ tự thêm — Q6)
   nhan: string;
   /** PR-EN-c: khoá của `nhan` (máy chủ dựng, web dịch bằng `nhanGoiY`). */
@@ -78,7 +82,7 @@ export const chuMonTruot = (ct: string, mon: readonly string[]): string => mon.m
 /**
  * PF3 / §6.3 / V: Pre FOU không chia môn — 4 buổi (50–59) hoặc 2 buổi (60–69) một ô Tổng hợp.
  * FOU/BE: PR-CT2 (§8) — mỗi môn trượt (< 70%) 1 buổi/tuần: 50–59 → 2 buổi/môn · 2 tuần, 60–69 → 1 buổi/môn · 1 tuần.
- * ELE không bổ trợ ("lên" = FT; `goiYCuoiKhoa` trả null).
+ * Lên FT (kể cả ELE) thì theo `boTroLenFt` của `goiYCuoiKhoa`.
  */
 function boTro(ct: ProgrammeCode, dai: '50_59' | '60_69', monTruot: readonly string[]): BoTroMienPhi | null {
   /* CAU-HINH-CASE-SOS: số tuần (× môn trượt) và buổi Pre FOU Quản trị đặt (bản gốc 2 / 1 tuần, Pre FOU 4 / 2 buổi). */
@@ -88,28 +92,45 @@ function boTro(ct: ProgrammeCode, dai: '50_59' | '60_69', monTruot: readonly str
   return monTruot.length ? { soBuoi: monTruot.length * soTuan, soTuan, theoMon: true, mon: [...monTruot] } : null;
 }
 
-/** `null` khi chưa đủ điểm (không gợi ý, không đoán) hoặc không phải lớp thường. `monTruot` = ô chuẩn của lớp cũ dưới ngưỡng; `nguong` = ngưỡng đạt của lớp. */
-export function goiYCuoiKhoa(x: { ct: string | null; tyLe: number | null; monTruot: readonly string[]; nguong?: number; moc?: string | null }): GoiYCuoiKhoa | null {
+/**
+ * N335: số buổi từng môn khi lên FT theo luật mới — 1 buổi (60–69 %) hoặc 2 buổi (50–59 %) mỗi môn, tổng ≤ `TRAN_BUOI_BO_TRO_LEN_FT`. Vượt trần thì bớt ở
+ * môn điểm cao trước (môn điểm thấp giữ 2 buổi), mỗi môn còn ít nhất 1; bằng điểm thì môn đứng trước giữ. Số buổi mỗi môn theo Mốc SOS › Lớp thường.
+ */
+export function buoiBoTroLenFt(mon: readonly { ma: string; tyLe: number | null }[], dai: '50_59' | '60_69'): number[] {
+  const buoi = mon.map(() => (dai === '50_59' ? mocThuong().final5059Len : mocThuong().final6069).tuan);
+  const bot = mon.map((_, i) => i).sort((a, b) => (mon[b].tyLe ?? 0) - (mon[a].tyLe ?? 0) || b - a);
+  const tong = () => buoi.reduce((a, b) => a + b, 0);
+  while (tong() > TRAN_BUOI_BO_TRO_LEN_FT && buoi.some((n) => n > 1)) for (const i of bot) if (buoi[i] > 1 && tong() > TRAN_BUOI_BO_TRO_LEN_FT) buoi[i] -= 1;
+  return buoi;
+}
+
+/** `null` khi chưa đủ điểm (không gợi ý, không đoán) hoặc không phải lớp thường. `monTruot` = ô chuẩn của lớp cũ dưới ngưỡng; `nguong` = ngưỡng đạt của lớp.
+ * `tuanFinalLop` = tuần Final của LỚP (N335 — bỏ trống = luật trước mốc); `mon` = tỷ lệ từng môn, để chia buổi khi vượt trần. */
+export function goiYCuoiKhoa(x: { ct: string | null; tyLe: number | null; monTruot: readonly string[]; nguong?: number; moc?: string | null;
+  tuanFinalLop?: string | null; mon?: readonly { skill: string; ratio: number | null }[] }): GoiYCuoiKhoa | null {
   /* OV-6b2: chỉ chương trình có bậc kế (FOU/BE/ELE/Pre FOU) — chương trình Quản trị tạo không có luật % Cuối khoá. */
   const ct = programmeOf(x.ct) as ProgrammeCode | null;
   if (!ct || ct === 'FT' || !laChuongTrinhGoc(ct) || x.tyLe === null || !Number.isFinite(x.tyLe)) return null;
   const dai = daiCuoiKhoa(x.tyLe, x.nguong, x.moc);   // QTV2-BAND: `moc` = ngày nhập điểm Final đầu (`mocNguong`)
   const ke = tenBacKe(ct);
   const chung = { dai, tyLe: x.tyLe };
-  const dong = (huong: HuongGoiY, canQuanLy: boolean, bo: BoTroMienPhi | null, baoPhTvv: boolean, nhanK: ChuKhoa, nhanNgan: string, nhanExcel: string): GoiYCuoiKhoa => ({
-    ...chung, huong, canQuanLy, boTroNeuLen: bo, baoPhTvv, nhan: dichChu(nhanK), nhanK, nhanNgan: dichChuoi(nhanNgan), nhanExcel,
+  const dong = (huong: HuongGoiY, canQuanLy: boolean, bo: BoTroMienPhi | null, baoPhTvv: boolean, nhanK: ChuKhoa, nhanNgan: string, nhanExcel: string, boFt: BoTroMienPhi | null = null): GoiYCuoiKhoa => ({
+    ...chung, huong, canQuanLy, boTroNeuLen: bo, boTroLenFt: boFt, baoPhTvv, nhan: dichChu(nhanK), nhanK, nhanNgan: dichChuoi(nhanNgan), nhanExcel,
     nhanHuong: canQuanLy ? 'Head cân nhắc' : huong === 'hoc_lai' ? `Học lại ${tenBac(ct)}` : `Lên ${ke}${dai === '60_69' && bo ? ' + bổ trợ' : ''}`,
   });
   if (dai === 'dat') return dong('len', false, null, false, { chu: 'Pass' }, '→ Pass', 'Pass');
   if (dai === 'duoi_50') return dong('hoc_lai', false, null, true, kem('Học lại {bac}', { bac: tenBac(ct) }), '→ học lại', `Học lại ${tenBac(ct)}`);
-  const bo = ct === 'ELE' ? null : boTro(ct, dai, x.monTruot);   // PR-CT2 (§8): ELE lên = FT, không bổ trợ
+  const boKe = boTro(ct, dai, x.monTruot);
+  const buoiMon = boKe?.theoMon && finalRoiMt0(x.tuanFinalLop) ? buoiBoTroLenFt(boKe.mon.map((ma) => ({ ma, tyLe: x.mon?.find((m) => m.skill === ma)?.ratio ?? null })), dai) : null;
+  const boFt = buoiMon ? { ...boKe!, soBuoi: buoiMon.reduce((a, b) => a + b, 0), soTuan: 1, buoiMon } : coBoTroFinal(ct, true) ? boKe : null;
+  const bo = ct === 'ELE' ? boFt : boKe;   // PR-CT2 (§8): ELE lên = FT
   const chuBo: ChuKhoa = !bo ? { chu: '' } : bo.theoMon
     ? kem(' + bổ trợ miễn phí {n} buổi ({mon}) · {tuan} tuần · Mini Test sau buổi cuối', { n: bo.soBuoi, mon: chuMonTruot(ct, bo.mon), tuan: bo.soTuan })
     : kem(' + bổ trợ miễn phí {n} buổi · {tuan} tuần · Mini Test sau buổi cuối', { n: bo.soBuoi, tuan: bo.soTuan });
   if (dai === '50_59') {
-    return dong(null, true, bo, false, kem('Head cân nhắc: học lại {bac} hoặc lên {ke}{bo}', { bac: tenBac(ct), ke, bo: chuBo }), '→ Head cân nhắc', 'Head cân nhắc');
+    return dong(null, true, bo, false, kem('Head cân nhắc: học lại {bac} hoặc lên {ke}{bo}', { bac: tenBac(ct), ke, bo: chuBo }), '→ Head cân nhắc', 'Head cân nhắc', boFt);
   }
-  return dong('len', false, bo, false, kem('Lên {ke}{bo}', { ke, bo: chuBo }), bo ? '→ lên + bổ trợ' : '→ lên', bo ? `Lên ${ke} + bổ trợ` : `Lên ${ke}`);
+  return dong('len', false, bo, false, kem('Lên {ke}{bo}', { ke, bo: chuBo }), bo ? '→ lên + bổ trợ' : '→ lên', bo ? `Lên ${ke} + bổ trợ` : `Lên ${ke}`, boFt);
 }
 
 /** PR-EN-c: chữ gợi ý theo tiếng của trang — gợi ý máy chủ dựng mang `nhanK`. */
@@ -117,12 +138,16 @@ export function nhanGoiY(g: { nhan: string; nhanK?: ChuKhoa }): string {
   return g.nhanK ? dichChu(g.nhanK) : dichChuoi(g.nhan);
 }
 
-/** PR-CT2 (§8): BE/ELE sang FT thì không bổ trợ Final (FT có lộ trình riêng); còn lại theo `goiYCuoiKhoa`. */
+/** PR-CT2 (§8), lớp Final trước mốc N335: BE/ELE sang FT thì không bổ trợ Final (FT có lộ trình riêng); còn lại theo `goiYCuoiKhoa`. */
 export const coBoTroFinal = (ct: string | null, toFt: boolean): boolean => !(toFt && (ct === 'BE' || ct === 'ELE'));
 
-/** Lúc thi hành lệnh Cuối khoá: lên (lớp kế / FT) + bổ trợ (60–69 %, hoặc 50–59 % QL cho lên) → mỗi môn trượt một Case bổ trợ; BE/ELE → FT không (PR-CT2). */
-export const coBoTroKhiChot = (huong: string | null, goiY: GoiYCuoiKhoa | null, ct: string | null, toFt: boolean): boolean =>
-  (huong === 'len_lop' || huong === 'fast_track') && !!goiY?.boTroNeuLen && coBoTroFinal(ct, toFt);
+/** Bổ trợ Final của HV được cho LÊN — MỘT chỗ chọn: sang FT theo `boTroLenFt`, lên lớp kế theo `boTroNeuLen`. */
+export const boTroKhiLen = (goiY: Partial<GoiYCuoiKhoa> | null | undefined, toFt: boolean): BoTroMienPhi | null =>
+  (toFt ? goiY?.boTroLenFt : goiY?.boTroNeuLen) ?? null;
+
+/** Lúc thi hành lệnh Cuối khoá: lên (lớp kế / FT) + bổ trợ (60–69 %, hoặc 50–59 % QL cho lên) → mỗi môn trượt một Case bổ trợ (`boTroKhiLen`). */
+export const boTroKhiChot = (huong: string | null, goiY: GoiYCuoiKhoa | null, toFt: boolean): BoTroMienPhi | null =>
+  (huong === 'len_lop' || huong === 'fast_track' ? boTroKhiLen(goiY, toFt) : null);
 /** Trao đổi với PH về kết quả Test: Final < 50 % LUÔN (kể cả QL cho lên — PTA Plan 25/10), 50–59 % mà QL chọn học lại (Q6). Tạm dừng / Dừng học không qua đây. */
 export const coBaoPhKhiChot = (huong: string | null, goiY: GoiYCuoiKhoa | null): boolean => viecKhiChot(huong, goiY).includes('bao_ph_tvv');
 /**
@@ -139,16 +164,16 @@ export function viecKhiChot(huong: string | null, goiY: GoiYCuoiKhoa | null): re
 }
 
 /**
- * TÓM TẮT CHÂN trang Cuối khoá (GPT 3, N17) — CÙNG luật máy chủ chạy lúc thi hành (`sauChuyenCuoiKhoa`: `coBoTroKhiChot`, `coBaoPhKhiChot`, Case Kỳ vọng).
+ * TÓM TẮT CHÂN trang Cuối khoá (GPT 3, N17) — CÙNG luật máy chủ chạy lúc thi hành (`sauChuyenCuoiKhoa`: `boTroKhiChot`, `coBaoPhKhiChot`, Case Kỳ vọng).
  * Case Tutor = mỗi kỹ năng Không đạt Kỳ vọng do Trung tâm; Học viên = ghi phương án, không Case (N17).
  */
-export type DongTacDong = { huong: string | null; goiY: GoiYCuoiKhoa | null; ct: string | null; toFt: boolean;
+export type DongTacDong = { huong: string | null; goiY: GoiYCuoiKhoa | null; toFt: boolean;
   kyVong: { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mon: readonly string[] } | null };
 export function tacDongChot(ds: readonly DongTacDong[]): { caseBoTro: number; baoPh: number; caseTutor: number; chuaHuong: number } {
   let caseBoTro = 0, baoPh = 0, caseTutor = 0, chuaHuong = 0;
   for (const d of ds) {
     if (!d.huong) { chuaHuong += 1; continue; }
-    if (coBoTroKhiChot(d.huong, d.goiY, d.ct, d.toFt)) caseBoTro += d.goiY!.boTroNeuLen!.mon.length;
+    caseBoTro += boTroKhiChot(d.huong, d.goiY, d.toFt)?.mon.length ?? 0;
     if (coBaoPhKhiChot(d.huong, d.goiY)) baoPh += 1;
     if (d.huong === 'fast_track' && d.kyVong && !d.kyVong.dat && d.kyVong.nguyenNhan === 'trung_tam') caseTutor += d.kyVong.mon.length;
   }
@@ -268,7 +293,8 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   if (g.dai === 'duoi_50') return { chinh, pct, phu, nhan: t('{nhan} · Head báo PH kết quả Test', { nhan: nhanGoiY(g) }), tone: 'bad', kyVong };
   /* 50–59%: chưa quyết → Quản lý cân nhắc; đã chuyển thì hiện điều Quản lý đã quyết (Q30-3, không còn thẻ). */
   if (!x.quyetDinh) return { chinh, pct, phu, nhan: t('Head cân nhắc: học lại hoặc lên (chọn khi chuyển lớp)'), tone: 'warn', kyVong };
+  const ft = x.quyetDinh.huong === 'fast_track', bac = ft ? 'FT' : tenBacKe(ct);
   const dich = x.quyetDinh.huong === 'hoc_lai' ? t('Học lại {bac}', { bac: tenBac(ct) })
-    : g.boTroNeuLen && coBoTroFinal(ct, x.quyetDinh.huong === 'fast_track') ? t('Lên {bac} + bổ trợ', { bac: tenBacKe(ct) }) : t('Lên {bac}', { bac: tenBacKe(ct) });   // PR-CT2: ELE / BE → FT không bổ trợ
+    : boTroKhiLen(g, ft) ? t('Lên {bac} + bổ trợ', { bac }) : t('Lên {bac}', { bac });
   return { chinh, pct, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc.slice(0, 10), x.homNay) }), tone: 'warn', kyVong };
 }

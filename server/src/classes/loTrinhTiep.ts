@@ -101,7 +101,7 @@ type GhiVao = {
 type LopNguon = { class_id: number; programme_code: string | null; branch_id: number };
 type DongGhi = {
   studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; lopDuKienId: number | null; mucTieu: number | null;
-  thangThi: string | null; ghiChu: string | null; ngayXemLai: string | null;
+  thangThi: string | null; ghiChu: string | null; ngayXemLai: string | null; doiTuan?: boolean;
 };
 const GHI_CHU_TOI_DA = 500;
 /** N50 (7): cả lớp / lô giữ cùng chi nhánh — câu báo nói đường làm (dùng chung `raLenh` trang Cuối khoá). */
@@ -201,12 +201,12 @@ function ghiCacDong(p: Principal, dongs: readonly DongGhi[], tuLenh?: ReadonlyMa
  */
 export function dongBoTuLenh(p: Principal, hang: readonly {
   studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; lopDuKienId: number | null; mucTieu: number | null;
-  ngayXemLai: string | null; huongCu: Huong | null; cuLaQl: boolean;
+  ngayXemLai: string | null; huongCu: Huong | null; cuLaQl: boolean; /** N347: tuần vào lớp mới vừa đổi. */ doiTuan?: boolean;
 }[]): void {
   if (!hang.length) return;
   ghiCacDong(p, hang.map((h) => ({
     studentId: h.studentId, classId: h.classId, ma: h.ma, huong: h.huong, lopDuKienId: h.lopDuKienId, mucTieu: h.mucTieu,
-    thangThi: null, ghiChu: null, ngayXemLai: h.ngayXemLai,
+    thangThi: null, ghiChu: null, ngayXemLai: h.ngayXemLai, doiTuan: h.doiTuan,
   })), new Map(hang.filter((h) => h.huongCu).map((h) => [h.studentId, { huong: h.huongCu!, cuaGvcn: !h.cuLaQl }])));
 }
 

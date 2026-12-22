@@ -129,6 +129,7 @@ import { migratePrL05c7 } from './migrate/prL05c7.ts';
 import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN315 } from './migrate/prN315.ts';
 import { migratePrN317 } from './migrate/prN317.ts';
+import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
@@ -796,6 +797,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN315(conn, applied));
   /* N317 ④ (Đợt 4): một lần — Phối hợp SOS còn chờ của lộ trình FT đã kết thúc đóng "Kết thúc lộ trình" (khoá demo_config). */
   buoc(() => migratePrN317(conn, applied));
+  /* N335: MT0 máy xếp còn ở tuần Final của lớp luật mới → tuần sau Final (chạy lặp: không đổi gì). */
+  buoc(() => migratePrFinalMt0(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 

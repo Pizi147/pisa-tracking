@@ -8,7 +8,7 @@
 
 import { studyWeekOf } from './fasttrack.ts';
 import { tuanKhoa, tuanLich } from './hienThiNgay.ts';
-import { kiemSoMtMoi, soMtKeTiep, type LuotSo } from './lichMt.ts';
+import { kiemMt0Moi, kiemSoMtMoi, soMtKeTiep, type LuotSo } from './lichMt.ts';
 import { tenMonNgan } from './normal.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
@@ -261,13 +261,14 @@ export type ViecXep =
 export function viecXepMt(ds: LuotXep[], chon: number, so: LuotSo[], ep = false): ViecXep {
   const n = chon;
   const a = ds.find((x) => x.no === n && !x.huy);
-  if (!a) { const loi = kiemSoMtMoi(so, n); return loi ? { loai: 'chan', no: n, cau: loi } : { loai: 'tao', no: n }; }
+  if (!a) { const loi = n === 0 ? kiemMt0Moi(so) : kiemSoMtMoi(so, n); return loi ? { loai: 'chan', no: n, cau: loi } : { loai: 'tao', no: n }; }
   /* PR-MTGON (rà #282): mọi kỹ năng đã "Huỷ kỹ năng" (required=0) → xếp hàng loạt đưa lại cả lượt rồi đặt tuần (luật 5), không "đã xong". */
   if (a.kn.length && !a.kn.some((k) => k.batBuoc)) return { loai: 'doi', no: n };
   const can = a.kn.filter((k) => k.batBuoc);
   const conThi = can.filter((k) => !k.coDiem && !k.daThi && !k.choDuyet);
   if (!conThi.length) {
     if (can.some((k) => k.choDuyet)) return { loai: 'chan', no: n, cau: `MT${n} còn kỹ năng chờ Head duyệt dời — trả lời đề nghị trước.` };
+    if (n === 0 && can.some((k) => k.coDiem)) return { loai: 'chan', no: n, cau: 'MT0 đã có điểm.' };   // N340: MT0 không có thi lại
     const cd = can.filter((k) => k.coDiem).map((k) => k.skill);
     if (!ep) return { loai: 'chan', no: n, cau: `MT${n} đã xong.` };
     return cd.length ? { loai: 'da-du', no: n, coDiem: cd } : { loai: 'chan', no: n, cau: `MT${n} đã làm bài, đang chờ chấm.` };
@@ -340,7 +341,7 @@ export type ToneSeXep = 'ok' | 'soon' | 'bad';
  */
 export function nhanSeXep(d: DongHangLoat, ct: string | null): { tone: ToneSeXep; chu: string; phu: string | null; title: string } {
   if (d.hanhDong === 'loi') return { tone: 'bad', chu: 'Không xếp được', phu: null, title: chuSeXep(d, ct) };
-  const mt = d.attemptNo ? `MT${d.attemptNo}` : 'MT';
+  const mt = `MT${d.attemptNo ?? ''}`;
   const bai = d.bai.filter((b) => b.ghiChu !== 'giu');
   const canhBao = [...new Set(bai.filter((b) => b.ghiChu === 'canh-bao' && b.cau).map((b) => b.cau as string))];
   const title = [chuSeXep(d, ct), ...canhBao].join(' · ');
@@ -348,7 +349,8 @@ export function nhanSeXep(d: DongHangLoat, ct: string | null): { tone: ToneSeXep
     return { tone: 'soon', chu: d.coDiem?.length ? `${mt} · đã có điểm` : 'Giữ nguyên', phu: null, title };
   }
   const nhom = gomBaiXemTruoc(bai);
-  const tuanChung = nhom.length === 1 ? tuanLich(nhom[0].den) : nhom.map((g) => `${dsMon(ct, g.kyNang)} ${tuanLich(g.den)}`).join(' · ');
+  const cu = d.attemptNo === 0 && d.viec === 'doi' && nhom.length === 1 && nhom[0].tu && nhom[0].tu !== nhom[0].den ? `${tuanLich(nhom[0].tu)} → ` : '';   // dời MT0: ghi cả tuần cũ (mockup ke-hoach-test-mt0 khung 5); MT1 trở đi giữ một tuần (PR-MTb)
+  const tuanChung = nhom.length === 1 ? `${cu}${tuanLich(nhom[0].den)}` : nhom.map((g) => `${dsMon(ct, g.kyNang)} ${tuanLich(g.den)}`).join(' · ');
   const phanMon = d.viec === 'xep-not' || d.viec === 'thi-lai';   // chỉ một vài kỹ năng: ghi rõ kỹ năng nào
   const chu = phanMon && nhom.length === 1 ? `${mt} · ${dsMon(ct, bai.map((b) => b.skill))} · ${tuanChung}` : `${mt} · ${tuanChung}`;
   const trung = canhBao.map((c) => /^Trùng tuần .* với (MT\d+)/.exec(c)?.[1]).find(Boolean);

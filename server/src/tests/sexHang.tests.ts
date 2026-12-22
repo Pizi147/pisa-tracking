@@ -19,8 +19,8 @@ export async function runSexHangTests(t: any) {
     assert(/return onThem\s*\?[\s\S]*?'\+ S Ex \{n\}'/.test(h) && /if \(onThem && soKe != null && so !== soKe\) return null;/.test(h), 'ô trống: + S Ex / không vẽ (GD-11b)');
     assert(/onMo && \(x\.sua \|\| x\.cham\)/.test(h) && /Math\.max\(3, xep\.length\)/.test(h), 'ô có lượt bấm khi sửa / chấm được; 375 ≥ 3 ô');
     const l = doc('web/src/modules/test/keHoach/LuoiKeHoach.tsx');
-    assert(/cots\.map\(\(c, ci\) => \([\s\S]*?<OSEx x=\{xep\[ci\] \?\? null\} so=\{ci \+ 1\}/.test(l), 'S Ex i dưới cột MT i');
-    assert(/xep\.slice\(cots\.length\)/.test(l), 'lượt dư dồn dưới ô cuối');
+    assert(/cots\.map\(\(c, ci\) => \([\s\S]*?ci >= lechSEx && <OSEx x=\{xep\[ci - lechSEx\] \?\? null\} so=\{ci - lechSEx \+ 1\}/.test(l) && /const lechSEx = [^;]*cotMt0 \? 1 : 0;/.test(l), 'S Ex i dưới cột MT i (N340: lùi một cột khi lớp có cột MT0)');
+    assert(/xep\.slice\(cots\.length - lechSEx\)/.test(l), 'lượt dư dồn dưới ô cuối');
     assert(/const them = chiXem \? undefined :/.test(l), '+ S Ex chỉ khi không chỉ xem (GD-11b: 375 cùng lưới 1440)');
     assert(!/border-\[var\(--hong\)\]/.test(l), 'chip S Ex cũ ở cột Thêm đã bỏ');
     assert((l.match(/<HopSEx /g) ?? []).length === 1, 'hộp S Ex một chỗ (GD-11b: 375 cùng lưới 1440)');

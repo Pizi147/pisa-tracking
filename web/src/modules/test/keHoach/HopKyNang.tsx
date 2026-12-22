@@ -10,7 +10,7 @@ import {
   nhanTuanKhoa, tenMon, tenMonNgan, theoTuanChung, trangThaiTT, tuanDaSo, tuanMacDinhDotMoi, tuanNamChu,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type MucHop, type OKyNang, type ThaoTac, type TrangThaiTT,
 } from '@shared/domain/index.ts';
-import { KY, khoaBaiThuong, khoaDot, nhanDot, thanDot, type DotChon, type GhiChuLich, type KnO } from './kieu.ts';
+import { KY, khoaDot, kindDot, laDotMt0, nhanDot, thanDot, type DotChon, type GhiChuLich, type KnO } from './kieu.ts';
 import { GHI_CHU_TOI_DA, chuTacGia, luuGhiChu } from './GhiChuLichThi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../../ui/useBamNgoai.ts';
@@ -118,7 +118,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const [chung, setChung] = useState<Tuan | null>(chungKhoiTao);
   const [chungGoc] = useState<Tuan | null>(chungKhoiTao);
   /* GÓP Ý GV F: số tuần "Tuần chung" vừa dời (FT, đợt đã có) — tick kéo lượt sau gửi số này (`doiSau`). */
-  const soTuan = loai === 'ft' && !moi && chung?.weekStart && chungGoc?.weekStart && chung.periodId !== chungGoc.periodId
+  const soTuan = loai === 'ft' && !laDotMt0(dot) && !moi && chung?.weekStart && chungGoc?.weekStart && chung.periodId !== chungGoc.periodId
     ? Math.round((Date.parse(chung.weekStart.slice(0, 10)) - Date.parse(chungGoc.weekStart.slice(0, 10))) / 6048e5) : 0;
   const [keoSau, setKeoSau] = useState(true);
   const doiSau = keoSau ? soTuan : 0;
@@ -148,7 +148,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
     if (!moi) return;
     let huy = false;
     const lam = async () => {
-      const goc = loai === 'thuong' ? (deXuat ?? homNay) : ngayNghiepVu ? tuanMacDinhDotMoi(ngayNghiepVu) : null;
+      const goc = deXuat || loai === 'thuong' ? (deXuat ?? homNay) : ngayNghiepVu ? tuanMacDinhDotMoi(ngayNghiepVu) : null;
       if (!goc) return;
       const t = await resolveTuan(goc);
       if (huy) return;
@@ -237,9 +237,10 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
       } else if (moi) {
         const tuan: Record<string, number> = {};
         for (const k of dungKy) tuan[k] = rows[k].periodId!;
+        const boMoi = ky.filter((k) => !rows[k].tick);   // lớp thường không bỏ được môn, trừ MT0
         const r = dot.loai === 'ft'
-          ? await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { studentId, attemptNo: dot.attemptNo, tuan, bo: ky.filter((k) => !rows[k].tick), lyDoBo: null, force: dungForce, ghiChu, hoanTac: true })
-          : await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { classId, studentId, kind: dot.kind, tuan, force: dungForce, ghiChu, hoanTac: true });
+          ? await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { studentId, attemptNo: dot.attemptNo, tuan, bo: boMoi, lyDoBo: null, force: dungForce, ghiChu, hoanTac: true })
+          : await api.post<{ dao?: number }>('/ke-hoach-test/xep-moi', { classId, studentId, kind: dot.kind, tuan, bo: boMoi, lyDoBo: null, force: dungForce, ghiChu, hoanTac: true });
         dao = r?.dao;
       } else {
         const kyNang = ky.filter(daDoi).map((k) => (
@@ -410,7 +411,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
         {/* Đợt đã có → tên là liên kết tới hồ sơ đợt (`duongDotTest`, một đường dẫn ở mọi màn); bấm thì đóng hộp. Đợt mới: chữ. */}
         <div className="min-w-0 flex-1 text-[16px] font-bold text-slate-100" title={tieuDe}>
           {attemptId !== null
-            ? <Link to={duongDotTest({ id: attemptId, kind: dot.loai === 'thuong' ? khoaBaiThuong(dot.kind) : 'mock', classId }, null)} onClick={onClose}
+            ? <Link to={duongDotTest({ id: attemptId, kind: kindDot(dot), classId }, null)} onClick={onClose}
                 className="ten-ho-so flex min-h-[44px] items-center gap-1 sm:min-h-0"><span className="ten-hv">{tieuDe}</span><span aria-hidden>›</span></Link>
             : <span className="ten-hv block">{tieuDe}</span>}
         </div>

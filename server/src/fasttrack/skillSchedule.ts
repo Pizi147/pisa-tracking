@@ -3,7 +3,7 @@ import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
-  gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
+  gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -19,6 +19,7 @@ import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
+import { TUAN_VAO_FT_SQL, dauVaoTuMt0, mt0TheoFinal, tuanFinalCuaKhoa } from './mt0.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
@@ -482,6 +483,8 @@ export function viewSkill(input: {
   lichSu?: boolean;
   /** PR-MT0: hạn chấm MT0 = thứ Tư tuần sau (PR-CT2). */
   mt0?: boolean;
+  /** N335: Final của lớp có HV lên FT (`finalLenFt`) — hạn chấm thứ Hai. */
+  lenFt?: boolean;
 }): SkillScheduleView {
   const { row, mode, scored } = input;
   const today = input.today ?? demoToday();
@@ -494,7 +497,7 @@ export function viewSkill(input: {
         mode, weekStart,
         skillOverride: row.deadline_override,
         attemptOverride: input.attemptOverride,
-        mt0: input.mt0,
+        mt0: input.mt0, lenFt: input.lenFt,
       })
     : { date: null, source: 'none' as const };
 
@@ -612,7 +615,7 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   const rows = ensureSkillRows(attemptId);
   const cw = completionWeekOf(rows);
   const a = conn.prepare('SELECT id, attempt_no, planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
-  if (a?.kind === 'final') mt0TheoFinal(a.cycle_id, rows, actorUserId);
+  if (a?.kind === 'final') mt0TheoFinal(actorUserId, [a.cycle_id]);
   /* N204 ①: tuần của lượt đổi không vì vắng / nghỉ = kế hoạch mới → gốc theo; lượt chưa có gốc (tạo khi chưa xếp tuần) cũng nhận gốc. */
   if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && (a.tuan_goc_id == null || (!nguon && a.planned_period_id !== cw.periodId))) {
     conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(cw.periodId, attemptId);
@@ -725,30 +728,6 @@ export function cauThuTuMt(no: number, truoc: MtTuanXong | null, sau: MtTuanXong
       ? { a: no, b: truoc.no, tuan: tuanLich(truoc.tuan!) }
       : { a: sau[0].no, b: no, tuan: tuanLich(w) }],
   };
-}
-
-/**
- * PR-MT0 (chủ sản phẩm chốt Q2 = A): Cuối khoá của khoá lớp thường đổi tuần → MT0 cùng khoá đi theo tuần ĐẦU của Cuối khoá, khi MT0 còn
- * `planned`, chưa có điểm và chưa ai dời tay (mọi dòng kỹ năng `plan_source = 'auto'`). Một câu đọc; chỉ ghi khi phải dời.
- */
-function mt0TheoFinal(cycleId: number, rows: readonly SkillRow[], actorUserId: number | null): void {
-  const dau = rows.filter((r) => r.required && r.sit_status !== 'cancelled' && r.planned_period_id && r.week_start)
-    .sort((x, y) => String(x.week_start).localeCompare(String(y.week_start)))[0];
-  if (!dau) return;
-  const conn = db();
-  const m = conn.prepare(
-    `SELECT a.id FROM assessment_attempts a
-      WHERE a.cycle_id = ? AND a.kind = 'mt0' AND a.status = 'planned'
-        AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.plan_source != 'auto')
-        AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND COALESCE(k.planned_period_id, 0) != ?)
-        AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`,
-  ).get(cycleId, dau.planned_period_id) as any;
-  if (!m) return;
-  const now = nowIso();
-  conn.prepare('UPDATE attempt_skills SET planned_period_id = ?, updated_at = ? WHERE attempt_id = ?').run(dau.planned_period_id, now, m.id);
-  conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id = ?').run(dau.planned_period_id, now, m.id);
-  capNhatConOCho([m.id]);
-  logSchedule(m.id, { action: 'week_set', field: 'planned_period', newValue: dau.period_code ?? null, reason: 'Theo tuần Final Test', actor: actorUserId });
 }
 
 export function logSchedule(attemptId: number, e: {
@@ -960,7 +939,7 @@ export function kiemVuot(attemptId: number, tuanCuoiMoi: string, tuanMoi: string
 export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: string = tuanMoi): string | null {
   const conn = db();
   const a = conn.prepare(
-    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, cy.route, sp.week_start AS bat_dau
+    `SELECT a.kind, a.attempt_no, a.cycle_id, a.class_id, a.plan_source, cy.route, sp.week_start AS bat_dau, ${TUAN_VAO_FT_SQL('a')} AS vao
        FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods sp ON sp.id = cy.start_period_id
       WHERE a.id = ?`,
   ).get(attemptId) as any;
@@ -971,19 +950,14 @@ export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: 
       WHERE x.cycle_id = ? AND x.kind = ? AND x.attempt_no = ? AND x.status != 'cancelled'`,
   ).get(a.cycle_id, kind, no) as any)?.w ?? null;
   if (a.kind === 'mt0') {
-    const tuanMuonNhat = tuanMuonNhatMt0({
-      tuanBatDauFt: a.route ? a.bat_dau ?? null : null,
-      tuanCuoiKhoa: a.route || !a.class_id ? null : classProgress(a.class_id).finalWeekStart,
-    });
-    /* Sớm nhất = tuần Cuối khoá của em (khoá lớp thường; lượt Final của em, chưa có thì tuần Final của lớp). Đã nối FT: không cần. */
-    const tuanSomNhat = a.route ? null : (conn.prepare(
-      `SELECT MIN(pr.week_start) AS w FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
-         JOIN report_periods pr ON pr.id = k.planned_period_id WHERE x.cycle_id = ? AND x.kind = 'final' AND x.status != 'cancelled'`,
-    ).get(a.cycle_id) as any)?.w ?? (a.class_id ? classProgress(a.class_id).finalWeekStart : null);
+    /* Đã nối FT: chỉ cần trước MT1, thêm tuần 2 FT khi MT0 do máy xếp (N340: xếp tay thì không). Còn ở lớp thường: theo tuần Final của lớp và của HV. */
+    const { tuanSomNhat, tuanMuonNhat } = a.route
+      ? { tuanSomNhat: null, tuanMuonNhat: tuanMuonNhatMt0({ tuanBatDauFt: a.plan_source !== 'manual' ? a.bat_dau ?? null : null, tuanCuoiKhoa: null }) }
+      : khungTuanMt0(a.class_id ? classProgress(a.class_id).finalWeekStart : null, tuanFinalCuaKhoa([a.cycle_id]).get(a.cycle_id), a.vao);
     return kiemTuanMt0({ tuanMoi: tuanCuoiMoi, tuanDau: tuanMoi, tuanSomNhat, tuanMuonNhat, tuanMt1: a.route ? tuanLuot('mock', 1, 'MIN') : null });
   }
-  const tuanMt0 = tuanLuot('mt0', 0, 'MAX');
-  return tuanMt0 ? kiemTuanMt0({ tuanMoi: tuanMt0, tuanMuonNhat: null, tuanMt1: tuanMoi }) : null;
+  const cuoiMt0 = tuanLuot('mt0', 0, 'MAX');
+  return cuoiMt0 ? kiemTuanMt0({ tuanMoi: cuoiMt0, tuanMuonNhat: null, tuanMt1: tuanMoi }) : null;
 }
 
 /** Tuần MUỘN NHẤT của lượt sau khi đặt `tuanMoi` cho các kỹ năng `doi` (kể cả kỹ năng đang huỷ / bỏ sắp được đưa lại — PR-MTGON)
@@ -1403,7 +1377,7 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
  *   2. Kỹ năng đã có điểm → 409: web hỏi "Xoá điểm và huỷ kỹ năng?" rồi gửi `xoaDiem` (`setSkillSkip` xoá điểm trước, cùng tx).
  *
  * "Đưa lại vào đợt": kỹ năng không yêu cầu HOẶC đã huỷ phần thi (dữ liệu cũ, hệ thống huỷ) → bắt buộc, chờ thi. Tuần cũ còn hợp lệ
- * thì giữ; vướng thứ tự đợt (trùng / vượt lượt khác) thì về "Chưa xếp" — không chặn.
+ * thì giữ; vướng thứ tự đợt (trùng / vượt lượt khác; MT chỉ khi trùng tuần) thì về "Chưa xếp" — không chặn.
  */
 export function setSkillScope(
   p: Principal, attemptId: number, skill: string, required: boolean, reason?: string | null,
@@ -1432,10 +1406,10 @@ export function setSkillScope(
     }
     if (hasScore(attemptId, row.skill)) throw new HttpError(409, 'Kỹ năng đã có điểm — Xoá cả điểm?');
   }
-  /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). */
-  const boTuan = required && !giuHuy && !!row.week_start && (
-    !!kiemVuot(attemptId, tuanCuoiSauKhiDoi(ensureSkillRows(attemptId), new Map([[row.skill, row.week_start]]))!, row.week_start).chan
-    || (checkSkillWeekMove({ attemptId, skill: row.skill, newWeekStart: row.week_start }).thuTu?.length ?? 0) > 0);
+  /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). MT0 ↔ MT1 lệch thứ tự chỉ là câu hỏi lúc xếp (N340 ⑦) → giữ tuần;
+     chỉ trùng đúng tuần với MT khác (N130) mới bỏ. */
+  const ktTuan = required && !giuHuy && row.week_start ? checkSkillWeekMove({ attemptId, skill: row.skill, newWeekStart: row.week_start }) : null;
+  const boTuan = !!(laLuotMt(attempt.kind) ? ktTuan?.blockers : ktTuan?.thuTu)?.length;   // giữa hai MT `thuTu` luôn rỗng
 
   return tx(() => {
     db()
@@ -1464,6 +1438,7 @@ export function setSkillScope(
       newValue: required ? (boTuan ? 'required:chua-xep' : 'required') : 'skipped',
       reason: reason ?? null, actor: p.userId,
     });
+    if (attempt.kind === 'mt0') dauVaoTuMt0(attemptId);   // N340: xoá hết kỹ năng → đầu vào về trống; khôi phục → nối lại
     const cw = recomputeCompletionWeek(attemptId, p.userId);
     writeAudit({
       actorUserId: p.userId, action: required ? 'attempt.restore_skill' : 'attempt.skip_skill',

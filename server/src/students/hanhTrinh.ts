@@ -6,6 +6,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, require_, type Principal } from '../permissions.ts';
 import { allProgrammes, maCtCuaLuot, programmeByCode } from '../normal/regular.ts';
+import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { typedResult } from './profile.ts';
 import { khoangTamDung } from './tamDung.ts';
 import { addDays } from '../util.ts';
@@ -187,6 +188,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
   /* Chương nhận cả lượt chưa xếp tuần (như lịch sử lớp cũ); trục tuần chỉ vẽ lượt có tuần. */
   /* PR-MT0: nhãn ghim MT0 theo trạng thái suy ra — `MT0` (dùng / chờ) hoặc `MT0 · không dùng`. */
   const mt0 = attemptRows.some((a) => a.kind === 'mt0') ? mt0TheoHocVien([studentId]).get(studentId) ?? null : null;
+  const tuanFinal = tuanFinalCacLop(attemptRows.flatMap((a) => (a.kind === 'final' ? a.class_id ?? [] : [])));   // N335: mốc theo lớp, không theo tuần HV thi bù
   const ghimMoi = attemptRows
     .map((a) => {
       const t = typed.get(a.id)!;
@@ -202,7 +204,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
           khongChiaMon: r.skills.length === 1 && r.skills[0].skill === 'tong_hop', tyLe: r.tyLeTong,
           /* PR-LT2b: hướng gợi ý Cuối khoá (chỉ Cuối khoá đủ điểm) — cùng luật `goiYCuoiKhoa`. */
           goiY: a.kind === 'final' && a.class_programme
-            ? goiYCuoiKhoa({ ct: a.class_programme, tyLe: r.tyLeTong, monTruot: r.skills.filter((s) => s.outcome === 'fail').map((s) => s.skill as string), nguong: r.passThreshold, moc: r.mocNguong }) : null,
+            ? goiYCuoiKhoa({ ct: a.class_programme, tyLe: r.tyLeTong, monTruot: r.skills.filter((s) => s.outcome === 'fail').map((s) => s.skill as string), nguong: r.passThreshold, moc: r.mocNguong, tuanFinalLop: tuanFinal.get(a.class_id), mon: r.skills }) : null,
         };
       }
       const r = t.ft!;
@@ -222,15 +224,15 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
   const ghim = ghimMoi.filter((g): g is typeof g & { tuan: string } => !!g.tuan && cycleIds.includes(g.cycleId));
 
   // -------------------------------------------------------------- tên Case (một luật cho trục và chương)
-  const choNguyenNhan = new Set(awaitingCauseCaseIds(caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number)));
   /* OV-11d (CA2-3): Case mở quá hạn xác nhận (nguyên nhân / PA) — CÙNG `trangThaiCaseV4` với tab Học thuật (một luật, một chữ). Một câu cho cả tập. */
   const stMo = sosCaseStateMany(caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number));
+  const choNguyenNhan = new Set(awaitingCauseCaseIds(caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number)).filter((id) => !stMo.get(id)?.boTroFinal));   // N355 ③
   const dangDung = dung.some((k) => k.den === null);   // em đang Tạm dừng: mọi hạn dừng — như tab Học thuật (T65)
   const quaHanCua = (c: any): 'nguyen-nhan' | 'xac-nhan-pa' | null => {
     const st = stMo.get(c.id);
     if (!st || dangDung) return null;
     const v4 = trangThaiCaseV4({ status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
-      choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn }, homNay);
+      choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, boTroFinal: st.boTroFinal }, homNay);
     return v4.t !== 'qua-han' ? null : v4.k === 'cho-xac-nhan-pa' ? 'xac-nhan-pa' : 'nguyen-nhan';
   };
   const tenCaseCua = (c: any): string => {

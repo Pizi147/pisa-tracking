@@ -121,6 +121,17 @@ export function anhEmNhom(conn: any, iv: { id: number; case_id: number; nhom_bo_
   ).all(iv.nhom_bo_tro, iv.id, iv.case_id) as any[];
 }
 
+/** N345: bộ bổ trợ Final lên FT — mỗi PA có số buổi và người dạy riêng (FOU chung, BE/ELE giữa khoá, bộ Final cũ: cả nhóm như nhau). */
+export const boBuoiRieng = (conn: any, nhom: string | null): boolean =>
+  !!nhom?.startsWith('mt:') && !!conn.prepare('SELECT 1 FROM mini_test WHERE nhom_bo_tro = ? AND len_ft = 1').get(nhom);
+/** Số buổi của bản chép ở bộ `boBuoiRieng`: lần cuối thì đủ số buổi còn lại của chính PA đó, lần giữa thì không vượt phần còn lại; không học buổi nào thì cũng 0. */
+export function soBuoiChep(conn: any, pa: { id: number; so_buoi: number | null }, soBuoi: number | null, lanCuoi: boolean, truLanGhi = 0): number | null {
+  if (!soBuoi || pa.so_buoi == null) return soBuoi;
+  const daDay = Number((conn.prepare('SELECT COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE intervention_id = ? AND id != ?').get(pa.id, truLanGhi) as any).n);
+  const con = Math.max(0, pa.so_buoi - daDay);
+  return lanCuoi ? con : Math.min(con, soBuoi);
+}
+
 /**
  * GHI KẾT QUẢ CHÉP CẢ NHÓM (M-03, Q10): PA chung (FOU) ghi MỘT lần — các dòng KHÁC cùng nhóm đang chạy, Case chưa đóng, nhận một bản
  * `case_followups` GIỐNG HỆT (đổi case_id / intervention_id) rồi áp CÙNG cập nhật trạng thái đã áp cho dòng chính (chu kỳ mới + hạn mới, hoặc
@@ -132,21 +143,22 @@ export function chepKetQuaNhom(conn: any, iv: any, followupId: number, x: {
 }): number {
   if (!iv.nhom_bo_tro) return 0;
   const f = conn.prepare('SELECT * FROM case_followups WHERE id = ?').get(followupId) as any;
-  const anhEm = anhEmNhom(conn, iv);
+  const anhEm = anhEmNhom(conn, iv), rieng = boBuoiRieng(conn, iv.nhom_bo_tro);
   for (const s of anhEm) {
     const info = conn.prepare(
       `INSERT INTO case_followups (case_id, intervention_id, observed_on, observer_user_id, outcome, note, evidence_attempt_id, next_step, cycle_no, cycle_due,
                                    late, metrics, remaining_issue, decision_note, created_at, phu_trach_user_id, phu_trach_ten, so_buoi)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(s.case_id, s.id, f.observed_on, f.observer_user_id, f.outcome, f.note, f.evidence_attempt_id, f.next_step, f.cycle_no, f.cycle_due,
-          f.late, f.metrics, f.remaining_issue, f.decision_note, nowIso(), f.phu_trach_user_id, f.phu_trach_ten, f.so_buoi);   // PR-PA: Số buổi + Người dạy tuần này
+          f.late, f.metrics, f.remaining_issue, f.decision_note, nowIso(),
+          ...(rieng ? [s.performer_user_id, s.performer_name, soBuoiChep(conn, s, f.so_buoi, x.nextStep === 'complete')] : [f.phu_trach_user_id, f.phu_trach_ten, f.so_buoi]));   // PR-PA: Số buổi + Người dạy tuần này
     if (x.nextStep === 'complete') {
       conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = ?, started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ? WHERE id = ?`)
         .run(x.completedOn, x.lanCuoi ? 'het_moc' : 'done', x.completedOn, nowIso(), s.id);
     } else {
       conn.prepare(`UPDATE case_interventions SET status = 'started', cycle_no = ?, cycle_started_on = ?, action_due = ?, started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ? WHERE id = ?`)
         .run((s.cycle_no ?? 1) + 1, x.observedOn, x.nextDue, x.observedOn, nowIso(), s.id);
-      if (x.nextStep === 'adjust') x.apDungDieuChinh?.(s, Number(info.lastInsertRowid));
+      if (x.nextStep === 'adjust' && !rieng) x.apDungDieuChinh?.(s, Number(info.lastInsertRowid));
     }
     dongBoTrangThaiCase(s.case_id);
   }

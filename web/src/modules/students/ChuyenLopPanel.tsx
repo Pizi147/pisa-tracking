@@ -16,7 +16,7 @@ import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, kyHieuLop, laChuyenNgay,
-  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
+  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, khiChuyenTheoTuan, tuanVaoLopMacDinh, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
 
 type LopDich = {
@@ -30,7 +30,7 @@ export type XemChuyenLopData = {
   lenh: LenhCho | null; /** N291 B3: đề xuất của GVCN đang chờ duyệt → điền sẵn. */ deXuat?: { lopDichId: number | null; tuan: string | null; lyDo: string | null; nguoi: string | null } | null; tuanChon: string[]; today: string; tuanFinal?: string | null; boiCanh?: string | null;
   /** PR-CL (B3): null khi chưa chọn lớp. */
   /** PR-88 (N295 ㉔): mốc quyết định lúc mở panel. */ moc?: string;
-  huong: string | null; targetSan: MucTieuLenh | null; khiChuyen: string[]; canhBao: boolean; tuLopThuong: string | null;
+  huong: string | null; targetSan: MucTieuLenh | null; khiChuyen: string[]; mt0?: { tuXep: string | null; theoTuan?: Record<string, string> } | null; canhBao: boolean; tuLopThuong: string | null;
   /** Luật lộ trình của lớp đang chọn — `giu` = cùng chương trình, lộ trình + bài dở đi theo em (OV-13l). */
   luat?: { khoa: 'giu' | 'dong-mo' } | null;
   /** N36: bậc vi phạm hiện tại (em đang ở lộ trình lớp thường; FT = 0). */
@@ -189,6 +189,11 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
   const khoa = !dx && !duyet ? lenh?.khoa ?? null : null;
   const tuanChon = nen?.tuanChon ?? (homNay ? tuanChonDuoc(homNay) : []);
 
+  /* N335: tuần điền sẵn theo lớp đang chọn — Cuối khoá lên FT vào sau tuần MT0 (cùng hàm trang Cuối khoá), còn lại tuần sau như cũ. */
+  const tuanMac = (lopId: number | null) => (lopDich.data?.nguon.tuCuoiKhoa && lopDich.data.lop.some((x) => x.id === lopId && x.ft)
+    ? tuanVaoLopMacDinh({ ma: nen?.hienTai.ma ?? null, huong: 'fast_track', tuanFinal: nen?.tuanFinal ?? null, tuanChon }) : tuanChon[0] ?? '');
+  const chonLop = (id: number | null) => { if (!dx && !duyet && tuan === tuanMac(toClassId)) setTuan(tuanMac(id)); setToClassId(id); };
+
   /* Điền sẵn từ lệnh đang có (chế độ sửa) — một lần khi dữ liệu về. */
   const [daDien, setDaDien] = useState(false);
   useEffect(() => {
@@ -204,7 +209,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
       setTaoBanGiao(!!l.hanGvcn);   // N153 ②: lệnh đang chờ hạn rỗng = đã tắt Bàn giao
     } else if (dxCho) {   // N291 B3: GVCN đã đề xuất → điền sẵn lớp · tuần · lý do, đổi được
       if (lopDich.data?.lop.some((x) => x.id === dxCho.lopDichId)) setToClassId(dxCho.lopDichId);
-      setTuan(dxCho.tuan ?? xem.data.tuanChon[0] ?? ''); setLyDo(dxCho.lyDo ?? '');
+      setTuan(dxCho.tuan ?? tuanMac(dxCho.lopDichId)); setLyDo(dxCho.lyDo ?? '');
     } else if (!duyet?.tuan) setTuan(xem.data.tuanChon[0] ?? '');
     /* OV-13l: GVCN đề xuất "Ngay hôm nay" của một ngày trước → duyệt hôm nay = "Ngay hôm nay" của ngày duyệt (máy chủ cùng luật `tuanDuyet`). */
     else if (duyet.tuan < xem.data.today && mondayOfDate(duyet.tuan) !== duyet.tuan) setTuan(xem.data.today);
@@ -381,14 +386,14 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
           <Khoi tieuDe={dx ? t('Đề xuất') : t('Lớp chuyển đến')}>
             {chonTheoCk && (
               <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-[13px] text-slate-300 sm:min-h-0">
-                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={theoCk} disabled={busy} onChange={(e) => { setTheoCk(e.target.checked); setToClassId(null); }} />
+                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={theoCk} disabled={busy} onChange={(e) => { setTheoCk(e.target.checked); chonLop(null); }} />
                 {/* G4-22: câu giải thích vào ⓘ (luật bỏ chú thích tĩnh 07/11); bỏ chữ "chuyển ngay" — tuần chuyển vẫn là tuần đang chọn. */}
-                <span>{t('Theo luồng chuyển tiếp lộ trình')} <NutLuat>{t('Có Test đi kèm (Lên FT có MT0 tuần Final). Bỏ chọn: không có Test đi kèm.')}</NutLuat></span>
+                <span>{t('Theo luồng chuyển tiếp lộ trình')} <NutLuat>{t('Có Test đi kèm (Lên FT có MT0). Bỏ chọn: không có Test đi kèm.')}</NutLuat></span>
               </label>
             )}
             {/* G4-21: khối đã tên "Lớp chuyển đến" — ô chỉ ghi "Lớp" (không lặp chữ ngay dưới). */}
             <Truong nhan={dx ? t('Lớp chuyển đến') : t('Lớp')} batBuoc={!dx} tuyChon={dx} as="div" loi={lf.loiCua(loi, 'lop')}>
-              <ChonLop ds={ds} value={toClassId} onChange={setToClassId} ariaLabel={t('Lớp chuyển đến')}
+              <ChonLop ds={ds} value={toClassId} onChange={chonLop} ariaLabel={t('Lớp chuyển đến')}
                 id={lf.oId('lop')} onBlur={lf.roi('lop')} invalid={!!lf.loiCua(loi, 'lop')} tat={busy} />
               {dich && (
                 <span className="mt-1 block text-xs text-slate-500">{[`${t('GVCN')} ${dich.gvcn ?? t('chưa có')}`, dich.tuan && !dich.tuanCuoi ? t('tuần học {n}', { n: dich.tuan.replace(/^(W|tuần )/, '') }) : null].filter(Boolean).join(' · ')}{dich.tuanCuoi && <> · <LopTuanCuoi /></>}</span>
@@ -421,7 +426,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
             <Khoi tieuDe={ngayNay ? `⚠ ${t('Khi chuyển, web sẽ — chuyển ngay (có Hoàn tác)')}` : t('Khi chuyển, web sẽ')}>
               {!xemLop ? <p className="m-0 text-sm text-slate-400">{xem.error ? xem.error.message : t('Đang xem trước…')}</p> : (
                 <div className={xemLop.canhBao || ngayNay ? 'rounded-lg border p-3' : ''} style={xemLop.canhBao || ngayNay ? khoiVang : undefined} role={xemLop.canhBao || ngayNay ? 'note' : undefined}>
-                  <ul className="m-0 list-disc space-y-1 pl-5 text-sm text-slate-200">{[...dongNgay, ...xemLop.khiChuyen.map((c) => dichChu(c))].map((c) => <li key={c}>{c}</li>)}</ul>
+                  <ul className="m-0 list-disc space-y-1 pl-5 text-sm text-slate-200">{[...dongNgay, ...khiChuyenTheoTuan(xemLop.khiChuyen, xemLop.mt0, tuan).map((c) => dichChu(c))].map((c) => <li key={c}>{c}</li>)}</ul>
                 </div>
               )}
             </Khoi>

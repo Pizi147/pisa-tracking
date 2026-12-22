@@ -921,6 +921,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
 export const cauPaGhiKetQua = (them = '', cot = '') =>
   `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
+              (SELECT mt.len_ft FROM mini_test mt WHERE mt.student_id = s.id AND mt.nhom_bo_tro = iv.nhom_bo_tro) AS bo_len_ft,   -- N345: bộ lên FT — mỗi PA một người dạy
               CASE WHEN sc.owner_user_id IS NOT NULL THEN NOT ${CHU_CON_LAM('sc.owner_user_id')} END AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
               COALESCE(sc.student_id, a.student_id) AS eff_student_id,
@@ -938,6 +939,10 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
          LEFT JOIN classes cc ON cc.id = cur.class_id
         WHERE iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
           AND ${PA_NO_KET_QUA('iv', 'sc', 's')}`;   /* L-1: CÙNG điều kiện sổ nghĩa vụ (`obligations`) — N46 lộ trình đã có KQ thi thật như Tạm dừng */
+
+/** N345: bộ bổ trợ lên FT — việc của mỗi PA đứng tên người dạy PA đó; bộ khác một người cho cả nhóm (`nguoiGiuKetQua`). Chỉ là tên và "Của tôi", không đổi quyền ghi. */
+export const giuBoLenFt = (iv: { bo_len_ft?: number | null; performer_user_id?: number | null }, giu: number | null | undefined): number | null =>
+  (iv.bo_len_ft && iv.performer_user_id ? iv.performer_user_id : giu ?? null);
 
 /** Tên PA trên dòng việc / "PA đang chạy": mô tả, không có thì tên loại. */
 export const tenPaCua = (iv: { description?: string | null; kind: string }): string =>
@@ -1366,7 +1371,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       WHERE s.skill = 'speaking' AND s.cho_phu_trach_xem = 1${locNxS.map((x) => ` AND ${x}`).join('')}`,
   ).all(...(tatCa ? [] : lopS), ...(f.branchId ? [f.branchId] : [])) as any[];
   const miniTest = !co('mini_test') ? [] : docNho(   // TOC-DO-2511: Tổng quan kèm Tất cả + Của tôi đọc một lần
-      `SELECT m.id, m.student_id, m.han, m.nhom_bo_tro, s.full_name, cur.class_id AS cur_class_id, c.code AS class_code, c.branch_id,
+      `SELECT m.id, m.student_id, m.han, m.nhom_bo_tro, m.len_ft, s.full_name, cur.class_id AS cur_class_id, c.code AS class_code, c.branch_id,
               (SELECT MIN(sc.owner_user_id) FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS owner,
               (SELECT NOT ${CHU_CON_LAM('o.u')} FROM (SELECT MIN(sc.owner_user_id) AS u FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
                   WHERE iv.nhom_bo_tro = m.nhom_bo_tro) o WHERE o.u IS NOT NULL) AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
@@ -1406,7 +1411,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   paGvCu = paGvCu.filter((r) => giu.get(r.id) !== r.performer_user_id);
   const giaHanGvCu = new Set(paGvCu.map((r) => r.id as number));
   ghiKetQua = ghiKetQua.filter((r) => !giaHanGvCu.has(r.id));
-  for (const r of ghiKetQua) r.owner_id = giu.get(r.id) ?? null;
+  for (const r of ghiKetQua) r.owner_id = giuBoLenFt(r, giu.get(r.id));
   /* PR-LT2a (M-03): PA bổ trợ chung gộp MỘT dòng mỗi nhóm — `reason` nêu các môn chung. */
   const monCuaNhom = new Map<string, string[]>();
   for (const r of ghiKetQua) {
@@ -1890,7 +1895,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const giuMt = nguoiGiuMiniTest(miniTest.map((m) => ({ id: m.id, nhom: m.nhom_bo_tro, lop: m.cur_class_id, owner: m.owner ?? null, nguoiDay: m.nguoi_day ?? null,
     chuNghi: m.chu_nghi == null ? undefined : !!m.chu_nghi, han: m.han, sid: m.student_id })), mtLucHan);
   for (const m of miniTest) {
-    m.gv = giuMt.get(m.id) ?? null;
+    m.gv = m.len_ft && m.pa_toi_day ? p.userId : giuMt.get(m.id) ?? null;   // N345: bộ lên FT — GV nào thấy việc của PA mình dạy
     if (f.branchId && m.branch_id !== f.branchId) continue;
     const mine = m.gv ? m.gv === p.userId : isCoreTeacherOf(p, m.cur_class_id, today);
     const cuaGv = tatCa && can(p, PERMISSIONS.CASE_APPROVE, { classId: m.cur_class_id, studentId: m.student_id });

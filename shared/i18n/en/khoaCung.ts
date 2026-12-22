@@ -23,6 +23,7 @@ export const EN_KHOA_CUNG = {
   'Đã Kết thúc học {k} HV — lớp {classCode} tự vào Lưu trữ khi {c} HV chuyển đi': 'Ended studies for {k} — class {classCode} moves to Archive once {c} students leave',
   'Lớp {ma} đã kết thúc sau lần chuyển — Mở lại lớp rồi hoàn tác.': 'Class {ma} was ended after this transfer — reopen the class, then undo.',
   'Kết thúc lớp = Kết thúc học mọi HV · Hoàn tác được.': 'Ending the class = ending study for every student · undoable.',
+  'Kết thúc lớp = Kết thúc học HV chưa chốt, giữ HV đã chốt · Hoàn tác được.': 'Ending the class = ending study for students without a confirmed next path; confirmed students are kept · undoable.',
   'Còn {n} HV đang học — Kết thúc học {n} HV (vào Lưu trữ) rồi kết thúc lớp?': '{n} students are still studying — end their studies (to Archive) and end the class?',
   'Kết thúc học và kết thúc lớp': 'End studies and class',
   'Lớp có {n} học viên, {m} bài Test — vẫn đổi chương trình? Lộ trình {n} HV giữ nguyên, bài cũ giữ chương trình cũ, bài mới theo chương trình mới.': 'The class has {n} students and {m} Tests — change the programme anyway? The {n} students keep their pathways, old Tests keep the old programme, new Tests use the new one.',

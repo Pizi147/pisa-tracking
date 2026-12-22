@@ -670,6 +670,7 @@ const LA_TEN_KN = /^(?:(?:Listening|Reading|Writing|Speaking|Grammar|Writing [12
 function luotCua(it: WorkItem): string | null {
   if (it.group === 'score' && (it.kind === 'progress' || it.kind === 'final')) return it.kind === 'progress' ? 'Progress' : 'Final';
   if (it.group === 'score' && it.kind === 'checkpoint') return 'Checkpoint';
+  if (it.group === 'score' && it.kind === 'mt0') return 'MT0';   // MT0 ở lớp thường mang `luot` = 'thuong:mt0'
   const n = /^mt:(\d+)$/.exec(it.luot ?? '')?.[1] ?? /^MT(\d+)$/.exec(it.contextLabel ?? '')?.[1] ?? (it.group === 'score' && it.attemptNo ? String(it.attemptNo) : null);
   if (n) return `MT${n}`;
   return /^(Progress|Final|Checkpoint)\b/.exec(it.contextLabel ?? '')?.[1] ?? null;

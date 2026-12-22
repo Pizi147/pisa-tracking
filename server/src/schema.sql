@@ -2253,6 +2253,8 @@ CREATE TABLE mini_test (
   so_cau_dung INTEGER, so_cau_tong INTEGER,
   -- N131 / N128 ③: PA kết thúc sớm (vắng không bù / Head kết thúc) — "Không làm Mini Test" + lý do (không còn chờ, Case để Head quyết).
   khong_lam TEXT,
+  -- N335: 1 = bộ bổ trợ trong tuần sau Final của HV lên FT (mỗi PA mang số buổi của chính môn đó).
+  len_ft INTEGER NOT NULL DEFAULT 0,
   UNIQUE (student_id, tu_attempt_id)
 );
 -- DOC-IT-2: mini test chưa có tỉ lệ (Công việc) — lối vào riêng, không đi ngược từ mọi ghi danh active.

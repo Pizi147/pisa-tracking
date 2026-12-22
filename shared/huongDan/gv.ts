@@ -325,6 +325,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'ho-so-gv', chu: 'Hồ sơ giáo viên › HV đang bổ trợ' },
       loiTat: ['cong-viec', 'ho-so-lop', 'ho-so-hv'], cung: 'có lối vào hồ sơ HV.',
       buoc: ['HV lên lớp có PA Bổ trợ miễn phí: bạn (GV cũ) vẫn là Người dạy tới khi ghi Mini Test — có chuông khi HV chuyển lớp.',
+        'HV lên FT: bổ trợ trong tuần sau Final, ghi trước hết thứ Tư tuần đầu FT; sau đó máy khép.',
         'Vào hồ sơ HV từ <b>Công việc</b>, <b>HV đang bổ trợ</b> (hồ sơ GV) hoặc <b>Đã chuyển · đang bổ trợ</b> (hồ sơ lớp cũ).',
         'Ghi kết quả từng kỳ, buổi cuối ghi Mini Test. Hồ sơ lớp mới của HV: chỉ xem.'],
       tuKhac: ['bổ trợ', 'bổ trợ miễn phí', 'gv cũ', 'chuyển lớp', 'free extra class'],
@@ -747,7 +748,7 @@ export const HD_GV: HuongDan = {
     },
   ],
   luat: [
-    { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Chấm Speaking chung không tính quá hạn.'] },
+    { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.', 'Chấm Speaking chung không tính quá hạn.'] },
     { id: 'han-xac-nhan', ten: 'Hạn Xác nhận PA', buoc: ['{han:xac_nhan_case} từ ngày chốt lượt, tính cả ngày đầu.', 'SOS 3 / Gấp: {han:xac_nhan_case.ngayGap}.', 'Progress Test lớp thường: Xác nhận Case trong {han:xac_nhan_case}.'] },
     { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>Thứ Ba</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
       chi: { hd: ['cv-dong', 'cd-dong'], duong: '/cong-viec', chu: 'Mỗi việc có chip hạn ở cuối dòng.' } },

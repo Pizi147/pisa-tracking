@@ -22,7 +22,7 @@ import { tapThiThangNayLop } from '../phanTich/baoCao.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { cauPaGhiKetQua, hanGhiKetQuaToi, tenPaCua } from './mywork.ts';
+import { cauPaGhiKetQua, giuBoLenFt, hanGhiKetQuaToi, tenPaCua } from './mywork.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { docNhapKetQua } from '../cases/cases.ts';
 import { dotBcSapMoGv, type DotBcSapMo } from '../classes/xuatBaoCaoPh.ts';
@@ -415,7 +415,8 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
   const giu = rows.length ? nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null,
     ownerUserId: r.owner_user_id ?? null, chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, nguoiDay: r.nhom_bo_tro?.startsWith('mt:') ? r.nguoi_day ?? null : null, pa: r, studentId: r.eff_student_id ?? null })), today) : new Map();
   /* ponytail: nhóm Bổ trợ có Mini Test chờ ở lần ghi cuối vẫn đếm (tuần đó việc là "Ghi Mini Test", vẫn là việc của GV) — khỏi câu `mini_test` quét chỉ mục chờ. */
-  const cua = daiDienNhomBoTro(rows.filter((r) => giu.get(r.id) === p.userId));
+  const cuaToi = rows.filter((r) => giuBoLenFt(r, giu.get(r.id)) === p.userId);
+  const cua = [...cuaToi.filter((r) => r.bo_len_ft), ...daiDienNhomBoTro(cuaToi.filter((r) => !r.bo_len_ft))];   // N345: bộ lên FT — đủ mọi PA mình dạy
   const paDangChay: PaDangChay[] = cua.map((r) => {
     const n = docNhapKetQua(r.nhap_ket_qua);   // cột thô, tách ở JS — đo bản chép: 3 `json_extract` mỗi dòng tốn bước máy ảo hơn
     return {

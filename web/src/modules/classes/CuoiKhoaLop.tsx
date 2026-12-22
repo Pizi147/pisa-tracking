@@ -23,7 +23,7 @@ import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { ChuTrungTen } from './BangHoSoLop.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
-  ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
+  boTroKhiLen, ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, idTrungTen, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -43,6 +43,7 @@ type Em = {
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
   cuoiKhoa: { tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
   progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[] } | null;
+  /** N355: lượt MT0 đang có — tuần hiện ở ô MT0 khi chưa có điểm. */ mt0?: { tuan: string | null } | null;
   lenh: Lenh | null; nhap?: Nhap | null; nhanXet: string | null; nhanXetLuc: string | null;
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
     bands: Record<RegularSkill, number | null> | null; chot: KetLuanKv | null } | null;
@@ -190,8 +191,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const ke = ma ? NORMAL_LADDER[ma] ?? null : null;
   const tenKe = ke === 'FT' ? 'FT' : ke;
   const moc = d.tuanCuoiKhoa ? mocLoTrinh(d.tuanCuoiKhoa) : null;
-  const tuanSauFinal = d.tuanCuoiKhoa ? addDaysIso(d.tuanCuoiKhoa, 7) : null;
-  const tuanChung = tuanSauFinal && d.tuanChon.includes(tuanSauFinal) ? tuanSauFinal : d.tuanChon[0] ?? '';
+  /* N335: tuần điền sẵn theo hướng của dòng — Lên FT sau tuần MT0, hướng khác tuần sau Final. */
+  const tuanMac = (huong: ChonHuong) => tuanVaoLopMacDinh({ ma, huong, tuanFinal: d.tuanCuoiKhoa, tuanChon: d.tuanChon });
   const ungVien = [...d.candidates, ...lopMoiTam.filter((m) => !d.candidates.some((c) => c.id === m.id))];
   const lopCua = new Map([...ungVien, ...lopKhac].map((c) => [c.id, c]));
   const kvTen = ma ? KY_VONG_DAU_RA[ma] : undefined;
@@ -204,12 +205,17 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     const tg = l?.mucTieu != null ? tachMucTieu(l.mucTieu) : null;
     const c = e.kqdr?.chot;
     return {
-      huong, quayLai: l ? l.huong !== 'dung_hoc' : true, lop: l?.lopDichId ?? null, tuan: l?.tuan ?? tuanChung,
+      huong, quayLai: l ? l.huong !== 'dung_hoc' : true, lop: l?.lopDichId ?? null, tuan: l?.tuan ?? tuanMac(huong),
       lyDo: (e.lenh ? e.lenh.lyDo : e.nhap?.ghiChu) ?? '', target: tg?.target != null ? fmtBand(tg.target) : '', kck: !!tg?.kck, xemLai: l?.ngayXemLai ?? '',
       kv: c ? { dat: c.dat, nn: c.nguyenNhan, mon: c.mon, phuongAn: c.ghiChu ?? '' } : null,
     };
   };
-  const dongCua = (e: Em): Dong => { const s = sua[e.id] ?? {}; const g = goc(e); return { ...g, ...s, kv: s.kv !== undefined ? s.kv : g.kv }; };
+  /** Đổi hướng mà chưa ai chọn tuần khác tuần điền sẵn → tuần theo hướng mới. */
+  const dongCua = (e: Em): Dong => {
+    const s = sua[e.id] ?? {}; const g = goc(e);
+    const tuan = s.huong !== undefined && g.tuan === tuanMac(g.huong) ? tuanMac(s.huong) : g.tuan;
+    return { ...g, tuan, ...s, kv: s.kv !== undefined ? s.kv : g.kv };
+  };
   /** Dòng đã chốt đang khoá (không đang "Sửa"). */
   const khoa = (e: Em) => !!e.lenh && !sua[e.id]?.mo;
   const mucTieuCua = (e: Em, x: Dong): MucTieuLenh | null => (x.huong !== 'fast_track' ? null
@@ -447,7 +453,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const theoNhom = (e: Em, x: Dong) => { const k = nhomCua(e); return coDai(k) && !!HUONG_NHOM[k] && x.huong === HUONG_NHOM[k] && x.lop !== null && x.lop === lopCuaNhom(k) && x.tuan === tuanNhom(k) && !doiLopRieng.has(e.id); };
   /* Lớp / tuần cho cả nhóm: áp cho mọi em trong nhóm đang chọn đúng bước của nhóm (trừ em đã "Đổi lớp" riêng). */
   const chonLopNhom = (k: KhoaNhom, id: number | null) => { setLopNhom((m) => ({ ...m, [k]: id })); for (const r of dongNhomHuong(k)) if (!doiLopRieng.has(r.e.id)) doi(r.e.id, { lop: id }); };
-  const tuanNhom = (k: KhoaNhom) => { const ds2 = dongNhomHuong(k); const t0 = ds2[0]?.x.tuan ?? tuanChung; return ds2.every((r) => r.x.tuan === t0) ? t0 : ''; };
+  const tuanNhom = (k: KhoaNhom) => { const ds2 = dongNhomHuong(k); const t0 = ds2[0]?.x.tuan ?? tuanMac(HUONG_NHOM[k]); return ds2.every((r) => r.x.tuan === t0) ? t0 : ''; };
   const chonTuanNhom = (k: KhoaNhom, v: string) => { for (const r of dongNhomHuong(k)) doi(r.e.id, { tuan: v }); };
   /* Làm điều hiển nhiên: em bấm chip trùng bước của một dải đã có lớp → ô lớp điền sẵn lớp đó (thấy ngay cạnh chip, sửa được). */
   const chonHuong = (e: Em, x: Dong, k: ChonHuong) => {
@@ -494,11 +500,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     if (s.dangCham || s.theoProgress) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{s.dangCham ? t('đang chấm') : t('chưa thi')}</span>, null, nhan(s.dangCham ? t('đang chấm') : t('chưa thi')), gon);
     return <span className="text-sm font-medium text-faint">{t('chưa thi')}</span>;   // NH9: cùng cỡ / độ đậm với "chưa thi" dạng nút
   };
-  /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; không có MT0 → "—". */
+  /** Ô MT0 (band): Overall đạt mốc chương trình (`goiYKyVong`, NGUONG_KY_VONG) → ✓ xanh, dưới → ✗ đỏ; chưa có điểm → tuần đang xếp (N355); không có MT0 → "—". */
   const oMt0 = (e: Em, gon = false) => {
     const k = e.kqdr;
     if (k?.mt0 && k.goiY) return nutDiem(e, `${k.goiY.dat ? '✓' : '✗'} ${b1(k.mt0.overall)}`, k.goiY.dat, t('MT0 {d} — xem điểm từng kỹ năng', { d: b1(k.mt0.overall) }), gon);
     if (k?.bands && REGULAR_SKILLS.some((s) => k.bands![s] != null)) return nutDiem(e, <span className="text-[13px] font-medium text-faint">{t('đang chấm')}</span>, null, t('MT0 đang chấm — xem điểm từng kỹ năng'), gon);
+    if (e.mt0?.tuan) return <span className="text-[13px] tabular-nums text-dim">{tuanLich(e.mt0.tuan, h)}</span>;
     return <span className="text-faint">—</span>;
   };
   const oKv = (e: Em, x: Dong) => {
@@ -655,11 +662,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const oPhu = (e: Em, x: Dong) => {
     const hl = huongLenh(x);
     const canLyDo = !!hl && (khacGoiY(hl, e.cuoiKhoa?.goiY) || hl === 'bao_luu' || hl === 'dung_hoc');
-    const bo = e.cuoiKhoa?.goiY?.boTroNeuLen;
+    const len = khoa(e) ? e.lenh?.huong : x.huong;
+    const bo = boTroKhiLen(e.cuoiKhoa?.goiY, len === 'fast_track');
     const loiDong = loi[e.id] ?? (canSua.get(e.id) && canSua.get(e.id) !== 'Ghi lý do ngắn' ? dich(canSua.get(e.id)!) : null);
     const muc = [
       e.nhanXet && !laGvcn && <span key="nx" className="min-w-0 truncate" title={`GVCN: ${e.nhanXet}`}>GVCN: {e.nhanXet}</span>,
-      bo && (x.huong === 'len_lop' || (khoa(e) && e.lenh?.huong === 'len_lop')) && <span key="bo" className="whitespace-nowrap">{t('+ bổ trợ {n} buổi · {tuan} tuần', { n: bo.soBuoi, tuan: bo.soTuan })}</span>,
+      bo && (len === 'len_lop' || (len === 'fast_track' && bo.buoiMon)) && <span key="bo" className="whitespace-nowrap">{t('+ bổ trợ {n} buổi · {tuan} tuần', { n: bo.soBuoi, tuan: bo.soTuan })}</span>,
       !khoa(e) && canLyDo && !x.lyDo.trim() && <span key="ly-do" className="whitespace-nowrap font-semibold text-soon">⚠ {t('Ghi lý do ngắn')}</span>,
       !e.lenh && e.nhap && laQl && <span key="nhap" className="whitespace-nowrap">{t('Nháp — chỉ Head thấy')}</span>,
       khoa(e) && e.lenh?.lyDo && <span key="gc" className="min-w-0 truncate text-faint" title={e.lenh.lyDo}>{e.lenh.lyDo}</span>,
@@ -704,7 +712,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     if (khoa(e)) return <span className="whitespace-nowrap text-[13px] tabular-nums text-dim">{ngayNay ? t('Ngay hôm nay · {ngay}', { ngay: ngay(x.tuan) }) : tuanLich(x.tuan, h)}</span>;
     if (laQl && theoNhom(e, x)) return <span className="ck-ke tabular-nums">{ngayNay ? t('Hôm nay') : tuanLich(x.tuan, h)}</span>;
     return <OTuan tuanChon={d.tuanChon} value={ngayNay ? '' : x.tuan} onChange={(v) => doi(e.id, { tuan: v })} ariaLabel={t('Tuần · {ten}', { ten: e.fullName })}
-      chuaChon={ngayNay ? t('Hôm nay') : tuanLich(tuanChung, h)} gon />;   // ô 112 px: "Hôm nay" (tooltip / thanh Áp ghi đủ "Ngay hôm nay")
+      chuaChon={ngayNay ? t('Hôm nay') : tuanLich(tuanMac(x.huong), h)} gon />;   // ô 112 px: "Hôm nay" (tooltip / thanh Áp ghi đủ "Ngay hôm nay")
   };
   const oBanGiao = (e: Em) => {
     const l = e.lenh;
@@ -750,7 +758,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     }
     const tuan = [...new Set(lenh.map((r) => r.x.tuan))];
     /* Bổ trợ / Trao đổi với PH chỉ sinh khi có lệnh gửi đi; dòng chỉ đổi Kỳ vọng chỉ tính Case Tutor (goiY null). */
-    const td = tacDongChot(guiDuoc.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, ct: ma, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
+    const td = tacDongChot(guiDuoc.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
       kyVong: r.kv && r.x.kv ? { dat: r.x.kv.dat, nguyenNhan: r.x.kv.nn, mon: r.x.kv.mon } : null })));
     const baoPh = lenh.filter((r) => coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
     const choFinal = lenh.some((r) => !r.e.cuoiKhoa?.goiY);
@@ -864,7 +872,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       onChange={(id) => apNgay({ lop: id })} ariaLabel={t('Lớp cho các HV đã chọn')} placeholder={t('Lớp')} gon
       moLopMoi={() => setMoLop({ huong: huongAp, ganCho: 'thanh' })} ghiChuDs={t('Chỉ lớp chi nhánh {cn}', { cn: d.from.branchCode })} /></span>
   ) : <select disabled aria-label={t('Lớp cho các HV đã chọn')} className="field h-9 w-full min-w-0 !py-0 text-[13px] text-faint max-sm:h-11"><option>{t('Lớp')}</option></select>;
-  const apTuan = <span className="min-w-0"><OTuan tuanChon={d.tuanChon} value={laChuyenNgay(ap.tuan, h) ? '' : ap.tuan} onChange={(v) => apNgay({ tuan: v })} ariaLabel={t('Tuần bắt đầu')} chuaChon={laChuyenNgay(ap.tuan, h) ? t('Ngay hôm nay') : tuanLich(tuanChung, h)} gon /></span>;
+  const apTuan = <span className="min-w-0"><OTuan tuanChon={d.tuanChon} value={laChuyenNgay(ap.tuan, h) ? '' : ap.tuan} onChange={(v) => apNgay({ tuan: v })} ariaLabel={t('Tuần bắt đầu')} chuaChon={laChuyenNgay(ap.tuan, h) ? t('Ngay hôm nay') : tuanLich(tuanMac(ap.huong), h)} gon /></span>;
   const apNgayNut = <span className="shrink-0 whitespace-nowrap"><NutHomNay nho homNay={homNay} chon={!!homNay && ap.tuan === homNay} onClick={() => apNgay({ tuan: homNay ?? '' })} /></span>;
   const apKv = tatCaFt && d.coTheChotKq && (
     <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-slate-400">{t('Kỳ vọng FT')}
@@ -1031,7 +1039,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     return {
       lop: <ChonLop ds={dsLop} value={lopCuaNhom(k)} onChange={(id) => chonLopNhom(k, id)} ariaLabel={t('Lớp cho cả nhóm {nhom}', { nhom: TEN_NHOM[k] })}
         maCu={lopCua.get(lopCuaNhom(k) ?? 0)?.code} moLopMoi={() => setMoLop({ huong, ganCho: { nhom: k } })} ghiChuDs={t('Chỉ lớp chi nhánh {cn}', { cn: d.from.branchCode })} placeholder={t('Chọn lớp')} gon />,
-      tuan: <OTuan tuanChon={d.tuanChon} value={tuanNhom(k)} onChange={(v) => chonTuanNhom(k, v)} ariaLabel={t('Tuần cho cả nhóm {nhom}', { nhom: TEN_NHOM[k] })} chuaChon={tuanLich(tuanChung, h)} gon />,
+      tuan: <OTuan tuanChon={d.tuanChon} value={tuanNhom(k)} onChange={(v) => chonTuanNhom(k, v)} ariaLabel={t('Tuần cho cả nhóm {nhom}', { nhom: TEN_NHOM[k] })} chuaChon={tuanLich(tuanMac(HUONG_NHOM[k]), h)} gon />,
     };
   };
   const daiBang = (k: KhoaNhom, rows: typeof hien) => {

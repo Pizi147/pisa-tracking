@@ -4,7 +4,7 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, coMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
+  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -27,7 +27,7 @@ import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangT
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
-import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt } from '../fasttrack/mt0.ts';
+import { TUAN_LUOT_SQL, doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { mocQuyetDinh } from './mocChuyen.ts';
@@ -473,11 +473,12 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     if (curCycle?.route != null && !sauThi) dongPhoiHopLoTrinh([curCycle.id], d.ngay);
   }
 
-  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 không đi theo (PR-MT0): chưa điểm thì huỷ. */
+  /* Q12: bài chưa làm CHỈ đi theo em khi GIỮ khoá — đóng khoá thì lượt planned ở lại lớp cũ. MT0 máy tạo không đi theo (PR-MT0): chưa điểm thì huỷ;
+     MT0 xếp tay đi theo (N340). */
   if (luat.khoa === 'giu' && curCycle && !sauThi) {
     /* N71 (rà 25/11): bài còn ô chờ điểm từ tuần thi TRƯỚC tuần chuyển (`O_CHO_TU_SQL`; `planned` ≠ chưa thi) ở lại lớp lúc thi — việc + quyền nhập của GV
        lớp cũ tới khi chấm xong (`LOP_CON_VIEC_SQL`). Bài tuần này (đang dở, OV-13l chủ SP) và bài chưa tới tuần thi đi theo em như cũ. */
-    const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND a.kind != 'mt0'
+    const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND (a.kind != 'mt0' OR a.plan_source = 'manual')
         AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`).all(curCycle.id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number);
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
     /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
@@ -592,7 +593,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   let huong: { boiCanh: 'cuoi-khoa' | 'giua-khoa'; huong: HuongLenh } | null = null;
   let targetSan: MucTieuLenh | null = null;
   let nguonTarget: 'gvcn' | 'khoa' | 'quyet-dinh' | null = null;
-  let mt0: { tuXep: string | null } | null = null;
+  let mt0: { tuXep: string | null; dangO?: string | null; theoTuan?: Record<string, string> } | null = null;
   let veThuong: { route: string | null; mt0: { coDiem: boolean; kyNang: string[] } | null; mockHuy: string[]; giuDiem: string[] } | null = null;
   let khoi: { khiChuyen: string[]; canhBao: boolean } = { khiChuyen: [], canhBao: false };
   /** LPB-2b: "Sau khi lưu · việc tự giao" — chỉ khi đã chọn lớp đích (cùng GET, không request mới). */
@@ -616,11 +617,17 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       /* R-C6: lệnh `cho` mang Target → giữ Target đó (như R-C3), chữ "(đã quyết)". */
       const lc = conn.prepare(`SELECT muc_tieu, khong_cam_ket FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       if (lc && (lc.khong_cam_ket || typeof lc.muc_tieu === 'number')) { targetSan = ghepMucTieu(lc.muc_tieu, lc.khong_cam_ket); nguonTarget = 'quyet-dinh'; }
-      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá thì `dongBoMt0` mở lại / tự xếp ở tuần Final. */
-      const m = cyc && !cyc.route ? conn.prepare(`SELECT status FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
-      const cuoiKhoaCoMt0 = tuCuoiKhoa && coMt0(tuLop.ma, 'fast_track');
-      if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null };
-      else if (!m && cuoiKhoaCoMt0) mt0 = { tuXep: pr?.finalWeekStart ? tuanLich(pr.finalWeekStart, homNay) : null };
+      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá, hoặc giữa khoá trước cửa sổ Chốt lộ trình (N347), thì `dongBoMt0` mở lại / tự xếp (`tuanMt0May`). */
+      const m = cyc && !cyc.route ? conn.prepare(`SELECT status, ${TUAN_LUOT_SQL('assessment_attempts')} AS tuan FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
+      const tuanFinal = pr?.finalWeekStart ?? null;
+      const cuoiKhoaCoMt0 = coMt0(tuLop.ma, 'fast_track') && (tuCuoiKhoa || (finalRoiMt0(tuanFinal) && mondayOf(homNay) < mocLoTrinh(tuanFinal!).nhacTu));
+      if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null, dangO: m.status !== 'cancelled' && m.tuan ? tuanLich(m.tuan, homNay) : null };
+      else if (!m && cuoiKhoaCoMt0) {
+        const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
+        const tuanCua = (vao: string | null) => { const w = tuanMt0May(tuanFinal, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay), vao); return w && tuanLich(w, homNay); };
+        /* N347: MT0 theo tuần vào FT đang chọn — tính sẵn cho mọi tuần chọn được, đổi tuần không gọi lại. */
+        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries([homNay, ...tuanChonDuoc(homNay)].map((w) => [w, tuanCua(w)!])) } : {}) };
+      }
     }
     if (ft && !denLop.ft && cyc) {
       const k = keHoachVeThuong(cyc);

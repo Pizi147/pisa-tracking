@@ -1,7 +1,7 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
-import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, type BoTroDto } from './boTro.ts';
+import { anhEmNhom, boTroCuaCase, chepKetQuaNhom, quyenBoTro, boBuoiRieng, soBuoiChep, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
 import { TIN_HIEU_CASE_DA_XOA } from './signals.ts';
 import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
@@ -48,6 +48,7 @@ import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
+import { moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
@@ -382,6 +383,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     /* RKC-2a: lần Hoàn thành đã kết thúc sớm PA chưa khép → trả các PA + thẻ chờ về như cũ (chỉ khi chưa ai đổi chúng sau đó; đổi rồi thì PA giữ đã dừng). */
     const gd = timGhiDao(conn, 'hoan_thanh_case', 'sos_cases', caseId);
     if (gd && daoDuoc(gd)) daoLai(conn, gd, p.userId);
+    if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', ?, ?, ?)`)
@@ -2973,7 +2975,7 @@ export function caseDetail(p: Principal, caseId: number) {
       const st = sosSt;
       const v4 = {
         status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
-        choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam,
+        choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, boTroFinal: st.boTroFinal,
         lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
         rutSuaDiem: laRutSuaDiem(c),
       };
@@ -4073,7 +4075,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   const sos = sosCua.get(caseId) ?? sosCaseState(caseId);
   const v4 = {
     status: c.status, fromSos: sos.fromSos, hasCause: sos.hasCause, laMt: sos.laMt, dismissed: !!sos.dismissed, systemClosed: !!c.system_close_reason,
-    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam,
+    choDuyetKhongTheoDoi: !!sos.choDuyetKhongTheoDoi, coPaChoXacNhan: sos.coPaChoXacNhan, choDoiPa: sos.choDoiPa, hanXacNhan: sos.dueOn, tam: sos.tam, boTroFinal: sos.boTroFinal,
     lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     rutSuaDiem: laRutSuaDiem(c),
   };
@@ -4343,9 +4345,10 @@ export function updateResult(p: Principal, interventionId: number, input: {
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
   const duong = kiemQuyenPa(p, iv, c);
-  /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT. */
+  /* L50 (chủ SP 07/12, thay N128 "Mô tả chỉ chặn xác nhận PA"): Case SOS chưa đủ (chưa có nhóm nguyên nhân + mô tả) → chặn ghi kết quả mọi PA, cả Case MT.
+     N355 ③ (23/12): trừ PA bổ trợ sau Final — bộ của bài Final, không chờ Xác nhận Case Progress mà nó gắn vào. */
   const stCase = sosCaseState(iv.case_id);
-  if (stCase.fromSos && !stCase.hasCause) {
+  if (stCase.fromSos && !stCase.hasCause && iv.kind !== 'bo_tro_mien_phi') {
     throw conflict(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới ghi kết quả PA.' : 'Xác nhận Case trước (nhóm nguyên nhân + mô tả), rồi mới ghi kết quả PA.');
   }
   /* N151 (chủ SP 07/12, thay RKC-2b ③ 11/11 "ghi KQ lần đầu = Xác nhận PA"): PA quy chế phải được XÁC NHẬN trước, rồi chạy đủ kỳ mới ghi kết quả. */
@@ -5255,6 +5258,12 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
     .run(note, decisionNote, t.remainingIssue, t.soBuoiTuan, t.buoiDuKien, sau.phu_trach_user_id, sau.phu_trach_ten,
       vao.metrics !== undefined ? 1 : 0, t.metrics ? JSON.stringify(t.metrics) : null,
       vao.evidenceAttemptId !== undefined ? 1 : 0, vao.evidenceAttemptId ?? null, ...ids);
+  /* N345: bộ lên FT — sửa một lần ghi không đè số buổi, người dạy của PA khác trong bộ. */
+  if (ids.length > 1 && boBuoiRieng(conn, iv.nhom_bo_tro)) for (const r of x.dong.slice(1)) {
+    const pa = conn.prepare('SELECT id, so_buoi, performer_user_id, performer_name FROM case_interventions WHERE id = ?').get(r.intervention_id) as any;
+    conn.prepare('UPDATE case_followups SET so_buoi = ?, phu_trach_user_id = ?, phu_trach_ten = ? WHERE id = ?')
+      .run(soBuoiChep(conn, pa, t.soBuoiTuan, r.next_step === 'complete', r.id), pa.performer_user_id, pa.performer_name, r.id);
+  }
   if (chinh.next_step === 'adjust') conn.prepare(`UPDATE case_intervention_revisions SET reason = ? WHERE followup_id IN (${ph})`).run(decisionNote, ...ids);
   if (x.the && decisionNote !== chinh.decision_note) {
     conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ? WHERE id = ?')
@@ -5526,7 +5535,7 @@ export function suaPa(p: Principal, interventionId: number, input: {
   if (!doi.length) return caseDetail(p, iv.case_id);
   /* Dòng anh em nhận ĐÚNG các ô vừa đổi; kiểm lại theo dòng đó (đã dạy, đã có Kết quả) — một dòng sai thì không dòng nào đổi. */
   const dong: { row: any; sau: Mat }[] = [{ row: iv, sau }];
-  for (const s of anhEmNhom(conn, iv)) {
+  for (const s of boBuoiRieng(conn, iv.nhom_bo_tro) ? [] : anhEmNhom(conn, iv)) {   // N345: bộ lên FT — mỗi PA số buổi, người dạy riêng
     /* Đổi người → chép CẢ HAI ô người (tài khoản XOR tên): dòng anh em có thể đang mang ô kia (vd. `nguoiGuiLen`, bàn giao chỉ đổi một dòng). */
     const chep = doi.some((k) => k === 'performerUserId' || k === 'performerName')
       ? [...new Set([...doi, 'performerUserId', 'performerName'] as (keyof Mat)[])] : doi;

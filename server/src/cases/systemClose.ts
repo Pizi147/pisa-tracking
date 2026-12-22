@@ -1,7 +1,8 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, laViecTvvBaoPh, type SystemCloseReason } from '../../../shared/domain/index.ts';
-import { nowIso } from '../util.ts';
+import { addDays, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
+import { mondayOf } from '../platform/week.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { dongBoViecTvv } from '../yThuc/phoiHop.ts';
@@ -110,7 +111,7 @@ export function closeCasesBySystem(input: {
 
   const open = (conn
     .prepare(
-      `SELECT sc.*, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id FROM sos_cases sc
+      `SELECT sc.*, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, ${CO_MINI_TEST_LEN_FT_SQL} AS co_mt_ft FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' ORDER BY sc.id`,
     )
@@ -183,8 +184,49 @@ export function closeCasesBySystem(input: {
         before: { status: 'pending' }, after: { status: 'withdrawn', reason: label },
       });
     }
+    if (input.reason === 'moved_to_ft') dongMiniTestHetCase(input.actorUserId, open.filter((c) => c.co_mt_ft).map((c) => c.id as number));
     return { closedCaseIds: closed, withdrawnSignalIds: pendingSignals.map((s) => s.id as number), chup };
   });
+}
+
+/** N335: máy khép Case bổ trợ Final của HV đã sang FT → Mini Test chưa ghi của bộ đóng theo, khi không còn Case nào của bộ mở. Trong giao dịch của nơi gọi. */
+function dongMiniTestHetCase(actorUserId: number | null, caseIds: readonly number[]): void {
+  if (!caseIds.length) return;
+  dongMiniTest(actorUserId, db().prepare(
+    `SELECT m.id, m.student_id, m.nhom_bo_tro, MIN(iv.case_id) AS case_id FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro
+      WHERE iv.case_id IN (SELECT value FROM json_each(?)) AND m.len_ft = 1 AND m.ty_le IS NULL AND m.khong_lam IS NULL AND NOT ${BO_CON_MO_SQL}
+      GROUP BY m.id`).all(JSON.stringify(caseIds)) as any[]);
+}
+/** Case `sc` có bộ bổ trợ lên FT còn Mini Test chưa ghi — đọc cùng câu lấy Case, để chuyển cả lớp không thêm câu mỗi HV. */
+const CO_MINI_TEST_LEN_FT_SQL = `EXISTS (SELECT 1 FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro AND m.len_ft = 1
+  WHERE iv.case_id = sc.id AND iv.nhom_bo_tro IS NOT NULL AND m.ty_le IS NULL AND m.khong_lam IS NULL)`;
+/** Bộ bổ trợ của Mini Test `m` còn Case mở. */
+export const BO_CON_MO_SQL = `EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done')`;
+/** Đóng (xoá) Mini Test chưa ghi vì HV sang FT + một dòng lịch sử ở Case đầu của bộ. */
+export function dongMiniTest(actorUserId: number | null, mts: readonly { id: number; student_id: number; nhom_bo_tro: string; case_id: number | null }[]): void {
+  if (!mts.length) return;
+  /* N355 ②: bộ lên FT giữ nguyên dòng vừa xoá trong lịch sử, để mở lại Case thì trả về (`moLaiBoFinal`). */
+  const boFt = new Map<number, string>();
+  theoLo(mts.map((m) => m.id), (lo, ph) => {
+    for (const r of db().prepare(`DELETE FROM mini_test WHERE id IN (${ph}) RETURNING *`).all(...lo) as any[]) if (r.len_ft === 1) boFt.set(r.id, JSON.stringify(r));
+  });
+  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
+    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', boFt.get(m.id) ?? m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', actorUserId, nowIso()]));
+  writeAudit({ actorUserId, action: 'cuoi_khoa.mini_test_dong', entityType: 'mini_test', entityId: null, after: { miniTest: mts.map((m) => m.id), hocVien: mts.map((m) => m.student_id) } });
+}
+/**
+ * N355 ②: mở lại Case bổ trợ sau Final mà máy đã khép vì HV sang FT → Mini Test chưa ghi và PA của chính Case đó về như trước lúc khép, để ghi bù.
+ * Không dựng lại dòng giữ `cho_khep`, nên lượt quét không khép lại. Bộ luật cũ (`len_ft` = 0) và Case khác: không đụng. Trong giao dịch của `moLaiCase`.
+ */
+export function moLaiBoFinal(caseId: number): void {
+  const conn = db();
+  conn.prepare(`INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, len_ft)
+    SELECT j->>'student_id', j->>'cycle_id', j->>'tu_attempt_id', j->>'nhom_bo_tro', j->>'so_buoi', j->>'ngay_du_kien', j->>'han', 1 FROM (
+      SELECT h.old_value AS j FROM sos_case_history h WHERE h.field = 'dong_mini_test' AND h.old_value LIKE '{%' AND h.case_id IN (
+        SELECT bo.case_id FROM case_interventions iv JOIN case_interventions bo ON bo.nhom_bo_tro = iv.nhom_bo_tro WHERE iv.case_id = ? AND iv.nhom_bo_tro LIKE 'mt:%')
+      ORDER BY h.id DESC LIMIT 1)`).run(caseId);
+  conn.prepare(`UPDATE case_interventions SET status = CASE WHEN confirmed_at IS NULL THEN 'planned' ELSE 'started' END, closed_reason = NULL, updated_at = ?
+    WHERE case_id = ? AND status = 'cancelled' AND closed_reason = 'system_closed' AND nhom_bo_tro IN (SELECT m.nhom_bo_tro FROM mini_test m WHERE m.len_ft = 1)`).run(nowIso(), caseId);
 }
 
 /**
@@ -277,18 +319,30 @@ export function moLaiCaseHeThongDong(input: {
  * N140 (chủ SP 06/12, T09; PTA XM-3): Case có chủ KHÔNG đóng ngay — GIỮ ở GV cũ (`cho_khep`), GV cũ làm xong kỳ cuối thì máy khép đúng lý do này (`banGiaoCaseCho`;
  * Case không còn gì của GV cũ khép ngay). Case không chủ + tín hiệu chờ của chương trình cũ: đóng / thu hồi như cũ. N273 c10: lên FT không giữ — khép tới mốc.
  */
+/** N335: mốc khép Case của bộ bổ trợ Final lên FT = thứ Năm của tuần chứa ngày muộn hơn trong {hạn Mini Test, ngày sang FT} — GV cũ ghi tới hết thứ Tư. */
+const mocKhepBoFinal = (han: string, sangFt: string): string => addDays(mondayOf(han > sangFt ? han : sangFt), 3);
+/** N335: điểm Final về SAU khi HV đã sang FT — Case bộ vừa sinh được giữ ở GV cũ tới đúng mốc như bộ sinh trước lúc chuyển (`closeCasesOnProgrammeSwitch`). */
+export function giuBoFinalSangFt(boi: number | null, ds: readonly { caseId: number; nguoiCu: number | null; han: string; ngay: string }[]): void {
+  henChuyenCase(ds.flatMap((x) => (x.nguoiCu ? [{ caseId: x.caseId, nguoiCu: x.nguoiCu, moc: mocKhepBoFinal(x.han, x.ngay), khep: 'moved_to_ft' as const }] : [])), boi);
+}
 export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentId: number, to: 'normal' | 'ft', on: string) {
   const reason = to === 'normal' ? 'moved_to_normal' as const : 'moved_to_ft' as const;
   const programme = to === 'normal' ? 'band' as const : 'ratio' as const;
-  const giu = (db().prepare(`SELECT sc.id, sc.owner_user_id, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS cycle_id FROM sos_cases sc
+  const giu = (db().prepare(`SELECT sc.id, sc.owner_user_id, sc.category, sc.topic, sc.attempt_id, COALESCE(sc.cycle_id, a.cycle_id) AS cycle_id,
+      (SELECT MAX(m.han) FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro AND m.len_ft = 1
+        WHERE iv.case_id = sc.id AND iv.nhom_bo_tro IS NOT NULL AND iv.status IN ('planned', 'started')) AS han_bo FROM sos_cases sc
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' AND sc.owner_user_id IS NOT NULL ORDER BY sc.id`)
     .all(studentId) as any[]).filter((c) => programmeOfCase(c) === programme);
   /* Case GV cũ đã xong (không còn gì trước mốc) đóng ngay ở đây như cũ — cùng ảnh chụp Hoàn tác (`chup`) và `closedCaseIds`; chỉ Case còn việc mới giữ. */
   /* N273 c10 (chủ SP 18/12): lên FT — không giữ chờ GV cũ (không Xác nhận / kỳ cuối), khép ngay; mốc tương lai → giữ tới mốc rồi máy khép (`banGiaoCaseCho`). */
-  const xong = !giu.length || on > demoToday() ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number))
+  /* N335: Case bổ trợ trong tuần sau Final của HV lên FT (`han_bo`) — GV cũ còn ghi tới hết thứ Tư tuần đầu FT, mốc khép = thứ Năm. Sang FT sớm hơn hạn Mini Test
+     thì tính từ tuần của hạn đó, để không cắt ngang tuần bổ trợ. */
+  const hanBo = new Map(to === 'ft' ? giu.filter((c) => c.han_bo).map((c) => [c.id as number, mocKhepBoFinal(c.han_bo, on)] as const) : []);
+  const nay = giu.length ? demoToday() : '';
+  const xong = !giu.length || on > nay ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number).filter((id) => !((hanBo.get(id) ?? '') > nay)))
     : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));
   const conGiu = giu.filter((c) => !xong.has(c.id));
-  henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
+  henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: hanBo.get(c.id) ?? on, khep: reason })), actorUserId);
   return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(conGiu.map((c) => c.id as number)) });
 }
 

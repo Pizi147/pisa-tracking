@@ -14,6 +14,7 @@ import { demChotTheoLop, khoaLenhNguoiKhac, quyenLenh } from './lenhChuyen.ts';
 import { EM_GV_CU_DA_DAY_SQL } from './banGiaoGv.ts';
 import { coTheRaLenh, duocChuyenLop, phanCongO } from './quyenChuyenLop.ts';
 import { EM_KQDR_FT_SQL, KQDR_HIEN_NGAY, laChiAdmin } from '../normal/kyVong.ts';
+import { TUAN_LUOT_SQL } from '../fasttrack/mt0.ts';
 
 /**
  * DỮ LIỆU CÁC DẢI của mockup 20 — chỉ ĐỌC, cho hồ sơ lớp (A · H) và hồ sơ học viên (E). Chữ do web dựng từ các trường này (mã tuần qua `tuanLich`).
@@ -185,6 +186,8 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
     `SELECT l.*, n.code AS nguon, n.programme_code AS ct, d.code AS dich, d.programme_code AS ct_dich, u.full_name AS ra, xn.full_name AS xn_ten,
             (SELECT GROUP_CONCAT(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS mon_da_ghi, ${MDK_SQL('l')} AS mdk,
             (SELECT status FROM students WHERE id = l.student_id) AS hv_status,
+            CASE WHEN l.trang_thai = 'cho' AND l.huong = 'fast_track' THEN (SELECT ${TUAN_LUOT_SQL('a')} FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
+              WHERE a.student_id = l.student_id AND a.kind = 'mt0' AND a.status != 'cancelled' AND cy.status = 'active' ORDER BY a.id DESC LIMIT 1) END AS mt0_tuan,
             (SELECT g.id FROM ghi_dao g WHERE l.trang_thai = 'da_chuyen' AND g.loai = 'lenh.chuyen_ngay' AND g.bang = 'students' AND g.doi_tuong_id = l.student_id
               AND g.dao_luc IS NULL AND g.luc >= l.thi_hanh_luc ORDER BY g.id DESC LIMIT 1) AS dao,
             (SELECT json_group_array(json_array(ta.class_id, ta.user_id, ta.skill, ta.is_core)) FROM teacher_assignments ta
@@ -225,7 +228,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   if (dao) nut.push('hoan-tac-chuyen');
   return {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },
-    lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.ra ?? null, ngayRaLenh: l.ngay_ra_lenh,
+    lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.ra ?? null, ngayRaLenh: l.ngay_ra_lenh, mt0Tuan: l.mt0_tuan ?? null,
     banGiao: phieu ? {   // N273 c1: HV Tạm dừng — mọi hạn dừng (hạn GVCN không hiện)
       soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
       ngayXacNhan: l.xac_nhan_luc ?? null, thay: !!l.xac_nhan_thay,

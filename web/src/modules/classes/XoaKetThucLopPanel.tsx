@@ -13,7 +13,7 @@ export type TinhTrangXoaKetThuc = {
   id: number; ma: string; chiNhanh: string; daKetThuc: boolean; soDangHoc: number; soTungGhiDanh: number;
   coDuLieu: boolean; dangGan: string[]; coTheXoa: boolean; coTheKetThuc: boolean; lyDoChanKetThuc: string | null;
   /** RKC-4b: còn em đang học — lưu ý (máy chủ hỏi lúc bấm, rồi Kết thúc học từng em). */
-  luuYKetThuc?: string | null;
+  luuYKetThuc?: string | null; giuHvDaChot?: boolean;
   /** PR-LT2b (K2-35): việc còn treo, KHÔNG chặn — `Còn treo: 2 Mini Test chưa ghi`. */
   conTreo?: string | null;
 };
@@ -118,7 +118,7 @@ export function KetThucLopPanel({ classId, classCode, onClose, onDone, diTiep }:
               {t('Lớp')} <strong>{tt.data.ma}</strong> · {tt.data.chiNhanh} {t('sẽ chuyển sang')} <strong>{t('Đã kết thúc')}</strong> {t('và vào khu Lưu trữ. Hồ sơ chỉ còn xem; dữ liệu giữ nguyên.')}
             </p>
             {chan && <p className="m-0 text-xs text-late">{dich(chan)}</p>}
-            {tt.data.luuYKetThuc && <p className="m-0 text-xs text-soon">{dich(tt.data.luuYKetThuc)} {t('Kết thúc lớp = Kết thúc học mọi HV · Hoàn tác được.')}</p>}
+            {tt.data.luuYKetThuc && <p className="m-0 text-xs text-soon">{dich(tt.data.luuYKetThuc)} {tt.data.giuHvDaChot ? t('Kết thúc lớp = Kết thúc học HV chưa chốt, giữ HV đã chốt · Hoàn tác được.') : t('Kết thúc lớp = Kết thúc học mọi HV · Hoàn tác được.')}</p>}
             {chan && diTiep && tt.data.soDangHoc > 0 && (
               <button type="button" className="btn btn-sm mt-2 min-h-[44px] sm:min-h-0" onClick={diTiep.onChon}>{diTiep.nhan}</button>
             )}

@@ -5,6 +5,7 @@ import { demoToday } from '../demoConfig.ts';
 import { ASSESSED_SKILLS, CHUONG_TRINH_KHONG_CHIA_MON, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
+import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop } from '../normal/regular.ts';
 import { attemptsNewestFirst, type SkillEval } from '../worklist/danhGia.ts';
 
@@ -50,6 +51,8 @@ export type Standing = {
   periodCode: string | null;
   /** PANEL-MC: thứ Hai tuần thi của lượt đó — dòng điểm ghi `MT2 · W3 OCT`. */
   attemptWeekStart: string | null;
+  /** N335: tuần Final của LỚP (chỉ lượt Final có môn trượt) — gợi ý Cuối khoá theo mốc của lớp, không theo tuần HV thi bù. */
+  tuanFinalLop?: string | null;
 
   /**
    * Mức SOS của CHÍNH lượt đó. NULL nghĩa là chưa kết luận được — chưa thi, hoặc thi rồi mà
@@ -418,5 +421,8 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
   for (const { s, cycle, ratio } of cho) {
     if (s.attemptId === null && s.required === 0) s.required = ratio ? boMonCua(cycle.programme_code).length : ASSESSED_SKILLS.length;
   }
+  const final = cho.map(({ s }) => s).filter((s) => s.attemptKind === 'final' && s.attemptClassId && s.failedSkills.length);
+  const tuanFinal = tuanFinalCacLop(final.map((s) => s.attemptClassId!));
+  for (const s of final) s.tuanFinalLop = tuanFinal.get(s.attemptClassId!) ?? null;
   return out;
 }

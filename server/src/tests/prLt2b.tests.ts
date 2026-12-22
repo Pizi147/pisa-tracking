@@ -8,6 +8,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');   // rà chặn cứng ⑦
   const { migratePrLt2b } = await import('../migrate/prLt2b.ts');
   const { migratePrMiniTestCau } = await import('../migrate/prMiniTestCau.ts');
+  const { migratePrFinalMt0 } = await import('../migrate/prFinalMt0.ts');
   const { default: SqliteDb } = await import('libsql');
   console.log('\nPR-LT2b · Final Test lớp thường');
 
@@ -80,6 +81,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(b.length === 0, `lần 2 vẫn đổi: ${b.join('; ')}`);
     const mc: string[] = []; migratePrMiniTestCau(tam, mc);   // N126 ㉓: + so_cau_dung, so_cau_tong (lặp lại không đổi)
     const mc2: string[] = []; migratePrMiniTestCau(tam, mc2);
+    migratePrFinalMt0(tam, []);   // N335: + len_ft
     assert(mc.length === 3 && mc2.length === 0, `migrate số câu: ${mc.join('; ')} | lần 2: ${mc2.join('; ')}`);
     assert(JSON.stringify(cotCua(tam, 'mini_test')) === JSON.stringify(cotCua(conn, 'mini_test')), 'mini_test: migrate ≠ schema.sql');
     tam.close();

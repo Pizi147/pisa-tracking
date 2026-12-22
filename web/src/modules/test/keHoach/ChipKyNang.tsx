@@ -97,13 +97,15 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
 }
 
 /** Ô MT KẾ TIẾP chưa xếp: nút "Xếp MTn" (mockup `.oxep`; `ke` = em chưa có MT kế tiếp nào → viền nhấn đậm). GV chỉ xem: "—" như lượt không áp dụng. */
-export function NutXepO({ chu, title, ke = false, onMo, chan }: { chu: string; title?: string; ke?: boolean; onMo?: (el: HTMLElement) => void;
+export function NutXepO({ chu, title, ke = false, lang = false, onMo, chan }: { chu: string; title?: string; ke?: boolean;
+  /** N340: nút lặng "+ MT0" (không phải việc phải làm) — viền đứt nhạt, chữ mờ. */
+  lang?: boolean; onMo?: (el: HTMLElement) => void;
   /** GD-11b (mockup ⑦ B1, [XM-5]): ô bị chặn ở cột KẾ TIẾP — nút mờ không bấm được + lý do ngay dưới ("Xếp MT1 trước"). */
   chan?: string;
 }) {
   if (chan) return <span className="inline-flex flex-col items-start"><button type="button" disabled className="o-xep o-xep-chan">{chu}</button><span className="o-xep-ly-do">{chan}</span></span>;
   if (!onMo) return <OTrong title={title} />;
-  return <button type="button" onClick={(e) => onMo(e.currentTarget)} title={title} className={`o-xep ${ke ? 'o-xep-ke' : ''}`}>{chu}</button>;
+  return <button type="button" onClick={(e) => onMo(e.currentTarget)} title={title} className={`o-xep ${ke ? 'o-xep-ke' : ''} ${lang ? 'border-[color:var(--line-strong)] font-medium text-faint hover:border-[color:var(--accent-line)] hover:text-[color:var(--accent)] focus-visible:border-[color:var(--accent-line)] focus-visible:text-[color:var(--accent)]' : ''}`}>{chu}</button>;
 }
 
 /** Ô không có gì để làm (MT sau MT kế tiếp, Checkpoint em không có) — mockup `.okhong` "—". */

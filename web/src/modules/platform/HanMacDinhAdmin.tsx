@@ -19,6 +19,7 @@ const ngay = (n: number) => t('{n} ngày', { n });
 /** Mỗi hạn: tên việc · tính từ · ai làm · cách hiện giá trị · ⓘ luật gốc. Thứ tự + nhóm = bảng spec mục 5.4. */
 const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hien: (v: GiaTri) => string; luat?: string }[] = [
   { ma: 'cham_test', nhom: t('Test & điểm'), viec: t('Chấm Mock / Test lớp thường'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('T19 · cả Fast Track và lớp thường; MT0 cùng hạn.') },
+  { ma: 'cham_final_len_ft', nhom: t('Test & điểm'), viec: t('Chấm Final lớp có HV lên FT'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}` },
   { ma: 'xac_nhan_case', nhom: t('Case & PA'), viec: t('Xác nhận Case · thêm PA'), tu: t('ngày phát hiện'), ai: t('GV phụ trách'), hien: (v) => t('{a} ngày · gấp {b}', { a: v.ngay, b: v.ngayGap }), luat: t('Gấp = Case gấp hoặc SOS 3. Progress Test lớp thường luôn theo hạn thường.') },
   { ma: 'xac_minh_tin_hieu', nhom: t('Case & PA'), viec: t('Xác nhận nguyên nhân Case'), tu: t('ngày Case chờ xác nhận nguyên nhân'), ai: t('GV phụ trách'), hien: (v) => ngay(v.ngay) },
   { ma: 'ql_duyet_pa', nhom: t('Case & PA'), viec: t('Head trả lời Chờ duyệt'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => ngay(v.ngay), luat: t('Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.') },

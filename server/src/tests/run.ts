@@ -10535,6 +10535,9 @@ await runPrDot9Tests({ check, assert, assertThrows, conn, P } as any);
 /* N330 (chủ SP 22/12): `npm run dong-chi-nhanh` — lưu trữ rồi xoá một chi nhánh khỏi bản chép. */
 const { runPrDongChiNhanhTests } = bocTep('prDongChiNhanh', await import('./prDongChiNhanh.tests.ts'));
 await runPrDongChiNhanhTests({ check, assert, assertThrows, conn, P } as any);
+/* Final + MT0 (N335, N340): Final xong, tuần sau MT0 + bổ trợ, tuần kế vào FT; MT0 ở Kế hoạch Test. */
+const { runPrFinalMt0Tests } = bocTep('prFinalMt0', await import('./prFinalMt0.tests.ts'));
+await runPrFinalMt0Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 /* N348 (chủ SP 22/12): `npm run sua-lich-mt` — lịch MT Monbay theo DSHS + điền điểm L / R còn trống. */
 const { runPrSuaLichMtTests } = bocTep('prSuaLichMt', await import('./prSuaLichMt.tests.ts'));
 await runPrSuaLichMtTests({ check, assert, assertThrows, conn, P } as any);
