@@ -1,14 +1,14 @@
 # Kế hoạch Đợt 9 · Đầu trang Công việc, thứ tự việc con SOS, ba sửa nhỏ
 
-> **Cho session code:** làm theo skill `executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi Đợt 8 đã merge** (cùng tệp `HoTroHocVienTab.tsx`, `BangNhom.tsx`, `TabTheoDoi.tsx`). Nền là `origin/main` sau Đợt 8.
+> **Cho session code:** làm theo skill `executing-plans`, đánh dấu ô `- [ ]`. Đợt 8 đã merge (`f0afb15b1`); nền là `origin/main` mới nhất.
 
 **Mục tiêu:** đưa vào web những điều chủ SP chốt 22/12 (trả lời 9 câu). Một nhánh, một check, một PR.
 
 **Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: `karpathy-guidelines`, `ponytail` (lite), `impeccable` polish / critique / audit, `unslop` polish.
 
 **Nguồn:**
-- `plan.md`: N322 (đầu trang), N323 (việc con SOS), N6 (việc TVV), N130 + N239 (dời tuần khi nhập điểm), dòng "9 câu gửi 22/12 chiều".
-- Mockup: `thiet-ke/v49/dau-trang-cong-viec.html` (ĐÃ DUYỆT), `thiet-ke/v50/dot-9.html?k=9` và `?k=10` (việc con SOS), `?k=6` (nhập điểm phần đã huỷ). Cả ba ĐÃ DUYỆT 22/12.
+- `plan.md`: N322 (đầu trang), N323 (việc con SOS), N6 (việc TVV), N130 + N239 (dời tuần khi nhập điểm), N328 (ô chi nhánh), N329 (báo HV cũ vào lớp), dòng "9 câu gửi 22/12 chiều".
+- Mockup: `thiet-ke/v49/dau-trang-cong-viec.html` (ĐÃ DUYỆT), `thiet-ke/v50/dot-9.html?k=9` và `?k=10` (việc con SOS), `?k=6` (nhập điểm phần đã huỷ). `thiet-ke/v52/chi-nhanh-cong-viec.html` (ô chi nhánh; v52 mới hơn v49 ở chỗ này). Tất cả ĐÃ DUYỆT 22/12.
 - Ảnh: `docs/anh/dau-trang-cong-viec-22-12/`, `docs/anh/dot-9-22-12/`.
 
 ## Ràng buộc
@@ -24,6 +24,7 @@
 - [ ] Số ở đầu trang luôn ghi "n việc · m quá hạn", kể cả lúc đang lọc. Bỏ chữ "Khớp" và "đang làm".
 - [ ] Đang theo dõi, Chờ duyệt có nền và viền mờ trong suốt; đang chọn thì nền accent như cũ.
 - [ ] Trong Đang theo dõi, hàng 3 luôn có "Tất cả | Đã giao n", hiện cả khi n = 0. Bỏ nút tròn "Đã giao" cũ.
+- [ ] **Ô chi nhánh (N328, chủ SP DUYỆT 22/12 khuya):** lên cạnh tên trang, mockup `thiet-ke/v52/chi-nhanh-cong-viec.html`. Cột dưới 640 px: ô chi nhánh + số việc thành hàng riêng, chỉ với người có hơn một chi nhánh. Sửa mẫu `OChiNhanh` (`web/src/ui/Filters.tsx:260`) một lần cho mọi trang; bỏ `elCn` khỏi hộp Lọc và khỏi số đếm "Lọc · n"; GV thay dải nút chi nhánh bằng cùng ô, giữ `cn=`.
 - [ ] Giữ N181 (gạch chân), N274 (Trạng thái + Lưu trữ luôn có), N278 Q6 (ô tìm không co thành kính lúp). **Commit.**
 
 Tệp: `HoTroHocVienTab.tsx` (~853, ~1105, ~1150–1175), `BangNhom.tsx`, `TabTheoDoi.tsx` (~73–103), `index.css` (~2476–2540).
@@ -53,8 +54,24 @@ Lỗi GV báo 18/12: Writing huỷ vì vắng 2 lần, HV thi W2 DEC, nhập đi
 - [ ] Không gửi `tuanThi` (Excel, API cũ) thì như hiện nay. Hoàn tác trả cả tuần lẫn trạng thái huỷ.
 - [ ] Phép kiểm `Dot9-5`: mặc định, chọn tuần khác, tuần trùng MT, tuần tương lai bị từ chối, Hoàn tác, hạn chấm tính theo tuần mới. **Commit.**
 
+## Việc 6 · Bảng Nhập điểm thường: thấy đủ cột S (PTA soi ảnh Đợt 8, 22/12; K9)
+- Panel Nhập điểm lớp có cột W tính sẵn (L R W1 W2 W S): ở 1440 cột S nằm dưới vệt mờ mép phải, phải cuộn mới thấy rõ. Nhập MT cũ (không có cột W) thì đủ.
+- Sửa: thu cột ô và cột tên trong lưới panel vừa đủ để cả S nằm ngoài vệt mờ ở 1440 và 1280; ô vẫn đọc được "✓7.0 / 31 câu". Kỳ vọng · Overall · Kết quả vẫn cuộn ngang. Không đổi bề rộng panel.
+- Kiểm: ảnh panel MB FT 531 ở 1440 và 1280, cả Nhập điểm tuần dùng chung lưới.
+
+## Việc 7 · HV cũ vào lớp thì GV của lớp cũng được báo (N329, chủ SP duyệt 22/12 khuya)
+Hiện nay: HV mới hẳn thì GVCN, BPXL, GV bộ môn, Head đều có tin (`baoGvLop`, N277). HV cũ quay lại, sang lộ trình mới, chuyển lớp thì GV bộ môn và Head không có; Lộ trình mới + Giữ lớp + không tích "Tạo việc" thì không ai có tin.
+- [ ] **Quay lại, Lộ trình mới** (`server/src/worklist/tuyenLe.ts`): gọi `baoGvLop` cho `hv_moi`, `quay_lai`, `lo_trinh_moi` (nay chỉ `hv_moi`, dòng 69). Thêm tham số `loai` để có tiêu đề đúng: "HV mới", "Quay lại học", "Lộ trình mới" + " · {tên} · {lớp}". Khoá chống trùng theo loại; HV mới giữ khoá cũ `hv-moi:…`.
+- [ ] **Giữ lớp:** `NHOM_KHONG_VIEC.lo_trinh_moi` đổi `bo` → `biet`, sửa chú thích dòng 34–37. GVCN và BPXL có chuông khi không tạo việc, đúng như chữ trong `PanelLoTrinhMoi.tsx:196`.
+- [ ] **Chuyển lớp** (`server/src/classes/luatLoTrinh.ts:200–235`): nay chỉ GV có `is_core = 1` của lớp đến nhận "chuyển vào lớp". Kiểm `is_core` đang nghĩa là gì; GV còn lại đang dạy lớp đến và Head chi nhánh lớp đến nhận cùng tin, nhóm `biet` (không đẩy điện thoại). Người đang nhận nhóm `viec` giữ nguyên. Khoá vẫn `transfer:{ghi danh}` để gom một lượt nhiều HV (`tinLuotChuyen.ts`) và để Hoàn tác gỡ được (`students.ts:613`). `coViec` (`tinLuotChuyen.ts:73`) đang coi mọi `transfer:` là việc nên sẽ đẩy điện thoại cả nhóm `biet`: phải tách.
+- [ ] Một người giữ hai vai: một tin. Người bấm không nhận tin của chính mình. Hoàn tác thì gỡ tin.
+- [ ] **Thêm HV vào lớp có lộ trình "Khác"** (`server/src/classes/intake.ts:272` đang lọc bỏ): chọn được "Khác" ở lưới Thêm HV, kèm ô tên lộ trình như `PanelLoTrinhMoi`; thiếu tên thì báo ở ô, không chặn các dòng khác. Dán từ Excel chữ "Khác" cũng nhận.
+- [ ] Chọn "Khác" thì ẩn ô Số lượng MT ở mọi chỗ có ô này (`PanelLoTrinhMoi.tsx`, Học tiếp, Sửa thông tin): số gõ vào đó hiện bị bỏ qua (`soMtCan` trả 0). Giá trị đã lưu giữ nguyên trong dữ liệu.
+- [ ] Phép kiểm `Dot9-7`: mỗi đường (quay lại, lộ trình mới giữ lớp có / không tích Tạo việc, chuyển lớp một HV, chuyển lớp nhiều HV) × (GVCN, GV bộ môn, Head, BPXL): đúng một tin, đúng nhóm; Hoàn tác hết tin; thêm HV lộ trình "Khác". **Commit.**
+
 ## Tốc độ + compute (K18)
 - Việc 1, 2, 3: không thêm request; dữ liệu đã có trong lần tải sẵn.
+- Việc 7: danh sách GV + Head lấy bằng câu sẵn có của `baoGvLop`, một lần chèn cho cả lô; không vòng lặp câu SQL theo người.
 - Việc 4: không thêm câu SQL. Việc 5: chỉ thêm một lần ghi tuần khi ô đang huỷ.
 - Ghi số đo `/my-work` trước và sau (phải bằng nhau).
 
@@ -68,6 +85,9 @@ Lỗi GV báo 18/12: Writing huỷ vì vắng 2 lần, HV thi W2 DEC, nhập đi
 | Head chuyển HV vào lớp tuần cuối | có dòng nhắc, vẫn chuyển được | Dot9-3 |
 | Phân tích đếm "Chọn bước tiếp" | tính cho TVV; HV không có TVV thì Head | Dot9-4 |
 | GV nhập điểm phần đã huỷ, không đụng "Thi tuần" | lượt về tuần gần nhất đã qua, hạn chấm theo tuần đó | Dot9-5 |
+| HV cũ sang lộ trình mới, giữ lớp, không tạo việc | GVCN, BPXL, GV bộ môn, Head mỗi người một tin | Dot9-7 |
+| Chuyển 5 HV một lượt | mỗi GV lớp đến một tin gộp; GV bộ môn không bị đẩy điện thoại | Dot9-7 |
+| Người chỉ có một chi nhánh mở Công việc | không thấy ô chi nhánh | Dot9-1 |
 
 ## Bấm thử cuối đợt (K13)
 Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: TVV, Head, GV.
@@ -79,9 +99,11 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: TVV, 
 6. Head chuyển HV vào lớp tuần cuối.
 7. GV nhập điểm phần đã huỷ: để mặc định, đổi tuần, Hoàn tác.
 8. Phân tích: số "Cập nhật kết quả thi thật" theo vai.
+9. Head hai chi nhánh và GV hai chi nhánh đổi ô chi nhánh ở Công việc, cột rộng và hẹp.
+10. Admin cho HV cũ sang lộ trình mới (giữ lớp), rồi mở Nhắc việc của GV bộ môn và Head.
 
 ## Xong khi
-- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 4 và Việc 5.
+- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 4, 5, 7.
 - [ ] Gộp origin/main, `npm run check` đầy đủ: EXIT 0 và qua mọi bước kiem-*.
 - [ ] Mở PR, gửi ảnh cặp mockup | web ở 1440 và 1280 cho PTA. Không commit ảnh, không merge, không deploy.
 
