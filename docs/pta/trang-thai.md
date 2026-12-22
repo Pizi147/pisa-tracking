@@ -2,9 +2,9 @@
 
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc. Không chép lại luật (plan.md 1.6) — chỉ con trỏ + việc đang dở.
 
-Cập nhật: 22/12 tối. Main = `9861dd633` (Đợt 3, 4, 5, 6, 6b, 7 đã merge). Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`); lần deploy tới có 3 migrate: prN315, prN317, prDot3ViecKhoa. Merge chỉ khi chủ SP duyệt. Luật tới **N323**. Tài liệu + mockup v49, v50 + sổ tay: nhánh `docs/pta-22-12` (repo chính đang đứng ở nhánh này; gộp xong thì về main).
+Cập nhật: 22/12 tối. Main = `9861dd633` (Đợt 3, 4, 5, 6, 6b, 7 đã merge). Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`); lần deploy tới có 3 migrate: prN315, prN317, prDot3ViecKhoa. Merge chỉ khi chủ SP duyệt. Luật tới **N323**. Tài liệu + mockup v49, v50 + sổ tay: đã lên kho qua #3237 (chủ SP duyệt 22/12 tối).
 
-**ĐANG CHẠY: Đợt 8** (`ke-hoach-dot-8.md`, session `dot-3`, nhánh `claude/dot-8-sua-sau-bam-thu`): đang làm Việc 5 (N321) + 2 lỗi hiển thị, rồi check đầy đủ (đã cho lượt), mở PR; PR phải chờ chủ SP duyệt ảnh. **9 câu: chủ SP đã trả lời 22/12 tối, còn chờ duyệt HÌNH câu 6** (nhập điểm phần đã huỷ: "Thi tuần"): `grep -n "Câu đã đưa, đang chờ" plan.md`. **ĐỢT 9** (`ke-hoach-dot-9.md`, code sau khi Đợt 8 merge, cùng tệp): N322 đầu trang Công việc (ảnh cuối ĐÃ DUYỆT) · N323 thứ tự việc con SOS · dòng "Lớp ở tuần cuối" · Phân tích theo N6 · câu 6 sau khi duyệt hình (`thiet-ke/v50/`).
+**ĐANG CHẠY: Đợt 8** (`ke-hoach-dot-8.md`, session `dot-3`, nhánh `claude/dot-8-sua-sau-bam-thu`): đang làm Việc 5 (N321) + 2 lỗi hiển thị, rồi check đầy đủ (đã cho lượt), mở PR; PR phải chờ chủ SP duyệt ảnh. **9 câu: chủ SP đã trả lời và duyệt hết 22/12 tối**, không còn câu chờ. **ĐỢT 9** (`ke-hoach-dot-9.md`, code sau khi Đợt 8 merge, cùng tệp): N322 đầu trang Công việc (ảnh cuối ĐÃ DUYỆT) · N323 thứ tự việc con SOS · dòng "Lớp ở tuần cuối" · Phân tích theo N6 · câu 6 ô "Thi tuần" (hình `thiet-ke/v50/`, đã duyệt).
 
 Uỷ quyền đêm N320 HẾT. Việc PTA quyết thay: `docs/pta/tong-hop-23-12.md` (chủ SP đã xem ảnh, coi như ưng, trừ ý ở N323). Việc để sau Đợt 7: `grep -n "bấm thử Đợt 7" plan.md`.
 

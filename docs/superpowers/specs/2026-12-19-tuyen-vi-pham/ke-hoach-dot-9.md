@@ -8,7 +8,7 @@
 
 **Nguồn:**
 - `plan.md`: N322 (đầu trang), N323 (việc con SOS), N6 (việc TVV), N130 + N239 (dời tuần khi nhập điểm), dòng "9 câu gửi 22/12 chiều".
-- Mockup: `thiet-ke/v49/dau-trang-cong-viec.html` (ĐÃ DUYỆT), `thiet-ke/v50/dot-9.html?k=9` và `?k=10` (việc con SOS), `?k=6` (nhập điểm phần đã huỷ, **CHỜ DUYỆT**).
+- Mockup: `thiet-ke/v49/dau-trang-cong-viec.html` (ĐÃ DUYỆT), `thiet-ke/v50/dot-9.html?k=9` và `?k=10` (việc con SOS), `?k=6` (nhập điểm phần đã huỷ). Cả ba ĐÃ DUYỆT 22/12.
 - Ảnh: `docs/anh/dau-trang-cong-viec-22-12/`, `docs/anh/dot-9-22-12/`.
 
 ## Ràng buộc
@@ -29,11 +29,11 @@
 Tệp: `HoTroHocVienTab.tsx` (~853, ~1105, ~1150–1175), `BangNhom.tsx`, `TabTheoDoi.tsx` (~73–103), `index.css` (~2476–2540).
 
 ## Việc 2 · Thứ tự trong việc con SOS (N323)
-Lời chủ SP: "Phần case vẫn mặc định là collapse, nhận xét bài mock ở ngay dưới đó xong mới đến mô tả việc con".
-- [ ] Phép kiểm trước (`scripts/kiem-khuon-panel.mjs`, đọc `data-o`): việc Trao đổi với PH của SOS có thứ tự `moTaChinh → casePa → nhanXet → moTa → ketQua`; Case `aria-expanded="false"`.
-- [ ] **Một HV:** thêm ô `nhanXet` vào `THU_TU_KHUON` (`KhuonThan.tsx`), đứng giữa `casePa` và `moTa`. `PanelBaoPhTvv.tsx` đưa `v.bangDiem` vào ô này **chỉ khi nguồn là SOS** (`nhanXetSosLuot`, `phoiHop.ts:486`). Khối là mục "Nhận xét GV" (đầu mục như Mô tả), mỗi kỹ năng một dòng, giữ nút Dịch, đủ chữ. Không nhận xét thì không có khối.
+Lời chủ SP, bản cuối: "để nhận xét GV dưới mô tả việc chính đi nhé, xong mới đén case". Case vẫn gập sẵn.
+- [ ] Phép kiểm trước (`scripts/kiem-khuon-panel.mjs`, đọc `data-o`): việc Trao đổi với PH của SOS có thứ tự `moTaChinh → nhanXet → casePa → moTa → ketQua`; Case `aria-expanded="false"`.
+- [ ] **Một HV:** thêm ô `nhanXet` vào `THU_TU_KHUON` (`KhuonThan.tsx`), đứng giữa `moTaChinh` và `casePa`. `PanelBaoPhTvv.tsx` đưa `v.bangDiem` vào ô này **chỉ khi nguồn là SOS** (`nhanXetSosLuot`, `phoiHop.ts:486`). Khối là mục "Nhận xét GV" (đầu mục như Mô tả), mỗi kỹ năng một dòng, giữ nút Dịch, đủ chữ. Không nhận xét thì không có khối.
 - [ ] Kết quả Progress / Final (cũng dùng `bangDiem`) giữ nguyên dưới Mô tả.
-- [ ] **Nhiều HV** (`KhoiEmBaoPh.tsx`): tách ô Mô tả của từng HV thành ba khối: Mô tả (điểm, thiếu, kỳ vọng) → Case & phương án gập → Nhận xét GV → Kết quả. Dữ liệu lấy từ các dòng "Case", "Nhận xét GV" đã có trong `em.moTa.dong` (`phoiHop.ts:1264`), không gọi thêm. Thanh gập ghi số kỹ năng và tóm tắt trạng thái cùng chữ với `KhoiCasePa`; bấm mở ra các dòng đang có.
+- [ ] **Nhiều HV** (`KhoiEmBaoPh.tsx`): tách ô Mô tả của từng HV thành ba khối: Mô tả (điểm, thiếu, kỳ vọng) → Nhận xét GV → Case & phương án gập → Kết quả. Dữ liệu lấy từ các dòng "Case", "Nhận xét GV" đã có trong `em.moTa.dong` (`phoiHop.ts:1264`), không gọi thêm. Thanh gập ghi số kỹ năng và tóm tắt trạng thái cùng chữ với `KhoiCasePa`; bấm mở ra các dòng đang có.
 - [ ] Lô lớp thường, vi phạm, chuyển lớp: không đổi. **Commit.**
 
 ## Việc 3 · Dòng "Lớp ở tuần cuối" khi chuyển lớp
@@ -45,7 +45,7 @@ Lời chủ SP: "Phần case vẫn mặc định là collapse, nhận xét bài 
 - [ ] Kiểm "người" ghi trên dòng sổ của hai việc này là TVV của HV, không phải GVCN. Nếu sổ đang ghi GVCN thì sửa ở chỗ sinh dòng. Đo trên bản chép: số việc theo vai trước và sau, ghi vào mô tả PR.
 - [ ] Sửa phép kiểm cũ `prBangVanHanh.tests.ts:194` theo N6 và thẻ "?" của GVCN `shared/huongDan/gv.ts:348` cho khớp: việc của TVV, GVCN ghi được khi có kết quả trước. **Commit.**
 
-## Việc 5 · Nhập điểm cho phần thi đã huỷ: ô "Thi tuần" — CHỜ CHỦ SP DUYỆT HÌNH, chưa duyệt thì bỏ khỏi đợt
+## Việc 5 · Nhập điểm cho phần thi đã huỷ: ô "Thi tuần" (chủ SP duyệt hình 22/12)
 Lỗi GV báo 18/12: Writing huỷ vì vắng 2 lần, HV thi W2 DEC, nhập điểm xong lượt vẫn ở W1 DEC nên hạn chấm sai.
 - [ ] `HopNhapDiemHop.tsx` (~270–290): ô đang huỷ thì hiện "Thi tuần" giữa khung xám và hàng điểm, dùng `ONgay kieu="tuan"` có sẵn. Chọn sẵn tuần gần nhất đã qua mà HV chưa có MT khác. Chỉ chọn được tuần này trở về trước.
 - [ ] `saveScore` (`attempts.ts` ~2489–2510) nhận thêm `tuanThi` tuỳ chọn, chỉ có tác dụng khi ô đang huỷ: bỏ huỷ rồi đặt tuần trong cùng giao dịch, `khongChanThuTu` như N239, `tuDong.tuan` báo tuần mới. Kiểm giá trị gửi lên: đúng tuần có thật, không ở tương lai.
@@ -61,7 +61,7 @@ Lỗi GV báo 18/12: Writing huỷ vì vắng 2 lần, HV thi W2 DEC, nhập đi
 ## Câu hỏi logic (K19)
 | Câu | Mong đợi | Kiểm |
 |---|---|---|
-| TVV mở việc Trao đổi với PH của SOS | Case gập, Nhận xét GV ngay dưới, rồi Mô tả việc con | kiem-khuon-panel |
+| TVV mở việc Trao đổi với PH của SOS | Nhận xét GV ngay dưới Mô tả việc chính, rồi Case gập, rồi Mô tả việc con | kiem-khuon-panel |
 | MT không có nhận xét nào | không có khối Nhận xét GV, không ô rỗng | Dot9-2 |
 | Việc Kết quả Final của lớp thường | thứ tự như cũ | Dot9-2 |
 | Người chưa từng giao việc mở Đang theo dõi | thấy "Tất cả · Đã giao 0" | Dot9-1 |
@@ -77,7 +77,7 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: TVV, 
 4. Head ở Công việc: đổi 5 nhóm, lọc, tìm, Đang theo dõi, Đã giao, Chờ duyệt, Lưu trữ, ở 1280 và 1440, có và không mở việc.
 5. GV ở Công việc cột hẹp: năm nhóm một hàng, không cụt chữ.
 6. Head chuyển HV vào lớp tuần cuối.
-7. GV nhập điểm phần đã huỷ (nếu Việc 5 được duyệt): để mặc định, đổi tuần, Hoàn tác.
+7. GV nhập điểm phần đã huỷ: để mặc định, đổi tuần, Hoàn tác.
 8. Phân tích: số "Cập nhật kết quả thi thật" theo vai.
 
 ## Xong khi
