@@ -5,7 +5,9 @@
  */
 import { db, tx } from '../db.ts';
 import type { Principal } from '../permissions.ts';
-import { badRequest, chuTuDo, conflict, forbidden, isIsoDate } from '../util.ts';
+import { shortDate } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi } from '../util.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { taoYeuCau } from '../duyet/yeuCau.ts';
 import { docGio, gioHan, hanKemGio } from './hanGio.ts';
@@ -65,6 +67,7 @@ export function apDungDeNghiHan(p: Principal, yc: { id: number; doi_tuong_id: nu
   const d = JSON.parse(yc.du_lieu ?? '{}') as { loaiViec: LoaiDeNghi; han: string; gio?: string };
   const gio = d.gio ?? null;
   const id = yc.doi_tuong_id;
+  if (p.userId == null && d.han < demoToday()) throw loi(400, 'Hạn đề nghị {ngay} đã qua.', { ngay: shortDate(d.han, demoToday()) });   // N334: tự duyệt không đặt hạn đã qua
   if (d.loaiViec === 'van_hanh') { editMgmtTask(p, id, { due: d.han, gio, lyDoDoiHan: yc.ly_do }, { tuDeNghi: yc.id }); return; }
   const g = xemGiaoViec(p, d.loaiViec, id);
   suaHan(p, d.loaiViec, id, { han: d.han, gio, hanCu: d.loaiViec === 'tinh_hinh' ? g.han : g.hanChon });   // cùng `hanCu` web gửi (`KhoiGiaoViec` thaoTacChung)

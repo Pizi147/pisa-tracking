@@ -2,7 +2,7 @@
  * ĐỢT 10 (N325, chủ SP 22/12) — MỘT lần (khoá `demo_config` `pr_dot10_ngay_ap_dung` = NGÀY ÁP DỤNG): thêm MỘT bản Hạn mặc định với bảy số mới, hiệu lực
  * 00:00 giờ VN NGÀY HÔM SAU ngày lên bản ⇒ mọi việc sinh tới hết ngày lên bản giữ hạn cũ (`hanTai` tra theo ngày sinh). Không sửa dòng việc nào.
  * Chỉ đổi ô còn đúng số gốc — ô Quản trị đã tự sửa giữ số của Quản trị. Quản trị thấy bản này trong lịch sử, Khôi phục được.
- * Khoá này cũng là mốc của "Head không duyệt" (N327): thẻ gửi trước ngày áp dụng không tự duyệt.
+ * Khoá `tu_duyet_tu` (N334, cùng ngày): thẻ duyệt gửi từ ngày này quá hạn thì làm theo người gửi; không có khoá = không tự duyệt thẻ nào.
  */
 import { HAN_MAC_DINH_GOC, addDaysIso, nhanTruongHan, type MaHan } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -11,6 +11,7 @@ import { dsBanHan, xoaNhoHan } from '../platform/cauHinh.ts';
 import { nowIso } from '../util.ts';
 
 export const KHOA_PR_DOT10 = 'pr_dot10_ngay_ap_dung';
+export const KHOA_TU_DUYET = 'tu_duyet_tu';
 
 const SO_MOI: readonly (readonly [MaHan, string, number])[] = [
   ['xu_ly_vi_pham', 'ngay', 3], ['bao_ph_vi_pham', 'ngay', 3], ['ql_duyet_pa', 'ngay', 3], ['xep_lich_vi_pham', 'ngay', 3], ['sos_chinh', 'ngay', 7], ['ghi_kq_pa', 'thu', 5],
@@ -34,6 +35,6 @@ export function migratePrDot10Han(conn: any, applied: string[]): void {
       before: Object.fromEntries(doi.map((x) => [nhanTruongHan(x.ma, x.truong), x.truoc])), after: Object.fromEntries(doi.map((x) => [nhanTruongHan(x.ma, x.truong), x.sau])) });
     applied.push(`Đợt 10: Hạn mặc định bản ${id}, áp việc sinh từ ${apDung} (${doi.map((x) => `${nhanTruongHan(x.ma, x.truong)} ${x.truoc} → ${x.sau}`).join(' · ')}).`);
   }
-  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_DOT10, apDung, nowIso());
+  for (const khoa of [KHOA_PR_DOT10, KHOA_TU_DUYET]) conn.prepare('INSERT OR IGNORE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(khoa, apDung, nowIso());
   xoaNhoHan();
 }

@@ -231,7 +231,6 @@ export const EN_HD_V2B = {
   'Duyệt đề xuất PA, chuyển lớp': 'Approve PA proposals, class transfers',
   'Chọn tab <b>Đã xoá</b>.': 'Choose the <b>Deleted</b> tab.',
   'Quản trị nhận báo gì': 'What System admin is notified about',
-  'Thẻ duyệt quá hạn của mọi chi nhánh.': 'Overdue approval cards of every branch.',
   'Head tự duyệt thẻ của mình: có nhật ký, báo Quản trị.': 'When a Head approves their own card: there is a log and System admin is notified.',
   'Tài khoản, chương trình, quyền; thùng rác đã xoá.': 'Accounts, programmes, permissions; the bin of deleted items.',
 };

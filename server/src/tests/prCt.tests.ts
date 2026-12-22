@@ -929,7 +929,9 @@ export async function runPrCtTests(t: YThucTestKit) {
     ganGv(n, GV[4].userId, null, true);
     const a = hocVien(n, 'FOU', false).sid;
     ra(P.mbManager, n, 'cuoi-khoa', [dongCua(a, 'len_lop', d6)]);
-    yc.quetYeuCau(t.addDays(hanCk(n).gvcn, 1));
+    /* N334: quét ở ngày tương lai thì Đề xuất chuyển lớp có sẵn của bộ mẫu (MB FOU 22) tự duyệt, hỏng CT (8b) — tắt mốc trong lượt quét này. */
+    const tuDuyet = getConfig('tu_duyet_tu'); setConfig('tu_duyet_tu', '2099-01-01');
+    try { yc.quetYeuCau(t.addDays(hanCk(n).gvcn, 1)); } finally { setConfig('tu_duyet_tu', tuDuyet); }
     assert(!theBl('bao_len_ban_giao', n), 'không thẻ Báo Head');
   });
   /* OV-11c (CV-9, Q7): lớp thường không còn thẻ "Lớp hết khoá · chưa có quyết định chuyển lớp" — việc "Chốt lộ trình" của QL đã phủ (một việc một chỗ). */

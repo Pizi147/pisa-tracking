@@ -1276,8 +1276,8 @@ export function recordIntervention(p: Principal, caseId: number, input: {
  * PR-DUYET (K3-20, Q4): bỏ "Góp ý" — Từ chối có lý do đã đủ. Đường này chốt luôn thẻ ở hộp Chờ duyệt (cùng giao dịch), nên
  * gọi thẳng (đường cũ) hay qua hộp đều ra một kết quả.
  *
- * Quá hạn KHÔNG tự duyệt và cũng không tự huỷ. Im lặng không bao giờ được hiểu thành đồng ý —
- * nó chỉ làm đề xuất nổi lên màn của Quản lý mỗi ngày cho tới khi có người trả lời.
+ * N334 (chủ SP 22/12): quá hạn mà Head chưa trả lời → hộp Chờ duyệt gọi chính hàm này bằng vai hệ thống (`p.userId` null, `yeuCau.ts` `tuDuyetQuaHan`):
+ * PA chạy theo người gửi. Head vẫn huỷ quyết định được.
  */
 export function respondToPlan(p: Principal, interventionId: number, input: {
   decision: 'approved' | 'declined'; note?: string | null;
@@ -1366,7 +1366,7 @@ export function respondToPlan(p: Principal, interventionId: number, input: {
       studentId: iv.eff_student_id, cycleId: iv.eff_cycle_id,
       eventType: input.decision === 'declined' ? 'plan_declined' : 'plan_approved',
       eventDate: demoToday(),
-      title: input.decision === 'approved' ? 'Head duyệt PA hỗ trợ' : 'Head từ chối PA',
+      title: input.decision === 'declined' ? 'Head từ chối PA' : p.userId == null ? 'PA hỗ trợ tự duyệt · quá hạn' : 'Head duyệt PA hỗ trợ',
       detail: [iv.description, note].filter(Boolean).join(' — ') || null,
       refTable: 'case_interventions', refId: interventionId, createdBy: p.userId,
       dedupKey: `plan-${input.decision}:${interventionId}`,

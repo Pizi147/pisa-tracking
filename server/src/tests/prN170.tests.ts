@@ -159,13 +159,17 @@ export async function runPrN170Tests(t: any) {
     assert(ma(() => dnb.deNghiBo(gv, v.id, BO)) === 0, 'rút rồi không gửi lại được');
   }));
 
-  check('N170-5 · quá 3 ngày chưa duyệt: view hết đề nghị NGAY (chưa quét); quét → tự đóng "Hết hạn duyệt, bước vẫn phải làm" + chuông như từ chối; việc giữ', () => thu(() => {
+  /** N334: thẻ gửi từ ngày áp dụng thì bỏ bước theo người gửi (phép kiểm Dot10-6a) — các ca dưới giữ cho thẻ gửi TRƯỚC ngày đó. */
+  const truocApDung = () => conn.prepare(`UPDATE demo_config SET value = '2099-01-01' WHERE key = 'tu_duyet_tu'`).run();
+  check('N170-5 · thẻ gửi trước ngày áp dụng N334, quá 3 ngày chưa duyệt: view hết đề nghị NGAY (chưa quét); quét → tự đóng "Hết hạn duyệt, bước vẫn phải làm" + chuông như từ chối; việc giữ', () => thu(() => {
     lenSos();
     const v = viecHeThong();
     dnb.deNghiBo(gv, v.id, BO);
     conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(d.addDaysIso(TODAY, -1), theCho(v.id).id);
     xoaNho();
     const viewViec = () => ph.coordinationOfStudent(gv, luot.student_id).rows.flatMap((t: any) => t.actions).find((x: any) => x.id === v.id);
+    assert(viewViec()?.deNghiBo, 'thẻ gửi từ ngày áp dụng: tới lượt quét vẫn là đang chờ');
+    truocApDung(); xoaNho();
     assert(viewViec() && viewViec().deNghiBo === null, `view còn đề nghị quá hạn: ${JSON.stringify(viewViec()?.deNghiBo)}`);
     yc.quetYeuCau(TODAY);
     xoaNho();
@@ -228,7 +232,7 @@ export async function runPrN170Tests(t: any) {
     assert(theCho(v.id).trang_thai === 'cho' && hc() === JSON.parse(t3.du_lieu).hanDung, `hoàn tác rút: ${hc()} · ${theCho(v.id).trang_thai}`);
     /* quá hạn duyệt (dừng 3 ngày) → quét: chạy lại, hạn gốc + 3 */
     conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ?, du_lieu = ? WHERE id = ?').run(d.addDaysIso(TODAY, -1), JSON.stringify({ ...JSON.parse(t3.du_lieu), ngayDung: d.addDaysIso(TODAY, -3) }), t3.id);
-    yc.quetYeuCau(TODAY); xoaNho();
+    truocApDung(); yc.quetYeuCau(TODAY); xoaNho();
     assert(theCho(v.id).ly_do_dong === d.LY_DO_HET_HAN_BO && hc() === d.addDaysIso(goc, 3), `hết hạn duyệt: ${hc()} · ${theCho(v.id).ly_do_dong}`);
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
     /* người đổi hạn trong lúc dừng → thẻ đóng không ghi đè */

@@ -19,7 +19,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   /** Bảng hạn rỗng rồi lên bản hôm nay (đồng hồ nghiệp vụ). Trả hôm nay và ngày áp dụng. */
   const lenBan = (truoc?: (g: any) => void) => {
     conn.exec(`DELETE FROM cau_hinh_phien_ban WHERE loai = 'han_mac_dinh'`);
-    conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT10);
+    conn.prepare('DELETE FROM demo_config WHERE key IN (?, ?)').run(mg.KHOA_PR_DOT10, mg.KHOA_TU_DUYET);
     if (truoc) {
       const g = goc(); truoc(g);
       conn.prepare(`INSERT INTO cau_hinh_phien_ban (loai, du_lieu, tao_luc) VALUES ('han_mac_dinh', ?, '2026-01-05T03:00:00.000Z')`).run(JSON.stringify(g));
@@ -40,7 +40,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     const { homNay, tu, ap } = lenBan();
     const ds = ch.dsBanHan();
     bang([soBan(), ds.at(-1).tu, ds.at(-1).luc, ap.length], [1, tu, `${homNay}T17:00:00.000Z`, 1], 'bản mới');
-    bang((conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(mg.KHOA_PR_DOT10) as any)?.value, tu, 'mốc áp dụng');
+    for (const k of [mg.KHOA_PR_DOT10, mg.KHOA_TU_DUYET]) bang((conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(k) as any)?.value, tu, `mốc ${k}`);
     mg.migratePrDot10Han(conn, ap); ch.xoaNhoHan();
     bang([soBan(), ap.length], [1, 1], 'chạy lần hai');
   }));
@@ -522,4 +522,191 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     assert(sch.classProgress(nguon).finalWeekStart !== cu, 'Final có dời');
     bang([lenh5(s).han_gvcn, lenh5(s).han_gvbm], ['2027-01-17', '2027-01-17'], 'dời Final');
   }));
+  /* ------------------------------------------------------------------ Việc 6 · N334: Head không duyệt thì làm theo người gửi */
+  console.log('\nĐỢT 10 — quá hạn duyệt thì làm theo yêu cầu');
+  const cases: any = await import('../cases/cases.ts');
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const suaTt: any = await import('../duyet/deXuatSua.ts');
+  const dnh: any = await import('../worklist/deNghiHan.ts');
+  const dnb: any = await import('../yThuc/deNghiBo.ts');
+  const vt: any = await import('../worklist/mgmttasks.ts');
+  const giao: any = await import('../worklist/giaoViec.ts');
+  const G = '2026-09-14', HEAD = P.mbManager, GVL = P.lrTeacher;
+  const the = (id: number) => mot('SELECT * FROM yeu_cau_duyet WHERE id = ?', id);
+  const cuoi = (loai: string) => mot('SELECT MAX(id) i FROM yeu_cau_duyet WHERE loai = ?', loai).i as number;
+  const quet = () => { conn.prepare(`UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'`).run(); xoaNho(); yc.quetYeuCau(); xoaNho(); };
+  const khoa6 = (v: string | null) => { conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_TU_DUYET); if (v !== null) setConfig(mg.KHOA_TU_DUYET, v); xoaNho(); };
+  /** Chỉ các thẻ này còn hạn duyệt — thẻ có sẵn của bộ mẫu không lẫn vào lượt quét. */
+  const chiCon = (...ids: number[]) => { conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = NULL WHERE trang_thai = 'cho' AND id NOT IN (${ids.join(',')})`).run(); xoaNho(); };
+  const lop6 = mot(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number;
+  const em6 = () => {
+    const sid = em5(lop6);
+    conn.prepare('UPDATE learning_cycles SET route = ?, programme_code = NULL, started_at = ? WHERE student_id = ?').run('LT1', '2026-07-27', sid);
+    return sid;
+  };
+  const case6 = () => cases.reportIssue(GVL, { studentId: em6(), topic: 'listening', title: `Nghe sót ${stt}`, summary: 'Section 1–2 sai 6/20 câu điền số.',
+    primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `d106-${stt}` }).id as number;
+  const pa6 = (caseId: number, o: Record<string, unknown> = {}) => Math.max(...cases.recordIntervention(GVL, caseId, { kind: 'self_study', description: 'Nghe chép 15 phút mỗi ngày',
+    performerSelf: true, status: 'started', startedDate: G, ...o }).interventions.map((i: any) => i.id)) as number;
+  const chuyen6 = (tuan: string | null = W1101) => { const { nguon, dich } = dung5(); const s = em5(nguon); xoaNho();
+    return { id: lenh.guiDeXuatChuyenLop(loadPrincipal(GV5[0]), s, { toClassId: dich, tuan, lyDo: 'Hợp trình độ' }).id as number, s, nguon, dich }; };
+  const viecTay6 = (han = '2026-09-30') => {
+    const id = vt.createMgmtTask(HEAD, { title: 'Gọi PH lớp FT 101', assigneeUserId: GVL.userId, due: '2026-09-20', branchId: MB5 }).id as number;
+    xoaNho(); dnh.deNghiHan(GVL, 'van_hanh', id, { han, lyDo: 'Chờ PH trả lời' }); xoaNho(); return { viec: id, id: cuoi('doi_han') };
+  };
+  const bo6 = () => {
+    for (const x of nhieu(`SELECT x.id, ta.user_id u FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active'
+        JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' WHERE x.status = 'pending' ORDER BY x.id`)) {
+      try { dnb.deNghiBo(loadPrincipal(x.u), x.id, { reasonCode: Object.keys(d.COORDINATION_REMOVE_REASON_LABEL)[0], reasonText: 'PH đã gặp Head rồi' }); xoaNho(); return { viec: x.id as number, id: cuoi('bo_phoi_hop') }; } catch { xoaNho(); }
+    }
+    throw new Error('bộ mẫu: cần một bước Phối hợp SOS đề nghị bỏ được');
+  };
+  /** Chỉ Case máy tạo từ Test gửi "Không cần theo dõi" được — lấy Case có sẵn của bộ mẫu, GV đang dạy lớp HV gửi. */
+  const khongTheoDoi6 = (): number => {
+    for (const x of nhieu(`SELECT sc.id, ta.user_id u FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.branch_id = ?
+        JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' WHERE sc.status != 'done' AND sc.origin_kind != 'teacher_report' ORDER BY sc.id, ta.is_core DESC`, MB5)) {
+      try { sosAuto.guiKhongTheoDoi(loadPrincipal(x.u), x.id, { reasonCode: 'single_incident' }); xoaNho(); return cuoi('khong_theo_doi'); } catch { xoaNho(); }
+    }
+    throw new Error('bộ mẫu: cần một Case máy tạo gửi "Không cần theo dõi" được');
+  };
+  type Dung6 = { id: number; nguoiGui: number; duLieu?: unknown };
+  const LOAI6: [string, string, () => Dung6][] = [
+    ['de_xuat_pa', G, () => { pa6(case6(), { kind: 'tutor', description: 'Kèm Section 2', status: 'planned', needsApproval: true, startedDate: undefined }); return { id: cuoi('de_xuat_pa'), nguoiGui: GVL.userId }; }],
+    ['sua_thong_tin', G, () => { suaTt.guiDeXuatSua(GVL, em6(), { truong: 'target', moi: 7, lyDo: 'PH đăng ký thi 12/2026, cần 7.0.' }); return { id: cuoi('sua_thong_tin'), nguoiGui: GVL.userId }; }],
+    ['khong_theo_doi', G, () => { const id = khongTheoDoi6(); return { id, nguoiGui: the(id).nguoi_xin }; }],
+    ['de_xuat_chuyen_lop', T4, () => { const c = chuyen6(); return { id: c.id, nguoiGui: GV5[0], duLieu: { lopDichId: c.dich, tuan: W1101, resetBac: false } }; }],
+    ['xin_xoa', G, () => { const c = case6(); pa6(c); conn.prepare(`UPDATE case_interventions SET preset = 1 WHERE case_id = ?`).run(c); xoaNho(); cases.xoaCase(GVL, c); return { id: cuoi('xin_xoa'), nguoiGui: GVL.userId }; }],
+    ['doi_han', G, () => ({ id: viecTay6().id, nguoiGui: GVL.userId })],
+    ['bo_phoi_hop', G, () => { const x = bo6(); return { id: x.id, nguoiGui: the(x.id).nguoi_xin }; }],
+  ];
+  /** Dựng thẻ ở ngày `n`, khoá áp dụng = `n`; trả ngày hết hạn. */
+  const dung6 = (n: string, tao: () => Dung6) => { ngay(n); khoa6(n); const t6 = tao(); chiCon(t6.id); return { ...t6, han: the(t6.id).han_duyet as string }; };
+  /* Ảnh mọi bảng nghiệp vụ để so "Head bấm" với "quá hạn": bỏ chuông, nhật ký, mốc quét. */
+  const BO6 = new Set(['audit_logs', 'notifications', 'moc_he_thong', 'demo_config', 'sqlite_sequence']);
+  const BANG6 = nhieu(`SELECT name FROM sqlite_master WHERE type = 'table'`).map((x) => x.name as string).filter((x) => !BO6.has(x) && !x.startsWith('sqlite_'));
+  /* Người theo dõi: Head bấm thì Head là người ra lệnh, tự duyệt thì là người gửi — so VIỆC nào có người theo dõi, không so ai. */
+  const anh6 = () => new Map(BANG6.map((b) => [b, nhieu(b === 'viec_theo_doi' ? 'SELECT DISTINCT loai, ref_id FROM viec_theo_doi ORDER BY 1, 2' : `SELECT * FROM "${b}"`)]));
+  const GIO = /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z/g;
+  const lech6 = (a: Map<string, any[]>, b: Map<string, any[]>, gui: number) => {
+    const ra: string[] = [];
+    for (const [t0, x] of a) {
+      const y = b.get(t0)!;
+      if (x.length !== y.length) { ra.push(`${t0}: ${x.length} dòng ↔ ${y.length}`); continue; }
+      x.forEach((r, i) => { for (const k of Object.keys(r)) {
+        const [u, v] = [r[k], y[i][k]]; if (u === v) continue;
+        if (u === HEAD.userId && (v === null || v === gui)) continue;   // người làm: Head ↔ để trống / người gửi
+        if (typeof u === 'string' && typeof v === 'string' && u.replace(GIO, '') === v.replace(GIO, '')) continue;
+        if (t0 === 'ghi_dao' && k === 'du_lieu' || t0 === 'thung_rac' && k === 'du_lieu') continue;
+        if (t0 === 'journey_events' && k === 'title' && v.includes('quá hạn')) continue;   // Hành trình nói rõ không ai bấm duyệt
+        if (t0 === 'yeu_cau_duyet' && k === 'tra_loi' && u === null && v === 'Tự duyệt vì quá hạn') continue;
+        ra.push(`${t0}.${k}: ${String(u).slice(0, 60)} ↔ ${String(v).slice(0, 60)}`);
+      } });
+    }
+    return ra;
+  };
+  const cho6 = (ten: string, fn: () => void) => check(ten, cl(fn));
+  const TIN6 = 'Đã làm theo yêu cầu, % chưa trả lời trong hạn';
+
+  for (const [loai, n, tao] of LOAI6) {
+    cho6(`Dot10-6a · ${loai}: hết ngày cuối chưa duyệt; hôm sau tự duyệt, mọi bảng giống Head bấm; người gửi + Head mỗi người một tin`, () => {
+      const c = dung6(n, tao);
+      ngay(c.han); quet(); bang(the(c.id).trang_thai, 'cho', 'đúng ngày cuối');
+      ngay(cong(c.han, 1)); assert(n !== T4 || cong(c.han, 1) < W1101, 'tuần vào chưa qua');
+      conn.exec('SAVEPOINT s6'); yc.duyetYeuCau(HEAD, c.id, { duLieu: c.duLieu }); const a = anh6(); conn.exec('ROLLBACK TO s6'); conn.exec('RELEASE s6'); xoaNho();
+      quet();
+      const y = the(c.id);
+      bang([y.trang_thai, y.nguoi_duyet, y.tra_loi, y.tu_duyet, y.loi_tu_duyet], ['duyet', null, 'Tự duyệt vì quá hạn', 0, null], 'thẻ');
+      bang(lech6(a, anh6(), c.nguoiGui), [], 'so với Head bấm');
+      const tin = nhieu(`SELECT user_id u, COUNT(*) n FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ? AND title LIKE ? GROUP BY 1`, c.id, `${TIN6}%`);
+      assert(tin.some((x) => x.u === c.nguoiGui) && tin.some((x) => x.u === HEAD.userId) && tin.every((x) => x.n === 1), `tin: ${JSON.stringify(tin)}`);
+      bang(mot(`SELECT COUNT(*) n FROM notifications WHERE dedup_key = ? AND title LIKE '%Đã duyệt%'`, `duyet_ket_qua:${c.id}`).n, 0, 'không gửi thêm tin "Đã duyệt"');
+      quet(); bang(nhieu(`SELECT 1 FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ? AND title LIKE ?`, c.id, `${TIN6}%`).length, tin.length, 'quét lần hai');
+    });
+    cho6(`Dot10-6b · ${loai}: Head huỷ quyết định của thẻ tự duyệt, quét lại không tự duyệt nữa; Hoàn tác huỷ vẫn được`, () => {
+      const c = dung6(n, tao);
+      ngay(cong(c.han, 1)); quet(); bang(the(c.id).trang_thai, 'duyet', 'tự duyệt');
+      voiXacNhan(() => yc.huyQuyetDinh(HEAD, c.id)); xoaNho();
+      bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['cho', 'Head đã huỷ'], 'huỷ');
+      quet(); bang(the(c.id).trang_thai, 'cho', 'quét lại');
+      yc.boHuyQuyetDinh(HEAD, c.id); xoaNho(); bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['duyet', null], 'hoàn tác huỷ');
+    });
+  }
+
+  /** Thẻ không làm được: ở lại, có lý do, một tin mỗi người; quét lần hai không thêm. */
+  const khongLam = (id: number, mau: RegExp, gui: number) => {
+    quet();
+    const y = the(id);
+    assert(y.trang_thai === 'cho' && mau.test(y.loi_tu_duyet ?? ''), `${y.loai}: ${y.trang_thai} · ${y.loi_tu_duyet}`);
+    const dem = () => nhieu(`SELECT user_id u, COUNT(*) n FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ? AND title LIKE 'Chưa làm theo được%' GROUP BY 1 ORDER BY 1`, id);
+    const lan1 = dem(); assert(lan1.some((x) => x.u === gui) && lan1.some((x) => x.u === HEAD.userId) && lan1.every((x) => x.n === 1), `tin lỗi: ${JSON.stringify(lan1)}`);
+    quet(); bang(dem(), lan1, 'quét lần hai');
+  };
+  const loi6 = (ten: string, n: string, mau: RegExp, tao: () => Dung6, pha?: (c: Dung6) => void) => cho6(`Dot10-6c · ${ten}: thẻ ở lại, có lý do, một tin`, () => {
+    const c = dung6(n, tao); ngay(cong(c.han, 1)); pha?.(c); xoaNho(); khongLam(c.id, mau, c.nguoiGui);
+  });
+  loi6('chuyển lớp chưa chọn lớp đến', T4, /^Chưa chọn lớp chuyển đến/, () => { const { nguon } = dung5(); const s = em5(nguon); xoaNho();
+    return { id: lenh.guiDeXuatChuyenLop(loadPrincipal(GV5[0]), s, { toClassId: null, tuan: null, lyDo: 'Hợp trình độ' }).id, nguoiGui: GV5[0] }; });
+  loi6('chuyển lớp, lớp đến đã đóng', T4, /^Lớp chuyển đến đã đóng/, () => ({ id: chuyen6().id, nguoiGui: GV5[0] }),
+    (c) => conn.prepare(`UPDATE classes SET status = 'closed' WHERE id = json_extract((SELECT du_lieu FROM yeu_cau_duyet WHERE id = ?), '$.lopDichId')`).run(c.id));
+  loi6('chuyển lớp, tuần vào đã qua', T4, /^Tuần vào lớp .*đã qua/, () => { const id = chuyen6(W0401).id; conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run('2027-01-12', id); return { id, nguoiGui: GV5[0] }; });
+  loi6('sửa thông tin loại khác', G, /^Head phải tự làm ở màn gốc/, () => { suaTt.guiDeXuatSua(GVL, em6(), { truong: 'khac', moi: 'Cập nhật số điện thoại PH', lyDo: 'PH đổi số hôm qua.' }); return { id: cuoi('sua_thong_tin'), nguoiGui: GVL.userId }; });
+  loi6('hạn mới đã qua', G, /^Hạn đề nghị .*đã qua/, () => ({ id: viecTay6('2026-09-16').id, nguoiGui: GVL.userId }));
+  loi6('Case đủ 3 PA', G, /3 PA/, () => { const k = case6(); pa6(k); pa6(k); pa6(k, { kind: 'tutor', description: 'Kèm Section 2', status: 'planned', needsApproval: true, startedDate: undefined }); return { id: cuoi('de_xuat_pa'), nguoiGui: GVL.userId }; },
+    (c) => conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, needs_approval, approval_state, started_date, performer_user_id, created_at, updated_at, recorded_by)
+      SELECT case_id, 'self_study', 'PA thứ ba', 'started', 0, NULL, ?, performer_user_id, created_at, updated_at, recorded_by FROM case_interventions WHERE id = ?`).run(G, the(c.id).doi_tuong_id));
+
+  cho6('Dot10-6d · thẻ lỗi không kéo thẻ khác; người gửi sửa thẻ lỗi thì xoá lỗi và thử lại', () => {
+    ngay(T4); khoa6(T4);
+    const tot = chuyen6(), xau = (() => { const { nguon } = dung5(); const s = em5(nguon); xoaNho(); return lenh.guiDeXuatChuyenLop(loadPrincipal(GV5[0]), s, { toClassId: null, tuan: null, lyDo: 'Hợp trình độ' }).id as number; })();
+    chiCon(tot.id, xau); ngay(cong([the(tot.id).han_duyet, the(xau).han_duyet].sort()[1], 1)); quet();
+    bang([the(tot.id).trang_thai, the(xau).trang_thai], ['duyet', 'cho'], 'hai thẻ');
+    const { dich } = dung5();
+    yc.suaYeuCau(loadPrincipal(GV5[0]), xau, { toClassId: dich, tuan: W1801, lyDo: 'Hợp trình độ' }); xoaNho();
+    bang(the(xau).loi_tu_duyet, null, 'sửa xong hết lỗi');
+    quet(); assert(the(xau).trang_thai === 'duyet' || the(xau).han_duyet >= dm.demoToday(), 'thử lại khi quá hạn');
+  });
+  cho6('Dot10-6e · thẻ gửi trước ngày áp dụng và khi chưa có khoá: không tự duyệt; Đề nghị bỏ cũ hết hạn thì bước chạy lại', () => {
+    for (const k of [null, cong(G, 1)]) {
+      const ds = LOAI6.filter((x) => x[1] === G).map(([l, , tao]) => { conn.exec('SAVEPOINT c6'); const c = dung6(G, tao); khoa6(k); ngay(cong(c.han, 1)); quet(); const y = the(c.id); conn.exec('ROLLBACK TO c6'); conn.exec('RELEASE c6'); xoaNho(); return [l, y.trang_thai, y.ly_do_dong]; });
+      for (const [l, tt, ld] of ds) bang([tt, ld], l === 'bo_phoi_hop' ? ['tu_dong', d.LY_DO_HET_HAN_BO] : ['cho', null], `${l} (khoá ${k})`);
+    }
+  });
+  cho6('Dot10-6f · Từ chối Đề nghị bỏ vẫn cho bước chạy lại; Xin ý kiến quá hạn vẫn chờ', () => {
+    ngay(G); khoa6(G); const x = bo6(); yc.tuChoiYeuCau(HEAD, x.id, 'Vẫn phải gặp PH'); xoaNho();
+    bang(mot('SELECT status s FROM sos_coordination_actions WHERE id = ?', x.viec).s, 'pending', 'bước');
+    const xin = mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'xin_y_kien' AND trang_thai = 'cho' LIMIT 1`)?.id;
+    if (xin) { conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ?, tao_luc = ? WHERE id = ?').run(G, `${G}T03:00:00.000Z`, xin); ngay(cong(G, 1)); quet(); bang(the(xin).trang_thai, 'cho', 'Xin ý kiến'); }
+  });
+  cho6('Dot10-6g · DTO: nói trước ở thẻ sẽ tự duyệt, lý do ở thẻ lỗi, không nói ở loại khác / thẻ cũ; nhãn Tự duyệt · quá hạn', () => {
+    const c = dung6(G, () => ({ id: viecTay6().id, nguoiGui: GVL.userId }));
+    const dto = (id: number) => yc.theCuaDoiTuong(the(id).doi_tuong_loai, [the(id).doi_tuong_id]).find((x: any) => x.id === id);
+    bang([dto(c.id).tuDuyetHet, dto(c.id).loiTuDuyet], ['Người giao', null], 'việc giao tay');
+    const pa = LOAI6[0][2](); bang(dto(pa.id).tuDuyetHet, 'Head', 'Đề xuất PA');
+    khoa6(cong(G, 1)); bang(dto(pa.id).tuDuyetHet, null, 'thẻ gửi trước ngày áp dụng');
+    khoa6(null); bang(dto(pa.id).tuDuyetHet, null, 'không khoá');
+    khoa6(G); chiCon(pa.id); ngay(cong(the(pa.id).han_duyet, 1)); quet();
+    bang(d.nhanThe(dto(pa.id)).chu, 'Tự duyệt · quá hạn', 'nhãn');
+    bang(d.nhanThe({ trangThai: 'duyet', tuDuyet: true, nguoiDuyet: 'A', lyDoDong: null }).chu, 'Đã duyệt · tự duyệt', 'Head tự duyệt thẻ mình');
+    bang(d.nhanThe({ trangThai: 'tu_dong', tuDuyet: false, nguoiDuyet: null, lyDoDong: d.LY_DO_TU_CHOT_Y_THUC }).chu, 'Tự duyệt · quá hạn', 'Ý thức tự chốt');
+    bang(d.nhanThe({ trangThai: 'tu_dong', tuDuyet: false, nguoiDuyet: null, lyDoDong: 'Việc đã đổi' }).chu, 'Tự đóng', 'đóng vì hết ý nghĩa');
+  });
+  cho6('Dot10-6h · chuông: tin quá hạn tách kết quả ở đầu; người không phải Head không duyệt được và không có đường gọi tự duyệt', () => {
+    const kq = (title: string) => d.tachTin({ kind: 'duyet_ket_qua', title });
+    bang(kq('Đã làm theo yêu cầu, người giao chưa trả lời trong hạn · Đề nghị đổi hạn'), { kq: { tone: 'ok', chu: 'Đã làm theo yêu cầu' }, chu: 'Người giao chưa trả lời trong hạn · Đề nghị đổi hạn' }, 'đã làm');
+    bang(kq('Chưa làm theo được: Hạn đề nghị 16/09 đã qua · Đề nghị đổi hạn'), { kq: { tone: 'bad', chu: 'Chưa làm theo được' }, chu: 'Hạn đề nghị 16/09 đã qua · Đề nghị đổi hạn' }, 'chưa làm được');
+    const c = dung6(G, LOAI6[0][2]); let ma = 0; try { yc.duyetYeuCau(GVL, c.id, {}); } catch (e: any) { ma = e.status; }
+    bang([ma, the(c.id).trang_thai, yc.tuDuyetQuaHan], [403, 'cho', undefined], 'GV gọi Duyệt');
+  });
+  cho6('Dot10-6i · đề xuất WL thiếu thư: quá hạn vẫn chờ Head, thẻ nói lý do, một tin; thẻ gửi trước ngày áp dụng thì im như cũ', () => {
+    for (const cu of [false, true]) {
+      conn.exec('SAVEPOINT i6');
+      ngay(G); khoa6(cu ? cong(G, 1) : G);
+      const s = em6(), m = Number(conn.prepare(`INSERT INTO discipline_measures (student_id, class_id, kind, status, owner_user_id, created_at, created_by) VALUES (?,?, 'wl_3', 'cho_duyet', ?,?,?)`)
+        .run(s, lop6, GVL.userId, `${G}T03:00:00.000Z`, GVL.userId).lastInsertRowid);
+      const id = yc.taoYeuCau(conn, { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: m, hocVienId: s, lopId: lop6, nguoiXin: GVL.userId, lyDo: 'Vượt bậc', duLieu: { kind: 'wl_3' } }) as number;
+      chiCon(id); ngay(cong(the(id).han_duyet, 1));
+      if (cu) { quet(); bang([the(id).trang_thai, the(id).loi_tu_duyet], ['cho', null], 'thẻ cũ'); } else khongLam(id, /^Chưa có thư cảnh cáo/, GVL.userId);
+      conn.exec('ROLLBACK TO i6'); conn.exec('RELEASE i6'); xoaNho();
+    }
+  });
 }

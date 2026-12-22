@@ -472,7 +472,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'cho-ql', ten: 'Chờ Head duyệt lâu',
-      may: ['Head trả lời trong {han:ql_duyet_pa}; quá hạn Head và Quản trị nhận tin.', 'PA khác quy chế quá {han:giu_pa_gv}: máy chốt theo PA của GV.'],
+      may: ['Head trả lời trong {han:ql_duyet_pa}; quá hạn thì làm theo yêu cầu, bạn nhận tin.', 'PA khác quy chế quá {han:giu_pa_gv}: máy chốt theo PA của GV.'],
       ban: 'Xem ở <b>Yêu cầu của tôi</b>; Head chưa trả lời thì rút được.',
       ai: ['PA cũ vẫn chạy trong lúc chờ.'],
       tuKhac: ['chờ duyệt', 'duyệt lâu', 'yêu cầu', 'approval'],

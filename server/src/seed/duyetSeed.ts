@@ -58,7 +58,7 @@ export function buildDuyetDemo(ctx: BuildCtx): { the: number } {
     const ivId = deXuat(loadPrincipal(ca.owner_user_id), ca.id, 'Tutor 1-1 hai buổi mỗi tuần đến Mock Test kế tiếp');
     const han = addDays(DEMO_DATE, -1);
     conn.prepare('UPDATE case_interventions SET approval_due = ? WHERE id = ?').run(han, ivId);
-    conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = ? WHERE loai = 'de_xuat_pa' AND doi_tuong_id = ? AND trang_thai = 'cho'`).run(han, ivId);
+    conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = ?, tao_luc = ? WHERE loai = 'de_xuat_pa' AND doi_tuong_id = ? AND trang_thai = 'cho'`).run(han, `${addDays(han, -4)}T03:00:00.000Z`, ivId);
   }
 
   // (b) GVBM Trang Xin ý kiến QL — PA đang chạy của Case Trang phụ trách

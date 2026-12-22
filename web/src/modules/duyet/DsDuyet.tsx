@@ -7,7 +7,7 @@ import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { PHAN_LOAI_LABEL, mucHan, nhanTrangThaiYc, ngay as ngayHien, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { PHAN_LOAI_LABEL, mucHan, nhanThe, ngay as ngayHien, type TheYeuCauDto } from '@shared/domain/index.ts';
 
 /**
  * CHO-DUYET-TAI-CHO (mockup v24 `cong-viec-gon.html` H1 · H2, chủ SP 24/11 — thay khối em + panel duyệt bên phải):
@@ -88,7 +88,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
   const chip = y.loai === 'de_xuat_pa' || y.loai === 'giu_pa_gv';
   const phu = y.phu ? dich(y.phu) : null;
   const gui = y.nguoiXin ? (y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn gửi') : t('{ten} gửi', { ten: y.nguoiXin })) : '';
-  const tt = nhanTrangThaiYc(y.trangThai, y.tuDuyet);
+  const tt = nhanThe(y);
   const muc = cho && y.hanDuyet ? mucHan(y.hanDuyet, homNay) : null;
   return (
     <div className="dyc-yc" id={`the-${y.id}`} data-mo={dangMo || undefined} data-nhan={nhanId === y.id || undefined}>

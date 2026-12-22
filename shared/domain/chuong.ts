@@ -200,10 +200,13 @@ export type KetQuaTin = { tone: 'ok' | 'bad' | 'trung'; chu: string };
 const KQ_YC: [RegExp, KetQuaTin['tone'], string][] = [
   [/ · Đã duyệt$/, 'ok', t('Đã duyệt')], [/ · Bị từ chối:? ?/, 'bad', t('Từ chối')], [/ · Đã trả lời:? ?/, 'trung', t('Đã trả lời')], [/ · Tự đóng:? ?/, 'trung', t('Tự đóng')],
 ];
+/** N334: tin quá hạn đứng ĐẦU tiêu đề ("Đã làm theo yêu cầu, Head chưa trả lời trong hạn · {loại} · {HV}"). */
+const DAU_YC: [string, KetQuaTin['tone'], string][] = [['Đã làm theo yêu cầu, ', 'ok', t('Đã làm theo yêu cầu')], ['Chưa làm theo được: ', 'bad', t('Chưa làm theo được')]];
 export function tachTin(n: { kind: string | null; title: string }): { kq: KetQuaTin | null; chu: string } {
   /* GD-4d (⓪ dòng 18, ⑤ H5): tên bậc trong tin (chuỗi máy chủ "Thu hồi Report 2") viết hoa, dạng tắt — một khái niệm một cách viết. */
   const tieuDe = bacNgan(n.title ?? '');
   if (n.kind === 'duyet_ket_qua' || n.kind === 'duyet_tu_choi') {
+    for (const [dau, tone, chu] of DAU_YC) if (tieuDe.startsWith(dau)) return { kq: { tone, chu }, chu: tieuDe[dau.length].toUpperCase() + tieuDe.slice(dau.length + 1) };
     for (const [re, tone, chu] of KQ_YC) {
       const m = re.exec(tieuDe);
       if (!m) continue;

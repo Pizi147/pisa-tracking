@@ -2147,7 +2147,8 @@ CREATE TABLE yeu_cau_duyet (
   ly_do TEXT, bang_chung TEXT, du_lieu TEXT,
   han_duyet TEXT, trang_thai TEXT NOT NULL DEFAULT 'cho',
   nguoi_duyet INTEGER REFERENCES users(id), ly_do_tu_choi TEXT, tra_loi TEXT, ly_do_dong TEXT,
-  tu_duyet INTEGER NOT NULL DEFAULT 0, tao_luc TEXT NOT NULL, xu_ly_luc TEXT
+  tu_duyet INTEGER NOT NULL DEFAULT 0, tao_luc TEXT NOT NULL, xu_ly_luc TEXT,
+  loi_tu_duyet TEXT   -- N334: quá hạn mà chưa làm theo người gửi được — lý do; có chữ = không tự thử lại
 );
 CREATE INDEX ix_ycd_trang_thai ON yeu_cau_duyet (trang_thai, phan_loai);
 CREATE INDEX ix_ycd_doi_tuong ON yeu_cau_duyet (doi_tuong_loai, doi_tuong_id);

@@ -35,7 +35,7 @@ const HD_QL_DAY: HuongDan = {
       khiCo: 'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.',
       buoc: ['Tab <b>Chờ duyệt</b>: bấm dòng.', 'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.', 'Xin ý kiến: <b>Trả lời…</b>.'],
       xong: 'Thẻ rời danh sách; người gửi nhận tin.',
-      han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn vẫn chờ.',
+      han: '{han:ql_duyet_pa}, tính cả ngày gửi; quá hạn thì làm theo người gửi.',
       sai: '<b>Hoàn tác</b>; về sau: <b>Huỷ quyết định</b> ở Đã xử lý.',
       sau: 'Duyệt Đề xuất PA: PA mới chạy từ ngày duyệt.',
       tuKhac: ['duyệt', 'từ chối', 'đề xuất', 'xin ý kiến', 'xin xoá', 'dời lịch', 'không theo dõi', 'chuyển lớp', 'approve', 'reject', 'request'],
@@ -390,7 +390,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'duyet-qua-han', ten: 'Thẻ chờ duyệt quá hạn', the: 'duyet',
       may: ['Thẻ quá hạn xếp trước, tô đỏ; ô Chờ duyệt ở Tổng quan ghi số quá hạn.', 'PA khác quy chế quá hạn: máy chốt theo PA của GV; Ý thức: theo GVCN.'],
-      ban: 'Mở <b>Chờ duyệt</b>, quyết thẻ quá hạn trước; loại khác vẫn chờ bạn.',
+      ban: 'Mở <b>Chờ duyệt</b>, quyết thẻ sắp tới hạn trước; quá hạn thì làm theo người gửi, riêng <b>Xin ý kiến</b> vẫn chờ bạn.',
       ai: ['Người gửi nhận tin khi bạn quyết.'],
       tuKhac: ['chờ duyệt', 'quá hạn', 'tự duyệt', 'overdue approval'],
     },
@@ -738,7 +738,7 @@ const HD_QL_DAY: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'han-xac-nhan', 'han-ket-qua', 'han-vi-pham', 'dau-gach', 'sos-case', 'nhan-xet'),
-    { id: 'ql-han-duyet', ten: 'Hạn trả lời thẻ', buoc: ['Mọi thẻ Chờ duyệt: {han:ql_duyet_pa}, tính cả ngày gửi (<b>Hạn mặc định</b>).', 'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn máy chốt theo PA của GV. Ý thức quá hạn: máy chốt theo GVCN; loại khác vẫn chờ.'] },
+    { id: 'ql-han-duyet', ten: 'Hạn trả lời thẻ', buoc: ['Thẻ Chờ duyệt: {han:ql_duyet_pa}, tính cả ngày gửi (<b>Hạn mặc định</b>); Đề nghị bỏ bước: hạn ghi trên thẻ.', 'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn máy chốt theo PA của GV. Ý thức quá hạn: máy chốt theo GVCN; loại khác: làm theo người gửi. <b>Xin ý kiến</b> vẫn chờ.'] },
     { id: 'ql-tu-choi', ten: 'Từ chối', buoc: ['Lý do bắt buộc; người gửi đọc được.', 'Từ chối đề xuất PA: việc cũ của GV quay lại kèm lý do.', 'Từ chối Ý thức: vi phạm về <b>Cần làm</b>, bậc giữ nguyên.'] },
     { id: 'ql-de-xuat-pa', ten: 'Đề xuất PA khác', buoc: ['GV gửi khi Xác nhận PA hoặc khi PA đang chạy; Case "Chờ duyệt đổi PA".', 'Duyệt: PA mới chạy từ ngày duyệt.', '<b>Xin ý kiến</b>: chỉ trả lời, PA vẫn chạy; câu trả lời ghi vào lịch sử HV.'] },
     { id: 'ql-tu-duyet', ten: 'Head tự gửi', buoc: ['Thẻ bạn tự gửi: "Bạn tự gửi · tự duyệt được".', 'Có nhật ký, báo Quản trị.'] },

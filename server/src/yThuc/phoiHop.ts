@@ -19,6 +19,7 @@ import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../stude
 import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot, scoresOf } from '../fasttrack/attempts.ts';
 import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
 import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
+import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
@@ -1169,7 +1170,10 @@ export function ghiBo(p: Principal, r: any, code: string, text: string): void {
 /** Đối tượng thẻ "Đề nghị bỏ" — một thẻ đang chờ mỗi việc (`ux_ycd_dang_cho`). */
 export const DOI_TUONG_BO = 'sos_coordination_action';
 
-/** Đề nghị bỏ đang chờ (còn hạn — thẻ quá hạn coi như hết dù lượt quét chưa chạy) của các việc — MỘT câu; không id → 0 câu. */
+/**
+ * Đề nghị bỏ đang chờ của các việc — MỘT câu; không id → 0 câu. Quá hạn: thẻ gửi từ ngày áp dụng N334 vẫn là đang chờ (sắp tự duyệt, hoặc chưa làm được và còn lý do);
+ * thẻ cũ hơn coi như hết dù lượt quét chưa chạy.
+ */
 export type DeNghiBo = { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null };
 /** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở; việc TVV chỉ Trao đổi với PH nguồn SOS — N237 ④) — lọc trước để không đọc thẻ thừa. */
 const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && (!laViecTvvBaoPh(r.kind) || r.kind === 'talk_family');
@@ -1177,7 +1181,8 @@ export function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
   const out = new Map<number, DeNghiBo>();
   if (!ids.length) return out;
   for (const y of db().prepare(`SELECT id, doi_tuong_id, han_duyet, ly_do, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho'
-      AND doi_tuong_loai = ? AND doi_tuong_id IN (${DS_JSON}) AND (han_duyet IS NULL OR han_duyet >= ?)`).all(DOI_TUONG_BO, JSON.stringify(ids), demoToday()) as any[]) {
+      AND doi_tuong_loai = ? AND doi_tuong_id IN (${DS_JSON}) AND (han_duyet IS NULL OR han_duyet >= ?
+        OR date(tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = ?))`).all(DOI_TUONG_BO, JSON.stringify(ids), demoToday(), KHOA_TU_DUYET) as any[]) {
     out.set(y.doi_tuong_id, { id: y.id, han: y.han_duyet ?? null, lyDo: y.ly_do ?? null, nguoiXin: y.nguoi_xin ?? null });
   }
   return out;

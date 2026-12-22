@@ -10,6 +10,7 @@
  * làm thêm bước sau đó thì theo dõi lại. Không là quyền đọc, không tin "Cập nhật" mới, không chuông (N72 ①).
  * Dựng theo LÔ: mỗi loại tuyến MỘT câu (bước con đọc bằng câu con json) + vài câu chung (vai, theo dõi tay) — không N+1.
  */
+import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
@@ -484,7 +485,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
             CASE WHEN x.status = 'pending' THEN (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
-              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2)) END AS dn_bo
+              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = x.performed_by LEFT JOIN users ptu ON ptu.id = x.phu_trach_id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1))`,

@@ -53,7 +53,7 @@ const ptXuLy = (studentId: number) => () =>
 import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
-import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { dongBoNhacNho } from './nhacNho.ts';
@@ -2031,6 +2031,7 @@ export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number |
 
 /** N125 ①: thẻ thu hồi còn chờ từ trước khi bỏ bước duyệt. */
 export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo GVCN';
+const CHUA_CO_THU = 'Chưa có thư cảnh cáo.';
 
 /**
  * TINH-HINH (chủ SP 12/11 "hết 5 ngày thì quyết định của GVCN là quyết định cuối") — quét trong `quetYeuCau` (khi đọc + quét đêm): thẻ `y_thuc` còn chờ có
@@ -2041,9 +2042,9 @@ export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo G
 export function quetYThucHetHan(conn: any, homNay: string): number {
   /* N125 ① (chủ SP 02/12): thu hồi không cần duyệt — sau N125 không thẻ thu hồi nào ở "chờ" (GVCN / Head áp ngay; Head huỷ quyết định → thẻ ĐÓNG, rà #2503 (4)),
      nên thẻ "xin thu hồi" còn chờ chỉ có thể là thẻ gửi trước lúc lên bản → áp NGAY theo GVCN. */
-  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin, loai = 'thu_hoi_y_thuc' AS n125 FROM yeu_cau_duyet
+  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin, loi_tu_duyet, loai = 'thu_hoi_y_thuc' AS n125 FROM yeu_cau_duyet
     WHERE trang_thai = 'cho' AND (loai = 'thu_hoi_y_thuc' OR (loai IN ('y_thuc', 'sua_khai_bac') AND han_duyet IS NOT NULL AND han_duyet < ?))`)
-    .all(homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; n125: number }[];
+    .all(homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; loi_tu_duyet: string | null; n125: number }[];
   if (!ds.length) return 0;
   /* C-7: MỖI thẻ một savepoint + try/catch — thẻ lỗi (em không còn, thu hồi 409…) chỉ bị bỏ qua + log, các thẻ khác vẫn chốt; không làm 500 mọi đường đọc (`quetTheoMoc`). */
   const chot = (y: (typeof ds)[number]) => {
@@ -2057,7 +2058,8 @@ export function quetYThucHetHan(conn: any, homNay: string): number {
         return;
       }
       if (y.loai === 'y_thuc') {
-        if (deXuatThieuBangChung(y.doi_tuong_id)) return;   // N146: WL không còn bằng chứng → không tự chốt, thẻ còn chờ Head
+        /* N146: WL không còn bằng chứng → không tự chốt, thẻ còn chờ Head; N334: thẻ nói lý do. Có thư lại thì lượt sau tự chốt. */
+        if (deXuatThieuBangChung(y.doi_tuong_id)) { if (!y.loi_tu_duyet) ghiLoiTuDuyet(conn, y.id, CHUA_CO_THU); return; }
         chotDeXuatYThuc(y.doi_tuong_id, homNay, null, true);
       }
       else {

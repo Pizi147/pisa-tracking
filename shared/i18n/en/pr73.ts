@@ -21,7 +21,7 @@ export const EN_PR73 = {
   'GV lớp cũ có việc Bàn giao; quá hạn bạn thấy ở Tổng quan.': 'Old class teachers get a Handover task; when late you see it on Overview.',
   'Tab <b>Chờ duyệt</b>: lọc theo loại, <b>Đã xử lý · 30 ngày</b>, <b>Lớp ▾</b>.': 'Tab <b>Pending approval</b>: filter by type, <b>Handled · 30 days</b>, <b>Class ▾</b>.',
   'Chọn loại yêu cầu, Đã xử lý ở đây.': 'Pick request type and Handled here.',
-  'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn máy chốt theo PA của GV. Ý thức quá hạn: máy chốt theo GVCN; loại khác vẫn chờ.': '<b>Non-standard plan</b> cards: {han:giu_pa_gv}; when late the system settles on the teacher\'s plan. Conduct when late: settles on the homeroom teacher; other types keep waiting.',
+  'Thẻ <b>PA khác quy chế</b>: {han:giu_pa_gv}; quá hạn máy chốt theo PA của GV. Ý thức quá hạn: máy chốt theo GVCN; loại khác: làm theo người gửi. <b>Xin ý kiến</b> vẫn chờ.': '<b>Non-standard plan</b> cards: {han:giu_pa_gv}; when late the system settles on the teacher\'s plan. Conduct when late: settles on the homeroom teacher; other types go through as requested. <b>Ask for advice</b> keeps waiting.',
   'Bàn giao quá hạn không chặn chuyển lớp; Head thấy ở Tổng quan.': 'A late handover does not block the transfer; the Head sees it on Overview.',
   '{hang:kq_thi_that} tính cả ngày thi.': '{hang:kq_thi_that} counting the exam day.',
   'Chọn <b>Tạm dừng / Kết thúc học</b>, <b>Học tiếp</b> hoặc <b>Lộ trình mới</b>.': 'Pick <b>Pause / End study</b>, <b>Continue</b> or <b>New pathway</b>.',

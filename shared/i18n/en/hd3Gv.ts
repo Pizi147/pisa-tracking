@@ -123,7 +123,7 @@ export const EN_HD3_GV = {
   'Head giao việc cho GV ở Tiến độ công việc.': 'The Head assigns a task in Work progress.',
   'Head sửa được.': 'A Head can edit it.',
   'Head phụ trách lớp cũ quyết định; tới tuần bắt đầu máy tự chuyển.': 'The old class Head decides; the system moves the student on the start week.',
-  'Head trả lời trong {han:ql_duyet_pa}; quá hạn Head và Quản trị nhận tin.': 'The Head replies within {han:ql_duyet_pa}; after that Heads and admins are notified.',
+  'Head trả lời trong {han:ql_duyet_pa}; quá hạn thì làm theo yêu cầu, bạn nhận tin.': 'The Head replies within {han:ql_duyet_pa}; after that your request goes through and you are notified.',
   'Head đổi GV dạy lớp và tạo việc bàn giao: GV cũ viết cho GV mới.': 'The Head changes the class teacher and creates a handover: the old teacher writes for the new one.',
   'Sửa ô, hoặc <b>Hoàn tác</b> ngay sau khi lưu; kết quả PA: <b>Sửa kết quả</b>.': 'Edit the cell, or <b>Undo</b> right after saving; PA results: <b>Edit result</b>.',
   'TVV của HV (chưa có TVV: Head) cập nhật kết quả thi, rồi chọn bước tiếp trong {han:buoc_tiep_sau_thi}.': 'The student’s consultant (or Head if none) updates the result, then picks the next step within {han:buoc_tiep_sau_thi}.',

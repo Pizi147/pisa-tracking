@@ -90,6 +90,7 @@ export function raLenh(p: Principal, v: {
   /** N17: chuyển CẢ LỚP ở trang Cuối khoá (POST /classes/:id/transition). N50 (7): dòng một em được sang lớp chi nhánh khác (ô áp chung web giữ cùng chi nhánh). */
   caLop?: boolean;
   /** PR-88 (N295 ㉔): người dùng bấm "Lưu đè" → nhật ký của HV ghi quyết định trước đó. */ luuDe?: boolean;
+  /** N334: lệnh do hệ thống ra (thẻ tự duyệt, `p.userId` null) — cột người ra lệnh bắt buộc, ghi NGƯỜI GỬI đề xuất. */ nguoiRaLenh?: number | null;
   /** PR-88 (N295 ㉕): mã lượt của panel nhiều HV (mỗi lần gọi một HV) → tin của HV vào một tin chung mỗi người nhận. */ luot?: string | null;
 }): { ok: number[]; failed: { studentId: number; message: string }[]; daChuyen: number[] } {
   const conn = db();
@@ -213,7 +214,7 @@ export function raLenh(p: Principal, v: {
       hang.push([
         d.studentId, v.lopNguonId, lopDich?.id ?? null, d.huong, v.boiCanh, tuan, mt?.target ?? null, mt?.kck ? 1 : 0,
         d.ngayThi ?? null, d.huong === 'bao_luu' ? d.ngayXemLai ?? null : null, (d.lyDo ?? '').trim() || null, khac ? 1 : 0,
-        p.userId, homNay, v.tuYeuCauId ?? null, 'cho', han?.gvbm ?? null, han?.gvcn ?? null, nowIso(), nowIso(),
+        p.userId ?? v.nguoiRaLenh, homNay, v.tuYeuCauId ?? null, 'cho', han?.gvbm ?? null, han?.gvcn ?? null, nowIso(), nowIso(),
         /* N36: không gửi cờ (panel không hiện ô) → giữ cờ của lệnh đang chờ. */ (d.resetBac ?? !!cu?.reset_bac) ? 1 : 0,
       ]);
     }
@@ -224,7 +225,7 @@ export function raLenh(p: Principal, v: {
       for (let i = hang.length - 1; i >= 0; i--) {
         if (hang[i][5] !== homNay) continue;
         const sid = hang[i][0] as number;
-        failed.push({ studentId: sid, message: 'Chưa kịp chuyển — gửi lại' });
+        failed.push({ studentId: sid, message: CHUA_KIP_CHUYEN });
         daSua.delete(sid);
         const k = lamLai.findIndex(([s]) => s === sid);
         if (k >= 0) lamLai.splice(k, 1);
@@ -420,13 +421,15 @@ function suaTinNhan(nguon: { id: number; code: string }, id: number, x: DemNhan 
   db().prepare(`UPDATE notifications SET title = ?, body = ? WHERE ${dk}`).run(...chuNhan(x, nguon.code, homNay), ...khoa);
 }
 
+/** Lời gọi sắp hết giờ — chưa ghi, gửi lại là được (không phải lỗi luật; lượt tự duyệt N334 thử lại ở lần quét sau). */
+export const CHUA_KIP_CHUYEN = 'Chưa kịp chuyển — gửi lại';
 /** Đề xuất chuyển lớp của GVCN còn chờ duyệt. */
 export const DE_XUAT_CHO = `loai = 'de_xuat_chuyen_lop' AND doi_tuong_loai = 'student:chuyen-lop' AND trang_thai = 'cho'`;
 /**
  * TRONG tx (PR-84): HV đã có quyết định từ đường khác (panel, chọn nhiều HV, chốt Cuối khoá) → đề xuất đang chờ đóng ngay trong lượt lưu, không đợi lượt quét —
  * để Hoàn tác trả lại được. `tru` = thẻ đang được duyệt (hộp tự chốt "Đã duyệt").
  */
-export function dongDeXuatCho(sids: readonly number[], boi: number, tru: number | null = null): void {
+export function dongDeXuatCho(sids: readonly number[], boi: number | null, tru: number | null = null): void {
   const ds = db().prepare(`SELECT doi_tuong_id AS sid FROM yeu_cau_duyet WHERE ${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON}) AND id IS NOT ?`).all(JSON.stringify(sids), tru) as { sid: number }[];
   for (const { sid } of ds) {
     chotYeuCau(db(), { loai: 'de_xuat_chuyen_lop', doiTuongLoai: 'student:chuyen-lop', doiTuongId: sid }, 'tu_dong', { nguoiDuyet: boi, lyDo: 'Học viên không còn học hoặc đã có quyết định chuyển lớp' });
@@ -1163,7 +1166,8 @@ function tuanDuyet(tuan: string | null): string | null {
 }
 
 /** `khiDuyet` của thẻ Đề xuất chuyển lớp: `duLieu` là ô của panel D do Quản lý sửa (lớp chuyển đến, tuần, Target…) → RA LỆNH (`tu_yeu_cau_id`). */
-export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_id: number | null; ly_do: string | null }, duLieu: unknown): void {
+export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_id: number | null; nguoi_xin?: number | null; ly_do: string | null }, duLieu: unknown): void {
+  const mayLam = p.userId == null;   // N334: thẻ tự duyệt — lý do viết cho người đọc thẻ, không cho Head đang bấm
   const d = (duLieu ?? {}) as { lopDichId?: unknown; tuan?: unknown; lyDo?: unknown; mucTieu?: unknown; ngayThi?: unknown; resetBac?: unknown; banGiao?: unknown; moc?: unknown; luuDe?: unknown };
   if (!yc.hoc_vien_id) throw badRequest('Thẻ không có học viên.');
   kiemMoc(p, yc.hoc_vien_id, d.moc);
@@ -1173,9 +1177,11 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
   ).get(yc.hoc_vien_id) as any;
   if (!enr) throw badRequest('HV không còn học lớp nào.');
   const lopDich = Number(d.lopDichId);
-  if (!lopDich) throw badRequest('Chọn lớp chuyển đến trước khi duyệt.');
+  if (!lopDich) throw badRequest(mayLam ? 'Chưa chọn lớp chuyển đến.' : 'Chọn lớp chuyển đến trước khi duyệt.');
   const dich = lopDichHopLe(lopDich, enr.class_id);
-  if (!dich) throw badRequest('Lớp chuyển đến không hợp lệ.');
+  if (!dich) throw badRequest(mayLam ? 'Lớp chuyển đến đã đóng.' : 'Lớp chuyển đến không hợp lệ.');
+  const tuan = tuanDuyet(typeof d.tuan === 'string' ? d.tuan : null), homNay = demoToday();
+  if (mayLam && tuan && tuan < homNay) throw loi(400, 'Tuần vào lớp {tuan} đã qua.', { tuan: tuanLich(tuan, homNay) });
   /*
    * PR-S5F-a (planning chốt): lớp thường đã tới Cuối khoá → hướng CUỐI KHOÁ (lên lớp / học lại / FT) như panel cả lớp, cùng luật lớp chuyển đến.
    * PR-LCa (planning 08/10): từ tuần Final (cùng mốc `tuCuoiKhoa` của raLenh / Chuyển tiếp lớp), không đợi hết khoá — Lên FT duyệt lúc này
@@ -1183,10 +1189,10 @@ export function apDungDeXuatChuyenLop(p: Principal, yc: { id: number; hoc_vien_i
    */
   const { boiCanh, huong } = huongChuyenMotEm(enr, dich);
   const r = raLenh(p, {
-    lopNguonId: enr.class_id, boiCanh, tuanChung: null, tuYeuCauId: yc.id, luuDe: d.luuDe === true,
+    lopNguonId: enr.class_id, boiCanh, tuanChung: null, tuYeuCauId: yc.id, nguoiRaLenh: yc.nguoi_xin, luuDe: d.luuDe === true,
     dongs: [{
       studentId: yc.hoc_vien_id, huong, toClassId: lopDich,
-      tuan: tuanDuyet(typeof d.tuan === 'string' ? d.tuan : null), mucTieu: soHoacKck(d.mucTieu), ngayThi: typeof d.ngayThi === 'string' ? d.ngayThi : null,
+      tuan, mucTieu: soHoacKck(d.mucTieu), ngayThi: typeof d.ngayThi === 'string' ? d.ngayThi : null,
       lyDo: typeof d.lyDo === 'string' && d.lyDo.trim() ? d.lyDo : yc.ly_do, resetBac: typeof d.resetBac === 'boolean' ? d.resetBac : undefined,
       banGiao: typeof d.banGiao === 'boolean' ? d.banGiao : undefined,   // N153 ②
     }],

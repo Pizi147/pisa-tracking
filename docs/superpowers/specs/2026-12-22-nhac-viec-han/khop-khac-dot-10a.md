@@ -68,3 +68,16 @@ Khung duyệt: `thiet-ke/v51/nhac-viec-han.html?k=2`, `?k=3`.
 | Quản trị › Hạn mặc định | dòng chuyển lớp gộp | thêm dòng "Đổi GV" |
 
 Không bỏ thao tác nào.
+
+## Việc 6: Head không duyệt, thao tác trước → sau
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Head Duyệt, Từ chối, Duyệt hàng loạt | có | giữ |
+| Thẻ quá hạn | nằm chờ mãi | tự làm theo người gửi, thẻ ghi "Tự duyệt · quá hạn" |
+| Đề nghị bỏ bước quá hạn | bước chạy lại | bỏ bước theo người gửi |
+| Đề xuất WL quá hạn, chưa có thư | chờ, không nói lý do | chờ, thẻ ghi "Chưa có thư cảnh cáo." |
+| Thẻ không tự làm được | không có | thẻ ở lại, ghi lý do, một tin cho Head và người gửi |
+| Trước hạn, trên thẻ | chỉ có hạn | nói trước việc gì xảy ra khi quá hạn |
+| Người gửi rút, sửa thẻ | có | giữ |
+
+Thẻ gửi trước ngày áp dụng: như cũ. Không bỏ thao tác nào.
