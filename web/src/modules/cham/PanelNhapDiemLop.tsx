@@ -4,10 +4,10 @@ import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { DiemTheoLop } from './DiemTheoLop.tsx';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
-import { DongTheoDoi } from '../congViec/KhoiGiaoViec.tsx';
+import { DongTheoDoi, OChu } from '../congViec/KhoiGiaoViec.tsx';
 import { OPtGhiDe } from '../congViec/OPtGhiDe.tsx';
 import { useKhoiKhoa } from '../congViec/theoDoiViec.tsx';
-import { quyCheNhapDiem } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, quyCheNhapDiem } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /**
@@ -20,11 +20,15 @@ function KhoiMtCu({ classId }: { classId: number }) {
   const g = gv.g;
   if (loi || xong || !g) return null;
   const ten = g.phuTrach[0]?.ten ?? '';
+  const moTa = g.moTa?.noiDung ?? null;
   return (
-    <div className="pt-4">
+    <div className="grid gap-3 pt-4">
       <KhoiPtHan han={g.han} loaiHan="viec-van-hanh"
         pt={g.coTheDoiNguoi ? <OPtGhiDe it={{ doiNguoi: { loai: 'mt_cu', khoa }, ownerId: g.phuTrach[0]?.id ?? null }} ten={ten} onDoi={() => gv.reload()} /> : ten}
         theoDoi={<DongTheoDoi gon ds={[g]} dat={() => {}} reload={gv.reload} thaoTac={thaoTac} />} />
+      {/* Đợt 8 · Việc 3: Mô tả người giao ghi — người được giao đọc ngay trên trang Nhập điểm; người sửa được thấy ô trống để gõ (như khuôn panel). */}
+      {(moTa || g.coTheSuaMoTa) && <OChu nhan={t('Mô tả')} chu={moTa} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}
+        onLuu={(nd) => thaoTac.suaChu!(g, 'mo_ta', nd, moTa ?? '').then(() => {})} onTaiLai={gv.reload} />}
     </div>
   );
 }

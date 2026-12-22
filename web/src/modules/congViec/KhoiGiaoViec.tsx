@@ -553,7 +553,9 @@ function OMoTa({ g, nhan, chuTep, luu, reload, onXoa, thanhThem }: PropO & { nha
     })() });
     return () => baoMucDau('xoa', null);
   }, [baoMucDau, xoaDuoc, g.loai, g.id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (g.khongDoc || !(moTa || themMoTa || macDinh || anh.coAnh)) return null;
+  /* Đợt 8 · Việc 3: khuôn của dòng nhắc (Nhập điểm, 5 dòng nhắc MT… — loại `k:…`) không có câu mặc định, không có ⋯ "Sửa nội dung" → người sửa được thấy ô trống để gõ; người chỉ xem không thấy khối. */
+  const khuonTrong = String(g.loai).startsWith('k:') && !!g.coTheSuaMoTa;
+  if (g.khongDoc || !(moTa || themMoTa || macDinh || anh.coAnh || khuonTrong)) return null;
   return <OChu nhan={nhan} chu={moTa} macDinh={macDinh} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} moSan={themMoTa && !moTa} anh={{ o: anh, coTheGo: () => !!(g.coTheSuaTep ?? g.coTheSuaMoTa) }} thanhThem={thanhThem}
     placeholder={t('Cần làm gì, lưu ý gì')} onLuu={luu('mo_ta', moTa)} onTaiLai={reload} onXong={() => setThemMoTa(false)}
     duoi={g.khoaMoTa && <p className="m-0 text-[13px] text-dim">{g.khoaMoTa}</p>}
