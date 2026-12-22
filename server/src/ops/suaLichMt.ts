@@ -11,7 +11,7 @@ import { docTuan, khoaTen, tuanVaoFt, type DongDshs, type LuotThi } from './suaL
 
 export const LY_DO = 'Sửa theo DSHS';
 
-export type DoiMt = { attemptId: number; soCu: number; soMoi: number; gocCu: string | null; gocMoi: string | null; thiCu: string | null; thiMoi: string | null; kyNang: string[] | null; viSao: string };
+export type DoiMt = { attemptId: number; soCu: number; soMoi: number; gocCu: string | null; gocMoi: string | null; thiCu: string | null; thiMoi: string | null; kyNang: string[] | null; xep: boolean /* ghi lại tuần thi của mọi kỹ năng còn phải thi */; viSao: string };
 export type ThemMt = { so: number; goc: string; thi: string; kyNang: string[] | null };
 export type DienDiem = { attemptId: number | null /* null = MT vừa thêm, tìm theo `so` */; so: number; kyNang: 'listening' | 'reading'; band: number; tuan: string };
 export type SuaHv = {
@@ -46,14 +46,14 @@ const tuanThi = (a: LuotWeb) => lonNhat(conThi(a).map(([, v]) => v.tuan));
 /** Luật 0: lý do máy tự ghi (kể cả khi có tên người bấm việc khác). */
 const LY_DO_MAY = /^(dời theo|lùi theo|hoàn tác|quay lại học|nhập điểm|theo tuần final|sửa theo dshs)/i;
 const BON = ['listening', 'reading', 'writing', 'speaking'];
+const nguoiXep = (h: DongLichSu) => h.nguoi !== null && (((h.action === 'skill_week_set' || h.action === 'week_set') && !LY_DO_MAY.test(h.lyDo ?? ''))
+  || ((h.action === 'created' || h.action === 'recreated') && h.lyDo !== 'Lịch MT mặc định'));
 /** Tuần NGƯỜI chọn, lần cuối của từng kỹ năng (người có thể xếp mỗi kỹ năng một tuần); rỗng = máy xếp hoặc người đã bỏ lịch. */
 export function tuanNguoiChon(lichSu: DongLichSu[]): Set<string> {
   const chon = new Map<string, string | null>();
   for (const h of lichSu) {
-    if (h.nguoi === null) continue;
-    const lyDo = h.lyDo ?? '', bo = h.action === 'skill_unscheduled';
-    if (!bo && !((h.action === 'skill_week_set' || h.action === 'week_set') && !LY_DO_MAY.test(lyDo))
-      && !((h.action === 'created' || h.action === 'recreated') && lyDo !== 'Lịch MT mặc định')) continue;
+    const bo = h.nguoi !== null && h.action === 'skill_unscheduled';
+    if (!bo && !nguoiXep(h)) continue;
     for (const k of BON.includes(h.kyNang) ? [h.kyNang] : BON) chon.set(k, bo ? null : docTuan(h.moi ?? ''));
   }
   return new Set([...chon.values()].filter((x): x is string => x !== null));
@@ -65,6 +65,8 @@ const coVang = (lichSu: DongLichSu[]) => lichSu.some((x) => x.action.includes('a
 export function loaiDoi(lichSu: DongLichSu[], goc: string | null, thi: string | null): LoaiDoi {
   const chon = tuanNguoiChon(lichSu), thiDung = thi === null || chon.has(thi);
   if (!chon.size) return 'may';
+  /* Lệnh này đã sửa sau lần người chọn: tuần gốc không còn bằng tuần đó nữa, chạy lại vẫn phải coi là dời tay. */
+  if (lichSu.map((x) => x.lyDo === LY_DO).lastIndexOf(true) > lichSu.map(nguoiXep).lastIndexOf(true)) return 'tay';
   if (goc === null || chon.has(goc)) return thiDung || coVang(lichSu) ? 'tay' : 'may';
   return thi !== null && thiDung ? 'chi-goc' : 'may';
 }
@@ -237,8 +239,17 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const cap = ghepMt([...oCua.keys()].sort(), luot, thi);
   const loai = new Map(luot.map((a) => [a, tuanThi(a) ? loaiDoi(a.lichSu, a.goc, tuanThi(a)) : 'may' as LoaiDoi]));
   const xoa = new Set(luot.filter(daXoa));
+  /* Luật 0c: MT dời tay chưa điểm bị thừa → nhận tuần DSHS gần nhất, sớm hơn nó 0–4 tuần, đang ghép với MT đã xoá hoặc MT máy xếp chưa điểm. */
+  for (const x of cap) {
+    if (x.tuan || !x.luot || xoa.has(x.luot) || coDiem(x.luot) || loai.get(x.luot) === 'may') continue;
+    const w = tuanThi(x.luot)!, xa = (y: Cap) => soTuan(w, y.tuan!);
+    const cua = cap.filter((y) => y.tuan && y.luot && xa(y) >= 0 && xa(y) <= 4 && (xoa.has(y.luot) || (!coDiem(y.luot) && loai.get(y.luot) === 'may'))).sort((y, z) => xa(y) - xa(z))[0];
+    if (cua) [x.tuan, cua.tuan] = [cua.tuan, null];
+  }
+  /** Luật 0a, 0b: MT dời tay chỉ được giữ khi DSHS (không ghi thì tuần trên web) là tuần này hoặc đã qua; từ tuần sau thì theo DSHS như MT máy xếp. */
+  const giuTay = (a: LuotWeb, t: string | null) => loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
   /** Tuần đã có MT đứng yên (dời tay / có điểm): không xếp MT khác vào (N130). */
-  const ban = new Set(luot.filter((a) => !xoa.has(a) && (loai.get(a) !== 'may' || coDiem(a))).map(tuanThi));
+  const ban = new Set(cap.flatMap(({ tuan, luot: a }) => (a && !xoa.has(a) && (giuTay(a, tuan) || coDiem(a)) ? [tuanThi(a)] : [])));
   /* Lượt thi thật chưa thuộc MT nào có điểm → MT chưa điểm có tuần DSHS gần nhất trước nó (≤ 3 tuần). */
   const daNhan = new Set(cap.flatMap((x) => (x.tuan && x.luot && !xoa.has(x.luot) ? that.get(x.luot) ?? [] : [])));
   const cho = cap.filter((x) => x.tuan && x.tuan < homNay && !(x.luot && (xoa.has(x.luot) || coDiem(x.luot)))).map((x) => x.tuan!);
@@ -262,9 +273,9 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   /** Kết quả từng MT theo thứ tự: tuần thi sau khi sửa, để soi thứ tự và điền điểm. */
   const sau: { luot: LuotWeb | null; so: number; dshs: string | null; goc: string | null; thi: string | null; kyNang: string[] | null; lay: string | null }[] = [];
   const doi = (a: LuotWeb, so: number, o: { goc?: string | null; thi?: string | null; kyNang?: string[] | null; viSao?: string }) => {
-    const x: DoiMt = { attemptId: a.id, soCu: a.so, soMoi: so, gocCu: a.goc, gocMoi: o.goc === undefined ? a.goc : o.goc, thiCu: tuanThi(a), thiMoi: o.thi === undefined ? tuanThi(a) : o.thi, kyNang: o.kyNang ?? null, viSao: o.viSao ?? 'dồn số' };
-    const lechKn = x.thiMoi !== null && o.thi !== undefined && !coDiem(a) && x.thiMoi >= homNay && conThi(a).some(([, v]) => v.tuan !== x.thiMoi);
-    if (x.soCu !== so || x.gocCu !== x.gocMoi || x.thiCu !== x.thiMoi || x.kyNang || lechKn) ra.doi.push(x);
+    const x: DoiMt = { attemptId: a.id, soCu: a.so, soMoi: so, gocCu: a.goc, gocMoi: o.goc === undefined ? a.goc : o.goc, thiCu: tuanThi(a), thiMoi: o.thi === undefined ? tuanThi(a) : o.thi, kyNang: o.kyNang ?? null, xep: false, viSao: o.viSao ?? 'dồn số' };
+    x.xep = o.thi !== undefined && (x.thiCu !== x.thiMoi || (x.thiMoi! >= homNay && conThi(a).some(([, v]) => v.tuan !== x.thiMoi)));
+    if (x.soCu !== so || x.gocCu !== x.gocMoi || x.kyNang || x.xep) ra.doi.push(x);
   };
 
   for (const { tuan: t, luot: a } of cap) {
@@ -285,9 +296,9 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const ten = `MT${a.so}`, dangThi = tuanThi(a), diem = coDiem(a), lay = that.get(a) ?? e;
     const luu = (so: number, goc: string | null, thiMoi: string | null, kyNang: string[] | null = null) => { sau.push({ luot: a, so, dshs: t, goc, thi: thiMoi, kyNang, lay }); };
     const nhamMt = () => { const luc = that.get(a) ?? dangThi; if (t && diem && luc && (soTuan(t, luc) > 4 || soTuan(t, homNay) >= 2)) xem(ten, `Đã có điểm (thi ${tenTuan(luc)}) nhưng DSHS xếp MT này ${tenTuan(t)}: có thể điểm nhập nhầm MT`); };
-    if (loai.get(a) !== 'may') {   // luật 0
-      const so = datSo(a), chiGoc = loai.get(a) === 'chi-goc' && t !== null && a.goc !== t;
-      if (chiGoc) doi(a, so, { goc: t, viSao: 'tuần gốc do máy xếp, tuần thi do người chọn: chỉ sửa tuần gốc' });
+    if (giuTay(a, t)) {   // luật 0b
+      const so = datSo(a), chiGoc = t !== null && a.goc !== t && (loai.get(a) === 'chi-goc' || (a.goc !== null && soTuan(a.goc, t) === 1));
+      if (chiGoc) doi(a, so, { goc: t, viSao: loai.get(a) === 'tay' ? 'dời tay muộn hơn DSHS 1 tuần: chỉ sửa tuần gốc' : 'tuần gốc do máy xếp, tuần thi do người chọn: chỉ sửa tuần gốc' });
       else { kh.deYen.push({ dong: d.dong, attemptId: a.id, goc: a.goc, dshs: t }); doi(a, so, {}); }
       nhamMt();
       if (t && a.goc && soTuan(a.goc, t) > 30) xem(ten, `Dời tay sang ${tenTuan(a.goc)}, DSHS ghi ${tenTuan(t)}: có vẻ gõ nhầm năm`);
@@ -316,7 +327,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
       if (ban.has(t)) { xem(ten, `DSHS ghi ${tenTuan(t)} nhưng tuần đó đã có MT khác: giữ nguyên ${ten} ở ${tenTuan(dangThi)}`); doi(a, so, {}); luu(so, a.goc, dangThi); continue; }
       [thiMoi, viSao] = [t, 'đã qua: theo DSHS'];
     }
-    doi(a, so, { goc: t, thi: thiMoi, kyNang, viSao });
+    doi(a, so, { goc: t, ...(diem || (vang && t < homNay) ? {} : { thi: thiMoi }), kyNang, viSao });   // có điểm / đang bù: tuần từng kỹ năng đứng yên
     nhamMt();
     luu(so, t, thiMoi, kyNang);
   }

@@ -206,6 +206,9 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(loai({ goc: 4, thi: 4, ls: [['created', 4, null], ...rieng(3, 'speaking')] }), 'tay', 'tự tạo MT rồi dời riêng Speaking');
     bang(loai({ goc: 4, thi: 4, ls: [...rieng(4, 'writing'), ['skill_unscheduled', null, null, true, 'speaking']] }), 'tay', 'bỏ lịch một kỹ năng, kỹ năng khác vẫn do người xếp');
     bang(loai({ goc: 3, thi: 6, ls: tay(3) }), 'may', 'gốc còn đúng nhưng máy kéo tuần thi, không phải vì vắng (N221)');
+    const daSua: Ls = ['week_set', 2, 'Sửa theo DSHS', false];
+    bang(loai({ goc: 2, thi: 5, ls: [...tay(3), ['skill_week_moved_absence', 5, 'Dời do vắng lần 1', false], daSua] }), 'tay', 'người chọn, rồi lệnh này sửa gốc: chạy lại vẫn là dời tay');
+    bang(loai({ goc: 5, ls: [...tay(3), daSua, ...tay(4), ['skill_week_set', 5, 'Dời theo MT1']] }), 'may', 'người chọn lại sau khi sửa: xét như thường');
   }));
 
   check('SLM-7 · dời tay rồi đổi tuần bắt đầu kéo cả gốc lẫn tuần thi (N221) → máy, về DSHS', () => thu(() => {
@@ -264,25 +267,59 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     mong(tinh([dong(11, e, [3])]), e, { doi: [[1, 1, 3, 3]] }, 'luật 3: một kỹ năng lệch tuần cũng về DSHS');
   }));
 
-  check('SLM-11 · luật 0: MT dời tay để yên, MT máy kéo theo sau nó về DSHS; chỉ gốc sai thì chỉ sửa gốc; tuần đã có MT dời tay khác → danh sách', () => thu(() => {
-    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 2, ls: tay(2) }, { so: 2, goc: 4, ls: [['skill_week_set', 4, 'Dời theo MT1']] }] });
-    const kh = tinh([dong(11, a, [3, 6])]);
+  check('SLM-11 · luật 0b: DSHS từ tuần này về trước → MT dời tay để yên, MT máy kéo theo sau nó về DSHS; chỉ gốc sai thì chỉ sửa gốc; tuần đã có MT dời tay khác → danh sách', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -3, ls: tay(-3) }, { so: 2, goc: 4, ls: [['skill_week_set', 4, 'Dời theo MT1']] }] });
+    const kh = tinh([dong(11, a, [-2, 6])]);
     mong(kh, a, { doi: [[2, 2, 6, 6]], yen: [1] }, 'chỉ MT2 đổi');
-    bang(kh.deYen.map((x: any) => [n(x.goc), n(x.dshs)]), [[2, 3]], 'để yên kèm tuần DSHS');
-    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 1, thi: 3, ls: tay(3) }] });
-    mong(tinh([dong(11, b, [2])]), b, { doi: [[1, 1, 2, 3]] }, 'chỉ sửa tuần gốc');
-    const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: 2, ls: tay(2) }, { so: 2, goc: 5 }] });
-    const k3 = tinh([dong(11, c, [1, 2])]);
+    bang(kh.deYen.map((x: any) => [n(x.goc), n(x.dshs)]), [[-3, -2]], 'để yên kèm tuần DSHS');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -3, thi: -1, ls: tay(-1) }] });
+    mong(tinh([dong(11, b, [-2])]), b, { doi: [[1, 1, -2, -1]] }, 'chỉ sửa tuần gốc');
+    const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: 0, ls: tay(0) }, { so: 2, goc: 5 }] });
+    const k3 = tinh([dong(11, c, [-2, 0])]);
     mong(k3, c, { yen: [1] }, 'MT2 không vào tuần của MT1 dời tay'); bang(xem(k3, 11), ['MT2'], 'đưa danh sách');
+  }));
+
+  check('SLM-11b · luật 0b: dời tay muộn hơn DSHS đúng 1 tuần → chỉ tuần gốc về DSHS, tuần thi giữ (kể cả đang hẹn tuần sau); muộn 2 tuần, sớm 1 tuần → để yên', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -7, ls: tay(-7) }, { so: 2, goc: -4, ls: tay(-4) }, { so: 3, goc: -3, ls: tay(-3) }, { so: 4, goc: 1, ls: tay(1) }] });
+    mong(tinh([dong(11, a, [-8, -6, -2, 0])]), a, { doi: [[1, 1, -8, -7], [4, 4, 0, 1]], yen: [2, 3] }, 'MT1 đã qua, MT4 DSHS ghi tuần này');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -1, thi: 1, ls: [...tay(-1), ['skill_week_moved_absence', 1, 'Dời do vắng lần 1', false]] }] });
+    mong(tinh([dong(11, b, [-2])]), b, { doi: [[1, 1, -2, 1]] }, 'dời tay muộn 1 tuần rồi vắng: gốc về DSHS, giữ tuần bù');
+  }));
+
+  check('SLM-11d · luật 0a: DSHS từ tuần sau → MT dời tay theo hết DSHS; có điểm chỉ đổi gốc; DSHS không ghi → huỷ; hai MT nằm ở tuần của nhau đổi được cả hai', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 0, ls: tay(0) }, { so: 2, goc: 3, ls: tay(3), band: { writing: 5 } }, { so: 3, goc: 6, ls: tay(6) }, { so: 4, goc: 8, ls: tay(8) }] });
+    mong(tinh([dong(11, a, [1, 4, 5])]), a, { doi: [[1, 1, 1, 1], [2, 2, 4, 3], [3, 3, 5, 5]], huy: [4] }, 'MT4 DSHS không ghi');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 5, ls: tay(5) }, { so: 2, goc: 3, ls: tay(3) }] });
+    const kb = tinh([dong(11, b, [3, 5])]);
+    mong(kb, b, { doi: [[1, 1, 3, 3], [2, 2, 5, 5]] }, 'tuần của MT dời tay sắp tới không bị coi là bận'); bang(xem(kb, 11), [], 'hết đảo thứ tự');
+    const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -1, ls: tay(-1) }] });
+    mong(tinh([dong(11, c, [{ k: -1, het: true }])]), c, { yen: [1] }, 'đã qua mà DSHS ghi hết lượt: không huỷ');
+  }));
+
+  check('SLM-11e · luật 0c: MT dời tay bị thừa nhận tuần DSHS sớm hơn nó 0–4 tuần đang ghép với MT đã xoá / MT máy xếp', () => thu(() => {
+    const tat = Object.fromEntries(KN.map((x) => [x, { required: 0 }]));
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 2, ls: tay(2) }, { so: 2, goc: -4, band: { listening: 5 } }, { so: 3, goc: 2, kn: tat, ls: [['skill_skipped', null, 'Xoá MT']] }] });
+    const ka = tinh([dong(11, a, [-4, 2])], thiCua({ ten: TEN, k: -4, l: 5 }));
+    mong(ka, a, {}, 'MT1 nhận tuần của MT3 đã xoá: không huỷ'); bang(ka.daXoa.map((x: any) => x.dshs), [null], 'MT đã xoá không còn giữ tuần');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -2 }, { so: 2, goc: -1 }, { so: 3, goc: 0, ls: tay(0) }] });
+    const kb = tinh([dong(11, b, [0])]);
+    mong(kb, b, { huy: [1, 2], yen: [3] }, 'hai MT máy xếp huỷ, MT3 giữ số'); bang(kb.deYen.map((x: any) => n(x.dshs)), [0], 'MT3 nhận tuần DSHS');
+    const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -6 }, { so: 2, goc: 0, ls: tay(0) }] });
+    mong(tinh([dong(11, c, [-5])]), c, { doi: [[1, 1, -5, -5]], yen: [2] }, 'cách quá 4 tuần thì thôi');
+  }));
+
+  check('SLM-11c · vắng một kỹ năng, các kỹ năng khác tuần cũ: giữ nguyên từng tuần, không coi là lệch', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, kn: { writing: { tuan: 1 } }, ls: [['skill_week_moved_absence', 1, 'Dời do vắng lần 1', false, 'writing']] }] });
+    mong(tinh([dong(11, a, [-2])]), a, {}, 'gốc đã đúng: không có gì để đổi');
   }));
 
   check('SLM-12 · luật 7: thiếu cuối thì thêm; thiếu đầu thì dồn số, kể cả MT dời tay; tuần đã có MT khác → danh sách; số của lượt đã huỷ', () => thu(() => {
     const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, band: { listening: 5 } }, { so: 2, goc: 2, ls: tay(2) }] });
     const kh = tinh([dong(11, a, [-6, -2, 2, 6])], thiCua({ ten: TEN, k: -2, l: 5 }));
-    mong(kh, a, { doi: [[1, 2, -2, -2], [2, 3, 2, 2]], them: [[1, -6, -6], [4, 6, 6]], yen: [2] }, 'thêm đầu + cuối');
-    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 3, ls: tay(3) }] });
-    const k2 = tinh([dong(11, b, [1, 3])]);
-    mong(k2, b, { yen: [1] }, 'tuần 3 đã có MT dời tay'); bang(xem(k2, 11), ['Thiếu MT'], 'đưa danh sách');
+    mong(kh, a, { doi: [[1, 2, -2, -2], [2, 3, 2, 2]], them: [[1, -6, -6], [4, 6, 6]] }, 'thêm đầu + cuối');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 0, ls: tay(0) }] });
+    const k2 = tinh([dong(11, b, [-2, 0])]);
+    mong(k2, b, { yen: [1] }, 'tuần 0 đã có MT dời tay'); bang(xem(k2, 11), ['Thiếu MT'], 'đưa danh sách');
     const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -2, band: { listening: 5 } }, { so: 2, goc: 1, tt: 'cancelled' }, { so: 3, goc: 2 }] });
     mong(tinh([dong(11, c, [-6, -2, 2])], thiCua({ ten: 'Lê Thị Vờ Ba', k: -2, l: 5 })), c, { doi: [[1, 3, -2, -2], [3, 4, 2, 2]], them: [[1, -6, -6]] }, 'nhảy qua số 2 của lượt đã huỷ');
     mong(tinh([dong(11, c, [-2, 2])], thiCua({ ten: 'Lê Thị Vờ Ba', k: -2, l: 5 })), c, {}, 'có lượt huỷ ở giữa mà không thêm gì: không đánh lại số');
@@ -300,8 +337,10 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     mong(kb, b, { them: [[2, 2, 2]] }, 'có điểm, DSHS không ghi: giữ'); bang(xem(kb, 11), ['MT1'], 'đưa danh sách');
     const c = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -3, band: { writing: 5 } }, { so: 2, goc: 2 }] });
     mong(tinh([dong(11, c, [{ k: -3, het: true }, { k: 2, het: true }, { k: 5, het: true }])]), c, { huy: [2] }, 'hết lượt: có điểm giữ, chưa điểm huỷ, thiếu không thêm');
-    const d = dungHv({ ten: 'Lê Thị Vờ Bốn', mt: [{ so: 1, goc: 2 }, { so: 2, goc: 4, ls: tay(4) }] });
-    mong(tinh([dong(11, d, [2])]), d, { yen: [2] }, 'dời tay thì không huỷ');
+    const d = dungHv({ ten: 'Lê Thị Vờ Bốn', mt: [{ so: 1, goc: 2 }, { so: 2, goc: 0, ls: tay(0) }] });
+    mong(tinh([dong(11, d, [-6, 2])]), d, { doi: [[1, 1, -6, -6], [2, 2, 2, 2]] }, 'dời tay, DSHS từ tuần sau');
+    const e = dungHv({ ten: 'Lê Thị Vờ Năm', mt: [{ so: 1, goc: -6 }, { so: 2, goc: 0, ls: tay(0) }] });
+    mong(tinh([dong(11, e, [-6])]), e, { yen: [2] }, 'dời tay đang hẹn tuần này thì không huỷ');
   }));
 
   check('SLM-14 · luật 10: DSHS ghi kỹ năng → chỉ xếp kỹ năng ấy; đang đúng rồi thì không đổi', () => thu(() => {
