@@ -178,6 +178,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
   const tt: any = await import('../students/trangThaiHv.ts'), sv: any = await import('../students/students.ts'), lc: any = await import('../classes/lenhChuyen.ts');
   const { hoanTacChuyenNgay, chuyenNgayCoHoanTac }: any = await import('../classes/hoanTacChuyenNgay.ts');
   const { chayTrongRequest, nhoCaRequest }: any = await import('../platform/nguCanhRequest.ts');
+  const { studentProfile }: any = await import('../students/profile.ts'), { hanhTrinhHocVien }: any = await import('../students/hanhTrinh.ts');
   let so = 0;
   /** Hai lớp FT của MB, mỗi lớp có GVCN, GV bộ môn, BPXL riêng; Head riêng; HV thêm vào lớp A. */
   const dungLop = () => {
@@ -281,6 +282,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
       const b = bat(() => tt.quayLaiHoc(P.admin, s, { cach, route: 'LT2', lopMoiId: B.id, mucTieu: 7, taoViec }));
       soat(`${cach} lớp khác việc=${taoViec}`, b, B, head, [[taoViec ? 2 : 1, true], BIET, BIET, taoViec ? VIEC : BIET]);   // GVCN khi tạo việc: tin vào lớp + việc nhận thông tin, như trước
       assert(b.tin(B.gvbm)[0].kind === 'transfer_in' && b.tin(head)[0].kind === 'transfer_in', 'tin chuyển vào lớp');
+      assert(!b.tin(B.gvbm)[0].body.includes('đã kết thúc'), `lớp cũ còn chạy: ${b.tin(B.gvbm)[0].body}`);
     });
   });
 
@@ -295,6 +297,9 @@ export async function runPrDot9Tests(t: YThucTestKit) {
       FROM students s JOIN learning_cycles c ON c.student_id = s.id WHERE s.full_name = ?`, `Dot9 Khac ${n}`);
     const k = lo(1), l = lo(4);
     assert(k.route === 'KHAC' && k.route_ten === 'Ôn riêng' && k.so_mt === null && k.mt === 0 && k.hanh.includes('Ôn riêng'), JSON.stringify(k));
+    const s1 = one('SELECT id FROM students WHERE full_name = ?', 'Dot9 Khac 1').id, hs = JSON.stringify(studentProfile(P.admin, s1));
+    assert(JSON.stringify(hanhTrinhHocVien(P.admin, s1, null)).includes('FT · Ôn riêng · đang học'), 'Hành trình ghi tên lộ trình');
+    assert(hs.includes('"loTrinh":"Ôn riêng"') && !hs.includes('"loTrinh":"KHAC"'), 'đầu hồ sơ ghi tên lộ trình');
     assert(l.route === 'LT2' && l.route_ten === null && l.so_mt === 5 && l.mt > 0, JSON.stringify(l));
   }));
 }

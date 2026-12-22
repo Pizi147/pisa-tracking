@@ -156,10 +156,10 @@ function hienO(c: Cell, vangGoc: boolean): { chu: ReactNode; phu?: string; doc: 
  * thi bù — "vắng W3 SEP" (tuần cũ). Xuống dòng, không cắt (CA3-2).
  */
 function DongDau({ cell, thiBu = false }: { cell: Cell; thiBu?: boolean }) {
-  const { homNay } = useNgayNghiepVu();
+  const { homNay } = useNgayNghiepVu(), trongPanel = useContext(OTrongPanel);   // Đợt 9: ô panel hẹp → chữ xuống dòng, không đè ô bên
   /* LUAT-NX-MT: ô tuần thi bù — "vắng W3 SEP" (tuần cũ, `chuDoiVang` chung mọi ô điểm); lần vắng ở tooltip. R1-EN-2b: một dòng, mượn đệm ô ("absent W2 SEP" dài hơn 72 px). */
   if (thiBu && cell.daChot) {
-    return <span className="-mx-2 block whitespace-nowrap text-xs leading-4 text-slate-400" data-phu-odiem="" title={`${t('vắng lần')} ${Math.max(1, cell.daChot.lan)}`}>{chuDoiVang(cell.daChot.tuTuan, homNay)}</span>;
+    return <span className={`block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`} data-phu-odiem="" title={`${t('vắng lần')} ${Math.max(1, cell.daChot.lan)}`}>{chuDoiVang(cell.daChot.tuTuan, homNay)}</span>;
   }
   if (cell.noShow?.state !== 'khong-co-bai' || cell.daChot) return null;
   const dem = demNguocSuaDau(cell.noShow.editableUntil ?? null, homNay);
@@ -228,13 +228,13 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const coDongDau = (thiBu && !!cell.daChot) || (cell.noShow?.state === 'khong-co-bai' && !cell.daChot);
   const phu = coDongDau && !(anVang && thiBu) ? <DongDau cell={cell} thiBu={thiBu} />
     /* NEN-SUA (nợ #544): ô đã có điểm ở tuần thi bù giữ "vắng W3 SEP" (thay "n câu"). */
-    : cell.doiTu && !anVang ? <span className="-mx-2 block whitespace-nowrap text-xs leading-4 text-slate-400" data-phu-odiem="">{chuDoiVang(cell.doiTu)}</span>
+    : cell.doiTu && !anVang ? <span className={`block text-xs leading-4 text-slate-400 ${trongPanel ? '' : '-mx-2 whitespace-nowrap'}`} data-phu-odiem="">{chuDoiVang(cell.doiTu)}</span>
     : h.phu ? <span className="block text-xs leading-4 text-slate-400" data-phu-odiem="">{h.phu}</span>
     : null;
   if (!suaDuoc(cell)) {
     const vang = cell.sitStatus === 'absent' && cell.band === null && !cell.daChot;
-    /* TACH-LOP (PTA rà #2312): thẻ em 375 (`lon` + hai tầng) — ô chỉ xem cũng hai tầng: band trên, "n câu" dưới (không cắt "26/4"). */
-    const haiDong = lon && haiTangNgoai && !h.kieu && cell.rawScore !== null && cell.band !== null;
+    /* TACH-LOP (PTA rà #2312): thẻ em 375 (`lon` + hai tầng) — và panel Nhập điểm (Đợt 9, cột 80) — ô chỉ xem cũng hai tầng: band trên, "n câu" dưới (không cắt "26/4"). */
+    const haiDong = (trongPanel || (lon && haiTangNgoai)) && !h.kieu && cell.rawScore !== null && cell.band !== null;
     const noi = (
       <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
@@ -266,7 +266,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     return (
       <span className="inline-flex max-w-full">
         <button ref={setNeo} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={nhanO} title={tieuDeO} onClick={() => onMo(!mo)}
-          className={`o-sua grid h-11 ${trongPanel ? 'w-[68px] max-w-full' : 'min-w-[68px] max-w-full px-1.5 [&_[data-phu-odiem]]:whitespace-nowrap'} place-content-center justify-items-center leading-[1.15] tabular-nums [&_[data-phu-odiem]]:!mx-0 ${h.kieu && h.kieu !== 'trong' ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)] shadow-[0_0_0_3px_var(--accent-soft)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}>
+          className={`o-sua grid ${trongPanel ? 'min-h-11 w-[68px] max-w-full' /* Đợt 9: "vắng W3 NOV" xuống dòng, không đè ô bên */ : 'h-11 min-w-[68px] max-w-full px-1.5 [&_[data-phu-odiem]]:whitespace-nowrap'} place-content-center justify-items-center leading-[1.15] tabular-nums [&_[data-phu-odiem]]:!mx-0 ${h.kieu && h.kieu !== 'trong' ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)] shadow-[0_0_0_3px_var(--accent-soft)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}>
           {/* Chủ SP 14/11: số CĂN GIỮA ô — không chừa chỗ ký hiệu khi ô không có ✓ / ✗. */}
           <span className="inline-flex items-baseline whitespace-nowrap">{kq && kyHieu}{h.kieu === 'trong' ? <span className="text-transparent" aria-hidden>0</span>
             : <span className={h.kieu ? '' : `text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span>}</span>

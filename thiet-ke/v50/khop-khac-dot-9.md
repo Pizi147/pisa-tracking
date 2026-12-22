@@ -33,7 +33,9 @@ Web: nhánh `claude/dot-9-dau-trang-cong-viec-2cbc55`, bản chép DB. Ảnh c�
 | Chọn lớp đến ở tuần cuối | "tuần học n" | "Lớp ở tuần cuối" màu vàng, không chặn; nhiều HV thêm dòng dưới ô lớp |
 | Phân tích: việc sau thi | "Cập nhật kết quả thi thật" tính TVV + CX | TVV; Head làm thay vẫn ra Head |
 | Nhập điểm phần đã huỷ | bỏ huỷ, giữ tuần cũ | thêm ô "Thi tuần", một thông báo gộp có Hoàn tác; Excel / API cũ như trước |
-| Lưới Nhập điểm trong panel lớp | S bị vệt mờ che khi có cột W | thu cột HV, cột ô, cột W; lượt không có cột W không đổi |
+| Lưới Nhập điểm trong panel lớp | S bị vệt mờ che khi có cột W | thu cột HV, cột ô, cột W; lượt không có cột W không đổi. "vắng W3 NOV" xuống dòng trong ô, ô chỉ xem ghi "29 câu" dưới band (trước tràn sang ô bên, cắt "29/4") |
+| Hồ sơ HV lộ trình "Khác" | đầu hồ sơ, thẻ Hành trình ghi mã "KHAC" | ghi tên lộ trình đã nhập |
+| Quay lại học sang lớp khác khi lớp cũ còn chạy | tin ghi "lớp cũ đã kết thúc" | chỉ ghi khi lớp cũ kết thúc thật |
 | Lộ trình ở lưới Thêm HV | LT1 · LT2 · RF | thêm "Khác", ô "Tên lộ trình" ngay dưới dòng; dán "Khác" nhận |
 | Số lượng MT khi lộ trình "Khác" | gõ được nhưng bị bỏ qua | ẩn ở Lộ trình mới, Học tiếp, Sửa thông tin, Thêm HV; số đã lưu giữ nguyên |
 
