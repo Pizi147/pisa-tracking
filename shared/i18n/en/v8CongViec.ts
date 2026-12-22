@@ -4,7 +4,6 @@ import type { Dich } from '../en.ts';
 const so = (n: unknown, mot: string, nhieu: string) => `${n} ${Number(n) === 1 ? mot : nhieu}`;
 
 export const EN_V8_CONG_VIEC = {
-  'Một GV': 'One teacher',
   'Mọi khung': 'All tracks',
   'Đánh dấu ô ở dòng để duyệt nhiều yêu cầu cùng loại một lần.': 'Tick rows to approve several requests of the same type at once.',
   'Chọn một việc hoặc yêu cầu ở danh sách.': 'Pick a task or request from the list.',
