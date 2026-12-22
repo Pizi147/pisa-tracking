@@ -346,4 +346,100 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE student_id = ?`, duoi).n >= 1, 'thiếu việc báo PH');
     });
   });
+
+  // ------------------------------------------------------------------ Việc 3 · sang FT khi bổ trợ chưa ghi xong
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { myWork }: any = await import('../worklist/mywork.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const hcl: any = await import('../cases/hanChuyenLop.ts');
+  const doiNgay = (n: string) => { cfg.setConfig('demo_date', n); xoaNho(); };
+  /** HV BE 65 % có bộ lên FT; GVS[0..2] dạy lớp cũ, GVS[3] chủ nhiệm lớp FT. Thêm một Case Listening thường (không thuộc bộ). */
+  const dungSangFt = () => {
+    const l = taoLop('BE', '2027-01-11'), [sid] = l.sids, ft = lopDich('FT', true);
+    ganGv(l.classId, GVS[0], null); MON('BE').forEach((m, i) => ganGv(l.classId, GVS[i % 3], m)); ganGv(ft, GVS[3], null);
+    lenFt(sid); ra(l.classId, sid, 'fast_track', ft, '2027-01-25'); nhap(sid, deu('BE', 65));
+    const cyc = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
+    const thuong = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, owner_user_id, status, created_at, origin_kind) VALUES (?, ?, 'other', 'listening', ?, 'in_progress', ?, 'teacher_report')`)
+      .run(sid, cyc, GVS[1], new Date().toISOString()).lastInsertRowid);
+    return { l, sid, ft, cyc, thuong };
+  };
+  const caseSt = (id: number) => get('SELECT status s, system_close_reason r FROM sos_cases WHERE id = ?', id);
+  const giuCua = (id: number) => get(`SELECT ngay, han_cu, nguoi_cu FROM viec_han_lan WHERE loai = 'cho_khep' AND viec_id = ?`, id);
+  const viecCua = (u: number, sid: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((i) => i.studentId === sid && i.mine); };
+  const ghiCuoi = (u: number, pa: any, ngay: string) => { xoaNho(); return cases.updateResult(loadPrincipal(u), pa.id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: ngay, soBuoi: pa.so_buoi, miniTest: { dung: 40, tong: 50, ngay } }); };
+
+  check('FinalMt0-3a · sang FT T2 25/01: Case bổ trợ + Mini Test giữ cho GV cũ tới hết T4 27/01, Case thường khép ngay; T5 28/01 máy khép cả bộ', () => {
+    thu('2027-01-13', () => {
+      const x = dungSangFt();
+      doiNgay('2027-01-25'); lenh.thiHanhLenhDenHan('2027-01-25');
+      const pa = paCua(x.sid);
+      assert(caseSt(x.thuong).s === 'done' && caseSt(x.thuong).r === 'moved_to_ft', `Case thường: ${JSON.stringify(caseSt(x.thuong))}`);
+      assert(pa.length === MON('BE').length && pa.every((p) => p.status === 'started' && p.case_status !== 'done'), JSON.stringify(pa.map((p) => [p.status, p.case_status])));
+      assert(pa.every((p) => giuCua(p.case_id)?.ngay === '2027-01-28' && giuCua(p.case_id).han_cu === 'moved_to_ft'), JSON.stringify(pa.map((p) => giuCua(p.case_id))));
+      assert(mts(x.sid).length === 1 && mts(x.sid)[0].ty_le === null, 'Mini Test bị xoá lúc sang FT');
+      doiNgay('2027-01-27'); hcl.banGiaoCaseCho();
+      assert(paCua(x.sid).length === pa.length, 'T4 còn giữ');
+      const cu = viecCua(pa[0].performer_user_id, x.sid);
+      assert(cu.some((i) => i.group === 'mini_test' || i.group === 'ghi_ket_qua_pa'), `GV cũ có việc: ${JSON.stringify(cu.map((i) => i.key))}`);
+      assert(!viecCua(GVS[3], x.sid).some((i) => i.group === 'mini_test' || i.group === 'ghi_ket_qua_pa'), 'GVCN lớp FT không có việc của bộ');
+      xoaNho();
+      assert(cases.suaDuocCase(loadPrincipal(pa[0].chu), { ...cases.loadCase(pa[0].case_id) }) && !!cases.caseDetail(loadPrincipal(pa[0].chu), pa[0].case_id), 'GV cũ mở, sửa được Case');
+      doiNgay('2027-01-28'); hcl.banGiaoCaseCho(); xoaNho();
+      assert(paCua(x.sid).length === 0 && mts(x.sid).length === 0, `T5 khép: ${JSON.stringify([paCua(x.sid).length, mts(x.sid)])}`);
+      for (const p of pa) assert(caseSt(p.case_id).s === 'done' && caseSt(p.case_id).r === 'moved_to_ft' && !giuCua(p.case_id), JSON.stringify(caseSt(p.case_id)));
+      assert(get(`SELECT COUNT(*) n FROM sos_case_history WHERE field = 'dong_mini_test' AND case_id IN (${pa.map((p) => p.case_id).join()})`).n === 1, 'lịch sử đóng Mini Test một dòng');
+      xoaNho(); cases.moLaiCase(QL, pa[0].case_id); xoaNho();
+      assert(caseSt(pa[0].case_id).s !== 'done', 'Head mở lại được Case đã khép');
+    });
+  });
+
+  check('FinalMt0-3b · GV cũ ghi đủ T4 27/01 → Case Hoàn thành, Mini Test còn điểm; T5 máy không đụng', () => {
+    thu('2027-01-13', () => {
+      const x = dungSangFt();
+      doiNgay('2027-01-25'); lenh.thiHanhLenhDenHan('2027-01-25');
+      const pa = paCua(x.sid);
+      doiNgay('2027-01-27');
+      ghiCuoi(pa[0].performer_user_id, pa[0], '2027-01-27');
+      assert(mts(x.sid)[0].ty_le === 0.8, JSON.stringify(mts(x.sid)[0]));
+      assert(pa.every((p) => caseSt(p.case_id).s === 'done' && caseSt(p.case_id).r === null), `Hoàn thành: ${JSON.stringify(pa.map((p) => caseSt(p.case_id)))}`);
+      doiNgay('2027-01-28'); hcl.banGiaoCaseCho();
+      assert(mts(x.sid)[0]?.ty_le === 0.8 && pa.every((p) => caseSt(p.case_id).r === null && !giuCua(p.case_id)), 'T5 máy đụng Case đã xong');
+    });
+  });
+
+  check('FinalMt0-3c · Chuyển ngay sang FT rồi Hoàn tác: Case, PA, Mini Test về như trước (cả khi sang sau T4, bộ bị khép ngay); sang sớm giữa tuần bổ trợ thì bộ còn tới T4 tuần sau', () => {
+    for (const [nay, conBo] of [['2027-01-20', true], ['2027-02-05', false]] as const) thu('2027-01-13', () => {
+      const x = dungSangFt();
+      doiNgay(nay);
+      const anh = () => JSON.stringify([conn.prepare('SELECT id, status, system_close_reason, owner_user_id, cycle_id FROM sos_cases WHERE student_id = ? ORDER BY id').all(x.sid), paCua(x.sid).map((p) => [p.id, p.status, p.performer_user_id]), mts(x.sid),
+        conn.prepare(`SELECT COUNT(*) n FROM viec_han_lan WHERE loai = 'cho_khep' AND viec_id IN (SELECT id FROM sos_cases WHERE student_id = ?)`).get(x.sid)]);
+      const truoc = anh();
+      const r = htcn.chuyenNgayCoHoanTac(QL, x.sid, [x.l.classId, x.ft], () => lenh.raLenh(QL, { lopNguonId: x.l.classId, boiCanh: 'cuoi-khoa', tuanChung: nay,
+        dongs: [lenh.dongTuBody({ studentId: x.sid, huong: 'fast_track', toClassId: x.ft, lyDo: 'Phép kiểm', mucTieu: 6 })] }), (k: any) => k.daChuyen.includes(x.sid));
+      assert(r.dao, `chuyển ngay: ${JSON.stringify(r).slice(0, 300)}`);
+      assert(paCua(x.sid).length === (conBo ? MON('BE').length : 0) && mts(x.sid).length === (conBo ? 1 : 0), `${nay}: ${paCua(x.sid).length} PA, ${mts(x.sid).length} Mini Test`);
+      if (conBo) assert(paCua(x.sid).every((p) => giuCua(p.case_id)?.ngay === '2027-01-28'), JSON.stringify(giuCua(paCua(x.sid)[0].case_id)));
+      xoaNho(); htcn.hoanTacChuyenNgay(QL, x.sid, r.dao); xoaNho();
+      assert(anh() === truoc, `${nay}\n${truoc}\n${anh()}`);
+    });
+  });
+
+  check('FinalMt0-3d · MT0 thấp không sinh Case; GVCN lớp FT mở Case mới cùng kỹ năng: Case riêng ở lộ trình FT, không gộp vào Case bổ trợ, không chép PA', () => {
+    thu('2027-01-13', () => {
+      const x = dungSangFt();
+      doiNgay('2027-01-25'); lenh.thiHanhLenhDenHan('2027-01-25');
+      const bo = paCua(x.sid), m = mt0Cua(x.sid)[0].id;
+      const soCase = () => get('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', x.sid).n;
+      const truoc = soCase();
+      for (const k of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) attempts.saveScore(QL, m, k, { band: 3 });
+      assert(soCase() === truoc, 'MT0 sinh Case');
+      xoaNho();
+      const moi = cases.reportIssue(loadPrincipal(GVS[3]), { studentId: x.sid, topic: 'listening', title: 'Listening: hụt ý chính section 3', primaryCode: 'student.listening.technique', summary: 'HV nghe section 3 còn hụt nhiều ý chính' });
+      const c = get('SELECT * FROM sos_cases WHERE student_id = ? ORDER BY id DESC LIMIT 1', x.sid);
+      assert(soCase() === truoc + 1 && c.cycle_id !== x.cyc && !bo.some((p) => p.case_id === c.id), `${JSON.stringify(moi).slice(0, 200)} ${soCase()} ${truoc}`);
+      assert(!get('SELECT 1 FROM case_interventions WHERE case_id = ?', c.id) && paCua(x.sid).length === bo.length, 'PA chép qua lại');
+      assert(bo.every((p) => giuCua(p.case_id)?.ngay === '2027-01-28'), 'Case bổ trợ mất chỗ giữ');
+    });
+  });
 }

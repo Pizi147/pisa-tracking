@@ -1,7 +1,8 @@
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, laViecTvvBaoPh, type SystemCloseReason } from '../../../shared/domain/index.ts';
-import { nowIso } from '../util.ts';
+import { addDays, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
+import { mondayOf } from '../platform/week.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { dongBoViecTvv } from '../yThuc/phoiHop.ts';
@@ -183,8 +184,28 @@ export function closeCasesBySystem(input: {
         before: { status: 'pending' }, after: { status: 'withdrawn', reason: label },
       });
     }
+    if (input.reason === 'moved_to_ft') dongMiniTestHetCase(input.actorUserId, closed);
     return { closedCaseIds: closed, withdrawnSignalIds: pendingSignals.map((s) => s.id as number), chup };
   });
+}
+
+/** N335: máy khép Case bổ trợ Final của HV đã sang FT → Mini Test chưa ghi của bộ đóng theo, khi không còn Case nào của bộ mở. Trong giao dịch của nơi gọi. */
+function dongMiniTestHetCase(actorUserId: number | null, caseIds: readonly number[]): void {
+  if (!caseIds.length) return;
+  dongMiniTest(actorUserId, db().prepare(
+    `SELECT m.id, m.student_id, m.nhom_bo_tro, MIN(iv.case_id) AS case_id FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro
+      WHERE iv.case_id IN (SELECT value FROM json_each(?)) AND m.len_ft = 1 AND m.ty_le IS NULL AND m.khong_lam IS NULL AND NOT ${BO_CON_MO_SQL}
+      GROUP BY m.id`).all(JSON.stringify(caseIds)) as any[]);
+}
+/** Bộ bổ trợ của Mini Test `m` còn Case mở. */
+export const BO_CON_MO_SQL = `EXISTS (SELECT 1 FROM case_interventions ivo JOIN sos_cases sco ON sco.id = ivo.case_id WHERE ivo.nhom_bo_tro = m.nhom_bo_tro AND sco.status != 'done')`;
+/** Đóng (xoá) Mini Test chưa ghi vì HV sang FT + một dòng lịch sử ở Case đầu của bộ. */
+export function dongMiniTest(actorUserId: number | null, mts: readonly { id: number; student_id: number; nhom_bo_tro: string; case_id: number | null }[]): void {
+  if (!mts.length) return;
+  theoLo(mts.map((m) => m.id), (lo, ph) => { db().prepare(`DELETE FROM mini_test WHERE id IN (${ph})`).run(...lo); });
+  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
+    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', actorUserId, nowIso()]));
+  writeAudit({ actorUserId, action: 'cuoi_khoa.mini_test_dong', entityType: 'mini_test', entityId: null, after: { miniTest: mts.map((m) => m.id), hocVien: mts.map((m) => m.student_id) } });
 }
 
 /**
@@ -272,6 +293,15 @@ export function moLaiCaseHeThongDong(input: {
   return { moLai, boQua };
 }
 
+/** Case (còn PA chạy) của bộ bổ trợ `mini_test.len_ft` → thứ Năm tuần đầu FT. Sang FT sớm hơn hạn Mini Test thì tính từ tuần của hạn đó, để không cắt ngang tuần bổ trợ. */
+function mocKhepBoTroFinal(caseIds: readonly number[], on: string): Map<number, string> {
+  if (!caseIds.length) return new Map();
+  return new Map((db().prepare(
+    `SELECT iv.case_id, MAX(m.han) AS han FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro AND m.len_ft = 1
+      WHERE iv.case_id IN (SELECT value FROM json_each(?)) AND iv.status IN ('planned', 'started') GROUP BY iv.case_id`).all(JSON.stringify(caseIds)) as any[])
+    .map((r) => [r.case_id as number, addDays(mondayOf(r.han > on ? r.han : on), 3)]));
+}
+
 /**
  * S17 + chiều ngược của §3.9: em sang lớp thường → Case FT; em sang FT → Case lớp thường. PR-LT gọi hàm này.
  * N140 (chủ SP 06/12, T09; PTA XM-3): Case có chủ KHÔNG đóng ngay — GIỮ ở GV cũ (`cho_khep`), GV cũ làm xong kỳ cuối thì máy khép đúng lý do này (`banGiaoCaseCho`;
@@ -285,10 +315,12 @@ export function closeCasesOnProgrammeSwitch(actorUserId: number | null, studentI
     .all(studentId) as any[]).filter((c) => programmeOfCase(c) === programme);
   /* Case GV cũ đã xong (không còn gì trước mốc) đóng ngay ở đây như cũ — cùng ảnh chụp Hoàn tác (`chup`) và `closedCaseIds`; chỉ Case còn việc mới giữ. */
   /* N273 c10 (chủ SP 18/12): lên FT — không giữ chờ GV cũ (không Xác nhận / kỳ cuối), khép ngay; mốc tương lai → giữ tới mốc rồi máy khép (`banGiaoCaseCho`). */
-  const xong = !giu.length || on > demoToday() ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number))
+  /* N335: Case bổ trợ trong tuần sau Final của HV lên FT — GV cũ còn ghi tới hết thứ Tư tuần đầu FT (mốc khép = thứ Năm). */
+  const hanBo = to === 'ft' ? mocKhepBoTroFinal(giu.map((c) => c.id as number), on) : new Map<number, string>();
+  const xong = !giu.length || on > demoToday() ? new Set<number>() : to === 'ft' ? new Set(giu.map((c) => c.id as number).filter((id) => !((hanBo.get(id) ?? '') > demoToday())))
     : kyCuoiXong(giu.map((c) => ({ caseId: c.id as number, moc: on })));
   const conGiu = giu.filter((c) => !xong.has(c.id));
-  henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: on, khep: reason })), actorUserId);
+  henChuyenCase(conGiu.map((c) => ({ caseId: c.id as number, nguoiCu: c.owner_user_id as number, moc: hanBo.get(c.id) ?? on, khep: reason })), actorUserId);
   return closeCasesBySystem({ actorUserId, studentId, on, reason, programme, boQua: new Set(conGiu.map((c) => c.id as number)) });
 }
 

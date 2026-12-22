@@ -33,7 +33,7 @@ import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
 import { addMilestone } from '../cases/sos.ts';
 import { dongBoTrangThaiCaseLo } from '../cases/sosState.ts';
-import { chuyenCaseSangLoTrinh, dongCaseHeThongLo } from '../cases/systemClose.ts';
+import { BO_CON_MO_SQL, chuyenCaseSangLoTrinh, dongCaseHeThongLo, dongMiniTest } from '../cases/systemClose.ts';
 import { suggestCaseOwner } from '../cases/owner.ts';
 import { chenPa, type DongPa } from '../cases/taoPa.ts';
 import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
@@ -392,14 +392,10 @@ function dongMiniTestSangFt(p: Principal, cap: readonly [number, number][]): voi
   theoLo(cap, (lo) => {
     mts.push(...conn.prepare(
       `SELECT m.id, m.student_id, m.nhom_bo_tro, (SELECT MIN(iv.case_id) FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro) AS case_id
-         FROM mini_test m WHERE m.ty_le IS NULL AND (m.student_id, m.cycle_id) IN (VALUES ${lo.map(() => '(?,?)').join(',')})`,
+         FROM mini_test m WHERE m.ty_le IS NULL AND (m.len_ft = 0 OR NOT ${BO_CON_MO_SQL}) AND (m.student_id, m.cycle_id) IN (VALUES ${lo.map(() => '(?,?)').join(',')})`,
     ).all(...lo.flat()) as any[]);
   }, Math.floor(THAM_SO_TOI_DA / 2));
-  if (!mts.length) return;
-  theoLo(mts.map((m) => m.id), (lo, ph) => { conn.prepare(`DELETE FROM mini_test WHERE id IN (${ph})`).run(...lo); });
-  chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)',
-    mts.filter((m) => m.case_id !== null).map((m) => [m.case_id, 'dong_mini_test', m.nhom_bo_tro, 'Đóng Mini Test: HV chuyển Fast Track', p.userId, nowIso()]));
-  writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.mini_test_dong', entityType: 'mini_test', entityId: null, after: { miniTest: mts.map((m) => m.id), hocVien: mts.map((m) => m.student_id) } });
+  dongMiniTest(p.userId, mts);
 }
 
 /** Một em cần bổ trợ Final: Case + PA Bổ trợ miễn phí (mỗi môn trượt) + một Mini Test. `cycleId` = lộ trình gắn Case; `ownerClassId` = lớp chọn chủ Case. */

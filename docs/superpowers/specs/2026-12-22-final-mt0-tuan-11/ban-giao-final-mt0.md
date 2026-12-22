@@ -5,7 +5,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 ## Tiến độ
 - [x] Việc 1 · mốc + tuần MT0 + migrate `prFinalMt0`
 - [x] Việc 2 · bổ trợ trong tuần sau Final (`boTroKhiLen` là chỗ chọn duy nhất; cột mới `mini_test.len_ft`)
-- [ ] Việc 3 · sang FT khi bổ trợ chưa ghi xong
+- [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (`mocKhepBoTroFinal`, `dongMiniTest` ở `systemClose.ts`)
 - [ ] Việc 4 · hạn chấm Final, việc chấm MT0
 - [ ] Việc 5 · tuần vào FT, chữ
 - [ ] Việc 6 · MT0 ở Kế hoạch Test
@@ -22,6 +22,9 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: bộ lên FT đánh dấu bằng `mini_test.len_ft`, để đổi FT ↔ lớp kế thì huỷ rồi sinh đúng loại, và để Việc 3 nhận ra bộ cần giữ. Bộ đã có Kết quả hoặc đã sửa PA thì giữ như nay.
 - Ruling [XM, đã hỏi PTA Plan]: ghi kết quả, chép kết quả cả nhóm, một dòng Công việc cho cả bộ giữ như nay; tách theo từng kỹ năng để Đợt 11 làm. Sai thì: GV ghi kỹ năng này sẽ chép sang kỹ năng kia như bộ bổ trợ hiện tại.
 - Số đo: `cuoiKhoaTheoHocVien` thêm 3 câu cố định (tuần Final của lớp) khi lớp có HV dưới ngưỡng, không tăng theo số HV, 0 câu khi trang đã đọc tiến độ lớp.
+- Ruling: mốc khép = thứ Năm của tuần muộn hơn giữa tuần vào FT và tuần chứa hạn Mini Test. Sang FT sớm (tuần 10, 11) thì không cắt ngang tuần bổ trợ. Sai thì: GV cũ giữ Case thêm một tuần.
+- Ruling: kế hoạch ghi "Case SOS mới theo MT0", nhưng MT0 không sinh Case (dòng "Không đổi" ở Việc 6). Phép 3d đo: MT0 thấp → 0 Case; GVCN lớp FT mở Case cùng kỹ năng → Case riêng ở lộ trình FT.
+- Ruling: "Chuyển ngay" chụp thêm `mini_test` để Hoàn tác trả đúng. Trần `chotCaLopNgay` 260 → 263 (đo 261), câu cố định.
 
 ## Migrate trên bản chép `mig.sqlite`
 - Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0. Cột `len_ft` (Việc 2) phải chạy lại cuối đợt.

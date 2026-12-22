@@ -65,6 +65,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'attempt_schedule_history', dk: luotEm, args: sids, k: 'them' },
     { bang: 'sos_cases', dk: `student_id ${em}`, args: sids, k: 'ca' },
     { bang: 'case_interventions', dk: caseEm, args: sids, k: 'ca' },
+    { bang: 'mini_test', dk: `student_id ${em}`, args: sids, k: 'ca' },   // N335: sang FT muộn thì máy đóng Mini Test chưa ghi; lên lớp kế thì sinh mới
     { bang: 'case_milestones', dk: caseEm, args: sids, k: 'them' },
     { bang: 'sos_case_history', dk: caseEm, args: sids, k: 'them' },
     { bang: 'case_signals', dk: `student_id ${em}`, args: sids, k: 'ca' },
@@ -142,6 +143,7 @@ export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly num
     const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
     if (!daChuyen(kq)) return kq as T & { dao?: number };
     g.xoaThat('viec_theo_doi');
+    g.xoaThat('mini_test');   // N335: Mini Test chưa ghi bị đóng trong lần chuyển → đảo chèn lại
     g.xoaThat('notifications');   // PR-75: tin "Sắp nhận" bị gỡ trong lần chuyển → đảo chèn lại (trước đây rowid vừa xoá được tin khác dùng lại nên không lộ)
     for (const bang of ['yeu_cau_duyet', ...ds.filter((d) => d.k !== 'them').map((d) => d.bang)]) g.boKhongDoi(bang);
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
