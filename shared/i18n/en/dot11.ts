@@ -45,4 +45,17 @@ export const EN_DOT11 = {
   'PA đã tới mốc chạy tiếp theo mốc mới của quy chế.': 'A PA that has reached its milestone continues to the new rule-based milestone.',
   'PA quy chế chạy cùng PA đang chạy': 'The rule-based PA runs alongside the current PAs',
   'Các PA chạy song song, mỗi PA có hạn và kết quả riêng.': 'The PAs run side by side, each with its own deadline and result.',
+  /* Hướng dẫn */
+  'MT mới còn SOS mà HV còn PA đang chạy, kể cả PA GV tự thêm.': 'The new MT is still SOS and the student has a running PA, including one the teacher added.',
+  'Chọn <b>Chạy thêm</b>, <b>Thay</b> (từ 2 PA: tick PA bị thay) hoặc <b>Giữ</b>.': 'Pick <b>Run alongside</b>, <b>Replace</b> (2 or more PAs: tick the ones to replace) or <b>Keep</b>.',
+  'Ghi <b>Nội dung</b>, <b>Bắt đầu</b>; Giữ PA khác loại quy chế: ghi <b>Lý do</b>.': 'Fill <b>Content</b>, <b>Start</b>; to keep a PA of another type, give a <b>Reason</b>.',
+  'Bấm <b>Xác nhận</b> hoặc <b>Gửi Head duyệt</b>.': 'Click <b>Confirm</b> or <b>Send to Head</b>.',
+  'Đã chọn một trong ba.': 'One of the three chosen.',
+  'Head từ chối Giữ → PA quy chế chạy thêm; quá hạn → theo GV.': 'Head declines Keep → the rule-based PA runs alongside; past the deadline → the teacher’s choice stands.',
+  'Chọn <b>Loại PA</b>, ghi <b>Nội dung</b>, <b>Bắt đầu</b>.': 'Pick the <b>PA type</b>, fill <b>Content</b>, <b>Start</b>.',
+  'Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>; <b>Số buổi</b>, <b>Người dạy</b> không bắt buộc.': 'Pick a student; choose <b>Progress (2 weeks)</b>, type a <b>Comment</b>; <b>Sessions</b>, <b>Teacher</b> are optional.',
+  'Lượt chốt, HV còn PA đang chạy → việc <b>Chọn PA</b>: Chạy thêm · Thay · Giữ. Giữ PA khác loại quy chế: Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.': 'On finalising, a student with a running PA → <b>Choose PA</b> task: Run alongside · Replace · Keep. Keeping a PA of another type: the Head decides within {han:giu_pa_gv}, auto-approved when overdue.',
+  'Lượt chưa chốt: SOS, Case chỉ tạm — sửa mô tả, PA được; chưa hạn, chưa việc. Chốt: HV còn PA đang chạy → “Chọn PA”.': 'Unfinalised attempt: SOS and Case are provisional; description and PA can be edited, with no deadline or task yet. On finalising: a student with a running PA → “Choose PA”.',
+  'MT mới còn SOS, GV chọn Giữ PA khác loại quy chế.': 'Still SOS at the new MT, and the teacher keeps a PA of another type.',
+  'Duyệt: PA đang chạy giữ nguyên; từ chối: PA quy chế chạy thêm.': 'Approved: the running PA stays; declined: the rule-based PA runs alongside.',
 } satisfies Record<string, Dich>;

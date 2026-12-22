@@ -13,6 +13,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 6 xong: việc Case chỉ gộp khi giống hết loại việc, kỹ năng, lớp, MT, loại PA; D11-38 … D11-40.
 - Việc 8 xong: màn Chọn PA một HV (ba ô Chạy thêm · Thay · Giữ, Hoàn tác, gửi Head), D11-41 … D11-44. Đã bấm trên bản chép: khác loại, 2 PA, Thay → đổi sang Giữ → gửi Head → Hoàn tác, 1440 và 1280. Chưa bấm: Giữ cùng loại, PA ở Case khác, dòng "Chọn PA" ở bảng Số liệu (để lượt bấm thử).
 - Việc 9 xong: bảng Chọn PA nhiều HV (`XacNhanPaLo.tsx`), khối Case hiện mọi PA đang chạy + "Chờ chọn PA"; D11-45 … D11-47. Bấm trên bản chép lô 4 HV: xác nhận 3, gửi Head 1, Hoàn tác cả lô (dòng PA trước = sau, chỉ khác giờ cập nhật). Kế: Việc 10, tự rà, bấm thử.
+- Việc 10 xong: hướng dẫn GV / QL, chữ tiếng Anh, `DESIGN.md` (Ba ô chọn). Đo tốc độ `tocDo.run`: 98 đạt, 0 lỗi; sửa điểm đọc PA quy chế một câu cho mọi Case; chốt lượt FT 199 → 205 câu. Kế: bấm thử, xin lượt check.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.

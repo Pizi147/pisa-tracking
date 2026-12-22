@@ -19,7 +19,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 /** TOC-PUT: kết nối đã có cột `sos_cases.tam` (DB đã migrate). */
 const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
-import { announceAutoCase, createPresetPlan, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets, taoPaChoChon } from './sosAuto.ts';
+import { announceAutoCase, createPresetPlan, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets, taoPaChoChon } from './sosAuto.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, xoaCaseHeThong } from './cases.ts';
@@ -460,6 +460,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const followUntil = followUntilAfter(attempt);
 
   const raised: { skill: string; signalId: number; linkedCaseId: number | null }[] = [];
+  let paQC: any[] | null = null;   // PA quy chế của mọi Case đang mở — một câu cho cả vòng, đọc lại khi vòng này vừa ghi PA
   for (const skill of failing) {
     const category = categoryOf(skill);
     if (!category) continue;
@@ -488,12 +489,12 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
      */
     const alreadyLinked = tinHieuDaCoCase(signal);   // VIEC-SAU-LOGIC: kể cả Case đã bị người dùng xoá
     /* OV-13a: Case tạm của chính lượt này → lượt vừa chốt dưới kỳ vọng: thành Case thật ("Chờ xác nhận PA", hạn từ hôm nay). */
-    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; }
+    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; paQC = null; }
     if (!open && autoCases && !alreadyLinked) {
       open = taoCaseTuDong(p, {
         attempt, category, skill, sosLevel: result.sosLevel, detectedAt, band, expectation: result.expectation, signalId: signal.id, kck,
       });
-      openHere.push(open);
+      openHere.push(open); paQC = null;
     } else if (open && !(alreadyLinked && signal.case_id == null)) {   // Case của lượt này đã xoá: không ghi lượt này vào Case khác
       /*
        * TÍN HIỆU ĐÃ NỐI VÀO CHÍNH CASE NÀY (chạy lặp: lưu lại điểm, nhập thêm kỹ năng khác, chấm lại) thì KHÔNG ghi thêm mốc "Trượt lại" — lượt
@@ -504,7 +505,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
         if (!kck && open.attempt_id === attempt.id) {
           /* N331 E: GV đã chọn PA rồi sửa điểm làm quy chế nặng lên → hỏi lại, hạn từ hôm nay. */
           const doiMuc = open.sos_level !== result.sosLevel;
-          if (autoCases && !open.kck && hoiLaiPa({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, doiMuc)) datHanXacNhan(open, result.sosLevel);
+          if (autoCases && !open.kck && hoiLaiPa({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, doiMuc, paQC ??= paQuyCheCua(openHere.map((c) => c.id)))) { datHanXacNhan(open, result.sosLevel); paQC = null; }
           if (doiMuc) {
             conn.prepare('UPDATE sos_cases SET sos_level = ?, updated_at = ? WHERE id = ?').run(result.sosLevel, nowIso(), open.id);
             recordChange(open.id, 'sos_level', String(open.sos_level), String(result.sosLevel), p.userId);
@@ -539,7 +540,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
          * trước) hay PA đang chạy trùng loại. PA cũ chạy tiếp tới lúc GV chọn. MT trước chưa chọn → vẫn MỘT PA chờ, đi theo lượt mới; hạn tính lại từ hôm nay.
          */
         if (autoCases && !kck) {
-          taoPaChoChon({ caseId: open.id, attempt, category, sosLevel: result.sosLevel });
+          taoPaChoChon({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }); paQC = null;
           datHanXacNhan(open, result.sosLevel);
         }
         /* Gắn thẳng, không qua tay người: Case này đã có người phụ trách và đang chạy. */

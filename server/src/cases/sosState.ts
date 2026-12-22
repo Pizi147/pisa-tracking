@@ -85,7 +85,7 @@ export const LY_DO_KHI_MO_LAI = `CASE WHEN EXISTS (SELECT 1 FROM case_interventi
 export function donPaChoCu(caseId: number): void {
   const cho = (a: string) => `${UNCONFIRMED_PRESET(a)} AND ${a}.status = 'planned' AND ${a}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi') AND NOT ${CHO_DOI_PA(a)}`;
   db().prepare(`UPDATE case_interventions SET status = 'cancelled', closed_reason = 'dismissed', updated_at = ? WHERE case_id = ? AND ${cho('case_interventions')}
-    AND EXISTS (SELECT 1 FROM case_interventions m WHERE m.case_id = case_interventions.case_id AND m.id > case_interventions.id AND ${cho('m')})`).run(new Date().toISOString(), caseId);
+    AND EXISTS (SELECT 1 FROM case_interventions m WHERE m.case_id = case_interventions.case_id AND m.id > case_interventions.id AND ${cho('m')})`).run(nowIso(), caseId);
 }
 
 export const PA_QUY_CHE_CHUA_GHI = (a = 'iv') => `(${a}.preset = 1 AND ${a}.confirmed_by IS NULL AND ${a}.status IN ('planned', 'started')

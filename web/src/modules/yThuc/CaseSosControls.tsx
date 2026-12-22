@@ -25,7 +25,7 @@ import { CHU_TOI_THIEU_CASE,
   type CaseDismissReason,
 } from '@shared/domain/index.ts';
 import { laCauMauPaCu } from '@shared/domain/index.ts';
-import { chenHan, hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa } from '@shared/domain/index.ts';
+import { hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { fmtBand } from '../../lib/format.ts';

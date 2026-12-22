@@ -1782,7 +1782,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 22fa3e9420b8585f · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9.
        Gộp PR-87 / PR-90 (9d551a964): đảo lại đúng dòng đó trong bản build → cả 11 băm trùng băm của 9d551a964 (tocDo EXIT 0).
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
-    'QL toi': 'ca8719df1a6c66c4', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '6baa9f1ebe3333fd', 'GVBM toi': '53995b58d6b06e4c',
+    'QL toi': 'ca8719df1a6c66c4', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '82c6e6c624941503', 'GVBM toi': '07274039e6781024',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1826,8 +1826,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '6baa9f1ebe3333fd', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '77abab336486d358', 'QT tat-ca': 'f258e3a6e6dfa4d2',
-    'QT tat-ca cn': 'f871c7603393befb', 'QL gvcn': '00a22e2ee5ff9514', 'GVS toi': 'fdea1912d5102137',
+    'GVCN_THUONG toi': '82c6e6c624941503', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '1d28834406051321', 'QT tat-ca': '60516c117d471264',
+    'QT tat-ca cn': '528e491b3b89ff52', 'QL gvcn': '190255d97d9d92e9', 'GVS toi': '02ee80f9207a4c2d',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1865,6 +1865,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 7 · Việc 2 (giao Nhập điểm cho bất kì ai, N320): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ thêm `doiNguoi` { loai: 'cham', khoa: 'score:…' } ở dòng
        Nhập điểm (Head / QT đổi người tại chỗ). Đã so JSON 'QL tat-ca' main b221931c2 ↔ nhánh: 424 dòng thêm đều là trường đó, không trường nào khác lệch.
        Trước: QL tat-ca 20c69e78fee82569 · QT tat-ca 83ad327c82853674 · QT tat-ca cn 3985bc01e835107a (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
+    /* Đợt 11 (N331, N332, chủ SP 22/12): chụp lại 8 băm (QL / QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý: ① việc Case thêm `mt`, `loaiPa` (Mini Test, Nhận Case thêm `kyNang`); dòng gộp tách theo
+       loại việc · kỹ năng · MT · loại PA (khoá `gop:…|v…|k…|m…|p…`); ② HV 49 có MT2 đủ điểm, không SOS → 3 việc phối hợp MT1 chưa làm "Thay bởi MT2"; ③ Mini Test chỉ ở người dạy giữ nó
+       (GV S thôi thấy `minitest:1` của GV W). Đã so JSON ×3 nền 91ba7cfb9 ↔ nhánh, 11 góc: ngoài ba điều đó không việc nào mất, thêm hay đổi thứ tự.
+       Trước: GVCN toi 6baa9f1ebe3333fd · GVBM toi 53995b58d6b06e4c · GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 · GVS toi fdea1912d5102137 (giá trị mới thay tại chỗ) */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2750,11 +2754,18 @@ await checkAsync('N331 · GET /interventions/chon-pa (×3): 3 HV ≤ 14 câu SQL
 await checkAsync('OV-13c · POST /interventions/xac-nhan-pa-lo (×3): lô 3 PA ≤ 45 câu SQL / PA', async () => {
   const { myWork } = await import('../worklist/mywork.ts');
   const p = PRINCIPAL_CUA.get(USER.QL) ?? loadPrincipal(USER.QL);
-  const ids = [...new Set((chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).filter((x) => x.group === 'xac_nhan_pa').map((x) => x.paId as number))].slice(0, 3);
+  /* N332: một lô chỉ gồm HV cùng kỹ năng, lớp, MT, loại PA → đo trên nhóm đông nhất. */
+  const nhom = new Map<string, number[]>(), conPa = new Set<number>();   // N331: HV còn PA đang chạy phải gửi lựa chọn
+  for (const x of (chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).filter((v) => v.group === 'xac_nhan_pa')) {
+    if (x.chonPa) conPa.add(x.paId);
+    const k = JSON.stringify([x.kyNang, x.classId, x.mt, x.loaiPa]);
+    nhom.set(k, [...new Set([...(nhom.get(k) ?? []), x.paId as number])]);
+  }
+  const ids = ([...nhom.values()].sort((a, b) => b.length - a.length)[0] ?? []).slice(0, 3);
   assert(ids.length > 0, 'không có PA chờ xác nhận để đo');
   const truoc = soCauSql();
   const { status, json } = await callHttp('QL', 'POST', '/interventions/xac-nhan-pa-lo',
-    { chung: { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.' }, ds: ids.map((id) => ({ id })) });
+    { chung: { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.' }, ds: ids.map((id) => ({ id, ...(conPa.has(id) ? { chon: 'them' } : {}) })) });
   const cau = soCauSql() - truoc;
   console.log(`      (đo ×3: ${ids.length} PA → ${cau} câu, ${(cau / ids.length).toFixed(1)} câu / PA · ok ${json?.ok?.length} · lỗi ${json?.loi?.length})`);
   assert(status === 200 && json.ok.length === ids.length, `kết quả: ${status} ${JSON.stringify(json)}`);

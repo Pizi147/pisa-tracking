@@ -198,16 +198,18 @@ export function taoPaChoChon(input: Parameters<typeof createPresetPlan>[0] & { a
   return cu?.id ?? chenPaCho(input, input.attempt.id);
 }
 
+export const paQuyCheCua = (caseIds: readonly number[]): any[] => db().prepare(`SELECT case_id, kind, status, closed_reason, moc_tu_luot, confirmed_at, superseded_by FROM case_interventions
+    WHERE case_id IN (SELECT value FROM json_each(?)) AND preset = 1 AND kind NOT IN ('bo_tro', 'bo_tro_mien_phi') ORDER BY id`).all(JSON.stringify(caseIds)) as any[];
+
 /**
  * SỬA ĐIỂM cùng MT sau khi GV đã chọn PA (N331 E, F): hỏi lại khi quy chế NẶNG LÊN (Tự học → Tutor) mà lượt này chưa hỏi loại đó và Case chưa chạy PA quy
  * chế loại đó, hoặc khi PA chờ của lượt này đã rút vì điểm từng sửa thành đạt. Nhẹ đi / cùng loại / mức không đổi (`doiMuc` sai — lưu lại điểm MT cũ không
- * hỏi hồi tố): không hỏi. Trả true khi vừa tạo PA chờ.
+ * hỏi hồi tố): không hỏi. Trả true khi vừa tạo PA chờ. `paQuyChe`: PA quy chế của các Case đọc một câu (`paQuyCheCua`).
  */
-export function hoiLaiPa(input: Parameters<typeof taoPaChoChon>[0], doiMuc: boolean): boolean {
+export function hoiLaiPa(input: Parameters<typeof taoPaChoChon>[0], doiMuc: boolean, paQuyChe: readonly any[]): boolean {
   const moi = presetFor(input.attempt, input.sosLevel);
   if (!moi) return false;
-  const ds = db().prepare(`SELECT kind, status, closed_reason, moc_tu_luot, confirmed_at, superseded_by FROM case_interventions WHERE case_id = ? AND preset = 1
-      AND kind NOT IN ('bo_tro', 'bo_tro_mien_phi') ORDER BY id`).all(input.caseId) as any[];
+  const ds = paQuyChe.filter((x) => x.case_id === input.caseId);
   if (ds.some((x) => x.status === 'planned' && !x.confirmed_at && !choDoiPa(x))) return false;
   const cuaLuot = ds.filter((x) => x.moc_tu_luot === input.attempt.id);
   const daRut = cuaLuot.some((x) => x.status === 'cancelled' && x.closed_reason === 'score_fixed') && !cuaLuot.some((x) => x.status !== 'cancelled');
