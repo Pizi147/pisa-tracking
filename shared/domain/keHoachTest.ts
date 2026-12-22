@@ -349,7 +349,8 @@ export function nhanSeXep(d: DongHangLoat, ct: string | null): { tone: ToneSeXep
     return { tone: 'soon', chu: d.coDiem?.length ? `${mt} · đã có điểm` : 'Giữ nguyên', phu: null, title };
   }
   const nhom = gomBaiXemTruoc(bai);
-  const tuanChung = nhom.length === 1 ? tuanLich(nhom[0].den) : nhom.map((g) => `${dsMon(ct, g.kyNang)} ${tuanLich(g.den)}`).join(' · ');
+  const cu = d.attemptNo === 0 && d.viec === 'doi' && nhom.length === 1 && nhom[0].tu && nhom[0].tu !== nhom[0].den ? `${tuanLich(nhom[0].tu)} → ` : '';   // dời MT0: ghi cả tuần cũ (mockup ke-hoach-test-mt0 khung 5); MT1 trở đi giữ một tuần (PR-MTb)
+  const tuanChung = nhom.length === 1 ? `${cu}${tuanLich(nhom[0].den)}` : nhom.map((g) => `${dsMon(ct, g.kyNang)} ${tuanLich(g.den)}`).join(' · ');
   const phanMon = d.viec === 'xep-not' || d.viec === 'thi-lai';   // chỉ một vài kỹ năng: ghi rõ kỹ năng nào
   const chu = phanMon && nhom.length === 1 ? `${mt} · ${dsMon(ct, bai.map((b) => b.skill))} · ${tuanChung}` : `${mt} · ${tuanChung}`;
   const trung = canhBao.map((c) => /^Trùng tuần .* với (MT\d+)/.exec(c)?.[1]).find(Boolean);

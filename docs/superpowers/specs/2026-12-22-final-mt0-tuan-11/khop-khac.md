@@ -33,4 +33,4 @@ Không bỏ thao tác nào.
 | Hộp xếp MT0 bốn kỹ năng, bỏ được kỹ năng | `HopKyNang.tsx` | khớp |
 | Hỏi lại khi MT0 không trước MT1 | hộp hỏi "Vẫn xếp vào tuần này" | khớp |
 | MT0 không dùng: mờ | ô mờ "MT0, không dùng" | khớp |
-| Xếp nhiều có MT0 | `NganXepHangLoat.tsx`, `NganXepLichMt.tsx` | khớp |
+| Xếp nhiều có MT0; dời thì ghi tuần cũ → tuần mới | `NganXepHangLoat.tsx`, `NganXepLichMt.tsx` | khớp (soi ảnh cặp 22/12) |

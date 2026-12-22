@@ -56,3 +56,24 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 ## Migrate trên bản chép `mig.sqlite`
 - Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0.
 - Sau Việc 5 (có cột `mini_test.len_ft`): chép bản mới, chạy hai lần, EXIT 0, lần 2 "Không có gì để nâng cấp", dấu đếm hai lần giống nhau, dời 0 MT0.
+- Sau rà và bấm thử: lần 3 trên bản chép mới, hai lần EXIT 0, lần 2 "Không có gì để nâng cấp", dấu đếm giống nhau, ~1,5 giây, tuần MT0 giữ nguyên.
+
+## Gộp main
+- Đã gộp #3244 (Công việc mới) và #3246 (tài liệu). Xung đột duy nhất: `tests/run.ts`, giữ cả hai khối.
+
+## Số đo (trước → sau)
+- `/my-work`: GVCN 51 → 51, GVBM 43 → 43, GVCN lớp thường 51 → 51 câu; số dòng đọc không đổi.
+- Sinh / huỷ bổ trợ 96 / 87 (đúng trần cũ) · chuyển cả lớp sang FT trần 318 → 328 · `chotCaLopNgay` 260 → 263 (đo 261).
+- `/ke-hoach-test`: câu và dòng như trước.
+
+## Bấm thử cuối đợt (một lượt, 10 tình huống, 11 tài khoản, 22/12)
+Luồng chính 10 tình huống đều đúng luật. Đã sửa và bấm lại đúng ca:
+- Xoá MT0 nằm sau MT1 rồi Hoàn tác: giữ tuần cả 4 kỹ năng (6m).
+- Hồ sơ HV đã vào FT ghi "Head đã quyết: Lên FT", trước đó ghi tên lớp kế (5e).
+- Bộ bổ trợ nhiều GV: việc và "PA đang chạy" đứng tên đúng người dạy từng PA (2l). Chỉ đổi tên và "Của tôi", quyền ghi không đổi; bộ bổ trợ khác giữ một người cho cả nhóm.
+- Hộp Kết thúc lớp thường ghi rõ giữ HV đã chốt (4e).
+- Công việc: dòng chấm MT0 của lớp thường ghi "MT0", trước đó chỉ "Mock Test".
+- Xếp nhiều MT: dời MT0 ghi cả tuần cũ như mockup (6e); MT1 trở đi giữ một tuần (PR-MTb).
+
+Chưa sửa, chờ chủ SP hoặc đợt sau: tuần MT0 chưa hiện ở Cuối khoá sau chốt, Chuyển lớp, dải "Sắp chuyển" · Case bổ trợ mở lại sau ngày khép thì không ghi bù được · bổ trợ gắn vào Case Progress cũ mang nhãn và hạn cũ · hồ sơ vẫn "Head cân nhắc" khi đã chốt mà chưa chuyển, hoặc chuyển trước khi có điểm Final (có từ trước).
+Chưa thử: kết quả của HV điểm Final muộn đến hết 27/01 · TVV sau khi HV vào FT · Khôi phục ngay trên ô "Đã xoá" · lớp FOU · ca lưu lỗi.

@@ -810,7 +810,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const xem = lo(f.classId, [a, b, c, dd], '2027-01-25', { attemptNo: 0, xemTruoc: true });
       assert(bo(xem, dd).viec === 'tao' && bo(xem, b).viec === 'doi' && /MT0 đã có điểm/.test(JSON.stringify(bo(xem, c))) && /MT0 phải trước MT1/.test(JSON.stringify(bo(xem, a))), JSON.stringify(xem.dong).slice(0, 900));
       const chu = [dd, b].map((s) => d.nhanSeXep(bo(xem, s), null).chu);
-      assert(chu.every((x: string) => x === 'MT0 · W4 JAN 2027' || x === 'MT0 · W4 JAN'), `cột Sẽ xếp gọi đúng tên đợt: ${chu.join(' | ')}`);
+      assert(chu.join(' | ').replace(/ 2027/g, '') === 'MT0 · W4 JAN | MT0 · W2 JAN → W4 JAN', `cột Sẽ xếp: tên đợt, dời thì ghi cả tuần cũ: ${chu.join(' | ')}`);
       const tuanC = tuanMt0(c);
       const luu = lo(f.classId, [b, c, dd], '2027-01-25', { attemptNo: 0 });
       assert(luu.daLuu === 2 && tuanMt0(b) === '2027-01-25' && tuanMt0(dd) === '2027-01-25' && tuanMt0(c) === tuanC, JSON.stringify([luu.daLuu, luu.dong.map((x: any) => [x.hanhDong, x.loi]), tuanMt0(b), mt0Cua(dd).length]));
