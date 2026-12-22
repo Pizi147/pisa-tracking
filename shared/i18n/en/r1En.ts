@@ -41,6 +41,7 @@ export const EN_R1_EN = {
   'Head đã chốt, giữ nguyên': 'Locked by a Head, kept as is',
   'Giữ lịch hiện tại': 'Keeps its current week',
   'Đã đúng': 'Already correct',
+  'Cần dời': 'Needs moving',   // Đợt 8 · Việc 4: lượt MT sau ngày thi
   'Đang ở {tuan}': 'Now in {tuan}',
   'Chỉ Head khôi phục được': 'Only a Head can restore',
   'Áp lịch để tạo': 'Apply schedule to create',

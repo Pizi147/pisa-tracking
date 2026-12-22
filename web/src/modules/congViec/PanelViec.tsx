@@ -361,7 +361,8 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
           return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null}
             onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
         }
-        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} />;
+        return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep}
+          tieuDe={it.key.startsWith('mt-thi:') ? t('MT sau ngày thi') : undefined} />;
       }
       /* Sửa N287 (Đợt 3): người được giao không xem được HV (ngoài chi nhánh) — Lịch MT của lộ trình, không mở Sửa thông tin HV.
          Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ cho mọi người (trước: đổi trang sang hồ sơ HV); người theo dõi thấy chỉ xem (`canPlanWeek`). */

@@ -63,7 +63,7 @@ import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, badgeTab, tabMacDinh,
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, demDongViec, laViecChamCheo,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
-  NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso, coDichLienKet,
+  NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, TAB_ADMIN, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -133,7 +133,9 @@ export function HoTroHocVienTab() {
   const [params, setParams] = useSearchParams();
   /* PR-61 ①: link trỏ một việc xét LÚC VÀO (như `duongHocVienLop`) — mở / đóng panel ghi `viec=` lên URL, không được đổi chi nhánh mặc định
      (từng làm danh sách tải lại mọi chi nhánh, số tab nhảy khi mở panel). */
-  const [tuLienKet] = useState(() => coDichLienKet(params));
+  /* Đợt 8 · Việc 4: `?viec=` không bỏ chi nhánh mặc định nữa (Head từng thấy 18 việc vào thẳng ↔ 25 việc vào bằng link) — việc ngoài danh sách đã có
+     đường mở theo khoá (`/my-work/mo`, N251 ①), danh sách + số giữ một phạm vi mọi lối vào. */
+  const [tuLienKet] = useState(() => coDichLienKetCongViec(params));
   const macDinh = useChiNhanhMacDinh({ viec: true, boQuaDich: !tuLienKet });
   /* AUDIT-UI B6: `cn=tat-ca` (link "n yêu cầu ở chi nhánh khác · Xem ›", đường cũ của Hộp duyệt) = mọi chi nhánh trong quyền. */
   const branchId = params.get('cn') === 'tat-ca' ? null : params.get('cn') ? Number(params.get('cn')) : macDinh;

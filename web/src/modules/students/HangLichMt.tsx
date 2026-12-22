@@ -43,7 +43,10 @@ const ngayNgan = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** MT-QUA-THI: cùng luật việc Head (`mt-thi:`) — lượt chưa thi (chưa / đã xếp, không lịch sử), tuần bắt đầu sau ngày thi (yyyy-mm-dd). */
 export function sauNgayThi(l: HangMt['luot'], ngayThi: string | null): boolean {
-  if (!l || !ngayThi || l.lichSu || (l.trangThai !== 'da-xep' && l.trangThai !== 'chua-xep')) return false;
+  /* Đợt 8 · Việc 4: lượt có điểm một phần mà còn kỹ năng bắt buộc chưa điểm vẫn là lượt chưa xong (máy chủ `status = 'planned'`) — trước đây panel ghi
+     "Lịch đã đúng" trong khi việc "MT sau ngày thi" vẫn còn. */
+  const chuaXong = l && (l.trangThai === 'da-xep' || l.trangThai === 'chua-xep' || (l.trangThai === 'co-diem' && l.kyNang.some((k) => k.batBuoc && !k.coDiem)));
+  if (!l || !ngayThi || l.lichSu || !chuaXong) return false;
   const dau = l.kyNang.filter((k) => k.batBuoc && k.weekStart).map((k) => k.weekStart!.slice(0, 10)).sort()[0];
   return !!dau && dau > ngayThi;
 }
@@ -134,6 +137,7 @@ export function HangLichMt({ h, bang, hocVien, homNay, ngayThi = null, moDiem, o
           {!l && h.huy ? <Status kind="idle">{t('Đã huỷ')}</Status>
             : l?.trangThai === 'chua-xep' ? <Status kind="waiting">{t('Chưa xếp lịch')}</Status>
             : !l ? <Status kind="waiting">{t('Chưa có, sẽ tạo')}</Status>
+            : sauThi ? <Status kind="waiting">{t('Cần dời')}</Status>   /* Đợt 8 · Việc 4: lượt sau ngày thi không phải "Đã đúng" */
             : !coDeXuat ? <Status kind="done">{t('Head đã xếp')}</Status>
             : h.locked ? <Status kind="done">{t('Đã làm xong, giữ nguyên')}</Status>
             : h.existingSource === 'manual' ? <Status kind="done">{t('Head đã chốt, giữ nguyên')}</Status>

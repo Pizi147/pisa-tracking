@@ -106,4 +106,15 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     assert(ma(() => mv.moViecTheoKhoa(ngoai, key)) !== 200, 'người ngoài mở được việc');
     assert(ma(() => td.docKhoiKhoa(ngoai, 'mt_thi', key)) === 403, 'người ngoài đọc được khuôn');
   }));
+
+  const d: any = await import('../../../shared/domain/index.ts');
+  /* Việc 4: Head nhiều chi nhánh vào Công việc thẳng ↔ bằng link `?viec=` từng ra hai số (18 ↔ 25): link bỏ chi nhánh mặc định. Nay chỉ link trỏ lớp / thẻ bỏ. */
+  check('Dot8-4 · Công việc: `?viec=` giữ chi nhánh mặc định (mọi lối vào cùng số việc); `?lop=` / `?the=` vẫn bỏ; trang khác giữ như cũ; mục "MT sau ngày thi" một tên', () => {
+    const q = (s: string) => new URLSearchParams(s);
+    assert(!d.coDichLienKetCongViec(q('viec=score%3A1%7Cmock%7Cp7%7Cu13')) && !d.coDichLienKetCongViec(q('')), '?viec= vẫn bỏ chi nhánh mặc định ở Công việc');
+    assert(d.coDichLienKetCongViec(q('viec=x&lop=3')) && d.coDichLienKetCongViec(q('the=7')), '?lop= / ?the= phải bỏ chi nhánh mặc định');
+    assert(d.coDichLienKet(q('viec=x')), 'trang khác (badge App, Học viên & Lớp) đổi theo');
+    assert(d.mucCuaViec({ group: 'missing_data', key: 'mt-thi:6' }) === 'mt-thi' && d.nhanMucCv('mt-thi') === 'MT sau ngày thi' && d.mucCuaViec({ group: 'missing_data', key: 'moc:6' }) === 'lich-mt',
+      'mục MT sau ngày thi');
+  });
 }
