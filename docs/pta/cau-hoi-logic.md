@@ -26,6 +26,8 @@ Cách kiểm mỗi câu:
 
 Mỗi câu U trả lời theo **từng vai**, bằng một trong ba mức: **Đạt** · **Vướng** (dùng được nhưng khó chịu) · **Trượt** (không thấy, hiểu sai, hoặc phải đi chỗ khác). Vướng và Trượt phải kèm: thấy gì trên màn, vì sao, sửa thế nào.
 
+**Ai trả lời câu nào** (rút từ lượt năm vai dùng thử Hồ sơ HV, 23/12): U14 chỉ hỏi người chưa từng dùng web; U9 hỏi vai đã quen việc. U23, U25 chỉ PTA trả lời, vì người dùng thử không thấy trang khác và bản đang chạy. U21 bỏ qua ở màn chỉ để xem. Mỗi vai xem các bản theo thứ tự khác nhau, viết năm giây đầu trước khi bấm.
+
 ## Cách dùng
 1. **Prompt PR** (PTA): ghi nhóm áp dụng, tra ở bảng dưới.
 2. **Mô tả PR** (session code): bảng `mã câu | trả lời | phép kiểm / ảnh`.
@@ -126,15 +128,15 @@ Mỗi câu U trả lời theo **từng vai**, bằng một trong ba mức: **Đ�
 
 **Thấy gì**
 - U9 [B] Vai này mở màn để trả lời câu hỏi nào? Viết ra ba câu, theo thứ tự cần biết. Nhìn 5 giây có trả lời được cả ba không?
-- U10 [B] Thứ đập vào mắt đầu tiên có phải câu trả lời quan trọng nhất không? Cái nào cần nổi hơn, cái nào nên lùi lại?
+- U10 [B] Thứ đập vào mắt đầu tiên có phải câu trả lời quan trọng nhất không? Cái nào cần nổi hơn, cái nào nên lùi lại? Có số tổng hay dấu xanh nào làm người ta tưởng ổn trong khi một phần bên trong đang không ổn không?
 - U11 [Đ] Còn thiếu gì? Để quyết bước tiếp, người dùng có phải sang trang khác, hỏi người khác, tự nhớ hoặc tự tính không?
-- U12 [Đ] Có gì thừa? Với từng khối, cột, nhãn, con số: bỏ đi thì ai mất gì? Không trả lời được thì bỏ. ("tại sao phải ghi nghỉ mấy tuần?")
-- U13 [Đ] Có chỗ nào kể nửa chừng không? Đã kể một nhóm thì kể đủ, hoặc chỉ kể người chính. ("GV phụ trách sao chỉ ghi mỗi GV Writing?")
+- U12 [Đ] Có gì thừa? Với từng khối, cột, nhãn, con số: bỏ đi thì ai mất gì? Không trả lời được thì bỏ. Có hai chỗ nói lại cùng một điều không? ("tại sao phải ghi nghỉ mấy tuần?")
+- U13 [Đ] Có chỗ nào kể nửa chừng không? Đã kể một nhóm thì kể đủ, hoặc chỉ kể người chính. Danh sách bị rút gọn có nói là đã rút không? Hai chỗ đếm cùng một thứ có ra cùng số không? ("GV phụ trách sao chỉ ghi mỗi GV Writing?")
 
 **Hiểu gì**
-- U14 [B] Người chưa từng dùng web nhìn 10 giây: nói được đây là trang gì, về ai, đang có chuyện gì không? Từ nào họ không hiểu? ("tôi đang ở đâu, làm cái gì")
-- U15 [B] Mỗi con số có tên, đơn vị và mốc so ngay cạnh không? Màu, dấu, chữ viết tắt có hiểu được mà không cần chú thích không?
-- U16 [B] Mỗi khối nói một chuyện, có đầu có cuối, xếp theo thứ tự người ta nghĩ không? Có hai chỗ nói lại cùng một điều không? ("cần rõ ràng cách mạch thông tin … vẫn trông rối lắm")
+- U14 [B] Người chưa từng dùng web nhìn 10 giây: nói được đây là trang gì, về ai, đang có chuyện gì không? Từ, mã, chữ viết tắt nào họ không hiểu, và rê chuột vào có giải thích không? ("tôi đang ở đâu, làm cái gì")
+- U15 [B] Mỗi con số có tên, đơn vị và mốc so ngay cạnh không ("thiếu 0.5" so với gì)? Màu và dấu có hiểu được mà không cần chú thích không?
+- U16 [B] Mỗi khối nói một chuyện, có đầu có cuối, xếp theo thứ tự người ta nghĩ không? ("cần rõ ràng cách mạch thông tin … vẫn trông rối lắm")
 
 **Đọc có mệt không**
 - U17 [B] Có quá nhiều chữ không? Dấu hiệu: đoạn từ ba dòng trở lên, hơn bảy thông tin cùng cỡ cùng đậm trong một khối, nhãn dài hơn nội dung. Chữ dài như nhận xét, mô tả đã thu gọn chưa?
