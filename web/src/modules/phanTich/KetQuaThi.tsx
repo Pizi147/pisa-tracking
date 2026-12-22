@@ -50,7 +50,7 @@ const mucDong = (r: DongThiThat): MucThi | null => {
 };
 /** V2 (đặc tả 5.3): em KCK / WL 2 giữ trong danh sách, chip cạnh mức (mức theo Target nếu có — như ô "Tổng thể"). */
 const CHIP_KCK = 'inline-flex h-[22px] items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold';
-const chipKck = (r: DongThiThat) => (r.wl2 ? <span className={`${CHIP_KCK} border-soon-line bg-soon-bg text-soon`}>WL 2</span>
+const chipKck = (r: DongThiThat) => (r.wl2 ? <span className={`${CHIP_KCK} border-soon-line bg-soon-bg text-soon`}>WL2</span>
   : r.kck ? <span className={`${CHIP_KCK} text-dim`} style={{ borderColor: 'var(--line-strong)' }}>KCK</span> : null);
 const chipMuc = (r: DongThiThat) => {
   if (r.khongThi) return <span className="text-xs text-muted">{t('Không thi')}</span>;
@@ -94,12 +94,12 @@ export function KetQuaThi(pv: PhamViPhanTich) {
       [t('Đạt Target · trừ KCK'), n3(tk.tong), ...ba(tk.tong, n3(tk.tong))],
       [t('Tổng thể · gồm KCK'), n3(tk.tong.tongThe), ...ba(tk.tong.tongThe, n3(tk.tong.tongThe))],
     ] : [];
-    const khac: OXlsx[][] = tk ? [[t('HV thi'), tk.tong.thi], [t('Không thi'), tk.tong.khongThi], [t('KCK (gồm WL 2)'), tk.tong.kck], [`${t('Chưa có KQ')} · ${t('hiện tại')}`, data.chuaCoKq ?? 0]] : [];
+    const khac: OXlsx[][] = tk ? [[t('HV thi'), tk.tong.thi], [t('Không thi'), tk.tong.khongThi], [t('KCK (gồm WL2)'), tk.tong.kck], [`${t('Chưa có KQ')} · ${t('hiện tại')}`, data.chuaCoKq ?? 0]] : [];
     const dau3 = (dau: string): (string | null)[][] => [[dau, t('HV'), ...MUC.flatMap((m) => [NHAN_MUC[m], null])], [null, null, ...MUC.flatMap(() => [t('Số'), '%'])]];
     const danhSach: OXlsx[][] = rows.map((r) => {
       const m = mucDong(r);
       return [r.ten, r.lop ?? '', r.khongThi ? t('Không thi') : ngayX(r.ngayThi), r.thiLai ? thiLai(r.thiLai) : '', ...[r.l, r.r, r.w, r.s, r.ovr].map((b): OXlsx => (b == null ? '' : { v: b, dang: 'band' })), r.target ?? '',
-        r.khongThi ? t('Không thi') : m ? { v: NHAN_MUC[m], mau: MAU_X[m] } : r.wl2 ? 'WL 2' : r.kck ? 'KCK' : '', r.buocTiepChu != null ? dich(r.buocTiepChu) : t('Chưa chọn'), r.nguoiChon ?? '', ngayX(r.ngayChon)];
+        r.khongThi ? t('Không thi') : m ? { v: NHAN_MUC[m], mau: MAU_X[m] } : r.wl2 ? 'WL2' : r.kck ? 'KCK' : '', r.buocTiepChu != null ? dich(r.buocTiepChu) : t('Chưa chọn'), r.nguoiChon ?? '', ngayX(r.ngayChon)];
     });
     xuatBaoCao({ bao: t('Thi thật'), cn: pv.branchId ? dsCn.data?.find((b) => b.id === pv.branchId)?.name ?? null : null, ct: 'ft', khoang: pv.khoang, homNay }, [
       ...(tk ? [
@@ -173,7 +173,7 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
       <DauThe ten={t('Từng kỹ năng')} phu={dienThoai ? undefined : t('so Target overall')}
         cachTinh={<>
           <p className="m-0">{t('Điểm kỹ năng so Target overall của HV: trên = Vượt · bằng = Đạt · dưới = Chưa đạt.')}</p>
-          <p className="m-0 mt-1">{t('Thi lại một kỹ năng: chỉ kỹ năng thi lần này. KCK (gồm WL 2) không vào %.')}</p>
+          <p className="m-0 mt-1">{t('Thi lại một kỹ năng: chỉ kỹ năng thi lần này. KCK (gồm WL2) không vào %.')}</p>
         </>} />
       <table className="w-full" style={{ tableLayout: 'fixed' }}>
         <colgroup><col style={{ width: dienThoai ? 40 : 66 }} /><col /><col /><col /><col /><col /></colgroup>
@@ -421,7 +421,7 @@ function KhoiKetQua({ tk, tongThe, onTongThe, so }: { tk: ThongKeThiThatWeb; ton
     <section className="card grid gap-2.5 px-4 pb-4 pt-3">
       <div className="flex items-center gap-2 text-[13px] font-medium text-dim">
         {t('Kết quả thi thật')} <i className="not-italic text-faint">· {t('trong kỳ')}</i>
-        <span className="ml-auto"><NutLuat label={t('Cách tính')} phai>{t('KCK gồm HV không cam kết Target và HV đã nhận WL 2. HV không có Target không tính vào %.')}</NutLuat></span>
+        <span className="ml-auto"><NutLuat label={t('Cách tính')} phai>{t('KCK gồm HV không cam kết Target và HV đã nhận WL2. HV không có Target không tính vào %.')}</NutLuat></span>
       </div>
       <div role="group" aria-label={t('Cách tính thanh kết quả')} className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2.5">
         {o(!tongThe, t('Đạt Target'), tru, t('trừ KCK'), true, () => onTongThe(false))}

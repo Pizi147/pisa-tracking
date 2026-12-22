@@ -53,22 +53,22 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
     return nhap.id;
   };
-  await checkAsync('BPH-1 · N278 ② (PR-70, Q1 mọi cách): Meeting CX/GĐCN + WL 3 Head duyệt → lần xử lý xong ngay, việc Trao đổi với PH của TVV mở (không tự đóng theo GVCN); việc chính "Thực hiện xử lý" không còn', () => thu(() => {
+  await checkAsync('BPH-1 · N278 ② (PR-70, Q1 mọi cách): Meeting CX/GĐCN + WL3 Head duyệt → lần xử lý xong ngay, việc Trao đổi với PH của TVV mở (không tự đóng theo GVCN); việc chính "Thực hiện xử lý" không còn', () => thu(() => {
     const sid = moiEm(); const mid = meetingDaDuyet(sid);
     const tt = (m: number) => hang('SELECT status FROM discipline_measures WHERE id = ?', m)[0].status;
     assert(tt(mid) === 'done' && viecCuaXl(mid).trang_thai === 'mo', `Meeting: ${tt(mid)} · ${viecCuaXl(mid).trang_thai}`);
     const s2 = moiEm();
-    const nhap = xu.deXuat(gvcn, s2, { kind: 'wl_3', violationIds: [vp(s2)], note: 'Vi phạm lặp lại, cần WL 3' });
+    const nhap = xu.deXuat(gvcn, s2, { kind: 'wl_3', violationIds: [vp(s2)], note: 'Vi phạm lặp lại, cần WL3' });
     att.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/wl3', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id); yc.duyetYeuCau(ql, theYc('y_thuc', nhap.id));
-    assert(tt(nhap.id) === 'done' && viecCuaXl(nhap.id).trang_thai === 'mo', 'WL 3: TVV vẫn báo');
+    assert(tt(nhap.id) === 'done' && viecCuaXl(nhap.id).trang_thai === 'mo', 'WL3: TVV vẫn báo');
     xoaNho();
     assert(!((myWork(gvcn, {}) as any).items as any[]).some((x) => x.group === 'yt_thuc_hien'), 'GVCN không còn việc Thực hiện xử lý');
   }));
 
   const daXuLyDaBao = (sid: number): number => {
-    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [viecCuaXl(m.id).id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về Report 1' });
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [viecCuaXl(m.id).id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về RP 1.1' });
     return m.id;
   };
 
@@ -95,7 +95,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     yc.duyetYeuCau(ql, theYc('thu_hoi_y_thuc', mid), { duLieu: { baoLai: false } });
     assert(baoLaiCua(mid).length === 0, 'QL tắt');
     const sid2 = moiEm();
-    const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
+    const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' });
     xinThuHoiCho(conn, gvcn, m2.id, 'Ghi nhầm HV, vi phạm của bạn khác');
     yc.duyetYeuCau(ql, theYc('thu_hoi_y_thuc', m2.id));
     assert(baoLaiCua(m2.id).length === 0 && viecCuaXl(m2.id).trang_thai === 'bo', 'chưa báo');
@@ -139,13 +139,13 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
     xu.quetYThucHetHan(conn, addDays(han, 1));
     assert(the(mid).trang_thai === 'tu_choi' && stXl(mid) === 'done' && baoLaiCua(mid).length === 0, 'từ chối giữ nguyên');
     const sid2 = moiEm();
-    const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' }).id;
+    const m2 = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' }).id;
     xinThuHoiCho(conn, gvcn, m2, 'Ghi nhầm HV, vi phạm của bạn khác');
     yc.duyetYeuCau(ql, the(m2).id);
     xu.quetYThucHetHan(conn, addDays(han, 1));
     assert(the(m2).trang_thai === 'duyet' && stXl(m2) === 'thu_hoi' && hang(`SELECT 1 FROM audit_logs WHERE action = 'discipline.revoke' AND entity_id = ?`, m2).length === 1, 'duyệt như cũ');
     const sid3 = moiEm();
-    const m3 = xu.xacNhanXuLy(gvcn, sid3, { violationIds: [vp(sid3)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' }).id;
+    const m3 = xu.xacNhanXuLy(gvcn, sid3, { violationIds: [vp(sid3)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' }).id;
     xinThuHoiCho(conn, gvcn, m3, 'Ghi nhầm HV, vi phạm của bạn khác');
     xu.quetYThucHetHan(conn, addDays(the(m3).han_duyet, 1));
     assert(stXl(m3) === 'thu_hoi' && baoLaiCua(m3).length === 0 && viecCuaXl(m3).trang_thai === 'bo', 'TVV chưa báo: việc cũ Đã bỏ, không báo lại');
@@ -156,7 +156,7 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   await checkAsync('BPH-7 · G3-14: việc "Báo lại PH" có dòng ở tab Ý thức lớp (lần đã thu hồi, baoLai mở, TVV ghi được) — HV Trao đổi với PH của TVV: tab = dải Việc của tôi = Công việc', () => thu(() => {
     const sid = moiEm(); const mid = daXuLyDaBao(sid);
     xu.thuHoiXuLy(ql, mid, { lyDo: 'Ghi nhầm HV, vi phạm của bạn khác' });
-    const sid2 = moiEm(); xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
+    const sid2 = moiEm(); xu.xacNhanXuLy(gvcn, sid2, { violationIds: [vp(sid2)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' });
     const lop = classId('MB FT 101');
     xoaNho();
     const bd = board.bangYThucLop(tvv, lop);
@@ -187,12 +187,12 @@ export async function runPrYtBaoPhTests(t: YThucTestKit) {
   await checkAsync('BPH-7 · 2.7: TVV ghi Đã báo PH vi phạm → GVCN một tin Cập nhật (không vào việc, không lặp khi ghi lại); Chưa liên hệ được → không tin', () => thu(() => {
     const d: any = chuong;
     const sid = moiEm();
-    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký Report 1' });
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp(sid)], performedOn: TODAY, performerName: 'Cô Hà', note: 'Gặp HV sau giờ học, ký RP 1.1' });
     const v = viecCuaXl(m.id);
     const tin = () => hang("SELECT * FROM notifications WHERE user_id = ? AND dedup_key = ?", gvcn.userId, `bao-ph-vp:${v.id}`);
     let loiCl = ''; try { bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'chua_lien_he', ghiChu: 'Gọi mẹ HV không nghe máy' }); } catch (e: any) { loiCl = String(e?.message); }
     assert(/Kết quả/.test(loiCl) && tin().length === 0, 'CV-M2: "Chưa liên hệ được" không ghi mới được, không tin');
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về Report 1' });
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [v.id], ketQua: 'da_bao', ghiChu: 'Đã báo mẹ HV về RP 1.1' });
     const r = tin();
     assert(r.length === 1 && r[0].kind === 'discipline_de_biet' && /TVV đã báo PH vi phạm/.test(r[0].title) && /Đã báo mẹ HV/.test(r[0].body ?? ''), JSON.stringify(r));
     assert(!d.laTinViec({ kind: r[0].kind, entity_type: r[0].entity_type }), 'tin Cập nhật, không phải việc');

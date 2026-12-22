@@ -59,7 +59,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const sau = (kind: string, status = 'done') => { const r = tt.quyetBac({ id: x.mid + 1_000_000, student_id: sid, kind, status }); xoaNho(); return r; };
     assert(sau('report_1') === 'Không nâng bậc' && sau('report_2') === 'Nâng bậc' && sau('wl_1') === 'Vượt bậc' && sau('suspension') === 'Ngoài thang' && sau('report_2', 'thu_hoi') === 'Thu hồi',
       [sau('report_1'), sau('report_2'), sau('wl_1'), sau('suspension'), sau('report_2', 'thu_hoi')].join(' · '));
-    assert(tt.nhanCoQuyetBac('Report 1 đã thu hồi', { ...m, status: 'thu_hoi' }) === 'Report 1 đã thu hồi' && tt.nhanCoQuyetBac('Report 1', m) === 'Report 1 (Nâng bậc)', 'không lặp chữ thu hồi');
+    assert(tt.nhanCoQuyetBac('RP 1.1 đã thu hồi', { ...m, status: 'thu_hoi' }) === 'RP 1.1 đã thu hồi' && tt.nhanCoQuyetBac('RP 1.1', m) === 'RP 1.1 (Nâng bậc)', 'không lặp chữ thu hồi');
     xoaNho();
   });
 
@@ -70,7 +70,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const dt = gv.xemGiaoViec(gvcn, 'da_thuc_hien', x.mid); xoaNho();
     assert(/^\*\*.+\*\* \(Nâng bậc\)$/.test(bac(dt.moTaTuDong)), `Đã thực hiện: ${bac(dt.moTaTuDong)}`);
     const kb = gv.xemGiaoViec(gvcn, 'bao_ph', x.bp); xoaNho();
-    assert(kb.moTaTuDong === 'Trao đổi với PH về 1 vi phạm, xử lý RP1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
+    assert(kb.moTaTuDong === 'Trao đổi với PH về 1 vi phạm, xử lý RP 1.1.' && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học, HV hứa sửa', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh.moTa}`);
     const r = tl.traLai(tvv, { measureId: x.mid, lyDo: 'Ghi rõ lần xử lý này gồm những vi phạm nào' }).id as number; xoaNho();
     const kt = gv.xemGiaoViec(gvcn, 'tra_lai', r); xoaNho();
     assert(kt.moTaTuDong === 'Sửa lần xử lý bị trả lại, gửi lại TVV.', `trả lại cả lần: ${kt.moTaTuDong}`);

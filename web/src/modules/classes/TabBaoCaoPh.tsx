@@ -754,9 +754,10 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
 }
 
 /** N172: lý do form khoá (người không viết được phần đó) — cùng luật quyền máy chủ `luuBaoCaoPh`. */
-const LY_DO_CHI_DOC = () => t('Chỉ GV phụ trách hoặc Head viết được báo cáo này.');
+const LY_DO_CHI_DOC = () => t('Chỉ GV phụ trách, Head hoặc Admin viết được báo cáo này.');
 
-function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, khoi, tabs, onTab, chiDoc }: {
+export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, onLui, khoi, tabs, onTab, chiDoc }: {
+  /** N324: mở từ bảng lớp của panel Theo dõi: "‹ {lớp}" về bảng đó (mọi khổ màn); ✕ / Đóng vẫn là `onDong`. */ onLui?: () => void;
   lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number;
   /** N172 (chủ SP 08/12): người không viết được phần này — CÙNG form, khoá chỉ đọc, chữ = một dòng lý do; không lưu, không "Bạn đã ghi". */ chiDoc?: string; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay). */ phuTrach?: string; onDoi: (sid: number, o: OBc) => void;
   /** CV-6: mở từ Công việc — khối Phụ trách · Hạn (N113) ở đầu thân + tab phần của việc (✓ = phần đủ). */
@@ -835,6 +836,8 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   };
   const dongPanel0 = dongSauKhiLuu(hang, onDong, baoChuaLuu);
   const dongNut0 = dongSauKhiLuu(hang, onDong, baoChuaLuu, true);
+  const lui0 = dongSauKhiLuu(hang, onLui ?? onDong, baoChuaLuu);
+  const lui = () => { xaHet(); return lui0(); };
   const dongPanel = () => { xaHet(); return dongPanel0(); };
   const dongNut = () => { xaHet(); return dongNut0(); };
 
@@ -888,12 +891,12 @@ function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep
   };
 
   return (
-    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt ? { nhan: lopMa, onClick: dongPanel } : undefined}
+    <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt || onLui ? { nhan: lopMa, onClick: lui } : undefined}
       dau={{ dong2: ngCanh ?? [], su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
         : !em ? <p className="m-0 text-sm text-slate-400">{t('Đợt này không có học viên.')}</p>
-        : xong ? <HetEm lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${ds.length}`} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} />
+        : xong ? <HetEm lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${ds.length}`} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} onLui={onLui && lui} />
         : (
           <div className="grid gap-4 pt-4">
           {khoi && <KhoiPtHan pt={khoi.pt} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
@@ -961,19 +964,19 @@ function TabPhan({ tabs, dang, onTab }: { tabs: { khoa: string; ten: string; du:
   );
 }
 
-function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong }: {
+function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong, onLui }: {
   lopMa: string; phan: PhanBc; dotNhan: string; so: string; phanTiep: { khoa: string; ten: string; thieu: number[] }[];
-  onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void;
+  onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void; onLui?: () => void;
 }) {
   const tiep = phanTiep.find((p) => p.thieu.length) ?? phanTiep[0];
   return (
     <div className="py-2">
-      <h3 className="m-0 text-[16px] font-bold text-slate-100">{t('Xong phần của bạn')}</h3>
+      <h3 className="m-0 text-[16px] font-bold text-slate-100">{onLui ? t('Xong') : t('Xong phần của bạn')}</h3>
       <p className="m-0 mt-1 text-sm text-slate-400">{lopMa} · {phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten} · {dotNhan}: {t('{so} HV đủ', { so })}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {tiep && <button type="button" className="btn btn-primary min-h-[44px] font-semibold sm:min-h-0" onClick={() => onPhanTiep(tiep.khoa, tiep.thieu[0] ?? 0)}>
           {t('Phần tiếp: {phan} ›', { phan: tiep.khoa === 'chung' ? t('Nhận xét chung') : tiep.ten })}</button>}
-        <button type="button" className="btn min-h-[44px] font-semibold sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>
+        <button type="button" className="btn min-h-[44px] font-semibold sm:min-h-0" onClick={onLui ?? onDong}>{onLui ? `‹ ${lopMa}` : t('Đóng')}</button>
       </div>
     </div>
   );

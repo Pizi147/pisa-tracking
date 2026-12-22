@@ -22,7 +22,7 @@ import { TheYeuCau } from './TheYeuCau.tsx';
 import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, bacDu, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanTrangThaiYc, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -358,7 +358,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       {/* Thẻ mở từ chuông không còn trong danh sách đang xem (đã xử lý / tự đóng / khác bộ lọc). */}
       {theTuLink && data && !theMo && (
         <div className="card flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-slate-300" role="status">
-          <span className="min-w-0 flex-1">{data.theDaXuLy ? [data.theDaXuLy.trangThai === 'tu_choi' ? t('Đã từ chối') : nhanTrangThaiYc(data.theDaXuLy.trangThai, data.theDaXuLy.tuDuyet).chu, data.theDaXuLy.nguoiDuyet, data.theDaXuLy.xuLyLuc ? ngayNgan(data.theDaXuLy.xuLyLuc) : null].filter(Boolean).join(' · ')
+          <span className="min-w-0 flex-1">{data.theDaXuLy ? [data.theDaXuLy.trangThai === 'tu_choi' ? t('Đã từ chối') : nhanThe(data.theDaXuLy).chu, data.theDaXuLy.nguoiDuyet, data.theDaXuLy.xuLyLuc ? ngayNgan(data.theDaXuLy.xuLyLuc) : null].filter(Boolean).join(' · ')
             : t('Yêu cầu vừa mở không còn trong danh sách này.')}</span>
           {xem !== 'da-xu-ly' && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={xemDaXuLy}>{t('Xem ở Đã xử lý')}</button>}
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setParam('the', null)}>{t('Đóng')}</button>
@@ -439,7 +439,7 @@ export function PanelDuyet({ yc, moSan, tiep, xong, onDong, onXong, onThemPa }: 
           chinh: <span ref={setChanEl} className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center" />,
         }}
         /* GD-4b Q69–Q73: theo loại thẻ, chỉ thẻ đang chờ quyết. */
-        quyChe={cho && !xong ? quyCheDuyet(yc.loai, yc.hanDuyet ?? null, homNay, hanDuyetNgay()) : null}
+        quyChe={cho && !xong ? quyCheDuyet(yc.loai, yc.hanDuyet ?? null, homNay, hanDuyetNgay(), !!(yc.tuDuyetHet || yc.loiTuDuyet)) : null}
         onDong={onDong}>
         {xong ? (
           <div role="status" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-ok-line bg-ok-bg px-3 py-2.5 text-[13px]">
@@ -450,7 +450,7 @@ export function PanelDuyet({ yc, moSan, tiep, xong, onDong, onXong, onThemPa }: 
         {/* Mockup #cv nth=1: bối cảnh vẫn đọc được sau khi quyết (bản chụp thẻ lúc quyết — chỉ đọc). */}
         {xong && (
           <div className="mt-3 rounded-lg bg-[color:var(--surface-2)] px-3 py-2.5 text-[13px] leading-snug text-slate-300">
-            {yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{bacDu(dich(d))}</p>)}
+            {yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{dich(d)}</p>)}
             {yc.diemHv && (
               <dl className="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-t pt-2" style={{ borderColor: 'var(--line)' }}>
                 <dt className="pt-1.5 text-[13px] text-dim">{t('Điểm')}</dt><dd className="m-0 min-w-0"><DongDiem d={yc.diemHv} /></dd>

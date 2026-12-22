@@ -18,7 +18,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
-  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet,
+  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
@@ -30,6 +30,9 @@ import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
 import { diemTuEval } from '../worklist/diemDong.ts';
 import { diemHvKhiKiem } from '../worklist/metrics.ts';
+import { headCua as headNhan, headGdcnO } from '../worklist/nguoiNhan.ts';
+import { CHUA_KIP_CHUYEN } from '../classes/lenhChuyen.ts';
+import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 
 const P_DUYET = PERMISSIONS.REQUEST_APPROVE;
 /** "Đã xử lý" trong hộp và "bị từ chối" ở Tổng quan GV nhìn lại 30 ngày; "Yêu cầu của tôi" 60 ngày. */
@@ -134,6 +137,7 @@ export function boSungYeuCau(conn: any, doiTuong: { loai: LoaiYeuCau; doiTuongLo
  * Chốt thẻ đang chờ của một đối tượng. Idempotent: chỉ đổi thẻ `cho`, trả số thẻ đổi (lần hai = 0, không ném, không báo lại).
  * `lyDo`: lý do từ chối (`tu_choi`) · lý do tự đóng (`tu_dong`) · ghi chú của người duyệt (`duyet`). `traLoi`: câu trả lời (`da_tra_loi`).
  * Báo người xin (`duyet_ket_qua`) — trừ Báo QL tự đóng, người xin là hệ thống, hoặc chính người duyệt. QL tự duyệt → báo Quản trị (Q-D).
+ * N334: `duyet` mà không có người duyệt = tự duyệt vì quá hạn → lý do `LY_DO_TU_DUYET`, người gửi + người đáng lẽ trả lời mỗi người MỘT tin (`baoTuDuyet`).
  */
 export function chotYeuCau(
   conn: any, doiTuong: { loai?: LoaiYeuCau; doiTuongLoai: string; doiTuongId: number },
@@ -141,16 +145,17 @@ export function chotYeuCau(
   v: { nguoiDuyet?: number | null; lyDo?: string | null; traLoi?: string | null } = {},
 ): number {
   const rows = conn.prepare(
-    `SELECT y.id, y.loai, y.nguoi_xin, y.hoc_vien_id, s.full_name AS hv,
+    `SELECT y.id, y.loai, y.nguoi_xin, y.hoc_vien_id, y.lop_id, y.chi_nhanh_id, y.doi_tuong_loai, y.trang_thai, y.du_lieu, s.full_name AS hv,
             y.doi_tuong_loai AS dt_loai, y.doi_tuong_id AS dt_id,
-            CASE WHEN y.loai = 'xin_xoa' THEN NULL WHEN y.doi_tuong_loai = 'sos_case' THEN y.doi_tuong_id WHEN 'intervention' THEN (SELECT iv.case_id FROM case_interventions iv WHERE iv.id = y.doi_tuong_id) END AS case_id,
+            CASE WHEN y.loai = 'xin_xoa' THEN NULL WHEN y.doi_tuong_loai = 'sos_case' THEN y.doi_tuong_id WHEN y.doi_tuong_loai = 'intervention' THEN (SELECT iv.case_id FROM case_interventions iv WHERE iv.id = y.doi_tuong_id) END AS case_id,
             CASE WHEN y.loai != 'xin_xoa' AND y.doi_tuong_loai = 'intervention' THEN y.doi_tuong_id END AS pa_id
        FROM yeu_cau_duyet y LEFT JOIN students s ON s.id = y.hoc_vien_id
       WHERE y.trang_thai = 'cho' AND y.doi_tuong_loai = ? AND y.doi_tuong_id = ?${doiTuong.loai ? ' AND y.loai = ?' : ''}`,
   ).all(...[doiTuong.doiTuongLoai, doiTuong.doiTuongId, ...(doiTuong.loai ? [doiTuong.loai] : [])]) as any[];
   if (!rows.length) return 0;
-  const lyDo = v.lyDo?.trim() || null;
   const nguoiDuyet = v.nguoiDuyet ?? null;
+  const quaHan = trangThai === 'duyet' && nguoiDuyet == null;   // N334
+  const lyDo = quaHan ? LY_DO_TU_DUYET : v.lyDo?.trim() || null;
   return tx(() => {
     let n = 0;
     for (const r of rows) {
@@ -166,6 +171,25 @@ export function chotYeuCau(
       n += doi;
       /* N279 ④: quyết lại → tin "Head huỷ quyết định · chờ duyệt lại" chưa đọc đã cũ, gỡ (tin kết quả mới thay nó). Khoảng khoá theo chỉ mục `dedup_key`. */
       conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key >= ? AND dedup_key < ?').run(`duyet_huy:${r.id}:`, `duyet_huy:${r.id};`);
+      /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
+      /* N273 c22: yêu cầu về Case / PA → tin mở thẳng Case / PA; đề nghị hạn của việc → mở thẳng panel việc (không về Yêu cầu của tôi). Xin xoá: Case đã vào Thùng rác → như cũ. */
+      const laViec = String(r.dt_loai).startsWith('viec:');
+      /* Đề nghị đổi hạn: tin nói tên VIỆC (đã kèm tên HV nếu có); cắt trước để chữ kết quả ở cuối không mất. */
+      const ve: string | null = r.loai === 'doi_han' ? String(JSON.parse(r.du_lieu ?? '{}').tieuDe ?? '').trim().slice(0, 100) || r.hv : r.hv;
+      const duongXin = () => (laViec ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true, r.nguoi_xin)
+        : r.hoc_vien_id != null && r.case_id != null ? duongHoSoHocVien(r.hoc_vien_id, { caseId: r.case_id, ...(r.pa_id != null && { paId: r.pa_id }) })
+        : r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
+        ? duongHoSoHocVien(r.hoc_vien_id, r.loai === 'bo_phoi_hop' ? { tab: 'y-thuc', sub: 'phoi-hop' } : undefined) : null);
+      if (quaHan) {
+        const duongHead = laViec ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, false)
+          : r.hoc_vien_id == null ? duongThe(r.id, 'duyet') : duongHoSoHocVien(r.hoc_vien_id, r.case_id != null ? { caseId: r.case_id } : undefined);
+        const { ai, den } = nguoiTraLoi(r);
+        const title = `Đã làm theo yêu cầu, ${ai} chưa trả lời trong hạn · ${meta.nhan}${ve ? ` · ${ve}` : ''}`.slice(0, 200);
+        const nhan = new Map<number, string | null>(den.map((u) => [u, duongHead]));
+        if (r.nguoi_xin != null) nhan.set(r.nguoi_xin, duongXin());
+        notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}` })));
+        continue;
+      }
       /* #6 (rà 11/11 G3-7): Duyệt đề xuất Ý thức có tin RIÊNG "Cần làm" (`baoSauDuyetDeXuat`) — không gửi thêm tin chung "Đã duyệt" (Để biết). */
       const baoNguoiXin = r.nguoi_xin != null && r.nguoi_xin !== nguoiDuyet && !(trangThai === 'tu_dong' && meta.kieuNut === 'nhac')
         && !(r.loai === 'y_thuc' && (trangThai === 'duyet' || (trangThai === 'tu_dong' && lyDo === LY_DO_TU_CHOT_Y_THUC)));   // N279 ④: tự chốt cũng đã có tin "Tự chốt …" (`baoSauDuyetDeXuat`)
@@ -178,14 +202,9 @@ export function chotYeuCau(
           /* PR-VAI-a (Q19): từ chối là việc CẦN LÀM (sửa và gửi lại) — tách loại để chuông xếp đúng nhóm; duyệt / trả lời vẫn là tin để biết. */
           /* N170 (PTA 08/12): Đề nghị bỏ hết hạn duyệt = bước vẫn phải làm → chuông như bị từ chối (không loại chuông mới). */
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
-          title: `Yêu cầu ${meta.nhan}${r.hv ? ` · ${r.hv}` : ''} · ${ketQua}`.slice(0, 200),
+          title: `Yêu cầu ${meta.nhan}${ve ? ` · ${ve}` : ''} · ${ketQua}`.slice(0, 200),
           entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
-          /* PR-25 (N237 ④): người xin không có "Yêu cầu của tôi" (TVV gửi Đề nghị bỏ) → tin trỏ thẳng hồ sơ em, không trỏ trang người đó không vào được. */
-          /* N273 c22: yêu cầu về Case / PA → tin mở thẳng Case / PA; đề nghị hạn của việc → mở thẳng panel việc (không về Yêu cầu của tôi). Xin xoá: Case đã vào Thùng rác → như cũ. */
-          duong: String(r.dt_loai).startsWith('viec:') ? duongTinViec(String(r.dt_loai).slice(5) as LoaiTheoDoi, r.dt_id, true, r.nguoi_xin)
-            : r.hoc_vien_id != null && r.case_id != null ? duongHoSoHocVien(r.hoc_vien_id, { caseId: r.case_id, ...(r.pa_id != null && { paId: r.pa_id }) })
-            : r.hoc_vien_id != null && !navOf(loadPrincipal(r.nguoi_xin)).workRequests
-            ? duongHoSoHocVien(r.hoc_vien_id, r.loai === 'bo_phoi_hop' ? { tab: 'y-thuc', sub: 'phoi-hop' } : undefined) : null,
+          duong: duongXin(),
         });
       }
     }
@@ -197,7 +216,8 @@ export function chotYeuCau(
 
 /**
  * MỘT hàm quét, gọi ở mọi đường đọc hộp (my-work, hộp, đếm, Tổng quan QL — K5-17); nhớ theo request nên một request chỉ quét một lần.
- * (a) thẻ "chết" → `tu_dong` · (b) Báo QL: loại có `quet` tự tạo thẻ · (c) quá hạn duyệt → một thông báo cho QL + Quản trị (dedup).
+ * (a) thẻ "chết" → `tu_dong` · (b) Báo QL: loại có `quet` tự tạo thẻ · (c) quá hạn duyệt → làm theo người gửi (N334, `tuDuyetQuaHan`); thẻ gửi trước
+ * ngày áp dụng: loại có `hetHan` tự đóng, loại khác chờ tiếp.
  * Không có gì để ghi thì không mở giao dịch.
  */
 export function quetYeuCau(homNay = demoToday()): void {
@@ -224,20 +244,108 @@ function quetThat(homNay: string) {
     }
   }
   for (const d of DINH_NGHIA_LOAI) d.quet?.(conn, homNay);
+  tuDuyetQuaHan(conn, homNay);
 
   /* PR-TB2 (N209 bảng 5): thẻ quá hạn đã ở Nhắc việc (đếm `quaHan`) — bỏ chuông duyet_qua_han; quét chỉ còn tự đóng loại có `hetHan`. */
   const coHet = DINH_NGHIA_LOAI.filter((d) => d.hetHan && (LOAI_YC_META as Record<string, LoaiYcMeta>)[d.loai]?.kieuNut !== 'nhac').map((d) => d.loai);
   if (!coHet.length) return;
-  const qua = conn.prepare(
-    `SELECT id, loai, doi_tuong_loai, doi_tuong_id, lop_id, hoc_vien_id, chi_nhanh_id, han_duyet FROM yeu_cau_duyet
+  const quaTat = conn.prepare(
+    `SELECT id, loai, doi_tuong_loai, doi_tuong_id, lop_id, hoc_vien_id, chi_nhanh_id, han_duyet, tao_luc FROM yeu_cau_duyet
       WHERE trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ? AND loai IN (${coHet.map(() => '?').join(',')})`,
   ).all(homNay, ...coHet) as any[];
+  if (!quaTat.length) return;
+  const tu = tuDuyetTu(), qua = quaTat.filter((r) => !thuocTuDuyet(r, tu));   // N334: thẻ tự duyệt (kể cả thẻ đang lỗi) không tự đóng
   if (!qua.length) return;
   tx(() => {
     for (const r of qua) {
       const def = dinhNghiaCua(r.loai)!;
       if (chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: def.hetHan! })) def.khiHetHan?.(r);
     }
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ N334: quá hạn mà chưa ai trả lời → làm theo người gửi
+
+/** Ngày áp dụng (`prDot10Han.ts`): không có khoá → `undefined` = không tự duyệt thẻ nào. */
+const tuDuyetTu = (): string | undefined => (db().prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_TU_DUYET) as { value: string } | undefined)?.value;
+/** Thẻ hết hạn thì tự duyệt: loại có `tuDuyetKhiHet`, có hạn, gửi từ ngày áp dụng. */
+const thuocTuDuyet = (y: { loai: string; han_duyet: string | null; tao_luc: string }, tu: string | undefined): boolean =>
+  tu !== undefined && !!dinhNghiaCua(y.loai)?.tuDuyetKhiHet && y.han_duyet != null && ngayCua(y.tao_luc) >= tu;
+/**
+ * Thẻ vừa về Chờ duyệt (khôi phục, mở lại, Hoàn tác) hoặc vừa được người gửi sửa mà hạn cũ đã qua → hạn mới tính từ hôm nay: Head có thời gian xem, lượt quét sau
+ * không tự làm ngay. Chỉ thẻ thuộc diện tự duyệt; thẻ còn hạn, thẻ đang có lý do chưa làm được giữ nguyên. Gọi trong tx của nơi trả thẻ.
+ */
+export function moiHanThe(ids: readonly number[]): void {
+  if (!ids.length) return;
+  const conn = db(), homNay = demoToday();
+  const qua = conn.prepare(`SELECT id, loai, han_duyet, tao_luc, du_lieu FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND han_duyet < ? AND loi_tu_duyet IS NULL AND id IN (${DS_JSON})`)
+    .all(homNay, JSON.stringify(ids)) as { id: number; loai: LoaiYeuCau; han_duyet: string; tao_luc: string; du_lieu: string | null }[];
+  const tu = qua.length ? tuDuyetTu() : undefined;
+  for (const y of qua) if (thuocTuDuyet(y, tu)) conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?')
+    .run(y.loai === 'de_xuat_chuyen_lop' ? hanDuyetChuyenLop(JSON.parse(y.du_lieu ?? '{}').tuan ?? null, homNay) : hanDuyetMacDinh(y.loai, homNay), y.id);
+}
+/** Mỗi lượt quét làm tối đa bấy nhiêu thẻ — còn lại để lượt sau (quét chạy trong lời gọi đọc). Thẻ gặp lỗi máy không tính: nó không được giữ chỗ của thẻ sau. */
+const TU_DUYET_MOI_LUOT = 20;
+/**
+ * Vai hệ thống của MỘT thẻ: không người (`userId` null — cột người làm để trống), đúng các quyền loại đó cần, ở chi nhánh của thẻ. Chỉ sống trong lời gọi:
+ * không lưu, không đường API nào nhận. HV học ở hai chi nhánh: quyền của một chi nhánh không phủ HV (`grantCovers`) nên để mọi chi nhánh.
+ */
+const vaiHeThong = (cn: readonly (number | null)[], quyen: readonly string[]): Principal => ({
+  userId: null as unknown as number, code: '', fullName: 'Hệ thống', title: null, roleKeys: ['manager'], assignments: [],
+  grants: [{ id: -1, roleKey: 'manager', roleName: 'Hệ thống', branchId: cn.length === 1 ? cn[0] : null, branchName: null, permissions: new Set(quyen) }],
+});
+/** Người đáng lẽ trả lời thẻ: Head các chi nhánh của thẻ; hạn việc tay = người giao (N226). */
+function nguoiTraLoi(r: any): { ai: 'Head' | 'người giao'; den: number[] } {
+  if (choNguoiGiao(r)) return { ai: 'người giao', den: [Number(JSON.parse(r.du_lieu).nguoiGiao)] };
+  return { ai: 'Head', den: [...new Set(cnCuaThe(r).flatMap((cn) => {
+    const ds = headGdcnO(cn).filter((x) => x.k === 'manager').map((x) => x.u);
+    return ds.length ? ds : [headNhan(cn)].filter((x): x is number => x != null);
+  }))] };
+}
+/**
+ * Mỗi thẻ một giao dịch, đọc lại thẻ còn `cho` ngay trong giao dịch (Head bấm cùng lúc thì bỏ qua). Lỗi luật → cuộn lại, thẻ ở lại với `loi_tu_duyet`, báo MỘT
+ * lần, không thử lại tới khi người gửi sửa. Lỗi máy → ghi log, lượt sau thử lại, không báo ai.
+ */
+function tuDuyetQuaHan(conn: any, homNay: string): void {
+  const loai = DINH_NGHIA_LOAI.filter((d) => d.tuDuyetKhiHet).map((d) => d.loai);
+  const qua = conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND han_duyet < ? AND loi_tu_duyet IS NULL AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id`)
+    .all(homNay, ...loai) as any[];
+  if (!qua.length) return;
+  const tu = tuDuyetTu();
+  let xong = 0;
+  for (const { id } of qua.filter((y) => thuocTuDuyet(y, tu))) {
+    if (xong >= TU_DUYET_MOI_LUOT) break;
+    xoaNho();   // ngữ cảnh nhớ theo người — vai hệ thống của thẻ này không được dùng cho thẻ khác
+    try {
+      tx(() => {
+        const yc = docThe(id);
+        if (yc.trang_thai !== 'cho') return;
+        const def = dinhNghiaCua(yc.loai)!, p = vaiHeThong(cnCuaThe(yc), def.tuDuyetKhiHet!);
+        voiGhiDao(p, yc, 'duyet', () => {
+          def.khiDuyet?.(p, yc, { ghiChu: null, duLieu: yc.du_lieu ? JSON.parse(yc.du_lieu) : {} });
+          chotYeuCau(conn, doiTuongCua(yc), 'duyet');
+        });
+        writeAudit({ actorUserId: null, action: 'request.approve', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan, after: { lyDo: LY_DO_TU_DUYET } });
+      });
+      xong++;
+    } catch (e: any) {
+      if (!(e?.status >= 400 && e.status < 500) || e.message === CHUA_KIP_CHUYEN) console.error(`Tự duyệt thẻ ${id} quá hạn chưa được, lượt sau thử lại:`, e);
+      else { ghiLoiTuDuyet(conn, id, e.details?.canXacNhan ? 'Head phải tự làm ở màn gốc.' : e.message); xong++; }   // câu hỏi xác nhận chỉ người mới trả lời được
+    }
+    xoaNho();
+  }
+}
+/** Ghi lý do chưa làm theo được + báo người đáng lẽ trả lời và người gửi MỘT lần. Thẻ gửi trước ngày áp dụng: không ghi, không báo. */
+export function ghiLoiTuDuyet(conn: any, id: number, lyDo: string): void {
+  const tu = tuDuyetTu();
+  if (tu === undefined || ngayCua(docThe(id).tao_luc) < tu) return;
+  tx(() => {
+    if (!conn.prepare(`UPDATE yeu_cau_duyet SET loi_tu_duyet = ? WHERE id = ? AND trang_thai = 'cho' AND loi_tu_duyet IS NULL`).run(lyDo, id).changes) return;
+    const y = docThe(id) as any, hv = tenHocVien(conn, y.hoc_vien_id), luc = nowIso();
+    const nhan = new Map<number, string>(nguoiTraLoi(y).den.map((u) => [u, duongThe(id, 'duyet')]));
+    if (y.nguoi_xin != null) nhan.set(y.nguoi_xin, y.hoc_vien_id != null && !navOf(loadPrincipal(y.nguoi_xin)).workRequests ? duongHoSoHocVien(y.hoc_vien_id) : duongThe(id, 'nguoi-xin'));
+    notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'viec' as const, userId, kind: 'duyet_ket_qua', duong, entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `tu_duyet_loi:${id}:${luc}`,
+      title: `Chưa làm theo được: ${lyDo.replace(/\.$/, '')} · ${metaCua(y.loai).nhan}${hv ? ` · ${hv}` : ''}`.slice(0, 200) })));
   });
 }
 
@@ -279,8 +387,10 @@ function napNguCanh(conn: any, rows: YeuCauRow[], homNay: string): NguCanhThe {
       if (r.vai) vaiXin.set(r.yc, r.vai);
     }
   }
+  const tuDong = rows.filter((r) => r.trang_thai === 'cho' && dinhNghiaCua(r.loai)?.tuDuyetKhiHet);
+  const tu = tuDong.length ? tuDuyetTu() : undefined;   // N334: chỉ đọc khoá khi có thẻ thuộc loại này
   return {
-    homNay, them, nguoi, vaiXin,
+    homNay, them, nguoi, vaiXin, tuDuyetHet: new Set(tuDong.filter((r: any) => thuocTuDuyet(r, tu)).map((r) => r.id)),
     hocVien: map('SELECT id, full_name AS ten FROM students WHERE id IN (?)', rows.map((r) => r.hoc_vien_id)),
     lop: map('SELECT id, code AS ten FROM classes WHERE id IN (?)', rows.map((r) => r.lop_id)),
   };
@@ -302,6 +412,7 @@ function theRa(r: any, ngu: NguCanhThe): TheYeuCauDto {
     nguoiXinId: r.nguoi_xin, nguoiXin: r.nguoi_xin == null ? null : ngu.nguoi.get(r.nguoi_xin) ?? null, vaiNguoiXin: (ngu.vaiXin?.get(r.id) as VaiNguoiXin | undefined) ?? null,
     nguoiDuyet: r.nguoi_duyet == null ? null : ngu.nguoi.get(r.nguoi_duyet) ?? null,
     lyDo: r.ly_do, lyDoTuChoi: r.ly_do_tu_choi, traLoi: r.tra_loi, lyDoDong: r.ly_do_dong,
+    tuDuyetHet: !ngu.tuDuyetHet?.has(r.id) ? null : choNguoiGiao(r) ? 'Người giao' : 'Head', loiTuDuyet: r.loi_tu_duyet ?? null,
     hanDuyet: r.han_duyet, trangThai: r.trang_thai, tuDuyet: !!r.tu_duyet, taoLuc: r.tao_luc, xuLyLuc: r.xu_ly_luc,
     duLieu: mt.duLieu ? { ...(duLieu ?? {}), ...mt.duLieu } : duLieu,
   };
@@ -470,11 +581,16 @@ export function lichSuYeuCau(p: Principal, id: number): { dong: { luc: string; n
     chu: NHAN_HANH_DONG[r.action] ? t(NHAN_HANH_DONG[r.action] as Parameters<typeof t>[0]) : [nhanHanhDongNhatKy(r.action), r.entity_label].filter(Boolean).join(' · ') })) };   // DUYET-QL: nhãn nhật ký chung, không lộ mã máy
 }
 
-/** Dòng gốc các thẻ `nguoiXin` đã gửi (đang chờ + gửi trong NGAY_CUA_TOI ngày), sau lượt quét — CÙNG tập thẻ của "Yêu cầu của tôi". Hồ sơ GV đếm số trên dòng này (không dựng thẻ). */
-export function dongYeuCauCuaToi(nguoiXin: number, homNay = demoToday()): YeuCauRow[] {
+/** N353: thẻ `y` bị từ chối CÒN VIỆC — quyết trong NGAY_DA_XU_LY ngày (tham số `?`), người gửi chưa gửi lại. Một luật cho số ở cột mục và nhóm "Bị từ chối". */
+const TU_CHOI_CON_VIEC = `(y.trang_thai = 'tu_choi' AND y.xu_ly_luc >= ? AND NOT ${DA_GUI_LAI('y')})`;
+
+/** Dòng gốc các thẻ `nguoiXin` đã gửi (đang chờ + gửi trong NGAY_CUA_TOI ngày + bị từ chối còn việc), sau lượt quét — CÙNG tập thẻ của "Yêu cầu của tôi". Hồ sơ GV đếm số trên dòng này (không dựng thẻ). */
+export function dongYeuCauCuaToi(nguoiXin: number, homNay = demoToday()): (YeuCauRow & { con_viec: 0 | 1 })[] {
   quetYeuCau(homNay);
+  const moc = tuNgay(NGAY_DA_XU_LY);
   return db().prepare(
-    `SELECT * FROM yeu_cau_duyet WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR tao_luc >= ?)`).all(nguoiXin, tuNgay(NGAY_CUA_TOI)) as any[];
+    `SELECT y.*, ${TU_CHOI_CON_VIEC} AS con_viec FROM yeu_cau_duyet y WHERE y.nguoi_xin = ? AND (y.trang_thai = 'cho' OR y.tao_luc >= ? OR ${TU_CHOI_CON_VIEC})`,
+  ).all(moc, nguoiXin, tuNgay(NGAY_CUA_TOI), moc) as any[];
 }
 
 /** Yêu cầu của tôi: mọi thẻ đang chờ + thẻ đã xử lý trong 60 ngày gần nhất. */
@@ -483,7 +599,7 @@ export function yeuCauCuaToi(p: Principal) {
   const conn = db();
   const rows = dongYeuCauCuaToi(p.userId, homNay);
   const ngu = napNguCanh(conn, rows, homNay);
-  const the = rows.map((r) => theRa(r, ngu));
+  const the = rows.map((r) => ({ ...theRa(r, ngu), conViec: !!r.con_viec }));
   return { the: [...sapThe(the.filter((x) => x.trangThai === 'cho')), ...the.filter((x) => x.trangThai !== 'cho').sort(xepDaXuLy)], homNay };
 }
 
@@ -518,7 +634,7 @@ export function demYeuCau(p: Principal, f: { branchId?: number | null; cuaToi?: 
     kq.chip = d.chip;
   }
   for (const r of conn.prepare(
-    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet y WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR (trang_thai = 'tu_choi' AND xu_ly_luc >= ? AND NOT ${DA_GUI_LAI('y')}))
+    `SELECT trang_thai, COUNT(*) AS n FROM yeu_cau_duyet y WHERE nguoi_xin = ? AND (trang_thai = 'cho' OR ${TU_CHOI_CON_VIEC})
       GROUP BY trang_thai`).all(p.userId, tuNgay(NGAY_DA_XU_LY)) as any[]) {
     if (r.trang_thai === 'cho') kq.cuaToiCho = r.n; else kq.cuaToiTuChoi = r.n;
   }
@@ -722,8 +838,9 @@ export function suaYeuCau(p: Principal, id: number, vao: unknown) {
   return tx(() => {
     const yc = theCuaNguoiGui(p, id) as YeuCauRow & { bang_chung: string | null };
     const kq = dinhNghiaCua(yc.loai)!.khiSua!(p, yc, (vao ?? {}) as Record<string, unknown>);
-    db().prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, bang_chung = ? WHERE id = ?')
-      .run(kq.lyDo, JSON.stringify(kq.duLieu), kq.bangChung ? JSON.stringify(kq.bangChung) : yc.bang_chung, id);
+    db().prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, bang_chung = ?, han_duyet = COALESCE(?, han_duyet), loi_tu_duyet = NULL WHERE id = ?')
+      .run(kq.lyDo, JSON.stringify(kq.duLieu), kq.bangChung ? JSON.stringify(kq.bangChung) : yc.bang_chung, kq.hanDuyet ?? null, id);
+    moiHanThe([id]);
     writeAudit({ actorUserId: p.userId, action: 'request.edit', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { lyDo: yc.ly_do, duLieu: yc.du_lieu ? JSON.parse(yc.du_lieu) : null }, after: { lyDo: kq.lyDo, duLieu: kq.duLieu } });
     return { ok: true, id };
@@ -933,6 +1050,8 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
       def.dao?.sau?.(p, yc);
       xoaNho();   // trạng thái Ý thức / Case nhớ trong request đã cũ
     }
+    /* N334: thẻ tự duyệt về Chờ duyệt đã quá hạn — không ghi lý do thì lượt quét sau tự duyệt lại ngay. */
+    if (thuocTuDuyet(docThe(id) as any, tuDuyetTu())) conn.prepare(`UPDATE yeu_cau_duyet SET loi_tu_duyet = 'Head đã huỷ' WHERE id = ? AND trang_thai = 'cho' AND han_duyet < ?`).run(id, demoToday());
     baoHuy(conn, p, yc, def, docViecMoi);
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },

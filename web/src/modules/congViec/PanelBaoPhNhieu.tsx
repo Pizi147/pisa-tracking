@@ -8,7 +8,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { bacNgan, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { bacDu, BUOC_CL, NHAN_LOAI_VIEC, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -18,6 +18,7 @@ import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, ty
 
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { useKhungCua } from './MucViecCon.tsx';
+import { soHanGio } from '../../../../shared/domain/hienThiNgay.ts';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc): "Vi phạm · Report 1" → tiêu đề "Trao đổi với PH · Vi phạm", dòng 2 "RP1" (RC08). */
 const nguonCua = (it: WorkItem) => nguonLoChung(it).map((x) => dich(x));   // N252: cùng luật dòng danh sách (HV khác bậc → bỏ bậc)
@@ -64,12 +65,12 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
      N252: ≥ 2 HV ghi được → có Kết quả chung, không mở sẵn dòng nào (sửa riêng thì mở dòng). */
   const moThat = mo === undefined ? (duocChung.length >= 2 ? null : duocChung[0]?.viecId ?? null) : mo;
   /* Đầu lô: khối giao việc của HV chưa xong có hạn sớm nhất (cả lô xong → HV đầu, chỉ đọc). */
-  const dai = [...conMo].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0] ?? ds[0];
+  const dai = [...conMo].sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio))[0] ?? ds[0];
   const gv = useGiaoViec('bao_ph', dai?.viecId);
   const baoDoi = useContext(BaoDoiViec);
   const khung = useKhungCua(gv.g as KhoiGv | null);   // PR-28: tuyến lô (Chuyển lớp) — một GET `/tuyen` khi có khung
   const hn = useNgayNghiepVu().homNay ?? '';
-  const hanKhac = conMo.filter((c) => c !== dai && c.due !== dai?.due).length;
+  const hanKhac = conMo.filter((c) => c !== dai && soHanGio(c.due, c.gio, dai?.due, dai?.gio) !== 0).length;
   /* [XM-1]: đổi ở đầu lô → HV đại diện qua đường chung, rồi mọi HV chưa xong khác (so-và-đổi bằng giá trị của TỪNG HV); lỗi một phần thì báo số HV chưa đổi. */
   const khac = async (f: (id: number, em: EmLo) => Promise<unknown>) => {
     const ra = await Promise.allSettled(conMo.filter((c) => c !== dai).map((c) => f(c.viecId!, lo![c.viecId!])));
@@ -82,7 +83,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     ...thaoTacChung,
     doiNguoi: async (g, userId) => { const r = await thaoTacChung.doiNguoi(g, userId); await khac((id, em) => api.post(`${duong(id)}/phu-trach`, { userId, phuTrachCu: em.ptCu })); return r; },
     hoanTacNguoi: async (g) => { const r = await thaoTacChung.hoanTacNguoi(g); await khac((id) => api.post(`${duong(id)}/phu-trach/hoan-tac`)); return r; },
-    suaHan: async (g, han) => { const r = await thaoTacChung.suaHan(g, han); await khac((id, em) => api.post(`${duong(id)}/han`, { han, hanCu: em.hanChon })); return r; },
+    suaHan: async (g, han, gio) => { const r = await thaoTacChung.suaHan(g, han, gio); await khac((id, em) => api.post(`${duong(id)}/han`, { han, hanCu: em.hanChon, gio, gioCu: em.gio ?? null })); return r; },
     themTheoDoi: async (g, u) => { const r = await thaoTacChung.themTheoDoi(g, u); await khac((id) => api.post(`${duong(id)}/theo-doi`, { userIds: u })); return r; },
     boTheoDoi: async (g, u) => { const r = await thaoTacChung.boTheoDoi(g, u); await khac((id) => api.del(`${duong(id)}/theo-doi/${u}`)); return r; },
   };
@@ -99,7 +100,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
      RC08 (H4, PR-33): việc khác — một tên với nhóm ở danh sách (`NHAN_LOAI_VIEC`) "Trao đổi với PH · Vi phạm"; bậc qua `bacNgan` như dòng danh sách (`tenViec`). */
   const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
   const tieu = laChuyenLop ? dich(tenBuocTuyen(BUOC_CL.tvv))
-    : nguon[0] && !tron ? `${nhom} · ${bacNgan(nguon[0])}` : nhom;
+    : nguon[0] && !tron ? `${nhom} · ${bacDu(nguon[0])}` : nhom;
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;
   const tong = ds.length - soBo;
@@ -112,7 +113,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const dong2 = tron ? cacNguon.join(' · ') : laChuyenLop ? [t('Chuyển lớp'), motLop('lopCu') && motLop('lopMoi') ? `${motLop('lopCu')} → ${motLop('lopMoi')}` : motLop('lopCu') ? t('từ {lop}', { lop: motLop('lopCu')! }) : null,
       tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }).replace(/ /g, '\u00a0') : null].filter(Boolean).join(' · ')   // mã tuần một dòng (375)
     : luot.length === 1 ? [dich(luot[0]), chuaDat ? t('Dưới kỳ vọng') : null].filter(Boolean).map((x) => x!.replace(/ /g, '\u00a0')).join(' · ')   // mỗi cụm một dòng (375)
-      : bacNgan(nguon.slice(1).join(' · ')) || null;
+      : bacDu(nguon.slice(1).join(' · ')) || null;
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
   const sauDoi = (k: number) => (doi: boolean, xong?: boolean, ngay?: string | null) => {
     if (!doi || xong === undefined) { if (doi && baoDoi && gv.g) baoDoi({ loai: 'bao_ph', id: gv.g.id, khan: !!gv.g.khan, han: gv.g.han, taiLai: true }); else if (doi) onDaLam(); reload(); if (doi) setMo(k); return; }   // chưa xong cả việc: tải lại, không tô "✓"
@@ -235,7 +236,7 @@ function lyDoEm(em: Pick<EmLo, 'moTa'>, c: { contextLabel?: string | null }): { 
   const truot = (mt?.dong.find((d) => d.nhan === 'Kỹ năng trượt')?.chu ?? '').split(',').map((x) => bo2(x).trim()).filter(Boolean);
   const coOv = diem && !diem.startsWith('—');
   if (mt?.luot) return { chu: [mt.luot.split(' · ')[0], coOv ? diem : mt.huy?.length ? t('huỷ {ds}', { ds: mt.huy.join(', ') }) : null].filter(Boolean).join(' · '), truot };   // N314: không Overall vì huỷ → nói huỷ
-  return c.contextLabel ? { chu: bacNgan(dich(c.contextLabel)), truot: [] } : null;
+  return c.contextLabel ? { chu: bacDu(dich(c.contextLabel)), truot: [] } : null;
 }
 
 /** Một HV của lô: dấu (nút) · dòng bấm mở / gập · thân (Mô tả + Kết quả + Xong). Hook trạng thái nằm ở dòng — gập lại không mất chữ đang gõ. */
@@ -269,7 +270,7 @@ function DongEm({ c, em, mo, tuanChinh, tuCu, dauLop, nguon, goiY, kq, onMo, onD
         : coChon && !kq && e.chu.trim() && e.chu.trim() !== chungCu ? <span className="lo-ngan"><b className="font-semibold">{t('Riêng')}:</b> {e.chu}</span>
         : kq ? <span className="lo-ngan">{em.tuan && em.tuan !== tuanChinh && <b className="lo-khac">{t('vào {tuan}', { tuan: em.tuan })} ·</b>}{e.chu.trim() || <span className="text-dim">—</span>}</span>
         : nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · {nguonEm(c).map((x) => dich(x)).join(' · ')}</span>
-        : nds[0] ? <span className="lo-ngan">{bacNgan([nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · '))}</span>
+        : nds[0] ? <span className="lo-ngan">{bacDu([nds[0].ten, nds[0].chiTiet].filter(Boolean).map((x) => dich(x!)).join(' · '))}</span>
         : tuCu && em.lopCu ? <span className="lo-ngan">{t('từ {lop}', { lop: em.lopCu })}</span>   // N193: lô nhiều lớp cũ — dòng em ghi lớp cũ
         : em.lopMoi ? <span className="lo-ngan">{em.tuan ? <b
  className={em.tuan !== tuanChinh ? 'lo-khac' : 'font-normal'}>{t('vào {tuan}', { tuan: em.tuan })}</b> : em.lopMoi}</span>

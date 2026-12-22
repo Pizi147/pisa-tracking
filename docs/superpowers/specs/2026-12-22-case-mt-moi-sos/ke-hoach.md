@@ -218,7 +218,7 @@ Theo mockup v53 Cách 1, trong `XacNhanPaPanel` và thẻ PA của `ThanCase` (m
 | Sửa điểm sau khi đã làm | nặng lên thì hỏi lại một lần, còn lại nguyên | Việc 2 (E, F) [M] |
 | Hoàn tác trả đủ chưa | so cả dòng PA trước = sau | Việc 3 [M] |
 | Head im lặng | 3 ngày theo GV (N334) | Việc 3 [M] |
-| HV chuyển lớp, đổi GV giữa chừng | việc sang GV lớp mới, thẻ duyệt còn | Việc 3 [M], bấm thử 9 [B] |
+| HV chuyển lớp, đổi GV giữa chừng | Case và PA cũ ở GV cũ tới hết kỳ cuối (N140), thẻ duyệt còn | Việc 3 [M], bấm thử 9 [B] |
 | Số đếm có đổi vì gộp khác | không, chỉ số dòng đổi | Việc 6 [M] |
 | Việc MT cũ | tự đóng "Thay bởi MTn", họp đã xếp giữ | Việc 4 [M] |
 

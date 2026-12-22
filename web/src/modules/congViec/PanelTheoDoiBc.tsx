@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { daysBetween, ngayNgan } from '@shared/domain/index.ts';
+import { boPhanBc, daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
-import { nhoBanXem, useApi } from '../../lib/useApi.ts';
+import { nhoBanXem, quenBanXem, useApi } from '../../lib/useApi.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { ChipHan, DauHan } from '../../ui/Nhan.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -13,7 +13,7 @@ import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import type { TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { PanelVietBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
@@ -68,7 +68,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
     if (k) k.scrollTop = 0;
   };
   const ten = dich(d?.ten ?? it.tieuDe ?? '');
-  if (lop && d) return <ChiTietLop d={d} lop={lop} onLui={() => setLop(null)} onDong={onDong} />;
+  if (lop && d) return <ChiTietLop d={d} lop={d.lop.find((l) => l.id === lop.id) ?? lop} onLui={() => setLop(null)} onDong={onDong} />;
   const thieu = d?.lop.filter((l) => !l.du) ?? [], du = d?.lop.filter((l) => l.du) ?? [];
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
@@ -171,21 +171,49 @@ function DongLop({ l, homNay, onMo }: { l: LopDot; homNay: string; onMo: () => v
 const O_TT = { du: ['xong', '✓', 'Xong'], nhap: ['nhap', '✎', 'Nháp'], chua: ['chua', '✕', 'Chưa viết'] } as const;
 const OTt = ({ o }: { o: 'du' | 'nhap' | null }) => { const [cls, dau, chu] = O_TT[o ?? 'chua']; return <span className={`bc-tt ${cls}`}><span aria-hidden>{dau}</span>{t(chu)}</span>; };
 
-/** b3 / b375-3: chi tiết một lớp — CÙNG `trangBaoCaoPh` của tab Báo cáo (đợt của lớp trong dòng). ≥ 640 bảng HV × phần; 375 mỗi phần một khối, chỉ HV chưa xong. */
+/**
+ * b3 / b375-3: chi tiết một lớp — CÙNG `trangBaoCaoPh` của tab Báo cáo (đợt của lớp trong dòng). ≥ 640 bảng HV × phần; 375 mỗi phần một khối, chỉ HV chưa xong.
+ * N324: người viết hộ được (Admin, Head) bấm ô → CÙNG panel đổi sang form viết của tab Báo cáo; "‹ {lớp}" về đúng ô, đúng chỗ cuộn.
+ */
 function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui: () => void; onDong: () => void }) {
   const { data: b, error, reload } = useApi<TrangBc>(`${duongDot(d.key)}/lop/${lop.id}`, [d.key, lop.id]);
   const ngayHien = useNgayHan();
-  const em = b?.em.filter((e) => !e.bo) ?? [];
+  const goc = useRef<HTMLDivElement>(null);
+  const cuon = useRef<{ top: number; o: string } | null>(null);
+  const [mo, setMo] = useState<{ phan: string; em: number } | null>(null);
+  /** Ô vừa lưu trong panel viết (`{em}:{phần}`) — bảng đổi ngay, không chờ tải lại. */
+  const [doi, setDoi] = useState<Record<string, 'du' | 'nhap' | null>>({});
+  useLayoutEffect(() => {
+    if (mo || !cuon.current || !goc.current) return;
+    const k = khungCuon(goc.current);
+    if (k) k.scrollTop = cuon.current.top;
+    goc.current.querySelector<HTMLElement>(`[data-o="${cuon.current.o}"]`)?.focus({ preventScroll: true });
+    cuon.current = null;
+  }, [mo]);
+  const em = (b?.em.filter((e) => !e.bo) ?? []).map((e) => ({ ...e, o: Object.fromEntries((b?.phan ?? []).map((p) => [p.khoa, doi[`${e.id}:${p.khoa}`] ?? e.o[p.khoa] ?? null])) }));
   const can = (e: TrangBc['em'][number], k: string) => !e.khong[k];
   const tenPhan = (p: TrangBc['phan'][number]) => (p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan);
   const ai = (p: TrangBc['phan'][number]) => p.gv.map((g) => g.ten).join(', ') || t('Chưa phân công');
   const dem = (k: string) => [em.filter((e) => can(e, k) && e.o[k] === 'du').length, em.filter((e) => can(e, k)).length] as const;
   const soKhong = em.filter((e) => b?.phan.every((p) => !can(e, p.khoa))).length;
+  const moO = (phan: string, id: number) => {
+    cuon.current = { top: khungCuon(goc.current)?.scrollTop ?? 0, o: `${id}:${phan}` };
+    setMo({ phan, em: id });
+  };
+  const phanViet = mo && boPhanBc(b?.lop.ct ?? null)?.find((x) => x.khoa === mo.phan);
+  if (b && mo && phanViet && lop.dot) {
+    const cot = b.phan.find((p) => p.khoa === mo.phan)!;
+    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={cot.cuaToi ? undefined : ai(cot)}
+      onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
+      phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || p.cuaToi)).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
+      onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}
+      onLui={() => { setMo(null); if (Object.keys(doi).length) invalidate('/bao-cao-ph/theo-doi'); }} />;
+  }
   return (
     <KhungPanel tieuDe={lop.ma} rong="viec" onDong={onDong} quayLai={{ nhan: dich(d.ten), onClick: onLui }}
       dau={{ loai: t('Việc'), dong2: [lop.gvcn ? t('GVCN {ten}', { ten: lop.gvcn }) : null, t('đủ {a} / {b} phần', { a: lop.duPhan, b: lop.tongPhan })] }}
       chan={{ chinh: <Link className="btn min-h-[44px] sm:min-h-0" to={`/hoc-vien/lop/${lop.id}?tab=bao-cao-ph${lop.dot ? `&dot=${encodeURIComponent(lop.dot)}` : ''}`}>{t('Mở tab Báo cáo')} ›</Link> }}>
-      <div className="pd flex flex-col gap-3 pt-4">
+      <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         <OHanKhoi><ChipHan loai="viec-van-hanh" han={d.han} /></OHanKhoi>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
           <div className="max-sm:hidden">
@@ -194,7 +222,11 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
                 { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 190 },
                 ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${ai(p)}\n${p.khoa === 'chung' ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
               ]}
-              oCua={(e, c) => (c.key === 'ten' ? e.ten : can(e, c.key) ? <OTt o={e.o[c.key]} /> : <span className="bc-tt ko">{t('Không cần')}</span>)}
+              oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
+                : b.vietHo || b.phan.find((p) => p.khoa === c.key)?.cuaToi ? (
+                  <button type="button" data-o={`${e.id}:${c.key}`} aria-label={`${e.ten} · ${c.nhan} · ${t(O_TT[e.o[c.key] ?? 'chua'][2])}`} onClick={() => moO(c.key, e.id)}
+                    className="-mr-2 inline-flex min-h-[32px] appearance-none items-center rounded-md border-0 bg-transparent px-2 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
+                ) : <OTt o={e.o[c.key]} />)}
               cuoi={(
                 <tr className="hang-du">
                   <td className="td" data-kieu="ten">{t('Xong')}</td>

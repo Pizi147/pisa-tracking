@@ -8,11 +8,11 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { BadgeHan, Nhan } from '../../ui/Nhan.tsx';
-import { chuSauThi, ngay, type GiaiDoanSauThi } from '@shared/domain/index.ts';
+import { chuSauThi, kemGio, ngay, type GiaiDoanSauThi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Thông tin hạn sau thi mà nơi gọi đã có (việc Công việc, panel Bước tiếp, panel một em, hồ sơ). */
-export type HanSauThi = { cycleId: number; han: string | null; daGiaHan: boolean };
+export type HanSauThi = { cycleId: number; han: string | null; gio?: string | null; daGiaHan: boolean };
 
 /**
  * HỘP GIA HẠN SAU THI (OV-13q, mẫu "Dời hạn chấm" + hộp nhỏ "Kết thúc PA"): Hạn mới (ô gõ được + lịch, mặc định hạn đang áp dụng + 7) · Lý do tuỳ chọn ·
@@ -23,6 +23,7 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
   const { homNay } = useNgayNghiepVu();
   const goc = x.han && homNay && x.han > homNay ? x.han : homNay;
   const [han, setHan] = useState(goc ? addDaysStr(goc, 7) : '');
+  const [gio, setGio] = useState<string | null>(x.gio ?? null);
   const [lyDo, setLyDo] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -32,9 +33,9 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
     if (moi !== null) { lf.bam(); if (loiO.length) return; }
     setBusy(true); setLoi(null);
     try {
-      await api.put(`/cycles/${x.cycleId}/han-sau-thi`, { han: moi, lyDo: lyDo.trim() || null });
+      await api.put(`/cycles/${x.cycleId}/han-sau-thi`, { han: moi, lyDo: lyDo.trim() || null, gio: moi ? gio : null, gioCu: x.gio ?? null });
       ['/my-work', '/students', '/hoc-vien-lop', '/tong-quan', '/cycles', '/lo-trinh'].forEach((k) => invalidate(k));
-      toast.push('ok', moi ? t('Đã gia hạn tới {ngay}', { ngay: ngay(moi, homNay) }) : t('Đã bỏ gia hạn'));
+      toast.push('ok', moi ? t('Đã gia hạn tới {ngay}', { ngay: kemGio(ngay(moi, homNay), gio) }) : t('Đã bỏ gia hạn'));
       onDone?.(); onClose();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
@@ -53,8 +54,8 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
       {hoi && <HopBoChu viec={t('Gia hạn')} nut={t('Bỏ chữ, đóng')} onO={() => setHoi(false)} onBo={onClose} />}
       <div className="space-y-3">
         <Truong nhan={t('Hạn mới')} batBuoc loi={lf.loiCua(loiO, 'han')}>
-          <ONgay kieu="ngay" value={han} onChange={setHan} toiThieu={homNay ?? undefined} ariaLabel={t('Hạn mới')} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loiO, 'han')} />
-          {x.han && <span className="mt-1 block text-xs text-slate-500">{t('Hạn đang áp dụng')}{' '}{ngay(x.han, homNay)}{x.daGiaHan ? ` · ${t('đã gia hạn')}` : ''}</span>}
+          <ONgay kieu="ngay" value={han} onChange={setHan} gio={gio} onGio={setGio} toiThieu={homNay ?? undefined} ariaLabel={t('Hạn mới')} id={lf.oId('han')} onBlur={lf.roi('han')} invalid={!!lf.loiCua(loiO, 'han')} />
+          {x.han && <span className="mt-1 block text-xs text-slate-500">{t('Hạn đang áp dụng')}{' '}{kemGio(ngay(x.han, homNay), x.gio)}{x.daGiaHan ? ` · ${t('đã gia hạn')}` : ''}</span>}
         </Truong>
         <Truong nhan={t('Lý do')} tuyChon>
           <textarea className="field w-full" rows={2} maxLength={500} aria-label={t('Lý do')} value={lyDo} onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: HV chờ phiếu điểm từ IDP')} />

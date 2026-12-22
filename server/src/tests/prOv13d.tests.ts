@@ -41,17 +41,17 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   const kq = (r: any, sid: number) => r.em.find((x: any) => x.studentId === sid);
   const MO_TA = 'Đã gửi Report cho phụ huynh qua Zalo, PH đã đọc.';
 
-  await checkAsync('OV13d-1 · Lô xử lý: mỗi HV tự lấy bậc kế (An → Report 1 · Bình khai Report 1 → Report 2); HV có đề xuất chờ QL bị loại kèm lý do; N158: HV chưa bắt buộc vẫn xử lý được; mô tả riêng thắng mô tả chung', () => thu(() => {
+  await checkAsync('OV13d-1 · Lô xử lý: mỗi HV tự lấy bậc kế (An → RP 1.1 · Bình khai RP 1.1 → RP 1.2); HV có đề xuất chờ QL bị loại kèm lý do; N158: HV chưa bắt buộc vẫn xử lý được; mô tả riêng thắng mô tả chung', () => thu(() => {
     const an = moiEm(), binh = moiEm(), chi = moiEm(), huy = moiEm();
     nVp(an, 3); nVp(binh, 3); const vChi = nVp(chi, 3); nVp(huy, 1);
-    xu.khaiBac(gvcn, binh, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
+    xu.khaiBac(gvcn, binh, { bac: 1, ghiChu: 'RP 1.1 trước khi dùng web' });
     const nhap = xu.deXuat(gvcn, chi, { kind: 'wl_3', violationIds: vChi, note: 'HV vi phạm nhiều lần, cần Head quyết' });
     attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nhap.id, url: 'https://example.com/bb', displayName: 'Biên bản' });
     xu.guiDeXuat(gvcn, nhap.id);
 
     const bang = lo.loYThucLop(gvcn, cid);
     const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);
-    assert(dong(an).xuLy.duoc && dong(an).keTiep.nhan === 'Report 1' && dong(binh).keTiep.nhan === 'Report 2', JSON.stringify([dong(an), dong(binh)]));
+    assert(dong(an).xuLy.duoc && dong(an).keTiep.nhan === 'RP 1.1' && dong(binh).keTiep.nhan === 'RP 1.2', JSON.stringify([dong(an), dong(binh)]));
     assert(!dong(chi).xuLy.duoc && /chờ Head/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
     assert(dong(huy).xuLy.duoc && dong(huy).xuLy.soViPham === 1 && !('ghiNhan' in dong(huy)), JSON.stringify(dong(huy)));
 
@@ -59,8 +59,8 @@ export async function runPrOv13dTests(t: YThucTestKit) {
       em: [{ studentId: an }, { studentId: binh, note: 'Đã gửi WL qua Zalo, bố HV xác nhận đọc.' }, { studentId: chi }, { studentId: huy }],
       performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-1',
     });
-    assert(kq(r, an).ok && kq(r, an).nhan === 'Report 1' && kq(r, binh).ok && kq(r, binh).nhan === 'Report 2', JSON.stringify(r));
-    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'Report 1', JSON.stringify(r));
+    assert(kq(r, an).ok && kq(r, an).nhan === 'RP 1.1' && kq(r, binh).ok && kq(r, binh).nhan === 'RP 1.2', JSON.stringify(r));
+    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'RP 1.1', JSON.stringify(r));
     assert(get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, binh).note.startsWith('Đã gửi WL') &&
       get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, an).note === MO_TA, 'mô tả riêng / chung');
     assert(soXuLy(chi) === 0 && soXuLy(huy) === 1, 'HV bị loại không có lần xử lý; HV chưa bắt buộc có');
@@ -110,10 +110,10 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(viec()?.emIds?.includes(moi), 'trước: HV mới nằm trong việc khai bậc');
     const v = nVp(daXl, 1);
     xu.xacNhanXuLy(gvcn, daXl, { violationIds: v, performedOn: TODAY, note: MO_TA });
-    xu.khaiBac(gvcn, ql, { bac: 2, ghiChu: 'Report 2 tháng 8' });
+    xu.khaiBac(gvcn, ql, { bac: 2, ghiChu: 'RP 1.2 tháng 8' });
     const vQl = nVp(ql, 1);
     const nQl = xu.nhapXuLy(gvcn, ql);   // N146: khai 2 → WL 1 cần thư cảnh cáo riêng
-    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nQl.id, url: 'https://example.com/thu-wl1', displayName: 'Thư WL 1' });
+    attachments.addLink(gvcn, { ownerType: 'discipline_measure', ownerId: nQl.id, url: 'https://example.com/thu-wl1', displayName: 'Thư WL1' });
     xu.xacNhanXuLy(gvcn, ql, { violationIds: vQl, performedOn: TODAY, note: MO_TA, nhapId: nQl.id });
 
     const bang = lo.loYThucLop(gvcn, cid);
@@ -124,10 +124,10 @@ export async function runPrOv13dTests(t: YThucTestKit) {
 
     const r = lo.loCapBac(gvcn, cid, { em: [{ studentId: moi, bac: 0 }, { studentId: cu, bac: 3 }, { studentId: daXl, bac: 1 }] });
     assert(kq(r, moi).ok && kq(r, cu).ok && kq(r, daXl).ok, JSON.stringify(r));
-    assert(xu.yThucHocVien(gvcn, daXl).bac === 1 && xu.yThucHocVien(gvcn, daXl).keTiep.nhan === 'Report 2', 'N66: khai mới hơn lần xử lý = bậc đã tới');
-    assert(get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', moi).bac === 0 && xu.yThucHocVien(gvcn, cu).keTiep.nhan === 'Report 4 + Meeting CX/GĐCN', 'bậc 0 / bậc 3 lưu');
+    assert(xu.yThucHocVien(gvcn, daXl).bac === 1 && xu.yThucHocVien(gvcn, daXl).keTiep.nhan === 'RP 1.2', 'N66: khai mới hơn lần xử lý = bậc đã tới');
+    assert(get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', moi).bac === 0 && xu.yThucHocVien(gvcn, cu).keTiep.nhan === 'RP 2.1 + M', 'bậc 0 / bậc 3 lưu');
     assert(!viec()?.emIds?.includes(moi) && !viec()?.emIds?.includes(cu), 'sau: hai HV thoát việc 14 ngày');
-    assert(xu.yThucHocVien(gvcn, moi).keTiep.nhan === 'Report 1', 'bậc 0 → lần kế Report 1');
+    assert(xu.yThucHocVien(gvcn, moi).keTiep.nhan === 'RP 1.1', 'bậc 0 → lần kế RP 1.1');
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai trong lô → gửi Head duyệt (cần ghi chú chung làm lý do), bậc giữ. */
     const g = kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: ql, bac: 3 }], ghiChu: 'Rà lại hồ sơ giấy' }), ql);
     assert(g.ok && g.guiDuyet === true && get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', ql).bac === 2, 'N70: GVCN sửa bậc đã khai → gửi Head duyệt, bậc giữ');
@@ -177,7 +177,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     /* Bậc đã đổi sau lần lưu (QL sửa) → không đè. */
     lo.loCapBac(P.mbManager, cid, { em: [{ studentId: c, bac: 4 }] });
     assert(!kq(lo.loHoanTacCapBac(gvcn, cid, { em: [lai(kq(r2, c))] }), c).ok && bacDb(c).bac === 4, 'bậc đã đổi → không hoàn tác');
-    assert(xu.yThucHocVien(gvcn, a).keTiep.nhan === 'Report 1', 'a về chưa khai: lần kế Report 1');
+    assert(xu.yThucHocVien(gvcn, a).keTiep.nhan === 'RP 1.1', 'a về chưa khai: lần kế RP 1.1');
     /* Không gửi tháng → em đã khai giữ tháng cũ (b về bậc 1 · 2026-08 sau Hoàn tác). */
     lo.loCapBac(head, cid, { em: [{ studentId: b, bac: 3 }] });
     assert(bacDb(b).bac === 3 && bacDb(b).thang === '2026-08', `giữ tháng cũ: ${JSON.stringify(bacDb(b))}`);

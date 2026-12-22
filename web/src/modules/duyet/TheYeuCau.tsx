@@ -20,9 +20,9 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
-  CASE_DISMISS_REASONS, CHU_TOI_THIEU, bacDu, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, nhanTrangThaiYc, reasonNeedsText,
+  CASE_DISMISS_REASONS, CHU_TOI_THIEU, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, ngayNgan, nhanThe, tuLamTheoNguoiGui, reasonNeedsText,
   type TheYeuCauDto, type TruongDeXuat,
-  kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi,
+  kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi, ngayTheoGioVN,
 } from '@shared/domain/index.ts';
 import { lazyTai } from '../../lib/taiLaiManh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -101,6 +101,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   }, [yc.dong, moHet]);
   const oNhap = useRef<HTMLTextAreaElement | null>(null);
   const cho = yc.trangThai === 'cho';
+  const noiTruoc = cauQuaHan(yc);
   const coNut = cho && !laNguoiXin;
   /* Q-D: QL tự gửi thì tự duyệt được — nói trước khi bấm (nhật ký ghi "tự duyệt", Quản trị được báo). */
   const { session } = useSession();
@@ -247,7 +248,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   }
 
   const hanV = yc.hanDuyet ? deadlineView({ kind: 'duyet', due: yc.hanDuyet, today: homNay }) : null;
-  const tt = nhanTrangThaiYc(yc.trangThai, yc.tuDuyet);
+  const tt = nhanThe(yc);
   /* LUAT-5: thẻ Thu hồi — ô Sửa là "Lý do" (không tối thiểu ký tự). */
   const thuHoi = yc.loai === 'thu_hoi_y_thuc';
   const nhanO = o?.loai === 'tu-choi' ? (dong ? t('Lý do từ chối') : t('Lý do từ chối (người gửi sẽ đọc)')) : o?.loai === 'tra-loi' || o?.loai === 'sua-tra-loi' ? t('Câu trả lời cho giáo viên')
@@ -337,7 +338,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
           <div className="dyc-kv">
             {yc.diemHv && <><span>{t('Điểm')}</span><span><DongDiem d={yc.diemHv} />{yc.sos && <span className="ml-2 inline-block align-middle"><ChipSos muc={yc.sos.muc} kyNang={yc.sos.kyNang} tam={yc.sos.tam} dot={yc.diemHv.luot} ten={yc.hocVien} /></span>}</span></>}
             <span className="inline-flex items-center gap-1">{yc.kieuNut === 'tra-loi' ? t('Câu hỏi') : t('Đề xuất')}</span>
-            <span>{yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{bacDu(dich(d))}</p>)}</span>
+            <span>{yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{dich(d)}</p>)}</span>
             {yThuc && cho && <KhoiDuyetYThuc measureId={yc.doiTuongId as number} luoi />}
             {yc.neuDuyet && cho && o?.loai !== 'tu-choi' && <>
               <span className="inline-flex items-center gap-1">{t('Sau khi duyệt')}</span>
@@ -351,7 +352,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
                 )}
               </span>
             </>}
-            {(yThuc || yc.loai === 'sua_khai_bac') && cho && yc.hanDuyet && <><span>{t('Hạn tự chốt')}</span><span><DemNguocYThuc han={yc.hanDuyet} /></span></>}
+            {(yThuc || yc.loai === 'sua_khai_bac') && cho && yc.hanDuyet && <><span>{t('Hạn tự chốt')}</span><span><DemNguocYThuc han={yc.hanDuyet} soNgay={hanDuyetNgay(ngayTheoGioVN(yc.taoLuc))} loi={noiTruoc} /></span></>}
+            {noiTruoc && !yThuc && yc.loai !== 'sua_khai_bac' && <><span>{t('Quá hạn')}</span><span>{noiTruoc}</span></>}
             {!cho && !boKetQua && <><span>{t('Kết quả')}</span><span><KetQua yc={yc} ngan={ngan} /></span></>}
             {yc.mo && <><span aria-hidden /><span><Link to={yc.mo} className="link font-semibold">{typeof yc.duLieu?.caseId === 'number' ? t('Hồ sơ Case ›') : t('Mở ›')}</Link></span></>}
           </div>
@@ -428,7 +430,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
           {/* CD-GON (M4): thẻ ngoài panel — lý do MỘT dòng + "Xem thêm" cùng hàng (mở: đủ lý do + "Nếu duyệt", "Thu gọn" cuối). */}
           <div className={`mt-1 text-[13px] leading-snug text-slate-300 ${panel ? '' : 'flex flex-wrap items-start gap-x-2'}`}>
             <div ref={khungDong} className={panel ? 'rounded-lg bg-[color:var(--surface-2)] px-3 py-2.5' : moHet ? 'basis-full' : 'line-clamp-1 min-w-0'}>
-              {yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{bacDu(dich(d))}</p>)}
+              {yc.dong.map((d, i) => <p key={i} className="m-0 whitespace-pre-line">{dich(d)}</p>)}
               {/* DUYET-QL: điểm lượt làm em vào SOS (`diemHv` máy chủ đã gắn — 0 câu thêm), cùng mẫu dòng điểm mọi panel. */}
               {panel && yc.diemHv && (
                 <dl className="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-t pt-2" style={{ borderColor: 'var(--line)' }}>
@@ -458,6 +460,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
                 )}
               </div>
             ) : moHet && <p className="m-0 mt-1 basis-full text-[12px] text-slate-400">{t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) })}</p>)}
+            {noiTruoc && (panel || moHet) && <p className="m-0 mt-2 basis-full text-[13px] text-dim">{noiTruoc}</p>}
             {!cho && <div className="basis-full"><KetQua yc={yc} ngan={ngan} /></div>}
           </div>
         </div>
@@ -538,6 +541,14 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   );
 }
 
+/** N334: thẻ đang chờ nói trước hết hạn thì sao; đã quá hạn mà chưa làm theo được thì nói lý do. Loại không tự duyệt, thẻ gửi trước ngày áp dụng: không có câu. */
+function cauQuaHan(yc: TheYeuCauDto): string | null {
+  if (yc.trangThai !== 'cho') return null;
+  if (yc.loiTuDuyet) return t('Chưa làm theo được: {lyDo}', { lyDo: dich(yc.loiTuDuyet) });
+  if (!yc.tuDuyetHet || !yc.hanDuyet) return null;
+  return t('{ai} chưa trả lời đến hết {ngay} thì làm theo yêu cầu này', { ai: dich(yc.tuDuyetHet), ngay: ngayNgan(yc.hanDuyet) });
+}
+
 /** Thẻ đã xử lý: ai quyết, lý do/câu trả lời, vì sao tự đóng. */
 function KetQua({ yc, ngan }: { yc: TheYeuCauDto; ngan: (d: string | null | undefined) => string }) {
   const ai = yc.nguoiDuyet ? `${yc.nguoiDuyet}` : t('Head');
@@ -545,6 +556,7 @@ function KetQua({ yc, ngan }: { yc: TheYeuCauDto; ngan: (d: string | null | unde
   const goVang = yc.lyDoDong && yc.trangThai !== 'tu_dong' ? ` · ${yc.lyDoDong}` : '';
   if (yc.trangThai === 'tu_choi') return <p className="m-0 mt-1 text-[12px] text-slate-400">{t('{ai} từ chối', { ai })}{yc.xuLyLuc ? ` ${ngan(yc.xuLyLuc)}` : ''}: “{yc.lyDoTuChoi}”{goVang}</p>;
   if (yc.trangThai === 'da_tra_loi') return <p className="m-0 mt-1 text-[12px] text-slate-400">{t('{ai} trả lời: “{traLoi}”', { ai, traLoi: yc.traLoi })}</p>;
+  if (tuLamTheoNguoiGui(yc)) return <p className="m-0 mt-1 text-[12px] text-slate-400">{dich(yc.lyDoDong ?? yc.traLoi ?? '')}</p>;
   if (yc.trangThai === 'tu_dong') return <p className="m-0 mt-1 text-[12px] text-slate-400">{t('Tự đóng: {lyDoDong}', { lyDoDong: yc.lyDoDong })}</p>;
   if (!yc.traLoi) return goVang ? <p className="m-0 mt-1 text-[12px] text-slate-400">{t('{ai} đã duyệt{goVang}', { ai, goVang })}</p> : null;
   return <p className="m-0 mt-1 text-[12px] text-slate-400">{ai}: “{yc.traLoi}”{goVang}</p>;

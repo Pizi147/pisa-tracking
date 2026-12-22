@@ -73,13 +73,13 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     const ids = [1, 2, 3].map((d) => ghi(sid, d, true));
     viol.editViolation(gvcn, ids[0], { chiNhac: false }); viol.editViolation(gvcn, ids[1], { chiNhac: false }); viol.editViolation(gvcn, ids[2], { chiNhac: false });
     assert(em(sid).soBatBuoc === 3, 'đổi lại vi phạm → bắt buộc');
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' });
     let loi = '';
     try { viol.editViolation(gvcn, ids[0], { chiNhac: true }); } catch (e: any) { loi = e.message; }
     assert(/lần xử lý/.test(loi), loi);
   }));
 
-  await checkAsync('TH-3 · Vượt bậc (bậc 0 → WL 1) gửi QL: chưa sinh việc TVV; Duyệt → sinh việc, thẻ ghi "Vượt bậc"', () => thu(() => {
+  await checkAsync('TH-3 · Vượt bậc (bậc 0 → WL1) gửi QL: chưa sinh việc TVV; Duyệt → sinh việc, thẻ ghi "Vượt bậc"', () => thu(() => {
     const sid = moiEm();
     const mid = guiDx(sid, 'wl_1', [ghi(sid, 1)]);
     assert(viecCuaXl(mid).length === 0, 'chờ QL: chưa có việc TVV');
@@ -110,7 +110,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     yc.tuChoiYeuCau(ql, theYc(mid).id, 'Chưa đủ căn cứ vượt bậc');
     assert(viecCuaXl(mid).length === 0, 'từ chối: không việc');
     const sid2 = moiEm();
-    const x = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [ghi(sid2, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
+    const x = xu.xacNhanXuLy(gvcn, sid2, { violationIds: [ghi(sid2, 1)], performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' });
     assert(viecCuaXl(x.id).length === 1, 'mặc định: việc TVV ngay');
   }));
 
@@ -165,7 +165,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
   await checkAsync('TH-9 · Mốc dưới tên HV (bảng lớp) = thang của HV (hồ sơ HV) — cùng một hàm; HV đã xử lý, không còn việc chờ vẫn có mốc', () => thu(() => {
     const board: any = require_board;
     const sid = moiEm();
-    xu.xacNhanXuLy(gvcn, sid, { violationIds: [ghi(sid, 1)], performedOn: TODAY, note: 'Đã đưa Report 1 cho HV' });
+    xu.xacNhanXuLy(gvcn, sid, { violationIds: [ghi(sid, 1)], performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' });
     xoaNho();
     const lop = board.bangYThucLop(gvcn, classId('MB FT 101'));
     const e = lop.emLop.find((x: any) => x.studentId === sid);
@@ -173,12 +173,12 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(e && e.bac === hv.bac && e.bac === 1 && e.bacNhan === hv.bacNhan, JSON.stringify({ e, bac: hv.bac }));
     const { nhanMocViPham } = shared;
     /* N126 ③ (chủ SP 02/12, thay GD-4d): nhãn bậc NGẮN ở mọi chỗ trên web — RP1 · RP2 · WL1 · RP4+M · RP5 · WL2 · RP7. */
-    assert(nhanMocViPham(1) === 'RP1' && nhanMocViPham(3) === 'WL1' && nhanMocViPham(4) === 'RP4+M' && nhanMocViPham(0) === null,
+    assert(nhanMocViPham(1) === 'RP 1.1' && nhanMocViPham(3) === 'WL1' && nhanMocViPham(4) === 'RP 2.1 + M' && nhanMocViPham(0) === null,
       [1, 3, 4].map((b) => nhanMocViPham(b)).join(' | '));
     /* N126 ③: chữ ngoài tên bậc giữ; bản Anh "Report 4 + Meeting CX/BD" cũng ngắn; `bacDu` (nơi quyết) nay cũng ngắn — văn bản PH đọc dùng nhãn máy chủ, không qua hàm này. */
     const { bacNgan, bacDu } = shared;
-    assert(bacNgan('Đã xử lý · Report 1') === 'Đã xử lý · RP1' && bacNgan('Report 4 + Meeting CX/GĐCN') === 'RP4+M' && bacNgan('Report 4 + Meeting CX/BD') === 'RP4+M'
-      && bacNgan('WL 2') === 'WL2' && bacNgan('Report 12') === 'RP12' && bacDu('Bậc kế WL 1') === 'Bậc kế WL1' && bacDu('Report 7') === 'RP7' && bacNgan(bacNgan('Report 2')) === 'RP2',
+    assert(bacNgan('Đã xử lý · Report 1') === 'Đã xử lý · RP 1.1' && bacNgan('Report 4 + Meeting CX/GĐCN') === 'RP 2.1 + M' && bacNgan('Report 4 + Meeting CX/BD') === 'RP 2.1 + M'
+      && bacNgan('WL 2') === 'WL2' && bacNgan('Report 12') === 'RP 3.6' && bacDu('Bậc kế WL 1') === 'Bậc kế WL1' && bacDu('Report 7') === 'RP\u00A03.1' && bacNgan(bacNgan('Report 2')) === 'RP 1.2',
       `${bacNgan('Report 4 + Meeting CX/GĐCN')} | ${bacDu('Bậc kế WL 1')}`);
     for (const x of lop.emLop) assert(x.bac === xu.yThucHocVien(gvcn, x.studentId).bac, `HV ${x.studentId}`);
   }));
@@ -247,7 +247,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
     assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
     /* ⑪ (rà 10 vai × mọi nhóm): "vào W4 SEP" không bị tách tuần thành mẩu cụt "vào" (dòng Nhận thông tin · Chuyển lớp). */
-    assert(s.includes('const vao = /^vào (W[1-5] [A-Z]{3})$/.exec(x);'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');
+    assert(s.includes('const vao = /^vào (W[1-5] [A-Z]{3}(?: \\d{4})?)$/.exec(x);'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');
   });
 
   check('N126 ⑱ · không nút / icon gọi PH ở khối Trao đổi với PH (panel TVV, bảng phối hợp): số PH là chữ, không `tel:`, không 📞', () => {

@@ -208,7 +208,7 @@ export function yThucMetric(
     }
     case 'hv-theo-bac': {
       /* PR-YT4: em ĐANG HỌC trong phạm vi, chia theo bậc hiện tại trên thang (0 = chưa bậc nào … 6 = WL 2, 7 = Report 7 trở lên) — bậc của cửa trạng thái. */
-      if (f.kind && !(KHOA_BAC as readonly string[]).includes(f.kind)) throw badRequest('Bậc không hợp lệ (0–7, 7 = Report 7 trở lên).');
+      if (f.kind && !(KHOA_BAC as readonly string[]).includes(f.kind)) throw badRequest('Bậc không hợp lệ (0–7, 7 = RP 3.1 trở lên).');
       const b = branchSql('c.branch_id', scope.branchIds), cl = classSql('e.class_id', f.classId);
       const ids = all(
         `SELECT DISTINCT e.student_id AS id FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id

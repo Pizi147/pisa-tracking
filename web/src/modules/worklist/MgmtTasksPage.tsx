@@ -83,7 +83,7 @@ function khoiCua(d: any): KhoiGv {
     loai: 'van_hanh', id: d.id, tieuDe: d.title, studentId: 0, mo: !dong(d.progress), branchId: d.branchId ?? null,
     phuTrach: ten ? [{ id: d.assigneeUserId ?? 0, ten }] : [], macDinh: [], duocGiao: !!d.createdBy,
     giaoBoi: d.createdBy ? { id: d.createdBy, ten: d.createdByName ?? null } : null, giaoLuc: null,
-    han: d.due ?? null, hanMacDinh: null, hanChon: null, /* việc Vận hành: hạn người giao đặt, không "mặc định" theo luật */ coTheSuaHan: !!d.viewer?.canSuaHan, deNghiHan: !!d.viewer?.deNghiHan, hanDeNghi: d.viewer?.hanDeNghi ?? null,   /* N119 */
+    han: d.due ?? null, gio: d.gio ?? null, hanMacDinh: null, hanChon: d.due ?? null, /* việc Vận hành: hạn người giao đặt, không "mặc định" theo luật */ coTheSuaHan: !!d.viewer?.canSuaHan, deNghiHan: !!d.viewer?.deNghiHan, hanDeNghi: d.viewer?.hanDeNghi ?? null,   /* N119 */
     /* PR-03 (K3-01): người giao (Head / QT chi nhánh là đường lui) Duyệt / Từ chối ngay ở khối Hạn. */ coTheDuyetHan: !!d.viewer?.canDuyetHan,
     theoDoi: (d.theoDoi ?? []).map((x: any) => ({ id: x.id, ten: x.ten, nguon: x.nguon ?? '', vai: x.vai ?? null })), toiTheoDoi: false,
     coTheDoiNguoi: !!(d.viewer?.canDoiNguoi ?? d.viewer?.canEdit), /* chủ SP 09/12 chiều: việc đã xong vẫn đổi người · N273 c15: việc đã dừng từ trước cũng vậy */ coTheSuaTheoDoi: !!d.viewer?.canSuaTheoDoi, hoanTacDuoc: false, lichSu: [],
@@ -200,7 +200,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
     doiNguoi: (_g, userId) => patch({ assigneeUserId: userId }),
     /* A2-04 / A2-09: máy chủ đảo đúng lần đổi (người theo dõi như cũ, tin vừa gửi gỡ đi) — không đổi lần nữa. */
     hoanTacNguoi: () => patch({ hoanTacGiao: true }),
-    suaHan: (_g, han) => patch({ due: han }),
+    suaHan: (g, han, gio) => patch({ due: han, gio, gioCu: g.gio ?? null }),
     themTheoDoi: (_g, ids) => patch({ theoDoiIds: [...new Set([...data.theoDoi.map((x: any) => x.id), ...ids])] }),
     boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
     /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
@@ -254,7 +254,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
       await api.post(`/mgmt-tasks/${data.id}/update`, b);
       const moi = await api.get<any>(`/mgmt-tasks/${data.id}`);
       setBan(moi); invalidate('/mgmt-tasks'); invalidate('/my-work'); lamMoiCha();
-      baoDoi?.({ loai: 'van_hanh', id: data.id, han: moi.due ?? null, moLai, taiLai: true });   // mở lại / dừng lại đều KHÔNG phải "xong" — không tô ✓
+      baoDoi?.({ loai: 'van_hanh', id: data.id, han: moi.due ?? null, gio: moi.gio ?? null, moLai, taiLai: true });   // mở lại / dừng lại đều KHÔNG phải "xong" — không tô ✓
       return moi;
     };
     try {
@@ -355,15 +355,15 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
                 : moBuocNgoai?.(v, em) ?? null)}>
                 {/* N212 (chủ SP 12/12): việc con → Tuyến của VIỆC CHÍNH (bước này nhấn); việc chính → tuyến của chính nó — cùng một khối. */}
                 <TuyenViecChinh cha={data.cha?.tuyen ?? (chaViec && coTuyenCha ? { id: chaViec.id, ten: chaViec.ten, tuyen: chaViec.tuyen, loai: chaViec.loai === 'sos_cha' ? 'phoi_hop' : chaViec.loai, giaoBoi: null, giaoLuc: null, lam: null, han: null, xong: false, ...chaViec.don, con: chaViec.con } : null) ?? { id: data.id, ten: data.title, tuyen: data.tuyen ?? null, giaoBoi: data.createdByName ?? null,
-                  giaoLuc: data.createdAt ?? null,   /* PR-49 ⑧: ISO nguyên — khối Tuyến đổi ngày theo giờ VN (`ngayNgan`) */ lam: data.assigneeName ?? null, han: data.due ?? null, xong: dong(data.progress), dung: data.progress === 'stopped', xongLuc: data.xong?.ngay ?? null, xongBoi: data.xong?.nguoi ?? null,
-                  con: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })) }}
+                  giaoLuc: data.createdAt ?? null,   /* PR-49 ⑧: ISO nguyên — khối Tuyến đổi ngày theo giờ VN (`ngayNgan`) */ lam: data.assigneeName ?? null, han: data.due ?? null, gio: data.gio ?? null, xong: dong(data.progress), dung: data.progress === 'stopped', xongLuc: data.xong?.ngay ?? null, xongBoi: data.xong?.nguoi ?? null,
+                  con: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, gio: x.gio ?? null, tienDo: x.progress })) }}
                   dang={data.cha || coTuyenCha ? (b) => b.viec?.loai === 'mgmt' && b.viec.id === data.id : undefined}
                   /* PR-47 ①: panel việc con — việc cháu thụt dưới bước của việc này. */
-                  chau={(data.cha?.tuyen || coTuyenCha) && data.subtasks.length ? { id: data.id, ds: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, tienDo: x.progress })) } : undefined} />
+                  chau={(data.cha?.tuyen || coTuyenCha) && data.subtasks.length ? { id: data.id, ds: data.subtasks.map((x: any) => ({ id: x.id, ten: x.title, nguoi: x.assigneeName ?? null, han: x.due ?? null, gio: x.gio ?? null, tienDo: x.progress })) } : undefined} />
               </MoViecBuoc.Provider>}
             /* PR-47 (d): form TẠI CHỖ, cùng form dưới SOS (`ThemViecCon`) — không panel đè. Giữ mục ⋯. */
             viecCon={data.viewer.canThemCon && (addingSub
-              ? <ThemViecCon branchId={data.branchId ?? null} gan={{ parentTaskId: data.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: data }, homNay).due}
+              ? <ThemViecCon branchId={data.branchId ?? null} gan={{ parentTaskId: data.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: data }, homNay).due} gioDau={data.gio ?? null}
                 nguoiDau={data.assigneeUserId && data.assigneeName ? { kieu: 'tai_khoan', id: data.assigneeUserId, ten: data.assigneeName } : null}
                 onHuy={() => setAddingSub(false)} onXong={() => { setAddingSub(false); reload(); invalidate('/mgmt-tasks'); invalidate('/my-work'); lamMoiCha(); }} onTaiLai={() => { reload(); invalidate('/mgmt-tasks'); invalidate('/my-work'); lamMoiCha(); }} />
               : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setAddingSub(true)}>{t('+ Việc con')}</button>)}

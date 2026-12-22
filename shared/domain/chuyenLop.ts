@@ -6,7 +6,7 @@
  * cũ xác nhận (hạn `hanBanGiao`, gốc 7 ngày, tính cả ngày ra lệnh). Một nguồn cho máy chủ và web.
  */
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
-import { hanChuNhat } from './baoPhTvv.ts';
+import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { HuongGoiY } from './cuoiKhoa.ts';
 import { NORMAL_LADDER } from './fasttrack.ts';
@@ -96,10 +96,11 @@ export function mocLoTrinh(tuanFinal: string): { nhacTu: string; hanChot: string
 }
 
 /**
- * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l): muộn hơn của (`hanBanGiao` = L33 Chủ nhật) và mốc cũ; GVBM = GVCN.
- * Mốc cũ chỉ còn ở lớp thường Cuối khoá (hết Chủ nhật tuần Final — S3 XM-1 giữ).
+ * Hạn bàn giao của MỌI lệnh, máy chủ + web cùng hàm (OV-13l); GVBM = GVCN. "Từ tuần …" (`tuanVao` sau `ngay`): Chủ nhật trước tuần vào (N333).
+ * "Ngay hôm nay": muộn hơn của `hanBanGiao` (L33 Chủ nhật) và, ở lớp thường Cuối khoá, hết Chủ nhật tuần Final (S3 XM-1).
  */
-export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal: string | null; ngay: string }): { gvbm: string; gvcn: string } {
+export function hanBanGiaoLenh(o: { nguonFt: boolean; boiCanh: string; tuanFinal: string | null; ngay: string; tuanVao: string | null }): { gvbm: string; gvcn: string } {
+  if (o.tuanVao && o.tuanVao > o.ngay) { const h = hanTruocTuanVao(o.tuanVao, o.ngay); return { gvbm: h, gvcn: h }; }
   const bay = hanBanGiao(o.ngay);
   if (o.nguonFt || o.boiCanh !== 'cuoi-khoa' || !o.tuanFinal) return bay;
   const cuoi = mocLoTrinh(o.tuanFinal).hanBanGiao;

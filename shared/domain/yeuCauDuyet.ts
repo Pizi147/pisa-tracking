@@ -10,6 +10,7 @@ import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
 import { mucHan } from './hienThiNgay.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
 export type PhanLoai = (typeof PHAN_LOAI)[number];
@@ -30,12 +31,17 @@ export type LoaiYeuCau = (typeof LOAI_YEU_CAU)[number];
  */
 export const LOAI_NGUOI_XIN_SUA: readonly LoaiYeuCau[] = ['sua_thong_tin', 'de_xuat_chuyen_lop', 'khong_theo_doi', 'y_thuc', 'thu_hoi_y_thuc'];
 export const LY_DO_RUT = t('Người gửi đã rút');
-/** N170 (PTA 08/12): thẻ "Đề nghị bỏ bước" quá 3 ngày Head chưa duyệt → tự đóng; GVCN nhận chuông như bị từ chối với câu này. */
+/** N170: thẻ "Đề nghị bỏ bước" gửi TRƯỚC ngày áp dụng N334 mà quá hạn duyệt → tự đóng; GVCN nhận chuông như bị từ chối với câu này. Thẻ gửi sau: bỏ bước theo người gửi. */
 export const LY_DO_HET_HAN_BO = t('Hết hạn duyệt, bước chạy lại');
 /** N70: thẻ sửa cấp bậc tự đóng vì bậc khai đã khác lúc gửi (Head / Quản trị vừa sửa thẳng) — ở shared để `loaiYeuCau.ts` ↔ `yThuc/xuLy.ts` không đọc hằng của nhau lúc nạp (vòng import). */
 export const LY_DO_SUA_KHAI_LECH = t('Bậc đã đổi sau lúc gửi — gửi lại nếu vẫn cần sửa');
 /** Head quá hạn duyệt → thẻ vi phạm tự chốt theo GVCN (`quetYThucHetHan`); `chotYeuCau` so lý do này để không gửi tin thứ hai (N279 ④). */
-export const LY_DO_TU_CHOT_Y_THUC = t('Quá 5 ngày Head chưa duyệt — giữ quyết định GVCN');
+export const LY_DO_TU_CHOT_Y_THUC = t('Quá hạn Head chưa duyệt — giữ quyết định GVCN');
+
+/** N334: quá hạn mà Head (người giao) chưa trả lời → làm theo người gửi; thẻ `duyet` không có người duyệt, câu này ở `tra_loi`. */
+export const LY_DO_TU_DUYET = t('Tự duyệt vì quá hạn');
+/** Giữ PA của GV khi Head quá hạn trả lời (`sosAuto.ts`) — cùng nhãn "Tự duyệt · quá hạn". */
+export const LY_DO_TU_CHOT_PA = t('Quá hạn Head chưa trả lời — chốt theo PA của GV');
 
 /** `da_tra_loi` chỉ của Xin ý kiến; `tu_dong` = hệ thống tự đóng (đối tượng không còn ý nghĩa). */
 export const TRANG_THAI_YC = ['cho', 'duyet', 'tu_choi', 'tu_dong', 'da_tra_loi'] as const;
@@ -87,7 +93,7 @@ export const LOAI_YC_META: Record<LoaiYeuCau, LoaiYcMeta> = {
   sua_khai_bac: { phanLoai: 'y-thuc', nhan: t('Sửa cấp bậc vi phạm'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
   /* N119 (chủ SP 02/12): người NHẬN việc qua giao tay đề nghị hạn mới (hạn + lý do) — Head chi nhánh duyệt thì hạn đổi; hạn thẻ như thẻ khác. */
   doi_han: { phanLoai: 'cong-viec', nhan: t('Đề nghị đổi hạn'), kieuNut: 'duyet-tu-choi', hanNgay: HAN_DUYET_NGAY, theoCauHinh: true, hangLoat: false },
-  /* N170 (chủ SP 08/12): GVCN đề nghị bỏ một bước Phối hợp SOS hệ thống sinh — Head chi nhánh (QT) duyệt trong 3 ngày (tính cả ngày gửi); quá hạn = đề nghị hết, bước vẫn làm. */
+  /* N170 (chủ SP 08/12): GVCN đề nghị bỏ một bước Phối hợp SOS hệ thống sinh — Head chi nhánh (QT) duyệt trong 3 ngày (tính cả ngày gửi); quá hạn = bỏ theo người gửi (N334). */
   bo_phoi_hop: { phanLoai: 'cong-viec', nhan: t('Đề nghị bỏ bước'), kieuNut: 'duyet-tu-choi', hanNgay: 3, hangLoat: false },
 };
 
@@ -100,6 +106,12 @@ export function hanDuyetMacDinh(loai: LoaiYeuCau, ngayXin: string): string | nul
   const m = LOAI_YC_META[loai];
   const n = loai === 'giu_pa_gv' ? hanGiuPaGvNgay(ngayXin.slice(0, 10)) + 1 : m.theoCauHinh ? hanDuyetNgay(ngayXin.slice(0, 10)) : m.hanNgay;
   return n ? hanTheoNgay(ngayXin.slice(0, 10), n) : null;
+}
+/** N333: thẻ Đề xuất chuyển lớp — sớm hơn trong hai mốc: hạn duyệt mặc định · Chủ nhật trước tuần GVCN chọn (chưa chọn / "Ngay hôm nay" → mặc định). */
+export function hanDuyetChuyenLop(tuan: string | null, ngayXin: string): string {
+  const han = hanDuyetMacDinh('de_xuat_chuyen_lop', ngayXin)!;
+  const cn = tuan && tuan > ngayXin ? hanTruocTuanVao(tuan, ngayXin) : han;
+  return cn < han ? cn : han;
 }
 
 export type KhoaChip = 'tat-ca' | PhanLoai;
@@ -217,6 +229,13 @@ export function nhanTrangThaiYc(tt: TrangThaiYc, tuDuyet = false): { t: TrangTha
   }
 }
 
+/** N334: nhãn của MỘT thẻ — thẻ web tự làm theo người gửi vì quá hạn (không ai duyệt) ghi "Tự duyệt · quá hạn", khác "Đã duyệt · tự duyệt" (Head duyệt yêu cầu của mình). */
+export const tuLamTheoNguoiGui = (y: Pick<TheYeuCauDto, 'trangThai' | 'nguoiDuyet' | 'lyDoDong'>): boolean =>
+  y.trangThai === 'duyet' ? !y.nguoiDuyet : y.trangThai === 'tu_dong' && (y.lyDoDong === LY_DO_TU_CHOT_Y_THUC || y.lyDoDong === LY_DO_TU_CHOT_PA);
+export function nhanThe(y: Pick<TheYeuCauDto, 'trangThai' | 'tuDuyet' | 'nguoiDuyet' | 'lyDoDong'>): { t: TrangThai; chu: string } {
+  return tuLamTheoNguoiGui(y) ? { t: 'xong', chu: t('Tự duyệt · quá hạn') } : nhanTrangThaiYc(y.trangThai, y.tuDuyet);
+}
+
 /** Một thẻ như máy chủ trả cho giao diện (`GET /yeu-cau`). Chữ đã dựng sẵn — giao diện không tự ghép từ mã. */
 export type TheYeuCauDto = {
   id: number;
@@ -250,11 +269,17 @@ export type TheYeuCauDto = {
   traLoi: string | null;
   lyDoDong: string | null;
   hanDuyet: string | null;
+  /** N334: thẻ đang chờ, hết hạn mà người này chưa trả lời thì web làm theo yêu cầu. `null` = loại không tự duyệt / thẻ gửi trước ngày áp dụng / đã xử lý. */
+  tuDuyetHet: 'Head' | 'Người giao' | null;
+  /** N334: hết hạn mà chưa làm theo được — lý do (thẻ vẫn chờ). */
+  loiTuDuyet: string | null;
   trangThai: TrangThaiYc;
   tuDuyet: boolean;
   taoLuc: string;
   xuLyLuc: string | null;
   duLieu: Record<string, unknown> | null;
+  /** N353 (chỉ "Yêu cầu của tôi"): bị từ chối còn phải làm — trong 30 ngày, chưa gửi lại; cùng luật số ở cột mục (`cuaToiTuChoi`). */
+  conViec?: boolean;
   /** PR-LUI-a2: tab Đã xử lý — Quản lý huỷ được quyết định này (loại có đường đảo, quyết hôm nay, nguồn chưa chạy). */
   coTheHuy?: boolean;
   /** Thẻ Xin ý kiến đã trả lời mà người xem được sửa câu trả lời (cùng quyền duyệt thẻ). */

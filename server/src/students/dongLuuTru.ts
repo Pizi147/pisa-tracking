@@ -10,7 +10,8 @@ import { db, theoLo } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { boCaseTamVaoThungRac } from '../cases/cases.ts';
-import { docMucRac, khoiPhucMuc } from '../platform/thungRac.ts';
+import { docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
+import { moiHanThe } from '../duyet/yeuCau.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
 import { caseTopicLabel, duongHoSoHocVien } from '../../../shared/domain/index.ts';
@@ -90,7 +91,7 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
 export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number[] | undefined): number[] {
   const ve: number[] = [];
   for (const id of ids ?? []) {
-    try { ve.push(khoiPhucMuc(actorUserId as number, docMucRac(id), 'sos_cases')); } catch { /* savepoint đã cuộn phần của mục này */ }
+    try { const m = docMucRac(id); ve.push(khoiPhucMuc(actorUserId as number, m, 'sos_cases', (_, anh) => moiHanThe(theTrongRac(m, anh)))); } catch { /* savepoint đã cuộn phần của mục này */ }
     db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(KHOA_CASE_RAC(id));
   }
   return ve;
@@ -131,4 +132,5 @@ export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d
   }
   for (const m of d.xuLy ?? []) db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(m.status, luc, m.id);
   capNhat(d.theDuyet ?? [], (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'cho', ly_do_dong = NULL, xu_ly_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'tu_dong' AND ly_do_dong = '${LY_DO_THE}'`);
+  moiHanThe(d.theDuyet ?? []);
 }

@@ -216,7 +216,7 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(ten(ngoai.sid) !== 'SL Ngoài Lớp', 'không ghi');
     });
 
-    await checkAsync('SL-1 (6) · đổi tuần bắt đầu → xem trước có canhBaoMt "MT… sẽ dời sang W…" (cùng hàm câu của panel Thông tin HV)', async () => {
+    await checkAsync('SL-1 (6) · đổi tuần bắt đầu → xem trước có `mtSeDoi` (N351: hộp "Dời MT theo?")', async () => {
       const a = get(`SELECT cy.student_id AS sid, rp.week_start AS tuan FROM learning_cycles cy
           JOIN enrollments e ON e.student_id = cy.student_id AND e.class_id = ? AND e.status = 'active'
           JOIN report_periods rp ON rp.id = cy.start_period_id
@@ -226,10 +226,10 @@ export async function runPrSlTests(t: YThucTestKit) {
       const moi = t.addDays(a.tuan, 7);
       const pv = await xemTruoc(QL, ft, { rows: [{ studentId: a.sid, startWeek: moi }] });
       assert(pv.status === 200, `${pv.status} ${JSON.stringify(pv.json)}`);
-      const cb = pv.json.canhBaoMt.find((x: any) => x.studentId === a.sid);
-      assert(cb && /^MT\d.* sẽ dời sang W\d/.test(cb.cau), JSON.stringify(pv.json.canhBaoMt));
+      const cb = pv.json.mtSeDoi.find((x: any) => x.studentId === a.sid);
+      assert(cb && cb.mt >= 1 && cb.tuan === t.addDays(cb.tuanCu, 7), JSON.stringify(pv.json.mtSeDoi));
       const pv2 = await xemTruoc(QL, ft, { rows: [{ studentId: a.sid, startWeek: a.tuan }] });
-      assert(!pv2.json.canhBaoMt.length, 'không đổi tuần thì không cảnh báo');
+      assert(!pv2.json.mtSeDoi.length, 'không đổi tuần thì không hỏi');
     });
 
     await checkAsync('SL-1 (7) · gửi lại cùng idempotencyKey → không ghi lần hai', async () => {

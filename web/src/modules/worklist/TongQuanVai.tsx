@@ -8,7 +8,7 @@ import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { VUNG_BAM_SO } from '../../ui/SoLieu.tsx';
 import { OSo } from '../../ui/OSo.tsx';
-import { CHIP_SOS, CHIP_VUONG, DauQuaHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
+import { CHIP_SOS, CHIP_VUONG, DauQuaHan, GioHan, LOP_MUC_HAN, lopSos } from '../../ui/Nhan.tsx';
 import { DauViecCongViec, KhungPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
@@ -35,10 +35,10 @@ type ViecTatCa = { dong: Dong[] };
 const congViec = (q: string) => `/cong-viec?nguoi=tat-ca${q ? `&${q}` : ''}`;
 
 /** Hạn ở Tổng quan (chủ SP 24/11): CHỈ ngày dd/mm/yyyy tô theo `mucHan` — không "quá hạn n ngày", không nền. */
-function NgayHan({ han }: { han: string }) {
-  const { homNay } = useNgayNghiepVu();
-  const muc = homNay ? mucHan(han, homNay) : 'xa';
-  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}</span>;
+function NgayHan({ han, gio }: { han: string; /** N326 */ gio?: string | null }) {
+  const { homNay, gioNay } = useNgayNghiepVu();
+  const muc = homNay ? mucHan(han, homNay, gio, gioNay) : 'xa';
+  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>{muc === 'qua' && <DauQuaHan />}{ngay(han)}<GioHan gio={gio} /></span>;
 }
 
 /* ───────────── Ô "Cần xử lý" ───────────── */
@@ -120,7 +120,7 @@ function PanelDsViec({ tieuDe, phu, nhom, chan, onDong }: { tieuDe: string; phu?
                       <span className="block text-sm font-semibold text-slate-100">{tenDong1}</span>
                       <span className="block text-[13px] text-dim">{[tenDong1.toLowerCase().includes(loai.toLowerCase()) ? null : loai, x.studentName && g.ten !== x.classCode && !tenDong(x).includes(x.classCode ?? '') ? x.classCode : null, x.soBai ? t('thiếu {n} bài', { n: x.soBai }) : null].filter(Boolean).join(' · ')}</span>
                     </span>
-                    {x.due && <span className="shrink-0 text-right"><NgayHan han={x.due} /></span>}
+                    {x.due && <span className="shrink-0 text-right"><NgayHan han={x.due} gio={x.gio} /></span>}
                   </>
                 );
                 const lop = 'flex min-h-[48px] w-full items-center justify-between gap-3 border-t px-3.5 py-2 text-left first:border-t-0 hover:bg-[color:var(--accent-soft)]';

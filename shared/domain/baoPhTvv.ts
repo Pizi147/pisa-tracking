@@ -5,13 +5,18 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { addDaysIso, laViecTvvBaoPh } from './sos.ts';
 import { ngayTheoGioVN } from './display.ts';
+import { daQuaHan } from './hienThiNgay.ts';
+import { mondayOfDate } from './week.ts';
+import { bacNgan } from './yThuc.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
 /** QTV2-HAN: số ngày cộng thêm = hạn (tính cả ngày lưu) − 1, theo bản tại `moc` (gốc 5 − 1 = 4). */
-export const ngayCongBaoPh = (moc?: string | null) => hanTai('bao_ph_vi_pham', moc).ngay - 1;
+/** N325: vi phạm và nhắc nhở theo hạn riêng, năm loại còn lại theo `bao_ph_khac`. */
+export const khoaHanBaoPh = (loai: LoaiBaoPh) => (loai === 'vi_pham' || loai === 'nhac_nho' ? 'bao_ph_vi_pham' as const : 'bao_ph_khac' as const);
+export const ngayCongBaoPh = (loai: LoaiBaoPh, moc?: string | null) => hanTai(khoaHanBaoPh(loai), moc).ngay - 1;
 /** Cửa sổ SQL "quay lại": N lớn nhất qua mọi bản (giảm hạn không làm sót việc cũ); `hanBaoPhHieuLuc` lọc lại đúng bản. */
-export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v.bao_ph_vi_pham.ngay)) - 1;
+export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().flatMap((b) => [b.v.bao_ph_vi_pham.ngay, b.v.bao_ph_khac.ngay])) - 1;
 /**
  * TUYEN-2 (mockup v27 T11c, N72 ⑤ — rà PTA #2273 P2-1): MỘT nguồn cho dòng Trao đổi với PH theo nguồn × đợt ở MỌI đường (/my-work theo luật · việc được giao · Tất cả):
  * nhãn nguồn + lớp của dòng (N223: bỏ khoá gộp lớp × nguồn — mỗi em một việc). Việc không theo nguồn (vi phạm, tình hình, Meeting) → null.
@@ -20,12 +25,12 @@ export const ngayCongBaoPhLonNhat = () => Math.max(...cacBanHan().map((b) => b.v
  */
 /**
  * N126 ⑰ (chủ SP 02/12): việc trao đổi với phụ huynh MỘT tên "Trao đổi với PH" (bỏ "Trao đổi với / gia đình"); mỗi việc có rõ "trao đổi về gì" — MỘT nhãn
- * nguồn cho dòng Công việc, đầu panel, Vừa xong: Phối hợp SOS · MT2 · Vi phạm · Report 1 (web rút RP1) · Meeting CX/GĐCN · Tình hình học tập · Kết quả Progress · Chuyển lớp.
+ * nguồn cho dòng Công việc, đầu panel, Vừa xong: Phối hợp SOS · MT2 · Vi phạm · RP 1.1 · Meeting CX/GĐCN · Tình hình học tập · Kết quả Progress · Chuyển lớp.
  */
 export function veGiBaoPh(r: { phKind?: string | null; phLuot?: number | null; nhan: string; meeting?: boolean; viPham?: boolean }): string {
   if (r.phKind === 'talk_family') return `Phối hợp SOS${r.phLuot ? ` · MT${r.phLuot}` : ''}`;
   if (r.meeting) return '';   // PR-C (N293): việc của TVV sau buổi họp gọi đúng "Trao đổi với PH"
-  if (r.viPham) return `Vi phạm · ${r.nhan}`;
+  if (r.viPham) return `Vi phạm · ${bacNgan(r.nhan)}`;   // N346: việc cũ lưu "Report 1" → tên mới, gộp cùng bậc với việc mới
   return r.nhan;   // Kết quả Progress / Final · Chuyển lớp · Tình hình học tập (nhãn máy ghi lúc sinh việc)
 }
 /** "Trao đổi với PH · {về gì} · {HV}" — bỏ phần rỗng. */
@@ -51,7 +56,7 @@ export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; 
 
   return null;
 }
-export const hanBaoPh = (luu: string): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(d)); };
+export const hanBaoPh = (luu: string, loai: LoaiBaoPh): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(loai, d)); };
 /**
  * LPB-0 (N73 ③, chủ SP 26/11): hạn "Chủ nhật gần nhất" của việc liên phòng ban (Trao đổi với PH · Chuyển lớp, Nhận thông tin · Chuyển lớp / Đổi GV) —
  * sinh T2–T5 → Chủ nhật tuần đó; cách Chủ nhật ≤ 2 ngày thì 3 ngày: T6 → T2, T7 → T3, CN → T4 tuần sau. Ngày giờ VN.
@@ -61,11 +66,16 @@ export const hanChuNhat = (sinh: string): string => {
   const thu = new Date(`${d}T00:00:00Z`).getUTCDay();   // 0 = Chủ nhật
   return addDaysIso(d, thu >= 1 && thu <= 4 ? 7 - thu : 3);
 };
+/** N333 (chủ SP 22/12): hạn các việc chuyển lớp / đổi GV "Từ tuần …" = Chủ nhật TRƯỚC tuần vào, không sớm hơn hôm nay. Vào T2 11/01 → CN 10/01. */
+export const hanTruocTuanVao = (tuanVao: string, homNay: string): string => {
+  const cn = addDaysIso(mondayOfDate(tuanVao.slice(0, 10)), -1);
+  return cn > homNay ? cn : homNay;
+};
 /**
  * TL-1 (rà #1927 (3)): MỘT luật quá hạn cho việc Trao đổi với PH ở mọi nơi đọc (Công việc, panel, tab lớp, hồ sơ HV, Đang theo dõi): đang "Chờ GV sửa" (`viec_bao_ph.tra_lai_id`
  * / `WorkItem.choGvSua`) → hạn tạm dừng, không quá hạn. `han` = hạn hiệu lực (`hanBaoPhHieuLuc`).
  */
-export const quaHanBaoPh = (han: string | null | undefined, homNay: string, choGvSua?: unknown): boolean => !choGvSua && !!han && han < homNay;
+export const quaHanBaoPh = (han: string | null | undefined, homNay: string, choGvSua?: unknown, gio?: string | null, gioNay = '00:00'): boolean => !choGvSua && daQuaHan(han, gio, homNay, gioNay);   // N326: + giờ
 /** TL-1 (N61): hạn GV xử lý vi phạm bị trả lại — `tra_lai_vi_pham` (gốc 3) ngày tính cả ngày trả, theo bản tại ngày trả. */
 export const hanTraLai = (ngay: string): string => addDaysIso(ngay, hanTai('tra_lai_vi_pham', ngay).ngay - 1);
 /** Tuyến quá hạn (spec 02/12 4.1): GV im lặng quá 2 ngày SAU hạn hiệu lực của việc trả lại → máy tự rút / tự thu hồi (gốc: ngày 5 tính cả ngày trả). */
@@ -80,9 +90,9 @@ export const KHOA_TRA_LAI_MOC = 'pr_tra_lai_moc_da_chay';
  * N đúng khi bản tại (han − N) cho đúng N. Không cột thêm (ngày sinh suy từ hạn gốc). Không N nào khớp (dữ liệu trước phiên bản) → bản tại ngày hạn như cũ.
  * Nhiều N cùng khớp (đổi hạn hai lần sát nhau) → N lớn nhất (ngày sinh sớm nhất — Tạm dừng không bị bỏ sót).
  */
-function ngayCongLucSinh(han: string): number {
-  const khop = [...new Set(cacBanHan().map((b) => b.v.bao_ph_vi_pham.ngay - 1))].filter((n) => ngayCongBaoPh(addDaysIso(han, -n)) === n);
-  return khop.length ? Math.max(...khop) : ngayCongBaoPh(han);
+function ngayCongLucSinh(han: string, loai: LoaiBaoPh): number {
+  const khop = [...new Set(cacBanHan().map((b) => b.v[khoaHanBaoPh(loai)].ngay - 1))].filter((n) => ngayCongBaoPh(loai, addDaysIso(han, -n)) === n);
+  return khop.length ? Math.max(...khop) : ngayCongBaoPh(loai, han);
 }
 
 /**
@@ -91,9 +101,9 @@ function ngayCongLucSinh(han: string): number {
  * K7 (v4b L2): em Tạm dừng thì việc ẩn, không quá hạn; Quay lại học → hạn mới = ngày quay lại + 4 (không sớm hơn hạn gốc).
  * `khoang` = khoảng Tạm dừng của em (`khoangTamDung`); chỉ khoảng đã kết thúc, bắt đầu không sau hạn gốc, kết thúc từ ngày lưu (= hạn gốc − 4).
  */
-export function hanBaoPhHieuLuc(han: string, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null): string {
+export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null): string {
   if (hanChon) return hanChon;   // HAN-BAO-PH (chủ SP 03/11): hạn người dùng chọn dùng ĐÚNG ngày đó — không trượt theo Tạm dừng
-  const n = ngayCongLucSinh(han);
+  const n = ngayCongLucSinh(han, loai);
   const taoNgay = addDaysIso(han, -n);
   let h = han;
   for (const k of khoang) if (k.den && k.tu <= h && k.den >= taoNgay) h = [h, addDaysIso(k.den, n)].sort()[1];

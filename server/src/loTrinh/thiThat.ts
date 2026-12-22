@@ -6,9 +6,9 @@
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
 import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
-import { hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
+import { daQuaHan, hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiep, coQuyenBuocTiepEm, laAdminCua, lopDayDu, type Principal } from '../permissions.ts';
 import { coTheGiuViecTvv, khongTvvDong, nguoiGiuTvv } from '../worklist/viecTvv.ts';
@@ -17,6 +17,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 import { cycleById, examPlanOf, kiemNgayThiSauBatDau } from '../fasttrack/cycles.ts';
 import { thiThatCuaCycle } from './banChup.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
+import { datGioHan, gioHan, gioMoiCua } from '../worklist/hanGio.ts';
 import { BANG_KHUNG, chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi, giaoCua } from '../worklist/khungViec.ts';
 import { baoSuaXong, docViec } from '../worklist/giaoViec.ts';
 
@@ -327,7 +328,8 @@ export function viecThiThat(p: Principal, f: { today: string; tatCa: boolean; br
 export function sauThiHieuLuc(c: DongSauThi & { id: number }, today: string): TrangThaiSauThi {
   const st = trangThaiSauThi(c, today);
   const dat = st.giaiDoan === 'cho_buoc_tiep' ? giaoCua('buoc_tiep', c.id)?.han ?? null : null;
-  return dat && dat !== st.han ? { ...st, han: dat, daGiaHan: false, quaHan: today > dat } : st;
+  const x = dat && dat !== st.han ? { ...st, han: dat, daGiaHan: false, quaHan: today > dat } : st;
+  return x.han === today && !x.quaHan && daQuaHan(today, gioHan('buoc_tiep', c.id, today), today, gioNay()) ? { ...x, quaHan: true } : x;   // N326: quá giờ hạn hôm nay = quá hạn
 }
 /** Trạng thái sau thi của MỘT lộ trình (hồ sơ, panel một em, trả lời API gia hạn) — cùng cột, cùng hàm với danh sách. */
 const dongSauThi = (cycleId: number): any =>
@@ -343,14 +345,14 @@ export function docHanSauThi(p: Principal, cycleId: number) {
   if (!c || !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw notFound('Không tìm thấy lộ trình');
   const dong = dongSauThi(cycleId);
   const st = { ...sauThiHieuLuc(dong, demoToday()), cycleId };
-  return { ...st, coTheGiaHan: coTheGiaHanSauThi(p, dong, st.giaiDoan) };
+  return { ...st, gio: gioHan('buoc_tiep', cycleId, st.han), coTheGiaHan: coTheGiaHanSauThi(p, dong, st.giaiDoan) };
 }
 
 /**
  * PUT /cycles/:id/han-sau-thi { han, lyDo? } — Gia hạn (nhiều lần được, đếm `han_sau_thi_so_lan`) · `han: null` = Bỏ gia hạn (về hạn gốc).
  * Không chặn việc nào: hạn mới chỉ đổi chữ hạn / quá hạn. Hạn mới trước hôm nay hoặc không sau hạn gốc → 400 nói lý do.
  */
-export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unknown; lyDo?: unknown }) {
+export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unknown; lyDo?: unknown; gio?: unknown; gioCu?: unknown }) {
   const c = cycleById(cycleId);
   if (!c || !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw notFound('Không tìm thấy lộ trình');   // PR-27 A8: phạm vi (xem em, như `docHanSauThi`) trước giai đoạn
   const homNay = demoToday();
@@ -370,24 +372,28 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   const cu = c.han_sau_thi ?? null;
   /* PR-06 (B2-01): MỘT hạn hiệu lực — gia hạn ở đây là lần sửa mới nhất, nên bỏ hạn đặt tay của việc (khung "Sửa hạn" ở Công việc thắng hạn luật, `sauThiHieuLuc`). */
   const hanDat = giaoCua('buoc_tiep', cycleId)?.han ?? null;
-  if (han === cu && !hanDat) return { ...st, cycleId };
+  /* N326: giờ đi theo hạn hiệu lực của việc Chọn bước tiếp; Bỏ gia hạn = bỏ luôn giờ. */
+  const { gio, gioCu } = gioMoiCua('buoc_tiep', cycleId, han ? input : { gioCu: input.gioCu, gio: null }, hanDat ?? st.han, han ?? st.hanGoc);
+  if (han === cu && !hanDat && gio === gioCu) return { ...st, cycleId, gio };
   tx(() => {
     db().prepare(`UPDATE learning_cycles SET han_sau_thi = ?, han_sau_thi_boi = ?, han_sau_thi_luc = ?, han_sau_thi_ly_do = ?,
         han_sau_thi_so_lan = han_sau_thi_so_lan + ? WHERE id = ?`).run(han, p.userId, nowIso(), lyDo, han ? 1 : 0, cycleId);
     if (hanDat) {   // lịch sử hạn của việc (panel Công việc) ghi lần đổi này như "Sửa hạn"
       db().prepare(`UPDATE ${BANG_KHUNG.buoc_tiep} SET han_chon = NULL WHERE id = ? AND trang_thai = 'mo'`).run(cycleId);
-      db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc) VALUES (?,?,?,?,?,?,?)')
-        .run('buoc_tiep', cycleId, hanDat, han ?? st.hanGoc ?? '', han ? 0 : 1, p.userId, nowIso());
+      db().prepare('INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, gio_cu, gio_moi) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run('buoc_tiep', cycleId, hanDat, han ?? st.hanGoc ?? '', han ? 0 : 1, p.userId, nowIso(), gioCu, gio);
     }
+    datGioHan('buoc_tiep', cycleId, han, gio, p.userId);
     addJourney({
       studentId: c.student_id, cycleId, eventType: 'han_sau_thi', eventDate: homNay, title: han ? 'Gia hạn sau thi' : 'Bỏ gia hạn sau thi',
-      detail: [`${cu ? ngay(cu, homNay) : `hạn gốc ${st.hanGoc ? ngay(st.hanGoc, homNay) : '—'}`} → ${han ? ngay(han, homNay) : 'hạn gốc'}`, lyDo].filter(Boolean).join(' · '),
+      detail: [`${cu ? ngay(cu, homNay) : `hạn gốc ${st.hanGoc ? ngay(st.hanGoc, homNay) : '—'}`} → ${han ? `${ngay(han, homNay)}${gio ? ` ${gio}` : ''}` : 'hạn gốc'}`, lyDo].filter(Boolean).join(' · '),
       refTable: 'learning_cycles', refId: cycleId, createdBy: p.userId, dedupKey: `han_sau_thi:${cycleId}:${nowIso()}`,
     });
     writeAudit({ actorUserId: p.userId, action: 'cycle.han_sau_thi', entityType: 'learning_cycle', entityId: cycleId,
       before: { hanSauThi: cu, ...(hanDat ? { hanDat } : {}) }, after: { hanSauThi: han, lyDo } });
   });
-  return sauThiCuaLoTrinh(cycleId, homNay);
+  const moi = sauThiCuaLoTrinh(cycleId, homNay);
+  return moi && { ...moi, gio };
 }
 
 /**

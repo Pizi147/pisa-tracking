@@ -220,7 +220,7 @@ export function previewIntake(
   }
   if (input.rows.length > 200) throw badRequest('Tối đa 200 học viên một lần thêm.');   // PR-Dọn (Q6, quét #16)
   input.rows.forEach((r, i) => kiemKieuO(r as Record<string, unknown>, COT_CHU, COT_SO, (k) => `Dòng ${i + 1} · ${nhanCotNhap(k)}`));
-  kiemKieuO(input as Record<string, unknown>, ['defaultStartWeek'], [], () => 'Tuần bắt đầu');
+  kiemKieuO(input as Record<string, unknown>, ['defaultStartWeek'], [], () => 'Tuần bắt đầu LT');
 
   /*
    * LỚP LÀ QUYẾT ĐỊNH CỦA CẢ LÔ, không phải một ô lặp lại ở từng dòng (mục 12.1).
@@ -379,7 +379,7 @@ export function previewIntake(
       startWeek = w.iso ? mondayOf(w.iso) : null;
       if (w.loi) loi('startWeek', w.loi);
     }
-    if (!startWeek && !rowIssues.some((x) => x.field === 'startWeek')) loi('startWeek', 'Chưa có — chọn tuần bắt đầu ở đầu panel');
+    if (!startWeek && !rowIssues.some((x) => x.field === 'startWeek')) loi('startWeek', 'Chưa có — chọn Tuần bắt đầu LT ở đầu panel');
 
     /*
      * #9 LỘ TRÌNH THEO EM (chủ SP 11/11 "lộ trình theo HV, không theo lớp"): lớp FT nhận LT1 / LT2 / RF từng dòng (chữ thường được), trống = lộ trình lớp;
@@ -425,7 +425,7 @@ export function previewIntake(
       /* Rà #120 (PR-XLMT): đã thi tới MT d mà có MT ≤ d rơi vào tuần chưa qua → tuần bắt đầu để muộn quá, nhắc lùi. */
       const chuaQua = daThiToiMt ? mtDaThiChuaQua(lich, startWeek, daThiToiMt, homNay) : [];
       if (chuaQua.length) {
-        luuY('daThiToiMt', `Đã thi tới MT${daThiToiMt} nhưng ${chuaQua.map((n) => 'MT' + n).join(', ')} rơi vào tuần chưa qua — lùi Tuần bắt đầu về tuần HV bắt đầu học thật`);
+        luuY('daThiToiMt', `Đã thi tới MT${daThiToiMt} nhưng ${chuaQua.map((n) => 'MT' + n).join(', ')} rơi vào tuần chưa qua — lùi Tuần bắt đầu LT về tuần HV bắt đầu học thật`);
       }
     }
 

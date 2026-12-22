@@ -57,7 +57,7 @@ import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho,
 import { tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { boSungYeuCau, chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
 /** K2-08: dòng SOS ở Case "xong / tổng" = bước tuyến (cùng `demBuocSos` với khối Tuyến). */
@@ -383,7 +383,11 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     if (!doi) throw conflict(o.hoanTac ? 'Không hoàn tác được nữa — bấm Mở lại Case nếu cần.' : 'Case này chưa hoàn thành.');
     /* RKC-2a: lần Hoàn thành đã kết thúc sớm PA chưa khép → trả các PA + thẻ chờ về như cũ (chỉ khi chưa ai đổi chúng sau đó; đổi rồi thì PA giữ đã dừng). */
     const gd = timGhiDao(conn, 'hoan_thanh_case', 'sos_cases', caseId);
-    if (gd && daoDuoc(gd)) daoLai(conn, gd, p.userId);
+    if (gd && daoDuoc(gd)) {
+      daoLai(conn, gd, p.userId);
+      moiHanThe((conn.prepare(`SELECT y.id FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND ((y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = ?1)
+        OR (y.doi_tuong_loai = 'intervention' AND y.doi_tuong_id IN (${CASE_I})))`).all(caseId) as { id: number }[]).map((y) => y.id));
+    }
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;
@@ -1277,8 +1281,8 @@ export function recordIntervention(p: Principal, caseId: number, input: {
  * PR-DUYET (K3-20, Q4): bỏ "Góp ý" — Từ chối có lý do đã đủ. Đường này chốt luôn thẻ ở hộp Chờ duyệt (cùng giao dịch), nên
  * gọi thẳng (đường cũ) hay qua hộp đều ra một kết quả.
  *
- * Quá hạn KHÔNG tự duyệt và cũng không tự huỷ. Im lặng không bao giờ được hiểu thành đồng ý —
- * nó chỉ làm đề xuất nổi lên màn của Quản lý mỗi ngày cho tới khi có người trả lời.
+ * N334 (chủ SP 22/12): quá hạn mà Head chưa trả lời → hộp Chờ duyệt gọi chính hàm này bằng vai hệ thống (`p.userId` null, `yeuCau.ts` `tuDuyetQuaHan`):
+ * PA chạy theo người gửi. Head vẫn huỷ quyết định được.
  */
 export function respondToPlan(p: Principal, interventionId: number, input: {
   decision: 'approved' | 'declined'; note?: string | null;
@@ -1367,7 +1371,7 @@ export function respondToPlan(p: Principal, interventionId: number, input: {
       studentId: iv.eff_student_id, cycleId: iv.eff_cycle_id,
       eventType: input.decision === 'declined' ? 'plan_declined' : 'plan_approved',
       eventDate: demoToday(),
-      title: input.decision === 'approved' ? 'Head duyệt PA hỗ trợ' : 'Head từ chối PA',
+      title: input.decision === 'declined' ? 'Head từ chối PA' : p.userId == null ? 'PA hỗ trợ tự duyệt · quá hạn' : 'Head duyệt PA hỗ trợ',
       detail: [iv.description, note].filter(Boolean).join(' — ') || null,
       refTable: 'case_interventions', refId: interventionId, createdBy: p.userId,
       dedupKey: `plan-${input.decision}:${interventionId}`,

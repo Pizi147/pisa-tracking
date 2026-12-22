@@ -218,7 +218,7 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     const enr = luat.lopHienTaiCua(sid);
     const dich = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' AND id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1`, FT101, FT101).id;
     const xem = luat.xemChuyenLop(QL, sid, dich);
-    const hanPanel = d.hanBanGiaoLenh({ nguonFt: xem.hienTai.ft, boiCanh: xem.boiCanh, tuanFinal: xem.tuanFinal ?? null, ngay: xem.today });
+    const hanPanel = d.hanBanGiaoLenh({ nguonFt: xem.hienTai.ft, boiCanh: xem.boiCanh, tuanFinal: xem.tuanFinal ?? null, ngay: xem.today, tuanVao: xem.tuanChon[0] });
     const { boiCanh, huong } = luat.huongChuyenMotEm(enr, luat.lopDichHopLe(dich, enr.class_id));
     const r = lenh.raLenh(QL, { lopNguonId: enr.class_id, boiCanh, tuanChung: xem.tuanChon[0], dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich, lyDo: 'Thử hạn bàn giao' })] });
     assert(!r.failed.length, JSON.stringify(r.failed));
@@ -238,7 +238,7 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     const cau = d.cauTomTat({
       dacBiet: { loai: 'kck' }, ketQua: { dau: 'MT1', ratio: false, sos: null, dat: null, overall: 5, kck: true, kckDuoi: true, soDat: 0, soMon: 4, monTruot: [], phanTram: null },
       hoTro: ['Reading'], viec: [{ loai: 'ghi-ket-qua', chu: 'Kết quả', kyNangTen: 'Reading', quaHanNgay: 2 }],
-      yThuc: { nhom: 'bat_buoc', keTiep: 'Report 1', han: '2026-09-18', quaHanNgay: null, deXuat: null }, homNay: TODAY,
+      yThuc: { nhom: 'bat_buoc', keTiep: 'RP 1.1', han: '2026-09-18', quaHanNgay: null, deXuat: null }, homNay: TODAY,
     }).map((m: any) => m.chu);
     assert(cau.some((c: string) => c.startsWith('Ý thức')) && cau.some((c: string) => /quá hạn/.test(c)) && cau.some((c: string) => /KCK/.test(c)) && cau.length === 3, JSON.stringify(cau));
   });

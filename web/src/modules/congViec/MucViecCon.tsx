@@ -18,7 +18,7 @@ import type { KhoiGv } from './KhoiGiaoViec.tsx';
 import { useTimNguoi } from '../worklist/MgmtTasksPage.tsx';
 
 /** Việc con (N59) gắn một việc — đủ để vẽ thành bước Tuyến. */
-export type ViecConBuoc = { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string };
+export type ViecConBuoc = { id: number; ten: string; nguoi: string | null; han: string | null; /** N326 */ gio?: string | null; tienDo: string };
 const TT_CON = (tienDo: string): TrangThaiBuoc => (tienDo === 'done' ? 'xong' : tienDo === 'stopped' ? 'bo' : 'dang');
 
 /**
@@ -33,7 +33,7 @@ export function gopViecCon(tuyen: Tuyen, cha: { loai: string; id: number; /** b�
   if (iCha < 0 && (cha.loai === 'xu_ly' || cha.loai === 'da_thuc_hien')) iCha = buoc.findIndex((b) => b.khoa === 'xu_ly');
   const khoaCha = iCha >= 0 ? buoc[iCha].khoa : null;
   const tatCa: BuocTuyen[] = ds.map((x) => ({ khoa: `vc:${x.id}`, ten: x.ten, trangThai: TT_CON(x.tienDo), chiTiet: null, nguoi: x.nguoi ?? t('chưa giao'), laToi: !!toi && x.nguoi === toi,
-    ngay: null, han: x.han, cha: khoaCha, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: { loai: 'mgmt', id: x.id } }));
+    ngay: null, han: x.han, gio: x.gio, cha: khoaCha, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: { loai: 'mgmt', id: x.id } }));
   /* Tuyến máy chủ đã có việc con (`themViecCon`) → vẽ bản của khối (vừa đổi) tại chỗ, chỉ nối việc con còn thiếu. */
   let doiXong = 0;
   const them = tatCa.filter((x) => {
@@ -52,10 +52,10 @@ export function gopViecCon(tuyen: Tuyen, cha: { loai: string; id: number; /** b�
 
 /** Tuyến của việc chưa có tuyến máy chủ (việc giao tay, Nhận thông tin chuyển lớp…): bước tạo ✓ xong từ đầu · bước người làm đang mở (xong khi Hoàn thành). */
 export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?: Tuyen['em'] | null; giaoBoi: string | null; giaoLuc: string | null;
-  lam: string | null; han: string | null; xong: boolean; /** Đóng vì Dừng, không phải xong. */ dung?: boolean; tenTao?: string; tenLam?: string; xongLuc?: string | null; xongBoi?: string | null }, toi?: string | null): Tuyen {
+  lam: string | null; han: string | null; gio?: string | null; xong: boolean; /** Đóng vì Dừng, không phải xong. */ dung?: boolean; tenTao?: string; tenLam?: string; xongLuc?: string | null; xongBoi?: string | null }, toi?: string | null): Tuyen {
   const buoc: BuocTuyen[] = [
     { khoa: 'tao', ten: v.tenTao ?? (v.giaoBoi ? t('Giao việc') : t('Tạo việc')), trangThai: 'xong', chiTiet: null, nguoi: v.giaoBoi, laToi: !!toi && v.giaoBoi === toi, ngay: v.giaoLuc, han: null, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false, viec: null },
-    { khoa: 'lam', ten: v.tenLam ?? t('Thực hiện'), trangThai: v.dung ? 'bo' : v.xong ? 'xong' : 'dang', chiTiet: null, nguoi: (v.xong && v.xongBoi) || v.lam, laToi: !!toi && ((v.xong && v.xongBoi) || v.lam) === toi, ngay: v.xong ? v.xongLuc ?? null : null,   /* N269 ②: ngày · người bấm Xong */ han: v.xong ? null : v.han, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false,
+    { khoa: 'lam', ten: v.tenLam ?? t('Thực hiện'), trangThai: v.dung ? 'bo' : v.xong ? 'xong' : 'dang', chiTiet: null, nguoi: (v.xong && v.xongBoi) || v.lam, laToi: !!toi && ((v.xong && v.xongBoi) || v.lam) === toi, ngay: v.xong ? v.xongLuc ?? null : null,   /* N269 ②: ngày · người bấm Xong */ han: v.xong ? null : v.han, gio: v.gio, cha: null, cungLuc: false, coNoiDung: false, khongQuyen: false,
       /* chính việc này — việc con thụt dưới bước này (`gopViecCon`); mở chính nó = không link. */ viec: { loai: v.loai, id: v.id } },
   ];
   return { loai: v.loai, khoa: `${v.loai}:${v.id}`, tieuDe: v.tieuDe, em: v.em ?? { id: 0, ten: '', lop: null }, buoc, xong: v.xong && !v.dung ? 2 : 1, tong: 2, soDang: v.xong ? 0 : 1, ketThuc: v.xong };
@@ -63,7 +63,7 @@ export function tuyenViecDon(v: { loai: string; id: number; tieuDe: string; em?:
 
 /** N212: tuyến của VIỆC CHÍNH (máy chủ `TuyenCha` — cùng câu đọc việc, 0 câu thêm): khoá tuyến dựng sẵn hoặc Giao việc · Thực hiện + việc con giao tay. */
 export type TuyenCha = { id: number; ten: string; tuyen: { loai: string; khoa: string } | null; giaoBoi: string | null; giaoLuc: string | null; lam: string | null;
-  han: string | null; xong: boolean; dung?: boolean; con: ViecConBuoc[]; xongLuc?: string | null; xongBoi?: string | null;
+  han: string | null; gio?: string | null; xong: boolean; dung?: boolean; con: ViecConBuoc[]; xongLuc?: string | null; xongBoi?: string | null;
   /** N222 ②: việc chính KHÁC loại (`cha_loai` — Phối hợp, vi phạm, SOS…): loại bước của việc chính trong tuyến; tuyến lỗi → không vẽ (không dựng Giao việc · Thực hiện giả). */ loai?: string };
 /**
  * N212 (chủ SP 12/12: "việc này có tuyến mà thì vẫn cần … có tuyến ở dưới, làm đồng bộ"): MỘT khối Tuyến cho panel việc chính VÀ mọi việc con của nó —
@@ -152,7 +152,7 @@ export function MucViecCon({ g, onDoi, chaLoai, gan, coTuyen, mon, uuTien }: { g
     <>
       {!coTuyen && <TuyenCuaViec g={g} mon={mon} />}
       {taoDuoc && (them
-        ? <ThemViecCon branchId={g.branchId} gan={gan ?? { chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} uuTien={uuTien} onHuy={() => setThem(false)}
+        ? <ThemViecCon branchId={g.branchId} gan={gan ?? { chaLoai: chaLoai ?? g.loai, chaId: g.id }} hanDau={giaTriDauGiaoViec({ branchId: null, parent: { due: g.han } }, homNay).due} gioDau={g.gio ?? null} uuTien={uuTien} onHuy={() => setThem(false)}
           onXong={() => { setThem(false); invalidate('/my-work'); onDoi(); }} onTaiLai={() => { invalidate('/my-work'); onDoi(); }} />
         : <button type="button" className="btn btn-sm min-h-[44px] w-fit sm:min-h-[32px]" onClick={() => setThem(true)}>{t('+ Việc con')}</button>)}   {/* chủ SP 03/12: NÚT có viền, hàng riêng dưới Tuyến; giữ cả mục ⋯ */}
     </>
@@ -165,7 +165,7 @@ export function MucViecCon({ g, onDoi, chaLoai, gan, coTuyen, mon, uuTien }: { g
  * PR-47 (e): "Đã thêm việc con · Hoàn tác" — xoá việc vừa tạo (người tạo xoá được khi chưa có cập nhật).
  */
 export type GanCon = { chaLoai: string; chaId: number } | { parentTaskId: number } | { chaLoai: 'khoa'; chaKhoa: { loai: string; khoa: string } };
-export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTien, onHuy, onXong, onTaiLai }: { branchId: number | null; gan: GanCon; hanDau?: string;
+export function ThemViecCon({ branchId, gan, hanDau = '', gioDau = null, nguoiDau = null, uuTien, onHuy, onXong, onTaiLai }: { branchId: number | null; gan: GanCon; hanDau?: string; /** N326: giờ hạn việc chính. */ gioDau?: string | null;
   /** N273 c16: người nhận việc chính — mặc định của việc con (đổi được; để trống thì máy chủ cũng lấy theo việc chính). */ nguoiDau?: NguoiChon | null; uuTien?: readonly number[];
   onHuy: () => void; onXong: () => void; /** sau Hoàn tác: đọc lại panel. */ onTaiLai: () => void }) {
   const { session } = useSession();
@@ -173,6 +173,7 @@ export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTie
   const [ten, setTen] = useState('');
   const [nguoi, setNguoi] = useState<NguoiChon | null>(nguoiDau);
   const [han, setHan] = useState(hanDau);
+  const [gio, setGio] = useState(hanDau ? gioDau : null);
   const [moTa, setMoTa] = useState('');
   /* N244: ảnh dán vào Mô tả việc con chưa tạo — tải lên ngay sau khi tạo. */
   const anh = useAnhO({ ownerType: 'task', ownerId: null, khoi: 'mo_ta', tenO: t('Mô tả việc con') });
@@ -189,7 +190,7 @@ export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTie
     setBusy(true); setLoi(null);
     try {
       const uid = nguoi?.kieu === 'toi' ? session?.user?.id ?? null : nguoi?.kieu === 'tai_khoan' ? nguoi.id : null;
-      const viec = await api.post<{ id: number }>('/mgmt-tasks', { title: ten.trim(), ...gan, assigneeUserId: uid, due: han || null, note: moTa.trim() || null, idempotencyKey: khoa.current });
+      const viec = await api.post<{ id: number }>('/mgmt-tasks', { title: ten.trim(), ...gan, assigneeUserId: uid, due: han || null, gio: han ? gio : null, note: moTa.trim() || null, idempotencyKey: khoa.current });
       const conLoi = await anh.taiLen(viec.id);
       invalidate('/mgmt-tasks');
       if (conLoi) toast.push('error', t('Đã thêm việc con; {n} ảnh chưa tải được — mở việc, dán lại ảnh.', { n: conLoi }));
@@ -212,9 +213,9 @@ export function ThemViecCon({ branchId, gan, hanDau = '', nguoiDau = null, uuTie
       {/* N137: nội dung việc lưu thẳng thành Mô tả việc con (tasks.note) — một nguồn với khối Mô tả của panel. */}
       <span className="text-[13px] font-semibold" aria-hidden>{t('Mô tả việc con')}</span>
       <OSoan anh={{ o: anh, coTheGo: () => true }} thap toiDa={TRAN_CHU_DAI} ariaLabel={t('Mô tả việc con')} value={moTa} onChange={setMoTa} readOnly={busy} placeholder={t('Cần làm gì, lưu ý gì (tuỳ chọn)')} />
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_232px]">
         <ChonNguoi nhom="nhan_vien" tim={tim} value={nguoi} onChange={setNguoi} choNgoai={false} ariaLabel={t('Người phụ trách')} placeholder={t('Người phụ trách')} />
-        <ONgay kieu="ngay" value={han} onChange={setHan} ariaLabel={t('Hạn')} />
+        <ONgay kieu="ngay" value={han} onChange={setHan} gio={gio} onGio={setGio} ariaLabel={t('Hạn')} />
       </div>
       {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
       <span className="flex gap-2">

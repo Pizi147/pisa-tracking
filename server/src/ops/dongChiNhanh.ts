@@ -103,7 +103,7 @@ const viecRef = (d: Dong): Ref[] => [[cuaViec(String(d.loai)) ?? '', d.ref_id]];
 
 /** Bảng có liên kết mềm → các dòng đích của một dòng. Đích nào mất thì dòng mất. */
 const MEM: Record<string, (d: Dong, coBang: ReadonlySet<string>) => Ref[]> = {
-  viec_theo_doi: viecRef, viec_giao_lan: viecRef, viec_mo_ta: viecRef, viec_khan: viecRef, viec_ket_qua: viecRef, viec_ten: viecRef, viec_binh_luan: viecRef,
+  viec_theo_doi: viecRef, viec_giao_lan: viecRef, viec_mo_ta: viecRef, viec_khan: viecRef, viec_ket_qua: viecRef, viec_ten: viecRef, viec_han_gio: viecRef, viec_binh_luan: viecRef,
   viec_han_lan: (d) => [[HAN_LO[String(d.loai).split(':')[1] ?? ''] ?? cuaViec(String(d.loai)) ?? '', d.viec_id]],
   ...Object.fromEntries(Object.entries(DON_VI).map(([b, dich]) => [b, (d: Dong): Ref[] => [[dich, d.id]]])),
   viec_bao_ph: (d) => [['sos_coordination_actions', d.phoi_hop_id], ['tinh_hinh_hoc_tap', d.tinh_hinh_id], ['vi_pham_tra_lai', d.tra_lai_id], ['lenh_chuyen_lop', d.lenh_chuyen_id], ['violations', d.nhac_nho_id]],

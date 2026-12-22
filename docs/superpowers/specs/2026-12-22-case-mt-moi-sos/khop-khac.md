@@ -43,4 +43,4 @@ Mockup: `thiet-ke/v53/chon-pa.html`, Cách 1 (chủ SP đã duyệt). Ảnh cặ
 
 - Ba dòng SOS · Điểm · Quy chế nằm ở chặng Case của panel, không lặp lại trong thẻ PA (K6).
 - ⋯ (Ghi kết quả, Đề xuất PA khác, Không cần theo dõi) mockup không vẽ, web giữ (K11).
-- Case chưa có Mô tả thì thẻ Chọn PA còn khoá như trước, GV mô tả Case trước.
+- Case chưa có Mô tả thì thẻ Chọn PA mờ, ghi "chờ Mô tả Case" như trước. Máy chủ chỉ chặn khi Case chưa có nguyên nhân; đủ nguyên nhân mà thiếu Mô tả thì vẫn chọn được (có từ trước, chờ chủ SP).

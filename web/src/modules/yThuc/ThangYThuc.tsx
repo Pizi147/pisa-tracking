@@ -47,9 +47,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   const xl = d.dongThoiGian.filter((x): x is Extract<typeof x, { loai: 'xu-ly' }> => x.loai === 'xu-ly' && x.status === 'done').sort((a, b) => b.ngay.localeCompare(a.ngay));
   const ngayCua = (kind: string) => xl.find((x) => x.kind === kind);
   const khaiTitle = d.khai ? t('xác nhận {ngay}{x}', { ngay: ngayNgan(d.khai.luc), x: d.khai.boi ? ` · ${d.khai.boi}` : '' }) : undefined;
-  /* So phần tên trước " +" — bậc gộp "Report 4 + Meeting CX/GĐCN" vẫn khớp đề xuất "Report 4". */
-  const goc = (x: string) => x.split(' +')[0].trim();
-  const deXuatTrenThang = !!d.deXuat && goc(d.keTiep.nhan) === goc(d.deXuat.nhan);
+  const deXuatTrenThang = !!d.deXuat && bacDu(d.keTiep.nhan) === bacDu(d.deXuat.nhan);
   const nhanDeXuat = d.deXuat ? (d.deXuat.status === 'cho_duyet' ? t('dự kiến') : t('Head đã duyệt')) : null;
   const o = oThang(d.dongThang).map((x): ONut => {
     const ten = x.tt === 'gop' ? t('{x} bậc trước đó đã xử lý', { x: x.soGop ?? 0 }) : bacDu(dich(x.nhan));
@@ -77,13 +75,8 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
             {t('chờ Head duyệt {bac}', { bac: bacCho })}</span>}
           {d.coTheKhai && onKhai ? <button type="button" className={LINK} title={t('Đã có mức độ vi phạm từ trước?')} onClick={onKhai}>{t('Xác nhận cấp bậc vi phạm')}</button>
             : d.khai && onSuaKhai ? <button type="button" className={LINK} title={khaiTitle} onClick={onSuaKhai}>{t('Sửa cấp bậc')}</button> : null}
-          {/* ⓘ = tên đầy đủ các bậc (thay chữ dài trên thang) + luật nút (Y2c). */}
-          <NutLuat label={t('Tên đầy đủ các bậc')} phai>
-            <span className="block text-[13px] font-semibold text-[color:var(--text)]">{t('Thang xử lý vi phạm')}</span>
-            <span className="grid grid-cols-[48px_minmax(0,1fr)] gap-x-2 gap-y-0.5">
-              {oThang(d.dongThang).filter((x) => x.tt !== 'gop').map((x) => <span key={x.kind} className="contents"><b className="font-semibold">{x.ngan}</b><span>{bacDu(dich(x.nhan))}</span></span>)}
-            </span>
-            <span className="block">{t('Xác nhận xử lý: lưu ngay bậc kế tiếp. WL 3, phương án khác: qua Đề xuất Head duyệt.')}</span>
+          <NutLuat label={t('Thang xử lý vi phạm')} phai>
+            <span className="block">{t('Xác nhận xử lý: lưu ngay bậc kế tiếp. WL3, phương án khác: qua Đề xuất Head duyệt.')}</span>
           </NutLuat>
         </span>
       </div>

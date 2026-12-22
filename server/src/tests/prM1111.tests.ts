@@ -26,8 +26,8 @@ export async function runM1111Tests(t: any) {
   check('M1111-2 · việc một HV: tên HV đứng đầu phần phụ, kỹ năng viết tắt; giữ "(3)" của tên', () => {
     eq(viec('Ghi kết quả PA · Reading', { studentId: 5, studentName: 'Lý Minh Châu' }), { ten: 'Ghi kết quả PA', phu: 'Lý Minh Châu · R' }, 'PA');
     eq(viec('Mô tả Case · Listening · MT2 · Ngô Bảo Châu', { studentId: 6, studentName: 'Ngô Bảo Châu' }), { ten: 'Mô tả Case', phu: 'Ngô Bảo Châu · L · MT2' }, 'Case');
-    eq(viec('Xử lý vi phạm · Phạm Bảo Ngọc (3) · bậc kế tiếp: Report 2', { studentId: 7, studentName: 'Phạm Bảo Ngọc' }),
-      { ten: 'Xử lý vi phạm', phu: 'Phạm Bảo Ngọc (3) · bậc kế tiếp: Report 2' }, 'vi phạm');
+    eq(viec('Xử lý vi phạm · Phạm Bảo Ngọc (3) · bậc kế tiếp: RP 1.2', { studentId: 7, studentName: 'Phạm Bảo Ngọc' }),
+      { ten: 'Xử lý vi phạm', phu: 'Phạm Bảo Ngọc (3) · bậc kế tiếp: RP 1.2' }, 'vi phạm');
   });
   check('M1111-3 · việc cả lớp: bỏ mã lớp (đang ở chính lớp), giữ số + đơn vị', () => {
     eq(viec('Phối hợp SOS · MB FT 101 · 10 lượt'), { ten: 'Phối hợp SOS', phu: '10 lượt' }, 'Phối hợp');

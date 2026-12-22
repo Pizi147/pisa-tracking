@@ -67,7 +67,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
   });
 
   const lop = classId('MB FT 101');
-  check('BC-5 · quyền: GV phần L viết L, không viết R; GVCN viết Chung; QL viết hộ; Admin / TVV đọc, không viết', () => thu(() => {
+  check('BC-5 · quyền: GV phần L viết L, không viết R; GVCN viết Chung; QL, Admin (N324) viết hộ; TVV đọc, không viết', () => thu(() => {
     const trang = bc.trangBaoCaoPh(P.lrTeacher, lop, null);
     assert(trang.dot && trang.em.length > 0, 'có đợt + HV');
     const sid = trang.em[0].id;
@@ -83,7 +83,8 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
       const x = nguoi(vai, 'MB');
       if (!x) continue;
       assert(bc.trangBaoCaoPh(x, lop, trang.dot).em.length === trang.em.length, `${vai} đọc được`);
-      assertThrows(() => bc.luuBaoCaoPh(x, lop, { dot: trang.dot, phan: 'listening', studentId: sid, muc, chu: 'x' }), /./, `${vai} không viết`);
+      if (vai === 'office_admin') bc.luuBaoCaoPh(x, lop, { dot: trang.dot, phan: 'listening', studentId: sid, muc, chu: 'Admin nhập hộ' });   // N324
+      else assertThrows(() => bc.luuBaoCaoPh(x, lop, { dot: trang.dot, phan: 'listening', studentId: sid, muc, chu: 'x' }), /./, `${vai} không viết`);
     }
     assertThrows(() => bc.trangBaoCaoPh(P.cpManager, lop, null), /./, 'Head chi nhánh khác không xem');
     const o = bc.trangBaoCaoPh(P.mbManager, lop, trang.dot).em.find((e: any) => e.id === sid).o;
@@ -548,8 +549,9 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     const ph = bc.phanBaoCaoPh(P.lrTeacher, lop, ma, 'listening');
     const o = Object.fromEntries(ph.em.map((e: any) => [e.id, d.tieuChiTrong(L, e.banGhi, e.mucTruoc)]).filter(([, k]: any) => k.length));
     assert(o[e0.id]?.join() === 'c2,c3,c4', 'HV 0: c1 đã có → chỉ c2..c4 trống: ' + JSON.stringify(o[e0.id]));
-    /* quyền: Admin không viết; GV L không đặt phần không phải của mình */
-    if (admin) assertThrows(() => bc.datNhanhBaoCaoPh(admin, lop, { dot: ma, phan: 'listening', muc: 'tot', o }), /phân công/, 'Admin');
+    /* quyền: TVV không viết (Admin viết hộ được, N324: Dot10-4); GV L không đặt phần không phải của mình */
+    const tvv_ = nguoi('consultant', 'MB');
+    if (tvv_) assertThrows(() => bc.datNhanhBaoCaoPh(tvv_, lop, { dot: ma, phan: 'listening', muc: 'tot', o }), /phân công/, 'TVV');
     if (!P.lrTeacher.assignments.some((a: any) => a.classId === lop && a.skill === 'speaking')) {
       assertThrows(() => bc.datNhanhBaoCaoPh(P.lrTeacher, lop, { dot: ma, phan: 'speaking', muc: 'tot', o: { [e0.id]: ['c1'] } }), /phân công/, 'GV L đặt S');
     }

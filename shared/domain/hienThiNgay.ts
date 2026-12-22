@@ -20,13 +20,38 @@ export function ngay(d: string | null | undefined, _homNay?: string | null): str
 /** Giờ họp đã lưu (`YYYY-MM-DD[ HH:MM]`, ĐÃ là giờ Việt Nam — không đổi múi giờ) → "18/09/26" / "18/09/26 14:30". Không nhập giờ thì không bịa "07:00". */
 export const ngayGioHop = (s: string): string => `${ngay(s.slice(0, 10))}${s.length > 10 ? ` ${s.slice(11, 16)}` : ''}`;
 
+/** N326: đọc giờ gõ ở ô hạn — "14", "14:30", "1430", "9h30", "14.30" → `HH:MM`; trống → null; sai → undefined. */
+export function docGio(chu: string): string | null | undefined {
+  const x = chu.trim().toLowerCase();
+  if (!x) return null;
+  const m = /^(\d{1,2})(?:[:.](\d{2})|h(\d{2})?)?$/.exec(x) ?? /^(\d{1,2})(\d{2})$/.exec(x);
+  const g = Number(m?.[1]), p = Number(m?.[2] ?? m?.[3] ?? 0);
+  return m && g < 24 && p < 60 ? `${String(g).padStart(2, '0')}:${String(p).padStart(2, '0')}` : undefined;
+}
+/** N326: ngày (đã viết ra chữ) kèm giờ khi hạn có giờ — cho chữ trong câu; ô / cột hạn dùng `GioHan`. */
+export const kemGio = (ngay: string, gio?: string | null) => (gio ? `${ngay} ${gio}` : ngay);
+/** N326: hạn đã qua chưa — có giờ thì tới đúng phút hạn vẫn kịp, phút sau là quá; không giờ = hết ngày. `gioNay` = giờ VN `HH:MM` của `homNay`. */
+export const daQuaHan = (han: string | null | undefined, gio: string | null | undefined, homNay: string, gioNay: string): boolean => {
+  const h = han?.slice(0, 10);
+  return !!h && (h < homNay || (h === homNay && !!gio && gioNay > gio));
+};
+/** N326: thứ tự hạn — ngày, rồi giờ; hết ngày sau mọi giờ, không hạn sau cùng. */
+export const soHanGio = (a: string | null | undefined, gioA: string | null | undefined, b: string | null | undefined, gioB: string | null | undefined): number =>
+  `${a?.slice(0, 10) ?? '9999'} ${gioA ?? '24:00'}`.localeCompare(`${b?.slice(0, 10) ?? '9999'} ${gioB ?? '24:00'}`);
+/** N326: xong đúng hạn — `xong` là ngày (`YYYY-MM-DD`, so ngày như cũ) hoặc mốc giờ UTC (đổi giờ VN; cùng ngày hạn mà hạn có giờ thì so giờ). Không hạn = đúng. */
+export const dungHan = (han: string | null | undefined, gio: string | null | undefined, xong: string): boolean => {
+  if (!han) return true;
+  const vn = xong.length > 10 ? new Date(Date.parse(xong) + 7 * 3_600_000).toISOString() : xong;
+  return !daQuaHan(han, vn.length > 10 ? gio : null, vn.slice(0, 10), vn.slice(11, 16));
+};
+
 export type MucHan = 'xa' | 'sap' | 'qua';
 /** Mức của một hạn (`YYYY-MM-DD`, có giờ thì theo giờ VN) so với `homNay`. Hạn không hợp lệ → 'xa' (không tô màu). */
-export function mucHan(han: string, homNay: string): MucHan {
+export function mucHan(han: string, homNay: string, gio?: string | null, gioNay = '00:00'): MucHan {
   const h = ngayTheoGioVN(han);
   const n = ngayTheoGioVN(homNay);
   if (!h || !n) return 'xa';
-  if (h < n) return 'qua';
+  if (daQuaHan(h, gio, n, gioNay)) return 'qua';
   return daysBetween(n, h) <= HAN_GAN_NGAY ? 'sap' : 'xa';
 }
 

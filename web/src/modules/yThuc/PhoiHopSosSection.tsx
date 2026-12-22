@@ -34,7 +34,7 @@ export type CoordAction = {
   /** L3-web: bản đã thấy — gửi lại khi xác nhận; người khác vừa lưu → 409, form giữ chữ đang gõ. */
   updatedAt?: string | null;
   /** OV-12h: hạn xác nhận (meeting CX / GĐCN: ngày tạo + 5) — null với việc khác. */
-  han?: string | null;
+  han?: string | null; /** N326: giờ của hạn. */ gio?: string | null;
   /** HAN-BAO-PH (N34 ②): meeting CX — hạn mặc định (tạo + 5) · hạn người dùng chọn (null = mặc định). */
   hanMacDinh?: string | null; hanChon?: string | null;
   /** CAU-HINH-CASE-SOS: ghi chú tối thiểu theo bản chụp của việc (máy chủ tính). */
@@ -45,7 +45,7 @@ export type CoordAction = {
   noiDungLaHienTai?: boolean;
   /** PHOI-HOP-V2: việc TVV sau Meeting CX (máy chủ nạp theo lô). */
   tvv?: {
-    viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; hanMacDinh: string; hanChon: string | null; quaHan: boolean; tvv: string | null;
+    viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; gio?: string | null; hanMacDinh: string; hanChon: string | null; quaHan: boolean; tvv: string | null;
     lan: { ketQua: string; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null } | null; soLan: number; coTheGhi: boolean; coTheSuaHan: boolean; toiThieu?: number;
   } | null;
   /** NHẸ HƠN PR-6 (N58): hai phần Xếp lịch · Kết quả của Meeting CX/GĐCN đã xác nhận (máy chủ nạp theo lô). */
@@ -244,9 +244,9 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
     : '';
   /* Cột hạn (mockup K8): meeting CX có hạn (Sửa hạn cho GVCN / QL); việc khác "không hạn" (P10). */
   const hanO = a.status !== 'pending' ? null : a.han ? (canAct && a.hanMacDinh
-    ? <DongHan gon han={a.han} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={() => onChanged?.()}
-        onLuu={async (han, hanCu) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han, hanCu }); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged?.(); }} />
-    : <Han loai="phoi-hop" han={a.han} />) : <span className="text-[13px] text-slate-500">{t('không hạn')}</span>;
+    ? <DongHan gon han={a.han} gio={a.gio ?? null} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={() => onChanged?.()}
+        onLuu={async (han, hanCu, _ht, gio, gioCu) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han, hanCu, gio, gioCu }); invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onChanged?.(); }} />
+    : <Han loai="phoi-hop" han={a.han} gio={a.gio} />) : <span className="text-[13px] text-slate-500">{t('không hạn')}</span>;
 
   return (
     <div className="border-t first:border-t-0" style={{ borderColor: 'var(--line)' }}>

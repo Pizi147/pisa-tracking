@@ -24,9 +24,10 @@ import { HangAnh, boAnhVuaDan, useAnhO, type AnhO, type TepO } from '../../ui/Ha
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { DauKhan, IconKhan } from '../../ui/BieuTuong.tsx';
 import { GiuChoKhanDong, NutKhanDong } from '../../ui/NutKhanDong.tsx';
-import { ROLE_LABEL, TRAN_CHU_DAI, bacNgan, gacRoiViec, locNguoiChon, loiLyDoTuChoi, nenHoiHoanThanh, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
+import { ROLE_LABEL, TRAN_CHU_DAI, bacDu, gacRoiViec, locNguoiChon, loiLyDoTuChoi, nenHoiHoanThanh, ngayGioHop, ngayNgan, vuotTran, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { lucVn } from './gioVn.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
@@ -49,9 +50,9 @@ export type KhoiGv = {
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
   loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; /** N167: tên máy (không " · HV") · tên người dùng đặt (null = theo máy). */ tenMay?: string; tenRieng?: string | null; studentId: number; mo: boolean; branchId: number | null;
   phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
-  han: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
+  han: string | null; /** N326: giờ của hạn (trống = hết ngày). */ gio?: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
   /** N119: người xem là người NHẬN qua giao tay — bấm Hạn mở hộp "Đề nghị hạn mới" (`coTheSuaHan` false). `hanDeNghi` = thẻ đang chờ Head (Rút khi `cuaToi`). */
-  deNghiHan?: boolean; hanDeNghi?: { id: number; han: string; lyDo: string | null; nguoi: string | null; cuaToi: boolean; /** PR-03: người giao thẻ chờ — null = Head. */ choTen?: string | null } | null;
+  deNghiHan?: boolean; hanDeNghi?: { id: number; han: string; gio?: string | null; lyDo: string | null; nguoi: string | null; cuaToi: boolean; /** PR-03: người giao thẻ chờ — null = Head. */ choTen?: string | null } | null;
   /** PR-03 (K3-01, mockup v39 `.vt-dn`): người xem Duyệt / Từ chối đề nghị hạn ngay ở khối Hạn (việc tay: người giao · Head / QT chi nhánh). */ coTheDuyetHan?: boolean;
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
@@ -98,7 +99,7 @@ export const duongGiaoViec = (loai: KhoiGv['loai'], id: number) => `/giao-viec/$
 export type ThaoTacKhoi = {
   doiNguoi: (g: KhoiGv, userId: number | null) => Promise<KhoiGv>;
   hoanTacNguoi: (g: KhoiGv) => Promise<KhoiGv>;
-  suaHan: (g: KhoiGv, han: string | null) => Promise<KhoiGv>;
+  /** `gio` (N326): `HH:MM`, null = hết ngày. */ suaHan: (g: KhoiGv, han: string | null, gio: string | null) => Promise<KhoiGv>;
   themTheoDoi: (g: KhoiGv, ids: number[]) => Promise<KhoiGv>;
   boTheoDoi: (g: KhoiGv, userId: number) => Promise<KhoiGv>;
   /** KHAN (N84): bật / tắt Khẩn cấp — `khanCu` = ngược lại (409 khi người khác vừa đổi). Không truyền → đường chung. */
@@ -113,7 +114,7 @@ export type ThaoTacKhoi = {
 export const thaoTacChung: ThaoTacKhoi = {
   doiNguoi: (g, userId) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/phu-trach`, { userId, phuTrachCu: g.duocGiao ? g.phuTrach[0]?.id ?? null : null }),
   hoanTacNguoi: async (g) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/phu-trach/hoan-tac`); return r && 'loai' in r ? r : g; },   // AU-2111: đã đảo, không còn quyền xem
-  suaHan: (g, han) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon }),
+  suaHan: (g, han, gio) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/han`, { han, hanCu: g.loai === 'tinh_hinh' ? g.han : g.hanChon, gio, gioCu: g.gio ?? null }),
   themTheoDoi: async (g, ids) => { const r = await api.post<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi`, { userIds: ids }); return r && 'loai' in r ? r : g; },   // tự thêm lại, không còn quyền xem
   boTheoDoi: async (g, userId) => { const r = await api.del<KhoiGv | { ok: true }>(`${duongGiaoViec(g.loai, g.id)}/theo-doi/${userId}`); return r && 'loai' in r ? r : g; },
   datKhan: (g, bat) => api.post<KhoiGv>(`${duongGiaoViec(g.loai, g.id)}/khan`, { khan: bat, khanCu: !bat }),
@@ -142,7 +143,7 @@ export const BaoDaGiao = createContext<(() => void) | null>(null);
  */
 /** `khan` bỏ trống = không đổi cờ Khẩn của dòng (nơi báo không biết cờ, vd Bàn giao Mở lại). */
 /** `taiLai` (PR-48): Hoàn tác đổi trạng thái việc ngoài khối (hoàn tác thu hồi / lần lưu xử lý) — danh sách tải lại MỘT lần (ngoại lệ T8), bỏ giữ chỗ "✓". */
-export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; moLai?: boolean; taiLai?: boolean };
+export type DoiViec = { loai: string; id: number; khan?: boolean; han: string | null; gio?: string | null; moLai?: boolean; taiLai?: boolean };
 export const BaoDoiViec = createContext<((v: DoiViec) => void) | null>(null);
 
 /** Đọc khối + bản máy chủ vừa trả sau thao tác (`dat`) — không GET lại. */
@@ -222,15 +223,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const daDoi = (moi: KhoiGv, doiTrangThai = false) => {
     dat(moi); lamMoiGiaoViec(moi.studentId);
     if (doiTrangThai) onDaDoi?.();
-    baoDoi?.({ loai: moi.loai, id: moi.id, khan: !!moi.khan, han: moi.han, moLai: doiTrangThai && !moi.hoanThanh?.xong });
+    baoDoi?.({ loai: moi.loai, id: moi.id, khan: !!moi.khan, han: moi.han, gio: moi.gio ?? null, moLai: doiTrangThai && !moi.hoanThanh?.xong });
   };
   /* PR-25 (bấm thử): hạn đổi từ ngoài khối (gửi / rút / Hoàn tác đề nghị bỏ → tải lại khối) → dòng danh sách theo ngay như đổi hạn tại ô (KC-1), không chờ đóng panel. */
-  const hanTruoc = useRef<{ id: number; han: string | null; khan: boolean } | null>(null);
+  const hanTruoc = useRef<{ id: number; han: string | null; gio: string | null; khan: boolean } | null>(null);
   useEffect(() => {
     const t0 = hanTruoc.current;
-    hanTruoc.current = { id: g.id, han: g.han, khan: !!g.khan };
-    if (!gon && t0?.id === g.id && (t0.han !== g.han || t0.khan !== !!g.khan)) baoDoi?.({ loai: g.loai, id: g.id, khan: !!g.khan, han: g.han });
-  }, [g.id, g.han, g.khan]);   // eslint-disable-line react-hooks/exhaustive-deps
+    hanTruoc.current = { id: g.id, han: g.han, gio: g.gio ?? null, khan: !!g.khan };
+    if (!gon && t0?.id === g.id && (t0.han !== g.han || t0.gio !== (g.gio ?? null) || t0.khan !== !!g.khan)) baoDoi?.({ loai: g.loai, id: g.id, khan: !!g.khan, han: g.han, gio: g.gio ?? null });
+  }, [g.id, g.han, g.gio, g.khan]);   // eslint-disable-line react-hooks/exhaustive-deps
   const baoDaGiao = useContext(BaoDaGiao);
   const daGiao = (moi: KhoiGv) => { dat(moi); lamMoiGiaoViec(moi.studentId); baoDaGiao?.(); };
 
@@ -243,8 +244,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   /* N147: DongHan gửi lần đổi kế ngay khi lần trước xong (chưa chắc đã vẽ lại) → lần kế so trên khối máy chủ vừa trả (`hanChon` mới), không khối cũ. */
   const gHan = useRef<KhoiGv | null>(null);
   useEffect(() => { gHan.current = null; }, [g]);
-  const suaHan = async (han: string | null) => {
-    const moi = await thaoTac.suaHan(gHan.current ?? g, han);
+  const suaHan = async (han: string | null, _hanCu: string | null, _hoanTac: boolean, gio: string | null) => {
+    const moi = await thaoTac.suaHan(gHan.current ?? g, han, gio);
     gHan.current = moi;   // N147: "✓ Đã lưu · Hoàn tác" cạnh ngày (DongHan) — không toast trùng
     daDoi(moi);
   };
@@ -271,7 +272,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
     try {
       const r = await api.post<{ coTheHuy?: boolean }>(`/yeu-cau/${dn.id}/${duyet ? 'duyet' : 'tu-choi'}`, duyet ? {} : { lyDo });
       sauQuyet();
-      const chu = duyet ? t('Đã duyệt hạn {ngay}', { ngay: ngayHan(dn.han) }) : t('Đã từ chối đề nghị hạn — {ten} nhận lý do', { ten: dn.nguoi ?? t('người đề nghị') });
+      const chu = duyet ? t('Đã duyệt hạn {ngay}', { ngay: kemGio(ngayHan(dn.han), dn.gio) }) : t('Đã từ chối đề nghị hạn — {ten} nhận lý do', { ten: dn.nguoi ?? t('người đề nghị') });
       const huy = () => void api.post(`/yeu-cau/${dn.id}/huy-quyet-dinh`).then(() => { sauQuyet(); toastDaHuyQd(toast, dn.id, sauQuyet); }, (e) => setLoi(loiCua(e)));
       if (r?.coTheHuy) toast.hoanTac(chu, huy, { key: `dn:${g.loai}:${g.id}` }); else toast.push('ok', chu);
       return true;
@@ -296,7 +297,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
 
   /* CV-2 (N100, N105, N112, N113): nút trạng thái "Đang làm" ⇄ "Hoàn thành" — chỉ việc liên phòng ban (`hoanThanh` máy chủ); bấm lại = mở lại; Hoàn tác ngắn (toast). */
   const [dangHt, setDangHt] = useState(false);
-  const [hanDoi, setHanDoi] = useState<{ truoc: string | null; n: number } | null>(null);   // PR-36b (c): Mở lại dời hạn → DongHan báo tại ô
+  const [hanDoi, setHanDoi] = useState<{ truoc: string | null; gio: string | null; n: number } | null>(null);   // PR-36b (c): Mở lại dời hạn → DongHan báo tại ô
   /* N129 (chủ SP 02/12): Trao đổi với PH không Hoàn thành khi Kết quả trống — lý do ngay dưới nút + mở ô Kết quả (`moKq` đổi = ô Kết quả mở sẵn, con trỏ trong ô).
      Ô Kết quả đang có chữ chưa lưu (blur đang lưu) → để máy chủ quyết, không chặn nhầm. */
   const [chanHt, setChanHt] = useState(false);
@@ -325,7 +326,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       daDoi(moi, true);
       daGo.current = false;
       if (xong) setHanDoi(null);   // Hoàn tác Mở lại: máy chủ trả hạn cũ — ô hạn hết "Đã đổi hạn · Hoàn tác"
-      if (!xong && moi.han !== g.han) setHanDoi((x) => ({ truoc: g.loai === 'tinh_hinh' ? g.han : g.hanChon, n: (x?.n ?? 0) + 1 }));
+      if (!xong && (moi.han !== g.han || (moi.gio ?? null) !== (g.gio ?? null))) setHanDoi((x) => ({ truoc: g.loai === 'tinh_hinh' ? g.han : g.hanChon, gio: g.gio ?? null, n: (x?.n ?? 0) + 1 }));
       /* N223 ⑤: máy chủ không làm lại — báo trạng thái thật, đọc lại, không toast "Hoàn thành". */
       if (daCo) { toast.push('ok', xong ? t('Việc đã xong từ trước — đã tải lại') : t('Việc đã mở từ trước — đã tải lại')); reload(); return true; }
       const ten = [g.tieuDe.split(' · ')[0], chuHt].filter(Boolean).join(' · ');
@@ -408,7 +409,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             {(ht.daRut || g.meeting?.huy || (!gGoc.mo && !ht.xong && !ht.coThe)) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : g.meeting?.huy ? t('Đã huỷ') : t('Đã bỏ')}</span>
               /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
-                chu={phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
+                chu={!gGoc.mo && !ht.xong ? t('Đã bỏ') : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
@@ -432,11 +433,11 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {(g.mo || g.han) && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? ngayHan(g.han) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}
-            tamDung={g.tamDung} han={g.han} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />
+            tamDung={g.tamDung} han={g.han} gio={g.gio ?? null} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />
         </span>}
-        {dn && <DongDeNghiHan dn={dn} han={g.han ? ngayHan(g.han) : null} ngay={ngayHan(dn.han)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
+        {dn && <DongDeNghiHan dn={dn} han={g.han ? kemGio(ngayHan(g.han), g.gio) : null} ngay={kemGio(ngayHan(dn.han), dn.gio)} nguoiDuyet={nguoiDuyet} duyetDuoc={!!g.coTheDuyetHan && !dn.cuaToi}
           onRut={() => void rutDeNghi()} onQuyet={quyetHan} />}
       </div>
       {hop && (
@@ -486,7 +487,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
       <KhuonThan {...o} dau={dau} nhanXet={coVc && o.nhanXet} casePa={coVc && o.casePa}
         moTaChinh={coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
           {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
-            <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacNgan(dich(vc!.bac))}</b></span>} />
+            <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacDu(dich(vc!.bac))}</b></span>} />
             <ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}</>}
         moTa={coChu && <><OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①, N323: việc chính thì Nhận xét GV, Case đứng sau Mô tả của nó */!coVc && <>{o.nhanXet}{o.casePa}</>}</>}
         ketQua={coChu && g.hoanThanh && !g.khongDoc && <><OKetQua key={moKq} g={gGoc} moSan={moKq > 0} loiTu={chanHt ? idChan : undefined} ghiNgoai={kqGhi} chuTep={chuTep} luu={luuChu} reload={reload} thanhThem={thanhThem} />{sauKetQua}</>} />
@@ -852,6 +853,7 @@ const TRAN_LY_DO_HAN = 200;
 function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; onXong: (g: KhoiGv) => void }) {
   const hn = useHn();
   const [han, setHan] = useState(g.han ?? hn);
+  const [gio, setGio] = useState(g.gio ?? null);
   const [lyDo, setLyDo] = useState('');
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<Loi | null>(null);
@@ -860,7 +862,7 @@ function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; on
   const gui = async () => {
     setDang(true); setLoi(null);
     try {
-      const r = await api.post<KhoiGv | { ok: true; hanDeNghi: KhoiGv['hanDeNghi'] }>(`${duongGiaoViec(g.loai, g.id)}/de-nghi-han`, { han, lyDo: lyDo.trim() });
+      const r = await api.post<KhoiGv | { ok: true; hanDeNghi: KhoiGv['hanDeNghi'] }>(`${duongGiaoViec(g.loai, g.id)}/de-nghi-han`, { han, gio, lyDo: lyDo.trim() });
       onXong('loai' in r ? r : { ...g, hanDeNghi: r.hanDeNghi });
     } catch (e: any) { setLoi(loiCua(e)); } finally { setDang(false); }
   };
@@ -877,7 +879,7 @@ function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; on
       <div className="grid gap-3 px-4 py-3">
         <div className="grid gap-1">
           <label htmlFor={idHan} className="text-[13px] font-medium text-dim">{t('Hạn mới')}</label>
-          <span className="w-[200px] max-sm:w-full"><ONgay kieu="ngay" id={idHan} value={han} onChange={setHan} ariaLabel={t('Hạn mới')} /></span>
+          <span className="w-[240px] max-sm:w-full"><ONgay kieu="ngay" id={idHan} value={han} onChange={setHan} gio={gio} onGio={setGio} ariaLabel={t('Hạn mới')} /></span>
         </div>
         <div className="grid gap-1">
           <label htmlFor={idLy} className="text-[13px] font-medium text-dim">{t('Lý do')}</label>
@@ -889,7 +891,7 @@ function HopDeNghiHan({ g, onDong, onXong }: { g: KhoiGv; onDong: () => void; on
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
         <button type="button" className="btn min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang} onClick={onDong}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang || !han || han === g.han || !lyDo.trim() || qua}
+        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px] max-sm:flex-1" disabled={dang || !han || (han === g.han && gio === (g.gio ?? null)) || !lyDo.trim() || qua}
           onClick={() => void gui()}>{dang ? t('Đang gửi…') : t('Gửi đề nghị')}</button>
       </div>
     </div>

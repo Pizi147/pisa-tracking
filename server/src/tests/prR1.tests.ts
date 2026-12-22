@@ -98,7 +98,7 @@ export async function runPrR1Tests(t: any) {
       for (const [loai, ngay] of [['pause', '2026-11-08'], ['resume', '2026-11-20']]) {
         conn.prepare(`INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (?, ?, ?, 'thử L2', ?)`).run(sid, loai, ngay, '2026-11-20T03:00:00.000Z');
       }
-      return hanBaoPhHieuLuc(han, khoangTamDung([sid])[sid] ?? [], null);   // hạn như panel việc (`hanCua`)
+      return hanBaoPhHieuLuc(han, 'sos', khoangTamDung([sid])[sid] ?? [], null);   // hạn như panel việc (`hanCua`)
     };
     const ins = (sid: number, tt: string, phoiHop: number | null) => Number(conn.prepare(
       `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'Thử L2', ?, ?, '2026-11-06T03:00:00.000Z', ?)`).run(sid, han, tt, phoiHop).lastInsertRowid);

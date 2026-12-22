@@ -528,7 +528,7 @@ export function editViolation(p: Principal, id: number, patch: {
 /** Khung giao việc của một loại việc (người theo dõi, bàn giao, hạn, mô tả, tên, kết quả, bình luận, bản ghi đảo) → bản chụp Thùng rác, TRƯỚC khi gỡ. */
 function chupKhungViec(chup: BoChup, loai: 'tra_lai' | 'bao_ph', bang: string, ids: readonly number[]): void {
   const ds = JSON.stringify(ids);
-  for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_khan', 'ref_id'],
+  for (const [b, cot] of [['viec_theo_doi', 'ref_id'], ['viec_giao_lan', 'ref_id'], ['viec_han_lan', 'viec_id'], ['viec_mo_ta', 'ref_id'], ['viec_ten', 'ref_id'], ['viec_han_gio', 'ref_id'], ['viec_khan', 'ref_id'],
     ['viec_ket_qua', 'ref_id'], ['viec_binh_luan', 'ref_id']] as const) chup.chupXoa(b, `loai = '${loai}' AND ${cot} IN (${DS_JSON})`, ds);
   chup.chupXoa('ghi_dao', `loai = 'giao_viec' AND bang = '${bang}' AND doi_tuong_id IN (${DS_JSON})`, ds);
 }

@@ -50,6 +50,7 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const cases: any = await import('../cases/cases.ts');
   const mywork: any = await import('../worklist/mywork.ts');
+  const daXong: any = await import('../phanTich/viecDaXong.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -311,6 +312,9 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     const { updated_at: _a, ...g1 } = iv(g.id), { updated_at: _b, ...g0 } = g;
     assert(JSON.stringify(g1) === JSON.stringify(g0), 'PA GV chưa có mốc: nguyên');
     assert(lichSu(c.id).at(-1) === 'Chạy thêm Học Tutor · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
+    const cn = one('SELECT branch_id FROM students WHERE id = ?', c.student_id).branch_id;
+    const xong = [...daXong.viecXongCn({ cns: [cn], khung: 'ft', tu: t.addDays(nayTest, -60), cuoi: t.addDays(nayTest, 60), homNay: '2099-12-31' /* confirmed_at là giờ máy */ }).values()].flat().find((v: any) => v.key === `xnpa-case:${c.id}`);
+    assert(xong?.tieuDe === 'Chọn PA', `Đã hoàn thành giữ tên "Chọn PA": ${xong?.tieuDe}`);
     sosAuto.hoanTacXacNhanPa(QL, q.id); xoaNho();
     assert(anh() === truoc, 'Hoàn tác: trước = sau');
   }));

@@ -4,6 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { WeekPicker, type WindowPeriod } from '../../ui/Filters.tsx';
 import { useToast } from '../../ui/Toast.tsx';
+import { useHoiDoiMt, type MtSeDoi } from '../../ui/HopDoiMt.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { Field, Skeleton } from '../../ui/ui.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -63,6 +64,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
   const lf = useLoiForm();
+  const { hoi, hop } = useHoiDoiMt();
 
   /* Nạp giá trị hiện tại MỘT LẦN — nếu không thì mỗi lần tải lại sẽ xoá cái người đang gõ. */
   if (data && !touched) {
@@ -105,22 +107,35 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
   const save = async () => {
     lf.bam();
     if (loi.length > 0 || busy) return;
-    setBusy(true); setLoiLuu(null);
+    setLoiLuu(null);
+    /* N351: lớp FT đổi khai giảng mà có MT dời theo → hỏi trước khi gửi. */
+    let doiMt: boolean | null = false;
+    if (data && !laLopThuong && data.startPeriodId && startPeriodId && startPeriodId !== data.startPeriodId) {
+      try {
+        doiMt = await hoi(async () => {
+          setBusy(true);
+          try { return await api.get<MtSeDoi[]>(`/classes/${classId}/progress/mt-se-doi?startPeriodId=${startPeriodId}`); } finally { setBusy(false); }
+        });
+      } catch (e: any) { setLoiLuu(e.message); toast.push('error', t('Chưa lưu: {loi}', { loi: e.message })); return; }
+      if (doiMt === null) return;
+    }
+    setBusy(true);
     /* R2 C1: mốc đang lưu (trước khi đổi) — Hoàn tác gửi lại qua cùng PATCH, máy chủ dời bài + việc cả lớp về như cũ. */
     const cu = data ? { startPeriodId: data.startPeriodId ?? null, progressWeek: data.progressOverridden ? data.progressWeek : null, finalWeek: data.finalOverridden ? data.finalWeek : null } : null;
     const lamMoi = () => { for (const k of ['/classes', '/ke-hoach-test', '/attempts', '/my-work']) invalidate(k); reload(); onDone?.(); };
     try {
-      const r = await api.patch<{ hvDoiMt?: number }>(`/classes/${classId}/progress`, {
+      const r = await api.patch<{ hvDoiMt?: number; dao?: number | null }>(`/classes/${classId}/progress`, {
         startPeriodId: startPeriodId ?? null,
         progressWeek: progressWeek.trim() === '' ? null : Number(progressWeek),
         finalWeek: finalWeek.trim() === '' ? null : Number(finalWeek),
+        ...(doiMt ? { doiMt } : {}),
       });
       invalidate('/classes');
-      /* A7: lớp FT đổi khai giảng → HV bắt đầu từ tuần cũ, chưa có điểm, dời lịch MT theo — báo số HV. */
+      /* A7 + N351: chọn "Dời MT theo" → báo số HV có MT dời. Hoàn tác kèm `dao`: trả đúng HV lần này đã đổi. */
       const chu = r?.hvDoiMt ? t('Đã lưu {ten} · {n} HV dời lịch MT', { ten: tieuDe.toLowerCase(), n: r.hvDoiMt }) : t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() });
       if (!cu) toast.push('ok', chu);
       else toast.hoanTac(chu, async () => {
-        try { await api.patch(`/classes/${classId}/progress`, cu); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }
+        try { await api.patch(`/classes/${classId}/progress`, { ...cu, dao: r?.dao ?? null }); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key: `moc-lop-${classId}` }); }
       }, { key: `moc-lop-${classId}` });
       setDangSua(false); setTouched(false);
@@ -196,10 +211,11 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
                   onChange={(e) => { setTouched(true); setFinalWeek(e.target.value); }} />
               </Field>
             </div>
-          ) : <p className="m-0 text-xs text-slate-400">{t('HV bắt đầu từ tuần khai giảng cũ, chưa có điểm MT: lịch MT dời theo.')}</p>}
+          ) : null}
           {veQua > 0 && <p className="m-0 text-xs text-amber-200" role="status">{t('{n} bài sẽ về tuần đã qua', { n: veQua })}</p>}
         </div>
       )}
+      {hop}
     </PhanThongTin>
   );
 }

@@ -6,7 +6,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NutChon } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
-import { DauQuaHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
 import { AddCoordinationForm } from './PhoiHopSosSection.tsx';
@@ -17,6 +17,7 @@ import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
   COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, kiemGhiRoKhac, laMeetingCx,
@@ -208,14 +209,14 @@ const HANG_TUYEN = 'grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_160px_92px] ma
  * Hạn — luật hạn NHẸ HƠN (chủ SP 22/11): dd/mm/yyyy tô theo `mucHan` (chữ phụ · vàng còn ≤ 2 ngày · đỏ + nền đỏ nhạt quá hạn, không ⚠).
  * `soNgay`: dòng việc panel Công việc thêm "quá hạn n ngày"; hồ sơ HV / lớp chỉ tô màu ngày.
  */
-function HanEm({ han, soNgay = true, onSua }: { han: string; soNgay?: boolean; /** Chủ SP 26/11: có quyền sửa hạn → bấm ngày mở ô sửa (không mục "Sửa hạn…" ở ⋯). */ onSua?: () => void }) {
-  const { homNay } = useNgayNghiepVu();
+function HanEm({ han, gio, soNgay = true, onSua }: { han: string; gio?: string | null; soNgay?: boolean; /** Chủ SP 26/11: có quyền sửa hạn → bấm ngày mở ô sửa (không mục "Sửa hạn…" ở ⋯). */ onSua?: () => void }) {
+  const { homNay, gioNay } = useNgayNghiepVu();
   if (!homNay) return null;
-  const muc = mucHan(han, homNay);
-  const ve = <>{muc === 'qua' && <DauQuaHan />}{ngayHien(han)}</>;
+  const muc = mucHan(han, homNay, gio, gioNay);
+  const ve = <>{muc === 'qua' && <DauQuaHan />}{ngayHien(han)}<GioHan gio={gio} /></>;
   return (
     <span className={`mt-1 block whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
-      {onSua ? <HanBam ten={ngayHien(han)} onClick={onSua}>{ve}</HanBam> : ve}
+      {onSua ? <HanBam ten={kemGio(ngayHien(han), gio)} onClick={onSua}>{ve}</HanBam> : ve}
     </span>
   );
 }
@@ -236,7 +237,7 @@ function useViec(a: CoordAction, onVua: (co: boolean) => void, onChanged: () => 
     else toast.push('ok', t('Đã lưu'));
   };
   /* N147 (chủ SP 07/12): phản hồi "✓ Đã lưu · Hoàn tác" tại chỗ trong DongHan — không toast, không đóng cụm hạn. */
-  const luuHan = async (h: string | null, hanCu: string | null) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han: h, hanCu }); doi(); };
+  const luuHan = async (h: string | null, hanCu: string | null, _ht: boolean, gio: string | null, gioCu: string | null) => { await api.post(`/phoi-hop-sos/${a.id}/han`, { han: h, hanCu, gio, gioCu }); doi(); };
   return { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan };
 }
 
@@ -267,7 +268,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
         </span>
         <DiemMotDong th={luot.the} />
         {/* TUYEN-2 (mockup v27 T5): có cột Tuyến → hạn nằm ở khối Phụ trách · Hạn trong khay em (bấm ngày để sửa), dòng không lặp ngày. */}
-        {han && !tom && !anHan && <HanEm han={han} onSua={!tvv && a.status === 'pending' && a.hanMacDinh && lam && !anHan ? () => setMo('han') : undefined} />}
+        {han && !tom && !anHan && <HanEm han={han} gio={tvv ? a.tvv?.gio : a.gio} onSua={!tvv && a.status === 'pending' && a.hanMacDinh && lam && !anHan ? () => setMo('han') : undefined} />}
       </span>
       {tom && gop && <span role="cell" className={`${O} grid content-center gap-1`}><ChuoiCham chuoi={tom.chuoi} />
         {tom.dangO && <span className="text-[13px] text-dim">{tom.dangO.nguoi === null ? tom.dangO.ten : <>{tom.dangO.ten} · {tom.dangO.nguoi}</>}</span>}</span>}
@@ -309,7 +310,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
       )}
       {mo === 'han' && a.han && a.hanMacDinh && (
         <span role="cell" className="col-span-full pb-3">
-          <DongHan gon moSan onDong={() => setMo(null)} han={a.han} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi}
+          <DongHan gon moSan onDong={() => setMo(null)} han={a.han} gio={a.gio ?? null} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi}
             onLuu={luuHan} />
         </span>
       )}
@@ -358,7 +359,7 @@ function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; t
         {v.trangThai === 'xong' ? <Nhan tone="ok">{t('Đã báo PH')}{v.lan ? ` · ${ngayHien(v.lan.ngay)}` : ''}</Nhan>
           : v.lan ? <Nhan tone="soon">{t('Chưa liên hệ được · lần {n}', { n: v.soLan })}</Nhan>
           : <Nhan tone="doing">{v.coTheGhi ? t('Chờ bạn báo PH') : v.tvv ? t('Chờ {ten}', { ten }) : t('Chưa có TVV — GVCN báo')}</Nhan>}
-        {v.trangThai === 'mo' && !anHan && <HanEm han={v.han} />}
+        {v.trangThai === 'mo' && !anHan && <HanEm han={v.han} gio={v.gio} />}
         {chu(v.lan?.ghiChu ?? null)}
         {!anHan && v.coTheGhi && v.trangThai === 'mo' && <button type="button" className="btn btn-primary btn-sm mt-1 min-h-[44px] sm:min-h-[30px]" onClick={onGhi}>{t('Ghi kết quả')}</button>}
         {!anHan && v.coTheGhi && v.trangThai === 'xong' && <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={onGhi}>{t('Sửa')}</button>}
@@ -699,7 +700,7 @@ function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: 
         {a.status === 'done' && mo !== 'ghi' && <span className="mt-1 block empty:hidden"><OKetQua a={a} tvv={false} du={du} onDu={() => setDu((x) => !x)} onGhi={() => setMo('ghi')} anHan /></span>}
       </span>
       <span className={`[@container(max-width:760px)]:col-start-2 [@container(max-width:760px)]:row-start-1 [@container(max-width:760px)]:self-start [@container(max-width:760px)]:text-right`}>
-        {han ? <HanEm han={han} soNgay={false} onSua={a.status === 'pending' && a.hanMacDinh && lam ? () => setMo('han') : undefined} /> : a.status === 'pending' && <span className="text-[13px] text-faint">{t('không hạn')}</span>}
+        {han ? <HanEm han={han} gio={a.status === 'pending' ? a.gio : a.tvv?.gio} soNgay={false} onSua={a.status === 'pending' && a.hanMacDinh && lam ? () => setMo('han') : undefined} /> : a.status === 'pending' && <span className="text-[13px] text-faint">{t('không hạn')}</span>}
       </span>
       <span className={`flex flex-nowrap items-center justify-end gap-1.5 [@container(max-width:760px)]:col-span-full [@container(max-width:760px)]:row-start-2 [@container(max-width:760px)]:[&>.btn-primary]:flex-1 [@container(max-width:760px)]:[&>.btn-primary]:justify-center`}>
         {/* PTA rà #2000: nút TVV của Meeting đứng ở cột nút (nút chính trước), thẳng hàng "Xác nhận" các dòng trên. */}
@@ -712,7 +713,7 @@ function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: 
       {mo === 'xac-nhan' && <span className="col-span-full"><FormXacNhan a={a} onDong={() => setMo(null)} onLuu={() => daLuu(a.status, false)} onTaiLai={doi} /></span>}
       {mo === 'ghi' && <span className="col-span-full"><FormTvv a={a} onDong={() => setMo(null)} onLuu={() => daLuu(a.status, true)} /></span>}
       {mo === 'han' && a.han && a.hanMacDinh && (
-        <span className="col-span-full pb-1"><DongHan gon han={a.han} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi} onLuu={luuHan} /></span>
+        <span className="col-span-full pb-1"><DongHan gon moSan onDong={() => setMo(null)} han={a.han} gio={a.gio ?? null} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi} onLuu={luuHan} /></span>
       )}
       {mo === 'bo' && <span className="col-span-full pb-1"><FormBo id={a.id} tvv={null} deNghi={a.boThang === false} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} /></span>}
       {a.deNghiBo && a.status === 'pending' && <span className="col-span-full pb-1"><TheDeNghiBo a={a} onXong={doi} /></span>}

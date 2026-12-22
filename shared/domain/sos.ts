@@ -9,7 +9,7 @@
  * SOS Event KHÔNG có bảng riêng: nó là chính lượt Mock Test Fast Track (`assessment_attempts`) có `sos_level ≥ 1` (đặc tả §2).
  * Lớp thường không có gì trong file này (Q-V3-1): Normal giữ mô hình tín hiệu cũ.
  */
-import { hanTai } from './hanMacDinh.ts';
+import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { InterventionKind } from './cases.ts';
 import { daysBetween, ngayTheoGioVN } from './display.ts';
@@ -164,7 +164,7 @@ export function maViecCoHan(): string[] {
   return COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv');
 }
 /** Hạn dài nhất (ngày) trong danh mục việc đang dùng — cửa sổ đọc của số liệu "việc đúng hạn". */
-export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, HAN_SOS_CON_NGAY, ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
+export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, HAN_SOS_CON_NGAY, ...cacBanHan().map((b) => b.v.sos_chinh.ngay), ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
 /** Ghi chú tối thiểu khi xác nhận việc (0 = không bắt buộc) — theo bản chụp của dòng. */
 export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
   const v = viecCua(kind, pb);
@@ -188,15 +188,21 @@ export function datMocHanMeeting(f: (() => string) | null): void { mocHanMeeting
  * ponytail: MỘT hạn cho mọi nơi — dòng "Meeting CX · HV" (`cx_meeting_student`) của bản đang dùng, không theo `kind` / bản chụp `pb_moc` của từng dòng (vài câu không có hai cột đó):
  *   Quản trị đặt hạn khác nhau cho HV / HV-PH, hay đổi hạn khi phần còn mở → truyền `kind`, `pb_moc` qua các câu.
  */
-export function hanPhanMeeting(phan: string, ngay: string): string {
+export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): string {
   const d0 = ngay.slice(0, 10);
+  /* N325: Xếp lịch họp của lần xử lý vi phạm có hạn riêng; phần tạo trước mốc PR-63 giữ hạn cũ ở dưới. */
+  if (viPham && phan === 'xep_lich' && d0 >= mocHanMeeting()) return addDaysIso(d0, hanTai('xep_lich_vi_pham', d0).ngay - 1);
   const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;
   return addDaysIso(d0, n - 1);
 }
 /** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
 export const HAN_SOS_CON_NGAY = 5;
-/** Hạn việc chính Phối hợp SOS (GVCN): 5 ngày tính cả ngày lên SOS (`cu`: xong trước mốc PR-B → + 5 như cũ). */
-export const hanSos = (sosLuc: string | null, cu = false): string | null => (sosLuc ? addDaysIso(ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10), HAN_SOS_CON_NGAY - (cu ? 0 : 1)) : null);
+/** Hạn việc chính Phối hợp SOS (GVCN): `sos_chinh` ngày tính cả ngày lên SOS, theo bản tại ngày đó (`cu`: xong trước mốc PR-B → + 5 như cũ). */
+export const hanSos = (sosLuc: string | null, cu = false): string | null => {
+  if (!sosLuc) return null;
+  const d = ngayTheoGioVN(sosLuc) ?? sosLuc.slice(0, 10);
+  return addDaysIso(d, cu ? HAN_SOS_CON_NGAY : hanTai('sos_chinh', d).ngay - 1);
+};
 /** Khoá `demo_config` của migrate N91 — GIÁ TRỊ = ngày lên bản (mốc): việc phối hợp XONG trước mốc tính hạn theo luật cũ (lịch sử sổ nghĩa vụ không đổi). */
 export const KHOA_N91 = 'pr_n91_han_da_chay';
 /** YT-3 (N91 một mô hình): GIÁ TRỊ = ngày lên bản — việc Phối hợp XONG từ mốc mang khoá sổ `phoi_hop_viec:{id}` (CÙNG khoá dòng mở); xong trước mốc giữ khoá lớp × việc × hạn. DB mới: ''. */

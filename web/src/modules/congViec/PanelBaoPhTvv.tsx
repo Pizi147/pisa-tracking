@@ -12,7 +12,7 @@ import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, bacNgan, tichNoiDung, type KetQuaBaoPh } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, tichNoiDung, type KetQuaBaoPh } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
@@ -107,7 +107,7 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
                     onChange={(ev) => onTich(x.id, ev.target.checked)} /></label>}
                 <span className="nd-ten">{dich(x.ten)}</span>
                 <span className="nd-hang2">
-                  {x.chiTiet && <span className="nd-m tabular-nums">{bacNgan(dich(x.chiTiet))}</span>}
+                  {x.chiTiet && <span className="nd-m tabular-nums">{bacDu(dich(x.chiTiet))}</span>}
                   {x.lop && <span className="nd-m lop">{x.lop}{x.lopCu && <span className="cu"> {t('(lớp cũ)')}</span>}</span>}
                   {(coTuyen || nutTra) && <span className="nd-m nd-lk-hep">{nutTra}{nutTra && coTuyen && ' '}{coTuyen && tuyen}</span>}
                 </span>
@@ -327,7 +327,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
               <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <b className="text-[14px] font-bold">{v.nhacNhoId ? t('Trả lại') : t('Trả lại cả lần xử lý')}</b>
-                  <span className="text-[13px] text-dim">{[bacNgan(v.nhan), v.ten, v.nhanTraLai && t('về {ten}', { ten: v.nhanTraLai })].filter(Boolean).join(' · ')}</span>
+                  <span className="text-[13px] text-dim">{[bacDu(v.nhan), v.ten, v.nhanTraLai && t('về {ten}', { ten: v.nhanTraLai })].filter(Boolean).join(' · ')}</span>
                 </div>
                 <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={() => setHopCaLan(false)}>✕</button>
               </div>
@@ -340,7 +340,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         )}
         {v.thuHoiCho && (
           <div role="status" className="flex flex-col gap-1 rounded-lg border border-soon-line bg-soon-bg px-3.5 py-2.5 text-sm">
-            <span><b className="text-slate-100">{t('GVCN đang xin thu hồi {nhan}', { nhan: v.nhan })}</b> · {t('chờ Head duyệt.')}</span>
+            <span><b className="text-slate-100">{t('GVCN đang xin thu hồi {nhan}', { nhan: v.nhan })}</b> · {t('sắp áp theo GVCN.')}</span>
             <span className="text-slate-300">{t('Đã giữ ở lịch sử · không cần làm gì.')}</span>
           </div>
         )}

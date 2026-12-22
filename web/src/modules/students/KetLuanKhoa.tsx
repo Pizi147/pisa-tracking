@@ -32,6 +32,8 @@ export type MiniTestEm = {
   suaKq?: { caseId: number; paId: number } | null;
   /** OV-7a: người ghi được (người dạy · GVCN · người giữ việc · QL) sửa % và ngày của Mini Test đã ghi. */
   coTheSua?: boolean;
+  /** N324: Admin ghi được Mini Test mà không ghi được Kết quả PA → ghi / sửa ở ô tại chỗ. */
+  nhapTaiCho?: boolean;
 };
 
 const TONE = { ok: 'ok', warn: 'warn', bad: 'danger', muted: 'muted' } as const;
@@ -213,16 +215,21 @@ function PanelKhongDat({ studentId, studentName, lop, ct, monTruot, ban, onDong,
  */
 export function MiniTestO({ mt, onGhi, onMoCase }: { mt: MiniTestEm; onGhi: (caseId: number, paId: number) => void; /** N131 ③: sửa Mini Test = "Sửa kết quả" lần ghi cuối ở thẻ PA. */ onMoCase: (caseId: number, paId?: number) => void }) {
   const { homNay } = useNgayNghiepVu();
+  const [nhap, setNhap] = useState(false);
   if (mt.tyLe === null) {
+    const toiNgay = !!homNay && homNay >= mt.ngayDuKien;
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: 'var(--line)' }}>
         <span className="font-semibold text-slate-100">Mini Test</span>
         <span className="text-slate-500">—</span>
         <Han loai="mini-test" han={mt.han} />
         {/* PR-S5F-a / N131: chỉ từ ngày buổi cuối — trước đó form Kết quả PA chưa phải lần cuối nên không có ô Mini Test. */}
-        {mt.coTheGhi && mt.caseId && mt.paId && !!homNay && homNay >= mt.ngayDuKien && (
+        {mt.coTheGhi && mt.caseId && mt.paId && toiNgay ? (
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onGhi(mt.caseId!, mt.paId!)}>{t('Kết quả PA')}</button>
+        ) : mt.nhapTaiCho && toiNgay && !nhap && (
+          <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setNhap(true)}>{t('Nhập điểm')}</button>
         )}
+        {nhap && <div className="w-full"><SuaMiniTestCu mt={mt} onXong={() => setNhap(false)} /></div>}
       </div>
     );
   }
@@ -243,7 +250,7 @@ function MiniTestDaGhi({ mt, onMoCase }: { mt: MiniTestEm & { tyLe: number }; on
         <span className="text-xs tabular-nums text-slate-400">{mt.ngayLam ? ngay(mt.ngayLam, homNay) : ''}</span>
         <Level tone={dat ? 'info' : 'danger'}>{dat ? t('Đạt') : t('Chưa đạt — đã báo Head')}</Level>
         {mt.coTheSua && !sua && (
-          <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" onClick={() => (mt.suaKq ? onMoCase(mt.suaKq.caseId, mt.suaKq.paId) : setSua(true))}>{t('Sửa')}</button>
+          <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" onClick={() => (mt.suaKq && !mt.nhapTaiCho ? onMoCase(mt.suaKq.caseId, mt.suaKq.paId) : setSua(true))}>{t('Sửa')}</button>
         )}
       </div>
       {sua && <SuaMiniTestCu mt={mt} onXong={() => setSua(false)} />}
@@ -251,8 +258,8 @@ function MiniTestDaGhi({ mt, onMoCase }: { mt: MiniTestEm & { tyLe: number }; on
   );
 }
 
-/** Rà #2542: Mini Test ghi kiểu CŨ (không có lần ghi cuối Kết quả PA) — sửa tại chỗ qua `PUT /mini-test/:id` (số câu đúng / tổng; quyền `quyenGhiMiniTest`). */
-function SuaMiniTestCu({ mt, onXong }: { mt: MiniTestEm & { tyLe: number }; onXong: () => void }) {
+/** Rà #2542: Mini Test ghi kiểu CŨ (không có lần ghi cuối Kết quả PA), hoặc Admin nhập hộ (N324) — ghi / sửa tại chỗ qua `PUT /mini-test/:id` (số câu đúng / tổng; quyền `quyenGhiMiniTest`). */
+function SuaMiniTestCu({ mt, onXong }: { mt: MiniTestEm; onXong: () => void }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
   const [dung, setDung] = useState(mt.dung != null ? String(mt.dung) : '');

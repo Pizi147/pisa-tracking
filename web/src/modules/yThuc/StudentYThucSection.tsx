@@ -8,7 +8,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacNgan, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
+import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacDu, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
@@ -38,7 +38,7 @@ const DAU_THE = 'flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1 border-b
 const VANG = 'shadow-[inset_3px_0_0_rgb(var(--soon-rgb))]';
 const VACH = { borderColor: 'var(--line)', background: 'var(--surface)' };
 /** N126 ③: nhãn bậc ngắn RP1 · WL1 · RP4+M — một hàm chung (`bacNgan`). */
-const tenBac = (n: string) => bacNgan(dich(n));
+const tenBac = (n: string) => bacDu(dich(n));
 /** Người của một vi phạm đã khép ở bước ghi: nhắc nhở → người ghi; ghi nhận → người bấm Chỉ ghi nhận (GVCN tự ghi → người ghi). */
 const nguoiVp = (x: Extract<DongThoiGianYt, { loai: 'vi-pham' }>) => (x.chiNhac ? x.nguoiGhi : x.xemBoi ?? x.nguoiGhi);
 /** Người báo tình hình; lượt TVV hỏi GVCN ghi rõ. */

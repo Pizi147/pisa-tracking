@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
-import { DauQuaHan } from '../../ui/Nhan.tsx';
-import { bacNgan, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
+import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
+import { bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -89,7 +89,7 @@ export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: T
   return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} conMo={soBuocConMo(tuyen)} />}{cases}{than}</div> : than;
 }
 function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { tuyen: Tuyen }) {
-  const { homNay } = useNgayNghiepVu();
+  const { homNay, gioNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
   const moViec = useContext(MoViecBuoc);
@@ -147,19 +147,19 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → ngày hạn tô theo hạn (chủ SP 16/12: bỏ chữ "hạn", chỉ còn cho trình đọc màn) · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
-    const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn) : 'xa';
+    const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn, b.gio, gioNay) : 'xa';
     /* L14 (chủ SP 07/12): bước ○ không ghi câu điều kiện ("sau khi Head duyệt") trên dòng — câu đó nằm trong phần bấm ˅ (L18). */
     const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
-      : b.han && !b.ngay ? <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(b.han)}</>
+      : b.han && !b.ngay ? <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(b.han)}<GioHan gio={b.gio} /></>
         : b.ngay ? ngay(b.ngay) : null;
     /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
     /* KC-3 (N126 ③): nhãn bậc ngắn ở bước Tuyến — "Report 1" → "RP1" (`bacNgan`, cùng hàm dòng Công việc). */
-    const tenB = bacNgan(b.ten);
+    const tenB = bacDu(b.ten);
     const [tenChinh, ...tenPhu] = tenB.split(' · ');
     /* L14 (chủ SP 07/12 ảnh 2, 3): cột giữa chỉ quyết định / kết quả mới ("đề xuất WL3", "Đã duyệt", "RP1") — bỏ phần tên lặp tên tuyến ("Phối hợp SOS · MT2"). */
     /* PTA soi #2719: "· HV" / "· HV / PH" là người dự trong TÊN bước Meeting CX (sos.ts) — giữ tên đủ, không đẩy sang cột giữa (L14 vẫn bỏ câu điều kiện). */
     const tenDu = tenPhu.length > 0 && tenPhu.every((x) => /^(HV|PH|HV \/ PH)$/.test(x));
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacNgan(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
+    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>

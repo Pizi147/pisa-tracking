@@ -2,7 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_QUY_CHE_YTHUC = {
-  'TVV báo PH trong {han:bao_ph_vi_pham} · kết quả về chuông của bạn': 'Counsellor informs parents within {han:bao_ph_vi_pham} · result comes to your bell',
+  'TVV báo PH trong {han:bao_ph_khac} · kết quả về chuông của bạn': 'Counsellor informs parents within {han:bao_ph_khac} · result comes to your bell',
   'GVCN trả lời trong {hang:tinh_hinh} · kết quả về chuông của bạn': 'Homeroom replies within {hang:tinh_hinh} · result comes to your bell',
   'Hạn {han} ({hang:tinh_hinh}) · lưu xong TVV nhận chuông': (b) => `Due ${b.han} ({hang:tinh_hinh}) · once saved the counsellor is notified`,
   'Trả lời trong {hang:tinh_hinh} · lưu xong TVV nhận chuông': 'Reply within {hang:tinh_hinh} · once saved the counsellor is notified',
@@ -22,8 +22,8 @@ export const EN_QUY_CHE_YTHUC = {
   'Meeting: hạn {han} · xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH': (b) => `Meeting: due ${b.han} · once confirmed: Scheduler sets the meeting · CX records the result · counsellor calls parents`,
   'Meeting: xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH': 'Meeting: once confirmed: Scheduler sets the meeting · CX records the result · counsellor calls parents',
   'Ghi ngày làm + nội dung · HV rời dòng': 'Record date + content · student leaves the list',
-  'Hạn {han} ({han:bao_ph_vi_pham} từ ngày GVCN xác nhận) · GV đọc được nội dung': (b) => `Due ${b.han} ({han:bao_ph_vi_pham} from homeroom confirmation) · teachers can read it`,
-  'Hạn {han:bao_ph_vi_pham} từ ngày GVCN xác nhận · GV đọc được nội dung': 'Due {han:bao_ph_vi_pham} from homeroom confirmation · teachers can read it',
+  'Hạn {han} ({han:bao_ph_khac} từ ngày GVCN xác nhận) · GV đọc được nội dung': (b) => `Due ${b.han} ({han:bao_ph_khac} from homeroom confirmation) · teachers can read it`,
+  'Hạn {han:bao_ph_khac} từ ngày GVCN xác nhận · GV đọc được nội dung': 'Due {han:bao_ph_khac} from homeroom confirmation · teachers can read it',
   'Không hạn · đánh dấu khi đã báo PH': 'No due date · mark once parents are informed',
   'Chưa liên hệ được: việc còn mở · thử lại trước {han}': (b) => `Not reached: task stays open · try again before ${b.han}`,
   'Chưa liên hệ được: việc còn mở, hạn giữ': 'Not reached: task stays open, due date kept',
@@ -35,5 +35,5 @@ export const EN_QUY_CHE_YTHUC = {
   'Target giữ, đầu vào = KQ thi thật, Case cũ đóng': 'Target kept, entry = real exam result, old Case closes',
   'HV đã đạt Target: gợi ý Target cũ + 1.0, sửa được.': 'Target reached: suggested old Target + 1.0, editable.',
   'HV vào Lưu trữ · hạn {han}': (b) => `Student moves to Archive · due ${b.han}`,
-  'Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu, Target là xong': 'No due date · done when Birth date, Email, Start week, Target are filled',
+  'Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu LT, Target là xong': 'No due date · done when Birth date, Email, LT start week, Target are filled',
 } satisfies Record<string, Dich>;

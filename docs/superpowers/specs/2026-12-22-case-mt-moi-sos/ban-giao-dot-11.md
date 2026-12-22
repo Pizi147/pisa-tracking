@@ -14,6 +14,9 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 8 xong: màn Chọn PA một HV (ba ô Chạy thêm · Thay · Giữ, Hoàn tác, gửi Head), D11-41 … D11-44. Đã bấm trên bản chép: khác loại, 2 PA, Thay → đổi sang Giữ → gửi Head → Hoàn tác, 1440 và 1280. Chưa bấm: Giữ cùng loại, PA ở Case khác, dòng "Chọn PA" ở bảng Số liệu (để lượt bấm thử).
 - Việc 9 xong: bảng Chọn PA nhiều HV (`XacNhanPaLo.tsx`), khối Case hiện mọi PA đang chạy + "Chờ chọn PA"; D11-45 … D11-47. Bấm trên bản chép lô 4 HV: xác nhận 3, gửi Head 1, Hoàn tác cả lô (dòng PA trước = sau, chỉ khác giờ cập nhật). Kế: Việc 10, tự rà, bấm thử.
 - Việc 10 xong: hướng dẫn GV / QL, chữ tiếng Anh, `DESIGN.md` (Ba ô chọn). Đo tốc độ `tocDo.run`: 98 đạt, 0 lỗi; sửa điểm đọc PA quy chế một câu cho mọi Case; chốt lượt FT 199 → 205 câu. Kế: bấm thử, xin lượt check.
+- Bấm thử 23/12: 13 / 15 tình huống đạt, không vỡ trang, không mất dữ liệu. Lỗi thật đã sửa: đã chọn PA ở MT2, sửa điểm lên đạt rồi xuống trượt lại thì không hỏi Chọn PA (D11-48). Tình huống 9 (chuyển lớp) web đúng N140, câu trong kế hoạch sai, đã sửa. Tình huống 8 và 14 (W1 / W2) chờ PTA.
+- Đã gộp nhánh 10a (có 10b). Việc "Chọn PA" ở Đã hoàn thành nay giữ đúng tên. So Công việc ×3 trước gộp ↔ sau gộp, 11 góc: chỉ khác chữ của Đợt 10. Bản chép: migrate hai lần, lần hai không đổi gì. Mở lại Công việc, Báo PH của TVV, Mock Test, SOS: không lỗi; ca sửa điểm đạt → trượt hỏi lại đúng.
+- Phép kiểm `Dot10-4c` (10a) sửa theo Việc 7: Admin (hay GV) ghi Mini Test thì PA của nhóm chạy tiếp, mỗi người dạy tự ghi Kết quả; trước đây ghi Mini Test khép cả nhóm.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -47,7 +50,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 6: Xác nhận PA cùng lúc nhiều HV khác kỹ năng / lớp / MT / loại PA → 400, chưa ghi PA nào. Hoàn tác cả lô không siết. Khối "PA đang chạy" ở web gom cùng luật.
 - Việc 6: hộp Chờ duyệt của Head giữ nguyên (PTA chốt 23/12), xem "Chờ chủ SP".
 - Việc 8: khối chọn ở `web/src/modules/yThuc/KhoiChonPa.tsx`; dữ liệu `iv.chonPa` (`duLieuChonPa`). Ba dòng SOS · Điểm · Quy chế nằm ở chặng Case của `CasePanel` (form trong thẻ PA không lặp lại).
-- Việc 8: còn Hoàn tác (10 giây) thì ba ô vẫn hiện; bấm ô khác = hoàn tác rồi mở lại form ở ô đó. Case chưa có Mô tả thì thẻ Chọn PA vẫn khoá như trước (L50).
+- Việc 8: còn Hoàn tác (10 giây) thì ba ô vẫn hiện; bấm ô khác = hoàn tác rồi mở lại form ở ô đó. Case chưa có Mô tả thì thẻ Chọn PA mờ như trước (L50); máy chủ chỉ chặn khi chưa có nguyên nhân.
 - Việc 8: "Chọn PA" ở Phân tích (`SoLieu.tsx`) mở panel, không xác nhận thẳng một nút.
 - Việc 8, có từ trước: React cảnh báo thứ tự hook ở `KhungPanel.tsx:106` (`useContext` sau `&&`); không phải của đợt này, chưa sửa.
 - Việc 9: nhóm "Chọn PA" từ 2 HV mở thẳng bảng; "‹ Từng HV" về thân Case từng HV. Ba lựa chọn tải một lần `GET /interventions/chon-pa?ids=`. HV Giữ không cần Nội dung.
@@ -56,6 +59,16 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 
 ## Chờ chủ SP
 - Head duyệt / từ chối nhiều thẻ Đề xuất PA cùng lúc khi khác kỹ năng, khác lớp: có siết theo N332 không? Web đang cho làm; mỗi thẻ vẫn giữ PA, nội dung, lịch sử riêng. Khi Từ chối nhiều thẻ, lý do gõ một lần được chép nguyên văn vào mọi thẻ đã chọn (`tuChoiNhieu`, `server/src/duyet/yeuCau.ts`).
+- HV đủ nguyên nhân mà thiếu Mô tả vẫn chọn được PA dù màn ghi "chờ Mô tả Case". Chặn luôn, hay bỏ chữ đó?
+- Head từ chối "Giữ PA khác quy chế" thì PA quy chế chạy với nội dung mẫu, khá sơ sài. Có nhắc GV viết lại nội dung không?
+- GV gửi "Giữ PA khác quy chế" thì Head không có chuông, chỉ thấy ở Chờ duyệt. Có cần chuông không?
+
+## Việc để sau (bấm thử 23/12, chưa sửa)
+- Có từ trước: hai dòng "Kết quả họp" của GĐCN cùng HV không ghi MT; ngày bắt đầu sai hiện hai dòng lỗi; nút "?" ở Công việc của GV hiện "Công việc · tat-ca"; chữ Việt sót ở Tuyến tiếng Anh; GV cũ mở HV đã chuyển lớp thì web gọi ngầm danh sách lớp mới, bị 403; `KhungPanel.tsx:106` React cảnh báo thứ tự hook.
+- Có từ trước: dải Điểm · Thiếu đầu panel Case giữ điểm lúc mở Case, sửa điểm sau đó không đổi theo (bảng Mock Test thì đúng).
+- Có từ trước, nên sửa sớm: Công việc của TVV, dòng gộp "Trao đổi với PH · Meeting CX/GĐCN" nhiều HV mở ra bảng việc SOS của lớp, không phải các HV trong dòng. Bản chép: MB FT 555, việc 709 và 718 (2 HV) mở ra 1 HV khác (`PanelViec.tsx`, `PanelPhoiHop` với `phoi_hop_tvv`).
+- Nâng cấp: panel Case thêm dòng "Head từ chối · lý do"; Hoàn tác ở màn một HV giữ thẻ mở và chữ đã gõ; nút Xác nhận của bảng nhiều HV xuống chân panel; việc đóng vì MT mới ghi "Thay bởi MTn" ở đầu panel; viết lại câu "hoàn thành hoặc xoá một PA trước"; Kết quả không Tutor hiện "—: nội dung".
+- Chưa thử được: lưu Giữ khi đủ 3 PA; TVV có việc MT cũ tự đóng; Head im 3 ngày; dòng "Chọn PA" ở bảng Số liệu; mở khối Case ở việc chính SOS; bổ trợ nhiều môn kiểu cũ. Các ca này chỉ có phép kiểm máy.
 
 ## Gộp (PTA 23/12)
 - Thứ tự vào main: 10b → 10a → 11 → 12, không gộp main khi chủ SP chưa duyệt. Bấm thử xong: `git merge claude/dot-10a-han-nhac-viec-2ff861` (không rebase), kiểm phần đụng nhau, mở lại một lần Công việc, Báo PH của TVV, chi tiết Mock Test, bảng Phối hợp / SOS; nhắn PTA sha; chờ lượt mới chạy check. PR đặt base là nhánh 10a.

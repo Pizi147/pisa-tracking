@@ -12,7 +12,9 @@ import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
 import { kiemXemTuyen, viecChinhQuaTuyen } from '../yThuc/tuyen.ts';
 import { xemYThucHv } from '../yThuc/access.ts';
 import { boLopCu, can, scopeFor, type Principal, type Scope } from '../permissions.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { datGioHan, docGio, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
@@ -78,9 +80,10 @@ export type TaskFilter = {
  */
 export function hanGocCua(hist: readonly { old: string | null; new: string | null; reason: string | null }[]):
   { hanGoc: string | null; lyDoDoiHan: string | null; soLanDoiHan: number } {
-  const doi = hist.filter((h) => h.old !== null);
+  const ngay = (h: string | null) => h?.slice(0, 10) ?? null;   // N326: lịch sử có thể mang giờ — chỉ đổi giờ không phải dời hạn
+  const doi = hist.filter((h) => h.old !== null && ngay(h.old) !== ngay(h.new));
   if (!doi.length) return { hanGoc: null, lyDoDoiHan: null, soLanDoiHan: 0 };
-  return { hanGoc: hist[0].old ?? hist[0].new, lyDoDoiHan: doi[doi.length - 1].reason, soLanDoiHan: doi.length };
+  return { hanGoc: ngay(hist[0].old ?? hist[0].new), lyDoDoiHan: doi[doi.length - 1].reason, soLanDoiHan: doi.length };
 }
 
 /** VH-1: principal chỉ còn grant CX — CX quản lý việc Vận hành theo `work.view` của grant CX (N59), không mở `meeting.edit` cho CX ở chỗ khác. */
@@ -156,10 +159,12 @@ export function chiDeNghiHanVh(p: Principal, t: any): boolean {
     && !coQuyenViec(p, t) && !quanKhanCn(p, t.branch_id ?? null, [t.assignee_user_id]) && !giuViecCha(p, t);
 }
 /** Trường người giữ việc cha (không quản lý Vận hành) được sửa ở việc con — trường khác 403 (P1 PTA: không đường vòng lặp / nhóm / hạng mục / chi nhánh). */
-const TRUONG_GIU_CHA = ['title', 'note', 'due', 'lyDoDoiHan', 'assigneeUserId', 'assigneeName', 'theoDoiIds', 'watcherUserId', 'phienBan', 'hoanTacGiao'];
+const TRUONG_GIU_CHA = ['title', 'note', 'due', 'gio', 'gioCu', 'lyDoDoiHan', 'assigneeUserId', 'assigneeName', 'theoDoiIds', 'watcherUserId', 'phienBan', 'hoanTacGiao'];
 /** Xem như quản lý: việc của chi nhánh trong phạm vi, hoặc việc Toàn hệ thống (Head / CX mọi chi nhánh đọc được — bảng Vận hành vẫn liệt kê). */
 const xemQuanLy = coQuyenViec;
 
+/** N326: việc tay quá hạn — hạn có giờ thì tính tới phút. */
+const quaHanVh = (t: { id: number; due_date?: string | null }, today: string, tra = gioHan) => daQuaHan(t.due_date, tra('van_hanh', t.id, t.due_date), today, gioNay());
 const closed = (pr: string) => (TASK_PROGRESS_CLOSED as readonly string[]).includes(pr);
 
 /** Tối đa hai tên, phần còn lại gộp "và n việc khác" (Q11) — dòng phụ ở giao diện không được dài vô hạn. */
@@ -428,13 +433,15 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
               o.gocMoi ? m.lap_kieu : null, o.gocMoi ? m.lap_ngay : null);
           if (!r.changes) return null;
           const id = Number(r.lastInsertRowid);
+          const gio = gioHan('van_hanh', m.id, m.due_date);
+          if (gio) datGioHan('van_hanh', id, han, gio, m.created_by);   // N326: việc lặp giữ giờ của mẫu
           /* VH-1b: học viên liên quan chép theo — chỉ em còn hợp lệ (chi nhánh / lớp của bản mới). */
           const hv = (conn.prepare('SELECT student_id FROM task_students WHERE task_id = ? AND case_id IS NULL').all(m.id) as any[]).map((x) => x.student_id as number);
           if (hv.length) { const giu = hvHopLe(hv, lopCon(m), m.branch_id ?? null); ghiHocVien(id, hv.filter((x) => giu.has(x))); }
           conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT 'van_hanh', ?, t.user_id, t.nguon, t.them_boi, ? FROM viec_theo_doi t
               WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND ${THEO_DOI_CON('van_hanh', 't', '?')} ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(id, nowIso(), m.id, m.branch_id);
           if (ng.uid && ng.uid !== o.boChuong) {
-            notify({ nhom: 'viec', userId: ng.uid, kind: 'giao_viec', title: `Việc lặp lại · ${m.title}`, body: han ? `Hạn ${han.slice(8, 10)}/${han.slice(5, 7)}` : null,
+            notify({ nhom: 'viec', userId: ng.uid, kind: 'giao_viec', title: `Việc lặp lại · ${m.title}`, body: han ? `Hạn ${hanTin(han, gio)}` : null,
               dedupKey: `vh:lap:${id}`, duong: `/cong-viec?viec=mgmt:${id}`, han });
           }
           tao += 1;
@@ -595,12 +602,13 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
     }
   }
 
+  const gioHan = gioHanLo();
   const withDomain = rows.map((r) => {
     const children = childrenOf.get(r.id) ?? [];
     return {
       raw: r,
       progress: r.progress as TaskProgress,
-      due: r.due_date as string | null,
+      due: r.due_date as string | null, quaGio: quaHanVh(r, today, gioHan),
       reviewOn: r.review_on as string | null,
       /* CHA-CON: cha có con → lúc xong = việc khép sau cùng (cha hoặc con cuối) — "Vừa hoàn thành" tính từ khi con cuối xong. */
       completedAt: [r.completed_at as string | null, ...children.map((c) => c.completed_at as string | null)].reduce((a, b) => (b && (!a || b > a) ? b : a), null),
@@ -624,7 +632,7 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
     const r = w.raw;
     const children = childrenOf.get(r.id) ?? [];
     const subDone = children.filter((c) => c.progress === 'done').length;
-    const overdueChildren = children.filter((c) => !closed(c.progress) && c.due_date && c.due_date < today);
+    const overdueChildren = children.filter((c) => !closed(c.progress) && quaHanVh(c, today, gioHan));
     const hist = dueHistOf.get(r.id) ?? [];
     const lu = lastOf.get(r.id);
     const td = theoDoiOf.get(r.id) ?? [];
@@ -646,7 +654,7 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
       theoDoi: td,
       lap: r.lap_kieu_hl ? { ...lapCua({ lap_kieu: r.lap_kieu_hl, lap_ngay: r.lap_ngay_hl })!, dung: !!r.lap_dung_hl, gocId: r.lap_goc_id ?? r.id } : null,
       soTep: r.so_tep as number,
-      due: r.due_date as string | null,
+      due: r.due_date as string | null, gio: gioHan('van_hanh', r.id, r.due_date),
       progress: r.progress as TaskProgress,
       progressLabel: TASK_PROGRESS_LABEL[r.progress as TaskProgress] ?? r.progress,
       stopReason: r.stop_reason ?? null,
@@ -654,7 +662,7 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
       helpUserId: r.help_user_id ?? null,
       helpName: r.help_user_name ?? r.help_name ?? null,
       /* QUÁ HẠN là THUỘC TÍNH của việc, không phải một bản ghi riêng (mục 2.2). */
-      overdue: !closed(r.progress) && !!r.due_date && r.due_date < today,
+      overdue: !closed(r.progress) && quaHanVh(r, today, gioHan),
       /* "2/4 việc con hoàn thành" — KHÔNG quy thành 50% khối lượng (mục 8.6). */
       subTotal: children.length,
       subDone,
@@ -851,6 +859,7 @@ const donKhung = (v: ReturnType<typeof docViec>) => {
 /** Một công việc, kèm việc con, lịch sử cập nhật, lịch sử dời hạn, các Case làm căn cứ, người theo dõi, nhóm, lặp lại, tệp. */
 export function mgmtTaskDetail(p: Principal, taskId: number) {
   const conn = db();
+  const gioHan = gioHanLo();
   const t = docTask(taskId);
   /*
    * NGƯỜI ĐƯỢC GIAO XEM ĐƯỢC VIỆC CỦA MÌNH, kể cả khi không thấy toàn bộ tab (mục 8.3).
@@ -944,7 +953,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     ...watcherCu(theoDoi, t.created_by),
     theoDoi,
     createdBy: t.created_by ?? null, createdByName: names.get(t.created_by) ?? null, createdAt: t.created_at ?? null,   // N137: ngày bước "Giao việc" của Tuyến
-    due: t.due_date ?? null, progress: t.progress,
+    due: t.due_date ?? null, gio: gioHan('van_hanh', t.id, t.due_date), progress: t.progress,
     /** N269 ② (chủ SP 18/12): việc tay đã xong — "Hoàn thành · ngày · người" + ngày bước Thực hiện như việc máy (lần đổi tiến độ sang Xong cuối, cùng câu lịch sử). */
     xong: t.progress === 'done' ? (() => { const h = hist.filter((x) => x.field === 'progress' && x.new_value === 'done').pop();
       return { ngay: (t.completed_at ?? h?.created_at ?? null) as string | null, nguoi: (h ? names.get(h.actor_user_id) ?? h.actor_name ?? null : null) as string | null }; })() : null,
@@ -952,7 +961,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     stopReason: t.stop_reason ?? null, reviewOn: t.review_on ?? null,
     helpUserId: t.help_user_id ?? null,
     helpName: (t.help_user_id ? names.get(t.help_user_id) : null) ?? t.help_name ?? null,
-    overdue: !closed(t.progress) && !!t.due_date && t.due_date < today,
+    overdue: !closed(t.progress) && quaHanVh(t, today, gioHan),
     /* PR-UXF-a Q16 (G-10): chi tiết trả CÙNG `hanGoc` với danh sách (web đang đọc `data.hanGoc` mà trước đây không có). */
     ...hanGocCua(dueHistory),
     dueHistory,
@@ -966,11 +975,11 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
         mimeType: a.mime_type ?? null, sizeBytes: a.size_bytes ?? null, uploadedBy: a.uploaded_by, uploadedByName: a.uploader_name ?? null, createdAt: a.created_at, khoi: a.khoi ?? null })),
     openSubTitles: openSubs.map((x) => x.title as string),
     subtasks: subs.map((x) => ({
-      id: x.id, title: x.title, due: x.due_date ?? null, progress: x.progress,
+      id: x.id, title: x.title, due: x.due_date ?? null, gio: gioHan('van_hanh', x.id, x.due_date), progress: x.progress,
       progressLabel: TASK_PROGRESS_LABEL[x.progress as TaskProgress] ?? x.progress,
       assigneeUserId: x.assignee_user_id, assigneeName: names.get(x.assignee_user_id) ?? null,
       stopReason: x.stop_reason ?? null,
-      overdue: !closed(x.progress) && !!x.due_date && x.due_date < today,
+      overdue: !closed(x.progress) && quaHanVh(x, today, gioHan),
     })),
     updates: (conn
       .prepare(
@@ -1203,7 +1212,7 @@ function ghiHocVien(taskId: number, ds: readonly number[]) {
 
 /** N226 tạo gộp (01-thiet-ke 6.2, 6.7): trần việc con nhanh · tệp chép từ việc nguồn (Nhân bản) mỗi lần gửi. */
 const TRAN_VIEC_CON_GOP = 20, TRAN_TEP_TU = 20;
-type ViecConGop = { title: string; assigneeUserId?: number | null; due?: string | null; note?: string | null; theoDoiIds?: number[]; lap?: unknown; khan?: unknown;
+type ViecConGop = { title: string; assigneeUserId?: number | null; due?: string | null; /** N326: giờ của hạn `HH:MM`. */ gio?: unknown; note?: string | null; theoDoiIds?: number[]; lap?: unknown; khan?: unknown;
   classId?: unknown; studentIds?: unknown };
 /**
  * N226 (L-VT1): chi nhánh của việc tay gốc = chi nhánh CHUNG của người giao `a` và người nhận `b` (cả hai còn hoạt động + còn vai ở đó; vai toàn hệ thống = mọi chi nhánh),
@@ -1231,7 +1240,7 @@ function taoViecVh(p: Principal, input: {
   theoDoiIds?: number[];
   /** Tên người phụ trách ngoài hệ thống — chỉ khi không có `assigneeUserId`. */
   assigneeName?: string | null;
-  due?: string | null; note?: string | null;
+  due?: string | null; /** N326: giờ của hạn `HH:MM`; không gửi = hết ngày. */ gio?: unknown; note?: string | null;
   parentTaskId?: number | null;
   caseIds?: number[];
   /** PR-Ra (R6): tạo từ ô báo cáo đơn vị — tự nối vào `unit_report_task_links`. */
@@ -1327,7 +1336,7 @@ function taoViecVh(p: Principal, input: {
     }
     /* N273 c16: việc con mặc định người nhận + hạn của việc chính (không bắt chọn) · PR-79: hạn đã qua thì để trống, như form. */
     if (!input.assigneeUserId && !input.assigneeName && parent.assignee_user_id) input = { ...input, assigneeUserId: parent.assignee_user_id };
-    if (!input.due && parent.due_date >= demoToday()) input = { ...input, due: parent.due_date };
+    if (!input.due && parent.due_date && !quaHanVh(parent, demoToday())) input = { ...input, due: parent.due_date, gio: gioHan('van_hanh', parent.id, parent.due_date) };
   }
   const assigneeName = tenNgoai(input.assigneeUserId, input.assigneeName);
 
@@ -1359,6 +1368,8 @@ function taoViecVh(p: Principal, input: {
   /* N226 (L-VT5): việc con lặp được (chuỗi riêng dưới việc chính — `taoViecLap`). Chuỗi dày: hạn ≤ ngày trước kỳ kế. */
   const lap = docLap(input.lap);
   const due = catHanDay(lap, demoToday(), input.due ?? null);
+  const gio = docGio(input.gio);
+  if (gio && !due) throw badRequest('Chọn ngày trước khi chọn giờ.');
   const khan = input.khan === true;
   if (input.tepTu !== undefined && (!Array.isArray(input.tepTu) || input.tepTu.length > TRAN_TEP_TU || input.tepTu.some((x) => !Number.isInteger(x) || (x as number) <= 0))) {
     throw loi(400, 'Danh sách tệp không hợp lệ (tối đa {n}).', { n: TRAN_TEP_TU });
@@ -1431,6 +1442,7 @@ function taoViecVh(p: Principal, input: {
            due, (input.note ?? '').trim() || null, sourceType, sourceUnitReportId, p.userId, lucTao, khoa,
            lap?.kieu ?? null, lap ? lap.ngay.join(',') : null, lap ? demoToday() : null, hangMuc, lienQuan?.classId ?? null, cha?.loai ?? null, cha?.id ?? null);
     const id = Number(info.lastInsertRowid);
+    if (gio) datGioHan('van_hanh', id, due, gio, p.userId);
     /* N298 ④: thêm việc con → tin "tự xong theo việc con" chưa đọc không còn đúng. Việc chính người bấm Hoàn thành: giữ tin. */
     if (parent && (parent.progress !== 'done' || lucTuXong('van_hanh', parent.id))) goTin([parent.id], 'xong', true);
     if (cha?.loai === 'sos') goTinTuXongSos({ luot: Number(cha.id) });
@@ -1454,7 +1466,7 @@ function taoViecVh(p: Principal, input: {
     });
     /* N226 tạo gộp: một chuông "giao" mỗi người — người đã nhận ở lần gửi này (việc chính / việc con trước) thì bỏ qua (`daBao`). */
     if (input.assigneeUserId) {
-      const nhan = baoTheoDoi('van_hanh', id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: title, chiTiet: `Được giao cho ${daKiem?.ten ?? tenCua(input.assigneeUserId)} · hạn ${ngayNgan(due)}`, khoa: aid,
+      const nhan = baoTheoDoi('van_hanh', id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: title, chiTiet: `Được giao cho ${daKiem?.ten ?? tenCua(input.assigneeUserId)} · hạn ${due ? hanTin(due, gio) : 'không hạn'}`, khoa: aid,
         boQua: noi ? [...noi.daBao] : [] });
       for (const u of nhan) noi?.daBao.add(u);
       if (!noi && input.viecCon) noi = { daBao: new Set(nhan) };
@@ -1482,7 +1494,7 @@ function taoViecVh(p: Principal, input: {
         cha: { id, kind: 'branch_ops', task_type: parent?.task_type ?? 'long_term', group_id: groupId, parent_task_id: input.parentTaskId ?? null, branch_id: taskBranchId,
           assignee_user_id: input.assigneeUserId ?? null, due_date: due, created_by: p.userId, progress: 'not_started', cha_loai: cha?.loai ?? null, cha_id: cha?.id ?? null } };
       for (const c of dsCon) {
-        taoViecVh(p, { title: c.title, assigneeUserId: c.assigneeUserId, due: c.due, note: c.note, theoDoiIds: c.theoDoiIds, lap: c.lap, khan: c.khan,
+        taoViecVh(p, { title: c.title, assigneeUserId: c.assigneeUserId, due: c.due, gio: c.gio, note: c.note, theoDoiIds: c.theoDoiIds, lap: c.lap, khan: c.khan,
           classId: c.classId, studentIds: c.studentIds, parentTaskId: id }, lo);
       }
     }
@@ -1644,11 +1656,11 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
       if (k) for (const x of moLai) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`gv:van_hanh:${x}:dung:${k}`);
     }
     else if (closed(before) && !closed(input.progress)) {
-      if (t.due_date && t.due_date < demoToday()) {
+      if (quaHanVh(t, demoToday())) {
         const hanMoi = addDays(demoToday(), 3);
         conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(hanMoi, taskId);
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
-          .run(taskId, t.due_date, hanMoi, p.userId, nowIso());
+          .run(taskId, hanKemGio(t.due_date, gioHan('van_hanh', taskId, t.due_date)), hanMoi, p.userId, nowIso());
       }
       if (before === 'done' && laViecChinh(t)) goTin([taskId], 'xong', true);   // N298 ④: tin Xong chưa đọc không còn đúng
       baoSuaVh(t, p, 'mở lại');   // N273 c16: "Bỏ hoàn thành" → "Mở lại" (cả việc Dừng hẳn, N272 a4)
@@ -1658,7 +1670,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
       const [, han, mo] = conn.prepare(`SELECT id, field, old_value, new_value FROM task_history WHERE task_id = ? ORDER BY id DESC LIMIT 3`).all(taskId) as any[];
       const lanMo = [han, mo].find((h) => h?.field === 'progress' && closed(h.old_value)) ?? null;
       if (han?.field === 'due_date' && mo === lanMo) {
-        conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(han.old_value, taskId);
+        conn.prepare('UPDATE tasks SET due_date = ? WHERE id = ?').run(han.old_value?.slice(0, 10) ?? null, taskId);   // lịch sử có thể mang giờ (N326); giờ cũ còn ở `viec_han_gio`, ngày về là giờ về
         conn.prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'due_date', ?, ?, NULL, ?, ?)`)
           .run(taskId, han.new_value, han.old_value, p.userId, nowIso());
       }
@@ -1691,7 +1703,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   title?: string; group?: string | null; groupId?: number | null; branchId?: number | null;
   assigneeUserId?: number | null; watcherUserId?: number | null;
   assigneeName?: string | null;
-  due?: string | null; note?: string | null;
+  due?: string | null; /** N326: giờ của hạn + giờ đang thấy (lệch → 409). */ gio?: unknown; gioCu?: unknown; note?: string | null;
   /** Lý do dời hạn — TUỲ CHỌN (VH-1: Head cũng không còn bắt), tối đa 200 ký tự, ghi vào lịch sử hạn. */
   lyDoDoiHan?: string | null;
   /** VH-1: thay cả danh sách người theo dõi. */
@@ -1803,18 +1815,20 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
     put('assignee_name', ten);
   }
   let doiHan = false;
-  if (patch.due !== undefined) {
-    if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
+  const hanMoi = patch.due !== undefined ? patch.due ?? null : t.due_date ?? null;
+  if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
+  const gioDoi = gioMoiCua('van_hanh', taskId, patch, t.due_date, hanMoi);
+  if (patch.due !== undefined || patch.gio !== undefined) {
     /*
      * VH-1 (N59, chủ SP 20/11): lý do dời hạn TUỲ CHỌN cho mọi người (trước PR-Ra Q9: bắt buộc) — lịch sử hạn giữ như cũ (hạn gốc, số lần dời).
      * Quá hạn vẫn tính theo hạn HIỆN TẠI. ĐỔI HẠN CHA KHÔNG DỜI HẠN CON (mục 8.6).
      */
     const ly = chuTuDo(patch.lyDoDoiHan, 'Lý do dời hạn', 200);
-    if ((patch.due ?? null) !== (t.due_date ?? null)) {
+    if (hanMoi !== (t.due_date ?? null) || gioDoi.gio !== gioDoi.gioCu) {
       doiHan = true;
-      historyRows.push({ field: 'due_date', oldValue: t.due_date ?? null, newValue: patch.due ?? null, reason: t.due_date ? ly : null });
+      historyRows.push({ field: 'due_date', oldValue: hanKemGio(t.due_date, gioDoi.gioCu), newValue: hanKemGio(hanMoi, gioDoi.gio), reason: t.due_date ? ly : null });
     }
-    put('due_date', patch.due ?? null);
+    put('due_date', hanMoi);
   }
   if (doiHan && chiDeNghiHanVh(p, t)) throw forbidden(CHI_DE_NGHI_HAN_VH);   // N119
   /* A2-10: trần 500 chỉ khi chữ đổi — mô tả cũ dài (trần cũ 2000) gửi lại nguyên vẫn lưu được (N35). */
@@ -1920,6 +1934,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
          VALUES (?,?,?,?,?,?,?)`,
       ).run(taskId, h.field, h.oldValue, h.newValue, h.reason, p.userId, luc);
     }
+    if (doiHan) datGioHan('van_hanh', taskId, hanMoi, gioDoi.gio, p.userId);
     if (doiHv) ghiHocVien(taskId, hvMoi!);
     /* Nhóm / chi nhánh của việc con theo việc cha — CHA-CON: mọi tầng (cây con). */
     if (!t.parent_task_id && (doiCn || (groupId !== undefined && groupId !== (t.group_id ?? null)))) {
@@ -1957,7 +1972,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
       const baoGiao = viecTayVh(t) && !quanLyVh && !nguoiGiao && t.created_by && t.created_by !== p.userId && laHieuLuc(t.created_by, t.branch_id ?? null) ? [t.created_by as number] : [];
       if (!closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'giao', `Phụ trách: ${tenCua(moi)}`, aid, t.assignee_user_id ? undefined : 'Việc mới', [...baoGiao, t.assignee_user_id !== moi ? t.assignee_user_id : null]);   // N273 c3: + người vừa mất việc   // PR-47 ②: chưa có người → lần giao đầu là việc mới
     }
-    if (doiHan && !closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${ngayNgan(patch.due ?? null)}`, aid);
+    if (doiHan && !closed(t.progress)) bao({ ...t, title: patch.title ?? t.title }, p.userId, 'han', `Hạn mới: ${hanMoi ? hanTin(hanMoi, gioDoi.gio) : 'không hạn'}`, aid);
     /* Chủ SP 09/12: sửa việc ĐÃ XONG — MỘT chuông "A đã sửa …" (gộp 30 phút) thay chuông giao / hạn thường. */
     const sua = closed(t.progress) ? [doiNguoi && `đổi phụ trách: ${tenCua(patch.assigneeUserId ?? null)}`, doiHan && 'sửa hạn',
       patch.note !== undefined && ((patch.note ?? '').trim() || null) !== (t.note ?? null) && 'sửa mô tả'].filter(Boolean) : [];
@@ -2116,7 +2131,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
       `DELETE FROM task_followers WHERE task_id ${IN}`, `DELETE FROM task_history WHERE task_id ${IN}`, `DELETE FROM task_updates WHERE task_id ${IN}`, `DELETE FROM task_students WHERE task_id ${IN}`,
       `DELETE FROM task_case_links WHERE task_id ${IN}`, `DELETE FROM unit_report_task_links WHERE task_id ${IN}`,
       `DELETE FROM viec_theo_doi WHERE ${v}`, `DELETE FROM viec_giao_lan WHERE ${v}`, `DELETE FROM viec_mo_ta WHERE ${v}`, `DELETE FROM viec_ket_qua WHERE ${v}`, `DELETE FROM viec_khan WHERE ${v}`,
-      `DELETE FROM viec_ten WHERE ${v}`, `DELETE FROM viec_binh_luan WHERE ${v}`,
+      `DELETE FROM viec_ten WHERE ${v}`, `DELETE FROM viec_han_gio WHERE ${v}`, `DELETE FROM viec_binh_luan WHERE ${v}`,
       `DELETE FROM viec_han_lan WHERE loai = 'van_hanh' AND viec_id ${IN}`, `DELETE FROM ghi_dao WHERE bang = 'tasks' AND doi_tuong_id ${IN}`,
       `DELETE FROM notifications WHERE entity_type = 'task' AND entity_id ${IN}`, `DELETE FROM attachments WHERE owner_type = 'task' AND owner_id ${IN}`,
     ]) chup.chay(sql, ds);

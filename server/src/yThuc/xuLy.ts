@@ -53,7 +53,7 @@ const ptXuLy = (studentId: number) => () =>
 import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
 import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
-import { chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { dongBoNhacNho } from './nhacNho.ts';
@@ -457,7 +457,7 @@ export function kiemKhai(v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }
   const bac = Number(v.bac);
   /* Khai tối đa bậc 6 (WL 2) — hết mạch chính. ponytail: em đã qua Report 7+ trước khi dùng web thì khai WL 2, tăng dần trên web.
      OV-13d (Q5): bậc 0 = "Chưa có xử lý vi phạm" — xác nhận em chưa từng bị xử lý (thoát việc khai bậc, lần kế vẫn Report 1). */
-  if (!Number.isInteger(bac) || bac < 0 || bac > THANG.length) throw badRequest('Chọn bậc đã xử lý: Chưa có xử lý vi phạm, Report 1 … WL 2.');
+  if (!Number.isInteger(bac) || bac < 0 || bac > THANG.length) throw badRequest('Chọn bậc đã xử lý: Chưa có xử lý vi phạm, RP 1.1 … WL2.');
   const thangStr = String(v.thang ?? '').trim();
   const laThang = /^\d{4}-(0[1-9]|1[0-2])$/.test(thangStr);
   if (thangStr && !laThang && !(isIsoDate(thangStr) && new Date(`${thangStr}T00:00:00Z`).toISOString().slice(0, 10) === thangStr)) {
@@ -1176,7 +1176,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   const em = emCua(studentId);
   chanLanMoi(em);   // N184
   if (!deXuatHopLe(kind, em.bac)) {
-    throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL 3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
+    throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
   }
   let customName: string | null = null;
   if (kind === 'other') {
@@ -1761,7 +1761,7 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.sua('viec_bao_ph', bl, measureId);
     g.sua('vi_pham_tra_lai', 'measure_id = ?', measureId);
     g.sua('yeu_cau_duyet', `loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, measureId);
-    for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan']) g.xoa(b, `loai = 'bao_ph' AND ref_id IN ${vbp}`, measureId);
+    for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_han_gio', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan']) g.xoa(b, `loai = 'bao_ph' AND ref_id IN ${vbp}`, measureId);
     g.xoa('viec_han_lan', `loai = 'bao_ph' AND viec_id IN ${vbp}`, measureId);
     g.xoa('violation_history', `violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1) AND field = 'tra_lai_thu_hoi'`, measureId);
     g.sua('meeting_phan', 'xu_ly_id = ?', measureId);   // N282: phần Meeting mở lại theo Khôi phục (+ dòng lịch sử `he_thong_mo` theo dõi dưới)
@@ -2031,6 +2031,7 @@ export function chotDeXuatYThuc(measureId: number, homNay: string, boi: number |
 
 /** N125 ①: thẻ thu hồi còn chờ từ trước khi bỏ bước duyệt. */
 export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo GVCN';
+const CHUA_CO_THU = 'Chưa có thư cảnh cáo.';
 
 /**
  * TINH-HINH (chủ SP 12/11 "hết 5 ngày thì quyết định của GVCN là quyết định cuối") — quét trong `quetYeuCau` (khi đọc + quét đêm): thẻ `y_thuc` còn chờ có
@@ -2041,9 +2042,9 @@ export const LY_DO_THU_HOI_N125 = 'Thu hồi không cần duyệt — áp theo G
 export function quetYThucHetHan(conn: any, homNay: string): number {
   /* N125 ① (chủ SP 02/12): thu hồi không cần duyệt — sau N125 không thẻ thu hồi nào ở "chờ" (GVCN / Head áp ngay; Head huỷ quyết định → thẻ ĐÓNG, rà #2503 (4)),
      nên thẻ "xin thu hồi" còn chờ chỉ có thể là thẻ gửi trước lúc lên bản → áp NGAY theo GVCN. */
-  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin, loai = 'thu_hoi_y_thuc' AS n125 FROM yeu_cau_duyet
+  const ds = conn.prepare(`SELECT id, loai, doi_tuong_id, ly_do, du_lieu, hoc_vien_id, nguoi_xin, loi_tu_duyet, loai = 'thu_hoi_y_thuc' AS n125 FROM yeu_cau_duyet
     WHERE trang_thai = 'cho' AND (loai = 'thu_hoi_y_thuc' OR (loai IN ('y_thuc', 'sua_khai_bac') AND han_duyet IS NOT NULL AND han_duyet < ?))`)
-    .all(homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; n125: number }[];
+    .all(homNay) as { id: number; loai: string; doi_tuong_id: number; ly_do: string | null; du_lieu: string | null; hoc_vien_id: number | null; nguoi_xin: number | null; loi_tu_duyet: string | null; n125: number }[];
   if (!ds.length) return 0;
   /* C-7: MỖI thẻ một savepoint + try/catch — thẻ lỗi (em không còn, thu hồi 409…) chỉ bị bỏ qua + log, các thẻ khác vẫn chốt; không làm 500 mọi đường đọc (`quetTheoMoc`). */
   const chot = (y: (typeof ds)[number]) => {
@@ -2057,7 +2058,8 @@ export function quetYThucHetHan(conn: any, homNay: string): number {
         return;
       }
       if (y.loai === 'y_thuc') {
-        if (deXuatThieuBangChung(y.doi_tuong_id)) return;   // N146: WL không còn bằng chứng → không tự chốt, thẻ còn chờ Head
+        /* N146: WL không còn bằng chứng → không tự chốt, thẻ còn chờ Head; N334: thẻ nói lý do. Có thư lại thì lượt sau tự chốt. */
+        if (deXuatThieuBangChung(y.doi_tuong_id)) { if (!y.loi_tu_duyet) ghiLoiTuDuyet(conn, y.id, CHUA_CO_THU); return; }
         chotDeXuatYThuc(y.doi_tuong_id, homNay, null, true);
       }
       else {

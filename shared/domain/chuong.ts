@@ -10,6 +10,8 @@ import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
 import { bacNgan } from './yThuc.ts';
+import { daQuaHan, soHanGio } from './hienThiNgay.ts';
+import type { LoaiBaoPh } from './baoPhTvv.ts';
 
 /** Tên loại việc — CÙNG chữ `GROUP_META.label` của máy chủ (`mywork.ts`; phép kiểm CHUONG-V2-1 so hai bảng). */
 export const NHAN_LOAI_VIEC: Record<string, string> = {
@@ -107,22 +109,57 @@ export const xepLoaiViec = <L extends Pick<LoaiViecChuong, 'quaHan' | 'ganHan' |
 export const soViecMoi = (keys: readonly string[], daThay: ReadonlySet<string> | null) => (daThay ? keys.filter((k) => !daThay.has(k)).length : 0);
 
 /**
- * NHẮC VIỆC (PR-TB3, N209 4.1 — mockup `thiet-ke/2026-12-12-nhac-viec/`): dòng việc của tôi (DÒNG NHÌN THẤY như trang Công việc, bỏ bài chấm chéo — cùng tập
- * đếm của badge) chia 3 tab — Quan trọng (Khẩn · bị trả lại, kể cả chưa tới hạn) · Hôm nay (hạn hôm nay) · Muộn (quá hạn). Một việc có thể ở 2 tab; `n` = số việc
- * KHÁC NHAU. Trong tab: hạn gấp nhất trên, cùng hạn → Khẩn trước. Nguồn: bản `/my-work` App đã tải (0 request thêm).
+ * NHẮC VIỆC (N327 thay nghĩa tab N209 4.1 — mockup `thiet-ke/v51/nhac-viec-han.html`): dòng việc của tôi (DÒNG NHÌN THẤY như trang Công việc, bỏ bài chấm chéo — cùng
+ * tập đếm của badge) chia ba mục: Hôm nay (chưa qua giờ) · Muộn (quá hạn, kể cả qua giờ) · Sắp tới (từ mai tới ngày thứ 7 tính cả hôm nay; Khẩn / bị trả lại hạn xa hơn
+ * hoặc không hạn cũng ở đây). Tab Quan trọng = cả ba mục. `n` = số trên nút = Hôm nay + Muộn. Nguồn: bản `/my-work` App đã tải (0 request thêm).
  */
-export type DongNhacViec = Omit<DongDem, 'con'> & { mine: boolean; due?: string | null; khan?: boolean; group: string; nguoiTra?: string | null; con?: readonly DongNhacViec[] | null };
+export type DongNhacViec = Omit<DongDem, 'con'> & { mine: boolean; due?: string | null; gio?: string | null; khan?: boolean; group: string; loaiBaoPh?: string | null; nguoiTra?: string | null; con?: readonly DongNhacViec[] | null };
 export const laBiTraLai = (d: { group: string; nguoiTra?: string | null; con?: readonly { group: string; nguoiTra?: string | null }[] | null }): boolean =>
   d.group === 'yt_tra_lai' || !!d.nguoiTra || !!d.con?.some((c) => c.group === 'yt_tra_lai' || !!c.nguoiTra);
-export type TabNhacViec = 'qt' | 'nay' | 'muon';
-/** Thứ tự trong tab: hạn gấp nhất trên, cùng hạn → Khẩn trước (web xếp lại sau khi chen dòng "✓ Đã xong"). */
-export const xepNhacViec = <T extends DongNhacViec>(ds: T[]): T[] => ds.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || Number(laKhan(b)) - Number(laKhan(a)));
-export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[]): { qt: T[]; nay: T[]; muon: T[]; n: number } {
-  const toi = dongNhinThay(dongCuaToi(dong)).filter((d) => !laViecChamCheo(d) && (d.mine || !!(d.con as readonly T[] | null | undefined)?.some((c) => c.mine)));
-  const xep = xepNhacViec;
-  const qt = xep(toi.filter((d) => laKhan(d) || laBiTraLai(d)));
-  const nay = xep(toi.filter((d) => d.urgency === 'today')), muon = xep(toi.filter((d) => d.urgency === 'overdue'));
-  return { qt, nay, muon, n: new Set([...qt, ...nay, ...muon].map((d) => d.key)).size };
+export type MucNhacViec = 'nay' | 'muon' | 'toi';
+export const MUC_NHAC_VIEC: readonly MucNhacViec[] = ['nay', 'muon', 'toi'];
+/** Hạn sớm trước (tính cả giờ), cùng hạn → Khẩn trước (web xếp lại sau khi chen dòng "✓ Xong"). */
+export const xepNhacViec = <T extends DongNhacViec>(ds: T[]): T[] => ds.sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio) || Number(laKhan(b)) - Number(laKhan(a)));
+export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[], homNay: string, gioNay: string): Record<MucNhacViec, T[]> & { n: number } {
+  const ra: Record<MucNhacViec, T[]> = { nay: [], muon: [], toi: [] };
+  const tuan = homNay && addDaysIso(homNay, 6);
+  for (const d of dongNhinThay(dongCuaToi(dong))) {
+    if (laViecChamCheo(d) || !(d.mine || (d.con as readonly T[] | null | undefined)?.some((c) => c.mine))) continue;
+    if (d.urgency === 'overdue' || (d.urgency === 'today' && daQuaHan(d.due, d.gio, homNay, gioNay))) ra.muon.push(d);
+    else if (d.urgency === 'today') ra.nay.push(d);
+    else if ((!!d.due && d.due > homNay && d.due <= tuan) || laKhan(d) || laBiTraLai(d)) ra.toi.push(d);
+  }
+  for (const m of MUC_NHAC_VIEC) xepNhacViec(ra[m]);
+  return { ...ra, n: ra.nay.length + ra.muon.length };
+}
+/** Tên nhóm trong khung = tên loại việc; Trao đổi với PH ghi rõ về việc gì (`loaiBaoPh`). */
+const TEN_BAO_PH: Record<LoaiBaoPh, string> = {
+  test: t('Trao đổi với PH về kết quả Test'), vi_pham: t('Trao đổi với PH về vi phạm'), nhac_nho: t('Trao đổi với PH về nhắc nhở'), tinh_hinh: t('Trao đổi với PH về tình hình học tập'),
+  sos: t('Trao đổi với PH về Phối hợp SOS'), meeting: t('Trao đổi với PH sau họp'), chuyen_lop: t('Trao đổi với PH về chuyển lớp'),
+};
+export const tenNhomNhac = (d: { group: string; loaiBaoPh?: string | null }): string => TEN_BAO_PH[d.loaiBaoPh as LoaiBaoPh] ?? NHAN_LOAI_VIEC[d.group] ?? d.group;
+/** Gom một mục theo loại việc: loại có hạn sớm nhất đứng trước, trong loại giữ thứ tự `xepNhacViec`. Không cắt bớt. */
+export function gomNhacViec<T extends DongNhacViec>(ds: readonly T[]): { ten: string; ds: T[] }[] {
+  const ra = new Map<string, T[]>();
+  for (const d of xepNhacViec([...ds])) { const k = tenNhomNhac(d); ra.set(k, [...(ra.get(k) ?? []), d]); }
+  return [...ra].map(([ten, x]) => ({ ten, ds: x }));
+}
+type EmNhac = { studentId?: number | null; studentName?: string | null };
+/**
+ * Hai cột đầu của một dòng: `lop` (null = việc không theo lớp, việc giao tay: `chu` đứng cả hai cột) · `chu` = tên HV / "n HV" / phần chữ còn lại sau khi bỏ mã lớp ·
+ * `ten` = tên các HV (rê chuột).
+ */
+export function dongNhac(d: EmNhac & { group: string; classCode?: string | null; ten?: string; title?: string; emIds?: readonly number[]; emTen?: readonly string[] | null; count?: number | null; emBoSung?: readonly { id: number; ten: string }[]; con?: readonly EmNhac[] | null }):
+  { lop: string | null; chu: string; ten: string[] } {
+  const lop = d.group === 'mgmt' ? null : d.classCode || null;
+  if (!lop) return { lop, chu: d.studentName || d.ten || d.title || '', ten: [] };
+  const em = new Map<number, string>();
+  for (const x of d.con?.length ? d.con : [d]) if (x.studentId != null) em.set(x.studentId, x.studentName ?? '');
+  for (const x of d.emBoSung ?? []) em.set(x.id, x.ten);
+  const ten = em.size ? [...em.values()] : [...(d.emTen ?? [])];
+  const n = em.size || d.emIds?.length || d.count || ten.length;
+  const chu = n === 1 && ten[0] ? ten[0] : n ? t('{n} HV', { n }) : (d.studentName ?? '').split(' · ').filter((x) => x !== lop && x !== `Lớp ${lop}`).join(' · ');
+  return { lop, chu, ten };
 }
 
 type TinChuong = { kind: string | null; entity_type?: string | null; con_viec?: number | null };
@@ -163,10 +200,13 @@ export type KetQuaTin = { tone: 'ok' | 'bad' | 'trung'; chu: string };
 const KQ_YC: [RegExp, KetQuaTin['tone'], string][] = [
   [/ · Đã duyệt$/, 'ok', t('Đã duyệt')], [/ · Bị từ chối:? ?/, 'bad', t('Từ chối')], [/ · Đã trả lời:? ?/, 'trung', t('Đã trả lời')], [/ · Tự đóng:? ?/, 'trung', t('Tự đóng')],
 ];
+/** N334: tin quá hạn đứng ĐẦU tiêu đề ("Đã làm theo yêu cầu, Head chưa trả lời trong hạn · {loại} · {HV}"). */
+const DAU_YC: [string, KetQuaTin['tone'], string][] = [['Đã làm theo yêu cầu, ', 'ok', t('Đã làm theo yêu cầu')], ['Chưa làm theo được: ', 'bad', t('Chưa làm theo được')]];
 export function tachTin(n: { kind: string | null; title: string }): { kq: KetQuaTin | null; chu: string } {
   /* GD-4d (⓪ dòng 18, ⑤ H5): tên bậc trong tin (chuỗi máy chủ "Thu hồi Report 2") viết hoa, dạng tắt — một khái niệm một cách viết. */
   const tieuDe = bacNgan(n.title ?? '');
   if (n.kind === 'duyet_ket_qua' || n.kind === 'duyet_tu_choi') {
+    for (const [dau, tone, chu] of DAU_YC) if (tieuDe.startsWith(dau)) return { kq: { tone, chu }, chu: tieuDe[dau.length].toUpperCase() + tieuDe.slice(dau.length + 1) };
     for (const [re, tone, chu] of KQ_YC) {
       const m = re.exec(tieuDe);
       if (!m) continue;

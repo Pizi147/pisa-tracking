@@ -26,7 +26,8 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { GocLichThi, khoangThang } from './GocLichThi.tsx';
 import { NganXuatDs } from './NganXuatDs.tsx';
 import { GocPhanCongGv } from './GocPhanCongGv.tsx';
-import { BangHvGon, BangSosGon, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
+import { useThaoTacDongHocVien } from '../classes/thaoTacDongHocVien.tsx';
+import { BangHvGon, BangSosGon, KHONG_QUYEN, TheHvGon, coPaQuaHan, type EmVai, type MoViec, type HvGon, type LopGon, type NhomLop, type VaiBang, type ViecEm } from './DanhSachHvLop.tsx';
 import {
   LOC_CASE, LOC_HOC_VIEN_NHAN, LOC_KET_QUA, LOC_KY_NANG, NHAN_LOC_CASE, NHAN_LOC_KET_QUA, KIEU_KHOANG, badgeHienTheoVai, badgeLop, docLocThem, duongLichTest,
   khoangMacDinh, khopLocThem, locThemBat, nhanKhoang, type BadgeLop, type KieuKhoang,
@@ -143,6 +144,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const cnUrl = params.get('cn') ?? params.get('branchId');
   const branchId = cnUrl ? Number(cnUrl) : null;
   /* Góc Phân công còn nháp có thể giữ việc đổi chi nhánh lại ("Ở lại") → chỉ nhớ khi URL đã đổi thật. */
+  const lopLoc = useRef<{ id: number; code: string } | null>(null);   // lớp đang lọc rời danh sách (HV cuối vừa chuyển đi, chữ tìm không khớp) thì ô vẫn ghi mã lớp, không "—"
   const chiNhanhCho = useRef<number | null>(null);
   useEffect(() => {
     if (branchId === null || chiNhanhCho.current !== branchId) return;
@@ -217,6 +219,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     else navigate(it.href);
   };
   const lamMoi = () => { invalidate('/my-work'); invalidate('/hoc-vien-lop'); trang.reload(); work.reload(); theoVai.reload(); };
+  /* Đợt 10 việc 8: ⋯ của mọi dòng dùng MỘT hook ở trang — danh sách tải lại, dòng mất (Chuyển lớp "Ngay hôm nay", Thôi học) thì panel vẫn còn. Lớp + quyền: từng dòng tự truyền. */
+  const thaoTac = useThaoTacDongHocVien({ laLopThuong: false, quyen: KHONG_QUYEN, onDone: lamMoi });
   const [xuat, setXuat] = useState(false);
   const [idsLichThi, setIdsLichThi] = useState<number[]>([]);
 
@@ -380,7 +384,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     <span role="group" aria-label={t('Chương trình')} className="doan">
       {(['ft', 'thuong'] as const).map((k) => (
         <button key={k} type="button" aria-pressed={khung === k} onClick={() => { if (khung !== k) { nhoKhung(k); setParam({ khung: k }); } }}>
-          {k === 'ft' ? (dienThoai ? 'FT' : 'Fast Track') : dienThoai ? 'LT' : t('Lớp thường')}<b className="tabular-nums">{soLopTheoKhung[k]}</b>
+          {k === 'ft' ? (dienThoai ? 'FT' : 'Fast Track') : t('Lớp thường')}<b className="tabular-nums">{soLopTheoKhung[k]}</b>
         </button>
       ))}
     </span>
@@ -455,8 +459,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* GD-13a (⑥ R6.2): MỘT thứ tự hàng lọc mọi tab — Tìm · Mọi lớp · Mọi TVV · lọc riêng của tab (Mọi lớp nay có cả ở Tất cả). Lịch thi giữ ô TVV riêng (GD-13b).
      GD-5 (R5.2 #54): ô lọc có tìm — lớp của tôi lên trước, rồi các lớp khác của trang (dữ liệu đã nạp, không gọi thêm). */
   /* Tìm không ra lớp nào (máy chủ lọc theo chữ tìm): ẩn ô thay vì "Không có lớp để chọn" — trừ khi đang lọc một lớp (còn ✕ để bỏ). */
+  lopLoc.current = data?.rows.find((c) => c.id === chiLop) ?? lopLoc.current;
   const locLop = ((data?.rows.length ?? 0) > 0 || !!chiLop) && (
-      <ChonLop className="lt-o-loc w-[176px] max-sm:w-[calc(50%-4px)]" gon ariaLabel={t('Lớp')} macDinhTrong={t('Mọi lớp')} value={chiLop} onChange={(v) => setParam({ classId: v ? String(v) : null })}
+      <ChonLop className="lt-o-loc w-[176px] max-sm:w-[calc(50%-4px)]" gon maCu={lopLoc.current?.id === chiLop ? lopLoc.current?.code : undefined} ariaLabel={t('Lớp')} macDinhTrong={t('Mọi lớp')} value={chiLop} onChange={(v) => setParam({ classId: v ? String(v) : null })}
         ds={nhomLopToi((data?.rows ?? []).filter((c) => khung === 'tat-ca' || khungCua(c.scoringMode) === khung).map((c) => ({ id: c.id, ma: c.code,
           phu: phuLop({ ct: c.route ? `${c.programmeCode ?? 'FT'} ${c.route}` : c.programmeCode, cn: branchId ? null : c.branchName, siSo: c.studentCount, tuan: c.currentWeek }) })), lopToi)} />
   );
@@ -633,8 +638,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 ) : undefined} />
             ) : (
               <>
-                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
-                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
+                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
+                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
                 {/* Phân trang chỉ cuối bảng (B-04 cũ — bỏ bản lặp trên). */}
                 {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
               </>
@@ -696,6 +701,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
             : goc === 'lich-thi' ? { macDinh: ['ten', 'gmail', 'lop', 'coSo', 'target', 'lichThi', 'ketLuan', 'ghiChuHop'] as KhoaCotXuatDs[] }
             : { mauMacDinh: 'ket-qua-thi' as const, macDinh: COT_XUAT_TAT_CA })} />
       )}
+      {thaoTac.panels}
       {viecMo && viecMo.ds[viecMo.i] && (
         <PanelViec key={viecMo.ds[viecMo.i].key} it={viecMo.ds[viecMo.i]} onDong={() => setViecMo(null)} onDaLam={lamMoi}
           onTiep={viecMo.i + 1 < viecMo.ds.length ? () => setViecMo({ ...viecMo, i: viecMo.i + 1 }) : null} />

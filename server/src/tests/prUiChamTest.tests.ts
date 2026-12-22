@@ -71,7 +71,7 @@ export async function runPrUiChamTestTests(t: Kit) {
     const viec = nhom.map((g: any) => g.viec).sort();
     assert(JSON.stringify(viec) === JSON.stringify(['huỷ · Head từ chối dời', 'huỷ · vắng 2 lần']), JSON.stringify(viec));
     assert(d.chipDongKyNang(o({ huyVang: true }), '2026-09-14')?.chu === 'huỷ · vắng 2 lần', 'dòng hộp một đợt');
-    assert(d.chipDongKyNang({ ...o({}), trangThai: 'xong', khongDuThi: true, sit: 'sat' }, '2026-09-14', null, true)?.chu === 'Không dự thi', 'MT cũ: Không dự thi (N38 L3)');
+    assert(d.chipDongKyNang({ ...o({}), trangThai: 'xong', khongDuThi: true, sit: 'sat' }, '2026-09-14', null, true)?.chu === 'Đã huỷ', 'MT cũ: Đã huỷ (N342)');
   });
 
   check('UCT-5 (rà #534) · S Ex ở Kế hoạch Test: xoá → mất khỏi lưới; Hoàn tác (khôi phục) → trở lại đúng lượt cũ, nhật ký xoá + khôi phục', () => {

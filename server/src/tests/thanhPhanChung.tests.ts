@@ -602,7 +602,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
 
   check('BADGE-QUA-HAN · hạn đã qua = MỘT badge đỏ chung (`BadgeHan`); không chữ đỏ / chip tự dựng cạnh "quá hạn n ngày" (chủ SP 15/11)', () => {
     const nh = doc('web/src/ui/Nhan.tsx');
-    assert(/export function BadgeHan/.test(nh) && /addDaysIso\(homNay, -ngay\)/.test(nh) && /<DauHan muc=\{muc\} \/>\{ngayNgan\(han\)\}/.test(nh), 'QuaHan + ChipHan (24/11) chỉ ngày tô màu (QuaHan: hạn = hôm nay − n), không badge');
+    assert(/export function BadgeHan/.test(nh) && /addDaysIso\(homNay, -ngay\)/.test(nh) && /<DauHan muc=\{muc\} \/><span>\{ngayNgan\(han\)\}<GioHan gio=\{gio\} \/><\/span>/.test(nh), 'QuaHan + ChipHan (24/11) chỉ ngày tô màu (QuaHan: hạn = hôm nay − n), không badge');
     assert(/if \(t === 'qua-han'\) return <BadgeHan muc="qua"/.test(doc('web/src/ui/ui.tsx')), 'NhanTrangThai quá hạn = BadgeHan');
     assert(/if \(tt === 'qua-han'\) return <BadgeHan/.test(nh) && /if \(tt === 'qua_han'\) return <BadgeHan/.test(doc('web/src/modules/yThuc/NhanViPham.tsx'))
       && /tong === 'qua'\s*\? `\$\{lopBadgeHan\('qua'\)\}/.test(doc('web/src/modules/yThuc/khoiYThuc.tsx')), 'XM-1: quá hạn của Case / vi phạm / việc Ý thức = BadgeHan');
@@ -616,7 +616,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(!loi.length, `dáng quá hạn tự dựng — dùng BadgeHan / QuaHan / ChipHan: ${loi.slice(0, 5).join(' | ')}`);
   });
 
-  check('KHONG-TRAN-CHU · chip chữ dài (mốc vi phạm "REPORT 4 + MEETING CX/GĐCN", mức Cần hỗ trợ) xuống dòng TRONG khung: không cao cố định, ▾ giữ cuối; có công cụ quét DOM (chủ SP 15/11)', () => {
+  check('KHONG-TRAN-CHU · chip chữ dài (mốc vi phạm "RP 2.1 + M", mức Cần hỗ trợ) xuống dòng TRONG khung: không cao cố định, ▾ giữ cuối; có công cụ quét DOM (chủ SP 15/11)', () => {
     const bl = doc('web/src/modules/yThuc/BangLan.tsx');
     const dauChip = bl.indexOf('export function ChipBac'); const chip = bl.slice(dauChip, bl.indexOf('{mo && (', dauChip));
     assert(/inline-flex min-h-6 max-w-full/.test(chip) && !/[\s`"]h-6\b|max-sm:h-11/.test(chip) && /shrink-0 text-xs text-slate-500">▾/.test(chip), 'ChipBac: min-h, không h-6, ▾ shrink-0');

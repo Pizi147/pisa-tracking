@@ -36,7 +36,7 @@ export async function runRkcYThucTests(t: any) {
     assert(v.classId === LOP, JSON.stringify(v));
   }));
 
-  check('RKC3a-4 · thu hồi lần GIỮA chuỗi (đã có Report 2): QL hỏi → thu hồi, Report 2 giữ', () => thu(() => {
+  check('RKC3a-4 · thu hồi lần GIỮA chuỗi (đã có RP 1.2): QL hỏi → thu hồi, RP 1.2 giữ', () => thu(() => {
     const sid = moiEm();
     const [v1, v2] = nVp(sid, 2);
     const r1 = xuLy(sid, [v1]); const r2 = xuLy(sid, [v2]);

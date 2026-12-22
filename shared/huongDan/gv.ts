@@ -274,7 +274,7 @@ export const HD_GV: HuongDan = {
       khiCo: 'Head đổi GV dạy lớp và tạo việc bàn giao: GV cũ viết cho GV mới.',
       buoc: ['Ghi góp ý từng HV, chữ tự lưu khi rời ô.', 'Ghi <b>Nhận xét chung cả lớp</b> nếu cần.', 'Bấm <b>Xác nhận bàn giao</b>.'],
       xong: 'Đã xác nhận bàn giao.',
-      han: '{han:ban_giao_doi_gv}; GV cũ còn xem lớp cũ {han:ban_giao_doi_gv.xemNgay}.',
+      han: '{han:ban_giao_doi_gv}, đổi từ tuần sau: {hang:cn_doi_gv}; GV cũ còn xem lớp cũ {han:ban_giao_doi_gv.xemNgay}.',
       khongDuoc: ['GV cũ nghỉ: GVCN viết, lớp chưa có GVCN thì Head.'],
       sau: 'GV mới nhận tin khi xác nhận xong.',
       tuKhac: ['đổi gv', 'bàn giao', 'handover'],
@@ -376,7 +376,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'yeu-cau', ten: 'Theo dõi yêu cầu đã gửi', nhom: 'khac',
       loiChinh: { man: 'yeu-cau', chu: 'Công việc › Yêu cầu của tôi', duong: '/cong-viec/yeu-cau' },
-      buoc: ['Mở <b>Công việc › Yêu cầu của tôi</b>.', 'Chờ duyệt · Đã duyệt · Bị từ chối (kèm lý do); bị từ chối: sửa và gửi lại.'],
+      buoc: ['Mở <b>Công việc › Yêu cầu của tôi</b>.', 'Đang chờ thì <b>Sửa</b> hoặc <b>Rút</b> ngay tại dòng; bị từ chối thì sửa và gửi lại.'],
       tuKhac: ['đề nghị', 'request'],
     },
     {
@@ -410,7 +410,7 @@ export const HD_GV: HuongDan = {
   tinhHuong: [
     {
       id: 'em-vang-test', ten: 'HV vắng Test', the: 'nhap-diem',
-      may: ['Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.', 'Lớp thường: dời sang tuần sau, không bao giờ huỷ.', 'Tuần Test đã qua từ 2 tuần: ghi Không dự thi, không dời.'],
+      may: ['Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.', 'Lớp thường: dời sang tuần sau, không bao giờ huỷ.', 'Tuần Test đã qua từ 2 tuần: ghi Đã huỷ, không dời.'],
       ban: 'Gõ <b>-</b> hoặc bấm <b>Vắng</b>; ghi nhầm: <k>⋯</k> rồi <b>Bỏ vắng</b>, HV về tuần cũ.',
       ai: ['Mock lần 1: GVCN, GV kỹ năng đó nhận tin; tuần mới có việc nhập lại.', 'Mock lần 2: không việc, không tin; lớp thường từ lần 2: GVCN nhận tin.'],
       tuKhac: ['vang', 'vắng', 'nghỉ', 'absent', 'dời'],
@@ -472,7 +472,7 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'cho-ql', ten: 'Chờ Head duyệt lâu',
-      may: ['Head trả lời trong {han:ql_duyet_pa}; quá hạn Head và Quản trị nhận tin.', 'PA khác quy chế quá {han:giu_pa_gv}: máy chốt theo PA của GV.'],
+      may: ['Head trả lời trong {han:ql_duyet_pa}; quá hạn thì làm theo yêu cầu, bạn nhận tin.', 'PA khác quy chế quá {han:giu_pa_gv}: máy chốt theo PA của GV.'],
       ban: 'Xem ở <b>Yêu cầu của tôi</b>; Head chưa trả lời thì rút được.',
       ai: ['PA cũ vẫn chạy trong lúc chờ.'],
       tuKhac: ['chờ duyệt', 'duyệt lâu', 'yêu cầu', 'approval'],
@@ -750,7 +750,7 @@ export const HD_GV: HuongDan = {
   luat: [
     { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.', 'Chấm Speaking chung không tính quá hạn.'] },
     { id: 'han-xac-nhan', ten: 'Hạn Xác nhận PA', buoc: ['{han:xac_nhan_case} từ ngày chốt lượt, tính cả ngày đầu.', 'SOS 3 / Gấp: {han:xac_nhan_case.ngayGap}.', 'Progress Test lớp thường: Xác nhận Case trong {han:xac_nhan_case}.'] },
-    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>Thứ Ba</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
+    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
       chi: { hd: ['cv-dong', 'cd-dong'], duong: '/cong-viec', chu: 'Mỗi việc có chip hạn ở cuối dòng.' } },
     { id: 'han-vi-pham', ten: 'Hạn Xử lý vi phạm', buoc: ['HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.', 'Bậc cần Head thì Head duyệt; lưu xử lý → TVV báo phụ huynh trong {han:bao_ph_vi_pham}.'] },
     { id: 'han-ql', ten: 'Head trả lời đề xuất', buoc: ['Head trả lời Đề xuất PA / Xin hỗ trợ trong <b>hạn duyệt</b> (mặc định {han:ql_duyet_pa}, Quản trị đổi được), tính cả ngày gửi.'] },

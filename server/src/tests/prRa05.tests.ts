@@ -92,7 +92,7 @@ export async function runPrRa05Tests(t: any) {
       const id = yc.taoYeuCau(conn, { loai: 'sua_khai_bac', doiTuongLoai: 'hoc_vien_khai_bac', doiTuongId: hv, hocVienId: hv, nguoiXin: P.coreTeacher.userId,
         lyDo: 'Thử PR-05', duLieu: { bac: 1 } });
       const ma = (fn: () => unknown) => { try { xoaNho(); fn(); return 200; } catch (e: any) { return e?.status ?? 500; } finally { xoaNho(); } };
-      eq([ma(() => yc.duyetYeuCau(cx, id)), ma(() => yc.tuChoiYeuCau(cx, id, 'Hồ sơ giấy chỉ có Report 2'))], [403, 403], 'CX MB duyệt / từ chối');
+      eq([ma(() => yc.duyetYeuCau(cx, id)), ma(() => yc.tuChoiYeuCau(cx, id, 'Hồ sơ giấy chỉ có RP 1.2'))], [403, 403], 'CX MB duyệt / từ chối');
       eq((conn.prepare('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?').get(id) as any).trang_thai, 'cho', 'thẻ vẫn chờ');
       eq([ma(() => yc.hopChoDuyet(cx)), yc.demYeuCau(cx).cho], [403, 0], 'CX: không hộp Chờ duyệt, không số');
     }));

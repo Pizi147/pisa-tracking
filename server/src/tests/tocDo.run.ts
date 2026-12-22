@@ -1782,7 +1782,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 22fa3e9420b8585f · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9.
        Gộp PR-87 / PR-90 (9d551a964): đảo lại đúng dòng đó trong bản build → cả 11 băm trùng băm của 9d551a964 (tocDo EXIT 0).
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
-    'QL toi': 'ca8719df1a6c66c4', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '82c6e6c624941503', 'GVBM toi': '07274039e6781024',
+    'QL toi': 'a2082fabb9b7a593', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a5c9dd50f113f2e8', 'GVBM toi': '3a463a4a6dceec98',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1826,8 +1826,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '82c6e6c624941503', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '1d28834406051321', 'QT tat-ca': '60516c117d471264',
-    'QT tat-ca cn': '528e491b3b89ff52', 'QL gvcn': '190255d97d9d92e9', 'GVS toi': '02ee80f9207a4c2d',
+    'GVCN_THUONG toi': 'a5c9dd50f113f2e8', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': 'de5aa1fb9ad02c43', 'QT tat-ca': '68e0bee95dced0cd',
+    'QT tat-ca cn': '2048d7f02bcb44c2', 'QL gvcn': '41b504560ed20607', 'GVS toi': 'd02869aa33b8cbaa',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1869,6 +1869,18 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        loại việc · kỹ năng · MT · loại PA (khoá `gop:…|v…|k…|m…|p…`); ② HV 49 có MT2 đủ điểm, không SOS → 3 việc phối hợp MT1 chưa làm "Thay bởi MT2"; ③ Mini Test chỉ ở người dạy giữ nó
        (GV S thôi thấy `minitest:1` của GV W). Đã so JSON ×3 nền 91ba7cfb9 ↔ nhánh, 11 góc: ngoài ba điều đó không việc nào mất, thêm hay đổi thứ tự.
        Trước: GVCN toi 6baa9f1ebe3333fd · GVBM toi 53995b58d6b06e4c · GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 · GVS toi fdea1912d5102137 (giá trị mới thay tại chỗ) */
+    /* Đợt 10 · Việc 1 (N325): chụp lại 8 băm (QT / GVBM / ADMIN toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ gợi ý (`hint`) của hai nhóm: Trao đổi với PH ghi riêng hạn vi phạm, Kết quả PA
+       đọc thứ từ bảng hạn. Đã so JSON ×3 main 91ba7cfb9 ↔ nhánh, 11 góc: 3.894 dòng việc trùng, không thêm, không mất, không việc nào đổi hạn.
+       Trước: QL toi ca8719df1a6c66c4 · GVCN toi 6baa9f1ebe3333fd · GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 · GVS toi fdea1912d5102137 */
+    /* Đợt 10 phiên B (N346, N351, chủ SP 22/12): chụp lại 6 băm (QL / QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ: tên bậc "Report 1 · WL 2 · Report 4 + Meeting CX/GĐCN" → "RP 1.1 · WL2 · RP 2.1 + M";
+       "Tuần bắt đầu" (câu nhắc hồ sơ thiếu) và "Tuần bắt đầu học" (tên trường thiếu) → "Tuần bắt đầu LT". Đã kiểm: thay ngược các chữ đó trong JSON thì cả 11 băm trùng ảnh trước.
+       Trước: GVCN toi / GVCN_THUONG toi 6baa9f1ebe3333fd · QL tat-ca 77abab336486d358 · QT tat-ca f258e3a6e6dfa4d2 · QT tat-ca cn f871c7603393befb · QL gvcn 00a22e2ee5ff9514 (giá trị mới thay tại chỗ ở các dòng băm phía trên) */
+    /* Đợt 10 gộp hai phiên: chụp lại 8 băm trên bản gộp (QT / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý CHỈ chữ: cộng hai chú thích trên, thêm câu gợi ý nhóm Bàn giao (Việc 5, N333:
+       "Hạn: Chủ nhật trước tuần HV vào lớp"). Đã so JSON ×3 main 91ba7cfb9 ↔ trước gộp ↔ sau gộp, 11 góc: ba câu `hint` và chữ của phiên B, không việc nào thêm, mất hay đổi hạn.
+       Trước: QL toi 602122dc2ad68d9c · GVCN toi a4f1a7723695541e · GVBM toi 53995b58d6b06e4c · GVCN_THUONG toi a4f1a7723695541e · QL tat-ca 5746415d13e7627b · QT tat-ca a4a3754e89a43c80 · QT tat-ca cn 8e874e394427cdb7 · QL gvcn e4783e9c7ae45073 */
+    /* Gộp Đợt 10 vào Đợt 11: chụp lại 9 băm (QT / ADMIN toi giữ). Đã so JSON ×3 Đợt 11 trước gộp ↔ sau gộp, 11 góc: cùng việc, cùng dòng, cùng thứ tự, cùng số đếm; chỉ khác CHỮ của Đợt 10
+       (tên bậc "Report 1" → "RP 1.1", "Tuần bắt đầu học" → "Tuần bắt đầu LT", câu gợi ý nhóm).
+       Trước: QL toi ca8719df1a6c66c4 · GVCN / GVCN_THUONG toi 82c6e6c624941503 · GVBM toi 07274039e6781024 · QL tat-ca 1d28834406051321 · QT tat-ca 60516c117d471264 · QT tat-ca cn 528e491b3b89ff52 · QL gvcn 190255d97d9d92e9 · GVS toi 02ee80f9207a4c2d */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
