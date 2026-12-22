@@ -94,6 +94,7 @@ export const EN_GIAO_VIEC_2 = {
   /* XM-2: hàng Hoàn thành của việc đã xong */
   'Phụ trách nay': 'Now in charge',
   'Đã giao cho': 'Assigned to',   // Đợt 8 · Việc 2: hàng đầu panel người cũ
+  'Việc này đã chuyển cho người khác — bạn chỉ xem.': 'This task has moved to someone else — view only.',
   /* N273 c9: việc chính SOS khép vì lượt SOS mới */
   'Thay bởi {mt}': 'Replaced by {mt}',
   /* N295 ㉑ ㉒: việc chính tự xong, hỏi Hoàn thành / Để mở; xoá việc chính còn việc con */

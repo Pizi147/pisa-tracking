@@ -345,7 +345,7 @@ export function boNhac(p: Principal, blId: number, body: { userIds?: unknown }):
 /** Viết bình luận / trả lời (`traLoiId`, `nhac`) → dòng vừa lưu (web chỉ thêm dòng này). Chuông + Theo dõi trong cùng tx. */
 export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body: { noiDung?: unknown; traLoiId?: unknown; nhac?: unknown; coAnh?: unknown }): DongGui {
   const v = congBinhLuan(p, loai, id);
-  if (v.chiDoc) throw forbidden('Việc đã giao cho người khác — bạn chỉ xem.');
+  if (v.chiDoc) throw forbidden('Việc này đã chuyển cho người khác — bạn chỉ xem.');
   const noiDung = docChu(body.noiDung, body.coAnh === true);
   const chuBao = noiDung || 'Ảnh';   // chuông / Theo dõi của bình luận chỉ có ảnh
   const k = kiemNhac(loai, id, v, docNhac(body.nhac, p));

@@ -80,9 +80,10 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
       'a5: Hoàn tác Xác nhận Case → nhóm bỏ ✓ HV (còn n), một việc → dòng bỏ ✓');
   });
 
-  check('N272 a7 · Xác nhận cả nhóm: ô chung còn câu mẫu → PA đã có nội dung quy chế giữ nội dung của nó', () => {
+  /* N321 (chủ SP 22/12): bỏ câu mẫu — ô chung mở ra trống; trống thì PA đã có nội dung GV ghi giữ nội dung đó (nhãn máy gán không tính). */
+  check('N272 a7 · Xác nhận cả nhóm: ô chung trống → PA đã có nội dung GV ghi giữ nội dung của nó', () => {
     const s = doc('web/src/modules/congViec/XacNhanPaLo.tsx');
-    assert(/const giuCu = moTa\.trim\(\) === mau\.trim\(\)/.test(s) && /x\.pa\?\.moTa/.test(s), 'PA có moTa ≥ tối thiểu gửi lại moTa đó khi ô chung chưa sửa');
+    assert(/moTa\.trim\(\) \? '' : noiDungGvCuaPa\(x\.pa\?\.moTa\)/.test(s), 'PA có nội dung GV gửi lại nội dung đó khi ô chung trống');
   });
 
   check('N272 a10 · panel còn chữ chưa lưu (ô lưu lỗi): tải lại / đóng thẻ → trình duyệt hỏi', () => {
