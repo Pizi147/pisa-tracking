@@ -56,4 +56,8 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     assert(/\.cvA-ct \{[^}]*white-space: nowrap[^}]*text-overflow: ellipsis/.test(css), '.cvA-ct phải một dòng, cắt "…"');
     assert(!/NguoiGiu/.test(s.slice(s.indexOf('function HanA'), s.indexOf('const chipMucA'))), 'HanA còn người giữ việc (cột hạn chỉ ngày)');
   });
+  check('Đợt 12 mục 19 · đổi người xem: chỉ khoá bấm khi ĐANG tải — tải hỏng thì `cu` còn bật (useApi giữ dữ liệu cũ) mà dòng phải bấm lại được', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
+    assert(s.includes("inert: cu && refreshing ? '' : undefined"), '#cv-tab-than phải inert theo cu && refreshing');
+  });
 }
