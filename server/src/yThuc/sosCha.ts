@@ -74,6 +74,8 @@ const THAY = 'thay:';
 const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
+/** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
+const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt'))`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -208,7 +210,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
-        AND ${LUOT_CO_VIEC_SONG}`,
+        AND ${LUOT_XEM_DUOC}`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = o.boMoTa ? new Map<number, string>() : moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));   // `boMoTa`: nơi chỉ đọc người theo dõi (danh sách Đang theo dõi) — bỏ ~6 câu
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
@@ -517,13 +519,16 @@ function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | n
   });
 }
 
+/** Các lượt Mock TRƯỚC lượt đang xét (`a`; ?1 HV · ?2 lượt · ?3 số MT · ?4 lộ trình): lộ trình cũ hơn, hoặc cùng lộ trình mà số MT nhỏ hơn. */
+export const LUOT_MOCK_TRUOC = `a.student_id = ?1 AND a.id != ?2 AND (COALESCE(a.cycle_id, 0) < COALESCE(?4, 0) OR (a.cycle_id IS ?4 AND a.attempt_no < ?3))
+        AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'`;
 /**
  * N273 c9 (chủ SP 18/12): lượt SOS MỚI mở (lượt sinh việc phối hợp lần đầu) → việc chính các lượt Mock TRƯỚC của HV còn mở tự khép "Thay bởi MTn"
- * (`ly_do` 'thay:n', lịch sử 'thay'). Việc con của lượt cũ giữ nguyên (N86). TRONG tx. Người bấm Mở lại được (`hoanThanhCha`).
+ * (`ly_do` 'thay:n', lịch sử 'thay'). Việc con chưa làm của lượt cũ đóng theo: `dongViecLuotCu` (N331, thay N86). TRONG tx. Người bấm Mở lại được (`hoanThanhCha`).
  */
 export function khepLuotCu(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }): void {
   const ids = (db().prepare(`SELECT a.id FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
-      WHERE a.student_id = ?1 AND a.id != ?2 AND (a.cycle_id IS NOT ?4 OR a.attempt_no < ?3) AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'
+      WHERE ${LUOT_MOCK_TRUOC}
         AND vc.xong_luc IS NULL AND ${LUOT_CO_VIEC_SONG}`).all(attempt.student_id, attempt.id, attempt.attempt_no, attempt.cycle_id ?? null) as { id: number }[]).map((r) => r.id);
   if (!ids.length) return;
   const luc = nowIso();

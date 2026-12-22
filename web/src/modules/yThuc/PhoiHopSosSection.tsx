@@ -226,7 +226,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
-  const khoiPhucDuoc = a.status === 'removed' && (COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '');
+  const khoiPhucDuoc = a.status === 'removed' && ((COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '') || a.removeReasonCode === 'system_thay_mt');
   const moLai = async () => {
     setBusy(true);
     try {

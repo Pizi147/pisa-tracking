@@ -476,7 +476,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id,
-            x.remove_reason_code, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
+            x.remove_reason_code, x.remove_reason_text, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
             a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
             (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
@@ -501,9 +501,10 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const luuTru = (x: any) => x.status === 'removed' && x.remove_reason_code === LUU_TRU;
     const thiGan = (x: any) => x.status === 'removed' && x.remove_reason_code === THI_GAN;
     const huyHop = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_huy_hop';   // PR-C (bấm thử H3): họp đã huỷ vẫn là bước ✕ — BPXL mở lại được, Khôi phục ở panel
+    const thayMt = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_thay_mt';   // N331: việc MT cũ vẫn là bước ✕ "Thay bởi MTn" (K8)
     const theoCha = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_theo_cha';   // N269 ①: khép theo việc chính — bước ✓
     const cx = r0.cha_xong ? JSON.parse(r0.cha_xong) as [string, number | null, string | null] : null;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {
@@ -538,7 +539,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: 'theo việc chính', nguoi: cx?.[2] ?? null, ...moc(x.removed_at), ids: [x.removed_by], lam: [x.removed_by], cungLuc: song, viec: vx })
         : x.status === 'done'
           ? buoc({ khoa, ten: tenB, trangThai: 'xong', chiTiet: x.performed_by ? null : x.thuc_ten ?? null, nguoi: x.thuc_ten ?? null, ngay: x.performed_on, ids: lam, lam, cungLuc: song, nd: x.note ?? null, nhanNd: 'ghi_chu', viec: vx })
-          : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+          : buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: luuTru(x) ? DONG_LUU_TRU : thayMt(x) ? x.remove_reason_text : 'Đã bỏ', ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
       if (!laMeetingCx(x.kind)) Object.assign(t.buoc.at(-1)!, { pt: ptX, docRieng: (p: Principal) => giuBuoc(p, t, t.buoc.find((b) => b.khoa === khoa)!) || theoDoiCon(p, t.cn, `phoi_hop:${x.id}`) });
       const bp = ds(x.bp)[0];
       const tvvTen = r0.tvv_ten ?? null;
@@ -558,7 +559,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         if (ph === 'ket_qua') baoPh();
         const r = phan.find((y) => y.phan === ph);
         if (!r) continue;   // N273 c4: hai phần sinh cùng lúc với dòng Meeting — không còn bước ○
-        t.buoc.push(buocMeeting(t, r, `${khoa}:${ph}`, { tvvTen: r0.tvv_ten ?? null, homNay, cungLuc: song, dn: !!x.dn_bo, boChu: luuTru(x) ? DONG_LUU_TRU : huyHop(x) || x.status === 'done' ? COORDINATION_REMOVE_REASON_LABEL.system_huy_hop : 'GVCN đưa Meeting về Cần xử lý' }));
+        t.buoc.push(buocMeeting(t, r, `${khoa}:${ph}`, { tvvTen: r0.tvv_ten ?? null, homNay, cungLuc: song, dn: !!x.dn_bo, boChu: luuTru(x) ? DONG_LUU_TRU : thayMt(x) ? x.remove_reason_text : huyHop(x) || x.status === 'done' ? COORDINATION_REMOVE_REASON_LABEL.system_huy_hop : 'GVCN đưa Meeting về Cần xử lý' }));
       }
     }
     /* S11 (mockup v35 c1): Lịch họp của lượt ở bước Xếp lịch họp · GĐCN/CX ghi kết quả họp · TVV trao đổi với PH (bước còn hiệu lực). */

@@ -441,4 +441,86 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
       assert(kq.ok[0] === q.id && iv(cu.id).closed_reason === 'superseded', JSON.stringify(kq));
     });
   });
+
+  // ---------------------------------------------------------------- Việc 4 · việc phối hợp của MT cũ
+  const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const baoPhTvv: any = await import('../yThuc/baoPhTvv.ts');
+  const sosCha: any = await import('../yThuc/sosCha.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const ph = (n: number) => all('SELECT * FROM sos_coordination_actions WHERE attempt_id = ? ORDER BY id', MT(n));
+  const cha = (n: number) => one('SELECT * FROM viec_sos_cha WHERE attempt_id = ?', MT(n));
+  const tvvMo = (n: number) => all(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = ? AND v.trang_thai = 'mo'`, MT(n)).length;
+  /** Dựng MT1 SOS 3 sạch việc phối hợp cũ. */
+  const mt1Sos3 = () => {
+    dungHv();
+    const cu = all('SELECT id FROM sos_coordination_actions WHERE student_id = ?', sid).map((r) => r.id);
+    assert(!cu.length, `tiền đề: HV chưa có việc phối hợp: ${cu}`);
+    cham(1, 3);
+    assert(ph(1).length >= 2 && ph(1).every((x) => x.status === 'pending') && tvvMo(1) >= 1, `tiền đề MT1: ${JSON.stringify(ph(1).map((x) => [x.kind, x.status]))}`);
+    return ph(1);
+  };
+  const thayMt = (n: number) => ph(1).filter((x) => x.remove_reason_code === 'system_thay_mt' && x.remove_reason_text === `Thay bởi MT${n}`);
+
+  for (const sos of [1, 0] as const) check(`D11-2${sos ? 1 : 2} · MT2 ${sos ? 'còn SOS' : 'hết SOS'}: việc MT1 chưa làm tự đóng "Thay bởi MT2" (cả việc TVV), việc đã xong nguyên; nhập một kỹ năng thì chưa đóng`, () => thu(() => {
+    const cu = mt1Sos3();
+    const xong = cu.find((x) => !dm.laViecTvvBaoPh(x.kind) && !dm.laMeetingCx(x.kind));
+    if (xong) conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = '2026-11-05', note = 'Đã làm' WHERE id = ?`).run(xong.id);
+    diem(2, 'listening', sos ? 3 : 7);
+    assert(ph(1).filter((x) => x.status === 'pending').length === cu.length - (xong ? 1 : 0) && !cha(1)?.xong_luc, 'nhập một kỹ năng: chưa đóng');
+    diem(2, 'reading', 7); diem(2, 'writing1', 7); diem(2, 'writing2', 7); diem(2, 'speaking', 7);
+    assert(thayMt(2).length === cu.length - (xong ? 1 : 0) && !ph(1).some((x) => x.status === 'pending'), JSON.stringify(ph(1).map((x) => [x.kind, x.status, x.remove_reason_code, x.remove_reason_text])));
+    if (xong) assert(ph(1).find((x) => x.id === xong.id)!.note === 'Đã làm' && ph(1).find((x) => x.id === xong.id)!.status === 'done', 'việc đã xong nguyên');
+    assert(tvvMo(1) === 0 && !one(`SELECT 1 AS c FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = ? AND mp.trang_thai = 'mo'`, MT(1)), 'việc TVV + phần Meeting đóng theo');
+    assert(cha(1)?.ly_do === 'thay:2', `việc chính: ${JSON.stringify(cha(1))}`);
+    assert((ph(2).filter((x) => x.status === 'pending').length > 0) === !!sos, 'việc của MT2 không bị đụng');
+    assert(!mywork.myWork(QL, { nguoi: 'tat-ca' }).items.some((it: any) => String(it.key).includes(`sos_cha:${MT(1)}`)), 'Công việc: hết dòng SOS MT1');
+    /* K8: mở lại việc chính cũ vẫn đủ nội dung. */
+    assert(sosCha.chaCuaLuot([MT(1)], QL).get(MT(1))?.thay === 2, 'panel việc chính MT1 còn, ghi "Thay bởi MT2"');
+    const buoc = tuyen.dungTuyen(QL, { loai: 'phoi_hop', khoa: String(MT(1)) }).buoc.filter((b: any) => b.trangThai === 'bo');
+    assert(buoc.length >= thayMt(2).length && buoc.every((b: any) => String(b.chiTiet).startsWith('Thay bởi MT')), `Tuyến MT1 còn đủ bước: ${JSON.stringify(buoc.map((b: any) => [b.ten, b.chiTiet]))}`);
+  }));
+
+  check('D11-23 · họp MT1 đã xếp lịch thì giữ dòng Meeting, việc khác vẫn đóng', () => thu(() => {
+    const cu = mt1Sos3();
+    const hop = phoiHop.addCoordination(QL, MT(1), { kind: 'cx_meeting_student' });
+    assert(all(`SELECT 1 AS c FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`, hop.id).length === 2, 'tiền đề: hai phần Meeting');
+    conn.prepare(`UPDATE meeting_phan SET trang_thai = 'xong', ngay_gio = '2026-12-28 18:00' WHERE phoi_hop_id = ? AND phan = 'xep_lich'`).run(hop.id);
+    cham(2, 0);
+    assert(ph(1).find((x) => x.id === hop.id)!.status === 'pending' && one(`SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ? AND phan = 'ket_qua'`, hop.id).trang_thai === 'mo', 'họp đã xếp lịch: nguyên');
+    assert(thayMt(2).length === cu.length, 'việc khác vẫn đóng');
+  }));
+
+  check('D11-24 · lưu lại điểm MT1 / MT2 không làm việc sống lại; Khôi phục tay được (GVCN và TVV), lưu lại điểm MT2 không đóng lần nữa', () => thu(() => {
+    const cu = mt1Sos3();
+    cham(2, 0);
+    cham(1, 3);
+    assert(thayMt(2).length === cu.length, `lưu lại MT1: ${JSON.stringify(ph(1).map((x) => [x.kind, x.status]))}`);
+    const gv = cu.find((x) => !dm.laViecTvvBaoPh(x.kind)), tv = cu.find((x) => dm.laViecTvvBaoPh(x.kind));
+    if (gv) assert(phoiHop.moLaiCoordination(QL, gv.id).status === 'pending', 'Khôi phục việc GVCN');
+    if (tv) {
+      const v = one('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', tv.id).id;
+      assert(baoPhTvv.xemViecBaoPh(QL, v).khoiPhucDuoc === true, 'panel TVV có Khôi phục');
+      baoPhTvv.khoiPhucViecBaoPh(QL, v);
+      assert(ph(1).find((x) => x.id === tv.id)!.status === 'pending' && one('SELECT trang_thai FROM viec_bao_ph WHERE id = ?', v).trang_thai === 'mo', 'Khôi phục việc TVV + dòng nguồn');
+    }
+    xoaNho();
+    cham(2, 0);
+    assert(ph(1).filter((x) => x.status === 'pending').length === [gv, tv].filter(Boolean).length, 'lưu lại MT2: việc đã Khôi phục còn nguyên');
+  }));
+
+  check('D11-25 · việc của MT mới hơn không bị đóng khi lưu điểm MT cũ hết SOS; migrate đóng đúng, chạy lại không đổi gì', () => thu(() => {
+    dungHv(); cham(2, 3);
+    const moi = ph(2).length;
+    cham(1, 0);
+    assert(ph(2).filter((x) => x.status === 'pending').length === moi && !cha(2)?.xong_luc, 'MT1 hết SOS không đụng việc MT2');
+    /* Dữ liệu trước bản này: MT2 đã chốt (chưa có dấu đã đóng) mà việc MT1 còn chờ. */
+    conn.prepare(`DELETE FROM audit_logs WHERE action = 'sos_coordination.thay_mt' AND entity_id = ?`).run(MT(2));
+    cham(1, 3);
+    const cho = ph(1).filter((x) => x.status === 'pending').length;
+    assert(cho > 0, 'tiền đề: việc MT1 còn chờ');
+    const r = mig.dongViecMtCu(conn);
+    assert(r.hv.includes(sid) && thayMt(2).length === cho && ph(2).filter((x) => x.status === 'pending').length === moi, JSON.stringify(r));
+    const truoc = JSON.stringify([ph(1), ph(2)]);
+    assert(!mig.dongViecMtCu(conn).hv.includes(sid) && JSON.stringify([ph(1), ph(2)]) === truoc, 'chạy lại không đổi gì');
+  }));
 }

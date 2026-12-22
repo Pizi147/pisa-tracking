@@ -23,7 +23,7 @@ import { announceAutoCase, createPresetPlan, hanKqLucChot, hoiLaiPa, isFastTrack
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, xoaCaseHeThong } from './cases.ts';
-import { ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { dongViecLuotCu, ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
 import { taoPaBoTro } from './boTro.ts';
@@ -439,7 +439,10 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * PHỐI HỢP SOS (rulebook v3, P01–P03) — CHỈ Mock Test FT. Đồng bộ TRƯỚC các lối thoát sớm bên dưới: SOS hết (mức 0) cũng phải tự bỏ những việc
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
-  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+  if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
+    syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+    if (result.complete && (kck || result.sosLevel === 0)) dongViecLuotCu(attempt);   // N331: MT mới đủ điểm, không SOS → việc MT cũ "Thay bởi MTn"
+  }
 
   const openHere = ghiMocDaDat(p, attempt, result, failing, entry, detectedAt);
 
