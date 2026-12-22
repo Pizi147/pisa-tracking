@@ -1086,7 +1086,7 @@ export function HoTroHocVienTab() {
            — khoá 360 thì hàng nút lòi ra ngoài hộp. `overflow-x-hidden`: cuộn dọc ở màn thấp thì bề rộng lẻ 0,02 px sinh thanh cuộn ngang thừa. */
         <NoiTren ref={hopLocDs} neo={nutLocRef} z={55} role="dialog" aria-label={t('Lọc việc')} className="surface-2 grid w-max min-w-[360px] overflow-x-hidden gap-2.5 rounded-xl border px-3.5 py-3 shadow-xl"
           style={{ borderColor: 'var(--line-strong)' }}>
-          {([[t('Phạm vi'), elPhamVi], [laLeadTvv ? t('Người trong đội') : t('GV'), elChonGv], [t('Lớp'), elLop], [t('Trạng thái'), elTt], [t('Khẩn'), elKhan], [dsCn.length > 1 ? t('Chi nhánh') : '', elCn]] as const)   // PR-61 ④: ô Chi nhánh QL đã mang nhãn trong ô — không nhãn lặp trên
+          {([[t('Phạm vi'), elPhamVi], [laLeadTvv ? t('Người trong đội') : t('Người phụ trách'), elChonGv]   /* Đợt 8 · Việc 1: lọc theo người đang giữ việc (GV, TVV, Head…), không chỉ GV */, [t('Lớp'), elLop], [t('Trạng thái'), elTt], [t('Khẩn'), elKhan], [dsCn.length > 1 ? t('Chi nhánh') : '', elCn]] as const)   // PR-61 ④: ô Chi nhánh QL đã mang nhãn trong ô — không nhãn lặp trên
             .filter(([, x]) => !!x).map(([nhan, x], i) => (
               <div key={i} className="grid gap-1.5">{nhan && <span className="text-[13px] font-semibold text-dim max-sm:sr-only">{nhan}</span>}<span className="flex flex-wrap gap-1.5">{x}</span></div>
             ))}

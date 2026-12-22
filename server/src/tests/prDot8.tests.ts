@@ -24,6 +24,21 @@ export async function runPrDot8Tests(t: YThucTestKit) {
   }).userId as number);
   const KHOA_CHAM = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
 
+  check('Dot8-1 · Head lọc "Người phụ trách" = một GV → đúng việc người đó đang giữ, kể cả việc Nhập điểm vừa được giao; người giữ cũ không còn việc đó', () => thu(() => {
+    const head = P.mbManager;
+    const tatCa = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
+    const it = tatCa.find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0);
+    assert(it, 'seed: cần một việc Nhập điểm có người giữ');
+    const u = Number(KHOA_CHAM.exec(it.key)![4]);
+    const b = taiKhoan('loc', 'teacher', 'MB');
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: b.userId, phuTrachCu: null });
+    xoaNho();
+    const cua = (id: number) => (mw.viecCuaNguoi(head, id).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
+    const dsB = cua(b.userId);
+    assert(dsB.some((x) => x.key === it.key), `lọc người được giao phải ra việc vừa giao: ${dsB.map((x) => x.key).join(', ')}`);
+    assert(!cua(u).some((x) => x.key === it.key), 'lọc người giữ cũ: không còn việc đã giao đi');
+  }));
+
   check('Dot8-2 · người từng giữ việc Nhập điểm đã giao đi mở link / chuông cũ → dòng của việc + "Đã giao cho {tên}"; còn quyền theo vai thì sửa như thường, chỉ nhờ việc thì chỉ xem (lưu 403); người ngoài 403', () => thu(() => {
     const head = P.mbManager;
     xoaNho();
