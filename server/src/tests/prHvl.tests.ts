@@ -640,7 +640,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
     const tt = web('modules/classes/ThongTinLopPanel.tsx');
     assert(/menuHoSoLop\(/.test(dau) && /<NutTask noi="dau"/.test(dau) && /'Tuần khai giảng'/.test(tt) && /<MenuDong kieu="chip" bieuTuong=\{`\+\$\{bConLai\.an\.length\}`\}/.test(dau), 'DauTrangLop');
     assert(!/Lộ trình lớp/.test(dau + pn + pg) && !/Mở từng HV rồi bấm/.test(pn), 'chữ cũ còn sót');
-    assert(/data\.coGiuaKhoa &&/.test(pn) && /onChuyenTiep/.test(pn) && /tomTatMt/.test(pn) && /lịch MT dời theo/.test(pn), 'ClassProgressPanel');
+    assert(/data\.coGiuaKhoa &&/.test(pn) && /onChuyenTiep/.test(pn) && /tomTatMt/.test(pn) && /HV dời lịch MT/.test(pn) && /useHoiDoiMt\(/.test(pn), 'ClassProgressPanel');
     assert(!/rgba\(242, 161, 161/.test(pn), 'khung hết khoá không còn tô đỏ');
   });
 

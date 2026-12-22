@@ -46,23 +46,17 @@ function HopDoiMt({ ds, onChon }: { ds: readonly MtSeDoi[]; onChon: (doi: boolea
         <button ref={khong} type="button" className="btn btn-primary" onClick={() => onChon(false)}>{t('Không dời')}</button>
       </>}>
       <div className="-m-5 max-h-[318px] overflow-y-auto px-5 py-3" {...(dong.length > 8 ? { tabIndex: 0, role: 'group', 'aria-label': t('MT sẽ dời') } : {})}>
-        <table className="w-full table-fixed text-sm tabular-nums">
-          <colgroup><col className="w-14" /><col className="w-28" /><col className="w-8" /><col />{nhieu && <col className="w-16" />}</colgroup>
-          <thead className="sr-only"><tr><th>MT</th><th>{t('Đang xếp')}</th><th /><th>{t('Dời sang')}</th>{nhieu && <th>HV</th>}</tr></thead>
-          <tbody>
-            {dong.map((x) => (
-              <tr key={x.khoa} className="h-9 whitespace-nowrap">
-                <td className="p-0 font-semibold">MT{x.mt}</td>
-                <td className="p-0 text-dim">{x.tuanCu ? tuanLich(x.tuanCu, homNay) : '—'}</td>
-                <td className="p-0 text-dim">
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M2 8h12M10 4l4 4-4 4" /></svg>
-                </td>
-                <td className="p-0 font-semibold">{tuanLich(x.tuan, homNay)}</td>
-                {nhieu && <td className="p-0 text-right text-dim">{t('{n} HV', { n: x.hv })}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="text-sm tabular-nums">
+          {dong.map((x) => (
+            <li key={x.khoa} className="grid h-9 items-center whitespace-nowrap text-dim" style={{ gridTemplateColumns: `56px 112px 32px minmax(0, 1fr)${nhieu ? ' 64px' : ''}` }}>
+              <b className="font-semibold text-[color:var(--text)]">MT{x.mt}</b>
+              <span><span className="sr-only">{t('Đang xếp')} </span>{x.tuanCu ? tuanLich(x.tuanCu, homNay) : '—'}</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 8h12M10 4l4 4-4 4" /></svg>
+              <b className="font-semibold text-[color:var(--text)]"><span className="sr-only">{t('Dời sang')} </span>{tuanLich(x.tuan, homNay)}</b>
+              {nhieu && <span className="justify-self-end">{t('{n} HV', { n: x.hv })}</span>}
+            </li>
+          ))}
+        </ul>
       </div>
     </Modal>
   );

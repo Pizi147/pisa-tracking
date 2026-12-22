@@ -133,7 +133,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
   ];
   /** Vai được phép ngoài chi nhánh gán theo LUẬT (khớp "PHƯƠNG_THỨC đường-mẫu") — lý do ngay đây. */
   const MIEN_VAI: { vai: Vai; re: RegExp; lyDo: string }[] = [
-    { vai: 'BPXL', re: /^(GET \/classes\/:id\/xep-lich|GET \/ke-hoach-test\/(ft|thuong)\/:classId|PATCH \/classes\/:id\/progress|POST \/regular\/classes\/:classId\/plan)$/,
+    { vai: 'BPXL', re: /^(GET \/classes\/:id\/xep-lich|GET \/ke-hoach-test\/(ft|thuong)\/:classId|PATCH \/classes\/:id\/progress|GET \/classes\/:id\/progress\/mt-se-doi|POST \/regular\/classes\/:classId\/plan)$/,
       lyDo: 'VAI-0 (N77, chủ SP 26/11 "cứ cho xếp hết toàn bộ"): quyền LỊCH của BPXL phủ mọi chi nhánh (`QUYEN_LICH_BPXL`, `duocSuaLichLop`)' },
     { vai: 'BPXL', re: /^(POST \/attempts\/:id\/(bo-tuan|xoa|dua-lai-ca-luot)|POST \/cycles\/:id\/apply-suggested-mocks|POST \/classes\/:id\/xep-lich)$/,
       lyDo: 'N77 như trên: huỷ lịch / xoá / khôi phục MT, áp lịch MT đề xuất (`requireSuaLichTest`) và tự nhận lớp xếp lịch (`ganXepLich`, `coVaiBpxl`) — mọi chi nhánh' },
