@@ -1,7 +1,7 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
 import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
-import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, coBoTroKhiChot, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
+import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, laPaBoTro, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -42,6 +42,7 @@ import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop } from './regular.ts';
+import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
 /**
@@ -123,6 +124,11 @@ function tinhTyLeTongLo(attemptIds: readonly number[]): Map<number, TyLeLuot> {
   return out;
 }
 
+/** Tuần Final của LỚP — chọn luật bổ trợ khi lên FT (N335). */
+const tuanFinalCuaLop = (classId: number): string | null => classProgressMany([classId]).get(classId)?.finalWeekStart ?? null;
+const goiYCuaLuot = (t: TyLeLuot, tuanFinalLop: string | null) =>
+  goiYCuoiKhoa({ ct: t.ct, tyLe: t.tyLe, monTruot: t.monTruot, nguong: t.nguong, moc: t.mocNguong, tuanFinalLop, mon: t.mon });
+
 /**
  * PR-S5F-a (T58): chữ kết quả Cuối khoá — `Cuối khoá 66% (L 70 · R 58 · G+V 66 · P 62)` — của nhiều em ở MỘT lớp thường, KỂ CẢ em đã chuyển đi
  * (phiếu bàn giao đọc sau khi chuyển, thẻ kết quả ở hồ sơ). Cùng hàm chữ với hộp Kết luận khoá. Em chưa có bài Cuối khoá → không có trong kết quả.
@@ -201,6 +207,7 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const luotCuaEm = new Map<number, number | null>();
   for (const r of dong) luotCuaEm.set(r.student_id, r.attempt_id ?? luotCuaEm.get(r.student_id) ?? null);   // nhiều bài Final Test → bài id lớn nhất
   const tyLe = tyLeTongLo([...luotCuaEm.values()].filter((x): x is number => x !== null));
+  const tuanFinalLop = [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
   for (const r of docNho(   // TOC-DO-2511: đầu hồ sơ lớp + bảng Cuối khoá cùng request
     `SELECT lt.*, u.full_name AS quyet_ten FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.quyet_boi WHERE lt.class_id = ?`, classId)) dinhKem.set(r.student_id, r);
@@ -209,7 +216,7 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
     out.set(sid, {
       attemptId, tyLe: t?.tyLe ?? null, scored: t?.scored ?? 0, required: t?.required ?? 0, monTruot: t?.monTruot ?? [], mon: t?.mon ?? [],
       du: t?.du ?? false, nguong: t?.nguong ?? null,
-      goiY: t ? goiYCuoiKhoa({ ct: t.ct, tyLe: t.tyLe, monTruot: t.monTruot, nguong: t.nguong, moc: t.mocNguong }) : null,
+      goiY: t ? goiYCuaLuot(t, tuanFinalLop) : null,
       ...ketLuanCuaDong(dinhKem.get(sid)),
     });
   }
@@ -311,13 +318,13 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   /* Bài Cuối khoá của từng em ở lớp nguồn + % (2 câu cho cả lô). */
   const theoLop = new Map<number, number[]>();
   for (const d of dongs) theoLop.set(d.fromClassId, [...(theoLop.get(d.fromClassId) ?? []), d.sid]);
-  const luotCua = new Map<number, { id: number; attemptNo: number }>();
+  const luotCua = new Map<number, { id: number; attemptNo: number; cyc: number }>();
   const kyVong = new Map<number, any>();
   for (const [lop, ds] of theoLop) {
     theoLo(ds, (lo, ph) => {
       for (const r of conn.prepare(
-        `SELECT id, student_id, attempt_no FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled' AND student_id IN (${ph}) ORDER BY id`,
-      ).all(lop, ...lo) as any[]) luotCua.set(r.student_id, { id: r.id, attemptNo: r.attempt_no });
+        `SELECT id, student_id, attempt_no, cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled' AND student_id IN (${ph}) ORDER BY id`,
+      ).all(lop, ...lo) as any[]) luotCua.set(r.student_id, { id: r.id, attemptNo: r.attempt_no, cyc: r.cycle_id });
       for (const r of conn.prepare(`SELECT * FROM lo_trinh_tiep_theo WHERE class_id = ? AND student_id IN (${ph})`).all(lop, ...lo) as any[]) kyVong.set(r.student_id, r);
     });
   }
@@ -327,13 +334,14 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   for (const d of dongs) {
     const luot = luotCua.get(d.sid), t = luot ? tyLe.get(luot.id) : undefined, toCycle = moi.get(d.sid);
     if (!luot || !t || t.tyLe === null || !toCycle) continue;   // chưa đủ điểm (Q30-4) hoặc không thuộc lớp thường — điểm nhập sau áp ở `capNhatCuoiKhoaSauChuyen`
-    const goiY = goiYCuoiKhoa({ ct: t.ct, tyLe: t.tyLe, monTruot: t.monTruot, nguong: t.nguong, moc: t.mocNguong });
+    const goiY = goiYCuaLuot(t, tuanFinalCuaLop(d.fromClassId));
     if (!goiY) continue;
-    /* (2) lên + có bổ trợ (60–69%, hoặc 50–59% Quản lý cho lên); BE/ELE sang FT thì không (PR-CT2, `coBoTroFinal`). */
-    if (coBoTroKhiChot(d.huong, goiY, t.ct, d.toFt)) {
+    /* (2) lên + có bổ trợ (60–69%, hoặc 50–59% Quản lý cho lên); sang FT theo `boTroLenFt`. */
+    const b = boTroKhiChot(d.huong, goiY, d.toFt);
+    if (b) {
       boTro.push({
-        sid: d.sid, luot, ct: t.ct!, tyLe: t.tyLe, b: goiY.boTroNeuLen!, fromClassId: d.fromClassId, toClassId: d.toClassId, toFt: d.toFt,
-        cycleId: toCycle, ownerClassId: d.toClassId, ngay: d.ngay,
+        sid: d.sid, luot, ct: t.ct!, tyLe: t.tyLe, b, fromClassId: d.fromClassId, toClassId: d.toClassId, toFt: d.toFt,
+        cycleId: toCycle, ownerClassId: d.toClassId, ngay: d.ngay, cycFinal: luot.cyc,
       });
     }
     /* (3) Quản lý báo PH kết quả Test: < 50 % luôn (kể cả cho lên — PTA Plan 25/10), 50–59 % Quản lý quyết học lại (Q6). Cùng luật tóm tắt chân (`tacDongChot`). */
@@ -400,12 +408,14 @@ export type DongBoTroFinal = {
   fromClassId: number; toClassId: number; toFt: boolean; cycleId: number; ownerClassId: number; ngay: string;
   /** Tuần bắt đầu của quyết định (sinh sớm) — PA không bắt đầu trước tuần này. */
   tuanBatDau?: string | null;
+  /** Lộ trình của bài Final — tuần Final của HV đặt ngày bắt đầu của bộ lên FT theo N335 (`b.buoiMon`). */ cycFinal: number;
 };
 
 /**
  * PR-CT2 (§8): SINH bổ trợ Final — MỘT hàm cho lúc đủ điểm + có quyết định (sinh sớm, `dongBoCheTaiFinal`) và lúc thi hành / điểm về muộn (`sauChuyenCuoiKhoa`).
  * Một lần: em × bài đã có Mini Test hoặc PA còn mang nhóm `mt:{bài}` thì bỏ qua. Người dạy PA = GV cũ dạy môn đó ở lớp của bài Final (phân công hiệu lực ngày `ngay`; không có → NULL).
- * Bắt đầu = thứ Hai muộn nhất trong {thứ Hai sau `ngay` (là thứ Hai thì chính nó), tuần khai giảng lớp đích, `tuanBatDau`}. Trong tx nơi gọi.
+ * Lên FT theo N335 (`b.buoiMon`): cả bộ nằm trong tuần sau Final của HV (đã qua → từ hôm nay), mỗi PA mang số buổi của chính môn đó.
+ * Còn lại: bắt đầu = thứ Hai muộn nhất trong {thứ Hai sau `ngay` (là thứ Hai thì chính nó), tuần khai giảng lớp đích, `tuanBatDau`}. Trong tx nơi gọi.
  */
 function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   if (!dongs.length) return;
@@ -440,7 +450,8 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     if (!chuCase.has(k)) chuCase.set(k, suggestCaseOwner({ classId, category }));
     return chuCase.get(k)!;
   };
-  type O = { x: DongBoTroFinal; mon: string; skill: string; category: string; batDau: string; lich: { ngayMiniTest: string; hanMiniTest: string }; phanTram: number };
+  const tuanFinal = tuanFinalCuaKhoa(dongs.flatMap((x) => (x.b.buoiMon ? [x.cycFinal] : [])));
+  type O = { x: DongBoTroFinal; soBuoi: number; moTa: string; mon: string; skill: string; category: string; batDau: string; lich: { ngayMiniTest: string; hanMiniTest: string }; phanTram: number };
   const o: O[] = [];
   const mtRows: unknown[][] = [], nhatKy: unknown[][] = [], thongBao: unknown[][] = [];
   const emCoBoTro: number[] = [];
@@ -448,15 +459,20 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     if (daCoMt.has(`${x.sid}:${x.luot.id}`)) continue;
     const b = x.b, phanTram = Math.round(x.tyLe * 100);
     const monDay = mondayOf(x.ngay) === x.ngay ? x.ngay : mondayOf(addDays(x.ngay, 7));
-    const batDau = [monDay, khaiGiang.get(x.toClassId), x.tuanBatDau].filter((v): v is string => !!v).sort().at(-1)!;
-    const lich = lichBoTro({ batDau, soTuan: b.soTuan });
-    for (const mon of b.mon) {
+    const sauFinal = b.buoiMon ? addDays(mondayOf(tuanFinal.get(x.cycFinal)?.cuoi ?? x.ngay), 7) : null, homNay = demoToday();
+    const batDau = sauFinal ? (sauFinal > homNay ? sauFinal : homNay)
+      : [monDay, khaiGiang.get(x.toClassId), x.tuanBatDau].filter((v): v is string => !!v).sort().at(-1)!;
+    const lich = lichBoTro({ batDau: sauFinal ? mondayOf(batDau) : batDau, soTuan: b.soTuan });
+    for (const [i, mon] of b.mon.entries()) {
+      const soBuoi = b.buoiMon?.[i] ?? b.soBuoi;
+      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này HV có ${b.soBuoi} buổi bổ trợ${mondayOf(batDau) === sauFinal ? ' và MT0' : ''}.`
+        : CHU_BO_TRO(b.soBuoi, b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
       const skill = kyNangLopDich(mon, x.toFt);
-      o.push({ x, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram });
+      o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram });
     }
-    mtRows.push([x.sid, x.cycleId, x.luot.id, `mt:${x.luot.id}`, b.soBuoi, lich.ngayMiniTest, lich.hanMiniTest]);
+    mtRows.push([x.sid, x.cycleId, x.luot.id, `mt:${x.luot.id}`, b.soBuoi, lich.ngayMiniTest, lich.hanMiniTest, sauFinal ? 1 : 0]);
     nhatKy.push([x.sid, x.cycleId, 'intervention', x.ngay, `Final Test ${phanTram}% — bổ trợ miễn phí ${b.soBuoi} buổi · Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}`, p.userId, nowIso(), `bo-tro-final:${x.sid}:${x.luot.id}`]);
-    for (const g of chuNhiem.get(x.toClassId) ?? []) {
+    if (!sauFinal) for (const g of chuNhiem.get(x.toClassId) ?? []) {   // N335: bộ lên FT xong trước khi HV sang, không "Mang theo"
       thongBao.push([g, 'bo_tro_mien_phi', 'Mang theo PA Bổ trợ miễn phí', `Final Test ${phanTram}% — Mini Test hạn ${ngay(lich.hanMiniTest, x.ngay)}.`, 'student', x.sid, `bo-tro-mien-phi:${x.luot.id}:${g}`, nowIso(), null]);
     }
     emCoBoTro.push(x.sid);
@@ -505,11 +521,11 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
         'student', y.x.sid, `bo-tro-mien-phi:${y.x.luot.id}:day:${nguoiDay}`, nowIso(), null]);
     }
     paRows.push({
-      caseId, kind: 'bo_tro_mien_phi', description: CHU_BO_TRO(y.x.b.soBuoi, y.x.b.soTuan, y.x.b.theoMon ? chuMonTruot(y.x.ct, y.x.b.mon) : null), soBuoi: y.x.b.soBuoi,
+      caseId, kind: 'bo_tro_mien_phi', description: y.moTa, soBuoi: y.soBuoi,
       /* PR-CT2 (§8): Người dạy = GV cũ của môn (lớp của bài Final); GV-CU-BO-TRO: Người dạy giữ việc Kết quả + Mini Test (`nguoiGiuKetQua`). */
       performerUserId: nguoiDay,
       recordedBy: p.userId, status: 'started', startedDate: y.batDau, preset: true, confirmedBy: p.userId, confirmedAt: nowIso(),
-      cycleStartedOn: y.batDau, actionDue: hanKyGhiKetQua(y.batDau), followupDue: y.lich.ngayMiniTest, mocQuyChe: 'mini_test', nhomBoTro: `mt:${y.x.luot.id}`,
+      cycleStartedOn: y.batDau, actionDue: y.x.b.buoiMon ? y.lich.hanMiniTest : hanKyGhiKetQua(y.batDau), followupDue: y.lich.ngayMiniTest, mocQuyChe: 'mini_test', nhomBoTro: `mt:${y.x.luot.id}`,
     });
   }
 
@@ -517,7 +533,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   chenNhieuDong('INSERT OR IGNORE INTO case_milestones (case_id, kind, attempt_id, attempt_no, occurred_on, note, created_by, created_at, dedup_key)', mocRows);
   chenPa(conn, paRows);
   dongBoTrangThaiCaseLo(canDongBo);   // SAU chenPa: Case cũ đi theo em (Giữa khoá / Progress Test) nhận PA mới — có thể đổi trạng thái; theo lô (Turso)
-  chenNhieuDong('INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han)', mtRows);
+  chenNhieuDong('INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, len_ft)', mtRows);
   chenNhieuDong('INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong)', thongBao,
     ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body');
   /* PR-CT2: khoá (em, lượt) — huỷ thì xoá, sinh lại thì một dòng với nội dung mới. */
@@ -529,8 +545,8 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
 /**
  * PR-CT2 (§8): ĐỒNG BỘ bổ trợ Final của em ĐANG học lớp thường `classId` với điểm + quyết định — gọi ở `refreshRegularOutcome` (bài Final), `raLenh`
  * (Cuối khoá lớp thường, kể cả sửa lệnh), huỷ / khôi phục lệnh. Trong tx nơi gọi, theo lô.
- * Cần = đủ điểm ∧ lệnh `cho` Cuối khoá lên (len_lop / fast_track) ∧ có bổ trợ nếu lên ∧ lớp đích KHÔNG phải FT (BE/ELE → FT không bổ trợ — `coBoTroFinal`;
- * FOU → FT sinh lúc thi hành vì Case phải sống ở lộ trình FT — Quyết định 1). Có = dòng `mini_test` của bài.
+ * Cần = đủ điểm ∧ lệnh `cho` Cuối khoá lên (len_lop / fast_track) ∧ có bổ trợ (`boTroKhiChot`). Lên FT: bộ theo N335 cũng sinh sớm (Case ở lộ trình lớp
+ * thường, chủ Case theo lớp cũ); lớp Final trước mốc thì FOU → FT sinh lúc thi hành vì Case phải sống ở lộ trình FT — Quyết định 1. Đổi FT ↔ lớp kế: khác loại bộ → huỷ rồi sinh. Có = dòng `mini_test` của bài.
  * Cần mà chưa có → sinh sớm (lộ trình hiện tại, chủ Case theo lớp cũ). Có mà không còn cần, chưa ai đụng, và (đủ điểm hoặc không còn lệnh) → huỷ
  * (xoá một ô điểm khi còn lệnh thì không huỷ: nhập lại không nhân đôi). Còn lại không làm gì — sửa điểm sau khi sinh không tự sửa số buổi (Quyết định 3).
  */
@@ -566,7 +582,7 @@ export function dongBoCheTaiFinal(p: Principal, classId: number, sids?: readonly
   const mt = new Map<number, any>();
   theoLo(luot, (lo, ph) => {
     for (const r of conn.prepare(
-      `SELECT m.id, m.student_id, m.tu_attempt_id, m.nhom_bo_tro, m.ty_le,
+      `SELECT m.id, m.student_id, m.tu_attempt_id, m.nhom_bo_tro, m.ty_le, m.len_ft,
               EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro
                         AND (EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = iv.id)
                              OR iv.status != 'started')) AS dung,
@@ -577,21 +593,25 @@ export function dongBoCheTaiFinal(p: Principal, classId: number, sids?: readonly
     ).all(...lo) as any[]) mt.set(r.student_id, r);
   });
   const homNay = demoToday();
+  const tuanFinalLop = tuanFinalCuaLop(classId);
   const sinh: DongBoTroFinal[] = [], huy: any[] = [], giu: any[] = [];
   for (const [sid, x] of em) {
     const t = tyLe.get(x.a), l = lenh.get(sid), m = mt.get(sid);
     const du = !!t && t.tyLe !== null;
-    const b = du ? goiYCuoiKhoa({ ct: t!.ct, tyLe: t!.tyLe, monTruot: t!.monTruot, nguong: t!.nguong, moc: t!.mocNguong })?.boTroNeuLen ?? null : null;
-    const can = !x.huy && !!b && !!l && (l.huong === 'len_lop' || l.huong === 'fast_track') && !l.is_fast_track;
-    if (can && !m) {
+    const b = du && l ? boTroKhiChot(l.huong, goiYCuaLuot(t!, tuanFinalLop), l.huong === 'fast_track' || !!l.is_fast_track) : null;
+    const can = !x.huy && !!b && (!!b.buoiMon || !l.is_fast_track);
+    const doiLoai = can && !!m && !!m.len_ft !== !!b!.buoiMon;
+    const boDuoc = !!m && m.ty_le === null && !m.dung;
+    if (can && (!m || (doiLoai && boDuoc && !m.sua))) {
       sinh.push({
         sid, luot: { id: x.a, attemptNo: x.attemptNo }, ct: t!.ct!, tyLe: t!.tyLe!, b: b!, fromClassId: classId, toClassId: l.lop_dich_id, toFt: false,
-        cycleId: x.cyc, ownerClassId: classId, ngay: homNay, tuanBatDau: l.tuan_bat_dau,
+        cycleId: x.cyc, ownerClassId: classId, ngay: homNay, tuanBatDau: l.tuan_bat_dau, cycFinal: x.cyc,
       });
-    } else if (!can && m && m.ty_le === null && !m.dung && (du || !l || x.huy)) (m.sua ? giu : huy).push(m);
+    }
+    if (boDuoc && (doiLoai || (!can && (du || !l || x.huy)))) (m.sua ? giu : huy).push(m);
   }
+  huyBoTroFinal(p, classId, huy, homNay);   // trước khi sinh: bộ đổi loại dùng lại khoá `mt:{lượt}`
   taoBoTroFinal(p, sinh);
-  huyBoTroFinal(p, classId, huy, homNay);
   ghiGiuBoTro(p, giu);
 }
 

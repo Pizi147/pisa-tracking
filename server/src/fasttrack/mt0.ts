@@ -17,7 +17,7 @@ import { assessedBands } from './scoring.ts';
 
 
 /** Tuần sớm nhất / muộn nhất của các kỹ năng Final còn thi, theo khoá. Một câu mỗi lô. */
-function tuanFinalCuaKhoa(cycleIds: readonly number[]): Map<number, { classId: number | null; dau: string; cuoi: string }> {
+export function tuanFinalCuaKhoa(cycleIds: readonly number[]): Map<number, { classId: number | null; dau: string; cuoi: string }> {
   const out = new Map<number, { classId: number | null; dau: string; cuoi: string }>();
   theoLo([...new Set(cycleIds)], (lo, ph) => {
     for (const r of db().prepare(

@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, coBoTroFinal, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type AttemptKind, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -740,7 +740,7 @@ function loTrinhDaChot(classId: number, ma: ProgrammeCode | null, ck: Map<number
     const l = lenh.get(sid);
     const huong = (l?.huong ?? ck.get(sid)?.quyetDinh?.huong) as Huong;
     const len = huong === 'len_lop' || huong === 'fast_track';
-    const b = len && coBoTroFinal(ma, huong === 'fast_track' || !!l?.is_fast_track) ? ck.get(sid)?.goiY?.boTroNeuLen ?? null : null;
+    const b = len ? boTroKhiLen(ck.get(sid)?.goiY, huong === 'fast_track' || !!l?.is_fast_track) : null;
     out.set(sid, {
       nhan: `${nhanHuongNgan(huong, { ma, maKe: NORMAL_LADDER[ma as ProgrammeCode] ?? null })}${b ? ' + bổ trợ' : ''}`,
       boTro: b ? `${b.soBuoi} buổi${b.theoMon && ma ? ` · ${chuMonTruot(ma, b.mon)}` : ''}` : null,

@@ -4,7 +4,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 
 ## Tiến độ
 - [x] Việc 1 · mốc + tuần MT0 + migrate `prFinalMt0`
-- [ ] Việc 2 · bổ trợ trong tuần sau Final
+- [x] Việc 2 · bổ trợ trong tuần sau Final (`boTroKhiLen` là chỗ chọn duy nhất; cột mới `mini_test.len_ft`)
 - [ ] Việc 3 · sang FT khi bổ trợ chưa ghi xong
 - [ ] Việc 4 · hạn chấm Final, việc chấm MT0
 - [ ] Việc 5 · tuần vào FT, chữ
@@ -16,3 +16,12 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: lớp luật mới không kéo MT0 về tuần đã qua khi Final đổi; chốt muộn thì MT0 vào tuần này (bảng câu hỏi logic của kế hoạch). Sai thì: MT0 đứng ở tuần đang có, Head dời tay.
 - Ruling: HV thi bù muộn thì "muộn nhất" của MT0 tính từ tuần Final cuối của HV, để không ra câu hỏi "sớm nhất" sau "muộn nhất". Chỉ là câu hỏi lại, không chặn.
 - Ruling: migrate không dùng khoá `demo_config`, vì xếp xong MT0 không còn ở tuần Final nên chạy lại không đổi gì (có phép kiểm).
+- Ruling: luật mới hay cũ xét theo tuần Final của LỚP (`classProgressMany`). BE, ELE có đúng 10 tuần nên lớp dời Final muộn hơn bằng cách dời khai giảng. Sai thì: lớp quanh mốc 04/01/2027 rơi sang luật kia.
+- Ruling: mở lại MT0 cùng lớp chỉ xếp lại tuần khi chưa điểm và chưa dời tay. Sai thì: Head dời tay.
+- Ruling: gợi ý Cuối khoá tự mang cả hai bộ bổ trợ (`boTroNeuLen` lên lớp kế, `boTroLenFt` lên FT); số buổi mỗi kỹ năng theo Mốc SOS › Lớp thường (gốc 1 và 2), trần 6 buổi ở `shared/domain/mt0.ts`. Sai thì: đổi cấu hình là đổi luôn bộ lên FT.
+- Ruling: bộ lên FT đánh dấu bằng `mini_test.len_ft`, để đổi FT ↔ lớp kế thì huỷ rồi sinh đúng loại, và để Việc 3 nhận ra bộ cần giữ. Bộ đã có Kết quả hoặc đã sửa PA thì giữ như nay.
+- Ruling [XM, đã hỏi PTA Plan]: ghi kết quả, chép kết quả cả nhóm, một dòng Công việc cho cả bộ giữ như nay; tách theo từng kỹ năng để Đợt 11 làm. Sai thì: GV ghi kỹ năng này sẽ chép sang kỹ năng kia như bộ bổ trợ hiện tại.
+- Số đo: `cuoiKhoaTheoHocVien` thêm 3 câu cố định (tuần Final của lớp) khi lớp có HV dưới ngưỡng, không tăng theo số HV, 0 câu khi trang đã đọc tiến độ lớp.
+
+## Migrate trên bản chép `mig.sqlite`
+- Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0. Cột `len_ft` (Việc 2) phải chạy lại cuối đợt.

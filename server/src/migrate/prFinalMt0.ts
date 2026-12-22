@@ -7,6 +7,12 @@ import { classProgressMany } from '../classes/schedule.ts';
 import { mt0TheoFinal } from '../fasttrack/mt0.ts';
 
 export function migratePrFinalMt0(conn: any, applied: string[]) {
+  /* `mini_test.len_ft` = 1: bộ bổ trợ trong tuần sau Final của HV lên FT (N335) — cột có mặc định 0, dữ liệu cũ giữ nguyên. */
+  const cot = (conn.prepare("SELECT name FROM pragma_table_info('mini_test')").all() as any[]).map((r) => r.name);
+  if (cot.length && !cot.includes('len_ft')) {
+    conn.exec('ALTER TABLE mini_test ADD COLUMN len_ft INTEGER NOT NULL DEFAULT 0');
+    applied.push('N335: thêm mini_test.len_ft.');
+  }
   if (!conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'attempt_skills'").get()) return;
   const ds = conn.prepare(
     `SELECT m.cycle_id, m.class_id FROM assessment_attempts m

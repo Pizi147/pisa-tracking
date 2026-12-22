@@ -8,7 +8,7 @@
 import { outcomeLabelFor } from './cases.ts';
 import { tuanHocFt, tuanLich } from './hienThiNgay.ts';
 import { tenMonNgan, nhanBaiThuong, ATTEMPT_KIND_NGAN } from './normal.ts';
-import { nhanGoiY, type BoTroMienPhi } from './cuoiKhoa.ts';
+import { boTroKhiLen, nhanGoiY, type BoTroMienPhi, type GoiYCuoiKhoa } from './cuoiKhoa.ts';
 import { RATIO_PASS_THRESHOLD } from './normal.ts';
 import { addDaysIso } from './sos.ts';
 import { ASSESSED_SKILL_LABEL } from './skills.ts';
@@ -626,9 +626,9 @@ export function chiaChuong<G extends { classId: number | null; tuan: string | nu
     });
     if (cuoi > goc) caseDong[cuoi].push({ caseId: c.caseId, ten: c.ten, kyNang: c.kyNang, sos: c.sos, pa: paO(cuoi), xongO: xongO(cuoi), diTheoSang: null });
   }
-  /* Bổ trợ miễn phí kèm khi lên lớp — gợi ý Cuối khoá (`goiYCuoiKhoa.boTroNeuLen`) của ghim Cuối khoá lớp đó. */
-  const boTroCuaChuong = (classId: number): BoTroMienPhi | null =>
-    (i.ghim.filter((g) => g.classId === classId && g.kind === 'final').at(-1)?.goiY as { boTroNeuLen?: BoTroMienPhi | null } | null | undefined)?.boTroNeuLen ?? null;
+  /* Bổ trợ miễn phí kèm khi lên lớp — gợi ý Cuối khoá (`boTroKhiLen`) của ghim Cuối khoá lớp đó. */
+  const boTroCuaChuong = (classId: number, toFt: boolean): BoTroMienPhi | null =>
+    boTroKhiLen(i.ghim.filter((g) => g.classId === classId && g.kind === 'final').at(-1)?.goiY as Partial<GoiYCuoiKhoa> | null | undefined, toFt);
   return lop.map((l, k) => {
     const sau = lop[k + 1] ?? null;
     /* OV-11d (HV-12): ghi danh `completed` không `end_kind` (dữ liệu trước PR-LT) mà còn lớp sau = em sang lớp sau, không phải Kết thúc học. */
@@ -636,7 +636,7 @@ export function chiaChuong<G extends { classId: number | null; tuan: string | nu
     const loai = l.endKind ? RA_THEO_END_KIND[l.endKind] ?? null : l.status === 'transferred' || sangLopSau ? 'chuyen' : l.status === 'completed' ? 'ket-thuc' : null;
     const ra: RaChuong | null = l.dangHoc ? null : {
       loai,
-      ...(loai === 'len' ? chuLenK(sau, boTroCuaChuong(l.classId), l.ct) : sangLopSau ? kem('Sang {lop}', { lop: sau!.code }) : { chu: loai === 'chuyen' ? 'Chuyển lớp' : loai === 'hoc-lai' ? 'Học lại'
+      ...(loai === 'len' ? chuLenK(sau, boTroCuaChuong(l.classId, !!sau?.ft), l.ct) : sangLopSau ? kem('Sang {lop}', { lop: sau!.code }) : { chu: loai === 'chuyen' ? 'Chuyển lớp' : loai === 'hoc-lai' ? 'Học lại'
         : loai === 'bao-luu' ? 'Tạm dừng học (bảo lưu)' : loai === 'dung' ? 'Dừng học hẳn' : loai === 'ket-thuc' ? 'Kết thúc học' : l.status === 'paused' ? 'Tạm dừng học' : 'Rời lớp' }),
       how: l.lenh ? 'Head quyết định' : loai === 'len' ? 'theo Final Test' : l.endReason,
       tu: sau?.tu ?? null,
