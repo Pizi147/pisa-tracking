@@ -21,6 +21,7 @@ import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { tuanTheoId } from '../fasttrack/skillSchedule.ts';
+import { finalLenFt } from '../fasttrack/mt0.ts';
 import { allProgrammes, cheDoCua, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
 import { quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.ts';
 import { addDays } from '../util.ts';
@@ -812,7 +813,7 @@ function hangLopTuan(
       lop.conBaiCuaToi += toi;
       lop._conKhongCheo += con.filter((o) => !laChamCheo(r.kind, o.nhap)).length;
       /* Hạn theo đúng thứ tự của `viewSkill`: hạn riêng của môn → hạn riêng của đợt → hạn mặc định theo tuần môn. */
-      const han = r.han_mon ?? r.han_dot ?? skillScoreDeadline(mode === 'ratio' ? 'ratio' : 'band', tuan.week_start, mt0);
+      const han = r.han_mon ?? r.han_dot ?? skillScoreDeadline(mode === 'ratio' ? 'ratio' : 'band', tuan.week_start, mt0, finalLenFt(r, tuan.week_start));
       if (!lop._hanNo || han < lop._hanNo) lop._hanNo = han;
       const tre = !chuaToiHan && quaHanNhapDiem(han, tuan.week_start, today);   // PR-UXF-a Q10
       if (tre) { d.quaHan = true; lop._quaHanMoi = true; }
@@ -854,7 +855,7 @@ function hangLopTuan(
       luot: [..._luot].map(([dot, hv]) => ({ dot, soHv: hv.size, attemptId: _luotAid.get(dot)! })).sort((a, b) => b.soHv - a.soHv),
       kyNangTuan: [...new Set([..._kn].map((k) => assessedSkillOf(k)))].sort(theoThuTu),
       daCham: l.tong - l.conBai,
-      han: _hanNo ?? skillScoreDeadline(l.mode === 'ratio' ? 'ratio' : 'band', tuan.week_start, l.kind === 'mt0'),
+      han: _hanNo ?? skillScoreDeadline(l.mode === 'ratio' ? 'ratio' : 'band', tuan.week_start, l.kind === 'mt0', finalLenFt({ kind: l.kind, class_id: l.classId }, tuan.week_start)),
       /* Chỉ còn ô Speaking Mock (không của ai) → "Chờ chấm" cả với người dạy lớp (T18). */
       nhan: nhanLopLichTest({ conBai: l.conBai, conBaiCuaToi: l.conBaiCuaToi, chuaToiHan, coDayLop: lopCuaToi.has(l.classId) && _conKhongCheo > 0 }),
       /* Tuần chưa tới thì chưa có gì để chấm — không tự mở. */

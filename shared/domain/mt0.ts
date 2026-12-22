@@ -26,7 +26,10 @@ export const coMt0 = (ma: ProgrammeCode | string | null, huong: Huong | string):
   huong === 'fast_track' && !!ma && (MT0_CHUONG_TRINH as readonly string[]).includes(ma);
 
 /** Hạn chấm MT0 = thứ Tư tuần sau tuần thi (= luật lớp thường, đặc tả §1; PR-CT2). Tính khi đọc nên không migrate. */
-export const hanChamMt0 = (tuanThi: string): string => { const t2 = mondayOfDate(tuanThi.slice(0, 10)); return addDaysIso(t2, lechTuThuHai(hanTai('cham_test', t2))); };   // QTV2-HAN (gốc +9)
+const hanTheoTuanThi = (ma: 'cham_test' | 'cham_final_len_ft', tuanThi: string): string => { const t2 = mondayOfDate(tuanThi.slice(0, 10)); return addDaysIso(t2, lechTuThuHai(hanTai(ma, t2))); };
+export const hanChamMt0 = (tuanThi: string): string => hanTheoTuanThi('cham_test', tuanThi);   // QTV2-HAN (gốc +9)
+/** N335: hạn chấm Final của lớp có HV lên FT = thứ Hai tuần sau tuần thi. */
+export const hanChamFinalLenFt = (tuanThi: string): string => hanTheoTuanThi('cham_final_len_ft', tuanThi);
 
 /** N335 (chủ SP 22/12): lớp có tuần Final từ mốc này → thi Final xong, tuần sau mới MT0 + bổ trợ. Lớp Final trước mốc giữ cách cũ. */
 export const MOC_FINAL_ROI_MT0 = '2027-01-04';

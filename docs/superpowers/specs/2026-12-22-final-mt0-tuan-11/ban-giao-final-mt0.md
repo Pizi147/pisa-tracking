@@ -6,7 +6,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - [x] Việc 1 · mốc + tuần MT0 + migrate `prFinalMt0`
 - [x] Việc 2 · bổ trợ trong tuần sau Final (`boTroKhiLen` là chỗ chọn duy nhất; cột mới `mini_test.len_ft`)
 - [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (`mocKhepBoTroFinal`, `dongMiniTest` ở `systemClose.ts`)
-- [ ] Việc 4 · hạn chấm Final, việc chấm MT0
+- [x] Việc 4 · hạn chấm Final (`hanChamFinalLenFt`, khoá `cham_final_len_ft` ở Hạn mặc định), việc chấm MT0 còn khi lớp đã kết thúc
 - [ ] Việc 5 · tuần vào FT, chữ
 - [ ] Việc 6 · MT0 ở Kế hoạch Test
 - [ ] Cuối đợt (rà, bấm thử, gộp main, check, PR)
@@ -25,6 +25,10 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: mốc khép = thứ Năm của tuần muộn hơn giữa tuần vào FT và tuần chứa hạn Mini Test. Sang FT sớm (tuần 10, 11) thì không cắt ngang tuần bổ trợ. Sai thì: GV cũ giữ Case thêm một tuần.
 - Ruling: kế hoạch ghi "Case SOS mới theo MT0", nhưng MT0 không sinh Case (dòng "Không đổi" ở Việc 6). Phép 3d đo: MT0 thấp → 0 Case; GVCN lớp FT mở Case cùng kỹ năng → Case riêng ở lộ trình FT.
 - Ruling: "Chuyển ngay" chụp thêm `mini_test` để Hoàn tác trả đúng. Trần `chotCaLopNgay` 260 → 263 (đo 261), câu cố định.
+- Ruling: "lớp đang giữ Lên FT + ngày chốt" = MT0 chưa huỷ của lớp + dòng lịch sử `created` / `reopened` mới nhất; một câu cho mọi lớp, nhớ theo request; bài khác Final hoặc Final trước mốc: 0 câu. Head chốt sau thứ Hai tuần sau Final thì giữ hạn thứ Tư. Sai thì: hạn chấm Final của lớp đó lệch 2 ngày.
+- Ruling: `LOP_CON_VIEC_SQL` nhận MT0 có `o_cho_tu` sau 04/01/2027; lớp luật cũ có MT0 dời tay sang từ 11/01 cũng theo. Sai thì: GV thấy thêm việc chấm.
+- Ruling: sổ nghĩa vụ không ghi ngay lúc chốt Lên FT, đối chiếu đêm tự sửa hạn. Sai thì: hạn trong sổ đúng muộn một đêm.
+- Hạn mặc định đã lưu trước đây tự ghép khoá mới từ bản gốc (`cauHinh.ts` `ghep`).
 
 ## Migrate trên bản chép `mig.sqlite`
 - Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0. Cột `len_ft` (Việc 2) phải chạy lại cuối đợt.

@@ -48,7 +48,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
-import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from './mt0.ts';
+import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL, finalLenFt } from './mt0.ts';
 import { LT_DONG_SQL, MOC_N199_SQL, chanLtDong, choDiemLtDong, khoaLtDong, luotLtChiXem, luotLtDong, nhanLoTrinhCua } from './loTrinhDong.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
@@ -507,7 +507,7 @@ export function skillCells(
       today,
       pendingMove: pendingView(attempt.id, assessed),
       lichSu: !!attempt.lich_su,
-      mt0: laMt0(attempt),
+      mt0: laMt0(attempt), lenFt: finalLenFt(attempt, scheduleRow.week_start),
     });
     const row = rows.find((r) => r.skill === skill);
     /* T18 (PR-LT3): Speaking của Mock không có GV mặc định — không là việc / "của tôi" của ai; quyền sửa (`canEdit`) giữ nguyên. */
@@ -674,6 +674,7 @@ export function regularSkillViews(
       scored,
       today,
       pendingMove: pendingView(attempt.id, skill),
+      lenFt: finalLenFt(attempt, row.week_start),
     });
     /* OV-11a (Q1): "-" lớp thường ở tuần thi đã qua ≥ 2 tuần = Không dự thi — không còn là việc / nợ ở MỌI nơi đọc hàm này
      * (lưới, Lịch Test, Công việc, Tổng quan, Phân tích). */
@@ -1260,7 +1261,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
       scored: oNhapHoc(skill, row.bo_task).every(oXongCua(a, scores).xong),   // cùng luật "xong" với ô (LUAT-NX-MT: có band; thiếu nhận xét chỉ nhắc; P8: bỏ task không học)
       pendingMove: pendingView(a.id, skill),
       lichSu: !!a.lich_su,
-      mt0: laMt0(a),
+      mt0: laMt0(a), lenFt: finalLenFt(a, row.week_start),
     });
     return [{ ...view, label: ASSESSED_SKILL_LABEL[skill] }];
   });

@@ -483,6 +483,8 @@ export function viewSkill(input: {
   lichSu?: boolean;
   /** PR-MT0: hạn chấm MT0 = thứ Tư tuần sau (PR-CT2). */
   mt0?: boolean;
+  /** N335: Final của lớp có HV lên FT (`finalLenFt`) — hạn chấm thứ Hai. */
+  lenFt?: boolean;
 }): SkillScheduleView {
   const { row, mode, scored } = input;
   const today = input.today ?? demoToday();
@@ -495,7 +497,7 @@ export function viewSkill(input: {
         mode, weekStart,
         skillOverride: row.deadline_override,
         attemptOverride: input.attemptOverride,
-        mt0: input.mt0,
+        mt0: input.mt0, lenFt: input.lenFt,
       })
     : { date: null, source: 'none' as const };
 

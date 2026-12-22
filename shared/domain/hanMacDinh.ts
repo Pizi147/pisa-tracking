@@ -13,6 +13,8 @@ import { HAN_KHAI_BAC_NGAY, HAN_KQ_THI_THAT_NGAY } from './quaHan.ts';
 export const HAN_MAC_DINH_GOC = {
   /** Chấm Mock / Test lớp thường: thứ `thu` (2 = T2 … 8 = CN) của tuần lệch `tuanLech` so với tuần thi (T19: T4 tuần sau). */
   cham_test: { tuanLech: 1, thu: 4 },
+  /** N335: chấm Final của lớp có HV lên FT — cần điểm trước tuần MT0 + bổ trợ (T2 tuần sau). Lớp không ai lên FT theo `cham_test`. */
+  cham_final_len_ft: { tuanLech: 1, thu: 2 },
   /** Xác nhận Case · thêm PA: `ngay` thường, `ngayGap` khi Case gấp / SOS 3 (Progress Test lớp thường luôn `ngay`). */
   xac_nhan_case: { ngay: 5, ngayGap: 3 },
   xac_minh_tin_hieu: { ngay: 3 },
@@ -46,7 +48,7 @@ export const HAN_MAC_DINH_GOC = {
 export type MaHan = keyof typeof HAN_MAC_DINH_GOC;
 /** Tên việc của từng hạn (màn Hạn mặc định + nhật ký "trước → sau"). Trường phụ: `ngayGap` "(gấp)", `xemNgay` "(còn xem)". */
 export const TEN_HAN: Record<MaHan, string> = {
-  cham_test: 'Chấm Mock / Test lớp thường', xac_nhan_case: 'Xác nhận Case · thêm PA', xac_minh_tin_hieu: 'Xác nhận nguyên nhân Case', ql_duyet_pa: 'Head trả lời Chờ duyệt',
+  cham_test: 'Chấm Mock / Test lớp thường', cham_final_len_ft: 'Chấm Final lớp có HV lên FT', xac_nhan_case: 'Xác nhận Case · thêm PA', xac_minh_tin_hieu: 'Xác nhận nguyên nhân Case', ql_duyet_pa: 'Head trả lời Chờ duyệt',
   giu_pa_gv: 'Head trả lời PA khác quy chế',
   ghi_kq_pa: 'Ghi kết quả PA', ket_thuc_pa: 'PA quy chế "1 tháng"', xu_ly_vi_pham: 'Xử lý vi phạm', bao_ph_vi_pham: 'Trao đổi với PH sau xử lý vi phạm', tra_lai_vi_pham: 'Vi phạm bị trả lại',
   meeting_xep_lich: 'Xếp lịch họp', meeting_ket_qua: 'Kết quả họp',   // Đợt 3 · Việc 11: một tên

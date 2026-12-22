@@ -442,4 +442,68 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(bo.every((p) => giuCua(p.case_id)?.ngay === '2027-01-28'), 'Case bổ trợ mất chỗ giữ');
     });
   });
+
+  // ------------------------------------------------------------------ Việc 4 · hạn chấm Final + việc chấm MT0
+  const scoreDebt: any = await import('../worklist/scoreDebt.ts');
+  const canCham: any = await import('../cham/canCham.ts');
+  /** Lúc Head chốt (hoặc chọn lại) Lên FT của HV = dòng lịch sử MT0 tạo / mở lại. */
+  const chotLuc = (sid: number, luc: string) => { conn.prepare(`UPDATE attempt_schedule_history SET created_at = ? WHERE attempt_id = ? AND action IN ('created', 'reopened')`).run(luc, mt0Cua(sid)[0].id); xoaNho(); };
+  const no = (classId: number, nay: string, aid?: number) => { xoaNho(); return (scoreDebt.scoreDebtCells(QL, nay, null, [classId]) as any[]).filter((c) => !aid || c.attemptId === aid); };
+  const hanFinal = (l: { classId: number; sids: number[] }, nay = '2027-01-20') => [...new Set(l.sids.flatMap((s) => no(l.classId, nay, finalCua(s)).map((c) => c.han)))].join();
+  const hanLich = (classId: number, tuan: string, nay: string) => { xoaNho(); return canCham.lichTest(QL, ky(tuan), null, nay, { classId }).lop.filter((x: any) => x.kind === 'final').map((x: any) => x.han).join(); };
+
+  check('FinalMt0-4a · hạn chấm Final: lớp có một HV lên FT → T2 18/01 cho cả lớp (Nợ điểm + Lịch Test); không ai → T4 20/01; Final trước mốc như cũ', () => {
+    assert(d.hanTai('cham_final_len_ft').tuanLech === 1 && d.hanTai('cham_final_len_ft').thu === 2 && d.TEN_HAN.cham_final_len_ft === 'Chấm Final lớp có HV lên FT', 'hạn mặc định');
+    thu('2027-01-20', () => {
+      const a = taoLop('BE', '2027-01-11', 2), b = taoLop('BE', '2027-01-11', 2), c = taoLop('BE', '2026-12-28', 2);
+      lenFt(a.sids[0]); chotLuc(a.sids[0], '2027-01-08T03:00:00.000Z');
+      lenFt(c.sids[0]); chotLuc(c.sids[0], '2026-12-24T03:00:00.000Z');
+      assert(hanFinal(a) === '2027-01-18', `có HV lên FT: ${hanFinal(a)}`);
+      assert(hanFinal(b) === '2027-01-20', `không ai: ${hanFinal(b)}`);
+      assert(hanFinal(c) === '2027-01-06', `Final 28/12: ${hanFinal(c)}`);
+      assert(hanLich(a.classId, '2027-01-11', '2027-01-20') === '2027-01-18' && hanLich(b.classId, '2027-01-11', '2027-01-20') === '2027-01-20', `Lịch Test ${hanLich(a.classId, '2027-01-11', '2027-01-20')} ${hanLich(b.classId, '2027-01-11', '2027-01-20')}`);
+      assert(no(a.classId, '2027-01-25', mt0Cua(a.sids[0])[0].id).every((x) => x.han === '2027-01-27'), 'MT0 vẫn T4 tuần sau');
+      conn.prepare('UPDATE assessment_attempts SET deadline_override = ? WHERE id = ?').run('2027-01-22', finalCua(a.sids[1]));
+      assert(no(a.classId, '2027-01-20', finalCua(a.sids[1])).every((x) => x.han === '2027-01-22'), 'hạn đặt tay phải thắng');
+    });
+  });
+
+  check('FinalMt0-4b · chốt Lên FT sau khi thi Final: tới hết T2 18/01 → rút về T2; chốt T3 19/01 → vẫn T4 20/01; bỏ Lên FT → về T4', () => {
+    thu('2027-01-20', () => {
+      const l = taoLop('BE', '2027-01-11', 2), sid = l.sids[0];
+      lenFt(sid); chotLuc(sid, '2027-01-18T10:00:00.000Z');
+      assert(hanFinal(l) === '2027-01-18', `chốt T2: ${hanFinal(l)}`);
+      chotLuc(sid, '2027-01-18T18:30:00.000Z');   // 01:30 T3 19/01 giờ VN
+      assert(hanFinal(l) === '2027-01-20', `chốt T3: ${hanFinal(l)}`);
+      chotLuc(sid, '2027-01-08T03:00:00.000Z');
+      loTrinh.ghiLoTrinhTiep(QL, sid, { huong: 'hoc_lai', lyDo: 'Phép kiểm' });
+      assert(hanFinal(l) === '2027-01-20', `bỏ Lên FT: ${hanFinal(l)}`);
+    });
+  });
+
+  check('FinalMt0-4c · lớp kết thúc trong / trước tuần MT0 (15/01, 18/01): việc chấm MT0 còn ở GV lớp cũ, nhập được; MT0 đã huỷ không quay lại; lớp luật cũ như cũ', () => {
+    for (const kt of ['2027-01-15', '2027-01-18']) thu('2027-01-20', () => {
+      const l = taoLop('BE', '2027-01-11', 2), [a, b] = l.sids;
+      MON('BE').forEach((m, i) => ganGv(l.classId, GVS[i % 3], m)); ganGv(l.classId, GVS[0], null);
+      lenFt(a); lenFt(b);
+      const mA = mt0Cua(a)[0].id, mB = mt0Cua(b)[0].id;
+      loTrinh.ghiLoTrinhTiep(QL, b, { huong: 'hoc_lai', lyDo: 'Phép kiểm' });
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(`${kt}T09:00:00.000Z`, l.classId);
+      const c = no(l.classId, '2027-01-20', mA);
+      assert(c.length >= 4 && c.every((x) => x.chamCheo ? x.skill === 'speaking' : GVS.slice(0, 3).includes(x.userId)), `${kt}: ${JSON.stringify(c)}`);
+      assert(!no(l.classId, '2027-01-20', mB).length, 'MT0 đã huỷ quay lại');
+      const gv = c.find((x) => x.skill === 'listening').userId;
+      xoaNho();
+      const viec = (myWork(loadPrincipal(gv), {}).items as any[]).filter((i) => i.group === 'score' && (i.studentId === a || (i.emIds ?? []).includes(a)));
+      assert(viec.length > 0, `${kt}: Công việc của GV không có bài MT0`);
+      attempts.saveScore(loadPrincipal(gv), mA, 'listening', { band: 5 });
+      assert(!no(l.classId, '2027-01-20', mA).some((x) => x.skill === 'listening'), 'nhập xong vẫn nợ');
+    });
+    thu('2026-12-30', () => {
+      const l = taoLop('BE', '2026-12-28'), [a] = l.sids;
+      lenFt(a);
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = '2026-12-28T09:00:00.000Z' WHERE id = ?`).run(l.classId);
+      assert(!no(l.classId, '2026-12-30', mt0Cua(a)[0].id).length, 'lớp luật cũ đổi hành vi');
+    });
+  });
 }

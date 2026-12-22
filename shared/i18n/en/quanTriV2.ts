@@ -64,6 +64,7 @@ export const EN_QUAN_TRI_V2 = {
   "Bước tiếp sau thi thật": "Next step after the real exam",
   "CN": "Sun",
   "Chấm Mock / Test lớp thường": "Grade Mock / normal-class Test",
+  "Chấm Final lớp có HV lên FT": "Grade Final of a class with students moving to FT",
   "GV lớp cũ": "Previous class teacher",
   "GV phụ trách": "Teacher in charge",
   "Gấp = Case gấp hoặc SOS 3. Progress Test lớp thường luôn theo hạn thường.": "Urgent = urgent Case or SOS 3. Normal-class Progress Test always uses the normal deadline.",

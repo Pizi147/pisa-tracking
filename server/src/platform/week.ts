@@ -21,7 +21,7 @@ import { nho } from './nguCanhRequest.ts';
  * vẽ trục thời gian của hành trình, và hai bản cài đặt cho một quy ước thì sớm muộn hai chỗ
  * gọi cùng một tuần bằng hai cái tên. Ở đây chỉ còn phần đụng tới database.
  */
-import { MONTH_CODE, hanChamMt0, owningMonthOf, tuanLich, weekNumberInMonthOf } from '../../../shared/domain/index.ts';
+import { MONTH_CODE, hanChamFinalLenFt, hanChamMt0, owningMonthOf, tuanLich, weekNumberInMonthOf } from '../../../shared/domain/index.ts';
 
 /* RA-2711: hàm thuần, gọi cho từng ô điểm (hạn chấm, mốc trễ, mã tuần) — nhớ theo ngày (vài nghìn ngày, cả tiến trình). */
 const THU_HAI = new Map<string, string>();
@@ -94,7 +94,8 @@ export type ScoringMode = 'band' | 'ratio';
  * Hệ quả thứ hai: kỹ năng có tuần thi CHƯA TỚI thì chưa có gì để nợ. Hàm này vẫn trả về
  * một ngày, nhưng nơi gọi phải kiểm "đã đến tuần chưa" trước khi gọi một môn là quá hạn.
  */
-export function skillScoreDeadline(_mode: ScoringMode, weekStart: string, mt0 = false): string {
+export function skillScoreDeadline(_mode: ScoringMode, weekStart: string, mt0 = false, /** N335: `finalLenFt`. */ lenFt = false): string {
+  if (lenFt) return hanChamFinalLenFt(weekStart);
   if (mt0) return hanChamMt0(weekStart);   // PR-MT0, PR-CT2: thứ Tư tuần sau tuần thi (như lớp thường)
   /* T19 (PR-MTa, chủ sản phẩm 06/10): lớp thường cũng hết THỨ TƯ tuần kế tiếp như Fast Track (trước đây Chủ nhật tuần thi). */
   const t2 = mondayOf(weekStart);
@@ -296,9 +297,10 @@ export function effectiveSkillDeadline(input: {
   skillOverride?: string | null;
   attemptOverride?: string | null;
   mt0?: boolean;
+  lenFt?: boolean;
 }): { date: string | null; source: 'skill_override' | 'attempt_override' | 'default' | 'none' } {
   if (input.skillOverride) return { date: input.skillOverride, source: 'skill_override' };
   if (input.attemptOverride) return { date: input.attemptOverride, source: 'attempt_override' };
-  if (input.weekStart) return { date: skillScoreDeadline(input.mode, input.weekStart, input.mt0), source: 'default' };
+  if (input.weekStart) return { date: skillScoreDeadline(input.mode, input.weekStart, input.mt0, input.lenFt), source: 'default' };
   return { date: null, source: 'none' };
 }

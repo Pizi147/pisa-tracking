@@ -6,11 +6,12 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from './conOCho.ts';
 import { chenNhieuDong, db, theoLo } from '../db.ts';
 import {
-  ASSESSED_SKILLS, coMt0, finalRoiMt0, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
+  ASSESSED_SKILLS, MOC_FINAL_ROI_MT0, coMt0, finalRoiMt0, hanChamFinalLenFt, ngayVN, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
   type AssessedSkill, type Huong, type ProgrammeCode, type TrangThaiMt0,
 } from '../../../shared/domain/index.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
+import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { ensurePeriods, mondayOf } from '../platform/week.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { assessedBands } from './scoring.ts';
@@ -77,6 +78,23 @@ export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly numb
   chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, field, new_value, reason, actor_user_id, created_at)',
     doi.map((x) => [x.id, 'week_set', 'planned_period', ma.get(x.tuan)!.code, 'Theo tuần Final Test', actorUserId, now]));
   return doi.map((x) => x.id);
+}
+
+/** Mỗi lớp luật N335 có HV lên FT → ngày (giờ VN) đầu tiên có HV được chốt (dòng lịch sử MT0 tạo / chọn lại). Một câu cho mọi lớp, nhớ trong request. */
+const ngayChotLenFt = () => nhoTheoBang(['assessment_attempts', 'attempt_schedule_history', 'report_periods'], 'n335-chot-len-ft', () => new Map((db().prepare(
+  `SELECT m.class_id AS lop, MIN((SELECT MAX(h.created_at) FROM attempt_schedule_history h WHERE h.attempt_id = m.id AND h.action IN ('created', 'reopened'))) AS luc
+     FROM assessment_attempts m WHERE m.kind = 'mt0' AND m.status != 'cancelled' AND m.class_id IS NOT NULL
+      AND (SELECT MIN(p.week_start) FROM assessment_attempts f JOIN report_periods p ON p.id = f.planned_period_id
+            WHERE f.class_id = m.class_id AND f.kind = 'final' AND f.status != 'cancelled') >= ?
+    GROUP BY m.class_id`).all(MOC_FINAL_ROI_MT0) as { lop: number; luc: string | null }[]).map((r) => [r.lop, ngayVN(r.luc ?? '')])));
+/**
+ * N335: bài Final này theo hạn chấm thứ Hai (`cham_final_len_ft`) không — lớp có HV lên FT, cả lớp một hạn. Head chốt sau thứ Hai đó thì giữ hạn thứ Tư,
+ * việc không thành Muộn ngay khi Head bấm. Bài khác Final / tuần thi trước mốc: 0 câu.
+ */
+export function finalLenFt(a: { kind?: string | null; class_id?: number | null }, tuanThi: string | null | undefined): boolean {
+  if (a.kind !== 'final' || !a.class_id || !finalRoiMt0(tuanThi)) return false;
+  const ngay = ngayChotLenFt().get(a.class_id);
+  return ngay !== undefined && ngay <= hanChamFinalLenFt(tuanThi!);
 }
 
 export type DongMt0 = { studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; mucTieu: number | null };
