@@ -63,7 +63,7 @@ Khác bản 7: lịch như cũ, trừ tuần thi MT2 dòng 47 (W2 → W3 SEP 202
 Cả lệnh: Case +32 (1709 → 1741; 27 tạm, 5 thật), 11 Case tạm có sẵn thành Case thật (dòng 40, 44, 110, 245), theo dõi +25, báo PH +5, chuông +12. So với bản 7: Case +6, theo dõi +10, báo PH +2, chuông +4. Dòng 119 (MT3) và 245 (MT1) đủ điểm thi 15–17/12 nên thành SOS thật: gọi gia đình, họp GVCN, họp CX (119 với gia đình, 245 với HV).
 Dòng 89 dồn số MT2 → MT3 nên SOS nặng hơn: họp CX với HV (đã xếp lịch 14/12) bị bỏ, thay bằng họp với gia đình, đúng luật Phối hợp sẵn có.
 Không còn ô L / R nào sót mà không báo. Dòng 21, 43: MT2 trống vì điểm của lượt thi MT2 đang nằm ở MT3 trên web; lệnh không chuyển điểm.
-Đề xuất sửa tay trên web, chờ chủ SP (theo ngày thi và mã đề trong pisa_students): 21 MT2 = L 7.5 / R 7.5, MT3 = L 7 / R 6 · 43 MT2 = L 4.5 / R 5.5, MT3 = L 5.5 / R 6 · 22 MT3 = L 7 / R 8.5 (web đang lặp điểm MT2) · 66 MT3 Reading = 5.5, MT4 Listening = 4.5 (web đang lấy điểm Placement Test 17/11) · 153 MT1 Listening = 6 (web 6.5).
+Sửa tay trên web, chủ SP 23/12 "Đồng ý sửa": dòng 21, 22, 43 (sửa luôn), 66 (hỏi GV trước); số câu ở `plan.md` N348. Dòng 153 không sửa: số câu đúng, band theo bảng IDP lúc nhập. Bảng cho GV: `sua-tay-monbay-23-12.xlsx` (gửi chủ SP, không commit). Thử trên bản chép với `625e93da3`: sửa tay trước → 206 HV, điền 231 ô, không điền 35, cần xem 32, lịch không đổi; sửa tay sau → chạy lại chỉ còn điền 1 ô (dòng 82 MT1 Reading).
 Dòng 29: lệnh không đổi số MT được, web cũng không có chỗ đổi; MT đầu của HV vẫn mang số MT2.
 Bảng: `sua-lich-mt-monbay-8.xlsx` (gửi chủ SP, không commit). Các số bên dưới là của bản 5.
 
