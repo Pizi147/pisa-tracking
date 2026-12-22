@@ -17,7 +17,7 @@ import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { laNguoiCuaKhoa } from './viecKhoa.ts';
-import { notifyLo } from '../platform/audit.ts';
+import { notifyLo, nguoiVaiCuaChiNhanh } from '../platform/audit.ts';
 import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
@@ -34,7 +34,8 @@ import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
 const LOAI_CHI_XEM = ['ky_vong', 'khai_bac', 'ngay_thi'] as const;
 type LoaiChiXem = (typeof LOAI_CHI_XEM)[number];
 const laChiXem = (v: unknown): v is LoaiChiXem => (LOAI_CHI_XEM as readonly unknown[]).includes(v);
-export type LoaiBinhLuan = LoaiGiao | 'van_hanh' | 'case' | 'sos' | LoaiChiXem;
+/** Đợt 7 · Việc 4: `bc_ph_dot` — Theo dõi BC đợt, id = dòng `viec_khoa` của khoá; theo dõi lưu loai `k:bc_ph_dot` (khuôn dòng nhắc). */
+export type LoaiBinhLuan = LoaiGiao | 'van_hanh' | 'case' | 'sos' | 'bc_ph_dot' | LoaiChiXem;
 export type DongBinhLuan = {
   id: number; chaId: number | null; nguoi: { id: number; ten: string | null; vai: string | null };
   /** null = đã xoá (chỉ còn khi luồng còn trả lời — chỗ mờ "Bình luận đã xoá"). */ noiDung: string | null;
@@ -46,19 +47,22 @@ export type NguoiNhac = { id: number; ten: string | null; vai?: string | null };
 export type DongGui = DongBinhLuan & { daThem: NguoiNhac[] };
 
 export function docLoaiBinhLuan(v: unknown): LoaiBinhLuan {
-  if (v === 'van_hanh' || v === 'case' || v === 'sos' || laChiXem(v) || (LOAI_GIAO as readonly unknown[]).includes(v)) return v as LoaiBinhLuan;
+  if (v === 'van_hanh' || v === 'case' || v === 'sos' || v === 'bc_ph_dot' || laChiXem(v) || (LOAI_GIAO as readonly unknown[]).includes(v)) return v as LoaiBinhLuan;
   throw badRequest('Loại việc không hợp lệ.');
 }
 
 const laQt = (p: Principal) => p.roleKeys.includes('system_admin');
 /** Việc có danh sách Theo dõi (`viec_theo_doi`) — Case / SOS / việc chỉ xem thì không (N197: chỉ nhắc người đã xem được). */
-const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos' && !laChiXem(loai);
+const coTheoDoi = (loai: LoaiBinhLuan): loai is LoaiTheoDoi => loai !== 'case' && loai !== 'sos' && loai !== 'bc_ph_dot' && !laChiXem(loai);
 /** "@" người chưa xem được → vào Theo dõi của việc (Đợt 3: cả Case / SOS). Việc chỉ xem (Kỳ vọng, Khai bậc, Ngày thi) không có Theo dõi → vẫn 400. */
-const vaoTheoDoi = (loai: LoaiBinhLuan): boolean => coTheoDoi(loai) || loai === 'case' || loai === 'sos';
+const vaoTheoDoi = (loai: LoaiBinhLuan): boolean => coTheoDoi(loai) || loai === 'case' || loai === 'sos' || loai === 'bc_ph_dot';
+/** Bảng theo dõi của việc: dòng nhắc lưu `k:{loại}` (như khuôn `theoDoiViec.ts`). */
+const bangTd = (loai: LoaiBinhLuan): string => (loai === 'bc_ph_dot' ? 'k:bc_ph_dot' : loai);
 
 type Cong = { tieuDe: string; studentId: number | null; them: () => number[]; /** N295 ⑥: người liên quan nhận tin dù chỉ theo dõi (họp vi phạm). */ rieng?: () => number[]; /** SOS: người phụ trách việc chính (nạp cùng `them()`) — PR-TB2 XM-1. */ pt?: number[]; /** Chi nhánh của việc (việc có Theo dõi). */ cn?: () => number | null; damBao?: () => void;
   /** N220: chỉ được bình luận nhờ hệ việc này (không xem được việc) — "@" không mở quyền xem. */ chiBl?: He;
-  /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[] };
+  /** PR-38c: việc chỉ xem — thêm người gợi ý "@" (Head / GĐCN chi nhánh + GV đang dạy lớp), vẫn lọc `xemDuoc`; không phải người nhận chuông. */ ung?: () => number[];
+  /** Đợt 7: khoá dòng Công việc (Theo dõi BC đợt) — link chuông. */ khoa?: string };
 /** N220: `p` thuộc hệ việc và còn vai ở chi nhánh của việc chính (hoặc BPXL); N287: người được chọn tay (`qua`) — còn vai ở đâu cũng được. Vai đã nạp trong `p` — 0 câu. */
 const trongHe = (p: Principal, he: He | null) => !!he && ((he.qua.has(p.userId) && p.grants.length > 0)
   || (he.ids.has(p.userId) && p.grants.some((g) => g.branchId === null || g.branchId === he.cn || g.roleKey === VAI_BPXL)));
@@ -96,6 +100,18 @@ function congViec(p: Principal | null, loai: LoaiBinhLuan, id: number): Cong {
     return o;
   }
   if (laChiXem(loai)) return congChiXem(p, loai, id);
+  if (loai === 'bc_ph_dot') {
+    /* Đợt 7 · Việc 4: cổng = cổng khuôn của dòng (`viecCua` theoDoiViec.ts: vai theo dõi BC của chi nhánh, hoặc người theo dõi dòng). Chuông: Admin chi nhánh (người làm việc)
+       + người theo dõi. `p` null không xảy ra (không có hệ việc). Không import theoDoiViec.ts / theoDoiBcPh.ts (vòng nạp module) — vai = `VAI_XEM_TD`. Một câu. */
+    const k = db().prepare(`SELECT khoa, nhan, (SELECT json_group_array(user_id) FROM viec_theo_doi WHERE loai = 'k:bc_ph_dot' AND ref_id = ?1) AS td
+        FROM viec_khoa WHERE id = ?1 AND loai = 'bc_ph_dot'`).get(id) as { khoa: string; nhan: string | null; td: string } | undefined;
+    const cn = Number(/^bc-dot:(\d+):/.exec(k?.khoa ?? '')?.[1]);
+    if (!k || !cn) throw notFound('Không tìm thấy việc.');
+    const td = JSON.parse(k.td) as number[];
+    const vai = p!.grants.some((g) => ['office_admin', 'manager', 'branch_director', 'system_admin'].includes(g.roleKey) && (g.branchId == null || g.branchId === cn));
+    if (!vai && !td.includes(p!.userId)) throw forbidden('Bạn không xem được việc này.');
+    return { tieuDe: k.nhan ?? 'Theo dõi báo cáo PH', studentId: null, khoa: k.khoa, them: () => [...nguoiVaiCuaChiNhanh(cn, 'office_admin'), ...td] };
+  }
   if (loai === 'case') {
     const { c, giu } = kiemXemCase(p!, id);   // `p` null chỉ khi qua cổng hệ; `heCua` không dựng hệ cho Case
     return { tieuDe: caseTitleOf(c), studentId: c.eff_student_id ?? null, them: () => [c.owner_user_id, ...giu.values()].filter((u): u is number => typeof u === 'number' && u > 0) };
@@ -248,9 +264,9 @@ function apNhac(p: Principal, loai: LoaiBinhLuan, id: number, v: Cong, blId: num
     /* Đợt 3: Case / SOS — cùng bảng theo dõi của Case (`theoDoiViec.ts`) / việc chính SOS (`sosCha.ts`); lịch sử `viec_giao_lan` như hai nơi đó. Một câu mỗi bảng. */
     const luc = nowIso(), json = JSON.stringify(k.chuaXem);
     const moi = (db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, CAST(value AS INTEGER), 'tag', ?3, ?4 FROM json_each(?5) WHERE true
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(loai, id, p.userId, luc, json) as { user_id: number }[]).map((r) => r.user_id);
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING RETURNING user_id`).all(bangTd(loai), id, p.userId, luc, json) as { user_id: number }[]).map((r) => r.user_id);
     if (moi.length) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT ?1, ?2, 'theo_doi', NULL, value, ?3, ?4 FROM json_each(?5)`)
-      .run(loai, id, p.userId, luc, JSON.stringify(moi.map(String)));
+      .run(bangTd(loai), id, p.userId, luc, JSON.stringify(moi.map(String)));
     them.push(...moi);
   }
   const ten = p.fullName ?? 'Ai đó';
@@ -265,12 +281,13 @@ const KHOA_CHI_XEM: Record<LoaiChiXem, string> = { ky_vong: 'kyvong', khai_bac: 
 /** Đường chuông của một dòng bình luận. */
 const duongBl = (loai: LoaiBinhLuan, id: number, v: Cong, blId: number): string | null => loai === 'sos' ? `/cong-viec?viec=sos_cha:${id}&bl=${blId}`
   : laChiXem(loai) ? `/cong-viec?viec=${KHOA_CHI_XEM[loai]}:${id}&bl=${blId}`
-  : loai === 'case' ? (v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${blId}` : null) : `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}`;
+  : loai === 'case' ? (v.studentId ? `/hoc-vien/${v.studentId}?case=${id}&bl=${blId}` : null)
+  : loai === 'bc_ph_dot' ? `/cong-viec?viec=${encodeURIComponent(v.khoa ?? '')}&bl=${blId}` : `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}`;
 /** Đợt 3 (bấm thử, N316 ②): Case — người theo dõi (vd được "@", không mở được hồ sơ HV) mở thẳng panel Case ở tab Đang theo dõi; người khác giữ `duong`. Một câu. */
 function duongTheoNguoi(loai: LoaiBinhLuan, id: number, blId: number, duong: string | null): (u: number) => string | null {
-  if (loai !== 'case') return () => duong;
-  const td = new Set((db().prepare(`SELECT user_id AS u FROM viec_theo_doi WHERE loai = 'case' AND ref_id = ?`).all(id) as { u: number }[]).map((r) => r.u));
-  return (u) => (td.has(u) ? `/cong-viec?theo-doi=case:${id}&bl=${blId}` : duong);
+  if (loai !== 'case' && loai !== 'bc_ph_dot') return () => duong;
+  const td = new Set((db().prepare(`SELECT user_id AS u FROM viec_theo_doi WHERE loai = ? AND ref_id = ?`).all(bangTd(loai), id) as { u: number }[]).map((r) => r.u));
+  return (u) => (td.has(u) ? `/cong-viec?theo-doi=${loai}:${id}&bl=${blId}` : duong);
 }
 
 /**
@@ -282,10 +299,10 @@ export function nguoiNhac(p: Principal, loai: LoaiBinhLuan, id: number): NguoiNh
   if (vaoTheoDoi(loai) && !v.chiBl) {
     const lienQuan = coTheoDoi(loai) ? v.pt ?? v.them() : v.them();   // SOS: `them()` đọc việc chính (người giữ, theo dõi, HV) — `pt` chỉ có sau lượt đọc đó
     return db().prepare(`SELECT u.id, u.full_name AS ten, ${VAI_SQL('u.id')} AS vai FROM users u WHERE u.id != ?1 AND ${CON_LAM('u.id')}
-        ORDER BY u.id NOT IN (SELECT value FROM json_each(?2) UNION SELECT user_id FROM viec_theo_doi WHERE loai = ?3 AND ref_id = ?4
+        ORDER BY u.id NOT IN (SELECT value FROM json_each(?2) UNION SELECT user_id FROM viec_theo_doi WHERE loai = ?6 AND ref_id = ?4
           UNION SELECT nguoi_id FROM viec_binh_luan WHERE loai = ?3 AND ref_id = ?4 UNION SELECT consultant_user_id FROM students WHERE id = ?5 AND consultant_user_id IS NOT NULL
           UNION SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.status = 'active' AND ta.effective_to IS NULL
-            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(lienQuan), loai, id, v.studentId) as NguoiNhac[];
+            WHERE e.student_id = ?5 AND e.status = 'active'), u.full_name, u.id`).all(p.userId, JSON.stringify(lienQuan), loai, id, v.studentId, bangTd(loai)) as NguoiNhac[];
   }
   const viet = (db().prepare('SELECT DISTINCT nguoi_id AS u FROM viec_binh_luan WHERE loai = ? AND ref_id = ?').all(loai, id) as { u: number }[]).map((r) => r.u);
   /* + TVV và GV đang dạy lớp hiện tại của em (người thường xem được Case / SOS của em) — vẫn lọc `xemDuoc` bên dưới. */
@@ -307,11 +324,11 @@ export function boNhac(p: Principal, blId: number, body: { userIds?: unknown }):
   const loai = docLoaiBinhLuan(r.loai);
   const ids = docNhac(body.userIds, p);
   const nhac = JSON.parse(r.nhac ?? '[]') as number[];
-  if (!coTheoDoi(loai) || !ids.length || ids.some((u) => !nhac.includes(u))) throw badRequest('Người này không được nhắc trong bình luận này.');
+  if (!(coTheoDoi(loai) || loai === 'bc_ph_dot') || !ids.length || ids.some((u) => !nhac.includes(u))) throw badRequest('Người này không được nhắc trong bình luận này.');
   tx(() => {
     for (const u of ids) {
-      if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ? AND nguon = 'tag' AND them_boi = ?`).run(loai, r.ref_id, u, p.userId).changes) {
-        ghiLan(loai, r.ref_id, 'theo_doi', u, null, p.userId);
+      if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ? AND nguon = 'tag' AND them_boi = ?`).run(bangTd(loai), r.ref_id, u, p.userId).changes) {
+        ghiLan(bangTd(loai) as LoaiTheoDoi, r.ref_id, 'theo_doi', u, null, p.userId);
       }
     }
   });

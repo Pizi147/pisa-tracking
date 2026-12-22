@@ -20,7 +20,7 @@ import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
 import { laNguoiCuaKhoa } from './viecKhoa.ts';
-import { nguoiXemGoc } from './ghiDe.ts';
+import { doiDuoc, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
 
 /** Nhóm dòng theo loại việc — cùng khoá / nhóm dòng `viecCuaBuoc` (web) và `/my-work`. */
@@ -169,7 +169,12 @@ function moViecGoc(p: Principal, khoa: string): Dong {
  */
 function viecNguoiKhac(p: Principal, khoa: string): Dong {
   const pa = Number(/^action:(\d+)$/.exec(khoa)?.[1]) || null;
-  const ung = new Set<number>([
+  /* Đợt 7 (bấm thử): việc Nhập điểm đã giao — người xem đổi được việc (Head / GĐCN / QT chi nhánh việc) hoặc là người theo luật của khoá: dòng ĐANG MỞ trước
+     (khoá gom mọi lượt cùng tuần — dòng xong cũ cùng khoá không che việc đang làm), hết thì dòng xong của người được giao (kể cả chi nhánh khác: không qua bộ chọn
+     người). Không thử dòng xong của người theo luật (việc đã sang người được giao). Người khác đi đường thường (403 như cũ). */
+  const gd = ghiDeHieuLuc().get(`cham|${khoa}`);
+  const giao = gd && (doiDuoc(p, gd.branchId) || Number(/\|u(\d+)$/.exec(khoa)?.[1]) === p.userId) ? gd : null;
+  const ung = giao ? new Set<number>() : new Set<number>([
     (db().prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(khoa) as { nguoi: number } | undefined)?.nguoi ?? 0,
     Number(/[|:]u(\d+)(?:\||$)/.exec(khoa)?.[1]) || 0,
     ...(!pa ? [] : Object.values(db().prepare(`SELECT ci.performer_user_id a, sc.owner_user_id b,
@@ -192,5 +197,7 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
     const c = (d as { con?: WorkItem[] }).con?.find((x) => x.key === khoa);
     if (c) return c as unknown as Dong;
   }
+  const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
+  if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
   throw loi ?? notFound('Không tìm thấy việc.');
 }

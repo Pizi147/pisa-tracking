@@ -71,8 +71,11 @@ export function chamSheet(
 ) {
   /* Đợt 3 (N287 ③): người theo dõi đúng việc Nhập điểm (lớp · bài · tuần thi — khoá `score:{lớp}|{bài}|p{tuần}|u{người giữ}`) đọc được lưới tuần đó dù không xem
      được lớp; ô sửa vẫn theo quyền của họ (không có → chỉ xem), tên HV không mở hồ sơ (`emChiXemBoTro`). Một câu, chỉ khi quyền lớp đã hỏng. */
-  const quaViec = opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock') && !coTheXemLuotCham(p, { classId, kind: opts.kind })
-    && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0;
+  /* Đợt 7 · Việc 3: người của việc "Nhập điểm MT cũ" (`lich-su:{lớp}` — phụ trách / theo dõi) đọc lưới theo lượt MT của lớp đó (trang Điểm theo lớp). */
+  const quaViec = !coTheXemLuotCham(p, { classId, kind: opts.kind }) && (
+    (opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock')
+      && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0)
+    || (!!opts.attemptNo && !opts.kind && khoaCuaNguoi(p.userId, ['mt_cu'], `lich-su:${classId}`).length > 0));
   const kq = bangCham(p, classId, opts, today, quaViec);
   /* LOC-TVV: lưới mở tại chỗ của Lịch Test lọc theo TVV — bỏ hàng em ngoài tập ở máy chủ (web không nhận em của TVV khác). */
   if (opts.tvv) {

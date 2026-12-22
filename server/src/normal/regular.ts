@@ -16,7 +16,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
 import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
-import { oCuaToi } from '../worklist/scoreDebt.ts';
+import { giuOGhi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { apMonChoLuotMoi, boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
@@ -149,8 +149,8 @@ export function chuongTrinhCuaLuot(a: { class_id?: number | null; cycle_id?: num
 }
 
 /** Đường ghi điểm / "-" của lượt: có lớp → `scoreEditPath`; lượt không lớp → Quản lý / Quản trị phủ chi nhánh của em (`override`). */
-function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number }, skill: string): ReturnType<typeof scoreEditPath> {
-  if (a.class_id) return scoreEditPath(p, a.class_id, skill, { lich_su: 0, id: a.id });
+function duongGhiLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number; kind: string | null }, skill: string): ReturnType<typeof scoreEditPath> {
+  if (a.class_id) return scoreEditPath(p, a.class_id, skill, { lich_su: 0, kind: a.kind, id: a.id });   // Đợt 7: `kind` — khoá việc Nhập điểm được giao theo loại bài
   const ctx = { studentId: a.student_id };
   return can(p, PERMISSIONS.SCORE_OVERRIDE, ctx) || qlDiem(p, ctx) ? 'override' : null;
 }
@@ -1452,7 +1452,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
           /* K5-05: "-" chỉ là "đã dời" khi tuần môn đang giữ SAU tuần của dấu — dấu ở tuần muộn hơn là dấu cũ của lịch trước (dữ liệu trước khi đổi mốc đặt lại dấu), coi như không có. */
           const dau: number | null = row?.no_show_period_id && !((periodStart.get(row.no_show_period_id) ?? '') > (v.weekStart ?? '')) ? row.no_show_period_id : null;
           /* N71 · Q2 (P1-3): GV cũ sửa được đúng ô mình giữ lúc thi. */
-          const sua = (canEditSkill.get(k) ?? false) || (giuOCu(p, classId, k) && oCuaToi(p, classId, k, v.weekStart, today, false));
+          const sua = (canEditSkill.get(k) ?? false) || giuOGhi(p, classId, k, v.weekStart, today, a.kind);
           return {
             skill: k,
             label: tenMon(prog.code, k),

@@ -48,8 +48,9 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
      có dữ liệu"); đã có người theo dõi thì vẫn hiện để bỏ được. Nhật ký của việc gom không nhắc Theo dõi, không có dòng nào thì không vẽ. */
   const gom = loai !== 'case';
   const lichSu = dongLichSuGiao(g, homNay ?? '').sort((a, b) => b.luc.localeCompare(a.luc));
-  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được; chấm giữ luật cũ (Đợt 7). */
-  const o = g && !(loai === 'cham' && !g.theoDoi.length) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
+  /* Đợt 3 · f (PTA 22/12, N287): Báo cáo PH luôn có ô Theo dõi như mọi panel việc — không có ô thì không giao được. Đợt 7 (bấm thử): Nhập điểm cũng vậy khi người xem
+     thêm được (Head / QT thêm người theo dõi đầu tiên); không thêm được và chưa ai theo dõi → không vẽ. */
+  const o = g && !(loai === 'cham' && !g.theoDoi.length && !g.coTheSuaTheoDoi) ? <DongTheoDoi gon ds={[g]} dat={() => {}} reload={reload} thaoTac={thaoTac} /> : null;
   const nhatKy = g && !(gom && !lichSu.length) ? (
     <LichSuGap menu muc so={lichSu.length || null} tieuDe={t('Nhật ký')} phu={gom ? undefined : t('Người giao · Theo dõi · Lịch sử')}>
       <DsLichSu dong={lichSu.map((l, i) => ({ key: i, gio: lucVn(l.luc), ai: l.nguoi, viec: l.tieu, phu: l.phu }))} />
@@ -59,7 +60,9 @@ export function useTheoDoiViec(loai: LoaiTheoDoiViec, khoa: string | null) {
 }
 
 /** Đợt 3 · Việc 8: dòng nhắc có khuôn theo khoá (máy chủ `docKhoiKhoa`). */
-export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner';
+export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner' | LoaiNhacMt;
+/** Đợt 7 · Việc 1: dòng nhắc MT có khuôn (Theo dõi · Mô tả) — loại ghi đè ở máy chủ (`ghiDe.ts`). */
+export type LoaiNhacMt = 'mt_cu' | 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'du_kien_thi';
 type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean;
   trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
   /** Khai bậc / Kỳ vọng: người được giao (ghi đè, null = theo luật) + người xem đổi được không. */ ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };

@@ -1,6 +1,7 @@
 import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
-import { GV_CON_DAY_SQL, activeAt, bangLop, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
+import { KHOA_CHAM_GIAO, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
@@ -138,9 +139,53 @@ export function oCuaToi(p: Principal, classId: number | null | undefined, skill:
 }
 /** P2-4: người giữ ô nhớ theo request — cả request GHI (`nhoTheoBang`: quên khi ghi vào phân công / tài khoản / vai / lớp): lưới, đường ghi nhiều ô không đọc lại. */
 export function laNguoiGiuO(p: Principal, classId: number, skill: string, tuan: string, today: string): boolean {
+  return nguoiGiuOId(classId, skill, tuan, today) === p.userId;
+}
+function nguoiGiuOId(classId: number, skill: string, tuan: string, today: string): number | null {
   const tap = goiY('lop-giu-o');   // PR-21b: danh sách lượt đặt — một câu phân công cũ / đổi người chấm cho cả tập (nhớ theo lớp)
   return nhoTheoBang(['teacher_assignments', 'users', 'user_roles', 'roles', 'classes', 'doi_nguoi_cham'], `giu-o:${classId}|${skill}|${tuan.slice(0, 10)}|${today}`,
-    () => nguoiGiuO(tap.includes(classId) ? [...tap] : [classId], today)(classId, skill, tuan)?.userId ?? null) === p.userId;
+    () => nguoiGiuO(tap.includes(classId) ? [...tap] : [classId], today)(classId, skill, tuan)?.userId ?? null);
+}
+
+/**
+ * Đợt 7 · Việc 2 (N287 ③): NGƯỜI ĐƯỢC GIAO việc Nhập điểm — ghi đè `viec_khoa` loai `cham` (`ghiDe.ts`), khoá `score:{lớp}|{bài}|p{đợt}|u{người giữ theo luật}`.
+ * Tra theo ô: (lớp, bài, tuần thi, người giữ theo luật) → người được giao; null = không giao (ô theo luật như cũ). Dùng chung cho Nợ điểm, sổ nghĩa vụ, tên người
+ * làm môn, quyền nhập (`duocGiaoO`). Đọc ghi đè cùng câu của Công việc (`ghiDeHieuLuc`, nhớ theo request) + một câu tuần của các đợt khi có giao.
+ */
+type GiaoCham = { id: number; ten: string | null };
+export function giaoCham(): { o: (classId: number, kind: string | null | undefined, tuan: string | null | undefined, luat: number | null) => GiaoCham | null; lop: (uid: number, classId: number) => boolean } {
+  /* Nhớ cả request ghi (đường ghi nhiều ô hỏi từng ô — K18): quên khi ghi `viec_khoa` / tài khoản / vai / đợt. */
+  const m = nhoTheoBang(['viec_khoa', 'users', 'user_roles', 'report_periods'], 'giao-cham', () => {
+    const ds = [...ghiDeHieuLuc().values()].flatMap((g) => { const k = g.loai === 'cham' ? KHOA_CHAM_GIAO.exec(g.khoa) : null; return k ? [{ g, k }] : []; });
+    const tuan = ds.length ? new Map((db().prepare(`SELECT id, week_start FROM report_periods WHERE id IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify([...new Set(ds.map((x) => Number(x.k[3])))])) as any[]).map((r) => [r.id as number, String(r.week_start).slice(0, 10)])) : new Map<number, string>();
+    const o = new Map<string, GiaoCham>(), lop = new Set<string>();
+    for (const { g, k } of ds) {
+      const w = tuan.get(Number(k[3]));
+      if (!w) continue;
+      o.set(`${k[1]}|${k[2]}|${w}|${Number(k[4])}`, { id: g.pt, ten: g.ten });
+      lop.add(`${g.pt}|${k[1]}`);
+    }
+    return { o, lop };
+  });
+  return {
+    /* Môn chưa phân công: dòng "Tất cả" đứng tên Head chi nhánh của lớp (`gomBaiChuaCham` · `headCn`) → khoá `u{Head}`, không `u0`. */
+    o: (classId, kind, tuan, luat) => (m.o.size && tuan ? m.o.get(`${classId}|${kind ?? 'mock'}|${tuan.slice(0, 10)}|${luat ?? nguoiXemGoc(bangLop().get(classId)?.branchId ?? null) ?? 0}`) ?? null : null),
+    lop: (uid, classId) => m.lop.has(`${uid}|${classId}`),
+  };
+}
+/** Đợt 7 · Việc 2: `p` là người được giao việc Nhập điểm chứa ô (lớp, môn, tuần thi, bài) — không gồm ô chấm chéo. 0 câu khi `p` không được giao gì ở lớp. */
+export function duocGiaoO(p: Principal, classId: number, skill: string, tuan: string | null | undefined, kind: string | null | undefined, today: string): boolean {
+  const g = giaoCham();
+  if (!tuan || !g.lop(p.userId, classId) || laChamCheo(kind ?? 'mock', skill)) return false;
+  return g.o(classId, kind, tuan, nguoiGiuOId(classId, skill, tuan, today))?.id === p.userId;
+}
+/**
+ * Quyền nhập MỘT ô của người giữ KHÔNG qua phân công hôm nay — GV cũ giữ ô lúc thi (N71 · Q2: `giuOCu` + `oCuaToi`) hoặc người được giao việc Nhập điểm (Đợt 7).
+ * Lưới FT / lớp thường (`canEdit` từng ô) và đường ghi (`scoreEditPath`) cùng hàm này.
+ */
+export function giuOGhi(p: Principal, classId: number, skill: string, tuan: string | null | undefined, today: string, kind: string | null | undefined): boolean {
+  return (giuOCu(p, classId, skill) && oCuaToi(p, classId, skill, tuan, today, false)) || duocGiaoO(p, classId, skill, tuan, kind, today);
 }
 /** Tuần thi (thứ Hai) của ô nhập `skill` ở lượt — dòng lịch của kỹ năng (W1 / W2 → `writing`), thiếu thì tuần của lượt (như `TUAN_O` của cờ ô chờ). */
 export function tuanThiCuaO(attemptId: number, skill: string): string | null {
@@ -219,7 +264,12 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
 
   /* PR-UXF-a → PR-Dọn (Q13) → N71 · Q2: người giữ ô = phân công LÚC THI (`nguoiGiuO`; ô chưa thi / không đổi người: đang hiệu lực như cũ). */
   const giu = nguoiGiuO([...new Set(rows.map((r) => r.class_id as number))], today);
-  const teacherOf = (classId: number, skill: string, tuan: string | null | undefined) => giu(classId, skill, tuan)?.userId ?? null;
+  /* Đợt 7 · Việc 2: ô có người được giao việc Nhập điểm → nợ của người được giao (không tính trùng cho người giữ theo luật). */
+  const giao = giaoCham();
+  const teacherOf = (classId: number, skill: string, tuan: string | null | undefined, kind: string | null) => {
+    const luat = giu(classId, skill, tuan)?.userId ?? null;
+    return giao.o(classId, kind, tuan, luat)?.id ?? luat;
+  };
 
   const bundle = loadBundle([...rows.map((r) => r.id as number), ...nho<number[]>(KEM_NO_DIEM, () => [])], { boCase: true });   // TL-TQ: không dùng Case
   const programmes = allProgrammes();          // một lần cho cả bảng, không mỗi lượt một câu
@@ -233,7 +283,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
       for (const skill of bo) {
         const v = views.get(skill);
         if (!v || !conPhaiNhap(v) || !oConNoKhiDung(a.hv_archived, v.weekStart, a.hv_quay_lai)) continue;   // NHAP-DIEM-a: một luật
-        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart), overdue: v.overdue, han: v.deadline ?? null,
+        out.push({ attemptId: a.id, classId: a.class_id, skill, userId: teacherOf(a.class_id, skill, v.weekStart, a.kind), overdue: v.overdue, han: v.deadline ?? null,
           ...(kemTuan ? { tuanThi: v.weekStart } : {}) });
       }
     } else {
@@ -242,7 +292,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
         if (!conPhaiNhap({ required: c.required, scored: c.xong, noShow: c.noShow !== null, progress: c.progress })) continue;
         if (!oConNoKhiDung(a.hv_archived, c.weekStart, a.hv_quay_lai)) continue;
         const chamCheo = laChamCheo(a.kind, c.skill);
-        out.push({ attemptId: a.id, classId: a.class_id, skill: c.skill, userId: chamCheo ? null : teacherOf(a.class_id, c.skill, c.weekStart),
+        out.push({ attemptId: a.id, classId: a.class_id, skill: c.skill, userId: chamCheo ? null : teacherOf(a.class_id, c.skill, c.weekStart, a.kind),
           overdue: c.overdue, han: c.deadline ?? null, ...(chamCheo ? { chamCheo, tuanThi: c.weekStart } : kemTuan ? { tuanThi: c.weekStart } : {}) });
       }
     }

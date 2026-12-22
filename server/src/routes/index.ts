@@ -3163,6 +3163,11 @@ api.delete('/theo-doi-viec/:loai/:userId', requireAuth, wrap((req) => {
 }));
 /* Đợt 3 · Việc 8 (N294 ③): khuôn dòng nhắc theo khoá (Khai bậc · Kỳ vọng · Theo dõi BC đợt · Chưa có người) — Theo dõi · Mô tả · Nhật ký. GET không ghi. */
 api.get('/giao-viec-khoa/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docKhoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), { tt: req.query.tt === '1' })));
+/* Đợt 7 · Việc 4: id dòng nhắc cho Bình luận (khuôn chưa có dòng `viec_khoa`). */
+api.post('/giao-viec-khoa/:loai/id', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return theoDoiViecSvc.idKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''));
+}));
 api.post('/giao-viec-khoa/:loai/theo-doi', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.themTheoDoiKhoa(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);

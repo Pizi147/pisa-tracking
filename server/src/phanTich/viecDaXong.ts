@@ -27,6 +27,7 @@ import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
+import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import { viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomChung } from '../cases/boTro.ts';
@@ -535,6 +536,11 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   }
   out.push(...motPa.values());
 
+  /* Đợt 7 (bấm thử): ô của việc Nhập điểm đã giao ghi sổ theo người được giao (`u{người được giao}`) → dòng xong mang lại khoá việc (`u{người theo luật}`),
+     link / mở lại ra đúng việc đó, không ra việc cũ của người theo luật cùng khoá. Ghi đè đã nhớ trong request (0 câu thêm). */
+  const giaoCham = [...ghiDeHieuLuc().values()].filter((g) => g.loai === 'cham');
+  const boNguoi = (k: string) => k.replace(/\|u\d+(\|cc)?$/, '|u$1');
+  const khoaGiaoCham = (k: string, nguoi: number): string => giaoCham.find((g) => g.pt === nguoi && boNguoi(g.khoa) === boNguoi(k))?.khoa ?? k;
   /* 2. Chấm: ô bài của tôi (chỉ mục `idx_nghia_vu_nguoi_han`) gom người × lớp × loại bài × tuần thi × chấm chéo — như khoá Công việc. */
   const nhom = new Map<string, any[]>();
   for (const r of db().prepare(
@@ -552,7 +558,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     if (!trong(xong)) continue;
     const dongs: BaiChuaCham[] = o.map((r) => ({ classId: r.lop, classCode: r.ma ?? null, attemptNo: r.attempt_no ?? null, kind: r.kind ?? null, attemptId: r.aid, studentId: r.hoc_vien,
       studentName: r.ten ?? '', skill: r.kieu, deadline: r.han, ownerId: r.nguoi, overdue: false, periodId: r.period_id ?? null, weekStart: r.tuan }));
-    for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong(it as ViecGopDuoc, xong));
+    for (const it of gomBaiNhapDiem(p, homNay, ctCua, dongs)) out.push(xongDong({ ...it, key: khoaGiaoCham(it.key, o[0].nguoi) } as ViecGopDuoc, xong));
   }
 
   /* 3. Việc tay Hoàn thành — `completed_at` là ISO (UTC): lọc thô từ đêm trước, so đúng theo ngày giờ VN. */
