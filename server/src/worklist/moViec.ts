@@ -54,9 +54,10 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   let d: Dong | null = null, loi: unknown = null;
   try { d = moViecGoc(p, khoa); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; loi = e; }
-  /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — đường thường từ chối thì dựng dòng của việc; dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
+  /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — dòng của việc dựng từ góc Head (dòng ĐANG MỞ trước; đường thường của người giữ theo luật chỉ còn dòng xong cũ
+     cùng khoá → panel từng ghi "Hoàn thành" khi việc còn đang làm — bấm thử Đợt 8); dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
   const cu = nguoiCu(p, khoa);
-  if (!d && cu) d = dongViecGiao(cu, khoa);
+  if (cu) d = dongViecGiao(cu, khoa) ?? d;
   if (!d) throw loi;
   if (cu) d = { ...d, ownerId: cu.g.pt, owner: cu.g.ten, mine: false, doiNguoi: undefined, daGiaoCho: cu.g.ten ?? '', ...(cu.lam ? {} : { chiXem: true }) };
   ganKhanDuoc(p, [d as unknown as WorkItem]);

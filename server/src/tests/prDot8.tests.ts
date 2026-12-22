@@ -19,6 +19,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
   const cham: any = await import('../cham/canCham.ts');
   const att: any = await import('../fasttrack/attempts.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
+  const xemViecMod: any = await import('../worklist/xemViec.ts');
   let so = 0;
   const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
     email: `dot8.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot8-${ten}`, fullName: `DOT8 ${ten.toUpperCase()} ${so}`, roles: [{ role, branches: [cn] }],
@@ -31,9 +32,12 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     const it = tatCa.find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0);
     assert(it, 'seed: cần một việc Nhập điểm có người giữ');
     const u = Number(KHOA_CHAM.exec(it.key)![4]);
-    const b = taiKhoan('loc', 'teacher', 'MB');
+    /* Bấm thử Đợt 8: người được giao ở CHI NHÁNH KHÁC (N287) vẫn có trong bộ chọn người của Head, lọc ra đúng việc ở chi nhánh Head. */
+    const b = taiKhoan('loc', 'teacher', 'CP');
     gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: b.userId, phuTrachCu: null });
     xoaNho();
+    const xv: any = xemViecMod;
+    assert(xv.nguoiChonDuoc(head).some((n: any) => n.id === b.userId), 'bộ chọn người của Head phải có người chi nhánh khác đang giữ việc đã giao');
     const cua = (id: number) => (mw.viecCuaNguoi(head, id).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]);
     const dsB = cua(b.userId);
     assert(dsB.some((x) => x.key === it.key), `lọc người được giao phải ra việc vừa giao: ${dsB.map((x) => x.key).join(', ')}`);
@@ -53,8 +57,8 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: a.userId, phuTrachCu: null });
     xoaNho();
     const d1 = mv.moViecTheoKhoa(luat, it.key);
-    assert(d1.key === it.key && d1.mine === false && d1.ownerId === a.userId && d1.daGiaoCho === a.fullName && !d1.chiXem && !d1.doiNguoi,
-      `người theo luật mở việc đã giao: ${JSON.stringify({ key: d1.key, mine: d1.mine, ownerId: d1.ownerId, daGiaoCho: d1.daGiaoCho, chiXem: d1.chiXem })}`);
+    assert(d1.key === it.key && d1.mine === false && d1.ownerId === a.userId && d1.daGiaoCho === a.fullName && !d1.chiXem && !d1.doiNguoi && !d1.xong,
+      `người theo luật mở việc đã giao: ${JSON.stringify({ key: d1.key, mine: d1.mine, ownerId: d1.ownerId, daGiaoCho: d1.daGiaoCho, chiXem: d1.chiXem, xong: d1.xong })}`);
     /* (2) Head giao A → B: A (chi nhánh khác, chỉ có quyền nhờ việc) mở chuông cũ → dòng chỉ xem + "Đã giao cho B"; lưới đọc được, không ô nào sửa, lưu 403. */
     gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: b.userId, phuTrachCu: a.userId });
     xoaNho();

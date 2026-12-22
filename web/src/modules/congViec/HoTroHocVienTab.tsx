@@ -137,8 +137,12 @@ export function HoTroHocVienTab() {
      đường mở theo khoá (`/my-work/mo`, N251 ①), danh sách + số giữ một phạm vi mọi lối vào. */
   const [tuLienKet] = useState(() => coDichLienKetCongViec(params));
   const macDinh = useChiNhanhMacDinh({ viec: true, boQuaDich: !tuLienKet });
+  /* Đợt 8 (code-review): link `?viec=` tới việc ngoài chi nhánh mặc định mà đường theo khoá không dựng được (dòng gộp, dòng chấm điểm của Admin) → danh sách
+     mở rộng mọi chi nhánh một lần (như trước Đợt 8) thay vì báo lỗi / im lặng; đóng panel thì về chi nhánh mặc định. */
+  const [moRong, setMoRong] = useState(false);
+  const coTheMoRong = !moRong && macDinh != null && !params.get('cn');
   /* AUDIT-UI B6: `cn=tat-ca` (link "n yêu cầu ở chi nhánh khác · Xem ›", đường cũ của Hộp duyệt) = mọi chi nhánh trong quyền. */
-  const branchId = params.get('cn') === 'tat-ca' ? null : params.get('cn') ? Number(params.get('cn')) : macDinh;
+  const branchId = params.get('cn') === 'tat-ca' ? null : params.get('cn') ? Number(params.get('cn')) : moRong ? null : macDinh;
   /* PR-OV2a: Admin (`nav.workChamDiem`) xem việc Chấm điểm của GV như Quản lý, chỉ nhóm đó (OV-12h bỏ Nhắc). */
   const chiChamDiem = !!session?.nav?.workChamDiem;
   /* N52: CX xem mọi việc trong phạm vi như QL (Của tôi / Của GV / Tất cả). N63 ④: CX có việc riêng (Kết quả meeting, việc được giao) → mặc định "Của tôi";
@@ -519,7 +523,7 @@ export function HoTroHocVienTab() {
   /* PR-38c (agent PR-40): Admin (trang chấm điểm) vẫn tra link việc chính SOS — trước đây không gửi request, không mở, không báo (N251 ①). Dòng chấm điểm giữ như cũ. */
   /* N287: Admin được giao việc bất kì → tra như mọi người; chỉ dòng CHẤM ĐIỂM giữ như cũ. */
   const khoaViecGiao = !!viec && (!!giaoCuaDong({ key: viec }) || /^(sos_cha|buoc_tiep|thi_that|ban_giao|ban_giao_gv):/.test(viec));
-  const canTra = !!viec && !chon && !doiTrang && !!data && !data.scopeEmpty && !theId && (!chiChamDiem || khoaViecGiao);
+  const canTra = !!viec && !chon && !doiTrang && !!data && !cu && !data.scopeEmpty && !theId && (!chiChamDiem || khoaViecGiao);   // `cu`: danh sách phạm vi cũ đang hiện (vừa mở rộng chi nhánh) → chờ bản mới
   /* PR-04 (K3-03 · B5-03): khoá việc tay `mgmt:<id>` ngoài danh sách (người giao không phụ trách, chi nhánh khác, đã xong / xoá) → MỘT GET chi tiết (quyền máy chủ). */
   const idMgmt = viec ? /^mgmt:(\d+)$/.exec(viec)?.[1] ?? null : null;
   const dxCho = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;   // Đã hoàn thành đang tải — có thể có sẵn dòng, chưa tra
@@ -529,6 +533,7 @@ export function HoTroHocVienTab() {
   const [loiMo, setLoiMo] = useState<string | null>(null);
   const khongMo = (k: string, e: any) => {
     if (params.get('bl') && /^sos_cha:\d+$/.test(k)) { setLoiMo(k); return; }
+    if (coTheMoRong && !idMgmt) { daTra.current = null; setMoRong(true); return; }   // thử lại trên danh sách mọi chi nhánh, hết mới báo
     toast.push('error', e?.status === 404 && idMgmt ? t('Việc đã xoá — xem ở Đã xoá.') : e?.message || t('Không mở được việc này.'),
       e?.status === 404 && idMgmt ? { hanhDong: { nhan: t('Đã xoá'), onBam: () => navigate('/hoc-vien/luu-tru?tab=xoa') } } : undefined);
     dong();
@@ -568,7 +573,11 @@ export function HoTroHocVienTab() {
   const daTra = useRef<string | null>(null);
   const viecNay = useRef(viec);
   viecNay.current = viec;
-  useEffect(() => { if (!viec) daTra.current = null; }, [viec]);
+  useEffect(() => { if (!viec) { daTra.current = null; setMoRong(false); } }, [viec]);
+  /* Admin (trang chấm điểm): dòng chấm điểm không tra theo khoá (`canTra`) — không thấy trong chi nhánh mặc định thì mở rộng mọi chi nhánh. */
+  useEffect(() => {
+    if (viec && chiChamDiem && !khoaViecGiao && data && !cu && !data.scopeEmpty && !timThay && coTheMoRong) setMoRong(true);
+  }, [viec, chiChamDiem, khoaViecGiao, data, cu, timThay, coTheMoRong]);
   useEffect(() => {
     if (!traXong || !viec || daTra.current === viec) return;
     const k = viec;
