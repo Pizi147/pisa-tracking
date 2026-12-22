@@ -1057,6 +1057,7 @@
     /* Chủ SP 25/11 (ảnh 4 "ưa có điểm" bị cắt): cột Kết quả (chip, cuối) giữ bề rộng của nó — "Chưa có điểm" một dòng không tràn sang ô bên trái;
        các cột ô điểm chia đều phần còn lại. Lưới lớp thường gọn (Kết quả dưới tên) vẫn cột cuối 0. */
     [data-pn] .pn-than .luoi-trong-panel table.bang[data-deu] col[data-kieu="chip"]:last-child:not(.luoi-thuong-gon col) { width: 124px !important; }
+    [data-pn] .pn-than .luoi-trong-panel table.bang[data-deu] col[data-cot="w"] { width: 52px !important; }   /* Đợt 9: cột W chỉ đọc hẹp hơn ô nhập — nhường chỗ cho S */
   }
   [data-pn] .pn-than table.bang[data-deu] > * > tr > :last-child:not(:first-child) { text-align: right; padding-right: 14px; }
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr > :last-child:not(:first-child) > :is(div, span) { width: fit-content; max-width: 100%; margin-left: auto; align-items: flex-end; justify-content: flex-end; }

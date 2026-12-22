@@ -192,11 +192,11 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: chiCot && !trongPanel && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: rongKn(s), sang: khopKn(s, kn), goiY: goiYO(s) });
   const cotDs: DinhNghiaCot[] = [
     /* B8 (chủ SP 08/11 "trải ra hẳn như mockup"): cột tên gốc 230 px (≈ 280 px sau khi chia phần dư theo tỉ lệ ở 1440), phần dư chia đều cho các cột điểm (`deu` của Bang) tới mép phải. */
-    { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột cố định khi cuộn ngang.') },
+    { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : trongPanel && cot.w ? 176 /* Đợt 9: + cột W 52 → cả S nằm ngoài vệt mờ ở khung 677 */ : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột cố định khi cuộn ngang.') },
     ...(cot.trangThai ? [{ key: 'tt', nhan: t('Trạng thái'), kieu: 'chip', rong: 146, goiY: t('Lượt đã chấm xong, đang chờ, hay đã huỷ.') } as const] : []),
     ...(cot.han ? [{ key: 'han', nhan: t('Hạn chấm'), kieu: 'tuan', rong: 128, goiY: t('Hạn riêng từng môn: hết T4 tuần sau tuần Test. Head đặt được hạn riêng.') } as const] : []),
     ...rawCot.map(oKn), ...wCot.map(oKn),
-    ...(cot.w ? [{ key: 'w', nhan: 'W', kieu: 'diem', rong: 64, tinh: true, sang: khopKn('writing', kn), goiY: W_HINT } as const] : []),
+    ...(cot.w ? [{ key: 'w', nhan: 'W', kieu: 'diem', rong: trongPanel ? 52 : 64, tinh: true, sang: khopKn('writing', kn), goiY: W_HINT } as const] : []),
     ...(hien('speaking') ? [oKn('speaking')] : []),
     ...(cot.kyVong ? [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: lich ? 88 /* "Expected" (EN) 62 px + đệm 24 — DON-NHO-3 */ : trongPanel ? 80 : undefined, goiY: t('Mức mong đợi của chính lượt này, tính theo Target tại thời điểm đó.') } as const] : []),
     ...(cot.ovr ? [{ key: 'ovr', nhan: 'Overall', kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: coKhongHoc ? 156 : trongPanel ? 80 : 84, goiY: t('Band tổng, chỉ có khi đã đủ điểm mọi kỹ năng bắt buộc.') } as const] : []),
