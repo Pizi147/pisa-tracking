@@ -461,7 +461,7 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
 /* N134 (thay OV-1c): `absent` chờ Quản lý CHƯA là chốt — hết hạn đưa sang `cancelled` (chốt) nên xét lại lượt ngay (Case / Phối hợp sinh lúc này). */
 /** Rà #2629 (3): máy quét — người làm = hệ thống (actor NULL ở nhật ký / lịch sử), KHÔNG quyền nào (`grants` rỗng: mọi `can` đóng). `refreshOutcome` → `raiseSignalsForResult` /
  *  `reconcileCorrectedScores` chỉ đọc `p.userId` (đã kiểm). */
-const HE_THONG = { userId: null, code: '', fullName: 'Hệ thống', title: null, roleKeys: [], assignments: [], grants: [] } as unknown as Principal;
+export const HE_THONG = { userId: null, code: '', fullName: 'Hệ thống', title: null, roleKeys: [], assignments: [], grants: [] } as unknown as Principal;
 export function sweepExpiredMoves(today = demoToday()): number {   // `today`: ngày của lượt quét (`quetYeuCau(homNay)`), mặc định hôm nay
   const conn = db();
   const due = conn

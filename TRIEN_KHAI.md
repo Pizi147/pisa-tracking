@@ -415,6 +415,29 @@ Chữ đỏ `DỪNG:` hoặc `Chưa làm gì cả` → chưa xoá gì; chụp g�
 - Hai tệp lưu trữ có tên và điểm HV: chỉ để ở thư mục riêng, không gửi, không đưa lên web.
 - Các bản sao lưu cũ (mục 10) và database cũ trên Turso vẫn còn dữ liệu chi nhánh cho tới khi được xoá.
 
+**Sửa lịch MT theo DSHS** — sửa tuần các MT của một chi nhánh theo bảng DSHS và điền điểm Listening / Reading còn trống từ tệp lượt thi (N348).
+Chạy trên **bản chép ở máy** lúc deploy (sau `npm run migrate`, trước `npm run khoi-phuc`), không bao giờ chạy thẳng vào database trên mạng.
+Lấy bản mới nhất của cả ba: bản chép dữ liệu, tệp DSHS, tệp `pisa_students_<ngày>.csv`. Cửa sổ PowerShell MỚI, không có biến Turso; thư mục `--ra` phải tạo sẵn, ngoài thư mục code:
+
+```powershell
+$env:PISA_DB='D:\Github\pisa-mig\mig.sqlite'
+npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'THÁNG 122026' --ra 'D:\Download\sua-lich-mt'
+```
+
+Lệnh này **chỉ xem**, không ghi gì: tạo `sua-lich-mt.xlsx` (mười trang, trang "Cần bạn xem" đọc trước) và `duyet.json`. Sai tên trang → lệnh in các tên trang có trong tệp.
+Xem bảng, đúng rồi thì chép thêm một bản `mig.sqlite` để dành (lệnh không hoàn tác cả loạt; muốn bỏ thì dùng lại bản để dành), rồi chạy lại **trên chính bản chép đó**, thêm tệp duyệt:
+
+```powershell
+npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'THÁNG 122026' --ra 'D:\Download\sua-lich-mt' --lam 'D:\Download\sua-lich-mt\duyet.json'
+```
+
+Kết quả đúng: dòng cuối `[sua-lich-mt] Xong. Đã sửa <n> HV, bỏ qua <m>.` Dòng `Bỏ qua dòng …` = HV có thay đổi sau lúc xem trước nên chưa sửa; muốn sửa thì xem trước lại.
+Dòng `Khác bản duyệt vì vừa có điểm trên web …` = HV vừa có thêm điểm sau lúc xem trước: vẫn sửa, giữ điểm trên web.
+Chữ đỏ `Khác lúc duyệt: …` = đổi chi nhánh, tên trang, nội dung một trong hai tệp nguồn, hoặc đã sang tuần mới so với lúc xem trước (`duyet.json` của bản lệnh cũ cũng bị từ chối): chưa ghi gì, chạy xem trước lại rồi duyệt lại.
+Chạy lại lệnh xem trước phải báo `HV cần sửa: 0` (hoặc chỉ còn các HV vừa bỏ qua). Chữ đỏ `DỪNG:` hoặc `Chưa làm gì cả` → chưa ghi gì; chụp gửi session.
+
+- Hai tệp nguồn, bảng Excel và `duyet.json` có thông tin HV: chỉ để ở máy, không gửi, không đưa lên web.
+
 ---
 
 ## 7a. Tập dượt khởi tạo — làm TRƯỚC mục 7, trên một database TẠM

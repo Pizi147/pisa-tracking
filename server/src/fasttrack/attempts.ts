@@ -1517,9 +1517,9 @@ export function createAttempt(p: Principal, input: {
 /**
  * Q-B: tạo lại số MT đã "Huỷ cả lượt" (không điểm) = HỒI SINH chính dòng đó — cùng id, lịch kỹ năng dựng lại ở tuần mới, dấu "-" cũ
  * (không phải điểm) bỏ đi, đề nghị dời cũ rút. `created_at` = LÚC XẾP LẠI và cờ MT cũ tính theo HÔM NAY — cửa sổ Case 4 tuần (M4) đo
- * từ đây, không từ lần tạo đầu. Gọi trong tx của `createAttempt`.
+ * từ đây, không từ lần tạo đầu. Gọi trong tx của `createAttempt` / `ghiSuaLichMt` (N348).
  */
-function hoiSinhLuot(p: Principal, cu: any, o: { classId: number | null; period: any; targetScore: number | null; note: string | null; studentCode: string }) {
+export function hoiSinhLuot(p: Principal, cu: any, o: { classId: number | null; period: any; targetScore: number | null; note: string | null; studentCode: string }) {
   const conn = db();
   conn.prepare(
     `UPDATE assessment_attempts SET status = 'planned', cancel_reason = NULL, cancelled_at = NULL, class_id = ?, planned_period_id = ?, tuan_goc_id = ?,
@@ -1896,6 +1896,12 @@ export function huyLuot(p: Principal, attemptId: number, input: { lyDo?: string 
   const hq = heQuaHuyLuot(attemptId);
   if (!hq.cachDuoc) throw badRequest('Lượt này đã huỷ.');
   chanCuoiTuan(p, a, tuanCacKyNang(a));
+  return thanHuyLuot(p, a, lyDo, hq);
+}
+
+/** Phần giao dịch của `huyLuot` (không kiểm quyền) — dùng chung với lệnh sửa lịch MT (N348, người làm = hệ thống). */
+export function thanHuyLuot(p: Principal, a: any, lyDo: string, hq: HeQuaHuyLuot) {
+  const attemptId: number = a.id;
   const conn = db();
   return tx(() => {
     /* Hai người huỷ cùng lúc: kiểm lại TRONG giao dịch — lần sau không được cất một bản rỗng đè lên bản có điểm. */
