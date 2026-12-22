@@ -5,10 +5,11 @@
 import { createHash } from 'node:crypto';
 import { DS_JSON, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { HE_THONG } from '../fasttrack/absence.ts';
+import { HE_THONG, rutDeNghiDoi } from '../fasttrack/absence.ts';
 import { heQuaHuyLuot, hoiSinhLuot, refreshOutcome, resultOf, thanHuyLuot } from '../fasttrack/attempts.ts';
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
+import { entrySkillsOf } from '../fasttrack/scoring.ts';
 import { ensureSkillRows, logSchedule, tinhLaiMtCu } from '../fasttrack/skillSchedule.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
@@ -19,7 +20,7 @@ import { docTuan, khoaTen, tuanVaoFt, type DongDshs, type LuotThi } from './suaL
 
 export const LY_DO = 'Sửa theo DSHS';
 
-export type DoiMt = { attemptId: number; soCu: number; soMoi: number; gocCu: string | null; gocMoi: string | null; thiCu: string | null; thiMoi: string | null; kyNang: string[] | null; xep: boolean /* ghi lại tuần thi của mọi kỹ năng còn phải thi */; viSao: string };
+export type DoiMt = { attemptId: number; soCu: number; soMoi: number; gocCu: string | null; gocMoi: string | null; thiCu: string | null; thiMoi: string | null; kyNang: string[] | null; hoi: string[] /* kỹ năng xếp lại từ đầu vì cả MT sang tuần này trở đi: huỷ / vắng / "đã thi" không điểm ở lịch cũ → chờ thi */; xep: boolean /* ghi lại tuần thi của mọi kỹ năng còn phải thi */; viSao: string };
 export type ThemMt = { so: number; goc: string; thi: string; kyNang: string[] | null };
 export type DienDiem = { attemptId: number | null /* null = MT vừa thêm, tìm theo `so` */; so: number; kyNang: 'listening' | 'reading'; band: number; tuan: string };
 export type SuaHv = {
@@ -49,6 +50,11 @@ const khoaLop = (s: string) => (/RF|REFIRE/i.test(s) ? 'rf' : 'ft') + s.replace(
 const coDiem = (a: LuotWeb) => Object.values(a.kn).some((k) => k.band !== null);
 /** Kỹ năng còn phải thi (bỏ hai nửa Writing: theo kỹ năng `writing`). */
 const conThi = (a: LuotWeb) => Object.entries(a.kn).filter(([k, v]) => k !== 'writing1' && k !== 'writing2' && v.required && !v.huy);
+/** Kỹ năng bắt buộc chưa có điểm nào, kể cả phần đã huỷ; kèm tuần ghi vắng muộn nhất (Writing: của hai nửa). */
+const chuaDiem = (a: LuotWeb) => Object.entries(a.kn).filter(([k, v]) => k !== 'writing1' && k !== 'writing2' && v.required).flatMap(([k]) => {
+  const o = [k, ...entrySkillsOf(k as any)].flatMap((x) => a.kn[x] ?? []);
+  return o.some((x) => x.band !== null || x.tho !== null) ? [] : [{ k, vang: lonNhat(o.map((x) => x.vang)) }];
+});
 export const tuanThi = (a: LuotWeb) => lonNhat(conThi(a).map(([, v]) => v.tuan));
 
 /** Luật 0: lý do máy tự ghi (kể cả khi có tên người bấm việc khác). */
@@ -73,8 +79,8 @@ const coVang = (lichSu: DongLichSu[]) => lichSu.some((x) => x.action.includes('a
 export function loaiDoi(lichSu: DongLichSu[], goc: string | null, thi: string | null): LoaiDoi {
   const chon = tuanNguoiChon(lichSu), thiDung = thi === null || chon.has(thi);
   if (!chon.size) return 'may';
-  /* Lệnh này đã sửa sau lần người chọn: tuần gốc không còn bằng tuần đó nữa, chạy lại vẫn phải coi là dời tay. */
-  if (lichSu.map((x) => x.lyDo === LY_DO).lastIndexOf(true) > lichSu.map(nguoiXep).lastIndexOf(true)) return 'tay';
+  /* Lệnh này đã sửa sau lần người chọn: tuần gốc hết là dấu hiệu. Tuần thi vẫn là tuần người chọn (hoặc bù vắng) → dời tay; lệnh đã đổi tuần thi → máy. */
+  if (lichSu.map((x) => x.lyDo === LY_DO).lastIndexOf(true) > lichSu.map(nguoiXep).lastIndexOf(true)) return thiDung || coVang(lichSu) ? 'tay' : 'may';
   if (goc === null || chon.has(goc)) return thiDung || coVang(lichSu) ? 'tay' : 'may';
   return thi !== null && thiDung ? 'chi-goc' : 'may';
 }
@@ -279,30 +285,31 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     return (soTruoc = k);
   };
   /** Kết quả từng MT theo thứ tự: tuần thi sau khi sửa, để soi thứ tự và điền điểm. */
-  const sau: { luot: LuotWeb | null; so: number; dshs: string | null; goc: string | null; thi: string | null; kyNang: string[] | null; lay: string | null }[] = [];
-  const doi = (a: LuotWeb, so: number, o: { goc?: string | null; thi?: string | null; kyNang?: string[] | null; viSao?: string }) => {
-    const x: DoiMt = { attemptId: a.id, soCu: a.so, soMoi: so, gocCu: a.goc, gocMoi: o.goc === undefined ? a.goc : o.goc, thiCu: tuanThi(a), thiMoi: o.thi === undefined ? tuanThi(a) : o.thi, kyNang: o.kyNang ?? null, xep: false, viSao: o.viSao ?? 'dồn số' };
-    x.xep = o.thi !== undefined && (x.thiCu !== x.thiMoi || (x.thiMoi! >= homNay && conThi(a).some(([, v]) => v.tuan !== x.thiMoi)));
+  const sau: { luot: LuotWeb | null; so: number; dshs: string | null; goc: string | null; thi: string | null; kyNang: string[] | null; hoi: string[]; lay: string | null }[] = [];
+  const doi = (a: LuotWeb, so: number, o: { goc?: string | null; thi?: string | null; kyNang?: string[] | null; hoi?: string[]; xep?: boolean; viSao?: string }) => {
+    const x: DoiMt = { attemptId: a.id, soCu: a.so, soMoi: so, gocCu: a.goc, gocMoi: o.goc === undefined ? a.goc : o.goc, thiCu: tuanThi(a), thiMoi: o.thi === undefined ? tuanThi(a) : o.thi, kyNang: o.kyNang ?? null, hoi: o.hoi ?? [], xep: !!o.xep, viSao: o.viSao ?? 'dồn số' };
     if (x.soCu !== so || x.gocCu !== x.gocMoi || x.kyNang || x.xep) ra.doi.push(x);
   };
 
+  let thieu = false;   // một MT chưa thêm được thì các MT thiếu sau nó cũng chưa thêm: thêm vào là lệch thứ tự với DSHS
   for (const { tuan: t, luot: a } of cap) {
     if (a && xoa.has(a)) { kh.daXoa.push({ dong: d.dong, attemptId: a.id, dshs: t }); doi(a, datSo(a), {}); continue; }   // luật 14
     const o = t ? oCua.get(t)! : null, e = t ? thiCuaO.get(t) ?? null : null;
     if (!a) {   // luật 7, 9
       if (o!.hetLuot) continue;
+      if (thieu) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng một MT trước đó chưa thêm được: chưa thêm`); continue; }
       let thiMoi = e ?? t!;
       if (ban.has(thiMoi)) {
-        if (ban.has(t!)) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng tuần đó đã có MT khác: chưa thêm`); continue; }
+        if (ban.has(t!)) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng tuần đó đã có MT khác: chưa thêm`); thieu = true; continue; }
         thiMoi = t!;
       }
       const so = datSo(null);
       ra.them.push({ so, goc: t!, thi: thiMoi, kyNang: o!.kyNang });
-      sau.push({ luot: null, so, dshs: t, goc: t, thi: thiMoi, kyNang: o!.kyNang, lay: thiMoi === t ? e : thiMoi });
+      sau.push({ luot: null, so, dshs: t, goc: t, thi: thiMoi, kyNang: o!.kyNang, hoi: [], lay: thiMoi === t ? e : thiMoi });
       continue;
     }
     const ten = `MT${a.so}`, dangThi = tuanThi(a), diem = coDiem(a), lay = that.get(a) ?? e;
-    const luu = (so: number, goc: string | null, thiMoi: string | null, kyNang: string[] | null = null) => { sau.push({ luot: a, so, dshs: t, goc, thi: thiMoi, kyNang, lay }); };
+    const luu = (so: number, goc: string | null, thiMoi: string | null, kyNang: string[] | null = null, hoi: string[] = []) => { sau.push({ luot: a, so, dshs: t, goc, thi: thiMoi, kyNang, hoi, lay }); };
     const nhamMt = () => { const luc = that.get(a) ?? dangThi; if (t && diem && luc && (soTuan(t, luc) > 4 || soTuan(t, homNay) >= 2)) xem(ten, `Đã có điểm (thi ${tenTuan(luc)}) nhưng DSHS xếp MT này ${tenTuan(t)}: có thể điểm nhập nhầm MT`); };
     if (giuTay(a, t)) {   // luật 0b
       const so = datSo(a), chiGoc = t !== null && a.goc !== t && (loai.get(a) === 'chi-goc' || (a.goc !== null && soTuan(a.goc, t) === 1));
@@ -324,20 +331,28 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
       continue;
     }
     const so = datSo(a);
+    /** Tuần thi mới khi chỉ giữ các kỹ năng `kn` (null = tất cả). `giu`: kỹ năng còn phải thi; `hoi`: kỹ năng xếp lại từ đầu (dấu vắng ghi đúng tuần mới thì để nguyên). */
+    const xepThi = (kn: string[] | null) => {
+      const giu = conThi(a).filter(([k, v]) => !kn || kn.includes(k) || v.band !== null).map(([, v]) => v.tuan), dang = lonNhat(giu);
+      const vang = !!dang && dang >= homNay && soTuan(dang, t) <= 8 && coVang(a.lichSu), yen = diem || (vang && t < homNay);
+      let [thiMoi, viSao] = diem ? [dang, 'đã có điểm: giữ tuần thi'] : t >= homNay ? [t, 'chưa thi: theo DSHS'] : vang ? [dang, 'vắng, đang xếp bù: giữ tuần thi']
+        : e ? [e, 'theo lượt thi thật (pisa_students)'] : [t, 'đã qua: theo DSHS'];
+      if (!yen && thiMoi !== dang && ban.has(thiMoi!)) [thiMoi, viSao] = [t, 'đã qua: theo DSHS'];   // N130
+      const hoi = !yen && thiMoi! >= homNay && thiMoi !== dang ? chuaDiem(a).filter((x) => (!kn || kn.includes(x.k)) && (!x.vang || x.vang < thiMoi!)).map((x) => x.k) : [];
+      if (!giu.length && !hoi.length) thiMoi = dang;   // mọi phần thi đã huỷ, tuần đã qua: chỉ sửa tuần gốc
+      return { dang, thiMoi, viSao, hoi, yen, xep: !yen && (thiMoi !== dang || ((!!kn || thiMoi! >= homNay) && giu.some((x) => x !== thiMoi))) };
+    };
     // luật 10
-    let kyNang = o!.kyNang;
-    if (kyNang?.some((k) => !a.kn[k]?.required || a.kn[k].huy)) { xem(ten, `DSHS chỉ ghi ${kyNang.join(' + ')} nhưng web không xếp kỹ năng đó cho HV: giữ các kỹ năng đang có`); kyNang = null; }
-    if (kyNang && conThi(a).every(([k, v]) => kyNang!.includes(k) || v.band !== null)) kyNang = null;
-    const vang = !!dangThi && dangThi >= homNay && soTuan(dangThi, t) <= 8 && coVang(a.lichSu);
-    let [thiMoi, viSao] = diem ? [dangThi, 'đã có điểm: giữ tuần thi'] : t >= homNay ? [t, 'chưa thi: theo DSHS'] : vang ? [dangThi, 'vắng, đang xếp bù: giữ tuần thi']
-      : e ? [e, 'theo lượt thi thật (pisa_students)'] : [t, 'đã qua: theo DSHS'];
-    if (!diem && thiMoi !== dangThi && ban.has(thiMoi)) {   // N130
-      if (ban.has(t)) { xem(ten, `DSHS ghi ${tenTuan(t)} nhưng tuần đó đã có MT khác: giữ nguyên ${ten} ở ${tenTuan(dangThi)}`); doi(a, so, {}); luu(so, a.goc, dangThi); continue; }
-      [thiMoi, viSao] = [t, 'đã qua: theo DSHS'];
+    let kyNang = o!.kyNang, x = xepThi(kyNang);
+    if (kyNang?.some((k) => !a.kn[k]?.required || (a.kn[k].huy && !x.hoi.includes(k)))) {
+      xem(ten, `DSHS chỉ ghi ${kyNang.join(' + ')} nhưng web không xếp kỹ năng đó cho HV: giữ các kỹ năng đang có`);
+      kyNang = null; x = xepThi(null);
     }
-    doi(a, so, { goc: t, ...(diem || (vang && t < homNay) ? {} : { thi: thiMoi }), kyNang, viSao });   // có điểm / đang bù: tuần từng kỹ năng đứng yên
+    if (kyNang && conThi(a).every(([k, v]) => kyNang!.includes(k) || v.band !== null)) kyNang = null;
+    if (!x.yen && x.thiMoi !== x.dang && ban.has(x.thiMoi!)) { xem(ten, `DSHS ghi ${tenTuan(t)} nhưng tuần đó đã có MT khác: giữ nguyên ${ten} ở ${tenTuan(dangThi)}`); doi(a, so, {}); luu(so, a.goc, dangThi); continue; }
+    doi(a, so, { goc: t, ...(x.yen ? {} : { thi: x.thiMoi }), kyNang, hoi: x.hoi, xep: x.xep, viSao: x.viSao });   // có điểm / đang bù: tuần từng kỹ năng đứng yên
     nhamMt();
-    luu(so, t, thiMoi, kyNang);
+    luu(so, t, x.thiMoi, kyNang, x.hoi);
   }
   for (let i = 1; i < sau.length; i++) {
     const [p, q] = [sau[i - 1], sau[i]];
@@ -351,7 +366,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const band = buoi.get(x.lay!)![k], o = x.luot?.kn[k];
     if (band === null || (o && (o.band !== null || o.tho !== null))) continue;
     const viSao = (x.kyNang && !x.kyNang.includes(k)) || (x.luot && !o?.required) ? 'kỹ năng HV không học'
-      : o?.huy ? 'phần thi đã huỷ trên web'
+      : o?.huy && !x.hoi.includes(k) ? 'phần thi đã huỷ trên web'
       : o?.vang && x.lay! <= o.vang ? 'GV ghi vắng đúng tuần đó hoặc sau đó'
       : band === 0 ? 'điểm 0, HV mở bài nhưng không làm'
       : ![x.goc, x.thi].some((y) => y && Math.abs(soTuan(x.lay!, y)) <= 3) ? 'tuần thi thật cách tuần MT hơn 3 tuần'
@@ -395,7 +410,7 @@ export function ghiSuaLichMt(tinh: () => KeHoachSua, duyet: KeHoachSua): { daSua
       ...hang(`SELECT * FROM attempt_skills WHERE attempt_id IN (${DS_JSON})`, yen).map((r): [string, any] => [`${r.attempt_id}:lich:${r.skill}`, r]),
       ...hang(`SELECT * FROM assessment_scores WHERE attempt_id IN (${DS_JSON})`, yen).map((r): [string, any] => [`${r.attempt_id}:diem:${r.skill}`, r])]);
     const diemCu = diemCo(), yenCu = chupYen();
-    const daDien = new Set<string>();
+    const daDien = new Set<string>(), donSo = new Set(lam.flatMap((h) => h.doi.filter((x) => x.soMoi !== x.soCu).map((x) => `${x.attemptId}`)));
     for (const h of lam) ghiMotHv(h, daDien);
 
     // Kiểm cuối
@@ -406,7 +421,7 @@ export function ghiSuaLichMt(tinh: () => KeHoachSua, duyet: KeHoachSua): { daSua
     for (const k of new Set([...yenCu.keys(), ...yenMoi.keys()])) {
       const [a, , kn] = k.split(':');
       if (kn && daDien.has(`${a}:${kn}`)) continue;
-      const bo = new Set(!kn && LR.some((x) => daDien.has(`${a}:${x}`)) ? [...COT_TU_DO, 'status', 'kck_at_attempt'] : COT_TU_DO);
+      const bo = new Set(!kn && (donSo.has(a) || LR.some((x) => daDien.has(`${a}:${x}`))) ? [...COT_TU_DO, 'status', 'kck_at_attempt'] : COT_TU_DO);
       const gon = (r: any) => JSON.stringify(r, (c, v) => (bo.has(c) ? undefined : v));
       if (gon(yenCu.get(k)) !== gon(yenMoi.get(k))) throw new Error(`Kiểm cuối: MT để yên bị đổi (${k}).`);
     }
@@ -426,7 +441,7 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
   const chup = () => ({ start_period_id: mot('SELECT start_period_id x FROM learning_cycles WHERE id = ?', h.cycleId).x, mt: hang(`SELECT a.id, a.attempt_no so, a.status, g.code goc, p.code thi FROM assessment_attempts a
       LEFT JOIN report_periods g ON g.id = a.tuan_goc_id LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.cycle_id = ? AND a.kind = 'mock' ORDER BY a.attempt_no`, h.cycleId) });
   const truoc = chup();
-  const daXep: number[] = [];
+  const daXep: number[] = [], xepLai: number[] = [];
 
   if (h.batDau) {
     chay('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?', ensurePeriod(h.batDau.moi).id, h.cycleId);
@@ -435,7 +450,10 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
   }
   for (const x of h.huy) thanHuyLuot(HE_THONG, mot('SELECT * FROM assessment_attempts WHERE id = ?', x.attemptId), LY_DO, heQuaHuyLuot(x.attemptId));
   /* Số chỉ tăng: từ lớn về nhỏ thì không đụng UNIQUE (cycle_id, attempt_no). */
-  for (const x of [...h.doi].sort((a, b) => b.soMoi - a.soMoi)) if (x.soMoi !== x.soCu) chay('UPDATE assessment_attempts SET attempt_no = ?, updated_at = ? WHERE id = ?', x.soMoi, nowIso(), x.attemptId);
+  for (const x of [...h.doi].sort((a, b) => b.soMoi - a.soMoi)) if (x.soMoi !== x.soCu) {
+    chay('UPDATE assessment_attempts SET attempt_no = ?, updated_at = ? WHERE id = ?', x.soMoi, nowIso(), x.attemptId);
+    chay('UPDATE case_milestones SET attempt_no = ? WHERE attempt_id = ?', x.soMoi, x.attemptId);   // bản chép: tên Case, "đến MT{n}"
+  }
 
   /** Luật 10: tắt kỹ năng DSHS không ghi, trừ kỹ năng đã có điểm. */
   const chiThi = (id: number, kyNang: string[]) => {
@@ -449,7 +467,19 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
     if (x.kyNang) chiThi(x.attemptId, x.kyNang);
     if (x.xep) {
       const ky = ensurePeriod(x.thiMoi!).id;
-      chay(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual', updated_at = ? WHERE attempt_id = ? AND required = 1 AND sit_status != 'cancelled'`, ky, nowIso(), x.attemptId);
+      for (const k of hang(`SELECT id, skill, sit_status, planned_period_id ky, EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = attempt_skills.attempt_id AND s.skill LIKE attempt_skills.skill || '%' AND ${CO_DIEM}) diem
+          FROM attempt_skills WHERE attempt_id = ? AND required = 1`, x.attemptId)) {
+        const hoi = x.hoi.includes(k.skill);
+        if (!hoi && k.sit_status === 'cancelled') continue;
+        const tt = hoi || (k.sit_status === 'sat' && !k.diem && k.ky !== ky && x.thiMoi! >= mondayOf(homNay)) ? 'scheduled' : k.sit_status;
+        chay(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'manual', sit_status = ?${hoi ? ', huy_vang = 0, absent_from_no_show = 0, absence_move_count = 0' : ''}, updated_at = ? WHERE id = ?`, ky, tt, nowIso(), k.id);
+        if (hoi) {   // như `setSkillWeek`: xếp lại từ đầu thì dấu vắng, thẻ dời của lịch cũ hết nghĩa
+          chay(`UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
+              WHERE attempt_id = ? AND skill IN (${DS_JSON}) AND (no_show_period_id IS NOT NULL OR no_show_at IS NOT NULL)`, x.attemptId, JSON.stringify(entrySkillsOf(k.skill)));
+          rutDeNghiDoi(x.attemptId, k.skill);
+        }
+        if (tt !== k.sit_status) { logSchedule(x.attemptId, { action: 'skill_sit_status', field: k.skill, oldValue: k.sit_status, newValue: tt, reason: LY_DO, actor: null }); xepLai.push(x.attemptId); }
+      }
       chay(`UPDATE assessment_attempts SET planned_period_id = ?, plan_source = 'manual', updated_at = ? WHERE id = ?`, ky, nowIso(), x.attemptId);
     }
     if (x.xep || x.kyNang) daXep.push(x.attemptId);
@@ -482,16 +512,23 @@ function ghiMotHv(h: SuaHv, daDien: Set<string>): void {
   }
   for (const id of daXep) tinhLaiMtCu(id, homNay);
   capNhatConOCho(daXep);
+  for (const id of new Set(xepLai)) refreshOutcome(HE_THONG, id);   // như `setSkillWeek`: đợt chờ điểm lại
 
   const dienCua = new Map<number, DienDiem[]>();
   for (const x of h.dien) { const id = x.attemptId ?? idCuaSo.get(x.so)!; dienCua.set(id, [...(dienCua.get(id) ?? []), x]); }
+  /** Tuần thi của MT cần xét lại kết quả: vừa điền điểm, hoặc đã có điểm mà đổi số (kỳ vọng theo số MT). */
+  const xet = new Map<number, string>();
+  for (const x of h.doi) if (x.soMoi !== x.soCu && x.thiMoi && mot(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND ${CO_DIEM}`, x.attemptId)) xet.set(x.attemptId, x.thiMoi);
   for (const [id, ds] of dienCua) {
     const xong = ds.filter((x) => dienMotO(id, x));
     if (!xong.length) continue;
     for (const x of xong) daDien.add(`${id}:${x.kyNang}`);
     capNhatConOCho([id]);
+    xet.set(id, ds[0].tuan);
+  }
+  for (const [id, tuan] of xet) {
     /* Luật 15: thi trong 4 tuần gần đây thì như GV nhập (Case, việc, chuông); cũ hơn chỉ có điểm và trạng thái lượt. */
-    if (trongCuaSoCase(addDays(ds[0].tuan, 6), homNay)) { refreshOutcome(HE_THONG, id); continue; }
+    if (trongCuaSoCase(addDays(tuan, 6), homNay)) { refreshOutcome(HE_THONG, id); continue; }
     chay('UPDATE assessment_attempts SET status = ?, updated_at = ? WHERE id = ?', resultOf(mot('SELECT * FROM assessment_attempts WHERE id = ?', id)).complete ? 'done' : 'planned', nowIso(), id);
     lamMoiDiemBanChup(conn, [id]);
   }

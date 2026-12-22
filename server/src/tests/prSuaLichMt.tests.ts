@@ -567,6 +567,101 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(lich(h)[2].slice(0, 4), [3, 'planned', 10, 10], 'khôi phục đúng tuần');
   }));
 
+  /** Từng kỹ năng của một lượt: [kỹ năng, tuần, trạng thái, huỷ vì vắng, số lần vắng, còn dấu vắng]. */
+  const kyNangCua = (a: number) => hang(`SELECT k.skill, p.week_start w, k.sit_status s, k.huy_vang h, k.absence_move_count m, EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = k.attempt_id AND x.skill = k.skill AND (x.no_show_period_id IS NOT NULL OR x.no_show_at IS NOT NULL)) v
+      FROM attempt_skills k LEFT JOIN report_periods p ON p.id = k.planned_period_id WHERE k.attempt_id = ? AND k.required = 1 ORDER BY k.skill`, a).map((x) => [x.skill, n(x.w), x.s, x.h, x.m, x.v]);
+  const VANG = { sit_status: 'cancelled', huy_vang: 1, absence_move_count: 2, vang: -2 };
+
+  check('SLM-29 · cả MT dời sang tuần này trở đi → kỹ năng huỷ vì vắng / "đã thi" mà không điểm ở lịch cũ về chờ thi, có lịch sử; MT không dời thì giữ', () => thu(() => {
+    const kn = { reading: VANG, writing: { sit_status: 'sat' } }, choThi = (k: number, ds: readonly string[] = [...KN].sort()) => ds.map((x) => [x, k, 'scheduled', 0, 0, 0]);
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, kn }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 4, kn }, { so: 2, goc: 7 }] });
+    const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: -1, kn }] }), d = dungHv({ ten: 'Lê Thị Vờ Ba', mt: [{ so: 1, goc: -2, kn }] });
+    const cu = kyNangCua(b.luot[0]);
+    const ds = [dong(11, a, [4]), dong(12, b, [4, 8]), dong(13, c, [-1]), dong(14, d, [{ k: 4, kyNang: ['reading'] }])], thi = thiCua({ ten: 'Lê Thị Vờ Hai', k: 0, r: 6 });
+    bang(ghi(ds, thi), { daSua: 4, boQua: [] }, 'bốn HV');
+    bang(kyNangCua(a.luot[0]), choThi(4), 'về chờ thi');
+    bang(hang(`SELECT field k, old_value cu, new_value moi FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_sit_status' AND reason = ? ORDER BY field`, a.luot[0], S.LY_DO),
+      [{ k: 'reading', cu: 'cancelled', moi: 'scheduled' }, { k: 'writing', cu: 'sat', moi: 'scheduled' }], 'lịch sử');
+    bang(kyNangCua(b.luot[0]), cu, 'MT đã đúng tuần: giữ phần huỷ');
+    bang([kyNangCua(c.luot[0]).map((x) => x.slice(0, 3)), diemCua(c.luot[0]).filter((x) => x.band !== null).map((x) => [x.skill, x.band])], [[['listening', 0, 'scheduled'], ['reading', 0, 'sat'], ['speaking', 0, 'scheduled'], ['writing', 0, 'scheduled']], [['reading', 6]]], 'thi thật tuần này: xếp lại rồi điền');
+    bang(kyNangCua(d.luot[0]), choThi(4, ['reading']), 'DSHS chỉ ghi Reading');
+    bang(ghi(ds, thi).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-30 · MT đã qua, DSHS chỉ ghi một kỹ năng, kỹ năng đó đang ở tuần khác → về tuần DSHS, không hỏng cả lần ghi', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -3, kn: { writing: { tuan: -4 } } }] });
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -3, kn: { writing: { tuan: -4 }, reading: { tuan: 2, vang: -3, absence_move_count: 1 } }, ls: [['absence_move', 2, 'Vắng', true, 'reading']] }] });
+    const ds = [dong(11, a, [{ k: -3, kyNang: ['writing'] }]), dong(12, b, [{ k: -3, kyNang: ['writing'] }])];
+    bang(ghi(ds).daSua, 2, 'ghi được');
+    bang([a, b].map((h) => lich(h)[0]), [[1, 'planned', -3, -3, '-3'], [1, 'planned', -3, -3, '-3']], 'Writing về tuần DSHS');
+    bang(ghi(ds).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-31 · lệnh đã sửa MT máy kéo → vẫn là MT máy: DSHS đổi lần nữa thì theo; MT dời tay chỉ bị sửa gốc → vẫn là dời tay', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 1, ls: tay(-2) }] });
+    ghi([dong(11, a, [2])]); bang(lich(a)[0].slice(2, 4), [2, 2], 'về DSHS');
+    ghi([dong(11, a, [-1])]); bang(lich(a)[0].slice(2, 4), [-1, -1], 'DSHS đổi lần nữa');
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -2, ls: tay(-2) }] });
+    ghi([dong(12, b, [-3])]); bang(lich(b)[0].slice(2, 4), [-3, -2], 'chỉ sửa gốc');
+    ghi([dong(12, b, [-6])]); bang(lich(b)[0].slice(2, 4), [-3, -2], 'vẫn là dời tay: để yên');
+    const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: -2, thi: 1, ls: [...tay(-2), ['absence_move', 1, 'Vắng', true, 'reading']] }] });
+    bang([ghi([dong(13, c, [-3])]).daSua, lich(c)[0].slice(2, 4)], [1, [-3, 1]], 'dời tay rồi vắng: giữ tuần bù');
+  }));
+
+  check('SLM-32 · dồn số: mốc Case theo số mới; MT có điểm trong 4 tuần xét lại như GV nhập ở số mới, cũ hơn thì không sinh Case', () => thu(() => {
+    const mocLech = () => dem('case_milestones m JOIN assessment_attempts a ON a.id = m.attempt_id', 'm.attempt_no IS NOT a.attempt_no');
+    const lam = (truoc: number, k: number, band: number, d: number) => {
+      const a = dungHv({ ten: `${TEN} ${d}`, batDau: -20, mt: [{ so: 1, goc: k, ls: tay(k) }] }), b = dungHv({ ten: `Lê Thị Vờ ${d}`, batDau: -20, mt: [{ so: 1, goc: truoc }, { so: 2, goc: k }] });
+      if (k > -4) for (const x of [a.luot[0], b.luot[1]]) for (const s of ['listening', 'reading'] as const) saveScore(P.admin, x, s, { band: s === 'reading' ? 2 : band }, demoToday());
+      else for (const s of ['listening', 'reading']) them('assessment_scores', { attempt_id: a.luot[0], skill: s, band: s === 'reading' ? 2 : band, entered_at: LUC });
+      const cu = caseCua(a);
+      ghi([dong(d, a, [truoc, k])]);
+      bang(mot('SELECT attempt_no x FROM assessment_attempts WHERE id = ?', a.luot[0]).x, 2, 'nay là MT2');
+      return { cu, a: caseCua(a), b: caseCua(b) };
+    };
+    /* Điểm Listening nằm giữa kỳ vọng MT1 và MT2. */
+    const giua = [3, 3.5, 4, 4.5, 5].map((x, i) => lam(-6, -2, x, 20 + i));
+    assert(giua.some((x) => x.cu.length < x.b.length), 'có điểm đạt ở MT1 mà trượt ở MT2');
+    giua.forEach((x, i) => bang(x.a, x.b, `Case như GV nhập ở MT2 (${i})`));
+    bang(mocLech(), 0, 'mốc Case theo số mới');
+    const xua = lam(-14, -10, 4, 30); bang(xua.a, xua.cu, 'cũ hơn 4 tuần: không sinh Case');
+  }));
+
+  check('SLM-34 · MT thiếu trùng tuần MT đã có điểm → chưa thêm, MT thiếu sau nó cũng chờ người xem; chạy lại = 0', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -6, band: { listening: 6, reading: 6 } }] }), ds = [dong(11, h, [-8, -6, -2])]; const thi = thiCua({ ten: TEN, k: -7, l: 6, r: 6 });
+    const kh = tinh(ds, thi); mong(kh, h, { doi: [[1, 1, -8, -6]] }, 'không thêm MT nào'); bang(xem(kh, 11).filter((x: string) => x === 'Thiếu MT').length, 2, 'hai dòng cần xem');
+    ghi(ds, thi); bang(ghi(ds, thi).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-33 · 150 HV dựng ngẫu nhiên (hạt cố định): ghi không hỏng, chạy lại = 0', () => thu(() => {
+    let hat = 7; const nn = (k: number) => { hat = (hat * 48271) % 2147483647; return hat % k; }, chon = <T>(ds: readonly T[]): T => ds[nn(ds.length)];
+    const ds: DongDshs[] = [], thi: { ten: string; k: number; l: number | null; r: number | null }[] = [];
+    for (let i = 0; i < 150; i++) {
+      const ten = `Đỗ Văn Bịa Số ${i}`, mt: MtGia[] = []; let k = -9 + nn(4);
+      for (let so = 1; so <= 1 + nn(4); so++, k += 2 + nn(4)) {
+        const kn: Record<string, Record<string, unknown>> = {}, ls: Ls[] = nn(3) ? [] : tay(chon([k, k, k - 1, k + 2])), band: Record<string, number> = {};
+        for (const s of KN) {
+          if (k < 0 && !nn(5)) { band[s] = 6; continue; }
+          const v = nn(12);
+          if (v === 0) kn[s] = { ...VANG, vang: k }; else if (v === 1) kn[s] = { sit_status: 'sat' }; else if (v === 2) kn[s] = { tuan: k + chon([-1, 1, 3]) }; else if (v === 3) kn[s] = { required: 0 };
+          else if (v === 4) { kn[s] = { tuan: Math.max(k, 0) + 1, vang: k, absence_move_count: 1 }; ls.push(['absence_move', Math.max(k, 0) + 1, 'Vắng', true, s]); }
+          else if (v === 5) kn[s] = { tuan: null };
+        }
+        mt.push({ so, goc: nn(9) ? k : null, thi: k, kn, ls, band, ...(nn(12) ? {} : { tt: 'cancelled' }) });
+      }
+      const h = dungHv({ ten, batDau: -10, mt }), o: OGia[] = []; let t = -9 + nn(4);
+      for (let j = 0; j < 1 + nn(4); j++, t += 2 + nn(4)) o.push(nn(4) ? t : { k: t, kyNang: chon([['writing'], ['reading'], ['listening', 'reading']]) });
+      ds.push(dong(100 + i, h, o));
+      for (let j = nn(3); j > 0; j--) thi.push({ ten, k: -nn(9), l: 2 + 2 * j, r: nn(2) ? 2 + 2 * j : null });   // mỗi lượt một điểm: hai lượt cùng điểm thì không biết là lượt nào
+    }
+    const luot = thiCua(...thi), kh = S.tinhSuaLichMt('SLM', ds, luot), hong: string[] = [];
+    for (const h of kh.hv) {   // từng HV một để biết HV nào hỏng
+      try { ghi([ds[h.dong - 100]], luot); } catch (e: any) { hong.push(`${h.dong}: ${e.message}`); }
+    }
+    bang(hong, [], `${kh.hv.length} HV`);
+    bang(ghi(ds, luot).daSua, 0, 'chạy lại');
+  }));
+
   /* ---------------------------------------------------------------- Việc 4: lệnh, chạy bằng tiến trình con trên bản chép tạm */
   check('SLM-28 · lệnh: từ chối thì thoát 1, DB y nguyên; xem trước ra duyet.json + Excel mười trang, DB y nguyên; --lam ghi; chạy lại = 0', () => {
     /* Dữ liệu ghi thẳng (không cuộn lại) để tiến trình con đọc được: ca cuối của tệp, DB của tệp bỏ khi xong. */
