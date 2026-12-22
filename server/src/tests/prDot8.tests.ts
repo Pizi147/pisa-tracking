@@ -1,0 +1,94 @@
+/**
+ * Đợt 8 (chủ SP 23/12): sửa sau bấm thử Đợt 7 — người từng giữ việc mở lại việc đã giao đi (dòng "Đã giao cho …"), lọc Người phụ trách, lỗi nhỏ.
+ * Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDot8Tests(t: YThucTestKit) {
+  const { check, assert, conn, P } = t as any;
+  console.log('\nĐợt 8 · sửa sau bấm thử Đợt 7');
+  const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const mv: any = await import('../worklist/moViec.ts');
+  const gd: any = await import('../worklist/ghiDe.ts');
+  const td: any = await import('../worklist/theoDoiViec.ts');
+  const cham: any = await import('../cham/canCham.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
+  let so = 0;
+  const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
+    email: `dot8.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot8-${ten}`, fullName: `DOT8 ${ten.toUpperCase()} ${so}`, roles: [{ role, branches: [cn] }],
+  }).userId as number);
+  const KHOA_CHAM = /^score:(\d+)\|([a-z0-9_]+)\|p(\d+)\|u(\d+)$/;
+
+  check('Dot8-2 · người từng giữ việc Nhập điểm đã giao đi mở link / chuông cũ → dòng của việc + "Đã giao cho {tên}"; còn quyền theo vai thì sửa như thường, chỉ nhờ việc thì chỉ xem (lưu 403); người ngoài 403', () => thu(() => {
+    const head = P.mbManager;
+    xoaNho();
+    const it = (mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['score']) }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])])
+      .find((x) => KHOA_CHAM.test(x.key) && Number(KHOA_CHAM.exec(x.key)![4]) > 0);
+    assert(it, 'seed: cần một việc Nhập điểm có người giữ (khoá theo đợt)');
+    const [, cid, kind, per, u] = KHOA_CHAM.exec(it.key)!.map((x, i) => (i === 2 ? x : Number(x))) as any[];
+    const luat = loadPrincipal(u);
+    const a = taiKhoan('nhan1', 'teacher', 'CP'), b = taiKhoan('nhan2', 'teacher', 'CP'), ngoai = taiKhoan('ngoai', 'teacher', 'CP');
+    /* (1) Head giao người giữ theo luật → A: người theo luật (còn quyền phân công) mở link → dòng + "Đã giao cho A", sửa được như thường. */
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: a.userId, phuTrachCu: null });
+    xoaNho();
+    const d1 = mv.moViecTheoKhoa(luat, it.key);
+    assert(d1.key === it.key && d1.mine === false && d1.ownerId === a.userId && d1.daGiaoCho === a.fullName && !d1.chiXem && !d1.doiNguoi,
+      `người theo luật mở việc đã giao: ${JSON.stringify({ key: d1.key, mine: d1.mine, ownerId: d1.ownerId, daGiaoCho: d1.daGiaoCho, chiXem: d1.chiXem })}`);
+    /* (2) Head giao A → B: A (chi nhánh khác, chỉ có quyền nhờ việc) mở chuông cũ → dòng chỉ xem + "Đã giao cho B"; lưới đọc được, không ô nào sửa, lưu 403. */
+    gd.doiGhiDe(head, 'cham', { khoa: it.key, userId: b.userId, phuTrachCu: a.userId });
+    xoaNho();
+    const tin = conn.prepare(`SELECT duong FROM notifications WHERE user_id = ? AND title LIKE 'Việc chuyển sang%' ORDER BY id DESC LIMIT 1`).get(a.userId) as { duong: string } | undefined;
+    assert(tin?.duong === `/cong-viec?viec=${encodeURIComponent(it.key)}`, `chuông người mất việc phải mở thẳng việc: ${tin?.duong}`);
+    const d2 = mv.moViecTheoKhoa(a, it.key);
+    assert(d2.key === it.key && d2.mine === false && d2.daGiaoCho === b.fullName && d2.chiXem === true, `người cũ (chỉ nhờ việc) mở việc: ${JSON.stringify({ daGiaoCho: d2.daGiaoCho, chiXem: d2.chiXem })}`);
+    const luoi = cham.chamSheet(a, cid, { periodId: per, kind }) as any;
+    const bang = luoi.ft ?? luoi.thuong;
+    assert(bang?.rows?.length, 'người cũ phải đọc được lưới tuần của việc');
+    assert(!JSON.stringify(bang).match(/"canEdit(?:[A-Za-z]*)?":true/), 'người cũ: lưới phải chỉ xem');
+    const o = (bang.rows as any[]).flatMap((r) => (r.cells ?? r.skills ?? []).map((x: any) => ({ ...x, attemptId: x.attemptId ?? r.attemptId }))).find((x: any) => x.attemptId && x.skill);
+    if (o) assert(ma(() => att.saveScore(a, o.attemptId, o.skill, luoi.ft ? { band: 6 } : { rawScore: 10 })) === 403, 'người cũ lưu điểm: 403');
+    /* Khuôn Theo dõi · Nhật ký của việc đọc được (chỉ xem). */
+    const k = td.docTheoDoiViec(a, 'cham', it.key);
+    assert(k && k.coTheSua === false, `người cũ: khuôn của việc phải chỉ xem: ${JSON.stringify(k?.coTheSua)}`);
+    /* (3) Người không liên quan: vẫn 403 / 404 như cũ. */
+    assert(ma(() => mv.moViecTheoKhoa(ngoai, it.key)) !== 200, 'người ngoài mở được việc');
+    assert(ma(() => cham.chamSheet(ngoai, cid, { periodId: per, kind })) === 403, 'người ngoài đọc được lưới');
+    assert(ma(() => td.docTheoDoiViec(ngoai, 'cham', it.key)) === 403, 'người ngoài đọc được khuôn');
+    /* Head (đổi được người) mở như cũ: không dòng "Đã giao cho". */
+    xoaNho();
+    const dh = mv.moViecTheoKhoa(head, it.key);
+    assert(dh.key === it.key && !dh.daGiaoCho, `Head mở việc: ${JSON.stringify({ daGiaoCho: dh.daGiaoCho })}`);
+  }));
+
+  check('Dot8-2b · dòng nhắc MT (MT sau ngày thi) đã giao A → B: A mở link → dòng + "Đã giao cho B", chỉ xem; khuôn đọc được; người ngoài 403', () => thu(() => {
+    const head = P.mbManager;
+    const mot = (sql: string, ...x: unknown[]) => conn.prepare(sql).get(...x) as any;
+    const lop = mot(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number;
+    const m = mot(`SELECT a.cycle_id AS cy, rp.week_start AS w FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id JOIN learning_cycles lc ON lc.id = a.cycle_id
+        JOIN students s ON s.id = a.student_id
+      WHERE a.class_id = ? AND a.kind = 'mock' AND a.status = 'planned' AND a.lich_su = 0 AND lc.route IS NOT NULL AND lc.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL
+        AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled')
+      ORDER BY rp.week_start DESC, a.id LIMIT 1`, lop);
+    assert(m, 'seed: cần một MT chưa thi có tuần');
+    conn.prepare(`UPDATE learning_cycles SET exam_date = date(?, '-1 day'), thi_that_ngay = NULL, thi_that_khong_thi = 0, outcome_score = NULL WHERE id = ?`).run(m.w, m.cy);
+    const key = `mt-thi:${m.cy}`;
+    xoaNho();
+    assert((mw.myWork(head, { nguoi: 'tat-ca', chiNhom: new Set(['missing_data']) }).items as any[]).some((x) => x.key === key), `seed: Head không có dòng ${key}`);
+    const a = taiKhoan('mtnhan1', 'teacher', 'CP'), b = taiKhoan('mtnhan2', 'teacher', 'CP'), ngoai = taiKhoan('mtngoai', 'teacher', 'CP');
+    gd.doiGhiDe(head, 'mt_thi', { khoa: key, userId: a.userId, phuTrachCu: null });
+    gd.doiGhiDe(head, 'mt_thi', { khoa: key, userId: b.userId, phuTrachCu: a.userId });
+    xoaNho();
+    const d = mv.moViecTheoKhoa(a, key);
+    assert(d.key === key && d.mine === false && d.daGiaoCho === b.fullName && d.chiXem === true, `người cũ mở MT sau ngày thi: ${JSON.stringify({ key: d.key, daGiaoCho: d.daGiaoCho, chiXem: d.chiXem })}`);
+    const k = td.docKhoiKhoa(a, 'mt_thi', key);
+    assert(!k.coTheSuaMoTa && !k.coTheSuaTheoDoi && k.ghiDe?.coThe === false, `người cũ: khuôn phải chỉ xem: ${JSON.stringify(k)}`);
+    assert(ma(() => td.suaMoTaKhoa(a, 'mt_thi', key, { moTa: 'x', moTaCu: null })) === 403, 'người cũ sửa được Mô tả');
+    assert(ma(() => mv.moViecTheoKhoa(ngoai, key)) !== 200, 'người ngoài mở được việc');
+    assert(ma(() => td.docKhoiKhoa(ngoai, 'mt_thi', key)) === 403, 'người ngoài đọc được khuôn');
+  }));
+}

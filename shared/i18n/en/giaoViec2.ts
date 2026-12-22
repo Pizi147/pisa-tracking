@@ -93,6 +93,7 @@ export const EN_GIAO_VIEC_2 = {
   'Trên iPhone / iPad: bấm <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b>, mở PISA từ biểu tượng đó rồi bật ở đây.': 'On iPhone / iPad: tap <b>Share</b> → <b>Add to Home Screen</b>, open PISA from that icon, then turn it on here.',
   /* XM-2: hàng Hoàn thành của việc đã xong */
   'Phụ trách nay': 'Now in charge',
+  'Đã giao cho': 'Assigned to',   // Đợt 8 · Việc 2: hàng đầu panel người cũ
   /* N273 c9: việc chính SOS khép vì lượt SOS mới */
   'Thay bởi {mt}': 'Replaced by {mt}',
   /* N295 ㉑ ㉒: việc chính tự xong, hỏi Hoàn thành / Để mở; xoá việc chính còn việc con */

@@ -56,6 +56,7 @@ export type KhoiGv = {
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
+  /** Đợt 8 · Việc 2: người xem từng giữ việc, nay người khác giữ — dòng "Đã giao cho …" đầu panel. */ daGiaoCho?: string;
   /** GV-3 (N62): Mô tả tuỳ chọn — `noiDung` gửi lại làm `moTaCu` khi sửa (so-và-đổi); người theo dõi chỉ đọc (`coTheSuaMoTa` của máy chủ). */
   moTa: { noiDung: string; suaBoi: string | null; suaLuc: string } | null; coTheSuaMoTa: boolean; /** Việc giao tay: quyền tệp riêng (`canTep`); không có → theo quyền sửa ô. */ coTheSuaTep?: boolean; /** PR-C: Mô tả thuộc lần xử lý này (gửi lại khi sửa) · lý do ô chỉ đọc. */ lanMoTa?: number; khoaMoTa?: string;
   /** Chỉ đọc qua tuyến mà không được đọc nội dung: bỏ hẳn khối Mô tả / Kết quả (K8). */ khongDoc?: true;
@@ -481,6 +482,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   const coVc = !!vc && (!!vc.moTa || vc.coTheSua || (vc.loai === 'xu_ly' && !!gGoc.viPham?.length));
   return (
     <div ref={goc} className="relative">
+      {gGoc.daGiaoCho && <HangDaGiao ten={gGoc.daGiaoCho} />}
       <KhuonThan {...o} dau={dau} casePa={coVc && o.casePa}
         moTaChinh={coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
           {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
@@ -488,6 +490,15 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             <ViPhamCuaViec ds={gGoc.viPham} hn={hn} onDoi={reload} moSan={gGoc.mo} /></section>}</>}
         moTa={coChu && <><OMoTa g={gGoc} nhan={coVc ? t('Mô tả việc con') : t('Mô tả')} chuTep={chuTep} luu={luuChu} reload={reload} onXoa={onXoa} thanhThem={thanhThem} />{sauMoTa}{/* N293 ①: việc chính thì Case đứng sau Mô tả của nó */!coVc && o.casePa}</>}
         ketQua={coChu && g.hoanThanh && !g.khongDoc && <><OKetQua key={moKq} g={gGoc} moSan={moKq > 0} loiTu={chanHt ? idChan : undefined} ghiNgoai={kqGhi} chuTep={chuTep} luu={luuChu} reload={reload} thanhThem={thanhThem} />{sauKetQua}</>} />
+    </div>
+  );
+}
+
+/** Đợt 8 · Việc 2 (K8 một dòng trạng thái): người từng giữ mở lại việc đã giao đi — cùng kiểu hàng "Hoàn thành" đầu panel. */
+export function HangDaGiao({ ten }: { ten: string }) {
+  return (
+    <div className="flex items-center gap-2 border-b pb-2.5 pt-3 text-[14px]" style={{ borderColor: 'var(--line)' }}>
+      <span className="text-[12px] font-semibold text-[color:var(--text-faint)]">{t('Đã giao cho')}</span><b className="font-semibold">{ten}</b>
     </div>
   );
 }

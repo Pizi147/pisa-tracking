@@ -9,13 +9,24 @@ import { nho } from '../platform/nguCanhRequest.ts';
 export type VaiCuaViec = 'phu_trach' | 'theo_doi';
 
 /**
+ * Đợt 8 · Việc 2 (chủ SP 23/12): người TỪNG GIỮ việc đã giao đi (người phụ trách trước ở nhật ký giao của đúng dòng `k`) đọc được việc như người theo dõi —
+ * chỉ xem, ghi theo quyền sẵn có (người phụ trách mới mới là `phu_trach`). Lần giao đầu từ người theo luật ghi `cu` NULL: người theo luật đi quyền vai.
+ * Chỉ khi việc ĐANG giao cho người khác: Hoàn tác / Về mặc định thì người từng giữ hết quyền như trước (Dot7-3).
+ */
+const TUNG_GIU = `(k.phu_trach_id IS NOT NULL AND k.phu_trach_id IS NOT ?1
+  AND EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = k.loai AND l.ref_id = k.id AND l.truong = 'phu_trach' AND CAST(l.cu AS INTEGER) = ?1))`;
+/** `uid` từng giữ đúng việc này (khoá máy chủ dựng). Một câu (chỉ mục `uq_viec_khoa` + `idx_viec_giao_lan`). */
+export const tungGiu = (uid: number, loai: string, khoa: string): boolean =>
+  !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai = ?2 AND k.khoa = ?3 AND ${TUNG_GIU}`).get(uid, loai, khoa);
+
+/**
  * Các khoá loại `loai` khớp mẫu GLOB `mau` (vd `score:5|mock|p12|u*`) mà `uid` là người phụ trách / theo dõi. Một câu (chỉ mục `uq_viec_khoa`, tiền tố cố định).
  * Mẫu chỉ ghép số và tên loại của máy chủ — không có `[` / `?` từ người dùng. Theo dõi dòng nhắc (Khai bậc, Kỳ vọng…) lưu loai `k:{loại}` (Việc 8).
  */
 export function khoaCuaNguoi(uid: number, loai: readonly string[], mau: string): { loai: string; khoa: string; vai: VaiCuaViec }[] {
   return db().prepare(`SELECT k.loai, k.khoa, CASE WHEN k.phu_trach_id IS ?1 THEN 'phu_trach' ELSE 'theo_doi' END AS vai FROM viec_khoa k
      WHERE k.loai IN (SELECT value FROM json_each(?2)) AND k.khoa GLOB ?3
-       AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1))`)
+       AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1) OR ${TUNG_GIU})`)
     .all(uid, JSON.stringify(loai), mau) as { loai: string; khoa: string; vai: VaiCuaViec }[];
 }
 
@@ -43,12 +54,12 @@ const HV_CUA_KHOA: Record<LoaiViecMtEm, string> = {
 export function vaiViecMtEm(uid: number, sid: number, loai: readonly LoaiViecMtEm[]): VaiCuaViec | null {
   /* Danh sách gọi theo từng HV (`choSuaLichTest`): người không có dòng MT nào dừng ở một câu mỗi request. */
   const co = nho(`co-mt:${uid}`, () => !!db().prepare(`SELECT 1 FROM viec_khoa k WHERE k.loai IN ('mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi')
-      AND (k.phu_trach_id = ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.ref_id = k.id AND t.loai IN (k.loai, 'k:' || k.loai))) LIMIT 1`).get(uid));
+      AND (k.phu_trach_id = ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.user_id = ?1 AND t.ref_id = k.id AND t.loai IN (k.loai, 'k:' || k.loai)) OR ${TUNG_GIU}) LIMIT 1`).get(uid));
   if (!co) return null;
   return nho(`vai-mt:${uid}:${sid}:${loai.join(',')}`, () => {
     const ds = db().prepare(`SELECT k.loai, k.khoa, k.hv_id, CASE WHEN k.phu_trach_id IS ?1 THEN 'phu_trach' ELSE 'theo_doi' END AS vai FROM viec_khoa k
        WHERE k.loai IN (SELECT value FROM json_each(?2)) AND (k.hv_id = ?3 OR k.hv_id IS NULL)
-         AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1))`)
+         AND (k.phu_trach_id IS ?1 OR EXISTS (SELECT 1 FROM viec_theo_doi t WHERE t.loai IN (k.loai, 'k:' || k.loai) AND t.ref_id = k.id AND t.user_id = ?1) OR ${TUNG_GIU})`)
       .all(uid, JSON.stringify(loai), sid) as { loai: LoaiViecMtEm; khoa: string; hv_id: number | null; vai: VaiCuaViec }[];
     let vai: VaiCuaViec | null = null;
     for (const r of ds) {

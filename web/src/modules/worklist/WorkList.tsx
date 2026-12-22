@@ -25,6 +25,8 @@ export type WorkItem = {
   xong?: string;
   /** XM-2 (v34 .ht-tin): người phụ trách lúc xong · người nay giữ việc khi khác (Đã hoàn thành, máy chủ `viecXongCua`). */
   nguoiXong?: string; phuTrachNay?: string | null;
+  /** Đợt 8 · Việc 2: người cũ mở việc đã giao đi (máy chủ `moViecTheoKhoa`) — dòng "Đã giao cho …"; `chiXem` = chỉ có quyền nhờ việc, panel chỉ xem. */
+  daGiaoCho?: string; chiXem?: boolean;
   /** Bài/Case liên quan — ô thứ hai của dòng việc: "MT2", "Giữa khoá", "Case". */
   contextLabel: string | null;
   /** Số học viên trong một dòng việc gom. NULL khi dòng chỉ nói về một em. */
