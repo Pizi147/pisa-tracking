@@ -211,8 +211,10 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       for (const a of conn.prepare(
         `SELECT a.id, a.cycle_id, a.attempt_no, a.kind, a.status, a.plan_source, a.planned_period_id, a.created_at, ${CO_DIEM_SQL('a')} AS coDiem,
                 (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan_cu,   -- N239: thứ tự MT (tuần hoàn thành)
-                EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled' AND k.planned_period_id IS NOT NULL
-                          AND NOT (k.plan_source = 'auto' AND k.sit_status = 'scheduled')) AS giu   -- N351: có kỹ năng người xếp tay / đang vắng / đã thi → cả MT đứng yên
+                /* N351: cả MT đứng yên khi không kỹ năng bắt buộc nào dời được, hoặc có kỹ năng đã có tuần mà người xếp tay / đang vắng / đã thi. */
+                (SELECT COUNT(*) > 0 AND (SUM(k.required = 1 AND k.plan_source = 'auto' AND k.sit_status = 'scheduled') = 0
+                        OR SUM(k.required = 1 AND k.sit_status != 'cancelled' AND k.planned_period_id IS NOT NULL AND NOT (k.plan_source = 'auto' AND k.sit_status = 'scheduled')) > 0)
+                   FROM attempt_skills k WHERE k.attempt_id = a.id) AS giu
            FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
         dsOf.get(a.cycle_id)!.push(a); daCo.add(a.id);
       }

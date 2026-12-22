@@ -329,6 +329,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       'xếp tay cả bốn kỹ năng': (cy) => tayKn(cy, 2),
       'xếp tay một kỹ năng': (cy) => tayKn(cy, 2, 'speaking'),
       'xếp tay kỹ năng, tuần muộn': (cy) => { xepLai(cy, 2, W(13)); tayKn(cy, 2, 'writing'); },
+      'mọi kỹ năng ngoài phạm vi': (cy) => { const a = luotSo(cy, 3); conn.prepare('UPDATE attempt_skills SET required = 0 WHERE attempt_id = ?').run(a); conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(a); xoaNho(); },
       'một kỹ năng đang vắng': (cy) => { conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'reading'`).run(luotSo(cy, 2)); xoaNho(); },
       'chưa có tuần': (cy) => { const a = luotSo(cy, 3); conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(a); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(a); xoaNho(); },
     };
@@ -350,7 +351,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       /* Tuần của lượt = tuần muộn nhất của kỹ năng (tải lại, tính lại không kéo về); N204: MT đã dời thì tuần gốc theo tuần mới, MT đứng yên giữ mọi dòng. */
       for (const a of all(`SELECT a.attempt_no no, a.planned_period_id p, a.tuan_goc_id g, (SELECT k.planned_period_id FROM attempt_skills k JOIN report_periods r ON r.id = k.planned_period_id
           WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled' ORDER BY r.week_start DESC LIMIT 1) kp FROM assessment_attempts a WHERE a.cycle_id = ? AND a.kind = 'mock'`, h.cy)) {
-        assert(a.p === a.kp, `${ten} · ${ca} · ${buoc}: MT${a.no} tuần lượt ${a.p} · kỹ năng ${a.kp}`);
+        assert((a.p ?? null) === (a.kp ?? null), `${ten} · ${ca} · ${buoc}: MT${a.no} tuần lượt ${a.p} · kỹ năng ${a.kp}`);
         if (that.some((x) => x.mt === a.no)) assert(a.g === a.p, `${ten} · ${ca} · ${buoc}: MT${a.no} đã dời, tuần gốc còn ${a.g}, tuần ${a.p}`);
       }
       const dong = (s: string) => JSON.stringify((JSON.parse(s) as any[]).filter((x) => !that.some((y) => y.mt === x.attempt_no)));
