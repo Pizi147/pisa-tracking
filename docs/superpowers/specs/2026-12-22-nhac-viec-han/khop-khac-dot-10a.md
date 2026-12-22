@@ -58,3 +58,13 @@ Khung duyệt: `thiet-ke/v51/nhac-viec-han.html?k=2`, `?k=3`.
 | Chờ bạn duyệt | dòng riêng | giữ, đứng đầu mục Hôm nay / Muộn |
 | Pop-up tin mới, Esc, "Mở Công việc" | có | giữ |
 | Số tổng cạnh tiêu đề | có | BỎ, số đã có ở từng tab và trên nút |
+
+## Việc 5: hạn chuyển lớp, thao tác trước → sau
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Panel Chuyển lớp: chọn tuần | hạn không theo tuần | dòng hạn đổi theo tuần đang chọn |
+| Lưu phân công GV: "Từ tuần" | hạn = hiệu lực + 4 ngày | Chủ nhật trước tuần đó |
+| Panel Bàn giao đổi GV | ghi cứng "5 ngày" | hạn thật của việc |
+| Quản trị › Hạn mặc định | dòng chuyển lớp gộp | thêm dòng "Đổi GV" |
+
+Không bỏ thao tác nào.

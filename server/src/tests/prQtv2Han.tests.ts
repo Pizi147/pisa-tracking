@@ -108,11 +108,11 @@ export async function runPrQtv2HanTests(t: { check: any; assert: any; assertThro
   check('QTV2-H-8 · L1–L3 (PTA 13/11): chữ hạn trên web / máy chủ lấy từ Hạn mặc định — đổi hạn thì chữ đổi, không còn 2/3 ngày', () => thu(() => {
     conn.exec('DELETE FROM cau_hinh_phien_ban'); ch.xoaNhoHan();
     const bg = () => huongDanNhomViec('ban_giao'); const bt = () => huongDanNhomViec('buoc_tiep');
-    assert(/Hạn Chủ nhật tuần ra quyết định/.test(bg()), 'bàn giao theo L33 (S3 XM-1): ' + bg());
+    assert(/Hạn: Chủ nhật trước tuần HV vào lớp/.test(bg()), 'bàn giao theo tuần vào lớp (N333): ' + bg());
     assert(/Hạn 7 ngày/.test(bt()) && /Tạm dừng \/ Kết thúc học, Học tiếp hoặc Lộ trình mới/.test(bt()) && !/Thôi học/.test(bt()), 'bước tiếp gốc: ' + bt());
     const moi = goc(); moi.ban_giao_chuyen_lop.ngay = 9; moi.buoc_tiep_sau_thi.ngay = 10; moi.ql_duyet_pa.ngay = 8;
     ch.luuHanMacDinh(P.admin, { han: moi, tuPhienBan: 0 });
-    assert(/Hạn Chủ nhật tuần ra quyết định/.test(bg()) && /Hạn 10 ngày/.test(bt()), 'đổi hạn → chữ bước tiếp đổi, bàn giao giữ L33: ' + bg() + ' | ' + bt());
+    assert(/Hạn: Chủ nhật trước tuần HV vào lớp/.test(bg()) && /Hạn 10 ngày/.test(bt()), 'đổi hạn → chữ bước tiếp đổi, bàn giao giữ N333: ' + bg() + ' | ' + bt());
     assert(d.hanDuyetNgay() === 8, 'panel Xác nhận xử lý đọc hanDuyetNgay → 8');   // web: soNgayQl = hanDuyetNgay(homNay)
   }));
 

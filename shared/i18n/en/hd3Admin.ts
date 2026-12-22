@@ -39,7 +39,7 @@ export const EN_HD3_ADMIN = {
   'Gõ điểm trước tuần Test: máy tự dời kỹ năng về tuần này.': 'Scores typed before the test week: the system moves the skill to this week.',
   'Gửi tệp cho phụ huynh ngoài web.': 'Send the file to parents outside the web.',
   'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.': 'Cancel / restore an attempt: when <b>Open Test schedule editing</b> is on.',
-  'Hạn bàn giao: {hang:chu_nhat}; Cuối khoá: hết tuần Final.': 'Handover deadline: {hang:chu_nhat}; end of course: end of the Final week.',
+  'Hạn bàn giao: {hang:chu_nhat}.': 'Handover deadline: {hang:chu_nhat}.',
   'Hạn lấy từ Cấu hình hệ thống › <b>Hạn mặc định</b> ({han:ql_duyet_pa}, tính cả ngày gửi): đề xuất PA, xin ý kiến, sửa thông tin, Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp.': 'Deadlines come from System settings › <b>Default deadlines</b> ({han:ql_duyet_pa}, counting the day sent): PA proposals, opinions, info changes, conduct, delete requests, stop tracking, class change proposals.',
   'Hết hạn đợt còn HV thiếu: dòng Xuất báo cáo PH đỏ, ghi số HV thiếu.': 'Round deadline passed with students missing: the Export parent report row turns red with the missing count.',
   'Không cần đánh dấu đã xuất; dòng tự rời.': 'No need to mark it exported; the row leaves by itself.',

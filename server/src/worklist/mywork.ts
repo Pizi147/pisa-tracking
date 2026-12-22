@@ -440,7 +440,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
     label: 'Trao đổi với PH',
-    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}, tính cả ngày việc sinh.'); },
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}, tính cả ngày việc sinh; chuyển lớp: Chủ nhật trước tuần HV vào lớp.'); },
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112
@@ -457,7 +457,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   ban_giao: {
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn. S3 XM-1: hạn L33 (hanBanGiao = hanChuNhat). */
-    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn Chủ nhật tuần ra quyết định (ra T6–CN thì 3 ngày sau), GVBM và GVCN cùng hạn. Quá hạn Head thấy ở Tổng quan — HV vẫn chuyển đúng tuần.',
+    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn: Chủ nhật trước tuần HV vào lớp, GVBM và GVCN cùng hạn. Quá hạn Head thấy ở Tổng quan — HV vẫn chuyển đúng tuần.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',

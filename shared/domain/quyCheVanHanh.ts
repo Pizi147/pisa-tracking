@@ -78,7 +78,7 @@ export const quyCheBanGiao = (gvcn: boolean, han: string | null, homNay: string 
 };
 
 /** Q42 Bàn giao khi đổi GV (luat/4 L-18). */
-export const quyCheBanGiaoGv = (): QuyChe => ({ chu: chenHan(t('Hạn {han:ban_giao_doi_gv} · xác nhận xong GV mới nhận tin')) });
+export const quyCheBanGiaoGv = (han: string, homNay: string): QuyChe => ({ chu: t('Hạn {ngay} · xác nhận xong GV mới nhận tin', { ngay: shortDate(han, homNay) }) });
 
 /** Q43 Việc được giao (việc mgmt). VH-2 (N59): người phụ trách cũng sửa hạn, lý do tuỳ chọn. */
 export const quyCheViecGiao = (): QuyChe => ({ chu: t('Người giao đặt hạn · người phụ trách sửa được · ghi Hoàn thành khi xong') });

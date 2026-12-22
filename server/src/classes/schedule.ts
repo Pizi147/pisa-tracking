@@ -4,7 +4,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } fr
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
   CHUONG_TRINH_KHONG_CHIA_MON, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
-  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, hanBanGiaoLenh, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
+  NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
@@ -786,7 +786,7 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
  *  · hạn bàn giao `han_gvbm / han_gvcn` của lệnh Cuối khoá đang chờ (tính từ tuần Final lúc ra lệnh) — chỉ lệnh chưa xác nhận.
  * Bài Progress / Final, MT0: `doiBaiTheoMoc`. Còn lại (đợt Báo cáo PH hiện, hạn Chốt lộ trình, Cuối khoá, kết thúc khoá, Kế hoạch Test) đọc thẳng `classProgress`.
  */
-function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: string, sangMoi: string, tuanFinalMoi: string | null) {
+function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: string, sangMoi: string) {
   const conn = db();
   conn.prepare('UPDATE OR IGNORE bao_cao_ph SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   /* BC-DOT-QL: đợt QL / Admin đã bỏ đi theo tuần thi mới (không thì đợt mới "sống lại"). */
@@ -799,12 +799,9 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   /* N172: lịch sử đi cùng bài (đọc theo mã đợt). */
   conn.prepare('UPDATE bao_cao_ph_ls SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;
-  for (const l of conn.prepare(
-    `SELECT id, ngay_ra_lenh FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL`,
-  ).all(classId) as any[]) {
-    const h = hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: tuanFinalMoi, ngay: l.ngay_ra_lenh });
-    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvbm = ?, han_gvcn = ? WHERE id = ?').run(h.gvbm, h.gvcn, l.id);
-  }
+  /* N333: hạn lệnh "Từ tuần" theo tuần vào lớp (Chủ nhật trước, không sớm hơn hôm nay — như `hanTruocTuanVao`), không theo Final. */
+  conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = MAX(?2, date(tuan_bat_dau, '-1 day')), han_gvcn = MAX(?2, date(tuan_bat_dau, '-1 day'))
+     WHERE lop_nguon_id = ?1 AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL AND tuan_bat_dau > ?2`).run(classId, demoToday());
 }
 
 /**
@@ -864,7 +861,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
       throw badRequest('Progress Test phải ở trước Final Test.');   // tx cuộn lại, không dời gì
     }
     for (const [kind, tuCu, sangMoi] of [['progress', cu.progressWeekStart, moi.progressWeekStart], ['final', cu.finalWeekStart, moi.finalWeekStart]] as const) {
-      if (tuCu && sangMoi && tuCu !== sangMoi) { doiBaiTheoMoc(p, classId, kind, tuCu, sangMoi); doiViecTheoMoc(classId, kind, tuCu, sangMoi, moi.finalWeekStart); }
+      if (tuCu && sangMoi && tuCu !== sangMoi) { doiBaiTheoMoc(p, classId, kind, tuCu, sangMoi); doiViecTheoMoc(classId, kind, tuCu, sangMoi); }
     }
     /* B5-01 (luật cứng 08/10 "đổi mốc thì bài dời theo"): em vào lớp lúc mốc đã qua chưa có bài đó — mốc mới chưa qua thì có bài (cùng luật lúc vào lớp, không trùng). */
     if (code !== 'FT' && (cu.progressWeekStart !== moi.progressWeekStart || cu.finalWeekStart !== moi.finalWeekStart)) {

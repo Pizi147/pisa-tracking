@@ -403,7 +403,7 @@ export function dongBoViecTvvLuot(attemptIds: readonly number[], nguoiTao: numbe
     }
     if (r.status === 'pending' && !r.viec && r.kind === 'bao_ph_tvv' && r.a_kind === 'final') {
       /* LPB-0 (N73 ①, gộp hai chiều): em đang có việc Trao đổi với PH · Chuyển lớp còn mở → nhập Kết quả Final vào việc đó (một lần báo PH, hạn muộn hơn). */
-      const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), hanBaoPh(homNay, 'test'));
+      const gop = gopFinalVaoChuyenLop(r.id, r.student_id, nhanViecTvvNguon(r.kind, r.pb_moc ?? null, r.a_kind ?? null), homNay);
       if (gop) { moi.push({ id: gop, sid: r.student_id }); continue; }
     }
     /* N273 c4 (thay N206 Q7): Kết quả Progress sinh ngay, không chờ Báo cáo PH của HV. */

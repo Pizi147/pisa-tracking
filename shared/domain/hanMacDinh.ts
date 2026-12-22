@@ -41,7 +41,7 @@ export const HAN_MAC_DINH_GOC = {
   sos_chinh: { ngay: 5 },
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },
-  /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo L33 (`hanBanGiao` = `hanChuNhat`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
+  /** Bàn giao chuyển lớp (OV-13l) — S3 XM-1 (PTA 09/12) bỏ: hạn theo tuần vào lớp (N333, `hanBanGiaoLenh`), không hiện ở Hạn mặc định; GIỮ khoá để bản hạn đã lưu vẫn hợp lệ. */
   ban_giao_chuyen_lop: { ngay: 7 },
   /** Bàn giao đổi GV (N29): hạn `ngay`; GV cũ còn xem chỉ đọc thêm `xemNgay` (N68: cả em chuyển lớp — `xemCuDen`). */
   ban_giao_doi_gv: { ngay: 5, xemNgay: 30 },
@@ -113,8 +113,8 @@ export function kiemHanMacDinh(v: unknown): { ma: MaHan | null; loi: string } | 
  */
 /* PR-73: `kq_thi_that` / `han_khai_bac` = mã chèn cho hằng của `quaHan.ts` (`khai_bac` 14 = cửa sổ HV trước mốc, `tuNgayKhaiBac`). */
 export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2, kq_thi_that: HAN_KQ_THI_THAT_NGAY, han_khai_bac: HAN_KHAI_BAC_NGAY } as const;
-/** S3 XM-1 (L33): hạn không đếm ngày — `{hang:chu_nhat}` = `hanChuNhat` (baoPhTvv.ts) thành chữ. */
-const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật tuần quyết định (T6–CN: 3 ngày sau)' };
+/** N333: hạn không đếm ngày — `{hang:chu_nhat}` = `hanTruocTuanVao` (baoPhTvv.ts) thành chữ. */
+const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật trước tuần HV vào lớp', cn_doi_gv: 'Chủ nhật trước tuần GV mới dạy' };
 const THU_HD: Record<number, Khoa> = { 2: 'thứ Hai', 3: 'thứ Ba', 4: 'thứ Tư', 5: 'thứ Năm', 6: 'thứ Sáu', 7: 'thứ Bảy', 8: 'Chủ nhật' };
 const TUAN_HD: Record<number, Khoa> = { [-2]: '2 tuần trước', [-1]: 'tuần trước', 0: 'cùng tuần', 1: 'tuần sau', 2: '2 tuần sau' };
 const DON_VI: Record<string, 'ngay' | 'tuan'> = { ngay: 'ngay', ngayGap: 'ngay', xemNgay: 'ngay', kyTuan: 'tuan' };

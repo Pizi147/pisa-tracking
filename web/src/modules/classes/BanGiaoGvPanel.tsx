@@ -122,7 +122,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="toan" loai={viet ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={tieuDe} onDong={dong}
-      quyChe={viet && cho ? quyCheBanGiaoGv() : null}
+      quyChe={viet && cho ? quyCheBanGiaoGv(dto.han, dto.homNay) : null}
       dau={{ dong2: [], su: [[t('Phụ trách'), dto.nguoiXem.lamThay?.ten ?? null]] }}
       ngCanh={(
         <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">

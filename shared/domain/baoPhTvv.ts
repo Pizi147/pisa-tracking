@@ -6,6 +6,7 @@ import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { addDaysIso, laViecTvvBaoPh } from './sos.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { daQuaHan } from './hienThiNgay.ts';
+import { mondayOfDate } from './week.ts';
 
 
 /** Hạn từ lúc lưu (ngày `YYYY-MM-DD` hoặc ISO có giờ — đổi về ngày giờ VN trước, 23:30 VN không lệch sang ngày UTC). */
@@ -63,6 +64,11 @@ export const hanChuNhat = (sinh: string): string => {
   const d = ngayTheoGioVN(sinh) ?? sinh.slice(0, 10);
   const thu = new Date(`${d}T00:00:00Z`).getUTCDay();   // 0 = Chủ nhật
   return addDaysIso(d, thu >= 1 && thu <= 4 ? 7 - thu : 3);
+};
+/** N333 (chủ SP 22/12): hạn các việc chuyển lớp / đổi GV "Từ tuần …" = Chủ nhật TRƯỚC tuần vào, không sớm hơn hôm nay. Vào T2 11/01 → CN 10/01. */
+export const hanTruocTuanVao = (tuanVao: string, homNay: string): string => {
+  const cn = addDaysIso(mondayOfDate(tuanVao.slice(0, 10)), -1);
+  return cn > homNay ? cn : homNay;
 };
 /**
  * TL-1 (rà #1927 (3)): MỘT luật quá hạn cho việc Trao đổi với PH ở mọi nơi đọc (Công việc, panel, tab lớp, hồ sơ HV, Đang theo dõi): đang "Chờ GV sửa" (`viec_bao_ph.tra_lai_id`

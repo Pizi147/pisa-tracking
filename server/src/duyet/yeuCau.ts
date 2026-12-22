@@ -722,8 +722,8 @@ export function suaYeuCau(p: Principal, id: number, vao: unknown) {
   return tx(() => {
     const yc = theCuaNguoiGui(p, id) as YeuCauRow & { bang_chung: string | null };
     const kq = dinhNghiaCua(yc.loai)!.khiSua!(p, yc, (vao ?? {}) as Record<string, unknown>);
-    db().prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, bang_chung = ? WHERE id = ?')
-      .run(kq.lyDo, JSON.stringify(kq.duLieu), kq.bangChung ? JSON.stringify(kq.bangChung) : yc.bang_chung, id);
+    db().prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, bang_chung = ?, han_duyet = COALESCE(?, han_duyet) WHERE id = ?')
+      .run(kq.lyDo, JSON.stringify(kq.duLieu), kq.bangChung ? JSON.stringify(kq.bangChung) : yc.bang_chung, kq.hanDuyet ?? null, id);
     writeAudit({ actorUserId: p.userId, action: 'request.edit', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { lyDo: yc.ly_do, duLieu: yc.du_lieu ? JSON.parse(yc.du_lieu) : null }, after: { lyDo: kq.lyDo, duLieu: kq.duLieu } });
     return { ok: true, id };

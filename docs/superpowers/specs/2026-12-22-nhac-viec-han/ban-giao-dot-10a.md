@@ -8,7 +8,7 @@ Nhánh `claude/dot-10a-han-nhac-viec-2ff861`, gốc `91ba7cfb9`. Kế hoạch: `
 | 1 · Hạn mới chỉ áp việc mới | xong | `prDot10` (Dot10-1a…1i) |
 | 2 · Hạn có giờ | xong | `prDot10` (Dot10-2a…2o) |
 | 3 · Khung Nhắc việc | xong | `prDot10` (Dot10-3a…3d), `prChuongV2` (TB3-1) |
-| 5 · Hạn chuyển lớp theo tuần vào lớp | chưa làm | |
+| 5 · Hạn chuyển lớp theo tuần vào lớp | xong | `prDot10` (Dot10-5a…5k) |
 | 6 · Head không duyệt thì làm theo người gửi | chưa làm | |
 
 ## Việc 1: việc đang mở không đổi hạn
@@ -33,3 +33,12 @@ Danh sách Công việc của 85 người, cùng một bản chép, mã trước
 - "7 ngày tới" tính cả hôm nay (hôm nay + 6), khớp khung mockup 22/12 → 28/12. Khẩn / bị trả lại có hạn xa hơn hoặc không hạn vẫn ở Sắp tới.
 - Số trên nút = Hôm nay + Muộn (+ yêu cầu chờ duyệt); Sắp tới không tính.
 - "Trao đổi với PH" ghi rõ về việc gì, mỗi loại một nhóm.
+
+## Việc 5: hạn chuyển lớp theo tuần vào lớp
+- Bàn giao, Trao đổi với PH, Nhận thông tin: "Từ tuần" → Chủ nhật trước tuần vào lớp, không sớm hơn hôm nay. Việc Nhận thông tin nhiều HV lấy HV vào sớm nhất.
+- Đổi tuần khi chưa xác nhận bàn giao, khôi phục kèm dời tuần → hạn tính lại. Hạn người dùng tự chọn không đổi.
+- Lớp dời tuần Final: lệnh "Từ tuần" còn chờ, chưa xác nhận lấy hạn theo tuần vào lớp, kể cả lệnh lập trước ngày lên bản (trước đây thao tác này cũng tính lại hạn).
+- Đổi mốc hiệu lực đổi GV → hạn Nhận thông tin · Đổi GV còn mở tính lại; mốc sớm nhất đã áp dụng thì giữ hạn.
+- Trần câu SQL: `ghiBaoPh` 32 → 33 (giờ của hạn), Lộ trình mới · Lớp khác 269 → 271 (giờ của hạn + hạn Nhận thông tin).
+- Database mới (init): lần migrate đầu thêm bản hạn mặc định Đợt 10, lần hai không đổi gì (SO-4b).
+- Bản chép, mã trước ↔ mã sau Việc 5 (23/12, 85 người): 19.328 | 19.328 dòng, Muộn 12.623 | 12.623, lệch 0.

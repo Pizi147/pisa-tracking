@@ -140,12 +140,12 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const c = cotCua(v[0].id);
     assert(v.length === 1 && c.length === 1 && c[0].nguoi_moi === gF && c[0].trang_thai === 'mo' && v[0].hieu_luc === addDays(T2, 14), JSON.stringify({ v, c }));
   }));
-  check('B1 · PTA 30/10: hiệu lực Từ tuần → hạn = hiệu lực + 4; Đổi mốc → hạn theo mốc mới; Ngay hôm nay → hôm nay + 4', () => thu(() => {
+  check('B1 · PTA 30/10: hiệu lực Từ tuần → hạn = Chủ nhật trước tuần đó (N333); Đổi mốc → hạn theo mốc mới; Ngay hôm nay → hôm nay + 4', () => thu(() => {
     const r = luu(X, { listening: gB }, { hieuLuc: { loai: 'tuan', tuanId: T14 } });
-    assert(viecCua(X)[0].han === addDays(T2, 14 + 4), `hạn ${viecCua(X)[0].han}`);
+    assert(viecCua(X)[0].han === addDays(T2, 14 - 1), `hạn ${viecCua(X)[0].han}`);
     pc.doiMocCho(QL, [r.lo], { loai: 'tuan', tuanId: tuan(addDays(T2, 21)) });
     const v = viecCua(X)[0];
-    assert(v.han === addDays(T2, 21 + 4) && v.hieu_luc === addDays(T2, 21), JSON.stringify(v));
+    assert(v.han === addDays(T2, 21 - 1) && v.hieu_luc === addDays(T2, 21), JSON.stringify(v));
     pc.doiMocCho(QL, [r.lo], { loai: 'hom-nay' });
     assert(viecCua(X)[0].han === addDays(TODAY, 4), `hôm nay ${viecCua(X)[0].han}`);
   }));
@@ -203,7 +203,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     luu(X, { listening: gB }, { hieuLuc: { loai: 'tuan', tuanId: T14 } });
     luu(X, { listening: gF }, { hieuLuc: { loai: 'tuan', tuanId: tuan(addDays(T2, 21)) } });
     const v = viecCua(X);
-    assert(v.length === 1 && v[0].hieu_luc === addDays(T2, 21) && v[0].han === addDays(T2, 25) && cotCua(v[0].id)[0].nguoi_moi === gF, JSON.stringify(v));
+    assert(v.length === 1 && v[0].hieu_luc === addDays(T2, 21) && v[0].han === addDays(T2, 20) && cotCua(v[0].id)[0].nguoi_moi === gF, JSON.stringify(v));
   }));
   check('B1 · chỉ mục ix_bg_gv_mo: câu việc đang mở của một người dùng chỉ mục (không quét cả bảng)', () => {
     const plan = all(`EXPLAIN QUERY PLAN SELECT id FROM ban_giao_gv b WHERE b.trang_thai = 'mo' AND (b.nguoi_lam = ? OR b.nguoi_lam IS NULL)`, gA).map((r) => r.detail).join(' | ');

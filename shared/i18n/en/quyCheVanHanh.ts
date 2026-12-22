@@ -20,7 +20,7 @@ export const EN_QUY_CHE_VANHANH = {
   'Nhận xét chung + Xác nhận': 'General comment + Confirm',
   'Một câu mỗi HV': 'One line per student',
   'quá hạn HV vẫn chuyển': 'overdue, the student still moves',
-  'Hạn {han:ban_giao_doi_gv} · xác nhận xong GV mới nhận tin': 'Due in {han:ban_giao_doi_gv} · the new teacher is notified on confirm',
+  'Hạn {ngay} · xác nhận xong GV mới nhận tin': 'Due {ngay} · the new teacher is notified on confirm',
   'Người giao đặt hạn · người phụ trách sửa được · ghi Hoàn thành khi xong': 'Assigner sets the deadline · the owner can change it · mark Done when finished',
   'Head phụ trách lớp nguồn quyết định · duyệt xong bạn nhận việc bàn giao': 'Source-class Head decides · once approved you get a handover task',
   'Ngay hôm nay: HV sang lớp mới từ hôm nay': 'Today: the student joins the new class today',

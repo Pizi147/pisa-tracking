@@ -10,6 +10,7 @@ import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
 import { mucHan } from './hienThiNgay.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
 export type PhanLoai = (typeof PHAN_LOAI)[number];
@@ -100,6 +101,12 @@ export function hanDuyetMacDinh(loai: LoaiYeuCau, ngayXin: string): string | nul
   const m = LOAI_YC_META[loai];
   const n = loai === 'giu_pa_gv' ? hanGiuPaGvNgay(ngayXin.slice(0, 10)) + 1 : m.theoCauHinh ? hanDuyetNgay(ngayXin.slice(0, 10)) : m.hanNgay;
   return n ? hanTheoNgay(ngayXin.slice(0, 10), n) : null;
+}
+/** N333: thẻ Đề xuất chuyển lớp — sớm hơn trong hai mốc: hạn duyệt mặc định · Chủ nhật trước tuần GVCN chọn (chưa chọn / "Ngay hôm nay" → mặc định). */
+export function hanDuyetChuyenLop(tuan: string | null, ngayXin: string): string {
+  const han = hanDuyetMacDinh('de_xuat_chuyen_lop', ngayXin)!;
+  const cn = tuan && tuan > ngayXin ? hanTruocTuanVao(tuan, ngayXin) : han;
+  return cn < han ? cn : han;
 }
 
 export type KhoaChip = 'tat-ca' | PhanLoai;

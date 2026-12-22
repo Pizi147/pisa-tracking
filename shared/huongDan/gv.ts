@@ -274,7 +274,7 @@ export const HD_GV: HuongDan = {
       khiCo: 'Head đổi GV dạy lớp và tạo việc bàn giao: GV cũ viết cho GV mới.',
       buoc: ['Ghi góp ý từng HV, chữ tự lưu khi rời ô.', 'Ghi <b>Nhận xét chung cả lớp</b> nếu cần.', 'Bấm <b>Xác nhận bàn giao</b>.'],
       xong: 'Đã xác nhận bàn giao.',
-      han: '{han:ban_giao_doi_gv}; GV cũ còn xem lớp cũ {han:ban_giao_doi_gv.xemNgay}.',
+      han: '{han:ban_giao_doi_gv}, đổi từ tuần sau: {hang:cn_doi_gv}; GV cũ còn xem lớp cũ {han:ban_giao_doi_gv.xemNgay}.',
       khongDuoc: ['GV cũ nghỉ: GVCN viết, lớp chưa có GVCN thì Head.'],
       sau: 'GV mới nhận tin khi xác nhận xong.',
       tuKhac: ['đổi gv', 'bàn giao', 'handover'],

@@ -349,4 +349,177 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     bang(o({ group: 'mgmt', studentName: 'Gọi phụ huynh về lịch học bù' }), [null, 'Gọi phụ huynh về lịch học bù', 0], 'giao tay');
     bang(o({ group: 'mgmt', classCode: 'MB FT 104', studentName: 'Rà danh sách' }), [null, 'Rà danh sách', 0], 'giao tay có lớp');
   });
+  /* ------------------------------------------------------------------ Việc 5 · N333: hạn chuyển lớp theo tuần vào lớp */
+  console.log('\nĐỢT 10 — hạn chuyển lớp theo tuần HV vào lớp');
+  const { setConfig } = dm;
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
+  const bg: any = await import('../classes/banGiao.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const sch: any = await import('../classes/schedule.ts');
+  const T4 = '2026-12-30', W0401 = '2027-01-04', W1101 = '2027-01-11', W1801 = '2027-01-18';
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const nhieu = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const ngay = (n: string) => { setConfig('demo_date', n); xoaNho(); ch.xoaNhoHan(); };
+  const cl = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { ngay(T4); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); ch.xoaNhoHan(); } };
+  const MB5 = mot(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const GV5 = nhieu(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY 1 LIMIT 3`, MB5).map((r) => r.u as number);
+  const TVV5 = mot(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY 1 LIMIT 1`, MB5).u as number;
+  let stt = 0;
+  const lop5 = (kind: string, bat: string, gv: number) => {
+    stt += 1;
+    const id = intake.createClass(P.admin, { code: `MB-D105${stt}`, branchId: MB5, kind, isFastTrack: false, route: null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,NULL,1,'2026-01-01','active',?)`).run(gv, id, `${T4}T03:00:00.000Z`);
+    return id;
+  };
+  const em5 = (l: number) => {
+    stt += 1;
+    const now = `${T4}T03:00:00.000Z`;
+    const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at, consultant_user_id) VALUES (?,?,?,?,'active',?,?)`)
+      .run(`PISA-D105${stt}`, `Hoc vien D105${stt}`, `hoc vien d105${stt}`, MB5, now, TVV5).lastInsertRowid);
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?,'active','2026-11-09',?)`).run(sid, l, now);
+    conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?,1,NULL,'FOU','2026-11-09','active',?)`).run(sid, now);
+    return sid;
+  };
+  /** Lớp nguồn FOU cuối khoá + hai lớp đích BE. */
+  const dung5 = () => { const o = { nguon: lop5('FOU', '2026-11-09', GV5[0]), dich: lop5('BE', '2026-12-28', GV5[1]), dich2: lop5('BE', '2026-12-28', GV5[2]) }; xoaNho(); return o; };
+  const ra5 = (nguon: number, ds: { sid: number; dich: number; tuan: string }[]) => {
+    const r = lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: ds.map((x) => ({ studentId: x.sid, huong: 'len_lop', toClassId: x.dich, tuan: x.tuan })) });
+    assert(r.ok.length === ds.length, JSON.stringify(r.failed)); xoaNho();
+  };
+  const lenh5 = (sid: number) => mot('SELECT * FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1', sid);
+  const tvv5 = (sid: number) => nhieu('SELECT * FROM viec_bao_ph WHERE student_id = ? ORDER BY id', sid);
+  const bpxl5 = (l: number) => nhieu(`SELECT * FROM viec_nhan_tin WHERE class_id = ? AND trang_thai != 'bo' ORDER BY id`, l);
+  /** [TVV, bàn giao GVCN, bàn giao GVBM, BPXL] của một HV sang lớp đích. */
+  const ba = (sid: number, dich: number) => { const l = lenh5(sid); return [tvv5(sid).at(-1)?.han, l.han_gvcn, l.han_gvbm, bpxl5(dich).at(-1)?.han]; };
+  const bon = (x: string) => [x, x, x, x];
+
+  check('Dot10-5a · hanTruocTuanVao: Chủ nhật trước tuần vào, không sớm hơn hôm nay; hanBanGiaoLenh "Từ tuần" theo mốc này kể cả Cuối khoá, "Ngay hôm nay" như trước', () => {
+    bang([d.hanTruocTuanVao(W1101, T4), d.hanTruocTuanVao(W0401, '2027-01-02'), d.hanTruocTuanVao(W0401, '2027-01-03'), d.hanTruocTuanVao(W0401, '2027-01-06')],
+      ['2027-01-10', '2027-01-03', '2027-01-03', '2027-01-06'], 'mốc');
+    const o = { nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: W1101, ngay: T4 };
+    bang([d.hanBanGiaoLenh({ ...o, tuanVao: W1101 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanVao: T4 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanFinal: null, tuanVao: T4 }).gvbm], ['2027-01-10', '2027-01-17', '2027-01-03'], 'bàn giao');
+  });
+  check('Dot10-5b · vào T2 11/01 → TVV, bàn giao, BPXL đều CN 10/01; đổi sang 18/01 → 17/01; về 04/01 → 03/01', cl(() => {
+    const { nguon, dich } = dung5(); const s = em5(nguon);
+    for (const [tuan, han] of [[W1101, '2027-01-10'], [W1801, '2027-01-17'], [W0401, '2027-01-03']]) {
+      ra5(nguon, [{ sid: s, dich, tuan }]);
+      bang(ba(s, dich), bon(han), `vào ${tuan}`);
+    }
+    bang([tvv5(s).length, bpxl5(dich).length], [1, 1], 'không thêm việc');
+  }));
+  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó', cl(() => {
+    for (const n of ['2027-01-02', '2027-01-03']) {
+      ngay(n);
+      const { nguon, dich } = dung5(); const s = em5(nguon);
+      ra5(nguon, [{ sid: s, dich, tuan: W0401 }]);
+      bang(ba(s, dich), bon('2027-01-03'), `ra lệnh ${n}`);
+    }
+  }));
+  check('Dot10-5d · hai HV cùng lô vào 04/01 và 18/01 → mỗi HV một hạn, việc BPXL lấy sớm nhất 03/01; HV thứ nhất bị huỷ → 17/01; HV thêm vào 11/01 → 10/01', cl(() => {
+    const { nguon, dich } = dung5(); const [a, b, c] = [em5(nguon), em5(nguon), em5(nguon)];
+    ra5(nguon, [{ sid: a, dich, tuan: W0401 }, { sid: b, dich, tuan: W1801 }]);
+    bang([ba(a, dich), ba(b, dich)], [bon('2027-01-03'), ['2027-01-17', '2027-01-17', '2027-01-17', '2027-01-03']], 'hai HV');
+    lenh.huyLenh(P.mbManager, lenh5(a).id, null); xoaNho();
+    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-17'], 'HV thứ nhất rời');
+    ra5(nguon, [{ sid: c, dich, tuan: W1101 }]);
+    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-10'], 'HV thêm');
+  }));
+  const final5 = (sid: number, lopId: number) => {
+    const cy = mot('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id;
+    const luc = `${dm.demoToday()}T03:00:00.000Z`;
+    const at = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?,1,'final',?,'done',?)`).run(cy, sid, lopId, luc).lastInsertRowid);
+    conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at) VALUES (?,?,'bao_ph_tvv','pending',?)`).run(at, sid, luc);
+    bp.dongBoViecTvvLuot([at]); xoaNho();
+  };
+  check('Dot10-5e · Final có điểm 08/01 → gộp vào việc Chuyển lớp, hạn giữ 10/01; có điểm 12/01 → việc riêng; lệnh ra sau Final → hạn theo tuần vào, không lấy muộn hơn', cl(() => {
+    const { nguon, dich } = dung5(); const [a, b, c] = [em5(nguon), em5(nguon), em5(nguon)];
+    ra5(nguon, [{ sid: a, dich, tuan: W1101 }, { sid: b, dich, tuan: W1101 }]);
+    ngay('2027-01-08'); final5(a, nguon);
+    bang(tvv5(a).map((v) => [v.phoi_hop_id != null, v.lenh_chuyen_id != null, v.han]), [[true, true, '2027-01-10']], 'gộp');
+    ngay('2027-01-12'); final5(b, nguon);
+    bang(tvv5(b).map((v) => [v.phoi_hop_id != null, v.lenh_chuyen_id != null, v.trang_thai]), [[false, true, 'mo'], [true, false, 'mo']], 'tách');
+    bang(tvv5(b)[0].han, '2027-01-10', 'việc Chuyển lớp giữ hạn');
+    ngay(T4); final5(c, nguon);
+    ra5(nguon, [{ sid: c, dich, tuan: W0401 }]);
+    bang(tvv5(c).map((v) => [v.lenh_chuyen_id != null, v.han]), [[true, '2027-01-03']], 'lệnh sau Final');
+    const s2 = em5(nguon); final5(s2, nguon);
+    conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE student_id = ?').run('2027-01-30', s2);
+    ra5(nguon, [{ sid: s2, dich, tuan: W0401 }]);
+    bang(tvv5(s2)[0].han, '2027-01-03', 'không lấy hạn muộn hơn');
+  }));
+  check('Dot10-5f · giữ như trước: "Ngay hôm nay", báo lại lệnh huỷ, hạn đã tự chọn, bàn giao đã xác nhận; việc cũ không đổi hạn khi lưu lại cùng tuần', cl(() => {
+    const { nguon, dich } = dung5(); const [a, b, c, e] = [em5(nguon), em5(nguon), em5(nguon), em5(nguon)];
+    ra5(nguon, [{ sid: a, dich, tuan: T4 }]);
+    const cu = d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: sch.classProgress(nguon).finalWeekStart, ngay: T4, tuanVao: T4 }).gvcn;
+    assert(lenh5(a).trang_thai === 'da_chuyen' && lenh5(a).han_gvcn === cu && !tvv5(a).length, `ngay hôm nay ${lenh5(a).han_gvcn}`);
+    ra5(nguon, [{ sid: b, dich, tuan: W1101 }]);
+    bp.ghiKetQuaBaoPh(loadPrincipal(TVV5), { viecIds: [tvv5(b)[0].id], ketQua: 'da_bao', ghiChu: 'Đã báo' });
+    lenh.huyLenh(P.mbManager, lenh5(b).id, null); xoaNho();
+    bang([tvv5(b).length, tvv5(b)[1].han], [2, d.hanChuNhat(T4)], 'báo lại lệnh huỷ');
+    ra5(nguon, [{ sid: c, dich, tuan: W1101 }]);
+    conn.prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE student_id = ?').run('2027-01-07', c);
+    bg.xacNhanBanGiao(loadPrincipal(GV5[0]), lenh5(c).id, 'HV chăm, ngại nói trước lớp.'); xoaNho();
+    ra5(nguon, [{ sid: c, dich, tuan: W1801 }]);
+    bang([tvv5(c)[0].han_chon, tvv5(c)[0].han, lenh5(c).han_gvcn], ['2027-01-07', '2027-01-17', '2027-01-10'], 'tự chọn + đã xác nhận');
+    ra5(nguon, [{ sid: e, dich, tuan: W1101 }]);
+    conn.prepare('UPDATE viec_bao_ph SET han = ? WHERE student_id = ?').run('2027-01-03', e);
+    conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ? WHERE student_id = ?').run('2027-01-05', '2027-01-05', e);
+    conn.prepare('UPDATE viec_nhan_tin SET han = ? WHERE id = ?').run('2027-01-03', bpxl5(dich)[0].id);
+    ra5(nguon, [{ sid: e, dich, tuan: W1101 }]);
+    bang(ba(e, dich), ['2027-01-03', '2027-01-05', '2027-01-05', '2027-01-03'], 'lưu lại cùng tuần');
+  }));
+  check('Dot10-5g · đổi lớp đến cuối khoá → bàn giao làm lại theo tuần từng HV; huỷ rồi khôi phục khi tuần đã qua → cả ba theo tuần mới', cl(() => {
+    const { nguon, dich, dich2 } = dung5(); const [a, b] = [em5(nguon), em5(nguon)];
+    ra5(nguon, [{ sid: a, dich, tuan: W0401 }, { sid: b, dich, tuan: W1801 }]);
+    ra5(nguon, [{ sid: a, dich: dich2, tuan: W0401 }, { sid: b, dich: dich2, tuan: W1801 }]);
+    bang([ba(a, dich2), ba(b, dich2)], [bon('2027-01-03'), ['2027-01-17', '2027-01-17', '2027-01-17', '2027-01-03']], 'đổi lớp');
+    lenh.huyLenh(P.mbManager, lenh5(a).id, null);
+    ngay('2027-01-05');
+    conn.prepare(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?`).run(W0401, lenh5(a).id);
+    let hoi = 0;
+    try { lenh.khoiPhucLenh(P.mbManager, [lenh5(a).id]); } catch (x: any) { hoi = x.status; }
+    assert(hoi > 0, 'tuần đã qua thì hỏi');
+    voiXacNhan(() => lenh.khoiPhucLenh(P.mbManager, [lenh5(a).id])); xoaNho();
+    bang([lenh5(a).tuan_bat_dau, ...ba(a, dich2)], [W1101, ...bon('2027-01-10')], 'khôi phục dời tuần');
+  }));
+  check('Dot10-5h · đổi GV từ tuần sau: Bàn giao và Nhận thông tin hạn Chủ nhật trước tuần GV mới dạy; đổi ngay như trước; dời mốc → hạn theo', cl(() => {
+    const { dich, dich2 } = dung5();
+    const slot = (u: number) => [{ userId: u, skill: null, isCore: true }, { userId: u, skill: 'listening', isCore: false }];
+    const luu = (l: number, u: number, hieuLuc: unknown) => { const r = pc.luuPhanCong(P.mbManager, { lop: [{ classId: l, slots: slot(u) }], hieuLuc }); xoaNho(); return r; };
+    luu(dich, GV5[0], { loai: 'tuan', tuanId: week.ensurePeriod(W1101).id });
+    const han = (l: number) => [mot('SELECT han FROM ban_giao_gv WHERE class_id = ? ORDER BY id DESC LIMIT 1', l)?.han, bpxl5(l)[0]?.han];
+    bang(han(dich), ['2027-01-10', '2027-01-10'], 'từ tuần');
+    pc.doiMocCho(P.mbManager, nhieu(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, dich).map((r) => r.id), { loai: 'tuan', tuanId: week.ensurePeriod(W1801).id }); xoaNho();
+    bang(han(dich), ['2027-01-17', '2027-01-17'], 'dời mốc');
+    luu(dich2, GV5[0], { loai: 'hom-nay' });
+    bang(han(dich2), [d.hanBanGiaoGv(T4), d.hanChuNhat(T4)], 'đổi ngay');
+  }));
+  check('Dot10-5i · Head duyệt Đề xuất chuyển lớp: hạn sớm hơn trong hai mốc (theo ngày gửi, trước tuần vào); GVCN đổi tuần thì tính lại, chỉ sửa lý do thì giữ', cl(() => {
+    const { nguon, dich } = dung5(); const gv = loadPrincipal(GV5[0]);
+    ngay('2027-01-02');
+    const gui = (tuan: string | null) => { const s = em5(nguon); xoaNho(); return lenh.guiDeXuatChuyenLop(gv, s, { toClassId: dich, tuan, lyDo: 'Hợp trình độ' }).id as number; };
+    const han = (id: number) => mot('SELECT han_duyet h FROM yeu_cau_duyet WHERE id = ?', id).h;
+    const thuong = d.hanDuyetMacDinh('de_xuat_chuyen_lop', '2027-01-02');
+    const [gan, xa, trong, nay] = [gui(W0401), gui(W1801), gui(null), gui('2027-01-02')];
+    bang([gan, xa, trong, nay].map(han), ['2027-01-03', thuong, thuong, thuong], 'lúc gửi');
+    yc.suaYeuCau(gv, gan, { toClassId: dich, tuan: W1801, lyDo: 'Hợp trình độ' });
+    yc.suaYeuCau(gv, xa, { toClassId: dich, tuan: W0401, lyDo: 'Hợp trình độ' });
+    bang([gan, xa].map(han), [thuong, '2027-01-03'], 'đổi tuần');
+    conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run('2027-01-09', xa);
+    yc.suaYeuCau(gv, xa, { toClassId: dich, tuan: W0401, lyDo: 'Đổi lý do' });
+    bang(han(xa), '2027-01-09', 'chỉ sửa lý do');
+  }));
+  check('Dot10-5k · dời tuần Final của lớp nguồn: hạn bàn giao lệnh "Từ tuần" theo tuần vào lớp, không theo Final', cl(() => {
+    const { nguon, dich } = dung5(); const s = em5(nguon);
+    ra5(nguon, [{ sid: s, dich, tuan: W1801 }]);
+    const cu = sch.classProgress(nguon).finalWeekStart;
+    sch.setClassProgress(P.mbManager, nguon, { finalWeek: 7 }); xoaNho();
+    assert(sch.classProgress(nguon).finalWeekStart !== cu, 'Final có dời');
+    bang([lenh5(s).han_gvcn, lenh5(s).han_gvbm], ['2027-01-17', '2027-01-17'], 'dời Final');
+  }));
 }

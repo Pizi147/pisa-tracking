@@ -276,13 +276,13 @@ export async function runPrCtTests(t: YThucTestKit) {
     assert(get(`SELECT COUNT(*) n FROM assessment_scores s JOIN assessment_attempts a ON a.id = s.attempt_id WHERE a.student_id IN (${em.join(',')})`).n === 0, 'dữ liệu: chưa HV nào có điểm');
     assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop WHERE lop_nguon_id = ?`, nguon).n === 7, 'đủ 7 lệnh');
   });
-  check('CT (3c) · ra lại cho HV có lệnh → SỬA lệnh cũ (không dòng thứ hai, giữ hạn bàn giao cũ), nhật ký "sửa"', () => {
+  check('CT (3c) · ra lại cho HV có lệnh → SỬA lệnh cũ (không dòng thứ hai; N333: đổi tuần → hạn bàn giao theo tuần mới), nhật ký "sửa"', () => {
     const truoc = lenhCua(em[0]);
     const r = lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [dongCua(em[0], 'hoc_lai', fouLai, { tuan: TUAN[2] })] });
     assert(r.ok.length === 1, JSON.stringify(r));
     assert(get(`SELECT COUNT(*) n FROM lenh_chuyen_lop WHERE student_id = ?`, em[0]).n === 1, 'vẫn một lệnh');
     const sau = lenhCua(em[0]);
-    assert(sau.id === truoc.id && sau.huong === 'hoc_lai' && sau.lop_dich_id === fouLai && sau.tuan_bat_dau === TUAN[2] && sau.han_gvcn === truoc.han_gvcn && sau.sua_luc, JSON.stringify(sau));
+    assert(sau.id === truoc.id && sau.huong === 'hoc_lai' && sau.lop_dich_id === fouLai && sau.tuan_bat_dau === TUAN[2] && sau.han_gvcn === t.addDays(TUAN[2], -1) && sau.sua_luc, JSON.stringify(sau));
     assert(get(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'lenh_chuyen.sua' AND entity_id = ?`, nguon).n === 1, 'nhật ký sửa');
   });
   check('CT (3d) · dòng sai vào failed, dòng đúng vẫn ghi: tuần hiện tại · thiếu lớp chuyển đến · lớp chuyển đến sai chương trình · lên FT thiếu Target · HV không thuộc lớp', () => {
