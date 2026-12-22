@@ -27,6 +27,7 @@ export async function runXoaMtTests(t: any) {
   const svc: any = await import('../fasttrack/attempts.ts');
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const ss: any = await import('../fasttrack/skillSchedule.ts');
+  const profile: any = await import('../students/profile.ts');
   const perm: any = await import('../permissions.ts');
   const msl: any = await import('../platform/moSuaLichTest.ts');
   const { setConfig, getConfig } = await import('../demoConfig.ts');
@@ -76,7 +77,12 @@ export async function runXoaMtTests(t: any) {
     assert(Object.entries(truoc).every(([k, v]) => sau[k] === `0:${String(v).split(':')[1]}`), `sau xoá: ${JSON.stringify(sau)}`);
     assert(get(`SELECT COUNT(*) n FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_skipped'`, a).n === 4, 'nhật ký 4 dòng');
     assert(loi(() => svc.xoaLuot(P.mbManager, a))?.status === 400, 'xoá lần 2 → 400');
+    /* Đợt 12 mục 5: MT đã xoá không còn ở hồ sơ HV (bảng Mock Test in "Số liệu tiến độ không hợp lệ" vì 0 kỹ năng). */
+    const sid = get('SELECT student_id FROM assessment_attempts WHERE id = ?', a).student_id as number;
+    const oHoSo = () => { xoaNho(); return profile.studentProfile(P.mbManager, sid).attempts.some((x: any) => x.id === a); };
+    assert(!oHoSo(), 'MT đã xoá còn ở hồ sơ HV');
     svc.duaLaiCaLuot(P.mbManager, a);
+    assert(oHoSo(), 'khôi phục xong phải hiện lại ở hồ sơ');
     assert(JSON.stringify(kn(a)) === JSON.stringify(truoc), `khôi phục: ${JSON.stringify(kn(a))} ≠ ${JSON.stringify(truoc)}`);
   }));
 
