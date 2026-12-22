@@ -33,7 +33,6 @@ export const EN_HD_V3B = {
   'Đổi khoảng bằng <b>Từ tuần</b> → <b>Đến tuần</b>, <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; bấm một số là mở danh sách ngay tại trang.': 'Change the range with <b>From week</b> → <b>To week</b>, <b>All weeks</b> or <b>Choose weeks</b>; tap a number to open the list right on the page.',
   '<b>Xuất Excel</b> ở mọi tab; <b>In</b> ra A4 ngang ở tab Chi nhánh.': '<b>Export Excel</b> on every tab; <b>Print</b> to A4 landscape on the Branch tab.',
   'Đổi Target, môn học': 'Change Target, subjects',
-  'Viết phần báo cáo PH của GV': 'Write a teacher’s parent report part',
   'Thống kê theo kỳ: chi nhánh, SOS, thi thật, giáo viên.': 'Statistics by period: branch, SOS, real exam, teacher.',
   'Bốn tab phân tích': 'Four analysis tabs',
   '<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab, thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.': '<b>From week</b> → <b>To week</b> for every tab, plus <b>All weeks</b> · <b>Choose weeks</b>.',

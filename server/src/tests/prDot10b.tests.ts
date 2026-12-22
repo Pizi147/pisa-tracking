@@ -121,4 +121,103 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert((trang.match(/useThaoTacDongHocVien\(/g) ?? []).length === 1 && /\n      \{thaoTac\.panels\}\n/.test(trang), 'trang vẽ panel ngoài mọi nhánh danh sách');
     assert(/const maLop = mo\?\.lop \?\? bang\.maLop/.test(hook) && (hook.match(/setMo\(\{ viec/g) ?? []).length === (hook.match(/setMo\(\{ viec[^;]*lop: (d\.maLop|mo\?\.lop)/g) ?? []).length + 1, 'mọi lần mở nhớ mã lớp lúc bấm (trừ `moCase` của hồ sơ lớp)');
   });
+
+  /* ---------------------------------------------------------------- Việc 4 (N324) */
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const bc: any = await import('../classes/baoCaoPh.ts');
+  const ck: any = await import('../normal/cuoiKhoa.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
+  const theoDoi: any = await import('../worklist/theoDoiViec.ts');
+  const hoSo: any = await import('../students/profile.ts');
+  const cfg: any = await import('../demoConfig.ts');
+  const { KHOA_MOC_BC_PH_VIEC_GV } = await import('../migrate/prBcPhViecGv.ts');
+  const TODAY = cfg.demoToday() as string;
+  const adminCua = (cn: string) => loadPrincipal(one(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id
+    WHERE r.key = 'office_admin' AND b.code = ? ORDER BY ur.user_id LIMIT 1`, cn).id);
+  const adMb = adminCua('MB'), adCp = adminCua('CP');
+  let loiCuoi = '';
+  const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { loiCuoi = String(e.message); return e.status ?? e.statusCode ?? 500; } };
+  /** Đợt tháng 12 đang mở, việc Báo cáo PH của GV bật (như prN234). */
+  const thuBc = (fn: () => void) => thu(() => {
+    try { cfg.setConfig('demo_date', '2026-12-25'); cfg.setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2026-11-01'); xoaNho(); fn(); }
+    finally { cfg.setConfig('demo_date', TODAY); }
+  });
+  /** Công việc + chuông của Admin: khoá dòng, số đếm, số tin. */
+  const viecAdmin = () => { xoaNho(); const r = mw.myWork(adMb, {}); return JSON.stringify([(r.dong ?? r.items).map((x: any) => x.key).sort(), dem(`notifications WHERE user_id = ${adMb.userId}`)]); };
+  check('Dot10-4 · Admin viết, sửa hộ Báo cáo PH ở chi nhánh mình; chi nhánh khác 403; lịch sử ghi tên Admin; việc của GV đóng như GV tự viết', () => thuBc(() => {
+    const lop = classId('MB FT 101'), tr = bc.trangBaoCaoPh(adMb, lop, null);
+    assert(tr.vietHo === true && tr.em.length && tr.phan.every((p: any) => !p.cuaToi), 'Admin viết hộ, không phần nào "của tôi"');
+    const viec = () => { xoaNho(); return (mw.myWork(P.lrTeacher, {}).items as any[]).filter((x) => x.group === 'bao_cao_ph' && x.classId === lop && x.key.includes(tr.dot)); };
+    const truoc = viec();
+    for (const ph of tr.phan.filter((p: any) => p.gv.some((g: any) => g.id === P.lrTeacher.userId))) for (const e of tr.em) if (!e.khong[ph.khoa]) {
+      assert(bc.luuBaoCaoPh(adMb, lop, { dot: tr.dot, phan: ph.khoa, studentId: e.id, muc: {}, chu: 'Nhập hộ' }).du, 'đủ');
+    }
+    const e0 = tr.em.find((e: any) => !e.khong.listening);
+    bc.luuBaoCaoPh(adMb, lop, { dot: tr.dot, phan: 'listening', studentId: e0.id, muc: {}, chu: 'Nhập hộ, sửa' });
+    const ls = one('SELECT nguoi, sau FROM bao_cao_ph_ls WHERE dot = ? AND student_id = ? AND phan = ? ORDER BY id DESC LIMIT 1', tr.dot, e0.id, 'listening');
+    assert(ls.nguoi === adMb.userId && /sửa/.test(ls.sau), JSON.stringify(ls));
+    assert(truoc.length && !viec().length, `việc của GV: ${truoc.length} → ${viec().length}`);
+    const than = { dot: tr.dot, phan: 'listening', studentId: e0.id, muc: {}, chu: 'x' };
+    assert(ma(() => bc.luuBaoCaoPh(adCp, lop, than)) === 403 && ma(() => bc.datNhanhBaoCaoPh(adCp, lop, { dot: tr.dot, phan: 'listening', muc: 'tot', o: { [e0.id]: ['c1'] } })) === 403, 'Admin chi nhánh khác 403');
+  }));
+  check('Dot10-4b · quyền viết hộ không kéo thêm việc: /my-work và chuông của Admin trước = sau; Admin không nhận ghi đè, không sửa người theo dõi việc Báo cáo PH', () => thuBc(() => {
+    const lop = classId('MB FT 101'), tr = bc.trangBaoCaoPh(adMb, lop, null), e = tr.em.find((x: any) => !x.khong.listening);
+    const truoc = viecAdmin();
+    assert(!/"bc-ph:/.test(truoc) && !/"minitest:/.test(truoc), 'Admin không giữ việc của GV');
+    bc.luuBaoCaoPh(adMb, lop, { dot: tr.dot, phan: 'listening', studentId: e.id, muc: {}, chu: 'x' });
+    assert(viecAdmin() === truoc, 'viết hộ xong: việc, chuông không đổi');
+    const cn = one('SELECT branch_id b FROM classes WHERE id = ?', lop).b;
+    for (const loai of ['bc_ph', 'bc_ph_qh']) {
+      const c = { loai, classId: lop, branchId: cn, gv: P.lrTeacher.userId };
+      assert(!ghiDe.lamDuoc(adMb, c) && ghiDe.lamDuoc(P.mbManager, c), `${loai}: Admin không vào danh sách nhận việc, Head vẫn có`);
+    }
+    const khoa = `bc-ph:${P.lrTeacher.userId}:${lop}:${tr.dot}`;
+    const them = (p: any) => ma(() => theoDoi.themTheoDoiViec(p, 'bc_ph', khoa, { userIds: [P.coreTeacher.userId] }));
+    assert(them(adMb) === 403 && them(P.mbManager) === 200, `Admin không thêm người theo dõi khác, Head thêm được: ${loiCuoi}`);
+  }));
+  check('Dot10-4c · Mini Test: Admin ghi lần đầu, sửa, hoàn tác; hồ sơ HV mở ô tại chỗ (không qua Kết quả PA); chi nhánh khác 403', () => thu(() => {
+    const mt = one(`SELECT m.* FROM mini_test m JOIN students s ON s.id = m.student_id JOIN branches b ON b.id = s.branch_id AND b.code = 'MB'
+      WHERE m.ty_le IS NULL AND EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = m.nhom_bo_tro AND iv.status IN ('planned', 'started')) ORDER BY m.id LIMIT 1`);
+    assert(mt, 'bộ demo thiếu Mini Test chưa ghi ở MB');
+    conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, mt.id);
+    const o = (p: any) => { xoaNho(); return hoSo.studentProfile(p, mt.student_id).miniTest; };
+    const truoc = viecAdmin();
+    assert(o(adMb).nhapTaiCho === true && o(adMb).coTheGhi === false && o(P.mbManager).nhapTaiCho === false && o(P.mbManager).coTheGhi === true, JSON.stringify([o(adMb), o(P.mbManager)]));
+    assert(ma(() => ck.ghiMiniTest(adCp, mt.id, { dung: 9, tong: 10, ngay: TODAY })) === 403, 'chi nhánh khác 403');
+    const r1 = ck.ghiMiniTest(adMb, mt.id, { dung: 6, tong: 10, ngay: TODAY });
+    assert(one('SELECT ty_le t FROM mini_test WHERE id = ?', mt.id).t === 0.6 && !one(`SELECT 1 x FROM case_interventions WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`, mt.nhom_bo_tro), 'ghi đầu: PA nhóm khép như GV ghi');
+    assert(o(adMb).coTheSua === true && o(adMb).nhapTaiCho === true, 'đã ghi: Admin sửa tại chỗ');
+    const r2 = ck.ghiMiniTest(adMb, mt.id, { dung: 8, tong: 10, ngay: TODAY });
+    const nk = one(`SELECT actor_user_id a FROM audit_logs WHERE action = 'cuoi_khoa.mini_test' AND entity_id = ? ORDER BY id DESC LIMIT 1`, mt.student_id);
+    assert(nk.a === adMb.userId && viecAdmin() === truoc, 'nhật ký tên Admin; Công việc, chuông của Admin không đổi');
+    ck.hoanTacMiniTest(adMb, r2.dao); ck.hoanTacMiniTest(adMb, r1.dao);
+    assert(one('SELECT ty_le t FROM mini_test WHERE id = ?', mt.id).t === null, 'hoàn tác về chưa ghi');
+  }));
+  check('Dot10-4d · MT, MT0, S chéo, Progress, Final: Admin chi nhánh nhập được; chi nhánh khác không', () => thu(() => {
+    const T2 = shared.mondayOfDate(TODAY);
+    for (const [kind, skill] of [['mock', 'listening'], ['mock', 'speaking'], ['mt0', 'reading']] as const) {
+      /* Bộ demo không có MT0: mượn một lượt MT, cùng đường nhập điểm. */
+      if (kind === 'mt0') conn.prepare(`UPDATE assessment_attempts SET kind = 'mt0' WHERE id = (SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.status = 'active' JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
+        JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active' WHERE a.kind = 'mock' AND a.status != 'cancelled' AND a.lich_su = 0 ORDER BY a.id DESC LIMIT 1)`).run();
+      const a = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.status = 'active' JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
+        JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+        WHERE a.kind = ? AND a.status != 'cancelled' AND a.lich_su = 0 ORDER BY a.id LIMIT 1`, kind)?.id;
+      assert(a, `bộ demo thiếu lượt ${kind}`);
+      datTuan(a, T2);
+      assert(ma(() => attempts.saveScore(adCp, a, skill, { band: 6 })) === 403, `${kind} ${skill}: chi nhánh khác`);
+      attempts.saveScore(adMb, a, skill, { band: 6 });
+      assert(diem(a, skill).band === 6 && diem(a, skill).entered_by === adMb.userId, `${kind} ${skill}`);
+    }
+    for (const kind of ['progress', 'final']) {
+      const a = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.status = 'active' JOIN branches b ON b.id = c.branch_id AND b.code = 'MB'
+        JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active' WHERE a.kind = ? AND a.status != 'cancelled' ORDER BY a.id LIMIT 1`, kind)?.id;
+      assert(a, `bộ demo thiếu bài ${kind}`);
+      datTuan(a, T2);
+      const k = kn(a, 'listening') ? 'listening' : all('SELECT skill FROM attempt_skills WHERE attempt_id = ?', a)[0].skill;
+      assert(ma(() => regular.saveRegularScore(adCp, a, k, { score: 20, total: 40 })) === 403, `${kind}: chi nhánh khác`);
+      regular.saveRegularScore(adMb, a, k, { score: 20, total: 40 });
+      assert(diem(a, k).entered_by === adMb.userId, kind);
+    }
+  }));
 }
