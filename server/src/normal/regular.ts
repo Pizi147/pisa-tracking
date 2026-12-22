@@ -1509,7 +1509,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
         status: a.status,
         result,
         /** PR-LT2b: hướng gợi ý Cuối khoá — chỉ dòng Cuối khoá đủ điểm (null còn lại). Cùng luật `goiYCuoiKhoa` với hồ sơ HV / Excel. */
-        goiY: a.kind === 'final' ? goiYCuoiKhoa({ ct: prog.code, tyLe: result.tyLeTong, monTruot: failing, nguong: result.passThreshold, moc: result.mocNguong }) : null,
+        goiY: a.kind === 'final' ? goiYCuoiKhoa({ ct: prog.code, tyLe: result.tyLeTong, monTruot: failing, nguong: result.passThreshold, moc: result.mocNguong, tuanFinalLop: a.week_start, mon: result.skills }) : null,
         /** Các Case gắn với những môn CHƯA ĐẠT của chính dòng này (theo học viên + khoá + hạng mục). */
         cases: dongCases,
         caseId: c?.id ?? null, caseStatus: c?.status ?? null, caseLevel: c?.level ?? null,

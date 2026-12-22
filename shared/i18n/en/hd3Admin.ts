@@ -65,6 +65,7 @@ export const EN_HD3_ADMIN = {
   'Lớp đủ báo cáo PH của đợt, hoặc đợt quá hạn còn thiếu HV.': 'A class completes the round’s parent reports, or the round is overdue with students missing.',
   'Lớp đủ: <b>Xuất Excel lớp</b> · <b>Xuất PDF lớp</b>; còn thiếu: <b>Báo cáo PH ›</b>.': 'Complete: <b>Class Excel</b> · <b>Class PDF</b>; incomplete: <b>Parent report ›</b>.',
   'Lớp đủ: bấm <b>Xuất Excel lớp</b> hoặc <b>Xuất PDF lớp</b> ở dòng.': 'Complete: click <b>Class Excel</b> or <b>Class PDF</b> on the row.',
+  'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.': 'Final of a class with students moving to FT: by the end of {han:cham_final_len_ft}.',
   'MT0: hết {han:cham_test}.': 'MT0: by the end of {han:cham_test}.',
   'Mock lần 1: GVCN, GV kỹ năng đó nhận tin.': 'Mock 1st time: the core teacher and skill teacher are notified.',
   'Mock: "-" lần 1 dời sang tuần sau, lần 2 huỷ; lớp thường dời, không tự huỷ.': 'Mock: "-" 1st time moves to next week, 2nd time cancels; regular classes move, never auto-cancel.',

@@ -506,4 +506,41 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(!no(l.classId, '2026-12-30', mt0Cua(a)[0].id).length, 'lớp luật cũ đổi hành vi');
     });
   });
+
+  // ------------------------------------------------------------------ Việc 5 · tuần vào FT điền sẵn, chữ
+  const luat: any = await import('../classes/luatLoTrinh.ts');
+  check('FinalMt0-5a · tuần điền sẵn: cùng lớp BE Final 11/01 → dòng Lên FT 25/01, dòng Lên ELE 18/01; Final 28/12 → 04/01 cả hai; Pre FOU như cũ', () => {
+    const tuan = (ma: string, huong: string, tuanFinal: string | null, dau = '2027-01-11') => {
+      const tuanChon = [...Array(6)].map((_, i) => new Date(Date.parse(dau) + (i + 1) * 7 * 86_400_000).toISOString().slice(0, 10));
+      return d.tuanVaoLopMacDinh({ ma, huong, tuanFinal, tuanChon });
+    };
+    assert(tuan('BE', 'fast_track', '2027-01-11') === '2027-01-25', tuan('BE', 'fast_track', '2027-01-11'));
+    assert(tuan('BE', 'len_lop', '2027-01-11') === '2027-01-18' && tuan('BE', '', '2027-01-11') === '2027-01-18', 'lên ELE');
+    assert(tuan('BE', 'fast_track', '2026-12-28', '2026-12-28') === '2027-01-04' && tuan('BE', 'len_lop', '2026-12-28', '2026-12-28') === '2027-01-04', 'Final 28/12');
+    assert(tuan('PREFOU', 'fast_track', '2027-01-11') === '2027-01-18', 'Pre FOU');
+    assert(tuan('ELE', 'fast_track', '2027-01-11', '2027-01-25') === '2027-02-01', 'chốt muộn: tuần gần nhất sau đó');
+    assert(tuan('ELE', 'fast_track', '2027-03-15') === '2027-02-22', 'Final còn xa: tuần cuối danh sách');
+    assert(tuan('BE', 'fast_track', null) === '2027-01-18', 'chưa có tuần Final');
+  });
+
+  check('FinalMt0-5b · xem trước Chuyển lớp lên FT: MT0 tự xếp tuần sau Final (18/01), chốt muộn → tuần này; lớp Final 28/12 giữ tuần Final', () => {
+    const xem = (tuanFinal: string, nay: string) => thu(nay, () => {
+      const l = taoLop('BE', tuanFinal), ft = lopDich('FT', true);
+      return luat.xemChuyenLop(QL, l.sids[0], ft).mt0?.tuXep;
+    });
+    assert(xem('2027-01-11', '2027-01-13') === d.tuanLich('2027-01-18', '2027-01-13'), xem('2027-01-11', '2027-01-13'));
+    assert(xem('2027-01-11', '2027-01-27') === d.tuanLich('2027-01-25', '2027-01-27'), xem('2027-01-11', '2027-01-27'));
+    assert(xem('2026-12-28', '2026-12-30') === d.tuanLich('2026-12-28', '2026-12-30'), xem('2026-12-28', '2026-12-30'));
+  });
+
+  check('FinalMt0-5c · tóm tắt chân Cuối khoá đếm Case bổ trợ của HV BE lên FT (mỗi kỹ năng trượt một Case), luật cũ không đếm', () => {
+    const mon = MON('BE').map((skill) => ({ skill, ratio: 0.55 }));
+    const dem = (tuanFinalLop: string) => d.tacDongChot([{ huong: 'fast_track', toFt: true, kyVong: null, goiY: d.goiYCuoiKhoa({ ct: 'BE', tyLe: 0.55, monTruot: mon.map((m) => m.skill), mon, tuanFinalLop }) }]).caseBoTro;
+    assert(dem('2027-01-11') === mon.length && dem('2026-12-28') === 0, `${dem('2027-01-11')} ${dem('2026-12-28')}`);
+  });
+  check('FinalMt0-5d · nhãn Kết quả của HV ELE 65 %: Final 11/01 → "lên + bổ trợ"; Final 28/12 → "lên" như cũ', () => {
+    const nhan = (attemptWeekStart: string) => d.ketQuaGanNhat({ mode: 'ratio', attemptLabel: 'Final', attemptKind: 'final', sosLevel: 1, provisional: false, scored: 4, required: 4, failed: 1,
+      overall: null, expectation: null, belowSkills: [], failedSkills: [{ skill: 'listening', score: 5, total: 10 }], chuongTrinh: 'ELE', tyLeTong: 0.65, attemptWeekStart }).dong1;
+    assert(/bổ trợ/.test(nhan('2027-01-11')) && !/bổ trợ/.test(nhan('2026-12-28')), `${nhan('2027-01-11')} | ${nhan('2026-12-28')}`);
+  });
 }

@@ -97,6 +97,12 @@ export function finalLenFt(a: { kind?: string | null; class_id?: number | null }
   return ngay !== undefined && ngay <= hanChamFinalLenFt(tuanThi!);
 }
 
+/** Tuần máy xếp MT0 mới (và chữ "tự xếp …" ở xem trước Chuyển lớp): `tuanMt0`; luật mới chốt muộn, tuần đó đã qua → tuần này (`nay` = thứ Hai tuần này, nơi gọi đọc một lần). */
+export function tuanMt0May(tuanFinalLop: string | null, tuanFinalCuoi: string | null, nay: string): string | null {
+  const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi });
+  return tuan && finalRoiMt0(tuanFinalLop) && tuan < nay ? nay : tuan;
+}
+
 export type DongMt0 = { studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; mucTieu: number | null };
 
 /**
@@ -173,9 +179,8 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   const final = tuanFinalCuaKhoa(canTuan.map((x) => x.cycleId));
   const nay = mondayOf(demoToday());
   const tuanCua = (x: { classId: number; cycleId: number }): string | null => {
-    const tuanFinalLop = tienDo.get(x.classId)?.finalWeekStart ?? null, f = final.get(x.cycleId);
-    const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi: f && f.classId === x.classId ? f.cuoi : null });
-    return tuan && finalRoiMt0(tuanFinalLop) && tuan < nay ? nay : tuan;
+    const f = final.get(x.cycleId);
+    return tuanMt0May(tienDo.get(x.classId)?.finalWeekStart ?? null, f && f.classId === x.classId ? f.cuoi : null, nay);
   };
   datTuanMt0(xepLai.flatMap((x) => { const tuan = tuanCua(x); return tuan && finalRoiMt0(tienDo.get(x.classId)?.finalWeekStart) ? [{ id: x.id, tuan }] : []; }));
   const ky = ensurePeriods([...new Set([...tao, ...doiLop].map(tuanCua).filter((x): x is string => !!x))]);

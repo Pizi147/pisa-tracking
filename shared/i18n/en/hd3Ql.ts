@@ -34,6 +34,7 @@ export const EN_HD3_QL = {
   'Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.': 'Open <b>Tasks</b>, <b>Conduct & coordination</b> tab, <b>Handle incident</b> row: the core teacher\'s panel.',
   'Có yêu cầu mà không cần xử lý: <b>Không xử lý</b>, ghi <b>Lý do</b>, <b>Lưu không xử lý</b>.': 'A request that needs no action: <b>Not handled</b>, write a <b>Reason</b>, <b>Save as not handled</b>.',
   'Công việc › Hồ sơ & lộ trình › Chốt lộ trình': 'Tasks › Profiles & pathways › Set the path',
+  'Lên FT (Final từ 04/01/27): tuần sau Final làm MT0 và bổ trợ, tuần kế vào FT.': 'Moving to FT (Final from 04/01/27): MT0 and extra classes the week after Final, FT starts the week after that.',
   'Lớp thường, từ thứ Hai tuần trước tuần Final.': 'Regular class, from Monday of the week before the Final week.',
   'Bấm <b>Cuối khoá ›</b> ở dòng.': 'Click <b>End of course ›</b> on the row.',
   'Chọn hướng từng HV (<b>Lên FT</b>, <b>Học lại</b>…); nhiều HV: <b>Chọn tất cả</b>.': 'Pick each student\'s direction (<b>Move to FT</b>, <b>Re-enrol</b>…); many students: <b>Select all</b>.',

@@ -221,6 +221,7 @@ export const EN_HD_V3A = {
   'Muốn ít HV hơn: đóng panel, lọc lại danh sách.': 'Want fewer students: close the panel and filter the list again.',
   /* GV-CU-BO-TRO (13/11) */
   'Người dạy bổ trợ ghi; GVCN lớp mới thấy dòng của Người dạy, bấm <b>Làm thay</b> khi cần.': "The extra-class teacher records it; the new class's homeroom teacher sees the teacher's row and can tap <b>Do it for them</b>.",
+  'HV lên FT: bổ trợ trong tuần sau Final, ghi trước hết thứ Tư tuần đầu FT; sau đó máy khép.': 'Student moving to FT: extra classes in the week after Final; record them by Wednesday of the first FT week, then the system closes them.',
   'Dạy bổ trợ miễn phí (HV đã chuyển lớp)': 'Teach a free extra class (student changed class)',
   'Hồ sơ giáo viên › HV đang bổ trợ': 'Teacher profile › Students in your extra class',
   'có lối vào hồ sơ HV.': 'has a way into the student profile.',

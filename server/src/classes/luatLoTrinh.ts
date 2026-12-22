@@ -27,7 +27,7 @@ import { chotHanXuLy, nhacNhoTheoLoTrinh, trangThaiYThuc } from '../yThuc/trangT
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { dongViecLuuTru } from '../students/dongLuuTru.ts';
-import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt } from '../fasttrack/mt0.ts';
+import { doiMt0KhiVeThuong, huyKhiVeThuong, keHoachVeThuong, noiMt0VaoFt, tuanFinalCuaKhoa, tuanMt0May } from '../fasttrack/mt0.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
 import { mocQuyetDinh } from './mocChuyen.ts';
@@ -616,11 +616,15 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
       /* R-C6: lệnh `cho` mang Target → giữ Target đó (như R-C3), chữ "(đã quyết)". */
       const lc = conn.prepare(`SELECT muc_tieu, khong_cam_ket FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`).get(sid) as any;
       if (lc && (lc.khong_cam_ket || typeof lc.muc_tieu === 'number')) { targetSan = ghepMucTieu(lc.muc_tieu, lc.khong_cam_ket); nguonTarget = 'quyet-dinh'; }
-      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá thì `dongBoMt0` mở lại / tự xếp ở tuần Final. */
+      /* MT0 thành đầu vào: MT0 đang có (giữa khoá `noiMt0VaoFt` mang theo); Cuối khoá thì `dongBoMt0` mở lại / tự xếp (`tuanMt0May`). */
       const m = cyc && !cyc.route ? conn.prepare(`SELECT status FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mt0' ORDER BY id DESC LIMIT 1`).get(cyc.id) as any : null;
       const cuoiKhoaCoMt0 = tuCuoiKhoa && coMt0(tuLop.ma, 'fast_track');
       if (m && (m.status !== 'cancelled' || cuoiKhoaCoMt0)) mt0 = { tuXep: null };
-      else if (!m && cuoiKhoaCoMt0) mt0 = { tuXep: pr?.finalWeekStart ? tuanLich(pr.finalWeekStart, homNay) : null };
+      else if (!m && cuoiKhoaCoMt0) {
+        const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
+        const tuan = tuanMt0May(pr?.finalWeekStart ?? null, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay));
+        mt0 = { tuXep: tuan && tuanLich(tuan, homNay) };
+      }
     }
     if (ft && !denLop.ft && cyc) {
       const k = keHoachVeThuong(cyc);

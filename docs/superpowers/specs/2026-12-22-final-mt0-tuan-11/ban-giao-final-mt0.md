@@ -7,7 +7,7 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - [x] Việc 2 · bổ trợ trong tuần sau Final (`boTroKhiLen` là chỗ chọn duy nhất; cột mới `mini_test.len_ft`)
 - [x] Việc 3 · sang FT khi bổ trợ chưa ghi xong (`mocKhepBoTroFinal`, `dongMiniTest` ở `systemClose.ts`)
 - [x] Việc 4 · hạn chấm Final (`hanChamFinalLenFt`, khoá `cham_final_len_ft` ở Hạn mặc định), việc chấm MT0 còn khi lớp đã kết thúc
-- [ ] Việc 5 · tuần vào FT, chữ
+- [x] Việc 5 · tuần vào FT điền sẵn (`tuanVaoLopMacDinh`), xem trước Chuyển lớp, chữ hướng dẫn
 - [ ] Việc 6 · MT0 ở Kế hoạch Test
 - [ ] Cuối đợt (rà, bấm thử, gộp main, check, PR)
 
@@ -28,7 +28,11 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: "lớp đang giữ Lên FT + ngày chốt" = MT0 chưa huỷ của lớp + dòng lịch sử `created` / `reopened` mới nhất; một câu cho mọi lớp, nhớ theo request; bài khác Final hoặc Final trước mốc: 0 câu. Head chốt sau thứ Hai tuần sau Final thì giữ hạn thứ Tư. Sai thì: hạn chấm Final của lớp đó lệch 2 ngày.
 - Ruling: `LOP_CON_VIEC_SQL` nhận MT0 có `o_cho_tu` sau 04/01/2027; lớp luật cũ có MT0 dời tay sang từ 11/01 cũng theo. Sai thì: GV thấy thêm việc chấm.
 - Ruling: sổ nghĩa vụ không ghi ngay lúc chốt Lên FT, đối chiếu đêm tự sửa hạn. Sai thì: hạn trong sổ đúng muộn một đêm.
+- Ruling: kế hoạch cho rằng hạn bàn giao Chủ nhật tuần 11 đã có từ Đợt 10, code thật chưa có (`hanBanGiaoLenh` ra Chủ nhật tuần Final). Để Đợt 10 (N333) làm, không viết phép kiểm 24/01. Sai thì: hạn bàn giao của HV lên FT sớm một tuần tới khi Đợt 10 vào.
+- Ruling: panel Chuyển lớp nhiều HV không đổi; panel một HV chỉ đổi tuần khi tuần đang là tuần điền sẵn. Sai thì: Head tự chọn tuần.
+- Ruling: nhãn gợi ý ở Cuối khoá, Excel, hồ sơ, cột Kết quả xét mốc theo tuần của chính lượt Final (0 câu SQL thêm). Sai thì: HV thi bù qua mốc 04/01 thấy nhãn "+ bổ trợ" ở lớp luật cũ; bổ trợ thật vẫn theo tuần của lớp.
 - Hạn mặc định đã lưu trước đây tự ghép khoá mới từ bản gốc (`cauHinh.ts` `ghep`).
 
 ## Migrate trên bản chép `mig.sqlite`
-- Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0. Cột `len_ft` (Việc 2) phải chạy lại cuối đợt.
+- Việc 1: chạy hai lần, EXIT 0, ~2,3 giây; lần 2 không có gì để nâng cấp; dấu đếm hai lần giống nhau; dời 0 MT0.
+- Sau Việc 5 (có cột `mini_test.len_ft`): chép bản mới, chạy hai lần, EXIT 0, lần 2 "Không có gì để nâng cấp", dấu đếm hai lần giống nhau, dời 0 MT0.

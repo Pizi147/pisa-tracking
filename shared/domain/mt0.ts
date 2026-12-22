@@ -47,6 +47,18 @@ export function tuanMt0(o: { tuanFinalLop: string | null; tuanFinalCuoi: string 
   return addDaysIso(mondayOfDate((o.tuanFinalCuoi ?? o.tuanFinalLop!).slice(0, 10)), 7);
 }
 
+/**
+ * Tuần vào lớp mới điền sẵn khi chuyển lớp ở Cuối khoá: tuần sau Final. N335: Lên FT có MT0 → Final + `TUAN_VAO_FT_SAU_FINAL` (tuần đó đã qua → tuần gần
+ * nhất sau đó; Final còn xa quá danh sách → tuần cuối danh sách). `tuanChon` = các thứ Hai chọn được, tăng dần.
+ */
+export function tuanVaoLopMacDinh(o: { ma: string | null; huong: string; tuanFinal: string | null; tuanChon: readonly string[] }): string {
+  const ds = o.tuanChon;
+  if (!o.tuanFinal) return ds[0] ?? '';
+  const sau = (n: number) => addDaysIso(mondayOfDate(o.tuanFinal!.slice(0, 10)), 7 * n);
+  if (finalRoiMt0(o.tuanFinal) && coMt0(o.ma, o.huong)) return ds.find((w) => w >= sau(TUAN_VAO_FT_SAU_FINAL)) ?? ds[ds.length - 1] ?? '';
+  return ds.includes(sau(1)) ? sau(1) : ds[0] ?? '';
+}
+
 /** Tuần muộn nhất của MT0: thứ Hai tuần 2 FT; chưa có lộ trình FT thì tuần Cuối khoá + 14 ngày (N335: + 21, tuần 1 FT = Final + 2 tuần). */
 export function tuanMuonNhatMt0(o: { tuanBatDauFt: string | null; tuanCuoiKhoa: string | null }): string | null {
   if (o.tuanBatDauFt) return addDaysIso(mondayOfDate(o.tuanBatDauFt.slice(0, 10)), 7);
