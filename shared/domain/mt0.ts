@@ -1,6 +1,6 @@
 /**
  * LUẬT MT0 (PR-MT0, đặc tả T5, T5b) — lượt Mock số 0 cho em lớp thường FOU/BE/ELE được ghi hướng Lên FT.
- * MT0 = một dòng `assessment_attempts` `kind = 'mt0'`, `attempt_no = 0`, ở tuần Cuối khoá (Final) của lớp đang học; chấm band;
+ * MT0 = một dòng `assessment_attempts` `kind = 'mt0'`, `attempt_no = 0`, ở tuần sau khi HV thi xong Final (N335; lớp Final trước 04/01/2027: ở tuần Final); chấm band;
  * SOS chỉ để nhìn (không tín hiệu / Case / PA / Phối hợp). Chốt ở Chuyển tiếp lớp thì thành mốc đầu vào của lộ trình FT mới.
  * Thuần: không đọc DB, ngày truyền vào.
  */
@@ -28,15 +28,31 @@ export const coMt0 = (ma: ProgrammeCode | string | null, huong: Huong | string):
 /** Hạn chấm MT0 = thứ Tư tuần sau tuần thi (= luật lớp thường, đặc tả §1; PR-CT2). Tính khi đọc nên không migrate. */
 export const hanChamMt0 = (tuanThi: string): string => { const t2 = mondayOfDate(tuanThi.slice(0, 10)); return addDaysIso(t2, lechTuThuHai(hanTai('cham_test', t2))); };   // QTV2-HAN (gốc +9)
 
-/** Tuần muộn nhất của MT0: thứ Hai tuần 2 FT; chưa có lộ trình FT thì tuần Cuối khoá + 14 ngày (tuần 1 FT = tuần ngay sau Final). */
+/** N335 (chủ SP 22/12): lớp có tuần Final từ mốc này → thi Final xong, tuần sau mới MT0 + bổ trợ. Lớp Final trước mốc giữ cách cũ. */
+export const MOC_FINAL_ROI_MT0 = '2027-01-04';
+/** Chờ chị Vi: HV vào FT từ tuần Final + mấy tuần (BE, ELE: tuần 12). */
+export const TUAN_VAO_FT_SAU_FINAL = 2;
+/** Chờ chị Vi: trượt nhiều kỹ năng ở mức 50–59 % → tối đa mấy buổi bổ trợ trong tuần sau Final. */
+export const TRAN_BUOI_BO_TRO_LEN_FT = 6;
+
+/** Lớp theo luật N335 không — hỏi bằng tuần Final của LỚP (HV thi bù muộn không đổi luật). */
+export const finalRoiMt0 = (tuanFinalLop: string | null | undefined): boolean => !!tuanFinalLop && mondayOfDate(tuanFinalLop.slice(0, 10)) >= MOC_FINAL_ROI_MT0;
+
+/** Tuần MT0 mặc định. `tuanFinalCuoi` = tuần muộn nhất trong các kỹ năng Final còn thi của HV (chưa có bài Final → theo lớp). */
+export function tuanMt0(o: { tuanFinalLop: string | null; tuanFinalCuoi: string | null }): string | null {
+  if (!finalRoiMt0(o.tuanFinalLop)) return o.tuanFinalLop;
+  return addDaysIso(mondayOfDate((o.tuanFinalCuoi ?? o.tuanFinalLop!).slice(0, 10)), 7);
+}
+
+/** Tuần muộn nhất của MT0: thứ Hai tuần 2 FT; chưa có lộ trình FT thì tuần Cuối khoá + 14 ngày (N335: + 21, tuần 1 FT = Final + 2 tuần). */
 export function tuanMuonNhatMt0(o: { tuanBatDauFt: string | null; tuanCuoiKhoa: string | null }): string | null {
   if (o.tuanBatDauFt) return addDaysIso(mondayOfDate(o.tuanBatDauFt.slice(0, 10)), 7);
-  if (o.tuanCuoiKhoa) return addDaysIso(mondayOfDate(o.tuanCuoiKhoa.slice(0, 10)), 14);
+  if (o.tuanCuoiKhoa) return addDaysIso(mondayOfDate(o.tuanCuoiKhoa.slice(0, 10)), finalRoiMt0(o.tuanCuoiKhoa) ? 21 : 14);
   return null;
 }
 
 /**
- * Kiểm tuần mới của MT0: không sớm hơn tuần Cuối khoá (`tuanSomNhat`, so với tuần sớm nhất `tuanDau`), muộn nhất tuần 2 FT (so với
+ * Kiểm tuần mới của MT0: không sớm hơn tuần Cuối khoá (N335: tuần sau Final; `tuanSomNhat`, so với tuần sớm nhất `tuanDau`), muộn nhất tuần 2 FT (so với
  * tuần muộn nhất `tuanMoi`), luôn trước MT1. Hợp lệ → null.
  */
 export function kiemTuanMt0(o: {

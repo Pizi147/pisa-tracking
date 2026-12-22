@@ -6,21 +6,84 @@
 import { O_CHO_TU_SQL, capNhatConOCho } from './conOCho.ts';
 import { chenNhieuDong, db, theoLo } from '../db.ts';
 import {
-  ASSESSED_SKILLS, coMt0, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich,
+  ASSESSED_SKILLS, coMt0, finalRoiMt0, skillShort, hanChamMt0, kyNangHuy, kyNangSosMt0, trangThaiMt0, tuanLich, tuanMt0,
   type AssessedSkill, type Huong, type ProgrammeCode, type TrangThaiMt0,
 } from '../../../shared/domain/index.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ensurePeriods } from '../platform/week.ts';
+import { ensurePeriods, mondayOf } from '../platform/week.ts';
 import { classProgressMany } from '../classes/schedule.ts';
 import { assessedBands } from './scoring.ts';
 
+
+/** Tuần sớm nhất / muộn nhất của các kỹ năng Final còn thi, theo khoá. Một câu mỗi lô. */
+function tuanFinalCuaKhoa(cycleIds: readonly number[]): Map<number, { classId: number | null; dau: string; cuoi: string }> {
+  const out = new Map<number, { classId: number | null; dau: string; cuoi: string }>();
+  theoLo([...new Set(cycleIds)], (lo, ph) => {
+    for (const r of db().prepare(
+      `SELECT f.cycle_id, f.class_id, MIN(pr.week_start) AS dau, MAX(pr.week_start) AS cuoi
+         FROM assessment_attempts f JOIN attempt_skills k ON k.attempt_id = f.id AND k.required = 1 AND k.sit_status != 'cancelled'
+         JOIN report_periods pr ON pr.id = k.planned_period_id
+        WHERE f.kind = 'final' AND f.status != 'cancelled' AND f.cycle_id IN (${ph}) GROUP BY f.id`,
+    ).all(...lo) as any[]) out.set(r.cycle_id, { classId: r.class_id ?? null, dau: r.dau, cuoi: r.cuoi });
+  });
+  return out;
+}
+
+/** Đặt tuần cho MT0 máy xếp (lượt + mọi kỹ năng), mỗi tuần đích một cặp câu. Trong `tx`. */
+function datTuanMt0(ds: readonly { id: number; tuan: string }[]): void {
+  if (!ds.length) return;
+  const now = nowIso();
+  const ky = ensurePeriods([...new Set(ds.map((x) => x.tuan))]);
+  for (const [tuan, k] of ky) {
+    theoLo(ds.filter((x) => x.tuan === tuan).map((x) => x.id), (lo, ph) => {
+      db().prepare(`UPDATE attempt_skills SET planned_period_id = ?, updated_at = ? WHERE attempt_id IN (${ph})`).run(k.id, now, ...lo);
+      db().prepare(`UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id IN (${ph})`).run(k.id, now, ...lo);
+    });
+  }
+  capNhatConOCho(ds.map((x) => x.id));   // TD7b
+}
+
+/** MT0 còn chờ, chưa điểm, chưa ai dời tay (mọi kỹ năng `plan_source = 'auto'`). */
+const MT0_MAY_XEP_SQL = `m.kind = 'mt0' AND m.status = 'planned'
+  AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = m.id AND k.plan_source != 'auto')
+  AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = m.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
+
+/**
+ * PR-MT0 (chủ SP chốt Q2 = A) + N335: Final của khoá lớp thường đổi tuần (một HV hoặc mốc cả lớp) → MT0 máy xếp cùng khoá đi theo: lớp luật mới = tuần
+ * sau tuần Final CUỐI của HV, không kéo về tuần đã qua; lớp Final trước 04/01/2027 = tuần ĐẦU của Final. Không có MT0 → một câu đọc. Trong `tx`.
+ */
+export function mt0TheoFinal(actorUserId: number | null, cycleIds: readonly number[]): number[] {
+  const mt0: { id: number; cycle_id: number; class_id: number | null; ky: string }[] = [];
+  theoLo(cycleIds, (lo, ph) => {
+    mt0.push(...db().prepare(
+      `SELECT m.id, m.cycle_id, m.class_id, (SELECT GROUP_CONCAT(DISTINCT pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id WHERE k.attempt_id = m.id) AS ky
+         FROM assessment_attempts m WHERE m.cycle_id IN (${ph}) AND ${MT0_MAY_XEP_SQL}`,
+    ).all(...lo) as any[]);
+  });
+  if (!mt0.length) return [];
+  const final = tuanFinalCuaKhoa(mt0.map((m) => m.cycle_id));
+  const lop = classProgressMany([...new Set(mt0.flatMap((m) => m.class_id ?? []))]);
+  const nay = mondayOf(demoToday());
+  const doi = mt0.flatMap((m) => {
+    const f = final.get(m.cycle_id), tuanFinalLop = lop.get(m.class_id ?? 0)?.finalWeekStart ?? null;
+    if (!f) return [];
+    const moi = finalRoiMt0(tuanFinalLop);
+    const tuan = moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: f.cuoi })! : f.dau;
+    return m.ky === tuan || (moi && tuan < nay) ? [] : [{ id: m.id, tuan }];
+  });
+  datTuanMt0(doi);
+  const now = nowIso(), ma = ensurePeriods([...new Set(doi.map((x) => x.tuan))]);
+  chenNhieuDong('INSERT INTO attempt_schedule_history (attempt_id, action, field, new_value, reason, actor_user_id, created_at)',
+    doi.map((x) => [x.id, 'week_set', 'planned_period', ma.get(x.tuan)!.code, 'Theo tuần Final Test', actorUserId, now]));
+  return doi.map((x) => x.id);
+}
 
 export type DongMt0 = { studentId: number; classId: number; ma: ProgrammeCode | null; huong: Huong; mucTieu: number | null };
 
 /**
  * ĐỒNG BỘ MT0 sau khi ghi hướng Lộ trình tiếp theo (một em hoặc cả lớp) — gọi TRONG `tx`.
- * Lên FT (FOU/BE/ELE): chưa có → tạo ở tuần Cuối khoá của lớp; đã huỷ → mở lại; chưa điểm → cập nhật Target.
+ * Lên FT (FOU/BE/ELE): chưa có → tạo ở tuần `tuanMt0` của HV (N335; chốt muộn, tuần đó đã qua → tuần này); đã huỷ → mở lại; chưa điểm → cập nhật Target.
  * Hướng khác: MT0 chưa điểm → huỷ ("Bỏ hướng Lên FT"); có điểm → giữ (trạng thái suy ra "không dùng").
  */
 export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void {
@@ -29,17 +92,18 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   const now = nowIso();
   const sids = dongs.map((d) => d.studentId);
   /* Khoá lớp thường đang chạy + MT0 của khoá đó (kể cả đã huỷ) + có điểm chưa — MỘT câu mỗi lô. */
-  const khoa = new Map<number, { cycleId: number; target: number | null; mt0: { id: number; status: string; coDiem: boolean; classId: number | null } | null }>();
+  const khoa = new Map<number, { cycleId: number; target: number | null; mt0: { id: number; status: string; coDiem: boolean; classId: number | null; doiTay: boolean } | null }>();
   theoLo(sids, (lo, ph) => {
     for (const r of conn.prepare(
       `SELECT cy.id AS cycle_id, cy.student_id, cy.target_score, a.id AS mt0_id, a.status, a.class_id,
-              EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS co_diem
+              EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) AS co_diem,
+              EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.plan_source != 'auto') AS doi_tay
          FROM learning_cycles cy LEFT JOIN assessment_attempts a ON a.cycle_id = cy.id AND a.kind = 'mt0'
         WHERE cy.status = 'active' AND cy.route IS NULL AND cy.student_id IN (${ph})`,
     ).all(...lo) as any[]) {
       khoa.set(r.student_id, {
         cycleId: r.cycle_id, target: r.target_score ?? null,
-        mt0: r.mt0_id ? { id: r.mt0_id, status: r.status, coDiem: !!r.co_diem, classId: r.class_id ?? null } : null,
+        mt0: r.mt0_id ? { id: r.mt0_id, status: r.status, coDiem: !!r.co_diem, classId: r.class_id ?? null, doiTay: !!r.doi_tay } : null,
       });
     }
   });
@@ -47,7 +111,9 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   const tao: (DongMt0 & { cycleId: number; target: number | null })[] = [];
   const moLai: number[] = [];
   /** MT0 mở lại mà em đã sang lớp khác (chuyển giữ khoá — MT0 bị huỷ "Chuyển lớp") → theo lớp mới, tuần Final lớp mới. */
-  const doiLop: { id: number; classId: number }[] = [];
+  const doiLop: { id: number; classId: number; cycleId: number }[] = [];
+  /** N335: mở lại ở cùng lớp, chưa ai dời tay → xếp lại tuần (Final có thể đã đổi trong lúc huỷ). Lớp luật cũ giữ tuần đang có. */
+  const xepLai: { id: number; classId: number; cycleId: number }[] = [];
   const huy: number[] = [];
   const doiTarget = new Map<number | null, number[]>();
   for (const d of dongs) {
@@ -58,7 +124,9 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
       if (!k.mt0) { tao.push({ ...d, cycleId: k.cycleId, target }); continue; }
       if (k.mt0.status === 'cancelled') {
         moLai.push(k.mt0.id);
-        if (!k.mt0.coDiem && k.mt0.classId !== d.classId) doiLop.push({ id: k.mt0.id, classId: d.classId });
+        const dong = { id: k.mt0.id, classId: d.classId, cycleId: k.cycleId };
+        if (!k.mt0.coDiem && k.mt0.classId !== d.classId) doiLop.push(dong);
+        else if (!k.mt0.coDiem && !k.mt0.doiTay) xepLai.push(dong);
       }
       if (!k.mt0.coDiem) doiTarget.set(target, [...(doiTarget.get(target) ?? []), k.mt0.id]);
     } else if (k.mt0 && k.mt0.status !== 'cancelled' && !k.mt0.coDiem) {
@@ -79,18 +147,29 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
       conn.prepare(`UPDATE assessment_attempts SET target_at_attempt = ? WHERE id IN (${ph})`).run(target, ...lo);
     });
   }
-  if (!tao.length && !doiLop.length) return;
+  const canTuan = [...tao, ...doiLop, ...xepLai];
+  if (!canTuan.length) return;
 
-  /* Tuần Cuối khoá của lớp — một lần cho mọi lớp trong lô (thường chỉ một lớp). Lớp chưa có tuần Cuối khoá → MT0 chưa xếp. */
-  const cacLop = [...new Set([...tao.map((d) => d.classId), ...doiLop.map((x) => x.classId)])];
-  const tienDo = classProgressMany(cacLop);
-  const tuanCua = (classId: number) => tienDo.get(classId)?.finalWeekStart ?? null;
-  const ky = ensurePeriods([...new Set(cacLop.map(tuanCua).filter((x): x is string => !!x))]);
-  const kyCua = (classId: number) => { const t = tuanCua(classId); return t ? ky.get(t) ?? null : null; };
-  /* Một UPDATE mỗi lớp đích (thường một lớp), không theo số em. */
-  for (const lop of new Set(doiLop.map((x) => x.classId))) {
-    const ids = doiLop.filter((x) => x.classId === lop).map((x) => x.id);
-    const pid = kyCua(lop)?.id ?? null;
+  /* Tuần Final của lớp + tuần Final của từng HV (thi bù muộn) — mỗi thứ một câu cho cả lô. Lớp chưa có tuần Cuối khoá → MT0 chưa xếp. */
+  const tienDo = classProgressMany([...new Set(canTuan.map((x) => x.classId))]);
+  const final = tuanFinalCuaKhoa(canTuan.map((x) => x.cycleId));
+  const nay = mondayOf(demoToday());
+  const tuanCua = (x: { classId: number; cycleId: number }): string | null => {
+    const tuanFinalLop = tienDo.get(x.classId)?.finalWeekStart ?? null, f = final.get(x.cycleId);
+    const tuan = tuanMt0({ tuanFinalLop, tuanFinalCuoi: f && f.classId === x.classId ? f.cuoi : null });
+    return tuan && finalRoiMt0(tuanFinalLop) && tuan < nay ? nay : tuan;
+  };
+  datTuanMt0(xepLai.flatMap((x) => { const tuan = tuanCua(x); return tuan && finalRoiMt0(tienDo.get(x.classId)?.finalWeekStart) ? [{ id: x.id, tuan }] : []; }));
+  const ky = ensurePeriods([...new Set([...tao, ...doiLop].map(tuanCua).filter((x): x is string => !!x))]);
+  const kyCua = (x: { classId: number; cycleId: number }) => { const t = tuanCua(x); return t ? ky.get(t) ?? null : null; };
+  /* Một UPDATE mỗi lớp đích × tuần (thường một), không theo số em. */
+  const nhom = new Map<string, { lop: number; pid: number | null; ids: number[] }>();
+  for (const x of doiLop) {
+    const pid = kyCua(x)?.id ?? null, k = `${x.classId}:${pid}`;
+    if (!nhom.has(k)) nhom.set(k, { lop: x.classId, pid, ids: [] });
+    nhom.get(k)!.ids.push(x.id);
+  }
+  for (const { lop, pid, ids } of nhom.values()) {
     theoLo(ids, (lo, ph) => {
       conn.prepare(`UPDATE assessment_attempts SET class_id = ?, planned_period_id = ?, plan_source = 'auto', updated_at = ? WHERE id IN (${ph})`).run(lop, pid, now, ...lo);
       conn.prepare(`UPDATE attempt_skills SET planned_period_id = ?, plan_source = 'auto', updated_at = ? WHERE attempt_id IN (${ph})`).run(pid, now, ...lo);
@@ -100,7 +179,7 @@ export function dongBoMt0(actorUserId: number, dongs: readonly DongMt0[]): void 
   if (!tao.length) return;
   chenNhieuDong(
     `INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, plan_source, status, target_at_attempt, created_by, created_at)`,
-    tao.map((d) => [d.cycleId, d.studentId, 0, 'mt0', d.classId, kyCua(d.classId)?.id ?? null, 'auto', 'planned', d.target, actorUserId, now]),
+    tao.map((d) => [d.cycleId, d.studentId, 0, 'mt0', d.classId, kyCua(d)?.id ?? null, 'auto', 'planned', d.target, actorUserId, now]),
   );
   /* INSERT nhiều dòng không trả id → đọc lại MỘT câu theo khoá (UNIQUE cycle_id, attempt_no). */
   const moi: { id: number; cycle_id: number; student_id: number; planned_period_id: number | null }[] = [];

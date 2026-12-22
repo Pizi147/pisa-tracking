@@ -3,7 +3,7 @@ import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
-  gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
+  finalRoiMt0, gvcnDoiMtCu, khoaCuoiTuan, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMt0, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -19,6 +19,7 @@ import { programmeByCode } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
+import { mt0TheoFinal } from './mt0.ts';
 import { entrySkillsOf } from './scoring.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { classProgress } from '../classes/schedule.ts';
@@ -612,7 +613,7 @@ export function recomputeCompletionWeek(attemptId: number, actorUserId: number |
   const rows = ensureSkillRows(attemptId);
   const cw = completionWeekOf(rows);
   const a = conn.prepare('SELECT id, attempt_no, planned_period_id, tuan_goc_id, kind, cycle_id FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
-  if (a?.kind === 'final') mt0TheoFinal(a.cycle_id, rows, actorUserId);
+  if (a?.kind === 'final') mt0TheoFinal(actorUserId, [a.cycle_id]);
   /* N204 ①: tuần của lượt đổi không vì vắng / nghỉ = kế hoạch mới → gốc theo; lượt chưa có gốc (tạo khi chưa xếp tuần) cũng nhận gốc. */
   if (a && cw.periodId != null && a.tuan_goc_id !== cw.periodId && (a.tuan_goc_id == null || (!nguon && a.planned_period_id !== cw.periodId))) {
     conn.prepare('UPDATE assessment_attempts SET tuan_goc_id = ? WHERE id = ?').run(cw.periodId, attemptId);
@@ -725,30 +726,6 @@ export function cauThuTuMt(no: number, truoc: MtTuanXong | null, sau: MtTuanXong
       ? { a: no, b: truoc.no, tuan: tuanLich(truoc.tuan!) }
       : { a: sau[0].no, b: no, tuan: tuanLich(w) }],
   };
-}
-
-/**
- * PR-MT0 (chủ sản phẩm chốt Q2 = A): Cuối khoá của khoá lớp thường đổi tuần → MT0 cùng khoá đi theo tuần ĐẦU của Cuối khoá, khi MT0 còn
- * `planned`, chưa có điểm và chưa ai dời tay (mọi dòng kỹ năng `plan_source = 'auto'`). Một câu đọc; chỉ ghi khi phải dời.
- */
-function mt0TheoFinal(cycleId: number, rows: readonly SkillRow[], actorUserId: number | null): void {
-  const dau = rows.filter((r) => r.required && r.sit_status !== 'cancelled' && r.planned_period_id && r.week_start)
-    .sort((x, y) => String(x.week_start).localeCompare(String(y.week_start)))[0];
-  if (!dau) return;
-  const conn = db();
-  const m = conn.prepare(
-    `SELECT a.id FROM assessment_attempts a
-      WHERE a.cycle_id = ? AND a.kind = 'mt0' AND a.status = 'planned'
-        AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.plan_source != 'auto')
-        AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND COALESCE(k.planned_period_id, 0) != ?)
-        AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`,
-  ).get(cycleId, dau.planned_period_id) as any;
-  if (!m) return;
-  const now = nowIso();
-  conn.prepare('UPDATE attempt_skills SET planned_period_id = ?, updated_at = ? WHERE attempt_id = ?').run(dau.planned_period_id, now, m.id);
-  conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, updated_at = ? WHERE id = ?').run(dau.planned_period_id, now, m.id);
-  capNhatConOCho([m.id]);
-  logSchedule(m.id, { action: 'week_set', field: 'planned_period', newValue: dau.period_code ?? null, reason: 'Theo tuần Final Test', actor: actorUserId });
 }
 
 export function logSchedule(attemptId: number, e: {
@@ -954,7 +931,7 @@ export function kiemVuot(attemptId: number, tuanCuoiMoi: string, tuanMoi: string
 
 /**
  * PR-MT0: tuần mới của lượt có hợp luật MT0 không. MT0: tuần muộn nhất (`tuanCuoiMoi`) ≤ thứ Hai tuần 2 FT (chưa có lộ trình FT: tuần
- * Cuối khoá + 14 ngày) và trước MT1. MT1 của lộ trình có MT0: tuần mới (`tuanMoi`, sớm nhất vừa đặt) phải sau tuần muộn nhất của MT0.
+ * Cuối khoá + 14 ngày, N335 + 21) và trước MT1. MT1 của lộ trình có MT0: tuần mới (`tuanMoi`, sớm nhất vừa đặt) phải sau tuần muộn nhất của MT0.
  * Lượt khác → null (không đọc thêm gì ngoài một câu).
  */
 export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: string = tuanMoi): string | null {
@@ -971,19 +948,20 @@ export function kiemTuanMt0Cho(attemptId: number, tuanMoi: string, tuanCuoiMoi: 
       WHERE x.cycle_id = ? AND x.kind = ? AND x.attempt_no = ? AND x.status != 'cancelled'`,
   ).get(a.cycle_id, kind, no) as any)?.w ?? null;
   if (a.kind === 'mt0') {
-    const tuanMuonNhat = tuanMuonNhatMt0({
-      tuanBatDauFt: a.route ? a.bat_dau ?? null : null,
-      tuanCuoiKhoa: a.route || !a.class_id ? null : classProgress(a.class_id).finalWeekStart,
-    });
-    /* Sớm nhất = tuần Cuối khoá của em (khoá lớp thường; lượt Final của em, chưa có thì tuần Final của lớp). Đã nối FT: không cần. */
-    const tuanSomNhat = a.route ? null : (conn.prepare(
-      `SELECT MIN(pr.week_start) AS w FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
+    const tuanFinalLop = a.route || !a.class_id ? null : classProgress(a.class_id).finalWeekStart;
+    /* Tuần Final của em (khoá lớp thường; chưa có bài Final thì theo lớp). Đã nối FT: không cần. */
+    const final = a.route ? null : conn.prepare(
+      `SELECT MIN(pr.week_start) AS dau, MAX(pr.week_start) AS cuoi FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
          JOIN report_periods pr ON pr.id = k.planned_period_id WHERE x.cycle_id = ? AND x.kind = 'final' AND x.status != 'cancelled'`,
-    ).get(a.cycle_id) as any)?.w ?? (a.class_id ? classProgress(a.class_id).finalWeekStart : null);
+    ).get(a.cycle_id) as any;
+    /* N335: sớm nhất tuần sau Final của em; em thi bù muộn thì "muộn nhất" tính từ tuần Final cuối của em. */
+    const moi = finalRoiMt0(tuanFinalLop);
+    const tuanSomNhat = a.route ? null : moi ? tuanMt0({ tuanFinalLop, tuanFinalCuoi: final?.cuoi ?? null }) : final?.dau ?? tuanFinalLop;
+    const tuanMuonNhat = tuanMuonNhatMt0({ tuanBatDauFt: a.route ? a.bat_dau ?? null : null, tuanCuoiKhoa: moi && final?.cuoi > tuanFinalLop! ? final.cuoi : tuanFinalLop });
     return kiemTuanMt0({ tuanMoi: tuanCuoiMoi, tuanDau: tuanMoi, tuanSomNhat, tuanMuonNhat, tuanMt1: a.route ? tuanLuot('mock', 1, 'MIN') : null });
   }
-  const tuanMt0 = tuanLuot('mt0', 0, 'MAX');
-  return tuanMt0 ? kiemTuanMt0({ tuanMoi: tuanMt0, tuanMuonNhat: null, tuanMt1: tuanMoi }) : null;
+  const cuoiMt0 = tuanLuot('mt0', 0, 'MAX');
+  return cuoiMt0 ? kiemTuanMt0({ tuanMoi: cuoiMt0, tuanMuonNhat: null, tuanMt1: tuanMoi }) : null;
 }
 
 /** Tuần MUỘN NHẤT của lượt sau khi đặt `tuanMoi` cho các kỹ năng `doi` (kể cả kỹ năng đang huỷ / bỏ sắp được đưa lại — PR-MTGON)

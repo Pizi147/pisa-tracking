@@ -13,6 +13,7 @@ import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '..
 import { writeAudit } from '../platform/audit.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
+import { mt0TheoFinal } from '../fasttrack/mt0.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, periodById, weekInfo } from '../platform/week.ts';
 import { TUAN_BAN_KN_SQL, TUAN_BAN_LUOT_SQL, apMonChoLuotMoi, recomputeCompletionWeek, tinhLaiMtCu, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { allProgrammes, programmeByCode, taoBaiThuongMacDinh, type ProgrammeInfo } from '../normal/regular.ts';
@@ -765,21 +766,8 @@ function doiBaiTheoMoc(p: Principal, classId: number, kind: 'progress' | 'final'
   ).run(now, cu.id, moi.id, classId, kind);
   capNhatConOChoLop([classId]);   // TD7b: tuần của kỹ năng + bài vừa dời cả lớp
   henDienMoc({ lop: [classId] });   // mốc PA quy chế (MT kế / MT cuối / Cuối khoá) theo lịch lớp mới
-  if (kind === 'final') {
-    /* MT0 chưa thi, chưa ai dời tay → tuần ĐẦU của Final cùng khoá (như `mt0TheoFinal`). */
-    const dich = (cy: string) => `(SELECT k.planned_period_id FROM assessment_attempts f JOIN attempt_skills k ON k.attempt_id = f.id AND k.required = 1 AND k.sit_status != 'cancelled'
-                                     JOIN report_periods pr ON pr.id = k.planned_period_id
-                                    WHERE f.cycle_id = ${cy} AND f.kind = 'final' AND f.class_id = ? AND f.status != 'cancelled' ORDER BY pr.week_start LIMIT 1)`;
-    const mt0 = `SELECT m.id FROM assessment_attempts m
-                  WHERE m.kind = 'mt0' AND m.status = 'planned' AND m.cycle_id IN (SELECT cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled')
-                    AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = m.id AND k.plan_source != 'auto')
-                    AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = m.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL))`;
-    conn.prepare(`UPDATE attempt_skills SET planned_period_id = COALESCE(${dich('(SELECT cycle_id FROM assessment_attempts WHERE id = attempt_skills.attempt_id)')}, planned_period_id), updated_at = ? WHERE attempt_id IN (${mt0})`)
-      .run(classId, now, classId);
-    conn.prepare(`UPDATE assessment_attempts SET planned_period_id = COALESCE(${dich('assessment_attempts.cycle_id')}, planned_period_id), updated_at = ? WHERE id IN (${mt0})`)
-      .run(classId, now, classId);
-    capNhatConOCho((conn.prepare(mt0).all(classId) as any[]).map((r) => r.id));   // TD7b: MT0 đi theo Final (có thể ở lớp khác)
-  }
+  /* MT0 chưa thi, chưa ai dời tay đi theo Final (N335: luật theo tuần Final MỚI của lớp). */
+  if (kind === 'final') mt0TheoFinal(p.userId, (conn.prepare(`SELECT cycle_id FROM assessment_attempts WHERE class_id = ? AND kind = 'final' AND status != 'cancelled'`).all(classId) as any[]).map((r) => r.cycle_id));
   writeAudit({ actorUserId: p.userId, action: 'class.progress.doi_bai', entityType: 'class', entityId: classId, entityLabel: kind,
     before: { week: cu.code }, after: { week: moi.code, kyNang: soKn } });
 }
