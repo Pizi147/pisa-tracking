@@ -682,13 +682,13 @@ function kiemDotNoi(a: any, kyNang: YeuCauKyNang[], duaLai: Set<KyNangKH> = new 
     const b = bai[d.i];
     const khoa = cheDo === 'ft' ? khoaCuoiTuan({ tuan: [d.row.week_start, d.pr.week_start], homNay, quanTri: !!pre.quanTri }) : null;
     if (khoa) { b.ghiChu = 'chan'; b.cau = khoa; continue; }
-    if (vuot.chan) { b.ghiChu = 'canh-bao'; b.cau = vuot.chan; continue; }   // RKC: luật MT0 cảnh báo cần xác nhận, không chặn
     let c = checks.get(d.pr.week_start);
     if (!c) {
       c = checkWeekVsNeighbours({ cycleId: a.cycle_id, attemptNo: a.attempt_no, excludeAttemptId: a.id, newWeekStart: d.pr.week_start, kind: a.kind, boQua: pre.boQua });
       checks.set(d.pr.week_start, c);
     }
-    if (c.blockers.length) { b.ghiChu = 'chan'; b.cau = c.blockers.join(' '); }
+    if (c.blockers.length) { b.ghiChu = 'chan'; b.cau = c.blockers.join(' '); }   // N130 trùng tuần xét trước: không để câu MT0 che mất
+    else if (vuot.chan) { b.ghiChu = 'canh-bao'; b.cau = vuot.chan; }   // RKC: luật MT0 cảnh báo cần xác nhận, không chặn
     else if (c.warnings.length) { b.ghiChu = 'canh-bao'; b.cau = c.warnings.join(' '); }
   }
   if (pre.thuTu && a.kind === 'mock' && doi.length) {
