@@ -475,7 +475,7 @@ export function dongLuotDiemCua(p: Principal, attemptIds: readonly number[]): Ma
     const ovr = d?.ovr ?? kq.overall ?? null;
     const kn = { l: o(KN_LUOT_BANG.l), r: o(KN_LUOT_BANG.r), w1: o(KN_LUOT_BANG.w1), w2: o(KN_LUOT_BANG.w2), s: o(KN_LUOT_BANG.s) };
     /* N314: kỹ năng bị huỷ mà ô trống — `writing` của dòng lịch phủ cả W1 · W2. 0 câu (dòng lịch đã nạp). */
-    const { huyKn: hk } = huyVangKn(bundle.skillRows.get(a.id));
+    const { huyKn: hk } = huyVangKn(bundle.skillRows.get(a.id), scores);
     const huyKn = Object.fromEntries((Object.keys(kn) as KnLuot[]).flatMap((k) => {
       const ma = hk[KN_LUOT_BANG[k]] ?? (k === 'w1' || k === 'w2' ? hk.writing : undefined);
       return kn[k] === null && ma !== undefined ? [[k, ma]] : [];

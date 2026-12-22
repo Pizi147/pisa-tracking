@@ -64,6 +64,9 @@ export async function runPrDot10bTests(t: YThucTestKit) {
   /* ---------------------------------------------------------------- Việc 7 (N342) */
   const attempts: any = await import('../fasttrack/attempts.ts');
   const regular: any = await import('../normal/regular.ts');
+  const prof: any = await import('../students/profile.ts');
+  const classes: any = await import('../classes/classes.ts');
+  const tongHop: any = await import('../phanTich/tongHop.ts');
   /** Đưa mọi kỹ năng của lượt về tuần thi `tuan`, chưa điểm, chưa vắng. */
   const datTuan = (aid: number, tuan: string) => {
     const pid = ensurePeriod(tuan).id as number;
@@ -94,6 +97,24 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(attempts.saveScore(P.lrTeacher, a, 'listening', { noShow: false }, '2026-11-25').boKhongDuThi === true && !o('2026-11-25').noShow, 'Khôi phục về ô chờ điểm');
     const gan = attempts.saveScore(P.lrTeacher, a, 'listening', { noShow: true }, '2026-11-04').vang;
     assert(gan?.kq === 'doi' && /^Đã ghi vắng L · dời /.test(shared.cauDaGhiVang('L', undefined, gan)) && kn(a, 'listening').absence_move_count === 1, `tuần gần: ${JSON.stringify(gan)}`);
+  }));
+  check('Dot10-7d · bảng Mock Test ở hồ sơ HV, hồ sơ lớp, Phân tích, SOS: ô "-" ở MT cũ ghi "Đã huỷ" (không thi), W1 và W2 gộp một kỹ năng; có điểm thì thôi', () => thu(() => {
+    const a = luotCua('MB FT 101', 'mock'); datTuan(a, '2026-11-02');
+    const x = one('SELECT student_id sid, cycle_id cy, class_id lop FROM assessment_attempts WHERE id = ?', a);
+    conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'speaking', 6, '2026-11-24')`).run(a);   // bảng hồ sơ lớp chỉ lấy MT có ít nhất một điểm
+    for (const k of ['listening', 'writing1', 'writing2']) attempts.saveScore(P.mbManager, a, k, { noShow: true }, '2026-11-25');
+    const hs = () => { xoaNho(); return (prof.studentProfile(P.admin, x.sid, x.cy) as any).attempts.find((y: any) => y.id === a); };
+    const mong = JSON.stringify({ listening: 4, writing: 4 });
+    assert(JSON.stringify(hs().huyKn) === mong && shared.lyDoHuyTuMa(4) === 'không thi', JSON.stringify(hs().huyKn));
+    xoaNho();
+    const ds = (classes.classRoster(P.admin, x.lop) as any[]).flatMap((r) => r.history ?? []), lop = ds.find((y: any) => y.id === a);
+    assert(lop, `bảng hồ sơ lớp không có lượt ${a}: ${JSON.stringify(ds.map((y: any) => y.id))}`);
+    assert(JSON.stringify(lop.huyKn) === mong, `hồ sơ lớp: ${JSON.stringify(lop.huyKn)}`);
+    xoaNho();
+    const pt = tongHop.dongLuotDiemCua(P.admin, [a]).get(a);
+    assert(pt.huyKn?.l === 4 && pt.huyKn?.w1 === 4 && pt.huyKn?.w2 === 4 && pt.huyKn?.r === undefined, `Phân tích: ${JSON.stringify(pt.huyKn)}`);
+    attempts.saveScore(P.mbManager, a, 'listening', { noShow: false }, '2026-11-25');
+    assert(JSON.stringify(hs().huyKn) === JSON.stringify({ writing: 4 }), `Khôi phục: ${JSON.stringify(hs().huyKn)}`);
   }));
   check('Dot10-7b · lớp thường: cùng luật, cùng chữ; Khôi phục trả ô về chờ điểm, tuần đứng yên', () => thu(() => {
     const a = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN students s ON s.id = a.student_id AND s.status = 'active' WHERE a.kind = 'progress' AND a.status != 'cancelled' AND c.status = 'active' ORDER BY a.id LIMIT 1`).id as number;
@@ -246,7 +267,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
   };
   /** Toàn bộ lịch MT của lộ trình: tuần gốc, tuần từng kỹ năng, nguồn xếp. */
   const lich = (cy: number) => JSON.stringify(all(
-    `SELECT a.attempt_no, a.planned_period_id, a.plan_source, a.status, k.skill, k.planned_period_id kp, k.plan_source ks FROM assessment_attempts a
+    `SELECT a.attempt_no, a.planned_period_id, a.tuan_goc_id, a.plan_source, a.status, k.skill, k.planned_period_id kp, k.plan_source ks FROM assessment_attempts a
        LEFT JOIN attempt_skills k ON k.attempt_id = a.id WHERE a.cycle_id = ? ORDER BY a.id, k.skill`, cy));
   const tuanMt = (cy: number) => new Map(all(`SELECT a.attempt_no no, p.week_start w FROM assessment_attempts a LEFT JOIN report_periods p ON p.id = a.planned_period_id
       WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status != 'cancelled'`, cy).map((r) => [r.no as number, r.w as string | null]));
@@ -256,6 +277,10 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const a = luotSo(cy, no);
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, plan_source = ? WHERE id = ?').run(pid(w), nguon, a);
     conn.prepare('UPDATE attempt_skills SET planned_period_id = ?, plan_source = ? WHERE attempt_id = ?').run(pid(w), nguon, a);
+    xoaNho();
+  };
+  const tayKn = (cy: number, no: number, k?: string) => {
+    conn.prepare(`UPDATE attempt_skills SET plan_source = 'manual' WHERE attempt_id = ?1 AND (?2 IS NULL OR skill = ?2)`).run(luotSo(cy, no), k ?? null);
     xoaNho();
   };
   /** Ba đường đổi tuần, cùng dáng: xem trước · lưu · Hoàn tác. Lớp FT đi đường khai giảng nên HV phải bắt đầu đúng khai giảng cũ. */
@@ -300,6 +325,11 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       'đã qua': (cy) => xepLai(cy, 1, W(-3)),
       'trùng tuần': (cy) => xepLai(cy, 3, W(13), 'manual'),
       'đảo thứ tự': (cy) => xepLai(cy, 2, W(8), 'manual'),
+      /* Bấm dời ở lưới / Kế hoạch Test ghi dấu người xếp ở KỸ NĂNG, lượt vẫn `auto` (bấm thử 23/12: hộp hứa dời, tải lại vẫn tuần cũ). */
+      'xếp tay cả bốn kỹ năng': (cy) => tayKn(cy, 2),
+      'xếp tay một kỹ năng': (cy) => tayKn(cy, 2, 'speaking'),
+      'xếp tay kỹ năng, tuần muộn': (cy) => { xepLai(cy, 2, W(13)); tayKn(cy, 2, 'writing'); },
+      'một kỹ năng đang vắng': (cy) => { conn.prepare(`UPDATE attempt_skills SET sit_status = 'absent' WHERE attempt_id = ? AND skill = 'reading'`).run(luotSo(cy, 2)); xoaNho(); },
       'chưa có tuần': (cy) => { const a = luotSo(cy, 3); conn.prepare('UPDATE assessment_attempts SET planned_period_id = NULL WHERE id = ?').run(a); conn.prepare('UPDATE attempt_skills SET planned_period_id = NULL WHERE attempt_id = ?').run(a); xoaNho(); },
     };
     let coDoi = 0, coGiu = 0;
@@ -317,6 +347,14 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       const sx = (x: any[]) => JSON.stringify([...x].sort((a, b) => a.mt - b.mt).map((m) => [m.studentId, m.mt, m.tuanCu, m.tuan]));
       assert(sx(xem) === sx(that), `${ten} · ${ca} · ${buoc}: xem ${sx(xem)} · thật ${sx(that)}`);
       if (that.length) coDoi += 1; if (that.length < t0.size) coGiu += 1;
+      /* Tuần của lượt = tuần muộn nhất của kỹ năng (tải lại, tính lại không kéo về); N204: MT đã dời thì tuần gốc theo tuần mới, MT đứng yên giữ mọi dòng. */
+      for (const a of all(`SELECT a.attempt_no no, a.planned_period_id p, a.tuan_goc_id g, (SELECT k.planned_period_id FROM attempt_skills k JOIN report_periods r ON r.id = k.planned_period_id
+          WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled' ORDER BY r.week_start DESC LIMIT 1) kp FROM assessment_attempts a WHERE a.cycle_id = ? AND a.kind = 'mock'`, h.cy)) {
+        assert(a.p === a.kp, `${ten} · ${ca} · ${buoc}: MT${a.no} tuần lượt ${a.p} · kỹ năng ${a.kp}`);
+        if (that.some((x) => x.mt === a.no)) assert(a.g === a.p, `${ten} · ${ca} · ${buoc}: MT${a.no} đã dời, tuần gốc còn ${a.g}, tuần ${a.p}`);
+      }
+      const dong = (s: string) => JSON.stringify((JSON.parse(s) as any[]).filter((x) => !that.some((y) => y.mt === x.attempt_no)));
+      assert(dong(lich(h.cy)) === dong(l0), `${ten} · ${ca} · ${buoc}: MT không có trong hộp phải đứng yên từng kỹ năng`);
     });
     assert(coDoi > 20 && coGiu > 20, `tiền đề: phải có cả ca dời lẫn ca giữ (${coDoi} / ${coGiu})`);
   });
