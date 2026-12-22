@@ -55,10 +55,10 @@ export async function runPrDongChiNhanhTests(t: YThucTestKit) {
     const viec = (ma: string, cn: number | null, o: Record<string, unknown> = {}) => them('tasks', { code: `DCN-${ma}`, title: `Việc ${ma}`, branch_id: cn, created_by: P.admin.userId, created_at: LUC, ...o });
     const gan = (task: number, sid: number) => them('task_students', { task_id: task, student_id: sid, created_at: LUC });
     const v = {
-      chi: viec('chi', CP), chung: viec('chung', HD, { class_id: hv.lop }), cuaCn: viec('cn', HD), khac: viec('khac', CP), con: 0,
+      chi: viec('chi', CP), chung: viec('chung', HD, { class_id: hv.lop }), chungLop: viec('chungLop', null, { class_id: hv.lop }), cuaCn: viec('cn', HD), khac: viec('khac', CP), con: 0,
     };
     v.con = viec('con', null, { parent_task_id: v.chi });
-    gan(v.chi, hv.id); gan(v.chung, hv.id); gan(v.chung, hvCp); gan(v.khac, hvCp);
+    gan(v.chi, hv.id); gan(v.chung, hv.id); gan(v.chung, hvCp); gan(v.chungLop, hv.id); gan(v.chungLop, hvCp); gan(v.khac, hvCp);
     for (const [loai, id] of [['van_hanh', v.cuaCn], ['van_hanh', v.khac], ['sos', luot], ['bo_sung_ho_so', hv.id]] as const) them('viec_theo_doi', { loai, ref_id: id, user_id: P.admin.userId, nguon: 'tay', luc: LUC });
     const tin = (o: Record<string, unknown>) => them('notifications', { user_id: P.admin.userId, kind: 'thu', title: 'Tin thử', dedup_key: `dcn:${++lan}`, created_at: LUC, ...o });
     const tinMat = [tin({ entity_type: 'student', entity_id: hv.id }), tin({ entity_type: 'classes', entity_id: hv.lop }), tin({ duong: `/hoc-vien/${hv.id}?tab=y-thuc` }), tin({ duong: `/cong-viec?viec=${encodeURIComponent(`score:${hv.lop}|mock|p1|u2`)}` }),
@@ -142,6 +142,7 @@ export async function runPrDongChiNhanhTests(t: YThucTestKit) {
     assert(!co(v.chi) && !co(v.con) && !co(v.cuaCn), 'việc của chi nhánh đóng / chỉ gắn HV đóng còn');
     assert(co(v.khac)?.cn === CP, 'việc chi nhánh khác');
     assert(co(v.chung)?.cn === CP && co(v.chung).lop === null, `việc chung: ${JSON.stringify(co(v.chung))}`);
+    assert(co(v.chungLop)?.cn === CP && co(v.chungLop).lop === null, `việc chung lấy chi nhánh từ lớp: ${JSON.stringify(co(v.chungLop))}`);
     assert(JSON.stringify(hang('SELECT student_id AS s FROM task_students WHERE task_id = ?', v.chung)) === JSON.stringify([{ s: hvCp }]), 'việc chung còn đúng HV chi nhánh kia');
   }));
 
@@ -171,12 +172,26 @@ export async function runPrDongChiNhanhTests(t: YThucTestKit) {
     assert(demHet() === truoc && !fs.readdirSync(luu).length, 'đã xoá / đã ghi tệp');
   }));
 
-  check('DCN-6 · tệp Excel ghi dở, thư mục đã có, hoặc xoá lỗi giữa chừng → không mất dòng nào', () => thu((luu) => {
+  check('DCN-8 · người chỉ có vai ở đây nhưng còn được phân công lớp chi nhánh khác → xem trước nêu, --lam dừng', () => thu((luu) => {
+    dung();
+    them('teacher_assignments', { user_id: gvChi, class_id: mot('SELECT id FROM classes WHERE branch_id = ? ORDER BY id LIMIT 1', CP).id, skill: 'reading', status: 'active', effective_from: '2026-07-01', created_at: LUC });
+    const truoc = demHet();
+    assert(xemDongChiNhanh('HD')!.cheo.some((c) => c.bang === 'teacher_assignments' && c.dong === 1), 'xem trước phải nêu');
+    assert(/chi nhánh khác/.test(loiCua(() => dongChiNhanh('HD', luu))) && demHet() === truoc, 'phải dừng');
+  }));
+
+  check('DCN-6 · tệp Excel ghi dở, bản .sqlite hỏng, thư mục đã có, hoặc xoá lỗi giữa chừng → không mất dòng nào', () => thu((luu) => {
     dung();
     const truoc = demHet(), goc = fs.writeFileSync;
     (fs as any).writeFileSync = (f: any, d: any, ...a: any[]) => goc(f, String(f).endsWith('.xlsx') ? d.slice(0, d.length >> 1) : d, ...a);
     try { assert(/Excel/.test(loiCua(() => dongChiNhanh('HD', luu))), 'Excel dở phải dừng'); } finally { (fs as any).writeFileSync = goc; }
     assert(demHet() === truoc && !fs.readdirSync(luu).length, 'Excel dở: đã xoá dòng / còn tệp dở');
+
+    const chep = fs.copyFileSync;
+    (fs as any).copyFileSync = (tu: any, den: any, ...a: any[]) => { chep(tu, den, ...a); goc(den, Buffer.alloc(fs.statSync(den).size)); };   // đủ byte, hỏng nội dung
+    let hong = '';
+    try { hong = loiCua(() => dongChiNhanh('HD', luu)); } finally { (fs as any).copyFileSync = chep; }
+    assert(/\.sqlite/.test(hong) && demHet() === truoc && !fs.readdirSync(luu).length, `bản .sqlite hỏng phải dừng: ${hong}`);
 
     conn.exec(`CREATE TRIGGER dcn_loi BEFORE DELETE ON branches BEGIN SELECT RAISE(ABORT, 'lỗi thử'); END`);
     const e = loiCua(() => dongChiNhanh('HD', luu));

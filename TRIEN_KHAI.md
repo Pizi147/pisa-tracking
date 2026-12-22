@@ -399,7 +399,7 @@ npm run dong-chi-nhanh -- <MÃ>
 ```
 
 Lệnh này **chỉ xem**, không ghi gì: số lớp, HV, Test, Case, việc, người sẽ khoá, danh sách HV sẽ xoá, số dòng từng bảng. Đọc kỹ danh sách HV.
-Có dòng `CÓ DỮ LIỆU CHÉO` → dừng, chụp gửi session (HV đã học ở chi nhánh khác phải chuyển xong trước). Đúng rồi thì chạy thật:
+Có dòng `CÓ DỮ LIỆU CHÉO` → dừng, chụp gửi session (HV đã học ở chi nhánh khác phải chuyển xong trước; `teacher_assignments` = GV còn dạy chi nhánh khác mà chưa có vai ở đó). Đúng rồi thì chạy thật:
 
 ```powershell
 $env:LUU_TRU_DIR='H:\My Drive\PISA TRACKING\luu-tru'

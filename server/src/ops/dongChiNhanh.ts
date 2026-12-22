@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as XLSX from 'xlsx';
 import { chayHenNgay, db, laDbTuXa, tx } from '../db.ts';
+import { demoToday } from '../demoConfig.ts';
 import { ATTEMPT_KIND_LABEL, STUDENT_STATUS_LABEL, tenMon } from '../../../shared/domain/index.ts';
 import { dungXlsxSheet, type SheetXuat } from '../../../shared/xlsxSheet.ts';
 import { xoaTaiKhoanTrongGd } from '../platform/xoaTaiKhoan.ts';
@@ -203,7 +204,7 @@ function viecMat(cn: number, coMat: (b: string, id: unknown) => boolean): { mat:
 
 const soDong = (mat: Mat['mat']): SoDong[] => [...mat].map(([bang, s]) => ({ bang, dong: s.size })).sort((a, b) => b.dong - a.dong || a.bang.localeCompare(b.bang));
 
-/** Dòng sẽ mất mà trỏ một HV / lớp Ở LẠI. */
+/** Dòng sẽ mất mà trỏ một HV / lớp Ở LẠI + phân công đang chạy ở lớp nơi khác của người sắp khoá (không có vai ở đó). */
 function timCheo(m: Mat): SoDong[] {
   const kq = new Map<string, Set<number>>();
   for (const c of m.canh) {
@@ -211,6 +212,9 @@ function timCheo(m: Mat): SoDong[] {
     for (const x of hang(`SELECT x.rowid AS r FROM ${tenSql(c.bang)} x JOIN ${c.dich} d ON d.id = x.${c.cot} WHERE x.rowid IN ${TRONG} AND d.id NOT IN ${TRONG}${c.trong ? ` AND NOT (${c.trong})` : ''}`,
       J(m.mat.get(c.bang)!), J(m.mat.get(c.dich) ?? []))) (kq.get(c.bang) ?? kq.set(c.bang, new Set()).get(c.bang)!).add(x.r);
   }
+  const day = hang(`SELECT ta.id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id IN ${TRONG} AND ta.status = 'active' AND c.status = 'active' AND c.id NOT IN ${TRONG}
+    AND (ta.effective_to IS NULL OR ta.effective_to >= ?)`, J(m.khoa), J(m.mat.get('classes') ?? []), demoToday()).map((x) => x.id as number);
+  if (day.length) kq.set('teacher_assignments', new Set([...kq.get('teacher_assignments') ?? [], ...day]));
   return soDong(kq);
 }
 
@@ -315,11 +319,13 @@ function xoa(m: Mat): void {
   const conLai = new Map([...m.mat].map(([b, s]) => [b, demDong(c, b) - s.size]));
   c.pragma('defer_foreign_keys = ON');   // xoá theo bảng, thứ tự nào cũng được; khoá ngoại xét ở cuối
 
+  /* Trước khi gỡ lớp / đơn vị: việc không ghi chi nhánh riêng lấy chi nhánh từ hai cột đó. */
+  for (const [id, cn] of m.viecChung) c.prepare(`UPDATE tasks SET branch_id = ?1 WHERE id = ?2 AND COALESCE(branch_id, (SELECT branch_id FROM classes WHERE id = class_id),
+    (SELECT branch_id FROM reporting_units WHERE id = reporting_unit_id)) = ?3`).run(cn, id, m.id);
   for (const { bang, cot, dich, trong } of m.canh) {
     if (!trong || !m.mat.has(dich) || (bang === 'tasks' && cot === 'branch_id')) continue;
     c.prepare(`UPDATE ${tenSql(bang)} SET ${cot} = NULL WHERE ${cot} IN ${TRONG} AND (${trong}) AND rowid NOT IN ${TRONG}`).run(J(m.mat.get(dich)!), J(m.mat.get(bang) ?? []));
   }
-  for (const [id, cn] of m.viecChung) c.prepare('UPDATE tasks SET branch_id = ? WHERE id = ? AND branch_id = ?').run(cn, id, m.id);
   for (const t of hang(`SELECT id, cha_loai, cha_id, tuyen_loai, tuyen_khoa FROM tasks WHERE (cha_id IS NOT NULL OR tuyen_khoa IS NOT NULL) AND id NOT IN ${TRONG}`, J(m.mat.get('tasks') ?? []))) {
     if (m.mat.get(cuaViec(String(t.cha_loai)) ?? '')?.has(Number(t.cha_id))) c.prepare('UPDATE tasks SET cha_loai = NULL, cha_id = NULL WHERE id = ?').run(t.id);
     if (t.tuyen_loai && m.mat.get(TUYEN[t.tuyen_loai] ?? 'students')?.has(Number(t.tuyen_khoa))) c.prepare('UPDATE tasks SET tuyen_loai = NULL, tuyen_khoa = NULL WHERE id = ?').run(t.id);
@@ -357,7 +363,7 @@ export function dongChiNhanh(ma: string, goc: string): (XemDong & { thuMuc: stri
     const m = tinhMat(ma);
     if (!m) return null;
     const xem = tomTat(m);
-    if (xem.cheo.length) throw new Error(`Có dữ liệu nối với HV / lớp chi nhánh khác (${xem.cheo.map((x) => `${x.bang}: ${x.dong}`).join(', ')}) — chuyển xong các HV đó rồi chạy lại.`);
+    if (xem.cheo.length) throw new Error(`Có dữ liệu nối với HV / lớp chi nhánh khác (${xem.cheo.map((x) => `${x.bang}: ${x.dong}`).join(', ')}) — chuyển xong các HV đó, cấp vai ở chi nhánh kia cho GV còn dạy, rồi chạy lại.`);
     const thuMuc = luuTru(m, goc);
     try { xoa(m); } catch (e) { throw new Error(`${(e as Error).message} Chưa xoá gì; bản lưu trữ vẫn ở ${thuMuc}.`); }
     return { ...xem, thuMuc };
