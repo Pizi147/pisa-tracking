@@ -1,16 +1,16 @@
-# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt
+# Kế hoạch Đợt 10 · Nhắc việc, hạn có giờ, hạn mới, Admin nhập hộ, hạn chuyển lớp, Head không duyệt, chữ "Đã huỷ"
 
-> **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi Đợt 9 đã merge** (cùng sửa Công việc, `index.css`, `shared/domain`); nền là `origin/main` mới nhất.
+> **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi đợt Công việc mới VÀ đợt Final + MT0 đã merge** (cùng sửa `index.css`, `NhacViec.tsx`, `hanMacDinh.ts`, `chuyenLop.ts`, `schedule.ts`, `ChuyenLopPanel.tsx`); nền là `origin/main` mới nhất.
 
-**Mục tiêu:** đưa vào web sáu ý chủ SP nêu và duyệt 22/12. Một nhánh, một check, một PR.
+**Mục tiêu:** đưa vào web bảy ý chủ SP nêu và duyệt 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
 
-**Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable` polish / critique / audit, `unslop` polish.
+**Model:** Opus 5.5 · high. Phương án B: Sonnet 5.5 · high. Skill: gọi `thiet-ke` đầu tiên (K15, đang ở bước 5 dựng vì mockup đã duyệt), `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable`, `kiem.mjs --tu 1280 --bo 63,19`, `unslop` polish.
 
 **Nguồn:**
-- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
+- `plan.md` N324 (Admin nhập hộ), N325 (hạn mới), N326 (hạn có giờ), N327 (Nhắc việc), N333 (hạn chuyển lớp), N334 (Head không duyệt), N342 (chữ "Đã huỷ"); N234 ④, N209 4.1, N246, N2, N301, N91, N147, N73 ③, N20, N170, N179 ①, N146, N157, N226, L30.
 - Thiết kế đã duyệt: `thiet-ke.md` cùng thư mục. Mockup ĐÃ DUYỆT: `thiet-ke/v51/nhac-viec-han.html` (`?k=2` cả màn, **Cách 2** · `?k=3` vai và trạng thái · `?k=4` hạn có giờ).
 - Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
-- Số dòng dưới đây theo `f0afb15b1`; sau Đợt 9 có thể lệch, tìm theo tên hàm.
+- Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
 
 ## Ràng buộc
 - **Việc đang mở giữ hạn cũ.** Lời chủ SP 22/12 khuya: "những hạn cũ cứ để như cũ, chỉ có công việc mới thì cập nhật hạn mặc định mới". Không dòng nào đang mở được đổi hạn vì lên bản. **Ngày áp dụng** của cả đợt = 00:00 giờ VN ngày hôm sau ngày lên bản (Việc 1 và Việc 6 dùng chung một mốc).
@@ -126,12 +126,40 @@
 - [ ] Phép kiểm `Dot10-6`: mỗi loại trong bảy loại chạy đủ ba ca: hết hạn đúng ngày cuối (chưa duyệt) và hôm sau (đã duyệt, kết quả giống Head bấm) · lỗi luật (thẻ còn, có lý do, đúng một tin) · Head huỷ rồi quét lại (không tự duyệt lại). Thêm: một thẻ lỗi không kéo theo thẻ khác; hai lượt quét cùng lúc ra một kết quả; thẻ gửi trước ngày áp dụng không đổi; không có khoá thì không tự duyệt; người không phải Head không gọi được đường này qua API; Đề nghị bỏ bị từ chối vẫn chạy lại; Xin ý kiến vẫn chờ.
 - [ ] Trên bản chép: 7 thẻ đang chờ trước = sau khi quét. **Commit.**
 
+## Việc 7 · "Không dự thi" gọi là "Đã huỷ" (N342)
+**Cách làm:** chỉ đổi CHỮ và dáng ô. Dữ liệu `no_show_cu`, mã trạng thái `khong-du-thi`, tên hàm / trường (`khongDuThi`, `boKhongDuThi`), quyền, cách tính SOS, số lần vắng, kết quả: giữ nguyên. Không migrate. Áp cả Mock và lớp thường.
+
+| Chỗ thấy trên màn | Hôm nay | Sau |
+|---|---|---|
+| Ô ở Nhập điểm (`HopNhapDiem.tsx` `hienO`) | "Vắng" + dòng phụ "không dự thi" | "Đã huỷ" một dòng, dáng `huy` như ô huỷ đang có; rê chuột và trình đọc màn: "Đã huỷ · không thi" |
+| Lưới lớp thường, Tập trung một kỹ năng, lượt thường (`LuoiThuong.tsx`, `MotKyNang.tsx` `phu`, `LuotThuongPage.tsx` `tt`, `ScoreEntry.tsx` các chỗ `cell.khongDuThi`) | "Vắng" | "Đã huỷ" (chữ rê chuột như trên) |
+| Hồ sơ Mock, dòng kỹ năng (`MockDetailPage.tsx` `nhanTT`) | "Không dự thi" | "Đã huỷ" |
+| Kế hoạch Test, tra cứu MT (`oMt.ts` ba chỗ: `dongKn`, nhãn ô, `chipDongKyNang`) | "không dự thi" | "đã huỷ" / "Đã huỷ"; GIỮ kiểu ô `chua-lich`, tông `muted` để không thành việc còn nợ |
+| `fasttrack.ts` `noShowText` | "Không dự thi · Tuần {x}" | "Đã huỷ · không thi · Tuần {x}" |
+| Câu báo sau khi ghi (`vang.ts` `cauDaGhiVang`) | "Đã ghi Không dự thi · {mon}{em}" | "Đã huỷ {mon}{em}", Hoàn tác như cũ |
+| Mục ⋯ của ô đó (`HopNhapDiemHop.tsx`, chỉ nhánh `boKhongDuThi`) | "Bỏ vắng" | "Khôi phục". Ô vắng thường giữ "Bỏ vắng" |
+| Câu hệ quả trước khi bấm (`HopThaoTacMt.tsx` `cauHeQua`, `quyCheVanHanh.ts` hai chỗ) | "…ghi Không dự thi…" | "Tuần Test đã qua 2 tuần: ghi Đã huỷ cho {mon}, không dời, không tính lần vắng." · `"-" lúc này = Đã huỷ, không dời` |
+| "?" và hướng dẫn (`shared/huongDan/gv.ts`), chữ tiếng Anh (`shared/i18n/en`: `chuThi`, `mtVang`, `quyChe`, `quyCheVanHanh`, `hd3Khung`) | | sửa theo; bỏ khoá không còn ai dùng |
+
+- [ ] Quét chữ máy chủ gửi ra màn (`attempts.ts`, `absence.ts`, `regular.ts`, nhật ký). Chuỗi "Không dự thi" trong `server/src/migrate*` và trong ghi chú đã lưu ở DB **không đổi** (máy so chuỗi cũ).
+- [ ] Ô "Đã huỷ" loại này vẫn bấm được để nhập điểm hoặc Khôi phục như hôm nay; dáng `huy` không được khoá ô.
+- [ ] Hồ sơ Mock có hai loại "Đã huỷ" cạnh nhau (huỷ tay, huỷ vì vắng 2 lần, và loại này): lý do ở rê chuột phải khác nhau.
+- [ ] Phép kiểm `Dot10-7`: gõ "-" ở tuần thi cách 2 tuần (Mock và lớp thường) → ô "Đã huỷ", câu báo "Đã huỷ …", `no_show_cu = 1`, số lần vắng không tăng, tuần không dời, không Case / chuông; Khôi phục → ô chờ điểm; "-" ở tuần gần → vẫn "Vắng → {tuần}" / dời như cũ; quét `shared` + `web/src` không còn chuỗi "Không dự thi" / "không dự thi" ngoài chú thích.
+- [ ] Sửa phép kiểm so chữ cũ: `run.ts` (PR-G), `prOv11a`, `prMtVang` MV (câu đang đòi KHÔNG có chữ "huỷ"), `prUiChamTest`, `prChuThi` (danh sách `GIU`). Mỗi chỗ ghi "N342" trong mô tả PR. **Commit.**
+
+## Việc 8 · Chuyển lớp "Ngay hôm nay" từ Học viên & Lớp: panel không được biến mất (K5)
+**Lỗi có từ trước, thấy lúc bấm thử Đợt 9.** Học viên & Lớp › ⋯ cuối dòng HV › Chuyển lớp › Ngay hôm nay › Chuyển: panel đóng ngay, không câu báo, không Hoàn tác, không thấy phần bàn giao. Gốc: panel do chính dòng HV vẽ (`MenuEm` ở `DanhSachHvLop.tsx`, `tt.panels`); lưu xong danh sách tải lại, HV rời lớp cũ nên dòng mất và panel mất theo. Hồ sơ lớp không bị vì thao tác nằm ở cấp bảng.
+- [ ] Phần vẽ panel lên cấp danh sách: danh sách nhớ "HV đang mở thao tác" (HV + lớp lúc bấm), vẽ một `useThaoTacDongHocVien` theo HV đó; dòng chỉ gọi mở. Hook nhận quyền và mã lớp theo lớp của HV nên lấy từ bản nhớ, không lấy từ dòng đang vẽ. KHÔNG chữa bằng cách hoãn tải lại danh sách.
+- [ ] Mọi mục khác trong ⋯ của dòng (Sửa thông tin, Tạm dừng / Thôi học, Lộ trình tiếp theo, Kết quả thi thật) đi cùng đường nên cũng hết lỗi này; thử Thôi học.
+- [ ] Phép kiểm `Dot10-8` (quét mã): `MenuEm` không tự vẽ panel. Bấm thử: bước 15. **Commit.**
+
 ## Tốc độ + compute (K18)
 - Nhắc việc: 0 request mới, tính trên bản `/my-work` đã tải.
 - `/my-work`: thêm đúng 1 câu đọc `viec_han_gio` (chỉ có dòng của việc người ta chọn giờ). Loại báo PH đọc trong câu sẵn có.
 - Việc 1: 0 câu mới (bản hạn đã nhớ trong tiến trình).
 - Việc 5: 0 câu mới; hạn tính trong cùng câu ghi. Việc BPXL đổi hạn: tối đa 1 câu cho cả lô.
 - Việc 6: lượt quét không có thẻ quá hạn thì số câu như nay. Có thẻ thì mỗi thẻ bằng một lần Head bấm Duyệt; quét chạy một lần mỗi 60 giây cho cả hệ thống.
+- Việc 7, 8: 0 câu mới, 0 request mới.
 - Ghi số câu và thời gian `/my-work`, Công việc, chuông trước | sau vào mô tả PR; trần ở `tocDoDuong.ts` chỉ được nới đúng 1 câu.
 
 ## Câu hỏi logic (K19)
@@ -154,6 +182,8 @@
 | GVCN đề xuất chuyển lớp mà chưa chọn lớp | thẻ còn chờ, Head và GVCN thấy lý do | Dot10-6 |
 | GV đề nghị bỏ việc, Head im lặng | việc được bỏ, khôi phục được | Dot10-6 |
 | Head huỷ một thẻ tự duyệt | thẻ về chờ và ở yên đó | Dot10-6 + bấm thử |
+| Gõ "-" cho bài đã qua 2 tuần | ô "Đã huỷ", không tính lần vắng, khôi phục được | Dot10-7 |
+| Gõ "-" cho bài tuần này | vẫn là Vắng, dời tuần sau | Dot10-7 |
 
 ## Bấm thử cuối đợt (K13)
 Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
@@ -170,6 +200,8 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 11. GV gửi Thêm PA và GVCN gửi Đề nghị bỏ; đẩy ngày qua hạn; hai bên nhận tin, PA chạy, việc bỏ.
 12. Head mở Đã xử lý, thấy "Tự duyệt · quá hạn", bấm Huỷ quyết định, tải lại trang, thẻ vẫn chờ.
 13. GVCN đề xuất chuyển lớp không chọn lớp, qua hạn: thẻ còn chờ và có lý do ở cả hai bên.
+14. GV gõ "-" cho một bài MT cách 3 tuần: ô "Đã huỷ", rê chuột thấy "không thi", Khôi phục, nhập điểm; xem cùng ô ở Kế hoạch Test và hồ sơ Mock.
+15. Học viên & Lớp › ⋯ › Chuyển lớp › Ngay hôm nay: panel còn, có câu báo và Hoàn tác.
 Ảnh: Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
 
 ## Xong khi
