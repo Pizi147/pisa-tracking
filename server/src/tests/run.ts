@@ -10541,6 +10541,9 @@ await runPrFinalMt0Tests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 /* N348 (chủ SP 22/12): `npm run sua-lich-mt` — lịch MT Monbay theo DSHS + điền điểm L / R còn trống. */
 const { runPrSuaLichMtTests } = bocTep('prSuaLichMt', await import('./prSuaLichMt.tests.ts'));
 await runPrSuaLichMtTests({ check, assert, assertThrows, conn, P } as any);
+/* Đợt 11 (N331, N332, N339): MT mới còn SOS → Chạy thêm / Thay / Giữ; gộp việc Case theo khoá mới. */
+const { runPrDot11CaseTests } = bocTep('prDot11Case', await import('./prDot11Case.tests.ts'));
+await runPrDot11CaseTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 const { runPrCongViecMoiTests } = bocTep('prCongViecMoi', await import('./prCongViecMoi.tests.ts'));
 await runPrCongViecMoiTests({ check, assert, assertThrows, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */

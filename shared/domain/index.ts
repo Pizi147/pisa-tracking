@@ -133,3 +133,4 @@ export * from './congViecNhe.ts';
 export * from './tongQuanVai.ts';
 export * from './luuTru.ts';
 export * from './tenBuoc.ts';
+export * from './chonPa.ts';
