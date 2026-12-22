@@ -191,7 +191,7 @@ export async function runPrBangVanHanhTests(t: YThucTestKit) {
     const eq = (a: string, b: string, m: string) => assert(a === b, `${m}: ${a} ≠ ${b}`);
     eq(vh.vaiDong('viec', 'xac_nhan_pa', co('GV'), co('Head')), 'GV', 'A: dạy ở chi nhánh + grant toàn hệ thống → Xác nhận PA là GV');
     eq(vh.vaiDong('viec', 'xac_nhan_pa', co('Head', 'GV')), 'Head', 'A: Head ở chính chi nhánh → Head');
-    eq(vh.vaiDong('viec', 'buoc_tiep', co('GV'), co('Head')), 'Head', 'A: việc chỉ Head làm → grant toàn hệ thống vẫn Head');
+    eq(vh.vaiDong('viec', 'buoc_tiep', co('GV'), co('Head')), 'Head', 'A · N6: việc của TVV, người giữ không có vai TVV → lùi về Head toàn hệ thống');
     eq(vh.vaiDong('bai', 'speaking', co(), co('Head')), 'GV', 'bài chấm của Quản trị → GV');
     eq(vh.vaiDong('bai', 'writing1', co('Head')), 'GV', 'bài chấm của Head dạy lớp → GV');
     /* B: việc không lớp của HV lớp FT → chỉ khung FT. */

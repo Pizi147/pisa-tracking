@@ -70,4 +70,20 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     const w = doc('web/src/modules/students/ChuyenLopPanel.tsx');
     assert((w.match(/<LopTuanCuoi \/>/g) ?? []).length === 2 && (w.match(/\{oLop\}\{nhacTuan\}/g) ?? []).length === 2, 'một HV + nhiều HV');
   });
+
+  /* ---------------------------------------------------------------- Việc 4 (N6) */
+  const vn: any = await import('../phanTich/vaiNghiaVu.ts');
+  check('Dot9-4 · hai việc sau thi tính cho TVV (kể cả TVV trưởng kiêm CX), không tính phần GV; HV không có TVV → Head làm thay ra vai Head; người trên sổ = TVV của HV', () => {
+    const co = (...v: string[]) => new Set(v);
+    for (const k of ['thi_that', 'buoc_tiep']) {
+      const v = (ds: Set<string>, toan = co()) => vn.vaiDong('viec', k, ds, toan);
+      assert(v(co('TVV')) === 'TVV' && v(co('CX', 'TVV')) === 'TVV' && v(co()) === 'TVV', `${k}: TVV`);
+      assert(v(co('Head', 'GV')) === 'Head' && v(co('GV'), co('Head')) === 'Head', `${k}: Head làm thay`);
+      assert(!vn.laPhanGv(v(co('GV', 'TVV'))), `${k}: không vào phần GV`);
+    }
+    const lech = one(`SELECT COUNT(*) n FROM nghia_vu n JOIN teacher_assignments ta ON ta.class_id = n.lop AND ta.user_id = n.nguoi AND ta.is_core = 1 AND ta.status = 'active'
+      JOIN students s ON s.id = n.hoc_vien WHERE n.kieu IN ('thi_that', 'buoc_tiep') AND n.nguoi != s.consultant_user_id
+        AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = n.nguoi AND ur.status = 'active' AND r.key IN ('manager', 'system_admin', 'consultant', 'lead_consultant'))`).n;
+    assert(lech === 0, `sổ không ghi GVCN: ${lech}`);
+  });
 }
