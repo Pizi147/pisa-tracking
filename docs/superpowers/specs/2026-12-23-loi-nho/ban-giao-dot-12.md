@@ -30,6 +30,10 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 22 · Đã sửa · Lọc lớp không còn tự thêm mục cột trái chỉ có việc đã xong (GV lọc CP FT 138 từng thấy "Hồ sơ & lộ trình" trống). Gõ chữ tìm hay xem Đã hoàn thành thì như cũ.
 - 23 · Đã sửa · Sang Lưu trữ giữ lọc lớp (`?lop=`, `maLop` chỉ để ghi chữ); Lưu trữ › Công việc có nút "CP FT 138 ✕" để bỏ lọc.
 - 26 · Đã sửa (PTA thêm) · "Thi thậtchưa có TVV" và "chưa có TVVHân Đinh" dính nhau: dấu " · " bám theo chuỗi `chu` rỗng. Giờ CSS chèn dấu theo phần đã vẽ (`.cv-kt-them`, một luật cho chữ phụ + người phụ trách). Mục Thi thật không có dấu thừa ở đầu.
+- 27 · Đã sửa (PTA thêm) · Thẻ kỹ năng ở hồ sơ HV ghi "Đã huỷ" (trước: "chưa có điểm") khi kỹ năng chưa có điểm nào và có lượt bị huỷ. Lượt sau chưa nhập điểm vẫn ghi "Đã huỷ" (theo đúng điều kiện PTA). Ảnh `docs/anh/dot-12/m27-truoc-1440.png`, `m27-sau-1440.png`.
+- 28 · Đã sửa (PTA thêm) · Yêu cầu của tôi bỏ tên loại khi tiêu đề đã nói đủ; chỉ Xử lý vi phạm không có ngữ cảnh mới còn ghi. Cột tên vừa đúng tên, Thông tin lấy phần còn lại, dài quá thì xuống dòng (`.cvA-yc`). Đo GV 14 dòng: 1440 cắt 14 → 0, 1280 cắt 0. Ảnh `m28-truoc-*.png`, `m28-sau-*.png` (1440, 1280).
+
+Phép kiểm sau mục 27–28: `prEn`, `prDuyet`, `prDuyetQl` 435 đạt; `build:server`, `tsc` web, 9 `kiem-*.mjs` trong check đạt.
 
 Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`): 2521 đạt, 5 đỏ. 1 của đợt này (6c ① `KhungPanel`, mục 17) đã sửa, xanh. 4 còn lại có từ bản 10b đã gộp (`ba24696ff`): PR-HVL (7), BANG-2, BANG-3 (`HopDoiMt.tsx`), PR-27 A8 2 (`mt-se-doi`). Nhánh 10b có commit `b388017a3` sau đó để sửa, CHƯA gộp (chờ PTA báo sha). `tsc` web + 9 `kiem-*.mjs`: đạt. Chưa chạy check đầy đủ.
 
