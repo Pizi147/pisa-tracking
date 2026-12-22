@@ -1409,7 +1409,7 @@ export function setSkillScope(
   /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). MT0 ↔ MT1 lệch thứ tự chỉ là câu hỏi lúc xếp (N340 ⑦) → giữ tuần;
      chỉ trùng đúng tuần với MT khác (N130) mới bỏ. */
   const ktTuan = required && !giuHuy && row.week_start ? checkSkillWeekMove({ attemptId, skill: row.skill, newWeekStart: row.week_start }) : null;
-  const boTuan = !!ktTuan?.thuTu?.length && (!laLuotMt(attempt.kind) || ktTuan.blockers.length > 0);
+  const boTuan = !!(laLuotMt(attempt.kind) ? ktTuan?.blockers : ktTuan?.thuTu)?.length;   // giữa hai MT `thuTu` luôn rỗng
 
   return tx(() => {
     db()

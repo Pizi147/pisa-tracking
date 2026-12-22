@@ -23,7 +23,7 @@ import { apMonChoLuotMoi, boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTua
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from '../fasttrack/hoanTat.ts';
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 import { canRequest, duocGoDau } from '../fasttrack/absence.ts';
-import { classProgress, classProgressMany, lichMtCua } from '../classes/schedule.ts';
+import { classProgress, classProgressMany, lichMtCua, tuanFinalCacLop } from '../classes/schedule.ts';
 import { capNhatCuoiKhoaSauChuyen, dongBoCheTaiFinal } from './cuoiKhoa.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
@@ -1398,6 +1398,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
     for (const [id, r] of tuanTheoId(noShowPeriodIds)) { periodCode.set(id, r.code); periodStart.set(id, r.week_start); }   // TOC-DO-2511
   }
 
+  const tuanFinalLop = attempts.some((a) => a.kind === 'final') ? tuanFinalCacLop([classId]).get(classId) : null;   // N335: mốc theo lớp, không theo tuần HV thi bù
   return {
     class: { id: cls.id, code: cls.code, branchName: cls.branch_name, startDate: cls.start_date },
     programme: prog,
@@ -1509,7 +1510,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
         status: a.status,
         result,
         /** PR-LT2b: hướng gợi ý Cuối khoá — chỉ dòng Cuối khoá đủ điểm (null còn lại). Cùng luật `goiYCuoiKhoa` với hồ sơ HV / Excel. */
-        goiY: a.kind === 'final' ? goiYCuoiKhoa({ ct: prog.code, tyLe: result.tyLeTong, monTruot: failing, nguong: result.passThreshold, moc: result.mocNguong, tuanFinalLop: a.week_start, mon: result.skills }) : null,
+        goiY: a.kind === 'final' ? goiYCuoiKhoa({ ct: prog.code, tyLe: result.tyLeTong, monTruot: failing, nguong: result.passThreshold, moc: result.mocNguong, tuanFinalLop, mon: result.skills }) : null,
         /** Các Case gắn với những môn CHƯA ĐẠT của chính dòng này (theo học viên + khoá + hạng mục). */
         cases: dongCases,
         caseId: c?.id ?? null, caseStatus: c?.status ?? null, caseLevel: c?.level ?? null,

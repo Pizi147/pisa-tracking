@@ -11,6 +11,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { demHienTai } from '../platform/nguCanhRequest.ts';
 import { loadBundle, resultOf, type AttemptBundle, type ScoreRow } from '../fasttrack/attempts.ts';
 import { allProgrammes, evaluateRegular, nguongDatLop } from '../normal/regular.ts';
+import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { luotKck } from '../worklist/danhGia.ts';
 import { LUOT_XUAT_SQL } from '../students/tamDung.ts';
 import { chonTvvKhac, tenTvvTrongPhamVi } from '../cham/canCham.ts';
@@ -135,7 +136,7 @@ function dongFT(a: any, b: AttemptBundle): { d: DongFT; du: boolean } {
   return { d, du: r.complete };
 }
 
-function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: string[] }): { d: DongThuong; du: boolean } {
+function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: string[] }, tuanFinal: ReadonlyMap<number, string | null>): { d: DongThuong; du: boolean } {
   const scores = b.scores.get(a.id) ?? [];
   const skillRows = b.skillRows.get(a.id) ?? [];
   const r = evaluateRegular(boMonTheoLuot(prog.skills, daGhiLuot(skillRows, scores), a.bo_mon), scores, prog.code, nguongDatLop(a.class_id, prog.code), a.created_at, skillRows);   // P13: bộ môn theo lượt
@@ -148,7 +149,7 @@ function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: stri
     tyLeTong: phanTram(r.tyLeTong),
     /* PR-LT2b: cùng luật `goiYCuoiKhoa` với lưới / hồ sơ HV — chỉ Cuối khoá đủ điểm. */
     huong: a.kind === 'final' && r.tyLeTong !== null
-      ? goiYCuoiKhoa({ ct: prog.code, tyLe: r.tyLeTong, monTruot: r.skills.filter((m) => m.outcome === 'fail').map((m) => m.skill), nguong: r.passThreshold, moc: r.mocNguong, tuanFinalLop: a.week_start, mon: r.skills })?.nhanExcel ?? null : null,
+      ? goiYCuoiKhoa({ ct: prog.code, tyLe: r.tyLeTong, monTruot: r.skills.filter((m) => m.outcome === 'fail').map((m) => m.skill), nguong: r.passThreshold, moc: r.mocNguong, tuanFinalLop: tuanFinal.get(a.class_id), mon: r.skills })?.nhanExcel ?? null : null,
     // T58: lớp thường không có SOS — `tamThoi: false`, không "SOS tạm thời" trong trạng thái.
     trangThai: trangThaiLuotXuat({
       coDiem: r.scored, yeuCau: r.required, du: r.complete, lichSu: !!a.lich_su,
@@ -243,11 +244,12 @@ export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_L
     sheets.push({ ten: 'Mock Test', aoa: bangFT(dong, f.cot) });
   } else {
     const chuongTrinh = allProgrammes();
+    const tuanFinal = tuanFinalCacLop(luot.flatMap((a) => (a.kind === 'final' ? a.class_id : [])));   // N335: mốc theo lớp, không theo tuần HV thi bù
     const theoCt = new Map<string, DongThuong[]>();
     for (const a of luot) {
       const prog = a.programme_code ? chuongTrinh.get(a.programme_code) : null;
       if (!prog || prog.scoringMode !== 'ratio') continue;
-      const x = dongThuong(a, bundle, prog);
+      const x = dongThuong(a, bundle, prog, tuanFinal);
       if (f.chiDuDiem && !x.du) continue;
       if (!theoCt.has(prog.code)) theoCt.set(prog.code, []);
       theoCt.get(prog.code)!.push(x.d); dem(a, dongXemTruocThuong(x.d, homNay));

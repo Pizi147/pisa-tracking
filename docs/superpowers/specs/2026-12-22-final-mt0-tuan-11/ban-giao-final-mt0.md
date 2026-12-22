@@ -32,7 +32,8 @@ Session code do PTA Plan mở. Nguồn: `ke-hoach.md`, `thiet-ke.md` cùng thư 
 - Ruling: sổ nghĩa vụ không ghi ngay lúc chốt Lên FT, đối chiếu đêm tự sửa hạn. Sai thì: hạn trong sổ đúng muộn một đêm.
 - Ruling: kế hoạch cho rằng hạn bàn giao Chủ nhật tuần 11 đã có từ Đợt 10, code thật chưa có (`hanBanGiaoLenh` ra Chủ nhật tuần Final). Để Đợt 10 (N333) làm, không viết phép kiểm 24/01. Sai thì: hạn bàn giao của HV lên FT sớm một tuần tới khi Đợt 10 vào.
 - Ruling: panel Chuyển lớp nhiều HV không đổi; panel một HV chỉ đổi tuần khi tuần đang là tuần điền sẵn. Sai thì: Head tự chọn tuần.
-- Ruling: nhãn gợi ý ở Cuối khoá, Excel, hồ sơ, cột Kết quả xét mốc theo tuần của chính lượt Final (0 câu SQL thêm). Sai thì: HV thi bù qua mốc 04/01 thấy nhãn "+ bổ trợ" ở lớp luật cũ; bổ trợ thật vẫn theo tuần của lớp.
+- Ruling (thay bản cũ, PTA rà PR 3247): nhãn gợi ý ở lưới, Excel, hồ sơ, cột Kết quả xét mốc theo tuần Final của LỚP như bảng Cuối khoá, không theo tuần HV thi bù. Đọc một lần cho cả danh sách (`tuanFinalCacLop`), chỉ khi có Final (cột Kết quả: chỉ khi có môn trượt). Phép 8a.
+- Ruling: khôi phục một kỹ năng của MT vào tuần đã có MT khác thì kỹ năng về Chưa xếp (N130). Trước đó: MT sau trọn một tuần thì báo lỗi thứ tự, MT sau kéo sang tuần kế thì hai MT cùng tuần. Phép 8b.
 - Hạn mặc định đã lưu trước đây tự ghép khoá mới từ bản gốc (`cauHinh.ts` `ghep`).
 - Ruling (Việc 6): MT0 xếp tay ở lộ trình FT chỉ cần trước MT1, không tính "muộn nhất" theo tuần vào FT. Chỉ là câu hỏi lại, không chặn. Sai thì: Head xếp MT0 muộn mà không bị hỏi.
 - Ruling: MT0 máy đã huỷ mà người khôi phục thì thành MT0 của người, máy không huỷ lại khi đổi hướng. Sai thì: Head xoá tay.

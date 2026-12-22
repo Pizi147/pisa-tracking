@@ -666,8 +666,8 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     assert(dem('2027-01-11') === mon.length && dem('2026-12-28') === 0, `${dem('2027-01-11')} ${dem('2026-12-28')}`);
   });
   check('FinalMt0-5d · nhãn Kết quả của HV ELE 65 %: Final 11/01 → "lên + bổ trợ"; Final 28/12 → "lên" như cũ', () => {
-    const nhan = (attemptWeekStart: string) => d.ketQuaGanNhat({ mode: 'ratio', attemptLabel: 'Final', attemptKind: 'final', sosLevel: 1, provisional: false, scored: 4, required: 4, failed: 1,
-      overall: null, expectation: null, belowSkills: [], failedSkills: [{ skill: 'listening', score: 5, total: 10 }], chuongTrinh: 'ELE', tyLeTong: 0.65, attemptWeekStart }).dong1;
+    const nhan = (tuanFinalLop: string) => d.ketQuaGanNhat({ mode: 'ratio', attemptLabel: 'Final', attemptKind: 'final', sosLevel: 1, provisional: false, scored: 4, required: 4, failed: 1,
+      overall: null, expectation: null, belowSkills: [], failedSkills: [{ skill: 'listening', score: 5, total: 10 }], chuongTrinh: 'ELE', tyLeTong: 0.65, attemptWeekStart: '2027-01-04', tuanFinalLop }).dong1;
     assert(/bổ trợ/.test(nhan('2027-01-11')) && !/bổ trợ/.test(nhan('2026-12-28')), `${nhan('2027-01-11')} | ${nhan('2026-12-28')}`);
   });
 
@@ -1076,5 +1076,60 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       skillSch.setSkillWeek(QL, finalCua(a), 'speaking', ky('2027-01-18'));
       assert(tuanMt0(a) === '2027-01-25', `MT0 ${tuanMt0(a)}`);
     });
+  });
+
+  // ------------------------------------------------------------------ Rà PR 3247
+  const standing: any = await import('../students/standing.ts');
+  const hanhTrinh: any = await import('../students/hanhTrinh.ts');
+  const xuat: any = await import('../phanTich/xuatMt.ts');
+  const cuoiKhoa: any = await import('../normal/cuoiKhoa.ts');
+  /** Gợi ý của MỘT HV ở năm nơi: bảng Cuối khoá, lưới bài thi, Excel, hồ sơ, danh sách HV. */
+  const gopGoiY = (classId: number, sid: number) => {
+    xoaNho();
+    const tu = '2026-12-07', den = '2027-02-01';
+    const sheets = xuat.duLieuXuatMt(P.admin, { khung: 'thuong', chiNhanh: [], lop: [classId], thoiGian: { kieu: 'tuan', tu, den }, chiDuDiem: false, cot: 'gon' }).sheets;
+    const coBt = (x: unknown) => { const c = JSON.stringify(x); assert(/lên|Lên/.test(c), `không có gợi ý: ${c.slice(0, 200)}`); return /\+ bổ trợ/.test(c); };
+    return {
+      cuoiKhoa: coBt(cuoiKhoa.cuoiKhoaTheoHocVien(classId).get(sid).goiY.nhanNgan),
+      luoi: coBt(regular.regularSheet(P.admin, classId, 'final').rows.find((r: any) => r.studentId === sid).goiY.nhanNgan),
+      excel: coBt(sheets.flatMap((x: any) => x.aoa).filter((r: any) => r.some((o: any) => /^Lên /.test(String(o))))),
+      hoSo: coBt([...JSON.stringify(hanhTrinh.hanhTrinhHocVien(P.admin, sid, null)).matchAll(/"nhanNgan":"(→[^"]*)"/g)].map((m) => m[1])),
+      danhSach: coBt(d.ketQuaGanNhat(standing.standingFor([sid]).get(sid)).dong1),
+    };
+  };
+
+  check('FinalMt0-8a · gợi ý Cuối khoá theo tuần Final của LỚP, không theo tuần HV thi bù: năm nơi ghi giống nhau ở cả hai phía mốc', () => {
+    /* [tuần Final của lớp, tuần HV thi, kỹ năng dời, có bổ trợ] */
+    for (const [lopTuan, hvTuan, doi, bt] of [
+      ['2026-12-28', '2027-01-04', ['speaking'], false], ['2026-12-28', '2027-01-04', KN, false], ['2027-01-04', '2026-12-28', KN, true], ['2027-01-04', '2027-01-11', ['speaking'], true],
+    ] as [string, string, string[], boolean][]) {
+      thu('2026-12-22', () => {
+        const l = taoLop('ELE', lopTuan), [sid] = l.sids;
+        for (const k of doi) skillSch.setSkillWeek(P.admin, finalCua(sid), k, ky(hvTuan), { force: true, reason: 'Phép kiểm' });
+        doiNgay('2027-01-13');
+        nhap(sid, { listening: 45, reading: 70, writing: 70, speaking: 70 });
+        const g = gopGoiY(l.classId, sid);
+        assert(Object.values(g).every((x) => x === bt), `lớp ${lopTuan}, HV ${hvTuan} (${doi.length} kỹ năng), cần ${bt}: ${JSON.stringify(g)}`);
+      });
+    }
+  });
+
+  check('FinalMt0-8b · khôi phục kỹ năng của MT1 vào tuần MT2 đã chiếm: về Chưa xếp, không để hai MT cùng tuần (N130), không báo lỗi', () => {
+    /* MT2 trọn tuần 11/01, hoặc MT2 kéo Speaking sang 18/01 (tuần xong muộn hơn MT1 nên luật thứ tự không thấy). */
+    const kq = ['2027-01-11', '2027-01-18'].map((noi) => thu('2027-01-06', () => {
+      const l = taoFt(1, '2027-01-04'), [a] = l.sids;
+      skillSch.clearScoringModeCache();
+      kh.xepMoi(QL, { studentId: a, attemptNo: 1, tuan: { ...caTuan('2027-01-04'), writing: ky('2027-01-11') }, force: true });
+      const mt1 = get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock'`, a).id;
+      const w = () => get(`SELECT required r, planned_period_id t FROM attempt_skills WHERE attempt_id = ? AND skill = 'writing'`, mt1);
+      skillSch.setSkillScope(QL, mt1, 'writing', false, null); xoaNho();
+      skillSch.setSkillScope(QL, mt1, 'writing', true, null); xoaNho();
+      assert(w().r === 1 && w().t === ky('2027-01-11'), 'tuần còn trống: giữ tuần cũ');
+      skillSch.setSkillScope(QL, mt1, 'writing', false, null); xoaNho();
+      kh.xepMoi(QL, { studentId: a, attemptNo: 2, tuan: { ...caTuan('2027-01-11'), speaking: ky(noi) }, force: true }); xoaNho();
+      const e = loi(() => skillSch.setSkillScope(QL, mt1, 'writing', true, null));
+      return e ? `lỗi: ${e.message}` : w().r === 1 && w().t === null ? 'chưa xếp' : `trùng tuần ${JSON.stringify(w())}`;
+    }));
+    assert(kq.every((x) => x === 'chưa xếp'), kq.join(' | '));
   });
 }
