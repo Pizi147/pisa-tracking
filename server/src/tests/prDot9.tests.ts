@@ -227,10 +227,10 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     });
   });
 
+  const dong = (B: Lop9) => (studentId: number) => lc.dongTuBody({ studentId, huong: 'chuyen_lop', toClassId: B.id, lyDo: 'thử', banGiao: false });
+  const ra = (p: any, A: Lop9, B: Lop9, ds: number[], luot?: string) => { const r = chuyenNgayCoHoanTac(p, ds, [A.id, B.id], () => lc.raLenh(p, { lopNguonId: A.id, boiCanh: 'giua-khoa', tuanChung: HN, dongs: ds.map(dong(B)), luot }), (x: any) => x.daChuyen.length > 0,
+    ds.length > 1 ? { bang: 'classes', id: A.id } : undefined); assert(r.ok.length === ds.length && !r.failed.length, JSON.stringify(r.failed)); return r; };
   check('Dot9-7b · chuyển lớp ngay: một HV · lượt nhiều HV · cả lớp → GV bộ môn + Head một tin để biết (không đẩy), GVCN là việc; người bấm giữ vai Head / GV bộ môn không nhận; Hoàn tác hết tin', () => {
-    const dong = (B: Lop9) => (studentId: number) => lc.dongTuBody({ studentId, huong: 'chuyen_lop', toClassId: B.id, lyDo: 'thử', banGiao: false });
-    const ra = (p: any, A: Lop9, B: Lop9, ds: number[], luot?: string) => { const r = chuyenNgayCoHoanTac(p, ds, [A.id, B.id], () => lc.raLenh(p, { lopNguonId: A.id, boiCanh: 'giua-khoa', tuanChung: HN, dongs: ds.map(dong(B)), luot }), (x: any) => x.daChuyen.length > 0,
-      ds.length > 1 ? { bang: 'classes', id: A.id } : undefined); assert(r.ok.length === ds.length && !r.failed.length, JSON.stringify(r.failed)); return r; };
     for (const n of [1, 3]) for (const luot of [undefined, 'dot9-luot']) thu(() => {
       const { A, B, head, hv } = dungLop(), ds = Array.from({ length: n }, hv), truoc = bangTin(), dao: number[] = [];
       const b = bat(() => { for (const s of ds) dao.push(ra(P.admin, A, B, [s], luot).dao); });
@@ -253,6 +253,24 @@ export async function runPrDot9Tests(t: YThucTestKit) {
       conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'writing', 0, '2026-01-01', 'active', ?)`).run(P.mbManager.userId, B.id, HN); xoaNho();
       const b = bat(() => ra(P.mbManager, A, B, [s]));
       assert(!b.tin(P.mbManager.userId).length && b.tin(B.gvbm).length === 1, 'người bấm vừa Head vừa GV bộ môn: không nhận; GV khác một tin');
+    });
+  });
+
+  check('Dot9-7e · một lượt vào hai lớp: GV bộ môn lớp này là GVCN lớp kia → HV vào lớp mình chủ nhiệm vẫn đẩy; HV từng học lớp đến → tin của lần học cũ không chặn "Đã nhận k HV"', () => {
+    thu(() => {
+      const { A, B, hv } = dungLop(), C = dungLop().A, x = B.gvbm, [s1, s2] = [hv(), hv()];
+      conn.prepare('UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND is_core = 1').run(x, C.id); xoaNho();
+      const b1 = bat(() => ra(P.admin, A, B, [s1], 'dot9-hai-lop')), b2 = bat(() => ra(P.admin, A, C, [s2], 'dot9-hai-lop'));
+      assert(b1.day(x) === 0 && b2.day(x) > 0, `đẩy: ${b1.day(x)} · ${b2.day(x)} (cần 0 · 1)`);
+    });
+    thu(() => {
+      const { A, B, hv } = dungLop(), ds = [hv(), hv()];
+      for (const s of ds) {
+        const e = Number(conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, ended_at, created_at) VALUES (?,?, 'transferred', '2026-01-01', '2026-02-01', ?)`).run(s, B.id, HN).lastInsertRowid);
+        conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'transfer_in', 'tin cũ', ?, ?)`).run(B.gvbm, `transfer:${e}`, HN);
+      }
+      const b = bat(() => ra(P.admin, A, B, ds));
+      assert(b.tin(B.gvbm).length === 1 && b.tin(B.gvbm)[0].title.startsWith('Đã nhận 2 HV'), JSON.stringify(b.tin(B.gvbm)));
     });
   });
 

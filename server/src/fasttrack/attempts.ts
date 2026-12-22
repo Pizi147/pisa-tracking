@@ -2409,7 +2409,7 @@ export function saveScore(
     thiLai?: boolean;
     /** TOC-PUT: lưới đang mở (`GET /classes/:id/cham` của lớp này) — trả kèm `hang` (hàng vừa lưu, `hangLuoiFt`) để web thay hàng, khỏi tải lại lưới. */
     hang?: number | null;
-    /** Đợt 9: lượt gọi trong của `luuDiemPhanHuy` — đã chụp để Hoàn tác. */
+    /** Đợt 9: lượt gọi trong của `luuCoHoanTacHuy` — đã chụp để Hoàn tác. */
     daChup?: boolean;
   } = {},
 ) {

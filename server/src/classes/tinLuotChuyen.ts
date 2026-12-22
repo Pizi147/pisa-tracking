@@ -12,7 +12,7 @@ import { choDay } from '../platform/dayTin.ts';
 
 const DAU = 'cl-luot:';
 /** `tin`: khoá tin lẻ → chữ của nó (một người có thể nhận hai tin về cùng HV). */
-type DongLuot = { sid: number; hv: string; luc: string; tin: Record<string, string> };
+type DongLuot = { sid: number; hv: string; luc: string; tin: Record<string, string>; /** người nhận là GVCN lớp HV này chuyển đến (N329: "chuyển vào lớp" là việc cho mình) */ gvcn?: true };
 type Tin = { id: number; body: string };
 
 export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /^[\w-]{6,40}$/.test(v) ? v : null);
@@ -62,16 +62,17 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
     /* Bỏ tên HV khỏi chữ (đã đứng đầu dòng) và nhãn "Chuyển lớp" (đã là loại tin). */
     const chu = (x: (typeof le)[number]) => [x.title.replace(`${hv} chuyển vào lớp`, 'Chuyển vào lớp').replace(/^Việc mới · /, '').replace(` · ${hv}`, '').replace(/^Chuyển lớp · /, ''), x.body].filter(Boolean).join(' · ');
     const tin = Object.fromEntries(cua.map((x) => [x.k, chu(x)]));
-    const moi = [...ds.filter((d) => d.sid !== sid), { sid, hv, luc, tin: { ...ds.find((d) => d.sid === sid)?.tin, ...tin } }];
-    ghiLuot(u, khoaCua(cua[0].k), ds, moi, luc, `/hoc-vien/lop/${(cua.some((x) => x.kind === 'lenh_doi') ? null : lop.dich) ?? lop.nguon}`, cua.some((x) => x.gvcn));
+    const truoc = ds.find((d) => d.sid === sid);
+    const moi: DongLuot[] = [...ds.filter((d) => d.sid !== sid), { sid, hv, luc, tin: { ...truoc?.tin, ...tin }, ...(truoc?.gvcn || cua.some((x) => x.gvcn) ? { gvcn: true as const } : {}) }];
+    ghiLuot(u, khoaCua(cua[0].k), ds, moi, luc, `/hoc-vien/lop/${(cua.some((x) => x.kind === 'lenh_doi') ? null : lop.dich) ?? lop.nguon}`);
   }
 }
-function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly DongLuot[], luc: string, duongLop: string, gvcn = false): void {
+function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly DongLuot[], luc: string, duongLop: string): void {
   const title = tieuDe(moi), duong = duongViec(moi) ?? duongLop;
   db().prepare(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, duong) VALUES (?, 'cl_luot', ?, ?, ?, ?, ?)
     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL`).run(u, title, than(moi), khoa, luc, duong);
   /* Việc cho mình ("chuyển vào lớp" của GVCN lớp đến — GV bộ môn, Head chỉ để biết, N329; việc của lượt) mới đẩy điện thoại — một lần cho cả lượt. */
-  const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => (gvcn && k.startsWith('transfer:')) || dauKhoa(k) in VIEC));
+  const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => (d.gvcn && k.startsWith('transfer:')) || dauKhoa(k) in VIEC));
   if (!coViec(cu) && coViec(moi)) choDay(tinDayViec([{ nhom: 'viec', userId: u, kind: 'cl_luot', title, dedupKey: khoa, duong }]));
 }
 

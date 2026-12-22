@@ -16,7 +16,7 @@ import { entrySkillsOf } from './scoring.ts';
 export const LOAI_SUA_DIEM = 'sua_diem';
 
 /** Đợt 9: nhập điểm vào phần ĐÃ HUỶ (kèm "Thi tuần") — Hoàn tác trả điểm, tuần và trạng thái huỷ; tín hiệu / Case dựng trên điểm đó tính lại theo luật xoá điểm. */
-export const LOAI_BO_HUY = 'bo_huy_diem';
+const LOAI_BO_HUY = 'bo_huy_diem';
 
 /** Dấu "hệ quả" của một lượt + HV, MỘT câu — so trước / sau lần lưu. Bỏ `updated_at` (ghi lại y giá trị không phải hệ quả). */
 export function dauHeQua(attemptId: number): string {

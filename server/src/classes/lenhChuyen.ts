@@ -391,7 +391,7 @@ function demNhan(nguonId: number, lopIds: readonly number[], homNay: string): Ma
 const daCoTinVao = (nguonId: number, dem: ReadonlyMap<number, DemNhan>, homNay: string): Map<number, Set<number>> => {
   const ids = [...dem].filter(([, x]) => !x.n && x.k).map(([id]) => id), ra = new Map<number, Set<number>>();
   if (ids.length) for (const r of db().prepare(`SELECT l.lop_dich_id AS id, n.user_id AS u, COUNT(DISTINCT l.student_id) AS k FROM lenh_chuyen_lop l
-      JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_dich_id
+      JOIN enrollments e ON e.student_id = l.student_id AND e.class_id = l.lop_dich_id AND e.status = 'active'
       JOIN notifications n ON n.dedup_key = 'transfer:' || e.id OR (n.dedup_key >= 'cl-luot:' AND n.dedup_key < 'cl-luot;' AND instr(n.body, '"transfer:' || e.id || '"'))
      WHERE l.lop_nguon_id = ? AND l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau = ? AND l.lop_dich_id IN (${DS_JSON}) GROUP BY l.lop_dich_id, n.user_id`)
     .all(nguonId, homNay, JSON.stringify(ids)) as { id: number; u: number; k: number }[]) if (r.k >= dem.get(r.id)!.k) (ra.get(r.id) ?? ra.set(r.id, new Set()).get(r.id)!).add(r.u);
