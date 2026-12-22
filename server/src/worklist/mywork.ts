@@ -2042,7 +2042,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         reason: `${mts} cùng tuần ${tuanLich(r.w)} — mỗi tuần một lượt MT, xếp lại một lượt`, tieuDe: `Xếp lại MT trùng tuần · ${r.full_name ?? 'Học viên'}`,
         phu: `${mts} · ${tuanLich(r.w)}`, ...({ cycleId: r.cy as number } as any),
         actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.cy, mo: 'lo-trinh' }),
-        ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: 'Trùng tuần',
+        ownerId: minh ? p.userId : headCua(r.cn ?? null), owner: null, mine: minh, due: null, statusLabel: 'Trùng tuần',   // Đợt 8: người khác thấy Head CN (N74 `headCua`, như `moc:`)
       });
     }
     /* Rà #2573 ④: dời do vắng mà 12 tuần kế đều bận (mỗi tuần một lượt MT) → kỹ năng "Chưa xếp lịch" chờ Head — việc "Xếp lại lịch". Một câu, cùng phạm vi. */
@@ -2062,7 +2062,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         reason: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)} — dời do vắng không còn tuần trống, xếp lại tuần`, tieuDe: `Xếp lại lịch ${tenMon(ctCua(r.lop), r.skill)} · ${r.full_name ?? 'Học viên'}`,
         phu: `MT${r.n} · ${tenMon(ctCua(r.lop), r.skill)}`, ...({ cycleId: r.cy as number } as any),
         actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.cy, mo: 'lo-trinh' }),
-        ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: 'Chưa xếp lịch',
+        ownerId: minh ? p.userId : headCua(r.cn ?? null), owner: null, mine: minh, due: null, statusLabel: 'Chưa xếp lịch',
       });
     }
   }
@@ -2128,7 +2128,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
         reason: v.reason, tieuDe: v.tieuDe, ...{ cycleId: r.id as number },   // như `moc:` (R3-W2) — web đọc `cycleId`
         actionLabel: 'Sửa lịch MT', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),   // B7: mở Lịch MT đúng lộ trình
-        ownerId: minh ? p.userId : null, owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
+        ownerId: minh ? p.userId : headCua(r.branch_id ?? null), owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
       });
     }
   }

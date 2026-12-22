@@ -20,6 +20,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
   const att: any = await import('../fasttrack/attempts.ts');
   const bl: any = await import('../worklist/binhLuan.ts');
   const xemViecMod: any = await import('../worklist/xemViec.ts');
+  const nn: any = await import('../worklist/nguoiNhan.ts');
   let so = 0;
   const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
     email: `dot8.${ten}.${++so}${accounts.EMAIL_SUFFIX}`, password: `matkhau-dot8-${ten}`, fullName: `DOT8 ${ten.toUpperCase()} ${so}`, roles: [{ role, branches: [cn] }],
@@ -161,5 +162,33 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     assert(/description: ''/.test(xn) && /laCauMauPaCu\(/.test(xn), 'Xác nhận PA: ô trống, nháp câu mẫu cũ mở ra trống');
     assert(/useState\(''\)/.test(lo) && /noiDungGvCuaPa\(/.test(lo) && !/giuCu = moTa\.trim\(\) === mau/.test(lo), 'Xác nhận cùng lúc: ô chung trống, giữ nội dung GV');
     assert(!/description: mau|description: kyNang/.test(tc) && !/doiLoai[^\n]*description/.test(fp), 'Thêm PA: ô trống, đổi Loại giữ chữ đang gõ');
+  });
+
+  check('Dot8-6 · dòng nhắc MT (MT sau ngày thi, Xếp lại MT trùng tuần, Xếp lại lịch): QT xem "Tất cả" thấy Phụ trách = Head chi nhánh (không "Chưa có người"); vẫn không là việc của QT', () => {
+    const { headCua } = nn;
+    const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+    const lop = mot(`SELECT id, branch_id AS b FROM classes WHERE code = 'MB FT 101'`);
+    const mtCo = () => mot(`SELECT a.id AS aid, a.cycle_id AS cy, a.student_id AS sid, rp.week_start AS w, rp.id AS per,
+          (SELECT k.skill FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled' ORDER BY k.skill LIMIT 1) AS kn
+        FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id JOIN learning_cycles lc ON lc.id = a.cycle_id JOIN students s ON s.id = a.student_id
+       WHERE a.class_id = ? AND a.kind = 'mock' AND a.status = 'planned' AND a.lich_su = 0 AND lc.route IS NOT NULL AND lc.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL
+         AND EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.required = 1 AND k.sit_status != 'cancelled')
+         AND EXISTS (SELECT 1 FROM assessment_attempts b WHERE b.cycle_id = a.cycle_id AND b.id != a.id AND b.kind = 'mock' AND b.status = 'planned')
+       ORDER BY rp.week_start DESC, a.id LIMIT 1`, lop.id);
+    const DUNG: Record<string, () => string> = {
+      mt_thi: () => { const a = mtCo(); conn.prepare(`UPDATE learning_cycles SET exam_date = date(?, '-1 day'), thi_that_ngay = NULL, thi_that_khong_thi = 0, outcome_score = NULL WHERE id = ?`).run(a.w, a.cy); return `mt-thi:${a.cy}`; },
+      xep_lai_vang: () => { const a = mtCo(); conn.prepare(`UPDATE attempt_skills SET planned_period_id = NULL, absence_move_count = 1, sit_status = 'scheduled' WHERE attempt_id = ? AND skill = ?`).run(a.aid, a.kn); return `xep-lai-vang:${a.aid}:${a.kn}`; },
+      mt_trung: () => { const a = mtCo(); const b = mot(`SELECT id FROM assessment_attempts WHERE cycle_id = ? AND id != ? AND kind = 'mock' AND status = 'planned' ORDER BY id LIMIT 1`, a.cy, a.aid).id;
+        conn.prepare(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND required = 1`).run(a.per, b); return `mt-trung:${a.sid}:${a.w}`; },
+    };
+    const h = headCua(lop.b);
+    assert(h != null && h !== P.admin.userId, `nền: chi nhánh MB phải có Head (đang ${h})`);
+    for (const [loai, dung] of Object.entries(DUNG)) thu(() => {
+      const key = dung();
+      xoaNho();
+      const it = (mw.myWork(P.admin, { nguoi: 'tat-ca', chiNhom: new Set(['missing_data']) }).items as any[]).find((x) => x.key === key);
+      assert(it, `${loai}: QT xem Tất cả không thấy dòng ${key}`);
+      assert(it.ownerId === h && it.mine === false, `${loai}: QT phải thấy Phụ trách = Head ${h}, không là việc của mình (đang ownerId ${it.ownerId}, mine ${it.mine})`);
+    });
   });
 }
