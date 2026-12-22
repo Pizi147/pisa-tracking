@@ -498,7 +498,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
-    suaHan: async (_g, han) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: cha?.hanChon ?? null })),
+    suaHan: async (g, han, gio) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: g.hanChon, gio, gioCu: g.gio ?? null })),
     /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
     hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), { ...(!xong && { hoanTac: true }), ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
     /* N273 c19: Head đổi người phụ trách việc chính tại ô Phụ trách (null = theo luật) · Hoàn tác. */
@@ -529,7 +529,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
 const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai === 'mo', branchId: c.branchId ?? null,
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: c.phuTrachLuat ? [c.phuTrachLuat] : [], duocGiao: !!c.phuTrachTay, giaoBoi: null, giaoLuc: null,
-  han: c.han, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
+  han: c.han, gio: c.gio ?? null, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
   theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
   hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
   coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,

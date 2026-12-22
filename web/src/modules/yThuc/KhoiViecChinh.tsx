@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
-import { ONgay } from '../../ui/ONgay.tsx';
+import { DongHan } from '../../ui/DongHan.tsx';
+import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import type { ChaSos } from './kieu.ts';
+import type { ChaSos, Tuyen } from './kieu.ts';
 import { ChuNhe, OSoan } from '../../ui/ChuDinhDang.tsx';
 import { HangAnh, useAnhO } from '../../ui/HangAnh.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -13,7 +14,7 @@ import { TrangThaiViec } from '../../ui/TrangThaiViec.tsx';
 /**
  * N91 (chủ SP 30/11) — VIỆC CHÍNH "SOS · {HV}" đầu khối Tuyến Phối hợp SOS (mọi việc con thấy mô tả). GVCN / Head: bấm chữ mô tả là sửa, bấm hạn là gia hạn
  * (N97 — không nút Sửa / Gia hạn riêng; gia hạn KHÔNG dời hạn việc con), Hoàn thành bất cứ lúc nào (việc con còn mở giữ nguyên — N86) + Hoàn tác.
- * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô ngày `ONgay`, nút nhỏ) — overhaul v30 vẽ lại.
+ * Chỉ dùng mẫu sẵn có (khối viền nhạt, ô hạn `DongHan`, nút nhỏ) — overhaul v30 vẽ lại.
  */
 export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuyến — cùng số với "Xong a/b". */ conMo: number }) {
   const ngayHan = useNgayHan();
@@ -44,9 +45,10 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
         <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {cha.ten}</h3>
         <span className="min-w-0 text-[13px] text-dim">{[cha.phuTrach?.ten ? t('Phụ trách {ten}', { ten: cha.phuTrach.ten }) : null, trangThai].filter(Boolean).join(' · ')}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
-          {sua0 ? <span className="w-[180px]"><ONgay kieu="ngay" value={cha.han} disabled={dang} ariaLabel={t('Hạn việc chính')}
-            onChange={(v) => { if (v && v !== cha.han) void goi('han', { han: v, hanCu: cha.hanChon }); }} /></span>
-            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: ngayHan(cha.han) })}</span> : null}
+          {sua0 ? <DongHan gon han={cha.han} gio={cha.gio ?? null} hanMacDinh={cha.hanMacDinh} hanChon={cha.hanChon} suaDuoc
+            onTaiLai={() => void api.get<Tuyen>(`/tuyen/phoi_hop/${cha.attemptId}`).then((x) => { if (x.cha) setCha(x.cha); }, () => {})}
+            onLuu={async (han, hanCu, _ht, gio, gioCu) => { setCha(await api.post<ChaSos>(`/phoi-hop-sos/luot/${cha.attemptId}/viec-chinh/han`, { han, hanCu, gio, gioCu })); invalidate('/my-work'); }} />
+            : cha.han ? <span className="text-[13px] text-dim tabular-nums">{t('Hạn {ngay}', { ngay: kemGio(ngayHan(cha.han), cha.gio) })}</span> : null}
           <TrangThaiViec xong={daXong} dang={dang} onClick={cha.coTheSua ? () => void goi('hoan-thanh', daXong ? { hoanTac: true } : {}).then((ok) => { if (ok && !daXong) toast.push('ok', t('Xong')); }) : undefined} />
         </span>
       </div>

@@ -4,7 +4,12 @@ import type { Dich } from '../en.ts';
 export const EN_TB3_NHAC_VIEC = {
   'Quan trọng': 'Important',
   Muộn: 'Late',
-  'Không còn việc gấp': 'Nothing urgent left',
+  'Không có việc trong 7 ngày tới': 'No tasks in the next 7 days',
+  'Trao đổi với PH về nhắc nhở': 'Notify parents of reminders',
+  'Trao đổi với PH về tình hình học tập': 'Update parents on progress',
+  'Trao đổi với PH về Phối hợp SOS': 'Contact parents about SOS support',
+  'Trao đổi với PH sau họp': 'Contact parents after the meeting',
+  'Trao đổi với PH về chuyển lớp': 'Contact parents about the class transfer',
   'Mở Công việc': 'Open Tasks',
   'Bị trả lại': 'Returned',
   'Nhắc việc, {n} việc': (b) => `Task reminders, ${b.n} ${Number(b.n) === 1 ? 'task' : 'tasks'}`,

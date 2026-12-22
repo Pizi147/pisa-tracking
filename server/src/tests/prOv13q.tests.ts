@@ -184,7 +184,14 @@ export async function runPrOv13qTests(t: YThucTestKit) {
         && one(`SELECT COUNT(*) n FROM journey_events WHERE cycle_id = ? AND event_type = 'han_sau_thi'`, x.cy).n === 2, 'nhật ký + Hành trình');
       const ls = await json(await goi(QL, `/students/${x.sid}/lich-su-sua`));
       assert(ls.dong.flatMap((k: any) => k.truong).some((f: any) => f.ten === 'Hạn sau thi'), 'Lịch sử sửa có "Hạn sau thi"');
+      /* N326 (đợt 10): gia hạn có giờ — hồ sơ và việc cùng giờ; cùng ngày khác giờ vẫn lưu; giờ sai dạng 400; người khác vừa sửa giờ 409. */
+      const h12 = addDays(TODAY, 12), gia = (b: any) => goi(QL, `/cycles/${x.cy}/han-sau-thi`, put({ han: h12, ...b }));
+      assert((await json(await gia({ gio: '14:00' }))).gio === '14:00', 'gia hạn có giờ');
+      assert((await viec(goi, TVV, 'buoc_tiep', x.sid))[0]?.gio === '14:00' && (await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).gio === '14:00', 'việc + panel cùng giờ');
+      assert(await ma(await gia({ gio: '25:00' })) === 400 && await ma(await gia({ gio: '15:00', gioCu: '09:00' })) === 409, 'giờ sai / lệch');
+      assert(await json(await goi(QL, `/cycles/${x.cy}/han-sau-thi`)).then((r: any) => r.gio) === '14:00', 'đọc hạn sau thi có giờ');
       const bo = await json(await goi(QL, `/cycles/${x.cy}/han-sau-thi`, put({ han: null })));
+      assert(!bo.gio && one(`SELECT COUNT(*) n FROM viec_han_gio WHERE loai = 'buoc_tiep' AND ref_id = ?`, x.cy).n === 0, 'Bỏ gia hạn bỏ luôn giờ');
       assert(bo.han === addDays(TODAY, 7) && !bo.daGiaHan && !bo.quaHan, `Bỏ gia hạn → ngày có KQ + 7: ${JSON.stringify(bo)}`);
     });
   });

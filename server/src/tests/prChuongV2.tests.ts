@@ -236,7 +236,7 @@ export async function runPrChuongV2Tests(t: any) {
       assert(!lai.length, 'migrate chạy lại phải không đổi');
     } finally { conn.exec('ROLLBACK'); }
   });
-  check('TB3-1 · Nhắc việc (N209 4.1): 3 tab Quan trọng (Khẩn · bị trả lại, cả chưa tới hạn) · Hôm nay · Muộn; số = việc KHÁC NHAU; bỏ việc người khác + chấm chéo; xếp hạn gấp trên, cùng hạn Khẩn trước', () => {
+  check('TB3-1 · Nhắc việc (N327 thay nghĩa tab N209 4.1): Hôm nay · Muộn · Sắp tới 7 ngày (Khẩn · bị trả lại cả hạn xa); số = Hôm nay + Muộn; bỏ việc người khác + chấm chéo; xếp hạn gấp trên, cùng hạn Khẩn trước', () => {
     const v = (key: string, o: Record<string, unknown> = {}) => ({ key, studentId: null, urgency: 'upcoming', mine: true, group: 'cause', due: '2026-12-20', ...o });
     const ds = [
       v('muon-khan', { urgency: 'overdue', due: '2026-12-10', khan: true }),
@@ -251,13 +251,13 @@ export async function runPrChuongV2Tests(t: any) {
       v('cham|cc', { urgency: 'overdue' }),
       v('cha', { mine: false, studentId: 1, con: [v('con-1', { studentId: 1, urgency: 'today', due: '2026-12-14' }), v('con-2', { studentId: 1, mine: false })] }),
     ];
-    const k = d.chiaNhacViec(ds);
+    const k = d.chiaNhacViec(ds, '2026-12-14', '09:00');
     const khoa = (x: any[]) => x.map((y) => y.key).join(',');
     assert(khoa(k.muon) === 'muon-cu,muon-khan,muon-cung-han', 'Muộn: ' + khoa(k.muon));
     assert(khoa(k.nay) === 'nay,con-1', 'Hôm nay: ' + khoa(k.nay));
-    assert(khoa(k.qt) === 'muon-khan,nguoi-tra,tra-lai,khan-xa', 'Quan trọng: ' + khoa(k.qt));
-    assert(k.n === 8, `số việc khác nhau = ${k.n}`);   // muon-khan ở 2 tab đếm 1; thuong (không gấp) không vào
-    assert(d.chiaNhacViec([]).n === 0, 'rỗng');
+    assert(khoa(k.toi) === 'nguoi-tra,tra-lai,thuong,khan-xa', 'Sắp tới: ' + khoa(k.toi));   // thuong: hạn 20/12 = ngày thứ 7
+    assert(k.n === 5, `số trên nút = ${k.n}`);
+    assert(d.chiaNhacViec([], '2026-12-14', '09:00').n === 0, 'rỗng');
   });
 
   check('TB3-1b · Nhắc việc + Công việc: việc KHÔNG làm tại chỗ (Báo cáo PH quá hạn…; Nhận Case mở panel từ A3 #2912) mở trang của việc (`href`), không `/cong-viec?viec=` (báo sai "đã xong")', () => {

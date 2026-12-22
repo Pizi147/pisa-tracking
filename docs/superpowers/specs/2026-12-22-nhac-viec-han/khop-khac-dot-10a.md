@@ -9,3 +9,52 @@
 | Sửa hạn một việc | có | giữ nguyên |
 
 Không bỏ thao tác nào.
+
+## Việc 2: hạn có giờ, thao tác trước → sau
+Khung duyệt: `thiet-ke/v51/nhac-viec-han.html?k=4`.
+
+| Khung mockup | Thành phần | Kết quả |
+|---|---|---|
+| Lịch + cột giờ + ô ngày, giờ | `LichNho`, `ONgay`, `DongHan` | KHỚP |
+| Giờ chữ mờ dưới ngày | `GioHan` trong `ChipHan`, `NgayHan`, dòng Tuyến | KHỚP |
+| Ngày gạch chân chấm | ô viền `.o-bam` | KHÁC: giữ kiểu ô bấm được của app |
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Bấm ngày hạn trong panel | hiện ô ngày, bấm nút lịch mới có lịch | lịch mở ngay dưới ngày |
+| Chọn ngày | lưu, đóng | lưu, lịch còn mở để chọn giờ |
+| Chọn giờ | không có | lưu, đóng; "Đã lưu · Hoàn tác" trả cả ngày và giờ |
+| Gõ ngày | có | giữ, thêm ô gõ giờ (mọi phút) |
+| Về mặc định / Bỏ hạn | có | giữ, bỏ luôn giờ |
+| Hàng "Gần đây" ở lịch của hạn | có | BỎ ở panel việc; form Giao việc còn giữ |
+| Hạn việc SOS ở khối Tuyến | ô ngày luôn mở | ngày bấm được như mọi hạn |
+| Việc chưa có hạn | điền sẵn hôm nay | ô ngày trống |
+| Đổi ngày | chỉ đổi ngày | giữ giờ đang chọn |
+| Hạn việc con mới | lấy ngày của việc chính | lấy cả ngày và giờ |
+| Gia hạn Chọn bước tiếp | chỉ ngày | thêm giờ |
+| Lưu hỏng, phiên hết | giữ ngày, Thử lại | giữ ngày và giờ, Thử lại |
+| Hạn Báo cáo PH, hạn theo khoá, mốc đợt | chỉ ngày | giữ, không có giờ |
+
+## Việc 3: khung Nhắc việc, thao tác trước → sau
+Khung duyệt: `thiet-ke/v51/nhac-viec-han.html?k=2`, `?k=3`.
+
+| Khung mockup | Thành phần | Kết quả |
+|---|---|---|
+| Ba mục Hôm nay · Muộn · Sắp tới, đầu mục dính | `.nv-muc` trong `NhacViec` | KHỚP |
+| Gom theo loại việc, mỗi lớp một dòng: lớp · HV · kỹ năng · hạn | `gomNhacViec`, `dongNhac`, `DongViec` | KHỚP |
+| Hôm nay ghi ngày một lần, dòng chỉ có giờ | đầu mục + cột hạn | KHỚP |
+| Cột lớp | 96 px | KHÁC: rộng hơn mockup vì mã "MB Pre FOU 03" |
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Mở khung | tab đầu tiên có việc | luôn vào Quan trọng |
+| Tab Quan trọng | chỉ Khẩn, bị trả lại | mọi việc hôm nay, muộn và 7 ngày tới |
+| Tab Hôm nay, Muộn | có | giữ; việc qua giờ sang Muộn |
+| Một dòng | tên việc + phụ đề hai dòng | một dòng bốn cột, tên việc ở đầu nhóm |
+| Bấm dòng | panel tại chỗ, khung vẫn mở | giữ |
+| Việc không làm tại chỗ | sang trang của việc | giữ |
+| "✓ Xong" sau khi làm | giữ chỗ | giữ |
+| Khẩn, Bị trả lại | nhãn | giữ |
+| Chờ bạn duyệt | dòng riêng | giữ, đứng đầu mục Hôm nay / Muộn |
+| Pop-up tin mới, Esc, "Mở Công việc" | có | giữ |
+| Số tổng cạnh tiêu đề | có | BỎ, số đã có ở từng tab và trên nút |

@@ -18,6 +18,7 @@ import { DauEmBaoPh, DauXong, chiXemAi, KHOA_BAO_PH, ThanEmBaoPh, useEmBaoPh, ty
 
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { useKhungCua } from './MucViecCon.tsx';
+import { soHanGio } from '../../../../shared/domain/hienThiNgay.ts';
 type Con = NonNullable<WorkItem['con']>[number];
 /** Chữ nguồn của lô (dòng việc): "Vi phạm · Report 1" → tiêu đề "Trao đổi với PH · Vi phạm", dòng 2 "RP1" (RC08). */
 const nguonCua = (it: WorkItem) => nguonLoChung(it).map((x) => dich(x));   // N252: cùng luật dòng danh sách (HV khác bậc → bỏ bậc)
@@ -64,12 +65,12 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
      N252: ≥ 2 HV ghi được → có Kết quả chung, không mở sẵn dòng nào (sửa riêng thì mở dòng). */
   const moThat = mo === undefined ? (duocChung.length >= 2 ? null : duocChung[0]?.viecId ?? null) : mo;
   /* Đầu lô: khối giao việc của HV chưa xong có hạn sớm nhất (cả lô xong → HV đầu, chỉ đọc). */
-  const dai = [...conMo].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))[0] ?? ds[0];
+  const dai = [...conMo].sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio))[0] ?? ds[0];
   const gv = useGiaoViec('bao_ph', dai?.viecId);
   const baoDoi = useContext(BaoDoiViec);
   const khung = useKhungCua(gv.g as KhoiGv | null);   // PR-28: tuyến lô (Chuyển lớp) — một GET `/tuyen` khi có khung
   const hn = useNgayNghiepVu().homNay ?? '';
-  const hanKhac = conMo.filter((c) => c !== dai && c.due !== dai?.due).length;
+  const hanKhac = conMo.filter((c) => c !== dai && soHanGio(c.due, c.gio, dai?.due, dai?.gio) !== 0).length;
   /* [XM-1]: đổi ở đầu lô → HV đại diện qua đường chung, rồi mọi HV chưa xong khác (so-và-đổi bằng giá trị của TỪNG HV); lỗi một phần thì báo số HV chưa đổi. */
   const khac = async (f: (id: number, em: EmLo) => Promise<unknown>) => {
     const ra = await Promise.allSettled(conMo.filter((c) => c !== dai).map((c) => f(c.viecId!, lo![c.viecId!])));
@@ -82,7 +83,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     ...thaoTacChung,
     doiNguoi: async (g, userId) => { const r = await thaoTacChung.doiNguoi(g, userId); await khac((id, em) => api.post(`${duong(id)}/phu-trach`, { userId, phuTrachCu: em.ptCu })); return r; },
     hoanTacNguoi: async (g) => { const r = await thaoTacChung.hoanTacNguoi(g); await khac((id) => api.post(`${duong(id)}/phu-trach/hoan-tac`)); return r; },
-    suaHan: async (g, han) => { const r = await thaoTacChung.suaHan(g, han); await khac((id, em) => api.post(`${duong(id)}/han`, { han, hanCu: em.hanChon })); return r; },
+    suaHan: async (g, han, gio) => { const r = await thaoTacChung.suaHan(g, han, gio); await khac((id, em) => api.post(`${duong(id)}/han`, { han, hanCu: em.hanChon, gio, gioCu: em.gio ?? null })); return r; },
     themTheoDoi: async (g, u) => { const r = await thaoTacChung.themTheoDoi(g, u); await khac((id) => api.post(`${duong(id)}/theo-doi`, { userIds: u })); return r; },
     boTheoDoi: async (g, u) => { const r = await thaoTacChung.boTheoDoi(g, u); await khac((id) => api.del(`${duong(id)}/theo-doi/${u}`)); return r; },
   };

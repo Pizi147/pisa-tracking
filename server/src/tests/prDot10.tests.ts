@@ -1,6 +1,7 @@
 /**
  * PHÉP KIỂM ĐỢT 10 · phiên A (N325, N326, N327, N333, N349).
  *  · Dot10-1: hạn mặc định mới chỉ áp việc sinh từ NGÀY ÁP DỤNG (00:00 giờ VN hôm sau ngày lên bản); việc đang mở giữ hạn cũ.
+ *  · Dot10-3: khung Nhắc việc (N327, N349) — chia Hôm nay · Muộn · Sắp tới, gom theo việc.
  *  · Dot10-2: hạn có giờ (N326) — bảng `viec_han_gio`, giờ chỉ tính khi đúng ngày hạn hiện tại.
  */
 export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows: any; conn: any; P: any }) {
@@ -124,6 +125,8 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   const dn: any = await import('../worklist/deNghiHan.ts');
   const { myWork }: any = await import('../worklist/mywork.ts');
   const { suaHanCha, hoanThanhCha, chaCuaLuot }: any = await import('../yThuc/sosCha.ts');
+  const { dungTuyen }: any = await import('../yThuc/tuyen.ts');
+  const { suaHanPhoiHop }: any = await import('../yThuc/phoiHop.ts');
   const TODAY: string = dm.demoToday();
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   /** Đồng hồ thật = `gio` giờ VN của ngày nghiệp vụ (bản chính luôn vậy). */
@@ -276,6 +279,20 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   check('Dot10-2m · trong một request bảng giờ hạn đọc một lần, dù gọi nhiều chỗ', () => trong(() => {
     chayTrongRequest('PATCH', () => { const a = soCauSql(); gioHan('bao_ph', 1, TODAY); gioHan('sos', 2, TODAY); gioHanLo()('van_hanh', 3, TODAY); bang(soCauSql() - a, 1, 'số câu'); });
   }));
+  check('Dot10-2n · đọc giờ gõ ở ô hạn', () => {
+    bang(['14', '14:00', '1430', '930', '9h30', '9h', '14.30', ' 23:59 ', ''].map(d.docGio), ['14:00', '14:00', '14:30', '09:30', '09:30', '09:00', '14:30', '23:59', null], 'đúng');
+    bang(['24:00', '9:75', 'abc', '14:0', '12345'].map(d.docGio), Array(5).fill(undefined), 'sai');
+  });
+  check('Dot10-2o · bước Tuyến và việc Phối hợp SOS mang giờ của hạn; quá giờ hôm nay = quá hạn', () => trong(() => {
+    const r = get(`SELECT id, attempt_id AS a FROM sos_coordination_actions WHERE status = 'pending' AND kind = 'gvcn_meeting' ORDER BY id LIMIT 1`);
+    assert(r, 'seed: cần Meeting CX');
+    const buoc = () => lam(() => dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(r.a) })).buoc.find((b: any) => b.viec?.loai === 'phoi_hop' && b.viec.id === r.id);
+    assert(buoc() && !buoc().gio, 'chưa đặt giờ thì bước không mang giờ');
+    const cu = khoi(r.id, 'phoi_hop').hanChon;
+    const a = luc('14:00', () => suaHanPhoiHop(P.admin, r.id, { han: TODAY, hanCu: cu, gio: '14:00', gioCu: null }));
+    bang([a.han, a.gio, a.quaHan, buoc().han, buoc().gio], [TODAY, '14:00', false, TODAY, '14:00'], 'đúng giờ');
+    bang(luc('14:01', () => suaHanPhoiHop(P.admin, r.id, { han: TODAY, hanCu: TODAY, gio: '14:00', gioCu: '14:00' })).quaHan, true, 'quá giờ');
+  }));
   check('Dot10-2l · việc chính SOS: đặt giờ, Hoàn tác "Mở lại" không ghi chuỗi có giờ vào cột ngày', () => trong(() => {
     const r = get(`SELECT attempt_id AS id FROM sos_coordination_actions WHERE status = 'pending' AND attempt_id IS NOT NULL ORDER BY attempt_id LIMIT 1`);
     assert(r, 'seed: cần lượt SOS');
@@ -290,4 +307,46 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     lam(() => hoanThanhCha(P.admin, r.id, {})); lam(() => hoanThanhCha(P.admin, r.id, { hoanTac: true })); lam(() => hoanThanhCha(P.admin, r.id, { nhanh: true }));
     bang([get('SELECT han_chon h FROM viec_sos_cha WHERE attempt_id = ?', r.id).h, doc().gio], [cong(TODAY, -3), '08:00'], 'Hoàn tác Mở lại');
   }));
+  console.log('\nĐỢT 10 — khung Nhắc việc');
+  const NV = (key: string, o: Record<string, unknown> = {}) => ({ key, studentId: null, urgency: 'normal', mine: true, group: 'cause', due: '2026-12-22', ...o });
+  const NAY = '2026-12-22', khoaNv = (x: any[]) => x.map((y) => y.key).join(',');
+  check('Dot10-3a · Nhắc việc chia Hôm nay · Muộn · Sắp tới: ngày thứ 7 vào, thứ 8 không; Khẩn / bị trả lại hạn xa hoặc không hạn vẫn vào; qua giờ = Muộn; số nút = Hôm nay + Muộn', () => {
+    const ds = [
+      NV('muon', { urgency: 'overdue', due: '2026-12-19' }), NV('nay', { urgency: 'today' }),
+      NV('nay-18h', { urgency: 'today', gio: '18:00' }), NV('nay-qua-gio', { urgency: 'today', gio: '14:00' }),
+      NV('mai', { due: '2026-12-23' }), NV('thu-7', { due: '2026-12-28' }), NV('thu-8', { due: '2026-12-29' }), NV('khong-han', { due: null }),
+      NV('khan-xa', { due: '2027-01-20', khan: true }), NV('tra-lai', { group: 'yt_tra_lai', due: null }), NV('khan-muon', { urgency: 'overdue', due: '2026-12-19', khan: true }),
+      NV('tam-dung', { due: '2026-12-20', choGvSua: true }), NV('nguoi-khac', { mine: false, urgency: 'overdue', due: '2026-12-19' }), NV('cham|cc', { urgency: 'overdue', due: '2026-12-19' }),
+    ];
+    const k = d.chiaNhacViec(ds, NAY, '15:00');
+    bang([khoaNv(k.nay), khoaNv(k.muon), khoaNv(k.toi), k.n], ['nay-18h,nay', 'khan-muon,muon,nay-qua-gio', 'mai,thu-7,khan-xa,tra-lai', 5], 'chia');
+    bang(d.chiaNhacViec(ds, NAY, '14:00').muon.length, 2, 'đúng giờ chưa muộn');
+    bang([d.chiaNhacViec([], NAY, '00:00').n, d.chiaNhacViec([], NAY, '00:00').toi.length], [0, 0], 'rỗng');
+  });
+  check('Dot10-3b · gom theo việc: loại có hạn sớm nhất trước, trong loại hạn sớm trước, cùng hạn Khẩn trước, không cắt; Trao đổi với PH mỗi loại một nhóm', () => {
+    const bp = (key: string, loaiBaoPh: string, due: string) => NV(key, { group: 'bao_ph_yt', loaiBaoPh, due });
+    const ds = [NV('c2', { due: '2026-12-26' }), NV('d1', { group: 'score', due: '2026-12-24', gio: '14:00' }), NV('c1', { due: '2026-12-24' }), NV('ck', { due: '2026-12-26', khan: true }),
+      bp('t', 'test', '2026-12-25'), bp('v', 'vi_pham', '2026-12-25'), bp('t2', 'test', '2026-12-27'), NV('ph', { group: 'phoi_hop', due: '2026-12-28' })];
+    const g = d.gomNhacViec(ds);
+    bang(g.map((x: any) => [x.ten, khoaNv(x.ds)]), [['Nhập điểm', 'd1'], ['Xác nhận Case', 'c1,ck,c2'], ['Trao đổi với PH về kết quả Test', 't,t2,ph'], ['Trao đổi với PH về vi phạm', 'v']], 'gom');
+    bang(g.reduce((n: number, x: any) => n + x.ds.length, 0), ds.length, 'số dòng');
+    const loai = ['vi_pham', 'nhac_nho', 'tinh_hinh', 'sos', 'meeting', 'test', 'chuyen_lop'].map((l) => d.tenNhomNhac({ group: 'bao_ph_yt', loaiBaoPh: l }));
+    bang(new Set(loai).size, 7, 'bảy loại bảy tên');
+  });
+  check('Dot10-3c · màu hạn: hôm nay và hai ngày tới vàng, ngày thứ 4 màu thường', () => {
+    bang(['2026-12-22', '2026-12-24', '2026-12-25'].map((due) => d.laGanHan(NV('x', { due }), NAY)), [true, true, false], 'gần hạn');
+  });
+  check('Dot10-3d · dòng: một HV thì tên, nhiều HV thì số; mã lớp không lặp; việc giao tay đứng chỗ lớp + HV', () => {
+    const c = (id: number, ten: string) => ({ studentId: id, studentName: ten });
+    const o = (x: Record<string, unknown>) => { const r = d.dongNhac(NV('x', x)); return [r.lop, r.chu, r.ten.length]; };
+    bang(o({ classCode: 'CP FT 116', studentId: 5, studentName: 'Phạm Tuấn Kiệt' }), ['CP FT 116', 'Phạm Tuấn Kiệt', 1], 'một HV');
+    bang(o({ classCode: 'CP FT 116', studentName: 'Lớp CP FT 116', con: [c(1, 'A B'), c(2, 'C D'), c(1, 'A B')] }), ['CP FT 116', '2 HV', 2], 'nhiều HV');
+    bang(o({ classCode: 'CP FT 116', studentName: 'Lớp CP FT 116', emIds: [1, 2, 3] }), ['CP FT 116', '3 HV', 0], 'cả lớp có số');
+    bang(o({ classCode: 'CP FT 116', studentName: 'Lớp CP FT 116', count: 6 }), ['CP FT 116', '6 HV', 0], 'chỉ có số (Viết Báo cáo PH)');
+    bang(o({ classCode: 'CP FT 116', studentName: '2 HV', count: 2, emTen: ['A B', 'C D'] }), ['CP FT 116', '2 HV', 2], 'tên rê chuột');
+    bang(o({ classCode: 'CP FT 116', studentName: 'Lớp CP FT 116' }), ['CP FT 116', '', 0], 'cả lớp');
+    bang(o({ classCode: 'MB FT 104', studentName: 'Chuyển lớp · MB FT 104' }), ['MB FT 104', 'Chuyển lớp', 0], 'bỏ mã lớp lặp');
+    bang(o({ group: 'mgmt', studentName: 'Gọi phụ huynh về lịch học bù' }), [null, 'Gọi phụ huynh về lịch học bù', 0], 'giao tay');
+    bang(o({ group: 'mgmt', classCode: 'MB FT 104', studentName: 'Rà danh sách' }), [null, 'Rà danh sách', 0], 'giao tay có lớp');
+  });
 }

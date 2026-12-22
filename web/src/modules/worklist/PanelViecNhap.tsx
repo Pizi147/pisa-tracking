@@ -38,7 +38,7 @@ export function PanelViecNhap({ onGiao, ...props }: { onDong: () => void; onDone
 
 type LapNhap = { kieu: 'khong' | 'ngay' | 'tuan' | 'thang'; thu: number[]; ngay: string };
 /** Liên quan: id âm = lớp (máy chủ giữ MỘT lớp), dương = học viên. */
-type Nhap = { ten: string; nguoi: NguoiChon | null; han: string; theo: NguoiTrongDs[]; khan: boolean; moTa: string; lq: NguoiTrongDs[]; lap: LapNhap };
+type Nhap = { ten: string; nguoi: NguoiChon | null; han: string; /** N326: giờ của hạn. */ gio: string | null; theo: NguoiTrongDs[]; khan: boolean; moTa: string; lq: NguoiTrongDs[]; lap: LapNhap };
 type Con = Nhap & { k: number };
 
 const thuIso = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
@@ -77,7 +77,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const cnMot = cnGrant.length === 1 ? cnGrant[0] : null;
   const timNguoi = useTimNguoi(cnMot);   // máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1)
   const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
-  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', theo: [], khan: false, moTa: '', lq: [], lap: lapMoi() }));
+  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi() }));
   const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
   /* L-VT4: không chọn Hạng mục → Vận hành (null); không chọn Loại việc → Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
   const [noi, setNoi] = useState<Noi | null>(null);
@@ -118,7 +118,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const themCon = () => {
     const k = (seq.current += 1);
     setCon((ds) => [...ds, { k, ten: '', nguoi: v.nguoi, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi(),
-      han: v.han }]);   // người làm = người nhận việc chính, hạn = hạn việc chính (chủ SP 17/12, PR-64)
+      han: v.han, gio: v.gio }]);   // người làm = người nhận việc chính, hạn = hạn việc chính (chủ SP 17/12, PR-64)
   };
   const suaCon = (k: number, x: Partial<Nhap>) => setCon((ds) => ds.map((c) => (c.k === k ? { ...c, ...x } : c)));
 
@@ -130,10 +130,10 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
     setBusy(true); setLoi(null);
     try {
       const r = await api.post<{ id: number }>('/mgmt-tasks', {
-        title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, khan: v.khan,
+        title: v.ten.trim(), assigneeUserId: idCua(v.nguoi), due: v.han, gio: v.gio, khan: v.khan,
         theoDoiIds: v.theo.map((x) => x.id), note: v.moTa.trim() || null,
         hangMuc: noiHl.hangMuc, groupId: noiHl.groupId, lap: lapGui(v.lap), ...lqGui(v.lq),
-        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, khan: c.khan, note: c.moTa.trim() || null,
+        viecCon: con.map((c) => ({ title: c.ten.trim(), assigneeUserId: idCua(c.nguoi ?? v.nguoi), due: c.han || v.han, gio: c.han ? c.gio : v.gio, khan: c.khan, note: c.moTa.trim() || null,
           theoDoiIds: c.theo.map((x) => x.id), lap: lapGui(c.lap), ...lqGui(c.lq) })),
         unitReportId: unitReportId ?? null, idempotencyKey: khoa.current,
       });
@@ -231,7 +231,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
                         {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { suaCon(c.k, { nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={timCung} tinh tuMo choToi choNgoai={false}
                           placeholder={t('Gõ tên người')} ariaLabel={t('Người thực hiện')} tieuDe={t('Người thực hiện')} />}
                       </ONutNguoi></span>
-                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han || v.han} onChange={(h) => suaCon(c.k, { han: h })} toiThieu={homNay}
+                    <span className="vt-con-han"><ONgay kieu="ngay" nutTrong value={c.han || v.han} onChange={(h) => suaCon(c.k, { han: h })} gio={c.han ? c.gio : v.gio} onGio={(gio) => suaCon(c.k, { han: c.han || v.han, gio })} toiThieu={homNay}
                       ariaLabel={t('Hạn việc con {n}', { n: i + 1 })} /></span>
                     {/* N233 (chủ SP 16/12): dòng chỉ Tên · Phụ trách · Hạn · ⤢ · ✕ — Theo dõi, mô tả, lặp đặt trong view Mở rộng. */}
                     <button type="button" className={`vt-bo vt-mr ${bam && conLoi(c) ? 'vt-sai' : ''}`} title={t('Mở rộng')} onClick={() => setMoCon(c.k)}
@@ -276,7 +276,7 @@ function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
           </ONutNguoi>
         </span></span>
       <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}{sao}</span>
-        <span className="kgv-gt"><span className="vt-ngay"><ONgay kieu="ngay" nutTrong value={v.han} onChange={(h) => doi({ han: h })} toiThieu={homNay} invalid={bam && !v.han}
+        <span className="kgv-gt"><span className="vt-ngay"><ONgay kieu="ngay" nutTrong value={v.han} onChange={(h) => doi({ han: h })} gio={v.gio} onGio={(gio) => doi({ gio })} toiThieu={homNay} invalid={bam && !v.han}
           ariaLabel={con ? t('Hạn việc con') : t('Hạn (bắt buộc)')} /></span></span></span>
       <span className="kgv-o vt-khan">
         <button type="button" className="nut-khan" aria-pressed={v.khan} onClick={() => doi({ khan: !v.khan })} title={v.khan ? t('Tắt Khẩn cấp') : t('Bật Khẩn cấp')}>

@@ -6,8 +6,8 @@ Nhánh `claude/dot-10a-han-nhac-viec-2ff861`, gốc `91ba7cfb9`. Kế hoạch: `
 | Việc | Trạng thái | Phép kiểm |
 |---|---|---|
 | 1 · Hạn mới chỉ áp việc mới | xong | `prDot10` (Dot10-1a…1i) |
-| 2 · Hạn có giờ | chưa làm | |
-| 3 · Khung Nhắc việc | chưa làm | |
+| 2 · Hạn có giờ | xong | `prDot10` (Dot10-2a…2o) |
+| 3 · Khung Nhắc việc | xong | `prDot10` (Dot10-3a…3d), `prChuongV2` (TB3-1) |
 | 5 · Hạn chuyển lớp theo tuần vào lớp | chưa làm | |
 | 6 · Head không duyệt thì làm theo người gửi | chưa làm | |
 
@@ -23,3 +23,13 @@ Danh sách Công việc của 85 người, cùng một bản chép, mã trước
 - Quản trị › Hạn mặc định sau khi lên bản: các dòng đổi hiện "gốc: 5 ngày · Về gốc".
 - Chữ hướng dẫn hiện số mới ngay lúc lên bản, sớm hơn ngày áp dụng một ngày.
 - Giới hạn: việc Trao đổi với PH về vi phạm sinh trong 2 ngày đầu sau ngày áp dụng, nếu HV Tạm dừng rồi Quay lại thì được cộng 4 ngày thay vì 2. Không việc nào bị ngắn hạn.
+
+## Việc 2: hạn có giờ
+- Giờ nằm ở bảng `viec_han_gio`, chỉ có tác dụng khi ngày của nó trùng hạn hiện tại; việc không có giờ giữ nguyên như cũ.
+- Trần câu SQL nâng vì đọc bảng giờ một lần mỗi request: `phoiHopCase` 20 → 21, `suaHanBaoPh` 29 → 33, việc con SOS 50 → 51, tuyến Phối hợp 18 → 19, xem việc 30 → 31, báo PH theo lô 24 → 25, xoá HV 107 → 108, TVV `/my-work` 20 → 21. `/my-work` các vai khác không tăng câu.
+- 8 băm JSON Công việc chụp lại: 3.894 dòng việc trùng, chỉ khác chữ gợi ý của hai nhóm (Việc 1).
+
+## Việc 3: khung Nhắc việc
+- "7 ngày tới" tính cả hôm nay (hôm nay + 6), khớp khung mockup 22/12 → 28/12. Khẩn / bị trả lại có hạn xa hơn hoặc không hạn vẫn ở Sắp tới.
+- Số trên nút = Hôm nay + Muộn (+ yêu cầu chờ duyệt); Sắp tới không tính.
+- "Trao đổi với PH" ghi rõ về việc gì, mỗi loại một nhóm.

@@ -434,7 +434,7 @@ export function taoViecLap(homNay = demoToday()): { goc: number; tao: number; lo
           if (!r.changes) return null;
           const id = Number(r.lastInsertRowid);
           const gio = gioHan('van_hanh', m.id, m.due_date);
-          datGioHan('van_hanh', id, han, gio, m.created_by);   // N326: việc lặp giữ giờ của mẫu
+          if (gio) datGioHan('van_hanh', id, han, gio, m.created_by);   // N326: việc lặp giữ giờ của mẫu
           /* VH-1b: học viên liên quan chép theo — chỉ em còn hợp lệ (chi nhánh / lớp của bản mới). */
           const hv = (conn.prepare('SELECT student_id FROM task_students WHERE task_id = ? AND case_id IS NULL').all(m.id) as any[]).map((x) => x.student_id as number);
           if (hv.length) { const giu = hvHopLe(hv, lopCon(m), m.branch_id ?? null); ghiHocVien(id, hv.filter((x) => giu.has(x))); }
@@ -1442,7 +1442,7 @@ function taoViecVh(p: Principal, input: {
            due, (input.note ?? '').trim() || null, sourceType, sourceUnitReportId, p.userId, lucTao, khoa,
            lap?.kieu ?? null, lap ? lap.ngay.join(',') : null, lap ? demoToday() : null, hangMuc, lienQuan?.classId ?? null, cha?.loai ?? null, cha?.id ?? null);
     const id = Number(info.lastInsertRowid);
-    datGioHan('van_hanh', id, due, gio, p.userId);
+    if (gio) datGioHan('van_hanh', id, due, gio, p.userId);
     /* N298 ④: thêm việc con → tin "tự xong theo việc con" chưa đọc không còn đúng. Việc chính người bấm Hoàn thành: giữ tin. */
     if (parent && (parent.progress !== 'done' || lucTuXong('van_hanh', parent.id))) goTin([parent.id], 'xong', true);
     if (cha?.loai === 'sos') goTinTuXongSos({ luot: Number(cha.id) });
