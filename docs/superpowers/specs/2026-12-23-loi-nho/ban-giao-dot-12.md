@@ -18,7 +18,20 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 14 · Đã sửa · Xoá `ChonPhuTrach.tsx` (không nơi nào nhập), 3 câu dịch chỉ tệp đó dùng, sửa danh sách trong `prEn` / `thanhPhanChung` và CODE_MAP. tsc web sạch; thanhPhanChung, prEn 446 đạt.
 - 4 · Đã sửa (hiển thị chưa rõ, không phải lệch số) · Hồ sơ HV ghi "Mini Test 24/01/27 · hạn ghi 26/01/27" (trước: "Mini Test — 26/01/27"): ngày đầu là buổi cuối, ngày sau là hạn ghi kết quả. PTA chốt chữ "hạn ghi" (ngoại lệ tại ô này so với luật hạn 24/11 chỉ ghi ngày). `students/KetLuanKhoa.tsx`, `en/b.ts` · ảnh `04-truoc` / `04-sau` (bản chép, Mini Test thêm tay) · tsc web sạch, `prEn` 394 đạt.
 - 7 · Đã sửa (PTA chọn A, giữ khung 720) · Lưới FT đủ cột trong panel (`LuoiFT` + `.luoi-du` ở `index.css`): 908 → 676 px, không cuộn ngang ở 1440 và 1280; đo lớp 24 HV, tên tới 35 chữ, VI và EN; ô gõ 48 px. LỆCH số PTA đưa (điểm 48 · Kỳ vọng / Overall 72 · Kết quả 100): cột 48 làm dòng "vắng W1 DEC" tràn ô 8 px → ô gõ 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 · HV ≥ 144. Các ô điểm cách nhau 6 px (ghi chú cũ 25/11: ≥ 12). Bỏ vệt mờ mép phải của riêng lưới này. "Không học" / "Không đủ bộ môn" xuống dòng. Lưới mở từ một việc có ghi kỹ năng (`chiCot`) giữ chia cột cũ; lưới trong panel không giới hạn kỹ năng đổi theo (chưa mở riêng màn đó).
-- 24 · Đã đo, không sửa · Số trong `do-so-lieu.md`. Cần quyết: Tổng quan "Người quá hạn" có bỏ việc của chính Head cho khớp "Của GV" không (khuyến nghị giữ nguyên).
-- 25 · Đã đo, không sửa · Nhập điểm rồi xoá thì "đã làm bài" không trả về, dời tuần vẫn giữ; hiện còn ghi ra được. 4 kỹ năng ở tuần chưa tới (3 lượt). Chi tiết và đề xuất sửa trong `do-so-lieu.md`.
+- 24 · Đóng, giữ nguyên (PTA: N237 đã chốt cách đếm này). Số đo trong `do-so-lieu.md`.
+- 25 · Chưa sửa (chuyện nghiệp vụ; PTA hỏi chủ SP sáng 23/12 theo đề xuất). Nhập điểm rồi xoá thì "đã làm bài" không trả về, dời tuần vẫn giữ; 4 kỹ năng ở tuần chưa tới (3 lượt). Chi tiết trong `do-so-lieu.md`.
+
+- 3 (thêm) · Chỉ cuộn tới lớp MỘT lần rồi quên (`cuonLop`); lọc / bỏ lọc sau đó không nhảy lại.
+- 11 (thêm) · Danh sách khoá việc đối chiếu lại với nguồn sinh dòng của Case: thêm `owner`, `nhan_case`, `moc`, `xem_nx_s` + phép dò XCP-1b (đỏ trước, xanh sau). Cố ý giữ `minitest:` và `sos_cha:`.
+- 16 · Đã sửa · Đang theo dõi ghi mức SOS bằng chip S1–S3 như Mọi việc (`NhanSos`). Đổi kèm: chip ở đó là chip tĩnh, bấm không còn hộp giải thích. Đầu panel vẫn ghi "SOS 3" (ngoài mục này).
+- 17 · Đã sửa · Chỉ form có "Lưu nháp" (Cập nhật tuần, Họp) nói "chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn" khi đã có nháp; nơi mất thật giữ câu cũ (`KhungPanel` `nhapGiu` / `useBaoNhapGiu`).
+- 18 · Đã sửa · Nút "Của GV n" có tên đọc màn "Của GV, n quá hạn" (`BoLocDoan` thêm `doc`).
+- 19 · Đã sửa · Đang tải người khác thì vùng danh sách `inert`, dòng cũ không bấm được.
+- 22 · Đã sửa · Lọc lớp không còn tự thêm mục cột trái chỉ có việc đã xong (GV lọc CP FT 138 từng thấy "Hồ sơ & lộ trình" trống). Gõ chữ tìm hay xem Đã hoàn thành thì như cũ.
+- 23 · Đã sửa · Sang Lưu trữ giữ lọc lớp (`?lop=`, `maLop` chỉ để ghi chữ); Lưu trữ › Công việc có nút "CP FT 138 ✕" để bỏ lọc.
+
+Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`): 2521 đạt, 5 đỏ. 1 của đợt này (6c ① `KhungPanel`, mục 17) đã sửa, xanh. 4 còn lại có từ bản 10b đã gộp (`ba24696ff`): PR-HVL (7), BANG-2, BANG-3 (`HopDoiMt.tsx`), PR-27 A8 2 (`mt-se-doi`). Nhánh 10b có commit `b388017a3` sau đó để sửa, CHƯA gộp (chờ PTA báo sha). `tsc` web + 9 `kiem-*.mjs`: đạt. Chưa chạy check đầy đủ.
+
+Còn lại: 15, 20, 21 (chờ 10a). Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
