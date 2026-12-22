@@ -19,7 +19,7 @@ import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.
 import { NHAN_VIEC_QUAN_LY, NHOM_VIEC, NHOM_VIEC_LABEL, duongHoSoHocVien, ngay, tuanLich, type NhomViec } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
-import { BangNhom } from '../congViec/BangNhom.tsx';
+import { NhomLuuTru } from './NhomLuuTru.tsx';
 import { DanhSachLuuTru } from '../congViec/DanhSachViec.tsx';
 import { useDaXong } from '../congViec/useDaXong.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -340,7 +340,7 @@ export default function LuuTruPage() {
         </div>
       )}
       {tab === 'viec' && (
-        <BangNhom panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })}
+        <NhomLuuTru panelId="luu-tru-viec" value={nhom} onChange={(k) => setParam({ nhom: k })}
           nhom={NHOM_VIEC.map((k) => ({ key: k, nhan: NHOM_VIEC_LABEL[k], so: viec.dem ? viec.dem[k] ?? 0 : null, mo: !!viec.dem && !viec.dem[k] }))} />
       )}
       {error && tab !== 'xoa' && tab !== 'viec' && <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />}

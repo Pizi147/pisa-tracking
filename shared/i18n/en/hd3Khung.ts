@@ -32,7 +32,7 @@ export const EN_HD3_KHUNG = {
   'Xong khi': 'Done when',
   'Làm sai': 'If wrong',
   'Không làm được': "If you can't",
-  'Sau đó': 'Then',
+  'Sau đó': 'After that',
   'Máy làm gì': 'System does',
   'Bạn làm gì': 'You do',
   'Ai khác nhận việc': 'Who else gets work',

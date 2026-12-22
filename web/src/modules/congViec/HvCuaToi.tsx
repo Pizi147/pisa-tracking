@@ -63,7 +63,7 @@ function tinhTrangCua(e: EmTvv, homNay: string) {
 // Rãnh cuối = cột Việc 32 / 44 px (N153) + 16 px đệm phải của dòng (dòng subgrid có px-4 — đệm nằm TRONG rãnh mép).
 const LUOI = 'grid grid-cols-[minmax(0,1fr)_max-content_48px] gap-x-2 sm:grid-cols-[minmax(0,1fr)_max-content_60px] sm:gap-x-3';
 const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
-const COT = `${LUOI_CON} items-center px-4`;
+const COT = `${LUOI_CON} items-center px-1`;
 
 /**
  * HV CỦA TÔI — khung phải trang Công việc của TVV khi chưa chọn việc (GD-8; NHẸ HƠN PR-2a mockup v23 ③ vòng 3: NHÓM THEO LỚP).
@@ -88,9 +88,8 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
     return m;
   }, [dong]);
   return (
-    <section className="card overflow-clip p-0" aria-labelledby="hv-cua-toi" data-hd="cv-hv-cua-toi">
-      <div className="flex min-h-[48px] flex-wrap items-center gap-2 border-b border-l-[3px] pl-[13px] pr-2 bg-[color:var(--surface-2)] max-sm:py-2"
-        style={{ borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>
+    <section className="overflow-clip" aria-labelledby="hv-cua-toi" data-hd="cv-hv-cua-toi">
+      <div className="flex min-h-[48px] flex-wrap items-center gap-2 border-b pb-3 max-sm:py-2" style={{ borderColor: 'var(--line)' }}>
         <h2 id="hv-cua-toi" className="m-0 flex items-baseline gap-2 text-[16px] font-bold leading-snug">
           <span className="text-[color:var(--text)]">{t('HV của tôi')}</span>
           {!!em?.length && <span className="text-[13px] font-medium tabular-nums text-dim">{t('{n} HV', { n: em.length })}</span>}
@@ -118,7 +117,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
               {khac.length > 0 && (
                 <>
                   <button type="button" aria-expanded={moKhac} onClick={() => setMoKhac((x) => !x)}
-                    className="col-span-full flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-4 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
+                    className="col-span-full flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-1 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
                     style={{ borderColor: 'var(--line-strong)' }}>
                     <IconGap mo={moKhac} />{t('{n} HV khác', { n: khac.length })}
                   </button>
@@ -143,7 +142,7 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
     <ul className={`${LUOI_CON} m-0 list-none p-0`}>
       {[...nhom.values()].map((g, gi) => (
         <li key={g.id} className={`${LUOI_CON} ${gi ? 'border-t' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
-          <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-4 text-[13px]">
+          <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-1 text-[13px]">
             {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-bold !text-[color:var(--text)] no-underline hover:underline">{g.ma}</Link> : <b>{g.ma}</b>}
             <span className="text-dim">· {t('{n} HV', { n: siSo.get(g.id) ?? g.em.length })}</span>
           </div>

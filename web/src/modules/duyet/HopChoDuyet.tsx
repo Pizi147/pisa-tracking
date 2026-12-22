@@ -148,7 +148,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const [lenh, setLenh] = useState<LenhDong | null>(null);
   const soLenh = useRef(0);
   useEffect(() => { setMo(new Set()); setLenh(null); }, [url]);
-  const [dangGui, setDangGui] = useState<number | null>(null);
+  const [dangGui, setDangGui] = useState<ReadonlySet<number>>(new Set());
   const { session } = useSession();
   const nhanId = useTheNhanManh(data?.the, gon ? dau ?? null : undefined);
   const boMo = (id: number) => { setMo((s) => { const n = new Set(s); n.delete(id); return n; }); setLenh((l) => (l?.id === id ? null : l)); };
@@ -182,8 +182,8 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   };
   /* Nút "Duyệt" trơn của dòng: quyết ngay tại dòng; toast "✓ Đã duyệt · … · Hoàn tác" (loại cho huỷ — cờ `coTheHuy` của máy chủ). */
   const duyetNgay = async (y: TheYeuCauDto) => {
-    if (dangGui) return;
-    setDangGui(y.id);
+    if (dangGui.has(y.id)) return;   // chặn theo TỪNG dòng: bấm Duyệt hai dòng liền nhau thì cả hai được gửi
+    setDangGui((s) => new Set(s).add(y.id));
     try {
       const kq = await api.post<{ coTheHuy?: boolean }>(`/yeu-cau/${y.id}/duyet`, {});
       lamMoi();
@@ -193,7 +193,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
       /* Chủ SP 07/11 (mục 7): thẻ đã xử lý / chết — báo trung tính, danh sách làm mới (`xong`). */
       if (laDaXuLy(e)) { toast.push('info', e.message); lamMoi(); return; }   // PR-05 (B1-16): câu máy chủ ghi ai đã quyết, quyết gì, lúc nào
       toast.push('error', e instanceof ApiError ? e.message : t('Mất kết nối, chưa lưu gì. Kiểm tra mạng rồi bấm lại.'));
-    } finally { setDangGui(null); xong(); }
+    } finally { setDangGui((s) => { const x = new Set(s); x.delete(y.id); return x; }); xong(); }
   };
   /* Nút Từ chối / Duyệt / Trả lời của dòng. Dòng đang mở: gửi lệnh cho phần mở (cùng đường cũ, giữ tick "Nhờ TVV báo lại PH"). Dòng đóng: Duyệt trơn quyết ngay,
      còn lại mở dòng ra với ô / bước tương ứng. */

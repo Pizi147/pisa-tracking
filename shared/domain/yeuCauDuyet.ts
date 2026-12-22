@@ -9,6 +9,7 @@ import type { TrangThai } from './trangThai.ts';
 import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
+import { mucHan } from './hienThiNgay.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
 export type PhanLoai = (typeof PHAN_LOAI)[number];
@@ -132,7 +133,8 @@ export function demHop(ds: readonly { loai: string; phanLoai: PhanLoai; hanDuyet
   const qua = (x: { hanDuyet: string | null }) => !!x.hanDuyet && x.hanDuyet < homNay;
   const chip = demChip(quyet);
   /* PR-TB3: `homNay` = thẻ phải quyết hạn ĐÚNG hôm nay — dòng Chờ duyệt ở tab Hôm nay của Nhắc việc (quá hạn → Muộn). */
-  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, homNay: quyet.filter((x) => x.hanDuyet === homNay).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
+  /* N349: `ganHan` = thẻ phải quyết hạn trong 3 ngày, cùng mốc vàng của ngày hạn trên dòng. */
+  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, ganHan: quyet.filter((x) => !!x.hanDuyet && mucHan(x.hanDuyet, homNay) === 'sap').length, homNay: quyet.filter((x) => x.hanDuyet === homNay).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
 }
 
 type ChonDuoc = { id: number; loai: string; hangLoat: boolean };
@@ -267,7 +269,7 @@ export type TheYeuCauDto = {
 
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {
-  cho: number; quaHan: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
+  cho: number; quaHan: number; /** N349: thẻ phải quyết hạn trong 3 ngày (chỉ người duyệt). */ ganHan?: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
   /** PR-VAI-a (Q17): chip từng phân loại (thẻ phải quyết) — chỉ người duyệt. */
   chip?: Record<KhoaChip, number>;
   /** N210: chỉ khi hỏi `cuaToi` — số thẻ phải quyết MỌI chi nhánh trong quyền (công tắc tải hộp ở trang chi nhánh khác); `cho` chỉ đếm chi nhánh mình là Head. */
