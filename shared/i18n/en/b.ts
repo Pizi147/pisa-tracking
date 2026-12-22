@@ -619,6 +619,8 @@ const EN_B_WEB = {
   'giữ': 'kept',
   /* N48 (AU-VIEC-3): GV / GVCN lớp cũ xem hồ sơ chỉ đọc 30 ngày. */
   'Lớp cũ · chỉ xem': 'Former class · view only',
+  'Đã sang {lop} từ {tu} · GV lớp {lop}, GVCN {gvcn} làm việc': 'Moved to {lop} from {tu} · {lop} teachers and core teacher {gvcn} take the tasks',
+  'Đã sang {lop} từ {tu} · GV lớp {lop} làm việc': 'Moved to {lop} from {tu} · {lop} teachers take the tasks',
   'Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc': 'Moved to {lop} from {tu} · visible to you until {den} · {lop} teachers and core teacher {gvcn} take the tasks',
   'Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc': 'Moved to {lop} from {tu} · visible to you until {den} · {lop} teachers take the tasks',
   'đã đạt {tg} · gợi ý +1.0': 'reached {tg} · suggested +1.0',   // N50 (12): Lộ trình mới sau khi đạt Target
