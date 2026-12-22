@@ -114,16 +114,17 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   Nguồn: 14–15/11, 08/12 · chủ SP phải tự bắt.
 - **C15** Chỗ xấu hiển nhiên (chữ xuống dòng lạ, cột hẹp) thì sửa luôn, không treo [XM]. Chỉ hỏi khi phải đổi thao tác hoặc luật · 20/11.
 - **C16** Không commit ảnh duyệt PR. Ảnh để ở scratchpad hoặc `docs/anh/` (đã gitignore); PTA gom thành trang ảnh (artifact). `khop-khac.md` vẫn commit · 08/12 · repo từng nặng ~30 GB.
-- **C17** Skill giao diện:
-  - Intent dùng TRƯỚC khi vẽ / sửa bố cục;
-  - impeccable lúc dựng: `layout` / `polish` / `clarify` / `harden` / `adapt`; `polish` chỉ cho PR làm lại cả màn, PR sửa nhỏ không chạy (chủ SP 16/12);
-  - `critique` + `audit` trước khi mở PR;
-  - KHÔNG dùng frontend-ui-engineering, web-design-guidelines, webapp-testing, ui-ux-pro-max, claude-frontforge, frontend-design*, taste-skill.
+- **C17** (N336, chủ SP 22/12 · thay bản 02/12) Giao diện đi một tuyến, skill `thiet-ke` gọi đầu tiên. Bốn loại việc:
+  - A · sửa nhỏ: không mockup, không critique; dựng → máy kiểm → soát → duyệt;
+  - B · màn / luồng mới, đổi bố cục: đủ 8 bước, mockup hai phương án (C19);
+  - C · trang giới thiệu, app mới: đủ 8 bước, Hallmark dẫn hướng hình ảnh;
+  - D · đổi hẳn diện mạo: đủ 8 bước, 2–3 hướng khác nhau về bố cục.
 
-  Nguồn: 02/12 [MT 8, 9].
-- **C17b** unslop (chủ SP 20/12) ở MỌI việc có giao diện, sau impeccable: soát danh sách dấu hiệu "trông như AI làm" (`references/signs.md`) ở chế độ polish, sửa khoảng cách, thẳng hàng, biểu tượng, chữ, chuyển động trong phạm vi PR. unslop ĐƯỢC ĐỀ XUẤT đổi bất kì thứ gì, kể cả phông, bảng màu, bố cục đã khoá (K16), nhưng chỉ là đề xuất: vẽ mockup trước | sau cho chủ SP xem, duyệt rồi mới làm; chưa duyệt thì không đưa vào code · N288 · chủ SP 20/12.
+  Vai: Intent = người và việc · 21st, Astryx = tham chiếu · `DESIGN.md` / Hallmark = hướng · impeccable = dựng và `critique` · Hairline = hình trạng thái rỗng · dataviz = biểu đồ · unslop = mắt soát cuối. Máy kiểm: `kiem.mjs <tệp vừa sửa> --tu 1280 --bo 63,19` (63 = dấu "·" trong dòng phụ, 19 = gạch dài: PISA đã chốt dùng), thêm `--render` cho mockup HTML.
+  Danh sách KHÔNG dùng: xem K15.
+- **C17b** unslop là bước mắt soát cuối của MỌI việc có giao diện (chủ SP 20/12, N288): đọc `references/signs.md` ở chế độ polish, sửa trong phạm vi PR. Điều lớn hơn phạm vi thì vẽ trước | sau cho chủ SP, duyệt rồi mới làm.
 - **C18** Session code không chạy impeccable `init` / `document` / `hooks on` / `install|update`. PRODUCT.md và DESIGN.md chỉ session planning tạo. Không commit `.impeccable/`. PR có sửa giao diện gõ `/ponytail lite` đầu phiên · CLAUDE.md.
-- **C19** Tinh chỉnh, không làm lại: phông Be Vietnam Pro (chữ số lấy từ Inter), bảng màu và bố cục đã khoá thì giữ, trừ khi kế hoạch PR ghi đổi hoặc có mockup mới được duyệt · CLAUDE.md.
+- **C19** (N336, chủ SP 22/12 · thay "tinh chỉnh, không làm lại") Diện mạo hiện có là mặc định, không phải lệnh cấm. Màn mới / đổi bố cục vẽ ① đúng hệ và ② vượt khung, kèm khuyến nghị; ② không hơn ① thì nói thẳng và chỉ đưa ①. Chọn ② → sửa `DESIGN.md` trước, đổi cả app thành một đợt, không để một màn lạc hệ. PR sửa nhỏ giữ nguyên hệ.
 - **C21** (N299, 20/12: chỉ làm MỘT lần cuối đợt, 10–15 tình huống chính, ≤ 30 phút; thắng câu dưới) Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus 5.5 KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa. **Bấm thử 3 mức (chủ SP 16/12):** ① ĐỦ (agent `nguoi-dung-bam-thu`, mọi vai, vòng đời việc) chỉ cho PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV; ② GỌN (không agent: session tự bấm đúng màn vừa sửa với vai bị ảnh hưởng + ảnh 1440 / 1280) cho PR chỉ đổi hiển thị một màn; ③ KHÔNG BẤM (chỉ check + số đo trước / sau) cho PR tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác. Kế hoạch PR / đề bài session ghi rõ mức.
 - **C20** Mọi prompt mockup / PR giao diện chép các câu: cột cân (B31), ✕ / ⋯ (C14), ít chữ (B17–B19), N251 nếu đụng panel · 24/11; 14/11 · lỗi lặp lại.
 
@@ -206,7 +207,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F5** PR chờ duyệt → gửi ảnh cặp + nút duyệt trong cùng lượt. Mỗi báo cáo ghi ai đang chạy việc gì; việc cần chủ SP đặt lên đầu · 21/11 · chủ SP: "đừng bị động".
 - **F6** Session planning tên "PTA Plan"; session con nhắn "sẵn sàng rà" tới tên này · 17/10; 15/11.
 - **F7** Việc xong làm bỏ chặn việc khác → PTA tự giao ngay · 16/12. Việc mới = session mới với prompt ngắn mà đủ, không dồn vào session cũ · 30/10.
-- **F8** Mọi prompt / `start_session` ghi model + effort + phương án B (Sonnet). Fable 5.2 cho planning lớn; code dùng Opus 5.5 / Sonnet 5.5. Session con không tự mở session con khác · 30/10; 13/11; 01/12.
+- **F8** Mọi prompt / `start_session` ghi model + effort + phương án B (Sonnet). Fable 5.2 cho planning lớn; code dùng Opus 5.6 / Sonnet 5.6 (chủ SP 22/12: "có 5.6 rồi nhé"). Session con không tự mở session con khác · 30/10; 13/11; 01/12.
 - **F9** Prompt phụ thuộc PR chưa merge thì giữ lại (ban ngày). Qua đêm thì mở trước, kèm câu "chờ PTA nhắn" · 15/10; 27/10 [MT 14].
 - **F10** Chỉ mở được session ở lượt chủ SP nhắn. Qua đêm: mở hết session ngay ở lượt chủ SP bảo "chạy"; mọi session cùng chế độ Auto · 27/10; 20/10.
 - **F11** Session con xong (PR đã merge) → archive ngay; còn PR chờ duyệt thì giữ. Không archive nhóm "LMS - Phong" · 16/11; 10/12.
