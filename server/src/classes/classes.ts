@@ -526,7 +526,7 @@ export function classRoster(p: Principal, classId: number, q?: string) {
         overall: result.overall,
         /* PR-N1 K2-10: kỳ vọng của ĐÚNG mốc này (không phải target) + Writing tổng (SOS xét cột này, §5.7). */
         expectation: result.expectation, writing: result.bands?.writing ?? null,
-        ...huyVangKn(bundle.skillRows.get(a.id)),   // N314: ô không điểm ghi "Đã huỷ" / "Vắng" như hồ sơ HV
+        ...huyVangKn(bundle.skillRows.get(a.id), scores),   // N314: ô không điểm ghi "Đã huỷ" / "Vắng" như hồ sơ HV
         /* P8 (N13): ô em không học + Overall "Không đủ bộ môn" — bảng lớp vẽ theo cờ máy chủ. */
         khongHoc: cells.filter((x) => x.khongHoc).map((x) => x.skill), khongDuBoMon: result.khongDuBoMon,
         /*

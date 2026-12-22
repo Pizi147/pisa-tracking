@@ -144,6 +144,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const cnUrl = params.get('cn') ?? params.get('branchId');
   const branchId = cnUrl ? Number(cnUrl) : null;
   /* Góc Phân công còn nháp có thể giữ việc đổi chi nhánh lại ("Ở lại") → chỉ nhớ khi URL đã đổi thật. */
+  const lopLoc = useRef<{ id: number; code: string } | null>(null);   // lớp đang lọc rời danh sách (HV cuối vừa chuyển đi, chữ tìm không khớp) thì ô vẫn ghi mã lớp, không "—"
   const chiNhanhCho = useRef<number | null>(null);
   useEffect(() => {
     if (branchId === null || chiNhanhCho.current !== branchId) return;
@@ -458,8 +459,9 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* GD-13a (⑥ R6.2): MỘT thứ tự hàng lọc mọi tab — Tìm · Mọi lớp · Mọi TVV · lọc riêng của tab (Mọi lớp nay có cả ở Tất cả). Lịch thi giữ ô TVV riêng (GD-13b).
      GD-5 (R5.2 #54): ô lọc có tìm — lớp của tôi lên trước, rồi các lớp khác của trang (dữ liệu đã nạp, không gọi thêm). */
   /* Tìm không ra lớp nào (máy chủ lọc theo chữ tìm): ẩn ô thay vì "Không có lớp để chọn" — trừ khi đang lọc một lớp (còn ✕ để bỏ). */
+  lopLoc.current = data?.rows.find((c) => c.id === chiLop) ?? lopLoc.current;
   const locLop = ((data?.rows.length ?? 0) > 0 || !!chiLop) && (
-      <ChonLop className="lt-o-loc w-[176px] max-sm:w-[calc(50%-4px)]" gon ariaLabel={t('Lớp')} macDinhTrong={t('Mọi lớp')} value={chiLop} onChange={(v) => setParam({ classId: v ? String(v) : null })}
+      <ChonLop className="lt-o-loc w-[176px] max-sm:w-[calc(50%-4px)]" gon maCu={lopLoc.current?.id === chiLop ? lopLoc.current?.code : undefined} ariaLabel={t('Lớp')} macDinhTrong={t('Mọi lớp')} value={chiLop} onChange={(v) => setParam({ classId: v ? String(v) : null })}
         ds={nhomLopToi((data?.rows ?? []).filter((c) => khung === 'tat-ca' || khungCua(c.scoringMode) === khung).map((c) => ({ id: c.id, ma: c.code,
           phu: phuLop({ ct: c.route ? `${c.programmeCode ?? 'FT'} ${c.route}` : c.programmeCode, cn: branchId ? null : c.branchName, siSo: c.studentCount, tuan: c.currentWeek }) })), lopToi)} />
   );

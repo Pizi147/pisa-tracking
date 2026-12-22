@@ -2384,7 +2384,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @media (max-width: 639px) { .kn-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .kn-tabs button { flex-wrap: wrap; column-gap: 6px; min-height: 44px; padding: 4px 10px; text-align: left; } }
   .cvA-cq { container-type: inline-size; }
   /* N307 (mockup v45 `danh-sach-viec-3-rong`): MỘT khuôn cho mọi loại việc — Lớp 96 · HV 5fr · Việc 7fr · (Phụ trách 3fr) · Hạn 112. */
-  .cvA { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) 112px; column-gap: 20px; row-gap: 12px; }
+  .cvA { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) var(--cot-han, 112px); column-gap: 20px; row-gap: 12px; }
+  .cvA-yc { --cot-han: minmax(112px, max-content); }   /* Yêu cầu của tôi: ô cuối là "Đã duyệt 15/12/26", dài hơn một ngày hạn */
   .cvA.co-pt { grid-template-columns: minmax(96px, max-content) minmax(0, 5fr) minmax(0, 7fr) minmax(0, 3fr) 112px; }
   .cvA > * { grid-column: 1 / -1; min-width: 0; }
   .cvA-sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; row-gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -2496,7 +2497,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 
 /* N337 (mockup v54 `.ds2`): danh sách ở trang Công việc — cột Lớp 88 · HV 1 · Việc 1,25 · (Phụ trách 168) · Hạn 118; `cvA-mot` = một khung liền. */
 @layer components {
-  .cv-trang .cvA { grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) 118px; column-gap: 12px; }
+  .cv-trang .cvA { grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) var(--cot-han, 118px); column-gap: 12px; }
   .cv-trang .cvA.co-pt { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) minmax(0, 1.35fr) 168px 124px; column-gap: 16px; }
   .cv-trang :is(.cvA-v, .cv-cot-dau) { padding-inline: 16px; }
   .cv-trang .cvA-v { grid-template-rows: minmax(43px, auto); }

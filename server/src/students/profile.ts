@@ -633,7 +633,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       /* PR-HSM (K4-33): kỹ năng từng dời do vắng / đang vắng · có phần bị huỷ mà lượt chưa huỷ. */
       doiKyNang: (kyNangCua.get(a.id) ?? []).filter((k) => k.absence_move_count > 0 || k.sit_status === 'absent').map((k) => k.skill as string),
       huyPhan: a.status !== 'cancelled' && (kyNangCua.get(a.id) ?? []).some((k) => k.sit_status === 'cancelled'),
-      ...huyVangKn(kyNangCua.get(a.id)),   // N314: bảng Mock Test nói rõ huỷ / vắng
+      ...huyVangKn(kyNangCua.get(a.id), scoresOf(a.id)),   // N314: bảng Mock Test nói rõ huỷ / vắng
       vangCu: vangCu.get(a.id) ?? null,
     };
     if (t.mode === 'ratio') {

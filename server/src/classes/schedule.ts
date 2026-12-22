@@ -171,7 +171,7 @@ export { ngayTaoLuot } from '../fasttrack/skillSchedule.ts';
  *   tạo   số còn thiếu (không có dòng nào, kể cả dòng đã huỷ — số huỷ để người tạo lại); giữ đánh số liền mạch (`kiemSoMtMoi`).
  *         `lich_su` = MT cũ: tuần thi cách tuần của `ngayTao` ≥ 2 tuần (mặc định hôm nay; T1 PR-MTa — lưu lúc tạo).
  *   xếp   (trừ khi `chiTao`) chỉ lượt CHƯA CÓ TUẦN (`xepTheoDeXuat`, chủ SP 10/11) và chưa có điểm; `theoMoc` ("Dời MT theo" tuần bắt đầu học N351, đổi LT ↔ RF):
- *         dời mọi lượt `planned` + `plan_source='auto'` CHƯA có điểm nào. Chỉ kỹ năng 'auto' + 'scheduled'; rồi tính lại `lich_su` theo
+ *         dời mọi lượt `planned` + `plan_source='auto'` CHƯA có điểm nào, mọi kỹ năng 'auto' + 'scheduled' (`giu`: bấm dời ở lưới ghi dấu người xếp ở KỸ NĂNG); rồi tính lại `lich_su` theo
  *         ngày tạo của chính lượt. Lượt người đã chốt / đã có điểm / đã xong đứng yên — đó là toàn bộ
  *         ý nghĩa của `theoMoc`: lịch đề xuất chạy theo mốc, còn cái người đã chốt thì đứng yên.
  */
@@ -210,7 +210,11 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
     theoLo(cycleIds, (lo, ph) => {
       for (const a of conn.prepare(
         `SELECT a.id, a.cycle_id, a.attempt_no, a.kind, a.status, a.plan_source, a.planned_period_id, a.created_at, ${CO_DIEM_SQL('a')} AS coDiem,
-                (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan_cu   -- N239: thứ tự MT (tuần hoàn thành)
+                (SELECT p.week_start FROM report_periods p WHERE p.id = a.planned_period_id) AS tuan_cu,   -- N239: thứ tự MT (tuần hoàn thành)
+                /* N351: cả MT đứng yên khi không kỹ năng bắt buộc nào dời được, hoặc có kỹ năng đã có tuần mà người xếp tay / đang vắng / đã thi. */
+                (SELECT COUNT(*) > 0 AND (SUM(k.required = 1 AND k.plan_source = 'auto' AND k.sit_status = 'scheduled') = 0
+                        OR SUM(k.required = 1 AND k.sit_status != 'cancelled' AND k.planned_period_id IS NOT NULL AND NOT (k.plan_source = 'auto' AND k.sit_status = 'scheduled')) > 0)
+                   FROM attempt_skills k WHERE k.attempt_id = a.id) AS giu
            FROM assessment_attempts a WHERE a.cycle_id IN (${ph})`).all(...lo) as any[]) {
         dsOf.get(a.cycle_id)!.push(a); daCo.add(a.id);
       }
@@ -247,12 +251,12 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
           ds.push({ id: 0, attempt_no: s.attemptNo, status: 'planned', plan_source: 'auto', planned_period_id: s.periodId, coDiem: 0 });
           continue;
         }
-        const xep = o.theoMoc ? had.status === 'planned' && had.plan_source === 'auto' && tuanCuCua(had) !== s.weekStart
+        const xep = o.theoMoc ? had.status === 'planned' && had.plan_source === 'auto' && !had.giu && tuanCuCua(had) !== s.weekStart
             && (!o.khongVeQua || (s.weekStart >= mondayOf(ngayTao) && (!had.tuan_cu || had.tuan_cu >= mondayOf(ngayTao))))
           : xepTheoDeXuat(had, s.weekStart, ngayTao);
         if (o.chiTao || had.coDiem || !xep) { kq.kept += 1; continue; }
         doi.push({ had, s });
-        cuoi.set(had.id, new Set([s.weekStart]));   // ponytail: coi cả lượt sang tuần mới (kỹ năng xếp tay đứng yên ít gặp ở lượt 'auto')
+        cuoi.set(had.id, new Set([s.weekStart]));
       }
       /* N239: thứ tự MT ở trạng thái cuối — tuần hoàn thành mỗi MT Mock còn hiệu lực (lượt dời: tuần mới). */
       const mtCon = ds.filter((x) => x.id && x.kind === 'mock' && x.status !== 'cancelled');
@@ -296,7 +300,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       });
       for (const { had, s } of doi) {
         conn
-          .prepare(`UPDATE assessment_attempts SET planned_period_id = ?, plan_source = 'auto', updated_at = ? WHERE id = ?`)
+          .prepare(`UPDATE assessment_attempts SET planned_period_id = ?1, tuan_goc_id = ?1, plan_source = 'auto', updated_at = ?2 WHERE id = ?3`)   // N204 ①: kế hoạch mới → tuần gốc theo
           .run(s.periodId, nowIso(), had.id);
         /*
          * Lịch GỢI Ý chỉ được đụng vào những kỹ năng chưa ai chốt riêng ('auto'). Kỹ năng
