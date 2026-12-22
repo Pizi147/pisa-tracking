@@ -2,7 +2,7 @@
 
 > **Cho session code:** làm theo skill `superpowers:executing-plans`, đánh dấu ô `- [ ]`. **Chỉ bắt đầu khi đợt Công việc mới VÀ đợt Final + MT0 đã merge** (cùng sửa `index.css`, `NhacViec.tsx`, `hanMacDinh.ts`, `chuyenLop.ts`, `schedule.ts`, `ChuyenLopPanel.tsx`); nền là `origin/main` mới nhất.
 
-**Mục tiêu:** đưa vào web mười ý chủ SP nêu 22/12, kèm một lỗi cũ (Việc 8). Một nhánh, một check, một PR.
+**Mục tiêu:** đưa vào web mười ý chủ SP nêu 22/12, kèm một lỗi cũ (Việc 8). **Chia hai phiên chạy cùng lúc (N356):** mỗi phiên một worktree, một nhánh, một lượt bấm thử, một check, một PR.
 
 **Model:** Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Skill: gọi `thiet-ke` đầu tiên (K15, đang ở bước 5 dựng vì mockup đã duyệt), `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện), `impeccable`, `kiem.mjs --tu 1280 --bo 63,19`, `unslop` polish.
 
@@ -12,10 +12,38 @@
 - Việc 5: `han-chuyen-lop.md` cùng thư mục. Việc 6: `../2026-12-22-head-khong-duyet/thiet-ke.md`. Cả hai chủ SP duyệt 22/12 khuya.
 - Số dòng dưới đây theo `f0afb15b1` (Việc 7, 8 theo `65763326b`, Việc 10 theo `cdab8b36e`); các đợt trước đã sửa nên có thể lệch, tìm theo tên hàm.
 
+## Chia hai phiên (N356, chủ SP 23/12)
+
+| | Phiên A · Hạn và nhắc việc | Phiên B · Điểm, vi phạm, lịch MT |
+|---|---|---|
+| Việc, theo thứ tự | 1 → 2 → 3 → 5 → 6 | 9 → 7 → 8 → 4 → 10 → 11 |
+| Vì sao thứ tự đó | 3 cần giờ của 2; 6 cần khoá `tu_duyet_tu` của 1 và hạn của 5 | 9 đổi chữ ở khoảng 45 tệp phép kiểm, làm đầu, commit riêng |
+| Migrate | `prDot10Han`, bảng `viec_han_gio` | không |
+| Rà sâu trước khi mở PR | `/code-review high` Việc 1, 2, 5, 6 · `/security-review` Việc 6 | `/code-review high` Việc 4, 10 |
+| Bấm thử (số bước ở cuối tệp) | 1–7, 9–13 | 8, 14–18 |
+| Ảnh gửi PTA | Nhắc việc, ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, hai thẻ Chờ duyệt | tên mức vi phạm, ô "Đã huỷ", hộp dời MT, Yêu cầu của tôi, dòng "MT sau ngày thi" |
+| Tài liệu của phiên | `ban-giao-dot-10a.md`, `khop-khac-dot-10a.md` | `ban-giao-dot-10b.md`, `khop-khac-dot-10b.md` |
+
+**Hai phiên cùng sửa các tệp này, ở hàm khác nhau.** Chỉ sửa đúng hàm của việc mình, không dọn hay đổi tên phần còn lại:
+
+| Tệp | Phiên A | Phiên B |
+|---|---|---|
+| `DanhSachViec.tsx` `HanA` | thêm giờ dưới ngày (Việc 2) | bỏ nhánh `mt-thi:` (Việc 11 ②) |
+| `YeuCauCuaToi.tsx`, `TheYeuCau.tsx` | dòng nói trước, nhãn "Tự duyệt" (Việc 6) | bỏ `gon`, nối `onO` (Việc 11 ①) |
+| `yeuCau.ts` | `quetThat`, `chotYeuCau` (Việc 6) | `demYeuCau`, `dongYeuCauCuaToi` (Việc 11 ①) |
+| `baoPhTvv.ts`, `giaoViec.ts` | hạn theo loại, hạn có giờ (Việc 1, 2, 5) | nhãn bậc cũ (Việc 9) |
+| `schedule.ts` | dời tuần Final, ~809 (Việc 5) | lõi xếp MT và khai giảng, ~880 (Việc 10) |
+| `lenhChuyen.ts`, `chuyenLop.ts`, `ChuyenLopPanel.tsx` | hạn chuyển lớp (Việc 5) | không sửa |
+| `mywork.ts`, `theoDoiViec.ts`, `quyCheYThuc.ts`, `shared/huongDan`, `shared/i18n/en`, `tocDoDuong.ts`, `run.ts` | dòng của việc mình | dòng của việc mình |
+
+- **Gộp:** phiên nào được duyệt trước thì gộp trước. Phiên sau gộp `origin/main`, giữ đủ phần của cả hai, chạy lại check đầy đủ rồi mới xin gộp. Phiên A không tự viết tên mức vi phạm; lấy từ `shared/domain/yThuc.ts` để phép quét `Dot10-9` vẫn đạt sau khi gộp.
+- **Check:** không chạy hai check cùng lúc khi RAM trống dưới 2 GB (K20); PTA xếp lượt.
+- **Skill:** `thiet-ke`, `impeccable`, `kiem.mjs`, `unslop` chỉ gọi khi tới phần web của Việc 2, 3 (A) và Việc 7, 9, 10, 11 (B). Phần máy chủ không gọi.
+
 ## Ràng buộc
 - **Việc đang mở giữ hạn cũ.** Lời chủ SP 22/12 khuya: "những hạn cũ cứ để như cũ, chỉ có công việc mới thì cập nhật hạn mặc định mới". Không dòng nào đang mở được đổi hạn vì lên bản. **Ngày áp dụng** của cả đợt = 00:00 giờ VN ngày hôm sau ngày lên bản (Việc 1 và Việc 6 dùng chung một mốc).
 - Mặc định của hạn vẫn là hết ngày và không hiện giờ. Không thêm điều kiện chặn (K1, K3).
-- Hình ảnh theo mockup sát, giữ mọi thao tác cũ (K11). `khop-khac-dot-10.md` có bảng thao tác TRƯỚC → SAU.
+- Hình ảnh theo mockup sát, giữ mọi thao tác cũ (K11). `khop-khac-dot-10a.md` / `khop-khac-dot-10b.md` có bảng thao tác TRƯỚC → SAU.
 - Giờ là giờ VN, theo đồng hồ nghiệp vụ (`nowNghiepVu`), không lấy giờ UTC.
 
 ## Việc 1 · Hạn mới, chỉ áp việc mới (N325)
@@ -307,7 +335,7 @@ Số dòng theo `53abda5ea`. Không mockup mới: ① dùng lại danh sách v26
 | Head xem việc "MT sau ngày thi" dưới Chưa có hạn | cột Hạn trống, ngày thi ở Chi tiết | Dot10-11 + ảnh |
 
 ## Bấm thử cuối đợt (K13)
-Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
+Mỗi phiên một lượt cho các bước của mình (bảng "Chia hai phiên"), tối đa 30 phút, trước check, trên bản chép. Vai: GV, GVCN, TVV, Head, Admin.
 1. GV mở Nhắc việc: ba mục, bấm một dòng, làm xong, dòng ghi "✓ Xong", số giảm.
 2. TVV có Trao đổi với PH về Test và về vi phạm: hai nhóm tên khác nhau.
 3. Head giao việc hạn hôm nay có giờ sắp qua; người nhận thấy giờ; qua giờ thành Muộn.
@@ -329,7 +357,7 @@ Một lượt, tối đa 30 phút, trước check, trên bản chép. Vai: GV, G
 Ảnh: Yêu cầu của tôi ở Công việc (GV) và dòng "MT sau ngày thi" (Head; khung việc đóng, mở); bảng khai bậc cả lớp, thanh bước vi phạm, tuyến vi phạm (tên mới); hộp dời MT (đang đếm, đã mở nút; một HV, cả lớp); Nhắc việc (GV, TVV, Head; sáng, tối), ô chọn giờ, bảng Công việc có giờ, panel Chuyển lớp có hạn, thẻ Chờ duyệt có dòng nói trước và thẻ có lỗi, 1440 và 1280.
 
 ## Xong khi
-- [ ] critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6, 10 (hạn, migrate, quyền, lịch MT + Hoàn tác); `/security-review` cho Việc 6 (vai hệ thống).
+- [ ] (mỗi phiên, cho phần của mình) critique, audit, unslop polish, `/ponytail-review`; `/code-review high` cho Việc 1, 2, 4, 5, 6, 10 (hạn, migrate, quyền, lịch MT + Hoàn tác); `/security-review` cho Việc 6 (vai hệ thống).
 - [ ] Gộp origin/main, `npm run check` đầy đủ: EXIT 0 và qua mọi bước kiem-*.
 - [ ] Mở PR, gửi ảnh cặp mockup | web cho PTA. Không commit ảnh, không merge, không deploy.
 
