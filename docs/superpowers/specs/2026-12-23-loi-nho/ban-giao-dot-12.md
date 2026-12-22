@@ -16,3 +16,9 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 12 · Đã sửa · Hoàn tác "Lộ trình mới" gửi lại tin "Kết thúc học" (người đã đọc thấy chưa đọc) và nút "Hoàn tác Kết thúc học" ở hồ sơ mất. Gốc: Đổi thu tin, Hoàn tác tạo tin mới; việc cuối "Hoàn tác Học lại" không được coi là còn đảo được. Nay trả đúng tin cũ, nút còn. Phép kiểm M13-17 (prOv13m) đỏ → xanh; prOv13m, prN224, prSvLoTrinh, prOv3b, prN273a, prSuaLuuTruC 491 đạt.
 - 13 · Đã sửa · `useKheChan` luôn gọi đủ hook (`web/src/ui/KhungPanel.tsx`); không đổi gì trên màn. tsc web sạch.
 - 14 · Đã sửa · Xoá `ChonPhuTrach.tsx` (không nơi nào nhập), 3 câu dịch chỉ tệp đó dùng, sửa danh sách trong `prEn` / `thanhPhanChung` và CODE_MAP. tsc web sạch; thanhPhanChung, prEn 446 đạt.
+- 4 · Chờ PTA chọn (chưa sửa) · Mini Test 24/01 (buổi cuối) và hạn 26/01: panel PA ghi "đến Mini Test · 24/01/27" (`shared/domain/sosV4.ts`), hồ sơ ghi "Mini Test · — · hạn 26/01" (`students/KetLuanKhoa.tsx` `MiniTestO`). Khuyến nghị: hồ sơ ghi "Mini Test 24/01 · hạn 26/01".
+- 7 · Chờ PTA chọn (chưa sửa) · Panel Nhập điểm lớp FT ở 1440: khung 720, chỗ cho bảng 677 px, bảng cần 908 px. A: giữ 720, bóp cột (ô gõ ~48, HV 144, Kết quả 100). B (khuyến nghị): riêng panel này rộng 960 (`rong="viet"`).
+- 24 · Đã đo, không sửa · Số trong `do-so-lieu.md`. Cần quyết: Tổng quan "Người quá hạn" có bỏ việc của chính Head cho khớp "Của GV" không (khuyến nghị giữ nguyên).
+- 25 · Đã đo, không sửa · Nhập điểm rồi xoá thì "đã làm bài" không trả về, dời tuần vẫn giữ; hiện còn ghi ra được. 4 kỹ năng ở tuần chưa tới (3 lượt). Chi tiết và đề xuất sửa trong `do-so-lieu.md`.
+
+Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
