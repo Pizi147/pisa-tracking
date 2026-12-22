@@ -429,4 +429,135 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     let loi = ''; try { S.tinhSuaLichMt('KHONGCO', [], thiCua()); } catch (e: any) { loi = String(e.message); }
     assert(loi.includes('KHONGCO'), `lỗi nêu mã chi nhánh: ${loi}`);
   }));
+
+  /* ---------------------------------------------------------------- Việc 3: ghi */
+  const { saveScore, reopenAttempt, khoiPhucCua } = await import('../fasttrack/attempts.ts');
+  const { doiChieuSo } = await import('../ops/doiChieuSo.ts');
+  /** Ghi theo bản duyệt (mặc định: duyệt ngay bản vừa tính). */
+  const ghi = (ds: DongDshs[], thi = thiCua(), duyet?: any) => { const tinhLai = () => S.tinhSuaLichMt('SLM', ds, thi); return S.ghiSuaLichMt(tinhLai, duyet ?? tinhLai()); };
+  /** Lịch của một HV trong DB: [số, trạng thái, gốc, thi, tuần từng kỹ năng còn phải thi]. */
+  const lich = (h: HvThu) => hang(`SELECT a.id, a.attempt_no so, a.status tt, g.week_start goc, p.week_start thi FROM assessment_attempts a LEFT JOIN report_periods g ON g.id = a.tuan_goc_id
+      LEFT JOIN report_periods p ON p.id = a.planned_period_id WHERE a.cycle_id = ? ORDER BY a.attempt_no`, h.cy).map((a) => [a.so, a.tt, n(a.goc), n(a.thi),
+    [...new Set(hang(`SELECT p.week_start w FROM attempt_skills k LEFT JOIN report_periods p ON p.id = k.planned_period_id WHERE k.attempt_id = ? AND k.required = 1 AND k.sit_status != 'cancelled'`, a.id).map((k) => n(k.w)))].join()]);
+  const dem = (b: string, dk = '1') => mot(`SELECT COUNT(*) AS n FROM ${b} WHERE ${dk}`).n as number;
+  const diemCua = (a: number) => hang('SELECT * FROM assessment_scores WHERE attempt_id = ? ORDER BY id', a);
+  const lsMoi = (a: number) => hang(`SELECT action AS action, old_value cu, new_value moi, actor_user_id nguoi FROM attempt_schedule_history WHERE attempt_id = ? AND reason = ? ORDER BY id`, a, S.LY_DO);
+  const caseCua = (h: HvThu) => hang('SELECT category, status, tam FROM sos_cases WHERE student_id = ? ORDER BY category', h.id);
+  const TOAN = ['assessment_attempts', 'attempt_skills', 'assessment_scores', 'attempt_schedule_history', 'learning_cycles', 'audit_logs', 'journey_events', 'ket_qua_huy', 'sos_cases', 'notifications'];
+  const toanBo = () => JSON.stringify(TOAN.map((b) => hang(`SELECT * FROM ${b} ORDER BY id`)));
+
+  check('SLM-20 · ghi khớp từng luật: đổi tuần, chỉ gốc, huỷ, thêm, một kỹ năng, tuần bắt đầu; không chuông, không việc; chạy lại = 0', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -6, band: { listening: 6, reading: 6, writing: 6, speaking: 6 }, tt: 'done' }, { so: 2, goc: 2 }, { so: 3, goc: 6 }, { so: 4, goc: 9 }] });
+    const b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 1 }] });
+    const c = dungHv({ ten: 'Lê Thị Vờ Hai', mt: [{ so: 1, goc: 5 }], lt: `Normal từ ${weekInfo(w(-8)).code}\nFT5 từ ${weekInfo(w(2)).code}` });
+    const ds = [dong(11, a, [-7, 3, 7]), dong(12, b, [{ k: 2, kyNang: ['writing'] }, 5]), dong(13, c, [5])];
+    const [chuong, viec, diem] = [dem('notifications'), dem('tasks'), JSON.stringify(diemCua(a.luot[0]))];
+    bang(ghi(ds), { daSua: 3, boQua: [] }, 'ba HV');
+    bang(lich(a), [[1, 'done', -7, -6, '-6'], [2, 'planned', 3, 3, '3'], [3, 'planned', 7, 7, '7'], [4, 'cancelled', 9, 9, '9']], 'HV thứ nhất');
+    bang(lich(b), [[1, 'planned', 2, 2, '2'], [2, 'planned', 5, 5, '5']], 'thêm MT2');
+    bang(hang('SELECT skill, required r, scope_reason l FROM attempt_skills WHERE attempt_id = ? ORDER BY skill', b.luot[0]).map((x) => [x.skill, x.r, x.l]),
+      [['listening', 0, S.LY_DO], ['reading', 0, S.LY_DO], ['speaking', 0, S.LY_DO], ['writing', 1, null]], 'chỉ thi Writing');
+    bang([n(mot('SELECT p.week_start w FROM learning_cycles c JOIN report_periods p ON p.id = c.start_period_id WHERE c.id = ?', c.cy).w), dem('journey_events', `cycle_id = ${c.cy} AND event_type = 'cycle_start' AND title = 'Đổi tuần bắt đầu học'`)], [2, 1], 'tuần bắt đầu');
+    bang([mot('SELECT plan_source x FROM assessment_attempts WHERE id = ?', a.luot[1]).x, [...new Set(hang('SELECT plan_source x FROM attempt_skills WHERE attempt_id = ?', a.luot[1]).map((x) => x.x))]], ['manual', ['manual']], 'máy không dời lại');
+    bang([mot('SELECT cancel_reason x FROM assessment_attempts WHERE id = ?', a.luot[3]).x, dem('ket_qua_huy', `attempt_id = ${a.luot[3]}`)], [S.LY_DO, 1], 'huỷ có bản cất');
+    bang(lsMoi(a.luot[1]), [{ action: 'week_set', cu: weekInfo(w(2)).code, moi: weekInfo(w(3)).code, nguoi: null }], 'lịch sử');
+    bang(dem('audit_logs', `entity_type = 'learning_cycle' AND entity_id IN (${a.cy}, ${b.cy}, ${c.cy}) AND actor_user_id IS NULL`), 3, 'một dòng nhật ký mỗi HV');
+    bang([dem('notifications'), dem('tasks'), JSON.stringify(diemCua(a.luot[0]))], [chuong, viec, diem], 'không chuông, không việc, điểm y nguyên');
+    const ls = dem('attempt_schedule_history');
+    bang([ghi(ds).daSua, dem('attempt_schedule_history')], [0, ls], 'chạy lần hai');
+  }));
+
+  check('SLM-21 · thêm hai MT ở đầu lộ trình ba MT → số 1–5 liền; điểm và Case theo đúng MT', () => thu(() => {
+    const h = dungHv({ ten: TEN, batDau: -20, mt: [{ so: 1, goc: -2 }, { so: 2, goc: 4 }, { so: 3, goc: 8 }] });
+    saveScore(P.admin, h.luot[0], 'listening', { band: 2 }, demoToday());
+    const cu = hang('SELECT id, attempt_id a FROM sos_cases WHERE student_id = ?', h.id);
+    bang(cu.map((x) => x.a), [h.luot[0]], 'có Case của MT1');
+    ghi([dong(11, h, [-14, -9, -2, 4, 8])]);
+    bang(lich(h).map((x) => x.slice(0, 4)), [[1, 'planned', -14, -14], [2, 'planned', -9, -9], [3, 'planned', -2, -2], [4, 'planned', 4, 4], [5, 'planned', 8, 8]], 'số liền');
+    bang([mot('SELECT attempt_no x FROM assessment_attempts WHERE id = ?', h.luot[0]).x, diemCua(h.luot[0]).length], [3, 1], 'MT có điểm nay là MT3');
+    bang(hang('SELECT id, attempt_id a FROM sos_cases WHERE student_id = ?', h.id), cu, 'Case vẫn của MT đó');
+  }));
+
+  check('SLM-22 · dồn số qua lượt đã huỷ; MT thêm dùng lại số của lượt huỷ không điểm', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: 2 }, { so: 2, goc: 3, tt: 'cancelled' }, { so: 3, goc: 6 }] });
+    ghi([dong(11, h, [-3, 2, 6])]);
+    bang(lich(h).map((x) => x.slice(0, 4)), [[1, 'planned', -3, -3], [2, 'cancelled', 3, 3], [3, 'planned', 2, 2], [4, 'planned', 6, 6]], 'nhảy qua MT2 đã huỷ');
+    const k = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 2 }, { so: 2, goc: 3, tt: 'cancelled' }] });
+    ghi([dong(12, k, [2, 6])]);
+    bang([lich(k).map((x) => x.slice(0, 4)), mot('SELECT id FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = 2', k.cy).id], [[[1, 'planned', 2, 2], [2, 'planned', 6, 6]], k.luot[1]], 'dùng lại đúng dòng đã huỷ');
+    bang(ghi([dong(12, k, [2, 6])]).daSua, 0, 'chạy lại');
+  }));
+
+  check('SLM-23 · điền ô thi hai tuần trước, dưới kỳ vọng → Case, tín hiệu, việc, chuông y như GV nhập', () => thu(() => {
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, kn: { listening: { vang: -3 } } }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -2 }] });
+    const sau = (fn: () => void, h: HvThu) => { const t = [dem('notifications'), dem('tasks'), dem('case_signals')]; fn(); return [caseCua(h), dem('notifications') - t[0], dem('tasks') - t[1], dem('case_signals') - t[2]]; };
+    const tay2 = sau(() => { saveScore(P.admin, b.luot[0], 'listening', { band: 2 }, demoToday()); saveScore(P.admin, b.luot[0], 'reading', { band: 2 }, demoToday()); }, b);
+    assert((tay2[0] as any[]).length === 2, `GV nhập thì có Case: ${JSON.stringify(tay2)}`);
+    bang(sau(() => ghi([dong(11, a, [-2])], thiCua({ ten: TEN, k: -2, l: 2, r: 2 })), a), tay2, 'lệnh điền');
+    const [l] = diemCua(a.luot[0]).filter((x) => x.skill === 'listening');
+    bang([l.band, l.entered_by, l.note, l.nhap_dau_ngay, l.no_show_at, l.no_show_by, l.no_show_period_id, l.no_show_late, l.no_show_settled_at, l.no_show_cu], [2, null, 'Điền từ pisa_students', demoToday(), null, null, null, 0, null, 0], 'dòng điểm');
+    bang([mot(`SELECT sit_status x FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`, a.luot[0]).x, dem('audit_logs', `action = 'score.edit' AND entity_id = ${a.luot[0]} AND actor_user_id IS NULL`)], ['sat', 2], 'đã thi, có nhật ký');
+  }));
+
+  check('SLM-24 · điền ô thi mười tuần trước, dưới kỳ vọng → không Case, không việc, không chuông, kể cả sau hàm quét đêm', () => thu(() => {
+    const h = dungHv({ ten: TEN, batDau: -12, mt: [{ so: 1, goc: -10, kn: { writing: { required: 0 }, speaking: { required: 0 } } }] });
+    const cua = () => [caseCua(h).length, dem('case_signals', `student_id = ${h.id}`), dem('sos_coordination_actions', `attempt_id = ${h.luot[0]}`), dem('tasks'), dem('notifications')];
+    const t = cua();
+    ghi([dong(11, h, [-10])], thiCua({ ten: TEN, k: -10, l: 2, r: 2 }));
+    bang(cua(), t, 'ngay sau khi ghi'); bang(diemCua(h.luot[0]).filter((x) => x.note).length, 2, 'hai ô đã điền');
+    bang(mot('SELECT status x FROM assessment_attempts WHERE id = ?', h.luot[0]).x, 'done', 'đủ điểm → xong');
+    doiChieuSo(demoToday());
+    bang(cua().slice(0, 3), t.slice(0, 3), 'sau quét đêm');
+  }));
+
+  check('SLM-25 · đổi sau bản duyệt: có thêm điểm → vẫn sửa, giữ điểm GV; dời tay / đổi lớp / thêm MT → bỏ qua, HV khác vẫn sửa', () => thu(() => {
+    const ds: DongDshs[] = [], hs = ['Một', 'Hai', 'Ba', 'Bốn', 'Năm'].map((x, i) => { const h = dungHv({ ten: `${TEN} ${x}`, mt: [{ so: 1, goc: -2 }, { so: 2, goc: 3 }] }); ds.push(dong(11 + i, h, [-1, 4])); return h; });
+    const thi = thiCua({ ten: hs[0].o.ten, k: -1, l: 6 });
+    const duyet = S.tinhSuaLichMt('SLM', ds, thi);
+    bang(duyet.hv.length, 5, 'năm HV');
+    saveScore(P.admin, hs[0].luot[0], 'listening', { band: 7 }, demoToday());
+    conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?').run(ky(6), hs[1].luot[1]);
+    conn.prepare('UPDATE enrollments SET class_id = ? WHERE student_id = ?').run(lopCua(cnCua('SLM'), 'SL FT 902'), hs[2].id);
+    them('assessment_attempts', { cycle_id: hs[3].cy, student_id: hs[3].id, attempt_no: 3, kind: 'mock', planned_period_id: ky(8), status: 'planned', created_at: LUC });
+    const kq = ghi(ds, thi, duyet);
+    bang([kq.daSua, kq.boQua.map((x: any) => x.dong)], [2, [12, 13, 14]], 'bỏ qua ba HV');
+    assert(kq.boQua.every((x: any) => x.viSao), 'có lý do');
+    bang(lich(hs[0]).map((x) => x.slice(0, 4)), [[1, 'planned', -1, -2], [2, 'planned', 4, 4]], 'vừa có điểm: chỉ đổi gốc, giữ tuần thi');
+    bang(diemCua(hs[0].luot[0]).map((x) => [x.skill, x.band]), [['listening', 7]], 'điểm GV giữ nguyên');
+    bang(lich(hs[1]).map((x) => x.slice(2, 4)), [[-2, -2], [3, 3]], 'HV bỏ qua y nguyên');
+    bang(lich(hs[4]).map((x) => x.slice(2, 4)), [[-1, -1], [4, 4]], 'HV khác vẫn sửa');
+    const moi = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 2 }] });
+    bang(ghi([dong(30, moi, [4])], thiCua(), duyet).boQua.map((x: any) => x.dong).includes(30), true, 'HV chưa có trong bản duyệt');
+    bang(lich(moi)[0][3], 2, 'chưa duyệt thì không ghi');
+  }));
+
+  check('SLM-26 · kiểm cuối sai → ném lỗi, DB như trước', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, band: { reading: 6 } }, { so: 2, goc: 3 }] });
+    const ds = [dong(11, h, [-2, 4])], thi = thiCua({ ten: TEN, k: -2, l: 6, r: 6 });
+    const hong = (chu: string, fn: () => void) => { const t = toanBo(); let loi = ''; try { fn(); } catch (e: any) { loi = String(e.message); } assert(loi.includes(chu), `${chu}: ${loi || 'không ném'}`); bang(toanBo() === t, true, `${chu}: DB như trước`); };
+    const dung = S.tinhSuaLichMt('SLM', ds, thi);
+    hong('chưa hết', () => S.ghiSuaLichMt(() => dung, dung));
+    conn.exec(`CREATE TEMP TRIGGER slm_hong AFTER INSERT ON assessment_scores BEGIN UPDATE assessment_scores SET note = 'x' WHERE attempt_id = ${h.luot[0]} AND skill = 'reading'; END`);
+    hong('điểm đã có', () => ghi(ds, thi));
+    conn.exec('DROP TRIGGER slm_hong');
+    const y = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: -3, ls: tay(-3) }, { so: 2, goc: 5 }] });
+    conn.exec(`CREATE TEMP TRIGGER slm_hong AFTER UPDATE OF tuan_goc_id ON assessment_attempts WHEN NEW.id = ${y.luot[1]} BEGIN UPDATE attempt_skills SET sit_note = 'x' WHERE attempt_id = ${y.luot[0]}; END`);
+    hong('để yên', () => ghi([dong(12, y, [-6, 6])]));
+    conn.exec('DROP TRIGGER slm_hong');
+    bang(ghi([...ds, dong(12, y, [-6, 6])], thi).daSua, 2, 'hết hỏng thì ghi được');
+  }));
+
+  check('SLM-27 · huỷ rồi khôi phục được; lịch mặc định chạy sau đó không dời, không tạo lại', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: 2 }, { so: 2, goc: 6 }, { so: 3, goc: 10 }] });
+    conn.prepare('UPDATE classes SET lich_mt = ? WHERE code = ?').run('[6,12,16]', 'SL FT 901');
+    ghi([dong(11, h, [3, 7])]);
+    const t = lich(h);
+    bang(t.map((x) => x.slice(0, 3)), [[1, 'planned', 3], [2, 'planned', 7], [3, 'cancelled', 10]], 'MT3 đã huỷ');
+    apLichMacDinh(h.cy, null as any, { theoMoc: true }); apLichMacDinh(h.cy, null as any);
+    bang(lich(h), t, 'lịch mặc định không đụng');
+    const kp = khoiPhucCua(mot('SELECT * FROM assessment_attempts WHERE id = ?', h.luot[2]));
+    bang([kp.ban.length, kp.chan], [1, null], 'hộp Khôi phục');
+    reopenAttempt(P.admin, h.luot[2]);
+    bang(lich(h)[2].slice(0, 4), [3, 'planned', 10, 10], 'khôi phục đúng tuần');
+  }));
 }
