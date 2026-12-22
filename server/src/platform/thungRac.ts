@@ -284,6 +284,10 @@ export function docMucRac(id: number): MucRac {
   return m;
 }
 
+/** Thẻ duyệt có trong bản chụp, theo id sau khi chép lại (`anh` của `khoiPhucMuc`) — nơi khôi phục tính lại hạn (`moiHanThe`). */
+export const theTrongRac = (m: MucRac, anh: Map<string, Map<unknown, unknown>>): number[] =>
+  (JSON.parse(m.du_lieu) as DuLieuRac).ban.filter((b) => b.bang === 'yeu_cau_duyet').flatMap((b) => b.dong.map((d) => Number(anh.get(b.bang)?.get(d.id) ?? d.id)));
+
 /**
  * KHÔI PHỤC một mục (nơi gọi đã kiểm gốc + quyền). `sau` chạy trong cùng giao dịch để đồng bộ lại (trạng thái Case, hạn xử lý…), nhận bảng ánh xạ id.
  * Đã khôi phục / đã hết hạn → 409. Trả id mới của đối tượng chính (khác id cũ khi id cũ đã có dòng mới dùng).

@@ -203,7 +203,7 @@ export async function runPrSoTests(t: YThucTestKit) {
       const a1 = chay(); const giua = dem(); const a2 = chay();
       assert(a1.length === 1 && a1[0].startsWith('Đợt 10: Hạn mặc định') && a2.length === 0, `${JSON.stringify(a1)} | ${JSON.stringify(a2)}`);
       const lech = Object.keys(giua).filter((b) => giua[b] !== truoc[b]).map((b) => `${b}+${giua[b] - truoc[b]}`).join(',');
-      assert(lech === 'audit_logs+1,cau_hinh_phien_ban+1,demo_config+1', `lần đầu đổi: ${lech}`);
+      assert(lech === 'audit_logs+1,cau_hinh_phien_ban+1,demo_config+2', `lần đầu đổi: ${lech}`);   // hai mốc: ngày áp dụng hạn mới (N325) + ngày áp dụng tự duyệt (N334)
       assert(JSON.stringify(dem()) === JSON.stringify(giua), 'số dòng đổi sau migrate lần hai');
     } finally {
       /* Windows: file DB vừa đóng ở tiến trình con có thể chưa nhả khoá — thử lại; lỗi dọn thư mục tạm không được che kết quả phép kiểm. */

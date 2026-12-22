@@ -18,7 +18,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, tenMon, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -298,7 +298,8 @@ function dongBoBaoPh(ls: Lenh[], homNay: string, gom: TinGom): void {
   /* Mở lại: hạn ghi cùng mẫu ở câu sau (mốc mới ≥ hôm nay, không đỏ ngay). */
   if (moLai.length) conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_boi = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND id IN (SELECT value FROM json_each(?1))`).run(J(moLai));
   if (mau.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_mau = json_extract(j.value, '$[1]'), han = json_extract(j.value, '$[2]') FROM json_each(?1) j WHERE viec_bao_ph.id = json_extract(j.value, '$[0]')`).run(J(mau));
-  if (tach.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = NULL, lenh_mau = NULL, nhan = REPLACE(nhan, '${GOP}', '') WHERE id IN (${DS_JSON})`).run(J(tach));
+  /* Hạn lúc gộp theo tuần vào lớp có thể xa nhiều tuần → về hạn của việc Kết quả Final, tính từ hôm nay. */
+  if (tach.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = NULL, lenh_mau = NULL, nhan = REPLACE(nhan, '${GOP}', ''), han = MIN(han, ?2) WHERE id IN (SELECT value FROM json_each(?1))`).run(J(tach), hanBaoPh(homNay, 'test'));
   /* Gộp: một dòng hai nguồn — hạn theo tuần vào lớp (N333, trước: hạn muộn hơn). */
   if (gop.length) conn.prepare(`UPDATE viec_bao_ph SET lenh_chuyen_id = json_extract(j.value, '$[1]'), lenh_mau = json_extract(j.value, '$[2]'), nhan = nhan || '${GOP}',
         han = json_extract(j.value, '$[3]') FROM json_each(?1) j WHERE viec_bao_ph.id = json_extract(j.value, '$[0]') AND viec_bao_ph.lenh_chuyen_id IS NULL`).run(J(gop));

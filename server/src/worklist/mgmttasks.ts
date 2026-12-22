@@ -1336,7 +1336,7 @@ function taoViecVh(p: Principal, input: {
     }
     /* N273 c16: việc con mặc định người nhận + hạn của việc chính (không bắt chọn) · PR-79: hạn đã qua thì để trống, như form. */
     if (!input.assigneeUserId && !input.assigneeName && parent.assignee_user_id) input = { ...input, assigneeUserId: parent.assignee_user_id };
-    if (!input.due && parent.due_date >= demoToday()) input = { ...input, due: parent.due_date, gio: gioHan('van_hanh', parent.id, parent.due_date) };
+    if (!input.due && parent.due_date && !quaHanVh(parent, demoToday())) input = { ...input, due: parent.due_date, gio: gioHan('van_hanh', parent.id, parent.due_date) };
   }
   const assigneeName = tenNgoai(input.assigneeUserId, input.assigneeName);
 
@@ -1816,9 +1816,9 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   }
   let doiHan = false;
   const hanMoi = patch.due !== undefined ? patch.due ?? null : t.due_date ?? null;
+  if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
   const gioDoi = gioMoiCua('van_hanh', taskId, patch, t.due_date, hanMoi);
   if (patch.due !== undefined || patch.gio !== undefined) {
-    if (patch.due && !isIsoDate(patch.due)) throw badRequest('Hạn không hợp lệ.');
     /*
      * VH-1 (N59, chủ SP 20/11): lý do dời hạn TUỲ CHỌN cho mọi người (trước PR-Ra Q9: bắt buộc) — lịch sử hạn giữ như cũ (hạn gốc, số lần dời).
      * Quá hạn vẫn tính theo hạn HIỆN TẠI. ĐỔI HẠN CHA KHÔNG DỜI HẠN CON (mục 8.6).

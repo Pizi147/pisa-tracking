@@ -18,7 +18,7 @@ import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { quetTheoMoc } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
-  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
+  PERMISSIONS, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
 } from '../../../shared/domain/index.ts';
@@ -269,7 +269,20 @@ const tuDuyetTu = (): string | undefined => (db().prepare('SELECT value FROM dem
 /** Thẻ hết hạn thì tự duyệt: loại có `tuDuyetKhiHet`, có hạn, gửi từ ngày áp dụng. */
 const thuocTuDuyet = (y: { loai: string; han_duyet: string | null; tao_luc: string }, tu: string | undefined): boolean =>
   tu !== undefined && !!dinhNghiaCua(y.loai)?.tuDuyetKhiHet && y.han_duyet != null && ngayCua(y.tao_luc) >= tu;
-/** Mỗi lượt quét làm tối đa bấy nhiêu thẻ — còn lại để lượt sau (quét chạy trong lời gọi đọc). */
+/**
+ * Thẻ vừa về Chờ duyệt (khôi phục, mở lại, Hoàn tác) hoặc vừa được người gửi sửa mà hạn cũ đã qua → hạn mới tính từ hôm nay: Head có thời gian xem, lượt quét sau
+ * không tự làm ngay. Chỉ thẻ thuộc diện tự duyệt; thẻ còn hạn, thẻ đang có lý do chưa làm được giữ nguyên. Gọi trong tx của nơi trả thẻ.
+ */
+export function moiHanThe(ids: readonly number[]): void {
+  if (!ids.length) return;
+  const conn = db(), homNay = demoToday();
+  const qua = conn.prepare(`SELECT id, loai, han_duyet, tao_luc, du_lieu FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND han_duyet < ? AND loi_tu_duyet IS NULL AND id IN (${DS_JSON})`)
+    .all(homNay, JSON.stringify(ids)) as { id: number; loai: LoaiYeuCau; han_duyet: string; tao_luc: string; du_lieu: string | null }[];
+  const tu = qua.length ? tuDuyetTu() : undefined;
+  for (const y of qua) if (thuocTuDuyet(y, tu)) conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?')
+    .run(y.loai === 'de_xuat_chuyen_lop' ? hanDuyetChuyenLop(JSON.parse(y.du_lieu ?? '{}').tuan ?? null, homNay) : hanDuyetMacDinh(y.loai, homNay), y.id);
+}
+/** Mỗi lượt quét làm tối đa bấy nhiêu thẻ — còn lại để lượt sau (quét chạy trong lời gọi đọc). Thẻ gặp lỗi máy không tính: nó không được giữ chỗ của thẻ sau. */
 const TU_DUYET_MOI_LUOT = 20;
 /**
  * Vai hệ thống của MỘT thẻ: không người (`userId` null — cột người làm để trống), đúng các quyền loại đó cần, ở chi nhánh của thẻ. Chỉ sống trong lời gọi:
@@ -297,7 +310,9 @@ function tuDuyetQuaHan(conn: any, homNay: string): void {
     .all(homNay, ...loai) as any[];
   if (!qua.length) return;
   const tu = tuDuyetTu();
-  for (const { id } of qua.filter((y) => thuocTuDuyet(y, tu)).slice(0, TU_DUYET_MOI_LUOT)) {
+  let xong = 0;
+  for (const { id } of qua.filter((y) => thuocTuDuyet(y, tu))) {
+    if (xong >= TU_DUYET_MOI_LUOT) break;
     xoaNho();   // ngữ cảnh nhớ theo người — vai hệ thống của thẻ này không được dùng cho thẻ khác
     try {
       tx(() => {
@@ -310,9 +325,10 @@ function tuDuyetQuaHan(conn: any, homNay: string): void {
         });
         writeAudit({ actorUserId: null, action: 'request.approve', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan, after: { lyDo: LY_DO_TU_DUYET } });
       });
+      xong++;
     } catch (e: any) {
       if (!(e?.status >= 400 && e.status < 500) || e.message === CHUA_KIP_CHUYEN) console.error(`Tự duyệt thẻ ${id} quá hạn chưa được, lượt sau thử lại:`, e);
-      else ghiLoiTuDuyet(conn, id, e.details?.canXacNhan ? 'Head phải tự làm ở màn gốc.' : e.message);   // câu hỏi xác nhận chỉ người mới trả lời được
+      else { ghiLoiTuDuyet(conn, id, e.details?.canXacNhan ? 'Head phải tự làm ở màn gốc.' : e.message); xong++; }   // câu hỏi xác nhận chỉ người mới trả lời được
     }
     xoaNho();
   }
@@ -817,6 +833,7 @@ export function suaYeuCau(p: Principal, id: number, vao: unknown) {
     const kq = dinhNghiaCua(yc.loai)!.khiSua!(p, yc, (vao ?? {}) as Record<string, unknown>);
     db().prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ?, bang_chung = ?, han_duyet = COALESCE(?, han_duyet), loi_tu_duyet = NULL WHERE id = ?')
       .run(kq.lyDo, JSON.stringify(kq.duLieu), kq.bangChung ? JSON.stringify(kq.bangChung) : yc.bang_chung, kq.hanDuyet ?? null, id);
+    moiHanThe([id]);
     writeAudit({ actorUserId: p.userId, action: 'request.edit', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { lyDo: yc.ly_do, duLieu: yc.du_lieu ? JSON.parse(yc.du_lieu) : null }, after: { lyDo: kq.lyDo, duLieu: kq.duLieu } });
     return { ok: true, id };
@@ -1026,8 +1043,8 @@ function huyTrongTx(p: Principal, id: number, conn: any) {
       def.dao?.sau?.(p, yc);
       xoaNho();   // trạng thái Ý thức / Case nhớ trong request đã cũ
     }
-    /* N334: thẻ về Chờ duyệt đã quá hạn — không ghi lý do thì lượt quét sau tự duyệt lại ngay. */
-    conn.prepare(`UPDATE yeu_cau_duyet SET loi_tu_duyet = 'Head đã huỷ' WHERE id = ? AND trang_thai = 'cho' AND han_duyet < ?`).run(id, demoToday());
+    /* N334: thẻ tự duyệt về Chờ duyệt đã quá hạn — không ghi lý do thì lượt quét sau tự duyệt lại ngay. */
+    if (thuocTuDuyet(docThe(id) as any, tuDuyetTu())) conn.prepare(`UPDATE yeu_cau_duyet SET loi_tu_duyet = 'Head đã huỷ' WHERE id = ? AND trang_thai = 'cho' AND han_duyet < ?`).run(id, demoToday());
     baoHuy(conn, p, yc, def, docViecMoi);
     writeAudit({ actorUserId: p.userId, action: 'request.undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
       before: { trangThai: yc.trang_thai, nguoiDuyet: yc.nguoi_duyet, lyDoTuChoi: yc.ly_do_tu_choi, traLoi: yc.tra_loi, xuLyLuc: yc.xu_ly_luc },

@@ -56,7 +56,7 @@ import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho,
 import { tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { boSungYeuCau, chotYeuCau, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
 /** K2-08: dòng SOS ở Case "xong / tổng" = bước tuyến (cùng `demBuocSos` với khối Tuyến). */
@@ -382,7 +382,11 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     if (!doi) throw conflict(o.hoanTac ? 'Không hoàn tác được nữa — bấm Mở lại Case nếu cần.' : 'Case này chưa hoàn thành.');
     /* RKC-2a: lần Hoàn thành đã kết thúc sớm PA chưa khép → trả các PA + thẻ chờ về như cũ (chỉ khi chưa ai đổi chúng sau đó; đổi rồi thì PA giữ đã dừng). */
     const gd = timGhiDao(conn, 'hoan_thanh_case', 'sos_cases', caseId);
-    if (gd && daoDuoc(gd)) daoLai(conn, gd, p.userId);
+    if (gd && daoDuoc(gd)) {
+      daoLai(conn, gd, p.userId);
+      moiHanThe((conn.prepare(`SELECT y.id FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND ((y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = ?1)
+        OR (y.doi_tuong_loai = 'intervention' AND y.doi_tuong_id IN (${CASE_I})))`).all(caseId) as { id: number }[]).map((y) => y.id));
+    }
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;

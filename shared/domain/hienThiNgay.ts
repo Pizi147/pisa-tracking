@@ -28,9 +28,9 @@ export function docGio(chu: string): string | null | undefined {
   const g = Number(m?.[1]), p = Number(m?.[2] ?? m?.[3] ?? 0);
   return m && g < 24 && p < 60 ? `${String(g).padStart(2, '0')}:${String(p).padStart(2, '0')}` : undefined;
 }
-/** N326: hạn đã qua chưa — có giờ thì tới đúng phút hạn vẫn kịp, phút sau là quá; không giờ = hết ngày. `gioNay` = giờ VN `HH:MM` của `homNay`. */
 /** N326: ngày (đã viết ra chữ) kèm giờ khi hạn có giờ — cho chữ trong câu; ô / cột hạn dùng `GioHan`. */
 export const kemGio = (ngay: string, gio?: string | null) => (gio ? `${ngay} ${gio}` : ngay);
+/** N326: hạn đã qua chưa — có giờ thì tới đúng phút hạn vẫn kịp, phút sau là quá; không giờ = hết ngày. `gioNay` = giờ VN `HH:MM` của `homNay`. */
 export const daQuaHan = (han: string | null | undefined, gio: string | null | undefined, homNay: string, gioNay: string): boolean => {
   const h = han?.slice(0, 10);
   return !!h && (h < homNay || (h === homNay && !!gio && gioNay > gio));

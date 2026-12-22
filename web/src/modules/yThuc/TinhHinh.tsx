@@ -6,7 +6,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, kemGio, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
@@ -99,8 +99,8 @@ export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; hom
   const han = x.han ? (
     <span className="flex flex-col items-start gap-1.5">
       <BadgeViec tong={x.quaHan ? 'qua' : x.han <= addDaysIso(homNay, 1) ? 'cho' : 'dang'}>
-        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: ngayNgan(x.han) })
-          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) }) : t('GVCN trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) })}
+        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })
+          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) }) : t('GVCN trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })}
       </BadgeViec>
     </span>
   ) : null;

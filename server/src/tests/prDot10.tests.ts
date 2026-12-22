@@ -709,4 +709,122 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
       conn.exec('ROLLBACK TO i6'); conn.exec('RELEASE i6'); xoaNho();
     }
   });
+  /* ------------------------------------------------------------------ Lỗi rà sâu (mỗi ca đỏ trước khi sửa) */
+  console.log('\nĐỢT 10 — lỗi rà sâu');
+  const rac: any = await import('../platform/khoiPhucRac.ts');
+  const kqh: any = await import('../fasttrack/ketQuaHuy.ts');
+  const dlt: any = await import('../students/dongLuuTru.ts');
+  const htl: any = await import('../classes/hoanTacLenh.ts');
+  const thh: any = await import('../yThuc/tinhHinh.ts');
+  /** Thẻ về Chờ duyệt khi hạn cũ đã qua: hạn mới tính từ hôm nay, lượt quét không tự làm. */
+  const hanMoi = (id: number, loai: string, ten: string) => {
+    xoaNho(); quet(); const y = the(id);
+    bang([y.trang_thai, y.han_duyet], ['cho', d.hanDuyetMacDinh(loai, dm.demoToday())], ten);
+  };
+  const PA6 = LOAI6[0][2], XOA6 = LOAI6.find((x) => x[0] === 'xin_xoa')![2];
+  cho6('Dot10-7a · thẻ quá hạn về Chờ duyệt vì khôi phục Case / PA, mở lại Case, khôi phục lượt: hạn tính lại từ hôm nay, không tự duyệt ngay', () => {
+    const thuDuong = (ten: string, loai: string, tao: () => Dung6, dong: (y: any) => () => void) => {
+      conn.exec('SAVEPOINT a7');
+      const c = dung6(G, tao), y = the(c.id), mo = dong(y); xoaNho();
+      assert(the(c.id)?.trang_thai !== 'cho', `${ten}: thẻ phải đóng trước`);
+      ngay(cong(c.han, 3)); mo(); hanMoi(c.id, loai, ten);
+      conn.exec('ROLLBACK TO a7'); conn.exec('RELEASE a7'); xoaNho();
+    };
+    const caseCua = (y: any) => (y.doi_tuong_loai === 'sos_case' ? y.doi_tuong_id : mot('SELECT case_id c FROM case_interventions WHERE id = ?', y.doi_tuong_id).c) as number;
+    thuDuong('Khôi phục Case, thẻ xin xoá', 'xin_xoa', XOA6, (y) => { const r = cases.xoaCase(HEAD, caseCua(y)); return () => rac.khoiPhucRac(HEAD, r.thungRacId); });
+    thuDuong('Khôi phục Case, thẻ PA', 'de_xuat_pa', PA6, (y) => { const r = cases.xoaCase(HEAD, caseCua(y)); return () => rac.khoiPhucRac(HEAD, r.thungRacId); });
+    thuDuong('Khôi phục PA', 'de_xuat_pa', PA6, (y) => { const r = cases.xoaPa(HEAD, y.doi_tuong_id); return () => rac.khoiPhucRac(HEAD, r.thungRacId); });
+    thuDuong('Quay lại học', 'de_xuat_pa', PA6, (y) => { const r = cases.xoaCase(HEAD, caseCua(y)); return () => dlt.khoiPhucCaseRac(HEAD.userId, [r.thungRacId]); });
+    thuDuong('Mở lại Case', 'de_xuat_pa', PA6, (y) => { const k = caseCua(y); voiXacNhan(() => cases.closeCaseOutcome(HEAD, k, { outcome: 'much_better' })); return () => cases.moLaiCase(HEAD, k); });
+    thuDuong('Khôi phục lượt', 'de_xuat_pa', PA6, (y) => { conn.prepare(`UPDATE yeu_cau_duyet SET trang_thai = 'tu_dong', ly_do_dong = 'Case đã đóng' WHERE id = ?`).run(y.id); return () => kqh.traYeuCauCat([y.id]); });
+  });
+  cho6('Dot10-7b · chỉ thẻ thuộc diện tự duyệt đổi hạn: thẻ gửi trước ngày áp dụng và thẻ còn hạn giữ nguyên', () => {
+    const c = dung6(G, XOA6), k = the(c.id).doi_tuong_id, khoiPhuc = (n: string) => {
+      conn.exec('SAVEPOINT b7'); const r = cases.xoaCase(HEAD, k); ngay(n); rac.khoiPhucRac(HEAD, r.thungRacId); const h = the(c.id).han_duyet; conn.exec('ROLLBACK TO b7'); conn.exec('RELEASE b7'); xoaNho(); return h;
+    };
+    bang(khoiPhuc(c.han), c.han, 'còn hạn'); khoa6(cong(G, 1)); bang(khoiPhuc(cong(c.han, 3)), c.han, 'thẻ cũ');
+  });
+  cho6('Dot10-7c · Hoàn tác lệnh chuyển lớp trả thẻ Đề xuất đã quá hạn về Chờ duyệt: không tự ra lại đúng lệnh vừa hoàn tác', () => {
+    ngay(T4); khoa6(T4); const c = chuyen6(W1801); chiCon(c.id); const h = the(c.id).han_duyet;
+    const r = htl.raLenhCoHoanTac(HEAD, c.s, c.nguon, () => lenh.raLenh(HEAD, { lopNguonId: c.nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: c.s, huong: 'len_lop', toClassId: c.dich, tuan: W1801 }] })); xoaNho();
+    assert(r.dao && the(c.id).trang_thai !== 'cho', 'lệnh trả lời thẻ');
+    ngay(cong(h, 1)); htl.hoanTacLenhTuanSau(HEAD, c.s, mot('SELECT * FROM ghi_dao WHERE id = ?', r.dao)); xoaNho(); quet();
+    bang([the(c.id).trang_thai, the(c.id).han_duyet], ['cho', d.hanDuyetChuyenLop(W1801, cong(h, 1))], 'thẻ');
+  });
+  cho6('Dot10-7d · người gửi sửa thẻ đã quá hạn (kể cả thẻ Head đã huỷ): hạn tính lại từ hôm nay, Head còn thời gian xem nội dung mới', () => {
+    const c = dung6(G, LOAI6[1][2]); ngay(cong(c.han, 1)); quet(); bang(the(c.id).trang_thai, 'duyet', 'tự duyệt');
+    voiXacNhan(() => yc.huyQuyetDinh(HEAD, c.id)); xoaNho();
+    yc.suaYeuCau(GVL, c.id, { moi: 7.5, lyDo: 'PH đổi ý, cần 7.5.' }); hanMoi(c.id, 'sua_thong_tin', 'sửa thẻ Head đã huỷ');
+    bang(the(c.id).loi_tu_duyet, null, 'hết lý do cũ');
+    const h = the(c.id).han_duyet; yc.suaYeuCau(GVL, c.id, { moi: 8, lyDo: 'PH đổi ý, cần 8.0.' }); bang(the(c.id).han_duyet, h, 'còn hạn thì giữ');
+    ngay(T4); khoa6(T4); const x = chuyen6(W1801), hx = the(x.id).han_duyet; chiCon(x.id); ngay(cong(hx, 1));
+    yc.suaYeuCau(loadPrincipal(GV5[0]), x.id, { toClassId: x.dich, tuan: W1801, lyDo: 'Hợp trình độ hơn' }); xoaNho(); quet();
+    bang([the(x.id).trang_thai, the(x.id).han_duyet], ['cho', d.hanDuyetChuyenLop(W1801, cong(hx, 1))], 'chuyển lớp');
+  });
+  cho6('Dot10-7e · 20 thẻ gặp lỗi máy không chặn thẻ sau', () => {
+    ngay(G); khoa6(G); const xau = Array.from({ length: 20 }, () => viecTay6().id as number), c = viecTay6();
+    conn.exec(`CREATE TRIGGER thu_loi_may BEFORE UPDATE ON yeu_cau_duyet WHEN OLD.id IN (${xau.join(',')}) BEGIN SELECT RAISE(ABORT, 'lỗi máy thử'); END`);
+    const han = the(c.id).han_duyet; conn.prepare(`UPDATE yeu_cau_duyet SET han_duyet = NULL WHERE trang_thai = 'cho' AND id NOT IN (${[c.id, ...xau].join(',')})`).run(); ngay(cong(han, 1));
+    const cu = console.error; let n = 0; console.error = () => { n++; }; try { quet(); } finally { console.error = cu; }
+    bang([n, the(xau[0]).trang_thai, the(c.id).trang_thai], [20, 'cho', 'duyet'], 'thẻ thứ 21');
+  });
+  cho6('Dot10-7f · Head huỷ quyết định thẻ không thuộc diện tự duyệt: không hiện "Chưa làm theo được"', () => {
+    const c = dung6(G, () => ({ id: viecTay6().id, nguoiGui: GVL.userId })); khoa6(cong(G, 1));
+    yc.duyetYeuCau(HEAD, c.id, {}); xoaNho(); ngay(cong(c.han, 1)); voiXacNhan(() => yc.huyQuyetDinh(HEAD, c.id)); xoaNho();
+    bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['cho', null], 'thẻ gửi trước ngày áp dụng');
+  });
+  check('Dot10-7g · việc chính SOS ở Công việc: hiện giờ, quá giờ là Muộn; việc con quá giờ cũng làm việc chính Muộn', () => trong(() => {
+    const doc = (u: number) => (myWork(loadPrincipal(u), {}) as any).items as any[];
+    const gvcn = nhieu(`SELECT DISTINCT user_id u FROM teacher_assignments WHERE is_core = 1 AND status = 'active' ORDER BY 1`).map((x) => x.u as number);
+    let u = 0, a = 0, con: any = null;
+    for (const x of gvcn) { const ds = lam(() => doc(x)); for (const c of ds.filter((i) => i.key.startsWith('sos_cha:') && i.urgency !== 'overdue')) {
+      con = ds.find((i) => i.chaSos === c.attemptId && gv.giaoCuaDong(i)); if (con) { u = x; a = c.attemptId; break; } } if (a) break; }
+    assert(a, 'seed: cần việc chính SOS chưa Muộn, có việc con');
+    const dong = (gio: string) => luc(gio, () => { const i = doc(u).find((x) => x.key === `sos_cha:${a}`); return [i.gio ?? null, i.urgency === 'overdue']; });
+    conn.exec('SAVEPOINT g7');
+    luc('08:00', () => suaHanCha(P.admin, a, { han: TODAY, hanCu: chaCuaLuot([a], P.admin).get(a).hanChon, gio: '09:00', gioCu: null }));
+    bang([dong('09:00')[0], dong('09:01')[0]], ['09:00', '09:00'], 'hiện giờ');
+    /* Head giao việc chính cho người không giữ việc con nào: quá giờ theo chính nó (còn việc con thì theo việc con gấp nhất, luật cũ). */
+    const khac = gvcn.find((x) => x !== u && !lam(() => doc(x)).some((i) => i.attemptId === a))!;
+    conn.prepare('UPDATE viec_sos_cha SET phu_trach_id = ? WHERE attempt_id = ?').run(khac, a); const cu = u; u = khac;
+    bang([dong('09:00'), dong('09:01')], [['09:00', false], ['09:00', true]], 'giờ của việc chính'); u = cu;
+    conn.exec('ROLLBACK TO g7'); conn.exec('RELEASE g7'); xoaNho();
+    const [loai, id] = gv.giaoCuaDong(con);
+    luc('08:00', () => gv.suaHan(P.admin, loai, id, { han: TODAY, hanCu: gv.xemGiaoViec(P.admin, loai, id).hanChon, gio: '09:00', gioCu: null }));
+    bang([dong('09:00')[1], dong('09:01')[1]], [false, true], 'giờ của việc con');
+  }));
+  cho6('Dot10-7h · huỷ lệnh chuyển lớp: việc Kết quả Final không giữ hạn xa của lớp mới', () => {
+    const { nguon, dich } = dung5(), s = em5(nguon); final5(s, nguon);
+    ra5(nguon, [{ sid: s, dich, tuan: '2027-02-01' }]); bang(tvv5(s).map((v) => v.han), ['2027-01-31'], 'gộp');
+    lenh.huyLenh(P.mbManager, lenh5(s).id, null); xoaNho();
+    bang(tvv5(s).map((v) => [v.lenh_chuyen_id, v.trang_thai, v.han]), [[null, 'mo', d.hanBaoPh(T4, 'test')]], 'tách');
+  });
+  const gvcnCua = (sid: number) => nhieu(`SELECT ta.user_id u FROM teacher_assignments ta JOIN enrollments e ON e.class_id = ta.class_id AND e.status = 'active' WHERE e.student_id = ? AND ta.is_core = 1 AND ta.status = 'active'`, sid).map((x) => x.u as number);
+  check('Dot10-7i · Tình hình học tập ở tab Ý thức: hiện giờ, quá giờ là quá hạn như Công việc', () => trong(() => {
+    const em = nhieu(`SELECT s.id, s.consultant_user_id t FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.consultant_user_id IS NOT NULL AND s.archived_at IS NULL ORDER BY s.id`)
+      .find((x) => ma(() => thh.guiTinhHinh(loadPrincipal(x.t), { chieu: 'tvv_gvcn', studentIds: [x.id], noiDung: 'HV học trên lớp thế nào?' })) === 200);
+    assert(em, 'TVV hỏi được một HV');
+    assert(gvcnCua(em.id).some((u) => ma(() => thh.guiTinhHinh(loadPrincipal(u), { chieu: 'gv_tvv', studentIds: [em.id], noiDung: 'HV học đều, làm đủ bài.' })) === 200), 'GVCN báo được TVV');
+    for (const [chieu, sql, loai] of [['tvv_gvcn', `SELECT t.id, t.student_id s, t.id v FROM tinh_hinh_hoc_tap t WHERE t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' ORDER BY t.id LIMIT 1`, 'tinh_hinh'],
+      ['gv_tvv', `SELECT t.id, t.student_id s, b.id v FROM tinh_hinh_hoc_tap t JOIN viec_bao_ph b ON b.tinh_hinh_id = t.id AND b.trang_thai = 'mo' WHERE t.trang_thai = 'mo' ORDER BY t.id LIMIT 1`, 'bao_ph']]) {
+      const r = get(sql); assert(r, `seed: cần ${chieu}`);
+      const k = khoi(r.v, loai); sua(r.v, { han: TODAY, hanCu: loai === 'tinh_hinh' ? k.han : k.hanChon, gio: '09:00', gioCu: k.gio ?? null }, loai);
+      const x = (g: string) => luc(g, () => { const v = thh.tinhHinhCuaEm(P.admin, [r.s]).find((y: any) => y.id === r.id); return [v.gio, v.quaHan]; });
+      bang([x('09:00'), x('09:01')], [['09:00', false], ['09:00', true]], chieu);
+    }
+  }));
+  check('Dot10-7k · việc con không chọn hạn khi hạn việc chính đã qua giờ: để trống, không sinh ra đã Muộn', () => trong(() => {
+    const cha = lam(() => vh.createMgmtTask(P.admin, { title: 'Việc chính có giờ', branchId: MB5, due: TODAY, gio: '09:00' })).id;
+    const con = (g: string) => luc(g, () => { const x = vh.mgmtTaskDetail(P.admin, vh.createMgmtTask(P.admin, { title: `Con ${g}`, parentTaskId: cha }).id); return [x.due, x.gio, x.overdue]; });
+    bang([con('09:00'), con('09:01')], [[TODAY, '09:00', false], [null, null, false]], 'việc con');
+  }));
+  check('Dot10-7l · hạn sai dạng ở việc tay: 400, không lỗi máy', () => trong(() => {
+    const id = lam(() => vh.createMgmtTask(P.admin, { title: 'Hạn sai dạng', branchId: MB5, due: TODAY })).id;
+    for (const due of [20261224, '24/12/2026', {}, ['2026-12-24']]) bang(ma(() => vh.editMgmtTask(P.admin, id, { due })), 400, JSON.stringify(due));
+  }));
+  const fsDoc = await import('node:fs');
+  check('Dot10-7m · web: Hoàn tác đổi giờ ở việc tay trả đúng ngày hạn', () => {
+    const doc = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
+    assert(/hanMacDinh: null, hanChon: d\.due \?\? null/.test(doc('modules/worklist/MgmtTasksPage.tsx')), 'khoiCua: hạn đang có là hạn cũ để Hoàn tác');
+  });
 }

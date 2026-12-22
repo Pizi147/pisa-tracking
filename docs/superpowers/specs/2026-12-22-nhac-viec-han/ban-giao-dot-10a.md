@@ -58,3 +58,11 @@ Thẻ đang chờ trên bản chép, mã trước và mã sau (cả hai nâng c�
 | 30/12/26 | 574 | 7 | 2 / 2 | 8 / 8 | 0 |
 
 5 thẻ khép ở cả hai bên là luật tự chốt có từ trước (ý thức, giữ PA của GV). Ba thẻ khác nhau đúng câu lý do: "Quá 5 ngày Head chưa duyệt" → "Quá hạn Head chưa duyệt".
+
+## Rà sâu (10 lỗi + 1 lỗi quyền, đã sửa, phép kiểm Dot10-7a…7m)
+- Thẻ quá hạn quay về Chờ duyệt (khôi phục Case / PA / lượt, mở lại Case, Hoàn tác lệnh chuyển lớp, khôi phục HV) hoặc được người gửi sửa: hạn duyệt tính lại từ hôm nay, một hàm `moiHanThe`. Chỉ thẻ thuộc diện tự duyệt; thẻ còn hạn, thẻ gửi trước ngày áp dụng giữ hạn. Đặc tả không nói chỗ này.
+- 20 thẻ gặp lỗi máy không chặn thẻ sau; Head huỷ quyết định thẻ không thuộc diện tự duyệt thì không hiện "Chưa làm theo được".
+- Giờ của hạn hiện và được tính ở việc chính SOS, tab Ý thức (Tình hình học tập), việc con mới tạo.
+- Việc giao tay: Hoàn tác đổi giờ trả đúng ngày; nay có nút "Bỏ hạn" theo `thiet-ke.md` (việc không có hạn mặc định thì là "Bỏ hạn").
+- Huỷ lệnh chuyển lớp: việc Kết quả Final lấy hạn sớm hơn giữa hạn đang có và hạn tính từ hôm nay.
+- Trần `QL /my-work?nguoi=tat-ca` 79 → 82: bảng giờ, thẻ quá hạn chờ tự duyệt, mốc `tu_duyet_tu`; hai câu sau tối đa một lần mỗi phút.

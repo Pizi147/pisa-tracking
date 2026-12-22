@@ -10,10 +10,11 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { gioHanLo } from '../worklist/hanGio.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRecordViolation } from './access.ts';
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
@@ -38,7 +39,7 @@ export type TinhHinhView = {
   id: number; studentId: number; chieu: ChieuTinhHinh; noiDung: string;
   nguoiGuiId: number; nguoiGui: string | null; taoLuc: string; suaLuc: string | null;
   /** `tvv_gvcn`: hạn GVCN trả lời. `gv_tvv`: hạn hiệu lực việc TVV. */
-  han: string | null; quaHan: boolean;
+  han: string | null; /** N326 */ gio: string | null; quaHan: boolean;
   /** `bo` (gv_tvv): TVV "Bỏ việc" — đã khép (không quá hạn, không nút), KHÔNG phải xong (rà 25/11 PR 2). */
   trangThai: 'mo' | 'xong' | 'rut' | 'bo';
   /** `tvv_gvcn`: kết quả GVCN ghi. */
@@ -297,15 +298,17 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   const ql = (sid: number) => can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid });
   /* N219 A3: người giữ câu chờ trả lời (quá hạn / em rời lớp lúc hỏi) — một lần cho cả lô (không câu mỗi dòng). */
   const giu = nguoiGiuTinhHinh(rows.filter((r) => r.trang_thai === 'mo' && r.chieu === 'tvv_gvcn'), homNay);
+  const luc = gioNay(), gioHan = gioHanLo();
   return rows.map((r) => {
     const lan = r.bp_lan ? JSON.parse(r.bp_lan) : null;
     const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, 'tinh_hinh', khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han)) : null;
+    const gio = r.chieu === 'tvv_gvcn' ? gioHan('tinh_hinh', r.id, han) : gioHan('bao_ph', r.bp_id, han);
     const choKq = r.chieu === 'gv_tvv' ? !lan : r.tra_loi == null;
     /* Rà 25/11 PR 2: TVV "Bỏ việc" (`bo`) = khép như Công việc (chỉ `mo` là việc), trạng thái riêng — trước vẫn mở + quá hạn ở tab Ý thức. */
     const trangThai: TinhHinhView['trangThai'] = r.trang_thai === 'rut' ? 'rut' : r.chieu === 'gv_tvv' ? (r.bp_tt === 'xong' ? 'xong' : r.bp_tt === 'bo' ? 'bo' : 'mo') : r.trang_thai;
     return {
       id: r.id, studentId: r.student_id, chieu: r.chieu, noiDung: r.noi_dung, nguoiGuiId: r.nguoi_gui, nguoiGui: r.nguoi_gui_ten ?? null,
-      taoLuc: r.tao_luc, suaLuc: r.sua_luc ?? null, han, quaHan: trangThai === 'mo' && !!han && han < homNay, trangThai,
+      taoLuc: r.tao_luc, suaLuc: r.sua_luc ?? null, han, gio, quaHan: trangThai === 'mo' && daQuaHan(han, gio, homNay, luc), trangThai,
       traLoi: r.tra_loi ?? null, traLoiBoi: r.tra_loi_ten ?? null, traLoiLuc: r.tra_loi_luc ?? null,
       baoPh: r.bp_id ? { id: r.bp_id, trangThai: r.bp_tt, tvv: r.tvv_ten ?? null, lan: lan ? { ketQua: lan.k, ngay: lan.n, noiDung: lan.g ?? null } : null,
         coTheGhi: r.bp_tt === 'mo' && coTheGhi(p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.bp_pt }) } : null,
