@@ -33,11 +33,11 @@ Không làm: lộ trình cũ; chi nhánh khác; sửa hay xoá điểm đã có;
 | 0c | Ghép MT với tuần DSHS: MT dời tay chưa điểm bị thừa ra, mà có tuần DSHS sớm hơn nó 0–4 tuần đang ghép với MT đã xoá hoặc MT máy xếp chưa điểm | MT dời tay nhận tuần gần nhất đó; MT kia thành "DSHS không ghi" (dòng 29 MT1, 41 MT4) |
 | 1 | Tuần gốc khác DSHS | Đổi theo DSHS, kể cả MT đã có điểm |
 | 2 | MT đã có điểm | Giữ điểm, giữ tuần thi; chỉ đổi tuần gốc |
-| 3 | Chưa có điểm, tuần DSHS từ tuần này trở đi | Tuần thi = tuần DSHS, kể cả MT máy dời vì vắng / kéo theo |
+| 3 | Chưa có điểm, tuần DSHS từ tuần này trở đi | Tuần thi = tuần DSHS, kể cả MT máy dời vì vắng / kéo theo. MT đổi tuần thi sang tuần này trở đi = xếp lại từ đầu: kỹ năng chưa điểm về chờ thi, bỏ huỷ vì vắng, bỏ "đã làm bài", bỏ dấu vắng cũ. **Trừ (chủ SP 22/12 "Giữ tuần bù"):** kỹ năng HV đã báo vắng đúng tuần DSHS và đang xếp bù tuần khác thì giữ tuần bù cùng dấu vắng; các kỹ năng kia theo DSHS (dòng 12, 38: Reading MT5) |
 | 4 | Chưa có điểm, tuần DSHS đã qua, **đã ghi vắng** và web đang xếp bù từ tuần này (trong 8 tuần) | Giữ tuần bù. Không có dấu vắng thì không phải bù: theo luật 5, 6 |
 | 5 | Chưa có điểm, tuần DSHS đã qua, pisa_students có lượt thi trong 3 tuần sau đó | Tuần thi = tuần của lượt thi thật |
 | 6 | Còn lại (đã qua, chưa thi) | Tuần thi = tuần DSHS |
-| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Tuần đó đã có MT khác → không thêm, đưa danh sách |
+| 7 | DSHS có, web thiếu | Thêm MT; thiếu ở đầu thì MT sau dồn số (chỉ đổi số, kể cả MT dời tay). Số trên Case đổi theo; kỳ vọng tăng theo số mới thì xét lại Case như luật 15 (chỉ MT thi trong 4 tuần gần đây). Tuần đó đã có MT khác → không thêm, đưa danh sách |
 | 8 | Web có, DSHS không ghi, chưa có điểm | "Đã huỷ" (khôi phục được), không đánh lại số; có điểm hoặc chưa xếp tuần thì giữ |
 | 9 | DSHS ghi hết / không có số lần test, học KCK | Chưa có điểm → "Đã huỷ"; có điểm thì giữ |
 | 10 | DSHS ghi một kỹ năng, vd "(W)" | MT đó chỉ xếp đúng kỹ năng ấy |
@@ -58,7 +58,7 @@ Luật 4 ngưỡng 8 tuần: tránh coi lịch gõ nhầm năm là lịch bù.
 Đụng tuần (N130): tuần DSHS đã có MT dời tay của HV đó → MT máy xếp giữ nguyên, đưa danh sách.
 
 ## Kết quả thử trên bản chép web 18/12 (bản 5)
-246 HV ghép được hồ sơ. Đổi lịch / tuần bắt đầu ở **183 HV**: tuần gốc 263 MT, tuần thi 179 MT (gộp lại 274 MT, 146 HV), thêm 47 MT (40 HV), huỷ 14 MT (8 HV), tuần bắt đầu 98 HV.
+246 HV ghép được hồ sơ. Đổi lịch / tuần bắt đầu ở **183 HV**: tuần gốc 263 MT, tuần thi 179 MT (gộp lại 274 MT, 146 HV), thêm 47 MT (40 HV), huỷ 14 MT (8 HV), tuần bắt đầu 100 HV (bảng tay bản 5 ghi 98).
 **MT dời tay chỉ sửa tuần gốc:** 65 MT muộn hơn DSHS đúng 1 tuần (61 HV; 55 đã qua, 10 của tuần này), tuần thi giữ nguyên.
 **MT dời tay sắp tới về DSHS:** 48 MT (28 HV): 43 MT đổi tuần thi, 3 MT có điểm chỉ sửa tuần gốc (48 MT1, 196 MT3, 199 MT3), 2 MT chỉ lệch tuần của một kỹ năng. Nhiều nhất là lớp FT 571 (MT2, MT3 của 13 HV, dời tay cả lớp ngày 17/12).
 Hai MT dời tay / máy xếp thành "Đã huỷ" so với bản 4: 202 MT3, 41 MT1. Không trùng tuần thi, không trùng hay đảo tuần gốc trong HV nào.
@@ -74,7 +74,7 @@ Ca riêng:
 - MT dời tay có vẻ gõ nhầm năm: dòng 214 (web W3 APR 27, DSHS W3 APR 26). Để yên, báo chủ SP.
 - Thứ tự tuần thi đảo sẵn trên web, đều là MT dời tay: dòng 29, 82, 148, 214 (dòng 39 hết đảo vì MT3, MT4 về DSHS). Để vậy; web có sẵn chip "Lệch thứ tự MT".
 - MT trong DSHS sớm hơn tuần bắt đầu 1 tuần nhưng điểm khớp lượt thi của lộ trình này: tính vào lộ trình này (dòng 91).
-- Giữ tuần bắt đầu vì DSHS có MT trước tuần FT: dòng 56, 76, 79.
+- Giữ tuần bắt đầu vì DSHS có MT trước tuần FT: dòng 56. (Dòng 76, 79 bảng tay đọc sót "FT12 từ W2 June"; lệnh đổi thành W2 JUN 26 là đúng.)
 - Đổi số MT: chỉ dòng 22, 33, 89 (thêm ở đầu). Dòng 41 huỷ MT1, MT2, MT4 giữ số 4 (luật 8, 0c).
 - DSHS có thêm một MT mà tuần đó đã có MT khác: dòng 42, không thêm (dòng 39 nay thêm được MT5).
 - Hồ sơ: 243, 246 chủ SP đã bỏ một hồ sơ trùng (bản 18/12 còn hai): lệnh tự nhận hồ sơ còn lại · 262 đã vào FT 576, DSHS chưa ghi MT nào nên không có gì để sửa · 269 không có hồ sơ, chủ SP bảo bỏ qua · 216 chưa có hồ sơ ở bản 18/12, dò lại lúc chạy · 324 mới cọc · 13, 17, 53, 54, 94, 95, 96, 132 đã kết thúc.
