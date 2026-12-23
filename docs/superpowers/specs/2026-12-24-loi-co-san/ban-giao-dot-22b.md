@@ -46,6 +46,9 @@ Nhánh `claude/dot-22b-cuoi-khoa-a3e37d`. Gồm Việc 7, Việc 8 (`ke-hoach.md
 - **Chưa mở màn, chưa có ảnh trước / sau ở 1440 và 1280.** Máy chủ thử bị chế độ tự động chặn, chờ chủ SP cho phép.
 - Chưa chạy `npm run check` đầy đủ (PTA chạy trên cloud).
 
+## Khi quay lại, làm đầu tiên (PTA 24/12)
+Gom Hoàn tác cả lượt để số câu không tăng theo HV (K18): nay 173 câu với 20 HV, 313 với 40 HV. Phần lặp theo HV: `huyMotLenh`, `boDongLuot` (`hoanTacLenh.ts`). Rồi hạ trần `hoanTacTuanSauLo` và thêm phép so 20 / 40 HV vào D22b-7.
+
 ## Để bấm thử cuối
 1. Head, Cuối khoá lớp thường: chốt vài HV "Từ tuần" → hộp có "Hoàn tác" → bấm → quyết định mất, lựa chọn đang nhập còn.
 2. Lượt trộn "Ngay hôm nay" + "Từ tuần" + Kỳ vọng → một nút đảo hết.
