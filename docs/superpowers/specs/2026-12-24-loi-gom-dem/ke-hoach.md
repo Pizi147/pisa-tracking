@@ -2,7 +2,7 @@
 
 Theo lời uỷ quyền N398: "Khi đã xong hết thì tổng hợp lại lỗi đã tìm ra trong quá trình làm gộp vào một đợt cuối, viết plan và tiếp tục làm."
 
-Trạng thái: ĐANG GOM. PTA ghi thêm ở đây mỗi khi một phiên báo; khi Đợt 18, 23, 20 vào main thì viết thành việc và giao.
+Trạng thái: ĐANG GOM. Mục 1, 2, 3, 5, 8 đã giao `dot-24a`, mục 9 giao `dot-22b` (24/12 02:5x); còn lại là 24b. PTA ghi thêm ở đây mỗi khi một phiên báo; khi Đợt 18, 23, 20 vào main thì viết thành việc và giao.
 
 ## Làm được luôn (đã có luật)
 
@@ -23,7 +23,7 @@ Báo cáo gốc ở máy PTA (`bam-13-14/bao-cao.md`, có tên HV nên không đ
 | 6 | Tin "Bạn nhận lớp · n Case" ghi sai số: ghi 1 mà thật nhận 4, ghi 1 thật 3, ghi 2 thật 1. Số ghi trùng số Case ở lại GV cũ | `cases/owner.ts:560` cộng Case đổi chủ ngay với Case giữ ở GV cũ. Số trong tin phải bằng số Case GV mới thấy ở Công việc sau khi lưu |
 | 7 | Bấm tin cảm xúc của Case: bình luận được tô ở trang nền, panel phía trước đứng ở đầu | Đã thấy: `BinhLuanViec.tsx:115` tìm theo mã `bl-<id>`, Case hiện hai nơi nên trúng bản nền. Cuộn trong đúng khối của mình (`khoi`) |
 | 8 | Báo cáo PH: đổi người ở cột W2 thì W1 đổi theo, không báo. Dải ghi "W1, W2 giao [GV]" một người dù hai tuần thuộc hai GV | Một việc = một GV, một lớp, một đợt, nên đổi là đổi cả các tuần của GV đó. Hộp đổi người ghi rõ các tuần bị đổi; dải ghi đúng người từng tuần. `TabBaoCaoPh.tsx:770`, `baoCaoPh.ts:437`, `:453` |
-| 9 | Cuối khoá gợi ý lớp ở chi nhánh khác mà Head không chốt được; chờ 5 giây, bấm xong mới báo lỗi | Đã thấy: `classes/lenhChuyen.ts:178` chặn lúc lưu. Báo ngay khi chọn lớp, không mở hộp giao việc; máy chủ vẫn chặn như cũ |
+| 9 (dot-22b làm) | Cuối khoá gợi ý lớp ở chi nhánh khác mà Head không chốt được; chờ 5 giây, bấm xong mới báo lỗi | Đã thấy: `classes/lenhChuyen.ts:178` chặn lúc lưu. Báo ngay khi chọn lớp, không mở hộp giao việc; máy chủ vẫn chặn như cũ |
 | 10 | Thêm HV: hộp ghi giao 2 việc, GVCN nhận 3 (thêm "Xác nhận cấp bậc vi phạm HV cũ") | Hộp kể đủ việc sẽ sinh. Có nên sinh việc này cho HV mới tinh hay không: hỏi chủ SP |
 | 11 | Công việc: tìm tên HV không ra dòng gộp từ 2 HV | Đã thấy: `HoTroHocVienTab.tsx:358` tìm theo `conTen`; loại dòng nào không có thì trượt. Đợt 16 tách gần hết dòng gộp: kiểm lại sau Đợt 16, sửa phần còn |
 | 12 | Sửa vi phạm xong không có Hoàn tác (K5) | Đã thấy: `RecordViolationPanel.tsx:227` chỉ báo "Đã lưu vi phạm". Làm sau Đợt 18 vì cùng tệp |
