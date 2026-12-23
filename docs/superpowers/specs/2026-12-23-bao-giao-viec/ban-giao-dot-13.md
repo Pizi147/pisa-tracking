@@ -1,19 +1,21 @@
-# Bàn giao Đợt 13 · Nhóm 1 (Việc 1–6)
+# Bàn giao Đợt 13 (Việc 1–9)
 
-Nhánh `claude/dot-13-giao-viec-19e4a0`, nền `63f1548ef` (nhánh Đợt 12). Chưa rebase lên main, chưa mở PR.
-Nhóm 2 (Việc 7–9) CHƯA làm, chờ PTA nhắn "v58 đã duyệt".
+Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
 
 ## Từng việc
 
 | Việc | Commit | Kết quả |
 |---|---|---|
-| 1 · Sửa lộ trình cũ (N363) | `01cc08f69` | Lộ trình đã kết thúc: sửa được điểm MT, vi phạm, thi thật ngay ở hồ sơ HV. Dời tuần / bỏ kỹ năng vẫn chỉ Head, QT. |
-| 2 · Mô tả trước PA (N364) | `a35270aca`, `48c3a3079` | Case chưa có Mô tả: nút "Viết Mô tả" thay Xác nhận, "+ Thêm PA" mờ; bảng Chọn PA có dòng "Thiếu Mô tả" viết ngay tại chỗ. |
-| 4 · MT theo khai giảng (N365) | `15b280a31` | HV mới có điểm đầu vào / MT0 vẫn đi theo lớp. Hộp Dời MT theo có dòng "MT… xếp tay, giữ nguyên". |
-| 5 · Lưu trữ › Công việc (N366) | `beead3fa1` | Hạng mục → mã lớp → việc; bỏ dòng nhóm MT / HV / tháng. |
-| 3 · Email (N365 ⓐ) | `0298d5638` | Email không dấu * ở Thêm HV và Sửa cả lớp; HV không email vẫn vào Thiếu thông tin. |
-| 6 · Mục nhỏ (N362) | `e6e4f1a06` | Mục 4, 5, 6, 7, 9, 10, 11, 13, 14, 15 và Đang theo dõi. Mục 18, 19 không làm; mục 1, 3 của phiên Hồ sơ HV. |
-| Thêm | `4eb231113` | Chờ duyệt: chip "Bổ trợ", "Progress Test" gãy hai dòng (lỗi có từ trước, sửa theo K9). |
+| 1 · Sửa lộ trình cũ (N363) | `c0e66cba6`, `ea2f2dd3b` | Lộ trình đã kết thúc: sửa được điểm MT, vi phạm, thi thật ngay ở hồ sơ HV. Dời tuần / bỏ kỹ năng vẫn chỉ Head, QT. |
+| 2 · Mô tả trước PA (N364) | `9a4bcd4d2`, `e1046e2bb` | Case chưa có Mô tả: nút "Viết Mô tả" thay Xác nhận, "+ Thêm PA" mờ; bảng Chọn PA có dòng "Thiếu Mô tả" viết ngay tại chỗ. |
+| 4 · MT theo khai giảng (N365) | `4cbfce69c` | HV mới có điểm đầu vào / MT0 vẫn đi theo lớp. Hộp Dời MT theo có dòng "MT… xếp tay, giữ nguyên". |
+| 5 · Lưu trữ › Công việc (N366) | `5419b4c27` | Hạng mục → mã lớp → việc; bỏ dòng nhóm MT / HV / tháng. |
+| 3 · Email (N365 ⓐ) | `44bfbb9a0` | Email không dấu * ở Thêm HV và Sửa cả lớp; HV không email vẫn vào Thiếu thông tin. |
+| 6 · Mục nhỏ (N362) | `bee8c7d8b` | Mục 4, 5, 6, 7, 9, 10, 11, 13, 14, 15 và Đang theo dõi. Mục 18, 19 không làm; mục 1, 3 của phiên Hồ sơ HV. |
+| Thêm | `5075d8be6` | Chờ duyệt: chip "Bổ trợ", "Progress Test" gãy hai dòng (lỗi có từ trước, sửa theo K9). |
+| 7 · Hộp báo giao việc (N367) | `25b6b702c` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
+| 8 | `c8bbd16b5` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
+| 9 | `dfd6b905c`, `b19d8761a`, `b68d58fe9` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
 
 ## Phép kiểm đã chạy
 
@@ -24,6 +26,13 @@ Chỉ phép kiểm liên quan, chưa chạy `npm run check` đầy đủ.
 - `kiem.mjs` ở Việc 6: 22 "phải sửa", 18 "nên xem". Đều có từ trước, không dòng nào do đợt này; chưa sửa.
 - Phép kiểm mới ở `prDot13.tests.ts`. Hai ca của N363 thêm sau khi sửa nên chưa thấy đỏ.
 - Phép kiểm CŨ đổi kỳ vọng vì luật đổi, cần rà: `prHoanTacXn`, `prFinalMt0`, `luatMayChu`, `prSos`, `sosV3` (N364, câu "Tuần này đã đủ…") · `prN198`, `nhacNho` (N363) · `prCvTab` (N366) · `prOv2c` (N365 ⓐ) · `prDot10`, `prDot10b` (thêm ca; lọc dòng xếp tay).
+
+**Nhóm 2**
+- Mỗi thao tác có ca so danh sách trong hộp với việc thật sinh ra (tên việc, người, hạn) và ca "Chỉ …" không sinh việc.
+- Việc 8: 45 tệp liên quan 1770 đạt, 1 đỏ (`prEn`) đã sửa. Việc 9: 40 tệp 1466 đạt, 46 tệp có thêm / chọn PA 2140 đạt; 3 đỏ (`prN273c`, `prS3f`, `prTutor2`) do Case thử thiếu Mô tả (N364), đã sửa dữ liệu thử. Chạy lại `prS3f, prTutor2, prN273c, prDot13, prEn`: 475 đạt.
+- Lần chạy chung 46 tệp bị tắt giữa chừng (Segmentation fault) một lần, chia hai nửa thì không. Chưa rõ nguyên nhân, để ý khi chạy check.
+- Trần tốc độ 98/98 đạt.
+- `kiem.mjs` trên 6 tệp web của Việc 9: 13 "phải sửa", 8 "nên xem", đều có từ trước (không dòng thêm nào của đợt dính); chưa sửa. Bước tĩnh đạt.
 
 ## Số đo
 
@@ -44,11 +53,13 @@ Chỉ phép kiểm liên quan, chưa chạy `npm run check` đầy đủ.
 
 Một số tình huống tự dựng trên bản chép vì dữ liệu không có sẵn: thẻ Giữ PA bị từ chối, nhóm Chọn PA, MT xếp tay.
 
-CHƯA thấy trên màn, để lượt bấm thử cuối đợt:
-- Gõ và lưu điểm MT, vi phạm của lộ trình cũ (mới có phép kiểm máy chủ; HV đã mở chỉ có MT bị huỷ).
-- Đang theo dõi: dòng việc một HV ghi tên HV.
-- Hộp Dời MT theo mở từ Sửa thông tin HV và Sửa cả lớp.
-- "Xem thêm" ở Lưu trữ: dòng tải sau chèn vào đúng lớp; dựa vào neo cuộn của trình duyệt để không nhảy chỗ đang đọc.
+## Người dùng bấm thử (một lượt cuối đợt)
+
+Bản chép, 1440 nền tối, 22 phút, 18 tình huống chính (bỏ Chọn PA nhiều HV theo N374), vai GV, GVCN, Head, QT, TVV, BPXL. Hộp giao việc mở đúng ở 10/11 thao tác; Lộ trình mới sang lớp khác chưa thấy trên màn, chỉ có phép kiểm máy. Việc sinh ra đúng người, đúng hạn, không lưu hai lần. Ảnh ở máy, có tên HV, không commit.
+
+- **Đã sửa:** viết Mô tả ở ngăn Case mở từ hồ sơ HV rồi Đóng, thẻ Case trên trang vẫn "chờ mô tả". Nay đóng ngăn thì thẻ tải lại, chỉ khi có lưu (`StudentDetailPage.tsx`). Đã bấm lại đúng ca: đạt.
+- **Có từ trước, không sửa trong đợt:** Hoàn tác Kết thúc học làm GVCN mất việc SOS (Việc để sau, dòng 1).
+- **Chưa thử:** sửa MT lộ trình cũ đã đủ điểm bốn kỹ năng; GV bộ môn sửa đúng môn ở lộ trình cũ; việc tới hạn, quá hạn; 1280 và nền sáng.
 
 ## Cần chủ SP quyết
 
@@ -57,10 +68,18 @@ CHƯA thấy trên màn, để lượt bấm thử cuối đợt:
 3. **Thi thật của lộ trình cũ: mở thêm cho GV bộ môn lớp cũ?** Đang làm theo bản PTA vừa sửa: chỉ mở thêm, không bớt ai. PTA đang hỏi.
 4. **GV lớp cũ sửa Case lộ trình cũ khi HV đã sang lớp khác?** Không làm, khuyến nghị giữ như nay: GV đúng môn lớp cũ sửa được khi HV không còn lớp nào, hoặc khi là người phụ trách Case.
 
+Từ lượt bấm thử:
+
+5. **Sửa điểm MT lộ trình cũ còn thiếu kỹ năng làm Case tự đóng.** Thấy ở MT3 thiếu Speaking: sửa Listening 28 → 36 thì Case Listening đóng, không có Hoàn tác, sửa lại 28 Case không mở lại. Đang chạy theo N199 (lượt còn chờ điểm). Khuyến nghị: ô đã có điểm từ trước ngày kết thúc lộ trình thì sửa không đụng Case; ô nhập lần đầu giữ N199. Sửa một điều kiện ở `attempts.ts`, tham số cuối của `refreshOutcome`.
+6. **Một việc hai tên.** Hộp Kết thúc học ghi "Trao đổi với PH", "Gỡ lịch MT"; việc nhận được tên "TVV báo PH", "BPXL gỡ lịch MT còn lại". Khuyến nghị: việc đổi theo tên trong hộp.
+7. **Có việc mà không có chuông.** Chuyển lớp: GV bộ môn. Đổi GV: người bàn giao và BPXL. Khuyến nghị: báo như những người nhận khác.
+8. **Hộp Chuyển lớp chỉ ghi "GV bộ môn", không nêu tên.** Khuyến nghị: ghi tên.
+9. **Chốt Cuối khoá không có Hoàn tác.** Khuyến nghị: thêm (K5).
+
 ## Cách đang chạy, cần biết khi rà
 
 **Việc 1**
-- Ở lượt lộ trình cũ: "-" = Không dự thi, không dời, không huỷ; gõ điểm không tự dời tuần. Sửa điểm cũ không rút Case hay tín hiệu cũ.
+- Ở lượt lộ trình cũ: "-" = Không dự thi, không dời, không huỷ; gõ điểm không tự dời tuần. Sửa điểm cũ không rút Case hay tín hiệu cũ, trừ MT còn chờ điểm lúc kết thúc (N199, giữ như trước; xem Cần chủ SP quyết 5).
 - Lưới lớp vẫn khoá MT cũ với GV / GVCN; chỉ sửa ở hồ sơ lượt mở từ Hồ sơ HV (`moLtCu`).
 - Người giữ việc "Vi phạm bị trả lại" còn mở vẫn sửa được đúng vi phạm đó.
 - GV lớp đã kết thúc vẫn sửa được. Bài trên lớp tính quyền theo lớp ghi trên bài nên vốn đã sửa được.
@@ -88,6 +107,30 @@ CHƯA thấy trên màn, để lượt bấm thử cuối đợt:
 - 15: có người bấm xác nhận đã thi thì giữ. Bản chép có 73 kỹ năng "đã thi" không điểm là dữ liệu cũ, không sửa.
 - Đang theo dõi: việc nhiều HV và Đổi GV giữ như cũ.
 
+**N374 (chủ SP 23/12, bỏ làm chung nhiều HV ở Công việc)**
+- Bảng Chọn PA nhiều HV (`XacNhanPaLo.tsx`, `DongThieuMoTa`) giữ nguyên phần đã commit, Đợt 16 gỡ. Không bấm thử riêng.
+- Hộp báo giao việc không gắn vào `XacNhanPaLo`, `LoYThucPanel`, `BangPhoiHop`, `PanelBaoPhNhieu`. Nơi nhiều HV có hộp đều ở trang lớp / HV, không ở Công việc: Chuyển lớp nhiều HV, Thêm HV, Cuối khoá.
+
+**Nhóm 2**
+- Hẹn bắt đầu tuần sau ở Giữ lớp, Quay lại học, Học tiếp không có hộp (lúc lưu chưa giao việc). Lộ trình mới sang lớp khác của HV đang học thì hẹn vẫn có hộp.
+- Xem trước chuyển lớp từng HV: chi nhánh nhiều BPXL / Lead TVV, HV chưa có người phụ trách, chuyển nhiều HV một lượt thì lúc lưu chia lần lượt, tên có thể khác hộp (`ponytail:` ở `lienPhongBan.ts`). Cuối khoá đã xem theo lô nên đúng.
+- Bước tiếp › Đổi khi lộ trình mới cũ đã có điểm: hộp có thể kể việc mà lúc lưu không sinh (`ponytail:` ở `buocTiep.ts`). Sửa tại chỗ Bước tiếp đã lưu không qua hộp.
+- Hạn Nhận thông tin trong hộp theo HV vào sớm nhất của việc đang mở; HV có việc Kết quả Final đang mở thì giữ người của việc đó.
+
+## Việc để sau (thấy khi làm, chưa sửa)
+
+- **Hoàn tác Kết thúc học đóng nhầm việc SOS** (lỗi có từ trước, lặp 2/2). Xảy ra khi việc con duy nhất của SOS là Trao đổi với PH do TVV giữ. `moLaiViecLuuTru` (`dongLuuTru.ts`) mở dòng phối hợp trước dòng báo PH; đúng lúc đó trigger đếm 0 việc con nên đóng việc chính. Hướng sửa, chưa thử: mở báo PH trước. Hoàn tác Tạm dừng đi cùng hàm. Bấm "Để mở" thì việc trở lại.
+- Dải "Sắp nhận" của một lớp có 1 HV nhưng chuông báo 2 (`daiChuyenLop.ts`, N268 ②).
+- Chip "SOS 3 · L, R, W" tràn mép phải bảng Mock Test ở Tổng kết (K9).
+- Lộ trình cũ: trang không có dấu là lộ trình cũ, đường tới điểm cũ dài; thêm vi phạm tự điền ngày hôm nay.
+- Lưu trữ: bấm "Xem thêm" đẩy dòng đang đọc xuống khoảng 380 px; việc của 2 HV trống cột Lớp.
+- Rớt mạng sau khi máy chủ đã lưu: hộp nói "chưa chuyển", Thử lại thì hỏi Lưu đè chính mình.
+- Đang theo dõi: vài dòng tên việc nằm ở cột HV, một sự kiện hai dòng.
+- Hộp Đổi GV nằm góc trên trái, ghi "1 việc" nhưng kể 2. Tiêu đề "Lộ trình mới và giao 2 việc" nên là "Mở lộ trình mới và giao 2 việc".
+- Thu hồi: dòng Quy chế lặp với ô tick; việc nằm trong dòng gộp hạn 18/12 trong khi hạn thật 27/12.
+- Hoàn tác Kết thúc học: TVV, BPXL còn 3 tin. Lớp cũ không có dấu HV sắp chuyển.
+- Trang Cuối khoá: ô Tuần cắt mất số cuối của năm ("W3 JAN 202") ở 1440, có từ trước.
+
 ## Còn lại của đợt
 
-Rebase lên main → Nhóm 2 khi được duyệt → bấm thử một lượt → `npm run check` → `/security-review` và `/code-review high` (đụng quyền) → PR.
+`npm run check` đầy đủ (chờ PTA xếp lượt) → `/security-review` và `/code-review high` (đụng quyền) → PR.
