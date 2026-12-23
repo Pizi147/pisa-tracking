@@ -55,7 +55,7 @@ export async function runPrN278yTests(t: { check: any; assert: any; conn: any; P
     return loadPrincipal(P.bcManager.userId);
   };
 
-  check('N278y-1 · PR-70 (N278 ②): Head duyệt WL 3 → lần xử lý xong ngay; tuyến KHÔNG còn bước "Thực hiện xử lý" ở mọi vai; bước TVV trao đổi với PH đang', thu(() => {
+  check('N278y-1 · PR-70 (N278 ②): Head duyệt WL3 → lần xử lý xong ngay; tuyến KHÔNG còn bước "Thực hiện xử lý" ở mọi vai; bước TVV trao đổi với PH đang', thu(() => {
     const x = lanXong();
     assert(one('SELECT status FROM discipline_measures WHERE id = ?', x.mid).status === 'done', 'lần xử lý đã xong');
     for (const [ten, p] of [['GVCN', gvcn], ['Head', P.mbManager], ['QT', P.admin], ['TVV', x.tvv]] as const) {

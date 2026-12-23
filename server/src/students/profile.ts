@@ -11,7 +11,7 @@ import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
 import { cycleById, cyclesOf, currentCycle, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
 import { ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
-import { lichMtCua, missingForStudent } from '../classes/schedule.ts';
+import { missingForStudent } from '../classes/schedule.ts';
 import { lopHocCua } from '../classes/loTrinhTiep.ts';
 import { daiHocVien } from '../classes/daiChuyenLop.ts';
 import { cuoiKhoaTheoHocVien, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
@@ -633,7 +633,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       /* PR-HSM (K4-33): kỹ năng từng dời do vắng / đang vắng · có phần bị huỷ mà lượt chưa huỷ. */
       doiKyNang: (kyNangCua.get(a.id) ?? []).filter((k) => k.absence_move_count > 0 || k.sit_status === 'absent').map((k) => k.skill as string),
       huyPhan: a.status !== 'cancelled' && (kyNangCua.get(a.id) ?? []).some((k) => k.sit_status === 'cancelled'),
-      ...huyVangKn(kyNangCua.get(a.id)),   // N314: bảng Mock Test nói rõ huỷ / vắng
+      ...huyVangKn(kyNangCua.get(a.id), scoresOf(a.id)),   // N314: bảng Mock Test nói rõ huỷ / vắng
       vangCu: vangCu.get(a.id) ?? null,
     };
     if (t.mode === 'ratio') {
@@ -825,9 +825,12 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     /* Rà #2542 (N131 ③): Mini Test đã ghi qua lần ghi CUỐI Kết quả PA → sửa ở đó (PA của lần ghi); ghi kiểu cũ (`PUT /mini-test`, không lần ghi) → sửa tại chỗ. */
     const lanCuoi = mt.tyLe !== null ? db().prepare(`SELECT f.case_id, f.intervention_id FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
         WHERE iv.nhom_bo_tro = ? AND iv.kind = 'bo_tro_mien_phi' AND f.next_step = 'complete' ORDER BY f.id DESC LIMIT 1`).get(mt.nhom) as any : null;
+    const ghiMt = !mt.khongLam && quyenGhiMiniTest(p, { id: mt.id, student_id: studentId, nhom_bo_tro: mt.nhom });
     return { ...mt, caseId: iv?.case_id ?? null, paId: iv?.pa_id ?? null, gv, coTheGhi: mt.tyLe === null && !mt.khongLam && ghiPa,
       suaKq: lanCuoi ? { caseId: lanCuoi.case_id as number, paId: lanCuoi.intervention_id as number } : null,
-      coTheSua: mt.tyLe !== null && quyenGhiMiniTest(p, { id: mt.id, student_id: studentId, nhom_bo_tro: mt.nhom }) };   // OV-7a
+      coTheSua: mt.tyLe !== null && ghiMt,   // OV-7a
+      /* N324: người ghi được Mini Test mà không ghi được Kết quả PA (Admin) → ô nhập tại chỗ, không mở form PA (lưu sẽ 403). */
+      nhapTaiCho: ghiMt && laAdminCua(p, { studentId, classId: activeClassOf(studentId) ?? undefined }) && !can(p, PERMISSIONS.REQUEST_APPROVE, { studentId }) };
   })();
   const dai = daiHocVien(p, studentId);
   /*
@@ -965,8 +968,6 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           monLop: boMonThuong(selected.programme_code).map((k) => ({ k, nhan: tenMonNgan(selected.programme_code, k) })), coTheDoiMon: selected.status === 'active' && duocDoiMon(p, { studentId }) } : {}),
         /** P13 KET-PET: kỳ thi Cambridge của lộ trình (KET / PET) — Target + thi thật theo thang này; null = không kỳ thi. */
         kyThi: !selected.route ? kyThiCuaChuongTrinh(selected.programme_code) : null,
-        /* OV-6b1: tuần MT của lớp em đang học — web báo trước "MT sẽ dời" bằng đúng lịch này (`cauMtSeDoi`). */
-        lichMt: lichMtCua(enrollments.find((e) => e.status === 'active'), selected.route),
         target, khongCamKet: !!selected.khong_cam_ket, examPlan, startedAt: selected.started_at, endedAt: selected.ended_at,
         /** N239: Số lượng MT HV mua — null = mặc định lộ trình, 0 = nhập HV để trống (thiếu thông tin). */
         soMt: selected.so_mt ?? null,

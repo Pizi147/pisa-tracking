@@ -456,7 +456,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       assert(v && v.count === n0 + 2, `hai HV mới → +2: ${JSON.stringify(v)}`);
       /* Tuyến quá hạn PR-B (spec 5.2): hạn 7 ngày tính cả ngày tạo hồ sơ HV — dòng lớp lấy hạn sớm nhất. */
       assert(!!v.due && v.due <= d.hanTheoNgay(t.addDays(TODAY, -3), 7) && v.urgency === (v.due < TODAY ? 'overdue' : v.due === TODAY ? 'today' : v.urgency) && /^Xác nhận cấp bậc vi phạm HV cũ · MB FT 101 · \d+ HV$/.test(v.tieuDe) && d.nhomViecCua(v.group) === 'y-thuc', `chữ, nhóm, hạn 7 ngày: ${v.due}`);
-      xuLy.khaiBac(P.coreTeacher, a.sid, { bac: 1, ghiChu: 'Report 1 trước khi dùng web' });
+      xuLy.khaiBac(P.coreTeacher, a.sid, { bac: 1, ghiChu: 'RP 1.1 trước khi dùng web' });
       eq(viec()?.count ?? 0, n0 + 1, 'khai xong một HV → giảm');
       assert(!(mywork.myWork(P.subjectTeacher).items as any[]).some((i) => i.group === 'khai_bac'), 'GVBM không có việc khai bậc');
     } finally { for (const x of [a, b, cu]) { conn.prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ?').run(x.sid); don(x.sid); } }

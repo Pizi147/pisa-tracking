@@ -5,6 +5,7 @@ import { taoLuot } from '../../lib/luuChac.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
+import { useHoiDoiMt, type MtSeDoi } from '../../ui/HopDoiMt.tsx';
 import { ErrorState, NutChon, Skeleton, Th } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -31,7 +32,7 @@ type DongGoc = {
 /** `nhapLienHe` (OV-10b): cột Liên hệ — QL / Quản trị; GVCN không thấy (chủ SP 13/10). QUYEN-CN: hiện khi có em sửa được; em không sửa được → ô chỉ đọc. */
 /** `coTheDoiTuan` ([XM-C1]): cột Tuần bắt đầu — QL, Quản trị, GVCN, TVV chi nhánh lớp; CX khoá. */
 type DuLieu = { lop: { id: number; code: string }; lopThuong: boolean; kyThi?: KyThi | null; coTheSuaTarget: boolean; coTheDoiTuan: boolean; nhapLienHe: boolean; rows: DongGoc[]; tvv: NguoiTrongDs[]; coMonHoc?: boolean; coTheDoiMon?: boolean; monLop?: { k: string; nhan: string }[] | null };
-type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; canhBaoMt: { studentId: number; cau: string }[]; monHoc?: { studentId: number; dong: string[] }[] };
+type XemTruoc = { rows: { studentId: number; issues: VanDeNhap[] }[]; mtSeDoi: MtSeDoi[]; monHoc?: { studentId: number; dong: string[] }[] };
 
 const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
   { key: 'fullName', nhan: t('Họ và tên'), rong: 210 },
@@ -41,7 +42,7 @@ const COT: { key: Cot; nhan: string; rong: number; so?: boolean }[] = [
   { key: 'email', nhan: 'Email', rong: 250 }, { key: 'consultantUserId', nhan: 'TVV', rong: 210 },
   { key: 'phone', nhan: dich(NHAN_LIEN_HE.phone), rong: 150 }, { key: 'parentName', nhan: dich(NHAN_LIEN_HE.parentName), rong: 190 },
   { key: 'parentRelation', nhan: dich(NHAN_LIEN_HE.parentRelation), rong: 110 }, { key: 'parentPhone', nhan: dich(NHAN_LIEN_HE.parentPhone), rong: 150 },
-  { key: 'startWeek', nhan: t('Tuần bắt đầu học'), rong: 172 },
+  { key: 'startWeek', nhan: t('Tuần bắt đầu LT'), rong: 172 },
   { key: 'examDate', nhan: t('Dự kiến thi'), rong: 190 }, { key: 'target', nhan: 'Target', rong: 100, so: true },
   /* N195 (chủ SP 10/12, thay #2699): FT và lớp thường cùng bộ ô như Thêm HV / Sửa thông tin một em — FT thêm Overall (đủ L R W S thì tự tính). */
   { key: 'baseline', nhan: t('Đầu vào Overall'), rong: 120, so: true },
@@ -72,8 +73,8 @@ const chuan = (k: Cot, v: string) => {
 
 /**
  * PR-SL (Q-0310-3): SỬA THÔNG TIN CẢ LỚP trên một panel — lưới giống Thêm học viên, KHÔNG dán Excel. Một hàng một em đang học (A→Z),
- * Họ tên · Ngày sinh · Email · TVV (chọn người, PR-OV2b) · Tuần bắt đầu · Dự kiến thi · Target · Điểm đầu vào (N195: L · R · W1 · W2 · W · S · Grammar mọi lớp, FT thêm Overall).
- * Ô đã đổi tô nhấn + chấm, mỗi ô có Hoàn tác về giá trị gốc. Xem trước tự động (400 ms) → lỗi đỏ dưới ô, cảnh báo MT dời vàng cuối hàng.
+ * Họ tên · Ngày sinh · Email · TVV (chọn người, PR-OV2b) · Tuần bắt đầu LT · Dự kiến thi · Target · Điểm đầu vào (N195: L · R · W1 · W2 · W · S · Grammar mọi lớp, FT thêm Overall).
+ * Ô đã đổi tô nhấn + chấm, mỗi ô có Hoàn tác về giá trị gốc. Xem trước tự động (400 ms) → lỗi đỏ dưới ô; có MT dời theo Tuần bắt đầu LT thì hỏi trước khi lưu (N351).
  * Một nút Lưu, gửi THEO LÔ `LO_LUU_SUA_CA_LOP` em (mỗi lô một request, một giao dịch, một khoá chống gửi trùng — 10 s của Netlify).
  * Lô lỗi thì dừng: chân panel "Đã lưu n em · m em chưa lưu"; em đã lưu thôi tô nhấn, em chưa lưu giữ nguyên để bấm Lưu lại.
  * Đổi Target → một ô lý do chung. Đóng khi đang sửa → hỏi trước (chống mất dữ liệu). Mockup `thiet-ke/mockup-sua-thong-tin-hoc-vien-2026-10-05.html`.
@@ -99,6 +100,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const [apTvv, setApTvv] = useState<number | null>(null);
   const [apTarget, setApTarget] = useState('');
   const lf = useLoiForm();
+  const { hoi, hop } = useHoiDoiMt();
   const khoa = useRef(moiKhoa());
   const batLuotXem = useRef(taoLuot()).current;
 
@@ -115,7 +117,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const goc = useMemo(() => new Map((d?.rows ?? []).map((r) => [r.studentId, r])), [d]);
   /** Cả cột khoá theo vai — máy chủ kiểm lại (`duocDoiTarget`, `CHI_SUA_THONG_TIN`). */
   const khoaCot = (k: Cot) => (k === 'target' && !d?.coTheSuaTarget ? t('Chỉ Head, TVV hoặc CX đổi Target')
-    : k === 'startWeek' && !d?.coTheDoiTuan ? t('Chỉ Head, GVCN hoặc TVV sửa Tuần bắt đầu')
+    : k === 'startWeek' && !d?.coTheDoiTuan ? t('Chỉ Head, GVCN hoặc TVV sửa Tuần bắt đầu LT')
     : k === 'monDangKy' && !d?.coTheDoiMon ? t('Chỉ Head, GVCN hoặc TVV đổi Môn học') : null);
 
   /** Giá trị gốc của ô: đã lưu ở lô trước (lưu dở) thì lấy giá trị đó. */
@@ -182,6 +184,10 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const luu = async () => {
     lf.bam();
     if (busy || !guiDuoc.length || !xem || loiLyDo) return;
+    /* N351: một lựa chọn cho mọi lô, chỉ MT của HV gửi được. */
+    const gui = new Set(guiDuoc.map((r) => r.studentId));
+    const doiMt = await hoi(() => xem.mtSeDoi.filter((x) => gui.has(x.studentId)));
+    if (doiMt === null) return;
     setBusy(true);
     setLuuDo(null);
     /* F05: em đổi email cho nhau chung một lô (một giao dịch) — xem trước đã báo nhóm quá một lô. */
@@ -190,18 +196,19 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
     /* R2 C4: giá trị TRƯỚC lần lưu của đúng các ô gửi đi (= `cu`) — Hoàn tác gửi lại qua cùng đường, kèm `cu` = giá trị vừa lưu
        (PR-11: ô người khác sửa sau lần lưu này thì máy chủ giữ bản của họ). */
     const truoc = new Map(guiDuoc.map(({ studentId, cu, ...moi }) => [studentId, { studentId, ...(cu as Record<string, unknown>), cu: moi }]));
-    const daGhi: (Record<string, unknown> & { studentId: number })[] = [];
+    /* Giữ đúng các lô lúc lưu (F05: HV đổi email cho nhau đã chung một lô) kèm bản ghi đảo MT của lô (N351). */
+    const daGhi: { rows: (Record<string, unknown> & { studentId: number })[]; daoMt?: number }[] = [];
     /* PR-09 (B4-06): em rời lớp — xem trước đã thấy (không gửi) hoặc rời sau xem trước (máy chủ bỏ qua) — báo theo tên. */
     const boQua: { studentId: number; ten: string }[] = roiLop.map((sid) => ({ studentId: sid, ten: goc.get(sid)?.fullName ?? '' }));
     setTienDo({ xong, tong: guiDuoc.length });
     try {
       for (const [i, rows] of lo.entries()) {
-        const r = await api.post<{ daSua: number; boQua?: { studentId: number; ten: string }[] }>(`/classes/${classId}/sua-ca-lop`, {
-          rows, lyDoTarget: doiTarget ? lyDo.trim() : undefined, idempotencyKey: `${khoa.current}-${i}`,
+        const r = await api.post<{ daSua: number; boQua?: { studentId: number; ten: string }[]; daoMt?: number }>(`/classes/${classId}/sua-ca-lop`, {
+          rows, lyDoTarget: doiTarget ? lyDo.trim() : undefined, idempotencyKey: `${khoa.current}-${i}`, ...(doiMt ? { doiMt } : {}),
         });
         boQua.push(...(r.boQua ?? []));
         const ghiRows = rows.filter((x) => !r.boQua?.some((b) => b.studentId === x.studentId));
-        daGhi.push(...ghiRows.map((x) => truoc.get(x.studentId)!));
+        if (ghiRows.length) daGhi.push({ rows: ghiRows.map((x) => truoc.get(x.studentId)!), daoMt: r.daoMt });
         daSua += r.daSua;
         xong += ghiRows.length;
         setTienDo({ xong, tong: guiDuoc.length });
@@ -213,14 +220,13 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
           : o])));
       }
       const key = `sua-ca-lop-${classId}-${khoa.current}`;
-      const coTarget = daGhi.some((x) => 'target' in x);
+      const coTarget = daGhi.some((l) => l.rows.some((x) => 'target' in x));
       toast.hoanTac(t('Đã cập nhật {n} học viên', { n: daSua }), async () => {
         let giu = 0;
         try {
-          /* Cùng cách chia lô với lần lưu (F05: em đổi email cho nhau chung một lô); lô sau lỗi thì báo, lô trước đã về. */
-          const loCu = chiaLoSuaCaLop(daGhi, (sid) => (daGhi.find((x) => x.studentId === sid)?.email as string | null | undefined) ?? goc.get(sid)?.email ?? null).lo;
-          for (const [i, rows] of loCu.entries()) {
-            const h = await api.post<{ giu?: number }>(`/classes/${classId}/sua-ca-lop`, { rows, lyDoTarget: coTarget ? t('Hoàn tác') : undefined, idempotencyKey: `${key}-hoan-${i}`, hoanTac: true });
+          /* Lô sau lỗi thì báo, lô trước đã về. */
+          for (const [i, { rows, daoMt }] of daGhi.entries()) {
+            const h = await api.post<{ giu?: number }>(`/classes/${classId}/sua-ca-lop`, { rows, daoMt, lyDoTarget: coTarget ? t('Hoàn tác') : undefined, idempotencyKey: `${key}-hoan-${i}`, hoanTac: true });
             giu += h.giu ?? 0;
           }
           onDone(); toast.push('ok', giu ? t('Đã hoàn tác · giữ {n} ô người khác vừa sửa', { n: giu }) : t('Đã hoàn tác'), { key });
@@ -335,7 +341,6 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                 <tbody>
                   {d.rows.map((r) => {
                     const doi = daDoi(r.studentId);
-                    const mt = xem?.canhBaoMt.find((x) => x.studentId === r.studentId);
                     const monTom = xem?.monHoc?.find((x) => x.studentId === r.studentId)?.dong ?? [];
                     return (
                       <tr key={r.studentId} style={chon.has(r.studentId) ? { background: 'var(--accent-soft)', boxShadow: 'inset 3px 0 0 var(--accent)' } : undefined}>
@@ -406,7 +411,6 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                         <td className="td px-2 py-1.5 align-top text-xs">
                           {/* R1-NO-NHO: một dòng (cắt + title) — câu dài làm dòng đã chọn cao gấp đôi; đủ câu ở chân panel. */}
                           {monTom.length ? <span className="block truncate pt-1.5 text-soon" title={monTom.map((x) => dich(x)).join(' · ')}>{monTom.map((x) => dich(x)).join(' · ')}</span>
-                            : mt ? <span className="block truncate pt-1.5 text-soon" title={dich(mt.cau)}>{dich(mt.cau)}</span>
                             : luuY(r.studentId) ? <span className="block truncate pt-1.5 text-slate-300" title={luuY(r.studentId)!}>{luuY(r.studentId)}</span>
                             : Object.keys(doi).length ? <span className="inline-flex items-center gap-1.5 text-slate-300"><span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: 'rgb(var(--soon-rgb))' }} />{t('đã sửa')}</span>
                             : <span className="text-slate-500">—</span>}
@@ -422,6 +426,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       <ConfirmDialog open={hoiDong} onClose={() => setHoiDong(false)} onConfirm={() => { setHoiDong(false); onClose(); }} danger
         title={t('Bỏ những gì vừa sửa?')} closeLabel={t('Tiếp tục sửa')} confirmLabel={t('Bỏ thay đổi')}
         body={t('Đã sửa {n} HV nhưng chưa lưu. Đóng panel thì các thay đổi này mất.', { n: soEm })} />
+      {hop}
     </KhungPanel>
   );
 }

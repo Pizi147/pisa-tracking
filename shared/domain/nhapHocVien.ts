@@ -78,7 +78,7 @@ const TIEU_DE: Record<CotNhap, string[]> = {
   examDate: ['thi du kien', 'ngay thi', 'ngay thi du kien', 'thang thi', 'thang du kien thi', 'du kien thi', 'ngay thi ielts', 'exam', 'exam date'],
   daThiToiMt: ['da thi toi mt', 'da thi toi', 'mt da thi'],
   soMt: ['so luong mt', 'so mt', 'so luong mock', 'so mock', 'so mt mua'],
-  startWeek: ['tuan bat dau', 'tuan bat dau hoc', 'tuan hoc dau tien', 'start week', 'ngay bat dau', 'bat dau'],
+  startWeek: ['tuan bat dau lt', 'tuan bat dau', 'tuan bat dau hoc', 'tuan hoc dau tien', 'start week', 'ngay bat dau', 'bat dau'],
   classCode: ['lop', 'ma lop', 'class'],
   route: ['lo trinh', 'route'],
   consultant: ['tu van vien', 'tvv', 'consultant'],
@@ -203,7 +203,7 @@ const COT_MUC_TIEU: CotLuoi[] = [{ key: 'target', nhan: 'Target', so: true }, { 
 const COT_DA_THI: CotLuoi = { key: 'daThiToiMt', nhan: 'Đã thi tới MT', so: true };
 /** N239: Số lượng MT HV mua — bán bắt buộc (trống vẫn lưu, HV vào "Thiếu thông tin"). */
 const COT_SO_MT: CotLuoi = { key: 'soMt', nhan: 'Số lượng MT', so: true };
-const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu', batBuoc: true };
+const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu LT', batBuoc: true };
 /** YC-5.2 thứ tự cột — quyết định chủ sản phẩm 04/10 (thay K2-41): lớp thường cũng có Target + Dự kiến thi.
  *  FT: Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Đã thi tới MT (K2-33) · Số lượng MT (N239) · Tuần bắt đầu.
  *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */

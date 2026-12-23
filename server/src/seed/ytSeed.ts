@@ -62,7 +62,7 @@ export function buildYtDemo(conn: any): KetQuaYt {
         AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id AND m.status NOT IN ('thu_hoi', 'tu_choi', 'huy', 'nhap')
                          WHERE mv.violation_id = v.id) ORDER BY v.id`).all(hv) as any[]).map((r) => r.id as number);
     if (ds.length) {
-      const nhap = deXuat(loadPrincipal(gvcn), hv, { kind: 'report_1', violationIds: ds, note: 'HV đã tiến bộ, xin giữ Report 1 thay vì nâng bậc.' });
+      const nhap = deXuat(loadPrincipal(gvcn), hv, { kind: 'report_1', violationIds: ds, note: 'HV đã tiến bộ, xin giữ RP 1.1 thay vì nâng bậc.' });
       guiDeXuat(loadPrincipal(gvcn), nhap.id);
       khongNang = nhap.id;
     }

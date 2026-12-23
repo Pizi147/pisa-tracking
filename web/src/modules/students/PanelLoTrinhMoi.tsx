@@ -42,7 +42,7 @@ function OBatDau({ value, onChange, disabled, daBatDau }: { value: string; onCha
       {/* N254 (PTA 16/12): đã bắt đầu → không còn chọn tuần khác (ẩn nút hẹn); K7: nút hẹn ghi mã tuần. */}
       {!daBatDau && <NutChon chon={value !== 'ngay'} disabled={disabled} onClick={() => { if (value === 'ngay') onChange(tuan[0] ?? 'ngay'); }}>{tuanLich(tuan[0] ?? hn, hn)}</NutChon>}
       {value !== 'ngay' && (
-        <select className="field w-auto" aria-label={t('Tuần bắt đầu')} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <select className="field w-auto" aria-label={t('Tuần bắt đầu LT')} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
           {tuan.map((m) => <option key={m} value={m}>{tuanLich(m, hn)} · {thuNgay(m, hn)}</option>)}
         </select>
       )}
@@ -370,7 +370,7 @@ export function KhoiLoTrinhDaLuu({ bt, onSua, dong, tat }: {
           <NutChon chon={batDau === 'ngay'} disabled={tat} onClick={() => { if (batDau !== 'ngay') onSua('tuan', { batDau: undefined }); }}>
             {batDau === 'ngay' && ct.tuan ? tuanLich(ct.tuan, hn) : t('Ngay bây giờ')}
           </NutChon>
-          <select className="field w-auto" aria-label={t('Tuần bắt đầu')} value={batDau === 'ngay' ? '' : batDau} disabled={tat} onChange={(e) => { if (e.target.value) onSua('tuan', { batDau: e.target.value }); }}>
+          <select className="field w-auto" aria-label={t('Tuần bắt đầu LT')} value={batDau === 'ngay' ? '' : batDau} disabled={tat} onChange={(e) => { if (e.target.value) onSua('tuan', { batDau: e.target.value }); }}>
             <option value="">{t('Thứ Hai sau…')}</option>
             {tuan.map((m) => <option key={m} value={m}>{tuanLich(m, hn)} · {thuNgay(m, hn)}</option>)}
           </select>

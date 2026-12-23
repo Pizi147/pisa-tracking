@@ -579,10 +579,10 @@ export async function runPhanTichTests(t: YThucTestKit) {
     try {
       const kq = yThucSvc.yThucPhanTich(P.admin, FY());
       const dong = (id: number) => kq.hvCanChuY.find((x: any) => x.studentId === id);
-      eq([dong(m.a)?.nhom, dong(m.a)?.bac, dong(m.a)?.bacKe], ['bat_buoc', null, 'Report 1'], 'a: bắt buộc, chưa bậc nào');
+      eq([dong(m.a)?.nhom, dong(m.a)?.bac, dong(m.a)?.bacKe], ['bat_buoc', null, 'RP 1.1'], 'a: bắt buộc, chưa bậc nào');
       eq([dong(m.a)?.viPham, dong(m.a)?.chuaXuLy], [3, 3], 'a: 3 vi phạm, 3 chưa xử lý');
-      eq([dong(m.b)?.nhom, dong(m.b)?.bac, dong(m.b)?.bacKe], ['qua_han', 'Report 1', 'Report 2'], 'b: quá hạn (bắt buộc xử lý)');
-      eq([dong(m.b)?.bienPhapGanNhat, dong(m.b)?.ngay], ['Report 1', cong(TODAY, -20)], 'b: xử lý gần nhất');
+      eq([dong(m.b)?.nhom, dong(m.b)?.bac, dong(m.b)?.bacKe], ['qua_han', 'RP 1.1', 'RP 1.2'], 'b: quá hạn (bắt buộc xử lý)');
+      eq([dong(m.b)?.bienPhapGanNhat, dong(m.b)?.ngay], ['RP 1.1', cong(TODAY, -20)], 'b: xử lý gần nhất');
       eq(dong(m.e)?.nhom, 'cho_duyet', 'e: đề xuất chờ Head');
       assert(!dong(m.c) && !dong(m.dd), 'c (Mới) và d (đã xử lý hết) không vào danh sách');
       for (const r of kq.hvCanChuY) assert(['qua_han', 'bat_buoc', 'cho_duyet'].includes(r.nhom) && !('buocTiep' in r), `"${r.ten}": ${r.nhom}`);

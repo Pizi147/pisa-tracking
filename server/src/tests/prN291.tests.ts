@@ -364,7 +364,7 @@ export async function runPrN291Tests(t: any) {
       for (const duong of ['lưu thẳng', 'duyệt đề xuất']) {
         const a = moiEm(tvv);
         const vp = viol.recordViolation(P.subjectTeacher, { studentId: a, category: 'homework', ten: 'Không làm bài N291', occurredOn: addDays(TODAY, -1) }).violation.id as number;
-        xoaNho(); xu.khaiBac(P.coreTeacher, a, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+        xoaNho(); xu.khaiBac(P.coreTeacher, a, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' });
         xoaNho(); const mid = xu.xacNhanXuLy(P.coreTeacher, a, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' }).id as number;
         conn.prepare(`UPDATE meeting_phan SET phu_trach_id = ?, giao_boi = ?, giao_luc = ? WHERE xu_ly_id = ? AND phan = 'ket_qua'`).run(cxMb2, head, new Date().toISOString(), mid);
         xoaNho();

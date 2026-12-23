@@ -75,7 +75,7 @@ export async function runPrN298Tests(t: any) {
   const lanHop = (truoc?: () => void) => {
     const e = emMoi();
     truoc?.();
-    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL 1 theo hồ sơ cũ' });
+    xu.khaiBac(gvcn, e.sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' });
     const moc = mocTin(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp]));
     const [xep, kq] = phan(mid);
     return { ...e, mid, moc, xep, kq, bpxl: giu(xep), gd: giu(kq) };
@@ -430,10 +430,10 @@ export async function runPrN298Tests(t: any) {
     const x = haiNd(), m = mocTin();
     bao(x, [x.v1]); bao(x, [x.v2]);
     const c = chuong(gvcn.userId, m);
-    assert(c.length === 1 && c[0].title.includes('Report 1, Report 2'), JSON.stringify(c.map((t) => t.title)));
+    assert(c.length === 1 && c[0].title.includes('RP 1.1, RP 1.2'), JSON.stringify(c.map((t) => t.title)));
     nhu(x.p.userId, () => bp.moLaiBaoPh(x.p, x.v1, { traVe: false }));
     const d = chuong(gvcn.userId, m);
-    assert(d.length === 1 && !d[0].title.includes('Report 1') && d[0].title.includes('Report 2') && d[0].duong.endsWith(`bao_ph:${x.v2}`), `mở lại một: ${JSON.stringify(d)}`);
+    assert(d.length === 1 && !d[0].title.includes('RP 1.1') && d[0].title.includes('RP 1.2') && d[0].duong.endsWith(`bao_ph:${x.v2}`), `mở lại một: ${JSON.stringify(d)}`);
     nhu(x.p.userId, () => bp.moLaiBaoPh(x.p, x.v2, { traVe: false }));
     assert(!chuong(gvcn.userId, m).length, 'mở lại hết');
     bao(x, [x.v1]); doc(gvcn.userId); bao(x, [x.v2]);

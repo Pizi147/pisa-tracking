@@ -80,7 +80,6 @@ export const HD_ADMIN: HuongDan = {
       khiCo: 'Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.',
       buoc: ['Tab <b>Báo cáo PH</b>: chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.', 'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.'],
       sai: 'Xuất lại được; đợt không cần: <b>Không báo cáo đợt này</b>.',
-      khongDuoc: ['Viết phần báo cáo của GV là việc của Head.'],
       sau: 'Gửi tệp cho phụ huynh ngoài web.',
       tuKhac: ['báo cáo ph', 'phụ huynh', 'pdf', 'parent report', 'export'],
     },
@@ -90,7 +89,7 @@ export const HD_ADMIN: HuongDan = {
       tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/PanelTheoDoiBc.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Báo cáo PH', duong: CV },
       khiCo: 'Đợt báo cáo PH của chi nhánh đã mở.',
-      buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm ngày hạn: đổi cho mọi lớp Fast Track trong dòng; một lớp cần hạn khác thì sửa ở tab Báo cáo của lớp.', 'Bấm lớp xem từng phần × HV; cần viết / xuất: <b>Mở tab Báo cáo ›</b>.'],
+      buoc: ['Bấm dòng đợt: lớp thiếu đứng trước, kèm phần thiếu của ai.', 'Bấm ngày hạn: đổi cho mọi lớp Fast Track trong dòng; một lớp cần hạn khác thì sửa ở tab Báo cáo của lớp.', 'Bấm lớp xem từng phần × HV; bấm một ô để viết hộ; cần xuất: <b>Mở tab Báo cáo ›</b>.'],
       xong: 'Mọi lớp đủ: dòng tự xong, rời danh sách việc đang làm.',
       han: 'Hạn chung của đợt, không tính quá hạn.',
       tuKhac: ['báo cáo ph', 'theo dõi', 'đợt', 'parent report', 'tracking'],
@@ -145,7 +144,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'bc-ph-chua-du', ten: 'Báo cáo PH lớp chưa đủ / đợt quá hạn', the: 'xuat-bc-ph',
       may: ['Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.'],
       ban: 'Bấm <b>Báo cáo PH ›</b> xem phần thiếu; đợt không cần: <b>Không báo cáo đợt này</b>.',
-      ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; Head sửa được phần của GV.'],
+      ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; bạn viết hộ thì phần đó xong luôn.'],
       tuKhac: ['báo cáo ph', 'thiếu', 'quá hạn', 'parent report'],
     },
     {
@@ -158,7 +157,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'khong-thay-nut', ten: 'Không thấy nút / không có quyền',
       may: ['Bạn chỉ có việc Chấm bài.', 'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.'],
-      ban: 'Nhờ Head: dời hạn chấm, Target, môn học, viết phần báo cáo PH của GV.',
+      ban: 'Nhờ Head: dời hạn chấm, Target, môn học.',
       tuKhac: ['quyền', 'không thấy', 'chỉ Head', 'permission'],
     },
     {
@@ -206,7 +205,6 @@ export const HD_ADMIN: HuongDan = {
     { ten: 'Duyệt yêu cầu, đề xuất PA', cua: 'việc của Head', tuKhac: ['duyệt', 'approve'] },
     { ten: 'Dời hạn chấm', cua: 'việc của Head', tuKhac: ['dời hạn', 'reschedule'] },
     { ten: 'Đổi Target, môn học', cua: 'việc của Head', tuKhac: ['target', 'môn học', 'tutor'] },
-    { ten: 'Viết phần báo cáo PH của GV', cua: 'việc của Head', tuKhac: ['viết hộ', 'báo cáo ph'] },
     { ten: 'Xác nhận Case, PA', cua: 'việc của GV', tuKhac: ['case', 'phương án', 'sos'] },
   ],
   man: [
@@ -338,7 +336,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo, viết phần báo cáo PH của GV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };

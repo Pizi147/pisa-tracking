@@ -89,7 +89,7 @@ export function oThiThat(p: Principal, f: LocKetQuaThi & { o: string }): {
   }
   const cachTinh = m[4] ? 'Mỗi HV GV từng dạy kỹ năng này tính một lần. Điểm kỹ năng GV dạy so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. Trừ KCK.'
     : m[2] ? 'Điểm kỹ năng so Target overall. Thi lại một kỹ năng: chỉ kỹ năng thi lần này. Không tính HV KCK.'
-      : m[1]?.startsWith('tt-') ? 'OVR so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. Gồm HV KCK và HV đã nhận WL 2 có Target.' : 'OVR so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK (gồm WL 2) không vào %.';
+      : m[1]?.startsWith('tt-') ? 'OVR so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. Gồm HV KCK và HV đã nhận WL2 có Target.' : 'OVR so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt. KCK (gồm WL2) không vào %.';
   return { n: rows.length, tieuDe: t('{nhan} · {n} HV', { nhan, n: rows.length }), rows: rows.map((r, i) => ({ id: i + 1, thiThat: r })), bangLuot: true, kieu: 'thi-that', knNhan, cachTinh, chiNhanh: tenChiNhanh(f.branchId), dem };
 }
 

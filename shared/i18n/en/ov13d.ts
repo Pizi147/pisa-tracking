@@ -41,7 +41,7 @@ export const EN_OV13D = {
   '{n} đã chọn': '{n} selected',
   'HV đang Tạm dừng': 'student is on hold',
   'Một lần tối đa {n} HV.': 'At most {n} students at a time.',
-  'Chọn bậc đã xử lý: Chưa có xử lý vi phạm, Report 1 … WL 2.': 'Pick the level already actioned: No prior disciplinary action, Report 1 … WL 2.',
+  'Chọn bậc đã xử lý: Chưa có xử lý vi phạm, RP 1.1 … WL2.': 'Pick the level already actioned: No prior disciplinary action, RP 1.1 … WL2.',
   'Đang lưu… {a}/{b} HV': 'Saving… {a}/{b} students',
   'Khôi phục từ Lịch sử': 'Restored from history',
   'Hoàn tác Khôi phục': 'Undid restore',

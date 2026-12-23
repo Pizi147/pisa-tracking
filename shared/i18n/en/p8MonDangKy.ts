@@ -13,7 +13,7 @@ export const EN_P8_MON_DANG_KY = {
   'Không đủ bộ môn': 'Incomplete subject set',
   'Chú giải ô điểm': 'Score cell legend',
   'Chỉ Head, GVCN hoặc TVV đổi Môn học': 'Only Heads, homeroom teachers or consultants change Subjects',
-  'Chỉ Head, GVCN hoặc TVV sửa Tuần bắt đầu': 'Only Heads, homeroom teachers or consultants change the start week',
+  'Chỉ Head, GVCN hoặc TVV sửa Tuần bắt đầu LT': 'Only Heads, homeroom teachers or consultants change the LT start week',
   'môn học': 'subjects',
   'HV không học {o} — ô này không nhập điểm (Writing = task HV học).': 'The student does not study {o} — this cell takes no score (Writing = the task studied).',
   'Bạn không có quyền đổi môn học của học viên này.': 'You do not have permission to change this student\'s subjects.',

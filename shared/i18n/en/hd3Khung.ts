@@ -59,7 +59,7 @@ export const EN_HD3_KHUNG = {
   'HV vắng Test': 'Student absent from a test',
   'Mock: lần 1 dời sang tuần sau, lần 2 huỷ kỹ năng.': 'Mock: 1st time moved to next week, 2nd time the skill is cancelled.',
   'Lớp thường: dời sang tuần sau, không bao giờ huỷ.': 'Regular class: moved to next week, never cancelled.',
-  'Tuần Test đã qua từ 2 tuần: ghi Không dự thi, không dời.': 'Test week 2+ weeks ago: recorded as Did not sit, not moved.',
+  'Tuần Test đã qua từ 2 tuần: ghi Đã huỷ, không dời.': 'Test week 2+ weeks ago: recorded as Cancelled, not moved.',
   'Gõ <b>-</b> vào ô của HV; ghi nhầm thì xoá "-", HV về tuần cũ.': 'Type <b>-</b> in the cell; if wrong, delete "-" and the student returns to the old week.',
   'Mock lần 1: GVCN, GV kỹ năng đó nhận tin; tuần mới có việc nhập lại.': 'Mock 1st time: core teacher and skill teacher are notified; the new week has an entry task.',
   'Mock lần 2: không việc, không tin; lớp thường từ lần 2: GVCN nhận tin.': 'Mock 2nd time: no task, no notice; regular class from the 2nd time: core teacher is notified.',

@@ -77,4 +77,4 @@ export const quyCheLoTrinhMoi = (): QuyChe => ({ chu: t('Target giữ, đầu v�
 export const quyCheDungHoc = (han: string | null): QuyChe => ({ chu: han ? t('HV vào Lưu trữ · hạn {han}', { han }) : t('HV vào Lưu trữ') });
 
 /** Q68 (luat/3 mục 3 bo_sung_ho_so): TVV › Bổ sung hồ sơ thiếu. */
-export const quyCheBoSungHoSo = (): QuyChe => ({ chu: t('Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu, Target là xong') });
+export const quyCheBoSungHoSo = (): QuyChe => ({ chu: t('Không hạn · đủ Ngày sinh, Email, Tuần bắt đầu LT, Target là xong') });

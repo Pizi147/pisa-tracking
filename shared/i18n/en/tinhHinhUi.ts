@@ -68,7 +68,7 @@ export const EN_TINH_HINH_UI = {
   'Vượt bậc': 'Skip ahead',
   'Lên {nhan} trở lên': '{nhan} or higher',
   'Ngoài thang': 'Off the ladder',
-  'WL 3 · Meeting · Đình chỉ · Khác': 'WL 3 · Meeting · Suspension · Other',
+  'WL3 · Meeting · Đình chỉ · Khác': 'WL3 · Meeting · Suspension · Other',
   'Head có 5 ngày': 'Head has 5 days',
   'Sau khi chốt': 'After it is final',
   'Cách xử lý': 'Action',

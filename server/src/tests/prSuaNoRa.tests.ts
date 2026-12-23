@@ -140,7 +140,7 @@ export async function runPrSuaNoRaTests(t: YThucTestKit) {
     /* Em thứ hai: đề xuất "Gửi QL" (thẻ y_thuc, không tăng bậc — mẫu L5-9) còn chờ. */
     const em2 = moiEm(); const [w1, w2] = nVp(em2, 2);
     xuLy(gvcn, em2, [w1]);
-    const dx = xu.deXuat(gvcn, em2, { kind: 'report_1', violationIds: [w2], note: 'Không tăng bậc, giữ Report 1' });
+    const dx = xu.deXuat(gvcn, em2, { kind: 'report_1', violationIds: [w2], note: 'Không tăng bậc, giữ RP 1.1' });
     xu.guiDeXuat(gvcn, dx.id);
     const thDx = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho'", dx.id).id;
     conn.prepare(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ? AND status = 'active'`).run(t.TODAY, FT, gvcn.userId);
