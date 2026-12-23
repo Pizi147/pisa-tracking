@@ -1,6 +1,6 @@
 # Bàn giao PTA Plan · 23/12/2026, 21:15
 
-Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
+Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 21:35). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
 Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · mã sổ tay **F20**.
 
@@ -8,10 +8,10 @@ Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · m
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Giữ lượt check. Đã gộp nhánh Đợt 17 và main; đang chạy check đầy đủ lần 2. Chưa push, chưa PR. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Giữ lượt check. Đã gộp nhánh Đợt 17 và main; check lần 2 đỏ hai ca soi chữ trong code (`prDot10b`, `prF`), đã sửa `0aa3fe6bd`; đang check lần 3. Chưa push, chưa PR. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong `1cc3ccadf`, PTA rà đạt, đo tốc độ 98 / 98. Chờ lượt check và lời chủ SP cho ba câu. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | PR 3307 mở, sha `25992acc8`. Chờ chủ SP duyệt ảnh |
-| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
+| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4, được sửa dòng 405 `theoDoiViec.ts` (thừa tham số). Một tiến trình phép kiểm một lúc tới khi Đợt 13 check xong. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chờ chủ SP cho chạy lệnh lịch MT trên dữ liệu thật |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
@@ -39,8 +39,8 @@ Lượt check: `dot-13` → `dot-14` → `dot-19`. Ban ngày một check cả m�
 3. dot-14: chuyển lời chủ SP về ba câu; tới lượt thì gộp main, check → PR → duyệt ảnh.
 4. dot-19 xong Phần 1 → PTA `/code-review high` → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
 5. Đợt 13, 14 vào main → báo PTA Design UI/UX kéo main.
-6. Giao Đợt 18a + 18b cùng lúc; 18c nối nhánh 18b, cần chủ SP duyệt v62. Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
-7. Giao Đợt 16 (`docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`), chia việc nhỏ trước theo F19.
+6. Đợt 13, 14 vào main → giao cùng lúc 18a, 18b và 16c (không chung tệp); 18c nối nhánh 18b, cần chủ SP duyệt v62. Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
+7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
 8. Giao Đợt 20 rồi 21 (giảm compute tối đa: `docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`) sau khi Phần 1 Đợt 19 vào main. PTA đọc lại main và chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 
