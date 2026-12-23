@@ -4,11 +4,11 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
-  type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode,
+  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
+  type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
+import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
@@ -219,6 +219,10 @@ export function thongBaoChuyenVao(i: {
 // ---------------------------------------------------------------- P7: Lộ trình mới sau thi (N12)
 
 /** Lựa chọn ở panel Lộ trình mới (P7, N12) — `cuoiId` = lộ trình vừa xong (có KQ thi thật / Không thi). Ghi ở `buoc_tiep_json.loTrinhMoi` để đường hẹn / lệnh chuyển lớp đọc lại. */
+/** N381: tên lộ trình "Khác" người dùng gửi — quá 15 ký tự → 400, trừ khi trùng một tên đang lưu (`cu`). */
+export const docTenKhac = (v: unknown, ...cu: unknown[]): string | null =>
+  chuTuDo(v, 'Tên lộ trình', TEN_LO_TRINH_TOI_DA, cu.find((x) => typeof x === 'string' && x === String(v ?? '').trim()) as string | undefined);
+
 export type LoTrinhMoiSauThi = { route: string; routeTen: string | null; boTarget: boolean; cuoiId: number;
   /** P8 (N13): môn đăng ký đã chuẩn hoá (`luuMon`) — lượt MT mặc định tạo theo môn này. Dữ liệu hẹn cũ không có → đủ môn. */
   monDangKy?: string | null;
@@ -566,7 +570,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
  * `huongChuyenMotEm` (luật đúng như lúc ra lệnh), Target đã có khi Lên FT, MT0, việc FT → thường (`keHoachVeThuong` — cùng kế hoạch lúc thi hành)
  * và khối "Khi chuyển, web sẽ" (`dongKhiChuyen`) — web chỉ vẽ.
  */
-export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | null, theo?: boolean | null) {
+export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | null, theo?: boolean | null, /** Tuần đang chọn: xa hơn `tuanChonDuoc` thì dựng thêm việc + MT0 của tuần đó. */ tuan?: string | null) {
   const enr = lopHienTaiCua(sid);
   if (!enr) throw badRequest('Học viên không đang học lớp nào.');
   if (!duocChuyenLop(p, enr.class_id)) throw forbidden('Bạn không có quyền chuyển lớp học viên này.');   // PR-CT (Q30-1) · N143: + Admin chi nhánh
@@ -601,11 +605,11 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   if (toClassId) {
     const toClass = lopDichHopLe(toClassId, enr.class_id);
     if (!toClass) throw badRequest('Lớp chuyển đến không hợp lệ.');
-    seGiao = seGiaoChuyenLop(sid, enr.class_id, { id: toClassId, branch_id: toClass.branch_id ?? null });
     const tuLop: LoaiLop = { ma: (enr.programme_code ?? null) as ProgrammeCode | null, ft, lt: enr.route };
     const denLop: LoaiLop = { ma: (toClass.programme_code ?? null) as ProgrammeCode | null, ft: !!toClass.is_fast_track, lt: toClass.route };
     huong = huongChuyenMotEm(enr, toClass, homNay, tuCuoiKhoa);
     luat = luatDoiLop(tuLop, denLop, huong.boiCanh);
+    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, tuanFinal: pr?.finalWeekStart ?? null, homNay, tuan });
     goiY = nguoiNhanGoiY(openCases, toClassId);
     doiChiNhanh = enr.branch_id !== toClass.branch_id;
     if (!ft && denLop.ft) {
@@ -626,7 +630,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
         const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
         const tuanCua = (vao: string | null) => { const w = tuanMt0May(tuanFinal, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay), vao); return w && tuanLich(w, homNay); };
         /* N347: MT0 theo tuần vào FT đang chọn — tính sẵn cho mọi tuần chọn được, đổi tuần không gọi lại. */
-        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries([homNay, ...tuanChonDuoc(homNay)].map((w) => [w, tuanCua(w)!])) } : {}) };
+        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries(tuanXemTruoc(homNay, tuan).map((w) => [w, tuanCua(w)!])) } : {}) };
       }
     }
     if (ft && !denLop.ft && cyc) {
@@ -638,7 +642,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     for (const c of openCases) if (ctDong && programmeOfCase({ ...c, cycle_id: c.eff_cycle_id ?? null }) === ctDong) seDong.add(c.id);
     const nhan = openCases.map((c) => goiY.get(c.id)).find(Boolean);
     khoi = dongKhiChuyen({
-      nguonFt: ft, dichFt: denLop.ft, khoa: luat.khoa, routeNguon: cyc?.route ?? enr.route ?? null, routeDich: denLop.ft ? (ft && luat.khoa === 'giu' ? cyc?.route ?? enr.route : toClass.route ?? enr.route ?? 'LT1') : null,
+      nguonFt: ft, dichFt: denLop.ft, khoa: luat.khoa, routeNguon: tenRoute(cyc ?? {}) ?? enr.route ?? null, routeDich: denLop.ft ? (ft && luat.khoa === 'giu' ? cyc?.route ?? enr.route : toClass.route ?? enr.route ?? 'LT1') : null,
       maNguon: tuLop.ma, mt0, target: targetSan === null || !nguonTarget ? null : { giaTri: targetSan, nguon: nguonTarget }, veThuong,
       soCase: ctDong ? seDong.size : openCases.length, dongCase: luat.dongCase, goiYNhan: nhan?.ten ?? null, doiChiNhanh,
     });
@@ -658,7 +662,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   return {
     hienTai: {
       lop: { id: enr.class_id, code: enr.code }, ma: (enr.programme_code ?? null) as ProgrammeCode | null,
-      ft, chiNhanhId: enr.branch_id, route: (cyc?.route ?? enr.route ?? null) as string | null,   // bấm thử Đợt 4: lộ trình của HV (như `routeNguon`), không của lớp
+      ft, chiNhanhId: enr.branch_id, route: (tenRoute(cyc ?? {}) ?? enr.route ?? null) as string | null,   // bấm thử Đợt 4: lộ trình của HV (như `routeNguon`), không của lớp
       tuanHoc: (() => {
         /* PR-UXF-a Q6 (Q31-11): FT không giới hạn tuần — "tuần học n" của EM (từ tuần bắt đầu lộ trình, bỏ tuần Tạm dừng), không mẫu số. */
         if (ft) {

@@ -115,6 +115,9 @@ const LOP_LO_SQL = (k: string) => `(SELECT json_group_array(x_) FROM (SELECT lop
   UNION SELECT lop_dich_id FROM lenh_chuyen_lop WHERE id IN ${LO_LENH_SQL(k)} AND lop_dich_id IS NOT NULL))`;
 export const LENH_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai = 'chuyen_lop' THEN ${LOP_LO_SQL(`${t}.tuyen_khoa`)} END`;
 export const CON_VC_SQL = (t: string) => `(SELECT json_group_array(c_.assignee_user_id) FROM tasks c_ WHERE c_.parent_task_id = ${t}.id AND c_.assignee_user_id IS NOT NULL)`;
+/** Câu SQL (N362): việc chính của ĐÚNG MỘT HV → JSON [tên HV, mã lớp] cho cột HV / Lớp ở Đang theo dõi; nhiều HV hoặc không HV → null. */
+export const EM_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai IS NOT NULL THEN (SELECT CASE WHEN COUNT(DISTINCT s_.id) = 1 THEN json_array(MAX(s_.full_name), (SELECT k_.code FROM classes k_ WHERE k_.id = ${t}.class_id)) END
+  FROM task_students e_ JOIN students s_ ON s_.id = e_.student_id WHERE e_.task_id = ${t}.id) END`;
 /**
  * PR ① (N167, N173 — ban-giao mục 8.4, 8.5): người theo dõi MẶC ĐỊNH của việc chính, tính khi đọc — Head + GĐCN + Admin chi nhánh (việc vận hành lớp) · GV lớp
  * (Chuyển lớp: lớp nguồn + lớp đích) · L04a: người giữ việc con giao tay (mọi tiến độ) + người có bước trong tuyến (đã làm / đang làm / chờ tới lượt). Trừ người

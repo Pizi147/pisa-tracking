@@ -7,6 +7,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { classProgress, classProgressMany } from './schedule.ts';
+import { nguonChotLop, nhanTinCacLop } from './lienPhongBan.ts';
 import { setStudentStatus } from '../students/students.ts';
 import { apDungBaoLuuCaLop, apDungCaLop, type DongCaLop } from './luatLoTrinh.ts';
 import { nhapRowToView, tiepTheoTheoHocVien } from './loTrinhTiep.ts';
@@ -96,7 +97,9 @@ export function lopKhacChiNhanh(p: Principal, classId: number) {
   if (!coTheChotLoTrinh(p, classId)) throw forbidden('Chỉ Head của lớp này xem được lớp chuyển đến.');
   if (cls.is_fast_track) return [];
   const { optionCodes } = maUngVien(cls);
-  return optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, false, true) : [];
+  const ds = optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, false, true) : [];
+  const nt = nhanTinCacLop(ds, false, classId);   // N367: hộp báo giao việc
+  return ds.map((c) => ({ ...c, nhanTin: nt.get(c.id) ?? null }));
 }
 
 export function transitionPlan(p: Principal, classId: number) {
@@ -129,7 +132,8 @@ export function transitionPlan(p: Principal, classId: number) {
 
   const students = (conn
     .prepare(
-      `SELECT s.id, s.student_code, s.full_name, s.status, s.dob,
+      `SELECT s.id, s.student_code, s.full_name, s.status, s.dob, s.consultant_user_id, e.started_at AS vao_lop,
+              (SELECT lc.mon_dang_ky FROM learning_cycles lc WHERE lc.student_id = s.id ORDER BY lc.seq DESC LIMIT 1) AS mdk,
               cy.id AS cycle_id, cy.target_score, cy.khong_cam_ket, cy.route, cy.programme_code AS cy_ct, sp.week_start AS start_week
          FROM enrollments e
          JOIN students s ON s.id = e.student_id
@@ -252,6 +256,10 @@ export function transitionPlan(p: Principal, classId: number) {
   /* LỚP ĐÍCH GỢI Ý: CÙNG chi nhánh lớp nguồn (`ungVienLop`). N50 (7) (rà PTA ⑨): lớp chi nhánh khác chỉ tải khi QL mở ô lớp của MỘT em (`lopKhacChiNhanh`). */
   const candidates = raLenhDuoc && optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, ft, false) : [];
 
+  /* N367: ai nhận việc nếu chốt — hộp báo giao việc đọc sẵn, mở hộp không gọi máy chủ. */
+  const canGiao = raLenhDuoc && sids.length > 0, nhanTin = nhanTinCacLop(canGiao ? candidates : [], true, classId);
+  const nguonGiao = canGiao ? nguonChotLop({ id: classId, ft, cn: cls.branch_id ?? null, tuanFinal: progress.finalWeekStart }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop, mdk: s.mdk })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length) : null;
+
   /* "+ Mở lớp mới" (K2-16) mở panel Tạo lớp điền sẵn các giá trị này; panel tự nạp giáo viên. Tuần khai giảng = tuần sau ngày chuyển. */
   const loTrinhGoiY = defaultProgramme === 'FT' ? 'LT1' : null;
   const goiYLopMoi = raLenhDuoc && defaultProgramme ? {
@@ -274,7 +282,8 @@ export function transitionPlan(p: Principal, classId: number) {
     defaultProgramme,
     options,
     goiYLopMoi,
-    candidates,
+    candidates: candidates.map((c) => ({ ...c, nhanTin: nhanTin.get(c.id) ?? null })),
+    nguonGiao,
     /** Tuần Cuối khoá (đổi tên từ `tuanKetThuc` cũ) và tuần kết thúc = tuần học cuối (Q13): lớp thường tới hết tuần này mà còn em chưa có lệnh thì Báo QL. */
     tuanCuoiKhoa: progress.finalWeekStart,
     tuanKetThuc: progress.startWeekStart && progress.totalWeeks ? addDays(progress.startWeekStart, (progress.totalWeeks - 1) * 7) : null,

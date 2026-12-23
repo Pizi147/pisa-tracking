@@ -6,6 +6,7 @@ import { BaoDaGiao, HopNho } from './KhoiGiaoViec.tsx';
 import { tuanLich } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 
 type Mon = NonNullable<WorkItem['doiCham']>[number] & { classId: number; classCode: string | null };
 const giu = (m: Mon) => (m.theoDangDay ? m.dangDay : m.lucThi);
@@ -18,7 +19,7 @@ export const nhomDoiCham = (it: Pick<WorkItem, 'doiCham' | 'classId' | 'classCod
  * N225 (chủ SP 17/12): ô Phụ trách của việc chấm — bài đã thi chưa chấm mà GV lúc thi ≠ GV đang dạy: tên thành ô bấm ▾ (như Phụ trách việc giao tay, TUYEN-1),
  * hộp nhỏ hai lựa chọn mỗi nhóm "{tên} · GV lúc thi" / "{tên} · GV đang dạy môn {môn}". Chọn là lưu, toast Hoàn tác. Máy chủ ép quyền + 409 khi người khác vừa đổi.
  */
-export function ODoiCham({ ds: dau, chu, onTaiLai }: { ds: Mon[]; /** Người giữ CẢ việc (Phụ trách) — nhóm đã chuyển đi không đổi tên việc. */ chu: string;
+export function ODoiCham({ ds: dau, chu, ptId, onTaiLai }: { /** N369 */ ptId?: number | null; ds: Mon[]; /** Người giữ CẢ việc (Phụ trách) — nhóm đã chuyển đi không đổi tên việc. */ chu: string;
   /** Danh sách Công việc đọc lại NGAY (T8 hoãn tải khi panel mở): chuyển một phần bỏ môn khỏi việc này — cột / dòng phụ theo máy chủ, không lọc ở web. */ onTaiLai?: () => void }) {
   const toast = useToast();
   const baoDaGiao = useContext(BaoDaGiao);
@@ -59,7 +60,7 @@ export function ODoiCham({ ds: dau, chu, onTaiLai }: { ds: Mon[]; /** Người g
   return (
     <span>
       <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={mo} aria-label={t('Đổi người chấm: {ten}', { ten })} onClick={() => setMo(!mo)}>
-        <b>{ten}</b><span aria-hidden className="mui">▾</span>
+        <NguoiAnh id={ptId} ten={ten} /><span aria-hidden className="mui">▾</span>
       </button>
       {mo && (
         <HopNho nhan={t('Đổi người chấm')} nut={nut} onDong={dong}>

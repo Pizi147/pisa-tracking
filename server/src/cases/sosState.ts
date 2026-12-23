@@ -2,7 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
 import { banGiaoCaseCho } from './hanChuyenLop.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { nowIso } from '../util.ts';
+import { badRequest, nowIso } from '../util.ts';
 import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
 /**
@@ -173,6 +173,12 @@ export const CO_THE_KHONG_THEO_DOI = (sc = 'sc') => `EXISTS (SELECT 1 FROM yeu_c
   AND y_k.doi_tuong_loai = 'sos_case' AND y_k.doi_tuong_id = ${sc}.id AND y_k.trang_thai = 'cho')`;
 
 const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: false, choNhanXet: false, awaitingCause: false, dueOn: null, dismissed: null, choDuyetKhongTheoDoi: null, coPaChoXacNhan: false, choDoiPa: false, tam: false, boTroFinal: false };
+
+/**
+ * N364 (chủ SP 23/12): Case chưa có Mô tả thì NGƯỜI chưa chọn / thêm / giữ / đề xuất PA — một câu cho mọi đường. Mô tả theo nhận xét MT cũng là có.
+ * Đường máy tự làm (thẻ tự duyệt N334, bổ trợ N355, chuyển lên FT) và PA đã chọn từ trước không qua đây.
+ */
+export const kiemCoMoTa = (st: Pick<SosCaseState, 'hasCause'>): void => { if (!st.hasCause) throw badRequest('Viết Mô tả Case trước rồi mới chọn PA.'); };
 
 /** Trạng thái SOS của NHIỀU Case một lượt (PR-HVL): một câu SELECT (một tham số JSON — S5), không hỏi từng Case. Case không tồn tại → trạng thái rỗng. */
 export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCaseState> {

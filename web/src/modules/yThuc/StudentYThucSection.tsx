@@ -331,7 +331,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
           <ol role="img" aria-label={t('Thang xử lý: đã tới {a}; bậc kế {b}', { a: daToi ? ten(daToi.nhan) : t('chưa có'), b: ten(d.keTiep.nhan) })} className="hs-yt-thang">
             {d.dongThang.map((b) => <li key={b.kind} title={dich(b.nhan)} data-bac={b.trangThai === 'qua' || b.trangThai === 'khai' ? (b.kind.startsWith('wl_') ? 'wl' : 'toi') : b.trangThai === 'lan-nay' ? 'ke' : undefined}>{ten(b.nhan)}</li>)}
           </ol>
-          {d.canRecord && <button type="button" className="btn hs-nut-ghi" onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
+          {(d.canRecord || d.suaViPhamCu) && <button type="button" className="btn hs-nut-ghi" onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten, cycleId: d.chiXem ? loTrinh : null })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
         </section>
 
         <section className="card hs-the" aria-label={t('Vi phạm đang chờ')}>

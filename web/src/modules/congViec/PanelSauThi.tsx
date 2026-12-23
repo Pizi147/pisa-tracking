@@ -14,7 +14,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { PanelBuocTiep } from '../students/PanelBuocTiep.tsx';
 import { KN, LAM_MOI, useThiThat } from '../students/hoSo/useThiThat.ts';
-import { chuMon, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuGradeKyThi, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, ngayTheoGioVN } from '@shared/domain/index.ts';
+import { chuMon, tenRoute, tuanLich, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuGradeKyThi, quyCheChotNgayThi, quyCheDungHoc, quyCheKqThiThat, luuRoiTiep, thangKe, ngayTheoGioVN } from '@shared/domain/index.ts';
 import { KhoiDung, KhoiHocTiep, PanelLoTrinhMoi } from '../students/PanelLoTrinhMoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongDangDoi, LuaChonRadio } from './PanelBaoPhTvv.tsx';
@@ -41,7 +41,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   const ngayHan = useNgayHan();
   const { cy, bt, c, san, b, kt, coKq, ngayThi, target, napDiem, diem, setDiem, ngayNhap, setNgayNhap, layLai, setLayLai, suaDiem, setSuaDiem, ttDiem, setTtDiem, gioDiem, loiDiem,
     chon, setChon, dung, setDung, hocTiep, setHocTiep, ghiChu, setGhiChu, lfD, lf, tt, setTt, loi, daChot, lichSu, setLichSu, suaKq, setSuaKq, chonLucMo, khoiPhuc, chup,
-    moDiem, kq, kqKt, guiDiem, loiD, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, gopChot, luuCaHai, daMoLoTrinh } = useThiThat(cycleId, onDaLam);
+    moDiem, kq, kqKt, guiDiem, loiD, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, gopChot, luuCaHai, daMoLoTrinh, hop, viecGiao, moHop } = useThiThat(cycleId, onDaLam);
 
   const tieuDe = t('Thi thật');
   /* CV-5c (mockup v30 d20): dòng 2 = HV · lớp · ngày thi (hạn ở ô Hạn của khung việc — bỏ chip hạn R4 P3 trùng); Target / thang ở dải căn cứ trong thân; trạng thái nằm ở chân (bỏ chip trùng). */
@@ -83,7 +83,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     /* GD-18 (lời 36, dòng 40c ⓪): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */
     ...(onTiep ? {
       phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
-      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void luuRoiTiep(chot, onTiep)}>{t('Lưu · việc tiếp ›')}</button>,
+      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => { if (viecGiao.length && !loiB.length) moHop(false, onTiep); else void luuRoiTiep(() => chot(), onTiep); }}>{t('Lưu · việc tiếp ›')}</button>,
     } : {
       chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
     }),
@@ -134,6 +134,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   return (
     <KhungPanel hd="sau-thi" tieuDe={tieuDe} dau={dau} quayLai={quayLai} rong={rong} onDong={onDong} chan={chan}
       quyChe={daChot && !doiChon ? null : moDiem && !gopChot ? quyCheKqThiThat() : !khoaBuoc2 && moChon && chon === 'dung' ? quyCheDungHoc(b.han ? ngayHan(b.han) : null) : null}>
+      {hop}
       {/* CV-5c (mockup v30 d20): MỘT panel Thi thật — dải căn cứ · bảng điểm một hàng · Bước tiếp · Ghi chú (bỏ hai khung ① ②; KQ và bước tiếp lưu bằng MỘT nút). */}
       <div className="flex flex-col gap-4 pt-4">
         <div className="tt-can-cu">
@@ -192,7 +193,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
               {/* N295 ⑮ (Đợt 3): khoá vì không quyền → "Chờ {tên} chọn" (máy chủ `nguoiChon`: TVV của HV, không TVV → Head). N224: Lưu trữ không khoá. */}
               {!b.coTheChon && <p className="m-0 mt-1.5 text-[13px] text-slate-400">{b.nguoiChon ? t('Chờ {ten} chọn', { ten: b.nguoiChon }) : t('Chờ TVV chọn')}</p>}
             </Truong>
-            {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={c.route ?? null} disabled={tt === 'dang'} />}
+            {chon === 'dung' && !khoaBuoc2 && moChon && <KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(c)} disabled={tt === 'dang'} />}
             {chon === 'hoc_tiep' && !khoaBuoc2 && !moDiem && moChon && <KhoiHocTiep bt={b} v={hocTiep} onChange={setHocTiep} loTrinh={c.route ?? null} bamLuu={lf.daBam} disabled={tt === 'dang'} nen="var(--surface-2)" />}
             <TruongDoc dong={chiTietDoc} />
             <Truong nhan={t('Ghi chú')}>

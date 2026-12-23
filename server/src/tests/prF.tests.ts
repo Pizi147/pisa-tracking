@@ -59,7 +59,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
       }
     } finally { may.close(); }
     const f = doc('web/src/modules/yThuc/RecordViolationPanel.tsx');
-    assert(f.includes('const coXuLy = !!onXuLy && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;'), 'nút chỉ khi 1 HV · loại Vi phạm · ghi mới · GVCN');
+    assert(f.includes('const coXuLy = !!onXuLy && !cycleId && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;'), 'nút chỉ khi 1 HV · loại Vi phạm · ghi mới · GVCN · không ở lộ trình cũ (N363)');
   });
 
   check('PRF-2 · không gửi ngày / người → ngày lưu, người lưu; gửi ngày như form cũ vẫn nhận, ngày sai vẫn chặn; gửi lại cùng khoá không tạo lần hai', thu(() => {

@@ -32,7 +32,7 @@ import type { BoChup } from '../platform/thungRac.ts';
 import { chaCuaLuot, chaSua, giuChinhSos, goTinTuXongSos, themDongTheoDoi, type ChaSos } from '../yThuc/sosCha.ts';
 import { CHI_NHANH_EM, CHO_GV_SUA, CHUA_HT, DA_HT, nhanChoSua, MOI_SQL, coTheGhi, MO_TA_TAY_SQL, daRutBaoPh, ghiChuNguoiGo, moTaViPham, suaHanBaoPh, viPhamThem, viPhamXuLy, xuLyCon, type ViPhamXuLy } from '../yThuc/baoPhTvv.ts';
 import { traLaiNhieuViPham, type TraLaiMo } from '../yThuc/traLai.ts';
-import { dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
+import { deNghiBoCua, dongBoPhoiHopTheoKetQuaMeeting, lucHanCuaToi, suaHanPhoiHop } from '../yThuc/phoiHop.ts';
 import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts';
 import { giuViecQl, leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -51,7 +51,7 @@ import { mocNghiepVu } from '../duyet/yeuCau.ts';
 import { tepCuaNhieu, type AttachmentRow } from '../platform/attachments.ts';
 import { LEN_TAY_SQL, VE_CON_SQL, XL_CUA_VI_PHAM, khoaCuaViec, kiemDocTuyen, theoDoiVeCon, viecChinhQuaTuyen, type KhoaTuyen } from '../yThuc/tuyen.ts';
 import { datKhanVh, phamVi as phamViVanHanh, quanLyVanHanh } from './mgmttasks.ts';
-import { CHA_TUYEN_COT, CON_VC_SQL, LENH_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
+import { CHA_TUYEN_COT, CON_VC_SQL, EM_VC_SQL, LENH_VC_SQL, docTuyenCha, theoDoiViecChinh, type TuyenCha } from './tuyenChinh.ts';
 import { noiChuyenLopTuyenLe } from './tuyenLe.ts';
 import { daBoTheoLichSu, gvcnCuaLop, theoDoiMacDinh, type NguoiMacDinh, type NhomTheoDoi } from './theoDoiMacDinh.ts';
 
@@ -1712,6 +1712,7 @@ export type KhoiGiaoViec = {
   deNghiHan: boolean; hanDeNghi: DeNghiHan | null;
   /** TL-1 / GV-2: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng, giao diện không tô quá hạn (`quaHanBaoPh`). */
   tamDung: boolean;
+  /** N362 mục 7: bước Phối hợp SOS này có Đề nghị bỏ đang chờ Head — hạn đang lùi (`dungHan`). */ choBo?: true;
   /** TL-2: hạn đang có do MÁY tính lại khi hết "Chờ GV sửa" (dòng hạn cuối `mac_dinh` = 2, còn đúng hạn chọn) — không hiện như "đã chỉnh". */
   hanTinhLai: boolean;
   theoDoi: (Nguoi & { nguon: Nguon; vai: VaiTheoDoi | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
@@ -1958,7 +1959,9 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const tenVp = (viPham && lanXl && r.vi_pham_them != null ? viPhamXuLy(lanXl) : viPham ?? []).map((x) => x.ten);
   const chuLan = lanXl && r.mt_kind ? chuCuaLan({ kind: r.mt_kind, note: r.mt_note ?? null, tay: r.mt_tay ?? null }, tenVp) : lanXong ? chuCuaLan(lanXong, vpXong!.map((x) => x.ten)) : null;
   const qLan = lanXong ? quyenMoTaLan(p, lanXong) : null;
+  const phBo = v.mo && h.chon ? (loai === 'phoi_hop' ? id : loai === 'bao_ph' || loai === 'meeting' ? r.phoi_hop_id ?? null : null) : null;   // Đề nghị bỏ luôn đặt hạn chọn → việc khác không thêm câu
   return {
+    ...(phBo != null && deNghiBoCua([phBo]).has(phBo) ? { choBo: true as const } : {}),
     moTaTuDong,
     tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
     /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
@@ -2980,7 +2983,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
             mp.trang_thai AS mp_tt, mp.phan AS mp_phan, mp.xu_ly_id AS mp_xl, mp.nguoi_luat AS mp_nl, mp.branch_id AS mp_cn, mp.han_chon AS mp_hc, mp.xong_luc AS mp_luc, mp.tao_luc AS mp_ngay,
             CASE t.loai WHEN 'bao_ph' THEN COALESCE(b.measure_id, b.bao_lai_cua) WHEN 'meeting' THEN mp.xu_ly_id
               WHEN 'tra_lai' THEN COALESCE(tl.measure_id, ${XL_CUA_VI_PHAM('tl.violation_id', 'tl.tra_luc')}) END AS xl_tuyen,   -- N298 ⑦: khoá lần xử lý như khoaCuaViec
-            vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc, vh.branch_id AS vh_cn, nt.branch_id AS nt_cn,
+            vh.title AS vh_ten, vh.progress AS vh_tt, vh.due_date AS vh_han, vh.updated_at AS vh_luc, vh.branch_id AS vh_cn, ${EM_VC_SQL('vh')} AS vh_em, nt.branch_id AS nt_cn,
             (SELECT 1 FROM viec_khan k_ WHERE k_.loai = t.loai AND k_.ref_id = t.ref_id) AS khan,   -- KHAN (N84): cùng câu
             (${CAY_VH('vh.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS vh_con_mo,
             nt.trang_thai AS nt_tt, COALESCE(nt.han_chon, nt.han) AS nt_han, COALESCE(nt.xong_luc, nt.bo_luc) AS nt_luc, nt.loai AS nt_loai, nt.nguoi_luat AS nt_nl,
@@ -3128,6 +3131,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     } else if (loai === 'van_hanh') {
       tt = r.vh_tt === 'done' ? 'xong' : r.vh_tt === 'stopped' ? 'bo' : 'mo'; han = r.vh_han ?? null; luc = r.vh_luc ?? null;
       tieuDe = r.vh_ten; nhan = nhanTienDoVh(r.vh_tt, TASK_PROGRESS_LABEL[r.vh_tt as TaskProgress] ?? r.vh_tt, r.vh_con_mo ?? 0); ptLuat = 'Chưa giao'; luatLaToi = false;
+      if (r.vh_em) [r.full_name, r.class_code] = JSON.parse(r.vh_em);
     } else if (loai === 'tra_lai') {
       /* `nguoi_nhan` giữ đúng người theo luật (`capNhatNguoiNhanTraLai` ở mọi chỗ người giữ đổi). */
       tt = r.tl_tt === 'mo' ? 'mo' : r.tl_tt === 'xong' ? 'xong' : 'bo'; han = r.tl_han; luc = r.tl_luc;
@@ -3167,7 +3171,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
   const vcCo = new Set(rows.filter((r) => r.loai === 'van_hanh').map((r) => r.ref_id as number));
   const cnToi = p.grants.some((g) => g.branchId === null) ? null : JSON.stringify([...new Set(p.grants.map((g) => g.branchId))]);
   const vc = (db().prepare(`SELECT t.id, t.title, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.progress, t.due_date, t.updated_at, u.full_name AS pt_ten,
-        (${CAY_VH('t.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS con_mo, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop,
+        (${CAY_VH('t.id')} SELECT COUNT(*) FROM cay_ JOIN tasks c_ ON c_.id = cay_.id WHERE c_.progress NOT IN ('done','stopped')) AS con_mo, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${EM_VC_SQL('t')} AS vh_em,
         (SELECT x.moi IS NULL FROM viec_giao_lan x WHERE x.loai = 'van_hanh' AND x.ref_id = t.id AND x.truong = 'theo_doi' AND (x.cu = ?3 OR x.moi = ?3) ORDER BY x.id DESC LIMIT 1) AS da_bo
       FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
      WHERE t.tuyen_loai IS NOT NULL AND (?1 IS NULL OR t.branch_id IN (SELECT value FROM json_each(?1))) AND (t.progress NOT IN ('done', 'stopped') OR t.updated_at >= ?2)`)
@@ -3177,7 +3181,8 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     /* N204 H1: khung tuyến của tôi (người ra lệnh / người bấm) — không ở danh sách đang làm, thấy ở đây. */
     if (t.assignee_user_id !== p.userId && !mdVc.get(t.id)?.some((x) => x.u === p.userId)) continue;
     const tt: 'mo' | 'xong' | 'bo' = t.progress === 'done' ? 'xong' : t.progress === 'stopped' ? 'bo' : 'mo';
-    const d: DongTheoDoi = { loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: null, classCode: null,
+    const [ten, lop] = (t.vh_em ? JSON.parse(t.vh_em) : [null, null]) as [string | null, string | null];
+    const d: DongTheoDoi = { loai: 'van_hanh', refId: t.id, tieuDe: t.title, studentId: null, studentName: ten, classCode: lop,
       phuTrach: t.pt_ten ?? 'Chưa giao', ...hanGio('van_hanh', t.id, t.due_date ?? null, tt === 'mo'), trangThai: tt,
       nhanTrangThai: nhanTienDoVh(t.progress, TASK_PROGRESS_LABEL[t.progress as TaskProgress] ?? t.progress, t.con_mo ?? 0), xongLuc: tt === 'mo' ? null : t.updated_at ?? null, cn: t.branch_id ?? null };
     const g = theoLoai.get('van_hanh') ?? theoLoai.set('van_hanh', { mo: [], vuaXong: [] }).get('van_hanh')!;

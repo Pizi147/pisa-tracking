@@ -8,7 +8,7 @@
 import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type ThemEm, type KetQuaVao,
+  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
@@ -68,7 +68,7 @@ export type TrangHocVienLop = {
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16) — cùng phạm vi, cùng hàm với `/hoc-vien-lop/luu-tru` (khớp G-10 theo cấu tạo). */
   demLuuTru: { lop: number; hv: number };
   /** PC-GV-A (PTA 30/10): lớp GV vừa bị đổi khỏi — "Chỉ xem · đã bàn giao" tới `den`; không là hàng / không tính chip, việc, chỉ số. */
-  lopChiXem: { id: number; code: string; den: string }[];
+  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
 };
 
 const demRong = (): Record<LocHocVien, number> => demLoc([], 'tat-ca');
@@ -190,7 +190,7 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
   const hv = db().prepare(
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
-            cy.route, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
+            cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
        FROM enrollments e
@@ -222,9 +222,16 @@ export function danhSachHocVienLop(
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
   const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
   const xt = lopXemTam(p, today);
-  const maLopXt = new Map(xt.length ? (conn.prepare(`SELECT id, code FROM classes WHERE id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[])
-    .map((r) => [r.id as number, r.code as string]) : []);
-  const lopChiXem = xt.filter((x) => maLopXt.has(x.classId)).map((x) => ({ id: x.classId, code: maLopXt.get(x.classId)!, den: x.den }));
+  /* N359 ③: hàng "Lớp cũ" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
+  const lopXt = new Map<number, any>(xt.length ? (conn.prepare(
+    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND e.status = 'active' AND s.archived_at IS NULL) AS soHv,
+            u.id AS gv, u.full_name AS gvTen
+       FROM classes c LEFT JOIN users u ON u.id = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1)
+      WHERE c.id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[]).map((r) => [r.id, r]) : []);
+  const lopChiXem = xt.filter((x) => lopXt.has(x.classId)).map((x) => {
+    const l = lopXt.get(x.classId)!;
+    return { id: x.classId, code: l.code as string, den: x.den, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
+  });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = (f.q ?? '').trim()
     ? (lopTrongPhamVi(p, chiNhanh ?? undefined) ?? []).some((c) => can(p, PERMISSIONS.STUDENT_ADD, { classId: c.id }))
@@ -452,7 +459,7 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
     const sos = st?.sosLevel && st.sosLevel > 0 ? st.sosLevel : null;
     out.set(h.id, {
       loTrinh: { mt: h.so_mt_xong ?? 0, soMt: h.so_mt_tong ?? 0,
-        target: h.target_score ?? null, kck: !!h.khong_cam_ket, ...(h.route && h.lop_route && h.route !== h.lop_route ? { khacLop: h.route as string } : {}) },
+        target: h.target_score ?? null, kck: !!h.khong_cam_ket, ...(h.route && h.lop_route && h.route !== h.lop_route ? { khacLop: tenRoute(h)! } : {}) },
       mtGan: coLuot ? { mt: st!.attemptNo!, tuan: st!.periodCode ? tuanCua.get(st!.periodCode) ?? null : null, ovr: st!.overall, kyVong: st!.expectation,
         kn: { L: band('listening'), R: band('reading'), W1: band('writing1'), W2: band('writing2'), S: band('speaking') },
         tp: Object.fromEntries(([['L', 'listening'], ['R', 'reading'], ['W1', 'writing1'], ['W2', 'writing2'], ['S', 'speaking']] as const)

@@ -145,7 +145,7 @@ export const LY_DO_CHI_DOC = t('Bạn không được phân công kỹ năng nà
 export const lyDoChiDoc = (c: { required: boolean; luotHuy?: boolean; ltDong?: boolean }) => (c.luotHuy ? t('Lượt đã huỷ') : c.ltDong ? LY_DO_LT_DONG
   : c.required ? LY_DO_CHI_DOC : t('Không có trong đợt này'));
 /** N198: ô / lượt của lộ trình đã kết thúc. */
-export const LY_DO_LT_DONG = t('Lộ trình đã kết thúc — chỉ Head hoặc Quản trị sửa được');
+export const LY_DO_LT_DONG = t('Lộ trình đã kết thúc');
 
 /**
  * HOTFIX-3 (OV-13o): điểm vừa lưu (dòng `score` máy chủ trả về) đè lên ô cũ tới khi bảng tải lại được — tải lại hỏng thì ô vẫn hiện

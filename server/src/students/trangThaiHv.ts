@@ -7,15 +7,15 @@
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db, theoLo, tx } from '../db.ts';
-import { boChuongKetThuc, docTaoViec, gomKetThucHoc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
-import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type MucTieuLenh } from '../../../shared/domain/index.ts';
+import { boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, loadPrincipal, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { apThiMonQuayLai, hocLai, loTrinhDoKetThuc, setStudentStatus, transferStudent } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
-import { danhSachLopDich, lopDichHopLe } from '../classes/luatLoTrinh.ts';
+import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { docTarget } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 
@@ -102,13 +102,14 @@ export const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoC
  * RKC (chủ SP 07/11 "không chặn cứng"): có quyết định chuyển lớp chờ → thêm dòng "Huỷ quyết định…" (lưu = huỷ luôn); chỉ chặn khi người xem không huỷ được
  * quyết định (không có quyền ở lớp nguồn — nhờ Quản lý).
  */
-export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean } {
+export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean; viec?: ViecSeGiao[] } {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const dong = tomTatTrangThai([studentId], ketThuc).dong;
   /* N224 lệch 8: em Kết thúc học → Tạm dừng (`ketThucSangTamDung`) — `tomTatTrangThai` bỏ em kết thúc nên tự nói đích; chỉ đọc khi tóm tắt rỗng. */
   if (!ketThuc && !dong.length && (db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any)?.status === 'finished') dong.push('Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)');
   /* N177: Kết thúc giữa chừng → hộp hiện ô "Tạo việc" (mặc định tắt) — gửi `taoViec` khi lưu. */
-  const giua = ketThuc && dungGiuaChung(studentId) ? { giuaChung: true } : {};
+  const dung = ketThuc ? dungGiuaChung(studentId) : null;
+  const giua = dung ? { giuaChung: true, viec: seGiaoTuyenLe(p.userId, 'dung_hoc', [dung.lop], { khoa: studentId, tvv: dung.tvv }).get(dung.lop) ?? [] } : {};   // N367: việc sẽ giao, cho hộp báo
   const l = ketThuc ? lenhChoCua(studentId) : null;   // N273 c1: Tạm dừng giữ quyết định chuyển lớp
   if (!l) return { dong, chan: null, ...giua };
   const chan = chanLenh(p, l);   // rà PTA #1950 vòng 3: hộp xem trước khớp kết quả lưu
@@ -239,7 +240,10 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
   /* Rà #2939 ⑩-2: mã lớp đã hẹn — người xem không có lớp đó trong `lop` (GV, lớp đã đóng) vẫn thấy đúng lớp; một câu, chỉ khi hẹn lớp khác. */
   const lopMa = vaoHen?.lopMoiId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(vaoHen.lopMoiId) as any)?.code ?? null : null;
   const hen = vaoHen ? { tuan: s.hen_quay_lai_tuan as string, ...vaoHen, ...(vaoHen.lopMoiId ? { lopMa } : {}) } : null;
-  return { lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tamDung: s.status === 'inactive', nguonFt, loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
+  /* Đợt 13 (N367): việc sẽ giao nếu Lộ trình mới ngay hôm nay, theo từng lớp chọn được, cho hộp báo — chỉ GET, một lần đọc cho cả danh sách lớp. */
+  const viecMoi: Record<number, ViecSeGiao[]> = chiLop === undefined && !cycleId && loTrinhMoi.duoc
+    ? Object.fromEntries(seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [...new Set([...(lopCu && !chonLop ? [lopCu.id] : []), ...ds.map((l) => l.id)])])) : {};
+  return { viecMoi, lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tamDung: s.status === 'inactive', nguonFt, loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
     duoc: hocTiep.duoc || loTrinhMoi.duoc, lyDo: hocTiep.duoc || loTrinhMoi.duoc ? null : loTrinhMoi.lyDo };
 }
 
@@ -401,10 +405,11 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
     if (ngayDung && date < ngayDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: ngayNgan(ngayDung) });
     /* N224 ⑧: lộ trình LT1 · LT2 · RF · Khác (+ Tên) như panel Lộ trình mới — mặc định `routeGoiYLoTrinhMoi`; lộ trình + môn chỉ khi lớp đích FT (N22 ④).
        Không gửi "Thi tiếp" → giữ dự kiến thi lộ trình cũ như trước (`giuThi`). Hoàn tác gỡ cả lộ trình mới (lịch + môn đi theo). */
-    const cuoi = db().prepare('SELECT id, route, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
+    const cuoi = db().prepare('SELECT id, route, route_ten, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
     const route = o.route === undefined || o.route === null || o.route === '' ? routeGoiYLoTrinhMoi(cuoi?.route) : String(o.route);
-    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, RF hoặc Khác.');
-    const routeTen = route === ROUTE_KHAC ? chuTuDo(o.routeTen, 'Tên lộ trình', 80) : null;
+    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.');
+    const henCu = (db().prepare(HEN_CUA).get(studentId) as any)?.j;   // N381: tên đã hẹn trước Đợt 17 vẫn giữ
+    const routeTen = route === ROUTE_KHAC ? docTenKhac(o.routeTen, cuoi?.route_ten, henCu && (JSON.parse(henCu) as HenQuayLai).vao.routeTen) : null;
     if (route === ROUTE_KHAC && !routeTen) throw badRequest('Ghi tên lộ trình "Khác".');
     const denFt = lopMoiId ? !!tt.lop.find((l) => l.id === lopMoiId)?.ft : !!tt.nguonFt;
     const sauThi = denFt && cuoi ? { route, routeTen, boTarget: false, cuoiId: cuoi.id as number, monDangKy: mon !== undefined ? mon : cuoi.route ? cuoi.mon_dang_ky ?? null : null, giuThi: true } : null;

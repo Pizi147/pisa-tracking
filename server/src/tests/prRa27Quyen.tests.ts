@@ -129,6 +129,7 @@ export async function runPrRa27QuyenTests(t: YThucTestKit) {
     { re: /^\/ghi-de\/:loai$/, lyDo: ':loai là loại ghi đè; đối tượng nằm ở ?khoa= / thân — dịch vụ ghiDe kiểm quyền theo khoá (prGhiDe)' },
     { re: /^\/metrics\/:id$/, lyDo: ':id là tên chỉ số (không phải đối tượng); phạm vi theo ?branchId= — prRa17PhanTich kiểm khung + phạm vi' },
     { re: /^\/admin\/cau-hinh/, lyDo: ':loai là tên cấu hình toàn hệ thống — cổng quyền Quản trị, không có đối tượng chi nhánh' },
+    { re: /^\/anh-nguoi\/:userId\/:tep$/, lyDo: 'N369: ảnh đại diện của người dùng — mọi người đã đăng nhập xem được như tên người (không theo chi nhánh); tên tệp phải khớp ảnh đang dùng (D14-6)' },
     { re: /^\/bao-cao-ph\/theo-doi\/:key$/, lyDo: ':key là mã đợt báo cáo (thang:2026-11…), không phải đối tượng; danh sách lọc theo phạm vi người gọi' },
   ];
   /** Vai được phép ngoài chi nhánh gán theo LUẬT (khớp "PHƯƠNG_THỨC đường-mẫu") — lý do ngay đây. */

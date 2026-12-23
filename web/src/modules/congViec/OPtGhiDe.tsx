@@ -9,6 +9,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 import { TenGon } from './TenGon.tsx';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 
 type Nguoi = { id: number; ten: string | null };
 /** Máy chủ `server/src/worklist/ghiDe.ts` `HopGhiDe`. */
@@ -26,19 +27,22 @@ export function OPtGhiDe({ it, ten, onDoi }: { it: Pick<WorkItem, 'doiNguoi' | '
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
   const d = it.doiNguoi!;
+  /* N369: panel vẽ ảnh cạnh tên (cột danh sách chỉ chữ). Người vừa đổi giữ tới khi dòng việc về bản mới. */
+  const [vua, setVua] = useState<{ tu: number | null; id: number | null } | null>(null);
+  const ptId = vua && vua.tu === it.ownerId ? vua.id : it.ownerId;
   const dong = () => { setMo(false); nut.current?.focus(); };
   return (
     /* Bấm trong ô (kể cả hộp nổi — sự kiện React đi qua cổng) không mở panel của dòng. */
     <span className="cvA-pt relative" onClick={(e) => e.stopPropagation()}>
       <button ref={nut} type="button" className="cvA-pt-bam" aria-haspopup="dialog" aria-expanded={mo} title={t('Đổi người phụ trách')} onClick={() => setMo(!mo)}>
-        {ten ? <TenGon ten={ten} /> : '—'}<span aria-hidden className="mui">▾</span>
+        {ten && onDoi && ptId ? <span className="nguoi-anh"><AnhNguoi id={ptId} ten={ten} co={24} /><TenGon ten={ten} /></span> : ten ? <TenGon ten={ten} /> : '—'}<span aria-hidden className="mui">▾</span>
       </button>
-      {mo && <HopNho nhan={t('Đổi người phụ trách')} nut={nut} onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} onDoi={onDoi} /></HopNho>}
+      {mo && <HopNho nhan={t('Đổi người phụ trách')} nut={nut} onDong={dong}><HopGhiDe loai={d.loai} khoa={d.khoa} dangLam={it.ownerId ?? null} onDong={dong} onDoi={onDoi} onId={(id) => setVua({ tu: it.ownerId, id })} /></HopNho>}
     </span>
   );
 }
 
-function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi }: { loai: string; khoa: string; dangLam: number | null; onDong: () => void; onDoi?: (ten: string | null, macDinh?: string | null) => void }) {
+function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; khoa: string; dangLam: number | null; onDong: () => void; onId: (id: number | null) => void; onDoi?: (ten: string | null, macDinh?: string | null) => void }) {
   const toast = useToast();
   const { data, error, reload } = useApi<Hop>(duong(loai, khoa), [loai, khoa]);
   const [chon, setChon] = useState<Nguoi | null>(null);
@@ -50,10 +54,10 @@ function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi }: { loai: string; khoa: 
     setDang(true); setLoi(null);
     try {
       const r = await gui(moi?.id ?? null, cu?.id ?? null);
-      invalidate('/my-work'); onDoi?.(moi?.ten ?? null, r?.macDinh?.ten);
+      invalidate('/my-work'); onId(moi?.id ?? r?.macDinh?.id ?? null); onDoi?.(moi?.ten ?? null, r?.macDinh?.ten);
       const key = `ghi-de:${loai}:${khoa}`;
       toast.hoanTac(moi ? t('Đã đổi người phụ trách: {ten}', { ten: moi.ten ?? '' }) : t('Về mặc định'), async () => {
-        try { const r = await gui(cu?.id ?? null, moi?.id ?? null); invalidate('/my-work'); onDoi?.(cu?.ten ?? null, r?.macDinh?.ten); toast.push('ok', t('Đã hoàn tác'), { key }); }
+        try { const r = await gui(cu?.id ?? null, moi?.id ?? null); invalidate('/my-work'); onId(cu?.id ?? r?.macDinh?.id ?? null); onDoi?.(cu?.ten ?? null, r?.macDinh?.ten); toast.push('ok', t('Đã hoàn tác'), { key }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDong();

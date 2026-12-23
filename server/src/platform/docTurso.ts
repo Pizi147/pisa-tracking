@@ -1,0 +1,119 @@
+/**
+ * ĐỌC THẲNG TURSO, MỖI LẦN GỌI MỘT LƯỢT MẠNG (Đợt 19, N385). libsql 0.5.29 tốn hai lượt cho mỗi câu mới (`describe` rồi `cursor`); ở đây mọi câu đi chung một
+ * `POST /v3/pipeline` (giao thức Hrana 3: các `execute` + một `close`, không giữ `baton`). CHỈ câu đọc ngoài giao dịch — db.ts chọn đường.
+ *
+ * Mã máy chủ chạy đồng bộ, nên một Worker giữ kết nối và gọi mạng, luồng chính chờ bằng `Atomics.wait`. Worker dùng `http(s).Agent` giữ MỘT kết nối, KHÔNG dùng
+ * `fetch` (đã đo: chậm hơn libsql). Mã Worker để trong chuỗi vì Netlify gói cả hàm thành một tệp. Token chỉ đi vào Worker, không có trong lỗi hay log.
+ */
+import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from 'node:worker_threads';
+import Database from 'libsql';
+
+export type CauDoc = { sql: string; args: unknown[] };
+export type BoDoc = { doc(ds: readonly CauDoc[], hanMs: number): Record<string, unknown>[][]; dong(): void };
+
+/*
+ * Lỗi mạng: bỏ kết nối, gọi lại MỘT lần (câu đọc, chạy lại an toàn).
+ * ponytail: kết nối rảnh quá 30 s thì bỏ luôn, vì hàm Netlify bị đóng băng giữa hai lời gọi và kết nối có thể chết không báo; số đoán, chỉnh khi có số đo bản chính.
+ */
+const MA_WORKER = `
+const { workerData: { co, cong, url, token } } = require('node:worker_threads');
+const u = new URL(url);
+const mang = require(u.protocol === 'http:' ? 'node:http' : 'node:https');
+const giu = new mang.Agent({ keepAlive: true, maxSockets: 1 });
+let dungLuc = Date.now();
+const tra = (so, r) => { cong.postMessage(r); Atomics.store(co, 0, so); Atomics.notify(co, 0); };
+const goi = (so, than, daThu) => {
+  let xong = false;
+  const hong = (e) => {
+    if (xong) return;
+    xong = true;
+    giu.destroy();
+    if (daThu) tra(so, { loi: [e.code, e.message].filter(Boolean).join(' ') }); else goi(so, than, true);
+  };
+  const q = mang.request(u, { method: 'POST', agent: giu, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(than) } }, (r) => {
+    const ds = [];
+    r.on('data', (d) => ds.push(d));
+    r.on('error', hong);
+    r.on('end', () => { if (xong) return; xong = true; dungLuc = Date.now(); tra(so, { ma: r.statusCode, than: Buffer.concat(ds).toString('utf8') }); });
+  });
+  q.setNoDelay(true);
+  q.on('error', hong);
+  q.end(than);
+};
+cong.on('message', ({ so, than }) => { if (Date.now() - dungLuc > 30000) giu.destroy(); goi(so, than, false); });
+`;
+
+type GiaTri = { type: string; value?: unknown; base64?: string };
+
+/** Cùng cách libsql gắn tham số: số JS luôn là REAL, bigint là INTEGER, undefined là NULL. */
+function maHoa(v: unknown): GiaTri {
+  if (v === null || v === undefined) return { type: 'null' };
+  if (typeof v === 'number') return Number.isNaN(v) ? { type: 'null' } : { type: 'float', value: v };
+  if (typeof v === 'string') return { type: 'text', value: v };
+  if (typeof v === 'bigint') return { type: 'integer', value: String(v) };
+  const b = ArrayBuffer.isView(v) ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : v instanceof ArrayBuffer ? Buffer.from(v) : null;
+  if (!b) throw new TypeError('SQLite3 can only bind numbers, strings, bigints, buffers, and null');
+  return { type: 'blob', base64: b.toString('base64').replace(/=+$/, '') };
+}
+
+/** Cùng kiểu libsql trả: số nguyên → number, blob → ArrayBuffer. */
+function giaiMa(g: GiaTri): unknown {
+  if (g.type === 'integer') return Number(g.value);
+  if (g.type === 'null') return null;
+  if (g.type !== 'blob') return g.value;
+  const b = Buffer.from(g.base64 ?? '', 'base64');
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+}
+
+type KetQua = { type: 'ok'; response: { result: { cols: { name: string }[]; rows: GiaTri[][] } } } | { type: 'error'; error: { message: string; code?: string } };
+const SqliteError = (Database as unknown as { SqliteError: new (m: string, code: string) => Error }).SqliteError;
+
+function dongCua(k: KetQua): Record<string, unknown>[] {
+  if (k.type === 'error') {
+    const { message, code = 'SQLITE_ERROR' } = k.error;
+    throw new SqliteError(`Hrana(StreamError(Error { message: ${JSON.stringify(message)}, code: ${JSON.stringify(code)} }))`, code);   // cùng dạng thông điệp libsql ném
+  }
+  const { cols, rows } = k.response.result;
+  return rows.map((r) => {
+    const o: Record<string, unknown> = {};
+    for (let i = 0; i < cols.length; i++) o[cols[i].name] = giaiMa(r[i]);   // cột trùng tên: cột sau thắng, như libsql
+    return o;
+  });
+}
+
+export function moDocTurso(url: string, token: string): BoDoc {
+  const dich = `${new URL(url.replace(/^(libsql|wss):/i, 'https:').replace(/^ws:/i, 'http:')).origin}/v3/pipeline`;
+  let tho: { w: Worker; cong: MessagePort; co: Int32Array; so: number } | null = null;
+  const mo = () => {
+    const { port1, port2 } = new MessageChannel();
+    const co = new Int32Array(new SharedArrayBuffer(4));
+    const w = new Worker(MA_WORKER, { eval: true, workerData: { co, cong: port2, url: dich, token }, transferList: [port2] });
+    w.unref();
+    w.on('error', (e) => { console.error(`[turso] luồng đọc hỏng: ${e.message}`); if (tho?.w === w) tho = null; });
+    return { w, cong: port1, co, so: 0 };
+  };
+  const dong = () => { void tho?.w.terminate(); tho = null; };
+  return {
+    dong,
+    doc(ds, hanMs) {
+      const than = JSON.stringify({
+        baton: null,
+        requests: [...ds.map((c) => ({ type: 'execute', stmt: { sql: c.sql, args: c.args.map(maHoa), want_rows: true } })), { type: 'close' }],
+      });
+      const t = (tho ??= mo());
+      const so = ++t.so;
+      t.cong.postMessage({ so, than });
+      const hetLuc = performance.now() + hanMs;
+      while (Atomics.load(t.co, 0) !== so) {
+        const con = hetLuc - performance.now();
+        if (con <= 0) { dong(); throw new Error(`Turso không trả lời trong ${Math.round(hanMs)} ms`); }   // bỏ cả Worker: lời gọi dở không trả lời lẫn vào câu sau
+        Atomics.wait(t.co, 0, so - 1, con);
+      }
+      const m = receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string };
+      if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
+      if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
+      const kq = (JSON.parse(m.than!) as { results: KetQua[] }).results;
+      return ds.map((_, i) => dongCua(kq[i]));
+    },
+  };
+}

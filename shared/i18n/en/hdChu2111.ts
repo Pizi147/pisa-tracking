@@ -50,7 +50,7 @@ export const EN_HD_CHU_2111 = {
   /* LPB-0 (N73): thẻ BPXL "Nhận thông tin". */
   'Nhận thông tin chuyển lớp, đổi GV': 'Receive class transfer / teacher change info',
   'Công việc › Hồ sơ & lộ trình › Chuyển lớp': 'Tasks › Profiles & pathways › Class transfer',
-  'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Tạo việc bàn giao".': 'Head decides a class transfer "From week …" (a class you schedule) or a teacher change with "Create handover task" ticked.',
+  'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Giao việc".': 'Head decides a class transfer "From week …" (a class you schedule) or a teacher change with "Assign task" ticked.',
   'Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.': 'Open the <b>Info handover</b> row and read the student table (old → new class, start week, Mock schedule) or the teacher pairs.',
   'Bấm <b>Xác nhận đã nhận</b>.': 'Click <b>Confirm received</b>.',
   'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.': 'The task is confirmed; students transferred later go into a new task.',

@@ -100,7 +100,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const [apTvv, setApTvv] = useState<number | null>(null);
   const [apTarget, setApTarget] = useState('');
   const lf = useLoiForm();
-  const { hoi, hop } = useHoiDoiMt();
+  const { hoi, cauGiu, hop } = useHoiDoiMt();
   const khoa = useRef(moiKhoa());
   const batLuotXem = useRef(taoLuot()).current;
 
@@ -221,7 +221,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       }
       const key = `sua-ca-lop-${classId}-${khoa.current}`;
       const coTarget = daGhi.some((l) => l.rows.some((x) => 'target' in x));
-      toast.hoanTac(t('Đã cập nhật {n} học viên', { n: daSua }), async () => {
+      toast.hoanTac([t('Đã cập nhật {n} học viên', { n: daSua }), cauGiu()].filter(Boolean).join(' · '), async () => {
         let giu = 0;
         try {
           /* Lô sau lỗi thì báo, lô trước đã về. */
@@ -332,7 +332,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                       <Th key={c.key} align={c.so ? 'right' : 'left'}
                         className={c.key === 'fullName' ? 'sticky-col' : ''}
                         hint={khoaCot(c.key) ?? (c.key === 'target' ? (du.data?.kyThi ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: du.data.kyThi.ten, min: du.data.kyThi.min, max: du.data.kyThi.max }) : t('Band 0–9, bước 0,5. HV không cam kết đầu ra: thêm {kck} (ví dụ 6.5 {kck}).', { kck: KCK })) : undefined)}>
-                        {c.nhan}{c.key === 'email' && <span className="text-bad"> *</span>}
+                        {c.nhan}
                       </Th>
                     ))}
                     <Th>{t('Lưu ý')}</Th>

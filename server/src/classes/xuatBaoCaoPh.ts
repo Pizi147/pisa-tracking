@@ -5,7 +5,7 @@
  * File = ảnh lúc bấm xuất (điểm sống đọc lúc đó). Không đánh dấu "đã xuất". Quyền: QL · Admin · TVV (+ QT) ở chi nhánh lớp.
  * Turso: một lớp ≈ 5 + số phần có điểm câu; nhiều lớp đọc theo lô (em, bản ghi, GV một câu mỗi loại; điểm FT một câu mỗi kỹ năng, lớp thường mỗi lớp).
  */
-import { DS_JSON, db, docNho, theoLoJson } from '../db.ts';
+import { DS_JSON, db, docGoi, docNho, theoLoJson } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
@@ -103,12 +103,13 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
   const out = new Map<string, Em[]>();
   const rows: any[] = [];
   theoLoJson([...new Set(ds.map((x) => x.c.id))], (json) => {
-    /* TOC-DO-2511c: `docNho` — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
-    rows.push(...docNho(
+    /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
+    rows.push(...nho(`em-dot-bc:${json}`, () => docGoi(
       `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon,
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
-        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`, json));
+        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
+      ['class_id', 'tu', 'den', 'bai', 'bo', 'mon', 'id', 'full_name'], json)));
   });
   rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {
@@ -378,7 +379,7 @@ export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = 
 /** `nhanDot`: TÊN báo cáo theo loại lớp (N234 A2 — `tenBaoCaoPh`). */
 export type ViecBcGv = { userId: number; ten: string; classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number;
   /** PTA 30/11: trong `thieu`, số em đã có NHÁP (bản ghi chưa đủ) ở phần của người này — nháp / đủ phần GV / đủ cả lớp là ba trạng thái, nháp vẫn tính thiếu. */
-  nhap: number; phan: string[] };
+  nhap: number; phan: string[]; /** Tên ngắn của `phan` ("Chung", "R", "W1") — chip của dòng việc. */ nganPhan: string[] };
 /** Người giữ phần: GV (chính người xem) hoặc mọi GV trong phạm vi khi QL / QT xem "Tất cả" — cùng câu đọc cho cả nhóm. */
 export type NguoiBc = { userId: number; assignments: readonly Pick<Principal['assignments'][number], 'classId' | 'skill' | 'isCore' | 'effectiveFrom' | 'effectiveTo'>[];
   /** N83: lớp người này đã hết phân công (`Principal.lopPcHet`) — việc Báo cáo PH tồn ở lớp cũ. */
@@ -463,7 +464,7 @@ export function viecBaoCaoPhGv(nguoi: readonly NguoiBc[], homNay: string, batTu 
   const cap = capNguoiDot(nguoi, homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, o.tatCa);   // N40 / N71: quá hạn giữ tới khi xong
   if (!cap.length) return [];
   return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, thieu, nhap }) => (
-    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa) }));
+    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa), nganPhan: phan.map((ph) => ph.ngan) }));
 }
 
 /**

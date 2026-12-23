@@ -37,6 +37,7 @@ import {
   type AssessedSkill, type AttemptKind, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   docKnMock, docNguCanhDs, duongDotTest, keBen, vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
+  tenRoute,
 } from '@shared/domain/index.ts';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -61,7 +62,7 @@ type Detail = {
   /** `mock` với Fast Track; `progress` / `final` là bài của lớp thường — màn khác hẳn. */
   kind: string;
   student: { id: number; name: string; code: string };
-  cycle: { id: number; seq: number; route: string | null; target: number | null; khongCamKet?: boolean; examPlan: ExamPlan };
+  cycle: { id: number; seq: number; route: string | null; routeTen: string | null; target: number | null; khongCamKet?: boolean; examPlan: ExamPlan };
   classId: number | null; classCode: string | null; branchName: string | null;
   /** OV-13k: người xem ghi được "Nhận xét GV phụ trách" + sửa nhóm ô S chấm chéo (GV phụ trách S, GVCN, QL). */
   phuTrachS?: boolean;
@@ -95,7 +96,7 @@ type Detail = {
   /** OV-12d: Case sinh từ lượt + Case trượt lại ở lượt — null = không có khối (GV chấm chéo, Admin). */
   caseLuot: CaseCua[] | null;
   /** HSL-MAY-CHU: lớp đang học khi em đã rời lớp của lượt (`classCode` = lớp lúc Test); null = còn ở lớp đó. */
-  lopHienTai?: { id: number; code: string } | null;
+  lopHienTai?: { id: number; code: string } | null; /** Lớp người xem mở được — chỉ các lớp này là link. */ xemLop: number[];
   /** HSL-MAY-CHU (N10): lượt S Ex của em trong các tuần của lượt — chỉ đọc, ngoài Overall / SOS. */
   sEx?: { id: number; tuan: string; diem: number | null; nguoiCham: string | null }[];
   /** HSL-FT: Case mở · PA thêm của các Case trên — Lịch sử kỹ năng / Lịch sử lượt. */
@@ -350,13 +351,13 @@ export default function MockDetailPage() {
         </div>
       )}
 
-      {/* N198: lộ trình đã kết thúc — dải mảnh như "Đã huỷ": MT chỉ xem, trừ Head / Quản trị (máy chủ chặn lúc ghi). */}
+      {/* N198: lộ trình đã kết thúc — dải mảnh như "Đã huỷ": N363: điểm sửa được bởi GV, GVCN lớp đó, Head, Quản trị (máy chủ chặn lúc ghi). */}
       {d.loTrinh?.dong && !cancelled && !daXoa && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
           style={{ borderColor: 'var(--line-strong)' }}>
           <span className="font-semibold text-slate-100">{t('Lộ trình {lt} đã kết thúc', { lt: d.loTrinh.nhan })}</span>
           <span className="min-w-0 break-words text-slate-400">
-            {d.loTrinh.choDiem ? t('Còn chờ điểm — nhập đủ thì chỉ Head hoặc Quản trị sửa.') : d.loTrinh.chiXem ? t('Chỉ Head hoặc Quản trị sửa được.') : t('Sửa có ghi nhật ký.')}
+            {d.loTrinh.choDiem ? t('Còn chờ điểm.') : d.loTrinh.chiXem ? t('GV lớp đó, GVCN, Head hoặc Quản trị sửa được.') : t('Sửa có ghi nhật ký.')}
           </span>
         </div>
       )}
@@ -382,7 +383,7 @@ export default function MockDetailPage() {
                     {d.period ? <>{tuanLich(d.period.weekStart, homNay)} <span className="text-xs text-slate-500">({d.period.range})</span></> : t('Chưa chốt tuần')}
                   </Info>
                   <Info label={t('Dự kiến thi')}><ExamPlanText plan={d.cycle.examPlan} /></Info>
-                  {d.cycle.route && <Info label={t('Lộ trình')}>{d.cycle.route}{laRf ? ` · ${t('Lộ trình RF — kỳ vọng mọi MT bằng Target.')}` : ''}</Info>}
+                  {d.cycle.route && <Info label={t('Lộ trình')}>{tenRoute(d.cycle)}{laRf ? ` · ${t('Lộ trình RF — kỳ vọng mọi MT bằng Target.')}` : ''}</Info>}
                   {d.branchName && <Info label={t('Chi nhánh')}>{d.branchName}</Info>}
                   {d.studyWeekHint && <Info label={t('Mốc gợi ý')}>{t('Tuần học {studyWeekHint}', { studyWeekHint: d.studyWeekHint })}</Info>}
                 </dl>
@@ -392,7 +393,7 @@ export default function MockDetailPage() {
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
             {d.loTrinh && <NhanGt n={t('Lộ trình')} g={<span className="tabular-nums">{d.mt0 ? d.loTrinh.nhan : `${d.loTrinh.nhan} · MT${d.attemptNo}`}</span>} />}
-            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} />} />
+            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} xem={d.xemLop} />} />
             {!d.period && <NhanGt n={t('Lịch')} g={<span className="tabular-nums">{t('Chưa chốt tuần')}</span>} />}
             {/* N204 ①: lượt dời vì vắng / nghỉ → tuần gốc (đậm) + tuần bù (trùng gốc thì không hiện, như trước). */}
             {d.period?.goc && d.period.goc !== d.period.weekStart && <NhanGt n={t('Lịch')} g={<TuanGoc goc={d.period.goc} hien={d.period.weekStart} homNay={homNay} />} />}
@@ -1034,11 +1035,11 @@ export function MuiMoDong({ mo }: { mo: boolean }) {
 }
 
 /** "Lớp lúc Test" (mockup ⑦ C1 · C2, R7.4): mã lớp là link hồ sơ lớp; em đã chuyển lớp thì thêm "· nay {lớp}" cũng là link. FT + lớp thường. */
-export function LopLucTest({ lop, nay }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null }) {
+export function LopLucTest({ lop, nay, xem }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null; xem: readonly number[] }) {
   return (
     <>
-      {lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline hover:underline">{lop.code}</Link> : '—'}
-      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline hover:underline">{nay.code}</Link></span>}
+      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline hover:underline">{lop.code}</Link> : '—'}
+      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} {xem.includes(nay.id) ? <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline hover:underline">{nay.code}</Link> : nay.code}</span>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
-import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, db, docGoi, theoLo, theoLoJson, tuanTheoKetNoi, tx } from '../db.ts';
 import {
   ASSESSED_SKILLS, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
@@ -104,10 +104,7 @@ export type SkillRow = {
   sit_status: SitStatus;
   sit_note: string | null;
   deadline_override: string | null;
-  deadline_override_reason: string | null;
   absence_move_count: number;
-  /** 1 = buổi vắng này sinh ra từ việc CHỐT dấu "-" (S11). Không đọc `sit_note` để biết điều này. */
-  absent_from_no_show: number;
   /** T3 (PR-MTa): 1 = phần thi huỷ vì vắng lần 2 (`sit_status = 'cancelled'`). */
   huy_vang: number;
   /** P8 (N13): task Writing không học ('writing1' | 'writing2') — Writing = task còn lại; NULL = đủ hai task. */
@@ -126,12 +123,14 @@ export type SkillRow = {
  */
 /* S2: `mon_luot` KHÔNG còn là câu con theo từng dòng (Turso tính dòng quét của câu con mỗi dòng) — danh sách đọc môn MỘT lần mỗi lượt trong
    cùng câu (`MON_THEO_LO`), một lượt đọc qua câu con KHÔNG tương quan (`MON_MOT_LUOT_SQL`, SQLite tính một lần). */
-const SELECT_SKILLS = (mon = 'NULL', coTuan = true) => `
-  SELECT ask.id, ask.attempt_id, ask.skill, ask.required, ask.scope_reason, ask.planned_period_id, ask.plan_source, ask.sit_status,
-         ask.sit_note, ask.deadline_override, ask.deadline_override_reason, ask.absence_move_count, ask.absent_from_no_show, ask.huy_vang, ask.bo_task,
-         ${coTuan ? 'pr.week_start, pr.week_end, pr.code AS period_code' : 'NULL AS week_start, NULL AS week_end, NULL AS period_code'}, ${mon} AS mon_luot
-    FROM attempt_skills ask${coTuan ? `
-    LEFT JOIN report_periods pr ON pr.id = ask.planned_period_id` : ''}`;
+/* N385: bỏ `deadline_override_reason`, `absent_from_no_show` — không nơi nào đọc từ dòng này. */
+const COT_KN = ['id', 'attempt_id', 'skill', 'required', 'scope_reason', 'planned_period_id', 'plan_source', 'sit_status', 'sit_note', 'deadline_override',
+  'absence_move_count', 'huy_vang', 'bo_task'] as const;
+const COT_KN_SQL = COT_KN.map((c) => `ask.${c}`).join(', ');
+const SELECT_SKILLS = (mon: string) => `
+  SELECT ${COT_KN_SQL}, pr.week_start, pr.week_end, pr.code AS period_code, ${mon} AS mon_luot
+    FROM attempt_skills ask
+    LEFT JOIN report_periods pr ON pr.id = ask.planned_period_id`;
 
 // ---------------------------------------------------------------- đọc
 
@@ -302,14 +301,13 @@ export function loadSkillRows(attemptIds: number[]): Map<number, SkillRow[]> {
   /* TD2-a: nhớ theo từng lượt trong request GET — `loadBundle` và nơi gọi thường đọc lại cùng tập lượt. */
   return nhoTheoId('lich-kn:', attemptIds, (ids) => {
     const out = new Map<number, SkillRow[]>();
-    const conn = db();
     theoLoJson(ids, (json) => {
       const mon = new Map<number, string>();
       const rows: SkillRow[] = [];
       /* Danh sách id buộc MỘT lần (CTE `ids`) cho cả hai nhánh. TURSO-LOG-1311 (log 10–11/11: câu #1 theo dòng): `json_each` thay `VALUES (?),(?)…` —
          MỘT văn bản câu cho mọi cỡ lô (trước mỗi số id một câu prepare mới), một tham số, lô `LO_JSON`; cùng kế hoạch (SEARCH ask theo attempt_id), cùng dòng. */
-      for (const r of conn.prepare(`WITH ids(id) AS (${DS_JSON})
-          ${SELECT_SKILLS('NULL', false)} WHERE ask.attempt_id IN ids ${MON_THEO_LO}`).all(json) as SkillRow[]) {
+      for (const r of docGoi(`WITH ids(id) AS (${DS_JSON})
+          SELECT ${COT_KN_SQL}, NULL AS mon_luot FROM attempt_skills ask WHERE ask.attempt_id IN ids ${MON_THEO_LO}`, [...COT_KN, 'mon_luot'], json) as SkillRow[]) {
         if (r.id === null) mon.set(r.attempt_id, r.mon_luot!);
         else rows.push(r);
       }
@@ -318,7 +316,7 @@ export function loadSkillRows(attemptIds: number[]): Map<number, SkillRow[]> {
       const tuan = tuanTheoId(rows.map((r) => r.planned_period_id).filter((x): x is number => x != null));
       for (const r of rows) {
         const t = r.planned_period_id != null ? tuan.get(r.planned_period_id) : undefined;
-        if (t) { r.week_start = t.week_start; r.week_end = t.week_end; r.period_code = t.code; }
+        r.week_start = t?.week_start ?? null; r.week_end = t?.week_end ?? null; r.period_code = t?.code ?? null;
       }
       for (const r of rows) {
         r.mon_luot = mon.get(r.attempt_id) ?? null;
@@ -351,7 +349,7 @@ export function skillScheduleOf(
       id: 0, attempt_id: attempt.id, skill, required: 1, scope_reason: null,
       planned_period_id: attempt.planned_period_id ?? null, plan_source: 'auto',
       sit_status: 'scheduled', sit_note: null,
-      deadline_override: null, deadline_override_reason: null, absence_move_count: 0, absent_from_no_show: 0, huy_vang: 0, bo_task: null,
+      deadline_override: null, absence_move_count: 0, huy_vang: 0, bo_task: null,
       week_start: attempt.period_start ?? null, week_end: attempt.period_end ?? null,
       period_code: attempt.period_code ?? null,
     };
@@ -389,12 +387,12 @@ const MON_LUOT_SQL = monLuotSql('k');
 /** S2: cùng luật cho MỘT lượt (tham số `?` = id lượt) — câu con không tương quan, SQLite tính một lần cho cả câu, không thêm lượt mạng. */
 export const MON_MOT_LUOT_SQL = `(SELECT cy.mon_dang_ky FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ? AND a.kind != 'mt0' AND cy.route IS NOT NULL)`;
 /**
- * S2 (giảm dòng đọc Turso): nhánh nối vào `SELECT_SKILLS` của `loadSkillRows` — môn đăng ký MỘT lần mỗi lượt (MT0 / không lộ trình / đủ môn → không
+ * S2 (giảm dòng đọc Turso): nhánh nối vào câu của `loadSkillRows` — môn đăng ký MỘT lần mỗi lượt (MT0 / không lộ trình / đủ môn → không
  * có dòng = null, cùng luật `monLuotSql`) thay vì câu con theo từng dòng lịch (4–5 dòng / lượt). Dòng môn: `id` NULL, `attempt_id`, `mon_luot`.
- * Cùng một câu (không thêm lượt mạng); 19 cột như `SELECT_SKILLS`.
+ * Cùng một câu (không thêm lượt mạng); các cột `COT_KN` + `mon_luot`.
  */
 const MON_THEO_LO = `
-  UNION ALL SELECT NULL, a.id, ${Array(16).fill('NULL').join(', ')}, cy.mon_dang_ky
+  UNION ALL SELECT NULL, a.id, ${COT_KN.slice(2).map(() => 'NULL').join(', ')}, cy.mon_dang_ky
     FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
    WHERE a.id IN ids AND a.kind != 'mt0' AND cy.route IS NOT NULL AND cy.mon_dang_ky IS NOT NULL`;
 const KHONG_HOC_SQL = `(CASE k.skill WHEN 'writing' THEN NOT EXISTS (SELECT 1 FROM json_each(${MON_LUOT_SQL}) j WHERE j.value IN ('writing1', 'writing2'))

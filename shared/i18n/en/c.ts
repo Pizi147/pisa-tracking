@@ -281,6 +281,7 @@ export const EN_C = {
   'Lộ trình {seq}': 'Pathway {seq}',
   'Lộ trình 1': 'Pathway 1',
   'Lộ trình 2': 'Pathway 2',
+  'Lộ trình 3': 'Pathway 3',
   '{mon} không đạt': '{mon} not passed',
   '{mon} chưa đạt': '{mon} not passed yet',
   '{ct} · lớp thường': '{ct} · normal class',
@@ -318,6 +319,7 @@ export const EN_C = {
   /* ---------------------------------------------------------------- tongKetLoTrinh, ngăn Tổng kết, thi thật */
   'Học tiếp lộ trình mới': 'New pathway',
   'Lên LT2': 'Move to LT2',
+  'Lên LT3': 'Move to LT3',
   'Sửa tay': 'Manual edit',
   'Tổng kết': 'Summary',
   'Tổng kết lộ trình': 'Pathway summary',

@@ -27,7 +27,7 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
   check('N272 a2 · Mô tả Case: chọn nguyên nhân 2 ngay sau nguyên nhân 1 — lần lưu sau gửi nhóm mới nhất trước khi báo "Đã lưu"', () => {
     const s = doc('web/src/modules/cases/CasePanel.tsx');
     assert(/nhomRef\.current = nhomNhap;/.test(s) && /const nhom = nhomRef\.current;/.test(s), 'lần lưu đọc nhóm mới nhất qua ref (hẹn giờ giữ `luu` cũ)');
-    assert(/nhomRef\.current\.join\(\) !== nhom\.join\(\)[^\n]*api\.patch[^\n]*nhom: nhomRef\.current/.test(s), 'chọn thêm nhóm lúc đang gửi → gửi bù trước khi báo "Đã lưu"');
+    assert(/nhomRef\.current\.join\(\) !== nhom\.join\(\)[^\n]*api\.patch[^\n]*\.\.\.kem\(nhomRef\.current\)/.test(s) && /const kem = [^\n]*nhom\b/.test(s), 'chọn thêm nhóm lúc đang gửi → gửi bù trước khi báo "Đã lưu"');
   });
 
   check('N272 a3 · nhóm gộp tan (`gop:…` → `action:…`): nháp ô của HV khác chuyển sang khoá mới một lần; link / F5 khoá gộp cũ vẫn mở được việc', () => {

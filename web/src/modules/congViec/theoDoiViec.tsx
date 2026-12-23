@@ -64,10 +64,10 @@ export type LoaiNhac = 'khai_bac' | 'ky_vong' | 'bc_ph_dot' | 'no_owner' | LoaiN
 /** Đợt 7 · Việc 1: dòng nhắc MT có khuôn (Theo dõi · Mô tả) — loại ghi đè ở máy chủ (`ghiDe.ts`). */
 export type LoaiNhacMt = 'mt_cu' | 'mt_trung' | 'xep_lai_vang' | 'mt_thi' | 'du_kien_thi';
 type KhoiKhoa = TdViec & { id: number; coTheSuaTheoDoi: boolean; moTa: KhoiGv['moTa']; coTheSuaMoTa: boolean; viecCon: NonNullable<KhoiGv['viecCon']>; quanViecCon: boolean;
-  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
+  trangThai?: { mo: boolean; pt: string | null; ptId: number | null; han: string | null; nhan: string | null };
   /** Khai bậc / Kỳ vọng: người được giao (ghi đè, null = theo luật) + người xem đổi được không. */ ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
 /** Nguồn khoá + phần lấy từ dòng Công việc (Phụ trách · Hạn tính theo luật — máy chủ không dựng lại danh sách). `tt`: mở từ việc con (không có dòng) → máy chủ trả trạng thái. */
-export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; han: string | null; tt?: boolean };
+export type NguonKhoa = { loai: LoaiNhac; khoa: string; tieuDe: string; pt: string | null; /** N369: tài khoản của `pt`. */ ptId?: number | null; han: string | null; tt?: boolean };
 const duongKhoa = (n: NguonKhoa, them = '') => `/giao-viec-khoa/${n.loai}${them}?khoa=${encodeURIComponent(n.khoa)}`;
 
 /**
@@ -85,7 +85,7 @@ export function useKhoiKhoa(n: NguonKhoa | null) {
     const gd = x.ghiDe ?? v?.ghiDe;   // bản ghi Theo dõi / Mô tả không mang — giữ của lần đọc
     const pt = gd?.pt?.ten ?? (tt ? tt.pt : n!.pt), han = tt ? tt.han : n!.han;
     return {
-    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: pt ? [{ id: gd?.pt?.id ?? 0, ten: pt }] : [],
+    ...sangKhoi(x), loai: `k:${n!.loai}` as unknown as KhoiGv['loai'], id: x.id, tieuDe: n!.tieuDe, phuTrach: pt ? [{ id: gd?.pt?.id ?? 0, ten: pt, anhId: gd?.pt?.id ?? (tt ? tt.ptId : n!.ptId) }] : [],
     duocGiao: !!gd?.pt, coTheDoiNguoi: !!gd?.coThe, hoanTacDuoc: !!vua.current, macDinh: [{ id: 0, ten: '' }],   // người theo luật không có tên ở đây → "Về mặc định" trơn
     han, hanMacDinh: han, moTa: x.moTa, coTheSuaMoTa: x.coTheSuaMoTa, coTheSuaTep: false, tep: [], coTheSuaTheoDoi: x.coTheSuaTheoDoi,
     viecCon: x.viecCon, quanViecCon: x.quanViecCon, hoanThanh: null, ketQua: null, coTheSuaKetQua: false,

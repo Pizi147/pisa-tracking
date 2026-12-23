@@ -3,7 +3,7 @@ import { db, tx } from '../db.ts';
 import { dongLoTrinh, dungTuyenLe, ghiKetThucHoc, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
-import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet } from '../../../shared/domain/index.ts';
+import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
@@ -111,6 +111,28 @@ export function listStudents(p: Principal, f: { q?: string; branchId?: number; c
     rows: f.needAttention ? mapped.filter((m) => m.openCase) : mapped,
     scopeEmpty: false,
   };
+}
+
+/**
+ * N368 ④: nhóm "Lớp khác" của hai ô tìm (đầu trang, trang Học viên) — HV ĐANG HỌC ở chi nhánh người xem có vai GV mà không học lớp nào trong phạm vi của họ.
+ * Chỉ tìm theo TÊN, chỉ trả tên + mã lớp, tối đa 6. Vai khác / gõ < 2 ký tự → {} (0 câu); người đã xem cả chi nhánh thì câu không ra dòng nào.
+ */
+export function timLopKhac(p: Principal, q: string | undefined | null, boQua: readonly number[] = []): { lopKhac?: { id: number; fullName: string; lop: string }[] } {
+  const needle = normalizeName((q ?? '').trim());
+  const gv = p.grants.filter((g) => g.roleKey === 'teacher' && g.permissions.has(PERMISSIONS.STUDENT_VIEW));
+  if (needle.length < 2 || !gv.length) return {};
+  const cn = gv.some((g) => g.branchId === null) ? null : [...new Set(gv.map((g) => g.branchId!))];
+  const scope = scopeFor(p, PERMISSIONS.STUDENT_VIEW);
+  if (scope.all) return {};
+  const toi = classScopeSql(scope, 'c2');
+  const lopKhac = db().prepare(
+    `SELECT s.id, s.full_name AS fullName, c.code AS lop FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+      WHERE s.archived_at IS NULL AND s.normalized_name LIKE ? ${cn ? `AND c.branch_id IN (${cn.map(() => '?').join(',')})` : ''}
+        AND s.id NOT IN (SELECT value FROM json_each(?))
+        AND NOT EXISTS (SELECT 1 FROM enrollments e2 JOIN classes c2 ON c2.id = e2.class_id WHERE e2.student_id = s.id AND e2.status = 'active' AND ${toi.sql})
+      GROUP BY s.id ORDER BY s.full_name LIMIT 6`,
+  ).all(`%${needle}%`, ...(cn ?? []), JSON.stringify(boQua), ...toi.params) as { id: number; fullName: string; lop: string }[];
+  return lopKhac.length ? { lopKhac } : {};
 }
 
 /**
@@ -432,7 +454,7 @@ function targetCu(studentId: number, c?: any): string {
   const cy = c ?? db().prepare('SELECT * FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
   return chuTargetKck(cy?.target_score ?? null, !!cy?.khong_cam_ket);   // OV-9: "6.5 KCK" · "KCK" · "6.5" · ""
 }
-const tenLoTrinh = (c: { route?: string | null; programme_code?: string | null } | null | undefined): string | null => (c ? c.route ?? c.programme_code ?? null : null);
+const tenLoTrinh = (c: { route?: string | null; route_ten?: string | null; programme_code?: string | null } | null | undefined): string | null => (c ? tenRoute(c) ?? c.programme_code ?? null : null);
 
 /**
  * HỌC LẠI (PR-LUI-b, chủ sản phẩm 06/10) — đường lui của "Kết thúc học", CHỈ Quản lý / Quản trị (`cycle.edit` của học viên; PR-OV2a: Admin có `plan.week` nhưng không học lại được). CHỌN ĐÍCH:

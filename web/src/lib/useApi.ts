@@ -23,7 +23,7 @@ const DA_XEM_TOI_DA = 60;
 const MOI_MS = 10_000;
 /** Gần như tĩnh — giữ tới khi `invalidate` (đổi tài khoản / ghi trúng tiền tố), không tải lại mỗi lần gắn (PR-TD2-c). */
 /* GIAM-COMPUTE: + bảng quy đổi band — hộp nhập điểm L / R đọc ở MỖI lần mở (20 ô = 20 GET); Quản trị lưu bảng thì `invalidate('/ref/bang-quy-doi')`. */
-const TINH = new Set(['/ref/branches', '/ref/periods', '/ref/bang-quy-doi']);
+const TINH = new Set(['/ref/branches', '/ref/periods', '/ref/bang-quy-doi', '/anh-nguoi']);
 onInvalidate((prefix) => {
   for (const k of [...dangBay.keys()]) if (prefix === null || khopTienTo(k, prefix)) dangBay.delete(k);
   for (const k of [...daXem.keys()]) if (prefix === null || khopTienTo(k, prefix)) daXem.delete(k);

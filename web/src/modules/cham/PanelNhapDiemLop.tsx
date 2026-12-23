@@ -24,8 +24,8 @@ function KhoiMtCu({ classId }: { classId: number }) {
   const moTa = g.moTa?.noiDung ?? null;
   return (
     <div className="grid gap-3 pt-4">
-      <KhoiPtHan han={g.han} loaiHan="viec-van-hanh"
-        pt={g.coTheDoiNguoi ? <OPtGhiDe it={{ doiNguoi: { loai: 'mt_cu', khoa }, ownerId: g.phuTrach[0]?.id ?? null }} ten={ten} onDoi={() => gv.reload()} /> : ten}
+      <KhoiPtHan han={g.han} loaiHan="viec-van-hanh" ptId={g.phuTrach[0]?.anhId ?? g.phuTrach[0]?.id}
+        pt={g.coTheDoiNguoi ? <OPtGhiDe it={{ doiNguoi: { loai: 'mt_cu', khoa }, ownerId: g.phuTrach[0]?.anhId ?? g.phuTrach[0]?.id ?? null }} ten={ten} onDoi={() => gv.reload()} /> : ten}
         theoDoi={<DongTheoDoi gon ds={[g]} dat={() => {}} reload={gv.reload} thaoTac={thaoTac} />} />
       {/* Đợt 8 · Việc 3: Mô tả người giao ghi — người được giao đọc ngay trên trang Nhập điểm; người sửa được thấy ô trống để gõ (như khuôn panel). */}
       {(moTa || g.coTheSuaMoTa) && <OChu nhan={t('Mô tả')} chu={moTa} suaDuoc={g.coTheSuaMoTa} tran={TRAN_CHU_DAI} placeholder={t('Cần làm gì, lưu ý gì')}

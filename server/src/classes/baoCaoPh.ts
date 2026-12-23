@@ -17,6 +17,7 @@ import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt 
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
+import { doiDuoc, ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
@@ -345,7 +346,7 @@ function tuanCuaThang(ym: string): string[] {
 }
 /**
  * N83 (chủ SP 30/11) — MỘT hàm chọn NGƯỜI NHẬP mỗi phần của một đợt (tab, quyền viết, việc GV, Sắp tới, xuất cùng hàm):
- *  · đợt tháng: người giữ phần TỪ 3 TUẦN trở lên trong tháng của đợt; không ai đủ 3 (2–2, GV cũ < 3) → người giữ tuần cuối có người trong tháng (GV mới);
+ *  · đợt tháng (N359, chủ SP 23/12): người giữ phần NHIỀU TUẦN NHẤT trong tháng của đợt; bằng nhau → người có tuần giữ cuối muộn hơn (GV mới); vẫn bằng (dạy cùng lúc) → cả hai;
  *  · đợt Progress / Final / QL thêm (PTA 30/11): người giữ phần ở ngày mở đợt (tuần thi — khớp người chấm);
  *  · không ai → người giữ ở hạn đợt, rồi người đang giữ hôm nay. Hai GV cùng phần cùng lúc: cả hai. Đổi GV giữa tuần: tuần tính theo người giữ thứ Hai. `dong` = dòng của MỘT lớp.
  */
@@ -358,10 +359,10 @@ export function nguoiPhanDot(dong: readonly DongPcBc[], d: Pick<DotBc, 'loai' | 
     let chon: DongPcBc[] = [];
     if (d.loai === 'thang') {
       const tuan = tuanCuaThang(d.ma.slice(6));
-      const dem = new Map<number, number>();
-      for (const t of tuan) for (const u of new Set(luc(t).map((r) => r.userId))) dem.set(u, (dem.get(u) ?? 0) + 1);
-      chon = rs.filter((r) => (dem.get(r.userId) ?? 0) >= 3);
-      for (let i = tuan.length - 1; !chon.length && i >= 0; i--) chon = luc(tuan[i]);
+      const diem = new Map<number, number>();   // số tuần × 10 + thứ tự tuần giữ cuối (tháng ≤ 5 tuần) — so số tuần trước, tuần cuối sau
+      tuan.forEach((t, i) => { for (const u of new Set(luc(t).map((r) => r.userId))) diem.set(u, (Math.floor((diem.get(u) ?? 0) / 10) + 1) * 10 + i); });
+      const nhat = Math.max(0, ...diem.values());
+      chon = rs.filter((r) => diem.has(r.userId) && diem.get(r.userId) === nhat);
     } else chon = luc(d.mo);
     if (!chon.length) chon = luc(d.han);   // rà #2353 P2-2: không ai → người giữ ở hạn đợt, rồi mới hôm nay
     if (!chon.length) chon = luc(homNay);
@@ -397,7 +398,7 @@ export function napChung(p: Principal, classId: number, dotMa?: string | null) {
   const c = docLop(classId);
   const q = quyenBc(p, c);
   const homNay = demoToday();
-  const qv = !q.xem && !q.gvCu().size ? quaViecBc(p.userId, c, homNay) : null;
+  const qv = !q.xem ? quaViecBc(p.userId, c, homNay) : null;   // cả GV cũ còn phần của mình: việc được giao thêm ở lớp cũ vẫn mở được (bấm thử 23/12)
   if (!q.xem && !q.gvCu().size && !qv?.size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
   if (!q.xem && dotMa && !q.gvCu().has(dotMa) && !qv?.has(dotMa)) throw forbidden('Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.');
   const d = dotCuaLop(c, homNay);
@@ -430,12 +431,28 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
   return m;
 }
 
+/** N388 ①: người ĐANG GIỮ việc của từng GV cột (người được giao thay, không thì chính GV), mỗi người một lần — tên ở đầu cột tab Báo cáo PH và ở Theo dõi. Chỉ để ghi tên, không phải quyền viết. */
+export function nguoiDangGiu(gv: readonly { id: number; ten: string }[], classId: number, dot: string): { id: number; ten: string }[] {
+  const m = new Map<number, string>();
+  for (const g of gv) { const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${classId}:${dot}`); m.set(gd?.pt ?? g.id, gd?.ten ?? g.ten); }
+  return [...m].map(([id, ten]) => ({ id, ten }));
+}
+
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
-  const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
-  /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ ≥ 3 tuần vẫn đứng tên, GV mới không. */
-  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>) => bo.map((x) => ({
-    khoa: x.khoa, ngan: x.ngan, ten: x.ten, gv: gv.get(x.khoa) ?? [], cuaToi: toi.has(x.khoa),
+  const { c, q, qv, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
+  /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ nhiều tuần hơn vẫn đứng tên, GV mới không (N359). */
+  /* N359 ②: người đổi được (Head, GĐCN, Admin chi nhánh, QT) nhận thêm người đang được giao của từng GV cột — ô Phụ trách của panel viết đổi tại chỗ
+     (Admin không có dòng việc của GV ở Công việc). Khoá việc = `bc-ph:{GV}:{lớp}:{đợt}`. */
+  const doiNguoi = doiDuoc(p, c.branch_id, 'bc_ph');
+  const dangGiu = (gv: { id: number; ten: string }[], dot?: string) => { const nguoi = dot ? nguoiDangGiu(gv, c.id, dot) : []; return { nguoi, laToi: nguoi.length === 1 && nguoi[0].id === p.userId }; };
+  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>, dot?: string, giao?: ReadonlyMap<string, VaiCuaViec>) => bo.map((x) => ({
+    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), duocGiao: giao?.get(x.khoa) === 'phu_trach', ...dangGiu(gv.get(x.khoa) ?? [], dot),
+    gv: (gv.get(x.khoa) ?? []).map((g): { id: number; ten: string; giao?: { id: number; ten: string | null } | null } => {
+      if (!doiNguoi || !dot) return { id: g.id, ten: g.ten };
+      const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${c.id}:${dot}`);
+      return { id: g.id, ten: g.ten, giao: gd ? { id: gd.pt, ten: gd.ten } : null };
+    }),
   }));
   /* N281: `hanGoc` = hạn tính khi đợt đã sửa hạn (web: "Về mặc định"). */
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, hanGoc: x.hanGoc ?? null, them: x.loai === 'them', ten: x.ten ?? null }));
@@ -443,7 +460,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay) })) : [];
   /* LG-2: đợt thêm chưa tới ngày mở — mọi người xem lớp đều thấy "sắp mở {ngày}"; QL / Admin sửa / xoá. `id` = dòng `bao_cao_ph_dot`. */
   const dsSapMo = sapMo.map((x) => ({ ma: x.ma, id: Number(x.ma.slice(5)), nhan: nhanDotBc(x, homNay), ten: x.ten ?? null, mo: x.mo, han: x.han }));
-  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat };
+  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat, doiNguoi };
   const daChon = dotMa ? dsBo.find((x) => x.ma === dotMa) ?? null : null;
   const sapChon = dotMa ? dsSapMo.find((x) => x.ma === dotMa) ?? null : !ds.length ? dsSapMo[0] ?? null : null;
   if (!ds.length || daChon || sapChon) {
@@ -463,8 +480,10 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
     for (const r of db().prepare(`SELECT b.student_id, b.luc, u.full_name FROM bao_cao_ph_bo_em b LEFT JOIN users u ON u.id = b.nguoi WHERE b.dot = ? AND b.class_id = ? AND b.student_id IN (${DS_JSON})`)
       .all(d.ma, classId, JSON.stringify(em.filter((e) => e.bo).map((e) => e.id))) as any[]) boBoi.set(r.student_id, { ten: r.full_name ?? null, luc: r.luc });
   }
+  /* N388 ①: cột của việc đang giao cho người xem — cùng `quaViecBc` với chỗ viết / lưu; chỉ hỏi khi họ đang được giao việc Báo cáo PH nào đó (`ghiDeHieuLuc` đã nhớ, 0 câu). */
+  const giao = (qv ?? ([...ghiDeHieuLuc().values()].some((g) => g.pt === p.userId && (g.loai === 'bc_ph' || g.loai === 'bc_ph_qh')) ? quaViecBc(p.userId, c, homNay) : null))?.get(d.ma);
   return {
-    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d)),
+    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d), d.ma, giao),
     em: em.map((e) => ({ id: e.id, ten: e.ten, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };

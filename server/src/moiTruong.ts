@@ -46,6 +46,11 @@ export function cauHinhDb(env: NodeJS.ProcessEnv = process.env, macDinh = ''): C
   return { kieu: 'file', duongDan: env.PISA_DB || macDinh || path.resolve('data', 'pisa-demo.sqlite') };
 }
 
+/** Đợt 19 (N385): đọc thẳng Turso một lượt mạng mỗi câu (platform/docTurso.ts). `DOC_THANG=0` → trở về đường libsql cũ, không cần sửa mã. */
+export function docThang(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.DOC_THANG !== '0';
+}
+
 /** Tên máy chủ của URL database (viết thường). Dùng để so NGUYÊN tên, không so "có chứa". */
 export function tenMayChuDb(url: string): string {
   try { return new URL(url.replace(/^libsql:/, 'https:')).hostname.toLowerCase(); } catch { return ''; }

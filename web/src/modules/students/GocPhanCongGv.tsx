@@ -402,7 +402,7 @@ export function GocPhanCongGv({ branchId, khung, q, onQ, coTheTaoLop, onTaoLop, 
             setHopCho(null);
             invalidate('/hoc-vien-lop/phan-cong');
             invalidateGop('/my-work', '/classes');
-            toast.hoanTac(viec === 'huy' ? t('Đã huỷ lịch đổi {lop}', { lop: lopCho.code }) : t('Đã đổi mốc {lop}', { lop: lopCho.code }), () => {
+            toast.hoanTac(viec === 'huy' ? t('Đã huỷ lịch đổi {lop}', { lop: lopCho.code }) : t('Đã đổi ngày hiệu lực {lop}', { lop: lopCho.code }), () => {
               api.post('/phan-cong/hoan-tac', { dao: kq.dao })
                 .then(() => { invalidate('/hoc-vien-lop/phan-cong'); invalidateGop('/my-work', '/classes'); toast.push('ok', t('Đã hoàn tác')); })   // PR-08 B3-12: như lúc lưu
                 .catch((e: any) => toast.push('error', e?.message ?? t('Không hoàn tác được')));

@@ -8,7 +8,7 @@ import {
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
@@ -173,6 +173,29 @@ export function docPhanCongLop(ids: readonly number[]): PhanCongLop {
   return m;
 }
 
+/**
+ * N367: GV bộ môn sẽ có việc Bàn giao môn nếu HV rời lớp `lop` (môn → người) — cùng luật `viecBanGiaoGoc`: môn đã giao tay theo người được giao, GVCN ghi môn mình ngay trong phiếu của mình.
+ * Môn HV không học, môn cùng GV ở lớp mới (`cungGvTuPhanCong`): nơi gọi lọc. Không thêm câu (`pc` = `docPhanCongLop`).
+ */
+export function gvMonBanGiao(lop: number, pc: PhanCongLop): Map<string, number[]> {
+  const { ct, rows } = pc.get(lop) ?? { ct: null, rows: [] };
+  const cn = new Set([...rows.filter((r) => r.is_core).map((r) => r.user_id), giaoCua('ban_giao', lop)?.pt]);
+  return new Map(boMonBanGiaoCt(ct).map((m) => {
+    const pt = giaoCua('ban_giao_mon', `${lop}:${m}`)?.pt;
+    const ds = pt ? [pt] : rows.filter((r) => !r.is_core && !!r.skill && kyNangPhuTrach(ct, m).includes(r.skill)).map((r) => r.user_id);
+    return [m, [...new Set(ds)].filter((u) => !cn.has(u))];
+  }));
+}
+
+/**
+ * N367: HV rời lớp `lop` vào việc Bàn giao môn đang mở của GV bộ môn (GVCN xác nhận rồi vẫn còn, N80): `gv` = hạn việc đang mở theo người, `mon` = hạn đặt tay theo môn (thắng hạn của phiếu).
+ * `boHv`: phiếu cũ của chính HV đó không tính (quyết định mới thay nó).
+ */
+export function hanMonDangMo(lop: number, boHv?: number): { gv: Map<number, string>; mon: Record<string, string> } {
+  const mon = [...giaoKhung().values()].flatMap((g) => (g.loai === 'ban_giao_mon' && g.lop === lop && g.mon && g.han ? [[g.mon, g.han]] : []));
+  return { gv: new Map(viecBanGiao(null, null, lop, boHv).flatMap((v) => (v.loai === 'gvbm' && v.han ? [[v.userId, v.han] as const] : []))), mon: Object.fromEntries(mon) };
+}
+
 export const cungGvTheoLo = (lenh: readonly { id: number; lop_nguon_id: number; lop_dich_id: number | null }[]) =>
   lenh.some((l) => l.lop_dich_id) ? cungGvTuPhanCong(lenh, docPhanCongLop(lenh.flatMap((l) => (l.lop_dich_id ? [l.lop_nguon_id, l.lop_dich_id] : [])))) : new Map<number, CungGv>();
 
@@ -310,7 +333,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       });
       for (const id of dich) if (!laGvDich.has(id) && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: id })) laGvDich.add(id);   // RA-2511 (N57)
     }
-    thay = rows.filter((r) => r.lop_dich_id && laGvDich.has(r.lop_dich_id) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
+    thay = rows.filter((r) => r.lop_dich_id && (laGvDich.has(r.lop_dich_id) || (!!f.lenhId && chiXemCaCn(p, r.student_id, r.lop_dich_id))) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
       && (!f.chon || r.id === f.chon));   // N261: phía đích mở theo một em (`lenh`) — chỉ em đó, không kéo em khác
     if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
   }
@@ -759,23 +782,23 @@ export type ViecBanGiao =
  */
 /** MON-CT-1311 PR 2: một bộ nhớ cho cả lượt gọi (cả NGOÀI request) — bộ môn chương trình (`boMonCt`) đọc một lần, không một câu mỗi lệnh / em. */
 /** `lopId` (TD-VIEC, hồ sơ lớp): chỉ việc của lớp nguồn này — việc tính theo từng (người, lớp), lớp khác không ảnh hưởng. */
-export function viecBanGiao(userId: number | null, branchId?: number | null, lopVao?: number | readonly number[] | null): ViecBanGiao[] {
+export function viecBanGiao(userId: number | null, branchId?: number | null, lopVao?: number | readonly number[] | null, /** Đợt 13: tính như HV này chưa có quyết định nào. */ boHv?: number): ViecBanGiao[] {
   /* Rà #2280: nhiều lớp một lượt (khung Bàn giao môn theo lô). */
   const lopDs = Array.isArray(lopVao) ? lopVao : lopVao ? [lopVao as number] : null;
   const lopId = lopDs?.length === 1 ? lopDs[0] : null;
   return trongBoNho(() => {
     /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN theo lớp nguồn · GVBM theo lớp × môn) — việc đã giao đứng tên người được giao, rời dòng người mặc định; hạn đặt tay thắng.
        Một người: + lớp có việc giao cho người đó (tính như "mọi người" ở các lớp đó rồi lọc). Không có dòng giao → 0 câu thêm. */
-    if (!giaoCoBanGiao()) return gopViecMon(viecBanGiaoGoc(userId, branchId, lopDs));
+    if (!giaoCoBanGiao()) return gopViecMon(viecBanGiaoGoc(userId, branchId, lopDs, undefined, boHv));
     const ganGiao = (ds: ViecBanGiao[]) => ds.map((v) => {
       const g = v.loai === 'gvcn' ? giaoCua('ban_giao', v.lopId) : giaoCua('ban_giao_mon', `${v.lopId}:${v.mon}`);
       if (!g) return v;
       return { ...v, ...(g.pt ? { userId: g.pt, giaoBoi: g.giaoTen } : {}), ...(g.han ? { han: g.han } : {}), ...(v.loai === 'gvbm' ? { khungId: g.id } : {}) } as ViecBanGiao;
     });
-    let ds = ganGiao(viecBanGiaoGoc(userId, branchId, lopDs));
+    let ds = ganGiao(viecBanGiaoGoc(userId, branchId, lopDs, undefined, boHv));
     if (userId !== null) {
       const them = [...new Set(giaoChoNguoi(userId, 'ban_giao', 'ban_giao_mon').map((g) => (g.loai === 'ban_giao' ? g.id : g.lop!)))].filter((l) => !lopDs || lopDs.includes(l));
-      ds = [...ds, ...(them.length ? ganGiao(viecBanGiaoGoc(null, branchId, them)) : [])].filter((v) => v.userId === userId);
+      ds = [...ds, ...(them.length ? ganGiao(viecBanGiaoGoc(null, branchId, them, undefined, boHv)) : [])].filter((v) => v.userId === userId);
     }
     const da = new Set<string>();
     return gopViecMon(ds.filter((v) => { const k = `${v.loai}:${v.userId}:${v.lopId}:${v.loai === 'gvbm' ? v.mon : ''}`; return da.has(k) ? false : (da.add(k), true); }));
@@ -784,9 +807,9 @@ export function viecBanGiao(userId: number | null, branchId?: number | null, lop
 /** Có dòng khung Bàn giao (giao / hạn) nào đang mở — bỏ phần tính thêm khi không có (thường). */
 const giaoCoBanGiao = () => [...giaoKhung().values()].some((g) => g.loai === 'ban_giao' || g.loai === 'ban_giao_mon');
 /** `canOut` (PR-39): ghi lệnh cần ghi từng môn (`mon` → id lệnh, mọi GV) — panel Bàn giao môn đếm đúng tập của việc / Tuyến, kể cả khi đã ghi đủ (việc không còn). */
-function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?: readonly number[] | null, canOut?: Map<string, Set<number>>): ViecBanGiao[] {
+function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?: readonly number[] | null, canOut?: Map<string, Set<number>>, boHv?: number): ViecBanGiao[] {
   const conn = db();
-  const dk = [`ta.status = 'active'`, ...(userId !== null ? ['ta.user_id = ?'] : []), ...(branchId ? ['c.branch_id = ?'] : [])];
+  const dk = [`ta.status = 'active'`, ...(userId !== null ? ['ta.user_id = ?'] : []), ...(branchId ? ['c.branch_id = ?'] : []), ...(lopIds ? [`ta.class_id IN (${DS_JSON})`] : [])];
   const da = phanCongDaNap();   // TL-VIEC: Công việc đã nạp mọi phân công một câu — lọc đúng WHERE dưới
   let pc = da
     ? da.filter((r) => (userId === null || r.userId === userId) && (!branchId || r.branchId === branchId))
@@ -794,7 +817,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
     : conn.prepare(
       `SELECT ta.user_id, ta.class_id, ta.is_core, ta.skill, c.code, c.programme_code AS ct FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
         WHERE ${dk.join(' AND ')}`,
-    ).all(...[userId, branchId].filter((x) => x !== null && x !== undefined)) as any[];
+    ).all(...[userId, branchId, lopIds && JSON.stringify(lopIds)].filter((x) => x !== null && x !== undefined)) as any[];
   if (lopIds) pc = pc.filter((r) => lopIds.includes(r.class_id));
   /* LPB-1: lớp có khung Bàn giao giao cho một người KHÔNG phân công ở lớp (vd. GV khác, Head) → dòng giả cho người đó: GVCN (xác nhận) hoặc đúng môn được giao. */
   const gia: { user_id: number; class_id: number; gvcn: boolean; mon: string | null }[] = [];
@@ -820,7 +843,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
   const lenhTheoId = new Map<number, any>();
   /* Vế OR theo chỉ mục: có người → `idx_ta_user`; không (QL) → lớp của chi nhánh từ bảng lớp đã nhớ (`bangLop`, 0 câu) rồi `idx_ta_class`. */
   const thamCu = userId !== null ? [userId, ...(branchId ? [branchId] : [])]
-    : [JSON.stringify([...bangLop()].filter(([, c]) => !branchId || c.branchId === branchId).map(([id]) => id))];
+    : [JSON.stringify([...bangLop()].filter(([id, c]) => (!branchId || c.branchId === branchId) && (!lopIds || lopIds.includes(id))).map(([id]) => id))];
   theoLoJson(ids.length ? ids : [0], (json) => {
     for (const r of conn.prepare(
       `SELECT l.id, l.student_id, l.lop_nguon_id, l.lop_dich_id, l.han_gvbm, l.han_gvcn, l.xac_nhan_luc, l.tuan_bat_dau, l.ngay_ra_lenh, l.mon_bo, s.full_name, d.code AS dich,
@@ -837,7 +860,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
           AND l.trang_thai != 'huy' AND ${CO_PHIEU_SQL('l')} AND s.status = 'active' ORDER BY s.full_name`,   // rà #2545 ② (N128 ①): HV đã tạm dừng / nghỉ sau khi chuyển → không còn việc Bàn giao; quay lại học → hiện lại
     ).all(json, ...thamCu) as any[]) if (!lenhTheoId.has(r.id)) lenhTheoId.set(r.id, r);
   });
-  const lenh = [...lenhTheoId.values()].filter((l) => !lopIds || lopIds.includes(l.lop_nguon_id));
+  const lenh = [...lenhTheoId.values()].filter((l) => (!lopIds || lopIds.includes(l.lop_nguon_id)) && l.student_id !== boHv);
   if (!lenh.length) return [];
   /* N83: dòng môn của lớp nguồn (một lần mỗi lớp) + phân công đã hết của GV cũ thành dòng (người, lớp) như phân công đang chạy. */
   const dongLop = new Map<number, (DongGiu & { userId: number })[]>();

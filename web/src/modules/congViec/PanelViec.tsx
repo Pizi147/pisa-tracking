@@ -117,7 +117,8 @@ export function PanelViec(p: PropsViec) {
   const { xong, nguoiXong, phuTrachNay, neoLo, daGiaoCho } = p.it;
   const tinGiao = useMemo(() => (daGiaoCho ? <HangDaGiao ten={daGiaoCho} /> : null), [daGiaoCho]);
   const toi = useSession().session?.user?.fullName ?? null;
-  const chiXem = useMemo(() => xemCua(p.it, toi), [p.it, toi]);
+  const toiId = useSession().session?.user?.id;
+  const chiXem = useMemo(() => xemCua(p.it, toi, toiId), [p.it, toi, toiId]);
   /* N251 ②: dòng Bàn giao xong có khung của đợt (`khungViec`) → Tuyến ở khung chung (`MucViecCon`), không vẽ Tuyến lô lần hai. */
   const loRieng = neoLo && !p.it.khungViec ? neoLo : null;
   const dauXong = useMemo(() => (xong ? <><HangHoanThanh xong={xong} nguoi={nguoiXong} nay={phuTrachNay} />{loRieng ? <TuyenLoXong neo={loRieng} /> : null}</> : null), [xong, nguoiXong, phuTrachNay, loRieng]);
@@ -187,7 +188,7 @@ const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_b
   ['missing_data', 'mt_cu', /^lich-su:\d+$/], ['missing_data', 'mt_trung', /^mt-trung:\d+:/], ['missing_data', 'xep_lai_vang', /^xep-lai-vang:\d+:/],
   ['missing_data', 'mt_thi', /^mt-thi:\d+$/], ['missing_data', 'du_kien_thi', /^moc:\d+$/]];
 const nhacCua = (it: WorkItem) => KHOA_NHAC.find(([g, l, re]) => g === it.group && re.test(it.key) && (l !== 'du_kien_thi' || it.kind === 'thi'));
-function xemCua(it: WorkItem, toi: string | null): ChiXem | null {
+function xemCua(it: WorkItem, toi: string | null, toiId?: number): ChiXem | null {
   const lo = it.group === 'yt_xu_ly' && laLo(it);
   const thi = it.group === 'missing_data' && it.kind === 'thi' && it.key.startsWith('moc:');
   /* Dòng lớp Phối hợp SOS / Meeting CX (GVCN, nhiều HV): chưa giao — Phụ trách · Hạn chỉ xem; việc lẻ đã có khối giao (`useGiaoViec`). Khoá lớp × khoá chữ → không Bình luận ([XM] như khoá ghép). */
@@ -195,12 +196,13 @@ function xemCua(it: WorkItem, toi: string | null): ChiXem | null {
   const nhac = nhacCua(it);
   if (!['ky_vong_dau_ra', 'bc_ph_dot', 'khai_bac', 'no_owner'].includes(it.group) && !lo && !thi && !lopPh && !nhac) return null;
   const pt = it.mine ? toi ?? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người') : '');
+  const ptId = it.mine ? toiId : it.ownerId;
   const bl = it.group === 'ky_vong_dau_ra' && it.classId ? { loai: 'ky_vong', id: it.classId }
     : it.group === 'khai_bac' && it.classId ? { loai: 'khai_bac', id: it.classId }
     : thi ? { loai: 'ngay_thi', id: soCuaKhoa(it.key)! }
     : it.group === 'no_owner' && it.caseId ? { loai: 'case', id: it.caseId } : null;
-  return { pt, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
-    khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, han: it.due ?? null, tt: !!(it as { tuViecCon?: boolean }).tuViecCon } : null };
+  return { pt, ptId, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
+    khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, ptId, han: it.due ?? null, tt: !!(it as { tuViecCon?: boolean }).tuViecCon } : null };
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {
   const k = it.khungViec ?? khungBuoc(it);

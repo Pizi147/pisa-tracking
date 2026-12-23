@@ -25,7 +25,9 @@ import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, idTrungTen, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
+  viecChotLop, type NguonChotLop, type NhanTinLop,
 } from '@shared/domain/index.ts';
+import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -48,13 +50,14 @@ type Em = {
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
     bands: Record<RegularSkill, number | null> | null; chot: KetLuanKv | null } | null;
 };
-type Lop = { id: number; code: string; ft: boolean; programmeCode: ProgrammeCode | null; studentCount: number; branchId: number; branchCode: string };
+type Lop = { id: number; code: string; ft: boolean; programmeCode: ProgrammeCode | null; studentCount: number; branchId: number; branchCode: string; nhanTin?: NhanTinLop | null };
 type KeHoach = {
   from: { id: number; code: string; programmeCode: ProgrammeCode | null; branchId: number; branchCode: string; programmeName: string | null };
   candidates: Lop[]; tuanChon: string[]; tuanCuoiKhoa: string | null; students: Em[]; gvcn: string | null; goiYLopMoi: { startPeriodId: number } | null;
   coTheRaLenh: boolean; laGvcn: boolean; coTheChotKq: boolean;
   /** N295 ⑯ (Đợt 3): không chốt được → tên Head chi nhánh lớp (người sẽ chốt). */
   nguoiChot?: string | null;
+  /** N367: ai nhận việc nếu chốt (chỉ người chốt được). */ nguonGiao?: NguonChotLop | null;
 };
 
 /** Một lựa chọn ở ô Hướng. `dung` = "Tạm dừng / Kết thúc học" (N11) — `bao_luu` khi tích "Có thể quay lại học", không thì `dung_hoc`. */
@@ -111,7 +114,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [locUrl, setLoc] = useThamSoUrl('loc', '');
   const [loi, setLoi] = useState<Record<number, string>>({});
   const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
-  const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap' } | null>(null);
+  const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number } | null>(null);
+  const hop = useHopGiaoViec();
   /* N50 (7) (rà PTA ⑨): lớp chi nhánh khác — chỉ tải khi QL mở ô lớp của một em (một lần mỗi lần vào trang). */
   const [lopKhac, setLopKhac] = useState<Lop[]>([]);
   /* PTA rà #2144 ⑤: lớp vừa mở ở "+ Mở lớp mới…" — dùng ngay (kiểm dòng, nhãn Chốt, ô Lớp) trong lúc chờ tải lại; tải lại về thì danh sách máy chủ có lớp đó. */
@@ -307,12 +311,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const lopAp = lopTheoHuong(cungCn, ap.huong || (dsChon[0]?.x.huong ?? ''), ma, ke);
 
   /* ------------------------------------------------------------------ lưu */
-  const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot') => {
+  const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot', giao = 0) => {
     setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
     setSua((m) => { const n = { ...m }; for (const id of ok) delete n[id]; return n; });
     setChon(new Set(failed.map((f) => f.studentId)));
     setLocTam(null);
-    setKetQua({ ok: ok.length, loi: failed.length, loai });
+    setKetQua({ ok: ok.length, loi: failed.length, loai, giao });
     if (failed.length) setLoc('loi');
     lamMoi();
   };
@@ -324,9 +328,18 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }));
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); setKetQua(null); lamMoi(); }
   };
-  const chot = async (chiEm?: number[]) => {
+  /** N367: `giao` = trả lời từ hộp báo giao việc ("Chỉ chốt" = false; cả lượt hỏng → ném lại cho hộp hiện). Trống = chưa hỏi. */
+  const chot = async (chiEm?: number[], giao?: boolean): Promise<void> => {
     const nhom = guiDuoc.filter((r) => !chiEm || chiEm.includes(r.e.id));
     if (!nhom.length) return;
+    /* HV chưa có quyết định (sửa quyết định cũ giữ phiếu như trước, không qua hộp) — cùng thứ tự gửi: cả lô, rồi từng HV chuyển ngay / chi nhánh khác. */
+    const rieng0 = (r: (typeof nhom)[number]) => { const c = r.x.lop ? lopCua.get(r.x.lop) : null; return laChuyenNgay(r.x.tuan, h) || (!!c && c.branchId !== d.from.branchId); };
+    const moi = nhom.filter((r) => r.lenh && !r.e.lenh);
+    const viec = d.nguonGiao ? viecChotLop(d.nguonGiao, [...moi.filter((r) => !rieng0(r)), ...moi.filter(rieng0)].map((r) => ({ sid: r.e.id, huong: huongLenh(r.x)!, tuan: r.x.tuan, lop: r.x.lop ? lopCua.get(r.x.lop) ?? null : null })), h) : [];
+    if (viec.length && giao === undefined) {
+      hop.mo({ tieuDe: t('Chốt {n} HV và giao {k} việc', { n: nhom.length, k: viec.length }), viec, chi: t('Chỉ chốt'), chinh: t('Chốt và giao việc'), luu: (g) => chot(chiEm, g) });
+      return;
+    }
     const laNgay = (r: (typeof nhom)[number]) => !!r.lenh && laChuyenNgay(r.x.tuan, h);
     /* N50 (7) (rà PTA ①): lớp chi nhánh khác chỉ ở ô lớp của một em — gửi riêng em đó, đánh dấu `khacChiNhanh` (máy chủ chặn lô). */
     const khacCn = (r: (typeof nhom)[number]) => { const c = r.x.lop ? lopCua.get(r.x.lop) : null; return !!c && c.branchId !== d.from.branchId; };
@@ -339,6 +352,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         /* Không tích → không gửi: máy chủ giữ cờ của lệnh đang chờ (đặt ở Chuyển lớp một em). */
         ...(resetBac && soBac ? { resetBac: true } : {}),
         ...(khacCn(r) ? { khacChiNhanh: true } : {}),
+        ...(giao === false && !r.e.lenh ? { banGiao: false } : {}),
       });
       const coLenh = nhom.filter((r) => r.lenh);
       /* "Ngay hôm nay" và em sang chi nhánh khác: mỗi em một lời gọi (Netlify 10 s); em chuyển ngay gửi KÈM Kỳ vọng — cùng giao dịch + ảnh chụp Hoàn tác (rà PTA ②). */
@@ -377,8 +391,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       }
       for (const c of luuYKv) toast.push('info', dich(c));
       if (kv.length || rieng.some((r) => r.kv)) invalidate('/cases');
-      ketThuc(ok, failed);
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
+      if (giao !== undefined && !ok.length && failed.length) {   // hộp ở lại; lý do từng HV vẫn ghi ở dòng của HV
+        setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
+        throw new Error(failed[0].message);
+      }
+      ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0);
+    } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
   };
   /** `chiEm`: "Thử lại n em" sau lần lưu nháp lỗi một phần — chỉ gửi lại em lỗi, em đã lưu không gửi lại. */
   const luuNhap = async (chiEm?: number[]) => {
@@ -1140,7 +1158,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {chon.size > 0 && !dt && (laQl ? apBar : nxChungO)}
       {ketQua && (
         <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
-          {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : t('Đã chốt {n} HV', { n: ketQua.ok })}</span>}
+          {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
           {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
         </div>
       )}
@@ -1150,6 +1168,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   );
   const hopCon = (
     <>
+      {hop.hop}
       {huy && (
         <Modal open onClose={() => setHuy(null)} width="max-w-md" title={t('Huỷ quyết định · {ten}', { ten: huy.em.fullName })}
           footer={<>

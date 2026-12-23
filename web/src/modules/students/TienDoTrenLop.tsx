@@ -135,7 +135,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
             if (d.loai === 'lop') {
               return (
                 <li key={khoa}><div className="hs-bl lop">{tuan}<Link to={duongTienDoLop(d.classId, d.tuan)} title={t('Hồ sơ lớp · Tiến độ trên lớp')}>{t('Cả lớp')}</Link>
-                  <div className="min-w-0"><ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung' }} /></div></div></li>
+                  <div className="min-w-0"><ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} /></div></div></li>
               );
             }
             const bai = d.loai === 'bai' ? d : null;

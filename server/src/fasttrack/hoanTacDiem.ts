@@ -4,7 +4,7 @@ import type { Principal } from '../permissions.ts';
 import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { capNhatConOCho } from './conOCho.ts';
-import { refreshOutcome } from './attempts.ts';
+import { luotChiGhiDiem, refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
 
 /**
@@ -73,13 +73,14 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
     const cacO = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores')
       .flatMap((m) => m.truoc.map((d) => ({ d, moi: m.k === 'tao', nay: conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(d.__r) as any })));
     const { d: dong, nay: hienTai } = cacO.find((x) => x.moi || x.nay?.band !== x.d.band || x.nay?.raw_score !== x.d.raw_score) ?? cacO[0];
+    const chiGhi = luotChiGhiDiem(g.doi_tuong_id, cacO.flatMap((x) => x.nay?.skill ?? []));   // N363: hỏi TRƯỚC khi đảo
     daoLai(conn, g, p.userId);
     const sau = conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(dong?.__r) as any;
     if (g.loai === LOAI_BO_HUY) {
       /* Writing: task kia có điểm sau đó thì phần thi không còn "đã huỷ" được nữa. */
       if (conn.prepare(`SELECT 1 FROM assessment_scores s JOIN attempt_skills k ON k.attempt_id = s.attempt_id AND k.sit_status = 'cancelled' AND k.skill = CASE WHEN s.skill LIKE 'writing%' THEN 'writing' ELSE s.skill END
           WHERE s.attempt_id = ? AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)`).get(g.doi_tuong_id)) throw loi(409, 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.');
-      refreshOutcome(p, g.doi_tuong_id);
+      refreshOutcome(p, g.doi_tuong_id, false, chiGhi);
     }
     capNhatConOCho([g.doi_tuong_id]);
     writeAudit(g.bang === 'thuong'

@@ -3,7 +3,7 @@
  * ① Nhập điểm → ② Tổng kết → ③ Bước tiếp. Logic lưu, Hoàn tác, quyền dùng chung với panel Công việc (`useThiThat`, `useLoTrinhMoi`).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { khoangTuan } from '@shared/domain/tongKetLoTrinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../../lib/api.ts';
@@ -12,6 +12,7 @@ import { useApi } from '../../../lib/useApi.ts';
 import { Bang } from '../../../ui/Bang.tsx';
 import { ChonLop } from '../../../ui/ChonLop.tsx';
 import { HanBam } from '../../../ui/HanBam.tsx';
+import { kemGiao } from '../../../ui/HopGiaoViec.tsx';
 import { KhungPanel } from '../../../ui/KhungPanel.tsx';
 import { ChuLuu } from '../../../ui/KhuonViec.tsx';
 import { LichSuThayDoi } from '../../../ui/LichSuThayDoi.tsx';
@@ -72,9 +73,9 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     onXong();
   };
   const lt = useLoTrinhMoi({ bt: b, hocVien: hv, mo: x.chon === 'lo_trinh_moi' && !!x.bt.data,
-    onSaved: (s) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(tenNut, s.hoanTac); } });
+    onSaved: (s, n) => { LAM_MOI.forEach((k) => invalidate(k)); onDoi(); daLuuBuoc(kemGiao(tenNut, n), s.hoanTac); } });
   const daChotRef = useRef(false);
-  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(tenNut, x.daChot.ht); } }, [x.daChot]);
+  useEffect(() => { if (x.daChot && !daChotRef.current) { daChotRef.current = true; daLuuBuoc(kemGiao(tenNut, x.daChot.soViec ?? 0), x.daChot.ht); } }, [x.daChot]);
 
   const khongThi = !!c?.thi_that_khong_thi;
   const daNhap = !!c && (khongThi || KN.some((k) => c[`thi_that_${k}`] != null));
@@ -144,9 +145,11 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
 
   if (x.lichSu) return <LichSuThayDoi loai="thi-that" id={cy.id} dong2={[hv.ten, lop]} quayLai={{ nhan: t('Thi thật'), onClick: () => x.setLichSu(false) }} onClose={onClose} khoiPhuc={x.khoiPhuc} />;
 
+  /* Chưa biết sẽ giao việc gì thì chưa cho lưu. */
+  const choViec = x.chon === 'hoc_tiep' && x.hocTiep.lopKhac && !!x.hocTiep.lopMoiId && x.hocTiep.batDau === 'ngay' && !x.hocTiep.viec;
   const nutChinh = !x.san ? null
     : dangNhap ? <button type="button" className="btn btn-primary" disabled={dangLuu} onClick={() => void luuNhap()}>{boThi ? t('Lưu') : t('Lưu điểm')}</button>
-    : x.chon && b.coTheChon ? <button type="button" className="btn btn-primary" disabled={dangLuu || (x.chon === 'lo_trinh_moi' && lt.tat)} title={x.chon === 'lo_trinh_moi' && lt.tat ? lt.lyDoTat ?? undefined : undefined} onClick={luuBuoc}>{nutBuoc}</button> : null;
+    : x.chon && b.coTheChon ? <button type="button" className="btn btn-primary" disabled={dangLuu || (x.chon === 'lo_trinh_moi' ? lt.tat || lt.choXem : choViec)} title={x.chon === 'lo_trinh_moi' && lt.tat ? lt.lyDoTat ?? undefined : undefined} onClick={luuBuoc}>{nutBuoc}</button> : null;
   const tt = dangNhap ? { tt: x.ttDiem, loi: x.loiDiem } : x.chon === 'lo_trinh_moi' ? { tt: lt.tt, loi: lt.loi } : { tt: x.tt, loi: x.loi };
 
   return (
@@ -216,6 +219,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
           )}
         </div>
       </KhungPanel>
+      {x.hop}{lt.hop}
       {giaHan && b.han && <HopGiaHan x={{ cycleId: cy.id, han: b.han, gio: b.gio, daGiaHan: b.daGiaHan } as any} hocVien={hv.ten} lop={lop} onClose={() => setGiaHan(false)} onDone={() => { setGiaHan(false); x.bt.reload(); onDoi(); }} />}
     </>
   );
@@ -286,7 +290,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     return (
       <div className="hs-tk-f">
         <O nhom nhan={t('Lộ trình')}><Chon ds={ROUTE_LO_TRINH_MOI.map((r) => [r, tenLoTrinh(r)])} v={lt.r} ten={t('Lộ trình')} onChon={chonRoute} tat={khoa} /></O>
-        {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={80} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} placeholder={t('Ví dụ: Luyện Speaking 1–1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
+        {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
         <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Môn học')} onDoi={lt.setMon} tat={khoa} /></O>
         <div className="hs-tk-2">
           <O nhan="Target" loi={lt.boTarget ? null : lt.loiTg} phu={lt.khac ? <button type="button" className="hs-nut-chu" onClick={() => lt.setBoTarget(!lt.boTarget)}>{lt.boTarget ? t('Sửa') : t('Bỏ Target')}</button> : null}>
@@ -317,7 +321,9 @@ const coLichSu = (c: any) => !!c && (!!c.thi_that_khong_thi || KN.some((k) => c[
 /** Học tiếp lộ trình này: cùng bộ ô với Lộ trình mới, trừ ô Lộ trình. */
 function KhoiHocTiepHs({ v, onChange, b, lop, hn, lf, loi, tat, ghiChu, onGhiChu }: { v: GiaTriHocTiep; onChange: (v: GiaTriHocTiep) => void; b: ReturnType<typeof useThiThat>['b']; lop: string | null; hn: string;
   lf: ReturnType<typeof useThiThat>['lf']; loi: ReturnType<typeof useThiThat>['loiB']; tat: boolean; ghiChu: string; onGhiChu: (v: string) => void }) {
-  const dsLop = useApi<{ lop: { id: number; code: string }[] }>(v.lopKhac ? `/students/${b.studentId}/hoc-lai/lop-dich` : null, [v.lopKhac, b.studentId]);
+  const dsLop = useApi<{ lop: { id: number; code: string }[]; viec?: ViecSeGiao[] }>(v.lopKhac ? `/students/${b.studentId}/hoc-lai/lop-dich?hocTiep=1` : null, [v.lopKhac, b.studentId]);
+  /* N367: việc sẽ giao về cùng danh sách lớp; lớp điền sẵn (đang hẹn) cũng cần biết. */
+  useEffect(() => { if (dsLop.data) onChange({ ...v, viec: dsLop.data.viec ?? [] }); }, [dsLop.data]);
   const ds = lopChonLoTrinhMoi((b.route ?? 'LT1') as any, (dsLop.data?.lop ?? []) as any).filter((l) => l.id !== b.lopNay?.id);
   const loiCua = (k: string) => lf.loiCua(loi, k);
   return (

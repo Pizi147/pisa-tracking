@@ -83,7 +83,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
 
   const { homNay, gioNay } = useNgayNghiepVu();
   const chia = useMemo(() => chiaNhacViec((dong ?? []) as Dong[], homNay, gioNay), [dong, homNay, gioNay]);
-  const duyet = { nay: nav?.workApprove ? dem?.homNay ?? 0 : 0, muon: nav?.workApprove ? dem?.quaHan ?? 0 : 0, toi: 0 };
+  const duyet = { nay: nav?.workApprove ? dem?.homNay ?? 0 : 0, muon: nav?.workApprove ? dem?.quaHan ?? 0 : 0, toi: nav?.workApprove ? dem?.toi ?? 0 : 0 };
   const tong = chia.n + duyet.nay + duyet.muon;
   const muc = useMemo(() => {
     const ra: Record<MucNhacViec, Dong[]> = { nay: [...chia.nay], muon: [...chia.muon], toi: [...chia.toi] };

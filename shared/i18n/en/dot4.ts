@@ -31,7 +31,7 @@ export const EN_DOT4 = {
   'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.':
     'Student profile › <b>⋯</b> › <b>Class transfer…</b> (student in a class of your branch; the new class can be in any branch); pathway decisions the Head has confirmed: ask the Head.',
   'Lộ trình cũ ghi nhầm': 'Old pathway recorded wrong',
-  'Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · RF); lịch, kỳ vọng, SOS giữ nguyên.': 'A finished pathway only gets its name fixed (LT1 · LT2 · RF); schedule, expectations, SOS stay.',
+  'Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · LT3 · RF); lịch, kỳ vọng, SOS giữ nguyên.': 'A finished pathway only gets its name fixed (LT1 · LT2 · LT3 · RF); schedule, expectations, SOS stay.',
   'Hồ sơ HV, tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>: bấm tên lộ trình, chọn lại; bấm nhầm: <b>Hoàn tác</b>.':
     'Student profile, tab <b>Pathways & classes</b>, block <b>Pathways</b>: click the pathway name, pick again; wrong click: <b>Undo</b>.',
   'Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.':

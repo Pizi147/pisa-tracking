@@ -55,7 +55,7 @@ export async function runPrS4fTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 2 · GV Speaking chấm chéo: chỉ mở hai đường chấm
-  await checkAsync('S4F (2) · GV Speaking chấm chéo MB FT 102: Case · roster · phân tích lớp · cần hỗ trợ · tệp Case → 403; lượt MT + bảng chấm → 200', async () => {
+  await checkAsync('S4F (2) · GV Speaking chấm chéo MB FT 102: roster · phân tích lớp · cần hỗ trợ → 403; lượt MT + bảng chấm → 200; Case + tệp Case chỉ đọc (N368 ④)', async () => {
     const ft102 = classId('MB FT 102');
     const trang = P.sTeacher.userId;
     const pc = get(`SELECT id FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND skill = 'speaking' AND status = 'active'`, trang, ft102);
@@ -67,16 +67,20 @@ export async function runPrS4fTests(t: YThucTestKit) {
     try {
       await voiMayChu(async (goi) => {
         for (const url of [
-          `/cases/${caseId}`, `/classes/${ft102}/roster`, `/classes/${ft102}/phan-tich-lop`,
-          `/classes/${ft102}/can-ho-tro`, `/attachments?ownerType=sos_case&ownerId=${caseId}`,
+          `/classes/${ft102}/roster`, `/classes/${ft102}/phan-tich-lop`, `/classes/${ft102}/can-ho-tro`,
         ]) {
           const r = await goi(trang, url);
           assert(r.status === 403, `${url}: ${r.status}`);
         }
-        for (const url of [`/attempts/${luot}`, `/classes/${ft102}/cham`]) {
+        for (const url of [`/attempts/${luot}`, `/classes/${ft102}/cham`, `/cases/${caseId}`, `/attachments?ownerType=sos_case&ownerId=${caseId}`]) {
           const r = await goi(trang, url);
           assert(r.status === 200, `${url}: ${r.status} ${await r.text()}`);
         }
+        /* N368 ④ (chủ SP 23/12): GV cùng chi nhánh đọc được Case của HV lớp khác, không sửa được. */
+        const c = await (await goi(trang, `/cases/${caseId}`)).json() as any;
+        assert(c.viewer.canEdit === false, 'Case của HV lớp khác phải chỉ xem');
+        const ghi = await goi(trang, `/cases/${caseId}`, { method: 'PATCH', body: JSON.stringify({ description: 'x' }) });
+        assert(ghi.status === 403, `PATCH /cases: ${ghi.status}`);
       });
     } finally {
       conn.prepare(`UPDATE teacher_assignments SET status = 'active' WHERE id = ?`).run(pc.id);

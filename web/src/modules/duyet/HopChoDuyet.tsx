@@ -22,7 +22,7 @@ import { TheYeuCau } from './TheYeuCau.tsx';
 import { DsDuyet, catHien, type LenhDong } from './DsDuyet.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import {
-  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanThe, ngayNgan,
+  LOAI_YC_META, PHAN_LOAI_CAN_QUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, chiaLo, chonHet, chonMot, laPhanLoai, tomTatKetQuaHangLoat, tuChoiChungDuoc, laDaXuLy, hanDuyetNgay, quyCheDuyet, loiLyDoTuChoi, nhanThe, ngayNgan,
   type KhoaChip, type LoaiYeuCau, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 
@@ -138,6 +138,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
   const loaiChon = useMemo(() => (ds.find((x) => chon.has(x.id))?.loai ?? null) as LoaiYeuCau | null, [ds, chon]);
   /* CV-LOI (A1-14): "Chọn hết" chỉ lấy thẻ ĐANG HIỆN — không duyệt thẻ chưa đọc sau "Xem thêm". */
   const dsChonHet = useMemo(() => catHien(ds, soHien), [ds, soHien]);   // PR-05 (B1-11): = thẻ đang hiện
+  const tcDuoc = useMemo(() => tuChoiChungDuoc(ds.filter((x) => chon.has(x.id))), [ds, chon]);   // N362 mục 11: Đề xuất PA từ chối chung khi cùng kỹ năng + lớp
   const nHet = loaiChon ? chonHet(dsChonHet, loaiChon).size : 0;
   const biCatTran = !!loaiChon && ds.filter((x) => x.loai === loaiChon && x.hangLoat && x.trangThai === 'cho').length > TRAN_HANG_LOAT;
   const choHangLoat = xem === 'cho';
@@ -324,11 +325,12 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
             <span className="tabular-nums">
               {t('Đã chọn {n}', { n: chon.size })}{loaiChon && <span className="text-dim"> · {LOAI_YC_META[loaiChon]?.nhan ?? ''}</span>}
               {biCatTran && <span className="ml-2 text-[12px] text-dim">{t('Tối đa {n} một lần', { n: TRAN_HANG_LOAT })}</span>}
+              {!tcDuoc && <span className="ml-2 text-[13px] text-dim">{t('Từ chối chung: cùng kỹ năng, cùng lớp')}</span>}
             </span>
             <span className="dyc-phai">
               <button type="button" className="btn btn-sm" onClick={() => setChon(new Set())} disabled={busy}>{t('Bỏ chọn')}</button>
               {loaiChon && LOAI_YC_META[loaiChon]?.kieuNut === 'duyet-tu-choi' && (
-                <button type="button" className="btn btn-sm" aria-pressed={lyDoTc !== null} disabled={busy}
+                <button type="button" className="btn btn-sm" aria-pressed={lyDoTc !== null} disabled={busy || (!tcDuoc && lyDoTc === null)}
                   onClick={() => { setLyDoTc(lyDoTc === null ? '' : null); setTcDaBam(false); }}>{t('Từ chối {n} yêu cầu', { n: chon.size })}</button>
               )}
               <button type="button" className="btn btn-sm btn-primary" onClick={duyetNhieu} disabled={busy || lyDoTc !== null}>
@@ -345,7 +347,7 @@ export function HopChoDuyet({ phamVi, khuLoc, gon, dau }: {
                 {tcDaBam && loiLyDoTuChoi(lyDoTc) && <span className="block text-xs text-late">{loiLyDoTuChoi(lyDoTc)}</span>}
                 <div className="flex gap-2">
                   <button type="button" className="btn" disabled={busy} onClick={() => { setLyDoTc(null); setTcDaBam(false); }}>{t('Huỷ')}</button>
-                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void tuChoiNhieu()}>
+                  <button type="button" className="btn btn-primary" disabled={busy || !tcDuoc} onClick={() => void tuChoiNhieu()}>
                     {busy ? t('Đang từ chối…') : t('Gửi từ chối {n}', { n: chon.size })}
                   </button>
                 </div>

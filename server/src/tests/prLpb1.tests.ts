@@ -222,13 +222,14 @@ export async function runPrLpb1Tests(t: any) {
     assert(!coViec(pC, `ban_giao:${nguon}`) && coViec(pG, `ban_giao:${nguon}`)?.mine, 'việc chưa rời GVCN / chưa vào người được giao');
     assert((await goi(ckH, 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, { nhanXetChung: 'HV học chăm, cần luyện thêm nghe.' })).status === 403, 'người ngoài (GVCN lớp đích) xác nhận được');
     /* Rà #2334 P2-6 (LPB-3 [XM-2]): Tuyến của em trong panel Bàn giao — panel đọc `lenhId` từ GET bàn giao rồi gọi đường tuyến SẴN CÓ; GVCN lớp nguồn xem được,
-       người ngoài (GV không dạy lớp nào của em) không (404 — đường tuyến không lộ việc có tồn tại). */
+       GV lớp khác cùng chi nhánh chỉ xem (N368 ④). */
     const bg = await goi(ckC, 'GET', `/lenh-chuyen/ban-giao?lop=${nguon}`);
     assert(bg.status === 200 && (bg.json?.ds ?? []).some((e: any) => e.lenhId === lenhId), `GET bàn giao thiếu lenhId: ${bg.status}`);
     const tu = await goi(ckC, 'GET', `/tuyen/chuyen_lop/${lenhId}`);
     assert(tu.status === 200 && tu.json?.buoc?.some((b: any) => b.khoa === 'ban_giao'), `GVCN xem tuyến: ${tu.status} ${tu.json?.error}`);
     const [X] = gvRanh(nguon, 6).filter((u) => ![GVCN, GVL, G, H].includes(u));
-    assert((await goi(await vao(X), 'GET', `/tuyen/chuyen_lop/${lenhId}`)).status === 404, 'người ngoài xem được tuyến Chuyển lớp của HV');
+    assert((await goi(await vao(X), 'GET', `/tuyen/chuyen_lop/${lenhId}`)).status === 200, 'GV lớp khác cùng chi nhánh: xem được tuyến Chuyển lớp (N368 ④)');
+    assert((await goi(await vao(X), 'POST', `/lenh-chuyen/${lenhId}/xac-nhan`, nx)).status === 403, 'GV lớp khác xác nhận bàn giao được');
     /* Bàn giao môn (Listening): id khung qua `mo`, giao cho H; H ghi đúng môn đó, môn khác 403. */
     assert((await goi(ckH, 'POST', '/giao-viec/ban_giao_mon/mo', { lopId: nguon, mon: 'listening' })).status === 403, 'người ngoài lớp nguồn mở được id khung môn');
     assert((await goi(ckL, 'POST', '/giao-viec/ban_giao_mon/mo', { lopId: nguon, mon: 'khong_co' })).status === 400, 'cặp (lớp, môn) không có việc vẫn mở được');
@@ -299,22 +300,23 @@ export async function runPrLpb1Tests(t: any) {
     /* N287: người được giao mở được panel Thi thật (hai đường đọc của panel); người ngoài và lộ trình khác thì không. */
     for (const u of [`/cycles/${cy}`, `/cycles/${cy}/buoc-tiep?quyen=1`]) {
       assert((await goi(ckG, 'GET', u)).status === 200, `người được giao Thi thật đọc ${u}`);
-      assert((await goi(ckH, 'GET', u)).status === 403, `người ngoài đọc được ${u}`);
+      /* N368 ④: GV cùng chi nhánh đọc được (chỉ xem); đường ghi 403 ở trên, `coTheChon` phải tắt. */
+      const h = await goi(ckH, 'GET', u); assert(h.status === 200 && !h.json?.coTheChon, `người ngoài cùng chi nhánh chỉ xem ${u}: ${h.status}`);
     }
-    assert((await goi(ckG, 'GET', `/cycles/${cyB}`)).status === 403, 'được giao lộ trình A đọc được lộ trình B');
     const kq = await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true });
     assert(kq.status === 200, `người được giao nhập KQ thi thật: ${kq.status} ${kq.json?.error}`);
     assert((await goi(ckG, 'PUT', `/cycles/${cy}/outcome`, { khongThi: true, ghiChu: 'sửa lại' })).status === 200, 'người đã nhập KQ không sửa lại được ngay sau lưu (P1-A)');
     xoaNho();
     const bt = coViec(pT, `buoc_tiep:${cy}`);
     if (!bt) { console.log('    (bỏ qua phần Bước tiếp: lộ trình "Không thi" chưa thành việc chờ chọn trên seed này)'); return; }
-    assert((await goi(ckG, 'GET', `/cycles/${cy}/buoc-tiep`)).status === 403, 'GV chưa được giao mở được panel Bước tiếp');
+    const chiXem = async (ck: string, c: number, cau: string) => { const r = await goi(ck, 'GET', `/cycles/${c}/buoc-tiep`); assert(r.status === 200 && !r.json?.coTheChon, `${cau}: ${r.status} ${JSON.stringify(r.json).slice(0, 200)}`); };   // N368 ④
+    await chiXem(ckG, cy, 'GV chưa được giao chọn được Bước tiếp');
     assert((await goi(ckT, 'POST', `/giao-viec/buoc_tiep/${cy}/phu-trach`, { userId: G, phuTrachCu: null })).status === 200, 'TVV giao Bước tiếp');
     const mo = await goi(ckG, 'GET', `/cycles/${cy}/buoc-tiep`);
     assert(mo.status === 200 && mo.json?.coTheChon === true, `người được giao mở panel: ${mo.status} ${JSON.stringify(mo.json).slice(0, 200)}`);
-    assert((await goi(ckH, 'GET', `/cycles/${cy}/buoc-tiep`)).status === 403, 'người ngoài mở được panel Bước tiếp');
+    await chiXem(ckH, cy, 'người ngoài chọn được Bước tiếp');
     assert((await goi(ckH, 'POST', `/cycles/${cy}/buoc-tiep`, { chon: 'ket_thuc' })).status === 403, 'người ngoài chọn được Bước tiếp');
-    assert((await goi(ckG, 'GET', `/cycles/${cyB}/buoc-tiep`)).status === 403, 'được giao lộ trình A mở được Bước tiếp lộ trình B');
+    await chiXem(ckG, cyB, 'được giao lộ trình A chọn được Bước tiếp lộ trình B');
     /* P1-A: chọn rồi Hoàn tác ngay (người đã làm giữ quyền). */
     const chon = await goi(ckG, 'POST', `/cycles/${cy}/buoc-tiep`, { chon: 'tam_dung' });
     assert(chon.status === 200, `người được giao chọn Bước tiếp: ${chon.status} ${chon.json?.error}`);

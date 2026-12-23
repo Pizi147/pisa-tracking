@@ -8,10 +8,11 @@ import { useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { useLoiForm } from '../../../ui/loiForm.tsx';
 import { laBand } from '../StudentPlanPanel.tsx';
 import { useKhoiPhucThiThat, type TrangThaiBuocTiep } from '../PanelBuocTiep.tsx';
-import { HOC_TIEP_TRONG, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
+import { HOC_TIEP_TRONG, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { diemBanDau, layLaiBanDau, type KyNangThi } from '../diemLanTruoc.tsx';
+import { kemGiao, useHopGiaoViec } from '../../../ui/HopGiaoViec.tsx';
 import { gioVnNay } from '../../congViec/gioVn.ts';
-import { NHAN_SAU_THI, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, type HuongSauThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, luuRoiTiep, type HuongSauThi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 export const KN = ['l', 'r', 'w', 's'] as const;
@@ -56,7 +57,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const [tt, setTt] = useState<TtLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   /* VH3 (#2): `ht` = Hoàn tác riêng của lần lưu (Lộ trình mới · lớp khác · ngay — bản chụp `dao`), khi Hoàn tác chung (DELETE) không gỡ được. */
-  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown> } | null>(null);
+  const [daChot, setDaChot] = useState<{ gio: string; chu: string; k?: HuongSauThi; ht?: () => Promise<unknown>; /** Số việc vừa giao từ hộp. */ soViec?: number } | null>(null);
   const [lichSu, setLichSu] = useState(false);
   const [suaKq, setSuaKq] = useState(false);   // đã chọn bước tiếp từ trước → "Sửa" ở PanelBuocTiep về form này
   /* Lúc MỞ panel em đã có bước tiếp chưa — chốt / Hoàn tác ngay trong panel không đổi kiểu panel (bt cũ còn `chon` tới khi tải lại). */
@@ -135,24 +136,35 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const khoaBuoc2 = moDiem ? !sapChon : !b.coTheChon;
   const loiB = !chon ? [{ khoa: 'chon', nhan: t('Bước tiếp'), lyDo: t('Chọn một bước') }] : chon === 'hoc_tiep' ? loiHocTiep(hocTiep, b) : [];
   const chuChot = chon === 'dung' ? (dung.quayLai ? NHAN_SAU_THI.tam_dung : NHAN_SAU_THI.ket_thuc) : chon === 'hoc_tiep' ? NHAN_SAU_THI.hoc_tiep : t('Chốt bước tiếp');
-  /** `sua`: sửa ô của lựa chọn ĐÃ LƯU cùng nhóm (khung thi thật, nút Đổi) — máy chủ chỉ đổi ô, Hoàn tác trả ô cũ. */
-  const chot = async (sua = false): Promise<boolean> => {
+  /* N367: Học tiếp sang lớp khác ngay → hộp báo giao việc trước khi lưu. */
+  const hop = useHopGiaoViec();
+  const viecGiao = chon === 'hoc_tiep' ? viecHocTiep(hocTiep) : [];
+  /** `sua`: sửa ô của lựa chọn ĐÃ LƯU cùng nhóm (khung thi thật, nút Đổi) — máy chủ chỉ đổi ô, Hoàn tác trả ô cũ.
+   *  `giao`: trả lời từ hộp giao việc (lỗi ném lại cho hộp hiện). Sửa ô không đụng Lớp / Bắt đầu thì giữ câu trả lời cũ, không hỏi lại. */
+  const chot = async (sua = false, giao?: boolean): Promise<boolean> => {
     lf.bam();
     if (loiB.length) return false;
+    const cu = sua ? b.chiTiet?.vao : undefined;
+    const khongHoi = !!cu && (hocTiep.lopMoiId === (cu.lopMoiId ?? null) && (hocTiep.batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false));
+    if (viecGiao.length && giao === undefined && !khongHoi) { moHop(sua); return false; }
+    /* Đã chuyển lớp lúc lưu lần trước: "Giữ lớp" = lớp mới đang học, gửi lại đúng lớp đó để máy chủ không trả HV về lớp cũ. */
+    const suaHt = !cu ? {} : { sua: true, ...(!b.hen && cu.lopMoiId && !hocTiep.lopKhac ? { lopMoiId: cu.lopMoiId } : {}), ...(giao === undefined && cu.taoViec === false ? { taoViec: false } : {}) };
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
-      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...(sua ? { sua: true } : {}) }
+      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...(giao === false ? { taoViec: false } : {}) }
         : { ...(sua ? { sua: true } : {}), chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined });
       /* P1-07: Học tiếp — chụp KQ lúc lưu (vừa gộp "Lưu điểm · Học tiếp" thì lấy điểm vừa gõ). */
       if (chon === 'hoc_tiep') setChup(coKq ? c : { ...c, thi_that_khong_thi: 0, thi_that_l: diemSo.l, thi_that_r: diemSo.r, thi_that_w: diemSo.w, thi_that_s: diemSo.s, thi_that_ngay: ngayNhap || null, thi_that_nhap_luc: new Date().toISOString() });
       LAM_MOI.forEach((k) => invalidate(k));
       /* Học tiếp đổi lớp ngay trả `dao` (bản chụp trước khi chuyển lớp); sửa ô thì gỡ đúng lần sửa. */
       const ht = kq2?.dao ? () => api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq2.dao }) : sua ? () => api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`) : undefined;
-      setTt(null); setDaChot({ gio: gioVnNay(), chu: chuChot, k: chon ?? undefined, ht }); bt.reload(); onDaLam();
+      setTt(null); setDaChot({ gio: gioVnNay(), chu: kemGiao(chuChot, giao ? viecGiao.length : 0), k: chon ?? undefined, ht, soViec: giao ? viecGiao.length : 0 }); bt.reload(); onDaLam();
       return true;
-    } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
+    } catch (e: any) { if (giao !== undefined) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); return false; }
   };
+  const moHop = (sua = false, tiep?: () => void) => hop.mo({ tieuDe: t('Học tiếp và giao {n} việc', { n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'),
+    luu: async (giao) => { await (tiep ? luuRoiTiep(() => chot(sua, giao), tiep) : chot(sua, giao)); } });
   const hoanTac = async () => {
     setTt('dang'); setLoi(null);
     /* Học tiếp: ảnh chụp giữ tới khi `/cycles/:id` tải lại có KQ (máy chủ trả về) — không chớp "chờ KQ". */
@@ -173,6 +185,6 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   return {
     cy, bt, c, san, b, kt, coKq, ngayThi, target, napDiem, diem, setDiem, ngayNhap, setNgayNhap, layLai, setLayLai, suaDiem, setSuaDiem, ttDiem, setTtDiem, gioDiem, loiDiem,
     chon, setChon, dung, setDung, hocTiep, setHocTiep, ghiChu, setGhiChu, lfD, lf, tt, setTt, loi, daChot, lichSu, setLichSu, suaKq, setSuaKq, chonLucMo, khoiPhuc, chup,
-    moDiem, kq, kqKt, guiDiem, loiD, luuDiem, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, gopChot, luuCaHai, daMoLoTrinh,
+    moDiem, kq, kqKt, guiDiem, loiD, luuDiem, trong, layTrong, duBon, daChonTruoc, daLuuK, doiChon, moChon, khoaBuoc2, loiB, chot, hoanTac, gopChot, luuCaHai, daMoLoTrinh, hop: hop.hop, viecGiao, moHop,
   };
 }

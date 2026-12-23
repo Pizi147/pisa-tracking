@@ -69,7 +69,9 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
   const thi = !tt?.lop || cu || coDuong ? null : tt.thiDuKien
     ? <Nv key="thi" n={dich(tt.thiDuKien.nhan)} g={<span className="tabular-nums">{tt.thiDuKien.gt}</span>} />
     : !tt.lopThuong && <Nv key="thi" n={t('Thi thật')} g={<NhanLich loai="chua">{t('Chưa có lịch')}</NhanLich>} />;
-  const lop = cu ? cu.lop : tt?.lop, lopId = cu ? cu.lopId : tt?.lopId;
+  const lop = cu ? cu.lop : tt?.lop;
+  /* Chỉ link khi người xem mở được trang lớp (N369); HV không còn lớp đang học thì máy chủ không trả quyền, giữ link lớp cũ. */
+  const lopId = tt?.moLop || (cu && !tt?.lopId) ? (cu ? cu.lopId : tt.lopId) : null;
   return <>
     <div className="hs-tt">
       {ten && <Nv n={t('Lộ trình')} g={ten} />}

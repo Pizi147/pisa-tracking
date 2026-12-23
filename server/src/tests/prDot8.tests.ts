@@ -101,6 +101,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     gd.doiGhiDe(head, 'ky_vong', { khoa, userId: b.userId, phuTrachCu: a.userId });
     xoaNho();
     assert(ma(() => bl.dsBinhLuan(a, 'ky_vong', lop)) === 200, 'người từng giữ: đọc Bình luận');
+    assert(bl.docBinhLuan(a, 'ky_vong', lop).chiDoc === true && bl.docBinhLuan(b, 'ky_vong', lop).chiDoc === false, 'web biết ai chỉ đọc, ai viết được');
     assert(ma(() => bl.vietBinhLuan(a, 'ky_vong', lop, { noiDung: 'dot8 thu' })) === 403, 'người từng giữ: viết Bình luận phải 403');
     assert(ma(() => bl.vietBinhLuan(b, 'ky_vong', lop, { noiDung: 'dot8 thu' })) === 200, 'người được giao: viết Bình luận');
   }));

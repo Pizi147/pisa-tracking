@@ -97,6 +97,7 @@ export async function runPrS3fTests(t: YThucTestKit) {
     const a = mkAttempt(st, 1);
     for (const k of ['listening', 'reading', 'speaking']) enter(a, k, 5);
     const c = caseOf(st.id, 'listening');
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, created_at) VALUES (?, 'primary', ?, ?)`).run(c.id, L_CODE, TODAY);   // N364
     sosAuto.guiKhongTheoDoi(P.admin, c.id, { reasonCode: 'single_incident' });
     assertThrows(() => cases.recordIntervention(P.admin, c.id, { kind: 'tutor', description: 'Tutor thêm một buổi nữa', performerSelf: true, status: 'started', startedDate: TODAY }),
       /chờ Head duyệt "Không cần theo dõi"/, 'thêm PA khi thẻ đang chờ');

@@ -26,12 +26,13 @@ import { useViecLop } from './ThanhViecLop.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
-  lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
+  lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
   HIEN_PH, khoaLichThi, oWDauVao, idTrungTen, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
 import { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
+import { NhomHvCu, type HvCu } from './HvCu.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
 type CaseLop = {
@@ -113,6 +114,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
 }) {
   const { homNay } = useNgayNghiepVu();
   const roster = useApi<Hang[]>(`/classes/${classId}/roster`, [classId]);
+  const cu = useApi<(Hang & HvCu)[]>(daKetThuc ? null : `/classes/${classId}/hv-cu`, [classId]);   // N359 ③: HV vừa rời lớp
   const cases = useApi<{ rows: CaseLop[] }>(`/cases?classId=${classId}&kemTam=1`, [classId]);   // N271 a: kèm Case tạm
   /* GD-6 (mockup ② mục 0 ý 3): thẻ kỹ năng có việc QUÁ HẠN của người xem tô màu quá hạn (V22) — dùng chung lời gọi `viec-theo-em` của đầu trang (không thêm request). */
   const viec = useViecLop(classId);
@@ -159,7 +161,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   };
   /* #9 (chủ SP 11/11 lộ trình theo em): em RF trong lớp LT1… — chữ mờ như TVV, không màu (không phải việc cần làm). */
   const ltKhac = (r: Hang) => (loTrinhLop && r.cycle?.route && r.cycle.route !== loTrinhLop ? r.cycle.route : null);
-  const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {maLoTrinhNgan(ltKhac(r)!)}</span>;
+  const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {tenRoute(r.cycle!)}</span>;
   const xong = () => { invalidate(`/cases?classId=${classId}&kemTam=1`); cases.reload(); roster.reload(); onDoi(); };
   /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. */
   const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{r.moiVao && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
@@ -284,6 +286,15 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
     </Fragment>
   );
 
+  /* N359 ③: ô của HV cũ — cùng cột, chỉ đọc (điểm không mở Case, không ⋯). */
+  const oCu = (r: Hang, c: DinhNghiaCot): ReactNode => {
+    if (c.key === 'nut') return null;
+    if (!['l', 'r', 'w', 's', 'ovr'].includes(c.key)) return c.key === 'kq' ? <OKetQua r={r} h={mocCua(r)} kq="khac" /> : c.key === 'mt' ? (mocCua(r) ? (mocCua(r)!.kind === 'mt0' ? tenMt0DauVao() : dich(mocCua(r)!.label)) : '—') : oCua(r, c);
+    const h = mocCua(r), v = !h ? null : c.key === 'ovr' ? h.overall : c.key === 'w' ? h.writing ?? null : h.bands?.[BAND[c.key as 'l' | 'r' | 's']] ?? null;
+    return v === null ? '—' : fmtBand(v);
+  };
+  const hvCu = loc === 'tat-ca' ? cu.data ?? [] : [];
+
   return (
     <section className="card overflow-clip">
       <div data-khong-che="" className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
@@ -298,6 +309,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
       <Bang deu ten={t('Học viên lớp {lop}', { lop: maLop })} cot={COT} hang={ds} khoa={(r) => r.id} xep={xep}
         oCua={oCua} hangRieng={hangCua} theRieng={theEm} lopHang={lopHang} dangMo={(r) => mo?.sid === r.id}
         sauThe={(r) => mo?.sid === r.id && <div id={`mo-${r.id}`} className="mt-2">{moRong(r)}</div>}
+        cuoi={hvCu.length > 0 && <NhomHvCu ds={hvCu} soCot={COT.length} nguCanh={ngCanh} o={(r) => COT.slice(1).map((c) => <OBang key={c.key} c={c} className="!align-middle !py-2 !h-12">{oCu(r, c)}</OBang>)} />}
         khung={false} dinh rong={{ tieuDe: loc === 'tat-ca' ? t('Lớp chưa có học viên') : t('Không có học viên nào'), nut: loc === 'tat-ca'
           ? (onThemHocVien ? <button type="button" className="btn btn-sm" onClick={onThemHocVien}>{t('Thêm học viên')}</button> : undefined)
           /* V8-HSL (mockup E): lọc rỗng → một bấm về Tất cả. */

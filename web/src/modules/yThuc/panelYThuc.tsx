@@ -13,7 +13,7 @@ export type ViolationChoSua = Pick<ViolationDetail, 'id' | 'studentId' | 'catego
 
 /** Một state duy nhất cho MỌI panel Ý thức — mở mới thay cũ, không bao giờ chồng hai panel cùng lúc (G-8, YT-13). */
 export type PanelYThuc =
-  | { loai: 'ghi'; studentId: number; studentName?: string }
+  | { loai: 'ghi'; studentId: number; studentName?: string; /** N363: ghi vào lộ trình cũ. */ cycleId?: number | null }
   | { loai: 'sua'; v: ViolationChoSua; studentName?: string }
   /** `tick`: vi phạm chọn thêm (mở từ dòng Đã xem — rà 11/11 G3-6). */
   | { loai: 'xu-ly'; studentId: number; cheDo?: 'xu-ly' | 'de-xuat'; tick?: number[]; /** PR-F: `tick` vừa lưu bằng "Lưu và xử lý". */ vuaGhi?: boolean }
@@ -45,7 +45,7 @@ export function usePanelYThuc({ onDone, roster, maLop, classId }: {
         open={panel?.loai === 'ghi'} onClose={dong}
         studentId={panel?.loai === 'ghi' ? panel.studentId : 0}
         studentName={panel?.loai === 'ghi' ? panel.studentName : undefined}
-        lop={maLop} classId={classId}
+        lop={maLop} classId={classId} cycleId={panel?.loai === 'ghi' ? panel.cycleId : null}
         students={panel?.loai === 'ghi' ? roster : undefined}
         /* PR-F: form tự đóng (`onClose`) trước `onDone` — Hoàn tác lần ghi gọi `onDone` khi form Xử lý đang mở, không được đóng nó. */
         onDone={onDone} onXuLy={({ studentId, ids }) => mo({ loai: 'xu-ly', studentId, tick: ids, vuaGhi: true })}

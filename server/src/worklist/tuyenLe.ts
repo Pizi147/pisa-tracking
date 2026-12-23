@@ -4,12 +4,12 @@
  *    (hạn L33 `hanChuNhat`). Người nhận chính là người bấm → bỏ việc con đó; không còn việc con → không tạo gì.
  *  · Không tích → chỉ chuông cho cùng người nhận.
  *  · Mặc định: L32 (HV mới, lộ trình mới) BẬT · L34 (quay lại, tạm dừng, lớp mới) TẮT — đổi = sửa `TAO_VIEC_MAC_DINH`.
- *  · N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG (`dung_hoc`, chưa thi thật) — việc con khác: TVV báo PH · BPXL gỡ lịch MT còn lại; mặc định TẮT.
+ *  · N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG (`dung_hoc`, chưa thi thật) — việc con khác: Trao đổi với PH (TVV) · Gỡ lịch MT (BPXL); mặc định TẮT.
  *    Không tích → không gọi (chuông Kết thúc học của `ghiKetThucHoc` đã báo). Nơi gọi: `trangThaiHv.ts` `doiTrangThai`.
  * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
  */
 import { DS_JSON, chenNhieuDong, db } from '../db.ts';
-import { duongHoSoHocVien, hanChuNhat, hienTargetKck, nhanLoTrinhMt, tuanLich } from '../../../shared/domain/index.ts';
+import { duongHoSoHocVien, hanChuNhat, hienTargetKck, nhanLoTrinhMt, tuanLich, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notify, notifyLo, writeAuditLo } from '../platform/audit.ts';
 import { badRequest, nowIso } from '../util.ts';
@@ -18,7 +18,7 @@ import { boChonNhanTin, cvxlCacLop, phuTrachChinh } from '../classes/lienPhongBa
 import { baoTheoDoi, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { headCua, nguoiVaoLop } from './nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from './viecTvv.ts';
-import { dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
+import { docViecChinh, dungViecChinh, maMoi, taoViecChinh, type DongChinh, type LoaiTuyenLe } from './tuyenChinh.ts';
 
 /** PTA 09/12 (D3): L32 BẬT, L34 TẮT. Chủ SP đổi ý → sửa ở đây. */
 export const TAO_VIEC_MAC_DINH: Record<LoaiTuyenLe, boolean> = { hv_moi: true, lo_trinh_moi: true, quay_lai: false, tam_dung: false, lop_moi: false, dung_hoc: false };
@@ -46,7 +46,7 @@ export type SuKienLe = {
   /** Dòng mô tả (N156, mỗi dòng bắt đầu "- "). */
   dong: readonly string[];
   tao: boolean;
-  /** TVV của em (N177 `dung_hoc`: việc con TVV báo PH). */
+  /** TVV của em (N177 `dung_hoc`: việc con Trao đổi với PH). */
   tvv?: number | null;
   /** N329: HV vừa sang LỚP KHÁC trong cùng thao tác — GV + Head lớp đó đã có tin "chuyển vào lớp" (`thongBaoChuyenVao`), không báo lần hai. */
   sangLop?: boolean;
@@ -55,20 +55,52 @@ export type SuKienLe = {
 /** Dữ liệu demo (`runSeed`) là HV / lớp đã có từ trước — như bản chính: không việc, không chuông. Chỉ seed tắt. */
 export const TUYEN_LE = { bat: true };
 
+type LopLe = { id: number; branch_id: number | null };
+type ConLe = { ten: string; u: number; viec: string; vai: string };
+/** Việc con của sự kiện ở từng lớp: bỏ người bấm; một người giữ cả hai vai → một việc. MỘT nguồn cho lúc sinh việc và hộp báo giao việc (N367). `tvv` chỉ dùng cho `dung_hoc`. */
+function viecConLe(boi: number, loai: LoaiTuyenLe, lops: readonly LopLe[], tvv?: number | null): Map<number, ConLe[]> {
+  const ids = lops.map((l) => l.id), cv = cvxlCacLop(ids), chinh = loai === 'dung_hoc' ? null : phuTrachChinh(ids);
+  const theoCn = new Map<number | null, number | null>();
+  const bpxl = (l: LopLe) => {
+    if (cv.has(l.id)) return cv.get(l.id)!;
+    if (!theoCn.has(l.branch_id)) theoCn.set(l.branch_id, boChonNhanTin(cv)(l.id, l.branch_id));
+    return theoCn.get(l.branch_id)!;
+  };
+  return new Map(lops.map((l) => {
+    const vai: [string, string, string, number | null | undefined][] = [];
+    if (loai === 'dung_hoc') {
+      /* N203 #5: em chưa có TVV / TVV hết vai → Lead TVV chi nhánh lớp → Head (như mọi việc TVV — `nguoiGiuBaoPh`), không mất việc báo PH. */
+      const con = !!tvv && tvvConVai(tvv, l.branch_id), lead = con ? null : leadTvvCua(l.branch_id);
+      vai.push(['Trao đổi với PH', 'Trao đổi với PH', con ? 'TVV' : lead ? 'Lead TVV' : 'Head', con ? tvv : lead ?? headCua(l.branch_id)], ['Gỡ lịch MT', 'Gỡ lịch MT', 'BPXL', bpxl(l)]);
+    } else {
+      const c = chinh!.get(l.id);
+      vai.push(['GVCN nhận thông tin', 'Nhận thông tin', c?.gvcn ? 'GVCN' : 'Head', c?.id], ['BPXL nhận thông tin', 'Nhận thông tin', 'BPXL', bpxl(l)]);
+    }
+    const con: ConLe[] = [];
+    for (const [ten, viec, v, u] of vai) if (u != null && u !== boi && !con.some((c) => c.u === u)) con.push({ ten, u, viec, vai: v });
+    return [l.id, con];
+  }));
+}
+
+/**
+ * Đợt 13 (N367): việc `tuyenLe` SẼ giao nếu lưu có "Tạo việc", theo từng lớp, cho hộp báo. `khoa` = khoá việc chính đã biết trước (HV): việc cùng khoá còn mở → không tạo lần hai.
+ * Bốn, năm câu cho cả danh sách lớp.
+ */
+export function seGiaoTuyenLe(boi: number, loai: LoaiTuyenLe, lopIds: readonly number[], o: { khoa?: number; tvv?: number | null } = {}): Map<number, ViecSeGiao[]> {
+  const cu = o.khoa != null ? docViecChinh(loai, [o.khoa]).get(o.khoa) : undefined;
+  if (!lopIds.length || (cu && cu.progress !== 'done' && cu.progress !== 'stopped')) return new Map();
+  const con = viecConLe(boi, loai, db().prepare(`SELECT id, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(J(lopIds)) as LopLe[], o.tvv);
+  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([...new Set([...con.values()].flatMap((ds) => ds.map((c) => c.u)))])) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
+  const han = hanChuNhat(demoToday());
+  return new Map([...con].map(([id, ds]) => [id, ds.map((c) => ({ viec: c.viec, vai: c.vai, nguoi: [ten.get(c.u) ?? ''], han }))]));
+}
+
 /** Trả người nhận việc con vừa tạo ([] = không tạo việc). */
 export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] {
   if (!TUYEN_LE.bat) return [];
   const lop = db().prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(e.lop) as { id: number; code: string; branch_id: number | null } | undefined;
   if (!lop) return [];
-  const bpxl = boChonNhanTin(cvxlCacLop([lop.id]))(lop.id, lop.branch_id);
-  /* N203 #5: em chưa có TVV / TVV hết vai → Lead TVV chi nhánh lớp → Head (như mọi việc TVV — `nguoiGiuBaoPh`), không mất việc báo PH. */
-  const tvv = loai !== 'dung_hoc' ? null : e.tvv && tvvConVai(e.tvv, lop.branch_id) ? e.tvv : leadTvvCua(lop.branch_id) ?? headCua(lop.branch_id);
-  const vai: [string, number | null][] = loai === 'dung_hoc' ? [['TVV báo PH', tvv], ['BPXL gỡ lịch MT còn lại', bpxl]]
-    : [['GVCN nhận thông tin', phuTrachChinh([lop.id]).get(lop.id)?.id ?? null], ['BPXL nhận thông tin', bpxl]];
-  const con: [string, number][] = [];
-  for (const [ten, u] of vai) {
-    if (u != null && u !== p.userId && !con.some((c) => c[1] === u)) con.push([ten, u]);   // một người giữ cả hai vai → một việc
-  }
+  const con = viecConLe(p.userId, loai, [lop], e.tvv).get(lop.id)!.map((c): [string, number] => [c.ten, c.u]);
   if (BAO_GV_LOP.has(loai) && !e.sangLop) baoGvLop(p, loai, lop, e, con.map((c) => c[1]));   // N329: HV cũ vào lớp cũng báo GV bộ môn + Head
   if (!con.length) return [];
   const ai = e.hv.length === 1 ? e.hv[0].ten : e.hv.length ? `${lop.code} · ${e.hv.length} HV` : lop.code;
@@ -123,9 +155,9 @@ export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: nu
 export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_trinh_moi' | 'quay_lai', cycleId: number | null,
   o: { ngay: string; lyDo?: string | null; lop?: string | null; tuLop?: string | null }): string[] {
   const c = cycleId ? conn.prepare(`SELECT c.route, c.route_ten, c.programme_code AS ct, c.target_score, c.khong_cam_ket,
-      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.seq <= c.seq) AS thu_tu,
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.route_ten IS c.route_ten AND x.seq <= c.seq) AS thu_tu,
       p.route AS p_route, p.route_ten AS p_route_ten, p.programme_code AS p_ct,
-      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = p.student_id AND x.route = p.route AND x.seq <= p.seq) AS p_thu_tu
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = p.student_id AND x.route = p.route AND x.route_ten IS p.route_ten AND x.seq <= p.seq) AS p_thu_tu
     FROM learning_cycles c LEFT JOIN learning_cycles p ON p.id = (SELECT y.id FROM learning_cycles y WHERE y.student_id = c.student_id AND y.seq < c.seq ORDER BY y.seq DESC LIMIT 1)
     WHERE c.id = ?`).get(cycleId) as any : null;
   const nhan = (r: string | null, ten: string | null, tt: number | null, ct: string | null) => nhanLoTrinhMt({ route: r, routeTen: ten, thuTu: tt }) || ct || '';

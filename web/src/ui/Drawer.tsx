@@ -75,7 +75,7 @@ export function HopBoChu({ viec, tieuDe, than, nut, onO, onBo }: { viec?: string
 }
 
 /** Xác nhận rõ ràng cho thao tác không dùng autosave (chuyển lớp, cảnh báo, import, đổi quyền). */
-export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLabel = t('Xác nhận'), danger, busy, closeLabel = t('Đóng'), z, confirmDisabled, confirmTitle, daSua, busyLabel = t('Đang xử lý…') }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLabel = t('Xác nhận'), danger, busy, closeLabel = t('Đóng'), z, confirmDisabled, confirmTitle, daSua, busyLabel = t('Đang xử lý…'), khoa }: {
   open: boolean; onClose: () => void; onConfirm: () => void; title: string;
   body: ReactNode; confirmLabel?: string; danger?: boolean; busy?: boolean;
   closeLabel?: string; z?: string;
@@ -87,6 +87,8 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
   daSua?: boolean;
   /** 6c-2: chữ nút xác nhận khi đang chạy — nói đúng việc ("Đang xoá…", "Đang gửi…"). */
   busyLabel?: string;
+  /** N367: số giây nút xác nhận còn khoá (`useKhoaGiay`) — bỏ trống khi hộp không giao việc. */
+  khoa?: number;
 }) {
   const [hoi, setHoi] = useState(false);
   /* OV-14a (F11): đang chạy thì Esc / bấm nền / ✕ không đóng — hộp là chỗ duy nhất hiện lỗi của thao tác. */
@@ -96,8 +98,8 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
       footer={
         <>
           <button className="btn min-h-[44px] sm:min-h-0" onClick={dong} disabled={busy}>{closeLabel}</button>
-          <button className={`btn min-h-[44px] sm:min-h-0 ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm} disabled={busy || confirmDisabled} title={confirmDisabled ? confirmTitle : undefined}>
-            {busy ? busyLabel : confirmLabel}
+          <button className={`btn min-h-[44px] sm:min-h-0 ${danger ? 'btn-danger' : 'btn-primary'} ${khoa === undefined ? '' : 'nut-khoa-giay'}`} onClick={onConfirm} disabled={busy || confirmDisabled || !!khoa} title={confirmDisabled ? confirmTitle : undefined}>
+            {busy ? busyLabel : confirmLabel}{khoa && !busy ? ` (${khoa})` : ''}
           </button>
         </>
       }>
