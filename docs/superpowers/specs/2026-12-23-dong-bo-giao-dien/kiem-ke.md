@@ -119,3 +119,6 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 1. Panel GV chấm Speaking mở đè lên panel việc (C3): đổi cách mở là đổi luồng.
 2. B1 tới B5: đổi từ hộp giữa màn sang hộp cạnh nút hoặc panel, thao tác giữ nguyên; PTA xem có phép kiểm nào bám vào hộp giữa màn không.
 3. Thêm học viên, Tạo nhiều lớp, Xếp nhiều MT phủ cả màn (C7): nếu chủ SP chọn đổi thành panel thì PTA lên kế hoạch riêng.
+4. Phép kiểm cỡ chữ K-CHU-1 đã nới cho lớp `.hs-` (15 · 18 · 21 · 52) theo mockup v57; `DESIGN.md` phần cỡ chữ cần ghi thêm ngoại lệ này ở bước 4.0.
+5. Case: `attemptId` luôn bị dời sang lượt mới nhất (`server/src/cases/sos.ts`), nên web phải suy lượt mở Case từ `attempts` + `openedOn` (`luotMoCase` trong `shared/domain/catLoTrinh.ts`; đối chiếu bản chép: đúng 1515, sai 44). Muốn đúng hết thì máy chủ gửi thẳng lượt lúc mở.
+6. Tab "Lộ trình & lớp" đổi tên thành "Hành trình" chỉ ở trang Hồ sơ HV; `HO_SO_TAB_LABEL` và hướng dẫn trong app (`shared/huongDan/`) còn tên cũ và khối "Các lộ trình", sửa chung khi viết lại hướng dẫn.

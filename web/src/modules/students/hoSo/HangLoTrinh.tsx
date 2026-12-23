@@ -10,7 +10,7 @@ export type LoTrinhCua = { id: number; route: string | null; label: string; rati
 export const loTrinhNay = (ds: LoTrinhCua[]): number | null => ([...ds].reverse().find((c) => c.status === 'active') ?? ds[ds.length - 1])?.id ?? null;
 
 /** "Fast Track LT2" · "Beginner" — lộ trình Khác lấy tên người dùng đặt ở `/lo-trinh` ("Fast Track · {tên}"). */
-const tenLt = (c: LoTrinhCua, d?: DongCacLoTrinh) => (!c.route ? dich(c.label) : d ? dich(d.ten).replace(' · ', ' ') : `Fast Track ${tenRoute(c)}`);
+export const tenLt = (c: LoTrinhCua, d?: DongCacLoTrinh) => (!c.route ? dich(c.label) : d ? dich(d.ten).replace(' · ', ' ') : `Fast Track ${tenRoute(c)}`);
 
 /** Dòng nhỏ dưới tên: đang học tới đâu, hoặc kết quả của lộ trình đã đóng ("Thi thật 4.5" · "Final 62%, chưa đạt"). `nay` = chữ của lộ trình đang chạy. */
 function chuPhu(c: LoTrinhCua, d: DongCacLoTrinh | undefined, nay: string): string {

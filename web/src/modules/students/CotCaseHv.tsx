@@ -10,16 +10,16 @@ import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { deadlineView, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
+import { deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { LuotD } from './HanhTrinhKyNang.tsx';
 
 /** Mở một Case trong cột (Việc của tôi, chart): `n` đổi → khối Case dựng lại đúng view (`viec`) / cuộn tới PA (`paId`). */
 export type MoCot = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa'; n: number };
 
-type CaseCard = SkillBoardRow['cases'][number];
+export type CaseCard = SkillBoardRow['cases'][number];
 type Dong = { c: CaseCard; r: SkillBoardRow };
-const dong = (c: CaseCard) => c.status === 'done' || c.trangThaiV4.t === 'da-huy';
+export const dong = (c: CaseCard) => c.status === 'done' || c.trangThaiV4.t === 'da-huy';
 
 /** Quá số này thì Case đã đóng gập bớt, bấm "Xem thêm". */
 const DONG_HIEN = 3;
@@ -35,9 +35,28 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
       const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
       return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `Mock Test ${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : d.toFixed(1)}` : null, tren: d < 0, iso: a.weekStart! } }];
     });
-  const i = ds.findIndex(({ a }) => c.attempts.some((x) => x.attemptNo === a.attemptNo && x.attemptKind === a.kind));
+  const mo = luotMoCase(c), i = mo ? ds.findIndex(({ a }) => mo.attemptNo === a.attemptNo && mo.attemptKind === a.kind) : -1;
   if (i < 0) return { mo: null, sau: null };
   return { mo: ds[i].o, sau: ds.slice(i + 1).filter((x) => !dong(c) || !c.closedOn || x.o.iso <= c.closedOn).at(-1)?.o ?? null };
+}
+
+/** Mọi trường của một Case ở dạng để vẽ — một nguồn cho cột Case (tab Học thuật) và hàng Case mở ra ở tab Hành trình. */
+export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNay, toi, daThi = false }: { attempts: LuotD[]; ratio: boolean; homNay: string; toi: number | null; daThi?: boolean }) {
+  const v = c.viecTiep;
+  const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay }) : null;
+  const pa = c.plans.find((x) => x.status === 'started' || x.status === 'planned') ?? null;
+  const nguoi = dong(c) ? c.plans.find((p) => p.performer)?.performer ?? null : c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
+  const chuHan = han && v?.han ? <span title={han.text} className={`inline-flex items-center tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngayNgan(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu
+  const ten = c.tenSos ? dich(r.label) : c.title;
+  const lyDo = c.issueLabel ? dich(c.issueLabel) : c.title.replace(/\s*\[SOS \d\]\s*$/, '');
+  /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
+  const paHien = pa ?? (dong(c) ? c.plans.at(-1) ?? null : null);
+  const chuPa = paHien ? paHien.name : dong(c) ? '–' : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
+  const phuPa = paHien?.soBuoi ? t('{n}/{m} buổi', { n: paHien.daDay ?? 0, m: paHien.soBuoi }) : !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
+  const d = diemCase(c, r.category, attempts, ratio);
+  const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
+  const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={dich(c.trangThaiV4.chu)} title={dich(c.trangThaiV4.chu)} />;   // mockup v57: đang mở = vàng, đã đóng = xám
+  return { nguoi, chuHan, ten, lyDo, paHien, chuPa, phuPa, d, tuan, tt };
 }
 
 /**
@@ -83,26 +102,13 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
   const veDong = ({ c, r }: Dong) => {
     const ep = yeuCau?.caseId === c.id && daDong[c.id] !== yeuCau.n ? yeuCau : null;
     const moRa = !ngan && (!!ep || !!tay[c.id]);
-    const v = c.viecTiep;
-    const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay }) : null;
-    const pa = c.plans.find((x) => x.status === 'started' || x.status === 'planned') ?? null;
+    const { nguoi, chuHan, ten, lyDo, paHien, chuPa, phuPa, d, tuan, tt } = tinhCase(c, r, { attempts, ratio, homNay, toi, daThi });
     /* Rà ngoài 01 B3: gập khi đang mở theo yêu cầu (ep) phải tiêu yêu cầu đó, không thì `!!ep` giữ Case mở. Yêu cầu mới (`mo.n` khác) vẫn mở đúng PA. */
     const bat = () => {
       if (ngan) return onMoNgan!(c.id);
       if (ep && moRa) setDaDong((x) => ({ ...x, [c.id]: ep.n }));
       setTay((x) => ({ ...x, [c.id]: !moRa }));
     };
-    const nguoi = dong(c) ? c.plans.find((p) => p.performer)?.performer ?? null : c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
-    const chuHan = han && v?.han ? <span title={han.text} className={`inline-flex items-center tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngayNgan(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu
-    const ten = c.tenSos ? dich(r.label) : c.title;
-    const lyDo = c.issueLabel ? dich(c.issueLabel) : c.title.replace(/\s*\[SOS \d\]\s*$/, '');
-    /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
-    const paHien = pa ?? (dong(c) ? c.plans.at(-1) ?? null : null);
-    const chuPa = paHien ? paHien.name : dong(c) ? '–' : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
-    const phuPa = paHien?.soBuoi ? t('{n}/{m} buổi', { n: paHien.daDay ?? 0, m: paHien.soBuoi }) : !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
-    const d = diemCase(c, r.category, attempts, ratio);
-    const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
-    const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={dich(c.trangThaiV4.chu)} />;   // mockup v57: đang mở = vàng, đã đóng = xám
     return (
       <li key={c.id} id={`case-${c.id}`}>
         <button type="button" className={`hs-ca ${dong(c) ? 'xong' : ''}`} aria-expanded={ngan ? undefined : moRa} onClick={bat}>

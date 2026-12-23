@@ -14,7 +14,7 @@ export default {
    * `scripts/kiem-css.mjs` (trong `npm run check`) báo chữ mới trùng tên lớp để thêm vào đây.
    */
   blocklist: ['!bam', '!tran', '!cho', '!bao', '!chan', '!thu', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
-    '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls',
+    '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls', '!dau', '!cuoi',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',
     /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',
     /* N373: lớp `.hs-*` con của khối điểm Hồ sơ HV (.ten, .dam, .nay, .luon, .diem, .dich) trùng phủ định JS. */ '!ten', '!dam', '!nay', '!luon', '!diem', '!dich', '!mt', '!thi', '!vao', '!o',

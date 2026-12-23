@@ -9,16 +9,17 @@ import { Card, DaiChiXem, Empty, ErrorState, Info, Level, Outcome, Skeleton, Tar
 import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { KetLuanKhoa, MiniTestO } from './KetLuanKhoa.tsx';
-import { HanhTrinh } from './HanhTrinh.tsx';
 import { OVERALL, thiThatCua, thiThatTruocCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
 import { NutGhiTienDo, TienDoTrenLop, khopKn } from './TienDoTrenLop.tsx';
 import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
-import { CacLoTrinh, TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
+import { TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
+import { BangHanhTrinh, LopDaHoc } from './hoSo/BangHanhTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
-import { DiemKyNang, type LoTrinhHs, type LuotHs } from './hoSo/DiemKyNang.tsx';
+import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
+import type { LoTrinhHs, LuotHs } from './hoSo/oDiem.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
-import { HangLoTrinh, loTrinhNay, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
+import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
@@ -41,7 +42,7 @@ import { thongTinEmCua } from './thongTinEm.ts';
 import { TomTatLuuTru } from './TomTatLuuTru.tsx';
 import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/MenuDong.tsx';
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
-import { duongYThucHv } from '../yThuc/kieu.ts';
+import { duongYThucHv, type YThucHocVien } from '../yThuc/kieu.ts';
 import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSection.tsx';
 import { attemptHref, fmtBand, skillLabel, sosTone, studentStatusLabel } from '../../lib/format.ts';
 import {
@@ -177,7 +178,7 @@ export default function StudentDetailPage() {
   const xemYtVai = xemYThucTheoVai(useSession().session?.roles);
   /* Việc Trao đổi với PH của người khác: chỉ phía TVV (TVV, Lead TVV, CX — N52). */
   const phiaTvv = !!useSession().session?.roles?.some((r: string) => r === 'consultant' || r === VAI_LEAD_TVV || r === 'cx');
-  const yThuc = useApi<{ canRecord?: boolean; coTheBao?: boolean; coTheHoi?: boolean; gvcn?: string | null; bac?: number; bacNhan?: string | null; deXuat?: { status: string; nhan: string } | null }>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
+  const yThuc = useApi<YThucHocVien>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
   /* N354: kết quả từng lộ trình cho hàng lộ trình — cùng đường `TomTatLuuTru` / tab Hành trình; chỉ gọi khi HV có lộ trình đã đóng hoặc đã thi. */
   const canLt = !!data && ((data.cycles ?? []).some((x: LoTrinhCua) => x.status !== 'active') || !!data.buocTiep || !!data.sauThi);
   const loTrinhs = useApi<DongCacLoTrinh[]>(id && canLt ? `/students/${id}/lo-trinh` : null, [id, canLt]);
@@ -500,7 +501,7 @@ export default function StudentDetailPage() {
           { key: 'hoc-thuat', label: HO_SO_TAB_LABEL['hoc-thuat'] },
           /* GD-7 (③ K1 / K4, V22): bỏ chấm cảnh báo ở tab — việc Ý thức của người xem đã ở "Việc cần làm" (đỏ khi quá hạn). */
           { key: 'y-thuc', label: nhanTab('y-thuc'), ngan: xemYt ? t('Ý thức') : undefined },
-          { key: 'hanh-trinh', label: HO_SO_TAB_LABEL['hanh-trinh'], ngan: t('Lộ trình') },
+          { key: 'hanh-trinh', label: t('Hành trình') },
         ]} />
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-4 của trang → khoảng cách không đổi. */}
@@ -529,7 +530,7 @@ export default function StudentDetailPage() {
             */}
             <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
               {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
-                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} chon={chon} onChon={chonKn}
+                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} chon={chon} onChon={chonKn}
                   homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
                   onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             </section>
@@ -563,19 +564,17 @@ export default function StudentDetailPage() {
             : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} />}</MoViecBuoc.Provider></PanelViec60.Provider>
         )}
 
-        {tab === 'hanh-trinh' && <CacLoTrinh studentId={data.id} onTongKet={moTongKet} onBuocTiep={moBuocTiep} onHocThuat={() => setTab('hoc-thuat')} />}
-
+        {/* HÀNH TRÌNH (N373 phần 5): bảng dựng từ hồ sơ đã nạp, mở tab không gọi máy chủ; "Lớp đã học" gập sẵn, mở ra mới gọi `/hanh-trinh`. */}
         {tab === 'hanh-trinh' && (
-          <Card title={t('Hành trình học tập')} bodyClass="p-4 space-y-4">
-            {/*
-              TRỤC TUẦN THEO LỊCH THẬT, MỖI GIAI ĐOẠN MỘT TRỤC (§3.8, PR-Qb) — thay dòng thời gian
-              cũ vẽ lại đúng biểu đồ điểm đã có ở khối trên. Tự gọi máy chủ riêng theo giai đoạn
-              đang chọn, chỉ khi tab này đang mở.
-            */}
-            {/* PR-VAI-b: chương theo lớp (thay Lịch sử lớp) + trục tuần — một đường `/hanh-trinh`. */}
-            <HanhTrinh studentId={data.id} active={tab === 'hanh-trinh'}
-              onOpenCase={(caseId, paId) => setOpenCase({ caseId, paId })} />
-          </Card>
+          <>
+            {!cy ? <Empty title={t('HV chưa có lộ trình')} /> : !skillRows || !homNay ? <div className="card p-4"><Skeleton rows={6} /></div>
+              : <BangHanhTrinh key={cy.id} hv={{ id: data.id, ten: data.fullName, lop: data.currentClass?.code }} tenLt={tenLt(cy as LoTrinhCua, gLt ?? undefined)} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows}
+                lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} homNay={homNay} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tamDung={data.dauHoSo?.thongTin?.khoangDung}
+                yThuc={yThuc.data} xemYt={xemYt} khongXemCase={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase} dongLt={gLt} buocTiep={data.buocTiep}
+                nhapDiem={!laCu && !!data.viewer.coTheNhapThiThat} onNhapDiem={() => setViecQuanLy('outcome')} onTongKet={gLt && (!gLt.dangHoc || gLt.buocTiep) ? () => moTongKet(cy.id) : undefined} onBuocTiep={() => moBuocTiep(cy.id)}
+                onMoCase={(caseId) => setOpenCase({ caseId })} onDoi={daLamViec} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
+            <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />
+          </>
         )}
       </div>
 
