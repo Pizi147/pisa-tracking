@@ -4,7 +4,7 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
-import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, requireViewStudent } from '../yThuc/access.ts';
+import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { khoiPhucTraLaiKhiXoa, type TraLaiKhiXoa } from '../yThuc/traLai.ts';
@@ -101,7 +101,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
       dongBoTrangThaiCase(caseId);
     }
     if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
-    if (m.loai === 'vi_pham') chotHanXuLy([dongGoc(m, 'violations').student_id]);
+    if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id]); }   // N363: lộ trình cũ — không đụng hạn, việc đang có
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);

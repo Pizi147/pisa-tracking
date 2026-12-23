@@ -54,6 +54,7 @@ export function lopCuoiCuaLoTrinh(cycleId: number): number | null {
 /**
  * Ai được nhập: người sửa hồ sơ em như thường (`student.edit`: GVCN đang dạy, Quản lý, Quản trị; OV-8b: TVV / CX `student.edit_more`) VÀ — ngoại lệ DUY NHẤT trên hồ sơ chỉ xem —
  * GVCN của lớp cuối của lộ trình (kể cả lớp đã kết thúc, em đã Kết thúc học / Lưu trữ) và Quản lý chi nhánh.
+ * N363 (chủ SP 23/12): lộ trình đã kết thúc → mọi GV đang phân công ở lớp cuối đó cũng nhập được (chỉ mở thêm, không bớt ai).
  */
 export function coTheNhapThiThat(p: Principal, c: { id: number; student_id: number }): boolean {
   return coTheNhapThiThatVai(p, c) || duocGiao(p, 'thi_that', c.id);   // LPB-1 (N73 ⑤): người được giao đúng lộ trình này (hỏi SAU quyền vai)
@@ -64,11 +65,13 @@ function coTheNhapThiThatVai(p: Principal, c: { id: number; student_id: number }
   if ([PERMISSIONS.STUDENT_EDIT, PERMISSIONS.CYCLE_EDIT, PERMISSIONS.STUDENT_EDIT_MORE].some((q) => can(p, q, { studentId: c.student_id }))) return true;
   /* RA-2511 Q4 (chủ SP 25/11): Admin chi nhánh của em cũng nhập (việc vẫn ở TVV theo N6 — `sauThiCuaEm` không đổi). */
   if (laAdminCua(p, { studentId: c.student_id })) return true;
-  return laGvcnLopCuoi(p, c.id);
+  return laGvcnLopCuoi(p, c.id, true);
 }
-function laGvcnLopCuoi(p: Principal, cycleId: number): boolean {
+/** `gvLtCu` (N363): lộ trình đã kết thúc thì tính cả GV bộ môn của lớp cuối. */
+function laGvcnLopCuoi(p: Principal, cycleId: number, gvLtCu = false): boolean {
   const lop = lopCuoiCuaLoTrinh(cycleId);
-  return !!lop && !!db().prepare(`SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND is_core = 1 AND status = 'active'`).get(p.userId, lop);
+  return !!lop && !!db().prepare(`SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active'
+    AND (is_core = 1${gvLtCu ? " OR EXISTS (SELECT 1 FROM learning_cycles WHERE id = ? AND status != 'active')" : ''})`).get(p.userId, lop, ...(gvLtCu ? [cycleId] : []));
 }
 /**
  * OV-13q → SV-TVV-VIEC: ai GIA HẠN được — chỉ "chờ bước tiếp" (người chọn được bước tiếp, cùng `coTheChon` của Bước tiếp: QL / QT / TVV / CX; em ở Lưu trữ thêm Admin — N224 ①).

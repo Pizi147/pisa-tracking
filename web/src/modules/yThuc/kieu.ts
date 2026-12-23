@@ -152,6 +152,8 @@ export type YThucHocVien = {
   canManage: boolean; canRecord: boolean; canSuaKhai: boolean; coTheKhai: boolean;
   /** N304: lộ trình cũ — chỉ đọc. */
   chiXem?: boolean;
+  /** N363: lộ trình cũ — người xem thêm / sửa được vi phạm, nhắc nhở của nó. */
+  suaViPhamCu?: boolean;
   /** MA-QL-VIEC: QL / Quản trị áp thẳng cách khác Nâng 1 bậc (máy chủ `yThucHocVien`). */
   qlApThang?: boolean;
   /** N70: người xem sửa bậc đã khai thì gửi Head duyệt (GVCN) — Head / Quản trị áp ngay. */

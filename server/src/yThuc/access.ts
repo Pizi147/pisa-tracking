@@ -113,9 +113,11 @@ export function requireManageDiscipline(p: Principal, studentId: number, message
 }
 
 /** Vi phạm này sửa/hủy được không: người ghi (vi phạm của chính mình), hoặc người xử lý Ý thức của học viên (V10). */
-export function canEditViolation(p: Principal, v: { student_id: number; reported_by: number; id?: number }): boolean {
-  if (v.reported_by === p.userId && can(p, PERMISSIONS.VIOLATION_RECORD, studentCtx(v.student_id))) return true;
-  return canManageDiscipline(p, v.student_id) || (v.id != null && nguoiNhanTraLai(p.userId, v.id));
+export function canEditViolation(p: Principal, v: { student_id: number; reported_by: number; cycle_id: number | null; id?: number }): boolean {
+  if (canManageDiscipline(p, v.student_id)) return true;
+  /* N363: vi phạm của lộ trình cũ — người ghi không còn quyền, chỉ GVCN và cấp cao hơn. */
+  if (v.reported_by === p.userId && can(p, PERMISSIONS.VIOLATION_RECORD, studentCtx(v.student_id)) && !laLanLoTrinhCu(v)) return true;
+  return v.id != null && nguoiNhanTraLai(p.userId, v.id);
 }
 
 /**
@@ -136,7 +138,7 @@ export const EDIT_VIOLATION_MESSAGE =
 
 /** Kho tệp: quyền của vi phạm làm chủ. Xem = quyền xem học viên; thêm/gỡ = quyền sửa vi phạm đó. */
 export function violationOwner(violationId: number) {
-  const v = db().prepare('SELECT student_id, reported_by FROM violations WHERE id = ?').get(violationId) as any;
+  const v = db().prepare('SELECT student_id, reported_by, cycle_id FROM violations WHERE id = ?').get(violationId) as any;
   if (!v) throw notFound('Không tìm thấy vi phạm');
   /* N287: người giữ việc "Vi phạm bị trả lại" còn mở sửa được cả bằng chứng của đúng vi phạm đó, dù không xem được HV. */
   const xem = (p: Principal, them = false) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId) && !(them && duocGiaoViPham(p, v.student_id))) requireViewStudent(p, v.student_id); };

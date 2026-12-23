@@ -18,8 +18,9 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
 import { tinViPhamTvv } from './nhacNho.ts';
+import { lopCuoiCuaLoTrinh } from '../loTrinh/thiThat.ts';
 import {
-  EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, lopGanNhat, requireRecordViolation, requireViewClass, requireViewStudent,
+  EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, laLanLoTrinhCu, lopGanNhat, requireManageDiscipline, requireRecordViolation, requireViewClass, requireViewStudent,
 } from './access.ts';
 
 /**
@@ -84,6 +85,18 @@ function lopGhiViPham(studentId: number): number {
   const lop = lopGanNhat(studentId);
   if (!lop) throw loi(400, 'HV chưa xếp lớp — xếp lớp trước khi ghi vi phạm.');
   return lop;
+}
+
+/**
+ * N363: ghi vào lộ trình CŨ (`cycleId` ngoài chuỗi đang học) — chỉ GVCN và cấp cao hơn (`discipline.manage`). `null` = ghi như thường. Vi phạm này chỉ là dòng ghi
+ * + nhật ký: không đổi mức, hạn, việc, chuông của lộ trình đang học.
+ */
+function ghiLoTrinhCu(p: Principal, studentId: number, cycleId: number | null | undefined): { cycleId: number; classId: number } | null {
+  if (cycleId == null) return null;
+  if (!db().prepare('SELECT 1 FROM learning_cycles WHERE id = ? AND student_id = ?').get(cycleId, studentId)) throw badRequest('Lộ trình không phải của học viên này.');
+  if (!laLanLoTrinhCu({ student_id: studentId, cycle_id: cycleId })) return null;
+  requireManageDiscipline(p, studentId, 'Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.');
+  return { cycleId, classId: lopCuoiCuaLoTrinh(cycleId) ?? lopGhiViPham(studentId) };
 }
 
 export function shapeViolation(r: any, em?: EmYThuc): ViolationView {
@@ -308,16 +321,19 @@ export function recordViolation(p: Principal, input: {
   idempotencyKey?: string | null;
   /** TINH-HINH: "Chỉ nhắc nhở". */
   chiNhac?: boolean;
+  /** N363: lộ trình hồ sơ đang mở. Trong chuỗi đang học = ghi như thường. */
+  cycleId?: number | null;
 }): { violation: ViolationView; similar: ViolationView[] } {
   const student = loadStudent(input.studentId);
-  requireRecordViolation(p, input.studentId);
-  const classId = lopGhiViPham(input.studentId);
+  const cu = ghiLoTrinhCu(p, input.studentId, input.cycleId);
+  if (!cu) requireRecordViolation(p, input.studentId);
+  const classId = cu?.classId ?? lopGhiViPham(input.studentId);
 
   const key = input.idempotencyKey?.trim() || null;
   if (key) {
     /* V07: gửi lại cùng một request (bấm hai lần, thử lại sau lỗi mạng) không tạo dòng thứ hai và không ghi audit thêm. */
-    const cu = daGhiTheoKhoa(p, input.studentId, db().prepare('SELECT id, student_id, reported_by FROM violations WHERE idempotency_key = ?').get(key));
-    if (cu) return { violation: loadViolation(cu), similar: [] };
+    const daGhi = daGhiTheoKhoa(p, input.studentId, db().prepare('SELECT id, student_id, reported_by FROM violations WHERE idempotency_key = ?').get(key));
+    if (daGhi) return { violation: loadViolation(daGhi), similar: [] };
   }
 
   const categories = checkCategories(input);
@@ -332,9 +348,10 @@ export function recordViolation(p: Principal, input: {
   const truocBatBuoc = dangBatBuoc(input.studentId, emTruoc);
 
   const id = tx(() => {
-    dongDotXuLyCu([emTruoc]);
-    const newId = ghiMotViPham(p, student, classId, currentCycle(input.studentId)?.id ?? null, demoToday(),
+    if (!cu) dongDotXuLyCu([emTruoc]);
+    const newId = ghiMotViPham(p, student, classId, cu?.cycleId ?? currentCycle(input.studentId)?.id ?? null, demoToday(),
       { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac, gvcnTuGhi: emTruoc.gvcnId === p.userId }, key);
+    if (cu) { xoaNho(); return newId; }
     xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
     baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac });   // LG-11: nhắc nhở cũng là tin
     chotHanXuLy([input.studentId]);
@@ -356,6 +373,8 @@ export function recordViolations(p: Principal, input: {
   studentIds: number[]; lines: DongViPhamVao[]; moTaRieng?: Record<string, string> | null; idempotencyKey: string;
   /** TINH-HINH: "Chỉ nhắc nhở" — một lựa chọn cho cả lần lưu (mọi dòng, mọi em). */
   chiNhac?: boolean;
+  /** N363: lộ trình hồ sơ đang mở (chỉ khi ghi cho một HV). */
+  cycleId?: number | null;
 }): { ok: { studentId: number; ids: number[] }[]; loi: { studentId: number; loi: string; ma: number }[] } {
   const ids = Array.isArray(input.studentIds) ? input.studentIds : [];
   if (!ids.length || ids.length > LO_GHI_VI_PHAM || new Set(ids).size !== ids.length || !ids.every((x) => Number.isInteger(x) && x > 0)) {
@@ -365,6 +384,8 @@ export function recordViolations(p: Principal, input: {
   if (!lines.length || lines.length > VI_PHAM_TOI_DA_DONG) throw loi(400, 'Mỗi học viên ghi từ 1 đến {n} vi phạm.', { n: VI_PHAM_TOI_DA_DONG });
   if (!lines.every((l) => l && typeof l === 'object')) throw badRequest('Vi phạm: dòng không hợp lệ.');
   if (ids.length > 1 && lines.length > 1) throw badRequest('Chọn nhiều học viên thì ghi một vi phạm.');
+  if (ids.length > 1 && input.cycleId != null) throw badRequest('Ghi vào lộ trình cũ: một học viên mỗi lần.');
+  const ltCu = ids.length === 1 ? ghiLoTrinhCu(p, ids[0], input.cycleId) : null;
   const key = String(input.idempotencyKey ?? '').trim();
   if (key.length < 8 || key.length > 80) throw badRequest('Thiếu khoá gửi (idempotencyKey).');
   const today = demoToday();
@@ -398,12 +419,12 @@ export function recordViolations(p: Principal, input: {
     try {
       const student = students.get(sid);
       if (!student) throw notFound('Không tìm thấy học viên');
-      requireRecordViolation(p, sid);
-      const classId = lopGhiViPham(sid);
+      if (!ltCu) requireRecordViolation(p, sid);
+      const classId = ltCu?.classId ?? lopGhiViPham(sid);
       const cu = dong.map((_, i) => daGhiTheoKhoa(p, sid, daCo.get(khoa(sid, i))));
       if (cu.every((x) => x !== null)) { ok.push({ studentId: sid, ids: cu as number[] }); continue; }
       const emT = truoc.get(sid)!;
-      const cycleId = currentCycle(sid)?.id ?? null;
+      const cycleId = ltCu?.cycleId ?? currentCycle(sid)?.id ?? null;
       const moi = tx(() => dong.map((dg, i) => cu[i] ?? ghiMotViPham(p, student, classId, cycleId, today, {
         categories: dg.categories, occurredOn: dg.occurredOn, ten: dg.ten, moTa: moTaRieng.get(sid) ?? dg.moTa,
         skills: dg.skills ?? monMacDinh(p, classId, today), chiNhac: !!input.chiNhac, gvcnTuGhi: emT.gvcnId === p.userId,
@@ -416,7 +437,8 @@ export function recordViolations(p: Principal, input: {
     }
   }
   /* Sau cả lô: MỘT lần tính lại trạng thái các em vừa ghi → báo GVCN (dedup mỗi em mỗi ngày) + chốt hạn xử lý. */
-  if (viec.length) {
+  if (viec.length && ltCu) xoaNho();
+  else if (viec.length) {
     dongDotXuLyCu(viec.map((v) => truoc.get(v.sid)!));
     xoaNho();
     const sau = trangThaiYThuc(viec.map((v) => v.sid));
@@ -499,6 +521,7 @@ export function editViolation(p: Principal, id: number, patch: {
   if (occurredOn !== row.occurred_on) changes.push(['occurred_on', row.occurred_on, occurredOn]);
   if (chiNhac !== !!row.chi_nhac) changes.push(['chi_nhac', row.chi_nhac ? '1' : '0', chiNhac ? '1' : '0']);
   if (!changes.length) return shapeViolation(row);
+  const cu = laLanLoTrinhCu(row);   // N363: lộ trình cũ — không đụng hạn, việc của lộ trình đang học
 
   tx(() => {
     /* N205 A04: phiên bản tăng ngặt (hai lần sửa trong cùng mili giây vẫn khác nhau) và so NGAY trong câu ghi — lời ghi khác chen giữa lúc đọc và lúc ghi
@@ -514,7 +537,7 @@ export function editViolation(p: Principal, id: number, patch: {
       throw conflict(VUA_SUA_VP, banMoiVp(loadRow(id)));
     }
     for (const [field, from, to] of changes) addHistory(id, field, from, to, p.userId);
-    chotHanXuLy([row.student_id]);
+    if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
     writeAudit({
       actorUserId: p.userId, action: 'violation.edit', entityType: 'violation', entityId: id,
       entityLabel: `${row.student_code} · ${nhanNhomViPham(categories)}`,
@@ -556,6 +579,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
   /* Tệp trong kho chỉ xoá SAU KHI giao dịch chốt — giao dịch lui thì dòng còn mà tệp mất là không hoàn tác được. */
   /* Q-RL2a: chụp vào thùng rác cùng giao dịch — Hoàn tác / Khôi phục 30 ngày; tệp trong kho giữ tới khi dọn thùng rác. */
   const chup = new BoChup(db());
+  const cu = laLanLoTrinhCu(row);   // N363
   return tx(() => {
     const measureIds = (db().prepare('SELECT measure_id FROM measure_violations WHERE violation_id = ? ORDER BY measure_id').all(id) as any[])
       .map((r) => r.measure_id as number);
@@ -586,7 +610,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     chup.chay('DELETE FROM measure_violations WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violation_history WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violations WHERE id = ?', id);
-    chotHanXuLy([row.student_id]);
+    if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
     const tenHv = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(row.student_id) as any)?.full_name;
     const thungRacId = ghiThungRac(db(), { loai: 'vi_pham', doiTuongId: id, nhan: [nhanNhomViPham(nhomViPham(row)), tenHv, row.student_code].filter(Boolean).join(' · '),
       hocVienId: row.student_id, classId: row.class_id ?? null, nguoi: p.userId, chup, ...(traLaiKhiXoa.mo.length ? { phu: { traLai: traLaiKhiXoa } } : {}) });

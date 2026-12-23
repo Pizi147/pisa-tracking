@@ -1,0 +1,12 @@
+/** Đợt 13: lộ trình cũ ai sửa được (N363) … Khoá = chữ Việt (web + câu lỗi máy chủ). */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT13 = {
+  'Lộ trình đã kết thúc': 'Pathway has ended',
+  'Còn chờ điểm.': 'Awaiting scores.',
+  'GV lớp đó, GVCN, Head hoặc Quản trị sửa được.': 'That class’s teachers, the core teacher, Heads or Admins can edit.',
+  'Lộ trình {lt} đã kết thúc: GV lớp đó, GVCN, Head hoặc Quản trị sửa được.': 'Pathway {lt} has ended: that class’s teachers, the core teacher, Heads or Admins can edit.',
+  'Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.': 'Violations of a past pathway: only the core teacher or Head can record.',
+  'Lộ trình không phải của học viên này.': 'This pathway does not belong to this student.',
+  'Ghi vào lộ trình cũ: một học viên mỗi lần.': 'Past pathway: record one student at a time.',
+} satisfies Record<string, Dich>;

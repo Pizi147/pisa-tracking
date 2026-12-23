@@ -4,7 +4,7 @@ import type { Principal } from '../permissions.ts';
 import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { capNhatConOCho } from './conOCho.ts';
-import { refreshOutcome } from './attempts.ts';
+import { luotChiGhiDiem, refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
 
 /**
@@ -68,6 +68,7 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa điểm trực tiếp ở ô.', { n: HOAN_TAC_PHUT });
+  const chiGhi = luotChiGhiDiem(g.doi_tuong_id);   // N363
   return tx(() => {
     /* Ô vừa nhập = dòng ô có điểm khác bản chụp (Writing vào phần đã huỷ chụp cả hai task). */
     const cacO = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores')
@@ -79,7 +80,7 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
       /* Writing: task kia có điểm sau đó thì phần thi không còn "đã huỷ" được nữa. */
       if (conn.prepare(`SELECT 1 FROM assessment_scores s JOIN attempt_skills k ON k.attempt_id = s.attempt_id AND k.sit_status = 'cancelled' AND k.skill = CASE WHEN s.skill LIKE 'writing%' THEN 'writing' ELSE s.skill END
           WHERE s.attempt_id = ? AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)`).get(g.doi_tuong_id)) throw loi(409, 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.');
-      refreshOutcome(p, g.doi_tuong_id);
+      refreshOutcome(p, g.doi_tuong_id, false, chiGhi);
     }
     capNhatConOCho([g.doi_tuong_id]);
     writeAudit(g.bang === 'thuong'

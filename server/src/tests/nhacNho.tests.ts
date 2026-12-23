@@ -408,7 +408,7 @@ export async function runNhacNhoTests(t: any) {
     const doc = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8');
     assert(/duongYThucHv = \(id: number \| string, loTrinh\?/.test(doc('yThuc/kieu.ts')), 'địa chỉ chưa nhận lộ trình');
     assert(/duongYThucHv\(id, p\.loTrinh\)/.test(doc('students/StudentDetailPage.tsx')) && /<StudentYThucSection [^>]*loTrinh=\{p\.loTrinh\}/.test(doc('students/StudentDetailPage.tsx')), 'hồ sơ chưa truyền');
-    assert(/duongYThucHv\(studentId, loTrinh\)/.test(doc('yThuc/StudentYThucSection.tsx')) && /chiXem=\{d\.chiXem\}/.test(doc('yThuc/StudentYThucSection.tsx')) && /d\.canEdit && !chiXem/.test(doc('yThuc/ChiTietViPham.tsx')), 'hộp vi phạm còn sửa được');
+    assert(/duongYThucHv\(studentId, loTrinh\)/.test(doc('yThuc/StudentYThucSection.tsx')) && /chiXem=\{d\.chiXem\}/.test(doc('yThuc/StudentYThucSection.tsx')) && /const suaDuoc = d\.canEdit;/.test(doc('yThuc/ChiTietViPham.tsx')) && /coThe && !traLai && !chiXem/.test(doc('yThuc/ChiTietViPham.tsx')), 'hộp vi phạm còn sửa được');
   });
 
   // ------------------------------------------------------------------ hạn đợt cũ

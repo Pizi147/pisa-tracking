@@ -815,6 +815,8 @@ export type YThucHocVien = {
   phamVi: 'chuoi' | 'tat-ca';
   /** N304: đang xem lộ trình cũ — chỉ đọc (mọi quyền ghi đã tắt). */
   chiXem?: true;
+  /** N363: lộ trình cũ — GVCN và cấp cao hơn vẫn thêm / sửa / xoá vi phạm (lần xử lý thì không). */
+  suaViPhamCu?: boolean;
   viPham: (ViolationView & { soTep: number })[];
   macDinh: { tick: number[]; cuHon: number[] };
   dongThoiGian: DongThoiGianYt[];
@@ -850,7 +852,7 @@ function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThu
   /* Vi phạm của đề xuất chờ Head / đã duyệt: chỉ hiện ở dòng của lần đó, như lần đã xử lý. */
   const trongDeXuat = new Set(em.xuLy.filter((m) => m.status === 'cho_duyet' || m.status === 'da_duyet').flatMap((m) => m.violationIds));
   return {
-    studentId, ten: hv.full_name, maHv: hv.student_code, homNay, chiXem: true,
+    studentId, ten: hv.full_name, maHv: hv.student_code, homNay, chiXem: true, suaViPhamCu: canManageDiscipline(p, studentId),
     canManage: false, canRecord: false, canSuaKhai: false, coTheKhai: false, qlApThang: false, suaKhaiCanDuyet: false, coTheBao: false, coTheHoi: false, moHopDuyet: false,
     chuoi: { nhan: em.nhanChuoi, cycleIds: em.chuoi, soXuLy: em.soXuLyChuoi },
     bac: em.bac, bacNhan: em.bac > 0 ? nhanLoaiXuLy(kindCuaBac(em.bac)) : null,
