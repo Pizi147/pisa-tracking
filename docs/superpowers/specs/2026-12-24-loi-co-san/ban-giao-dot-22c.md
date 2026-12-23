@@ -78,7 +78,9 @@ Không có.
 
 ## Ảnh
 
-Đã chụp cả màn 1440 và 1280, trước và sau, cho cả ba việc. Ảnh nằm ở máy cloud, không commit (K14) và mất khi phiên đóng, nên PTA chụp lại ở máy nếu cần ảnh cặp cho PR. Chưa chụp nền tối.
+Đã chụp cả màn 1440 và 1280, trước và sau, cho cả ba việc. Ảnh nằm ở máy cloud, không commit (K14) và mất khi phiên đóng, nên PTA chụp lại ở máy nếu cần ảnh cặp cho PR. Chưa chụp nền tối. Ảnh chụp trước khi gộp nền Đợt 20b, chưa chụp lại sau gộp.
+
+Hai chỗ nhỏ thấy khi xem lại ảnh, chưa sửa: ở Theo dõi Báo cáo PH, đầu cột Nhận xét chung ngắt thành "GVCN ·" rồi mới tới ngày ở dòng dưới; ở Tổng kết FT, chip hai dòng để lại dấu "·" cuối dòng đầu ("SOS 3 ·" / "L, R, W, S").
 
 ## Máy kiểm giao diện
 
@@ -89,8 +91,8 @@ Không có.
 
 ## Kết quả check
 
-`npm run check` đầy đủ ở `d6b093e42` (sau đó chỉ thêm tệp này): **EXIT 0**.
-- 8610 phép kiểm và 98 phép tốc độ đạt; main `899ef9eef` chạy cùng máy: 8602 và 98, EXIT 0.
+Nền mới: gộp Đợt 20b `b410a51d4` (đã chứa main có Đợt 16c, 20a), không vướng. `npm run check` đầy đủ ở `204eadec9` (sau đó chỉ sửa tệp này): **EXIT 0**.
+- 8644 phép kiểm đạt, 0 đỏ. Tốc độ: 98 đạt.
+- SQLD chạy thật: 5 đạt (cài `@sqld/linux-x64` tạm, không commit tệp gói).
 - `tsc` web và chín bước kiem-* đạt.
-- SQLD bỏ qua: máy cloud không có `sqld`, các ca Hrana chưa chạy (main cũng vậy).
-- Chưa gộp main mới hơn `899ef9eef`.
+- Lần trước, trên nền `899ef9eef`: 8610 và 98 đạt, SQLD bỏ qua.
