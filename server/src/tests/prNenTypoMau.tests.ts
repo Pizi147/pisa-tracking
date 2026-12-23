@@ -52,6 +52,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       const n = Number(m[2]);
       /* G13 ngoại lệ duy nhất (chủ SP 30/10): `.tvv` 11 px — tên TVV dưới tên HV ở bảng em hồ sơ lớp (BANG-EM-GON). */
       if (n === 11 && m[1].trim().endsWith('.tvv')) continue;
+      /* Hồ sơ HV mới (N373, mockup `thiet-ke/v57/ho-so-hv.html` chủ SP duyệt 23/12, "giống mockup càng giống càng tốt"): tên khối 15, điểm mốc 18 / 21, Overall 52. Chỉ lớp `hs-`. */
+      if ([15, 18, 21, 52].includes(n) && m[1].split(',').every((x) => /\.hs-/.test(x))) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

@@ -4,15 +4,15 @@ import { xepCase, type SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { NganCase, type DaXoaCase } from './NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
 import { invalidate } from '../../lib/api.ts';
-import { ChipSos } from '../../ui/ChipSos.tsx';
+import { fmtBand } from '../../lib/format.ts';
 import { NhanTrangThai } from '../../ui/ui.tsx';
 import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
-import { IconGap, IconNguoi } from '../../ui/BieuTuong.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { deadlineView, ngayNgan, type DeadlineKind } from '@shared/domain/index.ts';
+import { deadlineView, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import type { LuotD } from './HanhTrinhKyNang.tsx';
 
 /** Mở một Case trong cột (Việc của tôi, chart): `n` đổi → khối Case dựng lại đúng view (`viec`) / cuộn tới PA (`paId`). */
 export type MoCot = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa'; n: number };
@@ -21,15 +21,34 @@ type CaseCard = SkillBoardRow['cases'][number];
 type Dong = { c: CaseCard; r: SkillBoardRow };
 const dong = (c: CaseCard) => c.status === 'done' || c.trangThaiV4.t === 'da-huy';
 
+/** Quá số này thì Case đã đóng gập bớt, bấm "Xem thêm". */
+const DONG_HIEN = 3;
+type DiemO = { ten: string; chu: string; thieu: string | null; tren: boolean; iso: string };
+
+/** Điểm của kỹ năng lúc mở Case và ở lần đo mới nhất sau đó (Case đã đóng: tới ngày đóng). Case không gắn lượt nào thì không có. */
+function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): { mo: DiemO | null; sau: DiemO | null } {
+  const ds = attempts.filter((a) => a.weekStart && a.status !== 'cancelled').sort((x, y) => x.weekStart!.localeCompare(y.weekStart!) || x.attemptNo - y.attemptNo)
+    .flatMap((a) => {
+      const o = ratio ? a.skills?.find((x) => x.skill === kn) : null;
+      const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null) : a.diemKn?.[kn] ?? null;
+      if (v == null) return [];
+      const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
+      return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `Mock Test ${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : d.toFixed(1)}` : null, tren: d < 0, iso: a.weekStart! } }];
+    });
+  const i = ds.findIndex(({ a }) => c.attempts.some((x) => x.attemptNo === a.attemptNo && x.attemptKind === a.kind));
+  if (i < 0) return { mo: null, sau: null };
+  return { mo: ds[i].o, sau: ds.slice(i + 1).filter((x) => !dong(c) || !c.closedOn || x.o.iso <= c.closedOn).at(-1)?.o ?? null };
+}
+
 /**
- * CASE & PHƯƠNG ÁN — cột phải hồ sơ HV (U02, mockup `thiet-ke/audit-0311/u02-ho-so-hv.html`, UA-Q1 / N33 ①): mỗi Case MỘT dòng tóm tắt (thẻ kỹ năng · tên · SOS ·
- * hạn | thẻ điểm MT · PA · phụ trách) đọc từ bảng kỹ năng đã nạp — không gọi thêm. Xếp: việc của người xem → quá hạn → còn lại; Case của người xem (hoặc Case duy nhất)
- * mở sẵn, bấm dòng mở / gập, mở nhiều được; Case đã đóng / huỷ gập "n Case đã đóng". Case mở = Ngăn Case đặt THẲNG trong cột (`KhungTrongCot`, giữ mọi thao tác)
- * — chỉ Case đang mở mới gọi `/cases/:id`. Nút việc của người xem ở dòng tóm tắt (một việc một chỗ).
+ * CASE (N373 phần 4, mockup `thiet-ke/v57/ho-so-hv.html` `dongCase`): mỗi Case một hàng, mỗi trường một cột có tên: Tuần (Overall: Kỹ năng) · trạng thái · Nguyên nhân ·
+ * Phương án · Kết quả (điểm lúc mở → lần đo mới nhất) · Người thực hiện · Mở. Đọc từ bảng kỹ năng và lượt Test đã nạp, không gọi thêm. Xếp: việc của người xem → quá hạn → còn
+ * lại; Case đã đóng ngay dưới, chữ mờ. Bấm hàng = Ngăn Case mở NGAY DƯỚI hàng (`KhungTrongCot`, giữ mọi thao tác), chỉ Case đang mở mới gọi `/cases/:id`.
  */
-export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, onMoNgan, daThi = false, khongXem = false }: {
-  rows: SkillBoardRow[]; tenKn: string; mo: MoCot | null; hocVien: string; lop?: string | null;
-  onReport?: (category: string) => void; onChanged: () => void;
+export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onReport, onChanged, onMoNgan, daThi = false, khongXem = false }: {
+  rows: SkillBoardRow[]; attempts: LuotD[]; ratio: boolean; tenKn: string; mo: MoCot | null; hocVien: string; lop?: string | null;
+  /** Đang chọn một kỹ năng thì form mở sẵn kỹ năng đó; Overall (null) thì người báo tự chọn. */
+  onReport?: (category: string | null) => void; onChanged: () => void;
   /** GD-7 (③ K8a): điện thoại — bấm dòng Case mở Ngăn Case toàn màn (nơi gọi), không bung Case trong trang. */
   onMoNgan?: (caseId: number) => void;
   /** A3-21 · N46 (③ K9a): em đã có KQ thi thật — việc Case / PA không còn (máy chủ ẩn): một câu đầu cột, ô hạn trống; Case vẫn hiện (dữ liệu giữ). */
@@ -45,7 +64,7 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
   const [lai, setLai] = useState<Record<number, number>>({});
   /* Lần mở (`mo.n`) đã đóng — dựng lại không mở form lần nữa. */
   const [daDong, setDaDong] = useState<Record<number, number>>({});
-  /* Bấm dòng: mở / gập do tay (thắng mặc định). Nút việc ở dòng: mở Case thẳng view việc. */
+  /* Bấm hàng: mở / gập. Mặc định gập hết, đúng mockup v57 (trước: Case của người xem mở sẵn, đẩy cả bảng xuống). */
   const [tay, setTay] = useState<Record<number, boolean>>({});
   const [moDong, setMoDong] = useState(false);
   /* P1 G2-01: Case vừa xoá — dải "Đã xoá … Hoàn tác" giữ ĐÚNG chỗ dòng Case (`i`) 10 giây dù danh sách đã tải lại (Case rời `rows`), như Xoá PA / panel Case. */
@@ -58,14 +77,12 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
   const tat = xepCase(rows.flatMap((r) => r.cases)).filter((c) => !daXoaIds.has(c.id));
   const dangMo: Dong[] = tat.filter((c) => !dong(c)).sort((a, b) => thu(a) - thu(b)).map((c) => ({ c, r: theoCase.get(c.id)! }));
   const daDongDs: Dong[] = tat.filter(dong).map((c) => ({ c, r: theoCase.get(c.id)! }));
-  /* Case duy nhất mở sẵn chỉ với người làm được việc ở Case (vai xem TVV / CX: không Case nào mở sẵn — U02 dòng 15). */
-  const moSan = (c: CaseCard) => cuaToi(c) || (dangMo.length === 1 && c.canEdit);
   const mot = rows.length === 1 ? rows[0] : null;
   const yeuCau = mo;
 
   const veDong = ({ c, r }: Dong) => {
     const ep = yeuCau?.caseId === c.id && daDong[c.id] !== yeuCau.n ? yeuCau : null;
-    const moRa = !ngan && (!!ep || (tay[c.id] ?? (!dong(c) && moSan(c))));
+    const moRa = !ngan && (!!ep || !!tay[c.id]);
     const v = c.viecTiep;
     const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay }) : null;
     const pa = c.plans.find((x) => x.status === 'started' || x.status === 'planned') ?? null;
@@ -75,41 +92,33 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
       if (ep && moRa) setDaDong((x) => ({ ...x, [c.id]: ep.n }));
       setTay((x) => ({ ...x, [c.id]: !moRa }));
     };
-    /* Ảnh chủ SP 06/12 ② (xau-thi-sua-luon): ≥ 740 các cột CO GIÃN theo tỉ lệ hết bề ngang (tên · PA · người), trạng thái rộng đúng chip (không đè chữ PA).
-       B12 (mockup audit-ui 08/11, M10): tách trường — trạng thái = viên · PA = chữ mờ · người = chữ mờ + biểu tượng · hạn = cột phải. Bỏ tình trạng PA
-       ("đã lên kế hoạch") vì trạng thái Case đã nói (rê chuột vẫn đọc được). Khung ≥ 640 px: mỗi trường một cột; hẹp hơn: dòng 2 gói lại. */
-    const nguoi = !dong(c) && c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
-    const chuHan = dong(c) ? null
-      : han && v?.han ? <span title={han.text} className={`inline-flex items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngayNgan(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu
-    /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
+    const nguoi = dong(c) ? c.plans.find((p) => p.performer)?.performer ?? null : c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
+    const chuHan = han && v?.han ? <span title={han.text} className={`inline-flex items-center tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngayNgan(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu
     const ten = c.tenSos ? dich(r.label) : c.title;
-    const chuPa = pa ? `PA ${pa.name}` : dong(c) ? null : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
+    const lyDo = c.issueLabel ? dich(c.issueLabel) : c.title.replace(/\s*\[SOS \d\]\s*$/, '');
+    /* #3 (G2-04): mọi PA đã khép mà Case chưa xong → "n PA xong · chờ Hoàn thành" (không phải "Chưa có PA"). */
+    const paHien = pa ?? (dong(c) ? c.plans.at(-1) ?? null : null);
+    const chuPa = paHien ? paHien.name : dong(c) ? '–' : c.plans.length ? t('{n} PA xong · chờ Hoàn thành', { n: c.plans.length }) : t('Chưa có PA');
+    const phuPa = paHien?.soBuoi ? t('{n}/{m} buổi', { n: paHien.daDay ?? 0, m: paHien.soBuoi }) : !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
+    const d = diemCase(c, r.category, attempts, ratio);
+    const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
+    const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={dich(c.trangThaiV4.chu)} />;   // mockup v57: đang mở = vàng, đã đóng = xám
     return (
-      <div key={c.id} id={`case-${c.id}`} className="border-t px-4 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
-        <div className={`grid min-h-[52px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2.5 py-1.5 [@container(min-width:740px)]:grid-cols-[34px_minmax(0,1.3fr)_max-content_minmax(0,1.5fr)_minmax(0,.8fr)_96px_24px] [@container(min-width:740px)]:gap-x-3 ${dong(c) ? 'opacity-[.85]' : ''}`}>
-          <span className="the-kn dac self-start mt-[3px] [@container(min-width:740px)]:mt-0 [@container(min-width:740px)]:self-center">{r.short}</span>
-          <button type="button" aria-expanded={ngan ? undefined : moRa} onClick={bat}
-            className={`flex min-h-[44px] min-w-0 appearance-none flex-wrap items-center gap-x-2 gap-y-0.5 border-0 bg-transparent p-0 text-left [@container(min-width:740px)]:col-span-4 [@container(min-width:740px)]:grid [@container(min-width:740px)]:grid-cols-subgrid`}>
-            {/* Ảnh chủ SP 06/12 ②: tên tối đa 2 dòng (đủ tên ở title); "[SOS n]" cuối tên bỏ khi đã có chip SOS cạnh tên (cùng nghĩa). */}
-            <b className="flex basis-full items-center gap-2 text-[14px] font-semibold text-slate-100" title={ten}>
-              <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{c.sosLevel ? ten.replace(/\s*\[SOS \d\]\s*$/, '') : ten}</span>
-              {c.sosLevel ? <span className="shrink-0"><ChipSos muc={c.sosLevel} hienKyNang={false} tinh /></span> : null}
-            </b>
-            {/* A3-09 (③ K9e): ≥ 640 cột cố định trạng thái │ PA │ người (PA dài xuống dòng trong cột); 375 trạng thái + PA một hàng. */}
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 [@container(min-width:740px)]:contents">
-              <span className="shrink-0"><NhanTrangThai cham t={c.trangThaiV4.t} chu={dich(c.trangThaiV4.chu)} /></span>
-              <span className="min-w-0 basis-full text-[13px] leading-snug text-dim [@container(min-width:740px)]:basis-auto" title={pa ? `PA ${pa.name} · ${dich(pa.statusLabel).toLowerCase()}` : chuPa ?? undefined}>{chuPa}</span>
-            </span>
-            <span className="inline-flex min-w-0 items-center gap-1 text-[13px] text-dim">{nguoi && <><IconNguoi /><span className="min-w-0">{nguoi}</span></>}</span>
-            {/* Khung hẹp (375): hạn đi cùng dòng chi tiết để tên + SOS có đủ chỗ; khung rộng: cột hạn riêng bên phải. */}
-            {chuHan && <span className="[@container(min-width:740px)]:hidden">{chuHan}</span>}
-          </button>
-          <span className={`flex items-center gap-2 [@container(min-width:740px)]:contents`}>
-            <span className="hidden [@container(min-width:740px)]:inline-flex">{chuHan}</span>
-            {ngan ? <span aria-hidden className="w-6 text-center text-[16px] text-faint">›</span>
-              : <button type="button" className="mui-pa" aria-label={moRa ? t('Gập Case') : t('Mở Case')} aria-expanded={moRa} onClick={bat}><IconGap mo={moRa} /></button>}
+      <li key={c.id} id={`case-${c.id}`}>
+        <button type="button" className={`hs-ca ${dong(c) ? 'xong' : ''}`} aria-expanded={ngan ? undefined : moRa} onClick={bat}>
+          <span>{mot ? <b>{tuan}</b> : <><b>{dich(r.label)}</b><em>{tuan}</em></>}</span>
+          <span className="hs-ca-tt">{tt}</span>
+          <span title={ten}>
+            <span className="line-clamp-2">{lyDo}</span>
+            {(c.sosLevel || (d.mo && !d.sau)) && <em className="hs-ca-phu">{d.mo && !d.sau && <span>{d.mo.ten}: {d.mo.chu}</span>}{c.sosLevel ? <u className="hs-kem">SOS {c.sosLevel}</u> : null}</em>}
           </span>
-        </div>
+          <span title={paHien ? `${paHien.name} · ${dich(paHien.statusLabel).toLowerCase()}` : undefined}><span className={`line-clamp-2 ${paHien ? '' : 'mo-nhat'}`}>{chuPa}</span>{phuPa && <em>{phuPa}</em>}</span>
+          {d.mo && d.sau ? (
+            <span className="hs-ca-kq"><span><b>{d.mo.chu} → {d.sau.chu}</b>{d.sau.thieu ? <u className="hs-kem">{d.sau.thieu}</u> : <u className="dat">{d.sau.tren ? t('trên kỳ vọng') : t('đúng kỳ vọng')}</u>}</span><em>{d.sau.ten}</em></span>
+          ) : <span className="mo-nhat">{dong(c) && c.outcomeLabel ? dich(c.outcomeLabel) : t('Chưa có')}</span>}
+          <span>{nguoi && <span className="line-clamp-2" title={nguoi}>{nguoi}</span>}{dong(c) ? c.closedOn && <em>{t('đóng {tuan}', { tuan: tuanLich(c.closedOn, homNay) })}</em> : chuHan && <em>{t('hạn')} {chuHan}</em>}</span>
+          <span className="hs-ca-mo">{moRa ? t('Gập') : t('Mở')}</span>
+        </button>
         {moRa && (
           <div className="cs-mo">
             <KhungTrongCot.Provider value>
@@ -120,52 +129,38 @@ export function CotCaseHv({ rows, tenKn, mo, hocVien, lop, onReport, onChanged, 
             </KhungTrongCot.Provider>
           </div>
         )}
-      </div>
+      </li>
     );
   };
 
   const daiXoa = (v: (typeof vuaXoa)[number]) => (
-    <div key={`xoa-${v.id}`} className="border-t px-4 py-3 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
+    <li key={`xoa-${v.id}`} className="py-3">
       <DaiDaXoa chu={<>{t('Đã xoá Case')} <b>{v.x.ten}</b>{v.x.soPa ? ` ${t('cùng {n} PA', { n: v.x.soPa })}` : ''}</>} thungRacId={v.x.thungRacId}
         onKhoiPhuc={() => { boXoa(v.id); invalidate('/my-work'); onChanged(); }} onHet={() => boXoa(v.id)}
         phu={t('Việc của Case này cũng rời danh sách.')} />
-    </div>
+    </li>
   );
   const hangMo = dangMo.map(veDong);
   for (const v of [...vuaXoa].sort((a, b) => a.i - b.i)) hangMo.splice(Math.min(v.i, hangMo.length), 0, daiXoa(v));
+  const hienHet = moDong || daDongDs.length <= DONG_HIEN + 1 || daDongDs.some((x) => x.c.id === yeuCau?.caseId);
+  const rong = !hangMo.length && !daDongDs.length;
+  const pham = mot ? tenKn : t('Tất cả kỹ năng');
   return (
-    <section className="card flex min-w-0 flex-col overflow-hidden [container-type:inline-size]" aria-label={t('Case & phương án · {kn}', { kn: tenKn })}>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-        <h2 className="m-0 text-[16px] font-bold text-slate-100">{mot ? t('Case & phương án · {kn}', { kn: tenKn }) : t('Case & phương án')}</h2>
-        {dangMo.length > 0 && <span className="the-phu"><b>{dangMo.length}</b> {t('đang mở')}</span>}
+    <section className={`card hs-the ${rong ? 'gon' : ''}`} aria-label={t('Case & phương án · {kn}', { kn: tenKn })}>
+      <div className="hs-the-dau">
+        <h2>Case</h2>
+        <span>{khongXem ? t('Bạn không có quyền xem Case / PA của học viên này.') : rong ? `${pham}, ${t('chưa có')}` : pham}</span>
+        {onReport && !khongXem && <button type="button" className="btn btn-sm hs-nut ml-auto" onClick={() => onReport(mot?.category ?? null)}>+ Case</button>}
       </div>
-      {daThi && dangMo.length > 0 && <p className="m-0 border-b px-4 py-2.5 text-[13px] text-dim" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{t('Đã có KQ thi thật · không còn việc Case / PA')}</p>}
-      {!dangMo.length && vuaXoa.length > 0 && <div>{vuaXoa.map(daiXoa)}</div>}
-      {!dangMo.length && !daDongDs.length ? (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 text-[14px] text-slate-400">
-          {khongXem ? t('Bạn không có quyền xem Case / PA của học viên này.') : mot ? t('Không có Case {kn}.', { kn: tenKn }) : t('Không có Case.')}
-          {mot && onReport && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => onReport(mot.category)}>{t('+ Case cho {label}', { label: dich(mot.label) })}</button>}
-        </p>
-      ) : (
-        <>
-          {dangMo.length > 0 ? <div>{hangMo}</div> : (
-            <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-[14px] text-slate-400">
-              {mot ? t('Không có Case {kn} đang mở.', { kn: tenKn }) : t('Không có Case đang mở.')}
-              {mot && onReport && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => onReport(mot.category)}>{t('+ Case cho {label}', { label: dich(mot.label) })}</button>}
-            </p>
-          )}
-          {daDongDs.length > 0 && (
-            <>
-              <button type="button" aria-expanded={moDong} onClick={() => setMoDong(!moDong)}
-                className="flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-4 py-3 text-left text-[14px] font-semibold text-slate-400 hover:text-slate-200"
-                style={{ borderColor: 'var(--line-strong)' }}>
-                <IconGap mo={moDong} />{t('{n} Case đã đóng', { n: daDongDs.length })}
-              </button>
-              {(moDong || daDongDs.some((x) => x.c.id === yeuCau?.caseId)) && <div className="border-t" style={{ borderColor: 'var(--line)' }}>{daDongDs.map(veDong)}</div>}
-            </>
-          )}
-        </>
+      {daThi && dangMo.length > 0 && <p className="hs-the-ghi">{t('Đã có KQ thi thật · không còn việc Case / PA')}</p>}
+      {!rong && (
+        <ul className="hs-ca-bang">
+          <li className="hs-ca-dau" aria-hidden><span>{mot ? t('Tuần') : t('Kỹ năng')}</span><span /><span>{t('Nguyên nhân')}</span><span>{t('Phương án')}</span><span>{t('Kết quả')}</span><span>{t('Người thực hiện')}</span><span /></li>
+          {hangMo}
+          {(hienHet ? daDongDs : daDongDs.slice(0, DONG_HIEN)).map(veDong)}
+        </ul>
       )}
+      {!hienHet && <button type="button" className="hs-xem-them" onClick={() => setMoDong(true)}>{t('Xem thêm {n}', { n: daDongDs.length - DONG_HIEN })}</button>}
     </section>
   );
 }

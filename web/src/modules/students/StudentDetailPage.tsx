@@ -11,7 +11,7 @@ import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { KetLuanKhoa, MiniTestO } from './KetLuanKhoa.tsx';
 import { HanhTrinh } from './HanhTrinh.tsx';
 import { OVERALL, thiThatCua, thiThatTruocCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
-import { TienDoTrenLop, khopKn } from './TienDoTrenLop.tsx';
+import { NutGhiTienDo, TienDoTrenLop, khopKn } from './TienDoTrenLop.tsx';
 import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { CacLoTrinh, TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
@@ -132,12 +132,11 @@ export default function StudentDetailPage() {
   const [reportOpen, setReportOpen] = useState(false);
   /* CV-LOI (X-74): "+ Case cho {kỹ năng}" mở form chọn sẵn kỹ năng đó (category); "+ Case" chung → null. */
   const [kyNangDau, setKyNangDau] = useState<string | null>(null);
-  const baoCase = (cat: string) => { setKyNangDau(cat); setReportOpen(true); };
+  const baoCase = (cat: string | null) => { setKyNangDau(cat); setReportOpen(true); };
   /** Ngăn Case (Q9) mở do BẤM trong trang (khối PA, ⋮ …) — mở do URL (`?case=`) đọc thẳng từ `p`. */
   const [openCase, setOpenCase] = useState<OpenCase>(null);
   /* UI-HO-SO-HV-2: Case mở NGAY TRONG cột Case & PA (Việc của tôi, chart) — không có trong cột thì Ngăn Case như cũ. Tuần đang rê ở Tiến độ → chart tô cột. */
   const [moCot, setMoCot] = useState<MoCot | null>(null);
-  const [toTuan, setToTuan] = useState<string | null>(null);
   /*
    * HẠNG MỤC ĐANG LỌC — một state duy nhất nối bảng kỹ năng với khối Case bên dưới.
    * Bấm "Reading" ở bảng trên là khối dưới chỉ còn Case Reading; bấm lại thì bỏ lọc.
@@ -389,6 +388,7 @@ export default function StudentDetailPage() {
         <div className="ml-auto flex flex-wrap items-start gap-2">
           {/* GD-7 (③ R3.1, [XM-2]): "+ Task" (Case · Vi phạm / Nhắc nhở · Tình hình học tập) thay "+ Case" — em điền sẵn, không bước chọn em.
               RKC (mở Q-B1): em Lưu trữ vẫn có (nút thường — [XM-5]). 375: nút tròn nổi (K8). */}
+          {homNay && !laCu && <NutGhiTienDo studentId={data.id} lopNay={data.currentClass?.id ?? null} kn={chon === OVERALL ? null : chon} ct={cy?.programmeCode ?? null} homNay={homNay} />}
           {nutTask('dau')}
           {/* ⋮ = MENU THẢ; mỗi mục mở THẲNG panel của việc đó (Q10). Không có quyền nào → MenuDong không vẽ gì. OV-10b: AU-GON P1-14: mọi vai một dáng "+ Task" + "⋯" (TVV / CX / Admin trước đây hàng nút rời), giữ đủ mục. */}
           {(() => {
@@ -534,23 +534,14 @@ export default function StudentDetailPage() {
                   onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             </section>
 
-            {/*
-              HAI CỘT DƯỚI HÀNH TRÌNH (UI-HO-SO-HV-2, mockup M5): Tiến độ trên lớp (form ghi / sửa / xoá tại thẻ, Hoàn tác, góp ý tuần khoá đọc) rồi
-              Case & PA của kỹ năng đang chọn (Overall: mọi Case) — khối Case A của M6, form tại chỗ. XẾP DỌC cả bề ngang (v26, #2158: hết khoảng trống dưới thẻ Tiến độ, Case luôn ở bố cục rộng). Bỏ panel Ghi tiến độ cũ.
-            */}
-            <div className="grid items-start gap-4">
-              {/* U02 dòng 16: < 1024 Case trước (việc trước), Tiến độ sau; ≥ 1024 Tiến độ trên, Case dưới (v26). */}
-              {homNay && <div className="order-2 min-w-0 empty:hidden lg:order-1"><TienDoTrenLop studentId={data.id} lopNay={data.currentClass?.id ?? null} chon={chon} ct={cy.programmeCode ?? null} homNay={homNay} onRe={setToTuan}
-                kns={rowsFt.map((r) => r.category)} tenKn={tenChon} anKhiRong={!!data.archivedAt} /></div>}
-              <div className="order-1 min-w-0 lg:order-2">
-              {!skillRows ? <div className="card p-4"><Skeleton rows={4} /></div>
-                : <CotCaseHv rows={hangChon ? [hangChon] : skillRows} tenKn={tenChon} mo={moCot} hocVien={data.fullName} lop={data.currentClass?.code}
-                  onReport={data.viewer.canReport ? baoCase : undefined} onMoNgan={(caseId) => setOpenCase({ caseId })}
-                  daThi={!!homNay && !cy.ratio && (thiThatCua(cy as LoTrinhD, homNay) as ThiThatD | null)?.loai === 'kq'}
-                  khongXem={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase}
-                  onChanged={reload} />}
-              </div>
-            </div>
+            {/* CASE rồi TIẾN ĐỘ TRÊN LỚP của kỹ năng đang chọn (N373 phần 4, mockup v57 `ca` · `lop`): hai thẻ dưới khối điểm, việc trước. */}
+            {!skillRows ? <div className="card p-4"><Skeleton rows={4} /></div>
+              : <CotCaseHv rows={hangChon ? [hangChon] : skillRows} attempts={data.attempts} ratio={!!cy.ratio} tenKn={tenChon} mo={moCot} hocVien={data.fullName} lop={data.currentClass?.code}
+                onReport={data.viewer.canReport ? baoCase : undefined} onMoNgan={(caseId) => setOpenCase({ caseId })}
+                daThi={!!homNay && !cy.ratio && (thiThatCua(cy as LoTrinhD, homNay) as ThiThatD | null)?.loai === 'kq'}
+                khongXem={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase}
+                onChanged={reload} />}
+            {homNay && <TienDoTrenLop studentId={data.id} lopNay={data.currentClass?.id ?? null} chon={chon} ct={cy.programmeCode ?? null} homNay={homNay} tenKn={tenChon} anKhiRong={!!data.archivedAt} />}
 
             {/*
               TÊN KHỐI GỌI ĐÚNG THEO CHƯƠNG TRÌNH (mục 7.11): lớp thường là "Kết quả Test" (cuối tab). FT: bảng Mock Test nay ở chỗ chart khi chọn Overall (UI-CHART-D).

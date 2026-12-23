@@ -13,7 +13,7 @@ import { TuanGoc } from '../../../ui/TuanGoc.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import { NutDiemMt } from '../../fasttrack/NutDiemMt.tsx';
 import { KN_THI, OVERALL, chuLanTruoc, duLieuKn, thiThatCua, thiThatTruocCua, type ChonKn, type DongKn, type LuotD, type SEx, type ThiThatD } from '../HanhTrinhKyNang.tsx';
-import { khopKn, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
+import { FormTienDo, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
 import { BieuDoHaiDuong, type DauLop, type DauMt } from './BieuDoHaiDuong.tsx';
 import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTarget.tsx';
 
@@ -24,7 +24,7 @@ import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTar
  */
 export type LuotHs = LuotD & LuotMoc & { classCode?: string | null; goc?: string | null; scopeNote?: string | null };
 type DauVao = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null };
-export type LoTrinhHs = LoTrinhMoc & { id: number; startedAt: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
+export type LoTrinhHs = LoTrinhMoc & { id: number; programmeCode?: string | null; startedAt: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
 type LopQua = { id: number; classCode: string; startedAt: string; endedAt: string | null };
 /** Điểm một kỹ năng ở một lần đo. */
 type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null };
@@ -66,7 +66,9 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, chon: c
 
   const tu = mondayOfDate(cy.startedAt ?? moc.find((m) => m.iso)?.iso ?? homNay), den = cy.endedAt ? mondayOfDate(cy.endedAt) : null;
   /* Cùng đường với khối Bài trên lớp bên dưới (trang đã tải trước) — hai hook dùng chung một lời gọi. */
-  const baiTatCa = useApi<DsBai>(`/students/${studentId}/bai-tren-lop`, [studentId]).data?.bai ?? [];
+  const dsLop = useApi<DsBai>(`/students/${studentId}/bai-tren-lop`, [studentId]).data, baiTatCa = dsLop?.bai ?? [];
+  const [suaBai, setSuaBai] = useState<number | null>(null);
+  const { vua, xong: luuXong, bao: baoLuu } = useVuaLuu(studentId);
   const bai = baiTatCa.filter((b) => b.tuan >= tu && (!den || b.tuan <= den)).sort((a, b) => a.tuan.localeCompare(b.tuan) || a.id - b.id);
   const sEx = useApi<SEx[]>(kn === 'speaking' ? `/students/${studentId}/s-expert` : null, [studentId, kn]);
   const dl = new Map(ds.map((r) => [r.category, duLieuKn({ kn: r.category, row: r, attempts: luot, cy, sEx: r.category === kn ? sEx.data ?? [] : [], homNay, tenKn: tenKn(r), ten: (a) => `MT${a.attemptNo}`, onMoCase })]));
@@ -195,7 +197,11 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, chon: c
     const s = d?.sex.find((q) => `s${q.tuan}` === dangDoc);
     if (s) return <div className="hs-doc"><div className="hs-doc-dau"><span>{tuanLich(s.tuan, homNay)}</span><span className="hs-od lop">{fmtBand(s.v)}</span><h3>S Ex</h3><span>{t('Không tính vào MT')}</span></div></div>;
     const b = baiKn.find((q) => `b${q.id}` === dangDoc);
-    if (!b) return null;
+    if (!b) return vua ? <div className="hs-doc">{baoLuu}</div> : null;   // vừa xoá bài cuối cùng: vẫn còn chỗ Hoàn tác
+    if (suaBai === b.id && dsLop) {
+      return <div className="hs-doc"><div className="max-w-[560px]"><FormTienDo key={b.id} duong={`/students/${studentId}/bai-tren-lop`} bai={b} lop={dsLop.lop} lopNay={b.classId} knDau={kn} ct={cy.programmeCode ?? null} homNay={homNay}
+        onHuy={() => setSuaBai(null)} onXong={(x) => { setSuaBai(null); luuXong(x); }} /></div></div>;
+    }
     return (
       <div className="hs-doc">
         <div className="hs-doc-dau">
@@ -203,7 +209,8 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, chon: c
           {b === baiKn.at(-1) ? <span>{t('Bài lớp mới nhất')}</span> : <button type="button" className="hs-nut-chu ml-auto" onClick={() => setDoc(null)}>{t('Bài lớp mới nhất')}</button>}
         </div>
         {b.nhanXet && <div className="hs-loi"><ChuDich chu={b.nhanXet} nguon={{ bang: 'bai_tren_lop', id: b.id, cot: 'nhan_xet' }} /></div>}
-        {b.ghiBoi && <p className="hs-doc-chan"><span>{b.ghiBoi}</span></p>}
+        {(b.ghiBoi || b.sua) && <p className="hs-doc-chan">{b.ghiBoi && <span>{b.ghiBoi}</span>}{b.sua && <button type="button" className="hs-nut-chu" onClick={() => setSuaBai(b.id)}>{t('Sửa')}</button>}</p>}
+        {vua && baoLuu}
       </div>
     );
   };

@@ -180,3 +180,8 @@ export function MuiTenKyVong({ kq }: { kq: 'vuot' | 'bang' | 'duoi' | null }) {
     </span>
   );
 }
+
+/** Khung thoại: dòng này có lời nhận xét. */
+export function IconLoi(p: P) {
+  return <svg {...khung(p)}><path d="M10.5 6a4 4 0 0 1-5.9 3.5L2 10l.55-2.3A4 4 0 1 1 10.5 6z" fill="none" stroke="currentColor" strokeWidth=".9" strokeLinejoin="round" /></svg>;
+}

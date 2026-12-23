@@ -38,4 +38,9 @@ export const EN_HO_SO_HV_MOI = {
   'Điểm cả lộ trình': 'All scores in this course',
   '3 tháng': '3 months',
   'Lần đo': 'Test',
+  'đúng kỳ vọng': 'met expectation',
+  'trên kỳ vọng': 'above expectation',
+  'đóng {tuan}': 'closed {tuan}',
+  'Gập': 'Collapse',
+  '{n}/{m} buổi': '{n}/{m} sessions',
 } satisfies Record<string, Dich>;
