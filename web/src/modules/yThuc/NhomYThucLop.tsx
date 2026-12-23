@@ -5,7 +5,7 @@ import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { MO_LAN } from './DongYt31.tsx';
 import type { TomTuyen } from './kieu.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
-import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
 /*
  * N246 · mockup v42 (chủ SP duyệt 16/12) — mảnh vẽ của tab Ý thức hồ sơ lớp: nhóm theo VIỆC (một khối viền, mỗi em một dòng), dòng "Chờ quyết",
@@ -37,7 +37,7 @@ export function NhomLop({ tieu, dem, dauCot, children }: { tieu: string; dem: st
 /** Hạn dd/mm/yy: màu `LOP_MUC_HAN` theo `mucHan`; quá hạn thêm ⚠ trước ngày (so-tay B27 · chủ SP 16/12), không "Quá hạn n ngày". */
 export function HanO({ han, gio, homNay }: { han: string; gio?: string | null; homNay: string }) {
   const m = mucHan(han, homNay, gio, gioNayCua(homNay));
-  return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <DauQuaHan />}{ngayNgan(han)}</span>;
+  return <span className={`inline-flex whitespace-nowrap text-left text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <DauQuaHan />}<span>{ngayNgan(han)}<GioHan gio={gio} /></span></span>;
 }
 
 /** Đầu cột nhóm "Chờ quyết" (≥ 640 px khung). `lam`: người xem có nút Chỉ ghi nhận / Xử lý. */

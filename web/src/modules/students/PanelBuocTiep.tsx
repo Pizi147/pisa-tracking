@@ -151,7 +151,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const tieuDe = t('Bước tiếp');
   const em = hocVien ?? (bt ? { id: bt.studentId, ten: '' } : null);
   const dau = dauViec({
-    han: bt && !bt.chon && bt.coTheChon ? <ChipHan loai="sau-thi" han={bt.han} gioMau={bt.gio} /> : null,
+    han: bt && !bt.chon && bt.coTheChon ? <ChipHan loai="sau-thi" han={bt.han} gio={bt.gio} /> : null,
     em: em?.ten ? em : null, lop: lop ?? bt?.lopNay?.code ?? null,   // N251: không "· Đã xong" ở đầu — trạng thái chỉ MỘT dòng (lựa chọn sáng + dòng ngày · người)
   });
   if (lichSu) {

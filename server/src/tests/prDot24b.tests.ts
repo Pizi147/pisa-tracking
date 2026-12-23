@@ -38,4 +38,12 @@ export async function runPrDot24bTests(t: any) {
     for (const f of ['web/src/modules/congViec/BinhLuanViec.tsx', 'web/src/modules/congViec/KhoiEmBaoPh.tsx'])
       assert(/noiCau\([^)]*t\('Chữ còn nguyên\.'\)\)/.test(doc(f)), f);
   });
+
+  check('24B-⑥ · Ô hạn có giờ thì ghi giờ: hồ sơ HV, tab Ý thức, Trao đổi với PH; không còn chỗ chỉ tô màu theo giờ mà giấu giờ', () => {
+    const quet = (d: string): string[] => fs.readdirSync(path.join(process.cwd(), d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? quet(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
+    const con = quet('web/src').filter((f) => doc(f).includes('gioMau'));
+    assert(!con.length, `còn giấu giờ: ${con.join(', ')}`);
+    assert(/function HanO\([\s\S]{0,400}<GioHan gio=\{gio\} \/>/.test(doc('web/src/modules/yThuc/NhomYThucLop.tsx')), 'dòng tab Ý thức của lớp');
+    assert(/ngayNgan\(y\.han\)\}<GioHan gio=\{y\.gio\} \/>/.test(doc('web/src/modules/yThuc/TraLai.tsx')), 'dải Chờ GV sửa ở Trao đổi với PH');
+  });
 }

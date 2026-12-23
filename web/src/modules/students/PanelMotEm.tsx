@@ -138,7 +138,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
     ),
     han: (
       <span className="inline-flex shrink-0 items-center gap-3">
-        {gapNhat ? <ChipHan loai={LOAI_HAN_CUA_VIEC[gapNhat.group]!} han={gapNhat.due} gioMau={gapNhat.gio} /> : null}
+        {gapNhat ? <ChipHan loai={LOAI_HAN_CUA_VIEC[gapNhat.group]!} han={gapNhat.due} gio={gapNhat.gio} /> : null}
         <Link className="link inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-semibold sm:min-h-[24px]" to={duongHoSoHocVien(studentId)}>{t('Hồ sơ')} ›</Link>
       </span>
     ),
@@ -204,7 +204,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                           <span className="block text-sm font-bold text-slate-100">{dich(v.tieuDe)}</span>
                           {v.owner && !v.mine && <span className="block text-xs text-slate-400">{dich(v.owner)}</span>}
                         </span>
-                        {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gioMau={v.gio} />}
+                        {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gio={v.gio} />}
                         {lamTaiCho(v)
                           ? <button type="button" className="btn btn-primary min-h-[44px] max-sm:w-full sm:min-h-[36px]" onClick={() => setViecKhacMo(v)}>{v.actionLabel ? dich(v.actionLabel) : t('Mở')}</button>
                           : <Link className="btn min-h-[44px] max-sm:w-full sm:min-h-[36px]" to={v.href}>{v.actionLabel ? dich(v.actionLabel) : t('Mở')} ›</Link>}
@@ -240,7 +240,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                                 <span className="block text-sm font-bold text-slate-100">{dich(v.tieuDe)}</span>
                                 {v.owner && <span className="block text-xs text-slate-400">{dich(v.owner)}</span>}
                               </span>
-                              {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gioMau={v.gio} />}
+                              {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gio={v.gio} />}
                               <button type="button" className="btn btn-primary min-h-[44px] max-sm:w-full sm:min-h-[36px]"
                                 onClick={() => setView({ caseId: c.id, viec: VIEC_CUA_NHOM[v.group], paId: v.paId ?? null })}>
                                 {NUT_CUA_NHOM[v.group] ?? t('Mở')}
