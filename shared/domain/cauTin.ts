@@ -223,7 +223,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       return cua(ai && hoi ? t('**{x}** hỏi tình hình học tập', { x: ai }) : ai && tra ? t('**{x}** trả lời tình hình học tập', { x: ai }) : hoi || tra ? dich(x.dau) : t('Tình hình học tập'), { loiNhan: hoi || tra ? than : null });
     }
     case 'lam_lai_bg': return cua(t('Cần làm lại bàn giao'), { loiNhan: than });
-    case 'loi_may': return ra(t('Chưa làm được'), nguyen, han, { loiNhan: than });
+    case 'loi_may': return ra(t('Chưa làm được'), nguyen.replace(/^Chưa làm theo được: /, ''), han, { loiNhan: than });
 
     // ---- để biết
     case 'vi_pham': {

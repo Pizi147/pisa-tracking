@@ -3512,6 +3512,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .nv .pu > .tbc-nut-chu { margin: 0 0 4px 66px; }
   .nv .pu > .tbc-vuong { position: absolute; top: 8px; right: 8px; }
   .nv .pu.giu { animation-play-state: running, paused; }
+  html:has(.tbc-hop) .nv .pu { display: none; }   /* hộp chuông đang mở đã có tin này */
   @keyframes nv-pu-vao { from { opacity: 0; transform: translateY(8px); } }
   @keyframes nv-pu-ra { to { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) { .nv .pu { animation: nv-pu-ra .01s linear 6s forwards; } .nv .pu.giu { animation-play-state: paused; } }
@@ -3589,7 +3590,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .tbc-viec { font-size: 16px; line-height: 24px; font-weight: 600; text-wrap: balance; }
   /* Mỗi mẩu (người, HV, lớp, hạn) giữ nguyên một khối, hết chỗ thì xuống dòng. */
   .tbc-phu { display: flex; flex-wrap: wrap; color: var(--text-dim); }
-  .tbc-phu > span + span::before { content: "·"; margin: 0 7px; color: var(--text-faint); font-weight: 400; }
+  .tbc-phu > span:not(:last-child)::after { content: "·"; margin: 0 7px; color: var(--text-faint); font-weight: 400; }
   .tbc-phu .nay { color: var(--warn); font-weight: 600; }
   .tbc-phu .qua { color: rgb(var(--late-rgb)); font-weight: 600; }
   .tbc-loi { color: var(--text-dim); overflow-wrap: anywhere; }

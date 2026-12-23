@@ -23,6 +23,8 @@
 
 16 dòng: 14 KHỚP, 1 KHÁC (giữ mẫu chung), 1 BỎ theo thiết kế.
 
+Ảnh với máy chủ thật (dữ liệu mẫu, tên giả): thư mục `cap/that/`, 14 ảnh, 1440 và 1280, có dòng mời bật thông báo và số trên nút chuông.
+
 ## Thao tác TRƯỚC → SAU
 
 | Thao tác | Trước | Sau |
@@ -41,4 +43,5 @@
 | Đổi Góc nhìn: tin vai đó không mở được | ẩn khỏi hộp | giữ; dòng gộp chỉ đếm và trải các tin mở được |
 | Esc, thứ tự Tab, focus về nút chuông | có | giữ; nút ✓ và Đánh dấu tới được bằng Tab |
 | Mời bật thông báo trên máy này | có | giữ |
+| Mở hộp chuông lúc tin góc màn đang hiện | tin góc màn nằm đè lên hộp | tin góc màn ẩn (hộp đã có tin đó) |
 | Tin góc màn | mọi tin mới | chỉ tin của bạn, tối đa ba dòng; 6 giây, rê thì giữ, bấm thì mở như trước |

@@ -63,7 +63,7 @@ export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: bo
         : <span aria-hidden className={`tbc-anh o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
         <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{!c.viec && mui}</span>
-        {c.viec && <span className="tbc-viec">{c.viec}{mui}</span>}
+        {c.viec && <span className="tbc-viec">{c.viec.replaceAll(' · ', '\u00a0· ')}{mui}</span>}
         {!gon && c.duoi.length > 0 && <span className="tbc-phu">{c.duoi.map((x, i) => <span key={i} className={x.mau}>{x.chu}</span>)}</span>}
         {!gon && c.loiNhan && <span className="tbc-loi">{dich(c.loiNhan)}</span>}
       </span>
