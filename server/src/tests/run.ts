@@ -10096,6 +10096,8 @@ const { runPrN291Tests } = bocTep('prN291', await import('./prN291.tests.ts'));
 await runPrN291Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrN295Tests } = bocTep('prN295', await import('./prN295.tests.ts'));
 await runPrN295Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);   // PR-88
+const { runPrDot22cTests } = bocTep('prDot22c', await import('./prDot22c.tests.ts'));
+await runPrDot22cTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrN279Tests } = bocTep('prN279', await import('./prN279.tests.ts'));
 await runPrN279Tests({ check, assert, conn, P, TODAY, addDays, classId } as any);   // PR-76 · N279 ②–⑦
 const { runPrN298Tests } = bocTep('prN298', await import('./prN298.tests.ts'));
@@ -10568,9 +10570,15 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
+const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
+await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* Đợt 20 (N387): máy chủ nhớ câu đọc của mỗi trang, lần sau gửi một lượt. */
 const { runPrDot20Tests } = bocTep('prDot20', await import('./prDot20.tests.ts'));
 await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 20 Việc 2 (N387): lưu xong chỉ tải lại đường vừa đổi. */
+const { runPrDot20bTests } = bocTep('prDot20b', await import('./prDot20b.tests.ts'));
+await runPrDot20bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* Đợt 20 Việc 3 (N387): lần mở đầu của bốn trang nặng — câu không chờ nhau đi chung lượt mạng. */
 const { runPrDot20cTests } = bocTep('prDot20c', await import('./prDot20c.tests.ts'));
 await runPrDot20cTests({ check, checkAsync, assert, conn } as any);

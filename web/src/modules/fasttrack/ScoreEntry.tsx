@@ -209,7 +209,8 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       }
       /* W1: điểm thường → gộp vô hiệu 1,5 s (mỗi ô từng kéo cả lưới lớp + /my-work tải lại); "-" / bỏ vắng / khôi phục đổi lịch → ngay.
          PR-S6F-a: /my-work có trong danh sách — badge quá hạn của GV vẫn tải lại sau khi nhập điểm. */
-      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', '/my-work'];
+      /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
+      const ds = ['/attempts', '/tong-quan', ...duongLopLuu(hangLuoi), '/students', ...(r?.dao && !r.tuDong ? [] : ['/my-work'])];
       if (patch.noShow !== undefined || patch.khoiPhuc || r?.goVang) ds.forEach(invalidate); else invalidateGop(...ds);
       /* K4: gõ "-" và nút "Vắng" (điện thoại) cùng đi qua đây — một thông báo ngắn; LUAT-34: kèm "Hoàn tác" 10 giây (= gỡ "-"). */
       /* G1-06: "-" ở một task Writing là vắng cả buổi (W1 + W2 cùng dời) — toast nói đúng điều đã xảy ra. */

@@ -2,7 +2,7 @@
 
 Theo lời uỷ quyền N398: "Khi đã xong hết thì tổng hợp lại lỗi đã tìm ra trong quá trình làm gộp vào một đợt cuối, viết plan và tiếp tục làm."
 
-Trạng thái: ĐANG GOM. PTA ghi thêm ở đây mỗi khi một phiên báo; khi Đợt 18, 23, 20 vào main thì viết thành việc và giao.
+Trạng thái: ĐANG GOM. Mục 1, 2, 3, 5, 8 đã giao `dot-24a`, mục 9 giao `dot-22b` (24/12 02:5x); còn lại là 24b. PTA ghi thêm ở đây mỗi khi một phiên báo; khi Đợt 18, 23, 20 vào main thì viết thành việc và giao.
 
 ## Làm được luôn (đã có luật)
 
@@ -23,13 +23,17 @@ Báo cáo gốc ở máy PTA (`bam-13-14/bao-cao.md`, có tên HV nên không đ
 | 6 | Tin "Bạn nhận lớp · n Case" ghi sai số: ghi 1 mà thật nhận 4, ghi 1 thật 3, ghi 2 thật 1. Số ghi trùng số Case ở lại GV cũ | `cases/owner.ts:560` cộng Case đổi chủ ngay với Case giữ ở GV cũ. Số trong tin phải bằng số Case GV mới thấy ở Công việc sau khi lưu |
 | 7 | Bấm tin cảm xúc của Case: bình luận được tô ở trang nền, panel phía trước đứng ở đầu | Đã thấy: `BinhLuanViec.tsx:115` tìm theo mã `bl-<id>`, Case hiện hai nơi nên trúng bản nền. Cuộn trong đúng khối của mình (`khoi`) |
 | 8 | Báo cáo PH: đổi người ở cột W2 thì W1 đổi theo, không báo. Dải ghi "W1, W2 giao [GV]" một người dù hai tuần thuộc hai GV | Một việc = một GV, một lớp, một đợt, nên đổi là đổi cả các tuần của GV đó. Hộp đổi người ghi rõ các tuần bị đổi; dải ghi đúng người từng tuần. `TabBaoCaoPh.tsx:770`, `baoCaoPh.ts:437`, `:453` |
-| 9 | Cuối khoá gợi ý lớp ở chi nhánh khác mà Head không chốt được; chờ 5 giây, bấm xong mới báo lỗi | Đã thấy: `classes/lenhChuyen.ts:178` chặn lúc lưu. Báo ngay khi chọn lớp, không mở hộp giao việc; máy chủ vẫn chặn như cũ |
+| 9 (dot-22b làm) | Cuối khoá gợi ý lớp ở chi nhánh khác mà Head không chốt được; chờ 5 giây, bấm xong mới báo lỗi | Đã thấy: `classes/lenhChuyen.ts:178` chặn lúc lưu. Báo ngay khi chọn lớp, không mở hộp giao việc; máy chủ vẫn chặn như cũ |
 | 10 | Thêm HV: hộp ghi giao 2 việc, GVCN nhận 3 (thêm "Xác nhận cấp bậc vi phạm HV cũ") | Hộp kể đủ việc sẽ sinh. Có nên sinh việc này cho HV mới tinh hay không: hỏi chủ SP |
 | 11 | Công việc: tìm tên HV không ra dòng gộp từ 2 HV | Đã thấy: `HoTroHocVienTab.tsx:358` tìm theo `conTen`; loại dòng nào không có thì trượt. Đợt 16 tách gần hết dòng gộp: kiểm lại sau Đợt 16, sửa phần còn |
 | 12 | Sửa vi phạm xong không có Hoàn tác (K5) | Đã thấy: `RecordViolationPanel.tsx:227` chỉ báo "Đã lưu vi phạm". Làm sau Đợt 18 vì cùng tệp |
 | 13 | Bấm "Đổi" ở ô GV rồi ✕ ngay vẫn hỏi "Bỏ chữ đang gõ?" | Hộp phân công lớp |
 | 14 | Hình: dấu ✓ đã lưu của ô điểm Test rơi ở góc phải trang (`LuoiFT.tsx:818`); Phụ trách của Case mở từ hồ sơ HV không có ảnh đại diện; chữ tắt của chính mình là "C("; ở 1280 mũi tên dòng Báo cáo PH dính ngày | |
 | 15 | Chữ: "Case Case"; câu lỗi lặp "GVCN: GVCN phải dạy…"; bản Anh "1 lần" thành "once", "Chuyên cần" chưa dịch; dòng Công việc ghi "Việc con của: HV mới" thay tên việc | |
+| 16 | HV đang học, GV của lớp cũ không được báo quyền nhập điểm thi thật ở Hồ sơ HV mới (`viewer.coTheNhapThiThat` thiếu) | Phiên PTA Design UI/UX, 24/12. CHƯA kiểm: đối chiếu `loTrinh/thiThat.ts:53` rồi mới quyết |
+| 17 | Lộ trình cũ ở Hồ sơ HV mới không có tên GVCN lớp cũ (máy chủ chưa gửi) | Phiên PTA Design UI/UX, 24/12. Thêm vào dữ liệu đã tải, không thêm lượt gọi |
+
+Đã xem, không phải lỗi: sửa ô của Học tiếp sau khi HV đã chuyển lớp không đưa HV về lớp cũ. Lệnh chuyển đã chạy thì `suaDuoc = false` (`buocTiep.ts:213`), các ô chỉ đọc (đọc mã, chưa chạy).
 
 Trùng Đợt 22, không làm ở đây: người ngoài lớp được giao Báo cáo PH mất khối Theo dõi (22a Việc 5) · ô Tuần ở Cuối khoá cắt số năm (22b Việc 8).
 
@@ -42,7 +46,37 @@ Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" 
 - Khoá và quyền theo hạn vẫn theo ngày, không theo giờ (N394, [XM] 2).
 - Mở lại việc đã quá giờ trong ngày thì quá hạn ngay (N394, [XM] 3).
 
-## Hỏi chủ SP buổi sáng
+## Chủ SP đã duyệt (N401, 24/12)
+
+Lời luật đầy đủ: `grep -n "^| N401 " plan.md`. Số là số mục ở N401.
+
+| Mục | Phiên | Chỗ sửa, điều phải giữ |
+|---|---|---|
+| ① GVCN lớp thường cũ chỉ xem | 24c | `yThuc/access.ts` (`lamXuLyDuocGiao`, `quyenSuaXuLyGoc`), panel xem lần xử lý. Chỉ ca HV từ lớp thường đã lên FT; N363 ⓑ (lộ trình đã kết thúc) không đổi. Việc GVCN cũ đang giữ mà còn mở thì chuyển người theo luật sẵn có, không để việc không ai làm được |
+| ② Điểm theo tháng thi thật | 24a | `baoCaoPh.ts`, dùng `tuanKnSql` của Đợt 18a. Kỹ năng chưa thi: giữ như nay. Hai tháng liền không được đếm trùng hay mất điểm. Báo cáo đã gửi không tự đổi chữ |
+| ③ Không sinh "Xác nhận cấp bậc" cho HV mới tinh | 24a | Mới tinh = chưa có lộ trình, vi phạm, lớp nào trước lần thêm này. HV cũ quay lại vẫn sinh. Hộp giao việc và việc thật phải khớp nhau |
+| ④ Duyệt chuyển lớp một bước | 24b | Bảng việc tự giao ở panel giữ nguyên; bỏ hộp sau khi bấm Duyệt; Hoàn tác như nay |
+| ⑥ Ô hạn có giờ | 24b | Dùng hàm ghi hạn của Công việc, không viết hàm mới |
+| ⑦ "Lưu và giao việc · 5s" | 24b | Mọi nút đếm giây của hộp giao việc |
+| ⑧ Một tên cho một việc | 24c | Hộp giao việc và chuông lấy tên ở Công việc; tin cũ không viết lại |
+| ⑨ Nhãn lộ trình cũ | PTA Design UI/UX | Nhánh `giao-dien-dong-bo` |
+| ⑩ Tin cảm xúc kèm chữ bình luận | 24c | Khoảng 40 chữ cái đầu, một dòng; bình luận bị sửa hay xoá thì không lộ chữ cũ; người không còn quyền xem thì không có tin (N393) |
+| ⑪ Hoàn tác đổi người gỡ tin | 24c | Gỡ tin "được giao" chưa đọc của lượt vừa hoàn tác; tin đã đọc giữ |
+| ⑫ Khung trống khi tìm HV | 24b | Còn một dòng chữ, kết quả "Lớp khác" ngay dưới |
+
+Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu chủ SP trả lời riêng (hiện cả việc đã xong); Quá hạn và Khẩn cấp chỉ hiện việc chưa xong (N403, phiên 16b).
+
+Phiên: 24a (máy chủ, đang làm) · 24c (chuông và quyền; mở khi Đợt 18, 23 vào main) · 24b (giao diện, khép đợt; mở khi Đợt 16, 18, 23 vào main).
+
+
+## PTA cho sửa thêm tệp (24/12)
+
+- 24a: `BangVanHanh.tsx:348`, `BangLuotPanel.tsx:531`, `xuatV2.ts:54` (trễ 0 ngày ghi "Làm muộn", cột Trễ "< 1 ngày", "Chưa làm · quá hạn").
+- 18c: `phanTich/viecDaXong.ts`, `LuotThuongPage.tsx`, khối chọn vi phạm trong `PanelTraLai.tsx`.
+- 20c: `routes/index.ts` chỉ trong `GET /classes/:id/ho-so`, đo trước; từ 5 lượt mạng thì mở điều kiện `caTrang` trong `mywork.ts`.
+- 23b: `prN295.tests.ts`, `pr6cPanelAp.tests.ts`; không sửa `prUxG.tests.ts`.
+
+## Đã hỏi chủ SP (trả lời ở N401)
 
 - Ô hạn ở hồ sơ HV, tab Ý thức, Trao đổi với PH đỏ theo giờ nhưng chỉ ghi ngày (N394, [XM] 5). Khuyến nghị: ghi thêm giờ khi hạn có giờ, như ở Công việc.
 - Công việc ở "Tất cả", khi lọc theo hạn (Quá hạn, Khẩn cấp) hoặc mở từ link một loại việc: trang chỉ hiện việc chưa xong (Đợt 16c). Khuyến nghị: giữ, số ở nơi bấm khớp số trên trang.

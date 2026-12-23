@@ -186,7 +186,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
           onDaLam={() => { daLamKq.current = true; }}
           onDong={() => { setMo(null); if (daLamKq.current) { daLamKq.current = false; daDoi(mo.id); } }} />
       )}
-      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={xong} />}
+      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={(hep) => (hep === true ? setMo(null) : xong())} />}
     </>
   );
   /* U03: "+ Case" ở tóm tắt kỹ năng (kỹ năng chưa có Case) — cùng panel + Case của ⋯ dòng. */
