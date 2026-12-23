@@ -148,6 +148,16 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     } finally { cu.close(); }
   });
 
+  await checkAsync('D15-2 · Bản sao lưu không chép mã 6 số (như mã đăng nhập): bảng còn, dòng không', async () => {
+    donMa(); ma.taoMa('dang_ky', A);
+    const { saoLuu } = await import('../ops/saoLuu.ts');
+    const dich = new SqliteDb(':memory:');
+    saoLuu(conn, dich);
+    assert((conn.prepare('SELECT COUNT(*) n FROM ma_xac_nhan').get() as any).n > 0, 'nguồn phải có mã');
+    assert((dich.prepare('SELECT COUNT(*) n FROM ma_xac_nhan').get() as any).n === 0, 'bản sao có mã');
+    donMa();
+  });
+
   check('D15-2 · Đúng mã → qua; sai 1 → MA_SAI còn 4; sai đủ 5 → MA_HET_HAN dù lần 6 đúng', () => {
     donMa();
     const m = ma.taoMa('dang_ky', A);
