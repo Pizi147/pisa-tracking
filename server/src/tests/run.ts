@@ -174,6 +174,7 @@ const imLang = () => NHOM !== 1 && !trongTep;
 process.env.PISA_SO_NEM = '1';
 /* K11-06: DB phép kiểm dựng bằng `runSeed()` (không qua `npm run seed`, không có dấu `du_lieu_demo`) — bật rõ đường demo; phép kiểm nào cần tắt thì tự xoá cờ. */
 process.env.VAO_NHANH ??= '1';
+process.env.PISA_KIEM_THAM_SO = '1';   // N385: câu sai số tham số thì ném (Turso từ chối, tệp cục bộ bỏ qua)
 process.env.PISA_DB = SO_NHOM > 1
   ? path.join(ROOT, 'data', `nhom-${NHOM}`, 'test.sqlite')
   : path.join(ROOT, 'data', 'test.sqlite');
@@ -10561,6 +10562,9 @@ await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY 
 /* Đợt 17 (N381): lộ trình LT3, lộ trình Khác chỉ hiện tên, tên tối đa 15 ký tự. */
 const { runPrDot17Tests } = bocTep('prDot17', await import('./prDot17.tests.ts'));
 await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
+/* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
+const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
+await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

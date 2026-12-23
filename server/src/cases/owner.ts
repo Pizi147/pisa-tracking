@@ -328,7 +328,7 @@ export function doiChuCua(p: Principal, caseId: number) {
   /* N154: quyền (không câu) trước — người không phải Head không tốn câu đọc phân công. */
   const duoc = !!c && duocDoi(p, c);   // N271 e: Case tạm đổi được
   if (!duoc) return { duoc, ungVien: [], branchId: null };
-  const cn = (db().prepare(`SELECT ${CN_EM('?')} AS cn`).get(c.student_id) as { cn: number | null } | undefined)?.cn ?? null;
+  const cn = (db().prepare(`SELECT ${CN_EM('?')} AS cn`).get(c.student_id, c.student_id) as { cn: number | null } | undefined)?.cn ?? null;
   return { duoc, ungVien: ungVienCua(c), branchId: cn };
 }
 

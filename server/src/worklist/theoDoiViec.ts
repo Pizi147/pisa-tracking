@@ -402,7 +402,7 @@ function loTrinhNhacMt(loai: string, khoa: string): number | null {
     : loai === 'du_kien_thi' ? 'SELECT a.cycle_id AS cy FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = ?1'
     : loai === 'mt_trung' ? `SELECT MIN(a.cycle_id) AS cy FROM assessment_attempts a JOIN attempt_skills ask ON ask.attempt_id = a.id
         JOIN report_periods pr ON pr.id = ask.planned_period_id WHERE a.student_id = ?1 AND pr.week_start = ?2` : null;
-  return sql ? (db().prepare(sql).get(Number(so[0]), so[1] ?? null) as { cy: number | null } | undefined)?.cy ?? null : null;
+  return sql ? (db().prepare(sql).get(...(loai === 'mt_trung' ? [Number(so[0]), so[1] ?? null] : [Number(so[0])])) as { cy: number | null } | undefined)?.cy ?? null : null;
 }
 
 /**
