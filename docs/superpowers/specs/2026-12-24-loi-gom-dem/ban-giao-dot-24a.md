@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24a: lỗi gom phần máy chủ
 
-Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `678fcff12` (Đợt 16c, 20, 22c). Nhánh mang theo cả Đợt 18a (`ee5004bee`, N383) vì main chưa có. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
+Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c0` (Đợt 16c, 20, 22c, 20c). Nhánh mang theo cả Đợt 18a (`ee5004bee`, N383) vì main chưa có. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
 
 ## Từng mục
 
@@ -48,6 +48,11 @@ Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `678fcff1
 - **Phép kiểm:** D24a-10, 10b, 10c. Trên bản chép: 12 lớp, HV mới tinh không có việc 12/12, HV đã học từ trước có việc 12/12, hộp khớp việc thật 24/24. HV đang bị nhắc khai: 21 trước sửa, 5 sau sửa.
 
 ## Kiểm đã chạy
+Sau khi gộp main `08185e6c0` (thêm Đợt 20c):
+- Xung đột ở `baoCaoPh.ts` (dòng import) và `students/profile.ts` (20c chuyển câu đọc lịch kỹ năng vào `docLich`): giữ cách đọc của 20c, thêm cột `tuan` của N383 vào `docLich`.
+- `npm run build:server`: EXIT 0. 20c không đổi tệp web.
+- 29 tệp phép kiểm (có `prDot20c`, `prDot24a`, `prDot18a`): 881 kiểm tra đạt, không lỗi. `tocDo.run.js`: đạt.
+
 Sau khi gộp main `678fcff12`:
 - `npm run build:server`: EXIT 0. `tsc` web: EXIT 0.
 - 45 tệp phép kiểm liên quan, gồm `prDot24a`, `prDot18a`, `prDot15`, `prDot16c`, `prDot20`, `prDot20b`, `prDot22c`: 1.370 kiểm tra đạt, không lỗi.

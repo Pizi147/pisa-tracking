@@ -1,4 +1,4 @@
-import { db, theoLo } from '../db.ts';
+import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
 import { ASSESSED_SKILLS, ROUTE_KHAC, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
@@ -22,7 +22,7 @@ import { boTaskCuaDong, lichGopCua, loadSkillRows, monLuotSql, tuanTheoId } from
 import { boMonThuong, duocDoiLoTrinh, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { activeClassOf, canManageDiscipline, xemYThucHv } from '../yThuc/access.ts';
 import { dongHocVien, khoangTamDung } from './tamDung.ts';
-import { viecCuaHocVien } from './viecHocVien.ts';
+import { docViecCuaHocVien, viecCuaHocVien } from './viecHocVien.ts';
 import { coKetQuaThi, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 import { coTheNhapThiThat, sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { thiThatCuaCycle } from '../loTrinh/banChup.ts';
@@ -70,15 +70,18 @@ function cycleLabel(c: any): string {
  * lượt của lớp thường qua bộ máy FT thì mọi kỹ năng đều "chưa có band" và hồ sơ hiện ra
  * một bảng trống — sai mà trông như thiếu dữ liệu.
  */
+const ctCuaLuot = (attempt: any) => (attempt.class_id ? programmeOfClass(attempt.class_id) : programmeByCode(attempt.cy_programme_code));
+const chamTyLe = (attempt: any, prog: ReturnType<typeof programmeOfClass>): prog is NonNullable<typeof prog> => attempt.kind !== 'mt0' && prog?.scoringMode === 'ratio';   // PR-MT0: MT0 ở lớp thường vẫn band
+const docDiemTyLe = (attemptId: number) => db().prepare('SELECT skill, raw_score, raw_total, no_show_cu FROM assessment_scores WHERE attempt_id = ?')
+  .all(attemptId) as any[];
 /** `pre`: danh sách gọi cho NHIỀU lượt nạp sẵn điểm / phạm vi / chương trình bằng vài câu (không hỏi lại theo từng lượt). */
 /** `kyNang`: dòng `attempt_skills` đã nạp (OV-1c, xét chốt); bỏ trống → `loadSkillRows` (nhớ trong request GET). */
 export function typedResult(attempt: any, pre?: { scores: any[]; skips: AssessedSkill[]; prog: ReturnType<typeof programmeOfClass> },
   kyNang?: Parameters<typeof kyNangXongThieu>[0]) {
   /* LECH-KHONG-LOP (`maCtCuaLuot`): lượt không lớp theo chương trình lộ trình — dòng cần `cy_programme_code` (thiếu = band như cũ). */
-  const prog = pre ? pre.prog : attempt.class_id ? programmeOfClass(attempt.class_id) : programmeByCode(attempt.cy_programme_code);
-  if (attempt.kind !== 'mt0' && prog?.scoringMode === 'ratio') {   // PR-MT0: MT0 ở lớp thường vẫn band
-    const rows = pre?.scores ?? db().prepare('SELECT skill, raw_score, raw_total, no_show_cu FROM assessment_scores WHERE attempt_id = ?')
-      .all(attempt.id) as any[];
+  const prog = pre ? pre.prog : ctCuaLuot(attempt);
+  if (chamTyLe(attempt, prog)) {
+    const rows = pre?.scores ?? docDiemTyLe(attempt.id);
     const lich = kyNang ?? lichGopCua([attempt.id]).get(attempt.id);
     const r = evaluateRegular(boMonTheoLuot(prog.skills, daGhiLuot(lich, rows), attempt.bo_mon), rows, prog.code, nguongDatLop(attempt.class_id, prog.code), attempt.created_at, lich as any);   // P13: bộ môn theo lượt
     return { mode: 'ratio' as const, ratio: r, ft: null };
@@ -195,6 +198,36 @@ function checkpointView(attempts: any[], daTinh?: ReadonlyMap<number, ReturnType
  * 4. LỘ TRÌNH NÀO VẼ LỘ TRÌNH ẤY. Đổi chương trình là đổi thang điểm; hai giai đoạn tách
  *    nhau bằng chính bộ chọn lộ trình ở đầu trang, không trộn vào một biểu đồ.
  */
+const docDiemTuCham = (caseIds: readonly number[]) => (caseIds.length ? db()
+    .prepare(
+      `SELECT observed_on, metrics FROM case_followups
+        WHERE metrics IS NOT NULL AND case_id IN (${caseIds.map(() => '?').join(',')})
+        ORDER BY observed_on`,
+    )
+    .all(...caseIds) as any[] : []);
+const docDaiPa = (caseIds: readonly number[]) => (caseIds.length ? db()
+    .prepare(
+      `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.status, iv.approval_state,
+              iv.started_date, iv.cycle_started_on, iv.completed_date, iv.followup_due,
+              sc.category, sc.topic, sc.status AS case_status,
+              (SELECT fu.outcome FROM case_followups fu
+                WHERE fu.intervention_id = iv.id AND fu.outcome IS NOT NULL
+                ORDER BY fu.observed_on DESC, fu.id DESC LIMIT 1) AS final_outcome
+         FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+        WHERE iv.case_id IN (${caseIds.map(() => '?').join(',')})
+          AND iv.status != 'cancelled'
+        ORDER BY iv.id`,
+    )
+    .all(...caseIds) as any[] : []);
+const docMocPa = (caseIds: readonly number[]) => (caseIds.length ? db()
+    .prepare(
+      `SELECT fu.observed_on, fu.outcome, fu.case_id, fu.intervention_id,
+              sc.category, sc.topic
+         FROM case_followups fu JOIN sos_cases sc ON sc.id = fu.case_id
+        WHERE fu.case_id IN (${caseIds.map(() => '?').join(',')}) AND fu.outcome IS NOT NULL
+        ORDER BY fu.observed_on`,
+    )
+    .all(...caseIds) as any[] : []);
 function progressOf(
   attempts: any[],
   ratio: boolean,
@@ -244,13 +277,7 @@ function progressOf(
 
   /* ------------------------------------ điểm cô tự chấm, lấy từ các lần cập nhật Case */
   if (caseIds.length) {
-    const rows = conn
-      .prepare(
-        `SELECT observed_on, metrics FROM case_followups
-          WHERE metrics IS NOT NULL AND case_id IN (${caseIds.map(() => '?').join(',')})
-          ORDER BY observed_on`,
-      )
-      .all(...caseIds) as any[];
+    const rows = docDiemTuCham(caseIds);
     for (const r of rows) {
       for (const m of parseMetrics(r.metrics) ?? []) {
         /* Writing1/Writing2 của lớp Fast Track cùng thuộc đường Writing khi vẽ. */
@@ -294,20 +321,7 @@ function progressOf(
    */
   const bands = new Map<string, any[]>();
   if (caseIds.length) {
-    const rows = conn
-      .prepare(
-        `SELECT iv.id, iv.case_id, iv.kind, iv.description, iv.status, iv.approval_state,
-                iv.started_date, iv.cycle_started_on, iv.completed_date, iv.followup_due,
-                sc.category, sc.topic, sc.status AS case_status,
-                (SELECT fu.outcome FROM case_followups fu
-                  WHERE fu.intervention_id = iv.id AND fu.outcome IS NOT NULL
-                  ORDER BY fu.observed_on DESC, fu.id DESC LIMIT 1) AS final_outcome
-           FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
-          WHERE iv.case_id IN (${caseIds.map(() => '?').join(',')})
-            AND iv.status != 'cancelled'
-          ORDER BY iv.id`,
-      )
-      .all(...caseIds) as any[];
+    const rows = docDaiPa(caseIds);
     for (const r of rows) {
       const cat = r.category ?? categoryOf(r.topic);
       if (!cat) continue;
@@ -348,15 +362,7 @@ function progressOf(
    */
   const marks = new Map<string, any[]>();
   if (caseIds.length) {
-    const rows = conn
-      .prepare(
-        `SELECT fu.observed_on, fu.outcome, fu.case_id, fu.intervention_id,
-                sc.category, sc.topic
-           FROM case_followups fu JOIN sos_cases sc ON sc.id = fu.case_id
-          WHERE fu.case_id IN (${caseIds.map(() => '?').join(',')}) AND fu.outcome IS NOT NULL
-          ORDER BY fu.observed_on`,
-      )
-      .all(...caseIds) as any[];
+    const rows = docMocPa(caseIds);
     for (const r of rows) {
       const cat = r.category ?? categoryOf(r.topic);
       if (!cat) continue;
@@ -535,6 +541,23 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   if (!s) throw notFound('Không tìm thấy học viên');
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
 
+  /* Đợt 20 Việc 3 (N387): câu không chờ nhau đi chung lượt mạng, hai lô theo thứ tự dữ liệu cần: lô đầu là thứ lô sau cần (lộ trình, ghi danh) và câu một lượt, chuỗi nhiều lượt vào lô sau. Mỗi mục là đúng hàm mà thân hàm dưới gọi, với đúng tham số đó. */
+  const docGhiDanh = () => conn
+    .prepare(
+      `SELECT e.*, c.code AS class_code, c.kind AS class_kind, c.lich_mt, c.route, c.status AS class_status, c.is_fast_track, b.name AS branch_name,
+              rp.week_start AS class_start_week, c.programme_code AS class_programme_code, c.moc_lap AS class_moc_lap
+         FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
+         LEFT JOIN report_periods rp ON rp.id = c.start_period_id
+        WHERE e.student_id = ? ORDER BY e.started_at DESC, e.id DESC`,
+    )
+    .all(studentId) as any[];
+  const docTvv = () => conn.prepare('SELECT id, full_name AS ten FROM users WHERE id = ?').get(s.consultant_user_id) as any;
+  const docTvvChon = () => (can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }) ? dsTvv(studentId) : null);
+  const docDeXuat = () => conn.prepare(`SELECT id, nguoi_xin, ly_do, du_lieu FROM yeu_cau_duyet
+        WHERE loai = 'sua_thong_tin' AND doi_tuong_loai = 'student:target' AND doi_tuong_id = ? AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+  const docYThuc = () => (xemYThucHv(p, studentId) ? trangThaiYThuc([studentId], demoToday()).get(studentId) ?? null : null);
+  docTruoc([() => cyclesOf(studentId), docGhiDanh, () => s.consultant_user_id && docTvv(), docDeXuat, () => khoangTamDung([studentId])]);
+
   const allCycles = cyclesOf(studentId);
   /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
   const nhanLtCua = (c: any): string | null => c.route
@@ -556,23 +579,21 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
 
   // NGÂN SÁCH TRUY VẤN (sửa sau rà #75, vấn đề 5): widen JOIN có sẵn để lấy tuần bắt đầu của lớp
   // — tránh gọi riêng `classProgressMany`/`isRatioClass` (bốn câu SQL cho một lớp) ở khối "khoa" dưới.
-  const enrollments = conn
-    .prepare(
-      `SELECT e.*, c.code AS class_code, c.kind AS class_kind, c.lich_mt, c.route, c.status AS class_status, c.is_fast_track, b.name AS branch_name,
-              rp.week_start AS class_start_week, c.programme_code AS class_programme_code, c.moc_lap AS class_moc_lap
-         FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
-         LEFT JOIN report_periods rp ON rp.id = c.start_period_id
-        WHERE e.student_id = ? ORDER BY e.started_at DESC, e.id DESC`,
-    )
-    .all(studentId) as any[];
+  const enrollments = docGhiDanh();
   const current = enrollments.find((e) => e.status === 'active') ?? null;
   /* TOC-4: `activeClassOf` (ghi danh `active`, id lớn nhất) tính từ dòng vừa đọc — khỏi một câu. */
   datNho(`lop-dang-hoc:${studentId}`, enrollments.filter((e) => e.status === 'active').sort((a, b) => b.id - a.id)[0]?.class_id ?? null);
   /* PR-VAI-b (KIỂM 5): Tạm dừng chuyển ghi danh sang `paused` nhưng em GIỮ lớp — đầu hồ sơ (lớp · GVCN · khoá) đọc ghi danh đó, không "Chưa xếp lớp". */
   const lopDangGiu = current ?? (s.status === 'inactive' ? enrollments.find((e) => e.status === 'paused') ?? null : null);
 
-  // --------------------------------------------------------- lượt đánh giá của lộ trình
-  const attemptRows = selected
+  /* RA-2511 (N57 / N63 ⑤): BPXL mở hồ sơ được nhưng KHÔNG có Case / PA (như `kiemXemCase`) — `cases`, PA trong `progress`, Mini Test rỗng. */
+  const xemCase = can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: activeClassOf(studentId) ?? null, studentId });
+  /* OV-13m: lộ trình FT mới nhất — chỉ chạy câu Bước tiếp khi đã có kết quả thi thật / đã chọn (đa số hồ sơ không tốn thêm câu nào). */
+  const cuoiFt = (() => { const c = [...allCycles].sort((a: any, b: any) => b.seq - a.seq)[0] as any; return c?.route ? c : null; })();
+  /* OV-13q: "Đã thi · chờ kết quả" / "chờ bước tiếp" — chỉ hỏi khi lộ trình FT mới nhất có thể đã thi (đa số hồ sơ không tốn thêm câu nào). */
+  const coTheDaThi = !!cuoiFt && !cuoiFt.buoc_tiep && !s.archived_at && (coKetQuaThi(cuoiFt)
+    || (cuoiFt.thi_that_ngay ?? cuoiFt.exam_date ?? cuoiFt.ended_at ?? '9999') < demoToday());   // LT-SV: tuần / tháng không phải ngày thi
+  const docLuot = () => selected
     ? conn
       .prepare(
         `SELECT a.*, c.code AS class_code, c.programme_code AS lop_ct, pr.code AS period_code, pr.week_start, pr.week_end AS period_end, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
@@ -584,14 +605,62 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       )
       .all(selected.id) as any[]
     : [];
+  const docCase = () => !xemCase ? [] as any[] : conn
+    .prepare(
+      `SELECT sc.*, cy.seq AS cycle_seq, cy.route, cy.programme_code AS cy_ct, u.full_name AS reporter_name,
+              (SELECT COUNT(*) FROM case_interventions ci WHERE ci.case_id = sc.id AND ci.status != 'cancelled') AS iv_count,
+              (SELECT MIN(followup_due) FROM case_interventions ci
+                WHERE ci.case_id = sc.id AND ci.status != 'cancelled' AND ci.followup_due IS NOT NULL
+                  AND NOT (ci.preset = 1 AND ci.confirmed_at IS NULL)
+                  AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ci.id)) AS next_due,
+              (SELECT ci.description FROM case_interventions ci WHERE ci.case_id = sc.id
+                ORDER BY COALESCE(ci.completed_date, ci.started_date, ci.created_at) DESC LIMIT 1) AS last_iv,
+              (SELECT ip.taxonomy_code || '|' || ip.taxonomy_version FROM case_issues ip
+                WHERE ip.case_id = sc.id AND ip.role = 'primary' ORDER BY ip.id LIMIT 1) AS primary_ref,
+              a.attempt_no AS attempt_no, a.kind AS attempt_kind
+         FROM sos_cases sc
+         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+         LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
+         LEFT JOIN users u ON u.id = sc.reported_by
+        WHERE sc.student_id = ? ORDER BY (sc.status != 'done') DESC, sc.detected_at DESC, sc.id DESC`,
+    )
+    .all(studentId) as any[];
+  const docGvcn = () => lopDangGiu
+    ? (conn.prepare(
+      `SELECT u.full_name FROM teacher_assignments t JOIN users u ON u.id = t.user_id
+        WHERE t.class_id = ? AND t.is_core = 1 AND t.status = 'active' ORDER BY t.id LIMIT 1`,
+    ).get(lopDangGiu.class_id) as any)?.full_name ?? null
+    : null;
+  const docThiThatTruoc = () => conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
+            FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected!.id) as any[];
+  const docSauThi = () => (coTheDaThi ? sauThiCuaEm(p, studentId, demoToday()) : null);
+  const docBuocTiep = () => (cuoiFt && (coKetQuaThi(cuoiFt) || cuoiFt.buoc_tiep) ? trangThaiBuocTiep(p, cuoiFt.id) : null);
+  const docLopHoc = () => lopHocCua(p, studentId, current, ((enrollments.find((e) => e.status === 'paused' || e.status === 'active') ?? enrollments.find((e) => e.status === 'completed'))?.class_status ?? 'finished') !== 'finished', enrollments);
+  const docCaseCuaLuot = (idLuot: readonly number[]) => conn
+      .prepare(`SELECT id, attempt_id, sos_level, status, urgency FROM sos_cases WHERE attempt_id IN (${idLuot.map(() => '?').join(',')})`)
+      .all(...idLuot) as any[];
+  const docLich = (idLuot: readonly number[]) => {
+    const out: any[] = [];
+    theoLo([...idLuot], (lo, ph) => { out.push(...conn.prepare(`SELECT attempt_id, skill, required, sit_status, absence_move_count, huy_vang, bo_task, scope_reason, ${monLuotSql('attempt_skills')} AS mon_luot,
+                                         (SELECT rp.week_start FROM report_periods rp WHERE rp.id = attempt_skills.planned_period_id) AS tuan FROM attempt_skills WHERE attempt_id IN (${ph})`)
+        .all(...lo) as any[]); });
+    return out;
+  };
+  const cuaLuot = (fn: (ids: number[]) => unknown) => () => { const ids = docLuot().map((a) => a.id as number); if (ids.length) fn(ids); };
+  const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
+  docTruoc([docLuot, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
+    () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGvcn, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
+    () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
+    () => skillSupportBoard(p, studentId, selected?.id ?? null), ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
+
+  // --------------------------------------------------------- lượt đánh giá của lộ trình
+  const attemptRows = docLuot();
   for (const a of attemptRows) a.cy_programme_code = selected!.programme_code;   // LECH-KHONG-LOP: mọi lượt thuộc `selected` — `typedResult` chấm lượt không lớp theo lộ trình
 
   const caseByAttempt = new Map<number, any>();
   if (attemptRows.length) {
     const ids = attemptRows.map((a) => a.id);
-    for (const r of conn
-      .prepare(`SELECT id, attempt_id, sos_level, status, urgency FROM sos_cases WHERE attempt_id IN (${ids.map(() => '?').join(',')})`)
-      .all(...ids) as any[]) caseByAttempt.set(r.attempt_id, r);
+    for (const r of docCaseCuaLuot(ids)) caseByAttempt.set(r.attempt_id, r);
   }
   /*
    * PR-HSM (F8, K4-33): nhãn "dời S" / "huỷ phần" ở bảng Mock Test — MỘT câu cả lô trên lịch từng kỹ năng.
@@ -603,11 +672,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const lichCua = new Map<number, any[]>();
   if (attemptRows.length) {
     const ids = attemptRows.map((a) => a.id);
-    theoLo(ids, (lo, ph) => {
-      for (const r of conn.prepare(`SELECT attempt_id, skill, required, sit_status, absence_move_count, huy_vang, bo_task, scope_reason, ${monLuotSql('attempt_skills')} AS mon_luot,
-                                         (SELECT rp.week_start FROM report_periods rp WHERE rp.id = attempt_skills.planned_period_id) AS tuan FROM attempt_skills WHERE attempt_id IN (${ph})`)
-        .all(...lo) as any[]) lichCua.set(r.attempt_id, [...(lichCua.get(r.attempt_id) ?? []), r]);
-    });
+    for (const r of docLich(ids)) lichCua.set(r.attempt_id, [...(lichCua.get(r.attempt_id) ?? []), r]);
     diemCuaLuot(ids);   // TD2-a: nạp sẵn khoá `diem:` của `scoresOf` (một lần đọc dùng chung với `loadBundle`)
     for (const [id, rows] of lichCua) {
       const batBuoc = rows.filter((r) => r.required === 1).map(({ required: _, ...r }) => r);
@@ -745,28 +810,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   });
 
   // --------------------------------------------------------- vấn đề đang theo dõi
-  /* RA-2511 (N57 / N63 ⑤): BPXL mở hồ sơ được nhưng KHÔNG có Case / PA (như `kiemXemCase`) — `cases`, PA trong `progress`, Mini Test rỗng. */
-  const xemCase = can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: activeClassOf(studentId) ?? null, studentId });
-  const caseRows = !xemCase ? [] as any[] : conn
-    .prepare(
-      `SELECT sc.*, cy.seq AS cycle_seq, cy.route, cy.programme_code AS cy_ct, u.full_name AS reporter_name,
-              (SELECT COUNT(*) FROM case_interventions ci WHERE ci.case_id = sc.id AND ci.status != 'cancelled') AS iv_count,
-              (SELECT MIN(followup_due) FROM case_interventions ci
-                WHERE ci.case_id = sc.id AND ci.status != 'cancelled' AND ci.followup_due IS NOT NULL
-                  AND NOT (ci.preset = 1 AND ci.confirmed_at IS NULL)
-                  AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ci.id)) AS next_due,
-              (SELECT ci.description FROM case_interventions ci WHERE ci.case_id = sc.id
-                ORDER BY COALESCE(ci.completed_date, ci.started_date, ci.created_at) DESC LIMIT 1) AS last_iv,
-              (SELECT ip.taxonomy_code || '|' || ip.taxonomy_version FROM case_issues ip
-                WHERE ip.case_id = sc.id AND ip.role = 'primary' ORDER BY ip.id LIMIT 1) AS primary_ref,
-              a.attempt_no AS attempt_no, a.kind AS attempt_kind
-         FROM sos_cases sc
-         LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-         LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
-         LEFT JOIN users u ON u.id = sc.reported_by
-        WHERE sc.student_id = ? ORDER BY (sc.status != 'done') DESC, sc.detected_at DESC, sc.id DESC`,
-    )
-    .all(studentId) as any[];
+  const caseRows = docCase();
 
   const cases = caseRows.map((c) => ({
     id: c.id, status: c.status, sosLevel: c.sos_level, urgency: c.urgency,
@@ -790,12 +834,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   // Đọc MỘT LẦN, dùng lại cho cả `programme` lẫn khối `khoa` dưới — tránh gọi lại `programmeOfClass`
   // (và qua đó `isRatioClass`) hai lần cho cùng một lớp (sửa sau rà #75, vấn đề 5).
   const progHienTai = lopDangGiu ? programmeOfClass(lopDangGiu.class_id) : null;
-  const gvcnHienTai = lopDangGiu
-    ? (conn.prepare(
-      `SELECT u.full_name FROM teacher_assignments t JOIN users u ON u.id = t.user_id
-        WHERE t.class_id = ? AND t.is_core = 1 AND t.status = 'active' ORDER BY t.id LIMIT 1`,
-    ).get(lopDangGiu.class_id) as any)?.full_name ?? null
-    : null;
+  const gvcnHienTai = docGvcn();
   const khoaHienTai = progHienTai?.scoringMode === 'ratio' && lopDangGiu
     ? {
       ma: progHienTai.code,
@@ -843,13 +882,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
    */
   /* Luôn dựng (kể cả chưa có lộ trình) — `skillSupportBoard` kiểm quyền theo lớp đang học thật (`activeClassOf`, K2-6e): GV chỉ dạy lớp cũ bị chặn cả hồ sơ. */
   const board = skillSupportBoard(p, studentId, selected?.id ?? null) as { rows: any[]; chuongTrinh: string | null };
-  const yThucEm = xemYThucHv(p, studentId) ? trangThaiYThuc([studentId], today).get(studentId) ?? null : null;   // N63 ⑤: BPXL không thấy Ý thức
-  /* OV-13m: lộ trình FT mới nhất — chỉ chạy câu Bước tiếp khi đã có kết quả thi thật / đã chọn (đa số hồ sơ không tốn thêm câu nào). */
-  const cuoiFt = (() => { const c = [...allCycles].sort((a: any, b: any) => b.seq - a.seq)[0] as any; return c?.route ? c : null; })();
-  /* OV-13q: "Đã thi · chờ kết quả" / "chờ bước tiếp" — chỉ hỏi khi lộ trình FT mới nhất có thể đã thi (đa số hồ sơ không tốn thêm câu nào). */
-  const coTheDaThi = !!cuoiFt && !cuoiFt.buoc_tiep && !s.archived_at && (coKetQuaThi(cuoiFt)
-    || (cuoiFt.thi_that_ngay ?? cuoiFt.exam_date ?? cuoiFt.ended_at ?? '9999') < today);   // LT-SV: tuần / tháng không phải ngày thi
-  const sauThi = coTheDaThi ? sauThiCuaEm(p, studentId, today) : null;
+  const yThucEm = docYThuc();   // N63 ⑤: BPXL không thấy Ý thức
+  const sauThi = docSauThi();
   /* P1-04: "Bổ sung hồ sơ thiếu" — cùng điều kiện `viecHoSoTvv` (em chưa lưu trữ, lớp đang học còn mở; lộ trình đang chạy; 4 trường) từ dòng đã nạp, 0 câu. */
   const cyChay = allCycles.find((c: any) => c.status === 'active') ?? null;
   const thieuHs = !s.archived_at && current?.class_status === 'active' ? missingForStudent({
@@ -866,7 +900,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       .map((a) => a.week_start as string).sort()[0] ?? null }),
     /** Người xem mở được trang lớp đó (cùng quyền `classOverview`) — không thì tên lớp chỉ là chữ, không link dẫn tới 403. */
     { moLop: !!lopDangGiu && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangGiu.class_id }) });
-  const cuoiKhoaEm = (() => {
+  const cuoiKhoaEm = docCuoiKhoa();
+  function docCuoiKhoa() {
     /* MỘT câu: lớp đang học + lớp thường vừa rời (nếu có). PR-S5F-a: vừa chuyển (lên lớp / học lại / sang FT) mà lớp đang học chưa có điểm Cuối khoá
        → vẫn thấy % Cuối khoá của lớp thường vừa rời (hộp Kết luận khoá; kỳ vọng đầu ra BE/ELE — Quản lý đánh dấu được cả sau khi em đã sang FT). */
     /* TOC-4: lọc từ `enrollments` đã đọc (trước một câu riêng) — cùng điều kiện + thứ tự: đang học trước, `ended_at` giảm (NULL cuối), id giảm. */
@@ -896,7 +931,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     const cu = ds.find((r) => r.status === 'transferred');
     const x = cu && isRatioClass(cu.class_id) ? cuoiKhoaTheoHocVien(cu.class_id, [studentId], { daRoi: true }).get(studentId) ?? null : null;
     return x && x.scored > 0 ? kem(cu, x, true) : kem(dangHoc, dang, false);
-  })();
+  }
   /* OV-11d (HV-11): em đã chốt Lên FT từ lớp thường — mốc kế tiếp là MT0 (bảng lớp thường không có MT0, PR-MT0) — cùng `mocKeTiep`. */
   const mt0Ke = cuoiKhoaEm?.lenFt && selected && !selected.route
     ? mocKeTiep((conn.prepare(`SELECT a.*, pr.week_start, ${LUOT_HUY_HET_SQL('a')} AS huyHet,
@@ -917,9 +952,9 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     /** OV-10b: liên hệ — mọi vai xem được (dòng Liên hệ đầu hồ sơ), không bắt buộc. */
     lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null } satisfies LienHe, vaiVoiEm(p, studentId)),   // PR-27 A1
     /** PR-OV2b: TVV = người (`consultant_user_id`); `consultantName` là chữ cũ, chỉ để đọc ("Ghi cũ: …"). */
-    tvv: s.consultant_user_id ? (conn.prepare('SELECT id, full_name AS ten FROM users WHERE id = ?').get(s.consultant_user_id) as any) ?? null : null,
+    tvv: s.consultant_user_id ? docTvv() ?? null : null,
     /** Ô chọn TVV — chỉ khi người xem sửa được thông tin. */
-    tvvChon: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }) ? dsTvv(studentId) : null,
+    tvvChon: docTvvChon(),
     currentClass: current
       ? {
         id: current.class_id, code: current.class_code, kind: current.class_kind,
@@ -1039,8 +1074,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
           }
           : null,
         /* N254 (PTA 16/12): KQ thi thật đã vào lịch sử khi chọn Học tiếp — vẫn là một hàng "Thi thật" của bảng Mock Test (đúng chỗ theo ngày thi). */
-        thiThatTruoc: selected.route ? (conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
-            FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected.id) as any[]).map((h) => ({
+        thiThatTruoc: selected.route ? docThiThatTruoc().map((h) => ({
           ngay: h.ngay_thi ?? null, l: h.thi_that_l ?? null, r: h.thi_that_r ?? null, w: h.thi_that_w ?? null, s: h.thi_that_s ?? null,
           ovr: h.outcome_score ?? null, target: h.target ?? null, khongThi: !!h.thi_that_khong_thi })) : [],
         targetRevisions: targetRevisions(selected.id).map((r) => ({
@@ -1157,11 +1191,10 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
       duoi: board.rows.filter((r) => r.missed === true).map((r) => (r.short ?? r.label) as string),
     },
     /* N224: em Lưu trữ (Tạm dừng / Kết thúc học) cùng hàm quyền máy chủ; lớp cũ = ghi danh như `thongTinQuayLai` (đang dừng trước, rồi đã xong). */
-    lopHoc: lopHocCua(p, studentId, current, ((enrollments.find((e) => e.status === 'paused' || e.status === 'active') ?? enrollments.find((e) => e.status === 'completed'))?.class_status ?? 'finished') !== 'finished', enrollments),
+    lopHoc: docLopHoc(),
     /** OV-11d (HV-1): đề xuất sửa Target đang chờ Quản lý duyệt — Sửa thông tin hiện "Đang chờ duyệt: 7.0", người gửi Sửa đề xuất (không gửi trùng). */
     deXuatTarget: (() => {
-      const r = conn.prepare(`SELECT id, nguoi_xin, ly_do, du_lieu FROM yeu_cau_duyet
-        WHERE loai = 'sua_thong_tin' AND doi_tuong_loai = 'student:target' AND doi_tuong_id = ? AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
+      const r = docDeXuat();
       if (!r) return null;
       let moi: string | number | undefined;
       try { moi = (JSON.parse(r.du_lieu ?? '{}') as { moi?: string | number })?.moi; } catch { moi = undefined; }   // dữ liệu hỏng không làm hỏng cả hồ sơ
@@ -1174,7 +1207,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     sauThi,
     /** OV-13m: Bước tiếp sau thi của lộ trình FT mới nhất ("Đã xong" ở đầu hồ sơ, Quay lại học sau Tạm dừng) — null khi không có mục. */
     buocTiep: (() => {
-      return cuoiFt && (coKetQuaThi(cuoiFt) || cuoiFt.buoc_tiep) ? trangThaiBuocTiep(p, cuoiFt.id) : null;
+      return docBuocTiep();
     })(),
     /** PR-LT2b: % Cuối khoá, hướng gợi ý, kết luận kỳ vọng đầu ra của lớp thường ĐANG học (null với FT / chưa có lớp). */
     /** PR-LT2b (M-05): Mini Test của em (lộ trình mới) + Case/PA để mở form Ghi kết quả cuối. */
