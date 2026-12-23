@@ -12,7 +12,7 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
-import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
+import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, noiCau, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { useApi, ngheBanMoi } from '../../lib/useApi.ts';
@@ -179,7 +179,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       setDaThem(d.daThem?.length ? { o: 'moi', blId: d.id, ds: d.daThem } : null);
       if (o === 'moi') { daGuiMoi(chu); setMoi(''); } else { daGuiTra(chu); setChuTra(''); setTra(null); }
     } catch (e) {
-      setLoi({ o, chu: (e as Error).message || t('Chưa gửi được — chữ còn nguyên.') });
+      setLoi({ o, chu: (e as Error).message || t('Chưa gửi được') });
     } finally { setDang(null); }
   };
 
@@ -271,7 +271,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
           cuoiThanh={<button type="button" className="btn btn-primary btn-sm" disabled={(trong(chu) && !coAnhCho(o)) || !!dang} aria-busy={dang === o || undefined} onClick={() => void gui(o)}>
             {dang === o ? t('Đang gửi…') : t('Gửi')}</button>} />
         {/* PR-36 (PR-47 báo): câu lỗi cuộn vào tầm nhìn trên chân panel, có nút thật Thử lại (K5). */}
-        {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert" ref={cuonVaoTam}>{l} {t('Chữ còn nguyên.')}{' '}
+        {l && <p className="bl-loi" id={`bl-loi-${o}`} role="alert" ref={cuonVaoTam}>{noiCau(l, t('Chữ còn nguyên.'))}{' '}
           <button type="button" className="link font-semibold" disabled={!!dang} onClick={() => void gui(o)}>{t('Thử lại')}</button></p>}
         {goiY(o)}
         {dongThem(o)}

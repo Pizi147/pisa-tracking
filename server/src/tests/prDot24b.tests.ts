@@ -30,4 +30,12 @@ export async function runPrDot24bTests(t: any) {
     assert(!s.includes('document.getElementById(`bl-${to}`)'), 'tìm cả trang → trúng bản nền');
     assert(s.includes('khoi.current?.querySelector(`#bl-${to}`)?.scrollIntoView('), 'tìm trong khối');
   });
+
+  check('24B-4 · Câu lỗi rồi "Chữ còn nguyên.": đúng MỘT dấu chấm giữa hai câu (câu hết phiên không có dấu chấm, câu máy chủ có)', () => {
+    const { noiCau } = t.dm;
+    assert(noiCau('Bạn cần đăng nhập lại để lưu', 'Chữ còn nguyên.') === 'Bạn cần đăng nhập lại để lưu. Chữ còn nguyên.', 'thiếu dấu chấm');
+    assert(noiCau('Không lưu được. ', 'Chữ còn nguyên.') === 'Không lưu được. Chữ còn nguyên.', 'hai dấu chấm');
+    for (const f of ['web/src/modules/congViec/BinhLuanViec.tsx', 'web/src/modules/congViec/KhoiEmBaoPh.tsx'])
+      assert(/noiCau\([^)]*t\('Chữ còn nguyên\.'\)\)/.test(doc(f)), f);
+  });
 }

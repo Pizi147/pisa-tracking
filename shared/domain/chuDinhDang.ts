@@ -124,3 +124,6 @@ export function chuanHoaDan(chu: string): string {
     return dauTang(tang) + r;
   }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
+
+/** Ghép hai câu: đúng một dấu chấm ở giữa, câu đầu có sẵn dấu chấm hay không đều được. */
+export const noiCau = (a: string, b: string): string => `${a.replace(/\.\s*$/, '')}. ${b}`;
