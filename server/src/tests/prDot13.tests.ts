@@ -107,9 +107,13 @@ export async function runPrDot13Tests(t: any) {
     assert(!coTrong(lichSu().id), 'MT cũ hiện ở lưới');
   }));
 
-  check('N363 · thi thật của lộ trình cũ: GV, GVCN lớp đó, Head, QT nhập được; GV lớp khác 403; lộ trình đang học thì GV bộ môn vẫn 403', thu(() => {
+  check('N363 · thi thật của lộ trình cũ: GV, GVCN lớp đó, TVV, Head, QT nhập được; GV lớp khác 403; lộ trình đang học thì GV bộ môn vẫn 403', thu(() => {
     const a = lichSu(), nhap = (p: any, c: number) => ma(() => tt.datKetQuaThiThat(p, c, { ngayThi: addDays(TODAY, -1), l: 6, r: 6, w: 6, s: 6 }));
     for (const [ten, p] of [['GV bộ môn', P.subjectTeacher], ['GVCN', P.coreTeacher], ['Head', P.mbManager], ['QT', P.admin]] as const) assert(nhap(p, a.cycle_id) === 'ok', `${ten}: ${nhap(p, a.cycle_id)}`);
+    /* PTA 23/12: chỉ mở thêm cho GV, không bớt ai — TVV của chi nhánh vẫn sửa được như trước. */
+    const tvv = all(`SELECT DISTINCT r.user_id u FROM user_roles r JOIN users u ON u.id = r.user_id AND u.status = 'active' ORDER BY 1`).map((r) => loadPrincipal(r.u))
+      .find((p) => p.grants.length && p.grants.every((g: any) => g.roleKey === 'consultant') && nhap(p, a.cycle_id) === 'ok');
+    assert(tvv, 'TVV chi nhánh không sửa được thi thật của lộ trình cũ');
     assert(nhap(gvKhac(), a.cycle_id) === 403, 'GV lớp khác');
     conn.prepare("UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ?").run(a.cycle_id);
     assert(nhap(P.subjectTeacher, a.cycle_id) === 403, 'lộ trình đang học: GV bộ môn');
