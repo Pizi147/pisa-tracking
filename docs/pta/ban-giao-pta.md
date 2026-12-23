@@ -13,7 +13,7 @@ Số kế tiếp: luật **N390** · mockup **v63** · đợt **Đợt 22** · m
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Bốn việc xong `3f3e0769d`, PTA rà hai lượt, đang sửa. Lỗi chính: `db.ts` đếm ghi trước khi `BEGIN` / `run` chạy, nên lần lưu đầu sau lúc rảnh không được thử lại; `mywork.ts` `gvcnLop` giữ map dở. Sửa xong thì check, chưa push. `/my-work` "Tất cả" còn 34 / 37 lượt mạng, trên mức 30. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
-| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25 ("bắt đầu chạy đi", ghi ở N348). Diễn tập đạt, chưa ghi dữ liệu thật; lịch mới phải lên cùng một lần deploy, chờ chủ SP chọn |
+| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25 ("bắt đầu chạy đi", ghi ở N348). Diễn tập đạt, chưa ghi dữ liệu thật; lên cùng lần deploy sau Đợt 19. Đợt 13, 14, 19 vào main thì nhắn phiên này diễn tập lại |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
 
 Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
@@ -23,7 +23,7 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 1. (Xong) Đợt 17 đã duyệt và gộp.
 2. (Xong) Ba câu Đợt 14: duyệt theo khuyến nghị (N388).
 3. (Xong) Mockup v62 đã duyệt (N388).
-4. Lệnh lịch MT Monbay + Uông Bí: cho chạy 23/12 22:25, diễn tập đạt. Chờ chủ SP chọn deploy ngay hay chờ Đợt 13, 14 (PTA khuyên chờ, để bản sửa `theoDoiViec.ts:405` lên cùng; Đợt 19 lần sau). Trước deploy: `npm install` ở thư mục chính (thiếu `nodemailer`), diễn tập lại trên main mới, nêu lại danh sách Hải Dương và hỏi một lần (N330 ④).
+4. Lệnh lịch MT Monbay + Uông Bí: cho chạy 23/12 22:25, diễn tập đạt. Chủ SP chốt: "đợi xong ít nhất là hết đợt 19 rồi mới deploy". Trước deploy: thử Đợt 19 trên Turso THỬ, `npm install` ở thư mục chính (thiếu `nodemailer`), diễn tập lại trên main mới, nêu lại danh sách Hải Dương và hỏi một lần (N330 ④).
 5. Dọn ổ D: Thùng rác, phim, trò chơi. Phiên `don-o-c-d` không còn trong app; chủ SP muốn làm tiếp thì mở phiên mới.
 
 Đã nói, chủ SP chưa trả lời, đang giữ như nay: nút Hoàn thành Case chưa mở cho GV lớp cũ (N363) · xong LT2 gợi ý LT3 (N381) · HV từ lớp thường lên FT thì GVCN lớp thường cũ không sửa được vi phạm · ba chỗ hiếm còn chữ "Khác".
