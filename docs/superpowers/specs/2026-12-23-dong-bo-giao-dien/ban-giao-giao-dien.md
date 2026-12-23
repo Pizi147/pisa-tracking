@@ -58,7 +58,7 @@ Bo góc 4 / 8 / 12 / tròn. Nút cao 36 / 32 / 28. Mỗi loại một kiểu rê
 
 ## Để bấm thử cuối
 
-Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP 23/12 tối: "bỏ bấm thử bớt đi, xong hết thì bấm thử sau"). Mỗi phần vẫn mở đúng màn vừa sửa, chụp ảnh, chạy máy kiểm. Ca cần bấm tay ghi thêm vào đây, cả web bấm một lượt khi mọi đợt xong.
+Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP 23/12 tối: "Chỉ khi nào tôi duyệt một cái gì đó thì hãng bấm thử thôi"). Mỗi phần vẫn mở đúng màn vừa sửa, chụp ảnh, chạy máy kiểm. Ca cần bấm tay ghi thêm vào đây, bấm một lượt sau khi chủ SP duyệt ảnh cả nhánh, PTA báo lúc nào bấm.
 
 - Phần 1–7: chép SĐT · khung thi thật với vai GVCN / Head và ở 1280 · gia hạn · Huỷ hẹn · sửa lựa chọn Học tiếp / Kết thúc đã lưu · panel Lộ trình mới từ Công việc · 7 lộ trình ở 1280 · mục ⋯ theo vai · hộp Sửa lịch thi khi đã chốt ngày · "Điền Target" · so số với phiếu Test · hồ sơ lớp (`classes/TienDoLop.tsx`) · vai TVV / BPXL ở tab Hành trình · mở vi phạm từ bảng.
 - N391, nút Đổi ngày ở dải "Sắp chuyển" (chưa dựng, làm cùng phần 8): đổi tuần rồi Lưu thì dải ghi tuần mới, Hoàn tác về tuần cũ · quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên, bị đổi thì báo PTA · GVCN không thấy nút · quyết định Tạm dừng / Kết thúc học không có nút.
