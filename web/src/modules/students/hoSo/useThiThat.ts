@@ -135,18 +135,21 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const khoaBuoc2 = moDiem ? !sapChon : !b.coTheChon;
   const loiB = !chon ? [{ khoa: 'chon', nhan: t('Bước tiếp'), lyDo: t('Chọn một bước') }] : chon === 'hoc_tiep' ? loiHocTiep(hocTiep, b) : [];
   const chuChot = chon === 'dung' ? (dung.quayLai ? NHAN_SAU_THI.tam_dung : NHAN_SAU_THI.ket_thuc) : chon === 'hoc_tiep' ? NHAN_SAU_THI.hoc_tiep : t('Chốt bước tiếp');
-  const chot = async (): Promise<boolean> => {
+  /** `sua`: sửa ô của lựa chọn ĐÃ LƯU cùng nhóm (khung thi thật, nút Đổi) — máy chủ chỉ đổi ô, Hoàn tác trả ô cũ. */
+  const chot = async (sua = false): Promise<boolean> => {
     lf.bam();
     if (loiB.length) return false;
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
-      await api.post(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null }
-        : { chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined });
+      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...(sua ? { sua: true } : {}) }
+        : { ...(sua ? { sua: true } : {}), chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined });
       /* P1-07: Học tiếp — chụp KQ lúc lưu (vừa gộp "Lưu điểm · Học tiếp" thì lấy điểm vừa gõ). */
       if (chon === 'hoc_tiep') setChup(coKq ? c : { ...c, thi_that_khong_thi: 0, thi_that_l: diemSo.l, thi_that_r: diemSo.r, thi_that_w: diemSo.w, thi_that_s: diemSo.s, thi_that_ngay: ngayNhap || null, thi_that_nhap_luc: new Date().toISOString() });
       LAM_MOI.forEach((k) => invalidate(k));
-      setTt(null); setDaChot({ gio: gioVnNay(), chu: chuChot, k: chon ?? undefined }); bt.reload(); onDaLam();
+      /* Học tiếp đổi lớp ngay trả `dao` (bản chụp trước khi chuyển lớp); sửa ô thì gỡ đúng lần sửa. */
+      const ht = kq2?.dao ? () => api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq2.dao }) : sua ? () => api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`) : undefined;
+      setTt(null); setDaChot({ gio: gioVnNay(), chu: chuChot, k: chon ?? undefined, ht }); bt.reload(); onDaLam();
       return true;
     } catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); return false; }
   };

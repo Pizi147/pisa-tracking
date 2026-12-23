@@ -18,6 +18,7 @@ import { BangHanhTrinh, LopDaHoc } from './hoSo/BangHanhTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
 import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
 import type { LoTrinhHs, LuotHs } from './hoSo/oDiem.tsx';
+import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
 import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
@@ -65,6 +66,7 @@ const StudentManagePanel = lazyHop(() => import('./StudentManagePanel.tsx').then
 const BanGiaoPanel = lazyHop(() => import('../classes/BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) => x.QuickReport));
 const NganTongKet = lazyHop(() => import('./NganTongKet.tsx').then((x) => x.NganTongKet));
+const KhungThiThat = lazyHop(() => import('./hoSo/KhungThiThat.tsx').then((x) => x.KhungThiThat));
 
 type OpenCase = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa' | 'ghi-nhan-xet' } | null;
 
@@ -207,6 +209,13 @@ export default function StudentDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data, p.dot, p.kn, p.muc]);
 
+  /* `?tong-ket=` / `?buoc-tiep=` trỏ lộ trình khác lộ trình đang xem → cả trang sang lộ trình đó. */
+  const cidMo = p.tongKet ?? p.buocTiep ?? null;
+  useEffect(() => {
+    if (cidMo == null || !data || data.cycle?.id === cidMo || !(data.cycles ?? []).some((x: any) => x.id === cidMo && x.route)) return;
+    const next = new URLSearchParams(params); next.set('lo-trinh', String(cidMo)); setParams(next, { replace: true });
+  }, [cidMo, data]);
+
   /* SUA-2211-B (chủ SP 22/11 ý 2 "vào trang HS HV từ trang công việc… lại phải bấm thêm mới hiện thông tin HV để sửa"): `?viec=bo-sung` (chip Bổ sung hồ sơ
      ở Công việc) mở SẴN panel của đúng việc trong "Việc cần làm" — một lần khi hồ sơ về, rồi bỏ tham số (Quay lại / F5 không mở lại). */
   useEffect(() => {
@@ -227,6 +236,7 @@ export default function StudentDetailPage() {
   const dsLt = (data.cycles ?? []) as LoTrinhCua[];
   const ltNay = loTrinhNay(dsLt);
   const laCu = !!cy && cy.id !== ltNay;
+  const ltSau = cy ? dsLt[dsLt.findIndex((x) => x.id === cy.id) + 1] ?? null : null;
   const gLt = loTrinhs.data?.find((x) => x.id === cy?.id) ?? null;
   const chonLt = (cid: number | null) => {
     const next = new URLSearchParams(params);
@@ -245,6 +255,17 @@ export default function StudentDetailPage() {
   const moTongKet = (cid: number) => { const next = new URLSearchParams(params); next.set('tong-ket', String(cid)); setParams(next, { replace: true }); };
   /* OV-13m: `?buoc-tiep=<cycleId>` mở panel Bước tiếp (việc Chọn bước tiếp, Các lộ trình, Quay lại học sau Tạm dừng sau thi). */
   const moBuocTiep = (cid: number) => { const next = new URLSearchParams(params); next.set('buoc-tiep', String(cid)); setParams(next, { replace: true }); };
+  /* KHUNG THI THẬT (N373 phần 6): lộ trình Fast Track mở một khung cho cả nhập điểm, tổng kết, bước tiếp; lộ trình lớp thường, KET / PET giữ ngăn cũ.
+     Mở của lộ trình khác lộ trình đang xem thì cả trang sang lộ trình đó. */
+  const cidKhung = p.tongKet ?? p.buocTiep ?? (viecQuanLy === 'outcome' || p.viec === 'thi-that' ? cy?.id ?? null : null);
+  const khung: MoKhung | null = cidKhung != null && !!(cy?.id === cidKhung ? cy : (dsLt as any[]).find((x) => x.id === cidKhung))?.route ? (p.tongKet != null ? 'tong-ket' : p.buocTiep != null ? 'buoc-tiep' : 'nhap') : null;
+  /* Ai nhập được điểm thi: cờ máy chủ có sẵn (QL, TVV, CX, Admin · GVCN lớp cuối khi chờ kết quả); mở từ việc được giao (`?viec=thi-that`) thì cho nhập như trước, máy chủ xét. */
+  const nhapThi = !!(data.viewer.coTheNhapThiThat || data.viewer.canEdit || data.viewer.coTheSuaThem || p.viec === 'thi-that' || (data.sauThi?.coTheNhap && data.sauThi.cycleId === cy?.id));
+  const dongKhung = (giu?: number) => {
+    const next = new URLSearchParams(params); ['tong-ket', 'buoc-tiep'].forEach((k) => next.delete(k)); if (p.viec === 'thi-that') next.delete('viec');
+    if (giu != null) next.set('lo-trinh', String(giu));
+    setViecQuanLy(null); setParams(next, { replace: true });
+  };
   const bt = data.buocTiep as { chon: string | null; hen: string | null; coTheChon: boolean; cycleId: number } | null;
   const tamDungSauThi = bt?.chon === 'tam_dung' && bt.coTheChon;
   const dongNgan = () => {
@@ -571,7 +592,7 @@ export default function StudentDetailPage() {
               : <BangHanhTrinh key={cy.id} hv={{ id: data.id, ten: data.fullName, lop: data.currentClass?.code }} tenLt={tenLt(cy as LoTrinhCua, gLt ?? undefined)} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows}
                 lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} homNay={homNay} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tamDung={data.dauHoSo?.thongTin?.khoangDung}
                 yThuc={yThuc.data} xemYt={xemYt} khongXemCase={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase} dongLt={gLt} buocTiep={data.buocTiep}
-                nhapDiem={!laCu && !!data.viewer.coTheNhapThiThat} onNhapDiem={() => setViecQuanLy('outcome')} onTongKet={gLt && (!gLt.dangHoc || gLt.buocTiep) ? () => moTongKet(cy.id) : undefined} onBuocTiep={() => moBuocTiep(cy.id)}
+                nhapDiem={!laCu && nhapThi} onNhapDiem={() => setViecQuanLy('outcome')} onTongKet={cy.route || (gLt && !gLt.dangHoc) ? () => moTongKet(cy.id) : undefined} onBuocTiep={() => moBuocTiep(cy.id)}
                 onMoCase={(caseId) => setOpenCase({ caseId })} onDoi={daLamViec} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />
           </>
@@ -615,14 +636,20 @@ export default function StudentDetailPage() {
       {!viecMo && !ngan && nutTask('noi')}
 
       {p.banGiao != null && <BanGiaoPanel docLenh={p.banGiao} onClose={() => xoaThamSo('ban-giao')} onDone={() => {}} />}
-      {p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
-      {p.buocTiep != null && (
+      {khung && cy && cy.id === cidKhung && skillRows && homNay && (
+        <KhungThiThat key={cy.id} cy={cy as LoTrinhHs} mo={khung} hv={{ id: data.id, ten: data.fullName }} d={gLt ?? undefined} attempts={data.attempts as LuotHs[]} rows={skillRows}
+          lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tenLt={tenLt(cy as LoTrinhCua, gLt ?? undefined)}
+          lop={lopTruocSau?.code ?? null} gvcn={tt?.gvcn ?? null} yThuc={xemYt ? bacYt ?? t('Tốt') : null} nhapDuoc={nhapThi}
+          sau={ltSau ? tenLt(ltSau) : null} onSau={() => { dongKhung(); chonLt(ltSau!.id); }} onClose={() => dongKhung()} onDoi={daLamViec} onXong={() => dongKhung(cy.id)} />
+      )}
+      {!khung && p.tongKet != null && <NganTongKet cycleId={p.tongKet} onClose={() => xoaThamSo('tong-ket')} onDoi={reload} />}
+      {!khung && p.buocTiep != null && (
         <PanelBuocTiep cycleId={p.buocTiep} hocVien={{ id: data.id, ten: data.fullName }} lop={lopTruocSau?.code ?? null}
           onDone={reload} onClose={() => xoaThamSo('buoc-tiep')} />
       )}
 
       <StudentManagePanel
-        viec={viecQuanLy ?? (p.viec === 'thi-that' && cy?.route ? 'outcome' : null)} onClose={() => { setViecQuanLy(null); if (p.viec === 'thi-that') xoaThamSo('viec'); }} lop={data.currentClass?.code}
+        viec={khung ? null : viecQuanLy} onClose={() => { setViecQuanLy(null); if (p.viec === 'thi-that') xoaThamSo('viec'); }} lop={data.currentClass?.code}
         student={thongTinEmCua(data)} quyen={data.viewer} lopHoc={data.lopHoc ?? null}
         cycle={cy} onDone={reload} soViPhamMo={data.dauHoSo?.soViPhamMo}
         onDeXuatSua={data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined} onDoiViec={setViecQuanLy}
