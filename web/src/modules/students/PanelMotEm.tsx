@@ -18,7 +18,7 @@ import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { chuChuaNguyenNhan, type CaseTomTat } from './BangSos.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { HIEN_PH, LOAI_HAN_CUA_VIEC, NHAN_NHOM_XU_LY, duongHoSoHocVien, shortDate, tachNhanLichThi, vaiXemHocVien, type DiemHv, type GiaiDoanSauThi, type LichThi, type LienHe } from '@shared/domain/index.ts';
+import { HIEN_PH, LOAI_HAN_CUA_VIEC, NHAN_NHOM_XU_LY, duongHoSoHocVien, shortDate, soHanGio, tachNhanLichThi, vaiXemHocVien, type DiemHv, type GiaiDoanSauThi, type LichThi, type LienHe } from '@shared/domain/index.ts';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -125,7 +125,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
      "Vì sao SOS n" có số) · chip hạn việc gấp nhất của người xem + "Hồ sơ ›" bên phải. Lớp · lượt sang hàng thông tin + dòng điểm trong thân. */
   const gapNhat = (work.data?.dong ?? []).flatMap((x) => (x.con?.length ? x.con : [x]))
     .filter((x) => x.studentId === studentId && VIEC_CUA_NHOM[x.group] && x.due && LOAI_HAN_CUA_VIEC[x.group])
-    .sort((a, b) => a.due!.localeCompare(b.due!))[0];
+    .sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio))[0];
   const l = data?.luot;
   const dau = {
     loai: t('Học viên'),
@@ -138,7 +138,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
     ),
     han: (
       <span className="inline-flex shrink-0 items-center gap-3">
-        {gapNhat ? <ChipHan loai={LOAI_HAN_CUA_VIEC[gapNhat.group]!} han={gapNhat.due} /> : null}
+        {gapNhat ? <ChipHan loai={LOAI_HAN_CUA_VIEC[gapNhat.group]!} han={gapNhat.due} gioMau={gapNhat.gio} /> : null}
         <Link className="link inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-semibold sm:min-h-[24px]" to={duongHoSoHocVien(studentId)}>{t('Hồ sơ')} ›</Link>
       </span>
     ),
@@ -204,7 +204,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                           <span className="block text-sm font-bold text-slate-100">{dich(v.tieuDe)}</span>
                           {v.owner && !v.mine && <span className="block text-xs text-slate-400">{dich(v.owner)}</span>}
                         </span>
-                        {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} />}
+                        {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gioMau={v.gio} />}
                         {lamTaiCho(v)
                           ? <button type="button" className="btn btn-primary min-h-[44px] max-sm:w-full sm:min-h-[36px]" onClick={() => setViecKhacMo(v)}>{v.actionLabel ? dich(v.actionLabel) : t('Mở')}</button>
                           : <Link className="btn min-h-[44px] max-sm:w-full sm:min-h-[36px]" to={v.href}>{v.actionLabel ? dich(v.actionLabel) : t('Mở')} ›</Link>}
@@ -240,7 +240,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                                 <span className="block text-sm font-bold text-slate-100">{dich(v.tieuDe)}</span>
                                 {v.owner && <span className="block text-xs text-slate-400">{dich(v.owner)}</span>}
                               </span>
-                              {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} />}
+                              {v.due && LOAI_HAN_CUA_VIEC[v.group] && <ChipHan loai={LOAI_HAN_CUA_VIEC[v.group]!} han={v.due} gioMau={v.gio} />}
                               <button type="button" className="btn btn-primary min-h-[44px] max-sm:w-full sm:min-h-[36px]"
                                 onClick={() => setView({ caseId: c.id, viec: VIEC_CUA_NHOM[v.group], paId: v.paId ?? null })}>
                                 {NUT_CUA_NHOM[v.group] ?? t('Mở')}

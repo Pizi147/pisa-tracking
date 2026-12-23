@@ -46,8 +46,9 @@ Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL),
 
 ## Phép kiểm
 - `prDot16c`: 15 / 15 (Việc 7: 10, Việc 6: 4, Việc 8: 1). Lượt đầu: 12 ca đỏ trước khi sửa, 1 ca vốn xanh (trần 15 dòng, canh giữ). Lượt 24/12: 3 ca đỏ trước khi sửa (1 ca cũ đổi theo quyết định, 2 ca mới).
-- Các tệp phép kiểm liên quan, chạy sau lần sửa cuối: 775 + 215 ca đạt, 0 lỗi (gồm `prV34DaXong`, `prN274`, `prHvl`, `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`, `prDot15`, `prChuongV2`). Kiểm kiểu máy chủ và web: sạch.
-- **Chưa chạy:** `npm run check` đầy đủ (PTA xếp lượt); gộp main sau khi N394 vào main rồi chạy lại phép kiểm Việc 7.
+- Các tệp phép kiểm liên quan, chạy sau khi gộp main có N394: 790 + 215 ca đạt, 0 lỗi (gồm `prGioHan`, `prV34DaXong`, `prN274`, `prHvl`, `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`, `prDot15`, `prChuongV2`). Kiểm kiểu máy chủ và web: sạch.
+- **Đã gộp main** (`a0f666089`, có N394). Hoà tay một chỗ: `server/src/tests/run.ts`, hai bên cùng thêm dòng ở một vị trí, giữ cả hai. Ba tệp git tự gộp, đã đọc lại: `thuNhacViec.ts` (chia nhóm và xếp theo giờ của N394, tên việc của 16c), `HoTroHocVienTab.tsx`, `routes/index.ts`.
+- **Chưa chạy:** `npm run check` đầy đủ (PTA xếp lượt).
 - `kiem.mjs --tu 1280 --bo 63,19` trên 6 tệp web: 4 "phải sửa", 13 "nên xem", đều có từ trước, không do đợt này: viền focus đặt ở CSS chung (`WelcomePage`, `KhuonViec`), ký tự ⚠ ở `KhuonViec.tsx:143, 275`.
 - Trên bản chép: 1.533 dòng thư. Dòng giống hệt nhau (cùng tên, HV, hạn): trước 15, sau 12.
 
