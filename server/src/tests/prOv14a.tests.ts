@@ -195,7 +195,7 @@ export async function runPrOv14aTests(t: YThucTestKit) {
       } finally { bo1(); bo2(); }
     });
 
-    await checkAsync('LUU-HET-PHIEN · lời GHI gặp 401 → báo hết phiên MỘT lần, câu "Phiên đăng nhập đã hết", không phải lỗi mạng / "Lỗi 401"', async () => {
+    await checkAsync('LUU-HET-PHIEN · lời GHI gặp 401 → báo hết phiên MỘT lần, câu "Bạn cần đăng nhập lại để lưu", không phải lỗi mạng / "Lỗi 401"', async () => {
       cho = [];
       let het = 0;
       const bo1 = ua.onHetPhien(() => { het += 1; });
