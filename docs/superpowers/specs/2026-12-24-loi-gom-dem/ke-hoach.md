@@ -33,6 +33,8 @@ Báo cáo gốc ở máy PTA (`bam-13-14/bao-cao.md`, có tên HV nên không đ
 
 Trùng Đợt 22, không làm ở đây: người ngoài lớp được giao Báo cáo PH mất khối Theo dõi (22a Việc 5) · ô Tuần ở Cuối khoá cắt số năm (22b Việc 8).
 
+Bấm thử chung cuối cùng (N399), giờ hạn N394: bốn tình huống ở `docs/superpowers/specs/2026-12-24-gio-han/ban-giao-n394.md`; mở xem ô hạn ở hồ sơ HV, panel một HV, Chọn bước tiếp, Trao đổi với PH, khung chỉ xem (chưa mở trên app).
+
 Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" hạn đã qua mà nằm dưới "Hôm nay", không đỏ (có thể đã hết sau N394) · Admin không thấy nút Thêm học viên · Công việc của TVV và BPXL sau khi chuyển lớp tuần xa · hai việc "Xác nhận cấp bậc" và "MT cũ" khi đổi GVCN.
 
 ## Giữ như nay (không làm)
@@ -51,3 +53,4 @@ Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" 
 - Một việc hai tên: hộp và chuông ghi "Nhận thông tin", Công việc ghi "Chuyển lớp · Đổi GV". Khuyến nghị: dùng tên ở Công việc.
 - Hồ sơ HV đang xem lộ trình cũ không có chỗ nào ghi là lộ trình cũ. Khuyến nghị: thêm một nhãn ở đầu trang (làm trên nhánh Hồ sơ HV mới).
 - Tin cảm xúc không nói ở bình luận nào. Khuyến nghị: kèm vài chữ đầu của bình luận.
+- **Báo cáo PH theo tháng, HV thi bù một kỹ năng sang tháng khác** (Đợt 18a): tuần in ra đã đúng kỹ năng, nhưng điểm vẫn tính vào tháng của cả lượt MT. Ví dụ MT xếp tháng 11, Writing đã thi tháng 10 thì điểm Writing vẫn vào báo cáo tháng 11. Khuyến nghị: tính theo tháng kỹ năng đó thi thật.

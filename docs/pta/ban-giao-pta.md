@@ -12,14 +12,13 @@ Số kế tiếp: luật **N399** · mockup **v65** · đợt **Đợt 25** (Đ�
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | ĐÃ MERGE 24/12: PR 3340 → `ae59d92b2`. PTA rà bảo mật phần quyền 24/12: 32 đường mở quyền xem đều là đường đọc, không lỗi. Cất đêm 24/12. Chưa thử gửi ảnh qua Netlify thật. Còn bấm thử chung |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE (PR 3325 → `311f1fcff`), ĐÃ ARCHIVE 24/12 theo lời chủ SP. Bộ đo đường ghi cho Đợt 21 Việc 5 ở `docs/superpowers/specs/2026-12-23-giam-compute/do-ghi/`: trước khi chạy, chép vào `node_modules/.do19/` và build `dist-server` của từng mốc vào `node_modules/.do19/<sha>/` |
-| dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Đợt 20 Việc 1 (nhớ câu đọc). PTA rà xong, không lỗi. Đã gộp main có Đợt 13, 14, đầu `d496f0d39`; ba phần kiểm riêng đạt. Chờ lượt check đầy đủ sau N394 |
-| gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | N394, đầu `bb21e1051`. Check 24/12 01:40: 8601 đạt, 1 đỏ (`BADGE-QUA-HAN`, đang sửa). EXIT 0 thì mở PR, PTA rà và gộp (N398), rồi nhắn dot-23a làm Việc 6 |
-| dot-23a | `local_b0f0eaa1-2e2b-4a10-ae61-ebf7ef595a4e` | Giao 24/12. Đợt 23 Việc 1, 2, 3 (máy chủ). Xong Việc 1 + 2 thì gửi sha → PTA nhắn dot-23b gộp. Việc 6 chờ N394 vào main |
+| dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Đợt 20 Việc 1. PTA rà xong. Đang gộp main `08a8efc6e` và chạy check đầy đủ (giao 24/12 02:45), đạt thì mở PR riêng, PTA gộp (N398) → nhắn dot-20b, dot-20c bắt đầu |
+| dot-23a | `local_b0f0eaa1-2e2b-4a10-ae61-ebf7ef595a4e` | Đợt 23 Việc 1, 2, 3. Xong Việc 1 + 2 thì gửi sha → PTA nhắn dot-23b gộp. N394 đã vào main, đã nhắn làm Việc 6 |
 | dot-23b | `local_56a8cb5f-0c89-4962-b496-94c184f19944` | Giao 24/12. Đợt 23 Việc 4, 5 (web), khép đợt, một PR. Chờ PTA cho lượt check đầy đủ; chủ SP duyệt ảnh mới gộp |
-| dot-18a | `local_db1c6532-0e96-4d3f-af82-59b4a0cb0611` | Giao 24/12 01:45. Đợt 18 Việc 1, 2 (tuần thi thật). Xong gửi sha → PTA rà → nhắn dot-18c gộp |
+| dot-18a | `local_db1c6532-0e96-4d3f-af82-59b4a0cb0611` | Giao 24/12 01:45. Đợt 18 Việc 1, 2 (tuần thi thật). XONG `ee5004bee`, PTA rà không lỗi, đã nhắn sha cho dot-18c (kèm hai chỗ sót 18c sửa thêm) |
 | dot-18b | `local_0ce62b20-00ce-4d1d-86f9-ce42df623ebf` | Giao 24/12 01:45. Đợt 18 Việc 3, 4, 5 (máy chủ vi phạm). Xong gửi sha → PTA rà → nhắn dot-18c bắt đầu |
 | dot-18c | `local_6877fc37-2089-456a-91ff-25993f24a0b4` | Mở 24/12, chỉ đọc rồi CHỜ sha dot-18b. Việc 6, 7, khép Đợt 18, một PR |
-| dot-16c | `local_fa913f35-c3f2-419c-8593-c68bfbb5803a` | Giao 24/12 01:45. Đợt 16 Việc 6, 7, 8. N394 vào main thì PTA nhắn gộp main |
+| dot-16c | `local_fa913f35-c3f2-419c-8593-c68bfbb5803a` | Việc 6, 7, 8 xong `585ddc223`, PTA rà không lỗi. Đang gộp main có N394; 16b gộp nhánh này vào PR chung Đợt 16 |
 | dot-20b | `local_9e84ef84-8e79-4b4d-9c6f-0a16f39b0a87` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 2 |
 | dot-20c | `local_cf9e66d2-e05e-4523-bcc4-45989c4265a1` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 3, gộp dot-20b, một PR |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Nhánh `giao-dien-dong-bo`. Đã báo Đợt 13, 14 vào main: kéo main, làm phần 8 + N391, rồi đồng bộ. KHÔNG sửa hộp chuông và tin góc màn (Đợt 23 làm) |
@@ -42,7 +41,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 
 ## Hàng việc
 
-0. **N394 (24/12): web tự sang ngày mới sau nửa đêm.** PR nhỏ riêng từ main, Opus 5.6 · high (B: Sonnet 5.6 · high). Đã giao phiên `gio-han-n394` 24/12 (gồm cả phần giờ); chủ SP duyệt mới gộp.
+0. **N394: ĐÃ GỘP 24/12 02:45, PR 3346 (`08a8efc6e`).** Check theo nhóm: 8601/8602, ca đỏ duy nhất `D15-1` do máy bận (Đợt 24 mục 3). Ảnh cho chủ SP: scratchpad PTA `anh-sang-mai/n394`.
 
 Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc. Từ ngày sau: ban ngày một check cả máy (K20).
 
