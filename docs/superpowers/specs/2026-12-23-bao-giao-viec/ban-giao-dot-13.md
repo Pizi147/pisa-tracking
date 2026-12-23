@@ -101,6 +101,12 @@ Không còn mục nào.
 - Mở trên bản chép, 1440 sáng, đúng và không lỗi mã: Chuyển lớp W5 DEC · Chuyển 3 HV · Chốt Cuối khoá 3 HV (dừng ở hộp) · Lộ trình mới sang lớp khác, tạo mới từ đầu rồi lưu (trước đây chưa bấm được trên màn). Dòng "Sau khi lưu · việc tự giao" và hộp đều ghi tên GV; giữ cách gom dòng.
 - Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi. `npm run check` đầy đủ chưa chạy.
 
+## Hộp giao việc: hai chỗ sửa sau rà `b2e96281a`
+
+- Cùng một việc có nhiều hạn: hạn sớm đứng trên, thứ tự các việc giữ nguyên (`xepViecSeGiao`, gọi ở hộp dùng chung nên mọi thao tác đều theo).
+- Vai và tên của một người nằm liền nhau, chỉ xuống dòng giữa hai người; tên quá dài ngắt trong ô, không tràn (đã thử tên dài hơn 150 chữ cái).
+- Mở lại trên bản chép: Chốt Cuối khoá (sáng 3 HV, tối 2 HV), Chuyển lớp, Chuyển 3 HV. Đúng, không lỗi mã. `prDot13`, `prEn`, `prDich` 479 đạt; 9 bước tĩnh đạt; kiểu web không lỗi; `kiem.mjs` 0 phải sửa.
+
 ## Cách đang chạy, cần biết khi rà
 
 **Việc 1**

@@ -18,6 +18,12 @@ export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   return [...theo.values()];
 }
 
+/** Thứ tự dòng trong hộp: các việc giữ nguyên thứ tự, cùng một việc thì hạn sớm đứng trên. */
+export function xepViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
+  const thu = [...new Set(ds.map((v) => v.viec))];
+  return [...ds].sort((a, b) => thu.indexOf(a.viec) - thu.indexOf(b.viec) || a.han.localeCompare(b.han));
+}
+
 /** Dòng Bàn giao: GVCN + GV bộ môn cùng hạn đứng một dòng; GV khác hạn (Quản lý đặt hạn riêng cho phiếu GVCN, HV vào lớp mới khác tuần) thì dòng riêng. `gv`: [tên, hạn]. */
 export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, gv: readonly (readonly [string, string])[]): ViecSeGiao[] {
   const ra: ViecSeGiao[] = nguoi.length ? [{ viec: 'Bàn giao', vai, nguoi: [...nguoi], han }] : [];

@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { ngay, type ViecSeGiao } from '@shared/domain/index.ts';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { ngay, xepViecSeGiao, type ViecSeGiao } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Modal } from './Drawer.tsx';
 import { useKhoaGiay } from './khoaGiay.ts';
@@ -39,10 +39,13 @@ function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { o
           <colgroup><col className="w-32" /><col /><col className="w-[88px]" /></colgroup>
           <thead className="sr-only"><tr><th scope="col">{t('Việc')}</th><th scope="col">{t('Người nhận')}</th><th scope="col">{t('Hạn')}</th></tr></thead>
           <tbody>
-            {viec.map((v) => (
+            {xepViecSeGiao(viec).map((v) => (
               <tr key={`${v.viec}|${v.vai}|${v.han}`} className="h-11 border-b last:border-b-0" style={{ borderColor: 'var(--line)' }}>
                 <td className="whitespace-nowrap py-2 pr-3 align-middle font-semibold text-[color:var(--text)]">{dich(v.viec)}</td>
-                <td className="py-2 pr-3 align-middle [overflow-wrap:anywhere]">{`${dich(v.vai)} ${v.nguoi.map((x) => (x.startsWith('GV ') ? t('GV {ten}', { ten: x.slice(3) }) : dich(x))).join(', ')}`.trim()}</td>
+                {/* Mỗi người một khối: vai liền tên, chỉ xuống dòng giữa hai người; tên quá dài vẫn ngắt trong khối. */}
+                <td className="py-2 pr-3 align-middle [overflow-wrap:anywhere]">{v.nguoi.map((x, i) => (
+                  <Fragment key={x}>{i > 0 && ' '}<span className="inline-block max-w-full">{`${i ? '' : dich(v.vai)} ${x.startsWith('GV ') ? t('GV {ten}', { ten: x.slice(3) }) : dich(x)}`.trim()}{i < v.nguoi.length - 1 && ','}</span></Fragment>
+                ))}</td>
                 <td className="whitespace-nowrap py-2 text-right align-middle tabular-nums text-dim">{ngay(v.han)}</td>
               </tr>
             ))}

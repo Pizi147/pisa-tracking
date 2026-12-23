@@ -687,6 +687,10 @@ export async function runPrDot13Tests(t: any) {
     const g = dm.gopViecSeGiao([v('A', ['x']), v('A', ['y']), v('A', ['x']), v('A', ['x'], '2026-01-11'), v('B', ['x'])]);
     assert(g.length === 3 && g[0].nguoi.join() === 'x,y', JSON.stringify(g));
   });
+  check('N367 · hộp: cùng một việc thì hạn sớm đứng trên, thứ tự các việc giữ nguyên', () => {
+    const v = (viec: string, han: string) => ({ viec, vai: 'TVV', nguoi: ['x'], han }), vao = [v('B', '2027-01-24'), v('A', '2027-01-03'), v('B', '2027-01-17'), v('A', '2026-12-27')];
+    assert(dm.xepViecSeGiao(vao).map((x: any) => `${x.viec} ${x.han}`).join() === 'B 2027-01-17,B 2027-01-24,A 2026-12-27,A 2027-01-03' && vao[0].han === '2027-01-24', JSON.stringify(dm.xepViecSeGiao(vao)));
+  });
 
   // ------------------------------------------------------------------ Việc 8 · Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi
   const thaiHv: any = await import('../students/trangThaiHv.ts');
