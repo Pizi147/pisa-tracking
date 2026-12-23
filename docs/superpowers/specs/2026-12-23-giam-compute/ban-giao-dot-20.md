@@ -1,6 +1,6 @@
 # Bàn giao Đợt 20 · Việc 1 (N387)
 
-Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Chưa push, chưa mở PR, chưa chạy check đầy đủ. Việc 2 và Việc 3 không nằm ở đây.
+Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Đã gộp main `0295e5d9f` (chỉ tài liệu). Chưa push, chưa mở PR. Check đầy đủ còn một ca đỏ (N46), xem mục Phép kiểm. Việc 2 và Việc 3 không nằm ở đây.
 
 | Phần | Commit | Đã làm |
 |---|---|---|
@@ -78,7 +78,18 @@ Trang nặng lợi nhiều (hồ sơ lớp của Head 32 % / 26 %), trang Case g
 - CT-9: mức 2.
 - CT-10: ba kết nối, kể cả lúc một kết nối đứt hoặc lỗi.
 
-Đã thấy đỏ trước khi viết mã: CT-1, 2, 3, 4, 6, 7, 8, 9. CT-5 xanh từ đầu vì đường cũ vốn đúng, ca này chỉ để giữ. CT-10 viết sau mã. tsc web, tsc máy chủ và `kiem-esbuild` đạt. Chưa chạy: check đầy đủ, `tocDo.run`, `sqld.run`.
+Đã thấy đỏ trước khi viết mã: CT-1, 2, 3, 4, 6, 7, 8, 9. CT-5 xanh từ đầu vì đường cũ vốn đúng, ca này chỉ để giữ. CT-10 viết sau mã. tsc web, tsc máy chủ và `kiem-esbuild` đạt.
+
+**Check đầy đủ, 24/12, trên `5229aa8fe`: CHƯA ĐẠT, EXIT 1.** 8502 đạt, 1 không đạt.
+
+| Bước | Kết quả |
+|---|---|
+| build máy chủ, tsc web, `kiem-esbuild`, tám bước `kiem-*` còn lại | EXIT 0 |
+| `chayNhom` (2 nhóm + tốc độ, 01:06–01:15) | EXIT 1, chỉ đỏ N46 |
+| Tốc độ (`tocDo.run`, nằm trong `chayNhom`) | 98 đạt |
+| `sqld.run` | EXIT 0 nhưng bỏ qua, máy không có `sqld` |
+
+N46 (`prAuViec.tests.ts`, khoảng dòng 169) là lỗi có sẵn của phép kiểm khi chạy từ 0 đến 7 giờ sáng, Đợt 13 đã sửa ở `0b6a7d0dc` (theo PTA). Không sửa ở nhánh này. Chạy lại đúng nhóm 1/2 sau 7 giờ, hoặc sau khi gộp main đã có Đợt 13, rồi mới ghi là đạt.
 
 ## Điều chưa chắc
 
