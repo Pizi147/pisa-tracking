@@ -4,7 +4,7 @@
  * Đợt TÍNH KHI ĐỌC từ lịch lớp (`dsDotLop`) — không lưu sẵn. Em trong đợt = em đang học lớp lúc hạn (đợt còn mở: hôm nay), còn đang học (`HV_DANG_HOC_SQL`).
  * Turso: mở tab ≈ 6 câu (lớp đã nhớ, tiến độ, phân công, em, bản ghi đợt); mở panel ≈ 5 câu (+ điểm gốc một câu); lưu một ô = 1 ghi + 1 nhật ký.
  */
-import { DS_JSON, chenNhieuDong, db, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, docGoi, theoLoJson, tx } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -321,11 +321,11 @@ export function dongPcBc(classIds: readonly number[]): DongPcBc[] {
   return nho(`dong-pc-bc:${ids.join(',')}`, () => {
     const out: DongPcBc[] = [];
     theoLoJson(ids, (json) => {
-      for (const r of db().prepare(
+      for (const r of docGoi(
         `SELECT ta.class_id, ta.user_id, u.full_name, ta.skill, ta.is_core, substr(ta.effective_from, 1, 10) AS tu, substr(ta.effective_to, 1, 10) AS den
            FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
           WHERE ta.class_id IN (${DS_JSON}) AND (ta.status = 'active' OR (ta.status = 'ended' AND ${GV_CON_DAY_SQL('ta')})) ORDER BY ta.id`,
-      ).all(json) as any[]) {
+        ['class_id', 'user_id', 'full_name', 'skill', 'is_core', 'tu', 'den'], json)) {
         const k = r.is_core ? 'chung' : r.skill;
         if (k) out.push({ classId: r.class_id, userId: r.user_id, ten: r.full_name, k, tu: r.tu, den: r.den ?? null });
       }

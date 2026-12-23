@@ -102,6 +102,11 @@ export async function runPrDot20cTests(t: YThucTestKit) {
       await soTrang([LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=viecCuaToi,xoaKetThuc`, `/classes/${l}/viec-theo-em`]), TRAN_LUOT.hoSoViec);
     });
 
+    await checkAsync('DC-6 · danh sách cột điểm gửi gói đủ mọi cột của bảng điểm', async () => {
+      const { COT_DIEM } = await import('../fasttrack/attempts.ts');
+      const that = (conn.prepare('PRAGMA table_info(assessment_scores)').all() as any[]).map((c) => String(c.name));
+      assert(JSON.stringify([...COT_DIEM].sort()) === JSON.stringify(that.sort()), `lệch cột: ${that.filter((c) => !COT_DIEM.includes(c)).concat(COT_DIEM.filter((c) => !that.includes(c))).join(', ')}`);
+    });
     await checkAsync('DC-5 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
       const sai: string[] = [];
       console.warn = console.error = () => {};

@@ -1,5 +1,5 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, docNhoTheoId, docTruoc, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docGoi, docNhoTheoId, docTruoc, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
@@ -3171,14 +3171,14 @@ export function phuDsCase(caseIds: number[]) {
   const dong = nhoTheoId('ds-case-phu:', caseIds, (thieu) => {
     const out = new Map<number, any[]>();
     const j = JSON.stringify(thieu);
-    for (const r of db().prepare(
+    for (const r of docGoi(
       `SELECT 'm' AS k, case_id AS case_id, MAX(attempt_no) AS a, NULL AS b, NULL AS c, NULL AS id FROM case_milestones
         WHERE case_id IN (SELECT value FROM json_each(?)) AND attempt_no IS NOT NULL GROUP BY case_id
        UNION ALL SELECT 'p', case_id, kind, description, action_due, id FROM case_interventions
         WHERE case_id IN (SELECT value FROM json_each(?)) AND status IN ('planned','started') AND COALESCE(approval_state,'') != 'pending'
        UNION ALL SELECT 'f', case_id, outcome, next_step, observed_on, id FROM case_followups
         WHERE case_id IN (SELECT value FROM json_each(?)) AND outcome IS NOT NULL`,
-    ).all(j, j, j) as any[]) {
+      ['k', 'case_id', 'a', 'b', 'c', 'id'], j, j, j)) {
       if (!out.has(r.case_id)) out.set(r.case_id, []);
       out.get(r.case_id)!.push(r);
     }
