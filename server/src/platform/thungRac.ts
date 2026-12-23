@@ -1,4 +1,4 @@
-import { db, tx } from '../db.ts';
+import { dangGhiGop, db, tx } from '../db.ts';
 import { conflict, notFound, nowIso, padCode } from '../util.ts';
 import { writeAudit } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
@@ -101,9 +101,9 @@ export class BoChup {
   constructor(private conn: any) {}
 
   /** Chụp các dòng `bang WHERE dieuKien` SẮP bị xoá (và con CASCADE / SET NULL của chúng) — không xoá. */
-  chupXoa(bang: string, dieuKien: string, ...args: unknown[]): void {
+  chupXoa(bang: string, dieuKien: string, ...args: unknown[]): boolean {
     const dong = this.conn.prepare(`SELECT * FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[];
-    if (!dong.length) return;
+    if (!dong.length) return false;
     /* Con trước cha trong danh sách → khôi phục (đọc ngược) chèn cha trước con. */
     for (const fk of fkCon(this.conn, bang)) {
       const khoa = [...new Set(dong.map((d) => d[fk.den]).filter((v) => v != null))];
@@ -113,11 +113,13 @@ export class BoChup {
       else this.chupNull(fk.con, [fk.cot], `${fk.cot} IN (${ph})`, ...khoa);
     }
     this.ban.push({ k: 'xoa', bang, dong });
+    return true;
   }
   /** Chụp giá trị cũ của các cột sắp bị đặt NULL. */
-  chupNull(bang: string, cot: string[], dieuKien: string, ...args: unknown[]): void {
+  chupNull(bang: string, cot: string[], dieuKien: string, ...args: unknown[]): boolean {
     const dong = this.conn.prepare(`SELECT rowid AS __r, ${cot.join(', ')} FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[];
     if (dong.length) this.ban.push({ k: 'null', bang, cot, dong });
+    return !!dong.length;
   }
   /** Chụp NGUYÊN dòng sắp bị sửa bởi bước đi kèm (thẻ Chờ duyệt tự đóng…) — khôi phục ghi lại y nguyên. */
   chupSua(bang: string, dieuKien: string, ...args: unknown[]): void {
@@ -129,6 +131,7 @@ export class BoChup {
    * ghi `tao` (khôi phục xoá đi).
    */
   theoDoi(bang: string, dieuKien: string, args: unknown[], fn: () => void): void {
+    if (dieuKien === '0') return fn();   // không dòng nào để theo dõi
     const truoc = new Set((this.conn.prepare(`SELECT rowid AS r FROM ${bang} WHERE ${dieuKien}`).all(...args) as any[]).map((x) => x.r));
     this.chupSua(bang, dieuKien, ...args);
     fn();
@@ -147,22 +150,26 @@ export class BoChup {
    * bảng có con: chụp trước (con bị kéo theo không có trong RETURNING).
    */
   chay(sql: string, ...args: unknown[]): void {
-    const x = /^\s*DELETE FROM (\w+) WHERE ([\s\S]+)$/i.exec(sql);
-    if (x && !fkCon(this.conn, x[1]).length) {
+    const x = CAU_XOA.exec(sql);
+    /* Đợt 21: giao dịch gộp thì đọc trước được mọi câu chụp (`docTruocGhi`) còn câu xoá đi kèm lượt sau — rẻ hơn `RETURNING` từng câu. */
+    if (x && !dangGhiGop() && !fkCon(this.conn, x[1]).length) {
       const dong = this.conn.prepare(`${sql} RETURNING *`).all(...args) as Dong[];
       if (dong.length) this.ban.push({ k: 'xoa', bang: x[1], dong });
       return;
     }
-    if (x) this.chupXoa(x[1], x[2], ...args);
-    else {
-      const u = /^\s*UPDATE (\w+) SET ([\s\S]+?) WHERE ([\s\S]+)$/i.exec(sql);
-      const cot = u?.[2].split(',').map((s) => /^\s*(\w+)\s*=\s*NULL\s*$/i.exec(s)?.[1]);
-      if (!u || !cot || cot.some((c) => !c)) throw new Error(`BoChup: câu không hỗ trợ — ${sql}`);
-      this.chupNull(u[1], cot as string[], u[3], ...args);
-    }
-    this.conn.prepare(sql).run(...args);
+    if (this.chup(sql, ...args)) this.conn.prepare(sql).run(...args);   // không dòng nào khớp thì câu ghi không đổi gì
+  }
+  /** Phần CHỤP của `chay` (chỉ đọc). Trả có dòng nào sắp đổi không. */
+  chup(sql: string, ...args: unknown[]): boolean {
+    const x = CAU_XOA.exec(sql);
+    if (x) return this.chupXoa(x[1], x[2], ...args);
+    const u = /^\s*UPDATE (\w+) SET ([\s\S]+?) WHERE ([\s\S]+)$/i.exec(sql);
+    const cot = u?.[2].split(',').map((s) => /^\s*(\w+)\s*=\s*NULL\s*$/i.exec(s)?.[1]);
+    if (!u || !cot || cot.some((c) => !c)) throw new Error(`BoChup: câu không hỗ trợ — ${sql}`);
+    return this.chupNull(u[1], cot as string[], u[3], ...args);
   }
 }
+const CAU_XOA = /^\s*DELETE FROM (\w+) WHERE ([\s\S]+)$/i;
 
 /** Dấu nhận diện một dòng: các cột ít đổi xác định "đúng bản ghi này" (thời điểm tạo + học viên). Không có dòng → null. */
 function dauCua(conn: any, bang: string, id: number): string | null {

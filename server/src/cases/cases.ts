@@ -1,5 +1,5 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docNhoTheoId, docTruocGhi, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
@@ -28,7 +28,7 @@ import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, for
 import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
-import { addJourney, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { addJourney, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
@@ -1834,33 +1834,49 @@ export function xoaCaseThieuMoTa(caseId: number): number {
 export function boCaseTamVaoThungRac(caseId: number): number {
   return xoaCaseTrongTx(null, loadCase(caseId), 'case.bo_tam').thungRacId;
 }
+const paCuaCase = (caseId: number): any[] => db().prepare('SELECT * FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
+/** Thẻ chờ duyệt của Case và của PA trong Case (`?1` = Case). */
+const DK_THE_CASE = `trang_thai = 'cho' AND ((doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?1)
+    OR (doi_tuong_loai = 'intervention' AND doi_tuong_id IN (${CASE_I})))`;
+const theChoCuaCase = (caseId: number): string[] => (db().prepare(`SELECT id FROM yeu_cau_duyet WHERE ${DK_THE_CASE}`).all(caseId) as any[]).map((r) => `duyet_ket_qua:${r.id}`);
+const tepCuaCase = (caseId: number): string[] => (db().prepare(`SELECT url FROM attachments WHERE kind = 'file' AND ((owner_type = 'sos_case' AND owner_id = ?1)
+      OR (owner_type = 'case_intervention' AND owner_id IN (${CASE_I})))`).all(caseId) as any[]).map((r) => r.url);
+const tenHv = (id: number): string | undefined => (db().prepare('SELECT full_name FROM students WHERE id = ?').get(id) as any)?.full_name;
+/** Đợt 21: các câu đọc của `xoaCaseTrongTx`, mỗi hàm một câu để đi chung lượt mạng (`docTruocGhi` / `docKhiMo`). */
+export function docChoXoaCase(caseId: number, studentId: number): (() => unknown)[] {
+  const conn = db(), chup = () => new BoChup(conn);
+  return [
+    () => caseTitleOf(loadCase(caseId)), () => paCuaCase(caseId), () => chup().ghiGoc('students', studentId), () => theChoCuaCase(caseId), () => chup().chupSua('yeu_cau_duyet', DK_THE_CASE, caseId),
+    () => { for (const iv of paCuaCase(caseId)) chotYeuCau(conn, { doiTuongLoai: 'intervention', doiTuongId: iv.id }, 'tu_dong'); }, () => chotYeuCau(conn, { doiTuongLoai: 'sos_case', doiTuongId: caseId }, 'tu_dong'),
+    () => tepCuaCase(caseId), () => chup().chupSua('case_signals', 'case_id = ?', caseId), () => tenHv(studentId),
+    ...CAU_XOA_CASE.map((sql) => () => chup().chup(sql, caseId)),
+  ];
+}
 /** Phần xoá của `xoaCase` (trong tx của nơi gọi — `xoaCase`, hộp duyệt, dọn hệ thống `xoaCaseThieuMoTa`: `p` null). */
 function xoaCaseTrongTx(p: Principal | null, c: any, action = 'case.delete'): { ok: true; thungRacId: number } {
   const conn = db();
   const caseId = c.id as number;
   /* Q-RL2a: chụp mọi dòng sắp mất / đổi vào thùng rác cùng giao dịch — Hoàn tác / Khôi phục 30 ngày; tệp trong kho giữ tới khi dọn thùng rác. */
   const chup = new BoChup(conn);
-  const pa = conn.prepare('SELECT * FROM case_interventions WHERE case_id = ?').all(caseId) as any[];
+  const pa = paCuaCase(caseId);
   chup.ghiGoc('students', c.student_id ?? c.eff_student_id);   // khôi phục so lại: id em có thể đã thuộc em khác
-  const DK_THE = `trang_thai = 'cho' AND ((doi_tuong_loai = 'sos_case' AND doi_tuong_id = ?1)
-    OR (doi_tuong_loai = 'intervention' AND doi_tuong_id IN (${CASE_I})))`;
-  const the = (conn.prepare(`SELECT id FROM yeu_cau_duyet WHERE ${DK_THE}`).all(caseId) as any[]).map((r) => `duyet_ket_qua:${r.id}`);
-  chup.chupSua('yeu_cau_duyet', DK_THE, caseId);
+  const the = theChoCuaCase(caseId);
+  chup.chupSua('yeu_cau_duyet', DK_THE_CASE, caseId);
   /* Chuông "Tự đóng: Case đã xoá" gửi người xin — khôi phục gỡ / trả lại (thẻ về Chờ duyệt). */
   chup.theoDoi('notifications', the.length ? `dedup_key IN (${the.map(() => '?').join(',')})` : '0', the, () => {
     for (const iv of pa) chotYeuCau(conn, { doiTuongLoai: 'intervention', doiTuongId: iv.id }, 'tu_dong', { lyDo: 'Case đã xoá' });
     chotYeuCau(conn, { doiTuongLoai: 'sos_case', doiTuongId: caseId }, 'tu_dong', { lyDo: 'Case đã xoá' });
   });
-  for (const r of conn.prepare(`SELECT url FROM attachments WHERE kind = 'file' AND ((owner_type = 'sos_case' AND owner_id = ?1)
-      OR (owner_type = 'case_intervention' AND owner_id IN (${CASE_I})))`).all(caseId) as any[]) chup.tep.push(r.url);
+  chup.tep.push(...tepCuaCase(caseId));
   /* VIEC-SAU-LOGIC ([XM] #923): tín hiệu của Case giữ dấu "Case đã xoá" — nhập lại điểm cùng lượt + kỹ năng không sinh lại (Khôi phục trả lại dòng cũ). */
   chup.chupSua('case_signals', 'case_id = ?', caseId);
   conn.prepare('UPDATE case_signals SET resolution_note = ?, updated_at = ? WHERE case_id = ?').run(TIN_HIEU_CASE_DA_XOA, nowIso(), caseId);
+  docTruocGhi(CAU_XOA_CASE.map((sql) => () => new BoChup(conn).chup(sql, caseId)));   // Đợt 21
   for (const sql of CAU_XOA_CASE) chup.chay(sql, caseId);
-  const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
+  const hv = tenHv(c.eff_student_id);
   const thungRacId = ghiThungRac(conn, { loai: 'case', doiTuongId: caseId, nhan: [caseTitleOf(c), hv].filter(Boolean).join(' · '),
     hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p?.userId ?? null, chup });
-  writeAudit({ actorUserId: p?.userId ?? null, action, entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c),
+  ghiNhatKy({ actorUserId: p?.userId ?? null, action, entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf(c),
     before: { case: c, pa, soTep: chup.tep.length }, after: { thungRacId } });
   return { ok: true as const, thungRacId };
 }
@@ -1877,7 +1893,7 @@ export function xoaCaseHeThong(conn: any, caseId: number, actor: number | null, 
   chotYeuCau(conn, { doiTuongLoai: 'sos_case', doiTuongId: caseId }, 'tu_dong', { lyDo });
   const ten = caseTitleOf(c);
   for (const sql of CAU_XOA_CASE) conn.prepare(sql).run(caseId);
-  writeAudit({ actorUserId: actor, action, entityType: 'sos_case', entityId: caseId, entityLabel: ten, before: { case: c, pa }, after: { lyDo } });
+  ghiNhatKy({ actorUserId: actor, action, entityType: 'sos_case', entityId: caseId, entityLabel: ten, before: { case: c, pa }, after: { lyDo } });
 }
 
 /**

@@ -7,7 +7,7 @@ import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
-import { addJourney, baoHeadDuyet, notify, writeAudit } from '../platform/audit.ts';
+import { addJourney, baoHeadDuyet, ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
@@ -99,6 +99,9 @@ function chenPaCho(input: Parameters<typeof createPresetPlan>[0], mocTuLuot: num
   return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span, mocTuLuot }])[0];
 }
 
+export const lopVaEmCua = (attemptId: number): any => db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attemptId);
+export const tenHvCua = (studentId: number): any => db().prepare('SELECT full_name FROM students WHERE id = ?').get(studentId);
+
 /**
  * ĐỒNG BỘ PA QUY CHẾ CHỜ XÁC NHẬN với mức SOS hiện tại của lượt (PR-N1 Q24, PR-SOS).
  *
@@ -127,7 +130,7 @@ export function resyncUnconfirmedPresets(
     /* TURSO-LOG-1311 (Turso Top Queries 12/11: 40 lần × 38,6 K dòng): đi từ mốc của lượt (`idx_milestone_attempt`) — trước quét mọi PA chờ xác nhận;
        xếp theo id như thứ tự cũ (đọc PA theo `idx_iv_cho_xac_nhan` = id). */
     .all(attempt.id) as any[]).sort((x, y) => x.id - y.id);
-  const luot = rows.length ? db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attempt.id) as any : null;
+  const luot = rows.length ? lopVaEmCua(attempt.id) : null;
   for (const iv of rows) {
     /* PR-PA (§8): đổi loại thì người theo loại mới — Tự học không người; Tutor chưa có người → GVBM đúng kỹ năng (như lúc dựng). */
     const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: luot?.class_id ?? null, category: iv.category, studentId: luot?.student_id ?? null })) : null;
@@ -353,9 +356,9 @@ export function announceAutoCase(input: {
   /** PR-LT2a: Giữa khoá lớp thường — tên Case dựng sẵn (không `[MT n]`/`[SOS n]`) + chữ hành trình riêng. */
   ten?: string; dot?: 'giua-khoa';
 }) {
-  const st = db().prepare('SELECT full_name FROM students WHERE id = ?').get(input.studentId) as any;
+  const st = tenHvCua(input.studentId);
   const ten = input.ten ?? tenCaseSos({ mt: input.attemptNo, giua: `${input.skillLabel} không đạt`, sos: input.sosLevel, kck: input.kck });
-  addJourney({
+  ghiHanhTrinh({
     studentId: input.studentId, cycleId: input.cycleId, eventType: 'case_opened', eventDate: input.detectedOn,
     title: input.dot === 'giua-khoa' ? `Progress Test tự tạo Case ${ten}` : `SOS tự tạo Case ${ten}`,
     detail: input.kck ? (input.dot === 'giua-khoa' ? 'HV KCK dưới kỳ vọng — Case nhẹ: GV xác nhận Case, không hạn, không PA Bổ trợ.'
@@ -364,7 +367,7 @@ export function announceAutoCase(input: {
     refTable: 'sos_cases', refId: input.caseId, createdBy: input.actorUserId,
     dedupKey: `case_open:${input.caseId}`,
   });
-  writeAudit({
+  ghiNhatKy({
     actorUserId: input.actorUserId, action: input.dot ? 'case.auto_from_giua_khoa' : 'case.auto_from_sos', entityType: 'sos_case', entityId: input.caseId,
     entityLabel: `${st?.full_name ?? ''} · ${input.skillLabel}`, after: { attemptNo: input.attemptNo, sosLevel: input.sosLevel },
   });
@@ -677,15 +680,18 @@ export function henDienMoc(o: { luot?: readonly (number | null | undefined)[]; l
   for (const x of o.hv ?? []) choMoc.hv.add(x);
   if (!henTruocCommit('moc-quy-che', xaMoc)) xaMoc();
 }
+/** Học viên của các lượt / lớp chờ điền mốc — CHỈ ĐỌC (`saveScore` gửi trước, Đợt 21). */
+export const hvCuaMoc = (luot: readonly number[], lop: readonly number[]): number[] =>
+  (db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
+          UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]).map((r) => r.id);
 function xaMoc(): void {
   const luot = [...choMoc.luot], lop = [...choMoc.lop], hv = new Set(choMoc.hv);
   choMoc.luot.clear(); choMoc.lop.clear(); choMoc.hv.clear();
   if (!luot.length && !lop.length && !hv.size) return;
   try {
     if (luot.length || lop.length) {
-      for (const r of db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
-          UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
-        .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]) hv.add(r.id);
+      for (const id of hvCuaMoc(luot, lop)) hv.add(id);
     }
     if (hv.size) dienMocQuyChe({ studentIds: [...hv] });
   } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }

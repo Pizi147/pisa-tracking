@@ -12,7 +12,7 @@ import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireS
 import { demoToday } from '../demoConfig.ts';
 import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
-import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { notify, notifyLo, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { programmeByCode } from '../normal/regular.ts';
@@ -1229,6 +1229,12 @@ export function kiemDaToiTuanThi(row: { week_start: string | null }, today: stri
   if (row.week_start.slice(0, 10) > mondayOf(today)) throw loi(400, 'Chưa tới tuần Test {x} — chưa nhập điểm được.', { x: tuanLich(row.week_start, today) });
 }
 
+/** Đợt 21: các câu đọc của `doiVeTuanNayNeuChua` khi có dời, để gửi cùng `BEGIN` (`docKhiMo`, db.ts). */
+export const docChoDoiVeTuan = (attemptId: number, skill: string, tuan: string, today: string): (() => unknown)[] => [
+  () => loadOne(attemptId, skill), () => tuanTheoId([ensurePeriod(tuan).id]), () => checkSkillWeekMove({ attemptId, skill, newWeekStart: tuan }),
+  () => kiemVuot(attemptId, tuan), () => recomputeCompletionWeek(attemptId, null), () => tinhLaiMtCu(attemptId, today),
+];
+
 /**
  * NHAP-DIEM-a (chủ SP 14/11 "bỏ chặn", đặc tả 5.5 + 6b; thay RKC 07/11 "người dời được lịch hỏi, người khác 400"): nhập ĐIỂM khi kỹ năng
  * CHƯA TỚI tuần thi (hoặc chưa xếp tuần) → máy TỰ DỜI kỹ năng đó (lớp thường: môn đó) VỀ TUẦN NÀY, không hỏi, không cần Quản lý. Nơi gọi đã kiểm
@@ -1263,7 +1269,7 @@ export function doiVeTuanNayNeuChua(p: Principal, a: { id: number; class_id: num
       reason: canhBao ? `${lyDo}. ${canhBao}` : lyDo, actor: p.userId });
     recomputeCompletionWeek(a.id, p.userId);
     if (!tuanThi) tinhLaiMtCu(a.id, today);   // "Thi tuần" cách ≥ 2 tuần không biến lượt đang chấm thành MT cũ (mất hạn chấm + nợ của phần còn thiếu)
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt', entityId: a.id,
       entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${r.skill}`,
       before: { week: r.period_code }, after: { week: weekInfo(nay).code, tuDoi: 'diem', ...(canhBao ? { canhBao } : {}) },

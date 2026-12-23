@@ -1407,7 +1407,7 @@ const VAI_CX_HOP = `r.key = 'cx' AND ur.status = 'active' AND u.status = 'active
  * N282 TRONG tx: dòng CX máy tự thêm của họp VI PHẠM đang mở theo CX HIỆN TẠI (như `theoDoiVaiBaoPh`) — HV đổi chi nhánh (`studentIds`), đổi vai (`userId`), phần vừa mở lại
  * (`ids`). Hai câu cho cả tập. Người thêm tay giữ; người đã tự bỏ không thêm lại; họp SOS và phần đã xong / đã bỏ không đụng.
  */
-function theoDoiCxMeeting(o: { userId?: number; studentIds?: readonly number[]; ids?: readonly number[] }): number {
+export function theoDoiCxMeeting(o: { userId?: number; studentIds?: readonly number[]; ids?: readonly number[] }): number {
   const a = o.userId ?? JSON.stringify(o.studentIds ?? o.ids);
   const mo = `mp.trang_thai = 'mo' AND mp.xu_ly_id IS NOT NULL${o.studentIds ? ` AND mp.student_id IN (${DS_JSON})` : o.ids ? ` AND mp.id IN (${DS_JSON})` : ''}`;
   /* Thường gặp: không có họp vi phạm nào đang mở → một câu đọc, không hai câu ghi (chuyển lớp cả lô). */
@@ -1456,7 +1456,7 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
   const bo = db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND nguon IN ('head', 'cx') AND them_boi IS NULL
       AND ${o.userId != null ? `user_id = ? AND EXISTS (SELECT 1 FROM viec_bao_ph b_ WHERE b_.id = viec_theo_doi.ref_id AND b_.trang_thai = 'mo')` : `ref_id IN (${viecMo})`}
       AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v JOIN students s ON s.id = v.student_id, ${NGUOI_VAI} WHERE v.id = viec_theo_doi.ref_id AND ur.user_id = viec_theo_doi.user_id
-        AND (CASE viec_theo_doi.nguon WHEN 'head' THEN r.key IN ('manager', '${VAI_GDCN}') ELSE r.key IN ('cx', 'lead_consultant') END) AND ${VAI_THEO_DOI_BAO_PH('v', 's')})`).run(...ps).changes;
+        AND (CASE viec_theo_doi.nguon WHEN 'head' THEN r.key IN ('manager', '${VAI_GDCN}') ELSE r.key IN ('cx', 'lead_consultant') END) AND ${VAI_THEO_DOI_BAO_PH('v', 's')})`).run(...ps);
   /* Một người vừa Head vừa CX → một dòng `head` (MAX). Người phụ trách hiện tại của việc không thành người theo dõi. */
   const them = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
       SELECT 'bao_ph', v.id, ur.user_id, MAX(CASE WHEN r.key IN ('manager', '${VAI_GDCN}') THEN 'head' ELSE 'cx' END), NULL, ? FROM viec_bao_ph v JOIN students s ON s.id = v.student_id, ${NGUOI_VAI}
@@ -1464,12 +1464,13 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
          AND ${o.userId != null ? 'ur.user_id = ?' : o.studentIds ? `v.student_id IN (${DS_JSON})` : '1'}
          AND ur.user_id IS NOT v.phu_trach_id AND ${VAI_THEO_DOI_BAO_PH('v', 's')} AND ${DA_BO_THEO_DOI('v')}
        GROUP BY v.id, ur.user_id
-      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso(), ...ps).changes;
+      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso(), ...ps);
   const don = o.userId == null && !o.studentIds ? db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND nguon IN ('head', 'cx') AND them_boi IS NULL
       AND ref_id IN (SELECT id FROM viec_bao_ph b_ WHERE b_.trang_thai != 'mo'
         AND COALESCE(b_.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b_.id), b_.tao_luc) < ?)`).run(new Date(Date.now() - 7 * 86_400_000).toISOString()).changes : 0;
   /* N282: họp vi phạm theo cùng chỗ gọi; không đối số = migrate trên DB có thể chưa có cột `xu_ly_id` → bỏ qua. */
-  return bo + them + don + (o.userId != null || o.studentIds ? theoDoiCxMeeting(o) : 0);
+  const cx = o.userId != null || o.studentIds ? theoDoiCxMeeting(o) : 0;
+  return bo.changes + them.changes + don + cx;   // Đợt 21: hỏi số dòng sau cùng — giao dịch gộp gửi cả ba câu một lượt
 }
 
 // ---------------------------------------------------------------- hạn
