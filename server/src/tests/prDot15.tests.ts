@@ -13,6 +13,8 @@ export async function runPrDot15Tests(t: YThucTestKit) {
   const load = async (tep: string): Promise<any> => import(tep).catch((e) =>
     new Proxy({}, { get: (_x, k) => { if (k === 'then') return undefined; throw new Error(`Chưa có mô-đun ${tep} (${String(k)}) — ${e.message}`); } }));
   const thuSvc = await load('../platform/guiThu.ts');
+  const mig: any = await load('../migrate/prDot15.ts');
+  const { default: SqliteDb } = await import('libsql');
   console.log('\nĐỢT 15 · Đăng ký + quên mật khẩu bằng mã · thư nhắc thứ Hai · kỹ năng chỉ cho GV');
 
   const thu = <T>(fn: () => T): T => {
@@ -124,5 +126,128 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     try { assert(accounts.trangTaiKhoan(P.admin).thuTat === true, 'thiếu khoá phải báo'); process.env.MAIL_GIA = '1'; assert(accounts.trangTaiKhoan(P.admin).thuTat === false, 'đủ thì thôi'); }
     finally { if (cu === undefined) delete process.env.MAIL_GIA; else process.env.MAIL_GIA = cu; }
     assert(loiCua(() => accounts.trangTaiKhoan(P.mbManager))?.status === 403, 'Head không mở được');
+  });
+
+  // ---------------------------------------------------------------- Việc 2 · mã 6 số
+  const ma: any = await load('../platform/maXacNhan.ts');
+  const gh: any = await import('../platform/gioiHanThu.ts');
+  const A = 'ma.a.pisa@gmail.com'; const B = 'ma.b.pisa@gmail.com';
+  const donMa = () => { conn.exec("DELETE FROM ma_xac_nhan; DELETE FROM auth_attempts WHERE kind IN ('gui_ma_email', 'gui_ma_ip', 'thu_ma_ip')"); };
+  const maSai = (m: string) => String((Number(m) + 1) % 1_000_000).padStart(6, '0');
+  const PHUT = 60_000;
+  /** Mã nằm đầu tiêu đề thư — đúng thứ người dùng thấy. */
+  const maTrongThu = (toi: string) => thuSvc.thuDaGui().filter((x: any) => x.toi === toi).at(-1)?.tieuDe.slice(0, 6) as string;
+
+  check('D15-2 · Bảng ma_xac_nhan: migrate trên CSDL cũ khớp schema.sql, chạy lặp không làm gì', () => {
+    const cot = (c: any) => JSON.stringify((c.prepare('PRAGMA table_info(ma_xac_nhan)').all() as any[]).map((x) => [x.name, x.type, x.notnull, x.dflt_value, x.pk]));
+    const cu = new SqliteDb(':memory:');
+    try {
+      const l1: string[] = []; mig.migratePrDot15(cu, l1); const l2: string[] = []; mig.migratePrDot15(cu, l2);
+      assert(l1.length === 1 && l2.length === 0, `lần 1 ${l1.length}, lần 2 ${l2.length}`);
+      assert(cot(cu) === cot(conn) && cot(conn) !== '[]', `${cot(cu)} ≠ ${cot(conn)}`);
+    } finally { cu.close(); }
+  });
+
+  check('D15-2 · Đúng mã → qua; sai 1 → MA_SAI còn 4; sai đủ 5 → MA_HET_HAN dù lần 6 đúng', () => {
+    donMa();
+    const m = ma.taoMa('dang_ky', A);
+    assert(/^\d{6}$/.test(m), `mã: ${m}`);
+    ma.thuMa('dang_ky', A, m);
+    donMa();
+    const n = ma.taoMa('dang_ky', A);
+    let e = loiCua(() => ma.thuMa('dang_ky', A, maSai(n)));
+    assert(e?.status === 400 && e.details?.code === 'MA_SAI' && e.details.con === 4 && e.message === 'Mã chưa đúng, còn 4 lần', JSON.stringify([e?.status, e?.message, e?.details]));
+    for (let i = 3; i >= 1; i -= 1) { e = loiCua(() => ma.thuMa('dang_ky', A, maSai(n))); assert(e.details.code === 'MA_SAI' && e.details.con === i, `còn ${i}: ${JSON.stringify(e.details)}`); }
+    e = loiCua(() => ma.thuMa('dang_ky', A, maSai(n)));
+    assert(e?.details?.code === 'MA_HET_HAN', `lần 5: ${JSON.stringify(e?.details)}`);
+    e = loiCua(() => ma.thuMa('dang_ky', A, n));
+    assert(e?.details?.code === 'MA_HET_HAN', `lần 6 đúng mã: ${JSON.stringify(e?.details)}`);
+  });
+
+  check('D15-2 · Quá 10 phút, chưa từng gửi, đã dùng → MA_HET_HAN; mã của loại khác / email khác không dùng được; gửi lại làm mã cũ hỏng', () => {
+    donMa();
+    const code = (fn: () => unknown) => loiCua(fn)?.details?.code ?? 'qua';
+    const luc = Date.now();
+    const m = ma.taoMa('dang_ky', A, luc);
+    assert(code(() => ma.thuMa('dang_ky', A, m, luc + 10 * PHUT + 1)) === 'MA_HET_HAN' && code(() => ma.thuMa('dang_ky', A, m, luc + 10 * PHUT - 1)) === 'qua', 'ranh 10 phút');
+    assert(code(() => ma.thuMa('dang_ky', B, m)) === 'MA_HET_HAN' && code(() => ma.thuMa('quen_mk', A, m)) === 'MA_HET_HAN', 'chưa gửi');
+    const q = ma.taoMa('quen_mk', A); const b = ma.taoMa('dang_ky', B);
+    if (q !== m) assert(code(() => ma.thuMa('quen_mk', A, m)) === 'MA_SAI', 'mã đăng ký dùng được cho quên mật khẩu');
+    if (b !== m) assert(code(() => ma.thuMa('dang_ky', B, m)) === 'MA_SAI', 'mã của A dùng được cho B');
+    const m2 = ma.taoMa('dang_ky', A, luc + PHUT);
+    if (m2 !== m) assert(code(() => ma.thuMa('dang_ky', A, m)) === 'MA_SAI', 'gửi lại mà mã cũ còn dùng được');
+    const dau = ma.thuMa('dang_ky', A, m2);
+    ma.dungMa('dang_ky', A, dau);
+    assert(code(() => ma.dungMa('dang_ky', A, dau)) === 'MA_HET_HAN' && code(() => ma.thuMa('dang_ky', A, m2)) === 'MA_HET_HAN', 'mã đã dùng dùng lại được');
+  });
+
+  check('D15-2 · kiemMa: đúng thì không tốn lần thử, không xoá mã; sai thì tốn; mã không đủ 6 số → 400, không tính lần', () => {
+    donMa();
+    const m = ma.taoMa('quen_mk', A);
+    for (let i = 0; i < 8; i += 1) ma.kiemMa('quen_mk', A, m);
+    ma.thuMa('quen_mk', A, ` ${m} `);
+    for (const x of ['', '12345', '1234567', 'abcdef', null, undefined, { a: 1 }]) { const e = loiCua(() => ma.thuMa('quen_mk', A, x)); assert(e?.status === 400 && !e.details?.code, `${String(x)}: ${e?.status} ${JSON.stringify(e?.details)}`); }
+    const e = loiCua(() => ma.kiemMa('quen_mk', A, maSai(m)));
+    assert(e.details.code === 'MA_SAI' && e.details.con === 3, `một lần đúng của thuMa + một lần sai: ${JSON.stringify(e.details)}`);
+  });
+
+  check('D15-2 · Lần sai không bị cuộn lại theo giao dịch: gọi thuMa trong giao dịch → từ chối chạy', () => {
+    donMa(); const m = ma.taoMa('dang_ky', A);
+    conn.exec('BEGIN');
+    try { assert(/giao dịch/.test(loiCua(() => ma.thuMa('dang_ky', A, m))?.message ?? ''), 'thuMa chạy trong giao dịch'); } finally { conn.exec('ROLLBACK'); }
+  });
+
+  check('D15-2 · Bảng không chứa mã trần hay email trần; tạo mã mới dọn dòng quá 24 giờ', () => {
+    donMa();
+    const luc = Date.now();
+    ma.taoMa('dang_ky', B, luc - 25 * 60 * PHUT);
+    const m = ma.taoMa('dang_ky', A, luc);
+    const dong = conn.prepare('SELECT * FROM ma_xac_nhan').all() as any[];
+    assert(dong.length === 1, `còn ${dong.length} dòng`);
+    const chu = JSON.stringify(Object.entries(dong[0]).filter(([k]) => k !== '_metadata'));
+    assert(!chu.includes(`"${m}"`) && !chu.includes('pisa@gmail'), chu);
+    assert(dong[0].ma_hash.length === 128, 'không băm');
+  });
+
+  await checkAsync('D15-2 · guiMa: gửi thư, trả choGiay 60; gửi lại trong 60 giây → 429 CHO_GUI_LAI kèm số giây, không thư thứ hai, mã cũ còn dùng được; sau 60 giây gửi được', async () => {
+    donMa();
+    await voiEnv({ MAIL_GIA: '1' }, async () => {
+      const luc = Date.now(); const n0 = thuSvc.thuDaGui().length;
+      let e: any; let r: any;
+      await batLog(async () => { r = await ma.guiMa('dang_ky', A, luc); e = await loiCuaA(() => ma.guiMa('dang_ky', A, luc + 18_000)); });
+      assert(r.choGiay === 60, `choGiay ${r?.choGiay}`);
+      assert(e?.status === 429 && e.details.code === 'CHO_GUI_LAI' && e.details.choGiay === 42, JSON.stringify(e?.details));
+      const thu1 = thuSvc.thuDaGui().slice(n0);
+      assert(thu1.length === 1 && thu1[0].toi === A && /^\d{6} là mã PISA Tracking của bạn$/.test(thu1[0].tieuDe), JSON.stringify(thu1.map((x: any) => x.tieuDe)));
+      const so = thu1[0].tieuDe.slice(0, 6); const CAU = 'Mã dùng được trong 10 phút. Không phải bạn yêu cầu thì bỏ qua thư này.';
+      assert(thu1[0].chu.includes(so) && thu1[0].chu.includes(CAU) && thu1[0].html.includes(so) && thu1[0].html.includes(CAU), 'thân thư');
+      ma.thuMa('dang_ky', A, so);
+      await batLog(() => ma.guiMa('dang_ky', A, luc + 60_000));
+      assert(thuSvc.thuDaGui().length === n0 + 2, 'sau 60 giây phải gửi được');
+    });
+  });
+
+  await checkAsync('D15-2 · guiMa: 5 lần / 60 phút mỗi email → lần 6 là 429; hai yêu cầu cùng lúc chỉ một thư', async () => {
+    donMa();
+    await voiEnv({ MAIL_GIA: '1' }, async () => {
+      const luc = Date.now(); let e: any; const n0 = thuSvc.thuDaGui().length;
+      await batLog(async () => {
+        const kq = await Promise.allSettled([ma.guiMa('dang_ky', B, luc), ma.guiMa('dang_ky', B, luc)]);
+        assert(kq.filter((k) => k.status === 'fulfilled').length === 1 && thuSvc.thuDaGui().length === n0 + 1, 'hai yêu cầu cùng lúc gửi hai thư');
+        for (let i = 0; i < 5; i += 1) await ma.guiMa('dang_ky', A, luc + i * 2 * PHUT);
+        e = await loiCuaA(() => ma.guiMa('dang_ky', A, luc + 11 * PHUT));
+      });
+      assert(e?.status === 429 && !e.details?.code && /phút/.test(e.message), `${e?.status} ${e?.message}`);
+      assert(gh.GIOI_HAN.gui_ma_ip.soLan === 30 && gh.GIOI_HAN.gui_ma_ip.phut === 60 && gh.GIOI_HAN.thu_ma_ip.soLan === 60 && gh.GIOI_HAN.thu_ma_ip.phut === 15, 'ngưỡng IP');
+    });
+  });
+
+  await checkAsync('D15-2 · Thư hỏng: ném lỗi gửi, bỏ mã vừa tạo, không tính vào giới hạn email → bấm lại được ngay', async () => {
+    donMa();
+    const e = await voiEnv({ MAIL_GIA: 'loi' }, () => loiCuaA(() => ma.guiMa('dang_ky', A)));
+    assert(e?.status === 502, `${e?.status}`);
+    assert((conn.prepare('SELECT COUNT(*) n FROM ma_xac_nhan').get() as any).n === 0 && (conn.prepare("SELECT COUNT(*) n FROM auth_attempts WHERE kind = 'gui_ma_email'").get() as any).n === 0, 'còn dấu của lần hỏng');
+    await batLog(() => voiEnv({ MAIL_GIA: '1' }, () => ma.guiMa('dang_ky', A)));
+    assert(/^\d{6}$/.test(maTrongThu(A)), 'bấm lại không gửi được');
   });
 }

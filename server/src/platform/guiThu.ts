@@ -19,6 +19,9 @@ const hopThuGia: Thu[] = [];
 /** Thư của bộ gửi giả, cũ → mới (máy dev, phép kiểm). */
 export const thuDaGui = (): readonly Thu[] => hopThuGia;
 
+/** Khung chung của mọi thư: chữ và lề đọc được trên điện thoại. `than` là HTML đã thoát ký tự. */
+export const khungThu = (than: string) => `<div style="max-width:600px;margin:0 auto;padding:20px;background:#fff;color:#1a2133;font:14px/20px 'Be Vietnam Pro',Arial,sans-serif">${than}</div>`;
+
 const loiGui = () => new HttpError(502, 'Chưa gửi được thư. Thử lại sau ít phút.');
 
 /** `o` chỉ cho phép kiểm: thay chỗ nối Gmail, rút hạn chờ. */

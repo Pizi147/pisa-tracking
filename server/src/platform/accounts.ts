@@ -77,7 +77,7 @@ export function checkPassword(raw: string): string {
   return pw;
 }
 
-function verifyPassword(password: string, hash: string | null, salt: string | null): boolean {
+export function verifyPassword(password: string, hash: string | null, salt: string | null): boolean {
   if (!hash || !salt) return false;
   const got = Buffer.from(hashPassword(password, salt).hash, 'hex');
   const want = Buffer.from(hash, 'hex');
