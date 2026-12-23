@@ -21,8 +21,8 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 ## Đang chờ chủ SP
 
 1. (Xong) Đợt 17 đã duyệt và gộp.
-2. Đợt 14, ba câu: đầu cột tab Báo cáo PH ghi người đang được giao (khuyên làm luôn) · GV cùng chi nhánh xem HV lớp khác (khuyên giữ) · HV rời lớp trước khi GV vào thì cho bấm nếu còn cùng chi nhánh (khuyên để đợt sau).
-3. Mockup v62, hộp hỏi khi có lần xử lý dở (`thiet-ke/v62/hop-lan-dang-do.html`), ba ảnh đã gửi.
+2. (Xong) Ba câu Đợt 14: duyệt theo khuyến nghị (N388).
+3. (Xong) Mockup v62 đã duyệt (N388).
 4. Cho chạy lệnh lịch MT Monbay + Uông Bí trên dữ liệu thật (nói ở MT FIX).
 5. Dọn ổ D: Thùng rác, phim, trò chơi. Phiên `don-o-c-d` không còn trong app; chủ SP muốn làm tiếp thì mở phiên mới.
 
@@ -35,11 +35,11 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 Lượt check: `dot-13` → `dot-14` → `dot-19`. Ban ngày một check cả máy (K20).
 
 1. (Xong 23/12) Đợt 17 vào main, đã báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
-2. dot-13 check đạt → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này.
-3. dot-14: chuyển lời chủ SP về ba câu; tới lượt thì gộp main, check → PR → duyệt ảnh.
-4. dot-19 xong Phần 1 → PTA `/code-review high` → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
+2. dot-13 check đạt → ghép main → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này. Ghép main: `git merge-tree --write-tree --merge-base=25992acc8 HEAD origin/main` rồi `commit-tree` hai cha; `server web shared scripts` không được khác commit đã check. PTA cho hộp Lưu phân công dùng chữ 16 px thay 15 px của v61 (thang chữ không có 15): khi gửi ảnh phải nói chỗ này.
+3. dot-14: đã báo N388, sửa đầu cột tab Báo cáo PH; tới lượt thì gộp main, check → PR → duyệt ảnh.
+4. dot-19 xong Phần 1 → PTA `/code-review high` (xem phép kiểm đủ bốn loại nhắc MT `mt_thi`, `xep_lai_vang`, `du_kien_thi`, `mt_trung` cho sửa dòng 405 `theoDoiViec.ts`) → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
 5. Đợt 13, 14 vào main → báo PTA Design UI/UX kéo main.
-6. Đợt 13, 14 vào main → giao cùng lúc 18a, 18b và 16c (không chung tệp); 18c nối nhánh 18b, cần chủ SP duyệt v62. Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
+6. Đợt 13, 14 vào main → giao cùng lúc 18a, 18b và 16c (không chung tệp); 18c nối nhánh 18b (v62 đã duyệt). Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
 7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
 8. Giao Đợt 20 rồi 21 (giảm compute tối đa: `docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`) sau khi Phần 1 Đợt 19 vào main. PTA đọc lại main và chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.

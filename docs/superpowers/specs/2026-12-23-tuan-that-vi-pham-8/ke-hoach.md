@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | **18a** | Tuần thi thật (Việc 1, 2) | `attempts/`, `cases/`, `classes/`, `worklist/`, `students/profile.ts`, `MockDetailPage.tsx`, `OMt.tsx`, phép kiểm mới `prDot18a.tests.ts` | `server/src/yThuc/`, `web/src/modules/yThuc/`, `StudentDetailPage.tsx`, `web/src/modules/students/` | main | Đợt 13, 14 vào main |
 | **18b** | Máy chủ vi phạm (Việc 3, 4, 5) | `server/src/yThuc/`, `shared/domain/yThuc.ts`, phép kiểm mới `prDot18b.tests.ts` và các phép kiểm cũ nêu ở Việc 5 | mọi tệp trong `web/`, mọi tệp của 18a | main | cùng lúc với 18a |
-| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà, chủ SP duyệt `thiet-ke/v62/` |
+| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà (`thiet-ke/v62/` đã duyệt, N388) |
 
 - Mỗi phần: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-18a`, `dot-18b`, `dot-18c`.
 - Tệp chung chỉ thêm dòng, không sửa dòng của phần khác: `server/src/tests/run.ts`, `shared/i18n/en.ts`. Chữ tiếng Anh mới để ở tệp riêng `shared/i18n/en/dot18a.ts`, `dot18c.ts`.
@@ -107,7 +107,7 @@ Phép kiểm: lần RP 2.0 chờ Head, tạo lần mới có `taoMoi` → 200, b
 
 # Phần 18c · Hộp hỏi và web vi phạm
 
-Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop-lan-dang-do.html` (chỉ làm khi chủ SP đã duyệt).
+Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop-lan-dang-do.html` (chủ SP duyệt 23/12, N388).
 
 ## Việc 6 · Hộp hỏi
 
