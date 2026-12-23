@@ -106,7 +106,7 @@ Thay tên trùng HV thật trong chú thích và dữ liệu thử ở `attempts
 
 "SOS 3 · L, R, W" tràn mép phải (K9). Nới cột hoặc cho chip xuống dòng trong ô; không cắt chữ. Ảnh ở 1440 và 1280.
 
-Cùng lỗi ở Công việc 1440: chip "→ RP 1.1" cạnh tên HV dài bị cắt mép phải (phiên Đợt 14 thấy 24/12). Cho tên ngắn lại, chip giữ nguyên chữ. Tệp `DanhSachViec.tsx` thêm vào phần 22c.
+Chip "→ RP 1.1" ở Công việc: đã chuyển về Đợt 14 (N396), không làm ở đây.
 
 Panel Theo dõi Báo cáo PH ở 1440 khuất cột W2 và S, phải cuộn ngang mà không có dấu hiệu gì (có từ #2972). `PanelTheoDoiBc.tsx`: cột tên 190 + sáu phần × 120 = 910 px, panel chỉ khoảng 760 px. Hạ cột phần còn khoảng 95 px cho đủ sáu phần; tên người dài xuống dòng, "Chưa viết" không bị cắt. Đo lại cả ở 1280.
 

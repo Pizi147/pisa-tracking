@@ -2,14 +2,14 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N395** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N398** · mockup **v64** · đợt **Đợt 24** (Đợt 23 = thông báo, N397) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
 | dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh; không bấm thử (N392). PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này **24/12 00:50:** PTA giao thêm một dòng sửa phép kiểm N46 (`prAuViec.tests.ts`), chạy nốt nhóm 5–8, gộp main, push, gửi ảnh cặp. |
-| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Chuông cảm xúc xong, PTA rà đạt 24/12. Đầu nhánh `b6a2b04a9`, đã ghép Đợt 13 tới `013a1b1a7`. Check: chỉ còn ca N46 đỏ (phép kiểm sai lúc 0–7 giờ sáng), chờ sha sửa của Đợt 13 rồi chạy lại nhóm 1. Chưa push, chưa PR; Đợt 13 vào main thì ghép main, mở PR. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Chủ SP duyệt ảnh 24/12 trừ chip RP 1.1 (N396), chưa nói gộp. Đang sửa chip trong Đợt 14; phần hình chuông để Đợt 23. Đầu nhánh trước khi sửa `b6a2b04a9`. Chờ sha N46 của Đợt 13 rồi chạy lại nhóm 1. Chưa push, chưa PR; Đợt 13 vào main thì PTA nhắn |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE (PR 3325 → `311f1fcff`), ĐÃ ARCHIVE 24/12 theo lời chủ SP. Bộ đo đường ghi cho Đợt 21 Việc 5 ở `docs/superpowers/specs/2026-12-23-giam-compute/do-ghi/`: trước khi chạy, chép vào `node_modules/.do19/` và build `dist-server` của từng mốc vào `node_modules/.do19/<sha>/` |
 | dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Mở 23/12 tối, Đợt 20 Việc 1 (nhớ câu đọc). Nền `311f1fcff`. Chưa push, chưa check đầy đủ; xong thì nhắn PTA sha + bảng đo để rà |
@@ -49,6 +49,7 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
 11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
+12. **Đợt 23 (N397): làm lại thông báo.** Đang hỏi chủ SP, theo skill `superpowers:brainstorming`: câu hỏi → chọn hướng → `docs/superpowers/specs/2026-12-24-lam-lai-thong-bao-design.md` → mockup v64 (skill `thiet-ke`) → `writing-plans`. Số đo trên bản chép (13–17/12, trước lần deploy 18/12, chỉ tin còn hiện): 1.604 tin, 71 người; 46 % là "Có kết quả / Xong"; gộp tin cùng người, cùng loại trong 10 phút còn 842.
 
 ## Luật làm việc giữ nguyên
 
