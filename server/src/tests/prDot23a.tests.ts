@@ -352,4 +352,179 @@ export async function runPrDot23aTests(t: any) {
     const ds = chuong(u);
     assert(ds.every((x) => x.loai === 'xong' && x.cua_ban === 0 && x.gop === null) && dem(u).n === 2 && soDong(ds) === 2, J(ds.map((x) => [x.loai, x.cua_ban, x.gop])));
   }));
+
+  // ================================================================ Việc 3 · HV về TVV mới · HV không chuyển tới nữa
+  const st: any = await import('../students/students.ts');
+  const scl: any = await import('../classes/suaCaLop.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const htl: any = await import('../classes/hoanTacLenh.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const llt: any = await import('../classes/luatLoTrinh.ts');
+  const { loadPrincipal: vai } = await import('../permissions.ts');
+  const FT = classId('MB FT 101') as number, FT2 = classId('MB FT 102') as number;
+  /** Tin `tvv_moi` của `u` có kể HV `sid`. */
+  const veTvv = (u: number, sid: number) => tinCua(u, 'doi-tvv:').filter((n) => (JSON.parse(n.hv ?? '[]') as number[]).includes(sid));
+
+  check('đổi TVV ở hồ sơ: chỉ TVV mới nhận một tin; TVV cũ không; người tự đổi cho mình không; lưu lại y nguyên thì không thêm', thu(() => {
+    const [cu, moi] = TVV(), sid = emMoi();
+    assert(cu && moi, 'tiền đề: MB có hai TVV');
+    bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: cu }));
+    bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: moi }));
+    bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: moi }));
+    const n = veTvv(moi, sid);
+    assert(n.length === 1 && n[0].loai === 'tvv_moi' && n[0].cua_ban === 0 && n[0].gop === 'tvv_moi' && n[0].boi === QL.userId && /D23 HV/.test(n[0].title), J(n));
+    assert(veTvv(cu, sid).length === 1, `TVV cũ chỉ có tin lúc chính họ thành TVV: ${J(veTvv(cu, sid))}`);
+    bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: null }));
+    assert(veTvv(moi, sid).length === 1, 'bỏ trống TVV: không tin');
+    const s2 = emMoi(), tu = vai(cu)!;
+    bam(tu, () => st.updateStudent(tu, s2, { consultantUserId: cu }));
+    assert(mot('SELECT consultant_user_id c FROM students WHERE id = ?', s2).c === cu && !veTvv(cu, s2).length, 'tự nhận về mình: không tin');
+  }));
+
+  check('Sửa cả lớp đổi TVV hai HV kèm tuần bắt đầu: TVV mới một tin mỗi HV, cùng khoá gộp, không tin nào khác về HV đó', thu(() => {
+    const moi = TVV()[1], ds = [emMoi(), emMoi()], tuan = scl.duLieuSuaCaLop(QL, FT).rows.find((r: any) => r.studentId === ds[0]).startWeek;
+    const id0 = mot('SELECT MAX(id) m FROM notifications').m as number;
+    bam(QL, () => scl.luuSuaCaLop(QL, FT, { rows: ds.map((studentId) => ({ studentId, consultantUserId: moi, startWeek: addDays(tuan, 7) })) }));
+    assert(ds.every((s) => mot('SELECT consultant_user_id c FROM students WHERE id = ?', s).c === moi), 'tiền đề: đã đổi TVV');
+    const tin = tat(`SELECT ${COT} FROM notifications WHERE id > ? AND user_id = ?`, id0, moi);
+    assert(tin.length === 2 && ds.every((s) => veTvv(moi, s).length === 1) && tin.every((n) => n.gop === 'tvv_moi'), J(tin));
+  }));
+
+  const them = (p: any, n: number, tvv: number, o: object = {}) => {
+    const r = bam(p, () => intake.commitIntake(p, { classId: FT, rows: Array.from({ length: n }, () => ({ fullName: `D23 HV ${++so}`, target: 7, email: emailThu(), dob: '2010-01-01', consultantUserId: tvv })), ...o })) as any;
+    assert(r.added === n, J(r.failed));
+    return r as { nhap: number; studentIds: number[] };
+  };
+  check('thêm 3 HV có sẵn TVV: một tin cho cả lô, kể đủ ba HV; TVV tự thêm không nhận; Hoàn tác thì gỡ', thu(() => {
+    const [u, u2] = TVV(), r = them(QL, 3, u);
+    const n = tinCua(u, 'doi-tvv:').filter((x) => x.hv === J(r.studentIds));
+    assert(n.length === 1 && n[0].loai === 'tvv_moi' && n[0].gop === 'tvv_moi' && n[0].cua_ban === 0 && /3 HV/.test(n[0].title), J(tinCua(u, 'doi-tvv:')));
+    assert(!r.studentIds.some((s) => veTvv(u2, s).length), 'TVV khác không nhận');
+    const kq = bam(QL, () => intake.hoanTacNhap(QL, r.nhap));
+    assert(kq.ok.length === 3 && !tinCua(u, 'doi-tvv:').some((x) => x.hv === J(r.studentIds)), 'Hoàn tác: gỡ tin');
+    const tu = vai(u)!, r2 = them(tu, 1, u);
+    assert(!veTvv(u, r2.studentIds[0]).length, 'tự thêm: không tin');
+  }));
+
+  check('thêm HV, TVV cũng là GVCN của lớp (đã nhận việc HV mới của lô): không thêm tin "về bạn"', thu(() => {
+    const u = TVV()[0];
+    sua(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND is_core = 1 AND status = 'active'`, u, FT); xoaNho();
+    const id0 = mot('SELECT MAX(id) m FROM notifications').m as number, r = them(QL, 2, u);
+    const tin = tat(`SELECT ${COT} FROM notifications WHERE id > ? AND user_id = ?`, id0, u);
+    assert(tin.length === 1 && !r.studentIds.some((s) => veTvv(u, s).length), J(tin));
+  }));
+
+  /** Quyết định chuyển từ MB FT 101, tuần sau (có chụp để Hoàn tác khi một HV). */
+  const TUAN = (sid: number) => llt.xemChuyenLop(QL, sid).tuanChon[1] as string;
+  const ra = (sids: number[], den: number, tuan = TUAN(sids[0]), p = QL) => bam(p, () => {
+    const chay = () => lenh.raLenh(p, { lopNguonId: FT, boiCanh: 'giua-khoa', tuanChung: tuan, dongs: sids.map((studentId) => lenh.dongTuBody({ studentId, huong: 'chuyen_lop', toClassId: den, lyDo: 'D23' })) });
+    const r = tuan === TODAY ? htcn.chuyenNgayCoHoanTac(p, sids[0], [FT, den], chay, (x: any) => x.daChuyen.includes(sids[0])) : sids.length === 1 ? htl.raLenhCoHoanTac(p, sids[0], FT, chay) : chay();
+    assert(r.ok.length === sids.length, J(r.failed));
+    return r as { dao?: number };
+  });
+  const lenhCua = (sid: number) => mot(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'`, sid)?.id as number;
+  const sap = (u: number, lop: number) => tinCua(u, `sap_nhan:${lop}:${FT}:`).filter((n) => /^Sắp nhận/.test(n.title));
+  const soSap = (u: number, lop: number) => sap(u, lop).map((n) => Number(/\d+/.exec(n.title)![0]));
+  const kt = (u: number, sid?: number) => tinCua(u, 'khong-toi:').filter((n) => !sid || n.hv === J([sid]));
+  const doc = (u: number, dau: string) => sua(`UPDATE notifications SET read_at = '2026-12-24T01:00:00.000Z' WHERE user_id = ? AND dedup_key GLOB ?`, u, `${dau}*`);
+  const gvcnCua = (lop: number) => mot(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'`, lop).u as number;
+  /** Lớp đến có đúng hai người nhận "Sắp nhận": GVCN và một GV nữa; không quyết định nào khác đang chờ. */
+  const dungLop = (lop: number) => {
+    const g = gvcnCua(lop), k = tat('SELECT id FROM users WHERE id NOT IN (?, ?) AND deleted_at IS NULL ORDER BY id DESC LIMIT 1', g, QL.userId)[0].id as number;
+    sua(`UPDATE teacher_assignments SET user_id = ? WHERE class_id = ? AND is_core = 0 AND status = 'active'`, k, lop);
+    sua(`DELETE FROM notifications WHERE dedup_key GLOB ?`, `sap_nhan:${lop}:*`);
+    sua(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE lop_dich_id = ? AND trang_thai = 'cho'`, lop); xoaNho();
+    return [g, k];
+  };
+
+  check('HV sang chi nhánh khác mà giữ TVV: không có tin "về bạn"', thu(() => {
+    const u = TVV()[0], sid = emMoi(), CP = mot(`SELECT c.id FROM classes c JOIN branches b ON b.id = c.branch_id WHERE b.code = 'CP' AND c.is_fast_track = 1 AND c.status = 'active' ORDER BY c.id`).id;
+    sua('UPDATE students SET consultant_user_id = ? WHERE id = ?', u, sid); xoaNho();
+    ra([sid], CP, TODAY);
+    assert(mot(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).c === CP, 'tiền đề: đã sang CP');
+    assert(!tat(`SELECT 1 FROM notifications WHERE loai = 'tvv_moi' AND hv = ?`, J([sid])).length, 'không tin');
+  }));
+
+  check('"Sắp nhận 3 HV", huỷ 1: ai đã đọc thấy còn 2 HV + một tin ghi tên HV; ai chưa đọc chỉ thấy 2 HV; người bấm không nhận', thu(() => {
+    const [g, k] = dungLop(FT2), ds = [emMoi(), emMoi(), emMoi()];
+    ra(ds, FT2); doc(g, 'sap_nhan:');
+    assert(J(soSap(g, FT2)) === '[3]' && J(soSap(k, FT2)) === '[3]', `tiền đề: ${soSap(g, FT2)} / ${soSap(k, FT2)}`);
+    bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[1])));
+    assert(J(soSap(g, FT2)) === '[2]' && J(soSap(k, FT2)) === '[2]' && sap(g, FT2)[0].read_at && !sap(k, FT2)[0].read_at, 'số còn 2, đã đọc vẫn đã đọc');
+    const n = kt(g), ten = mot('SELECT full_name t FROM students WHERE id = ?', ds[1]).t;
+    assert(n.length === 1 && n[0].hv === J([ds[1]]) && n[0].title.includes(ten) && n[0].loai === 'khong_toi' && n[0].gop === 'khong_toi' && !n[0].cua_ban && !n[0].read_at && n[0].boi === QL.userId, J(n));
+    assert(!kt(k).length && !kt(QL.userId).length, 'chưa đọc / người bấm: không tin');
+    const tu = vai(g)!; doc(g, 'sap_nhan:');
+    bam(tu, () => lenh.demLaiSapNhan(tu, { id: FT, code: 'MB FT 101' }, [{ lop: FT2, lenh: lenhCua(ds[0]), sid: ds[0] }], TODAY));
+    assert(kt(g).length === 1, 'chính người nhận bấm: không thêm tin');
+  }));
+
+  check('đổi HV sang lớp khác: người đã đọc ở lớp định chuyển tới nhận như huỷ; GVCN lớp mới nhận "Sắp nhận"; Hoàn tác thì tin mới mất, "Sắp nhận" về đã đọc', thu(() => {
+    const FT3 = mot(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND status = 'active' AND id NOT IN (?, ?) ORDER BY id`, FT, FT, FT2).id as number;
+    const [g] = dungLop(FT2), [g3] = dungLop(FT3), sid = emMoi();
+    ra([sid], FT2); doc(g, 'sap_nhan:');
+    const dao = ra([sid], FT3).dao!;
+    assert(!sap(g, FT2).length && kt(g, sid).length === 1 && J(soSap(g3, FT3)) === '[1]', `${J(kt(g))} · lớp mới ${soSap(g3, FT3)}`);
+    bam(QL, () => htcn.hoanTacChuyenNgay(QL, sid, dao));
+    assert(!kt(g).length && J(soSap(g, FT2)) === '[1]' && sap(g, FT2)[0].read_at, `Hoàn tác: ${J([kt(g), sap(g, FT2)])}`);
+    assert(!sap(g3, FT3).length && !kt(g3).length, 'lớp mới chưa đọc: gỡ, không thêm tin');
+  }));
+
+  check('một lần lưu: HV này rời lớp, HV kia vào chính lớp đó → người đã đọc vẫn được báo HV rời, "Sắp nhận" kể đúng HV còn lại', thu(() => {
+    const FT3 = mot(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND status = 'active' AND id NOT IN (?, ?) ORDER BY id`, FT, FT, FT2).id as number;
+    const [g] = dungLop(FT2), [di, den] = [emMoi(), emMoi()];
+    ra([di], FT2); doc(g, 'sap_nhan:');
+    const r = bam(QL, () => lenh.raLenh(QL, { lopNguonId: FT, boiCanh: 'giua-khoa', tuanChung: TUAN(den), dongs: [[di, FT3], [den, FT2]].map(([studentId, toClassId]) => lenh.dongTuBody({ studentId, huong: 'chuyen_lop', toClassId, lyDo: 'D23' })) }));
+    assert(r.ok.length === 2 && kt(g, di).length === 1 && kt(g).length === 1 && J(soSap(g, FT2)) === '[1]' && sap(g, FT2)[0].hv === J([den]), J([r.failed, kt(g), sap(g, FT2)]));
+  }));
+
+  check('huỷ nhiều HV một lần rồi Hoàn tác: mỗi HV một tin, Hoàn tác mất hết, "Sắp nhận" đúng số, đã đọc vẫn đã đọc, không nhân đôi tin hôm trước', thu(() => {
+    const [g, k] = dungLop(FT2), ds = [emMoi(), emMoi(), emMoi()];
+    ra(ds, FT2); doc(g, 'sap_nhan:');
+    for (const tatCa of [false, true]) {
+      const ids = (tatCa ? ds : ds.slice(0, 2)).map(lenhCua);
+      if (tatCa) sua(`UPDATE notifications SET dedup_key = REPLACE(dedup_key, ?, ?) WHERE dedup_key GLOB ?`, TODAY, addDays(TODAY, -1), `sap_nhan:${FT2}:${FT}:*`);
+      bam(QL, () => lenh.huyNhieuLenh(QL, ids.slice(0, 2), null));
+      assert(kt(g).length === 2 && !kt(k).length && J(soSap(g, FT2)) === '[1]', `huỷ 2: ${J(kt(g))} / ${soSap(g, FT2)}`);
+      if (tatCa) { bam(QL, () => lenh.huyNhieuLenh(QL, ids.slice(2), null)); assert(kt(g).length === 3 && !sap(g, FT2).length, 'huỷ hết: gỡ tin cũ'); }
+      const r = bam(QL, () => lenh.khoiPhucLenh(QL, ids));
+      assert(r.ok.length === ids.length, J(r.failed));
+      assert(!kt(g).length && J(soSap(g, FT2)) === '[3]' && J(soSap(k, FT2)) === '[3]' && sap(g, FT2)[0].read_at && !sap(k, FT2)[0].read_at, `${tatCa} Hoàn tác: ${J([kt(g), sap(g, FT2), sap(k, FT2)])}`);
+    }
+    /* Tin "Sắp nhận" gửi hôm trước còn đó: sửa tại chỗ, không thêm tin hôm nay. */
+    sua(`UPDATE notifications SET dedup_key = REPLACE(dedup_key, ?, ?) WHERE dedup_key GLOB ?`, TODAY, addDays(TODAY, -1), `sap_nhan:${FT2}:${FT}:*`);
+    const id = lenhCua(ds[0]);
+    bam(QL, () => lenh.huyNhieuLenh(QL, [id], null)); bam(QL, () => lenh.khoiPhucLenh(QL, [id]));
+    assert(J(soSap(g, FT2)) === '[3]' && J(soSap(k, FT2)) === '[3]', `một tin mỗi người: ${soSap(g, FT2)} / ${soSap(k, FT2)}`);
+  }));
+
+  check('đã đọc tin "không chuyển tới nữa" rồi HV lại được xếp về lớp đó: tin ấy gỡ, "Sắp nhận" thành chưa đọc để người nhận biết', thu(() => {
+    const [g] = dungLop(FT2), ds = [emMoi(), emMoi()];
+    ra(ds, FT2); doc(g, 'sap_nhan:');
+    bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[0]))); doc(g, 'khong-toi:');
+    ra([ds[0]], FT2);
+    assert(!kt(g).length && J(soSap(g, FT2)) === '[2]' && !sap(g, FT2)[0].read_at, J([kt(g), sap(g, FT2)]));
+  }));
+
+  check('tin "Sắp nhận" gửi trước Đợt 23 (không ghi HV): đọc tin của lượt cũ không tính là đã đọc về HV hôm nay; tin gửi từ ngày ra quyết định thì tính', thu(() => {
+    const [g] = dungLop(FT2), ds = [emMoi(), emMoi()];
+    ra(ds, FT2);
+    const cu = (ngay: string) => sua(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, created_at, read_at) VALUES (?, 'sap_nhan', 'Sắp nhận 4 em vào lớp', 'class', ?, ?, ?, ?)`, g, FT2, `sap_nhan:${FT2}:${FT}:${ngay}`, `${ngay}T02:00:00.000Z`, `${ngay}T03:00:00.000Z`);
+    sua(`UPDATE lenh_chuyen_lop SET tao_luc = '2026-08-20T20:00:00.000Z' WHERE id IN (?, ?)`, lenhCua(ds[0]), lenhCua(ds[1]));   // 03:00 ngày 21/08 giờ Việt Nam
+    cu('2026-08-20'); bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[0])));
+    assert(!kt(g).length, `tin lượt cũ: ${J(kt(g))}`);
+    sua(`DELETE FROM notifications WHERE dedup_key = ?`, `sap_nhan:${FT2}:${FT}:2026-08-20`); cu('2026-08-21');
+    bam(QL, () => lenh.huyLenh(QL, lenhCua(ds[1])));
+    assert(kt(g, ds[1]).length === 1, `tin cùng ngày: ${J(kt(g))}`);
+  }));
+
+  check('đang chờ sang lớp này thì "Ngay hôm nay" sang lớp khác: người đã đọc nhận tin; Hoàn tác trả đúng như trước', thu(() => {
+    const FT3 = mot(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND status = 'active' AND id NOT IN (?, ?) ORDER BY id`, FT, FT, FT2).id as number;
+    const [g] = dungLop(FT2), sid = emMoi();
+    ra([sid], FT2); doc(g, 'sap_nhan:');
+    const truoc = J(sap(g, FT2)), dao = ra([sid], FT3, TODAY).dao!;
+    assert(dao && kt(g, sid).length === 1 && !sap(g, FT2).length, `chuyển ngay: ${J(kt(g))}`);
+    bam(QL, () => htcn.hoanTacChuyenNgay(QL, sid, dao));
+    assert(!kt(g).length && J(sap(g, FT2)) === truoc, `Hoàn tác: ${J([kt(g), sap(g, FT2)])}`);
+  }));
 }

@@ -85,10 +85,10 @@ export function hoanTacLenhTuanSau(p: Principal, sid: number, g: BanGhiDao): { l
     }
     boDongLuot({ sid, tu: sau.sua_luc });   // N295 ㉕
     dongBoLienPhongLenh([l.id], p.userId, { hoanTac: true });
-    if (truoc?.lop_dich_id !== l.lop_dich_id && l.lop_dich_id) demLaiSapNhan(nguon, [l.lop_dich_id], homNay);
+    if (truoc?.lop_dich_id !== l.lop_dich_id && l.lop_dich_id) demLaiSapNhan(p, nguon as { id: number; code: string }, [{ lop: l.lop_dich_id, lenh: l.id, sid }], homNay);
     if (truoc?.lop_dich_id) {
       const d = conn.prepare('SELECT id, code, branch_id FROM classes WHERE id = ?').get(truoc.lop_dich_id) as Dong;
-      thongBaoSapNhan(p, nguon, [d.id], new Map([[d.id, d]]), homNay);
+      thongBaoSapNhan(p, nguon, [d.id], new Map([[d.id, d]]), homNay, true);
     }
     const dx = muc.find((x) => x.bang === 'yeu_cau_duyet');
     /* GVCN đã gửi đề xuất mới trong lúc đó → giữ cái mới (mỗi HV một đề xuất chờ). */
