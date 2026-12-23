@@ -19,6 +19,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Phép kiểm `Dot10-4c` (10a) sửa theo Việc 7: Admin (hay GV) ghi Mini Test thì PA của nhóm chạy tiếp, mỗi người dạy tự ghi Kết quả; trước đây ghi Mini Test khép cả nhóm.
 - D11-49: HV đã sang lớp mới, Case còn ở GV cũ, MT mới vẫn SOS thì việc Chọn PA về GV cũ; GV lớp mới không có việc, chọn hộ thì 403. GV cũ không còn nợ kỳ Kết quả nào trước ngày chuyển thì Case chờ GV mới "Nhận Case" ngay (N140), không ở lại.
 - Ảnh duyệt: `docs/anh/dot-11/` ở thư mục chính (21 tệp, không commit). Bộ bổ trợ hai GV dựng tay trên bản chép (bản chép chưa có bộ `mt:` nào): mỗi GV một dòng Kết quả của mình.
+- PTA rà 23/12: bảy lỗi đã sửa ở `8aa35f15e` (máy chủ), `add44fbaa` (web), `288f81f85` (Việc 7, migrate); D11-50 … D11-53 đỏ rồi xanh. Bấm lại ba chỗ web trên bản chép: đạt. Migrate chạy lại trên bản chép mới: lần hai không đổi gì. Ảnh `ra-*.png` ở `docs/anh/dot-11/`. Kế: chờ PTA báo sha cuối của 10a → gộp một lần → check đầy đủ → mở PR.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -70,6 +71,8 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Có từ trước: hai dòng "Kết quả họp" của GĐCN cùng HV không ghi MT; ngày bắt đầu sai hiện hai dòng lỗi; nút "?" ở Công việc của GV hiện "Công việc · tat-ca"; chữ Việt sót ở Tuyến tiếng Anh; GV cũ mở HV đã chuyển lớp thì web gọi ngầm danh sách lớp mới, bị 403; `KhungPanel.tsx:106` React cảnh báo thứ tự hook.
 - Có từ trước: dải Điểm · Thiếu đầu panel Case giữ điểm lúc mở Case, sửa điểm sau đó không đổi theo (bảng Mock Test thì đúng).
 - Có từ trước, nên sửa sớm: Công việc của TVV, dòng gộp "Trao đổi với PH · Meeting CX/GĐCN" nhiều HV mở ra bảng việc SOS của lớp, không phải các HV trong dòng. Bản chép: MB FT 555, việc 709 và 718 (2 HV) mở ra 1 HV khác (`PanelViec.tsx`, `PanelPhoiHop` với `phoi_hop_tvv`).
+- Có từ trước, chờ PTA chốt vào đợt nào: 41 PA quy chế "đến MT kế" trên bản chép (24 đang chạy không có mốc, 10 chờ chọn, 4 đang chạy có mốc, 3 xong) tạo ra vài chục mili giây TRƯỚC mốc trượt lại nên lấy nhầm MT trước: nhãn ghi "đến MT2" thay vì "đến MT3", PA không có hạn kết quả theo MT. PA tạo sau Đợt 11 không dính (`taoPaChoChon` ghi `moc_tu_luot`). Khuyến nghị: migrate điền `moc_tu_luot` theo mốc `repeat` cách PA dưới 5 giây.
+- Có từ trước, mới đọc code: thẻ "Đề xuất PA khác" bị trả lúc Case đã đóng rồi Case mở lại thì có thể gặp cảnh giống D11-51 (`apDungDoiPa`, điều kiện `closed_reason IS NULL`).
 - Nâng cấp: panel Case thêm dòng "Head từ chối · lý do"; Hoàn tác ở màn một HV giữ thẻ mở và chữ đã gõ; nút Xác nhận của bảng nhiều HV xuống chân panel; việc đóng vì MT mới ghi "Thay bởi MTn" ở đầu panel; viết lại câu "hoàn thành hoặc xoá một PA trước"; Kết quả không Tutor hiện "—: nội dung".
 - Chưa thử được: lưu Giữ khi đủ 3 PA; TVV có việc MT cũ tự đóng; Head im 3 ngày; dòng "Chọn PA" ở bảng Số liệu; mở khối Case ở việc chính SOS; bổ trợ nhiều môn kiểu cũ. Các ca này chỉ có phép kiểm máy.
 
