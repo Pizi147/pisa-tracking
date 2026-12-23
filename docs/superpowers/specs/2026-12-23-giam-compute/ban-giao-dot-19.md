@@ -68,6 +68,20 @@ Lượt mạng là số chắc. ms thì dao động: lúc đo CPU chỉ chạy 6
 
 Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tham số. Câu mà phép kiểm chưa chạy tới thì chưa biết.
 
+## Sửa theo rà của PTA (`35fc7b404`, `24007ab6a`)
+
+1. `mywork.ts`, `gvcnLop` và `lopCua`: đọc xong mới gán bảng. Tình huống PTA tả (lô 1 hỏng, bảng lớp chưa nạp) hiện chưa xảy ra được: `goiYLopBc()` đọc bảng lớp ngay trước lô 2. Bỏ thử dòng đó thì code cũ ra sai lặng lẽ, code mới vẫn đúng, nên vẫn sửa. Phép kiểm D19-2e cho hỏng lần lượt từng lượt mạng (GVCN, Head "Tất cả"): hoặc báo lỗi như cũ, hoặc ra đúng.
+2. Dòng 405 `theoDoiViec.ts`: xem mục trên.
+3. `docTruoc` đếm số lần dừng: hơn một lần, hoặc chạy tới cuối mà đã dừng, là hàm nuốt tín hiệu; bỏ bộ nhớ request, phép kiểm thì ném lỗi. Ba chỗ `catch` ném lại tín hiệu: `khungDoc.ts`, `phanCongGv.ts`, `moSuaLichTest.ts`. Phép kiểm D19-2f.
+4. Admin kiêm GV không gửi lô 2 nữa; D19-2d thêm vai này.
+5. Lô gửi trước hỏng thì ghi một dòng `[turso] gửi trước n câu hỏng…` kèm lý do, không có tham số. Phép kiểm D19-2g.
+6. `prChamTrung.tests.ts` trả nguồn hạn về `dsBanHan`; `prDot10` chạy cùng tiến trình hết đỏ.
+
+## Ghi trong mô tả PR
+
+- `/my-work` "Tất cả" khi kết nối mới còn 34 lượt (Head) và 37 lượt (QT): chưa đạt mục tiêu ≤ 30.
+- Mức giảm 20 % compute: chưa chứng minh, vì chưa đo trên Turso thật.
+
 ## Khác kế hoạch
 
 - `docTruoc` nhận các hàm đọc có sẵn, không nhận danh sách câu như kế hoạch viết: khỏi chép lại SQL ở hai nơi. Nó chạy thử từng hàm tới câu đọc đầu tiên chưa có kết quả, gửi chung các câu đó một lượt, rồi lặp lại (tối đa 12 vòng). Hàm đưa vào chỉ được đọc; có ghi thì kết quả gửi trước bị bỏ.
@@ -78,8 +92,9 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 
 ## Phép kiểm
 
-- `prDot19`: 17 phép, mỗi việc đều thấy đỏ trước khi viết code.
-- Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt. Cả bộ chưa chạy lại sau commit này.
+- `prDot19`: 20 phép, mỗi việc đều thấy đỏ trước khi viết code.
+- Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt.
+- Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Cả bộ và `tocDo` chưa chạy lại.
 - `tocDo`: 98 phép đạt.
 - Nội dung trả về của 15 đường trong bảng: đường cũ và đường mới giống nhau.
 - `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
@@ -90,8 +105,7 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 
 ## Còn lại
 
-- Lỗi phép kiểm có sẵn trên main, chưa sửa: `prChamTrung.tests.ts:216` trả nguồn hạn về một bản chụp cố định thay vì hàm đọc database. `prDot10` chạy sau nó trong cùng tiến trình thì đỏ 7 phép. Check chuẩn chia 3 nhóm nên không gặp; chia 6 hoặc 8 nhóm thì gặp. Sửa một dòng: trả về `dsBanHan` của `cauHinh.ts`.
-- PTA: `/code-review high` (K30), rồi check đầy đủ sau khi gộp main có Đợt 17, 13, 14. `mywork.ts` có thể xung đột khi gộp.
+- Check đầy đủ sau khi gộp main có Đợt 17, 13, 14. `server/src/tests/run.ts` xung đột, giữ cả hai phần; Đợt 14 vào main rồi thì xem lại `mywork.ts`.
 - Trần ở `tocDoDuong.ts` chưa hạ, chờ sau khi gộp.
 - Đo lại sau khi lên bản chính: số giây hàm chạy mỗi ngày, và số lần mất kết nối Turso.
 - Đo lại bằng `scripts/do-turso-gia.mjs <bản chép> <danh sách đường> <tệp ra>`; `DOC_THANG=0` cho số của đường cũ.
