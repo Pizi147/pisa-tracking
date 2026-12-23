@@ -4,6 +4,7 @@
  *  · T14: vạch hạn Chấm điểm — quá hạn · đến hết Chủ nhật tuần này · sau đó.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
+import { THAM_SO_DICH } from '../../../shared/domain/chiNhanhMacDinh.ts';
 
 export async function runPrUiCongViecTests(t: YThucTestKit) {
   const { check, assert } = t;
@@ -87,5 +88,12 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
       if (/\.tsx?$/.test(f)) fs.readFileSync(`${goc}/${f}`, 'utf8').split('\n').forEach((dong, i) => { if (cat.test(dong) && !dong.includes('ngayTheoGioVN(')) sot.push(`${f}:${i + 1}`); });
     }
     assert(!sot.length, `còn cắt 10 ký tự đầu của giờ quốc tế: ${sot.join(' ')}`);
+  });
+  check('Đợt 12 mục 23 · Công việc → Lưu trữ: tham số lọc không trùng tên tham số "link trỏ tới đích" (trùng thì Lưu trữ bỏ chi nhánh mặc định)', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
+    const khoi = s.slice(s.indexOf('const duongLuuTru'), s.indexOf('return `/hoc-vien/luu-tru?'));
+    const khoa = [...khoi.matchAll(/s\.set\('(\w+)'|[{,] (\w+):/g)].map((m) => m[1] ?? m[2]);
+    assert(khoa.includes('nhom') && khoa.length >= 5, `không đọc được tham số: ${khoa.join(',')}`);
+    assert(!khoa.some((k) => (THAM_SO_DICH as readonly string[]).includes(k!)), `tham số trùng link đích: ${khoa.join(',')}`);
   });
 }

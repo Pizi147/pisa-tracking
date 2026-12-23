@@ -518,7 +518,7 @@ export function HoTroHocVienTab() {
     if (tim) s.set('q', q.trim());
     if (xemMotGv) s.set('nguoi', String(nguoi));
     if (lopLoc) {
-      s.set('lop', String(lopLoc));
+      s.set('lopViec', String(lopLoc));   // không đặt `lop`: đó là tham số link trỏ tới lớp, Lưu trữ sẽ bỏ chi nhánh mặc định
       const ma = phang(dsGoc).find((x) => x.classId === lopLoc)?.classCode;   // chỉ để ghi trên nút bỏ lọc ở Lưu trữ
       if (ma) s.set('maLop', ma);
     }
