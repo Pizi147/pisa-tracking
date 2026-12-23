@@ -81,6 +81,7 @@ Bo góc 4 / 8 / 12 / tròn. Nút cao 36 / 32 / 28. Mỗi loại một kiểu rê
 ```
 cp D:/Github/pisa-mig/mig.sqlite $PISA_TAM/kk.sqlite        # bản gốc chỉ đọc
 npm run build:server                                        # khoảng 47 giây
+PISA_DB=$PISA_TAM/kk.sqlite node dist-server/server/src/migrate/run.js   # bắt buộc với bản chép mới và sau mỗi lần kéo main; thiếu thì trang báo lỗi 500. Kiểm PISA_DB trỏ đúng bản chép, không có biến TURSO
 PISA_TAM=… node <cong-cu>/chay.mjs                          # chạy nền; API 4310, web 5310; xong thì TaskStop
 cd $PISA_TAM; MSYS_NO_PATHCONV=1 PISA_TAM=… node D:/…/cong-cu/xem.mjs "ten=qt|/hoc-vien/256|1440@@0"   # đường dẫn tới script phải là D:/…, không /d/…
 ```
