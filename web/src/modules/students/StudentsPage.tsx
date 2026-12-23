@@ -643,8 +643,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 ) : undefined} />
             ) : (
               <>
-                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
-                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
+                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
+                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
                 {/* Phân trang chỉ cuối bảng (B-04 cũ — bỏ bản lặp trên). */}
                 {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
               </>
