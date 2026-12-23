@@ -240,7 +240,7 @@ export type WorkItem = {
   kyNang?: string[];
   /** CV-M1 (N109 ②): bậc xử lý vi phạm (Report 2 · WL 1…) — nhãn cạnh tên HV. */
   bac?: string;
-  nhomChuyenLop?: { lopId: number; ma: string; /** LPB-2b: mã tuần vào lớp mới ("W3 SEP") — dòng "Chuyển lớp · vào …". */ vao?: string | null; /** Dòng em: "Lên MB ELE 02" · "Lên FT · MB FT 112". */ chiTiet?: string | null } | null;
+  nhomChuyenLop?: { lopId: number; ma: string; /** LPB-2b: mã tuần vào lớp mới ("W3 SEP") — dòng "Chuyển lớp · vào …". */ vao?: string | null; /** Dòng em: "Lên MB ELE 02" · "Lên FT · MB FT 112". */ chiTiet?: string | null; /** Đợt 16: khoá gộp (`khoaGopCua`). */ tuan?: string | null; huy?: boolean } | null;
 };
 
 /**

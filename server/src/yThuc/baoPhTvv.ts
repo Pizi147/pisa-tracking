@@ -14,7 +14,7 @@ import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
   COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, KET_QUA_BAO_PH, PERMISSIONS,
-  GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
+  GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, nhomChuyenLopCua, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
   nhomViPham, kyNangViPham,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, loadPrincipal, scopeFor, type Principal } from '../permissions.ts';
@@ -1236,7 +1236,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
             pa.class_id AS pa_class_id, (SELECT c5.code FROM classes c5 WHERE c5.id = pa.class_id) AS pa_class_code,   -- N215: dòng kết quả Test ghi lớp của bài
-            v.lenh_chuyen_id, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
+            v.lenh_chuyen_id, v.lenh_mau, (SELECT l.lop_nguon_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_nguon_id,   -- LPB-0
             (SELECT c2.code FROM lenh_chuyen_lop l JOIN classes c2 ON c2.id = l.lop_nguon_id WHERE l.id = v.lenh_chuyen_id) AS lc_nguon,
             (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS lc_dich_id,   -- N193: dòng gộp theo lớp mới
             (SELECT c3.code FROM lenh_chuyen_lop l JOIN classes c3 ON c3.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id) AS lc_dich,
@@ -1322,8 +1322,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         tieuDe: `Trao đổi với PH · ${r.nhan} · ${r.full_name}`, phu: `Trao đổi với PH · ${r.nhan}`, actionLabel: 'Ghi báo PH',
         href: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }), ownerId, owner: null, mine: ownerId === p.userId,
         due: han, statusLabel: CHUA_HT, viecId: r.id, ...kt, _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.moi, loai },
-        nhomChuyenLop: r.lc_dich_id ? { lopId: r.lc_dich_id, ma: r.lc_dich, vao: r.lc_tuan ? tuanLich(r.lc_tuan, o.today) : null,
-          chiTiet: r.lc_nguon ? `${({ len_lop: 'Lên lớp từ', fast_track: 'Lên FT từ', hoc_lai: 'Học lại từ' } as Record<string, string>)[r.lc_huong] ?? 'Từ'} ${r.lc_nguon}` : null } : null,
+        nhomChuyenLop: nhomChuyenLopCua({ lopId: r.lc_dich_id, ma: r.lc_dich, tuan: r.lc_tuan, huong: r.lc_huong, nguon: r.lc_nguon, mau: r.lenh_mau }, o.today),
 
 
       });

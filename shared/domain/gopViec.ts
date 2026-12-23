@@ -1,7 +1,8 @@
 /**
  * GỘP VIỆC THEO LỚP (PR-GOP, đặc tả 2026-10-08 §5, §7 Q1; mockup cuối khoá 2 phần 4).
  *
- * MỘT DÒNG = MỘT LỚP × MỘT LOẠI VIỆC × MỘT NGƯỜI GIỮ VIỆC. Bên trong là danh sách em (`con`), mỗi em giữ nguyên dòng việc cũ (khoá, nút,
+ * Đợt 16 (N374 – N376, chủ SP 23/12): MỖI HV MỘT DÒNG. Chỉ ba thứ còn chung dòng (`gopDuoc`): việc Case giống hết, Nhập điểm của lớp, báo PH Chuyển lớp cùng lớp mới + cùng tuần vào.
+ * DÒNG GỘP = MỘT LỚP × MỘT LOẠI VIỆC × MỘT NGƯỜI GIỮ VIỆC. Bên trong là danh sách em (`con`), mỗi em giữ nguyên dòng việc cũ (khoá, nút,
  * hạn riêng) — làm xong em nào em đó rời danh sách. Hạn dòng = hạn sớm nhất; có em quá hạn → dòng quá hạn. Lớp chỉ còn một việc → dòng
  * như cũ. Cùng một hàm cho máy chủ (badge / summary đếm dòng, Nhắc tra khoá dòng) và giao diện.
  *
@@ -12,9 +13,10 @@
  */
 import { tuanLich } from './hienThiNgay.ts';
 import { soSanhLop, soSanhLopCham } from './tenLop.ts';
-import { laKhan, mucCuaViec, nhanMucCv } from './tongQuan.ts';
+import { laKhan, mucCuaViec } from './tongQuan.ts';
 import { dich, t } from '../i18n/index.ts';
 import { soTenViet } from './tenViet.ts';
+import { mondayOfDate } from './week.ts';
 
 
 export type ViecGopDuoc = {
@@ -39,7 +41,9 @@ export type ViecGopDuoc = {
   /** OV-13c: thứ Hai tuần thi (Case SOS FT, Nhập điểm) · mức SOS 1/2/3 của Case. */
   tuanThi?: string | null; sos?: number | null;
   /** CV-M1: trường của mục (`mucCuaViec`) + thứ tự dòng (`soSanhDongViec`): loại bài · hạng mục việc tay · lô Chuyển lớp · chi nhánh lớp · Khẩn · việc chính. */
-  kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number;
+  kind?: string | null; hangMuc?: string | null;
+  /** Báo PH Chuyển lớp: `tuan` = thứ Hai của tuần vào (ISO) · `huy` = báo lại vì huỷ lệnh (không gộp). */
+  nhomChuyenLop?: { lopId: number; tuan?: string | null; huy?: boolean } | null; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number;
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
   ten?: string; kyNang?: string[]; bac?: string;
 };
@@ -64,22 +68,25 @@ export const KHOA_CHAM_SPEAKING = 'score:cham-speaking|cc';
 export const buocNgan = (ten: string): string => { const d = ten.split(' · ')[0]; return d === 'Nhận thông tin' ? 'Nhận tin' : d; };
 
 /**
- * CV-M1 (N109 ⑤ ⑥, mockup v30 mục 14): GỘP = việc MỘT HV cùng mục + lớp + người + LOẠI PANEL → một dòng "n HV"; mỗi HV vẫn là việc riêng (`con`).
- * Loại panel: mọi việc Case mở MỘT thân Case (N106). N332 (chủ SP 22/12): việc Case chỉ gộp khi GIỐNG HẾT — cùng loại việc, kỹ năng, lớp, lượt MT, loại PA, người
- * (`duoiCase`); Kết quả PA thêm cùng hạn;
- * Kết quả thi thật + Chọn bước tiếp = panel "Thi thật"; Trao đổi với PH: mỗi em một việc (N223 — gom ở máy chủ), dòng lớp × người mở panel lô theo lớp.
- * KHÔNG gộp: việc tay (`mgmt`), việc chính (`sos_cha:`) và việc con của nó (Xếp lịch họp · Kết quả meeting — N91), việc đã là lô (không HV).
+ * CV-M1 (N109 ⑤ ⑥, mockup v30 mục 14): GỘP = việc MỘT HV cùng mục + lớp + người → một dòng "n HV"; mỗi HV vẫn là việc riêng (`con`).
+ * Mọi việc Case mở MỘT thân Case (N106). N332 (chủ SP 22/12): việc Case chỉ gộp khi GIỐNG HẾT — cùng loại việc, kỹ năng, lớp, lượt MT, loại PA, người
+ * (`duoiCase`); Kết quả PA thêm cùng hạn.
  */
 const PANEL_CASE = new Set(['cause', 'ghi_nhan_xet', 'xem_nx_s', 'nhan_case', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa', 'mini_test']);
-const panelCua = (it: ViecGopDuoc): string => (PANEL_CASE.has(it.group) ? 'case' : it.group === 'thi_that' || it.group === 'buoc_tiep' ? 'thi-that' : it.group);
-const KHONG_GOP = new Set(['mgmt', 'meeting_xep_lich', 'meeting_ket_qua']);
 /** N332: phần đuôi khoá của việc Case; việc khác → rỗng. */
 const duoiCase = (it: ViecGopDuoc): string => (!PANEL_CASE.has(it.group) ? ''
   : `|v${it.chonPa ? 'chon_pa' : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
 /** Khoá gộp Case trước N332 (link chuông đã gửi: không có `|v…|k…|m…|p…`) của một khoá mới; khoá khác giữ nguyên. */
 export const khoaGopCu = (khoa: string): string => khoa.replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
-const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && (it.studentId !== null || it.group === 'score') && !KHONG_GOP.has(it.group)
-  && it.chaId == null && it.chaSos == null && !it.key.startsWith('sos_cha:');
+/** Phần Chuyển lớp của việc báo PH — một chỗ cho dòng theo luật (`viecBaoPhCuaToi`) và dòng được giao (`dongViecGiao`); lệnh không có lớp mới → null. */
+export const nhomChuyenLopCua = (l: { lopId: number | null; ma?: string | null; tuan?: string | null; huong?: string | null; nguon?: string | null; mau?: string | null }, homNay: string) =>
+  (l.lopId == null ? null : {
+    lopId: l.lopId, ma: l.ma ?? '', vao: l.tuan ? tuanLich(l.tuan, homNay) : null, tuan: l.tuan ? mondayOfDate(l.tuan) : null, huy: l.mau === 'huy',
+    chiTiet: l.nguon ? `${({ len_lop: 'Lên lớp từ', fast_track: 'Lên FT từ', hoc_lai: 'Học lại từ' } as Record<string, string>)[l.huong ?? ''] ?? 'Từ'} ${l.nguon}` : null,
+  });
+/** Đợt 16 (N374 – N376): danh sách ĐƯỢC gộp — nhóm việc thêm sau này mặc định mỗi HV một dòng. */
+const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && it.chaId == null && it.chaSos == null && (it.group === 'score' || (it.studentId !== null
+  && (PANEL_CASE.has(it.group) || (it.group === 'bao_ph_yt' && it.loaiBaoPh === 'chuyen_lop' && !!it.nhomChuyenLop && !it.nhomChuyenLop.huy))));
 /**
  * KHOÁ ĐẾM (PTA 02/12 "gộp hiển thị không đổi số", giữ S11): trong MỘT dòng gộp CV-M1, các việc chung khoá này từng là MỘT dòng trước CV-M1 — cùng loại việc;
  * Case SOS FT Mô tả / Xác nhận PA thêm tuần thi + mức SOS. null = trước đây mỗi việc một dòng (Thêm PA Case SOS FT, Chọn PA, Phối hợp,
@@ -97,23 +104,21 @@ export const khoaDemCu = (it: Pick<ViecGopDuoc, 'group' | 'due' | 'khung' | 'cas
  * MỘT việc "Chấm Speaking" (OV-14c, `KHOA_CHAM_SPEAKING`, không gắn lớp).
  */
 const theoTuanThi = (it: ViecGopDuoc) => it.group === 'score' && !!it.tuanThi && !laViecChamCheo(it);
-/** Khoá dòng gộp mà việc này thuộc về; việc giữ từng dòng → null. Giao diện dùng để giữ việc vừa xong trong dòng gộp của nó. */
-/** MT-QUA-THI: việc "MT sau ngày thi" (lẻ `mt-thi:{lộ trình}` · dòng gộp lớp `…|mt-thi`) — mục "MT sau ngày thi" (Đợt 8). */
+/** MT-QUA-THI: việc "MT sau ngày thi" (lẻ `mt-thi:{lộ trình}` · link dòng gộp trước Đợt 16 `…|mt-thi`) — mục "MT sau ngày thi" (Đợt 8). */
 export const laViecLichMt = (it: { key: string }): boolean => it.key.startsWith('mt-thi:') || it.key.endsWith('|mt-thi');
+/** Khoá dòng gộp mà việc này thuộc về; việc giữ từng dòng → null. Giao diện dùng để giữ việc vừa xong trong dòng gộp của nó. */
 export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (!gopDuoc(it)) return null;
   /* SUA-2211-B (chủ SP 22/11 ý 9 "'cả lớp'? Không có ý nghĩa… Đồng bộ hết chia ra từng lớp đi"): Nhập điểm theo tuần thi gom TRONG MỘT LỚP — mỗi lớp một dòng. */
   if (theoTuanThi(it)) return `gop:score:t${it.tuanThi}:c${it.classId}:u${it.ownerId ?? 0}:${it.khung ?? ''}`;
   const muc = mucCuaViec(it);
-  const k = `gop:${muc}:${panelCua(it)}:${it.classId}:u${it.ownerId ?? 0}${duoiCase(it)}`;
+  const k = `gop:${muc}:${PANEL_CASE.has(it.group) ? 'case' : it.group}:${it.classId}:u${it.ownerId ?? 0}${duoiCase(it)}`;
   /* RA-LUONG-1: dòng gộp chấm chéo (QL "Tất cả", gom theo lớp) giữ đuôi `|cc` như việc lẻ — không thì nó lọt vào Chấm điểm (không đếm) và mở panel Nhập điểm cả dòng. */
   if (laViecChamCheo(it)) return `${k}|cc`;
-  /* MT-QUA-THI (PTA 26/11): "MT sau ngày thi" không gộp chung dòng lớp với Xếp lịch MTn (cùng mục Lịch MT, tên dòng khác). */
-  if (laViecLichMt(it)) return `${k}|mt-thi`;
   /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
   if (muc === 'kq-pa') return `${k}|h${it.due ?? ''}`;
-  /* N280 ② (chủ SP 19/12): Trao đổi với PH chỉ gộp CÙNG LOẠI (Vi phạm · Tình hình · SOS · Meeting · Test · Chuyển lớp). */
-  return it.loaiBaoPh ? `${k}|l${it.loaiBaoPh}` : k;
+  /* N375: báo PH Chuyển lớp cùng lớp mới (lớp của dòng) + cùng tuần vào. Tuần = ngày, không dùng chữ `vao` (đổi theo năm). */
+  return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}|t${it.nhomChuyenLop.tuan ?? ''}` : k;
 }
 /** AUDIT-1611 P1-02: số bài + bài quá hạn của các dòng (một hàm cho đầu mục / badge tab Chấm Speaking). */
 export const demBai = (ds: readonly Pick<ViecGopDuoc, 'soBai' | 'baiQuaHan' | 'urgency'>[]) => ({
@@ -187,7 +192,7 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
     if (!k || !nhom || nhom.length < 2) { out.push(it); continue; }
     if (daDat.has(k)) continue;
     daDat.add(k);
-    const nhanLoai = laViecLichMt(it) ? 'MT sau ngày thi' : it.chonPa ? 'Chọn PA' : nhom.every((x) => x.group === it.group) ? nhan(it.group) : nhanMucCv(mucCuaViec(it));
+    const nhanLoai = it.chonPa ? 'Chọn PA' : nhan(it.group);   // khoá gộp đã tách theo loại việc
     /* XEP-CHAM-TEST: lớp con của dòng Nhập điểm theo thứ tự chấm (panel nhiều lớp + "Lớp tiếp" đi theo); việc khác theo hạn. */
     const con = [...nhom].sort(it.group === 'score' ? soSanhViecCham : sapViec).map((x) => conCua(x));
     /* Mức gấp của dòng = việc gấp nhất (theo hạn) — không theo việc đứng đầu khi con xếp theo lớp (XEP-CHAM-TEST). */
