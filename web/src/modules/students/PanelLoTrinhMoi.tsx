@@ -79,7 +79,10 @@ export function KhoiDung({ v, onChange, loTrinh, disabled, daLuu }: { v: GiaTriD
  */
 /** N126 ⑫: `thi` = "Thi tiếp" (ngày `YYYY-MM-DD` HOẶC tháng `YYYY-MM`, '' = không đổi) · `mon` = kỹ năng học (undefined = giữ môn đang học).
  *  N254: `batDau` = 'ngay' / Thứ Hai hẹn · `soMt` = Số lượng MT (undefined = giữ, '' = mặc định lộ trình). */
-export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null; batDau: string; soMt?: string };
+export type GiaTriHocTiep = { tg: string | null; lopKhac: boolean; lopMoiId: number | null; thi: string; mon?: string[] | null; batDau: string; soMt?: string;
+  /** N367: việc sẽ giao nếu chuyển ngay sang lớp khác (về cùng danh sách lớp), cho hộp báo; không gửi lên. */ viec?: ViecSeGiao[] };
+/** Việc sẽ giao khi lưu Học tiếp: chỉ khi sang lớp khác ngay hôm nay (hẹn tuần chưa đổi gì). */
+export const viecHocTiep = (v: GiaTriHocTiep): ViecSeGiao[] => (v.lopKhac && v.lopMoiId && v.batDau === 'ngay' ? v.viec ?? [] : []);
 export const HOC_TIEP_TRONG: GiaTriHocTiep = { tg: null, lopKhac: false, lopMoiId: null, thi: '', batDau: 'ngay' };
 export const thanHocTiep = (v: GiaTriHocTiep) => ({
   chon: 'hoc_tiep' as const, ...(v.tg?.trim() ? { mucTieu: v.tg.trim().replace(',', '.') } : {}), ...(v.lopKhac && v.lopMoiId ? { lopMoiId: v.lopMoiId } : {}),
@@ -115,7 +118,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
   /** N254 (Học tiếp đã lưu): tuần đã bắt đầu — nút đầu ô Bắt đầu ghi tuần đó. */
   daBatDau?: string | null;
 }) {
-  const dsLop = useApi<{ lop: LopDich[] }>(v.lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [v.lopKhac, bt.studentId]);
+  const dsLop = useApi<{ lop: LopDich[]; viec?: ViecSeGiao[] }>(v.lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich?hocTiep=1` : null, [v.lopKhac, bt.studentId]);
   const ds = lopChonLoTrinhMoi(loTrinh ?? 'LT1', dsLop.data?.lop ?? []).filter((l) => l.id !== bt.lopNay?.id);
   /* Lộ trình đã đóng / em tạm dừng, đã nghỉ: không có gì để "học tiếp" — nói lý do + bước kế, không bày ô. */
   if (bt.hocTiepDuoc === false) return <p role="alert" className="m-0 text-[13px] text-soon">{CHU_KHONG_HOC_TIEP()}</p>;
@@ -153,7 +156,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
           {/* Rà ngoài 01 B4: lỗi tải ≠ "Đang tải…" / rỗng — báo tại ô + Thử lại, lựa chọn khác giữ nguyên. */}
           {v.lopKhac && dsLop.error && !dsLop.data ? <LoiTaiNho id={O_LOP_HOC_TIEP} chu={t('Không tải được lớp.')} onRetry={dsLop.reload} className="" />
             : v.lopKhac && (
-            <ChonLop id={O_LOP_HOC_TIEP} ariaLabel={t('Lớp khác')} value={v.lopMoiId} onChange={(id) => onChange({ ...v, lopMoiId: id })} invalid={bamLuu && !v.lopMoiId} tat={disabled}
+            <ChonLop id={O_LOP_HOC_TIEP} ariaLabel={t('Lớp khác')} value={v.lopMoiId} onChange={(id) => onChange({ ...v, lopMoiId: id, viec: dsLop.data?.viec })} invalid={bamLuu && !v.lopMoiId} tat={disabled}
               khongKhop={dsLop.data ? t('Không có lớp Fast Track khác đang chạy') : t('Đang tải…')} ds={ds} />
           )}
           {bamLuu && v.lopKhac && !v.lopMoiId && <p role="alert" className="m-0 text-[13px] text-bad">{t('Chọn lớp')}</p>}
@@ -224,8 +227,8 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const nutChinh = hen ? t('Hẹn bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : khac ? t('Mở lộ trình') : t('Mở lộ trình {lt}', { lt: r ?? '' });
 
   const loiO = [...(loiTen ? [{ khoa: 'ten', nhan: t('Tên lộ trình'), lyDo: loiTen }] : []), ...(lopKhac && !lopMoiId ? [{ khoa: 'lop', nhan: t('Lớp'), lyDo: t('Chọn lớp') }] : [])];
-  /* N367: việc sẽ giao nếu lưu lúc này (Giữ lớp: chỉ khi tích "Tạo việc") → hộp báo trước. */
-  const viecGiao = !lopKhac && taoViec ? xem.data?.viec ?? [] : [];
+  /* N367: việc sẽ giao nếu lưu lúc này (Giữ lớp: chỉ khi tích "Tạo việc"; lớp khác: luôn) → hộp báo trước. */
+  const viecGiao = lopKhac || taoViec ? xem.data?.viec ?? [] : [];
   const hop = useHopGiaoViec();
   const luu = async (giao?: boolean) => {
     setBamLuu(true); lf.bam();
@@ -238,13 +241,13 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     try {
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
-        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec: taoViec && giao !== false } : {}),
+        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec: taoViec && giao !== false } : giao === false ? { taoViec: false } : {}),
         ...(!khac && soMt.trim() ? { soMt: Number(soMt.trim()) } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
       onSaved({
-        chu: hen ? t('Đã hẹn {lt}', { lt: `FT ${tenLt}` }) : kemGiao(t('Đã mở {lt}', { lt: `FT ${tenLt}` }), giao ? viecGiao.length : 0),
+        chu: kemGiao(hen ? t('Đã hẹn {lt}', { lt: `FT ${tenLt}` }) : t('Đã mở {lt}', { lt: `FT ${tenLt}` }), giao ? viecGiao.length : 0),
         phu: [hocVien?.ten, lopDich, hen ? t('bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : null].filter(Boolean).join(' · ') || null,
         /* VH3 (#2): lớp khác + ngay = đã chuyển lớp — Hoàn tác qua bản chụp `dao` (như Học tiếp đổi lớp, giới hạn phút ở máy chủ); còn lại gỡ lựa chọn. */
         hoanTac: lopKhac && !hen

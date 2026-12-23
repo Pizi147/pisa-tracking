@@ -240,7 +240,10 @@ export function thongTinQuayLai(p: Principal, studentId: number, /** Rà #2939 �
   /* Rà #2939 ⑩-2: mã lớp đã hẹn — người xem không có lớp đó trong `lop` (GV, lớp đã đóng) vẫn thấy đúng lớp; một câu, chỉ khi hẹn lớp khác. */
   const lopMa = vaoHen?.lopMoiId ? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(vaoHen.lopMoiId) as any)?.code ?? null : null;
   const hen = vaoHen ? { tuan: s.hen_quay_lai_tuan as string, ...vaoHen, ...(vaoHen.lopMoiId ? { lopMa } : {}) } : null;
-  return { lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tamDung: s.status === 'inactive', nguonFt, loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
+  /* Đợt 13 (N367): việc sẽ giao nếu Lộ trình mới ngay hôm nay, theo từng lớp chọn được, cho hộp báo — chỉ GET, một lần đọc cho cả danh sách lớp. */
+  const viecMoi: Record<number, ViecSeGiao[]> = chiLop === undefined && !cycleId && loTrinhMoi.duoc
+    ? Object.fromEntries(seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [...new Set([...(lopCu && !chonLop ? [lopCu.id] : []), ...ds.map((l) => l.id)])])) : {};
+  return { viecMoi, lopCu, cycleId, chonLop, doiLop: xuLy, hen, lenhCho, tamDung: s.status === 'inactive', nguonFt, loTrinhCuoi, lop: ds, goiYId: goiY?.id ?? null, hocTiep, loTrinhMoi,
     duoc: hocTiep.duoc || loTrinhMoi.duoc, lyDo: hocTiep.duoc || loTrinhMoi.duoc ? null : loTrinhMoi.lyDo };
 }
 

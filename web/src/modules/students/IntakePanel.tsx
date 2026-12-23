@@ -6,6 +6,7 @@ import { taoXemTruoc } from '../../lib/luuChac.ts';
 import { hoanTacXoaLo, lamMoiHocVien } from '../../lib/thungRac.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
+import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -14,7 +15,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
   chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
-  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi,
+  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi, type ViecSeGiao,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -27,7 +28,8 @@ import { NutMon } from '../../ui/NutMon.tsx';
 type Row = Partial<Record<CotNhap | 'consultantUserId' | 'routeTen', string | number | null>>;
 type PreviewRow = { row: number; issues: VanDeNhap[]; consultantUserId?: number | null };
 type Preview = { rows: PreviewRow[]; issues: VanDeNhap[]; defaultStartWeek?: string | null; tvv?: NguoiTrongDs[]; tvvMacDinh?: number | null;
-  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean };
+  monLop?: { k: string; nhan: string }[] | null; coTheDoiMon?: boolean;
+  /** Đợt 13 (N367): việc sẽ giao nếu thêm. */ viec?: ViecSeGiao[] };
 type KetQua = {
   added: number; hangDaThem: number[];
   /** R2 C5: id lô — Hoàn tác `POST /intake/hoan-tac`. */
@@ -197,9 +199,16 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
   const san = pv ? hangCoDuLieu.filter((i) => !coLoi(i)).length : 0;
   const canSua = pv ? hangCoDuLieu.filter((i) => coLoi(i)).length : 0;
 
-  const commit = async () => {
+  const hop = useHopGiaoViec();
+  /** `giao` chỉ có khi lưu từ hộp báo giao việc: false = "Chỉ thêm HV". */
+  const commit = async (giao?: boolean) => {
     lf.bam();
     if (busy || loiLo.length > 0) return;
+    const viec = pv?.viec ?? [];
+    if (viec.length && giao === undefined) {
+      hop.mo({ tieuDe: t('Thêm {hv} HV và giao {n} việc', { hv: san, n: viec.length }), viec, chi: t('Chỉ thêm HV'), chinh: t('Thêm và giao việc'), luu: commit });
+      return;
+    }
     setBusy(true);
     /* RA-LUONG-13: chụp đúng các dòng đã gửi — trong lúc chờ người dùng có thể sửa / dán đè lưới; bỏ dòng theo ĐỐI TƯỢNG đã gửi, không theo chỉ số lưới hiện tại. */
     const gui = rows;
@@ -207,6 +216,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
     try {
       const r = await api.post<KetQua>('/intake/commit', {
         rows: gui.map(coSoMt), classId, defaultStartWeek: tuanChung || null, idempotencyKey: idempotencyKey.current, monDangKy: monCfg?.co ? mon : null,
+        ...(giao === false ? { taoViec: false } : {}),
       });
       /* K2-21: panel Ở LẠI — bỏ các dòng đã thêm, giữ dòng còn lỗi để sửa rồi thêm tiếp (khoá mới, không trả lại kết quả cũ). */
       idempotencyKey.current = moiKhoa(); loDaGui.current = null;
@@ -219,7 +229,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
       if (r.added > 0 && r.nhap) {
         const key = `nhap-hv-${r.nhap}`;
         const lamMoi = () => { lamMoiHocVien(); classes.reload(); onDone(); };
-        toast.hoanTac(t('Đã thêm {n} học viên', { n: r.added }), async () => {
+        toast.hoanTac(kemGiao(t('Đã thêm {n} học viên', { n: r.added }), giao ? viec.length : 0), async () => {
           try {
             const k = await api.post<{ ok: number[]; thungRac: number[]; failed: { message: string }[] }>('/intake/hoan-tac', { nhap: r.nhap });
             setKetQua(null); lamMoi();
@@ -238,7 +248,8 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
         doiLuoi((rs) => { const con = rs.filter((x) => !daThem.has(x)); return con.length ? con : [{}]; });
         if (truoc.added > 0) { onDone(); classes.reload(); }
         toast.push('info', t('Nhóm gửi trước đã lưu {n} học viên — kiểm lại lưới rồi bấm Thêm lần nữa.', { n: truoc.added }));
-      } else toast.push('error', e.message);        // giữ nguyên lưới + khoá (lô có thể đã lưu): thử lại không tạo trùng
+      } else if (giao !== undefined) throw e;   // hộp báo giao việc ở lại, hiện lỗi + Thử lại
+      else toast.push('error', e.message);        // giữ nguyên lưới + khoá (lô có thể đã lưu): thử lại không tạo trùng
     } finally { setBusy(false); }
   };
 
@@ -267,7 +278,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           </span>
         ),
         chinh: (
-          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={commit}
+          <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void commit()}
             disabled={busy || (!!classId && (!pv || san === 0))}>
             {busy ? t('Đang lưu…') : san > 0 ? t('Thêm {n} học viên', { n: san }) : t('Thêm học viên')}
           </button>
@@ -504,6 +515,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
           </button>
         </div>
       </div>
+      {hop.hop}
     </KhungPanel>
   );
 }

@@ -2298,7 +2298,7 @@ api.post('/intake/parse', requireAuth, wrap((req) => {
 /** Xem trước: soát lỗi từng ô, gợi ý trùng hồ sơ. Vẫn không ghi gì. */
 api.post('/intake/preview', requireAuth, wrap((req) => {
   const b = req.body ?? {};
-  return intakeSvc.previewIntake(principalOf(req), {
+  return intakeSvc.xemTruocNhap(principalOf(req), {
     rows: b.rows ?? [],
     /* Lớp của CẢ LÔ, chọn một lần ở đầu panel (mục 12.1). */
     classId: toInt(b.classId) || toInt(b.defaultClassId) || null,
@@ -3886,7 +3886,11 @@ api.post('/hang-loat-hoc-vien', requireAuth, wrap((req) => {
   return hangLoatSvc.chay(principalOf(req), req.body ?? {});
 }));
 /** PR-LUI-b: lớp cũ + lớp đang hoạt động để chọn "Sang lớp mới" (panel Học lại). */
-api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => studentSvc.lopChoHocLai(principalOf(req), pInt(req, 'id'))));
+api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => {
+  const r = studentSvc.lopChoHocLai(principalOf(req), pInt(req, 'id'));
+  /* Đợt 13 (N367): `hocTiep=1` (ô Lớp khác của Học tiếp) → kèm việc sẽ giao nếu chuyển ngay, cho hộp báo. */
+  return qStr(req, 'hocTiep') === '1' ? { ...r, viec: buocTiepSvc.viecHocTiepLopKhac(pInt(req, 'id'), r.lop.find((l) => l.id !== r.lopCu?.id)?.id) } : r;
+}));
 
 // ============================================================ Họp tuần
 

@@ -31,6 +31,11 @@ export const EN_DOT13 = {
   'Kết thúc và giao việc': 'End and assign',
   'Lộ trình mới và giao {n} việc': 'New pathway and assign {n} tasks',
   'Lưu và giao việc': 'Save and assign',
+  'Học tiếp và giao {n} việc': 'Continue studies and assign {n} tasks',
+  'Quay lại học và giao {n} việc': 'Resume studies and assign {n} tasks',
+  'Thêm {hv} HV và giao {n} việc': 'Add {hv} students and assign {n} tasks',
+  'Chỉ thêm HV': 'Add only',
+  'Thêm và giao việc': 'Add and assign',
   'Thu hồi và giao việc': 'Withdraw and assign',
   'BPXL {ten} nhận thông tin · hạn {ngay}': 'Scheduler {ten} gets the info · due {ngay}',
 } satisfies Record<string, Dich>;
