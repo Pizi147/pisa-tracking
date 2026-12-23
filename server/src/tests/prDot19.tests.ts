@@ -339,6 +339,35 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         assert(r.duoc && r.branchId === x.cn, `chi nhánh ${r.branchId} ≠ ${x.cn}`);
       } finally { conn.exec('ROLLBACK'); }
     });
+    const { nhomTheoDoiViec } = await import('../worklist/theoDoiViec.ts');
+    const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+    check('D19-4d · Đang theo dõi, dòng nhắc MT đã xong đủ bốn loại: đúng số tham số, trả đúng lộ trình', () => {
+      const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+      const uid = mot(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' ORDER BY ur.user_id LIMIT 1`).id;
+      /* Lượt đã chấm, tuần đó HV không có lượt khác → không loại nào còn nhắc: dòng "đã xong", lộ trình đọc lại từ khoá. */
+      const a = mot(`SELECT a.id, a.cycle_id cy, a.student_id sid, pr.week_start w, k.skill kn FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id
+          JOIN report_periods pr ON pr.id = k.planned_period_id
+         WHERE a.cycle_id > 1 AND a.status NOT IN ('planned', 'cancelled') AND NOT EXISTS (SELECT 1 FROM assessment_attempts b JOIN attempt_skills kb ON kb.attempt_id = b.id
+           WHERE b.student_id = a.student_id AND b.id != a.id AND kb.planned_period_id = k.planned_period_id) ORDER BY a.id DESC LIMIT 1`);
+      const iv = mot(`SELECT iv.id, a.cycle_id cy FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN assessment_attempts a ON a.id = sc.attempt_id
+         WHERE a.cycle_id > 1 ORDER BY iv.id DESC LIMIT 1`);
+      assert(a && iv, 'dữ liệu mẫu thiếu lượt đã chấm hoặc PA');
+      const mong: Record<string, [string, number]> = {
+        mt_thi: [`mt-thi:${a.cy}`, a.cy], xep_lai_vang: [`xep-lai-vang:${a.id}:${a.kn}`, a.cy], du_kien_thi: [`moc:${iv.id}`, iv.cy], mt_trung: [`mt-trung:${a.sid}:${a.w}`, a.cy],
+      };
+      const sai: string[] = [];
+      for (const [loai, [khoa, cy]] of Object.entries(mong)) {
+        conn.exec('BEGIN');
+        try {
+          const id = conn.prepare(`INSERT INTO viec_khoa (loai, khoa, nhan, tao_luc) VALUES (?, ?, ?, '2026-01-05T03:00:00.000Z')`).run(`k:${loai}`, khoa, loai).lastInsertRowid;
+          conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) VALUES (?, ?, ?, '2026-01-05T03:00:00.000Z')`).run(`k:${loai}`, id, uid);
+          xoaNho();
+          const d = nhomTheoDoiViec(loadPrincipal(uid) as any).flatMap((g) => g.vuaXong).find((x) => x.khoa === khoa);
+          if ((d?.viec as any)?.cycleId !== cy) sai.push(`${loai}: lộ trình ${d ? (d.viec as any)?.cycleId : '(không có dòng)'} ≠ ${cy}`);
+        } catch (e) { sai.push(`${loai}: ${(e as Error).message.slice(0, 60)}`); } finally { conn.exec('ROLLBACK'); xoaNho(); }
+      }
+      assert(!sai.length, sai.join(' · '));
+    });
   } finally {
     dbMod.datKetNoiChoPhepKiem(conn);
     conn.exec('DROP TABLE IF EXISTS zz_dot19');
