@@ -81,4 +81,32 @@ export async function runPrDot24bTests(t: any) {
     assert(/data\.lopKhac \? \(\s*<div className="flex [^"]*">\s*<span[^>]*>\{t\('Không có trong lớp của bạn'\)\}<\/span>\s*\{nutTim\}/.test(s), 'một dòng chữ + nút');
     for (const n of ['Tìm ở Mọi chi nhánh', 'Tìm ở Lớp thường', 'Tìm ở Fast Track', 'Bỏ tìm']) assert(s.includes(`t('${n}')`), n);
   });
+
+  const violationSvc: any = await import('../yThuc/violations.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  check('24B-12 · Sửa vi phạm có Hoàn tác: trả đúng nội dung cũ (nhóm, môn, ngày, chữ, Vi phạm / Nhắc nhở); người khác đã sửa tiếp thì 409, không ghi đè', () => {
+    const v = t.conn.prepare(`SELECT id FROM violations WHERE chi_nhac = 0 AND id NOT IN (SELECT violation_id FROM measure_violations) ORDER BY id LIMIT 1`).get() as { id: number };
+    const xem = () => { xoaNho(); const d = violationSvc.violationDetail(t.P.admin, v.id); return d.violation ?? d; };
+    const doc1 = () => { const x = xem(); return [x.ten, x.moTa, x.categories, x.skills, x.occurredOn, !!x.chiNhac, t.conn.prepare('SELECT han_xu_ly AS h FROM violations WHERE id = ?').get(v.id).h]; };
+    t.conn.exec('BEGIN IMMEDIATE');
+    try {
+      xoaNho();
+      const x = xem(), truoc = JSON.stringify(doc1());
+      const cu = { categories: x.categories, skills: x.skills, occurredOn: x.occurredOn, ten: x.ten, description: x.moTa, chiNhac: !!x.chiNhac };
+      const sua = { categories: ['homework', 'other'], skills: ['reading'], occurredOn: t.addDays(x.occurredOn, -1), ten: 'Nội dung mới', description: 'Mô tả mới', chiNhac: true };
+      const m = violationSvc.editViolation(t.P.admin, v.id, { ...sua, capNhatLuc: x.updatedAt ?? x.createdAt });
+      assert(JSON.stringify(doc1()) !== truoc, 'lần sửa phải đổi dữ liệu');
+      violationSvc.editViolation(t.P.admin, v.id, { ...cu, capNhatLuc: m.updatedAt! }); xoaNho();
+      assert(JSON.stringify(doc1()) === truoc, `Hoàn tác: ${JSON.stringify(doc1())} ≠ ${truoc}`);
+      const b1 = violationSvc.editViolation(t.P.admin, v.id, { ten: 'Lần một' });
+      violationSvc.editViolation(t.P.mbManager, v.id, { ten: 'Người khác sửa' });
+      const giu = JSON.stringify(doc1()); let loi: any = null;
+      try { violationSvc.editViolation(t.P.admin, v.id, { ...cu, capNhatLuc: b1.updatedAt! }); } catch (e) { loi = e; }
+      assert(loi?.status === 409 && JSON.stringify(doc1()) === giu, 'người khác đã sửa: phải 409, không ghi đè');
+      assert(Array.isArray(loi.details?.categories) && loi.details?.chiNhac === false, 'bản mới kèm đủ nhóm + loại (gốc để Hoàn tác khi lưu lại sau 409)');
+    } finally { t.conn.exec('ROLLBACK'); xoaNho(); }
+    const s = doc('web/src/modules/yThuc/RecordViolationPanel.tsx');
+    assert(/toast\.hoanTac\(t\('Đã lưu vi phạm'\), \(\) => void hoanTacSua\(violation\.id, cu, banMoi, anhVua\)/.test(s), 'nút Hoàn tác sau khi sửa');
+    assert(/\.\.\.cu, capNhatLuc: banVuaLuu/.test(s), 'Hoàn tác gửi kèm phiên bản vừa lưu');
+  });
 }
