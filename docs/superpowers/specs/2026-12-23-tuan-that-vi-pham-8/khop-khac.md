@@ -12,6 +12,8 @@ Khung: `thiet-ke/v62/hop-lan-dang-do.html` (chủ SP duyệt 23/12, N388). Ảnh
 | Hàng chờ dài | như trên | `hop4-hang-cho-dai` | Danh sách cuộn trong hộp, hai nút luôn thấy. Khung không vẽ |
 | Chỉ một mục | `HopLanDangDo.tsx` | — | Cùng thành phần, không ô tích; chưa chụp |
 | Mất mạng khi đưa vào | `HopLanDangDo.tsx` | `hop5-mat-mang` | Câu lỗi ngay trong hộp, nút thành "Thử lại", ô tích giữ nguyên |
+| Cỡ chữ trong hộp | `HopLanDangDo.tsx` | `co16-con-cho` | KHÁC: khung 15 / 22, web 16 / 22 theo thang cỡ chữ (`prNenTypoMau`), như hộp Lưu phân công |
+| Tên lần dài (loại "Khác" gõ tới 120 chữ) | như trên | `co16-du-8-ten-dai` | Tên tự xuống dòng, trạng thái không vừa thì xuống cả cụm. Khung không vẽ |
 | Nền tối | như trên | `hop1-con-cho-toi`, `hop2-du-8-toi` · `mk1-toi`, `mk2-toi` | KHỚP |
 
 Ảnh khác: `ds-truoc-khi-hoi` (danh sách trước khi hỏi) · `form-tao-moi-8` (Tạo lần mới, 8 / 8) · `sau-dua-vao` (tin "Đã thêm 3 mục" · Hoàn tác) · `lan-tu-vao` (lần có mục tự vào) · `mo-lan-tu-hop` · `tin-tu-vao` (nút "Mở lần") · `da-xong` · `phieu-lop-thuong` · `phieu-ft`.

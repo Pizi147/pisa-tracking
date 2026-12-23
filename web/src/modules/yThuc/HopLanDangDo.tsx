@@ -45,11 +45,11 @@ export function HopLanDangDo({ lan, trangThai, muc, tick, onVao, onTaoMoi, onMoL
         {nutMoi}
         <button ref={nutVao} type="button" className="btn btn-primary" disabled={!n || busy} onClick={() => void vao()}>{busy ? t('Đang lưu…') : loi ? t('Thử lại') : t('Đưa vào lần đang có')}</button>
       </>}>
-      <div ref={than} tabIndex={-1} className="-m-5 text-[15px] leading-[22px] outline-none">
+      <div ref={than} tabIndex={-1} className="-m-5 text-[16px] leading-[22px] outline-none">
         <button type="button" disabled={busy} onClick={onMoLan} aria-label={t('Mở lần {ten}', { ten: nhan })}
           className="flex min-h-[56px] w-full appearance-none items-center gap-3 border-0 border-b bg-[color:var(--surface-2)] px-5 py-2 text-left -outline-offset-2 hover:bg-[color:var(--accent-soft)]" style={{ borderColor: 'var(--line)' }}>
-          <b className="whitespace-nowrap font-bold">{nhan}</b>
-          <span className="min-w-0 text-dim">{lan.tuan}, {trangThai}</span>
+          {/* Tên lần "Khác" gõ tới 120 chữ: tên tự xuống dòng, trạng thái không vừa thì xuống cả cụm. */}
+          <span className="min-w-0 [overflow-wrap:anywhere]"><b className="mr-3 font-bold">{nhan}</b><span className="inline-block text-dim">{lan.tuan}, {trangThai}</span></span>
           <span className="ml-auto whitespace-nowrap font-semibold tabular-nums">{du ? t('Đã đủ {n}', { n: VI_PHAM_TOI_DA_LAN }) : t('Đang có {n}', { n: lan.soMuc })}</span>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="shrink-0 text-dim" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
