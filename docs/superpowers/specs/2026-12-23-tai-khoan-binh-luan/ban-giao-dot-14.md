@@ -115,7 +115,14 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 
 ## Gộp Đợt 13 và check
 
-**Check đầy đủ trên `e44944526`: đạt.** Nhóm 1, 2, 3 EXIT 0 (3090, 2635, 2828 ca, 0 đỏ), tốc độ 98 / 98, `tsc` web và chín bước kiem-* EXIT 0. Bộ sqld bỏ qua vì máy không có sqld: ca Hrana chưa chạy. `origin/main` chưa gộp trực tiếp vào nhánh.
+**Check đầy đủ trên `5abfd0ca8` (đã gộp `4021ab4cb`, có chuông cảm xúc): nhóm 1 EXIT 1, còn lại EXIT 0.** Nhóm 1 đỏ 2 trên 3290 ca; nhóm 2 (2908 ca), nhóm 3 (2387 ca), tốc độ, `tsc` web, build máy chủ và chín bước kiem-* EXIT 0. sqld bỏ qua như dưới. Hai ca đỏ không do Đợt 14:
+
+| Ca | Nguyên nhân | Ai sửa |
+|---|---|---|
+| MC-4 (`prMatChu`) | Đợt 13 thêm `!hop.hop` vào `daSua` của hộp Tạm dừng / Kết thúc; phép kiểm còn soi chuỗi cũ. Hộp vẫn truyền `daSua` | Đợt 13, đã báo |
+| N46 "Case không gắn lộ trình" (`prAuViec`) | Phép kiểm cắt ngày theo giờ UTC, app tính theo giờ VN: đỏ khi chạy 0–7 giờ sáng. Có sẵn trên main. Chạy riêng tệp với đồng hồ +8 giờ: 8 ca, 0 đỏ | Chờ PTA giao |
+
+**Lượt trước trên `e44944526`: đạt.** Nhóm 1, 2, 3 EXIT 0 (3090, 2635, 2828 ca, 0 đỏ), tốc độ 98 / 98, `tsc` web và chín bước kiem-* EXIT 0. Bộ sqld bỏ qua vì máy không có sqld: ca Hrana chưa chạy. `origin/main` chưa gộp trực tiếp vào nhánh.
 
 Gộp ở `dc23a037c`. Xung đột phải gỡ: `migrate.ts`, `tests/run.ts`, `i18n/en.ts` (hai đợt thêm dòng cạnh nhau, giữ cả hai). Nâng cấp cấu trúc bản đã gộp trên bản chép chạy hai lần: lần hai không còn gì để làm. Quyền xem cùng chi nhánh không nới thành quyền ghi điểm lộ trình cũ của Đợt 13.
 
@@ -147,7 +154,7 @@ Cột có hai người (dựng trên bản chép, dữ liệu thật hiện khô
 
 Người từng giữ việc rồi giao đi (Đợt 8) trước đây vẫn thấy ô viết nhưng bấm gửi thì 403; nay cờ báo chỉ đọc nên không còn ô viết.
 
-Hai ca mới đỏ trước khi sửa, đạt sau khi sửa. Đã chạy các tệp phép kiểm liên quan, đo tốc độ, tsc web, build máy chủ và chín bước kiem-*: EXIT 0. Chưa chạy lại check đầy đủ; chạy sau khi gộp main.
+Hai ca mới đỏ trước khi sửa, đạt sau khi sửa. Đã chạy các tệp phép kiểm liên quan, đo tốc độ, tsc web, build máy chủ và chín bước kiem-*: EXIT 0. Check đầy đủ chạy lại sau đó, trên `5abfd0ca8`; chạy sau khi gộp main.
 
 ## Để bấm thử cuối
 
