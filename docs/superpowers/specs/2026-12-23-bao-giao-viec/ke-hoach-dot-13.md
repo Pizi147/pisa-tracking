@@ -6,7 +6,7 @@
 
 **Nền:** nhánh Đợt 12 `claude/dot-12-loi-nho-5634c3` (`63f1548ef`, PR 3269 chưa gộp, sửa chung `CasePanel`, `IntakePanel`, `DanhSachViec`, `TabTheoDoi`, `giaoViec.ts`). Khi PR 3269 vào main thì `git rebase --onto origin/main 63f1548ef` trước lúc chạy check đầy đủ. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
 
-**Hai nhóm:** Nhóm 1 làm ngay. Nhóm 2 chỉ bắt đầu khi PTA nhắn "v58 đã duyệt". Nhóm 1 xong mà v58 chưa duyệt thì dừng, báo PTA; không tự làm trước Nhóm 2.
+**Hai nhóm:** Nhóm 1 làm ngay. Nhóm 2 làm nối ngay sau Nhóm 1: chủ SP đã duyệt v58 chiều 23/12, trả lời "Cả 11", nên làm đủ Việc 7, 8, 9.
 
 ## Luật làm việc
 
@@ -89,7 +89,7 @@ Bỏ dấu * ở cột Email (`IntakePanel.tsx`) và ở màn sửa HV nếu có
 
 Mục 18, 19 giữ như đang chạy: không làm gì. Mục 1, 3 thuộc phiên Hồ sơ HV.
 
-## Nhóm 2 · Hộp báo giao việc (chờ "v58 đã duyệt")
+## Nhóm 2 · Hộp báo giao việc (v58 đã duyệt 23/12)
 
 Khung: `thiet-ke/v58/bao-giao-viec.html`. Luật N367, cùng nhịp với N351.
 
@@ -119,9 +119,9 @@ Khung: `thiet-ke/v58/bao-giao-viec.html`. Luật N367, cùng nhịp với N351.
 
 **Phép kiểm chính, cho từng thao tác:** danh sách trong hộp = danh sách việc thật sinh ra sau khi lưu (tên việc, người nhận, hạn). Bấm "Chỉ …": không việc, không chuông giao việc nào.
 
-### Việc 9 · Năm thao tác tự giao việc mà chưa có ô tick (CHỈ khi chủ SP duyệt phần "Đề xuất")
+### Việc 9 · Năm thao tác tự giao việc mà chưa có ô tick (chủ SP duyệt 23/12: làm đủ)
 
-Thêm HV (`IntakePanel.tsx` → `intake.ts`) · Cuối khoá, bấm Chốt (`CuoiKhoaLop.tsx`) · Quay lại học, lộ trình mới (`QuayLaiHoc.tsx`) · Học tiếp sau thi, đổi lớp (`PanelBuocTiep.tsx`, `PanelSauThi.tsx`) · Lộ trình mới ở lớp khác (`PanelLoTrinhMoi.tsx`). Cùng hộp ở Việc 7; nút phụ "Chỉ …" gửi cờ không giao việc, không thêm ô tick mới trên form. PTA nhắn rõ được làm hay không.
+Thêm HV (`IntakePanel.tsx` → `intake.ts`) · Cuối khoá, bấm Chốt (`CuoiKhoaLop.tsx`) · Quay lại học, lộ trình mới (`QuayLaiHoc.tsx`) · Học tiếp sau thi, đổi lớp (`PanelBuocTiep.tsx`, `PanelSauThi.tsx`) · Lộ trình mới ở lớp khác (`PanelLoTrinhMoi.tsx`). Cùng hộp ở Việc 7; nút phụ "Chỉ …" gửi cờ không giao việc, không thêm ô tick mới trên form.
 
 **Không thêm hộp** ở việc làm hằng ngày hoặc giao việc chính là nút đó: lưu xử lý vi phạm, trả lại vi phạm, Tình hình học tập, kết luận FT, nhập điểm ra SOS, phối hợp SOS, gửi yêu cầu duyệt, huỷ / sửa quyết định chuyển lớp, "+ Giao việc", đổi người phụ trách, việc từ họp.
 
@@ -136,7 +136,7 @@ Thêm HV (`IntakePanel.tsx` → `intake.ts`) · Cuối khoá, bấm Chốt (`Cuo
 ## Thứ tự và cách kiểm
 
 1. Việc 1 → 2 → 4 → 5 → 3 → 6. Mỗi việc một commit, phép kiểm của việc đó xanh.
-2. Việc 7 → 8 (→ 9) sau khi PTA nhắn.
+2. Việc 7 → 8 → 9, nối ngay sau Nhóm 1.
 3. Cuối đợt, trước check: skill `nguoi-dung-bam-thu` MỘT lượt, 12–15 tình huống, ≤ 30 phút, vai GV, GVCN, Head, TVV, Admin. Bắt buộc có: GV sửa điểm MT của lộ trình cũ · GVCN thêm vi phạm vào lộ trình cũ rồi TVV và BPXL xem Công việc (không có gì mới) · GV mở Case chưa có Mô tả · Chọn PA nhiều HV có một HV thiếu Mô tả · chuyển lớp có tick, bỏ tick, "Chỉ chuyển lớp", đóng hộp giữa chừng · mất mạng lúc lưu.
 4. `kiem.mjs --tu 1280 --bo 63,19` trên tệp vừa sửa. Ảnh cả màn 1440 và nền tối cho hộp và Lưu trữ; thêm 1280 cho Lưu trữ, Đang theo dõi.
 5. `npm run check` đầy đủ sau khi gộp main, chờ PTA xếp lượt. Đạt = EXIT 0 và đủ các bước kiem-*.
