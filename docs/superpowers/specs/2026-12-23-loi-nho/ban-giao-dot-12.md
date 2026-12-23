@@ -61,3 +61,5 @@ Bấm thử cuối đợt (bản chép đã migrate, 1440): Công việc GV / He
 Check đầy đủ lượt 1 (6267381b2): 8405 đạt, đỏ `tocDo.run.js` hai chỗ của đợt này — PR-CT2 huỷ 89 câu > trần 88 (mục 10 đọc thêm nhật ký → gộp vào câu đọc GV trong `lenhChuyen.ts`) và TD4-a lệch 4 băm (mục 30 thêm `phu` = lượt Test ở dòng họp; so JSON với nền chỉ lệch trường đó → chụp lại).
 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
+
+Check đầy đủ sau gộp main (f0d52fee4): EXIT 0, 8406 phép đạt, đủ mọi kiem-*; SQLD bỏ qua (không có sqld). Chờ PTA xem ae969ea1b + f0d52fee4 rồi mới push, mở PR. Ảnh cặp đủ ở docs/anh/dot-12/. Để sau: dòng gộp chuyển lớp ở Đang theo dõi còn tiếng Việt khi xem tiếng Anh.
