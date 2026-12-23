@@ -254,4 +254,21 @@ export async function runPrDot22aTests(t: any) {
     conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen', tuan_bat_dau = ? WHERE student_id IN (?, ?)`).run(T2, x.hv[0], x.hv[1]);
     const d = daiCua(x.gvcn, x.den); assert(d.sapNhan === null && d.daNhan === null, `đã vào: ${JSON.stringify([d.sapNhan, d.daNhan])}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 6 · SĐT tài khoản
+  check('D22A-6a · đăng ký: SĐT gõ chữ hoặc thiếu số bị trả về; trống và số đúng vẫn nhận', thu(() => {
+    const dk = (phone: unknown) => accounts.kiemDangKy({ email: `d22a.moi${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d22a', fullName: 'Người Thử', phone, branches: ['MB'] });
+    for (const sai of ['không có', '0912 abc 345', '12345', '0912345678901234']) assert(/^Điện thoại: /.test(loiCua(() => dk(sai))?.message ?? '') && loiCua(() => dk(sai)).status === 400, `nhận "${sai}"`);
+    assert(!loiCua(() => dk('không có')).message.includes('không có'), 'câu lỗi lặp lại chữ đã gõ');
+    assert(dk('').phone === null && dk(undefined).phone === null && dk(' 0912  345.678 ').phone === '0912 345.678' && dk('+84 912 345 678').phone === '+84 912 345 678', 'trống / số đúng');
+  }));
+  check('D22A-6b · Quản trị sửa tài khoản: SĐT gõ chữ bị trả về, không ô nào đổi; số cũ sai không chặn khi lưu ô khác; xoá trống được', thu(() => {
+    const u = nguoi(), hang = () => get('SELECT full_name t, phone s FROM users WHERE id = ?', u), sua = (o: object) => accounts.adminUpdateAccount(P.admin, u, o);
+    const truoc = hang().t;
+    assert(loiCua(() => sua({ fullName: 'Tên mới', phone: 'gọi sau' }))?.status === 400 && hang().t === truoc, 'nhận chữ');
+    conn.prepare('UPDATE users SET phone = ? WHERE id = ?').run('số cũ sai', u);
+    sua({ fullName: 'Tên mới', phone: 'số cũ sai' }); assert(hang().t === 'Tên mới' && hang().s === 'số cũ sai', 'số cũ chặn ô khác');
+    sua({ phone: '0912345678' }); assert(hang().s === '0912345678', 'số đúng');
+    sua({ phone: '' }); assert(hang().s === null, 'xoá trống');
+  }));
 }
