@@ -1,6 +1,6 @@
 # Bàn giao Đợt 20 · Việc 1 (N387)
 
-Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Đã gộp main `0295e5d9f` (chỉ tài liệu). Chưa push, chưa mở PR. Check đầy đủ còn một ca đỏ (N46), xem mục Phép kiểm. Việc 2 và Việc 3 không nằm ở đây.
+Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Đã gộp main `ae59d92b2` (có Đợt 13 và 14). PTA đã rà bản `9af63f261`: không có lỗi phải sửa. Chưa push, chưa mở PR. Check đầy đủ sau lần gộp này CHƯA chạy, chờ PTA xếp lượt; xem mục Phép kiểm. Việc 2 và Việc 3 không nằm ở đây.
 
 | Phần | Commit | Đã làm |
 |---|---|---|
@@ -89,7 +89,17 @@ Trang nặng lợi nhiều (hồ sơ lớp của Head 32 % / 26 %), trang Case g
 | Tốc độ (`tocDo.run`, nằm trong `chayNhom`) | 98 đạt |
 | `sqld.run` | EXIT 0 nhưng bỏ qua, máy không có `sqld` |
 
-N46 (`prAuViec.tests.ts`, khoảng dòng 169) là lỗi có sẵn của phép kiểm khi chạy từ 0 đến 7 giờ sáng, Đợt 13 đã sửa ở `0b6a7d0dc` (theo PTA). Không sửa ở nhánh này. Chạy lại đúng nhóm 1/2 sau 7 giờ, hoặc sau khi gộp main đã có Đợt 13, rồi mới ghi là đạt.
+N46 (`prAuViec.tests.ts`, khoảng dòng 169) là lỗi có sẵn của phép kiểm khi chạy từ 0 đến 7 giờ sáng (theo PTA), Đợt 13 đã sửa.
+
+**Sau khi gộp main có Đợt 13 và 14, trên `6f48e7158`** (24/12, 01:24–01:39, chưa phải check đầy đủ):
+
+| Phần | Kết quả |
+|---|---|
+| `prDot20`, `prDot19`, `prAuViec` | EXIT 0, 412 đạt, N46 xanh |
+| Tốc độ (`tocDo.run`, trần ở `tocDoDuong.ts`) | EXIT 0, 98 đạt, không đổi trần |
+| Nhóm 1/2 (nhóm có N46) | EXIT 0, 4535 đạt, 0 đỏ |
+
+Câu đọc mới của Đợt 14 (tìm "Lớp khác", cảm xúc bình luận, danh sách ảnh đại diện) không cần sửa gì ở phần nhớ câu: tham số là chữ và số, dữ liệu ảnh không nằm trong database. Bảng số đo ở trên đo trước lần gộp này, chưa đo lại.
 
 ## Điều chưa chắc
 
