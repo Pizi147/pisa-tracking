@@ -3589,7 +3589,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    * lớp Foundation có cột "Kết quả gần nhất" trống trơn trong khi bảng điểm ngay bên dưới
    * bày đủ bốn môn — đúng kiểu số liệu đá nhau mà cả mục 4.2 sinh ra để dẹp.
    */
-  const scoreRows = conn
+  const docDiem = () => conn
     .prepare(
       `SELECT a.attempt_no, a.id AS attempt_id, a.kind, rp.code AS period_code, a.target_at_attempt, a.kck_at_attempt, a.class_id, a.created_at,
               COALESCE(a.route_at_attempt, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
@@ -3603,6 +3603,22 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
         ORDER BY a.attempt_no`,
     )
     .all(studentId, cycle?.id ?? 0) as any[];
+  const docCaseBang = () => !xemCase ? [] as any[] : conn
+    .prepare(
+      `SELECT *, (COALESCE(cycle_id, 0) != ?) AS carried_over, (SELECT cy.started_at FROM learning_cycles cy WHERE cy.id = sos_cases.cycle_id) AS lo_trinh_bat_dau,
+              goc_programme_code AS ct_attempt,
+              (SELECT cl.code FROM classes cl WHERE cl.id = sos_cases.goc_class_id) AS lop_attempt,
+              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
+              (${LUOT_CASE_SQL}) AS luot_json,
+              ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
+              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
+        WHERE student_id = ?
+          AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
+        ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
+    )
+    .all(cycle?.id ?? 0, studentId, cycle?.id ?? 0) as any[];
+  docTruoc([docDiem, docCaseBang]);   // Đợt 20 Việc 3 (N387)
+  const scoreRows = docDiem();
 
   type Point = {
     attemptNo: number; attemptId: number; band: number; week: string | null; expectation: number | null;
@@ -3644,51 +3660,62 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    * Xếp sau Case của lộ trình đang chọn, nên nó chỉ được chọn làm đại diện khi lộ trình này
    * chưa có Case nào ở hạng mục đó.
    */
-  const caseRows = !xemCase ? [] as any[] : conn
-    .prepare(
-      `SELECT *, (COALESCE(cycle_id, 0) != ?) AS carried_over, (SELECT cy.started_at FROM learning_cycles cy WHERE cy.id = sos_cases.cycle_id) AS lo_trinh_bat_dau,
-              goc_programme_code AS ct_attempt,
-              (SELECT cl.code FROM classes cl WHERE cl.id = sos_cases.goc_class_id) AS lop_attempt,
-              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
-              (${LUOT_CASE_SQL}) AS luot_json,
-              ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
-              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
-        WHERE student_id = ?
-          AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
-        ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
-    )
-    .all(cycle?.id ?? 0, studentId, cycle?.id ?? 0) as any[];
-  /* AN-8: số bằng chứng của MỌI Case trên bảng — một câu hỏi, không phải một câu cho mỗi thẻ. */
-  const soBangChung = demBangChungCase(caseRows.map((c) => c.id as number));
-  const boTroMap = boTroCuaCase(caseRows.map((c) => c.id as number));   // PR-LT2a: theo TẬP, không hỏi từng Case
-  /* PR-UXF-b (O1): thẻ Xin ý kiến của MỌI PA trên bảng — một câu tìm PA có thẻ, rồi MỘT lần `theCuaDoiTuong` (rỗng thì không câu nào). Cùng luật chọn với Ngăn Case. */
-  const xinYKienCua = new Map<number, any>();
-  {
+  const caseRows = docCaseBang();
+  const idCase = caseRows.map((c) => c.id as number);
+  const caseTheoId = new Map(caseRows.map((c) => [c.id as number, c]));
+  const lopCase = (c: any) => (lopDangHoc ?? c.attempt_class_id ?? null) as number | null;
+  const docXinYKien = () => {
+    const ra = new Map<number, any>();
     const idPa: number[] = [];
-    theoLo(caseRows.map((c) => c.id as number), (lo, ph) => {
+    theoLo(idCase, (lo, ph) => {
       for (const r of conn.prepare(`SELECT y.doi_tuong_id AS id FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
          WHERE y.doi_tuong_loai = 'intervention' AND y.loai = 'xin_y_kien' AND iv.case_id IN (${ph})`).all(...lo) as any[]) idPa.push(r.id);
     });
     for (const y of theCuaDoiTuong('intervention', [...new Set(idPa)])) {
-      if (y.loai === 'xin_y_kien' && y.trangThai !== 'tu_dong' && !xinYKienCua.has(y.doiTuongId)) xinYKienCua.set(y.doiTuongId, y);
+      if (y.loai === 'xin_y_kien' && y.trangThai !== 'tu_dong' && !ra.has(y.doiTuongId)) ra.set(y.doiTuongId, y);
     }
-  }
-
-  /* PR-PA (§8): người giữ việc Kết quả của MỌI PA trên bảng — cùng `nguoiGiuKetQua` với Công việc / chỉ số / quyền ghi. Lớp như `loadCase`
-     (lớp hiện tại trước, lớp của lượt sau). Một câu PA + `nguoiGiuKetQua` theo lô + một câu tên — không câu mỗi thẻ. */
-  const caseTheoId = new Map(caseRows.map((c) => [c.id as number, c]));
-  const lopCase = (c: any) => (lopDangHoc ?? c.attempt_class_id ?? null) as number | null;
-  /* GIAM-COMPUTE: mọi PA của mọi Case trên bảng — MỘT câu dùng cho người giữ việc ở đây và PA của Case đại diện mỗi hàng (`dongKyNang`). */
-  const idCase = caseRows.map((c) => c.id as number);
-  napTenGiua(caseRows.filter((c) => c.origin_kind === 'mock'));   // TURSO-LOG-1311: `tenSos` của thẻ — một câu cho cả bảng (trước 2 câu mỗi Case)
-  const paChinh = docNhoTheoId('case-pa-chinh:', idCase, `SELECT iv.*, u.full_name AS performer_name_user FROM case_interventions iv
+    return ra;
+  };
+  const docTenGiua = () => napTenGiua(caseRows.filter((c) => c.origin_kind === 'mock'));
+  const docPaChinh = () => docNhoTheoId('case-pa-chinh:', idCase, `SELECT iv.*, u.full_name AS performer_name_user FROM case_interventions iv
              LEFT JOIN users u ON u.id = iv.performer_user_id
             WHERE iv.case_id IN (${DS_JSON}) ORDER BY iv.id DESC`);
-  const paBang = idCase.flatMap((id) => paChinh.get(id) ?? []);
-  const giuId = nguoiGiuKetQua(paBang.map((iv) => {
+  const docGiu = () => {
+    const pa = docPaChinh(), paBang = idCase.flatMap((id) => pa.get(id) ?? []);
+    return nguoiGiuKetQua(paBang.map((iv) => {
     const c = caseTheoId.get(iv.case_id);
     return { id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: lopCase(c), ownerUserId: c.owner_user_id ?? null, nguoiDay: nguoiDayPa(iv), pa: iv, studentId: c.student_id ?? null };
   }), demoToday());
+  };
+  const docLanCham = () => docNhoTheoId('case-lan-cham:', idCase, `SELECT case_id, MAX(d) AS d FROM (
+            SELECT case_id, MAX(observed_on) d FROM case_followups WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
+            UNION ALL SELECT case_id, MAX(COALESCE(completed_date, started_date, planned_date)) FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
+            UNION ALL SELECT case_id, MAX(occurred_on) FROM case_milestones WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id)
+          GROUP BY case_id`);
+  const docSoLuot = () => docNhoTheoId('case-so-luot:', idCase, `SELECT case_id, COUNT(DISTINCT attempt_id) n FROM case_milestones
+            WHERE case_id IN (${DS_JSON}) AND attempt_id IS NOT NULL GROUP BY case_id`);
+  const napThe = (() => {
+    /* Chỉ Case thật sự hỏi: tên — Case không có tên riêng hoặc Case từ điểm (`caseTitleOf` trả tên riêng khỏi đọc); chặn Hoàn thành — Case chưa xong. */
+    const chiCase: Partial<Record<keyof typeof NAP_CASE, number[]>> = {
+      ten: caseRows.filter((c) => !((c.title ?? '').trim() && c.origin_kind !== 'mock')).map((c) => c.id as number),
+      paChan: caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number),
+    };
+    return [...Object.entries(NAP_CASE).map(([k, [tienTo, sql]]) => () => docNhoTheoId(tienTo, chiCase[k as keyof typeof NAP_CASE] ?? idCase, sql)), () => docNhoTheoId(NAP_DIEU_CHINH[0], idCase, NAP_DIEU_CHINH[1])];
+  })();
+  /* Đợt 20 Việc 3 (N387): mọi phần theo id Case của bảng đi chung lượt mạng. */
+  if (idCase.length) docTruoc([() => demBangChungCase(idCase), () => boTroCuaCase(idCase), docXinYKien, docTenGiua, docGiu, docLanCham, docSoLuot, ...napThe, () => sosCaseStateMany(idCase)]);
+  /* AN-8: số bằng chứng của MỌI Case trên bảng — một câu hỏi, không phải một câu cho mỗi thẻ. */
+  const soBangChung = demBangChungCase(idCase);
+  const boTroMap = boTroCuaCase(idCase);   // PR-LT2a: theo TẬP, không hỏi từng Case
+  /* PR-UXF-b (O1): thẻ Xin ý kiến của MỌI PA trên bảng — một câu tìm PA có thẻ, rồi MỘT lần `theCuaDoiTuong` (rỗng thì không câu nào). Cùng luật chọn với Ngăn Case. */
+  const xinYKienCua = docXinYKien();
+
+  /* PR-PA (§8): người giữ việc Kết quả của MỌI PA trên bảng — cùng `nguoiGiuKetQua` với Công việc / chỉ số / quyền ghi. Lớp như `loadCase`
+     (lớp hiện tại trước, lớp của lượt sau). Một câu PA + `nguoiGiuKetQua` theo lô + một câu tên — không câu mỗi thẻ. */
+  /* GIAM-COMPUTE: mọi PA của mọi Case trên bảng — MỘT câu dùng cho người giữ việc ở đây và PA của Case đại diện mỗi hàng (`dongKyNang`). */
+  docTenGiua();   // TURSO-LOG-1311: `tenSos` của thẻ — một câu cho cả bảng (trước 2 câu mỗi Case)
+  const paChinh = docPaChinh();
+  const giuId = docGiu();
   const tenGiu = new Map<number, string>();
   theoLo([...new Set([...giuId.values()].filter((x): x is number => x != null))], (lo, ph) => {
     for (const u of conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${ph})`).all(...lo) as any[]) tenGiu.set(u.id, u.full_name);
@@ -3711,27 +3738,16 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    * Case đó lên đầu như thể vừa có người xử lý, và thứ tự trên màn hình thành vô nghĩa.
    */
   /* GIAM-COMPUTE: một câu cho mọi Case trên bảng (trước: một câu mỗi Case). Case không có dòng nào → null như cũ. */
-  const lanCham = docNhoTheoId('case-lan-cham:', idCase, `SELECT case_id, MAX(d) AS d FROM (
-            SELECT case_id, MAX(observed_on) d FROM case_followups WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
-            UNION ALL SELECT case_id, MAX(COALESCE(completed_date, started_date, planned_date)) FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
-            UNION ALL SELECT case_id, MAX(occurred_on) FROM case_milestones WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id)
-          GROUP BY case_id`);
+  const lanCham = docLanCham();
   const lastTouch = (caseId: number): string | null => lanCham.get(caseId)?.[0]?.d ?? null;
   /* Số lượt MT của Case đại diện mỗi hàng — một câu cho mọi Case (trước: một câu mỗi hàng có Case; PA của nó: `paChinh` ở trên). */
-  const soLuotMt = docNhoTheoId('case-so-luot:', idCase, `SELECT case_id, COUNT(DISTINCT attempt_id) n FROM case_milestones
-            WHERE case_id IN (${DS_JSON}) AND attempt_id IS NOT NULL GROUP BY case_id`);
+  const soLuotMt = docSoLuot();
   /* Phần thẻ Case (`caseCardOf`, `closeBlockers`, `caseTitleOf`) của mọi Case: nạp trước một câu mỗi loại; hàm một Case sau đó đọc nhớ (0 câu).
      Chỉ khi bộ nhớ request mở (GET) — không thì hàm một Case tự đọc như cũ, nạp trước là thừa. */
   if (coNho()) {
-    /* Chỉ Case thật sự hỏi: tên — Case không có tên riêng hoặc Case từ điểm (`caseTitleOf` trả tên riêng khỏi đọc); chặn Hoàn thành — Case chưa xong. */
-    const chiCase: Partial<Record<keyof typeof NAP_CASE, number[]>> = {
-      ten: caseRows.filter((c) => !((c.title ?? '').trim() && c.origin_kind !== 'mock')).map((c) => c.id as number),
-      paChan: caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number),
-    };
-    for (const [k, [tienTo, sql]] of Object.entries(NAP_CASE)) docNhoTheoId(tienTo, chiCase[k as keyof typeof NAP_CASE] ?? idCase, sql);
+    for (const nap of napThe) nap();
     /* N201: lộ trình của Case cho `chanHoanThanhCua` (PA quy chế "tới kỳ thi") — lấy từ dòng Case vừa đọc, không câu riêng mỗi Case. */
     for (const c of caseRows) if (c.status !== 'done') datNho(CASE_CYCLE[0] + c.id, [{ case_id: c.id, cycle_id: c.cycle_id }]);
-    docNhoTheoId(NAP_DIEU_CHINH[0], idCase, NAP_DIEU_CHINH[1]);
   }
   const sosCua = sosCaseStateMany(idCase);
 
