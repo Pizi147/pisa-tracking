@@ -44,7 +44,7 @@ Chạy một tệp phép kiểm: `npm run build:server`, rồi `PISA_CHI_TEP=prD
 2. Tin có `hv` mà HV đã nghỉ học hoặc đã xoá: đếm và trải bỏ HV đó, không hiện dòng trống tên (Việc 2).
 3. Người làm đã bị xoá tài khoản: dòng vẫn vẽ, có tên cũ hoặc chỉ biểu tượng (Việc 2, 4).
 4. Đang trải một dòng thì có tin mới cùng khoá tới: dòng vẫn trải, không nhảy khỏi chỗ đang đọc tới lần mở sau (Việc 4).
-5. Đổi Góc nhìn, tin không mở được ở góc đó: dòng gộp có tin mở được và tin không mở được vẫn trải, chỉ hàng không mở được là không bấm được (Việc 4).
+5. Đổi Góc nhìn, tin không mở được ở góc đó: tin đó ẩn như hiện nay; dòng gộp chỉ đếm và trải các tin mở được (Việc 4; PTA sửa 24/12 theo bản thiết kế mục 4).
 
 ---
 

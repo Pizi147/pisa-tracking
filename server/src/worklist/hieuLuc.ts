@@ -28,8 +28,7 @@ export const laTuGiao = (t: { created_by?: number | null; assignee_user_id?: num
 /** Người `uid` còn hoạt động + còn vai ở chi nhánh hiện tại của em — quyền KHÔNG đến từ việc được giao (người trả vi phạm, người lập nháp, người nhận theo luật). Người được giao / người giao: `conLam` (N287). */
 export const conHieuLuc = (uid: number, studentId: number) => (db().prepare(`SELECT ${HOAT_DONG_O('?', CN_EM('?'))} AS ok`).get(uid, studentId, studentId) as any).ok === 1;
 
-/** N295 ⑭: người phải sửa yêu cầu trả lại `tl` (= `COALESCE(phu_trach_id, nguoi_nhan)`) là GVCN hiện tại của HV `sid` — câu con trong câu sẵn có, 0 câu thêm.
- * ponytail: `date('now')` theo giờ UTC — ngày đổi GVCN lệch tối đa 7 giờ; truyền ngày hôm nay vào nếu cần đúng giờ. */
+/** N295 ⑭: người phải sửa yêu cầu trả lại `tl` (= `COALESCE(phu_trach_id, nguoi_nhan)`) là GVCN hiện tại của HV `sid` — câu con trong câu sẵn có, 0 câu thêm. Ngày VN (N394). */
 export const SUA_LA_GVCN_SQL = (tl: string, sid: string) => `EXISTS (SELECT 1 FROM vi_pham_tra_lai t_ JOIN enrollments e_ ON e_.student_id = ${sid} AND e_.status = 'active'
     JOIN teacher_assignments ta_ ON ta_.class_id = e_.class_id AND ta_.is_core = 1 AND ta_.status = 'active' AND ta_.user_id = COALESCE(t_.phu_trach_id, t_.nguoi_nhan)
-     AND ta_.effective_from <= date('now') AND (ta_.effective_to IS NULL OR ta_.effective_to >= date('now')) WHERE t_.id = ${tl})`;
+     AND ta_.effective_from <= date('now', '+7 hours') AND (ta_.effective_to IS NULL OR ta_.effective_to >= date('now', '+7 hours')) WHERE t_.id = ${tl})`;

@@ -144,7 +144,9 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
   const { homNay } = useNgayNghiepVu();
   const [mo, setMo] = useState(false);
   const [chon, setChon] = useState<ReadonlySet<number>>(() => new Set(ds.map((d) => d.a.id)));
-  const [ngay, setNgay] = useState(homNay);
+  const [ngayTay, setNgay] = useState<string | null>(null);   // null = chưa chọn tay
+  const [ngayMo, setNgayMo] = useState(homNay);   // N394: ngày lúc mở hộp — qua nửa đêm hộp đang mở không đổi, mở lại lấy ngày mới
+  const ngay = ngayTay ?? ngayMo;
   const [nd, setNd] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -168,7 +170,7 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
   if (!mo) {
     return (
       <div className="mb-2 flex justify-end">
-        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMo(true)}>{t('Xác nhận {n} HV ▾', { n: ds.length })}</button>
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => { setNgayMo(homNay); setMo(true); }}>{t('Xác nhận {n} HV ▾', { n: ds.length })}</button>
       </div>
     );
   }

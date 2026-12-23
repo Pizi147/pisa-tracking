@@ -468,9 +468,10 @@ export function HoTroHocVienTab() {
    * Danh sách vẽ: cùng bộ lọc, cộng dải dòng vừa xong. VIEC-XONG-AN (chủ SP 21/11 "công việc nhảy liên tục vị trí"; thay OV-11c CV-3 "chỉ khi panel mở"):
    * trong CÙNG bộ lọc (nguồn · khung · hạn · tab · loại) mỗi dòng giữ vị trí lần đầu thấy — lưu xong / làm một phần (hạn đổi) / tải lại / đóng panel
    * không sắp lại; dòng mới chen ngay sau dòng đứng trước nó theo thứ tự hạn (`chiaMucTab`), em còn lại của dòng gộp vừa tan đứng chỗ dòng gộp.
+   * N394: dòng vừa quá hạn (hạn không đổi, chỉ thời gian trôi) thì bỏ chỗ cũ, về đúng thứ tự hạn.
    * Đổi bộ lọc / tải lại trang thì sắp lại từ đầu. Số đầu nhóm (CV-15) chỉ từ máy chủ (`cuoiItems`) — dải chỉ để vẽ.
    */
-  const thuTuCu = useRef<{ khoa: string; vt: Map<string, number> } | null>(null);
+  const thuTuCu = useRef<{ khoa: string; vt: Map<string, number>; /** N394: hạn các dòng còn kịp lần vẽ trước */ kip: Map<string, string> } | null>(null);
   const khoaLoc = `${url}|${khung}|${loc}|${tab ?? ''}|${loai ?? ''}|${khoaTim}|${tt}`;
   useEffect(() => setOLai((s) => (s.size ? new Set() : s)), [khoaLoc]);
   /* L20: dòng đã xong xuống cuối mục (giữ thứ tự giữa chúng). */
@@ -482,15 +483,20 @@ export function HoTroHocVienTab() {
     const hien = theoKhung(hienThi).filter((it) => khopLocNhanh(it, loc, homNay));
     const out = new Map(tabThuTu.map((k) => [k, chiaTab(dongCuaTab(hien, k), k)]));
     const cu = thuTuCu.current;
+    const dongVe = [...out.values()].flat().flatMap((m) => m.items), hanCua = (x: WorkItem) => `${x.due}|${x.gio ?? ''}`;
+    const kip = new Map(dongVe.filter((x) => x.urgency !== 'overdue').map((x) => [x.key, hanCua(x)]));
     if (!cu || cu.khoa !== khoaLoc) {
-      thuTuCu.current = { khoa: khoaLoc, vt: new Map([...out.values()].flat().flatMap((m) => m.items).map((x, i) => [x.key, i])) };
+      thuTuCu.current = { khoa: khoaLoc, vt: new Map(dongVe.map((x, i) => [x.key, i])), kip };
       return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: xongCuoi(m.items) }))]));
     }
     /* Dòng chưa thấy: chỗ của dòng gộp nó thuộc (plan mục 4: em cuối của dòng gộp vừa tan), không thì ngay sau dòng đứng trước nó. Ghi lại để lần sau đứng yên. */
+    const vuaQua = new Set(dongVe.filter((x) => x.urgency === 'overdue' && cu.kip.get(x.key) === hanCua(x)).map((x) => x.key));
+    vuaQua.forEach((k) => cu.vt.delete(k));
+    cu.kip = kip;
     for (const m of [...out.values()].flat()) {
       let truoc = -1;
       for (const x of m.items) {
-        const v = cu.vt.get(x.key) ?? cu.vt.get(khoaGopCua(x as any) ?? '') ?? truoc + 1e-6;
+        const v = cu.vt.get(x.key) ?? (vuaQua.has(x.key) ? undefined : cu.vt.get(khoaGopCua(x as any) ?? '')) ?? truoc + 1e-6;
         cu.vt.set(x.key, v);
         truoc = v;
       }
