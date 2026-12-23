@@ -13,7 +13,6 @@ export async function runPrWlBangChungTests(t: any) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const att: any = await import('../platform/attachments.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const hang = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -74,33 +73,6 @@ export async function runPrWlBangChungTests(t: any) {
   await checkAsync('WLBC-3 · ngoài WL giữ N117: RP 1.1 / RP 1.2 chốt không cần tệp', () => thu(() => {
     const sid = moiEm(0); const ids = vps(sid);
     assert(xacNhan(sid, ids).kind === 'report_1', 'RP 1.1');
-  }));
-
-  await checkAsync('WLBC-4 · lô: HV WL có thư riêng (nhapId) chốt WL1; HV WL chỉ có tệp vi phạm → lỗi tại hàng chỉ "Sửa riêng" (không ghi); HV Report thường vẫn chốt', () => thu(() => {
-    const co = moiEm(); const khong = moiEm(); const thuong = moiEm(0);
-    vps(co); const vKhong = vps(khong); vps(thuong);
-    lk(gvbm, 'violation', vKhong[0], 'anh-vp');
-    const nh = xu.nhapXuLy(gvcn, co); lk(gvcn, 'discipline_measure', nh.id, 'thu-wl1');
-    const r = lo.loXuLy(gvcn, cid, { em: [{ studentId: co, nhapId: nh.id }, { studentId: khong }, { studentId: thuong }], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi thư cho phụ huynh' });
-    const kq = (s: number) => r.em.find((x: any) => x.studentId === s);
-    assert(kq(co).ok && kq(co).nhan === 'WL1' && kq(thuong).ok, JSON.stringify(r));
-    assert(hang(`SELECT 1 FROM discipline_measures WHERE id = ?`, nh.id).length === 0, 'nháp của HV đã dùng');
-    assert(!kq(khong).ok && kq(khong).loi.khoa === 'Cần thư WL riêng — Sửa riêng để thêm tệp.' && soDone(khong) === 0, JSON.stringify(kq(khong)));
-  }));
-
-  await checkAsync('WLBC-9 · lô: bảng đánh dấu HV bước kế WL (canBc, vẫn làm được trong lô); gửi lại cùng khoá → trả lần đã lưu, nháp tệp lần này dọn', () => thu(() => {
-    const wl = moiEm(); const thuong = moiEm(0);
-    vps(wl); vps(thuong);
-    const bang = lo.loYThucLop(gvcn, cid);
-    const dong = (s: number) => bang.em.find((x: any) => x.studentId === s).xuLy;
-    assert(dong(wl).duoc && dong(wl).canBc === true && dong(thuong).duoc && !dong(thuong).canBc, JSON.stringify([dong(wl), dong(thuong)]));
-    const gui = (nhapId: number) => lo.loXuLy(gvcn, cid, { em: [{ studentId: wl, nhapId }], performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi thư cho phụ huynh', idempotencyKey: 'wlbc-9' });
-    const n1 = xu.nhapXuLy(gvcn, wl); lk(gvcn, 'discipline_measure', n1.id, 'lan-1');
-    assert(gui(n1.id).em[0].ok, 'lần đầu');
-    const n2 = xu.nhapXuLy(gvcn, wl); lk(gvcn, 'discipline_measure', n2.id, 'lan-2');
-    assert(gui(n2.id).em[0].ok && soDone(wl) === 1, 'gửi lại: trả lần đã lưu');
-    assert(!hang('SELECT 1 FROM discipline_measures WHERE id = ?', n2.id).length
-      && !hang(`SELECT 1 FROM attachments WHERE owner_type = 'discipline_measure' AND owner_id = ?`, n2.id).length, 'nháp lần hai + tệp đã dọn');
   }));
 
   await checkAsync('WLBC-10 · Lưu lại sau mất phản hồi (cùng khoá): trả lần đã lưu, nháp tệp của lần gửi lại bị dọn (không mồ côi)', () => thu(() => {

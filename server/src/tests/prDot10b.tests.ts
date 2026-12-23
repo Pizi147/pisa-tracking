@@ -140,6 +140,9 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     const menu = ds.slice(ds.indexOf('function MenuEm('), ds.indexOf('const boDau'));
     assert(menu.length > 200 && !/useThaoTacDongHocVien\(|createPortal|panels/.test(menu) && !/useThaoTacDongHocVien\(/.test(ds), 'MenuEm không giữ hook, không vẽ panel');
     assert((trang.match(/useThaoTacDongHocVien\(/g) ?? []).length === 1 && /\n      \{thaoTac\.panels\}\n/.test(trang), 'trang vẽ panel ngoài mọi nhánh danh sách');
+    /* Đợt 22 Việc 10: chip Ý thức cũng chỉ gọi mở panel của trang. */
+    const chip = ds.slice(ds.indexOf('function OYThuc('), ds.indexOf('const COT_HV'));
+    assert(/onClick=\{\(\) => \{ dong\(\); onXuLy\(\); \}\}/.test(chip) && !/XacNhanXuLyPanel|createPortal/.test(ds) && (trang.match(/moXuLy=\{thaoTac\.moXuLy\}/g) ?? []).length === 2, 'chip Ý thức: đóng hộp nhỏ rồi mở panel của trang');
     assert(/const maLop = mo\?\.lop \?\? bang\.maLop/.test(hook) && (hook.match(/setMo\(\{ viec/g) ?? []).length === (hook.match(/setMo\(\{ viec[^;]*lop: (d\.maLop|mo\?\.lop)/g) ?? []).length + 1, 'mọi lần mở nhớ mã lớp lúc bấm (trừ `moCase` của hồ sơ lớp)');
   });
 

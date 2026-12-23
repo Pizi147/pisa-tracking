@@ -390,6 +390,7 @@ export function createAccount(p: Principal, input: {
   const password = checkPassword(input.password);
   const fullName = chuTuDo(input.fullName, 'Họ tên', 100) ?? '';   // PR-Dọn (Q4, quét #23)
   if (!fullName) throw badRequest('Nhập họ tên.');
+  const phone = docSdt(input.phone);
   if (conn.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
     throw conflict('Email này đã có tài khoản.');   // OV-11b (QT-10a): 409 như Sửa thông tin — web hiện dưới ô Email
   }
@@ -404,7 +405,7 @@ export function createAccount(p: Principal, input: {
                             approval_state, status, created_at)
          VALUES (?,?,?,?,?,?,?, 'approved', 'active', ?)`,
       )
-      .run(nextUserCode(conn), fullName, email, input.title ?? null, input.phone ?? null, hash, salt, nowIso());
+      .run(nextUserCode(conn), fullName, email, input.title ?? null, phone, hash, salt, nowIso());
     const userId = Number(info.lastInsertRowid);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches);
     if (roles.some((r) => VAI_THEO_DOI.has(r.role))) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX

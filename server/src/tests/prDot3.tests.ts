@@ -303,7 +303,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     xoaNho();
     const pv = xl.yThucHocVien(xem, moKhai[0]);
     assert(pv.coTheKhai === false && pv.canSuaKhai === false, 'người theo dõi chỉ xem');
-    assert(lo.loYThucLop(xem, lop).em.every((e: any) => !e.capBac.duoc && !e.xuLy.duoc), 'bảng lô: người theo dõi không có ô khai / xử lý');
+    assert(lo.loYThucLop(xem, lop).em.every((e: any) => !e.capBac.duoc), 'bảng cấp bậc: người theo dõi không có ô khai');
     assert(ma(() => lo.loCapBac(xem, lop, { em: [{ studentId: moKhai[1], bac: 1 }] })) === 403, 'người theo dõi khai lô: 403');
   }));
 

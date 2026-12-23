@@ -534,9 +534,8 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
       const { cu, q } = haiMt(1, 3);
       const la = all(`SELECT id FROM users`).length ? P.outsider ?? P.hnTeacher ?? null : null;
       if (la) assert(loiCua(() => xacNhan(q.id, { chon: 'them' }, la))?.status === 403, 'người ngoài: 403');
-      const chung = duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' });
-      const kq = sosAuto.xacNhanPaNhieu(QL, { chung, ds: [{ id: q.id, chon: 'thay', thayIds: [cu.id] }] }); xoaNho();
-      assert(kq.ok[0] === q.id && iv(cu.id).closed_reason === 'superseded', JSON.stringify(kq));
+      xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] }); xoaNho();
+      assert(iv(q.id).confirmed_at && iv(cu.id).closed_reason === 'superseded', JSON.stringify([iv(q.id), iv(cu.id)]));
     });
   });
 
@@ -751,19 +750,6 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(moViec.moViecTheoKhoa(QL, g.key).key === g.key, `link mới ${g.key}`);
   }));
 
-  check('D11-40 · Xác nhận PA cùng lúc: hai kỹ năng / hai loại PA → 400, chưa ghi PA nào; một kỹ năng vẫn chạy', () => thu(() => {
-    dungHv(); cham(1, 3);
-    const cs = all(`SELECT id, topic FROM sos_cases WHERE student_id = ? AND status != 'done' ORDER BY id`, sid);
-    const ds = cs.flatMap((c) => choCua(c.id));
-    assert(ds.length >= 2, `cần PA chờ ở hai kỹ năng: ${JSON.stringify(cs)}`);
-    const chung = duXacNhan(conn, ds[0].id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' });
-    const truoc = anh();
-    const l = loiCua(() => sosAuto.xacNhanPaNhieu(QL, { chung, ds: ds.map((x) => ({ id: x.id })) }));
-    assert(l?.status === 400 && /cùng kỹ năng, lớp, MT và loại PA/.test(l.message), `cần 400: ${l?.status} ${l?.message}`);
-    assert(anh() === truoc, 'chưa ghi gì');
-    assert(sosAuto.xacNhanPaNhieu(QL, { chung, ds: [{ id: ds[0].id }] }).ok[0] === ds[0].id, 'một PA vẫn xong');
-  }));
-
   // ---------------------------------------------------------------- Việc 8 · màn Chọn PA một HV
   const caseLop: any = await import('../cases/caseLop.ts');
   check('D11-41 · Case còn PA chạy + PA chờ → "Chờ chọn PA", việc tiếp "Chọn PA …"; không còn PA chạy → chữ cũ; khoá trạng thái không đổi', () => {
@@ -820,23 +806,12 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   });
 
   // ---------------------------------------------------------------- Việc 9 · nhiều HV, khối Case
-  const chonPaMod: any = await import('../cases/chonPa.ts');
-  check('D11-45 · dữ liệu Chọn PA cả nhóm = dữ liệu màn một HV; PA không còn chờ chọn / mã lạ thì bỏ; quá 50 mã → 400', () => thu(() => {
-    const { c, q, cu } = haiMt(1, 3);
-    const mot = cases.caseDetail(QL, c.id).interventions.find((i: any) => i.id === q.id).chonPa;
-    const nhieu = chonPaMod.duLieuChonPaNhieu(QL, [q.id, cu.id, 999999, q.id]);
-    assert(JSON.stringify(nhieu) === JSON.stringify([{ id: q.id, chonPa: mot }]), JSON.stringify(nhieu));
-    assert(loiCua(() => chonPaMod.duLieuChonPaNhieu(QL, Array.from({ length: 51 }, (_, i) => i + 1)))?.status === 400, 'trần 50');
-    assert(loiCua(() => chonPaMod.duLieuChonPaNhieu(QL, []))?.status === 400, 'rỗng → 400');
-  }));
-
-  check('D11-46 · lô có HV Giữ khác loại: gửi Head riêng HV đó; Hoàn tác cả lô = rút thẻ, PA về chờ đúng như trước', () => thu(() => {
+  check('D11-46 · HV Giữ khác loại: gửi Head kèm lý do; Hoàn tác = rút thẻ, PA về chờ đúng như trước', () => thu(() => {
     const { c, q } = haiMt(1, 3);
     const truoc = anh();
-    const kq = sosAuto.xacNhanPaNhieu(QL, { chung: {}, ds: [{ id: q.id, chon: 'giu', lyDo: 'Mới tự học được hai tuần.' }] }); xoaNho();
-    assert(kq.ok[0] === q.id && theCho(q.id)?.trang_thai === 'cho' && theCho(q.id).ly_do === 'Mới tự học được hai tuần.', JSON.stringify(kq));
-    const ht = sosAuto.hoanTacXacNhanPaNhieu(QL, { ids: [q.id] }); xoaNho();
-    assert(ht.ok[0] === q.id && !ht.loi.length, JSON.stringify(ht));
+    sosAuto.xacNhanPaQuyChe(QL, q.id, { chon: 'giu', lyDo: 'Mới tự học được hai tuần.' } as any); xoaNho();
+    assert(theCho(q.id)?.trang_thai === 'cho' && theCho(q.id).ly_do === 'Mới tự học được hai tuần.', JSON.stringify(theCho(q.id)));
+    yeuCau.rutYeuCau(QL, theCho(q.id).id); xoaNho();
     assert(theCho(q.id)?.trang_thai !== 'cho' && anh() === truoc && viecChon(c.id).length === 1, 'thẻ rút, PA trước = sau, việc Chọn PA hiện lại');
   }));
 

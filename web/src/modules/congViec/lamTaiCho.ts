@@ -1,5 +1,5 @@
 import { KHOA_CHAM_SPEAKING, laViecChamCheo } from '@shared/domain/index.ts';
-import { VIEC_LO_Y_THUC, type WorkItem } from '../worklist/WorkList.tsx';
+import type { WorkItem } from '../worklist/WorkList.tsx';
 
 /* TAI-NHANH-0711: tách khỏi PanelViec.tsx — danh sách việc biết việc nào làm tại chỗ mà không kéo cả mảnh panel (PanelViecLuoi tải lười). */
 /** Số sau dấu `:` cuối của khoá việc (`yt_thuc_hien:12`, `mgmt:5`). */
@@ -43,7 +43,7 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'score': return (!!it.luot || !!it.periodId) && it.classId !== null;
     case 'ban_giao': return it.classId !== null;
     case 'bao_cao_ph': return it.classId !== null && it.key.startsWith('bc-ph:');   // rà #2353 P1-2 (N83): viết tại chỗ — GV đã rời lớp không mở được trang lớp
-    case 'yt_xu_ly': return it.studentId !== null || laLo(it);
+    case 'yt_xu_ly': return it.studentId !== null;
     case 'khai_bac': return it.studentId !== null || it.classId !== null;   // OV-13d: nhiều em → Xác nhận cấp bậc theo lô
     case 'phoi_hop_sos': case 'phoi_hop_tvv': return it.classId !== null || it.key.startsWith('sos_cha:') || (it.key.startsWith('phoi_hop_viec:') && !!it.viecId && it.studentId !== null);   // OV-12h · KC-3: một việc Phối hợp mở từ bước Tuyến (đọc theo HV)
     case 'meeting_xep_lich': case 'meeting_ket_qua': return !!it.phoiHopId || !!it.xuLyId;   // GV-2: panel Meeting ba phần tại chỗ · N282: + Meeting của lần xử lý vi phạm
@@ -66,17 +66,6 @@ export function lamTaiCho(it: WorkItem): boolean {
     default: return false;
   }
 }
-
-/** N223 (mockup ⑥c): nguồn ngắn của một em trong lô (em nhiều nội dung: mọi nguồn) — cùng luật `nguonNgan` máy chủ. */
-export const nguonEm = (c: Pick<WorkItem, 'noiDung' | 'contextLabel'>) => c.noiDung?.nguon ?? [(c.contextLabel ?? '').split(' · ')[0].replace(/^Kết quả /, '')];
-/** N252 (PR-39): chữ nguồn chung của lô Trao đổi với PH — HV khác bậc ("Vi phạm · Report 1" / "· Writing Late 1") thì bỏ bậc; dòng danh sách và đầu panel cùng hàm. */
-export const nguonLoChung = (it: Pick<WorkItem, 'con' | 'contextLabel'>): string[] => {
-  const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => c.contextLabel ?? ''))];
-  const p = ds[0].split(' · ');
-  return ds.length === 1 ? p : p.slice(0, 1);
-};
-/** OV-13d: dòng gộp Ý thức theo lớp (Xác nhận xử lý · Ghi nhận) → panel lô của đúng các em trong dòng. */
-export const laLo = (it: WorkItem) => !!it.con?.length && it.classId !== null && VIEC_LO_Y_THUC.has(it.group);
 
 /**
  * OV-13c (mockup OV-13 §3a): dòng gộp làm CẢ DÒNG trong một panel — Xác nhận PA cùng lúc (Case SOS FT cùng lớp + tuần thi + mức SOS) · Nhập điểm theo tuần

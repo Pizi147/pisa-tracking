@@ -273,7 +273,7 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
       && tenBuocTuyen(BUOC_CL.mon('R'), 'GVBM', true) === 'GVBM bàn giao môn R' && tenBuocTuyen(BUOC_CL.tvv, 'Lead TVV') === 'Lead TVV trao đổi với PH', 'tên bước');
     const bg = nguon('classes/BanGiaoPanel.tsx');
     assert(/tieuDe=\{`\$\{dich\(tenBuocTuyen\(BUOC_CL\.gvcn\)\)\} · /.test(bg) && /tenBuocTuyen\(BUOC_CL\.mon\(/.test(bg), 'Bàn giao GVCN / GVBM');
-    assert(/const tieu = laChuyenLop \? dich\(tenBuocTuyen\(BUOC_CL\.tvv\)\)/.test(nguon('congViec/PanelBaoPhNhieu.tsx')), 'lô Chuyển lớp: "TVV trao đổi với PH · n HV"');
+    assert(/const tieuDe = `\$\{dich\(tenBuocTuyen\(BUOC_CL\.tvv\)\)\}/.test(nguon('congViec/PanelBaoPhNhieu.tsx')), 'lô Chuyển lớp: "TVV trao đổi với PH · n HV"');
     assert(/dich\(tenBuocTuyen\(BUOC_CL\.bpxl\)\)/.test(nguon('congViec/PanelNhanTin.tsx')), 'BPXL nhận thông tin · lớp · n HV');
     const tu = fs.readFileSync(new URL('../../../../server/src/yThuc/tuyen.ts', import.meta.url), 'utf8');
     assert(/const coVai = tenBuocTuyen;/.test(tu) && /ten: BUOC_CL\.gvcn/.test(tu) && /ten: BUOC_CL\.bpxl/.test(tu) && /BUOC_CL\.tvv, tvvTen/.test(tu) && !/const VAI_BUOC/.test(tu), 'Tuyến dùng cùng hàm + cùng tên gốc');
@@ -281,9 +281,9 @@ export async function runPrTuyenBamTests(t: YThucTestKit) {
   /* PR-28 A7 (PTA 16/12, mockup v41 a7) + N251 (chủ SP 16/12: một khung panel, đóng / xong vẫn đủ nội dung). */
   check('TB-15 · A7: lô TVV Chuyển lớp — dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi chưa ghi), đầu "x/n HV xong"; N251: Nhận thông tin đóng không trả màn rỗng', () => {
     const nh = nguon('congViec/PanelBaoPhNhieu.tsx');
-    assert(/kq=\{laChuyenLop\}/.test(nh) && /: kq \? <span className="lo-ngan">.*e\.chu\.trim\(\) \|\| <span className="text-dim">—<\/span>/.test(nh), 'kết quả ngắn trên dòng');
-    assert(/kq && em\.ma \? <span className="lo-ten-ma">/.test(nh) && /\{laChuyenLop \? t\('HV xong'\) : t\('đã báo'\)\}/.test(nh), 'mã dưới tên · "HV xong"');
-    assert(/\{laChuyenLop && <li className="lo-tieu" aria-hidden><span className="lo-dau" \/><span>\{t\('Học viên'\)\}<\/span><span>\{t\('Kết quả'\)\}<\/span><\/li>\}/.test(nh)
+    assert(/\{e\.chu\.trim\(\) \|\| <span className="text-dim">—<\/span>\}/.test(nh), 'kết quả ngắn trên dòng');
+    assert(/\{em\.ma \? <span className="lo-ten-ma">/.test(nh) && /\{t\('HV xong'\)\}/.test(nh), 'mã dưới tên · "HV xong"');
+    assert(/<li className="lo-tieu" aria-hidden><span className="lo-dau" \/><span>\{t\('Học viên'\)\}<\/span><span>\{t\('Kết quả'\)\}<\/span><\/li>/.test(nh)
       && /\.lo-tieu \{ display: grid;/.test(fs.readFileSync(new URL('../../../../web/src/index.css', import.meta.url), 'utf8')), 'a7: hàng tiêu đề chữ "Học viên | Kết quả" (không điều khiển)');
     const nt = nguon('congViec/PanelNhanTin.tsx');
     assert(!/trangThai === 'bo'\) return/.test(nt) && /const dong = nt\.trangThai === 'bo' \?/.test(nt) && /xem: dong \?\?/.test(nt) && /<BangGvMoi ds=\{nt\.gvLopMoi \?\? \[\]\} \/><BangEm/.test(nt), 'đóng: dòng trạng thái (chân panel) + đủ GV lớp mới + HV');

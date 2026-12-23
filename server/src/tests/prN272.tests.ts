@@ -74,16 +74,9 @@ export async function runPrN272Tests(t: { check: any; assert: any; conn: any; P:
     const n = doc('web/src/modules/students/NganCase.tsx');
     assert(/setLuu\(x \? \{ tt: 'da'/.test(n) && /if \(!x\) \{ if \(cv\) cv\.bao\(null\); else onChanged\?\.\(\); \}/.test(n), 'NganCase: null bỏ "✓ Đã lưu" và báo Công việc');
     assert(/if \(!x\) \{ ghiHoanTac\(chon\.key, null\); invalidate\('\/my-work'\); return; \}/.test(h), 'Công việc nhận bao(null) → về chưa xong + tải lại Đã hoàn thành');
-    assert(/if \(cv\) cv\.bao\(null\); else onDaLam\(\);/.test(doc('web/src/modules/congViec/XacNhanPaLo.tsx')), 'Hoàn tác "Xác nhận cả" nhóm: báo về chưa xong, không onDaLam (✓ giả)');
     const c = doc('web/src/modules/yThuc/CaseSosControls.tsx');
     assert(/if \(htCaseLo\) htCaseLo\(data\.id\); else cv\?\.bao\(null\);/.test(c) && /BaoHoanTacCase\.Provider value=\{boXongCase\}/.test(doc('web/src/modules/congViec/CaseLo.tsx')),
       'a5: Hoàn tác Xác nhận Case → nhóm bỏ ✓ HV (còn n), một việc → dòng bỏ ✓');
-  });
-
-  /* N321 (chủ SP 22/12): bỏ câu mẫu — ô chung mở ra trống; trống thì PA đã có nội dung GV ghi giữ nội dung đó (nhãn máy gán không tính). */
-  check('N272 a7 · Xác nhận cả nhóm: ô chung trống → PA đã có nội dung GV ghi giữ nội dung của nó', () => {
-    const s = doc('web/src/modules/congViec/XacNhanPaLo.tsx');
-    assert(/moTa\.trim\(\) \? '' : noiDungGvCuaPa\(x\.pa\?\.moTa\)/.test(s), 'PA có nội dung GV gửi lại nội dung đó khi ô chung trống');
   });
 
   check('N272 a10 · panel còn chữ chưa lưu (ô lưu lỗi): tải lại / đóng thẻ → trình duyệt hỏi', () => {

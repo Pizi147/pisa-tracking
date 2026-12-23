@@ -13,7 +13,6 @@ export async function runPrOv13cTests(t: YThucTestKit) {
   const mywork: any = await import('../worklist/mywork.ts');
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  const hanGio: any = await import('../platform/hanGio.ts');
   console.log('\nOV-13c · gom Công việc theo tuần + lớp + mức SOS · Xác nhận PA cùng lúc');
 
   const thu = <T>(fn: () => T): T => {
@@ -104,29 +103,23 @@ export async function runPrOv13cTests(t: YThucTestKit) {
     assert(dong.actionLabel.startsWith(`${new Set(dong.con.map((c: any) => c.studentId)).size} HV`) && dong.con.filter((c: any) => c.group === 'xac_nhan_pa').every((c: any) => c.pa?.kind), `số HV / PA: ${dong.actionLabel}`);
   }));
 
-  check('OV13c-5 · Xác nhận PA cùng lúc: n xong, PA lỗi báo riêng (quyền 403, không có 404, nội dung ngắn 400) mà PA khác vẫn xong; người dạy chung không đè; ngày bắt đầu', () => thu(() => {
-    const cho = capLo();
-    const [a, b] = cho;
-    /* a: đã có người dạy riêng (GV L) → giữ; b: trống → nhận người chung. */
+  check('OV13c-5 · hai HV cùng nhóm, mỗi HV tự xác nhận PA của mình: ngày bắt đầu, nội dung, người dạy đúng HV đó; HV kia vẫn chờ; PA không có → 404', () => thu(() => {
+    const [a, b] = capLo();
+    /* a: đã có người dạy riêng (GV L) → giữ; b: trống → người gửi lên. */
     conn.prepare('UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL WHERE id = ?').run(P.lrTeacher.userId, a.id);
     conn.prepare('UPDATE case_interventions SET performer_user_id = NULL, performer_name = NULL WHERE id = ?').run(b.id);
     xoaNho();
-    const batDau = addDays(TODAY, 3);
-    const moTa = 'Hai buổi Tutor mỗi tuần, chữa đề Reading bấm giờ, Tutor gửi nhận xét.';
-    const kq = sosAuto.xacNhanPaNhieu(P.mbManager, {
-      chung: { soBuoi: 4, description: moTa, batDau, performerUserId: P.sTeacher.userId },
-      ds: [{ id: a.id }, { id: b.id }, { id: 99999999 }, { id: 'x' }],
-    });
-    assert(JSON.stringify(kq.ok) === JSON.stringify([a.id, b.id]), `xong: ${JSON.stringify(kq)}`);
-    assert(kq.loi.some((l: any) => l.id === 99999999 && l.ma === 404) && kq.loi.some((l: any) => l.id === 'x' && l.ma === 400), `lỗi riêng: ${JSON.stringify(kq.loi)}`);
-    const sau = all(`SELECT id, performer_user_id, started_date, description, confirmed_by FROM case_interventions WHERE id IN (?, ?) ORDER BY id`, a.id, b.id);
-    const pa = (id: number) => sau.find((x) => x.id === id);
-    assert(pa(a.id).performer_user_id === P.lrTeacher.userId, `không đè người dạy đã có: ${pa(a.id).performer_user_id}`);
-    assert(pa(b.id).performer_user_id === P.sTeacher.userId, `điền người chung cho PA trống: ${pa(b.id).performer_user_id}`);
-    assert(sau.every((x) => x.started_date === batDau && x.description === moTa && x.confirmed_by === P.mbManager.userId), `ngày bắt đầu / nội dung: ${JSON.stringify(sau)}`);
+    const batDau = addDays(TODAY, 3), moTa = (n: number) => `Hai buổi Tutor mỗi tuần, chữa đề Reading bấm giờ, phần ${n}.`;
+    const pa = (id: number) => all('SELECT performer_user_id, started_date, description, confirmed_by, confirmed_at FROM case_interventions WHERE id = ?', id)[0];
+    sosAuto.xacNhanPaQuyChe(P.mbManager, a.id, { soBuoi: 4, description: moTa(1), batDau }); xoaNho();
+    assert(pa(a.id).performer_user_id === P.lrTeacher.userId && pa(a.id).started_date === batDau && pa(a.id).description === moTa(1) && pa(a.id).confirmed_by === P.mbManager.userId, `HV đầu: ${JSON.stringify(pa(a.id))}`);
+    assert(pa(b.id).confirmed_at === null && pa(b.id).performer_user_id === null, 'HV kia chưa đổi gì');
+    sosAuto.xacNhanPaQuyChe(P.mbManager, b.id, { soBuoi: 4, description: moTa(2), batDau, performerUserId: P.sTeacher.userId });
+    assert(pa(b.id).performer_user_id === P.sTeacher.userId && pa(b.id).description === moTa(2), `HV sau: ${JSON.stringify(pa(b.id))}`);
+    assertThrows(() => sosAuto.xacNhanPaQuyChe(P.mbManager, 99999999, { description: moTa(3) }), /Không tìm thấy/, 'PA không có');
   }));
 
-  check('OV13c-6 · lô: nội dung riêng thắng chung; PA lỗi (nội dung ngắn) giữ lại, PA khác xong; GV không đúng kỹ năng → 403 riêng PA đó; lô rỗng / quá trần → 400', () => thu(() => {
+  check('OV13c-6 · ngày bắt đầu tối đa 30 ngày tới, lùi 8 ngày được; GV không đúng kỹ năng → 403', () => thu(() => {
     const cho = choPa();
     const khongL = cho.find((x) => x.topic !== 'listening')!;
     const coL = cho.find((x) => x.topic === 'listening')!;
@@ -135,41 +128,27 @@ export async function runPrOv13cTests(t: YThucTestKit) {
     /* RKC-2b: lùi quá 7 ngày được (ghi bù PA đã làm) — lỗi nếu có là của ô khác, không phải ngày. */
     try { sosAuto.xacNhanPaQuyChe(P.mbManager, coL.id, { description: 'Nội dung đủ dài để xác nhận PA.', batDau: addDays(TODAY, -8) }); }
     catch (e: any) { assert(!/Ngày bắt đầu/.test(String(e?.message)), `lùi 8 ngày vẫn bị chặn ngày: ${e?.message}`); }
-    const gv = sosAuto.xacNhanPaNhieu(P.lrTeacher, { chung: { soBuoi: 4, description: 'Nội dung chung đủ dài để xác nhận PA.' }, ds: [{ id: coL.id }] });
-    const gvR = sosAuto.xacNhanPaNhieu(P.lrTeacher, { chung: { soBuoi: 4, description: 'Nội dung chung đủ dài để xác nhận PA.' }, ds: [{ id: khongL.id }] });   // N332: lô một kỹ năng
-    assert(gv.ok.includes(coL.id) && gvR.loi.some((l: any) => l.id === khongL.id && l.ma === 403), `quyền từng PA: ${JSON.stringify([gv, gvR])}`);
+    const than = { soBuoi: 4, description: 'Nội dung đủ dài để xác nhận PA.' };
+    let ma = 0; try { sosAuto.xacNhanPaQuyChe(P.lrTeacher, khongL.id, than); } catch (e: any) { ma = e.status; }
+    assert(ma === 403, `GV Listening xác nhận PA kỹ năng khác: ${ma}`);
   }));
 
-  check('OV13c-6b · lô: nội dung riêng thắng chung; PA lỗi (nội dung ngắn) giữ lại, PA khác xong', () => thu(() => {
-    const con = capLo();
-    {
-      const ql = sosAuto.xacNhanPaNhieu(P.mbManager, { chung: { soBuoi: 4, description: 'Nội dung chung đủ dài để xác nhận PA.' },
-        ds: [{ id: con[0].id, description: 'Nội dung riêng của HV này, đủ mười lăm ký tự.' }, { id: con[1].id, description: 'ngắn' }] });
-      assert(ql.ok.length === 1 && ql.ok[0] === con[0].id && ql.loi[0]?.id === con[1].id && ql.loi[0].ma === 400, `PA lỗi giữ lại: ${JSON.stringify(ql)}`);
-      assert(all('SELECT description FROM case_interventions WHERE id = ?', con[0].id)[0].description === 'Nội dung riêng của HV này, đủ mười lăm ký tự.', 'nội dung riêng thắng');
-      assert(all('SELECT confirmed_at FROM case_interventions WHERE id = ?', con[1].id)[0].confirmed_at === null, 'PA lỗi chưa xác nhận');
-    }
-    assertThrows(() => sosAuto.xacNhanPaNhieu(P.mbManager, { chung: {}, ds: [] }), /Chọn từ 1/, 'lô rỗng');
-    assertThrows(() => sosAuto.xacNhanPaNhieu(P.mbManager, { ds: Array.from({ length: 51 }, (_, i) => ({ id: i + 1 })) }), /Chọn từ 1/, 'quá trần');
+  check('OV13c-6b · nội dung ngắn → 400, PA của HV đó chưa xác nhận; HV khác đã lưu không mất', () => thu(() => {
+    const [a, b] = capLo();
+    sosAuto.xacNhanPaQuyChe(P.mbManager, a.id, { soBuoi: 4, description: 'Nội dung của HV này, đủ mười lăm ký tự.' }); xoaNho();
+    let ma = 0; try { sosAuto.xacNhanPaQuyChe(P.mbManager, b.id, { soBuoi: 4, description: 'ngắn' }); } catch (e: any) { ma = e.status; }
+    const [x, y] = [a, b].map((q) => all('SELECT description, confirmed_at FROM case_interventions WHERE id = ?', q.id)[0]);
+    assert(ma === 400 && y.confirmed_at === null, `nội dung ngắn: ${ma} ${JSON.stringify(y)}`);
+    assert(x.confirmed_at && x.description === 'Nội dung của HV này, đủ mười lăm ký tự.', `HV đã lưu: ${JSON.stringify(x)}`);
   }));
 
-  check('OV13c-7 · (rà #412) gửi lại sau mạng chập: PA đã xác nhận → ✓ không lỗi; lùi 7 ngày: hạn kỳ Ghi kết quả đầu tiên không trước hôm nay', () => thu(() => {
+  check('OV13c-7 · (rà #412) lùi 7 ngày: hạn kỳ Ghi kết quả đầu tiên không trước hôm nay', () => thu(() => {
     const [a] = choPa();
     assert(a, 'cần một PA chờ xác nhận');
-    const than = { chung: { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.', batDau: addDays(TODAY, -7) }, ds: [{ id: a.id }] };
-    const lan1 = sosAuto.xacNhanPaNhieu(P.mbManager, than);
-    const lan2 = sosAuto.xacNhanPaNhieu(P.mbManager, than);
-    assert(lan1.ok[0] === a.id && lan2.ok[0] === a.id && !lan2.loi.length, `gửi lại: ${JSON.stringify(lan2)}`);
+    sosAuto.xacNhanPaQuyChe(P.mbManager, a.id, { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.', batDau: addDays(TODAY, -7) });
     const iv = all('SELECT started_date, action_due FROM case_interventions WHERE id = ?', a.id)[0];
     assert(iv.started_date === addDays(TODAY, -7) && iv.action_due >= TODAY, `hạn kỳ đầu: ${JSON.stringify(iv)}`);
   }));
 
-  check('OV13c-8 · (rà #412) còn < 4 s của lời gọi → không mở PA tiếp, trả `chuaLam` (web gửi tiếp); không PA nào bị ghi', () => thu(() => {
-    const { chayVoiHan } = hanGio;
-    const ds = capLo();
-    const kq = chayVoiHan(Date.now() + 3_000, () => sosAuto.xacNhanPaNhieu(P.mbManager, { chung: { soBuoi: 4, description: 'Nội dung chung đủ dài để xác nhận PA.' }, ds: ds.map((x) => ({ id: x.id })) }));
-    assert(!kq.ok.length && !kq.loi.length && JSON.stringify(kq.chuaLam) === JSON.stringify(ds.map((x) => x.id)), JSON.stringify(kq));
-    assert(all(`SELECT 1 FROM case_interventions WHERE id IN (?, ?) AND confirmed_at IS NOT NULL`, ds[0].id, ds[1].id).length === 0, 'PA chưa làm bị ghi');
-  }));
 
 }

@@ -127,10 +127,9 @@ export async function runPrRa20bTests(t: any) {
     assert(/return <MoChinhTheoDoi key=\{khoaTd\(d\)\}[\s\S]{0,80}<ThanTheoDoi/.test(td), 'Theo dõi: panel bọc bộ mở tại chỗ + Quay lại');
   });
 
-  check('RA20b-8 · N243: dòng em trong lô hiện LÝ DO (không chữ "Chưa báo"); mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu thẻ ĐẦU, hàng cuối chỉ khi em không có thẻ', () => {
+  check('RA20b-8 · N243: dòng em trong lô không ghi chữ "Chưa báo"; mỗi em một lối vào tuyến "Tuyến ›", N280 ① (chủ SP 19/12): góc phải đầu thẻ ĐẦU, hàng cuối chỉ khi em không có thẻ', () => {
     const lo = fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8');
-    assert(!/c\.statusLabel/.test(lo), 'lô không vẽ statusLabel ("Chưa báo") ở dòng em');
-    assert(/const lyDo = lyDoEm\(em, c\)/.test(lo), 'dòng em dùng lyDoEm');
+    assert(!/statusLabel|t\('Chưa báo'\)/.test(lo), 'dòng em không ghi "Chưa báo"');
     const em = fs.readFileSync('web/src/modules/congViec/KhoiEmBaoPh.tsx', 'utf8');
     assert(!/Tuyến · Nhật ký ›/.test(em) && /onClick=\{onLe\}>\{t\('Tuyến ›'\)\}/.test(em), 'dòng em: một link "Tuyến ›"');
     assert(/const tuyenCuoi = !noiDung && !em\.moTa \? lkTuyen : null;/.test(em) && (em.match(/\{t\('Tuyến ›'\)\}/g) ?? []).length === 1, 'hàng cuối chỉ có "Tuyến ›" khi em không có thẻ nội dung / Mô tả');
@@ -157,7 +156,6 @@ export async function runPrRa20bTests(t: any) {
     assert(/const coNutCha = [^;]*!gopCha && !lui\?\.giu;/.test(kp) && /const luiHien = coNutCha \? undefined : lui;/.test(kp), 'có nút việc chính → không thêm nút view trước');
     assert(/\{luiHien && \(gopCha/.test(kp) && !/\{lui && \(gopCha/.test(kp), 'hàng nút chỉ vẽ luiHien');
     assert(/t\('Về nhóm'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhNhieu.tsx', 'utf8')), 'nhóm Trao đổi PH → em: giữ "‹ Về nhóm"');
-    assert(/t\('Xử lý vi phạm'\), giu: true/.test(fs.readFileSync('web/src/modules/yThuc/LoYThucPanel.tsx', 'utf8')), 'lô Xử lý → một em: giữ nút về lô');
     assert(/t\('Về việc'\), giu: true/.test(fs.readFileSync('web/src/modules/congViec/PanelBaoPhTvv.tsx', 'utf8')), 'màn nội dung → về việc: giữ');
     assert(/dang=\{o\.dang \?\? \(g \? laBuocCua\(g\) : undefined\)\}/.test(fs.readFileSync('web/src/modules/congViec/MucViecCon.tsx', 'utf8')), 'TuyenViec: bước của chính việc không là link (mặc định theo g)');
     const bg = fs.readFileSync('web/src/modules/classes/BanGiaoGvPanel.tsx', 'utf8');

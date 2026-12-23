@@ -349,7 +349,6 @@ export async function runPrDot13Tests(t: any) {
   // ------------------------------------------------------------------ Việc 2 · chưa có Mô tả thì chưa làm PA (N364)
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const doiPaMod: any = await import('../cases/doiPa.ts');
-  const chonPaMod: any = await import('../cases/chonPa.ts');
   const CAU_MO_TA = 'Viết Mô tả Case trước rồi mới chọn PA.';
   /** Mã + câu lỗi. */
   const loiCau = (fn: () => unknown): string => { xoaNho(); try { fn(); return 'ok'; } catch (e: any) { return `${e.status ?? 'lỗi mã'} ${e.message}`; } finally { xoaNho(); } };
@@ -367,15 +366,13 @@ export async function runPrDot13Tests(t: any) {
   };
   const nhomCua = (kn: string) => [dm.issuesForTopic(kn).find((i: any) => !dm.laKhac(i.code)).code];
 
-  check('N364 · Case chưa có Mô tả: chọn, thêm, giữ, đề xuất PA đều bị chặn 400 đúng một câu, kể cả chọn nhiều HV và gọi thẳng; không ghi gì', thu(() => {
+  check('N364 · Case chưa có Mô tả: chọn, thêm, giữ, đề xuất PA đều bị chặn 400 đúng một câu, kể cả gọi thẳng; không ghi gì', thu(() => {
     const q = paCho(), truoc = demBang();
     biChan('Chọn PA', () => sosAuto.xacNhanPaQuyChe(q.gv, q.id, { description: 'Nghe chép 15 phút mỗi ngày' }));
     biChan('+ Thêm PA', () => cases.recordIntervention(q.gv, q.case_id, PA_MOI));
     biChan('+ Thêm PA (Head)', () => cases.recordIntervention(P.mbManager, q.case_id, PA_MOI));
     biChan('Giữ PA', () => sosAuto.giuPaGv(q.gv, q.id, {}));
     biChan('Đề xuất PA khác', () => doiPaMod.deXuatDoiPa(q.gv, q.id, { kind: 'teaching_adjust', lyDo: 'HV cần đổi cách học hẳn', description: 'Đổi cách chữa bài nghe' }));
-    const nhieu = sosAuto.xacNhanPaNhieu(q.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q.id }] });
-    assert(!nhieu.ok.length && nhieu.loi[0].ma === 400 && nhieu.loi[0].loi === CAU_MO_TA, JSON.stringify(nhieu));
     assert(doi(truoc) === '', `có ghi: ${doi(truoc)}`);
   }));
   check('N364 · viết Mô tả xong là làm được PA ngay; mô tả theo nhận xét MT cũng tính là có', thu(() => {
@@ -408,7 +405,7 @@ export async function runPrDot13Tests(t: any) {
     const kq = loiCau(() => sosAuto.apDungGiuPaGv(q.id, null, {}));
     assert(!kq.includes(CAU_MO_TA), kq);
   }));
-  check('N364 · Chọn PA nhiều HV: HV cùng nhóm thiếu Mô tả vẫn có dòng (kèm Case để viết tại chỗ); HV khác lưu được; viết xong thì hết "thiếu"', thu(() => {
+  check('N364 · hai HV cùng nhóm, một HV thiếu Mô tả: HV kia lưu được; HV thiếu bị chặn, viết Mô tả xong thì chọn PA được', thu(() => {
     /* Hai HV cùng lớp, kỹ năng, MT, loại PA, người phụ trách; cả hai còn PA cũ đang chạy; một HV chưa có Mô tả. */
     const a = paCho(), em = one('SELECT * FROM assessment_attempts WHERE id = ?', a.aid);
     const chep = (bang: string, goc: any, doiCot: Record<string, unknown>) => {
@@ -425,15 +422,12 @@ export async function runPrDot13Tests(t: any) {
       .run(c, a.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
     conn.prepare("INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_by, created_at) VALUES (?, 'primary', ?, 'Chưa bắt được từ khoá', ?, ?)").run(a.case_id, nhomCua(a.topic)[0], a.own, TODAY);
     xoaNho();
-    const xem = () => { xoaNho(); return chonPaMod.duLieuChonPaNhieu(a.gv, [a.id]) as any[]; };
-    let ds = xem();
-    assert(ds.length === 2 && !ds[0].thieu && ds[1].id === q2 && ds[1].thieu.caseId === c2 && ds[1].thieu.hvId === hv2 && !!ds[1].thieu.hv, JSON.stringify(ds));
-    const kq = sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: a.id, chon: 'them' }, { id: q2, chon: 'them' }] });
-    assert(kq.ok.join() === String(a.id) && kq.loi.length === 1 && kq.loi[0].id === q2 && kq.loi[0].loi === CAU_MO_TA, JSON.stringify(kq));
+    const chon = (id: number) => loiCau(() => sosAuto.xacNhanPaQuyChe(a.gv, id, { description: 'Nghe chép 15 phút mỗi ngày', chon: 'them' } as any));
+    assert(chon(a.id) === 'ok', 'HV đủ Mô tả lưu được');
+    biChan('HV thiếu Mô tả', () => sosAuto.xacNhanPaQuyChe(a.gv, q2, { description: 'Nghe chép 15 phút mỗi ngày', chon: 'them' } as any));
     cases.suaCase(a.gv, c2, { observation: 'Chưa nghe kịp số liệu', nhom: nhomCua(a.topic) }); xoaNho();
-    ds = chonPaMod.duLieuChonPaNhieu(a.gv, [q2]);
-    assert(ds.length === 1 && !ds[0].thieu, JSON.stringify(ds));
-    assert(sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q2, chon: 'them' }] }).ok.length === 1, 'viết xong thì chọn được');
+    const sau = chon(q2);
+    assert(sau === 'ok', `viết xong thì chọn được: ${sau}`);
   }));
   check('N364 · Case do chuyển lên FT chưa có Mô tả: máy đã chạy bổ trợ (không chặn); người thêm PA thì phải có Mô tả', thu(() => {
     const c = Number(conn.prepare(`INSERT INTO sos_cases (student_id, category, topic, title, status, origin_kind, owner_user_id, detected_at, created_at, updated_at)
