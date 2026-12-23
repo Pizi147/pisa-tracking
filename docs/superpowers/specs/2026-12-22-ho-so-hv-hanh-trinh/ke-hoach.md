@@ -126,6 +126,7 @@ Mỗi phần: dựng → `npx tsc -p tsconfig.web.json --noEmit` → `kiem.mjs -
 - **Xong khi:** BPXL chỉ thấy Phối hợp, không có lệnh gọi `y-thuc`; `?case=`, `?viec=` từ chuông mở đúng việc.
 
 ### Phần 8 · Lộ trình cũ và mọi trạng thái
+- [ ] **N391:** dải "Sắp chuyển" có nút **Đổi ngày** trước **Huỷ quyết định**, mở panel Chuyển lớp đang có. Hiện khi `nut` có `huy-lenh` và có `lopDich`. Bấm thử: đổi tuần rồi Lưu, dải ghi tuần mới, Hoàn tác về tuần cũ; quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên; GVCN không thấy nút.
 **Chờ Đợt 13 vào main và đã kéo về nhánh** (cờ `chiXem`, `loTrinh{nhan, dong, choDiem, chiXem}`, `coTheNhapThiThat` mở cho GV lớp cũ, N363); nhãn "Chỉ xem" ở Đợt 14.
 - [ ] Chạy lại phần 1–7 với lộ trình đã đóng; dòng "Ghi vào <tên lộ trình>, lộ trình đã xong" ở mọi chỗ ghi; Nhận xét cuối theo ý 5.
 - [ ] Đủ trạng thái mục 5 của `thiet-ke.md`; gỡ khối cũ; viết `khop-khac.md` (khung → khối → ảnh, bảng thao tác TRƯỚC → SAU).

@@ -8,7 +8,7 @@ Số kế tiếp: luật **N390** · mockup **v63** · đợt **Đợt 22** · m
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Check lại trên `5003111ac`: build, nhóm 2, 3 đạt; đang chạy hai nhóm một lúc. Xong thì ghép main, đẩy, mở PR, gửi ảnh cho PTA. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317 mở (`9f8123216`), check đạt. Chờ chủ SP duyệt ảnh + PTA rà mã xong (quyền, điểm, Case đã đọc; phần lớp / phân công / web hai agent đang đọc). PTA rà mã xong, đã gửi sáu lỗi. Khung v63 (N390) chủ SP đã duyệt, đã giao. Xong thì check đầy đủ một lượt, gửi ảnh hai hộp, PTA rà diff rồi xin chủ SP gộp. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Đầu cột Báo cáo PH xong `64b04ea2f`, PTA xem đạt. Còn: cột được giao phải viết được ngay ở tab lớp. Gộp nhánh Đợt 13 `5003111ac` rồi check luôn; mở PR sau khi Đợt 13 vào main. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Bốn việc xong `3f3e0769d`, PTA rà hai lượt, đang sửa. Lỗi chính: `db.ts` đếm ghi trước khi `BEGIN` / `run` chạy, nên lần lưu đầu sau lúc rảnh không được thử lại; `mywork.ts` `gvcnLop` giữ map dở. Sửa xong thì check, chưa push. `/my-work` "Tất cả" còn 34 / 37 lượt mạng, trên mức 30. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
