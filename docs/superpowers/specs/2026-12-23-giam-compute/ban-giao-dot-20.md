@@ -1,6 +1,6 @@
 # Bàn giao Đợt 20 · Việc 1 (N387)
 
-Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Đã gộp main `ae59d92b2` (có Đợt 13 và 14). PTA đã rà bản `9af63f261`: không có lỗi phải sửa. Chưa push, chưa mở PR. Check đầy đủ sau lần gộp này CHƯA chạy, chờ PTA xếp lượt; xem mục Phép kiểm. Việc 2 và Việc 3 không nằm ở đây.
+Nhánh `claude/dot-20-nho-cau-doc-748e9d`, gốc main `311f1fcff`. Đã gộp main `ae59d92b2` (có Đợt 13 và 14). PTA đã rà bản `9af63f261`: không có lỗi phải sửa. Đã vào main 24/12 (#3352); check đầy đủ trên `e568dbc9b` EXIT 0 (cloud, 8612 phép). Việc 2 và Việc 3 không nằm ở đây.
 
 | Phần | Commit | Đã làm |
 |---|---|---|
