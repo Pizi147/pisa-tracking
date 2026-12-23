@@ -289,9 +289,24 @@ trái (inset) của hàng nhóm / hàng chọn và vòng focus `0 0 0 3px var(--
 
 ## Shapes
 
-- Thẻ / panel bo 0.75rem; nút và ô nhập 0.5rem (`btn-sm` 0.4rem); ô sửa trong lưới 0.375rem.
+- Bo góc theo "Luật đồng bộ (v60)" ngay dưới: 4 · 8 · 12 · tròn; ô sửa trong lưới điểm `.o-sua` giữ 0.375rem.
 - Hai họ chip, cùng cỡ chữ 12 / 600, cao 22 px (NEN-V5): **chip tròn** (`CHIP_TRON`, bo tròn) cho tiến độ xử lý; **chip vuông** (`CHIP_VUONG`, bo 4 px, có viền) cho kết quả / mã (kỹ năng, tuần, điểm). Chip SOS `CHIP_SOS` cùng cỡ.
 - Nút lọc nhanh dạng viên (rounded-full, cao 32 px).
+
+## Luật đồng bộ (v60)
+
+Chủ SP duyệt 23/12/2026 (N372, N375), mockup `thiet-ke/v60/dong-bo.html` phương án ②. Áp cho mọi màn, hộp, menu. **Không áp trong panel** (`[data-pn]`): panel công việc giữ nguyên hình cũ, chỉ thêm điểm năm ô và nhận xét hai cột. Mục này thay các dòng cũ hơn về cùng điều.
+
+- **Bo góc**: thấp hơn 28 px → 4 · từ 28 px → 8 · khung chứa, hộp, menu → 12 · chip lọc, số đếm, ảnh đại diện → tròn. Vạch và chấm dữ liệu trong biểu đồ không tính. Dùng `rounded` · `rounded-lg` · `rounded-khung` / `rounded-xl` · `rounded-full`; trong CSS dùng biến `--bo-*`. Thay "`btn-sm` 0.4rem" và 14 cỡ lẻ.
+- **Nút**: cao 36, chữ 14 (`.btn`) · cao 32, chữ 13 (`.btn-sm`, `.nut-nho`, `.nut-them`, `.nut-xoa`, `.nut-ve`, `.nut-mui`) · cao 28 trong ô bảng. Chữ 500, nút chính 600. Không tự đặt chiều cao khác. Thay "máy tính 40 px".
+- **Rê chuột**: nút đổi nền và viền · link, số bấm được gạch chân · dòng và mục menu đổi nền · ô nhập viền nhấn · chip lọc như nút.
+- **Viền bàn phím**: 2 px màu nhấn, cách ô 2 px; khung cắt mép thì vẽ vào trong. Không vòng sáng riêng. Thay "vòng focus `0 0 0 3px`" (lưới điểm giữ cách riêng, N136).
+- **Hộp cạnh nút và menu**: nền `surface`, viền `--line-strong`, bo 12, bóng `--bong-noi`.
+- **Hộp hỏi giữa màn**: tên 16 đậm, ✕ `NUT_DONG` 36 cách mép 8, hai nút dồn phải, nút chính ngoài cùng và ghi đúng việc. Chỉ cho hậu quả lớn hoặc dễ mất chữ.
+- **Đang chọn, đang mở**: nền `--accent-soft` + viền 1 px `--accent` đủ bốn cạnh. Bỏ vạch trái 3 px (thay HTT-6).
+- **Đầu bảng**: nền `surface-2`, vạch dưới `--line-strong`; giữa hai cụm cột có vạch dọc.
+- **Dải số** `.dai-cs`: số 20 / 28 đậm, nhãn nhạt ngay cạnh.
+- **Màu dữ liệu** hồng Mock Test, xanh trên lớp và ô nền đỏ dưới kỳ vọng: chỉ ở Hồ sơ HV.
 
 ## Components
 
