@@ -12,7 +12,7 @@ Viết 23/12/2026, từ phiên "PTA Design UI/UX" (`local_9752be68-a7d3-4ef3-99a
 | Đồng bộ, bước 4 (4.0 → 4.6) | Chờ Đợt 13 và 14 vào main |
 | Bước 5: rà, bấm thử một lượt, check đầy đủ, một PR | Sau cùng |
 
-Phiên PTA Plan (`local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`) nhắn khi mỗi đợt gộp xong. Kéo về bằng `git merge origin/main`, không rebase.
+Từ 23/12 tối phiên "PTA Design UI/UX 2" (`local_707aa269-3235-4293-acd2-5b0405da106c`) làm tiếp. Phiên PTA Plan mới (`local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`) nhắn khi mỗi đợt gộp xong. Kéo về bằng `git merge origin/main`, không rebase.
 
 ## Đọc theo thứ tự
 
@@ -54,7 +54,14 @@ Bo góc 4 / 8 / 12 / tròn. Nút cao 36 / 32 / 28. Mỗi loại một kiểu rê
 
 ## Chưa kiểm
 
-`npm run check` đầy đủ chưa chạy lần nào trên nhánh; hỏi PTA lượt. Chưa thử tay: chép SĐT · khung thi thật với vai GVCN / Head và ở 1280 · gia hạn · Huỷ hẹn · sửa lựa chọn Học tiếp / Kết thúc đã lưu · panel Lộ trình mới từ Công việc · 7 lộ trình ở 1280 · mục ⋯ theo vai · hộp Sửa lịch thi khi đã chốt ngày · "Điền Target" · so số với phiếu Test · hồ sơ lớp (`classes/TienDoLop.tsx`) · vai TVV / BPXL ở tab Hành trình · mở vi phạm từ bảng.
+`npm run check` đầy đủ chưa chạy lần nào trên nhánh; hỏi PTA lượt.
+
+## Để bấm thử cuối
+
+Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP 23/12 tối: "bỏ bấm thử bớt đi, xong hết thì bấm thử sau"). Mỗi phần vẫn mở đúng màn vừa sửa, chụp ảnh, chạy máy kiểm. Ca cần bấm tay ghi thêm vào đây, cả web bấm một lượt khi mọi đợt xong.
+
+- Phần 1–7: chép SĐT · khung thi thật với vai GVCN / Head và ở 1280 · gia hạn · Huỷ hẹn · sửa lựa chọn Học tiếp / Kết thúc đã lưu · panel Lộ trình mới từ Công việc · 7 lộ trình ở 1280 · mục ⋯ theo vai · hộp Sửa lịch thi khi đã chốt ngày · "Điền Target" · so số với phiếu Test · hồ sơ lớp (`classes/TienDoLop.tsx`) · vai TVV / BPXL ở tab Hành trình · mở vi phạm từ bảng.
+- N391, nút Đổi ngày ở dải "Sắp chuyển" (chưa dựng, làm cùng phần 8): đổi tuần rồi Lưu thì dải ghi tuần mới, Hoàn tác về tuần cũ · quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên, bị đổi thì báo PTA · GVCN không thấy nút · quyết định Tạm dừng / Kết thúc học không có nút.
 
 ## Phải ghi vào `khop-khac.md` khi viết
 
