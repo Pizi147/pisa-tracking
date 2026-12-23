@@ -7,7 +7,8 @@
  * Điều khiển: GET /dem → { luot, noi, cau } từ lần hỏi trước (đếm lại từ 0) · POST /che-do (thân JSON) → `ngatKhiNhan: n` (n lượt tới: ngắt không trả lời),
  * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ),
  * `boLuong: true` (bỏ mọi luồng đang giữ như Turso làm sau ~10 giây rảnh: giao dịch dở bị cuộn lại, lần gọi sau gặp STREAM_EXPIRED),
- * `boLuongKhiThay: chữ` (như `boLuong`, ngay trước lượt đầu tiên có chữ đó — để mất luồng giữa một request).
+ * `boLuongKhiThay: chữ` (như `boLuong`, ngay trước lượt đầu tiên có chữ đó — để mất luồng giữa một request),
+ * `cuonSau: chữ` (lượt đầu tiên có chữ đó chạy xong, trả thành công, nhưng giao dịch bị cuộn lại và luồng bị bỏ).
  */
 import http from 'node:http';
 import type { Socket } from 'node:net';
@@ -74,7 +75,7 @@ function chayLo(c: Database.Database, buoc: { condition?: unknown; stmt: Cau }[]
   });
 }
 
-const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number }; boLuongKhiThay?: string } = {};
+const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number }; boLuongKhiThay?: string; cuonSau?: string } = {};
 const boLuong = () => { for (const c of luong.values()) { if (c.inTransaction) c.exec('ROLLBACK'); ranh.push(c); } luong.clear(); };
 const noi = new Set<Socket>();
 
@@ -87,14 +88,19 @@ function xuLy(url: string, than: any, r: http.ServerResponse): void {
     c = l;
   } else c = ranh.pop() ?? moKetNoi();
   let dong = false;
+  const cuon = !!cheDo.cuonSau && JSON.stringify(than).includes(cheDo.cuonSau);
+  if (cuon) cheDo.cuonSau = undefined;
+  const cuonNeu = () => { if (cuon && c.inTransaction) c.exec('ROLLBACK'); };
   const giu = () => {   // sqld luôn trả baton khi luồng còn mở
     if (dong) { if (c.inTransaction) c.exec('ROLLBACK'); ranh.push(c); return null; }
     const b = `b${++soLuong}`;
-    luong.set(b, c);
+    if (cuon) ranh.push(c); else luong.set(b, c);   // `cuonSau`: baton trả về đã chết
     return b;
   };
   if (url.endsWith('/cursor')) {
-    const ra = chayLo(c, than.batch.steps).flatMap((k, i): unknown[] => (!k ? [] : k.loi ? [{ type: 'step_error', step: i, error: k.loi }]
+    const kqLo = chayLo(c, than.batch.steps);
+    cuonNeu();
+    const ra = kqLo.flatMap((k, i): unknown[] => (!k ? [] : k.loi ? [{ type: 'step_error', step: i, error: k.loi }]
       : [{ type: 'step_begin', step: i, cols: k.q!.cols }, ...k.q!.rows.map((row) => ({ type: 'row', row })),
         { type: 'step_end', affected_row_count: k.q!.affected_row_count, last_insert_rowid: k.q!.last_insert_rowid }]));
     r.end([{ baton: giu(), base_url: null }, ...ra].map((x) => JSON.stringify(x)).join('\n') + '\n');
@@ -115,7 +121,7 @@ function xuLy(url: string, than: any, r: http.ServerResponse): void {
           const st = chuanBi(c, q.sql);
           return ok({ result: { params: Array.from({ length: demThamSo(q.sql) }, () => ({ name: null })), cols: cotCua(st), is_explain: false, is_readonly: /^\s*(SELECT|WITH|PRAGMA)\b/i.test(q.sql) } });
         }
-        case 'get_autocommit': return ok({ is_autocommit: !c.inTransaction });
+        case 'get_autocommit': cuonNeu(); return ok({ is_autocommit: !c.inTransaction });
         default: throw new Error(`Turso giả chưa có lệnh ${q.type}`);
       }
     } catch (e) { return { type: 'error', error: loiCua(e) }; }
@@ -135,7 +141,7 @@ const may = http.createServer((q, r) => {
       const m = JSON.parse(than);
       if (m.ngatKetNoiGiu) for (const s of noi) if (s !== q.socket) s.destroy();
       if (m.boLuong) boLuong();
-      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined, boLuongKhiThay: undefined }, m);
+      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined, boLuongKhiThay: undefined, cuonSau: undefined }, m);
       r.end('{}');
       return;
     }

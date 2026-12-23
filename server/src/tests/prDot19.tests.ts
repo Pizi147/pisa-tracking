@@ -431,6 +431,32 @@ export async function runPrDot19Tests(t: YThucTestKit) {
       console.error = loi;
       assert(dbMod.laLoiMatKetNoiTurso(e2) && dbMod.loiTrongGiaoDich(e2), `giữa giao dịch: ${e2?.message}`);
       assert(demBang('giữa-1') + demBang('giữa-2') + demBang('giữa-3') === 0, 'giữa giao dịch: có dòng đã ghi');
+      /* Giao dịch không do `tx` mở, và câu ghi của Hoàn tác ngay trước COMMIT (`henCommit` đã trống): không câu nào được ghi lẻ sau khi giao dịch mất. */
+      const sai: string[] = [];
+      const { layHoanTac } = await import('../platform/nguCanhRequest.ts');
+      const { hoanTacTuXong } = await import('../worklist/tuXong.ts');
+      for (const cheDo of ['boLuongKhiThay', 'cuonSau'] as const) {
+        const [a, b] = [`${cheDo}-a`, `${cheDo}-b`];
+        const kiem = async (ten: string, lam: (k: Database.Database) => unknown) => {
+          const k = mo(); console.error = () => {};
+          await gia.cheDo({ [cheDo]: cheDo === 'cuonSau' ? a : b });
+          const e = loiCua(() => voiKetNoi(k, () => lam(k)));
+          console.error = loi; await gia.cheDo({});
+          if (!e || demBang(a) + demBang(b) !== 0) sai.push(`${ten} · ${cheDo}: ${e ? 'có lỗi' : 'KHÔNG báo lỗi'}, ${demBang(a)} + ${demBang(b)} dòng`);
+          /* Giao dịch đã kết thúc bằng lỗi: chính kết nối đó phải ghi tiếp được, đúng một lần. */
+          const s = `${cheDo}-sau`;
+          const e2 = loiCua(() => k.prepare(CHEN).run(s));
+          if (e2 || demBang(s) !== 1) sai.push(`${ten} · ${cheDo}: ghi sau đó ${e2 ? 'lỗi ' + String(e2) : demBang(s) + ' dòng'}`);
+          conn.prepare('DELETE FROM zz_dot19 WHERE ten IN (?, ?, ?)').run(a, b, s);
+        };
+        await kiem('transaction()', (k) => k.transaction(() => { k.prepare(CHEN).run(a); k.prepare(CHEN).run(b); })());
+        await kiem('tx() lồng', () => dbMod.tx(() => { dbMod.db().prepare(CHEN).run(a); dbMod.tx(() => dbMod.db().prepare(CHEN).run(b)); }));
+        dbMod.datXetHoanTac(() => { dbMod.db().prepare(CHEN).run(b); });
+        try {
+          await kiem('Hoàn tác', () => chayTrongRequest('POST', () => { assert(layHoanTac().length === 1, 'thiếu header Hoàn tác'); return dbMod.tx(() => dbMod.db().prepare(CHEN).run(a)); }, undefined, [1]));
+        } finally { dbMod.datXetHoanTac(() => hoanTacTuXong()); }
+      }
+      assert(!sai.length, sai.join('\n      '));
     });
 
     await checkAsync('D19-5d · lượt quét nền gặp luồng đã mất: vẫn nhận được lượt và ghi được, không nuốt lỗi rồi bỏ', async () => {

@@ -77,6 +77,26 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 5. Lô gửi trước hỏng thì ghi một dòng `[turso] gửi trước n câu hỏng…` kèm lý do, không có tham số. Phép kiểm D19-2g.
 6. `prChamTrung.tests.ts` trả nguồn hạn về `dsBanHan`; `prDot10` chạy cùng tiến trình hết đỏ.
 
+## Lỗi nặng PTA thấy ở lượt rà hai (`4e46f8e46`)
+
+**Người dùng gặp:** mở Công việc, đọc hơn 10 giây rồi lưu thì nhận "Có lỗi · mã …", ô không lưu. Đã dựng lại qua API thật với Turso giả bỏ luồng: đường cũ lưu được, đường mới hỏng cả lưu trong giao dịch lẫn ghi lẻ.
+
+**Vì sao:** câu đọc không còn chạm luồng của libsql, nên lệnh ghi đầu tiên mới là câu gặp luồng đã bị Turso bỏ. Luồng bị giữ lại sau câu `RETURNING`, mà lượt quét khi mở Công việc luôn chạy một câu như vậy. libsql không tự mở luồng mới.
+
+**Rộng hơn chỗ PTA nêu:** lượt quét nền bắt lỗi rồi chỉ ghi log, nên bộ thử lại của `app.ts` không thấy và lượt quét bị bỏ (D19-5d đỏ trước khi sửa). Hàm định kỳ cũng không có bộ thử lại.
+
+**Cách sửa, khác hướng PTA gợi ý:** `db.ts` nối lại ngay trong đối tượng kết nối đang dùng rồi chạy lại đúng câu đó một lần; `app.ts` không đổi. Luật:
+
+- `STREAM_EXPIRED` / `stream not found` ở `run`, `RETURNING`, `prepare`: chạy lại, vì câu chắc chắn chưa chạy.
+- `BEGIN` hỏng vì bất kì lỗi mất kết nối nào: chạy lại, vì chưa ghi gì.
+- Đứt mạng giữa một câu ghi lẻ: báo lỗi, không chạy lại.
+- Đang trong giao dịch: báo lỗi, không nối lại. `db.ts` tự giữ dấu "mã đang mở giao dịch" (`dangGiaoDich`): thêm khi `BEGIN` xong, bỏ khi `COMMIT` xong, gọi `ROLLBACK`, hoặc `tx()` ngoài kết thúc bằng lỗi. Dấu này phủ cả `conn.transaction()`, `exec('BEGIN')` và câu ghi của Hoàn tác ngay trước COMMIT.
+- `DOC_THANG=0`: không có phần này, đúng như trước Đợt 19.
+
+**Vì sao không hỏi `inTransaction`** (PTA gợi ý hỏi cờ này trước khi chạy câu): Turso giả cuộn giao dịch lại ngay sau một câu ghi trả về thành công thì cờ đã là `false` từ trước câu kế tiếp, và câu đó bị ghi lẻ 1 dòng. Đã thử cách gợi ý, D19-5c vẫn đỏ ở ca này; dùng dấu riêng thì xanh. Chưa biết Turso thật có lúc nào làm vậy.
+
+Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[turso] luồng ghi đã bị bỏ lúc rảnh…`: sau khi lên bản chính, đếm dòng này để biết bao lâu gặp một lần.
+
 ## Ghi trong mô tả PR
 
 - `/my-work` "Tất cả" khi kết nối mới còn 34 lượt (Head) và 37 lượt (QT): chưa đạt mục tiêu ≤ 30.
@@ -92,7 +112,7 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 
 ## Phép kiểm
 
-- `prDot19`: 20 phép, mỗi việc đều thấy đỏ trước khi viết code.
+- `prDot19`: 24 phép, mỗi việc đều thấy đỏ trước khi viết code.
 - Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt.
 - Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Cả bộ và `tocDo` chưa chạy lại.
 - `tocDo`: 98 phép đạt.

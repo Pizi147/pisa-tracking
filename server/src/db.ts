@@ -21,11 +21,16 @@ const nguonDoc = new WeakMap<object, BoDoc>();
 const noiLai = new WeakMap<object, () => void>();
 /** Chỉ các lỗi này chắc chắn câu CHƯA chạy (Turso từ chối luồng trước khi đọc câu). Đứt mạng giữa chừng thì không biết. */
 const LUONG_DA_BO = /stream not found|STREAM_EXPIRED|stream has expired/i;
+/**
+ * Kết nối mà MÃ đang mở giao dịch: thêm khi `BEGIN` xong, bỏ khi `COMMIT` xong, gọi `ROLLBACK`, hoặc `tx` ngoài kết thúc bằng lỗi. Không hỏi `inTransaction` của libsql: giao dịch mất giữa chừng thì cờ đó
+ * có thể đã về `false` trong khi mã vẫn tưởng còn trong giao dịch — nối lại lúc ấy là ghi lẻ một phần. Phủ cả `tx`, `conn.transaction()`, `exec('BEGIN')`.
+ */
+const dangGiaoDich = new WeakSet<object>();
 /** Chạy `lam`; luồng đã mất từ trước thì nối lại và chạy lại MỘT lần. Không bao giờ nối lại trong giao dịch: phần đã ghi mất theo luồng, phải báo lỗi. */
 function quaLuongMat<T>(conn: unknown, lam: (lai: boolean) => T, chuaChay = (e: unknown) => LUONG_DA_BO.test(String((e as Error)?.message))): T {
   try { return lam(false); } catch (e) {
     const noi = noiLai.get(conn as object);
-    if (!noi || henCommit || (conn as Database.Database).inTransaction || !chuaChay(e)) throw e;
+    if (!noi || dangGiaoDich.has(conn as object) || !chuaChay(e)) throw e;
     noi();
     return lam(true);
   }
@@ -155,8 +160,14 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     daGhiDb();
     ghiNhanBang(sql);
     if (!/^\s*(SAVEPOINT|RELEASE)\b/i.test(sql)) { xoaNhoNeuRequestGhi(); quenTheoBang(null); }   // TD-GHI: BEGIN / COMMIT / ROLLBACK / DDL — request ghi đọc lại sau đó
-    /* `BEGIN` hỏng vì bất kì lỗi mất kết nối nào cũng chưa ghi gì. */
-    return /^\s*BEGIN\b/i.test(sql) ? quaLuongMat(this, () => execGoc.call(this, sql), laLoiMatKetNoiTurso) : execGoc.call(this, sql);
+    const [, lenh] = /^\s*(BEGIN|COMMIT|END|ROLLBACK(?!\s+TO\b))\b/i.exec(sql) ?? [];
+    if (!lenh) return execGoc.call(this, sql);
+    const mo = /^BEGIN$/i.test(lenh);
+    if (/^ROLLBACK$/i.test(lenh)) dangGiaoDich.delete(this);
+    /* `BEGIN` hỏng vì bất kì lỗi mất kết nối nào cũng chưa ghi gì. Còn dấu (`tx` lồng sau khi giao dịch ngoài đã mất) thì không nối lại. */
+    const kq = mo ? quaLuongMat(this, () => execGoc.call(this, sql), laLoiMatKetNoiTurso) : execGoc.call(this, sql);
+    if (mo) dangGiaoDich.add(this); else dangGiaoDich.delete(this);
+    return kq;
   } as unknown as typeof Database.prototype.exec;
   const prepareGoc = Database.prototype.prepare;
   const prepareNho = function (this: object, sql: string) {
@@ -580,6 +591,7 @@ export function tx<T>(fn: () => T): T {
       return out;
     } catch (e) {
       henCommit = null;
+      dangGiaoDich.delete(conn);
       /* Cuộn lại hỏng (mạng Turso đứt…) thì vẫn ném LỖI GỐC — nhưng không im lặng: ghi log. */
       try { if (conn.inTransaction) conn.exec('ROLLBACK'); } catch (e2) { logRollbackHong('giao dịch ngoài', e2); }
       xoaNho();   // PR-Dọn (Q7, quét #27): giá trị đã nhớ trong giao dịch có thể là dữ liệu vừa bị cuộn lại
