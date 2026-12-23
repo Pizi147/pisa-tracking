@@ -32,7 +32,7 @@
 | Đợt | Màn, hộp sẽ khác | Khung đã duyệt | Tình trạng 23/12 | Cần trước bước |
 |---|---|---|---|---|
 | 13 · Nhóm 1 | panel Case, ghi vi phạm, Thêm HV, Lưu trữ › Công việc theo lớp | `v58` mục cuối | đang code | 4 |
-| 13 · Nhóm 2 | hộp báo giao việc ở 6 hoặc 11 thao tác: đổi GV, chuyển lớp, tạm dừng, bước tiếp, cuối khoá… | `v58` | chờ chủ SP duyệt | 4 (không duyệt thì bỏ dòng này) |
+| 13 · Nhóm 2 | hộp báo giao việc ở 11 thao tác: đổi GV, chuyển lớp, kết thúc học, thêm HV, bước tiếp, cuối khoá… | `v58` | đã duyệt 23/12, code sau Nhóm 1 | 4 |
 | 14 | tab Lớp cũ, tìm HV cùng chi nhánh, nhãn "Chỉ xem", cảm xúc ở bình luận, ảnh đại diện (thanh trên, hồ sơ cá nhân, bình luận, dòng việc) | `v59` id `cu`, `cx`, `anh` | chưa giao, chờ máy rảnh | 4 |
 | 15 | đăng ký, quên mật khẩu, thư nhắc; bỏ thẻ Chờ duyệt tài khoản ở Quản trị | `v59` id `dk`, `qmk`, `thu` | đang code | 4 |
 | Hồ sơ HV mới | cả trang `StudentDetailPage`, khung thi thật | bản C, sẽ vào `v57` | đang rà lượt cuối; làm ngay trên nhánh này | 4 |
