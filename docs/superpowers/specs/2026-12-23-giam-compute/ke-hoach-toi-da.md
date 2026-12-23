@@ -126,7 +126,7 @@ Phép kiểm: thứ tự, số đếm và bộ lọc giống hệt bản cũ.
 
 ## Kiểm và nộp
 
-- Bấm thử một lượt cuối mỗi đợt, trước check (K13): GVCN, Head, Quản trị; lưu điểm, giao việc, xong việc, đổi góc nhìn, hai người sửa cùng lúc, để máy qua đêm.
+- Không bấm thử trước khi chủ SP duyệt (N392). Ghi vào mục "Để bấm thử cuối" của tệp bàn giao: GVCN, Head, Quản trị; lưu điểm, giao việc, xong việc, đổi góc nhìn, hai người sửa cùng lúc, để máy qua đêm.
 - Không đổi giao diện, nên không cần mockup. Việc 2 đổi lúc dữ liệu hiện lại: quay lại màn vừa lưu và xem số có đúng.
 - Thử trên bản chép `D:\Github\pisa-mig\mig.sqlite` (K22). `db.ts` giữ bộ nhớ câu lệnh (K21).
 

@@ -12,12 +12,12 @@
 |---|---|---|---|---|---|
 | **18a** | Tuần thi thật (Việc 1, 2) | `attempts/`, `cases/`, `classes/`, `worklist/`, `students/profile.ts`, `MockDetailPage.tsx`, `OMt.tsx`, phép kiểm mới `prDot18a.tests.ts` | `server/src/yThuc/`, `web/src/modules/yThuc/`, `StudentDetailPage.tsx`, `web/src/modules/students/` | main | Đợt 13, 14 vào main |
 | **18b** | Máy chủ vi phạm (Việc 3, 4, 5) | `server/src/yThuc/`, `shared/domain/yThuc.ts`, phép kiểm mới `prDot18b.tests.ts` và các phép kiểm cũ nêu ở Việc 5 | mọi tệp trong `web/`, mọi tệp của 18a | main | cùng lúc với 18a |
-| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà (`thiet-ke/v62/` đã duyệt, N388) |
+| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà (`thiet-ke/v62/` đã duyệt, N388) |
 
 - Mỗi phần: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-18a`, `dot-18b`, `dot-18c`.
 - Tệp chung chỉ thêm dòng, không sửa dòng của phần khác: `server/src/tests/run.ts`, `shared/i18n/en.ts`. Chữ tiếng Anh mới để ở tệp riêng `shared/i18n/en/dot18a.ts`, `dot18c.ts`.
 - 18a và 18b xong thì viết `ban-giao-dot-18a.md` / `-18b.md`, nhắn "PTA Plan" sha. Không bấm thử, không check đầy đủ, không push, không PR.
-- 18c là phiên khép đợt: gộp nhánh 18a vào nhánh của mình, bấm thử MỘT lượt, chờ PTA xếp lượt check, mở MỘT PR cho cả đợt.
+- 18c là phiên khép đợt: gộp nhánh 18a vào nhánh của mình, chờ PTA xếp lượt check, mở MỘT PR cho cả đợt.
 
 ## Luật
 
@@ -130,7 +130,7 @@ Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop
 ## Khép đợt (18c)
 
 1. Gộp nhánh 18a, chạy phép kiểm của cả ba phần; thử trên bản chép của `D:\Github\pisa-mig\mig.sqlite` (chép ra scratchpad trước, bản gốc chỉ đọc). Không có migrate: cần cột mới thì dừng, hỏi PTA.
-2. Bấm thử MỘT lượt (`nguoi-dung-bam-thu`), 12 tới 15 tình huống, vai GVCN, GV bộ môn, TVV, Head: ghi lúc chờ Head rồi Head duyệt / từ chối; ghi lúc chờ TVV; hộp hỏi đưa vào / tạo mới / đóng; lần đủ 8; hai lần cùng chờ Head; Hoàn tác; Case và phiếu điểm của HV thi bù một kỹ năng.
+2. Không bấm thử trước khi chủ SP duyệt (N392). Chép các tình huống sau vào tệp bàn giao, mục "Để bấm thử cuối", và viết phép kiểm máy cho phần máy chủ của chúng: vai GVCN, GV bộ môn, TVV, Head: ghi lúc chờ Head rồi Head duyệt / từ chối; ghi lúc chờ TVV; hộp hỏi đưa vào / tạo mới / đóng; lần đủ 8; hai lần cùng chờ Head; Hoàn tác; Case và phiếu điểm của HV thi bù một kỹ năng.
 3. Bảng `mã câu · trả lời · phép kiểm` (K19): A1, A2, A4, D1, D5, E1, E5, F1, F3, G3 và U5, U12, U17, U22 của `docs/pta/cau-hoi-logic.md`.
 4. Máy kiểm giao diện của `thiet-ke` trên tệp web vừa sửa. Ảnh cả màn 1440: hộp hỏi (cặp với v62, sáng và tối), phiếu điểm, Công việc có Case, panel Xử lý vi phạm 8/8, lần xử lý có mục vừa tự vào.
 5. Nhắn "PTA Plan" sha và đường dẫn ảnh. PTA chạy `/code-review high`, xếp lượt check, gửi ảnh chủ SP duyệt.

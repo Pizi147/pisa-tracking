@@ -2,13 +2,13 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N392** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N393** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh. PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh; không bấm thử (N392). PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này |
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong, PTA rà đạt tới `95971d40e` (hai lỗi ô viết bình luận và nút Dịch đã sửa, ảnh đạt). Chưa đẩy, chưa PR. Đợt 13 vào main thì PTA nhắn sha, phiên gộp main một lần, check đầy đủ, mở PR; chủ SP duyệt mới gộp. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE: PR 3325 → `311f1fcff`, chủ SP duyệt 23/12 tối. Giữ worktree tới khi Đợt 13, 14 gộp main xong (hỏi khi vướng `mywork.ts`, `db.ts`), rồi archive. Còn một điều chưa đo: số lượt mạng của đường GHI sau phần chặn ghi lẻ (`chanGhiLe` hỏi `inTransaction` mỗi câu ghi); đã nhờ phiên đo 23/12 tối, chờ bảng số |
@@ -44,6 +44,7 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
 8. Đợt 20: Việc 1 đang chạy (dot-20a). Đợt 13, 14 vào main → giao Việc 2 và 3 cùng lúc, nối nhánh Việc 1 (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
+10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
 
 ## Luật làm việc giữ nguyên
 

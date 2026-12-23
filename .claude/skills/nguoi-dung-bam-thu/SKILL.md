@@ -1,6 +1,6 @@
 ---
 name: nguoi-dung-bam-thu
-description: Use when vừa code xong một phần có giao diện hoặc logic workflow ở PISA Tracking (panel việc, tuyến, sinh việc, chuông, Công việc, quyền, sự kiện HV, lớp / HV), trước khi chạy check đầy đủ và gửi ảnh cho PTA / chủ SP; hoặc khi PTA chạy cả bộ tình huống qua đêm.
+description: Use when vừa code xong một phần có giao diện hoặc logic workflow ở PISA Tracking (panel việc, tuyến, sinh việc, chuông, Công việc, quyền, sự kiện HV, lớp / HV), CHỈ khi PTA bảo, sau khi chủ SP đã duyệt đợt đó (N392), session code không tự gọi trước check; hoặc khi PTA chạy cả bộ tình huống qua đêm.
 ---
 
 # Người dùng bấm thử
@@ -9,7 +9,9 @@ Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm th
 
 ## Khi nào
 
-**Từ 20/12 (N299, chủ SP), thắng các dòng dưới:** gọi agent MỘT lượt ở CUỐI ĐỢT (nhiều PR liên quan đã gộp một nhánh), 10–15 tình huống chính, chỉ vai bị ảnh hưởng, tối đa 30 phút. Không gọi cho từng PR, không gọi lượt hai: sửa xong session tự bấm lại đúng ca đã sửa. Ghi giới hạn này vào đề bài của agent.
+**Từ 23/12 (N392, chủ SP), thắng mọi dòng dưới:** chỉ gọi khi PTA bảo, một lượt sau khi chủ SP đã duyệt đợt. Session code không tự gọi trước check.
+
+**Từ 20/12 (N299, chủ SP), thắng các dòng dưới (trừ dòng trên):** gọi agent MỘT lượt ở CUỐI ĐỢT (nhiều PR liên quan đã gộp một nhánh), 10–15 tình huống chính, chỉ vai bị ảnh hưởng, tối đa 30 phút. Không gọi cho từng PR, không gọi lượt hai: sửa xong session tự bấm lại đúng ca đã sửa. Ghi giới hạn này vào đề bài của agent.
 
 - Phần đã chạy được và đã qua phép kiểm riêng của PR → gọi agent → sửa → RỒI mới `npm run check` đầy đủ (sửa sau check thì phải check lại).
 - Chỉ mức ① ĐỦ: PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV.
