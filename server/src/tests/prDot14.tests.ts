@@ -278,7 +278,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(/const rongLoc = !rows\.length && !\(loc === 'tat-ca' && cu\.length\)/.test(goc), 'chữ rỗng thay cả bảng');
   });
 
-  check('D14-3d · vai khác không có nhóm HV cũ; GV không dạy lớp 403; GV vào lớp sau ngày HV rời: thấy tên, không mở được hồ sơ; HV đã lưu trữ thì hết', () => thu(() => {
+  check('D14-3d · vai khác không có nhóm HV cũ; GV không dạy lớp 403; GV vào lớp sau ngày HV rời: thấy tên, HV sang chi nhánh khác thì không mở được hồ sơ; HV đã lưu trữ thì hết', () => thu(() => {
     batDauPc('2026-01-05');
     const D = addDaysIso(T, -10), sid = roiLop(D, lopKhac.id);
     assert(cuCua(P.mbManager.userId).length === 0 && cuCua(P.admin.userId).length === 0, 'Head / Quản trị');
@@ -286,7 +286,12 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(ma(() => cl.hvCuCuaLop(gvNgoai, ft)) === 403, 'GV ngoài lớp');
     assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo !== false, 'GV từng dạy phải mở được hồ sơ');
     batDauPc(addDaysIso(D, 1));
-    assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo === false, 'GV chưa từng dạy HV: không link dẫn tới 403');
+    /* N388 ③ (Đợt 22a): GV chưa từng dạy vẫn mở được hồ sơ HV CÙNG chi nhánh (N368 ④); chỉ HV sang chi nhánh khác mới không link dẫn tới 403. */
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo !== false, 'HV cùng chi nhánh: mở được');
+    const xa = mot(`SELECT id, branch_id AS cn FROM classes WHERE status = 'active' AND branch_id <> (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id`, ft);
+    conn.prepare(`UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'`).run(xa.id, sid);
+    conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(xa.cn, sid);
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo === false, 'HV sang chi nhánh khác: không link dẫn tới 403');
     conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(T, sid);
     assert(!cuCua(gvLop).some((r) => r.id === sid), 'đã lưu trữ');
   }));

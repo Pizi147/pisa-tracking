@@ -310,6 +310,16 @@ export type WorkGroupKey =
  */
 export const MOC_KHAI_BAC = '2026-11-17';
 export const tuNgayKhaiBac = (today: string): string => { const cu = addDays(today, -(HAN_HANG.khai_bac - 1)); return cu < MOC_KHAI_BAC ? cu : MOC_KHAI_BAC; };
+/**
+ * N401 ③: HV mới tinh không sinh việc trên — chỉ HV có lớp, lộ trình hoặc vi phạm bắt đầu TRƯỚC tuần được thêm vào web (giờ VN). Lớp / lộ trình tạo sau khi thêm
+ * (đổi lớp, lộ trình mới) không tính: phần đó web đã ghi. Dùng chung cho dòng mở và việc đã khai (`viecDaXong`); hộp thêm HV xét cùng mốc (`xemTruocNhap`).
+ */
+export const HV_TUNG_HOC_SQL = (s: string): string => {
+  const tuan = `date(${s}.created_at, '+7 hours', 'weekday 0', '-6 days')`;
+  return `(EXISTS (SELECT 1 FROM enrollments th WHERE th.student_id = ${s}.id AND th.started_at < ${tuan})
+    OR EXISTS (SELECT 1 FROM learning_cycles th WHERE th.student_id = ${s}.id AND th.started_at < ${tuan})
+    OR EXISTS (SELECT 1 FROM violations th WHERE th.student_id = ${s}.id AND th.occurred_on < ${tuan}))`;
+};
 export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /*
    * XÁC ĐỊNH NGUYÊN NHÂN (rulebook v3, S04) — Case tự tạo từ Mock Test FT và từ Giữa khoá lớp thường (PR-LT2a).
@@ -2235,7 +2245,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       `SELECT s.id, s.full_name, e.class_id, c.code, c.branch_id, substr(s.created_at, 1, 10) AS tao, (SELECT value FROM demo_config WHERE key = ?) AS len FROM enrollments e
          JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN classes c ON c.id = e.class_id
-        WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ?
+        WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ? AND ${HV_TUNG_HOC_SQL('s')}
         ORDER BY s.full_name`,
     ).all(KHOA_QUA_HAN_CHUNG, JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
   }

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
-import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt, docSoDienThoai } from '../../../shared/domain/index.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, loi, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
@@ -123,6 +123,13 @@ function nextUserCode(conn: any): string {
   }
 }
 
+/** SĐT tài khoản: cùng hàm với SĐT học viên và ô ở form đăng ký; trống → null. Câu lỗi không lặp lại chữ đã gõ. */
+function docSdt(v: unknown): string | null {
+  const d = docSoDienThoai(v);
+  if (d.loi) throw badRequest(`Điện thoại: ${d.loi}.`);
+  return d.sdt;
+}
+
 type FormDangKy = {
   email: string; password: string; fullName: string; phone?: string | null; branches?: string[]; skills?: string[]; role?: unknown;
 };
@@ -137,7 +144,7 @@ export function kiemDangKy(input: FormDangKy) {
   const password = checkPassword(input.password);
   const fullName = chuTuDo(input.fullName, 'Họ tên', 100) ?? '';   // PR-Dọn (Q4, quét #23)
   if (!fullName) throw badRequest('Nhập họ tên.');
-  const phone = chuTuDo(input.phone, 'Điện thoại', 20);
+  const phone = docSdt(input.phone);
   /* OV-13e: danh sách trắng — Quản trị, GĐCN, Lead, Head tutor, vai lạ → 400. Form cũ không gửi vai = GV. */
   const role = input.role ?? 'teacher';
   if (!(VAI_DANG_KY as readonly unknown[]).includes(role)) throw badRequest('Vai đăng ký không hợp lệ.');
@@ -613,7 +620,7 @@ export function adminUpdateAccount(p: Principal, userId: number, input: {
       throw conflict(`Email ${moi.email} đã có tài khoản khác dùng.`);
     }
   }
-  if (input.phone !== undefined) moi.phone = chuTuDo(input.phone, 'Điện thoại', 20);
+  if (input.phone !== undefined && input.phone !== u.phone) moi.phone = docSdt(input.phone);   // số cũ sai gửi lại nguyên thì không chặn ô khác
   if (input.title !== undefined) moi.title = chuTuDo(input.title, 'Chức danh', 100);
   if (input.extraEmails !== undefined) {
     if (!Array.isArray(input.extraEmails)) throw badRequest('Email khác: cần danh sách.');

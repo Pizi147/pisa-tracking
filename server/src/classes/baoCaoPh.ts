@@ -423,13 +423,23 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
     if (t[qh ? 1 : 2] !== String(c.id)) continue;   // GLOB `*` qua cả ":" — đúng lớp ở đúng vị trí
     const d = dot.ds.find((x) => x.ma === t.slice(qh ? 2 : 3).join(':'));
     if (!d) continue;
-    const phan = qh ? dot.bo.map((x) => x.khoa)
-      : [...nguoiPhanDot(dongPcBc([c.id]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === Number(t[1]))).map(([ph]) => ph);
+    const phan = qh ? dot.bo.map((x) => x.khoa) : phanCuaGv(c.id, d, Number(t[1]), homNay);
     if (!phan.length) continue;   // rà bảo mật Đợt 3: khoá không còn phần nào → không mở đợt (danh sách HV)
     const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
     for (const ph of phan) if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
   }
   return m;
+}
+
+/** Phần GV `gv` đứng tên ở đợt = phần của việc `bc-ph:{GV}:{lớp}:{đợt}` — đổi người việc đó là đổi mọi phần này. */
+const phanCuaGv = (classId: number, d: DotBc, gv: number, homNay: string): string[] =>
+  [...nguoiPhanDot(dongPcBc([classId]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === gv)).map(([ph]) => ph);
+/** Đợt 24a mục 8: tên ngắn các phần của việc, theo thứ tự cột — hộp Đổi người ghi rõ phần nào đổi theo. */
+export function tenPhanCuaViec(gv: number, classId: number, ma: string, homNay = demoToday()): string {
+  const dot = dotCuaLop(docLop(classId), homNay), d = dot?.ds.find((x) => x.ma === ma);
+  if (!dot || !d) return '';
+  const co = phanCuaGv(classId, d, gv, homNay);
+  return dot.bo.filter((x) => co.includes(x.khoa)).map((x) => x.ngan).join(', ');
 }
 
 /** N388 ①: người ĐANG GIỮ việc của từng GV cột (người được giao thay, không thì chính GV), mỗi người một lần — tên ở đầu cột tab Báo cáo PH và ở Theo dõi. Chỉ để ghi tên, không phải quyền viết. */
@@ -492,6 +502,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
 
 /**
  * ĐIỂM GỐC (đặc tả §6, §10) — MỘT câu cho cả nhóm em: FT = band của lượt Mock gần nhất có điểm trong tháng của đợt (tuần thi thuộc tháng đó);
+ * N401 ②: tháng, hạn, thứ tự đều theo tuần thi của ĐÚNG kỹ năng (W1 / W2 = Writing), kỹ năng chưa có tuần riêng → tuần của lượt;
  * lớp thường = điểm / tổng của lượt Progress / Final ở lớp này. Lượt huỷ, dấu "-" không có điểm thì bỏ.
  */
 export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly number[]): Map<number, DiemGocBc> {
@@ -503,9 +514,9 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
   const cp = !ft && d.loai === 'thang';   // KET-PET-BC: đợt tháng lớp liên tục = Checkpoint của lớp có tuần thi trong tháng
   const trongHan = '(pr.week_start IS NULL OR pr.week_start <= ?)';
   const rows = db().prepare(
-    `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, ${tuanKnSql('a.id', 'sc.skill', 'pr.week_start')} AS tuan, sc.band, sc.raw_score, sc.raw_total
+    `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, pr.week_start AS tuan, sc.band, sc.raw_score, sc.raw_total
        FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill = ?
-       LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
+       LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = ${tuanKnSql('a.id', 'sc.skill', 'a.planned_period_id', 'id')}
       WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled'
         AND ${ft ? `a.kind = 'mock' AND sc.band IS NOT NULL AND ${them ? trongHan : 'pr.year = ? AND pr.month = ?'}`
           : `${them ? "a.kind IN ('progress', 'final', 'checkpoint')" : cp ? "a.kind = 'checkpoint'" : 'a.kind = ?'} AND a.class_id = ? AND sc.raw_score IS NOT NULL${them ? ` AND ${trongHan}` : cp ? ' AND pr.year = ? AND pr.month = ?' : ''}`}

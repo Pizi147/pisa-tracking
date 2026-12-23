@@ -23,6 +23,7 @@ import {
   type DinhNghiaCot, type DongBaiThuong, type DongPa, type DongViecHan, type TabViecHan, type DongViPham, type DongViPhamEm, type DongViPhamLop, type TrangThaiVp, type DongLuotDiem, type DongTangGiam, type DongThiThatBang, type KnThiBang, type EntrySkill, type KieuBangLuot, type KnLuot, type ODiemLuot,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { chuLamMuon } from '@shared/i18n/chuTre.ts';
 import { NutDiemMt } from '../modules/fasttrack/NutDiemMt.tsx';
 
 /** Cột bảng lượt → ô `assessment_scores` (N120: mở hộp chấm). */
@@ -528,7 +529,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const ttVc = (h: HVc) => {
     const k = ttViec(h);
     return k === 'dung' ? <span className="font-semibold text-ok">✓ {t('Đúng hạn')}</span>
-      : k === 'muon' ? <span className="font-semibold text-late">{t('Làm muộn {n} ngày', { n: h.treNgay ?? 0 })}</span>
+      : k === 'muon' ? <span className="font-semibold text-late">{chuLamMuon(h.treNgay)}</span>
       : <span className="font-semibold text-late">{t('Chưa làm')}</span>;   // chủ SP 24/11: quá hạn nói bằng NGÀY tô đỏ ở cột Hạn, không "quá n ngày"
   };
   const ngayLam = (h: HVc) => (h.ngayXong ? (laBai ? t('nhập {ngay}', { ngay: ddmm(h.ngayXong) }) : t('đã làm {ngay}', { ngay: ddmm(h.ngayXong) })) : null);
