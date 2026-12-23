@@ -9,11 +9,13 @@ export async function runPrDot22aTests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const students: any = await import('../students/students.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
-  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
+  const { chayTrongRequest, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal, moXemCaCn } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const dx: any = await import('../duyet/deXuatSua.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
+  const cl: any = await import('../classes/classes.ts');
+  const profile: any = await import('../students/profile.ts');
   console.log('\nĐỢT 22a · Lỗi có sẵn ở máy chủ');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -163,5 +165,46 @@ export async function runPrDot22aTests(t: any) {
     const l = lop(), a = em(l), id = duyetDoi(a, l, 'LT2'); suaTiep(a);
     const e = vanHuy(id);
     assert(!e && lt(a).route === 'LT1' && lt(a).route_ten === null && trangThai(id) === 'cho', `${e?.message} ${JSON.stringify(lt(a))}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 3 · HV cũ mở được hồ sơ (N388 ③)
+  const CP = get(`SELECT id FROM branches WHERE code = 'CP'`).id as number;
+  /** HV rời lớp `l` 10 ngày trước, sang lớp `den` (chi nhánh `cn`). */
+  const roi = (l: number, den: number, cn = MB) => {
+    const a = em(l), D = addDays(TODAY, -10);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?`).run(D, a.sid, l);
+    them(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, a.sid, den, D, NOW);
+    conn.prepare('UPDATE students SET branch_id = ? WHERE id = ?').run(cn, a.sid);
+    return a;
+  };
+  /** GV vào lớp `l` ngày `tu`. */
+  const gvTu = (l: number, tu: string) => { const u = nguoi(); conn.prepare('UPDATE teacher_assignments SET effective_from = ? WHERE id = ?').run(tu, gan(l, u, 'listening')); xoaNho(); return u; };
+  const cuCua = (u: number, l: number) => { xoaNho(); return cl.hvCuCuaLop(loadPrincipal(u), l) as any[]; };
+
+  check('D22A-3a · GV vào lớp sau ngày HV rời: HV còn cùng chi nhánh thì bấm được và trang mở chỉ xem; HV sang chi nhánh khác thì chỉ có tên; GV từng dạy như cũ', thu(() => {
+    const l = lop(), gan1 = roi(l, lop()), xa = roi(l, lop(CP, 'CP'), CP);
+    const moi = gvTu(l, addDays(TODAY, -5)), cuGv = gvTu(l, '2026-01-05');
+    const ds = cuCua(moi, l), h = (s: { sid: number }, x = ds) => x.find((r) => r.id === s.sid);
+    assert(h(gan1) && h(xa), `thiếu HV cũ: ${ds.map((r) => r.id)}`);
+    assert(h(gan1).xemHoSo !== false, 'HV còn cùng chi nhánh mà không bấm được');
+    assert(h(xa).xemHoSo === false, 'HV sang chi nhánh khác mà vẫn có link');
+    const cu = cuCua(cuGv, l); assert(h(gan1, cu).xemHoSo !== false && h(xa, cu).xemHoSo !== false, 'GV từng dạy');
+    const mo = (u: number, sid: number) => { xoaNho(); return profile.studentProfile(moXemCaCn(loadPrincipal(u)), sid); };
+    const v = mo(moi, gan1.sid).viewer;
+    const nutGhi = Object.entries(v).filter(([k, x]) => x === true && k !== 'chiXemCaCn').map(([k]) => k);
+    assert(v.chiXemCaCn === true && !nutGhi.length, `nhãn Chỉ xem: ${v.chiXemCaCn}, nút ghi: ${nutGhi}`);
+    assert(loiCua(() => mo(moi, xa.sid))?.status === 403, 'trang HV chi nhánh khác phải 403');
+    assert(!(cl.classRoster(loadPrincipal(moi), l) as any[]).some((r) => r.id === gan1.sid), 'bảng chính không đổi');
+  }));
+  check('D22A-3b · số câu đọc của nhóm HV cũ không tăng theo số HV', thu(() => {
+    const dem = (n: number) => {
+      const l = lop(), sang = lop(); for (let i = 0; i < n; i++) roi(l, sang);
+      const p = loadPrincipal(gvTu(l, addDays(TODAY, -5))); xoaNho();
+      let c = 0; const goc = conn.prepare.bind(conn); (conn as any).prepare = (q: string) => { c += 1; return goc(q); };
+      try { assert(chayTrongRequest('GET', () => cl.hvCuCuaLop(p, l)).length === n, 'dựng'); } finally { (conn as any).prepare = goc; }
+      return c;
+    };
+    const it = dem(2), nhieu = dem(8);
+    assert(it === nhieu, `2 HV: ${it} câu, 8 HV: ${nhieu} câu`);
   }));
 }

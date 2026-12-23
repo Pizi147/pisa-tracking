@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -339,9 +339,11 @@ export function hvCuCuaLop(p: Principal, classId: number) {
   if (lopDayDu().get(classId)?.status === 'finished') return [];   // lớp đã kết thúc: bảng chính vốn có mọi HV từng học
   const cu = new Map(hvRoiLop(p, classId).filter((r) => !p.boTro?.some((b) => b.studentId === r.studentId)).map((r) => [r.studentId, r]));
   if (!cu.size) return [];
+  const xem = moXemCaCn(p);   // N388 ③: link theo đúng quyền trang Hồ sơ HV (GV xem HV cùng chi nhánh, N368 ④)
+  napTruocPhamVi([...cu.keys()]);   // một câu cho cả nhóm, không ba câu mỗi HV
   return dongRoster(p, classId, { ...hocVienCuaLop(p, classId, undefined, [...cu.values()].map((r) => r.ghiDanh)), finished: true }).map((d) => {
     const r = cu.get(d.id)!;
-    return { ...d, ketThucVi: null, ...(r.daDay || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: d.id }) ? {} : { xemHoSo: false }), hvCu: { lopMoi: r.lopMoi, den: r.den } };
+    return { ...d, ketThucVi: null, ...(r.daDay || can(xem, PERMISSIONS.STUDENT_VIEW, { studentId: d.id }) ? {} : { xemHoSo: false }), hvCu: { lopMoi: r.lopMoi, den: r.den } };
   });
 }
 
