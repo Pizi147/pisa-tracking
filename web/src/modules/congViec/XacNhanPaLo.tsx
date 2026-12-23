@@ -25,7 +25,7 @@ const RIENG_TRONG: Rieng = { mo: false, moTa: '', batDau: '', nguoi: null, chon:
 /** Rà #412: ~40 câu SQL / PA, Netlify cắt lời gọi sau 10 s → gửi tuần tự từng lô ≤ 3 PA. */
 const LO = 3;
 /** Bảng Chọn PA: HV · SOS · PA đang chạy · Chọn PA · Sửa riêng. */
-const COT_CHON = 'grid grid-cols-[minmax(0,1.2fr)_56px_minmax(0,1fr)_264px_84px] items-center gap-x-3';
+const COT_CHON = 'grid grid-cols-[minmax(0,1fr)_44px_minmax(0,1.16fr)_258px_84px] items-center gap-x-2';
 
 /**
  * XÁC NHẬN PA CÙNG LÚC (OV-13c, chủ SP 15/10 Q4; mockup OV-13 §3a) — dòng gộp Case SOS FT cùng lớp + tuần thi + mức SOS. Em tick sẵn (bỏ tick được);
