@@ -379,9 +379,9 @@ const docDiemDauVao = (students: readonly any[]) => {
 
 /**
  * Đợt 20 Việc 3 (N387): câu đọc của bảng HV không chờ nhau, để hồ sơ lớp gửi trước (`docTruoc`) — đúng các hàm và tham số `dongRoster` chạy thật.
- * `hv`: HV của bảng (`hocVienCuaLop`, đã giữ bằng `lan`).
+ * `hv`: HV của bảng (`hocVienCuaLop`, đã giữ bằng `lan`). `ckCu`: % Cuối khoá kèm HV cũ, đọc trước (xem `docHoSoLop`).
  */
-function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeof hocVienCuaLop>): (() => unknown)[] {
+function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeof hocVienCuaLop>, ckCu?: () => unknown): (() => unknown)[] {
   const sids = () => hv().students.map((s) => s.id as number);
   const luot = lan(() => docLuotCuaEm(sids()).map((a) => a.id as number));
   const ratio = () => programmeOfClass(classId)?.scoringMode === 'ratio', today = demoToday();
@@ -390,7 +390,7 @@ function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeo
     () => hv().finished && diemCuaLuot(luot()), () => loadBundle(luot()), () => !ratio() && tuanVangCu(luot()), () => !ratio() && dotHoanTatMany(luot(), today),
     () => sauThiTheoEm(sids(), today), () => docThiThatCuaEm(hv().students), () => caseMoTheoEm(sids()),
     () => standingFor(sids(), hv().finished ? classId : undefined), () => canhBaoTheoHocVien(p, classId), () => tiepTheoTheoHocVien([classId]),
-    () => ratio() && emChuaCoLenh([classId]), () => ratio() && emChoDuyetChuyenLop(sids()), () => ratio() && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: hv().finished }),
+    () => ratio() && emChuaCoLenh([classId]), () => ratio() && emChoDuyetChuyenLop(sids()), () => { if (ratio()) { ckCu?.(); cuoiKhoaTheoHocVien(classId, undefined, { daRoi: hv().finished }); } },
     () => ratio() && docLenhDaChot(classId), () => docDiemDauVao(hv().students),
     () => !ratio() && hv().students.forEach((s) => s.status === 'active' && lichMtCua(hv().lop, s.route)),
   ] as (() => unknown)[]).map((f) => () => hv().students.length && f());
@@ -827,16 +827,17 @@ const docDoiChoVaGopY = (classId: number) => db().prepare(
   ).all(classId, classId) as any[];
 const emDangHocCua = (classId: number) => ghiDanhLop(classId).filter((e) => e.status === 'active' && !e.archived).map((e) => e.studentId);
 /** Đợt 20 Việc 3 (N387): câu đọc của `classOverview` không chờ nhau, như `docDongRoster`. */
-function docTongQuan(p: Principal, classId: number): (() => unknown)[] {
+function docTongQuan(p: Principal, classId: number, ckCu: () => unknown): (() => unknown)[] {
   const homNay = demoToday(), finished = lopDayDu().get(classId)?.status === 'finished';
   const tomTat = lan(() => listClassSummaries(p, { classId }).rows.find((r) => r.id === classId));
   const em = lan(() => new Map([[classId, emDangHocCua(classId)]]));
   const cuoiKhoa = () => { const s = tomTat(); return !!s && programmeOfClass(classId)?.scoringMode === 'ratio' && mocKetKhoa(s as TienDoMoc, homNay).tuCuoiKhoa && !!em().get(classId)!.length; };
   return [() => docLopTongQuan(classId), () => docPhanCongLop(classId), () => docKyNangLop(classId), () => docDoiChoVaGopY(classId), () => nhapDiemTheoEm(p, [classId], homNay, () => classId),
-    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows), () => soEmCanXuLyYThuc(p, classId), () => chipBaoCaoPh(p, classId), em,
+    /* Huy hiệu Ý thức gồm cả HV tạm dừng: đọc trước, việc của HV đang học dùng lại. */
+    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows, () => soEmCanXuLyYThuc(p, classId)), () => chipBaoCaoPh(p, classId), em,
     ...(finished ? [() => classProgressMany([classId])] : [tomTat,
       () => { const s = tomTat(), l = lopDayDu().get(classId); return s && daiLop(p, classId, { pr: s as TienDoMoc, ft: l?.is_fast_track === 1, ct: l?.programme_code ?? null }); },
-      () => cuoiKhoa() && cuoiKhoaTheoHocVien(classId, em().get(classId)!), () => cuoiKhoa() && tomTatLuotCuaLop(classId)])];
+      () => { if (cuoiKhoa()) { ckCu(); cuoiKhoaTheoHocVien(classId, em().get(classId)!); } }, () => cuoiKhoa() && tomTatLuotCuaLop(classId)])];
 }
 /**
  * Đợt 20 Việc 3 (N387): câu đọc của Tổng quan, bảng HV, HV cũ và Case của hồ sơ lớp, để trang gửi trước (`docTruoc`). `co`: phần được xin; `docCases`: phần `cases`.
@@ -846,7 +847,9 @@ export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => 
   const hv = lan(() => hocVienCuaLop(p, classId));
   const cu = lan((): ReturnType<typeof hvCuCua> => (lopDayDu().get(classId)?.status === 'finished' ? new Map() : hvCuCua(p, classId)));
   const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, lop: null, students: [] }));
-  return [...(co('overview') ? docTongQuan(p, classId) : []), ...(co('roster') ? docDongRoster(p, classId, hv) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
+  /* Nhóm HV cũ cần % Cuối khoá của cả HV đang học lẫn HV đã rời: đọc trước, Tổng quan và bảng HV dùng lại, không gửi câu thứ hai cho cùng lượt. */
+  const ckCu = () => co('hvCu') && cu().size && programmeOfClass(classId)?.scoringMode === 'ratio' && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: true });
+  return [...(co('overview') ? docTongQuan(p, classId, ckCu) : []), ...(co('roster') ? docDongRoster(p, classId, hv, ckCu) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
     if (co('overview')) listCases(p, { classId });
     const bang = co('roster') && hv().students.length > 0;
     if (bang) listCases(p, { classId, anSauThi: true });

@@ -314,7 +314,8 @@ export function nhoTheoId<T extends object>(tienTo: string, ids: number[], doc: 
   if (!s || s.nho === null) return doc(ids);
   const tb = bang && s.ghi ? (s.theoBang ??= new Map()) : null;
   const lay = (k: string): unknown => (tb ? tb.get(k)?.giaTri : s.nho!.get(k) ?? (bang ? khoNgoai(s, k)?.giaTri : undefined));
-  const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined);
+  /* Xếp theo id: hai nơi hỏi cùng một tập khác thứ tự ra cùng một câu (`docTruoc` gửi một lần). */
+  const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined).sort((a, b) => a - b);
   if (thieu.length) {
     const moi = doc(thieu);
     for (const id of thieu) {
