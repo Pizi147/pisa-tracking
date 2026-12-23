@@ -4,6 +4,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import { MO_LAN } from './DongYt31.tsx';
 import type { TomTuyen } from './kieu.ts';
+import { gioNayCua } from '../../lib/dongHo.ts';
 import { DauQuaHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
 /*
@@ -34,8 +35,8 @@ export function NhomLop({ tieu, dem, dauCot, children }: { tieu: string; dem: st
 }
 
 /** Hạn dd/mm/yy: màu `LOP_MUC_HAN` theo `mucHan`; quá hạn thêm ⚠ trước ngày (so-tay B27 · chủ SP 16/12), không "Quá hạn n ngày". */
-export function HanO({ han, homNay }: { han: string; homNay: string }) {
-  const m = mucHan(han, homNay);
+export function HanO({ han, gio, homNay }: { han: string; gio?: string | null; homNay: string }) {
+  const m = mucHan(han, homNay, gio, gioNayCua(homNay));
   return <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <DauQuaHan />}{ngayNgan(han)}</span>;
 }
 
@@ -118,7 +119,7 @@ export const DauCotDang = () => (
 );
 
 /** Một khối của dòng: một lần xử lý (bấm → panel của lần, có Tuyến), hoặc các vi phạm ghi nhận / nhắc nhở (không hạn, không bước). */
-export type KhoiCho = { key: string; vp: ReactNode; han: string | null; buoc: ReactNode | null; onMo: (() => void) | null; cuoi?: ReactNode };
+export type KhoiCho = { key: string; vp: ReactNode; han: string | null; gio?: string | null; buoc: ReactNode | null; onMo: (() => void) | null; cuoi?: ReactNode };
 /** DÒNG "VI PHẠM ĐANG CHỜ" (v44 D6): một HV một dòng, các khối xếp dọc; mọi khối không bước thì hai cột cuối ghi "–" một lần. */
 export function DongDang({ id, ten, hv, khoi, homNay, mo, cuoi }: { id: string; ten: string; hv: ReactNode; khoi: KhoiCho[]; homNay: string; mo: boolean; cuoi?: ReactNode }) {
   const KHONG = <span className="text-[13px] text-faint">–</span>;
@@ -134,7 +135,7 @@ export function DongDang({ id, ten, hv, khoi, homNay, mo, cuoi }: { id: string; 
                 <div {...dongBam(k.onMo, t('Mở việc Vi phạm · {ten}', { ten }))}
                   className={`grid gap-x-4 gap-y-1 px-4 py-[3px] max-sm:px-3 [@container(min-width:640px)]:items-baseline ${LUOI_KHOI} ${k.onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''}`}>
                   <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">{k.vp}</span>
-                  <span className="[@container(min-width:640px)]:text-right">{k.han ? <HanO han={k.han} homNay={homNay} /> : !trong && KHONG}</span>
+                  <span className="[@container(min-width:640px)]:text-right">{k.han ? <HanO han={k.han} gio={k.gio} homNay={homNay} /> : !trong && KHONG}</span>
                   <span className="min-w-0">{k.buoc ?? (!trong && KHONG)}</span>
                 </div>
                 {k.cuoi}

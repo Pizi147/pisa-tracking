@@ -10568,6 +10568,9 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
+const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
+await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 23b (N397): chuông gộp dòng, câu của dòng (hàm thuần). */
 const { runPrDot23bTests } = bocTep('prDot23b', await import('./prDot23b.tests.ts'));
 await runPrDot23bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);

@@ -9,7 +9,7 @@ import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Princi
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday, getConfig, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
-import { gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
+import { gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
 import { ROI_LOP_SQL as NGAY_ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -1443,14 +1443,14 @@ export const isPhoiHopMetric = (id: string): boolean => (PHOI_HOP_METRIC_IDS as 
  */
 function meetingQuaHan(branchIds: number[] | null, classId: number | null) {
   const b = branchSql('c.branch_id', branchIds), cl = classSql('e.class_id', classId);
-  const homNay = demoToday();
+  const homNay = demoToday(), luc = gioNay(), gioHan = gioHanLo();
   const rows = (db().prepare(
-    `SELECT x.attempt_id, x.kind, x.created_at, x.han_chon, x.pb_moc, e.class_id FROM sos_coordination_actions x
+    `SELECT x.id, x.attempt_id, x.kind, x.created_at, x.han_chon, x.pb_moc, e.class_id FROM sos_coordination_actions x
        JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock'
        JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE x.status = 'pending' AND x.kind IN (${maViecCoHan().map(() => '?').join(',')}) AND ${b.sql} AND ${cl.sql} ORDER BY x.attempt_id`,
   ).all(...maViecCoHan(), ...b.args, ...cl.args) as any[]).filter((r) => !laMeetingCx(r.kind))   // PR-B: Meeting CX/GĐCN là khung — quá hạn tính ở hai phần Meeting
-    .map((r) => ({ ...r, han: hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null) })).filter((r) => r.han && r.han < homNay);
+    .map((r) => ({ ...r, han: hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null) })).filter((r) => daQuaHan(r.han, gioHan('phoi_hop', r.id, r.han), homNay, luc));
   const lop = [...new Set(rows.map((r) => r.class_id as number))];
   const gvcn = new Map<number, number[]>();
   theoLo(lop, (lo, ph) => {

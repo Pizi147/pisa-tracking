@@ -201,7 +201,7 @@ function xemCua(it: WorkItem, toi: string | null, toiId?: number): ChiXem | null
     : it.group === 'khai_bac' && it.classId ? { loai: 'khai_bac', id: it.classId }
     : thi ? { loai: 'ngay_thi', id: soCuaKhoa(it.key)! }
     : it.group === 'no_owner' && it.caseId ? { loai: 'case', id: it.caseId } : null;
-  return { pt, ptId, han: it.due, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
+  return { pt, ptId, han: it.due, gio: it.gio, loaiHan: lopPh ? 'phoi-hop' : LOAI_HAN_CUA_VIEC[it.group] ?? (it.group === 'khai_bac' ? 'xu-ly-vi-pham' : 'viec-van-hanh'), bl,
     khoa: nhac ? { loai: nhac[1], khoa: it.key, tieuDe: it.tieuDe ?? '', pt: pt || null, ptId, han: it.due ?? null, tt: !!(it as { tuViecCon?: boolean }).tuViecCon } : null };
 }
 const khungCua = (it: WorkItem): KhungCuaViec | null => {

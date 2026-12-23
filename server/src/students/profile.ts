@@ -4,6 +4,7 @@ import { datNho } from '../platform/nguCanhRequest.ts';
 import { ASSESSED_SKILLS, ROUTE_KHAC, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
+import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
 import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
@@ -418,7 +419,7 @@ function boOVaCau(i: {
     } : null,
     hoTro: board.rows.filter((r) => r.cases.some((c: any) => c.status !== 'done' && c.trangThaiV4?.k !== 'tam')).map((r) => r.label as string),   // OV-13a: Case tạm chưa là "đang hỗ trợ"
     /* Q31-8: câu như nhau với mọi người xem — không theo thứ tự "của bạn trước" (việc trùng hạn), mà hạn sớm → không hạn → khoá việc. */
-    viec: [...viec.cuaBan, ...viec.nguoiKhac].sort((a, b) => (a.han ? 0 : 1) - (b.han ? 0 : 1) || (a.han ?? '').localeCompare(b.han ?? '')
+    viec: [...viec.cuaBan, ...viec.nguoiKhac].sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio)
       || a.key.localeCompare(b.key, 'en', { numeric: true })).map((v) => ({ loai: v.loai, chu: v.chu, khoa: v.khoa, bien: v.bien, quaHanNgay: v.quaHanNgay, kyNangTen: v.kyNang ? tenKn.get(v.kyNang) ?? null : null })),
     yThuc: em && !em.tamDung ? { nhom: em.nhom ?? null, keTiep, han: em.han ?? null, quaHanNgay: quaHanYt, deXuat: deXuatCho } : null,
     homNay: today,

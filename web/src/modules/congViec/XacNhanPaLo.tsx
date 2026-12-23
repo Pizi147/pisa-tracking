@@ -134,7 +134,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
 
   const conLai = ds.filter((x) => !daXong(x));
   const chon = conLai.filter((x) => tick.has(x.key));
-  const ngay = batDau || homNay;
+  const [ngayMo] = useState(homNay);   // N394: ngày lúc mở — qua nửa đêm ô không tự đổi
+  const ngay = batDau || ngayMo;
   const riengCua = (k: string) => rieng[k] ?? RIENG_TRONG;
   const datRieng = (k: string, p: Partial<Rieng>) => setRieng((m) => ({ ...m, [k]: { ...riengCua(k), ...p } }));
   const cpCua = (x: Em) => cps.get(x.paId ?? 0) ?? null;
