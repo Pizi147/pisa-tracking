@@ -1,0 +1,101 @@
+# Bàn giao Đợt 19 · Phần 1 (N385)
+
+Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc một commit, chưa push, chưa PR, chưa chạy check đầy đủ.
+
+| Việc | Commit | Đã làm |
+|---|---|---|
+| 1 · Đọc thẳng Turso | `ebdc5ee26` | Câu SELECT / WITH ngoài giao dịch đi thẳng `/v3/pipeline` qua một luồng giữ kết nối (`platform/docTurso.ts`). Ghi và mọi câu trong `tx()` vẫn đi libsql, bộ nhớ câu lệnh (K21) giữ nguyên. `DOC_THANG=0` trở về đường cũ. |
+| 2 · Gửi trước cho Công việc | `b12a21667` | `docTruoc` trong `db.ts`, dùng ở `worklist/mywork.ts`. |
+| 3 · Gói dòng | `68214d1b8` | `docGoi` trong `db.ts`, dùng ở lịch kỹ năng, lượt theo HV, HV của đợt báo cáo. Lịch kỹ năng bỏ hai cột không nơi nào đọc: `deadline_override_reason`, `absent_from_no_show`. |
+| 4 · Sai số tham số | `7db970789` | `PISA_KIEM_THAM_SO=1` (bật trong `run.ts`, `tocDo.run.ts`): số tham số khác số câu cần thì ném lỗi kèm câu, không in giá trị. Bản chính không kiểm. |
+
+## Số đo
+
+Bản chép thật, Turso giả trễ 4 ms mỗi lượt, mỗi số là trung vị 3 lần. Trước → sau.
+
+| Đường | Lượt mạng, kết nối mới | ms | Lượt mạng, kết nối ấm | ms | Câu | Dòng |
+|---|---|---|---|---|---|---|
+| GVCN · /my-work | 104 → 22 | 934 → 433 | 42 → 18 | 402 → 270 | 42 | 596 |
+| GVCN · /classes/:id/ho-so | 176 → 92 | 1304 → 950 | 77 | 633 → 754 | 77 | 1346 |
+| GVCN · /hoc-vien-lop | 111 → 61 | 795 → 813 | 48 | 467 → 559 | 48 | 2766 |
+| GVCN · /students/:id | 135 → 68 | 852 → 601 | 60 | 416 → 435 | 60 | 216 |
+| GVCN · /cases/:id | 85 → 43 | 537 → 374 | 38 | 225 → 259 | 38 | 102 |
+| Head · /my-work | 118 → 21 | 983 → 545 | 49 → 18 | 457 → 357 | 49 | 756 |
+| Head · /my-work (Tất cả) | 166 → 34 | 1639 → 1525 | 70 → 26 | 1268 → 977 | 70 → 71 | 5849 → 5852 |
+| Head · /classes/:id/ho-so | 229 → 125 | 1855 → 1252 | 104 | 1185 → 1225 | 104 | 2662 |
+| Head · /hoc-vien-lop | 96 → 52 | 970 → 855 | 41 | 662 → 663 | 41 | 6538 |
+| Head · /students/:id | 135 → 68 | 776 → 563 | 59 | 362 → 435 | 59 | 256 |
+| Head · /cases/:id | 89 → 45 | 501 → 475 | 40 | 247 → 292 | 40 | 109 |
+| Admin văn phòng · /my-work | 40 → 20 | 305 → 295 | 9 | 92 → 90 | 9 | 115 |
+| QT · /my-work | 106 → 16 | 1089 → 638 | 45 → 15 | 502 → 371 | 45 | 1912 |
+| QT · /my-work (Tất cả) | 173 → 37 | 2963 → 2952 | 73 → 28 | 1951 → 2106 | 73 | 14263 |
+| QT · /hoc-vien-lop | 100 → 55 | 1007 → 825 | 44 | 634 → 638 | 44 | 7362 |
+
+Lượt mạng là số chắc. ms thì dao động: lúc đo CPU chỉ chạy 60–70 % tốc độ. Vì vậy đo thêm ba vòng xen kẽ cũ / mới trên bốn đường (ms, trung vị ba vòng):
+
+| Đường | Kết nối mới | Kết nối ấm |
+|---|---|---|
+| GVCN · /my-work | 808 → 494 | 360 → 334 |
+| GVCN · /hoc-vien-lop | 808 → 645 | 448 → 448 |
+| GVCN · /students/:id | 801 → 559 | 410 → 396 |
+| Head · /classes/:id/ho-so | 1819 → 1392 | 1024 → 1059 |
+
+## Đọc số cho đúng
+
+- Hàm vừa mở, hoặc Turso đã bỏ luồng sau khoảng 10 giây rảnh, là "kết nối mới". Việc 1 chỉ lợi ở đây: số lượt mạng còn khoảng một nửa. Kết nối đang ấm thì đường cũ cũng đã một lượt mỗi câu (PR-BN): Việc 1 không giảm thêm, thời gian ngang nhau.
+- Việc 2 lợi ở cả hai trường hợp, nhưng chỉ cho `/my-work`.
+- Mục tiêu ≤ 30 lượt đạt ở "Của tôi" của GVCN, Head, Admin, QT. "Tất cả" khi kết nối mới còn 34 (Head) và 37 (QT).
+- Request nào gánh lượt quét nền (nhiều nhất một lần mỗi 60 giây cho cả hệ thống) tốn thêm khoảng 9 lượt.
+- TVV, CX, Admin văn phòng chưa có lô gửi trước.
+- "Dòng" trong bảng đếm cả dòng nằm trong gói, để trần dòng không giảm giả.
+- Mọi số đo trên máy này, Turso giả trễ 4 ms mỗi lượt. Chưa đo trên Turso thật, nên mức giảm 20 % compute của kế hoạch chưa được chứng minh.
+
+## Việc 3 trên bản chép thật (mọi lượt, mọi HV)
+
+| Câu | Dòng | Dữ liệu qua mạng | Dòng so với câu cũ |
+|---|---|---|---|
+| Lịch kỹ năng | 14.703 | 5.398 KB còn 1.169 KB | giống hệt |
+| Lượt theo HV | 3.281 | 2.471 KB còn 599 KB | giống hệt |
+| HV của đợt báo cáo | 1.040 | 245 KB còn 82 KB | giống hệt |
+
+`docGoi` không dùng được cho câu có blob, số nguyên vượt 2^53, số thực quá 15 chữ số, cột là kết quả hàm JSON. Phần 2 gói thêm câu thì kiểm bốn điều này; phép kiểm D19-3b tự bắt lệch danh sách cột cho câu nào thêm vào `NOI`.
+
+## Lỗi thật mà Việc 4 bắt được
+
+`cases/owner.ts`, hàm `doiChuCua` (hộp "Đổi người phụ trách" của Case): câu cần hai tham số, code truyền một. HV không còn lớp đang học thì chi nhánh trả về trống, nên danh sách người không xếp theo chi nhánh của HV. Đã sửa, có phép kiểm D19-4c.
+
+`worklist/theoDoiViec.ts:405`, hàm `loTrinhNhacMt`: ba trong bốn câu cần một tham số, code luôn truyền hai. Turso từ chối câu thừa tham số, nên lên bản chính thì tab "Đang theo dõi" lỗi với người theo dõi dòng nhắc MT. Tệp này Đợt 19 không được sửa nên để nguyên, và phép kiểm Dot7-1 đỏ tới khi sửa:
+
+```ts
+.get(...(loai === 'mt_trung' ? [Number(so[0]), so[1] ?? null] : [Number(so[0])]))
+```
+
+Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tham số. Câu mà phép kiểm chưa chạy tới thì chưa biết.
+
+## Khác kế hoạch
+
+- `docTruoc` nhận các hàm đọc có sẵn, không nhận danh sách câu như kế hoạch viết: khỏi chép lại SQL ở hai nơi. Nó chạy thử từng hàm tới câu đọc đầu tiên chưa có kết quả, gửi chung các câu đó một lượt, rồi lặp lại (tối đa 12 vòng). Hàm đưa vào chỉ được đọc; có ghi thì kết quả gửi trước bị bỏ.
+- Trong `mywork.ts`, một số câu viết thẳng được bọc thành hàm tại chỗ và khối đọc lượt chuyển xuống sau `gvcnLop`. Không đổi điều kiện hay thứ tự việc trả về.
+- Blob vẫn ra `ArrayBuffer` như libsql, không phải `Buffer`.
+- Tham số `true` / `false` ném `TypeError`. Đường cũ làm sập cả tiến trình.
+- `tocDo.run.ts`: phép kiểm "không đọc lặp" mở gói ra để đếm lượt.
+
+## Phép kiểm
+
+- `prDot19`: 16 phép, mỗi việc đều thấy đỏ trước khi viết code.
+- Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1 (xem trên).
+- `tocDo`: 98 phép đạt.
+- Nội dung trả về của 15 đường trong bảng: đường cũ và đường mới giống nhau.
+- `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
+
+## Chú thích `ponytail:`
+
+- `platform/docTurso.ts`: kết nối rảnh quá 30 giây thì bỏ, mở lại. 30 là số đoán, chỉnh khi có số đo bản chính.
+
+## Còn lại
+
+- Lỗi phép kiểm có sẵn trên main, chưa sửa: `prChamTrung.tests.ts:216` trả nguồn hạn về một bản chụp cố định thay vì hàm đọc database. `prDot10` chạy sau nó trong cùng tiến trình thì đỏ 7 phép. Check chuẩn chia 3 nhóm nên không gặp; chia 6 hoặc 8 nhóm thì gặp. Sửa một dòng: trả về `dsBanHan` của `cauHinh.ts`.
+- PTA: `/code-review high` (K30), rồi check đầy đủ sau khi gộp main có Đợt 17, 13, 14. `mywork.ts` có thể xung đột khi gộp.
+- Trần ở `tocDoDuong.ts` chưa hạ, chờ sau khi gộp.
+- Đo lại sau khi lên bản chính: số giây hàm chạy mỗi ngày, và số lần mất kết nối Turso.
+- Đo lại bằng `scripts/do-turso-gia.mjs <bản chép> <danh sách đường> <tệp ra>`; `DOC_THANG=0` cho số của đường cũ.
