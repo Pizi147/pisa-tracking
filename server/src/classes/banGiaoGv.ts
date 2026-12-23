@@ -387,7 +387,7 @@ export function hoanTacMoLaiBanGiaoGv(p: Principal, id: number): void {
 
 // ==================================================================== việc (Công việc) — ≤ 3 câu cho mọi việc
 
-export type ViecBanGiaoGv = { id: number; userId: number | null; lopId: number; code: string; monNgan: string[]; nguoiMoi: string; du: number; tong: number; han: string; emIds: number[];
+export type ViecBanGiaoGv = { id: number; userId: number | null; lopId: number; code: string; monNgan: string[]; nguoiMoi: string; du: number; tong: number; han: string; emIds: number[]; tenHv: string[];
   /** LPB-1 (N73 ⑤): việc đã giao — tên người giao (người giữ = `userId`). */ giaoBoi?: string | null };
 
 /**
@@ -415,23 +415,23 @@ export function viecBanGiaoGv(userId: number | null, branchId?: number | null, i
     if (!v.moi.includes(r.moi)) v.moi.push(r.moi);
     viec.set(r.id, v);
   }
-  const em = new Map<number, { id: number; vao: string }[]>();
+  const em = new Map<number, { id: number; ten: string; vao: string }[]>();
   theoLoJson([...new Set(rows.map((r) => r.class_id as number))], (json) => {
     for (const r of conn.prepare(
-      `SELECT e.class_id, s.id, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CO_LENH_CUOI_KHOA_SQL('e')}`,
-    ).all(json) as any[]) em.set(r.class_id, [...(em.get(r.class_id) ?? []), { id: r.id, vao: r.vao }]);
+      `SELECT e.class_id, s.id, s.full_name, substr(e.started_at, 1, 10) AS vao FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id IN (${DS_JSON}) AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND NOT ${CO_LENH_CUOI_KHOA_SQL('e')}`,
+    ).all(json) as any[]) em.set(r.class_id, [...(em.get(r.class_id) ?? []), { id: r.id, ten: r.full_name, vao: r.vao }]);
   });
   const co = new Set<string>();
   theoLoJson([...viec.keys()], (json) => {
     for (const r of conn.prepare(`SELECT ban_giao_id, student_id, mon FROM ban_giao_gv_em WHERE ban_giao_id IN (${DS_JSON})`).all(json) as any[]) co.add(`${r.ban_giao_id}|${r.student_id}|${r.mon}`);
   });
   return [...viec.values()].flatMap(({ r, cot, moi }) => {
-    const ds = (em.get(r.class_id) ?? []).filter((x) => x.vao <= r.hieu_luc).map((x) => x.id);   // `EM_GV_CU_DA_DAY_SQL` (cùng điều kiện, lọc tại chỗ — không thêm câu)
+    const hv = (em.get(r.class_id) ?? []).filter((x) => x.vao <= r.hieu_luc), ds = hv.map((x) => x.id);   // `EM_GV_CU_DA_DAY_SQL` (cùng điều kiện, lọc tại chỗ — không thêm câu)
     /* N273 c12: không còn HV nào phải góp ý (cả lớp có lệnh Cuối khoá / đã rời lớp) → không hiện việc, không quá hạn. */
     if (!ds.length) return [];
     return [{
       id: r.id, userId: r.nguoi_lam ?? null, lopId: r.class_id, code: r.code, monNgan: cot.map((m) => nhanCotBg(r.ct ?? null, m)), nguoiMoi: moi.join(', '),
-      du: ds.filter((s) => cot.every((m) => co.has(`${r.id}|${s}|${m}`))).length, tong: ds.length, han: r.han, emIds: ds, ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
+      du: ds.filter((s) => cot.every((m) => co.has(`${r.id}|${s}|${m}`))).length, tong: ds.length, han: r.han, emIds: ds, tenHv: hv.map((x) => x.ten), ...(r.giao_ten ? { giaoBoi: r.giao_ten } : {}),
     }];
   });
 }

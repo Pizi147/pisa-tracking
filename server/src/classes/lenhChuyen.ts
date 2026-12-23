@@ -1141,7 +1141,7 @@ export function demChuaCoLenh(classIds: readonly number[]): Map<number, number> 
  * (Chốt = ra lệnh); em chỉ có đề xuất GVCN chờ duyệt vẫn là chưa xong (đếm riêng); `deXuat` = em có nháp. Một câu lớp + tiến độ lớp + một câu em theo lô.
  * `lopId`: chỉ một lớp (thanh nhắc ở hồ sơ lớp).
  */
-export type ChotLoTrinh = DemChotLoTrinh & { classId: number; code: string; han: string | null; emIds: number[] };
+export type ChotLoTrinh = DemChotLoTrinh & { classId: number; code: string; han: string | null; emIds: number[]; tenHv: string[] };
 
 export function lopChoChotLoTrinh(p: Principal, branchId: number | null, today: string, lopId?: number): ChotLoTrinh[] {
   /* Tổng quan gọi hai lần (chỉ số + dòng Cần xử lý) — nhớ trong request. */
@@ -1171,15 +1171,15 @@ function tinhLopChoChotLoTrinh(p: Principal | null, branchId: number | null, tod
 }
 
 /** Đếm em đã / chưa có quyết định lộ trình theo lớp — một câu mỗi lô (dùng chung việc QL "Chốt lộ trình" và dải hồ sơ lớp, GD-6). */
-export function demChotTheoLop(ids: number[]): Map<number, DemChotLoTrinh & { emIds: number[] }> {
+export function demChotTheoLop(ids: number[]): Map<number, DemChotLoTrinh & { emIds: number[]; tenHv: string[] }> {
   const conn = db();
-  const dem = new Map<number, DemChotLoTrinh & { emIds: number[] }>();
+  const dem = new Map<number, DemChotLoTrinh & { emIds: number[]; tenHv: string[] }>();
   theoLo(ids, (lo, ph) => {
     for (const r of docNho(   // TOC-DO-2511: nhớ trong request (Tổng quan kèm hai lượt Công việc)
       `SELECT x.class_id, COUNT(*) AS tong, SUM(NOT x.co_lenh) AS chua_lenh, SUM(NOT x.co_lenh AND x.cho_duyet) AS cho_duyet,
               SUM(NOT x.co_lenh AND NOT x.cho_duyet AND x.co_huong) AS de_xuat,
-              GROUP_CONCAT(CASE WHEN NOT x.co_lenh THEN x.student_id END) AS em_chua   -- OV-11c (CV-1): id HV chưa có quyết định (dòng phạm vi đếm HV riêng)
-         FROM (SELECT e.class_id, e.student_id,
+              GROUP_CONCAT(CASE WHEN NOT x.co_lenh THEN x.student_id END) AS em_chua, GROUP_CONCAT(CASE WHEN NOT x.co_lenh THEN x.full_name END, '|') AS ten_chua   -- OV-11c (CV-1): id HV chưa có quyết định (dòng phạm vi đếm HV riêng)
+         FROM (SELECT e.class_id, e.student_id, s.full_name,
                       EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho') AS co_lenh,
                       EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.trang_thai = 'cho' AND y.loai = 'de_xuat_chuyen_lop'
                                 AND y.doi_tuong_loai = 'student:chuyen-lop' AND y.doi_tuong_id = e.student_id) AS cho_duyet,
@@ -1188,7 +1188,7 @@ export function demChotTheoLop(ids: number[]): Map<number, DemChotLoTrinh & { em
                 WHERE e.status = 'active' AND e.class_id IN (${ph}) AND ${HV_DANG_HOC_SQL('s')}) x
         GROUP BY x.class_id`, ...lo)) {
       const chuaLenh = Number(r.chua_lenh), choDuyet = Number(r.cho_duyet), deXuat = Number(r.de_xuat);
-      dem.set(r.class_id, { tong: Number(r.tong), chuaLenh, choDuyet, deXuat, chuaHuong: chuaLenh - choDuyet - deXuat, emIds: String(r.em_chua ?? '').split(',').filter(Boolean).map(Number) });
+      dem.set(r.class_id, { tong: Number(r.tong), chuaLenh, choDuyet, deXuat, chuaHuong: chuaLenh - choDuyet - deXuat, emIds: String(r.em_chua ?? '').split(',').filter(Boolean).map(Number), tenHv: String(r.ten_chua ?? '').split('|').filter(Boolean) });
     }
   });
   return dem;

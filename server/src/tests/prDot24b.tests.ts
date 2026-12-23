@@ -46,4 +46,32 @@ export async function runPrDot24bTests(t: any) {
     assert(/function HanO\([\s\S]{0,400}<GioHan gio=\{gio\} \/>/.test(doc('web/src/modules/yThuc/NhomYThucLop.tsx')), 'dòng tab Ý thức của lớp');
     assert(/ngayNgan\(y\.han\)\}<GioHan gio=\{y\.gio\} \/>/.test(doc('web/src/modules/yThuc/TraLai.tsx')), 'dải Chờ GV sửa ở Trao đổi với PH');
   });
+
+  check('24B-11 · Công việc: tìm tên HV ra cả dòng nhiều HV (Nhập điểm, Chấm Speaking, Bàn giao, dòng gộp Case / Trao đổi với PH)', () => {
+    const { khopTimViec } = t.dm;
+    const lop = { studentName: 'Lớp MB FT 101', classCode: 'MB FT 101', tieuDe: 'Nhập điểm Listening', tenHv: ['Đỗ Thử Một', 'Lê Thử Hai'] };
+    assert(khopTimViec(lop, 'do thu mot') && !khopTimViec(lop, 'thu ba'), 'dòng Nhập điểm một lớp');
+    assert(khopTimViec({ studentName: 'W3 SEP', classCode: 'MB FOU 12', tieuDe: 'Nhập điểm', con: [{ conTen: 'Nhập điểm Reading', classCode: null, tenHv: ['Lê Thử Hai'] }] }, 'thu hai'), 'dòng gộp: tên nằm ở việc con');
+    assert(khopTimViec({ studentName: 'Lớp MB FT 101', classCode: null, tieuDe: 'Mô tả Case', con: [{ conTen: 'Lê Thử Hai', classCode: null }] }, 'thu hai'), 'dòng gộp Case');
+    assert(khopTimViec({ studentName: 'Hồ sơ học viên', classCode: null, tieuDe: 'Bổ sung hồ sơ', emBoSung: [{ ten: 'Lê Thử Hai' }] }, 'thu hai'), 'Bổ sung hồ sơ');
+    assert(/khopTimViec\(it, tim\)/.test(doc('web/src/modules/congViec/HoTroHocVienTab.tsx')), 'Công việc dùng hàm này');
+  });
+
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { myWork } = await import('../worklist/mywork.ts');
+  check('24B-11 · Máy chủ: mọi dòng việc nhiều HV gửi đủ tên (`tenHv` khớp `emIds`) cho ô tìm — mọi người dùng mẫu', () => {
+    const thay = new Set<string>(); const sai: string[] = [];
+    for (const u of t.conn.prepare(`SELECT id FROM users WHERE status = 'active'`).all() as { id: number }[]) {
+      const p = loadPrincipal(u.id); if (!p) continue;
+      for (const it of (myWork(p, {}).dong as any[]).flatMap((x) => [x, ...(x.con ?? [])])) {
+        if (it.studentId != null || it.con || it.emBoSung) continue;
+        if (it.key === 'score:cham-speaking|cc') { thay.add('cham'); if (it.tenHv?.length !== it.count) sai.push(it.key); continue; }
+        if (!it.emIds) continue;
+        thay.add(it.group);
+        if (it.tenHv?.length !== it.emIds.length) sai.push(`${it.key}: ${it.tenHv?.length ?? 0}/${it.emIds.length}`);
+      }
+    }
+    assert(['score', 'cham', 'ban_giao', 'missing_data', 'chot_len_ft'].every((g) => thay.has(g)), `dữ liệu mẫu có đủ loại: ${[...thay]}`);
+    assert(!sai.length, [...new Set(sai)].slice(0, 8).join(' · '));
+  });
 }

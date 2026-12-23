@@ -15,6 +15,7 @@ import { tuanLich } from './hienThiNgay.ts';
 import { soSanhLop, soSanhLopCham } from './tenLop.ts';
 import { laKhan, mucCuaViec } from './tongQuan.ts';
 import { dich, t } from '../i18n/index.ts';
+import { boDau } from '../huongDan/kieu.ts';
 import { soTenViet } from './tenViet.ts';
 import { mondayOfDate } from './week.ts';
 
@@ -50,6 +51,16 @@ export type ViecGopDuoc = {
 /** Một em (một việc) trong dòng gộp: `conTen` đậm, `conPhu` mờ — mockup phần 4 ("Lý Minh Châu" / "Reading · MT2"). */
 export type ConGop<T> = T & { conTen: string; conPhu: string };
 export type DongGop<T> = T & { con: ConGop<T>[] };
+
+/**
+ * Ô tìm ở Công việc: dòng khớp khi chữ gõ (`tim` đã bỏ dấu, chữ thường) nằm trong tên HV, mã lớp, tên việc — của dòng hoặc của việc con.
+ * Dòng nhiều HV mang tên trong `tenHv` / `emBoSung` (tên dòng là tên lớp).
+ */
+type DongTim = { studentName?: string | null; conTen?: string | null; classCode?: string | null; tieuDe?: string | null; tenHv?: readonly string[] | null;
+  emBoSung?: readonly { ten: string }[] | null; con?: readonly DongTim[] | null };
+export const khopTimViec = (it: DongTim, tim: string): boolean =>
+  [it.studentName, it.conTen, it.classCode, it.tieuDe, ...(it.tenHv ?? []), ...(it.emBoSung ?? []).map((x) => x.ten)].some((s) => !!s && boDau(s).toLowerCase().includes(tim))
+  || !!it.con?.some((c) => khopTimViec(c, tim));
 
 /** DON-HINH B7: tên việc trên dòng của chính em — bỏ tên em ở mọi vị trí; bỏ xong rỗng thì giữ nguyên. */
 export function boTenEm(chu: string, ten: string | null | undefined): string {
