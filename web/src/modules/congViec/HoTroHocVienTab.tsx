@@ -56,7 +56,7 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { ChonNguoiXem } from './ChonNguoiXem.tsx';
 import { useDaXong } from './useDaXong.ts';
-import { congDemPhien, ghepMucXong, gopVuaXong, matNgoaiPhien, trangThaiTu } from './vuaXong.ts';
+import { congDemPhien, ghepMucXong, gopVuaXong, matNgoaiPhien, trangThaiTu, trangThaiXem } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
@@ -363,6 +363,7 @@ export function HoTroHocVienTab() {
   /* N142 b4: đang tìm / lọc lớp — tab vẫn là các tab khi không tìm (không khớp thì mờ, ẩn số — PR-39 ⑦). */
   const itemsGoc = useMemo(() => (dangTim ? theoKhungGoc(tatCaViec) : items), [tatCaViec, khung, loai, dangTim, items]);   // eslint-disable-line react-hooks/exhaustive-deps
   const locItems = useMemo(() => items.filter((it) => khopLocNhanh(it, loc, homNay)), [items, loc, homNay]);
+  const dsDem = loc === 'qua-han' ? locItems : items;   // N403: lọc Quá hạn — số đầu trang và số trên cột đếm đúng danh sách đang nhìn
 
   /*
    * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; CV-M1: mọi vai cùng năm nhóm), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
@@ -374,9 +375,11 @@ export function HoTroHocVienTab() {
      Số khớp theo nhóm (`dem`, máy chủ đếm trước khi cắt nhóm) nhớ theo bộ tìm — đổi tab không mất số trên tab (`demDx`). */
   /* N234 PR-C (mockup v40-b b5): Admin cũng có Trạng thái — dòng theo dõi Báo cáo PH đã đủ ở Đã hoàn thành (tab Admin: `tabAdmin=1`). */
   /* v35 L21 (mockup a1 – a3): lọc Trạng thái `tt=` — Chưa hoàn thành · Đã hoàn thành · Tất cả (mặc định, N377) — luôn có (N274). */
-  const tt = trangThaiTu(params.get('tt'));
-  /* N377 + chủ SP 24/12: lọc hạn (Quá hạn, Khẩn cấp…) hay một loại việc (link chuông, Tổng quan) cũng áp cho việc đã xong — máy chủ lọc (`qsDx`). */
+  const ttChon = trangThaiTu(params.get('tt'));
+  const tt = trangThaiXem(ttChon, loc);   // N403: Tất cả + Quá hạn / Khẩn cấp = như Chưa hoàn thành
+  /* N377 + chủ SP 24/12: lọc hạn (Hôm nay, Tuần này…) hay một loại việc (link chuông, Tổng quan) cũng áp cho việc đã xong — máy chủ lọc (`qsDx`). */
   const xemXong = tt !== 'chua';
+  const taiXong = xemXong || (dangTim && ttChon === 'chua');
   const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}|${khung}|${loc}|${loai ?? ''}`;
   const [demTim, setDemTim] = useState<{ k: string; dem: Record<string, number>; demLoc: Record<string, number>; daCo: ReadonlySet<string> } | null>(null);
   /* PR-05 (B1-01, B1-02): số tab Chờ duyệt và danh sách cùng MỘT phạm vi (`usePhamViDuyet`) — Head nhiều chi nhánh: `cuaToi=1`, cùng đường với chuông (App đã tải → 0 request thêm). */
@@ -397,11 +400,11 @@ export function HoTroHocVienTab() {
   /* N274: lọc Đã hoàn thành / Tất cả — nhóm chỉ có việc xong vẫn hiện. N377: + việc vừa xong trong phiên (lưu xong không gọi lại máy chủ). */
   /* Số trên cột chưa áp lọc hạn (`demDx`, như việc đang làm); `demLocDx` = khớp cả hạn. */
   const [demDx, demLocDx] = useMemo(() => {
-    if (!(dangTim || xemXong) || demTim?.k !== khoaTim) return [null, null];
+    if (!taiXong || demTim?.k !== khoaTim) return [null, null];
     const phien = theoKhung([...giu.values()].filter((x) => xong.has(x.key)));
     const cong = (dem: Record<string, number>, ds: WorkItem[]) => congDemPhien(dem, ds, demTim.daCo, tabCua, (x) => donViDem([x]).length);
     return [cong(demTim.dem, phien), cong(demTim.demLoc, phien.filter((x) => khopLocNhanh(x, loc, homNay)))];
-  }, [dangTim, xemXong, demTim, khoaTim, giu, xong]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [taiXong, demTim, khoaTim, giu, xong]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dongCuaTab = (ds: readonly WorkItem[], k: string) => dongTab(ds.filter((x) => trongTabK(x, k)), moCaDong);
   /* AUDIT-1611 P1-03: số tab của GV, TVV đếm việc CỦA TÔI (như đầu trang, chuông); đầu mục đếm cả danh sách (PTA 30/11). */
   const cuaBan = (ds: readonly WorkItem[]) => (laQuanLy ? ds : dongCuaToi(ds));
@@ -423,7 +426,7 @@ export function HoTroHocVienTab() {
        Đợt 12 mục 22: chỉ LỌC LỚP (không gõ tìm, đang xem Chưa hoàn thành) thì không thêm tab chỉ có việc đã xong — mục trống không tự hiện. */
     if (dangTim || tt !== 'chua') for (const k of thuTuTab) if (((tim || tt !== 'chua') && (demDx?.[k] ?? 0) > 0) || (dangTim && dongCuaTab(cuaBan(itemsGoc), k).length)) conGiu.add(k);
     if (xemXong && !demDx && tabUrl) conGiu.add(tabUrl);   // N377: F5 ở nhóm chỉ còn việc đã xong — chờ số về, không nhảy sang Mọi việc
-    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(items), k), homNay) as BadgeTab | null }))
+    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(dsDem), k), homNay) as BadgeTab | null }))
       .filter((x) => (x.badge!.tong ?? x.badge!.n) > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
       .map((x) => (x.badge!.n > 0 ? x : { ...x, badge: null }));
     /* GV-2 (N58, mockup v22 G5): "Đang theo dõi" cuối hàng tab, MỌI vai, không số (danh sách chỉ tải khi mở tab). */
@@ -436,7 +439,7 @@ export function HoTroHocVienTab() {
     /* AUDIT-UI B3: badge = yêu cầu cần làm ngay (quá hạn) — 0 thì không vẽ (`BadgeTabSo`); tổng ở đầu tab "n yêu cầu". */
     const bd: BadgeTab | null = cho ? { so: q, n: cho, quaHan: q, ganHan: demDuyet?.ganHan ?? 0, yeuCau: true } : null;
     return [...ds, { key: 'duyet', nhan: tenTab('duyet'), badge: bd }];   // CV-1 (mockup v30): Chờ duyệt là ô cuối
-  }, [items, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dsDem, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N337: mở trang ở Mọi việc, mọi vai (kể cả link `?viec=` không kèm `nhom`); panel duyệt đang mở → Chờ duyệt. */
   /* N280 ②: link tới nội dung thứ hai của một dòng gộp (`bao-ph:{id}`) → dòng đó (effect dưới đổi khoá): dòng được tô, hạn đầu panel = hạn ở danh sách. */
   const dongViec = viec ? phang(dsGoc).find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.noiDung?.ids.some((id) => viec === `bao-ph:${id}`)) : undefined;
@@ -452,7 +455,7 @@ export function HoTroHocVienTab() {
   const choDemDuyet = !!session?.nav?.workApprove && !xemMotGv && demDuyet == null;   // DEM-VIEC: useApi trả null khi đang tải — `/my-work` đã nạp (badge) về trước đếm duyệt
   useEffect(() => {
     /* N142: đang tìm — chờ số khớp Đã hoàn thành về (tab chỉ có kết quả đã xong chưa hiện) rồi mới ghi, không đè `nhom` của địa chỉ. */
-    if (data && tab && !choDemDuyet && !(coMucDx && (dangTim || tt !== 'chua') && !demDx) && tab !== params.get('nhom') && !params.get('loai') && !theId) setParam('nhom', tab);
+    if (data && tab && !choDemDuyet && !(coMucDx && taiXong && !demDx) && tab !== params.get('nhom') && !params.get('loai') && !theId) setParam('nhom', tab);
   }, [data, tab, choDemDuyet, demDx]);   // eslint-disable-line react-hooks/exhaustive-deps
   const trongTab = useMemo(() => items.filter((it) => trongTabK(it, tab)), [items, tab, tabTvv]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* P1 rà 11/11 G5-04 / G1-05: bộ lọc hạn áp CẢ trang (mọi tab, `locItems`) → số trong ô đếm cùng tập với đầu trang "n việc · m quá hạn" (`items`), không riêng tab. */
@@ -542,7 +545,7 @@ export function HoTroHocVienTab() {
     }
     return `/hoc-vien/luu-tru?${s}`;
   })();
-  const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
+  const taiDx = useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
   useEffect(() => { if (taiDx.dem && taiDx.demLoc) setDemTim({ k: khoaTim, dem: taiDx.dem, demLoc: taiDx.demLoc, daCo: taiDx.daCo }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dxDangTai = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;
   const dxRong = tt === 'tat' && !dxDangTai && !taiDx.loi && !taiDx.ds?.length && !taiDx.tiep && !xong.size;   // Tất cả, không có việc đã xong nào
@@ -872,7 +875,7 @@ export function HoTroHocVienTab() {
   /* CV-TAB (mockup v17 `.tom`): đầu trang "n việc · m quá hạn" — đếm dòng (`demDongViec`), cùng phạm vi lọc người / khung với badge tab. */
   /* GD-9 ([XM-9a]): GV / TVV — "n việc" đếm DÒNG CỦA TÔI (`dongCuaToi`, cùng hàm chuông / Tổng quan); việc làm thay vẫn trong danh sách, ghi riêng "· n làm thay". */
   /* CV-1 (mockup b9): chip Khẩn cấp bật → đếm theo chip. */
-  const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : items; return demDongViec(laQuanLy ? ds : dongCuaToi(ds)); }, [items, locItems, loc, laQuanLy]);
+  const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : dsDem; return demDongViec(laQuanLy ? ds : dongCuaToi(ds)); }, [dsDem, locItems, loc, laQuanLy]);
   /* NHẸ HƠN PR-2a: số trên nút "Của GV" = số quá hạn của GV (cùng lọc quá hạn + sắp đến) — chỉ khi danh sách "tất cả" đã nạp (đang ở Của GV / Tất cả), +0 request. */
   const soGvQuaHan = laQuanLy && !chiChamDiem && data && nguoi !== 'toi' && typeof nguoi !== 'number' ? demDongViec(theoKhung(dsGoc.filter((x) => khopNguoi(x, 'gv')))).quaHan : null;
   const conViec = useMemo(() => demDongViec(tatCaViec).n > 0, [tatCaViec]);
@@ -1100,15 +1103,15 @@ export function HoTroHocVienTab() {
   /* N274: luôn có — mọi vai, mọi cách xem, cả khi trống / chưa có phạm vi. */
   const elTt = laViec && (
     <span className="[&_button]:text-[14px] sm:[&_button]:min-h-[34px] max-sm:w-full max-sm:[&>div]:w-full max-sm:[&_[role=group]]:w-full max-sm:[&_[role=group]]:flex-col max-sm:[&_button]:justify-start max-sm:[&_button]:!border-l-0 max-sm:[&_button]:px-3">
-      <BoLocDoan ariaLabel={t('Trạng thái')} value={tt} onChange={(k) => boChuRoi(() => setParam('tt', k === 'tat' ? null : k))}
+      <BoLocDoan ariaLabel={t('Trạng thái')} value={ttChon} onChange={(k) => boChuRoi(() => setParam('tt', k === 'tat' ? null : k))}
         muc={[{ key: 'chua' as const, nhan: t('Chưa hoàn thành') }, { key: 'da' as const, nhan: t('Đã hoàn thành') }, { key: 'tat' as const, nhan: t('Tất cả') }]} />
     </span>
   );
   /* N338 (mockup v54): hàng gọn — Trạng thái thành một ô xổ, vẫn hiện (N274). */
   const TT_MUC = [['chua', t('Chưa hoàn thành')], ['da', t('Đã hoàn thành')], ['tat', t('Tất cả')]] as const;
-  const tenTt = TT_MUC.find(([k]) => k === tt)![1];
-  const elTtGon = !!elTt && <MenuDong canhTrai luonHien nhan={`${t('Trạng thái')}: ${tenTt}`} lopNut={`o-cn ${tt !== 'tat' ? 'o-cn-loc' : ''}`}
-    muc={TT_MUC.map(([k, nhan]) => ({ key: k, nhan, dangChon: k === tt, onChon: () => { if (k !== tt) boChuRoi(() => setParam('tt', k === 'tat' ? null : k)); } }))}
+  const tenTt = TT_MUC.find(([k]) => k === ttChon)![1];
+  const elTtGon = !!elTt && <MenuDong canhTrai luonHien nhan={`${t('Trạng thái')}: ${tenTt}`} lopNut={`o-cn ${ttChon !== 'tat' ? 'o-cn-loc' : ''}`}
+    muc={TT_MUC.map(([k, nhan]) => ({ key: k, nhan, dangChon: k === ttChon, onChon: () => { if (k !== ttChon) boChuRoi(() => setParam('tt', k === 'tat' ? null : k)); } }))}
     mat={<><span className="min-w-0 truncate">{tenTt}</span><svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" strokeWidth={1.75}><path d="M4 6l4 4 4-4" /></svg></>} />;
   /* v35 L19 → N338: hàng gọn — phạm vi, người, lớp trong hộp Lọc (cùng nút, cùng hành vi). */
   const boLocGon = () => boChuRoi(() => {
@@ -1179,7 +1182,7 @@ export function HoTroHocVienTab() {
   const soXongKhop = tt === 'chua' && dangTim && coMucDx ? xongCuaTab(tabVe, demLocDx) ?? 0 : 0;
   const goiXong = soXongKhop > 0 ? (
     <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] hover:underline hover:underline-offset-[3px] sm:min-h-[32px]"
-      onClick={() => boChuRoi(() => setParam('tt', null))}>{t('+ {n} việc đã hoàn thành khớp · Xem', { n: soXongKhop })}</button>
+      onClick={() => boChuRoi(() => setParam('tt', trangThaiXem('tat', loc) === 'tat' ? null : 'da'))}>{t('+ {n} việc đã hoàn thành khớp · Xem', { n: soXongKhop })}</button>
   ) : tim && coMucDx && (tt === 'chua' ? demDx : dxRong) ? (
     /* v35 a4 · L24 (XM-10): tìm không khớp việc xong trong 30 ngày → sang Lưu trữ › Công việc, mang theo chữ tìm + nhóm (‹ Công việc quay lại đúng chỗ). */
     <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Tìm trong Lưu trữ ›')}</Link>

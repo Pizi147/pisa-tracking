@@ -1,5 +1,5 @@
 /* Tệp thuần (không React, không .tsx) — kiểm máy chủ CVM2b-10 nạp thẳng. Hook tải "Đã hoàn thành": `useDaXong.ts`. */
-import { chiaMucTab, chiaTuanXong } from '../../../../shared/domain/index.ts';
+import { chiaMucTab, chiaTuanXong, type LocNhanh } from '../../../../shared/domain/index.ts';
 /**
  * VX-WEB (PTA 02/12): mục "Vừa xong" = việc vừa xong TRONG PHIÊN (dải đã hết, trước — mới nhất) + việc máy chủ trả (chỉ khi mở mục)
  * thuộc đúng tab (`loc`), bỏ khoá đã có — việc vừa lưu chưa kịp vào bản máy chủ không biến mất / nhấp nháy. `may` null = chưa tải.
@@ -12,6 +12,8 @@ export function gopVuaXong<T extends { key: string }>(phien: readonly T[], may: 
 /** N377: lọc Trạng thái (`tt=`) — không có trên địa chỉ = Tất cả. */
 export type TrangThaiCv = 'chua' | 'da' | 'tat';
 export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'chua' ? tt : 'tat');
+/** N403: ở Tất cả, Quá hạn và Khẩn cấp chỉ có việc chưa xong — danh sách, số và cột đọc trạng thái này; ô Trạng thái vẫn hiện lựa chọn. */
+export const trangThaiXem = (tt: TrangThaiCv, loc: LocNhanh): TrangThaiCv => (tt === 'tat' && (loc === 'qua-han' || loc === 'khan') ? 'chua' : tt);
 
 type Muc<T> = { key: string; label: string; items: T[]; quaHan: number };
 /**

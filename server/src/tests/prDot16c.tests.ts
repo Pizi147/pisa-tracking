@@ -23,7 +23,7 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     assert(['', 'tat', 'la'].map((x) => vx.trangThaiTu(x || null)).join() === 'tat,tat,tat' && vx.trangThaiTu('chua') === 'chua' && vx.trangThaiTu('da') === 'da', 'đọc tt');
     assert(cv.includes("trangThaiTu(params.get('tt'))"), 'trang dùng hàm này');
     assert((cv.match(/setParam\('tt', k === 'tat' \? null : k\)/g) ?? []).length === 2 && !cv.includes("setParam('tt', 'tat')"), 'hai chỗ chọn (ba nút, ô xổ) và "· Xem"');
-    assert(cv.includes("tt !== 'tat' ? 'o-cn-loc'"), 'ô gọn chỉ tô khi khác Tất cả');
+    assert(cv.includes("ttChon !== 'tat' ? 'o-cn-loc'"), 'ô gọn chỉ tô khi khác Tất cả');
   });
 
   const v = (key: string, due: string | null, them: object = {}) => ({ key, group: 'cause', urgency: 'normal', due, studentId: 1, ...them });
@@ -81,13 +81,31 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     assert(vx.matNgoaiPhien(s('a', 'b'), s('a'), s('b')) === false && vx.matNgoaiPhien(s('a'), s('a', 'c'), s()) === false, 'phiên vừa làm b, hoặc thêm việc mới');
   });
 
-  check('D16c-7 · Số đầu trang ở Tất cả là "–" tới khi đủ số; lọc theo hạn, Khẩn cấp hay một loại việc vẫn kèm việc đã xong khớp (chủ SP 24/12)', () => {
+  check('D16c-7 · Số đầu trang ở Tất cả là "–" tới khi đủ số; lọc Hôm nay, Tuần này hay một loại việc vẫn kèm việc đã xong khớp (chủ SP 24/12)', () => {
     assert(cv.includes("n: xongKhop === null ? null : tong.n + xongKhop"), 'không ghi tạm số chưa xong');
-    assert(cv.includes("const xemXong = tt !== 'chua';") && cv.includes('const coMucDx = laViec && !!data;'), 'mọi bộ lọc đều tải việc đã xong');
+    assert(cv.includes("const xemXong = tt !== 'chua';") && cv.includes('const coMucDx = laViec && !!data;'), 'trạng thái đang xem quyết định có việc đã xong');
     for (const x of ["if (loai) qsDx.set('loai', loai);", "if (loc !== 'tat-ca') qsDx.set('loc', loc);", "if (khung !== 'tat-ca') qsDx.set('khung', khung);", "qsDx.set('nhom', tabVe);"]) assert(cv.includes(x), `gửi máy chủ: ${x}`);
     assert(cv.includes("const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}|${khung}|${loc}|${loai ?? ''}`;"), 'đổi bộ lọc thì không dùng số của bộ lọc trước');
     assert(!/khopTim\(x\) && cuaLopLoc\(x\)/.test(cv) && cv.includes('vuaXong.filter((x) => theoKhung([x]).length > 0 && khopLocNhanh(x, loc, homNay))'), 'việc vừa xong trong phiên cũng theo bộ lọc');
     assert(cv.includes("const xongKhop = !xemXong ? 0 : xongCuaTab('tat-ca', loc === 'khan' ? demLocDx : demDx);") && cv.includes('if (xemXong) {'), 'đầu trang và cột cùng một điều kiện');
+  });
+
+  check('D16b-N403 · Tất cả + Quá hạn, Tất cả + Khẩn cấp: chỉ việc chưa xong; Hôm nay, Tuần này, Đến hết tuần vẫn kèm; tự chọn Đã hoàn thành thì giữ', () => {
+    for (const loc of d.LOC_NHANH) {
+      const chi = loc === 'qua-han' || loc === 'khan';
+      assert(vx.trangThaiXem('tat', loc) === (chi ? 'chua' : 'tat'), `Tất cả + ${loc}: ${vx.trangThaiXem('tat', loc)}`);
+      assert(vx.trangThaiXem('da', loc) === 'da' && vx.trangThaiXem('chua', loc) === 'chua', `tự chọn + ${loc}`);
+    }
+    assert(['hom-nay', 'tuan-nay', 'qua-han', 'khan'].every((x) => d.LOC_NHANH.includes(x)), `tên bộ lọc: ${d.LOC_NHANH}`);
+    const mo = [v('a', '2026-12-21', { urgency: 'overdue' })], xongDs = [v('x1', '2026-12-20', { xong: '2026-12-22' })];
+    const ve = (loc: string) => { const tt = vx.trangThaiXem('tat', loc); return vx.ghepMucXong(d.chiaMoiViec(mo, '2026-12-22'), tt === 'chua' ? [] : xongDs, tt, 'tat-ca', '2026-12-22', 'Đã hoàn thành'); };
+    assert(!ve('qua-han').some((m: any) => m.key === 'xong-het') && ve('hom-nay').some((m: any) => m.key === 'xong-het'), 'mục Đã hoàn thành');
+    /* Trang: danh sách, số đầu trang, số trên cột cùng đọc `tt` đã tính; ô Trạng thái vẫn hiện lựa chọn của người dùng. */
+    assert(cv.includes('const tt = trangThaiXem(ttChon, loc);') && cv.includes("const taiXong = xemXong || (dangTim && ttChon === 'chua');"), 'trạng thái đang xem');
+    assert(cv.includes("useDaXong(coMucDx && taiXong ?") && cv.includes('if (!taiXong || demTim?.k !== khoaTim) return [null, null];') && cv.includes('!(coMucDx && taiXong && !demDx)'), 'không gọi, không dùng số cũ, không chờ số không bao giờ về');
+    assert(cv.includes("const dsDem = loc === 'qua-han' ? locItems : items;") && cv.includes('cuaBan(dsDem), k)') && cv.includes("loc === 'khan' ? locItems : dsDem;"), 'số đầu trang, số trên cột = danh sách Quá hạn');
+    assert(cv.includes('value={ttChon}') && cv.includes('k === ttChon)![1]') && cv.includes("ttChon !== 'tat' ? 'o-cn-loc'"), 'ô Trạng thái');
+    assert(cv.includes("setParam('tt', trangThaiXem('tat', loc) === 'tat' ? null : 'da')"), '"· Xem" mở đúng nơi có việc đã xong');
   });
 
   check('D16c-7 · Việc đã xong theo bộ lọc (chủ SP 24/12): một loại việc, xong trễ hạn, hạn tuần này, khung lớp; số khớp từng dòng', () => {
