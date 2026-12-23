@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24d: bảy lỗi máy chủ có sẵn
 
-Nhánh nằm trên `origin/main` `1458b084f` (đã có Đợt 23). Không giao diện, không migrate, không chạm DB thật, chưa mở PR. Phép kiểm mới: `server/src/tests/prDot24d.tests.ts`, GG-16 ở `prDot21a.tests.ts`, thêm dữ liệu và trần ở `prDot20c.tests.ts`. Lỗi 1 đến 5 và 7 có phép kiểm đỏ trước khi sửa; lỗi 6 đo trước, so JSON với code cũ.
+Nhánh đã gộp `origin/main` `4d4d5c4cd` (Đợt 16b, 22d, 23). Đẩy ở `claude/gifted-mccarthy-m31m34`, không phải `cloud/dot-24d` (phiên cloud này chỉ được đẩy lên nhánh đó). Không giao diện, không migrate, không chạm DB thật, chưa mở PR. Phép kiểm mới: `server/src/tests/prDot24d.tests.ts`, GG-16 ở `prDot21a.tests.ts`, thêm dữ liệu và trần ở `prDot20c.tests.ts`. Lỗi 1 đến 5 và 7 có phép kiểm đỏ trước khi sửa; lỗi 6 đo trước, so JSON với code cũ.
 
 ## Từng lỗi
 
@@ -59,8 +59,8 @@ Nhánh nằm trên `origin/main` `1458b084f` (đã có Đợt 23). Không giao d
 - **Phép kiểm:** DC-4 dựng ở mỗi lớp mẫu 3 HV vừa chuyển lớp và 1 HV tạm dừng, đỏ trước khi sửa. Dữ liệu trả lại như cũ khi xong.
 
 ## Kiểm đã chạy
-- `npm run check` đầy đủ: **EXIT 0**. 8.911 phép kiểm đạt, 99 phép tốc độ đạt, 5 phép sqld đạt (không có "SQLD: BỎ QUA"), mọi bước kiem-* đạt.
-- Check chạy khi nhánh còn đứng trên `5f0137e92`. Sau đó Đợt 23 vào main (`1458b084f`), nhánh đặt lại lên main mới; mã trùng hệt bản đã check (`git diff` rỗng), sau check chỉ thêm tệp bàn giao này. Commit chép trần 36 lên 37 tự rơi vì main đã có.
+- `npm run check` đầy đủ trên bản đã gộp main (`430d236ca`): **EXIT 0**. 8.920 phép kiểm đạt, 98 phép tốc độ đạt, 5 phép sqld đạt (không có "SQLD: BỎ QUA"), mọi bước kiem-* đạt. Sau check chỉ sửa tệp bàn giao này.
+- Gộp main chỉ vướng `tests/run.ts` (hai đợt cùng thêm dòng đăng ký phép kiểm): giữ cả hai.
 - Chưa bấm thử trên màn. Chưa đo trên Turso thật: lượt mạng đo bằng Turso giả.
 
 ## Bảng K19
