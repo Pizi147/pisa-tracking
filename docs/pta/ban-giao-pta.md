@@ -10,7 +10,7 @@ Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · m
 |---|---|---|
 | dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Giữ lượt check. Đã gộp nhánh Đợt 17 và main; check lần 2 đỏ hai ca soi chữ trong code (`prDot10b`, `prF`), đã sửa `0aa3fe6bd`; đang check lần 3. Chưa push, chưa PR. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong `1cc3ccadf`, PTA rà đạt, đo tốc độ 98 / 98. Chờ lượt check và lời chủ SP cho ba câu. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
-| dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | PR 3307 mở, sha `25992acc8`. Chờ chủ SP duyệt ảnh |
+| dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4, được sửa dòng 405 `theoDoiViec.ts` (thừa tham số). Một tiến trình phép kiểm một lúc tới khi Đợt 13 check xong. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chờ chủ SP cho chạy lệnh lịch MT trên dữ liệu thật |
@@ -20,7 +20,7 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 
 ## Đang chờ chủ SP
 
-1. Đợt 17 (PR 3307): duyệt bốn ảnh đã gửi, cho gộp.
+1. (Xong) Đợt 17 đã duyệt và gộp.
 2. Đợt 14, ba câu: đầu cột tab Báo cáo PH ghi người đang được giao (khuyên làm luôn) · GV cùng chi nhánh xem HV lớp khác (khuyên giữ) · HV rời lớp trước khi GV vào thì cho bấm nếu còn cùng chi nhánh (khuyên để đợt sau).
 3. Mockup v62, hộp hỏi khi có lần xử lý dở (`thiet-ke/v62/hop-lan-dang-do.html`), ba ảnh đã gửi.
 4. Cho chạy lệnh lịch MT Monbay + Uông Bí trên dữ liệu thật (nói ở MT FIX).
@@ -34,7 +34,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 
 Lượt check: `dot-13` → `dot-14` → `dot-19`. Ban ngày một check cả máy (K20).
 
-1. Chủ SP duyệt Đợt 17 → gộp PR 3307 theo K24 với sha `25992acc8`, xác nhận MERGED, xoá nhánh, báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
+1. (Xong 23/12) Đợt 17 vào main, đã báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
 2. dot-13 check đạt → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này.
 3. dot-14: chuyển lời chủ SP về ba câu; tới lượt thì gộp main, check → PR → duyệt ảnh.
 4. dot-19 xong Phần 1 → PTA `/code-review high` → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
