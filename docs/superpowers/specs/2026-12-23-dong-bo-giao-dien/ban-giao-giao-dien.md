@@ -7,10 +7,10 @@ Viết 23/12/2026, từ phiên "PTA Design UI/UX" (`local_9752be68-a7d3-4ef3-99a
 | Việc | Trạng thái |
 |---|---|
 | Hồ sơ HV mới, phần 1–7 | Xong. Chủ SP duyệt ảnh 23/12: "Đúng ý rồi" |
-| Hồ sơ HV mới, phần 8 (lộ trình đã đóng, Nhận xét cuối, gỡ khối cũ, `khop-khac.md`) | Chờ Đợt 13 vào main |
+| Hồ sơ HV mới, phần 8 (lộ trình đã đóng, Nhận xét cuối, gỡ khối cũ, `khop-khac.md`) | Xong 23/12, kèm N391. Ảnh đã gửi, chủ SP chưa duyệt |
 | Đồng bộ, bước 1 và 2 (kiểm kê, mockup `thiet-ke/v60`) | Xong, chủ SP duyệt phương án ② có chọn lọc |
-| Đồng bộ, bước 4 (4.0 → 4.6) | Chờ Đợt 13 và 14 vào main |
-| Bước 5: rà, bấm thử một lượt, check đầy đủ, một PR | Sau cùng |
+| Đồng bộ, bước 4 (4.0 → 4.6) | Xong 24/12. Ảnh chưa duyệt. Bảng ở `khop-khac.md` phần B |
+| Bước 5: kéo main lần nữa, check đầy đủ, một PR | Chờ PTA xếp lượt check |
 
 Từ 23/12 tối phiên "PTA Design UI/UX 2" (`local_707aa269-3235-4293-acd2-5b0405da106c`) làm tiếp. Phiên PTA Plan mới (`local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`) nhắn khi mỗi đợt gộp xong. Kéo về bằng `git merge origin/main`, không rebase.
 
@@ -61,7 +61,10 @@ Bo góc 4 / 8 / 12 / tròn. Nút cao 36 / 32 / 28. Mỗi loại một kiểu rê
 Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP 23/12 tối: "Chỉ khi nào tôi duyệt một cái gì đó thì hãng bấm thử thôi"). Mỗi phần vẫn mở đúng màn vừa sửa, chụp ảnh, chạy máy kiểm. Ca cần bấm tay ghi thêm vào đây, bấm một lượt sau khi chủ SP duyệt ảnh cả nhánh, PTA báo lúc nào bấm.
 
 - Phần 1–7: chép SĐT · khung thi thật với vai GVCN / Head và ở 1280 · gia hạn · Huỷ hẹn · sửa lựa chọn Học tiếp / Kết thúc đã lưu · panel Lộ trình mới từ Công việc · 7 lộ trình ở 1280 · mục ⋯ theo vai · hộp Sửa lịch thi khi đã chốt ngày · "Điền Target" · so số với phiếu Test · hồ sơ lớp (`classes/TienDoLop.tsx`) · vai TVV / BPXL ở tab Hành trình · mở vi phạm từ bảng.
-- N391, nút Đổi ngày ở dải "Sắp chuyển" (chưa dựng, làm cùng phần 8): đổi tuần rồi Lưu thì dải ghi tuần mới, Hoàn tác về tuần cũ · quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên, bị đổi thì báo PTA · GVCN không thấy nút · quyết định Tạm dừng / Kết thúc học không có nút.
+- N391, nút Đổi ngày ở dải "Sắp chuyển" (đã dựng): đổi tuần rồi Lưu thì dải ghi tuần mới, Hoàn tác về tuần cũ · quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên, bị đổi thì báo PTA · GVCN không thấy nút · quyết định Tạm dừng / Kết thúc học không có nút.
+- Phần 8: xem lộ trình cũ rồi về lộ trình hiện tại · HV không còn lớp đang học vẫn mở được lớp cũ · viết / sửa Nhận xét cuối.
+- Bước 4: Gia hạn, S Ex, Thêm / Sửa tutor (kể cả sửa từ panel tutor và "+ Thêm «…»" từ panel Gộp), Xuất số buổi: hộp mở cạnh nút, gõ dở rồi đóng thì hỏi trước · Gộp tên rồi Hoàn tác.
+- Đề xuất 2, 3: dòng điểm người đã sửa chữ thì giữ chữ · nhận xét có bản Dịch · việc Báo cáo PH gộp nhiều HV.
 
 ## Phải ghi vào `khop-khac.md` khi viết
 

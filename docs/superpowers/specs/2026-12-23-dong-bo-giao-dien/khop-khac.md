@@ -63,3 +63,60 @@ Chữ đổi: "Lộ trình & lớp" → "Hành trình"; "Thôi" → "Huỷ thay 
 ### Máy kiểm
 
 `kiem.mjs --tu 1280 --bo 63,19` trên sáu tệp phần 8: 4 "phải sửa", đều báo nhầm: viền bàn phím (26a × 3) khai chung ở `index.css`; `CanChuY.tsx:74` là lớp bọc chặn bấm lan, nút thật ở trong.
+
+## B. Đồng bộ toàn web (Bước 4)
+
+### Số đo trước → sau
+
+Đo 8 vai (gv, gvcn, head, tvv, cx, dp, gdcn, qt) bằng `cong-cu/do.mjs`, 1440. Chưa đo `ltvv`, `vp`.
+
+| Đo | TRƯỚC | SAU |
+|---|---|---|
+| Bo góc nút | 4 · 6 · 6,4 · 8 · tròn | 4 · 8 · tròn (nút chữ không bo) |
+| Chiều cao nút | 26,3 · 28,2 · 28,8 · 29,5 · 30 · 32 · 36 · 37,4 | 28 · 32 · 36; lẻ còn tên GV ở Phân công (21) và tiêu đề sắp xếp ở Phân tích (20,9 / 21,8), vốn là chữ bấm được |
+| Panel việc, 6 vai | – | 0 khác, trừ `bao-ph` (tvv) và `meeting_ket_qua` (cx) do đề xuất 2, 3 |
+| js chính | 478,58 KB | 482,30 KB (+0,8 %) |
+| css | 399,96 KB (gzip 70,58) | 438,38 KB (gzip 77,78), **+9,6 %, vượt trần 3 %** |
+
+Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); chỗ khác cộng lại giảm. Không tách tệp vì dễ đổi thứ tự ghi đè.
+
+### Truy vết
+
+| Mẫu v60 | Chỗ dùng | Kết quả |
+|---|---|---|
+| Bo góc, nút, rê chuột, viền bàn phím, hộp cạnh nút, dòng đang mở, đầu bảng, dải số | `web/src/index.css`, mọi màn | KHỚP |
+| Hộp cạnh nút | Gia hạn, S Ex, Thêm / Sửa tutor, Xuất số buổi | KHỚP |
+| Panel | Gộp tên gõ tay | KHỚP |
+| Ô chi nhánh, nơi dạy, đợt test một dáng | HV & Lớp, Tutor, Test | KHỚP |
+| Ô chưa có điểm ghi "–" | lịch Test, cả ô nhập được lẫn ô chỉ xem, cột W | KHỚP |
+| Đề xuất 2: điểm thành từng ô | panel việc | KHỚP |
+| Đề xuất 3: nhận xét GV hai cột | panel việc | KHỚP |
+
+### Khác mockup hoặc tự chọn
+
+| Chỗ | Web | Vì sao |
+|---|---|---|
+| Mọi `[data-pn]`, kể cả panel form lớp / HV | giữ hình cũ | chủ SP: panel giữ nguyên; hộp mở từ panel theo kiểu mới |
+| Đề xuất 2 | chỉ áp khi dòng đúng mẫu máy ghi | người đã sửa chữ, hoặc bản dịch, thì giữ nguyên chữ |
+| "đạt kỳ vọng" trong ô điểm | "Đạt" | chật ô |
+| Ô trống trong panel | để trống như cũ | panel giữ nguyên |
+| Kế hoạch Test | không thêm "2/4" | không thuộc việc hình |
+| Vạch trái đầu nhóm bảng quyền | giữ | đánh dấu nhóm, không phải dòng đang chọn |
+| Tutor, danh bạ trống | hai cặp nút "Tải danh sách / Thêm tutor" | theo mockup |
+
+### Thao tác TRƯỚC → SAU
+
+| Thao tác | TRƯỚC | SAU |
+|---|---|---|
+| Gia hạn, S Ex, Thêm / Sửa tutor, Xuất số buổi | hộp giữa màn | hộp cạnh nút |
+| Gộp tên gõ tay | hộp giữa màn | panel 720 |
+| Chọn chi nhánh ở HV & Lớp | ô gõ để tìm | menu chọn, **bỏ gõ tìm** |
+| Còn lại | – | giữ |
+
+### Phép kiểm đã nới
+
+`prFormPaGon` FPG-4 (tên lớp bo góc) · `prSang` S3 (biến bo góc không phải màu) · `suaLoiNong` N1 (7) (Gộp tên không có ô bắt buộc).
+
+### Máy kiểm
+
+`kiem.mjs` trên hai tệp của 4.3: 4 "phải sửa", đều báo nhầm hoặc có từ trước (viền bàn phím khai ở `index.css`; dấu `⚠` và chỗ bấm có sẵn).
