@@ -1,5 +1,5 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
@@ -326,7 +326,9 @@ api.get('/demo/session', wrap((req) => {
   }
   return {
     authenticated: true,
-    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title },
+    /* N376: email của chính người đang đăng nhập — hộp đăng nhập lại điền sẵn. Đọc ở đây (1 câu theo khoá chính), không gắn vào principal. */
+    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title,
+      email: (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email },
     /* PR-EN: ngôn ngữ của tài khoản (null = chưa chọn) — web đồng bộ với máy (`web/src/lib/session.tsx`). */
     ngonNgu: p.ngonNgu ?? null,
     /* HD3-1: số phiên bản Hướng dẫn đã xem — nhỏ hơn phiên bản nội dung → chấm trên nút "?" + dải "Có gì mới". */
@@ -433,14 +435,18 @@ api.put('/session/goc-nhin', requireAuth, wrap((req) => {
   return { ok: true, gocNhin: role };
 }));
 
+/** Vào tài khoản: bỏ phiên cũ của máy này, tạo phiên mới, phát cookie. */
+function moPhien(req: Request, res: Response, userId: number) {
+  if (req.sessionToken) destroySession(req.sessionToken);
+  res.cookie(SESSION_COOKIE, createSession(userId), { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+}
+
 api.post('/demo/session', wrap((req, res) => {
   const userId = toInt(req.body?.userId);
   if (!userId) throw badRequest('Cần chọn tài khoản demo.');
   const user = db().prepare("SELECT * FROM users WHERE id = ? AND status = 'active'").get(userId) as any;
   if (!user) throw notFound('Tài khoản demo không tồn tại.');
-  if (req.sessionToken) destroySession(req.sessionToken);
-  const token = createSession(userId);
-  res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+  moPhien(req, res, userId);
   return { ok: true, userId };
 }));
 
@@ -4098,6 +4104,31 @@ api.get('/admin/nhat-ky', requireAuth, wrap((req) => nhatKyQuanTriSvc.nhatKyQuan
  * cùng một màn hình bằng bốn con mắt khác nhau, và bỏ nó đi thì mỗi lần đổi vai phải gõ lại
  * mật khẩu. Hai đường cùng dẫn tới một `demo_sessions`, nên không có hai cơ chế phiên.
  */
+/** Đợt 15 (N361): quên mật khẩu. Mã sai / hết hạn đếm theo IP: đổi email liên tục cũng không dò được mã. */
+const demSaiMa = <T>(req: Request, viec: () => T): T => {
+  const ip = gioiHan.ipCua(req);
+  gioiHan.chanNeuBiKhoa('thu_ma_ip', ip, gioiHan.cauThuMaIp);
+  try { return viec(); } catch (e) {
+    if (e instanceof HttpError && ['MA_SAI', 'MA_HET_HAN'].includes((e.details as any)?.code)) gioiHan.ghiLanThu('thu_ma_ip', ip);
+    throw e;
+  }
+};
+api.post('/auth/quen-mat-khau/ma', wrap(async (req) => {
+  demXinMa(req);
+  return { ok: true, ...(await accountSvc.guiMaQuenMk(String(req.body?.email ?? ''))) };
+}));
+api.post('/auth/quen-mat-khau/kiem', wrap((req) => {
+  demSaiMa(req, () => accountSvc.kiemMaQuenMk(String(req.body?.email ?? ''), req.body?.ma));
+  return { ok: true };
+}));
+api.post('/auth/quen-mat-khau', wrap((req, res) => {
+  const email = String(req.body?.email ?? '');
+  const r = demSaiMa(req, () => accountSvc.datMatKhauMoi(email, req.body?.ma, String(req.body?.password ?? '')));
+  gioiHan.xoaLanThu('dang_nhap_email', accountSvc.normalizeEmail(email));
+  moPhien(req, res, r.userId);
+  return { ok: true, userId: r.userId, fullName: r.fullName };
+}));
+
 api.post('/auth/login', wrap((req, res) => {
   /*
    * AN-1 (PR-AN): khoá theo email VÀ theo IP, kiểm TRƯỚC khi so mật khẩu — đang khoá thì mật khẩu đúng cũng không vào.
@@ -4118,24 +4149,34 @@ api.post('/auth/login', wrap((req, res) => {
     throw e;
   }
   gioiHan.xoaLanThu('dang_nhap_email', email);
-  if (req.sessionToken) destroySession(req.sessionToken);
-  const token = createSession(r.userId);
-  res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+  moPhien(req, res, r.userId);
   return { ok: true, userId: r.userId, fullName: r.fullName };
 }));
 
-api.post('/auth/register', wrap((req) => {
-  /* AN-1: mọi lần gửi đăng ký đều đếm theo IP (kể cả lần hỏng) — chặn tạo hàng loạt tài khoản chờ duyệt. */
+const formDangKy = (b: any) => ({
+  email: String(b.email ?? ''), password: String(b.password ?? ''), fullName: String(b.fullName ?? ''),
+  phone: b.phone ?? null, branches: Array.isArray(b.branches) ? b.branches : [], skills: Array.isArray(b.skills) ? b.skills : [], role: b.role,
+});
+/** Đợt 15: xin mã (đăng ký, quên mật khẩu). Mọi lần xin đều đếm theo IP, kể cả lần hỏng — không dò được email nào có tài khoản, không gửi thư hàng loạt. */
+const demXinMa = (req: Request) => {
+  const ip = gioiHan.ipCua(req);
+  gioiHan.chanNeuBiKhoa('gui_ma_ip', ip, gioiHan.cauGuiMaIp);
+  gioiHan.ghiLanThu('gui_ma_ip', ip);
+};
+
+/** Đợt 15 (N361): đăng ký = điền form → nhận mã 6 số qua thư → đúng mã là vào luôn, không ai phải duyệt. */
+api.post('/auth/register/ma', wrap(async (req) => {
+  demXinMa(req);
+  return { ok: true, ...(await accountSvc.guiMaDangKy(formDangKy(req.body ?? {}))) };
+}));
+api.post('/auth/register', wrap((req, res) => {
+  /* AN-1: mọi lần gửi đăng ký đều đếm theo IP (kể cả lần hỏng) — chặn tạo hàng loạt tài khoản, và cũng là trần thử mã theo mạng của đường này. */
   const ip = gioiHan.ipCua(req);
   gioiHan.chanNeuBiKhoa('dang_ky_ip', ip, gioiHan.cauKhoaDangKy);
   gioiHan.ghiLanThu('dang_ky_ip', ip);
-  const b = req.body ?? {};
-  const r = accountSvc.register({
-    email: String(b.email ?? ''), password: String(b.password ?? ''), fullName: String(b.fullName ?? ''),
-    phone: b.phone ?? null, branches: Array.isArray(b.branches) ? b.branches : [],
-    note: b.note ?? null, skills: Array.isArray(b.skills) ? b.skills : [], role: b.role,
-  });
-  return { ...r, pending: true };
+  const r = accountSvc.register({ ...formDangKy(req.body ?? {}), ma: req.body?.ma });
+  moPhien(req, res, r.userId);
+  return { ok: true, userId: r.userId, fullName: r.fullName };
 }));
 
 /** Ô chọn chi nhánh trên màn đăng ký — chưa đăng nhập nên không đi qua `requireAuth`. */
@@ -4156,10 +4197,7 @@ api.get('/auth/info', wrap(() => ({
 api.get('/me/profile', requireAuth, wrap((req) => accountSvc.myProfile(principalOf(req))));
 api.patch('/me/profile', requireAuth, wrap((req) => accountSvc.updateProfile(principalOf(req), req.body ?? {}, req.sessionToken)));
 
-api.get('/admin/accounts', requireAuth, wrap((req) => ({
-  rows: accountSvc.listAccounts(principalOf(req)),
-  pending: accountSvc.pendingQueue(principalOf(req)),
-})));
+api.get('/admin/accounts', requireAuth, wrap((req) => accountSvc.trangTaiKhoan(principalOf(req))));
 api.post('/admin/accounts', requireAuth, wrap((req) => accountSvc.createAccount(principalOf(req), req.body ?? {})));
 /** Tài khoản › ⋯ › Sửa thông tin — CHỈ Quản trị hệ thống (07/10): họ tên, email đăng nhập, điện thoại, chức danh, email khác. */
 api.patch('/admin/accounts/:id', requireAuth, wrap((req) => accountSvc.adminUpdateAccount(principalOf(req), pInt(req, 'id'), req.body ?? {})));

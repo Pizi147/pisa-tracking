@@ -82,7 +82,7 @@ function bang(kh: KeHoachSua, dshs: DongDshs[]) {
     ['Tuần bắt đầu', ['Web đang ghi', 'Sửa thành'], kh.hv.flatMap((h) => (h.batDau ? [[...dau(h.dong), tuan(h.batDau.cu), tuan(h.batDau.moi)]] : []))],
     ['Cần bạn xem', ['Chỗ', 'Nội dung'], kh.canXem.map((x) => [...dau(x.dong), x.cho, x.noiDung])],
     ['DSHS chưa ghi lịch', ['Tuần bắt đầu web', 'MT web đang xếp (giữ nguyên)'], kh.chuaCoLich.map((dong) => {
-      const h = ghepHv(dongCua.get(dong)!, hoSo) as HoSoHv;
+      const h = ghepHv(dongCua.get(dong)!, hoSo, dshs) as HoSoHv;
       return [...dau(dong), tuan(h.batDau), h.luot.filter((a) => !a.huy).map((a) => `${mt(a)} ${tuan(tuanThi(a) ?? a.goc) || 'chưa có tuần'}`).join(', ')];
     })],
     ['Điền điểm L R', ['MT', 'Tuần thi thật', 'Listening', 'Reading', 'Chuyển tuần thi'], dien],

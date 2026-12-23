@@ -2,6 +2,7 @@
  * Kiểm tra nghiệp vụ cho vòng overhaul nền tảng.
  * Chạy trên database riêng (data/test.sqlite) để không đụng dữ liệu bạn đang thử.
  */
+import { donChoDuyet } from './donChoDuyet.ts';
 import path from 'node:path';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 import fs from 'node:fs';
@@ -4327,9 +4328,9 @@ check('Đăng nhập đúng thì vào, sai email và sai mật khẩu nói CÙNG
   assert(other.password_salt !== row.password_salt, 'Hai tài khoản dùng chung một muối');
 });
 
-check('GV tự đăng ký vào hàng đợi, chưa được vào cho tới khi duyệt', () => {
+check('Đơn chờ duyệt cũ: chưa được vào cho tới khi duyệt', () => {
   const email = `thu.nguyen.moi${accounts.EMAIL_SUFFIX}`;
-  const r = accounts.register({
+  const r = donChoDuyet(accounts, conn, {
     email, password: 'matkhau123', fullName: 'Nguyễn Thu Mới',
     branches: ['MB'], skills: ['listening', 'speaking'], note: 'Dạy ca tối',
   });
@@ -4360,7 +4361,7 @@ check('GV tự đăng ký vào hàng đợi, chưa được vào cho tới khi d
 
 check('Đăng ký bị từ chối phải có lý do, và người đăng ký đọc được lý do đó', () => {
   const email = `linh.pham.moi${accounts.EMAIL_SUFFIX}`;
-  const r = accounts.register({ email, password: 'matkhau123', fullName: 'Phạm Linh Mới', branches: ['CP'] });
+  const r = donChoDuyet(accounts, conn, { email, password: 'matkhau123', fullName: 'Phạm Linh Mới', branches: ['CP'] });
   assertThrows(() => accounts.decline(P.admin, r.userId, '   '), /lý do/, 'Từ chối mà không cần lý do');
   accounts.decline(P.admin, r.userId, 'Chưa có lịch dạy ở chi nhánh này');
   assertThrows(() => accounts.login(email, 'matkhau123'), /Chưa có lịch dạy/,
@@ -10554,6 +10555,9 @@ const { runPrDot10Tests } = bocTep('prDot10', await import('./prDot10.tests.ts')
 await runPrDot10Tests({ check, assert, assertThrows, conn, P } as any);
 const { runPrCongViecMoiTests } = bocTep('prCongViecMoi', await import('./prCongViecMoi.tests.ts'));
 await runPrCongViecMoiTests({ check, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 15 (N361, N368, N370): mã đăng ký / quên mật khẩu, thư nhắc thứ Hai, kỹ năng chỉ cho GV. */
+const { runPrDot15Tests } = bocTep('prDot15', await import('./prDot15.tests.ts'));
+await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

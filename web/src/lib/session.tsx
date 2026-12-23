@@ -32,7 +32,7 @@ export type Session = {
   /** MON-CT-1311 PR 2: bộ môn từng chương trình lớp thường (`programme_skills`). */
   boMonCt?: Record<string, string[]>;
   authenticated: boolean;
-  user?: { id: number; code: string; fullName: string; title: string | null };
+  user?: { id: number; code: string; fullName: string; title: string | null; email: string | null };
   /** PR-EN: ngôn ngữ của tài khoản ('vi' | 'en'; null = chưa chọn). */
   ngonNgu?: string | null;
   /** HD-a: đã mở Hướng dẫn — nhớ theo tài khoản (HD-V2: chấm trên nút "?"). */

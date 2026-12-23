@@ -2,6 +2,7 @@
  * PHÉP KIỂM PR-OV11b — Quản trị · tài khoản: không tự khoá Quản trị, Không duyệt có đường lui (Duyệt lại), vai thiếu chi nhánh bị chặn,
  * sửa không đổi vai thì không "đặt lại vai", nhật ký đúng thao tác, chương trình chưa có lớp sửa như lúc tạo, gọi thẳng bằng vai khác 403.
  */
+import { donChoDuyet } from './donChoDuyet.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrOv11bTests(t: YThucTestKit) {
@@ -51,17 +52,15 @@ export async function runPrOv11bTests(t: YThucTestKit) {
     assert(!vai(qt2).some((g) => g.key === 'system_admin'), 'gỡ QT kia không được');
   }));
 
-  check('OV11b-2 · Đăng ký → Không duyệt → setRoles 400 "Duyệt lại" → đăng ký lại câu đúng → approve 200 → đăng nhập được', () => thu(() => {
+  check('OV11b-2 · Đăng ký → Không duyệt → setRoles 400 "Duyệt lại" → approve 200 → đăng nhập được', () => thu(() => {
     const em = email();
-    const { userId } = accounts.register({ email: em, password: 'matkhau-dk', fullName: 'Người Bị Từ Chối', branches: ['MB'] });
+    const { userId } = donChoDuyet(accounts, conn, { email: em, password: 'matkhau-dk', fullName: 'Người Bị Từ Chối', branches: ['MB'] });
     accounts.decline(P.admin, userId, 'Chưa ký hợp đồng');
     const ds = accounts.listAccounts(P.admin).find((u: any) => u.id === userId);
     assert(ds?.approvalState === 'declined' && ds.declineReason === 'Chưa ký hợp đồng', `dòng tài khoản: ${JSON.stringify(ds)}`);
-    let e = loi(() => accounts.setRoles(P.admin, userId, [{ role: 'teacher', branches: ['MB'] }]));
+    const e = loi(() => accounts.setRoles(P.admin, userId, [{ role: 'teacher', branches: ['MB'] }]));
     assert(e?.status === 400 && /Duyệt lại/.test(e.message), `setRoles declined: ${e?.status} ${e?.message}`);
     assert(vai(userId).length === 0, 'đã cấp vai cho tài khoản bị từ chối');
-    e = loi(() => accounts.register({ email: em, password: 'matkhau-dk', fullName: 'X', branches: ['MB'] }));
-    assert(/không được duyệt — liên hệ Quản trị/.test(e?.message ?? ''), `đăng ký lại: ${e?.message}`);
     accounts.approve(P.admin, userId, { role: 'teacher', branches: ['MB'] });
     assert(accounts.login(em, 'matkhau-dk').userId === userId, 'đăng nhập sau Duyệt lại');
     assert(one('SELECT decline_reason FROM users WHERE id = ?', userId).decline_reason === null, 'còn lý do từ chối cũ');
@@ -75,7 +74,7 @@ export async function runPrOv11bTests(t: YThucTestKit) {
     const id = tao([{ role: 'teacher', branches: ['MB'] }]);
     assert(loi(() => accounts.setRoles(P.admin, id, [{ role: 'manager', branches: [] }]))?.status === 400, 'setRoles QL không CN');
     assert(vai(id).length === 1 && vai(id)[0].key === 'teacher', 'vai cũ bị mất');
-    const { userId } = accounts.register({ email: email(), password: 'matkhau-dk', fullName: 'Chờ', branches: ['MB'] });
+    const { userId } = donChoDuyet(accounts, conn, { email: email(), password: 'matkhau-dk', fullName: 'Chờ', branches: ['MB'] });
     assert(loi(() => accounts.approve(P.admin, userId, { role: 'consultant', branches: [] }))?.status === 400, 'approve TVV không CN');
     accounts.approve(P.admin, userId, { role: 'cx', branches: [] });
     assert(vai(userId).length === 1 && vai(userId)[0].key === 'cx' && vai(userId)[0].code === null, `CX toàn hệ thống: ${JSON.stringify(vai(userId))}`);
@@ -87,7 +86,7 @@ export async function runPrOv11bTests(t: YThucTestKit) {
     assert(loi(() => accounts.setRoles(P.admin, id, 'teacher'))?.status === 400, 'roles chuỗi');
     assert(loi(() => accounts.createAccount(P.admin, { email: email(), password: 'matkhau-x', fullName: 'x', roles: [{ role: 'teacher', branches: 'MB' }] }))?.status === 400,
       'createAccount branches chuỗi');
-    const { userId: cho2 } = accounts.register({ email: email(), password: 'matkhau-dk', fullName: 'Chờ 2', branches: ['MB'] });
+    const { userId: cho2 } = donChoDuyet(accounts, conn, { email: email(), password: 'matkhau-dk', fullName: 'Chờ 2', branches: ['MB'] });
     assert(loi(() => accounts.approve(P.admin, cho2, { role: 'teacher', branches: 'MB' as any }))?.status === 400, 'approve branches chuỗi');
     /* Trùng email khi tạo → 409 như Sửa thông tin (web hiện dưới ô). */
     const em = one('SELECT email FROM users WHERE id = ?', id).email;

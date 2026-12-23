@@ -21,6 +21,10 @@
 [functions."doi-chieu-so"]
   schedule = "20 19-23 * * *"
 
+# Đợt 15: thư nhắc việc, 12 lượt 07:00 – 07:55 sáng thứ Hai giờ VN — lượt sau làm tiếp người lượt trước chưa kịp. Đổi lịch thì sửa cả LICH_THU_NHAC trong server/src/ops/thuNhacViec.ts.
+[functions."thu-nhac"]
+  schedule = "*/5 0 * * 1"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"

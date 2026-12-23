@@ -246,7 +246,9 @@ export async function runPrHdTests(t: any) {
     /* QT = QL + Quản trị: đủ việc của QL, thêm việc hệ thống; không chép (cùng đối tượng việc). */
     const idQt = new Set(qt.lam.map((v: any) => v.id));
     for (const v of ql.lam) assert(idQt.has(v.id), `QT thiếu việc QL "${v.id}"`);
-    for (const id of ['dang-ky', 'tai-khoan', 'quyen', 'chuong-trinh', 'xoa-lop', 'xoa-hv']) assert(idQt.has(id) && !ql.lam.some((v: any) => v.id === id), `việc Quản trị "${id}"`);
+    for (const id of ['tai-khoan', 'quyen', 'chuong-trinh', 'xoa-lop', 'xoa-hv']) assert(idQt.has(id) && !ql.lam.some((v: any) => v.id === id), `việc Quản trị "${id}"`);
+    /* Đợt 15 (N361, N368): đăng ký nhập đúng mã là vào ngay — không còn việc duyệt. */
+    assert(!idQt.has('dang-ky') && !/chờ duyệt<|Không duyệt|<b>Duyệt</.test(JSON.stringify([qt.lam.filter((v: any) => !ql.lam.includes(v) && v.id !== 'nhap-ho'), qt.luat.find((l: any) => l.id === 'qt-luat-dang-ky')])), 'Hướng dẫn QT còn dạy duyệt đăng ký');
     assert(qt.lam.find((v: any) => v.id === 'duyet') === ql.lam.find((v: any) => v.id === 'duyet'), 'QT dùng lại việc của QL, không chép');
     /* Tổng quan QT mặc định "Tất cả chi nhánh": không "Chỉ cho tôi" tới khối chỉ hiện khi chọn một chi nhánh. */
     assert(!qt.lam.find((v: any) => v.id === 'nhap-ho').loiChinh.chi, 'QT: Nhập hộ ở Tổng quan không Chỉ cho tôi');
