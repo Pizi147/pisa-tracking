@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS thu_nhac (
 );
 ```
 
-- `LICH_THU_NHAC = '0,5,10,15,20,25 0 * * 1'` (UTC) = 07:00 đến 07:25 thứ Hai giờ VN. Phép kiểm so hằng với `netlify.toml` như `LICH_CHOT_VANG`.
+- `LICH_THU_NHAC = '*/5 0 * * 1'` (UTC) = 07:00 đến 07:55 thứ Hai giờ VN, mười hai lượt (N376). Phép kiểm so hằng với `netlify.toml` như `LICH_CHOT_VANG`.
 - Hàm định kỳ của Netlify tối đa 30 giây: mỗi lượt làm cho người chưa có dòng `thu_nhac` tuần này, dừng ở giây 20, lượt sau làm tiếp. Lượt cuối còn người chưa làm thì log số còn lại.
 - Người nhận: tài khoản `active`, `approved`, chưa xoá, có vai, email đúng đuôi. Không gửi tới email phụ.
 - Việc: `myWork(loadPrincipal(id), { nguoi: 'toi' })`, đúng danh sách "Của tôi" mà người đó thấy trên web. Quá hạn = hạn trước hôm nay; Tuần này = hạn từ thứ Hai tới Chủ nhật; giờ VN. Việc không hạn, việc tuần sau: không đưa vào.
@@ -133,3 +133,9 @@ Phép kiểm: khớp danh sách "Của tôi" của ba vai (GV, TVV, Head) trên 
 5. PTA chạy `/security-review` và `/code-review high` trước khi xin gộp. Chủ SP duyệt ảnh trước merge (K12).
 
 **Bàn giao:** `docs/superpowers/specs/2026-12-23-tai-khoan-binh-luan/ban-giao-dot-15.md` (việc xong, "Cần chủ SP quyết", số đo, tên hai biến Netlify chủ SP phải đặt) và `khop-khac-dot-15.md` (bảng khung → thành phần → ảnh, bảng thao tác TRƯỚC → SAU, bảng `mã câu | trả lời | phép kiểm` K19). Không commit ảnh, không ghi tên thật HV.
+
+## Kết quả rà của PTA (23/12 chiều, đầu `61dff1da7`)
+
+- `/security-review`: không có lỗ hổng.
+- `/code-review high`: hai lỗi, đã gửi phiên `dot-15`. ① `thu_nhac.user_id` chưa có trong `COT_TRO_TAI_KHOAN` nên phép kiểm PR-XOA T1 sẽ đỏ. ② Hướng dẫn của Quản trị, README, TRIEN_KHAI còn dạy bước duyệt đăng ký.
+- **Chờ chủ SP:** email đăng nhập của 85 tài khoản đang có phải là hộp thư Gmail thật của đúng người đó. Trước Đợt 15 email chỉ là tên đăng nhập, không ai kiểm hộp thư có thật. Từ Đợt 15, ai giữ hộp thư thì đặt lại được mật khẩu: địa chỉ chưa ai tạo trên Gmail thì người ngoài tạo được rồi vào bằng tài khoản đó, và thư nhắc thứ Hai cũng tới họ. N368 mới chấp nhận người ngoài tự tạo tài khoản MỚI, chưa nói tới tài khoản đang có. Cách kiểm: gửi một thư tới cả 85 địa chỉ, địa chỉ nào Gmail trả về thì sửa ở Tài khoản › Sửa. Quản trị và Head trước.
