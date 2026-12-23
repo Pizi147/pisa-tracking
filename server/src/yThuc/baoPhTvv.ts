@@ -32,6 +32,7 @@ import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDC
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
+import type { BoChup } from '../platform/thungRac.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
@@ -170,11 +171,15 @@ function tinNoiDungThem(viecId: number, them: readonly number[], khoa: number, t
 }
 /** N303: vi phạm rời lần xử lý (bỏ ra / Hoàn tác thêm) → gỡ tin chưa đọc chỉ nói về chúng. ponytail: tin còn vi phạm khác giữ nguyên chữ; viết lại `body` nếu có người thắc mắc. */
 function boTinNoiDungThem(viecId: number, bo: readonly number[]): void {
-  if (!bo.length) return;
+  const het = tinChiNoiVe(viecId, bo);
+  if (het.length) db().prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(JSON.stringify(het));
+}
+/** Tin "Nội dung mới" chưa đọc chỉ nói về các mục `bo`. */
+function tinChiNoiVe(viecId: number, bo: readonly number[]): number[] {
+  if (!bo.length) return [];
   const dau = `bao-ph-moi:${viecId}:them:`;
-  const het = (db().prepare('SELECT id, dedup_key AS k FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL').all(dau, `${dau.slice(0, -1)};`) as { id: number; k: string }[])
-    .filter((t) => t.k.split(':').at(-1)!.split('-').every((x) => bo.includes(Number(x))));
-  if (het.length) db().prepare(`DELETE FROM notifications WHERE id IN (${DS_JSON})`).run(JSON.stringify(het.map((t) => t.id)));
+  return (db().prepare('SELECT id, dedup_key AS k FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND read_at IS NULL').all(dau, `${dau.slice(0, -1)};`) as { id: number; k: string }[])
+    .filter((t) => t.k.split(':').at(-1)!.split('-').every((x) => bo.includes(Number(x)))).map((t) => t.id);
 }
 
 function chotLead(ds: readonly any[]): void {
@@ -265,6 +270,39 @@ export function boSungBaoPh(m: { id: number; student_id: number; kind: string; c
     notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${em.full_name} · để biết`,
       body: viPhamXuLy(null, daBao).map((x) => x.ten).join(' · ').slice(0, 160) || null, entityType: 'discipline_measure', entityId: m.id,
       dedupKey: `sua-lan:${m.id}:${khoa}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
+  }
+}
+
+/** Việc báo bổ sung mà mục vừa xoá đã rời (`roiViecBaoPh`) — Khôi phục trả lại. */
+export type RoiBoSung = { viec: number; lan: number };
+/** N384 · TRONG tx xoá vi phạm (trước khi gỡ khỏi lần): gỡ tin "Nội dung mới" chưa đọc (vào bản chụp Thùng rác), rời việc báo bổ sung còn mở. Không có việc mở: một câu. */
+export function roiViecBaoPh(vpId: number, lanIds: readonly number[], chup: BoChup): RoiBoSung[] {
+  if (!lanIds.length) return [];
+  const ds = db().prepare(`SELECT id, bao_lai_cua AS lan, vi_pham_them AS them FROM viec_bao_ph WHERE trang_thai = 'mo' AND (measure_id IN (SELECT value FROM json_each(?1))
+      OR (vi_pham_them IS NOT NULL AND bao_lai_cua IN (SELECT value FROM json_each(?1))))`).all(JSON.stringify(lanIds)) as { id: number; lan: number | null; them: string | null }[];
+  const roi: RoiBoSung[] = [];
+  for (const v of ds) {
+    const tin = tinChiNoiVe(v.id, [vpId]);
+    if (tin.length) chup.chay(`DELETE FROM notifications WHERE id IN (${DS_JSON})`, JSON.stringify(tin));
+    const co = v.them ? viPhamThem(v.them) : [];
+    if (v.lan == null || !co.includes(vpId)) continue;
+    const con = co.filter((x) => x !== vpId);
+    if (con.length) db().prepare('UPDATE viec_bao_ph SET vi_pham_them = ? WHERE id = ?').run(JSON.stringify(con), v.id);
+    else db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_bo_sung_rut', bo_luc = ? WHERE id = ?`).run(nowIso(), v.id);
+    roi.push({ viec: v.id, lan: v.lan });
+  }
+  return roi;
+}
+/** N384 · TRONG tx khôi phục vi phạm (mục đã về lần cũ theo bản chụp): về đúng việc báo bổ sung đã rời; TVV đã báo xong việc đó trong lúc mục nằm ở Thùng rác → việc bổ sung mới. */
+export function veViecBaoPh(ds: readonly RoiBoSung[] | undefined, vpId: number, khoa: number): void {
+  for (const r of ds ?? []) {
+    const v = db().prepare(`SELECT b.trang_thai AS tt, b.bo_ly_do AS ly, b.vi_pham_them AS them, m.id, m.student_id, m.kind, m.custom_name FROM viec_bao_ph b JOIN discipline_measures m ON m.id = b.bao_lai_cua
+        WHERE b.id = ? AND m.id = ? AND m.status = 'done' AND EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.measure_id = m.id AND mv.violation_id = ?)`).get(r.viec, r.lan, vpId) as any;
+    if (!v) continue;
+    const dong = v.tt === 'bo' && v.ly === 'system_bo_sung_rut';
+    if (v.tt === 'xong') boSungBaoPh(v, [vpId], [], khoa);
+    else if (v.tt === 'mo' || dong) db().prepare(`UPDATE viec_bao_ph SET vi_pham_them = ?, trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE id = ?`)
+      .run(JSON.stringify([...new Set([...(dong ? [] : viPhamThem(v.them)), vpId])].sort((a, b) => a - b)), r.viec);
   }
 }
 

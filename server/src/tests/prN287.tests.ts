@@ -49,8 +49,8 @@ export async function runPrN287Tests(t: YThucTestKit) {
     conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv.userId, st.id);
     return st.id as number;
   };
-  const baoPh = (sid: number): number => {
-    const vid = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
+  const ghiVp = (sid: number): number => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id;
+  const baoPh = (sid: number, vid = ghiVp(sid)): number => {
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' });
     return mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
   };
@@ -435,7 +435,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(!co(xaGv.userId), 'theo dõi theo vai, khác chi nhánh: không chuông');
   }));
   await checkAsync('N287-20 · người chi nhánh khác theo dõi một việc Trao đổi với PH: không thấy việc Trao đổi với PH khác của HV', () => thu(() => {
-    const sid = em(); const a = baoPh(sid); const b = baoPh(sid);
+    const sid = em(), vp2 = ghiVp(sid); const a = baoPh(sid); const b = baoPh(sid, vp2);   // N384: ghi trước lần đầu, không thì tự vào lần đó
     gv.themTheoDoiDong('bao_ph', a, [xaTvv.userId], 'tay', P.admin.userId, null);
     const nd = (p: any) => { xoaNho(); return bp.xemViecBaoPh(p, a).noiDung.map((x: any) => x.id); };
     assert(nd(tvv).includes(b), 'TVV của HV vẫn thấy đủ nội dung');
@@ -554,6 +554,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
     xu.xacNhanXuLy(xaGv, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' });
     const nguoi = (p: any) => { xoaNho(); return gv.xemGiaoViec(p, 'xu_ly', sid).phuTrach.map((x: any) => x.id); };
     assert(nguoi(xaGv).includes(xaGv.userId) && nguoi(gvcn).includes(xaGv.userId), 'làm xong: còn tên người nhận, người nhận mở được');
+    bp.ghiKetQuaBaoPh(tvv, { viecIds: [mot("SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'", sid).id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' });   // N384: lần trước xong hẳn thì mục mới mới thành đợt mới
     ghi(); xoaNho();
     assert(!nguoi(gvcn).includes(xaGv.userId), 'đợt mới: như chưa giao');
   }));
