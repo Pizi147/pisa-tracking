@@ -2,16 +2,18 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N390** · mockup **v63** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N398** · mockup **v64** · đợt **Đợt 24** (Đợt 23 = thông báo, N397) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh. PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này |
-| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong, PTA rà đạt tới `95971d40e` (hai lỗi ô viết bình luận và nút Dịch đã sửa, ảnh đạt). Chưa đẩy, chưa PR. Đợt 13 vào main thì PTA nhắn sha, phiên gộp main một lần, check đầy đủ, mở PR; chủ SP duyệt mới gộp. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh; không bấm thử (N392). PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này **24/12 00:50:** PTA giao thêm một dòng sửa phép kiểm N46 (`prAuViec.tests.ts`), chạy nốt nhóm 5–8, gộp main, push, gửi ảnh cặp. |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Chủ SP duyệt ảnh 24/12 trừ chip RP 1.1 (N396), chưa nói gộp. Đang sửa chip trong Đợt 14; phần hình chuông để Đợt 23. Đầu nhánh trước khi sửa `b6a2b04a9`. Chờ sha N46 của Đợt 13 rồi chạy lại nhóm 1. Chưa push, chưa PR; Đợt 13 vào main thì PTA nhắn |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
-| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | PTA rà đạt tới `ba8ea7ece`, check đạt ở đó (sqld bỏ qua). Đang kiểm / chặn ca `tx()` lồng khi giao dịch ngoài mất mà luồng còn sống, rồi gộp main, đo lại, check, mở PR, không chờ Đợt 13, 14. Mô tả PR ghi `/my-work` "Tất cả" 34 / 37 lượt (trên mức 30), mức giảm 20 % chưa chứng minh, thử trên Turso THỬ trước; bỏ dòng ghi công ở năm commit đầu khi squash. Chủ SP duyệt mới gộp |
+| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE (PR 3325 → `311f1fcff`), ĐÃ ARCHIVE 24/12 theo lời chủ SP. Bộ đo đường ghi cho Đợt 21 Việc 5 ở `docs/superpowers/specs/2026-12-23-giam-compute/do-ghi/`: trước khi chạy, chép vào `node_modules/.do19/` và build `dist-server` của từng mốc vào `node_modules/.do19/<sha>/` |
+| dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Mở 23/12 tối, Đợt 20 Việc 1 (nhớ câu đọc). Nền `311f1fcff`. Chưa push, chưa check đầy đủ; xong thì nhắn PTA sha + bảng đo để rà |
+| gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | Mở 24/12: N394, ngày và giờ hạn đúng giờ VN. Nền `d4c4cc2f6`. Check đạt thì mở PR; PTA rà, chủ SP duyệt mới gộp |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25 ("bắt đầu chạy đi", ghi ở N348). Diễn tập đạt, chưa ghi dữ liệu thật; lên cùng lần deploy sau Đợt 19. Đợt 13, 14, 19 vào main thì nhắn phiên này diễn tập lại |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
@@ -32,17 +34,22 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 
 ## Hàng việc
 
+0. **N394 (24/12): web tự sang ngày mới sau nửa đêm.** PR nhỏ riêng từ main, Opus 5.6 · high (B: Sonnet 5.6 · high). Đã giao phiên `gio-han-n394` 24/12 (gồm cả phần giờ); chủ SP duyệt mới gộp.
+
 Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc. Từ ngày sau: ban ngày một check cả máy (K20).
 
 1. (Xong 23/12) Đợt 17 vào main, đã báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
 2. dot-13 check đạt → ghép main → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này. Ghép main: `git merge-tree --write-tree --merge-base=25992acc8 HEAD origin/main` rồi `commit-tree` hai cha; `server web shared scripts` không được khác commit đã check. PTA cho hộp Lưu phân công dùng chữ 16 px thay 15 px của v61 (thang chữ không có 15): khi gửi ảnh phải nói chỗ này.
 3. dot-14: đã báo N388, sửa đầu cột tab Báo cáo PH; tới lượt thì gộp main, check → PR → duyệt ảnh.
-4. dot-19 xong Phần 1 → PTA `/code-review high` (xem phép kiểm đủ bốn loại nhắc MT `mt_thi`, `xep_lai_vang`, `du_kien_thi`, `mt_trung` cho sửa dòng 405 `theoDoiViec.ts`) → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
+4. (Xong 23/12) dot-19 vào main. Đợt 13 gộp main trước lượt check cuối; vướng một chỗ ở `phanCongGv.ts`, giữ cả hai ý.
 5. Đợt 13, 14 vào main → báo PTA Design UI/UX kéo main.
 6. Đợt 13, 14 vào main → giao cùng lúc 18a, 18b và 16c (không chung tệp); 18c nối nhánh 18b (v62 đã duyệt). Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
 7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
-8. Giao Đợt 20 rồi 21 (giảm compute tối đa: `docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`) sau khi Phần 1 Đợt 19 vào main. PTA đọc lại main và chỉnh số dòng trước khi giao.
+8. Đợt 20: Việc 1 đang chạy (dot-20a). Đợt 13, 14 vào main → giao Việc 2 và 3 cùng lúc, nối nhánh Việc 1 (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
+10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
+11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
+12. **Đợt 23 (N397): làm lại thông báo.** Đang hỏi chủ SP, theo skill `superpowers:brainstorming`: câu hỏi → chọn hướng → `docs/superpowers/specs/2026-12-24-lam-lai-thong-bao-design.md` → mockup v64 (skill `thiet-ke`) → `writing-plans`. Số đo trên bản chép (13–17/12, trước lần deploy 18/12, chỉ tin còn hiện): 1.604 tin, 71 người; 46 % là "Có kết quả / Xong"; gộp tin cùng người, cùng loại trong 10 phút còn 842.
 
 ## Luật làm việc giữ nguyên
 
@@ -68,5 +75,5 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 ## PTA còn nợ
 
 - Tên HV thật cũ còn trong kho, chưa báo chủ SP: `plan.md` (dòng "ảnh CP FT 131"; N242), `docs/superpowers/specs/2026-12-10-sau-deploy/de-bai.md`, `ket-qua-n184.md`, `thiet-ke/mockup-hk2-2026-10-07.html`, `thiet-ke/mockup-khung-cuon-chu-cat-2026-10-06.html`, chú thích PR-20b trong `XacNhanXuLyPanel.tsx`.
-- Việc để sau, chưa hỏi chủ SP: Hoàn tác Chốt Cuối khoá · Hoàn tác Kết thúc học đóng nhầm việc SOS · chuông của chi nhánh tới cả Head tự đăng ký · panel GV chấm Speaking mở đè lên panel việc · Thêm học viên / Tạo nhiều lớp / Xếp nhiều MT phủ cả màn · SĐT đăng ký gõ chữ vẫn nhận · Head vai GV thấy "Speaking 27 quá hạn" khi đầu trang ghi 6.
+- Lỗi có sẵn: đã xếp vào Đợt 22 (N395). Ba mục PTA để ngoài và khuyên giữ ghi ở cuối kế hoạch.
 - Lần deploy tới (không nhắc chủ SP): danh sách migrate ở `trang-thai.md` dòng 5. Đợt 14 thêm `prDot14`; lệnh sửa lịch MT chạy sau migrate, chép bản để dành trước; Đợt 15 cần `MAIL_USER`, `MAIL_APP_PASSWORD` do chủ SP tự đặt; Đợt 19 có công tắc `DOC_THANG=0`, sau deploy đọc lại log để so.

@@ -1,6 +1,6 @@
 # Kế hoạch giảm compute tối đa · Đợt 20 và 21 (N387)
 
-Thay "Phần 2" của `ke-hoach.md`. Làm sau khi Phần 1 của Đợt 19 đã vào main. PTA đọc lại main mới, chỉnh số dòng rồi mới giao.
+Thay "Phần 2" của `ke-hoach.md`. Phần 1 của Đợt 19 đã vào main (`311f1fcff`). Việc 1 giao 23/12 tối; Việc 2 và 3 sửa chung tệp với Đợt 13, 14 nên mở khi hai đợt đó vào main, nối nhánh Việc 1. PTA đọc lại main mới, chỉnh số dòng rồi mới giao.
 
 Chủ SP 23/12: "liệu giảm compute được NỮA NỮA không? TỐI ĐA?"
 
@@ -107,7 +107,7 @@ Rà: `/security-review` và `/code-review high` (K30), vì chạm phiên đăng 
 
 ### Việc 5 · Lưu điểm
 
-Lưu một ô điểm đang đọc 66 đến 81 câu, khoảng 0,6 đến 1 giây. Gửi các câu đọc trong một lượt ngay sau khi mở giao dịch, trên cùng kết nối. Không đọc trước giao dịch, vì có thể dùng dữ liệu cũ. Không bớt bước kiểm hay nhật ký nào. Mục tiêu: không quá 25 lượt mạng. Thử hai người lưu cùng một ô.
+Lưu một ô điểm đang đọc 66 đến 81 câu, khoảng 0,6 đến 1 giây. Gửi các câu đọc trong một lượt ngay sau khi mở giao dịch, trên cùng kết nối. Không đọc trước giao dịch, vì có thể dùng dữ liệu cũ. Không bớt bước kiểm hay nhật ký nào. Mục tiêu: không quá 25 lượt mạng. Thử hai người lưu cùng một ô. Phần chặn ghi lẻ của Đợt 19 (`chanGhiLe`) đã đo: không thêm lượt mạng nào. Số lượt mạng sau Đợt 19, kết nối ấm (Turso giả, trễ 4 ms, 23/12): chuyển lớp một HV 218 (1,1 giây) · Lưu phân công 103 (0,54 giây) · lưu một ô điểm 80 (0,39 giây) · bình luận 14. Chuyển lớp và Lưu phân công nặng hơn lưu điểm: khi giao Việc 5, PTA xét làm luôn hai đường này cùng cách gửi gộp trong giao dịch; chưa đo chuyển cả lớp.
 
 ### Việc 6 · Phần máy tính toán
 
@@ -126,7 +126,7 @@ Phép kiểm: thứ tự, số đếm và bộ lọc giống hệt bản cũ.
 
 ## Kiểm và nộp
 
-- Bấm thử một lượt cuối mỗi đợt, trước check (K13): GVCN, Head, Quản trị; lưu điểm, giao việc, xong việc, đổi góc nhìn, hai người sửa cùng lúc, để máy qua đêm.
+- Không bấm thử trước khi chủ SP duyệt (N392). Ghi vào mục "Để bấm thử cuối" của tệp bàn giao: GVCN, Head, Quản trị; lưu điểm, giao việc, xong việc, đổi góc nhìn, hai người sửa cùng lúc, để máy qua đêm.
 - Không đổi giao diện, nên không cần mockup. Việc 2 đổi lúc dữ liệu hiện lại: quay lại màn vừa lưu và xem số có đúng.
 - Thử trên bản chép `D:\Github\pisa-mig\mig.sqlite` (K22). `db.ts` giữ bộ nhớ câu lệnh (K21).
 
