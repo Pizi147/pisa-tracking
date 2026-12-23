@@ -87,7 +87,7 @@ const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 104 },
   { key: 'l', nhan: 'L', kieu: 'diem', rong: 76 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 76 },
   { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 76 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 76 },
-  { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 76 },
+  { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 88 },
   /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px). */
   { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 150 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 128 },
   ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
@@ -183,6 +183,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
     const kh = h.khongHoc ?? [];
     if (k === 'w' ? kh.includes('writing1') && kh.includes('writing2') : k !== 'ovr' && kh.includes(BAND[k])) return <OKhongHoc nhan={k.toUpperCase()} />;
     if (k === 'ovr' && h.overall == null && h.khongDuBoMon && h.scoredRequired === h.requiredCount) return <NhanKq kq="thieu">{t('Không đủ bộ môn')}</NhanKq>;
+    /* v60 E④: mới có vài kỹ năng → ghi số, không "—" trơn. */
+    if (k === 'ovr' && h.overall == null && h.scoredRequired > 0 && h.scoredRequired < h.requiredCount) return <span className="whitespace-nowrap text-xs text-dim">{t('{a}/{b} kỹ năng', { a: h.scoredRequired, b: h.requiredCount })}</span>;
     const v = k === 'ovr' ? h.overall : k === 'w' ? h.writing ?? null : h.bands?.[BAND[k]] ?? null;
     const hv = v === null && k !== 'ovr' ? oHuyVang(h, k === 'w' ? 'writing' : BAND[k]) : null;
     if (hv) return hv;

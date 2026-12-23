@@ -271,9 +271,14 @@ export function OChiNhanh({ branches, branchId, onBranch, dem, tatCa = true, het
   const ten = branches.find((b) => b.id === branchId)?.name ?? nhanTatCa;
   const muc: MucMenu[] = [...(tatCa ? [{ id: null, name: nhanTatCa }] : []), ...branches].map((b) => ({ key: String(b.id ?? 'tat-ca'), nhan: b.name, dangChon: b.id === branchId, so: dem?.(b.id),
     onChon: () => { if (b.id !== branchId) onBranch(b.id); } }));
-  return <MenuDong canhTrai luonHien nhan={`${nhan}: ${ten}`} muc={muc} lopNut={`o-cn ${branchId != null ? 'o-cn-loc' : ''} ${hetHang ? 'max-sm:w-full' : ''}`}
+  return <OMenuChon nhan={nhan} ten={ten} muc={muc} bieuTuong={bieuTuong} lop={`${branchId != null ? 'o-cn-loc' : ''} ${hetHang ? 'max-sm:w-full' : ''}`} />;
+}
+
+/** v60 A15: MỘT dáng cho mọi ô "chọn một" ngoài bảng (chi nhánh, nơi dạy, đợt test) — biểu tượng · giá trị · ▾, mở menu. `bieuTuong={null}`: không biểu tượng. */
+export function OMenuChon({ nhan, ten, muc, bieuTuong, lop = '' }: { nhan: string; ten: string; muc: MucMenu[]; bieuTuong?: ReactNode; lop?: string }) {
+  return <MenuDong canhTrai luonHien nhan={`${nhan}: ${ten}`} muc={muc} lopNut={`o-cn ${lop}`}
     mat={<>
-      {bieuTuong ?? <svg aria-hidden viewBox="0 0 16 16" className="o-cn-ic h-[15px] w-[15px]" strokeWidth={1.6}><path d="M8 14.2s4.8-4.1 4.8-7.7a4.8 4.8 0 1 0-9.6 0c0 3.6 4.8 7.7 4.8 7.7z" /><circle cx="8" cy="6.4" r="1.7" /></svg>}
+      {bieuTuong !== undefined ? bieuTuong : <svg aria-hidden viewBox="0 0 16 16" className="o-cn-ic h-[15px] w-[15px]" strokeWidth={1.6}><path d="M8 14.2s4.8-4.1 4.8-7.7a4.8 4.8 0 1 0-9.6 0c0 3.6 4.8 7.7 4.8 7.7z" /><circle cx="8" cy="6.4" r="1.7" /></svg>}
       <span className="min-w-0 truncate">{ten}</span>
       <svg aria-hidden viewBox="0 0 16 16" className="ml-auto h-3.5 w-3.5" strokeWidth={1.75}><path d="M4 6l4 4 4-4" /></svg>
     </>} />;

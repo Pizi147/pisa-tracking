@@ -7,6 +7,7 @@ import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
+import { OMenuChon } from '../../ui/Filters.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
@@ -181,6 +182,7 @@ export default function TutorPage() {
 
   const nutXuat = <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setHop('xuat')} data-hd="tutor-xuat">{t('Xuất số buổi')}</button>;
   const nutTai = <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => setHop('tai')} data-hd="tutor-tai">{t('Tải danh sách')}</button>;
+  const mucNoi: [string, string][] = [['', t('Tất cả')], ...(data?.dsChiNhanh ?? []).map((c): [string, string] => [String(c.id), c.ten]), ['online', t('Chỉ online')], ['chua', t('Chưa có')]];
   const nutThem = <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setHop('them')} data-hd="tutor-them">{t('Thêm tutor')}</button>;
 
   return (
@@ -209,14 +211,11 @@ export default function TutorPage() {
       </div>
       {moLoc && (
         <HopNeo neo={nutLoc} nhan={t('Lọc người dạy')} rong={340} onNgoai={() => setMoLoc(false)}>
-          <label className="grid gap-1.5 text-[13px] font-semibold text-slate-400">{t('Nơi dạy')}
-            <select className="field w-full text-sm font-normal" value={noi} onChange={(e) => dat({ noi: e.target.value || null })}>
-              <option value="">{t('Tất cả')}</option>
-              {(data?.dsChiNhanh ?? []).map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}
-              <option value="online">{t('Chỉ online')}</option>
-              <option value="chua">{t('Chưa có')}</option>
-            </select>
-          </label>
+          <div className="grid gap-1.5">
+            <span className="text-[13px] font-semibold text-slate-400">{t('Nơi dạy')}</span>
+            <OMenuChon nhan={t('Nơi dạy')} ten={mucNoi.find(([k]) => k === noi)?.[1] ?? t('Tất cả')} lop="w-full"
+              muc={mucNoi.map(([k, nhan]) => ({ key: k || 'tat-ca', nhan, dangChon: k === noi, keTruoc: k === 'online', onChon: () => dat({ noi: k || null }) }))} />
+          </div>
           <div className="grid gap-1.5" role="group" aria-label={t('Kỹ năng')}>
             <span className="text-[13px] font-semibold text-slate-400">{t('Kỹ năng')}</span>
             <span className="flex flex-wrap gap-1.5">

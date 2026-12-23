@@ -6,6 +6,7 @@ import { KhungPanel, panelHdTren } from '../../ui/KhungPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { ToKhop } from '../../ui/ToKhop.tsx';
 import { CHIP_TRON } from '../../ui/Nhan.tsx';
+import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { useSession } from '../../lib/session.tsx';
 import { quyCheTren, viecMoTren, type QuyCheMo } from '../../lib/hdNgCanh.ts';
 import {
@@ -100,12 +101,12 @@ export function PanelHuongDanManNay({ onDong, dong }: { onDong: () => void; /** 
       <div className="flex min-h-9 items-center gap-2.5">
         <h2 className="m-0 whitespace-nowrap text-[16px] font-bold text-slate-100">{t('Hướng dẫn')}</h2>
         {coXemVaiKhac(cuaToi) && VAI_CO_NOI_DUNG.length > 1 ? (
-          <select className="field o-chon-vai h-[30px] w-auto py-0 pl-2.5 pr-7 text-[13px] max-sm:h-11 max-sm:text-[14px]" aria-label={t('Xem vai khác')} title={t('Xem vai khác')}
+          <select className="field o-chon-vai h-8 w-auto py-0 pl-2.5 pr-7 text-[13px] max-sm:h-11 max-sm:text-[14px]" aria-label={t('Xem vai khác')} title={t('Xem vai khác')}
             value={vai} onChange={(e) => { setVai(e.target.value as VaiHd); setQ(''); setTang(tab2 ? 2 : 3); }}>
             {VAI_CO_NOI_DUNG.map((v) => <option key={v} value={v}>{t('Vai: {vai}', { vai: TEN_VAI_HD[v] })}</option>)}
           </select>
         ) : <span className={`${CHIP_TRON} px-2.5 text-slate-400`} style={{ background: 'var(--surface-2)' }}>{TEN_VAI_HD[vai]}</span>}
-        <button type="button" className="btn btn-sm btn-ghost ml-auto min-h-[44px] min-w-[44px] justify-center sm:min-h-[32px] sm:min-w-[32px]" onClick={onDong} aria-label={t('Đóng')}>✕</button>
+        <button type="button" className={`${NUT_DONG} -mr-3 ml-auto`} onClick={onDong} aria-label={t('Đóng')}>✕</button>
       </div>
       <CoGiMoi moSan={coMoi} onThe={moTheViec} />
       <label className="relative block">

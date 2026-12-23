@@ -433,7 +433,6 @@
   .hs-lt > [aria-selected=true] .phu { color: var(--text-dim); }
   .hs-lt-nhieu > [role=tab] { flex: 1 1 0; min-width: 148px; padding-inline: 14px; }
   .hs-lt-nhieu > [aria-selected=true] { flex: 1.5 1 0; }
-  .hs-dau-trang [role=group] { margin-left: auto; padding-left: 0; border-left: 0; }   /* mockup: ‹ n/N › đứng cạnh các nút bên phải */
   .hs-dau { padding: 14px 20px 18px; }
   .hs-lt:has(> :first-child[aria-selected=true]) + .hs-dau { border-top-left-radius: 0; }
   .hs-tt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; min-height: 28px; font-size: 14px; }
@@ -4337,9 +4336,11 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
     .btn:where(:not([data-pn] *)) { height: 36px; padding-block: 0; font-size: 14px; }
     .btn-sm:where(:not([data-pn] *)) { height: 32px; font-size: 13px; border-radius: 8px; }
     .btn.nut-nho:where(:not([data-pn] *)) { height: 32px; min-height: 0; }
+    .field:where(input, select):where(:not([data-pn] *)) { height: 36px; }
   }
 }
-@media (min-width: 640px) { .btn:where([class*="whitespace-normal"], [class~="h-auto"]):where(:not([data-pn] *)) { height: auto; min-height: 36px; padding-block: 6px; } }   /* chữ được xuống dòng */
+@media (min-width: 640px) { .btn:where([class*="whitespace-normal"], [class~="h-auto"]):where(:not([data-pn] *)) { height: auto; min-height: 36px; padding-block: 6px; }
+  .btn.btn-sm:where([class*="whitespace-normal"]):where(:not([data-pn] *)) { min-height: 32px; } }   /* chữ được xuống dòng */
 /* Rê chuột: nút đổi nền + viền; chữ bấm được gạch chân; dòng đổi nền. */
 :is(.nut-loc, .btn-ghost, .nut-them):hover:not(:disabled, [data-pn] *, .nut-loc-tat) { background-color: var(--nut-hover); background-image: none; border-color: var(--accent-line); }
 :is(a.link, button.link, .so-bam):hover:not([data-pn] *, .o-so-hop *) { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }

@@ -265,7 +265,7 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     buoc: ['Ở hồ sơ HV, bấm <b>Sửa thông tin</b>, khối <b>Lộ trình đang học</b>: chọn LT1, LT2, LT3 hoặc RF; ô <b>Môn học</b> chỉ TVV, Head, GVCN đổi.',
       'Lượt MT đã có điểm giữ nguyên lịch; lượt chưa thi xếp lại theo lộ trình mới, không về tuần đã qua.',
       'Môn, Target, điểm đầu vào giữ nguyên; xem lại ở <b>Lịch sử</b>.',
-      /* N317 ⑥ */ 'Lộ trình đã kết thúc ghi nhầm: tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>, bấm tên lộ trình, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.'],
+      /* N317 ⑥ */ 'Lộ trình đã kết thúc ghi nhầm: bấm lộ trình đó ở hàng lộ trình đầu hồ sơ, bấm tên ở dòng <b>Lộ trình</b>, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.'],
     tuKhac: ['lt1', 'lt2', 'rf', 'đổi lộ trình', 'môn', 'route', 'ghi nhầm lộ trình', 'sửa lộ trình cũ', 'lộ trình đã kết thúc'],
   },
   {
@@ -313,7 +313,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
     { id: 'tvv-hv-tab', ten: 'Ba tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA — chỉ xem.',
       cx ? '<b>Ý thức & Phối hợp</b>: ghi <b>Vi phạm</b>, <b>Ghi kết quả báo PH</b> thay TVV; <b>Phối hợp SOS</b> chỉ xem.'
         : '<b>Ý thức & Phối hợp</b> › <b>Vi phạm đang chờ</b> › <b>TVV trao đổi với PH</b>.',
-      '<b>Lộ trình & lớp</b>: lưới tuần theo lớp, mọi lượt Test.'] },
+      '<b>Hành trình</b>: mọi lần Test, Case, Ý thức theo thời gian; các lớp đã học.'] },
   ],
 });
 
@@ -559,7 +559,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
     'Meeting CX/GĐCN: BPXL xếp lịch, CX ghi kết quả, TVV báo PH — không chờ nhau. HV chưa có TVV: GVCN báo.'] },
   { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.',
-    /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở <b>Các lộ trình</b>); lịch, kỳ vọng, SOS giữ nguyên.'] },
+    /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },
 ];
 
