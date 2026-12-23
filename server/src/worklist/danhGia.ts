@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { DS_JSON, db } from '../db.ts';
+import { DS_JSON, db, docGoi } from '../db.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { kckCuaLuot, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
@@ -158,13 +158,16 @@ export function attemptsNewestFirst(studentIds: number[]): Map<number, any[]> {
     return out;
   });
 }
+/** Cột của câu dưới, đúng thứ tự (`docGoi`) — thêm cột vào câu thì thêm vào đây. */
+const COT_LUOT_HV = ['id', 'cycle_id', 'student_id', 'attempt_no', 'kind', 'class_id', 'planned_period_id', 'status', 'target_at_attempt', 'deadline_override',
+  'created_at', 'lich_su', 'kck_at_attempt', 'o_cho_tu', 'route_at_attempt', 'bo_mon', 'programme_code', 'lop_nguong_dat', 'period_start', 'period_end', 'period_code',
+  'route', 'cy_kck', 'cy_programme_code', 'cy_ft_dang_chay', '_co_diem'] as const;
 function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
   const out = new Map<number, any[]>();
   /* TQ-QT-NHE: một tham số JSON cho cả tập em (trước lô 400 em — Tổng quan QT toàn hệ thống ~820 em = 3 câu); thứ tự dòng không đổi kết quả (xếp lại dưới). */
   if (studentIds.length) {
     const ph = DS_JSON, json = JSON.stringify(studentIds);
-    for (const r of db()
-      .prepare(
+    for (const r of docGoi(
         /* S3: lộ trình của lượt nối một lần (trước: hai câu con cùng dòng), lộ trình FT đang chạy đọc một lần mỗi EM (trước: câu con theo từng lượt). */
         /* PANEL-MC: `lop_nguong_dat` — ngưỡng lớp đi cùng câu lượt, `evaluateAttemptRow` không hỏi riêng bảng lớp (`nguongDatLop`). */
         /* TD-HVL-2: `period_code` cho `standingFor` (đọc lượt từ đây — cùng phép nối tuần, không thêm dòng đọc). */
@@ -185,8 +188,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
            LEFT JOIN (SELECT student_id, MAX(id) AS id FROM learning_cycles WHERE student_id IN (${ph}) AND status = 'active' AND route IS NOT NULL
                        GROUP BY student_id) ft ON ft.student_id = a.student_id
           WHERE a.student_id IN (${ph}) AND a.status != 'cancelled'`,
-      )
-      .all(json, json) as any[]) {
+        COT_LUOT_HV, json, json)) {
       if (!out.has(r.student_id)) out.set(r.student_id, []);
       out.get(r.student_id)!.push(r);
     }

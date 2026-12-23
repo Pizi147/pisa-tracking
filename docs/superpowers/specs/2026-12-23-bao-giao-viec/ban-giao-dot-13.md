@@ -1,6 +1,6 @@
 # Bàn giao Đợt 13 (Việc 1–10)
 
-Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
+Nhánh `claude/dot-13-giao-viec-19e4a0`, PR 3317, chưa gộp. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
 
 ## Từng việc
 
@@ -16,11 +16,12 @@ Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao 
 | 7 · Hộp báo giao việc (N367) | `0d41fc7c6` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
 | 8 | `769a6454e` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
 | 9 | `55791447e`, `d5b50ef56`, `d5195ae48` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
+| 11 · Hộp có tên cột (N390) | commit "Đợt 13: hộp giao việc theo khung v63, có tên cột" | Lưu phân công, Chờ đổi, mọi hộp báo giao việc thành bảng có tên cột; "Đổi mốc" thành "Đổi ngày". Chỉ đổi cách hiện. |
 | 10 · Gọn hộp Lưu phân công (N382) | commit "Đợt 13: hộp Lưu phân công gọn lại" | Theo khung v61, cả hộp Chờ đổi. Máy chủ và dữ liệu gửi không đổi. Dòng việc gộp bằng hàm thuần `viecLuuPc`, `casePaLuuPc` (`shared/domain/phanCongGv.ts`), có phép kiểm so với việc thật sinh ra. |
 
 ## Phép kiểm đã chạy
 
-Chỉ phép kiểm liên quan, chưa chạy `npm run check` đầy đủ.
+Từng việc chỉ chạy phép kiểm liên quan; check đầy đủ cuối đợt ở mục "Check đầy đủ".
 
 - Việc 1: 1057 đạt · Việc 2: 1320 · Việc 4: 476 · Việc 5: 448 · Việc 3: 441 · Việc 6: 1327 và 1336. Không ca nào hỏng ở lượt cuối.
 - Kiểu web không lỗi. Bước tĩnh hook, band, ten-hv, chu-em, css, hop-neo, khuon-panel đạt.
@@ -100,7 +101,7 @@ Không còn mục nào.
 - Gộp `60e96c71f`: xung đột duy nhất ở `shared/i18n/en.ts`, giữ cả hai khối dịch. `npm ci` lại.
 - `prN272` a2 (dò chữ trong mã) đỏ vì Việc 2 đổi cách viết đoạn gửi nhóm nguyên nhân; hành vi giữ nguyên, sửa mẫu dò.
 - Mở trên bản chép, 1440 sáng, đúng và không lỗi mã: Chuyển lớp W5 DEC · Chuyển 3 HV · Chốt Cuối khoá 3 HV (dừng ở hộp) · Lộ trình mới sang lớp khác, tạo mới từ đầu rồi lưu (trước đây chưa bấm được trên màn). Dòng "Sau khi lưu · việc tự giao" và hộp đều ghi tên GV; giữ cách gom dòng.
-- Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi. `npm run check` đầy đủ chưa chạy.
+- Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi.
 
 ## Hộp giao việc: hai chỗ sửa sau rà `b2e96281a`
 
@@ -188,6 +189,48 @@ Không còn mục nào.
 - `kiem.mjs` trên `HopLuuPhanCong.tsx`: 2 chỗ. Ô tuần có onClick là báo nhầm (bàn phím chọn được bằng nút Từ tuần hoặc gõ thẳng); dấu ⚠ ở dòng "chưa đổi được" có từ trước. Các dòng còn lại ở `index.css` nằm ngoài khối đã sửa.
 - PTA rà đạt quyền sửa Case lộ trình cũ ở `18798a814`.
 
+## Gộp Đợt 17
+
+Nhánh chứa Đợt 17 (main `741d56d54`). Bảy tệp chồng nhau giữ cả hai phần.
+
+## Check đầy đủ (commit `5003111ac`, 23/12)
+
+- Chạy mười nhóm riêng (`PISA_NHOM=n/10`), không phải một lệnh `npm run check`: cả mười EXIT 0, 8525 đạt, 0 đỏ. Tốc độ 98/98. Kiểu máy chủ, kiểu web và chín bước `kiem-*` EXIT 0. `sqld` bỏ qua vì máy không có.
+- Nhóm 1 lần đầu hết giờ 300 giây lúc máy bận, chưa ca nào đỏ; chạy lại một mình 129 giây, đạt.
+- Sửa sau hai lần check trước: hai phép kiểm soi chữ theo mã mới (`prDot10b`, `prF`), chữ hộp Lưu phân công 16 px, hai lớp Tailwind thừa.
+
+## Sửa sáu lỗi PTA rà ở `9f8123216`
+
+| Lỗi | Nay |
+|---|---|
+| 1 · Chuyển lớp tuần xa hơn 6 tuần giao việc mà không báo | Xem trước gửi kèm `tuan`, máy chủ dựng thêm việc và MT0 của tuần đó (`tuanXemTruoc`). Thiếu khoá tuần thì khoá nút, không coi là "không giao". Dùng cho lần đầu, sửa quyết định đang chờ, Head duyệt đề xuất, Lộ trình mới sang lớp khác. Quay lại học hẹn tuần sau không sinh việc lúc lưu nên không dính. |
+| 2 · Xem trước lỗi vẫn chuyển được | Khoá nút, có Thử lại (một HV ở khối "Khi chuyển, web sẽ", nhiều HV ở từng dòng). |
+| 3 · Esc ở hộp báo đóng luôn hộp dưới | Hộp báo mở thì Quay lại học, Tạm dừng / Kết thúc học không nghe Esc. |
+| 4 · Đổi GV khi việc bàn giao cũ còn mở: BPXL nhận việc mà hộp không nêu | Dòng Nhận thông tin tính theo mọi ô tích; ô "Giao việc" hiện cả ở dòng đó. Bỏ tích chỉ bỏ việc của BPXL, việc bàn giao cũ vẫn đổi người nhận / huỷ. |
+| 5 · Chốt Cuối khoá hỏng cả lượt mất lý do | Lý do ghi ở từng dòng HV, hộp vẫn ở lại để Thử lại. |
+| 6 · Viết Mô tả ở bảng Chọn PA gặp 409 thì kẹt | Lần bấm sau gửi mốc mới (`details.luc`), lưu đè được như câu báo. |
+| Thêm · chuông thừa | Đổi tiếp B → C: người viết bàn giao đã có tin từ lần trước không nhận tin lần hai. |
+
+Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp / phân công / Cuối khoá / MT0 614 đạt; kiểu web, chín `kiem-*` EXIT 0. Bỏ bản sửa chuông thừa thì phép kiểm đỏ. Lỗi 2: phép kiểm chỉ soi chữ trong mã web, còn lại bấm trên màn.
+Đã bấm trên bản chép: cả sáu lỗi. Lỗi 5 dùng phản hồi máy chủ giả; chưa bấm Head duyệt đề xuất tuần xa và Lộ trình mới tuần xa. Check đầy đủ chưa chạy lại (chạy một lượt sau khung v63).
+
+## Lỗi tìm thêm khi làm khung v63 (23/12)
+
+- Đổi về đúng GV cũ khi việc bàn giao còn mở: việc bị huỷ mà chuông "Việc mới · Bàn giao" còn nằm lại. Sửa ở `phanCongGv.ts` (`loHetViec`), ca kiểm "đổi F → C" ở `prBanGiaoGv`.
+- Hạn Bàn giao của GV bộ môn ở hộp Chuyển lớp, Bước tiếp, Chốt Cuối khoá: trước lấy theo phiếu GVCN chưa xác nhận, nay theo việc môn đang mở của chính GV đó (phiếu cũ GVCN đã xác nhận mà môn chưa ghi vẫn giữ hạn cũ; hạn Quản lý đặt tay thắng). `hanMonDangMo` (`banGiao.ts`) đọc lại đúng hàm việc thật `viecBanGiao`. Tốn thêm 2 câu ở hai đường xem trước, không tăng quá trần dòng đọc.
+- Màu câu lỗi trong hộp dùng biến không tồn tại (`--late`), đã sửa.
+- Gộp Đợt 19: chỉ vướng dòng import ở `phanCongGv.ts`, giữ cả hai bên.
+- Đã bấm tuần xa ở Lộ trình mới (W3 JAN 2027) và Head duyệt đề xuất (W2 MAR 2027): lưu được, việc sinh đúng tuần.
+
+## Để bấm thử cuối (N392, sau khi chủ SP duyệt Đợt 13 và 14)
+
+- Head đổi GV C → F rồi đổi về C: C chỉ còn tin "được phân công lớp", không còn chuông Bàn giao; Hoàn tác thì việc và chuông trở lại.
+- Chuyển lớp cho HV của lớp có phiếu cũ GVCN đã xác nhận mà GV bộ môn chưa ghi: hộp có hai dòng Bàn giao khác hạn; GV bộ môn mở Công việc thấy đúng hạn đó.
+- Chốt Cuối khoá ở lớp có phiếu cũ như trên: hạn ở hộp = hạn ở Công việc của từng GV.
+- Head duyệt đề xuất chuyển lớp có tuần xa: hộp, quyết định và việc sinh ra cùng tuần (session đã mở một lần trên bản chép, đạt).
+- Lộ trình mới sang lớp khác từ tuần xa: như trên (session đã mở một lần, đạt).
+- Lưu phân công nhiều ô ở màn 1280 × 720: phần giữa cuộn, hai nút luôn thấy.
+
 ## Còn lại của đợt
 
-`npm run check` đầy đủ (chờ PTA xếp lượt) → `/security-review` và `/code-review high` (đụng quyền) → PR.
+Chủ SP duyệt ảnh khung v63 · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.

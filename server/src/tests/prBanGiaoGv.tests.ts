@@ -509,6 +509,40 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     assert(r2.viec === 0 && !viecCua(X).some((v: any) => v.trang_thai === 'mo'), `${JSON.stringify(r2)} · ${JSON.stringify(viecCua(X).map((v: any) => v.trang_thai))}`);
   }));
 
+  check('PR 3317 · đổi R C → F rồi F → B khi việc của C còn mở: hộp chỉ kể việc của BPXL = việc thật; C không nhận chuông lần hai; bỏ tích thì không việc mới, việc của C vẫn đổi người nhận', () => {
+    for (const giao of [true, false]) thu(() => {
+      luu(X, { reading: gF }); xoaNho();
+      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), n0 = one('SELECT MAX(id) n FROM viec_nhan_tin').n, t0 = one('SELECT MAX(id) n FROM notifications').n;
+      const l = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doi(X, { reading: gB }) }] }).lop[0];
+      const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao })), TODAY, TODAY, String);
+      const r = luu(X, { reading: gB }, { banGiao: { reading: giao } }); xoaNho();
+      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
+      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Nhận thông tin', [x.n], x.han])), `${giao}: ${JSON.stringify({ hop, nt, r })}`);
+      assert(cotCua(v.id).filter((c: any) => c.trang_thai === 'mo').map((c: any) => c.nguoi_moi).join() === String(gB), `${giao}: cột ${JSON.stringify(cotCua(v.id))}`);
+      const tin = all(`SELECT user_id u FROM notifications WHERE id > ? AND dedup_key GLOB 'doi-gv:*'`, t0).map((x) => x.u);
+      assert(tin.join() === nt.map((x) => x.id).filter((u) => u !== QL.userId).join(), `${giao}: chuông ${tin} ≠ ${nt.map((x) => x.id)} (C = ${gC})`);
+    });
+  });
+
+  check('PR 3317 · đổi R C → F rồi F → C (về GV cũ) khi việc của C còn mở: hộp = việc thật khi tích, bỏ tích và để mặc định (`suaNham`); việc của C huỷ, C không nhận chuông', () => {
+    for (const giao of [true, false, undefined]) thu(() => {
+      luu(X, { reading: gF }); xoaNho();
+      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), n0 = one('SELECT MAX(id) n FROM viec_nhan_tin').n, t0 = one('SELECT MAX(id) n FROM notifications').n;
+      const l = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doi(X, { reading: gC }) }] }).lop[0];
+      const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao: giao ?? !c.suaNham })), TODAY, TODAY, String);
+      const r = luu(X, { reading: gC }, giao === undefined ? {} : { banGiao: { reading: giao } }); xoaNho();
+      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
+      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Nhận thông tin', [x.n], x.han])), `${giao}: ${JSON.stringify({ cap: l.cap, hop, nt, r })}`);
+      assert(l.cap[0].cotMo?.veLai && !viecCua(X).some((x: any) => x.id === v.id && x.trang_thai === 'mo'), `${giao}: việc của C ${JSON.stringify(viecCua(X))}`);
+      const tin = all(`SELECT user_id u, dedup_key k FROM notifications WHERE id > ? AND kind = 'giao_viec'`, t0);   // tin "được phân công" của C là đúng, không tính
+      const cuC = all(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key GLOB 'doi-gv:*'`, gC);
+      assert(!cuC.length, `${giao}: chuông "Việc mới" của C còn dù việc đã huỷ ${JSON.stringify(cuC)}`);
+      pc.hoanTacLuu(QL, { lo: r.lo });
+      assert(all(`SELECT 1 FROM notifications WHERE user_id = ? AND dedup_key GLOB 'doi-gv:*'`, gC).length === 1 && viecCua(X).some((x: any) => x.id === v.id && x.trang_thai === 'mo'), `${giao}: Hoàn tác phải trả lại việc và chuông của C`);
+      assert(tin.map((x) => x.u).join() === nt.map((x) => x.id).filter((u) => u !== QL.userId).join(), `${giao}: chuông ${JSON.stringify(tin)} ≠ ${nt.map((x) => x.id)} (C = ${gC})`);
+    });
+  });
+
   check('S8 L3 + L5 · GV cũ đã rời lớp đọc "Bạn đã ghi" theo khoảng ngày (cắt tới ngày đổi GV, chỉ cột của việc); Lead TVV đọc phiếu còn mở CHỈ ĐỌC; người ngoài 403', () => thu(() => {
     const cd: any = require_cd;
     luu(X, { reading: gB });

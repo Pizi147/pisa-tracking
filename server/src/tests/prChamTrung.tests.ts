@@ -19,9 +19,9 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
   const metrics: any = await import('../worklist/metrics.ts');
   const week: any = await import('../platform/week.ts');
   const han: any = await import('../../../shared/domain/hanMacDinh.ts');
-  const { dsBanHan } = await import('../platform/cauHinh.ts');
   const oCho: any = await import('../fasttrack/conOCho.ts');
   const { demoToday } = await import('../demoConfig.ts');
+  const { dsBanHan } = await import('../platform/cauHinh.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   console.log('\nlogic-cham-case · chấm trùng ô · N81 S chéo / lớp kết thúc · N90 Kết quả PA');
 

@@ -5,7 +5,7 @@
  * File = ảnh lúc bấm xuất (điểm sống đọc lúc đó). Không đánh dấu "đã xuất". Quyền: QL · Admin · TVV (+ QT) ở chi nhánh lớp.
  * Turso: một lớp ≈ 5 + số phần có điểm câu; nhiều lớp đọc theo lô (em, bản ghi, GV một câu mỗi loại; điểm FT một câu mỗi kỹ năng, lớp thường mỗi lớp).
  */
-import { DS_JSON, db, docNho, theoLoJson } from '../db.ts';
+import { DS_JSON, db, docGoi, docNho, theoLoJson } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday } from '../demoConfig.ts';
 import { lopConViec, lopDayDu, type Principal } from '../permissions.ts';
@@ -103,12 +103,13 @@ function emTheoLo(ds: readonly { c: LopBc; d: DotBc }[], homNay: string): Map<st
   const out = new Map<string, Em[]>();
   const rows: any[] = [];
   theoLoJson([...new Set(ds.map((x) => x.c.id))], (json) => {
-    /* TOC-DO-2511c: `docNho` — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
-    rows.push(...docNho(
+    /* TOC-DO-2511c: nhớ trong request — Tổng quan kèm "Của tôi" (Admin) gọi hai lượt Công việc cùng câu (dòng chỉ đọc). */
+    rows.push(...nho(`em-dot-bc:${json}`, () => docGoi(
       `SELECT e.class_id, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon,
               s.id, s.full_name
          FROM enrollments e JOIN students s ON s.id = e.student_id
-        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`, json));
+        WHERE e.class_id IN (${DS_JSON}) AND ${HV_DANG_HOC_SQL('s')} AND e.status != 'withdrawn' ORDER BY s.id`,
+      ['class_id', 'tu', 'den', 'bai', 'bo', 'mon', 'id', 'full_name'], json)));
   });
   rows.sort((x, y) => soTenViet(x.full_name, y.full_name));   // L41 (N123): cùng thứ tự tab Báo cáo PH (`docGhiDanhBc`)
   for (const { c, d } of ds) {

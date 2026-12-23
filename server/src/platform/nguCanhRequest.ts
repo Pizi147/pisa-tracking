@@ -43,7 +43,12 @@ type Kho = {
   tuXong?: ViecTuXong[];
   /** N295 ㉑: request phát từ nút Hoàn tác trên thông báo — id nhật ký các lần tự xong của lần bấm đó (header `x-hoan-tac`), xem `hoanTacTuXong`. */
   hoanTac?: readonly number[];
+  /** Đợt 19 (N385): kết quả `docTruoc` (db.ts) đã đọc, chờ nơi dùng — khoá câu + tham số; mọi câu ghi bỏ hết. Ở kho GỐC. */
+  truoc?: Map<string, CauTruoc>;
 };
+export type CauTruoc = { sql: string; dong: unknown[]; xem?: boolean };
+/** Tín hiệu dừng của `docTruoc`: hàm đang được hỏi câu đọc kế tiếp. Nơi `catch` lỗi đọc DB phải ném lại. */
+export const DUNG_GOM = new Error('docTruoc: dừng ở câu đọc đầu tiên');
 
 /** Việc chính vừa tự xong (chỉ tên — không lộ nội dung khác). `nk` = id nhật ký lần tự xong. */
 export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk: number; ten: string };
@@ -142,6 +147,10 @@ export function layMoc(): unknown {
 }
 
 const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
+/** Kho gửi trước của request (`tao` = mở nếu chưa có). */
+export const khoTruoc = (tao = false): Map<string, CauTruoc> | undefined => { const s = khoGoc(); return tao && s ? s.truoc ??= new Map() : s?.truoc; };
+/** Câu gửi trước chưa ai dùng — phép kiểm báo tên. */
+export const cauTruocChuaDung = (): string[] => [...khoTruoc()?.values() ?? []].filter((c) => !c.xem).map((c) => c.sql);
 
 /** N295 ㉑: nhớ việc chính vừa tự xong của request (ngoài request / không phải người bấm → bỏ qua). */
 export function ghiTuXong(ds: readonly ViecTuXong[]): void {
@@ -162,6 +171,7 @@ export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
  */
 export function ghiNhanBang(sql: string | null | undefined): void {
   if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
+  khoTruoc()?.clear();   // Đợt 19: ghi rồi thì kết quả gửi trước là cũ
   const b = sql ? bangDichGhi(sql) : null;
   if (b !== 'demo_sessions') xoaBoNhoDoc();   // CP-HV-LOP: mọi câu ghi (trừ mốc dùng phiên) xoá bộ nhớ đọc theo tiến trình
   const s = khoGoc();

@@ -185,7 +185,7 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
     ? t('Vào lại {lop} {khi} · đẩy tiếp MT · giữ bậc vi phạm', { lop: tenLop, khi })
     : t('Vào lại {lop} {khi} · bậc vi phạm về 0', { lop: tenLop, khi });
   return (<>
-    <Modal open onClose={busy ? () => {} : onClose} width="max-w-md"
+    <Modal open onClose={busy || hop.hop ? () => {} : onClose} width="max-w-md"
       title={<span className="flex flex-col"><span>{t('Quay lại học · {ten}', { ten: em.ten })}</span>
         {tt.lopCu && <span className="text-xs font-normal text-slate-400">{tt.lopCu.daKetThuc ? t('{lop} đã kết thúc', { lop: tt.lopCu.code }) : tt.lopCu.code}</span>}</span>}
       footer={(

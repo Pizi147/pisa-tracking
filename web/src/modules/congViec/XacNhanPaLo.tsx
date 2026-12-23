@@ -39,12 +39,13 @@ function DongThieuMoTa({ x, onXong }: { x: DongDl & { thieu: Thieu }; onXong: ()
   const [chu, setChu] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const luc = useRef(h.luc);   // 409: người khác vừa sửa Case → lần bấm sau gửi mốc mới
   const n = chu.trim().length;
   useBaoDangSua(n > 0 || nhom.length > 0);
   const luu = async () => {
     setBusy(true); setLoi(null);
-    try { await api.patch(`/cases/${h.caseId}`, { luc: h.luc, observation: chu.trim(), nhom }); for (const d of ['/cases', '/students', '/my-work']) invalidate(d); onXong(); }
-    catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
+    try { await api.patch(`/cases/${h.caseId}`, { luc: luc.current, observation: chu.trim(), nhom }); for (const d of ['/cases', '/students', '/my-work']) invalidate(d); onXong(); }
+    catch (e: any) { if (e?.status === 409 && e.details?.luc) luc.current = e.details.luc; setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
   };
   return (
     <li className="border-t px-3 py-2.5" style={{ borderColor: 'var(--line)' }} data-thieu-mo-ta={h.caseId}>

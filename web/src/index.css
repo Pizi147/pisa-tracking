@@ -1560,28 +1560,38 @@
   .pc-hop-x { margin-left: auto; width: 36px; height: 36px; justify-content: center; }
   @media (max-width: 639px) { .pc-hop-x { width: 44px; height: 44px; } }
   .pc-hop-than { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .pc-hop-chan { flex: none; padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .pc-hop-chan { flex: none; padding: 12px 20px; border-top: 1px solid var(--line-strong); display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
   .pc-hop-chan .btn { min-height: 36px; padding: 0 16px; font-size: 14px; border-radius: 8px; }
   .pc-hop-duoi .pc-hop-chan .btn { flex: 1; min-height: 44px; justify-content: center; }
-  /* N382 (khung v61): hộp Lưu phân công, Chờ đổi — mọi dòng chung lưới ba cột: nhãn 124 · nội dung · ô tích / hạn sát mép phải. Chữ 16 (thang chữ) thay 15 của khung nên nhãn và hộp rộng theo 16/15. */
-  .pc-k { padding: 12px 20px; font-size: 16px; line-height: 22px; }
-  .pc-k + .pc-k { border-top: 1px solid var(--line); }
-  .pc-d { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 40px; padding: 4px 0; overflow-wrap: anywhere; }
-  .pc-d > b { font-weight: 600; }
-  .pc-d .ten { display: inline-block; max-width: 100%; }   /* xuống dòng giữa hai người, không cắt đôi tên */
-  .pc-d .cu, .pc-d .cuoi { color: var(--text-dim); }
-  .pc-d .moi { font-weight: 600; }
-  .pc-d .cuoi { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .pc-d label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; cursor: pointer; white-space: nowrap; }
-  .pc-d :is(input[type='checkbox'], input[type='radio']) { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-  .pc-hl { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  /* N390 (khung v63): hộp Lưu phân công, Chờ đổi, hộp báo giao việc — mỗi khối một bảng nhỏ có tên cột trên dải nền nhạt, kẻ ngang giữa các dòng; giữa hai khối kẻ đậm hơn. */
+  .pc-b { font-size: 16px; line-height: 22px; }
+  :is(.pc-b, .pc-hl) + .pc-b { border-top: 1px solid var(--line-strong); }
+  .pc-h, .pc-r { display: grid; column-gap: 16px; padding: 0 20px; grid-template-columns: 132px minmax(0, 1fr) 84px; }
+  .pc-b-doi > :is(.pc-h, .pc-r) { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 72px; }
+  .pc-b-giu > :is(.pc-h, .pc-r) { grid-template-columns: 132px minmax(0, 1fr) 128px; }
+  .pc-b-cu > :is(.pc-h, .pc-r) { grid-template-columns: 132px minmax(0, 1fr) 140px; }
+  .pc-h { min-height: 32px; align-items: center; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-dim); }
+  .pc-r { min-height: 44px; padding-top: 9px; padding-bottom: 9px; align-items: start; overflow-wrap: anywhere; }
+  .pc-r + .pc-r { border-top: 1px solid var(--line); }
+  .pc-r b { font-weight: 600; }
+  .pc-r .mo, .pc-r .cuoi { color: var(--text-dim); }
+  .pc-r .ng { display: block; }
+  .pc-h > :last-child, .pc-r > .cuoi { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+  .pc-r label { display: inline-flex; width: 44px; height: 26px; margin: -2px 0; align-items: center; justify-content: flex-end; cursor: pointer; }
+  :is(.pc-b, .pc-hl) :is(input[type='checkbox'], input[type='radio']) { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .pc-r .loi { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; line-height: 20px; color: rgb(var(--late-rgb)); }
+  .pc-lopH { padding: 8px 20px 6px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 20px; font-weight: 700; }
+  .pc-r + .pc-lopH { border-top: 1px solid var(--line-strong); }
+  .pc-hl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; line-height: 22px; min-height: 56px; padding: 4px 20px; border-top: 1px solid var(--line-strong); }
+  .pc-hl > b { width: 72px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .pc-hl label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; cursor: pointer; white-space: nowrap; }
   .pc-hl label + label { margin-left: 16px; }
   .pc-hl .mo input { color: var(--text-faint); }
-  .pc-hl button { width: 38px; border-left: 1px solid var(--line-strong); }   /* vạch ngăn nút lịch, như khung v61 */
+  .pc-hl button { width: 38px; border-left: 1px solid var(--line-strong); }   /* vạch ngăn nút lịch */
   .pc-o-tuan { display: inline-block; width: 128px; }   /* ô tuần chuẩn `ONgay` (gõ W4 SEP + lịch) */
-  .pc-lop { padding-top: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--text-dim); }
-  .pc-k > :first-child > .pc-lop { padding-top: 0; }
-  .pc-hop-duoi .pc-d label { min-height: 44px; }
+  .pc-hop-p { margin: 0; padding: 16px 20px; font-size: 16px; line-height: 22px; }
+  :is(.pc-b, .pc-hl) + .pc-hop-p { border-top: 1px solid var(--line-strong); }
+  .pc-hop-duoi :is(.pc-r, .pc-hl) label { min-height: 44px; margin-top: 0; margin-bottom: 0; }
   @media (max-width: 639px) { .pc-xep, .pc-dai-to .btn { min-height: 44px; } }
   @media (max-width: 1023px) {
     .pc-cong-cu-2 { display: flex; gap: 8px; align-items: center; width: 100%; }

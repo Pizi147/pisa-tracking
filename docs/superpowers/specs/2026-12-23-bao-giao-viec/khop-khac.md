@@ -26,23 +26,35 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | Bỏ tick ô giao việc trên form | Lưu ngay, không giao việc | Giữ, không hộp |
 | Hoàn tác sau khi lưu | Có | Giữ |
 
-## Hộp Lưu phân công, Chờ đổi (N382, khung v61): TRƯỚC → SAU
+## Hộp Lưu phân công, Chờ đổi (N382, N390, khung v63): TRƯỚC → SAU
 
 | Thao tác | Trước | Sau |
 |---|---|---|
-| Ô tick của mỗi ô đổi | "Tạo việc bàn giao · báo BPXL", dòng riêng | "Giao việc", cuối dòng ô đổi; tick ban đầu như cũ |
+| Ô tick của mỗi ô đổi | "Tạo việc bàn giao · báo BPXL", dòng riêng | Cột "Giao việc" cuối dòng ô đổi, chỉ còn ô vuông; tick ban đầu như cũ |
 | Hiệu lực | Hai khung chọn, có ngày và câu giải thích | Một hàng Hôm nay / Từ tuần + ô tuần; bấm hoặc gõ ô tuần tự chọn "Từ tuần" |
 | Việc sẽ giao | Kể trong từng ô đổi + dòng tổng góp ý | Mỗi việc một dòng, mọi lớp gộp chung: Bàn giao, Nhận thông tin · người · hạn |
-| Case, PA | Câu dài dưới từng ô đổi | "2 Case · {GV cũ} giữ tới hết kỳ cuối", "1 Case, 1 PA · {GV mới} nhận ngay" |
+| Case, PA | Câu dài dưới từng ô đổi | Bảng Đang mở · Người giữ · Thời gian: "Tới hết kỳ cuối", "Nhận ngay", "Từ {tuần}" |
 | GV cũ đã nghỉ | Câu giải thích | "(đã nghỉ)" cạnh tên; dòng Bàn giao ghi GVCN / Head viết thay |
-| Việc bàn giao cũ còn mở | Câu giải thích | Bàn giao · người đang giữ · "Huỷ" / "Đổi người nhận" |
+| Việc bàn giao cũ còn mở | Câu giải thích | Bảng Việc cũ · Người nhận · Thay đổi: "Huỷ" / "Đổi người nhận"; BPXL có việc thì thêm bảng Việc sẽ giao |
 | Quay lại sửa, ✕, Esc, chờ 5 giây, nhớ Hiệu lực, vị trí hộp | Có | Giữ |
-| Chờ đổi: Đổi mốc, Huỷ lịch đổi | Có | Giữ; nút Huỷ không kể lại môn |
+| Chờ đổi: Đổi mốc, Huỷ lịch đổi | Có | Giữ; nút tên "Đổi ngày", lưu bằng "Lưu"; nút Huỷ không kể lại môn |
 | Số ô đổi / HV, dòng "còn xem lớp", "mốc khác" | Trong hộp | BỎ khỏi hộp; hai câu sau vào trợ giúp Phân công GV |
 
-Khác khung: chọn "Từ tuần" thì dòng PA ghi "nhận từ {tuần}" vì PA chỉ chuyển ở mốc đó (khung không vẽ ca này).
+Khác khung: chọn "Từ tuần" thì dòng PA ghi "Từ {tuần}" vì PA chỉ chuyển ở mốc đó (khung không vẽ ca này).
 
-Khác khung: chữ trong hộp Lưu phân công, Chờ đổi 16 px thay 15 px (thang chữ của web không có 15; PTA đồng ý 23/12), dòng vẫn cao 22 px. Hộp rộng 556 thay 520, cột nhãn 124 thay 116 (cùng tỉ lệ 16/15) để dòng nào một hàng ở khung thì vẫn một hàng. Tên quá dài xuống hàng thì mũi tên đi theo tên.
+## Truy vết khung v63 (N390) → thành phần
+
+| Khung | Thành phần | |
+|---|---|---|
+| Bảng Kỹ năng · GV cũ · GV mới · Giao việc, một và nhiều lớp | `HopLuuPhanCong.tsx` (`DongDoi`, `BangHop`) | KHỚP |
+| Hàng Hiệu lực, Đổi ngày | `HopLuuPhanCong.tsx` (`ChonHieuLuc`) | KHỚP |
+| Bảng Việc sẽ giao · Người nhận · Hạn | `HopGiaoViec.tsx` (`BangViec`), dùng chung với hộp báo giao việc | KHỚP |
+| Bảng Đang mở; bảng Việc cũ | `HopLuuPhanCong.tsx` (`DongHop3`) | KHỚP |
+| Hộp báo Chuyển lớp 556 px, chữ 16 px | `HopGiaoViec.tsx` | KHỚP, trừ dòng dưới |
+
+Khác khung: hộp báo giao việc dùng khung hộp chung của web nên vạch trên hàng nút nhạt hơn khung, hộp cao hơn 2 px. Hộp Lưu phân công khớp cả vạch.
+
+Đo ở 1280 × 720, đổi năm ô một lớp có Case và PA: hộp từ 8 tới 712, phần giữa cao 588 cuộn được 820, hai nút luôn thấy.
 
 ## Truy vết khung v58 → thành phần
 

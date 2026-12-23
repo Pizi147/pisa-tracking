@@ -381,7 +381,7 @@ function viecChuyenLopSauThi(studentId: number, lopDichId: number, tuan: string,
     WHERE e.student_id = ?1 ORDER BY e.status IN ('active', 'paused') DESC, e.id DESC LIMIT 1`).get(studentId, lopDichId) as any;
   if (!e || e.class_id === lopDichId) return [];
   return seGiaoChuyenLop(studentId, { id: e.class_id, ft: !!e.is_fast_track, vao: e.started_at }, { id: lopDichId, branch_id: e.cn_dich ?? null },
-    { huong: 'chuyen_lop', boiCanh: 'giua-khoa', tuanFinal: null, homNay: demoToday(), boLenh }).viecGiao[tuan] ?? [];
+    { huong: 'chuyen_lop', boiCanh: 'giua-khoa', tuanFinal: null, homNay: demoToday(), boLenh, tuan }).viecGiao[tuan] ?? [];
 }
 /** N367: Học tiếp ngay sang lớp khác — việc sẽ giao theo từng lớp chọn được: "Ngay hôm nay" chỉ có Bàn giao của lớp cũ, lớp đến nào cũng như nhau → tính một lần. */
 export const viecHocTiepLopKhac = (studentId: number, lopDichId: number | undefined): ViecSeGiao[] => (lopDichId ? viecChuyenLopSauThi(studentId, lopDichId, demoToday()) : []);

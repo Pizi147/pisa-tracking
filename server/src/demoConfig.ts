@@ -2,6 +2,7 @@ import { db } from './db.ts';
 import { nowIso, todayInBusinessTz, isIsoDate } from './util.ts';
 import { laBanChinh } from './moiTruong.ts';
 import { nhoThamChieu } from './platform/mocHeThong.ts';
+import { DUNG_GOM } from './platform/nguCanhRequest.ts';
 
 /**
  * Đồng hồ demo: mọi phép tính hạn/tuần dùng ngày này thay cho ngày thật,
@@ -31,7 +32,8 @@ export function getConfig(key: string): string {
         | undefined;
       return row?.value ?? DEFAULTS[key] ?? '';
     });
-  } catch {
+  } catch (e) {
+    if (e === DUNG_GOM) throw e;   // docTruoc (db.ts)
     return DEFAULTS[key] ?? '';
   }
 }
