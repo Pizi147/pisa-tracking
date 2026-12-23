@@ -23,6 +23,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const tat = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const dv: any = { ketThuc: await import('../classes/xoaKetThucLop.ts'), rac: await import('../platform/khoiPhucRac.ts'), ghiDao: await import('../platform/ghiDao.ts'), huy: await import('../duyet/hoanTacHuy.ts'), intake: await import('../classes/intake.ts') };
   let so = 0;
   /** Tài khoản thử tạo trong giao dịch của ca (cuộn lại cùng ca). */
   const taiKhoan = (ten: string, role: string, cn: string) => loadPrincipal(accounts.createAccount(P.admin, {
@@ -150,6 +151,103 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo === false, 'GV chưa từng dạy HV: không link dẫn tới 403');
     conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(T, sid);
     assert(!cuCua(gvLop).some((r) => r.id === sid), 'đã lưu trữ');
+  }));
+
+  // ---------------------------------------------------------------- Việc 5 · N360 cảm xúc bình luận
+  const bl: any = await import('../worklist/binhLuan.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const { soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const lai = (p: any) => { xoaNho(); return loadPrincipal(p.userId); };
+  /** Một việc Trao đổi với PH ở MB FT 101 (GVCN phụ trách lớp + GV ghi vi phạm đọc được) → { id việc, id lần xử lý, HV }. */
+  const viecPh = () => {
+    const sid = mot("SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' LIMIT 1", classId('MB FT 101')).id as number;
+    const v = viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDaysIso(demoToday(), -2) }).violation.id;
+    const lan = xu.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v], performedOn: demoToday(), performerName: null, note: 'Nhắc nhở HV sau giờ học' }).id as number;
+    return { lan, sid, id: mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', lan).id as number };
+  };
+  const vietBl = (p: any, id: number, chu = 'PH nghe máy sau 20:00') => bl.vietBinhLuan(lai(p), 'bao_ph', id, { noiDung: chu }).id as number;
+  const tha = (p: any, b: number, loai: string, bat = true) => bl.datCamXuc(lai(p), b, loai, bat) as any[];
+  const cxCua = (p: any, id: number, b: number) => (bl.dsBinhLuan(lai(p), 'bao_ph', id) as any[]).find((x) => x.id === b)?.camXuc;
+  const demCx = () => mot('SELECT COUNT(*) AS n FROM viec_binh_luan_cam_xuc').n as number;
+
+  check('D14-5a · hai người thả cùng loại ra 2; một người gửi hai lần vẫn 1; tắt về 0 thì hết ô; đúng thứ tự năm loại; không chuông, không Theo dõi, không nhật ký', () => thu(() => {
+    const { id } = viecPh(), b = vietBl(P.coreTeacher, id);
+    const dem = () => ['notifications', 'viec_theo_doi', 'viec_giao_lan', 'audit_logs'].map((x) => mot(`SELECT COUNT(*) AS n FROM ${x}`).n).join();
+    const truoc = dem();
+    tha(P.coreTeacher, b, 'cam_on');
+    let kq = tha(P.coreTeacher, b, 'dong_y');
+    assert(JSON.stringify(kq.map((x) => [x.loai, x.n, x.toi])) === '[["dong_y",1,true],["cam_on",1,true]]', `thứ tự / số: ${JSON.stringify(kq)}`);
+    kq = tha(P.coreTeacher, b, 'dong_y');
+    assert(kq[0].n === 1, 'gửi hai lần vẫn 1');
+    kq = tha(P.mbManager, b, 'dong_y');
+    const gv = P.coreTeacher.fullName;
+    assert(kq[0].n === 2 && kq[0].toi && JSON.stringify(kq[0].ten) === JSON.stringify([gv]), `hai người, tên = người khác: ${JSON.stringify(kq)}`);
+    assert(JSON.stringify(cxCua(P.mbManager, id, b)) === JSON.stringify(kq), 'danh sách đọc lại phải khớp');
+    assert(!tha(P.mbManager, b, 'cam_on', false).find((x) => x.loai === 'cam_on')?.toi, 'tắt loại mình chưa thả: không lỗi');
+    tha(P.mbManager, b, 'dong_y', false); kq = tha(P.coreTeacher, b, 'dong_y', false);
+    assert(!kq.some((x) => x.loai === 'dong_y') && kq.length === 1, 'về 0 thì hết ô');
+    assert(dem() === truoc, 'không được sinh chuông / theo dõi / nhật ký');
+  }));
+
+  check('D14-5b · người không xem được việc 403; bình luận đã xoá / không có 404; loại lạ, bat không phải đúng-sai 400; khôi phục bình luận thì cảm xúc còn', () => thu(() => {
+    const { id } = viecPh(), b = vietBl(P.coreTeacher, id);
+    const gvNgoai = ngoai('MB');
+    assert(ma(() => tha(gvNgoai, b, 'thich')) === 403, 'ngoài việc 403');
+    assert(ma(() => tha(P.coreTeacher, b, '🔥')) === 400 && ma(() => bl.datCamXuc(lai(P.coreTeacher), b, 'thich', 'co')) === 400, 'loại lạ / bat lạ 400');
+    assert(ma(() => tha(P.coreTeacher, 99999999, 'thich')) === 404, 'không có 404');
+    tha(P.mbManager, b, 'vui');
+    bl.xoaBinhLuan(lai(P.coreTeacher), b, true);
+    assert(ma(() => tha(P.coreTeacher, b, 'thich')) === 404 && demCx() === 1, 'đã xoá 404, cảm xúc giữ');
+    assert(bl.xoaBinhLuan(lai(P.coreTeacher), b, false).camXuc[0]?.loai === 'vui', 'Hoàn tác xoá: cảm xúc còn');
+    assert(bl.suaBinhLuan(lai(P.coreTeacher), b, { noiDung: 'PH nghe máy sau 21:00' }).camXuc[0]?.n === 1, 'sửa chữ: cảm xúc còn');
+  }));
+
+  check('D14-5c · xoá cứng rồi khôi phục thì cảm xúc còn: xoá lớp trống · Khôi phục lần xử lý rồi Hoàn tác · dòng chụp của Huỷ quyết định', () => thu(() => {
+    const ketThuc: any = dv.ketThuc, rac: any = dv.rac, ghiDao: any = dv.ghiDao, huy: any = dv.huy;
+    const mb = mot("SELECT id FROM branches WHERE code = 'MB'").id;
+    const lop = dv.intake.createClass(P.admin, { code: 'MB DOT14', branchId: mb, kind: 'FOU', isFastTrack: false, startDate: '2026-08-03' }).id as number;
+    const them = (loai: string, ref: number) => {
+      const b = Number(conn.prepare("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, 'x', '2026-12-01')").run(loai, ref, P.coreTeacher.userId).lastInsertRowid);
+      for (const u of [P.coreTeacher, P.mbManager]) conn.prepare("INSERT INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, 'thich', '2026-12-01')").run(b, u.userId);
+      return b;
+    };
+    const con = (b: number) => mot('SELECT COUNT(*) AS n FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ?', b).n as number;
+    const b1 = them('ban_giao', lop);
+    const { thungRacId } = ketThuc.xoaLop(P.admin, lop);
+    assert(con(b1) === 0, 'xoá lớp: cảm xúc đi theo');
+    rac.khoiPhucRac(P.admin, thungRacId);
+    assert(con(b1) === 2, 'khôi phục lớp: cảm xúc về');
+    /* Thu hồi lần xử lý → việc báo lại; Khôi phục gỡ việc đó, Hoàn tác trả lại — kể cả khi có người vừa thả cảm xúc ở việc khác (dòng mới dùng lại rowid). */
+    const { lan, id } = viecPh();
+    conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'da_bao' WHERE id = ?").run(id);
+    xoaNho(); xu.thuHoiXuLy(P.mbManager, lan, { lyDo: 'Ghi nhầm học viên' });
+    const viec = tat('SELECT id FROM viec_bao_ph WHERE measure_id = ?1 OR bao_lai_cua = ?1', lan).map((x) => x.id as number);
+    const bs = viec.map((v) => them('bao_ph', v));
+    xoaNho(); xu.khoiPhucThuHoi(P.mbManager, lan);
+    const mat = bs.filter((b) => con(b) === 0);
+    them('ban_giao', lop);
+    xoaNho(); xu.hoanTacKhoiPhucThuHoi(P.mbManager, lan);
+    assert(bs.every((b) => con(b) === 2), `Hoàn tác Khôi phục: ${bs.map(con)} (bị gỡ lúc khôi phục: ${mat.length})`);
+    /* Huỷ quyết định: chụp mọi sổ phụ của việc của HV. */
+    const x = viecPh(), b3 = vietBl(P.coreTeacher, x.id);
+    tha(P.mbManager, b3, 'chuc_mung');
+    const ds = huy.dongHuy({ id: 0, hoc_vien_id: x.sid, du_lieu: '{}' }).filter((d: any) => /^viec_binh_luan/.test(d.bang));
+    const { g } = ghiDao.chupKhac(conn, ds, () => conn.prepare('DELETE FROM viec_binh_luan WHERE id = ?').run(b3));
+    assert(con(b3) === 0, 'xoá theo');
+    ghiDao.luuGhiDao(conn, { loai: 'thu-dot14', bang: 'students', id: x.sid, nguoi: P.admin.userId, ghi: g });
+    ghiDao.daoLai(conn, ghiDao.timGhiDao(conn, 'thu-dot14', 'students', x.sid), P.admin.userId);
+    assert(con(b3) === 1, 'đảo Huỷ quyết định: cảm xúc về');
+  }));
+
+  check('D14-5d · đọc danh sách: +1 câu dù 1 hay 30 bình luận', () => thu(() => {
+    const { id } = viecPh();
+    const doc = () => { const p = lai(P.coreTeacher); const c0 = soCauSql(); const n = bl.dsBinhLuan(p, 'bao_ph', id).length; return { cau: soCauSql() - c0, n }; };
+    tha(P.mbManager, vietBl(P.coreTeacher, id), 'thich');
+    const mot1 = doc();
+    for (let i = 0; i < 29; i++) tha(P.mbManager, vietBl(P.coreTeacher, id, `Dòng ${i}`), 'thich');
+    const nhieu = doc();
+    assert(mot1.n === 1 && nhieu.n === 30 && mot1.cau === nhieu.cau, `câu: ${mot1.cau} (1) · ${nhieu.cau} (30)`);
   }));
 
 }

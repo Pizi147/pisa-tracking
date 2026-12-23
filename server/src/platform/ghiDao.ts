@@ -176,7 +176,7 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) ===
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
-const ID_TU_DO = new Set(['viec_theo_doi', 'notifications']);
+const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc']);   // N360: bảng không cột id, rowid do SQLite cấp lại
 
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.

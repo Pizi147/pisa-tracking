@@ -1761,6 +1761,7 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.sua('viec_bao_ph', bl, measureId);
     g.sua('vi_pham_tra_lai', 'measure_id = ?', measureId);
     g.sua('yeu_cau_duyet', `loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?`, measureId);
+    g.xoa('viec_binh_luan_cam_xuc', `binh_luan_id IN (SELECT id FROM viec_binh_luan WHERE loai = 'bao_ph' AND ref_id IN ${vbp})`, measureId);   // N360: trước bình luận (đảo chèn ngược thứ tự)
     for (const b of ['viec_theo_doi', 'viec_giao_lan', 'viec_mo_ta', 'viec_ten', 'viec_han_gio', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan']) g.xoa(b, `loai = 'bao_ph' AND ref_id IN ${vbp}`, measureId);
     g.xoa('viec_han_lan', `loai = 'bao_ph' AND viec_id IN ${vbp}`, measureId);
     g.xoa('violation_history', `violation_id IN (SELECT violation_id FROM measure_violations WHERE measure_id = ?1) AND field = 'tra_lai_thu_hoi'`, measureId);

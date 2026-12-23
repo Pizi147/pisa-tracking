@@ -11,7 +11,7 @@ import { boDau } from '@shared/huongDan/kieu.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
-import { ROLE_LABEL, TRAN_CHU_DAI, type Role } from '@shared/domain/index.ts';
+import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { useApi, ngheBanMoi } from '../../lib/useApi.ts';
@@ -23,6 +23,7 @@ import { useNhap } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { lucVn } from './gioVn.ts';
+import { CamXucBinhLuan } from './CamXucBinhLuan.tsx';
 /** Ref ổn định: chỉ cuộn một lần khi câu lỗi hiện (không cuộn lại mỗi lần vẽ). */
 const cuonVaoTam = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 
@@ -31,7 +32,14 @@ type Dong = {
   id: number; chaId: number | null; nguoi: { id: number; ten: string | null; vai: string | null };
   noiDung: string | null; taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
   /** N244: ảnh của bình luận (`task_comment`, khối `noi_dung`) — cùng lượt đọc danh sách. */ tep: TepO[];
+  /** N360 */ camXuc: CamXuc[];
 };
+/** N360: danh sách cảm xúc sau khi CHÍNH MÌNH thả / bỏ `loai` — hiện ngay, trước khi máy chủ trả lời. */
+const datToi = (cx: readonly CamXuc[], loai: LoaiCamXuc, bat: boolean): CamXuc[] => CAM_XUC.flatMap(([k]) => {
+  const x = cx.find((y) => y.loai === k) ?? { loai: k, n: 0, toi: false, ten: [] };
+  const y = k !== loai || x.toi === bat ? x : { ...x, toi: bat, n: x.n + (bat ? 1 : -1) };
+  return y.n ? [y] : [];
+});
 
 /** N244: hàng ảnh của MỘT bình luận (hook theo dòng) — `children` nhận ô ảnh để ô sửa dùng chung. */
 function AnhDong({ d, onDoi, children }: { d: Dong; onDoi: () => void; children: (o: AnhO) => ReactNode }) {
@@ -189,6 +197,17 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     }
   };
 
+  /* N360: các lượt thả xếp hàng (bấm nhanh hai lần vẫn đúng thứ tự); chỉ lượt cuối nhận số của máy chủ, hỏng thì trả lại đúng loại đó. */
+  const hangCx = useRef<{ cho: Promise<unknown>; luot: number }>({ cho: Promise.resolve(), luot: 0 });
+  const datCx = (blId: number, loaiCx: LoaiCamXuc, bat: boolean) => {
+    const doi = (f: (cx: CamXuc[]) => CamXuc[]) => setData((ds) => (ds ?? []).map((x) => (x.id === blId ? { ...x, camXuc: f(x.camXuc) } : x)), true);
+    const h = hangCx.current, luot = ++h.luot;
+    doi((cx) => datToi(cx, loaiCx, bat));
+    h.cho = h.cho.then(() => api.put<CamXuc[]>(`/binh-luan/${blId}/cam-xuc/${loaiCx}`, { bat })).then(
+      (moiNhat) => { if (h.luot === luot) doi(() => moiNhat as CamXuc[]); },
+      (e) => { doi((cx) => datToi(cx, loaiCx, !bat)); toast.push('error', (e as Error).message || t('Chưa lưu được cảm xúc.')); });
+  };
+
   /* K5: Hoàn tác hỏng (mạng, quyền…) phải báo, không im lặng như đã xong. */
   const hoanTacBao = (lam: () => Promise<void>) => { lam().catch((e) => toast.push('error', (e as Error).message || t('Chưa hoàn tác được.'))); };
   const xoa = async (d: Dong) => {
@@ -288,6 +307,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung!} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /><HangAnh o={ao} coTheGo={goCuaToi(d)} /></div>)}</AnhDong>
           {!dangSua && <div className="bl-duoi">
+            <CamXucBinhLuan blId={d.id} cx={d.camXuc} onDat={(l, bat) => datCx(d.id, l, bat)} />
             <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>
             {d.chaId == null && con(d.id).length > 0 && <span className="bl-dem">{t('{n} trả lời', { n: con(d.id).length })}</span>}
           </div>}

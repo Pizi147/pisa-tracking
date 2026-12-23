@@ -2727,6 +2727,13 @@ CREATE TABLE IF NOT EXISTS viec_binh_luan (
   nhac TEXT  -- N197: JSON id người được nhắc ("@")
 );
 CREATE INDEX IF NOT EXISTS idx_viec_binh_luan ON viec_binh_luan(loai, ref_id, id);
+-- Đợt 14 (N360, chủ SP 23/12): cảm xúc của bình luận (loai = shared/domain/camXuc.ts) — xoá cứng bình luận thì đi theo. migrate/prDot14.ts.
+CREATE TABLE IF NOT EXISTS viec_binh_luan_cam_xuc (
+  binh_luan_id INTEGER NOT NULL REFERENCES viec_binh_luan(id) ON DELETE CASCADE,
+  nguoi_id INTEGER NOT NULL REFERENCES users(id),
+  loai TEXT NOT NULL, luc TEXT NOT NULL,
+  PRIMARY KEY (binh_luan_id, nguoi_id, loai)
+);
 -- TL-1 (N61, chủ SP 20/11): TRẢ LẠI VI PHẠM — TVV của em / TVV cùng chi nhánh / CX / Head trả MỘT vi phạm (về người ghi; người ghi hết vai → GVCN → Head)
 -- hoặc cả lần xử lý (về GVCN). Đúng một trong violation_id / measure_id. nguoi_nhan = người nhận theo luật lúc trả (người phụ trách mặc định).
 -- trang_thai: mo | xong | rut (TVV rút trước khi GV trả lời). ket_qua (xong): da_sua | giu_nguyen (tra_loi ≥ 8) | da_xoa | thu_hoi | tvv_da_bao.

@@ -41,6 +41,8 @@ export function dongHuy(yc: YeuCauRow): DongChup[] {
       WHERE l.lop_nguon_id IN (SELECT value FROM json_each(?2)) UNION SELECT id FROM tasks WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?1) SELECT id AS id FROM v UNION SELECT c.id FROM tasks c JOIN v ON c.parent_task_id = v.id`, [sid, JSON.stringify(lop)]),
     /* Sổ phụ của việc (hạn, mô tả, tên, kết quả, khẩn, bình luận): việc sinh theo quyết định bị gỡ khi huỷ thì `donViec` dọn theo. */
     ...['viec_mo_ta', 'viec_ten', 'viec_han_gio', 'viec_ket_qua', 'viec_khan', 'viec_binh_luan'].map((bang): DongChup => ({ bang, dk: theoViec(), args: [json], k: 'ca' })),
+    /* N360: cảm xúc đi theo bình luận (CASCADE) — khai TRƯỚC bình luận trong thứ tự đảo; chỉ dòng có sẵn. */
+    { bang: 'viec_binh_luan_cam_xuc', dk: `binh_luan_id IN (SELECT id FROM viec_binh_luan WHERE ${theoViec()})`, args: [json], k: 'sua' },
     { bang: 'viec_han_lan', dk: theoViec().replaceAll('ref_id', 'viec_id'), args: [json], k: 'ca' },
     { bang: 'thung_rac', dk: 'id = ?', args: [Number(JSON.parse(yc.du_lieu ?? '{}').thungRacId) || 0], k: 'ca' },
     tin,

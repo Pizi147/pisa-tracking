@@ -3122,6 +3122,11 @@ api.patch('/binh-luan/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return binhLuanSvc.suaBinhLuan(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* N360: { bat } — thả / bỏ một cảm xúc → cảm xúc mới của bình luận. */
+api.put('/binh-luan/:id/cam-xuc/:loai', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return binhLuanSvc.datCamXuc(principalOf(req), pInt(req, 'id'), req.params.loai, (req.body ?? {}).bat);
+}));
 /* Xoá mềm (người viết · Quản trị) · khôi phục = Hoàn tác. */
 api.delete('/binh-luan/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
