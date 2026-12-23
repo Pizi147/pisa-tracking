@@ -17,7 +17,7 @@ import { mondayOf } from '../platform/week.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { chotYeuCau, rutYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
-import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, donPaChoCu, dongBoTrangThaiCase, soPaDangChay, sosCaseState } from './sosState.ts';
+import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, donPaChoCu, dongBoTrangThaiCase, kiemCoMoTa, soPaDangChay, sosCaseState } from './sosState.ts';
 import { COT_PA_XAC_NHAN, chanTraChonPa, chupPa, conPaChay, ghiLichSuChon, keoPaToiMoc, ngayTinhMoc, paBiThay, paDangChay, paVuaXong, rutTheCu, sangPaChay, thayPa, theoDoiChon, traChonPa, traPa } from './chonPa.ts';
 import { ghiBanDieuChinh, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chayPaBoTro, mocCuoiKhoa } from './boTro.ts';
@@ -254,6 +254,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
     if (q.case_status === 'done') throw badRequest('Case đã đóng — không còn chọn PA được.');
     if (!q.preset || q.kind === 'bo_tro' || q.confirmed_at || q.status !== 'planned') throw badRequest('PA quy chế này không còn chờ chọn.');
     if (choDoiPa(q)) throw badRequest('Đang chờ Head duyệt — Rút trước nếu muốn chọn lại.');
+    kiemCoMoTa(sosCaseState(q.case_id));
     return q;
   };
   kiem();
@@ -768,9 +769,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
   if (iv.case_status === 'done') throw badRequest('Case đã đóng — không còn xác nhận PA được.');
   if (iv.confirmed_at || iv.status !== 'planned') throw badRequest('PA này đã được xác nhận rồi.');
   const stCase = sosCaseState(iv.case_id);
-  /* OV-12c: nguyên nhân Case MT = nhận xét của ô — Case MT chưa có mô tả thì Mô tả Case trước. L50 (chủ SP 07/12, thay N128): mọi đường, cả
-     ghi kết quả lần đầu (xác nhận ngầm), đều cần Case đủ — `updateResult` chặn trước. */
-  if (!stCase.hasCause) throw badRequest(stCase.laMt ? 'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới xác nhận PA.' : 'Xác nhận Case trước, rồi mới xác nhận PA.');
+  kiemCoMoTa(stCase);
   const rutKtd = !!stCase.choDuyetKhongTheoDoi;   // RKC-2b: như Xác nhận Case
   if (rutKtd) canXacNhan(CAU_RUT_KTD, undefined, NUT_RUT_KTD);
   /* PR-S4F #9 (Q28-5): mô tả phải do người xác nhận gửi lên — không lấy mô tả máy gán thay (xác nhận "nguyên văn" thì gửi lại đúng chữ đó). */

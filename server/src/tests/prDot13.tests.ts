@@ -18,6 +18,7 @@ export async function runPrDot13Tests(t: any) {
   const tt: any = await import('../loTrinh/thiThat.ts');
   const cases: any = await import('../cases/cases.ts');
   const bai: any = await import('../students/baiTrenLop.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -189,5 +190,103 @@ export async function runPrDot13Tests(t: any) {
     const e = emLtCu(), xem = (p: any) => { xoaNho(); return xu.yThucHocVien(p, e.sid, { phamVi: 'tat-ca', loTrinh: e.cu }); };
     for (const p of [P.coreTeacher, P.mbManager, P.admin]) { const y = xem(p); assert(y.suaViPhamCu === true && y.chiXem === true && !y.canManage && !y.canRecord, `vai ${p.userId}`); }
     assert(xem(P.subjectTeacher).suaViPhamCu === false, 'GV bộ môn');
+  }));
+  // ------------------------------------------------------------------ Việc 2 · chưa có Mô tả thì chưa làm PA (N364)
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const doiPaMod: any = await import('../cases/doiPa.ts');
+  const chonPaMod: any = await import('../cases/chonPa.ts');
+  const CAU_MO_TA = 'Viết Mô tả Case trước rồi mới chọn PA.';
+  /** Mã + câu lỗi. */
+  const loiCau = (fn: () => unknown): string => { xoaNho(); try { fn(); return 'ok'; } catch (e: any) { return `${e.status ?? 'lỗi mã'} ${e.message}`; } finally { xoaNho(); } };
+  const biChan = (ten: string, fn: () => unknown) => { const e = loiCau(fn); assert(e === `400 ${CAU_MO_TA}`, `${ten}: ${e}`); };
+  const PA_MOI = { kind: 'self_study', description: 'Nghe chép 15 phút mỗi ngày', performerSelf: true, status: 'started' };
+  const KQ = { outcome: 'partial', note: 'HV làm đủ bài tự học tuần này', observedOn: TODAY, decision: 'keep', soBuoi: 1 };
+  /** PA quy chế đang chờ chọn của một Case MT; `moTa` = Case có / chưa có Mô tả. */
+  const paCho = (moTa = false) => {
+    const r = one(`SELECT iv.id, iv.kind, iv.case_id, sc.topic, sc.student_id sid, sc.attempt_id aid, sc.owner_user_id own FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
+        JOIN assessment_attempts a ON a.id = sc.attempt_id AND a.kind = 'mock'
+      WHERE iv.preset = 1 AND iv.kind != 'bo_tro' AND iv.confirmed_at IS NULL AND iv.status = 'planned' AND iv.superseded_by IS NULL AND sc.status != 'done' AND sc.tam = 0 AND sc.owner_user_id IS NOT NULL
+        AND ${moTa ? '' : 'NOT '}EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') ORDER BY iv.id LIMIT 1`);
+    assert(r, 'seed thiếu PA quy chế chờ chọn của Case MT');
+    return { ...r, gv: loadPrincipal(r.own) } as { id: number; kind: string; case_id: number; topic: string; sid: number; aid: number; own: number; gv: any };
+  };
+  const nhomCua = (kn: string) => [dm.issuesForTopic(kn).find((i: any) => !dm.laKhac(i.code)).code];
+
+  check('N364 · Case chưa có Mô tả: chọn, thêm, giữ, đề xuất PA đều bị chặn 400 đúng một câu, kể cả chọn nhiều HV và gọi thẳng; không ghi gì', thu(() => {
+    const q = paCho(), truoc = demBang();
+    biChan('Chọn PA', () => sosAuto.xacNhanPaQuyChe(q.gv, q.id, { description: 'Nghe chép 15 phút mỗi ngày' }));
+    biChan('+ Thêm PA', () => cases.recordIntervention(q.gv, q.case_id, PA_MOI));
+    biChan('+ Thêm PA (Head)', () => cases.recordIntervention(P.mbManager, q.case_id, PA_MOI));
+    biChan('Giữ PA', () => sosAuto.giuPaGv(q.gv, q.id, {}));
+    biChan('Đề xuất PA khác', () => doiPaMod.deXuatDoiPa(q.gv, q.id, { kind: 'teaching_adjust', lyDo: 'HV cần đổi cách học hẳn', description: 'Đổi cách chữa bài nghe' }));
+    const nhieu = sosAuto.xacNhanPaNhieu(q.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q.id }] });
+    assert(!nhieu.ok.length && nhieu.loi[0].ma === 400 && nhieu.loi[0].loi === CAU_MO_TA, JSON.stringify(nhieu));
+    assert(doi(truoc) === '', `có ghi: ${doi(truoc)}`);
+  }));
+  check('N364 · viết Mô tả xong là làm được PA ngay; mô tả theo nhận xét MT cũng tính là có', thu(() => {
+    const q = paCho();
+    const d = cases.suaCase(q.gv, q.case_id, { observation: 'Chưa bắt được từ khoá khi nghe nhanh', nhom: nhomCua(q.topic) }); xoaNho();
+    assert(d.sos.hasCause === true, 'lưu Mô tả trả về Case đã mở khối PA');
+    assert(loiCau(() => cases.recordIntervention(q.gv, q.case_id, PA_MOI)) === 'ok', 'thêm PA');
+  }));
+  check('N364 · Case MT có mô tả từ nhận xét của bài (không ai viết ở Case): thêm PA được', thu(() => {
+    const c = one(`SELECT sc.id, sc.owner_user_id own FROM sos_cases sc JOIN case_issues ci ON ci.case_id = sc.id AND ci.role = 'primary' AND ci.created_by IS NULL
+      WHERE sc.mo_ta_attempt_id IS NOT NULL AND sc.status != 'done' AND sc.tam = 0 AND sc.owner_user_id IS NOT NULL ORDER BY sc.id LIMIT 1`);
+    assert(c, 'seed thiếu Case có mô tả theo nhận xét MT');
+    assert(!loiCau(() => cases.recordIntervention(loadPrincipal(c.own), c.id, PA_MOI)).includes(CAU_MO_TA), 'không được chặn vì mô tả');
+  }));
+  check('N364 · PA đã chọn trước ở Case không có Mô tả: ghi kết quả, sửa nội dung như nay; thêm PA nữa thì bị chặn', thu(() => {
+    const q = paCho();
+    conn.prepare("UPDATE case_interventions SET status = 'started', confirmed_at = ?, confirmed_by = ?, started_date = ?, cycle_started_on = ?, action_due = ? WHERE id = ?")
+      .run(TODAY, q.own, addDays(TODAY, -7), addDays(TODAY, -7), TODAY, q.id);
+    xoaNho();
+    const iv = cases.caseDetail(q.gv, q.case_id).interventions.find((x: any) => x.id === q.id);
+    assert(iv.ghiDuoc !== false, 'màn Case cho ghi');
+    assert(loiCau(() => cases.updateResult(q.gv, q.id, KQ)) === 'ok', loiCau(() => cases.updateResult(q.gv, q.id, KQ)));
+    biChan('+ Thêm PA', () => cases.recordIntervention(q.gv, q.case_id, PA_MOI));
+  }));
+  check('N364 · thẻ Giữ PA tự duyệt khi quá hạn (N334, vai hệ thống) không đòi Mô tả: Case không đứng im', thu(() => {
+    const q = paCho();
+    conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, 'tutor', 'Tutor đang chạy', 'started', ?, ?, ?, ?)`)
+      .run(q.case_id, q.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
+    xoaNho();
+    const kq = loiCau(() => sosAuto.apDungGiuPaGv(q.id, null, {}));
+    assert(!kq.includes(CAU_MO_TA), kq);
+  }));
+  check('N364 · Chọn PA nhiều HV: HV cùng nhóm thiếu Mô tả vẫn có dòng (kèm Case để viết tại chỗ); HV khác lưu được; viết xong thì hết "thiếu"', thu(() => {
+    /* Hai HV cùng lớp, kỹ năng, MT, loại PA, người phụ trách; cả hai còn PA cũ đang chạy; một HV chưa có Mô tả. */
+    const a = paCho(), em = one('SELECT * FROM assessment_attempts WHERE id = ?', a.aid);
+    const chep = (bang: string, goc: any, doiCot: Record<string, unknown>) => {
+      const { id: _bo, ...r } = { ...goc, ...doiCot }; const cot = Object.keys(r);
+      return Number(conn.prepare(`INSERT INTO ${bang} (${cot.join(',')}) VALUES (${cot.map(() => '?').join(',')})`).run(...Object.values(r)).lastInsertRowid);
+    };
+    const em2 = one("SELECT id, (SELECT y.id FROM learning_cycles y WHERE y.student_id = s.id ORDER BY y.seq DESC LIMIT 1) cyc FROM students s WHERE s.status = 'active' AND s.archived_at IS NULL AND s.id != ? AND NOT EXISTS (SELECT 1 FROM assessment_attempts x WHERE x.student_id = s.id AND x.attempt_no = ?) ORDER BY id LIMIT 1", a.sid, em.attempt_no);
+    const hv2 = em2?.id;
+    assert(hv2 && em2.cyc, 'seed thiếu HV thứ hai');
+    const aid2 = chep('assessment_attempts', em, { student_id: hv2, cycle_id: em2.cyc });
+    const c2 = chep('sos_cases', one('SELECT * FROM sos_cases WHERE id = ?', a.case_id), { student_id: hv2, cycle_id: em2.cyc, attempt_id: aid2, dedup_key: `n364-${hv2}` });
+    const q2 = chep('case_interventions', one('SELECT * FROM case_interventions WHERE id = ?', a.id), { case_id: c2, moc_tu_luot: null });
+    for (const c of [a.case_id, c2]) conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, 'tutor', 'Tutor đang chạy', 'started', ?, ?, ?, ?)`)
+      .run(c, a.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
+    conn.prepare("INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_by, created_at) VALUES (?, 'primary', ?, 'Chưa bắt được từ khoá', ?, ?)").run(a.case_id, nhomCua(a.topic)[0], a.own, TODAY);
+    xoaNho();
+    const xem = () => { xoaNho(); return chonPaMod.duLieuChonPaNhieu(a.gv, [a.id]) as any[]; };
+    let ds = xem();
+    assert(ds.length === 2 && !ds[0].thieu && ds[1].id === q2 && ds[1].thieu.caseId === c2 && ds[1].thieu.hvId === hv2 && !!ds[1].thieu.hv, JSON.stringify(ds));
+    const kq = sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: a.id, chon: 'them' }, { id: q2, chon: 'them' }] });
+    assert(kq.ok.join() === String(a.id) && kq.loi.length === 1 && kq.loi[0].id === q2 && kq.loi[0].loi === CAU_MO_TA, JSON.stringify(kq));
+    cases.suaCase(a.gv, c2, { observation: 'Chưa nghe kịp số liệu', nhom: nhomCua(a.topic) }); xoaNho();
+    ds = chonPaMod.duLieuChonPaNhieu(a.gv, [q2]);
+    assert(ds.length === 1 && !ds[0].thieu, JSON.stringify(ds));
+    assert(sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q2, chon: 'them' }] }).ok.length === 1, 'viết xong thì chọn được');
+  }));
+  check('N364 · Case do chuyển lên FT chưa có Mô tả: máy đã chạy bổ trợ (không chặn); người thêm PA thì phải có Mô tả', thu(() => {
+    const c = Number(conn.prepare(`INSERT INTO sos_cases (student_id, category, topic, title, status, origin_kind, owner_user_id, detected_at, created_at, updated_at)
+      SELECT student_id, category, topic, title, 'in_progress', 'chuyen_cap', owner_user_id, detected_at, created_at, updated_at FROM sos_cases WHERE id = ?`).run(paCho().case_id).lastInsertRowid);
+    xoaNho();
+    biChan('+ Thêm PA', () => cases.recordIntervention(P.mbManager, c, PA_MOI));
+    const kn = one('SELECT topic FROM sos_cases WHERE id = ?', c).topic;
+    cases.suaCase(P.mbManager, c, { nhom: nhomCua(kn), summary: 'Hổng phần nghe số và tên riêng' });
+    assert(loiCau(() => cases.recordIntervention(P.mbManager, c, PA_MOI)) === 'ok', 'có mô tả thì thêm được');
   }));
 }

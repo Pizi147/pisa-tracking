@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { DongQuyChe, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { CanLam, DaiVuaLuu, MucH, TheMuc, TrangThaiLuu, ViecVuaLuu, dauViec } from '../../ui/KhuonViec.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -10,9 +10,10 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import {
-  CHU_TOI_THIEU, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, noiDungGvCuaPa, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
+  CHU_TOI_THIEU, CHU_TOI_THIEU_CASE, GOI_Y_MO_TA_PA, INTERVENTION_KIND_LABEL, TRAN_CHU, LOAI_HAN_CUA_VIEC, addDaysIso, coNguoiDay, datLaiNguoi, noiDungGvCuaPa, quyCheXacNhanPa, type LoiTruong, type NguoiChon,
 } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
+import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { oChonPa, tenPa, type DlChonPa, type ODaChon } from '../yThuc/KhoiChonPa.tsx';
 import { LuaChonRadio } from './PanelBaoPhTvv.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -26,6 +27,45 @@ const RIENG_TRONG: Rieng = { mo: false, moTa: '', batDau: '', nguoi: null, chon:
 const LO = 3;
 /** Bảng Chọn PA: HV · SOS · PA đang chạy · Chọn PA · Sửa riêng. */
 const COT_CHON = 'grid grid-cols-[minmax(0,1fr)_44px_minmax(0,1.16fr)_258px_84px] items-center gap-x-2';
+
+/** N364: HV cùng nhóm mà Case chưa có Mô tả (máy chủ trả kèm lựa chọn PA, không thuộc danh sách việc). */
+type Thieu = { caseId: number; luc: string | null; kyNang: string; ct: string | null; hvId: number; hv: string; kind: string; moTa: string | null; nguoi: string | null };
+type DongDl = { id: number; chonPa: DlChonPa; thieu?: Thieu };
+
+/** Dòng "Thiếu Mô tả": nhóm nguyên nhân + mô tả viết ngay tại dòng; lưu xong `onXong` đưa HV vào bảng chọn PA. */
+function DongThieuMoTa({ x, onXong }: { x: DongDl & { thieu: Thieu }; onXong: () => void }) {
+  const { thieu: h, chonPa: cp } = x;
+  const [nhom, setNhom] = useState<string[]>([]);
+  const [chu, setChu] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loi, setLoi] = useState<string | null>(null);
+  const n = chu.trim().length;
+  useBaoDangSua(n > 0 || nhom.length > 0);
+  const luu = async () => {
+    setBusy(true); setLoi(null);
+    try { await api.patch(`/cases/${h.caseId}`, { luc: h.luc, observation: chu.trim(), nhom }); for (const d of ['/cases', '/students', '/my-work']) invalidate(d); onXong(); }
+    catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); setBusy(false); }
+  };
+  return (
+    <li className="border-t px-3 py-2.5" style={{ borderColor: 'var(--line)' }} data-thieu-mo-ta={h.caseId}>
+      <div className={COT_CHON}>
+        <b className="min-w-0 pl-[26px] font-semibold text-[color:var(--text)]">{h.hv}</b>
+        <span className="tabular-nums">{[cp.sosCu, cp.sosMoi].filter((s) => s != null).join(' → ') || '—'}</span>
+        <span className="grid min-w-0 gap-1">{cp.paChay.map((g) => <span key={g.id}>{tenPa(g.loai)}</span>)}</span>
+        <span className="font-semibold text-soon">{t('Thiếu Mô tả')}</span><span />
+      </div>
+      <div className="mt-2 flex flex-col gap-2 pl-[26px]">
+        <ChonNhom skill={h.kyNang} ct={h.ct} value={nhom} onChange={setNhom} disabled={busy} moTa={t('Nhóm nguyên nhân')} />
+        <div className="flex items-start gap-2">
+          <textarea className="field min-w-0 flex-1" rows={2} aria-label={`${t('Mô tả')} · ${h.hv}`} value={chu} disabled={busy} maxLength={TRAN_CHU.moTaCase} onChange={(e) => setChu(e.target.value)} />
+          <button type="button" className="btn btn-sm" disabled={busy || !nhom.length || n < CHU_TOI_THIEU_CASE} onClick={() => void luu()}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
+        </div>
+        {n > 0 && (n < CHU_TOI_THIEU_CASE || !nhom.length) && <span className="text-[13px] text-dim">{n < CHU_TOI_THIEU_CASE ? t('Cần ít nhất {n} ký tự để lưu', { n: CHU_TOI_THIEU_CASE }) : t('Chọn Nguyên nhân ở trên để lưu')}</span>}
+        {loi && <span role="alert" className="text-[13px] text-bad">⚠ {dich(loi)}</span>}
+      </div>
+    </li>
+  );
+}
 
 /**
  * XÁC NHẬN PA CÙNG LÚC (OV-13c, chủ SP 15/10 Q4; mockup OV-13 §3a) — dòng gộp Case SOS FT cùng lớp + tuần thi + mức SOS. Em tick sẵn (bỏ tick được);
@@ -45,7 +85,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
 }) {
   const toast = useToast();
   const { homNay, ngan: nganNgay } = useNgayNghiepVu();
-  const [ds] = useState<Em[]>(() => it.con ?? []);
+  const [ds, setDs] = useState<Em[]>(() => it.con ?? []);
   const [tick, setTick] = useState<ReadonlySet<string>>(() => new Set(ds.map((x) => x.key)));
   /* Đợt 8 · N321: Nội dung chung mở ra trống — GV tự ghi (bỏ câu mẫu v33). */
   const [moTa, setMoTa] = useState('');
@@ -63,10 +103,19 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
   /* N331: ba lựa chọn từng HV — tải một lần lúc mở; HV vừa lưu giữ bản cũ để Hoàn tác xong còn chọn lại được. */
   /* Bảng mở lúc chưa HV nào phải chọn mà máy chủ báo 409 (vừa có PA chạy ở nơi khác) → tải lựa chọn, bảng đổi sang ba ô; chữ đang gõ giữ. */
   const [taiChon, setTaiChon] = useState(() => ds.some((x) => x.chonPa));
-  const { data: dl, error: loiDl, reload: taiDl } = useApi<{ id: number; chonPa: DlChonPa }[]>(taiChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null);
+  const { data: dl, error: loiDl, reload: taiDl } = useApi<DongDl[]>(taiChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null);
   const laChon = ds.some((x) => x.chonPa) || !!dl?.length;
   const [cps, setCps] = useState<ReadonlyMap<number, DlChonPa>>(new Map());
   useEffect(() => { if (dl) setCps((m) => new Map([...ds.filter((x) => daXong(x) && m.has(x.paId!)).map((x) => [x.paId!, m.get(x.paId!)!] as const), ...dl.map((x) => [x.id, x.chonPa] as const)])); }, [dl]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* N364: HV thiếu Mô tả viết xong tại dòng → thành một HV của bảng, tick sẵn; HV khác lưu trước được, không chờ. */
+  const dsThieu = (dl ?? []).filter((x): x is DongDl & { thieu: Thieu } => !!x.thieu && !ds.some((y) => y.paId === x.id));
+  const nhanThieu = (x: DongDl & { thieu: Thieu }) => {
+    const h = x.thieu, key = `xac_nhan_pa:${x.id}`;
+    setCps((m) => new Map(m).set(x.id, x.chonPa));
+    setDs((d) => [...d, { key, group: 'xac_nhan_pa', paId: x.id, caseId: h.caseId, studentId: h.hvId, studentName: h.hv, chonPa: true, pa: { kind: h.kind, moTa: h.moTa, nguoi: h.nguoi }, conPhu: '' } as unknown as Em]);
+    setTick((s) => new Set([...s, key]));
+  };
 
   useEffect(() => { onBangChon?.(laChon); }, [laChon]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onGui?.(busy); }, [busy]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -302,7 +351,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
           {loiDl && !dl && <p role="alert" className="m-0 text-sm text-bad">{loiDl.message} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={taiDl}>{t('Thử lại')}</button></p>}
           <div className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
             <div className={`${COT_CHON} min-h-[36px] px-3 text-[13px] font-semibold text-dim`} aria-hidden><span>{t('HV')}</span><span>SOS</span><span>{t('PA đang chạy')}</span><span>{t('Chọn PA')}</span><span /></div>
-            <ul aria-label={t('Học viên')} className="m-0 list-none p-0">{thuTu.map(dongChon)}</ul>
+            <ul aria-label={t('Học viên')} className="m-0 list-none p-0">{thuTu.map(dongChon)}{dsThieu.map((x) => <DongThieuMoTa key={`thieu-${x.id}`} x={x} onXong={() => nhanThieu(x)} />)}</ul>
           </div>
           {canForm.length > 0 && (
             <section className="flex flex-col gap-3.5">

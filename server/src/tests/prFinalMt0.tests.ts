@@ -1303,7 +1303,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
-  check('FinalMt0-9e · giữ như cũ: Case Progress chưa xác nhận không có bổ trợ Final vẫn "Chờ xác nhận Case", vẫn mang hạn, vẫn chặn ghi PA thường', () => {
+  check('FinalMt0-9e · giữ như cũ: Case Progress chưa xác nhận không có bổ trợ Final vẫn "Chờ xác nhận Case", vẫn mang hạn; PA thường đã chạy thì ghi được, thêm PA mới thì chưa (N364)', () => {
     thu('2027-01-13', () => {
       const x = caseChuaXn(false), v = xemCase(x), g = v.gon;
       assert(!x.pa && g.k === 'cho-nguyen-nhan' && g.theK === 'cho-nguyen-nhan' && g.viec === 'Xác nhận Case' && g.han === '2027-01-08' && g.theHan === g.han && g.cho === 'nguyen-nhan' && /xác nhận/.test(g.ht), JSON.stringify(g));
@@ -1314,7 +1314,9 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const thuong = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, 'self_study', 'Tự học theo bộ đề', 'started', ?, '2027-01-04', '2027-01-13', ?)`).run(x.cid, GVS[0], new Date().toISOString()).lastInsertRowid);
       xoaNho();
       const e = loi(() => cases.updateResult(loadPrincipal(GVS[0]), thuong, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: '2027-01-13' }));
-      assert(e?.status === 409 && /Xác nhận Case trước/.test(e.message), `PA thường: ${e?.message}`);
+      assert(!e, `PA thường đã chạy: ${e?.message}`);
+      const them = loi(() => cases.recordIntervention(loadPrincipal(GVS[0]), x.cid, { kind: 'self_study', description: 'Tự học theo bộ đề mới', performerSelf: true, status: 'started' }));
+      assert(them?.status === 400 && /Viết Mô tả Case trước/.test(them.message), `thêm PA: ${them?.message}`);
     });
   });
 }

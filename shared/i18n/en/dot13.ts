@@ -9,4 +9,7 @@ export const EN_DOT13 = {
   'Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.': 'Violations of a past pathway: only the core teacher or Head can record.',
   'Lộ trình không phải của học viên này.': 'This pathway does not belong to this student.',
   'Ghi vào lộ trình cũ: một học viên mỗi lần.': 'Past pathway: record one student at a time.',
+  'Viết Mô tả Case trước rồi mới chọn PA.': 'Write the case description first, then choose a PA.',
+  'Viết Mô tả': 'Write description',
+  'Thiếu Mô tả': 'No description',
 } satisfies Record<string, Dich>;
