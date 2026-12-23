@@ -15,6 +15,7 @@ import { tieuDeKhongSo, useGhiNguon, useTieuDeTab, useTenTrang } from './lib/qua
 import { Header } from './modules/platform/Header.tsx';
 import type { ViecChuong } from './modules/platform/HopChuong.tsx';
 import type { TinMoi } from './modules/platform/NhacViec.tsx';
+import { useNhacGioHan } from './modules/platform/nhacGioHan.ts';
 import type { WorkItem } from './modules/worklist/WorkList.tsx';
 import { Skeleton } from './ui/ui.tsx';
 import { useToast } from './ui/Toast.tsx';
@@ -374,6 +375,7 @@ export default function App() {
   useEffect(() => { henViec.coBan(); }, [viecGv, henViec]);
   /* K2-14 (PR-20a): việc vừa làm trong panel trừ ngay tại máy (cùng `demDongViec` như máy chủ `demSo`) — badge · Nhắc việc · ô Việc của tôi một số, không GET lại. */
   const sauLam = useViecSauLam(viecGv as { summary: SoViecCuaToi; dong?: WorkItem[] } | undefined);
+  useNhacGioHan(sauLam.dong, session);   // Đợt 23 (N397): việc của mình còn 1 giờ → tin "Sắp tới giờ hạn"
   const gv = viecGv ? { n: sauLam.summary?.canLamNgay ?? 0, quaHan: sauLam.summary?.viecQuaHan ?? 0 } : null;
   const so: SoBadge = gv?.n ? { n: gv.n, quaHan: gv.quaHan > 0, sr: t('{n} việc cần làm ngay', { n: gv.n }) + (gv.quaHan ? t(', {n} quá hạn', { n: gv.quaHan }) : '') } : null;
 

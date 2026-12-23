@@ -10,7 +10,9 @@ Nhánh `claude/dot-23a-chuong-may-chu-78efad`, tách từ main `ba1200b78`, đã
 | 2 | `648fb05c5` | `/notifications` trả tới 200 tin kiểu `TinDoc`; số chuông đếm theo dòng sau khi gộp; pop-up 8 tin của bạn + `them` |
 | 1 (sót) | `d1b400889` | `DEPLOY-2g`: mốc bước migrate 90 → 91 vì Việc 1 thêm một bước thêm cột ở trước |
 | 3 | `6e68a260d` | Tin "HV mới về bạn" cho TVV mới; tin "{HV} không chuyển tới lớp {lớp} nữa" |
-| 6, phần máy chủ | commit "nhắc khi việc còn 1 giờ" | `POST /notifications/sap-gio` và luật ẩn tin. **Phần web chưa làm** |
+| 6, phần máy chủ | commit "nhắc khi việc còn 1 giờ" | `POST /notifications/sap-gio` và luật ẩn tin |
+| Lỗi `dot-23b` báo | `36f455784` | Tin "HV mới về bạn" (`doi_tvv`) hiện ở chuông; tin tự đóng (`qua-han-30:`) không gộp; xếp loại khoá `yt-vao-lan:` của Đợt 18b |
+| 6, phần web | commit chứa tệp này | `web/src/modules/platform/nhacGioHan.ts` và một chỗ gắn ở `App.tsx`. PTA giao cho 23a, các tệp web khác vẫn của `dot-23b` |
 
 ## Việc 3 làm thế nào
 
@@ -33,7 +35,12 @@ Nhánh `claude/dot-23a-chuong-may-chu-78efad`, tách từ main `ba1200b78`, đã
 - Việc đang chờ GV sửa thì không báo, như luật không tính Muộn.
 - Giờ sửa khi còn không quá 1 giờ thì cũng không báo: tin đổi hạn đã ghi giờ.
 - Việc tính khi đọc (Bàn giao, Chốt lộ trình, Thi thật…): dòng trong bảng chỉ đóng ở lượt quét đêm, nên trong ngày xét thêm bằng `khungConMo`; làm xong thì tin ẩn ngay. Chỗ đơn giản hoá (`ponytail:` ở `thongBao.ts`): "Đọc hết" lúc tin loại này đang ẩn vẫn đánh dấu đã đọc.
-- **Còn lại cho web:** `web/src/modules/platform/nhacGioHan.ts` và chỗ gắn vào khung app, theo mục Việc 6 của kế hoạch. Đề bài của 23a cấm sửa `web/src/**`.
+
+**Phần web** (`nhacGioHan.ts`)
+- Chạy theo danh sách "Của tôi" App đã tải, không thêm lượt đọc nào. Đồng hồ và luật quá hạn là của N394 (`ngheMoc`, `gioNayCua`, `daQuaHan`).
+- Báo đúng lúc còn 60 phút; mở trang trong giờ cuối thì báo ngay. Mỗi việc mỗi mốc báo một lần trong phiên, tối đa 20 việc một lời gọi. Tab ẩn thì nghỉ, hiện lại mới báo.
+- Có tin mới (`n` > 0) mới tải lại `/my-work`. 404 thì báo từng việc một; lỗi khác thì báo lại khi có danh sách mới.
+- Đang đặt ngày demo thì không chạy: muốn bấm thử phải để ngày thật.
 
 ## Lệch kế hoạch
 
@@ -55,6 +62,9 @@ Nhánh `claude/dot-23a-chuong-may-chu-78efad`, tách từ main `ba1200b78`, đã
 
 - Việc 6: 7 ca viết trước, đỏ rồi mới sửa. Ca "Bàn giao lớp" thêm sau khi có code nên xanh ngay từ đầu. Sau khi gộp main và làm Việc 6: 202 tệp đụng chuông, giờ hạn, việc giao chạy đủ, 0 đỏ; tốc độ 99 đạt, 0 đỏ.
 - Việc 6 trên bản chép: 14 loại việc có hạn (2–3 việc mỗi loại) đặt hạn 17:00, báo lúc 16:30 → đều ghi và thấy tin. Bản chép không có việc loại Vi phạm bị trả lại, Đã thực hiện, Bổ sung hồ sơ, Xếp lịch MT nên bốn loại này chưa thử. Riêng một việc Bàn giao môn gộp hai môn có hạn theo môn kia nên dòng không mang giờ: không báo, đúng luật.
+- Hai lỗi `dot-23b` báo: 4 ca đỏ trước khi sửa. Có thêm ca quét mã nguồn: loại tin còn gửi thì không được nằm trong danh sách chuông bỏ qua.
+- Việc 6 phần web: 6 ca "web · …" đỏ với hàm rỗng rồi mới viết. Lượt cuối `prDot23a, prGioHan, prChuongV2, prThongBao, prCache, prRa27Quyen` 477 đạt, 0 đỏ; `build:server` và kiểm kiểu web thoát 0.
+- Thử trên trình duyệt, dữ liệu mẫu, ngày thật: việc còn 40 phút → mở trang là có tin; việc còn 64 phút → tới đúng phút còn 60 có một lời gọi, một tin, số chuông 4 → 5 không cần tải trang; việc giao khi chỉ còn 30 phút → không báo; tải lại trang → không thêm tin. Chưa thử tay: hai tab cùng mở, làm xong rồi Hoàn tác (phép kiểm máy chủ đã có).
 
 ## Tốc độ (trước → sau, [câu, dòng đọc])
 
@@ -90,7 +100,12 @@ Sau Việc 6 đo lại: vẫn không cặp nào tăng số câu. Đường mới
 ## Còn lại, chưa làm
 
 - Hệ thống tự huỷ quyết định khi HV đã rời lớp nguồn (`huyHeThong`, `lenhChuyen.ts`): tin "Sắp nhận" không đếm lại và không ai được báo. Có từ trước, kế hoạch không kể. PTA quyết có báo không.
-- Việc 6, phần web (xem trên).
+- `CODE_MAP.md` chưa có `sapGio.ts`, `nhacGioHan.ts`: để `dot-23b` ghi trong PR chung.
+
+## Để ý khi gộp
+
+- Migrate: tin "đổi TVV" cũ (bản chép có 4 tin, 3 người, đều đã đọc) nay hiện lại trong chuông ở dạng đã đọc.
+- Đợt 18b (`39bfbd866`, chưa vào main lúc viết): xoá vi phạm cất tin vào Thùng rác bằng `RETURNING *` nên giữ đủ 5 cột mới. Đọc code, chưa chạy chung hai nhánh.
 
 ## Để bấm thử cuối
 
@@ -98,5 +113,5 @@ Sau Việc 6 đo lại: vẫn không cặp nào tăng số câu. Đường mới
 2. Thêm 3 HV có sẵn TVV → TVV đó một dòng; Hoàn tác → dòng mất.
 3. GVCN lớp đến đọc "Sắp nhận 3 HV"; Head huỷ 1 → còn "2 HV" và một dòng ghi tên HV không tới. Người chưa đọc chỉ thấy "2 HV".
 4. Head Hoàn tác lần huỷ đó → dòng "không chuyển tới" mất, "Sắp nhận" về 3.
-5. (Sau khi có phần web) Giao việc hạn 17:00 từ sáng; tới 16:00 người giữ đang mở PISA có một tin "Sắp tới giờ hạn", mở hai tab vẫn một tin; làm xong thì tin mất, Hoàn tác thì hiện lại.
+5. Giao việc hạn 17:00 từ sáng; tới 16:00 người giữ đang mở PISA có một tin "Sắp tới giờ hạn", mở hai tab vẫn một tin; làm xong thì tin mất, Hoàn tác thì hiện lại.
 6. Số trên chuông bằng số dòng chưa đọc đang thấy trong chuông.
