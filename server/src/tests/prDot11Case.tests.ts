@@ -979,4 +979,31 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(dau() === '[[10,null],[11,null],[12,null]]', `chỉ một lần: ${dau()}`);
     cu.close();
   });
+
+  check('D12-32 · PA cũ "đến MT kế" tạo ngay trước mốc trượt lại của chính nó: điền lượt của mốc, giữ hạn; mốc MT cũ nhập muộn giữ nguyên; chạy lại không đổi', () => {
+    const Db = conn.constructor, cu = new Db(':memory:');
+    cu.exec(`CREATE TABLE case_interventions (id INTEGER PRIMARY KEY, case_id INTEGER, preset INTEGER, moc_tu_luot INTEGER, moc_quy_che TEXT, followup_due TEXT, created_at TEXT);
+      CREATE TABLE case_milestones (id INTEGER PRIMARY KEY, case_id INTEGER, kind TEXT, attempt_id INTEGER, attempt_no INTEGER, created_at TEXT);`);
+    const T = '2026-11-20T10:00:00.000Z', TRUOC = '2026-10-20T10:00:00.000Z';
+    const themPaCu = (id: number, preset: number, luot: number | null, moc: string, truoc: number, sau: number, tre = '00.050') => {
+      cu.prepare('INSERT INTO case_interventions VALUES (?,?,?,?,?,?,?)').run(id, id, preset, luot, moc, '2026-12-06', T);
+      const m = cu.prepare('INSERT INTO case_milestones (case_id, kind, attempt_id, attempt_no, created_at) VALUES (?,?,?,?,?)');
+      m.run(id, 'opened', id * 10 + truoc, truoc, TRUOC);
+      m.run(id, 'repeat', id * 10 + sau, sau, `2026-11-20T10:00:${tre}Z`);
+    };
+    themPaCu(1, 1, null, 'until_next_mt', 1, 2);
+    themPaCu(2, 1, null, 'until_exam', 1, 2);
+    themPaCu(3, 1, null, 'until_next_mt', 1, 2, '06.000');
+    themPaCu(4, 1, null, 'until_next_mt', 5, 2);
+    themPaCu(5, 0, null, 'until_next_mt', 1, 2);
+    themPaCu(6, 1, 61, 'until_next_mt', 1, 2);
+    const dau = () => JSON.stringify(cu.prepare('SELECT id, moc_tu_luot l, followup_due h FROM case_interventions ORDER BY id').all().map((x: any) => [x.l, x.h]));
+    const a: string[] = [];
+    mig.migratePaCuMocLuot(cu, a);
+    const can = JSON.stringify([[12, '2026-12-06'], [null, '2026-12-06'], [null, '2026-12-06'], [null, '2026-12-06'], [null, '2026-12-06'], [61, '2026-12-06']]);
+    assert(dau() === can && a.length === 1 && a[0].includes('1'), `${dau()} ${a}`);
+    mig.migratePaCuMocLuot(cu, a);
+    assert(dau() === can && a.length === 1, `chạy lại không đổi: ${dau()} ${a}`);
+    cu.close();
+  });
 }
