@@ -175,6 +175,7 @@ process.env.PISA_SO_NEM = '1';
 /* K11-06: DB phép kiểm dựng bằng `runSeed()` (không qua `npm run seed`, không có dấu `du_lieu_demo`) — bật rõ đường demo; phép kiểm nào cần tắt thì tự xoá cờ. */
 process.env.VAO_NHANH ??= '1';
 process.env.PISA_KIEM_THAM_SO = '1';   // N385: câu sai số tham số thì ném (Turso từ chối, tệp cục bộ bỏ qua)
+process.env.PISA_KIEM_GOP = '1';   // N399: mọi giao dịch của bộ kiểm chạy kèm kho câu đọc của giao dịch gộp — kho giữ kết quả cũ thì đỏ (cuối tệp)
 process.env.PISA_DB = SO_NHOM > 1
   ? path.join(ROOT, 'data', `nhom-${NHOM}`, 'test.sqlite')
   : path.join(ROOT, 'data', 'test.sqlite');
@@ -10593,6 +10594,9 @@ await runPrDot20bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY
 /* Đợt 20 Việc 3 (N387): lần mở đầu của bốn trang nặng — câu không chờ nhau đi chung lượt mạng. */
 const { runPrDot20cTests } = bocTep('prDot20c', await import('./prDot20c.tests.ts'));
 await runPrDot20cTests({ check, checkAsync, assert, conn } as any);
+/* Đợt 21 (N399): lưu điểm, phân công, chuyển lớp gửi nhiều câu mỗi lượt mạng. */
+const { runPrDot21aTests } = bocTep('prDot21a', await import('./prDot21a.tests.ts'));
+await runPrDot21aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
@@ -10611,6 +10615,7 @@ if (NHOM === 1) {
   check('bất biến prTk trên DB chuỗi (tệp GIU_CHUOI + phần viết thẳng)', () => batBienDb({ conn, assert, seedMax: SEED_MAX }));
   tepHienTai = '';
 }
+for (const x of (await import('../db.ts')).loiKhoGop) failures.push(`[giao dịch gộp] kho câu đọc giữ kết quả cũ: ${x}`);   // N399
 if (process.env.PISA_NHOM) {
   console.log('@@KQ ' + JSON.stringify({ dat: passed, loi: failures, thoiGian, soPhep, dongThem, docLap: [...chia.values()].filter((k) => k === NHOM).length, maxRssMb: Math.round(process.resourceUsage().maxRSS / 1024) }));
   process.exit(failures.length === 0 ? 0 : 1);

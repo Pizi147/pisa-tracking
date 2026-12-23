@@ -27,8 +27,11 @@ const DAU_AUDIT = 'INSERT INTO audit_logs (actor_user_id, action, entity_type, e
 
 /** Trả id dòng nhật ký (SUA-LUU-TRU: Hoàn tác / Khôi phục bản trước trỏ đúng lần lưu). */
 export function writeAudit(a: DongAudit): number {
-  return Number(db().prepare(`${DAU_AUDIT} VALUES (?,?,?,?,?,?,?,?)`).run(...cotAudit(a, nowIso())).lastInsertRowid);
+  return Number(chenAudit(a).lastInsertRowid);
 }
+const chenAudit = (a: DongAudit) => db().prepare(`${DAU_AUDIT} VALUES (?,?,?,?,?,?,?,?)`).run(...cotAudit(a, nowIso()));
+/** Như `writeAudit`, không trả id — giao dịch gộp (Đợt 21) gửi câu này cùng lượt mạng kế tiếp. */
+export function ghiNhatKy(a: DongAudit): void { chenAudit(a); }
 
 /** OV-13j: nhiều dòng audit MỘT câu (ghi theo lô — nhập Excel, chuyển / tạm dừng cả lớp). */
 export function writeAuditLo(ds: DongAudit[]) {
@@ -45,13 +48,17 @@ export function writeAuditLo(ds: DongAudit[]) {
  * `dedupKey` để lưu/thử lại nhiều lần chỉ để lại MỘT sự kiện. Không có khoá thì mỗi lần
  * bấm lưu lại thêm một dòng và hành trình biến thành nhật ký kỹ thuật.
  */
-export function addJourney(e: {
+export const addJourney = (e: SuKien): number => Number(chenSuKien(e).lastInsertRowid);
+/** Như `addJourney`, không trả id (như `ghiNhatKy`). */
+export function ghiHanhTrinh(e: SuKien): void { chenSuKien(e); }
+type SuKien = {
   studentId: number; eventType: string; eventDate: string; title: string;
   cycleId?: number | null;
   detail?: string | null; refTable?: string | null; refId?: number | null; createdBy?: number | null;
   dedupKey?: string | null;
-}) {
-  const info = db()
+};
+function chenSuKien(e: SuKien) {
+  return db()
     .prepare(
       `INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, detail,
                                    ref_table, ref_id, dedup_key, created_by, created_at)
@@ -62,7 +69,6 @@ export function addJourney(e: {
     )
     .run(e.studentId, e.cycleId ?? null, e.eventType, e.eventDate, e.title, e.detail ?? null,
          e.refTable ?? null, e.refId ?? null, e.dedupKey ?? null, e.createdBy ?? null, nowIso());
-  return Number(info.lastInsertRowid);
 }
 
 /** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc. */
