@@ -228,6 +228,7 @@ import { migratePrTurso1211 } from './migrate/prTurso1211.ts';
 import { migratePrG317 } from './migrate/prG317.ts';
 import { migratePrMonCt1311, themCotPrMonCt1311 } from './migrate/prMonCt1311.ts';
 import { migratePrKetPet4Kn } from './migrate/prKetPet4Kn.ts';
+import { migratePrDot15 } from './migrate/prDot15.ts';
 
 /**
  * Nâng cấp database ĐANG CÓ lên schema mới, không xoá dữ liệu. PR-SO (DEP-gỡ): nhánh nâng cấp từ mô hình `mock_attempts` (trước overhaul)
@@ -814,6 +815,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot10Gio(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
+  /* Đợt 15 (N361, N368): bảng ma_xac_nhan, thu_nhac — chỉ tạo bảng. */
+  buoc(() => migratePrDot15(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

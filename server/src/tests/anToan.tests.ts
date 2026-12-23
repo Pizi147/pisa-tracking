@@ -6,6 +6,7 @@
  * bắt đầu bằng "an"); mọi lần thử đăng nhập/đăng ký qua HTTP dùng một IP giả riêng (dải 203.0.113.x, dành cho tài liệu); cuối file
  * xoá sạch bảng `auth_attempts` — không ảnh hưởng file khác chạy trước hay sau.
  */
+import { donChoDuyet } from './donChoDuyet.ts';
 import type { Principal } from '../permissions.ts';
 
 export type AnToanTestKit = {
@@ -197,7 +198,7 @@ export async function runAnToanTests(t: AnToanTestKit) {
     assert(boSo(r.json?.error) === boSo(gh.cauKhoaDangNhap(1)), `Câu khác câu của email có thật: ${r.json?.error}`);
   });
 
-  await checkAsync('AN-1 · Đăng ký: 30 lần/giờ/IP (PR-Z2c, trước là 10; tính cả lần hỏng) → lần 31 bị 429 dù thân hợp lệ, không tạo tài khoản; IP khác vẫn đăng ký được', async () => {
+  await checkAsync('AN-1 · Đăng ký: 30 lần/giờ/IP (PR-Z2c, trước là 10; tính cả lần hỏng) → lần 31 bị 429 dù thân hợp lệ, không tạo tài khoản; IP khác không bị khoá', async () => {
     for (let i = 0; i < 30; i++) {
       const r = await goi('POST', '/auth/register', { ip: '203.0.113.31', body: { email: 'thieu' } });
       assert(r.status === 400, `Đăng ký hỏng lần ${i + 1}: ${r.status}`);
@@ -207,7 +208,7 @@ export async function runAnToanTests(t: AnToanTestKit) {
     assert(r31.status === 429 && /quá nhiều đăng ký/.test(r31.json?.error ?? ''), `Lần 31: ${r31.status} ${JSON.stringify(r31.json)}`);
     assert(!conn.prepare('SELECT 1 FROM users WHERE email = ?').get(hopLe.email), 'Bị khoá mà vẫn tạo tài khoản');
     const khac = await goi('POST', '/auth/register', { ip: '203.0.113.32', body: hopLe });
-    assert(khac.status === 200 && khac.json?.pending === true, `IP khác: ${khac.status}`);
+    assert(khac.status === 400 && /6 số/.test(khac.json?.error ?? ''), `IP khác không bị khoá, chỉ thiếu mã: ${khac.status} ${khac.json?.error}`);
   });
 
   check('PR-Z2c · Câu khoá theo IP: "Có quá nhiều lần đăng nhập sai từ mạng này. Thử lại sau N phút." — N tính như câu khoá theo email', () => {
@@ -253,34 +254,18 @@ export async function runAnToanTests(t: AnToanTestKit) {
     } finally { console.warn = goc; }
   });
 
-  // ================================================================== 4. AN-6 — đăng ký phải QTHT duyệt
+  // ================================================================== 4. AN-6 — đơn chờ duyệt cũ
 
-  console.log('\nPR-AN · 4. Đăng ký tự do nhưng phải Quản trị hệ thống duyệt (4.11)');
+  console.log('\nPR-AN · 4. Đơn chờ duyệt / bị từ chối cũ không vào được (Đợt 15: đăng ký bằng mã vào ngay — prDot15)');
   const auth: any = await import('../auth.ts');
-
-  await checkAsync('AN-6 · Đăng ký qua HTTP: tài khoản ở trạng thái chờ duyệt, KHÔNG có vai nào; trường lạ (roles, approval_state, status) bị bỏ qua; vai system_admin → 400 (OV-13e)', async () => {
-    const email = `an6.moi${accounts.EMAIL_SUFFIX}`;
-    const qt = await goi('POST', '/auth/register', { ip: '203.0.113.41', body: {
-      email, password: 'matkhau123', fullName: 'AN6 Mới', branches: ['MB'], role: 'system_admin' } });
-    assert(qt.status === 400 && !conn.prepare('SELECT 1 FROM users WHERE email = ?').get(email), `Vai system_admin: ${qt.status}`);
-    const r = await goi('POST', '/auth/register', { ip: '203.0.113.41', body: {
-      email, password: 'matkhau123', fullName: 'AN6 Mới', branches: ['MB'],
-      role: 'manager', roles: [{ role: 'system_admin', branches: [] }], approval_state: 'approved', approvalState: 'approved', status: 'active',
-    } });
-    assert(r.status === 200 && r.json?.pending === true, `Đăng ký: ${r.status} ${JSON.stringify(r.json)}`);
-    const u = conn.prepare('SELECT id, approval_state FROM users WHERE email = ?').get(email) as any;
-    assert(u && u.approval_state === 'pending', `Trạng thái: ${u?.approval_state}`);
-    const vai = (conn.prepare("SELECT COUNT(*) n FROM user_roles WHERE user_id = ? AND status = 'active'").get(u.id) as any).n;
-    assert(vai === 0, `Chưa duyệt mà đã có ${vai} vai`);
-  });
 
   await checkAsync('AN-6 · Chờ duyệt → đăng nhập 403 "chờ", không cookie; bị từ chối → 403 kèm lý do; QTHT duyệt rồi mới vào được', async () => {
     const email = `an6.cho${accounts.EMAIL_SUFFIX}`;
-    const { userId } = accounts.register({ email, password: 'matkhau123', fullName: 'AN6 Chờ', branches: ['MB'] });
+    const { userId } = donChoDuyet(accounts, conn, { email, fullName: 'AN6 Chờ' });
     const cho = await goi('POST', '/auth/login', { ip: '203.0.113.42', body: { email, password: 'matkhau123' } });
     assert(cho.status === 403 && /chờ/.test(cho.json?.error ?? '') && !cho.setCookie, `Chờ duyệt: ${cho.status} ${cho.setCookie}`);
     const email2 = `an6.tuchoi${accounts.EMAIL_SUFFIX}`;
-    const r2 = accounts.register({ email: email2, password: 'matkhau123', fullName: 'AN6 Từ Chối', branches: ['MB'] });
+    const r2 = donChoDuyet(accounts, conn, { email: email2, fullName: 'AN6 Từ Chối' });
     accounts.decline(P.admin, r2.userId, 'Không phải giáo viên của trung tâm');
     const tc = await goi('POST', '/auth/login', { ip: '203.0.113.42', body: { email: email2, password: 'matkhau123' } });
     assert(tc.status === 403 && /Không phải giáo viên/.test(tc.json?.error ?? '') && !tc.setCookie, `Bị từ chối: ${tc.status}`);
@@ -290,7 +275,7 @@ export async function runAnToanTests(t: AnToanTestKit) {
   });
 
   check('AN-6 · Phiên của tài khoản chờ duyệt / bị từ chối / không hoạt động không dùng được (và bị xoá); tài khoản đã duyệt thì dùng được', () => {
-    const mk = (ten: string) => accounts.register({ email: `${ten}${accounts.EMAIL_SUFFIX}`, password: 'matkhau123', fullName: ten, branches: ['MB'] }).userId as number;
+    const mk = (ten: string) => donChoDuyet(accounts, conn, { email: `${ten}${accounts.EMAIL_SUFFIX}`, fullName: ten }).userId;
     const cho = mk('an6.phien.cho');
     const tuChoi = mk('an6.phien.tuchoi');
     accounts.decline(P.admin, tuChoi, 'Thử phiên');

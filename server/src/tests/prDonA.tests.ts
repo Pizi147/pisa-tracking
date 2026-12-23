@@ -304,9 +304,8 @@ export async function runPrDonATests(t: YThucTestKit) {
 
   check('Dọn-a (3c) · #23 đăng ký: họ tên 101 ký tự → 400; phone: {} → 400 (không phải 500)', () => {
     const goc = { email: 'dona.thu.pisa@gmail.com', password: 'matkhau123', branches: ['MB'] };
-    assert(maLoi(() => accounts.register({ ...goc, fullName: 'A'.repeat(101) })) === 400, 'tên 101');
-    assert(maLoi(() => accounts.register({ ...goc, fullName: 'Người Thử', phone: {} })) === 400, 'phone {}');
-    assert(maLoi(() => accounts.register({ ...goc, fullName: 'Người Thử', note: 'x'.repeat(501) })) === 400, 'ghi chú 501');
+    assert(/^Họ tên/.test(loiCua(() => accounts.kiemDangKy({ ...goc, fullName: 'A'.repeat(101) }))?.message ?? ''), 'tên 101');
+    assert(/^Điện thoại/.test(loiCua(() => accounts.kiemDangKy({ ...goc, fullName: 'Người Thử', phone: {} }))?.message ?? ''), 'phone {}');
   });
 
   check('Dọn-a (3d) · #24 chữ tự do qua chuTuDo (quét chuỗi) + gọi thật: lý do từ chối 2 001 → 400; mô tả vi phạm quá trần kỹ thuật (N138) → 400; tên Case 201 → 400', () => {

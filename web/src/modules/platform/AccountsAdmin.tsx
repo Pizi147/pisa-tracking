@@ -58,7 +58,7 @@ type Pending = {
 export function AccountsAdmin() {
   const toast = useToast();
   const branches = useApi<Branch[]>('/ref/branches');
-  const accounts = useApi<{ rows: Account[]; pending: Pending[] }>('/admin/accounts');
+  const accounts = useApi<{ rows: Account[]; pending: Pending[]; thuTat?: boolean }>('/admin/accounts');
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   /** PR-XOA: nút lọc trên bảng — mặc định "Đang dùng"; "Đã xoá" là tài khoản xoá mềm (còn dấu vết). */
@@ -188,6 +188,7 @@ export function AccountsAdmin() {
 
   return (
     <div className="space-y-4">
+      {accounts.data?.thuTat && <p className="m-0 text-[13px] text-amber-200" role="status">{t('Chưa gửi được thư: thiếu khoá Gmail')}</p>}
       {/* PR-DUYET (K1-52, K5-63): duyệt tài khoản ở đây, ngoài hộp Chờ duyệt — việc của Quản trị. GD-17c (lời 40): 0 việc thì không hiện khối / dòng này. */}
       {pending.length > 0 && (
         <Card title={<span data-hd="qt-dang-ky">{t('Đăng ký chờ duyệt')} <span className="ml-1 inline-flex align-middle"><BadgeMo so={pending.length} /></span></span>}
@@ -338,7 +339,9 @@ function OVai({ u, tai, children }: { u: Account; tai: TaiDong; children: ReactN
   if (!suaDuocTaiDong(u)) return <>{children}</>;
   return <OVaiTaiDong u={u} branches={tai.branches} loiCn={tai.loiCn} laMinh={u.id === tai.toiId} mat={children} onDaLuu={tai.onDaLuu} />;
 }
+/** N370: chỉ vai GV có kỹ năng giảng dạy — tài khoản khác để ô trống, không sửa (kỹ năng đã lưu còn nguyên, thêm vai GV thì hiện lại). */
 function OKyNang({ u, tai, children }: { u: Account; tai: TaiDong; children: ReactNode }) {
+  if (!u.roles.some((g) => g.role === 'teacher')) return null;
   if (!suaDuocTaiDong(u)) return <>{children}</>;
   return <OKyNangTaiDong u={u} mat={children} onDaLuu={tai.onDaLuu} />;
 }
@@ -733,10 +736,10 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
               )}
             </div>
 
-            {/* SUA-TK-GON (M4): "Bỏ trống nếu không đổi" = chữ mờ trong ô; câu giải thích → `title`. */}
+            {/* SUA-TK-GON (M4): "Bỏ trống nếu không đổi" = chữ mờ trong ô. */}
             <Field label={t('Đặt lại mật khẩu')} loi={lf.loiCua(loi, 'mat-khau-moi')}>
               <input className="field w-full" {...lf.o(loi, 'mat-khau-moi')} value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={t('Bỏ trống nếu không đổi')} title={t('Hệ thống chưa có luồng quên mật khẩu — đặt lại mật khẩu ở đây.')} />
+                placeholder={t('Bỏ trống nếu không đổi')} />
             </Field>
           </>
         )}

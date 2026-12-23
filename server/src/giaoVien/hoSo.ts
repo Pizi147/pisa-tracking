@@ -252,7 +252,7 @@ export function hoSoGiaoVien(p: Principal, gvId: number): HoSoGv {
       kyNang: ENTRY_SKILLS.filter((k) => daKhai.has(k)).map((k) => ENTRY_SKILL_SHORT[k]),
       /* QUYEN-KY-NANG (B' 7): mã kỹ năng (ô sửa) + ai sửa được — QL chi nhánh của GV / Quản trị; GV chỉ xem. */
       kyNangMa: ENTRY_SKILLS.filter((k) => daKhai.has(k)),
-      suaKyNang: duocSuaKyNang(p, gvId, branchIds),
+      suaKyNang: vaiRows.some((r) => r.key === 'teacher') && duocSuaKyNang(p, gvId, branchIds),   // N370: không vai GV thì máy chủ từ chối, đừng bày ô sửa
     },
     phamVi: {
       chiNhanh: laChinhMinh ? null : tenChiNhanh,

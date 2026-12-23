@@ -43,10 +43,10 @@ export const KHONG_NOI_BO = "name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
 /**
  * BẢNG KHÔNG CHÉP DÒNG (chủ sản phẩm chốt 22/09): `demo_sessions` giữ MÃ ĐĂNG NHẬP còn hiệu lực — ai có một file sao lưu là
  * đăng nhập được như người đang đăng nhập, kể cả quản trị. Sao lưu và khôi phục giữ CẤU TRÚC bảng nhưng không chép dòng
- * nào: khôi phục xong mọi người đăng nhập lại. Đây là bảng DUY NHẤT chứa mã đăng nhập (không có mã đặt lại mật khẩu — ứng
- * dụng không có luồng quên mật khẩu). Tính chất (c): mọi bảng đúng số dòng như nguồn, TRỪ bảng này luôn rỗng có chủ đích.
+ * nào: khôi phục xong mọi người đăng nhập lại. Đợt 15: `ma_xac_nhan` (mã 6 số đăng ký / quên mật khẩu, sống 10 phút) cũng vậy.
+ * Tính chất (c): mọi bảng đúng số dòng như nguồn, TRỪ hai bảng này luôn rỗng có chủ đích.
  */
-export const BANG_KHONG_CHEP_DONG: ReadonlySet<string> = new Set(['demo_sessions']);
+export const BANG_KHONG_CHEP_DONG: ReadonlySet<string> = new Set(['demo_sessions', 'ma_xac_nhan']);
 
 export type DoiTuongDb = { type: string; name: string; sql: string };
 /** Bảng (theo thứ tự tạo) và phần còn lại (chỉ mục, view, trigger — tạo SAU khi có dữ liệu). Chỉ đọc. */
