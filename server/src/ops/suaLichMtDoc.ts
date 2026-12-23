@@ -62,12 +62,17 @@ export function docDshs(buf: Uint8Array, trang: string): DongDshs[] {
   if (!ws) throw new Error(`Không có trang "${trang}" trong DSHS. Các trang có: ${wb.SheetNames.join(' · ')}.`);
   const cuoi = XLSX.utils.decode_range(ws['!ref'] ?? 'A1').e;
   const chu = (cot: string, r: number) => String(ws[cot + r]?.v ?? '').trim();
-  let cotSinh = '';
-  for (let c = 0; c <= cuoi.c; c++) for (let r = 1; r < DONG_DAU; r++) if (!cotSinh && boDau(chu(XLSX.utils.encode_col(c), r)).toLowerCase() === 'ngay sinh') cotSinh = XLSX.utils.encode_col(c);
-  if (!cotSinh) throw new Error(`Trang "${trang}" không có cột NGÀY SINH.`);
+  /* Mỗi chi nhánh xếp cột một kiểu: tìm theo tiêu đề, lấy cột đầu tiên (Monbay có thêm "LỘ TRÌNH ĐỀ XUẤT" ở BA). */
+  const timCot = (ten: string, mau: RegExp): number => {
+    for (let c = 0; c <= cuoi.c; c++) for (let r = 1; r < DONG_DAU; r++) if (mau.test(boDau(chu(XLSX.utils.encode_col(c), r)).toLowerCase())) return c;
+    throw new Error(`Trang "${trang}" không có cột ${ten}.`);
+  };
+  const cotTen = XLSX.utils.encode_col(timCot('HỌ VÀ TÊN', /^ho va ten$/)), cotSinh = XLSX.utils.encode_col(timCot('NGÀY SINH', /^ngay sinh$/));
+  const soLop = timCot('LINK DSHS', /^link dshs/), cotLop = XLSX.utils.encode_col(soLop), cotTrai = XLSX.utils.encode_col(Math.max(soLop - 1, 0));
+  const cotLoTrinh = XLSX.utils.encode_col(timCot('LỘ TRÌNH', /^lo trinh/));
   const ra: DongDshs[] = [];
-  for (let r = DONG_DAU; r <= cuoi.r + 1 && !/link dshs/i.test(chu('H', r)); r++) {
-    const ten = chu('K', r);
+  for (let r = DONG_DAU; r <= cuoi.r + 1 && !/link dshs/i.test(chu(cotTrai, r)); r++) {
+    const ten = chu(cotTen, r);
     if (!ten) continue;
     const mt: OMt[] = [], oLa: string[] = [];
     for (let k = 0; k < 10; k++) {
@@ -79,7 +84,7 @@ export function docDshs(buf: Uint8Array, trang: string): DongDshs[] {
       const kn = /(?<![\p{L}\d])[LRWS](?:\s*\+\s*[LRWS])*(?![\p{L}\d])/u.exec(con);
       mt.push({ cot: k + 1, tuan, kyNang: kn ? kn[0].split('+').map((x) => KY_NANG[x.trim()]) : null, hetLuot: HET_LUOT.test(boDau(con).toLowerCase()), chu: o });
     }
-    ra.push({ dong: r, ten, sinh: docSinh(ws[cotSinh + r]?.v), lop: (chu('I', r) || chu('H', r)).split(/\r?\n/)[0].trim(), loTrinh: chu('U', r), mt, oLa });
+    ra.push({ dong: r, ten, sinh: docSinh(ws[cotSinh + r]?.v), lop: (chu(cotLop, r) || chu(cotTrai, r)).split(/\r?\n/)[0].trim(), loTrinh: chu(cotLoTrinh, r), mt, oLa });
   }
   return ra;
 }

@@ -440,6 +440,12 @@ $env:PISA_DB='D:\Github\pisa-mig\mig.sqlite'
 npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'THÁNG 122026' --ra 'D:\Download\sua-lich-mt'
 ```
 
+Chi nhánh Uông Bí: mã `UB`, tên trang là `Tháng 122026` (chữ thường, khác Monbay), thư mục `--ra` riêng để không đè bản duyệt của Monbay. Lúc ghi (`--lam`) cũng thay ba chỗ này:
+
+```powershell
+npm run sua-lich-mt -- UB 'D:\Download\<DSHS Uông Bí>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'Tháng 122026' --ra 'D:\Download\sua-lich-mt-ub'
+```
+
 Lệnh này **chỉ xem**, không ghi gì: tạo `sua-lich-mt.xlsx` (mười trang, trang "Cần bạn xem" đọc trước) và `duyet.json`. Sai tên trang → lệnh in các tên trang có trong tệp.
 Xem bảng, đúng rồi thì chép thêm một bản `mig.sqlite` để dành (lệnh không hoàn tác cả loạt; muốn bỏ thì dùng lại bản để dành), rồi chạy lại **trên chính bản chép đó**, thêm tệp duyệt:
 
