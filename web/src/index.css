@@ -2455,7 +2455,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
   .cv-kn-nhom { display: inline-flex; gap: 3px; }
   .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-  .cvA-di { position: absolute; right: 4px; top: 50%; margin-top: -8px; width: 16px; height: 16px; fill: none; stroke: var(--text-faint); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .cvA-di { position: absolute; right: 1px; top: 50%; margin-top: -7px; width: 14px; height: 14px; fill: none; stroke: var(--text-faint); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .cvA-xo { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-dim); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
   [aria-expanded='true'] > .cvA-xo { transform: rotate(-90deg); }
   .cvA-v.cvA-kl .cvA-ai { font-weight: 600; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
@@ -2493,7 +2493,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
     .cvA-con .cvA-v.cvA-1t > .cvA-ct[data-trong] { display: none; }
     .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) > .cvA-ct[data-trong] { display: block; }
-    .cvA-di { right: 2px; top: 11px; margin-top: 0; }
+    .cvA-di { right: 0; top: 13px; width: 12px; height: 12px; margin-top: 0; }   /* Đợt 24b (14): lề phải hẹp 12–16 px — mũi tên nhỏ, sát mép, không dính ngày hạn */
   }
 }
 

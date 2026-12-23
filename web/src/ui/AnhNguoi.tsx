@@ -1,8 +1,6 @@
 import { useState } from 'react';
+import { chuDauTen } from '@shared/domain/index.ts';
 import { useApi } from '../lib/useApi.ts';
-
-/** Chữ đầu của hai từ cuối trong tên NGƯỜI DÙNG ("Lê Thu Hà" → TH). */
-const chuDauTen = (ten: string | null) => (ten?.trim() || '?').split(/\s+/).slice(-2).map((w) => [...w][0]).join('').toUpperCase();
 
 /** N369: ẢNH ĐẠI DIỆN của người dùng (không phải HV). Chưa có ảnh / ảnh hỏng → vòng chữ đầu. Danh sách ảnh tải MỘT lần cho cả app (`TINH`). Tên luôn đứng cạnh nên ẩn với trình đọc. */
 export function AnhNguoi({ id, ten, co = 28 }: { id: number | null | undefined; ten: string | null; co?: 24 | 28 | 40 | 72 }) {

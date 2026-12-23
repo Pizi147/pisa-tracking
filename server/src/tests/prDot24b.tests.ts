@@ -120,4 +120,13 @@ export async function runPrDot24bTests(t: any) {
     assert(/<PhanThongTin tieuDe=\{t\('Phân công'\)\}[^\n]*daDoi=\{daDoiPhanCong\(banDau\.current, chon, fou\.gop\)\}/.test(doc('web/src/modules/classes/TeacherAssignPanel.tsx')), 'phần Phân công');
     assert(/daDoi=\{touched\}/.test(doc('web/src/modules/classes/ClassProgressPanel.tsx')), 'phần Tuần khai giảng / Lịch Test');
   });
+
+  check('24B-14 · Hình: ✓ đã lưu đứng cạnh ô điểm ở trang một lượt Test; chữ tắt bỏ phần trong ngoặc; Phụ trách Case có ảnh', () => {
+    const { chuDauTen } = t.dm;
+    assert(chuDauTen('Lê Thu Hà') === 'TH' && chuDauTen('Trần Phong (bạn)') === 'TP' && chuDauTen('Trang (bạn)') === 'T' && chuDauTen('') === '?' && chuDauTen(null) === '?', 'chữ tắt');
+    /* `DauO` không `lon` neo tuyệt đối: ô cha không `relative` thì ✓ bay lên góc trang. */
+    const luot = doc('web/src/modules/fasttrack/LuotThuongPage.tsx');
+    assert((luot.match(/<DauO/g) ?? []).length === 1 && luot.includes('<DauO lon '), 'trang một lượt: dấu nằm cạnh ô');
+    assert(/<GiaTriSua kieu="chon" nhan=\{t\('Đổi người phụ trách'\)\}[^\n]*\n\s*<NguoiAnh id=\{data\.ownerUserId\}/.test(doc('web/src/modules/cases/CasePanel.tsx')), 'ảnh ở Phụ trách của Case');
+  });
 }
