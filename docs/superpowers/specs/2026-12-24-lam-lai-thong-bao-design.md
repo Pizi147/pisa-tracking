@@ -1,6 +1,6 @@
 # Làm lại thông báo (N397, Đợt 23)
 
-Trạng thái: PTA viết 24/12, **chờ chủ SP duyệt** cùng mockup `thiet-ke/v64/`. Chưa duyệt thì chưa có kế hoạch code.
+Trạng thái: **chủ SP duyệt 24/12** ("duyệt chuông nữa làm đi"), cùng mockup `thiet-ke/v64/chuong.html`. Kế hoạch code: `2026-12-24-lam-lai-thong-bao/ke-hoach.md`.
 Nền code đã đọc: đầu nhánh Đợt 14 `61d5ff01d`. Một người đọc kiểm độc lập đã đối chiếu với code; 12 điều người đó nêu đã vào bản này. Đợt 23 bắt đầu sau khi Đợt 14 vào main.
 
 ## 1. Vì sao làm
@@ -143,7 +143,7 @@ Hai loại đã tự gộp sẵn trong một tin giữ nguyên cách gộp của
 
 **Ba tin mới:**
 
-1. **HV về TVV mới.** Người nhận: TVV mới, trừ khi chính họ bấm đổi. TVV cũ không nhận. Gửi ở mọi đường làm HV đổi TVV: sửa ô TVV ở hồ sơ, thêm HV có sẵn TVV, HV sang chi nhánh khác, nhận HV của người nghỉ. Cùng lần lưu đó TVV đã nhận tin khác về HV này thì không gửi thêm. Tin này từng có và bị tắt khi dọn chuông 11/12 (N209, `students.ts:1287`), nay bật lại.
+1. **HV về TVV mới.** Người nhận: TVV mới, trừ khi chính họ bấm đổi. TVV cũ không nhận. Gửi ở mọi đường làm HV đổi TVV: sửa ô TVV ở hồ sơ (một HV hoặc cả lớp), thêm HV có sẵn TVV. PTA đọc lại code 24/12: HV sang chi nhánh khác và xoá tài khoản TVV không tự gán TVV mới, nên hai lúc đó chưa có tin; khi có người chọn TVV mới thì tin gửi như thường. Cùng lần lưu đó TVV đã nhận tin khác về HV này thì không gửi thêm. Tin này từng có và bị tắt khi dọn chuông 11/12 (N209, `students.ts:1287`), nay bật lại.
 2. **HV không chuyển tới nữa.** Khi huỷ quyết định chuyển lớp hoặc đổi HV sang lớp khác: ai đã đọc tin "sắp chuyển tới" thì nhận tin này, ghi tên HV; ai chưa đọc thì không nhận gì. Tin cũ là một tin cho cả nhóm HV cùng lớp đến, cùng lớp cũ, cùng ngày: còn HV thì sửa lại số như nay, hết HV thì gỡ (`demLaiSapNhan`, `lenhChuyen.ts:385–429`). Hoàn tác thì tin mới được gỡ và số cũ về như trước.
 3. **Sắp tới giờ hạn.** Mọi loại việc có đặt giờ hạn mà mình đang giữ, còn không quá 60 phút, chưa xong. Không tính giờ họp. Việc vừa giao mà hạn còn dưới 60 phút thì bỏ tin này, vì tin giao việc đã ghi giờ. Không gửi tới điện thoại. Mỗi việc mỗi mốc giờ một tin; đổi giờ thì tính lại, làm xong thì tin tự ẩn. Trang đang mở tự hẹn giờ từ danh sách việc đã tải rồi báo máy chủ ghi tin cho chính người đó; máy chủ kiểm lại người giữ, giờ và trạng thái việc. **Giới hạn:** người không mở PISA trong giờ đó thì không nhận. Trên bản chép chỉ 5 trên 85 người bật thông báo điện thoại, nên chưa đáng chạy một hàm định kỳ cho việc này.
 
@@ -187,7 +187,7 @@ Hai loại đã tự gộp sẵn trong một tin giữ nguyên cách gộp của
 | GVCN bấm Xử lý vi phạm, việc Trao đổi với PH sinh ra cho TVV | TVV thấy "Việc mới", không thấy "GVCN giao bạn" |
 | Năm tin để biết tới sau một việc mới | góc màn vẫn bật việc mới |
 | Một tin "Sắp nhận 3 HV", huỷ 1 HV | GVCN đã đọc: tin cũ còn "2 HV", thêm một tin ghi tên HV không tới nữa |
-| Thêm HV có sẵn TVV, đổi TVV, HV sang chi nhánh khác | TVV mới nhận đúng một tin về HV đó |
+| Thêm HV có sẵn TVV, đổi TVV | TVV mới nhận đúng một tin về HV đó; HV sang chi nhánh khác mà giữ TVV thì không có tin |
 | Huỷ chuyển lớp: một người đã đọc, một người chưa | người đã đọc nhận tin mới, người chưa đọc hết tin cũ và không nhận gì; Hoàn tác thì về như trước |
 | Đặt giờ 17:00, lúc 16:00 trang đang mở hai tab | một tin; làm xong thì ẩn; đổi giờ thành 18:00 thì tin mới lúc 17:00 |
 | Gọi API báo sắp giờ cho việc của người khác | bị từ chối, không ghi tin |
@@ -198,7 +198,7 @@ Hai loại đã tự gộp sẵn trong một tin giữ nguyên cách gộp của
 
 Tên hàm và tệp, cách viết câu đếm trong SQL, chia bao nhiêu phiên, hiệu ứng khi trải dòng, chữ của thông báo đẩy (dùng cùng mẫu câu). Phần nhìn theo mockup v64 đã duyệt.
 
-## 9. Những điều PTA tự quyết, chủ SP xem lại khi duyệt
+## 9. Những điều PTA tự quyết, chủ SP đã duyệt 24/12
 
 Ba điều chạm lời chủ SP đã nói trước đây, cần xem kỹ:
 
