@@ -41,7 +41,7 @@ const TEN_KN: Record<KyNangThi, string> = { l: 'Listening', r: 'Reading', w: 'Wr
 const MON: [EntrySkill, string][] = [['listening', 'Listening'], ['reading', 'Reading'], ['writing1', 'Writing 1'], ['writing2', 'Writing 2'], ['speaking', 'Speaking']];
 const MON_CUA: Record<KyNangThi, EntrySkill[]> = { l: ['listening'], r: ['reading'], w: ['writing1', 'writing2'], s: ['speaking'] };
 const tenLoTrinh = (r: string | null | undefined) => (r === 'LT1' || r === 'LT2' ? `Fast Track ${r}` : r === ROUTE_KHAC ? t('Khác') : r ?? '');
-const dau = (d: number) => `${d > 0 ? '+' : ''}${d.toFixed(1)}`;
+const dau = (d: number) => `${d > 0 ? '+' : ''}${fmtBand(d)}`;
 
 export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, ketThuc, tenLt, lop, gvcn, yThuc, nhapDuoc: nhapTrang, sau, onSau, onClose, onDoi, onXong }: {
   cy: LoTrinhHs; mo: MoKhung; hv: { id: number; ten: string }; d: DongCacLoTrinh | undefined;
@@ -376,7 +376,7 @@ function CauKq({ diem, ovr, target }: { diem: Record<KyNangThi, string>; ovr: nu
   if (thieu.length) return <span className="cau phu">{t('Còn thiếu {ds}', { ds: thieu.length > 2 ? t('{n} kỹ năng', { n: thieu.length }) : thieu.map((k) => TEN_KN[k]).join(', ') })}</span>;
   if (ovr == null || target == null) return null;
   const c = ovr - target;
-  return <span className={`cau ${c < 0 ? 'kem' : 'dat'}`}>{c < 0 ? t('Chưa đạt, {d}', { d: dau(c) }) : c > 0 ? t('Vượt Target {d}', { d: c.toFixed(1) }) : t('Đạt Target')}</span>;
+  return <span className={`cau ${c < 0 ? 'kem' : 'dat'}`}>{c < 0 ? t('Chưa đạt, {d}', { d: dau(c) }) : c > 0 ? t('Vượt Target {d}', { d: fmtBand(c)! }) : t('Đạt Target')}</span>;
 }
 
 /** Mọi lần đo của lộ trình trong một bảng, mới nhất trên cùng; hàng Thi thật ghi mức tăng so với đầu vào. */

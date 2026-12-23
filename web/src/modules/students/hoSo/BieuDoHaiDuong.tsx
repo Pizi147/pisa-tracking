@@ -57,7 +57,7 @@ export function BieuDoHaiDuong({ ten, tuan, mt, lop, cases, target, mucDat, tamD
   const x0 = vao.length ? 34 : 0, x1 = thi.length ? 56 : 0, phai = w - (mucDat != null ? 72 : 58);
   const pw = Math.max(0, phai - L - x0 - x1) / Math.max(1, n);
   /** `f` = vị trí trong tuần (0 = đầu tuần, 1 = cuối tuần). */
-  const X = (iso: string, f = 0) => +(L + x0 + (soTuan(dau, iso) + f) * pw).toFixed(1);
+  const X = (iso: string, f = 0) => +(L + x0 + (soTuan(dau, iso) + f) * pw).toFixed(1);   // band-ok: toạ độ hình vẽ
   const xThi = X(cuoi, 1) + 30;
 
   /* ---- hai hàng dưới biểu đồ ---- */
@@ -72,9 +72,9 @@ export function BieuDoHaiDuong({ ten, tuan, mt, lop, cases, target, mucDat, tamD
   const day = Math.max(T + 168, CAO - TRUC - hLop - hCa - (hLop || hCa ? 14 : 0)), yL = day + 14, yC = yL + hLop + (hLop && hCa ? 4 : 0), yT = hLop || hCa ? yC + hCa : day, H = yT + TRUC;
 
   /* ---- trục điểm ---- */
-  const { lo, hi, buoc } = thang, Y = (v: number) => +(T + 6 + ((hi - v) / (hi - lo)) * (day - T - 6)).toFixed(1);
+  const { lo, hi, buoc } = thang, Y = (v: number) => +(T + 6 + ((hi - v) / (hi - lo)) * (day - T - 6)).toFixed(1);   // band-ok: toạ độ hình vẽ
   const nhip = ((hi - lo) / buoc) * 17 > day - T ? buoc * 2 : buoc, luoi: number[] = [];
-  for (let v = Math.ceil(lo / nhip - 1e-6) * nhip; v <= hi + 1e-6; v += nhip) luoi.push(+v.toFixed(1));
+  for (let v = Math.ceil(lo / nhip - 1e-6) * nhip; v <= hi + 1e-6; v += nhip) luoi.push(+v.toFixed(1));   // band-ok: toạ độ hình vẽ
 
   /* Một tuần có cả bài lớp lẫn lần đo: bài ở nửa trái, lần đo ở nửa phải. Hai lần đo cùng tuần chia nhau. */
   const xm = (m: DauMt) => {

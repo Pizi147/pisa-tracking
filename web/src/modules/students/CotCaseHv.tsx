@@ -33,7 +33,7 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
       const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null) : a.diemKn?.[kn] ?? null;
       if (v == null) return [];
       const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : a.expectation ?? null, d = kv == null ? 0 : kv - v;
-      return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `Mock Test ${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : d.toFixed(1)}` : null, tren: d < 0, iso: a.weekStart! } }];
+      return [{ a, o: { ten: ratio ? tenBaiThuong(attempts, a) : `Mock Test ${a.attemptNo}`, chu: ratio ? `${Math.round(v)}%` : fmtBand(v)!, thieu: d > 0 ? `-${ratio ? `${Math.round(d)}%` : fmtBand(d)}` : null, tren: d < 0, iso: a.weekStart! } }];
     });
   const mo = luotMoCase(c), i = mo ? ds.findIndex(({ a }) => mo.attemptNo === a.attemptNo && mo.attemptKind === a.kind) : -1;
   if (i < 0) return { mo: null, sau: null };

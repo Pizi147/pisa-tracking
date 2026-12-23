@@ -83,7 +83,6 @@ export const EN_HO_SO_HV_MOI = {
   'Đã trao đổi với HV {ngay}': 'Talked to student {ngay}',
   'Chưa có trao đổi nào': 'No updates yet',
   'Chưa có bậc nào': 'No level yet',
-  'Báo PH gần nhất': 'Last told parents',
   'Mở việc': 'Open task',
   'chờ GVCN xử lý': 'waiting for core teacher to handle',
   'chờ TVV báo PH': 'waiting for counsellor to tell parents',

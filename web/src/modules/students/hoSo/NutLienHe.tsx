@@ -18,7 +18,7 @@ export function baoPhGanNhat(yt: Pick<YThucHocVien, 'dongThoiGian' | 'tinhHinh'>
 }
 
 /**
- * NÚT LIÊN HỆ ở dòng thông tin đầu hồ sơ (N354, mockup v57 `.lien`): mọi vai, chỉ đọc. HV và số điện thoại (bấm để chép), lần báo PH gần nhất, email, ngày sinh.
+ * NÚT LIÊN HỆ ở dòng thông tin đầu hồ sơ (N354, mockup v57 `.lien`): mọi vai, chỉ đọc. HV và số điện thoại (bấm để chép), lần trao đổi với PH gần nhất, email, ngày sinh.
  * `bao`: undefined = người xem không có tab Ý thức, ẩn hàng; null = chưa báo lần nào. `onSua` = mở Sửa thông tin (người có quyền).
  */
 export function NutLienHe({ l, ten, email, dob, bao, onSua }: { l: LienHe | null | undefined; ten: string; email?: string | null; dob?: string | null; bao?: BaoGanNhat | null; onSua?: () => void }) {
@@ -30,7 +30,7 @@ export function NutLienHe({ l, ten, email, dob, bao, onSua }: { l: LienHe | null
   const hang: [string, ReactNode][] = [
     [t('HV'), <><span>{ten}</span>{sdt(l?.phone)}</>],
     ...(HIEN_PH ? [[t('Phụ huynh'), <><span>{chuPhuHuynh(l) || t('chưa có')}</span>{sdt(l?.parentPhone)}</>] as [string, ReactNode]] : []),
-    ...(bao !== undefined ? [[t('Báo PH gần nhất'), bao ? <><b>{ngayNgan(bao.ngay)}</b><em>{bao.viec}{bao.ketQua && <><br />{t('Kết quả: {x}', { x: bao.ketQua })}</>}</em></> : <span className="text-dim">{t('Chưa có')}</span>] as [string, ReactNode]] : []),
+    ...(bao !== undefined ? [[t('Trao đổi với PH'), bao ? <><b>{ngayNgan(bao.ngay)}</b><em>{bao.viec}{bao.ketQua && <><br />{t('Kết quả: {x}', { x: bao.ketQua })}</>}</em></> : <span className="text-dim">{t('Chưa có')}</span>] as [string, ReactNode]] : []),
     ...(email ? [['Email', <span className="break-all">{email}</span>] as [string, ReactNode]] : []),
     ...(dob ? [[t('Ngày sinh'), <span className="tabular-nums">{ngay(dob)}</span>] as [string, ReactNode]] : []),
   ];

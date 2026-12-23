@@ -22,7 +22,7 @@ export type LopQua = { id: number; classCode: string; startedAt: string; endedAt
 export type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null };
 
 export const pt = (v: number) => `${Math.round(v)}%`;
-export const chenhChu = (d: number, ratio: boolean) => (ratio ? `${Math.round(d)}%` : d.toFixed(1));
+export const chenhChu = (d: number, ratio: boolean) => (ratio ? `${Math.round(d)}%` : fmtBand(d)!);
 
 export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx, onMoCase }: {
   cy: LoTrinhHs; attempts: LuotHs[]; rows: SkillBoardRow[]; lopQua: LopQua[]; /** Mọi lộ trình của HV: hai lộ trình sát ngày không đếm trùng một bài. */ loTrinhs: readonly LtTuan[];
