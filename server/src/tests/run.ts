@@ -10600,6 +10600,9 @@ await runPrDot22aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 24a: gom lỗi phần máy chủ (hạn có giờ ở sổ nghĩa vụ, 7 ngày theo giờ VN, đổi GV rồi đổi về, đổi người Báo cáo PH). */
 const { runPrDot24aTests } = bocTep('prDot24a', await import('./prDot24a.tests.ts'));
 await runPrDot24aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 22d (N395): người được giao việc ngoài lớp sửa được ô Theo dõi · SĐT lúc tạo tài khoản. */
+const { runPrDot22dTests } = bocTep('prDot22d', await import('./prDot22d.tests.ts'));
+await runPrDot22dTests({ check, assert, conn, P } as any);
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);
