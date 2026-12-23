@@ -56,6 +56,8 @@ Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c
 - `prBanGiaoGv.tests.ts` (22a), `prDot24a.tests.ts`: đọc theo dạng dữ liệu mới.
 
 ## Kiểm đã chạy
+Check cloud trên `ad9719b22` đỏ một ca `OV13d-5` (`prOv13d.tests.ts`): ca cũ đòi HV mới tinh có việc khai bậc, trái N401 ③. Chỉ sửa ca kiểm: HV cần có việc là người đã học từ trước, thêm phép HV mới tinh không có việc nhưng vẫn khai được. Chạy lại `prOv13d`, `prDot24a`, `prVaiA`, `prYtGon`, `prN70`, `prYt4`: đạt.
+
 Sau khi gộp thêm `ba62b74c8` (cỡ chữ hộp hỏi của 18c, không xung đột): `tsc` web EXIT 0; `prNenTypoMau`, `prDot18c`, `prDot22a`, `prDot24a` đạt.
 
 Sau khi gộp Đợt 18 `fefef8cb0` và 22a `ecb3cd9f5`:
