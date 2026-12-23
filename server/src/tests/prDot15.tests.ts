@@ -674,7 +674,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(moiTruong.diaChiWeb({ URL: 'https://pisa.example/' }) === 'https://pisa.example' && moiTruong.diaChiWeb({}) === '' && moiTruong.diaChiWeb({ URL: 'javascript:alert(1)' }) === '', 'địa chỉ web');
     });
 
-    check('D15-5 · Dòng việc trong thư: chỉ phần tên đầu, không kèm nội dung PA; HV · lớp, hoặc lớp · số HV; dòng gộp nhiều HV giữ một dòng', () => {
+    check('D15-5 · Dòng việc trong thư: tên như trang Công việc (N376 ③), không kèm nội dung PA; HV · lớp, hoặc lớp · số HV; dòng gộp nhiều HV giữ một dòng', () => {
       const goc = { studentId: null, studentName: '', classCode: 'FT-1', due: '2026-12-20', urgency: 'overdue', mine: true, actionLabel: '' };
       const x = nhac.dongThu([
         { ...goc, key: 'a', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · Học thêm từ vựng chủ đề khó', studentId: 7, studentName: 'HV Một', kyNang: ['R'] },
@@ -685,7 +685,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
         { ...goc, key: 'nguoi-khac', group: 'mgmt', tieuDe: 'Việc người khác', mine: false },
         { ...goc, key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo PH' },
       ]);
-      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả cuối R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả cuối MT1 W2', 'HV Một · FT-1'], ['Bàn giao môn L, W1', 'FT-1']]), JSON.stringify(x));
+      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả PA R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả PA MT1 W2', 'HV Một · FT-1'], ['Bàn giao L, W1', 'FT-1']]), JSON.stringify(x));
     });
 
     check('D15-5 · Tốc độ: đọc việc cho mọi tài khoản dùng bộ nhớ đọc, trung bình dưới 40 câu mỗi người', () => {
