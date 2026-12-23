@@ -379,7 +379,8 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin Đổi kết quả');
     assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc họp');
     const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
-    for (const cam of ['15:00', '09:00']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
+    /* Cấm cả câu, không cấm riêng giờ: khối có mốc `luc`, chạy đúng phút :09:00 / :15:00 thì trùng. */
+    for (const cam of ['Họp 15:00 thứ năm', 'Họp 09:00 thứ hai']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
   }));
 
   // ------------------------------------------------------------------ lỗi bấm thử

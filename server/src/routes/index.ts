@@ -72,6 +72,7 @@ import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
+import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
@@ -3967,6 +3968,11 @@ api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(pri
 /** N235: đánh dấu / bỏ đánh dấu một tin `{ co: boolean }` — chỉ tin của người gọi. */
 api.post('/notifications/:id/danh-dau', requireAuth, wrap((req) => ({ doi: danhDau(principalOf(req).userId, pInt(req, 'id'), req.body?.co) })));
 
+/** Đợt 23 (N397): trang đang mở báo việc của mình còn không quá 1 giờ `{ viec: [{ khoa, nhom }] }` (1–20) — máy chủ kiểm lại rồi ghi tin. */
+api.post('/notifications/sap-gio', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return baoSapGio(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
+}));
 /** PR-VAI-a (Q18): "Đọc hết" — một câu UPDATE, chỉ thông báo của chính người gọi; không xoá dòng. */
 api.post('/notifications/doc-het', requireAuth, wrap((req) => ({ daDoc: docHet(principalOf(req).userId, demoToday()) })));
 /** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 200 id nguyên dương, chỉ dòng của người gọi. */

@@ -526,7 +526,7 @@ function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | n
     /* Người vừa nhận việc chính (theo luật khi về mặc định) — một tin; luật chuông chung của PR-58 thay sau. */
     const nhan = moi ?? c.phuTrachLuat?.id ?? null;
     if (nhan && nhan !== p.userId) notifyLo([{ nhom: 'viec', userId: nhan, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} giao bạn phụ trách · ${c.ten}`, entityType: 'student', entityId: c.studentId,
-      dedupKey: `gv:sos:${c.attemptId}:pt:${nhan}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` }]);
+      dedupKey: `gv:sos:${c.attemptId}:pt:${nhan}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}`, tay: true }]);
   });
 }
 

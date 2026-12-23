@@ -664,7 +664,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   for (const [u, v] of nhan) {
     if (u === actorId) continue;
     const ds = [v.c && `${v.c} Case`, v.p && `${v.p} PA`, v.t && `${v.t} Case chờ xác nhận nguyên nhân`, v.x && `${v.x} lần xử lý`].filter(Boolean).join(' · ');
-    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}` });
+    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}`, tay: true });
   }
   return kq;
 }

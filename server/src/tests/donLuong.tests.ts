@@ -150,22 +150,22 @@ export async function runDonLuongTests(t: YThucTestKit) {
   const thongBao = (u: number, kind: string, o: { doc?: boolean; entity?: [string, number] } = {}) => Number(conn.prepare(
     `INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, created_at, read_at) VALUES (?,?,?,?,?,?,?,?)`,
   ).run(u, kind, `Thử ${kind}`, o.entity?.[0] ?? null, o.entity?.[1] ?? null, `dl:${kind}:${Math.random()}`, NOW, o.doc ? NOW : null).lastInsertRowid);
-  check('K42a · 60 thông báo mới + 1 "Cần làm" đã đọc cũ → dòng Cần làm vẫn trong chuông (xếp sau); tổng ≤ 70 dòng', () => thu(() => {
+  check('K42a · đầy trang thông báo mới + 1 "Cần làm" đã đọc cũ → dòng Cần làm vẫn trong chuông (xếp sau); tổng ≤ trang + 20 dòng', () => thu(() => {
     const c = caseL();
     const u = c.owner_user_id as number;
     conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id = ?`).run(c.id);   // Case giao còn việc = chưa có PA
     const cu = thongBao(u, 'case_giao', { doc: true, entity: ['sos_case', c.id] });
-    for (let i = 0; i < 60; i++) thongBao(u, 'thu_moi');
+    for (let i = 0; i < tb.THONG_BAO_TOI_DA + 10; i++) thongBao(u, 'thu_moi');
     const ds = tb.thongBaoCua(u);
     const dong = ds.find((r: any) => r.id === cu);
     assert(dong && dong.con_viec === 1 && ds.length <= tb.THONG_BAO_TOI_DA + tb.CAN_LAM_DA_DOC_THEM && ds.indexOf(dong) >= tb.THONG_BAO_TOI_DA, `có ${!!dong} · ${ds.length} dòng · vị trí ${ds.indexOf(dong)}`);
   }));
-  check('K42a · trang đầu toàn dòng ĐÃ ĐỌC mới (60) + Case giao đã đọc cũ hơn → vẫn có (lọc n.id < dòng đã đọc cũ nhất của trang)', () => thu(() => {
+  check('K42a · trang đầu toàn dòng ĐÃ ĐỌC mới + Case giao đã đọc cũ hơn → vẫn có (lọc n.id < dòng đã đọc cũ nhất của trang)', () => thu(() => {
     const c = caseL();
     const u = c.owner_user_id as number;
     conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id = ?`).run(c.id);
     const cu = thongBao(u, 'case_giao', { doc: true, entity: ['sos_case', c.id] });
-    for (let i = 0; i < 60; i++) thongBao(u, 'thu_moi', { doc: true });
+    for (let i = 0; i < tb.THONG_BAO_TOI_DA + 10; i++) thongBao(u, 'thu_moi', { doc: true });
     const ds = tb.thongBaoCua(u);
     assert(ds.some((r: any) => r.id === cu) && ds.length <= tb.THONG_BAO_TOI_DA + tb.CAN_LAM_DA_DOC_THEM, `${ds.length} dòng`);
   }));
