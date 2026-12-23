@@ -1,0 +1,20 @@
+/**
+ * PHÉP KIỂM ĐỢT 24b — gom lỗi nhỏ trên màn (docs/superpowers/specs/2026-12-24-loi-gom-dem/ke-hoach.md; N401 ④ ⑥ ⑦ ⑫).
+ * Phần web đọc nguồn (mẫu `prDot22c`), phần máy chủ chạy hàm thật trên DB phép kiểm.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+export async function runPrDot24bTests(t: any) {
+  const { check, assert } = t;
+  const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8');
+  console.log('\nĐỢT 24b — lỗi nhỏ trên màn');
+
+  check('24B-④ · Duyệt đề xuất chuyển lớp: bấm Duyệt là lưu, không mở hộp thứ hai; bảng ở panel lấy đúng danh sách việc máy chủ dựng', () => {
+    const s = doc('web/src/modules/students/ChuyenLopPanel.tsx');
+    assert(/if \(!duyet && viecGiao\.length && daHoi\.current\?\.viec !== viec\) \{[^\n]*\n\s*hop\.mo\(/.test(s), 'hộp chỉ mở khi KHÔNG phải duyệt');
+    const kh = s.slice(s.indexOf('function SeGiao('), s.indexOf('export type DuyetDeXuat'));
+    assert(/xepViecSeGiao\(/.test(kh) && /nguoiNhan\(/.test(kh), 'bảng vẽ từ danh sách việc thật (cùng thứ tự, cùng cách ghi tên với hộp)');
+    assert(/<SeGiao thuc=\{!!duyet\}/.test(s), 'chỉ panel duyệt đổi; panel tự quyết giữ bảng cũ + hộp');
+  });
+}
