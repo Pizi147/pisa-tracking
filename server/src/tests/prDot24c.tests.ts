@@ -234,4 +234,71 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     bl.xoaBinhLuan(p(A), b, true); assert(!tin(), 'xoá thì mất tin');
     bl.xoaBinhLuan(p(A), b, false); assert(tin().loiNhan === 'Chữ mới', 'Hoàn tác');
   }));
+
+  /* ------------------------------------------------------------------ ⑪ đổi người rồi Hoàn tác: gỡ tin chưa đọc của đúng lượt đó */
+  console.log('\nĐỢT 24c — ⑪ đổi người rồi Hoàn tác');
+  const gv: any = await import('../worklist/giaoViec.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
+  let soViec = 0;
+  /** Việc chuyển lớp mà A làm theo luật, C theo dõi → đổi / hoàn tác (Quản trị bấm) + mọi tin của việc: `người: tiêu đề [đã đọc]`. */
+  const viecGiao = () => {
+    const id = them(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, nguoi_luat, han, trang_thai, tao_luc) VALUES ('chuyen_lop',?,?,?,?,'mo',?)`, lop(`MB D24C-G${++soViec}`, true, A), MB, A, addDays(TODAY, 5), NOW); xoaNho();
+    const pt = () => get('SELECT phu_trach_id AS x FROM viec_nhan_tin WHERE id = ?', id).x as number | null;
+    return { id, pt,
+      doi: (u: number | null) => { xoaNho(); gv.doiPhuTrach(P.admin, 'nhan_tin', id, { userId: u, phuTrachCu: pt() }); },
+      lui: (q: any = P.admin) => { xoaNho(); gv.hoanTacGiao(q, 'nhan_tin', id); },
+      tin: (u?: number) => all('SELECT user_id AS u, title, read_at AS r FROM notifications WHERE dedup_key GLOB ? ORDER BY id', `gv:nhan_tin:${id}:*`).filter((n) => !u || n.u === u).map((n) => `${n.u}: ${n.title}${n.r ? ' [đã đọc]' : ''}`),
+      doc: (u: number) => chay('UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?', NOW, u, `gv:nhan_tin:${id}:*`) };
+  };
+  const nhu = (a: string[], b: string[], cho: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${cho}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+
+  check('D24c-11a · A → B → Hoàn tác, chưa ai đọc: tin của lượt gỡ hết (người nhận, người mất việc), không tin mới', thu(() => {
+    const v = viecGiao(); v.doi(B);
+    assert(v.tin(A).length === 1 && v.tin(B).length === 1, `dựng: ${JSON.stringify(v.tin())}`);
+    v.lui();
+    assert(v.pt() === null, 'về người theo luật'); nhu(v.tin(), [], 'sau Hoàn tác');
+  }));
+  check('D24c-11b · tin cũ hơn về cùng việc còn nguyên; hoàn tác hai lần liên tiếp gỡ đúng tin từng lượt', thu(() => {
+    const v = viecGiao(), moc: string[][] = [];
+    for (const u of [B, C, B]) { moc.push(v.tin()); v.doi(u); }
+    assert(moc[1].length > 0 && moc[2].length > moc[1].length, `dựng: ${JSON.stringify(moc)}`);
+    v.lui(); assert(v.pt() === C, 'về C'); nhu(v.tin(), moc[2], 'hoàn tác lượt 3');
+    v.lui(); assert(v.pt() === B, 'về B'); nhu(v.tin(), moc[1], 'hoàn tác lượt 2');
+  }));
+  check('D24c-11c · B đã đọc: tin cũ giữ, B được báo đã hoàn tác; A chưa đọc thì không nhận gì', thu(() => {
+    const v = viecGiao(); v.doi(B); v.doc(B);
+    const cu = v.tin(B); v.lui();
+    assert(cu.length === 1 && v.tin(B)[0] === cu[0] && v.tin(B).length === 2 && v.tin(B)[1].includes('Đã hoàn tác giao việc'), `B: ${JSON.stringify(v.tin(B))}`);
+    nhu(v.tin(A), [], 'A');
+  }));
+  check('D24c-11d · A tự giao cho B, Head hoàn tác: A chưa từng có tin của lượt → vẫn được báo việc về lại', thu(() => {
+    const v = viecGiao();
+    gv.doiPhuTrach(p(A), 'nhan_tin', v.id, { userId: B, phuTrachCu: null });
+    v.lui(p(HEAD)); nhu(v.tin(B), [], 'B');
+    assert(v.tin(A).length === 1 && v.tin(A)[0].includes('Việc về lại bạn'), `A: ${JSON.stringify(v.tin(A))}`);
+  }));
+  check('D24c-11e · việc đã xong đổi người rồi Hoàn tác: rút mục "đổi phụ trách" khỏi tin gộp, mục khác giữ', thu(() => {
+    const v = viecGiao(); v.doi(B); chay("UPDATE viec_nhan_tin SET trang_thai = 'xong', xong_luc = ? WHERE id = ?", NOW, v.id); xoaNho();
+    const truoc = v.tin();
+    v.doi(C); assert(v.tin().some((x) => x.includes('đổi phụ trách')), `dựng: ${JSON.stringify(v.tin())}`);
+    v.lui(); nhu(v.tin(), truoc, 'chỉ có mục đổi người');
+    gv.baoSuaXong(gv.docViec('nhan_tin', v.id), P.admin, 'sửa hạn');
+    const co = v.tin(); v.doi(C); v.lui();
+    nhu(v.tin().filter((x) => x.startsWith(`${B}:`)), co.filter((x) => x.startsWith(`${B}:`)), 'còn mục khác');
+  }));
+  check('D24c-11f · việc tính lúc đọc (ghi đè): Hoàn tác gỡ tin chưa đọc của lượt, tin cũ hơn giữ; đã đọc thì được báo; Về mặc định bằng tay vẫn báo', thu(() => {
+    const khoa = `khai_bac:${lop('MB D24C-K', true, A)}`, H = p(HEAD);
+    const tin = () => all(`SELECT user_id AS u, title, read_at AS r FROM notifications WHERE dedup_key GLOB 'ghi-de:' || (SELECT id FROM viec_khoa WHERE khoa = ?) || ':*' ORDER BY id`, khoa).map((n) => `${n.u}: ${n.title}${n.r ? ' [đã đọc]' : ''}`);
+    const doi = (tu: number | null, sang: number | null, hoanTac?: boolean) => { xoaNho(); ghiDe.doiGhiDe(H, 'khai_bac', { khoa, userId: sang, phuTrachCu: tu, ...(hoanTac ? { hoanTac } : {}) }); };
+    doi(null, B); const mot = tin(); assert(mot.length === 1, `dựng: ${JSON.stringify(mot)}`);
+    doi(B, C); const hai = tin(); assert(hai.length === 3, `dựng: ${JSON.stringify(hai)}`);
+    doi(C, B, true); nhu(tin(), mot, 'Hoàn tác B → C');
+    doi(B, C); chay(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB 'ghi-de:*'`, NOW, C);
+    doi(C, B, true); const ba = tin();
+    assert(ba.length === 3 && ba[0] === mot[0] && ba[1].endsWith('[đã đọc]') && ba[2].startsWith(`${C}: Việc chuyển sang`), `C đã đọc: ${JSON.stringify(ba)}`);
+    doi(B, null); assert(tin().length === 4, `Về mặc định bằng tay: ${JSON.stringify(tin())}`);
+    /* Lượt cuối không phải lượt đang hoàn tác (người khác đổi C → B sau đó): tin của lượt đó giữ. */
+    doi(null, C); doi(C, B); const truoc = tin(); doi(B, null, true);
+    assert(truoc.every((x) => tin().includes(x)), `gỡ nhầm lượt khác: ${JSON.stringify([truoc, tin()])}`);
+  }));
 }

@@ -24,7 +24,7 @@ import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
-import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
@@ -939,13 +939,14 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   notifyLo(tin);
   return ra;
 }
+const khungSua = (ms: number) => Math.floor(ms / 1_800_000);
 /**
  * Chủ SP 09/12 trưa (PTA #2817): sửa việc ĐÃ XONG / bỏ hoàn thành → chuông người theo dõi + người giữ việc (trừ người sửa): "A đã sửa <mục> · <việc>".
  * Cùng người sửa cùng việc trong một khung 30 phút → MỘT chuông (khoá `gv:…:sua:{người}:{khung}` — `notifyLo` cập nhật chữ, đưa lên đầu, về chưa đọc).
  * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
  */
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
-  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
+  const khoa = `${p.userId}:${khungSua(Date.now())}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
   /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
   const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:${v.loai}:${v.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
   const duoi = ` · ${v.tieuDe}`;
@@ -955,15 +956,19 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
 /** Agent PR-38c · Cần thiết 5 (PTA 16/12): Hoàn tác thao tác vừa báo bằng {@link baoSuaXong} → thu hồi `muc` khỏi chuông gộp của người đó (còn mục khác thì
- *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố). */
-export function thuSuaXong(v: Viec, p: Principal, muc: string): void {
-  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`;
-  for (const r of db().prepare(`SELECT id, title FROM notifications WHERE dedup_key GLOB ?`).all(`gv:${v.loai}:${v.id}:sua:${p.userId}:*`) as { id: number; title: string }[]) {
+ *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố).
+ *  N401 ⑪: có `luc` = chỉ khung của lượt lúc đó, chỉ tin CHƯA ĐỌC. Trả người có tin vừa rút. */
+export function thuSuaXong(v: Viec, p: Pick<Principal, 'userId' | 'fullName'>, muc: string, luc?: string): number[] {
+  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`, da: number[] = [];
+  for (const r of db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
+    .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[]) {
     if (!r.title.startsWith(dau) || !r.title.endsWith(duoi)) continue;
+    da.push(r.user_id);
     const ds = r.title.slice(dau.length, -duoi.length).split(', ').filter((x) => x !== muc);
     if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')}${duoi}`, r.id);
     else db().prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
   }
+  return da;
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
@@ -1118,7 +1123,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
     ghiLan(loai, id, 'phu_trach', v.pt, moi, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'giao_viec.mac_dinh' : 'giao_viec.giao', entityType: bang, entityId: id,
       entityLabel: v.tieuDe, before: { phuTrach: v.pt }, after: { phuTrach: moi } });
-    const tenMoi = moi === null ? 'theo luật' : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? '';
+    const tenMoi = moi === null ? 'theo luật' : tenNguoi(moi);
     const daBao = v.mo ? baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tay: moi !== null, tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) })
       : baoSuaXong(v, p, `đổi phụ trách: ${tenMoi}`);   // chủ SP 09/12 chiều: việc đã xong — chuông "A đã sửa" gộp 30 phút
     /* (10) người vừa NHẬN (theo luật khi về mặc định) và người vừa MẤT việc — mỗi người một tin, không trùng tin theo dõi, không gửi chính người làm. */
@@ -1145,6 +1150,19 @@ function baoHeadChotHo(p: Principal, v: ReturnType<typeof docViec>, loai: LoaiGi
   } else db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(head, khoa);
 }
 
+const tenNguoi = (id: number): string => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '';
+/**
+ * N401 ⑪: gỡ tin CHƯA ĐỌC của đúng lượt đổi người `g` (khoá mang id nhật ký của lượt; việc đã xong: mục trong tin gộp "A đã sửa"). Trả người vừa được gỡ — họ chưa biết lượt đó
+ * nên không cần tin nào nữa. Mỗi lượt ghi một bản đảo + một dòng nhật ký, nên lượt thứ n từ cuối của bên này là lượt thứ n từ cuối của bên kia. Gọi TRƯỚC khi ghi nhật ký hoàn tác.
+ */
+function goTinLuot(v: Viec, g: BanGhiDao): Set<number> {
+  const k = (db().prepare(`SELECT ? || id AS k FROM audit_logs WHERE entity_type = ? AND action IN ('giao_viec.giao', 'giao_viec.mac_dinh') AND entity_id = ? ORDER BY id DESC
+      LIMIT 1 OFFSET (SELECT COUNT(*) FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id = ? AND id > ?)`).get(`gv:${v.loai}:${v.id}:giao:`, g.bang, v.id, g.loai, g.bang, v.id, g.id) as { k: string } | undefined)?.k;
+  const da = k ? (db().prepare(`DELETE FROM notifications WHERE (dedup_key = ?1 OR (dedup_key > ?1 || ':' AND dedup_key < ?1 || ';')) AND read_at IS NULL RETURNING user_id`).all(k) as { user_id: number }[]).map((r) => r.user_id) : [];
+  if (!v.mo && g.nguoi) da.push(...thuSuaXong(v, { userId: g.nguoi, fullName: tenNguoi(g.nguoi) }, `đổi phụ trách: ${v.pt === null ? 'theo luật' : tenNguoi(v.pt)}`, g.luc));
+  return new Set(da);
+}
+
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
 export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
@@ -1154,14 +1172,14 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
   tx(() => {
     daoLai(db(), g, p.userId);
-    const sau = docViec(loai, id);
+    const sau = docViec(loai, id), chuaBiet = goTinLuot(v, g);
     baoHeadChotHo(p, sau, loai, id, sau.pt);
     ghiLan(loai, id, 'phu_trach', v.pt, sau.pt, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.hoan_tac', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe,
       before: { phuTrach: v.pt }, after: { phuTrach: sau.pt } });
-    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại. */
-    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
-    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
+    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại — trừ người chưa đọc tin của lượt vừa hoàn tác. */
+    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
+    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
   });
   /* AU-2111 R1: đã đảo xong mà người làm không còn quyền xem khối → không trả 403 ngay sau thao tác thành công (như `boTheoDoi`). */
   try { return xemGiaoViec(p, loai, id); } catch { return { ok: true }; }

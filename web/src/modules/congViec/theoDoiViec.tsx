@@ -92,14 +92,14 @@ export function useKhoiKhoa(n: NguonKhoa | null) {
   }; };
   const dat = (x: KhoiKhoa) => { setBan(x); return sang(x); };
   /* Bấm thử Đợt 3 (PTA 22/12, K4): ô Phụ trách đổi tại chỗ bằng đường ghi đè của cột Phụ trách (`OPtGhiDe`) — cùng quyền, cùng 409; đọc lại khối + danh sách. */
-  const doiPt = async (moi: number | null, cu: number | null) => {
-    await api.post(`/ghi-de/${n!.loai}`, { khoa: n!.khoa, userId: moi, phuTrachCu: cu });
+  const doiPt = async (moi: number | null, cu: number | null, hoanTac = false) => {
+    await api.post(`/ghi-de/${n!.loai}`, { khoa: n!.khoa, userId: moi, phuTrachCu: cu, ...(hoanTac ? { hoanTac } : {}) });
     invalidate('/my-work');
     return dat(await api.get<KhoiKhoa>(`${duongKhoa(n!)}&tt=1`));
   };
   const thaoTac: ThaoTacKhoi = {
     doiNguoi: async (g, uid) => { const cu = g.duocGiao ? g.phuTrach[0]?.id ?? null : null; vua.current = { cu, moi: uid }; return doiPt(uid, cu); },
-    hoanTacNguoi: async () => { const l = vua.current; vua.current = null; return l ? doiPt(l.cu, l.moi) : LOI(); },
+    hoanTacNguoi: async () => { const l = vua.current; vua.current = null; return l ? doiPt(l.cu, l.moi, true) : LOI(); },
     suaHan: LOI, chuTep: 'k',
     themTheoDoi: async (_g, ids) => dat(await api.post<KhoiKhoa>(duongKhoa(n!, '/theo-doi'), { userIds: ids })),
     boTheoDoi: async (_g, uid) => dat(await api.del<KhoiKhoa>(duongKhoa(n!, `/theo-doi/${uid}`))),
