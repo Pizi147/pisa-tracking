@@ -25,7 +25,8 @@
 | Điểm MT / Test | GV và GVCN của lớp ghi trên lượt đó, Head, Quản trị | người khác |
 | Vi phạm, nhắc nhở: thêm, sửa, xoá | GVCN và các cấp cao hơn (đúng nhóm vai đang sửa được vi phạm của lộ trình đang học, bỏ GV bộ môn và người chỉ có quyền vì là người ghi) | GV bộ môn |
 | Lần xử lý vi phạm | không ai (giữ N304) | mọi vai |
-| Case, nhận xét, bài lớp, tổng kết, thi thật | GV, GVCN của lớp đó, Head, Quản trị | người khác |
+| Case, nhận xét, bài lớp, tổng kết | GV, GVCN của lớp đó, Head, Quản trị | người khác |
+| Thi thật | mọi vai đang sửa được như nay (TVV, CX, Lead TVV, GVCN lớp cuối, Head, Admin, Quản trị: `coTheNhapThiThat`), thêm GV của lớp đó; không bớt ai | người khác |
 
 **Điểm.** Cửa chặn chung là `khoaLtDong` (`server/src/fasttrack/loTrinhDong.ts`): thêm điều kiện "là GV hoặc GVCN đang phân công ở `class_id` của lượt". Mọi nơi gọi (`attempts.ts` 488, 1251, 1464 · `schedule.ts` 430 · `keHoachTest.ts` 861, 939 · `routes/index.ts` 255) đi theo, trừ hai điều:
 - Chỉ mở **ghi / sửa / xoá điểm và khôi phục điểm**. Dời tuần, tạo lượt mới, đổi Số lượng MT của lộ trình cũ vẫn chỉ Head và Quản trị: chủ SP chỉ nói điểm.
