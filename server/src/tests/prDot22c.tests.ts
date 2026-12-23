@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 /** `daLuuRoi`, `chuaRo` của web: hai hàm thuần, cắt đúng dòng nguồn. */
 async function napPanel(nguon: string): Promise<{ daLuuRoi: (c: any, g: any) => boolean; chuaRo: (e: any) => boolean }> {
-  const ma = [/export const daLuuRoi = [\s\S]*?;\n/, /export const chuaRo = [^\n]*\n/].map((r) => { const m = nguon.match(r); if (!m) throw new Error(`Không đọc được ${r}`); return m[0]; }).join('');
+  const ma = [/export const daLuuRoi = [\s\S]*?;\r?\n/, /export const chuaRo = [^\n]*\n/].map((r) => { const m = nguon.match(r); if (!m) throw new Error(`Không đọc được ${r}`); return m[0]; }).join('');
   const { transform } = await import('esbuild' as string);
   const thu = fs.mkdtempSync(path.join(os.tmpdir(), 'dot22c-')), tep = path.join(thu, 'panel.mjs');
   fs.writeFileSync(tep, (await transform(ma, { loader: 'ts', format: 'esm' })).code);
