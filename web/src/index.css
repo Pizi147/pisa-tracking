@@ -1555,6 +1555,7 @@
   @media (max-width: 639px) { .pc-hop-x { width: 44px; height: 44px; } }
   .pc-hop-than { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .pc-hop-chan { flex: none; padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .pc-hop-chan .btn { min-height: 36px; padding: 0 16px; font-size: 14px; border-radius: 8px; }
   .pc-hop-duoi .pc-hop-chan .btn { flex: 1; min-height: 44px; justify-content: center; }
   /* N382 (khung v61): hộp Lưu phân công, Chờ đổi — mọi dòng chung lưới ba cột: nhãn 116 · nội dung · ô tích / hạn sát mép phải. */
   .pc-k { padding: 12px 20px; font-size: 15px; line-height: 22px; }
@@ -1570,6 +1571,7 @@
   .pc-hl { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .pc-hl label + label { margin-left: 16px; }
   .pc-hl .mo input { color: var(--text-faint); }
+  .pc-hl button { width: 38px; border-left: 1px solid var(--line-strong); }   /* vạch ngăn nút lịch, như khung v61 */
   .pc-o-tuan { display: inline-block; width: 128px; }   /* ô tuần chuẩn `ONgay` (gõ W4 SEP + lịch) */
   .pc-lop { padding-top: 8px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--text-dim); }
   .pc-k > :first-child > .pc-lop { padding-top: 0; }
