@@ -7,6 +7,7 @@ import type { EmTuyen } from './moBuocChung.ts';
 import { moDuocBuoc } from './viecCuaBuoc.ts';
 import { HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { DongThoiGianYt, TomTuyen } from './kieu.ts';
+import { gioNayCua } from '../../lib/dongHo.ts';
 
 /*
  * ĐB-1 (mockup `thiet-ke/v31/dong-bo.html` b1–b6, a1 · a2b — chủ SP duyệt 02/12, N115 + N116): MỘT kiểu dòng Ý thức cho hồ sơ HV (và hồ sơ lớp — PR sau):
@@ -25,8 +26,9 @@ export const nhanLanCho = (x: Extract<DongThoiGianYt, { loai: 'xu-ly' }>): strin
     : x.status !== 'cho_duyet' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo') ? (x.hopMo ? t('Chờ báo PH, họp') : t('Chờ báo PH'))
     : x.status !== 'cho_duyet' && x.hopMo ? t('Chờ họp') : t('Chờ Head duyệt');
 /** PR-D: badge tab con — số = MỌI dòng đang chờ, màu theo hạn (đỏ có quá hạn, vàng có gần hạn); không dòng nào tới hạn → null (viên mờ `so`). */
-export const badgeCho = (n: number, han: readonly (string | null | undefined)[], homNay: string): BadgeTab | null => {
-  const muc = han.map((h) => (h ? mucHan(h, homNay) : 'xa'));
+export type HanGio = { han?: string | null; gio?: string | null } | null | undefined;
+export const badgeCho = (n: number, han: readonly HanGio[], homNay: string): BadgeTab | null => {
+  const gioNay = gioNayCua(homNay), muc = han.map((h) => (h?.han ? mucHan(h.han, homNay, h.gio, gioNay) : 'xa'));
   const quaHan = muc.filter((m) => m === 'qua').length, ganHan = muc.filter((m) => m === 'sap').length;
   return quaHan + ganHan ? { so: n, n, quaHan, ganHan } : null;
 };

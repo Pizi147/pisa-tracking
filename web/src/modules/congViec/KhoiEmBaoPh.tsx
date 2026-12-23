@@ -24,7 +24,7 @@ type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[
   /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`). */ tt?: CaseLuot['trangThai'][] };
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null; /** N314: kỹ năng bị huỷ của lượt Mock. */ huy?: string[] };
 /** N223: một nội dung của việc Trao đổi với PH (máy chủ `NoiDungBaoPh`). */
-export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
+export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; gio?: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
   /** N298 ②: trả lại riêng nội dung này. */ measureId: number | null; /** N301: nhắc nhở — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: TraLaiMo[]; coTheTraLai: boolean };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {

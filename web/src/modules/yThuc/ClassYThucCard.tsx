@@ -7,7 +7,7 @@ import { Empty, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
+import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, soHanGio, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
 import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
@@ -18,7 +18,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChipBac, TabNho, type VpDong } from './BangLan.tsx';
-import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type VpO } from './DongYt31.tsx';
+import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
 import { CauLuat, ChipLuot, DauCotCho, DauCotDang, DongCho, DongDang, DongKhac, DongLuot, DongSos, HanO, KhungLsEm, NhomLop, type VpCho } from './NhomYThucLop.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -297,7 +297,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         </span>
       ) : undefined });
   }
-  const hanK = (r: DongV) => r.tom?.dangO?.han ?? r.han ?? null;
+  const hanK = (r: DongV): { han: string | null; gio?: string | null } => (r.tom?.dangO?.han ? r.tom.dangO : { han: r.han ?? null });
   /* Bấm dòng: việc "Vi phạm · {em}" của người xem (Công việc) → panel việc; không phải việc của mình mà có quyền → cùng panel Xác nhận xử lý. */
   const viecVp = (sid: number) => la(viecLop.data?.cuaToi ?? []).find((w) => w.group === 'yt_xu_ly' && w.studentId === sid);
   const moDongCho = (sid: number): (() => void) | null => { const w = viecVp(sid); return w ? () => setViecMo(w) : d.canManage ? () => mo({ loai: 'xu-ly', studentId: sid }) : null; };
@@ -373,7 +373,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* Bước đang ở người xem (nhãn "Bạn" ở chuỗi chấm) → nhóm đầu "Chờ bạn …" (v42 a3, PTA chốt 16/12). */
   const cuaBan = (r: DongV) => !!r.tom?.dangO?.laToi;
   /* Bước của bạn trước, rồi hạn gần trước (không hạn xuống cuối), rồi mới nhất trước — cả khối trong dòng lẫn dòng trong nhóm. */
-  const truoc = (a: DongV, b: DongV) => Number(cuaBan(b)) - Number(cuaBan(a)) || (hanK(a) ?? '9').localeCompare(hanK(b) ?? '9') || Number(!a.xl) - Number(!b.xl) || b.moc.localeCompare(a.moc);
+  const truoc = (a: DongV, b: DongV) => Number(cuaBan(b)) - Number(cuaBan(a)) || soHanGio(hanK(a).han, hanK(a).gio, hanK(b).han, hanK(b).gio) || Number(!a.xl) - Number(!b.xl) || b.moc.localeCompare(a.moc);
   kDang.sort(truoc);
   const dangTheoEm = (ds: DongV[]) => { const m = new Map<number, DongV[]>(); for (const r of ds) m.set(r.sid, [...(m.get(r.sid) ?? []), r]); return [...m].filter(([sid]) => hienVp(sid)); };
   const emBan = new Set(kDang.filter(cuaBan).map((r) => r.sid));
@@ -388,13 +388,13 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     const khoa = emCho.has(sid) ? -sid : sid;
     return (
       <DongDang key={sid} id={khoa < 0 ? `yt-em-dang-${sid}` : `yt-em-${sid}`} ten={tenEm(sid)} hv={hvEm(sid, khoa)} homNay={homNay} mo={moHv === sid} cuoi={khungLs(sid, khoa)}
-        khoi={ds.map((r) => ({ key: r.key, han: hanK(r), cuoi: r.cuoi, buoc: r.tom ? <BuocGon tom={r.tom} /> : null, onMo: r.xl ? () => xemXl(r.xl!) : null,
+        khoi={ds.map((r) => ({ key: r.key, han: hanK(r).han, gio: hanK(r).gio, cuoi: r.cuoi, buoc: r.tom ? <BuocGon tom={r.tom} /> : null, onMo: r.xl ? () => xemXl(r.xl!) : null,
           vp: <OVanDe nhom={r.nhom} dangMo={vpMo?.id ?? null} onMo={moVp} phu={r.phu ? <span className="text-[13px] text-dim">{r.phu}</span> : undefined} /> }))} />
     );
   };
   /* Số trên tab con = số HV đang chờ (cả lớp, mọi người xem thấy cùng số); màu theo hạn gần nhất. */
-  const soHv = (ds: readonly number[], han: (string | null | undefined)[]) => { const so = new Set(ds).size, badge = badgeCho(so, han, homNay); return badge ? { badge } : { so: so || null }; };
-  const soVp = soHv([...choQuyet.map((x) => x.sid), ...kDang.map((r) => r.sid)], [...choQuyet.map((x) => x.han), ...kDang.map(hanK)]);
+  const soHv = (ds: readonly number[], han: HanGio[]) => { const so = new Set(ds).size, badge = badgeCho(so, han, homNay); return badge ? { badge } : { so: so || null }; };
+  const soVp = soHv([...choQuyet.map((x) => x.sid), ...kDang.map((r) => r.sid)], [...choQuyet, ...kDang.map(hanK)]);
   const lopRongVp = !choQuyet.length && !kDang.length && d.emLop.every((e) => soLsEm(e.studentId) === 0);
 
   /* ---------------- Nhóm tab Tình hình học tập ---------------- */
@@ -411,13 +411,13 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (x.trangThai === 'mo') {
       if (laCuaToiTh(x)) {
         const lam = moRieng({ loai: 'tinh_hinh', id: x.id, han: x.han });
-        return <>{x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} homNay={homNay} /></span>}
+        return <>{x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} gio={x.gio} homNay={homNay} /></span>}
           {lam && <button type="button" className="btn btn-primary h-9 justify-center max-sm:h-11" onClick={lam}>{x.coTheTraLoi ? t('Ghi kết quả') : t('Ghi kết quả báo PH')}</button>}</>;
       }
       const ai = hoi ? d.gvcn : x.baoPh?.tvv ?? emLop.get(x.studentId)?.tvv ?? null;
       return <>
         <span className="text-faint">○ {hoi ? t('Chờ GVCN') : t('Chờ TVV')}{ai && <> <b className="font-semibold text-dim">{ai}</b></>}</span>
-        {x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} homNay={homNay} /></span>}
+        {x.han && <span className="text-dim">{t('hạn')} <HanO han={x.han} gio={x.gio} homNay={homNay} /></span>}
         {x.coTheSua && <span className="flex gap-4">
           <button type="button" className={LINK_NHO} onClick={(e) => setHop({ che: { loai: 'sua', x }, neo: { current: e.currentTarget } })}>{t('Sửa')}</button>
           <button type="button" className={LINK_NHO} onClick={() => rutTh(x)}>{t('Rút')}</button>
@@ -459,7 +459,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const coLuot = new Set([...d.tinhHinh.map((x) => x.studentId), ...sosRows.map((r) => r.studentId)]);
   const chuaCoLuot = d.emLop.filter((e) => !coLuot.has(e.studentId) && hienTh(e.studentId));
   const thDangMo = d.tinhHinh.filter((x) => x.trangThai === 'mo');
-  const soThMo = soHv([...thDangMo.map((x) => x.studentId), ...d.sosMo.map((x) => x.hv)], toms.filter((x) => x.loai !== 'vi_pham').map((x) => x.dangO?.han));
+  const soThMo = soHv([...thDangMo.map((x) => x.studentId), ...d.sosMo.map((x) => x.hv)], toms.filter((x) => x.loai !== 'vi_pham').map((x) => x.dangO));
   const lopRongTh = !d.tinhHinh.length && coord.data !== null && !sosRows.length;
 
   /* ---------------- Thanh: lọc (chỉ khi người xem có việc ở tab — U5) · Tìm HV · nút theo vai ---------------- */

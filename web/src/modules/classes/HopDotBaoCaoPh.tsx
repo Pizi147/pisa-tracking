@@ -41,7 +41,8 @@ export function HopDotBaoCaoPh({ kieu, lopId, lopMa, chiNhanh, ft, dot, sua, onC
   const [han, setHan] = useState(sua?.han ?? '');
   const [busy, setBusy] = useState(false);
   const lf = useLoiForm();
-  const moHien = mo || homNay;
+  const [ngayMo] = useState(homNay);   // N394: ngày lúc mở — qua nửa đêm ô không tự đổi
+  const moHien = mo || ngayMo;
   const hanHien = han || (moHien ? addDaysIso(moHien, 6) : '');
   const ds = useApi<{ rows: LopCho[] }>(kieu === 'sua' ? null : `/bao-cao-ph/lop?branchId=${chiNhanh}`, [chiNhanh, kieu]);
   /* Đợt tháng chỉ có ở lớp FT; đợt tuần của lớp thường có thể trùng tuần ở lớp khác — máy chủ bỏ qua lớp không có. */

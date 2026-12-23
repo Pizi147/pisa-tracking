@@ -10,7 +10,7 @@ import {
   khoangChiNhanhMacDinh, khoangTuUrl, loiKhoang, mondayOfDate,
   type Role, type TheoDong, type WorkScope,
 } from '../../../shared/domain/index.ts';
-import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
+import { demoToday, getConfig, mocPhien, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
 import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
@@ -312,6 +312,7 @@ api.get('/demo/session', wrap((req) => {
   if (!isInitialised()) return { authenticated: false, needsSeed: true, demoDate: demoToday(), scenario: 'normal' };
   const p = req.principal;
   if (!p) return { authenticated: false, demoDate: demoToday(), scenario: scenarioMode() };
+  const moc = mocPhien();   // N394: lấy TRƯỚC `demoDate` — đúng nửa đêm thì web cùng lắm hỏi lại một lần
   const conn = db();
   /* PR-TD: một câu IN cho mọi mã lớp của phân công, thay vì một câu mỗi phân công. */
   const maLopCua = new Map<number, string>();
@@ -355,7 +356,7 @@ api.get('/demo/session', wrap((req) => {
         /* K1-45: tên môn theo chương trình lớp, dựng sẵn (FOU "G+V"). */
         nhanMon: a.skill ? tenMonNgan(ctLopCua.get(a.classId) ?? null, a.skill) : null }
     )),
-    demoDate: demoToday(),
+    demoDate: demoToday(), ...moc,
     scenario: scenarioMode(),
     /*
      * Trang mở đầu theo việc thường làm nhất: giáo viên vào thẳng các kỹ năng cần nhập điểm,
@@ -2147,7 +2148,7 @@ api.get('/hoc-vien-lop', requireAuth, wrap((req, res) => {
      `private, no-cache` + ETag sẵn của Express → trình duyệt hỏi lại kèm If-None-Match, không đổi thì 304 không thân. */
   res.set('Cache-Control', 'private, no-cache');
   const p = principalOf(req);
-  return nhoDoc(`${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
+  return nhoDoc(`${demoToday()}|${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
 }));
 function trangHocVienLop(req: Request, p: Principal) {
   attemptSvc.batDiemGon();   // N201: câu điểm lô chỉ đọc cột tính toán (trang không có ô điểm chi tiết)
