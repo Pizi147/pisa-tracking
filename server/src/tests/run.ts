@@ -10588,6 +10588,9 @@ await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY 
 /* Đợt 20 Việc 2 (N387): lưu xong chỉ tải lại đường vừa đổi. */
 const { runPrDot20bTests } = bocTep('prDot20b', await import('./prDot20b.tests.ts'));
 await runPrDot20bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 20 Việc 3 (N387): lần mở đầu của bốn trang nặng — câu không chờ nhau đi chung lượt mạng. */
+const { runPrDot20cTests } = bocTep('prDot20c', await import('./prDot20c.tests.ts'));
+await runPrDot20cTests({ check, checkAsync, assert, conn } as any);
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
