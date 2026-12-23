@@ -8,7 +8,7 @@ import { xepTin } from '../../../shared/domain/tinChuong.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot23aTests(t: any) {
-  const { check, assert, conn, P, TODAY, addDays, classId } = t;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
   if (!conn) return;
   console.log('\nĐợt 23 · loại tin, người làm, khoá gộp · đếm theo dòng · hai tin mới');
   const { xoaNho, chayTrongRequest, datNguoiLam } = await import('../platform/nguCanhRequest.ts');
@@ -677,5 +677,87 @@ export async function runPrDot23aTests(t: any) {
     luc('08:00', () => datGioHan('bao_ph', id, TODAY, '17:00', null));
     assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1 && J(thay(p.userId)) === J([`sap-gio:bao_ph:${id}:${TODAY} 17:00`]), J(sapGio(p.userId)));
     sua(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`, id); assert(!thay(p.userId).length, 'đã báo: ẩn');
+  }));
+
+  // ================================================================ Việc 6 · phần web: trang đang mở báo việc còn 1 giờ
+  const dh: any = await import('../../../web/src/lib/dongHo.ts');
+  const { invalidateAll, onInvalidate } = await import('../../../web/src/lib/api.ts');
+  const { nhacGioHan } = await import('../../../web/src/modules/platform/nhacGioHan.ts') as any;
+  const H = '2026-12-23', vn = (s: string) => Date.parse(`${s.replace(' ', 'T')}:00+07:00`);
+  let nguoi = 900000;
+  /** Trang giả lúc `gio`: `mo(dong)` = App nhận danh sách mới (gỡ lần trước); `goi` = các lời gọi đã gửi (khoá việc); `tra` = máy chủ trả gì. */
+  const trangGio = async (gio: string, fn: (x: any) => Promise<void>, o: { demo?: boolean; lech?: number } = {}) => {
+    const goc = globalThis.fetch, gocDoc = (globalThis as any).document, lech = o.lech ?? 0;
+    (globalThis as any).document = { hidden: false, addEventListener() { /* giả */ }, removeEventListener() { /* giả */ } };
+    mock.timers.enable({ apis: ['Date', 'setTimeout'], now: vn(`${H} ${gio}`) + lech });
+    const phien = { userId: ++nguoi, demoDate: H, ngayDemo: !!o.demo };
+    let bo = () => { /* chưa mở */ };
+    const xong = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
+    const x: any = {
+      goi: [] as string[][], than: [] as any[], lamMoi: 0, tra: (viec: any[]) => [200, { ok: true, n: viec.length }],
+      mo: async (dong: any[]) => { bo(); bo = nhacGioHan(dong, phien); await xong(); },
+      di: async (phut: number) => { for (let i = 0; i < phut * 6; i++) mock.timers.tick(10_000); await xong(); },
+    };
+    globalThis.fetch = (async (u: string, r: any) => {
+      assert(u === '/api/notifications/sap-gio' && r.method === 'POST', `gọi lạ: ${r?.method} ${u}`);
+      const { viec } = JSON.parse(r.body); x.goi.push(viec.map((v: any) => v.khoa)); x.than.push(viec);
+      const [status, body] = x.tra(viec);
+      if (!status) throw new TypeError('Failed to fetch');
+      return { ok: status < 300, status, text: async () => JSON.stringify(body) } as Response;
+    }) as typeof fetch;
+    dh.khopGio({ authenticated: true, demoDate: H, bayGio: Date.now() - lech, ngayDemo: !!o.demo });
+    const tat = dh.chayDongHo(() => { /* không sang ngày */ }), boNghe = onInvalidate((p: string | null) => { if (p === '/my-work') x.lamMoi++; });
+    try { await fn(x); } finally { bo(); boNghe(); tat(); dh.khopGio({ authenticated: false, demoDate: '' }); mock.timers.reset(); globalThis.fetch = goc; (globalThis as any).document = gocDoc; invalidateAll(); }
+  };
+  const vw = (key: string, gio: string | null, them: object = {}) => ({ key, group: 'van_hanh', mine: true, due: H, ...(gio ? { gio } : {}), ...them });
+
+  await checkAsync('web · hạn 17:00: 15:59 chưa báo, 16:00 báo một lời gọi cho mọi việc cùng mốc, kể cả việc trong dòng gộp; sau đó thôi', () => trangGio('15:58', async (x) => {
+    const ds = [vw('a', '17:00'), { ...vw('gop:1', '17:00'), con: [vw('b', '17:00'), vw('c', '18:00')] }];
+    await x.mo(ds); await x.di(1.5);
+    assert(!x.goi.length, `15:59:30: ${J(x.goi)}`);
+    await x.di(1);
+    assert(J(x.goi) === J([['a', 'b']]) && J(x.than[0][0]) === J({ khoa: 'a', nhom: 'van_hanh' }) && x.lamMoi === 1, `16:00: ${J(x.than)} · làm mới ${x.lamMoi}`);
+    await x.mo([...ds]); await x.di(30);
+    assert(x.goi.length === 1, `tải lại danh sách không báo lại: ${J(x.goi)}`);
+    await x.di(35);
+    assert(J(x.goi[1]) === J(['c']) && x.goi.length === 2, `17:00 báo việc hạn 18:00: ${J(x.goi)}`);
+  }));
+
+  await checkAsync('web · mở trang trong giờ cuối: báo ngay một lần; quá hạn, không giờ, ngày khác, không phải của mình, chờ GV sửa thì không', () => trangGio('16:30', async (x) => {
+    await x.mo([vw('a', '17:00'), vw('dung', '16:30'), vw('qua', '16:29'), vw('ngay', null), vw('mai', '17:00', { due: '2026-12-24' }), vw('khac', '17:00', { mine: false }),
+      vw('sua', '17:00', { choGvSua: true }), vw('xa', '17:31')]);
+    assert(J(x.goi) === J([['a', 'dung']]), J(x.goi));
+    await x.mo([vw('a', '17:20')]);
+    assert(J(x.goi[1]) === J(['a']), `đổi giờ thì tính lại: ${J(x.goi)}`);
+  }));
+
+  await checkAsync('web · hạn 00:30 hôm sau: báo từ 23:30 hôm nay', () => trangGio('23:28', async (x) => {
+    await x.mo([vw('a', '00:30', { due: '2026-12-24' })]); await x.di(1);
+    assert(!x.goi.length, '23:29');
+    await x.di(2);
+    assert(J(x.goi) === J([['a']]), J(x.goi));
+  }));
+
+  await checkAsync('web · đang đặt ngày demo thì không chạy; đồng hồ máy lệch 3 giờ vẫn theo giờ máy chủ', async () => {
+    await trangGio('16:30', async (x) => { await x.mo([vw('a', '17:00'), vw('b', '00:30')]); await x.di(60); assert(!x.goi.length, `ngày demo: ${J(x.goi)}`); }, { demo: true });
+    await trangGio('15:58', async (x) => { await x.mo([vw('a', '17:00')]); await x.di(1); assert(!x.goi.length, 'chưa tới'); await x.di(2); assert(x.goi.length === 1, J(x.goi)); }, { lech: 3 * 3_600_000 });
+  });
+
+  await checkAsync('web · 21 việc cùng mốc → hai lời gọi (trần 20); máy chủ không có tin mới thì không tải lại danh sách', () => trangGio('16:30', async (x) => {
+    x.tra = () => [200, { ok: true, n: 0 }];
+    await x.mo(Array.from({ length: 21 }, (_, i) => vw(`v${i}`, '17:00')));
+    assert(J(x.goi.map((g: string[]) => g.length)) === J([20, 1]) && x.lamMoi === 0, `${J(x.goi)} · ${x.lamMoi}`);
+  }));
+
+  await checkAsync('web · một việc vừa xong ở máy khác (404) không làm mất tin của việc còn lại, không gọi lặp; mất mạng thì lần sau báo lại', () => trangGio('16:30', async (x) => {
+    x.tra = (viec: any[]) => (viec.some((v) => v.khoa === 'mat') ? [404, { error: 'x' }] : [200, { ok: true, n: viec.length }]);
+    const ds = [vw('a', '17:00'), vw('mat', '17:00')];
+    await x.mo(ds);
+    assert(J(x.goi) === J([['a', 'mat'], ['a'], ['mat']]), J(x.goi));
+    await x.mo([...ds]);
+    assert(x.goi.length === 3, `404 không gọi lại: ${J(x.goi)}`);
+    x.tra = () => [0, null]; await x.mo([vw('m', '17:00')]);
+    x.tra = () => [200, { ok: true, n: 1 }]; await x.mo([vw('m', '17:00')]); await x.mo([vw('m', '17:00')]);
+    assert(J(x.goi.slice(3)) === J([['m'], ['m']]), `mất mạng: ${J(x.goi)}`);
   }));
 }
