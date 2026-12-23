@@ -102,7 +102,6 @@
  "web/src/modules/congViec/TabTheoDoi.tsx",
  "web/src/modules/congViec/TenGon.tsx",
  "web/src/modules/congViec/TinLop.tsx",
- "web/src/modules/congViec/XacNhanPaLo.tsx",
  "web/src/modules/congViec/chamSpeakingChung.ts",
  "web/src/modules/congViec/dauPanelViec.tsx",
  "web/src/modules/congViec/gioVn.ts",

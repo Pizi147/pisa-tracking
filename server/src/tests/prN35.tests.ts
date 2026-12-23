@@ -147,7 +147,7 @@ export async function runPrN35Tests(t: any) {
     khong('web/src/modules/congViec/CaseLo.tsx', /\{n\} \/ \{TRAN_CHU\.ketQuaPa\}/);
     khong('web/src/modules/cases/CasePanel.tsx', /maxLength=\{500\} value=\{noteHt\}|maxLength=\{2000\} value=\{note\}/);
     /* Bộ đếm "n / trần" ở ô Case / PA: không truyền trần N138 vào `dem` của Truong. */
-    for (const f of ['web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/FormPa.tsx', 'web/src/modules/cases/QuickReport.tsx', 'web/src/modules/congViec/XacNhanPaLo.tsx', 'web/src/modules/yThuc/CaseSosControls.tsx']) {
+    for (const f of ['web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/FormPa.tsx', 'web/src/modules/cases/QuickReport.tsx', 'web/src/modules/yThuc/CaseSosControls.tsx']) {
       khong(f, /dem=\{\{[^}]*toiDa: TRAN_CHU\.(moTaCase|noiDungPa|ketQuaPa)/);
     }
     assert(!sot.length, `còn trần nhỏ: ${sot.join(' · ')}`);

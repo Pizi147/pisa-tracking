@@ -39,8 +39,7 @@ import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { laLo, soCuaKhoa } from './lamTaiCho.ts';
-import { LoYThucPanel } from '../yThuc/LoYThucPanel.tsx';
+import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
@@ -176,11 +175,11 @@ function TuyenLoXong({ neo }: { neo: number }) {
 }
 /**
  * PR-38c (N251, chủ SP 16/12 chỉ xem, không migrate): việc không có bản ghi giao việc — khối Phụ trách · Hạn từ dòng Công việc + Bình luận theo khoá sẵn có.
- * Không Bình luận khi việc không có id số (Theo dõi BC đợt — [XM] cột khoá chữ) hoặc mỗi HV đã có luồng riêng (Xử lý vi phạm nhiều HV).
+ * Không Bình luận khi việc không có id số (Theo dõi BC đợt — [XM] cột khoá chữ).
  */
 /** Dòng lớp của `PanelPhoiHop` (không phải việc lẻ / việc chính SOS / việc Meeting một HV) — cùng điều kiện rẽ nhánh ở `PanelMotViec`. */
 const laDongLopPh = (it: WorkItem) => (it.group === 'phoi_hop_sos' && !it.key.startsWith('sos_cha:') && !it.key.startsWith('phoi_hop_viec:') && !it.key.startsWith('phoi-hop-giao-xong:'))
-  || (it.group === 'phoi_hop_tvv' && !it.viecId && !it.con?.length);
+  || (it.group === 'phoi_hop_tvv' && !it.viecId);
 /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc có khuôn theo khoá — khoá đúng mẫu máy chủ (`viecCua`); khoá khác (dòng Đã hoàn thành…) giữ khung chỉ xem. */
 const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_bac', /^khai_bac:\d+$/], ['ky_vong_dau_ra', 'ky_vong', /^kyvong:\d+$/],
   ['bc_ph_dot', 'bc_ph_dot', /^bc-dot:\d+:/], ['no_owner', 'no_owner', /^owner:\d+$/],
@@ -189,12 +188,11 @@ const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_b
   ['missing_data', 'mt_thi', /^mt-thi:\d+$/], ['missing_data', 'du_kien_thi', /^moc:\d+$/]];
 const nhacCua = (it: WorkItem) => KHOA_NHAC.find(([g, l, re]) => g === it.group && re.test(it.key) && (l !== 'du_kien_thi' || it.kind === 'thi'));
 function xemCua(it: WorkItem, toi: string | null, toiId?: number): ChiXem | null {
-  const lo = it.group === 'yt_xu_ly' && laLo(it);
   const thi = it.group === 'missing_data' && it.kind === 'thi' && it.key.startsWith('moc:');
   /* Dòng lớp Phối hợp SOS / Meeting CX (GVCN, nhiều HV): chưa giao — Phụ trách · Hạn chỉ xem; việc lẻ đã có khối giao (`useGiaoViec`). Khoá lớp × khoá chữ → không Bình luận ([XM] như khoá ghép). */
   const lopPh = laDongLopPh(it);
   const nhac = nhacCua(it);
-  if (!['ky_vong_dau_ra', 'bc_ph_dot', 'khai_bac', 'no_owner'].includes(it.group) && !lo && !thi && !lopPh && !nhac) return null;
+  if (!['ky_vong_dau_ra', 'bc_ph_dot', 'khai_bac', 'no_owner'].includes(it.group) && !thi && !lopPh && !nhac) return null;
   const pt = it.mine ? toi ?? '' : it.owner ?? (it.ownerId == null ? t('Chưa có người') : '');
   const ptId = it.mine ? toiId : it.ownerId;
   const bl = it.group === 'ky_vong_dau_ra' && it.classId ? { loai: 'ky_vong', id: it.classId }
@@ -304,10 +302,6 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       return <BanGiaoPanel key={it.key} classId={it.classId!} mon={it.key.startsWith('ban_giao_mon:') ? it.key.split(':')[2] ?? null : it.key.startsWith('ban-giao-xong:gvbm:') ? it.key.split(':')[3] ?? null : null}
         lenhId={it.lenhId ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'yt_xu_ly':
-      if (laLo(it)) {
-        return <LoYThucPanel key={it.key} classId={it.classId!} lop={lop} viec="xu-ly"
-          studentIds={it.con!.map((c) => c.studentId!).filter((x) => x !== null)} onClose={onDong} onDone={doi} />;   // PR-38c: hạn ở khối chỉ xem (`xemCua`)
-      }
       /* N238 (chủ SP 17/12): việc đã xong — CÙNG khung "Xử lý · {HV}", gắn cố định lần xử lý của đợt đó (tuyến `vi_pham:{lần}`), không đọc đợt đang mở. */
       if (it.key.startsWith('yt-xong:')) return <XuLyDaXong key={it.key} studentId={it.studentId!} lan={it.lanXuLy ?? null} vpIds={it.vpIds ?? []} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
       return <XacNhanXuLyPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
@@ -322,7 +316,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       /* TL-2 (mockup v22 T4 / T5): Vi phạm / lần xử lý bị trả lại — GV chọn Sửa rồi gửi lại · Giữ nguyên + trả lời · Xoá (cả lần: Thu hồi) tại chỗ. */
       return <PanelTraLai key={it.key} id={soCuaKhoa(it.key)!} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'khai_bac':
-      /* GD-4d: gọi thẳng panel lô (LoYThucPanel chỉ chuyển tiếp 'cap-bac') để truyền việc kế. */
+      /* GD-4d: gọi thẳng panel nhiều HV để truyền việc kế. */
       if (it.studentId === null) return <KhaiBacLoPanel key={it.key} classId={it.classId!} lop={lop} studentIds={it.emIds ?? null} onClose={onDong} onDone={doi} onTiep={onTiep} tenViec={t('Xác nhận cấp bậc vi phạm HV cũ')} />;
       return <KhaiBacPanel key={it.key} studentId={it.studentId} lop={lop} dau={dauTuViec(it)} onClose={onDong} onDone={doi} onTiep={onTiep} />;
     case 'mgmt':
@@ -330,10 +324,10 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
     /* UI-CV-TVV (mockup `tvv.html`): KQ thi thật + Chọn bước tiếp = MỘT panel Sau thi hai bước. */
     case 'buoc_tiep': case 'thi_that':
       return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} viecThiThat={it.group === 'thi_that'} />;
-    /* Đợt 12 mục 27: dòng gộp của TVV sau Meeting đi cùng panel lô với Trao đổi với PH — đúng HV của dòng (N273 c4: việc TVV có từ lúc dòng Meeting còn chờ, lưới Phối hợp của lớp không chứa các HV đó). */
+    /* N374: việc của TVV sau Meeting mỗi HV một dòng; panel nhiều HV chỉ còn ở Trao đổi với PH (Chuyển lớp). */
     case 'bao_ph_yt': case 'phoi_hop_tvv':
       /* TUYEN-2 (mockup v27 T11a): dòng lớp × nguồn "n em" → panel nhiều em, khay từng em. */
-      if (it.con?.length) return <PanelBaoPhNhieu key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
+      if (it.group === 'bao_ph_yt' && it.con?.length) return <PanelBaoPhNhieu key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       /* GV-2 (mockup v22 G8b): một việc → panel Trao đổi với PH (+ hai phần Meeting, khối giao việc). */
       if (it.viecId || it.group === 'bao_ph_yt') return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;

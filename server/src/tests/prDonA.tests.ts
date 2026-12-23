@@ -784,7 +784,6 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/my-work/cham-speaking': 'PanelViec (OV-14c) — panel Chấm Speaking, chỉ khi bấm việc',
     '/bao-cao-ph/lop': 'PanelViec → PanelTheoDoiBc (N234 PR-C, kiểu `TrangBc` của TabBaoCaoPh kéo theo HopDotBaoCaoPh) — hộp sửa đợt chỉ ở tab Báo cáo PH của lớp, khi bấm',
     '/tong-quan/lop-toi-day': 'LopToiDay V4 — chỉ trang Công việc GV (cùng tệp `LopToiDay.tsx`); Tổng quan GV gọi `/hai-khoi` (SV-TQ-GV, đo ở TAI_TRANG GV)',
-    '/interventions/chon-pa': 'XacNhanPaLo (Đợt 11) — chỉ khi mở việc "Chọn PA · n HV"',
   };
   check('Dọn-a (9e) · tải trang đầu Tổng quan bắt được route mới: mọi GET trong cây OverviewPage (+ App, Header) có trong TAI_TRANG hoặc trong danh sách "gọi khi bấm"', () => {
     const tep = new Set<string>();

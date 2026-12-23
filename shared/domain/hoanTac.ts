@@ -8,11 +8,11 @@ export function giayHoanTacConLai(het: number, bayGio: number): number {
 
 /**
  * SV-BAI-LOP-2: Hoàn tác Thêm PA (form tại chỗ ở hồ sơ HV, "✓ Vừa thêm · Hoàn tác") — 10 giây trên web; máy chủ nhận thêm 5 giây cho mạng chậm.
- * HOAN-TAC-XN: cùng cửa sổ cho Hoàn tác Xác nhận PA / Case (dải "✓ Đã xác nhận … · Hoàn tác"); `themMs` = thời gian lô xác nhận đã chạy.
+ * HOAN-TAC-XN: cùng cửa sổ cho Hoàn tác Xác nhận PA / Case (dải "✓ Đã xác nhận … · Hoàn tác").
  */
 export const HOAN_TAC_PA_MS = 10_000;
-export function duocHoanTacPa(taoLuc: string | null | undefined, bayGio: number, themMs = 0): boolean {
-  return !!taoLuc && bayGio - Date.parse(taoLuc) <= HOAN_TAC_PA_MS + 5_000 + themMs;
+export function duocHoanTacPa(taoLuc: string | null | undefined, bayGio: number): boolean {
+  return !!taoLuc && bayGio - Date.parse(taoLuc) <= HOAN_TAC_PA_MS + 5_000;
 }
 
 /** TOAST-GON (chủ SP 21/11): hộp mới cùng `key` thay hộp cũ; chỉ giữ `toiDa` hộp mới nhất — làm nhanh không dồn tràn góc màn. */
