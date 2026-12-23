@@ -10,6 +10,8 @@
 
 **Nhánh:** `giao-dien-dong-bo`, chung với đồng bộ toàn web; luật nhánh ở `../2026-12-23-dong-bo-giao-dien/ke-hoach.md`. Không mở PR, không gộp khi cả nhánh chưa xong.
 
+**Duyệt ảnh:** chủ SP 23/12 xem sáu ảnh cặp mockup | web của phần 1–7 và trả lời "Đúng ý rồi". Đã nêu ba chỗ cố ý khác mockup: biểu tượng "Cần chú ý" theo bộ của Công việc, hộp Liên hệ không có dòng Phụ huynh, phần gập "Lớp đã học" ở tab Hành trình. Chưa duyệt: phần 8 (lộ trình đã đóng, Nhận xét cuối), nền sáng, và việc gộp nhánh.
+
 ## Luật bao trùm
 
 1. **Không sửa `server/src` ngoài thư mục `tests/`; ở `shared/` chỉ thêm một tệp `shared/domain/catLoTrinh.ts`** (đặt ở đó để phép kiểm nạp được). Thiếu dữ liệu thì ghi vào "Chuyển PTA" của `kiem-ke.md` và nhắn PTA, không tự tính quyền hay luật ở web.
