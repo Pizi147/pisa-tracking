@@ -25,7 +25,7 @@ type Luot = {
   id: number; attemptNo: number; khongDuBoMon?: boolean; kind: string; status: string; lichSu?: boolean; weekStart: string | null;
   overall: number | null; expectation: number | null; vangCu?: Record<string, string> | null;
 };
-type SEx = { diem: number; tuan: string; tuanMa: string };
+export type SEx = { diem: number; tuan: string; tuanMa: string };
 
 const laMt0 = (a: Luot) => a.kind === 'mt0';
 const tenLuot = (a: Luot) => (laMt0(a) ? tenMt0DauVao() : `MT${a.attemptNo}`);   // N264 (PR-43b): MT0 = "Đầu vào · MT0" mọi chỗ
@@ -181,7 +181,7 @@ function ODiemTo({ nhan, goc, title, phu, phuDam = false, phuDo = false, chon, t
 }
 
 /** Lượt kèm điểm từng ô + nhận xét MT (UI-CHART-D, `GET /students/:id`) — lớp thường: `skills` + `nguongDat`. */
-type LuotD = Luot & {
+export type LuotD = Luot & {
   classId?: number | null; studentId?: number | null; mode?: string;
   diemKn?: Record<string, number | null>; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
   skills?: { skill: string; score: number | null; total: number | null }[] | null; nguongDat?: number;
@@ -199,9 +199,9 @@ export type LoTrinhD = {
   thiThatTruoc?: { ngay: string | null; l: number | null; r: number | null; w: number | null; s: number | null; ovr: number | null; target: number | null; khongThi: boolean }[];
 };
 /** Một dòng của chart / Bảng: lượt (có điểm · vắng · không học · sắp tới), S Ex, hay Thi thật. */
-type DongKn = DiemD & { a?: LuotD; nhanXet?: string | null };
+export type DongKn = DiemD & { a?: LuotD; nhanXet?: string | null };
 
-const KN_THI: Record<string, 'l' | 'r' | 'w' | 's'> = { listening: 'l', reading: 'r', writing1: 'w', writing2: 'w', speaking: 's' };
+export const KN_THI: Record<string, 'l' | 'r' | 'w' | 's'> = { listening: 'l', reading: 'r', writing1: 'w', writing2: 'w', speaking: 's' };
 const kyNangDot = (k: string) => (k.startsWith('writing') ? 'writing' : k);
 const pm = (d: number) => (d > 0 ? `+${fmtBand(d)}` : d < 0 ? `−${fmtBand(-d)}` : '=');
 
@@ -234,7 +234,7 @@ export const thiThatTruocCua = (cy: LoTrinhD, homNay: string): { ngay: string | 
  * Dữ liệu một kỹ năng cho chart D + Bảng (cùng một nguồn): lượt từ `attempts` (đủ mọi lượt — `diemKn`, không phải 4 mốc `points`), kỳ vọng của CHÍNH lượt,
  * Target bậc thang từ `targetRevisions`, Case / PA của hàng kỹ năng, S Ex (Speaking), thi thật (`cycle.thiThat` → `examPlan`). Không đổi luật tính.
  */
-function duLieuKn({ kn, row, attempts, cy, sEx, homNay, tenKn, ten, onMoCase }: {
+export function duLieuKn({ kn, row, attempts, cy, sEx, homNay, tenKn, ten, onMoCase }: {
   kn: string; row: SkillBoardRow | null; attempts: LuotD[]; cy: LoTrinhD; sEx: SEx[]; homNay: string; tenKn: string; ten: (a: LuotD) => string;
   onMoCase?: (caseId: number, paId?: number) => void;
 }) {

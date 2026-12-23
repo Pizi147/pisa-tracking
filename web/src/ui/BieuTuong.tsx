@@ -113,6 +113,15 @@ export function IconMoRong(p: P) {
   );
 }
 
+/** Cờ: đích (Target). */
+export function IconCo(p: P) {
+  return (
+    <svg {...khung(p)}>
+      <path d="M3 10.2V2.2h6L7.5 4.3 9 6.4H3" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** ↑ lên lớp. */
 export function IconLen(p: P) {
   return (

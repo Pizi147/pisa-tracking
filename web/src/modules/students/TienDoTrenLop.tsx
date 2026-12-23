@@ -33,7 +33,7 @@ type Than = { skill: string; tuan: string; tenBai: string | null; diem: number |
 export type VuaLuu = { id: number | null; chu: string; hoanTac: () => Promise<unknown> };
 
 /** N263: FT ghi W1 / W2 riêng; dòng "writing" cũ (Góp ý tuần FT) hiện ở cả W1 lẫn W2. */
-const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
+export const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
 const so = (d: number) => (Number.isInteger(d) ? String(d) : String(Math.round(d * 100) / 100));
 const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.tenBai, diem: b.diem, thang: b.thang, band: b.band, nhanXet: b.nhanXet });
 /** ≤ 6 dòng hiện hết; dài hơn → 5 dòng + "Xem thêm n dòng" (mockup M5: không "Xem thêm 1 dòng"). */

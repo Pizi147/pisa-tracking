@@ -10,12 +10,13 @@ import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { KetLuanKhoa, MiniTestO } from './KetLuanKhoa.tsx';
 import { HanhTrinh } from './HanhTrinh.tsx';
-import { DiemDau, HanhTrinhKn, OVERALL, thiThatCua, thiThatTruocCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
-import { TienDoTrenLop } from './TienDoTrenLop.tsx';
+import { OVERALL, thiThatCua, thiThatTruocCua, type ChonKn, type LoTrinhD, type ThiThatD } from './HanhTrinhKyNang.tsx';
+import { TienDoTrenLop, khopKn } from './TienDoTrenLop.tsx';
 import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { CacLoTrinh, TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
+import { DiemKyNang, type LoTrinhHs, type LuotHs } from './hoSo/DiemKyNang.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
 import { HangLoTrinh, loTrinhNay, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
@@ -169,6 +170,7 @@ export default function StudentDetailPage() {
   useEffect(() => { if (id && tab === 'hoc-thuat') taiTruoc(`/students/${id}/bai-tren-lop`); }, [id, tab]);
   /* TOC-DO-2511: dải Chờ bạn duyệt (`DaiChoDuyet`, vẽ khi `viewer.coTheDuyet`) — người có quyền duyệt gọi CÙNG LÚC hồ sơ, không chờ hồ sơ về. */
   // ponytail: cổng theo vai (`nav.workApprove`), không theo em (`viewer.coTheDuyet` chỉ có sau hồ sơ) — Head xem em chi nhánh khác nhận danh sách rỗng (một GET thừa); cờ theo em lên phiên nếu thừa nhiều.
+  const phanCong = useSession().session?.assignments ?? [];
   const duyetVai = !!useSession().session?.nav?.workApprove;
   useEffect(() => { if (id && duyetVai) taiTruoc(`/yeu-cau?studentId=${id}`); }, [id, duyetVai]);
   /* N63 ⑤: BPXL không xem Ý thức (máy chủ 403) — không gọi; tab chỉ còn Phối hợp (việc Xếp lịch họp của BPXL mở ở đó). Cờ máy chủ `xemYThuc` (theo em) khi hồ sơ đã về;
@@ -258,10 +260,11 @@ export default function StudentDetailPage() {
    * Chưa bấm: `?kn=` của liên kết, không thì kỹ năng có Case gấp nhất (`dauHoSo.o.hocThuat`), không thì Overall.
    */
   const rowsFt = (skillRows ?? []).filter((r) => !r.tuLopTruoc);
-  const macDinh = data.dauHoSo?.o?.hocThuat?.dong?.[0]?.category as string | undefined;
-  /* UI-CHART-D: `?dot=` (mở đúng lượt) → Overall, vì bảng Mock Test nay nằm ở chỗ chart khi chọn Overall. */
-  /* U02 (mockup A1, PTA 03/11): FT mặc định Overall; lớp thường (không có Overall) giữ môn có Case gấp nhất. */
-  const chon: ChonKn = chonTay ?? (cy?.ratio && rowsFt[0] ? (macDinh && rowsFt.some((r) => r.category === macDinh) ? macDinh : rowsFt[0].category) : OVERALL);
+  /* Mặc định (N373): GV mở đúng môn mình dạy ở lớp này; vai khác mở kỹ năng thiếu nhiều nhất. `?dot=` (mở đúng lần đo) → Overall. */
+  const mucThieu = (r: SkillBoardRow) => (r.ratio ? (r.score != null && r.total ? r.score / r.total : 9) : r.gap ?? 9);
+  const macDinh = rowsFt.find((r) => phanCong.some((x) => x.classId === data.currentClass?.id && !!x.skill && khopKn(x.skill, r.category as ChonKn)))
+    ?? [...rowsFt].sort((a, b) => mucThieu(a) - mucThieu(b)).find((r) => mucThieu(r) < (r.ratio ? 9 : 0));
+  const chon: ChonKn = chonTay ?? (p.dot != null ? OVERALL : macDinh?.category ?? OVERALL);
   const hangChon = chon === OVERALL ? null : (skillRows ?? []).find((r) => r.category === chon && !r.tuLopTruoc) ?? null;
   const tenChon = chon === OVERALL ? 'Overall' : hangChon ? dich(hangChon.label) : chon;
   /** Bấm một mốc Mock Test ở đường tới Target = mở đúng lượt đó ở tab Học thuật (`?dot=`). */
@@ -487,10 +490,6 @@ export default function StudentDetailPage() {
         </section>
       </div>
 
-      {/* UI-HO-SO-HV: ô điểm to Overall · L · R · W1 · W2 · S — bấm đổi kỹ năng của Hành trình + Case & PA (khu c `.diem-dau`). */}
-      {cy && skillRows && <DiemDau rows={skillRows} attempts={data.attempts} ketQuaId={data.dauHoSo?.o?.ketQua?.kq?.attemptId ?? null} dauVaoId={cy.baseline?.attemptId ?? null} chon={chon} onChon={chonKn} homNay={homNay} mon={cy.monDangKy ?? null}
-        thi={homNay && !cy.ratio ? thiThatCua(cy as LoTrinhD, homNay) : null} />}
-
       {/*
         BA TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22): Học thuật (mặc định) · Ý thức & Phối hợp · Hành trình.
         Tab nhớ qua địa chỉ `?tab=` (A6) để Việc cần làm / hồ sơ lớp mở thẳng đúng tab — không nhớ bằng localStorage.
@@ -528,18 +527,11 @@ export default function StudentDetailPage() {
               HÀNH TRÌNH THEO KỸ NĂNG ĐANG CHỌN (UI-CHART-D, mockup M5): kỹ năng → chart D | Bảng (`HanhTrinhKn`); Overall (FT) → bảng Mock Test ĐẶT CHỖ CHART
               + hàng Thi thật cuối, nổi nhất (chủ SP 27/10). Tiến độ trên lớp vẫn dưới, thang riêng, không vào MT.
             */}
-            <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={chon === OVERALL && !cy.ratio ? 'Mock Test' : t('Hành trình · {kn}', { kn: tenChon })}>
-              {chon === OVERALL && !cy.ratio ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-                    <h2 className="m-0 text-[16px] font-bold text-slate-100">Mock Test</h2>
-                    <NutLuat label={t('Cách đọc bảng Mock Test')}>{t('Điểm tô theo kỳ vọng của chính lượt · hàng cuối là thi thật — kết quả cuối của lộ trình, so Target.')}</NutLuat>
-                  </div>
-                  <KhoiMockTest cy={cy} ten={data.fullName} attempts={data.attempts} dotId={p.dot} homNay={homNay} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} onOpen={(a) => navigate(attemptHref(a))} />
-                </>
-              ) : !skillRows ? <div className="p-4"><Skeleton rows={4} /></div>
-                : homNay && <HanhTrinhKn studentId={data.id} kn={chon} row={hangChon} attempts={data.attempts} cy={cy} homNay={homNay} tenKn={tenChon}
-                  tamDung={data.dauHoSo?.thongTin?.khoangDung} onMoCase={(caseId, paId) => moCase(caseId, { paId })} toTuan={toTuan} />}
+            <section id="hanh-trinh-kn" className="card overflow-hidden" aria-label={t('Điểm từng kỹ năng')}>
+              {!skillRows || !homNay ? <div className="p-4"><Skeleton rows={6} /></div>
+                : <DiemKyNang key={cy.id} studentId={data.id} ten={data.fullName} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows} lopQua={data.enrollments ?? []} chon={chon} onChon={chonKn}
+                  homNay={homNay} dotId={p.dot} tamDung={data.dauHoSo?.thongTin?.khoangDung} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null}
+                  onMoCase={(caseId, paId) => moCase(caseId, { paId })} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             </section>
 
             {/*

@@ -3,6 +3,8 @@
 Đo 23/12/2026 trên main `cad9cf450`, bản chép dữ liệu, 1440 tối, mười vai (GV, GVCN, Head, GĐCN, TVV, Lead TVV, CX, BPXL, Admin, QT). 24.064 chỗ bấm được, 323 kiểu. Rê chuột và viền bàn phím đo bằng trạng thái ép của trình duyệt.
 Chỉ ghi hình ảnh. **Chủ SP chốt v60 (23/12 chiều):** "mọi thứ tiếp tục làm như bạn đang dự định, chỉ trừ phần panel công việc, giữ giao diện như hiện nay nhưng thêm đề xuất 2 và 3 nhé". Nghĩa là: các màn theo phương án ②; **panel công việc giữ nguyên cả bố cục và hình ảnh**, chỉ thêm đề xuất 2 (điểm thành năm ô) và 3 (nhận xét hai cột), không làm đề xuất 1. Bước 4.1 đổi thành phần chung thì panel công việc giữ giá trị cũ. Cột "Sửa ở": **chung** = một chỗ, cả web đổi theo; **màn** = phải mở từng tệp.
 
+**Chủ SP về Hồ sơ HV mới (23/12 chiều):** khối điểm bản đầu: "xấu quá sửa lại đi nhá"; bản vẽ lại: "sao làm khác Mockup thế? Giống Mockup càng giống càng tốt chứ, nhất là về mặt hình ảnh? Line chart có phần shadow bên dưới khá ok, nhưng vẫn cần line ở trên lớp nữa chứ". Nghĩa là: hình ảnh theo sát `thiet-ke/v57/ho-so-hv.html`, muốn khác thì hỏi trước; giữ bóng mờ dưới đường Mock Test; đường Trên lớp vẽ chung biểu đồ. Bài chấm số câu trên 40 quy ra band chỉ để đặt chỗ trên biểu đồ: chữ vẫn ghi số câu, không lưu, không tính vào đâu.
+
 ## A. Thành phần chung
 
 | # | Màn / hộp | Lệch gì | Số đo | Luật | Sửa ở | Nhóm |

@@ -4,7 +4,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
 import { useApi } from '../../../lib/useApi.ts';
-import { IconGap } from '../../../ui/BieuTuong.tsx';
+import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { NhanLich } from '../../../ui/Nhan.tsx';
 import { HopLich, type DongLichSu, type HangHien, type LuuBody } from '../HangLichThi.tsx';
 import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from '../HanhTrinhKyNang.tsx';
@@ -34,6 +34,8 @@ export type Moc = {
   /** Học lại 1–3 kỹ năng: điểm từng kỹ năng, không có Overall. */ rieng?: [BoMon, number][];
   /** Chữ thay điểm: "Chưa có điểm", "Vắng"… */ cho?: string | null;
   thiLai?: string | null;
+  /** Mốc đầu là lần thi thật trước đó: ngày thi (yyyy-mm-dd) — biểu đồ đặt đúng tuần. */
+  ngayTruoc?: string;
 };
 
 /** Mọi mốc theo thứ tự thời gian. Lượt huỷ không vẽ; lượt chưa thi giữ mốc rỗng. */
@@ -67,7 +69,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   /* Lộ trình sau một lần thi thật: máy chủ ghi `note` "KQ thi thật dd/mm/yyyy" (`luatLoTrinh.ts`) → mốc đầu là lần thi đó, không phải Đầu vào. */
   const thiCu = b?.source === 'previous_cycle' ? /^KQ thi thật(?: (\d\d)\/(\d\d)\/(\d{4}))?/.exec(b.note ?? '') : null;
   const nhanVao = thiCu ? t('Thi thật') : t('Đầu vào');
-  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: b?.score ?? null, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '',
+  const vao: Moc = { khoa: 'vao', loai: thiCu ? 'thi' : 'vao', v: b?.score ?? null, ten: nhanVao, nhan: nhanVao, gon: nhanVao, iso: '', ngayTruoc: thiCu?.[1] ? `${thiCu[3]}-${thiCu[2]}-${thiCu[1]}` : undefined,
     tuan: thiCu?.[1] ? ngay(`${thiCu[3]}-${thiCu[2]}-${thiCu[1]}`, homNay) : mt0?.weekStart ? tuanLich(mt0.weekStart, homNay) : null, cho: b?.score == null ? t('Chưa có điểm') : null };
   return b?.score != null || (!cy.ratio && !ds.length) ? [vao, ...ds] : ds;
 }
@@ -169,8 +171,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
         <li className={`hs-m-dich${dat ? ' dat' : ''}`}>
           <span className="hs-m-o">
             <b>{T != null ? so(T) : ' '}</b>
-            <i aria-hidden className="hs-dm hs-m-co"><svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-              {dat ? <path d="M3.5 8.4l3 3 6-6.4" /> : <path d="M4 13.5V3h8l-2 2.75 2 2.75H4" />}</svg></i>
+            <i aria-hidden className="hs-dm hs-m-co">{dat ? <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 3 6-6.4" /></svg> : <IconCo size={16} />}</i>
             {T == null && onDienTarget ? <button type="button" className="hs-dien" onClick={onDienTarget}>{chuDienTarget}</button>
               : <span>{cy.ratio ? t('Mức đạt') : 'Target'}{!cy.ratio && cy.khongCamKet && <> <abbr title={GIAI_THICH_KCK}>{KCK}</abbr></>}</span>}
             <em>{T == null ? !onDienTarget && t('Chưa có') : dat ? <u>{t('Đã đạt')}</u> : chac != null && <u>-{hieu(T - chac)}</u>}</em>

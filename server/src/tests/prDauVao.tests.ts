@@ -300,7 +300,9 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       && /k\.key === 'kv'\) return <OBang key=\{k\.key\} c=\{k\}>\{h\.kind === 'mt0' \? null/.test(lop), 'hồ sơ lớp: tên Đầu vào · MT0 + Kỳ vọng trống');
     assert(lop.includes("t('mới có điểm {ten}', { ten: tenMt0DauVao() })"), 'hồ sơ lớp: chỉ có MT0 → "mới có điểm Đầu vào · MT0"');
     /* Đầu hồ sơ: chưa có lượt Kết quả → lấy MT0 đầu vào có điểm (dauVaoId = baseline.attemptId); dải nguồn ghi tên MT0 không kèm "Mock Test gần nhất". */
-    assert(/ketQuaId=\{[^}]+\} dauVaoId=\{cy\.baseline\?\.attemptId \?\? null\}/.test(hs), 'hồ sơ HV: DiemDau nhận dauVaoId');
+    /* 23/12 (Hồ sơ HV mới): đầu hồ sơ nay là `hoSo/DuongToiTarget.tsx`, điều giữ nguyên: chưa có Kết quả thì mốc Đầu vào lấy MT0 của baseline. */
+    const dt = doc('web/src/modules/students/hoSo/DuongToiTarget.tsx');
+    assert(/dauVaoId = b\?\.attemptId \?\? null/.test(dt) && dt.includes('laMt0DauVao(a, dauVaoId)'), 'đầu hồ sơ HV: mốc Đầu vào lấy MT0 của baseline');
     assert(/\?\? attempts\.find\(\(x\) => laMt0DauVao\(x, dauVaoId\) && x\.status !== 'cancelled'/.test(kn) && !kn.includes('!laMt0(a) && a.weekStart'), 'DiemDau: MT0 đầu vào khi chưa có Kết quả');
   });
 
