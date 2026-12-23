@@ -18,10 +18,12 @@ Mockup: `thiet-ke/v53/chon-pa.html`, Cách 1 (chủ SP đã duyệt). Ảnh cặ
 | Ghi Kết quả PA | Số buổi, Tutor bắt buộc | Vẫn có ô, để trống được; Nội dung vẫn bắt buộc |
 | Trang Tutor | Lần ghi nào cũng có số buổi | Lần ghi để trống không cộng buổi, hiện "—" |
 | Bổ trợ nhiều môn | Tick "Dùng chung cho …", ghi một môn chép sang môn kia | Bỏ tick; mỗi môn một dòng Kết quả riêng. Mini Test vẫn một dòng chung |
+| Admin ghi hộ Mini Test (N324) | Khép việc Kết quả của cả nhóm | Mỗi người dạy vẫn phải tự ghi Kết quả PA của mình |
 | ⋯ Ghi kết quả… · Đề xuất PA khác… · Không cần theo dõi… | Có | Giữ, đúng chỗ cũ |
 | Xác nhận PA nhiều HV | Bảng; Nội dung, Người dạy, Bắt đầu chung; Sửa riêng | Giữ; bỏ Người dạy chung (N339). Có PA đang chạy thì thêm cột ba lựa chọn, SOS và điểm cũ → mới |
 | "‹ Từng HV", bỏ tick từng HV, Hoàn tác cả lô | Có | Giữ |
 | Dòng gộp Case ở Công việc | Gộp theo lớp, lẫn kỹ năng và loại PA | Chỉ gộp khi giống hết loại việc, kỹ năng, lớp, MT, loại PA |
+| Ô kỹ năng ở dòng Case Writing | W cho cả Task 1, Task 2 | W1 / W2; Case ghi Writing chung và dòng chấm, nhập điểm vẫn W (PTA chốt, chờ chủ SP xem) |
 | "PA đang chạy" | Gộp theo lớp + hạn | Gộp theo lớp + hạn + kỹ năng + MT + loại PA, dòng ghi đủ các ý đó |
 | "Chọn PA" ở bảng Số liệu (Phân tích) | Xác nhận thẳng một nút | Mở panel để thấy PA đang chạy; Xác nhận PA thường vẫn một nút |
 | Việc trao đổi / gặp / gọi của MT cũ | Nằm lại | Tự đóng "Thay bởi MTn", vẫn mở xem và Khôi phục được; họp đã xếp lịch giữ |

@@ -51,6 +51,8 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const daXong: any = await import('../phanTich/viecDaXong.ts');
+  const students: any = await import('../students/students.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -789,5 +791,34 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     const x = cuaLuot(2);
     assert(x.trangThai === 'cho_chon' && x.cacPa.length === 3 && x.cacPa.filter((y: any) => y.cho).length === 1, JSON.stringify(x));
     assert(sosCha.CHU_TT_CASE[x.trangThai] === 'Chờ chọn PA', 'chữ');
+  }));
+
+  check('D11-49 · N140 / N217: HV đã sang lớp mới, Case còn ở GV cũ, MT2 ở lớp mới vẫn SOS → việc Chọn PA về GV cũ, GV lớp mới không có việc và không chọn được', () => thu(() => {
+    const { c, cu } = mt1DaChon(1);
+    const lopMoi = classId('MB FT 102');
+    const gv = (l: number) => one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill = 'listening' AND status = 'active' ORDER BY id LIMIT 1`, l)?.u as number;
+    const cuGv = c.owner_user_id as number;
+    if (gv(lopMoi) === cuGv || !gv(lopMoi)) {
+      conn.prepare(`UPDATE teacher_assignments SET status = 'ended' WHERE class_id = ? AND skill = 'listening'`).run(lopMoi);
+      const khac = one(`SELECT DISTINCT ta.user_id u FROM teacher_assignments ta WHERE ta.status = 'active' AND ta.skill = 'listening' AND ta.user_id != ? ORDER BY ta.user_id LIMIT 1`, cuGv).u;
+      conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'listening', 0, '2026-09-01', 'active', ?)`).run(khac, lopMoi, NAY);
+      xoaNho();
+    }
+    const moiGv = gv(lopMoi);
+    assert(cuGv && moiGv && moiGv !== cuGv, `tiền đề: hai GV khác nhau ${cuGv} / ${moiGv}`);
+    /* GV cũ còn nợ kỳ Kết quả trước ngày chuyển — PA bắt đầu đúng ngày chuyển thì N140 đưa Case cho GV mới nhận ngay. */
+    conn.prepare('UPDATE case_interventions SET started_date = ?, action_due = ? WHERE id = ?').run(t.addDays(nayTest, -20), t.addDays(nayTest, -5), cu.id); xoaNho();
+    students.transferStudent(P.admin, sid, lopMoi, nayTest, 'Đổi lịch học', { note: 'Case Listening đang chạy, GV cũ theo tiếp.' }); xoaNho();
+    assert(one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === cuGv && iv(cu.id).status === 'started', 'chuyển lớp: Case, PA ở GV cũ');
+    cham(2, 3);
+    const q = choCua(c.id);
+    assert(q.length === 1 && q[0].moc_tu_luot === MT(2) && one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', c.id).u === cuGv, `hỏi lại, chủ vẫn GV cũ: ${tom(c.id)}`);
+    const viec = (u: number) => { xoaNho(); return mywork.myWork(loadPrincipal(u), {}).items.filter((x: any) => x.caseId === c.id && x.group === 'xac_nhan_pa' && x.mine); };
+    assert(viec(cuGv).length === 1 && viec(cuGv)[0].chonPa === true && viec(cuGv)[0].ownerId === cuGv, `GV cũ có việc Chọn PA: ${JSON.stringify(viec(cuGv))}`);
+    assert(!viec(moiGv).length, 'GV lớp mới không có việc');
+    const truoc = anh();
+    assert(loiCua(() => xacNhan(q[0].id, { chon: 'them' }, loadPrincipal(moiGv)))?.status === 403 && anh() === truoc, 'GV lớp mới chọn: 403, không đổi gì');
+    xacNhan(q[0].id, { chon: 'them' }, loadPrincipal(cuGv));
+    assert(iv(q[0].id).status === 'started' && !viec(cuGv).length, 'GV cũ chọn được, hết việc');
   }));
 }
