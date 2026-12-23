@@ -1,0 +1,58 @@
+# Bàn giao Đợt 22b — Cuối khoá (24/12/2026)
+
+Nhánh `claude/dot-22b-cuoi-khoa-a3e37d`. Gồm Việc 7, Việc 8 (`ke-hoach.md`) và mục 9 của Đợt 24. Vào main riêng.
+
+## Đã làm
+- **Việc 7 · Hoàn tác cả lượt chốt:** hộp "Đã chốt n HV" có một nút "Hoàn tác" cho mọi HV của lượt (Từ tuần, Ngay hôm nay, Kỳ vọng). Tất cả hoặc không: một HV đã bị người khác sửa, huỷ, hoặc đã sang lớp thì cả lượt không đổi gì, báo HV nào và ai sửa. "Thử lại n HV" gộp vào cùng nút. Đóng hộp rồi thì huỷ từng HV như trước.
+  - Máy chủ: cả lô một bản ghi hoàn tác (`raLenhCoHoanTac`), kiểm hết rồi mới ghi trong một giao dịch. Quyền `coTheChotLoTrinh`, kiểm ở máy chủ.
+  - Hai thông báo Hoàn tác riêng (chuyển ngay, Kỳ vọng) bỏ, nhập vào nút chung. Số Case Kỳ vọng đã huỷ hiện ở hộp.
+  - Chốt xong, trang cuộn tới hộp.
+- **Việc 8 · Ô Tuần:** cột Tuần 142 px ở trang, 128 px ở panel (hai cột còn lại của panel 106 px) để đủ "W3 JAN 2027". Độ rộng TÍNH, chưa đo trên màn.
+- **Đợt 24 mục 9:** lớp chi nhánh khác mà người đang xem không chốt được thì báo ngay ở dòng, không vào hộp giao việc. Máy chủ vẫn chặn như cũ.
+
+## Tệp ngoài danh sách "Được sửa"
+- `server/src/normal/kyVong.ts`: tách `daoKyVong` để đảo Kỳ vọng trong cùng giao dịch; điều kiện cũ giữ nguyên (người lưu, 15 phút).
+- `web/src/index.css`: độ rộng cột Tuần.
+- `server/src/tests/tocDoDuong.ts`: trần số câu, xem dưới.
+
+## Số đo (K18)
+| | Trước | Sau |
+|---|---|---|
+| Chốt mới 20 HV | 119 câu | 127 (40 HV cũng 127) |
+| Sửa quyết định 20 HV | 107 | 115 |
+| Hoàn tác cả lượt | chưa có | 20 HV 173 · 40 HV 313 |
+
+- Chốt tốn thêm 8 câu cố định mỗi lô. Ba trần cũ nâng đúng 8: `raLenhCaLop` 111 → 119, `raLenhSinhBoTro` 100 → 108, `doiLenhHuyBoTro` 88 → 96.
+- Hoàn tác tăng khoảng 7 câu mỗi HV (`huyMotLenh`, `boDongLuot`). Thao tác hiếm; bản chép 20 HV hết 39 ms trên máy.
+
+## Bảng K19
+| Mã câu | Trả lời | Phép kiểm |
+|---|---|---|
+| Hoàn tác về đúng trước đó | Quyết định cũ, nháp, đề xuất của GVCN, MT0 trả lại | D22b-1, D22b-2 |
+| Bấm hai lần | Lần hai báo lỗi, không đổi gì | D22b-1; bản chép 13/13 lượt |
+| Người khác sửa xen giữa | Cả lượt không đổi, nói HV nào và ai | D22b-3 |
+| Lượt trộn ba loại | Một lời gọi, đảo ngược thứ tự ghi | D22b-4, D22b-5 |
+| Quyền | GVCN, Head chi nhánh khác bị chặn | D22b-1, D22b-8 |
+| Chuông, việc bàn giao | "Sắp nhận" đếm lại; việc bàn giao đóng; chữ GVCN đã ghi còn | D22b-6 |
+
+## Đã kiểm
+- `npm run build:server` (có kiểm kiểu) và `tsc -p tsconfig.web.json --noEmit`: đạt.
+- 421 phép kiểm ở 15 tệp liên quan (prDot22b, prCuoiKhoa, prCxBpxl, prCt, prCt2, prKyVongMt0, prDot10, prDot10b, prDot13, prDot9, prN71, prLcb, prChuyenLopSuaSai, prAdminChuyenLop, nhacNho): đạt hết. `prDot20` đạt sau khi gộp main.
+- Phép đo tốc độ `tocDo.run.js`: 98/98. Chín bước `kiem-*` của `npm run check`: đạt.
+- Bản chép `mig.sqlite` (đã migrate ở scratchpad): 13 lớp (7 thường, 6 FT), chốt cả lớp rồi hoàn tác; quyết định, bàn giao, lộ trình, nháp, đề xuất, ghi danh, Case về đúng như trước ở cả 13; `integrity_check` ok, 0 lỗi khoá ngoại.
+- Máy kiểm giao diện `kiem.mjs --tu 1280 --bo 63,19`: số mã trên hai tệp vừa sửa bằng bản trên main, không thêm mã mới.
+
+## CHƯA làm
+- **Chưa mở màn, chưa có ảnh trước / sau ở 1440 và 1280.** Máy chủ thử bị chế độ tự động chặn, chờ chủ SP cho phép.
+- Chưa chạy `npm run check` đầy đủ (PTA chạy trên cloud).
+
+## Để bấm thử cuối
+1. Head, Cuối khoá lớp thường: chốt vài HV "Từ tuần" → hộp có "Hoàn tác" → bấm → quyết định mất, lựa chọn đang nhập còn.
+2. Lượt trộn "Ngay hôm nay" + "Từ tuần" + Kỳ vọng → một nút đảo hết.
+3. Hai người: người thứ hai sửa một HV rồi người đầu bấm Hoàn tác → không HV nào đổi, báo tên.
+4. Chọn lớp chi nhánh khác → báo ngay ở dòng, nút chốt không mở hộp giao việc.
+5. Ô Tuần "W3 JAN 2027" đủ chữ ở 1440, 1280 và trong panel Công việc.
+6. Lớp đông: chốt xong thấy ngay hộp có nút.
+
+## Cần chủ SP quyết
+- Lượt chốt có Kỳ vọng: quá 15 phút, hoặc Kỳ vọng do người khác lưu, thì cả lượt không hoàn tác được. Khuyến nghị giữ, vì "tất cả hoặc không" cần Kỳ vọng cũng đảo được.

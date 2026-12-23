@@ -117,6 +117,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [loi, setLoi] = useState<Record<number, string>>({});
   const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
   const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number; luot?: LuotChot } | null>(null);
+  /* Đợt 22b: nút chốt ở chân trang, hộp kết quả (có Hoàn tác) ở trên lưới — lớp đông thì cuộn tới hộp. */
+  const hopKqRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (ketQua?.luot) hopKqRef.current?.scrollIntoView({ block: 'nearest' }); }, [ketQua]);
   const hop = useHopGiaoViec();
   /* N50 (7) (rà PTA ⑨): lớp chi nhánh khác — chỉ tải khi QL mở ô lớp của một em (một lần mỗi lần vào trang). */
   const [lopKhac, setLopKhac] = useState<Lop[]>([]);
@@ -1154,7 +1157,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     </div>
   ));
   const hopKetQua = ketQua && (
-    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
+    <div ref={hopKqRef} role="status" className="flex scroll-my-24 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
       {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
       {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
       {!!ketQua.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: ketQua.luot.huyKv })}</span>}

@@ -202,7 +202,8 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
 
   check('D22b-9 · web: hộp "Đã chốt n HV" có MỘT nút Hoàn tác cho mọi bản ghi của lượt; lớp không chốt được báo ở dòng, không vào hộp giao việc', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8');
-    assert(!src.includes('toast.hoanTac('), 'còn toast Hoàn tác riêng cho từng loại');
+    /* Toast Hoàn tác của "Huỷ quyết định" một HV là việc khác, giữ nguyên. */
+    assert(!src.includes('Đã chuyển {n} HV sang lớp mới') && !src.includes('Đã lưu Kỳ vọng {n} HV'), 'còn toast Hoàn tác riêng cho từng loại');
     assert(src.includes('...kq.dao, ...daoKv]') && !src.includes("'/ky-vong/hoan-tac'"), 'mọi bản ghi của lượt phải vào một lời gọi');
     assert(src.includes('chotDuoc === false') && src.includes('e.lenh?.lopDichId !== x.lop'), 'kiểm lớp chi nhánh khác ngay ở dòng (trừ quyết định giữ nguyên lớp)');
   });
