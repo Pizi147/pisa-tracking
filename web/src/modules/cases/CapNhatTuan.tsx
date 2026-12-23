@@ -5,7 +5,7 @@ import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useKheChan, useNhap, useNhapCho } from '../../ui/KhungPanel.tsx';
+import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useBaoNhapGiu, useKheChan, useNhap, useNhapCho } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { baoNhapPa } from '../../lib/nhapPa.ts';
@@ -619,6 +619,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const daSua = sua ? chupSua !== gocSua : (!trungNhap && !!(outcome || (!coBuoi && progress.trim()) || coTutorGo)) || ngoaiNhap;
   /* Form nằm trong panel việc / Ngăn Case: ✕ · Đóng · "‹ Công việc" là của panel ngoài — báo lên để panel hỏi trước khi bỏ chữ / Quyết định / Lý do (chỉ ở state). */
   useBaoDangSua(daSua);
+  useBaoNhapGiu(!!banNhap);
   /* RC10 (PR-36): form trong thẻ PA của panel Case — Lưu nháp / Lưu ở chân panel ngoài (thấy ngay khi mở); không có chân ngoài → hàng nút dính đáy vùng cuộn. */
   const kheNut = useKheChan(useContext(KhungTrongThe));
   /* AUDIT-1611 A1-13: mở từ nút "Ghi Mini Test" → tên form cùng động từ của nút. */
@@ -660,7 +661,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   );
 
   return (
-    <KhungPanel hd="ket-qua-pa" tieuDe={tieuDe} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose}
+    <KhungPanel hd="ket-qua-pa" tieuDe={tieuDe} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose} nhapGiu={!!banNhap}
       /* Sửa: hạn của lần đã ghi không còn là việc phải làm — không chip hạn. */
       dau={dauViec({ han: sua ? null : pa.miniTestHan ? <ChipHan loai="mini-test" han={pa.miniTestHan} /> : pa.actionDue ? <ChipHan loai="cap-nhat-pa" han={pa.actionDue} /> : null, em: em ?? null, lop, ngCanh: ngCanh ?? tenPa })}
       chan={{

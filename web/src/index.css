@@ -323,6 +323,16 @@
   .luoi-trong-panel .bang > tbody > tr:last-child > td { border-bottom: 0; }
   .luoi-trong-panel .table-scroll:not([data-con-trai]) .bang > tbody > tr:last-child > td { box-shadow: none; }
   .luoi-trong-panel .bang th[data-kieu="chip"] { padding-left: 8px; }
+  /* Đợt 12 mục 7: đệm ô điểm 3 → ô gõ 46 (đủ "14 câu", "vắng W1 DEC" hai dòng); tên HV và chip xuống dòng, không cắt; không vệt mờ (nó phủ lên số khi còn cuộn ở 1280 — cột HV vẫn đứng yên). */
+  .luoi-trong-panel .luoi-du .bang > thead > tr > th[data-kieu="diem"],
+  .luoi-trong-panel .luoi-du .bang > tbody > tr > td[data-kieu="diem"] { padding-left: 3px; padding-right: 3px; }
+  .luoi-trong-panel .luoi-du .bang > tbody > tr > td[data-kieu="chip"] { padding-left: 4px; }
+  .luoi-trong-panel .luoi-du .bang > thead > tr > th[data-kieu="chip"] { padding-left: 4px; }
+  .luoi-du .bang > tbody > tr > td[data-kieu="chip"] *, .luoi-du .o-khong-hoc { white-space: normal !important; }
+  .luoi-du .bang .chip-vuong { height: auto; min-height: 22px; padding: 2px 4px; line-height: 1.25; white-space: normal; text-align: center; }   /* "Không đủ bộ môn" trong cột 64 */
+  .luoi-du .ten-hv { white-space: normal; overflow: visible; }
+  .luoi-du .o-sua [data-phu-odiem] { letter-spacing: -0.02em; }   /* "W1 DEC" 48 px → vừa ô 46 */
+  .luoi-trong-panel .luoi-du .table-scroll[data-con-phai] { mask-image: none; }
   /* G1-11 (mockup L4): lưới lớp thường gọn ở màn hẹp ("Xem dạng bảng") — cột Học viên · Kết quả 128 px (đứng yên), môn cuộn ngang, thấy 2 môn mỗi khung. */
   @media (max-width: 767px) { .luoi-thuong-gon table > colgroup > col:first-child { width: 128px !important; } }
   .luoi-thuong-gon .ten-ho-so { white-space: normal; overflow: visible; }   /* G1-11: tên dài xuống dòng trong cột 200 px, không cắt "…" */
@@ -356,6 +366,7 @@
   @media (min-width: 768px) { body:has(.nv-nut) .vung-toast { bottom: 5.25rem; } }
   body:has([aria-modal="true"]) .vung-toast { top: auto; bottom: 5.25rem; }
   @media (min-width: 1280px) { body:has([aria-modal="true"]) .vung-toast { bottom: 1rem; right: auto; left: 1rem; } }
+  body:has([data-toan]) .vung-toast { bottom: 5.25rem; }   /* Đợt 12: panel rộng hết màn (Thêm HV) — góc trái dưới là nút chân panel, toast đứng trên chân */
   /* v35 b1 (mockup v30 `.man .toast`): Công việc — thông báo ở góc trái dưới, trên cột danh sách, không che chân panel bám mép phải. */
   @media (min-width: 1024px) { body:has(.cv-trang) .vung-toast { bottom: 1.25rem; right: auto; left: 1.5rem; } }
 
@@ -1059,7 +1070,12 @@
     /* Chủ SP 25/11 (ảnh 4 "ưa có điểm" bị cắt): cột Kết quả (chip, cuối) giữ bề rộng của nó — "Chưa có điểm" một dòng không tràn sang ô bên trái;
        các cột ô điểm chia đều phần còn lại. Lưới lớp thường gọn (Kết quả dưới tên) vẫn cột cuối 0. */
     [data-pn] .pn-than .luoi-trong-panel table.bang[data-deu] col[data-kieu="chip"]:last-child:not(.luoi-thuong-gon col) { width: 124px !important; }
-    [data-pn] .pn-than .luoi-trong-panel table.bang[data-deu] col[data-cot="w"] { width: 52px !important; }   /* Đợt 9: cột W chỉ đọc hẹp hơn ô nhập — nhường chỗ cho S */
+    /* Đợt 12 mục 7: lưới FT đủ cột (`.luoi-du`, LuoiFT) — HV phần còn lại (≥ 144) · ô gõ điểm 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 = 676, vừa khung 720. */
+    [data-pn] .pn-than .luoi-du table.bang[data-deu] > colgroup > col[data-cot] { width: 54px !important; }
+    [data-pn] .pn-than .luoi-du table.bang[data-deu] > colgroup > col[data-cot="w"] { width: 42px !important; }
+    [data-pn] .pn-than .luoi-du table.bang[data-deu] > colgroup > col[data-cot="hv"] { width: auto !important; }
+    [data-pn] .pn-than .luoi-du table.bang[data-deu] > colgroup > col:is([data-cot="kv"], [data-cot="ovr"]) { width: 64px !important; }
+    [data-pn] .pn-than .luoi-trong-panel .luoi-du table.bang[data-deu] > colgroup > col[data-cot="kq"][data-kieu="chip"]:last-child { width: 92px !important; }
   }
   [data-pn] .pn-than table.bang[data-deu] > * > tr > :last-child:not(:first-child) { text-align: right; padding-right: 14px; }
   [data-pn] .pn-than table.bang[data-deu] > tbody > tr > :last-child:not(:first-child) > :is(div, span) { width: fit-content; max-width: 100%; margin-left: auto; align-items: flex-end; justify-content: flex-end; }
@@ -2428,6 +2444,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
   .cv-kt .cv-tuan, .cv-kt .cv-them { white-space: nowrap; }
+  /* Đợt 12 mục 26: chữ phụ sau ô chi tiết (chưa có TVV, người phụ trách) — có " · " khi phía trước CÓ VẼ gì (tên việc, lượt, ô kỹ năng, chữ phụ), trống thì không. */
+  .cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-them { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt phần phụ ở cuối trước, tên việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }
@@ -2483,6 +2501,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 @layer components {
   .cv-trang .cvA { grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) var(--cot-han, 118px); column-gap: 12px; }
   .cv-trang .cvA.co-pt { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) minmax(0, 1.35fr) 168px 124px; column-gap: 16px; }
+  /* Yêu cầu của tôi: cột tên vừa đúng tên, Thông tin lấy hết phần còn lại; dài quá thì xuống dòng, không "…" (1440 có cột "Lớp của tôi" bên phải). */
+  @container (min-width: 641px) { .cv-trang .cvA.cvA-yc { grid-template-columns: minmax(88px, max-content) max-content minmax(0, 1fr) var(--cot-han, 118px); } }
+  .cv-trang .cvA-yc .cvA-ct { white-space: normal; }
   .cv-trang :is(.cvA-v, .cv-cot-dau) { padding-inline: 16px; }
   .cv-trang .cvA-v { grid-template-rows: minmax(43px, auto); }
   .cv-trang .cvA-mot { row-gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: clip; }

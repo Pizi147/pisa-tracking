@@ -14,6 +14,7 @@ export const EN_NEN_PANEL = {
   'Bỏ chữ, sang việc khác': 'Discard and open the other task',
   'Bỏ chữ, quay lại': 'Discard and go back',
   '{viec} chưa lưu — chữ đang gõ sẽ mất.': '{viec} is not saved — what you typed will be lost.',
+  '{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.': '{viec}: unsaved text will be lost; the saved draft stays.',
   'Chữ đang gõ vẫn giữ.': 'Your text is kept.',
   /* LUU-HET-PHIEN: lưu gặp 401 — câu tại chỗ lưu + hộp đăng nhập lại. */
   'Phiên đăng nhập đã hết — đăng nhập lại để lưu': 'Your session has expired — sign in again to save',

@@ -236,7 +236,7 @@ export function HoTroHocVienTab() {
   const qsToi = new URLSearchParams(qs);
   qsToi.delete('nguoi');
   const kem = laQuanLy && qs.get('nguoi') === 'tat-ca' ? `/my-work${qsToi.toString() ? `?${qsToi}` : ''}` : null;
-  const { data, loading, error, reload, cu } = useApi<Work>(url, [url], { giuCu: true, hoanTaiLai, kem });
+  const { data, loading, error, reload, cu, refreshing } = useApi<Work>(url, [url], { giuCu: true, hoanTaiLai, kem });
 
   const { homNay } = useNgayNghiepVu();
   /*
@@ -411,8 +411,9 @@ export function HoTroHocVienTab() {
     if (viec && giaoDi.current.has(viec)) conGiu.add(tabCua(giaoDi.current.get(viec)!));   // P1-02: panel còn mở việc vừa giao đi
     if (viec && ngoai.current.has(viec)) conGiu.add(tabCua(ngoai.current.get(viec)!));   // PR-38c (agent PR-40): việc mở bằng link thuộc tab người xem không có (TVV mở việc chính SOS) — tab giữ, panel không rơi về Đang theo dõi
     if (data?.paDangChay?.length) conGiu.add('case-hoc-thuat');   // TU2-4: GV chỉ có PA chưa tới hạn vẫn vào được khối "PA đang chạy"
-    /* N142 b4: đang tìm — tab giữ như khi không tìm, cộng tab chỉ có kết quả ở Đã hoàn thành (`demDx`, máy chủ đếm theo nhóm). */
-    if (dangTim || tt !== 'chua') for (const k of thuTuTab) if ((demDx?.[k] ?? 0) > 0 || (dangTim && dongCuaTab(cuaBan(itemsGoc), k).length)) conGiu.add(k);
+    /* N142 b4: đang tìm — tab giữ như khi không tìm, cộng tab chỉ có kết quả ở Đã hoàn thành (`demDx`, máy chủ đếm theo nhóm).
+       Đợt 12 mục 22: chỉ LỌC LỚP (không gõ tìm, đang xem Chưa hoàn thành) thì không thêm tab chỉ có việc đã xong — mục trống không tự hiện. */
+    if (dangTim || tt !== 'chua') for (const k of thuTuTab) if (((tim || tt !== 'chua') && (demDx?.[k] ?? 0) > 0) || (dangTim && dongCuaTab(cuaBan(itemsGoc), k).length)) conGiu.add(k);
     const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(items), k), homNay) as BadgeTab | null }))
       .filter((x) => (x.badge!.tong ?? x.badge!.n) > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
       .map((x) => (x.badge!.n > 0 ? x : { ...x, badge: null }));
@@ -510,12 +511,17 @@ export function HoTroHocVienTab() {
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
   else if (laQuanLy && !chiChamDiem && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
   if (chiChamDiem) qsDx.set('tabAdmin', '1');
-  /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem. */
+  /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem / lớp đang lọc (Đợt 12 mục 23). */
   const duongLuuTru = (() => {
     const s = new URLSearchParams({ tab: 'viec', nguon: 'cv' });
     if ((TAB_CV as readonly string[]).includes(tab) && !chiChamDiem) s.set('nhom', tab);   // tab Admin (Điểm, Báo cáo PH) không là nhóm của Lưu trữ
     if (tim) s.set('q', q.trim());
     if (xemMotGv) s.set('nguoi', String(nguoi));
+    if (lopLoc) {
+      s.set('lopViec', String(lopLoc));   // không đặt `lop`: đó là tham số link trỏ tới lớp, Lưu trữ sẽ bỏ chi nhánh mặc định
+      const ma = phang(dsGoc).find((x) => x.classId === lopLoc)?.classCode;   // chỉ để ghi trên nút bỏ lọc ở Lưu trữ
+      if (ma) s.set('maLop', ma);
+    }
     return `/hoc-vien/luu-tru?${s}`;
   })();
   const taiDx = useDaXong(coMucDx && (tt !== 'chua' || dangTim) ? `/my-work/da-xong?${qsDx}` : null);
@@ -1031,7 +1037,8 @@ export function HoTroHocVienTab() {
           setParams(next, { replace: true });
         })}
         /* N274 (PR-59, thay VAI-1): Lead TVV "Của TVV", Lead BPXL "Của BPXL". NHẸ HƠN PR-2a: "Của GV · n" = số quá hạn. */
-        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined }))} />
+        muc={LOC_NGUOI_VIEC.map((k) => ({ key: k, nhan: k === 'gv' && laLeadTvv ? t('Của TVV') : k === 'gv' && laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k], so: k === 'gv' ? soGvQuaHan || null : null, title: k === 'gv' && soGvQuaHan ? t('{n} quá hạn', { n: soGvQuaHan }) : undefined,
+          doc: k === 'gv' && soGvQuaHan ? `${laLeadTvv ? t('Của TVV') : laLeadBpxl ? t('Của BPXL') : LOC_NGUOI_VIEC_LABEL[k]}, ${t('{n} quá hạn', { n: soGvQuaHan })}` : undefined }))} />
     </span>
   );
   const elChonGv = coPhamVi && laViec && nhanChon && (
@@ -1220,7 +1227,7 @@ export function HoTroHocVienTab() {
         {tab === 'theo-doi' && <div className="flex items-center gap-2 [&>*:not(.cv-tim)]:shrink-0">{elTim}<div ref={setKhuLocTheo} className="contents" /></div>}
       </div>
 
-        <div id="cv-tab-than" role="region" aria-label={khanXuyen ? t('Khẩn cấp') : tenTab(tab)} className={`cv-than lg:isolate ${coPanel || coBen ? 'lg:[container:cv-ds/inline-size]' : ''} ${anTrenDienThoai} ${xemLopHep ? 'max-lg:hidden' : ''} ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined}>
+        <div id="cv-tab-than" role="region" aria-label={khanXuyen ? t('Khẩn cấp') : tenTab(tab)} className={`cv-than lg:isolate ${coPanel || coBen ? 'lg:[container:cv-ds/inline-size]' : ''} ${anTrenDienThoai} ${xemLopHep ? 'max-lg:hidden' : ''} ${cu ? 'dang-tai-lai' : ''}`} aria-busy={cu || undefined} {...{ inert: cu && refreshing ? '' : undefined }}>
           {/* V5: lỗi tải chỉ ở vùng danh sách — đầu trang, bộ lọc giữ. */}
           {error && ((error.status === 403 || error.status === 404) && xemMotGv ? (
             /* N141 (mockup v34 a11): link người ngoài đội (403) hoặc không còn (404) — nói lý do + đường về, không trang lỗi. */

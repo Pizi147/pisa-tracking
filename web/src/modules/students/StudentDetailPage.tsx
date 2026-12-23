@@ -260,7 +260,7 @@ export default function StudentDetailPage() {
   };
 
   /** N48: người xem vào hồ sơ CHỈ nhờ ngoại lệ lớp cũ (máy chủ `chiXemLopCu`) — nhãn + dải chỉ xem; quyền ghi máy chủ đã tắt. */
-  const lopCu = data.viewer?.lopCu as { den: string; lopCu: string | null; tu: string | null; lopMoi: string | null; gvcn: string | null } | null | undefined;
+  const lopCu = data.viewer?.lopCu as { den: string | null; lopCu: string | null; tu: string | null; lopMoi: string | null; gvcn: string | null } | null | undefined;
   const emHs = emCuaHoSo(data);
   const dsViec: Viec[] = data.dauHoSo?.viec?.cuaBan ?? [];
   /**
@@ -323,7 +323,8 @@ export default function StudentDetailPage() {
       <div>
         <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
-          dsDuPhong={lopTruocSau ? async () => {
+          /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */
+          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async () => {
             const r = await api.get<{ id: number; fullName: string; archived: boolean }[]>(`/classes/${lopTruocSau.id}/roster?chiId=1`);   // PR-TD2-b
             const ds = r.filter((x) => !x.archived);
             /* OV-11d (HV-24): em đang Tạm dừng vẫn giữ lớp — mở thẳng hồ sơ em vẫn có Trước · n/N · Sau (danh sách lớp chỉ có em đang học). */
@@ -398,9 +399,11 @@ export default function StudentDetailPage() {
               })()}
             </div>
           </div>
-          {lopCu && <DaiChiXem>{lopCu.gvcn
-            ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den), gvcn: lopCu.gvcn })
-            : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den) })}</DaiChiXem>}
+          {lopCu && <DaiChiXem>{(() => {
+            const p = { lop: lopCu.lopMoi ?? '—', tu: lopCu.tu ? ngayNgan(lopCu.tu) : '—', den: ngayNgan(lopCu.den), gvcn: lopCu.gvcn ?? '' };
+            if (!lopCu.den) return lopCu.gvcn ? t('Đã sang {lop} từ {tu} · GV lớp {lop}, GVCN {gvcn} làm việc', p) : t('Đã sang {lop} từ {tu} · GV lớp {lop} làm việc', p);
+            return lopCu.gvcn ? t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc', p) : t('Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc', p);
+          })()}</DaiChiXem>}
           {data.archivedAt ? <TomTatLuuTru studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} />
             : <DongThongTin tt={data.dauHoSo.thongTin} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               /* L6 / 2.3 (chủ SP 13/11) · ③ K5: GV lớp (không sửa thẳng Target) — nhắc + "Đề xuất sửa" ở ô Target, thay việc "Điền Target" (không vào số việc). */

@@ -31,6 +31,7 @@ export type LoaiHoanTac = 'tam_dung' | 'ket_thuc' | 'quay_lai';
  */
 export function loaiHoanTac(status: string, c: ViecCuoi | null): LoaiHoanTac | null {
   const a = c?.after; const b = c?.before;
+  if (c?.action === 'student.rejoin_undo') return status === 'finished' && a?.veKetThuc ? 'ket_thuc' : null;   // Hoàn tác Học lại đưa em về lần Kết thúc học — vẫn đảo được
   if (!c || c.action.endsWith('_undo') || a?.buocTiep) return null;
   if (c.action === 'student.rejoin') return status === 'active' && a?.quayLai ? 'quay_lai' : null;
   if (c.action !== 'student.status' || a?.status !== status) return null;
@@ -106,7 +107,7 @@ export const DA_THI_THAT_SQL = (cy: string) =>
  */
 export const CASE_SAU_THI_SQL = (sc: string, sid: string) => `EXISTS (SELECT 1 FROM learning_cycles cyx WHERE ${DA_THI_THAT_SQL('cyx')} AND cyx.id = COALESCE(${sc}.cycle_id,
   (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = ${sc}.attempt_id),
-  (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ${sid} AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(${sc}.created_at, 1, 10)
+  (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ${sid} AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= date(${sc}.created_at, '+7 hours')
     ORDER BY cyz.seq DESC LIMIT 1)))`;
 /** N46: như `CASE_SAU_THI_SQL` cho việc gắn LƯỢT (Phối hợp SOS) — lộ trình của lượt đã có KQ thi thật. `a` bí danh `assessment_attempts`. */
 export const LUOT_SAU_THI_SQL = (a: string) => `EXISTS (SELECT 1 FROM learning_cycles cyx WHERE cyx.id = ${a}.cycle_id AND ${DA_THI_THAT_SQL('cyx')})`;

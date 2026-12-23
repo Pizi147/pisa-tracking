@@ -94,7 +94,7 @@ export function datLaiHanKhiHocTiep(studentId: number, cycleId: number, ngay: st
   /* Case mở của lộ trình — cùng cách `CASE_SAU_THI_SQL` (tamDung.ts). */
   const caseIds = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.student_id = ?1 AND sc.status != 'done' AND COALESCE(sc.cycle_id,
       (SELECT ax.cycle_id FROM assessment_attempts ax WHERE ax.id = sc.attempt_id),
-      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= substr(sc.created_at, 1, 10)
+      (SELECT cyz.id FROM learning_cycles cyz WHERE cyz.student_id = ?1 AND cyz.route IS NOT NULL AND substr(cyz.started_at, 1, 10) <= date(sc.created_at, '+7 hours')
         ORDER BY cyz.seq DESC LIMIT 1)) = ?2`).all(studentId, cycleId) as any[]).map((r) => r.id as number);
   const ds = caseIds.length ? hanTheoLuat(conn, caseIds, ngay).filter((v) => v.moi > v.han) : [];
   if (ds.length) ghiHanMoi(conn, ds.map((v) => [v.loai, v.id, v.moi]));
@@ -293,7 +293,7 @@ export function kyCuoiXong(ds: readonly { caseId: number; moc: string }[]): Set<
   for (const r of conn.prepare(`SELECT sc.id, sc.han_xac_nhan, sc.mo_ta_luc, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.han_them_pa,
         NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') AS chua_mo_ta,
         EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro'
-                  AND NOT ${CHO_DOI_PA('iv')} AND substr(iv.created_at, 1, 10) < json_extract(j.value, '$[1]')) AS pa_cho,
+                  AND NOT ${CHO_DOI_PA('iv')} AND date(iv.created_at, '+7 hours') < json_extract(j.value, '$[1]')) AS pa_cho,
         (sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
           AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled')) AS cho_them_pa
       FROM json_each(?) j JOIN sos_cases sc ON sc.id = json_extract(j.value, '$[0]') WHERE sc.status != 'done'`).all(JSON.stringify([...moc])) as any[]) {

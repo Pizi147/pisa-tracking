@@ -325,10 +325,10 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] underline-offset-2 hover:underline max-sm:min-h-11';
   const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
-    : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc.slice(0, 10))} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
+    : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc)} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
     /* N308 (chủ SP 21/12): bỏ "○"; chỉ NGÀY hạn tô màu theo mức. */
     : x.trangThai === 'moi' ? <span className="font-semibold">{t('Chờ xử lý')}{x.han ? <> · {t('hạn')} <span className={LOP_MUC_HAN[mucHan(x.han, homNay)]}><DauHan muc={mucHan(x.han, homNay)} />{ngayNgan(x.han)}</span></> : null}</span>
-    : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc.slice(0, 10)).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
+    : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
   const dongLs = (rows: DongThoiGianYt[], vpm: Map<number, VpDong>): DongLs31[] => rows.filter((x) => laDongLs(x)).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {
       const ten = x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham;
@@ -429,7 +429,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     const l = x.baoPh?.lan;
     if (!hoi && l) return <><span className="text-sm font-semibold text-ok">✓ {l.ketQua === 'da_bao' ? t('Đã báo PH · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) }) : t('Chưa liên hệ được · {ngay}', { ngay: ngayNgan(l.ngay).slice(0, 5) })}</span>
       {l.noiDung && <span className="whitespace-pre-line break-words text-[color:var(--text)]">{l.noiDung}</span>}</>;
-    if (hoi && x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan((x.traLoiLuc ?? '').slice(0, 10)).slice(0, 5) })}</span>
+    if (hoi && x.traLoi) return <><span className="text-sm font-semibold text-ok">✓ {t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc).slice(0, 5) })}</span>
       <span className="whitespace-pre-line break-words text-dim">{x.traLoi}</span></>;
     return <span className="text-dim">{t('Xong')}</span>;
   };

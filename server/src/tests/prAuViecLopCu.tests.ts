@@ -63,6 +63,8 @@ export async function runPrAuViecLopCuTests(t: any) {
       assert(lopCuXem(P.coreTeacher, em.sid, sau)?.den === '9999-12-31', 'bàn giao mở: xem tới khi xong');
       assert(can(P.coreTeacher, PERMISSIONS.STUDENT_VIEW, { studentId: em.sid, date: sau }), 'bàn giao mở: STUDENT_VIEW ngày 35');
       assert(!can(P.coreTeacher, PERMISSIONS.STUDENT_EDIT, { studentId: em.sid, date: sau }), 'vẫn chỉ đọc');
+      /* Đợt 12 mục 1: chưa có ngày hết hạn → hồ sơ không trả ngày giả (màn bỏ "bạn xem tới …"). */
+      assert((studentProfile(P.coreTeacher, em.sid) as any).viewer.lopCu?.den === null, 'bàn giao mở: hồ sơ không có ngày xem tới');
       conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ? WHERE id = ?').run(new Date().toISOString(), id);
       xoaNho();
       assert(lopCuXem(P.coreTeacher, em.sid, sau) === null, 'bàn giao xong, quá 30 ngày → hết');

@@ -53,7 +53,7 @@ import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khung
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { docTaoViec } from '../worklist/tuyenLe.ts';
+import { docTaoViec, tinKetThuc, traTinKetThuc } from '../worklist/tuyenLe.ts';
 
 
 /** Lộ trình FT có kết quả thi thật (cùng nghĩa `!canChoThiThat`): đủ 4 kỹ năng, "Không thi", hoặc kết quả CŨ (Overall / kết luận chọn tay). */
@@ -430,7 +430,7 @@ type GhiBuocTiep = {
   /** N254: Số lượng MT trước / sau khi Học tiếp đổi (Hoàn tác trả lại) · Thứ Hai Học tiếp hẹn đã áp (ô Bắt đầu đã lưu ghi tuần đó). */
   soMtCu?: number | null; soMtMoi?: number | null; batDauTuan?: string;
 };
-type TruocDoi = { vao: ChonBuocTiepVao; kq?: string; truoc?: TruocDoi | null; batDauTuan?: string };   // N254: tuần Học tiếp đã bắt đầu — Hoàn tác về đúng tuần đó
+type TruocDoi = { vao: ChonBuocTiepVao; kq?: string; truoc?: TruocDoi | null; batDauTuan?: string; /** Tin "Kết thúc học" lúc Đổi (`tinKetThuc`). */ tin?: Record<string, unknown>[] };   // N254: tuần Học tiếp đã bắt đầu — Hoàn tác về đúng tuần đó
 /** Bản chụp mới nhất của lộ trình (hai tham số: cycle_id, cycle_id). */
 const BAN_CHUP_MOI = 'cycle_id = ? AND lan = (SELECT MAX(lan) FROM ban_chup_lo_trinh WHERE cycle_id = ?)';
 
@@ -630,7 +630,7 @@ function datHuong(cycleId: number, chon: LuaChonSauThi, routeMoi: string | null,
 }
 
 /** POST /cycles/:id/buoc-tiep — chọn (hoặc đổi) bước tiếp. Một giao dịch: hoàn tác lựa chọn cũ → làm cái mới → ghi lựa chọn + mốc Hành trình + nhật ký. */
-export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepVao, o: { truoc?: TruocDoi | null; kq?: string; hoanTac?: boolean; batDauTuan?: string } = {}) {
+export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepVao, o: { truoc?: TruocDoi | null; kq?: string; hoanTac?: boolean; batDauTuan?: string; tin?: TruocDoi['tin'] } = {}) {
   const c0 = docLoTrinh(cycleId);
   if (!c0) throw notFound('Không tìm thấy lộ trình');
   if (!chonDuoc(p, c0)) throw forbidden(CHI_QL);
@@ -690,7 +690,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
     const quayLaiTuTamDung = cu.buoc_tiep === 'tam_dung' && chon === 'lo_trinh_moi';
     /* HOTFIX-MO-KHOA: lựa chọn Kết thúc / Tạm dừng ghi trước #1172 (không `vao`) — Hoàn tác sau Đổi vẫn về đúng nó. */
     const vaoCu = gCu.vao ?? (cu.buoc_tiep === 'ket_thuc' || cu.buoc_tiep === 'tam_dung' ? { chon: cu.buoc_tiep } : null);
-    const truoc: TruocDoi | null = o.truoc !== undefined ? o.truoc : cu.buoc_tiep && vaoCu && !quayLaiTuTamDung ? { vao: vaoCu, kq: gCu.kq, truoc: gCu.truoc ?? null, ...(gCu.batDauTuan ? { batDauTuan: gCu.batDauTuan } : {}) } : null;
+    const truoc: TruocDoi | null = o.truoc !== undefined ? o.truoc : cu.buoc_tiep && vaoCu && !quayLaiTuTamDung ? { vao: vaoCu, kq: gCu.kq, truoc: gCu.truoc ?? null, ...(gCu.batDauTuan ? { batDauTuan: gCu.batDauTuan } : {}), ...(cu.buoc_tiep === 'ket_thuc' && chon !== 'ket_thuc' ? { tin: tinKetThuc(cu.student_id) } : {}) } : null;
     const ghi: GhiBuocTiep = { thamSo, kq: o.kq ?? dauKq(kemKqHocTiep(cu)), vao, ...(cu.em_archived ? { tuLuuTru: nowIso() } : {}), ...(truoc ? { truoc } : {}), ...(ghiChu ? { ghiChu } : {}), ...(lt ? { loTrinhMoi: { route: lt.route, routeTen: lt.routeTen, boTarget: lt.boTarget, monDangKy: lt.monDangKy, soMt: lt.soMt, cuoiId: cycleId } } : {}) };
     /* OV-13m: em Tạm dừng sau thi → Lộ trình mới = Quay lại học (hạn tính lại từ hôm nay), không gỡ Tạm dừng; hoàn tác thì Tạm dừng lại. */
     if (quayLaiTuTamDung) {
@@ -723,6 +723,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       else if (gCu.giuKetThuc?.ketThucHoc) ghi.ketThucHoc = true;   // về từ Hẹn đã giữ nguyên Kết thúc (trên)
       if (!(conn.prepare('SELECT archived_at FROM students WHERE id = ?').get(c.student_id) as any).archived_at) { archiveStudent(q, c.student_id); ghi.luuTru = true; }
       else if (gCu.giuKetThuc?.luuTru) ghi.luuTru = true;
+      if (o.tin) traTinKetThuc(c.student_id, o.tin);   // Hoàn tác về "Kết thúc học": tin như cũ, không báo lại
     } else if (chon === 'tam_dung') {
       if (c.status === 'active') {
         conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`).run(ngayDung, cycleId);
@@ -848,7 +849,7 @@ export function boChonBuocTiep(p: Principal, cycleId: number, motBuoc = false) {
   let truoc = g.truoc;
   while (c.buoc_tiep_hen && !motBuoc && truoc?.vao && truoc.vao.chon === c.buoc_tiep && truoc.vao.batDau) truoc = truoc.truoc ?? undefined;
   if (truoc?.vao) {
-    try { return chonBuocTiep(p, cycleId, truoc.vao, { truoc: truoc.truoc ?? null, kq: truoc.kq, hoanTac: true, batDauTuan: truoc.batDauTuan }); }
+    try { return chonBuocTiep(p, cycleId, truoc.vao, { truoc: truoc.truoc ?? null, kq: truoc.kq, hoanTac: true, batDauTuan: truoc.batDauTuan, tin: truoc.tin }); }
     catch (e) { if (e instanceof HttpError && (e.status === 400 || e.status === 409)) throw conflict(KHONG_HOAN_TAC); throw e; }   // vd Hẹn cũ đã qua tuần
   }
   return tx(() => {

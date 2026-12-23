@@ -12,7 +12,7 @@ import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, tichNoiDung, type KetQuaBaoPh } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
@@ -349,7 +349,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         <ThanViec gv={nhieuThe ? { ...gv, g: { ...g, moTaTuDong: null, viecChinh: null, viPham: null } } : gv} tuyen={v.tuyen} khongTuyen={nhieuThe} tenHv={em?.ten} onDaDoi={daiDoi} onDoi={reload}
           sauMoTa={sauMoTa} nhanXet={nxSos && <MucNhanXetGv moTa={nxSos} />} rieng={rieng.length > 0 && rieng} thaoTac={{ ...thaoTacChung, hoanThanh }}
           chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? (nds.every((x) => x.traLai.length) ? t('Chờ GV sửa') : t('Tích nội dung đã báo')) : null}
-          nhatKy={v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== l.luc.slice(0, 10) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu] }))} />
+          nhatKy={v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== ngayTheoGioVN(l.luc) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu] }))} />
       </div>
     </KhungPanel>
   );

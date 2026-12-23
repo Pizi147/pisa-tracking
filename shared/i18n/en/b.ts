@@ -63,9 +63,7 @@ const EN_B_WEB = {
   'một GV…': 'a teacher…',
   'Tất cả trong phạm vi': 'All in scope',
   'Chọn giáo viên…': 'Pick a teacher…',
-  'Xem việc của': 'Tasks of',
   'Người phụ trách': 'Owner',
-  'Bỏ chọn giáo viên, về Tất cả trong phạm vi': 'Clear teacher, back to All in scope',
   'Chọn giáo viên': 'Pick a teacher',
   'Kết quả PA': 'PA result',
   'một GV': 'a teacher',
@@ -461,6 +459,7 @@ const EN_B_WEB = {
   '· dời từ': '· moved from',
   'HV có làm bài? Số câu đúng': 'Did they sit? Correct answers',
   'Số câu đúng': 'Correct answers',
+  'hạn ghi': 'record by',
   'HV có làm bài?': 'Did they sit?',
   'Task {x} chưa có · ': 'Task {x} missing · ',
   'Writing = (Task 1 + Task 2 × 2) / 3 khi đủ hai task': 'Writing = (Task 1 + Task 2 × 2) / 3 once both tasks are in',
@@ -618,6 +617,8 @@ const EN_B_WEB = {
   'giữ': 'kept',
   /* N48 (AU-VIEC-3): GV / GVCN lớp cũ xem hồ sơ chỉ đọc 30 ngày. */
   'Lớp cũ · chỉ xem': 'Former class · view only',
+  'Đã sang {lop} từ {tu} · GV lớp {lop}, GVCN {gvcn} làm việc': 'Moved to {lop} from {tu} · {lop} teachers and core teacher {gvcn} take the tasks',
+  'Đã sang {lop} từ {tu} · GV lớp {lop} làm việc': 'Moved to {lop} from {tu} · {lop} teachers take the tasks',
   'Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop}, GVCN {gvcn} làm việc': 'Moved to {lop} from {tu} · visible to you until {den} · {lop} teachers and core teacher {gvcn} take the tasks',
   'Đã sang {lop} từ {tu} · bạn xem tới {den} · GV lớp {lop} làm việc': 'Moved to {lop} from {tu} · visible to you until {den} · {lop} teachers take the tasks',
   'đã đạt {tg} · gợi ý +1.0': 'reached {tg} · suggested +1.0',   // N50 (12): Lộ trình mới sau khi đạt Target

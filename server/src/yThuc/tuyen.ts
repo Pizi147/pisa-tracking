@@ -1529,7 +1529,7 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
     const dang = t.buoc.filter((b) => khongPhaiCon(b) && b.trangThai === 'dang');
     const som = dang.filter((b) => b.han).map((b) => ({ han: b.han, gio: gioCua(b).gio ?? null })).sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio))[0], han = som?.han ?? null, gio = som?.gio ?? null;
     ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: x.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null, cn: t.cn,
-      nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
+      nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc)}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
       han, gio, quaHan: daQuaHan(han, gio, homNay, luc), ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: t.loai === 'phoi_hop' ? [...new Set([...d.viec, ...t.buoc.flatMap((b) => (b.viec?.loai === 'bao_ph' ? [`bao_ph:${b.viec.id}`] : []))])] : d.viec,   // N279 ③ + N258: Trao đổi với PH của SOS gộp vào dòng SOS

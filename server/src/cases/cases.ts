@@ -170,11 +170,17 @@ export function tenNganCaseSv(c: { id: number; category?: string | null; topic?:
   return [kn ? `Case ${kn}` : 'Case', mt ? `MT${mt}` : null].filter(Boolean).join(' · ');
 }
 
+/** Điểm ĐANG CÓ của mốc mở / lặp (bảng `case_milestones m`) — sửa điểm sau khi Case mở thì dải Điểm theo số mới, như bảng Mock Test.
+ *  Mốc không gắn lượt / lượt không có ô của môn → số đã chụp; ô có mà chưa có điểm → NULL (lùi về lượt có điểm trước). */
+export const DIEM_DANG_CO = `CASE WHEN m.kind IN ('opened', 'repeat') THEN
+  (SELECT CASE WHEN COUNT(*) = 0 THEN m.band ELSE MAX(s.band) END FROM sos_cases mc JOIN assessment_scores s
+      ON s.attempt_id = m.attempt_id AND s.skill = COALESCE(mc.category, mc.topic) WHERE mc.id = m.case_id) ELSE m.band END`;
+
 /** Các mốc của một Case, cũ trước mới sau — màn Case đọc từ trên xuống là ra câu chuyện. */
 export function milestonesOf(caseId: number) {
   return (db()
     .prepare(
-      `SELECT m.*, u.full_name AS actor_name, (SELECT a.kind FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_kind,
+      `SELECT m.*, ${DIEM_DANG_CO} AS diem_dang_co, u.full_name AS actor_name, (SELECT a.kind FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_kind,
              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_class_id FROM case_milestones m
          LEFT JOIN users u ON u.id = m.created_by
         WHERE m.case_id = ? ORDER BY m.occurred_on, m.id`,
@@ -184,7 +190,7 @@ export function milestonesOf(caseId: number) {
       id: m.id, kind: m.kind, attemptId: m.attempt_id, attemptNo: m.attempt_no, dot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no) : null,
       /* PR-UXF-b (G5): mốc MT bấm được tới đúng đợt (FT → hồ sơ Mock; lớp thường → bảng điểm lớp). */
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
-      band: m.band, expectation: m.expectation, sosLevel: m.sos_level,
+      band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
       occurredOn: m.occurred_on, note: m.note, actorName: m.actor_name,
     }));
 }
@@ -1737,6 +1743,12 @@ export function hoanTacXacNhanCaseS(p: Principal, caseId: number) {
   });
 }
 
+/** Tin "Khẩn cấp" của việc theo luật (`khanDong.ts`: khoá `khan-dong:{dòng}:{người giữ}`, entity = HV nên không trúng câu xoá theo Case / PA) — gỡ theo, không thì bấm ra "Không tìm thấy việc". */
+/** Loại dòng `/my-work` gắn một Case / PA (khoá `{loại}:{id}`); `LUOT_S` khoá theo lượt của Case Speaking. Thêm loại dòng gắn Case mà thiếu ở đây: phép kiểm XCP-1b đỏ. */
+export const DONG_CUA_CASE = ['cause', 'ghi_nhan_xet', 'support', 'owner', 'nhan_case'] as const;
+export const DONG_CUA_PA = ['xnpa', 'action', 'moc'] as const;
+export const DONG_CUA_LUOT_S = ['xem_nx_s'] as const;
+const KHAN_CUA = (loai: readonly string[], id: string) => loai.map((l) => `dedup_key GLOB 'khan-dong:${l}:' || ${id} || ':*'`).join(' OR ');
 /** Câu xoá con → cha của MỘT PA (tham số ?1 = id PA). Tệp đọc riêng trước để xoá trong kho SAU khi chốt. */
 const PA_F = 'SELECT id FROM case_followups WHERE intervention_id = ?1';
 const CAU_XOA_PA: readonly string[] = [
@@ -1747,6 +1759,7 @@ const CAU_XOA_PA: readonly string[] = [
   `DELETE FROM attachments WHERE owner_type = 'case_intervention' AND owner_id = ?1`,
   `DELETE FROM journey_events WHERE ref_table = 'case_interventions' AND ref_id = ?1`,
   `DELETE FROM notifications WHERE entity_type = 'case_intervention' AND entity_id = ?1`,
+  `DELETE FROM notifications WHERE ${KHAN_CUA(DONG_CUA_PA, 'CAST(?1 AS INTEGER)')}`,
   `DELETE FROM case_interventions WHERE id = ?1`,
 ];
 /** Câu xoá con → cha của MỘT Case báo tay (tham số ?1 = id Case) — mọi bảng trỏ `sos_cases` / PA của nó (đối chiếu `schema.sql`, như `xoaHocVien`). */
@@ -1764,6 +1777,9 @@ const CAU_XOA_CASE: readonly string[] = [
   `DELETE FROM attachments WHERE (owner_type = 'sos_case' AND owner_id = ?1) OR (owner_type = 'case_intervention' AND owner_id IN (${CASE_I}))`,
   `DELETE FROM journey_events WHERE (ref_table = 'sos_cases' AND ref_id = ?1) OR (ref_table = 'case_interventions' AND ref_id IN (${CASE_I}))`,
   `DELETE FROM notifications WHERE (entity_type = 'sos_case' AND entity_id = ?1) OR (entity_type = 'case_intervention' AND entity_id IN (${CASE_I}))`,
+  `DELETE FROM notifications WHERE dedup_key GLOB 'khan-dong:*' AND (${KHAN_CUA(DONG_CUA_CASE, 'CAST(?1 AS INTEGER)')}
+     OR EXISTS (SELECT 1 FROM sos_cases s WHERE s.id = ?1 AND s.topic = 'speaking' AND (${KHAN_CUA(DONG_CUA_LUOT_S, 's.attempt_id')}))
+     OR EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = ?1 AND (${KHAN_CUA(DONG_CUA_PA, 'i.id')})))`,
   `DELETE FROM case_interventions WHERE case_id = ?1`,
   `DELETE FROM case_issues WHERE case_id = ?1`,
   `DELETE FROM case_sources WHERE case_id = ?1`,
@@ -3328,7 +3344,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
       issueBranch: issueBranchOf(tachMaNhom(r.primary_ref).ma),
       status: r.status as string,
       disposition: r.disposition,
-      detectedAt: r.detected_at ?? (r.created_at ?? '').slice(0, 10),
+      detectedAt: r.detected_at ?? ngayTheoGioVN(r.created_at) ?? '',
       reporterName: r.reporter_name ?? null,
       ownerUserId: r.owner_user_id ?? null,
       ownerName: r.owner_name ?? null,
@@ -3921,7 +3937,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   /* PR-S5F-a: Case đã đi theo em sang lộ trình mới — PA bổ trợ bắt đầu TRƯỚC lộ trình này là PA của lớp cũ (người dạy cũ ghi tiếp). */
   const batDauLoTrinh: string | null = c.lo_trinh_bat_dau ?? null;   // đọc sẵn trong câu Case của bảng kỹ năng — không thêm câu mỗi thẻ
   const laPaLopCu = (iv: any) => iv.kind === 'bo_tro' && !!batDauLoTrinh
-    && String(iv.cycle_started_on ?? iv.started_date ?? iv.planned_date ?? iv.created_at ?? '').slice(0, 10) < batDauLoTrinh;
+    && (ngayTheoGioVN(iv.cycle_started_on ?? iv.started_date ?? iv.planned_date ?? iv.created_at) ?? '') < batDauLoTrinh;
 
   const plans = ivs.map((iv) => {
     const last = follows.find((f) => f.intervention_id === iv.id && f.outcome) ?? null;
@@ -4064,7 +4080,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
     backfilledBy: c.origin_kind === 'backfill'
       ? ((conn.prepare('SELECT full_name FROM users WHERE id = ?').get(c.reported_by) as any)?.full_name ?? null)
       : null,
-    backfilledOn: c.origin_kind === 'backfill' && c.created_at ? String(c.created_at).slice(0, 10) : null,
+    backfilledOn: c.origin_kind === 'backfill' ? ngayTheoGioVN(c.created_at) : null,
     /* Số bằng chứng của Case (PR-HV) — để nhãn "Bằng chứng (n)" thu gọn mà không phải tải danh sách tệp. Đếm sẵn cả bảng (AN-8). */
     attachmentCount: soBangChung.get(caseId) ?? 0,
     /** PR-LT2a: khối PA Bổ trợ (xem `boTroCuaCase`) — `null` với Case không có PA bổ trợ. */
@@ -5312,13 +5328,13 @@ export function SQL_GV_CU_GHI_PA(iv: string, sid: string): string { return `SELE
      AND EXISTS (SELECT 1 FROM enrollments x WHERE x.student_id = cur.student_id AND x.id != cur.id AND x.status IN ('transferred', 'completed')
                    AND substr(x.ended_at, 1, 10) = substr(cur.started_at, 1, 10)
                    AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = x.class_id AND ta.user_id = ${iv}.performer_user_id AND ta.status = 'active'))
-     AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND substr(f.created_at, 1, 10) >= substr(cur.started_at, 1, 10))
+     AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND date(f.created_at, '+7 hours') >= substr(cur.started_at, 1, 10))
    ORDER BY cur.id DESC LIMIT 1), ''),
    COALESCE((SELECT date(dg.hieu_luc, '-7 days') FROM doi_phan_cong dg
    WHERE dg.nguoi_cu = ${iv}.performer_user_id AND dg.trang_thai = 'da_ap' AND dg.nguoi_moi IS NOT NULL AND dg.nguoi_moi != dg.nguoi_cu
      AND dg.class_id IN (SELECT eg.class_id FROM enrollments eg WHERE eg.student_id = ${sid} AND eg.status = 'active')
      AND ${SQL_DOI_KHOP_CASE('dg', `(SELECT scg.category FROM sos_cases scg WHERE scg.id = ${iv}.case_id)`)}
-     AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND substr(f.created_at, 1, 10) >= dg.hieu_luc)
+     AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.intervention_id = ${iv}.id AND date(f.created_at, '+7 hours') >= dg.hieu_luc)
    ORDER BY dg.hieu_luc DESC LIMIT 1), '')), '') AS ngay`; }
 /** Cột `gv_cu_ngay` cho câu đọc PA sẵn có (0 câu thêm) — chỉ tính ở PA tự tạo đang chạy có Người dạy. */
 export function COT_GV_CU_NGAY(iv: string, sid: string): string { return `CASE WHEN ${iv}.status IN ('planned', 'started') AND COALESCE(${iv}.preset, 0) != 1

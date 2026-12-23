@@ -101,7 +101,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
-        AND (sc.han_xac_nhan BETWEEN ? AND ? OR sc.han_them_pa BETWEEN ? AND ? OR COALESCE(sc.detected_at, substr(sc.created_at, 1, 10)) BETWEEN date(?, '-7 day') AND ?)`,
+        AND (sc.han_xac_nhan BETWEEN ? AND ? OR sc.han_them_pa BETWEEN ? AND ? OR COALESCE(sc.detected_at, date(sc.created_at, '+7 hours')) BETWEEN date(?, '-7 day') AND ?)`,
   ).all(json, c.tu, c.cuoi, c.tu, c.cuoi, c.tu, c.cuoi) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };

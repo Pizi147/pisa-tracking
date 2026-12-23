@@ -74,7 +74,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
 
   /* Mô tả Case đang mở (bàn giao cần dù viết từ trước khoảng) + Tiến triển của lần ghi kết quả PA trong khoảng — một câu. */
   for (const r of conn.prepare(
-    `SELECT sc.student_id AS student_id, sc.topic AS topic, 'case' AS loai, substr(COALESCE(sc.detected_at, sc.created_at), 1, 10) AS ngay, sc.summary AS chu, sc.id AS k,
+    `SELECT sc.student_id AS student_id, sc.topic AS topic, 'case' AS loai, substr(COALESCE(sc.detected_at, date(sc.created_at, '+7 hours')), 1, 10) AS ngay, sc.summary AS chu, sc.id AS k,
             NULL AS pa_kind, NULL AS pa_mo_ta, NULL AS tien_trien, sc.reported_by AS nguoi_id, u.full_name AS nguoi
        FROM sos_cases sc LEFT JOIN users u ON u.id = sc.reported_by
       WHERE sc.student_id IN (${DS_JSON}) AND sc.status != 'done' AND sc.tam = 0 AND NULLIF(TRIM(sc.summary), '') IS NOT NULL

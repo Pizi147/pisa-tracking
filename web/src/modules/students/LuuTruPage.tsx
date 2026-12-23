@@ -121,6 +121,7 @@ export default function LuuTruPage() {
     if (tu) s.set('tu', tu);
     if (den) s.set('den', den);
     if (params.get('nguoi')) s.set('nguoi', params.get('nguoi')!);
+    if (params.get('lopViec')) s.set('lop', params.get('lopViec')!);
     return `/my-work/da-xong?${s}`;
   })();
   const viec = useDaXong(tab === 'viec' ? qsViec : null);
@@ -337,6 +338,8 @@ export default function LuuTruPage() {
           <span aria-hidden className="text-faint">–</span>
           <span className="min-w-0 flex-1 sm:w-[150px] sm:flex-none"><ONgay kieu="ngay" value={den} toiThieu={tu || null} ariaLabel={t('Hoàn thành đến ngày')} gon nutTrong onChange={(v) => setParam({ den: v || null })} /></span>
           {(tu || den) && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0" onClick={() => setParam({ tu: null, den: null })}>{t('Bỏ ngày')}</button>}
+          {params.get('lopViec') && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" aria-label={t('Bỏ lọc lớp')} title={t('Bỏ lọc lớp')}
+            onClick={() => setParam({ lopViec: null, maLop: null })}>{params.get('maLop') ?? t('Một lớp')} <span aria-hidden>✕</span></button>}
         </div>
       )}
       {tab === 'viec' && (

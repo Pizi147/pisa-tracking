@@ -2,7 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson,
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
@@ -330,13 +330,20 @@ function phieuLamLai(p: Principal, nguon: any, ds: readonly [number, string][]) 
       `UPDATE ban_giao_mon SET lam_lai = 1 WHERE lenh_id IN (SELECT id FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND lop_nguon_id = ? AND student_id IN (${ph}))`,
     ).run(nguon.id, ...lo);
   });
-  const ten = sids.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(sids[0]) as any)?.full_name ?? 'học viên' : `${sids.length} HV`;
-  const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];
+  /* Đợt 12 mục 10: một chuông mỗi lớp mỗi ngày (web gửi tách lời gọi, sửa lại trong ngày) — tên / số HV gộp theo nhật ký hôm nay. */
+  const ngayTin = ngayTheoGioVN(luc)!;
+  /* Nhật ký đi kèm câu đọc GV nhận tin: không thêm câu SQL (trần PR-CT2). Lớp không còn GV thì cũng không có ai để báo. */
+  const gv = conn.prepare(
+    `SELECT DISTINCT user_id, (SELECT json_group_array(json(after_json)) FROM audit_logs WHERE entity_type = 'class' AND entity_id = ?1 AND action = 'ban_giao.lam_lai' AND created_at >= ?2) AS da_bao
+       FROM teacher_assignments WHERE class_id = ?1 AND status = 'active'`,
+  ).all(nguon.id, dauNgayVnUtc(ngayTin)) as { user_id: number; da_bao: string | null }[];
+  const em = [...new Set([...sids, ...(JSON.parse(gv[0]?.da_bao ?? '[]') as { hocVien: number[] }[]).flatMap((r) => r.hocVien)])];
+  const ten = em.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(em[0]) as any)?.full_name ?? 'học viên' : `${em.length} HV`;
   for (const { user_id: userId } of gv) {
     if (userId === p.userId) continue;
     notify({ nhom: 'viec',
       userId, kind: 'lam_lai_ban_giao', title: `Cần làm lại bàn giao · ${ten} · ${nguon.code}`, body: 'Head đổi lộ trình — phiếu cũ đã điền sẵn',
-      entityType: 'class', entityId: nguon.id, dedupKey: `lam_lai_ban_giao:${nguon.id}:${luc}`, duong: `/hoc-vien/lop/${nguon.id}?viec=ban-giao`,
+      entityType: 'class', entityId: nguon.id, dedupKey: `lam_lai_ban_giao:${nguon.id}:${ngayTin}`, duong: `/hoc-vien/lop/${nguon.id}?viec=ban-giao`,
     });
   }
   writeAudit({ actorUserId: p.userId, action: 'ban_giao.lam_lai', entityType: 'class', entityId: nguon.id, entityLabel: nguon.code, after: { hocVien: sids } });

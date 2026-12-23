@@ -271,7 +271,7 @@ const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinh
 const maxNgay = (...ds: (string | null | undefined)[]) => ds.filter((d): d is string => !!d).map((d) => d.slice(0, 10)).sort().pop() ?? null;
 /** Hạn "Đã thực hiện" của lần Head đã duyệt: từ ngày duyệt; N273 c14 — em vào lớp đang học SAU ngày duyệt (chuyển lớp) → tính lại từ ngày vào lớp. */
 export const hanThucHienTuMoc = (quyetLuc: string, mocLop: string | null): string => {
-  const moc = maxNgay(quyetLuc, mocLop)!;
+  const moc = maxNgay(ngayTheoGioVN(quyetLuc) ?? quyetLuc, mocLop)!;   // Đợt 12 mục 33: giờ quốc tế → ngày Việt Nam
   return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
 };
 const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den.slice(0, 10)}T00:00:00Z`) - Date.parse(`${tu.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
@@ -301,7 +301,7 @@ export function batBuocTu(ds: readonly ViPhamVao[]): Map<number, string> {
     if (cung.reduce((s, u) => s + soLanCuaViPham(u), 0) >= 3) for (const u of cung) dat(u.id, v.reportedOn);   // N82: một lần ghi = 1 lần
   }
   for (const v of chua) {
-    for (const x of v.xuLy) if (x.status === 'tu_choi' && x.quyetLuc) dat(v.id, x.quyetLuc.slice(0, 10));
+    for (const x of v.xuLy) if (x.status === 'tu_choi' && x.quyetLuc) dat(v.id, ngayTheoGioVN(x.quyetLuc) ?? v.reportedOn);
     if (v.yeuCau && !v.khongXuLy) dat(v.id, v.reportedOn);
   }
   return out;
@@ -328,13 +328,13 @@ export function dotDaXong(d: {
   if (d.viPham.some((v) => v.yeuCauXuLy && !v.khongXuLy && v.trangThai === 'can_xu_ly')) return null;
   const lan = d.dongThoiGian.filter((x) => x.loai === 'xu-ly').sort((a, b) => b.ngay.localeCompare(a.ngay) || b.id - a.id)[0];
   const kx = d.viPham.filter((v) => v.khongXuLy).sort((a, b) => b.khongXuLy!.luc.localeCompare(a.khongXuLy!.luc));
-  const ngayKx = kx[0]?.khongXuLy!.luc.slice(0, 10);
+  const ngayKx = ngayTheoGioVN(kx[0]?.khongXuLy!.luc);
   const gn = d.viPham.filter((v) => v.trangThai === 'da_ghi_nhan' && !v.dung && v.ghiNhanLuc && v.ghiNhanLuc !== v.createdAt);
   const lucGn = gn.map((v) => v.ghiNhanLuc!).sort().pop();
   if (lucGn && (!lan || (ngayTheoGioVN(lucGn) ?? '') >= lan.ngay) && (!kx.length || lucGn > kx[0].khongXuLy!.luc)) {
     return { lan: null, vpIds: gn.filter((v) => v.ghiNhanLuc === lucGn).map((v) => v.id), ghiNhan: lucGn };
   }
-  if (ngayKx && (!lan || ngayKx > lan.ngay)) return { lan: null, vpIds: kx.filter((v) => v.khongXuLy!.luc.slice(0, 10) === ngayKx).map((v) => v.id) };
+  if (ngayKx && (!lan || ngayKx > lan.ngay)) return { lan: null, vpIds: kx.filter((v) => ngayTheoGioVN(v.khongXuLy!.luc) === ngayKx).map((v) => v.id) };
   return lan ? { lan: lan.id, vpIds: [] } : { lan: null, vpIds: [], dong: true };
 }
 

@@ -325,7 +325,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Dòng việc, nhóm việc, vạch hạn | `web/src/modules/congViec/DanhSachViec.tsx` · `web/src/modules/worklist/WorkList.tsx` · `shared/domain/congViec.ts` (`xepTheoEm`, `chiaVachHan`) |
 | Panel làm tại chỗ theo loại việc | `web/src/modules/congViec/PanelViec.tsx` (`PanelViec`) · khuôn `web/src/ui/KhuonViec.tsx` · `web/src/modules/worklist/LamDongSoLieu.tsx` |
 | Xác nhận PA cùng lúc | `web/src/modules/congViec/XacNhanPaLo.tsx` · `server/src/cases/sosAuto.ts` (`xacNhanPaNhieu`) |
-| Lọc người phụ trách · xem việc người khác | `web/src/modules/congViec/ChonPhuTrach.tsx` · `server/src/worklist/xemViec.ts` |
+| Lọc người phụ trách · xem việc người khác | `server/src/worklist/xemViec.ts` |
 | Chấm Speaking trong Công việc | `web/src/modules/congViec/PanelChamSpeaking.tsx` |
 | Chỉ số, panel số liệu (số = số dòng) | `server/src/worklist/metrics.ts` (`rowsFor`) · `web/src/ui/{SoLieu,OSo}.tsx` · `shared/domain/metrics.ts` |
 | Kết quả Test từng HV (nền chỉ số hiện trạng) | `server/src/worklist/danhGia.ts` |
@@ -341,7 +341,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Thông báo tự động (đồng bộ khi mở chuông) | `server/src/platform/thongBaoTuDong.ts` (`dongBoThongBaoTuDong`; mốc 5 phút ở `users.chuong_dong_bo_luc` — migrate `server/src/migrate/prChuongNhe.ts`) |
 | Vận hành: giao việc, việc con, Tạm ngưng (N59; bảng `tasks`, `task_groups`, `task_followers`; 4 nhóm khởi đầu chỉ Quản trị sửa / sắp / ẩn, N63 ⑧) | `web/src/modules/worklist/{MgmtTasksPage,ManagerTasks}.tsx` · `server/src/worklist/mgmttasks.ts` · `shared/domain/worklist.ts` |
 | Việc tay vào hạng mục (N62: "+ Giao việc", cột `tasks.hang_muc`, chuẩn hoá `chuanHangMuc`; hạng mục chính thống `HANG_MUC_CV`) | `web/src/modules/congViec/NutTask.tsx` · `server/src/worklist/mgmttasks.ts` · `shared/domain/tongQuan.ts` (`HANG_MUC_CV`, `laHangMucCv`) |
-| Giao việc liên phòng ban (N58: Phụ trách · Hạn · Theo dõi; bảng `viec_theo_doi`, `viec_giao_lan`, `viec_han_lan`, `viec_mo_ta`) | `server/src/worklist/giaoViec.ts` (`laNguoiGiao`, `conHieuLuc`, `donViec`, `viecTheoDoi`) · `web/src/modules/congViec/{KhoiGiaoViec,ChonPhuTrach,TabTheoDoi}.tsx` · migrate `server/src/migrate/prGiaoViec.ts` |
+| Giao việc liên phòng ban (N58: Phụ trách · Hạn · Theo dõi; bảng `viec_theo_doi`, `viec_giao_lan`, `viec_han_lan`, `viec_mo_ta`) | `server/src/worklist/giaoViec.ts` (`laNguoiGiao`, `conHieuLuc`, `donViec`, `viecTheoDoi`) · `web/src/modules/congViec/{KhoiGiaoViec,TabTheoDoi}.tsx` · migrate `server/src/migrate/prGiaoViec.ts` |
 | Tuyến việc Ý thức & Phối hợp (N72: khối Tuyến · bước ✓ ● ○ × ⏸ · nội dung theo quyền) · Việc con của việc Ý thức (N72 ⑥) · hàng chip chọn một | `server/src/yThuc/tuyen.ts` (`dungTuyen`, `tuyenCuaEm`, `tuyenCuaViec`) · `web/src/modules/yThuc/KhoiTuyen.tsx` (kiểu ở `kieu.ts`) · `web/src/modules/congViec/MucViecCon.tsx` · `web/src/ui/ChipRadio.tsx` |
 | Trả lại vi phạm (N61: trả / rút / gửi lại / giữ nguyên, hạn Báo PH tạm dừng) | `server/src/yThuc/traLai.ts` (`coTheTraLai`, `traLai`, `rutTraLai`, `guiLaiTraLai`, `giuNguyenTraLai`) · `server/src/permissions.ts` (`laTvvCuaEm`) · `web/src/modules/congViec/PanelTraLai.tsx` |
 | Báo cáo đơn vị | `web/src/modules/worklist/MeetingPage.tsx` · `server/src/worklist/meeting.ts` · `shared/domain/baoCaoDonVi.ts` |

@@ -545,7 +545,7 @@ const FILE_DA_DICH = [
   ...['oNgay', 'chonNgay', 'loiForm', 'hienThiNgay', 'trangThai', 'dieuHuong', 'khac', 'quayLai'].map((f) => `shared/domain/${f}.ts`),
   /* Đợt b — Tổng quan GV, Công việc, Yêu cầu của tôi, Lịch Test, Điểm theo lớp, nhập điểm, hộp chấm MT, hồ sơ Mock, Ghi kết quả PA. */
   ...['OverviewPage', 'WorkList', 'LopToiDay'].map((f) => `web/src/modules/worklist/${f}.tsx`),
-  ...['ChonPhuTrach', 'CongViecPage', 'HoTroHocVienTab', 'PanelViec', 'DanhSachViec'].map((f) => `web/src/modules/congViec/${f}.tsx`),
+  ...['CongViecPage', 'HoTroHocVienTab', 'PanelViec', 'DanhSachViec'].map((f) => `web/src/modules/congViec/${f}.tsx`),
   ...['YeuCauCuaToi', 'TheYeuCau', 'DeXuatSuaPanel'].map((f) => `web/src/modules/duyet/${f}.tsx`),
   ...['TestPage', 'LichTestTab', 'NganXuatTest'].map((f) => `web/src/modules/test/${f}.tsx`),
   ...fs.readdirSync(path.join(GOC_REPO, 'web/src/modules/test/lichTest')).map((f) => `web/src/modules/test/lichTest/${f}`),

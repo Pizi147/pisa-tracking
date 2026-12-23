@@ -243,6 +243,18 @@ export function gomKetThucHoc<T>(boi: number, fn: () => T): T {
 export function boChuongKetThuc(us: readonly number[]): void {
   for (const u of us) dangGomKt?.bo.add(u);
 }
+/** Bước tiếp Đổi khỏi "Kết thúc học" thu tin (em học lại) — nơi gọi nhớ lại, Hoàn tác về thì trả ĐÚNG tin cũ (đã đọc vẫn đã đọc), không báo lần hai. */
+export const tinKetThuc = (sid: number): Record<string, unknown>[] => db().prepare(`SELECT * FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND instr(dedup_key, ?) > 0`)
+  .all(CHUONG_LO.ket_thuc.tien, `${CHUONG_LO.ket_thuc.tien}~`, `,${sid},`) as Record<string, unknown>[];
+export function traTinKetThuc(sid: number, cu: readonly Record<string, unknown>[]): void {
+  const conn = db();
+  for (const t of tinKetThuc(sid)) if (!cu.some((x) => x.dedup_key === t.dedup_key)) conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id);
+  for (const t of cu) {
+    /* Giữ id cũ (pop-up không bật lại); SQLite đã cấp id đó cho tin khác thì lấy id mới. */
+    const cot = Object.keys(t).filter((k) => k !== 'id' || !conn.prepare('SELECT 1 FROM notifications WHERE id = ?').get(t.id));
+    conn.prepare(`INSERT OR IGNORE INTO notifications (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((k) => t[k]));
+  }
+}
 /** Gọi khi em vừa Kết thúc học khỏi lớp `lop` (ghi danh vừa đóng). Ngoài lô → báo ngay. */
 export function ghiKetThucHoc(boi: number, sid: number, lop: number | null | undefined): void {
   if (!TUYEN_LE.bat || !lop) return;

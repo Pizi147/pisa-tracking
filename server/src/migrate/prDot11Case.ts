@@ -66,3 +66,22 @@ export function migratePrDot11Case(conn: any, applied: string[]) {
   conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_THAY_MT, demoToday(), nowIso());
   if (viec) applied.push(`N331: đóng ${viec} việc phối hợp của MT cũ ở ${hv.length} HV — "Thay bởi MTn".`);
 }
+
+/**
+ * Đợt 12: PA quy chế cũ "đến MT kế" ghi trước mốc trượt lại của CHÍNH lượt sinh ra nó vài chục ms, `moc_tu_luot` trống → đang tính theo lượt trước (lùi một MT).
+ * Điền lượt của mốc đó, chỉ khi nó SAU lượt đang tính (cùng cách `mtKeTheoPa`) — mốc MT cũ nhập điểm muộn thì giữ. Hạn đã lưu không đổi; điền rồi thì không xét lại.
+ */
+export function migratePaCuMocLuot(conn: any, applied: string[]) {
+  const ds = conn.prepare(`SELECT iv.id, m.attempt_id AS luot FROM case_interventions iv
+      JOIN case_milestones m ON m.case_id = iv.case_id AND m.kind = 'repeat' AND m.attempt_id IS NOT NULL
+       AND m.created_at > iv.created_at AND (julianday(m.created_at) - julianday(iv.created_at)) * 86400 < 5
+     WHERE iv.preset = 1 AND iv.moc_tu_luot IS NULL AND iv.moc_quy_che = 'until_next_mt'
+       AND m.attempt_no > COALESCE(
+            (SELECT x.attempt_no FROM case_milestones x WHERE x.case_id = iv.case_id AND x.kind IN ('opened', 'repeat') AND x.attempt_no IS NOT NULL AND x.created_at <= iv.created_at
+              ORDER BY x.created_at DESC, x.id DESC LIMIT 1),
+            (SELECT x.attempt_no FROM case_milestones x WHERE x.case_id = iv.case_id AND x.kind IN ('opened', 'repeat') AND x.attempt_no IS NOT NULL ORDER BY x.created_at, x.id LIMIT 1))`).all() as any[];
+  if (!ds.length) return;
+  const ghi = conn.prepare('UPDATE case_interventions SET moc_tu_luot = ? WHERE id = ?');
+  for (const d of ds) ghi.run(d.luot, d.id);
+  applied.push(`Đợt 12: ${ds.length} phương án cũ tính "đến MT kế" theo đúng lượt sinh ra nó (hạn đã lưu giữ nguyên).`);
+}

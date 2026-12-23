@@ -142,7 +142,7 @@ export function DiemDau({ rows, attempts, ketQuaId, dauVaoId = null, chon, onCho
         const khac = !!nguon && !boMon && !r.ratio && r.band !== null && !!r.bandAttemptNo && r.bandAttemptNo !== a!.attemptNo;
         const phu = boMon ? khongHocTu(r.category)
           : r.ratio ? (r.missed === false ? t('đạt') : r.missed === true ? t('chưa đạt') : t('chưa có điểm'))
-          : r.band === null ? (coDiem ? t('chưa có điểm') : null)
+          : r.band === null ? (attempts.some((x) => x.status !== 'cancelled' && maHuyKn(x.huyKn, r.category) !== undefined) ? t('Đã huỷ') : coDiem ? t('chưa có điểm') : null)   // cùng chữ với bảng Mock Test
             /* HS1: cùng nguồn với dòng trên dải → không dòng phụ; khác nguồn → "từ MT2" (đậm). Không có dòng nguồn → "MT2" như cũ. Kỳ vọng ở `title`. */
             : khac ? t('từ {mt}', { mt: `MT${r.bandAttemptNo}` }) : nguon ? null : r.bandAttemptNo ? `MT${r.bandAttemptNo}` : null;
         return (

@@ -75,7 +75,7 @@ export function daXuLyTinhHinh(x: TinhHinhView, homNay: string): { gv?: ReactNod
   return {
     gv: (
       <span className="flex flex-col items-start gap-[5px]">
-        <BadgeViec tong="xong">{t('Đã trả lời · {ngay}', { ngay: ngayNgan((x.traLoiLuc ?? '').slice(0, 10)) })}</BadgeViec>
+        <BadgeViec tong="xong">{t('Đã trả lời · {ngay}', { ngay: ngayNgan(x.traLoiLuc) })}</BadgeViec>
         <span className="whitespace-pre-line break-words text-[13px] leading-snug text-slate-300">{x.traLoi}</span>
         {x.traLoiBoi && <span className="text-xs text-slate-500">{x.traLoiBoi}</span>}
       </span>

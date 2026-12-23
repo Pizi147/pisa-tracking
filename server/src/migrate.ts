@@ -130,7 +130,7 @@ import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN315 } from './migrate/prN315.ts';
 import { migratePrN317 } from './migrate/prN317.ts';
 import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
-import { migratePrDot11Case, themCotMiniTestLanGhi, themCotPrDot11Case } from './migrate/prDot11Case.ts';
+import { migratePaCuMocLuot, migratePrDot11Case, themCotMiniTestLanGhi, themCotPrDot11Case } from './migrate/prDot11Case.ts';
 import { migratePrDot10Han } from './migrate/prDot10Han.ts';
 import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
@@ -807,6 +807,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrFinalMt0(conn, applied));
   /* N331 (Đợt 11): một lần — việc phối hợp chưa làm của MT cũ khi HV đã có MT mới chốt → "Thay bởi MTn" (khoá demo_config). */
   buoc(() => migratePrDot11Case(conn, applied));
+  /* Đợt 12: PA cũ "đến MT kế" thiếu lượt mốc (chạy lặp: không đổi gì). */
+  buoc(() => migratePaCuMocLuot(conn, applied));
   /* N325 (Đợt 10): một lần — bản Hạn mặc định mới, hiệu lực từ ngày hôm sau; việc đang mở giữ hạn (khoá demo_config). */
   buoc(() => migratePrDot10Han(conn, applied));
   buoc(() => migratePrDot10Gio(conn, applied));

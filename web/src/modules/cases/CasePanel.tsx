@@ -29,7 +29,7 @@ import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
-import { nhatKyPa, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
+import { nhatKyPa, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import { BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -1606,7 +1606,7 @@ function buildLichSu(data: CaseDetail, ngan: (d: string | null | undefined) => s
   }
   /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */
   for (const h of data.history ?? []) {
-    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: h.createdAt.slice(0, 10), dot: null, dotHref: null, tieuDe: h.newValue, badge: null, than: null });
+    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, dot: null, dotHref: null, tieuDe: h.newValue, badge: null, than: null });
   }
   const tenPa = (id: number | null) => {
     const iv = (data.interventions ?? []).find((x: any) => x.id === id);

@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
   trungTenViec, xepViecDuocGiao, mauMuc,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -495,7 +495,7 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   /* KC-1 (chủ SP 02/12 "Khẩn PHẢI hiện rõ"): dòng tạm dừng vẫn mang nhãn "Khẩn" trước "tạm dừng". */
   if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn">{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<NhanChoGv title={t('hạn {ngay}', { ngay: kemGio(ngayHan(it.due), it.gio) })}>{t('tạm dừng')}</NhanChoGv></span>;
   const v = deadlineView({ kind: LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh', due: it.due, today: homNay });
-  const muc = mucHan(it.due, homNay, it.gio, gioNay);
+  const muc = mucHanDong(it, homNay, gioNay);
   /* CV-1 (N102, N105, mockup v30): Khẩn cấp = nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ = quá hạn). */
   /* N307 (kế hoạch PR-85 mục 5 ⑤): "hạn sửa riêng" không còn dưới ngày trên dòng — vẫn ở panel theo dõi. */
   return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<DauHan muc={muc} /><span>{ngayHan(it.due)}<GioHan gio={it.gio} /></span></span>;
@@ -554,7 +554,6 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
 /** Ghép các phần thông tin: `·` giữa các phần (K3-26: một dấu phân cách, kể cả sau tuần). */
 export const ghepChu = (parts: readonly (string | null | undefined | false)[]): string => parts.filter((x): x is string => !!x).join(' · ');
 /** Dấu đứng trước tên GV (phần cuối) cho ô thông tin `chu`. */
-const dauGv = (chu: string) => (chu ? ' · ' : '');
 
 /** Việc TVV theo từng em (Trao đổi với PH · Sau thi). */
 const laViecTvvTheoEm = (it: WorkItem) => it.studentId !== null && !it.con?.length
@@ -710,12 +709,16 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
     </span>
   );
 }
+/** Mức SOS cạnh tên HV — MỘT kiểu ở mọi danh sách Công việc (Mọi việc · Đang theo dõi). */
+export function NhanSos({ muc }: { muc: number }) {
+  return <span className={`cv-nhan ${lopSos(muc)}`} title={`SOS ${muc}`}><span className="sr-only">SOS {muc}</span><span aria-hidden>S{muc}</span></span>;
+}
 /** CV-1 (mockup v30): nhãn cạnh tên HV — mức SOS gọn "S1 / S2 / S3" (tên đọc màn đủ) · bậc vi phạm (RP2 · WL1…) · vòng vàng nét đứt = có nháp (N98). */
 function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean; laCon?: boolean }) {
   if (daXong) return null;
   const sos = it.sos ?? (it.level ? mucSosTheoNhan(it.level.text) : null) ?? 0;
   return <>
-    {sos > 0 && !laCon && <span className={`cv-nhan ${lopSos(sos)}`} title={`SOS ${sos}`}><span className="sr-only">SOS {sos}</span><span aria-hidden>S{sos}</span></span>}
+    {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
     {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
     {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
@@ -787,8 +790,8 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
         </span>
         {dotBc ? <span className="cvA-ct">{t('Theo dõi {ten}', { ten: dich(it.tieuDe) })}</span> : <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
           <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl} mk={mk} ghiMuc={ghiMuc} />
-          {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
-          {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}<TenGon ten={nguoi} /></span>}
+          {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
+          {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
         </span>}
         {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
         <HanA it={it} daXong={daXong} xanh={!dong.gach} />
@@ -826,8 +829,8 @@ function DongCon({ it, mk, ghiLoai, ...dong }: ChungDong & { it: WorkItem & { co
       {/* Chủ SP 03/12: việc con SOS không chữ chi tiết → không ô trống (dòng hẹp khỏi thừa một tầng; dòng rộng ô trống vẫn giữ cột). */}
       {(!conSos || chu || kt || (!dong.coPt && nguoi && !daXong)) ? <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
         <OChiTiet it={it} chu={chu} diem={diem} tenO={conSos} mk={mk} />
-        {kt && <span className="whitespace-nowrap text-faint">{chu ? ' · ' : ''}{kt}</span>}
-        {!dong.coPt && nguoi && !daXong && <span className="text-faint">{dauGv(chu)}<TenGon ten={nguoi} /></span>}
+        {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}
+        {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
       </span> : <span className="cvA-ct" aria-hidden data-trong="" />}
       {dong.coPt && (it.doiNguoi && !daXong ? <OPtGhiDe it={it} ten={pt} /> : <span className="cvA-pt" title={pt || undefined}><TenGon ten={pt} /></span>)}
       <HanA it={it} daXong={daXong} xanh={!dong.gach} />

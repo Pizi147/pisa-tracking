@@ -3,7 +3,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, nhanMocViPham, ngayNgan, bacDu, type BadgeTab } from '@shared/domain/index.ts';
+import { chuMotDong, nhanMocViPham, ngayNgan, bacDu, type BadgeTab, ngayTheoGioVN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
@@ -246,7 +246,7 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
         <div key={i} className={`grid gap-x-4 gap-y-1.5 py-2 text-sm sm:grid-cols-[120px_180px_minmax(0,1fr)] ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
           <span className="text-[13px] font-semibold tabular-nums text-slate-400">{lucVn(l.luc)}{l.nguoi && <span className="block text-xs font-medium text-slate-500">{l.nguoi}</span>}</span>
           <span className="flex flex-col items-start gap-1"><BadgeViec tong={l.ketQua === 'da_bao' ? 'xong' : 'cho'}>{dich(l.nhan)}</BadgeViec>
-            {l.ngay !== l.luc.slice(0, 10) && <span className="text-xs tabular-nums text-slate-500">{t('ngày {ngay}', { ngay: ngayNgan(l.ngay) })}</span>}</span>
+            {l.ngay !== ngayTheoGioVN(l.luc) && <span className="text-xs tabular-nums text-slate-500">{t('ngày {ngay}', { ngay: ngayNgan(l.ngay) })}</span>}</span>
           <span className="grid grid-cols-[86px_minmax(0,1fr)] gap-x-3"><span className="text-[13px] text-slate-500">{t('Nội dung')}</span><span className="whitespace-pre-line break-words text-slate-100">{l.ghiChu || '—'}</span></span>
         </div>
       ))}

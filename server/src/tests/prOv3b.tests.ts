@@ -167,6 +167,14 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     assert(sau.han_gvcn === d.hanTruocTuanVao(THU_HAI, TODAY), `hạn ${sau.han_gvcn}`);
     lenh.suaLenh(QL, l.id, { tuan: t.addDays(THU_HAI, 7) });
     assert(chuong(GV[0], 'lam_lai_ban_giao') === truoc[0] + 1 && chuong(GV[1], 'lam_lai_ban_giao') === truoc[1] + 1, 'đổi tuần mà có chuông');
+    /* Đợt 12 mục 10: lần làm lại nữa trong ngày (web gửi tách lời gọi, Head đổi lại) → vẫn MỘT tin, gộp HV, về chưa đọc. */
+    const tin = () => get(`SELECT title, read_at FROM notifications WHERE user_id = ? AND kind = 'lam_lai_ban_giao' ORDER BY id DESC`, GV[0]);
+    conn.prepare(`UPDATE notifications SET read_at = '2026-01-01' WHERE user_id = ? AND kind = 'lam_lai_ban_giao'`).run(GV[0]);
+    lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: C, huong: 'len_lop', toClassId: ele1, tuan: THU_HAI }] });
+    lenh.suaLenh(QL, lenhCho(C).id, { toClassId: ele2 });
+    assert(chuong(GV[0], 'lam_lai_ban_giao') === truoc[0] + 1, 'hai tin cho một lớp trong một ngày');
+    assert(tin().title.includes('2 HV') && tin().read_at === null, JSON.stringify(tin()));
+    lenh.huyLenh(QL, lenhCho(C).id, 'thử huỷ');
     bg.ghiMon(GVBM, l.id, 'writing', 'Viết ổn.');
     assert(get(`SELECT lam_lai FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`, l.id).lam_lai === 0, 'ghi lại không xoá dấu làm lại');
   });

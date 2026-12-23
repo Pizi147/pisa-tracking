@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import { api, invalidate } from '../../../lib/api.ts';
 import { useApi } from '../../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../../ui/ui.tsx';
@@ -19,7 +19,7 @@ import { dich, t } from '@shared/i18n/index.ts';
  * "Chỉ xem"; đang lọc theo một số thì chỉ còn ô số đó; rồi lưới HV × đợt khi mở
  * (tải khi mở). Lớp thường còn em chưa có bài → nút nhỏ `Xếp cả lớp theo đề xuất`.
  */
-export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon = null, onLocLop }: {
+export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon = null, cuonLop, onLocLop }: {
   lop: LopKH; mo: boolean; onToggle: () => void; onHienDien: (open: boolean) => void;
   /** Số đang lọc (`?so=`): lưới chỉ còn em khớp ("chua-xep" thiếu MT · "vang" vắng tuần này). */
   loc?: SoLoc | null;
@@ -27,6 +27,8 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
   onLocLop?: (so: 'chua-xep' | 'vang') => void;
   /** OV-15c (C18): em vừa chọn ở ô tìm (thuộc lớp này) — lưới cuộn tới hàng em. */
   hvChon?: number | null;
+  /** Mở trang bằng link `?classId=` (id lớp đó): lưới tải xong thì đưa hàng lớp lên đầu màn MỘT lần rồi quên — lọc / bỏ lọc vẽ lại hàng cũng không nhảy nữa. */
+  cuonLop?: MutableRefObject<number | null>;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
   ) : null;
 
   return (
-    <section aria-label={t('lớp {ma}', { ma: lop.code })}>
+    <section id={`kht-lop-${lop.id}`} aria-label={t('lớp {ma}', { ma: lop.code })}>
       <div className={`hl-kh ${mo ? 'mo-lop' : ''}`} onClick={onToggle}>
         <MuiTenMo mo={mo} onMo={onToggle} nhan={t('lớp {ma}', { ma: lop.code })} />
         {lop.xemHoSo === false ? <span className="text-[14px] font-bold">{lop.code}</span>
@@ -73,17 +75,22 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
         {/* VAI-1 (N77, mockup v29 K1): BPXL nhận / bỏ / nhận lại lớp — vai khác: tên chữ trơn. */}
         <XepLichLop classId={lop.id} code={lop.code} xepLich={lop.xepLich ?? null} dong onDoi={() => invalidate('/ke-hoach-test/lop')} />
       </div>
-      {mo && <NoiDungLop lop={lop} onHienDien={onHienDien} loc={loc} hvChon={hvChon} />}
+      {mo && <NoiDungLop lop={lop} onHienDien={onHienDien} loc={loc} hvChon={hvChon} cuonLop={cuonLop} />}
     </section>
   );
 }
 
-function NoiDungLop({ lop, onHienDien, loc, hvChon }: { lop: LopKH; onHienDien: (open: boolean) => void; loc: SoLoc | null; hvChon: number | null }) {
+function NoiDungLop({ lop, onHienDien, loc, hvChon, cuonLop }: { lop: LopKH; onHienDien: (open: boolean) => void; loc: SoLoc | null; hvChon: number | null; cuonLop?: MutableRefObject<number | null> }) {
   const ft = useApi<LuoiFTData>(lop.loai === 'ft' ? `/ke-hoach-test/ft/${lop.id}` : null);
   const th = useApi<LuoiThuongData>(lop.loai === 'thuong' ? `/ke-hoach-test/thuong/${lop.id}` : null);
   /* B3-15: lớp thường — "Sửa lịch lớp" (tuần khai giảng / Progress / Final) mở panel tại chỗ (cùng phần Lịch Test của Thông tin lớp), không đổi trang. */
   const [suaLich, setSuaLich] = useState(false);
   const s = lop.loai === 'ft' ? ft : th;
+  useEffect(() => {
+    if (!s.data || cuonLop?.current !== lop.id) return;
+    cuonLop.current = null;
+    document.getElementById(`kht-lop-${lop.id}`)?.scrollIntoView({ block: 'start' });
+  }, [!!s.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (s.error) return <div className="p-3"><ErrorState message={s.error.message} hint={s.error.hint} status={s.error.status} onRetry={s.reload} /></div>;
   if (s.loading || !s.data) return <div className="p-3"><Skeleton rows={4} /></div>;
   const coSua = lop.loai === 'thuong' && !lop.chiXem;

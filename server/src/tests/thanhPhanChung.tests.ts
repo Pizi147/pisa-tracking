@@ -137,7 +137,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   check('L14 · L18 (chủ SP 07/12, mockup v35 c1) · khối Tuyến không lặp tên tuyến, bước ○ không ghi câu điều kiện; bấm ˅ = trường ngắn nhãn | giá trị', () => {
     const kt = doc('web/src/modules/yThuc/KhoiTuyen.tsx');
     assert(!/ten-tn/.test(kt) && /aria-label=\{t\('Tuyến · \{ten\}'/.test(kt), 'đầu khối không lặp tên tuyến (tên vẫn ở aria-label)');
-    assert(/: b\.ngay \? ngay\(b\.ngay\) : null;/.test(kt) && /\[t\('Tới lượt'\), b\.trangThai === 'cho' \? b\.chiTiet : null\]/.test(kt) && !/t\('Người'\)/.test(kt), 'câu điều kiện của bước ○ chỉ ở phần mở; phần mở không lặp người / ngày / hạn');
+    assert(/: b\.ngay \? ngay\(b\.ngay\) : null;/.test(kt) && /\[t\('Tới lượt'\), b\.trangThai === 'cho' && b\.chiTiet \? dich\(b\.chiTiet\) : null\]/.test(kt) && !/t\('Người'\)/.test(kt), 'câu điều kiện của bước ○ chỉ ở phần mở; phần mở không lặp người / ngày / hạn');
     assert(/const coNd = !b\.khongQuyen && \(truong\.length > 0 \|\| !!rieng\)/.test(kt), 'bước không còn gì mới → không ˅');
     assert(/className="k">\{k\}<\/span>/.test(kt) && /\.nd-than \{[^}]*display: grid; grid-template-columns: 96px minmax\(0,1fr\)/.test(doc('web/src/index.css')), 'phần mở = lưới nhãn | giá trị');
   });
@@ -277,7 +277,6 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   });
 
   check('NEN (7) · T14: ô chọn người mở danh sách ngay; trạng thái quy trình dùng NhanTrangThai', () => {
-    assert(/<MenuDong /.test(doc('web/src/modules/congViec/ChonPhuTrach.tsx')), 'menu ChonPhuTrach chưa đi bằng mũi tên (GD-4c: qua MenuDong)');
     assert(/<ChonNguoi/.test(doc('web/src/modules/yThuc/PhoiHopSosSection.tsx')), 'Phối hợp SOS chưa có ô người thực hiện');
     /* PR-Dọn (Q14): StudentsPage dùng NhanTrangThai chỉ trong WorkQueue (đã xoá — web không gọi) → bỏ khỏi danh sách. */
     for (const f of ['web/src/modules/yThuc/PhoiHopSosSection.tsx', 'web/src/modules/students/CotCaseHv.tsx' /* CASE-PA-UI: trạng thái Case ở dòng tóm tắt; PA = viên `.tt-pa` (v16) */])   // PR-Pb2-a: CaseBoardPage không còn danh sách

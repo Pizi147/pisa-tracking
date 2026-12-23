@@ -4,7 +4,7 @@ import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha } f
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
 import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -291,7 +291,7 @@ function ungVienCua(c: CaseDoiChu) {
   const gopChua = Object.keys(MON_GOP).filter((g) => MON_GOP[g].some((k) => tach.includes(k)));
   const kyNang = new Set([...tach, ...(skill ? MON_GOP[skill] ?? [] : []), ...gopChua]);
   const ds = new Map<number, { id: number; ten: string | null }>();
-  const goc = c.goc_class_id && c.goc_class_id !== c.class_id ? phanCongLopTu(c.goc_class_id, (c.created_at ?? '').slice(0, 10)) : [];
+  const goc = c.goc_class_id && c.goc_class_id !== c.class_id ? phanCongLopTu(c.goc_class_id, ngayTheoGioVN(c.created_at) ?? '') : [];
   for (const r of [...goc, ...(c.class_id ? phanCongLop(c.class_id) : [])]) if (r.is_core === 1 || kyNang.has(r.skill ?? '')) ds.set(r.user_id, { id: r.user_id, ten: r.ten });
   return [...ds.values()];
 }

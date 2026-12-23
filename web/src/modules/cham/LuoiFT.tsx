@@ -186,21 +186,23 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
+  /* Đợt 12 mục 7: lưới ĐỦ cột trong panel — HV 144 · ô gõ điểm 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 = 676, vừa khung 720 (index.css `.luoi-du`). */
+  const du = trongPanel && !chiCot;
   /* CV-4 (mockup v30 d1, chủ SP 01/12 "ô kỹ năng viết tắt đồng bộ"): trong panel việc đầu cột viết tắt L · R · W1 · S (tên đủ ở `goiY`). */
   /* Ảnh chủ SP 06/12 ①: ô L / R ngoài panel là MỘT dòng "✓ 5.0 · 17/40" (≈ 112 px cả viền) — cột 96 làm ✓ đè viền trái, "/40" tràn phải → cột L / R 132. */
-  const rongKn = (s: string) => (trongPanel ? 80 : (RAW_SKILLS as readonly string[]).includes(s) ? 132 : chiCot ? 80 : 96);
+  const rongKn = (s: string) => (du ? 54 : trongPanel ? 80 : (RAW_SKILLS as readonly string[]).includes(s) ? 132 : chiCot ? 80 : 96);
   const oKn = (s: string): DinhNghiaCot => ({ key: s, nhan: chiCot && !trongPanel && !s.startsWith('writing') ? skillLabel(s) : skillShort(s), kieu: 'diem', rong: rongKn(s), sang: khopKn(s, kn), goiY: goiYO(s) });
   const cotDs: DinhNghiaCot[] = [
     /* B8 (chủ SP 08/11 "trải ra hẳn như mockup"): cột tên gốc 230 px (≈ 280 px sau khi chia phần dư theo tỉ lệ ở 1440), phần dư chia đều cho các cột điểm (`deu` của Bang) tới mép phải. */
-    { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : trongPanel && cot.w ? 176 /* Đợt 9: + cột W 52 → cả S nằm ngoài vệt mờ ở khung 677 */ : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột cố định khi cuộn ngang.') },
+    { key: 'hv', nhan: trongPanel ? t('HV') : t('Học viên'), kieu: 'ten', rong: chiCot ? 140 : du ? 144 : 230,   /* V6 K8c: lưới vài cột vừa 375 (phần dư 1440 vẫn chia theo `deu`) */ goiY: t('Cột cố định khi cuộn ngang.') },
     ...(cot.trangThai ? [{ key: 'tt', nhan: t('Trạng thái'), kieu: 'chip', rong: 146, goiY: t('Lượt đã chấm xong, đang chờ, hay đã huỷ.') } as const] : []),
     ...(cot.han ? [{ key: 'han', nhan: t('Hạn chấm'), kieu: 'tuan', rong: 128, goiY: t('Hạn riêng từng môn: hết T4 tuần sau tuần Test. Head đặt được hạn riêng.') } as const] : []),
     ...rawCot.map(oKn), ...wCot.map(oKn),
-    ...(cot.w ? [{ key: 'w', nhan: 'W', kieu: 'diem', rong: trongPanel ? 52 : 64, tinh: true, sang: khopKn('writing', kn), goiY: W_HINT } as const] : []),
+    ...(cot.w ? [{ key: 'w', nhan: 'W', kieu: 'diem', rong: du ? 42 : 64, tinh: true, sang: khopKn('writing', kn), goiY: W_HINT } as const] : []),
     ...(hien('speaking') ? [oKn('speaking')] : []),
-    ...(cot.kyVong ? [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: lich ? 88 /* "Expected" (EN) 62 px + đệm 24 — DON-NHO-3 */ : trongPanel ? 80 : undefined, goiY: t('Mức mong đợi của chính lượt này, tính theo Target tại thời điểm đó.') } as const] : []),
-    ...(cot.ovr ? [{ key: 'ovr', nhan: 'Overall', kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: coKhongHoc ? 156 : trongPanel ? 80 : 84, goiY: t('Band tổng, chỉ có khi đã đủ điểm mọi kỹ năng bắt buộc.') } as const] : []),
-    ...(cot.kq ? [{ key: 'kq', nhan: t('Kết quả'), kieu: 'chip', rong: trongPanel ? 120 : chiCot ? 84 : 140, goiY: t('Số kỹ năng dưới kỳ vọng của lượt này — đó chính là mức SOS.') } as const] : []),
+    ...(cot.kyVong ? [{ key: 'kv', nhan: t('Kỳ vọng'), kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: du ? 64 : lich ? 88 /* "Expected" (EN) 62 px + đệm 24 — DON-NHO-3 */ : trongPanel ? 80 : undefined, goiY: t('Mức mong đợi của chính lượt này, tính theo Target tại thời điểm đó.') } as const] : []),
+    ...(cot.ovr ? [{ key: 'ovr', nhan: 'Overall', kieu: lich || trongPanel ? 'diem' : 'noi-bat', rong: du ? 64 : coKhongHoc ? 156 : trongPanel ? 80 : 84, goiY: t('Band tổng, chỉ có khi đã đủ điểm mọi kỹ năng bắt buộc.') } as const] : []),
+    ...(cot.kq ? [{ key: 'kq', nhan: t('Kết quả'), kieu: 'chip', rong: du ? 92 : trongPanel ? 120 : chiCot ? 84 : 140, goiY: t('Số kỹ năng dưới kỳ vọng của lượt này — đó chính là mức SOS.') } as const] : []),
   ];
   const cc = Object.fromEntries(cotDs.map((c) => [c.key, c])) as Record<string, DinhNghiaCot>;
   /* K4-24: GV chấm chọn MỘT lần ở đầu cột S (nhớ theo lớp × tuần); chỉ người sửa được S, chỉ khi có tuần. */
@@ -318,6 +320,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
       </>)} />
     )}
     {/* gon (Điểm theo lớp / Lịch Test) vừa khung → đầu cột dính; đủ cột (Nhập điểm) rộng hơn khung → cuộn ngang trong khung. */}
+    <div className={du ? 'luoi-du' : undefined}>
     <Bang ten={t('Lưới điểm {dot}', { dot: tenDotFt(data) || 'MT' })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} day deu the375={false} khung={false} dinh={gon ? '1440' : false}
       hangRieng={(r) => (r === TACH ? <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} /> : (
         <SheetRow
@@ -339,6 +342,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
           <td className="td text-xs text-slate-400" colSpan={cotDs.length - 1}>{h.chu}</td>
         </tr>
       ))}</>} />
+    </div>
     {thaoO.hopTt}
     </>
   );

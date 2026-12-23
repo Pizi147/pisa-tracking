@@ -66,8 +66,9 @@ export function addJourney(e: {
 }
 
 /** Chủ SP 09/12 trưa: chuông "A đã sửa … · việc" gộp 30 phút (`baoSuaXong`, khoá `gv:…:sua:…`) — lần sửa sau đưa chuông lên đầu + về chưa đọc. */
-const LAM_MOI = `, created_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN excluded.created_at ELSE notifications.created_at END,
-       read_at = CASE WHEN excluded.dedup_key GLOB 'gv:*:sua:*' THEN NULL ELSE notifications.read_at END`;
+const MOI_LAI = `(excluded.dedup_key GLOB 'gv:*:sua:*' OR excluded.dedup_key GLOB 'lam_lai_ban_giao:*')`;
+const LAM_MOI = `, created_at = CASE WHEN ${MOI_LAI} THEN excluded.created_at ELSE notifications.created_at END,
+       read_at = CASE WHEN ${MOI_LAI} THEN NULL ELSE notifications.read_at END`;
 /**
  * PR-TB2 (N209, thiết kế 2026-12-11 mục 4.4): nhóm của MỖI chỗ gửi — `viec` việc cho mình (chuông + đẩy) · `biet` để biết cần thiết (chỉ chuông) ·
  * `bo` nhật ký / đã ở Nhắc việc (không ghi tin). Bảng chỗ gửi → nhóm: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb2.md`.

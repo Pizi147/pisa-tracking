@@ -508,7 +508,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
   check('C30 · Hộp nhập điểm (thay CriteriaModal): đã gõ thì Esc hỏi trước khi bỏ; bấm ra ngoài giữ hộp', () => {
     const s = doc('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     /* OV-11a (CA3-8): hỏi ngay chân hộp (`KhungHop`: câu `cauBo` + Bỏ · Gõ tiếp), không còn hộp trình duyệt. */
-    assert(!/window\.confirm/.test(s) && /else if \(moi\.current\.daGo\) setHoi\(true\);/.test(s) && /cauBo=\{t\('Bỏ điểm \{skillLabel\} · \{tenHv\}\?', \{ skillLabel: skillLabel\(cell\.skill\), tenHv: ctx\.tenHv \}\)\}/.test(s),
+    assert(!/window\.confirm/.test(s) && /else if \(moi\.current\.daGo\) setHoi\(true\);/.test(s) && /cauBo=\{doiDiem \? t\('Bỏ điểm \{skillLabel\} · \{tenHv\}\?', \{ skillLabel: skillLabel\(cell\.skill\), tenHv: ctx\.tenHv \}\) : t\('Bỏ thay đổi\?'\)\}/.test(s),
       'Esc khi đã gõ phải hỏi ở chân hộp');
     assert(/if \(!moi\.current\.daGo\) moi\.current\.onDong\(\);/.test(s), 'bấm ra ngoài khi đã gõ phải giữ hộp');
   });

@@ -179,7 +179,7 @@ function TuyenLoXong({ neo }: { neo: number }) {
  */
 /** Dòng lớp của `PanelPhoiHop` (không phải việc lẻ / việc chính SOS / việc Meeting một HV) — cùng điều kiện rẽ nhánh ở `PanelMotViec`. */
 const laDongLopPh = (it: WorkItem) => (it.group === 'phoi_hop_sos' && !it.key.startsWith('sos_cha:') && !it.key.startsWith('phoi_hop_viec:') && !it.key.startsWith('phoi-hop-giao-xong:'))
-  || (it.group === 'phoi_hop_tvv' && !(it.viecId && !it.con?.length));
+  || (it.group === 'phoi_hop_tvv' && !it.viecId && !it.con?.length);
 /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc có khuôn theo khoá — khoá đúng mẫu máy chủ (`viecCua`); khoá khác (dòng Đã hoàn thành…) giữ khung chỉ xem. */
 const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_bac', /^khai_bac:\d+$/], ['ky_vong_dau_ra', 'ky_vong', /^kyvong:\d+$/],
   ['bc_ph_dot', 'bc_ph_dot', /^bc-dot:\d+:/], ['no_owner', 'no_owner', /^owner:\d+$/],
@@ -328,13 +328,12 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
     /* UI-CV-TVV (mockup `tvv.html`): KQ thi thật + Chọn bước tiếp = MỘT panel Sau thi hai bước. */
     case 'buoc_tiep': case 'thi_that':
       return <PanelSauThi key={it.key} cycleId={soCuaKhoa(it.key)!} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} onDong={onDong} onDaLam={doi} onTiep={onTiep} viecThiThat={it.group === 'thi_that'} />;
-    case 'bao_ph_yt':
+    /* Đợt 12 mục 27: dòng gộp của TVV sau Meeting đi cùng panel lô với Trao đổi với PH — đúng HV của dòng (N273 c4: việc TVV có từ lúc dòng Meeting còn chờ, lưới Phối hợp của lớp không chứa các HV đó). */
+    case 'bao_ph_yt': case 'phoi_hop_tvv':
       /* TUYEN-2 (mockup v27 T11a): dòng lớp × nguồn "n em" → panel nhiều em, khay từng em. */
       if (it.con?.length) return <PanelBaoPhNhieu key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
-      return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
-    case 'phoi_hop_tvv':
-      /* GV-2 (mockup v22 G8b): một việc "Trao đổi với PH · Meeting CX/GĐCN" → panel Trao đổi với PH (+ hai phần Meeting, khối giao việc); dòng gộp nhiều em giữ lưới lớp. */
-      if (it.viecId && !it.con?.length) return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
+      /* GV-2 (mockup v22 G8b): một việc → panel Trao đổi với PH (+ hai phần Meeting, khối giao việc). */
+      if (it.viecId || it.group === 'bao_ph_yt') return <PanelBaoPhTvv key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */

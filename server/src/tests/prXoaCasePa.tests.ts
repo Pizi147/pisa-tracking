@@ -3,6 +3,8 @@
  * người sửa được Case / ghi được PA xoá thẳng; PA theo quy chế và Case hệ thống (trạng thái SOS) → thẻ Chờ duyệt, QL duyệt mới xoá (QL xoá thẳng);
  * Huỷ quyết định Duyệt = Khôi phục. Mọi ca chạy trong giao dịch rồi cuộn lại.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+
 export async function runPrXoaCasePaTests(t: any) {
   const { check, assert, conn, P, TODAY, classId } = t;
   const d: any = await import('../../../shared/domain/index.ts');
@@ -58,8 +60,14 @@ export async function runPrXoaCasePaTests(t: any) {
     const dt = cases.caseDetail(P.lrTeacher, caseId);
     assert(dt.viewer.xoa === 'ngay' && dt.viewer.choXoa === false, `cờ Case: ${JSON.stringify(dt.viewer.xoa)}`);
     assert(dt.interventions.every((i: any) => i.xoa === 'ngay'), 'cờ PA');
+    /* Đợt 12 mục 11: tin "Khẩn cấp" của Case (khoá theo dòng việc, entity = HV) gỡ theo Case; khôi phục trả lại. */
+    const khoaKhan = [`khan-dong:cause:${caseId}:${P.lrTeacher.userId}`, `khan-dong:action:${iv1}:${P.lrTeacher.userId}`, `khan-dong:cause:${caseId}9:${P.lrTeacher.userId}`,
+      `khan-dong:owner:${caseId}:${P.lrTeacher.userId}`, `khan-dong:nhan_case:${caseId}:${P.lrTeacher.userId}`];
+    for (const k of khoaKhan) conn.prepare(`INSERT INTO notifications (user_id, kind, title, dedup_key, created_at) VALUES (?, 'giao_viec', 'Khẩn cấp · thử', ?, ?)`).run(P.lrTeacher.userId, k, TODAY);
+    const conTin = () => khoaKhan.filter((k) => mot('SELECT 1 FROM notifications WHERE dedup_key = ?', k));
     const truoc = anh();
     const r = cases.xoaCase(P.lrTeacher, caseId);
+    assert(conTin().join() === khoaKhan[2], `tin Khẩn còn: ${conTin().join()}`);
     assert(r.thungRacId > 0 && !mot('SELECT 1 FROM sos_cases WHERE id = ?', caseId), 'chưa xoá');
     assert(hang('SELECT 1 FROM case_followups WHERE case_id = ?', caseId).length === 0 && hang('SELECT 1 FROM case_interventions WHERE case_id = ?', caseId).length === 0, 'PA / kết quả còn');
     assert(mot('SELECT COUNT(*) n FROM thung_rac WHERE id >= ?', r.thungRacId).n === 1, 'một mục cho cả lô');
@@ -67,7 +75,26 @@ export async function runPrXoaCasePaTests(t: any) {
     kp.khoiPhucRac(P.lrTeacher, r.thungRacId);
     const lech = khac(truoc, anh());
     assert(lech.length === 0, `khôi phục lệch bảng: ${lech.join(', ')}`);
+    assert(conTin().length === khoaKhan.length, 'khôi phục không trả tin Khẩn');
   }));
+
+  /* Đợt 12 mục 11: loại dòng gắn Case / PA phải nằm trong danh sách gỡ tin Khẩn — thêm loại mới ở `worklist/` mà quên thì đỏ ở đây. */
+  check('XCP-1b · Mọi dòng Công việc gắn Case đều có trong danh sách gỡ tin Khẩn khi xoá Case / PA', () => {
+    const goc = new URL('../../../../server/src/worklist/', import.meta.url);
+    const ganCase = new Set<string>();
+    for (const tep of readdirSync(goc).filter((f) => f.endsWith('.ts'))) {
+      const s = readFileSync(new URL(tep, goc), 'utf8');
+      for (const m of s.matchAll(/key: `([a-z_-]+):/g)) {
+        const het = s.indexOf('statusLabel', m.index);
+        if (het >= 0 && /caseId: (?!null)/.test(s.slice(m.index, het))) ganCase.add(m[1]);
+      }
+    }
+    /* `minitest:{id Mini Test}`: xoá Case / PA không xoá Mini Test — dòng còn, tin Khẩn vẫn mở được. */
+    const coDanhSach: string[] = [...cases.DONG_CUA_CASE, ...cases.DONG_CUA_PA, ...cases.DONG_CUA_LUOT_S, 'minitest'];
+    for (const k of ['cause', 'action', 'owner']) assert(ganCase.has(k), `phép dò hỏng: không thấy dòng ${k}`);
+    const thieu = [...ganCase].filter((k) => !coDanhSach.includes(k));
+    assert(thieu.length === 0, `dòng gắn Case chưa gỡ tin Khẩn: ${thieu.join(', ')}`);
+  });
 
   check('XCP-2 · Quyền: GV môn khác / QL chi nhánh khác 403 (Case + PA); GVCN lớp HV xoá thẳng; QL thấy "ngay"', () => thu(() => {
     const caseId = taoCase();

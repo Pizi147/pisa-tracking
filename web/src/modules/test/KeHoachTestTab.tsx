@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useSearchParams } from 'react-router-dom';
@@ -47,6 +47,8 @@ export function KeHoachTestTab() {
   /* OV-15c (C18): em vừa chọn ở ô tìm — lưới lớp đó cuộn tới hàng em và đánh dấu hàng. */
   const hvParam = params.get('hv') ? Number(params.get('hv')) : null;
   const [xuat, setXuat] = useState(false);
+  /* Vào trang bằng link `?classId=` (không kèm em): cuộn tới lớp đó; người dùng tự gập / mở lớp thì thôi. */
+  const cuonLop = useRef(hvParam ? null : classIdParam);
 
   const { data, loading, error, reload } = useApi<DanhSachLop>(`/ke-hoach-test/lop${qCn}`);
   const [chu, setChu] = useState('');
@@ -167,7 +169,7 @@ export function KeHoachTestTab() {
     { k: 'bai', n: tq.data ? tq.data.oChuaNhap.so : null },
     { k: 'luot', n: tq.data ? tq.data.luotTuanNay.so : null },
   ];
-  const toggle = (id: number) => setMoList((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const toggle = (id: number) => { cuonLop.current = null; setMoList((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id])) };
   /* C18: chọn lớp → mở lớp đó (lớp khung kia thì tự đổi khung, không hỏi); chọn em → mở lớp của em, cuộn tới hàng em. */
   const moLop = (id: number, loaiLop: 'ft' | 'thuong', hv: number | null) => {
     setMoList((m) => [...m.filter((x) => x !== id), id]);
@@ -330,7 +332,7 @@ export function KeHoachTestTab() {
         <div className="bang-kh">
           {danhSach.map((l) => (
             <LopKeHoach key={l.id} lop={l} mo={moList.includes(l.id)} onToggle={() => toggle(l.id)} onHienDien={setHopMo} loc={locSo}
-              hvChon={l.id === classIdParam ? hvParam : null}
+              hvChon={l.id === classIdParam ? hvParam : null} cuonLop={cuonLop}
               onLocLop={(k) => doiSo(k, { lop: l.id })} />
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import {
+import { ngayTheoGioVN,
   XU_LY_STATUS_LABEL, bacHoacNgoaiThang, khoaLoaiXuLy, nhanLoaiXuLy, tachTenMoTa, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL,
   type DongViPham, type DongViPhamEm, type DongViPhamLop, type ChuongTrinh, type DongHvCanChuY, type DongLopViPham, type ViolationCategory, type YThucPhanTichKetQua,
   nhomViPham,
@@ -141,7 +141,7 @@ function tinh(p: Principal, f: FilterYThuc) {
     const trongKy = em.dsViPham.filter((v) => v.occurredOn >= f.from && v.occurredOn <= f.to);
     const chua = chuaCuaEm(em);
     const gan = em.xuLy.filter((m) => m.status === 'done' && m.performedOn).sort((a, c) => (c.performedOn ?? '').localeCompare(a.performedOn ?? ''))[0] ?? null;
-    const ngayLan = (m: { performedOn: string | null; quyetLuc: string | null }) => m.performedOn ?? m.quyetLuc?.slice(0, 10) ?? '';
+    const ngayLan = (m: { performedOn: string | null; quyetLuc: string | null }) => m.performedOn ?? ngayTheoGioVN(m.quyetLuc) ?? '';
     const moiHon = em.xuLy.filter((m) => m.status !== 'done' && m.status !== 'nhap' && ngayLan(m) >= (gan?.performedOn ?? ''))
       .sort((a, c) => ngayLan(c).localeCompare(ngayLan(a)))[0] ?? null;
     const lanXuLyMoi = moiHon ? { ten: nhanLoaiXuLy(moiHon.kind, moiHon.customName), nhan: XU_LY_STATUS_LABEL[moiHon.status] } : null;

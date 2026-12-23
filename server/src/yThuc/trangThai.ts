@@ -117,7 +117,7 @@ function khaiCho(k: { chuoi_cycle_id: number; bac: number; cho?: string | null }
 
 /** Hạn "Đã thực hiện" của lần xử lý tính từ ngày Head duyệt (`quyet_luc`). PR-20b K2-20: panel lần đã xong đọc cùng hàm (không còn "Chưa có hạn"). */
 export const hanThucHienTu = (quyetLuc: string | null): string | null =>
-  (quyetLuc ? hanTheoNgay(quyetLuc.slice(0, 10), hanTai('xu_ly_vi_pham', quyetLuc.slice(0, 10)).ngay) : null);
+  (quyetLuc ? hanThucHienTuMoc(quyetLuc, null) : null);
 
 export function trangThaiYThuc(studentIds: readonly number[], homNay = demoToday()): Map<number, EmYThuc> {
   const ids = [...new Set(studentIds)];

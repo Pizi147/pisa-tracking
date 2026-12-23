@@ -496,7 +496,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const ten = `${skillLabel(cell.skill)} · ${ctx.luot}`;
   return (
     <KhungHop anchor={anchor} ten={ten} phu={<>{[ctx.tenHv, ctx.lop].filter(Boolean).join(' · ')}{tuan && <> · <span className="tabular-nums">{tuan}</span></>}</>}
-      nhanHop={`${ten} · ${ctx.tenHv}`} daGo={daGo} cauBo={t('Bỏ điểm {skillLabel} · {tenHv}?', { skillLabel: skillLabel(cell.skill), tenHv: ctx.tenHv })} onDong={dong} onKeyDown={phim} chan={chan} menu={nutBaCham}>
+      nhanHop={`${ten} · ${ctx.tenHv}`} daGo={daGo} cauBo={doiDiem ? t('Bỏ điểm {skillLabel} · {tenHv}?', { skillLabel: skillLabel(cell.skill), tenHv: ctx.tenHv }) : t('Bỏ thay đổi?')} onDong={dong} onKeyDown={phim} chan={chan} menu={nutBaCham}>
       {ketThuc
         ? <p role="status" className="m-0 text-sm text-slate-200">{ketThuc.conNgoai
           ? t('{phamVi}: đã lưu {n} bài · còn {m} bài khác của bạn ở lớp này', { phamVi: ketThuc.phamVi, n: ketThuc.daLuu, m: ketThuc.conNgoai })

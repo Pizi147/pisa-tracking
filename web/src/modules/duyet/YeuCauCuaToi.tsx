@@ -35,12 +35,9 @@ function phanHoi(y: TheYeuCauDto): { ai: string; chu: string } | null {
   return null;
 }
 
-/** Ô thông tin: loại · việc · ngữ cảnh — bỏ phần đã lặp (tiền tố loại trong tên việc). */
+/** Ô thông tin: việc · ngữ cảnh. Tiêu đề đã nói đủ loại ("Xoá Case", "Đề xuất sửa lộ trình"); Xử lý vi phạm ("Không nâng · RP 1.2") chỉ ghi tên loại khi dòng không có ngữ cảnh (số vi phạm, bằng chứng). */
 function thongTin(y: TheYeuCauDto): string {
-  const loai = dich(y.nhanLoai);
-  const td = dich(y.tieuDe);
-  const viec = td.startsWith(`${loai} · `) ? td.slice(loai.length + 3) : td.startsWith(`${loai}: `) ? td.slice(loai.length + 2) : td === loai ? '' : td;
-  return [...new Set([loai, viec, y.phu ? dich(y.phu) : ''].filter(Boolean))].join(' · ');
+  return [...new Set([y.loai === 'y_thuc' && !y.phu ? dich(y.nhanLoai) : '', dich(y.tieuDe), y.phu ? dich(y.phu) : ''].filter(Boolean))].join(' · ');
 }
 
 function DongYc({ y, mo, nhan, onBam, onXong }: { y: TheYeuCauDto; mo: boolean; nhan: boolean; onBam: () => void; onXong: () => void }) {
