@@ -475,7 +475,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
   });
   check('Dot10-10h · hộp: khoá đủ 5 giây bằng `disabled`, "Không dời" nhận focus, hỏi trước mọi lần gửi; dán Excel nhận tên cột cũ và mới', () => {
     const hop = doc('web/src/ui/HopDoiMt.tsx');
-    assert(/KHOA_GIAY = 5/.test(hop) && /disabled=\{con > 0\} onClick=\{\(\) => onChon\(true\)\}/.test(hop) && /khong\.current\?\.focus\(\)/.test(hop) && /onClose=\{\(\) => onChon\(null\)\}/.test(hop), 'hộp');
+    assert(/KHOA_GIAY = 5/.test(doc('web/src/ui/khoaGiay.ts')) && /const con = useKhoaGiay\(\)/.test(hop) && /disabled=\{con > 0\} onClick=\{\(\) => onChon\(true\)\}/.test(hop) && /khong\.current\?\.focus\(\)/.test(hop) && /onClose=\{\(\) => onChon\(null\)\}/.test(hop), 'hộp');
     const truoc = (f: string, hoi: string, gui: RegExp) => { const s = doc(f), i = s.indexOf(hoi), j = s.slice(i).search(gui); assert(i > 0 && j > 0 && /doiMt === null\) return/.test(s.slice(i, i + j)), `${f}: hỏi trước khi gửi`); };
     truoc('web/src/modules/students/StudentManagePanel.tsx', 'doiMt = await hoiDoiMt()', /luuChiO\(doiMt\)|api\.patch/);
     truoc('web/src/modules/students/SuaCaLopPanel.tsx', 'const doiMt = await hoi(', /api\.post/);
