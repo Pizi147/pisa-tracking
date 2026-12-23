@@ -2,7 +2,7 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N401** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
+Số kế tiếp: luật **N402** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
@@ -22,7 +22,13 @@ Số kế tiếp: luật **N401** · mockup **v65** · đợt **Đợt 25** (Đ�
 | dot-20c | `local_cf9e66d2-e05e-4523-bcc4-45989c4265a1` | Đang làm Việc 3, nền là 20a `e568dbc9b`; xong gộp dot-20b và main, một PR |
 | dot-16a | `local_28cb0c49-9e80-4cc0-9ce0-5f7fa2051396` | Mở 24/12 02:5x, nền nhánh 18b. Xong → PTA rà → mở dot-16b trên nhánh này |
 | dot-22b | `local_0711c403-be42-42ba-94ac-ed6583b0129c` | Mở 24/12 02:5x. Đợt 22 Việc 7, 8 và mục 9 của Đợt 24 (cùng tệp Cuối khoá) |
-| dot-24a | `local_d842bbf7-2864-4e42-a05e-0ea9edafaf4c` | Mở 24/12 02:5x. Đợt 24 mục 1, 2, 3, 5, 8 |
+| dot-24a | `local_d842bbf7-2864-4e42-a05e-0ea9edafaf4c` | Mở 24/12 02:5x. Đợt 24 mục 1, 2, 3, 5, 8, thêm N401 ② ③ |
+| dot-22a | `local_f760ff33-7066-4eb6-8074-9141dfd14cd4` | Mở sẵn, CHỜ PTA nhắn (RAM). Việc 5 sau 16a |
+| dot-22c | `local_9755b20d-9318-4d74-b775-0ec757723d86` | Mở sẵn, CHỜ PTA nhắn (RAM). Việc 9, 11, 12; Việc 10 sau 16b; khép Đợt 22 |
+| dot-16b | `local_0b2bbf97-cc58-4d12-a8e4-93d18f456b64` | Mở sẵn, CHỜ sha 16a. Khép Đợt 16 |
+| dot-21a | `local_beba8bc0-214a-4d51-8748-ddc2b48d36f3` | Mở sẵn, CHỜ 20a vào main. Đợt 21 Việc 5 |
+| dot-21b | `local_101a513f-a8f6-4eea-a320-99214131600c` | Mở sẵn, CHỜ Đợt 20 vào main. Đợt 21 Việc 4, 6, khép đợt; Việc 4 phải rà bảo mật (K30) |
+| dot-24b | `local_1162c505-e134-4570-9508-07f7d5993972` | Mở sẵn, CHỜ Đợt 16, 18, 23 vào main. Đợt 24 phần giao diện + N401 ④ ⑥ ⑦ ⑫, khép đợt |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Nhánh `giao-dien-dong-bo`. Đã báo Đợt 13, 14 vào main: kéo main, làm phần 8 + N391, rồi đồng bộ. KHÔNG sửa hộp chuông và tin góc màn (Đợt 23 làm) |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25. Đã nhắn diễn tập lại trên main có Đợt 13, 14, 19; chưa ghi dữ liệu thật, lên cùng lần deploy sau |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
