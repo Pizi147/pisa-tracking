@@ -1,19 +1,19 @@
 # Bàn giao PTA Plan · 23/12/2026, 21:15
 
-Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 21:35). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
+Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N390** · mockup **v63** · đợt **Đợt 22** · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Giữ lượt check. Đã gộp nhánh Đợt 17 và main; check lần 2 đỏ hai ca soi chữ trong code (`prDot10b`, `prF`), đã sửa `0aa3fe6bd`; đang check lần 3. Chưa push, chưa PR. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
-| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong `1cc3ccadf`, PTA rà đạt, đo tốc độ 98 / 98. Chờ lượt check và lời chủ SP cho ba câu. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Check lại trên `5003111ac`: build, nhóm 2, 3 đạt; đang chạy hai nhóm một lúc. Xong thì ghép main, đẩy, mở PR, gửi ảnh cho PTA. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Đầu cột Báo cáo PH xong `64b04ea2f`, PTA xem đạt. Còn: cột được giao phải viết được ngay ở tab lớp. Gộp nhánh Đợt 13 `5003111ac` rồi check luôn; mở PR sau khi Đợt 13 vào main. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
-| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4, được sửa dòng 405 `theoDoiViec.ts` (thừa tham số). Một tiến trình phép kiểm một lúc tới khi Đợt 13 check xong. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
+| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Bốn việc xong `3f3e0769d`, PTA rà hai lượt, đang sửa. Lỗi chính: `db.ts` đếm ghi trước khi `BEGIN` / `run` chạy, nên lần lưu đầu sau lúc rảnh không được thử lại; `mywork.ts` `gvcnLop` giữ map dở. Sửa xong thì check, chưa push. `/my-work` "Tất cả" còn 34 / 37 lượt mạng, trên mức 30. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
-| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chờ chủ SP cho chạy lệnh lịch MT trên dữ liệu thật |
+| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25 ("bắt đầu chạy đi", ghi ở N348). Đang làm; khác bảng đã duyệt thì báo trước khi ghi |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
 
 Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
@@ -23,7 +23,7 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 1. (Xong) Đợt 17 đã duyệt và gộp.
 2. (Xong) Ba câu Đợt 14: duyệt theo khuyến nghị (N388).
 3. (Xong) Mockup v62 đã duyệt (N388).
-4. Cho chạy lệnh lịch MT Monbay + Uông Bí trên dữ liệu thật (nói ở MT FIX).
+4. (Đã cho chạy 23/12 22:25) Lệnh lịch MT Monbay + Uông Bí, xem phiên MT FIX.
 5. Dọn ổ D: Thùng rác, phim, trò chơi. Phiên `don-o-c-d` không còn trong app; chủ SP muốn làm tiếp thì mở phiên mới.
 
 Đã nói, chủ SP chưa trả lời, đang giữ như nay: nút Hoàn thành Case chưa mở cho GV lớp cũ (N363) · xong LT2 gợi ý LT3 (N381) · HV từ lớp thường lên FT thì GVCN lớp thường cũ không sửa được vi phạm · ba chỗ hiếm còn chữ "Khác".
@@ -32,7 +32,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 
 ## Hàng việc
 
-Lượt check: `dot-13` → `dot-14` → `dot-19`. Ban ngày một check cả máy (K20).
+Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc. Từ ngày sau: ban ngày một check cả máy (K20).
 
 1. (Xong 23/12) Đợt 17 vào main, đã báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
 2. dot-13 check đạt → ghép main → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này. Ghép main: `git merge-tree --write-tree --merge-base=25992acc8 HEAD origin/main` rồi `commit-tree` hai cha; `server web shared scripts` không được khác commit đã check. PTA cho hộp Lưu phân công dùng chữ 16 px thay 15 px của v61 (thang chữ không có 15): khi gửi ảnh phải nói chỗ này.
