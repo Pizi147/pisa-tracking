@@ -106,6 +106,7 @@ Không còn mục nào.
 - Cùng một việc có nhiều hạn: hạn sớm đứng trên, thứ tự các việc giữ nguyên (`xepViecSeGiao`, gọi ở hộp dùng chung nên mọi thao tác đều theo).
 - Vai và tên của một người nằm liền nhau, chỉ xuống dòng giữa hai người; tên quá dài ngắt trong ô, không tràn (đã thử tên dài hơn 150 chữ cái).
 - Mở lại trên bản chép: Chốt Cuối khoá (sáng 3 HV, tối 2 HV), Chuyển lớp, Chuyển 3 HV. Đúng, không lỗi mã. `prDot13`, `prEn`, `prDich` 479 đạt; 9 bước tĩnh đạt; kiểu web không lỗi; `kiem.mjs` 0 phải sửa.
+- Check lượt một đỏ ba ca, đều do đợt này, đã sửa: hộp tự viết bảng ngoài `Bang.tsx` (BANG-2, BANG-3) nay là danh sách, hình không đổi · N159-7 vượt trần: chi tiết lần xử lý kèm người nhận "Báo lại PH" cho hộp Thu hồi, thêm 3 câu cố định khi PH đã báo; trần Sửa cả lần 74 → 77, Hoàn tác 61 → 63.
 
 ## Cách đang chạy, cần biết khi rà
 

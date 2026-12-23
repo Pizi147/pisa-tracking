@@ -9,6 +9,7 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | Sửa điểm MT lộ trình cũ | Chỉ Head, QT | Thêm GV / GVCN lớp đó, ở lượt mở từ Hồ sơ HV; không dời tuần, không sinh hay đóng Case, việc, chuông (trừ ô nhập lần đầu của MT còn chờ điểm, N199) |
 | Vi phạm, thi thật lộ trình cũ | Không thêm được | GVCN lớp HV đang học, Head, QT; vi phạm thêm GVCN lớp cuối của lộ trình đó; bậc vi phạm hiện tại không đổi |
 | Dời tuần, bỏ kỹ năng lộ trình cũ | Head, QT | Giữ |
+| Sửa Case của lộ trình đã kết thúc, HV đã sang lớp khác | Head, QT, người phụ trách Case | Thêm GV đúng môn, GVCN của lớp cuối, khi còn xem được Case; không xoá, hoàn thành, mở lại, đổi người phụ trách. Case đã xong: + Thêm PA tắt, nhờ Head mở lại |
 | Xác nhận / thêm / đề xuất PA khi Case chưa có Mô tả | Được | Nút "Viết Mô tả", "+ Thêm PA" mờ; viết xong thì đi tiếp |
 | Chọn PA nhiều HV, có HV thiếu Mô tả | HV đó lẫn trong bảng | Dòng "Thiếu Mô tả", viết ngay tại dòng. Cả bảng sẽ gỡ ở Đợt 16 (N374), đợt này giữ nguyên, không bấm thử |
 | Đổi tuần khai giảng lớp | HV có điểm đầu vào / MT0 bị bỏ lại | Đi theo lớp; HV đã có điểm MT1 trở lên vẫn giữ |

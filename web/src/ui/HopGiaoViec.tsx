@@ -35,22 +35,19 @@ function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { o
         <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` (${con})` : ''}</button>
       </>}>
       <div className="-m-5 px-5 py-2">
-        <table className="w-full table-fixed border-collapse text-sm">
-          <colgroup><col className="w-32" /><col /><col className="w-[88px]" /></colgroup>
-          <thead className="sr-only"><tr><th scope="col">{t('Việc')}</th><th scope="col">{t('Người nhận')}</th><th scope="col">{t('Hạn')}</th></tr></thead>
-          <tbody>
-            {xepViecSeGiao(viec).map((v) => (
-              <tr key={`${v.viec}|${v.vai}|${v.han}`} className="h-11 border-b last:border-b-0" style={{ borderColor: 'var(--line)' }}>
-                <td className="whitespace-nowrap py-2 pr-3 align-middle font-semibold text-[color:var(--text)]">{dich(v.viec)}</td>
-                {/* Mỗi người một khối: vai liền tên, chỉ xuống dòng giữa hai người; tên quá dài vẫn ngắt trong khối. */}
-                <td className="py-2 pr-3 align-middle [overflow-wrap:anywhere]">{v.nguoi.map((x, i) => (
-                  <Fragment key={x}>{i > 0 && ' '}<span className="inline-block max-w-full">{`${i ? '' : dich(v.vai)} ${x.startsWith('GV ') ? t('GV {ten}', { ten: x.slice(3) }) : dich(x)}`.trim()}{i < v.nguoi.length - 1 && ','}</span></Fragment>
-                ))}</td>
-                <td className="whitespace-nowrap py-2 text-right align-middle tabular-nums text-dim">{ngay(v.han)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {/* Danh sách, không phải bảng: hộp không có hàng tiêu đề (khung v58); lưới ba cột cùng cỡ ở mọi dòng. */}
+        <ul className="m-0 list-none p-0 text-sm">
+          {xepViecSeGiao(viec).map((v) => (
+            <li key={`${v.viec}|${v.vai}|${v.han}`} className="grid min-h-11 grid-cols-[116px_minmax(0,1fr)_76px] items-center gap-x-3 border-b py-2 last:border-b-0" style={{ borderColor: 'var(--line)' }}>
+              <span className="whitespace-nowrap font-semibold text-[color:var(--text)]">{dich(v.viec)}</span>
+              {/* Mỗi người một khối: vai liền tên, chỉ xuống dòng giữa hai người; tên quá dài vẫn ngắt trong khối. */}
+              <span className="min-w-0 [overflow-wrap:anywhere]">{v.nguoi.map((x, i) => (
+                <Fragment key={x}>{i > 0 && ' '}<span className="inline-block max-w-full">{`${i ? '' : dich(v.vai)} ${x.startsWith('GV ') ? t('GV {ten}', { ten: x.slice(3) }) : dich(x)}`.trim()}{i < v.nguoi.length - 1 && ','}</span></Fragment>
+              ))}</span>
+              <span className="whitespace-nowrap text-right tabular-nums text-dim">{ngay(v.han)}</span>
+            </li>
+          ))}
+        </ul>
         {hong && <p role="alert" className="mb-1 mt-2 text-sm text-late">{hong.chu}</p>}
       </div>
     </Modal>
