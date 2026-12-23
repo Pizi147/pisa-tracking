@@ -3,7 +3,7 @@
  * Mỗi bài phải chấm / việc có hạn = một dòng `nghia_vu`. Tệp này TÍNH dòng từ dữ liệu gốc bằng chính hàm luật đang có (`skillCells`,
  * `regularSkillViews`, `mocTreNhapDiem`, `kyNangPhuTrach`, `luatBai.ts`) rồi ghi sổ (`ghiSo`). Trạng thái (Đúng hạn / Làm muộn / Chưa làm) tính lúc đọc.
  */
-import { DS_JSON, db, henTruocCommit } from '../db.ts';
+import { DS_JSON, db, docTruocGhi, ghiNhe, henTruocCommit } from '../db.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
@@ -55,6 +55,13 @@ export function tinhBai(attemptId: number): DongNv[] {
   return tinhBaiNhieu([attemptId]).get(attemptId) ?? [];
 }
 
+const docGhiDanh = (sids: readonly number[]): any[] => db().prepare(
+  `SELECT student_id, class_id, substr(started_at, 1, 10) AS tu, substr(ended_at, 1, 10) AS den FROM enrollments WHERE student_id IN (${DS_JSON})`).all(JSON.stringify(sids)) as any[];
+
+/** Đợt 21: các hàm đọc mà lần ghi sổ một lượt sẽ gọi trước COMMIT — nơi ghi điểm gửi trước (`docKhiMo`, db.ts). */
+export const docChoSoNghiaVu = (attemptId: number, studentId: number): (() => unknown)[] =>
+  [() => tinhBaiNhieu([attemptId]), () => docGhiDanh([studentId]), () => khoangTamDung([studentId])];
+
 /** Như `tinhBai` cho nhiều lượt — nạp theo lô (lượt, điểm, lịch, ghi danh, tạm dừng, phân công, lớp): số câu không theo số lượt. */
 export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
   /* Bộ nhớ tạm cho lời gọi (đề nghị dời, quyền theo lớp… `skillCells` hỏi mỗi lượt) — trong request ghi `nho` không mở, không có thì mỗi lượt một câu. */
@@ -75,12 +82,13 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
   ).all(JSON.stringify(ids)) as any[];
   if (!rows.length) return out;
   const today = demoToday();
+  const sids = [...new Set(rows.map((r) => r.student_id as number))];
+  /* Đợt 21: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp; câu đã gửi trước thì không gửi lại). */
+  docTruocGhi([() => loadBundle(rows.map((r) => r.id as number), { boCase: true }), () => allProgrammes(), () => docGhiDanh(sids), () => lopDayDu(), () => khoangTamDung(sids), () => giaoCham()]);
   const bundle = loadBundle(rows.map((r) => r.id as number), { boCase: true });
   const programmes = allProgrammes();
-  const sids = [...new Set(rows.map((r) => r.student_id as number))];
   const ghiDanh = new Map<number, GhiDanh[]>();
-  for (const e of conn.prepare(`SELECT student_id, class_id, substr(started_at, 1, 10) AS tu, substr(ended_at, 1, 10) AS den FROM enrollments WHERE student_id IN (${DS_JSON})`)
-    .all(JSON.stringify(sids)) as any[]) (ghiDanh.get(e.student_id) ?? ghiDanh.set(e.student_id, []).get(e.student_id)!).push({ lop: e.class_id, tu: e.tu, den: e.den });
+  for (const e of docGhiDanh(sids)) (ghiDanh.get(e.student_id) ?? ghiDanh.set(e.student_id, []).get(e.student_id)!).push({ lop: e.class_id, tu: e.tu, den: e.den });
   const lopCo = [...new Set([...rows.map((r) => r.class_id as number), ...[...ghiDanh.values()].flat().map((g) => g.lop)])];
   const lop = new Map<number, { cn: number; ct: string | null }>();
   const bangLopNho = lopDayDu();   // TOC-PUT: bảng lớp đã nhớ (tiến trình / request) thay một câu mỗi lần ghi sổ
@@ -185,7 +193,7 @@ export function ghiDong(ds: readonly (DongNv & { hanGoc?: string | null })[], lu
  * Trong phép kiểm (`PISA_SO_NEM=1`) thì ném để thấy lỗi.
  */
 function anToan(ten: string, fn: () => void): void {
-  try { fn(); } catch (e) {
+  try { if (process.env.PISA_SO_NEM) fn(); else ghiNhe(ten, fn); } catch (e) {
     if (process.env.PISA_SO_NEM) throw e;
     console.error(`[nghia_vu] ${ten} lỗi:`, (e as Error)?.message ?? e);
   }

@@ -9,7 +9,12 @@ import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from '
 import Database from 'libsql';
 
 export type CauDoc = { sql: string; args: unknown[] };
-export type BoDoc = { doc(ds: readonly CauDoc[], hanMs: number): Record<string, unknown>[][]; dong(): void };
+export type BoDoc = {
+  doc(ds: readonly CauDoc[], hanMs: number): Record<string, unknown>[][];
+  /** Đợt 21 (N399): MỘT lượt mạng có giữ luồng (`baton`) cho giao dịch gộp (platform/giaoDichGop.ts). `toi` = địa chỉ Turso bảo dùng tiếp; `thuLai` chỉ khi chưa có gì để ghi hai lần. */
+  luong(than: object, hanMs: number, toi: string | null, thuLai: boolean): any;
+  dong(): void;
+};
 
 /*
  * Lỗi mạng: bỏ kết nối, gọi lại MỘT lần (câu đọc, chạy lại an toàn).
@@ -22,15 +27,15 @@ const mang = require(u.protocol === 'http:' ? 'node:http' : 'node:https');
 const giu = [0, 1, 2].map(() => new mang.Agent({ keepAlive: true, maxSockets: 1 }));
 let dungLuc = Date.now();
 const tra = (so, r) => { cong.postMessage(r); Atomics.store(co, 0, so); Atomics.notify(co, 0); };
-const goi = (i, than, daThu, tra) => {
+const goi = (i, than, daThu, tra, toi) => {
   let xong = false;
   const hong = (e) => {
     if (xong) return;
     xong = true;
     giu[i].destroy();
-    if (daThu) tra({ loi: [e.code, e.message].filter(Boolean).join(' ') }); else goi(i, than, true, tra);
+    if (daThu) tra({ loi: [e.code, e.message].filter(Boolean).join(' ') }); else goi(i, than, true, tra, toi);
   };
-  const q = mang.request(u, { method: 'POST', agent: giu[i], headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(than) } }, (r) => {
+  const q = mang.request(toi ? new URL(toi) : u, { method: 'POST', agent: giu[i], headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(than) } }, (r) => {
     const ds = [];
     r.on('data', (d) => ds.push(d));
     r.on('error', hong);
@@ -40,16 +45,16 @@ const goi = (i, than, daThu, tra) => {
   q.on('error', hong);
   q.end(than);
 };
-cong.on('message', ({ so, than }) => { if (Date.now() - dungLuc > 30000) giu.forEach((a) => a.destroy());
+cong.on('message', ({ so, than, motLan, toi }) => { if (Date.now() - dungLuc > 30000) giu.forEach((a) => a.destroy());
   const kq = []; let con = than.length;
-  than.forEach((t, i) => goi(i, t, false, (r) => { kq[i] = r; if (!--con) tra(so, kq); }));
+  than.forEach((t, i) => goi(i, t, !!motLan, (r) => { kq[i] = r; if (!--con) tra(so, kq); }, toi));
 });
 `;
 
-type GiaTri = { type: string; value?: unknown; base64?: string };
+export type GiaTri = { type: string; value?: unknown; base64?: string };
 
 /** Cùng cách libsql gắn tham số: số JS luôn là REAL, bigint là INTEGER, undefined là NULL. */
-function maHoa(v: unknown): GiaTri {
+export function maHoa(v: unknown): GiaTri {
   if (v === null || v === undefined) return { type: 'null' };
   if (typeof v === 'number') return Number.isNaN(v) ? { type: 'null' } : { type: 'float', value: v };
   if (typeof v === 'string') return { type: 'text', value: v };
@@ -60,7 +65,7 @@ function maHoa(v: unknown): GiaTri {
 }
 
 /** Cùng kiểu libsql trả: số nguyên → number, blob → ArrayBuffer. */
-function giaiMa(g: GiaTri): unknown {
+export function giaiMa(g: GiaTri): unknown {
   if (g.type === 'integer') return Number(g.value);
   if (g.type === 'null') return null;
   if (g.type !== 'blob') return g.value;
@@ -71,17 +76,20 @@ function giaiMa(g: GiaTri): unknown {
 type KetQua = { type: 'ok'; response: { result: { cols: { name: string }[]; rows: GiaTri[][] } } } | { type: 'error'; error: { message: string; code?: string } };
 const SqliteError = (Database as unknown as { SqliteError: new (m: string, code: string) => Error }).SqliteError;
 
+/** Cùng dạng lỗi libsql ném. */
+export const loiSql = ({ message, code = 'SQLITE_ERROR' }: { message: string; code?: string }): Error =>
+  new SqliteError(`Hrana(StreamError(Error { message: ${JSON.stringify(message)}, code: ${JSON.stringify(code)} }))`, code);
+
 function dongCua(k: KetQua): Record<string, unknown>[] {
-  if (k.type === 'error') {
-    const { message, code = 'SQLITE_ERROR' } = k.error;
-    throw new SqliteError(`Hrana(StreamError(Error { message: ${JSON.stringify(message)}, code: ${JSON.stringify(code)} }))`, code);   // cùng dạng thông điệp libsql ném
-  }
+  if (k.type === 'error') throw loiSql(k.error);
   const { cols, rows } = k.response.result;
-  return rows.map((r) => {
-    const o: Record<string, unknown> = {};
-    for (let i = 0; i < cols.length; i++) o[cols[i].name] = giaiMa(r[i]);   // cột trùng tên: cột sau thắng, như libsql
-    return o;
-  });
+  return rows.map((r) => thanhDong(cols.map((c) => c.name), r.map(giaiMa)));
+}
+/** Cột trùng tên: cột sau thắng, như libsql. */
+export function thanhDong(cot: readonly string[], o: readonly unknown[]): Record<string, unknown> {
+  const ra: Record<string, unknown> = {};
+  for (let i = 0; i < cot.length; i++) ra[cot[i]] = o[i];
+  return ra;
 }
 
 /**
@@ -103,29 +111,33 @@ export function moDocTurso(url: string, token: string): BoDoc {
     return { w, cong: port1, co, so: 0 };
   };
   const dong = () => { void tho?.w.terminate(); tho = null; };
+  /** Gửi các thân (thân i đi kết nối i), chờ đủ câu trả lời; trả nội dung JSON từng thân. */
+  const gui = (than: string[], hanMs: number, motLan = false, toi: string | null = null): any[] => {
+    const t = (tho ??= mo());
+    const so = ++t.so;
+    t.cong.postMessage({ so, than, motLan, toi });
+    const hetLuc = performance.now() + hanMs;
+    while (Atomics.load(t.co, 0) !== so) {
+      const con = hetLuc - performance.now();
+      if (con <= 0) { dong(); throw new Error(`Turso không trả lời trong ${Math.round(hanMs)} ms`); }   // bỏ cả Worker: lời gọi dở không trả lời lẫn vào câu sau
+      Atomics.wait(t.co, 0, so - 1, con);
+    }
+    return (receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string }[]).map((m) => {
+      if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
+      if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
+      return JSON.parse(m.than!);
+    });
+  };
   return {
     dong,
+    luong: (than, hanMs, toi, thuLai) => gui([JSON.stringify(than)], hanMs, !thuLai, toi && `${new URL(toi).origin}/v3/pipeline`)[0],
     doc(ds, hanMs) {
       const n = ds.length < CHIA_TU_CAU ? 1 : soKetNoi();   // câu i đi kết nối i % n
-      const than = Array.from({ length: n }, (_, k) => JSON.stringify({
+      const kq = gui(Array.from({ length: n }, (_, k) => JSON.stringify({
         baton: null,
         requests: [...ds.filter((_c, i) => i % n === k).map((c) => ({ type: 'execute', stmt: { sql: c.sql, args: c.args.map(maHoa), want_rows: true } })), { type: 'close' }],
-      }));
-      const t = (tho ??= mo());
-      const so = ++t.so;
-      t.cong.postMessage({ so, than });
-      const hetLuc = performance.now() + hanMs;
-      while (Atomics.load(t.co, 0) !== so) {
-        const con = hetLuc - performance.now();
-        if (con <= 0) { dong(); throw new Error(`Turso không trả lời trong ${Math.round(hanMs)} ms`); }   // bỏ cả Worker: lời gọi dở không trả lời lẫn vào câu sau
-        Atomics.wait(t.co, 0, so - 1, con);
-      }
-      const kq = (receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string }[]).map((m) => {
-        if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
-        if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
-        return (JSON.parse(m.than!) as { results: KetQua[] }).results;
-      });
-      return ds.map((_, i) => dongCua(kq[i % n][Math.floor(i / n)]));
+      })), hanMs);
+      return ds.map((_, i) => dongCua((kq[i % n] as { results: KetQua[] }).results[Math.floor(i / n)]));
     },
   };
 }
