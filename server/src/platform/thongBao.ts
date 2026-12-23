@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { tenMon } from '../../../shared/domain/index.ts';
+import { chuMotDong, tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -101,6 +101,8 @@ const khungHet = (ds: readonly { id: number; dedup_key: string | null }[]): numb
 
 /* Một mẫu câu cho mọi lượt đọc chuông (trang đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
+              /* N401 ⑩: tin cảm xúc lấy chữ bình luận lúc đọc — sửa bình luận thì tin không còn chữ cũ (xepLoai rút gọn). */
+              CASE WHEN COALESCE(x.dedup_key, '') GLOB 'bl:cx:*' THEN (SELECT vb.noi_dung FROM viec_binh_luan vb WHERE vb.id = CAST(substr(x.dedup_key, 7) AS INTEGER)) END AS bl_chu,
               /* Đợt 23: id HV của tin nhiều HV → tên, bỏ HV nghỉ học / đã xoá; giữ thứ tự lúc gửi. */
               CASE WHEN x.hv IS NOT NULL THEN (SELECT json_group_array(json_object('id', h.id, 'ten', h.full_name)) FROM json_each(x.hv) j CROSS JOIN students h
                 WHERE h.id = j.value AND h.status IS NOT 'finished') END AS hv_ten,
@@ -178,6 +180,8 @@ export function tinChuaDoc(userId: number, bo: readonly number[] = []): { n: num
 
 /** Đợt 23: `hv` JSON id → `[{ id, ten }]`; tin cũ chưa xếp loại lúc gửi (trước Đợt 23, quá 14 ngày) xếp lúc đọc, `gop` để trống — khớp cách `tinChuaDoc` đếm. */
 function xepLoai(r: any) {
+  if (r.bl_chu !== null) { const chu = [...chuMotDong(r.bl_chu)]; r.body = chu.length > 40 ? `${chu.slice(0, 40).join('').trimEnd()}…` : chu.join('') || null; }
+  delete r.bl_chu;
   r.hv = r.hv_ten === null ? null : JSON.parse(r.hv_ten);
   delete r.hv_ten;
   if (r.loai === null) {
