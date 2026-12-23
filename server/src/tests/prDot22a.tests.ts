@@ -9,6 +9,11 @@ export async function runPrDot22aTests(t: any) {
   const intake: any = await import('../classes/intake.ts');
   const students: any = await import('../students/students.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const dx: any = await import('../duyet/deXuatSua.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
   console.log('\nĐỢT 22a · Lỗi có sẵn ở máy chủ');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -34,6 +39,11 @@ export async function runPrDot22aTests(t: any) {
     xoaNho();
     return { sid, cy, mt1 };
   };
+
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e: any) { return e; } };
+  const nguoi = (cn = ['MB']) => accounts.createAccount(P.admin, { email: `d22a.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d22a', fullName: `GV D22A ${seq}`, roles: [{ role: 'teacher', branches: cn }] }).userId as number;
+  const gan = (l: number, u: number, skill: string | null = null) => them(
+    `INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`, u, l, skill, skill === null ? 1 : 0, NOW);
 
   // ---------------------------------------------------------------- Việc 1 · Hoàn tác Kết thúc học / Tạm dừng
   type Con = 'ph' | 'meeting' | 'gvcn';
@@ -90,10 +100,68 @@ export async function runPrDot22aTests(t: any) {
       diVe(b.sid, status, ham);
       assert(conMo(b) === 1 && !chaXong(b), `sau họp: việc con mở ${conMo(b)}, việc chính xong ${chaXong(b)}`);
     }));
-  }  check('D22A-1d · Quay lại học (Học tiếp) không mở lại việc cũ (luật 26/11): việc con vẫn đóng, việc chính không bị ghi "tự xong"', thu(() => {
+  }
+  check('D22A-1d · Quay lại học (Học tiếp) không mở lại việc cũ (luật 26/11): việc con vẫn đóng, việc chính không bị ghi "tự xong"', thu(() => {
     const a = em(lop()); sos(a, ['ph', 'meeting', 'gvcn']);
     thv.doiTrangThai(QL, a.sid, { status: 'inactive', date: TODAY }); xoaNho();
     thv.quayLaiHoc(QL, a.sid, { cach: 'hoc_tiep' }); xoaNho();
     assert(conMo(a) === 0 && !chaXong(a) && lanTuXong(a) === 0, `việc con mở ${conMo(a)}, việc chính xong ${chaXong(a)}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 2 · Huỷ quyết định đổi lộ trình
+  const TEN = 'Luyện Speaking 1–1';   // 18 ký tự: tên đặt trước N381 (tối đa 15) vẫn trả được
+  const lt = (a: { cy: number }) => get('SELECT route, route_ten FROM learning_cycles WHERE id = ?', a.cy);
+  const mt = (a: { cy: number }) => (conn.prepare(`SELECT id, attempt_no n, status, route_at_attempt r FROM assessment_attempts WHERE cycle_id = ? AND status != 'cancelled' ORDER BY attempt_no`).all(a.cy) as any[]);
+  /** GV gửi đề xuất đổi sang `moi`, Head duyệt; trả id thẻ. */
+  const duyetDoi = (a: { sid: number }, l: number, moi: string) => {
+    const gv = nguoi(); gan(l, gv); xoaNho();
+    const { id } = dx.guiDeXuatSua(loadPrincipal(gv), a.sid, { truong: 'lo-trinh', moi, lyDo: 'PH đổi kế hoạch' }); xoaNho();
+    yc.duyetYeuCau(QL, id, {}); xoaNho();
+    return id as number;
+  };
+  const vanHuy = (id: number) => { const e = loiCua(() => voiXacNhan(() => yc.huyQuyetDinh(QL, id))); xoaNho(); return e; };
+  /** Lộ trình bị sửa tiếp sau quyết định → bản chụp không đảo được, hộp hỏi "Vẫn huỷ quyết định". */
+  const suaTiep = (a: { cy: number }) => conn.prepare(`UPDATE learning_cycles SET note = 'sửa sau duyệt' WHERE id = ?`).run(a.cy);
+  const trangThai = (id: number) => get('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', id).t;
+
+  check('D22A-2a · Khác → LT2 → "Vẫn huỷ quyết định": về đúng mã và tên cũ (18 ký tự), MT do lần duyệt tạo huỷ, MT có sẵn giữ; Hoàn tác huỷ về LT2', thu(() => {
+    const l = lop(), a = em(l, 'KHAC', TEN);
+    const san = them(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, plan_source, created_at) VALUES (?,?,2,'mock',?,?,'planned','auto','2026-01-01T00:00:00.000Z')`,
+      a.cy, a.sid, l, ensurePeriod(addDays(T2, 14)).id); xoaNho();
+    const truoc = mt(a).map((x) => x.id).join();
+    const id = duyetDoi(a, l, 'LT2');
+    assert(lt(a).route === 'LT2' && mt(a).length > 2, `dựng: ${JSON.stringify([lt(a), mt(a)])}`);
+    suaTiep(a);
+    assert(loiCua(() => yc.huyQuyetDinh(QL, id))?.details?.canXacNhan, 'phải hỏi trước'); xoaNho();
+    const e = vanHuy(id);
+    assert(!e, `báo lỗi: ${e?.message}`);
+    assert(lt(a).route === 'KHAC' && lt(a).route_ten === TEN && trangThai(id) === 'cho', JSON.stringify(lt(a)));
+    assert(mt(a).map((x) => x.id).join() === truoc && truoc.split(',').includes(String(san)), `MT: ${JSON.stringify(mt(a))}, trước ${truoc}`);
+    yc.boHuyQuyetDinh(QL, id); xoaNho();
+    assert(lt(a).route === 'LT2' && lt(a).route_ten === null && mt(a).length > 2 && trangThai(id) === 'duyet', JSON.stringify([lt(a), mt(a)]));
+  }));
+  check('D22A-2b · Khác → LT2 → duyệt lại sau khi huỷ rồi huỷ lần nữa: vẫn về đúng tên và số MT', thu(() => {
+    const l = lop(), a = em(l, 'KHAC', TEN), truoc = mt(a).length;
+    const id = duyetDoi(a, l, 'LT2'); suaTiep(a);
+    assert(!vanHuy(id), 'huỷ lần 1');
+    yc.duyetYeuCau(QL, id, {}); xoaNho(); assert(lt(a).route === 'LT2', 'duyệt lại');
+    conn.prepare(`UPDATE learning_cycles SET note = 'sửa lần hai' WHERE id = ?`).run(a.cy);
+    const e = vanHuy(id);
+    assert(!e && lt(a).route_ten === TEN && mt(a).length === truoc, `${e?.message} ${JSON.stringify([lt(a), mt(a)])}`);
+  }));
+  check('D22A-2c · thẻ cũ không ghi tên và không có bản chụp: báo rõ phải làm gì, không đổi gì; không sửa tiếp thì đảo theo bản chụp, đúng tên', thu(() => {
+    const l = lop(), a = em(l, 'KHAC', TEN), id = duyetDoi(a, l, 'LT2');
+    conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_remove(du_lieu, '$.cuTen') WHERE id = ?`).run(id);
+    conn.prepare(`DELETE FROM ghi_dao WHERE bang = 'yeu_cau_duyet' AND doi_tuong_id = ?`).run(id);
+    const e = vanHuy(id);
+    assert(e?.status === 400 && /tên/.test(e.message) && /Bước tiếp/.test(e.message), `câu báo: ${e?.message}`);
+    const b = em(l, 'KHAC', TEN), id2 = duyetDoi(b, l, 'LT2');
+    yc.huyQuyetDinh(QL, id2); xoaNho();
+    assert(lt(b).route === 'KHAC' && lt(b).route_ten === TEN, JSON.stringify(lt(b)));
+  }));
+  check('D22A-2d · LT1 → LT2 → "Vẫn huỷ quyết định": về LT1 như trước', thu(() => {
+    const l = lop(), a = em(l), id = duyetDoi(a, l, 'LT2'); suaTiep(a);
+    const e = vanHuy(id);
+    assert(!e && lt(a).route === 'LT1' && lt(a).route_ten === null && trangThai(id) === 'cho', `${e?.message} ${JSON.stringify(lt(a))}`);
   }));
 }
