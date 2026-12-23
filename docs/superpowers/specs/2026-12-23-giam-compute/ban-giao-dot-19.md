@@ -1,6 +1,6 @@
 # Bàn giao Đợt 19 · Phần 1 (N385)
 
-Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc một commit, chưa push, chưa PR, chưa chạy check đầy đủ.
+Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc một commit, chưa push, chưa PR. Đã gộp main `159aacf5e` (có Đợt 17); check đầy đủ đạt ở `ba8ea7ece`, trừ bước `sqld` (xem Phép kiểm).
 
 | Việc | Commit | Đã làm |
 |---|---|---|
@@ -114,7 +114,8 @@ Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[tur
 
 - `prDot19`: 24 phép, mỗi việc đều thấy đỏ trước khi viết code.
 - Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt.
-- Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Cả bộ và `tocDo` chưa chạy lại.
+- Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Lượt này chạy trước khi gộp main.
+- Check đầy đủ ở `ba8ea7ece`, từng bước của `npm run check` chạy tay, hai tiến trình một lúc: mọi bước EXIT 0; ba nhóm 3.503 + 2.642 + 2.348 phép, tốc độ 98 phép, 0 đỏ. Bước `sqld` EXIT 0 nhưng là BỎ QUA. Số lượt mạng và mili giây ở bảng trên không đo lại sau khi gộp main và sửa luồng ghi.
 - `tocDo`: 98 phép đạt.
 - Nội dung trả về của 15 đường trong bảng: đường cũ và đường mới giống nhau.
 - `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
@@ -125,7 +126,7 @@ Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[tur
 
 ## Còn lại
 
-- Check đầy đủ sau khi gộp main có Đợt 17, 13, 14. `server/src/tests/run.ts` xung đột, giữ cả hai phần; Đợt 14 vào main rồi thì xem lại `mywork.ts`.
+- Đợt 13, 14 vào main thì gộp lại và chạy lại phần bị ảnh hưởng. `server/src/tests/run.ts` lại xung đột thì giữ cả các phần; Đợt 14 vào main rồi thì xem lại `mywork.ts`.
 - Trần ở `tocDoDuong.ts` chưa hạ, chờ sau khi gộp.
 - Đo lại sau khi lên bản chính: số giây hàm chạy mỗi ngày, và số lần mất kết nối Turso.
 - Đo lại bằng `scripts/do-turso-gia.mjs <bản chép> <danh sách đường> <tệp ra>`; `DOC_THANG=0` cho số của đường cũ.
