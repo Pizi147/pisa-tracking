@@ -308,7 +308,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const cxCua = (p: any, id: number, b: number) => (bl.dsBinhLuan(lai(p), 'bao_ph', id) as any[]).find((x) => x.id === b)?.camXuc;
   const demCx = () => mot('SELECT COUNT(*) AS n FROM viec_binh_luan_cam_xuc').n as number;
 
-  check('D14-5a · hai người thả cùng loại ra 2; một người gửi hai lần vẫn 1; tắt về 0 thì hết ô; đúng thứ tự năm loại; không chuông, không Theo dõi, không nhật ký', () => thu(() => {
+  check('D14-5a · hai người thả cùng loại ra 2; một người gửi hai lần vẫn 1; tắt về 0 thì hết ô; đúng thứ tự năm loại; tự thả không chuông, bỏ hết thì gỡ chuông, không Theo dõi, không nhật ký', () => thu(() => {
     const { id } = viecPh(), b = vietBl(P.coreTeacher, id);
     const dem = () => ['notifications', 'viec_theo_doi', 'viec_giao_lan', 'audit_logs'].map((x) => mot(`SELECT COUNT(*) AS n FROM ${x}`).n).join();
     const truoc = dem();
@@ -317,6 +317,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(JSON.stringify(kq.map((x) => [x.loai, x.n, x.toi])) === '[["dong_y",1,true],["cam_on",1,true]]', `thứ tự / số: ${JSON.stringify(kq)}`);
     kq = tha(P.coreTeacher, b, 'dong_y');
     assert(kq[0].n === 1, 'gửi hai lần vẫn 1');
+    assert(dem() === truoc, 'tự thả bình luận của mình: không chuông');
     kq = tha(P.mbManager, b, 'dong_y');
     const gv = P.coreTeacher.fullName;
     assert(kq[0].n === 2 && kq[0].toi && JSON.stringify(kq[0].ten) === JSON.stringify([gv]), `hai người, tên = người khác: ${JSON.stringify(kq)}`);
@@ -325,6 +326,51 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     tha(P.mbManager, b, 'dong_y', false); kq = tha(P.coreTeacher, b, 'dong_y', false);
     assert(!kq.some((x) => x.loai === 'dong_y') && kq.length === 1, 'về 0 thì hết ô');
     assert(dem() === truoc, 'không được sinh chuông / theo dõi / nhật ký');
+  }));
+
+  check('D14-5e · chủ SP 24/12 "Thêm chuông": một tin mỗi bình luận cho người viết, gộp người, mở đúng bình luận; người mới thả thì tin về chưa đọc; bỏ thì sửa chữ, hết người mà chưa đọc thì gỡ', () => thu(() => {
+    const { id } = viecPh(), b = vietBl(P.coreTeacher, id), gv = P.coreTeacher.userId;
+    const tin = () => tat("SELECT user_id, title, body, duong, read_at, created_at FROM notifications WHERE dedup_key = ?", `bl:cx:${b}`) as any[];
+    const dau = (x: any) => String(x.title).split(' · ')[0];
+    tha(P.mbManager, b, 'thich');
+    assert(tin().length === 1 && tin()[0].user_id === gv && dau(tin()[0]) === `${P.mbManager.fullName} đã thả cảm xúc`, `một người: ${JSON.stringify(tin())}`);
+    assert(tin()[0].body === 'PH nghe máy sau 20:00' && new RegExp(`^/cong-viec\\?(viec|theo-doi)=.+&bl=${b}$`).test(tin()[0].duong), `mở đúng bình luận: ${JSON.stringify(tin())}`);
+    const tieu = String(tin()[0].title);
+    conn.prepare("UPDATE notifications SET read_at = '2026-12-01', created_at = '2026-12-01' WHERE dedup_key = ?").run(`bl:cx:${b}`);
+    tha(P.mbManager, b, 'vui');
+    assert(tin()[0].title === tieu && tin()[0].read_at === '2026-12-01', 'cùng người thả thêm loại khác: không báo lại');
+    tha(P.admin, b, 'thich');
+    assert(tin().length === 1 && dau(tin()[0]) === `${P.admin.fullName} và 1 người khác đã thả cảm xúc` && !tin()[0].read_at && tin()[0].created_at > '2026-12-01', `gộp, về chưa đọc: ${JSON.stringify(tin())}`);
+    tha(P.coreTeacher, b, 'thich');
+    assert(dau(tin()[0]) === `${P.admin.fullName} và 1 người khác đã thả cảm xúc`, 'người viết tự thả không tính vào tin');
+    tha(P.admin, b, 'thich', false);
+    assert(tin()[0].title === tieu, `một người bỏ: ${JSON.stringify(tin())}`);
+    tha(P.mbManager, b, 'vui', false);
+    assert(tin().length === 1, 'còn một loại thì còn tin');
+    tha(P.mbManager, b, 'thich', false);
+    assert(tin().length === 0, 'hết người, chưa đọc: gỡ tin');
+    tha(P.mbManager, b, 'thich');
+    conn.prepare("UPDATE notifications SET read_at = '2026-12-01' WHERE dedup_key = ?").run(`bl:cx:${b}`);
+    tha(P.mbManager, b, 'thich', false);
+    assert(tin().length === 1, 'đã đọc: giữ làm lịch sử');
+    const t1 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan và 2 người khác đã thả cảm xúc · Trao đổi với PH · HV A', ten_hv: 'HV A' }), t2 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan đã thả cảm xúc · Bàn giao' });
+    assert(t1.loai === 'Thả cảm xúc' && t1.ai === 'Cô Lan và 2 người khác' && t1.viec === 'Trao đổi với PH' && t1.hv === 'HV A' && t2.ai === 'Cô Lan' && t2.viec === 'Bàn giao', `chuông tách trường: ${JSON.stringify([t1, t2])}`);
+  }));
+
+  check('D14-5f · người viết không còn xem được việc hoặc đã nghỉ thì không nhận chuông; cảm xúc vẫn lưu; bình luận ở Case mở đúng Case', () => thu(() => {
+    const { id } = viecPh(), ngoaiMb = ngoai('MB');
+    const viet = (loai: string, ref: number, u: number) => Number(conn.prepare("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, 'x', '2026-12-01')").run(loai, ref, u).lastInsertRowid);
+    const tin = (b: number) => tat('SELECT user_id, title, duong FROM notifications WHERE dedup_key = ?', `bl:cx:${b}`) as any[];
+    const b1 = viet('bao_ph', id, ngoaiMb.userId);
+    assert(tha(P.mbManager, b1, 'thich')[0]?.n === 1 && tin(b1).length === 0, 'hết quyền xem: lưu, không chuông');
+    const cs = mot("SELECT id, owner_user_id AS o FROM sos_cases WHERE owner_user_id IS NOT NULL AND owner_user_id <> ? ORDER BY id LIMIT 1", P.admin.userId);
+    const b2 = viet('case', cs.id, cs.o);
+    tha(P.admin, b2, 'thich');
+    assert(tin(b2).length === 1 && tin(b2)[0].user_id === cs.o && new RegExp(`(case=|case:)${cs.id}&bl=${b2}$`).test(tin(b2)[0].duong), `Case: ${JSON.stringify(tin(b2))}`);
+    const b3 = viet('case', cs.id, cs.o);
+    conn.prepare("UPDATE users SET status = 'disabled' WHERE id = ?").run(cs.o); xoaNho();
+    tha(P.admin, b3, 'thich');
+    assert(tin(b3).length === 0, 'tài khoản đã khoá: không chuông');
   }));
 
   check('D14-5b · người không xem được việc 403; bình luận đã xoá / không có 404; loại lạ, bat không phải đúng-sai 400; khôi phục bình luận thì cảm xúc còn', () => thu(() => {

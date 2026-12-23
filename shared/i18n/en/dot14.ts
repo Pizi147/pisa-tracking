@@ -6,6 +6,7 @@ export const EN_DOT14 = {
   'sang {lop}': 'moved to {lop}',
   'Đồng ý': 'Agree', 'Thích': 'Love', 'Vui': 'Happy', 'Chúc mừng': 'Congrats', 'Cảm ơn': 'Thanks',
   '{ten}, {n} người': (b) => `${b.ten}, ${b.n} ${b.n === 1 ? 'person' : 'people'}`,
+  '{ten} và {n} người khác': (b) => `${b.ten} and ${b.n} ${b.n === 1 ? 'other' : 'others'}`,
   'Thả cảm xúc': 'React', 'Chọn cảm xúc': 'Choose a reaction', 'Không lưu được cảm xúc.': 'Reaction not saved.',
   'Chỉ Head, GĐCN, Admin hoặc Quản trị đổi được người phụ trách việc này.': 'Only the Head, branch director, branch admin or a system admin can change who owns this task.',
   'Cảm xúc không hợp lệ.': 'Invalid reaction.', 'Thiếu bật / tắt cảm xúc.': 'Missing on / off value.',

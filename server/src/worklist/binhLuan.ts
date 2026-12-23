@@ -17,8 +17,8 @@ import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { laNguoiCuaKhoa } from './viecKhoa.ts';
-import { notifyLo, nguoiVaiCuaChiNhanh } from '../platform/audit.ts';
-import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { notify, notifyLo, nguoiVaiCuaChiNhanh } from '../platform/audit.ts';
+import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, conLam, kiemNguoiNhanLo, docViecBinhLuan, duongTinViec, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -455,15 +455,44 @@ export function xoaBinhLuan(p: Principal, blId: number, xoa: boolean): DongBinhL
   return raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId));
 }
 
-/** N360: thả / bỏ một cảm xúc (`bat` nói rõ nên gửi lại vẫn đúng) → cảm xúc mới của bình luận. Ai bình luận được thì thả được; không chuông, không Theo dõi, không nhật ký. */
+/** N360: thả / bỏ một cảm xúc (`bat` nói rõ nên gửi lại vẫn đúng) → cảm xúc mới của bình luận. Ai bình luận được thì thả được; chuông cho người viết (`baoCamXuc`), không Theo dõi, không nhật ký. */
 export function datCamXuc(p: Principal, blId: number, loai: unknown, bat: unknown): CamXuc[] {
   if (!CAM_XUC.some(([k]) => k === loai)) throw badRequest('Cảm xúc không hợp lệ.');
   if (typeof bat !== 'boolean') throw badRequest('Thiếu bật / tắt cảm xúc.');
-  const r = db().prepare('SELECT loai, ref_id, xoa_luc FROM viec_binh_luan WHERE id = ?').get(blId) as { loai: string; ref_id: number; xoa_luc: string | null } | undefined;
+  const r = db().prepare('SELECT loai, ref_id, xoa_luc, nguoi_id, noi_dung FROM viec_binh_luan WHERE id = ?').get(blId) as { loai: string; ref_id: number; xoa_luc: string | null; nguoi_id: number; noi_dung: string } | undefined;
   if (!r) throw notFound('Không thấy bình luận.');
   if (congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id).chiDoc) throw forbidden('Việc này đã chuyển cho người khác — bạn chỉ xem.');
   if (r.xoa_luc) throw notFound('Bình luận này đã bị xoá.');
-  if (bat) db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, nowIso());
-  else db().prepare('DELETE FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?').run(blId, p.userId, loai);
-  return camXucCua(p, [blId]).get(blId) ?? [];
+  return tx(() => {
+    const doi = (bat ? db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, nowIso())
+      : db().prepare('DELETE FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?').run(blId, p.userId, loai)).changes;
+    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat);
+    return camXucCua(p, [blId]).get(blId) ?? [];
+  });
+}
+
+/**
+ * Chủ SP 24/12 ("Thêm chuông"): MỘT tin mỗi bình luận cho người viết, gộp người thả — "A và 2 người khác đã thả cảm xúc · việc", nhóm `biet` (không đẩy).
+ * Người MỚI thả → tin về chưa đọc (`MOI_LAI` ở audit.ts); thả thêm / bỏ bớt → chỉ sửa chữ; hết người mà chưa đọc → gỡ. Người viết không còn đọc được việc / đã nghỉ: không tin.
+ */
+function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean): void {
+  const khoa = `bl:cx:${blId}`, u = r.nguoi_id, id = r.ref_id, DUOI = ' đã thả cảm xúc · ';
+  const ds = db().prepare(`SELECT c.nguoi_id AS u, us.full_name AS ten, COUNT(*) AS n FROM viec_binh_luan_cam_xuc c JOIN users us ON us.id = c.nguoi_id
+    WHERE c.binh_luan_id = ? AND c.nguoi_id <> ? GROUP BY c.nguoi_id ORDER BY MIN(c.luc) DESC, c.rowid DESC`).all(blId, u) as { u: number; ten: string | null; n: number }[];
+  if (!ds.length) { db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(u, khoa); return; }
+  const dau = `${ds[0].ten ?? 'Ai đó'}${ds.length > 1 ? ` và ${ds.length - 1} người khác` : ''}${DUOI}`;
+  if (!bat || ds.find((d) => d.u === p.userId)?.n !== 1) {
+    db().prepare('UPDATE notifications SET title = ? || substr(title, instr(title, ?) + ?) WHERE user_id = ? AND dedup_key = ?').run(dau, DUOI, DUOI.length, u, khoa);
+    return;
+  }
+  if (!conLam(u)) return;
+  const nguoiViet = loadPrincipal(u);
+  let v: Cong;
+  try { v = congBinhLuan(nguoiViet, loai, id); } catch (e: any) { if (e?.status === 403 || e?.status === 404) return; throw e; }
+  if (loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
+  const vh = loai === 'van_hanh' ? db().prepare('SELECT title, assignee_user_id AS pt FROM tasks WHERE id = ?').get(id) as { title: string; pt: number | null } : null;
+  const ten = vh?.title ?? ((coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(nguoiViet, loai, id)?.ten) || v.tieuDe);
+  const duong = coTheoDoi(loai) ? `${duongTinViec(loai, id, vh ? vh.pt === u : !!v.pt?.includes(u), u)}&bl=${blId}` : duongTheoNguoi(loai, id, blId, duongBl(loai, id, v, blId))(u);
+  notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${dau}${ten}`, body: (r.noi_dung || 'Ảnh').slice(0, 160),
+    entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: khoa, duong });
 }
