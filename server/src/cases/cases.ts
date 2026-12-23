@@ -1,5 +1,5 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docNhoTheoId, docTruoc, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
@@ -2513,13 +2513,12 @@ function tamDungTuCua(student: { id: number; status: string } | null | undefined
 
 /** Quyền XEM một Case (đường `GET /cases/:id`) — P14 DICH dùng lại đúng hàm này cho chữ của Case / PA / kết quả PA. */
 export function kiemXemCase(p: Principal, caseId: number) {
-  const conn = db();
-  const c = loadCase(caseId);
   /* PR-PA (§8): người giữ việc Kết quả của một PA trong Case xem được Case (vd. chủ Case khi lớp mới chưa phân công môn). */
   /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
-  const ivCuaCase = conn.prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi
+  const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi
     FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
-  const giu = giuCuaCase(c, ivCuaCase);
+  docTruoc([() => loadCase(caseId), docIv, () => giuCuaCase(loadCase(caseId), docIv()), () => docIv().length && caseDangGiu()]);
+  const c = loadCase(caseId), ivCuaCase = docIv(), giu = giuCuaCase(c, ivCuaCase);
   /* Chỉ PA đang chạy mở quyền xem — PA đã khép / huỷ thì người giữ việc (vd. chủ Case dự phòng) không còn việc ở đây. */
   /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
      của lớp tạm dừng ở chi nhánh khác bấm được Nhận Case thì mở được Case (trước 403, cả `nhanCase` trả `caseDetail` cũng 403 → lưu bị huỷ). Chỉ thêm quyền, không bớt. */
@@ -2538,24 +2537,107 @@ export function caseDetail(p: Principal, caseId: number) {
   const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
   /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
 
-  const student = conn
+  const docHv = () => conn
     .prepare('SELECT id, student_code, full_name, status, parent_name, parent_relation, parent_phone, branch_id FROM students WHERE id = ?')
     .get(c.eff_student_id) as any;
-  const cycle = c.eff_cycle_id
+  const docLoTrinh = () => c.eff_cycle_id
     ? conn.prepare('SELECT id, seq, route, target_score, exam_month, exam_period_id, programme_code FROM learning_cycles WHERE id = ?')
         .get(c.eff_cycle_id) as any
     : null;
-  /* PR-DEPLOY (0b-3): chương trình GỐC của Case (lúc mở) trước, rồi mới tới chương trình lộ trình — Case "G+V" của em đã lên BE vẫn ghi "G+V", bộ nguyên nhân của FOU.
-     CAU-HINH-CASE-SOS: cũng là bên (FT / lớp thường) của tên nhóm nguyên nhân. */
-  const ctCase = ctCuaCase(c.goc_programme_code ?? cycle?.programme_code, c.eff_cycle_id);   // N213a: cùng hàm máy chủ dùng kiểm nhóm nguyên nhân
-
-  const issues = (conn
+  const docNhom = () => conn
     .prepare(
       `SELECT i.*, u.full_name AS by_name FROM case_issues i
          LEFT JOIN users u ON u.id = i.created_by WHERE i.case_id = ? ORDER BY
          CASE i.role WHEN 'primary' THEN 0 WHEN 'secondary' THEN 1 ELSE 2 END, i.id`,
     )
-    .all(caseId) as any[])
+    .all(caseId) as any[];
+  const docNxPhuTrach = () => c.topic === 'speaking' && c.attempt_id
+    ? (conn.prepare(`SELECT nhan_xet_phu_trach FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'`).get(c.attempt_id) as any)?.nhan_xet_phu_trach ?? null
+    : null;
+  const docOS = () => c.topic === 'speaking' && c.attempt_kind === 'mock' && c.status !== 'done' && !c.tam
+    ? conn.prepare(`SELECT s.comment, s.cho_phu_trach_xem, COALESCE(u.full_name, s.examiner_name) AS nguoi_cham FROM assessment_scores s
+        LEFT JOIN users u ON u.id = s.examiner_user_id WHERE s.attempt_id = ? AND s.skill = 'speaking'`).get(c.attempt_id) as any : null;
+  const docNguyenNhanTheoLuot = () => conn.prepare(
+    `SELECT a.id AS attempt_id, a.attempt_no, s.comment, s.nhom_nguyen_nhan, s.nhan_xet_phu_trach FROM case_milestones m
+       JOIN assessment_attempts a ON a.id = m.attempt_id AND a.kind = 'mock'
+       LEFT JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = ?
+      WHERE m.case_id = ? AND m.kind IN ('opened', 'repeat') GROUP BY a.id ORDER BY MIN(m.id)`,
+  ).all(c.topic ?? '', caseId) as any[];
+  const docDaDay = () => conn.prepare('SELECT intervention_id i, COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE case_id = ? GROUP BY intervention_id')
+    .all(caseId) as any[];
+  const COT_THE = `y.id AS id, y.loai AS loai, y.doi_tuong_id AS doi_tuong_id, y.du_lieu AS du_lieu, y.trang_thai AS trang_thai, y.xu_ly_luc AS xu_ly_luc,
+      y.tao_luc AS tao_luc, y.han_duyet AS han_duyet, y.ly_do_tu_choi AS ly_do_tu_choi, y.ly_do AS ly_do, y.nguoi_xin AS nguoi_xin`;   // DTL1: UNION — cột vế đầu có AS (Turso)
+  const docDoiPa = () => conn.prepare(`SELECT ${COT_THE}, iv.kind AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
+      WHERE y.loai = 'de_xuat_pa' AND y.doi_tuong_loai = 'intervention' AND iv.case_id = ? AND json_extract(y.du_lieu, '$.thayPaId') IS NOT NULL
+      UNION ALL SELECT ${COT_THE}, json_extract(y.du_lieu, '$.kindG') AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
+      WHERE y.loai = 'giu_pa_gv' AND y.trang_thai IN ('cho', 'tu_choi') AND iv.case_id = ?
+      ORDER BY id DESC`).all(caseId, caseId) as any[];
+  const docPa = () => conn
+    .prepare(
+      `SELECT iv.*, u.full_name AS performer_account, r.full_name AS recorder_name,
+              ap.full_name AS approver_name, ${COT_GV_CU_NGAY('iv', '(SELECT x.student_id FROM sos_cases x WHERE x.id = iv.case_id)')} AS gv_cu_ngay
+         FROM case_interventions iv
+         LEFT JOIN users u ON u.id = iv.performer_user_id
+         LEFT JOIN users r ON r.id = iv.recorded_by
+         LEFT JOIN users ap ON ap.id = iv.approval_by
+        WHERE iv.case_id = ? ORDER BY
+          COALESCE(iv.completed_date, iv.started_date, iv.planned_date, iv.created_at), iv.id`,
+    )
+    .all(caseId) as any[];
+  const docMiniTest = (iv: any) => iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
+        ? conn.prepare(`SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()} AND ${PA_GIU_MINI_TEST('?1')} = ?4) AS han, ${BO_CON_PA_CHAY('?1', '?4')} AS con_pa,
+            (SELECT m2.so_cau_tong FROM mini_test m2 JOIN assessment_attempts a2 ON a2.id = m2.tu_attempt_id
+               JOIN assessment_attempts a1 ON a1.id = (SELECT tu_attempt_id FROM mini_test WHERE nhom_bo_tro = ?1 AND student_id = ?2)
+              WHERE m2.so_cau_tong IS NOT NULL AND a2.class_id = a1.class_id AND a2.kind = a1.kind AND a2.planned_period_id IS a1.planned_period_id AND a2.attempt_no = a1.attempt_no
+                AND EXISTS (SELECT 1 FROM case_interventions i2 JOIN sos_cases s2 ON s2.id = i2.case_id WHERE i2.nhom_bo_tro = m2.nhom_bo_tro AND s2.topic = ?3)
+              ORDER BY m2.ghi_luc DESC, m2.id DESC LIMIT 1) AS tong`).get(iv.nhom_bo_tro, c.eff_student_id, c.topic ?? null, iv.id) as any
+        : null;
+  const docDaGhiKy = (iv: any) => conn
+          .prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND cycle_no = ?')
+          .get(iv.id, iv.cycle_no ?? 1);
+  const docTheoDoi = () => conn
+    .prepare(
+      `SELECT f.*, u.full_name AS observer_name, pt.full_name AS phu_trach_account FROM case_followups f
+         LEFT JOIN users u ON u.id = f.observer_user_id LEFT JOIN users pt ON pt.id = f.phu_trach_user_id
+        WHERE f.case_id = ? ORDER BY f.observed_on DESC, f.id DESC`,
+    )
+    .all(caseId) as any[];
+  const docBuoi = () => conn.prepare(`SELECT b.followup_id, ${COT_BUOI} FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
+      WHERE f.case_id = ? ORDER BY b.followup_id, b.buoi_so`).all(caseId) as any[];
+  const docLichSu = () => conn
+    .prepare(
+      `SELECT h.*, u.full_name AS actor_name FROM sos_case_history h
+         LEFT JOIN users u ON u.id = h.actor_user_id WHERE h.case_id = ? ORDER BY h.id DESC LIMIT 50`,
+    )
+    .all(caseId) as any[];
+  const docTen = (id: number) => conn.prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any;
+  const docSoMt = () => conn.prepare(`SELECT MAX(attempt_no) n FROM case_milestones WHERE case_id = ? AND kind IN ('opened', 'repeat')`).get(caseId) as any;
+  const coTenSos = c.origin_kind === 'mock' && (c.attempt_kind ?? 'mock') === 'mock';
+  const docBanGiao = () => conn.prepare(`SELECT h.loai, h.nguoi_cu, h.nguoi_moi, h.han_moi, u1.full_name AS ten_cu, u2.full_name AS ten_moi FROM viec_han_lan h
+          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = ?`).get(caseId) as any;
+  const quaHanXemLai = (iv: any) => !!iv.followup_due && iv.followup_due < demoToday() && iv.status !== 'cancelled'
+    && !(iv.preset === 1 && !iv.confirmed_at);   // gợi ý điền sẵn chưa xác nhận không có nghĩa vụ xem lại (Q-V3-3)
+  const choChonPa = (iv: any) => iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv) && c.status !== 'done';
+  /* Đợt 20 Việc 3 (N387): câu không chờ nhau đi chung lượt mạng. Mỗi mục là đúng hàm mà thân hàm dưới gọi, với đúng tham số đó. */
+  const idPa = ivCuaCase.map((r) => r.id as number);
+  const moiPa = (fn: (iv: any) => unknown) => () => docPa().forEach(fn);
+  docTruoc([docHv, docLoTrinh, docNhom, docNxPhuTrach, docOS, docNguyenNhanTheoLuot, docDaDay, docDoiPa, docPa, docTheoDoi, docBuoi, docLichSu, docBanGiao,
+    () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
+    () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]),
+    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), () => tepCuaNhieu('case_intervention', idPa), () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
+    () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
+    ...idPa.flatMap((id) => {
+      const mot = (fn: (iv: any) => unknown) => moiPa((iv) => iv.id === id && fn(iv));
+      return [mot(docMiniTest), mot((iv) => quaHanXemLai(iv) && docDaGhiKy(iv)), mot((iv) => quyenPaTheoVaiTro(p, iv, c) || hanGvCuGhiPa(p, iv)), mot((iv) => choChonPa(iv) && duLieuChonPa(p, iv))];
+    })]);
+
+  const student = docHv();
+  const cycle = docLoTrinh();
+  /* PR-DEPLOY (0b-3): chương trình GỐC của Case (lúc mở) trước, rồi mới tới chương trình lộ trình — Case "G+V" của em đã lên BE vẫn ghi "G+V", bộ nguyên nhân của FOU.
+     CAU-HINH-CASE-SOS: cũng là bên (FT / lớp thường) của tên nhóm nguyên nhân. */
+  const ctCase = ctCuaCase(c.goc_programme_code ?? cycle?.programme_code, c.eff_cycle_id);   // N213a: cùng hàm máy chủ dùng kiểm nhóm nguyên nhân
+
+  const issues = docNhom()
     .map((i) => ({
       /* CAU-HINH-CASE-SOS: tên nhóm theo phiên bản lúc chọn (Quản trị đổi tên sau đó — Case cũ giữ tên cũ). */
       id: i.id, role: i.role, code: i.taxonomy_code, label: issueLabel(i.taxonomy_code, i.taxonomy_version ?? null, ctCase),
@@ -2563,9 +2645,7 @@ export function caseDetail(p: Principal, caseId: number) {
       byName: i.by_name ?? null, /** 6b-2: ngày ghi mô tả (Case A "Mô tả · người · ngày"). */ createdAt: i.created_at ?? null,
     }));
   /* OV-13k: Case MT Speaking — nguyên nhân = nhận xét người chấm + "Nhận xét GV phụ trách" (đọc sống từ ô, lưu riêng) + nhóm. */
-  const nxPhuTrach = c.topic === 'speaking' && c.attempt_id
-    ? (conn.prepare(`SELECT nhan_xet_phu_trach FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'`).get(c.attempt_id) as any)?.nhan_xet_phu_trach ?? null
-    : null;
+  const nxPhuTrach = docNxPhuTrach();
   if (nxPhuTrach) { const chinh = issues.find((i) => i.role === 'primary'); if (chinh) (chinh as any).nhanXetPhuTrach = nxPhuTrach; }
   /* SV-NX-CASE (N8 ②): mô tả đang đi theo nhận xét của bài nào (`moTaTuMt` "MT2") — null = người sửa riêng / chưa có. */
   const chinhMt = issues.find((i) => i.role === 'primary');
@@ -2577,20 +2657,13 @@ export function caseDetail(p: Principal, caseId: number) {
     (chinhMt as any).moTaTuAttemptId = c.mo_ta_attempt_id;
   }
   /* SV-NX-CASE (N8 ③): nhận xét Speaking chấm chéo đang chờ GV phụ trách xác nhận Case — panel hiện sẵn nhận xét + ba lựa chọn (`xacNhanCaseS`). */
-  const oS = c.topic === 'speaking' && c.attempt_kind === 'mock' && c.status !== 'done' && !c.tam
-    ? conn.prepare(`SELECT s.comment, s.cho_phu_trach_xem, COALESCE(u.full_name, s.examiner_name) AS nguoi_cham FROM assessment_scores s
-        LEFT JOIN users u ON u.id = s.examiner_user_id WHERE s.attempt_id = ? AND s.skill = 'speaking'`).get(c.attempt_id) as any : null;
+  const oS = docOS();
   const choXacNhanS = oS?.cho_phu_trach_xem
     ? { nhanXet: (oS.comment ?? null) as string | null, nguoiCham: (oS.nguoi_cham ?? null) as string | null, luot: `MT${c.attempt_no}`, han: (c.han_xac_nhan ?? null) as string | null,
         coTheXacNhan: quyenPhuTrachS(p, c.attempt_class_id ?? null) }
     : null;
   /* OV-12c (P5): Case MT — nguyên nhân theo TỪNG lượt (mốc mở / trượt lại ↔ nhận xét + nhóm của ô lượt đó, đọc sống từ ô): "MT1: … · MT2: …". */
-  const nguyenNhanTheoLuot = (conn.prepare(
-    `SELECT a.id AS attempt_id, a.attempt_no, s.comment, s.nhom_nguyen_nhan, s.nhan_xet_phu_trach FROM case_milestones m
-       JOIN assessment_attempts a ON a.id = m.attempt_id AND a.kind = 'mock'
-       LEFT JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = ?
-      WHERE m.case_id = ? AND m.kind IN ('opened', 'repeat') GROUP BY a.id ORDER BY MIN(m.id)`,
-  ).all(c.topic ?? '', caseId) as any[]).map((r) => ({
+  const nguyenNhanTheoLuot = docNguyenNhanTheoLuot().map((r) => ({
     attemptId: r.attempt_id as number, luot: `MT${r.attempt_no}`, nhanXet: (r.comment ?? null) as string | null,
     nhanXetPhuTrach: (r.nhan_xet_phu_trach ?? null) as string | null,
     nhom: docNhomNguyenNhan(r.nhom_nguyen_nhan).map((code) => ({ code, label: issueLabel(code, null, ctCase) })),
@@ -2610,19 +2683,12 @@ export function caseDetail(p: Principal, caseId: number) {
     kyVong && iv.kind === 'tutor' && iv.id === paDau ? 'ky_vong'
       : iv.preset === 1 || iv.kind === 'bo_tro' || iv.kind === 'bo_tro_mien_phi' || !iv.recorded_by ? 'he_thong' : null;
   /* PR-PA (§8): Đã dạy của mọi PA trong Case — một câu. */
-  const daDayTheoPa = new Map((conn.prepare('SELECT intervention_id i, COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE case_id = ? GROUP BY intervention_id')
-    .all(caseId) as any[]).map((r) => [r.i as number, Number(r.n)]));
+  const daDayTheoPa = new Map(docDaDay().map((r) => [r.i as number, Number(r.n)]));
   /* OV-13b: thẻ "Đề xuất PA khác" mới nhất của mỗi PA gốc (đối tượng thẻ = PA mới, cùng Case) — một câu. */
   const doiPaCua = new Map<number, any>();
   const paMoiDoi = new Set<number>();
   /* SOS-TAM-PA: cùng câu — thẻ "Giữ PA của tôi" (`giu_pa_gv`, đối tượng = PA quy chế chờ) đang chờ: PA quy chế hiện "Chờ duyệt đổi PA → PA của GV". */
-  const COT_THE = `y.id AS id, y.loai AS loai, y.doi_tuong_id AS doi_tuong_id, y.du_lieu AS du_lieu, y.trang_thai AS trang_thai, y.xu_ly_luc AS xu_ly_luc,
-      y.tao_luc AS tao_luc, y.han_duyet AS han_duyet, y.ly_do_tu_choi AS ly_do_tu_choi, y.ly_do AS ly_do, y.nguoi_xin AS nguoi_xin`;   // DTL1: UNION — cột vế đầu có AS (Turso)
-  for (const y of conn.prepare(`SELECT ${COT_THE}, iv.kind AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
-      WHERE y.loai = 'de_xuat_pa' AND y.doi_tuong_loai = 'intervention' AND iv.case_id = ? AND json_extract(y.du_lieu, '$.thayPaId') IS NOT NULL
-      UNION ALL SELECT ${COT_THE}, json_extract(y.du_lieu, '$.kindG') AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
-      WHERE y.loai = 'giu_pa_gv' AND y.trang_thai IN ('cho', 'tu_choi') AND iv.case_id = ?
-      ORDER BY id DESC`).all(caseId, caseId) as any[]) {
+  for (const y of docDoiPa()) {
     if (y.loai === 'giu_pa_gv') { if (!doiPaCua.has(y.doi_tuong_id)) doiPaCua.set(y.doi_tuong_id, y); continue; }
     const d = duLieuDoiPa(y)!;
     paMoiDoi.add(y.doi_tuong_id);
@@ -2631,31 +2697,13 @@ export function caseDetail(p: Principal, caseId: number) {
   /* Q-RL2c: "Mở lại PA" — chỉ PA đã kết thúc sớm mới đọc bản ghi đảo (không thêm câu cho PA khác). */
   const quyenKetThuc = c.status !== 'done' && coTheKetThucPa(p, c);
 
-  const interventions = (conn
-    .prepare(
-      `SELECT iv.*, u.full_name AS performer_account, r.full_name AS recorder_name,
-              ap.full_name AS approver_name, ${COT_GV_CU_NGAY('iv', '(SELECT x.student_id FROM sos_cases x WHERE x.id = iv.case_id)')} AS gv_cu_ngay
-         FROM case_interventions iv
-         LEFT JOIN users u ON u.id = iv.performer_user_id
-         LEFT JOIN users r ON r.id = iv.recorded_by
-         LEFT JOIN users ap ON ap.id = iv.approval_by
-        WHERE iv.case_id = ? ORDER BY
-          COALESCE(iv.completed_date, iv.started_date, iv.planned_date, iv.created_at), iv.id`,
-    )
-    .all(caseId) as any[]).map((iv, _i, ds, vai = giu.get(iv.id) === p.userId || quyenPaTheoVaiTro(p, iv, c),
+  const interventions = docPa().map((iv, _i, ds, vai = giu.get(iv.id) === p.userId || quyenPaTheoVaiTro(p, iv, c),
       gvCuCuoi = !vai && !!hanGvCuGhiPa(p, iv), ghi = vai || gvCuCuoi,
       /*
        * CV-LOI (CV-14) + c2d [XM-c2d-2, PTA 03/12]: PA Bổ trợ miễn phí — hạn Mini Test còn chờ của HV + tổng câu để điền sẵn, trong MỘT câu:
        * lần ghi Mini Test gần nhất của HV có bài Final gốc cùng lớp + cùng lượt (kind · tuần · lượt số) + cùng kỹ năng (Case cùng topic trong nhóm bổ trợ của bạn đó).
        */
-      mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? conn.prepare(`SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()} AND ${PA_GIU_MINI_TEST('?1')} = ?4) AS han, ${BO_CON_PA_CHAY('?1', '?4')} AS con_pa,
-            (SELECT m2.so_cau_tong FROM mini_test m2 JOIN assessment_attempts a2 ON a2.id = m2.tu_attempt_id
-               JOIN assessment_attempts a1 ON a1.id = (SELECT tu_attempt_id FROM mini_test WHERE nhom_bo_tro = ?1 AND student_id = ?2)
-              WHERE m2.so_cau_tong IS NOT NULL AND a2.class_id = a1.class_id AND a2.kind = a1.kind AND a2.planned_period_id IS a1.planned_period_id AND a2.attempt_no = a1.attempt_no
-                AND EXISTS (SELECT 1 FROM case_interventions i2 JOIN sos_cases s2 ON s2.id = i2.case_id WHERE i2.nhom_bo_tro = m2.nhom_bo_tro AND s2.topic = ?3)
-              ORDER BY m2.ghi_luc DESC, m2.id DESC LIMIT 1) AS tong`).get(iv.nhom_bo_tro, c.eff_student_id, c.topic ?? null, iv.id) as any
-        : null) => ({   // N71: GV cũ ghi nốt = lần cuối (PA khép; Case hoàn thành khi `gvCuDongCase`)
+      mt = docMiniTest(iv)) => ({   // N71: GV cũ ghi nốt = lần cuối (PA khép; Case hoàn thành khi `gvCuDongCase`)
       id: iv.id, kind: iv.kind, description: iv.description, status: iv.status,
       /** PR-PA (§8): Số buổi của PA (null = không đếm) và Đã dạy (tổng Số buổi tuần này). */
       soBuoi: (iv.so_buoi ?? null) as number | null,
@@ -2716,11 +2764,8 @@ export function caseDetail(p: Principal, caseId: number) {
        * Trước đây còn đòi `status !== 'completed'` — sai, vì làm xong rồi mới đúng là lúc
        * phải xem lại; điều kiện đó khiến gần như không việc nào bị coi là quá hạn.
        */
-      overdue: !!iv.followup_due && iv.followup_due < demoToday() && iv.status !== 'cancelled'
-        && !(iv.preset === 1 && !iv.confirmed_at)         // gợi ý điền sẵn chưa xác nhận không có nghĩa vụ xem lại (Q-V3-3)
-        && !conn
-          .prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND cycle_no = ?')
-          .get(iv.id, iv.cycle_no ?? 1),
+      overdue: quaHanXemLai(iv)
+        && !docDaGhiKy(iv),
       // NULL = không cần duyệt, khác hẳn 'pending' = đang chờ Quản lý trả lời.
       needsApproval: !!iv.needs_approval,
       /** PA theo quy chế SOS. `awaitingConfirmation` = "Chờ xác nhận" (Q28-3, Q3): chạy khi GVBM bấm Xác nhận PA. */
@@ -2770,18 +2815,12 @@ export function caseDetail(p: Principal, caseId: number) {
       /** PR-DUYET (T64): lần Xin ý kiến mới nhất của PA (chờ hoặc đã trả lời) — dòng tím dưới PA. */
       xinYKien: theCuaPa.find((y) => y.doiTuongId === iv.id && y.loai === 'xin_y_kien' && y.trangThai !== 'tu_dong') ?? null,
       /** N331: PA quy chế chờ mà HV còn PA đang chạy ở kỹ năng này → việc "Chọn PA": PA đang chạy, ô chọn sẵn, có cần Head không. */
-      chonPa: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv) && c.status !== 'done' ? duLieuChonPa(p, iv) : null,
+      chonPa: choChonPa(iv) ? duLieuChonPa(p, iv) : null,
     }));
   /* N157: cùng điều kiện `PA_DANG_CHAY` (sosState) — đọc từ danh sách đã nạp, 0 câu thêm. */
   const soPaChay = interventions.filter((x) => (x.status === 'planned' || x.status === 'started') && !x.closedReason && x.supersededBy == null && !(x.preset && !x.confirmedAt)).length;
 
-  const dongFu = conn
-    .prepare(
-      `SELECT f.*, u.full_name AS observer_name, pt.full_name AS phu_trach_account FROM case_followups f
-         LEFT JOIN users u ON u.id = f.observer_user_id LEFT JOIN users pt ON pt.id = f.phu_trach_user_id
-        WHERE f.case_id = ? ORDER BY f.observed_on DESC, f.id DESC`,
-    )
-    .all(caseId) as any[];
+  const dongFu = docTheoDoi();
   /* OV-7b: "Sửa" — lần ghi Kết quả mới nhất của mỗi PA / lần Xem lại mới nhất của Case; người đã ghi + Quản lý; Case chưa hoàn thành. */
   const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
   let ptCase: boolean | undefined;   // N272 a9: chỉ tính khi có lần ghi của người khác (đường đọc Case — không thêm câu cho người tự ghi)
@@ -2791,8 +2830,7 @@ export function caseDetail(p: Principal, caseId: number) {
   for (const f of dongFu) moiNhat.set(khoaSua(f), Math.max(moiNhat.get(khoaSua(f)) ?? 0, f.id));
   /* OV-12h: dòng buổi Tutor của mọi lần ghi của Case — một câu. */
   const buoiCua = new Map<number, BuoiTutor[]>();
-  for (const b of conn.prepare(`SELECT b.followup_id, ${COT_BUOI} FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
-      WHERE f.case_id = ? ORDER BY b.followup_id, b.buoi_so`).all(caseId) as any[]) {
+  for (const b of docBuoi()) {
     buoiCua.set(b.followup_id, [...(buoiCua.get(b.followup_id) ?? []), buoiTuDong(b)]);
   }
   const followups = dongFu.map((f) => ({
@@ -2825,12 +2863,7 @@ export function caseDetail(p: Principal, caseId: number) {
   /* N244 ④ (PR-39): ảnh dán vào ô Nội dung PA — MỘT câu cho mọi PA (không mỗi thẻ PA một GET). */
   const tepPa = tepCuaNhieu('case_intervention', interventions.map((iv: any) => iv.id as number));
   for (const iv of interventions as any[]) iv.tep = tepPa.get(iv.id) ?? [];
-  const history = conn
-    .prepare(
-      `SELECT h.*, u.full_name AS actor_name FROM sos_case_history h
-         LEFT JOIN users u ON u.id = h.actor_user_id WHERE h.case_id = ? ORDER BY h.id DESC LIMIT 50`,
-    )
-    .all(caseId) as any[];
+  const history = docLichSu();
 
   return {
     /** E2 (mockup v33): HV đang SOS → dòng đầu panel Case "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính (một câu). */
@@ -2869,7 +2902,7 @@ export function caseDetail(p: Principal, caseId: number) {
      */
     ownerUserId: c.owner_user_id ?? null,
     owner: c.owner_user_id
-      ? ((conn.prepare('SELECT full_name FROM users WHERE id = ?').get(c.owner_user_id) as any)?.full_name ?? null)
+      ? docTen(c.owner_user_id)?.full_name ?? null
       : null,
     /** R1-NO-CU (D17): nút "Đổi người…" — quyền (QL / GVCN lớp em) + ứng viên (GV dạy kỹ năng của Case ở lớp + GVCN). */
     doiChu: doiChuCua(p, caseId),
@@ -2906,7 +2939,7 @@ export function caseDetail(p: Principal, caseId: number) {
     }),
     detectedAt: c.detected_at,
     reportedBy: c.reported_by
-      ? (conn.prepare('SELECT full_name FROM users WHERE id = ?').get(c.reported_by) as any)?.full_name ?? null
+      ? docTen(c.reported_by)?.full_name ?? null
       : null,
     status: c.status,
     /** S16/S17: Case do hệ thống tự đóng — mã và nhãn lý do. `null` khi người đóng hoặc chưa đóng. */
@@ -2942,8 +2975,8 @@ export function caseDetail(p: Principal, caseId: number) {
     /** PR-LT2a (N1, N2): khối PA Bổ trợ Giữa khoá — nhóm, số buổi, chung, môn (PR-CT2: bỏ kế hoạch). `null` = Case không có PA bổ trợ. */
     boTro: boTroCuaCase([caseId]).get(caseId) ?? null,
     /** PR-SOS (T21, §7.3, K3-07): tên Case SOS ba phần · MỘT nhãn trạng thái · MỘT việc tiếp — Ngăn Case chọn nút chính theo đây. */
-    tenSos: c.origin_kind === 'mock' && (c.attempt_kind ?? 'mock') === 'mock'
-      ? { mt: mtTenCase([(conn.prepare(`SELECT MAX(attempt_no) n FROM case_milestones WHERE case_id = ? AND kind IN ('opened', 'repeat')`).get(caseId) as any)?.n]
+    tenSos: coTenSos
+      ? { mt: mtTenCase([docSoMt()?.n]
             .filter((n): n is number => n != null), c.attempt_no),
           giua: tenGiuaCua(c), sos: c.sos_level ?? null, kck: !!c.kck }
       : null,
@@ -2975,8 +3008,7 @@ export function caseDetail(p: Principal, caseId: number) {
      * (`cho_nhan`: khối Tiếp tục / Dừng hẳn). null = không. Một câu (chỉ panel Case).
      */
     banGiao: (() => {
-      const h = conn.prepare(`SELECT h.loai, h.nguoi_cu, h.nguoi_moi, h.han_moi, u1.full_name AS ten_cu, u2.full_name AS ten_moi FROM viec_han_lan h
-          LEFT JOIN users u1 ON u1.id = h.nguoi_cu LEFT JOIN users u2 ON u2.id = h.nguoi_moi WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = ?`).get(caseId) as any;
+      const h = docBanGiao();
       if (!h || c.status === 'done' || c.owner_user_id !== h.nguoi_cu) return null;
       const quanLyCase = can(p, PERMISSIONS.CASE_APPROVE, ctxLopNhan(c.eff_student_id));   // rà #2689 (3): cùng ngữ cảnh `nhanCase` / `banGiaoNgay`
       if (h.loai === 'cho_nhan') {

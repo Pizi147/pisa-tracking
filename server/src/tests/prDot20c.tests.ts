@@ -1,0 +1,119 @@
+/**
+ * PHÉP KIỂM ĐỢT 20 · VIỆC 3 (N387) — lần mở ĐẦU của bốn trang nặng (Case, hồ sơ HV, HV theo lớp, hồ sơ lớp): câu không chờ nhau đi chung lượt mạng (`docTruoc`).
+ * Gọi API thật qua Turso giả trên CHÍNH tệp SQLite của phép kiểm; tắt nhớ câu (Việc 1) và một kết nối mỗi lô, để một lô đếm một lượt. "Đường cũ" = `DOC_THANG=0`.
+ */
+import http from 'node:http';
+import type Database from 'libsql';
+import { tepDbDangDung } from './banSaoDb.ts';
+import { moTursoGia } from './prDot19.tests.ts';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+/** Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). */
+const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hoSo: 25 };
+
+export async function runPrDot20cTests(t: YThucTestKit) {
+  const { checkAsync, assert, conn } = t as any;
+  const dbMod: any = await import('../db.ts');
+  const { createApp } = await import('../app.ts');
+  const { cauTruocChuaDung } = await import('../platform/nguCanhRequest.ts');
+  const { createSession, datGocNhin, SESSION_COOKIE } = await import('../auth.ts');
+  console.log('\nĐỢT 20 · Việc 3 · Gửi trước câu đọc của bốn trang nặng (N387)');
+
+  const gia = await moTursoGia(tepDbDangDung());
+  const mo = (cu = false): Database.Database => {
+    const truoc = process.env.DOC_THANG;
+    if (cu) process.env.DOC_THANG = '0'; else delete process.env.DOC_THANG;
+    try { return dbMod.moKetNoiTurso(gia.url, 'gia'); } finally { if (truoc === undefined) delete process.env.DOC_THANG; else process.env.DOC_THANG = truoc; }
+  };
+  const [moi, cu] = [mo(), mo(true)];
+  /* Câu gửi trước mà request không dùng tới, đọc ngay lúc trả lời. */
+  let thua: string[] = [];
+  const app = createApp();
+  const may = http.createServer((q, r) => { const end = r.end; r.end = function (this: any, ...a: any[]) { thua = cauTruocChuaDung(); return (end as any).apply(this, a); } as any; app(q as any, r as any); }).listen(0);
+  type Tra = { ma: number; than: string; luot: number; cau: number; thua: string[] };
+  const goi = async (c: Database.Database, token: string, url: string): Promise<Tra> => {
+    /* Lượt quét nền còn hạn: không quét lẫn vào số đo. */
+    conn.prepare("UPDATE moc_he_thong SET luc = ?, ngay = (SELECT value FROM demo_config WHERE key = 'demo_date') WHERE khoa LIKE 'quet:%'").run(new Date().toISOString());
+    dbMod.datKetNoiChoPhepKiem(c);
+    await gia.dem();
+    try {
+      const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } });
+      const than = await r.text();
+      const d = await gia.dem();
+      return { ma: r.status, than, luot: d.luot, cau: d.cau.length, thua };
+    } finally { dbMod.datKetNoiChoPhepKiem(conn); }
+  };
+  const ds = (sql: string, ...a: unknown[]) => (conn.prepare(sql).all(...a) as any[]).map((r) => r.id as number);
+  const LOP = ds("SELECT id FROM classes WHERE code = 'MB FT 101'")[0];
+  const CN = ds('SELECT branch_id AS id FROM classes WHERE id = ?', LOP)[0];
+  const LOP_THUONG = ds(`SELECT c.id FROM classes c WHERE c.is_fast_track = 0 AND c.status = 'active' AND c.branch_id = ?
+    ORDER BY (SELECT COUNT(*) FROM enrollments e WHERE e.class_id = c.id AND e.status = 'active') DESC, c.id LIMIT 1`, CN)[0];
+  const vai = (key: string) => ds(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id AND u.status = 'active'
+    WHERE r.key = ? AND ur.status = 'active' ORDER BY (ur.branch_id = ?) DESC, ur.id LIMIT 1`, key, CN)[0];
+  const day = (lop: number, core: number) => ds("SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = ? AND status = 'active' ORDER BY id LIMIT 1", lop, core)[0];
+  const VAI = ([['GVCN', day(LOP, 1), 'teacher'], ['GVBM', day(LOP, 0), 'teacher'], ['GVCN lớp thường', day(LOP_THUONG, 1), 'teacher'], ['Head', vai('manager'), 'manager'], ['QT', vai('system_admin'), 'system_admin'],
+    ...['consultant', 'cx', 'office_admin', 'branch_director', 'scheduler', 'lead_consultant'].map((k) => [k, vai(k), k])] as [string, number | undefined, string][])
+    .filter((v): v is [string, number, string] => !!v[1]).map(([ten, id, goc]) => { const token = createSession(id); try { datGocNhin(token, goc); } catch { /* vai không có góc nhìn riêng */ } return [ten, token] as const; });
+  /* Case nhiều dạng: mỗi trạng thái × (có / không PA) một Case, ưu tiên HV hai lớp mẫu. */
+  const CASE = ds(`SELECT MIN(sc.id) AS id FROM sos_cases sc LEFT JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' AND e.class_id IN (?, ?)
+    GROUP BY sc.status, sc.origin_kind, e.class_id IS NOT NULL, EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id) ORDER BY id LIMIT 14`, LOP, LOP_THUONG);
+  const HV = [...ds(`SELECT e.student_id AS id FROM enrollments e WHERE e.class_id IN (?, ?) AND e.status = 'active'
+    ORDER BY (SELECT COUNT(*) FROM sos_cases s WHERE s.student_id = e.student_id) DESC, e.student_id LIMIT 3`, LOP, LOP_THUONG), ...ds("SELECT id FROM students WHERE status <> 'active' ORDER BY id LIMIT 1"),
+    ...ds("SELECT id FROM students s WHERE status = 'active' AND NOT EXISTS (SELECT 1 FROM sos_cases c WHERE c.student_id = s.id) ORDER BY id LIMIT 1")];
+  const FT = 'overview,roster,hvCu,diemTheoLuot,viecCuaToi,xoaKetThuc,cases';
+  const HO_SO = [LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=${FT}&tuy=1`, `/classes/${l}/ho-so?phan=overview,roster`, `/classes/${l}/ho-so?phan=viecCuaToi,xoaKetThuc`]);
+
+  const gon = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 110);
+  const soTrang = async (urls: string[], tran: number) => {
+    const sai = new Set<string>();
+    let ok = 0, cao = 0;
+    await goi(moi, VAI[0][1], urls[0]);   // bảng dùng chung cả tiến trình (lớp, chương trình, cấu hình) nạp một lần, như đường cũ
+    for (const [ten, token] of VAI) for (const url of urls) {
+      await goi(cu, token, url);   // bảng nhớ theo tiến trình đã ấm
+      const a = await goi(cu, token, url), b = await goi(moi, token, url);
+      if (a.ma === 200) ok++;
+      cao = Math.max(cao, b.luot);
+      if (a.ma !== b.ma || a.than !== b.than) sai.add(`${ten} ${url}: khác đường cũ (${a.ma} · ${b.ma})`);
+      if (b.luot > tran) sai.add(`${ten} ${url}: ${b.luot} lượt (trần ${tran}), ${b.cau} câu`);
+      for (const x of b.thua) sai.add(`${ten} ${url} gửi thừa: ${gon(x)}`);
+    }
+    if (ok < VAI.length) sai.add(`chỉ ${ok} lần mở được — ca vô nghĩa`);
+    console.log(`    ${ok} lần mở được, nhiều nhất ${cao} lượt`);
+    assert(!sai.size, [...sai].slice(0, 30).join('\n      '));
+  };
+
+  const env = { NHO_CAU: process.env.NHO_CAU, DOC_KET_NOI: process.env.DOC_KET_NOI };
+  Object.assign(process.env, { NHO_CAU: '0', DOC_KET_NOI: '1' });
+  const [log, loi] = [console.warn, console.error];
+  try {
+    await checkAsync(`DC-1 · trang Case mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.case} lượt mạng`, () => soTrang(CASE.map((id) => `/cases/${id}`), TRAN_LUOT.case));
+    await checkAsync(`DC-2 · hồ sơ HV mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hv} lượt mạng`, () => soTrang(HV.map((id) => `/students/${id}`), TRAN_LUOT.hv));
+    await checkAsync(`DC-3 · HV theo lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hvLop} lượt mạng`, () => soTrang(['/hoc-vien-lop', '/hoc-vien-lop?kem=sos-dem', '/hoc-vien-lop?goc=sos', '/hoc-vien-lop?tvv=-'], TRAN_LUOT.hvLop));
+    await checkAsync(`DC-4 · hồ sơ lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hoSo} lượt mạng`, () => soTrang(HO_SO, TRAN_LUOT.hoSo));
+
+    await checkAsync('DC-5 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
+      const sai: string[] = [];
+      console.warn = console.error = () => {};
+      const token = VAI.find(([ten]) => ten === 'Head')![1];
+      for (const url of [`/cases/${CASE[0]}`, `/students/${HV[0]}`, '/hoc-vien-lop', HO_SO[0]]) {
+        await goi(cu, token, url);
+        const dung = await goi(cu, token, url), { luot } = await goi(moi, token, url);
+        let ra = 0;
+        for (let k = 0; k < luot; k++) {
+          await gia.cheDo({ http: { ma: 500, n: 1, sau: k } });
+          const r = await goi(moi, token, url);
+          await gia.cheDo({});
+          if (r.ma === 200) { ra++; if (r.than !== dung.than) sai.push(`${url} lượt ${k + 1}/${luot}: nội dung khác`); } else if (r.ma < 500) sai.push(`${url} lượt ${k + 1}/${luot}: mã ${r.ma}`);
+        }
+        if (!ra) sai.push(`${url}: không lượt nào hỏng mà vẫn ra — ca vô nghĩa`);
+      }
+      assert(!sai.length, sai.join('\n      '));
+    });
+  } finally {
+    console.warn = log; console.error = loi;
+    for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    dbMod.datKetNoiChoPhepKiem(conn);
+    may.close(); may.closeAllConnections();
+    gia.dong();
+  }
+}
