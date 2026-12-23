@@ -17,7 +17,9 @@ import { DS_JSON, db, tx } from '../db.ts';
 import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
 import { can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { gioHan } from '../worklist/hanGio.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm } from './access.ts';
@@ -111,7 +113,7 @@ const ghiLichSu = (r: any, field: string, moi: string | null, boi: number | null
 export type TraLaiView = {
   id: number; studentId: number; tenEm: string; violationId: number | null; measureId: number | null; nhanXuLy: string | null;
   lyDo: string; nguoiTra: { id: number; ten: string | null }; traLuc: string;
-  han: string; hanMacDinh: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'rut'; ketQua: KetQuaTraLai | null; nhanKetQua: string | null;
+  han: string; gio: string | null; hanMacDinh: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'rut'; ketQua: KetQuaTraLai | null; nhanKetQua: string | null;
   traLoi: string | null; xongLuc: string | null; xongBoi: string | null; phuTrach: { id: number; ten: string | null }[];
   viPham: ViolationView[];
   /** TL-2 (mockup v22 T4c "Còn lại n vi phạm trong REPORT 1"): lần xử lý chứa vi phạm (một vi phạm) / chính lần đó (cả lần) + số vi phạm của lần. null = chưa có lần xử lý. */
@@ -144,7 +146,7 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   return {
     id, studentId: r.student_id, tenEm: r.full_name, violationId: r.violation_id ?? null, measureId: r.measure_id ?? null, nhanXuLy: m ? nhanLoaiXuLy(m.kind, m.custom_name ?? null) : null,
     lyDo: r.ly_do, nguoiTra: { id: r.nguoi_tra, ten: ten.get(r.nguoi_tra) ?? null }, traLuc: r.tra_luc,
-    han, hanMacDinh: r.han, quaHan: mo && han < demoToday(), trangThai: r.trang_thai, ketQua: r.ket_qua ?? null, nhanKetQua: r.ket_qua ? (r.ket_qua === 'thu_hoi' && r.xong_boi == null ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[r.ket_qua as KetQuaTraLai] ?? null) : null,
+    han, gio: gioHan('tra_lai', id, han), hanMacDinh: r.han, quaHan: mo && daQuaHan(han, gioHan('tra_lai', id, han), demoToday(), gioNay()), trangThai: r.trang_thai, ketQua: r.ket_qua ?? null, nhanKetQua: r.ket_qua ? (r.ket_qua === 'thu_hoi' && r.xong_boi == null ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[r.ket_qua as KetQuaTraLai] ?? null) : null,
     traLoi: r.tra_loi ?? null, xongLuc: r.xong_luc ?? null, xongBoi: r.xong_boi ? ten.get(r.xong_boi) ?? null : null,
     phuTrach: v.phuTrach.map((u) => ({ id: u, ten: ten.get(u) ?? null })),
     viPham: violationsByIds(viPhamCua(r)),
@@ -541,14 +543,14 @@ export function xoaTraLaiCuaXuLy(measureId: number): void {
 }
 
 /** Yêu cầu mở của các vi phạm / lần xử lý (panel Trao đổi với PH, tab Ý thức) — MỘT câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio: string | null; nguoiTra: number; lyDo: string; traLuc: string; nguoiNhan: string | null; /** N295 ⑭ "Chờ GVCN sửa" / "Chờ GV sửa" */ nhan: string };
 /* TL-2 (mockup v22 T3a / T7b): dải "Chờ GV sửa" cần lý do + người đang giữ việc — đọc CÙNG câu (người được giao trước, không thì người nhận theo luật). */
 export function traLaiDangMo(o: { violationIds: readonly number[]; measureIds: readonly number[] }): TraLaiMo[] {
   if (!o.violationIds.length && !o.measureIds.length) return [];
   return (db().prepare(`SELECT t.id, t.violation_id, t.measure_id, COALESCE(t.han_chon, t.han) AS han, t.nguoi_tra, t.ly_do, t.tra_luc, u.full_name AS nguoi_nhan, ${SUA_LA_GVCN_SQL('t.id', 't.student_id')} AS sua_gvcn
       FROM vi_pham_tra_lai t LEFT JOIN users u ON u.id = COALESCE(t.phu_trach_id, t.nguoi_nhan) WHERE t.trang_thai = 'mo'
       AND (t.violation_id IN (${DS_JSON}) OR t.measure_id IN (${DS_JSON})) ORDER BY t.id`).all(JSON.stringify(o.violationIds), JSON.stringify(o.measureIds)) as any[])
-    .map((r) => ({ id: r.id, violationId: r.violation_id ?? null, measureId: r.measure_id ?? null, han: r.han, nguoiTra: r.nguoi_tra, lyDo: r.ly_do, traLuc: r.tra_luc, nguoiNhan: r.nguoi_nhan ?? null, nhan: nhanChoSua(!!r.sua_gvcn) }));
+    .map((r) => ({ id: r.id, violationId: r.violation_id ?? null, measureId: r.measure_id ?? null, han: r.han, gio: gioHan('tra_lai', r.id, r.han), nguoiTra: r.nguoi_tra, lyDo: r.ly_do, traLuc: r.tra_luc, nguoiNhan: r.nguoi_nhan ?? null, nhan: nhanChoSua(!!r.sua_gvcn) }));
 }
 
 /**

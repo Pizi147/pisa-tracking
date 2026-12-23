@@ -41,7 +41,7 @@ export function OHanKhoi({ children }: { children: ReactNode }) {
 
 export type KhungCuaViec = { loai: LoaiKhung; id: number | null; lopId?: number | null; mon?: string | null };
 /** PR-38c (N251, chủ SP 16/12 chỉ xem): việc chưa có bản ghi giao việc — Phụ trách · Hạn (· Theo dõi) chỉ xem từ dòng Công việc, + Bình luận / Nhật ký khi có. */
-export type ChiXem = { pt: ReactNode; ptId?: number | null; han: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode;
+export type ChiXem = { pt: ReactNode; ptId?: number | null; han: string | null; gio?: string | null; loaiHan: DeadlineKind; bl?: { loai: string; id: number } | null; theoDoi?: ReactNode; nhatKy?: ReactNode;
   /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc — khuôn đủ theo khoá (`KhungKhoa`): Theo dõi · Mô tả · Nhật ký · việc con; Phụ trách · Hạn vẫn từ dòng. */ khoa?: NguonKhoa | null };
 
 /** N153 ③: `onXoa` — việc vừa xoá: đóng panel (danh sách Công việc tải lại khi đóng, T8). */
@@ -151,7 +151,7 @@ export function chanViec({ onDong, onTiep, xem, luong, trai }: { onDong: () => v
 function KhungChiXem({ x, children }: { x: ChiXem; children: ReactNode }) {
   const [cuoi, setCuoi] = useState<ReactNode>(null);
   const [oHan, setOHan] = useState<ReactNode>(null);
-  return <div className="pt-4"><KhuonThan dau={<KhoiPtHan pt={x.pt} ptId={x.ptId} han={x.han} loaiHan={x.loaiHan} theoDoi={x.theoDoi} oHan={oHan} />}
+  return <div className="pt-4"><KhuonThan dau={<KhoiPtHan pt={x.pt} ptId={x.ptId} han={x.han} gio={x.gio} loaiHan={x.loaiHan} theoDoi={x.theoDoi} oHan={oHan} />}
     rieng={<KheHan.Provider value={setOHan}><KheCuoi.Provider value={setCuoi}>{children}</KheCuoi.Provider></KheHan.Provider>}
     binhLuan={x.bl && <BinhLuanViec loai={x.bl.loai} id={x.bl.id} />} nhatKy={x.nhatKy} cuoi={cuoi} /></div>;
 }

@@ -229,16 +229,21 @@ export async function runPrDot20Tests(t: YThucTestKit) {
       const token = Object.fromEntries(Object.entries(NG).map(([k, id]) => [k, createSession(id)]));
       const sai: string[] = [];
       let [truoc, sau, ok] = [0, 0, 0];
+      const boGio = (t: string) => t.replace(/"bayGio":\d+/, '"bayGio":0');   // N394: `/demo/session` trả giờ máy chủ, mỗi lần một khác
       for (const { v, url } of ds) {
         moc(); await goi(cu, token[v], url);   // việc tự sinh lúc mở lần đầu xong trước khi so
         moc(); const a = await goi(cu, token[v], url);
         moc(); const b1 = await goi(moi, token[v], url);
         moc(); const b2 = await goi(moi, token[v], url);
         if (a.ma === 200) ok++;
-        if (a.ma !== b1.ma || a.than !== b1.than) sai.push(`${v} ${url}: lần đầu khác đường cũ (${a.ma} · ${b1.ma})`);
-        if (a.ma !== b2.ma || a.than !== b2.than) sai.push(`${v} ${url}: lần nhớ câu khác đường cũ (${a.ma} · ${b2.ma})`);
+        if (a.ma !== b1.ma || boGio(a.than) !== boGio(b1.than)) sai.push(`${v} ${url}: lần đầu khác đường cũ (${a.ma} · ${b1.ma})`);
+        if (a.ma !== b2.ma || boGio(a.than) !== boGio(b2.than)) sai.push(`${v} ${url}: lần nhớ câu khác đường cũ (${a.ma} · ${b2.ma})`);
         if (b2.luot > b1.luot) sai.push(`${v} ${url}: ${b1.luot} → ${b2.luot} lượt`);
         truoc += b1.luot; sau += b2.luot;
+      }
+      for (let i = 0; i < 2; i++) {
+        const tu = Date.now(), b = await goi(moi, token.GVCN, '/demo/session'), o = JSON.parse(b.than);
+        if (!(o.bayGio >= tu && o.bayGio <= Date.now()) || typeof o.ngayDemo !== 'boolean' || !o.demoDate) sai.push(`/demo/session lần ${i + 1}: thiếu hoặc cũ mốc giờ (${o.bayGio - tu} ms, ${o.ngayDemo}, ${o.demoDate})`);
       }
       assert(ok >= 55, `chỉ ${ok} đường trả 200`);
       assert(!sai.length, sai.join('\n      '));

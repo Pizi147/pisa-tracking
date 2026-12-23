@@ -1,0 +1,53 @@
+# Đợt 24: lỗi gom trong đêm 24/12
+
+Theo lời uỷ quyền N398: "Khi đã xong hết thì tổng hợp lại lỗi đã tìm ra trong quá trình làm gộp vào một đợt cuối, viết plan và tiếp tục làm."
+
+Trạng thái: ĐANG GOM. PTA ghi thêm ở đây mỗi khi một phiên báo; khi Đợt 18, 23, 20 vào main thì viết thành việc và giao.
+
+## Làm được luôn (đã có luật)
+
+| # | Lỗi | Nguồn | Chỗ sửa |
+|---|---|---|---|
+| 1 | Việc có giờ hạn 14:00, làm lúc 16:00 cùng ngày, danh sách đỏ nhưng Phân tích và sổ nghĩa vụ vẫn tính "đúng hạn" | N394, bàn giao [XM] 1 | `demNghiaVu.ts`, `vanHanh.ts`, `dongQuaHan30.ts`, `tongQuanV5.ts`: dùng `dungHan` có giờ (N326) |
+| 2 | Quyền xem thêm 7 ngày sau khi rời lớp tính theo giờ UTC, lệch tới 7 giờ | N394, [XM] 4 | `yThuc/access.ts` |
+| 3 | Phép kiểm "Gmail treo" đo bằng đồng hồ thật (đòi dưới 2 giây), máy bận thì báo đỏ nhầm (4,9 giây lúc 01:57) | N394, lượt check ba | `prDot15.tests.ts:115-118`: vẫn phải chứng minh hết giờ `hanMs` là trả 502, nhưng không phụ thuộc máy nhanh hay chậm |
+| 4 | Khung bình luận khi hết phiên ghi "Bạn cần đăng nhập lại để lưu Chữ còn nguyên.", thiếu dấu chấm giữa hai câu | Đợt 16c | `BinhLuanViec.tsx:274` |
+
+### Từ lượt bấm thử Đợt 13 và 14 (24/12, 15 tình huống, 5 đến 15)
+
+Báo cáo gốc ở máy PTA (`bam-13-14/bao-cao.md`, có tên HV nên không đưa lên kho). "Đã thấy trong mã" = PTA đọc đúng chỗ gây lỗi; còn lại phiên phải tái hiện và tìm gốc trước khi sửa.
+
+| # | Lỗi | Chỗ sửa |
+|---|---|---|
+| 5 | **Nặng.** Đổi GV "Ngay hôm nay" rồi đổi về người cũ bằng tay: việc "Nhận thông tin" của BPXL vẫn mở. Phải tự đóng như khi bấm Hoàn tác | Đã thấy: `classes/phanCongGv.ts:196` chỉ gom lịch đang chờ (`thay`), lần đổi đã áp trong ngày không tới `dongBoNhanTinDoi` (`lienPhongBan.ts:740`, còn coi `da_ap` là cặp còn hiệu lực). Thử đủ: đổi về người cũ, đổi tiếp sang người thứ ba, BPXL đã xác nhận rồi mới đổi về |
+| 6 | Tin "Bạn nhận lớp · n Case" ghi sai số: ghi 1 mà thật nhận 4, ghi 1 thật 3, ghi 2 thật 1. Số ghi trùng số Case ở lại GV cũ | `cases/owner.ts:560` cộng Case đổi chủ ngay với Case giữ ở GV cũ. Số trong tin phải bằng số Case GV mới thấy ở Công việc sau khi lưu |
+| 7 | Bấm tin cảm xúc của Case: bình luận được tô ở trang nền, panel phía trước đứng ở đầu | Đã thấy: `BinhLuanViec.tsx:115` tìm theo mã `bl-<id>`, Case hiện hai nơi nên trúng bản nền. Cuộn trong đúng khối của mình (`khoi`) |
+| 8 | Báo cáo PH: đổi người ở cột W2 thì W1 đổi theo, không báo. Dải ghi "W1, W2 giao [GV]" một người dù hai tuần thuộc hai GV | Một việc = một GV, một lớp, một đợt, nên đổi là đổi cả các tuần của GV đó. Hộp đổi người ghi rõ các tuần bị đổi; dải ghi đúng người từng tuần. `TabBaoCaoPh.tsx:770`, `baoCaoPh.ts:437`, `:453` |
+| 9 | Cuối khoá gợi ý lớp ở chi nhánh khác mà Head không chốt được; chờ 5 giây, bấm xong mới báo lỗi | Đã thấy: `classes/lenhChuyen.ts:178` chặn lúc lưu. Báo ngay khi chọn lớp, không mở hộp giao việc; máy chủ vẫn chặn như cũ |
+| 10 | Thêm HV: hộp ghi giao 2 việc, GVCN nhận 3 (thêm "Xác nhận cấp bậc vi phạm HV cũ") | Hộp kể đủ việc sẽ sinh. Có nên sinh việc này cho HV mới tinh hay không: hỏi chủ SP |
+| 11 | Công việc: tìm tên HV không ra dòng gộp từ 2 HV | Đã thấy: `HoTroHocVienTab.tsx:358` tìm theo `conTen`; loại dòng nào không có thì trượt. Đợt 16 tách gần hết dòng gộp: kiểm lại sau Đợt 16, sửa phần còn |
+| 12 | Sửa vi phạm xong không có Hoàn tác (K5) | Đã thấy: `RecordViolationPanel.tsx:227` chỉ báo "Đã lưu vi phạm". Làm sau Đợt 18 vì cùng tệp |
+| 13 | Bấm "Đổi" ở ô GV rồi ✕ ngay vẫn hỏi "Bỏ chữ đang gõ?" | Hộp phân công lớp |
+| 14 | Hình: dấu ✓ đã lưu của ô điểm Test rơi ở góc phải trang (`LuoiFT.tsx:818`); Phụ trách của Case mở từ hồ sơ HV không có ảnh đại diện; chữ tắt của chính mình là "C("; ở 1280 mũi tên dòng Báo cáo PH dính ngày | |
+| 15 | Chữ: "Case Case"; câu lỗi lặp "GVCN: GVCN phải dạy…"; bản Anh "1 lần" thành "once", "Chuyên cần" chưa dịch; dòng Công việc ghi "Việc con của: HV mới" thay tên việc | |
+
+Trùng Đợt 22, không làm ở đây: người ngoài lớp được giao Báo cáo PH mất khối Theo dõi (22a Việc 5) · ô Tuần ở Cuối khoá cắt số năm (22b Việc 8).
+
+Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" hạn đã qua mà nằm dưới "Hôm nay", không đỏ (có thể đã hết sau N394) · Admin không thấy nút Thêm học viên · Công việc của TVV và BPXL sau khi chuyển lớp tuần xa · hai việc "Xác nhận cấp bậc" và "MT cũ" khi đổi GVCN.
+
+## Giữ như nay (không làm)
+
+- Khoá và quyền theo hạn vẫn theo ngày, không theo giờ (N394, [XM] 2).
+- Mở lại việc đã quá giờ trong ngày thì quá hạn ngay (N394, [XM] 3).
+
+## Hỏi chủ SP buổi sáng
+
+- Ô hạn ở hồ sơ HV, tab Ý thức, Trao đổi với PH đỏ theo giờ nhưng chỉ ghi ngày (N394, [XM] 5). Khuyến nghị: ghi thêm giờ khi hạn có giờ, như ở Công việc.
+- Công việc ở "Tất cả", khi lọc theo hạn (Quá hạn, Khẩn cấp) hoặc mở từ link một loại việc: trang chỉ hiện việc chưa xong (Đợt 16c). Khuyến nghị: giữ, số ở nơi bấm khớp số trên trang.
+- **GVCN lớp cũ, HV đã lên FT:** trang ghi "Lớp cũ · chỉ xem" nhưng trong lần xử lý vẫn bấm được "Bỏ", "Thêm vi phạm", "Thu hồi". Bấm "Bỏ" thì GVCN mới có thêm việc "Xử lý vi phạm" mà không có chuông. Hai luật chọi nhau: N219 (người giữ đợt được sửa lần đã đóng, `yThuc/access.ts:233`) và chữ "chỉ xem" trên trang. Khuyến nghị: chỉ xem, ẩn ba nút, máy chủ cũng chặn; GVCN lớp mới và Head vẫn sửa được. Gộp với câu "GVCN lớp thường cũ không sửa vi phạm khi HV lên FT".
+- Thêm HV mới tinh cũng sinh việc "Xác nhận cấp bậc vi phạm HV cũ" cho GVCN. Khuyến nghị: không sinh cho HV chưa từng học ở trung tâm.
+- Duyệt chuyển lớp hiện bảng việc tự giao hai lần (ở panel, rồi ở hộp sau khi bấm Duyệt) và phải chờ thêm. Khuyến nghị: giữ bảng ở panel, bấm Duyệt là xong, vẫn Hoàn tác được.
+- Nút "Lưu và giao việc (5)": số giây dễ đọc thành 5 việc. Khuyến nghị: "Lưu và giao việc · 5s".
+- Một việc hai tên: hộp và chuông ghi "Nhận thông tin", Công việc ghi "Chuyển lớp · Đổi GV". Khuyến nghị: dùng tên ở Công việc.
+- Hồ sơ HV đang xem lộ trình cũ không có chỗ nào ghi là lộ trình cũ. Khuyến nghị: thêm một nhãn ở đầu trang (làm trên nhánh Hồ sơ HV mới).
+- Tin cảm xúc không nói ở bình luận nào. Khuyến nghị: kèm vài chữ đầu của bình luận.
