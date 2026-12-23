@@ -3116,6 +3116,11 @@ CREATE TABLE IF NOT EXISTS ma_xac_nhan (
   het_han TEXT NOT NULL, gui_luc TEXT NOT NULL, sai INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (email_bam, loai)
 );
+-- Đợt 15 (N368 ③): thư nhắc sáng thứ Hai — mỗi người một dòng mỗi tuần (tuan = thứ Hai); so_viec 0 = không có việc nên không gửi. Khớp migrate/prDot15.ts.
+CREATE TABLE IF NOT EXISTS thu_nhac (
+  user_id INTEGER NOT NULL REFERENCES users(id), tuan TEXT NOT NULL, luc TEXT NOT NULL,
+  so_viec INTEGER NOT NULL, PRIMARY KEY (user_id, tuan)
+);
 -- N225 (chủ SP 17/12): nhóm bài đã thi chưa chấm (lớp, môn, tuần thi) chấm theo GV ĐANG DẠY (không dòng = người lúc thi, N71 Q2). W1 / W2 → `writing`.
 -- Khớp migrate/prDoiNguoiCham.ts.
 CREATE TABLE IF NOT EXISTS doi_nguoi_cham (

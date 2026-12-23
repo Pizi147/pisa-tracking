@@ -143,7 +143,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     const cu = new SqliteDb(':memory:');
     try {
       const l1: string[] = []; mig.migratePrDot15(cu, l1); const l2: string[] = []; mig.migratePrDot15(cu, l2);
-      assert(l1.length === 1 && l2.length === 0, `lần 1 ${l1.length}, lần 2 ${l2.length}`);
+      assert(l1.length === 2 && l2.length === 0, `lần 1 ${l1.length}, lần 2 ${l2.length}`);
       assert(cot(cu) === cot(conn) && cot(conn) !== '[]', `${cot(cu)} ≠ ${cot(conn)}`);
     } finally { cu.close(); }
   });
@@ -479,6 +479,142 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       let s = 0; let i = 0;
       for (; i < 60 && s !== 429; i += 1) s = (await goi('POST', i % 2 ? QMK : `${QMK}/kiem`, { email: u.email, ma: '000000', password: 'mat-khau-moi' })).s;
       assert(s === 429, `không có trần sai theo mạng (${i} lần)`);
+    });
+
+    // ---------------------------------------------------------------- Việc 5 · thư nhắc 7 giờ sáng thứ Hai (N361, N368 ③)
+    const nhac = await load('../ops/thuNhacViec.ts');
+    const { demoToday } = await import('../demoConfig.ts');
+    const { addDays: congNgay, todayInBusinessTz } = await import('../util.ts');
+    const { mondayOfDate } = await import('../../../shared/domain/week.ts');
+    const { readFileSync } = await import('node:fs');
+    const donNhac = () => conn.exec('DELETE FROM thu_nhac');
+    const T2 = mondayOfDate(demoToday());
+    /** Một lượt gửi bằng bộ gửi giả; trả kết quả + các thư của lượt đó. */
+    const luot = async (o: any = {}, env: any = { MAIL_GIA: '1' }) => {
+      const truoc = thuSvc.thuDaGui().length; let kq: any;
+      const log = await batLog(() => voiEnv(env, async () => { kq = await nhac.guiThuNhac(o); }));
+      return { kq, log, ds: thuSvc.thuDaGui().slice(truoc) as { toi: string; tieuDe: string; chu: string; html: string }[] };
+    };
+    const NHAN = `SELECT id, email FROM users u WHERE status = 'active' AND approval_state = 'approved' AND deleted_at IS NULL AND email LIKE '%${accounts.EMAIL_SUFFIX}'
+      AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.status = 'active')`;
+
+    check('D15-5 · Lịch: 07:00 – 07:25 sáng thứ Hai giờ VN, netlify.toml khớp hằng số; hàm Netlify tự bật bản chính và chỉ gọi guiThuNhac', () => {
+      const toml = readFileSync('netlify.toml', 'utf8');
+      const khoi = /\[functions\."thu-nhac"\][^[]*schedule\s*=\s*"([^"]+)"/.exec(toml);
+      assert(khoi?.[1] === nhac.LICH_THU_NHAC && nhac.LICH_THU_NHAC === '0,5,10,15,20,25 0 * * 1', `toml: ${khoi?.[1]}`);
+      assert(new Date('2026-12-28T00:00:00Z').getUTCDay() === 1 && todayInBusinessTz(new Date('2026-12-28T00:00:00Z')) === '2026-12-28', '00:00 UTC thứ Hai = 07:00 thứ Hai giờ VN');
+      const ham = readFileSync('netlify/functions/thu-nhac.ts', 'utf8');
+      assert(/process\.env\.BAN_CHINH\s*=\s*'1'/.test(ham) && /guiThuNhac\(\)/.test(ham), 'hàm Netlify');
+    });
+
+    check('D15-5 · Bảng thu_nhac: DB cũ được thêm đúng như schema.sql, chạy lại không đổi gì', () => {
+      const cot = (c: any) => JSON.stringify((c.prepare('PRAGMA table_info(thu_nhac)').all() as any[]).map((x) => [x.name, x.type, x.notnull, x.dflt_value, x.pk]));
+      const cu = new SqliteDb(':memory:');
+      try {
+        const l1: string[] = []; mig.migratePrDot15(cu, l1); const l2: string[] = []; mig.migratePrDot15(cu, l2);
+        assert(l1.length === 2 && l2.length === 0, `lần 1 ${l1.length}, lần 2 ${l2.length}`);
+        assert(cot(cu) === cot(conn) && cot(conn) !== '[]', `${cot(cu)} ≠ ${cot(conn)}`);
+      } finally { cu.close(); }
+    });
+
+    check('D15-5 · Chia việc: hạn trước hôm nay = quá hạn; hôm nay tới Chủ nhật = tuần này; thứ Hai sau và việc không hạn thì bỏ', () => {
+      const v = (due: string | null) => ({ due });
+      const c = nhac.chiaViec(['2026-12-27', '2026-12-28', '2027-01-03', '2027-01-04', null].map(v), '2026-12-28');
+      assert(c.quaHan.map((x: any) => x.due).join() === '2026-12-27' && c.tuanNay.map((x: any) => x.due).join() === '2026-12-28,2027-01-03', JSON.stringify(c));
+      const giua = nhac.chiaViec(['2026-12-29', '2026-12-30', '2027-01-03', '2027-01-04'].map(v), '2026-12-30');
+      assert(giua.quaHan.length === 1 && giua.tuanNay.length === 2, 'chạy giữa tuần');
+    });
+
+    await checkAsync('D15-5 · GV, TVV, Head: số việc quá hạn trong thư = số trên trang Công việc của chính người đó', async () => {
+      for (const vai of ['teacher', 'consultant', 'manager']) {
+        const us = conn.prepare(`${NHAN} AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND ur.status = 'active' AND r.key = ?) ORDER BY id LIMIT 4`).all(vai) as any[];
+        assert(us.length > 0, `bộ thử không có ${vai}`);
+        for (const u of us) {
+          const ck = phien((await goi('POST', '/demo/session', { userId: u.id })).ck);
+          const web = (await goi('GET', '/my-work', undefined, ck)).j;
+          const thuV = nhac.viecCuaThu(u.id, demoToday());
+          assert(thuV.quaHan.length === web.summary.viecQuaHan, `${vai} ${u.id}: thư ${thuV.quaHan.length}, web ${web.summary.viecQuaHan}`);
+          const hanWeb = new Set((web.dong as any[]).flatMap((d) => [d, ...(d.con ?? [])]).map((d) => d.due));
+          assert([...thuV.quaHan, ...thuV.tuanNay].every((x: any) => hanWeb.has(x.due)), `${vai} ${u.id}: thư có hạn web không có`);
+        }
+      }
+    });
+
+    await checkAsync('D15-5 · Mỗi người một thư mỗi tuần: chạy lại không gửi nữa; không việc → ghi 0, không gửi; đã khoá / chờ duyệt / không vai / email lạ → không nhận; tới tuần sau gửi lại', async () => {
+      donNhac();
+      const khoa = await nguoi(), choDuyet = await nguoi(), khongVai = await nguoi(), laEmail = await nguoi();
+      const id = (e: string) => one('SELECT id FROM users WHERE email = ?', e).id as number;
+      const idLa = id(laEmail.email);
+      conn.prepare("UPDATE users SET status = 'deleted', deleted_at = '2026-01-01' WHERE id = ?").run(id(khoa.email));
+      conn.prepare("UPDATE users SET approval_state = 'pending' WHERE id = ?").run(id(choDuyet.email));
+      conn.prepare("UPDATE user_roles SET status = 'inactive' WHERE user_id = ?").run(id(khongVai.email));
+      conn.prepare("UPDATE users SET email = 'nguoi.la@example.com' WHERE id = ?").run(idLa);
+      const nhan = conn.prepare(NHAN).all() as any[];
+      const a = await luot();
+      assert(a.kq.conLai === 0 && a.kq.loi === 0 && a.kq.gui === a.ds.length && a.kq.gui > 0 && a.kq.gui + a.kq.khongViec === nhan.length, `${JSON.stringify(a.kq)} / ${nhan.length} người, ${a.ds.length} thư`);
+      const toi = a.ds.map((x) => x.toi);
+      assert(new Set(toi).size === toi.length && toi.every((e) => nhan.some((n) => n.email === e)), 'gửi trùng hoặc gửi nhầm người');
+      const dong = conn.prepare('SELECT n.*, u.email FROM thu_nhac n JOIN users u ON u.id = n.user_id').all() as any[];
+      assert(dong.length === nhan.length && dong.every((d) => d.tuan === T2 && (d.so_viec > 0) === toi.includes(d.email)), 'dòng thu_nhac');
+      for (const [i, t2] of a.ds.entries()) assert(/^(\d+ việc quá hạn, )?\d+ việc đến hạn tuần này$|^\d+ việc quá hạn$/.test(t2.tieuDe) && !/(^|\D)0 việc/.test(t2.tieuDe), `thư ${i}: ${t2.tieuDe}`);
+      const b = await luot();
+      assert(b.kq.gui === 0 && b.kq.khongViec === 0 && b.ds.length === 0, `lần hai: ${JSON.stringify(b.kq)}`);
+      conn.prepare('UPDATE thu_nhac SET tuan = ?').run(congNgay(T2, -7));
+      assert((await luot()).ds.length === a.ds.length, 'tuần sau');
+    });
+
+    await checkAsync('D15-5 · Lỗi giữa chừng: người gửi hỏng được bỏ chỗ và gửi lại ở lượt sau, người khác vẫn nhận; log không có email; hết giờ thì dừng, còn lại lượt sau', async () => {
+      donNhac();
+      const du = (await luot()).ds.map((x) => x.toi).sort(); donNhac();
+      assert(du.length > 1, 'cần từ hai người có việc');
+      let het = await luot({ hanMs: 0 });
+      assert(het.kq.conLai > 0 && het.ds.length === 0 && one('SELECT COUNT(*) n FROM thu_nhac').n === 0, `hết giờ: ${JSON.stringify(het.kq)}`);
+      const hong = du[0];
+      const a = await luot({ gui: (t2: any, o: any) => (t2.toi === hong ? Promise.reject(new Error(`hỏng ${hong}`)) : thuSvc.guiThu(t2, o)) });
+      assert(a.kq.loi === 1 && a.kq.conLai === 1 && a.ds.map((x) => x.toi).sort().join() === du.slice(1).join(), JSON.stringify(a.kq));
+      assert(!a.log.includes(hong), 'log có email người nhận');
+      const b = await luot();
+      assert(b.kq.gui === 1 && b.ds[0].toi === hong && b.kq.conLai === 0, JSON.stringify(b.kq));
+      donNhac();
+      const tat = await luot({}, {});
+      assert(tat.kq.boQua === 'thu-tat' && tat.ds.length === 0 && one('SELECT COUNT(*) n FROM thu_nhac').n === 0, `thiếu khoá: ${JSON.stringify(tat.kq)}`);
+      het = await luot({}, { MAIL_GIA: 'loi' });
+      assert(het.kq.gui === 0 && het.kq.loi === du.length && one('SELECT COUNT(*) n FROM thu_nhac WHERE so_viec > 0').n === 0, `Gmail hỏng: ${JSON.stringify(het.kq)}`);
+    });
+
+    check('D15-5 · Nội dung thư: vế 0 bỏ; quá 15 dòng thì "và 6 việc nữa"; ký tự HTML được thoát; nút theo địa chỉ web, không có thì bỏ', () => {
+      const d = (i: number, due: string, ten = 'Nhập điểm') => ({ ten, o: `<script>alert(${i})</script> & "x"`, due });
+      const quaHan = Array.from({ length: 21 }, (_x, i) => d(i, '2026-12-20'));
+      const x = nhac.thuNhac('a.pisa@gmail.com', { quaHan, tuanNay: [d(99, '2026-12-30', 'Việc\r\nBcc: la@x.vn')] }, 'https://pisa.example');
+      assert(x.tieuDe === '21 việc quá hạn, 1 việc đến hạn tuần này' && x.toi === 'a.pisa@gmail.com', x.tieuDe);
+      assert(x.html.includes('và 6 việc nữa') && x.chu.includes('và 6 việc nữa') && x.html.includes('20/12/26') && !x.html.includes('alert(15)') && x.html.includes('alert(14)'), 'cắt 15 dòng');
+      assert(!x.html.includes('<script') && x.html.includes('&lt;script&gt;') && x.html.includes('&amp;') && !x.html.includes('"x"'), 'chưa thoát HTML');
+      assert(!/[\r\n]Bcc/.test(x.chu) && x.html.includes('href="https://pisa.example/cong-viec"') && x.html.includes('Mở Công việc') && x.chu.includes('https://pisa.example/cong-viec'), 'nút');
+      const y = nhac.thuNhac('a.pisa@gmail.com', { quaHan: [], tuanNay: [d(1, '2026-12-30')] }, '');
+      assert(y.tieuDe === '1 việc đến hạn tuần này' && !y.html.includes('Quá hạn') && !y.html.includes('Mở Công việc') && !y.html.includes('href'), y.tieuDe);
+      assert(nhac.thuNhac('a.pisa@gmail.com', { quaHan: [d(1, '2026-12-20')], tuanNay: [] }, '').tieuDe === '1 việc quá hạn', 'chỉ quá hạn');
+      assert(moiTruong.diaChiWeb({ URL: 'https://pisa.example/' }) === 'https://pisa.example' && moiTruong.diaChiWeb({}) === '' && moiTruong.diaChiWeb({ URL: 'javascript:alert(1)' }) === '', 'địa chỉ web');
+    });
+
+    check('D15-5 · Dòng việc trong thư: chỉ phần tên đầu, không kèm nội dung PA; HV · lớp, hoặc lớp · số HV; dòng gộp nhiều HV giữ một dòng', () => {
+      const goc = { studentId: null, studentName: '', classCode: 'FT-1', due: '2026-12-20', urgency: 'overdue', mine: true, actionLabel: '' };
+      const x = nhac.dongThu([
+        { ...goc, key: 'a', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · Học thêm từ vựng chủ đề khó', studentId: 7, studentName: 'HV Một', kyNang: ['R'] },
+        { ...goc, key: 'gop:kq', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả PA · FT-1 · 2 HV', studentName: 'Lớp FT-1', actionLabel: '2 HV',
+          con: [{ ...goc, key: 'b', group: 'ghi_ket_qua_pa', studentId: 8, studentName: 'HV Hai' }, { ...goc, key: 'c', group: 'ghi_ket_qua_pa', studentId: 9, studentName: 'HV Ba' }] },
+        { ...goc, key: 'bg', group: 'ban_giao', tieuDe: 'Bàn giao môn L, W1', studentName: '', kyNang: ['L', 'W'] },
+        { ...goc, key: 'nguoi-khac', group: 'mgmt', tieuDe: 'Việc người khác', mine: false },
+        { ...goc, key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo PH' },
+      ]);
+      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả cuối R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Bàn giao môn L, W1', 'FT-1']]), JSON.stringify(x));
+    });
+
+    check('D15-5 · Tốc độ: đọc việc cho mọi tài khoản dùng bộ nhớ đọc, trung bình dưới 40 câu mỗi người', () => {
+      const us = conn.prepare(NHAN).all() as any[]; const n0 = soCauSql(); const t0 = performance.now();
+      for (const u of us) nhac.viecCuaThu(u.id, demoToday());
+      const cau = (soCauSql() - n0) / us.length;
+      console.log(`      thư nhắc: ${us.length} người · ${cau.toFixed(1)} câu · ${((performance.now() - t0) / us.length).toFixed(0)} ms mỗi người`);
+      assert(cau <= 40, `${cau.toFixed(1)} câu mỗi người`);
     });
   } finally { may.close(); donGioiHan(); xoaNho(); }
 }

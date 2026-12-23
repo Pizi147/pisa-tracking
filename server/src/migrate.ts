@@ -815,7 +815,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot10Gio(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
-  /* Đợt 15 (N361, N368): bảng ma_xac_nhan — chỉ tạo bảng. */
+  /* Đợt 15 (N361, N368): bảng ma_xac_nhan, thu_nhac — chỉ tạo bảng. */
   buoc(() => migratePrDot15(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');

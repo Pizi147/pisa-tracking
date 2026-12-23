@@ -133,3 +133,9 @@ export function cauHinhThu(env: NodeJS.ProcessEnv = process.env): CauHinhThu {
   const gia = !laBanChinh(env) && (env.MAIL_GIA === '1' || env.MAIL_GIA === 'loi') ? env.MAIL_GIA : '';
   return { bat: !!gia || (!!nguoiGui && !!khoa), nguoiGui, khoa, gia };
 }
+
+/** Địa chỉ web cho nút trong thư — Netlify đặt sẵn biến `URL` (địa chỉ chính của site). Không có / không phải http(s) → rỗng: thư bỏ nút. */
+export function diaChiWeb(env: NodeJS.ProcessEnv = process.env): string {
+  const u = env.URL?.trim().replace(/\/+$/, '') ?? '';
+  return /^https?:\/\/[^\s/]+/.test(u) ? u : '';
+}
