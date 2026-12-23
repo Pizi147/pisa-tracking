@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -14,6 +14,7 @@ import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { OVERALL, type ChonKn } from './HanhTrinhKyNang.tsx';
+import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
 
 /** `GET /students/:id/bai-tren-lop` (SV-BAI-LOP-2): kết quả tuỳ chọn — điểm / thang của bài HOẶC band; nhận xét tuỳ chọn (cần ít nhất một trong ba). */
 export type Bai = {
@@ -40,16 +41,16 @@ const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.ten
 /** Hiện 8 dòng (hai cột bốn hàng, mockup v57); dài hơn thì "Xem thêm". */
 const TOI_DA = 8;
 const HOAN_TAC_MS = 10_000;
-const duongBai = (studentId: number) => `/students/${studentId}/bai-tren-lop`;
+export const duongBai = (studentId: number) => `/students/${studentId}/bai-tren-lop`;
 
-/** Một bài vừa ghi / sửa / xoá: tải lại đúng đường bài lớp, báo "✓ Đã lưu · Hoàn tác" 10 giây. Dùng ở thẻ, ở nút đầu hồ sơ và ở nhận xét của biểu đồ. */
-export function useVuaLuu(studentId: number) {
+/** Vừa ghi / sửa / xoá: tải lại đúng đường API đó, báo "✓ Đã lưu · Hoàn tác" 10 giây. Dùng ở thẻ, ở nút đầu hồ sơ, ở nhận xét của biểu đồ và ở Nhận xét cuối. */
+export function useVuaLuu(duong: string) {
   const [vua, setVua] = useState<VuaLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   useEffect(() => { if (!vua) return undefined; const h = setTimeout(() => setVua(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [vua]);
-  const xong = (x: VuaLuu) => { setLoi(null); setVua(x); invalidate(duongBai(studentId)); };
+  const xong = (x: VuaLuu) => { setLoi(null); setVua(x); invalidate(duong); };
   const hoanTac = async () => {
-    try { await vua!.hoanTac(); setVua(null); setLoi(null); invalidate(duongBai(studentId)); } catch (e: any) { setLoi(e?.message ?? t('Chưa hoàn tác được')); }
+    try { await vua!.hoanTac(); setVua(null); setLoi(null); invalidate(duong); } catch (e: any) { setLoi(e?.message ?? t('Chưa hoàn tác được')); }
   };
   const bao = vua && (
     <p className="hs-da-luu" role="status">✓ {vua.chu}<button type="button" className="hs-nut-chu" onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>{loi && <span className="text-bad" role="alert">{loi}</span>}</p>
@@ -66,7 +67,7 @@ export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay,
   onXong?: (x: VuaLuu) => void;
 }) {
   const { data } = useApi<DsBai>(duongBai(studentId), [studentId]);
-  const { xong, bao } = useVuaLuu(studentId);
+  const { xong, bao } = useVuaLuu(duongBai(studentId));
   const [mo, setMo] = useState(false);
   const daSua = useRef(false), nut = useRef<HTMLButtonElement>(null);
   if (!data?.lop.some((l) => l.kyNang.length && (!chiKn || !kn || l.kyNang.includes(kn)))) return null;
@@ -89,8 +90,10 @@ export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay,
  * bày sẵn: bấm dòng thì mở ngay dưới, "Sửa" ở đó (theo cờ `sua` từng dòng, N263) đổi dòng thành form tại chỗ; lưu xong dòng viền nhấn + "✓ Đã lưu · Hoàn tác" (xoá
  * cũng Hoàn tác được). Dòng "Cả lớp" (S12) chỉ khi chọn một kỹ năng. Góp ý tuần cũ: nhãn khoá, chỉ đọc. Thang riêng: không vào MT / Overall / KPI.
  */
-export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKhiRong = false }: {
+export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKhiRong = false, cuaLt }: {
   studentId: number; lopNay: number | null; chon: ChonKn; ct: string | null; homNay: string;
+  /** Tuần này có thuộc lộ trình đang xem không (HV nhiều lộ trình: mỗi lộ trình chỉ thấy bài của mình). */
+  cuaLt?: (tuan: string) => boolean;
   /** Tên kỹ năng đang chọn, cạnh tên khối. */
   tenKn?: string;
   /** A3-21 (③ K9b): hồ sơ lưu trữ — rỗng thì không vẽ (Case chiếm cả hàng). */
@@ -98,7 +101,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
 }) {
   const duong = duongBai(studentId);
   const { data, error, reload } = useApi<DsBai>(duong, [studentId]);
-  const { vua, xong: luuXong, bao } = useVuaLuu(studentId);
+  const { vua, xong: luuXong, bao } = useVuaLuu(duong);
   const [du, setDu] = useState(false);
   const [suaBai, setSuaBai] = useState<number | null>(null);
   const [moNx, setMoNx] = useState<string | null>(null);
@@ -108,7 +111,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
     ...(data?.gopY ?? []).map((g) => ({ loai: 'gy' as const, ...g })),
     /* S12 (K7): dòng "Cả lớp" chỉ khi chọn MỘT kỹ năng — Overall không thêm (đỡ dài). */
     ...(kn ? (data?.lopGhi ?? []).map((l) => ({ loai: 'lop' as const, ...l })) : []),
-  ].filter((d) => !kn || khopKn(d.skill, kn)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
+  ].filter((d) => (!kn || khopKn(d.skill, kn)) && (cuaLt?.(d.tuan) ?? true)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
   const hien = du || ds.length <= TOI_DA + 1 ? ds : ds.slice(0, TOI_DA);
   const soBai = ds.filter((d) => d.loai === 'bai').length;
   const xong = (x: VuaLuu) => { setSuaBai(null); luuXong(x); };
@@ -207,6 +210,8 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   onDaSua?: (daSua: boolean) => void;
 }) {
   const lf = useLoiForm();
+  /** Đang xem lộ trình đã xong: tuần chọn sẵn và tuần chọn được nằm trong lộ trình đó. */
+  const ltCu = useContext(LoTrinhCu);
   const lopGhi = lop.filter((l) => l.kyNang.length);
   const lopDau = bai ? lop.find((l) => l.classId === bai.classId) : lopGhi.find((l) => l.classId === lopNay && (!knDau || l.kyNang.includes(knDau))) ?? lopGhi.find((l) => !knDau || l.kyNang.includes(knDau)) ?? lopGhi[0];
   const classId = lopDau?.classId ?? null;
@@ -217,7 +222,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const [diem, setDiem] = useState(bai?.diem != null ? so(bai.diem) : '');
   const [thang, setThang] = useState(bai?.thang != null ? so(bai.thang) : '10');
   const [band, setBand] = useState(bai?.band != null ? fmtBand(bai.band) : '');
-  const [tuan, setTuan] = useState(bai?.tuan ?? gon?.tuan ?? mondayOfDate(homNay));
+  const [tuan, setTuan] = useState(bai?.tuan ?? gon?.tuan ?? ltCu?.den ?? mondayOfDate(homNay));
   const [nhanXet, setNhanXet] = useState(bai?.nhanXet ?? '');
   const [busy, setBusy] = useState(false);
   const dang = useRef(false);   // V12 ⑨: chống bấm đôi
@@ -278,6 +283,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
       <h3 className="m-0 text-[14px] font-bold text-slate-100">
         {gon ? gon.tieuDe : <>{bai ? t('Sửa tiến độ') : t('Ghi tiến độ')}{lopCode && lopDau?.classId !== lopNay && <span className="font-semibold text-soon"> · {lopCode}</span>}</>}
       </h3>
+      <GhiVaoLtCu />
       {!classId ? <p className="m-0 text-[13px] text-slate-400">{t('Bạn không ghi được tiến độ trên lớp của học viên này.')}</p> : <>
         {!gon && <div className="flex flex-wrap items-start gap-3">
           <Truong nhan={t('Kỹ năng')} batBuoc as="div" loi={lf.loiCua(loiO, 'kn')}>
@@ -287,7 +293,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
           </Truong>
           <div className="min-w-[180px] flex-1">
             <Truong nhan={t('Tuần')} batBuoc loi={lf.loiCua(loiO, 'tuan')}>
-              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiDa={homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
+              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiThieu={ltCu?.tu} toiDa={ltCu?.den ?? homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
             </Truong>
           </div>
         </div>}

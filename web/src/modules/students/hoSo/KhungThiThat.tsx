@@ -30,6 +30,7 @@ import { OVERALL, type ChonKn } from '../HanhTrinhKyNang.tsx';
 import { HOC_TIEP_TRONG, OThiTiep, useLoTrinhMoi, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
+import { GhiVaoLtCu } from './loTrinhCu.tsx';
 import { ODiem, diemLoTrinh, type DiemLt, type LoTrinhHs, type LopQua, type LuotHs } from './oDiem.tsx';
 import { KN, LAM_MOI, useThiThat } from './useThiThat.ts';
 
@@ -164,6 +165,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             ? <ErrorState message={(x.cy.error ?? x.bt.error)!.message} onRetry={() => { x.cy.reload(); x.bt.reload(); }} /> : <Skeleton rows={6} />)
           : dangNhap ? (
             <>
+              <GhiVaoLtCu />
               <section>
                 <div className="hs-tk-thi">
                   {!boThi && <O nhan={t('Ngày thi')} loi={lfD.loiCua(x.loiD, 'ngay-thi')}>
@@ -289,6 +291,8 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
     const mon = lt.mon ?? lt.xem.data?.monDangKy ?? null, khoa = dangLuu;
     return (
       <div className="hs-tk-f">
+        {/* Chưa xem trước được việc sẽ giao thì nút Mở còn khoá: nói lý do, cho tải lại. */}
+        {lt.choXem && lt.xem.error && <LoiTaiNho chu={dich(lt.xem.error.message)} onRetry={lt.xem.reload} className="" />}
         <O nhom nhan={t('Lộ trình')}><Chon ds={ROUTE_LO_TRINH_MOI.map((r) => [r, tenLoTrinh(r)])} v={lt.r} ten={t('Lộ trình')} onChon={chonRoute} tat={khoa} /></O>
         {lt.khac && <O nhan={t('Tên lộ trình')} loi={lt.lf.loiCua(lt.loiO, 'ten')}><input className="field" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lt.lf.o(lt.loiO, 'ten')} value={lt.ten} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => lt.setTen(e.target.value)} /></O>}
         <O nhom nhan={t('Môn học')} loi={lt.loiMon}><ChonMon v={mon} ten={t('Môn học')} onDoi={lt.setMon} tat={khoa} /></O>

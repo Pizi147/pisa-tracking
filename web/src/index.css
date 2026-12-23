@@ -502,6 +502,9 @@
   .hs-chu-y li.mo-nhat > svg { color: var(--text-faint); }
   .hs-chu-y li b { display: block; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
   .hs-chu-y .phu { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--text-dim); white-space: nowrap; }
+  .hs-nx-cuoi > h2 { justify-content: space-between; }
+  .hs-nx-cuoi > .chu { margin: 0; max-width: 62ch; font-size: 14px; line-height: 22px; color: var(--text-dim); white-space: pre-line; }  .hs-nx-cuoi > .chu.mo { color: var(--text-faint); }
+  .hs-ghi-vao { margin: 0; font-size: 13px; line-height: 20px; color: var(--text-dim); }  .hs-ghi-vao b { font-weight: 600; color: var(--text); }
   .hs-them { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 2px 0 0 -8px; padding-inline: 8px; border-radius: 8px; font-size: 13px; color: var(--text-dim); }
   .hs-them:hover { background: var(--surface-2); color: var(--text); }
   /* Điểm từng kỹ năng (mockup v57 `.dm` `.kn` `.bdc` `.dc`): danh sách bên trái, biểu đồ bên phải, nhận xét ở dưới. */

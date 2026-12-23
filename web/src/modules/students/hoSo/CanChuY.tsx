@@ -21,12 +21,13 @@ type Dong = { khoa: string; hinh: string; ten: string; phu: (string | null | und
 
 /**
  * CẦN CHÚ Ý (N354, N373, mockup v57 `chuY`; thay thanh "Việc cần làm"): việc của người xem → việc của người khác (ghi tên, "Xem", mờ) → Case còn mở chưa có trong hai nhóm
- * → "Chờ <tên> chọn" bước tiếp. Bấm = cùng panel việc / Case như trước (nơi gọi). Không có gì → không vẽ.
+ * → "Chờ <tên> chọn" bước tiếp. Bấm = cùng panel việc / Case như trước (nơi gọi). Không có gì → `thay`.
  */
-export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, onMoCase, onBuocTiep }: {
+export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, onMoCase, onBuocTiep, thay }: {
   viec: { cuaBan: Viec[]; nguoiKhac: Viec[] } | null | undefined; rows: readonly HangCase[] | null | undefined;
   buocTiep: { chon: string | null; coTheChon: boolean; nguoiChon?: string | null; han?: string | null } | null | undefined;
   phiaTvv: boolean; homNay: string | null; dangMo?: string | null; onBuocTiep?: () => void; onLam: (x: Viec, ds: Viec[]) => void; onMoCase: (caseId: number) => void;
+  /** Đứng chỗ này khi không có gì cần chú ý (Nhận xét cuối của khoá đã xong). */ thay?: ReactNode;
 }) {
   const [het, setHet] = useState(false);
   const cuaBan = viec?.cuaBan ?? [];
@@ -58,7 +59,7 @@ export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, 
       ? [{ khoa: 'cho-buoc-tiep', hinh: 'sau-thi', ten: t('Bước tiếp'), phu: [t('Chờ {ten} chọn', { ten: buocTiep.nguoiChon })], han: null, nut: null }] : []),
   ];
   const ds = [...cua, ...khac], con = ds.length - HIEN;
-  if (!ds.length) return null;
+  if (!ds.length) return <>{thay}</>;
   return (
     <section className="hs-chu-y" aria-label={t('Cần chú ý')}>
       <h2>{t('Cần chú ý')}<span className="so">{ds.length}</span></h2>

@@ -9,7 +9,7 @@ import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChuDich } from '../../../ui/ChuDich.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import { OVERALL, type ChonKn, type SEx, type ThiThatD } from '../HanhTrinhKyNang.tsx';
-import { FormTienDo, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
+import { FormTienDo, duongBai, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
 import { BieuDoHaiDuong, type DauLop, type DauMt } from './BieuDoHaiDuong.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
 import { LoiLanDo, NhanXetLanDo, ODiem, chenhChu, diemLoTrinh, type LoTrinhHs, type LopQua, type LuotHs, type O } from './oDiem.tsx';
@@ -50,7 +50,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   /* Cùng đường với khối Bài trên lớp bên dưới (trang đã tải trước) — hai hook dùng chung một lời gọi. */
   const dsLop = useApi<DsBai>(`/students/${studentId}/bai-tren-lop`, [studentId]).data, baiTatCa = dsLop?.bai ?? [];
   const [suaBai, setSuaBai] = useState<number | null>(null);
-  const { vua, xong: luuXong, bao: baoLuu } = useVuaLuu(studentId);
+  const { vua, xong: luuXong, bao: baoLuu } = useVuaLuu(duongBai(studentId));
   const bai = baiTatCa.filter((b) => b.tuan >= tu && b.tuan <= den).sort((a, b) => a.tuan.localeCompare(b.tuan) || a.id - b.id);
 
   /* Ba cột = ba lần gần nhất ĐÃ có điểm; lần chưa chấm vẫn ở biểu đồ và kiểu Bảng. */

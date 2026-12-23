@@ -52,6 +52,7 @@ import { KhoiBanGiao, type BanGiaoCase } from './BanGiaoCase.tsx';
 
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
 import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
+import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 /**
  * MỘT VẤN ĐỀ HỌC VỤ (PR-UX3, N-4, mockup 15 §3) — kể theo hai câu người đọc cần: VẤN ĐỀ gì, và ĐÃ LÀM GÌ (các PA, mỗi PA một
  * thẻ; kết quả các tuần trước ở "Lịch sử cập nhật" thu gọn).
@@ -599,6 +600,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
 
   return (
     <div ref={box} className="cs-than">
+      {vw.canEdit && <GhiVaoLtCu className="mt-3" />}
       {/* N71 · N207 ②: người xem còn ghi được kết quả một PA (GV cũ ghi nốt, người giữ việc lúc hạn — N83) — không nói "chỉ người phụ trách làm được" (sai với nút đang có). */}
       {data.banGiao ? <KhoiBanGiao data={data} toi={toi} onDoi={(d) => nhan(d, true)} />
         : !vw.canEdit && canDong && !s && !(data.interventions ?? []).some((x: any) => x.gvCuCuoi || x.ghiDuoc) && <p className="bao-chi-xem m-0 mt-4">{chuAiLamDuoc(data.owner)}</p>}

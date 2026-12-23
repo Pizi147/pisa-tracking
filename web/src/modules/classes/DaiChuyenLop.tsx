@@ -133,17 +133,18 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
 
 /** Hồ sơ học viên, ngay dưới dòng thông tin đầu trang: E — "Sắp chuyển" (từ lúc có lệnh) hoặc "Đã chuyển" (14 ngày sau khi chuyển). */
 export function DaiHocVienChuyen({ dai, homNay, onLam }: {
-  dai: DaiHocVien | null; homNay: string | null; onLam: (viec: DaiHocVien['nut'][number]) => void;
+  dai: DaiHocVien | null; homNay: string | null; onLam: (viec: DaiHocVien['nut'][number] | 'doi-ngay') => void;
 }) {
   if (!dai) return null;
   const h = homNay ?? '';
   const bg = dai.banGiao;
-  const nutBtn = (k: DaiHocVien['nut'][number], nhan: string) => (
+  const nutBtn = (k: Parameters<typeof onLam>[0], nhan: string) => (
     <button key={k} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onLam(k)}>{nhan}</button>
   );
   const nut = [
     dai.nut.includes('ban-giao') ? nutBtn('ban-giao', t('Bàn giao')) : null,
     dai.nut.includes('ban-giao-mon') && dai.mon ? nutBtn('ban-giao-mon', t('Bàn giao môn {mon}', { mon: dai.mon.ngan })) : null,
+    dai.nut.includes('huy-lenh') && dai.lopDich ? nutBtn('doi-ngay', t('Đổi ngày')) : null,   // N391: ai huỷ được quyết định thì đổi được ngày, ở panel Chuyển lớp
     dai.nut.includes('huy-lenh') ? nutBtn('huy-lenh', dich(CHU_CHUYEN_LOP.huy)) : null,
     dai.nut.includes('doc-ban-giao') ? nutBtn('doc-ban-giao', t('Đọc bàn giao')) : null,
     dai.nut.includes('hoan-tac-chuyen') ? nutBtn('hoan-tac-chuyen', t('Hoàn tác chuyển lớp')) : null,   // N273 c13: lệnh Chuyển ngay

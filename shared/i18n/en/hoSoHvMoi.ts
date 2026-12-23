@@ -90,4 +90,6 @@ export const EN_HO_SO_HV_MOI = {
   'chờ {ai}: {buoc}': 'waiting for {ai}: {buoc}',
   'Bấm để chép': 'Click to copy',
   'Đã chép {so}': 'Copied {so}',
+  'Ghi vào {lt}, lộ trình đã xong': 'Recording to {lt}, a finished track',
+  'Nhận xét cuối': 'Final comment',
 } satisfies Record<string, Dich>;
