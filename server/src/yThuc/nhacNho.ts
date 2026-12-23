@@ -79,7 +79,7 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
     }
     const cho = hang.filter((r) => r.tt !== 'mo' && !r.luuTru && du(r));
     if (!cho.length || (!mo && !(o.dem && cho.some((r) => r.moc! <= addDaysIso(homNay, -NGAY_CHO))))) continue;
-    const han = mo?.han ?? hanBaoPh(homNay), hanChon = mo?.hanChon ?? null;
+    const han = mo?.han ?? hanBaoPh(homNay, 'nhac_nho'), hanChon = mo?.hanChon ?? null;
     for (const r of cho) {
       const id = r.id ?? Number(conn.prepare(`INSERT INTO viec_bao_ph (nhac_nho_id, student_id, nhan, han, han_chon, trang_thai, tao_luc) VALUES (?, ?, 'Nhắc nhở', ?, ?, 'mo', ?)`)
         .run(r.vp, sid, han, hanChon, luc).lastInsertRowid);

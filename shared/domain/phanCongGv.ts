@@ -3,6 +3,7 @@
  * (`gvcn` hoặc kỹ năng), áp các dòng đổi, đếm cho hai bảng tổng hợp, mốc xem tạm / hạn bàn giao. Máy chủ và web dùng chung (một nguồn).
  */
 import { hanTai } from './hanMacDinh.ts';
+import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
 import { hanTheoNgay } from './cases.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
@@ -79,8 +80,10 @@ export function demPhanCong(lop: readonly { ft: boolean; slots: readonly SlotPha
 /** Hạn việc bàn giao: 5 ngày tính cả ngày tạo (hàm chung). */
 export const hanBanGiaoGv = (ngayTao: string) => hanTheoNgay(ngayTao, hanTai('ban_giao_doi_gv', ngayTao).ngay);   // QTV2-HAN
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
-/** PR-08 (B3-04): hạn việc bàn giao THẬT — tạo hôm nay; hiệu lực "Từ tuần" sau → tính từ hiệu lực (không quá hạn trước khi đổi người). Máy chủ + hộp Lưu cùng gọi. */
-export const hanViecBanGiaoGv = (hieuLuc: string, homNay: string) => hanBanGiaoGv(hieuLuc > homNay ? hieuLuc : homNay);
+/** PR-08 (B3-04): hạn việc bàn giao THẬT, máy chủ + hộp Lưu cùng gọi — đổi ngay: từ hôm nay; "Từ tuần" sau: Chủ nhật trước tuần GV mới dạy (N333). */
+export const hanViecBanGiaoGv = (hieuLuc: string, homNay: string) => (hieuLuc > homNay ? hanTruocTuanVao(hieuLuc, homNay) : hanBanGiaoGv(homNay));
+/** Hạn việc BPXL Nhận thông tin · Đổi GV — cùng mốc (N333); đổi ngay: `hanChuNhat`. */
+export const hanNhanTinDoiGv = (hieuLuc: string, homNay: string) => (hieuLuc > homNay ? hanTruocTuanVao(hieuLuc, homNay) : hanChuNhat(homNay));
 /** Còn bàn giao mở: xem tới khi xong. */
 export const XEM_TOI_KHI_XONG = '9999-12-31';
 /**

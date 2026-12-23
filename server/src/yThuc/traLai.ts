@@ -91,7 +91,7 @@ export function dongBoTamDung(ids: readonly number[], boi: number | null, tinhLa
   for (const b of ds) {
     if ((b.tra_lai_id ?? null) !== (b.moi ?? null)) db().prepare('UPDATE viec_bao_ph SET tra_lai_id = ? WHERE id = ?').run(b.moi ?? null, b.id);
     if (!het.includes(b)) continue;
-    const cu = hanBaoPhHieuLuc(b.han, khoang[b.student_id], b.han_chon);
+    const cu = hanBaoPhHieuLuc(b.han, 'vi_pham', khoang[b.student_id], b.han_chon);
     const moi = hanTheoNgay(homNay, NGAY_HOAN_VIEC_CON);
     if (moi <= cu) continue;
     db().prepare('UPDATE viec_bao_ph SET han_chon = ? WHERE id = ?').run(moi, b.id);

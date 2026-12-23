@@ -92,7 +92,7 @@ export type BaoPhLan = {
 export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null; nguoi: string | null; laToi: boolean;
-  ngay: string | null; han: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
+  ngay: string | null; han: string | null; /** N326: giờ của hạn. */ gio?: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước — khớp `NhanNd` ở máy chủ; không có = "Nội dung". */
   nhanNd?: 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
@@ -127,7 +127,7 @@ export type ChaSos = {
   /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];
   /** L17: số MT · cấp SOS · tuần thi của lượt (máy chủ `chaCuaLuot`). */ attemptNo?: number | null; sos?: number | null; tuanThi?: string | null;
   attemptId: number; studentId: number; ten: string; phuTrach: { id: number; ten: string | null } | null;
-  han: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
+  han: string | null; /** N326: giờ của hạn. */ gio?: string | null; hanMacDinh: string | null; hanChon: string | null; trangThai: 'mo' | 'xong' | 'tu_xong'; xongLuc: string | null; xongBoi: string | null;
   /** N273 c9: khép vì lượt SOS mới (số MT) · c19: Head đổi người phụ trách (người theo luật, quyền đổi). */
   thay?: number | null; phuTrachTay?: boolean; phuTrachLuat?: { id: number; ten: string | null } | null; coTheDoiPhuTrach?: boolean;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
@@ -140,7 +140,7 @@ export type ChaSos = {
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */
 export type TomTuyen = { loai: string; khoa: string; tieuDe: string; em: number; xong: number; tong: number; soDang: number;
-  dangO: { ten: string; nguoi: string | null; han: string | null; viec?: { loai: string; id: number; xem?: string } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
+  dangO: { ten: string; nguoi: string | null; han: string | null; gio?: string | null; viec?: { loai: string; id: number; xem?: string } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
   /** TUYEN-4: ngày tuyến xong ("Xong {ngày}" ở hồ sơ). */ ketThucLuc?: string | null };
 
 export type YThucHocVien = {
@@ -189,7 +189,7 @@ export type YThucHocVien = {
 export type TinhHinhView = {
   id: number; studentId: number; chieu: 'gv_tvv' | 'tvv_gvcn'; noiDung: string;
   nguoiGuiId: number; nguoiGui: string | null; taoLuc: string; suaLuc: string | null;
-  han: string | null; quaHan: boolean; /** `bo`: TVV bỏ việc — đã khép, không phải xong. */ trangThai: 'mo' | 'xong' | 'rut' | 'bo';
+  han: string | null; /** N326 */ gio: string | null; quaHan: boolean; /** `bo`: TVV bỏ việc — đã khép, không phải xong. */ trangThai: 'mo' | 'xong' | 'rut' | 'bo';
   traLoi: string | null; traLoiBoi: string | null; traLoiLuc: string | null;
   baoPh: { id: number; trangThai: 'mo' | 'xong' | 'bo'; tvv: string | null; lan: { ketQua: string; ngay: string; noiDung: string | null } | null; coTheGhi: boolean } | null;
   coTheSua: boolean; coTheTraLoi: boolean; hoanTacDuoc: boolean;

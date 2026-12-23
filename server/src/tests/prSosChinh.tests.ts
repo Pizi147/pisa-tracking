@@ -277,4 +277,4 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   });
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
-const TRAN = { doc: 14, theoDoi: 32, con: 50 };
+const TRAN = { doc: 14, theoDoi: 32, con: 51 };   // Đợt 10 (N326): việc con +1 câu bảng giờ hạn

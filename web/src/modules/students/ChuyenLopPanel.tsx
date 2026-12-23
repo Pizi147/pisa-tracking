@@ -15,7 +15,7 @@ import { ClassCreatePanel } from '../classes/ClassCreatePanel.tsx';
 import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
-  CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, kyHieuLop, laChuyenNgay,
+  CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
   mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanLich, khiChuyenTheoTuan, tuanVaoLopMacDinh, type LoiTruong, type LuatTruong, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
 
@@ -57,7 +57,7 @@ const gopNguoi = (ds: (string | null)[]): string | null => {
 };
 const gopHan = (ds: (string | null)[]): string | null => [...new Set(ds.filter((x) => x !== null))].sort().map((x) => ngay(x)).join(', ') || null;
 
-function SeGiao({ ds, ngayNay, tao, onTao, disabled }: { ds: MotSeGiao[]; ngayNay: boolean; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
+function SeGiao({ ds, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]; ngayNay: boolean; /** N333: hạn Trao đổi với PH, Nhận thông tin theo tuần đang chọn. */ hanVao: string | null; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
   const nguoiBg = ({ g, tat }: MotSeGiao) => tat ? t('Không tạo') : `${g.banGiao ? (g.banGiaoGvcn ? t('GVCN {ten} + GV bộ môn', { ten: g.banGiao }) : t('Head {ten} (lớp chưa có GVCN)', { ten: g.banGiao })) : t('GV bộ môn')}${g.banGiaoXong ? ` · ${t('đã xác nhận')}` : ''}`;
   const hang: [string, string | null, string | null][] = [
     [t('Bàn giao'), tao ? gopNguoi(ds.map(nguoiBg)) : t('Không tạo'), tao ? gopHan(ds.map((x) => (x.tat || x.g.banGiaoXong ? null : x.hanBanGiao))) : null],
@@ -66,7 +66,7 @@ function SeGiao({ ds, ngayNay, tao, onTao, disabled }: { ds: MotSeGiao[]; ngayNa
       [t('Trao đổi với PH'), gopNguoi(ds.map(({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)))],
       [t('Nhận thông tin'), gopNguoi(ds.map(({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)))],
     ] as [string, string | null][]).map(([viec, ai]): [string, string | null, string | null] =>
-      (tao ? [viec, ai, gopHan(ds.map((x) => x.g.han))] : [viec, ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
+      (tao ? [viec, ai, hanVao && ngay(hanVao)] : [viec, ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
   ];
   return (
     <section className="mt-3.5 rounded-[10px] border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
@@ -223,10 +223,10 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 
   const dich = (lopDich.data?.lop ?? []).find((l) => l.id === toClassId) ?? null;
   const ds = dsLopDich(lopDich.data?.lop ?? []);
-  /* OV-11d (HV-13): CÙNG hạn máy chủ ghi lên lệnh — lệnh đang có giữ hạn đã lưu; lệnh mới `hanBanGiaoLenh` (FT 5 ngày · lớp thường Cuối khoá hết tuần Final). */
-  const hanGvcn = lenh?.hanGvcn ?? hanBanGiaoLenh({
+  /* OV-11d (HV-13): CÙNG hạn máy chủ ghi lên lệnh — lệnh đang có mà không đổi tuần giữ hạn đã lưu; còn lại `hanBanGiaoLenh` theo tuần đang chọn (N333). */
+  const hanGvcn = (lenh?.tuan === tuan ? lenh.hanGvcn : null) ?? hanBanGiaoLenh({
     nguonFt: !!nen?.hienTai.ft, boiCanh: xem.data?.boiCanh ?? (lopDich.data?.nguon.tuCuoiKhoa ? 'cuoi-khoa' : 'giua-khoa'),
-    tuanFinal: nen?.tuanFinal ?? null, ngay: nen?.today ?? homNay ?? '2000-01-01',
+    tuanFinal: nen?.tuanFinal ?? null, ngay: nen?.today ?? homNay ?? '2000-01-01', tuanVao: tuan || null,
   }).gvcn;
   const dangHoc = nen?.hienTai;
   /* Xem trước của ĐÚNG lớp đang chọn (đổi lớp → đường mới, dữ liệu cũ không dùng). */
@@ -419,7 +419,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
           </Khoi>
 
           {/* LPB-2b (mockup v28 L1a / L1b): ai nhận ba việc tự giao — lưu ý hậu quả của lệnh, không phải chú thích tĩnh. */}
-          {!dx && xemLop?.seGiao && <SeGiao ds={[{ g: xemLop.seGiao, hanBanGiao: hanGvcn }]} ngayNay={ngayNay} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
+          {!dx && xemLop?.seGiao && <SeGiao ds={[{ g: xemLop.seGiao, hanBanGiao: hanGvcn }]} ngayNay={ngayNay} hanVao={tuan && homNayMay ? hanTruocTuanVao(tuan, homNayMay) : null} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
           {dx ? (
             <p className="mb-0 mt-3 text-xs text-slate-400">{t('Gửi Head duyệt · trả lời trong {n} ngày', { n: hanDuyetNgay() })}</p>
           ) : toClassId && (
@@ -444,7 +444,7 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 type LenhNhieu = { lop: string | null; tuan: string; banGiao: boolean };
 type EmRoster = { id: number; fullName: string; lenhChuyen?: LenhNhieu; mocChuyen?: string };
 type EmXetLai = { studentId: number; ten: string; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
-type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; canLyDo: boolean; seGiao: MotSeGiao | null };
+type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; canLyDo: boolean; seGiao: { g: MotSeGiao['g']; /** Hạn bàn giao theo tuần đang chọn. */ hanBg: (tuan: string) => string } | null };
 const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('Lên lớp'), fast_track: t('Lên FT'), hoc_lai: t('Học lại') };
 /** 1440: ☑ · Học viên · Final Test · Đang ở · Lớp chuyển đến (mockup phần 2 ④). */
 const LUOI_NHIEU = 'grid grid-cols-[28px_minmax(11rem,1.2fr)_5.5rem_8rem_minmax(16rem,1.6fr)] items-start gap-x-3';
@@ -523,7 +523,8 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
     setXem((m) => ({ ...m, [sid]: { nap: true } }));
     await api.get<XemChuyenLopData>(`/students/${sid}/chuyen-lop?toClassId=${id}`)
       .then((r) => { if (moiNhat.current[sid] === id) setXem((m) => ({ ...m, [sid]: { nguonFt: r.hienTai.ft, dichFt, khiChuyen: r.khiChuyen, canhBao: r.canhBao, hoiTarget: canHoiTarget(r.hienTai.ft, dichFt, r.targetSan), canLyDo: !!r.canLyDo,
-        seGiao: r.seGiao ? { g: r.seGiao, hanBanGiao: r.lenh?.hanGvcn ?? hanBanGiaoLenh({ nguonFt: r.hienTai.ft, boiCanh: r.boiCanh ?? 'giua-khoa', tuanFinal: r.tuanFinal ?? null, ngay: r.today }).gvcn } : null } })); })
+        seGiao: r.seGiao ? { g: r.seGiao, hanBg: (tv) => (r.lenh?.tuan === tv ? r.lenh.hanGvcn : null)
+          ?? hanBanGiaoLenh({ nguonFt: r.hienTai.ft, boiCanh: r.boiCanh ?? 'giua-khoa', tuanFinal: r.tuanFinal ?? null, ngay: r.today, tuanVao: tv || null }).gvcn } : null } })); })
       .catch((e: any) => { if (moiNhat.current[sid] === id) { setXem((m) => ({ ...m, [sid]: { loi: loiMayChu(e) } })); setLoiEm((m) => ({ ...m, [sid]: loiMayChu(e) })); } });
   };
   /* N298 ⑥: một lớp cho mọi HV đang tick, trừ HV đã đổi riêng. Điền hết ô lớp ngay, xem trước 5 HV một lần. */
@@ -595,7 +596,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
       : { k: r.e.studentId, chu: 'loi' in x ? '' : dichChu(tomTatChuyenEm(r.e.ten, x.nguonFt, x.dichFt, x.khiChuyen)), vang: 'loi' in x ? false : x.canhBao, cho: false };
   });
   const vang = tomTat.some((x) => x.vang);
-  const seGiao = canGui.flatMap((r) => { const x = xem[r.e.studentId]; return x && 'seGiao' in x && x.seGiao ? [{ ...x.seGiao, tat: giuBgTat(r.e) }] : []; });
+  const seGiao = canGui.flatMap((r) => { const x = xem[r.e.studentId]; return x && 'seGiao' in x && x.seGiao ? [{ g: x.seGiao.g, hanBanGiao: x.seGiao.hanBg(tuan), tat: giuBgTat(r.e) }] : []; });
 
   return (
     <KhungPanel hd="chuyen-lop" rong="toan" tieuDe={tieuDe} onDong={dong}
@@ -662,7 +663,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
           </div>
         </Khoi>
       )}
-      {seGiao.length > 0 && <SeGiao ds={seGiao} ngayNay={!!homNay && laChuyenNgay(tuan, homNay)} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
+      {seGiao.length > 0 && <SeGiao ds={seGiao} ngayNay={!!homNay && laChuyenNgay(tuan, homNay)} hanVao={tuan && homNay ? hanTruocTuanVao(tuan, homNay) : null} tao={taoBanGiao} onTao={(v) => { setTaoBanGiao(v); setChamBg(true); }} disabled={busy} />}
       {moLop !== null && lopNguon && (
         <ClassCreatePanel moHoSo={false} khoa={`${t('Chuyển lớp')} · ${lopNguon.code}`} macDinh={{ branchId: lopNguon.branchId, chuongTrinh: 'FT', loTrinh: 'LT1', previousClassId: classId }}
           onClose={() => setMoLop(null)} onDone={(l) => { setLopMoi((n) => n + 1); rieng.current.add(moLop); void chonLop(moLop, l.id, true); setMoLop(null); }} />

@@ -63,7 +63,11 @@ export async function runPrQrl2cDuyetTests(t: YThucTestKit) {
     const lq = lech(daQuyet, anh());
     assert(!lq.length, `${ten}: Hoàn tác Huỷ lệch: ${lq.join(', ')}`);
     yc.huyQuyetDinh(QL, id);
-    const l = lech(truoc, anh());
+    /* N334 (PTA 23/12): thẻ Head huỷ quyết định mang dấu "Head đã huỷ" để web không tự duyệt lại — khác duy nhất so với trước. Ý thức tự chốt đường riêng: không dấu. */
+    const dau = mot('SELECT loi_tu_duyet l FROM yeu_cau_duyet WHERE id = ?', id).l;
+    assert(dau === (ten.startsWith('YT') ? null : 'Head đã huỷ'), `${ten}: dấu Head đã huỷ: ${dau}`);
+    const boDau = (a: Record<string, string>) => ({ ...a, yeu_cau_duyet: a.yeu_cau_duyet.replaceAll('\\"loi_tu_duyet\\":\\"Head đã huỷ\\"', '\\"loi_tu_duyet\\":null') });
+    const l = lech(boDau(truoc), boDau(anh()));
     assert(!l.length, `${ten}: bảng lệch sau huỷ: ${l.join(', ')}`);
     assert(mot('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', id).trang_thai === 'cho', `${ten}: thẻ về chờ`);
     assert(maLoi(() => yc.huyQuyetDinh(QL, id)) === 409, `${ten}: huỷ lần hai 409`);

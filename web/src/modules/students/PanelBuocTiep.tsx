@@ -12,7 +12,7 @@ import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, kemGio, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
@@ -29,7 +29,7 @@ export type TrangThaiBuocTiep = {
   daXong: string; han: string; hen: string | null; henLop: string | null; lopNay: { id: number; code: string } | null; target: string; ngayThi: string | null;
   studentId: number; cycleId: number; ketLuan: string | null; hoanTacDuoc: boolean;
   /** OV-13q: hạn đã gia hạn · nút Gia hạn. */
-  daGiaHan: boolean; coTheGiaHan: boolean;
+  daGiaHan: boolean; coTheGiaHan: boolean; gio?: string | null;
   /** SUA-LUU-TRU (việc 5): kết quả thi thật đổi sau khi chọn — dòng nhắc nhẹ. */
   kqDaDoi?: boolean;
   /** N50 (12): đã đạt Target → Target gợi ý (+1.0) cho Lộ trình mới; null = giữ Target. */
@@ -227,11 +227,11 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
       <span className="font-semibold text-slate-100">{dich(bt.daXong).split(' · ').filter((x, i) => i || x !== CHU_DA_XONG).join(' · ')}</span>
       {bt.ngayThi && <span className="text-slate-400">· {t('thi {ngay}', { ngay: ngayHan(bt.ngayThi) })}</span>}
       {/* OV-13q + chủ SP 26/11: bấm ngày hạn → hộp gia hạn nhỏ đè panel này (không đóng panel); không còn nút "Gia hạn". */}
-      {!bt.chon && bt.coTheGiaHan && bt.han && <HanBam ten={ngayHan(bt.han)} onClick={() => setGiaHan(true)} className="text-slate-400">{t('hạn {ngay}', { ngay: ngayHan(bt.han) })}</HanBam>}
+      {!bt.chon && bt.coTheGiaHan && bt.han && <HanBam ten={kemGio(ngayHan(bt.han), bt.gio)} onClick={() => setGiaHan(true)} className="text-slate-400">{t('hạn {ngay}', { ngay: kemGio(ngayHan(bt.han), bt.gio) })}</HanBam>}
       <span className="flex-1" />
       {onSuaKetQua && bt.chon !== 'hoc_tiep' && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={onSuaKetQua}>{t('Sửa')}</button>}
       <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 sm:min-h-0" onClick={() => setLichSu(true)}>{t('Lịch sử')}</button>
-      {giaHan && <HopGiaHan x={{ cycleId, han: bt.han, daGiaHan: bt.daGiaHan }} hocVien={em?.ten || null} lop={lop ?? bt.lopNay?.code ?? null}
+      {giaHan && <HopGiaHan x={{ cycleId, han: bt.han, gio: bt.gio, daGiaHan: bt.daGiaHan }} hocVien={em?.ten || null} lop={lop ?? bt.lopNay?.code ?? null}
         onClose={() => setGiaHan(false)} onDone={() => { reload(); onDone?.(); }} />}
     </div>
   );

@@ -2,7 +2,7 @@ import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { daoDuoc, type BanGhiDao } from '../platform/ghiDao.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
 import { db } from '../db.ts';
-import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
+import { CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, lopXemTam, type Principal } from '../permissions.ts';
@@ -183,7 +183,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   const conn = db();
   const homNay = demoToday();
   const l = conn.prepare(
-    `SELECT l.*, n.code AS nguon, n.programme_code AS ct, d.code AS dich, d.programme_code AS ct_dich, u.full_name AS ra, xn.full_name AS xn_ten,
+    `SELECT l.*, n.code AS nguon, n.programme_code AS ct, d.code AS dich, d.programme_code AS ct_dich, u.full_name AS ra, xn.full_name AS xn_ten, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet,
             (SELECT GROUP_CONCAT(b.mon) FROM ban_giao_mon b WHERE b.lenh_id = l.id AND b.lam_lai = 0) AS mon_da_ghi, ${MDK_SQL('l')} AS mdk,
             (SELECT status FROM students WHERE id = l.student_id) AS hv_status,
             CASE WHEN l.trang_thai = 'cho' AND l.huong = 'fast_track' THEN (SELECT ${TUAN_LUOT_SQL('a')} FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id
@@ -228,7 +228,7 @@ function daiHocVienGoc(p: Principal, studentId: number): DaiHocVien | null {
   if (dao) nut.push('hoan-tac-chuyen');
   return {
     loai: l.trang_thai === 'cho' ? 'sap' : 'da', lenhId: l.id, lopNguon: { id: l.lop_nguon_id, code: l.nguon },
-    lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.ra ?? null, ngayRaLenh: l.ngay_ra_lenh, mt0Tuan: l.mt0_tuan ?? null,
+    lopDich: l.lop_dich_id ? { id: l.lop_dich_id, code: l.dich } : null, huong: l.huong, tuan: l.tuan_bat_dau, nguoiRaLenh: l.tu_duyet ? null : l.ra ?? null, tuDuyet: !!l.tu_duyet, ngayRaLenh: l.ngay_ra_lenh, mt0Tuan: l.mt0_tuan ?? null,
     banGiao: phieu ? {   // N273 c1: HV Tạm dừng — mọi hạn dừng (hạn GVCN không hiện)
       soMon: mons.length, daGhi: daGhi.size, hanGvcn: l.hv_status === 'inactive' ? null : l.han_gvcn ?? null, daXacNhan: !!l.xac_nhan_luc, nguoiXacNhan: l.xn_ten ?? null,
       ngayXacNhan: l.xac_nhan_luc ?? null, thay: !!l.xac_nhan_thay,

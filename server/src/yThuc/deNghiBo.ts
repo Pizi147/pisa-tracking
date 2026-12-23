@@ -92,7 +92,7 @@ function dungHan(r: any): DungHan | Record<string, never> {
   }
   const phu: Phu[] = (laMeetingCx(r.kind)
     ? (db().prepare(`SELECT id, phan, han_chon, tao_luc FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'`).all(r.id) as any[])
-      .map((m) => ({ bang: 'meeting_phan' as const, id: m.id, hanCu: m.han_chon ?? null, hanGoc: m.han_chon ?? hanPhanMeeting(m.phan, ngayTheoGioVN(m.tao_luc) ?? m.tao_luc.slice(0, 10)) }))
+      .map((m) => ({ bang: 'meeting_phan' as const, id: m.id, hanCu: m.han_chon ?? null, hanGoc: m.han_chon ?? hanPhanMeeting(m.phan, ngayTheoGioVN(m.tao_luc) ?? m.tao_luc.slice(0, 10), false) }))
     : laViecTvvBaoPh(r.kind)
       ? (db().prepare(`SELECT id, han, han_chon FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'`).all(r.id) as any[])
         .map((v) => ({ bang: 'viec_bao_ph' as const, id: v.id, hanCu: v.han_chon ?? null, hanGoc: v.han_chon ?? v.han }))

@@ -218,7 +218,7 @@ export async function runPrOv11dTests(t: YThucTestKit) {
     const enr = luat.lopHienTaiCua(sid);
     const dich = one(`SELECT id FROM classes WHERE is_fast_track = 1 AND status = 'active' AND id != ? AND branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY id LIMIT 1`, FT101, FT101).id;
     const xem = luat.xemChuyenLop(QL, sid, dich);
-    const hanPanel = d.hanBanGiaoLenh({ nguonFt: xem.hienTai.ft, boiCanh: xem.boiCanh, tuanFinal: xem.tuanFinal ?? null, ngay: xem.today });
+    const hanPanel = d.hanBanGiaoLenh({ nguonFt: xem.hienTai.ft, boiCanh: xem.boiCanh, tuanFinal: xem.tuanFinal ?? null, ngay: xem.today, tuanVao: xem.tuanChon[0] });
     const { boiCanh, huong } = luat.huongChuyenMotEm(enr, luat.lopDichHopLe(dich, enr.class_id));
     const r = lenh.raLenh(QL, { lopNguonId: enr.class_id, boiCanh, tuanChung: xem.tuanChon[0], dongs: [lenh.dongTuBody({ studentId: sid, huong, toClassId: dich, lyDo: 'Thử hạn bàn giao' })] });
     assert(!r.failed.length, JSON.stringify(r.failed));

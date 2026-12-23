@@ -6,7 +6,7 @@ import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { HopBoChu } from '../../ui/Drawer.tsx';
-import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, addDaysIso, chenHan, hanBaoPh, kemGio, ngayNgan, quyCheBaoTinhHinh, quyCheHoiTinhHinh } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { BadgeViec } from './khoiYThuc.tsx';
 import { TheLoai } from './BangLan.tsx';
@@ -99,8 +99,8 @@ export function BuocTinhHinh({ x, homNay, tvv, gvcn, f }: { x: TinhHinhView; hom
   const han = x.han ? (
     <span className="flex flex-col items-start gap-1.5">
       <BadgeViec tong={x.quaHan ? 'qua' : x.han <= addDaysIso(homNay, 1) ? 'cho' : 'dang'}>
-        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: ngayNgan(x.han) })
-          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) }) : t('GVCN trả lời · hạn {ngay}', { ngay: ngayNgan(x.han) })}
+        {x.chieu === 'gv_tvv' ? t('TVV báo PH · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })
+          : x.coTheTraLoi ? t('Bạn trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) }) : t('GVCN trả lời · hạn {ngay}', { ngay: kemGio(ngayNgan(x.han), x.gio) })}
       </BadgeViec>
     </span>
   ) : null;
@@ -245,7 +245,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
               <span key={tv} className="block"><b className="font-semibold text-slate-100">{tv ? t('TVV {ten}', { ten: tv }) : t('Head chi nhánh')}</b>{/* PTA rà #1708: một em → chỉ người nhận (tên em đã ở dòng Học viên); nhiều em → em nào gửi ai */}{em.length > 1 && <> · {em.filter((e) => (e.tvv ?? '') === tv).map((e) => e.ten).join(', ')}</>}</span>
             ))}</dd>
           <dt>{che.loai === 'bao' ? t('Hạn TVV') : t('Hạn')}</dt>
-          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{han:bao_ph_vi_pham}')}</b> · {t('tới {ngay}', { ngay: ngayNgan(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay)) })}</dd>
+          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{han:bao_ph_khac}')}</b> · {t('tới {ngay}', { ngay: ngayNgan(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay, 'tinh_hinh')) })}</dd>
         </dl>
       )}
       <label className="grid gap-1.5">

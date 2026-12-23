@@ -264,7 +264,7 @@ export function HoTroHocVienTab() {
     const ds = data?.dong ?? [];
     const an = (k: string) => anTam.has(k) || (anCho.has(k) && anCho.get(k) === data);
     const doi = <T extends WorkItem>(x: T): T => { const g = giaoCuaDong(x); const d = (g && doiTam.get(g.join(':'))) || doiTam.get(`dong:${x.key}`);
-      const y = d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due } : x, s = soBuoc.get(x.key);
+      const y = d && d.ban === data ? { ...x, khan: d.khan ?? x.khan, due: d.han ?? x.due, gio: d.han ? d.gio : x.gio } : x, s = soBuoc.get(x.key);
       return s && s.ban === data && (s.conXong !== y.conXong || s.conTong !== y.conTong) ? { ...y, conXong: s.conXong, conTong: s.conTong } : y; };
     if (!anTam.size && !anCho.size && !doiTam.size && !soBuoc.size) return ds;
     return ds.flatMap((x): (typeof ds)[number][] => {
@@ -758,7 +758,7 @@ export function HoTroHocVienTab() {
     setKhanDang(true); setKhanLoi(null);
     try {
       await api.post('/viec-khan', { khoa: it.key, nhom: it.group, khan: bat, khanCu: !bat });
-      setDoiTam((m) => new Map(m).set(`dong:${it.key}`, { loai: 'dong', id: 0, khan: bat, han: it.due, ban: data }));
+      setDoiTam((m) => new Map(m).set(`dong:${it.key}`, { loai: 'dong', id: 0, khan: bat, han: it.due, gio: it.gio, ban: data }));
       invalidate('/my-work');
       if (choHoanTac) toast.hoanTac(bat ? t('Đã bật Khẩn cấp') : t('Đã tắt Khẩn cấp'), () => void doiKhanDong(it, !bat, false), { key: `khan:${it.key}` });
     } catch (e: any) {

@@ -15,9 +15,12 @@ import { businessDateText, khoaCuoiTuan, ngayNgan } from '@shared/domain/index.t
 export function useNgayNghiepVu() {
   const { session } = useSession();
   const homNay = session?.demoDate ?? '';
+  const vn = new Date(Date.now() + 7 * 3_600_000).toISOString();
   return {
     /** Hôm nay theo ngày nghiệp vụ, dạng `2026-09-14`. */
     homNay,
+    /** N326: giờ VN lúc này (`HH:MM`) để tô hạn có giờ; ngày nghiệp vụ khác ngày thật → đầu ngày (như `gioNay` của máy chủ). */
+    gioNay: vn.slice(0, 10) === homNay ? vn.slice(11, 16) : '00:00',
     /** PR-39 (K7): `dd/mm/yy` ("05/01/27"). */
     ngan: (iso: string | null | undefined) => ngayNgan(iso),
     /** `Ngày nghiệp vụ 14/09 · Ghi nhận 19/09` khi khác ngày; một ngày khi trùng. */

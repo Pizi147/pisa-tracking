@@ -695,7 +695,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       daSua={!!moTa.trim() || anh.coAnh}   /* K5: Đóng khi còn chữ chưa lưu thì hỏi */
       dau={dau(yc.length > 0 || cheDo === 'xu-ly')}   /* RC03 (b) · N230: bỏ "{người} yêu cầu" ở đầu — tên người ghi đã ở khối yêu cầu */
       /* TUYEN-1: bước sau (TVV báo PH · Head duyệt) nay ở khối Tuyến — chỉ giữ câu hậu quả khi Head / Quản trị áp thẳng. */
-      quyChe={xl && d.qlApThang && cach !== 'nang' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay)), soNgay: soNgayQl, qlAp: true }) : null}
+      quyChe={xl && d.qlApThang && cach !== 'nang' ? quyCheXuLy(cach, { tvv: d.tvv ?? null, han: ngayNgan(hanBaoPh(homNay, 'vi_pham')), soNgay: soNgayQl, qlAp: true }) : null}
       chan={xl ? {
         huy: { nhan: t('Đóng'), onClick: onDong, disabled: busy }, chinh: nutChinh,
         /* mockup v42 c1: chân form xử lý vẫn có "Chỉ ghi nhận · n vi phạm" (HV chưa bắt buộc). N305 ④: không nút "Thôi" — chỉ "Đóng". */

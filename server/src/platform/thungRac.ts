@@ -85,7 +85,7 @@ const MEM: Record<string, { id: string; bang: (d: Dong) => string | null }[]> = 
   notifications: [{ id: 'entity_id', bang: (d) => LOAI_BANG[String(d.entity_type)] ?? null }],
   journey_events: [{ id: 'ref_id', bang: (d) => (typeof d.ref_table === 'string' ? d.ref_table : null) }],
   yeu_cau_duyet: [{ id: 'doi_tuong_id', bang: (d) => LOAI_BANG[String(d.doi_tuong_loai)] ?? null }],
-  viec_theo_doi: VIEC('ref_id'), viec_giao_lan: VIEC('ref_id'), viec_mo_ta: VIEC('ref_id'), viec_ten: VIEC('ref_id'), viec_binh_luan: VIEC('ref_id'), viec_khan: VIEC('ref_id'), viec_han_lan: VIEC('viec_id'), viec_ket_qua: VIEC('ref_id'),
+  viec_theo_doi: VIEC('ref_id'), viec_giao_lan: VIEC('ref_id'), viec_mo_ta: VIEC('ref_id'), viec_ten: VIEC('ref_id'), viec_han_gio: VIEC('ref_id'), viec_binh_luan: VIEC('ref_id'), viec_khan: VIEC('ref_id'), viec_han_lan: VIEC('viec_id'), viec_ket_qua: VIEC('ref_id'),
   ghi_dao: [{ id: 'doi_tuong_id', bang: (d) => (d.loai === 'giao_viec' && LOAI_CUA_BANG[String(d.bang)] ? String(d.bang) : null) }],
   viec_bao_ph: [{ id: 'phoi_hop_id', bang: () => 'sos_coordination_actions' }, { id: 'tinh_hinh_id', bang: () => 'tinh_hinh_hoc_tap' }, { id: 'nhac_nho_id', bang: () => 'violations' }, { id: 'tra_lai_id', bang: () => 'vi_pham_tra_lai' }],
   meeting_phan: [{ id: 'xu_ly_id', bang: () => 'discipline_measures' }],   // N282
@@ -283,6 +283,10 @@ export function docMucRac(id: number): MucRac {
   if (!m) throw notFound('Không tìm thấy mục đã xoá.');
   return m;
 }
+
+/** Thẻ duyệt có trong bản chụp, theo id sau khi chép lại (`anh` của `khoiPhucMuc`) — nơi khôi phục tính lại hạn (`moiHanThe`). */
+export const theTrongRac = (m: MucRac, anh: Map<string, Map<unknown, unknown>>): number[] =>
+  (JSON.parse(m.du_lieu) as DuLieuRac).ban.filter((b) => b.bang === 'yeu_cau_duyet').flatMap((b) => b.dong.map((d) => Number(anh.get(b.bang)?.get(d.id) ?? d.id)));
 
 /**
  * KHÔI PHỤC một mục (nơi gọi đã kiểm gốc + quyền). `sau` chạy trong cùng giao dịch để đồng bộ lại (trạng thái Case, hạn xử lý…), nhận bảng ánh xạ id.

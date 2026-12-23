@@ -103,9 +103,12 @@ function taoLoai<T>(d: DinhNghia<T>) {
     const doi = d.khac(hien.v, moi);
     if (doi.length === 0) return { id: hien.id, doi, truocId: hien.id, truocGiaTri: hien.v };
     const khoiPhucTu = input.khoiPhucTu == null ? null : Number(input.khoiPhucTu);
+    /* Bản đang dùng có thể hiệu lực từ ngày mai (N325) — bản sau không được có hiệu lực sớm hơn nó: việc sinh hôm nay giữ hạn cũ. */
+    const bayGio = (d.dongHo ?? nowNghiepVu)();
+    const luc = hien.luc && hien.luc > bayGio ? hien.luc : bayGio;
     const id = Number(db().prepare(
       'INSERT INTO cau_hinh_phien_ban (loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(d.loai, JSON.stringify(moi), JSON.stringify(doi), Number.isFinite(khoiPhucTu) ? khoiPhucTu : null, p.userId, (d.dongHo ?? nowNghiepVu)()).lastInsertRowid);
+    ).run(d.loai, JSON.stringify(moi), JSON.stringify(doi), Number.isFinite(khoiPhucTu) ? khoiPhucTu : null, p.userId, luc).lastInsertRowid);
     writeAudit({
       actorUserId: p.userId, action: `${entityType}.${khoiPhucTu != null ? 'khoi_phuc' : 'sua'}`, entityType, entityId: id, entityLabel: d.ten,
       before: Object.fromEntries(doi.map((x) => [d.nhan(x), x.truoc])), after: Object.fromEntries(doi.map((x) => [d.nhan(x), x.sau])),
@@ -122,8 +125,8 @@ const khacPhang = <T extends Record<string, number>>(cu: T, moi: T): Doi[] =>
 
 const HAN = taoLoai<HanMacDinh>({
   loai: 'han_mac_dinh', ten: 'hạn mặc định', goc: HAN_MAC_DINH_GOC as unknown as HanMacDinh, kiem: kiemHanMacDinh,
-  /* Ghép theo từng hạn VÀ từng trường. */
-  ghep: (goc, du) => Object.fromEntries(MA_HAN.map((ma) => [ma, { ...goc[ma], ...(du[ma] ?? {}) }])) as HanMacDinh,
+  /* Ghép theo từng hạn VÀ từng trường. Bản lưu trước N325 chưa có `bao_ph_khac` → số báo PH của chính bản đó (việc cũ giữ hạn). */
+  ghep: (goc, du) => Object.fromEntries(MA_HAN.map((ma) => [ma, { ...goc[ma], ...(du[ma] ?? (ma === 'bao_ph_khac' ? du.bao_ph_vi_pham : null) ?? {}) }])) as HanMacDinh,
   khac: (cu, moi) => {
     const r: Doi[] = [];
     for (const ma of MA_HAN) for (const [k, v] of Object.entries(moi[ma])) {

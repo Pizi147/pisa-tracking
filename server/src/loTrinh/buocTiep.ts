@@ -43,6 +43,7 @@ import { henDienMoc } from '../cases/sosAuto.ts';
 import { datLaiHanKhiHocTiep, hoanTacHanHocTiep } from '../cases/hanChuyenLop.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from './cotSauThi.ts';
 import { sauThiHieuLuc } from './thiThat.ts';
+import { gioHan } from '../worklist/hanGio.ts';
 import { chuViecTvv, coTheGiuViecTvv, khongTvvDong } from '../worklist/viecTvv.ts';
 import { addJourney, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { gvcnCua } from '../fasttrack/skillSchedule.ts';
@@ -140,7 +141,7 @@ export type TrangThaiBuocTiep = {
   /** false khi lựa chọn không hoàn tác được nữa (Lộ trình mới · Lớp khác đã chuyển lớp) — web ẩn nút. */
   hoanTacDuoc: boolean;
   /** OV-13q: hạn đã gia hạn (chữ "đã gia hạn") · nút Gia hạn (chưa chọn, người làm được việc — `coTheGiaHanSauThi`). */
-  daGiaHan: boolean; coTheGiaHan: boolean;
+  daGiaHan: boolean; coTheGiaHan: boolean; gio: string | null;
   /** SUA-LUU-TRU (việc 5): đã chọn mà kết quả thi thật đổi sau đó — dòng nhắc nhẹ, không chặn. Lựa chọn cũ (trước PR) không có dấu → false. */
   kqDaDoi: boolean;
   /** N50 (12) — chủ SP 16/11: KQ thi thật ≥ Target → Lộ trình mới gợi ý Target cũ + 1.0 band (tối đa 9.0), ô Target mở sẵn, sửa được; chưa đạt / Không thi → null (giữ). */
@@ -213,7 +214,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     goiY: goiYSauThi({ khongThi: !!c.thi_that_khong_thi, ketLuan: ketLuanCua(c) }),
     coTheChon, nguoiChon: coTheChon ? null : nguoiChonBuocTiep(c.student_id), luuTru: !!c.em_archived, daGiaHan: sauThiHieuLuc({ ...c, buoc_tiep: null }, demoToday()).daGiaHan,
     coTheGiaHan: !chon && coTheChon,   // rà #436: giai đoạn chờ bước tiếp — chỉ người chọn được (`coTheGiaHanSauThi`)
-    daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
+    daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), gio: gioHan('buoc_tiep', c.id, hanBuocTiep(c, demoToday())), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
     target: tgChu(c), ngayThi: c.thi_that_ngay ?? null, studentId: c.student_id, cycleId: c.id, ketLuan: c.thi_that_khong_thi ? null : ketLuanCua(c),
     hoanTacDuoc,

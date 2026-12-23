@@ -103,7 +103,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
   check('PR-64 (chủ SP 17/12) · việc con tạo mới: hạn mặc định = hạn việc chính (form giao, "+ Việc con" mọi loại việc)', () => {
     assert(d.giaTriDauGiaoViec({ branchId: null, parent: { due: '2026-10-10' } }, '2026-10-03').due === '2026-10-10', 'hạn = hạn việc chính');
     assert(d.giaTriDauGiaoViec({ branchId: null, parent: { due: '2026-10-10T00:00:00Z' } }, '2026-10-03').due === '2026-10-10', 'hạn có giờ → ngày');
-    assert(/han: v\.han \}\]\);/.test(doc('web/src/modules/worklist/PanelViecNhap.tsx')), 'form giao: việc con thêm mới lấy hạn việc chính');
+    assert(/han: v\.han, gio: v\.gio \}\]\);/.test(doc('web/src/modules/worklist/PanelViecNhap.tsx')), 'form giao: việc con thêm mới lấy hạn việc chính');
     assert(/hanDau=\{giaTriDauGiaoViec\(\{ branchId: null, parent: \{ due: g\.han \} \}, homNay\)\.due\}/.test(doc('web/src/modules/congViec/MucViecCon.tsx')), '"+ Việc con" việc khác loại: hạn đầu');
   });
 

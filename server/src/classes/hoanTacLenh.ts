@@ -13,6 +13,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import type { ProgrammeCode } from '../../../shared/domain/index.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { dongBoLienPhongLenh } from './lienPhongBan.ts';
+import { moiHanThe } from '../duyet/yeuCau.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, dongBoCuoiKhoa, huyMotLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
 
@@ -97,9 +98,10 @@ export function hoanTacLenhTuanSau(p: Principal, sid: number, g: BanGhiDao): { l
   });
 }
 
-/** Đề xuất vừa chờ lại → gỡ tin "Tự đóng" đã gửi người đề xuất (duyệt sau đó còn gửi được tin mới — cùng khoá). */
+/** Đề xuất vừa chờ lại → gỡ tin "Tự đóng" đã gửi người đề xuất (duyệt sau đó còn gửi được tin mới — cùng khoá); hạn duyệt đã qua thì tính lại từ hôm nay. */
 export function goTinDeXuat(the: readonly Dong[]): void {
   for (const y of the) db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(y.nguoi_xin, `duyet_ket_qua:${y.id}`);
+  moiHanThe(the.map((y) => y.id as number));
 }
 
 /** Trả từng cột lượt lưu đã đổi mà hiện tại còn y bản vừa lưu (cột người khác đã ghi tiếp thì giữ). */

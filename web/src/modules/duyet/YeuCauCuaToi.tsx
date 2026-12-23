@@ -10,7 +10,7 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
 import { DaiNhom } from '../congViec/DanhSachViec.tsx';
 import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { mucHan, nhanTrangThaiYc, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { mucHan, nhanThe, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -31,7 +31,7 @@ const NHOM = [
 function phanHoi(y: TheYeuCauDto): { ai: string; chu: string } | null {
   const ai = y.nguoiDuyet ?? t('Head');
   if (y.trangThai === 'tu_choi' && y.lyDoTuChoi) return { ai, chu: y.lyDoTuChoi };
-  if ((y.trangThai === 'da_tra_loi' || y.trangThai === 'duyet') && y.traLoi) return { ai, chu: y.traLoi };
+  if ((y.trangThai === 'da_tra_loi' || (y.trangThai === 'duyet' && y.nguoiDuyet)) && y.traLoi) return { ai, chu: y.traLoi };
   return null;
 }
 
@@ -50,7 +50,7 @@ function DongYc({ y, mo, nhan, onBam, onXong }: { y: TheYeuCauDto; mo: boolean; 
   const ngayHien = useNgayHan();
   const ngayXl = ngayHien(y.xuLyLuc ?? y.taoLuc);
   /* Cột cuối: đang chờ = hạn Head duyệt; còn lại = ngày xử lý (nhóm Đã xử lý ghi kết quả bằng chữ — không chỉ màu). */
-  const cuoi = cho ? (y.hanDuyet ? ngayHien(y.hanDuyet) : '') : conViec ? ngayXl : tuChoi ? t('Từ chối {ngay}', { ngay: ngayXl }) : `${dich(nhanTrangThaiYc(y.trangThai, y.tuDuyet).chu)} ${ngayXl}`;
+  const cuoi = cho ? (y.hanDuyet ? ngayHien(y.hanDuyet) : '') : conViec ? ngayXl : tuChoi ? t('Từ chối {ngay}', { ngay: ngayXl }) : `${dich(nhanThe(y).chu)} ${ngayXl}`;
   const tin = thongTin(y);
   return (
     <li className="cvA-sub" id={`the-${y.id}`} style={nhan ? { boxShadow: 'inset 0 0 0 2px var(--accent-strong)' } : undefined}>

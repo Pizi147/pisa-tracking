@@ -6,7 +6,9 @@ import {
   type ChuongTrinh, type DiemChuY, type DongCanXuLyGoc, type MaCanXuLy, type PaDangChay, type UngVienChuY,
 } from '../../../shared/domain/index.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
-import { demoToday, getConfig } from '../demoConfig.ts';
+import { demoToday, getConfig, gioNay } from '../demoConfig.ts';
+import { gioHanLo } from './hanGio.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { activeAt, bangLop, can, lopDayDu, scopeFor, type Principal } from '../permissions.ts';
 import { latestAttempts } from './danhGia.ts';
@@ -103,13 +105,14 @@ export function tongQuanQuanLy(p: Principal, f: { branchId?: number | null; ct?:
     ? db().prepare(`SELECT t.id, t.title, t.due_date, b.name AS cn FROM tasks t LEFT JOIN branches b ON b.id = t.branch_id
         WHERE t.id IN (${vh.map(() => '?').join(',')}) ORDER BY t.due_date IS NULL, t.due_date, t.id`).all(...vh) as any[]
     : [];
+  const gioHan = gioHanLo();
   const hanVh: string | null = viecVh.find((t) => t.due_date)?.due_date ?? null;
   const coQuyenDuyet = can(p, PERMISSIONS.CASE_APPROVE, { anyScope: true });
   /* PR-LCb: lớp cần Chốt lộ trình (cùng hàm với chỉ số) — quá hạn khi có lớp đã qua hạn (Chủ nhật trước tuần Final). */
   const lopChotMoi = metricSet(p, 'lop-chua-chot-len-ft', { branchId: base.branchId }).n ? lopChoChotLoTrinh(p, base.branchId, today) : [];
   const lopChot = theoKhung(lopChotMoi, ct);
   const dongs = sapCanXuLy(dem, coQuyenDuyet, {
-    'van-hanh-can-quyet-dinh': !!hanVh && hanVh < today, 'lop-chua-chot-len-ft': lopChot.some((l) => !!l.han && l.han < today),
+    'van-hanh-can-quyet-dinh': viecVh.some((t) => daQuaHan(t.due_date, gioHan('van_hanh', t.id, t.due_date), today, gioNay())), 'lop-chua-chot-len-ft': lopChot.some((l) => !!l.han && l.han < today),
   });
 
   /* Tên người giữ việc của MỌI dòng GV trễ — một câu (Q4); tập người lấy từ `chiTiet` của chính tập ID. */

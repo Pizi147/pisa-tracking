@@ -10,21 +10,24 @@
  * làm thêm bước sau đó thì theo dõi lại. Không là quyền đọc, không tin "Cập nhật" mới, không chuông (N72 ①).
  * Dựng theo LÔ: mỗi loại tuyến MỘT câu (bước con đọc bằng câu con json) + vài câu chung (vai, theo dõi tay) — không N+1.
  */
+import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db } from '../db.ts';
 import { BUOC_CL, tenBuocTuyen } from '../../../shared/domain/tenBuoc.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
+import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, veGiBaoPh, fmtBand, VAI_GDCN,
+  BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
-import { laChoXuLy } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, laChoXuLy } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
@@ -58,7 +61,7 @@ export type BuocTuyen = {
   /** Người giữ (đang / chưa tới lượt) hoặc người đã làm; null = máy (tự chốt / tự xong). `laToi`: chính người xem (web: "Bạn"). */
   nguoi: string | null; laToi: boolean;
   /** Ngày đã làm (YYYY-MM-DD) · hạn của bước đang ở. */
-  ngay: string | null; han: string | null;
+  ngay: string | null; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
   /** Bước con (Meeting: Xếp lịch họp → Kết quả meeting; Trao đổi với PH của một việc Phối hợp) — khoá bước cha. `cungLuc`: các việc song song của một lượt. */
   cha: string | null; cungLuc: boolean;
   /** C3: `coNoiDung` = có nội dung VÀ người xem đọc được; `khongQuyen` = có nội dung nhưng ngoài quyền xem (web: "Không xem được nội dung"). */
@@ -151,7 +154,7 @@ const LOP_SQL = `(SELECT c_.code FROM enrollments e_ JOIN classes c_ ON c_.id = 
 /** Hàm (không hằng): `CHI_NHANH_EM` của baoPhTvv chưa khởi tạo khi tệp này nạp trong vòng baoPhTvv → tuyenChinh → tuyen (S3 D1). */
 const emCot = () => `s.id AS sid, s.full_name AS em_ten, s.consultant_user_id AS tvv, tv.full_name AS tvv_ten, s.archived_at, ${CHI_NHANH_EM} AS cn, ${GVCN_SQL} AS gvcn, ${LOP_SQL} AS lop`;
 /** Câu con json: việc Trao đổi với PH (bí danh `b`) + mọi lần ghi — điều kiện `dk` trên `b`. */
-const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
+const BAO_PH_JSON = (dk: string) => `json((SELECT json_group_array(json_object('id', b.id, 'loai', ${LOAI_BP_SQL('b')}, 'tt', b.trang_thai, 'han', b.han, 'hanChon', b.han_chon, 'pt', b.phu_trach_id, 'ptTen', bu.full_name,
     'cho', CASE WHEN b.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('b.tra_lai_id', 'b.student_id')} THEN 'gvcn' ELSE 'gv' END END, 'bo', b.bo_ly_do, 'boLuc', b.bo_luc, 'taoLuc', b.tao_luc, 'measure', b.measure_id, 'baoLai', b.bao_lai_cua, 'them', b.vi_pham_them, 'phoiHop', b.phoi_hop_id, 'nl', b.nguoi_luat,
     'dung', CASE WHEN b.trang_thai = 'mo' AND b.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('b.student_id')} END,
     'lan', json((SELECT json_group_array(json_object('id', l.id, 'kq', l.ket_qua, 'ngay', l.ngay, 'ghiChu', l.ghi_chu, 'boi', l.ghi_boi, 'boiTen', lu.full_name, 'luc', l.ghi_luc))
@@ -232,7 +235,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
       ...moc(b.boLuc), cha: o.cha ?? null, viec, ids: giu.ids, vai: giu.vai }));
   } else {
     /* `dung` qua json lồng là mảng (kiểu json giữ qua câu con) — `khoangTuSuKien` nhận chuỗi. */
-    const han = hanBaoPhHieuLuc(b.han, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
+    const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
       ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
@@ -424,7 +427,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
 }
 
 /** JSON các phần Meeting (đầu vào `buocMeeting`) — một câu con, 0 câu thêm. */
-const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
+const MP_JSON = (where: string) => `json((SELECT json_group_array(json_object('id', mp.id, 'phan', mp.phan, 'xl', mp.xu_ly_id, 'tt', mp.trang_thai, 'pt', mp.phu_trach_id, 'ptTen', mpu.full_name, 'hanChon', mp.han_chon, 'tao', mp.tao_luc,
                 'xongBoi', mp.xong_boi, 'xongTen', xu.full_name, 'xongLuc', mp.xong_luc, 'ngayGio', mp.ngay_gio, 'kq', mp.ket_qua, 'cn', mp.branch_id, 'nl', mp.nguoi_luat,
                 -- S11 (mockup v35 c1): lần dời lịch họp gần nhất (sửa ĐỔI ngày giờ) — cùng câu, 0 câu thêm
                 'doi', CASE WHEN mp.phan = 'xep_lich' THEN (SELECT json_object('tu', json_extract(l.cu, '$.ngayGio'), 'luc', l.luc) FROM viec_giao_lan l
@@ -455,7 +458,7 @@ function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null
   if (r.id == null) return buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: o.boChu, ...giu });
   const vm: ViecBuoc = { loai: 'meeting', id: r.id };
   const b = (r.tt === 'mo'
-    ? buoc({ khoa: kp, ten: tenP, trangThai: o.dn ? 'tam_dung' : 'dang', chiTiet: o.dn ? DN_BO : null, ...giu, han: o.dn ? null : r.hanChon ?? hanPhanMeeting(ph, ngay10(r.tao) ?? o.homNay), cungLuc: o.cungLuc, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
+    ? buoc({ khoa: kp, ten: tenP, trangThai: o.dn ? 'tam_dung' : 'dang', chiTiet: o.dn ? DN_BO : null, ...giu, han: o.dn ? null : r.hanChon ?? hanPhanMeeting(ph, ngay10(r.tao) ?? o.homNay, r.xl != null), cungLuc: o.cungLuc, nd, nhanNd, viec: vm })   // K10-08: Meeting chờ Head duyệt bỏ → phần tạm dừng
     : r.tt === 'xong'
       ? buoc({ khoa: kp, ten: tenP, trangThai: 'xong', chiTiet: r.xongBoi ? null : 'tự xong', nguoi: r.xongBoi ? phuTrachXong(giu, r.xongTen) : r.xongTen ?? null, ...moc(r.xongLuc), cungLuc: o.cungLuc, nd, nhanNd,
         ids: [...new Set([...(giu.vai && !motNguoi(giu) ? [] : giu.ids), ...(r.xongBoi ? [r.xongBoi] : [])])], lam: r.xongBoi ? [r.xongBoi] : [], toi: r.xongBoi ? toiXong(giu, r.xongBoi) : [], viec: vm })
@@ -482,7 +485,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
             CASE WHEN x.status = 'pending' THEN (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
-              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2)) END AS dn_bo
+              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = x.performed_by LEFT JOIN users ptu ON ptu.id = x.phu_trach_id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1))`,
@@ -711,7 +714,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
   if (!ids.length) return [];
   const rows = db().prepare(
     `SELECT l.id, l.lop_nguon_id, l.lop_dich_id, l.tuan_bat_dau, l.trang_thai, l.huong, l.nguoi_ra_lenh, l.ngay_ra_lenh, l.tao_luc, l.han_gvcn, l.xac_nhan_boi, l.xac_nhan_luc,
-            nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
+            nu.full_name AS ra_ten, ${VAI_RA_LENH_SQL} AS ra_vai, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet, xu.full_name AS xn_ten, cn.code AS nguon, cn.branch_id AS nguon_cn, cd.code AS dich, ${GV_CHINH_SQL('l.lop_nguon_id')} AS gv_nguon,
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu.
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
@@ -729,8 +732,8 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
     const t: TuyenNoi = { loai: 'chuyen_lop', khoa: String(r.id), tieuDe: `Chuyển lớp · ${r.nguon}${r.dich ? ` → ${r.dich}` : ''}`, em: { id: r.sid, ten: r.em_ten, lop: r.lop ?? null },
       chiXem: !!r.archived_at, buoc: [], luc: r.tao_luc, tvv: r.tvv ?? null, cn: r.cn ?? null, lop: { id: r.lop_nguon_id, code: r.nguon }, chinh, lo: `${r.lop_nguon_id}:${r.ngay_ra_lenh}`, dich: r.dich ?? null, neo: r.neo ?? undefined, hanGvbm: r.han_gvbm ?? null };
     const huy = r.trang_thai === 'huy';
-    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : null, nguoi: r.ra_ten ?? null, vaiTen: r.ra_vai ?? undefined, ngay: r.ngay_ra_lenh,
-      ids: [r.nguoi_ra_lenh], lam: [r.nguoi_ra_lenh] }));
+    t.buoc.push(buoc({ khoa: 'lenh', ten: 'Quyết định chuyển lớp', trangThai: huy ? 'bo' : 'xong', chiTiet: huy ? 'Đã huỷ' : r.tu_duyet ? 'Tự duyệt · quá hạn' : null, nguoi: r.tu_duyet ? null : r.ra_ten ?? null,
+      vaiTen: (!r.tu_duyet && r.ra_vai) || undefined, ngay: r.ngay_ra_lenh, ids: [r.nguoi_ra_lenh], lam: r.tu_duyet ? [] : [r.nguoi_ra_lenh] }));
     if (r.han_gvcn && !huy && coPhieu(r.huong)) {   // N128 ①: bảo lưu không bàn giao
       const kb = r.kbg ? (JSON.parse(r.kbg) as [number | null, string | null, string | null, number | null]) : null;
       const gv = kb?.[0] ? [kb[0]] : chinh ? [chinh.id] : [];
@@ -947,6 +950,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     : { ...b.viec, xem: `${t.loai}:${t.khoa}` };
   const tenRieng = tenGhiDeMap();   // N167: tên ghi đè của việc trong bước — 0 câu
   const tenB = (b: BuocNoi) => (kinVp && b.khoa === 'ghi' ? 'GV ghi vi phạm' : kin && khongPhaiCon(b) ? b.ten : (b.viec && tenRieng.get(`${b.viec.loai}:${b.viec.id}`)) || b.ten);
+  const gioCua = gioBuocLo();   // N326
   const buocRa: BuocTuyen[] = t.buoc.map((b) => {
     const nd = b.nd?.trim() ? b.nd : '';
     const co = !!nd;
@@ -954,7 +958,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     const duoc = co && doc;
     const { ids: _i, lam: _l, pt: _p, nd: _n, docRieng: _d, vai: _v, luc: _c, them, nhanNd, ...goc } = b;
     const { toi: _t, ...goc2 } = goc as typeof goc & { toi?: number[] };
-    return { ...goc2, ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : {}), viec: viecMo(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
+    return { ...goc2, ten: tenB(b), ...(kin || (kinVp && b.viec?.loai !== 'meeting') ? { chiTiet: null } : {}), viec: viecMo(b), ...gioCua(b), laToi: b.toi ? b.toi.includes(p.userId) : b.ids.includes(p.userId) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho' || b.lam.includes(p.userId)),
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
@@ -966,7 +970,7 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
     loai: t.loai, khoa: t.khoa, tieuDe: kinVp ? 'Vi phạm' : t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     ...demBuoc(t.buoc), soDang: dang.length,
-    dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
+    dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, ...gioCua(dau), viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
       ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),
@@ -1091,6 +1095,14 @@ export function dungTuyenLo(p: Principal, keys: readonly KhoaTuyen[]): Tuyen[] {
  * (không đoán được em có đang bị xử lý vi phạm / có lượt SOS hay không).
  */
 /** N194: cổng ĐỌC của `dungTuyen` (cùng 404), không dựng phần xuất — bình luận việc chính SOS (panel mở qua tuyến). */
+/** N326: giờ của hạn một bước (theo việc của bước; việc con giao tay = `van_hanh`) — đọc bảng giờ MỘT lần cho cả danh sách. */
+const gioBuocLo = () => {
+  const gioHan = gioHanLo();
+  return (b: Pick<BuocNoi, 'han' | 'viec'>): { gio?: string } => {
+    const gio = b.han && b.viec ? gioHan(b.viec.loai === 'mgmt' ? 'van_hanh' : b.viec.loai, b.viec.id, b.han) : null;
+    return gio ? { gio } : {};
+  };
+};
 /** Dựng tuyến + cổng xem. Không có / ngoài quyền cùng 404 (không lộ có hay không); PR-38c (agent PR-40): lời "Bạn không xem được việc này." thay
  *  "Không tìm thấy tuyến việc." — người mở link chuông ngoài quyền đọc được lý do. */
 function tuyenXem(p: Principal, k: KhoaTuyen) {
@@ -1247,7 +1259,7 @@ const khanCua = (): Set<string> => nho('tuyen:khan', () => new Set((db().prepare
 const buocDau = (t: Tuyen): Tuyen['dangO'] => {
   if (t.soDang < 2 || t.dangO?.laToi) return t.dangO;
   const b = t.buoc.find((x) => x.trangThai === 'dang' || x.trangThai === 'tam_dung');
-  return b ? { ten: b.ten, nguoi: b.nguoi, han: b.han, viec: b.viec, laToi: false, ...(b.khongQuyen ? { khongQuyen: true } : {}) } : t.dangO;
+  return b ? { ten: b.ten, nguoi: b.nguoi, han: b.han, ...(b.gio ? { gio: b.gio } : {}), viec: b.viec, laToi: false, ...(b.khongQuyen ? { khongQuyen: true } : {}) } : t.dangO;
 };
 export const tomTat = (t: Tuyen): TomTuyen => {
   const o = buocDau(t);
@@ -1445,7 +1457,7 @@ function lanBo(p: Principal): { bo: Map<string, string>; giao: Set<string> } {
 
 export type DongTheoDoiTuyen = {
   loai: LoaiTuyen; khoa: string; tieuDe: string; studentId: number | null; studentName: string | null; classCode: string | null;
-  /** "Đang ở {bước} · {người}" hoặc "Xong {ngày}". */ nhan: string; han: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null;
+  /** "Đang ở {bước} · {người}" hoặc "Xong {ngày}". */ nhan: string; han: string | null; gio?: string | null; quaHan: boolean; ketThuc: boolean; ketThucLuc: string | null;
   chuoi: TrangThaiBuoc[];
   /** Việc N58 của tuyến mà người xem đang theo dõi (`loai:refId`) — gom vào dòng tuyến; web bỏ các dòng này khỏi `nhom`. */ viec: string[];
   /** LPB-0 (4.7): Chuyển lớp — MỘT dòng mỗi lô (lớp nguồn × ngày ra lệnh): khoá các tuyến em (mở ra chuỗi chấm từng em). */ khoaLo?: string[];
@@ -1466,10 +1478,10 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
     if (ds.length === 1) { out.push(ds[0]); continue; }
     const conBao = ds.filter((d) => d.chuaBaoPh).length;
     const ketThuc = ds.every((d) => d.ketThuc);
-    const han = ds.map((d) => d.han).filter((h): h is string => !!h).sort()[0] ?? null;
+    const som = ds.reduce((a, d) => (soHanGio(d.han, d.gio, a.han, a.gio) < 0 ? d : a));   // N326
     out.push({ ...ds[0], tieuDe: `${ds[0].tieuDe.split(' → ')[0]} · ${ds.length} HV`, studentId: null, studentName: null,
       nhan: ketThuc ? ds[0].nhan : conBao ? `còn ${conBao} HV chưa báo PH` : `${ds.filter((d) => !d.ketThuc).length} HV đang chuyển`,
-      han, quaHan: ds.some((d) => d.quaHan), ketThuc, ketThucLuc: ketThuc ? ds.map((d) => d.ketThucLuc ?? '').sort().at(-1) || null : null,
+      han: som.han, gio: som.gio, quaHan: ds.some((d) => d.quaHan), ketThuc, ketThucLuc: ketThuc ? ds.map((d) => d.ketThucLuc ?? '').sort().at(-1) || null : null,
       chuoi: ds.flatMap((d) => d.chuoi), tenHv: ds.flatMap((d) => d.studentName ?? []), viec: ds.flatMap((d) => d.viec), khoaLo: ds.map((d) => d.khoa) });
   }
   return out;
@@ -1502,7 +1514,7 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
   if (anSos.length) for (const r of db().prepare(`SELECT v.id FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id IN (SELECT CAST(value AS INTEGER) FROM json_each(?))`)
     .all(JSON.stringify(anSos)) as { id: number }[]) an.add(`bao_ph:${r.id}`);   // theo dõi mặc định (không dòng) của Trao đổi với PH trong SOS đã bỏ theo dõi
   const theo = new Map(con.map((d) => [`${d.k.loai}:${d.k.khoa}`, d]));
-  const homNay = demoToday();
+  const homNay = demoToday(), luc = gioNay(), gioCua = gioBuocLo();   // N326
   const tu = addDaysIso(homNay, -7);   // ngày bước (ngày nghiệp vụ) — như "Vừa xong 7 ngày"
   const ra: DongTheoDoiTuyen[] = [];
   for (const t of themViecCon(dungLo(con.map((d) => d.k)))) {
@@ -1514,12 +1526,12 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
     if (!lamKhiMo && !d.viec.length) continue;
     if (x.ketThuc ? (x.ketThucLuc ?? '') < tu : t.buoc.some((b) => khongPhaiCon(b) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(p.userId))) continue;
     const dang = t.buoc.filter((b) => khongPhaiCon(b) && b.trangThai === 'dang');
-    const han = dang.map((b) => b.han).filter((h): h is string => !!h).sort()[0] ?? null;
+    const som = dang.filter((b) => b.han).map((b) => ({ han: b.han, gio: gioCua(b).gio ?? null })).sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio))[0], han = som?.han ?? null, gio = som?.gio ?? null;
     ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: x.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null, cn: t.cn,
       nhan: x.ketThuc ? `Xong${x.ketThucLuc ? ` ${ngayNgan(x.ketThucLuc.slice(0, 10))}` : ''}`
                 /* TUYEN-3 (rà PTA #2281, mockup v27 T8a): tên bước NGẮN ("Trao đổi với PH · Kết quả Progress" → "Trao đổi với PH" — nguồn đã ở tên mục) để dòng một tầng. */
         : x.dangO ? `Đang ở ${buocNgan(x.dangO.ten)}${x.dangO.nguoi ? ` · ${x.dangO.nguoi}` : ''}` : 'Đang ở —',
-      han, quaHan: !!han && han < homNay, ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: t.loai === 'phoi_hop' ? [...new Set([...d.viec, ...t.buoc.flatMap((b) => (b.viec?.loai === 'bao_ph' ? [`bao_ph:${b.viec.id}`] : []))])] : d.viec,   // N279 ③ + N258: Trao đổi với PH của SOS gộp vào dòng SOS
+      han, gio, quaHan: daQuaHan(han, gio, homNay, luc), ketThuc: x.ketThuc, ketThucLuc: x.ketThucLuc, chuoi: x.buoc.map((b) => b.trangThai), viec: t.loai === 'phoi_hop' ? [...new Set([...d.viec, ...t.buoc.flatMap((b) => (b.viec?.loai === 'bao_ph' ? [`bao_ph:${b.viec.id}`] : []))])] : d.viec,   // N279 ③ + N258: Trao đổi với PH của SOS gộp vào dòng SOS
       ...((t.loai === 'phoi_hop' && giao.has(t.khoa)) || d.viec.some((v) => giao.has(v)) ? { toiGiao: true as const } : {}),
       ...(t.lo ? { lo: t.lo, chuaBaoPh: t.buoc.some((b) => b.khoa.startsWith('bao_ph:') && (b.trangThai === 'dang' || b.trangThai === 'tam_dung')) } : {}) });
   }

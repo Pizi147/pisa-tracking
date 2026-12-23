@@ -67,14 +67,14 @@ export async function runPrTlNenTests(t: any) {
   ];
 
   // ---------------------------------------------------------------- N1
-  check('N1-a · migrate chạy hai lần không lỗi; schema.sql có moc_he_thong + 29 trigger (26 + 3 viec_ten N167); dòng tham-chieu so ≠ 0', () => {
+  check('N1-a · migrate chạy hai lần không lỗi; schema.sql có moc_he_thong + 32 trigger (26 + 3 viec_ten N167 + 3 viec_han_gio N326); dòng tham-chieu so ≠ 0', () => {
     const lan1: string[] = []; mig.migratePrTlNen(c(), lan1);
     const lan2: string[] = []; mig.migratePrTlNen(c(), lan2);
     assert(lan1.length === 0 && lan2.length === 0, `DB seed đã có đủ, migrate phải không làm gì: ${lan1.join(' · ')} | ${lan2.join(' · ')}`);
     const schema = fs.readFileSync(path.join(REPO, 'server/src/schema.sql'), 'utf8');
-    assert(schema.includes('CREATE TABLE moc_he_thong') && (schema.match(/CREATE TRIGGER tg_tc_/g) ?? []).length === 29, 'schema.sql thiếu bảng / trigger');
+    assert(schema.includes('CREATE TABLE moc_he_thong') && (schema.match(/CREATE TRIGGER tg_tc_/g) ?? []).length === 32, 'schema.sql thiếu bảng / trigger');
     const tg = c().prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'tg_tc_%'`).get() as any;
-    assert(tg.n === 29, `${tg.n} trigger`);
+    assert(tg.n === 32, `${tg.n} trigger`);
     assert(soThamChieu() > 0 && (c().prepare('SELECT COUNT(*) n FROM moc_he_thong').get() as any).n === 5, 'dòng mốc');   // + 'so-viec' (sổ nghĩa vụ PR-2)
   });
 
@@ -167,6 +167,7 @@ export async function runPrTlNenTests(t: any) {
         const moi: Record<string, () => unknown> = { 'bang-lop': bangLop, 'lop-day-du': lopDayDu, 'chuong-trinh': allProgrammes, 'nguong-dat-lop': nguongDatKhacMacDinh, 'che-do-lop': cheDo, 'pc-active': phanCongDangHoatDong,
           'bang-chi-nhanh': () => c().prepare('SELECT id, code, name FROM branches ORDER BY id').all(),   // CV-TAB b: tên chi nhánh (mywork.ts `bangChiNhanh`)
           'viec-ten': () => new Map((c().prepare('SELECT loai, ref_id, ten FROM viec_ten').all() as any[]).map((r) => [`${r.loai}:${r.ref_id}`, r.ten])) };   // N167 tên ghi đè (`tenGhiDeMap`)
+        moi['viec-han-gio'] = () => new Map((c().prepare('SELECT loai, ref_id, ngay, gio FROM viec_han_gio').all() as any[]).map((r) => [`${r.loai}:${r.ref_id}`, { ngay: r.ngay, gio: r.gio }]));   // N326 giờ của hạn (`gioHanMap`)
         for (const [k, v] of ds) {
           const doc = moi[k] ?? (k.startsWith('cfg:') ? () => getConfig(k.slice(4)) : null);
           assert(doc, `khoá lạ ${k}`);

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as PhimReact, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as PhimReact, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
   addDaysIso, buocLich, chotTuan, docONgay, goiYGanDay, hienONgay, loiKhoangNgay, luoiThang, mondayOfDate, ngay, owningMonthOf, THU_NGAN, tuanLich,
@@ -21,6 +21,7 @@ const THANG_NAM = (thang: string, nam: number) => t('Tháng {thang}/{nam}', { th
  *
  * Kiểu `ngay` · `ngay-hoac-thang` · `tuan`: lưới tháng T2 → CN. Kiểu `tuan` chọn cả hàng (giá trị Thứ Hai, hoặc Chủ nhật khi
  * `moc="cuoi"`). Kiểu `thang`: đầu là năm, thân Th1 … Th12. Ngày ngoài luật (`loiKhoangNgay`) mờ + gạch, không chọn được.
+ * N326 (hạn có giờ): `onGio` → thêm cột giờ bên phải lưới ngày (kiểu `ngay`); `chan` → phần chân thay hàng "Gần đây" (ô gõ ngày · giờ của `DongHan`).
  * Bàn phím trong lưới: một ô nhận Tab (đang chọn / hôm nay), mũi tên theo `buocLich`; Enter/Space là bấm nút gốc (chọn).
  */
 
@@ -30,13 +31,16 @@ const THANG = /^\d{4}-\d{2}$/;
 const p2 = (x: number) => String(x).padStart(2, '0');
 const NUT_DAU = 'btn btn-sm flex-none justify-center px-0 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px]';
 
+/** Giờ chọn nhanh ở cột giờ ('' = hết ngày); giờ lẻ thì gõ ở ô. */
+const GIO = ['', ...Array.from({ length: 15 }, (_, i) => `${p2(i + 8)}:00`)];
+
 type ViTri = { top: number; left: number; width: number };
 
 /** Bám dưới `neo`, kẹp trong màn hình; hết chỗ phía dưới thì lật lên trên. */
-function tinhViTri(neo: HTMLElement | null, cao: number): ViTri | null {
+function tinhViTri(neo: HTMLElement | null, cao: number, rong: number): ViTri | null {
   if (!neo) return null;
   const r = neo.getBoundingClientRect();
-  const width = Math.min(320, window.innerWidth - 16);
+  const width = Math.min(rong, window.innerWidth - 16);
   const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
   const duoi = r.bottom + 4;
   const top = duoi + cao > window.innerHeight && r.top - cao - 4 > 8 ? r.top - cao - 4 : duoi;
@@ -50,9 +54,10 @@ function congThang(nam: number, thang: number, n: number): { nam: number; thang:
   return { nam: Math.floor(k / 12), thang: (k % 12) + 1 };
 }
 
-export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay }: {
+export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay, gio, onGio, chan }: {
   kieu: KieuONgay; value: string | null; homNay: string; luat: LuatONgay;
-  neo: RefObject<HTMLElement>; onChon: (iso: string) => void; onDong: () => void; goNgay?: boolean;
+  neo: RefObject<HTMLElement>; onChon: (iso: string) => void; onDong: (/** đóng bằng phím Esc */ esc?: boolean) => void; goNgay?: boolean;
+  gio?: string | null; onGio?: (gio: string | null) => void; chan?: ReactNode;
 }) {
   /* Ô khởi đầu: ngày đang chọn (tháng → ngày 1 của tháng đó), không có thì hôm nay. */
   const goc = value && NGAY.test(value) ? value : value && THANG.test(value) ? `${value}-01` : homNay;
@@ -63,7 +68,8 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
   const [text, setText] = useState('');
   const [loiGo, setLoiGo] = useState<string | null>(null);
   const khung = useRef<HTMLDivElement>(null);
-  const [viTri, setViTri] = useState<ViTri | null>(() => tinhViTri(neo.current, 420));
+  const rong = onGio ? 412 : 320;
+  const [viTri, setViTri] = useState<ViTri | null>(() => tinhViTri(neo.current, 420, rong));
   const dangGo = useRef(false);
   /* onDong của nơi gọi thường là hàm mới mỗi lần vẽ — giữ qua ref để không gỡ/gắn lại listener liên tục. */
   const dong = useRef(onDong);
@@ -71,7 +77,15 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
   const idGo = useId();
   useGiuFocus(khung);
 
-  useLayoutEffect(() => { setViTri(tinhViTri(neo.current, khung.current?.offsetHeight ?? 420)); }, [neo, xem, loiGo]);
+  useLayoutEffect(() => { setViTri(tinhViTri(neo.current, khung.current?.offsetHeight ?? 420, rong)); }, [neo, xem, loiGo, rong]);
+  /* Ngày đổi do gõ ở chân lịch (`chan`) → lưới theo tháng của ngày đó. */
+  const veTruoc = useRef(value);
+  useEffect(() => {
+    if (value === veTruoc.current) return;
+    veTruoc.current = value;
+    if (kieu !== 'ngay' || !value || !NGAY.test(value)) return;
+    setTro(value); setXem({ nam: Number(value.slice(0, 4)), thang: Number(value.slice(5, 7)) });
+  }, [value, kieu]);
 
   useBamNgoai(true, () => dong.current(), khung, neo);
   useEffect(() => {
@@ -80,10 +94,10 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       e.preventDefault();
-      dong.current();
+      dong.current(true);
       neo.current?.focus();
     };
-    const datLai = () => setViTri(tinhViTri(neo.current, khung.current?.offsetHeight ?? 420));
+    const datLai = () => setViTri(tinhViTri(neo.current, khung.current?.offsetHeight ?? 420, rong));
     document.addEventListener('keydown', esc, true);
     window.addEventListener('resize', datLai);
     window.addEventListener('scroll', datLai, true);
@@ -92,7 +106,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       window.removeEventListener('resize', datLai);
       window.removeEventListener('scroll', datLai, true);
     };
-  }, [neo]);
+  }, [neo, rong]);
 
   /* Mũi tên đổi ô → focus theo ô mới (sau khi tháng hiện đã đổi theo). */
   useEffect(() => {
@@ -251,7 +265,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       className="fixed z-[70] surface-2 overflow-y-auto overscroll-contain rounded-lg border p-3 shadow-xl"
       style={{
         borderColor: 'var(--line-strong)', maxHeight: 'calc(100dvh - 16px)',
-        top: viTri?.top ?? 0, left: viTri?.left ?? 0, width: viTri?.width ?? 'min(320px, calc(100vw - 16px))',
+        top: viTri?.top ?? 0, left: viTri?.left ?? 0, width: viTri?.width ?? `min(${rong}px, calc(100vw - 16px))`,
         visibility: viTri ? 'visible' : 'hidden',
       }}
     >
@@ -273,6 +287,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
         </div>
       )}
 
+      <div className={onGio ? 'grid grid-cols-[minmax(0,1fr)_80px] gap-3' : undefined}><div>
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" className={NUT_DAU} onClick={() => doiThangXem(-1)} aria-label={laThang ? t('Năm trước') : t('Tháng trước')}><MuiTen lui /></button>
         <span className="text-[13px] font-semibold tabular-nums text-slate-200" aria-live="polite">
@@ -282,8 +297,9 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
       </div>
 
       {laThang ? thanThang() : kieu === 'tuan' ? thanTuan() : thanNgay()}
+      </div>{onGio && <CotGio gio={gio ?? null} onGio={onGio} />}</div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2" style={{ borderColor: 'var(--line)' }}>
+      {chan ? <div className="-mx-3 mt-3 border-t px-3 pt-3" style={{ borderColor: 'var(--line)' }}>{chan}</div> : <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2" style={{ borderColor: 'var(--line)' }}>
         <span className="mb-0.5 w-full text-xs font-semibold text-slate-500">{t('Gần đây')}</span>
         {goiY.map((x) => (
           <button key={x.giaTri} type="button" className="btn btn-sm min-h-[44px] tabular-nums sm:min-h-0"
@@ -294,9 +310,38 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
           <button type="button" className="btn btn-sm min-h-[44px] tabular-nums sm:min-h-0" aria-pressed={value === chiThang}
             onClick={() => onChon(chiThang)}>{t('Chỉ tháng {thang}/{nam}', { thang: p2(xem.thang), nam: xem.nam })}</button>
         )}
-      </div>
+      </div>}
     </div>,
     document.body,
+  );
+}
+
+/** N326: cột giờ của hạn — cao bằng lưới ngày, tự cuộn tới giờ đang chọn; một ô nhận Tab, ↑ ↓ đi từng giờ. Giờ lẻ đang chọn (14:30) xen đúng chỗ. */
+function CotGio({ gio, onGio }: { gio: string | null; onGio: (gio: string | null) => void }) {
+  const chon = gio ?? '';
+  const ds = GIO.includes(chon) ? GIO : [...GIO, chon].sort();
+  const cot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = cot.current?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (cot.current && o) cot.current.scrollTop = o.offsetTop - (cot.current.clientHeight - o.offsetHeight) / 2;
+  }, [chon]);
+  const phim = (e: PhimReact<HTMLDivElement>) => {
+    const n = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!n) return;
+    e.preventDefault();
+    const o = [...e.currentTarget.querySelectorAll<HTMLElement>('button')];
+    o[o.indexOf(document.activeElement as HTMLElement) + n]?.focus();
+  };
+  return (
+    <div className="relative -my-3 -mr-3 border-l" style={{ borderColor: 'var(--line)' }}>
+      <div ref={cot} role="group" aria-label={t('Giờ')} onKeyDown={phim} className="absolute inset-0 flex flex-col gap-0.5 overflow-y-auto overscroll-contain p-2">
+        {ds.map((g) => (
+          <button key={g} type="button" tabIndex={g === chon ? 0 : -1} aria-pressed={g === chon} onClick={() => onGio(g || null)}
+            className={`min-h-[44px] flex-none whitespace-nowrap rounded text-center text-[13px] tabular-nums sm:min-h-[32px] ${g === chon
+              ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 ring-1 ring-inset ring-[color:var(--accent)]' : 'bam text-slate-200'}`}>{g || t('Hết ngày')}</button>
+        ))}
+      </div>
+    </div>
   );
 }
 
