@@ -42,7 +42,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -2972,6 +2972,31 @@ await checkAsync(`KC1B · bật Khẩn việc theo luật ≤ ${TRAN_KHAN_DONG.b
     const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
     conn.prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(khoaCoKhan(x.key));
     conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`khan-dong:${khoaCoKhan(x.key)}:%`);
+  }
+});
+
+/* Đợt 23 (N397): trang đang mở báo việc còn không quá 1 giờ — 1 việc, 20 việc (ghi 20 tin), báo lại lần hai (0 tin). Xoá sau đo. */
+await checkAsync(`SG1 · báo việc sắp tới giờ hạn ≤ ${TRAN_SAP_GIO.cau} câu, 20 việc không tốn hơn 1 việc`, async () => {
+  const { createMgmtTask } = await import('../worklist/mgmttasks.ts');
+  const { donViec } = await import('../worklist/giaoViec.ts');
+  const { demoToday, gioNay } = await import('../demoConfig.ts');
+  const [due, gio] = new Date(Date.parse(`${demoToday()}T${gioNay()}:00Z`) + 30 * 60_000).toISOString().slice(0, 16).split('T');
+  const ids: number[] = [];
+  try {
+    for (let i = 0; i < 20; i++) ids.push(createMgmtTask(loadPrincipal(USER.QT), { title: `SG1 ${i}`, due, gio, assigneeUserId: USER.GVCN } as any).id);
+    conn.prepare(`UPDATE viec_han_gio SET luc = '2026-01-01T00:00:00.000Z' WHERE loai = 'van_hanh' AND ref_id IN (${ids.join(',')})`).run();
+    const viec = ids.map((id) => ({ khoa: `mgmt:${id}`, nhom: 'mgmt' }));
+    const mot = await doGhi('GVCN', '/notifications/sap-gio', { viec: viec.slice(0, 1) });
+    const du = await doGhi('GVCN', '/notifications/sap-gio', { viec });
+    const lai = await doGhi('GVCN', '/notifications/sap-gio', { viec });
+    console.log(`      (đo: 1 việc ${mot.n} câu · 20 việc ${du.n} câu · báo lại ${lai.n} câu)`);
+    assert(mot.json?.n === 1 && du.json?.n === 19 && lai.json?.n === 0, `số tin: ${JSON.stringify([mot.status, mot.json, du.json, lai.json])}`);
+    assert(du.n <= mot.n && Math.max(mot.n, lai.n) <= TRAN_SAP_GIO.cau, `${mot.n} · ${du.n} · ${lai.n} câu > trần`);
+  } finally {
+    if (ids.length) {
+      conn.prepare(`DELETE FROM notifications WHERE dedup_key GLOB 'sap-gio:*'`).run();
+      donViec('van_hanh', ids); conn.prepare(`DELETE FROM tasks WHERE id IN (${ids.join(',')})`).run();
+    }
   }
 });
 

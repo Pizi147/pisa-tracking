@@ -408,7 +408,7 @@ export function vietBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, body:
       const duongU = duongTheoNguoi(loai, id, moi, duong);   // N197: người được nhắc nhận chuông "nhắc bạn" thay chuông này
       /* PR-TB2 XM-1 (PTA 12/12): người phụ trách + người được trả lời `biet`; người theo dõi còn lại của SOS `bo` (Case: `them` chỉ gồm người phụ trách / giữ). */
       notifyLo(ds.map((u) => ({ nhom: loai === 'sos' && !v.pt!.includes(u) && !traLoi.includes(u) ? 'bo' as const : 'biet' as const, userId: u, kind: 'giao_viec', title: `${nhan} · ${v.tieuDe}`, body: chuBao.slice(0, 160), entityType: v.studentId ? 'student' : null, entityId: v.studentId,
-        dedupKey: `bl:${loai}:${id}:${moi}`, duong: duongU(u) })));
+        dedupKey: `bl:${loai}:${id}:${moi}`, duong: duongU(u), cuaBan: traLoi.includes(u) })));
     } else {
       tieuDe = v.tieuDe || (db().prepare('SELECT title FROM tasks WHERE id = ?').get(id) as { title: string } | undefined)?.title || '';
       /* Chủ SP 17/12 (TVV bấm tin bình luận không thấy việc): người phụ trách THEO LUẬT (cột rỗng — TVV của em) nhận như người phụ trách; link theo từng người:

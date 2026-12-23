@@ -2,7 +2,9 @@ import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { chuTron } from '../../../shared/domain/chuDinhDang.ts';
 import { duongThongBao } from '../../../shared/domain/duongHoSo.ts';
+import { xepTin, type TinXep } from '../../../shared/domain/tinChuong.ts';
 import { choDay, type TinDay } from './dayTin.ts';
+import { nguoiLam } from './nguCanhRequest.ts';
 
 /** OV-13j: nguồn của lần ghi (vd "Sửa cả lớp MB FT 101") — `voiNguon` đặt trong lúc chạy `fn` (đồng bộ), `writeAudit` ghi kèm `_nguon` vào `after_json`. */
 let nguonHienTai: string | null = null;
@@ -80,6 +82,18 @@ const LAM_MOI = `, created_at = CASE WHEN ${MOI_LAI} THEN excluded.created_at EL
  * `bo` nhật ký / đã ở Nhắc việc (không ghi tin). Bảng chỗ gửi → nhóm: `docs/superpowers/specs/2026-12-11-thong-bao-nhac-viec/khop-khac-tb2.md`.
  */
 export type NhomTin = 'viec' | 'biet' | 'bo';
+/**
+ * Đợt 23 (N397): năm cột ghi lúc gửi — người làm (máy tự làm → null), loại, của bạn, khoá gộp, HV của tin nhiều HV. Mọi câu ghi thẳng vào `notifications` dùng cùng ba tên này.
+ * `hv` chỉ truyền khi tin nói về nhiều HV (tin một HV đã có `entity_id`).
+ */
+export type TinCoLoai = TinXep & { hv?: readonly number[] };
+export const COT_LOAI = 'boi, loai, cua_ban, gop, hv';
+export const DAT_LOAI = 'boi = excluded.boi, loai = excluded.loai, cua_ban = excluded.cua_ban, gop = excluded.gop, hv = excluded.hv';
+export const cotLoai = (n: TinCoLoai): [number | null, string, 0 | 1, string | null, string | null] => {
+  const x = xepTin(n);
+  return [x.loai === 'sap_gio' ? null : nguoiLam(), x.loai,   /* N397 Việc 6: tin do đồng hồ, không phải ai làm */
+    x.cua_ban, x.gop, n.hv?.length ? JSON.stringify(n.hv) : null];
+};
 /** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. N126 ②: thân tin = chữ trơn (Mô tả / Kết quả có định dạng bỏ ký hiệu — `chuTron`). */
 export function notify(n: {
   nhom: NhomTin;
@@ -89,15 +103,17 @@ export function notify(n: {
   duong?: string | null;
   /** SL1 (N1): hạn của việc mà thông báo trỏ tới — Cần làm sắp theo hạn. */
   han?: string | null;
+  /** Đợt 23: người giao tay · gửi đích danh dù để biết · khoá gộp riêng · HV của tin nhiều HV — xem `TinXep`, `cotLoai`. */
+  tay?: boolean; cuaBan?: boolean; gop?: string; hv?: readonly number[];
 }) {
   if (n.nhom === 'bo') return;
   db()
     .prepare(
-      `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
-       VALUES (?,?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,   /* OV-15d: thông báo cũ mở đúng việc mới */
+      `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han, ${COT_LOAI})
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han, ${DAT_LOAI}${LAM_MOI}`,   /* OV-15d: thông báo cũ mở đúng việc mới */
     )
-    .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null);
+    .run(n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, nowIso(), n.duong ?? null, n.han ?? null, ...cotLoai(n as TinCoLoai));
   choDay(tinDayViec([n]));
 }
 
@@ -116,11 +132,12 @@ export function notifyLo(tat: readonly TinMoi[]): void {
   if (ds.length <= 1) { if (ds[0]) notify(ds[0]); return; }
   const luc = nowIso();
   db().prepare(
-    `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han)
+    `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, han, ${COT_LOAI})
      SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), json_extract(j.value, '$[3]'), json_extract(j.value, '$[4]'),
-            json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]') FROM json_each(?) j WHERE true
-     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han${LAM_MOI}`,
-  ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null])));
+            json_extract(j.value, '$[5]'), json_extract(j.value, '$[6]'), ?, json_extract(j.value, '$[7]'), json_extract(j.value, '$[8]'),
+            json_extract(j.value, '$[9]'), json_extract(j.value, '$[10]'), json_extract(j.value, '$[11]'), json_extract(j.value, '$[12]'), json_extract(j.value, '$[13]') FROM json_each(?) j WHERE true
+     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, han = excluded.han, ${DAT_LOAI}${LAM_MOI}`,
+  ).run(luc, JSON.stringify(ds.map((n) => [n.userId, n.kind, n.title, n.body ? chuTron(n.body) : null, n.entityType ?? null, n.entityId ?? null, n.dedupKey, n.duong ?? null, n.han ?? null, ...cotLoai(n as TinCoLoai)])));
   choDay(tinDayViec(ds));
 }
 

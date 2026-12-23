@@ -10598,6 +10598,12 @@ await runPrDot21aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 23b (N397): chuông gộp dòng, câu của dòng (hàm thuần). */
+const { runPrDot23bTests } = bocTep('prDot23b', await import('./prDot23b.tests.ts'));
+await runPrDot23bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 23 (N397) phần máy chủ: loại tin, người làm, khoá gộp; chuông đếm theo dòng; báo HV về TVV mới, HV không chuyển tới nữa. */
+const { runPrDot23aTests } = bocTep('prDot23a', await import('./prDot23a.tests.ts'));
+await runPrDot23aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 22a (N395): lỗi có sẵn ở máy chủ — Hoàn tác Kết thúc học, Huỷ quyết định lộ trình Khác, HV cũ, dải hồ sơ lớp, SĐT đăng ký. */
 const { runPrDot22aTests } = bocTep('prDot22a', await import('./prDot22a.tests.ts'));
 await runPrDot22aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);

@@ -74,7 +74,7 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
     const ten = p.fullName;
     if (sang.userId !== p.userId) {
       notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
-        dedupKey: khoa, duong: '/cong-viec' });
+        dedupKey: khoa, duong: '/cong-viec', tay: true });
     }
     /* Quản lý bấm (không phải người đang giữ) → báo cả người bị chuyển đi. Tối đa hai chuông. */
     if (giu.userId !== p.userId) {

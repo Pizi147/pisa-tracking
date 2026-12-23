@@ -75,26 +75,6 @@ export function gomViecTheoTab<T extends DongViecChuong>(dong: readonly T[], hom
 }
 
 /**
- * GD-19 (mockup ⑪ K3): tin "Vi phạm mới" chưa xem của CÙNG lớp — ≥ 2 tin thì gom một dòng ("3 vi phạm mới · MB FT 101"). Tin khác giữ nguyên chỗ.
- * Trả danh sách mục theo thứ tự tin gốc: tin lẻ hoặc nhóm (đứng ở chỗ tin đầu tiên của nhóm).
- */
-export type MucTin<N> = { tin: N } | { lop: string; ds: N[] };
-export const laTinViPhamMoi = (n: { kind: string | null; title?: string | null }) => n.kind === 'discipline_de_biet' && /^Vi phạm mới · /.test(n.title ?? '');
-export function gomTinViPham<N extends { kind: string | null; title?: string | null; read_at?: string | null; lop?: string | null }>(ds: readonly N[]): MucTin<N>[] {
-  const theoLop = new Map<string, N[]>();
-  for (const n of ds) if (!n.read_at && n.lop && laTinViPhamMoi(n)) theoLop.set(n.lop, [...(theoLop.get(n.lop) ?? []), n]);
-  const ra: MucTin<N>[] = [];
-  const daGom = new Set<string>();
-  for (const n of ds) {
-    const nhom = !n.read_at && n.lop && laTinViPhamMoi(n) ? theoLop.get(n.lop)! : null;
-    if (nhom && nhom.length >= 2) {
-      if (!daGom.has(n.lop!)) { daGom.add(n.lop!); ra.push({ lop: n.lop!, ds: nhom }); }
-    } else ra.push({ tin: n });
-  }
-  return ra;
-}
-
-/**
  * GD-9 ([XM-9a]): DÒNG CỦA TÔI — dòng của tôi hoặc dòng gộp có con của tôi. MỘT hàm cho chuông (`gomViecChuong`) và đầu trang Công việc của GV / TVV
  * (trang đó còn liệt kê việc LÀM THAY — `mine: false` — nhưng không đếm vào "n việc", cùng số chuông · Tổng quan "Việc của tôi" · `summary.viec`).
  */

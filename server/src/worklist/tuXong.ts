@@ -60,7 +60,7 @@ export function deMoViecChinh(p: Principal, body: { viec?: unknown }): { ok: tru
         db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?, 'progress', 'done', ?, NULL, ?, ?)`).run(id, cu, p.userId, nowIso());
       }
       const dau = `gv:${tin}:${id}:xong:`;
-      db().prepare(`UPDATE notifications SET title = 'Mọi việc con đã xong · ' || ?1, body = NULL WHERE dedup_key = (SELECT MAX(dedup_key) FROM notifications WHERE dedup_key >= ?2 AND dedup_key < ?3 AND dedup_key LIKE ?2 || '____-__-__T%')`)
+      db().prepare(`UPDATE notifications SET title = 'Mọi việc con đã xong · ' || ?1, body = NULL, loai = 'con_xong', cua_ban = 1, gop = NULL WHERE dedup_key = (SELECT MAX(dedup_key) FROM notifications WHERE dedup_key >= ?2 AND dedup_key < ?3 AND dedup_key LIKE ?2 || '____-__-__T%')`)
         .run(a.ten, dau, `${dau.slice(0, -1)};`);
       writeAudit({ actorUserId: p.userId, action: `${hd}.de_mo`, entityType: thucThe, entityId: id, entityLabel: a.ten });
     }
@@ -88,7 +88,7 @@ export function hoanTacDeMo(p: Principal, body: { viec?: unknown }): { ok: true;
         continue;
       }
       const dau = `gv:${tin}:${id}:xong:`;
-      db().prepare(`UPDATE notifications SET title = 'Xong · ' || ?1, body = 'Tự xong theo việc con' WHERE dedup_key >= ?2 AND dedup_key < ?3 AND title = 'Mọi việc con đã xong · ' || ?1`)
+      db().prepare(`UPDATE notifications SET title = 'Xong · ' || ?1, body = 'Tự xong theo việc con', loai = 'xong', cua_ban = 0, gop = 'xong' WHERE dedup_key >= ?2 AND dedup_key < ?3 AND title = 'Mọi việc con đã xong · ' || ?1`)
         .run(a.ten, dau, `${dau.slice(0, -1)};`);
       writeAudit({ actorUserId: p.userId, action: `${hd}.hoan_tac_de_mo`, entityType: thucThe, entityId: id, entityLabel: a.ten });
     }

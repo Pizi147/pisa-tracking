@@ -2435,6 +2435,8 @@ export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 export const TRAN_GHI_DONG_THOI = { baoCaoPh: { cau: 17, dong: 131 }, suaCaLop: { cau: 17, dong: 95 }, xemTruocXungDot: { cau: 12, dong: 93 }, capBacLo: { cau: 16, dong: 111 } };   // đo 15/12: 11·81 · 11·45 · 6·43 · 10·61 (bằng đường không mốc — so trên bản đã đọc) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 /** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
 export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 02/12 (QT, việc chấm): bật 33 · tắt 31 câu → đo + 6 (không `nhom` = 1306 câu → nay 400)
+/** Đợt 23 (N397): trang đang mở báo việc còn không quá 1 giờ (`POST /notifications/sap-gio`) — số câu không theo số việc. Đo ở tocDo.run SG1. */
+export const TRAN_SAP_GIO = { cau: 25 };   // đo 24/12 (GVCN, Vận hành): lượt đầu 19 (bộ nhớ nguội) · 20 việc 12 · báo lại 11 câu → đo + 6
 /**
  * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần
  * vừa đổi, không đọc lại khối) · POST …/hoan-thanh (đọc việc + chữ Kết quả, gọi đường của luồng, trả khối). Đo trong prCvM2 CVM2-7 (Admin, Trao đổi với PH MB):
@@ -2442,7 +2444,7 @@ export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 0
  * Trần max(đo + 10, ⌈đo × 1,3⌉).
  */
 /** XM-2 N142 (rà PTA 5): đường đổi người + chốt (b) `chotTruocDoiNguoi` (đo trong prV34DaXong). */
-export const TRAN_DOI_NGUOI = { chot: 23, doiChuCase: 33, giaoChuCase: 34, doiTvv: 36 };   // đo 08/12: chốt (b) 17 câu (`viecXongCn` một chi nhánh + tìm chi nhánh + ghi) · đổi chủ Case 27 (trước 10) · nhận Case 28 (trước 11) · đổi TVV 30 (trước 13) → đo + 6
+export const TRAN_DOI_NGUOI = { chot: 23, doiChuCase: 33, giaoChuCase: 34, doiTvv: 37 };   // Đợt 23 (N397): đổi TVV 36 → 37, thêm 1 câu ghi tin "HV mới về bạn" cho TVV mới · đo 08/12: chốt (b) 17 câu (`viecXongCn` một chi nhánh + tìm chi nhánh + ghi) · đổi chủ Case 27 (trước 10) · nhận Case 28 (trước 11) · đổi TVV 30 (trước 13) → đo + 6
 export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 34, chuRieng: 22 };   // Đợt 2 (PR-87 N279 ④): mở lại 30 → 34, rút việc khỏi tin "TVV đã báo PH vi phạm" chưa đọc (`rutTinVp`: 1 câu đọc tin + mỗi tin 3 câu — nhãn, tên HV, sửa / xoá; số tin = số người nhận của HV, không theo số việc) · PR-79 (N295 ㉑): mở lại 29 → 30, +1 câu gỡ tin Xong của việc chính SOS (`goTinTuXongSos`) · PR-25 N179 ①: Mở lại Trao đổi với PH nguồn Phối hợp SOS +1 câu đọc thẻ đề nghị bỏ (trả hạn tạm — `traHanKhiMoLai`, theo khoá) → đo 29   // S8 PR 2: + 1 câu đọc chữ chuông gộp đang có (`baoSuaXong` giữ đủ việc đã làm) → 28   // chủ SP 09/12: bỏ hoàn thành đo 27 câu (main 23: + chuông người theo dõi — 3 câu đọc người nhận + 1 câu ghi lô; hạn trả lại chỉ khi vừa dời) → trần = đo   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
 /**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
@@ -2633,7 +2635,7 @@ export const TRAN_GHI_LO = {
   /** N235: POST /notifications/xem-chuong (mở chuông → số "(n)" về 0) · POST /notifications/:id/danh-dau — một câu UPDATE + phiên / quyền, như docHet. */
   xemChuong: 14, danhDau: 14,   // đo 4 câu mỗi đường → max(4 + 10, ⌈4 × 1,3⌉)
   /** DON-LUONG K42a (rà sâu #742): GET /notifications của người ~500 thông báo (trang đầu đầy) — câu + dòng trả về; dòng quét của lượt 2 in kèm (chỉ loại Cần làm đã đọc cũ hơn trang). */
-  chuong500: 19, chuong500Dong: 103,   // đo 30/10: 9 câu, 53 dòng trả về (lượt 2 quét ~18 dòng thay vì cả 500) → max(đo + 10, ⌈đo × 1,3⌉) câu, max(đo + 50, ⌈đo × 1,3⌉) dòng
+  chuong500: 19, chuong500Dong: 262,   // Đợt 23: trang 50 → 200 dòng (web gộp), đo 201 → ⌈đo × 1,3⌉ · đo 30/10: 9 câu, 53 dòng trả về (lượt 2 quét ~18 dòng thay vì cả 500) → max(đo + 10, ⌈đo × 1,3⌉) câu, max(đo + 50, ⌈đo × 1,3⌉) dòng
   /** POST /intake/commit — 35 em lớp FT (lịch MT mặc định, có em "Đã thi tới MT", ngày thi, tuần riêng). Trước PR-TOC 1949, sau 44 (49 sau gộp PR-MON + rà #121: đọc chương trình lớp, đọc lại khoá trong giao dịch). */
   themHocVien35FT: 87,   // S3 L32 (HV mới BẬT mặc định): + việc chính "HV mới" + việc con GVCN / BPXL Nhận thông tin — tạo, theo dõi, chuông theo LÔ, CỐ ĐỊNH (không theo số em) — đo 84, trần đo + 3 · SỔ NGHĨA VỤ (09/11): +≤ 12 câu — ghi sổ MỘT lô trước COMMIT (không theo số em); đo 61
   /** POST /classes/:id/transition — cả lớp thường (≥ 20 em) sang FT, mỗi em có lịch MT mặc định. Trước PR-TOC 1505, sau 124 → 128 sau rà #121 (32 em, gồm đóng Case mở của em có sẵn — S17). */
