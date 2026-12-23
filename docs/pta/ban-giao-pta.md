@@ -2,14 +2,14 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N393** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N394** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
 | dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | PR 3317. PTA rà `9f8123216` → `8658a7b0e`: sáu lỗi sửa đúng. Đang làm khung v63 (N390) + thêm ca đổi về đúng GV cũ (`cotMo.veLai`), rồi check đầy đủ, gửi sha + ảnh; không bấm thử (N392). PTA rà phần đổi từ `f8d0fd832`, gửi ảnh hai hộp cho chủ SP; chủ SP duyệt mới gộp. N391 không thuộc đợt này |
-| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong, PTA rà đạt tới `95971d40e` (hai lỗi ô viết bình luận và nút Dịch đã sửa, ảnh đạt). Chưa đẩy, chưa PR. Đợt 13 vào main thì PTA nhắn sha, phiên gộp main một lần, check đầy đủ, mở PR; chủ SP duyệt mới gộp. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Không chờ Đợt 13 vào main: đã ghép nhánh Đợt 13 (`4021ab4cb`) ở `6c121e5b8`, đang thêm chuông cảm xúc (N393), rồi check đầy đủ một lượt, chụp ảnh. PTA rà phần chuông + chỗ ghép, gửi ảnh, chủ SP duyệt; gộp main sau Đợt 13. Chưa push, chưa PR. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE: PR 3325 → `311f1fcff`, chủ SP duyệt 23/12 tối. Giữ worktree tới khi Đợt 13, 14 gộp main xong (hỏi khi vướng `mywork.ts`, `db.ts`), rồi archive. Đã đo đường GHI 23/12 tối: phần chặn ghi lẻ không thêm lượt mạng, không cần sửa; số ở `ke-hoach-toi-da.md` Việc 5 |
 | dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Mở 23/12 tối, Đợt 20 Việc 1 (nhớ câu đọc). Nền `311f1fcff`. Chưa push, chưa check đầy đủ; xong thì nhắn PTA sha + bảng đo để rà |

@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS viec_binh_luan_cam_xuc (
 
 Nơi xoá cứng / đóng chi nhánh / hoàn tác `viec_binh_luan` phải kèm bảng này: `xoaKetThucLop.ts:131`, `hoanTacHuy.ts:43`, `dongChiNhanh.ts:106` (tìm thêm bằng `grep -rn viec_binh_luan server/src`).
 
-**API.** `PUT /binh-luan/:id/cam-xuc/:loai` `{ bat: boolean }` → `CamXuc[]` của bình luận đó. Bật / tắt rõ ràng nên gửi hai lần vẫn đúng. Cổng = `congBinhLuan` của việc; người `chiDoc` 403; bình luận đã xoá 404; `loai` lạ 400. Không chuông, không thêm vào Theo dõi, không nhật ký.
+**API.** `PUT /binh-luan/:id/cam-xuc/:loai` `{ bat: boolean }` → `CamXuc[]` của bình luận đó. Bật / tắt rõ ràng nên gửi hai lần vẫn đúng. Cổng = `congBinhLuan` của việc; người `chiDoc` 403; bình luận đã xoá 404; `loai` lạ 400. Có chuông cho người viết bình luận (N393, thay "không chuông"), không thêm vào Theo dõi, không nhật ký.
 
 `DongBinhLuan` thêm `camXuc: { loai: string; n: number; toi: boolean; ten: string[] }[]`, đọc bằng **một** câu cho cả danh sách, thứ tự theo `CAM_XUC`, chỉ loại có người thả.
 
