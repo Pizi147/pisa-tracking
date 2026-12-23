@@ -13,7 +13,7 @@ import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { PanelVietBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { PanelVietBc, nguoiVietPhan, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
@@ -203,7 +203,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   const phanViet = mo && boPhanBc(b?.lop.ct ?? null)?.find((x) => x.khoa === mo.phan);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
-    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={cot.cuaToi ? undefined : ai(cot)}
+    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={nguoiVietPhan(b, cot, reload) ?? (cot.cuaToi ? undefined : ai(cot))}
       onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
       phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || p.cuaToi)).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
       onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}

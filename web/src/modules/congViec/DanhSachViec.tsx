@@ -705,7 +705,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
       {tuan && <span className="cv-tuan">{tuan}</span>}
       {them && <span className="cv-them" data-giu={cha || soNd || (tenMuc ?? ten) === t('Trao đổi với PH') ? '' : undefined}>{/* danh sách gọn vẫn giữ: tiến độ việc con, số nội dung, lý do trao đổi (hai dòng cùng HV khỏi giống hệt nhau) */}{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
         {it.noiDung?.moi && <span className="font-semibold text-accent"> · {t('mới')}</span>}</span>}{/* N223 (mockup ⓪): số nội dung đậm · "mới" = có nội dung cộng sau lần ghi kết quả gần nhất */}
-      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
+      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? dich(k)}>{dich(k)}</span>)}</span>}
     </span>
   );
 }

@@ -192,7 +192,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
       {nutChon && <span className="ml-auto max-sm:ml-0">{nutChon}</span>}
     </div>
   );
-  const rongLoc = !rows.length && (
+  /* Lớp hết HV đang học mà còn HV cũ (N359 ③): giữ bảng để nhóm "HV cũ" có chỗ, như bảng FT. */
+  const rongLoc = !rows.length && !(loc === 'tat-ca' && cu.length) && (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-sm text-dim">
       {t('Không có học viên nào')}
       <button type="button" className="btn btn-sm" onClick={() => setLoc('tat-ca')}>{t('Tất cả')} <b className="tabular-nums">{dem['tat-ca']}</b></button>

@@ -85,7 +85,7 @@ export function DongThongTin({ tt, tvv, mon, deXuatTarget, yThuc, onYThuc, lichT
           className="min-h-[44px] appearance-none border-0 bg-transparent p-0 hover:brightness-125 sm:min-h-0">{chuaCo}</button>
       : chuaCo} />;
   const muc: ReactNode[] = [
-    <NhanGt key="lop" n={t('Lớp')} g={tt.lopId ? <Link to={`/hoc-vien/lop/${tt.lopId}`} className="text-slate-100 no-underline hover:underline">{tt.lop}</Link> : tt.lop} />,
+    <NhanGt key="lop" n={t('Lớp')} g={tt.lopId && tt.moLop ? <Link to={`/hoc-vien/lop/${tt.lopId}`} className="text-slate-100 no-underline hover:underline">{tt.lop}</Link> : tt.lop} />,
     tt.loTrinh && <NhanGt key="lt" n={tt.lopThuong ? t('Chương trình') : t('Lộ trình')} g={dich(tt.loTrinh)} />,
     !tt.lopThuong && target,
     mon && <NhanGt key="mon" n={t('Môn học')} g={mon} />,

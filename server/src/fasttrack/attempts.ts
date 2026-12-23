@@ -1293,7 +1293,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
     cycle: { id: a.cycle_id, seq: a.cycle_seq, route: a.route, target: a.target_score, khongCamKet: !!a.khong_cam_ket, examPlan: examPlanOf(a) },
     classId: a.class_id, classCode: a.class_code, branchId: a.branch_id, branchName: a.branch_name,
     /** HSL-MAY-CHU: lớp đang học khi em đã rời lớp của lượt (`classCode` = lớp lúc Test); null = còn ở lớp đó. */
-    lopHienTai: lopHienTaiCua(a.student_id, a.class_id),
+    ...lopCuaLuot(p, a),
     /** HSL-MAY-CHU (N10): lượt S Ex của em trong các tuần của lượt — chỉ đọc, ngoài Overall / SOS. */
     sEx: (sExCuaHv(p, [a.student_id], today).get(a.student_id) ?? []).filter((x) => tuanLuot.has(x.tuan)),
     /** LUOT-TEN-GV: người được phân công từng ô (`writing1` / `writing2` riêng — như phân công FT; Speaking Mock = "GV chấm chéo", null = chưa phân công). */
@@ -1435,6 +1435,12 @@ export function lopHienTaiCua(studentId: number, classId: number | null): { id: 
   const ds = db().prepare(`SELECT c.id, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
      WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC`).all(studentId) as { id: number; code: string }[];
   return ds.some((c) => c.id === classId) ? null : ds[0] ?? null;
+}
+
+/** `xemLop`: lớp lúc Test / lớp hiện tại mà người xem mở được (cùng quyền `classOverview`) — web chỉ vẽ link cho các lớp này. */
+export function lopCuaLuot(p: Principal, a: { student_id: number; class_id: number | null }) {
+  const lopHienTai = lopHienTaiCua(a.student_id, a.class_id);
+  return { lopHienTai, xemLop: [a.class_id, lopHienTai?.id].filter((id): id is number => !!id && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: id })) };
 }
 
 // ---------------------------------------------------------------- tạo lượt

@@ -37,7 +37,9 @@ import {
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
 type OBc = 'du' | 'nhap' | null;
-type PhanCot = { khoa: string; ngan: string; ten: string; gv: { id: number; ten: string }[]; cuaToi: boolean };
+type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean;
+  /** `giao`: người đang được giao viết thay GV đó (null = GV tự viết) — chỉ có khi người xem đổi được người (`TrangBc.doiNguoi`). */
+  gv: { id: number; ten: string; giao?: { id: number; ten: string | null } | null }[] };
 export type TrangBc = {
   lop: { id: number; ma: string; cn: number; ft: boolean; /** Rà #2353 P1-2: chương trình — bộ phần cho panel viết từ Công việc. */ ct: string | null }; dsDot: { ma: string; nhan: string; mo: string; han: string; /** N281: hạn tính khi đợt đã sửa hạn ở lớp này. */ hanGoc?: string | null; them: boolean; ten: string | null }[]; dot: string | null; dotDau: string | null;
   /** BC-DOT-QL: đợt đã bỏ (chỉ QL / Admin) · đợt bỏ đang xem · được bỏ / thêm đợt. */
@@ -46,6 +48,7 @@ export type TrangBc = {
   dsSapMo: DotSapMo[]; sapMo: DotSapMo | null;
   /** BO-BAO-CAO-PH: `bo` = em đã bỏ báo cáo đợt này (ai, lúc nào) — hiện mờ cuối bảng, không đếm "n/N". */
   phan: PhanCot[]; em: EmBc[]; vietHo: boolean; xuat: boolean;
+  /** N359 ②: người xem đổi được người viết (Head, GĐCN, Admin chi nhánh, QT). */ doiNguoi: boolean;
 };
 /** BC-PH-KY-NANG: `khong` = phần em không cần làm — 'khong_hoc' (môn đăng ký FT) · 'bo' (Head / Quản trị / Admin bỏ kỹ năng). */
 type EmBc = {
@@ -355,7 +358,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const cot = data.phan.find((p) => p.khoa === mo.phan)!;
     const capNhat = (sid: number, o: OBc) => setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o }));
     const phanTiep = data.phan.filter((p) => p.cuaToi && p.khoa !== mo.phan);
-    return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={cot.cuaToi ? undefined : tenGv(cot)} onDoi={capNhat}
+    return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={nguoiVietPhan(data, cot, reload) ?? (cot.cuaToi ? undefined : tenGv(cot))} onDoi={capNhat}
       chiDoc={cot.cuaToi || data.vietHo ? undefined : LY_DO_CHI_DOC()}
       phanTiep={phanTiep.map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: canPhan(p.khoa).filter((e) => e.o[p.khoa] !== 'du').map((e) => e.id) }))}
       onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={() => setMo(null)} />;
@@ -723,7 +726,9 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   /* KC-2 (rà bảo mật #2551, luật ⑯): không viết hộ được và không phải việc của mình (CX / Lead TVV ở "Tất cả") → chỉ xem.
      N172 (chủ SP 08/12): chỉ xem = CÙNG form, khoá + một dòng lý do (trước: một câu chặn, không thấy bài). */
   const chiDoc = !data.vietHo && !!nguoi && nguoi !== toiId;
-  const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(data.phan, nguoi, toiId) : [];
+  /* Phần của việc = phần của GV trong khoá `bc-ph:{GV}:…` — việc giao cho người khác vẫn là phần của GV đó, không phải phần người nhận tự giữ (bấm thử 23/12). */
+  const gvKhoa = Number(khoa?.split(':')[1]) || null;
+  const cuaViec = data.vietHo || nguoi === toiId || chiDoc ? phanCuaViecBc(data.phan, gvKhoa || nguoi, toiId) : [];
   const cuaToi0 = cuaViec.length ? cuaViec : data.vietHo || chiDoc ? data.phan : [];
   /* N251: phần nay không còn của người xem (đổi phân công / đã xong) → vẫn CÙNG form, chỉ đọc + một dòng lý do — không màn chữ rỗng. */
   const khongCon = !cuaToi0.length;
@@ -742,8 +747,7 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
   const pcViec = data.phan.find((p) => p.khoa === dau.phan);
   const ptViec = tenPt || (!nguoi || nguoi === toiId ? tenToi : pcViec?.gv.find((g) => g.id === nguoi)?.ten ?? pcViec?.gv.map((g) => g.ten).join(', ') ?? '');
   const hanViec = data.dsDot.find((d) => d.ma === data.dot)?.han ?? null;
-  const gvKhoa = Number(khoa?.split(':')[1]);   // `bc-ph:{GV của phần}:…` — người theo luật ("Về mặc định")
-  const ptGoc = pcViec?.gv.find((g) => g.id === gvKhoa)?.ten ?? '';
+  const ptGoc = pcViec?.gv.find((g) => g.id === gvKhoa)?.ten ?? '';   // người theo luật ("Về mặc định")
   return <PanelVietBc key={`${dau.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} phan={ph} emDau={dau.em} chiDoc={chiDoc || khongCon ? LY_DO_CHI_DOC() : undefined}
     khoi={{ pt: doiNguoi ? <OPtGhiDe it={{ doiNguoi, ownerId: nguoi }} ten={ptMoi ? ptMoi.ten ?? ptGoc : ptViec || ptGoc} onDoi={(ten) => setPtMoi({ ten })} /> : ptViec, ptId: nguoi ?? toiId, han: hanViec, theoDoi: td.o, nhatKy: td.nhatKy }}
     tabs={cuaToi.length > 1 ? cuaToi.map((p) => ({ khoa: p.khoa, ten: p.khoa === 'chung' ? t('Chung') : p.ten, du: !thieu(p.khoa).length })) : undefined}
@@ -753,13 +757,24 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
     onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={dong} />;
 }
 
+/**
+ * N359 ② (bấm thử 23/12): Admin không có dòng việc của GV ở Công việc → ô Phụ trách của panel viết (tab Báo cáo của lớp, bảng lớp ở Theo dõi) là chỗ đổi người viết,
+ * mỗi GV của phần một ô. null = người xem không đổi được, hoặc phần chưa có GV. Đổi một GV là đổi mọi phần GV đó giữ ở đợt (cùng khoá việc với Công việc).
+ */
+export function nguoiVietPhan(b: TrangBc, cot: TrangBc['phan'][number], taiLai: () => void): ReactNode {
+  if (!b.doiNguoi || !b.dot || !cot.gv.length) return null;
+  return <span className="inline-flex flex-wrap items-center gap-x-3">{cot.gv.map((g) => (
+    <OPtGhiDe key={g.id} it={{ doiNguoi: { loai: 'bc_ph', khoa: `bc-ph:${g.id}:${b.lop.id}:${b.dot}` }, ownerId: g.giao?.id ?? g.id }} ten={g.giao?.ten ?? g.ten} onDoi={taiLai} />
+  ))}</span>;
+}
+
 /** N172: lý do form khoá (người không viết được phần đó) — cùng luật quyền máy chủ `luuBaoCaoPh`. */
 const LY_DO_CHI_DOC = () => t('Chỉ GV phụ trách, Head hoặc Admin viết được báo cáo này.');
 
 export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, phanTiep, onPhanTiep, onDong, onLui, khoi, tabs, onTab, chiDoc }: {
   /** N324: mở từ bảng lớp của panel Theo dõi: "‹ {lớp}" về bảng đó (mọi khổ màn); ✕ / Đóng vẫn là `onDong`. */ onLui?: () => void;
   lopId: number; lopMa: string; dot: string; phan: PhanBc; emDau: number;
-  /** N172 (chủ SP 08/12): người không viết được phần này — CÙNG form, khoá chỉ đọc, chữ = một dòng lý do; không lưu, không "Bạn đã ghi". */ chiDoc?: string; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay). */ phuTrach?: string; onDoi: (sid: number, o: OBc) => void;
+  /** N172 (chủ SP 08/12): người không viết được phần này — CÙNG form, khoá chỉ đọc, chữ = một dòng lý do; không lưu, không "Bạn đã ghi". */ chiDoc?: string; /** bcph 30/11: phần của GV khác → "Phụ trách {GV}" ở đầu panel (không dải làm thay); người đổi được thì là ô bấm (`nguoiVietPhan`). */ phuTrach?: ReactNode; onDoi: (sid: number, o: OBc) => void;
   /** CV-6: mở từ Công việc — khối Phụ trách · Hạn (N113) ở đầu thân + tab phần của việc (✓ = phần đủ). */
   khoi?: { pt: ReactNode; ptId?: number | null; han: string | null; theoDoi?: ReactNode; nhatKy?: ReactNode }; tabs?: { khoa: string; ten: string; du: boolean }[]; onTab?: (khoa: string) => void;
   phanTiep: { khoa: string; ten: string; thieu: number[] }[]; onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void;

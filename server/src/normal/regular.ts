@@ -15,7 +15,7 @@ import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTe
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
-import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopHienTaiCua, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
+import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { giuOGhi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
@@ -1539,7 +1539,7 @@ export function regularAttemptDetail(p: Principal, attemptId: number) {
     cycleId: (a.cycle_id ?? null) as number | null,
     /** HSL-LT: Case mở · PA thêm của các Case của lượt — Lịch sử môn / Lịch sử lượt (như FT). */
     lichSuCase: lichSuCaseCua(rows[0].cases.map((c: { id: number }) => c.id)),
-    lopHienTai: lopHienTaiCua(a.student_id, a.class_id),
+    ...lopCuaLuot(p, a),
     /** LUOT-TEN-GV: GV môn được phân công của lớp lúc Test, từng môn của bảng (null = chưa phân công) — cùng luật danh sách lượt. */
     nguoiLam: nguoiLamCuaLuot(a.class_id, bang.programme.skills, a.kind, (k) => rows[0]?.skillSchedule?.find((x: any) => x.skill === k)?.weekStart),
     huy: huyCua(rows[0].status, history),

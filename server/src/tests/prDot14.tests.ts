@@ -2,6 +2,9 @@
  * PHÉP KIỂM ĐỢT 14 (N359 ② ③, N360, N368 ④, N369 — chủ SP 23/12): Admin đổi người viết Báo cáo PH · lớp cũ, HV cũ ở cuối · GV tìm và xem HV cùng chi nhánh ·
  * cảm xúc bình luận · ảnh đại diện. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 /** N368 ④: các đường GET của trang Hồ sơ HV được bật quyền xem cùng chi nhánh — thêm / bớt đường phải sửa ở đây. */
@@ -70,7 +73,31 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(!thuCo(adminCp), 'Admin CP: việc MB không bấm được');
     assert(!thuCo(admin, { key: `khai_bac:${viecBc.classId}`, group: 'khai_bac' }) && !thuCo(admin, { key: `lich-su:${viecBc.classId}`, group: 'missing_data' }), 'loại khác không bấm được');
     assert(ghiDe.doiDuoc(admin, cn, 'bc_ph') && ghiDe.doiDuoc(admin, cn, 'bc_ph_qh') && !ghiDe.doiDuoc(admin, cn) && !ghiDe.doiDuoc(admin, cn, 'cham'), 'doiDuoc theo loại');
-    assert(dongCua(admin, { nguoi: 'tat-ca' }).filter((x) => x.key === viecBc.key).every((x) => x.doiNguoi?.loai === 'bc_ph'), 'dòng Công việc của Admin mang cờ đổi người (panel đọc cờ này)');
+  }));
+
+  check('D14-2d · Admin không có dòng việc của GV: trang Báo cáo PH trả cờ đổi người + người đang được giao từng cột; Admin chi nhánh khác, GV, TVV không có cờ', () => thu(() => {
+    const admin = taiKhoan('admin', 'office_admin', 'MB'), nhan = taiKhoan('nhan', 'teacher', 'MB'), tvv = taiKhoan('tvv', 'consultant', 'MB');
+    const [, gv, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop);
+    const trang = (p: any) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(p.userId), cid, dot); };
+    const cot = (p: any) => trang(p).phan.flatMap((x: any) => x.gv).filter((g: any) => g.id === Number(gv));
+    assert(!dongCua(admin, { nguoi: 'tat-ca' }).some((x) => x.key === viecBc.key), 'Admin nay có dòng việc của GV: xem lại ca này');
+    assert(trang(admin).doiNguoi === true && trang(P.mbManager).doiNguoi === true, 'Admin, Head phải có cờ');
+    assert(cot(admin).length > 0 && cot(admin).every((g: any) => g.giao === null), 'chưa giao ai');
+    ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: viecBc.key, userId: nhan.userId, phuTrachCu: null });
+    assert(cot(admin).every((g: any) => g.giao?.id === nhan.userId && /^DOT14 NHAN/.test(g.giao.ten)), JSON.stringify(cot(admin)));
+    for (const p of [tvv, { userId: Number(gv) }]) { const t = trang(p); assert(t.doiNguoi === false && t.phan.every((x: any) => x.gv.every((g: any) => !('giao' in g))), 'người không đổi được: không cờ, không lộ người được giao'); }
+    assert(ma(() => trang(taiKhoan('admincp', 'office_admin', 'CP'))) === 403, 'Admin chi nhánh khác không mở được lớp');
+  }));
+
+  check('D14-2e · GV đang dạy lớp nhận thêm việc của GV khác cùng lớp, cùng đợt: hai dòng ghi phần khác nhau; dòng thường không ghi phần', () => thu(() => {
+    const ds = dongCua(P.mbManager, { nguoi: 'tat-ca' }).filter((x) => x.group === 'bao_cao_ph');
+    assert(ds.length && ds.every((x) => !x.kyNang), 'dòng thường không ghi phần');
+    const nhom = (x: any) => x.key.split(':').slice(2).join(':');
+    const a = ds.find((x) => ds.some((y) => nhom(y) === nhom(x) && y.ownerId !== x.ownerId)), b = a && ds.find((y) => nhom(y) === nhom(a) && y.ownerId !== a.ownerId);
+    assert(a && b, 'seed: cần hai GV cùng lớp × đợt');
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: a.key, userId: b.ownerId, phuTrachCu: null });
+    const cua = dongCua({ userId: b.ownerId }).filter((x) => x.group === 'bao_cao_ph' && nhom(x) === nhom(a));
+    assert(cua.length === 2 && cua.every((x) => x.kyNang?.length) && !cua[0].kyNang.some((k: string) => cua[1].kyNang.includes(k)), JSON.stringify(cua.map((x) => [x.key, x.kyNang])));
   }));
 
   check('D14-2c · chặn: Admin chi nhánh khác, GV, TVV 403; Admin đổi việc loại khác 403; Admin sửa người theo dõi 403; Head, Quản trị như cũ', () => thu(() => {
@@ -150,6 +177,11 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`).run(sid, ft, T, T);
     assert(!cuCua(gvLop).some((r) => r.id === sid) && hangCua(gvLop).filter((r) => r.id === sid).length === 1, 'quay lại lớp');
   }));
+
+  check('D14-3e · lớp thường không còn HV nào mà có HV cũ: bảng vẫn vẽ (nhóm "HV cũ" nằm trong bảng)', () => {
+    const goc = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', 'web/src/modules/classes/BangDiemLopThuong.tsx'), 'utf8');
+    assert(/const rongLoc = !rows\.length && !\(loc === 'tat-ca' && cu\.length\)/.test(goc), 'chữ rỗng thay cả bảng');
+  });
 
   check('D14-3d · vai khác không có nhóm HV cũ; GV không dạy lớp 403; GV vào lớp sau ngày HV rời: thấy tên, không mở được hồ sơ; HV đã lưu trữ thì hết', () => thu(() => {
     batDauPc('2026-01-05');
@@ -350,9 +382,11 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     const taiKhoanVai = (key: string) => { const r = mot(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id JOIN users u ON u.id = ur.user_id
        WHERE r.key = ? AND b.code = 'MB' AND ur.status = 'active' AND u.status = 'active' AND NOT EXISTS (SELECT 1 FROM user_roles x WHERE x.user_id = ur.user_id AND x.status = 'active' AND x.id != ur.id) LIMIT 1`, key); xoaNho(); return r ? loadPrincipal(r.id) : null; };
     const thay = (p: any, sid: number) => { xoaNho(); return qv.can(p, PERMISSIONS.STUDENT_VIEW, { studentId: sid }); };
+    /** N363: GV lớp cũ sửa được Case của lộ trình cũ — cặp thử phải là GV CHƯA TỪNG dạy lớp nào của HV (không chỉ "đang không xem được"). */
+    const tungDay = (u: number, sid: number) => !!mot('SELECT 1 AS co FROM teacher_assignments t JOIN enrollments e ON e.class_id = t.class_id WHERE t.user_id = ? AND e.student_id = ? LIMIT 1', u, sid);
     const coCase = new Map(tat(`SELECT a.student_id AS sid, MAX(sc.id) AS id FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.sos_level > 0 AND sc.status != 'cancelled' GROUP BY a.student_id`).map((r) => [r.sid, r.id]));
     const mb = HV_DANG('MB').sort((x, y) => Number(coCase.has(y.id)) - Number(coCase.has(x.id)));
-    const cap = gvMb.filter((g) => g.assignments.length).flatMap((g) => { const h = mb.find((x) => !thay(g, x.id)); return h ? [{ g, h }] : []; }).sort((x, y) => Number(coCase.has(y.h.id)) - Number(coCase.has(x.h.id)))[0];
+    const cap = gvMb.filter((g) => g.assignments.length).flatMap((g) => { const h = mb.find((x) => !thay(g, x.id) && !tungDay(g.userId, x.id)); return h ? [{ g, h }] : []; }).sort((x, y) => Number(coCase.has(y.h.id)) - Number(coCase.has(x.h.id)))[0];
     const xa = HV_DANG('HD')[0];
     assert(cap && coCase.has(cap.h.id) && xa, 'seed: GV MB + HV MB lớp khác có Case + HV HD');
     const { g, h } = cap, ck = await vao(g), sid = h.id as number;
@@ -369,6 +403,11 @@ export async function runPrDot14Tests(t: YThucTestKit) {
       const CHO = new Set(['chiXemCaCn']);
       const bat = Object.entries(d.viewer).filter(([k, v]) => v === true && !CHO.has(k)).map(([k]) => k);
       assert(!bat.length, `cờ ghi còn bật: ${bat.join(', ')}`);
+      /* Bấm thử 23/12: tên lớp là link chỉ khi người xem mở được trang lớp (cùng quyền `classOverview`). */
+      assert((await goi(ck, 'GET', `/classes/${h.lop}`)).status === 403 && d.dauHoSo.thongTin.lopId === h.lop && d.dauHoSo.thongTin.moLop === false, 'GV lớp khác: tên lớp không được là link');
+      const ckQl = await vao(P.mbManager), xemLop = async (c: string) => (await (await goi(c, 'GET', `/attempts/${luot}`)).json() as any).xemLop;
+      assert((await (await goi(ckQl, 'GET', `/students/${sid}`)).json() as any).dauHoSo.thongTin.moLop === true, 'Head: link');
+      assert((await xemLop(ck))?.length === 0 && (await xemLop(ckQl))?.length > 0, 'bài Test: danh sách lớp mở được');
       for (const [k, v] of [['PH', h.sdt], ['HV', h.phone]]) assert(!v || !tho.includes(String(v)), `lộ SĐT ${k}`);
       assert(!d.lienHe || Object.values(d.lienHe).every((v) => v == null || v === ''), `liên hệ: ${JSON.stringify(d.lienHe)}`);
       const c = await (await goi(ck, 'GET', `/cases/${coCase.get(sid)}`)).json() as any;

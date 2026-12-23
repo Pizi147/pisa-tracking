@@ -10,6 +10,7 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
   const mw: any = await import('../worklist/mywork.ts');
   const cfg: any = await import('../demoConfig.ts');
   const cdg: any = await import('../classes/chuDaGhi.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN83 — Báo cáo PH: GV cũ / GV mới theo số tuần giữ trong tháng');
@@ -154,6 +155,20 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     const sau = loadPrincipal(dongS.user_id);
     assert(!bc.quyenBc(sau, bc.docLop(lop)).gvCu().has(dot.ma), 'xong phần → đợt rời quyền GV cũ');
     assertThrows(() => bc.trangBaoCaoPh(sau, lop, dot.ma), /ngoài phạm vi|mình còn phải viết/, 'xong phần → GV cũ 403 ở đợt đó');
+  }));
+
+  check('N83-6 · Đợt 14 (bấm thử 23/12): GV cũ còn phần S được giao thêm phần của GV khác ở lớp cũ → mở, viết được đúng đợt + phần đó; phần khác vẫn 403', () => thu(() => {
+    const dot = bc.dotCuaLop(bc.docLop(lop)).ds.find((x: any) => x.loai === 'thang'), w = tuanThang(dot.ma.slice(6));
+    doiS(w[w.length - 1]);
+    cfg.setConfig('bc_ph_viec_gv_tu', dot.mo); xoaNho();
+    const cot = bc.trangBaoCaoPh(P.mbManager, lop, dot.ma).phan, gvL = cot.find((x: any) => x.khoa === 'listening').gv[0];
+    assert(gvL && gvL.id !== dongS.user_id, 'tiền đề: phần L có GV khác');
+    const cuaL = cot.filter((x: any) => x.gv.some((g: any) => g.id === gvL.id)).map((x: any) => x.khoa), ngoai = cot.map((x: any) => x.khoa).find((k: string) => k !== 'speaking' && !cuaL.includes(k));
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: `bc-ph:${gvL.id}:${lop}:${dot.ma}`, userId: dongS.user_id, phuTrachCu: null }); xoaNho();
+    const cu = loadPrincipal(dongS.user_id);
+    assert(bc.quyenBc(cu, bc.docLop(lop)).gvCu().get(dot.ma)?.has('speaking'), 'tiền đề: GV cũ còn phần S của mình');
+    for (const k of ['speaking', ...cuaL]) assert(bc.phanBaoCaoPh(cu, lop, dot.ma, k).viet, `${k}: GV cũ viết được`);
+    if (ngoai) assertThrows(() => bc.phanBaoCaoPh(cu, lop, dot.ma, ngoai), /phần mình viết/, 'phần không được giao vẫn 403');
   }));
 
   const homNayGoc = cfg.getConfig('demo_date');

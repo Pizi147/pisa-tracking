@@ -17,6 +17,7 @@ import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt 
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
+import { doiDuoc, ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import {
   MUC_BC, RATIO_PASS_THRESHOLD, addDaysIso, laLienTuc, mondayOfDate, owningMonthOf, VAI_XUAT_BC, boCuaDot, boPhanBc, docDiemSua, dotMacDinh, dotTruoc, dsDotLop, emDuDot, kieuLopBc, nhanDotBc, phanDu, tenTabBaoCaoPh, phanKhongCan, soNgayQuaHan,
 
@@ -397,7 +398,7 @@ export function napChung(p: Principal, classId: number, dotMa?: string | null) {
   const c = docLop(classId);
   const q = quyenBc(p, c);
   const homNay = demoToday();
-  const qv = !q.xem && !q.gvCu().size ? quaViecBc(p.userId, c, homNay) : null;
+  const qv = !q.xem ? quaViecBc(p.userId, c, homNay) : null;   // cả GV cũ còn phần của mình: việc được giao thêm ở lớp cũ vẫn mở được (bấm thử 23/12)
   if (!q.xem && !q.gvCu().size && !qv?.size) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
   if (!q.xem && dotMa && !q.gvCu().has(dotMa) && !qv?.has(dotMa)) throw forbidden('Bạn chỉ xem được đợt báo cáo mình còn phải viết ở lớp cũ.');
   const d = dotCuaLop(c, homNay);
@@ -434,8 +435,16 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
   const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
   /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ nhiều tuần hơn vẫn đứng tên, GV mới không (N359). */
-  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>) => bo.map((x) => ({
-    khoa: x.khoa, ngan: x.ngan, ten: x.ten, gv: gv.get(x.khoa) ?? [], cuaToi: toi.has(x.khoa),
+  /* N359 ②: người đổi được (Head, GĐCN, Admin chi nhánh, QT) nhận thêm người đang được giao của từng GV cột — ô Phụ trách của panel viết đổi tại chỗ
+     (Admin không có dòng việc của GV ở Công việc). Khoá việc = `bc-ph:{GV}:{lớp}:{đợt}`. */
+  const doiNguoi = doiDuoc(p, c.branch_id, 'bc_ph');
+  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>, dot?: string) => bo.map((x) => ({
+    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa),
+    gv: (gv.get(x.khoa) ?? []).map((g): { id: number; ten: string; giao?: { id: number; ten: string | null } | null } => {
+      if (!doiNguoi || !dot) return { id: g.id, ten: g.ten };
+      const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${c.id}:${dot}`);
+      return { id: g.id, ten: g.ten, giao: gd ? { id: gd.pt, ten: gd.ten } : null };
+    }),
   }));
   /* N281: `hanGoc` = hạn tính khi đợt đã sửa hạn (web: "Về mặc định"). */
   const dsDot = ds.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay), mo: x.mo, han: x.han, hanGoc: x.hanGoc ?? null, them: x.loai === 'them', ten: x.ten ?? null }));
@@ -443,7 +452,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const dsBo = q.quyetDot ? daBo.map((x) => ({ ma: x.ma, nhan: nhanDotBc(x, homNay) })) : [];
   /* LG-2: đợt thêm chưa tới ngày mở — mọi người xem lớp đều thấy "sắp mở {ngày}"; QL / Admin sửa / xoá. `id` = dòng `bao_cao_ph_dot`. */
   const dsSapMo = sapMo.map((x) => ({ ma: x.ma, id: Number(x.ma.slice(5)), nhan: nhanDotBc(x, homNay), ten: x.ten ?? null, mo: x.mo, han: x.han }));
-  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat };
+  const chungTrang = { lop: { id: c.id, ma: c.code, cn: c.branch_id, ft: lopFt(c), ct: c.programme_code ?? c.kind }, dsDot, dsBo, dsSapMo, quyetDot: q.quyetDot, vietHo: q.vietHo, xuat: q.xuat, doiNguoi };
   const daChon = dotMa ? dsBo.find((x) => x.ma === dotMa) ?? null : null;
   const sapChon = dotMa ? dsSapMo.find((x) => x.ma === dotMa) ?? null : !ds.length ? dsSapMo[0] ?? null : null;
   if (!ds.length || daChon || sapChon) {
@@ -464,7 +473,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
       .all(d.ma, classId, JSON.stringify(em.filter((e) => e.bo).map((e) => e.id))) as any[]) boBoi.set(r.student_id, { ten: r.full_name ?? null, luc: r.luc });
   }
   return {
-    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d)),
+    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d), d.ma),
     em: em.map((e) => ({ id: e.id, ten: e.ten, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };

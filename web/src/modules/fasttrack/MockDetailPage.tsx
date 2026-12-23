@@ -95,7 +95,7 @@ type Detail = {
   /** OV-12d: Case sinh từ lượt + Case trượt lại ở lượt — null = không có khối (GV chấm chéo, Admin). */
   caseLuot: CaseCua[] | null;
   /** HSL-MAY-CHU: lớp đang học khi em đã rời lớp của lượt (`classCode` = lớp lúc Test); null = còn ở lớp đó. */
-  lopHienTai?: { id: number; code: string } | null;
+  lopHienTai?: { id: number; code: string } | null; /** Lớp người xem mở được — chỉ các lớp này là link. */ xemLop: number[];
   /** HSL-MAY-CHU (N10): lượt S Ex của em trong các tuần của lượt — chỉ đọc, ngoài Overall / SOS. */
   sEx?: { id: number; tuan: string; diem: number | null; nguoiCham: string | null }[];
   /** HSL-FT: Case mở · PA thêm của các Case trên — Lịch sử kỹ năng / Lịch sử lượt. */
@@ -392,7 +392,7 @@ export default function MockDetailPage() {
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
             {d.loTrinh && <NhanGt n={t('Lộ trình')} g={<span className="tabular-nums">{d.mt0 ? d.loTrinh.nhan : `${d.loTrinh.nhan} · MT${d.attemptNo}`}</span>} />}
-            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} />} />
+            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.classId !== null && d.classCode ? { id: d.classId, code: d.classCode } : null} nay={d.lopHienTai ?? null} xem={d.xemLop} />} />
             {!d.period && <NhanGt n={t('Lịch')} g={<span className="tabular-nums">{t('Chưa chốt tuần')}</span>} />}
             {/* N204 ①: lượt dời vì vắng / nghỉ → tuần gốc (đậm) + tuần bù (trùng gốc thì không hiện, như trước). */}
             {d.period?.goc && d.period.goc !== d.period.weekStart && <NhanGt n={t('Lịch')} g={<TuanGoc goc={d.period.goc} hien={d.period.weekStart} homNay={homNay} />} />}
@@ -1034,11 +1034,11 @@ export function MuiMoDong({ mo }: { mo: boolean }) {
 }
 
 /** "Lớp lúc Test" (mockup ⑦ C1 · C2, R7.4): mã lớp là link hồ sơ lớp; em đã chuyển lớp thì thêm "· nay {lớp}" cũng là link. FT + lớp thường. */
-export function LopLucTest({ lop, nay }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null }) {
+export function LopLucTest({ lop, nay, xem }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null; xem: readonly number[] }) {
   return (
     <>
-      {lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline hover:underline">{lop.code}</Link> : '—'}
-      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline hover:underline">{nay.code}</Link></span>}
+      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline hover:underline">{lop.code}</Link> : '—'}
+      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} {xem.includes(nay.id) ? <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline hover:underline">{nay.code}</Link> : nay.code}</span>}
     </>
   );
 }

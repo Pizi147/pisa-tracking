@@ -910,7 +910,7 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     assert(mw.lamThayCua(P.lrTeacher, [viec])(viec) === false, 'GV không viết hộ');
     /* web: panel việc ở Công việc chọn phần qua hàm này, nhận chủ việc từ dòng việc */
     const goc = (f: string) => fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..', f), 'utf8');
-    assert(/phanCuaViecBc\(data\.phan, nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec dùng phanCuaViecBc');
+    assert(/phanCuaViecBc\(data\.phan, gvKhoa \|\| nguoi, toiId\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'PanelVietBcViec lấy phần theo GV trong khoá việc (Đợt 14: việc giao cho người khác vẫn là phần của GV đó)');
     assert(/<PanelVietBcViec [^>]*nguoi=\{it\.ownerId/.test(goc('web/src/modules/congViec/PanelViec.tsx')), 'PanelViec truyền chủ việc');
     /* PTA 30/11: lưu một em đổi đủ ↔ chưa đủ → việc "Viết Báo cáo PH" đổi số → badge / Công việc biết bản cũ (gộp, không tải lại ngay); Đặt nhanh chỉ đặt mức, không đổi "đủ". */
     assert(/const duTruoc = phanDu\(phan, moi\.daLuu\);[\s\S]{0,700}if \(r\.du !== duTruoc\) invalidateGop\('\/my-work'\)/.test(goc('web/src/modules/classes/TabBaoCaoPh.tsx')), 'lưu đổi đủ → vô hiệu gộp /my-work');
