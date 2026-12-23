@@ -1,5 +1,5 @@
 /**
- * THƯ NHẮC VIỆC 7 GIỜ SÁNG THỨ HAI (Đợt 15 — N361, N368 ③, khung v59 `thu`). Netlify gọi hàm `thu-nhac` theo LICH_THU_NHAC (giờ UTC = 07:00 – 07:25 thứ Hai
+ * THƯ NHẮC VIỆC 7 GIỜ SÁNG THỨ HAI (Đợt 15 — N361, N368 ③, khung v59 `thu`). Netlify gọi hàm `thu-nhac` theo LICH_THU_NHAC (giờ UTC = 07:00 – 07:55 thứ Hai
  * giờ VN); mỗi lượt làm tiếp những người chưa có dòng `thu_nhac` của tuần, nên hết giờ giữa chừng hay chạy lặp đều không gửi hai lần.
  * Đổi lịch thì sửa CẢ hằng số này lẫn `netlify.toml` (phép kiểm so hai chỗ).
  *
@@ -23,10 +23,10 @@ import { PERMISSIONS } from '../../../shared/domain/people.ts';
 import { donViDem, laDuyetHanVh, laTheoDoiBc } from '../../../shared/domain/tongQuan.ts';
 import { mondayOfDate } from '../../../shared/domain/week.ts';
 
-export const LICH_THU_NHAC = '0,5,10,15,20,25 0 * * 1';
+export const LICH_THU_NHAC = '*/5 0 * * 1';
 /** Netlify cắt hàm định kỳ ở giây 30: giây 20 thôi nhận người mới, thư đang gửi (≤ 8 giây) còn kịp xong. */
 const HAN_LUOT_MS = 20_000;
-/** Gửi cùng lúc mấy thư: 85 người gửi từng thư một thì sáu lượt không kịp. */
+/** Gửi cùng lúc mấy thư: đợi Gmail từng thư một thì mỗi lượt chỉ kịp vài người. */
 const GUI_CUNG_LUC = 5;
 const TOI_DA_DONG = 15;
 

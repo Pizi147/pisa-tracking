@@ -1,6 +1,6 @@
 /**
  * HÀM ĐỊNH KỲ CỦA BẢN CHÍNH — thư nhắc việc 7 giờ sáng thứ Hai (N361, N368 ③). Lịch ở `netlify.toml` (`[functions."thu-nhac"]`). Không có logic
- * nghiệp vụ ở đây: mọi thứ ở `server/src/ops/thuNhacViec.ts`. Kết quả in ra log (Netlify › Logs › Functions › thu-nhac); `conLai` khác 0 ở lượt 07:25 = còn người chưa nhận.
+ * nghiệp vụ ở đây: mọi thứ ở `server/src/ops/thuNhacViec.ts`. Kết quả in ra log (Netlify › Logs › Functions › thu-nhac); `conLai` khác 0 ở lượt 07:55 = còn người chưa nhận.
  */
 import { guiThuNhac } from '../../server/src/ops/thuNhacViec.ts';
 
