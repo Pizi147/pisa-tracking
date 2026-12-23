@@ -88,6 +88,26 @@ Trang nặng lợi nhiều (hồ sơ lớp của Head 32 % / 26 %), trang Case g
 4. **Cỡ trả lời:** lô lớn nhất là QT Công việc "Tất cả", khoảng 5,9 MB, chia ba còn khoảng 2 MB mỗi lời gọi. Chưa biết trần của Turso. Vượt trần thì lô hỏng, trang đọc lẻ và vẫn đúng, nhưng cứ hai lần mở lại tốn thêm một lô hỏng; log có dòng `[turso] gửi … câu của lần mở trước hỏng`.
 5. **Câu gửi thừa:** lần mở ngay sau khi hàm mất các bảng nhớ sẵn dùng nhiều câu hơn, nên lần kế gửi thừa khoảng 5–20 câu rồi tự chỉnh.
 
+## Để bấm thử cuối
+
+Chủ SP chuyển lượt bấm thử về cuối, sau khi xong hết (N392). Chưa ai bấm tay phần này.
+
+Phải bấm trên máy chủ nối Turso giả (`tests/hranaGia.ts`, cách nối như `scripts/do-turso-gia.mjs`). App chạy trên tệp cục bộ không đi qua phần nhớ câu, bấm ở đó không thử được gì của Việc 1.
+
+Mỗi ca mở trang hai lần trước rồi mới thao tác, để lần sau đi bằng danh sách đã nhớ.
+
+| Vai | Bấm | Phải thấy |
+|---|---|---|
+| GVCN | Nhập điểm một HV, mở lại hồ sơ HV và lớp | Điểm mới ở cả hai nơi |
+| Head | Giao một việc, rồi mở Công việc của người nhận | Việc mới có ngay |
+| GVCN | Xong một việc, tải lại Công việc, rồi Hoàn tác | Việc rời danh sách, Hoàn tác thì trở lại |
+| Quản trị | Đổi góc nhìn sang GVCN rồi đổi về | Mỗi góc nhìn đúng danh sách của nó |
+| GVCN + Head | Hai trình duyệt cùng mở một Case, một bên sửa, bên kia tải lại | Bên kia thấy nội dung mới |
+| GVCN | Đăng xuất, người khác đăng nhập trên cùng trình duyệt | Không còn gì của người trước |
+| GVCN | Để máy qua đêm, sáng mở lại Công việc | Việc và hạn theo ngày mới |
+
+Phép kiểm máy đã có: sửa / thêm / xoá dòng từ nơi khác (CT-2), đổi góc nhìn, đổi quyền, hết phiên (CT-3), hai người cùng địa chỉ (CT-5). Chưa có: ca để máy qua đêm, mới chỉ có ngày nằm trong khoá.
+
 ## Để sau
 
 - Gửi kèm danh sách cùng câu kiểm phiên: bớt thêm một lần chờ mỗi trang. Chưa làm vì phải gửi trước khi biết phiên còn hợp lệ.
