@@ -113,9 +113,22 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     assert(nhan.host === 'smtp.gmail.com' && nhan.port === 465 && nhan.secure === true && nhan.auth.pass === 'abcdefghijklmnop' && nhan.connectionTimeout === 8000, 'cấu hình nối');
     assert(nhan.thu.from.name === 'PISA Tracking' && nhan.thu.from.address === that.MAIL_USER && nhan.thu.to === thuMau.toi && nhan.thu.text === thuMau.chu, 'thư');
     const treo = () => ({ sendMail: () => new Promise(() => {}), close() {} });
-    const bd = Date.now();
-    await batLog(async () => { e = await voiEnv(that, () => loiCuaA(() => thuSvc.guiThu(thuMau, { taoNoi: treo, hanMs: 60 }))); });
-    assert(e?.status === 502 && Date.now() - bd < 2000, `treo: ${e?.status} sau ${Date.now() - bd} ms`);
+    /* Đồng hồ giả: chỉ hạn `hanMs` mới kết thúc được lời gọi treo, máy nhanh hay chậm đều một kết quả. */
+    const { mock } = await import('node:test');
+    const nghi = () => new Promise((r) => setImmediate(r));
+    let xongTreo = false;
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      await batLog(async () => {
+        const goi = voiEnv(that, () => loiCuaA(() => thuSvc.guiThu(thuMau, { taoNoi: treo, hanMs: 60 }))).then((x: any) => { e = x; xongTreo = true; });
+        await nghi(); mock.timers.tick(59); await nghi();
+        assert(!xongTreo, 'chưa tới hạn đã trả lời');
+        mock.timers.tick(1); await nghi();
+        assert(xongTreo, 'tới hạn 60 ms mà vẫn treo');
+        await goi;
+      });
+    } finally { mock.timers.reset(); }
+    assert(e?.status === 502, `treo: ${e?.status}`);
     let gui = 0;
     await voiEnv(that, () => thuSvc.guiThu(thuMau, { taoNoi: () => ({ sendMail: async () => { gui += 1; }, close() {} }) }));
     assert(gui === 1, 'gửi được thì không ném');
