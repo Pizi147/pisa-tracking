@@ -6,7 +6,7 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "-e",
-        "process.env.PORT='4000'; require('child_process').spawn('npm', ['run', 'dev'], { stdio: 'inherit', shell: true }).on('exit', (c) => process.exit(c ?? 0))"
+        "process.env.PORT='4000'; process.env.MAIL_GIA='1'; require('child_process').spawn('npm', ['run', 'dev'], { stdio: 'inherit', shell: true }).on('exit', (c) => process.exit(c ?? 0))"
       ],
       "port": 5173
     },

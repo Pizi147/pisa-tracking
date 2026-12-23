@@ -120,3 +120,16 @@ export function cauHinhDay(env: NodeJS.ProcessEnv = process.env): CauHinhDay {
   const chuDe = env.VAPID_SUBJECT?.trim() ?? '';
   return { bat: !!khoaCong && !!khoaRieng && /^(mailto:|https:\/\/)/.test(chuDe), khoaCong, khoaRieng, chuDe };
 }
+
+/**
+ * Đợt 15 (N368 ②): thư gửi từ Gmail của trung tâm. Khoá ứng dụng chỉ đọc ở đây (chủ SP đặt trên Netlify), KHÔNG in ra log / phản hồi.
+ * Google hiện khoá theo nhóm 4 chữ → bỏ khoảng trắng. Thiếu một trong hai biến → tắt.
+ * `MAIL_GIA` (`1` = giữ thư trong bộ nhớ, `loi` = luôn lỗi) chỉ cho dev / phép kiểm / ảnh chụp — bản chính bỏ qua.
+ */
+export type CauHinhThu = { bat: boolean; nguoiGui: string; khoa: string; gia: '' | '1' | 'loi' };
+export function cauHinhThu(env: NodeJS.ProcessEnv = process.env): CauHinhThu {
+  const nguoiGui = env.MAIL_USER?.trim() ?? '';
+  const khoa = env.MAIL_APP_PASSWORD?.replace(/\s+/g, '') ?? '';
+  const gia = !laBanChinh(env) && (env.MAIL_GIA === '1' || env.MAIL_GIA === 'loi') ? env.MAIL_GIA : '';
+  return { bat: !!gia || (!!nguoiGui && !!khoa), nguoiGui, khoa, gia };
+}

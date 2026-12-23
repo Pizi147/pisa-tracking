@@ -4150,10 +4150,7 @@ api.get('/auth/info', wrap(() => ({
 api.get('/me/profile', requireAuth, wrap((req) => accountSvc.myProfile(principalOf(req))));
 api.patch('/me/profile', requireAuth, wrap((req) => accountSvc.updateProfile(principalOf(req), req.body ?? {}, req.sessionToken)));
 
-api.get('/admin/accounts', requireAuth, wrap((req) => ({
-  rows: accountSvc.listAccounts(principalOf(req)),
-  pending: accountSvc.pendingQueue(principalOf(req)),
-})));
+api.get('/admin/accounts', requireAuth, wrap((req) => accountSvc.trangTaiKhoan(principalOf(req))));
 api.post('/admin/accounts', requireAuth, wrap((req) => accountSvc.createAccount(principalOf(req), req.body ?? {})));
 /** Tài khoản › ⋯ › Sửa thông tin — CHỈ Quản trị hệ thống (07/10): họ tên, email đăng nhập, điện thoại, chức danh, email khác. */
 api.patch('/admin/accounts/:id', requireAuth, wrap((req) => accountSvc.adminUpdateAccount(principalOf(req), pInt(req, 'id'), req.body ?? {})));

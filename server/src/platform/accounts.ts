@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
+import { cauHinhThu } from '../moiTruong.ts';
 import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt } from '../../../shared/domain/index.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
@@ -729,6 +730,11 @@ export function setUserPermissions(p: Principal, userId: number, items: {
     }
     return { ok: true, them, bot };
   });
+}
+
+/** Trang Quản trị › Tài khoản. `thuTat`: thiếu khoá Gmail nên không ai đăng ký / lấy lại mật khẩu được (Đợt 15) — chỉ một cờ, không trả giá trị. */
+export function trangTaiKhoan(p: Principal) {
+  return { rows: listAccounts(p), pending: pendingQueue(p), thuTat: !cauHinhThu().bat };
 }
 
 /** Danh sách tài khoản kèm vai, phạm vi và quyền cấp riêng — dữ liệu cho màn quản trị. */

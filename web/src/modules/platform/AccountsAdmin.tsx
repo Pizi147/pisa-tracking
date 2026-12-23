@@ -58,7 +58,7 @@ type Pending = {
 export function AccountsAdmin() {
   const toast = useToast();
   const branches = useApi<Branch[]>('/ref/branches');
-  const accounts = useApi<{ rows: Account[]; pending: Pending[] }>('/admin/accounts');
+  const accounts = useApi<{ rows: Account[]; pending: Pending[]; thuTat?: boolean }>('/admin/accounts');
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   /** PR-XOA: nút lọc trên bảng — mặc định "Đang dùng"; "Đã xoá" là tài khoản xoá mềm (còn dấu vết). */
@@ -188,6 +188,7 @@ export function AccountsAdmin() {
 
   return (
     <div className="space-y-4">
+      {accounts.data?.thuTat && <p className="m-0 text-[13px] text-amber-200" role="status">{t('Chưa gửi được thư: thiếu khoá Gmail')}</p>}
       {/* PR-DUYET (K1-52, K5-63): duyệt tài khoản ở đây, ngoài hộp Chờ duyệt — việc của Quản trị. GD-17c (lời 40): 0 việc thì không hiện khối / dòng này. */}
       {pending.length > 0 && (
         <Card title={<span data-hd="qt-dang-ky">{t('Đăng ký chờ duyệt')} <span className="ml-1 inline-flex align-middle"><BadgeMo so={pending.length} /></span></span>}
