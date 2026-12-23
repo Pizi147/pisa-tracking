@@ -10,7 +10,7 @@ import { moTursoGia, type TursoGia } from './prDot19.tests.ts';
 import { TRAN_LUOT_GHI } from './tocDoDuong.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
-const { oDiem: TRAN_O_DIEM, phanCong: TRAN_PHAN_CONG } = TRAN_LUOT_GHI;
+const { oDiem: TRAN_O_DIEM, phanCong: TRAN_PHAN_CONG, chuyenLop: TRAN_CHUYEN_LOP } = TRAN_LUOT_GHI;
 
 type Ban = { ten: string; gop: boolean; gia: TursoGia; c: Database.Database; tep: Database.Database; duong: string; thuMuc: string };
 type Tra = { ma: number; than: string; luot: number; cau: string[] };
@@ -194,6 +194,42 @@ export async function runPrDot21aTests(t: YThucTestKit) {
         }
       });
       assert(motLop >= 3 && haiLop >= 1 && cho >= 1 && hoan >= 2 && (ma[409] ?? 0) >= 4 && cuNhieu > TRAN_PHAN_CONG, `ca vô nghĩa: ${JSON.stringify({ motLop, haiLop, cho, hoan, ma, cuNhieu })}`);
+      assert(!sai.length && !vuot.length, [...vuot, ...sai].join('\n      '));
+    });
+
+    await checkAsync(`GG-11 · chuyển lớp một HV "Ngay hôm nay" (đi, về lớp cũ, lớp đích sai) + Hoàn tác, và từ tuần sau: câu trả lời và MỌI bảng giống bản cũ; không quá ${TRAN_CHUYEN_LOP} lượt mạng`, async () => {
+      const lop = (await trangPc()).lop.map((l) => l.id as number);
+      const hv = moi.tep.prepare(`SELECT student_id AS s, class_id AS c FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?)) ORDER BY (student_id * 7919) % 1009 LIMIT 10`).all(JSON.stringify(lop)) as { s: number; c: number }[];
+      const tuan = mot('SELECT week_start AS t FROM report_periods WHERE week_start > ? ORDER BY week_start LIMIT 1 OFFSET 1', demoToday()).t.slice(0, 10) as string;
+      const vuot: string[] = []; let xong = 0, hoan = 0, sau = 0, chot = 0, chotHoan = 0, cuNhieu = 0;
+      const { sai, ma } = await chayDoi(async (lam) => {
+        for (const [n, h] of hv.entries()) {
+          const dich = lop.filter((x) => x !== h.c), url = `/students/${h.s}/transfer`, den = dich[(n * 5) % dich.length];
+          if (n % 4 === 3) { const [x] = await lam(HEAD, 'POST', url, { toClassId: den, tuan, lyDo: 'đổi giờ' }); if (x.ma === 200) sau++; }
+          const [x, y] = await lam(HEAD, 'POST', url, { toClassId: den, tuan: demoToday(), lyDo: 'đổi giờ' });
+          if (n % 5 === 0) await lam(HEAD, 'POST', url, { toClassId: den, tuan: demoToday(), lyDo: 'lần hai' });   // đã ở lớp đó
+          if (x.ma !== 200) continue;
+          xong++; cuNhieu = Math.max(cuNhieu, y.luot);
+          if (x.luot > TRAN_CHUYEN_LOP) vuot.push(`HV ${h.s}: ${x.luot} lượt mạng, ${x.cau.length} câu (đường cũ ${y.luot})`);
+          const dao = JSON.parse(x.than).dao;
+          if (n % 2 && dao) { const [r] = await lam(HEAD, 'POST', `/students/${h.s}/hoan-tac-chuyen-ngay`, { dao }); if (r.ma === 200) hoan++; }
+          else if (n % 5) await lam(HEAD, 'POST', url, { toClassId: h.c, tuan: demoToday(), lyDo: 'về lớp cũ' });
+        }
+        /* Chốt cả lớp thường "Ngay hôm nay" (dùng chung `chuyenNgayCoHoanTac`) rồi Hoàn tác. */
+        for (const l of moi.tep.prepare('SELECT id, programme_code AS ct FROM classes WHERE is_fast_track = 0 AND id IN (SELECT value FROM json_each(?)) ORDER BY id').all(JSON.stringify(lop)) as any[]) {
+          if (chot >= 2) break;
+          const em = (moi.tep.prepare("SELECT student_id AS s FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 3").all(l.id) as any[]).map((x) => x.s);
+          const dich = moi.tep.prepare("SELECT id FROM classes WHERE programme_code = ? AND id <> ? AND id IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1").get(l.ct, l.id, JSON.stringify(lop)) as any;
+          if (em.length < 2 || !dich) continue;
+          const [x] = await lam(HEAD, 'POST', `/classes/${l.id}/transition`, { tuanChung: demoToday(), dongs: em.map((studentId) => ({ studentId, huong: 'hoc_lai', toClassId: dich.id, lyDo: 'học lại' })) });
+          const kq = x.ma === 200 ? JSON.parse(x.than) : null;
+          if (!kq?.dao) continue;
+          chot++;
+          if ((await lam(HEAD, 'POST', `/classes/${l.id}/hoan-tac-chuyen-ngay`, { dao: kq.dao }))[0].ma === 200) chotHoan++;
+        }
+      });
+      assert(chot >= 1 && chotHoan >= 1, `không chốt được lớp thường nào: ${chot} · Hoàn tác ${chotHoan}`);
+      assert(xong >= 6 && hoan >= 2 && sau >= 1 && (ma[400] ?? 0) >= 1 && cuNhieu > TRAN_CHUYEN_LOP, `ca vô nghĩa: ${JSON.stringify({ xong, hoan, sau, ma, cuNhieu })}`);
       assert(!sai.length && !vuot.length, [...vuot, ...sai].join('\n      '));
     });
 
