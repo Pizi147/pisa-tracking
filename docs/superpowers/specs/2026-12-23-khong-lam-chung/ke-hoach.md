@@ -20,6 +20,7 @@
 - Phép kiểm cũ: phần nào làm đỏ thì phần đó sửa. 16a: các tệp về khoá gộp, link, số dòng. 16c: `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`. 16b: các tệp soi bảng và đường ghi đã gỡ, `scripts/`, băm `tocDo.run.ts`. Tệp chung `run.ts`, `shared/i18n/en.ts` chỉ thêm dòng.
 - 16a và 16c xong thì viết `ban-giao-dot-16a.md` / `-16c.md`, nhắn "PTA Plan" sha. Không bấm thử, không check đầy đủ, không push, không PR.
 - 16b khép đợt: gộp nhánh 16c và main vào nhánh của mình, rồi mới làm Việc 5 (thứ tự "Việc tiếp ›" nằm ở `HoTroHocVienTab.tsx`), chờ PTA xếp lượt check, mở MỘT PR. Không bấm thử trước khi chủ SP duyệt (N392): chỗ ghi "bấm thử" ở bảng dưới thì viết phép kiểm máy nếu được, còn lại ghi vào mục "Để bấm thử cuối" của tệp bàn giao.
+- 16b làm thêm (PTA 24/12, từ 16c): bảng Công việc mở ở "Tất cả", khi việc đã xong tải về thì cột Lớp giãn khoảng 9 px, cả danh sách xê dịch. Giữ bề rộng cột ổn định trước và sau khi tải.
 
 ## Luật làm việc
 
