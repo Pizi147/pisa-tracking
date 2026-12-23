@@ -2958,8 +2958,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .dyc-mo .dyc-duoi { display: contents; }
   .dyc-ai { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-weight: 600; }
   .dyc-ai .dyc-lop { font-size: 13px; font-weight: 500; color: var(--text-dim); }
-  .dyc-nh { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-dim); }
-  .dyc-nh .dyc-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-strong); font-size: 12px; font-weight: 600; line-height: 1; color: var(--text-dim); }
+  .dyc-nh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; color: var(--text-dim); }
+  .dyc-nh .dyc-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid var(--line-strong); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--text-dim); }
   .dyc-lq { font-size: 13px; color: var(--text-dim); }
   .dyc-lop2, .dyc-sos2 { display: none; }
   .dyc-hn { justify-self: end; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-dim); }
