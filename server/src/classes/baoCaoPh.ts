@@ -345,7 +345,7 @@ function tuanCuaThang(ym: string): string[] {
 }
 /**
  * N83 (chủ SP 30/11) — MỘT hàm chọn NGƯỜI NHẬP mỗi phần của một đợt (tab, quyền viết, việc GV, Sắp tới, xuất cùng hàm):
- *  · đợt tháng: người giữ phần TỪ 3 TUẦN trở lên trong tháng của đợt; không ai đủ 3 (2–2, GV cũ < 3) → người giữ tuần cuối có người trong tháng (GV mới);
+ *  · đợt tháng (N359, chủ SP 23/12): người giữ phần NHIỀU TUẦN NHẤT trong tháng của đợt; bằng nhau → người có tuần giữ cuối muộn hơn (GV mới); vẫn bằng (dạy cùng lúc) → cả hai;
  *  · đợt Progress / Final / QL thêm (PTA 30/11): người giữ phần ở ngày mở đợt (tuần thi — khớp người chấm);
  *  · không ai → người giữ ở hạn đợt, rồi người đang giữ hôm nay. Hai GV cùng phần cùng lúc: cả hai. Đổi GV giữa tuần: tuần tính theo người giữ thứ Hai. `dong` = dòng của MỘT lớp.
  */
@@ -358,10 +358,10 @@ export function nguoiPhanDot(dong: readonly DongPcBc[], d: Pick<DotBc, 'loai' | 
     let chon: DongPcBc[] = [];
     if (d.loai === 'thang') {
       const tuan = tuanCuaThang(d.ma.slice(6));
-      const dem = new Map<number, number>();
-      for (const t of tuan) for (const u of new Set(luc(t).map((r) => r.userId))) dem.set(u, (dem.get(u) ?? 0) + 1);
-      chon = rs.filter((r) => (dem.get(r.userId) ?? 0) >= 3);
-      for (let i = tuan.length - 1; !chon.length && i >= 0; i--) chon = luc(tuan[i]);
+      const diem = new Map<number, number>();   // số tuần × 10 + thứ tự tuần giữ cuối (tháng ≤ 5 tuần) — so số tuần trước, tuần cuối sau
+      tuan.forEach((t, i) => { for (const u of new Set(luc(t).map((r) => r.userId))) diem.set(u, (Math.floor((diem.get(u) ?? 0) / 10) + 1) * 10 + i); });
+      const nhat = Math.max(0, ...diem.values());
+      chon = rs.filter((r) => diem.has(r.userId) && diem.get(r.userId) === nhat);
     } else chon = luc(d.mo);
     if (!chon.length) chon = luc(d.han);   // rà #2353 P2-2: không ai → người giữ ở hạn đợt, rồi mới hôm nay
     if (!chon.length) chon = luc(homNay);
@@ -433,7 +433,7 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
   const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
-  /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ ≥ 3 tuần vẫn đứng tên, GV mới không. */
+  /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ nhiều tuần hơn vẫn đứng tên, GV mới không (N359). */
   const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>) => bo.map((x) => ({
     khoa: x.khoa, ngan: x.ngan, ten: x.ten, gv: gv.get(x.khoa) ?? [], cuaToi: toi.has(x.khoa),
   }));

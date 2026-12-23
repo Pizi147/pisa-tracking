@@ -1,5 +1,5 @@
 /**
- * N83 (chủ SP 30/11) — Báo cáo PH: người nhập mỗi phần theo số tuần giữ trong tháng của đợt (≥ 3 tuần → người đó; 2–2 / GV cũ < 3 → GV mới);
+ * N83, sửa bởi N359 (chủ SP 23/12) — Báo cáo PH: người nhập mỗi phần = người giữ NHIỀU TUẦN NHẤT trong tháng của đợt; bằng nhau → GV mới;
  * đợt Progress / Final / QL thêm → người giữ ở ngày mở đợt (PTA 30/11). Một hàm (`nguoiPhanDot`) cho tab, quyền viết, việc GV, Sắp tới, xuất.
  */
 export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows: any; conn: any; P: any; classId: (c: string) => number }) {
@@ -59,6 +59,27 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     assert(bc.nguoiPhanDot([
       { classId: 1, userId: 10, ten: 'A', k: 'speaking', tu: '2026-01-01', den: null }, { classId: 1, userId: 20, ten: 'B', k: 'speaking', tu: '2026-01-01', den: null },
     ], dot, '2026-11-30').get('speaking').length === 2, 'hai GV cùng phần');
+  });
+
+  check('N359-1 · đợt tháng: nhiều tuần nhất; bằng nhau → người giữ tuần muộn hơn; dạy song song cả tháng → cả hai; không ai → như cũ', () => {
+    const chay = (ym: string, ds: [number, number, number | null][]) => {   // [người, từ tuần thứ, tới trước tuần thứ (null = còn dạy)]
+      const w = tuanThang(ym);
+      return bc.nguoiPhanDot(ds.map(([id, tu, den]) => ({ classId: 1, userId: id, ten: String(id), k: 'speaking', tu: w[tu] ?? d.addDaysIso(w[w.length - 1], 7), den: den === null ? null : w[den] })),
+        { loai: 'thang', ma: `thang:${ym}`, mo: `${ym}-20`, han: `${ym}-28` }, '2027-02-01').get('speaking').map((x: any) => x.id).join();
+    };
+    const t4 = '2026-11', t5 = ['2026-08', '2026-09', '2026-10', '2026-12', '2027-01'].find((m) => tuanThang(m).length === 5)!;
+    const ca: [string, string, [number, number, number | null][], string][] = [
+      ['4 tuần 3–1', t4, [[1, 0, 3], [2, 3, null]], '1'],
+      ['4 tuần 2–2', t4, [[1, 0, 2], [2, 2, null]], '2'],
+      ['4 tuần 1–3', t4, [[1, 0, 1], [2, 1, null]], '2'],
+      ['5 tuần 2–2–1', t5, [[1, 0, 2], [2, 2, 4], [3, 4, null]], '2'],
+      ['5 tuần 2–trống–1–1', t5, [[1, 0, 2], [2, 3, 4], [3, 4, null]], '1'],
+      ['song song cả tháng', t4, [[1, 0, null], [2, 0, null]], '1,2'],
+      ['A cả tháng, B cùng dạy từ tuần 2', t4, [[1, 0, null], [2, 1, null]], '1'],
+      ['không ai trong tháng', t4, [[1, 9, null]], '1'],
+    ];
+    const sai = ca.map(([ten, ym, ds, muon]) => [ten, chay(ym, ds), muon]).filter(([, a, b]) => a !== b);
+    assert(!sai.length, sai.map((x) => `${x[0]}: ra ${x[1]}, cần ${x[2]}`).join(' · '));
   });
 
   /* Tích hợp: lớp FT MB, phần S — dòng cũ kết thúc ở tuần i của tháng đợt, GV khác nhận từ tuần đó. */
