@@ -2,7 +2,7 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N394** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
+Số kế tiếp: luật **N395** · mockup **v64** · đợt **Đợt 22** · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
@@ -32,6 +32,8 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm HV chưa có hồ sơ đúng trên web trước khi chạy lệnh lịch MT (Monbay dòng 216; Uông Bí dòng 29, 72, 162, 166).
 
 ## Hàng việc
+
+0. **N394 (24/12): web tự sang ngày mới sau nửa đêm.** PR nhỏ riêng từ main, Opus 5.6 · high (B: Sonnet 5.6 · high). Đã đưa thẻ mở phiên cho chủ SP; chủ SP duyệt mới gộp.
 
 Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc. Từ ngày sau: ban ngày một check cả máy (K20).
 
