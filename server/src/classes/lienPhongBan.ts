@@ -513,7 +513,7 @@ const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, s
 };
 
 /** Đợt 13 (N367): trang Cuối khoá — ai nhận việc nếu chốt các HV của lớp (`viecChotLop` dựng danh sách theo lựa chọn). Mọi câu theo LÔ, không câu theo HV. */
-export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; tuanFinal: string | null }, hv: readonly { id: number; tvv: number | null; vao: string }[], soLopDich: number): NguonChotLop {
+export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; tuanFinal: string | null }, hv: readonly { id: number; tvv: number | null; vao: string }[], soLopChia: number): NguonChotLop {
   const conn = db();
   const r = conn.prepare(`SELECT EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = ?1 AND ta.status = 'active' AND ta.skill IS NOT NULL AND ta.is_core = 0) AS bm,
       (SELECT MIN(l.han_gvcn) FROM lenh_chuyen_lop l JOIN students k ON k.id = l.student_id WHERE l.lop_nguon_id = ?1 AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL AND k.status = 'active' AND ${CO_PHIEU_SQL('l')}) AS han`).get(lop.id) as { bm: number; han: string | null };
@@ -521,16 +521,17 @@ export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; 
   const final = new Map((conn.prepare(`SELECT v.student_id AS sid, MIN(v.id) AS id, v.han_chon AS han, v.phu_trach_id AS pt, v.nguoi_luat AS luat FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN assessment_attempts a ON a.id = x.attempt_id
       WHERE v.student_id IN (${DS_JSON}) AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NULL AND x.kind = 'bao_ph_tvv' AND a.kind = 'final' GROUP BY v.student_id`).all(J(hv.map((s) => s.id))) as any[]).map((x) => [x.sid as number, x]));
   const bg = phuTrachChinh([lop.id]).get(lop.id) ?? null, giao = giaoCua('ban_giao', lop.id), head = headCua(lop.cn);
-  const leads = lop.cn ? nhomVaiCn('lead_consultant', lop.cn) : [];
+  const tvvCua = (s: (typeof hv)[number]) => final.get(s.id)?.pt ?? (s.tvv && tvvConVai(s.tvv, lop.cn) ? s.tvv : null);
+  const leads = lop.cn && hv.some((s) => !tvvCua(s)) ? nhomVaiCn('lead_consultant', lop.cn) : [];
   /** [người, vai]; việc Kết quả Final đang mở giữ người của nó (không chia lượt mới); null = chia lần lượt cho Lead TVV. */
   const giuCua = new Map(hv.map((s): [number, [number | null, string] | null] => {
-    const f = final.get(s.id), tvv = f?.pt ?? (s.tvv && tvvConVai(s.tvv, lop.cn) ? s.tvv : null);
+    const f = final.get(s.id), tvv = tvvCua(s);
     return [s.id, tvv ? [tvv, 'TVV'] : f && leads.includes(f.luat) ? [f.luat, 'Lead TVV'] : f || !leads.length ? [head, 'Head'] : null];
   }));
   const thieu = [...giuCua.values()].filter((x) => !x).length;
   const lay = (chon: () => number | null, n: number) => Array.from({ length: n }, chon).filter((x): x is number => x != null);
   const lead = thieu ? lay(chonLanLuot(leads), thieu) : [];
-  const xep = lop.cn && soLopDich ? lay(boChonNhanTin(new Map()).bind(null, 0, lop.cn), soLopDich) : [];
+  const xep = lop.cn && soLopChia ? lay(boChonNhanTin(new Map()).bind(null, 0, lop.cn), soLopChia) : [];
   const ten = tenCacNguoi([head, giao?.pt, ...[...giuCua.values()].map((x) => x?.[0]), ...lead, ...xep]);
   const dsTen = (ids: number[]) => ids.map((u) => ten.get(u) ?? '');
   return {

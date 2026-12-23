@@ -256,8 +256,8 @@ export function transitionPlan(p: Principal, classId: number) {
   const candidates = raLenhDuoc && optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, ft, false) : [];
 
   /* N367: ai nhận việc nếu chốt — hộp báo giao việc đọc sẵn, mở hộp không gọi máy chủ. */
-  const nhanTin = nhanTinCacLop(candidates, true);
-  const nguonGiao = raLenhDuoc && sids.length ? nguonChotLop({ id: classId, ft, cn: cls.branch_id ?? null, tuanFinal: progress.finalWeekStart }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop })), candidates.length) : null;
+  const canGiao = raLenhDuoc && sids.length > 0, nhanTin = nhanTinCacLop(canGiao ? candidates : [], true);
+  const nguonGiao = canGiao ? nguonChotLop({ id: classId, ft, cn: cls.branch_id ?? null, tuanFinal: progress.finalWeekStart }, students.map((s) => ({ id: s.id, tvv: s.consultant_user_id ?? null, vao: s.vao_lop })), candidates.filter((c) => !nhanTin.get(c.id)?.nguoi).length) : null;
 
   /* "+ Mở lớp mới" (K2-16) mở panel Tạo lớp điền sẵn các giá trị này; panel tự nạp giáo viên. Tuần khai giảng = tuần sau ngày chuyển. */
   const loTrinhGoiY = defaultProgramme === 'FT' ? 'LT1' : null;
