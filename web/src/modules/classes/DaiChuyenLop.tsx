@@ -113,9 +113,8 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
           style={{ borderColor: 'var(--line)', borderLeftColor: 'var(--line-strong, var(--line))', background: 'var(--surface-2, transparent)' }}>
           <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <b className="text-slate-100">{t('Chỉ xem')}</b>{' · '}
-            {x.banGiao
-              ? t('{mon} giao {ten} từ {ngay} · còn xem ít nhất tới {den}', { mon: x.monNgan.join(', '), ten: x.nguoiMoi.ten, ngay: shortDate(x.tu, h), den: shortDate(x.den, h) })
-              : t('{mon} đã giao cho {ten} từ {ngay} · còn xem tới {den}', { mon: x.monNgan.join(', '), ten: x.nguoiMoi.ten, ngay: shortDate(x.tu, h), den: shortDate(x.den, h) })}
+            {x.giao.map((g) => t('{mon} giao {ten} từ {ngay}', { mon: g.monNgan.join(', '), ten: g.nguoiMoi.ten, ngay: shortDate(g.tu, h) })).join(' · ')}
+            {' · '}{x.banGiao ? t('còn xem ít nhất tới {den}', { den: shortDate(x.den, h) }) : t('còn xem tới {den}', { den: shortDate(x.den, h) })}
           </span>
           {x.banGiao && <span className="flex shrink-0">{nutBg(x.banGiao.id, x.banGiao.du, x.banGiao.tong)}</span>}
         </div>

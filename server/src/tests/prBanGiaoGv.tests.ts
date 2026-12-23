@@ -363,7 +363,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     xoaNho();
     const pr = { phase: 'running', finalWeekStart: null, startWeekStart: start, totalWeeks: 8 };
     const a = dai.daiLop(loadPrincipal(gA), X, { pr, ft: true, ct: null });
-    assert(a.xemTam && a.xemTam.monNgan.includes('L') && a.xemTam.den === addDays(TODAY, 30) && a.xemTam.banGiao?.tong === 2 && a.xemTam.nguoiMoi.id === gB, JSON.stringify(a.xemTam));
+    assert(a.xemTam && a.xemTam.giao[0].monNgan.includes('L') && a.xemTam.den === addDays(TODAY, 30) && a.xemTam.banGiao?.tong === 2 && a.xemTam.giao.length === 1 && a.xemTam.giao[0].nguoiMoi.id === gB, JSON.stringify(a.xemTam));
     assert(a.banGiaoGv.length === 1 && a.banGiaoGv[0].vai === 'viet', JSON.stringify(a.banGiaoGv));
     const c = dai.daiLop(loadPrincipal(gC), X, { pr, ft: true, ct: null });
     assert(c.xemTam === null && c.banGiaoGv.length === 0, JSON.stringify(c));

@@ -331,8 +331,8 @@ export type DaiLop = {
   kqdrDot: number;
   /** PR-B: việc bàn giao đổi GV của lớp — đang mở (người viết `viet`, QL / GV cũ `doc`) và đã xong ≤ 14 ngày (GV mới, QL — `doc`). */
   banGiaoGv: { id: number; monNgan: string[]; nguoiMoi: string; nguoiCu: string; du: number; tong: number; han: string; vai: 'viet' | 'doc'; xong: boolean }[];
-  /** PR-B: người xem là GV cũ chỉ xem lớp này (đã hết ô, còn hạn): `den` = "ít nhất tới"; `banGiao` = việc bàn giao còn mở của chính người đó. */
-  xemTam: { monNgan: string[]; nguoiMoi: { id: number; ten: string }; tu: string; den: string; banGiao: { id: number; du: number; tong: number } | null } | null;
+  /** PR-B: người xem là GV cũ chỉ xem lớp này (đã hết ô, còn hạn): `giao` = phần nào giao ai từ ngày nào; `den` = "ít nhất tới"; `banGiao` = việc bàn giao còn mở của chính người đó. */
+  xemTam: { giao: { monNgan: string[]; nguoiMoi: { id: number; ten: string }; tu: string }[]; den: string; banGiao: { id: number; du: number; tong: number } | null } | null;
   viewer: { coTheRaLenh: boolean; laGvcn: boolean; xacNhanDuoc: boolean };
 };
 

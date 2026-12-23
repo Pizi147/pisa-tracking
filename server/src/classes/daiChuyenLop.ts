@@ -61,7 +61,7 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
      UNION ALL SELECT 'hv', COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL, NULL
        FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}
          AND EXISTS (SELECT 1 FROM ban_giao_gv b WHERE b.class_id = e.class_id AND b.trang_thai = 'mo' AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')})
-     UNION ALL SELECT 'xt', d.khoa, um.full_name, d.nguoi_moi, d.hieu_luc, d.xem_den, NULL, NULL, NULL
+     UNION ALL SELECT 'xt', d.khoa, um.full_name, d.nguoi_moi, d.hieu_luc, d.xem_den, d.id, NULL, NULL
        FROM doi_phan_cong d JOIN users um ON um.id = d.nguoi_moi WHERE d.class_id = ? AND d.nguoi_cu = ? AND d.trang_thai = 'da_ap' AND d.xem_den IS NOT NULL
      UNION ALL SELECT 'kqdr', COUNT(DISTINCT substr(e.started_at, 1, 10)), NULL, NULL, NULL, NULL, NULL, NULL, NULL ${EM_KQDR_FT_SQL}`,
   ).all(classId, classId, classId, addDays(homNay, -14), classId, classId, classId, classId, classId, classId, classId, addDays(homNay, -14), classId, addDays(homNay, -14), classId, classId, classId, p.userId,
@@ -165,12 +165,17 @@ function daiBanGiaoGv(p: Principal, classId: number, ct: string | null, rows: an
       du: mo ? [...em.values()].filter((s) => c.every((x) => s.has(x.b))).length : tong, tong: mo ? tong : 0, han: b.d, vai: viet ? 'viet' : 'doc', xong: !mo,
     });
   }
-  const xt = rows.filter((r) => r.k === 'xt');
+  const xt = rows.filter((r) => r.k === 'xt').sort((x, y) => x.f - y.f);
   const con = lopXemTam(p, homNay).find((x) => x.classId === classId);
   const cua = banGiaoGv.find((x) => !x.xong && rows.some((r) => r.k === 'bgv' && r.a === x.id && r.g === p.userId)) ?? null;
+  /* Đợt 24a mục 8: mỗi phần theo lần giao CUỐI của phần đó; cùng người, cùng ngày thì gộp một cụm. */
+  const giao = new Map<string, NonNullable<DaiLop['xemTam']>['giao'][number]>();
+  for (const [khoa, r] of new Map(xt.map((x) => [x.a as string, x]))) {
+    const g = giao.get(`${r.c}|${r.d}`) ?? { monNgan: [], nguoiMoi: { id: r.c, ten: r.b }, tu: r.d };
+    g.monNgan.push(nhanCotBg(ct, khoa)); giao.set(`${r.c}|${r.d}`, g);
+  }
   const xemTam: DaiLop['xemTam'] = con && xt.length ? {
-    monNgan: [...new Set(xt.map((r) => nhanCotBg(ct, r.a)))], nguoiMoi: { id: xt[xt.length - 1].c, ten: xt[xt.length - 1].b },
-    tu: xt.map((r) => r.d as string).sort()[0], den: xt.map((r) => xemDen(r.d as string)).sort().reverse()[0],   // N68: cùng hàm với quyền (`xemCuDen`), không đọc mốc đã lưu
+    giao: [...giao.values()], den: xt.map((r) => xemDen(r.d as string)).sort().reverse()[0],   // N68: cùng hàm với quyền (`xemCuDen`), không đọc mốc đã lưu
     banGiao: cua ? { id: cua.id, du: cua.du, tong: cua.tong } : null,
   } : null;
   return { banGiaoGv, xemTam };

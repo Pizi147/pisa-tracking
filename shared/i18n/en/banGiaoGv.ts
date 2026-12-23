@@ -68,8 +68,9 @@ export const EN_BAN_GIAO_GV = {
   'Chỉ đọc': 'Read only',
   'Lớp không còn HV nào đang học.': 'No active students in this class.',
   /* dải hồ sơ lớp */
-  '{mon} giao {ten} từ {ngay} · còn xem ít nhất tới {den}': '{mon} handed to {ten} from {ngay} · still visible at least until {den}',
-  '{mon} đã giao cho {ten} từ {ngay} · còn xem tới {den}': '{mon} handed to {ten} from {ngay} · you can view until {den}',
+  '{mon} giao {ten} từ {ngay}': '{mon} handed to {ten} from {ngay}',
+  'còn xem ít nhất tới {den}': 'still visible at least until {den}',
+  'còn xem tới {den}': 'you can view until {den}',
   'Bàn giao · {a}/{b} HV': 'Handover · {a}/{b}',
   'Bàn giao {mon} từ {ten}': 'Handover {mon} from {ten}',
   'Bàn giao {mon} cho {ten}': 'Handover {mon} to {ten}',

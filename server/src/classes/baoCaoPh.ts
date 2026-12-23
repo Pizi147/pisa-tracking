@@ -422,13 +422,23 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
     if (t[qh ? 1 : 2] !== String(c.id)) continue;   // GLOB `*` qua cả ":" — đúng lớp ở đúng vị trí
     const d = dot.ds.find((x) => x.ma === t.slice(qh ? 2 : 3).join(':'));
     if (!d) continue;
-    const phan = qh ? dot.bo.map((x) => x.khoa)
-      : [...nguoiPhanDot(dongPcBc([c.id]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === Number(t[1]))).map(([ph]) => ph);
+    const phan = qh ? dot.bo.map((x) => x.khoa) : phanCuaGv(c.id, d, Number(t[1]), homNay);
     if (!phan.length) continue;   // rà bảo mật Đợt 3: khoá không còn phần nào → không mở đợt (danh sách HV)
     const pv = m.get(d.ma) ?? m.set(d.ma, new Map()).get(d.ma)!;
     for (const ph of phan) if (pv.get(ph) !== 'phu_trach') pv.set(ph, k.vai);
   }
   return m;
+}
+
+/** Phần GV `gv` đứng tên ở đợt = phần của việc `bc-ph:{GV}:{lớp}:{đợt}` — đổi người việc đó là đổi mọi phần này. */
+const phanCuaGv = (classId: number, d: DotBc, gv: number, homNay: string): string[] =>
+  [...nguoiPhanDot(dongPcBc([classId]), d, homNay)].filter(([, ds]) => ds.some((x) => x.id === gv)).map(([ph]) => ph);
+/** Đợt 24a mục 8: tên ngắn các phần của việc, theo thứ tự cột — hộp Đổi người ghi rõ phần nào đổi theo. */
+export function tenPhanCuaViec(gv: number, classId: number, ma: string, homNay = demoToday()): string {
+  const dot = dotCuaLop(docLop(classId), homNay), d = dot?.ds.find((x) => x.ma === ma);
+  if (!dot || !d) return '';
+  const co = phanCuaGv(classId, d, gv, homNay);
+  return dot.bo.filter((x) => co.includes(x.khoa)).map((x) => x.ngan).join(', ');
 }
 
 /** N388 ①: người ĐANG GIỮ việc của từng GV cột (người được giao thay, không thì chính GV), mỗi người một lần — tên ở đầu cột tab Báo cáo PH và ở Theo dõi. Chỉ để ghi tên, không phải quyền viết. */

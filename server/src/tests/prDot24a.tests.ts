@@ -255,4 +255,52 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
       bang([o.viec()[0].trang_thai, o.capNhat(v.id).length, o.bangPanel(v.id)], ['xong', 0, [`${o.ten(o.a)} → ${o.ten(o.b)}`]], 'đã xác nhận');
     });
   });
+
+  /* ------------------------------------------------------------------ Mục 8 · Báo cáo PH: phần nào đổi người, ai giữ phần nào */
+  console.log('\nĐỢT 24a — mục 8: hộp đổi người ghi các phần, dải GV cũ ghi đúng người từng phần');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
+  const bcPh: any = await import('../classes/baoCaoPh.ts');
+  const daiLop: any = await import('../classes/daiChuyenLop.ts');
+  const { dichMau } = await import('../../../shared/i18n/index.ts');
+  /** Lớp FT mà một GV giữ đúng W1 và W2, không giữ phần nào khác. */
+  const lopW = () => get(`SELECT c.id AS lop, ta.user_id AS a FROM classes c JOIN branches b ON b.id = c.branch_id JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.status = 'active'
+    WHERE b.code = 'MB' AND c.status = 'active' AND c.kind = 'FT' GROUP BY c.id, ta.user_id HAVING group_concat(COALESCE(ta.skill, 'gvcn'), ',') IN ('writing1,writing2', 'writing2,writing1') ORDER BY c.id LIMIT 1`);
+
+  check('D24a-8a · hộp đổi người Báo cáo PH ghi đúng các phần đổi theo (cùng bộ với các cột đổi tên); GV một phần chỉ ghi phần đó; việc khác giữ tiêu đề; bản Anh', () => thu(() => {
+    const { lop, a } = lopW();
+    const trang = () => { xoaNho(); return bcPh.trangBaoCaoPh(QL, lop); };
+    const t0 = trang(), hop = (u: number) => { xoaNho(); return ghiDe.xemHopGhiDe(QL, 'bc_ph', `bc-ph:${u}:${lop}:${t0.dot}`).tieuDe; };
+    bang(hop(a), 'Viết Báo cáo PH · W1, W2', 'GV giữ W1 và W2');
+    const s = t0.phan.find((x: any) => x.khoa === 'speaking').gv[0].id;
+    bang(hop(s), 'Viết Báo cáo PH · S', 'GV một phần');
+    const g = t0.phan.find((x: any) => x.khoa === 'chung').gv[0].id;
+    bang(hop(g), `Viết Báo cáo PH · ${t0.phan.filter((x: any) => x.gv.some((y: any) => y.id === g)).map((x: any) => x.ngan).join(', ')}`, 'GVCN');
+    const r = ghiDe.doiGhiDe(QL, 'bc_ph', { khoa: `bc-ph:${a}:${lop}:${t0.dot}`, userId: g, phuTrachCu: null });
+    const doi = trang().phan.filter((x: any, i: number) => JSON.stringify(x.nguoi) !== JSON.stringify(t0.phan[i].nguoi)).map((x: any) => x.ngan).join(', ');
+    bang([r.tieuDe, hop(a)], [`Viết Báo cáo PH · ${doi}`, `Viết Báo cáo PH · ${doi}`], 'phần ghi trong hộp = các cột đổi người');
+    bang(ghiDe.xemHopGhiDe(QL, 'bc_ph_qh', `bc-ph-qh:${lop}:${t0.dot}`).tieuDe, 'Báo cáo PH quá hạn', 'việc khác');
+    bang([dichMau('en', 'Viết Báo cáo PH · W1, W2'), dichMau('en', 'Viết Báo cáo PH · Chung, L')], ['Write the parent report · W1, W2', 'Write the parent report · General, L'], 'bản Anh');
+  }));
+
+  check('D24a-8b · dải "Chỉ xem" của GV cũ: W1 giao B, W2 giao C thì ghi hai người; cùng một người thì gộp; đổi tiếp cùng phần lấy lần cuối', () => {
+    const doc = (a: number, lop: number) => { xoaNho(); const x = daiLop.daiLop(loadPrincipal(a), lop, { pr: { phase: 'running', finalWeekStart: null, startWeekStart: null, totalWeeks: 8 }, ft: true, ct: 'FT' }).xemTam;
+      return x.giao.map((g: any) => `${g.monNgan.join(', ')} → ${g.nguoiMoi.id}`); };
+    const dung = (b: number, c: number) => {
+      const { lop, a } = lopW();
+      const slots = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, lop)
+        .map((r) => ({ userId: r.skill === 'writing1' ? b : r.skill === 'writing2' ? c : r.user_id, skill: r.skill, isCore: !!r.is_core }));
+      pc.luuPhanCong(QL, { lop: [{ classId: lop, slots }] });
+      return { lop, a };
+    };
+    const khac = () => all(`SELECT DISTINCT ta.user_id AS u FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND ta.status = 'active' AND ta.user_id != ? ORDER BY 1`, lopW().lop, lopW().a).map((r) => r.u as number);
+    thu(() => { const [b, c] = khac(), o = dung(b, c); bang(doc(o.a, o.lop), [`W1 → ${b}`, `W2 → ${c}`], 'hai người'); });
+    thu(() => {
+      const [b, c] = khac(), o = dung(b, c);
+      const doi = (u: number) => { xoaNho(); pc.luuPhanCong(QL, { lop: [{ classId: o.lop, slots: all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, o.lop)
+        .map((r) => ({ userId: r.skill === 'writing1' ? u : r.user_id, skill: r.skill, isCore: !!r.is_core })) }] }); };
+      doi(o.a); doi(c);
+      bang(doc(o.a, o.lop), [`W1, W2 → ${c}`], 'W1 về lại rồi giao C');
+    });
+    thu(() => { const [b] = khac(), o = dung(b, b); bang(doc(o.a, o.lop), [`W1, W2 → ${b}`], 'một người'); });
+  });
 }
