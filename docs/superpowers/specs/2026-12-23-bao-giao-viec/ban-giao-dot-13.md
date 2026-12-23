@@ -227,6 +227,8 @@ Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp
 - Head đổi GV C → F rồi đổi về C: C chỉ còn tin "được phân công lớp", không còn chuông Bàn giao; Hoàn tác thì việc và chuông trở lại.
 - Chuyển lớp cho HV của lớp có phiếu cũ GVCN đã xác nhận mà GV bộ môn chưa ghi: hộp có hai dòng Bàn giao khác hạn; GV bộ môn mở Công việc thấy đúng hạn đó.
 - Chốt Cuối khoá ở lớp có phiếu cũ như trên: hạn ở hộp = hạn ở Công việc của từng GV.
+- Head duyệt đề xuất chuyển lớp có tuần xa: hộp, quyết định và việc sinh ra cùng tuần (session đã mở một lần trên bản chép, đạt).
+- Lộ trình mới sang lớp khác từ tuần xa: như trên (session đã mở một lần, đạt).
 - Lưu phân công nhiều ô ở màn 1280 × 720: phần giữa cuộn, hai nút luôn thấy.
 
 ## Còn lại của đợt
