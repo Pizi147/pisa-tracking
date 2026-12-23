@@ -1,7 +1,7 @@
 import { chuCaseTamTheoLop, oCuaHangMuc, phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
-import { db } from '../db.ts';
+import { db, docTruocGhi } from '../db.ts';
 import {
-  ENTRY_SKILL_LABEL,
+  ENTRY_SKILLS, ENTRY_SKILL_LABEL,
   DUOI_KY_VONG_KCK, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, laMt0, luotSinhViec,
   type CaseCategory, type EntrySkill, type MilestoneKind, type SosLevel,
 } from '../../../shared/domain/index.ts';
@@ -9,7 +9,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addDays, nowIso } from '../util.ts';
 import { lopDayDu, type Principal } from '../permissions.ts';
 import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
-import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, tinHieuDaCoCase } from './signals.ts';
 import { failingEntrySkills, type AttemptResult, type EntryBands } from '../fasttrack/scoring.ts';
 import { resultOf, scoresOf, weekStartOf } from '../fasttrack/attempts.ts';
@@ -19,14 +19,19 @@ import { nho } from '../platform/nguCanhRequest.ts';
 /** TOC-PUT: kết nối đã có cột `sos_cases.tam` (DB đã migrate). */
 const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
-import { announceAutoCase, createPresetPlan, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets, taoPaChoChon } from './sosAuto.ts';
+import { announceAutoCase, createPresetPlan, dienMocQuyChe, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, lopVaEmCua, resyncUnconfirmedPresets, taoPaChoChon, tenHvCua } from './sosAuto.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
-import { boCaseTamVaoThungRac, xoaCaseHeThong } from './cases.ts';
-import { dongViecLuotCu, ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { boCaseTamVaoThungRac, docChoXoaCase, xoaCaseHeThong } from './cases.ts';
+import { dongViecLuotCu, ketQuaWCu, loadAction, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
+import { khepLuotCu, xetTuXongSos } from '../yThuc/sosCha.ts';
 import { taoPaBoTro } from './boTro.ts';
+import { chuCaseCua } from './taoPa.ts';
+import { cauHinhDangDung } from '../platform/cauHinhCaseSos.ts';
+import { VAI_THEO_DOI_BAO_PH, theoDoiCxMeeting } from '../worklist/giaoViec.ts';
 import { dongBoNguyenNhanMt, ganMoTaTuO } from './nguyenNhanO.ts';
 import { boMonDaBo, soThuTuLuot, tenCaseThuong, tenMonNgan } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -330,6 +335,14 @@ export function addMilestone(input: {
  * Case đã ĐÓNG mà trượt lại cũng chỉ ra tín hiệu: mở Case mới nối vào Case cũ là một quyết
  * định có chủ đích của người dạy, không phải phản xạ của máy.
  */
+const tuanKetThucLuot = (attempt: any): string | null => (attempt.planned_period_id
+  ? (db().prepare('SELECT week_end FROM report_periods WHERE id = ?').get(attempt.planned_period_id) as any)?.week_end ?? null : null);
+/** Case đang mở của HV trong lộ trình của lượt. */
+const caseDangMo = (attempt: any): any[] => db().prepare(
+  `SELECT * FROM sos_cases
+        WHERE student_id = ? AND COALESCE(cycle_id, 0) = ? AND status != 'done'`).all(attempt.student_id, attempt.cycle_id ?? 0) as any[];
+const caseTheoId = (id: number): any => db().prepare('SELECT * FROM sos_cases WHERE id = ?').get(id);
+
 /**
  * HẠNG MỤC ĐÃ ĐẠT LẦN NÀY: ghi mốc "đã đạt kỳ vọng" và hạ mức, nhưng KHÔNG tự đóng case.
  *
@@ -344,12 +357,7 @@ function ghiMocDaDat(p: Principal, attempt: any, result: AttemptResult, failing:
     .all(attempt.cycle_id ?? 0, attempt.attempt_no) as any[]).map((r) => r.id as number)) : null;
   const failingCats = new Set(failing.map((sk) => categoryOf(sk)).filter(Boolean) as string[]);
   const boMon = boMonDaBo(result.boQua);   // D7: Case môn đã bỏ còn mở không xét "đã đạt" — bài môn đó không còn là căn cứ
-  const openHere = conn
-    .prepare(
-      `SELECT * FROM sos_cases
-        WHERE student_id = ? AND COALESCE(cycle_id, 0) = ? AND status != 'done'`,
-    )
-    .all(attempt.student_id, attempt.cycle_id ?? 0) as any[];
+  const openHere = caseDangMo(attempt);
   for (const c of openHere) {
     if (!c.category || failingCats.has(c.category) || boMon.has(c.category) || (mtCu && !mtCu.has(c.attempt_id))) continue;
     const cat = c.category as CaseCategory;
@@ -378,7 +386,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const kck = result.kckDuoi;
   if (result.sosLevel === null && !kck) {
     /* OV-13a: lượt không còn điểm dưới kỳ vọng nào để xét (xoá hết điểm) — Case tạm của lượt xoá theo. */
-    if (isFastTrackMock(attempt, scoringModeOf(attempt))) xoaCaseTamThua(p.userId, attempt.id, keHoachCaseTam(attempt, []).xoa);
+    if (isFastTrackMock(attempt, scoringModeOf(attempt))) xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, keHoachCaseTam(attempt, []).xoa);
     return null;
   }
   if (laMt0(attempt)) return null;   // MT0: SOS chỉ hiển thị (T5) — không tín hiệu / Case / PA / Phối hợp / thông báo
@@ -395,9 +403,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const lichSu = !!attempt.lich_su;
   const ngoaiCuaSo = lichSu && !luotSinhViec({
     lich_su: 1, created_at: ngayTaoLuot(attempt.created_at),
-    tuanKetThuc: attempt.planned_period_id
-      ? (conn.prepare('SELECT week_end FROM report_periods WHERE id = ?').get(attempt.planned_period_id) as any)?.week_end ?? null
-      : null,
+    tuanKetThuc: tuanKetThucLuot(attempt),
   });
   const rows = wCu?.rows ?? scoresOf(attempt.id);   // TOC-PUT: điểm đã nhớ trong request (cùng bảng, cùng dòng); N169: W1 = W2 = W cũ
   const entry: EntryBands = {};
@@ -432,7 +438,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    */
   if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
     if (!result.chot) { dongBoCaseTam(p.userId, attempt, result, failing, entry, detectedAt); return null; }
-    xoaCaseTamThua(p.userId, attempt.id, keHoachCaseTam(attempt, failing).xoa);
+    xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, keHoachCaseTam(attempt, failing).xoa);
   }
 
   /*
@@ -560,10 +566,13 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   }
 
   /* Mức SOS của cả lượt có thể đã đổi: gợi ý điền sẵn CHƯA xác nhận đi theo mức mới nhất (đặc tả §4). Cái đã xác nhận không bị đụng. */
-  if (autoCases && !kck) resyncUnconfirmedPresets(attempt, result.sosLevel);
+  if (autoCases && !kck) {
+    docTruocGhi([() => resyncUnconfirmedPresets(attempt, result.sosLevel), () => lopVaEmCua(attempt.id), ...docChoBaoGvcn(attempt)]);   // Đợt 21
+    resyncUnconfirmedPresets(attempt, result.sosLevel);
+  }
 
   if (raised.length) {
-    addJourney({
+    ghiHanhTrinh({
       studentId: attempt.student_id, cycleId: attempt.cycle_id,
       eventType: 'mock_result', eventDate: detectedAt,
       title: `MT${attempt.attempt_no}: ${kck ? DUOI_KY_VONG_KCK : SOS_LABEL[result.sosLevel!]}`,
@@ -577,7 +586,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       dedupKey: `mock_result:${attempt.id}`,
     });
     if (!kck) notifyTeachers(attempt, result.sosLevel!);   // OV-9: Case nhẹ không chuông SOS cho GVCN
-    writeAudit({ actorUserId: p.userId, action: 'signal.raised', entityType: 'assessment_attempt',
+    ghiNhatKy({ actorUserId: p.userId, action: 'signal.raised', entityType: 'assessment_attempt',
       entityId: attempt.id, entityLabel: `MT${attempt.attempt_no} ${kck ? 'KCK' : `SOS ${result.sosLevel}`}`,
       after: { level: result.sosLevel, skills: failing, signals: raised.length } });
   }
@@ -698,6 +707,8 @@ export function taoCaseTuDong(p: Principal, x: {
   }
   if (x.tam) {
     conn.prepare('UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL, kck = ?, updated_at = ? WHERE id = ?').run(x.kck ? 1 : 0, nowIso(), up.id);
+    /* Đợt 21: các câu đọc cần tới id Case vừa có (và mốc quy chế điền trước COMMIT) — một lượt mạng. */
+    docTruocGhi([() => chuCaseTamTheoLop({ studentIds: [attempt.student_id], actorId: p.userId, luc: '' }), () => dongBoNguyenNhanMt({ caseIds: [up.id] }), () => caseTheoId(up.id), () => dienMocQuyChe({ studentIds: [attempt.student_id] })]);
     chuCaseTamTheoLop({ studentIds: [attempt.student_id], actorId: p.userId, luc: nowIso() });   // N271 d: lượt của lớp cũ → GV lớp đang học
     addMilestone({
       caseId: up.id, kind: 'opened', attemptId: attempt.id, attemptNo: attempt.attempt_no, band: x.band, expectation: x.expectation, sosLevel: x.sosLevel,
@@ -706,13 +717,15 @@ export function taoCaseTuDong(p: Principal, x: {
     dongBoNguyenNhanMt({ caseIds: [up.id] });
     conn.prepare(`UPDATE case_signals SET status = 'linked', case_id = ?, resolved_by = NULL, resolved_at = ?, resolution_note = ?, updated_at = ? WHERE id = ?`)
       .run(up.id, nowIso(), 'Case tạm — lượt Mock Test chưa chốt SOS: không hạn, không PA.', nowIso(), x.signalId);
-    writeAudit({ actorUserId: p.userId, action: 'case.tam', entityType: 'sos_case', entityId: up.id, entityLabel: x.skill, after: { attemptId: attempt.id, sosLevel: x.sosLevel } });
-    return conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id);
+    ghiNhatKy({ actorUserId: p.userId, action: 'case.tam', entityType: 'sos_case', entityId: up.id, entityLabel: x.skill, after: { attemptId: attempt.id, sosLevel: x.sosLevel } });
+    return caseTheoId(up.id);
   }
   const han = x.kck ? null : hanXacNhan(demoToday(), { sosLevel: x.sosLevel, thuong: boTro });   // OV-12c: Progress 5 ngày cố định
   const ct = boTro ? (conn.prepare('SELECT programme_code FROM classes WHERE id = ?').get(attempt.class_id ?? 0) as any)?.programme_code ?? null : null;
   conn.prepare('UPDATE sos_cases SET han_xac_nhan = ?, kck = ? WHERE id = ?').run(han, x.kck ? 1 : 0, up.id);
-  const open = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id) as any;
+  const taoPa = () => { if (!x.kck && !boTro) createPresetPlan({ caseId: up.id, attempt, category: x.category, sosLevel: x.sosLevel }); };
+  docTruocGhi([() => caseTheoId(up.id), taoPa, () => chuCaseCua([up.id]), () => !boTro && dongBoNguyenNhanMt({ caseIds: [up.id] }), () => tenHvCua(attempt.student_id)]);   // Đợt 21
+  const open = caseTheoId(up.id);
   addMilestone({
     caseId: up.id, kind: 'opened', attemptId: attempt.id, attemptNo: attempt.attempt_no,
     band: x.band, expectation: x.expectation, sosLevel: x.sosLevel,
@@ -720,9 +733,9 @@ export function taoCaseTuDong(p: Principal, x: {
       : boTro ? 'Progress Test tự tạo Case' : 'SOS tự tạo Case từ kết quả Mock Test', createdBy: p.userId,
     dedupKey: `mt:${attempt.id}:${up.id}:opened`,
   });
-  if (x.kck) { /* OV-9: Case nhẹ — không PA tự sinh */ }
-  else if (boTro) taoPaBoTro(conn, { caseId: up.id, attempt, skill: x.skill, category: x.category, ct });
-  else createPresetPlan({ caseId: up.id, attempt, category: x.category, sosLevel: x.sosLevel });
+  /* OV-9: Case nhẹ (KCK) — không PA tự sinh */
+  if (boTro && !x.kck) taoPaBoTro(conn, { caseId: up.id, attempt, skill: x.skill, category: x.category, ct });
+  else taoPa();
   /* OV-12c: Case MT ra đời đã có nguyên nhân = nhận xét + nhóm của ô → thẳng "Chờ xác nhận PA" (không việc / chuông / thẻ nguyên nhân). */
   if (!boTro) dongBoNguyenNhanMt({ caseIds: [up.id] });
   /* Dây nối SOS ↔ Case (Q-V3-2): tín hiệu `linked` — thu hồi khi sửa điểm (S08) dùng lại nguyên vẹn. Hạn xác nhận ở `sos_cases.han_xac_nhan`. */
@@ -770,13 +783,14 @@ export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_
   return { tao: muon.filter((s) => !mo.has(categoryOf(s) as string) && !noi.has(s)), xoa };
 }
 
+const coPaSong = (caseId: number): boolean => !!db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status != 'cancelled' LIMIT 1`).get(caseId);
 /**
  * N271 f (chủ SP 18/12, thay SOS-TAM-PA Q5): Case tạm HẾT LÝ DO (không còn SOS) — có PA GV ghi (chưa huỷ) → Case thường (hết tạm, bỏ mức SOS khỏi tên, không hạn,
  * không PA quy chế), PA chạy tiếp (hạn ghi kết quả từ hôm nay), mốc "giữ Case + PA". Không PA → false: nơi gọi bỏ Case vào Thùng rác (cả khi có mô tả / tệp).
  */
 function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number; attempt_no?: number | null } | null, ghiChu: string): boolean {
   const conn = db();
-  if (!conn.prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status != 'cancelled' LIMIT 1`).get(id)) return false;
+  if (!coPaSong(id)) return false;
   conn.prepare('UPDATE sos_cases SET tam = 0, han_xac_nhan = NULL, sos_level = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
   recordChange(id, 'tam', '1', '0', actor);
   hanKqLucChot(id);
@@ -786,10 +800,13 @@ function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number
   return true;
 }
 
+const docChoBoCaseTam = (id: number, hocVienId: number): (() => unknown)[] => [() => coPaSong(id), ...docChoXoaCase(id, hocVienId)];
 /** Bỏ Case tạm thừa (thu hồi tín hiệu, gỡ mốc "Tái diễn" đã ghi vào Case cũ) vào Thùng rác. Case tạm có PA → giữ (`giuCaseTamDaLam`). */
-function xoaCaseTamThua(actor: number | null, attemptId: number, ids: readonly number[]) {
+function xoaCaseTamThua(actor: number | null, attemptId: number, hocVienId: number, ids: readonly number[]) {
   const conn = db();
-  const a = ids.length ? conn.prepare('SELECT id, attempt_no FROM assessment_attempts WHERE id = ?').get(attemptId) as any : null;
+  const luot = () => conn.prepare('SELECT id, attempt_no FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
+  if (ids.length) docTruocGhi([luot, ...ids.flatMap((id) => docChoBoCaseTam(id, hocVienId))]);   // Đợt 21
+  const a = ids.length ? luot() : null;
   for (const id of ids) {
     conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE attempt_id = ? AND case_id = ? AND status = 'linked'`)
       .run('Case tạm — kỹ năng không còn dưới kỳ vọng trước khi lượt chốt', nowIso(), attemptId, id);
@@ -800,10 +817,47 @@ function xoaCaseTamThua(actor: number | null, attemptId: number, ids: readonly n
   }
 }
 
+/**
+ * Đợt 21: các câu đọc mà xét SOS của một ô có thể cần (tín hiệu, Case của kỹ năng, người phụ trách, lượt kế, Case tạm) — nơi ghi điểm gửi trước (`docKhiMo`, db.ts).
+ * Chạy thử chính hàm sẽ gọi: hàm nào có câu ghi thì dừng ở câu ghi đầu tiên.
+ */
+export function docChoCaseCuaO(p: Principal, attempt: any, skill: string): (() => unknown)[] {
+  const category = categoryOf(skill) as CaseCategory | null;
+  if (!category) return [];
+  const ft = () => isFastTrackMock(attempt, scoringModeOf(attempt));   // Phối hợp SOS: chỉ lượt Mock FT hỏi tới
+  return [
+    () => raiseSignal({ actorUserId: p.userId, studentId: attempt.student_id, cycleId: attempt.cycle_id ?? null, attemptId: attempt.id, classId: attempt.class_id ?? null, skill, category, detectedOn: '', silent: true }),
+    () => upsertCategoryCase(p, attempt, category, skill, null, ''), () => followUntilAfter(attempt),
+    () => suggestCaseOwner({ classId: attempt.class_id ?? null, category }), () => phanCongCuaLuot(attempt.class_id ?? null, attempt.student_id),
+    () => keHoachCaseTam(attempt, [skill]),
+    () => loTrinhDaDong(attempt.cycle_id), () => caseDangMo(attempt), () => !!attempt.lich_su && tuanKetThucLuot(attempt),
+    /* `ghiMocDaDat`: PA của từng Case đang mở có kỹ năng đạt (hàm dừng ở câu ghi đầu tiên). */
+    ...ENTRY_SKILLS.map((_, i) => () => { const c = caseDangMo(attempt)[i]; return c && paSangKetQuaCuoi([c.id], '', null); }),
+    () => ft() && syncSosCoordination(attempt, 0), () => ft() && dongViecLuotCu(attempt), () => ft() && khepLuotCu(attempt),
+    /* Lượt vừa chốt SOS: phần việc chung mà việc phối hợp / việc TVV / PA hỏi tới. */
+    () => ft() && cauHinhDangDung('moc_sos'), () => ft() && VAI_THEO_DOI_BAO_PH('v', 's'), () => ft() && theoDoiCxMeeting({ studentIds: [attempt.student_id] }),
+    () => ft() && xetTuXongSos(), () => ft() && dongBoViecTvvLuot([attempt.id]),
+    /* Việc phối hợp sắp thêm: đoán hai id kế (đang giữ khoá ghi). Câu này tự đọc lại sau mỗi lần thêm; đoán sai thì chỉ thừa một câu đọc. */
+    ...[1, 2].map((k) => () => ft() && loadAction(((db().prepare('SELECT MAX(id) AS id FROM sos_coordination_actions').get() as any)?.id ?? 0) + k)),
+    ...docChoBaoGvcn(attempt).map((d) => () => ft() && d()),
+    /* Ô đang có Case tạm mà điểm mới đạt: Case đó vào Thùng rác. */
+    ...Array.from(docChoBoCaseTam(0, attempt.student_id), (_, i) => () => {
+      const id = ft() ? keHoachCaseTam(attempt, ENTRY_SKILLS.filter((s) => s !== skill)).xoa[0] : undefined;
+      return id && docChoBoCaseTam(id, attempt.student_id)[i]?.();
+    }),
+  ];
+}
+/** Đợt 21: như trên, phần chỉ biết khi điểm mới đã ghi (tập kỹ năng dưới kỳ vọng) — gọi đầu `refreshOutcome`. */
+export function docChoXetSos(attempt: any, result: AttemptResult, failing: readonly string[]): (() => unknown)[] {
+  const wCu = () => ketQuaWCu(attempt, result);
+  if (!failing.length) return [wCu];
+  return [wCu, () => caseXoaSos(attempt.id, failing), ...(result.chot ? [] : [() => keHoachCaseTam(attempt, failing), () => caseCuChuaMoTa(attempt, failing)])];
+}
+
 /** Đồng bộ Case tạm của lượt chưa chốt (gọi từ `raiseSignalsForResult`): xoá Case tạm thừa, sinh Case tạm còn thiếu. Trả số Case tạm vừa sinh. */
 function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult, failing: readonly string[], entry: EntryBands, detectedAt: string): string[] {
   const k = keHoachCaseTam(attempt, failing);
-  xoaCaseTamThua(actor, attempt.id, k.xoa);
+  xoaCaseTamThua(actor, attempt.id, attempt.student_id, k.xoa);
   for (const skill of k.tao) {
     const category = categoryOf(skill) as CaseCategory;
     const band = entry[skill as EntrySkill] ?? null;
@@ -819,6 +873,14 @@ function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult
   return k.tao.map((s) => `${attempt.id}:${s}`);
 }
 
+/** Case MT mở (không tạm) chưa có mô tả của các kỹ năng — CHỈ ĐỌC (`moTaCaseCuTuLuotTam`). */
+const caseCuChuaMoTa = (attempt: any, failing: readonly string[]): any[] =>
+  db().prepare(`SELECT sc.id, sc.topic, s.comment, s.nhom_nguyen_nhan FROM sos_cases sc
+      JOIN assessment_scores s ON s.attempt_id = ? AND s.skill = sc.topic AND COALESCE(s.cho_phu_trach_xem, 0) = 0 AND TRIM(COALESCE(s.comment, '')) != ''
+     WHERE sc.student_id = ? AND COALESCE(sc.cycle_id, 0) = ? AND sc.status != 'done' AND sc.tam = 0 AND sc.mo_ta_attempt_id IS NULL AND ${LA_CASE_MT('sc')}
+       AND sc.topic IN (${failing.map(() => '?').join(',')}) AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id)`)
+    .all(attempt.id, attempt.student_id, attempt.cycle_id ?? 0, ...failing) as any[];
+
 /**
  * N271 g (chủ SP 18/12): kỹ năng dưới kỳ vọng ở lượt CHƯA CHỐT mà em đã có Case MT mở (không tạm) của kỹ năng đó — nhận xét ô lượt này vào Case cũ NHƯ LÚC CHỐT
  * (N8 ②): chỉ khi Case chưa có mô tả (chưa theo nhận xét nào, không ai ghi). Từ đó mô tả theo ô này (`dongBoNguyenNhanMt`). Ô S chờ GV phụ trách xác nhận → không.
@@ -826,11 +888,7 @@ function dongBoCaseTam(actor: number | null, attempt: any, result: AttemptResult
 function moTaCaseCuTuLuotTam(attempt: any, failing: readonly string[]) {
   if (!failing.length) return;
   const conn = db();
-  const rows = conn.prepare(`SELECT sc.id, sc.topic, s.comment, s.nhom_nguyen_nhan FROM sos_cases sc
-      JOIN assessment_scores s ON s.attempt_id = ? AND s.skill = sc.topic AND COALESCE(s.cho_phu_trach_xem, 0) = 0 AND TRIM(COALESCE(s.comment, '')) != ''
-     WHERE sc.student_id = ? AND COALESCE(sc.cycle_id, 0) = ? AND sc.status != 'done' AND sc.tam = 0 AND sc.mo_ta_attempt_id IS NULL AND ${LA_CASE_MT('sc')}
-       AND sc.topic IN (${failing.map(() => '?').join(',')}) AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id)`)
-    .all(attempt.id, attempt.student_id, attempt.cycle_id ?? 0, ...failing) as any[];
+  const rows = caseCuChuaMoTa(attempt, failing);
   const doi = rows.filter((r) => ganMoTaTuO(conn, r.id, r.topic, attempt.id, String(r.comment).trim(), r.nhom_nguyen_nhan)).map((r) => r.id as number);
   if (doi.length) dongBoTrangThaiCaseLo(doi);
 }
@@ -843,7 +901,7 @@ function luotCaseTam(attemptId: number): { attempt: any; result: AttemptResult; 
   const result = resultOf(attempt);
   if (result.chot || (result.sosLevel === null && !result.kckDuoi)) return null;
   if (attempt.lich_su) {
-    const tuanKetThuc = attempt.planned_period_id ? (conn.prepare('SELECT week_end FROM report_periods WHERE id = ?').get(attempt.planned_period_id) as any)?.week_end ?? null : null;
+    const tuanKetThuc = tuanKetThucLuot(attempt);
     if (!luotSinhViec({ lich_su: 1, tuanKetThuc, created_at: ngayTaoLuot(attempt.created_at) })) return null;
   }
   const entry: EntryBands = {};
@@ -879,16 +937,17 @@ function chotCaseTam(actor: number | null, c: any, attempt: any, sosLevel: numbe
   });
 }
 
+const gvcnCuaLop = (classId: number): any[] => db()
+  .prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1`).all(classId) as any[];
+const docChoBaoGvcn = (attempt: any): (() => unknown)[] => (attempt.class_id ? [() => gvcnCuaLop(attempt.class_id), () => tenHvCua(attempt.student_id)] : []);
 /**
  * Thông báo trong ứng dụng cho GVCN của lớp (PR-SOS K1-38, K5-15: GVBM kỹ năng trượt đã nhận thông báo Case — không gửi kép).
  * Không gửi email/Zalo ở bản demo.
  */
 function notifyTeachers(attempt: any, level: SosLevel) {
   if (!attempt.class_id) return;
-  const teachers = db()
-    .prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1`)
-    .all(attempt.class_id) as any[];
-  const student = db().prepare('SELECT full_name FROM students WHERE id = ?').get(attempt.student_id) as any;
+  const teachers = gvcnCuaLop(attempt.class_id);
+  const student = tenHvCua(attempt.student_id);
   for (const t of teachers) {
     notify({ nhom: 'viec',
       userId: t.user_id, kind: 'sos', title: `${SOS_LABEL[level]} · ${student.full_name}`,

@@ -4,7 +4,7 @@
  * "Ngay hôm nay" → áp ngay (`da_ap`); "Từ tuần …" → `cho`, quét tới hạn như `lenh_chuyen_lop`. Không ghi `teacher_assignments` tương lai
  * (mọi câu `status = 'active'` sẽ thấy hai người một ô).
  */
-import { db, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet } from '../../../shared/domain/index.ts';
@@ -112,7 +112,9 @@ function docLopVao(body: { lop?: unknown }) {
   return { vao, ids, cls, progCua: (classId: number) => progs.get(cls.get(classId).programme_code) ?? null };
 }
 
-export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVao; phienBanBatBuoc?: boolean }): KetQuaLuu {
+/** Đợt 21 (N399): cả lần lưu đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở `luuPhanCongGop`. */
+export const luuPhanCong = (...a: Parameters<typeof luuPhanCongGop>): KetQuaLuu => ghiGop(() => luuPhanCongGop(...a));
+function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVao; phienBanBatBuoc?: boolean }): KetQuaLuu {
   const { vao, ids, cls, progCua } = docLopVao(body);
   const { ngay, homNay, hom } = ngayHieuLuc(body.hieuLuc);
   const conn = db();
@@ -178,6 +180,9 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
   /* RKC-4b (PTA 07/11): phân công ở lớp đã kết thúc → hỏi "Mở lại lớp để phân công?" rồi Mở lại cùng giao dịch (Mở lại có nhật ký; Kết thúc lại được). */
   const daKetThuc = lop.filter((l) => cls.get(l.classId)?.status === 'finished');
   if (daKetThuc.length) canXacNhan('Lớp {ds} đã kết thúc — Mở lại lớp để phân công?', { ds: daKetThuc.map((l) => l.code).join(', ') }, 'Mở lại lớp');
+  /* Đợt 21: đọc trong giao dịch, gửi cùng `BEGIN` (hàm cuối: người nhận việc Nhận thông tin, `sinhNhanTinDoiGv`). */
+  docKhiMo([() => docHienTai(ids), () => docBanGiaoLo(ids), ...(homNay ? [() => vuaNhanHomNay(ids, hom)] : []),
+    () => { const chon = boChonNhanTin(cvxlCacLop(ids)); for (const l of lop) chon(l.classId, l.branchId); }]);
   return tx(() => {
     for (const l of daKetThuc) moLaiLop(p, l.classId);
     const sau = docHienTai(ids);
@@ -346,12 +351,15 @@ function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc, gom.xong));
 }
 
+const rowidCuoi = (bang: string) => (db().prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${bang}`).get() as { m: number }).m;
+const docChoTheoDoi = (bang: readonly string[]) => bang.map((b) => () => rowidCuoi(b));
 /** Chụp dòng MỚI của các bảng (rowid > rowid lớn nhất lúc bắt đầu) — một lần cho cả thao tác. */
 function theoDoiMoi<T>(g: GhiDao, bang: readonly string[], fn: () => T): T {
   if (!bang.length) return fn();
-  const [dau, ...con] = bang;
-  const max = (db().prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${dau}`).get() as any).m as number;
-  return g.theoDoi(dau, 'rowid > ?', [max], () => theoDoiMoi(g, con, fn));
+  docTruocGhi(docChoTheoDoi(bang), true);
+  const ds = bang.map((b) => ({ bang: b, dk: 'rowid > ?', args: [rowidCuoi(b)], k: 'them' as const }));
+  g.docCho(ds);
+  return ds.reduceRight<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { const kq = fn(); g.docChoSau(ds); return kq; })();
 }
 
 /**
