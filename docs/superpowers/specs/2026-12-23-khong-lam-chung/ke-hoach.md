@@ -4,9 +4,22 @@
 
 **Mục tiêu:** ở Công việc, mỗi HV một dòng, mở ra panel của riêng HV đó. Chỉ còn hai kiểu dòng nhiều HV: Case (cùng lớp, cùng kỹ năng, cùng loại việc: danh sách HV ở cạnh, từng HV tự lưu) và Trao đổi với PH · Chuyển lớp (cùng lớp mới, cùng tuần vào: ghi chung, sửa riêng được).
 
-**Nền:** main sau khi Đợt 13 đã gộp (đợt đó sửa `CasePanel`, `giaoViec.ts`, hộp báo giao việc). Việc 6 và Việc 8 cần thêm Đợt 15 trong main; chưa có thì làm Việc 1–5 và 7 trước, Việc 6 và 8 sau cùng. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
+**Nền:** main sau khi Đợt 13, 14 và 18 đã gộp (ba đợt đó sửa cùng tệp); riêng phần 16c chỉ cần Đợt 13, 14. Đợt 15 đã vào main. Ba phần, một check, một PR.
 
 **Không cần mockup** (K10): không màn mới, không đổi bố cục; panel một HV, khung Case, panel Chuyển lớp đều đang chạy.
+
+## Chia việc
+
+| Phần | Làm gì | Được sửa | Cấm sửa | Nền | Mở khi |
+|---|---|---|---|---|---|
+| **16a** | Khoá gộp, link cũ, số đếm (Việc 1; phần Link của Việc 2; Việc 4) | `shared/domain/gopViec.ts`, `server/src/worklist/`, `server/src/yThuc/baoPhTvv.ts`, phép kiểm mới `prDot16a.tests.ts` | mọi tệp trong `web/`, `server/src/ops/`, `server/src/routes/`, tệp của 16c | main | Đợt 18 vào main |
+| **16c** | Tên việc trong thư, lọc "Tất cả", chữ đăng nhập lại (Việc 6, 7, 8) | `server/src/ops/thuNhacViec.ts`, `HoTroHocVienTab.tsx`, `WelcomePage.tsx`, `web/src/lib/api.ts`, `server/src/auth.ts`, `shared/huongDan/`, `shared/i18n/en/nenPanel.ts`, phép kiểm mới `prDot16c.tests.ts` | `shared/domain/gopViec.ts`, `server/src/worklist/`, `server/src/yThuc/`, web khác | main | Đợt 13, 14 vào main (cùng lúc 18a, 18b) |
+| **16b** | Gỡ bảng làm chung (Việc 3; phần Nháp của Việc 2; Việc 5), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/congViec/` trừ `HoTroHocVienTab.tsx`, `web/src/modules/yThuc/`, `WorkList.tsx`, `web/src/index.css`, `server/src/routes/index.ts` và hàm phía sau ba đường ghi đã gỡ | `HoTroHocVienTab.tsx` trước khi gộp 16c | nhánh 16a | 16a xong, PTA đã rà |
+
+- Mỗi phần: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-16a`, `dot-16b`, `dot-16c`. Phiên chỉ đọc Luật làm việc và phần việc của mình.
+- Phép kiểm cũ: phần nào làm đỏ thì phần đó sửa. 16a: các tệp về khoá gộp, link, số dòng. 16c: `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`. 16b: các tệp soi bảng và đường ghi đã gỡ, `scripts/`, băm `tocDo.run.ts`. Tệp chung `run.ts`, `shared/i18n/en.ts` chỉ thêm dòng.
+- 16a và 16c xong thì viết `ban-giao-dot-16a.md` / `-16c.md`, nhắn "PTA Plan" sha. Không bấm thử, không check đầy đủ, không push, không PR.
+- 16b khép đợt: gộp nhánh 16c và main vào nhánh của mình, rồi mới làm Việc 5 (thứ tự "Việc tiếp ›" nằm ở `HoTroHocVienTab.tsx`), bấm thử MỘT lượt, chờ PTA xếp lượt check, mở MỘT PR.
 
 ## Luật làm việc
 
@@ -173,7 +186,7 @@ Mỗi chỗ sửa: giữ điều đang canh nếu còn đúng (không mất vi�
 
 ## Thứ tự và cách kiểm
 
-1. Việc 1 → 2 → 4 (máy chủ và hàm chung; phép kiểm đỏ rồi xanh) → 3 (gỡ màn, đường ghi) → 5 → 7 → 6 → 8. Mỗi việc một commit.
+1. 16a: Việc 1 → 2 (Link) → 4, phép kiểm đỏ rồi xanh. 16c: Việc 7 → 6 → 8. 16b: Việc 2 (Nháp) → 3 → gộp 16c và main → 5. Mỗi việc một commit. Mục 2 trở đi dưới đây là của 16b.
 2. Mở đúng màn vừa sửa một lần: Công việc của TVV, GVCN, GV; tab Vi phạm và Phối hợp SOS của lớp; một dòng Case nhiều HV; một dòng Chuyển lớp.
 3. Cuối đợt, trước check: skill `nguoi-dung-bam-thu` MỘT lượt, 12 tình huống, ≤ 30 phút, vai TVV, GVCN, GV, Head. Bắt buộc có:
    - TVV có 5 HV vi phạm cùng lớp: làm lần lượt từng HV bằng "Việc tiếp ›".
@@ -187,4 +200,4 @@ Mỗi chỗ sửa: giữ điều đang canh nếu còn đúng (không mất vi�
 5. `npm run check` đầy đủ sau khi gộp main, chờ PTA xếp lượt. Đạt = EXIT 0 và đủ các bước kiem-*.
 6. PTA chạy `/code-review high` trước khi xin gộp. Chủ SP duyệt ảnh.
 
-**Bàn giao:** `ban-giao-dot-16.md` cùng thư mục (việc xong, "Cần chủ SP quyết", bảng số dòng trước → sau, số đo tốc độ, phép kiểm đã bỏ và lý do) + `khop-khac.md` có bảng thao tác TRƯỚC → SAU. Không commit ảnh, không ghi tên HV thật.
+**Bàn giao (16b, gom cả ba phần):** `ban-giao-dot-16.md` cùng thư mục (việc xong, "Cần chủ SP quyết", bảng số dòng trước → sau, số đo tốc độ, phép kiểm đã bỏ và lý do) + `khop-khac.md` có bảng thao tác TRƯỚC → SAU. Không commit ảnh, không ghi tên HV thật.
