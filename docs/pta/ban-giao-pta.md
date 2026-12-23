@@ -2,7 +2,7 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N399** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
+Số kế tiếp: luật **N404** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
@@ -15,12 +15,21 @@ Số kế tiếp: luật **N399** · mockup **v65** · đợt **Đợt 25** (Đ�
 | dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Đợt 20 Việc 1. PTA rà xong. Đang gộp main `08a8efc6e` và chạy check đầy đủ (giao 24/12 02:45), đạt thì mở PR riêng, PTA gộp (N398) → nhắn dot-20b, dot-20c bắt đầu |
 | dot-23a | `local_b0f0eaa1-2e2b-4a10-ae61-ebf7ef595a4e` | Đợt 23 Việc 1, 2, 3. Xong Việc 1 + 2 thì gửi sha → PTA nhắn dot-23b gộp. N394 đã vào main, đã nhắn làm Việc 6 |
 | dot-23b | `local_56a8cb5f-0c89-4962-b496-94c184f19944` | Giao 24/12. Đợt 23 Việc 4, 5 (web), khép đợt, một PR. Chờ PTA cho lượt check đầy đủ; chủ SP duyệt ảnh mới gộp |
-| dot-18a | `local_db1c6532-0e96-4d3f-af82-59b4a0cb0611` | Giao 24/12 01:45. Đợt 18 Việc 1, 2 (tuần thi thật). XONG `ee5004bee`, PTA rà không lỗi, đã nhắn sha cho dot-18c (kèm hai chỗ sót 18c sửa thêm) |
-| dot-18b | `local_0ce62b20-00ce-4d1d-86f9-ce42df623ebf` | Giao 24/12 01:45. Đợt 18 Việc 3, 4, 5 (máy chủ vi phạm). Xong gửi sha → PTA rà → nhắn dot-18c bắt đầu |
-| dot-18c | `local_6877fc37-2089-456a-91ff-25993f24a0b4` | Mở 24/12, chỉ đọc rồi CHỜ sha dot-18b. Việc 6, 7, khép Đợt 18, một PR |
-| dot-16c | `local_fa913f35-c3f2-419c-8593-c68bfbb5803a` | Việc 6, 7, 8 xong `585ddc223`, PTA rà không lỗi. Đang gộp main có N394; 16b gộp nhánh này vào PR chung Đợt 16 |
-| dot-20b | `local_9e84ef84-8e79-4b4d-9c6f-0a16f39b0a87` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 2 |
-| dot-20c | `local_cf9e66d2-e05e-4523-bcc4-45989c4265a1` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 3, gộp dot-20b, một PR |
+| dot-18a, dot-18b | (đã cất 24/12) | Xong `ee5004bee` và `39bfbd866`, PTA rà không lỗi; dot-18c đã gộp cả hai |
+| dot-18c | `local_6877fc37-2089-456a-91ff-25993f24a0b4` | Đang làm từ 02:5x: Việc 6, 7, hai chỗ sửa thêm, khép Đợt 18, một PR. Không chờ Đợt 23 |
+| dot-16c | (đã cất 24/12) | Xong `77f0f8775`, đã gộp main có N394; 16b gộp nhánh `claude/dot-16c-thu-nhac-loc-76ab51` |
+| dot-20b | `local_9e84ef84-8e79-4b4d-9c6f-0a16f39b0a87` | Đang làm Việc 2, nền là 20a `e568dbc9b` |
+| dot-20c | `local_cf9e66d2-e05e-4523-bcc4-45989c4265a1` | Đang làm Việc 3, nền là 20a `e568dbc9b`; xong gộp dot-20b và main, một PR |
+| dot-16a | `local_28cb0c49-9e80-4cc0-9ce0-5f7fa2051396` | Mở 24/12 02:5x, nền nhánh 18b. Xong → PTA rà → mở dot-16b trên nhánh này |
+| dot-22b | `local_0711c403-be42-42ba-94ac-ed6583b0129c` | Mở 24/12 02:5x. Đợt 22 Việc 7, 8 và mục 9 của Đợt 24 (cùng tệp Cuối khoá) |
+| dot-24a | `local_d842bbf7-2864-4e42-a05e-0ea9edafaf4c` | Mở 24/12 02:5x. Đợt 24 mục 1, 2, 3, 5, 8, thêm N401 ② ③ |
+| cloud-22a | cloud, nhánh `cloud/dot-22a` | Đợt 22 Việc 1, 2, 3, 4, 6. Việc 5 làm sau 16a |
+| cloud-22c | cloud, nhánh `cloud/dot-22c` | Đợt 22 Việc 9, 11, 12. Việc 10 làm sau 16b |
+| dot-16b | `local_0b2bbf97-cc58-4d12-a8e4-93d18f456b64` | Mở sẵn, CHỜ sha 16a. Khép Đợt 16 |
+| cloud-21a | cloud, nhánh `cloud/dot-21a` | Đợt 21 Việc 5, nền có 20a `e568dbc9b` |
+| cloud-check | cloud | Check đầy đủ `e568dbc9b` (20a), thử xem check chạy được trên cloud không |
+| dot-21b | `local_101a513f-a8f6-4eea-a320-99214131600c` | Mở sẵn, CHỜ Đợt 20 vào main. Đợt 21 Việc 4, 6, khép đợt; Việc 4 phải rà bảo mật (K30) |
+| dot-24b | `local_1162c505-e134-4570-9508-07f7d5993972` | Mở sẵn, CHỜ Đợt 16, 18, 23 vào main. Đợt 24 phần giao diện + N401 ④ ⑥ ⑦ ⑫, khép đợt |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Nhánh `giao-dien-dong-bo`. Đã báo Đợt 13, 14 vào main: kéo main, làm phần 8 + N391, rồi đồng bộ. KHÔNG sửa hộp chuông và tin góc màn (Đợt 23 làm) |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25. Đã nhắn diễn tập lại trên main có Đợt 13, 14, 19; chưa ghi dữ liệu thật, lên cùng lần deploy sau |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
@@ -55,6 +64,7 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 8. Đợt 20: Việc 1 (dot-20a) là PR riêng, check sau N394. Vào main → nhắn dot-20b và dot-20c bắt đầu (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 10. Bấm thử (N399, chủ SP 24/12): lượt chung Đợt 13 và 14 XONG 24/12 02:35 (15 tình huống, phần lõi đúng, 14 chỗ sai; 2 chỗ đã có ở Đợt 22, còn lại đã vào Đợt 24). Sau đó KHÔNG bấm nữa cho tới khi mọi đợt trong hàng vào main; lúc đó gom mục "Để bấm thử cuối" của các tệp bàn giao, bấm một lượt chung.
+10a. **Chạy hết sức tới 07:50 (N400).** Chờ RAM rồi mở tiếp: 22a (Việc 5 chạm `theoDoiViec.ts` của 16a: làm sau 16a), 21 Việc 5 (lưu điểm), 22c Việc 9, 11, 12 (Việc 10 ở `DanhSachViec.tsx`: sau 16b), 21 Việc 4 (sau 20b), 21 Việc 6 (sau 16a và 20c), 24b mục 4, 6, 7, 10 đến 15 (sau 16, 18, 23).
 10b. **Đợt 24 = lỗi gom trong đêm 24/12** (N398): danh sách ở `docs/superpowers/specs/2026-12-24-loi-gom-dem/ke-hoach.md`, ghi thêm mỗi khi có phiên báo; viết thành việc và giao khi Đợt 18, 20, 23 vào main.
 11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
 12. **Đợt 23 (N397): làm lại thông báo.** Chủ SP duyệt thiết kế + mockup v64 24/12. Kế hoạch `docs/superpowers/specs/2026-12-24-lam-lai-thong-bao/ke-hoach.md`; hai phiên `dot-23a` (máy chủ), `dot-23b` (web, khép đợt). 23a xong Việc 1, 2 → PTA báo 23b gộp; N394 vào main → PTA báo 23a làm Việc 6.

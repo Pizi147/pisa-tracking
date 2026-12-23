@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { xoaBoNhoDoc } from './boNhoDoc.ts';
+import type { CauDoc } from './docTurso.ts';
 
 /**
  * NGỮ CẢNH REQUEST (PR-TD, tốc độ trên Turso). Turso trả lời qua mạng (~20–50 ms mỗi câu) — các trang tổng quan
@@ -45,7 +46,11 @@ type Kho = {
   hoanTac?: readonly number[];
   /** Đợt 19 (N385): kết quả `docTruoc` (db.ts) đã đọc, chờ nơi dùng — khoá câu + tham số; mọi câu ghi bỏ hết. Ở kho GỐC. */
   truoc?: Map<string, CauTruoc>;
+  /** Đợt 20 (N387): câu đọc lần trước của đúng trang này + câu lần này đã dùng (platform/nhoCau.ts). Ở kho GỐC. */
+  nhoCau?: NhoCau;
 };
+/** `cho` = câu của lần trước chưa ai dùng · `dung` = câu lần này đã dùng, thành danh sách của lần sau · `lan` = số lần đã gửi · `kin` = mã phiên, câu mang nó không được nhớ. */
+export type NhoCau = { cho: Map<string, CauDoc>; dung: Map<string, CauDoc>; lan: number; hong?: true; kin?: string };
 export type CauTruoc = { sql: string; dong: unknown[]; xem?: boolean };
 /** Tín hiệu dừng của `docTruoc`: hàm đang được hỏi câu đọc kế tiếp. Nơi `catch` lỗi đọc DB phải ném lại. */
 export const DUNG_GOM = new Error('docTruoc: dừng ở câu đọc đầu tiên');
@@ -149,6 +154,9 @@ export function layMoc(): unknown {
 const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
 /** Kho gửi trước của request (`tao` = mở nếu chưa có). */
 export const khoTruoc = (tao = false): Map<string, CauTruoc> | undefined => { const s = khoGoc(); return tao && s ? s.truoc ??= new Map() : s?.truoc; };
+/** Đợt 20 (N387): danh sách câu của trang đang mở — chỉ request GET đã qua kiểm phiên mới có (`moNhoCau`). */
+export const khoNhoCau = (): NhoCau | undefined => khoGoc()?.nhoCau;
+export const datNhoCau = (n: NhoCau): void => { const s = khoGoc(); if (s) s.nhoCau = n; };
 /** Câu gửi trước chưa ai dùng — phép kiểm báo tên. */
 export const cauTruocChuaDung = (): string[] => [...khoTruoc()?.values() ?? []].filter((c) => !c.xem).map((c) => c.sql);
 
