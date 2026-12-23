@@ -312,6 +312,9 @@ trái (inset) của hàng nhóm / hàng chọn và vòng focus `0 0 0 3px var(--
   Việc con = **bước thụt dưới bước của việc cha trong Tuyến** (`gopViecCon`: tên · người · hạn · trạng thái, bấm tên mở panel việc con; "Xong a/b" đếm cả việc con).
   Tệp: 📎 trên thanh ô soạn Mô tả / Kết quả, tệp đã đính = chip ngay dưới ô (`BangChung kieu="chip"`, ✕ gỡ + Hoàn tác). Cấm: khối "Việc con" riêng, tiêu đề "Tệp", dòng "+ Tệp · + Liên kết" trong panel việc (khối Tệp cũ chỉ còn ở Case / vi phạm / biện pháp / báo cáo).
 - **Dòng SOS ở Công việc** (N139): một HV × lượt SOS = MỘT dòng, không dòng việc con lồng dưới. Người giữ việc chính: dòng SOS, ô chi tiết "MTn · W… · a/b", bấm mở việc chính (việc con của mình là bước Tuyến); người chỉ giữ việc con: một dòng việc của mình đứng riêng. Của GV / Tất cả: một dòng mỗi HV, Phụ trách = người giữ việc chính; đếm / badge / chuông theo dòng (`donViDem`).
+- **Ba ô chọn** (N331, `KhoiChonPa`, mockup `thiet-ke/v53/chon-pa.html`): khi dùng: 2–3 lựa chọn loại trừ nhau, mỗi lựa chọn đổi hẳn phần nhập bên dưới · cấu trúc: hàng 3 cột bằng nhau, mỗi ô = radio thật + tên đậm 14 px + hệ quả 13 px, cao từ 64 px, bo 10 px; ô chọn sẵn theo quy chế ·
+  trạng thái: đang chọn = viền nhấn + nền `--accent-soft` · tắt = chữ mờ, dòng phụ nêu lý do ("Đã đủ 3 PA") · focus viền nhấn · nhiều HV: `LuaChonRadio` trong bảng, mỗi HV một dòng ·
+  cấm: nút giả radio, quá 3 ô, giải thích dài dưới ô.
 - **Hàng nhóm / con** (`.hang-lon`, `.hang-con`, `.khoi-nhom-*`): nhóm đậm có vạch trái 3 px màu nhấn, khi thu gọn vạch xám (→ Luật 21/10 G14: vạch trung tính).
 - **Chip trạng thái** (`Nhan`): màu theo bảng trạng thái, chữ luôn có nghĩa khi bỏ màu. Tone `late` = chữ đỏ, không ⚠ (N308), không chip.
 - **Chip SOS** (`ChipSos`, MỘT component mọi màn; dáng V5 ở `lopSos` — V5): "SOS 2 · R, W" / "SOS 3 tạm"; bấm chip = hộp "Vì sao SOS n" (tiêu đề → kết luận đậm → số → việc), không nút `?` cạnh (nút giải thích khác: ⓘ — G6).

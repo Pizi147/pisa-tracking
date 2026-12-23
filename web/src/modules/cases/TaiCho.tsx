@@ -69,7 +69,7 @@ const cauLoiLuu = (loi: string | null | undefined) => {
   return /giữ/.test(ly) ? `${ly}.` : `${ly}. ${t('Chữ vẫn giữ.')}`;
 };
 
-export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, kem, anh, luu, onDong }: {
+export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, anh, luu, onDong }: {
   dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
@@ -77,8 +77,6 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   chan?: string | null;
   /** Dòng gợi ý khi chưa có gì để báo (vd "việc của bạn · hạn 16/09"). */
   goiY?: ReactNode;
-  /** Phần kèm dưới ô, cùng khung (vd tick "Dùng chung cho W2") — chuyển focus vào đây không đóng ô. */
-  kem?: ReactNode;
   /** N244 ④ (PR-39): hàng ảnh của ô (Mô tả Case, Nội dung PA) → ô `OSoan` dán / kéo thả ảnh; Esc bỏ cả ảnh mới dán. */
   anh?: AnhO;
   luu: (v: string) => Promise<unknown>; onDong: () => void;
@@ -159,7 +157,6 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
           : goiY ? <span>{goiY}</span> : null}   {/* RC17 (PR-36): không chú thích tĩnh "Tự lưu khi ngừng gõ" — trạng thái lưu hiện khi có */}
         {toiDa != null && <span className={`dem-chu ${dai ? 'qua' : n > toiDa * 0.9 ? 'gan' : ''}`}>{n} / {toiDa}</span>}
       </div>
-      {kem}
     </div>
   );
 }

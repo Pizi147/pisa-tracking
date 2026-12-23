@@ -59,7 +59,7 @@ export const LY_DO_HE_THONG = { system_thu_hoi: 'Xử lý đã thu hồi', syste
   system_huy_duyet: 'Head huỷ quyết định duyệt',
   system_meeting_mo_lai: 'GVCN đưa Meeting về Cần xử lý', system_rut_tinh_hinh: 'GV đã rút', system_luu_tru: 'Học viên vào Lưu trữ',
   /* BAOPH-0 (N72 ⑤): nguồn việc TVV gỡ theo điểm (sửa điểm hết trượt / mức SOS đổi) · C8: việc Trao đổi với PH sau Meeting cũ gộp vào việc Trao đổi gia đình cùng lượt. */
-  system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
+  system_nguon_go: 'Nguồn việc đã gỡ theo điểm', system_thay_mt: 'Thay bởi MT mới', system_gop_trao_doi: 'Gộp vào Trao đổi với PH · Phối hợp SOS', system_sau_thi: 'Lộ trình đã có KQ thi thật',
   /* LPB-0 (N73 ①): việc Trao đổi với PH · Chuyển lớp tự đóng theo lệnh (`classes/lienPhongBan.ts`) — lệnh trở lại thì mở lại. */
   system_lenh_huy: 'Quyết định chuyển lớp đã huỷ', system_chuyen_ngay: 'Đã chuyển lớp ngay hôm nay', system_lenh_khoi_phuc: 'Quyết định chuyển lớp đã khôi phục',
   /* S3 L30 (chủ SP 07/12): bỏ tích "Cần bàn giao" — lệnh vẫn chạy, không tuyến việc; tích lại thì mở lại. */
@@ -369,7 +369,7 @@ const nhanViecTvvNguon = (kind: string, pb: number | null, aKind: string | null)
  * Nguồn người dùng bỏ / xong / Lưu trữ: việc đã theo cùng lúc (`nguonTheoViecTvv`, `dongViecLuuTru`) — không đụng.
  */
 /** Lý do đóng việc TVV vì nguồn bị HỆ THỐNG gỡ (điểm sửa / mức SOS · huỷ lượt · Lộ trình mới / chốt Cuối khoá) — nguồn hồi thì việc mở lại. */
-const NGUON_GO = new Set(['system_nguon_go', 'system_luot_huy', 'system_ket_thuc_lo_trinh', 'system_sau_thi', 'system_cho_buoc_dau', 'system_roi_lop']);   // N215: em rời lớp của bài
+const NGUON_GO = new Set(['system_nguon_go', 'system_luot_huy', 'system_ket_thuc_lo_trinh', 'system_sau_thi', 'system_cho_buoc_dau', 'system_roi_lop', 'system_thay_mt']);   // N215: em rời lớp của bài
 /** N46: việc TVV của các lộ trình vừa có / gỡ KQ thi thật — đóng / mở lại theo `dongBoViecTvvLuot`. TRONG tx; hai câu. */
 export function dongBoViecTvvLoTrinh(cycleIds: readonly number[]): void {
   if (!cycleIds.length) return;
@@ -764,7 +764,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     /* SĐT phụ huynh chỉ cho người làm việc (TVV / QL) — người chỉ xem trạng thái (GV) không cần. */
     lan, lienHe: ghi ? { ten: v.parent_name ?? null, quanHe: v.parent_relation ?? null, sdt: v.parent_phone ?? null } : { ten: null, quanHe: null, sdt: null },
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
-    khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && laLyDoNguoiDung(v.bo_ly_do) && daoDuocHoacCu(id),
+    khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && khoiPhucTay(v.bo_ly_do) && daoDuocHoacCu(id),
     boiCanh: boiCanhCua(p, v, vp),
     /* Đợt 6b (PTA 22/12): việc con SOS (`talk_family`) — Mô tả việc chính đã có điểm, chỉ thêm dòng "Nhận xét GV" như Mô tả việc nhóm. */
     bangDiem: v.phoi_hop_id == null || !laViecTvvBaoPh(v.ph_kind) ? null : v.ph_kind === 'talk_family' ? nhanXetSosLuot(p, v.ph_luot_id) : moTaBaoPhLo(p, [v.phoi_hop_id]).get(v.phoi_hop_id) ?? null,
@@ -1021,6 +1021,8 @@ export function boHoacKhoiPhucLo(p: Principal, id: number, ids: unknown, lam: (i
   return tx(() => { for (const x of ds.slice(1)) lam(x); return lam(id); });
 }
 const laLyDoNguoiDung = (code: string | null): boolean => (COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(code ?? '');
+/** N331: việc MT cũ đóng vì có MT mới — không tự hồi theo điểm, người giữ Khôi phục được. */
+const khoiPhucTay = (code: string | null): boolean => laLyDoNguoiDung(code) || code === 'system_thay_mt';
 /** Có bản ghi đảo → còn đảo được; không có (việc bỏ trước Q-RL2c) → mở lại theo cách cũ được. */
 const daoDuocHoacCu = (id: number): boolean => { const r = timGhiDao(db(), LOAI_BO, 'viec_bao_ph', id); return !r || daoDuoc(r); };
 
@@ -1032,7 +1034,7 @@ export function khoiPhucViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   const x = loadViec(id);
   requireGhi(p, x);
   if (x.trang_thai !== 'bo') throw conflict('Việc Trao đổi với PH này không ở trạng thái Đã bỏ — không có gì để khôi phục.');
-  if (!laLyDoNguoiDung(x.bo_ly_do)) throw conflict('Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của HV.');
+  if (!khoiPhucTay(x.bo_ly_do)) throw conflict('Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của HV.');
   const xl = xuLyCon(x);
   if (xl !== 'con') throw conflict(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — không khôi phục việc Trao đổi với PH được.`);
   tx(() => {

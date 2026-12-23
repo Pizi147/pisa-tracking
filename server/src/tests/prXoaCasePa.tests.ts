@@ -270,13 +270,15 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(m === 409 && mot('SELECT description FROM case_interventions WHERE id = ?', iv).description === 'Sửa PA sau khi xoá', `PA bị ghi đè / không chặn: ${m}`);
   }));
 
-  check('XCP-11 · chặn kèm lý do: lần ghi gần nhất chung nhóm bổ trợ (PA cùng nhóm) → 400; kết quả có thẻ Xin hỗ trợ đang chờ (cả khi không phải gần nhất) → 400', () => thu(() => {
+  check('XCP-11 · xoá kết quả một PA trong bộ bổ trợ → chỉ PA đó đổi (Đợt 11 · Việc 7); chặn kèm lý do: kết quả có thẻ Xin hỗ trợ đang chờ (cả khi không phải gần nhất) → 400', () => thu(() => {
     const caseId = taoCase();
     const iv1 = themPa(caseId);
     const iv2 = themPa(caseId);
     conn.prepare(`UPDATE case_interventions SET nhom_bo_tro = 'xcp-nhom' WHERE id IN (?, ?)`).run(iv1, iv2);
-    ketQua(iv1, 'Đúng 15/20 câu điền số tuần này');
-    assert(maLoi(() => cases.xoaKetQuaPa(QL, fuCua(iv1).at(-1).id)) === 400, 'xoá được kết quả chung nhóm');
+    ketQua(iv1, 'Đúng 15/20 câu điền số tuần này'); ketQua(iv2, 'Đúng 12/20 câu điền số tuần này');
+    const kia = JSON.stringify([fuCua(iv2), mot('SELECT * FROM case_interventions WHERE id = ?', iv2)]);
+    cases.xoaKetQuaPa(QL, fuCua(iv1).at(-1).id);
+    assert(fuCua(iv1).length === 0 && JSON.stringify([fuCua(iv2), mot('SELECT * FROM case_interventions WHERE id = ?', iv2)]) === kia, 'xoá kết quả PA này đụng PA kia');
     const iv3 = themPa(taoCase());
     cases.updateResult(P.lrTeacher, iv3, { decision: 'ask_manager', outcome: 'unchanged', note: 'Vẫn sai 6/20 câu điền số', decisionNote: 'Cần Head xếp thêm buổi tutor', soBuoi: 0 });
     const f1 = fuCua(iv3).at(-1);

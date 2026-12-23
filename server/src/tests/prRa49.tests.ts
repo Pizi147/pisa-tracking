@@ -131,7 +131,7 @@ export async function runPrRa49Tests(t: any) {
     for (const x of caRow) if (x.kn) assert(x.kn === 'writing1' || x.kn === 'writing2' || x.kn === 'writing' || x.group === 'ghi_nhan_xet', `${x.key}: kn lạ ${x.kn}`);
     assert(d.tenKyNangViec({ kn: 'writing1', kyNang: ['W'] }) !== d.tenKyNangViec({ kn: 'writing2', kyNang: ['W'] }), 'hai tab W1 / W2 cùng tên');
     const m = doc('server/src/worklist/mywork.ts');
-    assert((m.match(/c\.topic === 'writing1' \|\| c\.topic === 'writing2' \? \{ kn: c\.topic \}/g) ?? []).length === 2, 'truongCase / dòng Case chưa mang kn W1 / W2');
+    assert((m.match(/c\.topic === 'writing1' \|\| c\.topic === 'writing2' \? \{ kn: c\.topic \}/g) ?? []).length === 3, 'truongCase / dòng Case / dòng giãn hạn chưa mang kn W1 / W2');
   });
 
   check('R49-7 · câu chặn Ý thức nói đúng người làm được (không "giáo viên bộ môn")', () => {

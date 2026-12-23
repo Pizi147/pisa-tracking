@@ -1,7 +1,7 @@
 import { db } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import {
-  ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, daiDienNhomBoTro, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
+  ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
   duongHoSoHocVien, nguoiGiuViecChu, NHOM_CASE_CHUA_CHOT_LABEL, soSanhLop, tuanCuaHanGhiKetQua, tuanLich, xemDen,
   type ChuongTrinh, type DiemChuY, type DongCanXuLyGoc, type MaCanXuLy, type PaDangChay, type UngVienChuY,
 } from '../../../shared/domain/index.ts';
@@ -24,8 +24,8 @@ import { tapThiThangNayLop } from '../phanTich/baoCao.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { cauPaGhiKetQua, giuBoLenFt, hanGhiKetQuaToi, tenPaCua } from './mywork.ts';
-import { NGUOI_DAY_NHOM, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
+import { cauPaGhiKetQua, hanGhiKetQuaToi, tenPaCua } from './mywork.ts';
+import { nguoiDayPa, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { docNhapKetQua } from '../cases/cases.ts';
 import { dotBcSapMoGv, type DotBcSapMo } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
@@ -384,42 +384,38 @@ export function lopKetThucCuaGv(p: Principal): { classId: number; code: string; 
 
 /**
  * LG-13 (H7, overhaul V6 đợt 4): "Sắp tới" 7 ngày của GV — việc CHƯA sinh: số PA tới kỳ ghi kết quả (việc "Ghi kết quả PA" của chính GV hiện từ hạn − 2, nên PA
- * có hạn trong (hạn tới hôm nay, hạn tới hôm nay + 7] — cùng câu `cauPaGhiKetQua`, cùng người giữ `nguoiGiuKetQua`, cùng đại diện nhóm bổ trợ) · đợt Báo cáo PH mở
+ * có hạn trong (hạn tới hôm nay, hạn tới hôm nay + 7] — cùng câu `cauPaGhiKetQua`, cùng người giữ `nguoiGiuKetQua`) · đợt Báo cáo PH mở
  * trong 7 ngày (`dotBcSapMoGv`). Không có gì → null (web không hiện dòng). Không vào số việc / badge.
  * TU2-2 (TU8, TU9): cùng câu trả `paDangChay` — MỌI PA chưa tới hạn người xem giữ (cụm 7 ngày lọc lại từ đó).
- * Turso: 1 câu PA (đi từ em lớp GV / Case GV chủ / nhóm GV là Người dạy — `PA_CUA_GV_SQL`; người dạy nhóm là câu con) + Mini Test chờ khi có PA Bổ trợ — phân công đã nạp ở
+ * Turso: 1 câu PA (đi từ em lớp GV / Case GV chủ / PA GV là Người dạy — `PA_CUA_GV_SQL`) + Mini Test chờ khi có PA Bổ trợ — phân công đã nạp ở
  * Công việc. Báo cáo PH: 0 câu (cùng tập lớp với việc Báo cáo PH), + 1 câu em chỉ khi có đợt sắp mở.
  * ponytail: người giữ tính theo phân công HÔM NAY — đổi phân công trong tuần thì số đổi theo; PA mới tạo trong tuần chưa tính.
  */
 /**
- * PA mà GV CÓ THỂ giữ việc Kết quả (`nguoiGiuKetQua`): em đang học lớp GV có phân công (GVBM đúng môn / GVCN) · Case GV là chủ (không có người dạy môn) · nhóm
+ * PA mà GV CÓ THỂ giữ việc Kết quả (`nguoiGiuKetQua`): em đang học lớp GV có phân công (GVBM đúng môn / GVCN) · Case GV là chủ (không có người dạy môn) · PA
  * Bổ trợ miễn phí GV là Người dạy. Đi từ em / chủ / người dạy (chỉ mục), không quét mọi PA tới hạn của cả hệ thống. Tham số: lớp (JSON), người, người.
  */
 const PA_CUA_GV_SQL = `
           SELECT iv2.id AS id FROM enrollments e2 JOIN sos_cases sc2 ON sc2.student_id = e2.student_id JOIN case_interventions iv2 ON iv2.case_id = sc2.id
            WHERE e2.class_id IN (SELECT value FROM json_each(?)) AND e2.status = 'active'
           UNION SELECT iv2.id FROM sos_cases sc2 JOIN case_interventions iv2 ON iv2.case_id = sc2.id WHERE sc2.owner_user_id = ? AND sc2.status != 'done'
-          UNION SELECT iv2.id FROM case_interventions iv2 WHERE iv2.nhom_bo_tro IN (SELECT nhom_bo_tro FROM case_interventions WHERE performer_user_id = ?
-            AND kind = 'bo_tro_mien_phi' AND status IN ('planned', 'started'))`;
+          UNION SELECT iv2.id FROM case_interventions iv2 WHERE iv2.performer_user_id = ? AND iv2.kind = 'bo_tro_mien_phi'
+            AND iv2.status IN ('planned', 'started')`;
 export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: { baoCaoPh: DotBcSapMo[] } | null; paDangChay: PaDangChay[] } {
   const today = demoToday();
   const lop = [...new Set(p.assignments.filter((a) => activeAt(a, today)).map((a) => a.classId))];
-  /* Người dạy nhóm `mt:` đọc trong cùng câu (khỏi `nguoiDayNhom`). TU2-2: bỏ cận trên 7 ngày — mọi PA chưa tới hạn (khối "PA đang chạy"); cùng câu, + 0 câu. */
-  const hang = db().prepare(`SELECT x.*, ${NGUOI_DAY_NHOM('x.nhom_bo_tro')} AS nguoi_day
-    FROM (${cauPaGhiKetQua(`
+  /* TU2-2: bỏ cận trên 7 ngày — mọi PA chưa tới hạn (khối "PA đang chạy"); cùng câu, + 0 câu. */
+  const hang = db().prepare(cauPaGhiKetQua(`
           AND iv.action_due > ?
-          AND (iv.nhom_bo_tro IS NULL OR NOT EXISTS (SELECT 1 FROM case_interventions anh WHERE anh.nhom_bo_tro = iv.nhom_bo_tro
-            AND anh.status IN ('planned', 'started') AND anh.action_due <= ?))   /* rà #1864: nhóm Bổ trợ còn PA tới hạn = nhóm đã là việc (đại diện hạn sớm nhất) */
-          AND iv.id IN (${PA_CUA_GV_SQL})`, ' iv.nhap_ket_qua,')}) x`)
-    .all('9999-12-31', hanGhiKetQuaToi(today), hanGhiKetQuaToi(today), JSON.stringify(lop), p.userId, p.userId) as any[];
+          AND iv.id IN (${PA_CUA_GV_SQL})`, ' iv.nhap_ket_qua,'))
+    .all('9999-12-31', hanGhiKetQuaToi(today), JSON.stringify(lop), p.userId, p.userId) as any[];
   /* Rà #1864: em hai ghi danh `active` → câu trả trùng PA — giữ một dòng mỗi PA; `?branchId` lọc như dòng việc (chi nhánh lớp hiện tại). */
   const rows = [...new Map(hang.sort((a, b) => a.id - b.id).map((r) => [r.id, r] as const)).values()]   // chỉ mục hạn không giữ thứ tự id — khoá như Công việc
     .filter((r) => !branchId || r.eff_branch_id === branchId);
   const giu = rows.length ? nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null,
-    ownerUserId: r.owner_user_id ?? null, chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, nguoiDay: r.nhom_bo_tro?.startsWith('mt:') ? r.nguoi_day ?? null : null, pa: r, studentId: r.eff_student_id ?? null })), today) : new Map();
+    ownerUserId: r.owner_user_id ?? null, chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, nguoiDay: nguoiDayPa(r), pa: r, studentId: r.eff_student_id ?? null })), today) : new Map();
   /* ponytail: nhóm Bổ trợ có Mini Test chờ ở lần ghi cuối vẫn đếm (tuần đó việc là "Ghi Mini Test", vẫn là việc của GV) — khỏi câu `mini_test` quét chỉ mục chờ. */
-  const cuaToi = rows.filter((r) => giuBoLenFt(r, giu.get(r.id)) === p.userId);
-  const cua = [...cuaToi.filter((r) => r.bo_len_ft), ...daiDienNhomBoTro(cuaToi.filter((r) => !r.bo_len_ft))];   // N345: bộ lên FT — đủ mọi PA mình dạy
+  const cua = rows.filter((r) => giu.get(r.id) === p.userId);
   const paDangChay: PaDangChay[] = cua.map((r) => {
     const n = docNhapKetQua(r.nhap_ket_qua);   // cột thô, tách ở JS — đo bản chép: 3 `json_extract` mỗi dòng tốn bước máy ảo hơn
     return {

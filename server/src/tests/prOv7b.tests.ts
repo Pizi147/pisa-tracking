@@ -169,20 +169,19 @@ export async function runPrOv7bTests(t: YThucTestKit) {
   };
   const MT = (tyLe: number, outcome = 'improved') => ({ outcome, note: 'Hết mốc bổ trợ, HV làm Mini Test', miniTest: { tyLe, ngay: TODAY } });
   for (const [ten, cu, moi] of [['keep → adjust', BT.keep, BT.adjust], ['adjust → ask', BT.adjust, BT.ask], ['ask → keep', BT.ask, BT.keep]] as const) {
-    check(`OV7b-2 · nhóm bổ trợ: ${ten} — kết quả chép sang PA anh em đảo theo, = như chỉ ghi lần mới`, () => thu(() => {
+    check(`OV7b-2 · nhóm bổ trợ: ${ten} — chỉ PA được sửa đổi, = như chỉ ghi lần mới`, () => thu(() => {
       const [a, b] = soSanh(nhomBoTro(false), () => cu, () => moi);
       assert(a === b, `\nsửa : ${a}\nmới : ${b}`);
     }));
   }
-  check('OV7b-2b · sửa từ dòng chép ở Case anh em = sửa cả nhóm (cùng kết quả như sửa từ dòng chính)', () => thu(() => {
+  check('OV7b-2b · nhóm bổ trợ: ghi rồi sửa kết quả PA này → PA khác trong bộ không có bản chép, không đổi (Đợt 11 · Việc 7)', () => thu(() => {
     const a = em(); const pa = nhomBoTro(false)(a);
+    const kia = () => JSON.stringify(all(`SELECT iv.*, (SELECT COUNT(*) FROM case_followups f WHERE f.intervention_id = iv.id) n FROM case_interventions iv
+      WHERE iv.nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions WHERE id = ?) AND iv.id != ?`, pa.ivId, pa.ivId));
+    const truoc = kia();
     cases.updateResult(GV, pa.ivId, BT.keep);
-    const anhEm = get(`SELECT f.id FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
-      WHERE iv.nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions WHERE id = ?) AND iv.id != ? ORDER BY f.id DESC LIMIT 1`, pa.ivId, pa.ivId).id;
-    cases.suaKetQua(GV, anhEm, BT.ask);
-    const b = em(); const pb = nhomBoTro(false)(b);
-    cases.updateResult(GV, pb.ivId, BT.ask);
-    assert(chup(a) === chup(b), `\nsửa : ${chup(a)}\nmới : ${chup(b)}`);
+    cases.suaKetQua(GV, get('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', pa.ivId).id, BT.adjust);
+    assert(truoc.includes('"n":0') && kia() === truoc, `PA kia đổi: ${kia()}`);
   }));
   for (const [cu, moi] of [[80, 50], [50, 80], [80, 90]] as const) {
     check(`OV7b-3 · bổ trợ miễn phí, Kết quả cuối + Mini Test ${cu}% → sửa ${moi}%: Case đóng / mở, thẻ Báo QL, Mini Test = như chỉ ghi ${moi}%`, () => thu(() => {

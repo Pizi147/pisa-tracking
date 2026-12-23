@@ -90,8 +90,9 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
     if (!conCho) assert(dem.tong === c.conTong && dem.xong === c.conTong - c.conMo, `tuyến ${dem.xong}/${dem.tong} · việc con ${c.conTong - c.conMo}/${c.conTong}`);
   }));
 
-  check('c9: lượt SOS mới mở → việc chính lượt cũ khép "Thay bởi MTn", việc con lượt cũ giữ nguyên', thu(() => {
-    const truoc = get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, L.id).n;
+  check('c9: lượt SOS mới mở → việc chính lượt cũ khép "Thay bởi MTn", việc con chưa làm đóng theo (N331 sửa N86), việc đã xong nguyên', thu(() => {
+    const xong = () => get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'done'`, L.id).n;
+    const truoc = xong();
     const no = get('SELECT MAX(attempt_no) + 1 n FROM assessment_attempts WHERE cycle_id = ?', L.cy).n as number;
     const id = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, created_at) VALUES (?,?,?, 'mock', ?, 'done', ?)`)
       .run(L.cy, L.sid, no, L.lop, new Date().toISOString()).lastInsertRowid);
@@ -100,7 +101,7 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
     const c = cha();
     assert(c.trangThai === 'tu_xong' && c.thay === no && sosCha().ly_do === `thay:${no}`, `lượt cũ: ${c.trangThai} · ${JSON.stringify(sosCha())}`);
     assert(lan('thay') === 1, 'thiếu lịch sử "Thay bởi"');
-    assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, L.id).n === truoc, 'việc con lượt cũ bị đổi');
+    assert(get(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, L.id).n === 0 && xong() === truoc, 'việc con lượt cũ: chưa làm đóng, đã xong nguyên');
     /* Mở lại được (Hoàn tác); tính lại lượt mới (đã có việc) không khép lần nữa. */
     assert(sc.hoanThanhCha(gv, L.id, { hoanTac: true, nhanh: true }).trangThai === 'mo', 'không Mở lại được');
     ph.syncSosCoordination({ id, student_id: L.sid, attempt_no: no, cycle_id: L.cy }, 2);

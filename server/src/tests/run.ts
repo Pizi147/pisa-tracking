@@ -3829,7 +3829,7 @@ check('Case đã đóng mà MT sau trượt lại → MỞ CASE MỚI nối vào
       if (!conn.prepare("SELECT 1 FROM case_issues WHERE case_id = ? AND role = 'primary'").get(c.id)) {
         sosAutoSvc.xacNhanCase(mgr, c.id, { primaryCode: domain.issuesForTopic(c.topic ?? 'reading', null)[0].code, urgency: 'attention', moTa: 'HV đọc chậm, hết giờ ở passage 3.' });
       }
-      sosAutoSvc.xacNhanPaQuyChe(mgr, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor kèm Reading hai buổi mỗi tuần, cô Hà chữa bài.' }));
+      sosAutoSvc.xacNhanPaQuyChe(mgr, iv.id, { ...duXacNhan(conn, iv.id, { description: 'Tutor kèm Reading hai buổi mỗi tuần, cô Hà chữa bài.' }), chon: 'them' });
     }
     /* PR-S3F #8 (T22): PA quy chế không khép sớm — phép kiểm này chỉ cần "PA đã xong" để chốt Case (PR-SO: `completeIntervention` đã xoá). */
     conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, updated_at = ? WHERE id = ?`).run(demoToday(), new Date().toISOString(), iv.id);
@@ -10543,6 +10543,9 @@ await runPrFinalMt0Tests({ check, checkAsync, assert, assertThrows, conn, TODAY,
 /* N348 (chủ SP 22/12): `npm run sua-lich-mt` — lịch MT Monbay theo DSHS + điền điểm L / R còn trống. */
 const { runPrSuaLichMtTests } = bocTep('prSuaLichMt', await import('./prSuaLichMt.tests.ts'));
 await runPrSuaLichMtTests({ check, assert, assertThrows, conn, P } as any);
+/* Đợt 11 (N331, N332, N339): MT mới còn SOS → Chạy thêm / Thay / Giữ; gộp việc Case theo khoá mới. */
+const { runPrDot11CaseTests } = bocTep('prDot11Case', await import('./prDot11Case.tests.ts'));
+await runPrDot11CaseTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 /* Đợt 10 · phiên A (N325…): hạn mới chỉ áp việc mới, hạn có giờ, Nhắc việc, hạn chuyển lớp, Head không duyệt. */
 const { runPrDot10Tests } = bocTep('prDot10', await import('./prDot10.tests.ts'));
 await runPrDot10Tests({ check, assert, assertThrows, conn, P } as any);

@@ -23,15 +23,7 @@ export async function runPrSoTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ SO-1 · D2 một hàm chọn PA đại diện nhóm Bổ trợ
   console.log('\nPR-SO · (1) D2: PA đại diện nhóm Bổ trợ — Tổng quan và Công việc cùng một hàm');
-  check('SO-1a · daiDienNhomBoTro: hạn sớm nhất (null cuối), hoà → id nhỏ; dòng không nhóm giữ nguyên, giữ thứ tự', () => {
-    const r = (id: number, nhom: string | null, han: string | null, kind = 'bo_tro') => ({ id, kind, nhom_bo_tro: nhom, action_due: han });
-    const ra = d.daiDienNhomBoTro([r(5, 'g1', '2026-09-20'), r(6, 'g1', '2026-09-10'), r(7, 'g1', null), r(8, null, '2026-09-01', 'tutor')]);
-    assert(ra.map((x: any) => x.id).join() === '6,8', ra.map((x: any) => x.id).join());
-    const hoa = d.daiDienNhomBoTro([r(9, 'g2', '2026-09-10'), r(3, 'g2', '2026-09-10'), r(4, 'g3', null), r(2, 'g3', null)]);
-    assert(hoa.map((x: any) => x.id).join() === '3,2', hoa.map((x: any) => x.id).join());
-  });
-
-  check('SO-1b · nhóm Bổ trợ: PA id nhỏ hạn ngày mai, PA id lớn quá hạn 3 ngày → chỉ số QL có id lớn, Công việc QL có đúng dòng đó (quá hạn); số khớp', () => {
+  check('SO-1b · nhóm Bổ trợ: PA id nhỏ hạn ngày mai, PA id lớn quá hạn 3 ngày → mỗi PA một dòng (Đợt 11 · Việc 7), quá hạn chỉ dòng id lớn; chỉ số QL (đã tới hạn) đúng dòng đó', () => {
     const sid = emMoi('MB FOU 12');
     const moCase = (topic: string, parallel: boolean) => cases.reportIssue(P.normalCoreTeacher, { studentId: sid, topic, title: `Case bổ trợ SO-1b ${topic}`,
       summary: 'Case dùng cho phép kiểm PA đại diện nhóm.', primaryCode: d.issuesForTopic(topic)[0].code, idempotencyKey: `prso-1b-${topic}-${sid}`, parallel });
@@ -46,7 +38,7 @@ export async function runPrSoTests(t: YThucTestKit) {
     const cs = (metrics.metricSet(ql, 'pa-can-cap-nhat', {}).ids as number[]).filter((id) => id === nho || id === lon);
     const v = itemsCua(ql, { nguoi: 'tat-ca' }).filter((i: any) => i.group === 'ghi_ket_qua_pa' && (i.key === `action:${nho}` || i.key === `action:${lon}`));
     assert(cs.join() === String(lon), `chỉ số: ${cs.join()} (mong ${lon})`);
-    assert(v.length === 1 && v[0].key === `action:${lon}` && v[0].urgency === 'overdue', `Công việc: ${JSON.stringify(v.map((i: any) => [i.key, i.urgency]))}`);
+    assert(v.length === 2 && v.find((i: any) => i.key === `action:${lon}`)?.urgency === 'overdue' && v.find((i: any) => i.key === `action:${nho}`)?.urgency !== 'overdue', `Công việc: ${JSON.stringify(v.map((i: any) => [i.key, i.urgency]))}`);
   });
 
   // ------------------------------------------------------------------ SO-2 · cấm cấp riêng plan.week cho người chỉ có vai GV; D5 cờ hồ sơ

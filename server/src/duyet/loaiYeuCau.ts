@@ -32,7 +32,7 @@ import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, PA_GV_MO, TOI_DA_PA_CHAY, soPaDangChay } from '../cases/sosState.ts';
+import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, PA_DE_CHON, TOI_DA_PA_CHAY, soPaDangChay } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -202,8 +202,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'de_xuat_pa',
     /* OV-13b: thẻ "Đề xuất PA khác" (`du_lieu.thayPaId`) — cùng đường duyệt, rồi hệ quả lên PA gốc (`apDungDoiPa`). */
     khiDuyet: (p, yc, v) => {
-      /* N334 + N157: tự duyệt không được vượt trần 3 PA (Head bấm thì Head quyết). Đổi PA thay chỗ PA gốc — không tính. */
-      if (p.userId == null && !duLieuDoiPa(yc)) {
+      /* N334 + N157: tự duyệt không được vượt trần 3 PA (Head bấm thì Head quyết). Đổi PA ĐANG CHẠY thay chỗ PA gốc — không tính; PA gốc còn chờ thì PA mới là PA thêm. */
+      if (p.userId == null && !duLieuDoiPa(yc)?.goc.chay) {
         const caseId = (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(yc.doi_tuong_id) as { case_id: number } | undefined)?.case_id;
         if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
       }
@@ -514,7 +514,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         if (g) for (const m of JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]) if (m.bang === 'case_interventions') for (const r of m.truoc) truoc.set(r.id, r);
         for (const iv of conn.prepare(`SELECT id FROM case_interventions WHERE case_id = ? AND status = 'cancelled' AND closed_reason = 'khong_theo_doi'`).all(yc.doi_tuong_id) as any[]) {
           const r = truoc.get(iv.id);
-          conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = NULL, updated_at = ? WHERE id = ?`).run(r?.status ?? 'planned', new Date().toISOString(), iv.id);
+          conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = ${LY_DO_KHI_MO_LAI}, updated_at = ? WHERE id = ?`).run(r?.status ?? 'planned', new Date().toISOString(), iv.id);
         }
       },
     },
@@ -1018,27 +1018,28 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ SOS-TAM-PA (chủ SP 11/11) · GV giữ PA của mình khác PA quy chế — đối tượng = PA quy chế chờ */
+  /* ------------------------------------------------------------ SOS-TAM-PA (chủ SP 11/11), N331 · GV giữ PA đang chạy, khác PA quy chế — đối tượng = PA quy chế chờ */
   {
     loai: 'giu_pa_gv',
     khiDuyet: (p, yc) => apDungGiuPaGv(yc, 'duyet', p.userId),
     khiTuChoi: (p, yc) => apDungGiuPaGv(yc, 'tu_choi', p.userId),
     khiRut: (_p, yc) => apDungGiuPaGv(yc, 'tra', null),
-    /* Huỷ quyết định trong ngày: chụp PA của Case + Case + Hành trình (thêm) lúc quyết — đảo trả PA quy chế / PA GV y như trước. */
+    /* Huỷ quyết định trong ngày: chụp PA của Case, PA giữ ở Case kia (mốc kéo lúc duyệt) + Case + dòng lịch sử, Hành trình (thêm) — đảo trả y như trước. */
     dao: (() => {
       const ds = (yc: YeuCauRow): DongDao[] => [
-        { bang: 'case_interventions', dk: 'case_id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'case_interventions', dk: `case_id = (SELECT case_id FROM case_interventions WHERE id = ?) OR id IN (SELECT value FROM json_each(?, '$.paGv'))`, args: [yc.doi_tuong_id, yc.du_lieu ?? '{}'], k: 'sua' },
         { bang: 'sos_cases', dk: 'id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'sua' },
+        { bang: 'sos_case_history', dk: 'case_id = (SELECT case_id FROM case_interventions WHERE id = ?)', args: [yc.doi_tuong_id], k: 'them' },
         ...hanhTrinh(yc),
       ];
       return { duyet: ds, tuChoi: ds };
     })(),
-    /* PA quy chế đã thôi chờ (xác nhận / xoá / Case đóng) hoặc PA GV không còn chạy → thẻ không còn ý nghĩa; PA quy chế (nếu còn chờ) về chờ chọn. */
+    /* PA quy chế đã thôi chờ (xác nhận / xoá / Case đóng) hoặc PA giữ không còn chạy → thẻ không còn ý nghĩa; PA quy chế (nếu còn chờ) về chờ chọn. */
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM case_interventions q JOIN sos_cases sc ON sc.id = q.case_id WHERE q.id = y.doi_tuong_id AND q.preset = 1
                AND q.confirmed_at IS NULL AND q.status = 'planned' AND sc.status != 'done')
-         OR NOT EXISTS (SELECT 1 FROM case_interventions g, json_each(y.du_lieu, '$.paGv') j WHERE g.id = j.value AND ${PA_GV_MO('g')})`,
-      lyDo: 'PA quy chế hoặc PA của GV đã đổi',
+         OR NOT EXISTS (SELECT 1 FROM case_interventions g, json_each(y.du_lieu, '$.paGv') j WHERE g.id = j.value AND ${PA_DE_CHON('g')})`,
+      lyDo: 'PA quy chế hoặc PA đang giữ đã đổi',
       sau: (yc) => apDungGiuPaGv(yc, 'tra', null),
     },
     quet: (conn, homNay) => quetGiuPaGv(conn, homNay),
@@ -1057,12 +1058,12 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         tieuDe: `PA khác quy chế${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
         phu: phuPa(d.kindG, x),
         dong: [
-          `${tenLoaiPa(d.kindQ ?? '')} (quy chế) → ${[tenLoaiPa(d.kindG ?? ''), x?.nguoi_gv].filter(Boolean).join(' · ')} (GV)`,
+          `${tenLoaiPa(d.kindQ ?? '')} (quy chế) → ${[tenLoaiPa(d.kindG ?? ''), x?.nguoi_gv].filter(Boolean).join(' · ')} (đang chạy)`,
           ...(x?.mo_ta_gv ? [`“${x.mo_ta_gv}”`] : []),
           `${nguoiXin(yc, ngu)}${yc.ly_do ? ` · Lý do: “${yc.ly_do}”` : ''}`,
-          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa trả lời: chốt theo PA của GV`] : []),
+          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa trả lời: giữ PA đang chạy`] : []),
         ],
-        neuDuyet: 'Giữ PA của GV, PA quy chế kết thúc. Từ chối: PA quy chế chạy từ hôm nay, cùng PA của GV.',
+        neuDuyet: 'Giữ PA đang chạy, PA quy chế kết thúc. Từ chối: PA quy chế chạy từ hôm nay, cùng PA đang chạy.',
         mo: yc.trang_thai === 'cho' && yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id, paId: yc.doi_tuong_id }) : undefined,
         duLieu: x ? { caseId: x.case_id } : undefined,
       };

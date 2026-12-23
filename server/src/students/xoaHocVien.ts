@@ -155,7 +155,7 @@ export const CAU_XOA_HOC_VIEN: readonly { bang: string; sql: string }[] = [
    * `superseded_by` trỏ PA cùng Case — cùng câu nên FK (kiểm cuối câu) vẫn đúng. PA của Case KHÁC lỡ trỏ vào PA của em (dữ liệu lỗi) thì
    * theo luật bao đóng cũng thuộc em; con của nó chưa xoá nên FK hỏng → cả giao dịch lui, không mất gì.
    */
-  { bang: 'case_interventions', sql: `DELETE FROM case_interventions WHERE case_id IN (${C}) OR superseded_by IN (${I})` },
+  { bang: 'case_interventions', sql: `DELETE FROM case_interventions WHERE case_id IN (${C}) OR superseded_by IN (${I}) OR moc_tu_luot IN (${A})` },
   { bang: 'case_issues', sql: `DELETE FROM case_issues WHERE case_id IN (${C})` },
   { bang: 'case_sources', sql: `DELETE FROM case_sources WHERE case_id IN (${C})` },
   { bang: 'sos_case_history', sql: `DELETE FROM sos_case_history WHERE case_id IN (${C})` },

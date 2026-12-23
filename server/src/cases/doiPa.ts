@@ -4,7 +4,7 @@ import { badRequest, loi, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { caseAccess, caseCuaPa, caseDetail, kiemQuyenPa, loadCase, moLaiRoiLam, recordIntervention } from './cases.ts';
-import { choDoiPa, dongBoTrangThaiCase, sosCaseState } from './sosState.ts';
+import { choDoiPa, donPaChoCu, dongBoTrangThaiCase, LY_DO_DU_PA, soPaDangChay, sosCaseState, TOI_DA_PA_CHAY } from './sosState.ts';
 import { DOI_PA_TOI_THIEU, INTERVENTION_KIND_LABEL, loaiPaDoi, laPaMacDinh, type InterventionKind } from '../../../shared/domain/index.ts';
 
 /**
@@ -37,6 +37,8 @@ function kiemDoiPa(p: Principal, goc: any, v: VaoDoiPa) {
   if (goc.kind === 'bo_tro' && goc.status === 'planned') throw badRequest('PA Bổ trợ chưa chạy — Xác nhận Case trước.');
   if (choDoiPa(goc)) throw badRequest('PA này đang chờ Head duyệt đổi PA — Rút đề xuất cũ rồi gửi lại.');
   if (chuaChay && !sosCaseState(goc.case_id).hasCause) throw badRequest('Ghi Mô tả Case (nguyên nhân) trước, rồi mới đề xuất PA khác.');
+  /* N157: PA quy chế còn chờ không chiếm chỗ → PA đề xuất là PA thêm, tính vào trần 3. */
+  if (chuaChay && soPaDangChay(goc.case_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
   const kind = String(v.kind ?? '');
   if (!loaiPaDoi().includes(kind)) throw badRequest('Chọn loại PA mới.');
   if (kind === goc.kind) throw badRequest('PA mới phải khác loại PA hiện tại.');
@@ -112,6 +114,7 @@ export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong
   if (kieu !== 'huy') {
     const luc = (conn.prepare(`SELECT ${MOC_GOC('g')} AS m FROM case_interventions g WHERE g.id = ?`).get(goc.id) as any).m;
     conn.prepare(`UPDATE yeu_cau_duyet SET du_lieu = json_set(du_lieu, '$.gocLuc', ?) WHERE id = ?`).run(luc, yc.id);
+    if (kieu === 'tra') donPaChoCu(goc.case_id);   // sau `gocLuc`: PA gốc chờ của MT trước thôi vì MT sau đã có PA chờ → thẻ không huỷ quyết định được nữa
   }
 }
 

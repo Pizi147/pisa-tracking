@@ -276,12 +276,12 @@ export async function runPrTutor2Tests(t: any) {
     cases.updateResult(GV, ivId, kq({ soBuoi: 3, buoiDuKien: 3, buoi: [gop({ soBuoi: 3 })] }));
     let iv = cases.caseDetail(GV, caseId).interventions.find((x: any) => x.id === ivId);
     assert(iv.coTongBuoi === true && iv.daDay === 3 && iv.soBuoi === 10, JSON.stringify({ c: iv.coTongBuoi, d: iv.daDay }));
-    conn.prepare(`UPDATE case_interventions SET moc_quy_che = 'until_exam', so_buoi = 2 WHERE id = ?`).run(ivId);
+    conn.prepare(`UPDATE case_interventions SET preset = 1, moc_quy_che = 'until_exam', so_buoi = 2 WHERE id = ?`).run(ivId);
     xoaNho();
     iv = cases.caseDetail(GV, caseId).interventions.find((x: any) => x.id === ivId);
     assert(iv.coTongBuoi === false, 'PA quy chế: không đếm tổng');
     assert(!d.coNguoiDay('tutor') && d.coNguoiDay('bo_tro') && !d.coNguoiDay('self_study') && d.coNguoiPa('tutor'), 'TU1: ô Người dạy ẩn với Tutor, máy chủ vẫn nhận');
-    assert(d.kiemSoBuoiKy(2, 1) === null && d.kiemSoBuoiKy(0, '') === null && d.kiemSoBuoiKy(null, 2) !== null && d.kiemSoBuoiKy(1, 61) !== null, 'kiemSoBuoiKy (a ≤ b không ràng buộc)');
+    assert(d.kiemSoBuoiKy(2, 1) === null && d.kiemSoBuoiKy(0, '') === null && d.kiemSoBuoiKy(null, 2) === null && d.kiemSoBuoiKy(1, 61) !== null, 'kiemSoBuoiKy (a ≤ b không ràng buộc)');
   }));
 
   check('TU2-1 (rà #1862) · Sửa không gửi Người dạy kỳ này (web mới) → giữ người đã ghi, cả sửa chữ lẫn đổi lựa chọn (đường đảo)', () => thu(() => {

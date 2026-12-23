@@ -173,7 +173,7 @@ export async function runPrN91Tests(t: any) {
     const t1 = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(ca.a) });
     const cs = t1.cha?.cases ?? [];
     assert(cs.some((c: any) => c.id === ca.id), `khối Case thiếu Case ${ca.id}: ${JSON.stringify(cs.map((c: any) => c.id))}`);
-    assert(cs.every((c: any) => ['cho_mo_ta', 'cho_xac_nhan', 'dang', 'xong'].includes(c.trangThai) && typeof c.kyNang === 'string'), `trạng thái: ${JSON.stringify(cs)}`);
+    assert(cs.every((c: any) => ['cho_mo_ta', 'cho_xac_nhan', 'cho_chon', 'dang', 'xong'].includes(c.trangThai) && typeof c.kyNang === 'string'), `trạng thái: ${JSON.stringify(cs)}`);
     const bpxl = get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler'
         AND NOT EXISTS (SELECT 1 FROM user_roles u2 JOIN roles r2 ON r2.id = u2.role_id WHERE u2.user_id = u.id AND r2.key != 'scheduler') LIMIT 1`);
     if (bpxl) { xoaNho(); let tb: any = null; try { tb = tuyen.dungTuyen(loadPrincipal(bpxl.id), { loai: 'phoi_hop', khoa: String(ca.a) }); } catch { /* không xem được tuyến = càng không thấy Case */ } assert(!tb?.cha?.cases, 'BPXL không xem Case → không khối Case'); }

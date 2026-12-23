@@ -32,7 +32,7 @@ import { ganGio, viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { dungHan } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
-import { nhomChung } from '../cases/boTro.ts';
+import { nhomBoSauFinal } from '../cases/boTro.ts';
 import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
@@ -95,6 +95,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
             (SELECT iv.id FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1 AND iv.kind != 'bo_tro' ORDER BY iv.confirmed_at DESC, iv.id DESC LIMIT 1) AS xnpa_pa,   -- XM-2: mở đúng PA
             (SELECT MIN(iv.created_at) FROM case_interventions iv WHERE iv.case_id = sc.id) AS pa_dau,
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
+            EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa') AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             a.attempt_no AS lan, a.kind AS loai_bai, sc.topic, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -109,7 +110,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
     if (r.sos) {
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: r.mo_ta ? String(r.mo_ta).slice(0, 10) : null, daXong: !!r.co_mo_ta },
         { ...ca, ...bai, ...(r.mt && r.lan ? { luot: `mt:${r.lan}`, kn: r.topic ?? undefined } : {}), key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });
-      them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(r.xnpa) }, { ...ca, paId: r.xnpa_pa ?? null, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: 'Xác nhận PA' });
+      them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: ngayTheoGioVN(r.xnpa) }, { ...ca, paId: r.xnpa_pa ?? null, key: `xnpa-case:${r.id}`, group: 'xac_nhan_pa', tieuDe: r.chon_pa ? 'Chọn PA' : 'Xác nhận PA' });
     }
     /* Case có PA quy chế không từng là việc "Thêm PA" (PA có sẵn từ lúc mở). */
     if (!r.co_qc) them({ ...lopCua(r), owner: r.owner, han: hanThemPa(r), xong: ngayTheoGioVN(r.pa_dau) }, { ...ca, key: `support:${r.id}`, group: 'no_plan', tieuDe: 'Thêm PA học thuật' });
@@ -491,7 +492,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   const suKien = kq.length ? suKienChuyen([...new Set(kq.map((r) => r.case_id as number))], [...new Set(kq.map((r) => r.iv as number))]) : new Map();
   /* N208 Q2 (PTA 12/12): PA mà GVBM khác chủ Case giữ (GVBM đúng môn, GVCN với Case / nhóm chung) — kỳ đã ghi thuộc người LÚC HẠN kỳ (`nguoiLucHan`, N83), không phải
      GV hôm nay. Bổ trợ miễn phí `mt:` (Người dạy giữ) giữ như cũ. Một câu, chỉ khi có dòng như vậy. */
-  const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomChung(r.nhom_bo_tro));
+  const chungKq = (r: any) => r.topic === 'tong_hop' || (!!r.nhom_bo_tro && nhomBoSauFinal(r.nhom_bo_tro));
   /* N219 A2: chủ Case giữ kỳ chưa tới hạn (`nguoiGiuKetQua`) — kỳ GHI SAU HẠN cũng theo người lúc hạn như Công việc (kỳ quá hạn về người lúc hạn trước chủ). */
   const sauHan = (r: any) => !!r.han && String(r.han).slice(0, 10) < String(r.xong).slice(0, 10);
   const lucKq = kq.length ? nguoiLucHan(kq.flatMap((r, i) => {
@@ -528,7 +529,7 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     const xong = String(r.xong).slice(0, 10);
     /* chỉ PA mà người giữ = chủ Case (đi theo chủ): Bổ trợ chung / Người dạy / GVBM khác chủ giữ như `nguoiGiuKetQua` */
     const nguoi = thayO.has(i) ? p.userId : nguoiCua(r, i);
-    const k = `${r.nhom_bo_tro ?? `iv:${r.iv}`}|${nguoi}`;
+    const k = `${r.iv}|${nguoi}`;
     if (nguoi == null || !coAi.has(nguoi) || (motPa.get(k)?.xong ?? '') >= xong) continue;
     motPa.set(k, xongDong({ key: `action:${r.iv}`, group: 'ghi_ket_qua_pa', urgency: 'normal', due: r.han ?? null, studentId: r.hv, studentName: r.ten ?? '', classId: r.lop ?? null,
       classCode: r.ma ?? null, ownerId: nguoi, tieuDe: `Ghi kết quả PA${sauCham(r.topic, ctCua(r.lop))}`,

@@ -170,7 +170,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
       case 'ngay': return <span className="tabular-nums">{ngayNgan(b.ngay)}</span>;
       case 'hv': return <b className="ten-hv font-semibold text-slate-100">{b.hocVien}</b>;
       case 'kn': return b.kn || '—';
-      case 'buoi': return <span className="tabular-nums">{b.soBuoi}</span>;
+      case 'buoi': return <span className="tabular-nums">{b.soBuoi ?? '—'}</span>;
       case 'sao': return sao(b.danhGia);
       case 'nd': return <span className="text-[13px] text-slate-300">{b.nhanXet}</span>;
       default: return dau(b[c.key as TieuChi]);
@@ -201,7 +201,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
           <div className="space-y-4 pt-3">
             {tu.thieu.length > 0 && <p className="m-0 text-xs text-faint">{tu.thieu.map((x) => (x === 'sdt' ? t('thiếu SĐT') : t('thiếu nơi dạy'))).join(' · ')}</p>}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label={t('Lọc kết quả đã ghi')}>
-              {oSo('tat-ca', t('Buổi'), so.buoi)}
+              {oSo('tat-ca', t('Buổi'), so.lan && !so.buoi ? '—' : so.buoi)}
               {TIEU_CHI.map((c) => <span key={c.k} className="contents">{oSo(c.k, c.nhan, tl(so[c.k]))}</span>)}
               {oSo('sao', t('Đánh giá'), so.danhGia == null ? '—' : <span className={so.danhGia <= 2 ? 'text-late' : ''}>★ {so.danhGia.toFixed(1)}</span>)}
             </div>

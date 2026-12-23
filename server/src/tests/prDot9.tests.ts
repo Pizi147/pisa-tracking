@@ -43,7 +43,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
     const khong = ph.moTaBaoPhLo(P.admin, [r.id]).get(r.id).dong;
     assert(!khong.some((d: any) => d.nhanXet), 'không nhận xét → không khối');
     const cs = khong.find((d: any) => d.tt);
-    assert(cs && cs.con.length === cs.tt.length && cs.tt.every((x: string) => ['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'dang', 'xong'].includes(x)), `Case kèm trạng thái: ${JSON.stringify(cs)}`);
+    assert(cs && cs.con.length === cs.tt.length && cs.tt.every((x: string) => ['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'cho_chon', 'dang', 'xong'].includes(x)), `Case kèm trạng thái: ${JSON.stringify(cs)}`);
     assert(ph.nhanXetSosLuot(P.admin, r.aid) === null, 'việc một HV: không nhận xét → không khối');
     conn.prepare(`UPDATE assessment_scores SET comment = 'Nhận xét thử' WHERE attempt_id = ?`).run(r.aid);
     const co = ph.moTaBaoPhLo(P.admin, [r.id]).get(r.id).dong;

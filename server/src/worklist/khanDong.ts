@@ -14,6 +14,7 @@ import { phamViXemViec } from './xemViec.ts';
 import { giaoCuaDong, quanKhanCn, vaiHeadQt } from './giaoViec.ts';
 import { khoaCoKhan } from '../../../shared/domain/index.ts';
 import { MINI_TEST_CHO_SQL, MINI_TEST_TOI_LUOT_SQL } from '../normal/cuoiKhoa.ts';
+import { PA_GIU_MINI_TEST } from '../cases/giuKetQua.ts';
 import { demoToday } from '../demoConfig.ts';
 
 const TRAN_KHOA = 300;
@@ -86,7 +87,7 @@ export function khanViecCase(p: Principal, caseId: number, k: string | null | un
   /* Việc để sau 07/12 ④: lần ghi cuối PA Bổ trợ miễn phí đang chờ Mini Test → dòng Công việc là `minitest:{id}` (hạn của Mini Test), không `action:` —
      cùng điều kiện sinh dòng ở `mywork.ts` (còn chờ + tới ngày buổi cuối). Một câu, chỉ khi việc tiếp là Kết quả PA. */
   const mt = nhom === 'ghi_ket_qua_pa' ? db().prepare(`SELECT m.id, m.han FROM case_interventions iv JOIN mini_test m ON m.nhom_bo_tro = iv.nhom_bo_tro
-      WHERE iv.id = ? AND ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()} ORDER BY m.id LIMIT 1`).get(vt.paId, demoToday()) as { id: number; han: string | null } | undefined : undefined;
+      WHERE iv.id = ? AND iv.id = ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AND ${MINI_TEST_CHO_SQL()} AND ${MINI_TEST_TOI_LUOT_SQL()} ORDER BY m.id LIMIT 1`).get(vt.paId, demoToday()) as { id: number; han: string | null } | undefined : undefined;
   const [k2, n2, han] = mt ? [`minitest:${mt.id}`, 'mini_test', mt.han ?? null] : [khoa, nhom, vt.han ?? null];
   const r = db().prepare('SELECT han FROM viec_khan_dong WHERE khoa = ?').get(khoaCoKhan(k2)) as { han: string | null } | undefined;
   return { khoa: k2, nhom: n2, khan: !!r && (r.han ?? null) === han, duoc: vaiHeadQt(p, cn) };   // N203 ②: Case = học thuật

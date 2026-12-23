@@ -118,18 +118,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
 
   /* N46: Case của lộ trình đã có KQ thi thật (`sauThi`, cùng `CASE_SAU_THI_SQL` với Công việc) không sinh việc. */
   const cases = board.rows.flatMap((r) => r.cases.filter((c: any) => c.status !== 'done' && !c.sauThi).map((c: any) => ({ r, c })));
-  /* Nhóm PA bổ trợ chung: MỘT dòng mỗi nhóm (id nhỏ nhất) như Công việc (`mywork.ts` 2b, 3c). */
-  const minNhom = (loc: (pl: any) => boolean) => {
-    const m = new Map<string, number>();
-    for (const { c } of cases) for (const pl of c.plans) if (pl.kind === 'bo_tro' && pl.nhom && loc(pl)) m.set(pl.nhom, Math.min(m.get(pl.nhom) ?? Infinity, pl.id));
-    return m;
-  };
   /* P1 G2-03 (rà 11/11): "Ghi kết quả PA" chỉ thành việc từ hạn − 2 — cùng khung Công việc (`hanGhiKetQuaToi`); sớm hơn: N151 chưa ghi được, nút mờ "mở từ {ngày}". */
   const khungKq = hanGhiKetQuaToi(today);
   const chayDuoc = (pl: any) => (pl.status === 'planned' || pl.status === 'started') && !!pl.actionDue && pl.actionDue <= khungKq && !pl.pendingApproval && !(pl.preset && !pl.confirmedAt);
-  const minGhi = minNhom(chayDuoc);
-  /* Đề xuất #1 (rà 11/11): lần ghi cuối PA bổ trợ mà nhóm có Mini Test chờ → việc là "Ghi Mini Test", không "Ghi kết quả" (cùng `boKetQuaChoMiniTest` của Công việc). */
-  const choMini = n.miniTest && n.miniTest.tyLe === null ? n.miniTest.nhom : null;
+  /* Đề xuất #1 (rà 11/11): lần ghi cuối của PA GIỮ Mini Test còn chờ → việc là "Ghi Mini Test", không "Ghi kết quả" (cùng `boKetQuaChoMiniTest` của Công việc). */
+  const choMini = n.miniTest && n.miniTest.tyLe === null && !n.miniTest.khongLam ? n.miniTest.paId : null;
 
   for (const { r, c } of cases) {
     const kn: string = r.label;
@@ -152,15 +145,16 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     for (const pl of c.plans) {
       /* P1 G2-02: Case chờ QL duyệt "không theo dõi" — việc ở Quản lý, không giao Xác nhận PA (cùng `viecTiepCuaCase` và `mywork.ts` `CO_THE_KHONG_THEO_DOI`). */
       if (pl.choXacNhan && c.sos?.hasCause && !c.sos?.choDuyetKhongTheoDoi) {
-        ds.push({ key: `xnpa:${pl.id}`, loai: 'xac-nhan-pa', ...kem('Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
-          han: c.sos?.dueOn ?? null, tone: 'info', nguoiId: c.ownerId ?? null, nut: 'Xác nhận PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'xac-nhan-pa' } });
+        const chon = !!v?.chu.startsWith('Chọn PA');   // N331: Case còn PA đang chạy
+        ds.push({ key: `xnpa:${pl.id}`, loai: 'xac-nhan-pa', ...kem(chon ? 'Chọn PA {pa} · {kn}' : 'Xác nhận PA {pa} · {kn}', { pa: pl.name, kn }), kyNang: r.category, caseId: c.id, paId: pl.id,
+          han: c.sos?.dueOn ?? null, tone: 'info', nguoiId: c.ownerId ?? null, nut: chon ? 'Chọn PA' : 'Xác nhận PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'xac-nhan-pa' } });
       }
       /* N71: PA tự tạo trong hạn GV cũ — việc của Người dạy cũ, hạn thứ Ba tuần sau ngày chuyển (cùng Công việc 2b'); chủ Case mới chưa có việc này. */
       if (pl.gvCu) {
         ds.push({ key: `action:${pl.id}`, loai: 'ghi-ket-qua', ...kem('Ghi kết quả PA · {kn}', { kn }), the: [{ chu: `PA ${pl.name}` }],
           kyNang: r.category, caseId: c.id, paId: pl.id, han: pl.gvCu.han, tone: 'info', nguoiId: pl.gvCu.nguoiId,
           nut: 'Ghi kết quả PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'ghi-ket-qua' } });
-      } else if (chayDuoc(pl) && !(pl.kind === 'bo_tro' && pl.nhom && minGhi.get(pl.nhom) !== pl.id) && !(pl.lanCuoi && choMini && pl.nhom === choMini)) {
+      } else if (chayDuoc(pl) && !(pl.lanCuoi && pl.id === choMini)) {
         const cuoi = !!pl.lanCuoi;
         ds.push({ key: `action:${pl.id}`, loai: 'ghi-ket-qua',
           /* U02 dòng 3, 8: tên việc nói kỹ năng ("Ghi kết quả PA · Writing Task 2"), kỳ + PA thành thẻ phụ; nút cùng tên việc (không nút trần "Kết quả"). */

@@ -72,7 +72,7 @@ H, I sửa N86 ("việc con giữ nguyên") riêng cho việc Phối hợp SOS c
 | 9 | Vắng, kỹ năng bị huỷ | không hỏi (không có điểm) |
 | 10 | Lộ trình mới | như nay: Case cũ tự đóng (N182) |
 
-Cần kiểm lúc viết kế hoạch code: sửa điểm làm mất SOS khi GV chưa chọn / đã chọn · HV chuyển lớp giữa chừng (việc sang GV lớp mới) · HV KCK chuyển thành SOS.
+Cần kiểm lúc viết kế hoạch code: sửa điểm làm mất SOS khi GV chưa chọn / đã chọn · HV chuyển lớp giữa chừng (Case và PA cũ ở GV cũ tới hết kỳ cuối, việc Chọn PA lại cũng về GV cũ, N140 + N217) · HV KCK chuyển thành SOS.
 
 ## Màn Chọn PA (mockup `thiet-ke/v53/chon-pa.html`, Cách 1, đã duyệt N341)
 Khuyên **cách 1** (đúng khung panel 60 % đang có). Cách 2 (bảng MT1 | MT2 + lịch 12 tuần) phải nới panel lên 1120, danh sách Công việc còn 320, form tụt khỏi màn 900; phần lớn HV chỉ có 1 PA chạy nên lịch không giúp thêm.

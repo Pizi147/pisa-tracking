@@ -33,7 +33,7 @@ export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; 
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -56,6 +56,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   xacNhan?: boolean;
   /** Góp ý GV 03/12 C (v33 c1g) — Thêm PA gọn như Xác nhận PA (Thêm chi tiết). */
   gonThem?: boolean;
+  /** N339 (chủ SP 22/12): chọn PA không hỏi Người dạy, Số buổi — hai ô chỉ hiện khi PA đang có (`goc`) đã mang giá trị đó, để sửa / xoá được. */
+  goc?: GiaTriPa;
 }) {
   const k = (x: string) => tienTo + x;
   const kinds = interventionKindsFor();
@@ -95,7 +97,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   /* UI-CONG-VIEC (mockup U01): bỏ câu "Có số buổi thì web đếm…" — không đổi quyết định; giữ câu chặn khi đã dạy. */
   /* TU11 (mockup Ⓣ1 B3, XM-9): PA Tutor — "Tổng số buổi" tuỳ chọn (đếm "Đã học x / tổng"); PA loại khác giữ "Số buổi".
      Rà #1872 P2-17: PA Tutor có mốc quy chế SOS không đếm tổng (`coTongBuoi`) — Sửa / Điều chỉnh không hiện ô (số cũ là "/ 2 tuần", chỉ điền sẵn "b"). */
-  const soBuoi = coSoBuoi(v.kind) && !(v.kind === 'tutor' && (xacNhan || quyChe || v.quyCheSos)) ? (
+  const soBuoi = coSoBuoi(v.kind) && !!goc?.soBuoi.trim() && !(v.kind === 'tutor' && (xacNhan || quyChe || v.quyCheSos)) ? (
     <Truong nhan={v.kind === 'tutor' ? t('Tổng số buổi') : t('Số buổi')} tuyChon loi={lf.loiCua(loi, k('so-buoi'))}
       phu={daDay > 0 ? t('Đã dạy {daDay} buổi — không nhỏ hơn {daDay}', { daDay }) : undefined}>
       <input className={`field tabular-nums ${phang ? 'w-full' : 'w-24'}`} inputMode="numeric" maxLength={2} {...lf.o(loi, k('so-buoi'))} value={v.soBuoi}
@@ -104,7 +106,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   ) : null;
   const phuongAn = <>{loai}{noiDung}{soBuoi}</>;
 
-  const nguoi = coNguoiDay(v.kind) ? (
+  const nguoi = coNguoiDay(v.kind) && goc?.nguoi ? (
     <Truong nhan={nhanNguoi} tuyChon as="div" loi={lf.loiCua(loi, k('nguoi'))}
       phu={!phang && nhanNguoi === 'Người dạy' && !v.nguoi ? t('Chưa biết ai dạy thì để trống — ghi ở Kết quả từng tuần') : undefined}>
       {/* key: đổi nhãn (Người dạy ↔ Người thực hiện) thì ô vẽ lại đúng trạng thái trống / có tên. */}

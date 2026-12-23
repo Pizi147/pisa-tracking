@@ -205,9 +205,11 @@ export async function runPrAuViecTests(t: any) {
        JOIN classes c ON c.id = e.class_id AND c.code = 'MB FT 101' WHERE x.status = 'pending' AND x.kind NOT IN ('talk_family', 'bao_ph_tvv') LIMIT 3`);   // N78: việc GVCN chờ (việc TVV không ở nhóm này)
     assert(em.length, 'seed: MB FT 101 có Phối hợp SOS chờ');
     for (const { sid } of em) {
-      const ql = hoSo(P.mbManager, sid).filter((v) => v.loai === 'phoi-hop-sos');
+      /* Chỉ việc phối hợp của GVCN: dòng họp (`meeting_*`) cùng `loai` nhưng do Head giữ. */
+      const viecGvcn = (v: any) => v.loai === 'phoi-hop-sos' && !v.key.startsWith('meeting_');
+      const ql = hoSo(P.mbManager, sid).filter(viecGvcn);
       assert(ql.length && ql.every((v) => v.nguoi.id === P.coreTeacher.userId && !v.cuaBan), `QL xem HV ${sid}: việc của GVCN ${P.coreTeacher.userId}, không "của bạn"`);
-      assert(hoSo(P.coreTeacher, sid).filter((v) => v.loai === 'phoi-hop-sos').every((v) => v.cuaBan), `GVCN xem HV ${sid}: "của bạn"`);
+      assert(hoSo(P.coreTeacher, sid).filter(viecGvcn).every((v) => v.cuaBan), `GVCN xem HV ${sid}: "của bạn"`);
       let gvbm: any[] = [];
       try { gvbm = hoSo(P.subjectTeacher, sid); } catch (e: any) { if (e?.status !== 403) throw e; }
       assert(!gvbm.some((v) => v.loai === 'phoi-hop-sos'), `GV bộ môn xem HV ${sid}: không có Phối hợp SOS`);

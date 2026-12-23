@@ -6,6 +6,7 @@ import { mondayOf } from '../platform/week.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { dongBoViecTvv } from '../yThuc/phoiHop.ts';
+import { LY_DO_KHI_MO_LAI } from './sosState.ts';
 import { datDongKhep, henChuyenCase, kyCuoiXong } from './hanChuyenLop.ts';
 import { chuKyHoc } from '../fasttrack/skillSchedule.ts';
 
@@ -295,7 +296,7 @@ export function moLaiCaseHeThongDong(input: {
               dedup_key = ?, updated_at = ? WHERE id = ?`,
     ).run(c.status, c.closed_at, c.closed_by, c.disposition, c.disposition_note, c.outcome_note, c.dedup_key, nowIso(), c.id);
     for (const pa of c.pa) {
-      conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = NULL, updated_at = ? WHERE id = ? AND status = 'cancelled' AND closed_reason IN ('system_closed', 'ket_thuc_lo_trinh')`)
+      conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = ${LY_DO_KHI_MO_LAI}, updated_at = ? WHERE id = ? AND status = 'cancelled' AND closed_reason IN ('system_closed', 'ket_thuc_lo_trinh')`)
         .run(pa.status, nowIso(), pa.id);
     }
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', ?, ?, ?)`)

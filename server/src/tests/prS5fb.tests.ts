@@ -47,12 +47,14 @@ export async function runPrS5fbTests(t: YThucTestKit) {
   };
 
   // ------------------------------------------------------------------ 3 · M-03: PA chung FOU — GVBM một môn không ghi thay cả nhóm
-  check('S5F-b (3) · M-03: PA bổ trợ CHUNG (FOU) — GVBM một môn ghi kết quả → 403; GVCN / Quản lý được; nhóm một môn (BE) GVBM đúng môn vẫn được', () => {
+  check('S5F-b (3) · PA bổ trợ CHUNG (FOU, `gk:`) — GVBM đúng môn, GVCN, Quản lý ghi được, GVBM môn khác 403 (Đợt 11 · Việc 7); nhóm một môn (BE) GVBM đúng môn vẫn được', () => {
     const { cGv, khoa, ha } = emFou('S5F-b FOU M03');   // PR-CT2: Xác nhận Case → PA bổ trợ chạy ngay
     const iv = paBt(cGv.id);
     assert(iv.status === 'started' && d.nhomBoTro('FOU', 1, 'writing').split(':').length === 2, `PA chạy, nhóm chung: ${iv.status} ${iv.nhom_bo_tro}`);
-    assert(!boTro.quyenBoTro(khoa, iv), 'GVBM G+V (không phải người dạy, không GVCN) KHÔNG có quyền ghi PA chung');
-    assert(maLoi(() => cases.updateResult(khoa, iv.id, KQ)) === 403, 'GVBM G+V ghi kết quả PA chung phải 403');
+    assert(boTro.quyenBoTro(khoa, iv), 'GVBM G+V ghi được kết quả PA môn mình');
+    const gvKhac = P.w2Teacher;
+    assert(!boTro.quyenBoTro(gvKhac, iv) && maLoi(() => cases.updateResult(gvKhac, iv.id, KQ)) === 403, 'GVBM môn khác ghi kết quả PA G+V phải 403');
+    assert(maLoi(() => cases.updateResult(khoa, iv.id, KQ)) === 200, 'GVBM G+V ghi kết quả PA G+V');
     assert(boTro.quyenBoTro(ha, iv) && boTro.quyenBoTro(P.mbManager, iv), 'GVCN và Quản lý ghi được');
     /* Nhóm một môn (BE `gk:{lượt}:{môn}`): GVBM đúng môn vẫn ghi — luật cũ giữ nguyên. */
     const be = classId('MB BE 04');
@@ -61,7 +63,8 @@ export async function runPrS5fbTests(t: YThucTestKit) {
     assert(!get(`SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND is_core = 1 AND status = 'active'`, gvS.userId, be), 'dữ liệu demo: GV S không là GVCN MB BE 04');
     const ctx = { classId: be, studentId: get(`SELECT student_id s FROM enrollments WHERE class_id = ? AND status = 'active' LIMIT 1`, be).s, topic: 'speaking' };
     assert(boTro.quyenBoTro(gvS, { performer_user_id: null, case_id: 0, nhom_bo_tro: 'gk:1:speaking', ctx }), 'BE: GVBM S ghi được nhóm một môn');
-    assert(!boTro.quyenBoTro(gvS, { performer_user_id: null, case_id: 0, nhom_bo_tro: 'gk:1', ctx }), 'nhóm chung: cùng GV đó KHÔNG ghi được');
+    assert(boTro.quyenBoTro(gvS, { performer_user_id: null, case_id: 0, nhom_bo_tro: 'gk:1', ctx }), 'nhiều môn: GVBM S ghi được PA môn S');
+    assert(!boTro.quyenBoTro(gvS, { performer_user_id: null, case_id: 0, nhom_bo_tro: 'gk:1', ctx: { ...ctx, topic: 'listening' } }), 'nhiều môn: GVBM S không ghi được PA môn L');
   });
 
   // ------------------------------------------------------------------ 4 · Người dạy bổ trợ phải là GV cùng chi nhánh của lớp

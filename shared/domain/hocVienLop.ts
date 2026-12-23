@@ -513,7 +513,7 @@ export type DichViec = { loai: 'nhap-diem' } | { loai: 'y-thuc' } | { loai: 'cas
 export type CaseViec = { caseId: number; topic: string | null; viecTiep: ViecTiepCase | null };
 
 /** Bỏ tên PA dài, giữ động từ: "Xác nhận PA Ôn lại bài" → "Xác nhận PA L". */
-const RUT_GON = ['Xác nhận PA', 'Kết quả cuối', 'Kết quả PA'];
+const RUT_GON = ['Xác nhận PA', 'Chọn PA', 'Kết quả cuối', 'Kết quả PA'];
 const HANG_TONE = { danger: 0, warn: 1, info: 2 } as const;
 
 /**

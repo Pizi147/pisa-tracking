@@ -53,7 +53,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(d.kiemSoBuoiPa(null) === null && d.kiemSoBuoiPa('') === null && d.kiemSoBuoiPa(1) === null && d.kiemSoBuoiPa('60') === null, 'hợp lệ');
     assert([0, 61, 2.5, 'abc', -1].every((v) => d.kiemSoBuoiPa(v) === L), 'ngoài 1–60');
     assert(d.kiemSoBuoiPa(2, 3) === 'Đã dạy 3 buổi — Số buổi từ 3 trở lên, hoặc để trống' && d.kiemSoBuoiPa(3, 3) === null && d.kiemSoBuoiPa(null, 3) === null, 'nhỏ hơn đã dạy');
-    assert(d.kiemSoBuoiTuan(0) === null && d.kiemSoBuoiTuan('60') === null && [null, '', 61, -1, 1.5].every((v) => d.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
+    assert(d.kiemSoBuoiTuan(0) === null && d.kiemSoBuoiTuan('60') === null && d.kiemSoBuoiTuan('') === null && d.kiemSoBuoiTuan(null) === null && [61, -1, 1.5].every((v) => d.kiemSoBuoiTuan(v) !== null), 'kiemSoBuoiTuan');
     const k = (a: number, b: number) => JSON.stringify(d.demBuoi(a, b));
     assert(k(5, 10) === JSON.stringify({ da: 5, tong: 10, con: 5, tt: 'chua' }) && k(10, 10) === JSON.stringify({ da: 10, tong: 10, con: 0, tt: 'du' })
       && k(12, 10) === JSON.stringify({ da: 12, tong: 10, con: 0, tt: 'vuot' }), 'demBuoi');
@@ -284,10 +284,10 @@ export async function runPrPaTests(t: YThucTestKit) {
   const fuCua = (iv: number) => all('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id', iv);
   const revCua = (iv: number) => all('SELECT * FROM case_intervention_revisions WHERE intervention_id = ? ORDER BY id', iv);
 
-  check('PA4 · Kết quả: PA có Số buổi → "Số buổi tuần này" bắt buộc 0–60; Người dạy tuần này không bắt buộc (PR-CT2); đếm 3 + 3 + 2 + 0 = 8/10 qua 4 tuần', () => {
+  check('PA4 · Kết quả: PA có Số buổi → "Số buổi tuần này" 0–60, không bắt buộc (N339) nhưng trống thì cần dòng Tutor; Người dạy tuần này không bắt buộc (PR-CT2); đếm 3 + 3 + 2 + 0 = 8/10 qua 4 tuần', () => {
     const { c, iv } = tutor10('KQ');
     const thieu = maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, nguoiDay: { performerUserId: GV_L } }));
-    assert(thieu.status === 400 && thieu.msg.includes('Số buổi kỳ này'), `thiếu số buổi: ${JSON.stringify(thieu)}`);
+    assert(thieu.status === 400 && thieu.msg.includes('dòng Tutor'), `thiếu số buổi lẫn dòng Tutor: ${JSON.stringify(thieu)}`);
     const vuot = maLoi(() => cases.updateResult(P.lrTeacher, iv, { ...KQ, soBuoi: 61, nguoiDay: { performerUserId: GV_L } }));
     assert(vuot.status === 400 && vuot.msg.includes('Từ 0 đến 60 buổi'), `61: ${JSON.stringify(vuot)}`);
     assert(fuCua(iv).length === 0, 'lỗi mà vẫn ghi');
@@ -380,18 +380,18 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(pa.soBuoi === 14 && pa.daDay === 6 && pa.revisions[0].before.soBuoi === 10 && pa.revisions[0].after.soBuoi === 14, JSON.stringify(pa));
   });
 
-  check('PA7 · Bổ trợ nhóm: Kết quả chép Số buổi + Người dạy tuần này sang dòng anh em; Điều chỉnh Số buổi áp cả nhóm', () => {
+  check('PA7 · Bổ trợ nhóm: Kết quả + Điều chỉnh của PA này không chép sang PA khác trong bộ (Đợt 11 · Việc 7)', () => {
     const NHOM = 'mt:pa7';
     const ids: number[] = taoPa.chenPa(conn, haiCaseCungEm('NHOM1').map((caseId) => ({
       caseId, kind: 'bo_tro_mien_phi', description: 'Bổ trợ miễn phí nhóm thử', status: 'started', soBuoi: 6, nhomBoTro: NHOM,
       startedDate: TODAY, cycleStartedOn: TODAY, actionDue: d.hanKyGhiKetQua(TODAY),
     })));
     cases.updateResult(P.lrTeacher, ids[0], { ...KQ, soBuoi: 2, nguoiDay: { performerName: 'Cô Hà ngoài' } });
-    const anh = fuCua(ids[1]);
-    assert(anh.length === 1 && anh[0].so_buoi === 2 && anh[0].phu_trach_ten === 'Cô Hà ngoài', `anh em: ${JSON.stringify(anh)}`);
+    const kia = JSON.stringify(get('SELECT * FROM case_interventions WHERE id = ?', ids[1]));
+    assert(fuCua(ids[0]).length === 1 && fuCua(ids[0])[0].so_buoi === 2 && fuCua(ids[1]).length === 0, `PA kia: ${JSON.stringify(fuCua(ids[1]))}`);
     cases.updateResult(P.lrTeacher, ids[0], { ...KQ, decision: 'adjust', decisionNote: 'Nhóm cần thêm buổi', soBuoi: 1, nguoiDay: { performerName: 'Cô Hà ngoài' }, adjust: { soBuoi: 8 } });
-    assert(ids.every((id) => get('SELECT so_buoi FROM case_interventions WHERE id = ?', id).so_buoi === 8), 'Điều chỉnh chưa áp cả nhóm');
-    assert(revCua(ids[1]).length === 1 && revCua(ids[1])[0].new_so_buoi === 8, 'nhật ký dòng anh em');
+    assert(get('SELECT so_buoi FROM case_interventions WHERE id = ?', ids[0]).so_buoi === 8 && revCua(ids[0]).length === 1, 'Điều chỉnh PA này');
+    assert(JSON.stringify(get('SELECT * FROM case_interventions WHERE id = ?', ids[1])) === kia && revCua(ids[1]).length === 0 && fuCua(ids[1]).length === 0, 'PA kia giữ nguyên');
   });
 
   check('PA8 · Xác nhận PA quy chế nhận Số buổi (1–60); Tự học bỏ người ở Xác nhận PA', () => {
@@ -407,7 +407,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     const r = get('SELECT * FROM case_interventions WHERE id = ?', tut);
     assert(r.so_buoi === 8 && r.status === 'started' && r.performer_user_id === GV_L, JSON.stringify(r));
     assert(revCua(tut).length === 1 && revCua(tut)[0].new_so_buoi === 8, 'nhật ký xác nhận có số buổi');
-    sosAuto.xacNhanPaQuyChe(P.lrTeacher, tu, duXacNhan(conn, tu, { description: 'Tự học Listening, nghe chép mỗi ngày 15 phút.', performerUserId: GV_L }));
+    sosAuto.xacNhanPaQuyChe(P.lrTeacher, tu, { ...duXacNhan(conn, tu, { description: 'Tự học Listening, nghe chép mỗi ngày 15 phút.', performerUserId: GV_L }), chon: 'them' });
     const s = get('SELECT * FROM case_interventions WHERE id = ?', tu);
     assert(s.performer_user_id === null && s.performer_name === null && s.status === 'started', `Tự học xác nhận: ${JSON.stringify(s)}`);
     /* Nhập bù không người: form.tests (F3-BF). */
@@ -425,31 +425,27 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(revCua(cho).length === 0 && revCua(ps).length === 0 && get('SELECT so_buoi FROM case_interventions WHERE id = ?', ps).so_buoi === null, 'lỗi mà vẫn ghi');
   });
 
-  check('PA10 · Sửa PA bổ trợ nhóm: áp mọi dòng đang chạy của nhóm, mỗi dòng một nhật ký; Số buổi kiểm theo đã dạy của TỪNG dòng', () => {
+  check('PA10 · Sửa PA bổ trợ nhóm: chỉ đổi PA đó, một nhật ký; Số buổi kiểm theo đã dạy của chính nó (Đợt 11 · Việc 7)', () => {
     const NHOM = 'mt:pa10';
     const ids: number[] = taoPa.chenPa(conn, haiCaseCungEm('N10A').map((caseId) => ({
       caseId, kind: 'bo_tro_mien_phi', description: 'Bổ trợ miễn phí nhóm thử', status: 'started', soBuoi: 6, nhomBoTro: NHOM,
       startedDate: TODAY, cycleStartedOn: TODAY, actionDue: d.hanKyGhiKetQua(TODAY),
     })));
-    cases.updateResult(P.lrTeacher, ids[0], { ...KQ, soBuoi: 4, nguoiDay: { performerName: 'Cô Hà ngoài' } });   // chép sang dòng 2: cả hai đã dạy 4
-    /* Dòng 2 đã dạy thêm 3 (7) → Số buổi 5 hợp lệ với dòng 1 (4) nhưng không với dòng 2 → 400, không dòng nào đổi. */
-    conn.prepare(`INSERT INTO case_followups (case_id, intervention_id, observed_on, outcome, note, next_step, cycle_no, late, created_at, so_buoi)
-      SELECT case_id, id, ?, 'partial', 'Buổi riêng', 'continue', 1, 0, ?, 3 FROM case_interventions WHERE id = ?`).run(TODAY, new Date().toISOString(), ids[1]);
-    const e = maLoi(() => cases.suaPa(P.lrTeacher, ids[0], { soBuoi: 5 }));
-    assert(e.status === 400 && e.msg.includes('Đã dạy 7 buổi'), `đã dạy của dòng anh em: ${JSON.stringify(e)}`);
-    assert(ids.every((id) => get('SELECT so_buoi FROM case_interventions WHERE id = ?', id).so_buoi === 6 && revCua(id).length === 0), 'lỗi mà vẫn ghi');
+    cases.updateResult(P.lrTeacher, ids[0], { ...KQ, soBuoi: 4, nguoiDay: { performerName: 'Cô Hà ngoài' } });
+    const kia = JSON.stringify(get('SELECT * FROM case_interventions WHERE id = ?', ids[1]));
+    const e = maLoi(() => cases.suaPa(P.lrTeacher, ids[0], { soBuoi: 3 }));
+    assert(e.status === 400 && e.msg.includes('Đã dạy 4 buổi') && revCua(ids[0]).length === 0, `đã dạy: ${JSON.stringify(e)}`);
     cases.suaPa(P.lrTeacher, ids[0], { soBuoi: 9, description: 'Bổ trợ miễn phí nhóm, thêm ba buổi' });
-    const r = ids.map((id) => get('SELECT so_buoi, description FROM case_interventions WHERE id = ?', id));
-    assert(r.every((x) => x.so_buoi === 9 && x.description === 'Bổ trợ miễn phí nhóm, thêm ba buổi'), `cả nhóm: ${JSON.stringify(r)}`);
-    assert(ids.every((id) => revCua(id).length === 1 && revCua(id)[0].source === 'sua_pa' && revCua(id)[0].old_so_buoi === 6 && revCua(id)[0].new_so_buoi === 9),
-      `nhật ký từng dòng: ${JSON.stringify(ids.map(revCua))}`);
-    /* Rà cuối #2: dòng chính tài khoản, dòng anh em chỉ tên → đổi sang tài khoản khác: anh em nhận CẢ HAI ô (không còn tên cũ). */
-    conn.prepare('UPDATE case_interventions SET performer_user_id = ?, performer_name = NULL WHERE id = ?').run(GV_L, ids[0]);
-    conn.prepare(`UPDATE case_interventions SET performer_user_id = NULL, performer_name = 'Cô Hà ngoài' WHERE id = ?`).run(ids[1]);
+    const r = get('SELECT so_buoi, description FROM case_interventions WHERE id = ?', ids[0]);
+    assert(r.so_buoi === 9 && r.description === 'Bổ trợ miễn phí nhóm, thêm ba buổi', JSON.stringify(r));
+    assert(revCua(ids[0]).length === 1 && revCua(ids[0])[0].source === 'sua_pa' && revCua(ids[0])[0].old_so_buoi === 6 && revCua(ids[0])[0].new_so_buoi === 9, `nhật ký: ${JSON.stringify(revCua(ids[0]))}`);
+    /* Đổi người dạy: chỉ PA này, bỏ cả tên cũ. */
+    conn.prepare(`UPDATE case_interventions SET performer_user_id = NULL, performer_name = 'Cô Hà ngoài' WHERE id = ?`).run(ids[0]);
     const gvMoi = GV.find((u) => u !== GV_L)!;
     cases.suaPa(P.admin, ids[0], { performerUserId: gvMoi });
-    const ng = ids.map((id) => get('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE id = ?', id));
-    assert(ng.every((x) => x.u === gvMoi && x.n === null), `người cả nhóm: ${JSON.stringify(ng)}`);
+    const ng = get('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE id = ?', ids[0]);
+    assert(ng.u === gvMoi && ng.n === null, `người: ${JSON.stringify(ng)}`);
+    assert(JSON.stringify(get('SELECT * FROM case_interventions WHERE id = ?', ids[1])) === kia && revCua(ids[1]).length === 0, 'PA kia giữ nguyên');
     /* Rà cuối M4 → N35 → N138: Mô tả ngắn (nội dung PA) tối đa trần kỹ thuật — Sửa PA và Thêm PA cùng giới hạn. */
     const dai = 'x'.repeat(d.TRAN_CHU_DAI + 1);
     const e1 = maLoi(() => cases.suaPa(P.admin, ids[0], { description: dai }));
@@ -540,7 +536,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(maLoi(() => cases.caseDetail(loadPrincipal(GV4[1]), c)).status === 403, 'người ngoài xem được Case');
   });
 
-  check('PA13 · PA Bổ trợ nhóm chung (gk:{lượt}) và Case tong_hop → GVCN lớp hiện tại giữ việc (không phải GVBM môn); Bổ trợ miễn phí (mt:{lượt}) → Người dạy giữ, GVCN theo dõi + làm thay (GV-CU-BO-TRO)', () => {
+  check('PA13 · Case tong_hop → GVCN lớp hiện tại giữ việc (không phải GVBM môn); PA Bổ trợ nhiều môn (gk:{lượt}) → như PA thường (kỳ quá hạn: GVBM môn đó lúc hạn), GVCN vẫn ghi được (Đợt 11 · Việc 7); Bổ trợ miễn phí (mt:{lượt}) → Người dạy giữ, GVCN theo dõi + làm thay (GV-CU-BO-TRO)', () => {
     {
       const { iv } = emChuyenLop('GVCN-MT', { chu: GV4[0], kind: 'bo_tro_mien_phi', nhom: 'mt:990013', sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); ganGvcn(b, GV4[2]); } });
       const day = dongKq(GV4[0], iv), cn = dongKq(GV4[2], iv);
@@ -549,7 +545,15 @@ export async function runPrPaTests(t: YThucTestKit) {
       cases.updateResult(loadPrincipal(GV4[2]), iv, KQ1);
       assert(fuCua(iv).length === 1, 'MT: GVCN làm thay chưa ghi được');
     }
-    for (const [ten, o] of [['GK', { kind: 'bo_tro', nhom: 'gk:990013' }], ['TH', { topic: 'tong_hop' }]] as const) {
+    {
+      const { iv } = emChuyenLop('GVCN-GK', { chu: GV4[0], kind: 'bo_tro', nhom: 'gk:990013', sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); ganGvcn(b, GV4[2]); } });
+      const chu = dongKq(GV4[1], iv);
+      assert(chu?.mine && chu.ownerId === GV4[1] && nguoiChiSo(iv) === GV4[1], `GK GVBM lúc hạn: ${JSON.stringify(chu && { mine: chu.mine, ownerId: chu.ownerId })} · chỉ số ${nguoiChiSo(iv)}`);
+      assert(!dongKq(GV4[2], iv)?.mine, 'GK: GVCN không giữ');
+      cases.updateResult(loadPrincipal(GV4[2]), iv, KQ1);
+      assert(fuCua(iv).length === 1, 'GK: GVCN chưa ghi được');
+    }
+    for (const [ten, o] of [['TH', { topic: 'tong_hop' }]] as const) {
       const { iv } = emChuyenLop(`GVCN-${ten}`, { chu: GV4[0], ...o, sauChuyen: (b) => { ganGv(b, GV4[1], 'listening'); ganGv(b, GV4[2], 'reading'); ganGvcn(b, GV4[2]); } });
       const dong = dongKq(GV4[2], iv);
       assert(dong && dong.mine && dong.ownerId === GV4[2], `${ten} GVCN: ${JSON.stringify(dong && { mine: dong.mine, ownerId: dong.ownerId })}`);
@@ -578,7 +582,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(d.thanSuaPa({ ...goc, nguoi: { kieu: 'ngoai', ten: 'Cô Lan' } }, goc, { moi: '', cu: null }).performerName === 'Cô Lan', 'người ngoài');
     const pl = d.paPayload({ ...tutor, kind: 'self_study', nguoi: { kieu: 'toi' } });
     assert(pl.soBuoi === 10 && !('performerSelf' in pl), 'Tự học: có Số buổi, không người');
-    assert(d.paPayload({ ...tutor, kind: 'teaching_adjust' }).soBuoi === null, 'loại không Số buổi → null');
+    assert(!('soBuoi' in d.paPayload({ ...tutor, kind: 'teaching_adjust' })) && !('soBuoi' in d.paPayload({ ...tutor, soBuoi: ' ' })), 'N339: loại không Số buổi / để trống → không gửi');
   });
   check('PA15 · Xác nhận PA: gửi khoá người = đặt lại (cả ba trống → xoá người, vẫn chạy — chủ SP 19/10 không bắt Người dạy); không gửi khoá nào → giữ người máy gán', () => {
     const c = caseThu('XN2');
@@ -587,7 +591,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     })));
     const MO_TA = 'Tutor Listening hai buổi mỗi tuần, chữa bài nghe Section 3.';
     sosAuto.xacNhanPaQuyChe(P.lrTeacher, a, { description: MO_TA, soBuoi: 4, performerSelf: false, performerUserId: null, performerName: null });
-    sosAuto.xacNhanPaQuyChe(P.lrTeacher, b, duXacNhan(conn, b, { description: MO_TA }));
+    sosAuto.xacNhanPaQuyChe(P.lrTeacher, b, { ...duXacNhan(conn, b, { description: MO_TA }), chon: 'them' });
     const ra = get('SELECT performer_user_id u, performer_name n, status FROM case_interventions WHERE id = ?', a);
     const rb = get('SELECT performer_user_id u, performer_name n FROM case_interventions WHERE id = ?', b);
     assert(ra.u === null && ra.n === null && ra.status === 'started', `xoá người, vẫn chạy: ${JSON.stringify(ra)}`);
@@ -628,15 +632,16 @@ export async function runPrPaTests(t: YThucTestKit) {
       && k(3, 10, '') === '3>3/10·7·chua·0' && k(3, 10, 'x') === '3>3/10·7·chua·0', 'demSauKetQua');
     const tutor = { kind: 'tutor', soBuoi: 10 };
     const khoa = (pa: any, tuan: string, ng: any) => d.loiKetQuaTuan(pa, tuan, ng).map((l: any) => `${l.khoa}:${l.lyDo}`).join('|');
-    assert(khoa(tutor, '2', null) === '' && khoa(tutor, '0', null) === '' && khoa(tutor, '', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'
+    assert(khoa(tutor, '2', null) === '' && khoa(tutor, '0', null) === '' && khoa(tutor, '', null) === '' && khoa(tutor, '61', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* N339 */
       && khoa(tutor, '1', { kieu: 'ngoai', ten: 'A' }) === '' && khoa({ kind: 'bo_tro', soBuoi: 10 }, '1', { kieu: 'ngoai', ten: 'A' }).startsWith('nguoi-day:Gõ tên')   /* TU1: Tutor không ô Người dạy */
-      && khoa({ kind: 'tutor', soBuoi: null }, '', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* OV-12h: mọi PA Tutor */
+      && khoa({ kind: 'tutor', soBuoi: null }, 'x', null) === 'so-buoi-tuan:Từ 0 đến 60 buổi'   /* OV-12h: mọi PA Tutor */
       && khoa({ kind: 'tutor', soBuoi: null, cu: true }, '', null) === ''
       && khoa({ kind: 'self_study', soBuoi: 8 }, '2', null) === '', `loiKetQuaTuan: ${khoa(tutor, '2', null)}`);
     assert(JSON.stringify(d.thanKetQuaTuan(tutor, '0', null)) === '{"soBuoi":0}'
       && JSON.stringify(d.thanKetQuaTuan({ kind: 'self_study', soBuoi: 8 }, '2', { kieu: 'tai_khoan', id: 5, ten: 'X' })) === '{"soBuoi":2}'
       && JSON.stringify(d.thanKetQuaTuan({ kind: 'teaching_adjust', soBuoi: null }, '1', null)) === '{}'   /* N273 c6 */
-      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '1', null)) === '{"nguoiDay":{}}', 'thanKetQuaTuan');
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '1', null)) === '{"soBuoi":1,"nguoiDay":{}}'   /* N339: Bổ trợ luôn có ô */
+      && JSON.stringify(d.thanKetQuaTuan({ kind: 'bo_tro', soBuoi: null }, '', null)) === '{"soBuoi":null,"nguoiDay":{}}', 'thanKetQuaTuan');
     /* Máy chủ nhận đúng thân web gửi: 0 buổi hay 2 buổi không người dạy → đều lưu (PR-CT2). */
     const { c, iv } = tutor10('KQ0');
     cases.updateResult(P.lrTeacher, iv, { ...KQ, ...d.thanKetQuaTuan(tutor, '2', null), observedOn: t.addDays(TODAY, -7) });

@@ -731,6 +731,7 @@ function manCuaViec(v: ViecTiepCase): { man: ViewCase; nut: string } {
   if (c.startsWith(t('Mô tả Case'))) return { man: { loai: 'ghi-nhan-xet' }, nut: t('Mô tả') };
   if (c.startsWith(t('Xác nhận Case'))) return { man: { loai: 'xac-nhan' }, nut: t('Xác nhận') };
   if (v.paId && c.startsWith(t('Xác nhận PA {tenPaGon}', { tenPaGon: '' }).trim())) return { man: { loai: 'xac-nhan-pa', paId: v.paId }, nut: t('Xác nhận') };
+  if (v.paId && c.startsWith(t('Chọn PA'))) return { man: { loai: 'xac-nhan-pa', paId: v.paId }, nut: t('Chọn PA') };
   if (v.paId && v.loaiHan === 'cap-nhat-pa') return { man: { loai: 'ghi-ket-qua', paId: v.paId }, nut: t('Ghi kết quả') };
   return { man: { loai: 'case' }, nut: t('Mở') };
 }
