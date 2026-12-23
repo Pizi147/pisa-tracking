@@ -161,6 +161,7 @@ export function taiTruocGop(goc: string, phan: Record<string, string>, tuy = fal
 const dangGan = new Map<string, number>();
 /** TOC-PUT: có khối đang gắn (không `chiNghe`) đường `path` — nó tự tải lại khi bị vô hiệu (vd trang Công việc kèm "Của tôi" của badge, `kem`). */
 export const dangGanDuong = (path: string): boolean => dangGan.has(path);
+export const duongDangGan = (): string[] => [...dangGan.keys()];
 /** Đánh dấu một hook đang gắn đường `path`; trả hàm gỡ (effect của `useApi`, phép kiểm gọi thẳng). */
 export function ganDuong(path: string): () => void {
   dangGan.set(path, (dangGan.get(path) ?? 0) + 1);
