@@ -130,7 +130,7 @@ Khung: `thiet-ke/v58/bao-giao-viec.html`. Luật N367, cùng nhịp với N351.
 
 Thêm HV (`IntakePanel.tsx` → `intake.ts`) · Cuối khoá, bấm Chốt (`CuoiKhoaLop.tsx`) · Quay lại học, lộ trình mới (`QuayLaiHoc.tsx`) · Học tiếp sau thi, đổi lớp (`PanelBuocTiep.tsx`, `PanelSauThi.tsx`) · Lộ trình mới ở lớp khác (`PanelLoTrinhMoi.tsx`). Cùng hộp ở Việc 7; nút phụ "Chỉ …" gửi cờ không giao việc, không thêm ô tick mới trên form.
 
-### Việc 10 · Hộp Lưu phân công gọn lại (N382; CHỜ CHỦ SP DUYỆT khung, chưa code)
+### Việc 10 · Hộp Lưu phân công gọn lại (N382; chủ SP duyệt khung 23/12 tối, giao phiên làm trước lượt check lại)
 
 Khung: `thiet-ke/v61/hop-luu-phan-cong.html`. Tệp: `HopLuuPhanCong.tsx` (cả `HopChoDoi`), khối `pc-hop-*` trong `index.css`. Chỉ đổi cách hiện; đường lưu, dữ liệu gửi và máy chủ giữ nguyên.
 
