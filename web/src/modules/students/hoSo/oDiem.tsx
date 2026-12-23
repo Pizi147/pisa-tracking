@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { chuWDauVao, mondayOfDate, oWDauVao, tuanLich, tuanLoTrinh, type LtTuan } from '@shared/domain/index.ts';
+import { chuWDauVao, mondayOfDate, oWDauVao, tuanLoTrinh, type LtTuan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { attemptHref, fmtBand } from '../../../lib/format.ts';
 import { OKhongDiem } from '../../../ui/Nhan.tsx';

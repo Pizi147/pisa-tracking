@@ -184,6 +184,7 @@
  "web/src/modules/students/hoSo/DuongToiTarget.tsx",
  "web/src/modules/students/hoSo/HangLoTrinh.tsx",
  "web/src/modules/students/hoSo/oDiem.tsx",
+ "web/src/modules/students/hoSo/useThiThat.ts",
  "web/src/modules/students/phanCongGv/BangLopPc.tsx",
  "web/src/modules/students/phanCongGv/OGv.tsx",
  "web/src/modules/students/phanCongGv/ThanhLuuPc.tsx",
