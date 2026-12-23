@@ -680,25 +680,25 @@ export async function runPrSosTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ Task 11 · demo D7, D8 (soi bộ demo đã dựng)
   check('SOS (11) · D7: Case SOS ở MB FT 101 đủ trạng thái v4; D8: PA hạn hết T3 ngày mai, PA quá hạn ~1 tuần (hạn Thứ Ba, OV-12a), PA ở tuần mốc; không còn Case đóng kiểu cũ', () => {
-    const caseCua = (ten: string, kn: string) => get(`SELECT sc.* FROM sos_cases sc JOIN students s ON s.id = sc.student_id
-      WHERE s.full_name = ? AND sc.category = ? ORDER BY sc.id DESC LIMIT 1`, ten, kn);
-    const k = (ten: string, kn: string) => (cases.caseDetail(P.admin, caseCua(ten, kn).id) as any).trangThaiV4.k as string;
+    const caseCua = (email: string, kn: string) => get(`SELECT sc.* FROM sos_cases sc JOIN students s ON s.id = sc.student_id
+      WHERE s.email = ? AND sc.category = ? ORDER BY sc.id DESC LIMIT 1`, email, kn);
+    const k = (email: string, kn: string) => (cases.caseDetail(P.admin, caseCua(email, kn).id) as any).trangThaiV4.k as string;
     const ds = all(`SELECT sc.id FROM sos_cases sc JOIN students s ON s.id = sc.student_id WHERE sc.origin_kind = 'mock'
-      AND s.full_name IN ('Đỗ Minh Khôi', 'Vũ Ngọc Lan', 'Bùi Thảo Vy', 'Trịnh Gia Bảo', 'Lý Minh Châu', 'Hoàng Bảo Ngọc')`)
+      AND s.email IN ('hv.1@demo.test', 'hv.2@demo.test', 'hv.3@demo.test', 'hv.4@demo.test', 'hv.5@demo.test', 'hv.6@demo.test')`)
       .map((r: any) => (cases.caseDetail(P.admin, r.id) as any).trangThaiV4.k as string);
-    /* OV-12c: Case MT demo có nguyên nhân từ nhận xét → không còn "chờ nguyên nhân"; Khôi W2 (bài chưa nhận xét) = Case MT cũ "Chờ ghi nhận xét". */
+    /* OV-12c: Case MT demo có nguyên nhân từ nhận xét → không còn "chờ nguyên nhân"; HV 1 W2 (bài chưa nhận xét) = Case MT cũ "Chờ ghi nhận xét". */
     for (const tt of ['cho-nhan-xet', 'cho-duyet-khong-theo-doi', 'huy-khong-theo-doi', 'dang-lam', 'cho-xac-nhan-pa']) assert(ds.includes(tt), `thiếu ${tt}: ${ds.join()}`);
-    assert(!ds.includes('cho-nguyen-nhan') && k('Đỗ Minh Khôi', 'writing2') === 'cho-nhan-xet', `Case MT còn chờ nguyên nhân: ${ds.join()}`);
-    assert(k('Vũ Ngọc Lan', 'reading') === 'cho-duyet-khong-theo-doi' && k('Vũ Ngọc Lan', 'speaking') === 'huy-khong-theo-doi', 'Lan R/S');
-    assert(k('Bùi Thảo Vy', 'speaking') === 'cho-xac-nhan-pa' && k('Đỗ Minh Khôi', 'speaking') === 'dang-lam', 'Vy / Khôi Speaking');
-    const bao = caseCua('Trịnh Gia Bảo', 'listening');
-    assert(k('Trịnh Gia Bảo', 'listening') === 'cho-xac-nhan-pa' && bao.han_xac_nhan === d.hanXacNhan(TODAY, { sosLevel: bao.sos_level })
-      && get(`SELECT 1 x FROM case_milestones WHERE case_id = ? AND kind = 'ql_tu_choi_khong_theo_doi'`, bao.id), 'Bảo: Quản lý từ chối, hạn mới');
-    const paCua = (ten: string, kn: string) => get(`SELECT * FROM case_interventions WHERE case_id = ? AND preset = 1 AND status = 'started'`, caseCua(ten, kn).id);
-    assert(paCua('Đỗ Minh Khôi', 'speaking').action_due === addDays(TODAY, 1), 'D8: hạn hết T3 ngày mai');
-    assert(paCua('Lý Minh Châu', 'reading').action_due === addDays(TODAY, -6), 'D8: quá hạn ~1 tuần');   // OV-12a: hạn PA rơi Thứ Ba
-    const ngoc = paCua('Hoàng Bảo Ngọc', 'listening');
-    assert(d.laLanGhiCuoi({ preset: true, followupDue: ngoc.followup_due, actionDue: ngoc.action_due }, TODAY), `D8: tuần mốc ${JSON.stringify(ngoc)}`);
+    assert(!ds.includes('cho-nguyen-nhan') && k('hv.1@demo.test', 'writing2') === 'cho-nhan-xet', `Case MT còn chờ nguyên nhân: ${ds.join()}`);
+    assert(k('hv.2@demo.test', 'reading') === 'cho-duyet-khong-theo-doi' && k('hv.2@demo.test', 'speaking') === 'huy-khong-theo-doi', 'HV 2 R/S');
+    assert(k('hv.3@demo.test', 'speaking') === 'cho-xac-nhan-pa' && k('hv.1@demo.test', 'speaking') === 'dang-lam', 'HV 3 / HV 1 Speaking');
+    const hv4 = caseCua('hv.4@demo.test', 'listening');
+    assert(k('hv.4@demo.test', 'listening') === 'cho-xac-nhan-pa' && hv4.han_xac_nhan === d.hanXacNhan(TODAY, { sosLevel: hv4.sos_level })
+      && get(`SELECT 1 x FROM case_milestones WHERE case_id = ? AND kind = 'ql_tu_choi_khong_theo_doi'`, hv4.id), 'HV 4: Quản lý từ chối, hạn mới');
+    const paCua = (email: string, kn: string) => get(`SELECT * FROM case_interventions WHERE case_id = ? AND preset = 1 AND status = 'started'`, caseCua(email, kn).id);
+    assert(paCua('hv.1@demo.test', 'speaking').action_due === addDays(TODAY, 1), 'D8: hạn hết T3 ngày mai');
+    assert(paCua('hv.5@demo.test', 'reading').action_due === addDays(TODAY, -6), 'D8: quá hạn ~1 tuần');   // OV-12a: hạn PA rơi Thứ Ba
+    const hv6 = paCua('hv.6@demo.test', 'listening');
+    assert(d.laLanGhiCuoi({ preset: true, followupDue: hv6.followup_due, actionDue: hv6.action_due }, TODAY), `D8: tuần mốc ${JSON.stringify(hv6)}`);
     assert(!get(`SELECT 1 x FROM case_interventions WHERE closed_reason = 'dismissed'`), 'còn PA huỷ kiểu cũ "GVBM tự đóng"');
   });
 }
