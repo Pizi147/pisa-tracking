@@ -312,7 +312,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(vaiCua(u.id) === 'teacher:BC,teacher:MB', vaiCua(u.id));
       assert(kn(u.id).join() === 'listening,speaking', kn(u.id).join());
       const toi = await goi('GET', '/demo/session', undefined, phien(vao.ck));
-      assert(toi.s === 200 && toi.tho.includes(f.fullName), `phiên: ${toi.s}`);
+      assert(toi.s === 200 && toi.tho.includes(f.fullName) && toi.j.user.email === f.email, `phiên: ${toi.s} ${JSON.stringify(toi.j.user)}`);   // N376: hộp đăng nhập lại điền sẵn email
       assert(one("SELECT COUNT(*) n FROM notifications WHERE kind = 'dang_ky'").n === tb0, 'vẫn báo Quản trị duyệt');
       const nk = one("SELECT * FROM audit_logs WHERE action = 'user_registered' AND entity_id = ?", u.id);
       assert(nk && nk.actor_user_id === u.id && !JSON.stringify(nk).includes(m) && !JSON.stringify(nk).includes('matkhau-dk'), 'nhật ký');

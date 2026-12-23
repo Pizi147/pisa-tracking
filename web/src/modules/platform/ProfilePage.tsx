@@ -3,10 +3,9 @@ import { useApi } from '../../lib/useApi.ts';
 import { api } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { Card, ChuDam, ErrorState, Field, Info, NutChon, SectionNote, Skeleton } from '../../ui/ui.tsx';
+import { Card, ChuDam, ErrorState, Field, Info, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { skillLabel, skillShort } from '../../lib/format.ts';
 import { ENTRY_SKILLS, chuanSdt, nhanPhamVi } from '@shared/domain/index.ts';
-import { LA_BAN_CHINH } from '../../lib/banChinh.ts';
 import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -192,12 +191,6 @@ export default function ProfilePage() {
               value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
           </Field>
         </div>
-        {/* CA1-7: câu "Bản demo…" chỉ ở bản demo. */}
-        {!(LA_BAN_CHINH || session?.banChinh) && (
-          <SectionNote>
-            <ChuDam chu={t('Quên mật khẩu: nhờ <b>Quản trị hệ thống</b> đặt lại.')} />
-          </SectionNote>
-        )}
       </Card>
       <TheDay />
       </div>

@@ -736,10 +736,10 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
               )}
             </div>
 
-            {/* SUA-TK-GON (M4): "Bỏ trống nếu không đổi" = chữ mờ trong ô; câu giải thích → `title`. */}
+            {/* SUA-TK-GON (M4): "Bỏ trống nếu không đổi" = chữ mờ trong ô. */}
             <Field label={t('Đặt lại mật khẩu')} loi={lf.loiCua(loi, 'mat-khau-moi')}>
               <input className="field w-full" {...lf.o(loi, 'mat-khau-moi')} value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-                placeholder={t('Bỏ trống nếu không đổi')} title={t('Hệ thống chưa có luồng quên mật khẩu — đặt lại mật khẩu ở đây.')} />
+                placeholder={t('Bỏ trống nếu không đổi')} />
             </Field>
           </>
         )}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { LA_BAN_CHINH } from '../../lib/banChinh.ts';
 import { api } from '../../lib/api.ts';
@@ -183,7 +183,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
  */
 export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
   const info = useApi<AuthInfo>('/auth/info');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(useSession().session?.user?.email ?? '');   // N376: người đang làm dở
   const [quen, setQuen] = useState(false);
   return (
     <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
@@ -328,6 +328,14 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
     fn(next);
   };
 
+  /** Ô bắt buộc còn trống, gọi đúng nhãn trên form (N376). Chưa gõ gì thì không nhắc. */
+  const thieu = [
+    !form.fullName && t('Họ và tên'), !email && t('Email của trung tâm'), !form.password && t('Mật khẩu'),
+    !picked.size && !VAI_CN_TUY_CHON.includes(role) && t('Chi nhánh'),
+  ].filter(Boolean);
+  const nhacThieu = thieu.length > 0 && !!(form.fullName || form.phone || email || form.password || picked.size);
+  const idThieu = useId();
+
   const than = () => ({ ...form, email, role, branches: [...picked], skills: role === 'teacher' ? [...skills] : [] });
   const guiMa = () => xinMa(() => api.post<{ choGiay: number }>('/auth/register/ma', than()));
 
@@ -392,9 +400,12 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
 
       {err && <p role="alert" className="text-sm text-rose-200 m-0">{err}</p>}
 
-      <button className="btn btn-primary w-full justify-center" disabled={busy || !form.fullName || !email || !form.password || (!picked.size && !VAI_CN_TUY_CHON.includes(role))}>
-        {busy ? t('Đang gửi…') : t('Nhận mã')}
-      </button>
+      <div>
+        <button className="btn btn-primary w-full justify-center" disabled={busy || thieu.length > 0} aria-describedby={nhacThieu ? idThieu : undefined}>
+          {busy ? t('Đang gửi…') : t('Nhận mã')}
+        </button>
+        {nhacThieu && <p id={idThieu} className="m-0 mt-2 text-[13px] leading-5 text-dim">{t('Còn thiếu: {ds}', { ds: thieu.join(', ') })}</p>}
+      </div>
     </form>
   );
 }

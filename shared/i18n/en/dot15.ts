@@ -31,6 +31,7 @@ export const EN_DOT15 = {
   'Gửi lại sau {gio}': 'Resend in {gio}',
   'Gửi lại mã': 'Resend code',
   'Nhận mã': 'Get code',
+  'Còn thiếu: {ds}': 'Still needed: {ds}',
   'Đang kiểm tra…': 'Checking…',
   'Xem cả mục Thư rác': 'Check spam too',
   'Hiện mật khẩu': 'Show password',

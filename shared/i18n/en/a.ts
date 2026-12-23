@@ -226,7 +226,6 @@ export const EN_A = {
   'Nhập họ tên.': 'Enter your full name.',
   'Nhập email.': 'Enter your email.',
   'Email này đã đăng ký và không được duyệt — liên hệ Quản trị.': 'This email signed up and was declined — contact the admin.',
-  'Email này đã có tài khoản. Đăng nhập, hoặc nhờ Quản trị hệ thống đặt lại mật khẩu.': 'This email already has an account. Sign in, or ask the system admin to reset the password.',
   'Chọn ít nhất một chi nhánh bạn đang hoạt động.': 'Pick at least one branch you work at.',
   'Mật khẩu cần ít nhất 6 ký tự.': 'Password needs at least 6 characters.',
   'Tối đa 20 email khác.': 'At most 20 other emails.',
@@ -411,7 +410,6 @@ export const EN_A = {
 
   /* Câu có chữ đậm (<ChuDam />) */
   'Tài khoản <b>Quản trị hệ thống</b> mặc định:': 'Default <b>System admin</b> account:',
-  'Quên mật khẩu: nhờ <b>Quản trị hệ thống</b> đặt lại.': 'Forgot your password: ask the <b>System admin</b> to reset it.',
 
   /* Tên môn lớp thường (máy chủ gửi) */
   'Tổng hợp': 'Integrated',

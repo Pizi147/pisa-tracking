@@ -324,7 +324,7 @@ api.get('/demo/session', wrap((req) => {
   }
   return {
     authenticated: true,
-    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title },
+    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title, email: p.email ?? null },
     /* PR-EN: ngôn ngữ của tài khoản (null = chưa chọn) — web đồng bộ với máy (`web/src/lib/session.tsx`). */
     ngonNgu: p.ngonNgu ?? null,
     /* HD3-1: số phiên bản Hướng dẫn đã xem — nhỏ hơn phiên bản nội dung → chấm trên nút "?" + dải "Có gì mới". */
