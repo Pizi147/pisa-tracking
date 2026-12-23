@@ -127,6 +127,6 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 
 ## Để làm ở Bước 4 (thấy khi dựng Hồ sơ HV)
 
-- Biểu tượng Case = phao, Ý thức = tam giác cảnh báo, thi thật = cờ (mockup v57, đã dùng ở "Cần chú ý"); Công việc còn dùng cờ cho Case, khiên cho Ý thức. Đổi ở `DUONG_IC` (`DanhSachViec.tsx`) rồi bỏ `NET` ở `CanChuY.tsx`.
+- Biểu tượng theo loại việc: ĐÃ CHỐT dùng bộ của Công việc (`IconNhom`, `DUONG_IC`) ở mọi trang, không đổi `DUONG_IC`. Chủ SP 23/12 về "Cần chú ý": "mấy cái icon ở chỗ cần chú ý có ý nghĩa gì nhỉ? dùng cái gì nó chuẩn chỉnh hơn được không? và hợp lý hơn? theo icon của công việc?". Phao, tam giác, cờ của mockup v57 đã bỏ; mockup lệch chỗ này là cố ý (ghi vào `khop-khac.md`).
 - Nút ‹ n/N › của Hồ sơ HV đã sang phải, cạnh "Ghi tiến độ"; Hồ sơ lớp và các trang chi tiết khác còn cạnh tên. Dời chung ở `ThanhTruocSau.tsx` rồi bỏ `.hs-dau-trang [role=group]`.
 - Dòng kết quả khoá cũ ở lớp thường (`KetLuanKhoa`) còn nền tối hơn thẻ khác: làm ở phần 8.

@@ -122,7 +122,7 @@ export function CotCaseHv({ rows, attempts, ratio, tenKn, mo, hocVien, lop, onRe
           {d.mo && d.sau ? (
             <span className="hs-ca-kq"><span><b>{d.mo.chu} → {d.sau.chu}</b>{d.sau.thieu ? <u className="hs-kem">{d.sau.thieu}</u> : <u className="dat">{d.sau.tren ? t('trên kỳ vọng') : t('đúng kỳ vọng')}</u>}</span><em>{d.sau.ten}</em></span>
           ) : <span className="mo-nhat">{dong(c) && c.outcomeLabel ? dich(c.outcomeLabel) : t('Chưa có')}</span>}
-          <span>{nguoi && <span className="line-clamp-2" title={nguoi}>{nguoi}</span>}{dong(c) ? c.closedOn && <em>{t('đóng {tuan}', { tuan: tuanLich(c.closedOn, homNay) })}</em> : chuHan && <em>{t('hạn')} {chuHan}</em>}</span>
+          <span>{nguoi && <span className="line-clamp-2 first-letter:uppercase" title={nguoi}>{nguoi}</span>}{dong(c) ? c.closedOn && <em>{t('đóng {tuan}', { tuan: tuanLich(c.closedOn, homNay) })}</em> : chuHan && <em>{t('hạn')} {chuHan}</em>}</span>
           <span className="hs-ca-mo">{moRa ? t('Gập') : t('Mở')}</span>
         </button>
         {moRa && (

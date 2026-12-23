@@ -93,7 +93,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   let thTr = '';
   for (const w of tuan) { const c = tuanLich(w).split(' ')[1]; if (c !== thTr) { dsThang.push(c); thTr = c; } thangCua.push(String(dsThang.length - 1)); }
   const nhieu = dsThang.length > 3;
-  const thangDoc = Number(thangCua[tuan.indexOf(mt.find((m) => m.khoa === dangDoc)?.tuan ?? lop.find((b) => b.khoa === dangDoc)?.tuan ?? '')] ?? dsThang.length - 1);
+  const thangDoc = Number(thangCua[tuan.indexOf(mt.find((m) => m.khoa === dangDoc)?.tuan ?? lop.find((b) => b.khoa === dangDoc)?.tuan ?? '')] ?? thangCua[tuan.indexOf(mondayOfDate(den))] ?? dsThang.length - 1);   // điểm đang đọc nằm ngoài trục (đầu vào) → mở ở tháng này, không ở tháng của Mock Test sắp tới
   const cuoi = Math.min(dsThang.length - 1, Math.max(2, thangCuoi ?? (thangDoc > dsThang.length - 4 ? dsThang.length - 1 : thangDoc + 1)));
   const tuanHien = !nhieu || toanBo ? tuan : tuan.filter((_, i) => Number(thangCua[i]) <= cuoi && Number(thangCua[i]) > cuoi - 3);
   if (cotDau && tuanHien[0] === tuan[0]) cotDau.cot = 'vao';
