@@ -46,7 +46,7 @@ Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Đã gộp origin/ma
 
 - Hai chỗ sửa ngoài năm ý, đều do Đợt 15 làm sai: ① bản sao lưu chép cả bảng `ma_xac_nhan`, nay để rỗng như bảng phiên đăng nhập; ② ô "Đặt lại mật khẩu" ở trang Tài khoản có lời nhắc "Hệ thống chưa có luồng quên mật khẩu", nay bỏ.
 - Trang Tài khoản không có nút "Khoá", nên Hướng dẫn chỉ ghi "sửa hoặc xoá".
-- Phiên (`GET /demo/session`) trả thêm email của chính người đăng nhập, đọc cùng câu phiên trong `auth.ts`, 0 câu thêm.
+- Phiên (`GET /demo/session`) trả thêm email của chính người đăng nhập, thêm 1 câu đọc theo khoá chính ở đúng đường này. Không gắn vào `principal` (luật TD2-d).
 - Chuông gửi cho mọi Head của chi nhánh (đổi lịch MT…) vẫn tới cả Head tự đăng ký; N376 chỉ đổi người nhận việc.
 
 ## Số đo

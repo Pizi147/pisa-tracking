@@ -17,14 +17,11 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      principal?: PrincipalPhien;
+      principal?: Principal;
       sessionToken?: string;
     }
   }
 }
-
-/** N376: email của chính người đang đăng nhập — hộp đăng nhập lại điền sẵn. Đọc cùng câu phiên. */
-export type PrincipalPhien = Principal & { email?: string | null };
 
 export function createSession(userId: number): string {
   const token = crypto.randomBytes(24).toString('hex');
@@ -49,7 +46,7 @@ export const PHIEN_HET_HAN_SAU_NGAY = 30;
  */
 export const GHI_LAI_MOC_DUNG_SAU_PHUT = 10;
 
-export function resolveSession(token: string | undefined): PrincipalPhien | null {
+export function resolveSession(token: string | undefined): Principal | null {
   if (!token) return null;
   /*
    * AN-6 (PR-AN, quyết định 4.11): phiên chỉ có hiệu lực cho tài khoản ĐÃ DUYỆT và đang hoạt động. Hôm nay chỉ đường đăng nhập
@@ -59,7 +56,7 @@ export function resolveSession(token: string | undefined): PrincipalPhien | null
    */
   const row = db()
     .prepare(
-      `SELECT s.created_at, s.last_seen_at, s.goc_nhin, u.email, u.approval_state, u.status AS user_status, ${COT_PRINCIPAL}, ${COT_MOC}
+      `SELECT s.created_at, s.last_seen_at, s.goc_nhin, u.approval_state, u.status AS user_status, ${COT_PRINCIPAL}, ${COT_MOC}
          FROM demo_sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
     )
     .get(token) as any;
@@ -74,7 +71,7 @@ export function resolveSession(token: string | undefined): PrincipalPhien | null
     db().prepare('UPDATE demo_sessions SET last_seen_at = ? WHERE token = ?').run(nowIso(), token);
   }
   datMoc(docMoc(row.u_moc));   // TL-NEN: mốc chung (bảng tham chiếu, quét) — sau ghi mốc dùng, ghi đó không chạm bảng tham chiếu
-  return { ...apGocNhin(principalTuDong(row), row.goc_nhin ?? null), email: row.email };
+  return apGocNhin(principalTuDong(row), row.goc_nhin ?? null);
 }
 
 /**

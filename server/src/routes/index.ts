@@ -324,7 +324,9 @@ api.get('/demo/session', wrap((req) => {
   }
   return {
     authenticated: true,
-    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title, email: p.email ?? null },
+    /* N376: email của chính người đang đăng nhập — hộp đăng nhập lại điền sẵn. Đọc ở đây (1 câu theo khoá chính), không gắn vào principal. */
+    user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title,
+      email: (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email },
     /* PR-EN: ngôn ngữ của tài khoản (null = chưa chọn) — web đồng bộ với máy (`web/src/lib/session.tsx`). */
     ngonNgu: p.ngonNgu ?? null,
     /* HD3-1: số phiên bản Hướng dẫn đã xem — nhỏ hơn phiên bản nội dung → chấm trên nút "?" + dải "Có gì mới". */
