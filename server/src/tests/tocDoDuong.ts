@@ -2435,6 +2435,8 @@ export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
 export const TRAN_GHI_DONG_THOI = { baoCaoPh: { cau: 17, dong: 131 }, suaCaLop: { cau: 17, dong: 95 }, xemTruocXungDot: { cau: 12, dong: 93 }, capBacLo: { cau: 16, dong: 111 } };   // đo 15/12: 11·81 · 11·45 · 6·43 · 10·61 (bằng đường không mốc — so trên bản đã đọc) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 /** KC-1b (N127): bật / tắt Khẩn việc THEO LUẬT (`POST /viec-khan`, khoá dòng) — kiểm việc bằng hàm danh sách thu hẹp theo nhóm (`nhom`). Trần = đo + 6 (ghi số đo ở tocDo.run KC1B). */
 export const TRAN_KHAN_DONG = { bat: { cau: 39 }, tat: { cau: 37 } };   // đo 02/12 (QT, việc chấm): bật 33 · tắt 31 câu → đo + 6 (không `nhom` = 1306 câu → nay 400)
+/** Đợt 23 (N397): trang đang mở báo việc còn không quá 1 giờ (`POST /notifications/sap-gio`) — số câu không theo số việc. Đo ở tocDo.run SG1. */
+export const TRAN_SAP_GIO = { cau: 25 };   // đo 24/12 (GVCN, Vận hành): lượt đầu 19 (bộ nhớ nguội) · 20 việc 12 · báo lại 11 câu → đo + 6
 /**
  * CV-M2a: GET khối panel việc giao (+ Hoàn thành, Kết quả — cùng câu mô tả) · khối việc con SOS (+ Mô tả việc chính, `chaCuaLuot` khi mở) · PUT …/chu Kết quả (trả phần
  * vừa đổi, không đọc lại khối) · POST …/hoan-thanh (đọc việc + chữ Kết quả, gọi đường của luồng, trả khối). Đo trong prCvM2 CVM2-7 (Admin, Trao đổi với PH MB):

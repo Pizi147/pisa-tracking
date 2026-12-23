@@ -85,7 +85,8 @@ export const COT_LOAI = 'boi, loai, cua_ban, gop, hv';
 export const DAT_LOAI = 'boi = excluded.boi, loai = excluded.loai, cua_ban = excluded.cua_ban, gop = excluded.gop, hv = excluded.hv';
 export const cotLoai = (n: TinCoLoai): [number | null, string, 0 | 1, string | null, string | null] => {
   const x = xepTin(n);
-  return [nguoiLam(), x.loai, x.cua_ban, x.gop, n.hv?.length ? JSON.stringify(n.hv) : null];
+  return [x.loai === 'sap_gio' ? null : nguoiLam(), x.loai,   /* N397 Việc 6: tin do đồng hồ, không phải ai làm */
+    x.cua_ban, x.gop, n.hv?.length ? JSON.stringify(n.hv) : null];
 };
 /** Thông báo có dedup theo (user, dedup_key) nên render lại không tạo bản sao. N126 ②: thân tin = chữ trơn (Mô tả / Kết quả có định dạng bỏ ký hiệu — `chuTron`). */
 export function notify(n: {
