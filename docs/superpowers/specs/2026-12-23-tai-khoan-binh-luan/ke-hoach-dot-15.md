@@ -138,4 +138,4 @@ Phép kiểm: khớp danh sách "Của tôi" của ba vai (GV, TVV, Head) trên 
 
 - `/security-review`: không có lỗ hổng.
 - `/code-review high`: hai lỗi, đã gửi phiên `dot-15`. ① `thu_nhac.user_id` chưa có trong `COT_TRO_TAI_KHOAN` nên phép kiểm PR-XOA T1 sẽ đỏ. ② Hướng dẫn của Quản trị, README, TRIEN_KHAI còn dạy bước duyệt đăng ký.
-- **Chờ chủ SP:** email đăng nhập của 85 tài khoản đang có phải là hộp thư Gmail thật của đúng người đó. Trước Đợt 15 email chỉ là tên đăng nhập, không ai kiểm hộp thư có thật. Từ Đợt 15, ai giữ hộp thư thì đặt lại được mật khẩu: địa chỉ chưa ai tạo trên Gmail thì người ngoài tạo được rồi vào bằng tài khoản đó, và thư nhắc thứ Hai cũng tới họ. N368 mới chấp nhận người ngoài tự tạo tài khoản MỚI, chưa nói tới tài khoản đang có. Cách kiểm: gửi một thư tới cả 85 địa chỉ, địa chỉ nào Gmail trả về thì sửa ở Tài khoản › Sửa. Quản trị và Head trước.
+- Email đăng nhập của 85 tài khoản đang có: chủ SP xác nhận "Đều là thật" (N378). Quên mật khẩu và thư nhắc dùng thẳng email đó, không thêm bước xác nhận.
