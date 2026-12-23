@@ -90,8 +90,8 @@ export async function runPrQtTkTests(t: YThucTestKit) {
         const r = await goi('PATCH', `/admin/accounts/${id}`, { cookie: await vao(p.userId), body: { fullName: 'Hack' } });
         assert(r.status === 403, `vai ${p.userId}: ${r.status}`);
       }
-      const r = await goi('PATCH', `/admin/accounts/${id}`, { cookie: await vao(P.admin.userId), body: { phone: '0900' } });
-      assert(r.status === 200 && r.json.phone === '0900', `QT: ${r.status} ${JSON.stringify(r.json)}`);
+      const r = await goi('PATCH', `/admin/accounts/${id}`, { cookie: await vao(P.admin.userId), body: { phone: '0900000000' } });
+      assert(r.status === 200 && r.json.phone === '0900000000', `QT: ${r.status} ${JSON.stringify(r.json)}`);
       assert(doc().full_name === 'Thử QT TK Mới', 'không bị đổi tên');
     });
 
