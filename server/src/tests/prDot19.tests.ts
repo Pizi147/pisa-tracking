@@ -175,6 +175,90 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         c.prepare('DELETE FROM zz_dot19 WHERE id = ?').run(77);
       });
     });
+
+    /* ---------- Việc 2 · gửi trước nhiều câu trong một lượt ---------- */
+    const { chayTrongRequest, soCauSql, cauTruocChuaDung } = await import('../platform/nguCanhRequest.ts') as any;
+    const SQL2 = 'SELECT id, ten FROM zz_dot19 WHERE id = ?';
+    const doc2 = (id: number) => dbMod.db().prepare(SQL2).all(id);
+
+    await checkAsync('D19-2a · gửi trước 3 câu: một lượt mạng, kết quả như đọc lẻ, dùng một lần', async () => {
+      const c = mo();
+      await gia.dem();
+      const [ra, conThua, cau] = voiKetNoi(c, () => chayTrongRequest('GET', () => {
+        const c0 = soCauSql();
+        dbMod.docTruoc([() => doc2(1), () => doc2(2), () => doc2(99), () => doc2(2)]);
+        const r = [doc2(1), doc2(2), doc2(99)];
+        return [ta(r), cauTruocChuaDung(), soCauSql() - c0];
+      }));
+      const d = await gia.dem();
+      assert(d.luot === 1 && cau === 3 && conThua.length === 0, `${d.luot} lượt · ${cau} câu · thừa ${conThua.length}`);
+      assert(ra === ta([1, 2, 99].map((id) => conn.prepare(SQL2).all(id))), ra);
+      voiKetNoi(c, () => chayTrongRequest('GET', () => { dbMod.docTruoc([() => doc2(1), () => doc2(2)]); doc2(1); doc2(1); }));
+      assert((await gia.dem()).luot === 2, 'lần đọc thứ hai của cùng câu phải đi mạng');
+    });
+
+    await checkAsync('D19-2b · ghi xen giữa (run, RETURNING, exec, trong tx) → đọc lại, không dùng kết quả gửi trước', async () => {
+      const c = mo();
+      const GHI: [string, () => void][] = [
+        ['run', () => { c.prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ?').run('mới', 2); }],
+        ['RETURNING', () => { c.prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ? RETURNING id').all('mới', 2); }],
+        ['exec', () => { c.exec("UPDATE zz_dot19 SET ten = 'mới' WHERE id = 2"); }],
+        ['tx', () => { dbMod.tx(() => { c.prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ?').run('mới', 2); assert((doc2(2)[0] as any).ten === 'mới', 'trong tx'); }); }],
+      ];
+      for (const [ten, ghi] of GHI) {
+        conn.prepare('UPDATE zz_dot19 SET ten = NULL WHERE id = ?').run(2);
+        const r = voiKetNoi(c, () => chayTrongRequest('GET', () => { dbMod.docTruoc([() => doc2(1), () => doc2(2)]); ghi(); return doc2(2); })) as any[];
+        assert(r[0].ten === 'mới', `${ten}: ${ta(r)}`);
+      }
+      conn.prepare('UPDATE zz_dot19 SET ten = NULL WHERE id = ?').run(2);
+    });
+
+    await checkAsync('D19-2c · hàm gửi trước không ghi được gì, lỗi trong hàm không lọt ra; câu sai → đọc lẻ báo lỗi như cũ; ngoài request / tệp cục bộ không làm gì', async () => {
+      const c = mo();
+      const ghi = () => { c.prepare('INSERT INTO zz_dot19 (id) VALUES (?)').run(55); };
+      const [r, loi] = voiKetNoi(c, () => chayTrongRequest('GET', () => {
+        dbMod.docTruoc([ghi, () => c.exec('INSERT INTO zz_dot19 (id) VALUES (56)'), () => dbMod.tx(ghi), () => { throw new Error('x'); }, () => doc2(1), () => c.prepare('SELECT khong_co FROM zz_dot19').all()]);
+        return [doc2(1), loiCua(() => c.prepare('SELECT khong_co FROM zz_dot19').all())];
+      })) as any;
+      assert(r.length === 1 && /no such column/.test(loi?.message), `${r.length} · ${loi?.message}`);
+      assert(!conn.prepare('SELECT 1 FROM zz_dot19 WHERE id >= ?').get(55), 'không ghi');
+      await gia.dem();
+      voiKetNoi(c, () => dbMod.docTruoc([() => doc2(1), () => doc2(2)]));
+      let chay = 0;
+      chayTrongRequest('GET', () => dbMod.docTruoc([() => { chay++; }]));
+      assert((await gia.dem()).luot === 0 && chay === 0, 'không gửi');
+    });
+
+    const { loadPrincipal } = await import('../permissions.ts');
+    const { myWork } = await import('../worklist/mywork.ts');
+    const { demoToday } = await import('../demoConfig.ts');
+    const { docMoc } = await import('../platform/mocHeThong.ts');
+    const { datMoc } = await import('../platform/nguCanhRequest.ts');
+    const nguoi = (sql: string) => (conn.prepare(sql).get() as any).id as number;
+    const VAI: [string, number][] = [
+      ['GVCN', nguoi("SELECT user_id AS id FROM teacher_assignments WHERE is_core = 1 AND status = 'active' ORDER BY id LIMIT 1")],
+      ['Head', nguoi("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1")],
+      ['Admin', nguoi("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' ORDER BY ur.id LIMIT 1")],
+    ];
+    await checkAsync('D19-2d · Công việc ba vai: có / không gửi trước bằng nhau từng byte, không quá 30 lượt mạng, không câu nào gửi thừa', async () => {
+      const [c, cu] = [mo(), mo(true)];
+      const sai: string[] = [];
+      /* Như request có phiên: lượt quét nền vừa chạy (< 60 s) nên không quét lại; bảng tham chiếu vẫn đọc mới. */
+      const vua = { luc: new Date(Date.now() + 60_000).toISOString(), ngay: demoToday() };
+      const MOC = { ...docMoc(null), quet: { 'quet:yeu-cau': vua, 'quet:lenh': vua, 'quet:doi-qua-han': vua, 'quet:lop-trong': vua } };
+      for (const [ten, id] of VAI) for (const nguoiXem of [undefined, 'tat-ca'] as const) {
+        const chay = (k: any, moc: unknown = MOC) => voiKetNoi(k, () => chayTrongRequest('GET', () => { if (moc) datMoc(moc); const w = myWork(loadPrincipal(id), { nguoi: nguoiXem }); return [JSON.stringify(w), cauTruocChuaDung()]; })) as [string, string[]];
+        chay(cu, null);   // lượt quét nền chạy xong trước khi so
+        const [a] = chay(cu);
+        await gia.dem();
+        const [b, thua] = chay(c);
+        const { luot } = await gia.dem();
+        if (a !== b) sai.push(`${ten} ${nguoiXem ?? 'toi'}: nội dung khác`);
+        if (luot > 30 && !nguoiXem) sai.push(`${ten}: ${luot} lượt`);
+        for (const x of thua) sai.push(`${ten} ${nguoiXem ?? 'toi'} gửi thừa: ${x.replace(/\s+/g, ' ').trim().slice(0, 110)}`);
+      }
+      assert(!sai.length, sai.join('\n      '));
+    });
   } finally {
     dbMod.datKetNoiChoPhepKiem(conn);
     conn.exec('DROP TABLE IF EXISTS zz_dot19');

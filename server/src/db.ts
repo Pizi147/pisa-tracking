@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang } from './moiTruong.ts';
-import { moDocTurso, type BoDoc } from './platform/docTurso.ts';
+import { moDocTurso, type BoDoc, type CauDoc } from './platform/docTurso.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
-import { bangDichGhi, daGhiDb, demCau, demDong, demGhi, ghiNhanBang, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoTruoc, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
 import { HttpError } from './util.ts';
 
 /** Câu SQL vừa prepare gần nhất — chỉ để ghi log khi giao dịch hỏng (gán trong khối vá `prepare` bên dưới). */
@@ -17,7 +17,16 @@ const nguonDoc = new WeakMap<object, BoDoc>();
 const HAN_DOC_MS = 60_000;
 /** Dừng chờ sớm hơn hạn của hàm chừng này để còn kịp trả lời người dùng. */
 const CHUA_TRA_LOI_MS = 500;
+/** Đang hỏi câu cho `docTruoc`: câu đọc đầu tiên chưa có kết quả được ghi vào đây rồi dừng; mọi câu khác (ghi, PRAGMA) cũng dừng, không chạy. */
+let dangGom: CauDoc[] | null = null, daDung = false;
+const dungGom = (): Error => { daDung = true; return DUNG_GOM; };
 const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN_DOC_MS : Math.max(con - CHUA_TRA_LOI_MS, 50); };
+
+/** Gửi một lô vào kho gửi trước — gán trong khối vá bên dưới (dùng chung bộ đếm và `thuong`). */
+let guiTruoc: (bo: BoDoc, ds: CauDoc[]) => void;
+/** null = tham số không làm khoá được (blob). */
+const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
+  (args.some((a) => a !== null && typeof a === 'object') ? null : `${sql}\n${args.map((a) => `${typeof a}:${String(a)}`).join('\n')}`);
 
 /*
  * libsql gắn thêm `_metadata: { duration }` vào MỖI dòng `.get()` trả về (better-sqlite3 thì không). Khoá này lọt
@@ -110,6 +119,7 @@ const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN
   /* TL-NEN: `exec` (giao dịch, DDL, ghi nhiều câu) cũng là ghi với `nhoThamChieu`. */
   const execGoc = Database.prototype.exec;
   Database.prototype.exec = function (this: object, sql: string) {
+    if (dangGom) throw dungGom();
     daGhiDb();
     ghiNhanBang(sql);
     if (!/^\s*(SAVEPOINT|RELEASE)\b/i.test(sql)) { xoaNhoNeuRequestGhi(); quenTheoBang(null); }   // TD-GHI: BEGIN / COMMIT / ROLLBACK / DDL — request ghi đọc lại sau đó
@@ -117,6 +127,7 @@ const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN
   } as unknown as typeof Database.prototype.exec;
   const prepareGoc = Database.prototype.prepare;
   const prepareNho = function (this: object, sql: string) {
+    if (dangGom) throw dungGom();
     let theoCau = boNho.get(this);
     if (!theoCau) boNho.set(this, theoCau = new Map());
     /*
@@ -154,15 +165,29 @@ const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN
    */
   const laCauDoc = (sql: string) => /^\s*(SELECT|WITH)\b/i.test(sql) && !CO_RETURNING.test(sql) && bangDichGhi(sql) === null
     && !/\b(last_insert_rowid|changes|total_changes)\s*\(/i.test(sql);
+  const demDoc = (ds: unknown[], sql: string) => { demCau(); demDong(ds.length, sql); for (const r of ds) thuong(r); return ds; };
+  guiTruoc = (bo, ds) => {
+    const kq = bo.doc(ds, hanDoc());
+    const kho = khoTruoc(true);
+    ds.forEach((c, i) => kho?.set(khoaCau(c.sql, c.args)!, { sql: c.sql, dong: demDoc(kq[i], c.sql) }));
+  };
   class CauDocThang {
     conn: Database.Database; sql: string; bo: BoDoc;
     constructor(conn: Database.Database, sql: string, bo: BoDoc) { this.conn = conn; this.sql = sql; this.bo = bo; }
     all(...args: unknown[]): unknown[] {
       if (this.conn.inTransaction) return (prepareNho.call(this.conn, this.sql) as any).all(...args);
-      const [ds] = this.bo.doc([{ sql: this.sql, args: motNull(args).flat() }], hanDoc());
-      demCau(); demDong(ds.length, this.sql);
-      for (const r of ds) thuong(r);
-      return ds;
+      const cau = { sql: this.sql, args: motNull(args).flat() };
+      const truoc = khoTruoc();
+      const khoa = truoc?.size ? khoaCau(cau.sql, cau.args) : null;
+      const co = khoa === null ? undefined : truoc!.get(khoa);
+      if (dangGom) {
+        if (!co) { dangGom.push(cau); throw dungGom(); }
+        co.xem = true;
+        return co.dong.map((r) => ({ ...r as object }));   // bản chép: nơi gọi thật vẫn nhận dòng chưa ai sửa
+      }
+      if (co) { truoc!.delete(khoa!); return co.dong; }
+      const [ds] = this.bo.doc([cau], hanDoc());
+      return demDoc(ds, this.sql);
     }
     get(...args: unknown[]): unknown { return this.all(...args)[0]; }
   }
@@ -239,6 +264,36 @@ export function db(): Database.Database {
     instance.pragma('foreign_keys = ON');
   }
   return instance;
+}
+
+/**
+ * Đợt 19 (N385): gửi trước câu đọc của nhiều hàm không chờ nhau (chỉ request GET trên Turso, ngoài giao dịch; nơi khác không làm gì). Mỗi hàm chạy tới câu đọc đầu tiên
+ * chưa có kết quả thì dừng; câu của mọi hàm đi MỘT lượt mạng, rồi chạy lại các hàm chưa xong cho câu kế — không chép SQL ra danh sách riêng. Hàm truyền vào chỉ đọc, chạy
+ * lại được, và là hàm nơi gọi SẼ chạy sau đó với đúng tham số ấy: lần chạy thật lấy kết quả gửi trước, dùng một lần; có câu ghi xen giữa thì đọc lại. Lô hỏng thì bỏ cả
+ * lô, từng câu chạy lẻ và tự báo lỗi như cũ.
+ */
+export function docTruoc(viec: readonly (() => unknown)[]): void {
+  const c = db(), bo = nguonDoc.get(c);
+  if (!bo || !coNho() || c.inTransaction || dangGom) return;
+  let con = [...viec];
+  for (let vong = 0; vong < 12 && con.length > 1; vong++) {   // còn một hàm: tự chạy cũng một lượt mỗi câu
+    const gui = new Map<string, CauDoc>();
+    con = con.filter((v) => {
+      const ds: CauDoc[] = dangGom = [];
+      let xong = daDung = false;
+      try { v(); xong = true; } catch { /* dừng ở câu cần đọc, hoặc lỗi thật: lần chạy thật tự báo */ } finally { dangGom = null; }
+      if (xong && daDung) {   // hàm nuốt tín hiệu dừng → có thể đã nhớ giá trị sai
+        xoaNho();
+        if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
+      }
+      const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
+      if (k === null || xong) return false;
+      gui.set(k, ds[0]);
+      return true;
+    });
+    if (!gui.size) return;
+    try { guiTruoc(bo, [...gui.values()]); } catch { return; }
+  }
 }
 
 export function closeDb() {
