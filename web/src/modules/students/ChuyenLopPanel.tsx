@@ -63,16 +63,17 @@ const gopNguoi = (ds: (string | null)[]): string | null => {
 const gopHan = (ds: (string | null)[]): string | null => [...new Set(ds.filter((x) => x !== null))].sort().map((x) => ngay(x)).join(', ') || null;
 
 function SeGiao({ ds, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]; ngayNay: boolean; /** N333: hạn Trao đổi với PH, Nhận thông tin theo tuần đang chọn. */ hanVao: string | null; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
-  const hanViec = (x: MotSeGiao, viec: string) => x.viec?.find((v) => v.viec === viec)?.han;
+  /** GVCN và GV bộ môn có thể khác hạn → đủ các hạn. */
+  const hanViec = (x: MotSeGiao, viec: string, thay: string) => { const h = x.viec?.filter((v) => v.viec === viec).map((v) => v.han); return h?.length ? h : [thay]; };
   const nguoiBg = ({ g, tat }: MotSeGiao) => tat ? t('Không tạo') : `${[...(g.banGiao ? [g.banGiaoGvcn ? t('GVCN {ten}', { ten: g.banGiao }) : t('Head {ten} (lớp chưa có GVCN)', { ten: g.banGiao })] : []), ...g.banGiaoMon.map((x) => t('GV {ten}', { ten: x }))].join(', ')}${g.banGiaoXong ? ` · ${t('đã xác nhận')}` : ''}`;
   const hang: [string, string | null, string | null][] = [
-    [t('Bàn giao'), tao ? gopNguoi(ds.map(nguoiBg)) : t('Không tạo'), tao ? gopHan(ds.map((x) => (x.tat || x.g.banGiaoXong ? null : hanViec(x, 'Bàn giao') ?? x.hanBanGiao))) : null],
+    [t('Bàn giao'), tao ? gopNguoi(ds.map(nguoiBg)) : t('Không tạo'), tao ? gopHan(ds.flatMap((x) => (x.tat || x.g.banGiaoXong ? [] : hanViec(x, 'Bàn giao', x.hanBanGiao)))) : null],
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? [] : ([
       ['Trao đổi với PH', gopNguoi(ds.map(({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)))],
       ['Nhận thông tin', gopNguoi(ds.map(({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)))],
     ] as [string, string | null][]).map(([viec, ai]): [string, string | null, string | null] =>
-      (tao ? [dichChu(viec), ai, hanVao && gopHan(ds.map((x) => hanViec(x, viec) ?? hanVao))] : [dichChu(viec), ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
+      (tao ? [dichChu(viec), ai, hanVao && gopHan(ds.flatMap((x) => hanViec(x, viec, hanVao)))] : [dichChu(viec), ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
   ];
   return (
     <section className="mt-3.5 rounded-[10px] border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>

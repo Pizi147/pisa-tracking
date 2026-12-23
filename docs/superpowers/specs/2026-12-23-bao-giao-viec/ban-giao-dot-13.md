@@ -1,6 +1,6 @@
 # Bàn giao Đợt 13 (Việc 1–10)
 
-Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
+Nhánh `claude/dot-13-giao-viec-19e4a0`, PR 3317, chưa gộp. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
 
 ## Từng việc
 
@@ -16,6 +16,7 @@ Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao 
 | 7 · Hộp báo giao việc (N367) | `0d41fc7c6` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
 | 8 | `769a6454e` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
 | 9 | `55791447e`, `d5b50ef56`, `d5195ae48` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
+| 11 · Hộp có tên cột (N390) | commit "Đợt 13: hộp giao việc theo khung v63, có tên cột" | Lưu phân công, Chờ đổi, mọi hộp báo giao việc thành bảng có tên cột; "Đổi mốc" thành "Đổi ngày". Chỉ đổi cách hiện. |
 | 10 · Gọn hộp Lưu phân công (N382) | commit "Đợt 13: hộp Lưu phân công gọn lại" | Theo khung v61, cả hộp Chờ đổi. Máy chủ và dữ liệu gửi không đổi. Dòng việc gộp bằng hàm thuần `viecLuuPc`, `casePaLuuPc` (`shared/domain/phanCongGv.ts`), có phép kiểm so với việc thật sinh ra. |
 
 ## Phép kiểm đã chạy
@@ -213,6 +214,13 @@ Nhánh chứa Đợt 17 (main `741d56d54`). Bảy tệp chồng nhau giữ cả 
 Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp / phân công / Cuối khoá / MT0 614 đạt; kiểu web, chín `kiem-*` EXIT 0. Bỏ bản sửa chuông thừa thì phép kiểm đỏ. Lỗi 2: phép kiểm chỉ soi chữ trong mã web, còn lại bấm trên màn.
 Đã bấm trên bản chép: cả sáu lỗi. Lỗi 5 dùng phản hồi máy chủ giả; chưa bấm Head duyệt đề xuất tuần xa và Lộ trình mới tuần xa. Check đầy đủ chưa chạy lại (chạy một lượt sau khung v63).
 
+## Lỗi tìm thêm khi làm khung v63 (23/12)
+
+- Đổi về đúng GV cũ khi việc bàn giao còn mở: việc bị huỷ mà chuông "Việc mới · Bàn giao" còn nằm lại. Sửa ở `phanCongGv.ts` (`loHetViec`), ca kiểm "đổi F → C" ở `prBanGiaoGv`.
+- Hạn Bàn giao của GV bộ môn ở hộp Chuyển lớp, Bước tiếp, Chốt Cuối khoá: trước lấy theo phiếu GVCN chưa xác nhận, nay theo việc môn đang mở của chính GV đó (phiếu cũ GVCN đã xác nhận mà môn chưa ghi vẫn giữ hạn cũ; hạn Quản lý đặt tay thắng). `hanMonDangMo` (`banGiao.ts`) đọc lại đúng hàm việc thật `viecBanGiao`. Tốn thêm 2 câu ở hai đường xem trước, không tăng quá trần dòng đọc.
+- Màu câu lỗi trong hộp dùng biến không tồn tại (`--late`), đã sửa.
+- Đã bấm tuần xa ở Lộ trình mới (W3 JAN 2027) và Head duyệt đề xuất (W2 MAR 2027): lưu được, việc sinh đúng tuần.
+
 ## Còn lại của đợt
 
-Khung v63 (chờ PTA báo) · check đầy đủ lại · chủ SP duyệt ảnh · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.
+Chủ SP duyệt ảnh khung v63 · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.

@@ -28,7 +28,7 @@ import { can, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { giaoCua } from '../worklist/khungViec.ts';
 import { boMonBanGiaoCt } from '../normal/regular.ts';
-import { cungGvTuPhanCong, docPhanCongLop, gvMonBanGiao, viecBanGiao } from './banGiao.ts';
+import { cungGvTuPhanCong, docPhanCongLop, gvMonBanGiao, hanMonDangMo, viecBanGiao } from './banGiao.ts';
 import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
@@ -460,7 +460,8 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
   const giaoBg = giaoCua('ban_giao', nguon.id);
   const pc = docPhanCongLop([nguon.id, lopDich.id]), gvMon = gvMonBanGiao(nguon.id, pc);
   const cungGv = cungGvTuPhanCong([{ id: 0, lop_nguon_id: nguon.id, lop_dich_id: lopDich.id }], pc).get(0)?.mon;
-  const bgMon = [...new Set(boMonBanGiaoCt(pc.get(nguon.id)?.ct ?? null, s?.mdk).filter((m) => !cungGv?.has(m)).flatMap((m) => gvMon.get(m) ?? []))];
+  const capMon = boMonBanGiaoCt(pc.get(nguon.id)?.ct ?? null, s?.mdk).filter((m) => !cungGv?.has(m)).flatMap((m) => (gvMon.get(m) ?? []).map((u) => [m, u] as const));
+  const bgMon = [...new Set(capMon.map(([, u]) => u))], hanMon = bgMon.length ? hanMonDangMo(nguon.id, sid) : null;
   const ph = JSON.parse(lenh?.ph ?? '[]') as [string, string | null, string | null, number | null][];
   const giuPh = tvv ?? lead ?? head;
   const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([giuPh, bpxl, giaoBg?.pt, final?.[1], ...bgMon, ...ph.map((x) => x[3])].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
@@ -475,9 +476,10 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
     /* Quyết định đang chờ đã có phiếu → không việc Bàn giao mới, trừ đổi hướng / lớp ở Cuối khoá lớp thường (`phieuLamLai`). */
     if (!lenh?.han || (o.boiCanh === 'cuoi-khoa' && !nguon.ft && (lenh.huong !== o.huong || lenh.dich !== lopDich.id))) {
       /* Một việc cho cả lớp nguồn: hạn của phiếu sớm nhất chưa xác nhận (`viecBanGiao`). */
-      const hanBg = [s?.han_bg, hanBanGiaoLenh({ nguonFt: nguon.ft, boiCanh: o.boiCanh, tuanFinal: o.tuanFinal, ngay: o.homNay, tuanVao: tuan }).gvcn].filter(Boolean).sort()[0]!;
+      const hanLenh = hanBanGiaoLenh({ nguonFt: nguon.ft, boiCanh: o.boiCanh, tuanFinal: o.tuanFinal, ngay: o.homNay, tuanVao: tuan }).gvcn, som = (ds: (string | null | undefined)[]) => ds.filter(Boolean).sort()[0]!;
       const giuBg = giaoBg?.pt ? ten.get(giaoBg.pt) : bg?.ten;
-      ra.push(...dongBanGiao(giaoBg?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', giuBg ? [giuBg] : [], giaoBg?.han ?? hanBg, tenMonBg.map((x) => [x, hanBg])));
+      ra.push(...dongBanGiao(giaoBg?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', giuBg ? [giuBg] : [], giaoBg?.han ?? som([s?.han_bg, hanLenh]),
+        bgMon.flatMap((u) => (ten.get(u) ? [[ten.get(u)!, som([hanMon?.gv.get(u), ...capMon.filter(([, x]) => x === u).map(([m]) => hanMon?.mon[m] ?? hanLenh)])]] : []))));
     }
     if (tuan <= o.homNay) return ra;   // "Ngay hôm nay": chỉ Bàn giao
     const mau = `${lopDich.id}|${tuan}`, han = hanTruocTuanVao(tuan, o.homNay);
@@ -531,7 +533,7 @@ const tenCacNguoi = (ids: readonly (number | null | undefined)[]): Map<number, s
 export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; tuanFinal: string | null }, hv: readonly { id: number; tvv: number | null; vao: string; mdk: string | null }[], soLopChia: number): NguonChotLop {
   const conn = db();
   const r = conn.prepare(`SELECT (SELECT MIN(l.han_gvcn) FROM lenh_chuyen_lop l JOIN students k ON k.id = l.student_id WHERE l.lop_nguon_id = ?1 AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL AND k.status = 'active' AND ${CO_PHIEU_SQL('l')}) AS han`).get(lop.id) as { han: string | null };
-  const pc = docPhanCongLop([lop.id]), ct = pc.get(lop.id)?.ct ?? null, gvMon = gvMonBanGiao(lop.id, pc);
+  const pc = docPhanCongLop([lop.id]), ct = pc.get(lop.id)?.ct ?? null, gvMon = gvMonBanGiao(lop.id, pc), hanMon = hanMonDangMo(lop.id);
   /* Kết quả Final đang mở: Trao đổi với PH nhập vào việc đó (`dongBoBaoPh`). */
   const final = new Map((conn.prepare(`SELECT v.student_id AS sid, MIN(v.id) AS id, v.han_chon AS han, v.phu_trach_id AS pt, v.nguoi_luat AS luat FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN assessment_attempts a ON a.id = x.attempt_id
       WHERE v.student_id IN (${DS_JSON}) AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NULL AND x.kind = 'bao_ph_tvv' AND a.kind = 'final' GROUP BY v.student_id`).all(J(hv.map((s) => s.id))) as any[]).map((x) => [x.sid as number, x]));
@@ -550,7 +552,8 @@ export function nguonChotLop(lop: { id: number; ft: boolean; cn: number | null; 
   const ten = tenCacNguoi([head, giao?.pt, ...[...giuCua.values()].map((x) => x?.[0]), ...lead, ...xep, ...[...gvMon.values()].flat()]);
   const dsTen = (ids: number[]) => ids.map((u) => ten.get(u) ?? '');
   return {
-    banGiao: { vai: giao?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', nguoi: [giao?.pt ? ten.get(giao.pt) : bg?.ten].filter((x): x is string => !!x), mon: Object.fromEntries([...gvMon].map(([m, ds]) => [m, dsTen(ds)])), hanTay: giao?.han ?? null, hanCho: r.han },
+    banGiao: { vai: giao?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', nguoi: [giao?.pt ? ten.get(giao.pt) : bg?.ten].filter((x): x is string => !!x), mon: Object.fromEntries([...gvMon].map(([m, ds]) => [m, dsTen(ds)])), hanTay: giao?.han ?? null, hanCho: r.han,
+      hanGv: Object.fromEntries([...hanMon.gv].flatMap(([u, h]) => (ten.get(u) ? [[ten.get(u)!, h]] : []))), hanMon: hanMon.mon },
     nguonFt: lop.ft, tuanFinal: lop.tuanFinal,
     hv: Object.fromEntries(hv.map((s) => {
       const g = giuCua.get(s.id);

@@ -621,6 +621,27 @@ export async function runPrDot13Tests(t: any) {
       conn.prepare("UPDATE viec_nhan_tin SET han = ? WHERE trang_thai = 'mo' AND id IN (SELECT viec_id FROM viec_nhan_tin_dong WHERE lenh_id = ?)").run(addDays(T[0], -22), l2);
       soChuyen('vào việc đang mở đã quá hạn', sid, L, ld, 3, BA);
     })();
+    /* Phiếu của HV khác còn dang dở theo hai cách: hạn của GVCN và của GV bộ môn tách nhau (GVCN: phiếu chưa xác nhận; GV bộ môn: phiếu chưa ghi môn mình). */
+    const phieuCu = (sua: (id: number, han: string) => void) => () => {
+      chuyen(P.mbManager, sid2, ld, T[0], true);
+      const id = one("SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'", sid2).id as number, han = addDays(TODAY, -15);
+      conn.prepare('UPDATE lenh_chuyen_lop SET han_gvcn = ?1, han_gvbm = ?1 WHERE id = ?2').run(han, id);
+      sua(id, han);
+      soChuyen('phiếu cũ dang dở', sid, L, ld, 3, ['Bàn giao', ...BA]);
+      return [...viecThat(sid, L)].filter(([k]) => k.startsWith('bg')).map(([k, v]) => [k === 'bg' ? 'gvcn' : 'mon', v.han === han]);
+    };
+    const thuPhieu = (sua: (id: number, han: string) => void, cn: boolean, mon: boolean) => thu(() => {
+      const r = phieuCu(sua)(); assert(r.length >= 2 && r.every(([k, cu]) => cu === (k === 'gvcn' ? cn : mon)), JSON.stringify(r));
+    })();
+    thuPhieu((id) => conn.prepare("UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?, xac_nhan_boi = ? WHERE id = ?").run('2099-01-01', P.mbManager.userId, id), false, true);
+    thuPhieu((id) => { for (const m of ['listening', 'reading', 'writing1', 'writing2', 'speaking']) conn.prepare("INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, ghi_luc) VALUES (?, ?, 'x', ?, ?)").run(id, m, P.mbManager.userId, TODAY); }, true, false);
+    /* Hạn Quản lý đặt tay cho việc môn thắng mọi hạn. */
+    thu(() => {
+      chuyen(P.mbManager, sid2, ld, T[0], true);
+      const v = bgMod.viecBanGiao(null, null, L).find((x: any) => x.loai === 'gvbm' && x.emIds.includes(sid2));
+      for (const x of v.mon.split(',')) conn.prepare("INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, han_chon, tao_luc) VALUES (?, ?, 'mo', ?, ?)").run(L, x, addDays(TODAY, 40), TODAY);
+      soChuyen('hạn đặt tay', sid, L, ld, 1, ['Bàn giao', ...BA]);
+    })();
     thu(() => { conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid); soChuyen('không TVV', sid, L, ld, 1, BA); })();
     thu(() => {
       chuyen(P.mbManager, sid, ld, T[0], true);
@@ -961,6 +982,9 @@ export async function runPrDot13Tests(t: any) {
     thu1('Ngay hôm nay', [D1(a, 'hoc_lai', be[0], TODAY)], ['Bàn giao']);
     thu1('không chuyển lớp', [D1(a, 'bao_luu', null, T[0])], []);
     thu1('đã có việc đang mở của lớp đến', [D1(b, 'hoc_lai', be[0], T[2])], BA, () => chot([D1(a, 'hoc_lai', be[0], T[1])]));
+    /* GVCN đã xác nhận phiếu cũ nhưng GV bộ môn chưa ghi: hạn của GV bộ môn là hạn phiếu cũ, hạn của GVCN thì không. */
+    thu1('phiếu cũ còn thiếu môn', [D1(b, 'hoc_lai', be[0], T[2])], BA, () => { chot([D1(a, 'hoc_lai', be[0], T[1])]);
+      conn.prepare("UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?1, xac_nhan_boi = ?2, han_gvcn = ?4, han_gvbm = ?4 WHERE student_id = ?3 AND trang_thai = 'cho'").run('2099-01-01', P.mbManager.userId, a, addDays(TODAY, -15)); });
     thu1('vào lớp đúng tuần chuyển', [D1(a, 'hoc_lai', be[0], T[0])], [], () => conn.prepare("UPDATE enrollments SET started_at = ? WHERE student_id = ? AND status = 'active'").run(T[0], a));
     thu(() => {
       chuanBi(); const truoc = new Map([a, b].map((s) => [s, viecThat(s, lop)])), m = maxViec();
