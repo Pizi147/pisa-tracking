@@ -129,7 +129,7 @@ export function attachPrincipal(req: Request, _res: Response, next: NextFunction
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   if (!req.principal) {
-    next(new HttpError(401, 'Chưa đăng nhập, hoặc phiên đăng nhập đã hết hạn. Đăng nhập lại.'));
+    next(new HttpError(401, 'Bạn cần đăng nhập lại.'));
     return;
   }
   next();

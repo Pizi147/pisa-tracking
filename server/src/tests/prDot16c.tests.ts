@@ -132,4 +132,17 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     }
     assert(n > 20, `chỉ soi được ${n} dòng`);
   });
+
+  /* ---------------------------------------------------------------- Việc 8 (N380) */
+  const api: any = await import('../../../web/src/lib/api.ts');
+  check('D16c-8 · Bốn chỗ báo hết phiên ghi "Bạn cần đăng nhập lại"; bản Anh đủ, khoá cũ đã gỡ', () => {
+    assert(api.cauHetPhien() === 'Bạn cần đăng nhập lại để lưu', api.cauHetPhien());
+    const w = doc('web/src/modules/platform/WelcomePage.tsx');
+    const hop = w.slice(w.indexOf('export function HopDangNhapLai'));
+    assert(hop.includes("title={t('Bạn cần đăng nhập lại')}") && hop.includes("{t('Chữ đang gõ vẫn giữ.')}"), 'hộp đăng nhập lại');
+    assert(doc('server/src/auth.ts').includes("new HttpError(401, 'Bạn cần đăng nhập lại.')"), 'câu lỗi 401');
+    const en: Record<string, unknown> = i18n.EN;
+    assert(en['Bạn cần đăng nhập lại'] === 'Please sign in again' && en['Bạn cần đăng nhập lại để lưu'] === 'Please sign in again to save' && en['Bạn cần đăng nhập lại.'] === 'Please sign in again.', 'bản Anh');
+    assert(!Object.keys(en).some((k) => /hiên đăng nhập đã hết/.test(k)), 'khoá cũ còn');
+  });
 }
