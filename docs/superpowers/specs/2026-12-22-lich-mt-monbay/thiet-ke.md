@@ -72,7 +72,7 @@ Bảng: `sua-lich-mt-monbay-8.xlsx` (gửi chủ SP, không commit). Các số b
 **Bốn chỗ sửa lệnh** (session `sua-lich-mt`, PR mới):
 1. `docDshs` nhận cột theo tiêu đề: tệp Uông Bí để tên, ngày sinh, lớp, lộ trình ở cột khác Monbay.
 2. Giá ghép MT đã có điểm tính theo kỹ năng gần tuần DSHS nhất (dòng 78, 82, 130, 152).
-3. HV không có lượt thi nào trong pisa_students: MT đã thi xong trước tuần DSHS hơn 2 tuần thì cộng giá 4, để thêm được MT còn thiếu (dòng 22, 28, 43, 83–85, 107, 108, 113–115, 117, 119, 120).
+3. HV không có lượt thi nào trong pisa_students: MT đã thi xong trước tuần DSHS hơn 2 tuần thì cộng giá 4, để thêm được MT còn thiếu (dòng 22, 28, 43, 83–85, 107, 108, 113–115, 117, 119, 120). Số MT hai bên đủ thì vẫn ghép dù sớm 3 tuần (dòng 110, 116, 118), không thêm thừa MT.
 4. Bỏ lượt thi có mã chi nhánh khác ở cột School: HV Uông Bí trùng tên HV Monbay (dòng 109).
 **Monbay với bốn chỗ này:** 205 HV, đổi 278, các số khác như bản 8. Chỉ dòng 62 khác: MT3 có điểm Speaking được để yên, không dời tuần gốc sang W2 DEC (đang hỏi GV điểm đó của MT nào).
 **Không điền điểm:** pisa_students 22/12 không có lượt thi của lớp Uông Bí; web còn trống 171 ô Listening / Reading ở tuần đã qua (74 HV). Có tệp thì phải xem trước lại, vì ghép sẽ theo lượt thi.
