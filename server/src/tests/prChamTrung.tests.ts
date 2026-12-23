@@ -21,6 +21,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
   const han: any = await import('../../../shared/domain/hanMacDinh.ts');
   const oCho: any = await import('../fasttrack/conOCho.ts');
   const { demoToday } = await import('../demoConfig.ts');
+  const { dsBanHan } = await import('../platform/cauHinh.ts');
   const { xoaNho, voiXacNhan } = await import('../platform/nguCanhRequest.ts');
   console.log('\nlogic-cham-case · chấm trùng ô · N81 S chéo / lớp kết thúc · N90 Kết quả PA');
 
@@ -213,7 +214,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
         const tq = metrics.metricSet(QL, 'pa-can-cap-nhat', {});
         assert(tq.ids.includes(x!.it.paId) && tq.chiTiet?.get(x!.it.paId)?.han?.[0] === cho, `${n} tuần: Tổng quan "PA cần cập nhật" cùng hạn hiệu lực`);
       }
-    } finally { han.datNguonHan(() => banGoc); xoaNho(); }
+    } finally { han.datNguonHan(dsBanHan); xoaNho(); }
     assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -30) }, HN) === d.addDaysIso(HN, -30), 'chưa quá 30 ngày: giữ hạn');
     assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -60), kind: 'bo_tro_mien_phi' }, HN) === d.addDaysIso(HN, -60), 'bổ trợ miễn phí: hạn cố định');
   }));
