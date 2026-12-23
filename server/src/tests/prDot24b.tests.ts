@@ -17,4 +17,11 @@ export async function runPrDot24bTests(t: any) {
     assert(/xepViecSeGiao\(/.test(kh) && /nguoiNhan\(/.test(kh), 'bảng vẽ từ danh sách việc thật (cùng thứ tự, cùng cách ghi tên với hộp)');
     assert(/<SeGiao thuc=\{!!duyet\}/.test(s), 'chỉ panel duyệt đổi; panel tự quyết giữ bảng cũ + hộp');
   });
+
+  check('24B-⑦ · Nút đếm giây của hai hộp giao việc ghi "· 5s", không "(5)"', () => {
+    for (const f of ['web/src/ui/HopGiaoViec.tsx', 'web/src/modules/classes/HopLuuPhanCong.tsx']) {
+      const s = doc(f);
+      assert(s.includes('` · ${con}s`') && !s.includes('(${con})'), f);
+    }
+  });
 }
