@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { DongQuyChe, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
@@ -36,9 +36,12 @@ const COT_CHON = 'grid grid-cols-[minmax(0,1fr)_44px_minmax(0,1.16fr)_258px_84px
  * N331 (mockup v53 "Nhiều HV"): nhóm "Chọn PA" (`gopViec` tách riêng) → mỗi HV một dòng SOS · PA đang chạy · Chạy thêm | Thay | Giữ; Giữ khác loại có Lý do
  * ngay dưới và chỉ HV đó gửi Head; ô Nội dung / Bắt đầu chung cho HV Chạy thêm / Thay.
  */
-export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
+export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgoai, onGui, onBangChon }: {
   it: WorkItem; onDong: () => void; onDaLam: () => void; onMo?: (it: WorkItem) => void; onTiep?: (() => void) | null;
   /** PA vừa lưu (`xong`) / vừa Hoàn tác — khung nhóm đếm lại "còn n / N HV". */ onXong?: (paIds: number[], xong: boolean) => void;
+  /** Bảng giữ gắn (ẩn) trong khung nhóm: HV đã lưu ở thân Case rời bảng, Hoàn tác ở đó thì về lại. */ xongNgoai?: ReadonlySet<string>;
+  /** Đang gửi — khung nhóm khoá chuyển sang thân Case. */ onGui?: (dang: boolean) => void;
+  /** Bảng ba lựa chọn cần cả bề ngang. */ onBangChon?: (co: boolean) => void;
 }) {
   const toast = useToast();
   const { homNay, ngan: nganNgay } = useNgayNghiepVu();
@@ -49,7 +52,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
   const [batDau, setBatDau] = useState('');
   const [rieng, setRieng] = useState<Record<string, Rieng>>({});
   const cv = useContext(ViecVuaLuu);
-  const [xong, setXong] = useState<ReadonlySet<string>>(new Set());
+  const [xong, setXong] = useState<ReadonlySet<string>>(new Set());   // PA lưu Ở BẢNG NÀY
+  const daXong = (x: Em) => xong.has(x.key) || !!xongNgoai?.has(x.key);
   const [loiMay, setLoiMay] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [tienDo, setTienDo] = useState<{ n: number; m: number } | null>(null);
@@ -57,12 +61,27 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
   const [vuaXn, setVuaXn] = useState<{ lan: number; ids: number[] } | null>(null);
   const lf = useLoiForm();
   /* N331: ba lựa chọn từng HV — tải một lần lúc mở; HV vừa lưu giữ bản cũ để Hoàn tác xong còn chọn lại được. */
-  const laChon = ds.some((x) => x.chonPa);
-  const { data: dl, error: loiDl, reload: taiDl } = useApi<{ id: number; chonPa: DlChonPa }[]>(laChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null);
+  /* Bảng mở lúc chưa HV nào phải chọn mà máy chủ báo 409 (vừa có PA chạy ở nơi khác) → tải lựa chọn, bảng đổi sang ba ô; chữ đang gõ giữ. */
+  const [taiChon, setTaiChon] = useState(() => ds.some((x) => x.chonPa));
+  const { data: dl, error: loiDl, reload: taiDl } = useApi<{ id: number; chonPa: DlChonPa }[]>(taiChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null);
+  const laChon = ds.some((x) => x.chonPa) || !!dl?.length;
   const [cps, setCps] = useState<ReadonlyMap<number, DlChonPa>>(new Map());
-  useEffect(() => { if (dl) setCps((m) => new Map([...ds.filter((x) => xong.has(x.key) && m.has(x.paId!)).map((x) => [x.paId!, m.get(x.paId!)!] as const), ...dl.map((x) => [x.id, x.chonPa] as const)])); }, [dl]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dl) setCps((m) => new Map([...ds.filter((x) => daXong(x) && m.has(x.paId!)).map((x) => [x.paId!, m.get(x.paId!)!] as const), ...dl.map((x) => [x.id, x.chonPa] as const)])); }, [dl]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const conLai = ds.filter((x) => !xong.has(x.key));
+  useEffect(() => { onBangChon?.(laChon); }, [laChon]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onGui?.(busy); }, [busy]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* HV vừa được Hoàn tác ở thân Case → về lại bảng, rời dải "vừa lưu" (không hoàn tác lần hai). */
+  const ngoaiCu = useRef(xongNgoai);
+  useEffect(() => {
+    const roi = ds.filter((x) => ngoaiCu.current?.has(x.key) && !xongNgoai?.has(x.key));
+    ngoaiCu.current = xongNgoai;
+    if (!roi.length) return;
+    setXong((s) => new Set([...s].filter((k) => !roi.some((x) => x.key === k))));
+    setVuaXn((v) => { const ids = v?.ids.filter((id) => !roi.some((x) => x.paId === id)) ?? []; return v && ids.length ? { ...v, ids } : null; });
+    if (taiChon) taiDl();
+  }, [xongNgoai]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const conLai = ds.filter((x) => !daXong(x));
   const chon = conLai.filter((x) => tick.has(x.key));
   const ngay = batDau || homNay;
   const riengCua = (k: string) => rieng[k] ?? RIENG_TRONG;
@@ -92,7 +111,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
     ...(moTa.trim().length > TRAN_CHU.noiDungPa ? [{ khoa: 'noi-dung', nhan: t('Nội dung / hướng dẫn'), lyDo: dai(moTa) }] : []),
     ...canForm.filter((x) => riengCua(x.key).moTa.trim().length > TRAN_CHU.noiDungPa).map((x) => ({ khoa: oRieng(x), nhan: x.studentName, lyDo: dai(riengCua(x.key).moTa) })),
   ];
-  const daSua = !!moTa.trim() || !!batDau || Object.values(rieng).some((r) => r.moTa.trim() || r.batDau || r.nguoi || r.chon || r.lyDo.trim());
+  const daSua = !!moTa.trim() || !!batDau || conLai.map((x) => riengCua(x.key)).some((r) => r.moTa.trim() || r.batDau || r.nguoi || r.chon || r.lyDo.trim());
   const loai = [...new Set(ds.map((x) => x.pa?.kind).filter((k): k is string => !!k))];
   const tenLoai = loai.map((k) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k).join(' · ');
 
@@ -111,6 +130,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
     });
     const m = hang.length;
     const loiMoi: Record<string, string> = {};
+    let doiNoiKhac = false;
     let daXong = 0;
     const okLan: number[] = [];
     setBusy(true);
@@ -118,8 +138,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
     try {
       while (hang.length) {
         const lo = hang.splice(0, LO);
-        const kq = await api.post<{ ok: number[]; loi: { id: number; loi: string }[]; chuaLam?: number[] }>('/interventions/xac-nhan-pa-lo', { chung, ds: lo });
-        for (const l of kq.loi) loiMoi[theoPa.get(l.id) ?? String(l.id)] = l.loi;
+        const kq = await api.post<{ ok: number[]; loi: { id: number; loi: string; ma?: number }[]; chuaLam?: number[] }>('/interventions/xac-nhan-pa-lo', { chung, ds: lo });
+        for (const l of kq.loi) { loiMoi[theoPa.get(l.id) ?? String(l.id)] = l.loi; if (l.ma === 409) doiNoiKhac = true; }
         if (kq.ok.length) {
           daXong += kq.ok.length;
           okLan.push(...kq.ok);
@@ -136,7 +156,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong }: {
       setLoiMay(loiMoi);
       setBusy(false);
       setTienDo(null);
-      if (laChon && Object.keys(loiMoi).length) taiDl();   // PA đang chạy vừa đổi ở nơi khác → lựa chọn mới, chữ đang gõ giữ
+      if (taiChon ? Object.keys(loiMoi).length : doiNoiKhac) { if (taiChon) taiDl(); else setTaiChon(true); }   // PA đang chạy vừa đổi ở nơi khác → lựa chọn mới, chữ đang gõ giữ
       if (daXong) {
         onDaLam();
         onXong?.(okLan, true);

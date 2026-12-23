@@ -226,7 +226,7 @@ export function XacNhanCasePanel({ data, onXong, tiep, ...chung }: ChungPanel & 
 export const MenuPaDau = createContext<((paId: number, muc: MucMenu[] | null) => void) | null>(null);
 
 export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = null, ...chung }: ChungPanel & { pa: PaQuyChe; data: CaseDetail; onXong: (x?: DaLuuPanel) => void; tiep?: TiepViec;
-  /** Hoàn tác Chọn PA rồi mở lại: ô đã chọn. */ chonDau?: ODaChon | null;
+  /** Bấm ô khác ngay ở dải vừa lưu: mở form ở ô đó (thắng nháp). */ chonDau?: ODaChon | null;
   /** RKC-2b ③ (chủ SP 11/11): PA đã làm — ghi Kết quả luôn (lưu = Xác nhận PA), không qua bước xác nhận riêng. */
   onGhiKetQua?: () => void }) {
   const { homNay, ngan } = useNgayNghiepVu();
@@ -240,7 +240,8 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   const [batDau, setBatDau] = useNhap(`xac-nhan-pa-bat-dau:${pa.id}`, homNay);
   const [cheDo, setCheDo] = useState<'xac-nhan' | 'doi' | 'ktd'>('xac-nhan');
   /* N331 (mockup v53 Cách 1): Chọn PA — ba ô, máy chủ chọn sẵn; form + nút chính đổi theo ô đang chọn. */
-  const [daBam, setDaBam] = useState<ODaChon | null>(chonDau);
+  const [daBam, setDaBam] = useNhap<ODaChon | null>(`chon-pa:${pa.id}`, null);
+  useEffect(() => { if (chonDau) setDaBam(chonDau); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const cp = pa.chonPa ?? null, o = cp && oChonPa(cp, daBam), giuPa = o?.chon === 'giu';
   /* Lý do Giữ — không bắt buộc (Q3), ≤ 500 ký tự (N35, máy chủ cũng chặn); nháp của việc như Nội dung PA. */
   const [lyDoGiu, setLyDoGiu] = useNhap(`giu-pa-ly-do:${pa.id}`, '');
@@ -256,12 +257,12 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? t('PA theo quy chế'));
   /* Đủ 3 PA chưa chọn ô nào, hoặc Thay mà chưa tick PA nào. */
   const chuaChon = cheDo === 'xac-nhan' && !!o && (!o.chon || (o.chon === 'thay' && !o.thay.length));
-  /** Lỗi lưu: PA đang chạy vừa đổi ở nơi khác (409) → tải lại Case, chữ đang gõ giữ. */
-  const baoLoi = (e: any) => { setLoiLuu(e?.message ?? t('Không lưu được')); if (cp && e?.status === 409) invalidateCases(); };
+  /** Lỗi lưu: PA đang chạy vừa đổi ở nơi khác (409) → tải lại Case (hiện ba ô nếu nay phải chọn), chữ đang gõ giữ. */
+  const baoLoi = (e: any) => { setLoiLuu(e?.message ?? t('Không lưu được')); if (e?.status === 409) invalidateCases(); };
   /** Hoàn tác Xác nhận / Chọn PA: PA về chờ, chữ đã gõ về lại ô khi mở lại việc. */
   const duongHoanTac = (goi: () => Promise<unknown>, traNhap: () => void) => async () => {
     await goi();
-    traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau); traLaiO(`giu-pa-ly-do:${pa.id}`, lyDoGiu);
+    traNhap(); traLaiO(`xac-nhan-pa:${pa.id}`, v); traLaiO(`xac-nhan-pa-bat-dau:${pa.id}`, batDau); traLaiO(`giu-pa-ly-do:${pa.id}`, lyDoGiu); traLaiO(`chon-pa:${pa.id}`, daBam);
     invalidateCases();
   };
   const daChon = cp && o ? { cp, loai: pa.kind, o } : undefined;

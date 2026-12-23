@@ -1031,9 +1031,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* Thẻ PA chờ xác nhận mở = form xác nhận (điền sẵn). */
   /* PA đã hết chờ (vừa xác nhận, đang chờ Head, Hoàn tác chưa tải lại xong) → không bày form xác nhận. */
   const formHien: FormThe | null = form && !(form === 'xac-nhan' && !iv.awaitingConfirmation) ? form : mo && xacNhanDuoc ? 'xac-nhan' : null;
-  /* Hoàn tác Chọn PA → form mở lại đúng ô đã chọn; bấm ô khác lúc còn hạn Hoàn tác → hoàn tác rồi mở form ở ô đó. */
+  /* Hoàn tác Chọn PA → form mở lại, ô đã chọn về theo nháp; bấm ô khác lúc còn hạn Hoàn tác → hoàn tác rồi mở form ở ô đó. */
   const [chonDau, setChonDau] = useState<ODaChon | null>(null);
-  const hoanTacChon = (o?: ODaChon) => { setChonDau(o ?? vua?.chonPa?.o ?? null); onHoanTac(); if (o) setForm('xac-nhan'); };
+  const hoanTacChon = (o?: ODaChon) => { setChonDau(o ?? null); onHoanTac(); if (o) setForm('xac-nhan'); };
 
   /* Nhãn nháp bấm được (mở form ghi) khi chưa tới kỳ và người xem ghi được; tới kỳ thì nút "Ghi kết quả" đã mở form — nhãn chỉ là chữ. */
   const nhapBam = !!chuNhap && ghiDuoc && !toiKy && !mo;
