@@ -86,7 +86,8 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 ## Đã kiểm
 
 - `prDot14`, `prN83Bc`, `prBaoCaoPh` chạy lại sau khi sửa sáu lỗi bấm thử (`0bb77efdb`): đạt. `prDot14` lần đầu đỏ ca D14-4a vì phép kiểm gọi sai đường `/classes/:id` (đúng là `/classes/:id/overview`); sửa phép kiểm, code không đổi.
-- **Chưa đo lại:** số câu SQL của `/classes/:id/bao-cao-ph` sau khi sửa (thêm tối đa một câu cho người đổi được người viết, hai câu cho GV cũ; trần ở `tocDoDuong.ts` 732–734, 922, 1390). Lượt check đầy đủ sẽ đo. Các tệp liên quan khác cũng chưa chạy lại sau `0bb77efdb`.
+- **Bộ đo tốc độ (`tocDo`) chạy riêng sau khi sửa: 98 / 98 đạt, không nâng trần.** Số câu SQL / trần: `/classes/3/bao-cao-ph` Head 8 / 14, Quản trị và Admin 8 / 15, GVCN và GV bộ môn 7 / 15; lớp 6 Head 8 / 16, Quản trị 8 / 17; `/bao-cao-ph/phan` cao nhất 10 / 15; Theo dõi một lớp (Admin) 8 / 17. Bộ đo không có vai GV cũ được giao thêm phần, nên đường đó chưa có số.
+- Các tệp phép kiểm liên quan khác chưa chạy lại sau `0bb77efdb`: chờ lượt check đầy đủ.
 - Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
 - Nâng cấp cấu trúc trên bản chép: mã 0, giữ đủ dữ liệu.
 - GV lớp khác bấm 318 nút ở hồ sơ ba HV trên bản chép: không đường nào lỗi, không lộ số điện thoại, không nút ghi.
