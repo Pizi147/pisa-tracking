@@ -817,12 +817,13 @@ export function Truong({ nhan, batBuoc, thieu, phu, phuNhan, luat, nutI, loi, de
   const the = troO ? <label htmlFor={troO} className={lopNhan}>{chu}</label> : <span id={idNhan} className={lopNhan}>{chu}</span>;
   return (
     <BaoOTrongNhan.Provider value={setIdO}>
-      <Vo className="block min-w-0" {...nhom}>
+      {/* Đợt 12 mục 30: ô bên trong đang tự báo lỗi gõ (`data-loi-o`, vd "Ngày không có thật") thì không thêm dòng "Chọn ngày …" của form. */}
+      <Vo className="block min-w-0 [&:has([data-loi-o])>[data-loi-truong]]:hidden" {...nhom}>
         {luat || nutI ? <span className="flex items-baseline gap-1">{the}{luat ? <NutLuat label={nhan}>{luat}</NutLuat> : nutI}</span> : the}
         {/* Luôn cùng một lớp bọc (`contents`, không đổi bố cục): bọc/bỏ bọc theo `loi` làm ô dựng lại → mất focus khi đang gõ. */}
         <div ref={noi.ref} className={loi ? 'contents [&_.field]:border-late [&_.field]:ring-1 [&_.field]:ring-late/40' : 'contents'}>{children}</div>
         {phu && <span className="mt-1 block truncate text-xs text-slate-500">{phu}</span>}
-        {loi && <span id={noi.id} className="mt-1 block text-xs text-late">{loi}</span>}
+        {loi && <span id={noi.id} data-loi-truong className="mt-1 block text-xs text-late">{loi}</span>}
       </Vo>
     </BaoOTrongNhan.Provider>
   );

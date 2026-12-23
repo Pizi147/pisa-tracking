@@ -92,8 +92,8 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
           onClick={() => setMo((v) => !v)}><BieuTuongLich /></button>}
       </span>
       {phu && !gon && <span id={`${idO}-phu`} className="mt-1 block truncate text-[12px] tabular-nums text-slate-400">{phu}</span>}
-      {loi && !gon && <span id={`${idO}-loi`} className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
-      {loiGio && <span id={`${idO}-loig`} className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
+      {loi && !gon && <span id={`${idO}-loi`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
+      {loiGio && <span id={`${idO}-loig`} data-loi-o className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
       {mo && <LichNho kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
         onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
         gio={gio} onGio={onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
