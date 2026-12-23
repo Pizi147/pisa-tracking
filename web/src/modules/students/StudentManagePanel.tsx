@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link, Navigate } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
+import { lamMoiSuaHoSo } from '../../lib/lamMoiSauLuu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { Khoi, KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
@@ -49,7 +50,8 @@ export function StudentManagePanel({ viec, onClose, student, lop, cycle, onDone,
   /** Mã lớp hiện ở đầu ngăn. */
   lop?: string | null;
   cycle: any | null;
-  onDone: () => void;
+  /** `hep` = chỉ đổi ô thông tin và đã tự làm mới đúng đường (`lamMoiSuaHoSo`) — nơi gọi khỏi tải lại trang. */
+  onDone: (hep?: boolean) => void;
   /** PR-UXF-b (O2): số vi phạm Ý thức còn mở — lấy từ dữ liệu hồ sơ đã nạp (một nguồn với ô Ý thức), không gọi thêm. */
   soViPhamMo?: number;
   /** Quyền người xem (từ `viewer` của hồ sơ) — Sửa thông tin khoá / mở từng ô theo đó; máy chủ kiểm lại. */
@@ -63,7 +65,7 @@ export function StudentManagePanel({ viec, onClose, student, lop, cycle, onDone,
   tiep?: TiepEm;
 }) {
   if (!viec || viec === 'lo-trinh') return null;
-  const xong = () => { onDone(); onClose(); };
+  const xong = (hep?: boolean) => { onDone(hep === true); onClose(); };
   const chung = { studentId: student.id, studentName: student.name, lop, onClose, onDone: xong };
   switch (viec) {
     /* OV-3b: mở hộp Lộ trình của em ở hồ sơ lớp › Lộ trình tiếp theo (một chỗ làm). */
@@ -127,7 +129,7 @@ export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCy
  * OV-10b: `viec` — ⋯ dòng của TVV / CX mở cả Tạm dừng / Thôi học · Quay lại học · Kết quả thi thật (cùng panel, cùng quyền của hồ sơ).
  */
 export function SuaThongTinMotEm({ viec = 'info', studentId, studentName, lop, onClose, onDone, tiep }: {
-  viec?: ViecQuanLy; studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: () => void; tiep?: TiepEm;
+  viec?: ViecQuanLy; studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: (hep?: boolean) => void; tiep?: TiepEm;
 }) {
   const { data, error, reload } = useApi<any>(`/students/${studentId}${tiep?.chiThieu ? '?boSung=1' : ''}`, [studentId]);
   const [deXuat, setDeXuat] = useState(false);
@@ -148,7 +150,7 @@ export function SuaThongTinMotEm({ viec = 'info', studentId, studentName, lop, o
 
 // ==================================================================== các panel
 
-type ChungViec = { studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: () => void };
+type ChungViec = { studentId: number; studentName: string; lop?: string | null; onClose: () => void; onDone: (hep?: boolean) => void };
 
 /**
  * SỬA THÔNG TIN (PR-OV2b, mockup overhaul-2 §6): Họ tên · Ngày sinh * · Email · TVV (chọn người) · Dự kiến thi · Target · Điểm đầu vào (FT);
@@ -371,13 +373,12 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         daLt = await api.post<{ dao: number; cau: string; cu: string; moi: string }>(`/cycles/${cycle.id}/lo-trinh`, { route: lt });
         xong.push(t('lộ trình'));
       }
-      for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/tong-quan']) invalidate(k);
-      invalidateGop('/my-work');   // PTA 30/11: sửa email / Target / ngày sinh… gỡ việc "Bổ sung hồ sơ" ngay
+      const hep = lamMoiSuaHoSo(student, khoaDoi, xong.length > 1 || dauVao !== undefined || doiGrammar);
       const cau = targetDeXuat && doiTarget ? t('Đã lưu · Target gửi Head duyệt') : t('Đã lưu');
       if (khoaDoi.length) {
         toast.hoanTac(xong.length > 1 ? `${cau} · ${t('Hoàn tác chỉ phần thông tin')}` : cau, () => {
           api.patch(`/students/${student.id}`, Object.fromEntries(khoaDoi.map((k) => [k, cuTt[k]])))
-            .then(() => { for (const k of ['/students', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
+            .then(() => { lamMoiSuaHoSo(student, khoaDoi, false); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `sua-hv:${student.id}` });
       } else if (!daLt && !daoTuan) toast.push('ok', cau);
       if (daoTuan) {
@@ -397,7 +398,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
               (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
         }, { key: `doi-lt:${cycle.id}` });
       }
-      onDone();
+      onDone(hep);
     } catch (e: any) {
       if (xong.length) { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop']) invalidate(k); invalidateGop('/my-work'); }
       /* P13: lỗi thang Cambridge gắn ô qua `details.o` ("A2 Key: 100–150"). Người dùng đóng hộp xác nhận (`huy`) = không phải lỗi ô. */
