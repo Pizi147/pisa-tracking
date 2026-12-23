@@ -126,7 +126,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
   const loiTg = loiTargetCua(v.tg);
   let so = 0;
   return (
-    <div className="flex flex-col gap-3.5 rounded-[10px] border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
+    <div className="flex flex-col gap-3.5 rounded-khung border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
       {/* Chủ SP 21/11: Target là MỘT ô điểm điền sẵn Target cũ — sửa thẳng, không nút "giữ / Sửa / Giữ Target"; để nguyên = giữ. */}
       {buoc(++so, 'Target', (
         <div className="flex flex-wrap items-center gap-2.5 text-[14px]">

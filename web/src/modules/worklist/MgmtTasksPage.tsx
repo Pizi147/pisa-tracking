@@ -305,7 +305,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
             sauKetQua={<BangChung kieu="chip" ownerType="task" ownerId={data.id} canEdit={!!data.viewer.canTep} tieuDe="" onChanged={xong} moTep={tepRef} />}
             rieng={<>
               {/* Khung thông tin: chỉ vẽ khi có dòng (Tạm ngưng / Dừng · Lặp lại · Liên quan) — việc thường không còn thanh xám rỗng (`empty:hidden`). */}
-              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-[10px] px-3 py-3 empty:hidden max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>
+              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 rounded-khung px-3 py-3 empty:hidden max-sm:grid-cols-[80px_minmax(0,1fr)]" style={{ background: 'var(--surface-2)' }}>
                 {/* PR-64 (K8): việc tay đã dừng từ trước N273 c15 — MỘT dòng "Đã dừng (cũ) · Mở lại" (Mở lại ngay tại dòng, không ở ⋯). */}
                 {data.progress === 'stopped' && data.viewer.viecTay ? <DongBc k={t('Trạng thái')}>
                   <span className="text-sm">{t('Đã dừng (cũ)')}{data.stopReason && <span className="text-dim"> · {data.stopReason}</span>}</span>

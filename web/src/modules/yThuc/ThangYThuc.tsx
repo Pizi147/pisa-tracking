@@ -64,7 +64,7 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
   const bacCho = bCho == null ? '' : bCho === 0 ? dich(BAC_0_NHAN)
     : oThang(d.dongThang).find((x) => x.kind === kindCuaBac(bCho))?.ngan ?? bacDu(dich(nhanLoaiXuLy(kindCuaBac(bCho))));
   return (
-    <section className={`[container-type:inline-size] ${khung ? 'rounded-[10px] border' : ''}`} style={{ borderColor: 'var(--line)', background: khung ? 'var(--surface)' : undefined }}
+    <section className={`[container-type:inline-size] ${khung ? 'rounded-khung border' : ''}`} style={{ borderColor: 'var(--line)', background: khung ? 'var(--surface)' : undefined }}
       aria-label={t('Thang xử lý vi phạm ({nhanChuoi})', { nhanChuoi })}>
       <div className={`flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1 border-b py-1.5 pr-2 ${khung ? 'pl-4 max-sm:pl-3' : 'pl-0'}`} style={{ borderColor: 'var(--line)' }}>
         <h3 className="m-0 text-sm font-bold text-[color:var(--text)]">{t('Thang xử lý vi phạm')}</h3>

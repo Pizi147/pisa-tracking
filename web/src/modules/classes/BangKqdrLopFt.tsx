@@ -257,7 +257,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
           const tat = k !== 'dat' && datMoc;
           return (
             <button key={k} type="button" role="radio" aria-checked={chon === k} disabled={tat || busy} title={tat ? lyDoTat : undefined} onClick={() => setChon(k)}
-              className={`grid min-h-[44px] content-center gap-0.5 rounded-[10px] border px-3 py-2 text-left appearance-none disabled:cursor-not-allowed disabled:opacity-50 ${chon === k
+              className={`grid min-h-[44px] content-center gap-0.5 rounded-khung border px-3 py-2 text-left appearance-none disabled:cursor-not-allowed disabled:opacity-50 ${chon === k
                 ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[0_0_0_1px_var(--accent)]' : 'border-[color:var(--line-strong)] surface-2 hover:border-[color:var(--accent)]'}`}>
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 <span aria-hidden className={`h-3.5 w-3.5 shrink-0 rounded-full border-[1.5px] ${chon === k ? 'border-[4px] border-[color:var(--accent)]' : 'border-[color:var(--o-vien,var(--line-strong))]'}`} />{ten}

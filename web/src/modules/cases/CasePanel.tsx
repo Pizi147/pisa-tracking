@@ -747,7 +747,7 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
       {nhap && nhap.v.length > 0 && <span className="text-[13px] text-faint">{t('lưu cùng Mô tả')}</span>}
       {chinh?.observation && !laMt && laKhac(chinh.code) && !moHop && <span className="basis-full text-[13px] text-slate-300">{t('Khác')}: {chinh.observation}</span>}
       {moHop && (
-        <div className="w-full basis-full"><div className="flex flex-col gap-2 rounded-[10px] border p-3 sm:max-w-[420px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
+        <div className="w-full basis-full"><div className="flex flex-col gap-2 rounded-khung border p-3 sm:max-w-[420px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
           <span className="text-xs font-semibold text-faint">{t('{kn} · chọn ≥ 1 (đầu tiên = chính)', { kn: data.categoryLabel ?? '' })}</span>
           <ChonNhom skill={data.topic ?? ''} ct={data.chuongTrinh ?? null} value={v} onChange={(x) => { setV(x); if (!(!laMt && x[0] && laKhac(x[0]))) void luu(x, ghiRo); }} />
           <OKhac hien={canGhiRo} value={ghiRo} onChange={setGhiRo} goiY={t('Ví dụ: Chưa quen dạng bài mới')} onBlur={() => void luu(v, ghiRo)} />
@@ -1284,7 +1284,7 @@ function KetQuaDaGhi({ ds, fGan, homNay, ngan, onSua, lamMoi }: { ds: any[]; fGa
   return (
     <div className="mt-3 flex flex-col gap-2">
       <p className="muc-h">{t('Kết quả đã ghi')}<span className="dem">{ds.length}</span></p>
-      <ul className="m-0 list-none rounded-[10px] border p-0" style={{ borderColor: 'var(--line)' }}>
+      <ul className="m-0 list-none rounded-khung border p-0" style={{ borderColor: 'var(--line)' }}>
         {ds.map((f, i) => (
           <li key={f.id} className={`flex flex-col gap-1.5 px-3.5 pb-3 pt-2.5 text-sm ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

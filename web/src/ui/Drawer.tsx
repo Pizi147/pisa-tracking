@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useGiuFocus } from './giuFocus.ts';
+import { NUT_DONG } from './khungPanelChung.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** E-6: hàm đóng CÓ HỎI của `Modal` — nút "Đóng" ở chân hộp dùng `NutDongHop` để cùng đường với nền / Esc / ✕. */
@@ -48,9 +49,9 @@ function KhungModal({ onClose, title, children, footer, width, z }: {
     <div className={`fixed inset-0 !mt-0 ${z} flex items-center justify-center p-4`} style={{ bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-labelledby={idTen}>
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div ref={khung} tabIndex={-1} className={`relative w-full ${width} card shadow-2xl max-h-full flex flex-col -outline-offset-2`}>
-        <header className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: 'var(--line)' }}>
+        <header className="flex items-center justify-between gap-3 py-2 pl-5 pr-2 border-b" style={{ borderColor: 'var(--line)' }}>
           <h2 id={idTen} className="m-0 text-[16px] font-bold leading-6 text-slate-100">{title}</h2>
-          <button className="btn btn-sm btn-ghost min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0" onClick={onClose} aria-label={t('Đóng')}>✕</button>
+          <button type="button" className={NUT_DONG} onClick={onClose} aria-label={t('Đóng')}>✕</button>
         </header>
         <div className="p-5 overflow-y-auto">{children}</div>
         {footer && <footer className="px-5 py-3 border-t flex justify-end gap-2" style={{ borderColor: 'var(--line)' }}>{footer}</footer>}

@@ -77,7 +77,7 @@ function HopVp({ v, homNay, neo }: { v: VpDong; homNay: string; neo: RefObject<H
   ];
   return (
     /* SUA-2211-A (chủ SP 22/11 ý 5): vẽ ra lớp trên cùng — khung khối / panel / đáy trang không cắt; thiếu chỗ dưới thì lật lên. */
-    <NoiTren neo={neo} cach={8} role="tooltip" className="pointer-events-none grid w-[min(400px,80vw)] gap-2 rounded-[10px] border px-3.5 py-3 text-left shadow-xl [@media(hover:none)]:hidden"
+    <NoiTren neo={neo} cach={8} role="tooltip" className="pointer-events-none grid w-[min(400px,80vw)] gap-2 rounded-khung border px-3.5 py-3 text-left shadow-xl [@media(hover:none)]:hidden"
       style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
       <b className="flex items-start text-[14px] font-bold text-slate-100"><ChipMon skill={v.skill} skills={v.skills} /><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></b>
       <span className="grid grid-cols-[6.5rem_minmax(0,1fr)]">
@@ -232,7 +232,7 @@ export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; 
   if (!v) return <Skeleton rows={2} />;
   const ds = [...v.lan].reverse();
   return (
-    <div className="grid gap-2.5 rounded-[10px] border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+    <div className="grid gap-2.5 rounded-khung border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
       <div className="flex flex-wrap items-center gap-2.5">
         <h4 className="m-0 text-[14px] font-bold text-slate-100">{t('Trao đổi với PH · lần {nhan}', { nhan: bacDu(dich(v.nhan)) })}</h4>
         {v.trangThai === 'mo' && (() => {
@@ -263,7 +263,7 @@ export function TienTrinh({ buoc, nay }: { buoc: [ReactNode, ReactNode?][]; nay:
   /* 375 (mockup K8c / K8d): nhãn ngắn để cột nhãn không xuống ba dòng. */
   const ngan = [t('Vi phạm'), t('GVCN'), t('Trao đổi với PH')];
   return (
-    <ol aria-label={t('Tiến trình xử lý')} className="m-0 grid list-none overflow-hidden rounded-[10px] border p-0 sm:grid-cols-3" style={{ borderColor: 'var(--line)' }}>
+    <ol aria-label={t('Tiến trình xử lý')} className="m-0 grid list-none overflow-hidden rounded-khung border p-0 sm:grid-cols-3" style={{ borderColor: 'var(--line)' }}>
       {buoc.map(([gt, ph], i) => (
         <li key={i} aria-current={nay === i ? 'step' : undefined}
           className={`grid min-w-0 content-start gap-1 border-t px-3 py-2.5 first:border-t-0 max-sm:grid-cols-[92px_minmax(0,1fr)] sm:border-l sm:border-t-0 sm:first:border-l-0 ${nay === i ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_2px_0_var(--accent)]' : ''}`}
@@ -331,7 +331,7 @@ export function ChipBac({ bac, ten, ngan, children }: { bac: number; ten: string
         <span className="min-w-0">{nhan}</span>{!ngan && <span aria-hidden className="shrink-0 text-xs text-slate-500">▾</span>}
       </button>
       {mo && (
-        <NoiTren ref={noi} neo={nut} cach={8} role="dialog" aria-label={t('Thang xử lý vi phạm')} className="grid w-[min(460px,85vw)] gap-2.5 rounded-[10px] border px-3.5 py-3 shadow-xl"
+        <NoiTren ref={noi} neo={nut} cach={8} role="dialog" aria-label={t('Thang xử lý vi phạm')} className="grid w-[min(460px,85vw)] gap-2.5 rounded-khung border px-3.5 py-3 shadow-xl"
           style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>
           {children(() => setMo(false))}
         </NoiTren>
@@ -369,7 +369,7 @@ export function DauCotEm({ ph, khongHv = false }: { ph?: ReactNode; /** Hồ sơ
 export function KhoiEm({ id, ten, hv, mo, gon = false, children, cuoi }: { id: string; ten: string; hv: ReactNode; mo?: boolean; gon?: boolean; children: ReactNode; cuoi?: ReactNode }) {
   return (
     <article id={id} aria-label={ten}
-      className={`scroll-mt-24 overflow-hidden rounded-[10px] border [@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[200px_minmax(0,1fr)] ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
+      className={`scroll-mt-24 overflow-hidden rounded-khung border [@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[200px_minmax(0,1fr)] ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
       style={{ ...(mo ? {} : { borderColor: 'var(--line)' }), background: 'var(--surface)' }}>
       <div className={`min-w-0 px-4 max-sm:px-3 ${gon ? 'py-2.5' : 'py-3'}`}>{hv}</div>
       <div className="min-w-0 [container-type:inline-size]">{children}{cuoi}</div>

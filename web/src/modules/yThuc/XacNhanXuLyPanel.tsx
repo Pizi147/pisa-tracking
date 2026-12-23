@@ -224,7 +224,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const soHaiTuan = d.viPham.filter((v) => !v.dung && v.occurredOn >= tuHai && v.trangThai !== 'da_xu_ly' && v.trangThai !== 'cho_duyet').length;   // Lưu trữ (26/11): bỏ vi phạm Dừng
   const nguoiYc = [...new Set(yc.map((v) => v.reportedByName).filter(Boolean))].join(', ');
   const khoiYc = yc.length > 0 && (
-    <div className="flex flex-col gap-1.5 rounded-[10px] px-3.5 py-3 text-[13px]" style={{ background: 'var(--surface-2)' }}>
+    <div className="flex flex-col gap-1.5 rounded-khung px-3.5 py-3 text-[13px]" style={{ background: 'var(--surface-2)' }}>
       {yc.map((v) => (
         <div key={v.id} className="grid gap-1">
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-400">
@@ -370,7 +370,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} hocVien={d.ten} onDong={() => { toast.push('ok', cauXong(daLuu.nhan)); onClose(); }} dau={dau(false)}
         chan={{ v3: true, chinh: xong, dongTren: <span className={`font-semibold ${LOP_DA_LUU}`}>✓ {t('Đã lưu')}</span> }}>
         <div className="flex flex-col gap-5 pt-4">
-          <div className="flex flex-col gap-2 rounded-[10px] border px-4 py-3.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+          <div className="flex flex-col gap-2 rounded-khung border px-4 py-3.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
             <span className="text-sm font-bold text-ok">✓ {t('Đã xác nhận')}</span>
             <p className="m-0 text-sm text-slate-200">{bacDu(dich(daLuu.nhan))} · {t('{n} vi phạm', { n: chon.size })} · {ngayNgan(homNay)}</p>
             <TepCho value={tep} onChange={setTep} khoa={busy} onThuLai={() => void thuLai()} />
@@ -564,7 +564,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /* N126 ⑲: lối "Không xử lý" chỉ có với vi phạm ĐƯỢC YÊU CẦU (máy chủ `khongXuLy`) — không có thì không chỉ tới nó. */
   const lyDoKhongGiu = yc.length ? t('HV chưa có bậc — dùng Không xử lý') : t('HV chưa có bậc để giữ');
   const onDong = () => void dong();
-  const so = (n: number) => <span className="inline-grid h-5 min-w-[22px] place-items-center rounded-[10px] border px-1.5 text-xs font-semibold tabular-nums" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{n}</span>;
+  const so = (n: number) => <span className="inline-grid h-5 min-w-[22px] place-items-center rounded-khung border px-1.5 text-xs font-semibold tabular-nums" style={{ background: 'var(--surface)', borderColor: 'var(--line-strong)' }}>{n}</span>;
 
   /* N158 · L61 (mockup v35 v1–v4, v9): KHỐI VI PHẠM nổi ngay dưới Mô tả — "Chờ xử lý · n" + nút "Xử lý vi phạm · n" → ô tích trên dòng (tích sẵn cả cụm) + form;
      nhóm gập "Lịch sử" (Khôi phục · trong chế độ xử lý: tích lại = đưa vào lần này). Trả lại trên dòng (người có quyền, ngoài chế độ xử lý). */

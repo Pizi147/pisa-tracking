@@ -222,7 +222,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
       <div className="grid gap-1.5">
         <span className="text-[13px] font-semibold text-slate-300">{caLan ? t('{ten} trả lại cả lần xử lý', { ten: d.nguoiTra.ten ?? '—' }) : t('{ten} trả lại', { ten: d.nguoiTra.ten ?? '—' })}
           {' · '}<span className="tabular-nums">{lucVn(d.traLuc)}</span></span>
-        <span className="whitespace-pre-line break-words rounded-[10px] border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
+        <span className="whitespace-pre-line break-words rounded-khung border px-4 py-3 text-sm leading-relaxed text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>{d.lyDo}</span>
       </div>
       {/* N251: xong / rút vẫn thấy vi phạm nào bị trả lại — chỉ đọc (khối giao việc đã mang). */}
       {!mo && !!gv.g?.viPham?.length && <DsViPhamBaoPh viPham={gv.g.viPham} mo={[]} coTheTraLai={false} hn={hn} onTraLai={async () => {}} />}
@@ -292,7 +292,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             </>
           ))}
           {(c === 'giu' || c === 'xoa') && vp && (
-            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[10px] px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-khung px-4 py-3 text-sm max-sm:grid-cols-1" style={{ background: 'var(--surface-2)' }}>
               <span className="text-[13px] text-dim">{c === 'xoa' ? t('Sẽ xoá') : t('Vi phạm')}</span>
               <span className="min-w-0 break-words">{[ngayHan(vp.occurredOn), (vp.skills ?? (vp.skill ? [vp.skill] : [])).map((m) => tenMonNgan(ct, m)).join(' · '), vp.ten].filter(Boolean).join(' · ')}</span>
               {c === 'xoa' && d.lanXuLy && <>

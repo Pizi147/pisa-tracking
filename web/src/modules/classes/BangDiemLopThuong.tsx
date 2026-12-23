@@ -348,8 +348,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
               {oSauTen(s, menu(s))}
             </tr>
             {mo === s.id && (
-              /* Như FT: dải mở nền phụ, vạch trái 3 px nối hàng đang mở. */
-              <tr className="mo-em"><td id={`mo-${s.id}`} className="td !h-auto !px-4 !pb-3.5 !pt-0 [background:var(--surface-2)]" style={{ boxShadow: 'inset 3px 0 0 var(--accent-strong)' }} colSpan={soCot}>{moRong(s)}</td></tr>
+              /* Như FT: dải mở nền phụ dưới hàng đang mở. */
+              <tr className="mo-em"><td id={`mo-${s.id}`} className="td !h-auto !px-4 !pb-3.5 !pt-0 [background:var(--surface-2)]" colSpan={soCot}>{moRong(s)}</td></tr>
             )}
             </Fragment>
           ))}

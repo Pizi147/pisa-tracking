@@ -351,7 +351,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
         )}
         {conLai.length > 0 && laChon && <>
           {loiDl && !dl && <p role="alert" className="m-0 text-sm text-bad">{loiDl.message} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={taiDl}>{t('Thử lại')}</button></p>}
-          <div className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
+          <div className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
             <div className={`${COT_CHON} min-h-[36px] px-3 text-[13px] font-semibold text-dim`} aria-hidden><span>{t('HV')}</span><span>SOS</span><span>{t('PA đang chạy')}</span><span>{t('Chọn PA')}</span><span /></div>
             <ul aria-label={t('Học viên')} className="m-0 list-none p-0">{thuTu.map(dongChon)}{dsThieu.map((x) => <DongThieuMoTa key={`thieu-${x.id}`} x={x} onXong={() => nhanThieu(x)} />)}</ul>
           </div>

@@ -132,7 +132,7 @@ export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string;
   const [loi, setLoi] = useState<string | null>(null);
   const qua = soNgayQua(y.han, hn);
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[10px] border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-khung border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
       style={qua ? undefined : { borderColor: 'var(--line-strong)' }}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <b className="font-bold">{y.nhan ?? t('Chờ GV sửa')}</b>

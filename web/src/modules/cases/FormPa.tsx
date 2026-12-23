@@ -22,7 +22,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 /** Góp ý GV 03/12 (v33 c1 · c2d): ô ít dùng gập vào "Thêm chi tiết" — Xác nhận / Thêm PA và Kết quả cuối Bổ trợ miễn phí (Người dạy). `mo`: ô trong có lỗi → mở. */
 export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; children: ReactNode }) {
   return (
-    <details className="them-ct group rounded-[10px] border" style={{ borderColor: 'var(--line)' }} open={mo || undefined}>
+    <details className="them-ct group rounded-khung border" style={{ borderColor: 'var(--line)' }} open={mo || undefined}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span><span className="shrink-0 whitespace-nowrap">{t('Thêm chi tiết')}</span><span className="min-w-0 truncate font-normal text-slate-400">{tom}</span>
       </summary>

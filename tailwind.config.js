@@ -72,7 +72,8 @@ export default {
       },
       // D4 bổ sung (chủ SP 27/10: web phải dịu như mockup): mockup V5 không dùng 800 — `font-extrabold` cũ hiện ra 700.
       fontWeight: { extrabold: '700' },
-      borderRadius: { xl: '0.75rem', '2xl': '1rem' },
+      /* v60: `rounded` 4 · `rounded-md`, `rounded-lg` 8 · `rounded-khung`, `rounded-xl` 12; trong panel giữ cỡ cũ (biến ở index.css). */
+      borderRadius: { sm: 'var(--bo-2)', md: 'var(--bo-6)', khung: 'var(--bo-10)', xl: '0.75rem', '2xl': '1rem' },
     },
   },
   plugins: [],

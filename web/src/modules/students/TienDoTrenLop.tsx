@@ -279,7 +279,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const lopCode = lopDau?.code ?? null;
   return (
     <div role="group" aria-label={bai ? t('Sửa tiến độ') : t('Ghi tiến độ')} onKeyDown={phim}
-      className={gon || trongHop ? 'grid gap-3' : 'grid gap-3 rounded-[10px] border p-3'} style={gon || trongHop ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
+      className={gon || trongHop ? 'grid gap-3' : 'grid gap-3 rounded-khung border p-3'} style={gon || trongHop ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
       <h3 className="m-0 text-[14px] font-bold text-slate-100">
         {gon ? gon.tieuDe : <>{bai ? t('Sửa tiến độ') : t('Ghi tiến độ')}{lopCode && lopDau?.classId !== lopNay && <span className="font-semibold text-soon"> · {lopCode}</span>}</>}
       </h3>

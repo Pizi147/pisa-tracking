@@ -173,7 +173,7 @@ function LoXacNhan({ ds, onXong }: { ds: Dong[]; onXong: (ids: number[]) => void
     );
   }
   return (
-    <div className="mb-3 grid gap-2.5 rounded-[10px] border p-3 text-sm" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
+    <div className="mb-3 grid gap-2.5 rounded-khung border p-3 text-sm" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Học viên')}>
         {ds.map((d) => (
           <NutChon key={d.a.id} nho chon={chon.has(d.a.id)} onClick={() => setChon((x) => { const n = new Set(x); if (n.has(d.a.id)) n.delete(d.a.id); else n.add(d.a.id); return n; })}>
@@ -333,7 +333,7 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
   const gv = useGiaoViec('phoi_hop', a.id);
   const { data: tuyen } = useApi<Tuyen>(`/tuyen/phoi_hop/${attemptId}`, [attemptId]);
   return (
-    <div className="grid gap-3 rounded-[10px] px-3 py-3" style={{ background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}>
+    <div className="grid gap-3 rounded-khung px-3 py-3" style={{ background: 'color-mix(in srgb, var(--accent-soft) 38%, var(--surface))' }}>
       {gv.g && <KhoiGiaoViec g={gv.g} dat={gv.dat} reload={gv.reload} onDaDoi={onChanged} />}
       <TuyenViec g={gv.g} tuyen={tuyen} anCha />   {/* chủ SP 03/12: việc con không lặp khối Việc chính */}
       {gv.g && <MucViecCon g={gv.g} onDoi={gv.reload} coTuyen={!!tuyen} />}

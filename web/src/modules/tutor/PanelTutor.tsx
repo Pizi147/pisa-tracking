@@ -134,7 +134,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
   const tl = (v: [number, number]) => (v[1] ? <span className={v[0] < v[1] ? 'text-late' : ''}>{v[0]}<small className="text-[13px] font-medium text-faint"> / {v[1]}</small></span> : '—');
   const oSo = (k: LocKq, nhan: string, gt: ReactNode) => (
     <button type="button" aria-pressed={loc === k} onClick={() => setLoc(loc === k ? 'tat-ca' : k)}
-      className={`grid min-h-[52px] gap-0.5 rounded-[10px] border px-2 py-1.5 text-left sm:px-3 sm:min-h-[56px] sm:py-2 hover:border-[color:var(--accent)] ${loc === k ? '!border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-[color:var(--surface)]'}`}
+      className={`grid min-h-[52px] gap-0.5 rounded-khung border px-2 py-1.5 text-left sm:px-3 sm:min-h-[56px] sm:py-2 hover:border-[color:var(--accent)] ${loc === k ? '!border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-[color:var(--surface)]'}`}
       style={{ borderColor: loc === k ? undefined : 'var(--line)' }}>
       <span className="truncate text-[13px] font-medium text-slate-400">{nhan}</span><b className="text-[16px] font-bold tabular-nums text-slate-100">{gt}</b>
     </button>
@@ -215,7 +215,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
                 <span className="font-normal text-faint"> · {tu.ketLuan ? t('sau nhận xét {ngay}', { ngay: ngay(tu.ketLuan.luc, homNay) }) : t('chưa có nhận xét')}</span></p>
             )}
             {coForm ? (
-              <div className="grid gap-3 rounded-[10px] border p-3.5" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} data-hd="tutor-nhan-xet">
+              <div className="grid gap-3 rounded-khung border p-3.5" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} data-hd="tutor-nhan-xet">
                 <Truong nhan={t('Kết luận')} batBuoc as="div" loi={lf.loiCua(loi, 'tutor-kl')}>
                   <span {...lf.o(loi, 'tutor-kl')} tabIndex={-1} className="inline-flex max-w-full max-sm:w-full max-sm:[&_button]:!flex-auto">
                     <BoLocDoan<KetLuan | ''> v8 ariaLabel={t('Kết luận')} value={kl ?? ''} onChange={(k) => { setKl(k || null); setDaLuu(null); }}
@@ -266,7 +266,7 @@ export function PanelTutor({ id, tieuChi, xemChuY, khoang, dsChiNhanh, chiNhanhD
               </button>
             </>} />
             {idsCy && (
-              <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2 text-[13px] text-slate-300" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
+              <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-khung border px-3 py-2 text-[13px] text-slate-300" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
                 <span className="min-w-0 flex-1">{ngoaiKhoang
                   ? t('Đang xem {n} lần ghi cần chú ý — có lần ngoài {khoang}.', { n: tatCa.length, khoang: khoangChu })
                   : t('Đang xem {n} lần ghi cần chú ý.', { n: tatCa.length })}</span>

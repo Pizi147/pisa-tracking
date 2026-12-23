@@ -810,7 +810,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           {hoanThanhCase && ketThucPa && (
             /* #3 (G2-05, G2-07): PA cuối của Case — tick là hoàn thành Case luôn; mức theo Tiến triển, kết luận = Nhận xét (sửa được). */
             /* GD-20d (mockup ⑫ `.ht-case`): thẻ có viền — bật viền đậm, tắt viền nhạt; phần con thụt 28 px ở 1440, sát lề ở 375. */
-            <div className="flex flex-col gap-3 rounded-[10px] border px-3.5 py-3" style={{ borderColor: htCase ? 'var(--line-strong)' : 'var(--line)' }}>
+            <div className="flex flex-col gap-3 rounded-khung border px-3.5 py-3" style={{ borderColor: htCase ? 'var(--line-strong)' : 'var(--line)' }}>
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-bold text-slate-200 sm:min-h-0">
                 <input type="checkbox" className="h-4 w-4" checked={htCase} disabled={busy} onChange={(e) => setHtTay(e.target.checked)} />
                 {t('Lưu xong thì hoàn thành Case')}

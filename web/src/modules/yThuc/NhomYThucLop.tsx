@@ -28,7 +28,7 @@ export function NhomLop({ tieu, dem, dauCot, children }: { tieu: string; dem: st
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 pb-2">
         <h3 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{tieu}</h3><span className="text-[13px] tabular-nums text-dim">{dem}</span>
       </div>
-      <div className="overflow-hidden rounded-[10px] border [container-type:inline-size]" style={{ ...VIEN, background: 'var(--surface)' }}>{dauCot}{children}</div>
+      <div className="overflow-hidden rounded-khung border [container-type:inline-size]" style={{ ...VIEN, background: 'var(--surface)' }}>{dauCot}{children}</div>
     </section>
   );
 }

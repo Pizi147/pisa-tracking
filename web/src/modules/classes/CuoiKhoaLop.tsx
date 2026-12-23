@@ -1146,7 +1146,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {dsLe.map(dongBang)}
     </div>
   ) : (
-    <div role="list" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })} className="overflow-clip rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+    <div role="list" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })} className="overflow-clip rounded-khung border" style={{ borderColor: 'var(--line)' }}>
       {daChotLen.map(dongThe)}
       {dsDai.map((n) => <div key={n.k} role="group" aria-label={TEN_NHOM[n.k]}>{daiThe(n.k, n.rows)}{n.rows.map(dongThe)}</div>)}
       {dsLe.map(dongThe)}

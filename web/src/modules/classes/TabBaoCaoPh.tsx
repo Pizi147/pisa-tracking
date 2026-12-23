@@ -934,7 +934,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, p
               </div>
             ) : (
               /* CV-6 (mockup d14 `.ds-hv`): danh sách HV trong khung viền — viền vàng nét đứt = có nháp, ✓ = đủ (N98, không chữ "nháp" / "đủ"). */
-              <ul className="m-0 list-none overflow-hidden rounded-[10px] border p-0" style={{ borderColor: 'var(--line)' }} aria-label={t('Học viên')}>
+              <ul className="m-0 list-none overflow-hidden rounded-khung border p-0" style={{ borderColor: 'var(--line)' }} aria-label={t('Học viên')}>
                 <li className="border-b px-3 py-2 text-[13px] font-medium text-slate-400" style={{ borderColor: 'var(--line)' }}>{t('HV · {n}', { n: ds.length })}</li>
                 {ds.map((e) => {
                   const bb = ban.current.get(e.id);

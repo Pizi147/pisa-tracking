@@ -473,7 +473,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         action={<button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={datLai}>{t('Xem tất cả {n} HV', { n: d.emLop.length })}</button>} />
     </div>
   );
-  const CAU_RONG = 'm-0 mb-4 mt-1 rounded-[10px] border px-4 py-3.5 text-sm text-dim';
+  const CAU_RONG = 'm-0 mb-4 mt-1 rounded-khung border px-4 py-3.5 text-sm text-dim';
 
   return (
     /* PTA rà #3047: Ý thức dd/mm/yy như Công việc — cả Tuyến bung trong dòng (`useNgayHan`). */

@@ -5,7 +5,7 @@ import { HUONG_DAN, chenHan, vaiCoNoiDung, vaiHdCua, type ChiChoToi, type MucHd 
 import { t } from '@shared/i18n/index.ts';
 
 /** Nút "Chỉ cho tôi" (mockup `.nut-chi`): viền nhấn, chữ nhấn; 44 px trên điện thoại. */
-const NUT_CHI = 'inline-flex min-h-[44px] items-center rounded-[.4rem] border border-[color:var(--accent-line)] bg-transparent px-3 text-[13px] font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-[32px] print:hidden';
+const NUT_CHI = 'inline-flex min-h-[44px] items-center rounded-lg border border-[color:var(--accent-line)] bg-transparent px-3 text-[13px] font-semibold text-[color:var(--accent)] hover:bg-[color:var(--accent-soft)] sm:min-h-[32px] print:hidden';
 
 /** Một mục hướng dẫn: tên + khi nào + bước + Chỉ cho tôi. Gập / mở; in thì luôn mở (`print:block`). */
 export function MucHuongDan({ muc, moSan = false, onChi }: { muc: MucHd; moSan?: boolean; onChi: (c: ChiChoToi) => void }) {

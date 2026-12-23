@@ -250,7 +250,7 @@ export default function TutorPage() {
 
       {/* R2.5: dải tên gõ tay — người sửa danh bạ (Head: phần chi nhánh mình, máy chủ đếm). */}
       {danhBa && !!data?.goTay?.soTen && (
-        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[10px] border py-1 pl-3.5 pr-2 text-sm text-slate-400" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} data-hd="tutor-gop">
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-khung border py-1 pl-3.5 pr-2 text-sm text-slate-400" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }} data-hd="tutor-gop">
           <span className="min-w-0"><b className="font-semibold tabular-nums text-slate-100">{data.goTay.soTen}</b> {dienThoai ? t('tên gõ tay') : t('tên gõ tay chưa có trong danh sách')} · <b className="font-semibold tabular-nums text-slate-100">{data.goTay.soBuoi}</b> {t('buổi')}</span>
           <button type="button" className="btn btn-sm ml-auto shrink-0" onClick={() => setHop('gop')}>{t('Gộp…')}</button>
         </div>
