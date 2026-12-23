@@ -4,7 +4,7 @@
  * Đổi lịch thì sửa CẢ hằng số này lẫn `netlify.toml` (phép kiểm so hai chỗ).
  *
  * Việc trong thư = "Của tôi" của trang Công việc, đếm bằng CHÍNH `donViDem` của badge — số quá hạn trong thư bằng số trên web. Chỉ có tên việc, HV, lớp, hạn:
- * tiêu đề việc PA mang cả nội dung PA nên chỉ lấy phần trước " · ". Log chỉ có số đếm và mã người.
+ * tiêu đề việc PA mang cả nội dung PA nên không đưa vào thư. Log chỉ có số đếm và mã người.
  */
 import { db, isInitialised } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -17,10 +17,11 @@ import { guiThu, khungThu, type Thu } from '../platform/guiThu.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addDays, nowIso } from '../util.ts';
 import { NHOM_VIEC_TVV, myWork, type WorkItem } from '../worklist/mywork.ts';
+import { tenNhomNhac } from '../../../shared/domain/chuong.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';
 import { laChaSos, laViecChamCheo, tachViec } from '../../../shared/domain/gopViec.ts';
 import { PERMISSIONS } from '../../../shared/domain/people.ts';
-import { donViDem, laDuyetHanVh, laTheoDoiBc } from '../../../shared/domain/tongQuan.ts';
+import { donViDem, laDuyetHanVh, laTheoDoiBc, tenNganViec } from '../../../shared/domain/tongQuan.ts';
 import { mondayOfDate } from '../../../shared/domain/week.ts';
 
 export const LICH_THU_NHAC = '*/5 0 * * 1';
@@ -40,11 +41,14 @@ export function dongThu(dong: readonly WorkItem[]): DongThu[] {
     /* Dòng gộp đếm một: giữ tên dòng gộp ("Kết quả PA · 2 HV"), hạn là hạn gấp nhất. Đếm nhiều: từng việc con. */
     return dv.length === 1 ? [{ ...d, due: dv[0].due }] : dv;
   }).map((d) => {
-    const gop = !!d.con?.length && !laChaSos(d), { ten } = tachViec(d);
+    const gop = !!d.con?.length && !laChaSos(d);
+    /* N376 ③: tên như trang Công việc — tên ngắn của dòng, không có thì tên loại việc; việc được giao giữ tên người giao đặt. */
+    const ten = d.group === 'mgmt' ? tachViec(d).ten : d.ten ?? tenNganViec(d) ?? tenNhomNhac(d);
+    const monBanGiao = /^Bàn giao môn (.+?)(?: · |$)/.exec(d.tieuDe)?.[1];
     const mt = /^mt:(\d+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
     const kn = d.kn === 'writing1' ? ['W1'] : d.kn === 'writing2' ? ['W2'] : d.kyNang ?? [];
     return {
-      ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(ten.startsWith('Bàn giao môn') ? [] : kn)].join(' '),   // "Bàn giao môn L" đã nêu môn
+      ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(monBanGiao ? [monBanGiao] : kn)].join(' '),
       o: (gop ? [d.classCode, d.actionLabel] : [d.studentId !== null ? d.studentName : null, d.classCode]).filter(Boolean).join(' · '),
       due: d.due,
     };

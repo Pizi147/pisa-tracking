@@ -97,4 +97,39 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     const i = cv.indexOf('const thuTu = useMemo');
     assert(i > 0 && cv.slice(i, i + 700).includes('mucTheoTab.get(k)') && !/mucHien|ganDay|taiDx/.test(cv.slice(i, i + 700)), 'việc tiếp không đọc việc đã xong');
   });
+
+  /* ---------------------------------------------------------------- Việc 6 (N376 ③) */
+  const nhac: any = await import('../ops/thuNhacViec.ts');
+  const goc = { studentId: 7, studentName: 'HV Một', classCode: 'FT-1', due: '2026-12-20', urgency: 'overdue', mine: true, actionLabel: '', key: 'k' };
+  const ten = (o: object) => nhac.dongThu([{ ...goc, ...o }])[0].ten;
+  check('D16c-6 · Tên trong thư = tên trang Công việc với mọi loại việc: tên ngắn của dòng, không có thì tên loại việc', () => {
+    for (const g of Object.keys(d.NHAN_LOAI_VIEC).filter((x) => x !== 'mgmt' && x !== 'bc_ph_dot')) {
+      const x = { group: g, tieuDe: 'Chữ riêng của máy chủ · Nội dung' };
+      const dung = d.tenNganViec({ key: 'k', ...x }) ?? d.tenNhomNhac(x);
+      assert(ten({ ...x, ten: d.tenNganViec({ key: 'k', ...x }) ?? undefined }) === dung, `${g}: ${ten(x)} thay vì ${dung}`);
+    }
+    assert(ten({ group: 'bao_ph_yt', loaiBaoPh: 'vi_pham', tieuDe: 'x' }) === 'Trao đổi với PH về vi phạm', 'Trao đổi với PH ghi về việc gì');
+    assert(ten({ group: 'mgmt', tieuDe: 'Gọi phụ huynh lớp mới' }) === 'Gọi phụ huynh lớp mới', 'việc được giao giữ tên người giao đặt');
+  });
+  check('D16c-6 · Đuôi phân biệt hai dòng cùng HV giữ nguyên: kỳ MT, bài Writing, môn bàn giao', () => {
+    assert(ten({ group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · ND', kyNang: ['W'], kn: 'writing2', luot: 'mt:1' }) === 'Kết quả PA MT1 W2', ten({ group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · ND', kyNang: ['W'], kn: 'writing2', luot: 'mt:1' }));
+    assert(ten({ group: 'ban_giao', ten: 'Bàn giao', tieuDe: 'Bàn giao môn L, W1', kyNang: ['L', 'W'] }) === 'Bàn giao L, W1', 'môn bàn giao');
+    assert(ten({ group: 'ban_giao', ten: 'Bàn giao', tieuDe: 'Bàn giao môn S · HV Một → FT-2', kyNang: ['S'] }) === 'Bàn giao S', 'chỉ môn, không kèm HV và lớp đích');
+  });
+  check('D16c-6 · Quá hạn 20 việc: thư ghi 15 dòng và "và 5 việc nữa"', () => {
+    const ds = nhac.chiaViec(nhac.dongThu(Array.from({ length: 20 }, (_x, i) => ({ ...goc, key: `k${i}`, group: 'cause', tieuDe: 'x' }))), '2026-12-22');
+    const x = nhac.thuNhac('a.pisa@gmail.com', ds, '');
+    assert((x.html.match(/<tr>/g) ?? []).length === 15 && x.html.includes('và 5 việc nữa') && x.chu.includes('và 5 việc nữa') && x.tieuDe === '20 việc quá hạn', x.tieuDe);
+  });
+  check('D16c-6 · Trên dữ liệu mẫu: mọi việc của mọi người có tên trong thư bắt đầu bằng tên trên trang Công việc', () => {
+    const { myWork } = mw; let n = 0;
+    for (const u of conn.prepare("SELECT DISTINCT user_id AS id FROM user_roles WHERE status = 'active'").all() as { id: number }[]) {
+      for (const it of (myWork(quyen.loadPrincipal(u.id), { nguoi: 'toi' }).dong ?? []) as any[]) {
+        const x = nhac.dongThu([it]); if (!x.length) continue;
+        const dung = [it, ...(it.con ?? [])].map((y: any) => y.ten ?? (y.group === 'mgmt' ? d.tachViec(y).ten : d.tenNganViec(y) ?? d.tenNhomNhac(y)));
+        for (const y of x) { n += 1; assert(dung.some((c) => y.ten.startsWith(c)), `${it.key}: "${y.ten}" không phải ${dung[0]}`); }
+      }
+    }
+    assert(n > 20, `chỉ soi được ${n} dòng`);
+  });
 }
