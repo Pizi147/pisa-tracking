@@ -119,6 +119,17 @@ Cột có hai người (dựng trên bản chép, dữ liệu thật hiện khô
 - Bấm trên bản chép: người được giao gõ và lưu ở cột R, lưu được. Người được giao mà không dạy lớp vẫn không có tab Báo cáo ở trang lớp (như trước), làm từ Công việc.
 - **Mang từ Đợt 19** (`6b64394e0`): `theoDoiViec.ts` dòng 405, đúng từng chữ. Dòng nhắc MT đã xong thừa tham số làm tab "Đang theo dõi" báo lỗi. Phép kiểm `D14-7` (đã thấy đỏ). Ghi một dòng trong mô tả PR.
 
+## Sửa sau khi PTA rà mã
+
+| Lỗi | Nay | Phép kiểm |
+|---|---|---|
+| GV giữ Case hoặc PA của HV lớp khác cùng chi nhánh mất ô viết bình luận | Máy chủ trả `{ chiDoc, ds }` ở `GET /binh-luan/:loai/:id`, tính theo từng việc bằng quyền thật (không cờ N368). Không thêm request. Người chỉ xem vẫn không có ô viết, POST 403 | `D14-4f`, `Dot8-2c` |
+| Nút Dịch báo 403 ở hồ sơ "Chỉ xem" | `POST /dich` mở theo N368 ④ (chỉ đọc chữ). Dòng "Cả lớp" của Tiến độ trên lớp gửi kèm HV; máy chủ tự kiểm HV đó có ghi danh ở đúng lớp của dòng, không mở quyền xem lớp | `D14-4g`, `D14-4d` |
+
+Người từng giữ việc rồi giao đi (Đợt 8) trước đây vẫn thấy ô viết nhưng bấm gửi thì 403; nay cờ báo chỉ đọc nên không còn ô viết.
+
+Hai ca mới đỏ trước khi sửa, đạt sau khi sửa. Đã chạy các tệp phép kiểm liên quan, đo tốc độ, tsc web, build máy chủ và chín bước kiem-*: EXIT 0. Chưa chạy lại check đầy đủ; chạy sau khi gộp main.
+
 ## Người dùng bấm thử
 
 Một lượt cuối đợt: 15 tình huống, 8 vai (GV bộ môn, GVCN, GV vừa thôi lớp, Admin, Head / Quản trị, GĐCN, Lead TVV, TVV). Bắt được năm lỗi; khi tự bấm lại tôi gặp thêm lỗi thứ sáu. Cả sáu đã sửa và bấm lại đạt.

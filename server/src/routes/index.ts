@@ -2947,8 +2947,8 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
   return bangSvc.sos23ChiNhanh(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, ids, tong: qStr(req, 'tong') === '1' ? chuongTrinhTuThamSo(qStr(req, 'ct')) : null });
 }));
 
-/** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc; không ghi đè chữ gốc. */
-api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(principalOf(req), req.body ?? {})));
+/** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc (gồm hồ sơ "Chỉ xem", N368 ④); không ghi đè chữ gốc. */
+api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(moXemCaCn(principalOf(req)), req.body ?? {})));
 api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'))));
 
 /** Ghi một tác động. Một Case có nhiều tác động. */
@@ -3098,7 +3098,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
 /* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
 api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return binhLuanSvc.dsBinhLuan(moXemCaCn(principalOf(req)), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
+  return binhLuanSvc.docBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'), moXemCaCn(principalOf(req)));
 }));
 /* N197: danh sách "@" (người nhắc được) — tải một lần khi gõ "@" lần đầu, web lọc. */
 api.get('/binh-luan/:loai/:id/nguoi', requireAuth, wrap((req) => {

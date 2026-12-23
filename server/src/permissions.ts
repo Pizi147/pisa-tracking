@@ -68,7 +68,7 @@ export type Principal = {
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
-  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV; mặc định đóng. */
+  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
   xemCaCn?: boolean;
   /**
    * N71 · Q2 (chủ SP 25/11): phân công MÔN đã kết thúc (đổi GV / bỏ người) mà lớp còn bài thi TRƯỚC ngày kết thúc chưa chấm — GV cũ vẫn xem lớp + nhập
@@ -84,7 +84,7 @@ export type Principal = {
 export const khongQuyenTam = (p: Principal): Principal => ({ ...p, boTro: [], khongLopCu: true });
 /** N48: bỏ RIÊNG quyền xem tạm GV lớp cũ — danh sách / số đếm (HV của tôi, Lưu trữ, hồ sơ GV): lớp cũ chỉ mở hồ sơ một em, không vào danh sách. Bổ trợ giữ như cũ. */
 export const boLopCu = (p: Principal): Principal => ({ ...p, khongLopCu: true });
-/** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường GET. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
+/** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường đọc. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
 export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true });
 
 export type Ctx = {

@@ -132,7 +132,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns =
                       <span className="flex min-w-0 flex-col gap-1 [@container(min-width:740px)]:contents">
                         <span className="flex flex-wrap gap-1.5 [@container(min-width:740px)]:self-center"><span className="the-phu nhat tabular-nums">{d.tuanMa}</span></span>
                         <span className="break-words text-[14px] leading-normal text-slate-200 [@container(min-width:740px)]:col-span-2">
-                          {d.loai !== 'bai' ? <ChuDich chu={d.noiDung} nguon={{ bang: d.loai === 'gy' ? 'gop_y_tuan' : 'tien_do_lop', id: d.id, cot: 'noi_dung' }} />
+                          {d.loai !== 'bai' ? <ChuDich chu={d.noiDung} nguon={{ bang: d.loai === 'gy' ? 'gop_y_tuan' : 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} />
                             : <><KetQuaBai b={d} />{d.nhanXet && <ChuDich chu={d.nhanXet} nguon={{ bang: 'bai_tren_lop', id: d.id, cot: 'nhan_xet' }} />}</>}
                         </span>
                       </span>
@@ -178,7 +178,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns =
                         <>
                           <Link className="mr-2 inline-block whitespace-nowrap rounded-md border px-[7px] text-[13px] font-semibold no-underline" style={{ borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
                             to={duongTienDoLop(d.classId, d.tuan)} title={t('Hồ sơ lớp · Tiến độ trên lớp')}>{t('Cả lớp ›')}</Link>
-                          <ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung' }} />
+                          <ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} />
                         </>
                       ) : d.loai === 'gy' ? (
                         <>

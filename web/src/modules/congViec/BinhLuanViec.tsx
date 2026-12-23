@@ -75,15 +75,16 @@ const loc = (ds: readonly Nguoi[], q: string) => {
 const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
 
 /** `id` null (việc chưa có / đang tải) → không vẽ. */
-/** N368 ④: hồ sơ "Chỉ xem" — bình luận chỉ đọc (không ô viết, Trả lời, thả cảm xúc; máy chủ cũng chặn). */
+/** N368 ④: hồ sơ "Chỉ xem" — trong lúc chờ danh sách thì chưa vẽ ô viết. Viết được hay không do máy chủ trả theo từng việc (`chiDoc`). */
 export const BinhLuanChiDoc = createContext(false);
 export function BinhLuanViec({ loai, id }: { loai: LoaiBinhLuan; id: number | null | undefined }) {
   return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} /> : null;
 }
 
 function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
-  const { data, error, setData, reload } = useApi<Dong[]>(`/binh-luan/${loai}/${id}`);
-  const chiDoc = useContext(BinhLuanChiDoc);
+  const { data, error, setData: setKq, reload } = useApi<{ chiDoc: boolean; ds: Dong[] }>(`/binh-luan/${loai}/${id}`);
+  const choDoc = useContext(BinhLuanChiDoc), chiDoc = data?.chiDoc ?? choDoc;
+  const setDs = (f: (ds: Dong[]) => Dong[]) => setKq((d) => ({ chiDoc: d?.chiDoc ?? choDoc, ds: f(d?.ds ?? []) }), true);
   const toast = useToast();
   const [params] = useSearchParams();
   const [to, setTo] = useState<number | null>(() => Number(params.get('bl')) || null);
@@ -103,10 +104,10 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const chon = useRef<Record<O, Nguoi[]>>({ moi: [], tra: [], sua: [] });
   const [daThem, setDaThem] = useState<{ o: O; blId: number; ds: Nguoi[] } | null>(null);
   const neo = useRef<HTMLDivElement | null>(null);
-  useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setData(d as Dong[])), [loai, id, setData]);
+  useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setKq(d as { chiDoc: boolean; ds: Dong[] })), [loai, id, setKq]);
 
   /* `true`: khối khác cùng việc đang mở (Case ở thân trang + panel) nhận luôn bản mới, không gọi thêm. */
-  const thay = (d: Dong) => setData((ds) => (ds ?? []).some((x) => x.id === d.id) ? (ds ?? []).map((x) => (x.id === d.id ? d : x)) : [...(ds ?? []), d], true);
+  const thay = (d: Dong) => setDs((ds) => (ds.some((x) => x.id === d.id) ? ds.map((x) => (x.id === d.id ? d : x)) : [...ds, d]));
 
   /* Chuông → cuộn tới dòng, tô nhẹ rồi tắt. */
   useEffect(() => {
@@ -203,7 +204,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   /* N360: các lượt thả xếp hàng (bấm nhanh hai lần vẫn đúng thứ tự); chỉ lượt cuối nhận số của máy chủ, hỏng thì trả lại đúng loại đó. */
   const hangCx = useRef<{ cho: Promise<unknown>; luot: number }>({ cho: Promise.resolve(), luot: 0 });
   const datCx = (blId: number, loaiCx: LoaiCamXuc, bat: boolean) => {
-    const doi = (f: (cx: CamXuc[]) => CamXuc[]) => setData((ds) => (ds ?? []).map((x) => (x.id === blId ? { ...x, camXuc: f(x.camXuc) } : x)), true);
+    const doi = (f: (cx: CamXuc[]) => CamXuc[]) => setDs((ds) => ds.map((x) => (x.id === blId ? { ...x, camXuc: f(x.camXuc) } : x)));
     const h = hangCx.current, luot = ++h.luot;
     doi((cx) => datToi(cx, loaiCx, bat));
     h.cho = h.cho.then(() => api.put<CamXuc[]>(`/binh-luan/${blId}/cam-xuc/${loaiCx}`, { bat })).then(
@@ -228,7 +229,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       <p className="bl-goi" role="alert">{t('Chưa tải được bình luận.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p>
     </section>
   );
-  const ds = data ?? [];
+  const ds = data?.ds ?? [];
   const goc = ds.filter((d) => d.chaId == null);
   const con = (cha: number) => ds.filter((d) => d.chaId === cha && d.noiDung != null);
   const n = ds.filter((d) => d.noiDung != null).length;

@@ -186,9 +186,26 @@ function camXucCua(p: Principal, ids: readonly number[]): Map<number, CamXuc[]> 
   return kq;
 }
 
+/**
+ * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p`;
+ * `pXem` = quyền đọc của đường GET (có thể mở thêm theo N368 ④). Người viết được: không thêm câu nào.
+ */
+export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: Principal = p): { chiDoc: boolean; ds: DongBinhLuan[] } {
+  try {
+    const { chiDoc } = congBinhLuan(p, loai, id);
+    return { chiDoc: !!chiDoc, ds: dsSauCong(p, loai, id) };
+  } catch (e: any) {
+    if (pXem === p || (e?.status !== 403 && e?.status !== 404)) throw e;
+    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id) };
+  }
+}
+
 /** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời. */
 export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
   congBinhLuan(p, loai, id);
+  return dsSauCong(p, loai, id);
+}
+function dsSauCong(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
   const rows = db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
       OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[];
   const tep = tepCuaNhieu('task_comment', rows.filter((r) => !r.xoa_luc).map((r) => r.id as number));   // N244: một câu cho ảnh của mọi bình luận

@@ -12,7 +12,7 @@ const DUONG_MO_CA_CN = [
   'get /attempts/:id', 'get /attachments', 'get /attachments/:id/download', 'get /students/:id/violations', 'get /students/:id/y-thuc',
   'get /violations/:id', 'get /y-thuc/xu-ly/:id', 'get /y-thuc/tra-lai/:id', 'get /y-thuc/bao-ph/:id', 'get /regular/attempts/:id',
   'get /students/:id/lo-trinh', 'get /lo-trinh/:cycleId/tong-ket', 'get /cycles/:id', 'get /cycles/:id/tuan-day', 'get /cycles/:id/buoc-tiep',
-  'get /lenh-chuyen/:id/ban-giao', 'get /cases/:id', 'get /students/:id/phoi-hop-sos', 'get /phoi-hop-sos/:id/meeting', 'get /y-thuc/xu-ly/:id/meeting',
+  'get /lenh-chuyen/:id/ban-giao', 'post /dich', 'get /cases/:id', 'get /students/:id/phoi-hop-sos', 'get /phoi-hop-sos/:id/meeting', 'get /y-thuc/xu-ly/:id/meeting',
   'get /giao-viec/:loai/:id', 'get /binh-luan/:loai/:id', 'get /tuyen/:loai/:khoa', 'get /tuyen/:loai/:khoa/viec/:vloai/:vid', 'get /theo-doi-viec/:loai',
   'get /students/:id/skill-board', 'get /students/:id/s-expert', 'get /students/:id/bai-tren-lop', 'get /students/:id/case-topics', 'get /students/:id/hanh-trinh',
   'get /students/:id',
@@ -590,7 +590,79 @@ export async function runPrDot14Tests(t: YThucTestKit) {
       assert(!loi.length, loi.join('\n'));
     });
 
-    await checkAsync('D14-4d · danh sách, số đếm, chuông, việc, Lưu trữ của GV không có HV đó; quyền thường (không cờ) vẫn đóng; chỉ mở ở đúng các đường GET đã khai', async () => {
+    await checkAsync('D14-4f · bình luận chỉ đọc hay viết được tính theo TỪNG việc: GV giữ Case hoặc PA ngoài lớp viết được; GV cùng chi nhánh không giữ gì chỉ đọc', async () => {
+      const cs = coCase.get(sid) as number, cu = mot('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?', cs).o, m = (b: string) => mot(`SELECT COALESCE(MAX(id), 0) AS m FROM ${b}`).m, b0 = m('viec_binh_luan'), t0 = m('notifications');
+      const xem = async (id: number) => { xoaNho(); const r = await goi(ck, 'GET', `/binh-luan/case/${id}`); assert(r.status === 200, `GET ${r.status}`); return await r.json() as any; };
+      const viet = async (id: number) => { xoaNho(); return (await goi(ck, 'POST', `/binh-luan/case/${id}`, Buffer.from(JSON.stringify({ noiDung: 'D14-4f' })), 'application/json')).status; };
+      const { kiemXemCase }: any = await import('../cases/cases.ts');
+      const paCu: { id: number; u: number | null }[] = [];
+      try {
+        const d0 = await xem(cs);
+        assert(d0.chiDoc === true && Array.isArray(d0.ds) && await viet(cs) === 403, `không giữ gì: chiDoc ${d0.chiDoc}`);
+        conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(g.userId, cs); xoaNho();
+        assert((await (await goi(ck, 'GET', `/students/${sid}`)).json() as any).viewer.chiXemCaCn === true, 'giữ Case vẫn là hồ sơ "Chỉ xem"');
+        assert((await xem(cs)).chiDoc === false && await viet(cs) === 200, 'giữ Case: phải viết được');
+        assert((await xem(cs)).ds.some((x: any) => x.noiDung === 'D14-4f' && x.cuaToi), 'thấy bình luận vừa viết');
+        conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(cu, cs);
+        assert((await xem(cs)).chiDoc === true && await viet(cs) === 403, 'hết giữ: về chỉ đọc');
+        /* Người giữ việc Kết quả của một PA đang chạy (không phải chủ Case). */
+        let pa = 0;
+        for (const h2 of mb) {
+          if (thay(g, h2.id) || pa) continue;
+          for (const iv of tat(`SELECT iv.id, iv.case_id AS cs, iv.performer_user_id AS u FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+              WHERE COALESCE(sc.student_id, a.student_id) = ? AND iv.status IN ('planned', 'started') AND COALESCE(sc.owner_user_id, 0) != ?`, h2.id, g.userId)) {
+            if ((await xem(iv.cs)).chiDoc !== true) continue;
+            conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(g.userId, iv.id); paCu.push(iv); xoaNho();
+            if (kiemXemCase(qv.moXemCaCn(g), iv.cs).giu.get(iv.id) !== g.userId) continue;
+            assert((await xem(iv.cs)).chiDoc === false && await viet(iv.cs) === 200, 'giữ PA: phải viết được'); pa = iv.id; break;
+          }
+        }
+        assert(pa, 'seed: cần PA đang chạy của HV MB ngoài lớp');
+        assert((await goi(ck, 'GET', `/binh-luan/case/${coCase.get(xa.id) ?? tat('SELECT a.student_id AS s, sc.id FROM sos_cases sc JOIN assessment_attempts a ON a.id = sc.attempt_id').find((x) => x.s === xa.id || !mb.some((y) => y.id === x.s) && !thay(g, x.s) && HV_DANG('HD').some((y) => y.id === x.s))!.id}`)).status === 403, 'HV chi nhánh khác: 403');
+      } finally {
+        conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(cu, cs);
+        for (const x of paCu) conn.prepare('UPDATE case_interventions SET performer_user_id = ? WHERE id = ?').run(x.u, x.id);
+        conn.prepare('DELETE FROM viec_binh_luan WHERE id > ?').run(b0); conn.prepare('DELETE FROM notifications WHERE id > ?').run(t0); xoaNho();
+      }
+    });
+
+    await checkAsync('D14-4g · nút Dịch ở hồ sơ "Chỉ xem": GV cùng chi nhánh dịch được mô tả Case, vi phạm, bình luận, dòng Cả lớp của đúng lớp HV; chi nhánh khác, HV không thuộc lớp đó: 403', async () => {
+      const cs = coCase.get(sid) as number, cu = mot('SELECT summary FROM sos_cases WHERE id = ?', cs).summary, giaCu = process.env.DICH_GIA, vpCu = mot('SELECT id, student_id AS sid, ten, description AS mt FROM violations ORDER BY id LIMIT 1');
+      const them = (sql: string, ...v: unknown[]) => Number(conn.prepare(sql).run(...v).lastInsertRowid), tuan = mot('SELECT MAX(week_start) AS t FROM report_periods').t;
+      const xoa: [string, number][] = [], them2 = (b: string, id: number) => { xoa.push([b, id]); return id; };
+      const luot0 = mot('SELECT COALESCE(MAX(id), 0) AS m FROM dich_luot').m, nho0 = mot('SELECT COALESCE(MAX(rowid), 0) AS m FROM ban_dich').m;
+      const gvHd = tat(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND b.code = 'HD' AND ur.status = 'active' AND u.status = 'active'`)
+        .map((r) => { xoaNho(); return loadPrincipal(r.id); }).find((p: any) => !p.grants.some((x: any) => x.roleKey !== 'teacher' || x.branchId === mot("SELECT id FROM branches WHERE code = 'MB'").id) && !thay(p, sid));
+      assert(gvHd, 'seed: GV HD');
+      const ckHd = await vao(gvHd);
+      const dich = async (c: string, bang: string, id: number, cot: string, hv?: number) => { xoaNho(); return (await goi(c, 'POST', '/dich', Buffer.from(JSON.stringify({ bang, id, cot, den: 'en', ...(hv && { hv }) })), 'application/json')).status; };
+      process.env.DICH_GIA = '1';
+      try {
+        conn.prepare("UPDATE sos_cases SET summary = 'HV cần luyện thêm đọc hiểu D14.' WHERE id = ?").run(cs);
+        conn.prepare("UPDATE violations SET student_id = ?, ten = 'Đi muộn', description = 'HV vào lớp muộn 20 phút D14.' WHERE id = ?").run(sid, vpCu.id);
+        const nx = them2('bai_tren_lop', them("INSERT INTO bai_tren_lop (student_id, class_id, skill, tuan, nhan_xet, ghi_boi, ghi_luc) VALUES (?, ?, 'speaking', ?, 'HV nói trôi chảy hơn D14.', ?, 'x')", sid, h.lop, tuan, P.admin.userId));
+        const bl1 = them2('viec_binh_luan', them("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'HV đã làm lại bài D14.', 'x')", cs, P.admin.userId));
+        const loi: string[] = [];
+        for (const [b, id, c] of [['sos_cases', cs, 'summary'], ['violations', vpCu.id, 'mo_ta'], ['bai_tren_lop', nx, 'nhan_xet'], ['viec_binh_luan', bl1, 'noi_dung']] as [string, number, string][]) {
+          const [x, y] = [await dich(ck, b, id, c), await dich(ckHd, b, id, c)];
+          if (x !== 200 || y !== 403) loi.push(`${b}: cùng chi nhánh ${x}, chi nhánh khác ${y}`);
+        }
+        /* Dòng "Cả lớp" (ô của LỚP): quyền theo HV chỉ khi HV đó học lớp của dòng — không mở quyền xem cả lớp. */
+        const td = them2('tien_do_lop', them("INSERT INTO tien_do_lop (class_id, skill, tuan, noi_dung, ghi_boi, ghi_luc) VALUES (?, 'speaking', '2031-01-06', 'Cả lớp đã học xong Unit 5 D14.', ?, 'x')", h.lop, P.admin.userId));
+        const banLop = tat('SELECT student_id AS id FROM enrollments WHERE class_id = ? AND student_id != ?', h.lop, sid).map((x) => x.id), khacLop = mb.find((x) => x.lop !== h.lop && !banLop.includes(x.id))!.id;
+        for (const [ten, s, mong] of [['đúng HV của lớp', await dich(ck, 'tien_do_lop', td, 'noi_dung', sid), 200], ['không kèm HV', await dich(ck, 'tien_do_lop', td, 'noi_dung'), 403], ['HV lớp khác', await dich(ck, 'tien_do_lop', td, 'noi_dung', khacLop), 403],
+          ['HV chi nhánh khác', await dich(ck, 'tien_do_lop', td, 'noi_dung', xa.id), 403], ['GV chi nhánh khác', await dich(ckHd, 'tien_do_lop', td, 'noi_dung', sid), 403], ['Head', await dich(await vao(P.mbManager), 'tien_do_lop', td, 'noi_dung'), 200]] as [string, number, number][]) if (s !== mong) loi.push(`dòng Cả lớp, ${ten}: ${s}, cần ${mong}`);
+        assert(!loi.length, loi.join('\n'));
+      } finally {
+        conn.prepare('UPDATE violations SET student_id = ?, ten = ?, description = ? WHERE id = ?').run(vpCu.sid, vpCu.ten, vpCu.mt, vpCu.id);
+        if (giaCu === undefined) delete process.env.DICH_GIA; else process.env.DICH_GIA = giaCu;
+        conn.prepare('UPDATE sos_cases SET summary = ? WHERE id = ?').run(cu, cs);
+        for (const [b, id] of xoa) conn.prepare(`DELETE FROM ${b} WHERE id = ?`).run(id);
+        conn.prepare('DELETE FROM dich_luot WHERE id > ?').run(luot0); conn.prepare('DELETE FROM ban_dich WHERE rowid > ?').run(nho0); xoaNho();
+      }
+    });
+
+    await checkAsync('D14-4d · danh sách, số đếm, chuông, việc, Lưu trữ của GV không có HV đó; quyền thường (không cờ) vẫn đóng; chỉ mở ở đúng các đường đã khai (GET, và Dịch: chỉ đọc chữ)', async () => {
       for (const u of ['/students', '/hoc-vien-lop', '/hoc-vien-lop/ids', '/cases', '/my-work', '/my-work?nguoi=tat-ca', '/notifications', '/hoc-vien-lop/luu-tru', `/tim/hoc-vien?q=${encodeURIComponent(h.ten)}&lop=toi`, `/tim/hoc-vien?q=${encodeURIComponent(h.ten)}`]) {
         const r = await goi(ck, 'GET', u), x = await r.text();
         assert(!x.includes(h.ten), `${u}: có HV lớp khác`);
