@@ -11,34 +11,27 @@ Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc mộ
 
 ## Số đo
 
-Bản chép thật, Turso giả trễ 4 ms mỗi lượt, mỗi số là trung vị 3 lần. Trước → sau.
+Đo lại sau khi gộp main `0c6649839` và sửa đường ghi: bản chép thật (đã nâng cấp tới Đợt 17), Turso giả trễ 4 ms mỗi lượt, ba vòng xen kẽ cũ / mới, máy không chạy tiến trình Node nào khác. "Trước" là `DOC_THANG=0`, "sau" là mặc định. ms là trung vị ba vòng; số lượt mạng ba vòng giống nhau.
 
 | Đường | Lượt mạng, kết nối mới | ms | Lượt mạng, kết nối ấm | ms | Câu | Dòng |
 |---|---|---|---|---|---|---|
-| GVCN · /my-work | 104 → 22 | 934 → 433 | 42 → 18 | 402 → 270 | 42 | 596 |
-| GVCN · /classes/:id/ho-so | 176 → 92 | 1304 → 950 | 77 | 633 → 754 | 77 | 1346 |
-| GVCN · /hoc-vien-lop | 111 → 61 | 795 → 813 | 48 | 467 → 559 | 48 | 2766 |
-| GVCN · /students/:id | 135 → 68 | 852 → 601 | 60 | 416 → 435 | 60 | 216 |
-| GVCN · /cases/:id | 85 → 43 | 537 → 374 | 38 | 225 → 259 | 38 | 102 |
-| Head · /my-work | 118 → 21 | 983 → 545 | 49 → 18 | 457 → 357 | 49 | 756 |
-| Head · /my-work (Tất cả) | 166 → 34 | 1639 → 1525 | 70 → 26 | 1268 → 977 | 70 → 71 | 5849 → 5852 |
-| Head · /classes/:id/ho-so | 229 → 125 | 1855 → 1252 | 104 | 1185 → 1225 | 104 | 2662 |
-| Head · /hoc-vien-lop | 96 → 52 | 970 → 855 | 41 | 662 → 663 | 41 | 6538 |
-| Head · /students/:id | 135 → 68 | 776 → 563 | 59 | 362 → 435 | 59 | 256 |
-| Head · /cases/:id | 89 → 45 | 501 → 475 | 40 | 247 → 292 | 40 | 109 |
-| Admin văn phòng · /my-work | 40 → 20 | 305 → 295 | 9 | 92 → 90 | 9 | 115 |
-| QT · /my-work | 106 → 16 | 1089 → 638 | 45 → 15 | 502 → 371 | 45 | 1912 |
-| QT · /my-work (Tất cả) | 173 → 37 | 2963 → 2952 | 73 → 28 | 1951 → 2106 | 73 | 14263 |
-| QT · /hoc-vien-lop | 100 → 55 | 1007 → 825 | 44 | 634 → 638 | 44 | 7362 |
+| GVCN · /my-work | 104 → 22 | 587 → 230 | 42 → 18 | 282 → 162 | 42 | 596 |
+| GVCN · /classes/:id/ho-so | 176 → 92 | 1009 → 594 | 77 | 453 → 467 | 77 | 1346 |
+| GVCN · /hoc-vien-lop | 111 → 61 | 616 → 431 | 48 | 344 → 307 | 48 | 2767 |
+| GVCN · /students/:id | 135 → 68 | 659 → 397 | 60 | 302 → 318 | 60 | 216 |
+| GVCN · /cases/:id | 85 → 43 | 424 → 284 | 38 | 199 → 200 | 38 | 102 |
+| Head · /my-work | 118 → 21 | 661 → 242 | 49 → 18 | 330 → 183 | 49 | 756 |
+| Head · /my-work (Tất cả) | 166 → 34 | 1182 → 524 | 70 → 26 | 654 → 483 | 70 → 71 | 5849 → 5852 |
+| Head · /classes/:id/ho-so | 229 → 125 | 1342 → 867 | 104 | 705 → 654 | 104 | 2662 |
+| Head · /hoc-vien-lop | 96 → 52 | 668 → 436 | 41 | 345 → 357 | 41 | 6539 |
+| Head · /students/:id | 135 → 68 | 687 → 393 | 59 | 306 → 325 | 59 | 256 |
+| Head · /cases/:id | 89 → 45 | 448 → 283 | 40 | 209 → 218 | 40 | 109 |
+| Admin văn phòng · /my-work | 40 → 20 | 230 → 163 | 9 | 65 → 68 | 9 | 115 |
+| QT · /my-work | 106 → 16 | 666 → 244 | 45 → 15 | 320 → 189 | 45 | 1912 |
+| QT · /my-work (Tất cả) | 173 → 37 | 1545 → 1060 | 73 → 28 | 1057 → 976 | 73 | 14263 |
+| QT · /hoc-vien-lop | 100 → 55 | 645 → 448 | 44 | 390 → 387 | 44 | 7363 |
 
-Lượt mạng là số chắc. ms thì dao động: lúc đo CPU chỉ chạy 60–70 % tốc độ. Vì vậy đo thêm ba vòng xen kẽ cũ / mới trên bốn đường (ms, trung vị ba vòng):
-
-| Đường | Kết nối mới | Kết nối ấm |
-|---|---|---|
-| GVCN · /my-work | 808 → 494 | 360 → 334 |
-| GVCN · /hoc-vien-lop | 808 → 645 | 448 → 448 |
-| GVCN · /students/:id | 801 → 559 | 410 → 396 |
-| Head · /classes/:id/ho-so | 1819 → 1392 | 1024 → 1059 |
+Nội dung trả về của 15 đường giống nhau từng byte. `DOC_THANG=0` vẫn có Việc 3 (gói dòng), nên lợi của Việc 3 không nằm trong bảng này.
 
 ## Đọc số cho đúng
 
@@ -91,9 +84,11 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 - `BEGIN` hỏng vì bất kì lỗi mất kết nối nào: chạy lại, vì chưa ghi gì.
 - Đứt mạng giữa một câu ghi lẻ: báo lỗi, không chạy lại.
 - Đang trong giao dịch: báo lỗi, không nối lại. `db.ts` tự giữ dấu "mã đang mở giao dịch" (`dangGiaoDich`): thêm khi `BEGIN` xong, bỏ khi `COMMIT` xong, gọi `ROLLBACK`, hoặc `tx()` ngoài kết thúc bằng lỗi. Dấu này phủ cả `conn.transaction()`, `exec('BEGIN')` và câu ghi của Hoàn tác ngay trước COMMIT.
-- `DOC_THANG=0`: không có phần này, đúng như trước Đợt 19.
+- `DOC_THANG=0`: không nối lại, đúng như trước Đợt 19.
 
 **Vì sao không hỏi `inTransaction`** (PTA gợi ý hỏi cờ này trước khi chạy câu): Turso giả cuộn giao dịch lại ngay sau một câu ghi trả về thành công thì cờ đã là `false` từ trước câu kế tiếp, và câu đó bị ghi lẻ 1 dòng. Đã thử cách gợi ý, D19-5c vẫn đỏ ở ca này; dùng dấu riêng thì xanh. Chưa biết Turso thật có lúc nào làm vậy.
+
+**Giao dịch đã mất nhưng luồng còn sống** (PTA nêu với `tx()` lồng, có từ trước đợt này): thử thì mọi lệnh ghi kế tiếp cũng ghi lẻ 1 dòng, không chỉ `tx()` lồng. Vì vậy chặn ở chỗ mọi lệnh ghi đi qua (`chanGhiLe`, gọi trong `run`, `RETURNING`, `exec`): mã còn đang mở giao dịch mà kết nối không còn trong giao dịch thì ném "Giao dịch bị mất giữa chừng". `tx()` ngoài bỏ dấu như thường, kết nối ghi tiếp được. Phần chặn này chạy cả khi `DOC_THANG=0`.
 
 Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[turso] luồng ghi đã bị bỏ lúc rảnh…`: sau khi lên bản chính, đếm dòng này để biết bao lâu gặp một lần.
 
@@ -115,9 +110,8 @@ Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[tur
 - `prDot19`: 24 phép, mỗi việc đều thấy đỏ trước khi viết code.
 - Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt.
 - Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Lượt này chạy trước khi gộp main.
-- Check đầy đủ ở `ba8ea7ece`, từng bước của `npm run check` chạy tay, hai tiến trình một lúc: mọi bước EXIT 0; ba nhóm 3.503 + 2.642 + 2.348 phép, tốc độ 98 phép, 0 đỏ. Bước `sqld` EXIT 0 nhưng là BỎ QUA. Số lượt mạng và mili giây ở bảng trên không đo lại sau khi gộp main và sửa luồng ghi.
+- Check đầy đủ ở `ba8ea7ece`, từng bước của `npm run check` chạy tay, hai tiến trình một lúc: mọi bước EXIT 0; ba nhóm 3.503 + 2.642 + 2.348 phép, tốc độ 98 phép, 0 đỏ. Bước `sqld` EXIT 0 nhưng là BỎ QUA.
 - `tocDo`: 98 phép đạt.
-- Nội dung trả về của 15 đường trong bảng: đường cũ và đường mới giống nhau.
 - `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
 
 ## Chú thích `ponytail:`
