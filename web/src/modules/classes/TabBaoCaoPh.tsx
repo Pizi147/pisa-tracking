@@ -448,7 +448,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
           phuCua={(e, c) => (c.key === 'ten' && e.bo ? <span className={data.quyetDot ? 'pl-[30px]' : undefined}>{nhanBo(e.bo)}</span> : null)}   /* thẳng tên (ô tick 18 + khe 12) */
           cot={[
             { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 300 },
-            ...data.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, phu: tenCotBc(p), kieu: 'so', rong: 120, goiY: p.ten })),
+            ...data.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, phu: tenCotBc(p).replaceAll(', ', ',\n'), kieu: 'so', rong: 120, goiY: p.ten })),
             ...(data.xuat ? [{ key: 'xuat', nhan: t('Xuất'), kieu: 'nut', rong: 112 } as CotBang] : []),
           ]}
           oCua={(e, c) => {

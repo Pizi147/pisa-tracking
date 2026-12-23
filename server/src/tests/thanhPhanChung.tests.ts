@@ -526,7 +526,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const menu = md.slice(md.indexOf('const headerItems: MucMenu[] = ['), md.indexOf('const laRf ='));
     assert(!/\bgoi:/.test(menu), 'Chỉnh lịch: còn dòng mô tả dưới mục');
     assert(/tat: true, title: t\('Chưa có kết quả nào bị huỷ'\)/.test(menu) && /lyDoXoa \? \{ tat: true, title: lyDoXoa \}/.test(menu), 'Chỉnh lịch: mục tắt phải có lý do');
-    assert(/<LopLucTest lop=/.test(md) && /<LopLucTest lop=\{d\.class\} nay=\{d\.lopHienTai\} \/>/.test(lt) && /to=\{`\/hoc-vien\/lop\/\$\{lop\.id\}`\}/.test(md), 'Lớp lúc Test phải là link hồ sơ lớp');
+    assert(/<LopLucTest lop=/.test(md) && /<LopLucTest lop=\{d\.class\} nay=\{d\.lopHienTai\} xem=\{d\.xemLop\} \/>/.test(lt) && /to=\{`\/hoc-vien\/lop\/\$\{lop\.id\}`\}/.test(md), 'Lớp lúc Test phải là link hồ sơ lớp');
     for (const x of [md, lt]) {
       assert(!/tieuDe=\{t\('Lịch sử lượt'\)\}/.test(x) && (x.match(/<LichSuGon /g) ?? []).length === 1, 'một khối Lịch sử · n mỗi trang');
       assert(!/<VungMoKn [^>]*lichSu=/.test(x) && /lopNut=\{NUT_BA_CHAM_DONG\}/.test(x) && /<MuiMoDong mo=/.test(x), 'vùng mở không còn dải Lịch sử riêng; ⋯ + mũi mở dùng chung');

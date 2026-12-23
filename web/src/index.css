@@ -1775,8 +1775,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.chua.doc { box-shadow: none; color: var(--text-faint); }
   .o-bc.nhap { color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 500; }
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
-  .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; }
-  .pd .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre; }
+  .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre-line; }
+  .pd .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre-line; }
   .pd .bang th { vertical-align: bottom; }   /* N234 PR-C (v40-b b3): tiêu đề phần ba dòng — tên · người giữ · hạn */
   .bang-bc .bang tr.hang-du td, .pd .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
@@ -3264,9 +3264,9 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .anh-nguoi { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line-strong);
     font-size: 12px; line-height: 1; font-weight: 600; color: var(--text-dim); }
   .anh-nguoi img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .anh-nguoi[data-co='24'] { width: 24px; height: 24px; font-size: 11px; }
+  .anh-nguoi[data-co='24'] { width: 24px; height: 24px; font-size: 12px; }
   .anh-nguoi[data-co='40'] { width: 40px; height: 40px; font-size: 14px; }
-  .anh-nguoi[data-co='72'] { width: 72px; height: 72px; font-size: 24px; }
+  .anh-nguoi[data-co='72'] { width: 72px; height: 72px; font-size: 26px; }
   .nguoi-anh { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; vertical-align: middle; }
   .ds-nguoi { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
   .nut-anh { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
@@ -3276,7 +3276,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .cat-anh:active { cursor: grabbing; }
   .cat-anh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cat-anh img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
-  .cat-anh::after { content: ''; position: absolute; left: 50%; top: 50%; width: 232px; height: 232px; margin: -116px 0 0 -116px; border-radius: 50%; box-shadow: 0 0 0 400px rgb(5 10 22 / .62); border: 2px solid #fff; pointer-events: none; }
+  .cat-anh::after { content: ''; position: absolute; left: 50%; top: 50%; width: 232px; height: 232px; margin: -116px 0 0 -116px; border-radius: 50%; box-shadow: 0 0 0 400px var(--anh-so-nen); border: 2px solid var(--anh-so-chu); pointer-events: none; }
   .keo-to { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; font-size: 13px; color: var(--text-dim); }
   .keo-to input { width: 100%; accent-color: var(--accent); }
   .bl-than { min-width: 0; display: grid; gap: 2px; }

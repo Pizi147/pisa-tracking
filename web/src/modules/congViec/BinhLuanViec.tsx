@@ -208,7 +208,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     doi((cx) => datToi(cx, loaiCx, bat));
     h.cho = h.cho.then(() => api.put<CamXuc[]>(`/binh-luan/${blId}/cam-xuc/${loaiCx}`, { bat })).then(
       (moiNhat) => { if (h.luot === luot) doi(() => moiNhat as CamXuc[]); },
-      (e) => { doi((cx) => datToi(cx, loaiCx, !bat)); toast.push('error', (e as Error).message || t('Chưa lưu được cảm xúc.')); });
+      (e) => { doi((cx) => datToi(cx, loaiCx, !bat)); toast.push('error', (e as Error).message || t('Không lưu được cảm xúc.')); });
   };
 
   /* K5: Hoàn tác hỏng (mạng, quyền…) phải báo, không im lặng như đã xong. */

@@ -112,7 +112,7 @@ export const doiDuoc = (p: Principal, branchId: number | null, loai?: LoaiGhiDe)
   p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || (laBaoCaoPh(loai) && g.roleKey === 'office_admin')) && (g.branchId === null || g.branchId === branchId));   // GĐCN mang roleKey 'manager' (VAI-0)
 /** Cổng chung của hộp đổi người và lượt lưu. */
 function congDoi(p: Principal, c: NguCanh): void {
-  if (!doiDuoc(p, c.branchId, c.loai)) throw forbidden(`Chỉ Head, GĐCN${laBaoCaoPh(c.loai) ? ', Admin' : ''} hoặc Quản trị đổi được người phụ trách việc này.`);
+  if (!doiDuoc(p, c.branchId, c.loai)) throw forbidden(laBaoCaoPh(c.loai) ? 'Chỉ Head, GĐCN, Admin hoặc Quản trị đổi được người phụ trách việc này.' : 'Chỉ Head, GĐCN hoặc Quản trị đổi được người phụ trách việc này.');
 }
 
 type GhiDe = { id: number; loai: LoaiGhiDe; khoa: string; pt: number; ten: string | null; giaoBoi: string | null; branchId: number | null };

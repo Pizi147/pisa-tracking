@@ -27,7 +27,7 @@ export function HopCatAnh({ anh, onKhac, onDong, onLuu }: { anh: HTMLImageElemen
       const c = document.createElement('canvas');
       c.width = c.height = CANH;
       const g = c.getContext('2d')!;
-      g.fillStyle = '#fff'; g.fillRect(0, 0, CANH, CANH);   // ảnh nền trong suốt
+      g.fillStyle = 'white'; g.fillRect(0, 0, CANH, CANH);   // ảnh nền trong suốt
       g.imageSmoothingQuality = 'high';
       g.drawImage(anh, w / 2 - v.x / k - canh / 2, h / 2 - v.y / k - canh / 2, canh, canh, 0, 0, CANH, CANH);
       const xuat = (loai: string) => new Promise<Blob | null>((r) => c.toBlob(r, loai, 0.9));
