@@ -41,6 +41,24 @@ Bấm thử chung cuối cùng (N399), giờ hạn N394: bốn tình huống ở
 
 Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" hạn đã qua mà nằm dưới "Hôm nay", không đỏ (có thể đã hết sau N394) · Admin không thấy nút Thêm học viên · Công việc của TVV và BPXL sau khi chuyển lớp tuần xa · hai việc "Xác nhận cấp bậc" và "MT cũ" khi đổi GVCN.
 
+### Gom thêm trong đêm (24/12, tới 05:20)
+
+Nhỏ, làm cùng 24b, trừ dòng ghi "máy chủ".
+
+| # | Lỗi | Nguồn | Chỗ sửa |
+|---|---|---|---|
+| 18 | Phép kiểm `PRC-16` đỏ khi máy chạy đúng giây `xx:09:00` hoặc `xx:15:00`: nó cấm chuỗi "09:00", mà giờ ghi vi phạm cũng chứa chuỗi đó. Đã giả đồng hồ, đỏ đúng câu. Không lộ dữ liệu | check 22a + 24a | `prC.tests.ts:382`: cấm cả câu "Họp 09:00 thứ hai", "Họp 15:00 thứ năm" thay cho riêng giờ |
+| 19 | `prDot22c` đỏ trên máy Windows vì chỉ nhận xuống dòng LF | 16b, 23b | `prDot22c.tests.ts:12` |
+| 20 | Đầu cột "GVCN ·" ngắt dòng ở Nhận xét chung; dấu "·" cuối dòng ở chip SOS | 22c | |
+| 21 | `createAccount` ghi SĐT không kiểm; chuông "Sắp nhận" vẫn tính quyết định đã bị thay (máy chủ) | 22a | dùng `docSoDienThoai`; xem lại sau Đợt 23 |
+| 22 | Nhập điểm cho lượt Final chỉ có kỹ năng tổng hợp báo lỗi 500 `reading 'required'` (máy chủ) | 21a | báo câu chữ rõ, không vỡ |
+| 23 | Mô tả máy tự ghi "9 vi phạm" đếm mọi mục chờ, không phải số đã tích; hai câu dịch thừa (`hslFt.ts:19`, `viPhamB.ts:33`) | 18 | |
+| 24 | Học viên & Lớp kèm số SOS 16 đến 18 lượt mạng, tìm kiếm 19 đến 24 (máy chủ) | 20c | `trangHocVienLop` ở `routes/index.ts`; đo trước |
+| 25 | Lớp thường có HV cũ: phần gửi trước của 20c gửi thừa câu đọc; `prDot20c` thiếu dữ liệu HV cũ (máy chủ) | 24a | |
+| 26 | Dòng nhắc giao được (Khai bậc, Kỳ vọng, năm dòng MT): người được giao tự thêm mình vào Theo dõi thì hết giao vẫn đọc được việc (máy chủ, 22d thấy) | 22d | dùng lại cờ `nhoGiao` cho nhánh dòng nhắc trong `viecCua` (`worklist/theoDoiViec.ts`); làm sau khi 22d vào main |
+
+Theo dõi, chưa phải lỗi: một phiên cloud gặp `SQLITE_INTERRUPT` một lần khi chạy hai sqld cùng lúc, ở cách lưu CŨ, chạy lại không gặp. Log bản thật có dòng này thì xem tiếp.
+
 ## Giữ như nay (không làm)
 
 - Khoá và quyền theo hạn vẫn theo ngày, không theo giờ (N394, [XM] 2).
@@ -66,7 +84,7 @@ Lời luật đầy đủ: `grep -n "^| N401 " plan.md`. Số là số mục ở
 
 Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu chủ SP trả lời riêng (hiện cả việc đã xong); Quá hạn và Khẩn cấp chỉ hiện việc chưa xong (N403, phiên 16b).
 
-Phiên: 24a (máy chủ, đang làm) · 24c (chuông và quyền; mở khi Đợt 18, 23 vào main) · 24b (giao diện, khép đợt; mở khi Đợt 16, 18, 23 vào main).
+Phiên: 24a XONG (#3361) · 24d (máy chủ, `cloud/dot-24d`, giao 05:40: mục 6, 16, 17, 21 phần "Sắp nhận", 22, 24, 25) · 22d XONG (#3365): mục 18, 19, 21 phần SĐT · 24c (chuông và quyền, `cloud/dot-24c`, giao 05:48) · 24b (giao diện + mục 26, `cloud/dot-24b`, giao 06:15, nền `06fa97230`).
 
 
 ## PTA cho sửa thêm tệp (24/12)
