@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM ĐỢT 16a (N374 – N376): Công việc mỗi HV một dòng. Chỉ việc Case, việc cả lớp (Nhập điểm) và báo PH Chuyển lớp cùng lớp mới, cùng tuần vào còn chung dòng;
+ * PHÉP KIỂM ĐỢT 16a (N374): Công việc mỗi HV một dòng. Chỉ việc Case, việc cả lớp (Nhập điểm) và báo PH Chuyển lớp cùng lớp mới, cùng tuần vào còn chung dòng;
  * link khoá gộp cũ vẫn mở đúng việc; số ở tab không đổi. Ca chạm DB chạy trong giao dịch cuộn lại.
  */
 import * as d from '../../../shared/domain/index.ts';
@@ -16,7 +16,7 @@ export async function runPrDot16aTests(t: any) {
   const gv: any = await import('../worklist/giaoViec.ts');
   const moViec: any = await import('../worklist/moViec.ts');
   const accounts: any = await import('../platform/accounts.ts');
-  console.log('\nĐợt 16a · Khoá gộp, link cũ, số đếm (N374 – N376)');
+  console.log('\nĐợt 16a · Khoá gộp, link cũ, số đếm (N374)');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;

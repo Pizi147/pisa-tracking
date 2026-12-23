@@ -1,7 +1,7 @@
 /**
  * GỘP VIỆC THEO LỚP (PR-GOP, đặc tả 2026-10-08 §5, §7 Q1; mockup cuối khoá 2 phần 4).
  *
- * Đợt 16 (N374 – N376, chủ SP 23/12): MỖI HV MỘT DÒNG. Chỉ ba thứ còn chung dòng (`gopDuoc`): việc Case giống hết, Nhập điểm của lớp, báo PH Chuyển lớp cùng lớp mới + cùng tuần vào.
+ * Đợt 16 (N374, chủ SP 23/12): MỖI HV MỘT DÒNG. Chỉ ba thứ còn chung dòng (`gopDuoc`): việc Case giống hết, Nhập điểm của lớp, báo PH Chuyển lớp cùng lớp mới + cùng tuần vào.
  * DÒNG GỘP = MỘT LỚP × MỘT LOẠI VIỆC × MỘT NGƯỜI GIỮ VIỆC. Bên trong là danh sách em (`con`), mỗi em giữ nguyên dòng việc cũ (khoá, nút,
  * hạn riêng) — làm xong em nào em đó rời danh sách. Hạn dòng = hạn sớm nhất; có em quá hạn → dòng quá hạn. Lớp chỉ còn một việc → dòng
  * như cũ. Cùng một hàm cho máy chủ (badge / summary đếm dòng, Nhắc tra khoá dòng) và giao diện.
@@ -84,7 +84,7 @@ export const nhomChuyenLopCua = (l: { lopId: number | null; ma?: string | null; 
     lopId: l.lopId, ma: l.ma ?? '', vao: l.tuan ? tuanLich(l.tuan, homNay) : null, tuan: l.tuan ? mondayOfDate(l.tuan) : null, huy: l.mau === 'huy',
     chiTiet: l.nguon ? `${({ len_lop: 'Lên lớp từ', fast_track: 'Lên FT từ', hoc_lai: 'Học lại từ' } as Record<string, string>)[l.huong ?? ''] ?? 'Từ'} ${l.nguon}` : null,
   });
-/** Đợt 16 (N374 – N376): danh sách ĐƯỢC gộp — nhóm việc thêm sau này mặc định mỗi HV một dòng. */
+/** Đợt 16 (N374): danh sách ĐƯỢC gộp — nhóm việc thêm sau này mặc định mỗi HV một dòng. */
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && it.chaId == null && it.chaSos == null && (it.group === 'score' || (it.studentId !== null
   && (PANEL_CASE.has(it.group) || (it.group === 'bao_ph_yt' && it.loaiBaoPh === 'chuyen_lop' && !!it.nhomChuyenLop && !it.nhomChuyenLop.huy))));
 /**
@@ -117,7 +117,7 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   if (laViecChamCheo(it)) return `${k}|cc`;
   /* N273 c17 (chủ SP 18/12): Kết quả PA chỉ gộp HV CÙNG HẠN (kỳ) — đuôi `|h{hạn}` (`|`, không `:` — khoá người `|u…` của `viecNguoiKhac` ở moViec.ts). */
   if (muc === 'kq-pa') return `${k}|h${it.due ?? ''}`;
-  /* N375: báo PH Chuyển lớp cùng lớp mới (lớp của dòng) + cùng tuần vào. Tuần = ngày, không dùng chữ `vao` (đổi theo năm). */
+  /* N374: báo PH Chuyển lớp cùng lớp mới (lớp của dòng) + cùng tuần vào. Tuần = ngày, không dùng chữ `vao` (đổi theo năm). */
   return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}|t${it.nhomChuyenLop.tuan ?? ''}` : k;
 }
 /**

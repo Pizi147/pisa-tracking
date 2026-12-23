@@ -1,4 +1,4 @@
-# Bàn giao 16a · Khoá gộp, link cũ, số đếm (N374, N375, N376)
+# Bàn giao 16a · Khoá gộp, link cũ, số đếm (N374)
 
 Nhánh `claude/dot-16a-khoa-gop-11883a`, đã gộp `origin/main` (`a5903b242`). Kế hoạch: `ke-hoach.md`, Việc 1, phần Link của Việc 2, Việc 4. Chưa push, chưa PR, không migrate. Chưa chạy `npm run check` đầy đủ.
 

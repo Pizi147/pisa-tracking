@@ -1888,7 +1888,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 12 mục 30: chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ thêm `phu` = lượt Test ("MT2") ở dòng Xếp lịch họp / Kết quả họp.
        Đã so JSON nền 5446e436d ↔ nhánh, 11 góc: không trường nào khác lệch, không việc nào thêm, mất hay đổi thứ tự.
        Trước: QL toi a2082fabb9b7a593 · QL tat-ca de5aa1fb9ad02c43 · QT tat-ca 68e0bee95dced0cd · QT tat-ca cn 2048d7f02bcb44c2 */
-    /* Đợt 16a (N374, N375): chụp lại 7 băm (QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý: chỉ Case, Nhập điểm, báo PH Chuyển lớp cùng tuần còn chung dòng; việc khác mỗi HV một dòng;
+    /* Đợt 16a (N374): chụp lại 7 băm (QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý: chỉ Case, Nhập điểm, báo PH Chuyển lớp cùng tuần còn chung dòng; việc khác mỗi HV một dòng;
        `nhomChuyenLop` thêm `tuan`, `huy`. Đã so JSON ×3 trước ↔ sau, 11 góc: cùng việc, dòng không đổi khoá giữ nguyên thứ tự; ngoài hai trường đó chỉ `dong` và số dòng trong `summary` đổi.
        Trước: QL toi 37000fc9f67937b7 · GVCN toi a5c9dd50f113f2e8 · GVCN_THUONG toi a5c9dd50f113f2e8 · QL tat-ca 9073c295bada48a6 · QT tat-ca aef43bf092dd021a · QT tat-ca cn cf17ffc2f7a3c4a9 · QL gvcn 41b504560ed20607 */
   };
