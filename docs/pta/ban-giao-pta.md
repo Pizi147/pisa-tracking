@@ -13,6 +13,7 @@ Số kế tiếp: luật **N395** · mockup **v64** · đợt **Đợt 22** · m
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE: PR 3325 → `311f1fcff`, chủ SP duyệt 23/12 tối. Giữ worktree tới khi Đợt 13, 14 gộp main xong (hỏi khi vướng `mywork.ts`, `db.ts`), rồi archive. Đã đo đường GHI 23/12 tối: phần chặn ghi lẻ không thêm lượt mạng, không cần sửa; số ở `ke-hoach-toi-da.md` Việc 5 |
 | dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Mở 23/12 tối, Đợt 20 Việc 1 (nhớ câu đọc). Nền `311f1fcff`. Chưa push, chưa check đầy đủ; xong thì nhắn PTA sha + bảng đo để rà |
+| gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | Mở 24/12: N394, ngày và giờ hạn đúng giờ VN. Nền `d4c4cc2f6`. Check đạt thì mở PR; PTA rà, chủ SP duyệt mới gộp |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25 ("bắt đầu chạy đi", ghi ở N348). Diễn tập đạt, chưa ghi dữ liệu thật; lên cùng lần deploy sau Đợt 19. Đợt 13, 14, 19 vào main thì nhắn phiên này diễn tập lại |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
@@ -33,7 +34,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm 
 
 ## Hàng việc
 
-0. **N394 (24/12): web tự sang ngày mới sau nửa đêm.** PR nhỏ riêng từ main, Opus 5.6 · high (B: Sonnet 5.6 · high). Đã đưa thẻ mở phiên cho chủ SP; chủ SP duyệt mới gộp.
+0. **N394 (24/12): web tự sang ngày mới sau nửa đêm.** PR nhỏ riêng từ main, Opus 5.6 · high (B: Sonnet 5.6 · high). Đã giao phiên `gio-han-n394` 24/12 (gồm cả phần giờ); chủ SP duyệt mới gộp.
 
 Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc. Từ ngày sau: ban ngày một check cả máy (K20).
 
