@@ -28,9 +28,9 @@ Nhánh `claude/dot-18c-hop-hoi-vi-pham-bbd52f`, đã gộp 18a `ee5004bee`, 18b 
 
 ## Kết quả đo
 
-**Phép kiểm.** `prDot18c` 8 ca đều đỏ trước khi viết mã, nay xanh. Các tệp liên quan chia ba nhóm: @KQ. Kiểu web và máy chủ 0 lỗi. Chưa chạy `npm run check` đầy đủ.
+**Phép kiểm.** `prDot18c` 8 ca đều đỏ trước khi viết mã, nay xanh. Các tệp liên quan chia ba nhóm, chạy trên bản đã gộp main (có Đợt 16c, 20a): 1.334 + 323 + 304 ca đạt, 0 ca hỏng. Phép kiểm trần tốc độ (`tocDo.run`) đạt. Kiểu web và máy chủ 0 lỗi. Chưa chạy `npm run check` đầy đủ.
 
-**Máy kiểm giao diện** (`kiem.mjs --tu 1280 --bo 63,19`, 8 tệp web): 7 "phải sửa", 10 "nên xem". Đều báo nhầm hoặc có từ trước: 26a × 4 (viền focus đặt chung ở `index.css:232`), 30a dấu "⚠" ở `XacNhanXuLyPanel.tsx` (có từ trước), `LuotThuongPage.tsx:385` (có từ trước), `HopLanDangDo.tsx:50` (khung chỉ nhận focus bằng code).
+**Máy kiểm giao diện** (`kiem.mjs --tu 1280 --bo 63,19`, 9 tệp web): 7 "phải sửa", 9 "nên xem". Đều báo nhầm hoặc có từ trước: 26a × 4 (viền focus đặt chung ở `index.css:232`), 30a dấu "⚠" ở `XacNhanXuLyPanel.tsx` (có từ trước), `LuotThuongPage.tsx:385` (có từ trước), `HopLanDangDo.tsx:48` (khung chỉ nhận focus bằng code).
 
 **Bản chép dữ liệu thật** (đã migrate trên bản chép):
 
