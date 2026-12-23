@@ -103,7 +103,7 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     /* Trang: danh sách, số đầu trang, số trên cột cùng đọc `tt` đã tính; ô Trạng thái vẫn hiện lựa chọn của người dùng. */
     assert(cv.includes('const tt = trangThaiXem(ttChon, loc);') && cv.includes("const taiXong = xemXong || (dangTim && ttChon === 'chua');"), 'trạng thái đang xem');
     assert(cv.includes("useDaXong(coMucDx && taiXong ?") && cv.includes('if (!taiXong || demTim?.k !== khoaTim) return [null, null];') && cv.includes('!(coMucDx && taiXong && !demDx)'), 'không gọi, không dùng số cũ, không chờ số không bao giờ về');
-    assert(cv.includes("const dsDem = loc === 'qua-han' ? locItems : items;") && cv.includes('cuaBan(dsDem), k)') && cv.includes("loc === 'khan' ? locItems : dsDem;"), 'số đầu trang, số trên cột = danh sách Quá hạn');
+    assert(cv.includes("(loc === 'qua-han' ? { ...x, n: x.quaHan } : x)") && cv.includes('soTheoHan(badgeTab(dongCuaTab(cuaBan(items), k), homNay))') && cv.includes('soTheoHan(demDongViec(laQuanLy ?'), 'số đầu trang, số trên cột = danh sách Quá hạn');
     assert(cv.includes('value={ttChon}') && cv.includes('k === ttChon)![1]') && cv.includes("ttChon !== 'tat' ? 'o-cn-loc'"), 'ô Trạng thái');
     assert(cv.includes("setParam('tt', trangThaiXem('tat', loc) === 'tat' ? null : 'da')"), '"· Xem" mở đúng nơi có việc đã xong');
   });

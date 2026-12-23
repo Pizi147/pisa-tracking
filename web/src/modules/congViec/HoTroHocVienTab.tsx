@@ -363,7 +363,8 @@ export function HoTroHocVienTab() {
   /* N142 b4: đang tìm / lọc lớp — tab vẫn là các tab khi không tìm (không khớp thì mờ, ẩn số — PR-39 ⑦). */
   const itemsGoc = useMemo(() => (dangTim ? theoKhungGoc(tatCaViec) : items), [tatCaViec, khung, loai, dangTim, items]);   // eslint-disable-line react-hooks/exhaustive-deps
   const locItems = useMemo(() => items.filter((it) => khopLocNhanh(it, loc, homNay)), [items, loc, homNay]);
-  const dsDem = loc === 'qua-han' ? locItems : items;   // N403: lọc Quá hạn — số đầu trang và số trên cột đếm đúng danh sách đang nhìn
+  /* N403: lọc Quá hạn — số đầu trang, số trên cột chỉ đếm việc quá hạn (dòng gộp có việc con chưa tới hạn thì không đếm việc con đó), như số đầu mục. */
+  const soTheoHan = <T extends { n: number; quaHan: number }>(x: T): T => (loc === 'qua-han' ? { ...x, n: x.quaHan } : x);
 
   /*
    * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; CV-M1: mọi vai cùng năm nhóm), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
@@ -426,7 +427,7 @@ export function HoTroHocVienTab() {
        Đợt 12 mục 22: chỉ LỌC LỚP (không gõ tìm, đang xem Chưa hoàn thành) thì không thêm tab chỉ có việc đã xong — mục trống không tự hiện. */
     if (dangTim || tt !== 'chua') for (const k of thuTuTab) if (((tim || tt !== 'chua') && (demDx?.[k] ?? 0) > 0) || (dangTim && dongCuaTab(cuaBan(itemsGoc), k).length)) conGiu.add(k);
     if (xemXong && !demDx && tabUrl) conGiu.add(tabUrl);   // N377: F5 ở nhóm chỉ còn việc đã xong — chờ số về, không nhảy sang Mọi việc
-    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: badgeTab(dongCuaTab(cuaBan(dsDem), k), homNay) as BadgeTab | null }))
+    const ds = thuTuTab.map((k) => ({ key: k, nhan: tenTab(k), badge: soTheoHan(badgeTab(dongCuaTab(cuaBan(items), k), homNay)) as BadgeTab | null }))
       .filter((x) => (x.badge!.tong ?? x.badge!.n) > 0 || conGiu.has(x.key) || (x.key === 'van-hanh' && (coVanHanh || !!data?.daBoQua?.length)))
       .map((x) => (x.badge!.n > 0 ? x : { ...x, badge: null }));
     /* GV-2 (N58, mockup v22 G5): "Đang theo dõi" cuối hàng tab, MỌI vai, không số (danh sách chỉ tải khi mở tab). */
@@ -439,7 +440,7 @@ export function HoTroHocVienTab() {
     /* AUDIT-UI B3: badge = yêu cầu cần làm ngay (quá hạn) — 0 thì không vẽ (`BadgeTabSo`); tổng ở đầu tab "n yêu cầu". */
     const bd: BadgeTab | null = cho ? { so: q, n: cho, quaHan: q, ganHan: demDuyet?.ganHan ?? 0, yeuCau: true } : null;
     return [...ds, { key: 'duyet', nhan: tenTab('duyet'), badge: bd }];   // CV-1 (mockup v30): Chờ duyệt là ô cuối
-  }, [dsDem, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [items, loc, itemsGoc, hienThi, homNay, laTvv, demDuyet, coVanHanh, data, khung, loai, lopLoc, viec, xong, nguoi, dangTim, tt, demDx, ngoaiLan]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* N337: mở trang ở Mọi việc, mọi vai (kể cả link `?viec=` không kèm `nhom`); panel duyệt đang mở → Chờ duyệt. */
   /* N280 ②: link tới nội dung thứ hai của một dòng gộp (`bao-ph:{id}`) → dòng đó (effect dưới đổi khoá): dòng được tô, hạn đầu panel = hạn ở danh sách. */
   const dongViec = viec ? phang(dsGoc).find((y) => y.key === viec) ?? phang(dsGoc).find((y) => y.noiDung?.ids.some((id) => viec === `bao-ph:${id}`)) : undefined;
@@ -875,7 +876,7 @@ export function HoTroHocVienTab() {
   /* CV-TAB (mockup v17 `.tom`): đầu trang "n việc · m quá hạn" — đếm dòng (`demDongViec`), cùng phạm vi lọc người / khung với badge tab. */
   /* GD-9 ([XM-9a]): GV / TVV — "n việc" đếm DÒNG CỦA TÔI (`dongCuaToi`, cùng hàm chuông / Tổng quan); việc làm thay vẫn trong danh sách, ghi riêng "· n làm thay". */
   /* CV-1 (mockup b9): chip Khẩn cấp bật → đếm theo chip. */
-  const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : dsDem; return demDongViec(laQuanLy ? ds : dongCuaToi(ds)); }, [dsDem, locItems, loc, laQuanLy]);
+  const tong = useMemo(() => { const ds = loc === 'khan' ? locItems : items; return soTheoHan(demDongViec(laQuanLy ? ds : dongCuaToi(ds))); }, [items, locItems, loc, laQuanLy]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* NHẸ HƠN PR-2a: số trên nút "Của GV" = số quá hạn của GV (cùng lọc quá hạn + sắp đến) — chỉ khi danh sách "tất cả" đã nạp (đang ở Của GV / Tất cả), +0 request. */
   const soGvQuaHan = laQuanLy && !chiChamDiem && data && nguoi !== 'toi' && typeof nguoi !== 'number' ? demDongViec(theoKhung(dsGoc.filter((x) => khopNguoi(x, 'gv')))).quaHan : null;
   const conViec = useMemo(() => demDongViec(tatCaViec).n > 0, [tatCaViec]);
