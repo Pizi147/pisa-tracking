@@ -13,13 +13,6 @@ const QT_TAB = { hd: 'qt-tab', duong: '/quan-tri', chu: 'Các tab của Quản t
 
 const VIEC_QT: ViecHd[] = [
   {
-    id: 'dang-ky', ten: 'Duyệt tài khoản đăng ký', nhom: 'duyet',
-    loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Quản trị hệ thống › Tài khoản', duong: '/quan-tri', chi: { hd: 'qt-dang-ky', duong: '/quan-tri', chu: 'Đăng ký mới hiện ở khối này.' } },
-    buoc: ['Mở tab <b>Tài khoản</b>, khối <b>Đăng ký chờ duyệt</b>.', 'Ô <b>Vai trò</b> điền sẵn vai người đăng ký đề nghị — đổi được (không có Quản trị hệ thống).',
-      'Chọn chi nhánh (CX: toàn hệ thống, không cần) → <b>Duyệt</b>; sai thì <b>Không duyệt</b>, ghi lý do → <b>Gửi từ chối</b>.'],
-    tuKhac: ['đăng ký', 'duyệt tài khoản', 'tài khoản mới', 'sign up', 'register', 'approve account'],
-  },
-  {
     id: 'tai-khoan', ten: 'Tạo, sửa, xoá tài khoản', nhom: 'khac',
     loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Quản trị hệ thống › Tài khoản', duong: '/quan-tri', chi: QT_TAB },
     buoc: ['<b>+ Tạo tài khoản</b>: Họ và tên, Email đăng nhập (đuôi .pisa@gmail.com), Mật khẩu ban đầu.', 'Đổi vai: bấm ô <b>Vai trò · chi nhánh</b> (Quản trị, CX: toàn hệ thống). GV: ô <b>Kỹ năng</b>.',
@@ -63,7 +56,7 @@ const VIEC_QT: ViecHd[] = [
 export const HD_QT: HuongDan = {
   viec: [],
   lam: [...HD_QL.lam!.map((v) => (KHONG_CHI_VIEC.includes(v.id) ? { ...v, loiChinh: boChi(v.loiChinh) } : v)), ...VIEC_QT],
-  tuan: HD_QL.tuan!.map((n) => (n.nhip === 'Mỗi sáng' ? { ...n, viec: [...n.viec, 'dang-ky'] } : n.nhip === 'Khi có' ? { ...n, viec: [...n.viec, 'tai-khoan', 'quyen', 'chuong-trinh', 'cau-hinh', 'xoa-lop', 'xoa-hv'] } : n)),
+  tuan: HD_QL.tuan!.map((n) => (n.nhip === 'Khi có' ? { ...n, viec: [...n.viec, 'tai-khoan', 'quyen', 'chuong-trinh', 'cau-hinh', 'xoa-lop', 'xoa-hv'] } : n)),
   vaiKhac: HD_QL.vaiKhac!.filter((v) => v.cua !== 'việc của Quản trị'),
   man: [
     ...HD_QL.man.filter((m) => m.id !== 'quan-tri').map((m) => (m.id === 'tong-quan' ? { ...m, muc: m.muc.map((x) => (KHONG_CHI.includes(x.id) ? boChi(x) as MucHd : x)) } : m)),
@@ -80,7 +73,7 @@ export const HD_QT: HuongDan = {
   ],
   luat: [
     ...HD_QL.luat,
-    { id: 'qt-luat-dang-ky', ten: 'Đăng ký tài khoản', buoc: ['Người đăng ký tự chọn vai GV · Head · TVV · CX · Admin, không có Quản trị.', 'Chi nhánh bắt buộc, trừ CX.', 'Không duyệt: lý do bắt buộc, người đăng ký đọc được.'] },
+    { id: 'qt-luat-dang-ky', ten: 'Đăng ký tài khoản', buoc: ['Nhập đúng mã 6 số gửi về email là vào ngay, không chờ duyệt.', 'Người đăng ký tự chọn vai GV · Head · TVV · CX · Admin · Chuyên viên Xếp lịch, không có Quản trị.', 'Chi nhánh bắt buộc, trừ CX.', 'Sai vai, nghỉ việc: sửa hoặc xoá ở bảng <b>Tài khoản</b>.'] },
     { id: 'qt-luat-quyen', ten: 'Đổi quyền', buoc: ['Quyền theo vai: đổi cho mọi người của vai đó.', 'Quyền cấp riêng: lý do bắt buộc; nhật ký ghi lại.'] },
     { id: 'qt-luat-bao', ten: 'Quản trị nhận báo gì', buoc: ['Head tự duyệt thẻ của mình: có nhật ký, báo Quản trị.'] },
   ],

@@ -104,14 +104,14 @@ Màn hình đầu tiên có **ba cách vào**:
 | Cách | Dùng khi nào |
 |---|---|
 | **Đăng nhập** | Đường thật: email + mật khẩu. Tài khoản Quản trị hệ thống mặc định là `dovutuanphong95.pisa@gmail.com`, mật khẩu `pisa2026` |
-| **Giáo viên đăng ký** | Thử luồng tự đăng ký: khai chi nhánh rồi chờ Quản trị hệ thống duyệt |
+| **Đăng ký** | Thử luồng tự đăng ký: chọn vai, chi nhánh → **Nhận mã** → nhập mã 6 số là vào ngay, không chờ duyệt |
 | **Vào nhanh bằng tài khoản demo** | Bấm một tài khoản là vào, **không cần mật khẩu** — dùng cái này khi muốn đổi vai liên tục để so sánh màn hình |
 
 Mọi tài khoản mẫu dùng chung mật khẩu **`pisa2026`**, email theo mẫu `ten.ho.pisa@gmail.com`
 (ví dụ `ha.tran.pisa@gmail.com`). Chỉ email đuôi **`.pisa@gmail.com`** mới hợp lệ — áp cho mọi vai.
 
-> Bản demo **không gửi email thật** và **không có luồng quên mật khẩu**. Quên thì vào
-> **Quản trị hệ thống → Tài khoản → Sửa** để đặt lại hộ.
+> Bản demo **không gửi email thật**. Muốn thử **Đăng ký** và **Quên mật khẩu?** thì chạy với `$env:MAIL_GIA='1'` trước
+> `npm run dev`: thư giả in ở Terminal, mã 6 số nằm trong tiêu đề. Không đặt biến này thì web báo "Chưa gửi được thư".
 
 Bản demo có **bốn nhóm tài khoản**. Màn hình "Vào nhanh" đã nhóm sẵn theo bốn loại này:
 
