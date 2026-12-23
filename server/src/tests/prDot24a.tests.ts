@@ -369,4 +369,70 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     xoaNho();
     bang(bcPh.diemGoc(get('SELECT * FROM classes WHERE id = ?', hai[0].lop), d.dotThang(2026, 9), 'speaking', [hai[0].hv]).get(hai[0].hv)?.luot, `MT${hai[0].so}`, 'bài S thi sau cùng');
   }));
+
+  /* ------------------------------------------------------------------ N401 ③ · HV mới tinh không sinh việc Xác nhận cấp bậc */
+  console.log('\nĐỢT 24a — N401 ③: HV mới tinh không sinh việc "Xác nhận cấp bậc vi phạm HV cũ"');
+  const intake: any = await import('../classes/intake.ts');
+  const xl: any = await import('../yThuc/xuLy.ts');
+  const T2 = d.mondayOfDate(TODAY) as string;
+  const lopMoi = (ma = 'MB FT 101') => get('SELECT id, branch_id AS cn FROM classes WHERE code = ?', ma);
+  let soThem = 0;
+  const dong = (startWeek?: string) => ({ fullName: `Đ24a thử ${++soThem}`, target: 7, email: `d24a-${soThem}@vi-du.test`, dob: '2010-01-01', ...(startWeek ? { startWeek } : {}) });
+  /** Thêm một HV qua đúng đường web; giờ tạo = ngày demo. */
+  const themHv = (lop: number, startWeek?: string): number => {
+    const r = intake.commitIntake(P.admin, { classId: lop, rows: [dong(startWeek)], idempotencyKey: `d24a-${soThem}` });
+    assert(r.added === 1, JSON.stringify(r).slice(0, 300));
+    chay('UPDATE students SET created_at = ? WHERE id = ?', `${TODAY}T03:00:00.000Z`, r.studentIds[0]); xoaNho();
+    return r.studentIds[0];
+  };
+  const viecKhai = (cn: number, hv: number) => { xoaNho(); return nv.tinhViecChiNhanh(cn).find((v: any) => v.khoa === nv.khoaViec(`khai_bac_em:${hv}`)); };
+
+  check('D24a-10 · HV mới tinh không có việc; HV đã học / có vi phạm từ trước tuần thêm thì có; HV mới tinh đổi lớp vẫn không có', () => {
+    const l = lopMoi();
+    thu(() => { const hv = themHv(l.id); bang(!!viecKhai(l.cn, hv), false, 'mới tinh, vào học tuần này'); });
+    thu(() => { const hv = themHv(l.id, T2); bang(!!viecKhai(l.cn, hv), false, 'gõ đúng Thứ Hai tuần này'); });
+    thu(() => { const hv = themHv(l.id, addDays(T2, 7)); bang(!!viecKhai(l.cn, hv), false, 'vào học tuần sau'); });
+    thu(() => { const hv = themHv(l.id, addDays(T2, -7)); bang(!!viecKhai(l.cn, hv), true, 'đã học từ tuần trước'); });
+    thu(() => {
+      const hv = themHv(l.id), c = get('SELECT id FROM learning_cycles WHERE student_id = ?', hv).id;
+      chay('UPDATE learning_cycles SET started_at = ? WHERE id = ?', addDays(T2, -28), c);
+      bang(!!viecKhai(l.cn, hv), true, 'lùi ngày bắt đầu lộ trình về trước');
+    });
+    thu(() => {
+      const hv = themHv(l.id), ghi = (ngay: string) => chay(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, description, reported_by, created_at)
+        VALUES (?, ?, 'homework', ?, ?, 'Thiếu bài', ?, ?)`, hv, l.id, ngay, TODAY, P.admin.userId, utc(TODAY, '09:00'));
+      ghi(TODAY); bang(!!viecKhai(l.cn, hv), false, 'vi phạm ghi sau khi thêm');
+      ghi(addDays(T2, -10)); bang(!!viecKhai(l.cn, hv), true, 'vi phạm xảy ra trước tuần thêm');
+    });
+    thu(() => {
+      const hv = themHv(l.id), khac = lopMoi('MB FT 102');
+      chay(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ?`, TODAY, hv);
+      chay(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`, hv, khac.id, TODAY, utc(TODAY, '10:00'));
+      bang(!!viecKhai(l.cn, hv), false, 'mới tinh rồi đổi lớp');
+    });
+    /* tuần của giờ VN: tạo 01:00 sáng Thứ Hai (giờ VN) còn là Chủ nhật theo UTC */
+    thu(() => { const hv = themHv(l.id, T2); chay('UPDATE students SET created_at = ? WHERE id = ?', utc(T2, '01:00'), hv); bang(!!viecKhai(l.cn, hv), false, 'tạo rạng sáng Thứ Hai'); });
+  });
+
+  check('D24a-10b · đã khai: HV đã học từ trước vào sổ việc xong; HV mới tinh GV tự khai thì không vào sổ', () => {
+    const l = lopMoi();
+    for (const [tuan, mong] of [[addDays(T2, -7), true], [undefined, false]] as const) thu(() => {
+      const hv = themHv(l.id, tuan);
+      xl.khaiBac(P.admin, hv, { bac: 1 }); chay('UPDATE y_thuc_khai_bac SET khai_luc = ? WHERE student_id = ?', utc(TODAY, '11:00'), hv); xoaNho();
+      const x = dx.viecXongCn({ cns: [l.cn], khung: 'ft', tu: addDays(TODAY, -30), cuoi: addDays(TODAY, 30), homNay: TODAY }).get(l.cn).some((v: any) => v.key === `khai_bac_em:${hv}`);
+      bang(x, mong, `khai xong, tuần bắt đầu ${tuan ?? 'tuần này'}`);
+    });
+  });
+
+  check('D24a-10c · hộp "Thêm và giao việc" khớp việc thật: mới tinh không kể Xác nhận cấp bậc; có HV đã học từ trước thì kể đúng người, đúng hạn', () => {
+    const l = lopMoi(), TEN = 'Xác nhận cấp bậc vi phạm HV cũ';
+    const hop = (rows: any[]) => { xoaNho(); return intake.xemTruocNhap(P.mbManager, { rows, classId: l.id }).viec.filter((v: any) => v.viec === TEN); };
+    thu(() => {
+      bang(hop([dong(), dong(T2)]), [], 'hai HV mới tinh');
+      bang(hop([{ ...dong(addDays(T2, -7)), fullName: '' }, dong()]), [], 'dòng lỗi không được thêm thì không kể');
+      const co = hop([dong(), dong(addDays(T2, -7)), dong(addDays(T2, -14))]);
+      const that = viecKhai(l.cn, themHv(l.id, addDays(T2, -7)));
+      bang(co.map((v: any) => [v.nguoi, v.han]), [[[get('SELECT full_name AS ten FROM users WHERE id = ?', that.nguoi).ten], that.han]], 'người, hạn');
+    });
+  });
 }

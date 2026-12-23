@@ -22,7 +22,7 @@ import { demoToday } from '../demoConfig.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
-import { tuNgayKhaiBac } from '../worklist/mywork.ts';
+import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
@@ -346,7 +346,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
        FROM (SELECT student_id AS hv, substr(MIN(khai_luc), 1, 10) AS khai FROM y_thuc_khai_bac GROUP BY student_id) k JOIN students s ON s.id = k.hv
        LEFT JOIN classes l ON l.id = ${lopEm('k.hv', 'NULL')}
-      WHERE s.branch_id ${CN_IN} AND (substr(s.created_at, 1, 10) BETWEEN date(?, '-7 day') AND ? OR substr(s.created_at, 1, 10) < ?)`,
+      WHERE s.branch_id ${CN_IN} AND (substr(s.created_at, 1, 10) BETWEEN date(?, '-7 day') AND ? OR substr(s.created_at, 1, 10) < ?) AND ${HV_TUNG_HOC_SQL('s')}`,
   ).all(json, c.tu, c.cuoi, mocB !== '9999-12-31' ? mocB : '') as any[]) {
     if (r.tao < tuNgayKhaiBac(r.khai)) continue;   // như dòng mở: chỉ em là việc Khai bậc lúc khai (cửa sổ / mốc `MOC_KHAI_BAC`)
     const lenB = mocB !== '9999-12-31' && mocB && r.tao < mocB ? hanTheoNgay(mocB, HAN_KHAI_BAC_NGAY) : '';
