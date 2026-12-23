@@ -1,0 +1,118 @@
+# Bàn giao Đợt 14 · Báo cáo PH, lớp cũ, HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện
+
+Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR, chưa chạy check đầy đủ. Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
+
+## Việc xong
+
+| Việc | Commit | Kết quả |
+|---|---|---|
+| 1 · N359 ① | `055ced873` | Báo cáo PH đợt tháng: người giữ nhiều tuần nhất viết, bằng nhau thì GV mới |
+| 2 · N359 ② | `c6f0c5586` | Admin chi nhánh đổi được người viết Báo cáo PH |
+| 3 · N368 ①② | `6ebe0dfb0`, `be1993a90` | "Lớp cũ" và "HV cũ" cuối danh sách, xem trong hạn 30 ngày |
+| 5 · N360 | `9821f7217` | Năm cảm xúc cho bình luận |
+| 6 · N369 | `fcdec738f`, `3314b2828` | Ảnh đại diện: đổi, cắt, bỏ, Hoàn tác |
+| 4 · N368 ④ | `e52cfca47` | GV tìm và xem hồ sơ HV lớp khác cùng chi nhánh, chỉ xem |
+
+## Cần chủ SP quyết
+
+- **Quyền xem rộng hơn trước.** N368 ④ cho GV cùng chi nhánh đọc cả Phối hợp SOS, tuyến việc và lộ trình của HV lớp khác. Trước đây N287 và N295 ㉖ chặn. Đã làm theo N368 ④ vì là lời mới hơn; ba phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn. Khuyến nghị: giữ.
+- **GV chỉ xem thấy email và ngày sinh HV**, như GV bộ môn hiện nay; không thấy số điện thoại. Khuyến nghị: giữ.
+- **HV cũ, GV vào lớp sau ngày HV rời:** hiện thấy tên nhưng tên không bấm được. Việc 4 nay cho GV đó xem hồ sơ nếu HV còn ở cùng chi nhánh. Khuyến nghị: cho bấm trong trường hợp đó, làm ở đợt sau.
+- **Đầu cột tab Báo cáo PH sau khi đổi người** vẫn ghi tên GV cũ (người theo luật), chỉ ô Phụ trách trong panel ghi người đang được giao. Khuyến nghị: đầu cột ghi người đang được giao.
+
+## Đường GET mở cho GV cùng chi nhánh (Việc 4)
+
+Mặc định đóng; mỗi đường bật cờ `moXemCaCn` riêng. `D14-4d` so danh sách này với mã, thêm một đường mà không khai là đỏ.
+
+- `/attempts/:id`
+- `/attachments`
+- `/attachments/:id/download`
+- `/students/:id/violations`
+- `/students/:id/y-thuc`
+- `/violations/:id`
+- `/y-thuc/xu-ly/:id`
+- `/y-thuc/tra-lai/:id`
+- `/y-thuc/bao-ph/:id`
+- `/regular/attempts/:id`
+- `/students/:id/lo-trinh`
+- `/lo-trinh/:cycleId/tong-ket`
+- `/cycles/:id`
+- `/cycles/:id/tuan-day`
+- `/cycles/:id/buoc-tiep`
+- `/lenh-chuyen/:id/ban-giao`
+- `/cases/:id`
+- `/students/:id/phoi-hop-sos`
+- `/phoi-hop-sos/:id/meeting`
+- `/y-thuc/xu-ly/:id/meeting`
+- `/giao-viec/:loai/:id`
+- `/binh-luan/:loai/:id`
+- `/tuyen/:loai/:khoa`
+- `/tuyen/:loai/:khoa/viec/:vloai/:vid`
+- `/theo-doi-viec/:loai`
+- `/students/:id/skill-board`
+- `/students/:id/s-expert`
+- `/students/:id/bai-tren-lop`
+- `/students/:id/case-topics`
+- `/students/:id/hanh-trinh`
+- `/students/:id`
+Không mở: `/students/:id/cycles`, `/handover`, `/suggested-mocks`, "Lịch sử sửa thông tin", `/lich-su`. HV ở Lưu trữ không hiện ở nhóm "Lớp khác".
+
+## PTA cần biết
+
+- **Việc 1 không đổi người ở việc nào đang mở** trên bản chép: 248 việc đợt tháng, danh sách trước và sau giống hệt nhau (so bằng cách chạy cả hai luật trên cùng dữ liệu). Khoá việc mang mã GV, nên về sau người đổi thì khoá đổi, ghi đè cũ trên khoá cũ không theo sang.
+- Việc 2: Admin không có dòng việc của GV ở Công việc, nên chỗ đổi người là ô Phụ trách của panel viết: mở từ tab Báo cáo của lớp hoặc từ bảng lớp ở Theo dõi. Phần có hai GV thì hai ô. Đổi một GV là đổi mọi phần GV đó giữ ở đợt. Khối người theo dõi không mở cho Admin.
+- **Quyền, cần PTA rà:** `napChung` (`baoCaoPh.ts`) nay xét việc được giao cả khi GV cũ còn phần của mình ở lớp. Mở thêm đúng đợt và phần của việc đó, như N287 ③; phần khác vẫn 403 (`N83-6`).
+- Không đụng `suaDuocCase` (Đợt 13 giữ). Phép kiểm "GV mở HV lớp khác thì sửa Case 403" dùng GV chưa từng dạy HV đó.
+- Việc 3: nhóm "Lớp cũ" ẩn khi đang tìm hoặc lọc, chỉ ở trang cuối danh sách. Nhóm "HV cũ" chỉ hiện ở chip "Tất cả". Lớp đã kết thúc không có nhóm này. Bản điện thoại chưa có.
+- Việc 5: cảm xúc xoá theo bình luận bằng `ON DELETE CASCADE`, không sửa từng nơi xoá. Phép kiểm viết trước mã nhưng tôi không chạy riêng một lượt đỏ.
+- Việc 6: ảnh người khác vừa đổi chỉ hiện sau khi mở lại app. Chưa có ảnh ở: ô Phụ trách của Case (`CasePanel.tsx` do Đợt 13 giữ), cột Phụ trách trong danh sách Công việc, nơi không rõ tài khoản ("GV Speaking", nhiều người gộp), `MgmtTasksPage.tsx`. Sao lưu và chép kho tệp liệt kê cả kho nên ảnh tự đi theo.
+- **Chưa thử được:** gửi ảnh qua Netlify thật (máy dev không có lớp đó).
+- Tệp dùng chung chỉ thêm khối mới: `schema.sql`, `migrate.ts`, `routes/index.ts`, `en.ts`.
+
+## Số đo (K18)
+
+| Đường | Trước | Sau | Trần |
+|---|---|---|---|
+| `GET /binh-luan/…` | – | +1 câu, 1 hay 30 bình luận như nhau (`D14-5d`) | – |
+| `/classes/:id/hv-cu` | – | GV 26 câu, 386 dòng; Head, QT 4 câu | 28 câu, 420 dòng; 4 |
+| Bó Hồ sơ lớp FT có `hvCu` | GVCN 56, Head 55 (số ghi ở trần) | GVCN 71, Head 51 | 73 · 72, không đổi |
+| `/anh-nguoi` | – | 1 request mỗi lần mở app, 1 câu + 2 câu đăng nhập | – |
+| Trang đầu GV | 59 (trần) | 62 | 62 (+3) |
+| Trang đầu TVV | 36 (trần) | 37 | 39 (+3) |
+| Xoá HV | 108 (trần) | 109 | 109 (+1) |
+
+Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
+
+## Đã kiểm
+
+- `prDot14`, `prN83Bc`, `prBaoCaoPh`: xem mục cuối. Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
+- Nâng cấp cấu trúc trên bản chép: mã 0, giữ đủ dữ liệu.
+- GV lớp khác bấm 318 nút ở hồ sơ ba HV trên bản chép: không đường nào lỗi, không lộ số điện thoại, không nút ghi.
+- `kiem.mjs --tu 1280 --bo 63,19` trên 28 tệp web, so với trước đợt: thêm một chỗ F7 (nhiều ô dùng chung một kiểu hộp), từ khối cảm xúc `.cx`; ô và hộp nổi đó theo đúng khung và kiểu hộp sẵn có của app nên để yên. Các chỗ còn lại có từ trước. Đếm phụ tăng nhẹ: cỡ chữ và bo góc của ảnh, dải cảm xúc.
+- Tương phản chữ mờ: thấp nhất 4,97 : 1.
+
+## Người dùng bấm thử
+
+Một lượt cuối đợt: 15 tình huống, 8 vai (GV bộ môn, GVCN, GV vừa thôi lớp, Admin, Head / Quản trị, GĐCN, Lead TVV, TVV). Bắt được năm lỗi; khi tự bấm lại tôi gặp thêm lỗi thứ sáu. Cả sáu đã sửa và bấm lại đạt.
+
+| Lỗi | Nay |
+|---|---|
+| Admin có quyền đổi người viết Báo cáo PH nhưng không có chỗ bấm | Bấm tên ở ô Phụ trách của panel viết; có Hoàn tác, chữ đang gõ còn nguyên |
+| Người nhận việc mở ra bị khoá hoặc mở nhầm phần của mình | Mở đúng phần được giao, lưu được |
+| GV có hai việc cùng lớp, cùng đợt thì hai dòng giống hệt nhau | Dòng ghi phần: "L", "Chung R" |
+| Tên lớp ở hồ sơ HV và bài Test dẫn tới "Không có quyền" | Người không mở được lớp thì tên lớp là chữ thường |
+| Lớp thường không còn HV thì mất nhóm "HV cũ" | Nhóm vẫn hiện |
+| GV cũ còn phần của mình ở lớp, được giao thêm phần khác thì bị chặn | Mở và lưu được phần được giao |
+
+Ca bấm lại chạy với ba kiểu người nhận: đang dạy lớp, từng dạy lớp, chưa dạy lớp. Ca lớp hết HV: tôi chuyển tạm 14 HV của một lớp trên bản chép rồi trả lại.
+
+**Nâng cấp (chủ SP chọn):**
+- Tin "Việc chuyển sang người theo luật" khó hiểu; nên là "Việc đã chuyển lại cho [tên GV]".
+- Đổi người rồi Hoàn tác ngay vẫn để lại hai tin ở chuông; nên gỡ tin "được giao".
+- Trang Học viên khi tìm: khung trống "Không có trong lớp của bạn" to, nằm trên kết quả "Lớp khác"; nên thu còn một dòng.
+
+**Ngoài luồng (PTA ghi Việc để sau):**
+- Dải "Chỉ xem" ở lớp cũ ghi người nhận chưa đúng khi GV thôi hai môn, mỗi môn giao một người (`DaiChuyenLop.tsx:118`, chưa tìm gốc).
+- Người nhận không dạy lớp mở việc Báo cáo PH thì `/theo-doi-viec/bc_ph` trả 403, ô Theo dõi biến mất.
+
+**Chưa thử:** ca chia tuần giữa tháng đối chiếu tay; HV cũ ở lớp FT không còn HV; chi tiết từng vi phạm trong hồ sơ chỉ xem; Head không kiêm Quản trị đổi người; ảnh ở ô Theo dõi; bản sáng và 1280 trong lượt bấm của agent; lưu thật ảnh 13 MB; việc Báo cáo PH quá hạn giao cho người không xem được lớp.
