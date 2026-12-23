@@ -2,7 +2,7 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N403** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
+Số kế tiếp: luật **N404** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
