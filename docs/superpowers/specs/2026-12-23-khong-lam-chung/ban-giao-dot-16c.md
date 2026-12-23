@@ -69,12 +69,15 @@ Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL),
 - Số trên cột vẫn chưa áp lọc hạn, như trước nay. Riêng số đỏ ở Khẩn cấp chỉ đếm việc chưa xong; đầu trang đếm cả hai.
 - Hệ quả: số ở chuông, Tổng quan, hồ sơ lớp chỉ đếm việc chưa xong, nên nhỏ hơn tổng trên trang mở ra. Số "quá hạn" ở đầu trang vẫn chỉ đếm việc chưa xong.
 
+## Sửa thêm ở 16b (N403, chủ SP 24/12)
+Thay phần Quá hạn và Khẩn cấp ở mục trên: ở Tất cả, hai bộ lọc này chỉ hiện việc chưa xong và không gọi `/my-work/da-xong`. Lọc Quá hạn: số đầu trang và số trên cột chỉ đếm việc quá hạn, bằng số ở đầu mục. Tự chọn Đã hoàn thành thì giữ như trên.
+
 ## Để bấm thử cuối
 - GVCN, TVV, QL: mở Công việc, lưu một việc, việc đó xuống phần Đã hoàn thành, tổng đầu trang không tụt; Hoàn tác thì trở lại.
 - QL "Tất cả" người: đổi vài nhóm rồi quay lại, danh sách không nhảy.
 - Người chưa có phạm vi; nhóm chỉ còn việc đã xong rồi F5.
 - Bấm từ chuông vào một loại việc: số việc chưa xong khớp chuông, việc đã xong cùng loại nằm dưới.
-- Lọc Quá hạn, Khẩn cấp ở Tất cả: có cả việc đã xong; lưu một việc đang lọc thì việc đó xuống phần đã xong.
+- Lọc Quá hạn, Khẩn cấp ở Tất cả: chỉ việc chưa xong (N403); lưu một việc đang lọc thì hiện "✓ Đã lưu · Hoàn tác" rồi việc đó rời danh sách. Lọc Tuần này: vẫn có việc đã xong ở dưới.
 - Hết phiên khi đang gõ ở panel PA và ở khung bình luận.
 - Thư nhắc: bấm xem thử, so tên với trang Công việc (không gửi thật).
 
