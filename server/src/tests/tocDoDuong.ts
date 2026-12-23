@@ -2681,13 +2681,13 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
   /* GD-1 (Overhaul V6): trang đầu GV = Công việc — "Lớp của tôi" dựng từ phiên + `/my-work` đã nạp (0 GET thêm); bỏ `/hai-khoi` + ô Case của Tổng quan GV
      (hai GET đó nay chỉ ở Hồ sơ GV của chính mình). LG-7: bỏ mục 'GV trang Tổng quan' (đo 109 câu / 5 GET) — Head tutor (không Công việc) mở trang đầu = khung 'Lớp của tôi' rỗng, chỉ /demo/session (0 GET thêm). */
   'GV trang đầu Công việc': {
-    vai: 'GVCN', tran: 59,   /* PR-20b K2-08 +3 (/my-work demBuocSos) */   // GD-1: đo 43 câu / 3 GET (Tổng quan GV cũ đo 109 câu / 5 GET) → max(43 + 10, ⌈43 × 1,3⌉)
-    urls: ['/demo/session', '/my-work', '/yeu-cau/dem?cuaToi=1'],
+    vai: 'GVCN', tran: 62,   /* N369 +3 (`/anh-nguoi`: 1 GET mỗi lần mở app, 1 câu + 2 câu đăng nhập) · */ /* PR-20b K2-08 +3 (/my-work demBuocSos) */   // GD-1: đo 43 câu / 3 GET (Tổng quan GV cũ đo 109 câu / 5 GET) → max(43 + 10, ⌈43 × 1,3⌉)
+    urls: ['/demo/session', '/anh-nguoi', '/my-work', '/yeu-cau/dem?cuaToi=1'],
   },
   /* GD-8a: trang đầu TVV = Công việc + HV của tôi — `/tong-quan/tvv/em` (em + chỉ số) thay `/tong-quan/tvv` + `/tong-quan/hoc-vien`; việc từng em từ `/my-work` đã nạp. */
   'TVV trang đầu Công việc': {
-    vai: 'TVV', tran: 36,   // GD-8a: đo 26 câu / 3 GET (Tổng quan TVV đo 33 câu / 4 GET) → max(26 + 10, ⌈26 × 1,3⌉)
-    urls: ['/demo/session', '/tong-quan/tvv/em', '/my-work'],
+    vai: 'TVV', tran: 39,   // N369 +3 (`/anh-nguoi`) · GD-8a: đo 26 câu / 3 GET (Tổng quan TVV đo 33 câu / 4 GET) → max(26 + 10, ⌈26 × 1,3⌉)
+    urls: ['/demo/session', '/anh-nguoi', '/tong-quan/tvv/em', '/my-work'],
   },
   /* OV-10c: Tổng quan TVV ("Học viên của tôi"), CX ("Số liệu"), Admin ("Mock Test") — đo bằng chính vai đó. */
   'QL trang Tổng quan': {
@@ -2697,28 +2697,28 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
     /* OV-15h1: GET dữ liệu 4 → 2 — Lớp cần chú ý + Tuần này + Trễ chấm thành một `/tong-quan/ql`; Cần bạn quyết giữ `/tong-quan/quan-ly` (gộp khung). */
     /* UI-TONG-QUAN: Tổng quan V5 — một `/tong-quan/v5` (chỉ số + Lớp cần chú ý + Trễ chấm) · Chờ bạn duyệt dòng gọn · GV cần chú ý (bảng Phân tích GV). */
     /* NHẸ HƠN PR-3: khối Giáo viên + Lớp cần chú ý đọc Công việc "Tất cả" (`/my-work?branchId&nguoi=tat-ca`, chính URL trang Công việc) THAY `/phan-tich/giao-vien`. */
-    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&cuaToi=1'],   // PR-05 (B1-01): ô Chờ duyệt = phạm vi chuông
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet&cuaToi=1'],   // PR-05 (B1-01): ô Chờ duyệt = phạm vi chuông
   },
   'QT trang Tổng quan (Toàn hệ thống)': {
     vai: 'QT', tran: 151,   // TQ-QT-NHE A2: như QL — đo 116; trang + badge 132 → 116 · TQ-QT-NHE: đo 100 (trước 101) → max(100 + 10, ⌈100 × 1,3⌉) · NHẸ HƠN PR-3 (PTA #1994, rà #2002): Tổng quan Quản trị Toàn hệ thống — đo 101 → max(101 + 10, ⌈101 × 1,3⌉)
-    urls: ['/demo/session', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet'],
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/yeu-cau/dem?cuaToi=1', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', '/yeu-cau?hop=cho-duyet'],
   },
   'CX trang Tổng quan': {
     vai: 'CX', tran: 80,   // NHẸ HƠN PR-3: `gon=1` + "Em cần chú ý" (sos23) — đo 61 (không đổi) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 61 → max(61 + 10, ⌈61 × 1,3⌉) ·   // RA-DOC-0611: đo 109 (trước 111) → max(109 + 10, ⌈109 × 1,3⌉)
-    urls: ['/demo/session', '/ref/branches', '/tong-quan/hoc-vien', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/hoc-vien', '/tong-quan/v5?ct=ft&gon=1', '/my-work', '/tong-quan/chi-nhanh/sos23?ids={sos23}'],   // UI-TONG-QUAN: một GET · N52: + badge `/my-work` · NHẸ HƠN PR-3: + "Em cần chú ý" (panel SOS 2–3)
   },
   /* K7-06 (PR-17): tab Ý thức / SOS của Phân tích — ô Lớp + tên lớp đang chọn dùng CHUNG một `/ref/classes` của trang (trước: tab con gọi lại, 3 lần / tab). */
   'QL Phân tích · Ý thức': {
     vai: 'QL', tran: 29,   // K7-06: đo 19 câu / 4 GET (trước: + một `/ref/classes` của tab con — 5 GET) → max(19 + 10, ⌈19 × 1,3⌉)
-    urls: ['/demo/session', '/ref/branches', '/ref/classes?kieu=2-tuan', '/phan-tich/y-thuc?kieu=2-tuan'],
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/ref/classes?kieu=2-tuan', '/phan-tich/y-thuc?kieu=2-tuan'],
   },
   'QL Phân tích · SOS': {
     vai: 'QL', tran: 28,   // K7-06: đo 18 câu / 4 GET (trước: 5 GET) → max(18 + 10, ⌈18 × 1,3⌉)
-    urls: ['/demo/session', '/ref/branches', '/ref/classes?kieu=2-tuan&muc=test-sos', '/phan-tich/tong-hop?ct=ft&kieu=2-tuan&theo=cn'],
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/ref/classes?kieu=2-tuan&muc=test-sos', '/phan-tich/tong-hop?ct=ft&kieu=2-tuan&theo=cn'],
   },
   'Admin trang Tổng quan': {
     vai: 'ADMIN', tran: 57,   // TOC-DO-2511c: −3 câu lặp   // TQ-QT-NHE A2: như QL — đo 45; trang + badge 50 → 45 · NHẸ HƠN PR-3: `/tong-quan/v5?gon=1&kemViec=1` thay Mock Test + Lịch sắp tới — đo 41 (trước 46) ·   // CHUONG-V2: bỏ /notifications khỏi lượt mở trang — đo 46 → max(46 + 10, ⌈46 × 1,3⌉) ·
-    urls: ['/demo/session', '/ref/branches', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'],   // NHẸ HƠN PR-3 ([XM-P3-3]): bỏ khối Mock Test + Lịch sắp tới
+    urls: ['/demo/session', '/anh-nguoi', '/ref/branches', '/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'],   // NHẸ HƠN PR-3 ([XM-P3-3]): bỏ khối Mock Test + Lịch sắp tới
   },
 };
 
