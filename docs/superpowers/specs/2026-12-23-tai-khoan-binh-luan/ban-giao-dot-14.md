@@ -1,6 +1,6 @@
 # Bàn giao Đợt 14 · Báo cáo PH, lớp cũ, HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện
 
-Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR. Đã gộp Đợt 13 tới `4021ab4cb` (đã có main, Đợt 17, Đợt 19) ở `6c121e5b8`, check đầy đủ: mục "Gộp Đợt 13 và check". Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
+Nhánh `claude/musing-cray-782d04`. Đã ghép main `de51452b0` (Đợt 13, 17, 19 đã vào main) ở `a3a5eff53`, mã app giống hệt `61d5ff01d`. Chủ SP đã duyệt ảnh 24/12. Check đầy đủ: mục "Gộp Đợt 13 và check". Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
 
 ## Việc xong
 
