@@ -176,7 +176,7 @@ export async function runPrSoTests(t: YThucTestKit) {
   const { default: Database } = await import('libsql');
   const { SCHEMA_PATH } = await import('../db.ts');
   const { initBanChinh } = await import('../ops/initBanChinh.ts');
-  check('SO-4b · DB dựng bằng initBanChinh → migrate (nhánh Turso) hai lần: lần đầu chỉ thêm bản Hạn mặc định Đợt 10 (N325), lần hai rỗng và không đổi dòng nào', () => {
+  check('SO-4b · DB dựng bằng initBanChinh → migrate (nhánh Turso) hai lần: applied rỗng cả hai lần, số dòng mọi bảng không đổi', () => {
     const thuMuc = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'prso-'));
     try {
       const f = pathMod.join(thuMuc, 'init.sqlite');
@@ -194,17 +194,15 @@ export async function runPrSoTests(t: YThucTestKit) {
       const dem = () => {
         const c = new Database(f, { readonly: true });
         try {
-          return Object.fromEntries((c.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as any[])
+          return JSON.stringify((c.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as any[])
             /* `case_engine_migrated_at` là mốc lần chạy migrate (như DEPLOY-1c), không phải dữ liệu. */
             .map((b) => [b.name, (c.prepare(`SELECT COUNT(*) n FROM "${b.name}"${b.name === 'demo_config' ? " WHERE key != 'case_engine_migrated_at'" : ''}`).get() as any).n]));
         } finally { c.close(); }
       };
       const truoc = dem();
-      const a1 = chay(); const giua = dem(); const a2 = chay();
-      assert(a1.length === 1 && a1[0].startsWith('Đợt 10: Hạn mặc định') && a2.length === 0, `${JSON.stringify(a1)} | ${JSON.stringify(a2)}`);
-      const lech = Object.keys(giua).filter((b) => giua[b] !== truoc[b]).map((b) => `${b}+${giua[b] - truoc[b]}`).join(',');
-      assert(lech === 'audit_logs+1,cau_hinh_phien_ban+1,demo_config+2', `lần đầu đổi: ${lech}`);   // hai mốc: ngày áp dụng hạn mới (N325) + ngày áp dụng tự duyệt (N334)
-      assert(JSON.stringify(dem()) === JSON.stringify(giua), 'số dòng đổi sau migrate lần hai');
+      const a1 = chay(); const a2 = chay();
+      assert(a1.length === 0 && a2.length === 0, `${JSON.stringify(a1)} | ${JSON.stringify(a2)}`);
+      assert(dem() === truoc, 'số dòng đổi sau migrate');
     } finally {
       /* Windows: file DB vừa đóng ở tiến trình con có thể chưa nhả khoá — thử lại; lỗi dọn thư mục tạm không được che kết quả phép kiểm. */
       try { fs.rmSync(thuMuc, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* bỏ qua */ }

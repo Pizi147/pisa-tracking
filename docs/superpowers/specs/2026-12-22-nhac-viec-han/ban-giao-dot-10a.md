@@ -20,6 +20,7 @@ Danh sách Công việc của 85 người, cùng một bản chép, mã trước
 | 25/12/26 (sau ngày áp dụng) | 19.328 / 19.328 | 14.056 / 14.056 | 0 |
 
 - Migrate thêm bản hạn mặc định mới, áp việc sinh từ hôm sau ngày lên bản; khoá `pr_dot10_ngay_ap_dung` giữ ngày đó (rỗng = áp từ đầu, chỉ ở dữ liệu demo). Việc 6 có khoá riêng `tu_duyet_tu`, ghi cùng ngày.
+- Cơ sở dữ liệu dựng mới bằng `init-ban-chinh` có sẵn bản hạn mới và hai khoá, áp từ ngày khởi tạo; migrate sau đó không còn việc (DEPLOY-1b2, 1c). Bảy con số chỉ ở `prDot10Han.ts`.
 - Quản trị › Hạn mặc định sau khi lên bản: các dòng đổi hiện "gốc: 5 ngày · Về gốc".
 - Chữ hướng dẫn hiện số mới ngay lúc lên bản, sớm hơn ngày áp dụng một ngày.
 - Giới hạn: việc Trao đổi với PH về vi phạm sinh trong 2 ngày đầu sau ngày áp dụng, nếu HV Tạm dừng rồi Quay lại thì được cộng 4 ngày thay vì 2. Không việc nào bị ngắn hạn.
