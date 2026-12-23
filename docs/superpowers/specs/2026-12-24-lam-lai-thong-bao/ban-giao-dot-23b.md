@@ -9,6 +9,15 @@ Nhánh `claude/dot-23b-chuong-man-hinh-ecd2b1`, gồm cả 23a, đã gộp main 
 - Đã xem hết rồi Hoàn tác: đủ 12 chấm.
 - Việc còn 45 phút, hai tab cùng mở: một tin. Làm xong thì tin mất, Hoàn tác thì hiện lại.
 
+## Cỡ chữ theo thang chung
+
+Mockup dùng 15, 17, 19 px; web dùng thang chung (`prNenTypoMau` K-CHU-1): 15 thành 16, 17 thành 16 đậm, 19 (chữ "Thông báo") thành 20. Giờ ở cột phải vẫn 14. Không chỗ nào phải lùi xuống 14.
+
+Chữ to hơn làm vài dòng ngắt xấu, đã sửa cùng lúc:
+- Tên việc chỉ xuống dòng ở dấu "·", không ngắt giữa cụm.
+- Mũi tên của dòng gộp không rơi xuống dòng một mình.
+- Cột tên HV khi trải hẹp lại 10 px; lề phải tin góc màn hẹp lại 8 px.
+
 ## Biết trước, chưa sửa
 
 - Quá 200 tin chưa đọc thì số ở nút chuông lớn hơn số dòng trong hộp. Trên bản chép, đặt tin từ 10/12 (8 ngày) về chưa đọc thì 60 người nhiều tin nhất đều khớp; đặt cũ hơn nữa thì 3 người lệch, ví dụ 129 so với 75.

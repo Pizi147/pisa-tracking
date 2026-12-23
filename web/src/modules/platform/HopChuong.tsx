@@ -6,7 +6,7 @@
  *  · `/notifications` tải khi hộp MỞ; đã xem / đánh dấu đổi tại chỗ (`docDoi`, `ddDoi`), không tải lại danh sách.
  *  · N235: 3 tab Tất cả · Đang theo dõi (số đếm từ bản Tất cả, không request thêm) · Đã đánh dấu (tải khi chọn, từng tin, không gộp).
  */
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -53,6 +53,9 @@ const IC_TIN: Record<BieuTuongTin, string> = {
 /** Chữ của một dòng cho trình đọc màn hình. */
 export const chuCau = (c: CauTin) => [c.dau.map((x) => x.chu).join(''), c.viec, ...c.duoi.map((x) => x.chu), c.loiNhan && dich(c.loiNhan)].filter(Boolean).join(' · ');
 
+/** Dấu "·" đi theo mẩu trước; tên việc chỉ xuống dòng ở dấu này (`.tbc-viec > span`). */
+const TungMau = ({ chu }: { chu: string }) => <>{chu.split(' · ').map((x, i, a) => <Fragment key={i}>{i > 0 && ' '}<span>{x}{i < a.length - 1 && '\u00a0·'}</span></Fragment>)}</>;
+
 /** Ruột một dòng: ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ) và câu. Tin góc màn dùng chung; `gon` = chỉ câu và việc. */
 export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
   const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
@@ -63,7 +66,7 @@ export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: bo
         : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
         <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{!c.viec && mui}</span>
-        {c.viec && <span className="tbc-viec">{c.viec.replaceAll(' · ', '\u00a0· ')}{mui}</span>}
+        {c.viec && <span className="tbc-viec"><TungMau chu={c.viec} />{mui}</span>}
         {!gon && c.duoi.length > 0 && <span className="tbc-phu">{c.duoi.map((x, i) => <span key={i} className={x.mau}>{x.chu}</span>)}</span>}
         {!gon && c.loiNhan && <span className="tbc-loi">{dich(c.loiNhan)}</span>}
       </span>
@@ -187,7 +190,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
               const dd = !mot && h.dau, sr = [h.ten, h.chu].filter(Boolean).join(' · '), g = gioDong(h.luc, homNay);
               return (
                 <li key={h.khoa} title={ngayGio(h.luc)} className={`${trai.moi.has(h.n.id) ? 'moi' : ''}${dd ? ' co-dd' : ''}`}>
-                  <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}><b className="ten-hv">{h.ten}</b><span>{h.chu}</span></button>
+                  <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}><b className="ten-hv">{h.ten}</b><span><TungMau chu={h.chu} /></span></button>
                   <span aria-hidden className="tbc-g">{dd && coDd(h.n) && <Ic d={IC_DD} className="ic tbc-co" />}<time>{g}</time></span>
                   {dd && nutDd(h.n, sr)}
                 </li>

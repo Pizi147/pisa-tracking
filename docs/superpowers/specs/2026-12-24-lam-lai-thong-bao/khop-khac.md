@@ -7,6 +7,7 @@
 | a · Sau | Đầu hộp: tên, Đã xem hết, ✕; ba tab, số cạnh Đang theo dõi | 1 | KHỚP |
 | a · Sau | Tin của bạn: ảnh 40 px + dấu loại, ba hàng, hạn hôm nay vàng cam, giờ + chấm bên phải | 1 | KHỚP |
 | a · Sau | Vòng ảnh người | 1 | KHÁC (GIỮ): dùng ảnh người chung của app (nền xám có viền, có ảnh đại diện thì hiện ảnh); mockup vẽ nền xanh nhạt không viền |
+| a → e | Cỡ chữ | 1 → 6 | KHÁC (GIỮ): theo thang chung của app, 15 thành 16, 17 thành 16 đậm, 19 thành 20; mockup vẽ 15, 17, 19 |
 | a · Sau | Tin để biết: biểu tượng nhỏ, câu có số, người làm · lớp | 1 | KHỚP |
 | a · Sau | Chân: +n tin cũ, Xem tất cả | 1 | KHỚP |
 | b | Dòng gộp đang trải: từng HV, việc, giờ | 1 | KHỚP |
@@ -21,7 +22,7 @@
 | e | Nền tối, hộp và góc màn | 2, 6 | KHỚP |
 | | Bố cục cũ có đầu nhóm kèm "· dd/mm", chip loại tin, số tổng cạnh "Thông báo" | | BỎ theo mockup và thiết kế mục 4 |
 
-16 dòng: 14 KHỚP, 1 KHÁC (giữ mẫu chung), 1 BỎ theo thiết kế.
+17 dòng: 14 KHỚP, 2 KHÁC (giữ mẫu chung), 1 BỎ theo thiết kế.
 
 Ảnh với máy chủ thật (dữ liệu mẫu, tên giả): thư mục `cap/that/`, 18 ảnh, 1440 và 1280, có dòng mời bật thông báo, số trên nút chuông và tin "Sắp tới giờ hạn" (góc màn, hộp chuông, mở việc).
 
