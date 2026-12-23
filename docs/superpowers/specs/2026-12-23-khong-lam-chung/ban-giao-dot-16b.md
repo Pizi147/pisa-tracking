@@ -11,7 +11,7 @@ Nhánh `claude/dot-16b-go-lam-chung`, đã gộp main `e3e1bfd89` (có 16a, 21a)
 - Nháp theo khoá mới của 16a: có phép kiểm, link cũ `/my-work/mo` dùng `key` máy chủ trả về.
 - "Việc tiếp ›" đi hết HV cùng lớp, cùng loại rồi mới sang việc khác (`soSanhHanLop`, dùng chung cho Công việc và hai khung Quá hạn / Tuần này).
 - `PanelBaoPhNhieu.tsx` chỉ còn Chuyển lớp.
-- Trang lớp: xoá `LoYThucPanel.tsx`; Chọn nhiều chỉ còn Xác nhận cấp bậc. Phối hợp SOS bỏ "Xác nhận n HV". Máy chủ gỡ `POST /classes/:id/y-thuc/lo/xu-ly` và hàm `loXuLy`.
+- Trang lớp: xoá `LoYThucPanel.tsx`; Chọn nhiều chỉ còn Xác nhận cấp bậc. Panel Phối hợp SOS ở Công việc bỏ "Xác nhận n HV". Máy chủ gỡ `POST /classes/:id/y-thuc/lo/xu-ly` và hàm `loXuLy`.
 - Đợt 18 (hộp "lần xử lý còn dở", giới hạn 8 vi phạm) nằm ở `XacNhanXuLyPanel.tsx`, không chung mã với bảng cũ: giữ nguyên.
 - Đợt 22 Việc 10 (commit riêng): chip Ý thức ở Học viên & Lớp (`DanhSachHvLop.tsx`, không phải `DanhSachViec.tsx`) mở panel của trang.
 
