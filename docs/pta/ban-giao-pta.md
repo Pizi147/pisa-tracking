@@ -48,7 +48,7 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 8. Đợt 20: Việc 1 đang chạy (dot-20a). Đợt 13, 14 vào main → giao Việc 2 và 3 cùng lúc, nối nhánh Việc 1 (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
-11. **Sót khi rà 24/12, chưa có đợt:** N388 ③, HV rời lớp trước ngày GV vào lớp thì cho GV bấm mở hồ sơ nếu HV còn cùng chi nhánh (chủ SP đã duyệt). PTA đề xuất Đợt 22 gom ý này với các lỗi có sẵn ở mục "PTA còn nợ"; đã hỏi chủ SP 24/12, chưa trả lời. Viết kế hoạch khi chủ SP đồng ý.
+11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
 
 ## Luật làm việc giữ nguyên
 
@@ -74,5 +74,5 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 ## PTA còn nợ
 
 - Tên HV thật cũ còn trong kho, chưa báo chủ SP: `plan.md` (dòng "ảnh CP FT 131"; N242), `docs/superpowers/specs/2026-12-10-sau-deploy/de-bai.md`, `ket-qua-n184.md`, `thiet-ke/mockup-hk2-2026-10-07.html`, `thiet-ke/mockup-khung-cuon-chu-cat-2026-10-06.html`, chú thích PR-20b trong `XacNhanXuLyPanel.tsx`.
-- Việc để sau, chưa hỏi chủ SP: Hoàn tác Chốt Cuối khoá · Hoàn tác Kết thúc học đóng nhầm việc SOS · chuông của chi nhánh tới cả Head tự đăng ký · panel GV chấm Speaking mở đè lên panel việc · Thêm học viên / Tạo nhiều lớp / Xếp nhiều MT phủ cả màn · SĐT đăng ký gõ chữ vẫn nhận · Head vai GV thấy "Speaking 27 quá hạn" khi đầu trang ghi 6.
+- Lỗi có sẵn: đã xếp vào Đợt 22 (N395). Ba mục PTA để ngoài và khuyên giữ ghi ở cuối kế hoạch.
 - Lần deploy tới (không nhắc chủ SP): danh sách migrate ở `trang-thai.md` dòng 5. Đợt 14 thêm `prDot14`; lệnh sửa lịch MT chạy sau migrate, chép bản để dành trước; Đợt 15 cần `MAIL_USER`, `MAIL_APP_PASSWORD` do chủ SP tự đặt; Đợt 19 có công tắc `DOC_THANG=0`, sau deploy đọc lại log để so.
