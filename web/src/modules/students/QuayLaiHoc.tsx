@@ -114,7 +114,10 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
   const henMatLop = !!h?.lopMoiId && !!tt.doiLop && !tt.lop.some((l) => l.id === h.lopMoiId);
   const [lopId, setLopId] = useState<number | null>(henMatLop ? null : h?.lopMoiId ?? (tt.chonLop ? tt.goiYId : lopCuMo?.id ?? null));
   const { homNay } = useNgayNghiepVu();
-  const [tuan, setTuan] = useState(h?.tuan ?? homNay);
+  /* N394: null = tuần này (làm ngay) — hộp mở qua nửa đêm vẫn là làm ngay, không thành hẹn về hôm qua. */
+  const [tuanHen, setTuanHen] = useState<string | null>(h?.tuan ?? null);
+  const tuan = tuanHen ?? homNay;
+  const setTuan = (w: string) => setTuanHen(w === homNay ? null : w);
   const ngay = tuan === homNay;
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);

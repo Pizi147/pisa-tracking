@@ -79,7 +79,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
 
   const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Vi phạm bị trả lại');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
-  const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
+  const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} gioMau={d.gio} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
     ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;

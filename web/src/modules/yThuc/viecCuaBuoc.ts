@@ -1,5 +1,5 @@
 /** PR-79: bước việc con giao tay — đủ vẽ khi người xem không mở được việc (403, N220) + việc chính để quay lại. */
-export type XemCon = { ten: string | null; pt: string | null; han: string | null; cha: { id: number; ten: string } | null };
+export type XemCon = { ten: string | null; pt: string | null; han: string | null; gio?: string | null; cha: { id: number; ten: string } | null };
 
 /** Nhóm + khoá dòng việc (cùng khoá máy chủ `mywork` / `giaoViec`) của bước có panel việc Ý thức. */
 const NHOM: Record<string, (v: { id: number; mon?: string }, em: number) => [string, string]> = {

@@ -136,7 +136,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
   const dt = useDienThoai();
   /* CHA-CON (chủ SP 30/11): đi lại cha ↔ con trong CÙNG panel (không panel lồng) — "‹ {việc trước}" về đúng việc vừa xem. */
   /* PR-38c (N220): `xem` = tên · người · hạn của bước Tuyến vừa bấm — việc con không mở được (403) vẫn có khối Phụ trách · Hạn chỉ xem, 0 request thêm. */
-  const [chuoi, setChuoi] = useState<{ id: number; ten: string; truoc: number; xem?: { ten: string | null; pt: string | null; han: string | null } }[]>([]);
+  const [chuoi, setChuoi] = useState<{ id: number; ten: string; truoc: number; xem?: Omit<XemCon, 'cha'> }[]>([]);
   useEffect(() => setChuoi([]), [taskId]);
   const idMo = chuoi.length ? chuoi[chuoi.length - 1].id : taskId;
   const { data: tai, loading, error: loiTai, reload } = useApi<any>(idMo ? `/mgmt-tasks/${idMo}` : null, [idMo]);
@@ -169,11 +169,11 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
   /* N284 ①: việc con vừa đổi / thêm → khối việc chính khác loại đọc lại khi "Quay lại việc chính" (không dùng bản vừa xem trong 10 giây). */
   const lamMoiCha = () => { if (chaViec && chaViec.loai !== 'sos_cha') invalidate(`/giao-viec/${chaViec.loai}/${chaViec.id}$`); invalidate('/tuyen'); };
   /* Mở việc cha / việc con: nhớ việc đang xem để "‹" quay về (tên = tiêu đề việc vừa rời). */
-  const moViec = (id: number, xem?: { ten: string | null; pt: string | null; han: string | null }) => { if (data) setChuoi((c) => [...c, { id, ten: data.title, truoc: data.id, xem }]); };
+  const moViec = (id: number, xem?: Omit<XemCon, 'cha'>) => { if (data) setChuoi((c) => [...c, { id, ten: data.title, truoc: data.id, xem }]); };
   const xemMo = chuoi.length ? chuoi[chuoi.length - 1].xem ?? null : xemCon ?? null;
   /* PR-79 (N284 ①): nơi mở panel đổi được việc (Công việc, Đang theo dõi) → đổi ở đó: địa chỉ, dòng đang chọn, dấu ✓ theo đúng việc đang xem. Không có → đi lại trong panel. */
-  const moMgmt = (v: { id: number; ten?: string | null; nguoi?: string | null; han?: string | null }): (() => void) => {
-    const xem = { ten: v.ten ?? null, pt: v.nguoi ?? null, han: v.han ?? null };
+  const moMgmt = (v: { id: number; ten?: string | null; nguoi?: string | null; han?: string | null; gio?: string | null }): (() => void) => {
+    const xem = { ten: v.ten ?? null, pt: v.nguoi ?? null, han: v.han ?? null, gio: v.gio ?? null };
     return moBuocNgoai?.({ loai: 'mgmt', id: v.id, ten: v.ten, han: v.han, xemCon: { ...xem, cha: data ? { id: data.id, ten: data.title } : null } }) ?? (() => moViec(v.id, xem));
   };
   /* Nhãn "‹" một dòng: tên việc trước cắt gọn (375: ngắn hơn — tiêu đề panel không bị ép). */
@@ -288,7 +288,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
         xem: data?.assigneeName && !luu && !dong(data.progress) && !(data.viewer.canXong ?? data.viewer.canUpdate) && !data.viewer.canEdit ? t('Chỉ xem · {ai} làm', { ai: data.assigneeName }) : null })}>
       {loading && !data && <div className="pt-3"><Skeleton rows={6} /></div>}
       {/* N220: việc con người khác trong hệ — không mở được nội dung, vẫn bình luận được (khối tự ẩn khi không có quyền). */}
-      {loiTai && !data && <div className="space-y-3 pt-3.5">{!chuoi.length && xemCon?.cha && <BaoCha d={{ nhan: xemCon.cha.ten, onClick: moMgmt(xemCon.cha), khoa: `mgmt:${xemCon.cha.id}` }} />}{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
+      {loiTai && !data && <div className="space-y-3 pt-3.5">{!chuoi.length && xemCon?.cha && <BaoCha d={{ nhan: xemCon.cha.ten, onClick: moMgmt(xemCon.cha), khoa: `mgmt:${xemCon.cha.id}` }} />}{xemMo && <KhoiPtHan pt={xemMo.pt} han={xemMo.han} gio={xemMo.gio} loaiHan="viec-van-hanh" />}<p className="m-0 text-[13px] text-dim" role="status">{loiTai.message}</p><BinhLuanViec loai="van_hanh" id={idMo} /></div>}
       {data && (
         <div className="relative space-y-4 pt-3.5">
           {hoiXoa && <HopXoaViec ten={data.title} con={data.viewer.conXoa} onXoa={() => { setHoiXoa(false); void xoaViec(); }} onDong={() => setHoiXoa(false)} />}

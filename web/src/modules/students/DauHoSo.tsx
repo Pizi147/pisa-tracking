@@ -27,7 +27,7 @@ export type Viec = {
   /** P1-04: id việc Trao đổi với PH — panel Ghi báo PH. */
   viecId?: number;
   /** PR-D: việc họp — panel Meeting theo lần xử lý / lượt SOS. */ xuLyId?: number; phoiHopId?: number;
-  han: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
+  han: string | null; /** N394: giờ của hạn. */ gio?: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
   /** GD-7a (V22): độ gấp của hạn — màu viên hạn. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
   nguoi: { id: number | null; ten: string; vai: string | null }; cuaBan: boolean; nut: string;
@@ -142,7 +142,7 @@ export function DongLienHe({ l, email, dob, tvv }: { l: LienHe | null | undefine
 /** Viên hạn (V22, ⑤ B1 `.han-v`): CÙNG `ChipHan vien` với dòng Công việc — đỏ quá hạn · vàng gần tới · xám chưa tới, chỉ màu. Không hạn → trống (trình đọc màn nghe). */
 function HanGap({ x }: { x: Viec }) {
   if (!x.han) return <span className="sr-only">{t('không hạn')}</span>;
-  return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} />;
+  return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} gioMau={x.gio} />;
 }
 
 /* ③ K1 `.vl-luoi .viec.dt-lop`: [ô vuông 28 | tên + lý do cạnh tên | hạn 150 | nút 118] từ 640 px, dòng 44 px (chủ SP 20/12); 375 [ô | tên + lý do, hạn dưới | ›] — chạm cả dòng. */
