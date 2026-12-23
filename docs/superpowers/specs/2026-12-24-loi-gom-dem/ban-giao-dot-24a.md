@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24a: lỗi gom phần máy chủ
 
-Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c0` (Đợt 16c, 20, 22c, 20c). Nhánh chồng trên Đợt 18 (`fefef8cb0`) và Đợt 22a (`ecb3cd9f5`), hai đợt này chưa vào main. Thứ tự vào main: 18 → 22a → 24a. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
+Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c0` (Đợt 16c, 20, 22c, 20c). Nhánh chồng trên Đợt 18 (`ba62b74c8`) và Đợt 22a (`ecb3cd9f5`), hai đợt này chưa vào main. Thứ tự vào main: 18 → 22a → 24a. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
 
 ## Từng mục
 
@@ -56,6 +56,8 @@ Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c
 - `prBanGiaoGv.tests.ts` (22a), `prDot24a.tests.ts`: đọc theo dạng dữ liệu mới.
 
 ## Kiểm đã chạy
+Sau khi gộp thêm `ba62b74c8` (cỡ chữ hộp hỏi của 18c, không xung đột): `tsc` web EXIT 0; `prNenTypoMau`, `prDot18c`, `prDot22a`, `prDot24a` đạt.
+
 Sau khi gộp Đợt 18 `fefef8cb0` và 22a `ecb3cd9f5`:
 - `npm run build:server`: EXIT 0. `tsc -p tsconfig.web.json`: EXIT 0.
 - 42 tệp phép kiểm, không lỗi: 24a, 22a, 18a, 18b, 18c, 20, 20b, `prDot20c`, 22c, `prGioHan`, `prBanGiaoGv`, `prDot15`, các tệp có Hoàn tác đổi GV và phân công. `tocDo.run.js`: 98 kiểm tra đều đạt.
