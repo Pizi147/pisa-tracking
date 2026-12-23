@@ -8,7 +8,7 @@
  * Đọc Turso: `getConfig` đã đi qua bộ nhớ request + bộ nhớ tham chiếu (bảng `demo_config` có trigger phiên bản) — tắt thì 0 câu thêm.
  */
 import { getConfig, setConfig } from '../demoConfig.ts';
-import { nhoCaRequest, quenNhoCaRequest } from './nguCanhRequest.ts';
+import { DUNG_GOM, nhoCaRequest, quenNhoCaRequest } from './nguCanhRequest.ts';
 import { db, tx } from '../db.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, isCoreTeacherOf, qlDiem, require_, vaiDuocPhep, type Ctx, type Principal } from '../permissions.ts';
@@ -26,7 +26,7 @@ function docTrangThai(): TrangThaiMoSua {
   try {
     const v = JSON.parse(getConfig(KHOA_MO_SUA_LICH_TEST) || 'null');
     if (v && v.bat === true) return { bat: true, nguoi: typeof v.nguoi === 'string' ? v.nguoi : null, luc: typeof v.luc === 'string' ? v.luc : null };
-  } catch { /* hỏng → tắt */ }
+  } catch (e) { if (e === DUNG_GOM) throw e; /* hỏng → tắt */ }
   return { bat: false, nguoi: null, luc: null };
 }
 export const dangMoSuaLichTest = () => trangThaiMoSua().bat;

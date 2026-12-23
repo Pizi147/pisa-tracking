@@ -16,7 +16,7 @@ import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { getConfig, nowNghiepVu } from '../demoConfig.ts';
 import { writeAudit } from './audit.ts';
-import { layMoc } from './nguCanhRequest.ts';
+import { DUNG_GOM, layMoc } from './nguCanhRequest.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 
 /** Cùng câu ở `schema.sql` (migrate `prCauHinhPhienBan` chạy các câu này). */
@@ -51,7 +51,7 @@ function taoLoai<T>(d: DinhNghia<T>) {
   /** Bản đã lưu (cũ → mới). `tu` = NGÀY giờ VN của lần lưu (lưu 00:00–06:59 sáng VN không áp ngược cho hôm trước). Dòng hỏng bỏ qua. */
   const doc = (): BanPhienBan<T>[] => {
     let rows: Dong[] = [];
-    try { rows = db().prepare('SELECT id, du_lieu, tao_luc FROM cau_hinh_phien_ban WHERE loai = ? ORDER BY id').all(d.loai) as Dong[]; } catch { rows = []; }   // DB chưa migrate
+    try { rows = db().prepare('SELECT id, du_lieu, tao_luc FROM cau_hinh_phien_ban WHERE loai = ? ORDER BY id').all(d.loai) as Dong[]; } catch (e) { if (e === DUNG_GOM) throw e; rows = []; }   // DB chưa migrate
     const ds: BanPhienBan<T>[] = [{ id: 0, tu: '', v: d.goc }];
     for (const r of rows) {
       let du: unknown;
