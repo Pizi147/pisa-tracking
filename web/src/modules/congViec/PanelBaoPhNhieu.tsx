@@ -99,8 +99,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   /* PR-28 RC08 (một khái niệm một tên): lô Chuyển lớp — tiêu đề = tên bước trong Tuyến (`tenBuocTuyen`, cùng hàm máy chủ: "TVV trao đổi với PH · n HV"), lớp cũ → mới xuống dòng phụ (mockup v41 A4 / A7).
      RC08 (H4, PR-33): việc khác — một tên với nhóm ở danh sách (`NHAN_LOAI_VIEC`) "Trao đổi với PH · Vi phạm"; bậc qua `bacNgan` như dòng danh sách (`tenViec`). */
   const nhom = NHAN_LOAI_VIEC.bao_ph_yt;
-  const tieu = it.group === 'phoi_hop_tvv' ? NHAN_LOAI_VIEC.phoi_hop_tvv   // Đợt 12 mục 27: một tên với dòng và panel một việc
-    : laChuyenLop ? dich(tenBuocTuyen(BUOC_CL.tvv))
+  const tieu = laChuyenLop ? dich(tenBuocTuyen(BUOC_CL.tvv))
+    : it.group === 'phoi_hop_tvv' ? NHAN_LOAI_VIEC.phoi_hop_tvv   // Đợt 12 mục 27: một tên với dòng và panel một việc
     : nguon[0] && !tron ? `${nhom} · ${bacDu(nguon[0])}` : nhom;
   const tieuDe = `${tieu} · ${t('{n} HV', { n: ds.length })}`;
   const soBo = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'bo').length;
