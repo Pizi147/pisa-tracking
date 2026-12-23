@@ -10570,6 +10570,15 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 18a (N383): tuần thi thật của từng kỹ năng; tuần gốc chỉ còn ở nơi xếp lịch. */
+const { runPrDot18aTests } = bocTep('prDot18a', await import('./prDot18a.tests.ts'));
+await runPrDot18aTests({ check, assert, assertThrows, conn, P, classId } as any);
+/* Đợt 18b (N384, N386): mục mới tự vào lần xử lý còn dở, tối đa 8 mục, tạo lần mới khi lần kia còn dở. */
+const { runPrDot18bTests } = bocTep('prDot18b', await import('./prDot18b.tests.ts'));
+await runPrDot18bTests({ check, assert, assertThrows, conn, TODAY, P, addDays, classId } as any);
+/* Đợt 18c (N384, N388): hộp hỏi khi lần xử lý còn dở, trần 8 mục trên web; tuần thi thật ở tab Đã xong, phiếu lớp thường. */
+const { runPrDot18cTests } = bocTep('prDot18c', await import('./prDot18c.tests.ts'));
+await runPrDot18cTests({ check, assert, assertThrows, conn, P, classId } as any);
 /* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
 const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
 await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
@@ -10588,9 +10597,6 @@ await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 24a: gom lỗi phần máy chủ (hạn có giờ ở sổ nghĩa vụ, 7 ngày theo giờ VN, đổi GV rồi đổi về, đổi người Báo cáo PH). */
 const { runPrDot24aTests } = bocTep('prDot24a', await import('./prDot24a.tests.ts'));
 await runPrDot24aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
-/* Đợt 18a (N383): tuần thi thật của từng kỹ năng; tuần gốc chỉ còn ở nơi xếp lịch. */
-const { runPrDot18aTests } = bocTep('prDot18a', await import('./prDot18a.tests.ts'));
-await runPrDot18aTests({ check, assert, assertThrows, conn, P, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

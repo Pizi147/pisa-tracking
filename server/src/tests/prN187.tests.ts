@@ -74,8 +74,8 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const r = tl.traLai(tvv, { measureId: x.mid, lyDo: 'Ghi rõ lần xử lý này gồm những vi phạm nào' }).id as number; xoaNho();
     const kt = gv.xemGiaoViec(gvcn, 'tra_lai', r); xoaNho();
     assert(kt.moTaTuDong === 'Sửa lần xử lý bị trả lại, gửi lại TVV.', `trả lại cả lần: ${kt.moTaTuDong}`);
-    viPham(sid, -1);
-    const kx = gv.xemGiaoViec(gvcn, 'xu_ly', sid); xoaNho();
+    const em2 = moiEm(); viPham(em2, -1);   // N384: HV khác, chưa có lần nào — vi phạm mới của HV này tự vào lần còn chờ TVV, không có việc Xử lý vi phạm
+    const kx = gv.xemGiaoViec(gvcn, 'xu_ly', em2); xoaNho();
     assert(!kx.moTaTuDong || / \(bậc kế\)$/.test(bac(kx.moTaTuDong)), `Xử lý vi phạm: ${bac(kx.moTaTuDong)}`);
     /* ③ → N313: Mô tả lập sẵn không kể chữ GV — `chuGv` chỉ còn ghi chú GVCN người gõ (cũng là dòng Ghi chú GVCN); không có thì không. */
     assert(JSON.stringify(dt.chuGv) === JSON.stringify(['Nhắc nhở HV sau giờ học, HV hứa sửa']) && dt.moTaTuDong.endsWith('\n- **Ghi chú GVCN:** Nhắc nhở HV sau giờ học, HV hứa sửa'), `chuGv: ${JSON.stringify(dt.chuGv)} | ${dt.moTaTuDong}`);
