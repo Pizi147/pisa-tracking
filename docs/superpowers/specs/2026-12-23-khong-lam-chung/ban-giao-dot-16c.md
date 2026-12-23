@@ -17,6 +17,7 @@ Phiên code `dot-16c`, nhánh `claude/dot-16c-thu-nhac-loc-76ab51`. Kế hoạch
 
 ## Lệch kế hoạch
 - Sửa thêm `web/src/modules/congViec/useDaXong.ts` và `vuaXong.ts` (ngoài danh sách tệp được giao). Không sửa hai tệp này thì mỗi lần lưu trang lại gọi `/my-work/da-xong`, trái mức phải đạt của Việc 7. `LuuTruPage` cũng dùng `useDaXong` và vẫn chạy cách cũ.
+- Sửa thêm `server/src/phanTich/viecDaXong.ts` và một dòng ở `server/src/routes/index.ts` (`/my-work/da-xong` nhận thêm `loai`, `khung`, `loc`), theo quyết định 24/12. Không truyền ba tham số này thì kết quả như cũ. Lọc Khẩn cấp thêm một câu SQL.
 - Phép kiểm cũ `prDot15` "D15-5" phải đổi ba tên mong đợi theo N376 ③: "Kết quả cuối R" → "Kết quả PA R", "Kết quả cuối MT1 W2" → "Kết quả PA MT1 W2", "Bàn giao môn L, W1" → "Bàn giao L, W1". `prOv14a` chỉ đổi chữ ở tên ca. Không xoá ca nào.
 - `prCvM2b` 245, 275, `prUiCongViec` 113, `prCongViecMoi` 119: đã xem, vẫn đúng và xanh, không phải sửa.
 
@@ -31,7 +32,7 @@ Phiên code `dot-16c`, nhánh `claude/dot-16c-thu-nhac-loc-76ab51`. Kế hoạch
 
 Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL), nên chưa thấy chậm hơn rõ rệt. Máy đang thiếu RAM khi đo.
 
-**Phần tải thêm sau khi việc đầu đã hiện** (câu SQL · dòng · ms · KB; mã máy chủ của hai đường này không đổi):
+**Phần tải thêm sau khi việc đầu đã hiện** (câu SQL · dòng · ms · KB; đo trước khi thêm lọc ở `/my-work/da-xong`, đường không lọc vẫn chạy như cũ):
 
 | Vai | `/my-work` | thêm `/my-work/da-xong` (Mọi việc) |
 |---|---|---|
@@ -44,8 +45,8 @@ Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL),
 **Lưu xong một việc:** trên dữ liệu mẫu, lưu một việc ý thức (Chỉ ghi nhận) rồi chờ 16 giây, quá lúc nút Hoàn tác tắt: 0 lần gọi `/my-work/da-xong`. Số đỏ trên menu 20 → 19, tổng đầu trang vẫn 72. Mới thử một loại việc; các loại khác dựa vào phép kiểm kho.
 
 ## Phép kiểm
-- `prDot16c`: 13 / 13 (Việc 7: 8, Việc 6: 4, Việc 8: 1). Trước khi sửa: 12 ca đỏ, 1 ca vốn xanh (trần 15 dòng, canh giữ).
-- 40 tệp phép kiểm liên quan, chạy trên bản đã commit: 716 + 215 ca đạt, 0 lỗi (gồm `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`, `prDot15`, `prChuongV2`). Kiểm kiểu máy chủ và web: sạch.
+- `prDot16c`: 15 / 15 (Việc 7: 10, Việc 6: 4, Việc 8: 1). Lượt đầu: 12 ca đỏ trước khi sửa, 1 ca vốn xanh (trần 15 dòng, canh giữ). Lượt 24/12: 3 ca đỏ trước khi sửa (1 ca cũ đổi theo quyết định, 2 ca mới).
+- Các tệp phép kiểm liên quan, chạy sau lần sửa cuối: 775 + 215 ca đạt, 0 lỗi (gồm `prV34DaXong`, `prN274`, `prHvl`, `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`, `prDot15`, `prChuongV2`). Kiểm kiểu máy chủ và web: sạch.
 - **Chưa chạy:** `npm run check` đầy đủ (PTA xếp lượt); gộp main sau khi N394 vào main rồi chạy lại phép kiểm Việc 7.
 - `kiem.mjs --tu 1280 --bo 63,19` trên 6 tệp web: 4 "phải sửa", 13 "nên xem", đều có từ trước, không do đợt này: viền focus đặt ở CSS chung (`WelcomePage`, `KhuonViec`), ký tự ⚠ ở `KhuonViec.tsx:143, 275`.
 - Trên bản chép: 1.533 dòng thư. Dòng giống hệt nhau (cùng tên, HV, hạn): trước 15, sau 12.
@@ -59,14 +60,20 @@ Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL),
 | Hoàn tác, sửa việc đã xong, đổi tài khoản? | Tải lại, không giữ bản cũ | D16c-7 kho |
 | Hết phiên khi đang gõ? | Hộp hiện, đăng nhập lại, chữ còn nguyên | `prOv14a`; ảnh 4, 5 |
 
-## Cần chủ SP quyết
-Ở Tất cả, khi lọc theo hạn (Quá hạn, Khẩn cấp) hoặc mở từ link một loại việc (chuông, Tổng quan, hồ sơ lớp), trang chỉ hiện việc chưa xong. **Khuyến nghị giữ:** số ở nơi bấm khớp số trên trang, và việc đã xong không còn quá hạn.
+## Chủ SP đã quyết (24/12, trả lời ngay trong phiên này)
+Ở Tất cả, khi lọc theo hạn hoặc mở từ link một loại việc: **hiện cả việc đã xong**. Chưa ghi vào `plan.md` (PTA ghi).
+
+- Việc đã xong đi theo đúng bộ lọc đang bật: loại việc, khung lớp, lớp, chữ tìm, hạn. Máy chủ lọc nên số và "Xem thêm" đúng.
+- Cách hiểu của phiên này, chủ SP chưa nói tới: **Quá hạn** = việc xong trễ hạn; **Hôm nay, Tuần này** = theo hạn của việc; **Khẩn cấp** = việc từng bật Khẩn cấp và chưa tắt.
+- Số trên cột vẫn chưa áp lọc hạn, như trước nay. Riêng số đỏ ở Khẩn cấp chỉ đếm việc chưa xong; đầu trang đếm cả hai.
+- Hệ quả: số ở chuông, Tổng quan, hồ sơ lớp chỉ đếm việc chưa xong, nên nhỏ hơn tổng trên trang mở ra. Số "quá hạn" ở đầu trang vẫn chỉ đếm việc chưa xong.
 
 ## Để bấm thử cuối
 - GVCN, TVV, QL: mở Công việc, lưu một việc, việc đó xuống phần Đã hoàn thành, tổng đầu trang không tụt; Hoàn tác thì trở lại.
 - QL "Tất cả" người: đổi vài nhóm rồi quay lại, danh sách không nhảy.
 - Người chưa có phạm vi; nhóm chỉ còn việc đã xong rồi F5.
-- Bấm từ chuông vào một loại việc: số khớp.
+- Bấm từ chuông vào một loại việc: số việc chưa xong khớp chuông, việc đã xong cùng loại nằm dưới.
+- Lọc Quá hạn, Khẩn cấp ở Tất cả: có cả việc đã xong; lưu một việc đang lọc thì việc đó xuống phần đã xong.
 - Hết phiên khi đang gõ ở panel PA và ở khung bình luận.
 - Thư nhắc: bấm xem thử, so tên với trang Công việc (không gửi thật).
 
@@ -75,4 +82,4 @@ Từng lượt dao động 900–1.023 ms (TVV, GVCN) và 1.420–2.546 ms (QL),
 - Cột Lớp rộng thêm khoảng 9 px khi việc đã xong tải về, vì cột tự giãn theo tên lớp dài nhất.
 
 ## Ảnh (1440, nền tối, dữ liệu mẫu)
-Thư mục `C:\Users\Admin\AppData\Local\Temp\claude\s\286214530983\scratchpad\anh\`: `1-tat-ca-dau.png`, `1b-tat-ca-toan-trang.png`, `2-chua.png`, `3-dang-tai.png`, `4-hop-dang-nhap-lai.png`, `5-con-chu.png`.
+Thư mục `C:\Users\Admin\AppData\Local\Temp\claude\s\286214530983\scratchpad\anh\`: `1-tat-ca-dau.png`, `1b-tat-ca-toan-trang.png`, `2-chua.png`, `3-dang-tai.png`, `4-hop-dang-nhap-lai.png`, `5-con-chu.png`; lọc: `loc-qua-han.png`, `loc-khan.png`, `loc-tuan-nay.png`, `loc-loai.png`, `loc-khan-da.png`.

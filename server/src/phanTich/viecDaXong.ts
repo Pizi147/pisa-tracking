@@ -33,7 +33,8 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import { dungHan } from '../../../shared/domain/hienThiNgay.ts';
 import { nguoiGiuKetQua, nguoiLucHan } from '../cases/giuKetQua.ts';
 import { nhomBoSauFinal } from '../cases/boTro.ts';
-import { nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
+import { giaoCuaDong, khoaCoKhan, nhomCuaViec } from '../../../shared/domain/tongQuan.ts';
+import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/congViec.ts';
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
@@ -621,11 +622,20 @@ export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean;
   /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
   /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
   ai?: readonly number[]; boQl?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
-  /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean };
+  /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean;
+  /** Chủ SP 24/12: bộ lọc đang bật ở Công việc — loại việc (link chuông, Tổng quan), khung lớp, hạn. */ loai?: string; khung?: string; loc?: string };
+/** Khoá các việc đã xong từng bật Khẩn cấp (cùng khoá `ganKhan`; việc tay đã xong vẫn tính) — một câu theo khoá chính, chỉ khi lọc Khẩn cấp. */
+function tungKhan(ds: readonly ViecXong[]): Set<string> {
+  const giao: [string, string, number][] = [], dong: [string, string, string | null][] = [];
+  for (const v of ds) { const g = giaoCuaDong(v); if (g) giao.push([v.key, ...g]); else dong.push([v.key, khoaCoKhan(v.key), v.due]); }
+  return new Set((db().prepare(`SELECT json_extract(j.value, '$[0]') AS k FROM json_each(?) j JOIN viec_khan k ON k.loai = json_extract(j.value, '$[1]') AND k.ref_id = json_extract(j.value, '$[2]')
+    UNION ALL SELECT json_extract(j.value, '$[0]') FROM json_each(?) j JOIN viec_khan_dong d ON d.khoa = json_extract(j.value, '$[1]') AND COALESCE(d.han, '') = COALESCE(json_extract(j.value, '$[2]'), '')`)
+    .all(JSON.stringify(giao), JSON.stringify(dong)) as { k: string }[]).map((r) => r.k));
+}
 /**
  * N142 (v34 mục 5): `GET /my-work/da-xong` — việc đã xong của `x` (người giữ như Công việc). Mặc định 30 ngày gần nhất; `cu` = Lưu trữ (cũ hơn 30 ngày, lọc
  * `tu` – `den`, trống = mọi ngày). Tìm `q` (tên HV · mã HV · lớp · tên việc, không dấu) + `lop` lọc TRƯỚC khi đếm → `dem` = số khớp theo nhóm (tab); `nhom` chỉ
- * cắt danh sách. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
+ * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
 export function daXongCua(x: Principal, o: LocDaXong) {
@@ -659,6 +669,8 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     });
   }
   if (o.lop) ds = ds.filter((v) => v.classId === o.lop);
+  if (o.loai) ds = ds.filter((v) => v.group === o.loai);
+  if (o.khung) ds = ds.filter((v) => !v.khung || v.khung === o.khung);
   if (o.khoa) ds = ds.filter((v) => v.key === o.khoa);   // XM SVX: link chuông / `?viec=` tới việc đã xong — tra đúng một việc
   const q = chuTim(o.q ?? '');
   if (q) {
@@ -668,12 +680,19 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     ds = ds.filter((v) => [v.studentName, v.classCode, v.tieuDe].some((s) => s && chuTim(s).includes(q)) || (v.studentId != null && ma.get(v.studentId)?.includes(q)));
   }
   const nhomCua = o.tabAdmin ? tabAdminCua : nhomCuaViec;
-  const dem: Record<string, number> = {};
-  for (const v of ds) { const n = nhomCua(v); dem[n] = (dem[n] ?? 0) + 1; }
+  const demNhom = () => { const c: Record<string, number> = {}; for (const v of ds) { const n = nhomCua(v); c[n] = (c[n] ?? 0) + 1; } return c; };
+  const dem = demNhom();
+  /* Quá hạn = xong trễ hạn; Hôm nay, Tuần này theo hạn của việc. */
+  const loc = LOC_NHANH.find((l) => l === o.loc && l !== 'tat-ca') as LocNhanh | undefined;
+  if (loc) {
+    const khan = loc === 'khan' ? tungKhan(ds) : null;
+    ds = ds.filter((v) => khopLocNhanh({ due: v.due, urgency: !v.dung ? 'overdue' : v.due?.slice(0, 10) === homNay ? 'today' : 'normal', khan: khan?.has(v.key) }, loc, homNay));
+  }
+  const demLoc = loc && demNhom();
   if (o.nhom && o.nhom !== 'tat-ca') ds = ds.filter((v) => nhomCua(v) === o.nhom);
   const khoa = (v: ViecXong) => `${v.xong}|${v.key}`;
   ds.sort((a, b) => khoa(b).localeCompare(khoa(a)));
   if (o.sau) ds = ds.filter((v) => khoa(v) < o.sau!);
   const trang = ds.slice(0, DA_XONG_LUOT);
-  return { ds: trang, dem, tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
+  return { ds: trang, dem, ...(demLoc && { demLoc }), tiep: ds.length > DA_XONG_LUOT ? khoa(trang.at(-1)!) : null, tu: w.tu, den: w.den };
 }

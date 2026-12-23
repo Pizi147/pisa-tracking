@@ -5,8 +5,8 @@ import { taoKhoDx } from './vuaXong.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 
 /** N142: một lượt `GET /my-work/da-xong` — dòng gọn (khoá, nhóm, tên, lớp, HV, `xong`), `dem` số khớp theo nhóm (tab), `tiep` con trỏ lượt sau. */
-type TrangDx = { ds: Partial<WorkItem>[]; dem: Record<string, number>; tiep: string | null };
-export type DaXongTai = { ds: WorkItem[] | null; dem: Record<string, number> | null; tiep: string | null; loi: boolean; dangThem: boolean;
+type TrangDx = { ds: Partial<WorkItem>[]; dem: Record<string, number>; /** đang lọc hạn: số khớp cả hạn (`dem` thì chưa áp) */ demLoc?: Record<string, number>; tiep: string | null };
+export type DaXongTai = { ds: WorkItem[] | null; dem: Record<string, number> | null; demLoc: Record<string, number> | null; tiep: string | null; loi: boolean; dangThem: boolean;
   /** N203 (P3): lượt "Xem thêm" lỗi — báo ngay dưới nút (toast che mất nút ở cuối trang); bấm lại / đổi đường thì xoá. */ loiThem: boolean; xemThem: () => void; reload: () => void;
   /** N377: việc của phiên mà `dem` đã đếm (chỉ khi truyền `phien`). */ daCo: ReadonlySet<string> };
 
@@ -77,5 +77,5 @@ export function useDaXong(duong: string | null, phien?: PhienDx): DaXongTai {
       .catch(() => setLoiThem(true))
       .finally(() => setDangThem(false));
   };
-  return { ds, dem: dau.data?.dem ?? null, tiep, loi: !!dau.error, dangThem, loiThem, xemThem, reload: dau.reload, daCo: giu.daCo };
+  return { ds, dem: dau.data?.dem ?? null, demLoc: dau.data?.demLoc ?? dau.data?.dem ?? null, tiep, loi: !!dau.error, dangThem, loiThem, xemThem, reload: dau.reload, daCo: giu.daCo };
 }

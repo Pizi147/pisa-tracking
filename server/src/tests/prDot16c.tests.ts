@@ -14,6 +14,8 @@ export async function runPrDot16cTests(t: YThucTestKit) {
   const i18n: any = await import('../../../shared/i18n/en.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const quyen: any = await import('../permissions.ts');
+  const xong: any = await import('../phanTich/viecDaXong.ts');
+  const gv: any = await import('../worklist/giaoViec.ts');
   const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
 
   /* ---------------------------------------------------------------- Việc 7 (N377) */
@@ -79,10 +81,41 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     assert(vx.matNgoaiPhien(s('a', 'b'), s('a'), s('b')) === false && vx.matNgoaiPhien(s('a'), s('a', 'c'), s()) === false, 'phiên vừa làm b, hoặc thêm việc mới');
   });
 
-  check('D16c-7 · Số đầu trang ở Tất cả là "–" tới khi đủ số; lọc theo hạn hoặc một loại việc thì không kèm việc đã xong', () => {
+  check('D16c-7 · Số đầu trang ở Tất cả là "–" tới khi đủ số; lọc theo hạn, Khẩn cấp hay một loại việc vẫn kèm việc đã xong khớp (chủ SP 24/12)', () => {
     assert(cv.includes("n: xongKhop === null ? null : tong.n + xongKhop"), 'không ghi tạm số chưa xong');
-    assert(cv.includes("const xemXong = tt === 'da' || (tt === 'tat' && loc === 'tat-ca' && !loai);"), 'việc đã xong không thuộc Quá hạn, Khẩn cấp, một loại việc');
-    assert(cv.includes("const xongKhop = !xemXong ? 0 : xongCuaTab('tat-ca');") && cv.includes('if (xemXong) {'), 'đầu trang và cột cùng một điều kiện');
+    assert(cv.includes("const xemXong = tt !== 'chua';") && cv.includes('const coMucDx = laViec && !!data;'), 'mọi bộ lọc đều tải việc đã xong');
+    for (const x of ["if (loai) qsDx.set('loai', loai);", "if (loc !== 'tat-ca') qsDx.set('loc', loc);", "if (khung !== 'tat-ca') qsDx.set('khung', khung);", "qsDx.set('nhom', tabVe);"]) assert(cv.includes(x), `gửi máy chủ: ${x}`);
+    assert(cv.includes("const khoaTim = `${tim}|${lopLoc ?? ''}|${nguoi}|${khung}|${loc}|${loai ?? ''}`;"), 'đổi bộ lọc thì không dùng số của bộ lọc trước');
+    assert(!/khopTim\(x\) && cuaLopLoc\(x\)/.test(cv) && cv.includes('vuaXong.filter((x) => theoKhung([x]).length > 0 && khopLocNhanh(x, loc, homNay))'), 'việc vừa xong trong phiên cũng theo bộ lọc');
+    assert(cv.includes("const xongKhop = !xemXong ? 0 : xongCuaTab('tat-ca', loc === 'khan' ? demLocDx : demDx);") && cv.includes('if (xemXong) {'), 'đầu trang và cột cùng một điều kiện');
+  });
+
+  check('D16c-7 · Việc đã xong theo bộ lọc (chủ SP 24/12): một loại việc, xong trễ hạn, hạn tuần này, khung lớp; số khớp từng dòng', () => {
+    const dx = (p: any, o: any) => { const out: any[] = []; let sau: string | undefined, dem: any; do { const r = xong.daXongCua(p, { ...o, sau }); if (!sau && o.loc) { const { loc: _bo, ...k } = o; assert(JSON.stringify(r.dem) === JSON.stringify(xong.daXongCua(p, k).dem), 'số trên cột chưa áp lọc hạn, như việc đang làm'); } dem ??= r.demLoc ?? r.dem; out.push(...r.ds); sau = r.tiep ?? undefined; } while (sau); return { ds: out, n: Object.values(dem as Record<string, number>).reduce((a, b) => a + b, 0) }; };
+    const khoa = (ds: any[]) => ds.map((x) => x.key + x.xong).join();
+    let tre = 0, loaiN = 0, tuan = 0;
+    for (const p of Object.values(t.P) as any[]) {
+      const het = dx(p, {}).ds;
+      const so = (ten: string, o: any, dung: (x: any) => boolean) => { const r = dx(p, o), muon = het.filter(dung); assert(khoa(r.ds) === khoa(muon) && r.n === muon.length, `${ten}: ${r.ds.length} dòng, số ${r.n}, phải ${muon.length}`); return muon.length; };
+      tre += so('Quá hạn = xong trễ hạn', { loc: 'qua-han' }, (x) => !x.dung);
+      tuan += so('Tuần này', { loc: 'tuan-nay' }, (x) => d.khopLocNhanh({ urgency: 'normal', due: x.due }, 'tuan-nay', t.TODAY));
+      for (const g of new Set(het.map((x) => x.group))) loaiN += so(`loại ${g}`, { loai: g }, (x) => x.group === g);
+      so('Fast Track', { khung: 'ft' }, (x) => !x.khung || x.khung === 'ft');
+      so('loại + trễ', { loai: het[0]?.group ?? 'cause', loc: 'qua-han' }, (x) => x.group === (het[0]?.group ?? 'cause') && !x.dung);
+    }
+    assert(tre > 0 && loaiN > 0 && tuan >= 0, `seed: trễ ${tre}, theo loại ${loaiN}`);
+  });
+
+  check('D16c-7 · Khẩn cấp: chỉ việc đã xong từng bật Khẩn cấp; tên dòng không đổi', () => {
+    const p = (Object.values(t.P) as any[]).find((x) => xong.daXongCua(x, {}).ds.some((y: any) => !y.khungViec && y.group === 'score')) ?? (Object.values(t.P) as any[]).find((x) => xong.daXongCua(x, {}).ds.length)!;
+    const truoc = xong.daXongCua(p, { loc: 'khan' }).ds.length, x = xong.daXongCua(p, {}).ds[0];
+    const g = gv.giaoCuaDong(x), chay = g ? [`INSERT INTO viec_khan (loai, ref_id, luc) VALUES (?, ?, '2026-01-01')`, g[0], g[1]] : [`INSERT INTO viec_khan_dong (khoa, han, luc) VALUES (?, ?, '2026-01-01')`, d.khoaCoKhan(x.key), x.due];
+    conn.exec('SAVEPOINT d16c');
+    try {
+      conn.prepare(chay[0]).run(...chay.slice(1));
+      const sau = xong.daXongCua(p, { loc: 'khan' }).ds;
+      assert(sau.length === truoc + 1 && sau.some((y: any) => y.key === x.key && y.tieuDe === x.tieuDe), `${truoc} → ${sau.length} (${x.key})`);
+    } finally { conn.exec('ROLLBACK TO d16c; RELEASE d16c'); }
   });
 
   check('D16c-7 · Đang tải việc đã xong: không báo hết việc; chưa có phạm vi thì vẫn nói rõ; tìm không khớp gì vẫn sang được Lưu trữ', () => {
