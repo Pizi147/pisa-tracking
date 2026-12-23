@@ -20,7 +20,7 @@ Khung: `thiet-ke/v59/tai-khoan-binh-luan.html` mục `anh`, `cx`, `cu`. Ảnh c�
 Khác khung có chủ ý:
 - Bảng HV cũ dùng đúng cột của bảng đang có (thêm Kết quả, Ngày thi; W một cột). Khung chỉ vẽ mẫu.
 - Hàng HV cũ mọi chữ một màu phụ, không ✓ / ✗ màu; nhãn SOS chỉ còn viền, vì nền đậm thì chữ phụ không đọc được.
-- Hồ sơ HV mở từ "Lớp khác" ghi "Chỉ xem"; khối bình luận chỉ đọc, chưa có bình luận thì ẩn cả khối.
+- Hồ sơ HV mở từ "Lớp khác" ghi "Chỉ xem"; khối bình luận chỉ đọc hay viết được tính theo từng việc (người giữ Case, PA vẫn viết được); chỉ đọc mà chưa có bình luận thì ẩn cả khối.
 
 ## Thao tác TRƯỚC → SAU
 
@@ -34,7 +34,7 @@ Khác khung có chủ ý:
 | GV thôi lớp: lớp mất khỏi danh sách, chỉ còn vào bằng link | Nằm ở nhóm "Lớp cũ" cuối danh sách, ghi "đến dd/mm/yy" |
 | HV chuyển đi: mất khỏi hồ sơ lớp ngay | Nằm ở nhóm "HV cũ" cuối bảng trong hạn 30 ngày |
 | GV chỉ tìm được HV lớp mình | Tìm được cả HV lớp khác cùng chi nhánh, mở ra chỉ xem |
-| Bình luận: chỉ Trả lời | Thêm năm cảm xúc, bấm lại để bỏ |
+| Bình luận: chỉ Trả lời | Thêm năm cảm xúc, bấm lại để bỏ; người viết nhận một tin chuông mỗi bình luận, gộp người thả (chủ SP 24/12, khung không vẽ) |
 | Người chỉ có chữ tắt tên | Có ảnh nếu đã đặt; chưa đặt thì vẫn chữ tắt |
 | Đổi thông tin ở Hồ sơ cá nhân | Thêm Đổi ảnh, Bỏ ảnh, có Hoàn tác |
 | Trả lời, sửa, xoá, Hoàn tác xoá bình luận, @ nhắc người, đính kèm | Giữ nguyên |
@@ -51,10 +51,11 @@ Nhóm áp dụng: F (quyền), G4 (dữ liệu mồ côi), I (thêm bảng, cộ
 | D3 | Thả cảm xúc lưu ngay, chữ đang gõ còn; lỗi mạng thì trả lại số cũ và báo lỗi. Đổi người viết khi đang gõ: chữ còn nguyên | lượt bấm thử; `sua5/1f-theo-doi-da-doi` |
 | E1, E5 | Đổi người viết, đổi ảnh, bỏ ảnh, xoá bình luận đều có Hoàn tác; Hoàn tác trả đủ | `D14-2a`, `sua5/1g-hoan-tac`, `D14-6c`, `D14-5b`, `D14-5c` |
 | F1 | Chặn duy nhất thêm vào là "chỉ xem" ở hồ sơ HV lớp khác, đúng N368 ④ | – |
-| F3 | Web ẩn / hiện khớp máy chủ: gọi thẳng đường ghi vẫn 403; chỉ 31 đường GET mở | `D14-4a`, `D14-4b`, `D14-4d`, `D14-4e`, `D14-2c`, `D14-5b`, `D14-6d` |
+| F3 | Web ẩn / hiện khớp máy chủ: gọi thẳng đường ghi vẫn 403; chỉ 31 đường GET và `POST /dich` (chỉ đọc) mở | `D14-4a`, `D14-4b`, `D14-4d`, `D14-4e`, `D14-2c`, `D14-5b`, `D14-6d` |
 | F2 | Hồ sơ mở từ "Lớp khác" ghi "Chỉ xem" ở đầu trang, không bày nút ghi | `v4-ho-so`, `D14-4a` |
 | G3, G4 | HV quay lại lớp thì hết là HV cũ; xoá cứng bình luận thì cảm xúc đi theo, khôi phục thì về | `D14-3c`, `D14-5c` |
 | H1 | Các nơi dùng chung một hàm cho lớp cũ, HV cũ, tìm HV lớp khác. Nhóm "Lớp cũ", "HV cũ", "Lớp khác" không vào sĩ số, chip, chuông, Xuất Excel | `D14-3a`, `D14-3b`, `D14-4d` |
+| H, D1 (chuông cảm xúc) | Một tin mỗi bình luận, không nhân theo số người thả; link theo vai: người phụ trách `?viec=`, người theo dõi `?theo-doi=`, kèm `&bl=` tới đúng bình luận; người không còn xem được việc không nhận | `D14-5a`, `D14-5e` đến `D14-5h`, `7-chuong-cam-xuc` |
 | H3 | Đổi ảnh, thả cảm xúc xong thì chỗ khác cập nhật, không tải lại trang | lượt bấm thử |
 | I1 | Chỉ thêm bảng `viec_binh_luan_cam_xuc`, cột `users.anh`, `users.anh_truoc`; bản chép giữ đủ dữ liệu | nâng cấp cấu trúc trên bản chép, mã 0 |
 | U1, U5, U6 | Việc của tôi, nút chính không đổi chỗ; không thêm khối rỗng | `v5-binh-luan`, `xem-viec-27` |

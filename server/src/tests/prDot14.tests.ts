@@ -21,7 +21,7 @@ const DUONG_MO_CA_CN = [
 export async function runPrDot14Tests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P, classId } = t as any;
   console.log('\nĐợt 14 · đổi người Báo cáo PH · lớp cũ, HV cũ · tìm HV cùng chi nhánh · cảm xúc · ảnh đại diện');
-  const { xoaNho, chayTrongRequest, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, chayTrongRequest, nhoCaRequest, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const ghiDe: any = await import('../worklist/ghiDe.ts');
@@ -293,6 +293,8 @@ export async function runPrDot14Tests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- Việc 5 · N360 cảm xúc bình luận
   const bl: any = await import('../worklist/binhLuan.ts');
+  const tb: any = await import('../platform/thongBao.ts');
+  const md: any = await import('../migrate/prDot14.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const lai = (p: any) => { xoaNho(); return loadPrincipal(p.userId); };
@@ -306,7 +308,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const vietBl = (p: any, id: number, chu = 'PH nghe máy sau 20:00') => bl.vietBinhLuan(lai(p), 'bao_ph', id, { noiDung: chu }).id as number;
   const tha = (p: any, b: number, loai: string, bat = true) => bl.datCamXuc(lai(p), b, loai, bat) as any[];
   const cxCua = (p: any, id: number, b: number) => (bl.dsBinhLuan(lai(p), 'bao_ph', id) as any[]).find((x) => x.id === b)?.camXuc;
-  const demCx = () => mot('SELECT COUNT(*) AS n FROM viec_binh_luan_cam_xuc').n as number;
+  const demCx = () => mot('SELECT COUNT(*) AS n FROM viec_binh_luan_cam_xuc WHERE bo_luc IS NULL').n as number;
 
   check('D14-5a · hai người thả cùng loại ra 2; một người gửi hai lần vẫn 1; tắt về 0 thì hết ô; đúng thứ tự năm loại; tự thả không chuông, bỏ hết thì gỡ chuông, không Theo dõi, không nhật ký', () => thu(() => {
     const { id } = viecPh(), b = vietBl(P.coreTeacher, id);
@@ -328,7 +330,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(dem() === truoc, 'không được sinh chuông / theo dõi / nhật ký');
   }));
 
-  check('D14-5e · chủ SP 24/12 "Thêm chuông": một tin mỗi bình luận cho người viết, gộp người, mở đúng bình luận; người mới thả thì tin về chưa đọc; bỏ thì sửa chữ, hết người mà chưa đọc thì gỡ', () => thu(() => {
+  check('D14-5e · chủ SP 24/12 "Thêm chuông": một tin mỗi bình luận cho người viết, gộp người, mở đúng bình luận; người mới thả thì tin về chưa đọc; bỏ thì sửa chữ, hết người mà chưa đọc thì gỡ; bật tắt lại không làm tin đã đọc sáng', () => thu(() => {
     const { id } = viecPh(), b = vietBl(P.coreTeacher, id), gv = P.coreTeacher.userId;
     const tin = () => tat("SELECT user_id, title, body, duong, read_at, created_at FROM notifications WHERE dedup_key = ?", `bl:cx:${b}`) as any[];
     const dau = (x: any) => String(x.title).split(' · ')[0];
@@ -353,6 +355,13 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     conn.prepare("UPDATE notifications SET read_at = '2026-12-01' WHERE dedup_key = ?").run(`bl:cx:${b}`);
     tha(P.mbManager, b, 'thich', false);
     assert(tin().length === 1, 'đã đọc: giữ làm lịch sử');
+    tha(P.mbManager, b, 'thich'); tha(P.mbManager, b, 'vui');
+    assert(tin().length === 1 && tin()[0].read_at === '2026-12-01' && tin()[0].title === tieu, `đã đọc, cùng người bật tắt lại: không sáng, không thêm tin: ${JSON.stringify(tin())}`);
+    tha(P.admin, b, 'thich');
+    assert(tin().length === 1 && tin()[0].read_at === '2026-12-01', 'người từng thả rồi bỏ, nay thả lại: không phải người mới');
+    const gv2 = loadPrincipal(P.w1Teacher.userId);
+    tha(gv2, b, 'thich');
+    assert(tin().length === 1 && !tin()[0].read_at && dau(tin()[0]) === `${gv2.fullName} và 2 người khác đã thả cảm xúc`, `người mới: về chưa đọc: ${JSON.stringify(tin())}`);
     const t1 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan và 2 người khác đã thả cảm xúc · Trao đổi với PH · HV A', ten_hv: 'HV A' }), t2 = dm.truongTin({ kind: 'giao_viec', title: 'Cô Lan đã thả cảm xúc · Bàn giao' });
     assert(t1.loai === 'Thả cảm xúc' && t1.ai === 'Cô Lan và 2 người khác' && t1.viec === 'Trao đổi với PH' && t1.hv === 'HV A' && t2.ai === 'Cô Lan' && t2.viec === 'Bàn giao', `chuông tách trường: ${JSON.stringify([t1, t2])}`);
   }));
@@ -371,6 +380,44 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     conn.prepare("UPDATE users SET status = 'disabled' WHERE id = ?").run(cs.o); xoaNho();
     tha(P.admin, b3, 'thich');
     assert(tin(b3).length === 0, 'tài khoản đã khoá: không chuông');
+  }));
+
+  check('D14-5g · chuông cảm xúc: xoá bình luận thì tin mất, Hoàn tác thì như cũ; không đẩy điện thoại, không vào Công việc; đọc chuông không thêm câu; số câu của đường thả', () => thu(() => {
+    const { id } = viecPh(), b = vietBl(P.coreTeacher, id), gv = P.coreTeacher.userId;
+    const doc = (fn: () => any) => { const c0 = soCauSql(); const kq = fn(); return { kq, cau: soCauSql() - c0 }; };
+    const chuong = () => { xoaNho(); return doc(() => tb.thongBaoCua(gv)); }, chuaDoc = () => { xoaNho(); return doc(() => tb.tinChuaDoc(gv)); };
+    const coTin = () => (chuong().kq as any[]).filter((x) => x.dedup_key === `bl:cx:${b}`).length;
+    const viec = () => (mw.myWork(lai(P.coreTeacher)).items as any[]).length;
+    const c1 = chuong().cau, d1 = chuaDoc(), v1 = viec();
+    const lanThu = (p: any, loai: string, bat = true) => { const q = lai(p); return doc(() => bl.datCamXuc(q, b, loai, bat)).cau; };
+    const tuTha = lanThu(P.coreTeacher, 'vui'), themLoai0 = lanThu(P.coreTeacher, 'thich');
+    /* Khoá đẩy giả: tin nhóm `viec` sẽ vào hàng chờ của request; tin này thì không. */
+    const khoa = { VAPID_PUBLIC_KEY: 'x', VAPID_PRIVATE_KEY: 'x', VAPID_SUBJECT: 'mailto:x@example.com' }, cuKhoa = Object.keys(khoa).map((k) => [k, process.env[k]] as const);
+    let hang = -1, moiNguoi = 0;
+    Object.assign(process.env, khoa);
+    try { chayTrongRequest('POST', () => { const c0 = soCauSql(); bl.datCamXuc(loadPrincipal(P.mbManager.userId), b, 'thich', true); moiNguoi = soCauSql() - c0; hang = nhoCaRequest('dayTin:hangCho', () => []).length; }); }
+    finally { for (const [k, v] of cuKhoa) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    assert(hang === 0, 'không đẩy điện thoại');
+    const themLoai = lanThu(P.mbManager, 'vui'), boLoai = lanThu(P.mbManager, 'vui', false);
+    console.log(`      số câu đường thả: tự thả ${tuTha} / ${themLoai0} · người mới ${moiNguoi} (kèm nạp quyền) · thêm loại ${themLoai} · bỏ ${boLoai}`);
+    assert(coTin() === 1 && chuong().cau === c1 && chuaDoc().cau === d1.cau && chuaDoc().kq.n === d1.kq.n + 1, `đọc chuông: ${c1} → ${chuong().cau} câu, chưa đọc ${d1.kq.n} → ${chuaDoc().kq.n}`);
+    assert(viec() === v1, 'không vào Công việc');
+    assert(themLoai <= tuTha + 2 && boLoai <= tuTha + 2, `thêm / bỏ loại chỉ thêm hai câu: ${tuTha} → ${themLoai}, ${boLoai}`);
+    bl.xoaBinhLuan(lai(P.coreTeacher), b, true);
+    assert(coTin() === 0 && chuaDoc().kq.n === d1.kq.n, 'xoá bình luận: tin mất ở chuông và số chưa đọc');
+    tb.docHet(gv, '2026-12-02');
+    bl.xoaBinhLuan(lai(P.coreTeacher), b, false);
+    assert(coTin() === 1 && chuaDoc().kq.n === 1, 'Hoàn tác: tin về, vẫn chưa đọc dù vừa "Đọc hết"');
+  }));
+
+  check('D14-5h · nâng cấp bảng cảm xúc: bảng cũ thiếu cột `bo_luc` thì thêm, giữ dòng; chạy lần hai không làm gì', () => thu(() => {
+    const b = vietBl(P.coreTeacher, viecPh().id);
+    conn.exec('DROP TABLE viec_binh_luan_cam_xuc');
+    conn.exec('CREATE TABLE viec_binh_luan_cam_xuc (binh_luan_id INTEGER NOT NULL REFERENCES viec_binh_luan(id) ON DELETE CASCADE, nguoi_id INTEGER NOT NULL REFERENCES users(id), loai TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY (binh_luan_id, nguoi_id, loai))');
+    conn.prepare("INSERT INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, 'thich', '2026-12-01')").run(b, P.mbManager.userId);
+    const m1: string[] = [], m2: string[] = [];
+    md.migratePrDot14(conn, m1); md.migratePrDot14(conn, m2);
+    assert(m1.length === 1 && m2.length === 0 && demCx() === 1 && mot('SELECT bo_luc FROM viec_binh_luan_cam_xuc').bo_luc === null, JSON.stringify([m1, m2]));
   }));
 
   check('D14-5b · người không xem được việc 403; bình luận đã xoá / không có 404; loại lạ, bat không phải đúng-sai 400; khôi phục bình luận thì cảm xúc còn', () => thu(() => {

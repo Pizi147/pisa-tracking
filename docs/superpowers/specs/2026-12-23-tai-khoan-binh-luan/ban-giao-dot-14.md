@@ -1,6 +1,6 @@
 # Bàn giao Đợt 14 · Báo cáo PH, lớp cũ, HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện
 
-Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR. Đã gộp Đợt 13 (`5003111ac`), check đầy đủ: mục "Gộp Đợt 13 và check". Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
+Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR. Đã gộp Đợt 13 tới `4021ab4cb` (đã có main, Đợt 17, Đợt 19) ở `6c121e5b8`, check đầy đủ: mục "Gộp Đợt 13 và check". Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
 
 ## Việc xong
 
@@ -13,12 +13,28 @@ Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR. Đã gộp Đợt 
 | 6 · N369 | `fcdec738f`, `3314b2828` | Ảnh đại diện: đổi, cắt, bỏ, Hoàn tác |
 | 4 · N368 ④ | `e52cfca47` | GV tìm và xem hồ sơ HV lớp khác cùng chi nhánh, chỉ xem |
 | 2b · N388 ① | `64b04ea2f` | Đầu cột Báo cáo PH ghi người đang được giao |
+| 5b · chủ SP 24/12 | `e5a4bd4a4` | Chuông cho người viết khi có người thả cảm xúc |
 
 ## Chủ SP đã quyết (N388, 23/12 tối: "duyệt hết nhé")
 
 - **Đầu cột tab Báo cáo PH:** ghi người đang được giao. Đã làm, `64b04ea2f`. Cột hai người mà đổi một thì "A, B" thành "C, B"; giao cho người đã có trong cột thì ghi một lần; "Bạn" chỉ khi cột có đúng một người và là người xem. Tab Báo cáo và Theo dõi Báo cáo PH dùng chung một hàm (`nguoiDangGiu`), quyền viết không đổi.
 - **GV cùng chi nhánh xem HV lớp khác:** giữ như đã làm. Đọc được Phối hợp SOS, tuyến việc, lộ trình, email, ngày sinh; không thấy số điện thoại, không sửa được gì. Bốn phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`, `prS4f`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn.
 - **HV rời lớp trước ngày GV vào:** cho bấm mở hồ sơ nếu HV còn cùng chi nhánh. KHÔNG làm ở đợt này, để đợt sau.
+
+## Chuông cảm xúc (N393, chủ SP 24/12)
+
+Nguyên văn: "cảm xúc có thông báo chứ nhỉ?", rồi "Thêm chuông" khi được hỏi. Thay ý "không chuông" ở N368 và ở Việc 5 của kế hoạch.
+
+- Chỉ người viết bình luận nhận. Tự thả thì không báo. Người viết không còn xem được việc hoặc đã nghỉ thì không có tin.
+- Mỗi bình luận một tin: "A và 2 người khác đã thả cảm xúc · tên việc", tên là người thả gần nhất. Bấm mở đúng bình luận.
+- Người chưa từng thả bình luận này mà thả thì tin về chưa đọc. Người đã từng thả (thêm loại khác, bỏ rồi thả lại) chỉ sửa tên và số, tin đã đọc không sáng lại. Tin đã gỡ mà có người thả lại thì có tin lại.
+- Xoá bình luận thì tin ẩn khỏi chuông và số chưa đọc; Hoàn tác thì hiện lại, giữ nguyên đã đọc hay chưa. Lọc ngay trong câu đọc chuông có sẵn.
+- Bỏ cảm xúc thì sửa lại tên và số. Không còn ai mà tin chưa đọc thì gỡ; đã đọc thì giữ.
+- Chỉ ở chuông, không đẩy ra điện thoại. Người viết đang theo dõi việc (không phụ trách) thấy tin ở cả tab "Đang theo dõi", như tin trả lời.
+- Bảng `viec_binh_luan_cam_xuc` thêm cột `bo_luc`: bỏ cảm xúc là ghi giờ bỏ, giữ dòng. Migrate `prDot14`, thử trên hai bản chép (bản gốc mới và bản đã có bảng cũ), mỗi bản hai lần: lần hai 0 bước, số HV, tin, bình luận, cảm xúc không đổi, 0 lỗi khoá ngoại.
+- Không vào Công việc; thư thứ Hai (`thuNhacViec.ts`) không đọc bảng tin nên không có.
+- Số câu của đường thả, đo trên dữ liệu phép kiểm: thả thêm loại 9 → 11, bỏ 9 → 11, người mới 10 → 20 (gồm nạp quyền của người viết để biết còn xem được việc không), tự thả 12 → 12. Câu đọc chuông và câu tin chưa đọc: số câu không đổi.
+- Mã: `baoCamXuc` (`binhLuan.ts`), khoá `bl:cx:*` ở `audit.ts`, `TIN_CX_BL_XOA` (`thongBao.ts`), nhãn "Thả cảm xúc" ở `shared/domain/chuong.ts`. Phép kiểm `D14-5a`, `D14-5e` đến `D14-5h` (đều đã thấy đỏ trước khi sửa, trừ `D14-5a`).
 
 ## Đường GET mở cho GV cùng chi nhánh (Việc 4)
 
@@ -55,6 +71,9 @@ Mặc định đóng; mỗi đường bật cờ `moXemCaCn` riêng. `D14-4d` so
 - `/students/:id/case-topics`
 - `/students/:id/hanh-trinh`
 - `/students/:id`
+
+Thêm đúng một đường POST: `/dich` (chỉ đọc chữ để dịch, không ghi).
+
 Không mở: `/students/:id/cycles`, `/handover`, `/suggested-mocks`, "Lịch sử sửa thông tin", `/lich-su`. HV ở Lưu trữ không hiện ở nhóm "Lớp khác".
 
 ## PTA cần biết
@@ -129,6 +148,15 @@ Cột có hai người (dựng trên bản chép, dữ liệu thật hiện khô
 Người từng giữ việc rồi giao đi (Đợt 8) trước đây vẫn thấy ô viết nhưng bấm gửi thì 403; nay cờ báo chỉ đọc nên không còn ô viết.
 
 Hai ca mới đỏ trước khi sửa, đạt sau khi sửa. Đã chạy các tệp phép kiểm liên quan, đo tốc độ, tsc web, build máy chủ và chín bước kiem-*: EXIT 0. Chưa chạy lại check đầy đủ; chạy sau khi gộp main.
+
+## Để bấm thử cuối
+
+Bấm một lượt sau khi chủ SP duyệt đợt (N392).
+
+- Nút Dịch ở hồ sơ "Chỉ xem", cả dòng "Cả lớp" của Tiến độ trên lớp: mới có phép kiểm, chưa bấm trên màn.
+- Hai người cùng thả một bình luận: người viết thấy một tin, bấm mở đúng bình luận; bỏ hết thì tin chưa đọc mất. Thử ở việc Trao đổi với PH, Case, việc Vận hành, SOS.
+- Người giữ Case của HV lớp khác viết được bình luận; người chỉ xem không có ô viết.
+- Các ca ở dòng "Chưa thử" cuối mục dưới.
 
 ## Người dùng bấm thử
 

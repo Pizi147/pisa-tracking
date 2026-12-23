@@ -176,7 +176,7 @@ function camXucCua(p: Principal, ids: readonly number[]): Map<number, CamXuc[]> 
   const kq = new Map<number, CamXuc[]>();
   if (!ids.length) return kq;
   const dong = db().prepare(`SELECT c.binh_luan_id AS b, c.loai, c.nguoi_id AS u, u.full_name AS ten FROM viec_binh_luan_cam_xuc c JOIN users u ON u.id = c.nguoi_id
-    WHERE c.binh_luan_id IN (${DS_JSON}) ORDER BY c.luc, u.full_name`).all(JSON.stringify(ids)) as { b: number; loai: string; u: number; ten: string | null }[];
+    WHERE c.binh_luan_id IN (${DS_JSON}) AND c.bo_luc IS NULL ORDER BY c.luc, u.full_name`).all(JSON.stringify(ids)) as { b: number; loai: string; u: number; ten: string | null }[];
   for (const b of new Set(dong.map((d) => d.b))) {
     kq.set(b, CAM_XUC.flatMap(([loai]) => {
       const ds = dong.filter((d) => d.b === b && d.loai === loai);
@@ -464,26 +464,31 @@ export function datCamXuc(p: Principal, blId: number, loai: unknown, bat: unknow
   if (congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id).chiDoc) throw forbidden('Việc này đã chuyển cho người khác — bạn chỉ xem.');
   if (r.xoa_luc) throw notFound('Bình luận này đã bị xoá.');
   return tx(() => {
-    const doi = (bat ? db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, nowIso())
-      : db().prepare('DELETE FROM viec_binh_luan_cam_xuc WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?').run(blId, p.userId, loai)).changes;
-    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat);
+    /* N393: bỏ = ghi `bo_luc`, giữ dòng — để biết người thả là MỚI hay chỉ bật tắt lại. */
+    const cua = 'WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?', luc = nowIso();
+    const them = bat && !!db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, luc).changes;
+    const doi = them || !!(bat ? db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = NULL, luc = ? ${cua} AND bo_luc IS NOT NULL`).run(luc, blId, p.userId, loai)
+      : db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = ? ${cua} AND bo_luc IS NULL`).run(luc, blId, p.userId, loai)).changes;
+    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat, them);
     return camXucCua(p, [blId]).get(blId) ?? [];
   });
 }
 
 /**
  * Chủ SP 24/12 ("Thêm chuông"): MỘT tin mỗi bình luận cho người viết, gộp người thả — "A và 2 người khác đã thả cảm xúc · việc", nhóm `biet` (không đẩy).
- * Người MỚI thả → tin về chưa đọc (`MOI_LAI` ở audit.ts); thả thêm / bỏ bớt → chỉ sửa chữ; hết người mà chưa đọc → gỡ. Người viết không còn đọc được việc / đã nghỉ: không tin.
+ * Người MỚI (chưa từng thả bình luận này) → tin về chưa đọc (`MOI_LAI` ở audit.ts); thả thêm / bỏ bớt / bật lại → chỉ sửa chữ (tin đã gỡ thì có lại); hết người mà chưa đọc → gỡ.
+ * Người viết không còn đọc được việc / đã nghỉ: không tin. Bình luận đã xoá: chuông tự ẩn tin (`TIN_CX_BL_XOA`, thongBao.ts).
  */
-function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean): void {
+function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean, them: boolean): void {
   const khoa = `bl:cx:${blId}`, u = r.nguoi_id, id = r.ref_id, DUOI = ' đã thả cảm xúc · ';
-  const ds = db().prepare(`SELECT c.nguoi_id AS u, us.full_name AS ten, COUNT(*) AS n FROM viec_binh_luan_cam_xuc c JOIN users us ON us.id = c.nguoi_id
-    WHERE c.binh_luan_id = ? AND c.nguoi_id <> ? GROUP BY c.nguoi_id ORDER BY MIN(c.luc) DESC, c.rowid DESC`).all(blId, u) as { u: number; ten: string | null; n: number }[];
+  const tung = db().prepare(`SELECT c.nguoi_id AS u, us.full_name AS ten, COUNT(*) AS n, MIN(CASE WHEN c.bo_luc IS NULL THEN c.luc END) AS tu FROM viec_binh_luan_cam_xuc c JOIN users us ON us.id = c.nguoi_id
+    WHERE c.binh_luan_id = ? AND c.nguoi_id <> ? GROUP BY c.nguoi_id ORDER BY tu DESC, c.rowid DESC`).all(blId, u) as { u: number; ten: string | null; n: number; tu: string | null }[];
+  const ds = tung.filter((d) => d.tu);
   if (!ds.length) { db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(u, khoa); return; }
   const dau = `${ds[0].ten ?? 'Ai đó'}${ds.length > 1 ? ` và ${ds.length - 1} người khác` : ''}${DUOI}`;
-  if (!bat || ds.find((d) => d.u === p.userId)?.n !== 1) {
-    db().prepare('UPDATE notifications SET title = ? || substr(title, instr(title, ?) + ?) WHERE user_id = ? AND dedup_key = ?').run(dau, DUOI, DUOI.length, u, khoa);
-    return;
+  if (!them || tung.find((d) => d.u === p.userId)?.n !== 1) {
+    const co = db().prepare('UPDATE notifications SET title = ? || substr(title, instr(title, ?) + ?) WHERE user_id = ? AND dedup_key = ?').run(dau, DUOI, DUOI.length, u, khoa).changes;
+    if (co || !bat) return;
   }
   if (!conLam(u)) return;
   const nguoiViet = loadPrincipal(u);
