@@ -225,6 +225,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     if (!coBpxl) assert(items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_xep_lich:${xep.id}`), 'chưa có BPXL → TVV của HV xếp lịch');
     const wCx = myWork(cx, {}) as any;
     assert(wCx.items.some((x: any) => x.key === `meeting_ket_qua:${kq.id}` && x.mine), 'CX có Kết quả meeting');
+    const dongHop = wCx.items.find((x: any) => x.key === `meeting_ket_qua:${kq.id}`), lc = mot('SELECT a.kind, a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = ?', aid), luot = (await import('../../../shared/domain/index.ts')).nhanDotNgan(lc.kind, lc.attempt_no);
+    assert(!!luot && dongHop.phu === luot, `Đợt 12 mục 30: dòng Kết quả họp ghi MT nào (hai lượt của một HV không nhìn giống nhau): ${dongHop.phu}`);
     assert(wCx.summary.total === wCx.dong.length && wCx.summary.mine === wCx.dong.filter((d: any) => d.mine).length && wCx.summary.viec >= 1, `CX thuần: summary khớp số dòng ${JSON.stringify(wCx.summary)}`);
     assert(!items(tvv, { chiNhom: NHOM_VIEC_TVV }).some((x) => x.key === `meeting_ket_qua:${kq.id}`), 'Kết quả meeting không phải việc của TVV');
     const td = theoDoi('meeting', kq.id);
