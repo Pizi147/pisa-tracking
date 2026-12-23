@@ -105,7 +105,7 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
   check('Đợt 12 mục 2 (F3) · xem hồ sơ HV nhờ lớp cũ / lớp sắp vào: web không gọi danh sách lớp đang học (người xem không có quyền lớp đó → 403)', () => {
     const s = fs.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8');
     const i = s.indexOf('dsDuPhong={');
-    assert(i > 0 && s.slice(i, s.indexOf('/roster?', i)).startsWith('dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async'), 'danh sách dự phòng vẫn gọi roster khi người xem chỉ có quyền lớp cũ / lớp sắp vào');
+    assert(i > 0 && s.slice(i, s.indexOf('/roster?', i)).startsWith('dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen && !data.viewer.chiXemCaCn ? async'), 'danh sách dự phòng vẫn gọi roster khi người xem chỉ có quyền lớp cũ / lớp sắp vào / cùng chi nhánh (N368 ④)');
   });
   check('Đợt 12 mục 22 (U5) · chỉ lọc lớp (không gõ tìm, đang xem Chưa hoàn thành): cột trái không thêm mục chỉ có việc đã xong', () => {
     const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');

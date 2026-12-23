@@ -1,5 +1,5 @@
 /**
- * N83 (chủ SP 30/11) — Báo cáo PH: người nhập mỗi phần theo số tuần giữ trong tháng của đợt (≥ 3 tuần → người đó; 2–2 / GV cũ < 3 → GV mới);
+ * N83, sửa bởi N359 (chủ SP 23/12) — Báo cáo PH: người nhập mỗi phần = người giữ NHIỀU TUẦN NHẤT trong tháng của đợt; bằng nhau → GV mới;
  * đợt Progress / Final / QL thêm → người giữ ở ngày mở đợt (PTA 30/11). Một hàm (`nguoiPhanDot`) cho tab, quyền viết, việc GV, Sắp tới, xuất.
  */
 export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows: any; conn: any; P: any; classId: (c: string) => number }) {
@@ -10,6 +10,7 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
   const mw: any = await import('../worklist/mywork.ts');
   const cfg: any = await import('../demoConfig.ts');
   const cdg: any = await import('../classes/chuDaGhi.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
   const { loadPrincipal }: any = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nN83 — Báo cáo PH: GV cũ / GV mới theo số tuần giữ trong tháng');
@@ -59,6 +60,27 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     assert(bc.nguoiPhanDot([
       { classId: 1, userId: 10, ten: 'A', k: 'speaking', tu: '2026-01-01', den: null }, { classId: 1, userId: 20, ten: 'B', k: 'speaking', tu: '2026-01-01', den: null },
     ], dot, '2026-11-30').get('speaking').length === 2, 'hai GV cùng phần');
+  });
+
+  check('N359-1 · đợt tháng: nhiều tuần nhất; bằng nhau → người giữ tuần muộn hơn; dạy song song cả tháng → cả hai; không ai → như cũ', () => {
+    const chay = (ym: string, ds: [number, number, number | null][]) => {   // [người, từ tuần thứ, tới trước tuần thứ (null = còn dạy)]
+      const w = tuanThang(ym);
+      return bc.nguoiPhanDot(ds.map(([id, tu, den]) => ({ classId: 1, userId: id, ten: String(id), k: 'speaking', tu: w[tu] ?? d.addDaysIso(w[w.length - 1], 7), den: den === null ? null : w[den] })),
+        { loai: 'thang', ma: `thang:${ym}`, mo: `${ym}-20`, han: `${ym}-28` }, '2027-02-01').get('speaking').map((x: any) => x.id).join();
+    };
+    const t4 = '2026-11', t5 = ['2026-08', '2026-09', '2026-10', '2026-12', '2027-01'].find((m) => tuanThang(m).length === 5)!;
+    const ca: [string, string, [number, number, number | null][], string][] = [
+      ['4 tuần 3–1', t4, [[1, 0, 3], [2, 3, null]], '1'],
+      ['4 tuần 2–2', t4, [[1, 0, 2], [2, 2, null]], '2'],
+      ['4 tuần 1–3', t4, [[1, 0, 1], [2, 1, null]], '2'],
+      ['5 tuần 2–2–1', t5, [[1, 0, 2], [2, 2, 4], [3, 4, null]], '2'],
+      ['5 tuần 2–trống–1–1', t5, [[1, 0, 2], [2, 3, 4], [3, 4, null]], '1'],
+      ['song song cả tháng', t4, [[1, 0, null], [2, 0, null]], '1,2'],
+      ['A cả tháng, B cùng dạy từ tuần 2', t4, [[1, 0, null], [2, 1, null]], '1'],
+      ['không ai trong tháng', t4, [[1, 9, null]], '1'],
+    ];
+    const sai = ca.map(([ten, ym, ds, muon]) => [ten, chay(ym, ds), muon]).filter(([, a, b]) => a !== b);
+    assert(!sai.length, sai.map((x) => `${x[0]}: ra ${x[1]}, cần ${x[2]}`).join(' · '));
   });
 
   /* Tích hợp: lớp FT MB, phần S — dòng cũ kết thúc ở tuần i của tháng đợt, GV khác nhận từ tuần đó. */
@@ -133,6 +155,20 @@ export async function runPrN83BcTests(t: { check: any; assert: any; assertThrows
     const sau = loadPrincipal(dongS.user_id);
     assert(!bc.quyenBc(sau, bc.docLop(lop)).gvCu().has(dot.ma), 'xong phần → đợt rời quyền GV cũ');
     assertThrows(() => bc.trangBaoCaoPh(sau, lop, dot.ma), /ngoài phạm vi|mình còn phải viết/, 'xong phần → GV cũ 403 ở đợt đó');
+  }));
+
+  check('N83-6 · Đợt 14 (bấm thử 23/12): GV cũ còn phần S được giao thêm phần của GV khác ở lớp cũ → mở, viết được đúng đợt + phần đó; phần khác vẫn 403', () => thu(() => {
+    const dot = bc.dotCuaLop(bc.docLop(lop)).ds.find((x: any) => x.loai === 'thang'), w = tuanThang(dot.ma.slice(6));
+    doiS(w[w.length - 1]);
+    cfg.setConfig('bc_ph_viec_gv_tu', dot.mo); xoaNho();
+    const cot = bc.trangBaoCaoPh(P.mbManager, lop, dot.ma).phan, gvL = cot.find((x: any) => x.khoa === 'listening').gv[0];
+    assert(gvL && gvL.id !== dongS.user_id, 'tiền đề: phần L có GV khác');
+    const cuaL = cot.filter((x: any) => x.gv.some((g: any) => g.id === gvL.id)).map((x: any) => x.khoa), ngoai = cot.map((x: any) => x.khoa).find((k: string) => k !== 'speaking' && !cuaL.includes(k));
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: `bc-ph:${gvL.id}:${lop}:${dot.ma}`, userId: dongS.user_id, phuTrachCu: null }); xoaNho();
+    const cu = loadPrincipal(dongS.user_id);
+    assert(bc.quyenBc(cu, bc.docLop(lop)).gvCu().get(dot.ma)?.has('speaking'), 'tiền đề: GV cũ còn phần S của mình');
+    for (const k of ['speaking', ...cuaL]) assert(bc.phanBaoCaoPh(cu, lop, dot.ma, k).viet, `${k}: GV cũ viết được`);
+    if (ngoai) assertThrows(() => bc.phanBaoCaoPh(cu, lop, dot.ma, ngoai), /phần mình viết/, 'phần không được giao vẫn 403');
   }));
 
   const homNayGoc = cfg.getConfig('demo_date');

@@ -27,7 +27,8 @@ export default {
     /* N223: lớp thẻ nội dung (.nd.bo · .nd-m.lop) + biến `tron` trùng phủ định JS. */ '!bo', '!lop', '!tron',
     /* N234 PR-C: lớp panel theo dõi BC (.tien .lon · .l1 .gvcn · .thieu-ds .phan / .em) trùng phủ định JS. */ '!lon', '!gvcn', '!phan', '!em',
     /* N349: lớp `.vang` (số vàng), `.nv-dong .l` / `.nv-dong.tay` (khung Nhắc việc) trùng phủ định JS. */ '!vang', '!l', '!tay',
-    /* N382: lớp `.pc-d .ten` / `.cuoi` (hộp Lưu phân công) trùng phủ định JS. */ '!ten', '!cuoi'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
+    /* N382: lớp `.pc-d .ten` / `.cuoi` (hộp Lưu phân công) trùng phủ định JS. */ '!ten', '!cuoi',
+    /* N360: lớp `.cx .e` (mặt cảm xúc bình luận) trùng phủ định JS. */ '!e'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
   theme: {
     /*
      * NHẸ HƠN (chủ SP 22/11, thay NEN-TYPO-MAU): THANG CHỮ 12 · 13 · 14 · 16 · 20 · 26 — đặt `fontSize` (không extend) để lớp ngoài thang không sinh được.

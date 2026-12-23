@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -270,7 +270,8 @@ export function rosterIds(p: Principal, classId: number) {
   return hocVienCuaLop(p, classId).students.map((s) => ({ id: s.id as number, fullName: s.full_name as string, archived: !!s.archived_at }));
 }
 
-function hocVienCuaLop(p: Principal, classId: number, q?: string) {
+/** `ghiDanh` (N359 ③): đúng các ghi danh này (HV cũ — `hvCuCuaLop`) thay cho HV đang học của lớp. */
+function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: number[]) {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
   const cls = (coNho() ? lopDayDu().get(classId) : conn.prepare('SELECT status, lich_mt, route FROM classes WHERE id = ?').get(classId)) as any;   // TL-HVL: GET đọc bảng lớp đã nhớ
@@ -298,14 +299,15 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string) {
               WHERE e.class_id = ?`;
   /* GV-CU-BO-TRO (chủ SP 13/11, A): em đã chuyển mà người xem đang dạy PA Bổ trợ miễn phí của em (`p.boTro`, đọc cùng câu phiên) vẫn ở lớp cũ chưa kết thúc —
      dòng "Đã chuyển · đang bổ trợ ›" dẫn về hồ sơ HV (lối vào của GV cũ). Lớp đã kết thúc vốn có mọi em. */
-  const boTroSid = finished ? [] : [...new Set((p.boTro ?? []).map((b) => b.studentId))];
-  sql += finished
+  const boTroSid = finished || ghiDanh ? [] : [...new Set((p.boTro ?? []).map((b) => b.studentId))];
+  sql += ghiDanh ? ` AND e.id IN (${DS_JSON})` : finished
     ? ` AND e.id IN (SELECT MAX(id) FROM enrollments WHERE class_id = ? GROUP BY student_id)`
     : boTroSid.length
       ? ` AND (e.status = 'active' OR (e.status = 'transferred' AND s.id IN (${boTroSid.map(() => '?').join(',')})
            AND e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.class_id = e.class_id AND x.student_id = s.id)))`
       : ` AND e.status = 'active'`;
-  if (finished) params.push(classId);
+  if (ghiDanh) params.push(JSON.stringify(ghiDanh));
+  else if (finished) params.push(classId);
   else params.push(...boTroSid);
   if (q?.trim()) {
     sql += ' AND (s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)';
@@ -324,7 +326,26 @@ type ThiThatMoc = { ngay: string | null; l: number | null; r: number | null; w: 
  * Mỗi em kèm tiến trình MT gọn để không phải mở chi tiết mới biết đang ở đâu.
  */
 export function classRoster(p: Principal, classId: number, q?: string) {
-  const { conn, finished, students, lop } = hocVienCuaLop(p, classId, q);
+  return dongRoster(p, classId, hocVienCuaLop(p, classId, q));
+}
+
+/**
+ * N359 ③: nhóm "HV cũ" cuối bảng HV của hồ sơ lớp — GV, GVCN đang dạy lớp thấy HV vừa rời lớp (`hvRoiLop`), cùng các cột, đọc như lớp đã kết thúc (chỉ bài của
+ * chính lớp này). ĐƯỜNG RIÊNG, không nhét vào `classRoster`: sĩ số, trung bình, SOS, lưới Nhập điểm, Báo cáo PH, Excel, Chọn nhiều đọc mảng đó.
+ * HV đang hiện nhờ bổ trợ (`dangBoTro`) giữ chỗ cũ, không hiện hai lần.
+ */
+export function hvCuCuaLop(p: Principal, classId: number) {
+  require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  if (lopDayDu().get(classId)?.status === 'finished') return [];   // lớp đã kết thúc: bảng chính vốn có mọi HV từng học
+  const cu = new Map(hvRoiLop(p, classId).filter((r) => !p.boTro?.some((b) => b.studentId === r.studentId)).map((r) => [r.studentId, r]));
+  if (!cu.size) return [];
+  return dongRoster(p, classId, { ...hocVienCuaLop(p, classId, undefined, [...cu.values()].map((r) => r.ghiDanh)), finished: true }).map((d) => {
+    const r = cu.get(d.id)!;
+    return { ...d, ketThucVi: null, ...(r.daDay || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: d.id }) ? {} : { xemHoSo: false }), hvCu: { lopMoi: r.lopMoi, den: r.den } };
+  });
+}
+
+function dongRoster(p: Principal, classId: number, { conn, finished, students, lop }: ReturnType<typeof hocVienCuaLop>) {
   if (!students.length) return [];
   const sids = students.map((s) => s.id);
   const ph = DS_JSON, json = JSON.stringify(sids);   // S5: một tham số JSON

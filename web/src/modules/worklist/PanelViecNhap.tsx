@@ -19,6 +19,7 @@ import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { HANG_MUC_CV, HOP_DON_VI_BAT, NHOM_VIEC_LABEL, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, nhomCuaMucCv, type NguoiChon, type NhomViec as NhomCv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { NganViecVanHanh, THU_DU, THU_NGAN, useTimNguoi } from './MgmtTasksPage.tsx';
 import { tenHangMuc, type NhomViec } from './NhomViec.tsx';
 
@@ -262,7 +263,7 @@ function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
     <div role="group" aria-label={con ? t('Người thực hiện, hạn, theo dõi') : t('Phụ trách, hạn, theo dõi')} className={`kgv vt-kgv ${con ? 'vt-kgv-con' : ''}`}>
       <span className="kgv-o kgv-pt"><span className="kgv-nhan">{nhanNg}{sao}</span>
         <span className="kgv-gt">
-          <ONutNguoi key={String(con)} chu={tenNg} trong={t('Chọn người')} sai={bam && !v.nguoi} nhan={con ? nhanNg : t('Phụ trách (bắt buộc)')}>
+          <ONutNguoi key={String(con)} chu={tenNg} anh={v.nguoi?.kieu === 'toi' ? { id: toi?.id, ten: toi?.ten ?? tenNg } : v.nguoi?.kieu === 'tai_khoan' ? v.nguoi : undefined} trong={t('Chọn người')} sai={bam && !v.nguoi} nhan={con ? nhanNg : t('Phụ trách (bắt buộc)')}>
             {(dong, roi) => <ChonNguoi value={null} onBlur={roi} onChange={(n) => { doi({ nguoi: n }); if (n) dong(); }} nhom="nhan_vien" tim={tim} tinh tuMo choToi choNgoai={false}
               placeholder={t('Gõ tên người')} ariaLabel={nhanNg} tieuDe={nhanNg} />}
           </ONutNguoi>
@@ -288,7 +289,7 @@ function KhoiDau({ v, doi, con, bam, homNay, tim, timTheo, toi }: {
 
 /** Ô bấm người (`.o-bam` như panel đã giao): bấm → hộp nhỏ có ô tìm, danh sách tại chỗ. Một người: chọn là đóng; nhiều người: chọn dần, bấm ra ngoài / Esc đóng. */
 /* 375: `ChonNguoi` tự mở màn chọn toàn trang → hộp nhỏ ẩn đi, đóng theo màn đó (‹ / Xong gọi `roi`). */
-function ONutNguoi({ chu, trong, sai, nhan, children }: { chu: string | null; trong: string; sai?: boolean; nhan: string; children: (dong: () => void, roi?: () => void) => ReactNode }) {
+function ONutNguoi({ chu, anh, trong, sai, nhan, children }: { chu: string | null; /** N369: người đã chọn là tài khoản → ảnh cạnh tên. */ anh?: { id?: number; ten: string | null }; trong: string; sai?: boolean; nhan: string; children: (dong: () => void, roi?: () => void) => ReactNode }) {
   const dt = useDienThoai();
   const [mo, setMo] = useState(false);
   const nut = useRef<HTMLButtonElement>(null);
@@ -299,7 +300,7 @@ function ONutNguoi({ chu, trong, sai, nhan, children }: { chu: string | null; tr
     <>
       <button ref={nut} type="button" className={`o-bam ${chu ? '' : 'vt-trong'} ${sai ? 'vt-sai' : ''}`} aria-haspopup="dialog" aria-expanded={mo}
         aria-invalid={sai || undefined} aria-label={`${nhan}: ${chu ?? t('chưa chọn')}`} onClick={() => setMo(!mo)}>
-        {chu ? <b className="truncate">{chu}</b> : <span>{trong}</span>}<span aria-hidden className="mui">▾</span></button>
+        {anh?.id && <AnhNguoi id={anh.id} ten={anh.ten} co={24} />}{chu ? <b className="truncate">{chu}</b> : <span>{trong}</span>}<span aria-hidden className="mui">▾</span></button>
       {mo && (
         <NoiTren ref={hop} neo={nut} cach={4} {...bamNgoai} role="dialog" aria-label={nhan} className={`vt-hop-ng ${dt ? 'vt-hop-an' : ''}`}
           onKeyDownCapture={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dong(); } }}>

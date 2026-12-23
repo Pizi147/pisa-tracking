@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, KhungTrongThe, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
+import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
@@ -52,7 +53,7 @@ const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them
 export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; loai: LoaiLo; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null }) {
   const [dau] = useState(() => dsMoLai(it));
   const ds = dau.ds;
-  const toi = useSession().session?.user?.fullName ?? null;
+  const { fullName: toi = null, id: toiId } = useSession().session?.user ?? {};
   const hvs = [...new Map(ds.map((x) => [x.studentId ?? -1, x])).values()];
   const cuaHv = (sid: number | null) => ds.filter((x) => (x.studentId ?? -1) === (sid ?? -1));
   const nhomHv = (sid: number | null) => gomTheoCase(cuaHv(sid));
@@ -209,7 +210,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       dau={{ dong2: phu }}>
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
-        <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt font-semibold">{it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))}</span></div>
+        <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
         {cheDo === 'mot' && td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
           {cheDo === 'mot' && <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider>}</span></div>

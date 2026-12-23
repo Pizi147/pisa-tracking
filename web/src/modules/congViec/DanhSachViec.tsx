@@ -702,7 +702,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
       {tuan && <span className="cv-tuan">{tuan}</span>}
       {them && <span className="cv-them" data-giu={cha || soNd || (tenMuc ?? ten) === t('Trao đổi với PH') ? '' : undefined}>{/* danh sách gọn vẫn giữ: tiến độ việc con, số nội dung, lý do trao đổi (hai dòng cùng HV khỏi giống hệt nhau) */}{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
         {it.noiDung?.moi && <span className="font-semibold text-accent"> · {t('mới')}</span>}</span>}{/* N223 (mockup ⓪): số nội dung đậm · "mới" = có nội dung cộng sau lần ghi kết quả gần nhất */}
-      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
+      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? dich(k)}>{dich(k)}</span>)}</span>}
     </span>
   );
 }
@@ -717,9 +717,9 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
-    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
-      ? <span className="cv-nhan cv-nhan-bac" title={t('Bậc nếu xử lý')}>→ {bacDu(it.bac)}</span>
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến" (dòng gộp: khi mọi việc con đều vậy), bậc đang có viền liền. */}
+    {it.bac && (it.group === 'yt_xu_ly' && (it.con ?? [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
+      ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
       : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
   </>;

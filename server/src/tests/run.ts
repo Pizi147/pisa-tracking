@@ -10559,6 +10559,9 @@ await runPrCongViecMoiTests({ check, assert, assertThrows, conn, P, TODAY } as a
 /* Đợt 15 (N361, N368, N370): mã đăng ký / quên mật khẩu, thư nhắc thứ Hai, kỹ năng chỉ cho GV. */
 const { runPrDot15Tests } = bocTep('prDot15', await import('./prDot15.tests.ts'));
 await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 14 (N359, N360, N368 ④, N369): đổi người Báo cáo PH, lớp cũ / HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện. */
+const { runPrDot14Tests } = bocTep('prDot14', await import('./prDot14.tests.ts'));
+await runPrDot14Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 17 (N381): lộ trình LT3, lộ trình Khác chỉ hiện tên, tên tối đa 15 ký tự. */
 const { runPrDot17Tests } = bocTep('prDot17', await import('./prDot17.tests.ts'));
 await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);

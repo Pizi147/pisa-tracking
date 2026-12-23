@@ -12,13 +12,13 @@
 import { DS_JSON, db, tx } from '../db.ts';
 import { can, loadPrincipal, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
-import { PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
+import { CAM_XUC, PERMISSIONS, TRAN_CHU_DAI, type CamXuc } from '../../../shared/domain/index.ts';
 import { requireViewClass, requireViewStudent } from '../yThuc/access.ts';
 import { headCua, headGdcnO } from './nguoiNhan.ts';
 import { gvcnCuaLop } from './theoDoiMacDinh.ts';
 import { laNguoiCuaKhoa } from './viecKhoa.ts';
-import { notifyLo, nguoiVaiCuaChiNhanh } from '../platform/audit.ts';
-import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, kiemNguoiNhanLo, docViecBinhLuan, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
+import { notify, notifyLo, nguoiVaiCuaChiNhanh } from '../platform/audit.ts';
+import { CON_LAM, LOAI_GIAO, VAI_BPXL, baoTheoDoiLo, conLam, kiemNguoiNhanLo, docViecBinhLuan, duongTinViec, ghiLan, kinVeCon, themTheoDoiDong, type LoaiGiao, type LoaiTheoDoi } from './giaoViec.ts';
 import { mucXemViec } from './mgmttasks.ts';
 import { caseTitleOf, kiemXemCase } from '../cases/cases.ts';
 import { kiemXemTuyen } from '../yThuc/tuyen.ts';
@@ -41,6 +41,7 @@ export type DongBinhLuan = {
   /** null = đã xoá (chỉ còn khi luồng còn trả lời — chỗ mờ "Bình luận đã xoá"). */ noiDung: string | null;
   taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
   /** N244: ảnh của bình luận (`task_comment`) — cùng lượt đọc danh sách; bình luận đã xoá: rỗng. */ tep: AttachmentRow[];
+  /** N360: chỉ loại có người thả, theo thứ tự `CAM_XUC`. */ camXuc: CamXuc[];
 };
 export type NguoiNhac = { id: number; ten: string | null; vai?: string | null };
 /** Kết quả gửi / sửa: dòng + người vừa được thêm vào Theo dõi (web: "Đã thêm {tên} vào theo dõi · Hoàn tác"). */
@@ -164,20 +165,53 @@ const CHON = `SELECT b.id, b.loai, b.ref_id, b.cha_id, b.nguoi_id, u.full_name A
   FROM viec_binh_luan b LEFT JOIN users u ON u.id = b.nguoi_id
   LEFT JOIN viec_binh_luan tl ON tl.id = b.tra_loi_id AND tl.id != b.cha_id LEFT JOIN users tu ON tu.id = tl.nguoi_id`;
 
-const raDong = (p: Principal, r: any, tep: AttachmentRow[] = []): DongBinhLuan => ({
+const raDong = (p: Principal, r: any, tep: AttachmentRow[] = [], camXuc: CamXuc[] = []): DongBinhLuan => ({
   id: r.id, chaId: r.cha_id ?? null, nguoi: { id: r.nguoi_id, ten: r.ten ?? null, vai: r.vai ?? null },
   noiDung: r.xoa_luc ? null : r.noi_dung, taoLuc: r.tao_luc, suaLuc: r.sua_luc ?? null, traLoi: r.tra_loi_ten ?? null,
-  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)), tep: r.xoa_luc ? [] : tep,
+  cuaToi: r.nguoi_id === p.userId, xoaDuoc: !r.xoa_luc && (r.nguoi_id === p.userId || laQt(p)), tep: r.xoa_luc ? [] : tep, camXuc: r.xoa_luc ? [] : camXuc,
 });
+
+/** N360: cảm xúc của nhiều bình luận — MỘT câu (0 bình luận: 0 câu). */
+function camXucCua(p: Principal, ids: readonly number[]): Map<number, CamXuc[]> {
+  const kq = new Map<number, CamXuc[]>();
+  if (!ids.length) return kq;
+  const dong = db().prepare(`SELECT c.binh_luan_id AS b, c.loai, c.nguoi_id AS u, u.full_name AS ten FROM viec_binh_luan_cam_xuc c JOIN users u ON u.id = c.nguoi_id
+    WHERE c.binh_luan_id IN (${DS_JSON}) AND c.bo_luc IS NULL ORDER BY c.luc, u.full_name`).all(JSON.stringify(ids)) as { b: number; loai: string; u: number; ten: string | null }[];
+  for (const b of new Set(dong.map((d) => d.b))) {
+    kq.set(b, CAM_XUC.flatMap(([loai]) => {
+      const ds = dong.filter((d) => d.b === b && d.loai === loai);
+      return ds.length ? [{ loai, n: ds.length, toi: ds.some((d) => d.u === p.userId), ten: ds.filter((d) => d.u !== p.userId).map((d) => d.ten ?? '?') }] : [];
+    }));
+  }
+  return kq;
+}
+
+/**
+ * GET của khối Bình luận: danh sách + `chiDoc` (web ẩn ô viết). Viết được hay không tính theo TỪNG việc, bằng đúng cổng của `vietBinhLuan` với quyền thật `p`;
+ * `pXem` = quyền đọc của đường GET (có thể mở thêm theo N368 ④). Người viết được: không thêm câu nào.
+ */
+export function docBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number, pXem: Principal = p): { chiDoc: boolean; ds: DongBinhLuan[] } {
+  try {
+    const { chiDoc } = congBinhLuan(p, loai, id);
+    return { chiDoc: !!chiDoc, ds: dsSauCong(p, loai, id) };
+  } catch (e: any) {
+    if (pXem === p || (e?.status !== 403 && e?.status !== 404)) throw e;
+    return { chiDoc: true, ds: dsBinhLuan(pXem, loai, id) };
+  }
+}
 
 /** Danh sách của một việc — MỘT câu. Cũ trên, mới dưới; dòng đã xoá chỉ còn khi là gốc của luồng còn trả lời. */
 export function dsBinhLuan(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
   congBinhLuan(p, loai, id);
+  return dsSauCong(p, loai, id);
+}
+function dsSauCong(p: Principal, loai: LoaiBinhLuan, id: number): DongBinhLuan[] {
   const rows = db().prepare(`${CHON} WHERE b.loai = ?1 AND b.ref_id = ?2 AND (b.xoa_luc IS NULL
       OR (b.cha_id IS NULL AND EXISTS (SELECT 1 FROM viec_binh_luan c WHERE c.cha_id = b.id AND c.xoa_luc IS NULL))) ORDER BY b.id`).all(loai, id) as any[];
   const tep = tepCuaNhieu('task_comment', rows.filter((r) => !r.xoa_luc).map((r) => r.id as number));   // N244: một câu cho ảnh của mọi bình luận
+  const cx = camXucCua(p, rows.map((r) => r.id as number));
   /* N244 ⑤: chữ HOẶC ảnh — dòng chỉ-ảnh mà ảnh chưa tải lên được / đã gỡ hết thì không hiện. */
-  return rows.filter((r) => r.xoa_luc || r.noi_dung || tep.get(r.id)?.length).map((r) => raDong(p, r, tep.get(r.id)));
+  return rows.filter((r) => r.xoa_luc || r.noi_dung || tep.get(r.id)?.length).map((r) => raDong(p, r, tep.get(r.id), cx.get(r.id)));
 }
 
 /** N244: quyền tệp `task_comment` — xem = cổng bình luận của việc; thêm / gỡ = CHỈ người viết (bình luận chưa xoá) còn qua cổng. */
@@ -403,14 +437,14 @@ export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknow
   const loai = docLoaiBinhLuan(r.loai);
   const cu = JSON.parse(r.nhac ?? '[]') as number[];
   const k = kiemNhac(loai, r.ref_id, v, docNhac(body.nhac, p).filter((u) => !cu.includes(u)));
-  if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId), tepBl(blId)), daThem: [] };
+  if (noiDung === r.noi_dung && !k.ids.length) return { ...raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId)), daThem: [] };
   return tx(() => {
     db().prepare('UPDATE viec_binh_luan SET noi_dung = ?, sua_luc = ?, nhac = ? WHERE id = ?')
       .run(noiDung, noiDung !== r.noi_dung ? nowIso() : r.sua_luc ?? null, cu.length || k.ids.length ? JSON.stringify([...cu, ...k.ids]) : null, blId);
     if (k.ids.length && loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
     const tieuDe = v.tieuDe || (loai === 'van_hanh' ? (db().prepare('SELECT title FROM tasks WHERE id = ?').get(r.ref_id) as { title: string } | undefined)?.title ?? '' : '');
     const daThem = apNhac(p, loai, r.ref_id, v, blId, k, noiDung, tieuDe, duongBl(loai, r.ref_id, v, blId));
-    return { ...raDong(p, motDong(blId), tepBl(blId)), daThem };
+    return { ...raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId)), daThem };
   });
 }
 
@@ -418,5 +452,52 @@ export function suaBinhLuan(p: Principal, blId: number, body: { noiDung?: unknow
 export function xoaBinhLuan(p: Principal, blId: number, xoa: boolean): DongBinhLuan {
   const { r } = dongCuaToi(p, blId, true);
   if (!!r.xoa_luc !== xoa) db().prepare('UPDATE viec_binh_luan SET xoa_luc = ? WHERE id = ?').run(xoa ? nowIso() : null, blId);
-  return raDong(p, motDong(blId), tepBl(blId));
+  return raDong(p, motDong(blId), tepBl(blId), camXucCua(p, [blId]).get(blId));
+}
+
+/** N360: thả / bỏ một cảm xúc (`bat` nói rõ nên gửi lại vẫn đúng) → cảm xúc mới của bình luận. Ai bình luận được thì thả được; chuông cho người viết (`baoCamXuc`), không Theo dõi, không nhật ký. */
+export function datCamXuc(p: Principal, blId: number, loai: unknown, bat: unknown): CamXuc[] {
+  if (!CAM_XUC.some(([k]) => k === loai)) throw badRequest('Cảm xúc không hợp lệ.');
+  if (typeof bat !== 'boolean') throw badRequest('Thiếu bật / tắt cảm xúc.');
+  const r = db().prepare('SELECT loai, ref_id, xoa_luc, nguoi_id, noi_dung FROM viec_binh_luan WHERE id = ?').get(blId) as { loai: string; ref_id: number; xoa_luc: string | null; nguoi_id: number; noi_dung: string } | undefined;
+  if (!r) throw notFound('Không thấy bình luận.');
+  if (congBinhLuan(p, docLoaiBinhLuan(r.loai), r.ref_id).chiDoc) throw forbidden('Việc này đã chuyển cho người khác — bạn chỉ xem.');
+  if (r.xoa_luc) throw notFound('Bình luận này đã bị xoá.');
+  return tx(() => {
+    /* N393: bỏ = ghi `bo_luc`, giữ dòng — để biết người thả là MỚI hay chỉ bật tắt lại. */
+    const cua = 'WHERE binh_luan_id = ? AND nguoi_id = ? AND loai = ?', luc = nowIso();
+    const them = bat && !!db().prepare('INSERT OR IGNORE INTO viec_binh_luan_cam_xuc (binh_luan_id, nguoi_id, loai, luc) VALUES (?, ?, ?, ?)').run(blId, p.userId, loai, luc).changes;
+    const doi = them || !!(bat ? db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = NULL, luc = ? ${cua} AND bo_luc IS NOT NULL`).run(luc, blId, p.userId, loai)
+      : db().prepare(`UPDATE viec_binh_luan_cam_xuc SET bo_luc = ? ${cua} AND bo_luc IS NULL`).run(luc, blId, p.userId, loai)).changes;
+    if (doi && r.nguoi_id !== p.userId) baoCamXuc(p, blId, docLoaiBinhLuan(r.loai), r, bat, them);
+    return camXucCua(p, [blId]).get(blId) ?? [];
+  });
+}
+
+/**
+ * Chủ SP 24/12 ("Thêm chuông"): MỘT tin mỗi bình luận cho người viết, gộp người thả — "A và 2 người khác đã thả cảm xúc · việc", nhóm `biet` (không đẩy).
+ * Người MỚI (chưa từng thả bình luận này) → tin về chưa đọc (`MOI_LAI` ở audit.ts); thả thêm / bỏ bớt / bật lại → chỉ sửa chữ (tin đã gỡ thì có lại); hết người mà chưa đọc → gỡ.
+ * Người viết không còn đọc được việc / đã nghỉ: không tin. Bình luận đã xoá: chuông tự ẩn tin (`TIN_CX_BL_XOA`, thongBao.ts).
+ */
+function baoCamXuc(p: Principal, blId: number, loai: LoaiBinhLuan, r: { ref_id: number; nguoi_id: number; noi_dung: string }, bat: boolean, them: boolean): void {
+  const khoa = `bl:cx:${blId}`, u = r.nguoi_id, id = r.ref_id, DUOI = ' đã thả cảm xúc · ';
+  const tung = db().prepare(`SELECT c.nguoi_id AS u, us.full_name AS ten, COUNT(*) AS n, MIN(CASE WHEN c.bo_luc IS NULL THEN c.luc END) AS tu FROM viec_binh_luan_cam_xuc c JOIN users us ON us.id = c.nguoi_id
+    WHERE c.binh_luan_id = ? AND c.nguoi_id <> ? GROUP BY c.nguoi_id ORDER BY tu DESC, c.rowid DESC`).all(blId, u) as { u: number; ten: string | null; n: number; tu: string | null }[];
+  const ds = tung.filter((d) => d.tu);
+  if (!ds.length) { db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(u, khoa); return; }
+  const dau = `${ds[0].ten ?? 'Ai đó'}${ds.length > 1 ? ` và ${ds.length - 1} người khác` : ''}${DUOI}`;
+  if (!them || tung.find((d) => d.u === p.userId)?.n !== 1) {
+    const co = db().prepare('UPDATE notifications SET title = ? || substr(title, instr(title, ?) + ?) WHERE user_id = ? AND dedup_key = ?').run(dau, DUOI, DUOI.length, u, khoa).changes;
+    if (co || !bat) return;
+  }
+  if (!conLam(u)) return;
+  const nguoiViet = loadPrincipal(u);
+  let v: Cong;
+  try { v = congBinhLuan(nguoiViet, loai, id); } catch (e: any) { if (e?.status === 403 || e?.status === 404) return; throw e; }
+  if (loai === 'sos') v.them();   // SOS: tên việc chính nạp khi gọi `them()`
+  const vh = loai === 'van_hanh' ? db().prepare('SELECT title, assignee_user_id AS pt FROM tasks WHERE id = ?').get(id) as { title: string; pt: number | null } : null;
+  const ten = vh?.title ?? ((coTheoDoi(loai) && loai !== 'van_hanh' && kinVeCon(nguoiViet, loai, id)?.ten) || v.tieuDe);
+  const duong = coTheoDoi(loai) ? `${duongTinViec(loai, id, vh ? vh.pt === u : !!v.pt?.includes(u), u)}&bl=${blId}` : duongTheoNguoi(loai, id, blId, duongBl(loai, id, v, blId))(u);
+  notify({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${dau}${ten}`, body: (r.noi_dung || 'Ảnh').slice(0, 160),
+    entityType: v.studentId ? 'student' : null, entityId: v.studentId, dedupKey: khoa, duong });
 }

@@ -2143,6 +2143,7 @@ await checkAsync('TD-QUET (×3) · Hồ sơ lớp một GET: mỗi phần trùng
     overview: (l) => `/classes/${l}/overview`, roster: (l) => `/classes/${l}/roster`, diemTheoLuot: (l) => `/classes/${l}/diem-theo-luot`,
     viecCuaToi: (l) => `/classes/${l}/viec-theo-em?chi=toi`, xoaKetThuc: (l) => `/classes/${l}/xoa-ket-thuc`,
     cases: (l) => `/cases?classId=${l}&kemTam=1`,   // N271 a: hồ sơ lớp kèm Case tạm
+    hvCu: (l) => `/classes/${l}/hv-cu`,   // N359 ③
   };
   const loi: string[] = [];
   for (const vai of [...MOI_VAI, 'TVV', 'CX', 'ADMIN'] as Vai[]) {

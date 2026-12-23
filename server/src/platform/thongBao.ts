@@ -74,6 +74,9 @@ const TIN_DUYET_DA_XONG = `(COALESCE(n.dedup_key, '') GLOB 'duyet-yt:*' AND n.re
 const HOP_DA_BO = (n: string) => `(COALESCE(${n}.dedup_key, '') GLOB 'hop-moi:*' AND EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.id = CAST(substr(${n}.dedup_key, 9) AS INTEGER) AND mp.trang_thai = 'bo'))`;
 const TIN_HOP_DA_BO = `(n.read_at IS NULL AND ${HOP_DA_BO('n')})`;
 
+/** N393: tin "thả cảm xúc" ẩn khi bình luận đã xoá (mềm hay cùng việc) — lọc lúc đọc như trên; Hoàn tác thì tin tự hiện, giữ nguyên đã đọc / chưa đọc. */
+const TIN_CX_BL_XOA = (n: string) => `(COALESCE(${n}.dedup_key, '') GLOB 'bl:cx:*' AND NOT EXISTS (SELECT 1 FROM viec_binh_luan vb WHERE vb.id = CAST(substr(${n}.dedup_key, 7) AS INTEGER) AND vb.xoa_luc IS NULL))`;
+
 /* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
@@ -119,7 +122,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
              LEFT JOIN discipline_measures dm ON n.entity_type = 'discipline_measure' AND dm.id = n.entity_id
              LEFT JOIN yeu_cau_duyet ycd ON n.entity_type = 'yeu_cau_duyet' AND ycd.id = n.entity_id
              LEFT JOIN users uu ON n.kind = 'dang_ky' AND n.entity_type = 'user' AND uu.id = n.entity_id
-            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} AND NOT ${TIN_HOP_DA_BO} ${trong}
+            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} AND NOT ${TIN_HOP_DA_BO} AND NOT ${TIN_CX_BL_XOA('n')} ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
@@ -214,6 +217,6 @@ export function docNhieu(userId: number, vao: unknown, ngay: string | null): num
 export function docHet(userId: number, ngay: string): number {
   return Number(db().prepare(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL
       AND NOT (COALESCE(dedup_key, '') GLOB 'duyet-yt:*' AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.id = entity_id AND y.trang_thai = 'cho'))
-      AND NOT ${HOP_DA_BO('notifications')}`)   /* N279 ②: tin đang ẩn (TIN_DUYET_DA_XONG, TIN_HOP_DA_BO) không thành "đã đọc" */
+      AND NOT ${HOP_DA_BO('notifications')} AND NOT ${TIN_CX_BL_XOA('notifications')}`)   /* N279 ②: tin đang ẩn (TIN_DUYET_DA_XONG, TIN_HOP_DA_BO, TIN_CX_BL_XOA) không thành "đã đọc" */
     .run(ngay, userId).changes ?? 0);
 }

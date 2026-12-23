@@ -14,6 +14,7 @@ import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { CHIP_NGUOI, NUT_X_CHIP } from '../../ui/Nhan.tsx';
+import { AnhNguoi, NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { ChonNguoi, type NguoiTrongDs, type TimXa } from '../../ui/PeoplePicker.tsx';
 import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -49,7 +50,7 @@ export type KhoiGv = {
   /** N223 ⑤ (chỉ trong kết quả nút trạng thái): việc đã ở trạng thái vừa bấm — người khác vừa bấm / bấm đôi. */ daCo?: true;
   /** `van_hanh` (VH-2): việc Vận hành — thao tác đi `/mgmt-tasks` qua `thaoTac`, không qua `/giao-viec`. */
   loai: LoaiGiao | 'van_hanh'; id: number; tieuDe: string; /** N167: tên máy (không " · HV") · tên người dùng đặt (null = theo máy). */ tenMay?: string; tenRieng?: string | null; studentId: number; mo: boolean; branchId: number | null;
-  phuTrach: Nguoi[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
+  phuTrach: (Nguoi & { /** N369: dòng nhắc theo luật — `id` = 0, ảnh theo tài khoản này. */ anhId?: number | null })[]; macDinh: Nguoi[]; duocGiao: boolean; giaoBoi: Nguoi | null; giaoLuc: string | null;
   han: string | null; /** N326: giờ của hạn (trống = hết ngày). */ gio?: string | null; hanMacDinh: string | null; hanChon: string | null; coTheSuaHan: boolean;
   /** N119: người xem là người NHẬN qua giao tay — bấm Hạn mở hộp "Đề nghị hạn mới" (`coTheSuaHan` false). `hanDeNghi` = thẻ đang chờ Head (Rút khi `cuaToi`). */
   deNghiHan?: boolean; hanDeNghi?: { id: number; han: string; gio?: string | null; lyDo: string | null; nguoi: string | null; cuaToi: boolean; /** PR-03: người giao thẻ chờ — null = Head. */ choTen?: string | null } | null;
@@ -238,6 +239,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
 
   const ten = (n: Nguoi) => n.ten ?? t('(đã xoá)');
   const nguoiPt = g.phuTrach.length ? g.phuTrach.map(ten).join(', ') : thaoTac.trong ?? t('Head chi nhánh');
+  const anhPt = g.phuTrach.length ? <span className="ds-nguoi">{g.phuTrach.map((x, i) => <NguoiAnh key={i} id={x.anhId ?? x.id} ten={ten(x)} />)}</span> : <b>{nguoiPt}</b>;
   const laToi = toi != null && g.phuTrach.some((x) => x.id === toi);
   /* N63 ⑦ (A2-15): "Trao đổi với PH về kết quả Test" nằm ở "Của tôi" của Head (lời 11/11) — khối ghi "Phụ trách {GVCN} · Head làm được" để khỏi hiểu là việc người khác.
      `tieuDe` do máy chủ dựng (`tenViec('bao_ph_tvv')`), không dịch. */
@@ -423,8 +425,8 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
               {/* TUYEN-1 (C7): tên trong Ô BẤM — bấm thẳng là đổi (không nút "Đổi"); không quyền → chữ trơn. */}
               {g.coTheDoiNguoi && !anDoi
                 ? <button ref={nutDoi} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Đổi người phụ trách: {ten}', { ten: nguoiPt })}
-                  onClick={() => setHop(true)}><b>{nguoiPt}</b><span aria-hidden className="mui">▾</span></button>
-                : <span className="o-bam khoa"><b>{nguoiPt}</b></span>}
+                  onClick={() => setHop(true)}>{anhPt}<span aria-hidden className="mui">▾</span></button>
+                : <span className="o-bam khoa">{anhPt}</span>}
               {headLam && <span className="text-[13px] text-faint">{t('Head làm được')}</span>}
             </span>
           </span>
@@ -994,9 +996,9 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     const xBo = suaDuoc || n.id === toi;
     const vai = n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
     return (
-      <span key={n.id} className={`${CHIP_NGUOI} ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
+      <span key={n.id} className={`${CHIP_NGUOI} !pl-px ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
         style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
-        {n.ten ?? t('(đã xoá)')}{vai && <small className="text-xs text-faint">{vai}</small>}
+        <AnhNguoi id={n.id} ten={n.ten} co={24} />{n.ten ?? t('(đã xoá)')}{vai && <small className="text-xs text-faint">{vai}</small>}
         {xBo && <button type="button" className={NUT_X_CHIP}
           aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>}
       </span>
@@ -1006,7 +1008,6 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
   const coThem = suaDuoc;   // chủ SP 09/12 trưa: việc đã xong vẫn thêm theo dõi
   if (gon) {
     const ngan = (n: Nguoi) => (n.ten ?? '').trim().split(/\s+/).pop() ?? '';
-    const chu = ds1.length ? `${ds1.slice(0, 2).map(ngan).join(', ')}${ds1.length > 2 ? ` +${ds1.length - 2}` : ''}` : t('Thêm người');
     const dong = () => { setHop(false); setMoHet(false); nut.current?.focus(); };
     return (
       <>
@@ -1014,7 +1015,8 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
         <span className="kgv-gt">
           {coThem || ds1.length
             ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
-              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <b>{chu}</b> : <span className="text-faint">{chu}</span>}<span aria-hidden className="mui">▾</span></button>
+              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 2).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 2 && <b>+{ds1.length - 2}</b>}</span>
+                : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
             : <span className="text-sm text-faint">{t('Chưa có')}</span>}
           {hop && (
             <HopNho nhan={t('Theo dõi')} nut={nut} onDong={dong}>

@@ -253,6 +253,8 @@ export const api = {
   patch: <T,>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   del: <T,>(path: string) => request<T>('DELETE', path),
   upload: <T,>(path: string, form: FormData) => request<T>('POST', path, form, true),
+  /** N369: gửi thẳng một tệp (trình duyệt tự đặt Content-Type theo loại tệp). */
+  putTep: <T,>(path: string, tep: Blob) => request<T>('PUT', path, tep, true),
 };
 
 export async function cachedGet<T>(path: string): Promise<T> {

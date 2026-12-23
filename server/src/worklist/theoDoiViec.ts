@@ -98,7 +98,7 @@ type ViecKhoa = Omit<QuyenViec, 'loai'> & { loai: LoaiTheoDoiViec | 'no_owner'; 
 function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
   const k = String(khoa ?? '');
   if (k.length > 200) throw badRequest('Khoá việc không hợp lệ.');
-  /* Đợt 3 · Việc 8: dòng nhắc — quyền sửa = người phụ trách (sau ghi đè) + Head / GĐCN / Quản trị chi nhánh (như đổi người, `doiDuoc`); xem = sửa được hoặc làm được
+  /* Đợt 3 · Việc 8: dòng nhắc — quyền sửa = người phụ trách (sau ghi đè) + Head / GĐCN / Quản trị chi nhánh (`doiDuoc` không kèm loại: Admin đổi được người Báo cáo PH nhưng không sửa người theo dõi, N234 ④); xem = sửa được hoặc làm được
      theo quyền sẵn có hoặc xem HV của lớp (không tính BPXL). 0 câu ngoài ghi đè (nhớ theo request). */
   if (laNhacGhiDe(loai)) {
     const c = nguCanh(loai, k);
@@ -244,7 +244,7 @@ function bo(p: Principal, v: ViecKhoa, uid: number): void {
 /** Khuôn của dòng nhắc — cùng tên trường khối giao (`KhoiGv` web) cho phần khuôn: Theo dõi · Mô tả · Nhật ký · việc con. Phụ trách · Hạn lấy từ dòng Công việc. */
 export type KhoiKhoa = TheoDoiViec & { id: number; coTheSuaTheoDoi: boolean; moTa: MoTaKhoa | null; coTheSuaMoTa: boolean; viecCon: ConKhoa[]; quanViecCon: boolean;
   /** Việc 9: chỉ khi web hỏi (`?tt=1` — mở từ "‹ Quay lại việc chính", không có dòng Công việc): còn mở + Phụ trách · Hạn · nhãn theo CÙNG hàm Công việc. */
-  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
+  trangThai?: { mo: boolean; pt: string | null; /** N369: tài khoản của `pt` (ảnh). */ ptId: number | null; han: string | null; nhan: string | null };
   /** Bấm thử Đợt 3 (PTA 22/12, K4): Khai bậc / Kỳ vọng (+ 5 dòng MT, Đợt 7) — người được giao (ghi đè) + ai đổi được, để ô Phụ trách của panel đổi tại chỗ (`POST /ghi-de/:loai`). */
   ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
 function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
@@ -254,11 +254,11 @@ function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
 function khoi(p: Principal, v: ViecKhoa, tt = false): KhoiKhoa {
   const { con, ...d } = doc(v);
   const g = laNhacGhiDe(v.loai) ? ghiDeHieuLuc().get(`${v.loai}|${v.khoa}`) : undefined;   // nhớ theo request (0 câu thêm)
-  const ghiDe = laNhacGhiDe(v.loai) ? { ghiDe: { pt: g ? { id: g.pt, ten: g.ten } : null, coThe: doiDuoc(p, v.branchId) } } : {};
+  const ghiDe = laNhacGhiDe(v.loai) ? { ghiDe: { pt: g ? { id: g.pt, ten: g.ten } : null, coThe: doiDuoc(p, v.branchId, v.loai) } } : {};
   /* Việc 9: việc con chỉ ở dòng nhắc có `viec_khoa` (Case chưa người giữ: việc con thêm ở Case). */
   const it = tt && v.loai !== 'no_owner' ? trangThaiNhac(v.loai as Exclude<LoaiNhac, 'no_owner'>, v.khoa) : undefined;
   return { ...d, coTheSuaTheoDoi: v.coTheSua, coTheSuaMoTa: v.coTheSua, viecCon: con, quanViecCon: v.coTheSua && v.refCase === null,
-    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}), ...ghiDe };
+    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, ptId: it?.ptId ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}), ...ghiDe };
 }
 /** `GET /giao-viec-khoa/:loai?khoa=[&tt=1]` — một câu sau kiểm quyền (+ một lượt Công việc khi `tt`); KHÔNG ghi (chưa có dòng → khuôn trống). Người ngoài → 403. */
 export function docKhoiKhoa(p: Principal, loai: string, khoa: string, o: { tt?: boolean } = {}): KhoiKhoa {

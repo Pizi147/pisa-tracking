@@ -6,12 +6,13 @@
  * N197: gõ "@" (ô mới · trả lời · sửa) → danh sách người nhắc được (MỘT GET lần đầu gõ "@", lọc không dấu ở web); ↑↓ Enter chọn, Esc đóng. Tên chèn ĐẬM
  * ("**@Tên**" — đọc lại tự đậm). Gửi kèm `nhac`; người chưa xem được việc vào Theo dõi → "Đã thêm {tên} vào theo dõi · Hoàn tác" dưới ô.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
-import { ROLE_LABEL, TRAN_CHU_DAI, type Role } from '@shared/domain/index.ts';
+import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { api } from '../../lib/api.ts';
 import { useApi, ngheBanMoi } from '../../lib/useApi.ts';
@@ -23,6 +24,7 @@ import { useNhap } from '../../ui/KhungPanel.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { lucVn } from './gioVn.ts';
+import { CamXucBinhLuan } from './CamXucBinhLuan.tsx';
 /** Ref ổn định: chỉ cuộn một lần khi câu lỗi hiện (không cuộn lại mỗi lần vẽ). */
 const cuonVaoTam = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 
@@ -31,7 +33,14 @@ type Dong = {
   id: number; chaId: number | null; nguoi: { id: number; ten: string | null; vai: string | null };
   noiDung: string | null; taoLuc: string; suaLuc: string | null; traLoi: string | null; cuaToi: boolean; xoaDuoc: boolean;
   /** N244: ảnh của bình luận (`task_comment`, khối `noi_dung`) — cùng lượt đọc danh sách. */ tep: TepO[];
+  /** N360 */ camXuc: CamXuc[];
 };
+/** N360: danh sách cảm xúc sau khi CHÍNH MÌNH thả / bỏ `loai` — hiện ngay, trước khi máy chủ trả lời. */
+const datToi = (cx: readonly CamXuc[], loai: LoaiCamXuc, bat: boolean): CamXuc[] => CAM_XUC.flatMap(([k]) => {
+  const x = cx.find((y) => y.loai === k) ?? { loai: k, n: 0, toi: false, ten: [] };
+  const y = k !== loai || x.toi === bat ? x : { ...x, toi: bat, n: x.n + (bat ? 1 : -1) };
+  return y.n ? [y] : [];
+});
 
 /** N244: hàng ảnh của MỘT bình luận (hook theo dòng) — `children` nhận ô ảnh để ô sửa dùng chung. */
 function AnhDong({ d, onDoi, children }: { d: Dong; onDoi: () => void; children: (o: AnhO) => ReactNode }) {
@@ -42,7 +51,6 @@ const goCuaToi = (d: Dong) => () => d.cuaToi;   // gỡ ảnh bình luận: ch�
 
 const VAI_NGAN: Record<string, string> = { system_admin: t('Quản trị'), teacher: t('GV'), consultant: t('TVV'), scheduler: 'BPXL' };
 const vaiNgan = (v: string | null) => (v ? VAI_NGAN[v] ?? ROLE_LABEL[v as Role] ?? '' : '');
-const chuDau = (ten: string | null) => (ten ?? '?').trim().split(/\s+/).slice(-2).map((w) => w[0] ?? '').join('').toUpperCase();
 const luc = (iso: string) => {
   const s = lucVn(iso);
   return s.slice(0, 8) === lucVn(new Date().toISOString()).slice(0, 8) ? `${t('Hôm nay')} ${s.slice(9)}` : s;
@@ -67,12 +75,16 @@ const loc = (ds: readonly Nguoi[], q: string) => {
 const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
 
 /** `id` null (việc chưa có / đang tải) → không vẽ. */
+/** N368 ④: hồ sơ "Chỉ xem" — trong lúc chờ danh sách thì chưa vẽ ô viết. Viết được hay không do máy chủ trả theo từng việc (`chiDoc`). */
+export const BinhLuanChiDoc = createContext(false);
 export function BinhLuanViec({ loai, id }: { loai: LoaiBinhLuan; id: number | null | undefined }) {
   return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} /> : null;
 }
 
 function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
-  const { data, error, setData, reload } = useApi<Dong[]>(`/binh-luan/${loai}/${id}`);
+  const { data, error, setData: setKq, reload } = useApi<{ chiDoc: boolean; ds: Dong[] }>(`/binh-luan/${loai}/${id}`);
+  const choDoc = useContext(BinhLuanChiDoc), chiDoc = data?.chiDoc ?? choDoc;
+  const setDs = (f: (ds: Dong[]) => Dong[]) => setKq((d) => ({ chiDoc: d?.chiDoc ?? choDoc, ds: f(d?.ds ?? []) }), true);
   const toast = useToast();
   const [params] = useSearchParams();
   const [to, setTo] = useState<number | null>(() => Number(params.get('bl')) || null);
@@ -92,10 +104,10 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const chon = useRef<Record<O, Nguoi[]>>({ moi: [], tra: [], sua: [] });
   const [daThem, setDaThem] = useState<{ o: O; blId: number; ds: Nguoi[] } | null>(null);
   const neo = useRef<HTMLDivElement | null>(null);
-  useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setData(d as Dong[])), [loai, id, setData]);
+  useEffect(() => ngheBanMoi(`/binh-luan/${loai}/${id}`, (d) => setKq(d as { chiDoc: boolean; ds: Dong[] })), [loai, id, setKq]);
 
   /* `true`: khối khác cùng việc đang mở (Case ở thân trang + panel) nhận luôn bản mới, không gọi thêm. */
-  const thay = (d: Dong) => setData((ds) => (ds ?? []).some((x) => x.id === d.id) ? (ds ?? []).map((x) => (x.id === d.id ? d : x)) : [...(ds ?? []), d], true);
+  const thay = (d: Dong) => setDs((ds) => (ds.some((x) => x.id === d.id) ? ds.map((x) => (x.id === d.id ? d : x)) : [...ds, d]));
 
   /* Chuông → cuộn tới dòng, tô nhẹ rồi tắt. */
   useEffect(() => {
@@ -189,6 +201,17 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     }
   };
 
+  /* N360: các lượt thả xếp hàng (bấm nhanh hai lần vẫn đúng thứ tự); chỉ lượt cuối nhận số của máy chủ, hỏng thì trả lại đúng loại đó. */
+  const hangCx = useRef<{ cho: Promise<unknown>; luot: number }>({ cho: Promise.resolve(), luot: 0 });
+  const datCx = (blId: number, loaiCx: LoaiCamXuc, bat: boolean) => {
+    const doi = (f: (cx: CamXuc[]) => CamXuc[]) => setDs((ds) => ds.map((x) => (x.id === blId ? { ...x, camXuc: f(x.camXuc) } : x)));
+    const h = hangCx.current, luot = ++h.luot;
+    doi((cx) => datToi(cx, loaiCx, bat));
+    h.cho = h.cho.then(() => api.put<CamXuc[]>(`/binh-luan/${blId}/cam-xuc/${loaiCx}`, { bat })).then(
+      (moiNhat) => { if (h.luot === luot) doi(() => moiNhat as CamXuc[]); },
+      (e) => { doi((cx) => datToi(cx, loaiCx, !bat)); toast.push('error', (e as Error).message || t('Không lưu được cảm xúc.')); });
+  };
+
   /* K5: Hoàn tác hỏng (mạng, quyền…) phải báo, không im lặng như đã xong. */
   const hoanTacBao = (lam: () => Promise<void>) => { lam().catch((e) => toast.push('error', (e as Error).message || t('Chưa hoàn tác được.'))); };
   const xoa = async (d: Dong) => {
@@ -206,7 +229,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
       <p className="bl-goi" role="alert">{t('Chưa tải được bình luận.')} <button type="button" className="link" onClick={reload}>{t('Thử lại')}</button></p>
     </section>
   );
-  const ds = data ?? [];
+  const ds = data?.ds ?? [];
   const goc = ds.filter((d) => d.chaId == null);
   const con = (cha: number) => ds.filter((d) => d.chaId === cha && d.noiDung != null);
   const n = ds.filter((d) => d.noiDung != null).length;
@@ -221,7 +244,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
         : dsGoi.map((n, i) => (
           <button key={n.id} id={`bl-goi-${o}-${i}`} type="button" role="option" aria-selected={i === goi.i} tabIndex={-1}
             className={`oc-muc${i === goi.i ? ' re' : ''}`} onMouseEnter={() => setGoi({ ...goi, i })} onClick={() => chonNguoi(n)}>
-            <span className="t">{n.ten ?? '?'}</span>{vaiNgan(n.vai ?? null) && <span className="p">{vaiNgan(n.vai ?? null)}</span>}
+            <AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? '?'}</span>{vaiNgan(n.vai ?? null) && <span className="p">{vaiNgan(n.vai ?? null)}</span>}
           </button>
         ))}
     </NoiTren>
@@ -267,7 +290,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     ];
     return (
       <div className={`bl-dong${to === d.id ? ' to' : ''}`} id={`bl-${d.id}`} key={d.id}>
-        <span className="bl-av" aria-hidden="true">{chuDau(d.nguoi.ten)}</span>
+        <AnhNguoi id={d.nguoi.id} ten={d.nguoi.ten} co={d.chaId != null ? 24 : 28} />
         <div className="bl-than">
           <div className="bl-tren">
             <b className="bl-ten">{d.nguoi.ten ?? t('Tài khoản đã xoá')}</b>
@@ -288,7 +311,8 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung!} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /><HangAnh o={ao} coTheGo={goCuaToi(d)} /></div>)}</AnhDong>
           {!dangSua && <div className="bl-duoi">
-            <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>
+            <CamXucBinhLuan blId={d.id} cx={d.camXuc} onDat={chiDoc ? null : (l, bat) => datCx(d.id, l, bat)} />
+            {!chiDoc && <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>}
             {d.chaId == null && con(d.id).length > 0 && <span className="bl-dem">{t('{n} trả lời', { n: con(d.id).length })}</span>}
           </div>}
         </div>
@@ -296,6 +320,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     );
   };
 
+  if (chiDoc && !goc.length) return null;
   return (
     <MucDauPanel.Provider value={[]}>
       {/* Bấm nút không cướp focus của ô đang gõ: ô rỗng mất focus thì co lại → panel đang cuộn đáy dịch, cú bấm trượt (bấm thử 10/12). */}
@@ -322,7 +347,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             );
           })}
         </ol>}
-        {oSoan('moi', t('Viết bình luận'))}
+        {!chiDoc && oSoan('moi', t('Viết bình luận'))}
       </section>
     </MucDauPanel.Provider>
   );

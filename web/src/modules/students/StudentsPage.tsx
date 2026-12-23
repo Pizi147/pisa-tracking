@@ -16,6 +16,7 @@ import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { TenGiaoVien } from '../classes/TenGiaoVien.tsx';
+import { chuDen } from '../classes/HvCu.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { ChonLop, nhomLopToi, phuLop } from '../../ui/ChonLop.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -68,6 +69,10 @@ type TrangHocVienLop = {
   coTheThemHocVien: boolean;
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16). */
   demLuuTru: { lop: number; hv: number };
+  /** N359 ③: lớp GV vừa bàn giao, còn xem được tới `den`. */
+  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
+  /** N368 ④: đang tìm — HV lớp khác cùng chi nhánh (GV), chỉ tên + lớp. */
+  lopKhac?: { id: number; fullName: string; lop: string }[];
 };
 
 /** "Lưu trữ · {n} lớp · {m} HV" — bỏ phần số 0, cả hai 0 thì chỉ "Lưu trữ" (§3.6, G-12). */
@@ -623,7 +628,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
               <Empty title={t('Chưa có học viên nào của bạn')}
                 action={<button type="button" className="btn btn-sm" onClick={() => setParam({ tvv: 'tat-ca', ...(pv?.dangDung === 'cua-toi' ? { phamVi: null } : {}) })}>{t('Xem tất cả')}</button>} />
             ) : data.scopeEmpty || nhomLop.length === 0 ? (
-              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
+              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : data.lopKhac ? t('Không có trong lớp của bạn') : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
                 action={dangLoc ? (
                   /* XM-1 (PTA 03/11, mockup khu F): đường đi tiếp — chỉ đổi bộ lọc trên URL, cùng đường danh sách. "Mọi chi nhánh" chỉ khi vai có mục đó. */
                   <span className="flex flex-wrap justify-center gap-2">
@@ -644,6 +649,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
                 {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
               </>
             )}
+            {!dangLoc && pt.thanh.trang >= pt.thanh.soTrang && data.lopChiXem.length > 0 && <LopCu ds={data.lopChiXem} />}
+            {data.lopKhac && <LopKhac ds={data.lopKhac} />}
             </div>
           </>
         )}
@@ -832,6 +839,39 @@ function DauLop({ lop, hv, vai, dsLop, onThemHocVien, onSos, dangLoc, cuaToi }: 
       </span>
       <span className="hl-o hl-nut">{day && <MenuLop lop={day} dsLop={dsLop} onThemHocVien={() => onThemHocVien({ id: day.id, code: day.code })} />}</span>
     </>
+  );
+}
+
+/** N368 ④ (khung `cu`): tìm ra HV lớp khác cùng chi nhánh — mở hồ sơ chỉ xem; không vào số lớp, số HV, bộ lọc. */
+function LopKhac({ ds }: { ds: NonNullable<TrangHocVienLop['lopKhac']> }) {
+  return (
+    <section aria-labelledby="lop-khac">
+      <h3 id="lop-khac" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp khác')}</h3>
+      {ds.map((h) => (
+        <div key={h.id} className="hang-lop-khac">
+          <Link to={`/hoc-vien/${h.id}`} className="ten-ho-so khong-mui text-[14px] font-semibold">{h.fullName}</Link>
+          <span className="whitespace-nowrap text-[13px] text-dim">{h.lop}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** N359 ③ (khung `cu`): lớp vừa bàn giao, sau lớp cuối — không ⋯, SOS, việc; không vào số lớp, số HV, bộ lọc. */
+function LopCu({ ds }: { ds: TrangHocVienLop['lopChiXem'] }) {
+  return (
+    <section aria-labelledby="lop-cu">
+      <h3 id="lop-cu" className="nhan-cu m-0 border-t" style={{ borderColor: 'var(--line)' }}>{t('Lớp cũ')}</h3>
+      {ds.map((l) => (
+        <div key={l.id} className="hl-lop hang-cu">
+          <span className="hl-o" />
+          <span className="hl-o"><Link to={`/hoc-vien/lop/${l.id}`} className="ten-ho-so khong-mui text-[14px]">{l.code}</Link></span>
+          <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{t('{n} HV', { n: l.soHv })}</span>
+          <span className="hl-o text-[13px]">{l.gvcn && <>{t('GVCN')} <TenGiaoVien id={l.gvcn.id} ten={l.gvcn.name} /></>}</span>
+          <span className="hl-o whitespace-nowrap text-[13px] tabular-nums">{chuDen(l.den)}</span>
+        </div>
+      ))}
+    </section>
   );
 }
 
