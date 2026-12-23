@@ -367,7 +367,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   if (!s) return null;
   const huy = r.status === 'cancelled';
   const ten = tenMon(ct, k);
-  const goc = s.noShow && s.movedFromStart && s.weekStart && s.movedFromStart !== s.weekStart ? tuanLich(s.movedFromStart, homNay) : null;
+  const vang = s.noShow && s.movedFromStart && s.weekStart && s.movedFromStart !== s.weekStart;
   const coDiem = cell.diem !== null;
   /* Một dòng trạng thái: như dòng phụ của bảng điểm lớp một kỹ năng (`DongThuongMot`), thêm hạn khi môn còn nợ. */
   const tt: { chu: string; kind: 'done' | 'idle' | 'doing' | 'waiting'; title?: string } = coDiem ? { chu: t('Đã có điểm'), kind: 'done' }
@@ -410,10 +410,9 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
           <div role="cell" aria-colindex={2} className="text-sm md:col-start-2 md:row-start-1">
             {s.weekStart ? (
               <span className="tabular-nums">
-                {/* N204 ① (chủ SP 13/12): vắng → tuần gốc chữ đậm + tuần bù chữ thường màu phụ, không gạch, không mũi tên. */}
-                {goc && <><span className="whitespace-nowrap font-bold text-slate-200" title={t('Lịch gốc')}>{goc}</span>{' '}</>}
-                <span className={`whitespace-nowrap ${goc ? 'text-slate-400' : 'font-semibold text-slate-200'}`}>{tuanLich(s.weekStart, homNay)}</span>
-                {goc ? <span className="block text-xs text-slate-500">{t('vắng')}</span>
+                {/* N383 (sửa N204 ①): chỉ in tuần thi thật; thi bù vì vắng thì dòng phụ ghi "vắng". */}
+                <span className="whitespace-nowrap font-semibold text-slate-200">{tuanLich(s.weekStart, homNay)}</span>
+                {vang ? <span className="block text-xs text-slate-500">{t('vắng')}</span>
                   : dongKhoiPhucVang(d.history, k, homNay) && <span className="block text-xs text-slate-500">{dongKhoiPhucVang(d.history, k, homNay)}</span>}
               </span>
             ) : <Tag pending>{t('Chưa xếp tuần')}</Tag>}

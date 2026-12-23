@@ -44,6 +44,8 @@ export const dungHan = (han: string | null | undefined, gio: string | null | und
   const vn = xong.length > 10 ? new Date(Date.parse(xong) + 7 * 3_600_000).toISOString() : xong;
   return !daQuaHan(han, vn.length > 10 ? gio : null, vn.slice(0, 10), vn.slice(11, 16));
 };
+/** Mốc xong để so hạn khi việc lưu NGÀY làm riêng, lúc ghi riêng: ghi cùng ngày → lúc ghi (so được giờ); ghi bù hôm khác → chỉ biết ngày. */
+export const mocXong = (ngay: string, luc: string | null | undefined): string => (luc && ngayTheoGioVN(luc) === ngay.slice(0, 10) ? luc : ngay);
 
 export type MucHan = 'xa' | 'sap' | 'qua';
 /** Mức của một hạn (`YYYY-MM-DD`, có giờ thì theo giờ VN) so với `homNay`. Hạn không hợp lệ → 'xa' (không tô màu). */

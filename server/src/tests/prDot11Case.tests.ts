@@ -725,8 +725,8 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(chon.length === 1 && chon[0].tieuDe === 'Chọn PA · MB FT 101 · 2 HV', chon[0].tieuDe);
     const kq2 = gop({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }, { group: 'ghi_ket_qua_pa', due: '2026-12-29' });
     assert(kq2.length === 2 && gop({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }, { group: 'ghi_ket_qua_pa', due: '2026-12-22' }).length === 1, 'Kết quả PA: thêm cùng hạn');
-    /* Việc không phải Case: khoá như cũ. */
-    assert(dm.khoaGopCua(dong({ group: 'phoi_hop' })) === 'gop:bao-ph:phoi_hop:10:u7', dm.khoaGopCua(dong({ group: 'phoi_hop' })));
+    /* Đợt 16: Trao đổi với PH không gộp. */
+    assert(dm.khoaGopCua(dong({ group: 'phoi_hop' })) === null, dm.khoaGopCua(dong({ group: 'phoi_hop' })));
     const k = dm.khoaGopCua(dong({ group: 'ghi_ket_qua_pa', due: '2026-12-22' }));
     assert(dm.khoaGopCu(k) === 'gop:kq-pa:case:10:u7|h2026-12-22' && /[|:]u(\d+)(?:\||$)/.exec(k)?.[1] === '7', `khoá cũ của ${k}`);
   });

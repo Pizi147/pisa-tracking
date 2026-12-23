@@ -66,9 +66,10 @@ export async function runPrN184Tests(t: YThucTestKit) {
   check('N184-2 · N278 ② (PR-70): Head duyệt = xong ngay, Trao đổi với PH còn mở → không còn lần đang đi, vi phạm mới tạo lần mới được', () => {
     const sid = moiEm();
     const mid = gui(nhap(sid, [viPham(sid, -3)]));
+    const c = viPham(sid, -2);   // N384 luật 7: ghi lúc lần kia chờ Head → ở hàng chờ, Head duyệt vẫn ở đó
     duyet(mid); xoaNho();
     assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'done', 'duyệt = xong');
-    const c = viPham(sid, -2);
+    assert(!vpLan(mid).includes(c), 'Head duyệt mà máy tự đưa mục chờ vào lần');
     const bp = mot('SELECT trang_thai FROM viec_bao_ph WHERE measure_id = ?', mid);
     assert(bp?.trang_thai === 'mo', `Trao đổi với PH còn mở: ${JSON.stringify(bp)}`);
     const hs = xu.yThucHocVien(gvcn, sid); xoaNho();

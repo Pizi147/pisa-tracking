@@ -6,7 +6,7 @@
  * `mocChuPa`. Lô `LO_JSON` (một tham số JSON — S5), MỖI BẢNG MỘT CÂU: `sosCaseStateMany` · `sos_cases` (tên riêng, lý do hệ thống đóng) · `case_interventions` ⟕ users ·
  * `case_milestones`. TUYỆT ĐỐI không gọi `sosCaseState(id)` / `mtKeTheoPa(id)` / `caseCardOf` trong vòng lặp (N+1 trên Turso).
  */
-import { DS_JSON, db, theoLoJson } from '../db.ts';
+import { DS_JSON, db, docTruoc, theoLoJson } from '../db.ts';
 import {
   INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, mocChuPa, hanThemPa, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
   type InterventionKind, type ViecTiepCase,
@@ -57,29 +57,30 @@ export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNa
     nguoi: pa?.nguoi ?? nguoiGiuCase ?? null, paId: pa?.id ?? null, paMoTa: pa?.moTa ?? null };
 };
 
+const theoLoGop = (ids: readonly number[], doc: (json: string) => any[]): any[] => { const out: any[] = []; theoLoJson(ids, (json) => { out.push(...doc(json)); }); return out; };   // S5: một tham số JSON
+const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
+const docPaCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
+      `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
+              iv.moc_quy_che, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
+         FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
+        WHERE iv.case_id IN (${DS_JSON}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[]);
+const docMocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
+      `SELECT case_id, attempt_no, created_at FROM case_milestones WHERE case_id IN (${DS_JSON}) AND kind IN ('opened', 'repeat')
+          AND attempt_no IS NOT NULL ORDER BY case_id, created_at DESC, id DESC`).all(json) as any[]);
+/** Đợt 20 Việc 3 (N387): bốn câu đọc không chờ nhau của `chiTietCaseMo`. */
+export const docChiTietCase = (ids: readonly number[]): (() => unknown)[] => [() => sosCaseStateMany(ids), () => docGocCase(ids), () => docPaCase(ids), () => docMocCase(ids)];
+
 export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChiTiet> {
   const out = new Map<number, CaseChiTiet>();
   const ds = cases.filter((c) => c.studentId !== null);
   if (!ds.length) return out;
-  const conn = db();
   const homNay = demoToday();
   const ids = ds.map((c) => c.id);
+  docTruoc(docChiTietCase(ids));
   const st = sosCaseStateMany(ids);
-  const goc = new Map<number, any>();
-  const paTheoCase = new Map<number, any[]>();
-  const mocTheoCase = new Map<number, any[]>();
-  theoLoJson(ids, (json) => {   // S5: một tham số JSON
-    const ph = DS_JSON;
-    for (const r of conn.prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${ph})`).all(json) as any[]) goc.set(r.id, r);
-    for (const [k, v] of gom(conn.prepare(
-      `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
-              iv.moc_quy_che, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
-         FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
-        WHERE iv.case_id IN (${ph}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[])) paTheoCase.set(k, v);
-    for (const [k, v] of gom(conn.prepare(
-      `SELECT case_id, attempt_no, created_at FROM case_milestones WHERE case_id IN (${ph}) AND kind IN ('opened', 'repeat')
-          AND attempt_no IS NOT NULL ORDER BY case_id, created_at DESC, id DESC`).all(json) as any[])) mocTheoCase.set(k, v);
-  });
+  const goc = new Map<number, any>(docGocCase(ids).map((r) => [r.id, r]));
+  const paTheoCase = gom(docPaCase(ids));
+  const mocTheoCase = gom(docMocCase(ids));
 
   const mtCuoi = mtCuoiCuaLoTrinh([...goc.values()].filter((g) => cua(paTheoCase, g.id).some((iv) => iv.moc_quy_che === 'until_exam')).map((g) => g.cycle_id));   // OV-13a (B): chữ mốc "đến MT{n}" khi chưa có ngày thi
   for (const c of ds) {

@@ -6,6 +6,7 @@ import {
   type BangVanHanhKq, type HangVh, type KhoangNgay, type NhomViec, type SoNhomVh, type SoVhGop, type VaiVh, type ViecVh,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { chuTre } from '@shared/i18n/chuTre.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { Bang, NutXep, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { BangSoPanel, HangSo, type CotSo } from '../../ui/BangSoPanel.tsx';
@@ -345,7 +346,7 @@ function PanelVanHanh({ q, mo, nhomCa, gv, nhanKhung, cnTen, khoang, onDong }: {
   const tinhO = (r: ViecVh) => (r.trangThai === 'chua' ? <span className="font-semibold text-bad">{t('Quá hạn')}</span>
     : <span className={-r.treNgay <= 2 ? 'font-semibold text-[color:var(--warn)]' : 'text-[color:var(--text-dim)]'}>{t('Chưa tới hạn')}</span>);
   const treO = (r: ViecVh) => (r.trangThai === 'dung' ? <span className="font-semibold text-ok">{t('Đúng hạn')}</span>
-    : <span className={`tabular-nums ${r.xongLuc ? '' : 'font-semibold text-bad'}`}>{t('{n} ngày', { n: r.treNgay })}</span>);
+    : <span className={`tabular-nums ${r.xongLuc ? '' : 'font-semibold text-bad'}`}>{chuTre(r.treNgay)}</span>);
   const viecMo = tab === 'chua' || tab === 'qh';
   const cot: CotSo[] = viecMo
     ? [{ key: 'viec', nhan: t('Việc'), rong: 230 }, { key: 'hv', nhan: t('Học viên · lớp'), can: 'trai', rong: 190 }, { key: 'han', nhan: t('Hạn'), can: 'trai', rong: 90 }, { key: 'tinh', nhan: t('Trạng thái'), can: 'phai' }]

@@ -468,6 +468,15 @@ export type Mt0View = {
 export const TUAN_LUOT_SQL = (a: string): string => `(SELECT MIN(pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
                 WHERE k.attempt_id = ${a}.id AND k.required = 1 AND k.sit_status != 'cancelled')`;
 
+/**
+ * N383: tuần thi của ĐÚNG kỹ năng ở lượt `luot` (biểu thức SQL id lượt) — W1 / W2 thi cùng Writing; kỹ năng không có dòng lịch hoặc chưa có tuần → `cuaLuot`.
+ * `cot` = cột của `report_periods` cần đọc. `function` (không `const`): các tệp nhập vòng gọi nó lúc nạp module.
+ */
+export function tuanKnSql(luot: string, kyNang: string, cuaLuot: string, cot: 'id' | 'week_start' | 'code' = 'week_start'): string {
+  return `COALESCE((SELECT rpk.${cot} FROM attempt_skills kk JOIN report_periods rpk ON rpk.id = kk.planned_period_id
+                WHERE kk.attempt_id = ${luot} AND kk.skill = CASE WHEN ${kyNang} IN ('writing1', 'writing2') THEN 'writing' ELSE ${kyNang} END), ${cuaLuot})`;
+}
+
 /** MT0 chưa huỷ (mới nhất) của mỗi em — MỘT câu lượt + MỘT câu điểm mỗi lô. */
 export function mt0TheoHocVien(sids: readonly number[]): Map<number, Mt0View> {
   const out = new Map<number, Mt0View>();

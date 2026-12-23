@@ -46,7 +46,7 @@ export async function runPrN223Tests(t: { check: any; assert: any; conn: any; P:
     assert(new Set(tu).size === 1 && tu[0] === [a.id, b, c].join(), `D1 panel cùng nội dung: ${tu.join(' | ')}`);
     const the = xemViecBaoPh(tvv, a.id).noiDung;
     assert(!the[0].moi && the[1].moi && the[2].moi && the.every((x) => x.ten && x.han), `thẻ: ${JSON.stringify(the.map((x) => [x.ten, x.moi, x.han]))}`);
-    assert(khoaGopCua(ds[0]) === `gop:${khoaGopCua(ds[0])!.split(':')[1]}:bao_ph_yt:${ds[0].classId}:u${ds[0].ownerId ?? 0}|lvi_pham`, `khoá gộp lớp × người × loại (N280 ②): ${khoaGopCua(ds[0])}`);
+    assert(khoaGopCua(ds[0]) === null, `Đợt 16: vi phạm mỗi HV một dòng: ${khoaGopCua(ds[0])}`);
   }));
 
   check('E4 · E5 · F1: Xong 2/3 nội dung (một lần gọi) → 2 xong, nội dung thứ ba ở lại việc (không chặn) · nhật ký từng nội dung của người bấm · Hoàn tác đúng lô → mở lại, "mới" hiện lại', thu(() => {

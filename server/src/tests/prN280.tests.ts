@@ -51,14 +51,14 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     assert(ds.length > 0 && !lech.length, `lệch ${lech.length}/${ds.length}: ${JSON.stringify(lech.slice(0, 3))}`);
   });
 
-  check('C3 · D1 · H1: khác loại → HAI dòng; cùng loại → một dòng, hạn sớm nhất · mở việc loại này không kéo nội dung loại kia · dòng nhóm nhiều HV chỉ một loại', thu(() => {
+  check('C3 · D1 · H1: khác loại → HAI dòng; cùng loại → một dòng, hạn sớm nhất · mở việc loại này không kéo nội dung loại kia · không chung dòng với HV khác (Đợt 16)', thu(() => {
     const { a, b, c, tvv } = dung();
     const ds = cuaEm(tvv, a.student_id);
     assert(ds.length === 2, `hai dòng: ${JSON.stringify(ds.map((x) => [x.key, x.noiDung?.ids]))}`);
     const vp = ds.find((x) => x.loaiBaoPh === 'vi_pham'), th = ds.find((x) => x.loaiBaoPh === 'tinh_hinh');
     assert(vp?.noiDung?.ids.join() === [a.id, b].join() && vp.due === a.som, `cùng loại một dòng, hạn sớm nhất: ${JSON.stringify([vp?.noiDung, vp?.due])}`);
     assert(th?.viecId === c && !th.noiDung, `tình hình riêng: ${JSON.stringify([th?.viecId, th?.noiDung])}`);
-    assert(khoaGopCua(vp) !== khoaGopCua(th) && khoaGopCua(vp).endsWith('|lvi_pham'), `khoá nhóm: ${khoaGopCua(vp)} · ${khoaGopCua(th)}`);
+    assert(khoaGopCua(vp) === null && khoaGopCua(th) === null, `Đợt 16: không chung dòng với HV khác: ${khoaGopCua(vp)} · ${khoaGopCua(th)}`);
     const nd = (id: number) => xemViecBaoPh(tvv, id).noiDung.map((x: any) => x.id).join();
     assert(nd(a.id) === [a.id, b].join() && nd(b) === nd(a.id) && nd(c) === '', `panel: ${nd(a.id)} · ${nd(b)} · "${nd(c)}"`);
   }));

@@ -61,9 +61,9 @@ export async function runPrN159Tests(t: YThucTestKit) {
   check('N159-1 · Sửa cả lần: thêm vi phạm mới + bỏ một + ghi chú trong MỘT lần lưu; capNhatLuc cũ / thiếu → 409 không đổi gì; Hoàn tác về như trước, người khác / quá 60 giây → 400', () => {
     const sid = moiEm();
     const [a, b] = [viPham(sid, -2), viPham(sid, -3)];
+    const c = viPham(sid, -1);   // N384 luật 15: mục chờ từ trước lần xử lý không tự vào lần (mục ghi SAU mới tự vào)
     const { mid } = xuLy(sid, [a, b]);
-    const c = viPham(sid, -1);   // vi phạm mới (lần đã đi) — không tự vào lần
-    assert(vpLan(mid) === [a, b].sort((x, y) => x - y).join(), `vi phạm mới không tự vào lần: ${vpLan(mid)}`);
+    assert(vpLan(mid) === [a, b].sort((x, y) => x - y).join(), `vi phạm đang chờ không tự vào lần: ${vpLan(mid)}`);
     const cu = luc(mid);
     assert(ma(() => xu.suaLanXuLy(gvcn, mid, { violationIds: [a, c] })) === 409, 'thiếu capNhatLuc → 409');
     assert(ma(() => xu.suaLanXuLy(gvcn, mid, { violationIds: [a, c], capNhatLuc: '2020-01-01T00:00:00.000Z' })) === 409 && vpLan(mid) === [a, b].sort((x, y) => x - y).join(), 'lệch → 409, không đổi');

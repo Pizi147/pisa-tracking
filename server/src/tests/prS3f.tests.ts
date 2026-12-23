@@ -189,13 +189,13 @@ export async function runPrS3fTests(t: YThucTestKit) {
   };
   check('S3F (7) · N278 ② (PR-70): Meeting Head duyệt = xong ngay → không việc "Thực hiện xử lý"; vi phạm mới gửi Đình chỉ được (không còn lần đang đi)', () => {
     const sid = hvYt();
-    const ids = [-3, -2, -1].map((n) => ghiVp(gvbm, sid, addDays(TODAY, n)));
+    const ids = [-3, -2, -1].map((n) => ghiVp(gvbm, sid, addDays(TODAY, n))), vp4 = ghiVp(gvbm, sid, TODAY);   // N384: ghi trước, không thì tự vào lần còn họp
     const m1 = deXuatGui(sid, 'meeting_cx', ids);
     yc.duyetYeuCau(P.mbManager, theCho('y_thuc', m1.id).id);
     assert((conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(m1.id) as any).status === 'done', 'Meeting duyệt → xong');
     const keys = () => (mywork.myWork(gvcn, {}).items as any[]).map((i: any) => i.key as string);
     assert(!keys().includes(`yt_thuc_hien:${m1.id}`), 'không việc Thực hiện xử lý');
-    const m2 = deXuatGui(sid, 'suspension', [ghiVp(gvbm, sid, TODAY)]);
+    const m2 = deXuatGui(sid, 'suspension', [vp4]);
     assert(m2.id > m1.id && theCho('y_thuc', m2.id), 'gửi thêm Đình chỉ được');
   });
 
