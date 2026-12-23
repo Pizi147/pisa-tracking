@@ -162,4 +162,29 @@ export async function runPrDot16aTests(t: any) {
     const gvNgoai = loadPrincipal(accounts.createAccount(P.admin, { email: `d16a.gv${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d16a-gv', fullName: 'D16A GV', roles: [{ role: 'teacher', branches: ['BC'] }] }).userId as number);
     for (const k of [khoa, tach[0][0]]) { xoaNho(); let ma = 0; try { moViecTheoKhoa(gvNgoai, k); } catch (e: any) { ma = e.status; } assert(ma === 403, `${k}: GV ngoài phạm vi ${ma}`); }
   }));
+
+  /* ---------------------------------------------------------------- số đếm */
+  check('16a-8 · mọi người có việc: số ở tab = số dòng (dòng Chuyển lớp n HV đếm n); không mất, không lặp việc; HV cùng lớp, cùng hạn đứng liền trong mục', thu(() => {
+    const x = dungChuyen();
+    let nhieu = 0;
+    for (const u of [...new Set([TVV, P.coreTeacher.userId, ...(conn.prepare(`SELECT DISTINCT user_id u FROM user_roles WHERE status = 'active'`).all() as any[]).map((r) => r.u as number)])]) {
+      xoaNho();
+      const w = myWork(loadPrincipal(u), {}) as any, dong = w.dong as any[];
+      assert(dong.flatMap((y) => d.laCuaDong(y)).map((y: any) => y.key).sort().join() === (w.items as any[]).map((y) => y.key).sort().join(), `người ${u}: mất / lặp việc`);
+      const dem = (ds: any[]) => ds.reduce((m: Record<string, number>, y) => { if (!d.laViecChamCheo(y)) m[d.tabCuaViec(y)] = (m[d.tabCuaViec(y)] ?? 0) + (!y.con ? 1 : y.nhomChuyenLop ? y.con.length : d.donViDem([y]).length); return m; }, {});
+      const nhin = d.dongNhinThay(dong);
+      /* Dòng gộp Case (FT nhiều đợt SOS khác tuần) đếm theo `khoaDemCu` như trước Đợt 16: có thể > 1. */
+      const la = nhin.filter((y: any) => y.con && !d.laChaSos(y) && !y.nhomChuyenLop && y.group !== 'score' && !y.key.includes(':case:'));
+      assert(la.length === 0, `người ${u}: còn gộp ${la.map((y: any) => y.key).join()}`);
+      const so = dem(d.donViDem(dong)), thay = dem(nhin);
+      assert(JSON.stringify(so, Object.keys(so).sort()) === JSON.stringify(thay, Object.keys(thay).sort()), `người ${u}: tab ${JSON.stringify(so)} ≠ dòng ${JSON.stringify(thay)}`);
+      for (const m of d.chiaMucTab(nhin)) {
+        const da = new Set<string>(); let truoc = '';
+        for (const y of m.items as any[]) { const k = `${d.laKhan(y)}|${y.urgency}|${y.classId}|${y.due}`; assert(k === truoc || !da.has(k), `người ${u} · ${m.key}: ${k} không đứng liền`); da.add(k); truoc = k; }
+      }
+      nhieu += dong.filter((y) => y.nhomChuyenLop && y.con).length;
+    }
+    assert(nhieu >= 1, 'cần một dòng Chuyển lớp nhiều HV');
+    assert(d.donViDem(dongCua(TVV, x.tat)).length === 5, 'Chuyển lớp: 4 dòng, đếm 5 HV');
+  }));
 }
