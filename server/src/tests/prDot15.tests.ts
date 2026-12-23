@@ -327,6 +327,39 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(vaiCua(one('SELECT id FROM users WHERE email = ?', f.email).id) === 'teacher:MB', 'không gửi vai');
     });
 
+    await checkAsync('D15 · N376: Head tự đăng ký ở chi nhánh đã có Head thì chưa nhận việc; gỡ chi nhánh hoặc khoá Head cũ → sang người mới; chi nhánh trống → nhận ngay', async () => {
+      const { headCua } = await import('../worklist/nguoiNhan.ts');
+      const cn = (ma: string) => one('SELECT id FROM branches WHERE code = ?', ma).id as number;
+      donGioiHan();
+      const f = don({ role: 'manager', branches: ['MB'] });
+      assert((await dangKy(f)).vao.s === 200, 'đăng ký Head');
+      const moi = one('SELECT id FROM users WHERE email = ?', f.email).id as number;
+      const tuyen = (ten: string, branches: string[]) => accounts.createAccount(P.admin, {
+        email: `n376.${ten}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot15', fullName: `Head ${ten}`, roles: [{ role: 'manager', branches }] }).userId as number;
+      const nhan = (ma: string) => { xoaNho(); return headCua(cn(ma)); };
+      const chiCon = (...ids: number[]) => conn.prepare(`UPDATE user_roles SET status = 'inactive' WHERE role_id = (SELECT id FROM roles WHERE key = 'manager') AND user_id NOT IN (SELECT value FROM json_each(?))`).run(JSON.stringify(ids));
+      thu(() => {
+        const cu = tuyen('cu', ['MB', 'BC']); chiCon(cu, moi);
+        assert(nhan('MB') === cu, `Head cũ giữ 2 chi nhánh phải giữ việc MB (đang ${nhan('MB')}, cũ ${cu}, mới ${moi})`);
+        accounts.setRoles(P.admin, cu, [{ role: 'manager', branches: ['BC'] }]);
+        assert(nhan('MB') === moi && nhan('BC') === cu, 'gỡ MB khỏi Head cũ → Head mới nhận MB');
+      });
+      thu(() => {
+        const cu = tuyen('khoa', ['MB', 'BC']); chiCon(cu, moi);
+        conn.prepare("UPDATE users SET status = 'inactive' WHERE id = ?").run(cu);
+        assert(nhan('MB') === moi, 'Head cũ bị khoá → Head mới nhận');
+      });
+      thu(() => {
+        const heThong = tuyen('he-thong', ['BC']);
+        conn.prepare("UPDATE user_roles SET branch_id = NULL WHERE user_id = ?").run(heThong); chiCon(heThong, moi);
+        assert(nhan('MB') === moi && nhan('BC') === heThong, 'chi nhánh chưa có Head riêng: người tự đăng ký đứng trước Head toàn hệ thống và Quản trị');
+      });
+      thu(() => {
+        const nhieu = tuyen('nhieu', ['MB', 'BC']); const it = tuyen('it', ['MB']); const sau = tuyen('sau', ['MB']); chiCon(nhieu, it, sau);
+        assert(nhan('MB') === it, 'Head do Quản trị tạo: ít chi nhánh nhất, hoà thì gán sớm hơn');
+      });
+    });
+
     await checkAsync('D15-3 · Vai ngoài danh sách, thiếu ô, sai đuôi email → 400 ở cả hai đường, không gửi thư, không tạo', async () => {
       const n0 = one('SELECT COUNT(*) n FROM users').n; const t0 = thuSvc.thuDaGui().length;
       const xau = [...['system_admin', 'branch_director', 'lead_consultant', 'head_tutor', 'branch_admin', 'hacker', ' teacher', 7, {}].map((role) => ({ role })),
@@ -518,10 +551,10 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     const NHAN = `SELECT id, email FROM users u WHERE status = 'active' AND approval_state = 'approved' AND deleted_at IS NULL AND email LIKE '%${accounts.EMAIL_SUFFIX}'
       AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.status = 'active')`;
 
-    check('D15-5 · Lịch: 07:00 – 07:25 sáng thứ Hai giờ VN, netlify.toml khớp hằng số; hàm Netlify tự bật bản chính và chỉ gọi guiThuNhac', () => {
+    check('D15-5 · Lịch: mười hai lượt 07:00 – 07:55 sáng thứ Hai giờ VN, netlify.toml khớp hằng số; hàm Netlify tự bật bản chính và chỉ gọi guiThuNhac', () => {
       const toml = readFileSync('netlify.toml', 'utf8');
       const khoi = /\[functions\."thu-nhac"\][^[]*schedule\s*=\s*"([^"]+)"/.exec(toml);
-      assert(khoi?.[1] === nhac.LICH_THU_NHAC && nhac.LICH_THU_NHAC === '0,5,10,15,20,25 0 * * 1', `toml: ${khoi?.[1]}`);
+      assert(khoi?.[1] === nhac.LICH_THU_NHAC && nhac.LICH_THU_NHAC === '*/5 0 * * 1', `toml: ${khoi?.[1]}`);
       assert(new Date('2026-12-28T00:00:00Z').getUTCDay() === 1 && todayInBusinessTz(new Date('2026-12-28T00:00:00Z')) === '2026-12-28', '00:00 UTC thứ Hai = 07:00 thứ Hai giờ VN');
       const ham = readFileSync('netlify/functions/thu-nhac.ts', 'utf8');
       assert(/process\.env\.BAN_CHINH\s*=\s*'1'/.test(ham) && /guiThuNhac\(\)/.test(ham), 'hàm Netlify');
