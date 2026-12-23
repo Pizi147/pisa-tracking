@@ -96,6 +96,8 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 
 ## Gộp Đợt 13 và check
 
+**Check đầy đủ trên `e44944526`: đạt.** Nhóm 1, 2, 3 EXIT 0 (3090, 2635, 2828 ca, 0 đỏ), tốc độ 98 / 98, `tsc` web và chín bước kiem-* EXIT 0. Bộ sqld bỏ qua vì máy không có sqld: ca Hrana chưa chạy. `origin/main` chưa gộp trực tiếp vào nhánh.
+
 Gộp ở `dc23a037c`. Xung đột phải gỡ: `migrate.ts`, `tests/run.ts`, `i18n/en.ts` (hai đợt thêm dòng cạnh nhau, giữ cả hai). Nâng cấp cấu trúc bản đã gộp trên bản chép chạy hai lần: lần hai không còn gì để làm. Quyền xem cùng chi nhánh không nới thành quyền ghi điểm lộ trình cũ của Đợt 13.
 
 Lượt check đầu trên `dc23a037c` đỏ 9 ca ở ba nhóm, sửa ở `1ab3b7d00`:
