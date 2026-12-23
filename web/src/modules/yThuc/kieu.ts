@@ -4,7 +4,7 @@
  */
 import { invalidate, invalidateDung } from '../../lib/api.ts';
 /* Đường tương đối (không `@shared`): phép kiểm máy chủ nạp tệp này (R3-T5, `prCache.tests.ts`). */
-import type { NhomEm, TheYeuCauDto, TrangThaiVp } from '../../../../shared/domain/index.ts';
+import type { NhomEm, TheYeuCauDto, TrangThaiVp, ViecSeGiao } from '../../../../shared/domain/index.ts';
 import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 
 export type ViPhamV4 = {
@@ -234,6 +234,7 @@ export type XuLyView = {
   thuHoiThang: boolean;
   /** YT-BAO-PH: TVV đã báo PH lần này — hộp Thu hồi (QL thẳng) hiện ô "Nhờ TVV báo lại PH". */
   daBaoPh?: boolean;
+  /** N367: việc Báo lại PH sẽ giao nếu thu hồi. */ viecBaoLai?: ViecSeGiao | null;
   /** N159: mốc sửa gần nhất — gửi lại khi Sửa cả lần (`PUT /discipline-measures/:id/lan`); lệch → 409. */
   capNhatLuc: string;
 };

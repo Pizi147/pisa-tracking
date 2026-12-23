@@ -7,8 +7,8 @@
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { db, theoLo, tx } from '../db.ts';
-import { boChuongKetThuc, docTaoViec, gomKetThucHoc, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
-import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type MucTieuLenh } from '../../../shared/domain/index.ts';
+import { boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
+import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, loadPrincipal, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
@@ -102,13 +102,14 @@ export const chanLenh = (p: Principal, l: NonNullable<ReturnType<typeof lenhChoC
  * RKC (chủ SP 07/11 "không chặn cứng"): có quyết định chuyển lớp chờ → thêm dòng "Huỷ quyết định…" (lưu = huỷ luôn); chỉ chặn khi người xem không huỷ được
  * quyết định (không có quyền ở lớp nguồn — nhờ Quản lý).
  */
-export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean } {
+export function xemTruocTrangThai(p: Principal, studentId: number, ketThuc: boolean): { dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean; viec?: ViecSeGiao[] } {
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const dong = tomTatTrangThai([studentId], ketThuc).dong;
   /* N224 lệch 8: em Kết thúc học → Tạm dừng (`ketThucSangTamDung`) — `tomTatTrangThai` bỏ em kết thúc nên tự nói đích; chỉ đọc khi tóm tắt rỗng. */
   if (!ketThuc && !dong.length && (db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any)?.status === 'finished') dong.push('Kết thúc học → Tạm dừng (vẫn ở Lưu trữ)');
   /* N177: Kết thúc giữa chừng → hộp hiện ô "Tạo việc" (mặc định tắt) — gửi `taoViec` khi lưu. */
-  const giua = ketThuc && dungGiuaChung(studentId) ? { giuaChung: true } : {};
+  const dung = ketThuc ? dungGiuaChung(studentId) : null;
+  const giua = dung ? { giuaChung: true, viec: seGiaoTuyenLe(p.userId, 'dung_hoc', [dung.lop], { khoa: studentId, tvv: dung.tvv }).get(dung.lop) ?? [] } : {};   // N367: việc sẽ giao, cho hộp báo
   const l = ketThuc ? lenhChoCua(studentId) : null;   // N273 c1: Tạm dừng giữ quyết định chuyển lớp
   if (!l) return { dong, chan: null, ...giua };
   const chan = chanLenh(p, l);   // rà PTA #1950 vòng 3: hộp xem trước khớp kết quả lưu

@@ -27,8 +27,8 @@ import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit, type TinMoi } from '..
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
-import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, loaiBaoPh, tenBaoPh, veGiBaoPh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
+import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, loaiBaoPh, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
@@ -302,6 +302,20 @@ export function meetingDaGhi(measureId: number): boolean {
  */
 export function dongMeetingHuyDuyet(measureId: number, boi: number): void {
   if (meetingDaGhi(measureId)) boMeetingXuLy(measureId, 'system_huy_duyet', null, boi); else goMeetingXuLy(measureId);
+}
+
+/** Đợt 13 (N367): việc "Báo lại PH" sẽ sinh nếu thu hồi có tích "Nhờ TVV báo lại PH" — cùng luật `chotLeadBaoPh` + trigger `trg_bao_ph_em_moi` (HV đang có việc cùng loại → theo người giữ việc đó). */
+export function seGiaoBaoLai(studentId: number): ViecSeGiao | null {
+  const s = db().prepare(`SELECT s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS cn, (SELECT json_array(o.phu_trach_id, o.nguoi_luat) FROM viec_bao_ph o
+      WHERE o.student_id = s.id AND o.trang_thai = 'mo' AND ${LOAI_BP_SQL('o')} = 'vi_pham' ORDER BY o.id LIMIT 1) AS cu FROM students s WHERE s.id = ?`).get(studentId) as { tvv: number | null; cn: number | null; cu: string | null } | undefined;
+  if (!s) return null;
+  const [pt, luat] = s.cu ? JSON.parse(s.cu) as [number | null, number | null] : [null, null];
+  const tvv = s.tvv && tvvConVai(s.tvv, s.cn) ? s.tvv : null;
+  const lead = tvv || !s.cn ? null : s.cu ? (conVaiO(luat, VAI_LEAD_TVV, s.cn) ? luat : null) : chonLanLuot(nhomVaiCn('lead_consultant', s.cn))();
+  const u = pt ?? tvv ?? lead ?? (s.cn ? headCua(s.cn) : null);
+  if (!u) return null;
+  const ten = (db().prepare('SELECT full_name FROM users WHERE id = ?').get(u) as { full_name: string }).full_name;
+  return { viec: 'Báo lại PH', vai: pt && pt !== tvv ? '' : tvv ? 'TVV' : lead ? 'Lead TVV' : 'Head', nguoi: [ten], han: hanBaoPh(demoToday(), 'vi_pham') };
 }
 
 /**

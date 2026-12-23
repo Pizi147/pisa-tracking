@@ -66,8 +66,6 @@ export const EN_PHAN_CONG_GV = {
   "Lưu phân công · {lop}": "Save assignment · {lop}",
   "Lưu phân công · {n} lớp": "Save assignment · {n} classes",
   "Lưu {lop}": "Save {lop}",
-  "Lưu {n} lớp · tạo {k} việc": "Save {n} classes · create {k} tasks",
-  "Lưu · tạo {n} việc bàn giao": "Save · create {n} handover tasks",
   "Lớp cần mốc khác: bấm Lưu ở cuối dòng lớp đó.": "A class needs a different date: use Save at the end of that class's row.",
   "Nháp · {n} ô đổi": "Draft · {n} slots changed",
   "Phân công theo lớp": "Assignments by class",

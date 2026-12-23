@@ -21,7 +21,7 @@ import {
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
   nhanHanhDongNhatKy, nhomCuaLoai, sapThe, cnLamHead, CHU_TOI_THIEU,
   type DemYeuCau, type LoaiYcMeta, type LoaiYeuCau, type PhanLoai, type TheYeuCauDto, type VaiNguoiXin,
-  LOI_TU_CHOI_CHUNG, tuChoiChungDuoc,
+  tuChoiChungDuoc,
 } from '../../../shared/domain/index.ts';
 import { dongHuy } from './hoanTacHuy.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
@@ -930,7 +930,7 @@ function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', l
   for (const id of ds) if (!theo.has(id)) loi.push({ id, loi: 'Không tìm thấy yêu cầu này.', ma: 404 });
   const loai = new Set(theo.values());
   if (loai.size > 1 || (loai.size === 1 && !metaCua([...loai][0]).hangLoat)) throw badRequest(`Chỉ ${viec} hàng loạt các yêu cầu cùng một loại.`);
-  if (viec === 'từ chối' && dong.length && !tuChoiChungDuoc(dong.map((r) => ({ ...r, duLieu: { kyNang: r.kyNang } })))) throw badRequest(LOI_TU_CHOI_CHUNG);
+  if (viec === 'từ chối' && dong.length && !tuChoiChungDuoc(dong.map((r) => ({ ...r, duLieu: { kyNang: r.kyNang } })))) throw badRequest('Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.');
   for (const id of ds) {
     if (!theo.has(id)) continue;
     try { lam(id); ok.push(id); } catch (e: any) { loi.push({ id, loi: e?.message ?? `Không ${viec} được.`, ma: e?.status ?? 500 }); }

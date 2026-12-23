@@ -6,6 +6,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
   hanNhanTinDoiGv, hanViecBanGiaoGv, mondayOfDate, ngay, tuanLich, xemDen,
@@ -151,7 +152,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
 
   const khoa = (classId: number, k: string) => `${classId}|${k}`;
   const nhieu = lop.length > 1;
-  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, soEm: l.soEm })));
+  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, soEm: l.soEm, bpxl: l.bpxl ?? '' })));
   /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới (huỷ / đổi người nhận việc cũ). */
   const tao = cap.filter((c) => !boTao.has(khoa(c.classId, c.khoa)) && !c.cotMo);
   /* Một việc = (lớp, người viết): cùng GV cũ cùng lớp nhiều ô → một việc nhiều cột (đặc tả 2b). */
@@ -164,6 +165,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
     viec.set(k, v);
   }
   const soViec = viec.size;
+  const con = useKhoaGiay(soViec > 0);   // N367: còn ô tích → sắp giao việc, nút chính chờ 5 giây
   const soGopY = [...viec.values()].reduce((n, v) => n + v.cot.length * v.soEm, 0);
   const nguoiCu = [...new Set(cap.map((c) => c.nguoiCu))];
   const nguoiMoi = [...new Set(cap.map((c) => c.nguoiMoi))];
@@ -221,7 +223,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {/* LPB-2b (mockup v28 L1c / L1d): một tích = hai việc (Bàn giao cho GV cũ + Nhận thông tin cho BPXL), mỗi việc một dòng hạn; bỏ tích nói rõ không việc nào. */}
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
-          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(ngayHl ? hanNhanTinDoiGv(ngayHl, hn) : hn, hn) })}</span>)}
+          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL {ten} nhận thông tin · hạn {ngay}', { ten: c.bpxl, ngay: ngay(ngayHl ? hanNhanTinDoiGv(ngayHl, hn) : hn, hn) }).replace(/ {2,}/g, ' ')}</span>)}
         {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: c.nguoiGiu.map(ten).join(', '), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
         {soTha > 0 && <span className="ct">{t('{gv} nhận ngay, chọn Tiếp tục / Dừng hẳn: {n} Case.', { gv: ten(c.nguoiMoi), n: soTha })}</span>}
         {c.soPa > 0 && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: t('{n} PA', { n: c.soPa }) })}</span>}
@@ -290,8 +292,8 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
       </div>
       <div className="pc-hop-chan">
         <button type="button" className="btn btn-sm" disabled={busy} onClick={onQuayLai}>{t('Quay lại sửa')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !xt} onClick={() => void luu()}>
-          {busy ? t('Đang lưu…') : soViec === 0 ? t('Lưu') : nhieu ? t('Lưu {n} lớp · tạo {k} việc', { n: lop.length, k: soViec }) : t('Lưu · tạo {n} việc bàn giao', { n: soViec })}
+        <button type="button" className={`btn btn-sm btn-primary ${soViec ? 'nut-khoa-giay' : ''}`} disabled={busy || !xt || con > 0} onClick={() => void luu()}>
+          {busy ? t('Đang lưu…') : soViec === 0 ? t('Lưu') : `${t('Lưu và giao việc')}${con > 0 ? ` (${con})` : ''}`}
         </button>
       </div>
     </NoiNeo>

@@ -53,7 +53,7 @@ import { chuKhung, duocGiao, ghiNguoiLam, giaoChoNguoi } from '../worklist/khung
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { baoSuaXong, docViec, hanKhiBoXong } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { docTaoViec, tinKetThuc, traTinKetThuc } from '../worklist/tuyenLe.ts';
+import { docTaoViec, seGiaoTuyenLe, tinKetThuc, traTinKetThuc } from '../worklist/tuyenLe.ts';
 
 
 /** Lộ trình FT có kết quả thi thật (cùng nghĩa `!canChoThiThat`): đủ 4 kỹ năng, "Không thi", hoặc kết quả CŨ (Overall / kết luận chọn tay). */
@@ -363,6 +363,9 @@ export function xemTruocLoTrinhMoi(p: Principal, cycleId: number, input: ChonBuo
     routeGoiY: routeGoiYLoTrinhMoi(c.route), route: lt.route, loi: lt.loi, dong, lopGiu: giu ? { id: giu.id as number, code: giu.code as string } : null,
     /** P8: môn đang chọn (mặc định của lộ trình cũ) — panel bật sẵn 5 nút theo đây; null = đủ môn. */
     monDangKy: (lt.monDangKy ? JSON.parse(lt.monDangKy) : null) as string[] | null,
+    /** N367: việc sẽ giao nếu lưu có "Tạo việc" (Giữ lớp), cho hộp báo. Hẹn tuần sau: lúc lưu chưa giao việc nào → rỗng.
+        ponytail: Đổi mà lộ trình mới cũ đã có điểm (`diThang`) thì lúc lưu không sinh việc, xem trước vẫn kể; muốn đúng cả ca đó phải thử hoàn tác trước. */
+    viec: lt.lopDich && !lopMoiId && batDau === homNay ? seGiaoTuyenLe(p.userId, 'lo_trinh_moi', [lt.lopDich.id]).get(lt.lopDich.id) ?? [] : [],
   };
 }
 

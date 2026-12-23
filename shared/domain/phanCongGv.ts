@@ -122,7 +122,8 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
   nguoiGiu: number[];
   /** PR-08 (B3-06): sửa nhầm trong ngày — người mất ô vừa nhận chính ô này hôm nay → mặc định không tạo bàn giao / báo BPXL. */
   suaNham: boolean };
-export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[] }[] };
+export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
+  /** Đợt 13 (N367): người nhận việc Nhận thông tin của lớp (cùng hàm lúc lưu). */ bpxl?: string | null }[] };
 
 /* ================= PC-GV-C · góc Phân công GV (web) — hàm thuần, kiểm ở `prGocPhanCong.tests.ts` ================= */
 

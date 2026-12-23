@@ -21,5 +21,4 @@ export const EN_LPB2B = {
   'Đã xoá việc Bàn giao': 'Handover task deleted',
   'Mỗi HV một việc. Bấm Ghi mở khay của HV đó; lưu xong HV rời danh sách.': 'One task per student. Log opens that student’s tray; once saved the student leaves the list.',
   'Bàn giao · hạn {ngay}': (b) => `Handover · due ${b.ngay}`,
-  'BPXL nhận thông tin · hạn {ngay}': (b) => `Scheduler receives info · due ${b.ngay}`,
 } satisfies Record<string, Dich>;

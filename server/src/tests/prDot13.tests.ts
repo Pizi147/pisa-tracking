@@ -492,4 +492,80 @@ export async function runPrDot13Tests(t: any) {
     const g = dm.gopViecSeGiao([v('A', ['x']), v('A', ['y']), v('A', ['x']), v('A', ['x'], '2026-01-11'), v('B', ['x'])]);
     assert(g.length === 3 && g[0].nguoi.join() === 'x,y', JSON.stringify(g));
   });
+
+  // ------------------------------------------------------------------ Việc 8 · Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi
+  const thaiHv: any = await import('../students/trangThaiHv.ts');
+  const bt: any = await import('../loTrinh/buocTiep.ts');
+  const pcg: any = await import('../classes/phanCongGv.ts');
+  const tvv = one("SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = (SELECT branch_id FROM classes WHERE id = ?) ORDER BY ur.user_id", L).id as number;
+  const maxViec = () => (one('SELECT COALESCE(MAX(id), 0) n FROM tasks').n as number);
+  const TEN_CON: Record<string, string> = { 'TVV báo PH': 'Trao đổi với PH', 'BPXL gỡ lịch MT còn lại': 'Gỡ lịch MT', 'GVCN nhận thông tin': 'Nhận thông tin', 'BPXL nhận thông tin': 'Nhận thông tin' };
+  /** Việc con của tuyến vừa sinh sau mốc `tu`, đọc thẳng bảng việc. */
+  const conMoi = (tu: number): V[] => all(`SELECT t.title, t.due_date han, u.full_name nguoi FROM tasks t JOIN users u ON u.id = t.assignee_user_id WHERE t.id > ? AND t.source_type = 'tuyen' AND t.parent_task_id IS NOT NULL`, tu)
+    .map((r) => ({ viec: TEN_CON[r.title.split(' · ')[0]] ?? r.title, nguoi: r.nguoi, han: r.han }));
+  const phang = (ds: { viec: string; nguoi: string[]; han: string }[]) => ds.map((v) => ({ ...v, nguoi: v.nguoi.join() }));
+  const giongNhau = (ai: string, xem: any[], that: V[], soDong: number) => {
+    assert(xem.length === soDong, `${ai}: mong ${soDong} dòng, có ${JSON.stringify(xem)}`);
+    assert(xep(phang(xem)) === xep(that), `${ai}: xem ${xep(phang(xem))} ≠ thật ${xep(that)}`);
+  };
+
+  check('N367 · Kết thúc học giữa chừng: hộp = việc thật (có TVV, không TVV, BPXL tự bấm); "Chỉ kết thúc học" không sinh việc', () => {
+    const [sid] = emLop(L);
+    const lam = (p: any, tao: boolean) => { const m = maxViec(); xoaNho(); thaiHv.doiTrangThai(p, sid, { status: 'finished', date: TODAY, taoViec: tao, huyLenh: true }); xoaNho(); return conMoi(m); };
+    const xem = (p: any) => { xoaNho(); return thaiHv.xemTruocTrangThai(p, sid, true).viec as any[]; };
+    const coTvv = () => conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv, sid);
+    thu(() => { coTvv(); const x = xem(P.mbManager); giongNhau('có TVV', x, lam(P.mbManager, true), 2); assert(x[0].vai === 'TVV', x[0].vai); })();
+    thu(() => { conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid); const x = xem(P.mbManager); giongNhau('không TVV', x, lam(P.mbManager, true), x.length); assert(x.every((v) => v.vai !== 'TVV'), JSON.stringify(x)); })();
+    thu(() => { xem(P.mbManager); assert(!lam(P.mbManager, false).length, 'bỏ tích vẫn sinh việc'); })();
+    xoaNho(); assert(thaiHv.xemTruocTrangThai(P.mbManager, sid, false).viec === undefined, 'Tạm dừng không kể việc');
+  });
+  check('N367 · Lộ trình mới Giữ lớp: hộp = việc thật; hẹn tuần sau và "Chỉ lưu" không giao việc nào', () => {
+    const cy = one(`SELECT c.id, c.student_id sid FROM learning_cycles c JOIN enrollments e ON e.student_id = c.student_id AND e.status = 'active' JOIN classes l ON l.id = e.class_id AND l.is_fast_track = 1 AND l.status != 'finished'
+      JOIN students s ON s.id = c.student_id AND s.archived_at IS NULL AND s.status = 'active' WHERE c.status = 'active' AND c.route IS NOT NULL AND c.buoc_tiep IS NULL AND l.branch_id = ?
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.student_id = s.id AND x.trang_thai = 'cho') ORDER BY c.id LIMIT 1`, one('SELECT branch_id b FROM classes WHERE id = ?', L).b);
+    const mo = () => { conn.prepare(`UPDATE learning_cycles SET thi_that_l = 6, thi_that_r = 6, thi_that_w = 6, thi_that_s = 6, outcome_score = 6, thi_that_ngay = ?, exam_date = ? WHERE id = ?`).run(addDays(TODAY, -1), addDays(TODAY, -1), cy.id); xoaNho(); };
+    const lam = (o: any) => { const m = maxViec(); xoaNho(); bt.chonBuocTiep(P.mbManager, cy.id, { chon: 'lo_trinh_moi', ...o }); xoaNho(); return conMoi(m); };
+    const hen = dm.mondayOf ? addDays(dm.mondayOf(TODAY), 7) : addDays(TODAY, 7 - ((new Date(`${TODAY}T00:00:00Z`).getUTCDay() + 6) % 7));
+    thu(() => { mo(); const x = bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { batDau: 'ngay' }).viec; assert(x.length >= 1, 'hộp rỗng'); giongNhau('ngay', x, lam({ batDau: 'ngay', taoViec: true }), x.length); })();
+    thu(() => { mo(); assert(!bt.xemTruocLoTrinhMoi(P.mbManager, cy.id, { batDau: hen }).viec.length, 'hẹn vẫn kể việc'); assert(!lam({ batDau: hen, taoViec: true }).length, 'hẹn đã sinh việc'); })();
+    thu(() => { mo(); assert(!lam({ batDau: 'ngay', taoViec: false }).length, 'Chỉ lưu vẫn sinh việc'); })();
+  });
+  check('N367 · Đổi GV: tên BPXL ở hộp = người nhận việc Nhận thông tin thật, kể cả lưu hai lớp một lần', thu(() => {
+    const ls = all(`SELECT DISTINCT c.id FROM classes c JOIN teacher_assignments a ON a.class_id = c.id AND a.status = 'active' AND a.skill = 'reading' WHERE c.branch_id = ? AND c.status != 'finished' AND c.is_fast_track = 1 ORDER BY c.id LIMIT 2`, one('SELECT branch_id b FROM classes WHERE id = ?', L).b).map((r) => r.id as number);
+    const lop = ls.map((id) => {
+      const ds = all("SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'", id), cu = ds.find((r) => r.skill === 'reading')!.user_id;
+      const moi = one(`SELECT a.user_id u FROM teacher_assignments a JOIN classes c ON c.id = a.class_id JOIN users u ON u.id = a.user_id AND u.status = 'active' AND u.deleted_at IS NULL WHERE c.branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND a.user_id != ? AND a.status = 'active' ORDER BY a.user_id LIMIT 1`, id, cu).u;
+      return { classId: id, slots: ds.map((r) => ({ userId: r.skill === 'reading' && !r.is_core ? moi : r.user_id, skill: r.skill, isCore: r.is_core === 1 })) };
+    });
+    const xem = pcg.xemTruocLuu(P.mbManager, { lop }).lop as { classId: number; bpxl: string | null }[]; xoaNho();
+    const m = one('SELECT COALESCE(MAX(id), 0) n FROM viec_nhan_tin').n;
+    pcg.luuPhanCong(P.mbManager, { lop }); xoaNho();
+    const that = all("SELECT v.class_id, u.full_name n FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ? AND v.loai = 'doi_gv'", m);
+    assert(that.length === ls.length && that.every((v) => xem.find((x) => x.classId === v.class_id)?.bpxl === v.n), JSON.stringify({ xem: xem.map((x) => [x.classId, x.bpxl]), that }));
+  }));
+  check('N367 · Thu hồi xử lý khi PH đã được báo: dòng "Báo lại PH" = việc thật (TVV, không TVV, đang có người giữ); bỏ tích không sinh việc', () => {
+    const [sid] = emLop(L);
+    const dung = () => {
+      const vp = viol.recordViolation(P.mbManager, { studentId: sid, category: 'homework', ten: 'Không làm bài Đ13', occurredOn: addDays(TODAY, -1) }).violation.id; xoaNho();
+      xu.khaiBac(P.mbManager, sid, { bac: 3, ghiChu: 'Theo hồ sơ cũ của HV' }); xoaNho();
+      const mid = xu.xacNhanXuLy(P.mbManager, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' }).id as number; xoaNho();
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE measure_id = ?").run(mid);
+      assert(one("SELECT COUNT(*) n FROM viec_bao_ph WHERE measure_id = ? AND trang_thai = 'xong'", mid).n === 1, 'tiền đề: PH đã báo'); xoaNho();
+      return mid;
+    };
+    const so = (ai: string, mid: number) => {
+      const x = xu.xemXuLy(P.mbManager, mid); assert(x.daBaoPh && x.viecBaoLai, `${ai}: ${JSON.stringify(x.viecBaoLai)}`); xoaNho();
+      xu.thuHoiXuLy(P.mbManager, mid, { lyDo: 'Ghi nhầm lần xử lý của HV', baoLai: true }); xoaNho();
+      const v = one("SELECT * FROM viec_bao_ph WHERE bao_lai_cua = ? AND trang_thai = 'mo'", mid);
+      const that = [ten(v.phu_trach_id ?? bph.nguoiGiuBaoPh(sid, v.nguoi_luat)[0]), v.han].join(); xoaNho();
+      assert([x.viecBaoLai.nguoi.join(), x.viecBaoLai.han].join() === that, `${ai}: hộp ${JSON.stringify(x.viecBaoLai)} ≠ thật ${that}`);
+    };
+    thu(() => { conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv, sid); so('có TVV', dung()); })();
+    thu(() => { const m = dung(); conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(sid); so('không TVV', m); })();
+    thu(() => {
+      const m = dung(), v = Number(conn.prepare("INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc) VALUES (?, 'Khác', ?, 'mo', ?)").run(sid, TODAY, `${TODAY}T00:00:00.000Z`).lastInsertRowid);
+      conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(P.mbManager.userId, v); so('đang có người giữ', m);
+    })();
+    thu(() => { const m = dung(); xu.thuHoiXuLy(P.mbManager, m, { lyDo: 'Ghi nhầm lần xử lý của HV', baoLai: false }); assert(!one("SELECT COUNT(*) n FROM viec_bao_ph WHERE bao_lai_cua = ?", m).n, 'bỏ tích vẫn sinh việc'); })();
+  });
 }

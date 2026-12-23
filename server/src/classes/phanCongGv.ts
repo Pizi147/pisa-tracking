@@ -23,7 +23,7 @@ import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
-import { dongBoNhanTinDoi, sinhNhanTinDoiGv } from './lienPhongBan.ts';
+import { boChonNhanTin, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv } from './lienPhongBan.ts';
 
 export type LuuLopVao = { classId: number; slots: TeacherSlot[]; phienBan?: string; banGiao?: Record<string, boolean> };
 /** `viec` = số việc bàn giao mới (PR-B). */
@@ -668,13 +668,18 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
   /* N140 (PR-08 B3-02): Case sẽ về người nhận (không tính Case về lại chính chủ — sửa nhầm) — kỳ cuối xét MỘT lần cho cả lô, mốc hôm nay (cùng hàm lúc lưu). */
   const veNguoiNhan = (v: ViecChuyen | undefined) => (v?.giu ?? []).filter((x) => x.u !== x.nguoiMoi);
   const xong = kyCuoiXong(lop.flatMap((l) => [...l.chon.values()].flatMap((v) => veNguoiNhan(v).map((x) => ({ caseId: x.caseId, moc: homNay })))));
+  /* Đợt 13 (N367): BPXL nhận việc của từng lớp — chọn như `sinhNhanTinDoiGv`, tên đọc một câu. */
+  const coCap = lop.filter((l) => l.doi.some(laCapBanGiao));
+  const chonNt = boChonNhanTin(cvxlCacLop(coCap.map((l) => l.classId)));
+  const nhanTin = new Map(coCap.map((l) => [l.classId, chonNt(l.classId, l.c.branch_id)]));
+  const tenNt = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...nhanTin.values()])) as any[]).map((u) => [u.id as number, u.full_name as string]));
   return {
     lop: lop.map(({ classId, c, ct, doi, cu, chon }) => {
       const gvcn = cu.find((s) => s.isCore)?.userId ?? null;
       const cap = doi.filter(laCapBanGiao);
       const xep = duocXepCua(xepNho, c.branch_id, [...cap.map((d) => d.nguoiCu!), ...(gvcn !== null ? [gvcn] : [])]);
       return {
-        classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0,
+        classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0, bpxl: tenNt.get(nhanTin.get(classId) ?? 0) ?? null,
         cap: cap.map((d) => {
           const v = chon.get(d.khoa);
           const giu = veNguoiNhan(v);
