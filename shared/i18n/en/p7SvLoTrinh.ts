@@ -60,7 +60,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Thứ Hai {ngay}': 'Monday {ngay}',
   'Tên lộ trình': 'Route name',
   'Việc Bước tiếp xong': 'Next-step task done',
-  'Ví dụ: Luyện Speaking 1–1': 'Example: 1-on-1 Speaking',
+  'Ví dụ: Speaking 1-1': 'Example: Speaking 1-1',
   'gợi ý': 'suggested',
   'Đã hẹn {lt}': 'Scheduled {lt}',
   'Đã mở {lt}': 'Opened {lt}',

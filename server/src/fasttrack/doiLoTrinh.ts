@@ -21,7 +21,7 @@ import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { huyLuotChuaDiem } from './mt0.ts';
 import { duocDoiLoTrinh } from './monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CO_DIEM_SQL, ROUTE_KHAC, tuanLich } from '../../../shared/domain/index.ts';
+import { CO_DIEM_SQL, ROUTE_KHAC, tuanLich, tenRoute } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { mondayOf } from '../platform/week.ts';
 
@@ -70,10 +70,10 @@ export function apDoiLoTrinh(actorUserId: number | null, cycleId: number, route:
   /** `nhatKy: false` — nơi gọi tự ghi nhật ký cả dòng (`updateCycle`), khỏi hai dòng "Lộ trình" ở Lịch sử sửa. */
   o: { lyDo?: string | null; nhatKy?: boolean } = {}): TomTatDoiLoTrinh {
   const conn = db();
-  const c = conn.prepare('SELECT id, student_id, route, status FROM learning_cycles WHERE id = ?').get(cycleId) as any;
+  const c = conn.prepare('SELECT id, student_id, route, route_ten, status FROM learning_cycles WHERE id = ?').get(cycleId) as any;
   if (!c) throw notFound('Không tìm thấy lộ trình');
   const moi = kiemLoTrinhMoi(c, route);
-  const cu = c.route as string;
+  const cu = tenRoute(c)!;   // N381: chữ hiện (tóm tắt, Hành trình); mã lưu vẫn là `c.route`
   const homNay = demoToday();
   const tuanNay = mondayOf(homNay);
   const now = nowIso();
@@ -82,7 +82,7 @@ export function apDoiLoTrinh(actorUserId: number | null, cycleId: number, route:
   /* Lượt đã có điểm / đã xong giữ lộ trình lúc thi — kỳ vọng, SOS, hỗ trợ học thuật không đổi theo lộ trình mới. N199: lượt đã tới tuần test (chờ điểm,
      `o_cho_tu` trước tuần này) cũng là bài của lộ trình cũ — lõi lịch bên dưới đã không dời nó (`khongVeQua`). */
   conn.prepare(`UPDATE assessment_attempts AS a SET route_at_attempt = ? WHERE a.cycle_id = ? AND a.route_at_attempt IS NULL AND a.status != 'cancelled'
-                  AND (a.status = 'done' OR ${CO_DIEM_SQL('a')} OR (a.o_cho_tu > '' AND a.o_cho_tu < ?))`).run(cu, cycleId, tuanNay);
+                  AND (a.status = 'done' OR ${CO_DIEM_SQL('a')} OR (a.o_cho_tu > '' AND a.o_cho_tu < ?))`).run(c.route, cycleId, tuanNay);
   const giu = (conn.prepare(`SELECT COUNT(*) n FROM assessment_attempts WHERE cycle_id = ? AND kind = 'mock' AND status != 'cancelled' AND route_at_attempt IS NOT NULL`)
     .get(cycleId) as any).n as number;
   conn.prepare(`UPDATE learning_cycles SET route = ?, route_ten = NULL WHERE id = ?`).run(moi, cycleId);
@@ -128,7 +128,7 @@ export function apDoiLoTrinh(actorUserId: number | null, cycleId: number, route:
     detail: [cauTomTat(tom), o.lyDo?.trim() || null].filter(Boolean).join(' — ') || null,
     refTable: 'learning_cycles', refId: cycleId, createdBy: actorUserId,
   });
-  if (o.nhatKy !== false) writeAudit({ actorUserId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId, before: { route: cu }, after: { route: moi } });
+  if (o.nhatKy !== false) writeAudit({ actorUserId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId, before: { route: c.route, route_ten: c.route_ten }, after: { route: moi } });
   return tom;
 }
 
@@ -173,9 +173,9 @@ export function doiLoTrinh(p: Principal, cycleId: number, body: { route?: unknow
 function doiNhanLoTrinhDong(actorUserId: number, c: { id: number; student_id: number }, route: unknown): TomTatDoiLoTrinh & { dao: number; cau: string } {
   const conn = db();
   return tx(() => {
-    const cy = conn.prepare('SELECT route, status FROM learning_cycles WHERE id = ?').get(c.id) as any;
+    const cy = conn.prepare('SELECT route, route_ten, status FROM learning_cycles WHERE id = ?').get(c.id) as any;
     const moi = kiemLoTrinhMoi(cy, route, { choDong: true });
-    const cu = cy.route as string;
+    const cu = tenRoute(cy)!;
     const g = new GhiDao(conn);
     g.sua('learning_cycles', 'id = ?', c.id);
     g.sua('ban_chup_lo_trinh', 'cycle_id = ?', c.id);
@@ -187,7 +187,7 @@ function doiNhanLoTrinhDong(actorUserId: number, c: { id: number; student_id: nu
         detail: null, refTable: 'learning_cycles', refId: c.id, createdBy: actorUserId,
       });
     });
-    writeAudit({ actorUserId, action: 'cycle.update', entityType: 'learning_cycle', entityId: c.id, before: { route: cu }, after: { route: moi } });
+    writeAudit({ actorUserId, action: 'cycle.update', entityType: 'learning_cycle', entityId: c.id, before: { route: cy.route, route_ten: cy.route_ten }, after: { route: moi } });
     const dao = luuGhiDao(conn, { loai: LOAI_DAO, bang: 'learning_cycles', id: c.id, nguoi: actorUserId, ghi: g });
     return { cu, moi, doi: [], tao: [], huy: [], giu: 0, dao, cau: '' };
   });
@@ -203,10 +203,10 @@ export function hoanTacDoiLoTrinh(p: Principal, cycleId: number, daoId: unknown)
     const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'learning_cycles' AND doi_tuong_id = ?`)
       .get(Number(daoId), LOAI_DAO, cycleId) as BanGhiDao | undefined;
     if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
-    const cu = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).find((m) => m.bang === 'learning_cycles')?.truoc[0]?.route as string | undefined;
-    if (!cu) throw conflict('Không hoàn tác được — chọn lại lộ trình cũ ở ô.');
+    const cu = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[] }[]).find((m) => m.bang === 'learning_cycles')?.truoc[0] as { route?: string; route_ten?: string | null } | undefined;
+    if (!cu?.route) throw conflict('Không hoàn tác được — chọn lại lộ trình cũ ở ô.');
     daoLai(conn, g, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId, before: { route: c.route }, after: { route: cu, _hoan: true } });
-    return { route: cu };
+    writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId, before: { route: c.route }, after: { route: cu.route, route_ten: cu.route_ten ?? null, _hoan: true } });
+    return { route: cu.route };
   });
 }

@@ -1292,7 +1292,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
     /** Loại bài. Màn này CHỈ dựng cho `mock`; loại khác phải chuyển sang màn của lớp thường. */
     kind: a.kind,
     student: { id: a.student_id, name: a.full_name, code: a.student_code },
-    cycle: { id: a.cycle_id, seq: a.cycle_seq, route: a.route, target: a.target_score, khongCamKet: !!a.khong_cam_ket, examPlan: examPlanOf(a) },
+    cycle: { id: a.cycle_id, seq: a.cycle_seq, route: a.route, routeTen: a.route_ten ?? null, target: a.target_score, khongCamKet: !!a.khong_cam_ket, examPlan: examPlanOf(a) },
     classId: a.class_id, classCode: a.class_code, branchId: a.branch_id, branchName: a.branch_name,
     /** HSL-MAY-CHU: lớp đang học khi em đã rời lớp của lượt (`classCode` = lớp lúc Test); null = còn ở lớp đó. */
     lopHienTai: lopHienTaiCua(a.student_id, a.class_id),

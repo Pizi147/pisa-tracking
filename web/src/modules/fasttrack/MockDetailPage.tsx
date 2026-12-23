@@ -37,6 +37,7 @@ import {
   type AssessedSkill, type AttemptKind, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   docKnMock, docNguCanhDs, duongDotTest, keBen, vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
+  tenRoute,
 } from '@shared/domain/index.ts';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -61,7 +62,7 @@ type Detail = {
   /** `mock` với Fast Track; `progress` / `final` là bài của lớp thường — màn khác hẳn. */
   kind: string;
   student: { id: number; name: string; code: string };
-  cycle: { id: number; seq: number; route: string | null; target: number | null; khongCamKet?: boolean; examPlan: ExamPlan };
+  cycle: { id: number; seq: number; route: string | null; routeTen: string | null; target: number | null; khongCamKet?: boolean; examPlan: ExamPlan };
   classId: number | null; classCode: string | null; branchName: string | null;
   /** OV-13k: người xem ghi được "Nhận xét GV phụ trách" + sửa nhóm ô S chấm chéo (GV phụ trách S, GVCN, QL). */
   phuTrachS?: boolean;
@@ -382,7 +383,7 @@ export default function MockDetailPage() {
                     {d.period ? <>{tuanLich(d.period.weekStart, homNay)} <span className="text-xs text-slate-500">({d.period.range})</span></> : t('Chưa chốt tuần')}
                   </Info>
                   <Info label={t('Dự kiến thi')}><ExamPlanText plan={d.cycle.examPlan} /></Info>
-                  {d.cycle.route && <Info label={t('Lộ trình')}>{d.cycle.route}{laRf ? ` · ${t('Lộ trình RF — kỳ vọng mọi MT bằng Target.')}` : ''}</Info>}
+                  {d.cycle.route && <Info label={t('Lộ trình')}>{tenRoute(d.cycle)}{laRf ? ` · ${t('Lộ trình RF — kỳ vọng mọi MT bằng Target.')}` : ''}</Info>}
                   {d.branchName && <Info label={t('Chi nhánh')}>{d.branchName}</Info>}
                   {d.studyWeekHint && <Info label={t('Mốc gợi ý')}>{t('Tuần học {studyWeekHint}', { studyWeekHint: d.studyWeekHint })}</Info>}
                 </dl>

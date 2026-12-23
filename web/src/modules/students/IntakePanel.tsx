@@ -15,7 +15,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
   chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
-  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi, type ViecSeGiao,
+  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi, type ViecSeGiao,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -54,8 +54,9 @@ const RONG: Partial<Record<CotNhap, number>> = {
   /* Chủ SP 08/12 (cân đối, tổng giữ 1396 px): Lộ trình 84 (không cắt "LT2"); ô band 40 bằng nhau, đệm trong 4 px — "6.5" hiện trọn; bớt Email, Dự kiến thi, Đã thi tới MT, Họ tên. Ngày sinh giữ 172 (dưới đó cắt "dd/mm/yyyy"). */
   /* N239: + "Số lượng MT" 56 mà tổng giữ nguyên — bớt Tuần bắt đầu, Grammar, Email, Họ tên, Target, Lộ trình, Dự kiến thi, Đã thi tới MT. */
   /* Đợt 12: Grammar 68 (cụt chữ "Gramma"), Tuần bắt đầu 126 (cụt "W4 DE"), Target / Dự kiến thi 82 — bớt Email, Họ tên, Ngày sinh, Lộ trình; tổng giữ nguyên. */
-  fullName: 86, dob: 158, email: 88, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
-  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 68,   // OV-9: Target 76 cho "6.5 KCK"
+  /* Đợt 17: Lộ trình 78 (cụt "Khác") — bớt Email 88 → 80, TVV 122 → 120 (dưới đó cụt "Chọn"); tổng giữ nguyên. */
+  fullName: 86, dob: 158, email: 80, baselineScore: 54, entryListening: 40, entryReading: 40, entryWriting1: 40, entryWriting2: 40, entryWriting: 40,
+  entrySpeaking: 40, entryGrammar: 68, target: 82, examDate: 82, daThiToiMt: 56, soMt: 56, startWeek: 126, route: 78,   // OV-9: Target 76 cho "6.5 KCK"
 };
 const BAND = new Set<CotNhap>(['entryListening', 'entryReading', 'entryWriting1', 'entryWriting2', 'entryWriting', 'entrySpeaking']);
 const DEM_TH = '!px-1.5';
@@ -72,7 +73,7 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
-const RONG_TVV = 122;
+const RONG_TVV = 120;
 const RONG_TRANG_THAI = 78;
 /** Bề ngang lưới ở 1440 (vùng lưới 1399 px) — lưới FT đủ cột vừa đúng khung này. */
 const KHUNG_LUOI = 1396;
@@ -452,7 +453,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                           </td>
                         );
                       })}
-                      <td className="td px-0.5 py-1.5">{/* PTA rà 08/12: đệm 2 px — ô TVV 122 đủ kính lúp + "Chọn" + mũi tên */}
+                      <td className="td px-0.5 py-1.5">{/* PTA rà 08/12: đệm 2 px — ô TVV 120 đủ kính lúp + "Chọn" + mũi tên */}
                         <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={tvv.ds} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
                           ariaLabel={t('{cot} dòng {n}', { cot: t('TVV'), n: i + 1 })}
                           value={tvvId ? { kieu: 'tai_khoan', id: tvvId, ten: tvv.ds.find((x) => x.id === tvvId)?.ten ?? `#${tvvId}` } : null}
@@ -476,7 +477,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         <td colSpan={cols.length + 3} className="td px-1.5 py-1.5">
                           <label className="ml-auto mr-[160px] flex w-full max-w-[420px] items-center gap-2 text-xs text-slate-300">
                             <span className="shrink-0">{t('Tên lộ trình')}<span className="text-bad"> *</span></span>
-                            <input className={`field${loiTenLt ? ' border-late' : ''}`} maxLength={80} autoComplete="off" placeholder={t('Ví dụ: Luyện Speaking 1–1')}
+                            <input className={`field${loiTenLt ? ' border-late' : ''}`} maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" placeholder={t('Ví dụ: Speaking 1-1')}
                               aria-label={t('{cot} dòng {n}', { cot: t('Tên lộ trình'), n: i + 1 })} aria-invalid={!!loiTenLt || undefined} title={loiTenLt ? dich(loiTenLt.message) : undefined}
                               value={String(r.routeTen ?? '')} onChange={(e) => setCell(i, 'routeTen', e.target.value)} />
                           </label>

@@ -42,7 +42,7 @@ export const khoaLtDong = (p: Principal, a: LuotLt & { class_id?: number | null;
 export function nhanLoTrinhCua(cycleId: number): string {
   const c = db().prepare(
     `SELECT c.route, c.route_ten,
-            (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.seq <= c.seq) AS thu_tu
+            (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.route_ten IS c.route_ten AND x.seq <= c.seq) AS thu_tu
        FROM learning_cycles c WHERE c.id = ?`,
   ).get(cycleId) as any;
   return c ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: c.thu_tu }) : '';

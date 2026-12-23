@@ -155,9 +155,9 @@ export function tuyenLeHv(p: Principal, loai: LoaiTuyenLe, sid: number, khoa: nu
 export function dongLoTrinh(conn: { prepare: (s: string) => any }, loai: 'lo_trinh_moi' | 'quay_lai', cycleId: number | null,
   o: { ngay: string; lyDo?: string | null; lop?: string | null; tuLop?: string | null }): string[] {
   const c = cycleId ? conn.prepare(`SELECT c.route, c.route_ten, c.programme_code AS ct, c.target_score, c.khong_cam_ket,
-      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.seq <= c.seq) AS thu_tu,
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = c.student_id AND x.route = c.route AND x.route_ten IS c.route_ten AND x.seq <= c.seq) AS thu_tu,
       p.route AS p_route, p.route_ten AS p_route_ten, p.programme_code AS p_ct,
-      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = p.student_id AND x.route = p.route AND x.seq <= p.seq) AS p_thu_tu
+      (SELECT COUNT(*) FROM learning_cycles x WHERE x.student_id = p.student_id AND x.route = p.route AND x.route_ten IS p.route_ten AND x.seq <= p.seq) AS p_thu_tu
     FROM learning_cycles c LEFT JOIN learning_cycles p ON p.id = (SELECT y.id FROM learning_cycles y WHERE y.student_id = c.student_id AND y.seq < c.seq ORDER BY y.seq DESC LIMIT 1)
     WHERE c.id = ?`).get(cycleId) as any : null;
   const nhan = (r: string | null, ten: string | null, tt: number | null, ct: string | null) => nhanLoTrinhMt({ route: r, routeTen: ten, thuTu: tt }) || ct || '';

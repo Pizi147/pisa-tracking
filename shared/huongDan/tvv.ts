@@ -262,7 +262,7 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     id: 'doi-lo-trinh', ten: 'Đổi lộ trình, môn học đang học', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Sửa thông tin' },
     loiTat: ['hoc-vien', 'p-sua-thong-tin'], cung: 'mở cùng hộp.',
-    buoc: ['Ở hồ sơ HV, bấm <b>Sửa thông tin</b>, khối <b>Lộ trình đang học</b>: chọn LT1, LT2 hoặc RF; ô <b>Môn học</b> chỉ TVV, Head, GVCN đổi.',
+    buoc: ['Ở hồ sơ HV, bấm <b>Sửa thông tin</b>, khối <b>Lộ trình đang học</b>: chọn LT1, LT2, LT3 hoặc RF; ô <b>Môn học</b> chỉ TVV, Head, GVCN đổi.',
       'Lượt MT đã có điểm giữ nguyên lịch; lượt chưa thi xếp lại theo lộ trình mới, không về tuần đã qua.',
       'Môn, Target, điểm đầu vào giữ nguyên; xem lại ở <b>Lịch sử</b>.',
       /* N317 ⑥ */ 'Lộ trình đã kết thúc ghi nhầm: tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>, bấm tên lộ trình, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.'],
@@ -524,7 +524,7 @@ export const manPanelTvvCx = (cx: boolean): ManHd[] => [
     dangO: { cau: cx ? 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target.' : 'Sửa thông tin một HV: liên hệ, Dự kiến thi, Target, lộ trình đang học.' },
     khongLam: [KHONG_GV],
     muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin, đổi Target', buoc: ['Sửa ô cần đổi; đổi Target thì ghi <b>Lý do đổi Target</b>.', '<b>Lưu</b>; hộp ghi <b>Lịch sử</b>.'] },
-      ...chiTvvMuc(cx, [{ id: 'pst-lt', viec: 'doi-lo-trinh', ten: 'Đổi lộ trình, môn học', buoc: ['Khối <b>Lộ trình đang học</b>: chọn LT1, LT2 hoặc RF; ô <b>Môn học</b> chọn môn HV học.', 'MT đã có điểm giữ nguyên; MT chưa thi xếp lại; <b>Lưu</b>.'] },
+      ...chiTvvMuc(cx, [{ id: 'pst-lt', viec: 'doi-lo-trinh', ten: 'Đổi lộ trình, môn học', buoc: ['Khối <b>Lộ trình đang học</b>: chọn LT1, LT2, LT3 hoặc RF; ô <b>Môn học</b> chọn môn HV học.', 'MT đã có điểm giữ nguyên; MT chưa thi xếp lại; <b>Lưu</b>.'] },
         { id: 'pst-bs', viec: 'bo-sung', ten: 'Bổ sung hồ sơ thiếu', buoc: ['Điền phần còn thiếu, <b>Lưu · HV tiếp ›</b> hoặc <b>Bỏ qua ›</b>.', 'Đổi <b>Tuần bắt đầu LT</b>: web hỏi <b>Dời MT theo</b> hay <b>Không dời</b>; MT đã có điểm giữ nguyên.'] }])],
   },
   {

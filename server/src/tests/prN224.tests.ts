@@ -531,9 +531,9 @@ export async function runPrN224Tests(t: { check: any; assert: any; conn: any; P:
     const e2 = cuon(() => {
       students.setStudentStatus(P.admin, a.sid, 'inactive', addDays(TODAY, -7), 'N224 ⑧');
       xoaNho();
-      thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', date: TODAY, route: 'KHAC', routeTen: 'Luyện Speaking 1–1' });
+      thv.quayLaiHoc(P.admin, a.sid, { cach: 'lo_trinh_moi', date: TODAY, route: 'KHAC', routeTen: 'Speaking 1-1' });
       const moi = lichMon(cuoiCua(a.sid));
-      assert(moi.route === 'KHAC' && moi.route_ten === 'Luyện Speaking 1–1' && moi.exam_month === truoc.exam_month && moi.mon_dang_ky === truoc.mon_dang_ky, `Khác, không Thi tiếp: ${JSON.stringify(moi)}`);
+      assert(moi.route === 'KHAC' && moi.route_ten === 'Speaking 1-1' && moi.exam_month === truoc.exam_month && moi.mon_dang_ky === truoc.mon_dang_ky, `Khác, không Thi tiếp: ${JSON.stringify(moi)}`);
     });
     if (e2) loi.push(`Khác: ${e2.message}`);
     assert(loi.length === 0, loi.join(' · '));
