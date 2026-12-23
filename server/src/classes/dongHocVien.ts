@@ -76,6 +76,29 @@ export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay
   return out;
 }
 
+const lopCuaEm = (emTheoLop: ReadonlyMap<number, readonly number[]>): Map<number, number[]> => {
+  const lopCua = new Map<number, number[]>();
+  for (const [lop, ds] of emTheoLop) for (const id of ds) if (!lopCua.get(id)?.includes(lop)) lopCua.set(id, [...(lopCua.get(id) ?? []), lop]);
+  return lopCua;
+};
+const caseMoCuaEm = (cases: readonly MappedCase[], lopCua: ReadonlyMap<number, unknown>) => cases.filter((c) => c.status !== 'done' && c.studentId !== null && lopCua.has(c.studentId));
+/** Em ở lớp người xem có `STUDENT_VIEW` (N63 ⑤: bỏ grant BPXL). */
+const emXemYThuc = (p: Principal, emTheoLop: ReadonlyMap<number, readonly number[]>): number[] =>
+  [...emTheoLop].filter(([, ds]) => ds.length).length ? [...emTheoLop.keys()].filter((l) => can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: l })).flatMap((l) => [...(emTheoLop.get(l) ?? [])]) : [];
+const docTheCho = (emIds: readonly number[], lopIds: readonly number[]) => db().prepare(`SELECT id, loai, hoc_vien_id, lop_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'
+    AND (hoc_vien_id IN (${DS_JSON}) OR lop_id IN (${DS_JSON}))`).all(JSON.stringify(emIds), JSON.stringify(lopIds)) as any[];
+/** Đợt 20 Việc 3 (N387): câu đọc của `viecHocVienTheoLop` không chờ nhau, để trang gửi trước (`docTruoc`) — cùng hàm, cùng tham số với lần chạy thật. */
+export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number, readonly number[]>, cases: () => readonly MappedCase[]): (() => unknown)[] {
+  const em = () => [...lopCuaEm(emTheoLop()).keys()];
+  return [() => chiTietCaseMo(caseMoCuaEm(cases(), lopCuaEm(emTheoLop()))), () => trangThaiYThuc(emXemYThuc(p, emTheoLop())), () => emTheoLop().size && docTheCho(em(), [...emTheoLop().keys()]),
+    () => emConMiniTest(em(), { toiLuot: true }), () => emCoBaoPhChuaLam(em())];
+}
+
+/** Em có chip bậc Ý thức (khoá của `yThucHop`) — để gửi trước câu Trao đổi với PH của hàng HV. */
+export function emCoBacYThuc(p: Principal, emTheoLop: ReadonlyMap<number, readonly number[]>): Set<number> {
+  return new Set([...trangThaiYThuc(emXemYThuc(p, emTheoLop))].filter(([, em]) => bacHoacNgoaiThang(em.bac, em.xuLy)).map(([id]) => id));
+}
+
 export type ViecEm = { viec: ViecTiepTheo[]; choDuyet: boolean };
 /**
  * SỐ LIỆU VIỆC THEO LỚP — MỘT hàm cho trang Học viên & Lớp (chip Cần làm / Chờ duyệt, badge `qua-han` / `cho-duyet` của hộp lớp) và
@@ -101,10 +124,9 @@ export function viecHocVienTheoLop(p: Principal, o: {
   chiTiet: Map<number, CaseChiTiet>;
 } {
   /* Một em có thể còn ghi danh `active` ở nhiều lớp (dữ liệu chuyển lớp dở) — đếm cho MỖI lớp em đang có mặt, việc của em tính một lần. */
-  const lopCua = new Map<number, number[]>();
-  for (const [lop, ds] of o.emTheoLop) for (const id of ds) if (!lopCua.get(id)?.includes(lop)) lopCua.set(id, [...(lopCua.get(id) ?? []), lop]);
+  const lopCua = lopCuaEm(o.emTheoLop);
   const emIds = [...lopCua.keys()];
-  const mo = o.cases.filter((c) => c.status !== 'done' && c.studentId !== null && lopCua.has(c.studentId));
+  const mo = caseMoCuaEm(o.cases, lopCua);
   const chiTiet = chiTietCaseMo(mo);
   const caseCua = new Map<number, CaseViec[]>();
   const hoTro = new Map<number, { soPa: number; quaHan: boolean }>();
@@ -115,11 +137,11 @@ export function viecHocVienTheoLop(p: Principal, o: {
     const h = hoTro.get(x.studentId) ?? { soPa: 0, quaHan: false };
     hoTro.set(x.studentId, { soPa: h.soPa + x.pas.length, quaHan: h.quaHan || x.quaHan });
   }
-  const lopXemDuoc = emIds.length ? [...o.emTheoLop.keys()].filter((l) => can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: l })) : [];   // N63 ⑤: bỏ grant BPXL
+  const emXem = emXemYThuc(p, o.emTheoLop);   // N63 ⑤: bỏ grant BPXL
   const yThuc = new Map<number, NhanYThucEm>();
   const bacYThuc = new Map<number, string>();
   const yThucHop = new Map<number, { canLam: NhanYThucEm | null; viPhamCho: number; lanNay: string }>();
-  for (const [id, em] of trangThaiYThuc(lopXemDuoc.flatMap((l) => o.emTheoLop.get(l) ?? []))) {
+  for (const [id, em] of trangThaiYThuc(emXem)) {
     const n = em.tamDung ? null : nhanNhomEm(em);
     if (n) yThuc.set(id, n);
     const bac = bacHoacNgoaiThang(em.bac, em.xuLy);
@@ -134,8 +156,7 @@ export function viecHocVienTheoLop(p: Principal, o: {
   const lopIds = [...o.emTheoLop.keys()];
   const the = new Map<number, { hv: number | null; lop: number | null }>();
   if (emIds.length || lopIds.length) {
-    for (const r of db().prepare(`SELECT id, loai, hoc_vien_id, lop_id FROM yeu_cau_duyet WHERE trang_thai = 'cho'
-        AND (hoc_vien_id IN (${DS_JSON}) OR lop_id IN (${DS_JSON}))`).all(JSON.stringify(emIds), JSON.stringify(lopIds)) as any[]) {
+    for (const r of docTheCho(emIds, lopIds)) {
       /* PR-GVb (J5b): "chờ duyệt" chỉ thẻ QL phải quyết — Báo QL nằm ở tab Nhắc việc, không vào badge (cùng `nhomCuaLoai` của hộp). */
       if (nhomCuaLoai(r.loai) === 'de-biet') continue;
       the.set(r.id, { hv: r.hoc_vien_id ?? null, lop: r.lop_id ?? null });

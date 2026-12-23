@@ -9,7 +9,7 @@ import { moTursoGia } from './prDot19.tests.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 /** Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). */
-const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hoSo: 25 };
+const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hvLopSos: 18, hvLopTim: 24, hoSo: 25 };
 
 export async function runPrDot20cTests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
@@ -88,7 +88,11 @@ export async function runPrDot20cTests(t: YThucTestKit) {
   try {
     await checkAsync(`DC-1 · trang Case mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.case} lượt mạng`, () => soTrang(CASE.map((id) => `/cases/${id}`), TRAN_LUOT.case));
     await checkAsync(`DC-2 · hồ sơ HV mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hv} lượt mạng`, () => soTrang(HV.map((id) => `/students/${id}`), TRAN_LUOT.hv));
-    await checkAsync(`DC-3 · HV theo lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hvLop} lượt mạng`, () => soTrang(['/hoc-vien-lop', '/hoc-vien-lop?kem=sos-dem', '/hoc-vien-lop?goc=sos', '/hoc-vien-lop?tvv=-'], TRAN_LUOT.hvLop));
+    await checkAsync(`DC-3 · HV theo lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hvLop} lượt mạng (kèm số SOS ${TRAN_LUOT.hvLopSos}, tìm ${TRAN_LUOT.hvLopTim})`, async () => {
+      await soTrang(['/hoc-vien-lop', '/hoc-vien-lop?goc=sos', '/hoc-vien-lop?tvv=-'], TRAN_LUOT.hvLop);
+      await soTrang(['/hoc-vien-lop?kem=sos-dem'], TRAN_LUOT.hvLopSos);
+      await soTrang(['/hoc-vien-lop?q=an&them=1'], TRAN_LUOT.hvLopTim);
+    });
     await checkAsync(`DC-4 · hồ sơ lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hoSo} lượt mạng`, () => soTrang(HO_SO, TRAN_LUOT.hoSo));
 
     await checkAsync('DC-5 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
