@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { INTERVENTION_KIND_LABEL, tenMon, type DeadlineKind } from '@shared/domain/index.ts';
+import { tenMon, type DeadlineKind } from '@shared/domain/index.ts';
 import { fmtBand } from '@shared/domain/display.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
+import { tenPa } from '../yThuc/KhoiChonPa.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import { ChuDich, ChuViecTiep } from '../../ui/ChuDich.tsx';
 
@@ -16,6 +17,7 @@ const TT: Record<CaseLuot['trangThai'], { chu: () => string; dau: 'cho' | 'dang'
   cho_mo_ta: { chu: () => t('Chờ mô tả Case'), dau: 'cho' },
   cho_pa: { chu: () => t('Chờ PA'), dau: 'cho' },   // Đợt 6 (N317 ①): có nguyên nhân / mô tả, chưa có PA
   cho_xac_nhan: { chu: () => t('Chờ xác nhận PA'), dau: 'cho' },
+  cho_chon: { chu: () => t('Chờ chọn PA'), dau: 'cho' },   // N331: MT mới còn SOS, PA cũ còn chạy
   dang: { chu: () => t('Đang chạy'), dau: 'dang' },
   xong: { chu: () => t('Xong'), dau: 'xong' },
 };
@@ -42,7 +44,11 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
         const bung = mo === c.id;
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
         const tt = TT[c.trangThai];
-        const pa = c.pa ? dich(INTERVENTION_KIND_LABEL[c.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? c.pa) : null;
+        const dangCho = c.trangThai === 'cho_chon' || c.trangThai === 'cho_xac_nhan';
+        const dsPa = (day: boolean) => c.cacPa.map((x, i) => {
+          const cho = x.cho && dangCho && c.cacPa.length > 1;   // PA chờ: dòng gọn chữ nhạt (cột Trạng thái đã ghi), bung ra thì ghi "chờ"
+          return <span key={i} className={day ? 'block' : `block truncate ${cho ? 'text-dim' : ''}`} title={day ? undefined : tenPa(x.loai)}>{tenPa(x.loai)}{day && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
+        });
         const kn = tenMon(null, c.kyNang);
         return (
           <div key={c.id}>
@@ -50,7 +56,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
               onClick={() => setMo(bung ? null : c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMo(bung ? null : c.id); } }}>
               <span className="cp-kn"><b>{kn}</b>{thieu != null && <b className="so chua">−{fmtBand(thieu)}</b>}</span>
               <span className="cp-case">{c.nguyenNhan ? dich(c.nguyenNhan) : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
-              <span className="cp-pa">{pa ?? <span className="text-faint">—</span>}</span>
+              <span className="cp-pa">{c.cacPa.length ? dsPa(false) : <span className="text-faint">—</span>}</span>
               <span className="cp-ng">{c.nguoiGiu ?? <span className="text-faint">—</span>}</span>
               <span className={`cp-tt tt-${tt.dau}`}>{tt.dau === 'xong'
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
@@ -69,7 +75,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
                 </div>
                 <div className="cp-kv">
                   <span className="lb">{t('Mô tả')}</span><span>{c.moTa ? <ChuDich chu={c.moTa} nguon={c.mtId != null ? { bang: 'case_issues', id: c.mtId, cot: 'observation' } : null} /> : <span className="text-faint">{t('chưa mô tả')}</span>}</span>
-                  <span className="lb">{t('Phương án')}</span><span>{pa ?? '—'}</span>
+                  <span className="lb">{t('Phương án')}</span><span>{c.cacPa.length ? dsPa(true) : '—'}</span>
                   {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
                   {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span><ChuViecTiep v={c.viecTiep} />{c.viecTiep.nguoi && ` · ${c.viecTiep.nguoi}`}
                     {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /></>}</span></>}
@@ -88,7 +94,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
 /** Khung + thanh gập "Case & phương án · n kỹ năng · tóm tắt trạng thái" — khối trên và Case của từng HV trong việc nhóm (N323) dùng chung. */
 export function KhungCasePa({ tt, nhanLuot = null, mo, onDoi, children }: { tt: CaseLuot['trangThai'][]; nhanLuot?: string | null; mo: boolean; onDoi: () => void; children: ReactNode }) {
   const dem = (k: CaseLuot['trangThai']) => tt.filter((x) => x === k).length;
-  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
+  const tom = (['cho_mo_ta', 'cho_pa', 'cho_xac_nhan', 'cho_chon', 'dang', 'xong'] as const).filter((k) => dem(k)).map((k) => { const c = TT[k].chu(); return `${dem(k)} ${c.charAt(0).toLowerCase()}${c.slice(1)}`; }).join(' · ');
   return (
     <div className="cpa-bo"><section className={`cpa ${mo ? '' : 'gap'}`} aria-label={t('Case và phương án')}>
       <button type="button" className="cpa-dau" aria-expanded={mo} onClick={onDoi}>

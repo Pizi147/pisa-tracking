@@ -180,7 +180,7 @@ export function HopGop({ onDong, onThem }: { onDong: () => void; onThem: (ten: s
               <li key={g.khoa} className="flex flex-wrap items-start gap-x-4 gap-y-2 border-t py-3 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--line)' }}>
                 <span className="min-w-0 flex-1">
                   <b className="font-semibold text-slate-100">{g.ten}</b>
-                  <span className="block text-xs text-slate-400">{[t('{n} buổi', { n: g.soBuoi }), g.lop.join(', '), g.ngay.length ? t('ghi {ngay}', { ngay: g.ngay.slice(-3).map((d) => ngay(d, homNay)).join(', ') }) : null].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-xs text-slate-400">{[g.soBuoi ? t('{n} buổi', { n: g.soBuoi }) : null, g.lop.join(', '), g.ngay.length ? t('ghi {ngay}', { ngay: g.ngay.slice(-3).map((d) => ngay(d, homNay)).join(', ') }) : null].filter(Boolean).join(' · ')}</span>
                 </span>
                 <div className="w-full sm:w-[300px]">
                   <ChonNguoi value={chon[g.khoa] ? { kieu: 'tai_khoan', id: chon[g.khoa]!.tutorId ?? -chon[g.khoa]!.gvId!, ten: chon[g.khoa]!.ten } : null}

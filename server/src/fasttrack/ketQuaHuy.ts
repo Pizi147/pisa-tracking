@@ -229,7 +229,12 @@ export function traYeuCauCat(ids: readonly number[]): number {
             AND y2.doi_tuong_loai = yeu_cau_duyet.doi_tuong_loai AND y2.doi_tuong_id = yeu_cau_duyet.doi_tuong_id)`,
     ).run(id).changes as number;
     /* Chuông "Tự đóng" của thẻ vừa trả về không còn đúng — bỏ (thẻ lại chờ như trước khi huỷ lượt). */
-    if (doi) { conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet_ket_qua:${id}`); moiHanThe([id]); }
+    if (doi) {
+      /* Thẻ "Giữ PA đang chạy": PA quy chế chờ trỏ lại PA GV = đang chờ Head (`apDungGiuPaGv` đã gỡ lúc thẻ tự đóng). */
+      conn.prepare(`UPDATE case_interventions SET superseded_by = (SELECT json_extract(y.du_lieu, '$.paGv[0]') FROM yeu_cau_duyet y WHERE y.id = ?1)
+        WHERE id = (SELECT y.doi_tuong_id FROM yeu_cau_duyet y WHERE y.id = ?1 AND y.loai = 'giu_pa_gv') AND confirmed_at IS NULL AND status = 'planned'`).run(id);
+      conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet_ket_qua:${id}`); moiHanThe([id]);
+    }
     n += doi;
   }
   return n;

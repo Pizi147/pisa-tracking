@@ -63,9 +63,12 @@ export function mocChuPa(x: {
  * chỉ là lần cuối khi ghi từ ngày Mini Test — hạn kỳ hai tuần thường sau ngày Mini Test, lần ghi trước đó vẫn là Kết quả thường ("ghi bất cứ lúc nào").
  */
 export function laLanGhiCuoi(pa: { preset: boolean; followupDue: string | null; actionDue: string | null; mienPhi?: boolean;
+  /** N331: PA "Được thay", còn nợ Kết quả cuối — lần ghi kế luôn là lần cuối. */
+  duocThay?: boolean;
   /** N131 (PTA 02/12): Bổ trợ miễn phí có tổng buổi → lần CUỐI = đã dạy + buổi kỳ này ≥ tổng (KHÔNG theo ngày mốc). Nơi ghi kết quả truyền; nơi chỉ hỏi
    *  "việc tới lượt chưa" (Công việc, lưới) không truyền → theo ngày như cũ. Chưa đủ buổi mà muốn khép: "Kết thúc PA" (PR-2). */
   buoi?: { daDay: number; kyNay: number; tong: number | null } }, ngayGhi: string): boolean {
+  if (pa.duocThay) return true;
   if (!pa.preset || !pa.followupDue) return false;
   if (pa.mienPhi && pa.buoi?.tong) return pa.buoi.daDay + pa.buoi.kyNay >= pa.buoi.tong;
   if (pa.mienPhi) return ngayGhi >= pa.followupDue;
@@ -118,6 +121,8 @@ export type CaseV4Input = {
   tam?: boolean;
   /** N355 ③: Case có PA bổ trợ sau Final đang chạy — chưa xác nhận cũng đọc theo PA đó (trạng thái, hạn), không "Chờ xác nhận Case" với hạn cũ; bước Xác nhận Case vẫn còn (`sos.awaitingCause`). */
   boTroFinal?: boolean;
+  /** N331: PA quy chế chờ mà Case còn PA khác đang chạy — bước là "Chọn PA" (khoá trạng thái vẫn `cho-xac-nhan-pa`). */
+  coPaChay?: boolean;
 };
 const theoBoTroFinal = (c: CaseV4Input) => !!c.boTroFinal && c.fromSos && !c.hasCause;
 
@@ -133,7 +138,7 @@ export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiC
   const tt: TrangThai = c.hanXacNhan && c.hanXacNhan < homNay ? 'qua-han' : 'can-lam';
   if (c.fromSos && !c.hasCause) return c.laMt ? { k: 'cho-nhan-xet', t: tt, chu: t('Chờ mô tả Case'), han: c.hanXacNhan }
     : { k: 'cho-nguyen-nhan', t: tt, chu: t('Chờ xác nhận Case'), han: c.hanXacNhan };
-  if (c.fromSos && c.coPaChoXacNhan) return { k: 'cho-xac-nhan-pa', t: tt, chu: t('Chờ xác nhận PA'), han: c.hanXacNhan };
+  if (c.fromSos && c.coPaChoXacNhan) return { k: 'cho-xac-nhan-pa', t: tt, chu: c.coPaChay ? t('Chờ chọn PA') : t('Chờ xác nhận PA'), han: c.hanXacNhan };
   if (c.fromSos && c.choDoiPa) return { k: 'cho-duyet-doi-pa', t: 'cho-duyet', chu: t('Chờ duyệt đổi PA'), han: null };
   return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
 }
@@ -165,6 +170,8 @@ export type PaViecTiep = {
   actionDue: string | null; followupDue: string | null; choDuyet?: boolean;
   /** OV-12a: PA bổ trợ miễn phí — lần cuối theo ngày Mini Test (`laLanGhiCuoi`). */
   mienPhi?: boolean;
+  /** N331: "Được thay", còn nợ Kết quả cuối. */
+  duocThay?: boolean;
   /** PR-S5F-a: PA bổ trợ Giữa khoá của lớp CŨ (Case đã đi theo em sang lớp mới) — người dạy cũ ghi tiếp; việc tiếp ưu tiên PA ở lớp mới. */
   lopCu?: boolean;
 };
@@ -183,12 +190,12 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   /* OV-13b: PA gốc chưa chạy chờ QL duyệt đổi PA — việc của QL, không hạn (PA gốc không phải "đang chạy"). */
   if (s.k === 'cho-duyet-doi-pa') return { chu: t('Chờ duyệt đổi PA'), loaiHan: null, han: null };
   const choXn = theoBoTroFinal(c) ? undefined : pas.find((p) => p.choXacNhan && !p.xong);
-  if (choXn) return { chu: t('Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
+  if (choXn) return { chu: c.coPaChay ? t('Chọn PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }) : t('Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
   const chayTatCa = pas.filter((p) => !p.xong && !p.choXacNhan && !p.choDuyet);
   /* PR-S5F-a: có PA ở lớp mới (bổ trợ miễn phí) thì việc tiếp là của PA đó; PA lớp cũ chỉ thành việc tiếp khi không còn PA nào khác, ghi rõ "(lớp cũ)". */
   const chay = chayTatCa.some((p) => !p.lopCu) ? chayTatCa.filter((p) => !p.lopCu) : chayTatCa;
   const cu = (p: PaViecTiep) => (p.lopCu ? t(' (lớp cũ)') : '');
-  const cuoi = chay.find((p) => laLanGhiCuoi({ preset: p.batBuoc, followupDue: p.followupDue, actionDue: p.actionDue, mienPhi: p.mienPhi }, homNay));
+  const cuoi = chay.find((p) => laLanGhiCuoi({ preset: p.batBuoc, followupDue: p.followupDue, actionDue: p.actionDue, mienPhi: p.mienPhi, duocThay: p.duocThay }, homNay));
   if (cuoi) return { chu: t('Kết quả cuối {tenPaGon}{cu}', { tenPaGon: tenPaGon(cuoi.ten), cu: cu(cuoi) }), loaiHan: 'cap-nhat-pa', han: cuoi.actionDue, paId: cuoi.id, cuoi: true };
   const ganNhat = [...chay].sort((a, b) => (a.actionDue ?? '9999').localeCompare(b.actionDue ?? '9999'))[0];
   if (ganNhat) return { chu: t('Kết quả PA {tenPaGon}{cu}', { tenPaGon: tenPaGon(ganNhat.ten), cu: cu(ganNhat) }), loaiHan: 'cap-nhat-pa', han: ganNhat.actionDue, paId: ganNhat.id };

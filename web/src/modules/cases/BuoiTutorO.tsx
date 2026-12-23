@@ -27,12 +27,12 @@ export const TRAN_NOI_DUNG_TUTOR = TRAN_CHU.noiDungPa;
 /**
  * MỘT DÒNG TUTOR của Kết quả PA Tutor (TU3, TU5, TU6 — mockup Ⓣ1 A2, A6, A8): Tutor * (GV · tutor · tên gõ tay) · Nội dung * · khối
  * "Về tutor {tên} · tuỳ chọn" (3 nút Có / Không, bấm lại = bỏ; "Cả 3 Có"; "Đánh giá thêm" gập) CHỈ khi dòng có tên Tutor. `nhieu`: có từ 2 dòng — dòng là
- * một thẻ, ô "Buổi" nhỏ đứng đầu (tổng các dòng = đã học). Khoá lỗi: `buoi-{i}-tutor` · `buoi-{i}-nx` · `buoi-{i}-so`.
+ * một thẻ, ô "Buổi" nhỏ đứng đầu (tổng các dòng = đã học; `coSo` false = số buổi để trống, không ô này — N339). Khoá lỗi: `buoi-{i}-tutor` · `buoi-{i}-nx` · `buoi-{i}-so`.
  */
-export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, onBo, loiTong }: {
+export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTong }: {
   i: number; b: BuoiTutor; dat: (p: Partial<BuoiTutor>) => void; paId: number;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
-  nhieu: boolean; onBo?: () => void;
+  nhieu: boolean; coSo: boolean; onBo?: () => void;
   /** Tổng số buổi các dòng ≠ đã học — viền đỏ ô "Buổi" (câu lỗi ở ô đã học). */
   loiTong: boolean;
 }) {
@@ -63,12 +63,12 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, onBo, loiTong }: {
   const than = (
     <>
       {nhieu ? (
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5">
-          <Truong nhan={t('Buổi')} loi={loiSo}>
+        <div className={`grid items-start gap-2.5 ${coSo ? 'grid-cols-[auto_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>
+          {coSo && <Truong nhan={t('Buổi')} loi={loiSo}>
             <input className={`field h-9 w-14 text-center tabular-nums ${loiTong && !loiSo ? '!border-late ring-1 ring-late/40' : ''}`} inputMode="numeric" autoComplete="off" maxLength={2}
               {...lf.o(loi, k('so'))} aria-invalid={loiTong || !!loiSo || undefined} value={b.soBuoi == null ? '' : String(b.soBuoi)}
               onChange={(e) => { const x = e.target.value.replace(/\D/g, ''); dat({ soBuoi: x ? Number(x) : null }); }} />
-          </Truong>
+          </Truong>}
           {oTutor}
           {onBo ? <button type="button" className="btn btn-ghost mt-5 min-h-[44px] font-semibold text-[color:var(--accent)] sm:min-h-[36px]" onClick={onBo}>{t('Bỏ dòng')}</button> : <span />}
         </div>
@@ -161,15 +161,17 @@ function Sao({ day, nho }: { day: boolean; nho?: boolean }) {
 
 /**
  * Một dòng Tutor ở lịch sử Case / Ngăn Case (mockup Ⓣ1 C1, R1.16): "{tutor} · {n buổi}: nội dung" (số buổi chỉ khi lần ghi có > 1 dòng) + 3 dấu ✓ / ✗ kèm chữ
- * CHỈ khi có trả lời + sao (nếu có) · nhận xét về tutor. `cu` (lần ghi trước TU2, không có "b"): "Buổi n · tutor [Offline]" như cũ.
+ * CHỈ khi có trả lời + sao (nếu có) · nhận xét về tutor. `cu` (`tungBuoi`: lần ghi trước TU2): "Buổi n · tutor [Offline]" như cũ.
  */
+/** Lần ghi trước TU2: không có "b", mỗi buổi một dòng. N339: "b" trống không còn đủ để nhận ra — số dòng phải bằng số buổi. */
+export const tungBuoi = (f: { soBuoi?: number | null; buoiDuKien?: number | null; buoi?: readonly BuoiTutor[] }): boolean => f.buoiDuKien == null && f.soBuoi != null && f.soBuoi === f.buoi?.length;
 export function DongBuoiTutor({ b, i, nhieu, cu }: { b: BuoiTutor; i: number; nhieu: boolean; cu: boolean }) {
   return (
     <li className="break-words">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span>
           <b className="font-semibold text-slate-200">
-            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || '—' }) : nhieu ? t('{tutor} · {n} buổi', { tutor: b.tutor || '—', n: b.soBuoi ?? 1 }) : b.tutor || '—'}
+            {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || '—' }) : nhieu && b.soBuoi != null ? t('{tutor} · {n} buổi', { tutor: b.tutor || '—', n: b.soBuoi }) : b.tutor || '—'}
           </b>
           {cu && b.hinhThuc && <span className="ml-1.5 rounded border px-1 text-[12px] text-slate-400" style={{ borderColor: 'var(--line)' }}>{b.hinhThuc === 'online' ? 'Online' : 'Offline'}</span>}
           : <span className="text-slate-300">{b.nhanXet}</span>

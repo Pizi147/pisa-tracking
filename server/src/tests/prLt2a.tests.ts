@@ -280,7 +280,7 @@ export async function runPrLt2aTests(t: YThucTestKit) {
   const KQ = { outcome: 'improved', note: 'HV viết đúng thì ở phần đặt câu, còn nhầm thì quá khứ.', decision: 'keep' };
   const folCua = (ivId: number) => all('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id', ivId);
 
-  check('LT2a (5) · FOU nhóm 2 PA chạy: GVCN ghi kết quả dòng G+V → dòng P có followup GIỐNG HỆT + cùng hạn; GV không liên quan → 403; quyết định chỉ Giữ nguyên · Điều chỉnh · Xin hỗ trợ QL', () => {
+  check('LT2a (5) · FOU nhóm 2 PA chạy: GVCN ghi kết quả dòng G+V → dòng P còn nguyên, không bản chép (Đợt 11 · Việc 7); GV không liên quan → 403; quyết định chỉ Giữ nguyên · Điều chỉnh · Xin hỗ trợ QL', () => {
     const { cGv, cP, ha } = dungFouChay('LT2a FOU KQ');
     /* MB FOU 12 đang ở tuần Cuối khoá (mốc < hạn kế) — đẩy mốc xa (OV-12a: qua hai kỳ hai tuần) để hai lần ghi này là kết quả thường, không phải "kết quả cuối". */
     conn.prepare('UPDATE case_interventions SET followup_due = ? WHERE nhom_bo_tro = ?').run(d.addDaysIso(TODAY, 42), paBt(cGv.id).nhom_bo_tro);
@@ -290,23 +290,23 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(maLoi(() => cases.updateResult(ha, ivGv.id, { ...KQ, decision: 'complete' })) === 400, 'PA theo quy chế không kết thúc sớm');
     assert(d.quyetDinhChoPa({ preset: true }, false).join() === 'keep,adjust,ask_manager', 'quyết định cho PA bắt buộc');
     cases.updateResult(ha, ivGv.id, KQ);
-    const fg = folCua(ivGv.id), fp = folCua(ivP.id);
-    assert(fg.length === 1 && fp.length === 1, `mỗi dòng đúng một followup: ${fg.length}/${fp.length}`);
-    for (const k of ['observed_on', 'outcome', 'note', 'next_step', 'cycle_no', 'late', 'remaining_issue', 'decision_note']) assert(fg[0][k] === fp[0][k], `followup khác ở ${k}`);
-    assert(paBt(cGv.id).action_due === paBt(cP.id).action_due && paBt(cP.id).cycle_no === 2 && paBt(cP.id).status === 'started', `PA P cũng sang chu kỳ mới, cùng hạn: ${JSON.stringify([paBt(cGv.id).action_due, paBt(cGv.id).cycle_no, paBt(cP.id).action_due, paBt(cP.id).cycle_no, paBt(cP.id).status])}`);
+    assert(folCua(ivGv.id).length === 1 && folCua(ivP.id).length === 0, `chỉ dòng G+V có kết quả: ${folCua(ivGv.id).length}/${folCua(ivP.id).length}`);
+    assert(paBt(cGv.id).cycle_no === 2 && JSON.stringify(paBt(cP.id)) === JSON.stringify(ivP), `PA P giữ nguyên kỳ + hạn: ${JSON.stringify([paBt(cP.id).action_due, paBt(cP.id).cycle_no])}`);
     /* Xin hỗ trợ QL chỉ MỘT thẻ (dòng chính) */
     cases.updateResult(ha, ivGv.id, { ...KQ, decision: 'ask_manager', decisionNote: 'Cần Head gợi ý thêm giáo trình luyện thì.' });
     const the = all(`SELECT * FROM yeu_cau_duyet WHERE loai = 'xin_y_kien' AND doi_tuong_id IN (?, ?)`, ivGv.id, ivP.id);
     assert(the.length === 1 && the[0].doi_tuong_id === ivGv.id, 'chỉ một thẻ Xin ý kiến');
   });
 
-  check('LT2a (5) · Tuần Final Test: Hoàn thành ẩn tới khi PA khép (dòng "Hoàn thành được sau khi PA theo quy chế kết thúc (đến Cuối khoá · …)"); ghi kết quả cuối → CẢ HAI PA completed het_moc; rồi việc tiếp "Hoàn thành Case"', () => {
+  check('LT2a (5) · Tuần Final Test: Hoàn thành ẩn tới khi PA khép (dòng "Hoàn thành được sau khi PA theo quy chế kết thúc (đến Cuối khoá · …)"); ghi kết quả cuối từng môn → PA môn đó completed het_moc (Đợt 11 · Việc 7); rồi việc tiếp "Hoàn thành Case"', () => {
     const { cGv, cP, ha } = dungFouChay('LT2a FOU CUOI');
     const dt0 = chiTiet(ha, cGv.id);
     assert(dt0.hoanThanh?.an === true && /Hoàn thành được sau khi PA theo quy chế kết thúc \(đến Cuối khoá/.test(dt0.hoanThanh.dong), JSON.stringify(dt0.hoanThanh));
     conn.prepare(`UPDATE case_interventions SET followup_due = ? WHERE nhom_bo_tro = ?`).run(d.addDaysIso(TODAY, -1), paBt(cGv.id).nhom_bo_tro);
     assert(/^Kết quả cuối/.test(chiTiet(ha, cGv.id).viecTiep.chu), `việc tiếp: ${chiTiet(ha, cGv.id).viecTiep.chu}`);
     cases.updateResult(ha, paBt(cGv.id).id, { outcome: 'improved', note: 'Đã đạt yêu cầu về thì và cách đặt câu cơ bản.' });
+    assert(paBt(cP.id).status === 'started', 'ghi G+V không khép PA P');
+    cases.updateResult(ha, paBt(cP.id).id, { outcome: 'improved', note: 'Đã nói trôi chảy hơn, còn ngắt câu ở ý dài.' });
     for (const c of [cGv, cP]) {
       const pa = paBt(c.id);
       assert(pa.status === 'completed' && pa.closed_reason === 'het_moc', `PA ${c.topic}: ${pa.status}/${pa.closed_reason}`);
@@ -374,13 +374,12 @@ export async function runPrLt2aTests(t: YThucTestKit) {
     assert(ql.find((m: any) => m.key === 'bao-ph')?.items.length === 3, 'mục Trao đổi với PH gồm cả ba loại việc');
   });
 
-  check('LT2a (7) · Nhóm 2 PA đang chạy → MỘT dòng "Ghi kết quả" (id nhỏ nhất) nói "PA chung · G+V, P"; GVCN ghi được, GV không liên quan không thấy', () => {
+  check('LT2a (7) · Nhóm 2 PA đang chạy → mỗi PA MỘT dòng "Ghi kết quả" (Đợt 11 · Việc 7); GVCN thấy đủ, GV không liên quan không thấy', () => {
     const { cGv, cP, ha, em } = dungFouChay('LT2a FOU VIEC');
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE nhom_bo_tro = ?').run(TODAY, paBt(cGv.id).nhom_bo_tro);
     const rows = dongViec(ha, 'action:', em.id);
-    assert(rows.length === 1 && rows[0].key === `action:${paBt(cGv.id).id}` && /PA chung · G\+V, P/.test(rows[0].reason), `dòng: ${JSON.stringify(rows.map((x) => [x.key, x.reason]))}`);
+    assert(rows.map((x: any) => x.key).sort().join() === [cGv, cP].map((c) => `action:${paBt(c.id).id}`).sort().join() && rows.every((x: any) => !/PA chung/.test(x.reason)), `dòng: ${JSON.stringify(rows.map((x) => [x.key, x.reason]))}`);
     assert(!dongViec(P.w2Teacher, 'action:', em.id).length, 'GV không liên quan không thấy');
-    void cP;
   });
 
   check('LT2a (7) · Phối hợp: thẻ "Progress Test · 2/4 môn đạt" + 4 nội dung Trao đổi với PH; GVCN đánh dấu đã làm → xong; GVBM không phải GVCN → 403', () => {

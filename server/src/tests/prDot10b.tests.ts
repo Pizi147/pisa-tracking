@@ -207,7 +207,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(o(adMb).nhapTaiCho === true && o(adMb).coTheGhi === false && o(P.mbManager).nhapTaiCho === false && o(P.mbManager).coTheGhi === true, JSON.stringify([o(adMb), o(P.mbManager)]));
     assert(ma(() => ck.ghiMiniTest(adCp, mt.id, { dung: 9, tong: 10, ngay: TODAY })) === 403, 'chi nhánh khác 403');
     const r1 = ck.ghiMiniTest(adMb, mt.id, { dung: 6, tong: 10, ngay: TODAY });
-    assert(one('SELECT ty_le t FROM mini_test WHERE id = ?', mt.id).t === 0.6 && !one(`SELECT 1 x FROM case_interventions WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`, mt.nhom_bo_tro), 'ghi đầu: PA nhóm khép như GV ghi');
+    assert(one('SELECT ty_le t FROM mini_test WHERE id = ?', mt.id).t === 0.6 && !!one(`SELECT 1 x FROM case_interventions WHERE nhom_bo_tro = ? AND status IN ('planned', 'started')`, mt.nhom_bo_tro), 'ghi đầu: PA nhóm chạy tiếp, mỗi người dạy ghi Kết quả của mình (Đợt 11 · Việc 7)');
     assert(o(adMb).coTheSua === true && o(adMb).nhapTaiCho === true, 'đã ghi: Admin sửa tại chỗ');
     const r2 = ck.ghiMiniTest(adMb, mt.id, { dung: 8, tong: 10, ngay: TODAY });
     const nk = one(`SELECT actor_user_id a FROM audit_logs WHERE action = 'cuoi_khoa.mini_test' AND entity_id = ? ORDER BY id DESC LIMIT 1`, mt.student_id);

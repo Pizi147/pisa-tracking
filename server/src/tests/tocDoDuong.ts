@@ -2499,7 +2499,7 @@ export const TRAN_GHI_LO = {
   luuDiemFt: 85, luuDiemFtDong: 138,
   /* N91 (PTA 30/11): chốt lượt LÊN SOS thật sinh ngay việc con — việc TVV Trao đổi gia đình (~7 câu, trước chạy lúc GVCN xác nhận) + hai phần Meeting
      (người nhận + theo dõi theo lô, `sinhPhanMeetingMoi`): đo 189 → 206 câu (trước gộp lô 226), trần đo + 2. Sự kiện hiếm (một lần mỗi lượt lên SOS). */
-  luuDiemFtChotLuot: 199, luuDiemFtChotLuotDong: 231,   // Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm (`ghiDeHieuLuc`, nhớ theo request): 197 → 199 · Đợt 2 (PR-87 / PR-90), N279 ③: 193 → 197 — Trao đổi với PH của SOS có người theo dõi (GVCN · bỏ / thêm Head, GĐCN, CX · tìm phần họp), 4 câu CỐ ĐỊNH mỗi lượt chốt; đo 197 câu / 179 dòng · PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB) · PR-75 (N279 ①): đo 190 → 191, ghi tin chuông việc mới (đọc chung câu chốt Lead TVV) · PR-79 (N295 ㉑): đo 193, lần lưu đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục
+  luuDiemFtChotLuot: 205, luuDiemFtChotLuotDong: 231,   // Đợt 11 (N331): 199 → 205, chỉ lần chốt lượt: việc MT cũ "Thay bởi MTn" (`dongViecLuotCu`) + xét hỏi lại PA cho Case tạm vừa chốt (`hoiLaiPa`); đo 205 câu / 187 dòng · Đợt 7 · Việc 2: + câu đọc ghi đè Nhập điểm (`ghiDeHieuLuc`, nhớ theo request): 197 → 199 · Đợt 2 (PR-87 / PR-90), N279 ③: 193 → 197 — Trao đổi với PH của SOS có người theo dõi (GVCN · bỏ / thêm Head, GĐCN, CX · tìm phần họp), 4 câu CỐ ĐỊNH mỗi lượt chốt; đo 197 câu / 179 dòng · PR-21b: đo 182 · VAI-0 (N76b) +1: chốt lượt sinh việc TVV → một câu đọc chốt Lead TVV (`chotLeadBaoPh`; bộ đo có Lead TVV MB) · PR-75 (N279 ①): đo 190 → 191, ghi tin chuông việc mới (đọc chung câu chốt Lead TVV) · PR-79 (N295 ㉑): đo 193, lần lưu đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục
   /* N91 (PTA 30/11): lưu LẠI môn cuối khi lượt đã chốt, SOS không đổi → KHÔNG đồng bộ lại việc con: đúng số main (103 câu · 223 dòng). */
   luuDiemFtLuuLai: 86, luuDiemFtLuuLaiDong: 171,   // TOC-PUT: đo 84 câu · 131 dòng (kèm hàng lưới) · PR-21b: 80 câu · 132 dòng
   luuDiemThuong: 86, luuDiemThuongDong: 125,
@@ -2604,8 +2604,6 @@ export const TRAN_GHI_LO = {
   hoanTacXacNhanCaseS: 103,   // đo 79 câu (~40 là `caseDetail` trả về) → max(79 + 10, ⌈79 × 1,3⌉)
   /** RKC-2b ③: POST /interventions/:id/result lần đầu trên PA quy chế chờ = Xác nhận PA + ghi KQ (một giao dịch) · PATCH /cases/:id trên Case chưa xác nhận = Xác nhận Case. */
   ghiKqXacNhanNgam: 153,   // đo 117 câu (riêng hai bước 194) → max(117 + 10, ⌈117 × 1,3⌉)
-  /** MO-TA-CHUNG (góp ý GV 03/12 A): PATCH /cases/:id Mô tả Case MT + `dungChung` 1 Case cùng HV + lượt (một giao dịch), trả Case; đo trong prMoTaChung MTC-4. */
-  moTaChung: 120,   // đo 02/12 (seed): lưu riêng 83 câu · kèm 1 Case 92 câu (gọi lần hai riêng: 83 + 83) → max(92 + 10, ⌈92 × 1,3⌉)
   suaCaseXacNhan: 132,   // đo 101 câu → max(101 + 10, ⌈101 × 1,3⌉)
   /** BO-QUA-XEP-MT: POST /my-work/bo-qua — đọc lại MỘT PA (câu `moc:` + id), kiểm quyền, ghi 3 cột + nhật ký trong một giao dịch. */
   boQuaViec: 20,   // trần đặt trước khi đo — sửa theo số đo

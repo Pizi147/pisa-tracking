@@ -24,6 +24,7 @@ import { KHOA_N134 } from '../migrate/prN134.ts';
 import { KHOA_N182 } from '../migrate/prN182.ts';
 import { KHOA_N315 } from '../migrate/prN315.ts';
 import { KHOA_N317 } from '../migrate/prN317.ts';
+import { KHOA_THAY_MT } from '../migrate/prDot11Case.ts';
 import { KHOA_N182B } from '../migrate/prN182b.ts';
 import { KHOA_MOC_N199 } from '../fasttrack/loTrinhDong.ts';
 import { KHOA_N166 } from '../migrate/prN166.ts';
@@ -158,6 +159,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182, '', now);   // N182: DB mới — không sinh Case trên lộ trình đã đóng từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N315, '', now);   // N315: DB mới — chuyển lớp đã theo lớp mới từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N317, '', now);   // N317 ④: DB mới — lộ trình FT đóng đã đóng Phối hợp từ đầu
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_THAY_MT, '', now);   // N331: DB mới — MT mới chốt là đóng việc MT cũ từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182B, '', now);   // N182 mở rộng: DB mới — lộ trình đóng từ đầu đã tự huỷ MT
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_MOC_N199, '', now);   // N199: DB mới — "chờ điểm" áp từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N166, '', now);   // N166: DB mới — không việc Phối hợp cũ để xoá

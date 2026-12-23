@@ -181,7 +181,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     </span>
   );
   /* CV-3b (PTA rà #2439, mockup v30 d4 · d5): mở từ Công việc → tiêu đề là tên VIỆC "{việc} · {HV}", tên Case (bấm sửa) + SOS xuống dòng phụ. */
-  const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
+  const tenViec = !viec ? null : viec === 'xac-nhan' || viec === 'ghi-nhan-xet' ? t('Mô tả Case') : viec === 'xac-nhan-pa' && data.interventions?.some((x: any) => x.chonPa) ? t('Chọn PA') : viec === 'xac-nhan-pa' || viec === 'them-pa' ? t('Phương án')
     : viec === 'ghi-ket-qua' || viec === 'da-ghi-ket-qua' || viec === 'sua-ket-qua' ? t('Kết quả PA') : null;   // N131: Mini Test = lần ghi cuối Kết quả PA, cùng tên việc
   const tenHv = data.student?.name ?? hocVien ?? null;
   /* N126 ㉔ (N97, mockup v30): thao tác ít dùng vào ⋯ đầu panel — cùng điều kiện nút cũ trong thân (`ThanCase` ẩn nút khi có `hanhDong`). */

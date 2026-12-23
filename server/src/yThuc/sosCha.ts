@@ -19,6 +19,7 @@ import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio } from '../worklist/h
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
+import { CHO_DOI_PA, PA_DE_CHON, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
 import { moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
@@ -75,6 +76,8 @@ const THAY = 'thay:';
 const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
+/** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
+const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt'))`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -134,23 +137,30 @@ export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c
       'mt', (SELECT i.observation FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       -- N278 ⑥: id dòng Mô tả — nút Dịch (nguồn case_issues/observation) tại khối Case & phương án
       'mtId', (SELECT i.id FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
-      'pa', (SELECT iv.kind FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
-      'paTt', (SELECT iv.status FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1),
-      'paXn', (SELECT iv.preset = 0 OR iv.confirmed_at IS NOT NULL FROM case_interventions iv WHERE iv.case_id = c.id AND iv.status != 'cancelled' ORDER BY iv.id DESC LIMIT 1)))
+      -- Đợt 11 (N331): mọi PA của Case, cũ trước mới sau — caseLuot lọc PA đang chạy / PA chờ
+      'pa', json((SELECT json_group_array(json_object('loai', iv.kind, 'tt', iv.status, 'cho', ${UNCONFIRMED_PRESET('iv')}, 'chay', ${PA_DE_CHON('iv')}, 'hieuLuc', iv.closed_reason IS NULL AND NOT (${UNCONFIRMED_PRESET('iv')} AND ${CHO_DOI_PA('iv')})
+          AND COALESCE(iv.approval_state, 'approved') = 'approved')) FROM (SELECT * FROM case_interventions WHERE case_id = c.id AND status != 'cancelled' ORDER BY id) iv))))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
-/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
+/** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Chờ chọn PA (N331) · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
-  /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; pa: string | null;
-  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'dang' | 'xong';
+  /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
+  /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. */ cacPa: { loai: string; cho: boolean }[];
+  trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
   /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
-const caseLuot = (x: any): CaseLuot => ({ id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-  pa: x.pa ?? null, truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
-  trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !x.pa ? 'cho_pa' : x.paTt === 'started' ? 'dang' : x.paXn && x.paTt !== 'completed' ? 'dang' : x.paTt === 'completed' ? 'xong' : 'cho_xac_nhan' });
+const caseLuot = (x: any): CaseLuot => {
+  const tat = x.pa as { loai: string; tt: string; cho: number; chay: number; hieuLuc: number }[];
+  const song = tat.filter((y) => y.hieuLuc && y.tt !== 'completed'), cuoi = tat.slice(-1);
+  const hien = song.length ? song : cuoi, cho = hien.filter((y) => y.cho && y.tt === 'planned');
+  return { id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
+    cacPa: hien.map((y) => ({ loai: y.loai, cho: cho.includes(y) })), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+    trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !hien.length ? 'cho_pa' : cho.some((y) => y.loai !== 'bo_tro') && hien.some((y) => y.chay) ? 'cho_chon'
+      : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'xong' : 'dang' };
+};
 /** Đợt 6 (N317 ②): chữ trạng thái Case — Mô tả Trao đổi với PH (cùng bộ chữ khối Case & phương án ở web). */
-export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', dang: 'Đang chạy', xong: 'Xong' };
+export const CHU_TT_CASE: Record<CaseLuot['trangThai'], string> = { cho_mo_ta: 'Chờ mô tả Case', cho_pa: 'Chờ PA', cho_xac_nhan: 'Chờ xác nhận PA', cho_chon: 'Chờ chọn PA', dang: 'Đang chạy', xong: 'Xong' };
 /** Đợt 6 (N317 ②): cột `CASE_LUOT_JSON` → Case của lượt (Mô tả Trao đổi với PH theo lô đọc cột này trong câu sẵn có). Nơi gọi lọc quyền xem Case. */
 export const caseTuJson = (cs: string | null | undefined): CaseLuot[] => (JSON.parse(cs ?? '[]') as any[]).filter(Boolean).map(caseLuot);
 
@@ -209,7 +219,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
        LEFT JOIN viec_mo_ta mt ON mt.loai = 'sos' AND mt.ref_id = a.id
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
-        AND ${LUOT_CO_VIEC_SONG}`,
+        AND ${LUOT_XEM_DUOC}`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = o.boMoTa ? new Map<number, string>() : moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));   // `boMoTa`: nơi chỉ đọc người theo dõi (danh sách Đang theo dõi) — bỏ ~6 câu
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
@@ -520,13 +530,16 @@ function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | n
   });
 }
 
+/** Các lượt Mock TRƯỚC lượt đang xét (`a`; ?1 HV · ?2 lượt · ?3 số MT · ?4 lộ trình): lộ trình cũ hơn, hoặc cùng lộ trình mà số MT nhỏ hơn. */
+export const LUOT_MOCK_TRUOC = `a.student_id = ?1 AND a.id != ?2 AND (COALESCE(a.cycle_id, 0) < COALESCE(?4, 0) OR (a.cycle_id IS ?4 AND a.attempt_no < ?3))
+        AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'`;
 /**
  * N273 c9 (chủ SP 18/12): lượt SOS MỚI mở (lượt sinh việc phối hợp lần đầu) → việc chính các lượt Mock TRƯỚC của HV còn mở tự khép "Thay bởi MTn"
- * (`ly_do` 'thay:n', lịch sử 'thay'). Việc con của lượt cũ giữ nguyên (N86). TRONG tx. Người bấm Mở lại được (`hoanThanhCha`).
+ * (`ly_do` 'thay:n', lịch sử 'thay'). Việc con chưa làm của lượt cũ đóng theo: `dongViecLuotCu` (N331, thay N86). TRONG tx. Người bấm Mở lại được (`hoanThanhCha`).
  */
 export function khepLuotCu(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }): void {
   const ids = (db().prepare(`SELECT a.id FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
-      WHERE a.student_id = ?1 AND a.id != ?2 AND (a.cycle_id IS NOT ?4 OR a.attempt_no < ?3) AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled'
+      WHERE ${LUOT_MOCK_TRUOC}
         AND vc.xong_luc IS NULL AND ${LUOT_CO_VIEC_SONG}`).all(attempt.student_id, attempt.id, attempt.attempt_no, attempt.cycle_id ?? null) as { id: number }[]).map((r) => r.id);
   if (!ids.length) return;
   const luc = nowIso();

@@ -86,6 +86,8 @@ export type WorkItem = {
   thayCho?: string;
   /** SOS-TAM-PA: dòng Xác nhận PA là "Chọn PA" (HD3-2: thẻ Hướng dẫn riêng). */
   chonPa?: boolean;
+  /** N332: MT của dòng Case ("mock2"). */
+  mt?: string | null;
   /** BO-QUA-XEP-MT: QL bỏ qua được ngay trên dòng (việc `moc:` Xếp lịch MT / Nhập dự kiến thi). */
   boQuaDuoc?: boolean;
   /** TL-1: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (máy chủ đã để `urgency` normal); cột hạn không tô quá hạn. */

@@ -8,7 +8,7 @@ import { nowIso } from '../util.ts';
 import { type Principal } from '../permissions.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
-import { PA_QUY_CHE_CHUA_GHI } from './sosState.ts';
+import { PA_QUY_CHE_CHUA_GHI, rutPaChoCuaLuot } from './sosState.ts';
 
 /**
  * TÍN HIỆU TỪ ĐIỂM — nơi sở hữu duy nhất của mục 6.2.
@@ -374,6 +374,7 @@ function gomTinHieu(p: Principal, attemptId: number, skills: string[], passText:
   });
   for (const item of casesToReview) {
     if (caseHasIndependentBasis(item.caseId, attemptId)) {
+      rutPaChoCuaLuot([item.caseId], attemptId);   // N331: GV chưa chọn PA cho lượt này → hết việc Chọn PA, PA đang chạy giữ
       /* Giữ Case, chỉ nhắc xem lại — người phụ trách quyết định có theo tiếp hay không. */
       const c = conn.prepare('SELECT owner_user_id, student_id, status FROM sos_cases WHERE id = ?').get(item.caseId) as any;
       /* Case đã ĐÓNG (không cần theo dõi / chốt kết quả) thì không còn gì để "xem lại" — không nhắc. */

@@ -125,7 +125,7 @@ export function quyCheNangHon(moi: string | null, cu: string | null): boolean;
 - Lịch sử Case một dòng dễ đọc: "Thay Tự học bằng Học Tutor · MT2 SOS 3", "Giữ Học Tutor · Head duyệt".
 - **Sửa lỗi ngày Bắt đầu:** form một HV gửi `startedDate`, máy chủ đọc `batDau`, nên PA luôn bắt đầu hôm nay. Sửa web gửi `batDau` (`CaseSosControls.tsx:297`), phép kiểm: gửi ngày lùi 3 ngày → `started_date`, hạn kết quả và mốc tính từ ngày đó.
 
-- [ ] Phép kiểm: mỗi dòng bảng trên · 2 PA chỉ thay 1 · đủ 3 PA: `them` 400 `LY_DO_DU_PA`, `thay` một PA được, `giu` được · hai Case cùng kỹ năng: PA Case kia được thay, lịch sử ghi ở cả hai · Hoàn tác từng lựa chọn: so toàn bộ dòng `case_interventions` trước = sau · Hoàn tác nhật ký cũ 4 cột: cột mới nguyên · Head duyệt, từ chối, im 3 ngày, Rút · PA vừa xong giữa chừng → 409 "PA này vừa xong, mở lại để chọn." · HV chuyển lớp lúc đang chờ: việc sang GV lớp mới · người không có quyền sửa Case: 403.
+- [ ] Phép kiểm: mỗi dòng bảng trên · 2 PA chỉ thay 1 · đủ 3 PA: `them` 400 `LY_DO_DU_PA`, `thay` một PA được, `giu` được · hai Case cùng kỹ năng: PA Case kia được thay, lịch sử ghi ở cả hai · Hoàn tác từng lựa chọn: so toàn bộ dòng `case_interventions` trước = sau · Hoàn tác nhật ký cũ 4 cột: cột mới nguyên · Head duyệt, từ chối, im 3 ngày, Rút · PA vừa xong giữa chừng → 409 "PA này vừa xong, mở lại để chọn." · HV chuyển lớp lúc đang chờ: việc ở lại GV cũ (N140, N217) · người không có quyền sửa Case: 403.
 - [ ] Đỏ → viết → xanh → commit.
 
 ## Việc 4 · Việc phối hợp của MT cũ (H, I)
@@ -218,7 +218,7 @@ Theo mockup v53 Cách 1, trong `XacNhanPaPanel` và thẻ PA của `ThanCase` (m
 | Sửa điểm sau khi đã làm | nặng lên thì hỏi lại một lần, còn lại nguyên | Việc 2 (E, F) [M] |
 | Hoàn tác trả đủ chưa | so cả dòng PA trước = sau | Việc 3 [M] |
 | Head im lặng | 3 ngày theo GV (N334) | Việc 3 [M] |
-| HV chuyển lớp, đổi GV giữa chừng | việc sang GV lớp mới, thẻ duyệt còn | Việc 3 [M], bấm thử 9 [B] |
+| HV chuyển lớp, đổi GV giữa chừng | Case và PA cũ ở GV cũ tới hết kỳ cuối (N140, N217), GV mới chỉ nhận khi bàn giao; MT mới hỏi Chọn PA lại thì việc cũng về GV cũ; thẻ duyệt còn | D11-49 [M], bấm thử 9 [B] |
 | Số đếm có đổi vì gộp khác | không, chỉ số dòng đổi | Việc 6 [M] |
 | Việc MT cũ | tự đóng "Thay bởi MTn", họp đã xếp giữ | Việc 4 [M] |
 

@@ -1286,7 +1286,8 @@ CREATE TABLE case_interventions (
   /* BO-QUA-XEP-MT: QL bỏ qua việc "Xếp lịch MTn" / "Nhập dự kiến thi" của PA này — mốc đã bỏ qua (`mt{n}` | `thi`), người, lúc. Chỉ ẩn việc. */
   bo_qua_moc TEXT, bo_qua_boi INTEGER, bo_qua_luc TEXT,
   pb_loai INTEGER,                       -- CAU-HINH-CASE-SOS: phiên bản danh sách PA lúc tạo (NULL = bản gốc)
-  nhap_ket_qua TEXT                      -- NHAP-KQ-PA: nháp Ghi kết quả PA kỳ đang chạy (JSON outcome · note · luc · boiId · boi); chốt thì NULL
+  nhap_ket_qua TEXT,                     -- NHAP-KQ-PA: nháp Ghi kết quả PA kỳ đang chạy (JSON outcome · note · luc · boiId · boi); chốt thì NULL
+  moc_tu_luot INTEGER REFERENCES assessment_attempts(id)   -- N331: lượt MT mà mốc quy chế tính theo (PA hỏi / kéo mốc ở MT mới); NULL = theo mốc opened / repeat
 );
 CREATE UNIQUE INDEX ux_case_interventions_khoa_gui ON case_interventions(recorded_by, idempotency_key) WHERE idempotency_key IS NOT NULL;
 -- Việc đang chờ duyệt là thứ Quản lý phải tìm nhanh, nên có chỉ số riêng.
@@ -1360,7 +1361,8 @@ CREATE TABLE case_followups (
   phu_trach_user_id INTEGER REFERENCES users(id),
   phu_trach_ten TEXT,
   so_buoi INTEGER,                    -- PR-PA (§8): Số buổi tuần này (0–60) của PA có Số buổi; Đã dạy = tổng cột này. Dòng cũ NULL. TU2: "a" (đã học).
-  buoi_du_kien INTEGER                -- TU2-1 (TU2, TU11): "b" = số buổi dự kiến của kỳ (1–60, trống được); kỳ sau điền sẵn. Dòng cũ NULL.
+  buoi_du_kien INTEGER,               -- TU2-1 (TU2, TU11): "b" = số buổi dự kiến của kỳ (1–60, trống được); kỳ sau điền sẵn. Dòng cũ NULL.
+  mini_test_id INTEGER                -- Đợt 11 · Việc 7: lần ghi này ghi Mini Test nào (kể cả "Không làm") — Sửa / Hoàn tác / Xoá chỉ đảo Mini Test ở lần đó.
 );
 CREATE UNIQUE INDEX ux_case_followups_khoa_gui ON case_followups(observer_user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX idx_followup_case ON case_followups(case_id);

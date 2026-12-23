@@ -5,13 +5,16 @@
  */
 import { t } from '../i18n/index.ts';
 import { chenHan } from './hanMacDinh.ts';
+import type { LuaChonPa } from './chonPa.ts';
 
 export type QuyChe = { chu: string; chiTiet?: string };
 
-/** SOS-TAM-PA + N157 (chủ SP 09/12): "Theo PA quy chế" = PA quy chế chạy CÙNG PA của GV (không khép PA nào); "Giữ PA của tôi" → QL duyệt, quá 3 ngày chưa trả lời chốt theo PA của GV. */
-export const quyCheChonPa = (giu: boolean): QuyChe => giu
-  ? { chu: chenHan(t('Head duyệt trong {han:giu_pa_gv} · quá hạn theo bạn')), chiTiet: chenHan(t('Quá {han:giu_pa_gv} Head chưa trả lời: chốt theo PA của bạn.')) }
-  : { chu: t('PA quy chế chạy cùng PA của bạn'), chiTiet: t('Hai PA chạy song song, mỗi PA có hạn và kết quả riêng.') };
+/** N331, N334: Chạy thêm = PA quy chế chạy cùng PA đang chạy; Thay = PA được tick khép; Giữ = không thêm PA, khác loại quy chế thì Head duyệt (quá 3 ngày chốt theo GV). */
+export const quyCheChonPa = (chon: LuaChonPa | null, canHead: boolean): QuyChe => chon === 'thay'
+  ? { chu: t('PA quy chế thay PA đã tick'), chiTiet: t('PA được thay không ghi thêm kỳ. PA đã tới mốc còn một lần Kết quả cuối.') }
+  : chon === 'giu' && !canHead ? { chu: t('Không thêm PA, PA đang chạy giữ nguyên'), chiTiet: t('PA đã tới mốc chạy tiếp theo mốc mới của quy chế.') }
+  : chon === 'giu' ? { chu: chenHan(t('Head duyệt trong {han:giu_pa_gv} · quá hạn theo bạn')), chiTiet: chenHan(t('Quá {han:giu_pa_gv} Head chưa trả lời: chốt theo PA của bạn.')) }
+  : { chu: t('PA quy chế chạy cùng PA đang chạy'), chiTiet: t('Các PA chạy song song, mỗi PA có hạn và kết quả riêng.') };
 
 /** Kết quả PA ghi theo kỳ 2 tuần; chủ SP 13/11: không Hoàn tác — sai thì "Sửa kết quả" ở thẻ PA. */
 export const quyCheKetQuaPa = (han: string | null): QuyChe => ({

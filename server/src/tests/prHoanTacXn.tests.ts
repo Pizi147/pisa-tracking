@@ -364,7 +364,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     const pa = ham(cs, 'XacNhanPaPanel'), ca = ham(cs, 'XacNhanCasePanel');
     const cpS = doc('web/src/modules/cases/CasePanel.tsx');
     const s = cpS.slice(cpS.indexOf('function MoTaCase'), cpS.indexOf('function MoLaiCase'));
-    assert(/const traNhap = xoaNhap\(\)/.test(pa) && /hoanTac: async \(\) => \{\s*await api\.post\(`\/interventions\/\$\{pa\.id\}\/hoan-tac-xac-nhan`\);\s*traNhap\(\)/.test(pa), 'Xác nhận PA: dải thiếu Hoàn tác / trả nháp');
+    assert(/const traNhap = xoaNhap\(\)/.test(pa) && /hoanTac: duongHoanTac\(\(\) => api\.post\(`\/interventions\/\$\{pa\.id\}\/hoan-tac-xac-nhan`\), traNhap\)/.test(pa) && /const duongHoanTac = [^\n]*\n\s*await goi\(\);\s*traNhap\(\)/.test(pa), 'Xác nhận PA: dải thiếu Hoàn tác / trả nháp');
     assert(/api\.post\(`\/cases\/\$\{caseId\}\/hoan-tac-xac-nhan`\);\s*traNhap\(\)/.test(ca) && /tiep\.lam\(\{ chu, hoanTac \}\)/.test(ca) && /toastHoanTac\(toast, chu, hoanTac\)/.test(ca),
       'Xác nhận Case: dải / toast thiếu Hoàn tác');
     assert(/<DaDoi chu=\{daXn\} hoanTac=\{hoanTacS\}/.test(s) && /\/cases\/\$\{data\.id\}\/hoan-tac-xac-nhan-s/.test(s), 'Xác nhận Case S: thiếu Hoàn tác tại chỗ');

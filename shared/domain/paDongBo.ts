@@ -46,13 +46,13 @@ export function kiemSoBuoiPa(v: unknown, daDay = 0): string | null {
   return null;
 }
 
-/** Số buổi kỳ này (Kết quả có ô số buổi — `coSoBuoiKy`): bắt buộc, số nguyên 0–60 (0 = em nghỉ). → câu lỗi | null. */
+/** Số buổi kỳ này (Kết quả có ô số buổi — `coSoBuoiKy`): N339 trống được; có gõ thì số nguyên 0–60 (0 = HV nghỉ). → câu lỗi | null. */
 export function kiemSoBuoiTuan(v: unknown): string | null {
   const n = soBuoiTu(v);
-  return n !== null && nguyenTrong(n, 0) ? null : t('Từ 0 đến 60 buổi');
+  return n === null || nguyenTrong(n, 0) ? null : t('Từ 0 đến 60 buổi');
 }
 
-/** Số buổi kỳ "a / b" (TU2, TU11): a = đã học, nguyên 0–60, bắt buộc · b = dự kiến, nguyên 1–60 hoặc trống (web mới bắt b) · không ràng buộc a ≤ b. */
+/** Số buổi kỳ "a / b" (TU2, TU11): a = đã học, nguyên 0–60 · b = dự kiến, nguyên 1–60 · N339: cả hai trống được · không ràng buộc a ≤ b. */
 export function kiemSoBuoiKy(a: unknown, b: unknown): string | null {
   const loiA = kiemSoBuoiTuan(a);
   if (loiA) return loiA;
@@ -77,7 +77,7 @@ export function demBuoi(daDay: number, tong: number): { da: number; tong: number
 // ------------------------------------------------------------------ Kết quả tuần (web: GhiKetQuaPanel — khối đếm buổi, mockup §7)
 
 /** Số buổi tuần này đã gõ: hợp lệ → số; trống / sai → 0 (khối đếm vẫn vẽ, lỗi nói riêng). */
-const soTuan = (tuan: string): number => (kiemSoBuoiTuan(tuan) ? 0 : soBuoiTu(tuan)!);
+const soTuan = (tuan: string): number => (kiemSoBuoiTuan(tuan) ? 0 : soBuoiTu(tuan) ?? 0);
 
 /** "Đã dạy 3/10 → sau khi lưu 5/10 · còn 5 | đủ buổi | vượt n buổi": `truoc` = đã dạy, phần còn lại = `demBuoi` SAU khi lưu. */
 export function demSauKetQua(daDay: number, tong: number, tuan: string) {
@@ -86,17 +86,17 @@ export function demSauKetQua(daDay: number, tong: number, tuan: string) {
 }
 
 /**
- * Kết quả có ô "Số buổi kỳ này" (0–60, bắt buộc): PA có Số buổi, và OV-12h — MỌI PA Tutor (kể cả không có Số buổi lúc tạo).
- * `cu`: sửa lần ghi CŨ của Tutor chưa từng có số buổi — giữ như trước (không hỏi).
+ * Kết quả có ô "Số buổi kỳ này" (0–60, N339 không bắt buộc): PA có Số buổi, MỌI PA Tutor, Bổ trợ và loại cấu hình "Đếm số buổi" (kể cả không có Số buổi
+ * lúc tạo). Tự học chỉ khi PA có Số buổi. `cu`: sửa lần ghi CŨ của Tutor chưa từng có số buổi lẫn dòng Tutor — giữ như trước (không hỏi).
  */
 export type PaKetQua = { kind: string; soBuoi?: number | null; cu?: boolean };
-export const coSoBuoiKy = (pa: PaKetQua): boolean => pa.soBuoi != null || (pa.kind === 'tutor' && !pa.cu);
+export const coSoBuoiKy = (pa: PaKetQua): boolean => pa.soBuoi != null || (pa.kind === 'tutor' ? !pa.cu : pa.kind !== 'self_study' && coSoBuoi(pa.kind));
 /**
  * OV-13b (mockup OV-13 §1): GHI NHANH trên dòng (Tiến triển + Nhận xét, Giữ nguyên) — chỉ PA không đếm buổi, không phải lần ghi cuối, không Mini Test.
  * Còn lại (Tutor n buổi, Số buổi kỳ này, Kết quả cuối, Bổ trợ miễn phí) luôn mở panel. Công việc (máy chủ) và Case / panel một em (web) cùng hàm.
  */
 export const ghiNhanhDuoc = (pa: { kind: string; soBuoi?: number | null; lanCuoi?: boolean }): boolean =>
-  !pa.lanCuoi && pa.kind !== 'bo_tro_mien_phi' && !coSoBuoiKy({ kind: pa.kind, soBuoi: pa.soBuoi ?? null });
+  !pa.lanCuoi && pa.kind !== 'bo_tro_mien_phi' && pa.kind !== 'tutor' && pa.soBuoi == null;
 /** Góp ý GV 03/12 B: PA Tutor ghi nhanh được (Công việc `ghiNhanh`) — không phải kết quả cuối, nháp (nếu có) gọn một dòng Tutor (`nhapGonLuoi`). */
 export const loTutorDuoc = (pa: { kind: string; lanCuoi?: boolean }, nhapBuoi: readonly BuoiTutor[] | null | undefined): boolean =>
   pa.kind === 'tutor' && !pa.lanCuoi && nhapGonLuoi(nhapBuoi);
@@ -144,18 +144,18 @@ export const TIEU_CHI_TUTOR = [
   { k: 'taiLieu', nhan: t('Xin tài liệu đúng hạn'), ngan: t('Tài liệu đúng hạn') },
   { k: 'feedbackGv', nhan: t('Gửi feedback về HV cho GV'), ngan: t('Feedback cho GV') },
 ] as const;
-/** MỌI PA Tutor → Kết quả có dòng Tutor (a = 0 không dòng). Chỉ sửa lần ghi cũ chưa có số buổi (`cu`) là không hỏi. */
+/** MỌI PA Tutor → Kết quả có dòng Tutor (a = 0 không dòng). Chỉ sửa lần ghi cũ chưa có số buổi lẫn dòng (`cu`) là không hỏi. */
 export const canBuoiTutor = (pa: PaKetQua): boolean => pa.kind === 'tutor' && !pa.cu;
 const laCoKhong = (v: unknown) => v === true || v === false;
 const soDuong = (v: unknown) => v == null || (Number.isInteger(v) && (v as number) > 0);
 /**
- * TU3, TU5, TU6: a = 0 → không dòng; a ≥ 1 → 1…a dòng, Σ (soBuoi ?? 1) = a; mỗi dòng có tutor (tên / `tutorId` / `gvId`) + Nội dung. 3 ô Có / Không
+ * TU3, TU5, TU6: a = 0 → không dòng; a ≥ 1 → 1…a dòng, Σ (soBuoi ?? 1) = a; a trống (N339) → 1…60 dòng, không tính tổng; mỗi dòng có tutor (tên / `tutorId` / `gvId`) + Nội dung. 3 ô Có / Không
  * tuỳ chọn (`true` | `false` | trống), có gửi thì đúng kiểu. → câu lỗi | null (web và máy chủ cùng gọi; máy chủ kiểm thêm `tutorId` / `gvId` có thật).
  */
-export function kiemBuoiTutor(a: number, buoi: unknown, chuCu?: ReadonlySet<string>): string | null {
+export function kiemBuoiTutor(a: number | null, buoi: unknown, chuCu?: ReadonlySet<string>): string | null {
   if (!Array.isArray(buoi)) return t('dòng Tutor không hợp lệ');
   if (a === 0) return buoi.length ? t('0 buổi thì không có dòng Tutor') : null;
-  if (!buoi.length || buoi.length > a) return t('cần 1 đến {n} dòng Tutor', { n: a });
+  if (!buoi.length || buoi.length > (a ?? SO_BUOI_TOI_DA)) return t('cần 1 đến {n} dòng Tutor', { n: a ?? SO_BUOI_TOI_DA });
   let tong = 0;
   for (const [i, b] of buoi.entries()) {
     const x = i + 1;
@@ -175,7 +175,7 @@ export function kiemBuoiTutor(a: number, buoi: unknown, chuCu?: ReadonlySet<stri
     if (String(b.nhanXetTutor ?? '').length > TRAN_CHU_DAI) return t('dòng {x}: nhận xét về tutor tối đa {n} ký tự', { x, n: TRAN_CHU_DAI });
     tong += b.soBuoi ?? 1;
   }
-  return tong === a ? null : t('tổng số buổi các dòng là {tong}, cần bằng số buổi đã học ({a})', { tong, a });
+  return a === null || tong === a ? null : t('tổng số buổi các dòng là {tong}, cần bằng số buổi đã học ({a})', { tong, a });
 }
 /**
  * T1 (rà #1872): nháp phần Tutor mà lưới Kết quả PA ghi được không mất gì — lưới chỉ có a / b + MỘT Tutor + Nội dung. Nháp nhiều dòng, có 3 nút, đánh giá,
@@ -284,10 +284,10 @@ export function loiFormPa(v: GiaTriPa, o: { toiThieu?: number; daDay?: number; g
   return loi;
 }
 
-/** Thân gửi máy chủ của PA mới (Thêm PA, Thay PA) — cũng dùng cho Xác nhận PA (máy chủ chỉ đọc Nội dung · Số buổi · người). */
+/** Thân gửi máy chủ của PA mới (Thêm PA, Thay PA) — cũng dùng cho Xác nhận PA. N339: Số buổi, người để trống thì KHÔNG gửi (Xác nhận PA: số máy gán còn nguyên). */
 export function paPayload(v: GiaTriPa) {
   return {
-    kind: v.kind, description: v.description.trim(), soBuoi: coSoBuoi(v.kind) ? soBuoiTu(v.soBuoi) : null,
+    kind: v.kind, description: v.description.trim(), ...(coSoBuoi(v.kind) && v.soBuoi.trim() ? { soBuoi: soBuoiTu(v.soBuoi) } : {}),
     ...(coNguoiDay(v.kind) ? nguoiThanhPayload(v.nguoi) : {}),
     ...(v.kind === 'other_proposal' ? { ghiRoKhac: v.ghiRo.trim() } : {}),
   };

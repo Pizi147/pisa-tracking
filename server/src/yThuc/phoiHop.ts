@@ -27,7 +27,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, khepLuotCu } from './sosCha.ts';
+import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -180,13 +180,39 @@ export function syncSosCoordination(attempt: { id: number; student_id: number; a
   if (want.some(laViecTvvBaoPh) || existing.some((r) => laViecTvvBaoPh(r.kind))) dongBoViecTvvLuot([attempt.id]);
   /* N91 · N273 c4: dòng vừa thêm / hồi → phần Meeting + việc TVV sinh NGAY khi lên SOS, không chờ GVCN xác nhận / Meeting xong. */
   for (const id of meetingMoi) dongBoViecTvv(id, null);
-  if (!existing.length && added) khepLuotCu(attempt);   // N273 c9: lượt SOS mới mở → việc chính lượt cũ khép "Thay bởi MTn"
+  if (!existing.length && added) dongViecLuotCu(attempt);   // N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn"
   if (added || revived || removed) {
     writeAudit({
       actorUserId: null, action: 'sos_coordination.sync', entityType: 'assessment_attempt', entityId: attempt.id,
       entityLabel: `MT${attempt.attempt_no} SOS ${sosLevel}`, after: { added, revived, removed },
     });
   }
+}
+
+/** Đã đóng việc MT cũ cho lượt này (nhật ký trên lượt MỚI) — mỗi MT mới một lần, để việc người dùng Khôi phục không bị đóng lại khi lưu lại điểm. */
+const DA_THAY_MT = 'sos_coordination.thay_mt';
+/**
+ * N331 (H, I): MT mới sinh việc phối hợp lần đầu, HOẶC đã đủ điểm mà không SOS (`cases/sos.ts`) → việc chính các lượt Mock trước khép "Thay bởi MTn"
+ * (`khepLuotCu`), việc con CHƯA LÀM → "Đã bỏ · Thay bởi MTn", phần Meeting + việc TVV đóng theo. Việc đã làm giữ; họp ĐÃ XẾP LỊCH giữ (Kết quả họp còn
+ * phải ghi). Lý do `system_thay_mt` không tự hồi theo điểm; người dùng Khôi phục được. TRONG tx. Trả id việc đã đóng.
+ */
+export function dongViecLuotCu(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }): number[] {
+  const conn = db();
+  if (conn.prepare(`SELECT 1 FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action = ? AND entity_id = ?`).get(DA_THAY_MT, attempt.id)) return [];
+  const rows = conn.prepare(`SELECT x.id, x.attempt_id, x.kind FROM assessment_attempts a JOIN sos_coordination_actions x ON x.attempt_id = a.id
+      WHERE ${LUOT_MOCK_TRUOC} AND x.status = 'pending'
+        AND NOT EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.phoi_hop_id = x.id AND mp.phan = 'xep_lich' AND mp.trang_thai = 'xong')`)
+    .all(attempt.student_id, attempt.id, attempt.attempt_no, attempt.cycle_id ?? null) as { id: number; attempt_id: number; kind: string }[];
+  khepLuotCu(attempt);   // TRƯỚC việc con: trigger thấy việc chính đã khép nên không ghi "tự xong"
+  const luc = nowIso(), ids = rows.map((r) => r.id);
+  if (ids.length) {
+    conn.prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_thay_mt', remove_reason_text = ?, removed_by = NULL, removed_at = ?, updated_at = ?
+        WHERE id IN (SELECT value FROM json_each(?))`).run(`Thay bởi MT${attempt.attempt_no}`, luc, luc, JSON.stringify(ids));
+    dongBoViecTvvLuot([...new Set(rows.map((r) => r.attempt_id))]);
+    for (const r of rows) if (!laViecTvvBaoPh(r.kind)) dongBoViecTvv(r.id, 'pending');
+  }
+  writeAudit({ actorUserId: null, action: DA_THAY_MT, entityType: 'assessment_attempt', entityId: attempt.id, entityLabel: `MT${attempt.attempt_no}`, after: { dong: ids } });
+  return ids;
 }
 
 /**
@@ -560,7 +586,7 @@ function shapeAction(r: any, attachments: Map<number, number>): CoordinationActi
     preset: r.preset === 1, status: r.status, statusLabel: COORDINATION_STATUS_LABEL[r.status as CoordinationStatus] ?? r.status,
     performedOn: r.performed_on ?? null, performedBy: r.performed_by ?? null, performerName: r.performer_name ?? null, note: r.note ?? null,
     removeReasonCode: r.remove_reason_code ?? null,
-    removeReasonLabel: r.remove_reason_code ? COORDINATION_REMOVE_REASON_LABEL[r.remove_reason_code as CoordinationRemoveReason] ?? r.remove_reason_code : null,
+    removeReasonLabel: r.remove_reason_code === 'system_thay_mt' ? r.remove_reason_text : r.remove_reason_code ? COORDINATION_REMOVE_REASON_LABEL[r.remove_reason_code as CoordinationRemoveReason] ?? r.remove_reason_code : null,
     removeReasonText: r.remove_reason_text ?? null, removedAt: r.removed_at ?? null, updatedAt: r.updated_at ?? null,
     attachmentCount: attachments.get(r.id) ?? 0,
     han, gio, quaHan: r.status === 'pending' && daQuaHan(han, gio, demoToday(), gioNay()),
@@ -1264,7 +1290,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
       const csL = a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : [];
       const cs = csL.map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
-        x.pa ? INTERVENTION_KIND_LABEL[x.pa as keyof typeof INTERVENTION_KIND_LABEL] ?? x.pa : null, x.nguoiGiu].filter(Boolean).join(' · '));
+        x.cacPa.map((y) => INTERVENTION_KIND_LABEL[y.loai as keyof typeof INTERVENTION_KIND_LABEL] ?? y.loai).join(', ') || null, x.nguoiGiu].filter(Boolean).join(' · '));
       const moTa: MoTaBaoPh = {
         cauDau: `**${t.studentName}** ${datTheSos(s) ? 'đạt' : 'chưa đạt'} kỳ vọng sau **${s.luot}${ma(w?.w)}**.`,
         luot: `${s.luot}${ma(w?.w)}`, chuaDat: !datTheSos(s),
@@ -1364,7 +1390,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
   if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) requireLam(p, r);   // XM-2 N142: người lúc xong
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
-  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && !laTheoCha(r)) {
+  if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && r.remove_reason_code !== 'system_thay_mt' && !laTheoCha(r)) {
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
   tx(() => {

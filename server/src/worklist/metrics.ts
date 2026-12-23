@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, addDaysIso, soNgayKyKqPa, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, daiDienNhomBoTro, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, addDaysIso, soNgayKyKqPa, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -53,7 +53,7 @@ import { PHOI_HOP_METRIC_IDS, isPhoiHopMetric, phoiHopMetric } from '../yThuc/ph
 import { locTheoChuongTrinh } from './chuongTrinh.ts';
 import { scoreDebtCells } from './scoreDebt.ts';
 import { boKetQuaChoMiniTest } from '../normal/cuoiKhoa.ts';
-import { nguoiGiuKetQua } from '../cases/giuKetQua.ts';
+import { nguoiDayPa, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { caseChuaCoNguoi } from '../cases/owner.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { missingForClasses } from '../classes/schedule.ts';
@@ -202,7 +202,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
     const v = c?.viecTiep ?? null;
     const buoc = c ? buocCase(c.trangThai.k, v) : null;
     const loai: ViecDong['loai'] | null = !v ? null : v.chu === 'Xác nhận Case' ? 'xac-nhan' : v.chu === 'Mô tả Case' ? 'ghi-nhan-xet'
-      : v.chu.startsWith('Xác nhận PA') ? 'xac-nhan-pa' : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' : v.chu === CHU_THEM_PA ? 'them-pa'
+      : /^(Xác nhận|Chọn) PA/.test(v.chu) ? 'xac-nhan-pa' : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' : v.chu === CHU_THEM_PA ? 'them-pa'
         : v.chu === 'Hoàn thành Case' ? 'hoan-thanh' : null;
     if (!v || !loai) { out.set(r.id, { viec: null, tinhTrang: v?.chu ?? c?.trangThai.chu ?? null, buoc }); continue; }
     const sua = !!p && can(p, PERMISSIONS.SOS_EDIT, ctxCase(r));
@@ -210,7 +210,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
     out.set(r.id, {
       tinhTrang: c!.trangThai.chu, buoc,
       viec: {
-        chu: loai === 'ghi-ket-qua' ? (v.chu.startsWith('Kết quả cuối') ? t('Kết quả cuối') : t('Kết quả PA')) : loai === 'xac-nhan-pa' ? t('Xác nhận PA') : v.chu,
+        chu: loai === 'ghi-ket-qua' ? (v.chu.startsWith('Kết quả cuối') ? t('Kết quả cuối') : t('Kết quả PA')) : loai === 'xac-nhan-pa' ? (v.chu.startsWith('Chọn PA') ? t('Chọn PA') : t('Xác nhận PA')) : v.chu,
         loai, loaiHan: v.loaiHan, han: v.han, caseId: r.id, paId: v.paId,
         /* Cùng cờ máy chủ: Ghi kết quả = `ghiDuoc`; Xác nhận PA = SOS_EDIT; Xác nhận Case Progress = SOS_EDIT (PR-64 a8: GVCN không, `coTheXacNhanCase`). */
         lam: loai === 'ghi-ket-qua' ? !!v.paId && !!ghiDuoc.get(v.paId) : sua,
@@ -710,8 +710,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
     const chunk = caseIds.slice(i, i + 400);
     /*
      * PR-VAI-a (Q24–Q25): hạn trong CÙNG câu; người giữ việc = `nguoiGiuKetQua` (PR-PA, lớp hiện tại trước). PR-Dọn: CÙNG tập với việc
-     * "Ghi kết quả PA" ở Công việc — em đang học (Tạm dừng dừng hạn, K3-41). PR-SO (D2): PA bổ trợ chung chọn đại diện nhóm
-     * bằng `daiDienNhomBoTro` SAU khi gom mọi lô (nhóm có thể trải hai lô) — cùng hàm với Công việc.
+     * "Ghi kết quả PA" ở Công việc — em đang học (Tạm dừng dừng hạn, K3-41). Mỗi PA một dòng, cả PA bổ trợ nhiều môn (Đợt 11 · Việc 7).
      */
     rows.push(...db()
       .prepare(
@@ -731,12 +730,13 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
       .all(...chunk, today) as any[]);
   }
   /* PR-PA (§8): người giữ việc — cùng hàm với Công việc (2b) và quyền ghi Kết quả. */
-  const daiDien = daiDienNhomBoTro(rows, boKetQuaChoMiniTest(rows, today)).sort((a, b) => a.id - b.id);   // OV-11c (CV-4): cùng tập với Công việc
-  const giu = nguoiGiuKetQua(daiDien.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.class_id ?? null, ownerUserId: r.owner_user_id ?? null,
-    pa: r, studentId: r.hv_id ?? null })), today);   // N83
+  const boVi = boKetQuaChoMiniTest(rows, today);
+  const canGhi = rows.filter((r) => !boVi(r)).sort((a, b) => a.id - b.id);   // OV-11c (CV-4): cùng tập với Công việc
+  const giu = nguoiGiuKetQua(canGhi.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.class_id ?? null, ownerUserId: r.owner_user_id ?? null,
+    nguoiDay: nguoiDayPa(r), pa: r, studentId: r.hv_id ?? null })), today);   // N83
   const ids: number[] = [];
   const chiTiet: NonNullable<MetricResult['chiTiet']> = new Map();
-  for (const r of daiDien) {
+  for (const r of canGhi) {
     ids.push(r.id);
     /* N71: PA tự tạo trong hạn GV cũ (Người dạy ≠ người giữ) — người giữ là GV cũ, như Công việc 2b' (`hanGvCuCuaPa`, chỉ hỏi DB ở dòng đó). */
     const nguoi = r.performer_user_id && giu.get(r.id) !== r.performer_user_id && hanGvCuCuaPa(r) ? r.performer_user_id : giu.get(r.id) ?? null;

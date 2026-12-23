@@ -811,12 +811,12 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     const mt = xemCase ? miniTestCuaHocVien([studentId]).get(studentId) : undefined;
     if (!mt) return null;
     /* PA còn mở + CHÍNH Case của nó (không lấy MIN hai cột riêng — lệch Case thì form mở sai chỗ, không có ô Mini Test).
-       GV-CU-BO-TRO: người xem là Người dạy một PA của nhóm (FOU hai môn hai GV cũ) → mở PA của chính họ (ghi một lần cho cả nhóm). */
+       Đợt 11 · Việc 7: PA GIỮ Mini Test (thứ tự như `PA_GIU_MINI_TEST`) — cùng form với việc ở Công việc. */
     const iv = db().prepare(
       `SELECT case_id, CASE WHEN status IN ('planned', 'started') THEN id END AS pa_id
          FROM case_interventions WHERE nhom_bo_tro = ?
-        ORDER BY status NOT IN ('planned', 'started'), COALESCE(performer_user_id, 0) != ?, id LIMIT 1`,
-    ).get(mt.nhom, p.userId) as any;
+        ORDER BY status NOT IN ('planned', 'started'), performer_user_id IS NULL, id LIMIT 1`,
+    ).get(mt.nhom) as any;
     const pa = iv?.pa_id ? db().prepare(`SELECT iv.*, sc.topic, sc.owner_user_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?`).get(iv.pa_id) as any : null;
     /* `gv` = người giữ việc Ghi Mini Test (`nguoiGiuMiniTest` qua `emConMiniTest`, cùng Công việc / bảng lớp): Người dạy (GV-CU-BO-TRO), không có thì GVCN lớp đang học. */
     const gv = mt.tyLe === null ? emConMiniTest([studentId]).get(studentId)?.gv ?? null : null;
@@ -824,7 +824,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     const ghiPa = !!pa && ghiDuocPaMany(p, [{ ...pa, class_id: activeClassOf(studentId) ?? null, eff_student_id: studentId }]).get(pa.id) === true;
     /* Rà #2542 (N131 ③): Mini Test đã ghi qua lần ghi CUỐI Kết quả PA → sửa ở đó (PA của lần ghi); ghi kiểu cũ (`PUT /mini-test`, không lần ghi) → sửa tại chỗ. */
     const lanCuoi = mt.tyLe !== null ? db().prepare(`SELECT f.case_id, f.intervention_id FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
-        WHERE iv.nhom_bo_tro = ? AND iv.kind = 'bo_tro_mien_phi' AND f.next_step = 'complete' ORDER BY f.id DESC LIMIT 1`).get(mt.nhom) as any : null;
+        WHERE iv.nhom_bo_tro = ? AND f.mini_test_id = ? ORDER BY f.id DESC LIMIT 1`).get(mt.nhom, mt.id) as any : null;
     const ghiMt = !mt.khongLam && quyenGhiMiniTest(p, { id: mt.id, student_id: studentId, nhom_bo_tro: mt.nhom });
     return { ...mt, caseId: iv?.case_id ?? null, paId: iv?.pa_id ?? null, gv, coTheGhi: mt.tyLe === null && !mt.khongLam && ghiPa,
       suaKq: lanCuoi ? { caseId: lanCuoi.case_id as number, paId: lanCuoi.intervention_id as number } : null,

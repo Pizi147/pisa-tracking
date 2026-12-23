@@ -665,7 +665,7 @@ function chuKhongTvv(it: WorkItem): string | null {
  * Việc chấm + Case: lượt / tuần dựng từ trường của việc; việc khác giữ chữ `chiTiet` (bỏ phần trùng tên ngắn / tên kỹ năng — đã có ô).
  */
 const LOAI_KT = new Set(['score', 'ghi_nhan_xet', 'cause', 'xem_nx_s', 'no_plan', 'xac_nhan_pa', 'ghi_ket_qua_pa']);
-const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking', G: 'Grammar' };
+const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writing', S: 'Speaking', G: 'Grammar', W1: 'Writing Task 1', W2: 'Writing Task 2' };
 const LA_TEN_KN = /^(?:(?:Listening|Reading|Writing|Speaking|Grammar|Writing [12]|W[12]|[LRWSG])(?:, | )?)+$/;
 function luotCua(it: WorkItem): string | null {
   if (it.group === 'score' && (it.kind === 'progress' || it.kind === 'final')) return it.kind === 'progress' ? 'Progress' : 'Final';
@@ -687,7 +687,9 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   const ten = ghiMuc && it.group === 'yt_xu_ly' && ten0 === t('Xử lý') ? t('Xử lý vi phạm') : ten0;
   const soNd = it.noiDung ? String(it.noiDung.so) : null;
   /* L24 (mockup v35 f0, `dongXong`): dòng chấm bài — chip kỹ năng (R / L / S…) từ `kns` sẵn có của dòng; mục Chấm Speaking đã nói S ở đề mục. */
-  const kn = it.kyNang ?? (diem && mk !== 'cham-cheo' ? diem.mon.split(' ').filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k)) : []);
+  /* N332 (PTA chốt 23/12, chờ chủ SP xem; đụng N109 ①): việc Case tách theo W1 / W2 thì ô kỹ năng ghi W1 / W2; Case Writing chung và dòng chấm giữ W. */
+  const wCase = it.group !== 'score' && (it.kn === 'writing1' ? ['W1'] : it.kn === 'writing2' ? ['W2'] : null);
+  const kn = wCase || (it.kyNang ?? (diem && mk !== 'cham-cheo' ? diem.mon.split(' ').filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k)) : []));
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
   const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
   /* N337: tên mục trên dòng khi đề mục là khoảng hạn — bỏ khi dòng đã tự nói (việc PA, tên ngắn, Progress / Final / Checkpoint, việc giao có tên riêng). */

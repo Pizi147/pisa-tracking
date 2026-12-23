@@ -34,6 +34,7 @@ import {
 } from './absence.ts';
 import { raiseSignalsForResult } from '../cases/sos.ts';
 import { reconcileCorrectedSignals, withdrawSignalsNoLongerValid } from '../cases/signals.ts';
+import { LY_DO_KHI_MO_LAI } from '../cases/sosState.ts';
 import { dongBoNguyenNhanMt } from '../cases/nguyenNhanO.ts';
 import { currentCycle, cycleById, examPlanOf, luotSoCuaLoTrinh } from './cycles.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong } from '../cases/systemClose.ts';
@@ -2062,7 +2063,7 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
           ? `1 Case không mở lại: đã có Case ${ten} mới.` : `1 Case ${ten} không mở lại: đã được xử lý sau khi huỷ.`);
       }
       for (const pa of tra.dong.pa) {
-        soPa += conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = NULL, updated_at = ? WHERE id = ? AND status = 'cancelled' AND closed_reason = 'system_closed'`)
+        soPa += conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = ${LY_DO_KHI_MO_LAI}, updated_at = ? WHERE id = ? AND status = 'cancelled' AND closed_reason = 'system_closed'`)
           .run(pa.status, nowIso(), pa.id).changes;
       }
       traYeuCauCat(tra.dong.yeuCau ?? []);   // OV-11e (PT-4): sau khi Case / PA mở lại

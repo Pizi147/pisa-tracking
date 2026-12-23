@@ -66,9 +66,9 @@ export async function runPrGopTests(t: YThucTestKit) {
     }
     const tay = d.gopViecTheoLop([v({ key: 'a', group: 'no_plan', khung: 'ft', caseSos: false }), v({ key: 'b', group: 'no_plan', khung: 'ft', caseSos: false, studentId: 2 })], nhan);
     assert(tay.length === 1 && tay[0].con.length === 2, 'Thêm PA lớp FT, Case GV tạo tay: gộp');
-    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === 'gop:pa:case:10:u7' && d.khoaGopCua(v({})) === 'gop:bao-ph:phoi_hop:10:u7', 'khoaGopCua');
+    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === 'gop:pa:case:10:u7|vno_plan|k|m|p' && d.khoaGopCua(v({})) === 'gop:bao-ph:phoi_hop:10:u7', 'khoaGopCua');
     const thuong = d.gopViecTheoLop([v({ key: 'a', group: 'cause' }), v({ key: 'b', group: 'cause', studentId: 2 })], nhan);
-    assert(thuong.length === 1 && thuong[0].con.length === 2 && thuong[0].key === 'gop:mo-ta:case:10:u7', 'Xác nhận Case lớp thường: gộp theo lớp');
+    assert(thuong.length === 1 && thuong[0].con.length === 2 && thuong[0].key === 'gop:mo-ta:case:10:u7|vcause|k|m|p', 'Xác nhận Case lớp thường: gộp theo lớp');
   });
 
   /* OV-11c (TE-4): dòng gộp Nhập điểm một đơn vị "bài" (Σ bài của các việc con). */

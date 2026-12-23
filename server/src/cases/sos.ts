@@ -19,11 +19,11 @@ import { nho } from '../platform/nguCanhRequest.ts';
 /** TOC-PUT: kết nối đã có cột `sos_cases.tam` (DB đã migrate). */
 const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
-import { announceAutoCase, createPresetPlan, hanKqLucChot, isFastTrackMock, paHetMocTruotLai, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets } from './sosAuto.ts';
-import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, UNCONFIRMED_PRESET, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, sosCaseState } from './sosState.ts';
+import { announceAutoCase, createPresetPlan, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, resyncUnconfirmedPresets, taoPaChoChon } from './sosAuto.ts';
+import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, xoaCaseHeThong } from './cases.ts';
-import { ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { dongViecLuotCu, ketQuaWCu, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
 import { taoPaBoTro } from './boTro.ts';
@@ -439,7 +439,10 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    * PHỐI HỢP SOS (rulebook v3, P01–P03) — CHỈ Mock Test FT. Đồng bộ TRƯỚC các lối thoát sớm bên dưới: SOS hết (mức 0) cũng phải tự bỏ những việc
    * điền sẵn chưa làm (P03). Điểm sửa qua sửa lại thì việc theo mức SOS thật; việc đã xong không bao giờ bị xoá.
    */
-  if (isFastTrackMock(attempt, scoringModeOf(attempt))) syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+  if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
+    syncSosCoordination(attempt, kck ? 0 : result.sosLevel);   // OV-9: KCK = không Phối hợp
+    if (result.complete && (kck || result.sosLevel === 0)) dongViecLuotCu(attempt);   // N331: MT mới đủ điểm, không SOS → việc MT cũ "Thay bởi MTn"
+  }
 
   const openHere = ghiMocDaDat(p, attempt, result, failing, entry, detectedAt);
 
@@ -457,6 +460,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const followUntil = followUntilAfter(attempt);
 
   const raised: { skill: string; signalId: number; linkedCaseId: number | null }[] = [];
+  let paQC: any[] | null = null;   // PA quy chế của mọi Case đang mở — một câu cho cả vòng, đọc lại khi vòng này vừa ghi PA
   for (const skill of failing) {
     const category = categoryOf(skill);
     if (!category) continue;
@@ -485,12 +489,12 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
      */
     const alreadyLinked = tinHieuDaCoCase(signal);   // VIEC-SAU-LOGIC: kể cả Case đã bị người dùng xoá
     /* OV-13a: Case tạm của chính lượt này → lượt vừa chốt dưới kỳ vọng: thành Case thật ("Chờ xác nhận PA", hạn từ hôm nay). */
-    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; }
+    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; paQC = null; }
     if (!open && autoCases && !alreadyLinked) {
       open = taoCaseTuDong(p, {
         attempt, category, skill, sosLevel: result.sosLevel, detectedAt, band, expectation: result.expectation, signalId: signal.id, kck,
       });
-      openHere.push(open);
+      openHere.push(open); paQC = null;
     } else if (open && !(alreadyLinked && signal.case_id == null)) {   // Case của lượt này đã xoá: không ghi lượt này vào Case khác
       /*
        * TÍN HIỆU ĐÃ NỐI VÀO CHÍNH CASE NÀY (chạy lặp: lưu lại điểm, nhập thêm kỹ năng khác, chấm lại) thì KHÔNG ghi thêm mốc "Trượt lại" — lượt
@@ -498,9 +502,14 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
        */
       const already = signal.status === 'linked' && signal.case_id === open.id;
       if (already) {
-        if (!kck && open.attempt_id === attempt.id && open.sos_level !== result.sosLevel) {
-          conn.prepare('UPDATE sos_cases SET sos_level = ?, updated_at = ? WHERE id = ?').run(result.sosLevel, nowIso(), open.id);
-          recordChange(open.id, 'sos_level', String(open.sos_level), String(result.sosLevel), p.userId);
+        if (!kck && open.attempt_id === attempt.id) {
+          /* N331 E: GV đã chọn PA rồi sửa điểm làm quy chế nặng lên → hỏi lại, hạn từ hôm nay. */
+          const doiMuc = open.sos_level !== result.sosLevel;
+          if (autoCases && !open.kck && hoiLaiPa({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, doiMuc, paQC ??= paQuyCheCua(openHere.map((c) => c.id)))) { datHanXacNhan(open, result.sosLevel); paQC = null; }
+          if (doiMuc) {
+            conn.prepare('UPDATE sos_cases SET sos_level = ?, updated_at = ? WHERE id = ?').run(result.sosLevel, nowIso(), open.id);
+            recordChange(open.id, 'sos_level', String(open.sos_level), String(result.sosLevel), p.userId);
+          }
         }
       } else {
         addMilestone({
@@ -517,30 +526,22 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
           .run(attempt.id, kck ? open.sos_level : result.sosLevel, followUntil, nowIso(), open.id);   // OV-9: lượt KCK không đổi mức SOS của Case
         /* OV-12c: Case theo lượt mới → nguyên nhân = nhận xét + nhóm của ô lượt mới (lượt cũ giữ nhận xét của nó — `nguyenNhanTheoLuot`). */
         if (autoCases) dongBoNguyenNhanMt({ caseIds: [open.id] });
-        if (autoCases) paHetMocTruotLai(open.id, detectedAt, p.userId);   // K3-16: PA cũ "đến MTn" / "1 tháng" sang "Kết quả cuối"
         if (!kck && open.sos_level !== result.sosLevel) {
           recordChange(open.id, 'sos_level', String(open.sos_level), String(result.sosLevel), p.userId);
         }
         /* OV-9: Case nhẹ (KCK) mà lượt sau trượt theo luật SOS thường (đã bỏ KCK) → thành Case SOS: hạn xác nhận + PA quy chế chờ xác nhận. */
         if (autoCases && open.kck && !kck) {
-          conn.prepare('UPDATE sos_cases SET kck = 0, han_xac_nhan = ?, updated_at = ? WHERE id = ?')
-            .run(hanXacNhan(demoToday(), { sosLevel: result.sosLevel, urgency: open.urgency }), nowIso(), open.id);
+          conn.prepare('UPDATE sos_cases SET kck = 0, updated_at = ? WHERE id = ?').run(nowIso(), open.id);
           recordChange(open.id, 'kck', '1', '0', p.userId);
-          paQuyCheTheoGv({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, p.userId);   // SOS-TAM-PA: PA GV trùng loại → không PA mới
           open.kck = 0;
         }
         /*
-         * PR-SOS Q6 (S4-1, K3-16): Case FT ĐÃ có nguyên nhân mà trượt lại → thêm PA quy chế mới (chờ xác nhận) theo hàng lượt này + đặt lại
-         * hạn xác nhận. OV-12c: nguyên nhân là nhận xét của ô lượt mới (đồng bộ ngay trên). Ô chưa có nhận xét (MT cũ) → PA chờ xác nhận cũ đi
-         * theo lượt mới (`resyncUnconfirmedPresets`).
-         * Đã có một PA quy chế còn chờ xác nhận → không thêm cái thứ hai (resync đưa nó theo hàng mới).
+         * N331 (thay PR-SOS Q6): mỗi MT mới còn SOS → một PA quy chế chờ theo hàng lượt này để GV Chọn PA, kể cả khi Case chưa mô tả (việc vẫn là Mô tả Case
+         * trước) hay PA đang chạy trùng loại. PA cũ chạy tiếp tới lúc GV chọn. MT trước chưa chọn → vẫn MỘT PA chờ, đi theo lượt mới; hạn tính lại từ hôm nay.
          */
-        if (autoCases && !kck && sosCaseState(open.id).hasCause
-            && !conn.prepare(`SELECT 1 FROM case_interventions iv WHERE iv.case_id = ? AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned'`).get(open.id)) {
-          /* SOS-TAM-PA (Q8): PA của GV đang chạy trùng loại PA quy chế mới → giữ, không PA mới, không đặt lại hạn. */
-          if (typeof paQuyCheTheoGv({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, p.userId) === 'number') {
-            conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(hanXacNhan(demoToday(), { sosLevel: result.sosLevel, urgency: open.urgency }), open.id);
-          }
+        if (autoCases && !kck) {
+          taoPaChoChon({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }); paQC = null;
+          datHanXacNhan(open, result.sosLevel);
         }
         /* Gắn thẳng, không qua tay người: Case này đã có người phụ trách và đang chạy. */
         if (signal.status === 'pending') {
@@ -636,6 +637,7 @@ export function xoaSosOverallDat(actor: number | null, attempt: any, result: Att
     }
   }
   if (!luatOv1c && giu.length) {
+    rutPaChoCuaLuot(giu, attempt.id);   // N331: hết SOS khi GV chưa chọn PA
     paSangKetQuaCuoi(giu, on, actor);   // OV-13a (A): Overall đạt mà Case đã có PA → PA quy chế sang "Kết quả cuối" → Hoàn thành được
     /* N271 f: Case tạm có PA → Case thường + mốc; không PA → Thùng rác (`giuCaseTamDaLam`). */
     for (const r of conn.prepare(`SELECT id FROM sos_cases WHERE tam = 1 AND id IN (${giu.map(() => '?').join(',')})`).all(...giu) as any[]) {
@@ -652,6 +654,10 @@ export function xoaSosOverallDat(actor: number | null, attempt: any, result: Att
   }
   return { dong, giu };
 }
+
+/** Hạn Mô tả Case / Chọn PA tính từ hôm nay theo mức SOS của lượt. */
+const datHanXacNhan = (c: any, sosLevel: number | null) =>
+  db().prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(hanXacNhan(demoToday(), { sosLevel, urgency: c.urgency }), c.id);
 
 const tamCua = (id: number) => !!(db().prepare('SELECT tam FROM sos_cases WHERE id = ?').get(id) as any)?.tam;
 

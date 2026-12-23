@@ -303,9 +303,9 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     const m = mts(f.sid);
     assert(m.length === 1 && m[0].cycle_id === moi, `Mini Test: ${JSON.stringify(m)}`);
     const giu = nguoiGiuKetQua(pa.map((x) => ({ id: x.id, topic: x.topic, nhomBoTro: x.nhom_bo_tro, classId: f.dich, ownerUserId: x.owner_user_id })), THU_HAI);
-    /* GV-CU-BO-TRO: MỘT người giữ cho cả nhóm `mt:` — Người dạy của PA đầu (id nhỏ); Ghi Mini Test cùng người. */
+    /* Đợt 11 · Việc 7: Kết quả mỗi PA do Người dạy của chính PA đó giữ; Ghi Mini Test một người — Người dạy của PA đầu (id nhỏ). */
     const dau = [...pa].sort((x, y) => x.id - y.id)[0].performer_user_id;
-    assert(pa.every((x) => giu.get(x.id) === dau), `người giữ Kết quả = Người dạy PA đầu ${dau}: ${JSON.stringify([...giu])}`);
+    assert(pa.every((x) => giu.get(x.id) === x.performer_user_id), `người giữ Kết quả = Người dạy của từng PA: ${JSON.stringify([...giu])}`);
     assert(ck.emConMiniTest([f.sid]).get(f.sid)?.gv === dau, `người giữ Ghi Mini Test: ${JSON.stringify(ck.emConMiniTest([f.sid]).get(f.sid))}`);
     assert(profile.studentProfile(P.admin, f.sid).miniTest?.gv === dau, `hồ sơ: người giữ Ghi Mini Test ${profile.studentProfile(P.admin, f.sid).miniTest?.gv}`);
     /* Mini Test 58% → N108 (chủ SP 01/12, bỏ Xét lại lộ trình): N206 Q1 bỏ thẻ Báo Head — Head xem ở Tổng quan. */
@@ -522,7 +522,7 @@ export async function runPrCt2Tests(t: YThucTestKit) {
       const mt = profile.studentProfile(gv, f.sid).miniTest;
       assert(mt?.coTheGhi === true && mt.gv === GV[1], `Mini Test ở hồ sơ: ${JSON.stringify(mt)}`);
       const mt2 = profile.studentProfile(loadPrincipal(GV[2]), f.sid).miniTest;
-      assert(mt2?.coTheGhi === true && mt2.paId === f.s.id, `GV cũ môn kia ghi được, mở PA của mình: ${JSON.stringify(mt2)}`);
+      assert(mt2?.paId === f.w.id && mt2.gv === GV[1], `GV cũ môn kia: Mini Test vẫn ở PA giữ Mini Test (Việc 7): ${JSON.stringify(mt2)}`);
     });
     vao(THU_HAI, () => {
       const kq = ma(() => cases.updateResult(gv, f.w.id, kqTuan(f.w)));
@@ -543,9 +543,9 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     vao(f.mt.ngay_du_kien, () => {
       const m = cua(gv1, ['mini_test']);
       assert(m.length === 1 && m[0].mine, `Ghi Mini Test của GV cũ: ${JSON.stringify(m)}`);
-      /* FOU hai môn hai GV cũ: MỘT người giữ cho cả nhóm (PA đầu); GV môn kia theo dõi + làm thay, mở PA của chính mình. */
-      const m2 = cua(loadPrincipal(GV[2]), ['mini_test']);
-      assert(m2.length === 1 && !m2[0].mine && m2[0].ownerId === GV[1] && m2[0].lamThay === true && m2[0].paId === f.s.id, `GV cũ môn kia: ${JSON.stringify(m2)}`);
+      /* FOU hai môn hai GV cũ: Mini Test một người (PA đầu); GV môn kia có dòng Kết quả PA của chính mình (Đợt 11 · Việc 7). */
+      const m2 = cua(loadPrincipal(GV[2]), ['mini_test', 'ghi_ket_qua_pa']);
+      assert(m2.length === 1 && m2[0].group === 'ghi_ket_qua_pa' && m2[0].mine && m2[0].ownerId === GV[2] && m2[0].paId === f.s.id, `GV cũ môn kia: ${JSON.stringify(m2)}`);
       const m3 = cua(gvcn, ['mini_test']);
       assert(m3.length === 1 && !m3[0].mine && m3[0].lamThay === true, `GVCN mới: ${JSON.stringify(m3)}`);
     });
@@ -573,10 +573,11 @@ export async function runPrCt2Tests(t: YThucTestKit) {
     const plan = all(`EXPLAIN QUERY PLAN SELECT ${perm.COT_PRINCIPAL} FROM users u WHERE u.id = ?`, GV[1]).map((r) => r.detail).join(' | ');
     assert(/idx_iv_nguoi_day_bo_tro/.test(plan), `câu phiên không đi chỉ mục: ${plan}`);
   });
-  check('GVCU-4 · hết PA (ghi Mini Test) → hết quyền tạm: hồ sơ lớp mới 403; Case chỉ còn xem theo N48 (GV lớp cũ, ≤ 30 ngày từ ngày chuyển)', () => {
+  check('GVCU-4 · hết PA (ghi kết quả cuối kèm Mini Test) → hết quyền tạm: hồ sơ lớp mới 403; Case chỉ còn xem theo N48 (GV lớp cũ, ≤ 30 ngày từ ngày chuyển)', () => {
     const f = daChuyen();
     vao(f.mt.ngay_du_kien, () => {
-      assert(ma(() => ck.ghiMiniTest(loadPrincipal(GV[1]), f.mt.id, { tyLe: 80, ngay: f.mt.ngay_du_kien })) === 200, 'GV cũ ghi Mini Test');
+      const kq = ma(() => cases.updateResult(loadPrincipal(GV[1]), f.w.id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn', observedOn: f.mt.ngay_du_kien, soBuoi: f.w.so_buoi, miniTest: { tyLe: 80, ngay: f.mt.ngay_du_kien } }));
+      assert(kq === 200, `GV cũ ghi kết quả cuối kèm Mini Test: ${kq}`);
       const gv = loadPrincipal(GV[1]);
       assert(!gv.boTro?.some((b: any) => b.studentId === f.sid), `còn quyền tạm: ${JSON.stringify(gv.boTro)}`);
       /* N48 (AU-VIEC-3): GV lớp cũ xem chỉ đọc hồ sơ / Case của em 30 ngày từ ngày chuyển — ngoài khoảng đó, hết PA là hết xem như trước. */

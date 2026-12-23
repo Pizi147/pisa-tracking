@@ -56,9 +56,11 @@ export function taoPaBoTro(conn: any, x: { caseId: number; attempt: any; skill: 
 
 const CO_NGUYEN_NHAN = `EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')`;
 export const nhomChung = (nhom: string) => nhom.split(':').length === 2;   // `gk:{lượt}` = FOU chung · `gk:{lượt}:{môn}` = BE/ELE
+/** Bộ sau Final (`mt:{lượt}`) — GVCN giữ khi PA chưa có người dạy. Giữa khoá nhiều môn (`gk:{lượt}`): lịch dạy chung, kết quả từng môn của chủ Case (Đợt 11 · Việc 7). */
+export const nhomBoSauFinal = (nhom: string) => nhomChung(nhom) && !nhom.startsWith('gk:');
 
 /**
- * Ghi kết quả PA bổ trợ được: người dạy (tài khoản) · GVCN lớp · Quản lý phạm vi · GVBM đúng môn (SOS_EDIT) CHỈ với nhóm một môn (BE/ELE).
+ * Ghi kết quả PA bổ trợ được: người dạy (tài khoản) · GVCN lớp · Quản lý phạm vi · GVBM đúng môn (SOS_EDIT) với PA giữa khoá.
  * Không sửa `permissions.ts` (Q9). `ctx` = cột lớp/học viên/môn đã JOIN sẵn (danh sách việc) → không đọc lại Case; thiếu thì đọc `caseAccess`.
  */
 export function quyenBoTro(p: Principal, iv: {
@@ -69,9 +71,9 @@ export function quyenBoTro(p: Principal, iv: {
   const a = iv.ctx ? null : caseAccess(iv.case_id);
   const ctx = iv.ctx ?? { classId: a!.ctx.classId ?? null, studentId: a!.ctx.studentId ?? null, topic: a!.topic };
   if (ctx.classId && isCoreTeacherOf(p, ctx.classId)) return true;
-  /* M-03 (PR-S5F-b): PA CHUNG (FOU `gk:{lượt}`) ghi một lần cho cả nhóm — GVBM một môn KHÔNG ghi thay; chỉ người dạy, GVCN, Quản lý.
+  /* Bộ sau Final (`mt:{lượt}`): GVBM lớp mới KHÔNG ghi thay; chỉ người dạy, GVCN, Quản lý. Giữa khoá: kết quả từng môn → GVBM môn đó ghi được (Đợt 11 · Việc 7).
      PR-LT2b (Q14): Case `tong_hop` (Pre FOU → FOU) không có ô phân công ở lớp mới — cùng luật. */
-  if ((iv.nhom_bo_tro && nhomChung(iv.nhom_bo_tro)) || ctx.topic === 'tong_hop') {
+  if ((iv.nhom_bo_tro && nhomBoSauFinal(iv.nhom_bo_tro)) || ctx.topic === 'tong_hop') {
     return can(p, PERMISSIONS.CASE_APPROVE, { classId: ctx.classId, studentId: ctx.studentId });
   }
   return can(p, PERMISSIONS.SOS_EDIT, { classId: ctx.classId, studentId: ctx.studentId, skill: ctx.topic ?? undefined });
@@ -105,64 +107,6 @@ export function chayPaBoTro(conn: any, nhom: string, nguoiNop: number | null, ho
     });
   }
   return dong.length;
-}
-
-/**
- * Các dòng KHÁC cùng nhóm bổ trợ đang chạy, Case chưa đóng — Kết quả / Điều chỉnh / Sửa PA (PR-PA) áp cả nhóm.
- * OV-12h (chủ SP 14/10): kết quả ghi TỪNG EM — chỉ PA các môn của CÙNG em; em khác mang cùng mã nhóm (lịch chung) không bao giờ nhận bản chép.
- */
-export function anhEmNhom(conn: any, iv: { id: number; case_id: number; nhom_bo_tro: string | null }): any[] {
-  if (!iv.nhom_bo_tro) return [];
-  return conn.prepare(
-    `SELECT iv.* FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-      WHERE iv.nhom_bo_tro = ? AND iv.kind IN ('bo_tro', 'bo_tro_mien_phi') AND iv.id != ? AND iv.status = 'started' AND sc.status != 'done'
-        AND COALESCE(sc.student_id, a.student_id) = (SELECT COALESCE(c.student_id, a2.student_id) FROM sos_cases c
-              LEFT JOIN assessment_attempts a2 ON a2.id = c.attempt_id WHERE c.id = ?) ORDER BY iv.id`,
-  ).all(iv.nhom_bo_tro, iv.id, iv.case_id) as any[];
-}
-
-/** N345: bộ bổ trợ Final lên FT — mỗi PA có số buổi và người dạy riêng (FOU chung, BE/ELE giữa khoá, bộ Final cũ: cả nhóm như nhau). */
-export const boBuoiRieng = (conn: any, nhom: string | null): boolean =>
-  !!nhom?.startsWith('mt:') && !!conn.prepare('SELECT 1 FROM mini_test WHERE nhom_bo_tro = ? AND len_ft = 1').get(nhom);
-/** Số buổi của bản chép ở bộ `boBuoiRieng`: lần cuối thì đủ số buổi còn lại của chính PA đó, lần giữa thì không vượt phần còn lại; không học buổi nào thì cũng 0. */
-export function soBuoiChep(conn: any, pa: { id: number; so_buoi: number | null }, soBuoi: number | null, lanCuoi: boolean, truLanGhi = 0): number | null {
-  if (!soBuoi || pa.so_buoi == null) return soBuoi;
-  const daDay = Number((conn.prepare('SELECT COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE intervention_id = ? AND id != ?').get(pa.id, truLanGhi) as any).n);
-  const con = Math.max(0, pa.so_buoi - daDay);
-  return lanCuoi ? con : Math.min(con, soBuoi);
-}
-
-/**
- * GHI KẾT QUẢ CHÉP CẢ NHÓM (M-03, Q10): PA chung (FOU) ghi MỘT lần — các dòng KHÁC cùng nhóm đang chạy, Case chưa đóng, nhận một bản
- * `case_followups` GIỐNG HỆT (đổi case_id / intervention_id) rồi áp CÙNG cập nhật trạng thái đã áp cho dòng chính (chu kỳ mới + hạn mới, hoặc
- * khép `het_moc`; Điều chỉnh đổi người dạy cho cả nhóm). Xin ý kiến chỉ tạo MỘT thẻ (dòng chính). Trả số dòng đã chép. Chạy trong tx của `updateResult`.
- */
-export function chepKetQuaNhom(conn: any, iv: any, followupId: number, x: {
-  nextStep: string; observedOn: string; completedOn: string | null; lanCuoi: boolean; nextDue: string;
-  apDungDieuChinh?: (sib: any, followupId: number) => void;
-}): number {
-  if (!iv.nhom_bo_tro) return 0;
-  const f = conn.prepare('SELECT * FROM case_followups WHERE id = ?').get(followupId) as any;
-  const anhEm = anhEmNhom(conn, iv), rieng = boBuoiRieng(conn, iv.nhom_bo_tro);
-  for (const s of anhEm) {
-    const info = conn.prepare(
-      `INSERT INTO case_followups (case_id, intervention_id, observed_on, observer_user_id, outcome, note, evidence_attempt_id, next_step, cycle_no, cycle_due,
-                                   late, metrics, remaining_issue, decision_note, created_at, phu_trach_user_id, phu_trach_ten, so_buoi)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(s.case_id, s.id, f.observed_on, f.observer_user_id, f.outcome, f.note, f.evidence_attempt_id, f.next_step, f.cycle_no, f.cycle_due,
-          f.late, f.metrics, f.remaining_issue, f.decision_note, nowIso(),
-          ...(rieng ? [s.performer_user_id, s.performer_name, soBuoiChep(conn, s, f.so_buoi, x.nextStep === 'complete')] : [f.phu_trach_user_id, f.phu_trach_ten, f.so_buoi]));   // PR-PA: Số buổi + Người dạy tuần này
-    if (x.nextStep === 'complete') {
-      conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = ?, started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ? WHERE id = ?`)
-        .run(x.completedOn, x.lanCuoi ? 'het_moc' : 'done', x.completedOn, nowIso(), s.id);
-    } else {
-      conn.prepare(`UPDATE case_interventions SET status = 'started', cycle_no = ?, cycle_started_on = ?, action_due = ?, started_date = COALESCE(started_date, cycle_started_on, ?), updated_at = ? WHERE id = ?`)
-        .run((s.cycle_no ?? 1) + 1, x.observedOn, x.nextDue, x.observedOn, nowIso(), s.id);
-      if (x.nextStep === 'adjust' && !rieng) x.apDungDieuChinh?.(s, Number(info.lastInsertRowid));
-    }
-    dongBoTrangThaiCase(s.case_id);
-  }
-  return anhEm.length;
 }
 
 export type BoTroDto = {

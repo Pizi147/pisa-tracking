@@ -7,6 +7,7 @@ import { DongKhungPanel, KhungTrongThe, NhanTruongDam, useChoHoanTac } from './K
 import { LOP_GIA_TRI, LOP_NHAN } from './ui.tsx';
 import { fmtBand } from '../lib/format.ts';
 import { cauHetPhien } from '../lib/api.ts';
+import type { DlChonPa, ODaChon } from '../modules/yThuc/KhoiChonPa.tsx';
 
 /** "✓ Đã lưu" — MỘT lớp màu cho mọi nơi báo đã lưu: LUÔN XANH (chủ SP 14/11, DESIGN.md V12 — thay K-HTT-3 xám). */
 export const LOP_DA_LUU = 'text-ok';
@@ -174,7 +175,8 @@ export function NutChu({ children, onClick, mo, disabled, title }: { children: R
 
 /** OV-13b: kết quả một lần lưu ở panel làm việc — câu chính, dòng phụ, Hoàn tác (nếu có đường đảo). */
 /** M6 6b-2: `paId` = PA vừa thêm / vừa ghi (Ngăn Case về Case, viền thẻ PA đó). */
-export type DaLuuPanel = { chu: string; phu?: string | null; hoanTac?: () => Promise<void>; paId?: number };
+/** N331: `chonPa` = khối Chọn PA vừa lưu — còn Hoàn tác thì ba ô vẫn đổi được. */
+export type DaLuuPanel = { chu: string; phu?: string | null; hoanTac?: () => Promise<void>; paId?: number; chonPa?: { cp: DlChonPa; loai: string; o: ODaChon } };
 
 /**
  * M6 6b-3 (mockup panel-pilot ②): trang Công việc nghe việc vừa lưu bằng "· việc tiếp ›" — `bao` trước khi sang việc kế, dải "✓ … · Hoàn tác" của nó

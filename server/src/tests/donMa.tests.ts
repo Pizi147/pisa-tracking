@@ -63,10 +63,15 @@ export async function runDonMaTests(t: any) {
     conn.prepare(`DELETE FROM mini_test WHERE student_id = ? AND tu_attempt_id = ?`).run(hoc.sid, hoc.aid);
     conn.prepare(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han) VALUES (?,?,?,?,?,?,?)`)
       .run(hoc.sid, hoc.cid, hoc.aid, 'zz_donma', 4, '2026-09-20', '2026-09-30');
-    const mot = (nhom: string) => ({ kind: 'bo_tro_mien_phi', nhom_bo_tro: nhom, followup_due: '2026-09-01', action_due: null });
-    const rows = [...Array.from({ length: 949 }, (_, i) => mot(`g${i}`)), mot('zz_donma')];
+    /* Đợt 11 · Việc 7: chỉ bỏ dòng của PA GIỮ Mini Test — cần một PA thật của nhóm. */
+    const giu = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, recorded_by, status, started_date, nhom_bo_tro, created_at)
+      SELECT id, 'bo_tro_mien_phi', 'Bổ trợ thử', (SELECT MIN(id) FROM users), 'started', '2026-09-01', 'zz_donma', '2026-09-01T00:00:00Z' FROM sos_cases LIMIT 1`).run().lastInsertRowid);
+    const mot = (nhom: string, id = 0) => ({ id, kind: 'bo_tro_mien_phi', nhom_bo_tro: nhom, followup_due: '2026-09-01', action_due: null });
+    const rows = [...Array.from({ length: 949 }, (_, i) => mot(`g${i}`)), mot('zz_donma', giu), mot('zz_donma', giu + 1)];
     const bo = ck.boKetQuaChoMiniTest(rows, '2026-09-10');
-    assert(bo(rows[949]) === true, 'nhóm có Mini Test chờ phải bỏ dòng Kết quả PA');
+    assert(bo(rows[949]) === true, 'PA giữ Mini Test chờ phải bỏ dòng Kết quả PA');
+    assert(bo(rows[950]) === false, 'PA khác trong bộ giữ dòng của mình');
+    conn.prepare('DELETE FROM case_interventions WHERE id = ?').run(giu);
     assert(rows.slice(0, 949).every((r) => bo(r) === false), 'nhóm không có Mini Test chờ không được bỏ');
   });
 

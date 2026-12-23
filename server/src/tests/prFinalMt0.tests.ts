@@ -377,7 +377,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
   const caseSt = (id: number) => get('SELECT status s, system_close_reason r FROM sos_cases WHERE id = ?', id);
   const giuCua = (id: number) => get(`SELECT ngay, han_cu, nguoi_cu FROM viec_han_lan WHERE loai = 'cho_khep' AND viec_id = ?`, id);
   const viecCua = (u: number, sid: number) => { xoaNho(); return (myWork(loadPrincipal(u), {}).items as any[]).filter((i) => i.studentId === sid && i.mine); };
-  const ghiCuoi = (u: number, pa: any, ngay: string) => { xoaNho(); return cases.updateResult(loadPrincipal(u), pa.id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: ngay, soBuoi: pa.so_buoi, miniTest: { dung: 40, tong: 50, ngay } }); };
+  const ghiCuoi = (u: number, pa: any, ngay: string, mt = true) => { xoaNho(); return cases.updateResult(loadPrincipal(u), pa.id, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: ngay, soBuoi: pa.so_buoi, ...(mt ? { miniTest: { dung: 40, tong: 50, ngay } } : {}) }); };
 
   check('FinalMt0-3a · sang FT T2 25/01: Case bổ trợ + Mini Test giữ cho GV cũ tới hết T4 27/01, Case thường khép ngay; T5 28/01 máy khép cả bộ', () => {
     thu('2027-01-13', () => {
@@ -412,6 +412,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       doiNgay('2027-01-27');
       ghiCuoi(pa[0].performer_user_id, pa[0], '2027-01-27');
       assert(mts(x.sid)[0].ty_le === 0.8, JSON.stringify(mts(x.sid)[0]));
+      for (const p of pa.slice(1)) ghiCuoi(p.performer_user_id, p, '2027-01-27', false);   // Đợt 11 · Việc 7: mỗi PA một kết quả
       assert(pa.every((p) => caseSt(p.case_id).s === 'done' && caseSt(p.case_id).r === null), `Hoàn thành: ${JSON.stringify(pa.map((p) => caseSt(p.case_id)))}`);
       doiNgay('2027-01-28'); hcl.banGiaoCaseCho();
       assert(mts(x.sid)[0]?.ty_le === 0.8 && pa.every((p) => caseSt(p.case_id).r === null && !giuCua(p.case_id)), 'T5 máy đụng Case đã xong');
@@ -537,7 +538,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     assert(truoc === sau, `\n${truoc}\n${sau}`);
   });
 
-  check('FinalMt0-2h · ghi kết quả một lần cho cả bộ: mỗi PA giữ số buổi và người dạy của chính nó (N345); sửa lần ghi cũng vậy', () => {
+  check('FinalMt0-2h · mỗi PA ghi kết quả riêng, giữ số buổi của chính nó (N345, Đợt 11 · Việc 7); sửa lần ghi không đụng PA khác', () => {
     thu('2027-01-13', () => {
       const x = dungLop('ELE'), [sid] = x.l.sids, mon = MON('ELE');
       ra(x.l.classId, sid, 'fast_track', x.ft, '2027-01-25');
@@ -547,16 +548,19 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       assert(paCua(sid).every((p) => p.so_buoi === (p.id === chinh.id ? 1 : pa.find((q) => q.id === p.id)!.so_buoi)), `Sửa PA đổi cả bộ: ${buoi(sid)}`);
       cases.suaPa(QL, chinh.id, { soBuoi: 2 }); xoaNho();
       doiNgay('2027-01-24');
+      const ghi = () => pa.map((p) => get('SELECT id, so_buoi FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', p.id));
       ghiCuoi(chinh.performer_user_id, chinh, '2027-01-24');
-      const ghi = () => pa.map((p) => get('SELECT id, so_buoi, phu_trach_user_id u FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', p.id));
-      const dung = () => ghi().every((f, i) => f?.so_buoi === pa[i].so_buoi && (pa[i] === chinh || f.u === pa[i].performer_user_id));
-      assert(new Set(pa.map((p) => p.performer_user_id)).size > 1 && dung(), `${JSON.stringify(ghi())} · ${JSON.stringify(pa.map((p) => [p.so_buoi, p.performer_user_id]))}`);
+      assert(ghi().every((f, i) => (pa[i] === chinh ? f?.so_buoi === 2 : !f)), `chỉ PA vừa ghi: ${JSON.stringify(ghi())}`);
+      for (const p of pa) if (p !== chinh) ghiCuoi(p.performer_user_id, p, '2027-01-24', false);
+      const truoc = JSON.stringify(ghi());
+      assert(new Set(pa.map((p) => p.performer_user_id)).size > 1 && ghi().every((f, i) => f?.so_buoi === pa[i].so_buoi), `${truoc} · ${JSON.stringify(pa.map((p) => [p.so_buoi, p.performer_user_id]))}`);
       xoaNho(); cases.suaKetQua(QL, ghi()[pa.indexOf(chinh)].id, { outcome: 'improved', note: 'HV làm bài tốt hơn, còn sai câu dài', observedOn: '2027-01-24', soBuoi: 2, miniTest: { dung: 41, tong: 50, ngay: '2027-01-24' } }); xoaNho();
-      assert(dung(), `sau sửa: ${JSON.stringify(ghi())}`);
+      const sau = ghi();
+      assert(sau.every((f, i) => f?.so_buoi === pa[i].so_buoi && (pa[i] === chinh || f.id === JSON.parse(truoc)[i].id)), `sau sửa: ${JSON.stringify(sau)}`);
     });
   });
 
-  check('FinalMt0-2k · ghi giữa tuần 1 buổi rồi sửa chữ, rồi lần cuối: PA khác không vượt số buổi của nó, tổng đúng số buổi kế hoạch', () => {
+  check('FinalMt0-2k · ghi giữa tuần 1 buổi rồi sửa chữ, rồi lần cuối: chỉ PA đó có dòng, tổng đúng số buổi kế hoạch của nó', () => {
     thu('2027-01-13', () => {
       const x = dungLop('ELE'), [sid] = x.l.sids, mon = MON('ELE');
       ra(x.l.classId, sid, 'fast_track', x.ft, '2027-01-25');
@@ -565,12 +569,13 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const day = () => pa.map((p) => get('SELECT group_concat(so_buoi) s FROM (SELECT so_buoi FROM case_followups WHERE intervention_id = ? ORDER BY id)', p.id).s).join(' | ');
       doiNgay('2027-01-20'); xoaNho();
       cases.updateResult(loadPrincipal(u), chinh.id, { outcome: 'improved', nextStep: 'continue', note: 'HV làm đúng hơn ở bài đọc', observedOn: '2027-01-20', soBuoi: 1 }); xoaNho();
-      assert(day() === '1 | 1 | 1 | 1', `giữa tuần: ${day()}`);
+      const chi = (s: string) => pa.map((p) => (p === chinh ? s : null)).join(' | ');
+      assert(day() === chi('1'), `giữa tuần: ${day()}`);
       const f = get('SELECT id FROM case_followups WHERE intervention_id = ?', chinh.id).id;
       cases.suaKetQua(loadPrincipal(u), f, { outcome: 'improved', nextStep: 'continue', note: 'HV làm đúng hơn, còn chậm', observedOn: '2027-01-20', soBuoi: 1 }); xoaNho();
-      assert(day() === '1 | 1 | 1 | 1' && pa.every((p) => p === chinh || get('SELECT phu_trach_user_id u FROM case_followups WHERE intervention_id = ?', p.id).u === p.performer_user_id), `sửa chữ: ${day()}`);
+      assert(day() === chi('1'), `sửa chữ: ${day()}`);
       doiNgay('2027-01-24'); ghiCuoi(u, { ...chinh, so_buoi: 1 }, '2027-01-24');
-      assert(day() === pa.map((p) => (p.so_buoi === 2 ? '1,1' : '1,0')).join(' | '), `lần cuối: ${day()}`);
+      assert(day() === chi('1,1'), `lần cuối: ${day()}`);
     });
   });
 
@@ -595,7 +600,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
-  check('FinalMt0-2l · lớp hai GV: việc Kết quả PA và "PA đang chạy" của mỗi GV đứng tên chính GV đó, đủ mọi PA mình dạy; người xem tất cả vẫn thấy một dòng mỗi HV', () => {
+  check('FinalMt0-2l · lớp hai GV: việc Kết quả PA và "PA đang chạy" của mỗi GV đứng tên chính GV đó, đủ mọi PA mình dạy; PA giữ Mini Test là dòng Ghi Mini Test; Head thấy mỗi PA một dòng (Đợt 11 · Việc 7)', () => {
     thu('2027-01-13', () => {
       const x = dungLop(), [sid] = x.l.sids;
       ra(x.l.classId, sid, 'fast_track', x.ft, '2027-01-25'); nhap(sid, deu('BE', 55));
@@ -612,9 +617,11 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
         doiNgay(ngay);
         for (const u of gv) {
           const v = viec(loadPrincipal(u));
-          assert(v.length === 1 && v[0].mine && v[0].ownerId === u && !v[0].lamThay && pa.some((p) => p.id === v[0].paId && p.performer_user_id === u), `${ngay} GV ${u}: ${JSON.stringify(v.map((i) => [i.group, i.mine, i.ownerId, i.lamThay, i.paId]))}`);
+          const cua = pa.filter((p) => p.performer_user_id === u).map((p) => p.id).sort().join();
+          assert(v.filter((i) => i.mine).map((i) => i.paId).sort().join() === cua && v.every((i) => (i.mine ? i.ownerId === u && !i.lamThay : i.ownerId !== u)), `${ngay} GV ${u}: ${JSON.stringify(v.map((i) => [i.group, i.mine, i.ownerId, i.lamThay, i.paId]))}`);
         }
-        assert(viec(QL, { nguoi: 'tat-ca' }).length === 1, `${ngay} Head: một dòng`);
+        const h = viec(QL, { nguoi: 'tat-ca' });
+        assert(h.length === pa.length && h.filter((i) => i.group === 'mini_test').length === 1, `${ngay} Head: ${JSON.stringify(h.map((i) => [i.group, i.paId]))}`);
       }
     });
   });
