@@ -6,16 +6,16 @@ Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao 
 
 | Việc | Commit | Kết quả |
 |---|---|---|
-| 1 · Sửa lộ trình cũ (N363) | `c0e66cba6`, `ea2f2dd3b` | Lộ trình đã kết thúc: sửa được điểm MT, vi phạm, thi thật ngay ở hồ sơ HV. Dời tuần / bỏ kỹ năng vẫn chỉ Head, QT. |
-| 2 · Mô tả trước PA (N364) | `9a4bcd4d2`, `e1046e2bb` | Case chưa có Mô tả: nút "Viết Mô tả" thay Xác nhận, "+ Thêm PA" mờ; bảng Chọn PA có dòng "Thiếu Mô tả" viết ngay tại chỗ. |
-| 4 · MT theo khai giảng (N365) | `4cbfce69c` | HV mới có điểm đầu vào / MT0 vẫn đi theo lớp. Hộp Dời MT theo có dòng "MT… xếp tay, giữ nguyên". |
-| 5 · Lưu trữ › Công việc (N366) | `5419b4c27` | Hạng mục → mã lớp → việc; bỏ dòng nhóm MT / HV / tháng. |
-| 3 · Email (N365 ⓐ) | `44bfbb9a0` | Email không dấu * ở Thêm HV và Sửa cả lớp; HV không email vẫn vào Thiếu thông tin. |
-| 6 · Mục nhỏ (N362) | `bee8c7d8b` | Mục 4, 5, 6, 7, 9, 10, 11, 13, 14, 15 và Đang theo dõi. Mục 18, 19 không làm; mục 1, 3 của phiên Hồ sơ HV. |
-| Thêm | `5075d8be6` | Chờ duyệt: chip "Bổ trợ", "Progress Test" gãy hai dòng (lỗi có từ trước, sửa theo K9). |
-| 7 · Hộp báo giao việc (N367) | `25b6b702c` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
-| 8 | `c8bbd16b5` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
-| 9 | `dfd6b905c`, `b19d8761a`, `b68d58fe9` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
+| 1 · Sửa lộ trình cũ (N363) | `4abc73efa`, `2ee52bf00` | Lộ trình đã kết thúc: sửa được điểm MT, vi phạm, thi thật ngay ở hồ sơ HV. Dời tuần / bỏ kỹ năng vẫn chỉ Head, QT. |
+| 2 · Mô tả trước PA (N364) | `4341c5fa5`, `0ffd21760` | Case chưa có Mô tả: nút "Viết Mô tả" thay Xác nhận, "+ Thêm PA" mờ; bảng Chọn PA có dòng "Thiếu Mô tả" viết ngay tại chỗ. |
+| 4 · MT theo khai giảng (N365) | `9905b7496` | HV mới có điểm đầu vào / MT0 vẫn đi theo lớp. Hộp Dời MT theo có dòng "MT… xếp tay, giữ nguyên". |
+| 5 · Lưu trữ › Công việc (N366) | `a9cc55015` | Hạng mục → mã lớp → việc; bỏ dòng nhóm MT / HV / tháng. |
+| 3 · Email (N365 ⓐ) | `3c6d48c89` | Email không dấu * ở Thêm HV và Sửa cả lớp; HV không email vẫn vào Thiếu thông tin. |
+| 6 · Mục nhỏ (N362) | `9be517b17` | Mục 4, 5, 6, 7, 9, 10, 11, 13, 14, 15 và Đang theo dõi. Mục 18, 19 không làm; mục 1, 3 của phiên Hồ sơ HV. |
+| Thêm | `3bd6a869e` | Chờ duyệt: chip "Bổ trợ", "Progress Test" gãy hai dòng (lỗi có từ trước, sửa theo K9). |
+| 7 · Hộp báo giao việc (N367) | `0d41fc7c6` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
+| 8 | `769a6454e` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
+| 9 | `55791447e`, `d5b50ef56`, `d5195ae48` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
 
 ## Phép kiểm đã chạy
 
