@@ -14,7 +14,7 @@ import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
   baoDoiLichMt, checkSkillWeekMove, laLuotMt, mtKhacCungTuan, ensureSkillRows, kiemVuot, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu, tuanCuoiSauKhiDoi,
 } from './skillSchedule.ts';
-import { moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
+import { luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, resultOf, saveScore, setSkillSkip } from './attempts.ts';
 import { banMoCuaO, catDiemO, traDiemCat } from './ketQuaHuy.ts';
 import { refreshRegularOutcome, reportRegularNoShow } from '../normal/regular.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
@@ -814,6 +814,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
   const loi = duocGoDau(p, { classId: a.class_id, skill, today, kind: a.kind, daHuyPhan: hien.sit_status === 'cancelled', hoanTac, attemptId });
   if (loi) throw forbidden(loi);
   const entry = entrySkillsOf(assessed);
+  const chiGhi = luotChiGhiDiem(attemptId, entry);   // N363
   return tx(() => {
     const row = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!;
     const { daCong, giuLich: quyetDinh } = sauLanChot(conn, attemptId, assessed);
@@ -875,7 +876,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
       after: { week: moi.period_code, moveCount: moi.absence_move_count, sitStatus: moi.sit_status, huyVang: !!moi.huy_vang, giuLich },
     });
     if (a.kind === 'mock') capNhatTinVang(a.class_id, dau.goc_start, false, today);   // BPXL-2: tin gộp bớt em (hết em → xoá), không hiện lại là mới
-    refreshOutcome(p, attemptId);
+    refreshOutcome(p, attemptId, false, chiGhi);
     const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
     return {
       score: conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill),
@@ -915,6 +916,7 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
      RKC: lớp đã kết thúc (không còn tuần để dời) → Không dự thi. */
   const khongDuThi = laLopKetThuc(a.class_id) || laMtCuKyNang(row.week_start, today);
   const late = today > row.week_end.slice(0, 10);
+  const chiGhi = luotChiGhiDiem(attemptId, entrySkillsOf(skill as AssessedSkill));   // N363
   /* NHAP-DIEM-b (PTA 14/11, thay hỏi RKC-B): ô của kỹ năng đã có điểm → cất điểm (Khôi phục được) rồi báo vắng — cùng giao dịch; web báo kèm Hoàn tác (= Khôi phục). */
   const coDiem = entrySkillsOf(skill as AssessedSkill).filter((k) => k !== boTask).filter((e) => {
     const s = conn.prepare('SELECT band, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any;
@@ -941,11 +943,11 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
         actorUserId: p.userId, action: 'score.no_show', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: skill,
         before: null, after: { noShow: true, week: row.period_code, late, khongDuThi: true, lyDo: lyDo?.trim() || null },
       });
-      refreshOutcome(p, attemptId);
+      refreshOutcome(p, attemptId, false, chiGhi);
       return { daDoi: false, tuanMoi: null, huyVang: false, khongDuThi: true, canhBao: null, daCat: coDiem.length > 0 };
     }
     const kq = settleGroup(conn, attemptId, row.id, skill, row.week_end!, row.period_code ?? '', ids, p.userId, lyDo?.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng', today);
-    refreshOutcome(p, attemptId);   // OV-1c: vắng = kỹ năng thiếu đã xong → lượt có thể chốt
+    refreshOutcome(p, attemptId, false, chiGhi);   // OV-1c: vắng = kỹ năng thiếu đã xong → lượt có thể chốt
     const sau = ensureSkillRows(attemptId).find((r) => r.skill === skill)!;
     return { daDoi: sau.sit_status === 'scheduled', tuanMoi: sau.week_start, huyVang: !!sau.huy_vang, khongDuThi: false, canhBao: kq ? kq.canhBao : null, daCat: coDiem.length > 0 };
   });
@@ -972,6 +974,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
     || can(p, PERMISSIONS.SCORE_EDIT, { classId: a.class_id, studentId: a.student_id, skill: e, attemptId: a.id })));
   if (!duoc) throw loi(403, 'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.');
   if (a.status === 'cancelled') throw badRequest('Lượt này đã huỷ — khôi phục lượt trước.');
+  const chiGhi = !thuong && luotChiGhiDiem(attemptId, o);   // N363: huỷ / khôi phục điểm lộ trình đã kết thúc — không Case
   return tx(() => {
     const row = ensureSkillRows(attemptId).find((r) => r.skill === kn);
     if (!row?.required) throw loi(400, '{skill} không nằm trong bài này.', { skill: skillName(kn) });
@@ -995,7 +998,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       rutDeNghiDoi(attemptId, kn);
       huyVangNoi(conn, p.userId, a, row, row.absence_move_count, ly ?? 'Huỷ điểm');   // gồm tính lại tuần hoàn tất + ô chờ
       /* N219 A1 (khuôn điểm 2): lớp thường tính lại theo luật lớp thường — môn huỷ hết điểm thì tín hiệu rút, Case dựng trên điểm đó máy đóng, Trao đổi với PH theo điểm còn lại. */
-      if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId);
+      if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId, false, chiGhi);
       return { ok: true as const, o: huyO };
     }
     const ban = banMoCuaO(conn, attemptId, o);
@@ -1033,7 +1036,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
       conn.prepare(`UPDATE attempt_skills SET sit_status = 'sat', updated_at = ? WHERE id = ? AND sit_status = 'scheduled'`).run(nowIso(), row.id);
     }
     recomputeCompletionWeek(attemptId, p.userId, 'vang');
-    if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId);   // N219 A1: khôi phục điểm → tín hiệu, Case, Trao đổi với PH theo luật lớp thường
+    if (thuong) refreshRegularOutcome(p, attemptId); else refreshOutcome(p, attemptId, false, chiGhi);   // N219 A1: khôi phục điểm → tín hiệu, Case, Trao đổi với PH theo luật lớp thường
     return { ok: true as const, o: ban.map((x) => x.d.skill as string) };
   });
 }

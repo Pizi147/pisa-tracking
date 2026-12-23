@@ -11,7 +11,7 @@ import { api } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { ChuNhe } from './ChuDinhDang.tsx';
 
-export type NguonDich = { bang: string; id: number; cot: string; kyNang?: string };
+export type NguonDich = { bang: string; id: number; cot: string; kyNang?: string; /** `tien_do_lop` mở từ hồ sơ HV: máy chủ xét quyền theo HV này. */ hv?: number };
 
 /** Bản dịch đã có trong phiên trang — khoá gồm cả chữ gốc: sửa chữ thì dịch lại. */
 const daDich = new Map<string, string>();

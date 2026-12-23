@@ -68,6 +68,8 @@ export type Principal = {
   boTro?: { studentId: number; classId: number | null }[];
   /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
+  /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
+  xemCaCn?: boolean;
   /**
    * N71 · Q2 (chủ SP 25/11): phân công MÔN đã kết thúc (đổi GV / bỏ người) mà lớp còn bài thi TRƯỚC ngày kết thúc chưa chấm — GV cũ vẫn xem lớp + nhập
    * điểm môn đó (`giuOCu`) tới khi chấm xong; ô nào là việc của ai vẫn theo người lúc thi (`worklist/scoreDebt.ts` `nguoiGiuO`). Đọc cùng câu phiên.
@@ -82,6 +84,8 @@ export type Principal = {
 export const khongQuyenTam = (p: Principal): Principal => ({ ...p, boTro: [], khongLopCu: true });
 /** N48: bỏ RIÊNG quyền xem tạm GV lớp cũ — danh sách / số đếm (HV của tôi, Lưu trữ, hồ sơ GV): lớp cũ chỉ mở hồ sơ một em, không vào danh sách. Bổ trợ giữ như cũ. */
 export const boLopCu = (p: Principal): Principal => ({ ...p, khongLopCu: true });
+/** N368 ④: bật quyền XEM hồ sơ HV cùng chi nhánh cho đúng một đường đọc. KHÔNG dùng ở đường ghi, danh sách, chuông, việc, xuất tệp, Lưu trữ. */
+export const moXemCaCn = (p: Principal): Principal => ({ ...p, xemCaCn: true });
 
 export type Ctx = {
   branchId?: number | null;
@@ -685,6 +689,23 @@ export function lopCuXem(p: Principal, studentId: number, date = demoToday()): {
   }
   return tot;
 }
+/**
+ * N359 ③: HV đã rời lớp `classId` mà GV / GVCN ĐANG dạy lớp còn thấy ở cuối bảng HV — cùng thời hạn `xemCuDen` với `lopCuXem`. Vai khác → rỗng (0 câu).
+ * HV đang học lại chính lớp này không còn là HV cũ. `daDay` = người xem dạy lớp đúng ngày HV rời (mở được hồ sơ HV — N48). MỘT câu theo lớp.
+ */
+export function hvRoiLop(p: Principal, classId: number, date = demoToday()): { ghiDanh: number; studentId: number; den: string; lopMoi: string | null; daDay: boolean }[] {
+  const pc = p.assignments.filter((a) => a.classId === classId);
+  if (!pc.some((a) => activeAt(a, date))) return [];
+  return (db().prepare(
+    `SELECT e.id, e.student_id AS sid, substr(e.ended_at, 1, 10) AS ngay, ${BAN_GIAO_CHUYEN_MO} AS bgMo,
+            (SELECT c.code FROM enrollments x JOIN classes c ON c.id = x.class_id WHERE x.student_id = e.student_id AND x.status = 'active' ORDER BY x.id DESC LIMIT 1) AS lopMoi
+       FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.class_id = ? AND e.status IN ('transferred', 'completed') AND e.ended_at IS NOT NULL AND s.archived_at IS NULL
+        AND e.id = (SELECT MAX(m.id) FROM enrollments m WHERE m.class_id = e.class_id AND m.student_id = e.student_id)`,
+  ).all(classId) as any[]).filter((r) => NGAY_HOP_LE(r.ngay) && r.ngay <= date)
+    .map((r) => ({ ghiDanh: r.id, studentId: r.sid, den: xemCuDen(r.ngay, !!r.bgMo), lopMoi: r.lopMoi ?? null, daDay: pc.some((a) => activeAt(a, r.ngay)) }))
+    .filter((r) => date <= r.den);
+}
 function lopCuTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
   if (p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
   if (!p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission))) return false;
@@ -719,6 +740,20 @@ function lopDenTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
 /** N295 ㉖: người xem vào hồ sơ CHỈ nhờ là GVCN lớp sắp vào → nhãn "Sắp vào {lớp} · chỉ xem". */
 export function chiXemLopDen(p: Principal, studentId: number, classId: number | null): { lop: string; tuan: string } | null {
   return canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId }) ? null : lopDenXem(p, studentId);
+}
+
+/**
+ * N368 ④ (chủ SP 23/12): GV XEM hồ sơ HV lớp khác CÙNG chi nhánh — chỉ khi đường gọi đã bật cờ (`moXemCaCn`), chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, chỉ khi hỏi theo HV
+ * (ngữ cảnh chỉ có lớp thì không). Khuôn `lopCuTamCo`: mọi quyền ghi không đổi.
+ */
+function xemCaCnCo(p: Principal, permission: string, ctx: Ctx): boolean {
+  if (!p.xemCaCn || p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
+  return p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission) && grantCovers(g, { studentId: ctx.studentId }));
+}
+/** N368 ④: người xem vào hồ sơ CHỈ nhờ cùng chi nhánh → nhãn "Chỉ xem". */
+export function chiXemCaCn(p: Principal, studentId: number, classId: number | null): boolean {
+  return xemCaCnCo(p, PERMISSIONS.STUDENT_VIEW, { studentId }) && !canGoc(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId })
+    && !lopCuXem(p, studentId) && !lopDenXem(p, studentId);
 }
 
 /**
@@ -845,7 +880,8 @@ function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
 }
 
 export function can(p: Principal, permission: string, ctx: Ctx = {}): boolean {
-  return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx) || lopDenTamCo(p, permission, ctx);   // N48, N295 ㉖: ngoại lệ lớp cũ / lớp sắp vào chỉ hỏi khi quyền thật không cho
+  return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx) || lopDenTamCo(p, permission, ctx)   // N48, N295 ㉖: ngoại lệ lớp cũ / lớp sắp vào chỉ hỏi khi quyền thật không cho
+    || xemCaCnCo(p, permission, ctx);   // N368 ④: chỉ đường GET đã bật cờ
 }
 /**
  * VAI-0 (N77, chủ SP 26/11 "cứ cho xếp hết toàn bộ"): quyền LỊCH của BPXL phủ MỌI chi nhánh — xem / xếp / dời lịch Test ở chi nhánh nào cũng được. Quyền khác của

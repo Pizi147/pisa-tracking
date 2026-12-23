@@ -297,7 +297,7 @@ export async function runPrN295Tests(t: any) {
       } finally { conn.prepare('ROLLBACK').run(); xoaNho(); }
     });
 
-    await checkAsync('N295-26a · GVCN lớp đến đọc hồ sơ từ lúc CHỐT; đề xuất chưa duyệt, GVBM lớp đến, GVCN lớp khác, đã huỷ, đổi lớp đến → 403', async () => {
+    await checkAsync('N295-26a · GVCN lớp đến đọc hồ sơ từ lúc CHỐT; đề xuất chưa duyệt, GVBM lớp đến, GVCN lớp khác, đã huỷ, đổi lớp đến → không (chỉ còn "Chỉ xem" cùng chi nhánh, N368 ④)', async () => {
       const a = moiEm(), dich = lopMoi(), khac = lopMoi();
       const gvcn = taiKhoan('teacher', ['MB']), gvbm = taiKhoan('teacher', ['MB']), gvKhac = taiKhoan('teacher', ['MB']), sau = taiKhoan('teacher', ['MB']), het = taiKhoan('teacher', ['MB']), nguon = taiKhoan('teacher', ['MB']);
       phanCong(gvcn, dich); phanCong(gvbm, dich, 'reading'); phanCong(gvKhac, khac); phanCong(sau, dich, null, addDays(TODAY, 10)); phanCong(het, dich, null, '2026-01-01', addDays(TODAY, -1)); phanCong(nguon, FT);
@@ -305,11 +305,17 @@ export async function runPrN295Tests(t: any) {
       const doc = ['', '/cycles', '/lo-trinh', '/skill-board', '/s-expert', '/bai-tren-lop', '/hanh-trinh', '/violations', '/y-thuc', '/handover'].map((x) => `/students/${a}${x}`).concat(`/cycles/${cy}`, `/cycles/${cy}/suggested-mocks`);
       const ma = async (u: number) => { const r: string[] = []; for (const d of doc) r.push(`${(await goi(u, 'GET', d)).status}`); return r; };
       const tat = (m: string[], k: string, ten: string) => assert(m.every((x) => x === k), `${ten}: ${doc.map((d, i) => `${d}=${m[i]}`).filter((x) => !x.endsWith(`=${k}`))}`);
+      /* N368 ④: GV cùng chi nhánh vẫn đọc được trang hồ sơ bằng "Chỉ xem", KHÔNG phải nhờ lớp sắp vào; đường ngoài trang hồ sơ vẫn 403. */
+      const NGOAI = /\/(cycles|handover|suggested-mocks)$/;
+      const dong = async (u: number, ten: string) => {
+        const m = await ma(u); assert(doc.every((d, i) => m[i] === (NGOAI.test(d) ? '403' : '200')), `${ten}: ${doc.map((d, i) => `${d}=${m[i]}`)}`);
+        const v = (await goi(u, 'GET', `/students/${a}`)).json.viewer; assert(v.chiXemCaCn === true && !v.lopDen && !v.lopCu, `${ten}: ${JSON.stringify(v)}`);
+      };
       duoc(await goi(nguon, 'POST', `/students/${a}/de-xuat-chuyen-lop`, { toClassId: dich, tuan: tuanSau, lyDo: 'Hợp lịch học' }), 'đề xuất');
-      tat(await ma(gvcn), '403', 'đề xuất chưa duyệt');
+      await dong(gvcn, 'đề xuất chưa duyệt');
       duoc(await ra(head, a, { toClassId: dich }), 'chốt');
       tat(await ma(gvcn), '200', 'GVCN lớp đến'); tat(await ma(sau), '200', 'phân công từ ngày sau');
-      for (const [u, ten] of [[gvbm, 'GVBM'], [gvKhac, 'GVCN lớp khác'], [het, 'phân công đã kết thúc']] as const) tat(await ma(u), '403', ten);
+      for (const [u, ten] of [[gvbm, 'GVBM'], [gvKhac, 'GVCN lớp khác'], [het, 'phân công đã kết thúc']] as const) await dong(u, ten);
       const hs = (await goi(gvcn, 'GET', `/students/${a}`)).json;
       assert(JSON.stringify(hs.viewer ?? hs).includes('"lopDen"') && (hs.viewer?.lopDen ?? null) === mot('SELECT code FROM classes WHERE id = ?', dich).code, `nhãn: ${JSON.stringify(hs.viewer)}`);
       /* Chỉ đọc; không lọt vào danh sách. */
@@ -321,8 +327,8 @@ export async function runPrN295Tests(t: any) {
       assert(truoc === JSON.stringify([mot('SELECT * FROM students WHERE id = ?', a), lenhCho(a), mot('SELECT * FROM learning_cycles WHERE id = ?', cy)]), 'dữ liệu không đổi');
       assert((await goi(gvcn, 'GET', `/classes/${FT}/roster`)).status === 403, 'không xem được lớp nguồn');
       duoc(await ra(head, a, { toClassId: khac }), 'đổi lớp đến');
-      tat(await ma(gvcn), '403', 'đã đổi lớp đến'); tat(await ma(gvKhac), '200', 'GVCN lớp đến mới');
-      duoc(await huy(head, a), 'huỷ'); tat(await ma(gvKhac), '403', 'đã huỷ');
+      await dong(gvcn, 'đã đổi lớp đến'); tat(await ma(gvKhac), '200', 'GVCN lớp đến mới');
+      duoc(await huy(head, a), 'huỷ'); await dong(gvKhac, 'đã huỷ');
       duoc(await ra(head, a, { toClassId: dich, tuan: TODAY }), 'chuyển ngay');
       tat(await ma(gvcn), '200', 'HV đã vào lớp');
       assert(!(await goi(gvcn, 'GET', `/students/${a}`)).json.viewer?.lopDen, 'đã vào lớp: hết nhãn');

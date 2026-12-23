@@ -114,6 +114,28 @@ export function listStudents(p: Principal, f: { q?: string; branchId?: number; c
 }
 
 /**
+ * N368 ④: nhóm "Lớp khác" của hai ô tìm (đầu trang, trang Học viên) — HV ĐANG HỌC ở chi nhánh người xem có vai GV mà không học lớp nào trong phạm vi của họ.
+ * Chỉ tìm theo TÊN, chỉ trả tên + mã lớp, tối đa 6. Vai khác / gõ < 2 ký tự → {} (0 câu); người đã xem cả chi nhánh thì câu không ra dòng nào.
+ */
+export function timLopKhac(p: Principal, q: string | undefined | null, boQua: readonly number[] = []): { lopKhac?: { id: number; fullName: string; lop: string }[] } {
+  const needle = normalizeName((q ?? '').trim());
+  const gv = p.grants.filter((g) => g.roleKey === 'teacher' && g.permissions.has(PERMISSIONS.STUDENT_VIEW));
+  if (needle.length < 2 || !gv.length) return {};
+  const cn = gv.some((g) => g.branchId === null) ? null : [...new Set(gv.map((g) => g.branchId!))];
+  const scope = scopeFor(p, PERMISSIONS.STUDENT_VIEW);
+  if (scope.all) return {};
+  const toi = classScopeSql(scope, 'c2');
+  const lopKhac = db().prepare(
+    `SELECT s.id, s.full_name AS fullName, c.code AS lop FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+      WHERE s.archived_at IS NULL AND s.normalized_name LIKE ? ${cn ? `AND c.branch_id IN (${cn.map(() => '?').join(',')})` : ''}
+        AND s.id NOT IN (SELECT value FROM json_each(?))
+        AND NOT EXISTS (SELECT 1 FROM enrollments e2 JOIN classes c2 ON c2.id = e2.class_id WHERE e2.student_id = s.id AND e2.status = 'active' AND ${toi.sql})
+      GROUP BY s.id ORDER BY s.full_name LIMIT 6`,
+  ).all(`%${needle}%`, ...(cn ?? []), JSON.stringify(boQua), ...toi.params) as { id: number; fullName: string; lop: string }[];
+  return lopKhac.length ? { lopKhac } : {};
+}
+
+/**
  * GD-1 "+ Task" (Overhaul V6, mockup v21 K5): ô gõ tên em — MỘT câu, em đang học (chưa lưu trữ) trong phạm vi xem học viên, kèm lớp đang học + tên TVV
  * (hộp Tình hình học tập ghi "Gửi tới"). Nhẹ hơn `listStudents` (không đọc kết quả / Case từng em). Gõ < 2 ký tự → [] (0 câu).
  * `chiLopToi` (GD-4a [XM-A], ⑤ [XM-3]; luat/3 Y-01, Y-17 — GV chỉ ghi / báo cho em lớp mình): người gọi không phải QL / Quản trị → chỉ em các lớp

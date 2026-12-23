@@ -628,6 +628,9 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
       ngay(cong(c.han, 1)); quet(); bang(the(c.id).trang_thai, 'duyet', 'tự duyệt');
       voiXacNhan(() => yc.huyQuyetDinh(HEAD, c.id)); xoaNho();
       bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['cho', 'Head đã huỷ'], 'huỷ');
+      /* N362 mục 5: người gửi chưa đọc tin "Đã làm theo yêu cầu" cũng phải biết quyết định đã bị huỷ — đúng một tin, thay tin cũ. */
+      const tinGui = nhieu(`SELECT title FROM notifications WHERE user_id = ? AND entity_type = 'yeu_cau_duyet' AND entity_id = ? AND read_at IS NULL`, c.nguoiGui, c.id).map((x) => x.title);
+      assert(tinGui.length === 1 && tinGui[0].startsWith('Head đã huỷ, đang chờ duyệt lại · '), `tin người gửi: ${JSON.stringify(tinGui)}`);
       quet(); bang(the(c.id).trang_thai, 'cho', 'quét lại');
       yc.boHuyQuyetDinh(HEAD, c.id); xoaNho(); bang([the(c.id).trang_thai, the(c.id).loi_tu_duyet], ['duyet', null], 'hoàn tác huỷ');
     });

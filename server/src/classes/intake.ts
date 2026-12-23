@@ -5,11 +5,11 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
-import { docTaoViec, dungTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
@@ -556,6 +556,12 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
   if (kq.ok.length && !kq.failed.length) tx(() => dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId));
   return kq;
+}
+
+/** Đợt 13 (N367): xem trước ở panel + việc sẽ giao nếu thêm, cho hộp báo. `rows` rỗng = không có quyền thêm ở lớp này → không kể người nhận. `commitIntake` không đi qua đây. */
+export function xemTruocNhap(p: Principal, input: Parameters<typeof previewIntake>[1] & { classId: number | null }): IntakePreview & { viec: ViecSeGiao[] } {
+  const r = previewIntake(p, input);
+  return { ...r, viec: r.rows.length && input.classId ? seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? [] : [] };
 }
 
 /** N47 (chủ SP 16/11): mặc định của `commitIntake` cho lớp đã chạy là TUẦN NÀY — seed demo giữ tuần khai giảng như dữ liệu demo cũ (phép kiểm dựa vào). */

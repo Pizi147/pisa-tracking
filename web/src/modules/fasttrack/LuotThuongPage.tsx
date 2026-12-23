@@ -47,7 +47,7 @@ type NguonLs = Parameters<typeof dongLuot>[0];
 /** `GET /regular/attempts/:id` (`regularAttemptDetail`): đầu bảng điểm lớp + đúng một dòng + lịch sử. */
 type ChiTiet = Omit<ThuongSheet, 'rows'> & {
   dong: Dong; cycleId: number | null; lichSuCase: LichSuCase[];
-  lopHienTai: { id: number; code: string } | null;
+  lopHienTai: { id: number; code: string } | null; xemLop: number[];
   /** LUOT-TEN-GV: GV môn được phân công của lớp lúc Test (null = chưa phân công). */
   nguoiLam?: Record<string, string | null>;
   huy: { lyDo: string | null; ai: string | null; khi: string } | null;
@@ -191,7 +191,7 @@ export default function LuotThuongPage() {
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
-            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.class} nay={d.lopHienTai} />} />
+            <NhanGt n={t('Lớp lúc Test')} g={<LopLucTest lop={d.class} nay={d.lopHienTai} xem={d.xemLop} />} />
             <NhanGt n={t('Lịch')} g={!tuanThi.length ? t('Chưa chốt tuần') : tuanThi.length === 1 ? <span className="tabular-nums">{tuanThi[0].tuan}</span> : (
               /* Nhiều tuần: nhóm theo tuần, tuần sớm trước — "W3 AUG R, G+V, P · W3 SEP L"; mỗi nhóm không xuống dòng giữa chừng. */
               <span className="inline-flex flex-wrap gap-x-2 gap-y-0.5">

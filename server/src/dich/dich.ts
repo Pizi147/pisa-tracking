@@ -1,5 +1,5 @@
 /**
- * P14 DICH (N19, spec 3.11): `POST /api/dich {bang, id, cot, den, kyNang?}` — dịch chữ GV nhập bằng OpenAI.
+ * P14 DICH (N19, spec 3.11): `POST /api/dich {bang, id, cot, den, kyNang?, hv?}` — dịch chữ GV nhập bằng OpenAI.
  *   - Máy chủ TỰ đọc chữ theo danh sách (bảng, cột) CỐ ĐỊNH `NGUON_DICH`; quyền = đúng hàm kiểm của đường đọc chữ đó.
  *   - Che tên HV / phụ huynh / tài khoản, email, SĐT thành `[[Pn]]` trước khi gửi; dịch xong thay lại. Bộ nhớ `ban_dich` lưu bản ĐÃ CHE.
  *   - Trúng bộ nhớ không tính lượt. Lượt giữ chỗ trong `tx` TRƯỚC khi gọi (nhiều yêu cầu cùng lúc không vượt trần); gọi lỗi vẫn tính lượt.
@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhDich } from '../moiTruong.ts';
-import { lopDayDu, require_, requireXemLuotCham, type Principal } from '../permissions.ts';
+import { can, lopDayDu, require_, requireXemLuotCham, type Principal } from '../permissions.ts';
 import { kiemXemCase } from '../cases/cases.ts';
 import { phieuBanGiao } from '../classes/banGiao.ts';
 import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
@@ -19,7 +19,7 @@ import { congBinhLuan, docLoaiBinhLuan } from '../worklist/binhLuan.ts';
 import { ENTRY_SKILLS, PERMISSIONS, canDich, tachTenMoTa } from '../../../shared/domain/index.ts';
 
 type Dong = { chu: string | null; studentId: number | null };
-type Nguon = { cot: readonly string[]; doc: (p: Principal, id: number, cot: string, kyNang: string | null) => Dong };
+type Nguon = { cot: readonly string[]; doc: (p: Principal, id: number, cot: string, kyNang: string | null, hv: number | null) => Dong };
 
 const mot = (sql: string, ...v: unknown[]) => db().prepare(sql).get(...v) as any;
 
@@ -102,13 +102,17 @@ export const NGUON_DICH: Record<string, Nguon> = {
   /* UI-HO-SO-HV-2: Tiến độ trên lớp + góp ý tuần cũ (hồ sơ HV) — quyền như `GET /students/:id/bai-tren-lop` (xem hồ sơ em). */
   bai_tren_lop: { cot: ['nhan_xet'], doc: theoHocVien('bai_tren_lop') },
   gop_y_tuan: { cot: ['noi_dung'], doc: theoHocVien('gop_y_tuan') },
-  /* S12: ô Tiến độ trên lớp của LỚP — quyền như `GET /classes/:id/tien-do` (xem lớp). */
+  /* S12: ô Tiến độ trên lớp của LỚP — quyền như `GET /classes/:id/tien-do` (xem lớp), hoặc như `GET /students/:id/bai-tren-lop`
+     khi mở từ hồ sơ HV (`hv`): xem được HV đó VÀ HV đó có ghi danh ở đúng lớp của dòng — không mở quyền xem lớp. */
   tien_do_lop: {
     cot: ['noi_dung'],
-    doc: (p, id, cot) => {
+    doc: (p, id, cot, _kyNang, hv) => {
       const r = mot(`SELECT class_id, ${cot} AS chu FROM tien_do_lop WHERE id = ?`, id);
       if (!r) throw notFound();
-      require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+      if (!can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: r.class_id })
+        && !(hv && mot('SELECT 1 AS co FROM enrollments WHERE student_id = ? AND class_id = ? LIMIT 1', hv, r.class_id) && can(p, PERMISSIONS.STUDENT_VIEW, { studentId: hv }))) {
+        throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+      }
       return { chu: r.chu, studentId: null };
     },
   },
@@ -348,11 +352,13 @@ export async function dich(p: Principal, body: any): Promise<{ banDich: string; 
   if (kyNang !== null && !(ENTRY_SKILLS as readonly string[]).includes(kyNang)
     && !db().prepare('SELECT 1 AS c FROM programme_skills WHERE skill = ? LIMIT 1').get(kyNang)) throw badRequest('Chỗ này không dịch được.');
 
+  const hv = Number.isInteger(body?.hv) && body.hv > 0 ? body.hv as number : null;
+
   const cfg = cauHinhDich();
   if (!cfg.bat) throw new HttpError(503, 'Dịch đang tắt.');
 
   /* Quyền TRƯỚC bộ nhớ: trúng nhớ cũng không được lộ chữ của dòng mình không xem được. */
-  const dong = nguon.doc(p, id, cot, kyNang);
+  const dong = nguon.doc(p, id, cot, kyNang, hv);
   const chu = (dong.chu ?? '').trim();
   if (!chu) throw notFound('Không có chữ để dịch.');
   if (chu.length > TRAN_CHU_DICH) throw badRequest('Đoạn chữ quá dài để dịch.');

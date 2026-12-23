@@ -64,7 +64,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
   const lf = useLoiForm();
-  const { hoi, hop } = useHoiDoiMt();
+  const { hoi, cauGiu, hop } = useHoiDoiMt();
 
   /* Nạp giá trị hiện tại MỘT LẦN — nếu không thì mỗi lần tải lại sẽ xoá cái người đang gõ. */
   if (data && !touched) {
@@ -109,7 +109,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     if (loi.length > 0 || busy) return;
     setLoiLuu(null);
     /* N351: lớp FT đổi khai giảng mà có MT dời theo → hỏi trước khi gửi. */
-    let doiMt: boolean | null = false;
+    let doiMt: boolean | null = false, giuMt: string | null = null;
     if (data && !laLopThuong && data.startPeriodId && startPeriodId && startPeriodId !== data.startPeriodId) {
       try {
         doiMt = await hoi(async () => {
@@ -118,6 +118,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
         });
       } catch (e: any) { setLoiLuu(e.message); toast.push('error', t('Chưa lưu: {loi}', { loi: e.message })); return; }
       if (doiMt === null) return;
+      giuMt = cauGiu();
     }
     setBusy(true);
     /* R2 C1: mốc đang lưu (trước khi đổi) — Hoàn tác gửi lại qua cùng PATCH, máy chủ dời bài + việc cả lớp về như cũ. */
@@ -132,7 +133,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
       });
       invalidate('/classes');
       /* A7 + N351: chọn "Dời MT theo" → báo số HV có MT dời. Hoàn tác kèm `dao`: trả đúng HV lần này đã đổi. */
-      const chu = r?.hvDoiMt ? t('Đã lưu {ten} · {n} HV dời lịch MT', { ten: tieuDe.toLowerCase(), n: r.hvDoiMt }) : t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() });
+      const chu = [r?.hvDoiMt ? t('Đã lưu {ten} · {n} HV dời lịch MT', { ten: tieuDe.toLowerCase(), n: r.hvDoiMt }) : t('Đã lưu {ten}', { ten: tieuDe.toLowerCase() }), giuMt].filter(Boolean).join(' · ');
       if (!cu) toast.push('ok', chu);
       else toast.hoanTac(chu, async () => {
         try { await api.patch(`/classes/${classId}/progress`, { ...cu, dao: r?.dao ?? null }); lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key: `moc-lop-${classId}` }); }

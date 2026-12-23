@@ -8,6 +8,8 @@ import { skillLabel, skillShort } from '../../lib/format.ts';
 import { ENTRY_SKILLS, chuanSdt, nhanPhamVi } from '@shared/domain/index.ts';
 import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
+import { useDoiAnh } from '../../ui/DoiAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Profile = {
@@ -65,6 +67,7 @@ export default function ProfilePage() {
   }>(null);
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
+  const doiAnh = useDoiAnh();
   /* PR-24 (K1-12): ô khác bản đã lưu → rời trang thì hỏi. */
   const doi = !!draft && !!data && (draft.fullName !== data.fullName || draft.phone !== (data.phone ?? '')
     || draft.extraEmails !== data.extraEmails.join(', ') || [...draft.skills].sort().join() !== [...data.skills].sort().join());
@@ -109,6 +112,7 @@ export default function ProfilePage() {
   const duMk = !!pw.current && pw.next.length >= 6 && pw.next === pw.confirm;
   /* QT-10d: kỹ năng phụ trách được chỉ có nghĩa với người dạy. */
   const nguoiDay = (session?.grants ?? []).some((g) => g.role === 'teacher');
+  const cn = [...new Set((session?.grants ?? []).map((g) => g.branchName ?? t('Toàn hệ thống')))];
   const changePassword = async () => {
     setBusy(true);
     try {
@@ -120,11 +124,20 @@ export default function ProfilePage() {
 
   return (
     <div className="page space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100 m-0">{t('Hồ sơ cá nhân')}</h1>
-        <p className="text-xs text-slate-500 mt-0.5 mb-0">
-          {data.fullName} · {data.code}{data.title ? ` · ${dich(data.title)}` : ''}
-        </p>
+      <h1 className="text-xl font-bold text-slate-100 m-0">{t('Hồ sơ cá nhân')}</h1>
+
+      {/* N369 (mockup v59 `anh`): thẻ người ở đầu trang. */}
+      <div className="card flex flex-wrap items-center gap-4 p-4">
+        <AnhNguoi id={data.id} ten={data.fullName} co={72} />
+        <div className="min-w-0">
+          <div className="text-[16px] font-semibold leading-6 text-slate-100">{data.fullName}</div>
+          <div className="text-[13px] text-dim">{[data.title && dich(data.title), cn.length > 1 ? t('{n} CN', { n: cn.length }) : cn[0], data.code].filter(Boolean).join(' · ')}</div>
+        </div>
+        <div className="ml-auto flex gap-2">
+          <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={doiAnh.chon}>{t('Đổi ảnh')}</button>
+          {doiAnh.coAnh && <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={doiAnh.bo}>{t('Bỏ ảnh')}</button>}
+        </div>
+        {doiAnh.hop}
       </div>
 
       {/* Chủ SP 25/11 (PTA): không để trống nửa phải — ≥ 1024 px: Thông tin liên hệ | (Vai trò · Đổi mật khẩu) cùng một hàng. */}

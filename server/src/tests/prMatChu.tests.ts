@@ -42,7 +42,7 @@ export async function runPrMatChuTests(t: any) {
     assert(/<KhungModal onClose=\{dong\}/.test(d) && /\{hoi && <HopBoChu/.test(d), 'nền / ✕ chưa qua dong có hỏi hoặc chưa vẽ HopBoChu');
     assert(/export function NutDongHop/.test(d), 'thiếu NutDongHop cho nút Đóng ở chân hộp');
     assert(/daSua=\{!busy && \(nhanXet\.trim\(\)/.test(doc('web/src/modules/test/keHoach/HopSEx.tsx')), 'HopSEx chưa truyền daSua');
-    assert(/daSua=\{!busy && !!lyDo\.trim\(\)\}/.test(doc('web/src/modules/students/HopTamDungKetThuc.tsx')), 'HopTamDungKetThuc chưa truyền daSua');
+    assert(/daSua=\{!busy && !hop\.hop && !!lyDo\.trim\(\)\}/.test(doc('web/src/modules/students/HopTamDungKetThuc.tsx')), 'HopTamDungKetThuc chưa truyền daSua');
     assert(/daSua=\{!!lyDo\.trim\(\)\}/.test(doc('web/src/modules/test/keHoach/HopKhoiPhucKetQua.tsx')), 'HopKhoiPhucKetQua chưa truyền daSua');
   });
 }

@@ -341,8 +341,8 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
 }
 
 /**
- * L24 (XM-10, mockup v35 f0 – f4): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày của nhóm đang chọn. Mục loại việc (cùng đầu mục Công việc) → nhóm
- * tầng 2 theo cách người dùng nhớ việc (`gopLuuTru`: đợt MT · HV · lớp · tháng) → dòng ✓ như cụm "Hoàn thành hơn 1 tuần"; bấm dòng = trang của việc.
+ * L24 (XM-10, mockup v35 f0 – f4): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày của nhóm đang chọn. Mục loại việc (cùng đầu mục Công việc) → N366
+ * (mockup v58 #lt): xếp theo mã lớp (`gopLuuTru`), mã lớp chỉ ghi ở dòng đầu của lớp → dòng ✓ như cụm "Hoàn thành hơn 1 tuần"; bấm dòng = trang của việc.
  */
 export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: string; onOpen: (it: WorkItem) => void }) {
   const [gap, setGap] = useState<ReadonlySet<string>>(() => new Set());
@@ -356,20 +356,17 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
       <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span><span>{t('Hoàn thành')}</span></div>
       {gopLuuTru(ds).map((m) => {
         const dongGap = gap.has(m.key), ma = `lt-${m.key}`;
-        const n = m.nhom.reduce((k, g) => k + g.items.length, 0);
-        const nhieuLoai = new Set(m.nhom.flatMap((g) => g.items.map((x) => x.group))).size > 1;
+        const n = m.lop.reduce((k, g) => k + g.items.length, 0);
+        const nhieuLoai = new Set(m.lop.flatMap((g) => g.items.map((x) => x.group))).size > 1;
         return (
           <section key={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label}>
             <DaiNhom nhan={m.label} chip={t('{n} việc', { n })} mo={!dongGap} dieuKhien={dongGap ? undefined : ma}
               onMo={() => setGap((s) => { const x = new Set(s); if (dongGap) x.delete(m.key); else x.add(m.key); return x; })} />
             {!dongGap && <div id={ma} className="cvA-sub">
-              {m.nhom.map((g) => (
-                <div key={g.khoa} className="cvA-sub">
-                  <h3 className="lt-nhom">{g.khoa}<span><b>{g.items.length}</b> {t('việc')}</span></h3>
-                  <ul className="cvA-sub">
-                    {g.items.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={nhieuLoai} mk={m.key} {...dong} /></li>)}
-                  </ul>
-                </div>
+              {m.lop.map((g) => (
+                <ul key={g.khoa} className={`cvA-sub ${g.khoa ? 'lt-lop' : ''}`} aria-label={g.khoa || undefined}>
+                  {g.items.map((x) => <li key={x.key} className="cvA-sub"><DongA it={x} ghiLoai={nhieuLoai} mk={m.key} {...dong} /></li>)}
+                </ul>
               ))}
             </div>}
           </section>
@@ -705,7 +702,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
       {tuan && <span className="cv-tuan">{tuan}</span>}
       {them && <span className="cv-them" data-giu={cha || soNd || (tenMuc ?? ten) === t('Trao đổi với PH') ? '' : undefined}>{/* danh sách gọn vẫn giữ: tiến độ việc con, số nội dung, lý do trao đổi (hai dòng cùng HV khỏi giống hệt nhau) */}{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
         {it.noiDung?.moi && <span className="font-semibold text-accent"> · {t('mới')}</span>}</span>}{/* N223 (mockup ⓪): số nội dung đậm · "mới" = có nội dung cộng sau lần ghi kết quả gần nhất */}
-      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
+      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? dich(k)}>{dich(k)}</span>)}</span>}
     </span>
   );
 }
@@ -720,9 +717,9 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
-    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
-      ? <span className="cv-nhan cv-nhan-bac" title={t('Bậc nếu xử lý')}>→ {bacDu(it.bac)}</span>
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến" (dòng gộp: khi mọi việc con đều vậy), bậc đang có viền liền. */}
+    {it.bac && (it.group === 'yt_xu_ly' && (it.con ?? [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
+      ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
       : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
   </>;

@@ -280,7 +280,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   if (doiMon && mon?.length === 0) loi.push({ khoa: 'mon', nhan: t('Môn học'), lyDo: t('Chọn ít nhất một môn.') });
   if (loiMay) loi.push(loiMay);
   /* N351: tuần đổi mà có MT dời theo → hỏi trước mọi lần gửi. Đang trống mà điền lần đầu thì không hỏi. */
-  const { hoi, hop } = useHoiDoiMt();
+  const { hoi, cauGiu, hop } = useHoiDoiMt();
   const doiTuanBd = !!(doiTuan && cycle && tuan !== tuanCu);
   const hoiDoiMt = () => (!doiTuanBd || !tuanCu ? Promise.resolve(false) : hoi(async () => {
     setBusy(true);
@@ -306,7 +306,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       api.patch(`/students/${student.id}`, Object.fromEntries(Object.keys(hs).map((k) => [k, (student as any)[k] ?? ''])))
         .then(() => { taiLai(); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
     }, { key: `sua-hv:${student.id}` });
-    else toast.push('ok', t('Đã lưu'));
+    else toast.push('ok', [t('Đã lưu'), doiTuanBd ? cauGiu() : null].filter(Boolean).join(' · '));
     onDone();
   };
   const luu = async () => {
@@ -382,7 +382,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
       } else if (!daLt && !daoTuan) toast.push('ok', cau);
       if (daoTuan) {
         const dao = daoTuan;
-        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : t('Đã đổi Tuần bắt đầu LT'), doiSoMt ? t('Đã đổi Số lượng MT') : null].filter(Boolean).join(' · '), () => {
+        toast.hoanTac([!khoaDoi.length && !daLt && targetDeXuat && doiTarget ? cau : null, mtDoi.length ? t('Đã đổi Tuần bắt đầu LT, dời {ds}', { ds: mtDoi.map((x) => `MT${x}`).join(', ') }) : t('Đã đổi Tuần bắt đầu LT'), cauGiu(), doiSoMt ? t('Đã đổi Số lượng MT') : null].filter(Boolean).join(' · '), () => {
           api.post(`/cycles/${cycle.id}/tuan-bat-dau/hoan-tac`, { dao })
             .then(() => { for (const k of ['/students', '/cycles', '/attempts', '/classes', '/hoc-vien-lop', '/ke-hoach-test']) invalidate(k); toast.push('ok', t('Đã hoàn tác')); },
               (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));

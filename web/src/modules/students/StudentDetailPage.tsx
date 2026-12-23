@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -21,6 +21,7 @@ import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.t
 import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacDu, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
+import { BinhLuanChiDoc } from '../congViec/BinhLuanViec.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { DemViecPanel, PanelViec60, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
@@ -131,6 +132,8 @@ export default function StudentDetailPage() {
   const baoCase = (cat: string) => { setKyNangDau(cat); setReportOpen(true); };
   /** Ngăn Case (Q9) mở do BẤM trong trang (khối PA, ⋮ …) — mở do URL (`?case=`) đọc thẳng từ `p`. */
   const [openCase, setOpenCase] = useState<OpenCase>(null);
+  /* Ngăn Case và thẻ Case trong cột đọc cùng `/cases/:id`: lưu ở ngăn chỉ thay dữ liệu của ngăn → đóng thì thẻ đang mở tải lại (chỉ khi đã lưu). */
+  const daLuuCase = useRef(false);
   /* UI-HO-SO-HV-2: Case mở NGAY TRONG cột Case & PA (Việc của tôi, chart) — không có trong cột thì Ngăn Case như cũ. Tuần đang rê ở Tiến độ → chart tô cột. */
   const [moCot, setMoCot] = useState<MoCot | null>(null);
   const [toTuan, setToTuan] = useState<string | null>(null);
@@ -228,6 +231,7 @@ export default function StudentDetailPage() {
   const tamDungSauThi = bt?.chon === 'tam_dung' && bt.coTheChon;
   const dongNgan = () => {
     setOpenCase(null);
+    if (daLuuCase.current) { daLuuCase.current = false; invalidate('/cases/'); }
     if (p.caseId != null) {
       const next = new URLSearchParams(params);
       next.delete('case'); next.delete('pa'); next.delete('viec');
@@ -309,7 +313,7 @@ export default function StudentDetailPage() {
   );
 
   return (
-    <div className="page space-y-4">
+    <BinhLuanChiDoc.Provider value={!!data.viewer.chiXemCaCn}><div className="page space-y-4">
       {/* ══════════════════════════════════════════ A — EM NÀY LÀ AI */}
       {/*
         ĐẦU HỒ SƠ CUỘN BÌNH THƯỜNG, KHÔNG DÍNH TRÊN ĐẦU (mục 6.1).
@@ -324,7 +328,7 @@ export default function StudentDetailPage() {
         <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
           /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */
-          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async () => {
+          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen && !data.viewer.chiXemCaCn ? async () => {
             const r = await api.get<{ id: number; fullName: string; archived: boolean }[]>(`/classes/${lopTruocSau.id}/roster?chiId=1`);   // PR-TD2-b
             const ds = r.filter((x) => !x.archived);
             /* OV-11d (HV-24): em đang Tạm dừng vẫn giữ lớp — mở thẳng hồ sơ em vẫn có Trước · n/N · Sau (danh sách lớp chỉ có em đang học). */
@@ -356,6 +360,8 @@ export default function StudentDetailPage() {
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
               {/* N295 ㉖: GVCN lớp sắp vào — tuần và người quyết định đã ở dải Sắp chuyển ngay dưới. */}
               {!lopCu && data.viewer?.lopDen && <Info>{t('Sắp vào {lop} · chỉ xem', { lop: data.viewer.lopDen })}</Info>}
+              {/* N368 ④: GV xem HV lớp khác cùng chi nhánh. */}
+              {data.viewer?.chiXemCaCn && <Info>{t('Chỉ xem')}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
               {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
               {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt?.hen ? <Nhan tone="soon">{t('Hẹn {tuan}', { tuan: tuanLich(bt.hen, homNay) })}</Nhan>
@@ -574,7 +580,7 @@ export default function StudentDetailPage() {
       {/* Ngăn Case (Q9) — không đổi tab; cuộn tới đúng PA khi mở kèm `paId`. Mở do `?case=` thì đóng cũng xoá URL. */}
       {ngan && (
         <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={data.fullName} lop={data.currentClass?.code}
-          onClose={dongNgan} onChanged={reload} />
+          onClose={dongNgan} onChanged={() => { daLuuCase.current = true; reload(); }} />
       )}
 
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
@@ -602,7 +608,7 @@ export default function StudentDetailPage() {
         cycle={cy} onDone={reload} soViPhamMo={data.dauHoSo?.soViPhamMo}
         onDeXuatSua={data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined} onDoiViec={setViecQuanLy}
       />
-    </div>
+    </div></BinhLuanChiDoc.Provider>
   );
 }
 

@@ -255,7 +255,9 @@ export function truongTin(n: { kind: string | null; title?: string | null; ten_h
   if (!kq && l0 === loaiTin(null) && doan.length > 1) {
     const tag = /^(.+) nhắc bạn trong bình luận$/.exec(doan[0]);
     const xong = doan[0] !== 'Mọi việc con đã xong' && /^(.+) đã xong$/.exec(doan[0]);   // N269 ②: chuông việc tay "A đã xong · việc" → nhãn Xong (✓) + người
-    if (tag) { loai = t('Nhắc tên bạn'); ai = tag[1]; doan.shift(); } else if (xong) { loai = t('Xong'); ai = xong[1]; doan.shift(); } else if (doan[0].length <= NHAN_DAU_TOI_DA) loai = doan.shift()!;
+    const cx = /^(.+?)(?: và (\d+) người khác)? đã thả cảm xúc$/.exec(doan[0]);   // chủ SP 24/12: chuông cảm xúc (`bl:cx:`)
+    if (cx) { loai = t('Thả cảm xúc'); ai = cx[2] ? t('{ten} và {n} người khác', { ten: cx[1], n: Number(cx[2]) }) : cx[1]; doan.shift(); }
+    else if (tag) { loai = t('Nhắc tên bạn'); ai = tag[1]; doan.shift(); } else if (xong) { loai = t('Xong'); ai = xong[1]; doan.shift(); } else if (doan[0].length <= NHAN_DAU_TOI_DA) loai = doan.shift()!;
   }
   let han: string | null = null, hv: string | null = null;
   const con = doan.filter((d) => {

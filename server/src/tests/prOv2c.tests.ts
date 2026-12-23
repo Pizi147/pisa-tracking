@@ -1,5 +1,6 @@
 /** PHÉP KIỂM PR-OV2c — email học viên KHÔNG bắt buộc ở mọi chỗ nhập / sửa (chủ SP 13/10); có gõ thì vẫn kiểm dạng; ngày sinh vẫn bắt buộc. */
 import type { YThucTestKit } from './yThuc.tests.ts';
+import { readFileSync } from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrOv2cTests(t: YThucTestKit) {
@@ -12,6 +13,7 @@ export async function runPrOv2cTests(t: YThucTestKit) {
   const dm: any = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   /* OV-10c thay `hvCuaToi` bằng `soHocVien` (ô Thiếu thông tin = cờ `thieu_tt` của Học viên & Lớp) — gộp main 13/10. */
+  const { thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');
   const { soHocVien, chipHocVien } = await import('../worklist/hvCuaToi.ts');
   console.log('\nPR-OV2c · email không bắt buộc (Thêm HV, dán Excel, Sửa thông tin, Sửa cả lớp, Thiếu thông tin)');
 
@@ -36,12 +38,13 @@ export async function runPrOv2cTests(t: YThucTestKit) {
 
   check('OV2c-0 · dữ liệu thử đủ (lớp FT CP, 2 HV, QL)', () => { assert(lop && dsEm.length === 2 && ql, `lop ${lop} HV ${dsEm.length} ql ${ql}`); });
 
-  check('OV2c-1 · Thêm HV: OV-13f (Q8) cột Email có dấu * (trống vẫn lưu — việc Thiếu email); OV-11g (Q3): Ngày sinh không *', () => {
+  check('OV2c-1 · Thêm HV, Sửa cả lớp: N365 ⓐ cột Email không dấu * (trống vẫn lưu, HV vào Thiếu thông tin); OV-11g (Q3): Ngày sinh không *', () => {
     for (const ft of [false, true]) {
       const cot = dm.cotLuoiNhap(ft);
-      assert(cot.find((x: any) => x.key === 'email')?.batBuoc, `Email thiếu dấu * (ft=${ft})`);
+      assert(cot.some((x: any) => x.key === 'email' && !x.batBuoc), `Email còn dấu * (ft=${ft})`);
       assert(!cot.find((x: any) => x.key === 'dob')?.batBuoc, `Ngày sinh còn bắt buộc (ft=${ft})`);
     }
+    assert(!/key === 'email' && <span className="text-bad">/.test(readFileSync('web/src/modules/students/SuaCaLopPanel.tsx', 'utf8')), 'Sửa cả lớp: Email còn dấu *');
   });
 
   check('OV2c-2 · Thêm HV (lưới + dán Excel): không email → xem trước không lỗi, lưu email NULL; email sai dạng vẫn lỗi đúng ô; thiếu ngày sinh không lỗi (OV-11g Q3)', () => {
@@ -53,8 +56,10 @@ export async function runPrOv2cTests(t: YThucTestKit) {
       assert(!r.issues.some((i: any) => i.row === 1 && i.muc === 'loi'), `dòng không email bị chặn: ${JSON.stringify(r.issues)}`);
       assert(loiO(r.issues, 2, 'email') && !loiO(r.issues, 3, 'dob'), `lỗi ô: ${JSON.stringify(r.issues)}`);
       intake.commitIntake(v, { classId: lop, rows: [{ fullName: 'OV2c Không Email', dob: DOB }] });
-      const s = one(`SELECT email FROM students WHERE full_name = 'OV2c Không Email'`);
+      const s = one(`SELECT id, email FROM students WHERE full_name = 'OV2c Không Email'`);
       assert(s && s.email === null, `chưa lưu / email khác NULL: ${JSON.stringify(s)}`);
+      const thieu = thieuThongTinHocVien(v, { phamVi: 'chi-nhanh' }).find((x: any) => x.id === s.id)?.thieu ?? [];
+      assert(dm.tachThieuEmail(thieu).some((x: any) => x.khoa === 'thieu-email'), `N365 ⓐ: HV không email không có trong Thiếu thông tin: ${thieu}`);
       const dan = intake.parsePaste('Họ và tên\tNgày sinh\nOV2c Dán Thiếu Cột\t12/03/2010\nOV2c Dán Ô Trống\t13/03/2010', { classId: lop });
       const rd = intake.previewIntake(v, { classId: lop, rows: dan.rows });
       assert(!rd.issues.some((i: any) => i.muc === 'loi'), `dán Excel thiếu cột Email bị chặn: ${JSON.stringify(rd.issues)}`);

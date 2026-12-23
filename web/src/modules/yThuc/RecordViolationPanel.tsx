@@ -46,10 +46,11 @@ const CHIP = '!whitespace-nowrap !rounded-lg sm:!min-h-[32px]';
 const batTat = (ds: readonly string[], x: string) => (ds.includes(x) ? ds.filter((y) => y !== x) : [...ds, x]);
 
 export function RecordViolationPanel({
-  open, onClose, studentId, studentName, lop, classId, onDone, onXuLy, students, violation, onDelete,
+  open, onClose, studentId, studentName, lop, classId, cycleId, onDone, onXuLy, students, violation, onDelete,
 }: {
   open: boolean; onClose: () => void;
   studentId: number; studentName?: string;
+  /** N363: ghi vào lộ trình cũ này (hồ sơ HV đang mở ở nó) — chỉ ghi, không xử lý. */ cycleId?: number | null;
   /** Mã lớp hiện ở đầu ngăn (`Ghi vi phạm · Tên HV · MB FOU 12`). */
   lop?: string | null;
   /** S5: lớp của các em (nơi gọi biết) — lưu xong chỉ làm mới phần Ý thức của lớp đó; không truyền = mọi `/classes`. */
@@ -189,7 +190,7 @@ export function RecordViolationPanel({
     const con = hocVien.filter((s) => !daXong.includes(s));
     if (hocVien.length === 1 && lines.length === 1) {
       const { moTa, ...l } = lines[0];
-      const res = await api.post<{ violation: { id: number } }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, chiNhac });
+      const res = await api.post<{ violation: { id: number } }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, chiNhac, cycleId });
       return { daXong: [con[0]], ids: [res.violation.id], loi: {} };
     }
     let loiChung: string | null = null;
@@ -197,7 +198,7 @@ export function RecordViolationPanel({
       setLuu({ daXong, ids, loi: {}, tien: [daXong.length, hocVien.length] });
       try {
         const r = await api.post<{ ok: { studentId: number; ids: number[] }[]; loi: { studentId: number; loi: string }[] }>('/violations/nhieu', {
-          studentIds: lo, lines, idempotencyKey, chiNhac,
+          studentIds: lo, lines, idempotencyKey, chiNhac, cycleId,
           moTaRieng: Object.fromEntries(lo.filter((s) => moTaRieng[s]?.trim()).map((s) => [s, moTaRieng[s].trim()])),
         });
         for (const o of r.ok) { daXong.push(o.studentId); ids.push(...o.ids); }
@@ -274,7 +275,7 @@ export function RecordViolationPanel({
   const chuaLuu = luu ? hocVien.filter((s) => !luu.daXong.includes(s)) : [];
   const khoa = busy || !!luu;
   const nhan = busy ? (luu?.tien ? t('Đang lưu {x}/{x2}…', { x: luu.tien[0], x2: luu.tien[1] }) : t('Đang lưu…')) : chiNhac ? t('Lưu nhắc nhở') : t('Lưu vi phạm');
-  const coXuLy = !!onXuLy && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;
+  const coXuLy = !!onXuLy && !cycleId && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;
   const coAnhDo = dong.some((d) => anhDo[d.key]);
   const daSua = editing && violation
     ? !luu && (coAnhDo || chiNhac !== !!violation.chiNhac || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())

@@ -7,7 +7,7 @@
 import { db } from '../db.ts';
 import { bangLop, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
-import { quyenBanGiao } from '../classes/banGiao.ts';
+import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
 import { khoaGopCu, khoaGopCua } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
@@ -72,7 +72,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
 function nguoiCu(p: Principal, khoa: string) {
   const loai = loaiTheoKhoa(khoa);
   const g = loai ? ghiDeHieuLuc().get(`${loai}|${khoa}`) : undefined;
-  if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId)) return null;
+  if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId, loai)) return null;
   const c = nguCanh(loai, khoa);
   const lam = lamDuoc(p, c);
   return lam || tungGiu(p.userId, loai, khoa) ? { loai, g, c, lam } : null;
@@ -96,6 +96,12 @@ function moViecGoc(p: Principal, khoa: string): Dong {
     const dau = db().prepare(`SELECT MIN(o.id) AS id FROM viec_bao_ph b JOIN viec_bao_ph o ON o.student_id = b.student_id AND o.nhac_nho_id IS NOT NULL AND o.trang_thai = 'xong' AND ${ngayBao('o')} = ${ngayBao('b')}
       WHERE b.id = ? AND b.nhac_nho_id IS NOT NULL AND b.trang_thai = 'xong'`).get(Number(bp[1])) as { id: number | null };
     if (dau.id && dau.id < Number(bp[1])) return moViecTheoKhoa(p, `bao-ph:${dau.id}`);
+  }
+  /* N367: tin Bàn giao của một lượt chuyển trỏ `ban_giao:{lớp}` cho mọi người nhận — GV bộ môn mở ra đúng việc môn của mình (Head / GĐCN / QT: phiếu của lớp như cũ). */
+  const bg = /^ban_giao:(\d+)$/.exec(khoa);
+  if (bg && !doiDuoc(p, bangLop().get(Number(bg[1]))?.branchId ?? null)) {
+    const cua = viecBanGiao(p.userId, null, Number(bg[1])), mon = cua.find((v) => v.loai === 'gvbm');
+    if (mon?.loai === 'gvbm' && !cua.some((v) => v.loai === 'gvcn')) return moViecTheoKhoa(p, `ban_giao_mon:${bg[1]}:${mon.mon}`);
   }
   /* Việc chính "SOS · {HV}" (khoá = lượt): người xem được tuyến Phối hợp → dòng tối thiểu, panel tự đọc tuyến (như `PanelSosTheoDoi`). */
   const sos = /^sos_cha:(\d+)$/.exec(khoa);
@@ -201,7 +207,7 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
      (khoá gom mọi lượt cùng tuần — dòng xong cũ cùng khoá không che việc đang làm), hết thì dòng xong của người được giao (kể cả chi nhánh khác: không qua bộ chọn
      người). Không thử dòng xong của người theo luật (việc đã sang người được giao). Người khác đi đường thường (403 như cũ). */
   const gd = ghiDeHieuLuc().get(`cham|${khoa}`);
-  const giao = gd && (doiDuoc(p, gd.branchId) || Number(/\|u(\d+)$/.exec(khoa)?.[1]) === p.userId) ? gd : null;
+  const giao = gd && (doiDuoc(p, gd.branchId, gd.loai) || Number(/\|u(\d+)$/.exec(khoa)?.[1]) === p.userId) ? gd : null;
   const ung = giao ? new Set<number>() : new Set<number>([
     (db().prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(khoa) as { nguoi: number } | undefined)?.nguoi ?? 0,
     Number(/[|:]u(\d+)(?:\||$)/.exec(khoa)?.[1]) || 0,

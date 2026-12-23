@@ -77,7 +77,7 @@ export async function runPrN291Tests(t: any) {
       assert(co.every((s) => lenhCho(s).han_gvcn), 'có tick: mọi HV có hạn bàn giao');
       assert(khong.every((s) => !lenhCho(s).han_gvcn && !lenhCho(s).han_gvbm), 'không tick: không HV nào có hạn bàn giao');
       const ui = readFileSync('web/src/modules/students/ChuyenLopPanel.tsx', 'utf8').split('export function ChuyenLopNhieuEm')[1];
-      assert(/\/transfer`, \{[^}]*banGiao: [^,}]*taoBanGiao/.test(ui) && ui.includes('<SeGiao '), 'panel nhiều HV có khối "việc tự giao" và gửi banGiao');
+      assert(/\/transfer`, \{[^}]*banGiao: [^,}]*\btao\b/.test(ui) && /const tao = [^;]*taoBanGiao;/.test(ui) && ui.includes('<SeGiao '), 'panel nhiều HV có khối "việc tự giao" và gửi banGiao');
     });
 
     await checkAsync('N291-B1 · "Ngay hôm nay" sang chi nhánh khác khi báo PH chưa xong: TVV cũ giữ + ghi được, Lead TVV mới MỘT tin; Hoàn tác trả lại; đổi TVV thì việc rời TVV cũ', async () => {

@@ -20,8 +20,12 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ToKhop } from '../../ui/ToKhop.tsx';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
+import { useDoiAnh } from '../../ui/DoiAnh.tsx';
 
 type SearchHit = { id: number; fullName: string; email: string | null; classCode: string | null; archived?: boolean; openCase?: { sos_level: number } | null };
+/** N368 ④: HV lớp khác cùng chi nhánh (GV) — chỉ tên + lớp. */
+type LopKhacHit = { id: number; fullName: string; lop: string };
 type GvHit = { id: number; fullName: string };
 
 /* TAI-NHANH-0611: nội dung Hướng dẫn (~90 KB chữ mọi vai) chỉ tải khi bấm nút "?" — không nằm trong gói chính. */
@@ -53,12 +57,14 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   const [moHd, setMoHd] = useState(false);
   const { chuaXem: chuaXemHd } = useDaXemHd();
   const [hitsDaTim, setHits] = useState<SearchHit[]>([]);
+  const [lopKhacDaTim, setLopKhac] = useState<LopKhacHit[]>([]);
   /** UI-CON-LAI k1: nhóm Giáo viên — chỉ vai xem được hồ sơ GV người khác (máy chủ lọc lại theo `phamViHoSoGv`). */
   const [gvsDaTim, setGvs] = useState<GvHit[]>([]);
   /** Câu của lượt tìm cuối đã trả về — khác câu đang gõ = đang chờ: không báo "Không thấy…", Enter không mở kết quả cũ. */
   const [daTim, setDaTim] = useState<string | null>(null);
   /* SUA-LOI-A2: kết quả học viên / GV chỉ hiện khi là của ĐÚNG câu đang gõ — chuột, Enter, mũi tên cùng một danh sách, không mở nhầm em của câu cũ. */
   const hits = daTim === q ? hitsDaTim : [];
+  const lopKhac = daTim === q ? lopKhacDaTim : [];
   const gvs = daTim === q ? gvsDaTim : [];
   /** Danh sách kết quả đang hiện (bấm ra ngoài / Esc thì ẩn, gõ hoặc vào lại ô thì hiện). */
   const [moTim, setMoTim] = useState(false);
@@ -113,17 +119,17 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     : [];
 
   useEffect(() => {
-    if (!timDu) { setHits([]); setGvs([]); setDong(-1); return; }
+    if (!timDu) { setHits([]); setLopKhac([]); setGvs([]); setDong(-1); return; }
     /* SUA-LOI-A2 (rà ngoài 25/11): đổi / xoá từ khoá khi lượt cũ còn bay → phản hồi (cả lỗi) của từ khoá cũ bỏ qua. */
     let con = true;
     const t = setTimeout(() => {
       const k = encodeURIComponent(q);
       Promise.all([
-        api.get<{ rows: SearchHit[] }>(`/students?q=${k}&gioiHan=6&gon=1`),   // OV6-DOC-CHON: LIMIT + chỉ trường ô tìm cần (trước đọc mọi em khớp, đủ trường)
+        api.get<{ rows: SearchHit[]; lopKhac?: LopKhacHit[] }>(`/students?q=${k}&gioiHan=6&gon=1`),   // OV6-DOC-CHON: LIMIT + chỉ trường ô tìm cần (trước đọc mọi em khớp, đủ trường)
         timGv ? api.get<GvHit[]>(`/tim/giao-vien?q=${k}`).catch(() => [] as GvHit[]) : Promise.resolve([] as GvHit[]),
       ])
-        .then(([d, g]) => { if (!con) return; setHits((d.rows ?? []).slice(0, 6)); setGvs(g); setDaTim(q); setDong(-1); })
-        .catch(() => { if (!con) return; setHits([]); setGvs([]); setDaTim(null); setDong(-1); });
+        .then(([d, g]) => { if (!con) return; setHits((d.rows ?? []).slice(0, 6)); setLopKhac(d.lopKhac ?? []); setGvs(g); setDaTim(q); setDong(-1); })
+        .catch(() => { if (!con) return; setHits([]); setLopKhac([]); setGvs([]); setDaTim(null); setDong(-1); });
     }, 250);
     return () => { con = false; clearTimeout(t); };
   }, [q, timDu, timGv]);
@@ -145,7 +151,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
   useBamNgoai(true, () => { setMoTim(false); setOpenMenu(null); setMoTimDt(false); }, boxRef);
 
   /* Một danh sách cho bàn phím: học viên trước, lớp sau. */
-  const den = [...hits.map((h) => `/hoc-vien/${h.id}`), ...lops.map((l) => `/hoc-vien/lop/${l.id}`), ...gvs.map((g) => `/giao-vien/${g.id}`)];
+  const den = [...hits.map((h) => `/hoc-vien/${h.id}`), ...lopKhac.map((h) => `/hoc-vien/${h.id}`), ...lops.map((l) => `/hoc-vien/lop/${l.id}`), ...gvs.map((g) => `/giao-vien/${g.id}`)];
   const coDs = moTim && timDu && den.length > 0;
   /* Danh sách lớp (`/ref/classes`) tải lần đầu chậm hơn lượt tìm học viên → chờ cả hai, không nháy "Không thấy" rồi mới ra lớp. */
   const khongThay = moTim && timDu && daTim === q && !lopRef.loading && den.length === 0;
@@ -167,7 +173,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     return () => document.removeEventListener('keydown', phim, true);
   }, [dangMo, openMenu, moTimDt]);
 
-  const moMuc = (i: number) => { navigate(den[i]); setQ(''); setHits([]); setGvs([]); setDaTim(null); setMoTim(false); setMoTimDt(false); setDong(-1); };
+  const moMuc = (i: number) => { navigate(den[i]); setQ(''); setHits([]); setLopKhac([]); setGvs([]); setDaTim(null); setMoTim(false); setMoTimDt(false); setDong(-1); };
   /** Thuộc tính chung của một dòng kết quả (học viên hay lớp) — `i` đếm chung cả hai nhóm. */
   const nutMuc = (i: number) => ({
     id: `${idDs}-${i}`,
@@ -181,14 +187,13 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     onClick: () => moMuc(i),
   });
 
-  /* Chữ cái đầu của TÊN GỌI (chữ cuối của họ tên: "Nguyễn Khánh Vy" → V) cho vòng tròn tài khoản trên điện thoại. */
   const hoTen = session?.user?.fullName ?? '';
-  const chuCaiDau = [...(hoTen.trim().split(/\s+/).pop() ?? '')][0]?.toUpperCase() ?? '';
+  const doiAnh = useDoiAnh();
   /** Danh sách kết quả: máy tính thả dưới ô; điện thoại nằm trong khung ô tìm đã neo hai mép. */
   const lopDs = timGon ? 'mt-1 w-full' : 'absolute z-40 mt-1 w-[min(28rem,calc(100vw-2rem))] right-0 shadow-2xl';
 
   const nhomTim = [
-    { key: 'hv', ten: t('Học viên'), so: hits.length, dong: hits.map((h, i) => (
+    { key: 'hv', ten: lopKhac.length ? t('Lớp của tôi') : t('Học viên'), so: hits.length, dong: hits.map((h, i) => (
       <li key={`hv${h.id}`} role="none">
         <button {...nutMuc(i)}>
           <span className="flex min-w-0 items-center gap-2">
@@ -200,9 +205,19 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
         </button>
       </li>
     )) },
+    ...(lopKhac.length ? [{ key: 'lop-khac', ten: t('Lớp khác'), so: lopKhac.length, dong: lopKhac.map((h, j) => (
+      <li key={`lk${h.id}`} role="none">
+        <button {...nutMuc(hits.length + j)}>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="ten-hv min-w-0 font-semibold text-slate-100"><ToKhop chu={h.fullName} q={q} /></span>
+            <span className="ml-auto shrink-0 text-xs text-slate-500">{h.lop}</span>
+          </span>
+        </button>
+      </li>
+    )) }] : []),
     { key: 'lop', ten: t('Lớp'), so: lops.length, dong: lops.map((l, j) => (
       <li key={`lop${l.id}`} role="none">
-        <button {...nutMuc(hits.length + j)}>
+        <button {...nutMuc(hits.length + lopKhac.length + j)}>
           <span className="font-semibold text-slate-100">{l.code}</span>
           <span className="text-slate-500 text-xs ml-2 tabular-nums">· {l.ket_thuc ? t('Đã kết thúc') : t('{n} HV', { n: l.student_count })}</span>
         </button>
@@ -210,7 +225,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
     )) },
     ...(timGv ? [{ key: 'gv', ten: t('Giáo viên'), so: gvs.length, dong: gvs.map((g, k) => (
       <li key={`gv${g.id}`} role="none">
-        <button {...nutMuc(hits.length + lops.length + k)}>
+        <button {...nutMuc(hits.length + lopKhac.length + lops.length + k)}>
           <span className="font-semibold text-slate-100"><ToKhop chu={g.fullName} q={q} /></span>
         </button>
       </li>
@@ -326,18 +341,23 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
 
       {/* OV-15a (C11): Giao diện, Ngôn ngữ ở menu Tài khoản. HD-V2 thay C11 cho Hướng dẫn: nút "?" trên thanh, menu không còn mục Hướng dẫn. */}
       <div className="relative">
-        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center max-sm:border-0 max-sm:bg-transparent" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); setMoHd(false); }}
+        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm sm:!pl-1 max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center max-sm:border-0 max-sm:bg-transparent" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); setMoHd(false); }}
           aria-label={t('Tài khoản {ten}', { ten: hoTen })} aria-expanded={openMenu === 'account'}>
-          <span aria-hidden className="grid h-[30px] w-[30px] place-items-center rounded-full text-[13px] font-bold sm:hidden"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{chuCaiDau}</span>
+          <AnhNguoi id={session?.user?.id} ten={hoTen} />
           <span className="hidden max-w-[10rem] truncate text-slate-200 sm:inline">{hoTen}</span>{/* ten-hv-ok: tên tài khoản đang đăng nhập, không phải HV */}
         </button>
         {openMenu === 'account' && (
           /* KHUNG-LOI (B-09): không cao quá màn — cuộn trong menu, "Đăng xuất" dính đáy (trước: trang cuộn, Đăng xuất ra ngoài màn ở 375). */
           <div role="dialog" aria-label={t('Tài khoản {ten}', { ten: hoTen })} className="absolute right-0 mt-1 w-[min(20rem,calc(100vw-2rem))] max-h-[70dvh] sm:max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain card p-3 pb-0 z-40 shadow-2xl">
             {/* U09 #6 (G3, mockup v11 khu F): tên · vai — khối GVCN + Kỹ năng được phân công đã sang Hồ sơ GV. */}
-            <div className="text-[14px] font-bold text-slate-100">{session?.user?.fullName}</div>
-            <div className="mb-3 text-[13px] text-dim">{session?.user?.title && dich(session.user.title)}</div>
+            <div className="mb-3 flex items-center gap-3 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+              <button type="button" className="nut-anh" aria-label={t('Đổi ảnh')} title={t('Đổi ảnh')} onClick={() => { setOpenMenu(null); nutTaiKhoan.current?.focus(); doiAnh.chon(); }}>
+                <AnhNguoi id={session?.user?.id} ten={hoTen} co={40} /></button>
+              <div className="min-w-0">
+                <div className="text-[14px] font-bold text-slate-100">{session?.user?.fullName}</div>
+                <div className="text-[13px] text-dim">{session?.user?.title && dich(session.user.title)}</div>
+              </div>
+            </div>
 
             {/* PR-OV2a (mockup overhaul-3 §2): đổi góc nhìn — chỉ vai tài khoản đang nắm; chọn vai gốc = về làm việc bằng mọi vai. */}
             {session?.gocNhin && (
@@ -420,6 +440,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
           </div>
         )}
       </div>
+      {doiAnh.hop}
       {moHd && <Suspense fallback={null}><PanelHuongDanManNay onDong={() => setMoHd(false)} dong={viec?.dong} /></Suspense>}
     </div>
   );

@@ -5,7 +5,7 @@ import { ASSESSED_SKILLS, ROUTE_KHAC, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, chiXemLopCu, chiXemLopDen, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
@@ -857,9 +857,11 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     boSung: { tvv: s.consultant_user_id ?? null, thieu: thieuHs },
     trangThaiEm: s.status, lopId: current?.class_id ?? null, chuongTrinh: board.chuongTrinh, yThuc: yThucEm, miniTest, dai,
   });
-  const thongTin = dongThongTin({ keSel: selected ? { cycleId: selected.id, ke: examPlan } : null, startWeekSel: selected ? { cycleId: selected.id, weekStart: startWeekSel?.week_start ?? null } : null, s, current: lopDangGiu, khoa: khoaHienTai, gvcn: gvcnHienTai, dangChay: allCycles.find((c) => c.status === 'active') ?? null /* = nhánh dangHoc của loTrinhTinhTuan (Q11); không có lộ trình chạy thì không có dòng tuần học */, today,
+  const thongTin = Object.assign(dongThongTin({ keSel: selected ? { cycleId: selected.id, ke: examPlan } : null, startWeekSel: selected ? { cycleId: selected.id, weekStart: startWeekSel?.week_start ?? null } : null, s, current: lopDangGiu, khoa: khoaHienTai, gvcn: gvcnHienTai, dangChay: allCycles.find((c) => c.status === 'active') ?? null /* = nhánh dangHoc của loTrinhTinhTuan (Q11); không có lộ trình chạy thì không có dòng tuần học */, today,
     tuanCuoiKhoa: attemptRows.filter((a) => a.kind === 'final' && a.status !== 'cancelled' && a.week_start && a.class_id === lopDangGiu?.class_id)
-      .map((a) => a.week_start as string).sort()[0] ?? null });
+      .map((a) => a.week_start as string).sort()[0] ?? null }),
+    /** Người xem mở được trang lớp đó (cùng quyền `classOverview`) — không thì tên lớp chỉ là chữ, không link dẫn tới 403. */
+    { moLop: !!lopDangGiu && can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: lopDangGiu.class_id }) });
   const cuoiKhoaEm = (() => {
     /* MỘT câu: lớp đang học + lớp thường vừa rời (nếu có). PR-S5F-a: vừa chuyển (lên lớp / học lại / sang FT) mà lớp đang học chưa có điểm Cuối khoá
        → vẫn thấy % Cuối khoá của lớp thường vừa rời (hộp Kết luận khoá; kỳ vọng đầu ra BE/ELE — Quản lý đánh dấu được cả sau khi em đã sang FT). */
@@ -1140,6 +1142,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         })(),
         /** N295 ㉖: vào xem CHỈ nhờ là GVCN lớp sắp vào — nhãn "Sắp vào {lớp} · chỉ xem" (tuần, người quyết định: dải Sắp chuyển). */
         lopDen: chiXemLopDen(p, studentId, lopDangHoc)?.lop ?? null,
+        /** N368 ④: vào xem CHỈ nhờ cùng chi nhánh — nhãn "Chỉ xem". */
+        chiXemCaCn: chiXemCaCn(p, studentId, lopDangHoc),
       };
     })(),
     /** PR-VAI-b: đầu hồ sơ "hiểu trong 30 giây" (mockup 24) — em là ai · em đang thế nào · bốn ô · việc của bạn. */

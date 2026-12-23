@@ -9,6 +9,7 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
+import type { ViecSeGiao } from './viecSeGiao.ts';
 
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
@@ -122,7 +123,33 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
   nguoiGiu: number[];
   /** PR-08 (B3-06): sửa nhầm trong ngày — người mất ô vừa nhận chính ô này hôm nay → mặc định không tạo bàn giao / báo BPXL. */
   suaNham: boolean };
-export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[] }[] };
+export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
+  /** Đợt 13 (N367): người nhận việc Nhận thông tin của lớp (cùng hàm lúc lưu). */ bpxl?: string | null;
+  /** Head chi nhánh nhận việc Bàn giao khi GV cũ và GVCN đều nghỉ. */ head?: string | null }[] };
+
+/** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
+export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; head?: string | null; giao: boolean };
+/** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
+export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: string, ten: (id: number | null) => string): ViecSeGiao[] {
+  const giao = cap.filter((c) => c.giao);
+  const viet = (c: CapLuuPc) => (c.nguoiViet.loai === 'gv-cu' ? ten(c.nguoiViet.id) : c.nguoiViet.loai === 'gvcn' ? `GVCN ${ten(c.nguoiViet.id)}` : c.head ? `Head ${c.head}` : 'Head chi nhánh');
+  return [
+    { viec: 'Bàn giao', vai: '', nguoi: [...new Set(giao.filter((c) => !c.cotMo).map(viet))], han: hanViecBanGiaoGv(hieuLuc, homNay) },
+    { viec: 'Nhận thông tin', vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTinDoiGv(hieuLuc, homNay) },
+  ].filter((v) => v.nguoi.length);
+}
+/** N382: Case GV cũ giữ tới hết kỳ cuối (`giu`) · Case, PA GV mới nhận; gộp theo người. Đổi từ tuần sau: mọi Case đi đường giữ (N140). */
+export function casePaLuuPc(cap: readonly CapXemTruoc[], homNay: boolean): { ai: number[]; soCase: number; soPa: number; giu: boolean }[] {
+  const m = new Map<string, { ai: number[]; soCase: number; soPa: number; giu: boolean }>();
+  const them = (giu: boolean, ai: number[], soCase: number, soPa: number) => {
+    if (!soCase && !soPa) return;
+    const k = `${giu}|${ai}`, v = m.get(k) ?? { ai, soCase: 0, soPa: 0, giu };
+    v.soCase += soCase; v.soPa += soPa; m.set(k, v);
+  };
+  for (const c of cap) them(true, c.nguoiGiu, homNay ? c.soGiu : c.soCase, 0);
+  for (const c of cap) if (c.nguoiMoi !== null) them(false, [c.nguoiMoi], homNay ? c.soTha : 0, c.soPa);
+  return [...m.values()];
+}
 
 /* ================= PC-GV-C · góc Phân công GV (web) — hàm thuần, kiểm ở `prGocPhanCong.tests.ts` ================= */
 

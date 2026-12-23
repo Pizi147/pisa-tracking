@@ -166,7 +166,9 @@ CREATE TABLE users (
   ngon_ngu TEXT,                                      -- PR-EN: 'vi' | 'en'; NULL = chưa chọn (web theo máy)
   da_xem_huong_dan INTEGER,                           -- HD-a: 1 = đã mở Hướng dẫn / bấm Ẩn dải "Mới dùng PISA?"; NULL = chưa
   chuong_dong_bo_luc TEXT,                            -- CHUONG-NHE: mốc đồng bộ thông báo tự động gần nhất; NULL = lần mở chuông kế đồng bộ ngay
-  chuong_xem_luc TEXT                                 -- N235: lần mở chuông gần nhất — số "(n)" = tin chưa đọc tạo sau mốc này; NULL = chưa mở
+  chuong_xem_luc TEXT,                                -- N235: lần mở chuông gần nhất — số "(n)" = tin chưa đọc tạo sau mốc này; NULL = chưa mở
+  anh TEXT,                                           -- N369: khoá tệp ảnh đại diện đang dùng; NULL = chữ đầu
+  anh_truoc TEXT                                      -- N369: ảnh trước đó, cho Hoàn tác
 );
 
 /* Email phụ. Email đăng nhập vẫn nằm ở `users.email` và không lặp lại ở đây. */
@@ -2727,6 +2729,13 @@ CREATE TABLE IF NOT EXISTS viec_binh_luan (
   nhac TEXT  -- N197: JSON id người được nhắc ("@")
 );
 CREATE INDEX IF NOT EXISTS idx_viec_binh_luan ON viec_binh_luan(loai, ref_id, id);
+-- Đợt 14 (N360, chủ SP 23/12): cảm xúc của bình luận (loai = shared/domain/camXuc.ts; bo_luc = đã bỏ, N393) — xoá cứng bình luận thì đi theo. migrate/prDot14.ts.
+CREATE TABLE IF NOT EXISTS viec_binh_luan_cam_xuc (
+  binh_luan_id INTEGER NOT NULL REFERENCES viec_binh_luan(id) ON DELETE CASCADE,
+  nguoi_id INTEGER NOT NULL REFERENCES users(id),
+  loai TEXT NOT NULL, luc TEXT NOT NULL, bo_luc TEXT,
+  PRIMARY KEY (binh_luan_id, nguoi_id, loai)
+);
 -- TL-1 (N61, chủ SP 20/11): TRẢ LẠI VI PHẠM — TVV của em / TVV cùng chi nhánh / CX / Head trả MỘT vi phạm (về người ghi; người ghi hết vai → GVCN → Head)
 -- hoặc cả lần xử lý (về GVCN). Đúng một trong violation_id / measure_id. nguoi_nhan = người nhận theo luật lúc trả (người phụ trách mặc định).
 -- trang_thai: mo | xong | rut (TVV rút trước khi GV trả lời). ket_qua (xong): da_sua | giu_nguyen (tra_loi ≥ 8) | da_xoa | thu_hoi | tvv_da_bao.

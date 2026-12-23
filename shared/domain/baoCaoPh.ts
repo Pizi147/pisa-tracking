@@ -180,6 +180,9 @@ export function phanCuaViecBc<T extends { gv: readonly { id: number }[]; cuaToi:
   return nguoi == null || nguoi === toi ? phan.filter((p) => p.cuaToi) : phan.filter((p) => p.gv.some((g) => g.id === nguoi));
 }
 
+/** N388 ①: cột người xem tự viết ở tab lớp — phần của mình (`cuaToi`) hoặc của việc đang được giao (`duocGiao`, máy chủ tính). `phanCuaViecBc` vẫn chỉ xét `cuaToi`: việc của mình không gồm phần được giao thêm. */
+export const cotMinhViet = (p: { cuaToi: boolean; duocGiao: boolean }): boolean => p.cuaToi || p.duocGiao;
+
 /**
  * BAO-PH-DAT-NHANH (chủ SP 15/11): tiêu chí còn TRỐNG của một em ở một phần — bản đã lưu, chưa có thì mức đặt sẵn như đợt trước (như panel viết:
  * đặt sẵn tính là có mức). Một hàm cho hộp "Đặt nhanh" (đếm ô) và máy chủ (điền đúng ô đó, không đè ô đã có).
