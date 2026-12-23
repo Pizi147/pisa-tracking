@@ -8,8 +8,8 @@ Rà bằng đọc code main `020cac5b3`, 23/12; chưa mở web bấm từng ch�
 
 | Việc | Thông tin trùng nhau | Trạng thái |
 |---|---|---|
-| Trao đổi với PH · Chuyển lớp | Cùng lớp mới, cùng tuần vào; ghi kết quả chung, HV nào khác thì sửa riêng | **PTA đề xuất, chờ chủ SP** |
-| Bổ sung hồ sơ thiếu | Cùng loại ô còn trống; một dòng, điền lần lượt từng HV | **PTA đề xuất, chờ chủ SP** |
+| Trao đổi với PH · Chuyển lớp | Cùng lớp mới, cùng tuần vào; ghi kết quả chung, HV nào khác thì sửa riêng | Chủ SP chọn gộp (23/12) |
+| Bổ sung hồ sơ thiếu | Cùng loại ô còn trống; một dòng, điền lần lượt từng HV | Chủ SP chọn gộp (23/12) |
 | Xác nhận cấp bậc vi phạm HV cũ | Cùng một câu hỏi cho cả lớp | Giữ (chủ SP 23/12, số 5) |
 | Bàn giao khi chuyển lớp, "Dùng cho n HV chưa ghi" | Cùng lớp cũ, lớp mới | Giữ (số 6) |
 | Xét kỳ vọng sau lên FT | Cùng lớp nguồn, kết luận riêng từng HV | Giữ (số 7) |
