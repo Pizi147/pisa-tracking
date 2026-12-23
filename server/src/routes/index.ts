@@ -1836,7 +1836,7 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc, taoMoi: b.taoMoi,
   });
 }));
 /** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
@@ -1881,11 +1881,11 @@ api.get('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
 api.post('/students/:id/y-thuc/de-xuat', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note, moLuc: b.moLuc });
+  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note, moLuc: b.moLuc, taoMoi: b.taoMoi });
 }));
 api.post('/y-thuc/xu-ly/:id/gui', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xuLySvc.guiDeXuat(principalOf(req), pInt(req, 'id'));
+  return xuLySvc.guiDeXuat(principalOf(req), pInt(req, 'id'), { taoMoi: yThucBody(req).taoMoi });
 }));
 /** [XM 5]: Hoàn tác Xác nhận xử lý (toast 10 s) — người vừa lưu, TVV chưa ghi; quá hạn thì Thu hồi. */
 api.post('/y-thuc/xu-ly/:id/hoan-tac', requireAuth, wrap((req) => {

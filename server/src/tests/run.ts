@@ -10568,6 +10568,9 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 18b (N384, N386): mục mới tự vào lần xử lý còn dở, tối đa 8 mục, tạo lần mới khi lần kia còn dở. */
+const { runPrDot18bTests } = bocTep('prDot18b', await import('./prDot18b.tests.ts'));
+await runPrDot18bTests({ check, assert, assertThrows, conn, TODAY, P, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
