@@ -178,7 +178,7 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     const bangPanel = (id: number) => { xoaNho(); return lpb.xemNhanTin(P.admin, id).doi.map((x: any) => `${x.gvCu} → ${x.gvMoi}${x.trangThai === 'huy' ? ' ✕' : ''}`); };
     const chinh = (id: number) => get(`SELECT * FROM tasks WHERE tuyen_loai = 'doi_gv' AND tuyen_khoa = ?`, id);
     const capNhat = (id: number) => all(`SELECT body FROM notifications WHERE dedup_key LIKE ? ORDER BY id`, `nt:${id}:%`).map((x) => x.body as string);
-    const chuong = (r: any) => all(`SELECT title FROM notifications WHERE dedup_key = ?`, `doi-gv:${r.lo}`).filter((x) => /Nhận thông tin/.test(x.title)).length;
+    const chuong = (r: any) => all(`SELECT title FROM notifications WHERE dedup_key = ?`, `doi-gv:${r.lo}`).filter((x) => /Chuyển lớp · Đổi GV/.test(x.title)).length;
     const xacNhan = (id: number) => { lpb.xacNhanNhanTin(P.admin, id); xoaNho(); };
     return { ...o, b: khac[0], c: khac[1], sang, viec, ten, bangPanel, chinh, capNhat, chuong, xacNhan };
   };

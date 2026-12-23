@@ -18,7 +18,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -37,7 +37,6 @@ import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, th
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
 export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
-export const TEN_NHAN_TIN: Record<LoaiNhanTin, string> = { chuyen_lop: 'Chuyển lớp', doi_gv: 'Đổi GV' };
 /** Tên việc TVV theo nguồn chuyển lớp (`viec_bao_ph.nhan`) — gộp với Kết quả Final: "Kết quả Final · Chuyển lớp". */
 export const NHAN_BAO_PH_CL = { moi: 'Chuyển lớp', baoLai: 'Báo lại · Chuyển lớp', huy: 'Báo lại · Huỷ chuyển lớp' } as const;
 const GOP = ' · Chuyển lớp';
@@ -492,7 +491,7 @@ export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; v
       ra.push(...dong('Trao đổi với PH', pt ? 'TVV' : vaiPh, [ten.get(pt ?? giuPh ?? 0)], (!cur && final?.[0]) || han));
     }
     if (!nt.some(([tt, m]) => !(m === ROI && tt === 'mo'))) {
-      ra.push(...dong('Nhận thông tin', 'BPXL', [ten.get(bpxl ?? 0)], mo?.[0] ?? (mo && mo[1] < han ? (mo[1] > o.homNay ? mo[1] : o.homNay) : han)));   // việc mở có HV vào: tính lại hạn, không lùi quá hôm nay (N333)
+      ra.push(...dong(TEN_VIEC_NHAN_TIN.chuyen_lop, 'BPXL', [ten.get(bpxl ?? 0)], mo?.[0] ?? (mo && mo[1] < han ? (mo[1] > o.homNay ? mo[1] : o.homNay) : han)));   // việc mở có HV vào: tính lại hạn, không lùi quá hôm nay (N333)
     }
     return ra;
   };
@@ -576,7 +575,7 @@ function boTin(boi: number | null) {
     },
     gui: () => {
       for (const { v, chu, khoa } of theo.values()) {
-        notify({ nhom: 'biet', userId: v.giu, kind: 'giao_viec', title: `Cập nhật · Nhận thông tin · ${TEN_NHAN_TIN[v.loai as LoaiNhanTin]} · ${v.lop}`,
+        notify({ nhom: 'biet', userId: v.giu, kind: 'giao_viec', title: `Cập nhật · ${TEN_VIEC_NHAN_TIN[v.loai as LoaiNhanTin]} · ${v.lop}`,
           body: (chu.length > 3 ? `${chu.slice(0, 3).join('; ')} (+${chu.length - 3})` : chu.join('; ')).slice(0, 160),
           entityType: 'class', entityId: null, dedupKey: `nt:${v.viec_id}:${khoa.join(',').slice(0, 200)}`, duong: `/cong-viec?theo-doi=nhan_tin:${v.viec_id}` });
       }
