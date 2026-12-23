@@ -198,9 +198,10 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
     const k = khoa(c.classId, c.khoa);
     return (
       <DongDoi key={k} o={c.nhan} cu={<>{ten(c.nguoiCu)}{c.nguoiViet.loai !== 'gv-cu' && ` (${t('đã nghỉ')})`}</>} moi={ten(c.nguoiMoi)}>
-        {!c.cotMo && (
+        {/* Ô còn việc bàn giao cũ: bỏ tích chỉ bỏ việc của BPXL, việc cũ vẫn huỷ / đổi người nhận. */}
+        {(!c.cotMo || c.bpxl) && (
           <label>
-            <input type="checkbox" checked={c.giao} aria-label={t('Giao việc {mon} cho {gv}', { mon: c.nhan, gv: ten(c.nguoiCu) })}
+            <input type="checkbox" checked={c.giao} aria-label={t('Giao việc {mon} cho {gv}', { mon: c.nhan, gv: c.cotMo ? c.bpxl : ten(c.nguoiCu) })}
               onChange={(e) => setBoTao((s) => { const n = new Set(s); if (e.target.checked) n.delete(k); else n.add(k); return n; })} />
             {t('Giao việc')}
           </label>

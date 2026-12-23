@@ -198,6 +198,21 @@ Nhánh chứa Đợt 17 (main `741d56d54`). Bảy tệp chồng nhau giữ cả 
 - Nhóm 1 lần đầu hết giờ 300 giây lúc máy bận, chưa ca nào đỏ; chạy lại một mình 129 giây, đạt.
 - Sửa sau hai lần check trước: hai phép kiểm soi chữ theo mã mới (`prDot10b`, `prF`), chữ hộp Lưu phân công 16 px, hai lớp Tailwind thừa.
 
+## Sửa sáu lỗi PTA rà ở `9f8123216`
+
+| Lỗi | Nay |
+|---|---|
+| 1 · Chuyển lớp tuần xa hơn 6 tuần giao việc mà không báo | Xem trước gửi kèm `tuan`, máy chủ dựng thêm việc và MT0 của tuần đó (`tuanXemTruoc`). Thiếu khoá tuần thì khoá nút, không coi là "không giao". Dùng cho lần đầu, sửa quyết định đang chờ, Head duyệt đề xuất, Lộ trình mới sang lớp khác. Quay lại học hẹn tuần sau không sinh việc lúc lưu nên không dính. |
+| 2 · Xem trước lỗi vẫn chuyển được | Khoá nút, có Thử lại (một HV ở khối "Khi chuyển, web sẽ", nhiều HV ở từng dòng). |
+| 3 · Esc ở hộp báo đóng luôn hộp dưới | Hộp báo mở thì Quay lại học, Tạm dừng / Kết thúc học không nghe Esc. |
+| 4 · Đổi GV khi việc bàn giao cũ còn mở: BPXL nhận việc mà hộp không nêu | Dòng Nhận thông tin tính theo mọi ô tích; ô "Giao việc" hiện cả ở dòng đó. Bỏ tích chỉ bỏ việc của BPXL, việc bàn giao cũ vẫn đổi người nhận / huỷ. |
+| 5 · Chốt Cuối khoá hỏng cả lượt mất lý do | Lý do ghi ở từng dòng HV, hộp vẫn ở lại để Thử lại. |
+| 6 · Viết Mô tả ở bảng Chọn PA gặp 409 thì kẹt | Lần bấm sau gửi mốc mới (`details.luc`), lưu đè được như câu báo. |
+| Thêm · chuông thừa | Đổi tiếp B → C: người viết bàn giao đã có tin từ lần trước không nhận tin lần hai. |
+
+Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp / phân công / Cuối khoá / MT0 614 đạt; kiểu web, chín `kiem-*` EXIT 0. Bỏ bản sửa chuông thừa thì phép kiểm đỏ. Lỗi 2: phép kiểm chỉ soi chữ trong mã web, còn lại bấm trên màn.
+Đã bấm trên bản chép: cả sáu lỗi. Lỗi 5 dùng phản hồi máy chủ giả; chưa bấm Head duyệt đề xuất tuần xa và Lộ trình mới tuần xa. Check đầy đủ chưa chạy lại (chạy một lượt sau khung v63).
+
 ## Còn lại của đợt
 
-Chủ SP duyệt ảnh · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.
+Khung v63 (chờ PTA báo) · check đầy đủ lại · chủ SP duyệt ảnh · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.

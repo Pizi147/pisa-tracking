@@ -152,7 +152,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
     ? <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={() => { onClose(); onChuyenLop(); }}>{t('Chuyển lớp…')}</button>
     : null;
   return (
-    <Modal open onClose={busy ? () => {} : onClose} daSua={!busy && !!lyDo.trim()} width="max-w-md"
+    <Modal open onClose={busy || hop.hop ? () => {} : onClose} daSua={!busy && !hop.hop && !!lyDo.trim()} width="max-w-md"
       title={<span className="flex flex-col"><span>{tieuDe}</span><span className="text-xs font-normal text-slate-400">{nguCanh}</span></span>}
       footer={(
         <>

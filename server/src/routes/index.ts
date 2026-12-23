@@ -3765,7 +3765,7 @@ api.get('/chuyen-lop/lop-dich', requireAuth, wrap((req) => {
 /** Case đang mở + luật áp dụng khi đã chọn lớp chuyển đến (Q13, Q14). */
 api.get('/students/:id/chuyen-lop', requireAuth, wrap((req) => {
   const toClassId = qInt(req, 'toClassId');
-  return luatLoTrinhSvc.xemChuyenLop(principalOf(req), pInt(req, 'id'), toClassId ?? null, coTheoCuoiKhoa(qStr(req, 'theoCuoiKhoa')));
+  return luatLoTrinhSvc.xemChuyenLop(principalOf(req), pInt(req, 'id'), toClassId ?? null, coTheoCuoiKhoa(qStr(req, 'theoCuoiKhoa')), qStr(req, 'tuan'));
 }));
 
 

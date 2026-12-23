@@ -4,7 +4,7 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich,
+  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -570,7 +570,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
  * `huongChuyenMotEm` (luật đúng như lúc ra lệnh), Target đã có khi Lên FT, MT0, việc FT → thường (`keHoachVeThuong` — cùng kế hoạch lúc thi hành)
  * và khối "Khi chuyển, web sẽ" (`dongKhiChuyen`) — web chỉ vẽ.
  */
-export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | null, theo?: boolean | null) {
+export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | null, theo?: boolean | null, /** Tuần đang chọn: xa hơn `tuanChonDuoc` thì dựng thêm việc + MT0 của tuần đó. */ tuan?: string | null) {
   const enr = lopHienTaiCua(sid);
   if (!enr) throw badRequest('Học viên không đang học lớp nào.');
   if (!duocChuyenLop(p, enr.class_id)) throw forbidden('Bạn không có quyền chuyển lớp học viên này.');   // PR-CT (Q30-1) · N143: + Admin chi nhánh
@@ -609,7 +609,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     const denLop: LoaiLop = { ma: (toClass.programme_code ?? null) as ProgrammeCode | null, ft: !!toClass.is_fast_track, lt: toClass.route };
     huong = huongChuyenMotEm(enr, toClass, homNay, tuCuoiKhoa);
     luat = luatDoiLop(tuLop, denLop, huong.boiCanh);
-    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, tuanFinal: pr?.finalWeekStart ?? null, homNay });
+    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, tuanFinal: pr?.finalWeekStart ?? null, homNay, tuan });
     goiY = nguoiNhanGoiY(openCases, toClassId);
     doiChiNhanh = enr.branch_id !== toClass.branch_id;
     if (!ft && denLop.ft) {
@@ -630,7 +630,7 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
         const f = cyc ? tuanFinalCuaKhoa([cyc.id]).get(cyc.id) : null;
         const tuanCua = (vao: string | null) => { const w = tuanMt0May(tuanFinal, f && f.classId === enr.class_id ? f.cuoi : null, mondayOf(homNay), vao); return w && tuanLich(w, homNay); };
         /* N347: MT0 theo tuần vào FT đang chọn — tính sẵn cho mọi tuần chọn được, đổi tuần không gọi lại. */
-        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries([homNay, ...tuanChonDuoc(homNay)].map((w) => [w, tuanCua(w)!])) } : {}) };
+        mt0 = { tuXep: tuanCua(null), ...(finalRoiMt0(tuanFinal) ? { theoTuan: Object.fromEntries(tuanXemTruoc(homNay, tuan).map((w) => [w, tuanCua(w)!])) } : {}) };
       }
     }
     if (ft && !denLop.ft && cyc) {

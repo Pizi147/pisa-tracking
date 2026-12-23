@@ -241,7 +241,7 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
     const lo = moi[0] ?? null;
     if (lo !== null) {
       conn.prepare(`UPDATE doi_phan_cong SET lo = ? WHERE id = ?`).run(lo, lo);
-      dongBoTinDoiGv([lo], p.userId, { gui: true });   // N367: Hoàn tác lưu gỡ (`hoanTacLuu`) — không vào bản ghi đảo
+      dongBoTinDoiGv([lo], p.userId, { gui: true, cotCu: [...bgLo().cot.values()].flat().filter((c) => !ntThay.includes(c.doi_id)).map((c) => c.id) });   // N367: Hoàn tác lưu gỡ (`hoanTacLuu`) — không vào bản ghi đảo
       if (ntThay.length) dongBoTinDoiGv(loCua(ntThay), p.userId, { g });
       g.boKhongDoi('sos_cases');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
@@ -266,14 +266,15 @@ const loCua = (ids: readonly number[]): number[] =>
 /**
  * N367 TRONG tx: ai nhận việc của một lần lưu đổi GV (Bàn giao · Nhận thông tin) thì có MỘT tin cho cả lần lưu, dù nhiều lớp. `gui` = vừa lưu: gửi tin; không thì chỉ gỡ / sửa tin đã gửi
  * theo việc còn mở của lần lưu đó (Huỷ lịch, lịch bị thay, Hoàn tác). `g`: chụp tin sắp gỡ / sửa cho Hoàn tác. Việc chưa có người viết (GV cũ, GVCN đều nghỉ) → Head chi nhánh.
+ * `cotCu`: cột bàn giao đã có trước lần lưu (chỉ đổi người nhận B → C) → người viết đã có tin, không báo lại; cột của lịch chờ vừa bị thay thì tin cũ bị gỡ nên vẫn báo.
  */
-function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean; g?: GhiDao } = {}): void {
+function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean; g?: GhiDao; cotCu?: readonly number[] } = {}): void {
   if (!los.length) return;
   const conn = db(), khoa = (lo: number) => `doi-gv:${lo}`, dau = Math.min(...los), ds = JSON.stringify(los);
   const cu = conn.prepare(`SELECT id, user_id AS u, dedup_key AS k, title FROM notifications WHERE dedup_key IN (SELECT 'doi-gv:' || value FROM json_each(?))`).all(ds) as { id: number; u: number; k: string; title: string }[];
   if (!o.gui && !cu.length) return;
   const bg = conn.prepare(`SELECT DISTINCT d.lo, m.ban_giao_id AS id FROM doi_phan_cong d JOIN ban_giao_gv_mon m ON m.doi_id = d.id AND m.trang_thai = 'mo'
-      WHERE d.id >= ? AND d.lo IN (SELECT value FROM json_each(?))`).all(dau, ds) as { lo: number; id: number }[];
+      WHERE d.id >= ? AND d.lo IN (SELECT value FROM json_each(?)) AND m.id NOT IN (SELECT value FROM json_each(?))`).all(dau, ds, JSON.stringify(o.cotCu ?? [])) as { lo: number; id: number }[];
   const nt = conn.prepare(`SELECT DISTINCT d.lo, v.id, v.class_id AS lop, c.code, COALESCE(v.phu_trach_id, v.nguoi_luat) AS u FROM doi_phan_cong d JOIN viec_nhan_tin_dong x ON x.doi_id = d.id
       JOIN viec_nhan_tin v ON v.id = x.viec_id AND v.trang_thai = 'mo' JOIN classes c ON c.id = v.class_id
       WHERE d.id >= ? AND d.trang_thai IN ('cho', 'da_ap') AND d.lo IN (SELECT value FROM json_each(?))`).all(dau, ds) as { lo: number; id: number; lop: number; code: string; u: number | null }[];

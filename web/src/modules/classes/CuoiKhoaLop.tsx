@@ -391,7 +391,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       }
       for (const c of luuYKv) toast.push('info', dich(c));
       if (kv.length || rieng.some((r) => r.kv)) invalidate('/cases');
-      if (giao !== undefined && !ok.length && failed.length) throw new Error(failed[0].message);
+      if (giao !== undefined && !ok.length && failed.length) {   // hộp ở lại; lý do từng HV vẫn ghi ở dòng của HV
+        setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
+        throw new Error(failed[0].message);
+      }
       ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0);
     } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
   };
