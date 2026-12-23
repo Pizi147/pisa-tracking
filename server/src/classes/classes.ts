@@ -5,7 +5,7 @@ import { ATTEMPT_KIND_SHORT, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaM
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
-import { ganChuCaseThieu } from '../cases/owner.ts';
+import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
   bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
@@ -28,7 +28,7 @@ import { emChuaCoLenh, emChoDuyetChuyenLop } from './lenhChuyen.ts';
 import { daiLop } from './daiChuyenLop.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { listCases } from '../cases/cases.ts';
-import { coNho, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { ghiDanhLop } from '../yThuc/trangThai.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { oCuaToi } from '../worklist/scoreDebt.ts';
@@ -247,22 +247,26 @@ function listClassSummariesThat(p: Principal, f: { branchId?: number; classId?: 
 
   // Tìm theo tên học viên phải trả về đúng LỚP chứa em đó, không phải danh sách rỗng.
   if (f.q?.trim()) {
-    const q = f.q.trim();
-    const matched = new Set(
-      (conn
-        .prepare(
-          /* OV-11g (HL-19): em Kết thúc học chưa Lưu trữ tìm ra ở lớp cuối — như dòng mờ của Học viên & Lớp. */
-          `SELECT DISTINCT e.class_id FROM enrollments e JOIN students s ON s.id = e.student_id
-            WHERE (e.status = 'active' OR (e.status = 'completed' AND s.status = 'finished' AND s.archived_at IS NULL
-                    AND e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id)))
-              AND (s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)`,
-        )
-        .all(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`) as any[]).map((r) => r.class_id),
-    );
-    const qMa = chuanHoaMaLop(q);
-    rows = rows.filter((r) => (!!qMa && chuanHoaMaLop(r.code).includes(qMa)) || matched.has(r.id));
+    rows = rows.filter(lopKhopTim(f.q.trim()));
   }
   return { rows, scopeEmpty: false };
+}
+
+/** Luật khớp ô tìm của danh sách lớp: theo mã lớp, hoặc lớp có HV khớp tên / mã. Một câu, nhớ trong request GET. */
+export function lopKhopTim(q: string): (r: { id: number; code: string }) => boolean {
+  const matched = nho(`lop-khop-tim:${q}`, () => new Set(
+    (db()
+      .prepare(
+        /* OV-11g (HL-19): em Kết thúc học chưa Lưu trữ tìm ra ở lớp cuối — như dòng mờ của Học viên & Lớp. */
+        `SELECT DISTINCT e.class_id FROM enrollments e JOIN students s ON s.id = e.student_id
+          WHERE (e.status = 'active' OR (e.status = 'completed' AND s.status = 'finished' AND s.archived_at IS NULL
+                  AND e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id)))
+            AND (s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)`,
+      )
+      .all(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`) as any[]).map((r) => r.class_id as number),
+  ));
+  const qMa = chuanHoaMaLop(q);
+  return (r) => (!!qMa && chuanHoaMaLop(r.code).includes(qMa)) || matched.has(r.id);
 }
 
 /** PR-TD2-b: danh sách Trước/Sau của hồ sơ HV — id + tên, cùng tập, cùng thứ tự, cùng luật quyền với `classRoster`; không nạp lượt. */
@@ -375,9 +379,9 @@ const docDiemDauVao = (students: readonly any[]) => {
 
 /**
  * Đợt 20 Việc 3 (N387): câu đọc của bảng HV không chờ nhau, để hồ sơ lớp gửi trước (`docTruoc`) — đúng các hàm và tham số `dongRoster` chạy thật.
- * `hv`: HV của bảng (`hocVienCuaLop`, đã giữ bằng `lan`).
+ * `hv`: HV của bảng (`hocVienCuaLop`, đã giữ bằng `lan`). `ckCu`: % Cuối khoá kèm HV cũ, đọc trước (xem `docHoSoLop`).
  */
-function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeof hocVienCuaLop>): (() => unknown)[] {
+function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeof hocVienCuaLop>, ckCu?: () => unknown): (() => unknown)[] {
   const sids = () => hv().students.map((s) => s.id as number);
   const luot = lan(() => docLuotCuaEm(sids()).map((a) => a.id as number));
   const ratio = () => programmeOfClass(classId)?.scoringMode === 'ratio', today = demoToday();
@@ -386,7 +390,7 @@ function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeo
     () => hv().finished && diemCuaLuot(luot()), () => loadBundle(luot()), () => !ratio() && tuanVangCu(luot()), () => !ratio() && dotHoanTatMany(luot(), today),
     () => sauThiTheoEm(sids(), today), () => docThiThatCuaEm(hv().students), () => caseMoTheoEm(sids()),
     () => standingFor(sids(), hv().finished ? classId : undefined), () => canhBaoTheoHocVien(p, classId), () => tiepTheoTheoHocVien([classId]),
-    () => ratio() && emChuaCoLenh([classId]), () => ratio() && emChoDuyetChuyenLop(sids()), () => ratio() && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: hv().finished }),
+    () => ratio() && emChuaCoLenh([classId]), () => ratio() && emChoDuyetChuyenLop(sids()), () => { if (ratio()) { ckCu?.(); cuoiKhoaTheoHocVien(classId, undefined, { daRoi: hv().finished }); } },
     () => ratio() && docLenhDaChot(classId), () => docDiemDauVao(hv().students),
     () => !ratio() && hv().students.forEach((s) => s.status === 'active' && lichMtCua(hv().lop, s.route)),
   ] as (() => unknown)[]).map((f) => () => hv().students.length && f());
@@ -823,16 +827,17 @@ const docDoiChoVaGopY = (classId: number) => db().prepare(
   ).all(classId, classId) as any[];
 const emDangHocCua = (classId: number) => ghiDanhLop(classId).filter((e) => e.status === 'active' && !e.archived).map((e) => e.studentId);
 /** Đợt 20 Việc 3 (N387): câu đọc của `classOverview` không chờ nhau, như `docDongRoster`. */
-function docTongQuan(p: Principal, classId: number): (() => unknown)[] {
+function docTongQuan(p: Principal, classId: number, ckCu: () => unknown): (() => unknown)[] {
   const homNay = demoToday(), finished = lopDayDu().get(classId)?.status === 'finished';
   const tomTat = lan(() => listClassSummaries(p, { classId }).rows.find((r) => r.id === classId));
   const em = lan(() => new Map([[classId, emDangHocCua(classId)]]));
   const cuoiKhoa = () => { const s = tomTat(); return !!s && programmeOfClass(classId)?.scoringMode === 'ratio' && mocKetKhoa(s as TienDoMoc, homNay).tuCuoiKhoa && !!em().get(classId)!.length; };
   return [() => docLopTongQuan(classId), () => docPhanCongLop(classId), () => docKyNangLop(classId), () => docDoiChoVaGopY(classId), () => nhapDiemTheoEm(p, [classId], homNay, () => classId),
-    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows), () => soEmCanXuLyYThuc(p, classId), () => chipBaoCaoPh(p, classId), em,
+    /* Huy hiệu Ý thức gồm cả HV tạm dừng: đọc trước, việc của HV đang học dùng lại. */
+    ...docViecTheoLop(p, em, () => listCases(p, { classId }).rows, () => soEmCanXuLyYThuc(p, classId)), () => chipBaoCaoPh(p, classId), em,
     ...(finished ? [() => classProgressMany([classId])] : [tomTat,
       () => { const s = tomTat(), l = lopDayDu().get(classId); return s && daiLop(p, classId, { pr: s as TienDoMoc, ft: l?.is_fast_track === 1, ct: l?.programme_code ?? null }); },
-      () => cuoiKhoa() && cuoiKhoaTheoHocVien(classId, em().get(classId)!), () => cuoiKhoa() && tomTatLuotCuaLop(classId)])];
+      () => { if (cuoiKhoa()) { ckCu(); cuoiKhoaTheoHocVien(classId, em().get(classId)!); } }, () => cuoiKhoa() && tomTatLuotCuaLop(classId)])];
 }
 /**
  * Đợt 20 Việc 3 (N387): câu đọc của Tổng quan, bảng HV, HV cũ và Case của hồ sơ lớp, để trang gửi trước (`docTruoc`). `co`: phần được xin; `docCases`: phần `cases`.
@@ -842,7 +847,9 @@ export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => 
   const hv = lan(() => hocVienCuaLop(p, classId));
   const cu = lan((): ReturnType<typeof hvCuCua> => (lopDayDu().get(classId)?.status === 'finished' ? new Map() : hvCuCua(p, classId)));
   const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, lop: null, students: [] }));
-  return [...(co('overview') ? docTongQuan(p, classId) : []), ...(co('roster') ? docDongRoster(p, classId, hv) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
+  /* Nhóm HV cũ cần % Cuối khoá của cả HV đang học lẫn HV đã rời: đọc trước, Tổng quan và bảng HV dùng lại, không gửi câu thứ hai cho cùng lượt. */
+  const ckCu = () => co('hvCu') && cu().size && programmeOfClass(classId)?.scoringMode === 'ratio' && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: true });
+  return [...(co('overview') ? docTongQuan(p, classId, ckCu) : []), ...(co('roster') ? docDongRoster(p, classId, hv, ckCu) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
     if (co('overview')) listCases(p, { classId });
     const bang = co('roster') && hv().students.length > 0;
     if (bang) listCases(p, { classId, anSauThi: true });
@@ -1230,7 +1237,9 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   /** PC-GV-A: mã lớp đã đọc (lưu nhiều lớp) — khỏi đọc lại cho nhật ký. */
   maLop?: string,
   /** Lưu nhiều lớp: dòng đang chạy của lớp + môn gộp còn cần, đã đọc cho cả lô — khỏi đọc lại từng lớp. */
-  san?: { active: readonly any[]; gopCan: ReadonlySet<string>; caseThieu?: Parameters<typeof ganChuCaseThieu>[0]['caseThieu'] }): { added: number; ended: number } {
+  san?: { active: readonly any[]; gopCan: ReadonlySet<string>; caseThieu?: Parameters<typeof ganChuCaseThieu>[0]['caseThieu'] },
+  /** Đợt 24d: nơi cộng số Case mỗi người vừa đứng tên (tin nhận lớp). */
+  nhan?: NhanViec): { added: number; ended: number } {
   const conn = db();
   const keyOf = (userId: number, skill: string | null, isCore: boolean | number) => `${userId}|${skill ?? ''}|${isCore ? 1 : 0}`;
   const wanted = new Map(slots.map((s) => [keyOf(s.userId, s.skill, s.isCore), s] as const));
@@ -1263,7 +1272,7 @@ export function ghiPhanCong(p: Principal, classId: number, slots: SlotPhanCong[]
   /* GV-1 (N58, 7): đổi GVCN → người theo dõi nguồn `gvcn` của việc còn mở của em lớp này theo GVCN HIỆN TẠI (sau khi ghi dòng mới). */
   if (doiGvcn) theoGvcnCuaLop(classId);
   /* CV-LOI (A13): phân công vừa có người cho môn / GVCN → Case mở chưa có người phụ trách của lớp tự có chủ, cùng giao dịch, có lịch sử. */
-  if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
+  if (added) ganChuCaseThieu({ classId, actorId: p.userId, luc: nowIso(), nhan, ...(san?.caseThieu ? { caseThieu: san.caseThieu } : {}) });
   if (added || ended) ghiSoTheoLop(classId);   // SỔ NGHĨA VỤ: người chịu trách nhiệm bài của lớp đổi theo phân công
   if (added || ended) {
     const code = maLop ?? (conn.prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? null;

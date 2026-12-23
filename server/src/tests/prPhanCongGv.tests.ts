@@ -285,7 +285,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(JSON.stringify(one(`SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, id)) === truoc, 'ô điểm không đổi');
   }));
   check('A3 · B nhận MỘT thông báo phan_cong_moi (có số Case · PA); lưu lại cùng ô không báo lần hai', giuaTuan(() => {
-    paMoi(caseMoi(emX, 'listening', gA), gA);   // N140: Case không còn gì của A → thả ngay, tính vào thông báo
+    paMoi(caseMoi(emX, 'listening', gA), gA);   // N140: Case không còn gì của A → thả ngay, chờ B nhận (chuông "Nhận Case") — Đợt 24d: không tính vào tin nhận lớp
+    caseMoi(emX, 'listening', null);            // chưa có người → B đứng tên ngay
     const r = pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }] });
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: slotsCua(X) }] });
     const tb = all(`SELECT * FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi'`, gB);

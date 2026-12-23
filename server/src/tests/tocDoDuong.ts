@@ -2732,3 +2732,9 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
 export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150 };
+
+/**
+ * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.
+ * `mac`: trang + Đang SOS + lọc TVV (đo 13; trước 14) · `kemSos`: kèm số Đang SOS (đo 11; trước 18) · `tim`: đang tìm + Bộ lọc thêm (đo 11; trước 24).
+ */
+export const TRAN_LUOT_HV_LOP = { mac: 13, kemSos: 12, tim: 12 };

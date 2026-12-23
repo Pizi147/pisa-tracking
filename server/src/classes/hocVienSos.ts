@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { forbidden } from '../util.ts';
 import { can, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { metricSet } from '../worklist/metrics.ts';
-import { attemptsNewestFirst, evaluateAttemptRow, latestAttempts, type AttemptEval } from '../worklist/danhGia.ts';
+import { attemptsNewestFirst, evaluateAttemptRow, latestAttempts, studentsInScope, type AttemptEval } from '../worklist/danhGia.ts';
 import { loadBundle } from '../fasttrack/attempts.ts';
 import { allProgrammes, programmeByCode } from '../normal/regular.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
@@ -23,6 +23,7 @@ import { listCases, type MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo, docChiTietCase, viecTiepNguoi, type ViecTiepNguoi } from '../cases/caseLop.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
+import { lan } from './dongHocVien.ts';
 import { standingFor } from '../students/standing.ts';
 import { diemTuStanding, nhanLuot } from '../worklist/diemDong.ts';
 import { sauThiCuaEm } from '../loTrinh/thiThat.ts';
@@ -123,19 +124,31 @@ export const xemDuocSos = (p: Principal): boolean => vaiXemHocVien(p.roleKeys) !
 
 type LocSos = { phamVi?: string | null; branchId?: number | null; cnNho?: number | null; q?: string | null; tvv?: string | null };
 
-/** Tập em "Đang SOS" của trang (phạm vi, ô tìm) + lượt SOS từng em — phần chung của bảng (`dangSos`) và số trên tab (`demSos`). */
-function tapSos(p: Principal, f: LocSos) {
+/** Phạm vi của góc "Đang SOS": chi nhánh của tập SOS + lọc TVV. */
+function phamViSos(p: Principal, f: LocSos) {
   const vai = vaiXemHocVien(p.roleKeys);
-  if (!xemDuocSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
-  const homNay = demoToday();
   /* TVV mặc định "HV của tôi", CX mọi chi nhánh — như trang TVV / CX (OV-10b). */
   const muon = f.phamVi ?? (vai === 'tvv' ? 'cua-toi' : vai === 'cx' && !f.branchId ? 'tat-ca' : null);
-  const { dangDung, chiNhanh, phanCong, tvv } = phamViTrang(p, { ...f, phamVi: muon }, homNay);
-
-  /* SL2 (9.1-4): MỘT tập — `hv-sos-hien-tai` (cùng quyền `attempt.view`) giao phạm vi trang; lớp của dòng = lớp em ĐANG học (cùng cách chia cột SOS Tổng quan). */
-  const sos = metricSet(p, 'hv-sos-hien-tai', { branchId: dangDung === 'chi-nhanh' ? chiNhanh : null });
+  const { dangDung, chiNhanh, phanCong, tvv } = phamViTrang(p, { ...f, phamVi: muon }, demoToday());
   /* HV-LOC-TVV: "HV của tôi" hoặc ô TVV (một TVV / chưa có TVV) — cùng `emTheoTvv`. */
-  const theoTvv = dangDung === 'cua-toi' ? p.userId : tvv;
+  return { dangDung, phanCong, cnSos: dangDung === 'chi-nhanh' ? chiNhanh : null, theoTvv: dangDung === 'cua-toi' ? p.userId : tvv };
+}
+/* SL2 (9.1-4): MỘT tập — `hv-sos-hien-tai` (cùng quyền `attempt.view`) giao phạm vi trang; lớp của dòng = lớp em ĐANG học (cùng cách chia cột SOS Tổng quan). */
+const sosHienTai = (p: Principal, cnSos: number | null) => metricSet(p, 'hv-sos-hien-tai', { branchId: cnSos });
+
+/** Câu đọc của `tapSos` cho Học viên & Lớp gửi chung lượt mạng với trang (`kem` của `danhSachHocVienLop`). `emSos`: mọi HV được xét SOS. */
+export function docTapSos(p: Principal, f: LocSos): { emSos: () => readonly number[]; docSos: (() => unknown)[] } {
+  const pv = lan(() => phamViSos(p, f)), ids = () => sosHienTai(p, pv().cnSos).ids;
+  return { emSos: () => studentsInScope(p, pv().cnSos),
+    docSos: [() => lopCuaTap('hoc-vien', ids()), () => thongTinEm(p, ids()), () => { const t = pv().theoTvv; if (t !== null) emTheoTvv(t); }] };
+}
+
+/** Tập em "Đang SOS" của trang (phạm vi, ô tìm) + lượt SOS từng em — phần chung của bảng (`dangSos`) và số trên tab (`demSos`). */
+function tapSos(p: Principal, f: LocSos) {
+  if (!xemDuocSos(p)) throw forbidden('Đang SOS dành cho người theo dõi Case.');
+  const homNay = demoToday();
+  const { dangDung, phanCong, cnSos, theoTvv } = phamViSos(p, f);
+  const sos = sosHienTai(p, cnSos);
   docTruoc([() => lopCuaTap('hoc-vien', sos.ids), () => thongTinEm(p, sos.ids), () => theoTvv !== null && emTheoTvv(theoTvv)]);   // Đợt 20 Việc 3 (N387)
   const lop = lopCuaTap('hoc-vien', sos.ids);
   let ids = sos.ids;
