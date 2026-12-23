@@ -1,11 +1,13 @@
 import { db } from '../db.ts';
 import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
 import { bangLop, lopDayDu, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import { bangChiNhanh } from './bangChiNhanh.ts';
+import { gioHanLo } from './hanGio.ts';
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { tapDatMt, tapKqMt, tapThiThangNayLop, tapThiThangNayTvv } from '../phanTich/baoCao.ts';
 import type { MetricRow } from './metrics.ts';
@@ -130,20 +132,22 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
  * "Trao đổi với PH đúng hạn" (K6, `05` #12): việc Trao đổi với PH PHÁT SINH trong kỳ (tạo trong kỳ, không bị bỏ) — đúng hạn = đã báo, lần "đã báo" ≤ hạn; panel nêu "xong trễ n".
  * Mẫu 0 → web ghi "Chưa có dữ liệu". Chờ KQ / bước tiếp = chip Học viên & Lớp (`/tong-quan/hoc-vien`), web đọc thẳng.
  */
-type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null };
+type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null; ghiLuc: string | null; gio: string | null };
 function baoPhTrongKy(p: Principal, ky: { tu: string; den: string }): DongBaoPh[] {
   const ds = (db().prepare(
     `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.trang_thai AS trangThai,
-            (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngayBao
+            (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngayBao,
+            (SELECT l.ghi_luc FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao' ORDER BY l.ngay, l.id LIMIT 1) AS ghiLuc
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE (v.phu_trach_id = ? OR (v.phu_trach_id IS NULL AND s.consultant_user_id = ?)) AND s.status != 'finished'   -- NGHI-HOC-LUU-TRU: bỏ HV đã nghỉ học · rà 25/11 PR 2: người giữ như sổ đúng hạn (viecDaXong)
         AND v.trang_thai != 'bo' AND v.tao_luc >= ? AND v.tao_luc < ? ORDER BY v.han, v.id`,   // R1-L6: ngày tạo theo giờ VN · BAOPH-0 (N72 ⑤, PTA [XM] 1): MỌI việc TVV báo PH (cả nguồn Phối hợp) — một loại việc
   ).all(p.userId, p.userId, dauNgayVnUtc(ky.tu), dauNgayVnUtc(addDays(ky.den, 1))) as (DongBaoPh & { han_chon: string | null; loai: LoaiBaoPh })[]);
   /* HAN-BAO-PH (chủ SP 03/11, 17.3): "đúng hạn" so với HẠN HIỆU LỰC (hạn đã chọn, Quay lại học) — cùng hàm với Công việc / hồ sơ; một câu Tạm dừng. */
   const khoang = khoangTamDung([...new Set(ds.map((d) => d.hv))]);
-  return ds.map(({ han_chon, loai, ...d }) => ({ ...d, han: hanBaoPhHieuLuc(d.han, loai, khoang[d.hv], han_chon) }));
+  const gioHan = gioHanLo();   // N326: hạn có giờ → báo trễ trong ngày = xong trễ
+  return ds.map(({ han_chon, loai, ...d }) => { const han = hanBaoPhHieuLuc(d.han, loai, khoang[d.hv], han_chon); return { ...d, han, gio: gioHan('bao_ph', d.id, han) }; });
 }
-const dungHan = (d: DongBaoPh) => d.trangThai === 'xong' && !!d.ngayBao && d.ngayBao.slice(0, 10) <= d.han;
+const baoDungHan = (d: DongBaoPh) => d.trangThai === 'xong' && !!d.ngayBao && dungHan(d.han, d.gio, mocXong(d.ngayBao.slice(0, 10), d.ghiLuc));
 
 export function tongQuanTvv(p: Principal): { homNay: string; ky: { tu: string; den: string }; baoPh: { dung: number; tong: number; treXong: number }; thiThangNay: number } {
   if (!p.roleKeys.includes('consultant')) throw forbidden('Trang này dành cho TVV.');
@@ -153,7 +157,7 @@ export function tongQuanTvv(p: Principal): { homNay: string; ky: { tu: string; d
   const thi = tapThiThangNayTvv(p.userId).size;   // D-05: cùng định nghĩa "Thi tháng này" của QL (`tapThiThangNayLop`), khoanh theo HV của TVV
   return {
     homNay, ky: { tu: ky.tu, den: ky.den },
-    baoPh: { dung: ds.filter(dungHan).length, tong: ds.length, treXong: ds.filter((d) => d.trangThai === 'xong' && !dungHan(d)).length },
+    baoPh: { dung: ds.filter(baoDungHan).length, tong: ds.length, treXong: ds.filter((d) => d.trangThai === 'xong' && !baoDungHan(d)).length },
     thiThangNay: thi,
   };
 }
@@ -162,15 +166,15 @@ export function tongQuanTvv(p: Principal): { homNay: string; ky: { tu: string; d
 export function oTongQuanTvv(p: Principal, o: string): { n: number; tieuDe: string; rows: MetricRow[] } {
   if (!p.roleKeys.includes('consultant')) throw forbidden('Trang này dành cho TVV.');
   if (o !== 'bao-ph') throw badRequest('Số này không có ở Tổng quan.');
-  const ds = baoPhTrongKy(p, khoangMacDinh(demoToday())).sort((a, b) => Number(dungHan(a)) - Number(dungHan(b)) || a.han.localeCompare(b.han));
+  const ds = baoPhTrongKy(p, khoangMacDinh(demoToday())).sort((a, b) => Number(baoDungHan(a)) - Number(baoDungHan(b)) || a.han.localeCompare(b.han));
   const dd = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-  const tre = ds.filter((d) => d.trangThai === 'xong' && !dungHan(d)).length;
+  const tre = ds.filter((d) => d.trangThai === 'xong' && !baoDungHan(d)).length;
   return {
     n: ds.length,
-    tieuDe: t('Trao đổi với PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}', { dung: ds.filter(dungHan).length, tong: ds.length, tre }),
+    tieuDe: t('Trao đổi với PH đúng hạn · {dung}/{tong} việc · xong trễ {tre}', { dung: ds.filter(baoDungHan).length, tong: ds.length, tre }),
     rows: ds.map((d) => ({
       id: d.id, title: d.ten, href: `/hoc-vien/${d.hv}`,
-      sub: [bacNgan(d.nhan), t('hạn {ngay}', { ngay: dd(d.han) }), dungHan(d) ? t('Đúng hạn') : d.trangThai === 'xong' ? t('Xong trễ') : t('Chưa báo')].join(' · '),
+      sub: [bacNgan(d.nhan), t('hạn {ngay}', { ngay: dd(d.han) }), baoDungHan(d) ? t('Đúng hạn') : d.trangThai === 'xong' ? t('Xong trễ') : t('Chưa báo')].join(' · '),
     })),
   };
 }

@@ -10571,6 +10571,9 @@ await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY 
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 24a: gom lỗi phần máy chủ (hạn có giờ ở sổ nghĩa vụ, 7 ngày theo giờ VN, đổi GV rồi đổi về, đổi người Báo cáo PH). */
+const { runPrDot24aTests } = bocTep('prDot24a', await import('./prDot24a.tests.ts'));
+await runPrDot24aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
