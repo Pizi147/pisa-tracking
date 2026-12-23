@@ -16,7 +16,7 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
@@ -2476,10 +2476,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   const ve: string[] = [
     veToi(`SELECT 'bao_ph' AS loai, v.id AS id, v.student_id AS student_id, v.phu_trach_id AS phu_trach_id, v.giao_boi AS giao_boi, v.han AS han, v.han_chon AS han_chon, v.nhan AS nhan,
               v.phoi_hop_id AS ph_id, v.tinh_hinh_id AS th_id, CASE WHEN v.vi_pham_them IS NULL THEN v.bao_lai_cua ELSE -v.bao_lai_cua END AS bl, COALESCE(m.kind, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id)) AS kind, m.custom_name AS ten, ${MOI_SQL('v')} AS so_lan,   -- N223: ô so_lan của vế bao_ph = cờ nội dung mới (vế khác dùng ô này cho số khác)
-              /* TUYEN-2 (rà PTA #2273 P2-1): nguồn × đợt như /my-work theo luật (nguonBaoPh) — pb = lượt (MTn) của nguồn TVV · tao / phan = lớp MỚI lệnh chuyển lớp (N193; phan = JSON [mã, tuần vào], khác NULL = việc Chuyển lớp). */
+              /* TUYEN-2 (rà PTA #2273 P2-1): nguồn × đợt như /my-work theo luật (nguonBaoPh) — pb = lượt (MTn) của nguồn TVV · tao / phan = lớp MỚI lệnh chuyển lớp (N193; phan = JSON [mã, tuần vào, hướng, mã lớp cũ, lenh_mau], khác NULL = việc Chuyển lớp). */
               (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS pb,
               (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS tao,
-              CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
+              CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau, l.huong, (SELECT n.code FROM classes n WHERE n.id = l.lop_nguon_id), v.lenh_mau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
               NULL AS vai_id, NULL AS bo_trong,   -- N297: dòng Công việc không mang ngày giờ họp
               ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} AS quay_lai,   -- rà 25/11 PR 2 (N34 ③): Trao đổi với PH = sự kiện Tạm dừng / Quay lại (JSON, khoangTuSuKien); Vận hành dùng cột này cho tên HV
               CASE WHEN v.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} THEN 'gvcn' ELSE 'gv' END END AS cho   -- N295 ⑭ (chữ, không trùng cho = 1 của Vận hành)
@@ -2771,7 +2771,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     const han = hanBaoPhHieuLuc(r.han, loaiPh, khoangTuSuKien(r.quay_lai), r.han_chon);
     const nhan = r.ph_id || r.th_id ? r.nhan : r.kind ? `${nhanLoaiXuLy(r.kind, r.ten ?? null)}${r.bl ? (r.bl < 0 ? ' bổ sung' : ' đã thu hồi') : ''}`   /* N159: bl âm = việc Báo PH bổ sung (vế UNION giữ số cột) */ : r.nhan;
     const meeting = r.ph_id != null && !laViecTvvBaoPh(r.kind ?? '');   // BAOPH-0: Trao đổi gia đình / kết quả Test là Trao đổi với PH thường
-    const [lopMoi, tuan] = r.phan != null ? JSON.parse(r.phan) as [string?, string?] : [];
+    const [lopMoi, tuan, huong, lopCu, mau] = r.phan != null ? JSON.parse(r.phan) as (string | undefined)[] : [];
     const g = meeting ? null : nguonBaoPh({ phKind: r.ph_id != null ? r.kind : null, phLuot: r.pb ?? null, nhan: r.nhan, lenh: r.phan != null, tuan, lopMoi: r.tao && lopMoi ? { id: r.tao, code: lopMoi } : null });
 
     /* N126 ⑰b: "về gì" cùng hàm dòng theo luật (`viecBaoPhCuaToi`): SOS có lượt, vi phạm "Vi phạm · {bậc}", tình hình / chuyển lớp nhãn máy ghi. */
@@ -2780,6 +2780,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       ...chung, ...(g?.lop ? { classId: g.lop.id, classCode: g.lop.code } : {}),
       _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.so_lan,
         loai: loaiBaoPh({ phoiHopId: r.ph_id, phKind: r.kind, lenhChuyenId: r.phan != null ? 1 : null, tinhHinhId: r.th_id, nhacNhoId: r.kind ? null : 1 }) },   // N301: không bậc, không nguồn khác = nhắc nhở   // N223: gom theo em (`gomBaoPhTheoEm`)
+      ...(r.phan != null ? { nhomChuyenLop: nhomChuyenLopCua({ lopId: r.tao, ma: lopMoi, tuan, huong, nguon: lopCu, mau }, today) } : {}),   // Đợt 16: gộp như dòng theo luật
       key: `bao-ph:${r.id}`, group: meeting ? 'phoi_hop_tvv' : 'bao_ph_yt', urgency: r.cho ? 'normal' : urgencyOf(han, today),   /* `quaHanBaoPh`: đang chờ GV sửa không quá hạn */ contextLabel: meeting ? null : ve,
       reason: meeting ? `Đã có kết quả ${nhan} — báo PH kết quả buổi họp và ghi lại` : 'Báo phụ huynh và ghi kết quả',   // B5-04: sinh khi GĐCN/CX ghi kết quả họp
       tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? null : `Trao đổi với PH · ${ve}`,

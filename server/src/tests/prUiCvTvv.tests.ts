@@ -80,16 +80,16 @@ export async function runPrUiCvTvvTests(t: any) {
       }
     });
 
-    await checkAsync('UICV-3 · Trao đổi với PH hai HV cùng lớp = MỘT dòng gộp (CV-M1); dòng mang viecId, không đếm lần (CV-M2)', async () => {
+    await checkAsync('UICV-3 · Trao đổi với PH hai HV cùng lớp = hai dòng (Đợt 16); dòng mang viecId, không đếm lần (CV-M2)', async () => {
       const a = tvvMoi();
       const e1 = moiEm(a), e2 = moiEm(a);
       const v1 = xuLy(e1); xuLy(e2);
       conn.prepare(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, 'Không nghe máy', ?, ?)`).run(v1.viecId, TODAY, a.userId, new Date().toISOString());   // CV-M2: dữ liệu cũ
       xoaNho();
       const dong = ((await goi(a.userId, '/my-work')).json.dong as any[]).filter((x) => x.group === 'bao_ph_yt');
-      /* CV-M1 (N109 ⑤, thay UI-CV-TVV "mỗi HV một dòng"): hai HV cùng lớp + người MỘT dòng gộp, mỗi HV vẫn một việc (viecId riêng). */
-      assert(dong.length === 1 && dong[0].con?.length === 2 && dong[0].con.every((x: any) => x.viecId), 'một dòng gộp: ' + JSON.stringify(dong.map((x) => x.key)));
-      const d1 = dong[0].con.find((x: any) => x.studentId === e1);
+      /* Đợt 16 (N374, thay CV-M1): hai HV cùng lớp + người vẫn mỗi HV một dòng (viecId riêng). */
+      assert(dong.length === 2 && dong.every((x: any) => x.viecId && !x.con), 'hai dòng: ' + JSON.stringify(dong.map((x) => x.key)));
+      const d1 = dong.find((x: any) => x.studentId === e1);
       assert(d1.soLanThu === undefined && d1.statusLabel === 'Chưa hoàn thành' && d1.actionLabel === 'Ghi báo PH', JSON.stringify(d1));   // CV-M2 (N100): không đếm lần
     });
 
