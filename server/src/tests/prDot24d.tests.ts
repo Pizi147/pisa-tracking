@@ -152,4 +152,43 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     bang(k.ok, [l1], JSON.stringify(k.failed));
     bang(tinNhan(y.A, y.X).map((n) => n.title), ['Sắp nhận 1 HV vào lớp MB D24D-Y'], 'HV sẽ vào lớp thật');
   }));
+
+  /* ------------------------------------------------------------------ Lỗi 4 + 5 · lộ trình cũ ở hồ sơ HV */
+  console.log('\nĐỢT 24d — lỗi 4, 5: quyền nhập thi thật và tên GVCN của lộ trình cũ');
+  const profile: any = await import('../students/profile.ts');
+  const tt: any = await import('../loTrinh/thiThat.ts');
+  const tk: any = await import('../loTrinh/tongKet.ts');
+  const { ghiBanChup }: any = await import('../loTrinh/banChup.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const vai = (u: number) => { xoaNho(); return loadPrincipal(u); };
+  /** HV học xong LT1 ở lớp X (GVCN A, R = C), nay học lộ trình thứ hai ở lớp Y (GVCN khác). */
+  const haiLoTrinh = () => {
+    const x = dung(), y = dung('MB D24D-Y'), nay = addDays(TODAY, -3);
+    const cu = get('SELECT id FROM learning_cycles WHERE student_id = ?', x.hv).id as number;
+    chay(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE id = ?`, nay, cu); xoaNho();
+    ghiBanChup(conn, [cu], { lyDo: 'lo_trinh_moi', ngay: nay, routeMoi: 'LT2' });
+    chay(`UPDATE enrollments SET status = 'completed', ended_at = ? WHERE student_id = ?`, nay, x.hv);
+    chay(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`, x.hv, y.X, nay, NOW);
+    const moi = Number(chay(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, start_period_id, started_at, status, created_at) VALUES (?,2,'LT2','FT',7,?,?, 'active', ?)`, x.hv, week.ensurePeriod(start).id, nay, NOW).lastInsertRowid);
+    xoaNho();
+    return { x, y, cu, moi };
+  };
+  const co = (u: number, sid: number, cy: number) => profile.studentProfile(vai(u), sid, cy).viewer.coTheNhapThiThat as boolean;
+  check('D24d-4 · hồ sơ HV đang học: cờ nhập thi thật theo lộ trình đang xem, khớp quyền máy chủ (GV, GVCN lớp cũ chỉ có ở lộ trình cũ; GV lớp mới không có ở lộ trình cũ)', () => thu(() => {
+    const { x, y, cu, moi } = haiLoTrinh();
+    const may = (u: number, cy: number) => { const p = vai(u); return tt.coTheNhapThiThat(p, { id: cy, student_id: x.hv }) as boolean; };
+    for (const [ten, u, o] of [['GV R lớp cũ', x.C, [true, false]], ['GVCN lớp cũ', x.A, [true, false]], ['GV R lớp mới', y.C, [false, false]]] as const) {
+      bang([may(u, cu), may(u, moi)], o, `${ten}: quyền máy chủ`);
+      bang([co(u, x.hv, cu), co(u, x.hv, moi)], o, `${ten}: cờ hồ sơ`);
+    }
+    let maLoi = 0; try { tt.datKetQuaThiThat(vai(y.C), cu, { ngayThi: addDays(TODAY, -4), l: 6, r: 6, w: 6, s: 6 }); } catch (e: any) { maLoi = e.status; }
+    bang(maLoi, 403, 'GV lớp mới vẫn bị chặn');
+  }));
+  check('D24d-5 · danh sách lộ trình của HV: lộ trình đã đóng kèm tên GVCN lớp cuối (đúng tên ở Tổng kết), không thêm câu', () => thu(() => {
+    const { x, cu, moi } = haiLoTrinh();
+    const ds = tk.cacLoTrinh(QL, x.hv);
+    const ten = get('SELECT full_name t FROM users WHERE id = ?', x.A).t;
+    bang(ds.map((d: any) => [d.id, d.gvcn]), [[moi, null], [cu, ten]], 'GVCN');
+    bang(tk.tongKetLoTrinh(QL, cu).gvcn, ten, 'Tổng kết');
+  }));
 }
