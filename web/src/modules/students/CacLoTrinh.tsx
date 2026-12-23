@@ -26,7 +26,7 @@ export type DongCacLoTrinh = {
 const LT_CHON = ROUTE_LO_TRINH_MOI.filter((k) => k !== ROUTE_KHAC);
 
 /** Tên lộ trình. N317 ⑥ (K4, K5): lộ trình FT đã kết thúc ghi nhầm — bấm tên mở LT1 · LT2 · RF ngay dưới, chọn là lưu, "✓ Đã lưu · Hoàn tác" tại chỗ, sửa lại được. */
-function TenLoTrinh({ d, onDoi }: { d: DongCacLoTrinh; onDoi: () => void }) {
+export function TenLoTrinh({ d, onDoi }: { d: DongCacLoTrinh; onDoi: () => void }) {
   const toast = useToast();
   const [mo, setMo] = useState(false);
   const [dang, setDang] = useState(false);
