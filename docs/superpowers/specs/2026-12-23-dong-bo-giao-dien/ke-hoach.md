@@ -15,13 +15,14 @@
 4. Luật đã chốt ở `DESIGN.md` (V6, NH1–NH10, V1–V23) và `plan.md` 1.6 không hỏi lại. Chỉ đề xuất chỗ chưa có luật (bảng ở bước 2).
 5. Máy tính là chính: 1440, xem lại 1280; tối và sáng. Không làm 375.
 6. Không commit ảnh; không ghi tên thật HV vào tệp; không deploy, không DB thật, không `.env`.
+7. **Panel công việc giữ bố cục** (chủ SP 23/12 chiều, N372): thứ tự khối, vị trí nút, mọi thao tác như nay; chỉ đổi hình ảnh (màu, bo góc, nút, khoảng cách) theo bảng mẫu. Ý làm gọn hơn, rõ hơn: vẽ thành đề xuất riêng ở bước 2, chủ SP chọn mới làm.
 
 ## Nhánh
 
 | Việc | Cách |
 |---|---|
 | Tên | `giao-dien-dong-bo`, worktree `.claude/worktrees/giao-dien-dong-bo`, tách từ `origin/main`. Dùng chung cho Hồ sơ HV mới và đồng bộ toàn web |
-| Kéo main vào | `git fetch origin main` rồi `git merge origin/main`, sau MỖI đợt code vào main (13, 14, 15, phần máy chủ Hồ sơ HV). Không rebase nhánh này. PR chỉ có tài liệu thì không cần kéo |
+| Kéo main vào | `git fetch origin main` rồi `git merge origin/main`, sau MỖI đợt code vào main (13, 14, 15). Không rebase nhánh này. PR chỉ có tài liệu thì không cần kéo |
 | Khi trùng | Logic, quyền, chữ theo main; hình ảnh theo nhánh. Gộp xong chạy `tsc -p tsconfig.web.json --noEmit` và mở lại màn vừa trùng |
 | Đẩy lên GitHub | Được, để giữ bản dự phòng. Chưa mở PR |
 | PR | Một PR ở cuối, chủ SP duyệt ảnh rồi mới gộp |
@@ -71,6 +72,7 @@ Vai: GV, GVCN, TVV, Head, GĐCN, CX, BPXL, Admin, QT; mỗi vai chỉ mở màn 
 
 - [ ] Vẽ `thiet-ke/v60/dong-bo.html`. Phần đầu: thành phần chung, mỗi cái đủ thường / rê / bàn phím / bấm / tắt. Phần sau: bốn màn trước | sau: Công việc, hồ sơ lớp, Test, Quản trị.
 - [ ] Hai phương án (K16): ① đúng hệ hiện có, chỉ dọn lệch; ② áp thêm điểm hình ảnh của bản C ra các màn. Nói rõ khuyên cái nào.
+- [ ] Panel công việc: vẽ riêng một cặp trước | sau CHỈ đổi hình ảnh, cạnh đó là các đề xuất gọn hơn, đánh số để chủ SP chọn từng ý.
 - [ ] Chạy máy kiểm và `unslop` trên mockup, gửi chủ SP ảnh. **Dừng, chờ duyệt.**
 
 Chỗ chưa có luật, bảng mẫu phải trả lời:
@@ -87,8 +89,8 @@ Chỗ chưa có luật, bảng mẫu phải trả lời:
 
 ## Bước 3 · Hồ sơ HV mới
 
-Theo kế hoạch riêng, PTA viết khi `thiet-ke.md` của Hồ sơ HV xong. Làm trên cùng nhánh, được bắt đầu trong lúc chờ duyệt bảng mẫu.
-PTA lo phần máy chủ (dữ liệu cắt đúng một lộ trình, nguồn của "Cần chú ý", Hoàn tác bước tiếp kèm Case). Phần này chỉ thêm, màn cũ không đổi, đi PR riêng vào main rồi nhánh kéo về. Trong lúc chờ, dựng màn bằng dữ liệu mẫu đúng hình dạng đã chốt trong kế hoạch.
+Làm trên cùng nhánh, bắt đầu được ngay, không chờ duyệt bảng mẫu.
+Kế hoạch: `../2026-12-22-ho-so-hv-hanh-trinh/ke-hoach.md`, tám phần. **Không cần phần máy chủ** (PTA tra code 23/12, N373): mọi dữ liệu đã có ở các đường API hiện tại. Phần 8 (lộ trình cũ) chờ Đợt 13 vào main.
 
 ## Bước 4 · Đồng bộ toàn web
 
@@ -123,4 +125,4 @@ RAM trống khoảng 1–2 GB, hai đợt code đang chạy. Bước 1, 2: một
 
 ## PTA giữ
 
-Phần máy chủ, API, quyền, migrate của Hồ sơ HV; mọi dòng ở mục "Chuyển PTA"; đưa Đợt 13, 14, 15 vào main; xếp lượt check; rà code; gộp PR sau khi chủ SP duyệt.
+Mọi dòng ở mục "Chuyển PTA"; đưa Đợt 13, 14, 15 vào main; xếp lượt check; rà code; gộp PR sau khi chủ SP duyệt.
