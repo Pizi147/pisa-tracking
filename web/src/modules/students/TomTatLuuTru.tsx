@@ -10,7 +10,7 @@ import { TenLoTrinh, chuKetQuaGon, type DongCacLoTrinh } from './CacLoTrinh.tsx'
  * TÓM TẮT HỒ SƠ LƯU TRỮ (P7, mockup V6 `trang-thai-hv.html` k6, GPT 7): MỘT dòng dưới tên — lộ trình gần nhất · Target · thi thật · kết quả · ngày kết thúc —
  * đọc CÙNG nguồn khối "Các lộ trình" (`/students/:id/lo-trinh`, bản chụp từng lộ trình), không thêm câu đọc riêng. Chi tiết vẫn ở "Lộ trình & lớp" như cũ.
  */
-export function TomTatLuuTru({ studentId, target, kck, ketThuc, onDoi }: { studentId: number; target: number | null; kck: boolean; ketThuc: string | null; /** Vừa sửa nhãn lộ trình ghi nhầm (N317 ⑥). */ onDoi: () => void }) {
+export function TomTatLuuTru({ studentId, target, kck, ketThuc, coDuong, onDoi }: { /** Đường tới Target vẽ ngay dưới: Target, thi thật, kết quả đọc ở đó. */ coDuong?: boolean; studentId: number; target: number | null; kck: boolean; ketThuc: string | null; /** Vừa sửa nhãn lộ trình ghi nhầm (N317 ⑥). */ onDoi: () => void }) {
   const { homNay } = useNgayNghiepVu();
   const { data } = useApi<DongCacLoTrinh[]>(`/students/${studentId}/lo-trinh`, [studentId]);
   const g = data?.[0];
@@ -23,9 +23,9 @@ export function TomTatLuuTru({ studentId, target, kck, ketThuc, onDoi }: { stude
   return (
     <div className="hs-tt" aria-label={t('Tóm tắt hành trình')}>
       {o(t('Lộ trình gần nhất'), <>{g.suaLt ? <TenLoTrinh d={g} onDoi={onDoi} /> : dich(g.ten)}{g.lop && ` · ${g.lop}`}</>)}
-      {tg && o('Target', tg)}
-      {bt?.ngayThi && o(t('Thi thật'), ngay(bt.ngayThi, homNay))}
-      {bt ? <Nhan tone={bt.ketLuan === 'reached' ? 'doing' : bt.ketLuan === 'not_reached' ? 'bad' : 'muted'}>{dich(bt.daXong)}</Nhan>
+      {!coDuong && tg && o('Target', tg)}
+      {!coDuong && bt?.ngayThi && o(t('Thi thật'), ngay(bt.ngayThi, homNay))}
+      {coDuong && bt?.ngayThi ? null : bt ? <Nhan tone={bt.ketLuan === 'reached' ? 'doing' : bt.ketLuan === 'not_reached' ? 'bad' : 'muted'}>{dich(bt.daXong)}</Nhan>
         : g.ketQua && <Nhan tone={g.ketQua.tone}>{chuKetQuaGon(g.ketQua)}</Nhan>}
       {ketThuc && o(t('Kết thúc'), ngay(ketThuc, homNay))}
     </div>

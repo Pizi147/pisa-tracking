@@ -535,8 +535,9 @@ async function runTask6(t: YThucTestKit, d: any) {
   });
 
   check('S6F-b (6) · web: ba nơi hiện chữ qua chuTuanHoc(…, dangDung); Ngăn Case, hàng Case/PA bảng kỹ năng, thẻ PA Ngăn Case: HV Tạm dừng → mọi hạn thành nhãn Tạm dừng', () => {
-    for (const f of ['web/src/modules/students/DauHoSo.tsx', 'web/src/modules/students/ChuyenLopPanel.tsx']) {   // P9b R5.3: TransitionPanel đã gỡ
-      assert(/chuTuanHoc\([^)]*\.dangDung\)/.test(doc(f)), `${f}: chưa truyền dangDung`);
+    /* N373: tuần học của hồ sơ HV dời từ DauHoSo lên tab lộ trình (StudentDetailPage). */
+    for (const f of ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/students/ChuyenLopPanel.tsx']) {   // P9b R5.3: TransitionPanel đã gỡ
+      assert(/chuTuanHoc\([^)]*\.dangDung\)|\.dangDung \? chuTuanHoc\([^)]*, true\)/.test(doc(f)), `${f}: chưa truyền dangDung`);
     }
     const ngan = doc('web/src/modules/students/NganCase.tsx');
     /* CASE-PA-UI (v16): đầu panel chỉ một chip hạn của việc tiếp (không còn dòng "hạn báo kết quả" của cả Case). */

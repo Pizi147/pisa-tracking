@@ -1,7 +1,7 @@
 # Kiểm kê giao diện toàn web (bước 1, N372)
 
 Đo 23/12/2026 trên main `cad9cf450`, bản chép dữ liệu, 1440 tối, mười vai (GV, GVCN, Head, GĐCN, TVV, Lead TVV, CX, BPXL, Admin, QT). 24.064 chỗ bấm được, 323 kiểu. Rê chuột và viền bàn phím đo bằng trạng thái ép của trình duyệt.
-Chỉ ghi hình ảnh. Bố cục panel công việc giữ nguyên (chủ SP 23/12). Cột "Sửa ở": **chung** = một chỗ, cả web đổi theo; **màn** = phải mở từng tệp.
+Chỉ ghi hình ảnh. **Chủ SP chốt v60 (23/12 chiều):** "mọi thứ tiếp tục làm như bạn đang dự định, chỉ trừ phần panel công việc, giữ giao diện như hiện nay nhưng thêm đề xuất 2 và 3 nhé". Nghĩa là: các màn theo phương án ②; **panel công việc giữ nguyên cả bố cục và hình ảnh**, chỉ thêm đề xuất 2 (điểm thành năm ô) và 3 (nhận xét hai cột), không làm đề xuất 1. Bước 4.1 đổi thành phần chung thì panel công việc giữ giá trị cũ. Cột "Sửa ở": **chung** = một chỗ, cả web đổi theo; **màn** = phải mở từng tệp.
 
 ## A. Thành phần chung
 
