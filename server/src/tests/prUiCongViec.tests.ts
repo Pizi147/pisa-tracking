@@ -102,4 +102,14 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     assert(ham.includes("viec: [tenCot(d) === ten ? '' : ten, d.trangThai === 'bo' ? dich(d.nhanTrangThai) : ''].filter(Boolean)"), 'cột Việc còn ghép thêm chữ ngoài tên việc và "đã bỏ"');
     assert(ham.includes('const [, ...nguoi]') && ham.includes("nguoi.join(' · ')"), 'cột Phụ trách mất người tách từ nhãn máy chủ');
   });
+  check('Đợt 12 mục 2 (F3) · xem hồ sơ HV nhờ lớp cũ / lớp sắp vào: web không gọi danh sách lớp đang học (người xem không có quyền lớp đó → 403)', () => {
+    const s = fs.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8');
+    const i = s.indexOf('dsDuPhong={');
+    assert(i > 0 && s.slice(i, s.indexOf('/roster?', i)).startsWith('dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async'), 'danh sách dự phòng vẫn gọi roster khi người xem chỉ có quyền lớp cũ / lớp sắp vào');
+  });
+  check('Đợt 12 mục 22 (U5) · chỉ lọc lớp (không gõ tìm, đang xem Chưa hoàn thành): cột trái không thêm mục chỉ có việc đã xong', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
+    const dong = s.split('\n').find((l) => l.includes('for (const k of thuTuTab)') && l.includes('demDx?.[k]')) ?? '';
+    assert(dong.includes("((tim || tt !== 'chua') && (demDx?.[k] ?? 0) > 0)"), `mục chỉ có việc đã xong vẫn tự thêm khi lọc lớp: ${dong.trim()}`);
+  });
 }
