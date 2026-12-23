@@ -122,3 +122,11 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 4. Phép kiểm cỡ chữ K-CHU-1 đã nới cho lớp `.hs-` (15 · 18 · 21 · 52) theo mockup v57; `DESIGN.md` phần cỡ chữ cần ghi thêm ngoại lệ này ở bước 4.0.
 5. Case: `attemptId` luôn bị dời sang lượt mới nhất (`server/src/cases/sos.ts`), nên web phải suy lượt mở Case từ `attempts` + `openedOn` (`luotMoCase` trong `shared/domain/catLoTrinh.ts`; đối chiếu bản chép: đúng 1515, sai 44). Muốn đúng hết thì máy chủ gửi thẳng lượt lúc mở.
 6. Tab "Lộ trình & lớp" đổi tên thành "Hành trình" chỉ ở trang Hồ sơ HV; `HO_SO_TAB_LABEL` và hướng dẫn trong app (`shared/huongDan/`) còn tên cũ và khối "Các lộ trình", sửa chung khi viết lại hướng dẫn.
+7. Khung thi thật: cờ `viewer.coTheNhapThiThat` (`server/src/students/profile.ts`) hẹp hơn quyền ghi thật với HV đang học, nên có người lưu được qua Công việc mà ở hồ sơ không thấy nút. Web theo cờ; muốn khớp thì sửa ở máy chủ.
+8. Khung thi thật: Hoàn tác của "Học tiếp" có đổi lớp dùng bản chụp `dao` máy chủ trả về lúc lưu; mở lại trang thì chỉ còn đường sửa lựa chọn. Muốn Hoàn tác được sau khi mở lại thì máy chủ phải giữ bản chụp.
+
+## Để làm ở Bước 4 (thấy khi dựng Hồ sơ HV)
+
+- Biểu tượng Case = phao, Ý thức = tam giác cảnh báo, thi thật = cờ (mockup v57, đã dùng ở "Cần chú ý"); Công việc còn dùng cờ cho Case, khiên cho Ý thức. Đổi ở `DUONG_IC` (`DanhSachViec.tsx`) rồi bỏ `NET` ở `CanChuY.tsx`.
+- Nút ‹ n/N › của Hồ sơ HV đã sang phải, cạnh "Ghi tiến độ"; Hồ sơ lớp và các trang chi tiết khác còn cạnh tên. Dời chung ở `ThanhTruocSau.tsx` rồi bỏ `.hs-dau-trang [role=group]`.
+- Dòng kết quả khoá cũ ở lớp thường (`KetLuanKhoa`) còn nền tối hơn thẻ khác: làm ở phần 8.
