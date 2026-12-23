@@ -5,7 +5,7 @@
  */
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
-import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
+import { lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { daQuaHan, hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -42,18 +42,13 @@ export function thiTruocCua(c: { id: number; route?: string | null; student_id: 
   return r ? { cycleId: r.id, l: r.l, r: r.r, w: r.w, s: r.s, ngay: r.ngay ?? null } : null;
 }
 
-/** Lớp CUỐI của lộ trình: bản chụp mới nhất → lượt có lớp mới nhất → ghi danh mới nhất. */
-export function lopCuoiCuaLoTrinh(cycleId: number): number | null {
-  const conn = db();
-  return (conn.prepare('SELECT class_id AS id FROM ban_chup_lo_trinh WHERE cycle_id = ? AND class_id IS NOT NULL ORDER BY lan DESC LIMIT 1').get(cycleId) as any)?.id
-    ?? (conn.prepare(`SELECT class_id AS id FROM assessment_attempts WHERE cycle_id = ? AND class_id IS NOT NULL AND kind != 'mt0' ORDER BY id DESC LIMIT 1`).get(cycleId) as any)?.id   // PR-MT0: MT0 mang lớp thường cũ
-    ?? (conn.prepare(`SELECT e.class_id AS id FROM enrollments e JOIN learning_cycles c ON c.student_id = e.student_id WHERE c.id = ? ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(cycleId) as any)?.id
-    ?? null;
-}
+/** Để ở `yThuc/access.ts` (quyền vi phạm lộ trình cũ cũng hỏi, tránh nạp vòng). */
+export { lopCuoiCuaLoTrinh };
 
 /**
  * Ai được nhập: người sửa hồ sơ em như thường (`student.edit`: GVCN đang dạy, Quản lý, Quản trị; OV-8b: TVV / CX `student.edit_more`) VÀ — ngoại lệ DUY NHẤT trên hồ sơ chỉ xem —
  * GVCN của lớp cuối của lộ trình (kể cả lớp đã kết thúc, em đã Kết thúc học / Lưu trữ) và Quản lý chi nhánh.
+ * N363 (chủ SP 23/12): lộ trình đã kết thúc → mọi GV đang phân công ở lớp cuối đó cũng nhập được (chỉ mở thêm, không bớt ai).
  */
 export function coTheNhapThiThat(p: Principal, c: { id: number; student_id: number }): boolean {
   return coTheNhapThiThatVai(p, c) || duocGiao(p, 'thi_that', c.id);   // LPB-1 (N73 ⑤): người được giao đúng lộ trình này (hỏi SAU quyền vai)
@@ -64,11 +59,13 @@ function coTheNhapThiThatVai(p: Principal, c: { id: number; student_id: number }
   if ([PERMISSIONS.STUDENT_EDIT, PERMISSIONS.CYCLE_EDIT, PERMISSIONS.STUDENT_EDIT_MORE].some((q) => can(p, q, { studentId: c.student_id }))) return true;
   /* RA-2511 Q4 (chủ SP 25/11): Admin chi nhánh của em cũng nhập (việc vẫn ở TVV theo N6 — `sauThiCuaEm` không đổi). */
   if (laAdminCua(p, { studentId: c.student_id })) return true;
-  return laGvcnLopCuoi(p, c.id);
+  return laGvcnLopCuoi(p, c.id, true);
 }
-function laGvcnLopCuoi(p: Principal, cycleId: number): boolean {
+/** `gvLtCu` (N363): lộ trình đã kết thúc thì tính cả GV bộ môn của lớp cuối. */
+function laGvcnLopCuoi(p: Principal, cycleId: number, gvLtCu = false): boolean {
   const lop = lopCuoiCuaLoTrinh(cycleId);
-  return !!lop && !!db().prepare(`SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND is_core = 1 AND status = 'active'`).get(p.userId, lop);
+  return !!lop && !!db().prepare(`SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND status = 'active'
+    AND (is_core = 1${gvLtCu ? " OR EXISTS (SELECT 1 FROM learning_cycles WHERE id = ? AND status != 'active')" : ''})`).get(p.userId, lop, ...(gvLtCu ? [cycleId] : []));
 }
 /**
  * OV-13q → SV-TVV-VIEC: ai GIA HẠN được — chỉ "chờ bước tiếp" (người chọn được bước tiếp, cùng `coTheChon` của Bước tiếp: QL / QT / TVV / CX; em ở Lưu trữ thêm Admin — N224 ①).

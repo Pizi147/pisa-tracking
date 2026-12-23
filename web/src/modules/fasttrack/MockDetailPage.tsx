@@ -351,13 +351,13 @@ export default function MockDetailPage() {
         </div>
       )}
 
-      {/* N198: lộ trình đã kết thúc — dải mảnh như "Đã huỷ": MT chỉ xem, trừ Head / Quản trị (máy chủ chặn lúc ghi). */}
+      {/* N198: lộ trình đã kết thúc — dải mảnh như "Đã huỷ": N363: điểm sửa được bởi GV, GVCN lớp đó, Head, Quản trị (máy chủ chặn lúc ghi). */}
       {d.loTrinh?.dong && !cancelled && !daXoa && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
           style={{ borderColor: 'var(--line-strong)' }}>
           <span className="font-semibold text-slate-100">{t('Lộ trình {lt} đã kết thúc', { lt: d.loTrinh.nhan })}</span>
           <span className="min-w-0 break-words text-slate-400">
-            {d.loTrinh.choDiem ? t('Còn chờ điểm — nhập đủ thì chỉ Head hoặc Quản trị sửa.') : d.loTrinh.chiXem ? t('Chỉ Head hoặc Quản trị sửa được.') : t('Sửa có ghi nhật ký.')}
+            {d.loTrinh.choDiem ? t('Còn chờ điểm.') : d.loTrinh.chiXem ? t('GV lớp đó, GVCN, Head hoặc Quản trị sửa được.') : t('Sửa có ghi nhật ký.')}
           </span>
         </div>
       )}

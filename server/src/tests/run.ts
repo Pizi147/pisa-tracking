@@ -10339,6 +10339,9 @@ await runPrSuaViecXongTests({ check, assert, conn, TODAY, P, addDays } as any);
 /* N198 (NV báo, chủ SP 10/12): MT lộ trình FT đã kết thúc chỉ xem (trừ Head / QT), ô chưa thi không còn nợ điểm. */
 const { runPrN198Tests } = bocTep('prN198', await import('./prN198.tests.ts'));
 await runPrN198Tests({ check, checkAsync, assert, conn, P, TODAY, classId } as any);
+/* Đợt 13 (chủ SP 23/12, N362–N367): sửa lộ trình cũ, Mô tả trước PA, Lưu trữ theo lớp, mục nhỏ. */
+const { runPrDot13Tests } = bocTep('prDot13', await import('./prDot13.tests.ts'));
+await runPrDot13Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày tự đóng (thử · ghi · mở lại); việc học thuật không cho CX. */
 const { runPrN203Tests } = bocTep('prN203', await import('./prN203.tests.ts'));
 await runPrN203Tests({ check, assert, conn, P, TODAY } as any);

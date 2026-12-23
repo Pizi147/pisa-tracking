@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import { loi } from '../util.ts';
-import { laHeadQtCua, type Principal } from '../permissions.ts';
+import { laHeadQtCua, teachesClass, type Principal } from '../permissions.ts';
 import { nhanLoTrinhMt } from '../../../shared/domain/index.ts';
 
 /**
@@ -10,6 +10,7 @@ import { nhanLoTrinhMt } from '../../../shared/domain/index.ts';
  * như lộ trình đang chạy tới khi đủ điểm (cờ `o_cho_tu` hết), rồi mới chỉ xem. Lượt chưa tới tuần đã huỷ lúc kết thúc (`huyMtLoTrinhDong`).
  * Dữ liệu cũ (chủ SP 10/12, "Theo đề xuất" PTA): lộ trình kết thúc TRƯỚC ngày deploy (`ended_at` < mốc) không có "chờ điểm" — lượt dở của nó không hiện lại là việc,
  * Head / QT vẫn nhập tay. Mốc = ngày migrate chạy lần đầu (`migratePrN199`), DB mới '' (luật áp từ đầu); thiếu khoá cũng coi như ''.
+ * N363 (chủ SP 23/12, sửa N198): ĐIỂM của lượt đó GV / GVCN đang phân công ở lớp ghi trên lượt cũng sửa được (`diem`); dời tuần, tạo lượt, bỏ kỹ năng… vẫn chỉ Head + Quản trị.
  */
 
 import { KHOA_MOC_N199, MOC_N199_SQL } from './mocN199.ts';
@@ -32,9 +33,10 @@ export const choDiemLtDong = (a: LuotLt): boolean =>
 /** Lượt chỉ xem: lộ trình đã kết thúc, không còn chờ điểm. */
 export const luotLtChiXem = (a: LuotLt): boolean => luotLtDong(a) && !choDiemLtDong(a);
 
-/** Người xem bị khoá sửa lượt này (chỉ xem, không phải Head / Quản trị của lớp). */
-export const khoaLtDong = (p: Principal, a: LuotLt & { class_id?: number | null; student_id?: number | null }): boolean =>
-  luotLtChiXem(a) && !laHeadQtCua(p, a.class_id ? { classId: a.class_id } : { studentId: a.student_id ?? null });
+/** Người xem bị khoá sửa lượt này (chỉ xem, không phải Head / Quản trị của lớp). `diem`: riêng ghi / sửa / xoá / khôi phục điểm — thêm GV, GVCN của lớp đó (N363). */
+export const khoaLtDong = (p: Principal, a: LuotLt & { class_id?: number | null; student_id?: number | null }, diem = false): boolean =>
+  luotLtChiXem(a) && !laHeadQtCua(p, a.class_id ? { classId: a.class_id } : { studentId: a.student_id ?? null })
+  && !(diem && teachesClass(p, a.class_id ?? null));
 
 /** Nhãn "LT1" / "RF 2" / tên Khác của một lộ trình — một câu (đếm cùng loại theo `seq`). */
 export function nhanLoTrinhCua(cycleId: number): string {
@@ -46,15 +48,16 @@ export function nhanLoTrinhCua(cycleId: number): string {
   return c ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: c.thu_tu }) : '';
 }
 
-const chuChan = (nhan: string) => loi(403, 'Lộ trình {lt} đã kết thúc — chỉ Head hoặc Quản trị sửa được.', { lt: nhan });
+const chuChan = (nhan: string, diem = false) => loi(403, diem ? 'Lộ trình {lt} đã kết thúc: GV lớp đó, GVCN, Head hoặc Quản trị sửa được.'
+  : 'Lộ trình {lt} đã kết thúc — chỉ Head hoặc Quản trị sửa được.', { lt: nhan });
 
-/** Chặn ghi vào lượt `attemptId` (mọi đường ghi điểm / xoá điểm / dời / "-" / bỏ kỹ năng). Một câu; lượt không có → bỏ qua (đường gọi tự 404). */
-export function chanLuotLtDong(p: Principal, attemptId: number): void {
+/** Chặn ghi vào lượt `attemptId` (mọi đường ghi điểm / xoá điểm / dời / "-" / bỏ kỹ năng); `diem` = đường chỉ ghi điểm (N363). Một câu; lượt không có → bỏ qua (đường gọi tự 404). */
+export function chanLuotLtDong(p: Principal, attemptId: number, diem = false): void {
   const a = db().prepare(
     `SELECT a.class_id, a.student_id, a.cycle_id, a.status, a.o_cho_tu, cy.route, cy.status AS cycle_status, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199
        FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id WHERE a.id = ?`,
   ).get(attemptId) as any;
-  if (a && khoaLtDong(p, a)) throw chuChan(nhanLoTrinhCua(a.cycle_id));
+  if (a && khoaLtDong(p, a, diem)) throw chuChan(nhanLoTrinhCua(a.cycle_id), diem);
 }
 
 /** Chặn tạo / dời lượt trong lộ trình `cycleId` đã kết thúc (Áp lịch gợi ý, Xếp MT mới khi em không còn lộ trình đang chạy). */

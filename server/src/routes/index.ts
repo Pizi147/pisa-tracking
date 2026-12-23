@@ -244,7 +244,9 @@ api.use((req, _res, next) => {
  * N198 (chủ SP 10/12): MỘT cổng cho mọi đường GHI vào một lượt (`/attempts/:id/…` — điểm, xoá / huỷ điểm, dời, "-", bỏ kỹ năng, hạn, khôi phục): lượt của
  * lộ trình FT đã kết thúc → 403 trừ Head / Quản trị. Phối hợp SOS (việc theo Case, không sửa MT) không qua cổng. Đường theo body (`/ke-hoach-test/dot`,
  * `/thi-lai`, Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
+ * N363: đường chỉ ghi điểm (`DUONG_DIEM`: điểm, nhận xét ô, huỷ / khôi phục điểm) mở thêm cho GV, GVCN của lớp ghi trên lượt.
  */
+const DUONG_DIEM = /^\/attempts\/[^/]+\/(scores\/[^/]+(\/phu-trach)?|skills\/[^/]+\/huy-diem)\/?$/i;
 api.use((req, _res, next) => {
   if (req.method === 'GET' || !req.principal) { next(); return; }
   /* Express khớp route trên đường THÔ rồi giải mã `:id` và `pInt` đọc bằng `toInt` (`%31%32`, `0x0c`, `12.0` → 12) — cổng đọc id ĐÚNG như vậy, không `\d+`. */
@@ -252,7 +254,7 @@ api.use((req, _res, next) => {
   let id: number | null = null;
   try { id = m ? toInt(decodeURIComponent(m[1])) : null; } catch { id = null; }   // giải mã hỏng → route cũng 400, không tới hàm ghi
   if (id === null) { next(); return; }
-  try { chanLuotLtDong(req.principal, id); next(); } catch (e) { next(e); }
+  try { chanLuotLtDong(req.principal, id, DUONG_DIEM.test(req.path)); next(); } catch (e) { next(e); }
 });
 
 /*
@@ -1713,7 +1715,7 @@ api.post('/violations', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return violationSvc.recordViolation(principalOf(req), {
     studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
-    skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, chiNhac: b.chiNhac === true,
+    skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, chiNhac: b.chiNhac === true, cycleId: toInt(b.cycleId) ?? null,
   });
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Mỗi em một giao dịch; lỗi từng em trả về `loi`. */
@@ -1722,7 +1724,7 @@ api.post('/violations/nhieu', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return violationSvc.recordViolations(principalOf(req), {
     studentIds: Array.isArray(b.studentIds) ? b.studentIds.map((x: unknown) => toInt(x) ?? 0) : [],
-    lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), chiNhac: b.chiNhac === true,
+    lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), chiNhac: b.chiNhac === true, cycleId: toInt(b.cycleId) ?? null,
   });
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */
@@ -2302,7 +2304,7 @@ api.post('/intake/parse', requireAuth, wrap((req) => {
 /** Xem trước: soát lỗi từng ô, gợi ý trùng hồ sơ. Vẫn không ghi gì. */
 api.post('/intake/preview', requireAuth, wrap((req) => {
   const b = req.body ?? {};
-  return intakeSvc.previewIntake(principalOf(req), {
+  return intakeSvc.xemTruocNhap(principalOf(req), {
     rows: b.rows ?? [],
     /* Lớp của CẢ LÔ, chọn một lần ở đầu panel (mục 12.1). */
     classId: toInt(b.classId) || toInt(b.defaultClassId) || null,
@@ -3763,7 +3765,7 @@ api.get('/chuyen-lop/lop-dich', requireAuth, wrap((req) => {
 /** Case đang mở + luật áp dụng khi đã chọn lớp chuyển đến (Q13, Q14). */
 api.get('/students/:id/chuyen-lop', requireAuth, wrap((req) => {
   const toClassId = qInt(req, 'toClassId');
-  return luatLoTrinhSvc.xemChuyenLop(principalOf(req), pInt(req, 'id'), toClassId ?? null, coTheoCuoiKhoa(qStr(req, 'theoCuoiKhoa')));
+  return luatLoTrinhSvc.xemChuyenLop(principalOf(req), pInt(req, 'id'), toClassId ?? null, coTheoCuoiKhoa(qStr(req, 'theoCuoiKhoa')), qStr(req, 'tuan'));
 }));
 
 
@@ -3890,7 +3892,11 @@ api.post('/hang-loat-hoc-vien', requireAuth, wrap((req) => {
   return hangLoatSvc.chay(principalOf(req), req.body ?? {});
 }));
 /** PR-LUI-b: lớp cũ + lớp đang hoạt động để chọn "Sang lớp mới" (panel Học lại). */
-api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => studentSvc.lopChoHocLai(principalOf(req), pInt(req, 'id'))));
+api.get('/students/:id/hoc-lai/lop-dich', requireAuth, wrap((req) => {
+  const r = studentSvc.lopChoHocLai(principalOf(req), pInt(req, 'id'));
+  /* Đợt 13 (N367): `hocTiep=1` (ô Lớp khác của Học tiếp) → kèm việc sẽ giao nếu chuyển ngay, cho hộp báo. */
+  return qStr(req, 'hocTiep') === '1' ? { ...r, viec: buocTiepSvc.viecHocTiepLopKhac(pInt(req, 'id'), r.lop.find((l) => l.id !== r.lopCu?.id)?.id) } : r;
+}));
 
 // ============================================================ Họp tuần
 

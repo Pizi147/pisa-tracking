@@ -12,6 +12,7 @@ export async function runPrAuViecTests(t: any) {
   const { metricSet } = await import('../worklist/metrics.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { ngayVN } = await import('../../../shared/domain/index.ts');
   const require_hoSo: any = await import('../giaoVien/hoSo.ts');
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -166,7 +167,7 @@ export async function runPrAuViecTests(t: any) {
     let moi: number | null = null;
     try {
       /* Lộ trình mới bắt đầu SAU ngày tạo Case (seed ghi `created_at` theo đồng hồ thật, muộn hơn ngày demo). */
-      const sau = new Date(Date.parse(String(ca.created_at).slice(0, 10)) + 86_400_000).toISOString().slice(0, 10);
+      const sau = new Date(Date.parse(ngayVN(String(ca.created_at))) + 86_400_000).toISOString().slice(0, 10);
       conn.prepare('UPDATE sos_cases SET cycle_id = NULL, attempt_id = NULL WHERE id = ?').run(ca.id);
       conn.prepare("UPDATE learning_cycles SET thi_that_khong_thi = 1, buoc_tiep = 'lo_trinh_moi' WHERE id = ?").run(cy.id);
       moi = Number(conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, started_at, status, created_at)

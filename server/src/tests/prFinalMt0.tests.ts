@@ -278,7 +278,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const cyc = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
       assert(pa.every((x) => x.cycle_id === cyc) && m.cycle_id === cyc, 'lộ trình');
       assert(pa.every((x, i) => x.performer_user_id === GVS[i % 3]), pa.map((x) => x.performer_user_id).join());
-      assert(pa[0].description === `Bổ trợ miễn phí · 1 buổi · trong tuần W3 JAN. Tuần này HV có ${pa.length} buổi bổ trợ.`, pa[0].description);
+      assert(pa[0].description === `Bổ trợ miễn phí · 1 buổi · trong tuần W3 JAN. Tuần này đã đủ ${pa.length} buổi.`, pa[0].description);
       assert(tuanMt0(sid) === '2027-01-18', `MT0 ${tuanMt0(sid)}`);
       const chuong = conn.prepare(`SELECT user_id u, title FROM notifications WHERE kind = 'bo_tro_mien_phi' AND entity_id = ?`).all(sid) as any[];
       assert(chuong.some((x) => x.u === GVS[1]) && !chuong.some((x) => x.u === GVS[3] || /Mang theo/.test(x.title)), JSON.stringify(chuong));
@@ -297,7 +297,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       nhap(b, { [mon[0]]: 72, [mon[1]]: 50, [mon[2]]: 52, [mon[3]]: 50 });
       assert(paCua(a).map((x) => x.so_buoi).join() === '1,2,1,2' && mts(a)[0].so_buoi === 6, buoi(a));
       assert(paCua(b).map((x) => x.so_buoi).join() === '2,2,2' && mts(b)[0].so_buoi === 6, buoi(b));
-      assert(paCua(a).every((x) => /Tuần này HV có 6 buổi/.test(x.description)), paCua(a)[0].description);
+      assert(paCua(a).every((x) => /Tuần này đã đủ 6 buổi\./.test(x.description)), paCua(a)[0].description);
     });
   });
 
@@ -1303,7 +1303,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
-  check('FinalMt0-9e · giữ như cũ: Case Progress chưa xác nhận không có bổ trợ Final vẫn "Chờ xác nhận Case", vẫn mang hạn, vẫn chặn ghi PA thường', () => {
+  check('FinalMt0-9e · giữ như cũ: Case Progress chưa xác nhận không có bổ trợ Final vẫn "Chờ xác nhận Case", vẫn mang hạn; PA thường đã chạy thì ghi được, thêm PA mới thì chưa (N364)', () => {
     thu('2027-01-13', () => {
       const x = caseChuaXn(false), v = xemCase(x), g = v.gon;
       assert(!x.pa && g.k === 'cho-nguyen-nhan' && g.theK === 'cho-nguyen-nhan' && g.viec === 'Xác nhận Case' && g.han === '2027-01-08' && g.theHan === g.han && g.cho === 'nguyen-nhan' && /xác nhận/.test(g.ht), JSON.stringify(g));
@@ -1314,7 +1314,9 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const thuong = Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, 'self_study', 'Tự học theo bộ đề', 'started', ?, '2027-01-04', '2027-01-13', ?)`).run(x.cid, GVS[0], new Date().toISOString()).lastInsertRowid);
       xoaNho();
       const e = loi(() => cases.updateResult(loadPrincipal(GVS[0]), thuong, { outcome: 'improved', note: 'HV làm bài tốt hơn hẳn tuần trước', observedOn: '2027-01-13' }));
-      assert(e?.status === 409 && /Xác nhận Case trước/.test(e.message), `PA thường: ${e?.message}`);
+      assert(!e, `PA thường đã chạy: ${e?.message}`);
+      const them = loi(() => cases.recordIntervention(loadPrincipal(GVS[0]), x.cid, { kind: 'self_study', description: 'Tự học theo bộ đề mới', performerSelf: true, status: 'started' }));
+      assert(them?.status === 400 && /Viết Mô tả Case trước/.test(them.message), `thêm PA: ${them?.message}`);
     });
   });
 }

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -131,6 +131,8 @@ export default function StudentDetailPage() {
   const baoCase = (cat: string) => { setKyNangDau(cat); setReportOpen(true); };
   /** Ngăn Case (Q9) mở do BẤM trong trang (khối PA, ⋮ …) — mở do URL (`?case=`) đọc thẳng từ `p`. */
   const [openCase, setOpenCase] = useState<OpenCase>(null);
+  /* Ngăn Case và thẻ Case trong cột đọc cùng `/cases/:id`: lưu ở ngăn chỉ thay dữ liệu của ngăn → đóng thì thẻ đang mở tải lại (chỉ khi đã lưu). */
+  const daLuuCase = useRef(false);
   /* UI-HO-SO-HV-2: Case mở NGAY TRONG cột Case & PA (Việc của tôi, chart) — không có trong cột thì Ngăn Case như cũ. Tuần đang rê ở Tiến độ → chart tô cột. */
   const [moCot, setMoCot] = useState<MoCot | null>(null);
   const [toTuan, setToTuan] = useState<string | null>(null);
@@ -228,6 +230,7 @@ export default function StudentDetailPage() {
   const tamDungSauThi = bt?.chon === 'tam_dung' && bt.coTheChon;
   const dongNgan = () => {
     setOpenCase(null);
+    if (daLuuCase.current) { daLuuCase.current = false; invalidate('/cases/'); }
     if (p.caseId != null) {
       const next = new URLSearchParams(params);
       next.delete('case'); next.delete('pa'); next.delete('viec');
@@ -574,7 +577,7 @@ export default function StudentDetailPage() {
       {/* Ngăn Case (Q9) — không đổi tab; cuộn tới đúng PA khi mở kèm `paId`. Mở do `?case=` thì đóng cũng xoá URL. */}
       {ngan && (
         <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={data.fullName} lop={data.currentClass?.code}
-          onClose={dongNgan} onChanged={reload} />
+          onClose={dongNgan} onChanged={() => { daLuuCase.current = true; reload(); }} />
       )}
 
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).

@@ -1,14 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../lib/api.ts';
 import { resolveWeek } from '../../ui/Filters.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
+import { BangHop, BangViec, DongHop3 } from '../../ui/HopGiaoViec.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  hanNhanTinDoiGv, hanViecBanGiaoGv, mondayOfDate, ngay, tuanLich, xemDen,
+  casePaLuuPc, mondayOfDate, ngay, tuanLich, viecLuuPc,
   type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -83,36 +85,46 @@ function OTuan({ value, onChange, homNay, nhan }: { value: string; onChange: (v:
   const dau = addDaysStr(mondayOfDate(homNay), 7);
   return (
     <span className="pc-o-tuan">
-      <ONgay kieu="tuan" moc="dau" gon value={value} toiThieu={value && value < dau ? value : dau} ariaLabel={nhan} onChange={(v) => { if (v) onChange(mondayOfDate(v)); }} />
+      <ONgay kieu="tuan" moc="dau" gon nutTrong value={value} toiThieu={value && value < dau ? value : dau} ariaLabel={nhan} onChange={(v) => { if (v) onChange(mondayOfDate(v)); }} />
     </span>
   );
 }
 
-/** Radio Hiệu lực: Ngay hôm nay {dd/mm} · Từ tuần [W? MON ▾] — dùng chung hộp Lưu và Đổi mốc. */
+/** Một hàng Hiệu lực: Hôm nay · Từ tuần [W? MON ▾] — dùng chung hộp Lưu và Đổi ngày. Bấm hoặc gõ vào ô tuần = chọn "Từ tuần". */
 function ChonHieuLuc({ loai, tuan, homNay, onLoai, onTuan }: {
   loai: 'hom-nay' | 'tuan'; tuan: string; homNay: string; onLoai: (v: 'hom-nay' | 'tuan') => void; onTuan: (v: string) => void;
 }) {
   return (
-    <div className="pc-hieu-luc" role="radiogroup" aria-label={t('Hiệu lực')}>
-      <label className={loai === 'hom-nay' ? 'chon' : ''}>
-        <input type="radio" checked={loai === 'hom-nay'} onChange={() => onLoai('hom-nay')} />{t('Ngay hôm nay')} <span className="so">{ngay(homNay, homNay)}</span>
-      </label>
-      <label className={loai === 'tuan' ? 'chon' : ''}>
-        <input type="radio" checked={loai === 'tuan'} onChange={() => onLoai('tuan')} />{t('Từ tuần')}
+    <div className="pc-hl" role="radiogroup" aria-label={t('Hiệu lực')}>
+      <b>{t('Hiệu lực')}</b>
+      <label><input type="radio" checked={loai === 'hom-nay'} onChange={() => onLoai('hom-nay')} />{t('Hôm nay')}</label>
+      <label><input type="radio" checked={loai === 'tuan'} onChange={() => onLoai('tuan')} />{t('Từ tuần')}</label>
+      <span className={loai === 'tuan' ? '' : 'mo'} onClick={() => onLoai('tuan')} onInput={() => onLoai('tuan')}>
         <OTuan value={tuan} homNay={homNay} nhan={t('Tuần hiệu lực')} onChange={(v) => { onTuan(v); onLoai('tuan'); }} />
-      </label>
+      </span>
     </div>
   );
 }
+
+/** Dòng "ô nào đổi": kỹ năng · GV cũ · GV mới · ô tích "Giao việc" (`children`). */
+function DongDoi({ o, cu, moi, loi, children }: { o: string; cu: ReactNode; moi: string; loi?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="pc-r" role="row">
+      <b role="cell">{o}</b><span role="cell" className="mo">{cu}</span><b role="cell">{moi}</b><span role="cell" className="cuoi">{children}</span>
+      {loi && <span role="cell" className="loi">{loi}</span>}
+    </div>
+  );
+}
+
+const cotDoi = (giaoViec: boolean) => [t('Kỹ năng'), t('GV cũ'), t('GV mới'), giaoViec ? t('Giao việc') : ''];
 
 const hieuLucGui = async (loai: 'hom-nay' | 'tuan', tuan: string): Promise<HieuLucVao> =>
   (loai === 'hom-nay' ? { loai: 'hom-nay' } : { loai: 'tuan', tuanId: (await resolveWeek(tuan)).id });
 
 /**
- * HỘP LƯU PHÂN CÔNG (PC-GV-C, mockup v9 khu 5; PR-D dùng ở hồ sơ lớp): mở khi có ít nhất một cặp A → B. Gọi `xem-truoc` MỘT lần; hiệu lực
- * (Ngay hôm nay / Từ tuần, nhớ trong phiên) · mỗi cặp một ô tích "Tạo việc bàn giao" (mặc định có) + dòng Case giữ / nhận ngay (N140) · PA chuyển luôn NGOÀI
- * vùng bấm (việc đang mở luôn chuyển) · tải bàn giao · quyền xem của GV cũ · nút chính nói kết quả. Lỗi lưu (409 / 400 có `classId`) trả về nơi gọi
- * (`onLoi`) — nơi gọi giữ mọi dòng nháp.
+ * HỘP LƯU PHÂN CÔNG (N382, khung `thiet-ke/v63/hop-ten-cot.html`; góc Phân công GV + panel lớp): mở khi có ít nhất một cặp A → B. Gọi `xem-truoc` MỘT lần.
+ * Mỗi khối một bảng có tên cột (N390). Trên: mỗi ô đổi một dòng + ô tích "Giao việc" (mặc định có), Hiệu lực một hàng (nhớ trong phiên). Dưới: việc sẽ giao, Case / PA nếu có (N140), việc bàn giao cũ còn mở.
+ * Lỗi lưu (409 / 400 có `classId`) trả về nơi gọi (`onLoi`) — nơi gọi giữ mọi dòng nháp.
  */
 export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, neo = 'dong', canh, neoEl, ten }: {
   lop: LopLuuPc[];
@@ -142,7 +154,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
       .then((r) => {
         if (huy) return;
         setXt(r);
-        /* PR-08 (B3-06): sửa nhầm trong ngày (người mất ô vừa nhận chính ô này hôm nay) → bỏ tích sẵn "Tạo việc bàn giao" — tích lại được. */
+        /* PR-08 (B3-06): sửa nhầm trong ngày (người mất ô vừa nhận chính ô này hôm nay) → bỏ tích sẵn "Giao việc" — tích lại được. */
         setBoTao(new Set(r.lop.flatMap((l) => l.cap.filter((c) => c.suaNham).map((c) => `${l.classId}|${c.khoa}`))));
       })
       .catch((e: any) => { if (!huy) setLoiXt(e?.message ?? t('Không đọc được')); });
@@ -151,29 +163,14 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
 
   const khoa = (classId: number, k: string) => `${classId}|${k}`;
   const nhieu = lop.length > 1;
-  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, soEm: l.soEm })));
-  /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới (huỷ / đổi người nhận việc cũ). */
-  const tao = cap.filter((c) => !boTao.has(khoa(c.classId, c.khoa)) && !c.cotMo);
-  /* Một việc = (lớp, người viết): cùng GV cũ cùng lớp nhiều ô → một việc nhiều cột (đặc tả 2b). */
-  const viec = new Map<string, { cot: string[]; soEm: number; nguoi: string }>();
-  for (const c of tao) {
-    const ai = c.nguoiViet.loai === 'ql' ? 'ql' : String(c.nguoiViet.id);
-    const k = `${c.classId}|${ai}`;
-    const v = viec.get(k) ?? { cot: [], soEm: c.soEm, nguoi: c.nguoiViet.loai === 'ql' ? t('Head chi nhánh') : ten(c.nguoiViet.id) };
-    v.cot.push(c.nhan);
-    viec.set(k, v);
-  }
-  const soViec = viec.size;
-  const soGopY = [...viec.values()].reduce((n, v) => n + v.cot.length * v.soEm, 0);
-  const nguoiCu = [...new Set(cap.map((c) => c.nguoiCu))];
-  const nguoiMoi = [...new Set(cap.map((c) => c.nguoiMoi))];
-  const motCap = nguoiCu.length === 1 && nguoiMoi.length === 1;
-  const tenCu = motCap ? ten(nguoiCu[0]) : t('GV cũ');
-  const tenMoi = motCap ? ten(nguoiMoi[0]) : t('GV mới');
+  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, bpxl: l.bpxl, head: l.head, giao: !boTao.has(khoa(l.classId, c.khoa)) })));
   const ngayHl = loai === 'hom-nay' ? hn : tuan;
-  const hanBg = ngayHl ? hanViecBanGiaoGv(ngayHl, hn) : hn;   // PR-08 (B3-04): cùng hàm hạn việc thật của máy chủ
-  const soO = lop.reduce((n, l) => n + (xt?.lop.find((x) => x.classId === l.classId)?.cap.length ?? 0), 0);
-  const soHv = (xt?.lop ?? []).reduce((n, l) => n + l.soEm, 0);
+  const viec = hn && ngayHl ? viecLuuPc(cap, ngayHl, hn, ten) : [];
+  /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới, chỉ huỷ / đổi người nhận việc cũ. */
+  const viecCu = [...new Map(cap.flatMap((c) => (c.cotMo ? [[`${c.cotMo.nguoiCuViec}|${c.cotMo.veLai}`, c.cotMo] as const] : []))).values()];
+  const casePa = casePaLuuPc(cap, loai === 'hom-nay');
+  const con = useKhoaGiay(viec.length > 0);   // N367: còn ô tích → sắp giao việc, nút chính chờ 5 giây
+  const nguoiCu = [...new Set(cap.map((c) => c.nguoiCu))];
 
   const luu = async () => {
     if (busy) return;
@@ -184,13 +181,13 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
       const kq = await api.post<KetQuaLuuPc>('/phan-cong/luu', {
         lop: lop.map((l) => ({
           classId: l.classId, slots: l.slots, phienBan: l.phienBan,
-          banGiao: Object.fromEntries(cap.filter((c) => c.classId === l.classId).map((c) => [c.khoa, !boTao.has(khoa(c.classId, c.khoa))])),
+          banGiao: Object.fromEntries(cap.filter((c) => c.classId === l.classId).map((c) => [c.khoa, c.giao])),
         })),
         hieuLuc,
       });
       /* #8 (G4-15): toast theo số việc máy chủ thật sự tạo (đổi về GV cũ = huỷ việc cũ, không tạo việc). */
-      const soThat = kq.viec ?? soViec;
-      onDaLuu({ ...kq, viec: soThat, nguoiCu: soThat && motCap ? tenCu : null });
+      const soThat = kq.viec ?? 0;
+      onDaLuu({ ...kq, viec: soThat, nguoiCu: soThat && nguoiCu.length === 1 && new Set(cap.map((c) => c.nguoiMoi)).size === 1 ? ten(nguoiCu[0]) : null });
     } catch (e) {
       setBusy(false);
       onLoi?.(e);
@@ -198,100 +195,63 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   };
 
   const tieuDe = nhieu ? t('Lưu phân công · {n} lớp', { n: lop.length }) : t('Lưu phân công · {lop}', { lop: lop[0]?.code ?? '' });
-  const capHtml = (c: (typeof cap)[number]) => {
+  /* Ô còn việc bàn giao cũ: bỏ tích chỉ bỏ việc của BPXL, việc cũ vẫn huỷ / đổi người nhận. */
+  const coTich = (c: (typeof cap)[number]) => !c.cotMo || !!c.bpxl;
+  const dongDoi = (c: (typeof cap)[number]) => {
     const k = khoa(c.classId, c.khoa);
-    /* N140 (PR-08 B3-02): Case của GV cũ giữ tới hết kỳ cuối rồi mới sang; không còn gì (lưu hôm nay) → người nhận chọn Tiếp tục / Dừng hẳn ngay. PA của Case khác chuyển luôn. */
-    const soGiu = loai === 'hom-nay' ? c.soGiu : c.soCase;
-    const soTha = loai === 'hom-nay' ? c.soTha : 0;
     return (
-      <div key={k} className="pc-cap">
-        <span className="ky">{c.nhan}</span>
-        <span className="doi-ng"><span className="cu">{ten(c.nguoiCu)}{c.nguoiViet.loai !== 'gv-cu' ? ` (${t('đã nghỉ')})` : ''}</span> → <span className="moi">{ten(c.nguoiMoi)}</span></span>
-        {c.cotMo ? (
-          <span className="ct">{c.cotMo.veLai
-            ? t('Không tạo việc — huỷ việc bàn giao của {gv}.', { gv: ten(c.cotMo.nguoiCuViec) })
-            : t('Không tạo việc — việc bàn giao của {gv} chuyển người nhận sang {moi}.', { gv: ten(c.cotMo.nguoiCuViec), moi: ten(c.nguoiMoi) })}</span>
-        ) : (
-          <label className="tao">
-            <input type="checkbox" checked={!boTao.has(k)} aria-label={t('Tạo việc bàn giao {mon} cho {gv}', { mon: c.nhan, gv: ten(c.nguoiCu) })}
+      <DongDoi key={k} o={c.nhan} cu={<>{ten(c.nguoiCu)}{c.nguoiViet.loai !== 'gv-cu' && ` (${t('đã nghỉ')})`}</>} moi={ten(c.nguoiMoi)}>
+        {coTich(c) && (
+          <label>
+            <input type="checkbox" checked={c.giao} aria-label={t('Giao việc {mon} cho {gv}', { mon: c.nhan, gv: c.cotMo ? c.bpxl : ten(c.nguoiCu) })}
               onChange={(e) => setBoTao((s) => { const n = new Set(s); if (e.target.checked) n.delete(k); else n.add(k); return n; })} />
-            {t('Tạo việc bàn giao · báo BPXL')}
           </label>
         )}
-        {/* LPB-2b (mockup v28 L1c / L1d): một tích = hai việc (Bàn giao cho GV cũ + Nhận thông tin cho BPXL), mỗi việc một dòng hạn; bỏ tích nói rõ không việc nào. */}
-        {!c.cotMo && (boTao.has(k)
-          ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
-          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(ngayHl ? hanNhanTinDoiGv(ngayHl, hn) : hn, hn) })}</span>)}
-        {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: c.nguoiGiu.map(ten).join(', '), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
-        {soTha > 0 && <span className="ct">{t('{gv} nhận ngay, chọn Tiếp tục / Dừng hẳn: {n} Case.', { gv: ten(c.nguoiMoi), n: soTha })}</span>}
-        {c.soPa > 0 && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: t('{n} PA', { n: c.soPa }) })}</span>}
-        {c.nguoiViet.loai !== 'gv-cu' && (
-          <span className="ct">{c.nguoiViet.loai === 'gvcn'
-            ? t('{gv} đã nghỉ → việc bàn giao do GVCN {x} viết.', { gv: ten(c.nguoiCu), x: ten(c.nguoiViet.id) })
-            : t('{gv} đã nghỉ → việc bàn giao do Head chi nhánh viết.', { gv: ten(c.nguoiCu) })}</span>
-        )}
-      </div>
+      </DongDoi>
     );
   };
 
   return (
-    <NoiNeo neo={neoEl ?? null} rong={nhieu ? 560 : 480} tamDuoi={neo === 'tam-duoi'} canh={canh} nhan={tieuDe} onDong={() => { if (!busy) onQuayLai(); }}>
+    <NoiNeo neo={neoEl ?? null} rong={556} tamDuoi={neo === 'tam-duoi'} canh={canh} nhan={tieuDe} onDong={() => { if (!busy) onQuayLai(); }}>
       <div className="pc-hop-dau">
-        <NutDongHop busy={busy} onDong={onQuayLai} />
         <h3>{tieuDe}</h3>
-        <span className="ng">{nhieu ? `${t('{n} ô đổi', { n: soO })} · ${lop.map((l) => l.code).join(' · ')}` : `${t('{n} ô đổi', { n: soO })} · ${t('{n} HV', { n: soHv })}`}</span>
+        <NutDongHop busy={busy} onDong={onQuayLai} />
       </div>
       <div className="pc-hop-than">
-        {!xt && !loiXt && <p className="m-0 text-sm text-slate-400">{t('Đang tải…')}</p>}
-        {loiXt && <p className="m-0 text-sm text-late" role="alert">{loiXt}</p>}
+        {!xt && (loiXt ? <p className="pc-hop-p text-late" role="alert">{loiXt}</p> : <p className="pc-hop-p text-dim">{t('Đang tải…')}</p>)}
         {xt && (
           <>
-            <div>
-              <span className="nhan-t">{nhieu ? t('Hiệu lực · chung cho {n} lớp', { n: lop.length }) : t('Hiệu lực')}</span>
-              <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
-              <div className="chu-hl">
-                {nhieu ? t('Lớp cần mốc khác: bấm Lưu ở cuối dòng lớp đó.')
-                  : loai === 'hom-nay' ? t('{b} dạy và nhận Case mới / việc từ hôm nay.', { b: tenMoi })
-                    : t('Tới hết {truoc} {a} dạy như cũ. Từ {tuan} ({ngay}) {b} dạy, nhận Case mới / việc.', { truoc: tuanLich(addDaysStr(tuan, -7), hn), a: tenCu, tuan: tuanLich(tuan, hn), ngay: ngay(tuan, hn), b: tenMoi })}
-              </div>
-            </div>
-            <div>
-              <span className="nhan-t">{t('Đổi người')}</span>
-              <div className="pc-ds-cap">
-                {nhieu ? xt.lop.filter((l) => l.cap.length).map((l) => {
-                  const sv = new Set(l.cap.filter((c) => !boTao.has(khoa(l.classId, c.khoa))).map((c) => (c.nguoiViet.loai === 'ql' ? 'ql' : c.nguoiViet.id))).size;
-                  return (
-                    <div key={l.classId} className="pc-nhom-cap">
-                      <span className="tl">{l.code} <span className="phu">· {t('{n} việc', { n: sv })}</span></span>
-                      {cap.filter((c) => c.classId === l.classId).map(capHtml)}
-                    </div>
-                  );
-                }) : cap.map(capHtml)}
-              </div>
-            </div>
-            {soViec > 0 && (
-              <div className="pc-ket-bg">
-                <span>→ {nguoiCu.length === 1 && soViec === 1
-                  ? <><b>{t('1 việc')}</b> {t('cho {gv}', { gv: [...viec.values()][0].nguoi })} · {[...viec.values()][0].cot.join(', ')} × {t('{n} HV', { n: [...viec.values()][0].soEm })} = <b>{t('{n} góp ý', { n: soGopY })}</b></>
-                  : <b>{t('{n} việc · {k} góp ý', { n: soViec, k: soGopY })}</b>}</span>
-                {/* LPB-2b: hạn là MỘT khối — cả khối xuống dòng cùng nhau, không rơi lẻ một viên. */}
-                <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(hanBg, hn) })}</span>
-              </div>
+            <BangHop kieu="pc-b-doi" nhan={tieuDe} cot={cotDoi(cap.some(coTich))}>
+              {nhieu ? xt.lop.filter((l) => l.cap.length).map((l) => (
+                <Fragment key={l.classId}>
+                  <div className="pc-lopH" role="row"><span role="cell">{l.code}</span></div>
+                  {cap.filter((c) => c.classId === l.classId).map(dongDoi)}
+                </Fragment>
+              )) : cap.map(dongDoi)}
+            </BangHop>
+            <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
+            {viec.length > 0 && <BangViec viec={viec} homNay={hn} />}
+            {viecCu.length > 0 && (
+              <BangHop kieu="pc-b-cu" cot={[t('Việc cũ'), t('Người nhận'), t('Thay đổi')]}>
+                {viecCu.map((v) => <DongHop3 key={`${v.nguoiCuViec}|${v.veLai}`} dau={t('Bàn giao')} nguoi={[{ ten: ten(v.nguoiCuViec) }]} cuoi={v.veLai ? t('Huỷ') : t('Đổi người nhận')} />)}
+              </BangHop>
             )}
-            {cap.length > 0 && (
-              <div className="pc-chu-xem">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                <span>{nhieu ? t('{a} còn xem {n} lớp này ít nhất tới {ngay}.', { a: tenCu, n: lop.length, ngay: ngay(xemDen(ngayHl), hn) })
-                  : t('{a} còn xem lớp này ít nhất tới {ngay}.', { a: tenCu, ngay: ngay(xemDen(ngayHl), hn) })} {t('Điểm đã chấm giữ tên GV cũ.')}</span>
-              </div>
+            {casePa.length > 0 && (
+              <BangHop kieu="pc-b-giu" cot={[t('Đang mở'), t('Người giữ'), t('Thời gian')]}>
+                {casePa.map((c) => (
+                  <DongHop3 key={`${c.giu}|${c.ai}`} dau={[c.soCase && t('{n} Case', { n: c.soCase }), c.soPa && t('{n} PA', { n: c.soPa })].filter(Boolean).join(', ')}
+                    nguoi={c.ai.map((id) => ({ ten: ten(id) }))}
+                    cuoi={c.giu ? t('Tới hết kỳ cuối') : loai === 'hom-nay' ? t('Nhận ngay') : t('Từ {tuan}', { tuan: tuanLich(tuan, hn) })} />
+                ))}
+              </BangHop>
             )}
           </>
         )}
       </div>
       <div className="pc-hop-chan">
         <button type="button" className="btn btn-sm" disabled={busy} onClick={onQuayLai}>{t('Quay lại sửa')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !xt} onClick={() => void luu()}>
-          {busy ? t('Đang lưu…') : soViec === 0 ? t('Lưu') : nhieu ? t('Lưu {n} lớp · tạo {k} việc', { n: lop.length, k: soViec }) : t('Lưu · tạo {n} việc bàn giao', { n: soViec })}
+        <button type="button" className={`btn btn-sm btn-primary ${viec.length ? 'nut-khoa-giay' : ''}`} disabled={busy || !xt || con > 0} onClick={() => void luu()}>
+          {busy ? t('Đang lưu…') : !viec.length ? t('Lưu') : `${t('Lưu và giao việc')}${con > 0 ? ` (${con})` : ''}`}
         </button>
       </div>
     </NoiNeo>
@@ -299,7 +259,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
 }
 
 /**
- * HỘP CHỜ ĐỔI (mockup v9 khu 5, nút "Chờ đổi" cuối dòng): các cặp đang chờ + mốc · câu hậu quả · Đổi mốc… (Ngay hôm nay / Từ tuần) · Huỷ lịch đổi.
+ * HỘP CHỜ ĐỔI (N382, N390, khung v63; nút "Chờ đổi" cuối dòng): các cặp đang chờ + mốc · việc bàn giao đang mở · Đổi ngày (Hôm nay / Từ tuần) · Huỷ lịch đổi.
  * Mọi thao tác có Hoàn tác (`dao`) — nơi gọi dựng toast.
  */
 export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXong }: {
@@ -315,7 +275,6 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const ids = cho.map((c) => c.id);
-  const mon = cho.map((c) => nhanO(c.khoa)).join(', ');
   const chay = async (viec: 'doi-moc' | 'huy') => {
     setBusy(true); setLoi(null);
     try {
@@ -326,42 +285,36 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
   };
   const tieuDe = t('Chờ đổi · {lop}', { lop: code });
   return (
-    <NoiNeo neo={neoEl} rong={380} tamDuoi={tamDuoi} nhan={tieuDe} onDong={() => { if (!busy) onDong(); }}>
+    <NoiNeo neo={neoEl} rong={556} tamDuoi={tamDuoi} nhan={tieuDe} onDong={() => { if (!busy) onDong(); }}>
       <div className="pc-hop-dau">
-        <NutDongHop busy={busy} onDong={onDong} />
         <h3>{tieuDe}</h3>
-        <span className="ng">{t('từ {tuan} ({ngay})', { tuan: tuanLich(cho[0]?.hieuLuc, hn), ngay: ngay(cho[0]?.hieuLuc, hn) })}</span>
+        <NutDongHop busy={busy} onDong={onDong} />
       </div>
-      <div className="pc-hop-than" style={{ gap: 10 }}>
-        <div className="pc-ds-cap">
-          {cho.map((c) => (
-            <div key={c.id} className="pc-cap">
-              <span className="ky">{nhanO(c.khoa)}</span>
-              <span className="doi-ng"><span className="cu">{ten(c.nguoiCu)}</span> → <span className="moi">{ten(c.nguoiMoi)}</span></span>
-              {c.loi && <span className="ct text-late">⚠ {t('chưa đổi được: {loi}', { loi: c.loi })}</span>}
-            </div>
-          ))}
-        </div>
-        {/* Mockup v9 khu 5: "Việc bàn giao của A: a/b em đã viết · hạn" — một dòng mỗi việc (các cặp cùng GV cũ chung một việc). */}
-        {[...new Map(cho.filter((c) => c.banGiao).map((c) => [c.banGiao!.id, c] as const)).values()].map((c) => (
-          <div key={c.banGiao!.id} className="pc-ket-bg flex-wrap gap-y-1">
-            <span>{t('Việc bàn giao của {gv}:', { gv: ten(c.nguoiCu) })} <b>{t('{a}/{b} HV', { a: c.banGiao!.du, b: c.banGiao!.tong })}</b> {t('đã viết')}</span>
-            <span className="pc-han">{t('hạn {ngay}', { ngay: ngay(c.banGiao!.han, hn) })}</span>
-          </div>
-        ))}
-        {doiMoc && <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />}
-        <div className="pc-chu-xem"><span>{t('Huỷ lịch đổi = huỷ cả việc bàn giao; phần đã viết giữ ở lịch sử lớp, Hoàn tác được.')}</span></div>
-        {loi && <p className="m-0 text-sm text-late" role="alert">{loi}</p>}
+      <div className="pc-hop-than">
+        <BangHop kieu="pc-b-doi" nhan={tieuDe} cot={cotDoi(false)}>
+          {cho.map((c) => <DongDoi key={c.id} o={nhanO(c.khoa)} cu={ten(c.nguoiCu)} moi={ten(c.nguoiMoi)} loi={c.loi && `⚠ ${t('chưa đổi được: {loi}', { loi: c.loi })}`} />)}
+        </BangHop>
+        {doiMoc ? <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
+          : <div className="pc-hl"><b>{t('Hiệu lực')}</b><span>{t('Từ {tuan}', { tuan: tuanLich(cho[0]?.hieuLuc, hn) })}</span></div>}
+        {/* Một dòng mỗi việc bàn giao đang mở (các cặp cùng GV cũ chung một việc). */}
+        {cho.some((c) => c.banGiao) && (
+          <BangHop cot={[t('Việc sẽ giao'), t('Người nhận'), t('Hạn')]}>
+            {[...new Map(cho.filter((c) => c.banGiao).map((c) => [c.banGiao!.id, c] as const)).values()].map((c) => (
+              <DongHop3 key={c.banGiao!.id} dau={t('Bàn giao')} nguoi={[{ ten: `${ten(c.nguoiCu)} · ${t('{a}/{b} HV', { a: c.banGiao!.du, b: c.banGiao!.tong })}` }]} cuoi={ngay(c.banGiao!.han, hn)} />
+            ))}
+          </BangHop>
+        )}
+        {loi && <p className="pc-hop-p text-late" role="alert">{loi}</p>}
       </div>
       <div className="pc-hop-chan">
         {doiMoc
           ? <>
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setDoiMoc(false)}>{t('Quay lại')}</button>
-              <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void chay('doi-moc')}>{busy ? t('Đang lưu…') : t('Lưu mốc mới')}</button>
+              <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void chay('doi-moc')}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
             </>
           : <>
-              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => setDoiMoc(true)}>{t('Đổi mốc…')}</button>
-              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => void chay('huy')}>{t('Huỷ lịch đổi ({mon})', { mon })}</button>
+              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => void chay('huy')}>{t('Huỷ lịch đổi')}</button>
+              <button type="button" className="btn btn-sm" disabled={busy || !ids.length} onClick={() => setDoiMoc(true)}>{t('Đổi ngày')}</button>
             </>}
       </div>
     </NoiNeo>

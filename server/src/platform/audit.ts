@@ -118,6 +118,28 @@ export function notifyLo(tat: readonly TinMoi[]): void {
   choDay(tinDayViec(ds));
 }
 
+/** Quản lý chi nhánh của em (kể cả QL toàn hệ thống) — người nhận "để biết" (K5-16). */
+export function quanLyCua(studentId: number): number[] {
+  return (db().prepare(
+    `SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+      WHERE r.key = 'manager' AND ur.status = 'active' AND u.deleted_at IS NULL
+        AND (ur.branch_id IS NULL OR ur.branch_id = COALESCE(
+          (SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1),
+          (SELECT branch_id FROM students WHERE id = ?)))`,
+  ).all(studentId, studentId) as any[]).map((r) => r.id as number);
+}
+
+/**
+ * N279 ② (chủ SP 19/12): đề xuất xử lý (N362: cả Giữ PA khác quy chế) vào Chờ duyệt → một tin cho mỗi Head của HV (trừ người gửi). Thẻ hết chờ mà tin chưa đọc → chuông không hiện nữa (`thongBao.ts`).
+ * Tin loại `giao_viec` như mọi "Việc mới": `duyet_moi` là loại đã bỏ chuông (N206).
+ */
+export function baoHeadDuyet(the: number | null, nguoiXin: number, sid: number, viec: string): void {
+  if (the == null) return;
+  const ten = (db().prepare('SELECT full_name AS ten FROM students WHERE id = ?').get(sid) as { ten: string }).ten;
+  notifyLo(quanLyCua(sid).filter((u) => u !== nguoiXin).map((u) => ({ nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: `Việc mới · Duyệt ${viec} · ${ten}`.slice(0, 200),
+    entityType: 'yeu_cau_duyet', entityId: the, dedupKey: `duyet-yt:${the}` })));
+}
+
 /** Quản lý của một chi nhánh (kể cả Quản lý toàn hệ thống) còn hoạt động — người nhận thông báo "để biết" (PR-QU: GVCN phân công, GV đóng Case). */
 export const quanLyCuaChiNhanh = (branchId: number): number[] => nguoiVaiCuaChiNhanh(branchId, 'manager');
 /** Người còn hoạt động có vai `vai` ở chi nhánh (kể cả vai toàn hệ thống). LG-3: Admin (`office_admin`) nhận tin lớp đủ báo cáo PH. */

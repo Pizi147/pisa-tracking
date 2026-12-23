@@ -64,6 +64,8 @@ export function tuanHopLe(tuan: string | null | undefined, homNay: string): bool
   if (laChuyenNgay(tuan, homNay)) return ISO.test(homNay);
   return !!tuan && ISO.test(tuan) && !Number.isNaN(Date.parse(tuan)) && mondayOfDate(tuan) === tuan && tuan > mondayOfDate(homNay);
 }
+/** Các tuần xem trước Chuyển lớp dựng sẵn: hôm nay + tuần chọn được + tuần xa đang chọn (ô "Chọn tuần" không giới hạn). */
+export const tuanXemTruoc = (homNay: string, tuan?: string | null): string[] => [...new Set([homNay, ...tuanChonDuoc(homNay), ...(tuan && tuanHopLe(tuan, homNay) ? [tuan] : [])])];
 /** OV-13l: web gửi chuyển ngay theo lô nhỏ này (một em ~70–125 câu SQL) — một lời gọi Turso ≲ 250 câu, xa hạn 10 s. */
 export const LO_CHUYEN_NGAY = 2;
 /** OV-13m (rà #418): lớp thường Cuối khoá — một em 139–181 câu (bài Cuối khoá, bổ trợ Final, Lộ trình tiếp theo) → một em một lời gọi (< 150 câu). */

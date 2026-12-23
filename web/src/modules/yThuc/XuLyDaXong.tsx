@@ -12,7 +12,8 @@ import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { dauViec } from '../../ui/KhuonViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
+import { useKhoaGiay } from '../../ui/khoaGiay.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngay as ngayHien, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, lamMoiYThuc, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
@@ -56,6 +57,8 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
   const [busy, setBusy] = useState(false);
   const [loiMay, setLoiMay] = useState<string | null>(null);
   const [thuHet, setThuHet] = useState(false);
+  const giaoBaoLai = hoi && m?.status !== 'cho_duyet' && !!m?.daBaoPh && baoLai;   // N367: thu hồi kèm việc Báo lại PH → nút chờ 5 giây
+  const conKhoa = useKhoaGiay(giaoBaoLai);
 
   const tieuDe = t('Xử lý vi phạm');
   const loi = loiM ?? loiD;
@@ -197,7 +200,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     </KhungPanel>
     {m && (
       <ConfirmDialog open={hoi} onClose={() => setHoi(false)} onConfirm={() => void thuHoi()} danger busy={busy} z="z-[60]"
-        title={rutDuoc ? t('Rút đề xuất này?') : t('Thu hồi lần xử lý này?')} confirmLabel={rutDuoc ? t('Rút đề xuất') : t('Thu hồi')}
+        title={rutDuoc ? t('Rút đề xuất này?') : t('Thu hồi lần xử lý này?')} confirmLabel={rutDuoc ? t('Rút đề xuất') : giaoBaoLai ? t('Thu hồi và giao việc') : t('Thu hồi')} khoa={giaoBaoLai ? conKhoa : undefined}
         busyLabel={rutDuoc ? t('Đang rút…') : t('Đang thu hồi…')} daSua={!rutDuoc && !!lyDo.trim()}
         body={<>
           <p className="m-0">{!rutDuoc ? t('{nhan} · {length} vi phạm · bậc về {bacVe}', { nhan: bacDu(dich(m.nhan)), length: vp.length, bacVe })
@@ -214,6 +217,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
                   {t('Nhờ TVV báo lại PH')}
                 </label>
               )}
+              {giaoBaoLai && m.viecBaoLai && <p className="m-0 pl-6 text-[13px] text-slate-300">{[dich(m.viecBaoLai.viec), `${dich(m.viecBaoLai.vai)} ${m.viecBaoLai.nguoi.join(', ')}`.trim(), ngayHien(m.viecBaoLai.han)].join(' · ')}</p>}
             </div>
           )}
           {loiMay && <p className="m-0 mt-2 text-xs text-late" role="alert">{loiMay}</p>}

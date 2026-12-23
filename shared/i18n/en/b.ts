@@ -1861,8 +1861,6 @@ const EN_B_MAY = {
   'Case đã xác nhận rồi.': 'The case is already confirmed.',
   'Nhóm nguyên nhân bị trùng.': 'Duplicate cause group.',
   'Phân loại đã chọn không thuộc bộ phân loại của {x}.': 'The chosen category is not in the {x} set.',
-  'Case chưa có mô tả — ghi Mô tả Case trước, rồi mới xác nhận PA.': 'The case has no description — describe the case first, then confirm the PA.',
-  'Xác nhận Case trước, rồi mới xác nhận PA.': 'Confirm the case first, then the PA.',
   'Case đang chờ Head duyệt "Không cần theo dõi" — chờ trả lời rồi mới xác nhận PA.': 'The case is waiting for a Head to approve "Stop tracking" — wait for the reply before confirming the PA.',
   'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA Bổ trợ, không hạn), chờ GV xác nhận Case.': 'KCK student below expected — a light case opened (no extra-class PA, no due date), waiting for the teacher to confirm.',
   'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA quy chế, không hạn), nguyên nhân từ nhận xét MT.': 'KCK student below expected — a light case opened (no rule-based PA, no due date), cause from the MT comment.',

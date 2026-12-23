@@ -57,7 +57,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy }:
   if (!d) return <Skeleton rows={3} />;
 
   const soLanSua = demLanSua(d.history);
-  const suaDuoc = d.canEdit && !chiXem;
+  const suaDuoc = d.canEdit;   // N363: lộ trình cũ — máy chủ quyết (GVCN, Head, Quản trị)
   const xoaDuoc = suaDuoc;
 
   const xoa = async () => {

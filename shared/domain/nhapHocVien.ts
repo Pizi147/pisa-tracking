@@ -190,8 +190,8 @@ export function nhanDangCot(dongDau: string[]): { cot: (CotNhap | null)[]; boQua
 
 export type CotLuoi = { key: CotNhap; nhan: string; batBuoc?: boolean; so?: boolean };
 const COT_DAU: CotLuoi[] = [
-  /* OV-13f (Q8): Email có dấu * nhưng trống vẫn lưu — em có việc "Thiếu email" tới khi điền; trùng em khác thì máy chủ chặn dòng. */
-  { key: 'fullName', nhan: 'Họ và tên', batBuoc: true }, { key: 'dob', nhan: 'Ngày sinh' }, { key: 'email', nhan: 'Email', batBuoc: true },
+  /* N365 ⓐ (thay dấu * của OV-13f): Email không bắt buộc — trống vẫn lưu, HV nằm trong Thiếu thông tin tới khi điền; trùng em khác thì máy chủ chặn dòng. */
+  { key: 'fullName', nhan: 'Họ và tên', batBuoc: true }, { key: 'dob', nhan: 'Ngày sinh' }, { key: 'email', nhan: 'Email' },
 ];
 const C = (key: CotNhap, nhan: string, so = true): CotLuoi => ({ key, nhan, so });
 /* F09 / N144 → N195 (chủ SP 10/12): MỘT bộ ô đầu vào cho mọi lớp — L · R · W1 · W2 · W · S · Grammar (W1 + W2 → W tính như MT; cột W cho phiếu IELTS = W gộp).

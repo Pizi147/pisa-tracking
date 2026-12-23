@@ -507,6 +507,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-09-07' });
     diem(hv.attemptId, 'listening', 10, 40);
     const c = caseTuTinHieu(pGvcnFou, tinHieu(hv.attemptId, 'listening'));
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_at) VALUES (?, 'primary', ?, 'Nghe chưa kịp', ?)`).run(c.id, domain.issuesForTopic('listening')[0].code, TODAY);   // N364: có Mô tả mới thêm PA
     cases.recordIntervention(pGvcnFou, c.id, {
       kind: 'self_study', description: 'Nghe 30 phút mỗi ngày (PR-S1)', performerName: 'GVBM', status: 'started', startedDate: TODAY,
     });
@@ -521,6 +522,7 @@ export async function runLuatMayChuTests(t: YThucTestKit) {
     const hv = taoHocVien({ classCode: 'MB FOU 12', weekStart: '2026-08-24' });
     diem(hv.attemptId, 'listening', 10, 40);
     const c = caseTuTinHieu(pGvcnFou, tinHieu(hv.attemptId, 'listening'));
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_at) VALUES (?, 'primary', ?, 'Nghe chưa kịp', ?)`).run(c.id, domain.issuesForTopic('listening')[0].code, TODAY);   // N364: có Mô tả mới thêm PA
     cases.recordIntervention(pGvcnFou, c.id, {
       kind: 'self_study', description: 'Nghe chép chính tả (PR-S1)', performerName: 'GVBM', status: 'started', startedDate: TODAY,
     });

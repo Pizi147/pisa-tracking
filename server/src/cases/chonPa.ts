@@ -11,8 +11,9 @@ import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
 import { caseAccess, mtKeTheoPa } from './cases.ts';
 import { rutDoiPa, tenLoaiPa } from './doiPa.ts';
-import { apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
-import { CASE_CUNG_KY_NANG, CHO_DOI_PA, PA_DE_CHON, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
+import { KHOA_LO_PA, apDungGiuPaGv, mocPaQuyChe } from './sosAuto.ts';
+import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
+import { CASE_CUNG_KY_NANG, CHO_DOI_PA, CO_THE_KHONG_THEO_DOI, PA_DE_CHON, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, donPaChoCu, dongBoTrangThaiCase } from './sosState.ts';
 
 /** Cột PA mà Xác nhận PA / Chọn PA / chạy PA Bổ trợ / Sửa PA lúc xác nhận ghi — chụp vào nhật ký, Hoàn tác trả lại đúng. */
 export const COT_PA_XAC_NHAN = ['description', 'performer_user_id', 'performer_name', 'so_buoi', 'status', 'started_date', 'cycle_no', 'cycle_started_on',
@@ -197,14 +198,32 @@ export function duLieuChonPa(p: Principal, q: any) {
 const TRAN_CHON_PA = 50;
 /** Dữ liệu ba lựa chọn cho CẢ nhóm "Chọn PA" (panel nhiều HV): PA không còn chờ chọn, đang chờ Head, hoặc người gọi không sửa được Case thì không có trong kết quả.
  *  ponytail: ~8 câu / HV như màn một HV (nhóm theo N332 thường ≤ 10 HV); gộp câu theo lô khi nhóm lớn hơn. */
-export function duLieuChonPaNhieu(p: Principal, ids: readonly number[]): { id: number; chonPa: NonNullable<ReturnType<typeof duLieuChonPa>> }[] {
+export type HvThieuMoTa = { caseId: number; luc: string | null; kyNang: string; ct: string | null; hvId: number; hv: string; kind: string; moTa: string | null; nguoi: string | null };
+/**
+ * N364: HV cùng nhóm (`KHOA_LO_PA`, cùng người phụ trách Case) mà Case chưa có Mô tả — dòng "Thiếu Mô tả" của bảng Chọn PA. Việc của HV đó vẫn là "Mô tả Case"
+ * (không sinh việc thứ hai, không vào số đếm của nhóm); viết xong tại dòng thì chọn PA được luôn.
+ */
+const hvThieuMoTa = (id: number): any[] => db().prepare(`SELECT iv.*, sc.updated_at AS case_luc, sc.topic, st.id AS hv_id, st.full_name AS hv, u.full_name AS nguoi,
+      COALESCE(sc.goc_programme_code, (SELECT y.programme_code FROM learning_cycles y WHERE y.id = COALESCE(sc.cycle_id, a.cycle_id))) AS ct
+    FROM case_interventions g JOIN sos_cases gc ON gc.id = g.case_id
+      JOIN sos_cases sc ON sc.owner_user_id = gc.owner_user_id AND sc.topic = gc.topic AND sc.status != 'done' AND sc.tam = 0
+      JOIN case_interventions iv ON iv.case_id = sc.id AND iv.kind = g.kind AND iv.status = 'planned' AND ${UNCONFIRMED_PRESET('iv')} AND NOT ${CHO_DOI_PA('iv')}
+      JOIN assessment_attempts a ON a.id = sc.attempt_id AND a.kind = 'mock'
+      JOIN students st ON st.id = COALESCE(sc.student_id, a.student_id) AND ${HV_DANG_HOC_SQL('st')}
+      LEFT JOIN users u ON u.id = iv.performer_user_id
+    WHERE g.id = ? AND NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')
+      AND NOT ${CO_THE_KHONG_THEO_DOI('sc')} AND NOT ${CASE_SAU_THI_SQL('sc', 'st.id')}
+      AND ${KHOA_LO_PA} = (SELECT ${KHOA_LO_PA} FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.id = g.id)
+    ORDER BY st.full_name, iv.id LIMIT ${TRAN_CHON_PA}`).all(id) as any[];
+export function duLieuChonPaNhieu(p: Principal, ids: readonly number[]): { id: number; chonPa: NonNullable<ReturnType<typeof duLieuChonPa>>; thieu?: HvThieuMoTa }[] {
   const mot = [...new Set(ids)];
   if (!mot.length || mot.length > TRAN_CHON_PA || !mot.every((x) => Number.isInteger(x) && x > 0)) throw loi(400, 'Chọn từ 1 đến {n} PA.', { n: TRAN_CHON_PA });
   const ds = db().prepare(`SELECT iv.* FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id IN (SELECT value FROM json_each(?)) AND ${UNCONFIRMED_PRESET('iv')}
       AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done'`).all(JSON.stringify(mot)) as any[];
-  return ds.flatMap((q) => {
+  return [...ds, ...hvThieuMoTa(mot[0]).filter((x) => !mot.includes(x.id))].flatMap((q) => {
     try { caseAccess(q.case_id).requireEdit(p, ''); } catch { return []; }
     const chonPa = duLieuChonPa(p, q);
-    return chonPa ? [{ id: q.id as number, chonPa }] : [];
+    if (!chonPa) return [];
+    return [{ id: q.id as number, chonPa, ...(q.hv_id ? { thieu: { caseId: q.case_id, luc: q.case_luc ?? null, kyNang: q.topic, ct: q.ct ?? null, hvId: q.hv_id, hv: q.hv, kind: q.kind, moTa: q.description ?? null, nguoi: q.nguoi ?? q.performer_name ?? null } } : {}) }];
   });
 }
