@@ -120,6 +120,17 @@ export function khoaGopCua(it: ViecGopDuoc): string | null {
   /* N375: báo PH Chuyển lớp cùng lớp mới (lớp của dòng) + cùng tuần vào. Tuần = ngày, không dùng chữ `vao` (đổi theo năm). */
   return it.nhomChuyenLop ? `${k}|l${it.loaiBaoPh}|t${it.nhomChuyenLop.tuan ?? ''}` : k;
 }
+/**
+ * Khoá dòng gộp TRƯỚC Đợt 16 — chỉ `timDongTheoKhoa` (moViec.ts) gọi, để link chuông / thư đã gửi vẫn mở đúng việc. Không dùng để gộp dòng.
+ */
+export function khoaGopTruocDot16(it: ViecGopDuoc): string | null {
+  if (it.classId === null || (it.studentId === null && it.group !== 'score') || ['mgmt', 'meeting_xep_lich', 'meeting_ket_qua'].includes(it.group)
+    || it.chaId != null || it.chaSos != null || it.key.startsWith('sos_cha:')) return null;
+  if (PANEL_CASE.has(it.group) || it.group === 'score') return khoaGopCua(it);   // hai nhóm này khoá không đổi
+  const k = `gop:${mucCuaViec(it)}:${it.group === 'thi_that' || it.group === 'buoc_tiep' ? 'thi-that' : it.group}:${it.classId}:u${it.ownerId ?? 0}`;
+  if (laViecLichMt(it)) return `${k}|mt-thi`;
+  return it.loaiBaoPh ? `${k}|l${it.loaiBaoPh}` : k;
+}
 /** AUDIT-1611 P1-02: số bài + bài quá hạn của các dòng (một hàm cho đầu mục / badge tab Chấm Speaking). */
 export const demBai = (ds: readonly Pick<ViecGopDuoc, 'soBai' | 'baiQuaHan' | 'urgency'>[]) => ({
   n: ds.reduce((s, x) => s + (x.soBai ?? 0), 0),

@@ -14,6 +14,8 @@ export async function runPrDot16aTests(t: any) {
   const week: any = await import('../platform/week.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
+  const moViec: any = await import('../worklist/moViec.ts');
+  const accounts: any = await import('../platform/accounts.ts');
   console.log('\nĐợt 16a · Khoá gộp, link cũ, số đếm (N374 – N376)');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -107,5 +109,57 @@ export async function runPrDot16aTests(t: any) {
     for (const s of x.tat) gv.doiPhuTrach(P.mbManager, 'bao_ph', viecCua(s).id, { userId: TVV2, phuTrachCu: null });
     const giao = dongCua(TVV2, x.tat).map((g) => [g.group, g.classId, g.em.sort().join(), JSON.stringify(g.nhomChuyenLop)].join('|')).sort();
     assert(giao.length === 4 && giao.join('\n') === theoLuat.join('\n'), `theo luật:\n${theoLuat.join('\n')}\nđược giao:\n${giao.join('\n')}`);
+  }));
+
+  /* ---------------------------------------------------------------- link khoá gộp cũ */
+  const { moViecTheoKhoa, timDongTheoKhoa } = moViec;
+  const KHOA_CU: [string, any][] = [
+    ['gop:bao-ph:bao_ph_yt:10:u7|lvi_pham', { group: 'bao_ph_yt', loaiBaoPh: 'vi_pham' }], ['gop:bao-ph:phoi_hop_tvv:10:u7|lmeeting', { group: 'phoi_hop_tvv', loaiBaoPh: 'meeting' }],
+    ['gop:phoi-hop:phoi_hop_sos:10:u7', { group: 'phoi_hop_sos' }], ['gop:vi-pham:yt_xu_ly:10:u7', { group: 'yt_xu_ly' }], ['gop:vi-pham:yt_tra_lai:10:u7', { group: 'yt_tra_lai' }],
+    ['gop:bao-ph:yt_hoi_tinh_hinh:10:u7', { group: 'yt_hoi_tinh_hinh' }], ['gop:thi-that:thi-that:10:u7', { group: 'thi_that' }], ['gop:thi-that:thi-that:10:u7', { group: 'buoc_tiep' }],
+    ['gop:lich-mt:missing_data:10:u7', { group: 'missing_data' }], ['gop:phan-cong:no_owner:10:u7', { group: 'no_owner' }],
+  ];
+
+  check('16a-5 · link dòng gộp gửi trước Đợt 16: mỗi nhóm đã tách mở đúng HV gấp nhất của nhóm, đúng người giữ; nhóm / lớp / người khác không khớp', () => {
+    for (const [khoa, o] of KHOA_CU) {
+      const ds = gop([v({ key: 'khac-nguoi', ...o, ownerId: 8, due: '2026-01-01' }), v({ key: 'khac-lop', ...o, classId: 11, due: '2026-01-01' }),
+        v({ key: 'sau', ...o, due: '2026-12-30' }), v({ key: 'gap', ...o, studentId: 2, due: '2026-12-01' })]);
+      assert(timDongTheoKhoa(ds, khoa)?.key === 'gap', `${khoa} → ${timDongTheoKhoa(ds, khoa)?.key}`);
+    }
+    const mt = gop([v({ key: 'moc:1', group: 'missing_data', due: '2026-01-01' }), v({ key: 'mt-thi:2', group: 'missing_data', studentId: 2 })]);
+    assert(timDongTheoKhoa(mt, 'gop:mt-thi:missing_data:10:u7|mt-thi')?.key === 'mt-thi:2', 'MT sau ngày thi');
+    assert(timDongTheoKhoa(mt, 'gop:mt-thi:missing_data:10:u8|mt-thi') === undefined, 'khác người: không khớp');
+  });
+
+  check('16a-6 · link Chuyển lớp cũ (không có tuần, cả việc được giao) mở dòng đầu cùng lớp mới; khoá mới có tuần mở đúng dòng của tuần; link Case trước N332 vẫn mở', () => {
+    const ds = gop([v({ key: 'a', ...cl(), due: '2026-12-01' }), v({ key: 'b', studentId: 2, ...cl(), due: '2026-12-01' }), v({ key: 'c', studentId: 3, ...cl({ tuan: '2026-09-28' }), due: '2026-12-09' })]);
+    const t1 = 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop|t2026-09-21';
+    assert(ds.length === 2 && ds[0].key === t1, `dựng: ${ds.map((x) => x.key).join()}`);
+    for (const k of ['gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop', 'gop:bao-ph:bao_ph_yt:10:u7|lchuyen_lop', t1]) assert(timDongTheoKhoa(ds, k)?.key === t1, `${k} → ${timDongTheoKhoa(ds, k)?.key}`);
+    assert(timDongTheoKhoa(ds, 'gop:chuyen-lop:bao_ph_yt:10:u7|lchuyen_lop|t2026-09-28')?.key === 'c', 'khoá mới của dòng còn một HV');
+    assert(timDongTheoKhoa(ds, 'b')?.key === 'b', 'khoá việc của một HV trong dòng gộp');
+    const ca = gop([v({ key: 'r', group: 'cause', kyNang: ['R'], due: '2026-12-02' }), v({ key: 'l', group: 'cause', studentId: 2, kyNang: ['L'], due: '2026-12-01' })]);
+    assert(timDongTheoKhoa(ca, 'gop:mo-ta:case:10:u7')?.key === 'l' && timDongTheoKhoa(ca, 'gop:mo-ta:case:10:u7|vcause|kR|m|p')?.key === 'r', 'link Case: khoá đúng thắng khoá cũ');
+  });
+
+  check('16a-7 · dữ liệu thật: Head mở link gộp cũ của người khác ra đúng một việc của nhóm; TVV mở link của mình; GV ngoài phạm vi vẫn bị chặn', thu(() => {
+    const x = dungChuyen();
+    const khoa = `gop:chuyen-lop:bao_ph_yt:${x.dich}:u${TVV}|lchuyen_lop`;
+    for (const p of [P.mbManager, loadPrincipal(TVV)]) {
+      xoaNho();
+      const r: any = moViecTheoKhoa(p, khoa);
+      assert(r.ownerId === TVV && r.classId === x.dich, `${r.key} · ${r.ownerId}`);
+    }
+    xoaNho();
+    const theo = new Map<string, any[]>();
+    for (const it of (myWork(P.mbManager, { nguoi: 'tat-ca', tachCuaToi: true, timLink: true } as any) as any).dong as any[]) {
+      const k = it.con ? null : (d as any).khoaGopTruocDot16(it);
+      if (k && !d.khoaGopCua(it) && it.ownerId) (theo.get(k) ?? theo.set(k, []).get(k)!).push(it);
+    }
+    const tach = [...theo].filter(([, ds]) => ds.length > 1);
+    assert(tach.length > 0, 'dữ liệu mẫu cần nhóm đã tách');
+    for (const [k, ds] of tach) { xoaNho(); const r: any = moViecTheoKhoa(P.mbManager, k); assert(r.key === ds[0].key && r.ownerId === ds[0].ownerId, `${k}: ${r.key} ≠ ${ds[0].key}`); }
+    const gvNgoai = loadPrincipal(accounts.createAccount(P.admin, { email: `d16a.gv${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d16a-gv', fullName: 'D16A GV', roles: [{ role: 'teacher', branches: ['BC'] }] }).userId as number);
+    for (const k of [khoa, tach[0][0]]) { xoaNho(); let ma = 0; try { moViecTheoKhoa(gvNgoai, k); } catch (e: any) { ma = e.status; } assert(ma === 403, `${k}: GV ngoài phạm vi ${ma}`); }
   }));
 }
