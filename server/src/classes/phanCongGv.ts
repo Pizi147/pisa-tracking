@@ -328,7 +328,9 @@ function giuCoDao<T>(g: GhiDao | undefined, giuIds: readonly number[], fn: () =>
     g.sua('case_interventions', `case_id IN (${inHang(giuIds.length)}) AND status IN ('planned', 'started')`, ...giuIds);
     g.xoa('viec_han_lan', `loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)})`, ...giuIds);
   }
-  const kq = g ? g.theoDoi('viec_han_lan', 'id > ?', [(conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan').get() as any).m], fn) : fn();
+  /* Mốc id KHÔNG tính dòng giữ cũ sắp bị xoá: id của chúng được cấp lại cho dòng mới. */
+  const kq = g ? g.theoDoi('viec_han_lan', 'id > ?', [(conn.prepare(`SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan
+    WHERE NOT (loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)}))`).get(...giuIds) as any).m], fn) : fn();
   /* PR-08 (B3-01): chuông "Nhận Case" của người không còn là người nhận (đổi tiếp ô A → B → A / → C, kể cả trong một lô) gỡ. Khoảng khoá `case_nhan:{id}:` đi chỉ mục dedup. */
   const dk = `rowid IN (SELECT n.rowid FROM json_each(?) j JOIN notifications n ON n.dedup_key > 'case_nhan:' || j.value || ':' AND n.dedup_key < 'case_nhan:' || j.value || ';'
       WHERE n.entity_type = 'sos_case' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_nhan' AND h.viec_id = n.entity_id AND h.nguoi_moi = n.user_id))`;

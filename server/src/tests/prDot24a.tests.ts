@@ -370,6 +370,28 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     bang(bcPh.diemGoc(get('SELECT * FROM classes WHERE id = ?', hai[0].lop), d.dotThang(2026, 9), 'speaking', [hai[0].hv]).get(hai[0].hv)?.luot, `MT${hai[0].so}`, 'bài S thi sau cùng');
   }));
 
+  check('D24a-5e · lớp có Case đang giữ cho GV cũ: A → B → C trong ngày rồi Hoàn tác từng bước được, dòng giữ Case và chủ Case về đúng như trước mỗi lần đổi', () => {
+    const giu = () => all('SELECT loai, viec_id, nguoi_cu, nguoi_moi, han_cu, han_moi, ngay FROM viec_han_lan ORDER BY viec_id, loai, ngay');
+    const chu = () => all('SELECT id, owner_user_id FROM sos_cases ORDER BY id');
+    let daThu = 0;
+    for (const o of all(`SELECT ta.class_id AS lop, ta.skill AS mon, ta.user_id AS a, c.branch_id AS cn FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+      WHERE c.status = 'active' AND ta.status = 'active' AND ta.is_core = 0 AND EXISTS (SELECT 1 FROM sos_cases k JOIN enrollments e ON e.student_id = k.student_id WHERE e.class_id = c.id AND k.owner_user_id = ta.user_id AND k.status != 'done')
+        AND (SELECT COUNT(*) FROM teacher_assignments t2 WHERE t2.class_id = c.id AND t2.skill = ta.skill AND t2.status = 'active') = 1
+        AND NOT EXISTS (SELECT 1 FROM teacher_assignments t3 WHERE t3.class_id = c.id AND t3.user_id = ta.user_id AND t3.is_core = 1 AND t3.status = 'active') ORDER BY c.id, ta.skill`)) thu(() => {
+      const [b, c] = all(`SELECT DISTINCT ur.user_id AS u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active' AND u.status = 'active' AND ur.branch_id = ?
+        AND NOT EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = ? AND t.user_id = ur.user_id AND t.status = 'active') ORDER BY 1 LIMIT 2`, o.cn, o.lop).map((r) => r.u as number);
+      if (!c) return;
+      const sang = (u: number) => { const r = pc.luuPhanCong(P.admin, { lop: [{ classId: o.lop, slots: all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, o.lop)
+        .map((x) => ({ userId: x.skill === o.mon ? u : x.user_id, skill: x.skill, isCore: x.is_core === 1 })) }] }); xoaNho(); return r.lo; };
+      const luc0 = [giu(), chu()], l1 = sang(b), luc1 = [giu(), chu()], l2 = sang(c);
+      if (luc1[0].length === luc0[0].length) return;   // đổi GV không giữ Case nào
+      daThu += 1;
+      pc.hoanTacLuu(P.admin, { lo: l2 }); xoaNho(); bang([giu(), chu()], luc1, `lớp ${o.lop} · Hoàn tác B → C`);
+      pc.hoanTacLuu(P.admin, { lo: l1 }); xoaNho(); bang([giu(), chu()], luc0, `lớp ${o.lop} · Hoàn tác A → B`);
+    });
+    assert(daThu > 0, 'seed: cần một lớp có Case đang giữ khi đổi GV');
+  });
+
   /* ------------------------------------------------------------------ N401 ③ · HV mới tinh không sinh việc Xác nhận cấp bậc */
   console.log('\nĐỢT 24a — N401 ③: HV mới tinh không sinh việc "Xác nhận cấp bậc vi phạm HV cũ"');
   const intake: any = await import('../classes/intake.ts');
