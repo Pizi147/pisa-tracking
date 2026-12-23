@@ -416,7 +416,6 @@
   .the-kn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 24px; flex: none; border-radius: 4px; border: 1px solid var(--line-strong);
     font-size: 12px; font-weight: 700; color: var(--text); }
   /* ③ K9e `.ky` (A3-09): chip kỹ năng nền đặc nhạt — hàng Case, dòng Tiến độ hồ sơ HV. */
-  .the-kn.dac { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .o-tin { display: flex; flex-wrap: wrap; row-gap: 8px; }
   .o-tin > * { padding: 2px 18px; border-left: 1px solid var(--line); min-width: 0; }
   .o-tin > *:first-child { padding-left: 0; border-left: 0; }
@@ -1303,7 +1302,7 @@
   }
   .o-kh { display: grid; align-content: start; gap: 3px; width: 100%; min-height: 62px; padding: 6px; border: 1px solid var(--line); border-radius: var(--bo-6);
     background: var(--bg); color: var(--text); text-align: left; cursor: pointer; }
-  .o-kh:hover { border-color: var(--accent-line); }
+  .o-kh:hover { background: var(--nut-hover); border-color: var(--accent-line); }
   .o-kh:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .o-kh-dang { border-color: rgb(var(--doing-line-rgb)); }
   .o-kh-tre { border-color: rgb(var(--bad-line-rgb)); }
@@ -1614,7 +1613,6 @@
   tr.hang-da-thi > td, .hang-da-thi:not(tr) { background: rgb(var(--da-thi-bg-rgb)); --text-faint-rgb: var(--text-dim-rgb); }
   tr.hang-da-thi > td:first-child, .hang-da-thi:not(tr) { box-shadow: inset 3px 0 0 var(--lich-chu); }   /* NEN-V5: vạch màu lịch thi (khác Đạt) */
   /* UI-CHART-D: dấu trên chart D (Tab vào được) — vòng focus quanh vùng chạm 28 px; hàng Thi thật của bảng kỹ năng / Mock Test nổi nhất. */
-  .diem-d:focus-visible > rect:first-of-type { stroke: var(--accent); stroke-width: 2; rx: 6px; }
   /* HTT-6 (PTA-v4-9, đảo m1 §1d): ĐANG CHỌN = nền nhấn nhạt + vạch trái 3 px. Hàng đã thi đang chọn: giữ nền đã thi, vạch đổi màu nhấn. */
   :is(.dang-mo, .row-active):not(tr) { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); box-shadow: inset 3px 0 0 var(--accent-strong); }
   tr:is(.dang-mo, .row-active) > td { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); }
@@ -3562,8 +3560,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .mt-luoi:not(:has([role="cell"][data-cot="nx"]:not([data-trong]), [role="cell"][data-cot="case"]:not([data-trong]))) [data-cot="act"] { grid-column-start: 5; }
 }
 
-/* #8: cột Kết quả cuối bảng căn phải (thắng luật cột số căn giữa `th.th.text-right`) — đầu cột thẳng ô, sát mép phải. */
-th.th.th-phai, td.td.td-phai { text-align: right; }
 
 /* MT-QUA-THI (PTA 26/11): bảng Lịch MT (panel) dưới 640 px — mỗi MT MỘT khối dọc, không cuộn ngang, không ẩn thông tin: tầng 1 lượt (+ kỳ vọng, "Sau ngày thi") ·
    tầng 2 tuần đề xuất (mã tuần · tuần n · ngày) · tầng 3 hiện tại · tầng 4 nút căn phải. Tiêu đề cột ẩn (mỗi tầng tự nói). Ngoài @layer để thắng `block` / `whitespace-nowrap`. */

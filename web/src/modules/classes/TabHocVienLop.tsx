@@ -100,7 +100,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   );
   const nutChon = coTheChon ? (
     <button type="button" aria-pressed={chon.bat} onClick={chon.batTat}
-      className={`btn h-[30px] px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
+      className={`btn h-8 px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
   ) : null;
   const trongThe = cheDo === 'diem' || cheDo === 'tien-do';
   /* HSL-LUU-TRU (chủ SP 10/11): lớp đã kết thúc hiện cả em đã lưu trữ (nhãn "Lưu trữ") — số dòng = "n HV" đầu trang = tab Tổng kết. */

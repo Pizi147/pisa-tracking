@@ -23,7 +23,7 @@ type DiemGan = { ratio: boolean; luot: LuotGan[]; dauVao: DauVao | null };
 /** Một thẻ: FT = kỹ năng L R W1 W2 S · lớp thường = môn của chương trình · "chung" = Case không gắn kỹ năng (XM-4). */
 type The = { k: string; ten: string; ngan: string; cases: CaseTomTat[]; sos: boolean };
 const PHU = 'text-dim';
-const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
 const SK = 'inline-block h-3 rounded bg-[color:var(--line-strong)] align-middle animate-pulse motion-reduce:animate-none';
 const MAU_KQ: Record<string, string> = { ok: 'text-ok', warn: 'text-soon', danger: 'text-bad', muted: 'text-dim' };
 /** Case đang chạy trước, đã xong sau (mockup b). */

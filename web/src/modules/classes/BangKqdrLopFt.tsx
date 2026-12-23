@@ -275,7 +275,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
             {REGULAR_SKILLS.map((s) => (
               /* Chip chọn chuẩn (như "✓ Chọn nhiều"): viền + nền nhấn, ✓ là chữ trong chip, trước tên. */
               <button key={s} type="button" aria-pressed={mon.includes(s)} title={dich(tenMon(ct, s))}
-                className={`btn h-[30px] min-w-[44px] justify-center px-2.5 text-[13px] max-sm:h-11 ${mon.includes(s) ? '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}
+                className={`btn h-8 min-w-[44px] justify-center px-2.5 text-[13px] max-sm:h-11 ${mon.includes(s) ? '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}
                 onClick={() => setMon((m) => (m.includes(s) ? m.filter((x) => x !== s) : REGULAR_SKILLS.filter((x) => x === s || m.includes(x))))}>
                 {mon.includes(s) && <span aria-hidden>✓&nbsp;</span>}{NGAN[s]}
               </button>

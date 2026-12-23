@@ -1025,7 +1025,7 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
 }
 
 /** Nút ⋯ của dòng kỹ năng / môn (mockup ⑦ C1 · C3): cao bằng nút chính cạnh nó (30), điện thoại ô vuông 44. FT + lớp thường dùng chung. */
-export const NUT_BA_CHAM_DONG = `${NUT_BA_CHAM_DAU} h-[30px] w-9 max-md:h-11 max-md:w-11`;
+export const NUT_BA_CHAM_DONG = `${NUT_BA_CHAM_DAU} h-7 w-9 max-md:h-11 max-md:w-11`;
 
 /** Mũi mở / thu dòng kỹ năng (mockup ⑦ "›", xoay xuống khi mở) — FT + lớp thường. */
 export function MuiMoDong({ mo }: { mo: boolean }) {

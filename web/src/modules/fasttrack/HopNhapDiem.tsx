@@ -240,8 +240,8 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     const noi = (
       <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
-        {/* OV-15b: ô của người khác chưa có điểm = trống (không "—"). */}
-        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
+        {/* v60 C16: ô chỉ xem chưa có điểm cũng ghi "–" trên trang; trong panel để trống như cũ (OV-15b). */}
+        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <>{!trongPanel && oTrongChu}<span className="sr-only">{t('Chưa có')}</span></>
           /* Ảnh chủ SP 06/12 ①: chỗ ✓ bên trái có khoảng đệm cân bên phải → số đúng tâm cột (trước lệch 9 px); ô có "· n/40" không đệm (cột 132 không đủ). */
           : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}{kyHieu && !soCau && <span className="inline-block w-[14px] shrink-0" aria-hidden />}</>}
       </span>

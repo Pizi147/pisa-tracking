@@ -493,7 +493,7 @@ export function NutHoSoEm({ id, xemHoSo, ds, coTheBaoCase, onThemCase }: {
   id: number; /** GV-CU-BO-TRO [XM-2]: `false` = người xem không mở được hồ sơ em (403) — không link. */ xemHoSo?: boolean;
   ds: NguCanhDs; coTheBaoCase: boolean; onThemCase: () => void;
 }) {
-  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
   if (xemHoSo === false && !coTheBaoCase) return null;
   return (
     <div className="flex justify-end gap-2 border-t pt-3 max-sm:w-full" style={{ borderColor: 'var(--line)' }}>
@@ -521,7 +521,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
   const pa = (ct.data?.interventions ?? []).filter((x: any) => dangChay(x) && !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')));
   const kqPa = [...(ct.data?.followups ?? [])].filter((f: any) => f.outcome).sort((a: any, b: any) => (b.observedOn ?? '').localeCompare(a.observedOn ?? ''))[0];
   const NH = 'text-xs font-medium text-faint';
-  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
   return (
     <div className="grid gap-3 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
       <div className="flex flex-wrap items-center gap-2.5">

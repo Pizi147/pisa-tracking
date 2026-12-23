@@ -397,7 +397,7 @@ function MoRongThuong({ s, moc, mon, chot, ct, ds, homNay, coTheBaoCase, onThemC
   const kn = chonTay ?? macDinh;
   const coPt = moc.some((m) => m.coPt);
   const dienThoai = useDienThoai();
-  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
   const NH = 'text-xs font-medium text-faint';
   const caKn = kn ? caseMon(kn) : [];
   const c0 = caKn[0] ?? null;
@@ -554,7 +554,7 @@ function ViecTiepCase({ c, ct, homNay, kn, onMo }: { c: CaseCua; ct: string | nu
   return (
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
       <button type="button" onClick={() => onMo({ caseId: c.id, viec: loai, paId: d?.paId ?? undefined })} title={viec.title}
-        className={choQl ? 'cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]' : 'btn h-[30px] whitespace-nowrap px-2.5 text-[13px] max-sm:h-11'}>
+        className={choQl ? 'cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]' : 'btn h-8 whitespace-nowrap px-2.5 text-[13px] max-sm:h-11'}>
         {choQl ? t('Chờ Head duyệt') : tach.nut}<span className="sr-only"> – {tenMon(ct, c.topic ?? kn)}</span>
       </button>
       {!choQl && c.viecTiep?.han && c.viecTiep.loaiHan && <ChipHan loai={c.viecTiep.loaiHan} han={c.viecTiep.han} vien />}
