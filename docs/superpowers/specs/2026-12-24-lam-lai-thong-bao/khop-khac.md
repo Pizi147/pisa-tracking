@@ -37,7 +37,7 @@
 | Ba tab, Xem tất cả, quay lại | có | giữ |
 | Chân "Xem tất cả" ở tab Đang theo dõi, Đã đánh dấu | có | ẩn theo mockup (hai tab này đã hiện đủ mọi tin) |
 | Thứ tự trong một ngày | tin chưa đọc lên trước | đúng theo giờ (thiết kế mục 4) |
-| Rê vào giờ để xem ngày đầy đủ | có | bỏ: Tuần này ghi thứ, Trước đó ghi dd/mm/yy |
+| Rê để xem ngày giờ đầy đủ | rê vào ô giờ | giữ, rê vào bất kì đâu trong dòng (kể cả từng HV đã trải), vì lúc rê ô giờ nhường chỗ cho ✓ và Đánh dấu |
 | Đổi Góc nhìn: tin vai đó không mở được | ẩn khỏi hộp | giữ; dòng gộp chỉ đếm và trải các tin mở được |
 | Esc, thứ tự Tab, focus về nút chuông | có | giữ; nút ✓ và Đánh dấu tới được bằng Tab |
 | Mời bật thông báo trên máy này | có | giữ |

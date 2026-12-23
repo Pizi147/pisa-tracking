@@ -50,7 +50,7 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
       ['students/StudentPlanPanel.tsx', /cycle\.error \? <ErrorState[^]*sugg\.error \? <ErrorState/],
       ['students/HangLichMt.tsx', /if \(ct\.error\) return <ErrorState/],
       ['students/DauHoSo.tsx', /<LoiTaiNho /],
-      ['platform/HopChuong.tsx', /tb\.error \? <LoiTaiNho /],
+      ['platform/HopChuong.tsx', /tb\.error \? trong\([^\n]*Chưa tải được[^\n]*onClick=\{tb\.reload\}>\{t\('Thử lại'\)\}/],
       ['worklist/SignalList.tsx', /if \(error\) return <Card[^\n]*<ErrorState/],
       ['yThuc/XacNhanXuLyPanel.tsx', /<ErrorState message=\{loiTai\.message\}/],
       ['yThuc/KhaiBacPanel.tsx', /<ErrorState message=\{loiTai\.message\}/],
