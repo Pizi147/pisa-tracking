@@ -262,6 +262,8 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
   const bcPh: any = await import('../classes/baoCaoPh.ts');
   const daiLop: any = await import('../classes/daiChuyenLop.ts');
   const { dichMau } = await import('../../../shared/i18n/index.ts');
+  const chuTre: any = await import('../../../shared/i18n/chuTre.ts');
+  const { readFileSync } = await import('node:fs');
   /** Lớp FT mà một GV giữ đúng W1 và W2, không giữ phần nào khác. */
   const lopW = () => get(`SELECT c.id AS lop, ta.user_id AS a FROM classes c JOIN branches b ON b.id = c.branch_id JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.status = 'active'
     WHERE b.code = 'MB' AND c.status = 'active' AND c.kind = 'FT' GROUP BY c.id, ta.user_id HAVING group_concat(COALESCE(ta.skill, 'gvcn'), ',') IN ('writing1,writing2', 'writing2,writing1') ORDER BY c.id LIMIT 1`);
@@ -302,5 +304,16 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
       bang(doc(o.a, o.lop), [`W1, W2 → ${c}`], 'W1 về lại rồi giao C');
     });
     thu(() => { const [b] = khac(), o = dung(b, b); bang(doc(o.a, o.lop), [`W1, W2 → ${b}`], 'một người'); });
+  });
+
+  /* ------------------------------------------------------------------ Mục 1 (chữ) · trễ trong ngày không ghi "0 ngày" */
+  check('D24a-1g · trễ trong ngày (0 ngày): "Làm muộn", "Chưa làm · quá hạn", cột Trễ "< 1 ngày"; từ 1 ngày như cũ; ba màn dùng chung; bản Anh', () => {
+    bang([chuTre.chuLamMuon(0), chuTre.chuChuaLam(0), chuTre.chuTre(0)], ['Làm muộn', 'Chưa làm · quá hạn', '< 1 ngày'], '0 ngày');
+    bang([chuTre.chuLamMuon(null), chuTre.chuLamMuon(2), chuTre.chuChuaLam(3), chuTre.chuTre(1)], ['Làm muộn', 'Làm muộn 2 ngày', 'Chưa làm · quá 3 ngày', '1 ngày'], 'từ 1 ngày');
+    bang([dichMau('en', 'Chưa làm · quá hạn'), dichMau('en', '< 1 ngày')], ['Not done · overdue', '< 1 day'], 'bản Anh');
+    for (const [tep, ham] of [['phanTich/BangVanHanh.tsx', 'chuTre('], ['../ui/BangLuotPanel.tsx', 'chuLamMuon('], ['phanTich/xuatV2.ts', 'chuChuaLam(']] as const) {
+      const ma = readFileSync(`web/src/modules/${tep}`, 'utf8');
+      assert(ma.includes(ham) && !/Làm muộn \{n\} ngày|quá \{n\} ngày/.test(ma), `${tep} chưa dùng ${ham})`);
+    }
   });
 }
