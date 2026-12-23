@@ -55,15 +55,15 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
   const ghi = (p: any, ids: number[], ketQua: string, o: any = {}) => bp.ghiKetQuaBaoPh(p, { viecIds: ids, ketQua, ghiChu: 'Đã gọi PH', ...o });
 
   check('SVYT-K2 · hạn = 23:59 giờ VN ngày (lưu + 4): 23:30 VN không lệch UTC, 00:30 VN là ngày sau; T7 / CN tính như ngày thường', () => {
-    assert(d.hanBaoPh('2026-09-14') === '2026-09-18', 'T2 14/09 → T6 18/09');
-    assert(d.hanBaoPh('2026-09-14T16:30:00Z') === '2026-09-18', '23:30 VN 14/09 → 18/09');
-    assert(d.hanBaoPh('2026-09-14T17:30:00Z') === '2026-09-19', '00:30 VN 15/09 → 19/09');
-    assert(d.hanBaoPh('2026-09-15') === '2026-09-19' && d.hanBaoPh('2026-09-16') === '2026-09-20', 'hạn rơi T7 19/09 / CN 20/09');
-    assert(d.hanBaoPh('2026-09-19') === '2026-09-23', 'lưu T7 → T4');
+    assert(d.hanBaoPh('2026-09-14', 'vi_pham') === '2026-09-18', 'T2 14/09 → T6 18/09');
+    assert(d.hanBaoPh('2026-09-14T16:30:00Z', 'vi_pham') === '2026-09-18', '23:30 VN 14/09 → 18/09');
+    assert(d.hanBaoPh('2026-09-14T17:30:00Z', 'vi_pham') === '2026-09-19', '00:30 VN 15/09 → 19/09');
+    assert(d.hanBaoPh('2026-09-15', 'vi_pham') === '2026-09-19' && d.hanBaoPh('2026-09-16', 'vi_pham') === '2026-09-20', 'hạn rơi T7 19/09 / CN 20/09');
+    assert(d.hanBaoPh('2026-09-19', 'vi_pham') === '2026-09-23', 'lưu T7 → T4');
   });
 
   check('SVYT-K7a · Quay lại học → hạn mới = ngày quay lại + 4 (không sớm hơn hạn gốc); khoảng dừng trước khi tạo việc / sau hạn không đổi hạn', () => {
-    const h = d.hanBaoPhHieuLuc;
+    const h = (han: string, k: unknown) => d.hanBaoPhHieuLuc(han, 'vi_pham', k);
     assert(h('2026-09-18', []) === '2026-09-18', 'không dừng');
     assert(h('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-25' }]) === '2026-09-29', 'dừng 15→25/09');
     assert(h('2026-09-18', [{ tu: '2026-09-15', den: null }]) === '2026-09-18', 'đang dừng (ẩn ở danh sách)');
@@ -298,8 +298,8 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- HAN-BAO-PH (chủ SP 03/11, 17.1–17.3) + X04 + X05
   check('HAN-1 · hạn chọn thắng mặc định và KHÔNG trượt theo Tạm dừng; meeting CX nhận hạn chọn, việc không hạn đặt hạn được (GV-1)', () => {
-    assert(d.hanBaoPhHieuLuc('2026-09-18', [{ tu: '2026-09-15', den: '2026-09-25' }], '2026-09-20') === '2026-09-20', 'chọn thắng Quay lại');
-    assert(d.hanBaoPhHieuLuc('2026-09-18', [], null) === '2026-09-18', 'null = mặc định');
+    assert(d.hanBaoPhHieuLuc('2026-09-18', 'vi_pham', [{ tu: '2026-09-15', den: '2026-09-25' }], '2026-09-20') === '2026-09-20', 'chọn thắng Quay lại');
+    assert(d.hanBaoPhHieuLuc('2026-09-18', 'vi_pham', [], null) === '2026-09-18', 'null = mặc định');
     assert(d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30' && d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z') === '2026-09-18', 'meeting (PR-B: 5 ngày tính cả ngày đầu)');
     /* N91 (chủ SP 30/11): việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
     assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === '2026-09-18' && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z') === null

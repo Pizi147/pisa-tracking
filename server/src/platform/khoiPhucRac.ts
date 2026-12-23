@@ -12,7 +12,8 @@ import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { xoaDuocTutor } from '../tutors/trang.ts';
-import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, type DuLieuRac, type MucRac } from './thungRac.ts';
+import { moiHanThe } from '../duyet/yeuCau.ts';
+import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
  * Q-RL2a — quyền + đồng bộ khi KHÔI PHỤC một mục thùng rác. Quyền như thao tác GỐC, xét theo bản ghi cha HIỆN TẠI (đã so dấu nhận diện — `kiemGoc`):
@@ -91,6 +92,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     kiemQuyen(p, m);
   }
   const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
+    moiHanThe(theTrongRac(m, anh));
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') {
       /* K6-05 · A18: cùng phép kiểm Thêm PA (N157 — tối đa 3 PA đang chạy), sau khi chép lại, trong giao dịch: vượt trần → huỷ cả lần khôi phục, nói lý do. */

@@ -29,7 +29,7 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
 
   check('R36b-c · Mở lại dời hạn → DongHan "Đã đổi hạn · Hoàn tác" (trả hạn trước)', () => {
     const k = doc('web/src/modules/congViec/KhoiGiaoViec.tsx');
-    assert(/if \(!xong && moi\.han !== g\.han\) setHanDoi/.test(k) && /doiNgoai=\{hanDoi\}/.test(k), 'khối chưa báo hạn vừa dời');
+    assert(/if \(!xong && \(moi\.han !== g\.han \|\| [^\n]*\)\) setHanDoi/.test(k) && /doiNgoai=\{hanDoi\}/.test(k), 'khối chưa báo hạn vừa dời');
     const h = doc('web/src/ui/DongHan.tsx');
     assert(/vua\.doi \? t\('Đã đổi hạn'\) : t\('Đã lưu'\)/.test(h), 'DongHan chưa có "Đã đổi hạn"');
   });

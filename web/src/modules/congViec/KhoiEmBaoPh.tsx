@@ -30,7 +30,7 @@ export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: st
 export type EmLo = {
   chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean;
   /** PR-28 [XM-A7]: tên · mã · id HV (lô mở từ bước tuyến không có dòng việc từng HV). */ ten?: string; ma?: string; emId?: number;
-  ptCu: number | null; hanChon: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
+  ptCu: number | null; hanChon: string | null; /** N326 */ gio?: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
   /** N223 (mockup ⑥c): em nhiều nội dung / em một nội dung không nguồn TVV — các nội dung đang mở (id tăng dần). */ noiDung?: NoiDung[];
   /** N237 ④: nguồn Phối hợp SOS hệ thống sinh — bỏ = "Đề nghị bỏ…" trên dòng nguồn (id) · đề nghị đang chờ Head. */ deNghi?: number; choDeNghi?: CoordAction['deNghiBo'];
 };

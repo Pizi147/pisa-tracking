@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canDongBoONgay, chotONgay, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
+import { canDongBoONgay, chotONgay, docGio, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { LichNho } from './LichNho.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -35,11 +35,15 @@ type Props = {
   nutTrong?: boolean;
   /** `gon`: id dòng lỗi người gọi vẽ dưới ô (lưới) — nối vào `aria-describedby` (D11). */
   moTa?: string;
+  /** N326 (hạn có giờ): có `onGio` → thêm đoạn giờ cùng khung với ngày; chọn ngày ở lịch thì lịch còn mở, chọn giờ mới đóng. `gio` null = hết ngày. */
+  gio?: string | null; onGio?: (gio: string | null) => void;
+  /** Ô nằm trong chân lịch của `DongHan`: không nút lịch. */
+  khongNut?: boolean;
   /** N224 ⑨: không dòng phụ đọc lại giá trị dưới ô (dòng lỗi vẫn có). */
   khongPhu?: boolean;
 };
 
-export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, gon, moTa, nutTrong, khongPhu }: Props) {
+export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, goiY, disabled, ariaLabel, id, onBlur, invalid, gon, moTa, nutTrong, khongPhu, gio, onGio, khongNut }: Props) {
   const { homNay } = useNgayNghiepVu();
   const luat: LuatONgay = { toiThieu, toiDa, moc, catHomNay };
   const [text, setText] = useState(hienONgay(value, kieu, homNay));
@@ -59,26 +63,40 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
     if (c.phat !== null) onChange(c.phat);
     setText(c.text); setLoi(c.loi);
   };
+  const [chuGio, setChuGio] = useState(gio ?? '');
+  const [loiGio, setLoiGio] = useState<string | null>(null);
+  useEffect(() => { setChuGio(gio ?? ''); setLoiGio(null); }, [gio]);
+  const chotGio = () => {
+    const g = docGio(chuGio);
+    if (g === undefined) { setLoiGio(t('Giờ chưa đúng, ví dụ 14:00')); return; }
+    setChuGio(g ?? ''); setLoiGio(null);
+    if (g !== (gio ?? null)) onGio?.(g);
+  };
   const phu = khongPhu ? null : phuONgay(value, kieu, homNay);
   return (
     <span className="block min-w-0">
-      <span className={`flex min-w-0 items-stretch ${nutTrong ? 'relative' : 'gap-1.5'}`}>
+      <span className={`flex min-w-0 items-stretch ${onGio ? 'o-ngay-gio' : nutTrong ? 'relative' : 'gap-1.5'}`} data-sai={(onGio && (invalid || loi || loiGio)) ? '' : undefined}>
         <input id={idO} className={`field min-w-0 flex-1 tabular-nums${gon && (invalid || loi) ? ' border-late' : ''}${nutTrong ? ' h-9 !py-0 pr-10 text-sm font-medium max-sm:h-11' : ''}`}
           title={gon ? [phu, loi].filter(Boolean).join(' · ') || undefined : undefined} inputMode={kieu === 'tuan' ? 'text' : 'numeric'} autoComplete="off" value={text} disabled={disabled}
           placeholder={goiY ?? (kieu === 'thang' ? 'mm/yyyy' : kieu === 'tuan' ? t('W4 SEP hoặc dd/mm') : 'dd/mm/yy')} aria-label={ariaLabel} aria-invalid={invalid || !!loi || undefined}
           aria-describedby={gon ? moTa : [phu && `${idO}-phu`, loi && `${idO}-loi`].filter(Boolean).join(' ') || undefined}
           onChange={(e) => setText(e.target.value)} onBlur={() => { chot(); onBlur?.(); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chot(); } else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); setMo(true); } }} />
-        <button ref={nut} type="button" className={nutTrong
+        {onGio && <input className="field tabular-nums" inputMode="numeric" autoComplete="off" value={chuGio} disabled={disabled} placeholder={t('giờ')}
+          aria-label={ariaLabel ? `${ariaLabel} · ${t('Giờ')}` : t('Giờ')} aria-invalid={!!loiGio || undefined} aria-describedby={loiGio ? `${idO}-loig` : undefined}
+          onChange={(e) => setChuGio(e.target.value)} onBlur={chotGio} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chotGio(); } }} />}
+        {!khongNut && <button ref={nut} type="button" className={onGio ? 'o-ngay-lich' : nutTrong
           ? 'absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center border-0 bg-transparent text-[color:var(--text-dim)] max-sm:w-11'
           : 'btn flex-none min-h-[44px] min-w-[44px] justify-center px-0 sm:min-h-0 sm:min-w-[36px]'}
           aria-label={kieu === 'thang' ? t('Mở lịch tháng') : t('Mở lịch')} aria-haspopup="dialog" aria-expanded={mo} disabled={disabled}
-          onClick={() => setMo((v) => !v)}><BieuTuongLich /></button>
+          onClick={() => setMo((v) => !v)}><BieuTuongLich /></button>}
       </span>
       {phu && !gon && <span id={`${idO}-phu`} className="mt-1 block truncate text-[12px] tabular-nums text-slate-400">{phu}</span>}
       {loi && !gon && <span id={`${idO}-loi`} className="mt-1 block text-xs text-late" role="alert">{loi}</span>}
+      {loiGio && <span id={`${idO}-loig`} className="mt-1 block text-xs text-late" role="alert">{loiGio}</span>}
       {mo && <LichNho kieu={kieu} value={value || null} homNay={homNay} luat={luat} neo={nut}
-        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)} />}
+        onChon={(iso) => { if (iso !== value) onChange(iso); setText(hienONgay(iso, kieu, homNay)); setLoi(null); if (onGio) return; setMo(false); nut.current?.focus(); }} onDong={() => setMo(false)}
+        gio={gio} onGio={onGio && ((g) => { onGio(g); setMo(false); nut.current?.focus(); })} />}
     </span>
   );
 }

@@ -11,20 +11,21 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
-import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import { HangPhu, NhanLoaiTin } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, chiaNhacViec, xepNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, thoiGianThongBao, truongTin,
-  type DemYeuCau, type TabNhacViec } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { MUC_NHAC_VIEC, chiaNhacViec, dongNhac, gomNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, thoiGianThongBao, truongTin,
+  type DemYeuCau, type MucNhacViec } from '@shared/domain/index.ts';
+import { t } from '@shared/i18n/index.ts';
 
 /*
- * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2, mockup `thiet-ke/2026-12-12-nhac-viec/`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab Quan trọng · Hôm nay · Muộn, bấm dòng = panel việc
- * tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
+ * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
+ * Muộn · Sắp tới 7 ngày) · Hôm nay · Muộn; trong mục gom theo loại việc, mỗi lớp một dòng. Bấm dòng = panel việc tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
  */
 export type TinMoi = { n: number; /** N235: chưa đọc, đến sau lần mở chuông */ moi: number; ds: any[] };
 type Dong = WorkItem & { mine: boolean; urgency: string };
-const TEN_TAB: Record<TabNhacViec, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
+type Tab = 'qt' | 'nay' | 'muon';
+const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
+const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: t('Muộn'), toi: t('Sắp tới') };
 const DUONG_DUYET = '/cong-viec?nhom=duyet';
 const GIU_PU_MS = 6000;
 
@@ -37,42 +38,31 @@ const IC_TRA = 'M6.5 4 2.5 8l4 4M2.5 8h7a4 4 0 0 1 4 4v1';
 const IC_CHECK = 'M3.5 8.5 6.5 11.5 12.5 4.5';
 const IC_CHUONG = 'M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4';
 
-/** "3 HV: Minh Khoa, Hà Linh, Thiên +2" — tên gọi (hai chữ cuối), đủ tên ở panel. */
-function nguoiCua(it: WorkItem): string | null {
-  const ten = [...new Set((it.con?.length ? it.con : [it]).map((x) => x.studentName).filter((x): x is string => !!x))];
-  if (ten.length <= 1) return ten[0] ?? null;
-  const goi = ten.map((x) => x.split(' ').slice(-2).join(' '));
-  return `${t('{n} HV', { n: ten.length })}: ${goi.slice(0, 3).join(', ')}${ten.length > 3 ? ` +${ten.length - 3}` : ''}`;
-}
 const kyNangCua = (it: WorkItem) => [...new Set((it.con?.length ? it.con : [it]).flatMap((x) => x.kyNang ?? []))];
 
-function DongViec({ it, chon, xong, onMo, onDi }: { it: Dong; chon: boolean; xong: boolean; onMo: () => void; onDi: () => void }) {
+/** Một việc: lớp · HV · kỹ năng · hạn. `loai` = tên nhóm (trình đọc màn hình nghe đủ dòng). Mục Hôm nay chỉ hiện giờ (ngày ở đầu mục). */
+function DongViec({ it, loai, muc, chon, xong, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; onMo: () => void; onDi: () => void }) {
   const { homNay } = useNgayNghiepVu();
-  /* Hộp không có tiêu đề nhóm như Công việc: tên ngắn theo nhóm ("Xử lý", "Tình hình học") → tên loại đầy đủ của chuông ("Xử lý vi phạm"). */
-  const loai = NHAN_LOAI_VIEC[it.group];
-  const ma = it.classCode;
-  let ten = it.ten ? (loai?.startsWith(dich(it.ten)) ? loai : dich(it.ten)) : tenBoEm(it);
-  /* Gọt chữ lặp: mã lớp đã có ở hàng dưới → bỏ khỏi tên; "Lớp …" / tên việc chép lại ở chỗ HV → bỏ. */
-  if (ma && ten.endsWith(` · ${ma}`)) ten = ten.slice(0, -(ma.length + 3));
-  let nguoi = nguoiCua(it);
-  if (nguoi === ten || (ma && nguoi?.endsWith(ma))) nguoi = null;
+  const { lop: ma, chu, ten } = dongNhac(it);
   const kn = kyNangCua(it);
   const khan = laKhan(it), tra = !khan && laBiTraLai(it);
-  const mau = it.urgency === 'overdue' ? 'text-late' : laGanHan(it, homNay) ? 'text-soon' : 'text-dim';
+  const mau = muc === 'muon' ? 'text-late' : laGanHan(it, homNay) ? 'text-soon' : 'text-dim';
   const than = (
     <>
-      <span className="t">{ten}</span>
-      {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due ? <span className={`han ${mau}`}>{ngayNgan(it.due)}</span> : <span />}
-      <span className="p">
-        {nguoi && <span className="m ai">{nguoi}</span>}
-        {ma && <span className="m">{ma}</span>}
-        {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>}
+      <span className="sr-only">{loai}</span>
+      {ma && <span className="l">{ma}</span>}
+      <span className="h">
+        <span title={ten.length > 1 ? ten.join(', ') : chu}>{chu}</span>
         {khan && <span className="nv-nhan khan"><Ic d={IC_KHAN} />{t('Khẩn')}</span>}
         {tra && <span className="nv-nhan tra"><Ic d={IC_TRA} />{t('Bị trả lại')}</span>}
       </span>
+      {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>}
+      {xong ? <span className="han ok">✓ {t('Xong')}</span> : it.due && (
+        <span className={`han ${mau}`}>{muc === 'nay' ? it.gio : <>{ngayNgan(it.due)}{it.gio && <small>{it.gio}</small>}</>}</span>
+      )}
     </>
   );
-  const lop = `nv-dong${chon ? ' chon' : ''}${xong ? ' xong' : ''}`;
+  const lop = `nv-dong${ma ? '' : ' tay'}${chon ? ' chon' : ''}${xong ? ' xong' : ''}`;
   /* Làm tại chỗ → panel ngay trên trang; còn lại → trang của việc (cùng luật Công việc — `duongDoiTrang`). */
   if (lamTaiCho(it)) return <li><button type="button" className={lop} aria-current={chon || undefined} onClick={onMo}>{than}</button></li>;
   return <li><Link to={duongDoiTrang(it)} className={lop} onClick={onDi}>{than}</Link></li>;
@@ -83,29 +73,28 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const nav = session?.nav;
   const uid = session?.user?.id;
   const [mo, setMo] = useState(false);
-  const [tab, setTab] = useState<TabNhacViec>('qt');
+  const [tab, setTab] = useState<Tab>('qt');
   const [viec, setViec] = useState<Dong | null>(null);
   /** Việc vừa làm xong trong lần mở hộp: dòng giữ chỗ "✓ Xong" (danh sách mới đã bỏ nó) tới khi đóng hộp. */
-  const [xong, setXong] = useState<Map<string, { it: Dong; tabs: TabNhacViec[] }>>(new Map());
+  const [xong, setXong] = useState<Map<string, { it: Dong; muc: MucNhacViec }>>(new Map());
   const nut = useRef<HTMLButtonElement>(null);
   const hop = useRef<HTMLDivElement>(null);
   const idTab = useId();
 
-  const chia = useMemo(() => chiaNhacViec((dong ?? []) as Dong[]), [dong]);
-  const duyet = { nay: nav?.workApprove ? dem?.homNay ?? 0 : 0, muon: nav?.workApprove ? dem?.quaHan ?? 0 : 0 };
+  const { homNay, gioNay } = useNgayNghiepVu();
+  const chia = useMemo(() => chiaNhacViec((dong ?? []) as Dong[], homNay, gioNay), [dong, homNay, gioNay]);
+  const duyet = { nay: nav?.workApprove ? dem?.homNay ?? 0 : 0, muon: nav?.workApprove ? dem?.quaHan ?? 0 : 0, toi: 0 };
   const tong = chia.n + duyet.nay + duyet.muon;
-  const tabs = useMemo(() => {
-    const ra = { qt: [...chia.qt], nay: [...chia.nay], muon: [...chia.muon] } as Record<TabNhacViec, Dong[]>;
-    const con = new Set([...chia.qt, ...chia.nay, ...chia.muon].map((x) => x.key));
-    for (const [k, x] of xong) if (!con.has(k)) for (const tb of x.tabs) ra[tb].push(x.it);
-    for (const tb of ['qt', 'nay', 'muon'] as const) xepNhacViec(ra[tb]);
+  const muc = useMemo(() => {
+    const ra: Record<MucNhacViec, Dong[]> = { nay: [...chia.nay], muon: [...chia.muon], toi: [...chia.toi] };
+    const con = new Set(MUC_NHAC_VIEC.flatMap((m) => ra[m]).map((x) => x.key));
+    for (const [k, x] of xong) if (!con.has(k)) ra[x.muc].push(x.it);
     return ra;
   }, [chia, xong]);
-  const so = (tb: TabNhacViec) => tabs[tb].filter((x) => !xong.has(x.key)).length + (tb === 'qt' ? 0 : duyet[tb]);
+  const so = (m: MucNhacViec) => muc[m].filter((x) => !xong.has(x.key)).length + duyet[m];
 
   const moHop = () => {
-    const dau = (['qt', 'nay', 'muon'] as const).find((tb) => so(tb) > 0) ?? 'qt';
-    setTab(dau); setMo(true);
+    setTab('qt'); setMo(true);
     /* Bàn phím: vào thẳng tab đang chọn của hộp (← → đổi tab, Tab xuống dòng việc). */
     requestAnimationFrame(() => hop.current?.querySelector<HTMLElement>('.nv-tabs [aria-selected="true"]')?.focus({ preventScroll: true }));
   };
@@ -122,8 +111,8 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   }, [mo, viec]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const daLam = (it: Dong) => {
-    const trong = (['qt', 'nay', 'muon'] as const).filter((tb) => tabs[tb].some((x) => x.key === it.key));
-    setXong((m) => new Map(m).set(it.key, { it, tabs: trong }));
+    const o = MUC_NHAC_VIEC.find((m) => muc[m].some((x) => x.key === it.key));
+    if (o) setXong((m) => new Map(m).set(it.key, { it, muc: o }));
     invalidate('/my-work');
   };
 
@@ -131,7 +120,6 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   const [pu, setPu] = useState<{ ds: any[]; them: boolean; lan: number } | null>(null);
   const navigate = useNavigate();
   const toast = useToast();
-  const { homNay } = useNgayNghiepVu();
   useEffect(() => {
     if (!tinMoi || !uid) return;
     const khoa = `pisa:tin-da-thay:${uid}`;
@@ -161,8 +149,10 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   if (!nav?.work || !dong) return null;
   const muon = so('muon');
   const sr = tong ? t('Nhắc việc, {n} việc', { n: tong }) + (muon ? t(', {n} muộn', { n: muon }) : '') : t('Nhắc việc, không có việc gấp');
-  const ds = tabs[tab];
-  const coDuyet = tab !== 'qt' && duyet[tab] > 0;
+  const soTab: Record<Tab, number> = { qt: so('nay') + muon + so('toi'), nay: so('nay'), muon };
+  /* Quan trọng = ba mục có đầu mục (mục rỗng ẩn); Hôm nay / Muộn = đúng mục đó, không đầu mục. */
+  const hien = (tab === 'qt' ? MUC_NHAC_VIEC : [tab]).filter((m) => muc[m].length || duyet[m]);
+  const mauSo = (m: MucNhacViec) => (m === 'muon' ? 'text-late' : m === 'nay' || muc[m].some((x) => !xong.has(x.key) && laGanHan(x, homNay)) ? 'text-soon' : 'text-dim');
 
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
@@ -187,33 +177,40 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
         <div ref={hop} className="nv-hop" role="dialog" aria-label={t('Nhắc việc')}>
           <div className="nv-dau">
             <h2>{t('Nhắc việc')}</h2>
-            {tong > 0 && <span className="nv-dem">{tong}</span>}
             <button type="button" className={`${NUT_DONG} ml-auto`} aria-label={t('Đóng')} onClick={() => dongHop()}>✕</button>
           </div>
           <HangTab ariaLabel={t('Nhắc việc')} panelId={idTab} value={tab} onChange={setTab} className="nv-tabs"
             tabs={(['qt', 'nay', 'muon'] as const).map((tb) => {
-              const n = so(tb);
+              const n = soTab[tb];
               return { key: tb, label: TEN_TAB[tb], ...(tb === 'qt' ? { so: n } : { badge: n ? { so: n, n, quaHan: tb === 'muon' ? n : 0, ganHan: tb === 'nay' ? n : 0 } : null }) };
             })} />
           <div id={idTab} role="tabpanel" className="nv-than">
-            {!tong && !xong.size ? (
-              <div className="nv-rong"><Ic d={IC_CHECK} /><b>{t('Không còn việc gấp')}</b></div>
-            ) : !ds.length && !coDuyet ? (
-              <div className="nv-rong nho"><Ic d={IC_CHECK} /><span>{t('Không có việc')}</span></div>
-            ) : (
-              <ul className="nv-ds">
-                {coDuyet && (
-                  <li><Link to={DUONG_DUYET} className="nv-dong" onClick={() => dongHop(false)}>
-                    <span className="t">{t('Chờ bạn duyệt')}</span>
-                    <span className={`han ${tab === 'muon' ? 'text-late' : 'text-soon'}`}>{tab === 'muon' ? t('quá hạn') : t('hôm nay')}</span>
-                    <span className="p"><span className="m">{t('{n} yêu cầu', { n: duyet[tab as 'nay' | 'muon'] })}</span></span>
-                  </Link></li>
+            {!hien.length ? (
+              <div className="nv-rong"><Ic d={IC_CHECK} /><span>{tab === 'qt' ? t('Không có việc trong 7 ngày tới') : t('Không có việc')}</span></div>
+            ) : hien.map((m) => (
+              <section key={m} aria-label={TEN_MUC[m]}>
+                {tab === 'qt' && <h3 className="nv-muc">{TEN_MUC[m]}<b className={mauSo(m)}>{so(m)}</b>{m === 'nay' && <span className="text-soon">{ngayNgan(homNay)}</span>}</h3>}
+                {duyet[m] > 0 && (
+                  <div className="nv-nhom">
+                    <h4>{t('Chờ bạn duyệt')}</h4>
+                    <Link to={DUONG_DUYET} className="nv-dong tay" onClick={() => dongHop(false)}>
+                      <span className="h">{t('{n} yêu cầu', { n: duyet[m] })}</span>
+                      {m === 'muon' && <span className="han text-late">{t('quá hạn')}</span>}
+                    </Link>
+                  </div>
                 )}
-                {ds.map((x) => (
-                  <DongViec key={x.key} it={x} chon={viec?.key === x.key} xong={xong.has(x.key)} onMo={() => setViec(x)} onDi={() => dongHop(false)} />
+                {gomNhacViec(muc[m]).map((g) => (
+                  <div key={g.ten} className="nv-nhom">
+                    <h4>{g.ten}</h4>
+                    <ul>
+                      {g.ds.map((x) => (
+                        <DongViec key={x.key} it={x} loai={g.ten} muc={m} chon={viec?.key === x.key} xong={xong.has(x.key)} onMo={() => setViec(x)} onDi={() => dongHop(false)} />
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
-            )}
+              </section>
+            ))}
           </div>
           <div className="nv-chan">
             <Link to="/cong-viec" className="btn btn-ghost text-accent min-h-[44px] sm:min-h-[36px]" onClick={() => dongHop(false)}>{t('Mở Công việc')} ›</Link>

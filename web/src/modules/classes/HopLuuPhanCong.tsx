@@ -8,7 +8,7 @@ import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import {
-  hanChuNhat, hanViecBanGiaoGv, mondayOfDate, ngay, tuanLich, xemDen,
+  hanNhanTinDoiGv, hanViecBanGiaoGv, mondayOfDate, ngay, tuanLich, xemDen,
   type DoiChoPc, type HieuLucVao, type KetQuaLuuPc, type SlotPhanCong, type XemTruocLuu,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -221,7 +221,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {/* LPB-2b (mockup v28 L1c / L1d): một tích = hai việc (Bàn giao cho GV cũ + Nhận thông tin cho BPXL), mỗi việc một dòng hạn; bỏ tích nói rõ không việc nào. */}
         {!c.cotMo && (boTao.has(k)
           ? <span className="ct">{t('Không tạo việc nào cho cặp này')}</span>
-          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(hanChuNhat(hn), hn) })}</span>)}
+          : <span className="ct">{t('Bàn giao · hạn {ngay}', { ngay: ngay(hanBg, hn) })}<br />{t('BPXL nhận thông tin · hạn {ngay}', { ngay: ngay(ngayHl ? hanNhanTinDoiGv(ngayHl, hn) : hn, hn) })}</span>)}
         {soGiu > 0 && <span className="ct">{t('{cu} giữ tới hết kỳ cuối, rồi chuyển sang {gv}: {n} Case.', { cu: c.nguoiGiu.map(ten).join(', '), gv: ten(c.nguoiMoi), n: soGiu })}</span>}
         {soTha > 0 && <span className="ct">{t('{gv} nhận ngay, chọn Tiếp tục / Dừng hẳn: {n} Case.', { gv: ten(c.nguoiMoi), n: soTha })}</span>}
         {c.soPa > 0 && <span className="ct">{t('Luôn chuyển sang {gv}: {ds}.', { gv: ten(c.nguoiMoi), ds: t('{n} PA', { n: c.soPa }) })}</span>}

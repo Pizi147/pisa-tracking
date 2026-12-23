@@ -15,6 +15,7 @@ import { require_, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { moiHanThe } from '../duyet/yeuCau.ts';
 import { assessedSkillOf } from './scoring.ts';
 import { moLaiLuotNeuHuy, refreshOutcome, saveScore } from './attempts.ts';
 import { chanCuoiTuan, checkSkillWeekMove, ensureSkillRows, ghiSitStatus, logSchedule, recomputeCompletionWeek, tinhLaiMtCu } from './skillSchedule.ts';
@@ -228,7 +229,7 @@ export function traYeuCauCat(ids: readonly number[]): number {
             AND y2.doi_tuong_loai = yeu_cau_duyet.doi_tuong_loai AND y2.doi_tuong_id = yeu_cau_duyet.doi_tuong_id)`,
     ).run(id).changes as number;
     /* Chuông "Tự đóng" của thẻ vừa trả về không còn đúng — bỏ (thẻ lại chờ như trước khi huỷ lượt). */
-    if (doi) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet_ket_qua:${id}`);
+    if (doi) { conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`duyet_ket_qua:${id}`); moiHanThe([id]); }
     n += doi;
   }
   return n;

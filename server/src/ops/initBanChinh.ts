@@ -10,6 +10,8 @@
  *
  * Các hàm ở đây là hàm thuần: nhận `conn`, không đọc biến môi trường. Điểm chạy lệnh: `runInit.ts`, `themChiNhanh.ts`.
  */
+import { HAN_MAC_DINH_GOC, ngayTheoGioVN } from '../../../shared/domain/index.ts';
+import { themHanDot10 } from '../migrate/prDot10Han.ts';
 import { DEFAULT_ADMIN_PASSWORD, checkEmail, checkPassword, hashPassword } from '../platform/accounts.ts';
 import { napDuLieuNen } from '../seed/duLieuNen.ts';
 import { KHONG_NOI_BO } from './saoLuu.ts';
@@ -22,7 +24,7 @@ export type ChiNhanh = { code: string; name: string };
  */
 export const BANG_NEN_INIT: readonly string[] = ['permissions', 'roles', 'role_permissions', 'routes', 'programmes', 'programme_skills',
   'programme_checkpoints', 'branches', 'reporting_units', 'users', 'user_roles', 'student_code_seq', 'demo_config',
-  'moc_he_thong', 'task_groups'];   // TL-NEN: 4 dòng mốc hệ thống do schema.sql tạo — không phải dữ liệu demo
+  'cau_hinh_phien_ban', 'moc_he_thong', 'task_groups'];   // TL-NEN: 4 dòng mốc hệ thống do schema.sql tạo — không phải dữ liệu demo
 
 /** Mã của đơn vị báo cáo "Tutor part-time" (như `seed.ts`). `reporting_units.code` là UNIQUE nên chi nhánh không được dùng mã này. */
 const MA_TUTOR = 'TUTOR';
@@ -95,6 +97,7 @@ export function initBanChinh(conn: any, o: {
   return conn.transaction(() => {
     if (chuaCoBang) conn.exec(o.schemaSql);
     napDuLieuNen(conn, o.now);
+    themHanDot10(conn, HAN_MAC_DINH_GOC, o.now, ngayTheoGioVN(o.now) ?? o.now.slice(0, 10));   // N325, N334: DB mới dùng hạn mới từ ngày khởi tạo
 
     let seq = 0;
     const branchIds = chiNhanh.map((cn) => {

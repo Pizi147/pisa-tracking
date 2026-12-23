@@ -2,7 +2,9 @@ import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
 import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
 import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { gioHanLo } from '../worklist/hanGio.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays } from '../util.ts';
 import { nguoiGiuYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
@@ -16,7 +18,7 @@ import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
 import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
-import { dongViecGiao, viecGiaoChoToi } from '../worklist/giaoViec.ts';
+import { dongViecGiao, ganGio, giaoCuaDong, viecGiaoChoToi } from '../worklist/giaoViec.ts';
 import { kem, type Bien } from '../../../shared/i18n/index.ts';
 
 /** Độ gấp của hạn (V22) — MỘT hàm cho mọi dòng việc của hồ sơ; `quaHan` ép đỏ khi nguồn đã có cờ quá hạn riêng (ô Nhập điểm). */
@@ -42,7 +44,7 @@ export type ViecHocVien = {
   /** P1-04: id việc Trao đổi với PH (`viec_bao_ph`) — panel Ghi báo PH của Công việc ghi đúng việc. */
   viecId?: number;
   /** PR-D: việc họp (`meeting_…`) mở đúng panel Meeting — theo lần xử lý vi phạm / theo lượt SOS. */ xuLyId?: number; phoiHopId?: number;
-  han: string | null; quaHanNgay: number | null;
+  han: string | null; /** N326: giờ của hạn. */ gio?: string | null; quaHanNgay: number | null;
   /** GD-7a (luật hạn V22): độ gấp để web tô màu — đỏ quá hạn · vàng gần tới hạn (≤ `HAN_GAN_NGAY`) · thường chưa tới · null không hạn. KHÔNG chuỗi ⚠. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
   tone: 'danger' | 'warn' | 'info' | 'wait';
@@ -203,10 +205,11 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
-  for (const v of gomBaoPhTheoEm(viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid }))) {   // N223: mỗi em một việc
+  const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326: trước khi gộp
+  for (const v of gomBaoPhTheoEm(coGio(viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid })))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';
     ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
-      viecId: v.viecId ?? undefined, han: v.due, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
+      viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
       mo: { loai: 'tab', tab: 'y-thuc', ...(tvv ? { sub: 'phoi-hop' as const } : {}) } });
   }
   /* P1-04 (B2-07): Bổ sung hồ sơ thiếu — người giữ như Công việc (`chuViecTvv`: TVV của em, chưa có TVV → QL), khoá dòng tổng của người giữ (`bo-sung-ho-so:{người}`). */
@@ -284,13 +287,13 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     yt_hoi_tinh_hinh: 'tinh-hinh', meeting_xep_lich: 'phoi-hop-sos', meeting_ket_qua: 'phoi-hop-sos', yt_tra_lai: 'y-thuc', mgmt: 'van-hanh' };   // TL-1: Vi phạm bị trả lại — tab Ý thức
   const coKhoa = new Set(ds.map((x) => x.key));
   const giaoToi = new Set<string>();   // P1-06: việc giao cho người xem / Kết quả meeting của CX — như `/my-work` (`mywork.ts` GV-1)
-  for (const v of gomBaoPhTheoEm(viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true }))) {   // B2-06: + việc Vận hành có em này (cùng câu)
+  for (const v of gomBaoPhTheoEm(coGio(viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true })))) {   // B2-06: + việc Vận hành có em này (cùng câu)
     if (v.mine) giaoToi.add(v.key);   // khớp `mywork.ts` GV-1 (`if (it.mine)`)
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { hien.nguoiId = p.userId; continue; }
     if (coKhoa.has(v.key)) continue;
     ds.push({ key: v.key, loai: LOAI_GIAO_HV[v.group] ?? 'phoi-hop-sos', chu: v.group === 'mgmt' ? v.tieuDe : v.phu ?? v.tieuDe.split(' · ')[0], kyNang: null, caseId: null, paId: null, viecId: v.viecId ?? undefined, xuLyId: v.xuLyId ?? undefined, phoiHopId: v.phoiHopId ?? undefined,
-      han: v.due, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
+      han: v.due, gio: v.gio, tone: 'info', nguoiId: p.userId, nut: v.actionLabel, tamDung: !!v.choGvSua,   // TL-1 (rà #1927 lần 2): Trao đổi với PH đã giao, đang chờ GV sửa
       mo: v.group === 'mgmt' ? { loai: 'duong', href: v.href }
         : v.group === 'yt_hoi_tinh_hinh' && v.viecId ? { loai: 'tinh-hinh', viecId: v.viecId, cauHoi: String(v.reason ?? '') }
         : { loai: 'tab', tab: 'y-thuc', ...(v.group === 'bao_ph_yt' || v.group === 'yt_tra_lai' || v.xuLyId ? {} : { sub: 'phoi-hop' as const }) } });
@@ -321,11 +324,14 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     return mon ? `GVBM ${tenMon(n.chuongTrinh, mon)}` : null;
   };
 
-  const ra: ViecHocVien[] = ds.map(({ nguoiId, vaiChu, cuaBanTheoVai, quaHan, tamDung, ...x }) => {
+  const luc = gioNay(), gioHan = gioHanLo();
+  const ra: ViecHocVien[] = ds.map(({ nguoiId, vaiChu, cuaBanTheoVai, quaHan: qh, tamDung, ...x }) => {
+    const g = x.gio || !x.han ? null : giaoCuaDong(x), gio = x.gio ?? (g && gioHan(g[0], g[1], x.han));
+    const quaHan = qh || (!!gio && !tamDung && daQuaHan(x.han, gio, today, luc));
     const id = nguoiId === -1 ? gvcnId : nguoiId === -2 ? gvcnId ?? p.userId : nguoiId;
     const quaHanNgay = quaHanBaoPh(x.han, today, tamDung) ? diffDays(today, x.han!) : null;
     return {
-      ...x, quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
+      ...x, ...(gio ? { gio } : {}), quaHanNgay, gap: tamDung ? 'chua' : gapCua(x.han, today, quaHan), tone: quaHanNgay !== null || quaHan ? 'danger' : x.tone,
       nguoi: id ? { id, ten: nguoi.get(id)?.ten ?? '—', vai: vaiCua(id, x.kyNang) } : { id: null, ten: vaiChu ?? 'Chưa có người phụ trách', vai: null },
       cuaBan: cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId),
     };

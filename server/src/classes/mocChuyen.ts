@@ -7,7 +7,7 @@ import { db } from '../db.ts';
 import { loi } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { tuanLich } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, tuanLich } from '../../../shared/domain/index.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { COT_QD } from './hoanTacLenh.ts';
 
@@ -29,7 +29,7 @@ export function kiemMoc(p: Principal, sid: number, moc: unknown): void {
   const lopId = lopCuaMoc(moc);
   if (!lopId || !duocChuyenLop(p, lopId)) return;
   const r = db().prepare(
-    `SELECT l.*, s.full_name AS hv, e.class_id AS lop_nay, c.code AS lop_nay_ma, d.code AS dich, ra.full_name AS ai_ra, hu.full_name AS ai_huy,
+    `SELECT l.*, s.full_name AS hv, e.class_id AS lop_nay, c.code AS lop_nay_ma, d.code AS dich, CASE WHEN ${LENH_TU_DUYET_SQL('l')} THEN NULL ELSE ra.full_name END AS ai_ra, hu.full_name AS ai_huy,
         EXISTS (SELECT 1 FROM enrollments x WHERE x.student_id = s.id AND x.class_id = ?) AS tung_hoc
        FROM students s
        LEFT JOIN enrollments e ON e.id = (SELECT id FROM enrollments WHERE student_id = s.id AND status = 'active' ORDER BY id DESC LIMIT 1)

@@ -7,7 +7,9 @@ import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
-import { demoToday, getConfig, nowNghiepVu } from '../demoConfig.ts';
+import { demoToday, getConfig, gioNay, nowNghiepVu } from '../demoConfig.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
+import { gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
 import { ROI_LOP_SQL as NGAY_ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
 import { KHOA_LUOT_N166 } from '../migrate/prN166.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -17,6 +19,7 @@ import { LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../stude
 import { kckCuaLuot, loadBundle, resultOf, routeCuaLuot, scoresOf } from '../fasttrack/attempts.ts';
 import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
 import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
+import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
@@ -331,7 +334,7 @@ export type CoordinationAction = {
   updatedAt: string | null;
   attachmentCount: number;
   /** OV-12h: hạn xác nhận (meeting CX / GĐCN: ngày tạo + 5) · quá hạn khi còn Cần xử lý và hôm nay > hạn. Việc khác: null · false. */
-  han: string | null; quaHan: boolean;
+  han: string | null; /** N326: giờ của hạn. */ gio: string | null; quaHan: boolean;
   /** HAN-BAO-PH (chủ SP 03/11, 17.2): meeting CX — hạn mặc định (tạo + 5) · hạn người dùng chọn (null = mặc định). Việc khác: null · null. */
   hanMacDinh: string | null; hanChon: string | null;
   /** PR-LT2a (N3): 4 nội dung Trao đổi với PH về kết quả Test (chỉ việc `bao_ph_tvv`) — kết quả · môn khó khăn · nguyên nhân · phương án + khả năng học lại. */
@@ -382,7 +385,7 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
 
 /** Việc TVV sau Meeting CX của một hành động — ô ③ ở panel Công việc, hồ sơ lớp, hồ sơ HV (TVV ghi tại dòng qua `/y-thuc/bao-ph/ghi`). */
 export type TvvMeeting = {
-  viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; hanMacDinh: string; hanChon: string | null; quaHan: boolean;
+  viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; gio: string | null; hanMacDinh: string; hanChon: string | null; quaHan: boolean;
   /** TVV của em; null = em chưa có TVV → GVCN báo (PTA chốt 11/11). */
   tvv: string | null;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null } | null;
@@ -549,7 +552,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
 
 function shapeAction(r: any, attachments: Map<number, number>): CoordinationAction {
   const han = hanPhoiHop(r.kind, r.created_at, r.han_chon, r.pb_moc ?? null);
-  const hanMacDinh = hanPhoiHop(r.kind, r.created_at, null, r.pb_moc ?? null);
+  const hanMacDinh = hanPhoiHop(r.kind, r.created_at, null, r.pb_moc ?? null), gio = gioHan('phoi_hop', r.id, han);
   return {
     id: r.id, kind: r.kind, kindLabel: tenViec(r.kind, r.pb_moc ?? null),
     customName: r.custom_name ?? null,
@@ -560,7 +563,7 @@ function shapeAction(r: any, attachments: Map<number, number>): CoordinationActi
     removeReasonLabel: r.remove_reason_code ? COORDINATION_REMOVE_REASON_LABEL[r.remove_reason_code as CoordinationRemoveReason] ?? r.remove_reason_code : null,
     removeReasonText: r.remove_reason_text ?? null, removedAt: r.removed_at ?? null, updatedAt: r.updated_at ?? null,
     attachmentCount: attachments.get(r.id) ?? 0,
-    han, quaHan: r.status === 'pending' && han !== null && han < demoToday(),
+    han, gio, quaHan: r.status === 'pending' && daQuaHan(han, gio, demoToday(), gioNay()),
     hanMacDinh, hanChon: r.han_chon ?? null,   // GV-1: việc không hạn có thể có hạn đặt tay
     /* CAU-HINH-CASE-SOS: ghi chú tối thiểu theo bản chụp của việc (web dùng thay hằng số Meeting CX). */
     toiThieuGhiChu: toiThieuGhiChu(r.kind, r.pb_moc ?? null),
@@ -590,10 +593,11 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
        LEFT JOIN viec_bao_ph_lan l ON l.id = (SELECT MAX(x.id) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id) LEFT JOIN users lu ON lu.id = l.ghi_boi
       WHERE v.phoi_hop_id IN (${DS_JSON})`,
   ).all(JSON.stringify(ids)) as any[]) {
-    const han = hanBaoPhHieuLuc(v.han, khoangTuSuKien(v.dung), v.han_chon);
+    const han = hanBaoPhHieuLuc(v.han, 'meeting', khoangTuSuKien(v.dung), v.han_chon);
     const goc = { consultant_user_id: v.consultant_user_id ?? null, student_id: v.student_id, phoi_hop_id: v.phoi_hop_id, phu_trach_id: v.phu_trach_id ?? null, giao_boi: v.giao_boi ?? null };   // GV-1: người được giao
+    const gio = gioHan('bao_ph', v.id, han);
     out.set(v.phoi_hop_id, {
-      viecId: v.id, trangThai: v.trang_thai, han, hanMacDinh: v.han, hanChon: v.han_chon ?? null, quaHan: v.trang_thai === 'mo' && han < homNay,
+      viecId: v.id, trangThai: v.trang_thai, han, gio, hanMacDinh: v.han, hanChon: v.han_chon ?? null, quaHan: v.trang_thai === 'mo' && daQuaHan(han, gio, homNay, gioNay()),
       tvv: v.tvv_ten ?? null,
       lan: v.ket_qua ? { ketQua: v.ket_qua, nhan: NHAN_KET_QUA_BAO_PH[v.ket_qua as KetQuaBaoPh] ?? v.ket_qua, ngay: v.ngay, ghiChu: v.ghi_chu ?? null, nguoi: v.l_nguoi ?? null } : null,
       soLan: v.so_lan, coTheGhi: coTheGhi(p, goc), coTheSuaHan: v.trang_thai === 'mo' && coTheSuaHan(p, goc),
@@ -971,7 +975,7 @@ export function viewOf(id: number, p?: Principal): CoordinationAction {
  * HAN-BAO-PH (chủ SP 03/11, 17.2): sửa hạn meeting CX / GĐCN đang Cần xử lý — GVCN lớp em + QL (cùng quyền xác nhận). Việc xong / bỏ không sửa
  * (không mở lại); việc không hạn (P10) không có hạn để sửa. Lịch sử chung bảng `viec_han_lan` (loại `phoi_hop`).
  */
-export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
+export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }, o: { daKiem?: boolean } = {}): CoordinationAction {
   const r = loadAction(id);
   /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
   if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
@@ -980,10 +984,11 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
   tx(() => {
     /* ponytail: bỏ hạn của việc không hạn ghi `han_moi` = '' (cột NOT NULL) — đọc lại là "không hạn"; tách cột nếu cần. */
     const cu = hanPhoiHop(r.kind, r.created_at, hanCu, r.pb_moc ?? null), moi = hanPhoiHop(r.kind, r.created_at, han, r.pb_moc ?? null) ?? '';
-    if (doiHanChon({ loai: 'phoi_hop', bang: 'sos_coordination_actions', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId })) {
+    const { gioCu, gio } = gioMoiCua('phoi_hop', id, body, cu, han);   // N326
+    if (doiHanChon({ loai: 'phoi_hop', bang: 'sos_coordination_actions', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId, gio, gioCu })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'sos_coordination.han', entityType: 'sos_coordination_action', entityId: id, entityLabel: r.kind,
-        before: { han: cu, hanChon: hanCu }, after: { han: moi, hanChon: han } });
-      if (r.status === 'pending') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'han', tieuDe: tieuDeViec(r), chiTiet: moi ? `Hạn mới: ${moi.slice(8, 10)}/${moi.slice(5, 7)}` : 'Bỏ hạn', khoa: aid, studentId: r.student_id });
+        before: { han: hanKemGio(cu, gioCu), hanChon: hanCu }, after: { han: hanKemGio(moi, gio), hanChon: han } });
+      if (r.status === 'pending') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'han', tieuDe: tieuDeViec(r), chiTiet: moi ? `Hạn mới: ${hanTin(moi, gio)}` : 'Bỏ hạn', khoa: aid, studentId: r.student_id });
     }
   });
   return viewOf(id);
@@ -1165,7 +1170,10 @@ export function ghiBo(p: Principal, r: any, code: string, text: string): void {
 /** Đối tượng thẻ "Đề nghị bỏ" — một thẻ đang chờ mỗi việc (`ux_ycd_dang_cho`). */
 export const DOI_TUONG_BO = 'sos_coordination_action';
 
-/** Đề nghị bỏ đang chờ (còn hạn — thẻ quá hạn coi như hết dù lượt quét chưa chạy) của các việc — MỘT câu; không id → 0 câu. */
+/**
+ * Đề nghị bỏ đang chờ của các việc — MỘT câu; không id → 0 câu. Quá hạn: thẻ gửi từ ngày áp dụng N334 vẫn là đang chờ (sắp tự duyệt, hoặc chưa làm được và còn lý do);
+ * thẻ cũ hơn coi như hết dù lượt quét chưa chạy.
+ */
 export type DeNghiBo = { id: number; han: string | null; lyDo: string | null; nguoiXin: number | null };
 /** Việc có thể đang có thẻ "Đề nghị bỏ" (hệ thống sinh, còn mở; việc TVV chỉ Trao đổi với PH nguồn SOS — N237 ④) — lọc trước để không đọc thẻ thừa. */
 const coTheDeNghi = (r: { status: string; preset: number | null; kind: string }): boolean => r.status === 'pending' && !!r.preset && (!laViecTvvBaoPh(r.kind) || r.kind === 'talk_family');
@@ -1173,7 +1181,8 @@ export function deNghiBoCua(ids: readonly number[]): Map<number, DeNghiBo> {
   const out = new Map<number, DeNghiBo>();
   if (!ids.length) return out;
   for (const y of db().prepare(`SELECT id, doi_tuong_id, han_duyet, ly_do, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho'
-      AND doi_tuong_loai = ? AND doi_tuong_id IN (${DS_JSON}) AND (han_duyet IS NULL OR han_duyet >= ?)`).all(DOI_TUONG_BO, JSON.stringify(ids), demoToday()) as any[]) {
+      AND doi_tuong_loai = ? AND doi_tuong_id IN (${DS_JSON}) AND (han_duyet IS NULL OR han_duyet >= ?
+        OR date(tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = ?))`).all(DOI_TUONG_BO, JSON.stringify(ids), demoToday(), KHOA_TU_DUYET) as any[]) {
     out.set(y.doi_tuong_id, { id: y.id, han: y.han_duyet ?? null, lyDo: y.ly_do ?? null, nguoiXin: y.nguoi_xin ?? null });
   }
   return out;

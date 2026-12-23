@@ -130,6 +130,8 @@ import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN315 } from './migrate/prN315.ts';
 import { migratePrN317 } from './migrate/prN317.ts';
 import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
+import { migratePrDot10Han } from './migrate/prDot10Han.ts';
+import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
@@ -799,6 +801,9 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrN317(conn, applied));
   /* N335: MT0 máy xếp còn ở tuần Final của lớp luật mới → tuần sau Final (chạy lặp: không đổi gì). */
   buoc(() => migratePrFinalMt0(conn, applied));
+  /* N325 (Đợt 10): một lần — bản Hạn mặc định mới, hiệu lực từ ngày hôm sau; việc đang mở giữ hạn (khoá demo_config). */
+  buoc(() => migratePrDot10Han(conn, applied));
+  buoc(() => migratePrDot10Gio(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
 

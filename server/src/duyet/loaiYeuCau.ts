@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -32,7 +32,7 @@ import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, PA_GV_MO } from '../cases/sosState.ts';
+import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, PA_GV_MO, TOI_DA_PA_CHAY, soPaDangChay } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -60,7 +60,7 @@ export function lyDoBaoLenYThuc(em: EmYThuc | undefined): { viec: 'yt_xu_ly' | '
   const qua = em.daDuyet.find((x) => x.quaHan);
   if (qua) {
     const nhan = nhanLoaiXuLy(qua.kind, qua.customName);
-    return { viec: 'yt_thuc_hien', viecId: qua.id, ngan: `${nhan} đã duyệt chưa thực hiện`, cau: `${nhan} Head đã duyệt, quá 5 ngày chưa thực hiện` };
+    return { viec: 'yt_thuc_hien', viecId: qua.id, ngan: `${nhan} đã duyệt chưa thực hiện`, cau: `${nhan} Head đã duyệt, quá hạn chưa thực hiện` };
   }
   return null;
 }
@@ -74,6 +74,8 @@ export type YeuCauRow = {
 /** Dữ liệu nạp TRƯỚC cho cả danh sách (một câu mỗi bảng) — `moTa` chỉ đọc từ đây. `them`: phần riêng của loại (từ `nap`). */
 export type NguCanhThe = {
   homNay: string;
+  /** N334: thẻ đang chờ mà hết hạn thì web làm theo người gửi (loại có `tuDuyetKhiHet`, gửi từ ngày áp dụng). */
+  tuDuyetHet?: ReadonlySet<number>;
   hocVien: Map<number, string>;
   lop: Map<number, string>;
   nguoi: Map<number, string>;
@@ -139,6 +141,11 @@ export type DinhNghiaLoai = {
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
     sau?: (yc: YeuCauRow) => void };
+  /**
+   * N334 (chủ SP 22/12): quá hạn mà Head chưa trả lời → làm theo người gửi bằng ĐÚNG `khiDuyet` ở trên, chạy bằng vai hệ thống (`yeuCau.ts` `vaiHeThong`,
+   * `p.userId` null) chỉ có các quyền này. Không đặt = loại không tự duyệt.
+   */
+  tuDuyetKhiHet?: readonly string[];
   /** N170: quá hạn duyệt → thẻ tự đóng (`tu_dong`, lý do này) thay vì báo "Quá hạn duyệt" — trong câu quá hạn sẵn có của `quetYeuCau`, 0 câu thêm. */
   hetHan?: string;
   /** N179 ①: sau khi thẻ tự đóng vì quá hạn duyệt (`hetHan`) — đảo bảng nguồn, trong giao dịch của `quetYeuCau`. */
@@ -194,7 +201,15 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'de_xuat_pa',
     /* OV-13b: thẻ "Đề xuất PA khác" (`du_lieu.thayPaId`) — cùng đường duyệt, rồi hệ quả lên PA gốc (`apDungDoiPa`). */
-    khiDuyet: (p, yc, v) => { respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet'); },
+    khiDuyet: (p, yc, v) => {
+      /* N334 + N157: tự duyệt không được vượt trần 3 PA (Head bấm thì Head quyết). Đổi PA thay chỗ PA gốc — không tính. */
+      if (p.userId == null && !duLieuDoiPa(yc)) {
+        const caseId = (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(yc.doi_tuong_id) as { case_id: number } | undefined)?.case_id;
+        if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
+      }
+      respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet');
+    },
+    tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
     khiTuChoi: (p, yc, lyDo) => { respondToPlan(p, yc.doi_tuong_id, { decision: 'declined', note: lyDo }, { khongTraCase: true }); apDungDoiPa(yc, 'tra'); },
     khiHuy: (p, yc) => {
       if (duLieuDoiPa(yc) && !doiPaHuyDuoc(db(), [yc.id]).has(yc.id)) throw badRequest('PA gốc đã thay đổi sau quyết định (đã xác nhận, đã ghi kết quả hoặc đã có đề xuất mới) — không huỷ quyết định được.');
@@ -351,6 +366,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     khiDuyet: (p, yc, v) => {
       const d = JSON.parse(yc.du_lieu ?? '{}') as { truong: TruongDeXuat; moi: string | number };
       if (!TRUONG_TU_AP.includes(d.truong)) {
+        if (p.userId == null) throw badRequest('Head phải tự làm ở màn gốc.');   // N334: không có gì để web tự áp
         /* Q6: lớp / lịch MT / khác cần chọn chi tiết ở màn gốc — Duyệt chỉ ghi nhận Quản lý đã làm gì. */
         if ((v.ghiChu ?? '').length < 3) throw badRequest('Làm ở màn gốc trước, rồi ghi đã làm gì (ví dụ "Đã chuyển sang lớp MB FT 102") và bấm Duyệt.');
         return;
@@ -360,6 +376,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       if (d.truong === 'target') reviseTarget(p, cyc.id, { newTarget: d.moi, reason: yc.ly_do });   // số hoặc KCK (Q29-1)
       else updateCycle(p, cyc.id, { route: String(d.moi) });
     },
+    tuDuyetKhiHet: [PERMISSIONS.CYCLE_EDIT, PERMISSIONS.STUDENT_EDIT, PERMISSIONS.STUDENT_EDIT_INFO],
     /* Q-RL2c: Target / lộ trình của lộ trình đang chạy + Target lượt Mock + bản ghi đổi Target + Hành trình. Trường "màn gốc" / Từ chối: chỉ thẻ. */
     dao: {
       duyet: (yc) => {
@@ -473,6 +490,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'khong_theo_doi',
     khiDuyet: (p, yc) => apDungKhongTheoDoi(db(), yc, p.userId),
+    tuDuyetKhiHet: [],
     khiTuChoi: (p, yc, lyDo) => tuChoiKhongTheoDoi(db(), yc, p.userId, lyDo),
     khiSua: (_p, yc, v) => suaKhongTheoDoi(db(), yc, v),
     khiRut: (_p, yc) => rutKhongTheoDoi(db(), yc),
@@ -683,6 +701,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'de_xuat_chuyen_lop',
     khiDuyet: (p, yc, v) => { apDungDeXuatChuyenLop(p, yc, v.duLieu); },
+    tuDuyetKhiHet: [PERMISSIONS.CLASS_EDIT],
     khiSua: (p, yc, v) => {
       const k = kiemDeXuatChuyenLop(p, yc.hoc_vien_id!, v);
       return { lyDo: k.lyDo, duLieu: { lopDichId: k.toClassId, tuan: k.tuan, resetBac: k.resetBac } };
@@ -954,6 +973,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'xin_xoa',
     /* Duyệt = xoá vào Thùng rác (`apDungXinXoa` chốt thẻ trước, ghi id Thùng rác vào thẻ). Từ chối / Rút: chưa đổi gì ở bảng nguồn. */
     khiDuyet: (p, yc) => apDungXinXoa(p, yc),
+    tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
     khiRut: () => {},
     hoanTacRut: {},
     /* Huỷ quyết định Duyệt = Khôi phục mục Thùng rác (cùng quyền / chặn của Khôi phục); Từ chối: thẻ về chờ, không gì để đảo. */
@@ -1093,6 +1113,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'doi_han',
     /* Duyệt = đổi hạn qua đường sửa hạn sẵn có (lịch sử + tin "Cập nhật"). Từ chối / Rút: chưa đổi gì ở việc (chuông kết quả của hộp). */
     khiDuyet: (p, yc) => apDungDeNghiHan(p, yc),
+    tuDuyetKhiHet: [PERMISSIONS.MEETING_EDIT],
     /* N226: chuông "Đề nghị hạn mới" của người giao (việc tay) rời khi thẻ đã quyết / rút. */
     khiTuChoi: (_p, yc) => donChuongDeNghiHan(yc),
     khiRut: (_p, yc) => donChuongDeNghiHan(yc),
@@ -1121,8 +1142,10 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ N170 (chủ SP 08/12) · GVCN đề nghị bỏ một bước Phối hợp SOS — đối tượng `sos_coordination_action` */
   {
     loai: 'bo_phoi_hop',
-    /* Duyệt = bỏ việc (lý do của đề nghị, Khôi phục như bỏ thường). N179 ①: Từ chối / Rút / hết hạn / thẻ chết → việc chạy lại, hạn dời theo số ngày dừng. */
+    /* Duyệt = bỏ việc (lý do của đề nghị, Khôi phục như bỏ thường). N179 ①: Từ chối / Rút / thẻ chết → việc chạy lại, hạn dời theo số ngày dừng.
+       N334: hết hạn → bỏ theo đề nghị; chỉ thẻ gửi TRƯỚC ngày áp dụng còn `hetHan` (tự đóng, việc chạy lại). */
     khiDuyet: (p, yc) => apDungDeNghiBo(p, yc),
+    tuDuyetKhiHet: [],
     khiTuChoi: (_p, yc) => chayLaiSauDung(yc),
     khiRut: (_p, yc) => chayLaiSauDung(yc),
     khiHetHan: (yc) => chayLaiSauDung(yc),
@@ -1138,7 +1161,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       lyDo: 'Việc đã đổi',
       sau: (yc) => chayLaiSauDung(yc),
     },
-    /* Quá 3 ngày chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */
+    /* Thẻ gửi trước ngày áp dụng N334: quá hạn chưa duyệt (lúc đọc, không hàm đêm) → đề nghị hết, bước vẫn làm. */
     hetHan: LY_DO_HET_HAN_BO,
     /* Mọi chữ thẻ đã lưu ở `du_lieu` / `ly_do` lúc gửi — không câu nạp riêng. */
     moTa: (yc, ngu) => {
@@ -1147,7 +1170,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         tieuDe: `Bỏ bước · ${d.ten ?? ''}`,
         dong: [
           `${nguoiXin(yc, ngu)} đề nghị ${ngay(yc.tao_luc, ngu)}: “${yc.ly_do ?? ''}”`,
-          ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Bước tạm dừng · quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: chạy lại, hạn dời theo số ngày dừng`] : []),
+          ...(yc.trang_thai === 'cho' && yc.han_duyet && !ngu.tuDuyetHet?.has(yc.id) ? [`Bước tạm dừng · quá ${ngay(yc.han_duyet, ngu)} chưa duyệt: chạy lại, hạn dời theo số ngày dừng`] : []),
         ],
         neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.',
         mo: `/cong-viec?theo-doi=phoi_hop:${yc.doi_tuong_id}`,

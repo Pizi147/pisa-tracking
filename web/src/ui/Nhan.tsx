@@ -16,6 +16,8 @@ const MUC_BADGE_HAN = { qua: 'gap-1 shrink-0 border-[rgb(var(--late-line-rgb))] 
 export const lopBadgeHan = (muc: keyof typeof MUC_BADGE_HAN) => `${muc === 'qua' ? CHIP_NHAN : BADGE_HAN} ${MUC_BADGE_HAN[muc]}`;
 /** N308 (chủ SP 21/12, thay B27): hạn CHỈ bằng màu ngày — không ⚠, không vòng tròn. Còn chữ ẩn cho trình đọc màn hình: "quá hạn" / "sắp tới hạn". */
 export const DauHan = ({ muc }: { muc: 'xa' | 'sap' | 'qua' }) => (muc === 'xa' ? null : <span className="sr-only">{muc === 'qua' ? t('quá hạn') : t('sắp tới hạn')} </span>);
+/** N326 (mockup v51 k=4): giờ của hạn — dòng nhỏ mờ dưới ngày; hết ngày thì không vẽ. */
+export const GioHan = ({ gio }: { gio?: string | null }) => (gio ? <small className="han-gio">{gio}</small> : null);
 export const DauQuaHan = () => <DauHan muc="qua" />;
 /** Lớp chữ hạn theo `mucHan` — một quy ước toàn web (chủ SP 24/11): HẠN = NGÀY dd/mm/yyyy tô màu — xa = chữ phụ · sắp (hôm nay → còn ≤ 2 ngày) = vàng · quá = đỏ.
  *  Không chữ "quá hạn n ngày", không nền / viền, không chú thích màu; trình đọc màn nghe "quá hạn" / "sắp tới hạn" qua `DauHan`, tooltip có câu đủ. */
@@ -223,19 +225,19 @@ export function ChipSoQuaHan({ n }: { n: number }) {
 /** PR-62 (K8): panel của việc ĐÃ XONG — hạn trong panel vẽ thường (không đỏ / ⚠); `PanelViec` bọc khi `it.xong`, kèm hạn của chính việc đó
  *  (ô Hạn đầu panel Case đọc hạn này, không đọc hạn "việc tiếp" của Case). */
 export const HanViecXong = createContext<{ han: string | null } | null>(null);
-export function ChipHan({ loai, han, chuThuong = false }: { loai: DeadlineKind; han: string | null;
+export function ChipHan({ loai, han, gio, chuThuong = false }: { loai: DeadlineKind; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
   /** Giữ cho chỗ gọi cũ — mọi nơi nay chỉ ngày tô màu. */
   chuThuong?: boolean;
   /** Giữ cho chỗ gọi cũ (viên xám cột hạn) — NHẸ HƠN: hạn không còn là viên, cùng dáng chữ. */
   vien?: boolean }) {
-  const { homNay } = useNgayNghiepVu();
+  const { homNay, gioNay } = useNgayNghiepVu();
   const xong = !!useContext(HanViecXong);
   if (!han) return null;
   const v = deadlineView({ kind: loai, due: han, today: homNay });
-  const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay);
+  const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay, gio, gioNay);
   return (
     <span title={xong ? undefined : v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
-      <DauHan muc={muc} />{ngayNgan(han)}
+      <DauHan muc={muc} /><span>{ngayNgan(han)}<GioHan gio={gio} /></span>
     </span>
   );
 }

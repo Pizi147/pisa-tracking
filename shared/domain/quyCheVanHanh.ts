@@ -78,7 +78,7 @@ export const quyCheBanGiao = (gvcn: boolean, han: string | null, homNay: string 
 };
 
 /** Q42 Bàn giao khi đổi GV (luat/4 L-18). */
-export const quyCheBanGiaoGv = (): QuyChe => ({ chu: chenHan(t('Hạn {han:ban_giao_doi_gv} · xác nhận xong GV mới nhận tin')) });
+export const quyCheBanGiaoGv = (han: string, homNay: string): QuyChe => ({ chu: t('Hạn {ngay} · xác nhận xong GV mới nhận tin', { ngay: shortDate(han, homNay) }) });
 
 /** Q43 Việc được giao (việc mgmt). VH-2 (N59): người phụ trách cũng sửa hạn, lý do tuỳ chọn. */
 export const quyCheViecGiao = (): QuyChe => ({ chu: t('Người giao đặt hạn · người phụ trách sửa được · ghi Hoàn thành khi xong') });
@@ -115,7 +115,8 @@ export const quyChePhanCong = (): QuyChe => ({ chu: t('Phân công xong, Case v�
  * Q69–Q73 Duyệt theo loại thẻ (luat/4 mục 4, L-25; luat/3 Y-09). Q72: LG-10 (#1599, lời 33) — thẻ thu hồi hết hạn tự chốt theo GVCN như thẻ xử lý
  * (`server/src/yThuc/xuLy.ts` `quetYThucHetHan`), thay câu cũ "Không tự chốt". Loại khác: không có câu.
  */
-export function quyCheDuyet(loai: LoaiYeuCau, han: string | null, homNay: string | null, hanNgay: number): QuyChe | null {
+/** `noiTruoc` (N334): thân thẻ đã nói quá hạn thì sao → không ghi lần hai. */
+export function quyCheDuyet(loai: LoaiYeuCau, han: string | null, homNay: string | null, hanNgay: number, noiTruoc = false): QuyChe | null {
   /* N292 ② (chủ SP 20/12): hạn = ngày, không "Còn n ngày". */
   const conChu = han && homNay ? t('Hạn {ngay}', { ngay: shortDate(han, homNay) }) : null;
   const ghep = (...x: (string | null)[]) => ({ chu: x.filter(Boolean).join(' · ') });
@@ -125,7 +126,7 @@ export function quyCheDuyet(loai: LoaiYeuCau, han: string | null, homNay: string
     case 'sua_khai_bac': return ghep(conChu, t('hết hạn máy chốt theo GVCN'), t('từ chối cần lý do'));
     case 'giu_pa_gv': return ghep(conChu, t('quá hạn máy chốt theo PA của GV'));
     case 'de_xuat_pa': case 'khong_theo_doi': case 'xin_xoa': case 'sua_thong_tin':
-      return ghep(t('Hạn {n} ngày', { n: hanNgay }), t('quá hạn vẫn chờ'), t('từ chối cần lý do'));
+      return ghep(t('Hạn {n} ngày', { n: hanNgay }), noiTruoc ? null : t('quá hạn vẫn chờ'), t('từ chối cần lý do'));
     case 'de_xuat_chuyen_lop': return { chu: t('Duyệt = mở Chuyển lớp điền sẵn') };
     default: return null;
   }

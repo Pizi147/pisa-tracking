@@ -135,8 +135,8 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     assert(get(`SELECT 1 FROM assessment_attempts WHERE student_id = ? AND kind = 'mt0' AND status != 'cancelled'`, A), 'thiếu MT0');
     assert(bg.viecBanGiao(GV[0]).some((v: any) => v.lopId === be && v.loai === 'gvcn'), 'thiếu việc bàn giao GVCN');
     assert(!nhapCua(A), 'nháp còn sau khi chốt');
-    const han = d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: final, ngay: TODAY });
-    assert(l.han_gvbm === han.gvbm && l.han_gvcn === han.gvcn && han.gvcn === t.addDays(final, 6), `hạn ${l.han_gvbm}/${l.han_gvcn}`);
+    const han = d.hanTruocTuanVao(THU_HAI, TODAY);   // N333: "Từ tuần" → Chủ nhật trước tuần vào, không theo tuần Final
+    assert(l.han_gvbm === han && l.han_gvcn === han, `hạn ${l.han_gvbm}/${l.han_gvcn}`);
     lenh.huyLenh(QL, l.id, 'thử huỷ');
     assert(get('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', l.id).trang_thai === 'huy', 'huỷ');
   });
@@ -164,15 +164,14 @@ export async function runPrOv3bTests(t: YThucTestKit) {
     const phieu = bg.phieuBanGiao(GVCN, { lenhId: l.id }).ds[0];
     assert(phieu.mon.find((m: any) => m.ma === 'writing').noiDung === 'Viết ổn, cần thêm từ nối.' && phieu.mon.find((m: any) => m.ma === 'writing').lamLai, 'phiếu không điền sẵn / không báo làm lại');
     assert(chuong(GV[0], 'lam_lai_ban_giao') === truoc[0] + 1 && chuong(GV[1], 'lam_lai_ban_giao') === truoc[1] + 1, 'phải đúng một chuông mỗi GV');
-    const han = d.hanBanGiaoLenh({ nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: final, ngay: TODAY });
-    assert(sau.han_gvcn === han.gvcn, `hạn ${sau.han_gvcn}`);
+    assert(sau.han_gvcn === d.hanTruocTuanVao(THU_HAI, TODAY), `hạn ${sau.han_gvcn}`);
     lenh.suaLenh(QL, l.id, { tuan: t.addDays(THU_HAI, 7) });
     assert(chuong(GV[0], 'lam_lai_ban_giao') === truoc[0] + 1 && chuong(GV[1], 'lam_lai_ban_giao') === truoc[1] + 1, 'đổi tuần mà có chuông');
     bg.ghiMon(GVBM, l.id, 'writing', 'Viết ổn.');
     assert(get(`SELECT lam_lai FROM ban_giao_mon WHERE lenh_id = ? AND mon = 'writing'`, l.id).lam_lai === 0, 'ghi lại không xoá dấu làm lại');
   });
 
-  check('OV3b-7 · hạn bàn giao (OV-13l): lệnh từ lớp FT và giữa khoá lớp thường đều 7 ngày, GVBM = GVCN', () => thu(() => {
+  check('OV3b-7 · hạn bàn giao (OV-13l): lệnh từ lớp FT và giữa khoá lớp thường đều Chủ nhật trước tuần vào (N333), GVBM = GVCN', () => thu(() => {
     const ft2 = lopMoi('FT', true, 3), em = hocVien(ft2, null);
     lenh.raLenh(QL, { lopNguonId: ft2, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: em, huong: 'chuyen_lop', toClassId: ft, tuan: THU_HAI, lyDo: 'gộp lớp' }] });
     const l = lenhCho(em);
