@@ -34,4 +34,9 @@ export async function runPrDot16bTests(t: YThucTestKit) {
     const p = doc('web/src/modules/congViec/PanelViec.tsx');
     assert(/if \(it\.group === 'bao_ph_yt' && it\.con\?\.length\) return <PanelBaoPhNhieu /.test(p), 'chỉ Trao đổi với PH');
   });
+  /* Đợt 16b làm thêm: việc đã xong tải về sau có mã lớp dài hơn ("MB FT RF 12", 82 px chữ + 16 px lề) → cột Lớp giãn, cả danh sách xê dịch 9 px. */
+  check('D16b-5 · Công việc: cột Lớp đủ rộng sẵn cho mã lớp 11 ký tự, việc đã xong tải về không đẩy các cột', () => {
+    const san = [...doc('web/src/index.css').matchAll(/\.cv-trang \.cvA(?:\.co-pt)? \{ grid-template-columns: minmax\((\d+)px, max-content\)/g)].map((m) => +m[1]);
+    assert(san.length === 2 && san.every((x) => x >= 99), `bề rộng tối thiểu: ${san.join(', ')}`);
+  });
 }
