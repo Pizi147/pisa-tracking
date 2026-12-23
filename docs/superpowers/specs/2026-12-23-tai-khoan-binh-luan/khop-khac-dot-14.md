@@ -17,6 +17,8 @@ Khung: `thiet-ke/v59/tai-khoan-binh-luan.html` mục `anh`, `cx`, `cu`. Ảnh c�
 | `cu` HV vừa chuyển đi, trong hồ sơ lớp | `HvCu.tsx`, `BangHoSoLop.tsx`, `BangDiemLopThuong.tsx` | `3-hv-cu` | KHỚP |
 | `cu` GV tìm HV lớp khác cùng chi nhánh | `Header.tsx`, `StudentsPage.tsx` | `4-tim-dau-trang`, `4-tim-hoc-vien`, hồ sơ mở ra: `4-ho-so-chi-xem` | KHỚP |
 
+Ngoài khung, theo lời chủ SP 24/12: chip bậc vi phạm ở Công việc (`DanhSachViec.tsx`), ảnh `8-chip-rp-du-kien`, `8-chip-rp-dang-co`, `8-chip-rp-gop` (1440 và 1280, sáng và tối).
+
 Khác khung có chủ ý:
 - Bảng HV cũ dùng đúng cột của bảng đang có (thêm Kết quả, Ngày thi; W một cột). Khung chỉ vẽ mẫu.
 - Hàng HV cũ mọi chữ một màu phụ, không ✓ / ✗ màu; nhãn SOS chỉ còn viền, vì nền đậm thì chữ phụ không đọc được.

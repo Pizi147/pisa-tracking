@@ -717,9 +717,9 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý ("→ RP1"), không đọc nhầm là bậc hiện tại. */}
-    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
-      ? <span className="cv-nhan cv-nhan-bac" title={t('Bậc nếu xử lý')}>→ {bacDu(it.bac)}</span>
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến" (dòng gộp: khi mọi việc con đều vậy), bậc đang có viền liền. */}
+    {it.bac && (it.group === 'yt_xu_ly' && (it.con ?? [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
+      ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
       : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
   </>;

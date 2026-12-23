@@ -36,6 +36,14 @@ Nguyên văn: "cảm xúc có thông báo chứ nhỉ?", rồi "Thêm chuông" k
 - Số câu của đường thả, đo trên dữ liệu phép kiểm: thả thêm loại 9 → 11, bỏ 9 → 11, người mới 10 → 20 (gồm nạp quyền của người viết để biết còn xem được việc không), tự thả 12 → 12. Câu đọc chuông và câu tin chưa đọc: số câu không đổi.
 - Mã: `baoCamXuc` (`binhLuan.ts`), khoá `bl:cx:*` ở `audit.ts`, `TIN_CX_BL_XOA` (`thongBao.ts`), nhãn "Thả cảm xúc" ở `shared/domain/chuong.ts`. Phép kiểm `D14-5a`, `D14-5e` đến `D14-5h` (đều đã thấy đỏ trước khi sửa, trừ `D14-5a`).
 
+## Chip bậc vi phạm ở Công việc (chủ SP 24/12)
+
+- Bậc nếu xử lý: "RP 1.1" viền đứt, không mũi tên; trình đọc màn hình đọc thêm "Bậc nếu xử lý". Bậc đang có vẫn viền liền.
+- Dòng gộp ("3 HV") trước đây luôn viền liền dù việc con là "Ghi nhận / Xử lý". Nay viền đứt khi mọi việc con đều vậy.
+- Chip bị cắt vì luật không co chỉ nằm trong khối danh sách hẹp (≤ 640 px); màn 1440 rộng hơn nên chip bị ép còn 53 px khi cần 59. Đưa lên luật nền của `.cvA-ai`, trừ dãy mã lớp mờ. Áp cho S1–S3, vòng nháp, tab Đang theo dõi.
+- "→" trong `LoYThucPanel` và `XacNhanXuLyPanel` giữ nguyên.
+- Đã chạy 42 tệp phép kiểm có đọc `DanhSachViec.tsx` / `index.css` / `cv-nhan` (1062 ca, 0 đỏ), tsc web, chín bước kiem-*: EXIT 0. Không phép kiểm nào dò chữ "→ RP". Máy kiểm giao diện báo hai dòng `<div onClick>` có từ trước: tên HV trong dòng là nút thật, bàn phím dùng được.
+
 ## Đường GET mở cho GV cùng chi nhánh (Việc 4)
 
 Mặc định đóng; mỗi đường bật cờ `moXemCaCn` riêng. `D14-4d` so danh sách này với mã, thêm một đường mà không khai là đỏ.
@@ -121,7 +129,9 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 | Ca | Nguyên nhân | Ai sửa |
 |---|---|---|
 | MC-4 (`prMatChu`) | Đợt 13 thêm `!hop.hop` vào `daSua` của hộp Tạm dừng / Kết thúc; phép kiểm còn soi chuỗi cũ. Hộp vẫn truyền `daSua` | Đợt 13 sửa ở `013a1b1a7`, đã gộp; chạy lại tệp này: đạt |
-| N46 "Case không gắn lộ trình" (`prAuViec`) | Phép kiểm cắt ngày theo giờ UTC, app tính theo giờ VN: đỏ khi chạy 0–7 giờ sáng. Có sẵn trên main. Chạy riêng tệp với đồng hồ +8 giờ: 8 ca, 0 đỏ | Chờ PTA giao |
+| N46 "Case không gắn lộ trình" (`prAuViec`) | Phép kiểm cắt ngày theo giờ UTC, app tính theo giờ VN: đỏ khi chạy 0–7 giờ sáng. Có sẵn trên main. Chạy riêng tệp với đồng hồ +8 giờ: 8 ca, 0 đỏ | Đợt 13 sửa ở `d40f58838`, đã gộp: đạt |
+
+**Chạy lại cả nhóm 1 trên `8ef42c5d3`** (đã gộp hai bản sửa phép kiểm của Đợt 13, giờ thật 00:45): EXIT 0, 3292 ca, 0 đỏ. Từ `5abfd0ca8` tới đó mã app không đổi.
 
 **Lượt trước trên `e44944526`: đạt.** Nhóm 1, 2, 3 EXIT 0 (3090, 2635, 2828 ca, 0 đỏ), tốc độ 98 / 98, `tsc` web và chín bước kiem-* EXIT 0. Bộ sqld bỏ qua vì máy không có sqld: ca Hrana chưa chạy. `origin/main` chưa gộp trực tiếp vào nhánh.
 

@@ -2415,6 +2415,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); white-space: nowrap; }
   .cvA-ten > span:not(.cvA-dx-dau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cvA-ma { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--text-faint); }   /* N307: ≤ 3 mã lớp thiếu sau "Thiếu n lớp" */
+  .cvA-ai > .cvA-ten ~ :not(.cvA-ma) { flex: none; }   /* mọi bề ngang: tên cắt "…", nhãn S / RP / nháp còn đủ */
   .cvA-dx-dau { flex: none; color: var(--ok); }
   .cvA-ten { display: inline-flex; align-items: center; gap: 4px; min-width: 0; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
   .cvA-ten:focus-visible { outline: none; }
@@ -2489,7 +2490,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; align-content: center; } .cvA-v:not(:has(.cvA-pt)) > .cvA-ct:has(> .cv-kt:only-child:empty) { display: none; }
     .cvA-v.cvA-kl:not(:has(.cvA-pt)):has(> .cvA-ct > .cv-kt:only-child:empty) { grid-template-areas: 'lop ai hn'; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
     .cvA-v .cvA-lop { grid-area: lop; align-self: start; padding-top: 1px; } .cvA-v .cvA-ai { grid-area: ai; gap: 6px; overflow: hidden; } .cvA-v .cvA-hn { grid-area: hn; padding-left: 12px; }
-    .cvA-v .cvA-ai > .cvA-ten ~ * { flex: none; }   /* tên cắt "…", nhãn S / RP còn đủ */
     .cvA-v .cvA-ct { grid-area: ct; justify-self: start; font-size: 13px; max-width: 100%; }   /* N307: một hàng, "…" khi quá dài (đủ chữ ở title + panel) */
     .cvA-v .cvA-pt { grid-area: pt; justify-self: end; font-size: 13px; color: var(--text-faint); }
     .cvA-v.cvA-kl { grid-template-areas: 'lop ai hn' 'lop ct ct'; }
