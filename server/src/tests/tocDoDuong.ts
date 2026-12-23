@@ -2726,3 +2726,9 @@ export const TAI_TRANG: Record<string, { vai: Vai; urls: string[]; tran: number 
 
 /** CV-M2b (PTA 02/12): `GET /my-work/vua-xong` — chỉ khi mở mục "Vừa xong 7 ngày" (`viecXongCn` + chi nhánh). */
 export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường + phiên 13–14 — TRAN) · VX-DU: 14–20 (+ Kết quả PA, chấm, việc tay) — max(đo + 10, ⌈đo × 1,3⌉)
+
+/**
+ * Đợt 21 Việc 5 (N399): trần LƯỢT MẠNG một lần ghi qua Turso (giao dịch gộp `ghiGop`), đo ở prDot21a trên Turso giả. Ô điểm: mục tiêu ≤ 25 (đo 10–25; trước 88–168).
+ * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
+ */
+export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150 };

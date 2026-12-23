@@ -68,7 +68,7 @@ export function dotHoanTatMany(attemptIds: number[], today: string, lichDaNap?: 
   /* TL-HVL: trong bộ nhớ request, điểm qua `diemCuaLuot` (bảng điểm lớp đã đọc đúng các lượt này ngay trước).
    * DON-NHO-3: gọi lẻ (đường ghi điểm `dotHoanTat`, không có bộ nhớ) → câu nhẹ năm cột như cũ, không câu 5 LEFT JOIN không ai dùng lại. */
   const diem = (coNho() ? [...diemCuaLuot(attemptIds).values()].flat()
-    : conn.prepare(`SELECT attempt_id, skill, band, raw_score, no_show_period_id FROM assessment_scores WHERE attempt_id IN (${ph})`).all(json)) as any[];
+    : diemGon(attemptIds)) as any[];
   for (const r of diem) {
     if (!scoresOf.has(r.attempt_id)) scoresOf.set(r.attempt_id, []);
     scoresOf.get(r.attempt_id)!.push({ skill: r.skill, band: r.band ?? null, rawScore: r.raw_score ?? null, dauTuan: r.no_show_period_id ?? null });
@@ -106,6 +106,10 @@ export function dotHoanTatMany(attemptIds: number[], today: string, lichDaNap?: 
 
   return out;
 }
+
+/** Điểm năm cột của các lượt (đường ghi điểm, không có bộ nhớ request). */
+export const diemGon = (attemptIds: readonly number[]): any[] => db().prepare(
+  'SELECT attempt_id, skill, band, raw_score, no_show_period_id FROM assessment_scores WHERE attempt_id IN (SELECT value FROM json_each(?))').all(JSON.stringify(attemptIds)) as any[];
 
 /** Bản một phần tử của `dotHoanTatMany` — dùng ở các đường ghi điểm (một đợt một lần). */
 export function dotHoanTat(attemptId: number, today: string, lichDaNap?: readonly SkillRow[]): HoanTatInfo {

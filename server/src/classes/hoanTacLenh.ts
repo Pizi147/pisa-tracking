@@ -2,7 +2,7 @@
  * PR-84 (N291, chủ SP 20/12): Hoàn tác ngay sau khi lưu quyết định "Từ tuần …" (một HV hay nhiều HV — mỗi HV một bản ghi `dao`). Chỉ chụp dòng quyết định và phần đi
  * kèm của chính nó (không chụp cả chục bảng như "Ngay hôm nay"). Người khác đã sửa / huỷ, hoặc HV đã sang lớp → 409 nói ai, không đụng dữ liệu.
  */
-import { db, tx } from '../db.ts';
+import { db, ghiGop, tx } from '../db.ts';
 import { loi, conflict, forbidden, nowIso } from '../util.ts';
 import { type Principal } from '../permissions.ts';
 import { GhiDao, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -28,8 +28,8 @@ export const khacQuyetDinh = (a: Dong, b: Dong, boCot: readonly string[] = []): 
 
 /** Chạy `ra` (ra / sửa quyết định của MỘT HV) có chụp để Hoàn tác — trả thêm `dao`. */
 export function raLenhCoHoanTac<T extends { ok: number[] }>(p: Principal, sid: number, lopNguonId: number, ra: () => T): T & { dao?: number } {
-  const conn = db();
-  return tx(() => {
+  return ghiGop(() => tx(() => {   // Đợt 21 (N399): giao dịch gộp (db.ts)
+    const conn = db();
     const g = new GhiDao(conn);
     g.sua('lenh_chuyen_lop', `student_id = ? AND trang_thai = 'cho'`, sid);
     const cu = g.muc[0]?.truoc[0] as Dong | undefined;
@@ -41,7 +41,7 @@ export function raLenhCoHoanTac<T extends { ok: number[] }>(p: Principal, sid: n
     const kq = cu ? ra() : g.theoDoi('lenh_chuyen_lop', `student_id = ? AND trang_thai = 'cho'`, [sid], ra);
     if (!kq.ok.includes(sid)) return kq;
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_TUAN_SAU, bang: 'students', id: sid, nguoi: p.userId, ghi: g }) };
-  });
+  }));
 }
 
 const tenNguoi = (id: number | null | undefined) => (id ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? 'Người khác' : 'Hệ thống');

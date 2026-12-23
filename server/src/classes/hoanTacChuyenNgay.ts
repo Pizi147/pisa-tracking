@@ -8,7 +8,7 @@
  *   quyền     như ra lệnh: một em = `duocChuyenLop` (`class.edit` hoặc Admin chi nhánh — N143) ở lớp nguồn (lớp em học trước khi chuyển); chốt cả lớp = `class.edit`.
  *   giữ       nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần chuyển lẫn lần Hoàn tác.
  */
-import { DS_JSON, chayHenNgay, db, tx } from '../db.ts';
+import { DS_JSON, chayHenNgay, db, docKhiMo, ghiGop, tx } from '../db.ts';
 import { badRequest, forbidden, loi, notFound } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -131,17 +131,23 @@ type DoiTuong = { bang: 'students' | 'classes'; id: number };
  * Chạy `fn` (ra lệnh "Ngay hôm nay", trong giao dịch) có chụp để Hoàn tác. `daChuyen(kq)` = đã có em sang lớp mới chưa — chưa (lệnh để tuần sau, lỗi) thì
  * không lưu bản chụp. Trả kết quả + `dao` (id bản ghi Hoàn tác) khi đã chuyển. `sids` = em của lần lưu (một em hoặc một lô Cuối khoá).
  */
-export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly number[], lopIds: readonly number[], fn: () => T, daChuyen: (kq: T) => boolean,
+export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly number[], lopIds: readonly number[], fn: () => T, daChuyen: (kq: T) => boolean, doi?: DoiTuong): T & { dao?: number } {
+  return ghiGop(() => chuyenNgayGop(p, sids, lopIds, fn, daChuyen, doi));   // Đợt 21 (N399): giao dịch gộp (db.ts)
+}
+function chuyenNgayGop<T>(p: Principal, sids: number | readonly number[], lopIds: readonly number[], fn: () => T, daChuyen: (kq: T) => boolean,
   doi: DoiTuong = { bang: 'students', id: typeof sids === 'number' ? sids : sids[0] }): T & { dao?: number } {
   const conn = db();
+  const deXuat: DongDao = { bang: 'yeu_cau_duyet', dk: `${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON})`, args: [JSON.stringify([sids].flat())], k: 'sua' };
+  docKhiMo([() => dongDaoViecGiao([sids].flat())]);
   return tx(() => {
     const g = new GhiDao(conn);
     const ds = dongDaoChuyenNgay(sids, [...new Set(lopIds)]);
+    g.docCho([...ds, deXuat]);
     for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
     /* PR-84: đề xuất của GVCN đóng theo lượt lưu (`dongDeXuatCho`) — chụp ở đây, không ở `dongDaoChuyenNgay` (đường Duyệt tự chụp thẻ của nó). */
-    g.sua('yeu_cau_duyet', `${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON})`, JSON.stringify([sids].flat()));
+    g.sua(deXuat.bang, deXuat.dk, ...deXuat.args);
     /* Sổ nghĩa vụ ghi lúc COMMIT (`henTruocCommit`) — chạy ngay trong vùng theo dõi để dòng sổ của lần chuyển cũng được chụp (bản chép thật 16/11). */
-    const fnDu = () => { const r = fn(); chayHenNgay(); return r; };
+    const fnDu = () => { const r = fn(); chayHenNgay(); g.docChoSau(ds.filter((d) => d.k !== 'sua')); return r; };
     const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fnDu)();
     if (!daChuyen(kq)) return kq as T & { dao?: number };
     g.xoaThat('viec_theo_doi');
