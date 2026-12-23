@@ -110,4 +110,19 @@ export async function runPrDot22dTests(t: any) {
       assert(doc(nhan) === 403 && them(nhan, khach.userId) === 403 && bo(nhan, khach.userId) === 403, 'hoàn tác: phải 403');
     }));
   }
+
+  check('D22D-2 · Quản trị tạo tài khoản: SĐT có chữ / quá ngắn → 400, không tạo; trống và số đúng vẫn được; số cũ sai không chặn khi lưu ô khác', thu(() => {
+    const tao = (phone: unknown) => accounts.createAccount(P.admin, { email: `dot22d.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot22d', fullName: `DOT22D SDT ${so}`, phone, roles: [{ role: 'teacher', branches: ['MB'] }] }).userId as number;
+    const sdt = (id: number) => conn.prepare('SELECT phone FROM users WHERE id = ?').get(id).phone as string | null;
+    const n = () => conn.prepare('SELECT COUNT(*) n FROM users').get().n as number;
+    const truoc = n();
+    for (const x of ['không có', '09123abc', '12345', { a: 1 }]) assert(ma(() => tao(x)) === 400, `${JSON.stringify(x)}: phải 400`);
+    assert(n() === truoc, 'số sai mà vẫn tạo tài khoản');
+    for (const x of [undefined, null, '', '  ']) assert(sdt(tao(x)) === null, `${JSON.stringify(x)}: phải lưu trống`);
+    const id = tao(' 0900 000  001 ');
+    assert(sdt(id) === '0900 000 001', `số đúng: ${sdt(id)}`);
+    conn.prepare('UPDATE users SET phone = ? WHERE id = ?').run('gọi mẹ', id); xoaNho();
+    accounts.adminUpdateAccount(P.admin, id, { fullName: 'DOT22D đổi tên', phone: 'gọi mẹ' });
+    assert(sdt(id) === 'gọi mẹ', 'số cũ sai: lưu ô khác không được chặn');
+  }));
 }
