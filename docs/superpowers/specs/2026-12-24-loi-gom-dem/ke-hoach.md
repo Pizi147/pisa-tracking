@@ -42,7 +42,30 @@ Bấm thử chung cuối cùng (N399) thử lại: việc "Theo dõi Báo cáo" 
 - Khoá và quyền theo hạn vẫn theo ngày, không theo giờ (N394, [XM] 2).
 - Mở lại việc đã quá giờ trong ngày thì quá hạn ngay (N394, [XM] 3).
 
-## Hỏi chủ SP buổi sáng
+## Chủ SP đã duyệt (N401, 24/12)
+
+Lời luật đầy đủ: `grep -n "^| N401 " plan.md`. Số là số mục ở N401.
+
+| Mục | Phiên | Chỗ sửa, điều phải giữ |
+|---|---|---|
+| ① GVCN lớp thường cũ chỉ xem | 24c | `yThuc/access.ts` (`lamXuLyDuocGiao`, `quyenSuaXuLyGoc`), panel xem lần xử lý. Chỉ ca HV từ lớp thường đã lên FT; N363 ⓑ (lộ trình đã kết thúc) không đổi. Việc GVCN cũ đang giữ mà còn mở thì chuyển người theo luật sẵn có, không để việc không ai làm được |
+| ② Điểm theo tháng thi thật | 24a | `baoCaoPh.ts`, dùng `tuanKnSql` của Đợt 18a. Kỹ năng chưa thi: giữ như nay. Hai tháng liền không được đếm trùng hay mất điểm. Báo cáo đã gửi không tự đổi chữ |
+| ③ Không sinh "Xác nhận cấp bậc" cho HV mới tinh | 24a | Mới tinh = chưa có lộ trình, vi phạm, lớp nào trước lần thêm này. HV cũ quay lại vẫn sinh. Hộp giao việc và việc thật phải khớp nhau |
+| ④ Duyệt chuyển lớp một bước | 24b | Bảng việc tự giao ở panel giữ nguyên; bỏ hộp sau khi bấm Duyệt; Hoàn tác như nay |
+| ⑥ Ô hạn có giờ | 24b | Dùng hàm ghi hạn của Công việc, không viết hàm mới |
+| ⑦ "Lưu và giao việc · 5s" | 24b | Mọi nút đếm giây của hộp giao việc |
+| ⑧ Một tên cho một việc | 24c | Hộp giao việc và chuông lấy tên ở Công việc; tin cũ không viết lại |
+| ⑨ Nhãn lộ trình cũ | PTA Design UI/UX | Nhánh `giao-dien-dong-bo` |
+| ⑩ Tin cảm xúc kèm chữ bình luận | 24c | Khoảng 40 chữ cái đầu, một dòng; bình luận bị sửa hay xoá thì không lộ chữ cũ; người không còn quyền xem thì không có tin (N393) |
+| ⑪ Hoàn tác đổi người gỡ tin | 24c | Gỡ tin "được giao" chưa đọc của lượt vừa hoàn tác; tin đã đọc giữ |
+| ⑫ Khung trống khi tìm HV | 24b | Còn một dòng chữ, kết quả "Lớp khác" ngay dưới |
+
+Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu chủ SP trả lời riêng (hiện cả việc đã xong).
+
+Phiên: 24a (máy chủ, đang làm) · 24c (chuông và quyền; mở khi Đợt 18, 23 vào main) · 24b (giao diện, khép đợt; mở khi Đợt 16, 18, 23 vào main).
+
+
+## Đã hỏi chủ SP (trả lời ở N401)
 
 - Ô hạn ở hồ sơ HV, tab Ý thức, Trao đổi với PH đỏ theo giờ nhưng chỉ ghi ngày (N394, [XM] 5). Khuyến nghị: ghi thêm giờ khi hạn có giờ, như ở Công việc.
 - Công việc ở "Tất cả", khi lọc theo hạn (Quá hạn, Khẩn cấp) hoặc mở từ link một loại việc: trang chỉ hiện việc chưa xong (Đợt 16c). Khuyến nghị: giữ, số ở nơi bấm khớp số trên trang.
