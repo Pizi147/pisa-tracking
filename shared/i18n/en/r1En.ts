@@ -118,7 +118,6 @@ export const EN_R1_EN = {
   'Đã xoá lớp {classCode}': 'Deleted class {classCode}',
   'Xác nhận xoá': 'Confirm delete',
   'sẽ bị xoá hẳn cùng phân công giáo viên và kỹ năng lớp.': 'will be deleted for good, with its teacher assignments and class skills.',
-  'Không hoàn tác được.': 'This cannot be undone.',
   'Lớp đã có dữ liệu ({ds}). Dùng Kết thúc lớp.': 'The class already has data ({ds}). Use End class instead.',
   '{n} học viên từng ghi danh': (b) => `${so(b.n, 'student', 'students')} enrolled before`,
   'Gõ lại mã lớp để xác nhận': 'Retype the class code to confirm',

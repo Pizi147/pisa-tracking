@@ -79,7 +79,7 @@ export type WorkItem = {
   /** LPB-1 (N73 ⑤): việc có khung (Phụ trách · Hạn · Theo dõi · Việc con) — panel bọc `KhungViecChung` (LPB-3). */
   khungViec?: { loai: LoaiKhung; id: number | null };
   /** LPB-0 / LPB-2b: Trao đổi với PH · Chuyển lớp — lớp NGUỒN của lệnh + mã tuần vào lớp mới (dòng "Chuyển lớp · vào W3 SEP"). */
-  nhomChuyenLop?: { lopId: number; ma: string; vao?: string | null; chiTiet?: string | null } | null;
+  nhomChuyenLop?: { lopId: number; ma: string; vao?: string | null; chiTiet?: string | null; /** Thứ Hai của tuần vào (ISO). */ tuan?: string | null; /** Báo lại vì huỷ lệnh — đứng riêng. */ huy?: boolean } | null;
   /** VAI-1 XM-2: việc TVV về Lead TVV / Head vì em chưa có TVV (`chua_co`) / TVV đã nghỉ (`da_nghi`). */
   khongTvv?: 'chua_co' | 'da_nghi';
   /** N219 A2: Kết quả PA kỳ cuối Head làm thay người giữ đã mất vai — tên người giữ. */
@@ -118,5 +118,3 @@ export type WorkItem = {
   xuLyId?: number;
 };
 
-/** OV-13d: loại việc Ý thức mà dòng gộp theo lớp mở panel lô (`LoYThucPanel`) — `PanelViec` đọc cùng tập này. */
-export const VIEC_LO_Y_THUC: ReadonlySet<string> = new Set(['yt_xu_ly']);

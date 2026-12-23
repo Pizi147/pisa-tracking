@@ -11,9 +11,16 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { BAC_0_NHAN, CHU_TOI_THIEU, THANG, dsLoi, luuRoiTiep, nhanLoaiXuLy, ngayNgan, quyCheKhaiBac, bacDu } from '@shared/domain/index.ts';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
-import { CO_LO, guiTheoLo } from './LoYThucPanel.tsx';
 import { lamMoiYThucCua, type BangLo, type EmLo, type KqEm } from './kieu.ts';
 
+/**
+ * Rà #408: một lời gọi phải xong trong ~7,5 s (Netlify) — chia HV thành lô nhỏ, gửi lần lượt, tự gửi tiếp (áp ngay ~6 câu SQL / HV; gửi Head duyệt tốn hơn).
+ * Lời gọi hỏng (mạng, 503) thì dừng; HV chưa gửi vẫn còn để Thử lại.
+ */
+const CO_LO = { guiDuyet: 4, apNgay: 12 };
+async function guiTheoLo(ids: readonly number[], co: number, gui: (lo: number[]) => Promise<{ em: KqEm[] }>, moiLo: (em: KqEm[]) => void) {
+  for (let i = 0; i < ids.length; i += co) moiLo((await gui(ids.slice(i, i + co))).em);
+}
 /** Bậc khai được: 0 "Chưa có xử lý vi phạm" + sáu bậc mạch chính (khai tối đa WL 2). */
 const BAC = [BAC_0_NHAN, ...THANG.map((k) => nhanLoaiXuLy(k))];
 /** MOCKUP-1111 màn 2: chữ trên chip; bậc 0 ghi "Không" (tên đủ ở `title`), bậc khác một tên (N346). */
@@ -103,8 +110,8 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
     const okMoi: KqEm[] = [];
     setKqHoanTac(new Map());
     try {
-      /* N70: em gửi Head duyệt tốn nhiều câu hơn em áp ngay (thẻ + chuông Head) → lô nhỏ như Xác nhận xử lý để một lời gọi vừa giờ Netlify. */
-      await guiTheoLo(ids, soGuiDuyet ? CO_LO['xu-ly'] : CO_LO['cap-bac'], (lo) => api.post<{ em: KqEm[] }>(`/classes/${classId}/y-thuc/lo/cap-bac`, {
+      /* N70: em gửi Head duyệt tốn nhiều câu hơn em áp ngay (thẻ + chuông Head) → lô nhỏ hơn để một lời gọi vừa giờ Netlify. */
+      await guiTheoLo(ids, soGuiDuyet ? CO_LO.guiDuyet : CO_LO.apNgay, (lo) => api.post<{ em: KqEm[] }>(`/classes/${classId}/y-thuc/lo/cap-bac`, {
         /* PR-11 (B4-11): `luc` = mốc khai đang thấy — người khác vừa khai em đó thì máy chủ trả 409 cho riêng em đó, không đè. */
         em: lo.map((sid) => ({ studentId: sid, bac: daGui.get(sid), thang: thangCua(theoId.get(sid)!), luc: theoId.get(sid)!.capBac.luc })), ghiChu: ghiChu.trim() || undefined,
       }), (em) => {

@@ -25,13 +25,6 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
     assert(/!om\.canGhi && !cu \? oTrong\(`\$\{mDs\[i\]\.ngan\}  \$\{t\('Không cần bàn giao'\)\}`\)/.test(w), 'ô ngoài tập việc không gõ được (khớp a/b)');
   });
 
-  check('N252: lô Trao đổi với PH — dòng danh sách và đầu panel cùng hàm nguonLoChung (HV khác bậc → bỏ bậc)', () => {
-    const l = doc('web/src/modules/congViec/lamTaiCho.ts');
-    assert(/export const nguonLoChung = /.test(l) && /return ds\.length === 1 \? p : p\.slice\(0, 1\);/.test(l), 'luật bậc chung');
-    assert(/const nguonCua = \(it: WorkItem\) => nguonLoChung\(it\)/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'đầu panel');
-    assert(/gop \? \[it\.phu\.split\(' · '\)\[0\], \.\.\.nguonLoChung\(it\)\]/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng danh sách');
-  });
-
   check('N244 ④: ô Mô tả Case / Nội dung PA = OSoan có ảnh (OGoTuLuu anh); Esc bỏ ảnh mới dán; Bằng chứng không đếm ảnh của ô', () => {
     const tc = doc('web/src/modules/cases/TaiCho.tsx'), cp = doc('web/src/modules/cases/CasePanel.tsx');
     assert(/\) : anh \? \(\s*<OSoan /.test(tc) && /void anh\?\.huyMoi\(\)/.test(tc) && /anh\?\.chot\(\)/.test(tc), 'OGoTuLuu dùng OSoan khi có ảnh');

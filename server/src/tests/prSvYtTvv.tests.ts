@@ -17,7 +17,6 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
   const { boLichTuTao, xinThuHoiCho, napXinThuHoi } = await import('./luotThu.ts'); await napXinThuHoi();   // N125: thẻ chờ (đường cũ còn khi Head Huỷ quyết định)
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const board: any = await import('../yThuc/board.ts');
@@ -286,12 +285,10 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecToi(tvv, sid)[0].tieuDe.startsWith(`Trao đổi với PH · Vi phạm · ${d.nhanLoaiXuLy('suspension')} ·`) && bp.xemViecBaoPh(tvv, viecCua(sid)[0].id).nhan === d.nhanLoaiXuLy('suspension'), 'tên theo loại mới');
   }));
 
-  await checkAsync('SVYT-K12 · xử lý lô 3 HV → 3 việc (mỗi HV một việc, đúng người giữ)', () => thu(() => {
+  await checkAsync('SVYT-K12 · xử lý lần lượt 3 HV → 3 việc (mỗi HV một việc, đúng người giữ)', () => thu(() => {
     const tvv = tvvMoi();
     const ems = [moiEm(tvv), moiEm(tvv), moiEm(null)];
-    for (const sid of ems) nVp(sid, 3);
-    const kq = lo.loXuLy(gvcn, classId(LOP), { em: ems.map((studentId) => ({ studentId })), performedOn: TODAY, performerName: 'Cô Thu', note: 'Đã gửi report cho gia đình qua Zalo' });
-    assert(kq.em.every((x: any) => x.ok), JSON.stringify(kq.em));
+    for (const sid of ems) xuLy(gvcn, sid, nVp(sid, 3));
     assert(ems.every((sid) => viecCua(sid).length === 1), 'mỗi HV một việc');
     assert(viecToi(tvv, ems[0]).length === 1 && viecToi(tvv, ems[1]).length === 1 && viecToi(ql, ems[2]).length === 1, 'người giữ');
   }));

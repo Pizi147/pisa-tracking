@@ -481,7 +481,6 @@ const EN_D_WEB = {
   'Cũ hơn · Đã ghi nhận ({length})': 'Older · Noted ({length})',
   'Chọn ít nhất một vi phạm.': 'Pick at least one incident.',
   'Lý do đề xuất': 'Reason for proposal',
-  'Ví dụ: Đã đưa RP 1.1, nhắc HV trước lớp': 'E.g. Gave RP 1.1, reminded the student in class',
   'Tệp hoặc liên kết (không bắt buộc) đính kèm sau khi lưu.': 'Files or links (optional) can be attached after saving.',
   'Chọn ngày thực hiện': 'Pick the date done',
   'Đã lưu lần xử lý': 'Action saved',

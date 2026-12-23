@@ -18,9 +18,6 @@ export const quyCheTraLoiTinhHinh = (han: string | null): QuyChe => ({
   chu: chenHan(han ? t('Hạn {han} ({hang:tinh_hinh}) · lưu xong TVV nhận chuông', { han }) : t('Trả lời trong {hang:tinh_hinh} · lưu xong TVV nhận chuông')),
 });
 
-/** Q44 (luat/3 Y-04, Y-05): GVCN › Xem vi phạm mới; cũng cho lô Ghi nhận. */
-export const quyCheXemViPham = (): QuyChe => ({ chu: t('Đã xem vẫn đếm · đủ 3 trong 2 tuần thì phải xử lý') });
-
 /**
  * Q45 / Q46 / Q47 (luat/3 Y-06…Y-10, Y-14): Xác nhận xử lý theo cách đang chọn. `soNgay` = Hạn mặc định QL duyệt (`hanDuyetNgay`) — máy chủ quá hạn
  * tự chốt theo GVCN (`quetYThucHetHan`). Lô (nhiều em, nhiều TVV): `tvv` = null.

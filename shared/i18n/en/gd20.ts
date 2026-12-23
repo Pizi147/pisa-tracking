@@ -4,8 +4,6 @@ export const EN_GD20 = {
   'Bạn đã ghi đợt này': 'Written this round',
   'Chèn': 'Insert',
   'Chèn bậc và vi phạm vào Mô tả': 'Insert level and incidents into Description',
-  'Xác nhận {n} HV ▾': 'Confirm {n} students ▾',
-  '{n} HV chưa lưu được — {cau}': '{n} not saved — {cau}',
   'Nội dung chung': 'Shared content',
   'Hoàn tác chèn bàn giao môn': 'Undo inserted subject handover',
   'Hoàn tác chèn góp ý bàn giao đổi GV': 'Undo inserted teacher-change handover note',

@@ -10583,6 +10583,8 @@ await runPrDot18cTests({ check, assert, assertThrows, conn, P, classId } as any)
 /* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
 const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
 await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+const { runPrDot16bTests } = bocTep('prDot16b', await import('./prDot16b.tests.ts'));
+await runPrDot16bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* Đợt 20 (N387): máy chủ nhớ câu đọc của mỗi trang, lần sau gửi một lượt. */
 const { runPrDot20Tests } = bocTep('prDot20', await import('./prDot20.tests.ts'));
 await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
@@ -10613,6 +10615,9 @@ await runPrDot24aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 24d: bảy lỗi máy chủ có sẵn gom trong đêm. */
 const { runPrDot24dTests } = bocTep('prDot24d', await import('./prDot24d.tests.ts'));
 await runPrDot24dTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 22d (N395): người được giao việc ngoài lớp sửa được ô Theo dõi · SĐT lúc tạo tài khoản. */
+const { runPrDot22dTests } = bocTep('prDot22d', await import('./prDot22d.tests.ts'));
+await runPrDot22dTests({ check, assert, conn, P } as any);
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);

@@ -234,8 +234,8 @@ export function MucNhanXetGv({ moTa }: { moTa: MoTaBaoPh }) {
 /**
  * N171 (mockup v35 `thanLo`): THÂN một em của lô — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · chân (Tuyến › · Bỏ việc… · Xong / Mở lại). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
-  e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; goiY: string;
+export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
+  e: EmBaoPh; em: EmLo; ten: string; viecId: number; goiY: string;
   /** PR-85 khung ⑤, N312 ③. */ dauLop?: DauLop | null;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
@@ -254,7 +254,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaB
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className="lo-than">
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} boTuan={!!dauLop?.tuan && em.tuan === dauLop.tuan} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${t('Chuyển lớp')} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} boTuan={!!dauLop?.tuan && em.tuan === dauLop.tuan} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (

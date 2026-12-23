@@ -147,8 +147,10 @@ type DongXep = { key: string; urgency: string; due: string | null; classCode?: s
 const theoHan = (a: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>, b: Pick<DongXep, 'urgency' | 'due' | 'khan' | 'con'>) =>
   Number(laKhan(b)) - Number(laKhan(a)) || Number(b.urgency === 'overdue') - Number(a.urgency === 'overdue') || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 const lopXep = (a: DongXep, b: DongXep) => (a.classCode ? (b.classCode ? soSanhLop({ code: a.classCode, branchId: a.cn }, { code: b.classCode, branchId: b.cn }) : -1) : b.classCode ? 1 : 0);
-export const soSanhDongViec = (a: DongXep, b: DongXep): number =>
-  Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || theoHan(a, b) || lopXep(a, b)
+/** Hạn rồi lớp — phần đầu chung của `soSanhDongViec` và Mọi việc (`chiaMucHan` chen loại việc trước tên HV). */
+export const soSanhHanLop = (a: DongXep, b: DongXep): number =>
+  Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || theoHan(a, b) || lopXep(a, b);
+export const soSanhDongViec = (a: DongXep, b: DongXep): number => soSanhHanLop(a, b)
   || (a.studentName && b.studentName ? soTenViet(a.studentName, b.studentName) : 0);
 /**
  * VH-2 (V5) + N135: mục "Việc được giao" — Khẩn → quá hạn → hạn sớm (như mọi mục), cùng hạn thì nhóm của việc Vận hành theo thứ tự Head sắp ("Không phân loại"

@@ -92,7 +92,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
   onDone: () => void;
   /** S5: lớp đang mở (hồ sơ lớp) — Ghi vi phạm / Xác nhận xử lý tự làm mới phần Ý thức của lớp này, không gọi `onDone` (cả lớp). */
   lopYThuc?: number | null;
-}): { mucCua: (d: DongChoMenu, lop?: LopCuaDong) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void } {
+}): { mucCua: (d: DongChoMenu, lop?: LopCuaDong) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void; moXuLy: (d: Pick<DongChoMenu, 'id' | 'ten' | 'maLop'>) => void } {
   const navigate = useNavigate();
   const [mo, setMo] = useState<{
     viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
@@ -190,5 +190,5 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
     </>
   );
   /* U03: "+ Case" ở tóm tắt kỹ năng (kỹ năng chưa có Case) — cùng panel + Case của ⋯ dòng. */
-  return { mucCua, panels, moCase: (id, ten) => setMo({ viec: 'case', id, ten }) };
+  return { mucCua, panels, moCase: (id, ten) => setMo({ viec: 'case', id, ten }), moXuLy: (d) => setMo({ viec: 'xu-ly-y-thuc', id: d.id, ten: d.ten, lop: d.maLop }) };
 }

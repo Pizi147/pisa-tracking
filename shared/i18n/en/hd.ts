@@ -60,7 +60,7 @@ export const EN_HD = {
   'Làm việc ngay trên dòng': 'Work right on the row',
   'Bấm một dòng để làm việc đó.': 'Click a row to do that task.',
   'Dòng gộp nhiều HV': 'Rows grouping several students',
-  'Dòng "n HV" mở danh sách HV; làm từng HV hoặc cùng lúc.': 'An "n students" row opens the student list; do them one by one or together.',
+  'Dòng "n HV" mở danh sách HV; mỗi HV lưu riêng, xong thì mở HV kế.': 'An "n students" row opens the student list; each student is saved separately, then the next one opens.',
   'Vì sao việc quá hạn': 'Why a task is overdue',
   'Lưu xong là hết quá hạn ở mọi nơi.': 'Once saved, it is no longer overdue anywhere.',
   'Lọc việc': 'Filtering tasks',

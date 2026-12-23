@@ -18,7 +18,6 @@ export async function runPrDot18bTests(t: YThucTestKit) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const tt: any = await import('../yThuc/trangThai.ts');
   const nn: any = await import('../yThuc/nhacNho.ts');
@@ -348,11 +347,4 @@ export async function runPrDot18bTests(t: YThucTestKit) {
     assert(e.viPham.get(v2).t !== 'da_xu_ly' && e.soMoi === 1 && !trong(a2, v2) && vpLan(a2).length === 8 && viecPh(a2).trang_thai === 'mo' && e.lanDo.id === a2, `Hoàn tác lần mới: ${JSON.stringify(e.viPham.get(v2))}`);
   });
 
-  check('18b-18 · Luật 16: xử lý theo lớp bỏ qua HV có lần còn dở (cả lần đã chốt chờ TVV), ghi lý do', () => {
-    const sid = moiEm(), a = lanMo(sid, 8), v = vp(sid), nhan = dm.nhanLoaiXuLy(lan(a).kind), chu = `có lần ${nhan} chưa xong, mở riêng HV để chọn`;
-    const dong = lo.loYThucLop(gvcn, lop).em.find((x: any) => x.studentId === sid); xoaNho();
-    assert(!dong.xuLy.duoc && dong.xuLy.lyDo.chu === chu, `bảng: ${JSON.stringify(dong.xuLy.lyDo)}`);
-    const kq = lo.loXuLy(gvcn, lop, { em: [{ studentId: sid }], performedOn: TODAY, note: NOTE }); xoaNho();
-    assert(!kq.em[0].ok && kq.em[0].loi.chu === chu && !mot('SELECT 1 FROM measure_violations WHERE violation_id = ?', v), JSON.stringify(kq));
-  });
 }
