@@ -126,8 +126,11 @@ export function ghepMt(tuanDshs: string[], luotWeb: LuotWeb[], thi: LuotThi[]): 
   const gia = (t: string, a: LuotWeb) => {
     const e = that.get(a);
     if (e) { const d = soTuan(e, t); return d >= 0 ? 0.25 * d : -0.5 * d; }
-    /* Các kỹ năng có thể thi rải nhiều tuần: lấy tuần gần DSHS nhất. */
-    if (coDiem(a)) return 0.3 * Math.min(...Object.values(a.kn).filter((k) => k.required && k.tuan).map((k) => Math.abs(soTuan(k.tuan!, t))), 99);
+    if (coDiem(a)) {
+      /* Các kỹ năng có thể thi rải nhiều tuần: lấy tuần gần DSHS nhất. HV không có lượt thi nào trong tệp mà MT đã thi xong trước tuần DSHS hơn 2 tuần: thêm giá bỏ một MT có điểm. */
+      const ds = Object.values(a.kn).filter((k) => k.required && k.tuan).map((k) => soTuan(k.tuan!, t));
+      return 0.3 * Math.min(...ds.map(Math.abs), 99) + (!thi.length && ds.every((d) => d < -2) ? 4 : 0);
+    }
     const w = a.goc ?? tuanThi(a);
     return w ? Math.min(0.12 * Math.abs(soTuan(w, t)), 1.2) : 0.3;
   };
@@ -199,8 +202,10 @@ const tenTuan = (t: string | null) => (t ? weekInfo(t).code : 'chưa có tuần'
 
 export function tinhSuaLichMt(maCn: string, dshs: DongDshs[], thi: Map<string, LuotThi[]>): KeHoachSua {
   const conn = db();
-  const cn = conn.prepare('SELECT id FROM branches WHERE code = ?').get(maCn) as any;
+  const cacCn = conn.prepare('SELECT id, code FROM branches').all() as any[], cn = cacCn.find((b) => b.code === maCn);
   if (!cn) throw badRequest(`Không có chi nhánh mã ${maCn}.`);
+  /* Lượt thi ghi mã chi nhánh khác là của HV trùng tên bên đó; không ghi mã ("FT 32") thì vẫn dùng. */
+  const khacCn = new Set<string>(cacCn.filter((b) => b !== cn).map((b) => b.code));
   const hoSo = docHoSo(cn.id);
   const thay = new Set<string>(), trungTen = new Set<string>();
   for (const s of conn.prepare('SELECT full_name FROM students').all() as any[]) { const k = khoaTen(s.full_name); (thay.has(k) ? trungTen : thay).add(k); }
@@ -215,7 +220,7 @@ export function tinhSuaLichMt(maCn: string, dshs: DongDshs[], thi: Map<string, L
     daDung.set(h.studentId, d.dong);
     if (h.nghi) { xem('Đã nghỉ', 'HV đã dừng / lưu trữ trên web: giữ nguyên'); continue; }
     if (!h.batDau) { xem('Tuần bắt đầu', 'Lộ trình chưa có tuần bắt đầu trên web: giữ nguyên'); continue; }
-    const s = tinhMotHv(d, h, luotCua(h, thi, trungTen), kh, xem);
+    const s = tinhMotHv(d, h, luotCua(h, thi, trungTen).filter((x) => !khacCn.has(x.lop.split(/\s/)[0].toUpperCase())), kh, xem);
     if (s.batDau || s.doi.length || s.them.length || s.huy.length || s.dien.length) kh.hv.push(s);
   }
   return kh;

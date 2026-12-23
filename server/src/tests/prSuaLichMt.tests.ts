@@ -781,6 +781,26 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(cap.map((x) => [x.tuan, x.luot?.id ?? null]), [[docTuan(a), 1], [docTuan(b), 2], [docTuan(c), 3], [docTuan(d), null]], 'MT2 nhận W3 AUG, MT3 nhận W1 OCT, W4 OCT chưa có MT');
   });
 
+  check('SLM-45 · HV không có lượt thi trong tệp: MT đã thi trước tuần DSHS hơn 2 tuần thì không ghép vào tuần đó; có lượt thi thì ghép như cũ', () => {
+    const mt = (id: number, x: string, band: number | null): import('../ops/suaLichMt.ts').LuotWeb => ({ id, so: id, huy: false, goc: docTuan(x), lichSu: [],
+      kn: Object.fromEntries(KN.map((k) => [k, { tuan: docTuan(x), required: true, huy: false, band, tho: null, vang: null }])) });
+    const cap = (dshs: string[], luot: ReturnType<typeof mt>[], thi: LuotThi[] = []) => S.ghepMt(dshs.map((x) => docTuan(x)!), luot, thi).map((x) => [x.tuan, x.luot?.id ?? null]);
+    bang(cap(['W4 NOV 2026', 'W3 DEC 2026', 'W2 JAN 2027'], [mt(1, 'W3 OCT 2026', 5), mt(2, 'W4 NOV 2026', 5), mt(3, 'W3 JAN 2027', null)]),
+      [[null, 1], [docTuan('W4 NOV 2026'), 2], [docTuan('W3 DEC 2026'), 3], [docTuan('W2 JAN 2027'), null]], 'MT1 không ghép tuần nào');
+    bang(cap(['W4 NOV 2026'], [mt(1, 'W2 NOV 2026', 5)]), [[docTuan('W4 NOV 2026'), 1]], 'sớm đúng 2 tuần: vẫn ghép');
+    bang(cap(['W4 NOV 2026'], [mt(1, 'W1 NOV 2026', 5), mt(2, 'W2 DEC 2026', null)]), [[null, 1], [docTuan('W4 NOV 2026'), 2]], 'sớm 3 tuần: nhường cho MT chưa thi');
+    bang(cap(['W4 NOV 2026'], [mt(1, 'W1 NOV 2026', 5)]), [[docTuan('W4 NOV 2026'), 1]], 'sớm 3 tuần mà không còn MT nào khác: vẫn ghép');
+    const khac: LuotThi = { tuan: docTuan('W1 SEP 2026')!, lop: 'SL FT 901', duoiNgay: null, listening: 9, reading: 9 };
+    bang(cap(['W4 NOV 2026'], [mt(1, 'W1 NOV 2026', 5), mt(2, 'W2 DEC 2026', null)], [khac]), [[docTuan('W4 NOV 2026'), 1], [null, 2]], 'HV có lượt thi: như cũ');
+  });
+
+  check('SLM-46 · lượt thi ghi mã chi nhánh khác thì không dùng (HV trùng tên ở hai chi nhánh); không ghi mã thì vẫn dùng', () => thu(() => {
+    const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -3 }] }), khac = mot(`SELECT code FROM branches WHERE code != 'SLM' ORDER BY id LIMIT 1`).code as string;
+    const dien = (lop: string) => tinh([dong(11, h, [-3])], thiCua({ ten: TEN, k: -3, l: 6, r: 5, lop })).hv.flatMap((x) => x.dien.map((y) => [y.kyNang, y.band]));
+    for (const lop of [`${khac} FT 531`, `${khac.toLowerCase()} FT 531`]) bang(dien(lop), [], lop);
+    for (const lop of ['SLM FT 901', 'FT 32', 'FT550']) bang(dien(lop), [['listening', 6], ['reading', 5]], lop);
+  }));
+
   check('SLM-42 · hai MT cùng đang xếp tuần sau, cùng được điền điểm đã thi: MT đầu lùi về tuần này, MT sau giữ tuần (N130); ghi được, chạy lại = 0', () => thu(() => {
     const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, thi: 1, ls: tay(1) }, { so: 2, goc: 0, thi: 3, ls: tay(3) }] });
     const thi = thiCua({ ten: TEN, k: -1, l: 5, r: 6 }, { ten: TEN, k: 0, l: 4, r: 4.5 }), ds = [dong(11, h, [-2, 0])], kh = tinh(ds, thi);
