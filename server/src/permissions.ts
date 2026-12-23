@@ -685,6 +685,23 @@ export function lopCuXem(p: Principal, studentId: number, date = demoToday()): {
   }
   return tot;
 }
+/**
+ * N359 ③: HV đã rời lớp `classId` mà GV / GVCN ĐANG dạy lớp còn thấy ở cuối bảng HV — cùng thời hạn `xemCuDen` với `lopCuXem`. Vai khác → rỗng (0 câu).
+ * HV đang học lại chính lớp này không còn là HV cũ. `daDay` = người xem dạy lớp đúng ngày HV rời (mở được hồ sơ HV — N48). MỘT câu theo lớp.
+ */
+export function hvRoiLop(p: Principal, classId: number, date = demoToday()): { ghiDanh: number; studentId: number; den: string; lopMoi: string | null; daDay: boolean }[] {
+  const pc = p.assignments.filter((a) => a.classId === classId);
+  if (!pc.some((a) => activeAt(a, date))) return [];
+  return (db().prepare(
+    `SELECT e.id, e.student_id AS sid, substr(e.ended_at, 1, 10) AS ngay, ${BAN_GIAO_CHUYEN_MO} AS bgMo,
+            (SELECT c.code FROM enrollments x JOIN classes c ON c.id = x.class_id WHERE x.student_id = e.student_id AND x.status = 'active' ORDER BY x.id DESC LIMIT 1) AS lopMoi
+       FROM enrollments e JOIN students s ON s.id = e.student_id
+      WHERE e.class_id = ? AND e.status IN ('transferred', 'completed') AND e.ended_at IS NOT NULL AND s.archived_at IS NULL
+        AND e.id = (SELECT MAX(m.id) FROM enrollments m WHERE m.class_id = e.class_id AND m.student_id = e.student_id)`,
+  ).all(classId) as any[]).filter((r) => NGAY_HOP_LE(r.ngay) && r.ngay <= date)
+    .map((r) => ({ ghiDanh: r.id, studentId: r.sid, den: xemCuDen(r.ngay, !!r.bgMo), lopMoi: r.lopMoi ?? null, daDay: pc.some((a) => activeAt(a, r.ngay)) }))
+    .filter((r) => date <= r.den);
+}
 function lopCuTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
   if (p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
   if (!p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission))) return false;

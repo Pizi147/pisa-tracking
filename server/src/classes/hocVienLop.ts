@@ -68,7 +68,7 @@ export type TrangHocVienLop = {
   /** Số ở mục ⋯ "Lưu trữ" đầu trang (PR-LT, Q16) — cùng phạm vi, cùng hàm với `/hoc-vien-lop/luu-tru` (khớp G-10 theo cấu tạo). */
   demLuuTru: { lop: number; hv: number };
   /** PC-GV-A (PTA 30/10): lớp GV vừa bị đổi khỏi — "Chỉ xem · đã bàn giao" tới `den`; không là hàng / không tính chip, việc, chỉ số. */
-  lopChiXem: { id: number; code: string; den: string }[];
+  lopChiXem: { id: number; code: string; den: string; soHv: number; gvcn: { id: number; name: string } | null }[];
 };
 
 const demRong = (): Record<LocHocVien, number> => demLoc([], 'tat-ca');
@@ -222,9 +222,16 @@ export function danhSachHocVienLop(
   const phamVi = { coThe, dangDung, chiNhanh, tvv: { dang: tvvDang, ds: dsTvv(null, cnTvv).map(({ id, ten }) => ({ id, ten })) } };
   const demLuuTru = demLuuTruChiDem(p, chiNhanh);   // N201: chỉ đếm · PR-18 (K4-02): theo chi nhánh đang xem = `?cn=` của link Lưu trữ
   const xt = lopXemTam(p, today);
-  const maLopXt = new Map(xt.length ? (conn.prepare(`SELECT id, code FROM classes WHERE id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[])
-    .map((r) => [r.id as number, r.code as string]) : []);
-  const lopChiXem = xt.filter((x) => maLopXt.has(x.classId)).map((x) => ({ id: x.classId, code: maLopXt.get(x.classId)!, den: x.den }));
+  /* N359 ③: hàng "Lớp cũ" cuối danh sách — số HV đang học + GVCN đọc ngay trong câu mã lớp. */
+  const lopXt = new Map<number, any>(xt.length ? (conn.prepare(
+    `SELECT c.id, c.code, (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = c.id AND e.status = 'active' AND s.archived_at IS NULL) AS soHv,
+            u.id AS gv, u.full_name AS gvTen
+       FROM classes c LEFT JOIN users u ON u.id = (SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1)
+      WHERE c.id IN (${xt.map(() => '?').join(',')})`).all(...xt.map((x) => x.classId)) as any[]).map((r) => [r.id, r]) : []);
+  const lopChiXem = xt.filter((x) => lopXt.has(x.classId)).map((x) => {
+    const l = lopXt.get(x.classId)!;
+    return { id: x.classId, code: l.code as string, den: x.den, soHv: l.soHv as number, gvcn: l.gv ? { id: l.gv as number, name: l.gvTen as string } : null };
+  });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = (f.q ?? '').trim()
     ? (lopTrongPhamVi(p, chiNhanh ?? undefined) ?? []).some((c) => can(p, PERMISSIONS.STUDENT_ADD, { classId: c.id }))

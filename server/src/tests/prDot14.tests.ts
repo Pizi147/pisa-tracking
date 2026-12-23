@@ -14,6 +14,10 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const td: any = await import('../worklist/theoDoiViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
+  const hvl: any = await import('../classes/hocVienLop.ts');
+  const cl: any = await import('../classes/classes.ts');
+  const { demoToday }: any = await import('../demoConfig.ts');
+  const { addDaysIso, XEM_TOI_KHI_XONG }: any = await import('../../../shared/domain/index.ts');
 
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
@@ -67,4 +71,85 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(/Admin/.test(e?.message ?? ''), `câu chặn chưa nhắc Admin: ${e?.message}`);
     assert(doi(P.mbManager) === 200, 'Head như cũ');
   }));
+
+  // ---------------------------------------------------------------- Việc 3 · N359 ③
+  const T = demoToday(), ft = classId('MB FT 101');
+  /** GV đang dạy lớp FT (phân công thật của seed) + GVCN lớp. */
+  const gvLop = mot(`SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 0 ORDER BY id`, ft).id as number;
+  const gvcnLop = mot(`SELECT u.id, u.full_name AS ten FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id = ? AND ta.status = 'active' AND ta.is_core = 1`, ft);
+  const ngoai = (cn: string) => taiKhoan('cu', 'teacher', cn);
+  const bcGiao = (nguoi: number, tu: string) => conn.prepare(`INSERT INTO doi_phan_cong (class_id, khoa, nguoi_cu, hieu_luc, trang_thai, xem_den, tao_boi, tao_luc) VALUES (?, 'reading', ?, ?, 'da_ap', ?, ?, ?)`)
+    .run(ft, nguoi, tu, addDaysIso(tu, 30), P.admin.userId, `${tu}T08:00:00`).lastInsertRowid as number;
+
+  check('D14-3a · GV rời lớp ngày D: lớp ở "Lớp cũ" tới D+30 kèm số HV + GVCN, hôm sau hết; không cộng vào hàng lớp, số HV', () => thu(() => {
+    const gv = ngoai('MB'), soHv = mot(`SELECT COUNT(*) AS n FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL`, ft).n;
+    const id = bcGiao(gv.userId, addDaysIso(T, -30));
+    const doc = () => { xoaNho(); return hvl.danhSachHocVienLop(loadPrincipal(gv.userId), {}); };
+    const tr = doc();
+    assert(tr.lopChiXem.length === 1, JSON.stringify(tr.lopChiXem));
+    const l = tr.lopChiXem[0];
+    assert(l.id === ft && l.den === T && l.soHv === soHv && l.gvcn?.id === gvcnLop.id && l.gvcn?.name === gvcnLop.ten, JSON.stringify(l));
+    assert(!tr.rows.length && !tr.hocVien.length && !tr.dem['tat-ca'], 'lớp cũ lẫn vào danh sách chính');
+    conn.prepare('UPDATE doi_phan_cong SET hieu_luc = ? WHERE id = ?').run(addDaysIso(T, -31), id);
+    assert(doc().lopChiXem.length === 0, 'quá 30 ngày vẫn còn');
+  }));
+
+  /** HV rời lớp FT ngày `ngay`, sang `den` (null = không lớp mới). */
+  const roiLop = (ngay: string, den: number | null, batDau = '2026-01-05') => {
+    const e = mot(`SELECT e.id, e.student_id AS sid FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL ORDER BY e.id`, ft);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred', started_at = ?, ended_at = ? WHERE id = ?`).run(batDau, ngay, e.id);
+    if (den) conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`).run(e.sid, den, ngay, ngay);
+    return e.sid as number;
+  };
+  const lopKhac = mot(`SELECT id, code FROM classes WHERE is_fast_track = 1 AND id <> ? AND status = 'active' ORDER BY id`, ft);
+  const batDauPc = (d: string) => conn.prepare(`UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ?`).run(d, ft);
+  const cuCua = (u: number) => { xoaNho(); return cl.hvCuCuaLop(loadPrincipal(u), ft) as any[]; };
+  const hangCua = (u: number) => { xoaNho(); return cl.classRoster(loadPrincipal(u), ft) as any[]; };
+
+  check('D14-3b · HV chuyển đi: GV + GVCN đang dạy thấy ở nhóm "HV cũ" (sang lớp nào, đến ngày nào) tới D+30, hôm sau hết; bảng chính, sĩ số, Học viên & Lớp, xuất Excel không có HV đó', () => thu(() => {
+    batDauPc('2026-01-05');
+    const siSo = () => { xoaNho(); return cl.classOverview(loadPrincipal(gvLop), ft).summary.studentCount as number; };
+    const truoc = hangCua(gvLop).length, siSoTruoc = siSo(), D = addDaysIso(T, -30), sid = roiLop(D, lopKhac.id);
+    for (const u of [gvLop, gvcnLop.id]) {
+      const cu = cuCua(u).filter((r) => r.id === sid);
+      assert(cu.length === 1 && cu[0].hvCu.lopMoi === lopKhac.code && cu[0].hvCu.den === T, `GV ${u}: ${JSON.stringify(cu.map((r) => r.hvCu))}`);
+      assert('history' in cu[0] && 'cycle' in cu[0], 'thiếu dữ liệu các cột');
+    }
+    assert(hangCua(gvLop).length === truoc - 1 && !hangCua(gvLop).some((r) => r.id === sid || r.hvCu), 'bảng chính lẫn HV cũ');
+    xoaNho();
+    const p = loadPrincipal(gvLop), tr = hvl.danhSachHocVienLop(p, {});
+    assert(!tr.hocVien.some((h: any) => h.id === sid && h.classId === ft), 'Học viên & Lớp (nguồn của Xuất Excel) còn HV cũ ở lớp');
+    assert(siSo() === siSoTruoc - 1, `sĩ số ${siSoTruoc} → ${siSo()}`);
+    conn.prepare(`UPDATE enrollments SET ended_at = ? WHERE class_id = ? AND student_id = ?`).run(addDaysIso(T, -31), ft, sid);
+    assert(!cuCua(gvLop).some((r) => r.id === sid), 'quá 30 ngày vẫn còn');
+  }));
+
+  check('D14-3c · bàn giao còn mở: HV cũ vẫn thấy sau 30 ngày (không ghi ngày); không lớp mới → lopMoi trống; HV quay lại lớp thì hết là HV cũ', () => thu(() => {
+    batDauPc('2026-01-05');
+    const sid = roiLop(addDaysIso(T, -60), null);
+    assert(!cuCua(gvLop).some((r) => r.id === sid), 'quá hạn, không bàn giao');
+    conn.prepare(`INSERT INTO lenh_chuyen_lop (student_id, lop_nguon_id, lop_dich_id, huong, boi_canh, tuan_bat_dau, nguoi_ra_lenh, ngay_ra_lenh, trang_thai, han_gvcn, tao_luc)
+      VALUES (?, ?, ?, 'chuyen_lop', 'giua_khoa', ?, ?, ?, 'da_thi_hanh', ?, ?)`).run(sid, ft, lopKhac.id, addDaysIso(T, -60), P.mbManager.userId, addDaysIso(T, -60), addDaysIso(T, -55), addDaysIso(T, -60));
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.hvCu.den === XEM_TOI_KHI_XONG, 'bàn giao mở phải còn thấy');
+    conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ? WHERE student_id = ?').run(T, sid);
+    assert(!cuCua(gvLop).some((r) => r.id === sid), 'bàn giao xong, quá 30 ngày');
+    conn.prepare(`UPDATE enrollments SET ended_at = ? WHERE class_id = ? AND student_id = ?`).run(addDaysIso(T, -5), ft, sid);
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.hvCu.lopMoi === null, 'không lớp mới');
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)`).run(sid, ft, T, T);
+    assert(!cuCua(gvLop).some((r) => r.id === sid) && hangCua(gvLop).filter((r) => r.id === sid).length === 1, 'quay lại lớp');
+  }));
+
+  check('D14-3d · vai khác không có nhóm HV cũ; GV không dạy lớp 403; GV vào lớp sau ngày HV rời: thấy tên, không mở được hồ sơ; HV đã lưu trữ thì hết', () => thu(() => {
+    batDauPc('2026-01-05');
+    const D = addDaysIso(T, -10), sid = roiLop(D, lopKhac.id);
+    assert(cuCua(P.mbManager.userId).length === 0 && cuCua(P.admin.userId).length === 0, 'Head / Quản trị');
+    const gvNgoai = ngoai('MB');
+    assert(ma(() => cl.hvCuCuaLop(gvNgoai, ft)) === 403, 'GV ngoài lớp');
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo !== false, 'GV từng dạy phải mở được hồ sơ');
+    batDauPc(addDaysIso(D, 1));
+    assert(cuCua(gvLop).find((r) => r.id === sid)?.xemHoSo === false, 'GV chưa từng dạy HV: không link dẫn tới 403');
+    conn.prepare('UPDATE students SET archived_at = ? WHERE id = ?').run(T, sid);
+    assert(!cuCua(gvLop).some((r) => r.id === sid), 'đã lưu trữ');
+  }));
+
 }

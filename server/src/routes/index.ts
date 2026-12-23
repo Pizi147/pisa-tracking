@@ -1452,12 +1452,15 @@ api.get('/classes/:id/roster', requireAuth, wrap((req) => {
  * AUDIT-1611 gói 13 (B2-15, Turso — dữ liệu gửi): lớp FT — web chỉ đọc `timeline` để biết mục "Nhập điểm" của menu ⋯ (`nhapDiemCua`: lượt ĐẦU còn ô của
  * người xem) → trả đúng lượt đó, bốn trường (~30 % JSON / lần mở hồ sơ lớp). Lớp thường giữ đủ (bảng điểm lớp thường đọc cả tiến trình). 0 câu thêm.
  */
-function rosterTrang(p: Principal, classId: number, q?: string) {
-  const rows = classSvc.classRoster(p, classId, q);
+function rosterTrang(p: Principal, classId: number, q?: string, rows: any[] = classSvc.classRoster(p, classId, q)) {
   if (!bangLop().get(classId)?.isFastTrack) return rows;
   return rows.map((r: any) => ({ ...r, timeline: r.timeline.filter((x: any) => x.myPending?.length).slice(0, 1)
     .map((x: any) => ({ kind: x.kind, kindLabel: x.kindLabel, attemptNo: x.attemptNo, myPending: x.myPending })) }));
 }
+
+/** N359 ③: nhóm "HV cũ" cuối bảng HV — GV, GVCN đang dạy lớp. */
+const hvCuTrang = (p: Principal, classId: number) => rosterTrang(p, classId, undefined, classSvc.hvCuCuaLop(p, classId));
+api.get('/classes/:id/hv-cu', requireAuth, wrap((req) => hvCuTrang(principalOf(req), pInt(req, 'id'))));
 
 /**
  * TD-QUET (17/11, đề xuất 2): HỒ SƠ LỚP MỘT GET — các phần trang mở gọi cùng lúc (`?phan=overview,roster,…`), chạy trong CÙNG ngữ cảnh request nên lượt / điểm /
@@ -1468,6 +1471,7 @@ function rosterTrang(p: Principal, classId: number, q?: string) {
 const PHAN_HO_SO_LOP: Record<string, (p: Principal, classId: number) => unknown> = {
   overview: (p, id) => classSvc.classOverview(p, id),
   roster: (p, id) => rosterTrang(p, id),
+  hvCu: (p, id) => hvCuTrang(p, id),
   diemTheoLuot: (p, id) => diemTheoLuotSvc.danhSachLuot(p, id),
   viecCuaToi: (p, id) => viecTheoEmCuaLop(p, id, { chiToi: true }),
   /* N108: bỏ Xét lại lộ trình — trang web cũ còn mở (chưa tải lại sau deploy) vẫn xin phần này: trả rỗng thay 400 cả hồ sơ. ponytail: gỡ sau một đợt deploy. */

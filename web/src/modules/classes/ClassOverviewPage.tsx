@@ -79,7 +79,7 @@ export default function ClassOverviewPage() {
     const id = Number(classId);
     taiTruocGop(`/classes/${classId}/ho-so`, {
       overview: `/classes/${classId}/overview`,
-      ...(tabUrl && tabUrl !== 'hoc-vien' ? {} : { roster: `/classes/${classId}/roster`, diemTheoLuot: duongDiemTheoLuot(id) }),
+      ...(tabUrl && tabUrl !== 'hoc-vien' ? {} : { roster: `/classes/${classId}/roster`, diemTheoLuot: duongDiemTheoLuot(id), hvCu: `/classes/${classId}/hv-cu` }),   // hvCu (N359 ③) đọc chung với roster
     });
     /* R3-T3 (rà 24/11): bó phần 2 gửi CÙNG LÚC (trước chờ `/overview` về ~1–2,5 s) — điều kiện chỉ biết sau `overview` (quyền, lớp đã kết thúc, lớp thường)
        để máy chủ tự bỏ (`tuy=1`, phần 204). Bó sau `/overview` bên dưới giữ làm lưới: đường đã đang bay / đã có thì không gọi lại. */
@@ -95,7 +95,7 @@ export default function ClassOverviewPage() {
     if (!classId) return undefined;
     const id = Number(classId);
     return gopKhiVoHieu(`/classes/${id}/ho-so`, [
-      { overview: `/classes/${id}/overview`, roster: `/classes/${id}/roster`, diemTheoLuot: duongDiemTheoLuot(id) },
+      { overview: `/classes/${id}/overview`, roster: `/classes/${id}/roster`, diemTheoLuot: duongDiemTheoLuot(id), hvCu: `/classes/${id}/hv-cu` },
       { viecCuaToi: duongViecLop(id), xoaKetThuc: `/classes/${id}/xoa-ket-thuc`, cases: `/cases?classId=${id}&kemTam=1` },
     ]);
   }, [classId]);

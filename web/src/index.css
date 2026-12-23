@@ -779,6 +779,10 @@
   .bang-hv > section:first-child > .hl-lop { border-top: 0; }
   .hl-lop.mo-lop { box-shadow: inset 3px 0 0 var(--accent); }
   .hl-o { min-width: 0; }
+  /* N359 ③ (Đợt 14, khung `cu`): lớp cũ, HV cũ cuối danh sách — nhãn nhóm + hàng chữ phụ. Màu cấp chữ phụ, không opacity: tương phản ≥ 4.5 cả sáng lẫn tối. */
+  .nhan-cu { padding: 16px 16px 8px; font-size: 13px; line-height: 20px; font-weight: 600; text-align: left; color: var(--text-faint); }
+  .hl-lop.hang-cu { background: none; cursor: default; }
+  .hang-cu, .hang-cu * { color: var(--text-faint) !important; font-weight: 400 !important; }
   .hl-lop > :first-child { justify-self: center; }
   .hl-nut { justify-self: end; }
   @media (max-width: 1439.98px) { .hl-lop { grid-template-columns: 16px 100px 120px minmax(0, 190px) minmax(0, 330px) minmax(0, 1fr) 36px; } }

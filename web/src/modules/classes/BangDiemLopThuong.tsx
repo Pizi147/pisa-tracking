@@ -5,6 +5,7 @@ import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { ChipLoc, KHOI, MUC_H, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
+import { NhomHvCu, type HvCu } from './HvCu.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
@@ -88,6 +89,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const cotPh = !!quyen.theoVai && HIEN_PH;   // L42 (chủ SP 07/12): tạm ẩn cột Phụ huynh
   const { homNay } = useNgayNghiepVu();
   const { data, loading, error, reload } = useApi<DongThuong[]>(`/classes/${classId}/roster`, [classId]);
+  const cu = useApi<(DongThuong & HvCu)[]>(daKetThuc ? null : `/classes/${classId}/hv-cu`, [classId]).data ?? [];   // N359 ③: HV vừa rời lớp
   const [daMo, setDaMo] = useState(false);
   const chot = useApi<CanHoTro>(daMo ? `/classes/${classId}/can-ho-tro` : null, [classId, daMo]);
   const tai = () => { reload(); if (daMo) chot.reload(); onDoi(); };
@@ -106,8 +108,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   if (loading || !data) return <Skeleton rows={4} />;
   const tatCa = dongTabHocVien(data, daKetThuc);
   const trungTen = idTrungTen(tatCa);   // K4-18
-  if (!tatCa.length) return <Empty title={t('Lớp chưa có học viên')} />;
-  const mon = tatCa[0].skills ?? [];
+  if (!tatCa.length && !cu.length) return <Empty title={t('Lớp chưa có học viên')} />;
+  const mon = (tatCa[0] ?? cu[0]).skills ?? [];
   /* OV-6b2: lớp liên tục — mỗi Checkpoint đã có một nhóm cột (khoá `checkpoint:n`), 4 Checkpoint gần nhất.
      shortcut: chỉ 4 Checkpoint gần nhất ở Tổng hợp (đủ ở Test › Điểm theo lớp), thêm cuộn / chọn khi chủ SP cần xem cả năm. */
   const cp = lienTuc ? [...new Set(tatCa.flatMap((s) => s.timeline.filter((t) => t.kind === 'checkpoint').map((t) => t.attemptNo)))].sort((a, b) => a - b).slice(-4) : [];
@@ -285,6 +287,27 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* Vạch dọc tách nhóm mốc (mockup B `.g`) — đầu mỗi nhóm và cột Lộ trình. */
   const VACH = { boxShadow: 'inset 1px 0 0 var(--line)' };
   const soCot = 1 + (lienTuc ? 0 : 1) + BAI.reduce((n, b) => n + monCua(b.kind).length + cotPhu(b.kind).length, 0) + (lienTuc ? 0 : 1) + (cotPh ? 1 : 0) + 1;
+  /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
+  const oSauTen = (s: DongThuong, nut: ReactNode) => <>
+    {!lienTuc && <td className="td text-center tabular-nums whitespace-nowrap"><OTarget c={s.cycle} /></td>}
+    {BAI.flatMap((b) => {
+      const lu = luotCua(s, b.kind);
+      const o = lu?.ratios?.[mon[0]] ?? null;
+      return [
+        ...monCua(b.kind).map((k, i) => (
+          <td key={`${b.kind}-${k}`} className="td text-center tabular-nums" style={i === 0 ? VACH : undefined}>
+            <ODiemThuong o={lu?.ratios?.[k] ?? null} />
+          </td>
+        )),
+        ...(cotPhu(b.kind).includes('%') ? [(
+          <td key={`${b.kind}-%`} className="td text-center"><OPhanTram v={phanTram(s, b.kind, o)} /></td>
+        )] : []),
+      ];
+    })}
+    {!lienTuc && <td className="td" style={VACH}><OLoTrinh lt={s.loTrinhChot ?? null} homNay={homNay} /></td>}
+    {cotPh && <td className="td">{s.lienHe ? <OPhuHuynh l={s.lienHe} /> : '—'}</td>}
+    <td className="td text-center">{nut}</td>
+  </>;
   return (
     <section className="card overflow-clip">
     {thanh}
@@ -321,24 +344,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <tr onClick={bamHang(() => moTen(s.id))} className={`row-hover cursor-pointer ${mo === s.id ? 'dang-mo' : ''} ${lopHang(s)}`}>
               {/* 640–1023 px: bảng cuộn ngang TRONG vùng bảng, cột tên dính (mỗi lớp một bảng nên không bám cả trang). */}
               <td className="td sticky-col h-12 !overflow-visible">{oTen(s)}</td>
-              {!lienTuc && <td className="td text-center tabular-nums whitespace-nowrap"><OTarget c={s.cycle} /></td>}
-              {BAI.flatMap((b) => {
-                const lu = luotCua(s, b.kind);
-                const o = lu?.ratios?.[mon[0]] ?? null;
-                return [
-                  ...monCua(b.kind).map((k, i) => (
-                    <td key={`${b.kind}-${k}`} className="td text-center tabular-nums" style={i === 0 ? VACH : undefined}>
-                      <ODiemThuong o={lu?.ratios?.[k] ?? null} />
-                    </td>
-                  )),
-                  ...(cotPhu(b.kind).includes('%') ? [(
-                    <td key={`${b.kind}-%`} className="td text-center"><OPhanTram v={phanTram(s, b.kind, o)} /></td>
-                  )] : []),
-                ];
-              })}
-              {!lienTuc && <td className="td" style={VACH}><OLoTrinh lt={s.loTrinhChot ?? null} homNay={homNay} /></td>}
-              {cotPh && <td className="td">{s.lienHe ? <OPhuHuynh l={s.lienHe} /> : '—'}</td>}
-              <td className="td text-center">{menu(s)}</td>
+              {oSauTen(s, menu(s))}
             </tr>
             {mo === s.id && (
               /* Như FT: dải mở nền phụ, vạch trái 3 px nối hàng đang mở. */
@@ -346,6 +352,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             )}
             </Fragment>
           ))}
+          {loc === 'tat-ca' && <NhomHvCu ds={cu} soCot={soCot} nguCanh={ds} o={(s) => oSauTen(s, null)} />}
         </tbody>
       </table>
     </div>}
