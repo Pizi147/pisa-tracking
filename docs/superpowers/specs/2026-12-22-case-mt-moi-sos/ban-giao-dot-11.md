@@ -14,9 +14,11 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 8 xong: màn Chọn PA một HV (ba ô Chạy thêm · Thay · Giữ, Hoàn tác, gửi Head), D11-41 … D11-44. Đã bấm trên bản chép: khác loại, 2 PA, Thay → đổi sang Giữ → gửi Head → Hoàn tác, 1440 và 1280. Chưa bấm: Giữ cùng loại, PA ở Case khác, dòng "Chọn PA" ở bảng Số liệu (để lượt bấm thử).
 - Việc 9 xong: bảng Chọn PA nhiều HV (`XacNhanPaLo.tsx`), khối Case hiện mọi PA đang chạy + "Chờ chọn PA"; D11-45 … D11-47. Bấm trên bản chép lô 4 HV: xác nhận 3, gửi Head 1, Hoàn tác cả lô (dòng PA trước = sau, chỉ khác giờ cập nhật). Kế: Việc 10, tự rà, bấm thử.
 - Việc 10 xong: hướng dẫn GV / QL, chữ tiếng Anh, `DESIGN.md` (Ba ô chọn). Đo tốc độ `tocDo.run`: 98 đạt, 0 lỗi; sửa điểm đọc PA quy chế một câu cho mọi Case; chốt lượt FT 199 → 205 câu. Kế: bấm thử, xin lượt check.
-- Bấm thử 23/12: 13 / 15 tình huống đạt, không vỡ trang, không mất dữ liệu. Lỗi thật đã sửa: đã chọn PA ở MT2, sửa điểm lên đạt rồi xuống trượt lại thì không hỏi Chọn PA (D11-48). Tình huống 9 (chuyển lớp) web đúng N140, câu trong kế hoạch sai, đã sửa. Tình huống 8 và 14 (W1 / W2) chờ PTA.
+- Bấm thử 23/12: 13 / 15 tình huống đạt, không vỡ trang, không mất dữ liệu. Lỗi thật đã sửa: đã chọn PA ở MT2, sửa điểm lên đạt rồi xuống trượt lại thì không hỏi Chọn PA (D11-48). Tình huống 9 (chuyển lớp) web đúng N140, câu trong kế hoạch sai, đã sửa. Tình huống 8 và 14 (W1 / W2): PTA chốt, đã sửa (commit riêng `9df6ee047`).
 - Đã gộp nhánh 10a (có 10b). Việc "Chọn PA" ở Đã hoàn thành nay giữ đúng tên. So Công việc ×3 trước gộp ↔ sau gộp, 11 góc: chỉ khác chữ của Đợt 10. Bản chép: migrate hai lần, lần hai không đổi gì. Mở lại Công việc, Báo PH của TVV, Mock Test, SOS: không lỗi; ca sửa điểm đạt → trượt hỏi lại đúng.
 - Phép kiểm `Dot10-4c` (10a) sửa theo Việc 7: Admin (hay GV) ghi Mini Test thì PA của nhóm chạy tiếp, mỗi người dạy tự ghi Kết quả; trước đây ghi Mini Test khép cả nhóm.
+- D11-49: HV đã sang lớp mới, Case còn ở GV cũ, MT mới vẫn SOS thì việc Chọn PA về GV cũ; GV lớp mới không có việc, chọn hộ thì 403. GV cũ không còn nợ kỳ Kết quả nào trước ngày chuyển thì Case chờ GV mới "Nhận Case" ngay (N140), không ở lại.
+- Ảnh duyệt: `docs/anh/dot-11/` ở thư mục chính (21 tệp, không commit). Bộ bổ trợ hai GV dựng tay trên bản chép (bản chép chưa có bộ `mt:` nào): mỗi GV một dòng Kết quả của mình.
 
 ## Điều đã quyết
 - Việc 2: PA chờ do sửa điểm nặng lên (E) chỉ hỏi khi MỨC SOS đổi; lưu lại điểm MT cũ không hỏi hồi tố. Đã rút vì sửa thành đạt mà trượt lại thì hỏi lại một lần.
@@ -58,6 +60,7 @@ Chạy lẻ phép kiểm: `npx tsc -p tsconfig.build.json`, rồi `PISA_CHI_TEP=
 - Việc 9: `SkillBoard`, `BangSos`, `MoRongSos`, `ChiTietKyNang` đã liệt kê đủ mọi PA, không sửa.
 
 ## Chờ chủ SP
+- Ô kỹ năng dòng Case ở Công việc ghi W1 / W2 thay vì W (PTA chốt 23/12, đụng N109 ①). Case ghi Writing chung và dòng chấm, nhập điểm vẫn W. Không muốn thì bỏ commit `9df6ee047`.
 - Head duyệt / từ chối nhiều thẻ Đề xuất PA cùng lúc khi khác kỹ năng, khác lớp: có siết theo N332 không? Web đang cho làm; mỗi thẻ vẫn giữ PA, nội dung, lịch sử riêng. Khi Từ chối nhiều thẻ, lý do gõ một lần được chép nguyên văn vào mọi thẻ đã chọn (`tuChoiNhieu`, `server/src/duyet/yeuCau.ts`).
 - HV đủ nguyên nhân mà thiếu Mô tả vẫn chọn được PA dù màn ghi "chờ Mô tả Case". Chặn luôn, hay bỏ chữ đó?
 - Head từ chối "Giữ PA khác quy chế" thì PA quy chế chạy với nội dung mẫu, khá sơ sài. Có nhắc GV viết lại nội dung không?
