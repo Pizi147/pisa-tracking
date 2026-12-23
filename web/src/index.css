@@ -1557,10 +1557,10 @@
   .pc-hop-chan { flex: none; padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
   .pc-hop-chan .btn { min-height: 36px; padding: 0 16px; font-size: 14px; border-radius: 8px; }
   .pc-hop-duoi .pc-hop-chan .btn { flex: 1; min-height: 44px; justify-content: center; }
-  /* N382 (khung v61): hộp Lưu phân công, Chờ đổi — mọi dòng chung lưới ba cột: nhãn 116 · nội dung · ô tích / hạn sát mép phải. */
-  .pc-k { padding: 12px 20px; font-size: 15px; line-height: 22px; }
+  /* N382 (khung v61): hộp Lưu phân công, Chờ đổi — mọi dòng chung lưới ba cột: nhãn 124 · nội dung · ô tích / hạn sát mép phải. Chữ 16 (thang chữ) thay 15 của khung nên nhãn và hộp rộng theo 16/15. */
+  .pc-k { padding: 12px 20px; font-size: 16px; line-height: 22px; }
   .pc-k + .pc-k { border-top: 1px solid var(--line); }
-  .pc-d { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 40px; padding: 4px 0; overflow-wrap: anywhere; }
+  .pc-d { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 40px; padding: 4px 0; overflow-wrap: anywhere; }
   .pc-d > b { font-weight: 600; }
   .pc-d .ten { display: inline-block; max-width: 100%; }   /* xuống dòng giữa hai người, không cắt đôi tên */
   .pc-d .cu, .pc-d .cuoi { color: var(--text-dim); }

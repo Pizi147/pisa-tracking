@@ -109,7 +109,7 @@ function ChonHieuLuc({ loai, tuan, homNay, onLoai, onTuan }: {
 
 /** Dòng "ô nào đổi": môn · GV cũ → GV mới · (ô tích). */
 function DongDoi({ o, cu, moi, children }: { o: string; cu: ReactNode; moi: string; children?: ReactNode }) {
-  return <div className="pc-d"><b>{o}</b><span><span className="ten"><span className="cu">{cu}</span> →</span> <span className="ten moi">{moi}</span></span>{children}</div>;
+  return <div className="pc-d"><b>{o}</b><span><span className="ten"><span className="cu">{cu}</span>{'\u00a0→'}</span> <span className="ten moi">{moi}</span></span>{children}</div>;
 }
 
 /** Dòng kết quả: việc · người · hạn (hoặc điều xảy ra với việc cũ). */
@@ -211,7 +211,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const hieuLuc = <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />;
 
   return (
-    <NoiNeo neo={neoEl ?? null} rong={520} tamDuoi={neo === 'tam-duoi'} canh={canh} nhan={tieuDe} onDong={() => { if (!busy) onQuayLai(); }}>
+    <NoiNeo neo={neoEl ?? null} rong={556} tamDuoi={neo === 'tam-duoi'} canh={canh} nhan={tieuDe} onDong={() => { if (!busy) onQuayLai(); }}>
       <div className="pc-hop-dau">
         <h3>{tieuDe}</h3>
         <NutDongHop busy={busy} onDong={onQuayLai} />
@@ -282,7 +282,7 @@ export function HopChoDoi({ code, cho, nhanO, ten, neoEl, tamDuoi, onDong, onXon
   };
   const tieuDe = t('Chờ đổi · {lop}', { lop: code });
   return (
-    <NoiNeo neo={neoEl} rong={520} tamDuoi={tamDuoi} nhan={tieuDe} onDong={() => { if (!busy) onDong(); }}>
+    <NoiNeo neo={neoEl} rong={556} tamDuoi={tamDuoi} nhan={tieuDe} onDong={() => { if (!busy) onDong(); }}>
       <div className="pc-hop-dau">
         <h3>{tieuDe}</h3>
         <NutDongHop busy={busy} onDong={onDong} />

@@ -42,6 +42,8 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 
 Khác khung: chọn "Từ tuần" thì dòng PA ghi "nhận từ {tuần}" vì PA chỉ chuyển ở mốc đó (khung không vẽ ca này).
 
+Khác khung: chữ trong hộp Lưu phân công, Chờ đổi 16 px thay 15 px (thang chữ của web không có 15; PTA đồng ý 23/12), dòng vẫn cao 22 px. Hộp rộng 556 thay 520, cột nhãn 124 thay 116 (cùng tỉ lệ 16/15) để dòng nào một hàng ở khung thì vẫn một hàng. Tên quá dài xuống hàng thì mũi tên đi theo tên.
+
 ## Truy vết khung v58 → thành phần
 
 | Khung | Thành phần | |
