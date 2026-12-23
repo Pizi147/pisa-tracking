@@ -13,7 +13,7 @@ import {
 import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
-import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
 import { khungPhamVi, navOf } from '../platform/nav.ts';
 import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
@@ -841,7 +841,7 @@ api.get('/attempts', requireAuth, wrap((req) => {
 
 api.get('/attempts/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return attemptSvc.attemptDetail(principalOf(req), pInt(req, 'id'));
+  return attemptSvc.attemptDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'));
 }));
 
 /** Đợt 9: tuần chọn sẵn ở ô "Thi tuần" (hộp nhập điểm của phần đã huỷ) — chỉ gọi khi mở hộp đó. */
@@ -1554,7 +1554,7 @@ const uploadOne = multer({ storage: multer.memoryStorage(), limits: { fileSize: 
 
 api.get('/attachments', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return { rows: attachmentSvc.listAttachments(principalOf(req), qStr(req, 'ownerType') ?? '', qInt(req, 'ownerId') ?? 0) };
+  return { rows: attachmentSvc.listAttachments(moXemCaCn(principalOf(req)), qStr(req, 'ownerType') ?? '', qInt(req, 'ownerId') ?? 0) };
 }));
 
 api.post('/attachments/link', requireAuth, wrap((req) => {
@@ -1596,7 +1596,7 @@ api.post('/attachments/chep', requireAuth, wrap((req) => {
 /** Tải về — kiểm quyền XEM bản ghi chủ trước, luôn dạng tải về (không bao giờ mở như một trang). N244: ảnh raster (png / jpg / gif / webp — không SVG) vẫn hiện được qua `<img>` cùng gốc;
  *  `nosniff` + CSP sandbox giữ nguyên. */
 api.get('/attachments/:id/download', requireAuth, wrap(async (req, res) => {
-  const o = await attachmentSvc.openAttachment(principalOf(req), pInt(req, 'id'));
+  const o = await attachmentSvc.openAttachment(moXemCaCn(principalOf(req)), pInt(req, 'id'));
   if (o.kind === 'link') { res.redirect(o.url); return undefined; }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -1623,7 +1623,7 @@ const yThucBody = (req: Request) => (req.body ?? {}) as Record<string, any>;
 api.get('/students/:id/violations', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const id = pInt(req, 'id');
-  const result = violationSvc.listViolations(principalOf(req), {
+  const result = violationSvc.listViolations(moXemCaCn(principalOf(req)), {
     studentId: id, trangThai: (qStr(req, 'trangThai') as any) ?? null, category: qStr(req, 'category') ?? null,
     from: qStr(req, 'from') ?? null, to: qStr(req, 'to') ?? null,
   });
@@ -1639,7 +1639,7 @@ api.get('/students/:id/violations', requireAuth, wrap((req) => {
 /** Tab Ý thức của học viên (K3 §4f) + khung phải của tab lớp khi chọn em: thang, thanh việc, vi phạm, dòng thời gian trộn. */
 api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const v = xuLySvc.yThucHocVien(p, pInt(req, 'id'), { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' : 'chuoi', loTrinh: qInt(req, 'lo-trinh') });
   return { ...v, ...(v.chiXem ? {} : tuyenSvc.tuyenCuaEm(p, v.studentId)) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
 }));
@@ -1759,7 +1759,7 @@ api.post('/students/:id/y-thuc/ghi-nhan/hoan-tac', requireAuth, wrap((req) => {
 }));
 api.get('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return violationSvc.violationDetail(principalOf(req), pInt(req, 'id'));
+  return violationSvc.violationDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'));
 }));
 api.patch('/violations/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -1871,7 +1871,7 @@ api.get('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   /* #6 (G3-5): `kemTep=1` — panel duyệt QL đọc vi phạm + bằng chứng trong MỘT request (chỉ khi mở panel).
      TEP-XU-LY (N116 ③): + `tepGop` (tệp các vi phạm trong đợt, cờ `bo`) — một câu cho cả hai, quyền xem đã kiểm ở `xemXuLy`. */
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const v = { ...xuLySvc.xemXuLy(p, pInt(req, 'id')), tuyen: tuyenSvc.tuyenTheoKhoa(p, { loai: 'vi_pham', khoa: String(pInt(req, 'id')) }) };   // TUYEN-0
   return qStr(req, 'kemTep') === '1' ? { ...v, ...xuLySvc.tepCuaXuLy(v.id, v.tepBo) } : v;
 }));
@@ -1932,7 +1932,7 @@ api.post('/y-thuc/tra-lai', requireAuth, wrap((req) => {   // { violationId | me
 }));
 api.get('/y-thuc/tra-lai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   return { ...traLaiSvc.xemTraLai(p, pInt(req, 'id')), tuyen: tuyenSvc.tuyenCuaViec(p, 'tra_lai', pInt(req, 'id')) };   // TUYEN-0
 }));
 api.post('/y-thuc/tra-lai/:id/hoan-tac', requireAuth, wrap((req) => {
@@ -2027,7 +2027,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
 }));
 api.get('/y-thuc/bao-ph/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const v = baoPhSvc.xemViecBaoPh(p, pInt(req, 'id'));
   return { ...v, tuyen: tuyenSvc.tuyenTheoKhoa(p, tuyenSvc.khoaBaoPh(v)) };   // TUYEN-0: khoá tuyến đọc từ panel (không câu tìm khoá)
 }));
@@ -2152,11 +2152,11 @@ function trangHocVienLop(req: Request, p: Principal) {
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const trang = hocVienLopSvc.danhSachHocVienLop(p, {
+  const trang = { ...studentSvc.timLopKhac(p, qStr(req, 'q')), ...hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
     cnNho: qInt(req, 'cnNho') ?? null, them: qStr(req, 'them') === '1',   // OV-15h2: nhãn Bộ lọc thêm
     tvv: qStr(req, 'tvv') ?? null,   // HV-LOC-TVV: ô TVV (`toi` · id · `-` / `chua` — SV-TVV-VIEC "Bổ sung hồ sơ thiếu" của QL · `tat-ca`)
-  });
+  }) };
   /* TURSO-1211: `kem=sos` — "Đang SOS" (số trên tab + góc) trong CÙNG request: lượt / điểm / Case đã nạp cho trang dùng lại (bản chép thật: SOS thêm ~50 %
      thay 100 % của request riêng). Không xem được Case → `sos: null` (trước: request riêng 403). */
   const kem = qStr(req, 'kem');
@@ -2342,7 +2342,7 @@ api.get('/regular/classes/:classId/sheet', requireAuth, wrap((req) => {
 /** HSL-MAY-CHU: hồ sơ một lượt lớp thường — một dòng của bảng điểm lớp + lịch sử (FT: `GET /attempts/:id`). */
 api.get('/regular/attempts/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return regularSvc.regularAttemptDetail(principalOf(req), pInt(req, 'id'));
+  return regularSvc.regularAttemptDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'));
 }));
 
 /** Tạo hai bài kiểm tra của khoá theo đúng mốc TUẦN HỌC của chương trình. */
@@ -2379,12 +2379,12 @@ api.get('/students/:id/cycles', requireAuth, wrap((req) => {
 /** PR-TK (TK-7): khối "Các lộ trình" của hồ sơ HV — lộ trình đã đóng đọc từ bản chụp. */
 api.get('/students/:id/lo-trinh', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tongKetSvc.cacLoTrinh(principalOf(req), pInt(req, 'id'));
+  return tongKetSvc.cacLoTrinh(moXemCaCn(principalOf(req)), pInt(req, 'id'));
 }));
 /** PR-TK (TK-7): ngăn "Tổng kết lộ trình" — chỉ lộ trình đã đóng (đang chạy → 404). */
 api.get('/lo-trinh/:cycleId/tong-ket', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tongKetSvc.tongKetLoTrinh(principalOf(req), pInt(req, 'cycleId'));
+  return tongKetSvc.tongKetLoTrinh(moXemCaCn(principalOf(req)), pInt(req, 'cycleId'));
 }));
 /** PR-TK (TK-7): tab "Tổng kết" của lớp ĐÃ KẾT THÚC. */
 api.get('/classes/:id/tong-ket', requireAuth, wrap((req) => {
@@ -2409,13 +2409,13 @@ const xemLoTrinh = (p: Principal, c: { id: number; student_id: number }): boolea
 api.get('/cycles/:id', requireAuth, wrap((req) => {
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  if (!xemLoTrinh(principalOf(req), c)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
+  if (!xemLoTrinh(moXemCaCn(principalOf(req)), c)) throw forbidden('Học viên này nằm ngoài phạm vi bạn được xem.');
   /* THI-LAI-1-KN: KQ thi thật lần trước (đủ 4 kỹ năng) — form Kết quả thi thật lấy điểm kỹ năng em không thi lại. Một câu, chỉ lộ trình FT. */
   return c.route ? { ...c, thiTruoc: thiThatSvc.thiTruocCua(c) } : c;
 }));
 
 /** TL-GV (v20): hộp Tuần dạy khi bấm điểm thi thật — GV × số tuần × % của cả 5 kỹ năng, chỉ đọc khi bấm. */
-api.get('/cycles/:id/tuan-day', requireAuth, wrap((req) => tuanDaySvc.tuanDayLoTrinh(principalOf(req), pInt(req, 'id'))));
+api.get('/cycles/:id/tuan-day', requireAuth, wrap((req) => tuanDaySvc.tuanDayLoTrinh(moXemCaCn(principalOf(req)), pInt(req, 'id'))));
 
 api.patch('/cycles/:id', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2478,7 +2478,7 @@ api.put('/cycles/:id/han-sau-thi', requireAuth, wrap((req) => {
 /** OV-13m: panel Bước tiếp — trạng thái + "Đã xong" + hạn / hẹn; ai xem được hồ sơ em thì đọc được (GVCN chỉ đọc: `coTheChon` false). */
 api.get('/cycles/:id/buoc-tiep', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const c = cycleSvc.cycleById(pInt(req, 'id'));
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* LPB-1: người được giao Bước tiếp · N287: panel Thi thật (`quyen=1`) đọc thêm cờ này, người được giao Thi thật mở được panel của mình. */
@@ -2604,7 +2604,7 @@ api.get('/lenh-chuyen/ban-giao', requireAuth, wrap((req) => {
 }));
 api.get('/lenh-chuyen/:id/ban-giao', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return banGiaoSvc.phieuBanGiao(principalOf(req), { lenhId: pInt(req, 'id') });
+  return banGiaoSvc.phieuBanGiao(moXemCaCn(principalOf(req)), { lenhId: pInt(req, 'id') });
 }));
 api.put('/lenh-chuyen/:id/ban-giao-mon', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -2947,7 +2947,7 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
 
 /** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc; không ghi đè chữ gốc. */
 api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(principalOf(req), req.body ?? {})));
-api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(principalOf(req), pInt(req, 'id'))));
+api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'))));
 
 /** Ghi một tác động. Một Case có nhiều tác động. */
 api.post('/cases/:id/interventions', requireAuth, wrap((req) => {
@@ -3017,7 +3017,7 @@ api.get('/classes/:id/phoi-hop-sos', requireAuth, wrap((req) => {
 }));
 api.get('/students/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const r = phoiHopSvc.coordinationOfStudent(p, pInt(req, 'id'));
   return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHop(p, r.rows.map((t) => t.attemptId)) };   // TUYEN-0
 }));
@@ -3059,13 +3059,13 @@ api.post('/phoi-hop-sos/:id/remove', requireAuth, wrap((req) => {
 /* GV-1 (N58): Meeting CX / GĐCN — ba phần (Xếp lịch họp · Kết quả meeting · Trao đổi với PH của TVV) cho panel. */
 api.get('/phoi-hop-sos/:id/meeting', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   return { ...giaoViecSvc.xemMeeting(p, pInt(req, 'id')), tuyen: tuyenSvc.tuyenCuaViec(p, 'phoi_hop', pInt(req, 'id')) };   // TUYEN-0
 }));
 /* N282: Meeting của lần xử lý vi phạm (RP4 + Meeting · Ngoài thang Meeting CX) — cùng panel, tuyến Vi phạm của lần. */
 api.get('/y-thuc/xu-ly/:id/meeting', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const m = giaoViecSvc.xemMeeting(p, pInt(req, 'id'), 'xu_ly_id');
   return { ...m, tuyen: tuyenSvc.tuyenCuaViec(p, 'meeting', m.phan[0].id) };
 }));
@@ -3082,7 +3082,7 @@ const kemTuyen = <T extends object>(p: Principal, loai: string, id: number, g: T
   LOAI_KHOI_CO_TUYEN.has(loai) && 'loai' in g ? { ...g, tuyen: tuyenSvc.tuyenCuaViec(p, loai as 'tinh_hinh', id) } : g;
 api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req);
+  const p = moXemCaCn(principalOf(req));
   const loai = giaoViecSvc.docLoai(req.params.loai);
   const g = giaoViecSvc.xemGiaoViec(p, loai, pInt(req, 'id'));
   /* LPB-0 (N73): việc BPXL Nhận thông tin — bảng em / cặp GV + tuyến (Đổi GV: một tuyến). Chuyển lớp: tuyến lô qua khung việc chính (`khungChinh` — panel tải `/tuyen` một lần, không tính hai lần ở đây; lô cũ chưa có khung → tuyến lô gửi kèm) — PR-28 (RC01) bỏ chuỗi chấm từng em. */
@@ -3096,7 +3096,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
 /* N194 (chủ SP 10/12): bình luận + trả lời trong việc — `:loai` = LOAI_GIAO · van_hanh · case; quyền = quyền đọc việc (dịch vụ kiểm). */
 api.get('/binh-luan/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return binhLuanSvc.dsBinhLuan(principalOf(req), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
+  return binhLuanSvc.dsBinhLuan(moXemCaCn(principalOf(req)), binhLuanSvc.docLoaiBinhLuan(req.params.loai), pInt(req, 'id'));
 }));
 /* N197: danh sách "@" (người nhắc được) — tải một lần khi gõ "@" lần đầu, web lọc. */
 api.get('/binh-luan/:loai/:id/nguoi', requireAuth, wrap((req) => {
@@ -3153,12 +3153,12 @@ api.post('/giao-viec/nhan_tin/:id/mo-lai', requireAuth, wrap((req) => {
  */
 api.get('/tuyen/:loai/:khoa', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tuyenSvc.dungTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
+  return tuyenSvc.dungTuyen(moXemCaCn(principalOf(req)), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa));
 }));
 /* N152: việc của một bước — người xem được tuyến, không đọc được việc → khối CHỈ ĐỌC (đường ghi giữ quyền cũ). */
 api.get('/tuyen/:loai/:khoa/viec/:vloai/:vid', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return tuyenSvc.xemViecQuaTuyen(principalOf(req), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa), req.params.vloai, pInt(req, 'vid'));
+  return tuyenSvc.xemViecQuaTuyen(moXemCaCn(principalOf(req)), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa), req.params.vloai, pInt(req, 'vid'));
 }));
 /* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Hoàn thành { hoanTac? }. */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/mo-ta', requireAuth, wrap((req) => {
@@ -3179,7 +3179,7 @@ api.delete('/phoi-hop-sos/luot/:id/viec-chinh/theo-doi/:userId', requireAuth, wr
   return sosChaSvc.boTheoDoiCha(principalOf(req), pInt(req, 'id'), pInt(req, 'userId'));
 }));
 /* PR Theo dõi việc (PTA 02/12): người theo dõi + Nhật ký của việc chấm (`cham`), Báo cáo PH (`bc_ph`), Case (`case`) — khoá việc ở `?khoa=` (khoá Công việc có ":" / "|"). */
-api.get('/theo-doi-viec/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''))));
+api.get('/theo-doi-viec/:loai', requireAuth, wrap((req) => theoDoiViecSvc.docTheoDoiViec(moXemCaCn(principalOf(req)), String(req.params.loai), String(req.query.khoa ?? ''))));
 api.post('/theo-doi-viec/:loai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return theoDoiViecSvc.themTheoDoiViec(principalOf(req), String(req.params.loai), String(req.query.khoa ?? ''), (req.body ?? {}) as Record<string, unknown>);
@@ -3549,20 +3549,20 @@ api.post('/interventions/:id/hoan-tac-them', requireAuth, wrap((req) => {
  */
 api.get('/students/:id/skill-board', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return caseSvc.skillSupportBoard(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'));
+  return caseSvc.skillSupportBoard(moXemCaCn(principalOf(req)), pInt(req, 'id'), qInt(req, 'cycleId'));
 }));
 
 /** SV-BAI-LOP (C11, T18): hồ sơ HV › Bài trên lớp — tuỳ chọn, thang của bài, không vào MT / KPI, không sinh việc. Quyền kiểm ở máy chủ; lịch sử: /lich-su?loai=bai-lop. */
 /** UI-HO-SO-HV (LUAT-NX-MT 7.1): S Expert đã chấm của em — Hành trình Speaking hiện cạnh S, không tính. Đường riêng: hồ sơ giữ trần 90 câu (PR-Dọn 9a). */
 api.get('/students/:id/s-expert', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const p = principalOf(req), id = pInt(req, 'id');
+  const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id');
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId: id }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   return (sExSvc.sExCuaHv(p, [id]).get(id) ?? []).filter((x) => x.diem !== null).map((x) => ({ diem: x.diem!, tuan: x.tuan, tuanMa: x.tuanMa }));
 }));
 api.get('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return baiLopSvc.dsBaiTrenLop(principalOf(req), pInt(req, 'id'));
+  return baiLopSvc.dsBaiTrenLop(moXemCaCn(principalOf(req)), pInt(req, 'id'));
 }));
 api.post('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -3611,13 +3611,13 @@ api.post('/s-expert/:id/khoi-phuc', requireAuth, wrap((req) => {
 
 /** Chủ đề Case mở được cho một học viên (F07) — form đọc route này thay vì tự đoán chương trình. */
 api.get('/students/:id/case-topics', requireAuth, wrap((req) =>
-  caseSvc.caseTopicsOf(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'))));
+  caseSvc.caseTopicsOf(moXemCaCn(principalOf(req)), pInt(req, 'id'), qInt(req, 'cycleId'))));
 
 /** Tab Hành trình (PR-Qb; PR-VAI-b): chương theo lớp + trục tuần theo giai đoạn (lớp thường | Fast Track) — thay `/lich-su-lop`. */
 api.get('/students/:id/hanh-trinh', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const gd = qStr(req, 'giai-doan');
-  return hanhTrinhHocVien(principalOf(req), pInt(req, 'id'), gd === 'thuong' || gd === 'ft' ? gd : null);
+  return hanhTrinhHocVien(moXemCaCn(principalOf(req)), pInt(req, 'id'), gd === 'thuong' || gd === 'ft' ? gd : null);
 }));
 
 /* Rà 11/11 BD-3: bỏ POST /cases/:id/followups — Kết quả PA ghi qua /interventions/:id/result; `recordFollowUp` giữ cho phép kiểm. */
@@ -3646,14 +3646,16 @@ api.get('/students/:id/hanh-trinh', requireAuth, wrap((req) => {
 
 api.get('/students', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return studentSvc.listStudents(principalOf(req), {
+  const p = principalOf(req), gon = qStr(req, 'gon') === '1';
+  const r = studentSvc.listStudents(p, {
     q: qStr(req, 'q'),
     branchId: qInt(req, 'branchId'),
     classId: qInt(req, 'classId'),
     needAttention: qStr(req, 'need') === 'attention',
     gioiHan: Math.min(Math.max(qInt(req, 'gioiHan') ?? 0, 0), 50) || undefined,   // OV6-DOC-CHON: ô tìm thanh trên (web 6)
-    gon: qStr(req, 'gon') === '1',
+    gon,
   });
+  return gon ? { ...r, ...studentSvc.timLopKhac(p, qStr(req, 'q'), r.rows.map((x) => x.id)) } : r;   // N368 ④: ô tìm đầu trang — nhóm "Lớp khác"
 }));
 
 /**
@@ -3670,7 +3672,7 @@ api.get('/students/:id', requireAuth, wrap((req) => {
     const h = studentSvc.hoSoChiThieu(principalOf(req), pInt(req, 'id'));
     if (h) { giaoViecSvc.xemGiaoViec(principalOf(req), 'bo_sung_ho_so', pInt(req, 'id')); return h; }
   }
-  const d: any = profileSvc.studentProfile(principalOf(req), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
+  const d: any = profileSvc.studentProfile(moXemCaCn(principalOf(req)), pInt(req, 'id'), qInt(req, 'cycleId'), qInt(req, 'attemptId'));
   /* Người sửa được hồ sơ mà không đổi được Tuần / Target theo vai (Admin, CX): được giao việc này thì điền được ô còn thiếu — cùng luật `updateCycle`. */
   if (req.query.boSung === '1' && d.cycle && d.viewer) {
     const lt = cycleSvc.truongGiaoLoTrinh(principalOf(req), { id: d.cycle.id, student_id: pInt(req, 'id'), status: 'active' });

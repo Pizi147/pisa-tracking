@@ -1279,8 +1279,8 @@ export async function runSosV3Tests(t: YThucTestKit) {
       `Gửi không cần theo dõi (PR-SOS: thẻ Chờ duyệt, Case chưa đóng): ${h.dismissOk.status}`);
   });
 
-  check('PR-T · HTTP Phối hợp SOS: đọc theo học viên/lớp (GVBM xem được, người ngoài lớp 403); GVBM thêm/xác nhận 403; GVCN xác nhận · bỏ (thiếu lý do → 400) · thêm việc → 200', () => {
-    assert(h.listOutsider.status === 403, `Người ngoài lớp: ${h.listOutsider.status}`);
+  check('PR-T · HTTP Phối hợp SOS: đọc theo học viên/lớp (GVBM xem được, GV lớp khác cùng chi nhánh chỉ xem — N368 ④); GVBM thêm/xác nhận 403; GVCN xác nhận · bỏ (thiếu lý do → 400) · thêm việc → 200', () => {
+    assert(h.listOutsider.status === 200 && h.listOutsider.json?.canAct === false, `GV lớp khác cùng chi nhánh: ${h.listOutsider.status} ${h.listOutsider.json?.canAct}`);
     assert(h.listGvcn.status === 200 && h.listGvcn.json?.canAct === true && h.listGvcn.json?.rows?.[0]?.actions?.length >= 3, `GVCN đọc: ${h.listGvcn.status}`);
     assert(h.listClassGvbm.status === 200 && (h.listClassGvbm.json?.rows ?? []).some((r: any) => r.attemptId === hf.a.id), 'GVBM đọc được danh sách lớp');
     assert(h.confirmCoordGvbm.status === 403 && h.addCoordGvbm.status === 403, `GVBM xác nhận/thêm: ${h.confirmCoordGvbm.status}/${h.addCoordGvbm.status}`);

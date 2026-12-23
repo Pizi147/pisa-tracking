@@ -8,7 +8,7 @@ import {
   NHAN_XET_TOI_THIEU, PERMISSIONS, TRAN_CHU_DAI, dotBanGiao, ngayTheoGioVN, tuanDotBanGiao, kindCuaBac, nhanLoaiXuLy, programmeOf, coPhieu, CO_PHIEU_SQL, CO_PHIEU_GOC_SQL, LENH_BI_THAY_SQL, kyNangPhuTrach, tenMon, tenMonNgan, trangThaiPhieu,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, phanCongDaNap, type Principal } from '../permissions.ts';
+import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
@@ -310,7 +310,7 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
       });
       for (const id of dich) if (!laGvDich.has(id) && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId: id })) laGvDich.add(id);   // RA-2511 (N57)
     }
-    thay = rows.filter((r) => r.lop_dich_id && laGvDich.has(r.lop_dich_id) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
+    thay = rows.filter((r) => r.lop_dich_id && (laGvDich.has(r.lop_dich_id) || (!!f.lenhId && chiXemCaCn(p, r.student_id, r.lop_dich_id))) && (r.xac_nhan_luc || r.trang_thai === 'da_chuyen')
       && (!f.chon || r.id === f.chon));   // N261: phía đích mở theo một em (`lenh`) — chỉ em đó, không kéo em khác
     if (!thay.length) throw forbidden('Bạn không có quyền đọc bàn giao của lớp này.');
   }

@@ -10,6 +10,7 @@ export const EN_DOT14 = {
   'Cảm xúc không hợp lệ.': 'Invalid reaction.', 'Thiếu bật / tắt cảm xúc.': 'Missing on / off value.',
   'Chưa chọn ảnh.': 'No photo selected.', 'Ảnh quá lớn: tối đa 300 KB.': 'Photo too large: 300 KB max.', 'Ảnh quá lớn: tối đa 15 MB.': 'Photo too large: 15 MB max.',
   'Chỉ nhận ảnh PNG, JPG, WebP.': 'Only PNG, JPG or WebP photos.', 'Không tìm thấy ảnh': 'Photo not found', 'Không mở được ảnh này.': 'Could not open this photo.',
+  'Không có trong lớp của bạn': 'Not in your classes',
   'Đổi ảnh': 'Change photo', 'Bỏ ảnh': 'Remove photo', 'Đã đổi ảnh': 'Photo changed', 'Đã bỏ ảnh': 'Photo removed', 'Ảnh đại diện': 'Profile photo', 'Chọn ảnh đại diện': 'Choose a profile photo',
   'Chọn ảnh khác': 'Choose another', 'Phóng to': 'Zoom', 'Kéo hoặc dùng phím mũi tên để chỉnh ảnh': 'Drag or use the arrow keys to position the photo',
 } satisfies Record<string, Dich>;

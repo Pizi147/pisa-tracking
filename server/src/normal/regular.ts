@@ -10,7 +10,7 @@ import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../case
 import { loTrinhDaDong } from '../cases/systemClose.ts';
 import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
+import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
@@ -1529,7 +1529,7 @@ export function regularAttemptDetail(p: Principal, attemptId: number) {
   const a = db().prepare('SELECT id, class_id, student_id, kind, cycle_id, attempt_no FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (!a || !a.class_id || !['progress', 'final', 'checkpoint'].includes(a.kind)) throw loi(404, 'Không tìm thấy lượt Test lớp thường.');
   /* LOP-CU (chủ SP 11/11): Hành trình — người xem được lớp em đang học mở lượt lớp cũ, chỉ xem (cờ sửa trong bảng vẫn theo lớp của lượt). */
-  const quaEm = !can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: a.class_id }) && xemLuotQuaLopDangHoc(p, a.student_id);
+  const quaEm = !can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: a.class_id }) && (xemLuotQuaLopDangHoc(p, a.student_id) || chiXemCaCn(p, a.student_id, a.class_id));   // N368 ④
   const { rows, ...bang } = regularSheet(p, a.class_id, undefined, demoToday(), undefined, attemptId, quaEm);
   const history = lichSuLichCua(attemptId);
   return {

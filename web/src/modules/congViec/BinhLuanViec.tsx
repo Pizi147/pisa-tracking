@@ -6,7 +6,7 @@
  * N197: gõ "@" (ô mới · trả lời · sửa) → danh sách người nhắc được (MỘT GET lần đầu gõ "@", lọc không dấu ở web); ↑↓ Enter chọn, Esc đóng. Tên chèn ĐẬM
  * ("**@Tên**" — đọc lại tự đậm). Gửi kèm `nhac`; người chưa xem được việc vào Theo dõi → "Đã thêm {tên} vào theo dõi · Hoàn tác" dưới ô.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
@@ -75,12 +75,15 @@ const loc = (ds: readonly Nguoi[], q: string) => {
 const nhacCua = (chu: string, chon: readonly Nguoi[]) => [...new Set(chon.filter((n) => n.ten && chu.includes(`@${n.ten}`)).map((n) => n.id))];
 
 /** `id` null (việc chưa có / đang tải) → không vẽ. */
+/** N368 ④: hồ sơ "Chỉ xem" — bình luận chỉ đọc (không ô viết, Trả lời, thả cảm xúc; máy chủ cũng chặn). */
+export const BinhLuanChiDoc = createContext(false);
 export function BinhLuanViec({ loai, id }: { loai: LoaiBinhLuan; id: number | null | undefined }) {
   return id ? <KhoiBinhLuan key={`${loai}:${id}`} loai={loai} id={id} /> : null;
 }
 
 function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   const { data, error, setData, reload } = useApi<Dong[]>(`/binh-luan/${loai}/${id}`);
+  const chiDoc = useContext(BinhLuanChiDoc);
   const toast = useToast();
   const [params] = useSearchParams();
   const [to, setTo] = useState<number | null>(() => Number(params.get('bl')) || null);
@@ -307,8 +310,8 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
               </div>
             : <div className="bl-nd"><ChuDich chu={d.noiDung!} nguon={{ bang: 'viec_binh_luan', id: d.id, cot: 'noi_dung' }} /><HangAnh o={ao} coTheGo={goCuaToi(d)} /></div>)}</AnhDong>
           {!dangSua && <div className="bl-duoi">
-            <CamXucBinhLuan blId={d.id} cx={d.camXuc} onDat={(l, bat) => datCx(d.id, l, bat)} />
-            <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>
+            <CamXucBinhLuan blId={d.id} cx={d.camXuc} onDat={chiDoc ? null : (l, bat) => datCx(d.id, l, bat)} />
+            {!chiDoc && <button type="button" className="link" onClick={() => { setTra({ luong, dong: d.id, ten: d.nguoi.ten }); setLoi(null); requestAnimationFrame(() => khoi.current?.querySelector<HTMLElement>('.bl-tra [role=textbox]')?.focus()); }}>{t('Trả lời')}</button>}
             {d.chaId == null && con(d.id).length > 0 && <span className="bl-dem">{t('{n} trả lời', { n: con(d.id).length })}</span>}
           </div>}
         </div>
@@ -316,6 +319,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     );
   };
 
+  if (chiDoc && !goc.length) return null;
   return (
     <MucDauPanel.Provider value={[]}>
       {/* Bấm nút không cướp focus của ô đang gõ: ô rỗng mất focus thì co lại → panel đang cuộn đáy dịch, cú bấm trượt (bấm thử 10/12). */}
@@ -342,7 +346,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
             );
           })}
         </ol>}
-        {oSoan('moi', t('Viết bình luận'))}
+        {!chiDoc && oSoan('moi', t('Viết bình luận'))}
       </section>
     </MucDauPanel.Provider>
   );

@@ -21,6 +21,7 @@ import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.t
 import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, chuSauThi, bacDu, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { DaiChoDuyet, DaiTamDung, DongLienHe, DongThongTin, ThanhViec, viecSangPanel, type Viec } from './DauHoSo.tsx';
+import { BinhLuanChiDoc } from '../congViec/BinhLuanViec.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { DemViecPanel, PanelViec60, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
@@ -309,7 +310,7 @@ export default function StudentDetailPage() {
   );
 
   return (
-    <div className="page space-y-4">
+    <BinhLuanChiDoc.Provider value={!!data.viewer.chiXemCaCn}><div className="page space-y-4">
       {/* ══════════════════════════════════════════ A — EM NÀY LÀ AI */}
       {/*
         ĐẦU HỒ SƠ CUỘN BÌNH THƯỜNG, KHÔNG DÍNH TRÊN ĐẦU (mục 6.1).
@@ -324,7 +325,7 @@ export default function StudentDetailPage() {
         <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
           /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */
-          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen ? async () => {
+          dsDuPhong={lopTruocSau && !lopCu && !data.viewer.lopDen && !data.viewer.chiXemCaCn ? async () => {
             const r = await api.get<{ id: number; fullName: string; archived: boolean }[]>(`/classes/${lopTruocSau.id}/roster?chiId=1`);   // PR-TD2-b
             const ds = r.filter((x) => !x.archived);
             /* OV-11d (HV-24): em đang Tạm dừng vẫn giữ lớp — mở thẳng hồ sơ em vẫn có Trước · n/N · Sau (danh sách lớp chỉ có em đang học). */
@@ -356,6 +357,8 @@ export default function StudentDetailPage() {
               {lopCu && <Info>{t('Lớp cũ · chỉ xem')}</Info>}
               {/* N295 ㉖: GVCN lớp sắp vào — tuần và người quyết định đã ở dải Sắp chuyển ngay dưới. */}
               {!lopCu && data.viewer?.lopDen && <Info>{t('Sắp vào {lop} · chỉ xem', { lop: data.viewer.lopDen })}</Info>}
+              {/* N368 ④: GV xem HV lớp khác cùng chi nhánh. */}
+              {data.viewer?.chiXemCaCn && <Info>{t('Chỉ xem')}</Info>}
               {/* OV-13q: "Đã thi · chờ kết quả · hạn …" / "Đã xong · chờ bước tiếp · hạn …" thay nhãn "Đã xong" khi còn việc sau thi. */}
               {/* N153 ① (chủ SP 07/12): đầu hồ sơ chỉ chip trạng thái — không ngày hạn, không gia hạn (hạn + gia hạn ở việc trong Công việc; chủ SP 08/12). */}
               {data.sauThi ? <NhanSauThi s={data.sauThi} /> : bt?.hen ? <Nhan tone="soon">{t('Hẹn {tuan}', { tuan: tuanLich(bt.hen, homNay) })}</Nhan>
@@ -602,7 +605,7 @@ export default function StudentDetailPage() {
         cycle={cy} onDone={reload} soViPhamMo={data.dauHoSo?.soViPhamMo}
         onDeXuatSua={data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined} onDoiViec={setViecQuanLy}
       />
-    </div>
+    </div></BinhLuanChiDoc.Provider>
   );
 }
 
