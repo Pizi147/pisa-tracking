@@ -48,6 +48,7 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 8. Đợt 20: Việc 1 đang chạy (dot-20a). Đợt 13, 14 vào main → giao Việc 2 và 3 cùng lúc, nối nhánh Việc 1 (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
+11. **Sót khi rà 24/12, chưa có đợt:** N388 ③, HV rời lớp trước ngày GV vào lớp thì cho GV bấm mở hồ sơ nếu HV còn cùng chi nhánh (chủ SP đã duyệt). PTA đề xuất Đợt 22 gom ý này với các lỗi có sẵn ở mục "PTA còn nợ"; đã hỏi chủ SP 24/12, chưa trả lời. Viết kế hoạch khi chủ SP đồng ý.
 
 ## Luật làm việc giữ nguyên
 
