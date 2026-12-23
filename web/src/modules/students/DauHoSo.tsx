@@ -82,8 +82,8 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
           {(yThuc.bac || !yThuc.duKien) && <span className={yThuc.wl ? 'text-bad' : undefined}>{yThuc.bac ?? t('Tốt')}</span>}
           {yThuc.duKien && <BadgeDuKien nhan={yThuc.duKien} />}<IconSang className="h-3 w-3" />
         </button>} />}
-      {cu && <Nhan tone="muted">{CHU_DA_XONG}</Nhan>}
       {thoiGian && <span className="nv"><b className="tabular-nums">{thoiGian}</b></span>}
+      {cu && <Nhan tone="muted">{CHU_DA_XONG}</Nhan>}
       {cu?.onVe && <button type="button" className={NUT_CHU} onClick={cu.onVe}>{t('Về lộ trình hiện tại')}<IconSang className="h-3 w-3" /></button>}
       {!cu && !tt?.lopThuong && !coDuong && target}
       {!cu && mon && <Nv n={t('Môn học')} g={mon} />}
