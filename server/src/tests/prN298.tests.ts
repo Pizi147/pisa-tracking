@@ -37,6 +37,7 @@ export async function runPrN298Tests(t: any) {
     return { sid, vp: viPham(sid), tvv, ten };
   };
   const xuLy = (sid: number, vps: number[]) => { const id = xu.xacNhanXuLy(gvcn, sid, { violationIds: vps, performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV N298' }).id as number; xoaNho(); return id; };
+  /* N384: mục ghi SAU khi lần trước còn việc mở thì tự vào lần đó — ca cần mục chờ / lần thứ hai ghi mục TRƯỚC lần đầu. */
   const viecCua = (mid: number) => one('SELECT * FROM viec_bao_ph WHERE measure_id = ?', mid);
   const congViec = (u: number) => { xoaNho(); const ds = mw.myWork(loadPrincipal(u), {}).items as any[]; xoaNho(); return ds; };
 
@@ -256,8 +257,8 @@ export async function runPrN298Tests(t: any) {
   const daBaoPh = (e: any, mid: number) => bp.ghiKetQuaBaoPh(loadPrincipal(e.tvv), { viecIds: [viecCua(mid).id], ketQua: 'da_bao', ghiChu: 'Đã gọi PH' }, { traVe: false });
 
   check('N295 ⑧ · lần xử lý mới khi TVV còn việc báo PH cũ: một tin "Nội dung mới", mở đúng dòng việc; gọi lại không thêm tin', thu(() => {
-    const e = emMoi(), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])));
-    const moc = mocTin(), vp2 = viPham(e.sid, 'Đi học muộn N298'), v2 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [vp2])));
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])));
+    const moc = mocTin(), v2 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [vp2])));
     const ds = tinBp(moc);
     assert(ds.length === 1 && ds[0].user_id === e.tvv && /^Nội dung mới · Trao đổi với PH · /.test(ds[0].title) && ds[0].title.endsWith(e.ten), JSON.stringify(ds));
     assert(ds[0].duong === `/cong-viec?viec=bao-ph:${v2.id}`, ds[0].duong);
@@ -267,25 +268,25 @@ export async function runPrN298Tests(t: any) {
     assert(tinBp(moc).length === 1, 'gọi lại: không tin thứ hai');
   }));
   check('N295 ⑧ · việc đã giao tay cho người khác: tin tới người đang giữ, không tới TVV của HV', thu(() => {
-    const e = emMoi(), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp]))), khac = tvvKhac(e.tvv)!;
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp]))), khac = tvvKhac(e.tvv)!;
     assert(khac, 'dữ liệu thử cần TVV thứ hai ở MB');
     conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE id = ?').run(khac, v1.id);
-    const moc = mocTin(), vp2 = viPham(e.sid, 'Đi học muộn N298');
+    const moc = mocTin();
     nhu(gvcn.userId, () => xuLy(e.sid, [vp2]));
     assert(tinBp(moc).map((x) => x.user_id).join() === String(khac), JSON.stringify(tinBp(moc)));
   }));
   check('N295 ⑧ · HV không TVV: nội dung thêm theo người giữ của việc cũ, không chốt Lead TVV lần nữa', thu(() => {
     const e = emMoi();
     conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE id = ?').run(e.sid);
-    const v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp]))), giu1 = giuBp(v1.id);
-    const moc = mocTin(), v2 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [viPham(e.sid, 'Đi học muộn N298')])));
+    const vp2 = viPham(e.sid, 'Đi học muộn N298'), v1 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp]))), giu1 = giuBp(v1.id);
+    const moc = mocTin(), v2 = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [vp2])));
     assert(v2.nguoi_luat === v1.nguoi_luat && giuBp(v2.id) === giu1, `${v1.nguoi_luat} · ${v2.nguoi_luat}`);
     assert(tinBp(moc).map((x) => x.user_id).join() === String(giu1), JSON.stringify(tinBp(moc)));
   }));
   for (const [ten, sua] of [['sửa vi phạm', suaVp], ['sửa cả lần', suaLan]] as const) {
     check(`N303 · ${ten}: thêm vi phạm vào lần xử lý TVV chưa báo → một tin ghi tên vi phạm, hạn giữ; bỏ ra → gỡ tin chưa đọc`, thu(() => {
-      const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, v = viecCua(mid);
-      const moc = mocTin(), vp2 = viPham(e.sid, 'Đi học muộn N298');
+      const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, v = viecCua(mid);
+      const moc = mocTin();
       sua(mid, [e.vp, vp2]);
       const ds = tinBp(moc);
       assert(ds.length === 1 && ds[0].user_id === e.tvv && /^Nội dung mới · /.test(ds[0].title) && /Đi học muộn N298/.test(ds[0].body ?? ''), JSON.stringify(ds));
@@ -305,17 +306,17 @@ export async function runPrN298Tests(t: any) {
     assert(ds.length === 2 && /^Nội dung mới · /.test(ds[1].title) && /Nói chuyện riêng N298/.test(ds[1].body) && ds[1].entity_id === ds[0].entity_id, JSON.stringify(ds));
   }));
   check('N303 · chính người giữ việc thêm vi phạm: không tin', thu(() => {
-    const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
     conn.prepare('UPDATE viec_bao_ph SET phu_trach_id = ? WHERE measure_id = ?').run(gvcn.userId, mid);
     const moc = mocTin();
-    suaVp(mid, [e.vp, viPham(e.sid, 'Đi học muộn N298')]);
+    suaVp(mid, [e.vp, vp2]);
     assert(!tinBp(moc).length, JSON.stringify(tinBp(moc)));
   }));
   for (const daBao of [false, true]) {
     check(`N303 · Hoàn tác sửa cả lần (TVV ${daBao ? 'đã' : 'chưa'} báo PH): chuông về đúng như trước`, thu(() => {
-      const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
+      const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
       if (daBao) daBaoPh(e, mid);
-      const vp2 = viPham(e.sid, 'Đi học muộn N298'), moc = mocTin(), truoc = bangTin(0);
+      const moc = mocTin(), truoc = bangTin(0);
       suaLan(mid, [e.vp, vp2]);
       assert(tinBp(moc).length === 1, 'phải có một tin trước khi Hoàn tác');
       nhu(gvcn.userId, () => xu.hoanTacSuaLan(gvcn, mid));
@@ -323,7 +324,7 @@ export async function runPrN298Tests(t: any) {
     }));
   }
   check('N303 · Hoàn tác lần sửa BỎ vi phạm: tin "Nội dung mới" vừa gỡ trở lại như trước', thu(() => {
-    const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, moc = mocTin(), vp2 = viPham(e.sid, 'Đi học muộn N298');
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, moc = mocTin();
     suaVp(mid, [e.vp, vp2]);
     const truoc = bangTin(0);
     suaLan(mid, [e.vp]);
@@ -332,16 +333,16 @@ export async function runPrN298Tests(t: any) {
     assert(bangTin(0) === truoc, JSON.stringify(tinBp(moc)));
   }));
   check('N303 · sửa xong yêu cầu trả lại có thêm vi phạm: người trả lại chỉ nhận tin "đã sửa"', thu(() => {
-    const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number;
     const tl = nhu(e.tvv, () => tlMod.traLai(loadPrincipal(e.tvv), { measureId: mid, lyDo: 'Ghi rõ buổi nào giúp mình' })) as any;
     const moc = mocTin();
-    suaLan(mid, [e.vp, viPham(e.sid, 'Đi học muộn N298')], { traLaiId: tl.id });
+    suaLan(mid, [e.vp, vp2], { traLaiId: tl.id });
     const ds = all('SELECT dedup_key k FROM notifications WHERE id > ? AND user_id = ?', moc, e.tvv);
     assert(ds.length === 1 && ds[0].k === `tra-lai-kq:${tl.id}`, JSON.stringify(ds));
   }));
   check('N303 · việc báo PH bị bỏ (thu hồi): tin "Nội dung mới" ẩn khỏi chuông', thu(() => {
-    const e = emMoi(), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, moc = mocTin();
-    suaVp(mid, [e.vp, viPham(e.sid, 'Đi học muộn N298')]);
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), mid = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, moc = mocTin();
+    suaVp(mid, [e.vp, vp2]);
     const id = tinBp(moc)[0].id;
     assert(chuong(e.tvv, moc).some((x) => x.id === id), 'tin phải hiện trước');
     nhu(gvcn.userId, () => xu.thuHoiXuLy(gvcn, mid, { lyDo: 'GVCN ghi nhầm vi phạm cho HV', baoLai: false }));
@@ -355,11 +356,11 @@ export async function runPrN298Tests(t: any) {
   });
   // ------------------------------------------------------------------ N298 ② trả lại từng nội dung
   const LY = 'Ghi rõ HV làm gì, bao lâu', ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e.status ?? e.message; } };
-  const haiNd = () => {
-    const e = emMoi(), m1 = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, m2 = nhu(gvcn.userId, () => xuLy(e.sid, [viPham(e.sid, 'Đi học muộn N298')])) as number;
+  const haiNd = (tenThem?: string) => {
+    const e = emMoi(), vp2 = viPham(e.sid, 'Đi học muộn N298'), vp3 = tenThem ? viPham(e.sid, tenThem) : 0, m1 = nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number, m2 = nhu(gvcn.userId, () => xuLy(e.sid, [vp2])) as number;
     const p = loadPrincipal(e.tvv), v1 = viecCua(m1).id as number, v2 = viecCua(m2).id as number;
     const nd = (ai: any = p) => { xoaNho(); const ds = bp.xemViecBaoPh(ai, v1).noiDung as any[]; xoaNho(); return ds; };
-    return { ...e, m1, m2, v1, v2, p, nd, tra: (mid = m1, ai: any = p, lyDo = LY) => nhu(ai.userId, () => tlMod.traLai(ai, { measureId: mid, lyDo })) as any };
+    return { ...e, vp3, m1, m2, v1, v2, p, nd, tra: (mid = m1, ai: any = p, lyDo = LY) => nhu(ai.userId, () => tlMod.traLai(ai, { measureId: mid, lyDo })) as any };
   };
   check('N298 ② · hai nội dung: trả một → nội dung đó chờ GVCN, không tích; nội dung kia trả lại / báo được, việc còn mở', thu(() => {
     const x = haiNd(), d0 = x.nd();
@@ -377,14 +378,14 @@ export async function runPrN298Tests(t: any) {
     assert(viecCua(x.m1).trang_thai === 'mo' && viecCua(x.m1).tra_lai_id === tl.id && viecCua(x.m2).trang_thai === 'xong', 'việc phải còn mở với nội dung đang chờ');
   }));
   check('N298 ② · GVCN gửi lại → tích lại được; Hoàn tác, Rút trả về như trước', thu(() => {
-    const x = haiNd(), truoc = JSON.stringify(x.nd()), tl = x.tra();
+    const x = haiNd('Nói chuyện riêng N298'), truoc = JSON.stringify(x.nd()), tl = x.tra();
     nhu(x.p.userId, () => tlMod.hoanTacTraLai(x.p, tl.id));
     assert(JSON.stringify(x.nd()) === truoc, 'Hoàn tác');
     const t2 = x.tra();
     nhu(x.p.userId, () => tlMod.rutTraLai(x.p, t2.id));
     assert(x.nd().every((d) => d.coTheTraLai && !d.traLai.length), 'Rút');
     const t3 = x.tra();
-    suaLan(x.m1, [x.vp, viPham(x.sid, 'Nói chuyện riêng N298')], { traLaiId: t3.id });
+    suaLan(x.m1, [x.vp, x.vp3], { traLaiId: t3.id });
     const d = x.nd();
     assert(!d[0].traLai.length && d[0].coTheTraLai && gvDomain.tichNoiDung(d.map((y) => ({ ...y, moi: false })), new Map()).includes(x.v1), JSON.stringify(d));
   }));
@@ -540,7 +541,7 @@ export async function runPrN298Tests(t: any) {
     return all('SELECT user_id u, kind, title, duong FROM notifications WHERE id > ? ORDER BY id', moc).filter((n) => n.kind !== 'tvv_lam_not');
   };
   check('N295 ⑰ · TVV cũ báo PH nốt: một tin dù nhiều việc; người bấm là TVV cũ, hoặc cùng chi nhánh: 0 tin', thu(() => {
-    const dung = () => { const e = emMoi(); const v = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number); nhu(gvcn.userId, () => xuLy(e.sid, [viPham(e.sid)])); return { ...e, v }; };
+    const dung = () => { const e = emMoi(), vp2 = viPham(e.sid); const v = viecCua(nhu(gvcn.userId, () => xuLy(e.sid, [e.vp])) as number); nhu(gvcn.userId, () => xuLy(e.sid, [vp2])); return { ...e, v }; };
     const a = dung(), ds = sangCn(a.sid, 'CP', P.admin.userId);
     assert(ds.length === 1 && ds[0].u === a.tvv && ds[0].title.includes(a.ten) && /báo PH nốt/.test(ds[0].title), JSON.stringify(ds));
     assert(ds[0].duong === `/cong-viec?viec=${encodeURIComponent(`bao-ph:${a.v.id}`)}` || ds[0].duong === `/cong-viec?viec=bao-ph:${a.v.id}`, ds[0].duong);
@@ -564,7 +565,7 @@ export async function runPrN298Tests(t: any) {
     assert(moi.length === 1 && /^Việc về bạn · /.test(moi[0].title) && /viec=/.test(moi[0].duong), `người mới: ${JSON.stringify(ds)}`);
     assert(ds.length === 2, JSON.stringify(ds));
     const b = dung();
-    viPham(b.sid);
+    viPham(b.sid); suaVp(b.v.measure_id, [b.vp]);   // N384: mục mới tự vào lần; GVCN bỏ ra thì về hàng chờ
     conn.prepare(`INSERT INTO viec_xu_ly (id, student_id, tao_luc, trang_thai, phu_trach_id, giao_boi, giao_luc) VALUES (?1, ?1, ?4, 'mo', ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET trang_thai = 'mo', phu_trach_id = excluded.phu_trach_id`).run(b.sid, tvvMb, P.admin.userId, TODAY);
     const hai = sangCn(b.sid, 'CP', P.admin.userId).filter((n) => n.u === tvvMb);
     assert(hai.length === 1 && hai[0].title === `2 việc chuyển sang người khác · ${b.ten}`, `hai việc: ${JSON.stringify(hai)}`);
