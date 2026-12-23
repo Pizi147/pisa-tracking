@@ -16,6 +16,12 @@ Số kế tiếp: luật **N399** · mockup **v65** · đợt **Đợt 25** (Đ�
 | gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | N394, đầu `bb21e1051`. Check 24/12 01:40: 8601 đạt, 1 đỏ (`BADGE-QUA-HAN`, đang sửa). EXIT 0 thì mở PR, PTA rà và gộp (N398), rồi nhắn dot-23a làm Việc 6 |
 | dot-23a | `local_b0f0eaa1-2e2b-4a10-ae61-ebf7ef595a4e` | Giao 24/12. Đợt 23 Việc 1, 2, 3 (máy chủ). Xong Việc 1 + 2 thì gửi sha → PTA nhắn dot-23b gộp. Việc 6 chờ N394 vào main |
 | dot-23b | `local_56a8cb5f-0c89-4962-b496-94c184f19944` | Giao 24/12. Đợt 23 Việc 4, 5 (web), khép đợt, một PR. Chờ PTA cho lượt check đầy đủ; chủ SP duyệt ảnh mới gộp |
+| dot-18a | `local_db1c6532-0e96-4d3f-af82-59b4a0cb0611` | Giao 24/12 01:45. Đợt 18 Việc 1, 2 (tuần thi thật). Xong gửi sha → PTA rà → nhắn dot-18c gộp |
+| dot-18b | `local_0ce62b20-00ce-4d1d-86f9-ce42df623ebf` | Giao 24/12 01:45. Đợt 18 Việc 3, 4, 5 (máy chủ vi phạm). Xong gửi sha → PTA rà → nhắn dot-18c bắt đầu |
+| dot-18c | `local_6877fc37-2089-456a-91ff-25993f24a0b4` | Mở 24/12, chỉ đọc rồi CHỜ sha dot-18b. Việc 6, 7, khép Đợt 18, một PR |
+| dot-16c | `local_fa913f35-c3f2-419c-8593-c68bfbb5803a` | Giao 24/12 01:45. Đợt 16 Việc 6, 7, 8. N394 vào main thì PTA nhắn gộp main |
+| dot-20b | `local_9e84ef84-8e79-4b4d-9c6f-0a16f39b0a87` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 2 |
+| dot-20c | `local_cf9e66d2-e05e-4523-bcc4-45989c4265a1` | Mở 24/12, chỉ đọc rồi CHỜ dot-20a vào main. Đợt 20 Việc 3, gộp dot-20b, một PR |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Nhánh `giao-dien-dong-bo`. Đã báo Đợt 13, 14 vào main: kéo main, làm phần 8 + N391, rồi đồng bộ. KHÔNG sửa hộp chuông và tin góc màn (Đợt 23 làm) |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25. Đã nhắn diễn tập lại trên main có Đợt 13, 14, 19; chưa ghi dữ liệu thật, lên cùng lần deploy sau |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
@@ -45,9 +51,9 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 3. dot-14: đã báo N388, sửa đầu cột tab Báo cáo PH; tới lượt thì gộp main, check → PR → duyệt ảnh.
 4. (Xong 23/12) dot-19 vào main. Đợt 13 gộp main trước lượt check cuối; vướng một chỗ ở `phanCongGv.ts`, giữ cả hai ý.
 5. Đợt 13, 14 vào main → báo PTA Design UI/UX kéo main.
-6. Đợt 13, 14 vào main → giao cùng lúc 18a, 18b và 16c (không chung tệp); 18c nối nhánh 18b (v62 đã duyệt). Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
+6. (Đã giao 24/12) 18a, 18b, 16c chạy cùng lúc; 18c chờ sha 18b, rồi gộp 18a và main (main lúc đó nên có Đợt 23, vì hai đợt cùng sửa tin vi phạm). Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
 7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
-8. Đợt 20: Việc 1 đang chạy (dot-20a). Đợt 13, 14 vào main → giao Việc 2 và 3 cùng lúc, nối nhánh Việc 1 (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
+8. Đợt 20: Việc 1 (dot-20a) là PR riêng, check sau N394. Vào main → nhắn dot-20b và dot-20c bắt đầu (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
 10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
 11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
