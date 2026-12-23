@@ -60,7 +60,7 @@ export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: bo
     <>
       {!d.cuaBan ? <span aria-hidden className={`tbc-ico ${c.mau}`}>{dau}</span>
         : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={40} /><em className={c.mau}>{dau}</em></span>
-        : <span aria-hidden className={`tbc-anh o ${c.mau}`}>{dau}</span>}
+        : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
         <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{!c.viec && mui}</span>
         {c.viec && <span className="tbc-viec">{c.viec.replaceAll(' · ', '\u00a0· ')}{mui}</span>}
@@ -176,7 +176,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     return (
       <li key={d.khoa} title={ngayGio(d.luc)} className={`tbc-dong${d.cuaBan ? '' : ' biet'}${d.chuaDoc ? '' : ' doc'}${mo ? ' trai' : ''}`}>
         <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${d.chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>
-        <span aria-hidden className="tbc-p"><time>{gio}</time>{mot && coDd(n) ? <Ic d={IC_DD} className="ic co" /> : d.chuaDoc && <i className="cham" />}</span>
+        <span aria-hidden className="tbc-p"><time>{gio}</time>{mot && coDd(n) ? <Ic d={IC_DD} className="ic tbc-co" /> : d.chuaDoc && <i className="cham" />}</span>
         <span className="tbc-nut">
           {d.chuaDoc && <button type="button" className="tbc-vuong" aria-label={t('Đã xem: {x}', { x: nhanSr })} title={t('Đã xem')} onClick={tick}><Ic d={IC_CHECK} /></button>}
           {mot && nutDd(n, nhanSr)}
@@ -188,7 +188,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
               return (
                 <li key={h.khoa} title={ngayGio(h.luc)} className={`${trai.moi.has(h.n.id) ? 'moi' : ''}${dd ? ' co-dd' : ''}`}>
                   <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}><b className="ten-hv">{h.ten}</b><span>{h.chu}</span></button>
-                  <span aria-hidden className="g">{dd && coDd(h.n) && <Ic d={IC_DD} className="ic co" />}<time>{g}</time></span>
+                  <span aria-hidden className="tbc-g">{dd && coDd(h.n) && <Ic d={IC_DD} className="ic tbc-co" />}<time>{g}</time></span>
                   {dd && nutDd(h.n, sr)}
                 </li>
               );

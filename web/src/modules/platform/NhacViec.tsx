@@ -161,7 +161,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
       {pu && !mo && (
-        <div className={`pu${giu ? ' giu' : ''}${pu.ds.length > 1 ? ' nhieu' : ''}`} role="status" key={pu.lan}
+        <div className={`pu${giu ? ' giu' : ''}${pu.ds.length > 1 ? ' tbc-nhieu' : ''}`} role="status" key={pu.lan}
           onMouseEnter={() => setGiu(true)} onMouseLeave={() => setGiu(false)} onFocus={() => setGiu(true)} onBlur={() => setGiu(false)}
           onKeyDown={(e) => { if (e.key === 'Escape') setPu(null); }}>
           {pu.ds.map((d) => {

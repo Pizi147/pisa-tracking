@@ -12,12 +12,12 @@ import type { ThongBaoRow } from './duongHoSo.ts';
 import type { LoaiTinChuong, TinDoc } from './tinChuong.ts';
 
 export type BieuTuongTin = 'cong' | 'xong' | 'a_cong' | 'tam_giac' | 'quay' | 'dong_ho' | 'nguoi' | 'nguoi_bo' | 'dung' | 'lich' | 'bong_bong' | 'thu_muc' | 'doi' | 'tim' | 'tia' | 'hoi';
-export type MauTin = 'nhan' | 'do' | 'la' | 'vang' | 'thuong';
+export type MauTin = 'nhan' | 'do' | 'la' | 'vang' | 'xam';
 /** Một tin như `/notifications` và `tinMoi.ds` trả về. */
 export type TinHien = TinDoc & ThongBaoRow & { id: number; title: string; body: string | null; dedup_key: string | null; created_at: string; read_at: string | null; danh_dau: number; theo_doi?: number };
 /** `ds` mới trước. `soHv` = HV khác nhau + số tin không gắn HV. */
 export type DongTin = { khoa: string; loai: LoaiTinChuong; cuaBan: boolean; ds: TinHien[]; soHv: number; nguoi: string[]; lop: string[]; luc: string; chuaDoc: boolean; traiDuoc: boolean };
-export type MauDuoi = 'nay' | 'qua';
+export type MauDuoi = 'hom-nay' | 'qua';
 export type CauTin = { dau: { chu: string; dam: boolean }[]; viec: string | null; duoi: { chu: string; mau?: MauDuoi }[]; loiNhan: string | null; bieuTuong: BieuTuongTin; mau: MauTin };
 export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string; luc: string; dau: boolean };
 
@@ -77,7 +77,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
   bao_ph: ['xong', 'la'], xong: ['xong', 'la'], dung: ['dung', 'vang'], doi_nguoi: ['doi', 'nhan'], hop_kq: ['lich', 'nhan'], hop_doi: ['lich', 'nhan'], hop_huy: ['lich', 'vang'], qua_han: ['dong_ho', 'do'],
   vi_pham: ['tam_giac', 'do'], vp_doi: ['quay', 'vang'], hv_moi_lop: ['nguoi', 'nhan'], nghi_hoc: ['dung', 'do'], tam_dung: ['dung', 'vang'], quay_lai: ['nguoi', 'la'], case_dong: ['thu_muc', 'la'],
   hoc_tiep: ['nguoi', 'nhan'], co_bg: ['thu_muc', 'nhan'], bc_ph_dot: ['dong_ho', 'do'], bc_ph_han: ['dong_ho', 'vang'], tvv_moi: ['nguoi', 'nhan'], khong_toi: ['doi', 'nhan'], vang_test: ['nguoi_bo', 'vang'],
-  cam_xuc: ['tim', 'nhan'], sua_xong: ['quay', 'nhan'], khac: ['cong', 'thuong'],
+  cam_xuc: ['tim', 'nhan'], sua_xong: ['quay', 'nhan'], khac: ['cong', 'xam'],
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
@@ -141,7 +141,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const [bieuTuong, mau] = DAU[d.loai] ?? DAU.khac;
   const ai = n.ten_boi, than = n.body && !n.body.trimStart().startsWith('{') ? n.body : null, manh = than ? than.split(' · ') : [];
   const h = hanCua(n);
-  const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), mau: h.gio && h.gio < gioNay ? 'qua' : 'nay' }]
+  const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
     : [{ chu: t('hạn {d}', { d: ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
   const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;

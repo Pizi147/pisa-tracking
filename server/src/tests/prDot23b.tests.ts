@@ -68,8 +68,8 @@ export async function runPrDot23bTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- cauDong: tin của bạn
   const cb = (loai: string, o: Record<string, unknown>) => tin({ loai, cua_ban: 1, ...o });
-  bang('giao', [cb('giao', { ...HAN, ...MQ, lop: 'FT 214', title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân · hạn 24/12' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | FT 214 · hạn hôm nay(nay)', 'cong/nhan');
-  bang('giao, hạn có giờ hôm nay', [cb('giao', { ...HAN, ...MQ, title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân', body: 'hạn 17:00 24/12/26' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | hạn 17:00 hôm nay(nay)');
+  bang('giao', [cb('giao', { ...HAN, ...MQ, lop: 'FT 214', title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân · hạn 24/12' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | FT 214 · hạn hôm nay(hom-nay)', 'cong/nhan');
+  bang('giao, hạn có giờ hôm nay', [cb('giao', { ...HAN, ...MQ, title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân', body: 'hạn 17:00 24/12/26' })], '**Minh Quân** giao bạn | Ghi kết quả họp · Trần Gia Hân | hạn 17:00 hôm nay(hom-nay)');
   bang('giao, không rõ người giao', [cb('giao', { ...HAN, title: 'Việc mới · Ghi kết quả họp · Trần Gia Hân' })], 'Việc mới | Ghi kết quả họp · Trần Gia Hân');
   bang('viec_moi', [cb('viec_moi', { ...ANH, ...MQ, lop: 'FT 214', han: '2026-12-26', title: 'Việc mới · Trao đổi với PH · Vũ Đức Anh' })], 'Việc mới | Trao đổi với PH · Vũ Đức Anh | FT 214 · hạn 26/12/26', 'cong/nhan');
   bang('viec_moi, hạn đã qua', [cb('viec_moi', { ...ANH, han: '2026-12-23', title: 'Việc mới · Trao đổi với PH · Vũ Đức Anh' })], 'Việc mới | Trao đổi với PH · Vũ Đức Anh | hạn 23/12/26(qua)');
@@ -111,7 +111,7 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('loi_may', [cb('loi_may', { kind: 'phan_cong_loi', title: 'Chưa đổi được phân công FT 118: lớp đã kết thúc' })], 'Chưa làm được | Chưa đổi được phân công FT 118: lớp đã kết thúc', 'tam_giac/do');
   bang('loi_may, máy tự duyệt: không lặp "chưa làm"', [cb('loi_may', { kind: 'duyet_ket_qua', title: 'Chưa làm theo được: Tuần vào lớp W1 OCT đã qua · Đề xuất chuyển lớp · Trần Gia Hân' })], 'Chưa làm được | Tuần vào lớp W1 OCT đã qua · Đề xuất chuyển lớp · Trần Gia Hân');
   bang('cho_duyet', [cb('cho_duyet', { ...ANH, ...LP, lop: 'FT 214', title: 'Việc mới · Duyệt Hạ bậc vi phạm · Vũ Đức Anh' })], '**Lan Phương** chờ bạn duyệt | Hạ bậc vi phạm · Vũ Đức Anh | FT 214', 'cong/nhan');
-  bang('sap_gio', [cb('sap_gio', { ...HAN, lop: 'FT 214', han: '2026-12-24', dedup_key: 'sap-gio:bao_ph:5:2026-12-24T10:30', title: 'Trao đổi với PH · Trần Gia Hân' })], 'Sắp tới giờ hạn | Trao đổi với PH · Trần Gia Hân | FT 214 · hạn 10:30 hôm nay(nay)', 'dong_ho/vang');
+  bang('sap_gio', [cb('sap_gio', { ...HAN, lop: 'FT 214', han: '2026-12-24', dedup_key: 'sap-gio:bao_ph:5:2026-12-24T10:30', title: 'Trao đổi với PH · Trần Gia Hân' })], 'Sắp tới giờ hạn | Trao đổi với PH · Trần Gia Hân | FT 214 · hạn 10:30 hôm nay(hom-nay)', 'dong_ho/vang');
   bang('sap_gio, giờ đã qua', [cb('sap_gio', { ...HAN, han: '2026-12-24', dedup_key: 'sap-gio:bao_ph:5:2026-12-24T09:00', title: 'Trao đổi với PH · Trần Gia Hân' })], 'Sắp tới giờ hạn | Trao đổi với PH · Trần Gia Hân | hạn 09:00 hôm nay(qua)');
 
   // ---------------------------------------------------------------- cauDong: để biết
