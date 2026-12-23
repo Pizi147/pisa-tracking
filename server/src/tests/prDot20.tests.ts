@@ -323,6 +323,37 @@ export async function runPrDot20Tests(t: YThucTestKit) {
       }
       assert(!sai.length, sai.join('\n      '));
     });
+
+    await checkAsync('CT-10 · lô từ 12 câu đi 3 kết nối song song: kết quả đúng thứ tự; một kết nối đứt thì tự gọi lại; một kết nối lỗi thì cả lô báo lỗi, lần sau không lẫn; `DOC_KET_NOI=1` về một', async () => {
+      const { moDocTurso } = await import('../platform/docTurso.ts');
+      const bo = moDocTurso(gia.url, 'gia');
+      const lo = (n: number, dau = 0) => Array.from({ length: n }, (_, i) => ({ sql: 'SELECT ? AS x', args: [`c${dau + i}`] }));
+      const chay = async (n: number, dau = 0) => {
+        await gia.dem();
+        const dung = bo.doc(lo(n, dau), 20_000).every((d, i) => d.length === 1 && d[0].x === `c${dau + i}`);
+        return [dung, (await gia.dem()).luot].join();
+      };
+      const sai: string[] = [];
+      const la = (nhan: string, thay: string, dung: string) => { if (thay !== dung) sai.push(`${nhan}: ${thay} (đúng: ${dung})`); };
+      try {
+        la('11 câu', await chay(11), 'true,1');
+        la('12 câu', await chay(12), 'true,3');
+        la('100 câu', await chay(100), 'true,3');
+        await gia.cheDo({ ngatKhiNhan: 1 });
+        if (!bo.doc(lo(50), 20_000).every((d, i) => d[0].x === `c${i}`)) sai.push('đứt một kết nối: sai kết quả');
+        await gia.cheDo({ http: { ma: 500, n: 1 } });
+        let nem = '';
+        try { bo.doc(lo(50), 20_000); } catch (e) { nem = (e as Error).message; }
+        if (!nem.includes('status=500')) sai.push(`một kết nối lỗi: ${nem || 'không báo'}`);
+        await gia.cheDo({});
+        la('sau lỗi', await chay(40, 1000), 'true,3');
+        process.env.DOC_KET_NOI = '1';
+        la('DOC_KET_NOI=1', await chay(40), 'true,1');
+        process.env.DOC_KET_NOI = 'x';
+        la('DOC_KET_NOI sai chữ', await chay(40), 'true,1');
+      } finally { delete process.env.DOC_KET_NOI; await gia.cheDo({}); bo.dong(); }
+      assert(!sai.length, sai.join('\n      '));
+    });
   } finally {
     console.warn = log; console.error = loi;
     dbMod.datKetNoiChoPhepKiem(conn);
