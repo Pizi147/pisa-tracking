@@ -41,6 +41,10 @@ export const NGUOI_DAY_NHOM = (cot: string) => `(SELECT iv.performer_user_id FRO
 export const PA_GIU_MINI_TEST = (cot: string) => `(SELECT iv.id FROM case_interventions iv WHERE iv.nhom_bo_tro = ${cot} AND iv.kind = 'bo_tro_mien_phi'
   AND iv.status IN ('planned', 'started') ORDER BY iv.performer_user_id IS NULL, iv.id LIMIT 1)`;
 
+/** Bộ `cot` còn PA đang chạy KHÁC PA `id`: kết thúc sớm PA `id` thì Mini Test chuyển sang PA đó, chỉ PA cuối của bộ mới bỏ được bài. */
+export const BO_CON_PA_CHAY = (cot: string, id: string) => `EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = ${cot} AND iv.id != ${id}
+  AND iv.kind = 'bo_tro_mien_phi' AND iv.status IN ('planned', 'started'))`;
+
 /** Case mở form Mini Test của nhóm `cot`: Case của PA giữ Mini Test; bộ không còn PA chạy → id Case nhỏ nhất. */
 export const CASE_GIU_MINI_TEST = (cot: string) => `COALESCE((SELECT ivg.case_id FROM case_interventions ivg WHERE ivg.id = ${PA_GIU_MINI_TEST(cot)}),
   (SELECT MIN(ivg.case_id) FROM case_interventions ivg WHERE ivg.nhom_bo_tro = ${cot}))`;

@@ -42,6 +42,8 @@ export type PaCanCapNhat = {
   actionDue: string | null; cycleNo?: number | null;
   /** CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng dòng Công việc). */
   miniTestHan?: string | null;
+  /** Bộ còn PA khác đang chạy: kết thúc sớm PA này không hỏi Mini Test (bài sang PA còn lại). */
+  boConPaChay?: boolean;
   /** c2d [XM-c2d-2]: tổng câu Mini Test bạn cùng lớp + lượt Final + kỹ năng ghi gần nhất — điền sẵn ô tổng, sửa được (null = chưa có, để trống). */
   miniTestTong?: number | null;
   /** Tài khoản người làm hiện tại — giá trị đầu của ô người khi Điều chỉnh (Q15) và của "Người dạy tuần này". */
@@ -277,7 +279,8 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* Hàng "HV vắng buổi": PA có buổi học (số buổi / Tutor), ghi mới, chưa phải lần cuối tự nhiên. */
   const coVang = !sua && !lanCuoiTuNhien && (!!pa.soBuoi || coBuoi);
   /* PR-LT2b (M-05): lần ghi cuối của PA Bổ trợ miễn phí GIỮ Mini Test (`miniTestHan`) bắt buộc kèm Mini Test; PA khác trong bộ chỉ ghi kết quả của mình (Đợt 11 · Việc 7). */
-  const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi' && (!!pa.miniTestHan || !!g?.miniTest);
+  const giuMiniTest = !!pa.miniTestHan && !(ketThucVang && pa.boConPaChay);
+  const coMiniTest = lanCuoi && pa.kind === 'bo_tro_mien_phi' && (giuMiniTest || !!g?.miniTest);
   const [mtDung, setMtDung] = useState<string>(dau.mtDung);
   const [mtTong, setMtTong] = useState<string>(dau.mtTong);
   const mtTi = tyLeMiniTest(mtDung, mtTong);
@@ -626,7 +629,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
      'mt' ô Mini Test (mockup v33 c2d) · 'qd' nhãn Quyết định · 'ngay' cuối dòng "Ghi ngày · Đổi" (lần cuối không Quyết định) · 'hang' đầu hàng nút (lần cuối Bổ trợ miễn phí không ô Mini Test — hiếm). */
   const viTriI: 'mt' | 'qd' | 'ngay' | 'hang' | null = sua ? null : coMiniTest && !khongLamMt && !pa.gvCuCuoi ? 'mt' : !lanCuoi ? 'qd' : !coMiniTest ? 'ngay' : 'hang';
   const nutQc = !sua && <DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, decision, deXuat,
-    lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: chanKy ?? undefined, miniTest: coMiniTest || !!pa.miniTestHan, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
+    lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: chanKy ?? undefined, miniTest: coMiniTest || giuMiniTest, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
     gvCu: !pa.gvCuCuoi ? undefined : pa.gvCuDongCase && outcome !== 'insufficient' ? 'case' : 'pa' })} />;
   const khoiQd = !lanCuoi && (
         <div {...o('quyet-dinh')} tabIndex={-1} className="flex flex-col gap-2 outline-none">

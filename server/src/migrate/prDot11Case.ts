@@ -3,23 +3,26 @@ import { demoToday } from '../demoConfig.ts';
 import { kckCuaLuot, resultOf } from '../fasttrack/attempts.ts';
 import { dongViecLuotCu } from '../yThuc/phoiHop.ts';
 
+const thieu = (conn: any, bang: string, ten: string) => {
+  const cot = (conn.prepare(`SELECT name FROM pragma_table_info('${bang}')`).all() as any[]).map((r) => r.name);
+  return cot.length > 0 && !cot.includes(ten);
+};
+
 /**
  * Đợt 11 (N331): `case_interventions.moc_tu_luot` = lượt MT mà mốc quy chế của PA tính theo. PA cũ để NULL (vẫn theo mốc opened / repeat). Chạy lặp không
  * làm gì; khớp `schema.sql`.
  */
 export function themCotPrDot11Case(conn: any, applied: string[]) {
-  const thieu = (bang: string, ten: string) => {
-    const cot = (conn.prepare(`SELECT name FROM pragma_table_info('${bang}')`).all() as any[]).map((r) => r.name);
-    return cot.length > 0 && !cot.includes(ten);
-  };
-  if (thieu('case_interventions', 'moc_tu_luot')) {
-    conn.exec('ALTER TABLE case_interventions ADD COLUMN moc_tu_luot INTEGER REFERENCES assessment_attempts(id)');
-    applied.push('N331: thêm case_interventions.moc_tu_luot.');
-  }
-  if (thieu('case_followups', 'mini_test_id')) {
-    conn.exec('ALTER TABLE case_followups ADD COLUMN mini_test_id INTEGER');
-    applied.push(`Đợt 11 · Việc 7: thêm case_followups.mini_test_id (${danhDauMiniTestCu(conn)} lần ghi cũ có Mini Test).`);
-  }
+  if (!thieu(conn, 'case_interventions', 'moc_tu_luot')) return;
+  conn.exec('ALTER TABLE case_interventions ADD COLUMN moc_tu_luot INTEGER REFERENCES assessment_attempts(id)');
+  applied.push('N331: thêm case_interventions.moc_tu_luot.');
+}
+
+/** Việc 7: `case_followups.mini_test_id` + đánh dấu lần ghi cũ, CÙNG một bước (một lần, lúc cột vừa thêm). Chạy SAU `migratePrMiniTestCau`: đánh dấu đọc `mini_test.khong_lam`. */
+export function themCotMiniTestLanGhi(conn: any, applied: string[]) {
+  if (!thieu(conn, 'case_followups', 'mini_test_id')) return;
+  conn.exec('ALTER TABLE case_followups ADD COLUMN mini_test_id INTEGER');
+  applied.push(`Đợt 11 · Việc 7: thêm case_followups.mini_test_id (${danhDauMiniTestCu(conn)} lần ghi cũ có Mini Test).`);
 }
 
 /** Lần ghi cũ đã ghi Mini Test = lần ghi cuối ĐẦU TIÊN của bộ (trước Việc 7 một lần ghi khép cả bộ, các dòng sau là bản chép). Chỉ gọi lúc thêm cột. */

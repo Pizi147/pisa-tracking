@@ -448,6 +448,8 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   const ghiCuoi = (who: any, paId: number, mini: any) => casesMod.updateResult(who, paId, { outcome: 'improved', note: 'HV làm bài Mini Test khá hơn hẳn', observedOn: TODAY, miniTest: mini, soBuoi: conLai(paId) });   // PR-PA: PA có Số buổi
 
   /* Đợt 11 · Việc 7 (N331, N343): kết quả môn nào chỉ đổi môn đó; mỗi PA sau Final một dòng việc của người dạy PA đó; Mini Test một bài, một dòng. */
+  /** Khép các PA khác của bộ: PA còn lại là PA cuối — chỉ PA cuối kết thúc sớm mới hỏi Mini Test / "Không làm". */
+  const chiConPaDau = (x: any) => conn.prepare(`UPDATE case_interventions SET status = 'completed', closed_reason = 'ket_thuc_som' WHERE nhom_bo_tro = ? AND id != ?`).run(x.mt.nhom_bo_tro, x.pa[0].id);
   const paSt = (id: number) => conn.prepare('SELECT status s, closed_reason r FROM case_interventions WHERE id = ?').get(id) as any;
   const caseSt = (id: number) => (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(id) as any).status as string;
   const soGhi = (id: number) => (conn.prepare('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?').get(id) as any).n as number;
@@ -512,6 +514,31 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(viecCua(x.gvA, x) === `action:${x.a.id}` && viecCua(x.gvB, x) === `action:${x.b.id}`, `A ${viecCua(x.gvA, x)} · B ${viecCua(x.gvB, x)}`);
     ghiCuoi(x.gvA, x.a.id, undefined);
     assert(caseSt(x.a.case_id) === 'done' && caseSt(x.b.case_id) !== 'done' && mtCua(x.mt.id) === 0.75, 'chỉ Case của A xong');
+  });
+  check('D11-53 · GV giữ Mini Test kết thúc sớm mà bộ còn PA khác chạy → không đòi, không "Không làm": bài chuyển sang PA còn lại; PA cuối của bộ mới bỏ được', () => {
+    const x = haiGv();
+    const som = (who: any, id: number, mini?: any) => casesMod.updateResult(who, id, { outcome: 'partial', note: '', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV nghỉ, không xếp bù được', miniTest: mini });
+    const dto = (id: number, cs: number) => casesMod.caseDetail(P.mbManager, cs).interventions.find((i: any) => i.id === id);
+    const khongLam = () => (conn.prepare('SELECT khong_lam k FROM mini_test WHERE id = ?').get(x.mt.id) as any).k;
+    assert(dto(x.a.id, x.a.case_id).miniTestHan && dto(x.a.id, x.a.case_id).boConPaChay === true, 'A giữ Mini Test, bộ còn PA của B');
+    som(x.gvA, x.a.id);
+    assert(paSt(x.a.id).s === 'completed' && paSt(x.a.id).r === 'ket_thuc_som' && paSt(x.b.id).s === 'started', 'A khép, B chạy');
+    assert(mtCua(x.mt.id) === null && khongLam() === null && viecCua(x.gvB, x) === `minitest:${x.mt.id}`, `Mini Test sang B: ${khongLam()} · ${viecCua(x.gvB, x)}`);
+    assert(dto(x.b.id, x.b.case_id).miniTestHan && dto(x.b.id, x.b.case_id).boConPaChay === false, 'B là PA cuối của bộ');
+    assertThrows(() => som(x.gvB, x.b.id), /Mini Test/, 'PA cuối kết thúc sớm: phải nhập hoặc "Không làm"');
+    som(x.gvB, x.b.id, { khongLam: 'HV nghỉ hẳn, không làm bài' });
+    assert(khongLam() === 'HV nghỉ hẳn, không làm bài', 'PA cuối: Không làm được');
+    /* Tab cũ của A còn ô "Không làm": không bỏ bài của B. */
+    const z = haiGv();
+    som(z.gvA, z.a.id, { khongLam: 'HV nghỉ' });
+    assert((conn.prepare('SELECT khong_lam k FROM mini_test WHERE id = ?').get(z.mt.id) as any).k === null && viecCua(z.gvB, z) === `minitest:${z.mt.id}`, 'bài của B còn');
+    /* Dữ liệu cũ: A đã "Không làm" lúc B còn chạy → sửa chữ lý do không mở lại Mini Test. */
+    const y = haiGv();
+    som(y.gvA, y.a.id);
+    conn.prepare(`UPDATE mini_test SET khong_lam = 'HV nghỉ' WHERE id = ?`).run(y.mt.id);
+    conn.prepare('UPDATE case_followups SET mini_test_id = ? WHERE intervention_id = ?').run(y.mt.id, y.a.id);
+    casesMod.suaKetQua(y.gvA, lanGhiCua(y.a.id), { outcome: 'partial', note: '', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV nghỉ hẳn từ tuần này', miniTest: { khongLam: 'HV nghỉ hẳn từ tuần này' } });
+    assert((conn.prepare('SELECT khong_lam k FROM mini_test WHERE id = ?').get(y.mt.id) as any).k === 'HV nghỉ hẳn từ tuần này', 'sửa lần ghi cũ: giữ Không làm');
   });
   check('D11-37 · migrate: lần ghi cũ có Mini Test được đánh dấu một dòng mỗi bộ; chạy lại không đổi', () => {
     const x = haiGv();
@@ -647,6 +674,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   check('N131 PR-2 · vắng KHÔNG bù → Kết thúc PA: lần cuối, lý do bắt buộc; Bổ trợ miễn phí "Không làm Mini Test" + lý do → PA khép ket_thuc_som, Mini Test thôi chờ, không thẻ Báo Head (N206 Q1), việc biến mất; L13 Head Kết thúc cũng phải có Mini Test / Không làm', () => {
     const x = dungMiniTest();
     conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    chiConPaDau(x);
     const base = { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1 };
     assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, ketThucVang: true }), /Lý do/, 'thiếu lý do');
     assertThrows(() => casesMod.updateResult(gvcnDich(), x.pa[0].id, { ...base, decision: 'keep', miniTest: { khongLam: 'HV nghỉ' } }), /chỉ khi kết thúc PA sớm/, 'Không làm khi không kết thúc sớm');
@@ -662,6 +690,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   check('Rà #2561 ①② · "Không làm Mini Test": không thẻ Báo Head (N206 Q1); Hoàn tác lần kết thúc sớm → PA chạy lại, khong_lam xoá; Sửa mở lại đúng nhánh + đổi lý do; Xoá kết quả chặn (dùng Sửa)', () => {
     const x = dungMiniTest();
     conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    chiConPaDau(x);
     const ket = (ly: string) => casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'insufficient', note: 'HV nghỉ hai buổi liền, không xếp bù được', observedOn: TODAY, soBuoi: 1,
       ketThucVang: true, decisionNote: 'HV vắng, không xếp bù', miniTest: { khongLam: ly } });
     const fid = () => (conn.prepare('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(x.pa[0].id) as any).id as number;
@@ -688,6 +717,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
   check('PTA 03/12 · Kết thúc vì vắng: MỘT ô lý do — Nhận xét trống / ngắn vẫn lưu (ghi chú = lý do kết thúc), "Không làm Mini Test" cùng lý do', () => {
     const x = dungMiniTest();
     conn.prepare('UPDATE mini_test SET ngay_du_kien = ? WHERE id = ?').run(TODAY, x.mt.id);
+    chiConPaDau(x);
     casesMod.updateResult(gvcnDich(), x.pa[0].id, { outcome: 'insufficient', note: '', observedOn: TODAY, soBuoi: 1, ketThucVang: true, decisionNote: 'HV ốm', miniTest: { khongLam: 'HV ốm' } });
     const f = conn.prepare('SELECT note, decision_note FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(x.pa[0].id) as any;
     const mt = conn.prepare('SELECT khong_lam FROM mini_test WHERE id = ?').get(x.mt.id) as any;

@@ -48,7 +48,7 @@ import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
-import { PA_GIU_MINI_TEST, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
+import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
@@ -2615,7 +2615,7 @@ export function caseDetail(p: Principal, caseId: number) {
        * lần ghi Mini Test gần nhất của HV có bài Final gốc cùng lớp + cùng lượt (kind · tuần · lượt số) + cùng kỹ năng (Case cùng topic trong nhóm bổ trợ của bạn đó).
        */
       mt = iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro != null
-        ? conn.prepare(`SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()} AND ${PA_GIU_MINI_TEST('?1')} = ?4) AS han,
+        ? conn.prepare(`SELECT (SELECT MIN(han) FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()} AND ${PA_GIU_MINI_TEST('?1')} = ?4) AS han, ${BO_CON_PA_CHAY('?1', '?4')} AS con_pa,
             (SELECT m2.so_cau_tong FROM mini_test m2 JOIN assessment_attempts a2 ON a2.id = m2.tu_attempt_id
                JOIN assessment_attempts a1 ON a1.id = (SELECT tu_attempt_id FROM mini_test WHERE nhom_bo_tro = ?1 AND student_id = ?2)
               WHERE m2.so_cau_tong IS NOT NULL AND a2.class_id = a1.class_id AND a2.kind = a1.kind AND a2.planned_period_id IS a1.planned_period_id AND a2.attempt_no = a1.attempt_no
@@ -2670,6 +2670,8 @@ export function caseDetail(p: Principal, caseId: number) {
       /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). Rà #2531: đúng HV của Case.
          Việc 7: chỉ PA GIỮ Mini Test có hạn này = form Kết quả cuối kèm Mini Test; PA khác trong bộ chỉ ghi kết quả của mình (null). */
       miniTestHan: (mt?.han ?? null) as string | null,
+      /** Bộ còn PA khác đang chạy → kết thúc sớm PA này không hỏi Mini Test (bài sang PA còn lại). */
+      boConPaChay: !!mt?.con_pa,
       /** c2d [XM-c2d-2]: tổng câu Mini Test của bạn cùng lớp + lượt Final + kỹ năng ghi gần nhất — form Kết quả cuối điền sẵn ô tổng (sửa được); chưa có → null. */
       miniTestTong: (mt?.tong ?? null) as number | null,
       actionOverdue: !!iv.action_due && iv.action_due < demoToday()
@@ -4419,9 +4421,11 @@ export function updateResult(p: Principal, interventionId: number, input: {
   }
   /* PR-LT2b: lần ghi cuối của PA GIỮ Mini Test = ghi Mini Test (một bài cho cả bộ). PA khác của bộ không đòi (Đợt 11 · Việc 7). Kiểm TRƯỚC khi ghi gì. */
   const mtCho = iv.kind === 'bo_tro_mien_phi' && lanCuoi
-    ? conn.prepare(`SELECT m.*, ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AS pa_giu FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ${MINI_TEST_CHO_SQL()}`).get(iv.nhom_bo_tro, c.eff_student_id) as any : null;   // rà #2531: đúng HV
-  const mtDong = mtCho && (input.miniTest || mtCho.pa_giu === interventionId) ? mtCho : null;
+    ? conn.prepare(`SELECT m.*, ${PA_GIU_MINI_TEST('m.nhom_bo_tro')} AS pa_giu, ${BO_CON_PA_CHAY('m.nhom_bo_tro', '?3')} AS con_pa FROM mini_test m WHERE nhom_bo_tro = ?1 AND student_id = ?2 AND ${MINI_TEST_CHO_SQL()}`).get(iv.nhom_bo_tro, c.eff_student_id, interventionId) as any : null;   // rà #2531: đúng HV
   const khongLam = String(input.miniTest?.khongLam ?? '').trim();
+  /* Kết thúc sớm mà bộ còn PA chạy: không đòi, không bỏ bài — PA còn lại giữ Mini Test. Có điểm thật thì vẫn ghi; Sửa lần ghi cũ đã "Không làm" thì giữ như cũ. */
+  const mtChuyen = ketThucSom && !!mtCho?.con_pa && (!input.miniTest || (!!khongLam && !opts.boQuaKy));
+  const mtDong = mtCho && !mtChuyen && (input.miniTest || mtCho.pa_giu === interventionId) ? mtCho : null;
   if (khongLam && !ketThucSom) throw badRequest('"Không làm Mini Test" chỉ khi kết thúc PA sớm (HV vắng không bù / Head kết thúc).');
   if (khongLam.length > 500) throw loi(400, 'Lý do không làm Mini Test tối đa {n} ký tự.', { n: 500 });
   /* Rà chặn cứng ⑧: HV học đủ buổi mà vắng Mini Test → chỉ lối "Xếp bù tuần sau" (N131 ②). */

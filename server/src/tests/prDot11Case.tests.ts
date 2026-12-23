@@ -902,4 +902,22 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
       assert(theCho(q.id).trang_thai === 'cho' && s.status === 'planned' && s.closed_reason === null && s.superseded_by === cu.id && !viecChon(c.id).length, `khôi phục: thẻ ${theCho(q.id).trang_thai} ${JSON.stringify([s.status, s.closed_reason, s.superseded_by])}`);
     });
   });
+
+  check('D11-52 · migrate trên bản sao lưu cũ hơn 02/12 (mini_test chưa có khong_lam, case_followups chưa có mini_test_id): không dừng, đánh dấu đúng một lần', () => {
+    const Db = conn.constructor, cu = new Db(':memory:');
+    cu.exec(`CREATE TABLE mini_test (id INTEGER PRIMARY KEY, nhom_bo_tro TEXT, ty_le REAL);
+      CREATE TABLE case_interventions (id INTEGER PRIMARY KEY, nhom_bo_tro TEXT, kind TEXT);
+      CREATE TABLE case_followups (id INTEGER PRIMARY KEY, intervention_id INTEGER, next_step TEXT);
+      INSERT INTO mini_test VALUES (7, 'mt:1', 0.8), (8, 'mt:2', NULL);
+      INSERT INTO case_interventions VALUES (1, 'mt:1', 'bo_tro_mien_phi'), (2, 'mt:1', 'bo_tro_mien_phi'), (3, 'mt:2', 'bo_tro_mien_phi');
+      INSERT INTO case_followups VALUES (10, 1, 'complete'), (11, 2, 'complete'), (12, 3, 'complete');`);
+    const a: string[] = [];
+    mig.themCotPrDot11Case(cu, a); prMiniTestCau.migratePrMiniTestCau(cu, a); mig.themCotMiniTestLanGhi(cu, a);
+    const dau = () => JSON.stringify(cu.prepare('SELECT id, mini_test_id m FROM case_followups ORDER BY id').all().map((x: any) => [x.id, x.m]));
+    assert(dau() === '[[10,7],[11,null],[12,null]]', dau());
+    cu.prepare('UPDATE case_followups SET mini_test_id = NULL').run();
+    mig.themCotPrDot11Case(cu, a); mig.themCotMiniTestLanGhi(cu, a);
+    assert(dau() === '[[10,null],[11,null],[12,null]]', `chỉ một lần: ${dau()}`);
+    cu.close();
+  });
 }

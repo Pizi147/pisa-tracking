@@ -130,7 +130,7 @@ import { migratePrN182 } from './migrate/prN182.ts';
 import { migratePrN315 } from './migrate/prN315.ts';
 import { migratePrN317 } from './migrate/prN317.ts';
 import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
-import { migratePrDot11Case, themCotPrDot11Case } from './migrate/prDot11Case.ts';
+import { migratePrDot11Case, themCotMiniTestLanGhi, themCotPrDot11Case } from './migrate/prDot11Case.ts';
 import { migratePrDot10Han } from './migrate/prDot10Han.ts';
 import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
@@ -707,6 +707,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrTb2NgayChuyen(conn, applied));
   /* N126 ㉓: mini_test.so_cau_dung / so_cau_tong (số câu GV gõ). */
   buoc(() => migratePrMiniTestCau(conn, applied));
+  /* Đợt 11 · Việc 7: lần ghi kết quả nào đã ghi Mini Test — ngay sau bước trên (đọc `khong_lam`). */
+  buoc(() => themCotMiniTestLanGhi(conn, applied));
   /* Tuyến quá hạn PR-B: (một lần) KQ thi thật đã quá hạn mới lúc lên bản → hạn từ ngày lên bản; khoá giữ ngày lên bản (Khai bậc). */
   buoc(() => migratePrQuaHanChung(conn, applied));
   /* YT-3: mốc khoá sổ việc Phối hợp (giá trị = ngày lên bản); chỉ đặt khoá. */
