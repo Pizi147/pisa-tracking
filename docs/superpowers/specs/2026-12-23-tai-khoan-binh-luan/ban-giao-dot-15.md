@@ -1,6 +1,6 @@
 # Bàn giao Đợt 15 · Đăng ký bằng mã, quên mật khẩu, thư nhắc thứ Hai
 
-Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Chưa push, chưa có PR, chưa chạy check đầy đủ. Kế hoạch: `ke-hoach-dot-15.md`; khớp khung: `khop-khac-dot-15.md`.
+Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Đã gộp origin/main; kết quả check đầy đủ ghi ở mô tả PR. Kế hoạch: `ke-hoach-dot-15.md`; khớp khung: `khop-khac-dot-15.md`.
 
 ## Việc xong
 
@@ -17,6 +17,8 @@ Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Chưa push, chưa c�
 | N376 · Head | `2332a483d` | Head tự đăng ký chưa nhận việc của Head cũ |
 | N376 · màn | `15e4f67ea` | Email điền sẵn, "Còn thiếu", bỏ câu sai ở Hồ sơ và trang Tài khoản |
 | Sao lưu | `fb257d918` | Bản sao lưu không chép mã 6 số |
+| Rà PTA · 1 | `135967ca4` | Sổ thư nhắc có trong danh sách cột trỏ tài khoản |
+| Rà PTA · 2 | `afe817593` | Hướng dẫn Quản trị, README, TRIEN_KHAI theo đăng ký bằng mã |
 
 ## Chủ SP phải đặt trên Netlify
 
@@ -24,7 +26,7 @@ Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Chưa push, chưa c�
 
 ## Đã quyết (N376, chủ SP 23/12)
 
-- Thư nhắc chạy mười hai lượt, 07:00 tới 07:55 (`*/5 0 * * 1`). Mỗi lượt 20 giây, tổng 240 giây; ước tính 85 người cần 100–200 giây, chưa đo trên bản chính. Kế hoạch dòng 102 còn ghi lịch sáu lượt.
+- Thư nhắc chạy mười hai lượt, 07:00 tới 07:55 (`*/5 0 * * 1`). Mỗi lượt 20 giây, tổng 240 giây; ước tính 85 người cần 100–200 giây, chưa đo trên bản chính.
 - Head tự đăng ký xếp sau Head đang có của chi nhánh (`headCua`), vẫn trước Head toàn hệ thống và Quản trị. Quản trị gỡ chi nhánh khỏi Head cũ, hoặc Head cũ bị khoá, là việc sang người mới. TVV và Chuyên viên Xếp lịch không đổi.
 - Hộp đăng nhập lại điền sẵn email của người đang làm dở, ở cả ô đăng nhập lẫn Quên mật khẩu.
 - Form đăng ký ghi "Còn thiếu: …" dưới nút "Nhận mã". Số điện thoại không bắt buộc nên không bao giờ nằm trong dòng này.
@@ -43,6 +45,7 @@ Nhánh `claude/dot-15-tai-khoan-a7d317`, nền `a72f8ca50`. Chưa push, chưa c�
 - Email của tài khoản đã xoá: xoá mềm đổi email thành `da-xoa-…`, nên máy chủ tra nhật ký xoá để chặn đúng như kế hoạch. Quản trị vẫn khôi phục được.
 
 - Hai chỗ sửa ngoài năm ý, đều do Đợt 15 làm sai: ① bản sao lưu chép cả bảng `ma_xac_nhan`, nay để rỗng như bảng phiên đăng nhập; ② ô "Đặt lại mật khẩu" ở trang Tài khoản có lời nhắc "Hệ thống chưa có luồng quên mật khẩu", nay bỏ.
+- Trang Tài khoản không có nút "Khoá", nên Hướng dẫn chỉ ghi "sửa hoặc xoá".
 - Phiên (`GET /demo/session`) trả thêm email của chính người đăng nhập, đọc cùng câu phiên trong `auth.ts`, 0 câu thêm.
 - Chuông gửi cho mọi Head của chi nhánh (đổi lịch MT…) vẫn tới cả Head tự đăng ký; N376 chỉ đổi người nhận việc.
 
