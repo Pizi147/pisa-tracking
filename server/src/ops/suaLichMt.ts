@@ -126,7 +126,8 @@ export function ghepMt(tuanDshs: string[], luotWeb: LuotWeb[], thi: LuotThi[]): 
   const gia = (t: string, a: LuotWeb) => {
     const e = that.get(a);
     if (e) { const d = soTuan(e, t); return d >= 0 ? 0.25 * d : -0.5 * d; }
-    if (coDiem(a)) return 0.3 * Math.abs(soTuan(lonNhat(Object.values(a.kn).map((k) => k.tuan)) ?? t, t));
+    /* Các kỹ năng có thể thi rải nhiều tuần: lấy tuần gần DSHS nhất. */
+    if (coDiem(a)) return 0.3 * Math.min(...Object.values(a.kn).filter((k) => k.required && k.tuan).map((k) => Math.abs(soTuan(k.tuan!, t))), 99);
     const w = a.goc ?? tuanThi(a);
     return w ? Math.min(0.12 * Math.abs(soTuan(w, t)), 1.2) : 0.3;
   };
