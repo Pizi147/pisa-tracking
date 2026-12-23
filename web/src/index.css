@@ -784,6 +784,7 @@
   .hl-lop.hang-cu { background: none; cursor: default; }
   .hang-lop-khac { display: grid; grid-template-columns: minmax(0, 262px) minmax(0, 1fr); align-items: center; gap: 12px; min-height: 44px; padding: 4px 16px; border-top: 1px solid var(--line); }
   .hang-cu, .hang-cu * { color: var(--text-faint) !important; font-weight: 400 !important; }
+  .hang-cu td * { background: none !important; border-color: var(--line-strong) !important; }   /* nhãn SOS nền đậm + chữ phụ thì không đọc được */
   .hl-lop > :first-child { justify-self: center; }
   .hl-nut { justify-self: end; }
   @media (max-width: 1439.98px) { .hl-lop { grid-template-columns: 16px 100px 120px minmax(0, 190px) minmax(0, 330px) minmax(0, 1fr) 36px; } }
