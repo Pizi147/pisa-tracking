@@ -123,6 +123,14 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   const hanMoi = (caseId: number) => { const h = one('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', caseId).h; assert(h >= demoToday(), `hạn tính lại từ hôm nay: ${h}`); };
   const tom = (caseId: number) => JSON.stringify(paCua(caseId).map((x) => [x.id, x.kind, x.preset, x.status, x.closed_reason, x.moc_quy_che, x.moc_tu_luot]));
 
+  check('Đợt 12 mục 28 · sửa điểm sau khi đã chọn PA → dải Điểm đầu panel Case theo điểm đang có, không giữ số lúc mở', () => thu(() => {
+    const { c } = mt1DaChon(1);
+    const dai = () => (cases.caseDetail(QL, c.id).milestones as any[]).filter((m) => (m.kind === 'opened' || m.kind === 'repeat') && m.band != null).map((m) => m.band);
+    assert(JSON.stringify(dai()) === '[3]', `tiền đề: ${JSON.stringify(dai())}`);
+    diem(1, 'listening', 4);
+    assert(JSON.stringify(dai()) === '[4]', `sau sửa điểm: ${JSON.stringify(dai())}`);
+  }));
+
   check('D11-3 · MT2 SOS 3 trên Case có Tutor "đến MT2" → một PA chờ theo hàng MT2, PA cũ chạy nguyên, một việc Chọn PA', () => thu(() => {
     const { c, cu } = mt1DaChon(3);
     assert(cu.kind === 'tutor' && cu.moc_quy_che === 'until_next_mt', `tiền đề: ${tom(c.id)}`);

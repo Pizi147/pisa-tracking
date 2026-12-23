@@ -9,7 +9,7 @@ import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
 import { badRequest, forbidden, loi } from '../util.ts';
-import { COT_GV_CU_NGAY, ghiDuocPaMany, hanGvCuCuaPa, listCases, type MappedCase } from '../cases/cases.ts';
+import { COT_GV_CU_NGAY, DIEM_DANG_CO, ghiDuocPaMany, hanGvCuCuaPa, listCases, type MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo } from '../cases/caseLop.ts';
 import { NOT_UNCONFIRMED_PRESET, PA_NO_KET_QUA, xuLyCaseMany } from '../cases/sosState.ts';
 
@@ -275,11 +275,11 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       /* 6c-2 (#632 XM-1): điểm lượt mở Case — mốc mở / lặp có band gần nhất, một câu cho cả lô (như Ngăn Case `ketQuaGanNhat`). */
       const diemCase = new Map<number, MetricRow['diemCase']>();
       for (const m of conn.prepare(
-        `SELECT m.case_id, m.attempt_no, m.band, m.expectation, a.kind AS attempt_kind
+        `SELECT m.case_id, m.attempt_no, ${DIEM_DANG_CO} AS band, m.expectation, a.kind AS attempt_kind
            FROM case_milestones m LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
           WHERE m.case_id IN (${ph}) AND m.kind IN ('opened', 'repeat') AND m.band IS NOT NULL ORDER BY m.occurred_on, m.id`,
       ).all(...chunk) as any[]) {
-        diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null });
+        if (m.band != null) diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null });
       }
       for (const r of ds) {
         /* MH2: tên môn theo chương trình của lộ trình (FOU "G+V"), không chữ thô "listening". K1-06 (Q26): mở hồ sơ HV ở Ngăn Case. */

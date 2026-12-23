@@ -170,11 +170,17 @@ export function tenNganCaseSv(c: { id: number; category?: string | null; topic?:
   return [kn ? `Case ${kn}` : 'Case', mt ? `MT${mt}` : null].filter(Boolean).join(' · ');
 }
 
+/** Điểm ĐANG CÓ của mốc mở / lặp (bảng `case_milestones m`) — sửa điểm sau khi Case mở thì dải Điểm theo số mới, như bảng Mock Test.
+ *  Mốc không gắn lượt / lượt không có ô của môn → số đã chụp; ô có mà chưa có điểm → NULL (lùi về lượt có điểm trước). */
+export const DIEM_DANG_CO = `CASE WHEN m.kind IN ('opened', 'repeat') THEN
+  (SELECT CASE WHEN COUNT(*) = 0 THEN m.band ELSE MAX(s.band) END FROM sos_cases mc JOIN assessment_scores s
+      ON s.attempt_id = m.attempt_id AND s.skill = COALESCE(mc.category, mc.topic) WHERE mc.id = m.case_id) ELSE m.band END`;
+
 /** Các mốc của một Case, cũ trước mới sau — màn Case đọc từ trên xuống là ra câu chuyện. */
 export function milestonesOf(caseId: number) {
   return (db()
     .prepare(
-      `SELECT m.*, u.full_name AS actor_name, (SELECT a.kind FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_kind,
+      `SELECT m.*, ${DIEM_DANG_CO} AS diem_dang_co, u.full_name AS actor_name, (SELECT a.kind FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_kind,
              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_class_id FROM case_milestones m
          LEFT JOIN users u ON u.id = m.created_by
         WHERE m.case_id = ? ORDER BY m.occurred_on, m.id`,
@@ -184,7 +190,7 @@ export function milestonesOf(caseId: number) {
       id: m.id, kind: m.kind, attemptId: m.attempt_id, attemptNo: m.attempt_no, dot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no) : null,
       /* PR-UXF-b (G5): mốc MT bấm được tới đúng đợt (FT → hồ sơ Mock; lớp thường → bảng điểm lớp). */
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
-      band: m.band, expectation: m.expectation, sosLevel: m.sos_level,
+      band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
       occurredOn: m.occurred_on, note: m.note, actorName: m.actor_name,
     }));
 }
