@@ -10600,6 +10600,15 @@ await runPrDot23bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY
 /* Đợt 23 (N397) phần máy chủ: loại tin, người làm, khoá gộp; chuông đếm theo dòng; báo HV về TVV mới, HV không chuyển tới nữa. */
 const { runPrDot23aTests } = bocTep('prDot23a', await import('./prDot23a.tests.ts'));
 await runPrDot23aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 22a (N395): lỗi có sẵn ở máy chủ — Hoàn tác Kết thúc học, Huỷ quyết định lộ trình Khác, HV cũ, dải hồ sơ lớp, SĐT đăng ký. */
+const { runPrDot22aTests } = bocTep('prDot22a', await import('./prDot22a.tests.ts'));
+await runPrDot22aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 24a: gom lỗi phần máy chủ (hạn có giờ ở sổ nghĩa vụ, 7 ngày theo giờ VN, đổi GV rồi đổi về, đổi người Báo cáo PH). */
+const { runPrDot24aTests } = bocTep('prDot24a', await import('./prDot24a.tests.ts'));
+await runPrDot24aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
+const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
+await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

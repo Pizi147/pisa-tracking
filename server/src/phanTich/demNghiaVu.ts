@@ -1,6 +1,6 @@
 /**
  * ĐẾM SỔ NGHĨA VỤ (spec `2026-11-09-so-nghia-vu-design.md` mục 1.3 · 1.6 · 1.7): mọi nơi (Phân tích GV, hồ sơ GV, Tổng quan — PR-2) đọc 3 số
- * Đúng hạn · Làm muộn · Chưa làm qua các hàm này. Trạng thái tính lúc đọc từ `han` / `han_goc` / `tuan` / `xong_luc`; mốc W4 OCT CHỈ áp ở `trangThai`.
+ * Đúng hạn · Làm muộn · Chưa làm qua các hàm này. `xong_luc` là ngày; làm trễ GIỜ trong ngày hạn thì kèm giờ (`YYYY-MM-DD HH:MM`, N326). Trạng thái tính lúc đọc từ `han` / `han_goc` / `tuan` / `xong_luc`; mốc W4 OCT CHỈ áp ở `trangThai`.
  */
 import { db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -134,7 +134,7 @@ export type DongNvXem = {
 };
 export const xem = (r: DongDoc, t: Exclude<TrangThaiNv, 'chua-toi'>, homNay: string): DongNvXem => ({
   khoa: r.khoa, loai: r.loai, kieu: r.kieu, chiNhanh: r.chi_nhanh, lop: r.lop, hocVien: r.hoc_vien, sCheo: !!r.s_cheo, pcNhapSau: !!r.pc_nhap_sau,
-  han: r.han!, hanGoc: r.han_goc && r.han_goc !== r.han ? r.han_goc : null, tuan: r.tuan, xongLuc: r.xong_luc, nguoiLam: r.nguoi_lam, trangThai: t, sChung: sChung(r),
+  han: r.han!, hanGoc: r.han_goc && r.han_goc !== r.han ? r.han_goc : null, tuan: r.tuan, xongLuc: r.xong_luc?.slice(0, 10) ?? null, nguoiLam: r.nguoi_lam, trangThai: t, sChung: sChung(r),
   soNgay: t === 'muon' ? ngayCach(r.han!, r.xong_luc!) : t === 'chua' ? ngayCach(r.han!, homNay) : null,
 });
 const THU_TU: Record<string, number> = { chua: 0, muon: 1, dung: 2 };

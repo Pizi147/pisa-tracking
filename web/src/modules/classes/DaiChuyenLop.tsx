@@ -77,9 +77,11 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
       <DaiDoiGv dai={dai} h={h} onMo={onBanGiaoGv} />
       {dai.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
-          nut={dai.sapNhan.daXacNhan > 0 ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.tuLop[0].id, sap: true })}>{t('Xem')}</button> : undefined}>
+          nut={dai.sapNhan.lopXem ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.lopXem!, sap: true })}>{t('Xem')}</button> : undefined}>
           {dai.sapNhan.hv.length ? dai.sapNhan.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
-            : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b>} {t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.n })}
+            : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b>} {dai.sapNhan.phieu
+              ? t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.phieu })
+              : t('từ {lop} vào lớp từ {tuan}', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h) })}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}
@@ -103,6 +105,9 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
  */
 function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number) => void }) {
   const x = dai.xemTam;
+  /* Mỗi môn một người nhận: "L giao A, S giao B từ …" — ngày ghi một lần ở cuối, trừ khi các lần giao khác ngày. */
+  const cungNgay = new Set(x?.giao.map((g) => g.tu)).size < 2;
+  const giaoCho = (g: NonNullable<DaiLop['xemTam']>['giao'][number]) => ({ mon: g.monNgan.join(', '), ten: g.ten, ngay: shortDate(g.tu, h) });
   const nutBg = (id: number, du: number, tong: number) => onMo && (
     <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" onClick={() => onMo(id)}>{t('Bàn giao · {a}/{b} HV', { a: du, b: tong })}</button>
   );
@@ -113,9 +118,11 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
           style={{ borderColor: 'var(--line)', borderLeftColor: 'var(--line-strong, var(--line))', background: 'var(--surface-2, transparent)' }}>
           <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <b className="text-slate-100">{t('Chỉ xem')}</b>{' · '}
+            {x.giao.slice(0, -1).map((g) => `${g.monNgan.join(', ')} ${t('giao')} ${g.ten}${cungNgay ? '' : ` ${t('từ {ngay}', giaoCho(g))}`}, `)}
             {x.banGiao
-              ? t('{mon} giao {ten} từ {ngay} · còn xem ít nhất tới {den}', { mon: x.monNgan.join(', '), ten: x.nguoiMoi.ten, ngay: shortDate(x.tu, h), den: shortDate(x.den, h) })
-              : t('{mon} đã giao cho {ten} từ {ngay} · còn xem tới {den}', { mon: x.monNgan.join(', '), ten: x.nguoiMoi.ten, ngay: shortDate(x.tu, h), den: shortDate(x.den, h) })}
+              ? t('{mon} giao {ten} từ {ngay} · còn xem ít nhất tới {den}', { ...giaoCho(x.giao[x.giao.length - 1]), den: shortDate(x.den, h) })
+              : x.giao.length > 1 ? t('{mon} giao {ten} từ {ngay} · còn xem tới {den}', { ...giaoCho(x.giao[x.giao.length - 1]), den: shortDate(x.den, h) })
+                : t('{mon} đã giao cho {ten} từ {ngay} · còn xem tới {den}', { ...giaoCho(x.giao[0]), den: shortDate(x.den, h) })}
           </span>
           {x.banGiao && <span className="flex shrink-0">{nutBg(x.banGiao.id, x.banGiao.du, x.banGiao.tong)}</span>}
         </div>

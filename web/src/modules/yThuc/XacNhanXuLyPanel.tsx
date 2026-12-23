@@ -209,7 +209,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   if (!d) return <KhungPanel hd="xu-ly-vi-pham" tieuDe={tieuDe} dau={dauTai} onDong={onClose}><p className="mt-3 text-sm text-slate-400">{t('Đang tải…')}</p></KhungPanel>;
   /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong. */
   if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} onTiep={onTiep} />;
-  /* PR-20b (N242, ca Lê Quang Huy): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
+  /* PR-20b (N242, ca HV đã xong đợt): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
      `yt_xu_ly:{em}` — thì không vẽ form rỗng "Chờ xử lý 0": mở CÙNG khung việc đã xong (N238) của lần mới nhất / đợt "Không xử lý"; không có gì thì nói việc đã đóng. */
   const moViec = cheDoMo === 'xu-ly' && !tickThem?.length && !daLuu;
   /* N386: còn lần đang đi mà không còn gì chờ quyết → mở lần đó; còn mục chờ thì ở danh sách như mọi HV, bấm xử lý mới hỏi. */

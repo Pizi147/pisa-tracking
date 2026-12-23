@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -20,16 +20,19 @@ import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
 import { chuTheDoiLan2, decideAbsenceMove, huyQuyetDinhDoi, sweepExpiredMoves } from '../fasttrack/absence.ts';
 import { attemptHref } from '../fasttrack/attempts.ts';
-import { ensurePeriod } from '../platform/week.ts';
-import { addJourney } from '../platform/audit.ts';
+import { ensurePeriod, mondayOf } from '../platform/week.ts';
+import { addJourney, writeAudit } from '../platform/audit.ts';
 import { db, tx } from '../db.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { demoToday } from '../demoConfig.ts';
 import { gvcnCuaEm } from '../yThuc/access.ts';
 import { conLam } from '../worklist/hieuLuc.ts';
-import { badRequest, chuTuDo, conflict } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden } from '../util.ts';
 import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
+import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';
+import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
+import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
 import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, PA_DE_CHON, TOI_DA_PA_CHAY, soPaDangChay } from '../cases/sosState.ts';
@@ -168,6 +171,38 @@ const CACH_NHAN = { khong_nang: 'Không nâng', vuot: 'Vượt bậc', ngoai: 'N
 export type DongDao = { bang: string; dk: string; args: unknown[]; k: 'sua' | 'them' | 'ca' };
 /** Q-RL2c: Hành trình của em (thêm) — mọi loại đụng hồ sơ em dùng chung. */
 const hanhTrinh = (yc: YeuCauRow): DongDao[] => (yc.hoc_vien_id ? [{ bang: 'journey_events', dk: 'student_id = ?', args: [yc.hoc_vien_id], k: 'them' }] : []);
+
+/**
+ * Đợt 22a: "Vẫn huỷ quyết định" của đề xuất đổi TỪ lộ trình "Khác" — `updateCycle` không nhận "Khác" (cần tên, 0 MT mặc định) nên trả cả mã và tên ở đây. Tên lấy ở bản
+ * chụp lúc duyệt, không có thì `cuTen` của thẻ. MT do quyết định (hoặc sau đó) tự tạo / mở lại, chưa thi thì huỷ; MT có sẵn trước quyết định và MT đã có điểm giữ
+ * (quyết định cũ không có bản chụp: không biết MT nào do nó tạo → giữ hết).
+ */
+function veLoTrinhKhac(p: Principal, yc: YeuCauRow, cyc: { id: number; route: string | null; route_ten: string | null }, g: BanGhiDao | null): void {
+  const conn = db(), sid = yc.hoc_vien_id!;
+  if (!duocDoiLoTrinh(p, { studentId: sid })) throw forbidden('Chỉ Head, Admin, GVCN hoặc TVV của HV đổi được lộ trình.');
+  if (!cyc.route || cyc.route === ROUTE_KHAC) throw badRequest('Lộ trình đang học của HV đã đổi — sửa ở hồ sơ học viên.');
+  const muc = g ? JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: Record<string, any>[] }[] : [];
+  const chup = muc.flatMap((m) => (m.k === 'sua' && m.bang === 'learning_cycles' ? m.truoc : [])).find((x) => x.route === ROUTE_KHAC);
+  const ten: string | null | undefined = chup ? chup.route_ten : (JSON.parse(yc.du_lieu ?? '{}') as { cuTen?: string }).cuTen;
+  if (ten === undefined) throw badRequest('Đề xuất này không ghi tên lộ trình cũ nên không tự trả về được. Mở hồ sơ học viên › Bước tiếp › Lộ trình mới, chọn "Khác" và ghi tên.');
+  const homNay = demoToday(), tuanNay = mondayOf(homNay);
+  const cu = tenRoute(cyc)!, moi = tenRoute({ route: ROUTE_KHAC, route_ten: ten })!, lyDo = `Đổi lộ trình ${cu} → ${moi}`;
+  /* Như `apDoiLoTrinh`: MT đã thi / đã tới tuần test giữ kỳ vọng của lộ trình lúc thi. */
+  conn.prepare(`UPDATE assessment_attempts AS a SET route_at_attempt = ? WHERE a.cycle_id = ? AND a.route_at_attempt IS NULL AND a.status != 'cancelled'
+                  AND (a.status = 'done' OR ${CO_DIEM_SQL('a')} OR (a.o_cho_tu > '' AND a.o_cho_tu < ?))`).run(cyc.route, cyc.id, tuanNay);
+  conn.prepare('UPDATE learning_cycles SET route = ?, route_ten = ? WHERE id = ?').run(ROUTE_KHAC, ten, cyc.id);
+  const luot = muc.filter((m) => m.bang === 'assessment_attempts').flatMap((m) => m.truoc.filter((x) => m.k === 'tao' || x.status === 'cancelled').map((x) => x.__r as number));
+  huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a LEFT JOIN report_periods r ON r.id = a.planned_period_id
+      WHERE a.cycle_id = ?1 AND a.kind = 'mock' AND a.status = 'planned' AND a.plan_source = 'auto' AND (a.id IN (SELECT value FROM json_each(?2)) OR a.created_at >= ?3)
+        AND (r.week_start IS NULL OR r.week_start >= ?4) AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id)
+        AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = a.id AND k.plan_source != 'auto')`)
+    .all(cyc.id, JSON.stringify(luot), g?.luc ?? '9999', tuanNay) as { id: number }[]).map((x) => x.id), lyDo);
+  chuyenCaseSangLoTrinh(p.userId, sid, cyc.id, cyc.id, moi, homNay);
+  addJourney({ studentId: sid, cycleId: cyc.id, eventType: 'cycle_start', eventDate: homNay, title: lyDo, detail: 'Huỷ quyết định đề xuất sửa lộ trình',
+    refTable: 'learning_cycles', refId: cyc.id, createdBy: p.userId });
+  writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cyc.id,
+    before: { route: cyc.route, route_ten: cyc.route_ten }, after: { route: ROUTE_KHAC, route_ten: ten } });
+}
 
 /** Nạp dòng nguồn của một lô thẻ bằng MỘT câu (`sql` có `IN (?)` trên id đối tượng) → Map id thẻ → dòng nguồn. */
 export function napTheoDoiTuong(conn: any, ds: YeuCauRow[], sql: string): Map<number, any> {
@@ -409,7 +444,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
        hiện tại, qua đúng đường sửa (bản ghi đổi Target / nhật ký lộ trình). Lượt đã có điểm giữ Target lúc làm bài. */
     huyThang: {
       cau: 'Dữ liệu đã đổi sau quyết định — trả về giá trị trước đề xuất (từ hiện tại)?',
-      lam: (p, yc) => {
+      lam: (p, yc, g) => {
         if (yc.trang_thai !== 'duyet') return;
         const d = JSON.parse(yc.du_lieu ?? '{}') as { truong: TruongDeXuat; cu?: string | number | null };
         if (!TRUONG_TU_AP.includes(d.truong)) return;   // trường "khác": Duyệt không đổi dữ liệu
@@ -418,6 +453,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         const cyc = hienTaiCua(db(), yc.hoc_vien_id!).cycle;
         if (!cyc) throw badRequest('HV không còn lộ trình đang chạy — sửa ở hồ sơ học viên.');
         if (d.truong === 'target') reviseTarget(p, cyc.id, { newTarget: d.cu ?? null, reason: 'Huỷ quyết định đề xuất sửa Target' });
+        else if (d.cu === ROUTE_KHAC) veLoTrinhKhac(p, yc, cyc, g);
         else updateCycle(p, cyc.id, { route: String(d.cu) });
       },
     },

@@ -2022,7 +2022,7 @@ export function moLaiLuotNeuHuy(p: Principal, a: any): void {
  *  · bản `huy_luot` (`banId`, mặc định mới nhất): lượt, lịch, điểm như lúc huỷ; đúng Case / PA / Phối hợp / tín hiệu lần huỷ đã đóng mở lại — Case
  *    đã có Case mới cùng kỹ năng (hoặc đã bị đổi) thì giữ đóng, câu nói rõ;
  *  · lượt huỷ TRƯỚC PR này (không bản cất): về 'planned', điểm trống như "Mở lại lượt" cũ;
- *  · bản `doi_vuot` còn treo (ca MT4 Nguyễn Minh Ngọc) đi cùng: điểm vào ô còn trống.
+ *  · bản `doi_vuot` còn treo (ca MT4 của một HV) đi cùng: điểm vào ô còn trống.
  * Tuần cũ nay vướng thứ tự đợt → lượt về "Chưa xếp lịch" (MTG-3c), điểm vẫn về. Số MT đã xếp lại (lượt đang chạy, còn bản cất) → 400 câu chặn.
  */
 export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: number | null } = {}) {

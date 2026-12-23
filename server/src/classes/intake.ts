@@ -5,11 +5,12 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, type ViecSeGiao,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
 import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { phuTrachChinh } from './lienPhongBan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
@@ -578,7 +579,15 @@ function baoTvvMoi(p: Principal, cls: { id: number; code: string }, nhap: number
 /** Đợt 13 (N367): xem trước ở panel + việc sẽ giao nếu thêm, cho hộp báo. `rows` rỗng = không có quyền thêm ở lớp này → không kể người nhận. `commitIntake` không đi qua đây. */
 export function xemTruocNhap(p: Principal, input: Parameters<typeof previewIntake>[1] & { classId: number | null }): IntakePreview & { viec: ViecSeGiao[] } {
   const r = previewIntake(p, input);
-  return { ...r, viec: r.rows.length && input.classId ? seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? [] : [] };
+  if (!r.rows.length || !input.classId) return { ...r, viec: [] };
+  const viec = [...seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? []];
+  /* N401 ③: có HV đã học từ trước tuần này → Công việc sinh thêm việc Xác nhận cấp bậc (cùng mốc `HV_TUNG_HOC_SQL`), hộp phải kể đủ. */
+  const homNay = demoToday(), tuan = mondayOf(homNay);
+  if (r.rows.some((x) => x.startWeek && x.startWeek < tuan && x.fullName && !x.issues.some((i) => i.muc === 'loi'))) {
+    const giu = phuTrachChinh([input.classId]).get(input.classId);
+    if (giu) viec.push({ viec: 'Xác nhận cấp bậc vi phạm HV cũ', vai: giu.gvcn ? 'GVCN' : 'Head', nguoi: [giu.ten], han: hanTheoNgay(homNay, HAN_KHAI_BAC_NGAY) });
+  }
+  return { ...r, viec };
 }
 
 /** N47 (chủ SP 16/11): mặc định của `commitIntake` cho lớp đã chạy là TUẦN NÀY — seed demo giữ tuần khai giảng như dữ liệu demo cũ (phép kiểm dựa vào). */

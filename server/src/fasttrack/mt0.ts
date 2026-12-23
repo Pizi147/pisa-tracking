@@ -472,7 +472,7 @@ export const TUAN_LUOT_SQL = (a: string): string => `(SELECT MIN(pr.week_start) 
  * N383: tuần thi của ĐÚNG kỹ năng ở lượt `luot` (biểu thức SQL id lượt) — W1 / W2 thi cùng Writing; kỹ năng không có dòng lịch hoặc chưa có tuần → `cuaLuot`.
  * `cot` = cột của `report_periods` cần đọc. `function` (không `const`): các tệp nhập vòng gọi nó lúc nạp module.
  */
-export function tuanKnSql(luot: string, kyNang: string, cuaLuot: string, cot: 'week_start' | 'code' = 'week_start'): string {
+export function tuanKnSql(luot: string, kyNang: string, cuaLuot: string, cot: 'id' | 'week_start' | 'code' = 'week_start'): string {
   return `COALESCE((SELECT rpk.${cot} FROM attempt_skills kk JOIN report_periods rpk ON rpk.id = kk.planned_period_id
                 WHERE kk.attempt_id = ${luot} AND kk.skill = CASE WHEN ${kyNang} IN ('writing1', 'writing2') THEN 'writing' ELSE ${kyNang} END), ${cuaLuot})`;
 }
