@@ -91,6 +91,12 @@ export function chonKhiDoiTach(chon: Record<string, number | ''>, gop: readonly 
   return c;
 }
 
+/** Lựa chọn đang sửa có khác bức tranh lúc mở (`goc` theo từng môn) không — ô gộp FOU trải ra từng môn rồi mới so: gộp / tách không phải là đổi người. */
+export function daDoiPhanCong(goc: Record<string, number | ''>, chon: Record<string, number | ''>, gop: readonly string[] | null): boolean {
+  const c = gop && chon['gop-fou'] ? chonKhiDoiTach(chon, gop, true) : chon;
+  return [...new Set([...Object.keys(goc), ...Object.keys(c)])].some((k) => (goc[k] ?? '') !== (c[k] ?? ''));
+}
+
 /**
  * SUA-NO-RA: lưu phân công bị 409 (người khác vừa đổi) → gộp ba bản: ô người dùng ĐÃ SỬA (khác bản lúc mở) giữ lựa chọn của họ; ô chưa sửa lấy theo
  * bản mới tải lại — bấm Lưu lần hai không ghi đè thay đổi của người kia. `xung`: ô cả hai cùng đổi mà khác nhau — báo người dùng nhìn lại.

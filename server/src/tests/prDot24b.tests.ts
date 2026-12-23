@@ -109,4 +109,15 @@ export async function runPrDot24bTests(t: any) {
     assert(/toast\.hoanTac\(t\('Đã lưu vi phạm'\), \(\) => void hoanTacSua\(violation\.id, cu, banMoi, anhVua\)/.test(s), 'nút Hoàn tác sau khi sửa');
     assert(/\.\.\.cu, capNhatLuc: banVuaLuu/.test(s), 'Hoàn tác gửi kèm phiên bản vừa lưu');
   });
+
+  check('24B-13 · Thông tin lớp: mở ô GV (hoặc Tuần khai giảng) mà chưa đổi gì thì ✕ không hỏi "Bỏ chữ đang gõ?"; đổi thật thì vẫn hỏi', () => {
+    const { daDoiPhanCong } = t.dm; const gop = ['listening', 'reading', 'grammar_vocab'];
+    const goc = { gvcn: 7, listening: 7, reading: 7, grammar_vocab: 7, pronunciation: 9 };
+    assert(!daDoiPhanCong(goc, { gvcn: 7, 'gop-fou': 7, pronunciation: 9 }, gop), 'vừa mở, ô gộp FOU');
+    assert(!daDoiPhanCong(goc, { ...goc }, gop) && !daDoiPhanCong({ gvcn: 7 }, { gvcn: 7, speaking: '' }, null), 'chỉ bấm Tách từng môn; ô vốn trống');
+    assert(daDoiPhanCong(goc, { gvcn: 8, 'gop-fou': 7, pronunciation: 9 }, gop) && daDoiPhanCong(goc, { gvcn: 7, 'gop-fou': 7, pronunciation: '' }, gop), 'đổi người / bỏ người');
+    assert(daDoiPhanCong({ listening: 7 }, { 'gop-fou': 7 }, gop), 'gộp lại làm môn đang trống có người');
+    assert(/<PhanThongTin tieuDe=\{t\('Phân công'\)\}[^\n]*daDoi=\{daDoiPhanCong\(banDau\.current, chon, fou\.gop\)\}/.test(doc('web/src/modules/classes/TeacherAssignPanel.tsx')), 'phần Phân công');
+    assert(/daDoi=\{touched\}/.test(doc('web/src/modules/classes/ClassProgressPanel.tsx')), 'phần Tuần khai giảng / Lịch Test');
+  });
 }
