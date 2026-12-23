@@ -1,14 +1,13 @@
 import { NutKhongThi } from './NutKhongThi.tsx';
 import { soCuaKhoa } from '../congViec/lamTaiCho.ts';
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { CHU_DA_XONG, HIEN_PH, LOAI_HAN_CUA_VIEC, bacDu, chuKetQuaKyThi, chuPhuHuynh, chuTamDung, ngay, type LienHe, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, LOAI_HAN_CUA_VIEC, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
 import { IconNhom, thePhu } from '../congViec/DanhSachViec.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { ChipHan, Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { HopNeo } from '../../ui/HopNeo.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
@@ -95,35 +94,6 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
       {!cu && tt?.thiIelts && <Nv n={t('Thi IELTS dự kiến')} g={<span className="tabular-nums">{tt.thiIelts}</span>} />}
       {phai && <span className="ml-auto">{phai}</span>}
     </div>
-  </>;
-}
-
-/** Số gọi được trên điện thoại (`tel:`), chữ giữ nguyên như người nhập. */
-function So({ sdt }: { sdt: string }) {
-  return <a href={`tel:${sdt.replace(/[^\d+]/g, '')}`} className="font-semibold tabular-nums text-slate-100 no-underline hover:underline">{sdt}</a>;
-}
-
-/**
- * NÚT LIÊN HỆ cuối dòng thông tin (N354, mockup v57; thay dòng liên hệ OV-10b): MỌI vai, chỉ đọc — SĐT HV · PH tên (quan hệ) · SĐT · email · ngày sinh.
- * Chưa có PH ghi "chưa có" (không đỏ, không bắt nhập). `onSua` = mở Sửa thông tin (người có quyền).
- */
-export function NutLienHe({ l, ten, email, dob, tvv, onSua }: { l: LienHe | null | undefined; ten: string; email?: string | null; dob?: string | null; tvv?: string | null; onSua?: () => void }) {
-  const [mo, setMo] = useState(false);
-  const neo = useRef<HTMLButtonElement>(null);
-  const ph = chuPhuHuynh(l);
-  const hang: [string, ReactNode][] = [
-    [t('HV'), <>{ten}{l?.phone && <> · <So sdt={l.phone} /></>}</>],
-    ...(HIEN_PH ? [[t('Phụ huynh'), ph || l?.parentPhone ? <>{ph}{l?.parentPhone && <>{ph ? ' · ' : ''}<So sdt={l.parentPhone} /></>}</> : <span className="text-slate-400">{t('chưa có')}</span>] as [string, ReactNode]] : []),
-    ...(email ? [['Email', <span className="break-all">{email}</span>] as [string, ReactNode]] : []),
-    ...(dob ? [[t('Ngày sinh'), <span className="tabular-nums">{ngay(dob)}</span>] as [string, ReactNode]] : []),
-    ...(tvv ? [[t('TVV'), tvv] as [string, ReactNode]] : []),
-  ];
-  return <>
-    <button ref={neo} type="button" className={NUT_CHU} aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('Liên hệ')}<IconGap mo={mo} className="h-3 w-3" /></button>
-    {mo && <HopNeo neo={neo} nhan={t('Liên hệ')} rong={400} onNgoai={() => setMo(false)} lop="px-4 pb-3 pt-1">
-      <dl className="fld" style={{ gridTemplateColumns: '6rem minmax(0, 1fr)' }}>{hang.map(([n, g]) => <Fragment key={n}><dt>{n}</dt><dd>{g}</dd></Fragment>)}</dl>
-      {onSua && <button type="button" className="btn btn-sm mt-2" onClick={() => { setMo(false); onSua(); }}>{t('Sửa')}</button>}
-    </HopNeo>}
   </>;
 }
 

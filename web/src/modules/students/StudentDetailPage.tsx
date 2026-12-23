@@ -26,7 +26,8 @@ import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich, OKhongDiem, dangVangKn, maHuyKn } from '../../ui/Nhan.tsx';
 import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, VAI_LEAD_TVV, chuSauThi, chuTuanHoc, khoangTuan, bacDu, diemW12, mucQuanLyHocVien, xemYThucTheoVai, soTenViet, oWDauVao, chuWDauVao, laMt0DauVao, tenMt0DauVao } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
-import { DaiChoDuyet, DaiTamDung, DongThongTin, NutLienHe, viecSangPanel, type Viec } from './DauHoSo.tsx';
+import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
+import { DaiChoDuyet, DaiTamDung, DongThongTin, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { DemViecPanel, PanelViec60, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
@@ -352,7 +353,7 @@ export default function StudentDetailPage() {
       : t('Đang học, tuần {n}', { n: th.tong ? `${th.tuan}/${th.tong}` : String(th.tuan) });
   const caseMo = new Map<number, number>();
   for (const x of (data.cases ?? []) as { cycleId: number | null; status: string }[]) if (x.cycleId && x.status !== 'done') caseMo.set(x.cycleId, (caseMo.get(x.cycleId) ?? 0) + 1);
-  const nutLienHe = <NutLienHe l={data.lienHe} ten={data.fullName} email={data.email} dob={data.dob} tvv={data.tvv?.ten ?? data.consultantName}
+  const nutLienHe = <NutLienHe l={data.lienHe} ten={data.fullName} email={data.email} dob={data.dob} bao={yt ? baoPhGanNhat(yt) : undefined}
     onSua={data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : undefined} />;
   const sauDoiLt = () => { reload(); loTrinhs.reload(); };
   const nutTask = (noi: 'dau' | 'noi') => mucTask.length > 0 && (
@@ -375,8 +376,8 @@ export default function StudentDetailPage() {
         hồ sơ để hỏi — bài gần nhất ra sao, giờ đang yếu ở đâu, còn bao nhiêu việc đang mở,
         và việc tiếp theo là gì — mỗi câu một ô, đọc được trong một cái liếc.
       */}
-      {/* N354 (mockup v57 `.hv`): một hàng — ‹ nguồn · tên + chip trạng thái · ‹ n/N › · "+ Task" · ⋯. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:mb-0 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
+      {/* N354 (mockup v57 `.hv`): một hàng — ‹ nguồn · tên + chip trạng thái, bên phải ‹ n/N › · "Ghi tiến độ" · "+ Task" · ⋯. */}
+      <div className="hs-dau-trang flex flex-wrap items-center gap-x-3 gap-y-2 [&>:first-child]:mb-0 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
         <ThanhTruocSau loai="hoc-vien" id={data.id} cha={trangCha('hoc-vien')} ten={t('Hồ sơ {ten}', { ten: data.fullName })} chiTiet={lopTruocSau?.code} nguon={lopTruocSau?.id ?? null}
           duong={(sid) => duongHoSoHocVien(sid, { tab: p.tab })}
           /* Vào xem nhờ lớp cũ / lớp sắp vào: không có quyền lớp đang học — không gọi roster của lớp đó (403). */

@@ -16,6 +16,12 @@ const VIEC_PH = new Set(['bao-ph-yt', 'phoi-hop-tvv', 'phoi-hop-sos']);
 const HINH: Record<string, string> = { 'nhap-diem': 'cham-diem', 'mini-test': 'cham-diem', 'y-thuc': 'y-thuc', 'tinh-hinh': 'tinh-hinh', 'thi-that': 'sau-thi', 'buoc-tiep': 'sau-thi',
   'bao-ph-yt': 'bao-ph', 'phoi-hop-tvv': 'bao-ph', 'phoi-hop-sos': 'bao-ph', 'bo-sung': 'bo-sung', 'ban-giao': 'van-hanh', 'ban-giao-mon': 'van-hanh', 'van-hanh': 'van-hanh', 'cho-duyet': 'duyet' };
 const HIEN = 4;
+/** Ba biểu tượng của mockup v57: Case = phao, Ý thức = tam giác cảnh báo, Thi thật / bước tiếp = cờ. Loại khác dùng bộ của Công việc. */
+const NET: Record<string, string> = {
+  'case-hoc-thuat': 'M2.5 12a9.5 9.5 0 1 0 19 0 9.5 9.5 0 1 0-19 0M8.2 12a3.8 3.8 0 1 0 7.6 0 3.8 3.8 0 1 0-7.6 0m-2.9-6.7 4 4m5.4 5.4 4 4m-4-9.4 4-4m-9.4 9.4-4 4',
+  'y-thuc': 'M12 3.2 2.6 19.5h18.8zM12 10v4.4m0 2.8v.1', 'sau-thi': 'M5 21V4m0 .5h12.5l-3 4 3 4H5' };
+const Hinh = ({ k }: { k: string }) => (NET[k]
+  ? <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d={NET[k]} /></svg> : <IconNhom k={k} />);
 
 type Dong = { khoa: string; hinh: string; ten: string; phu: (string | null | undefined)[]; han: ReactNode; nut: string | null; bam?: () => void; mo?: boolean; them?: ReactNode };
 
@@ -65,7 +71,7 @@ export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, 
       <ul>
         {(het ? ds : ds.slice(0, HIEN)).map((d, i) => (
           <li key={d.khoa} data-hd="hs-viec" data-khoa={d.khoa} className={[i >= cua.length && 'mo-nhat', d.bam && 'bam', d.mo && 'dang-mo'].filter(Boolean).join(' ')} onClick={d.bam}>
-            <IconNhom k={d.hinh} />
+            <Hinh k={d.hinh} />
             <span className="min-w-0">
               <b title={d.ten}>{d.ten}</b>
               <span className="phu">{d.phu.some(Boolean) && <span className="truncate">{d.phu.filter(Boolean).join(', ')}</span>}{d.han}</span>
