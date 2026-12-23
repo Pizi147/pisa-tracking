@@ -3,7 +3,7 @@ import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
 import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt } from '../../../shared/domain/index.ts';
-import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, padCode } from '../util.ts';
+import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, loi, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
@@ -48,11 +48,11 @@ export function checkEmail(raw: string): string {
   const email = normalizeEmail(raw);
   if (!email) throw badRequest('Nhập email.');
   if (!email.endsWith(EMAIL_SUFFIX)) {
-    throw badRequest(`Email của trung tâm phải có đuôi "${EMAIL_SUFFIX}", ví dụ dung${EMAIL_SUFFIX}.`);
+    throw loi(400, 'Email của trung tâm phải có đuôi "{duoi}", ví dụ dung{duoi}.', { duoi: EMAIL_SUFFIX });
   }
   const local = email.slice(0, -EMAIL_SUFFIX.length);
   if (!local || !/^[a-z0-9._-]+$/.test(local)) {
-    throw badRequest(`Phần tên trước "${EMAIL_SUFFIX}" chỉ dùng chữ thường, số, dấu chấm, gạch ngang.`);
+    throw loi(400, 'Phần tên trước "{duoi}" chỉ dùng chữ thường, số, dấu chấm, gạch ngang.', { duoi: EMAIL_SUFFIX });
   }
   return email;
 }
@@ -148,10 +148,16 @@ export function kiemDangKy(input: FormDangKy) {
   if (!codes.length && !VAI_CN_TUY_CHON.includes(vai)) throw badRequest('Chọn ít nhất một chi nhánh bạn đang hoạt động.');
 
   const cu = conn.prepare('SELECT id, approval_state, status FROM users WHERE email = ?').get(email) as { id: number; approval_state: string | null; status: string } | undefined;
-  if (cu && cu.status !== 'active') throw conflict('Email này đã bị khoá. Liên hệ Quản trị.');
+  if (cu ? cu.status !== 'active' : emailDaXoa(email)) throw conflict('Email này đã bị khoá. Liên hệ Quản trị.');
   if (cu && cu.approval_state !== 'pending' && cu.approval_state !== 'declined') throw conflict('Email này đã có tài khoản.', { code: 'EMAIL_DA_CO' });
   return { email, password, fullName, phone, vai, codes, skills: vai === 'teacher' ? input.skills ?? [] : [], cu };
 }
+
+/** Xoá mềm đổi email thành `da-xoa-…` (`xoaTaiKhoan.ts`), email cũ chỉ còn trong nhật ký xoá. Chỉ hỏi khi không tài khoản nào đang dùng email này. */
+const emailDaXoa = (email: string) => !!db().prepare(
+  `SELECT 1 FROM users u JOIN audit_logs a ON a.entity_type = 'users' AND a.entity_id = u.id AND a.action = 'user.delete'
+    WHERE u.status = 'deleted' AND lower(json_extract(a.before_json, '$.email')) = ? LIMIT 1`,
+).get(email);
 
 /** Đăng ký, bước 1: form đúng thì gửi mã. Không lưu gì của form. */
 export const guiMaDangKy = (input: FormDangKy) => guiMa('dang_ky', kiemDangKy(input).email);
@@ -519,8 +525,9 @@ function huyPhienKhac(userId: number, giuPhien?: string) {
  * tài khoản: web mời đăng ký lại. Nói thẳng email chưa có tài khoản vì màn Đăng ký vốn đã nói; giấu chỉ làm người gõ nhầm chờ thư không tới.
  */
 function nguoiQuenMk(rawEmail: string): { id: number; email: string; full_name: string } {
-  const u = db().prepare('SELECT id, email, full_name, approval_state, status FROM users WHERE email = ?').get(normalizeEmail(rawEmail)) as any;
-  if (u && u.status !== 'active') throw forbidden('Tài khoản đã bị khoá. Liên hệ Quản trị.');
+  const email = normalizeEmail(rawEmail);
+  const u = db().prepare('SELECT id, email, full_name, approval_state, status FROM users WHERE email = ?').get(email) as any;
+  if (u ? u.status !== 'active' : emailDaXoa(email)) throw forbidden('Tài khoản đã bị khoá. Liên hệ Quản trị.');
   if (!u || u.approval_state === 'pending' || u.approval_state === 'declined') throw new HttpError(404, 'Chưa có tài khoản dùng email này.', { code: 'CHUA_CO_TK' });
   return u;
 }

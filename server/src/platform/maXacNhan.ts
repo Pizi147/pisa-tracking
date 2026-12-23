@@ -56,7 +56,7 @@ export function thuMa(loai: LoaiMa, email: string, ma: unknown, bayGio: number =
   if (!r) throw hetHan();
   if (!verifyPassword(so, r.ma_hash, r.ma_salt)) {
     const con = SAI_TOI_DA - Number(r.sai);
-    if (con <= 0) throw hetHan();
+    if (con <= 0) throw loi(400, 'Mã đã sai {n} lần', { n: SAI_TOI_DA }, { code: 'MA_HET_HAN' });
     throw loi(400, 'Mã chưa đúng, còn {con} lần', { con }, { code: 'MA_SAI', con });
   }
   return r.ma_hash;

@@ -159,7 +159,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     assert(e?.status === 400 && e.details?.code === 'MA_SAI' && e.details.con === 4 && e.message === 'Mã chưa đúng, còn 4 lần', JSON.stringify([e?.status, e?.message, e?.details]));
     for (let i = 3; i >= 1; i -= 1) { e = loiCua(() => ma.thuMa('dang_ky', A, maSai(n))); assert(e.details.code === 'MA_SAI' && e.details.con === i, `còn ${i}: ${JSON.stringify(e.details)}`); }
     e = loiCua(() => ma.thuMa('dang_ky', A, maSai(n)));
-    assert(e?.details?.code === 'MA_HET_HAN', `lần 5: ${JSON.stringify(e?.details)}`);
+    assert(e?.details?.code === 'MA_HET_HAN' && e.message === 'Mã đã sai 5 lần', `lần 5: ${e?.message} ${JSON.stringify(e?.details)}`);
     e = loiCua(() => ma.thuMa('dang_ky', A, n));
     assert(e?.details?.code === 'MA_HET_HAN', `lần 6 đúng mã: ${JSON.stringify(e?.details)}`);
   });
@@ -240,6 +240,14 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(e?.status === 429 && !e.details?.code && /phút/.test(e.message), `${e?.status} ${e?.message}`);
       assert(gh.GIOI_HAN.gui_ma_ip.soLan === 30 && gh.GIOI_HAN.gui_ma_ip.phut === 60 && gh.GIOI_HAN.thu_ma_ip.soLan === 60 && gh.GIOI_HAN.thu_ma_ip.phut === 15, 'ngưỡng IP');
     });
+  });
+
+  const { dichSang } = await load('../../../shared/i18n/index.ts');
+  check('D15-3 · Câu lỗi email sai đuôi có bản Anh', () => {
+    for (const x of ['ai.do@gmail.com', 'có dấu.pisa@gmail.com']) {
+      const e = loiCua(() => accounts.checkEmail(x)) as any;
+      assert(e?.status === 400 && e.khoa && dichSang('en', e.khoa, e.bien) !== e.message && !/[à-ỹđ]/i.test(dichSang('en', e.khoa, e.bien)), `${x}: ${e?.message}`);
+    }
   });
 
   await checkAsync('D15-2 · Thư hỏng: ném lỗi gửi, bỏ mã vừa tạo, không tính vào giới hạn email → bấm lại được ngay', async () => {
@@ -413,6 +421,18 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     const xinMaQmk = async (email: string) => { let r: any; await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { r = await goi('POST', `${QMK}/ma`, { email }); })); return r; };
     const vaoBang = async (email: string, password: string) => (await goi('POST', '/auth/login', { email, password })).s;
 
+    await checkAsync('D15-3 · Quản trị xoá tài khoản bằng nút Xoá (email bị đổi thành da-xoa-…): email cũ không tự đăng ký lại, không quên mật khẩu được; Khôi phục thì dùng lại được', async () => {
+      const xoa = await load('../platform/xoaTaiKhoan.ts');
+      const u = await nguoi(); const t0 = thuSvc.thuDaGui().length;
+      xoa.xoaTaiKhoan(P.admin, u.id);
+      assert(one('SELECT email FROM users WHERE id = ?', u.id).email !== u.email, 'xoá phải đổi email');
+      const dk = await goi('POST', '/auth/register/ma', { ...u, email: u.email.toUpperCase() }), qmk = await goi('POST', '/auth/quen-mat-khau/ma', { email: u.email });
+      assert(dk.s === 409 && dk.j.error === 'Email này đã bị khoá. Liên hệ Quản trị.', `đăng ký: ${dk.s} ${dk.tho}`);
+      assert(qmk.s === 403 && qmk.j.error === 'Tài khoản đã bị khoá. Liên hệ Quản trị.' && thuSvc.thuDaGui().length === t0, `quên mật khẩu: ${qmk.s} ${qmk.tho}`);
+      xoa.khoiPhucTaiKhoan(P.admin, u.id); donGioiHan();
+      assert((await goi('POST', '/auth/login', { email: u.email, password: u.password })).s === 200 && (await goi('POST', '/auth/register/ma', u)).j.details?.code === 'EMAIL_DA_CO', 'khôi phục');
+    });
+
     await checkAsync('D15-4 · Đúng mã → đổi mật khẩu và vào luôn; mật khẩu cũ hỏng ngay, máy khác bị đăng xuất, nhật ký ghi chính họ', async () => {
       const u = await nguoi();
       const xin = await xinMaQmk(` ${u.email.toUpperCase()} `);
@@ -523,6 +543,8 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(c.quaHan.map((x: any) => x.due).join() === '2026-12-27' && c.tuanNay.map((x: any) => x.due).join() === '2026-12-28,2027-01-03', JSON.stringify(c));
       const giua = nhac.chiaViec(['2026-12-29', '2026-12-30', '2027-01-03', '2027-01-04'].map(v), '2026-12-30');
       assert(giua.quaHan.length === 1 && giua.tuanNay.length === 2, 'chạy giữa tuần');
+      const lon = nhac.chiaViec(['2026-12-31', '2026-12-29', '2026-12-20', '2026-12-10'].map(v), '2026-12-28');
+      assert([...lon.quaHan, ...lon.tuanNay].map((x: any) => x.due).join() === '2026-12-10,2026-12-20,2026-12-29,2026-12-31', 'hạn sớm phải đứng trước (thư cắt ở 15 dòng)');
     });
 
     await checkAsync('D15-5 · GV, TVV, Head: số việc quá hạn trong thư = số trên trang Công việc của chính người đó', async () => {
@@ -602,11 +624,12 @@ export async function runPrDot15Tests(t: YThucTestKit) {
         { ...goc, key: 'a', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · Học thêm từ vựng chủ đề khó', studentId: 7, studentName: 'HV Một', kyNang: ['R'] },
         { ...goc, key: 'gop:kq', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả PA · FT-1 · 2 HV', studentName: 'Lớp FT-1', actionLabel: '2 HV',
           con: [{ ...goc, key: 'b', group: 'ghi_ket_qua_pa', studentId: 8, studentName: 'HV Hai' }, { ...goc, key: 'c', group: 'ghi_ket_qua_pa', studentId: 9, studentName: 'HV Ba' }] },
+        { ...goc, key: 'k2', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · Nội dung', studentId: 7, studentName: 'HV Một', kyNang: ['W'], kn: 'writing2', luot: 'mt:1' },
         { ...goc, key: 'bg', group: 'ban_giao', tieuDe: 'Bàn giao môn L, W1', studentName: '', kyNang: ['L', 'W'] },
         { ...goc, key: 'nguoi-khac', group: 'mgmt', tieuDe: 'Việc người khác', mine: false },
         { ...goc, key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo PH' },
       ]);
-      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả cuối R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Bàn giao môn L, W1', 'FT-1']]), JSON.stringify(x));
+      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả cuối R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả cuối MT1 W2', 'HV Một · FT-1'], ['Bàn giao môn L, W1', 'FT-1']]), JSON.stringify(x));
     });
 
     check('D15-5 · Tốc độ: đọc việc cho mọi tài khoản dùng bộ nhớ đọc, trung bình dưới 40 câu mỗi người', () => {

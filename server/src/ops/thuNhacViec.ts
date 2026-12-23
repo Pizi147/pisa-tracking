@@ -41,20 +41,23 @@ export function dongThu(dong: readonly WorkItem[]): DongThu[] {
     return dv.length === 1 ? [{ ...d, due: dv[0].due }] : dv;
   }).map((d) => {
     const gop = !!d.con?.length && !laChaSos(d), { ten } = tachViec(d);
+    const mt = /^mt:(\d+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
+    const kn = d.kn === 'writing1' ? ['W1'] : d.kn === 'writing2' ? ['W2'] : d.kyNang ?? [];
     return {
-      ten: [ten, ...(ten.startsWith('Bàn giao môn') ? [] : d.kyNang ?? [])].join(' '),   // "Bàn giao môn L" đã nêu môn
+      ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(ten.startsWith('Bàn giao môn') ? [] : kn)].join(' '),   // "Bàn giao môn L" đã nêu môn
       o: (gop ? [d.classCode, d.actionLabel] : [d.studentId !== null ? d.studentName : null, d.classCode]).filter(Boolean).join(' · '),
       due: d.due,
     };
   });
 }
 
-/** Quá hạn = trước hôm nay; tuần này = hôm nay tới Chủ nhật; việc không hạn và việc tuần sau không vào thư. */
+/** Quá hạn = trước hôm nay; tuần này = hôm nay tới Chủ nhật; việc không hạn và việc tuần sau không vào thư. Hạn sớm đứng trước (thư cắt ở TOI_DA_DONG). */
 export function chiaViec<T extends { due: string | null }>(ds: readonly T[], homNay: string): HaiNhom<T> {
   const chuNhat = addDays(mondayOfDate(homNay), 6);
+  const xep = [...ds].sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
   return {
-    quaHan: ds.filter((d) => d.due && d.due < homNay),
-    tuanNay: ds.filter((d) => d.due && d.due >= homNay && d.due <= chuNhat),
+    quaHan: xep.filter((d) => d.due && d.due < homNay),
+    tuanNay: xep.filter((d) => d.due && d.due >= homNay && d.due <= chuNhat),
   };
 }
 

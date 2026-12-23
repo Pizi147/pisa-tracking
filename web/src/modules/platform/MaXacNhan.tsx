@@ -45,7 +45,7 @@ export function OMatKhau({ nhan, value, onChange, moi, phai, tuFocus }: {
     <DongO nhan={nhan} phai={phai} goi={moi ? t('Ít nhất 6 ký tự') : undefined}>
       {(id) => (
         <div className="relative">
-          <input id={id} className="field w-full pr-11" type={hien ? 'text' : 'password'} autoComplete={moi ? 'new-password' : 'current-password'}
+          <input id={id} className="field w-full pr-11 [&::-ms-reveal]:hidden" type={hien ? 'text' : 'password'} autoComplete={moi ? 'new-password' : 'current-password'}
             autoFocus={tuFocus} autoCapitalize="none" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} />
           <button type="button" aria-label={hien ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')} title={hien ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')} onClick={() => setHien(!hien)}
             className="bam absolute right-0.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-dim">
