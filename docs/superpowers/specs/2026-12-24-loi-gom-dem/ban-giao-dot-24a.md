@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24a: lỗi gom phần máy chủ
 
-Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp Đợt 18a (`ee5004bee`). Chưa push, chưa mở PR. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
+Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `678fcff12` (Đợt 16c, 20, 22c). Nhánh mang theo cả Đợt 18a (`ee5004bee`, N383) vì main chưa có. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
 
 ## Từng mục
 
@@ -48,10 +48,17 @@ Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp Đợt 18a (`ee5004be
 - **Phép kiểm:** D24a-10, 10b, 10c. Trên bản chép: 12 lớp, HV mới tinh không có việc 12/12, HV đã học từ trước có việc 12/12, hộp khớp việc thật 24/24. HV đang bị nhắc khai: 21 trước sửa, 5 sau sửa.
 
 ## Kiểm đã chạy
+Sau khi gộp main `678fcff12`:
 - `npm run build:server`: EXIT 0. `tsc` web: EXIT 0.
+- 45 tệp phép kiểm liên quan, gồm `prDot24a`, `prDot18a`, `prDot15`, `prDot16c`, `prDot20`, `prDot20b`, `prDot22c`: 1.370 kiểm tra đạt, không lỗi.
+- `tocDo.run.js` (trần câu SQL): 98 kiểm tra đều đạt.
+- Lần đầu `prDot22c` đỏ "Không đọc được daLuuRoi": bản trên máy của `ChuyenLopPanel.tsx` xuống dòng kiểu Windows, biểu thức trong phép kiểm chỉ nhận kiểu LF. Đổi bản trên máy về LF thì đạt 8/8. Trong kho tệp vốn là LF nên cloud Linux không gặp; không sửa phép kiểm của main.
+
+Trước khi gộp main (nhóm 128 tệp này chưa chạy lại đủ sau gộp):
 - 128 tệp phép kiểm có Hoàn tác (vì `ghiDao.ts` dùng chung cho mọi Hoàn tác): không lỗi nào. Lần đầu một nhóm hết 280 giây khi chưa xong; chia đôi, chạy lại đủ thì xanh.
 - `prGvChuaLop`, `prEn`, `prN83Bc`, `prDich`, `prBang0`, `prMauKq`, `prDot18a`, `prSosYt`, `prDonA`, `prDot3`: xanh.
-- `tocDo.run.js` (trần câu SQL): 98 kiểm tra đều đạt.
+
+Ảnh 1440, dữ liệu mẫu: hộp đổi người và dải Báo cáo PH (trước, sau), Bảng vận hành tab Trễ (sau), hộp Thêm học viên (sau).
 
 Chưa chạy `npm run check` đầy đủ (theo lời giao). Chưa bấm thử theo vai.
 
@@ -93,7 +100,7 @@ Chưa chạy `npm run check` đầy đủ (theo lời giao). Chưa bấm thử t
 2. Như trên nhưng A → B → C ở lớp có Case đang giữ: việc BPXL ghi A → C; bấm Hoàn tác hai lần, mỗi lần về đúng người trước đó.
 3. BPXL đã xác nhận A → B, rồi đổi sang C không tích: BPXL nhận một tin "Cập nhật".
 4. GVCN: đổi người ở cột W2 của Báo cáo PH, hộp ghi "W1, W2". GV cũ mở báo cáo, dải ghi đúng người từng phần.
-5. Việc hạn 14:00 làm lúc 16:00: sổ nghĩa vụ, Phân tích, Tổng quan đều ghi "Làm muộn". Ba màn này chưa mở để chụp ảnh.
+5. Việc hạn 14:00 làm lúc 16:00: sổ nghĩa vụ, Phân tích, Tổng quan đều ghi "Làm muộn". Mới mở và chụp Phân tích › Bảng vận hành ("< 1 ngày"); Tổng quan và Hồ sơ GV chưa mở.
 6. Thêm một HV mới tinh và một HV đã học từ trước: hộp và Công việc của GVCN khớp nhau.
 7. Báo cáo PH của HV thi bù một kỹ năng sang tháng khác: điểm nằm ở tháng thi thật.
 
