@@ -14,12 +14,12 @@
 |---|---|---|---|---|---|
 | **16a** | Khoá gộp, link cũ, số đếm (Việc 1; phần Link của Việc 2; Việc 4) | `shared/domain/gopViec.ts`, `server/src/worklist/`, `server/src/yThuc/baoPhTvv.ts`, phép kiểm mới `prDot16a.tests.ts` | mọi tệp trong `web/`, `server/src/ops/`, `server/src/routes/`, tệp của 16c | main | Đợt 18 vào main |
 | **16c** | Tên việc trong thư, lọc "Tất cả", chữ đăng nhập lại (Việc 6, 7, 8) | `server/src/ops/thuNhacViec.ts`, `HoTroHocVienTab.tsx`, `WelcomePage.tsx`, `web/src/lib/api.ts`, `server/src/auth.ts`, `shared/huongDan/`, `shared/i18n/en/nenPanel.ts`, phép kiểm mới `prDot16c.tests.ts` | `shared/domain/gopViec.ts`, `server/src/worklist/`, `server/src/yThuc/`, web khác | main | Đợt 13, 14 vào main (cùng lúc 18a, 18b) |
-| **16b** | Gỡ bảng làm chung (Việc 3; phần Nháp của Việc 2; Việc 5), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/congViec/` trừ `HoTroHocVienTab.tsx`, `web/src/modules/yThuc/`, `WorkList.tsx`, `web/src/index.css`, `server/src/routes/index.ts` và hàm phía sau ba đường ghi đã gỡ | `HoTroHocVienTab.tsx` trước khi gộp 16c | nhánh 16a | 16a xong, PTA đã rà |
+| **16b** | Gỡ bảng làm chung (Việc 3; phần Nháp của Việc 2; Việc 5), rồi gộp cả đợt, nộp | `web/src/modules/congViec/` trừ `HoTroHocVienTab.tsx`, `web/src/modules/yThuc/`, `WorkList.tsx`, `web/src/index.css`, `server/src/routes/index.ts` và hàm phía sau ba đường ghi đã gỡ | `HoTroHocVienTab.tsx` trước khi gộp 16c | nhánh 16a | 16a xong, PTA đã rà |
 
 - Mỗi phần: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-16a`, `dot-16b`, `dot-16c`. Phiên chỉ đọc Luật làm việc và phần việc của mình.
 - Phép kiểm cũ: phần nào làm đỏ thì phần đó sửa. 16a: các tệp về khoá gộp, link, số dòng. 16c: `prCvM2b`, `prUiCongViec`, `prCongViecMoi`, `prOv14a`. 16b: các tệp soi bảng và đường ghi đã gỡ, `scripts/`, băm `tocDo.run.ts`. Tệp chung `run.ts`, `shared/i18n/en.ts` chỉ thêm dòng.
 - 16a và 16c xong thì viết `ban-giao-dot-16a.md` / `-16c.md`, nhắn "PTA Plan" sha. Không bấm thử, không check đầy đủ, không push, không PR.
-- 16b khép đợt: gộp nhánh 16c và main vào nhánh của mình, rồi mới làm Việc 5 (thứ tự "Việc tiếp ›" nằm ở `HoTroHocVienTab.tsx`), bấm thử MỘT lượt, chờ PTA xếp lượt check, mở MỘT PR.
+- 16b khép đợt: gộp nhánh 16c và main vào nhánh của mình, rồi mới làm Việc 5 (thứ tự "Việc tiếp ›" nằm ở `HoTroHocVienTab.tsx`), chờ PTA xếp lượt check, mở MỘT PR. Không bấm thử trước khi chủ SP duyệt (N392): chỗ ghi "bấm thử" ở bảng dưới thì viết phép kiểm máy nếu được, còn lại ghi vào mục "Để bấm thử cuối" của tệp bàn giao.
 
 ## Luật làm việc
 
