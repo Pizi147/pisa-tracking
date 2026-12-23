@@ -666,10 +666,8 @@ export async function runPrDot23aTests(t: any) {
   check('Trao đổi với PH gộp nhiều nội dung: giờ nằm ở nội dung sau vẫn báo, một tin cho cả dòng; nội dung ấy đã báo PH thì ẩn', thu(() => {
     const sid = emMoi(), p = vai(TVV()[0]);
     sua('UPDATE students SET consultant_user_id = ? WHERE id = ?', p.userId, sid); xoaNho();
-    for (const ten of ['Không làm bài D23', 'Đi muộn D23']) {
-      const vp = viol.recordViolation(B, { studentId: sid, category: 'homework', ten, occurredOn: TODAY, chiNhac: false }).violation.id;
-      bam(A, () => xu.xacNhanXuLy(A, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'D23 đã nhắc em' }));
-    }
+    const vps = ['Không làm bài D23', 'Đi muộn D23'].map((ten) => viol.recordViolation(B, { studentId: sid, category: 'homework', ten, occurredOn: TODAY, chiNhac: false }).violation.id);   // N384: ghi trước lần đầu, không thì tự vào lần đó
+    for (const vp of vps) bam(A, () => xu.xacNhanXuLy(A, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'D23 đã nhắc em' }));
     const it = luc('08:00', () => myWork(p, {}).items.find((x: any) => x.mine && x.studentId === sid && x.noiDung));
     assert(it?.noiDung.ids.length === 2, `cần dòng 2 nội dung: ${J(it?.noiDung)}`);
     const id = it.noiDung.ids.at(-1) as number;

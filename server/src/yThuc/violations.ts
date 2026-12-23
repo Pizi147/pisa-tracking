@@ -7,7 +7,8 @@ import {
 import { chotHanXuLy, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import { baoKhiGhiViPham, dangBatBuoc } from './xuLy.ts';
+import { baoKhiGhiViPham, dangBatBuoc, tuVaoLan, type VaoLan } from './xuLy.ts';
+import { roiViecBaoPh } from './baoPhTvv.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -346,19 +347,23 @@ export function recordViolation(p: Principal, input: {
   const emTruoc = trangThaiYThuc([input.studentId]).get(input.studentId)!;
   const truocBatBuoc = dangBatBuoc(input.studentId, emTruoc);
 
+  let vao: VaoLan | undefined;
   const id = tx(() => {
     if (!cu) dongDotXuLyCu([emTruoc]);
     const newId = ghiMotViPham(p, student, classId, cu?.cycleId ?? currentCycle(input.studentId)?.id ?? null, demoToday(),
       { categories, skills, occurredOn, ten, moTa, chiNhac: !!input.chiNhac, gvcnTuGhi: emTruoc.gvcnId === p.userId }, key);
     if (cu) { xoaNho(); return newId; }
+    vao = tuVaoLan(p, new Map([[input.studentId, [newId]]]), new Map([[input.studentId, emTruoc]])).get(input.studentId);   // N384
     xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
-    baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac });   // LG-11: nhắc nhở cũng là tin
+    baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac, vaoLan: vao });   // LG-11: nhắc nhở cũng là tin
     chotHanXuLy([input.studentId]);
     tinViPhamTvv([newId]);
     return newId;
   });
-  return { violation: loadViolation(id), similar };
+  return { violation: loadViolation(id), similar, ...vaoLanRa(vao) };
 }
+/** N384: "đã vào {lần}" ở kết quả ghi — web báo và mở lần đó. */
+const vaoLanRa = (v: VaoLan | undefined): { vaoLan?: { id: number; nhan: string } } => (v ? { vaoLan: { id: v.lanId, nhan: v.nhan } } : {});
 
 export type DongViPhamVao = { category?: string; categories?: string[]; skill?: string | null; skills?: string[]; occurredOn?: string | null; ten?: string | null; moTa?: string };
 
@@ -374,7 +379,7 @@ export function recordViolations(p: Principal, input: {
   chiNhac?: boolean;
   /** N363: lộ trình hồ sơ đang mở (chỉ khi ghi cho một HV). */
   cycleId?: number | null;
-}): { ok: { studentId: number; ids: number[] }[]; loi: { studentId: number; loi: string; ma: number }[] } {
+}): { ok: { studentId: number; ids: number[]; vaoLan?: { id: number; nhan: string } }[]; loi: { studentId: number; loi: string; ma: number }[] } {
   const ids = Array.isArray(input.studentIds) ? input.studentIds : [];
   if (!ids.length || ids.length > LO_GHI_VI_PHAM || new Set(ids).size !== ids.length || !ids.every((x) => Number.isInteger(x) && x > 0)) {
     throw loi(400, 'Chọn từ 1 đến {n} học viên mỗi lần gửi.', { n: LO_GHI_VI_PHAM });
@@ -411,7 +416,7 @@ export function recordViolations(p: Principal, input: {
     .all(...tatCaKhoa) as any[]).map((r) => [r.idempotency_key as string, r]));
   const truoc = trangThaiYThuc(ids);
 
-  const ok: { studentId: number; ids: number[] }[] = [];
+  const ok: { studentId: number; ids: number[]; vaoLan?: { id: number; nhan: string } }[] = [];
   const hong: { studentId: number; loi: string; ma: number }[] = [];
   const viec: { sid: number; ids: number[]; lastId: number; categories: ViolationCategory[]; truocBatBuoc: boolean }[] = [];
   for (const sid of ids) {
@@ -439,9 +444,11 @@ export function recordViolations(p: Principal, input: {
   if (viec.length && ltCu) xoaNho();
   else if (viec.length) {
     dongDotXuLyCu(viec.map((v) => truoc.get(v.sid)!));
+    const vao = tx(() => tuVaoLan(p, new Map(viec.map((v) => [v.sid, v.ids])), truoc));   // N384
+    for (const o of ok) Object.assign(o, vaoLanRa(vao.get(o.studentId)));
     xoaNho();
     const sau = trangThaiYThuc(viec.map((v) => v.sid));
-    for (const v of viec) baoKhiGhiViPham(p, v.sid, v.lastId, v.categories, v.truocBatBuoc, sau.get(v.sid), { chiNhac: !!input.chiNhac, hv: students.get(v.sid) });
+    for (const v of viec) baoKhiGhiViPham(p, v.sid, v.lastId, v.categories, v.truocBatBuoc, sau.get(v.sid), { chiNhac: !!input.chiNhac, hv: students.get(v.sid), vaoLan: vao.get(v.sid) });
     chotHanXuLy(viec.map((v) => v.sid), { trang: sau });
     tinViPhamTvv(viec.flatMap((v) => v.ids));
   }
@@ -606,13 +613,15 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     }
     db().prepare('DELETE FROM vi_pham_tra_lai WHERE violation_id = ?').run(id);
     donViec('tra_lai', traLaiIds);
+    const boSung = roiViecBaoPh(id, measureIds, chup);   // N384: tin "Nội dung mới", việc báo bổ sung đang nói về mục này
     chup.chay('DELETE FROM measure_violations WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violation_history WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violations WHERE id = ?', id);
     if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
     const tenHv = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(row.student_id) as any)?.full_name;
     const thungRacId = ghiThungRac(db(), { loai: 'vi_pham', doiTuongId: id, nhan: [nhanNhomViPham(nhomViPham(row)), tenHv, row.student_code].filter(Boolean).join(' · '),
-      hocVienId: row.student_id, classId: row.class_id ?? null, nguoi: p.userId, chup, ...(traLaiKhiXoa.mo.length ? { phu: { traLai: traLaiKhiXoa } } : {}) });
+      hocVienId: row.student_id, classId: row.class_id ?? null, nguoi: p.userId, chup,
+      phu: { ...(traLaiKhiXoa.mo.length ? { traLai: traLaiKhiXoa } : {}), ...(boSung.length ? { boSung } : {}) } });
     writeAudit({
       actorUserId: p.userId, action: 'violation.delete', entityType: 'violation', entityId: id,
       entityLabel: `${row.student_code} · ${nhanNhomViPham(nhomViPham(row))}`,

@@ -50,9 +50,9 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     xu.guiDeXuat(gvcn, nhap.id);
 
     const bang = lo.loYThucLop(gvcn, cid);
-    const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);
+    const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);   // N384 luật 16: lý do nói lần còn dở
     assert(dong(an).xuLy.duoc && dong(an).keTiep.nhan === 'RP 1.1' && dong(binh).keTiep.nhan === 'RP 1.2', JSON.stringify([dong(an), dong(binh)]));
-    assert(!dong(chi).xuLy.duoc && /chờ Head/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
+    assert(!dong(chi).xuLy.duoc && /có lần WL3 chưa xong/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
     assert(dong(huy).xuLy.duoc && dong(huy).xuLy.soViPham === 1 && !('ghiNhan' in dong(huy)), JSON.stringify(dong(huy)));
 
     const r = lo.loXuLy(gvcn, cid, {
@@ -60,7 +60,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
       performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-1',
     });
     assert(kq(r, an).ok && kq(r, an).nhan === 'RP 1.1' && kq(r, binh).ok && kq(r, binh).nhan === 'RP 1.2', JSON.stringify(r));
-    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'RP 1.1', JSON.stringify(r));
+    assert(!kq(r, chi).ok && /có lần WL3 chưa xong/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'RP 1.1', JSON.stringify(r));
     assert(get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, binh).note.startsWith('Đã gửi WL') &&
       get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, an).note === MO_TA, 'mô tả riêng / chung');
     assert(soXuLy(chi) === 0 && soXuLy(huy) === 1, 'HV bị loại không có lần xử lý; HV chưa bắt buộc có');

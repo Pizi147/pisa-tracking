@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.ts';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { bacDu, laChoXuLy, ngayNgan } from '@shared/domain/index.ts';
+import { bacDu, laChoXuLy, ngayNgan, VI_PHAM_TOI_DA_LAN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
+import { choCon, tichSan } from './chonLan.ts';
 import type { XuLyView } from './kieu.ts';
 
 /**
@@ -15,10 +16,11 @@ import type { XuLyView } from './kieu.ts';
 export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; dangCho: boolean; het: boolean; tickThem?: readonly number[]; onDoi: () => void }) {
   const toast = useToast();
   const ds = m.chuaXuLy.filter((v) => het || (dangCho && v.dangCho) || tickThem?.includes(v.id));
-  const khoa = ds.map((v) => v.id).join(',');
+  const con = choCon(m.viPham.length);   // N384: chỗ còn của lần; hết thì danh sách vẫn hiện, không thêm được
+  const khoa = `${con}:${ds.map((v) => v.id).join(',')}`;
   const [chon, setChon] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState(false);
-  useEffect(() => setChon(new Set(ds.filter((v) => ds.length === 1 || tickThem?.includes(v.id) || (v.dangCho && (v.chiNhac || laChoXuLy({ t: v.trangThai, dung: v.dung })))).map((v) => v.id))), [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setChon(new Set(tichSan(ds.filter((v) => ds.length === 1 || tickThem?.includes(v.id) || (v.dangCho && (v.chiNhac || laChoXuLy({ t: v.trangThai, dung: v.dung })))), tickThem ?? [], con))), [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!ds.length) return null;
 
   const dat = (body: { them?: number[]; bo?: number[]; hoanTac?: true }) => api.patch(`/discipline-measures/${m.id}/vi-pham`, body).then(onDoi);
@@ -31,11 +33,12 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
         () => void dat({ bo: ids, hoanTac: true }).catch((e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))));
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
-  const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < con) n.add(id); return n; });
+  const du = chon.size >= con;
 
   return (
     <section aria-label={t('Vi phạm mới')} className="muc-pn">
-      <DauMuc chu={het ? t('Vi phạm khác') : t('Vi phạm mới')} so={ds.length} phai={
+      <DauMuc chu={het ? t('Vi phạm khác') : t('Vi phạm mới')} so={du ? `${m.viPham.length + chon.size}/${VI_PHAM_TOI_DA_LAN}` : ds.length} phai={
         <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[30px]" disabled={busy || !chon.size} onClick={() => void gop()}>
           {busy ? t('Đang lưu…') : t('Thêm · {n}', { n: chon.size })}
         </button>} />
@@ -45,7 +48,7 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
           <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={v.chiNhac ? t('Nhắc nhở') : undefined}
             nut={<span aria-hidden="true" />}
             truoc={ds.length < 2 ? undefined : <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
-              disabled={busy} onChange={() => doi(v.id)} aria-label={t('Thêm: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>} />
+              disabled={busy || (du && !chon.has(v.id))} onChange={() => doi(v.id)} aria-label={t('Thêm: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>} />
         ))}
       </DsViPham>
     </section>
