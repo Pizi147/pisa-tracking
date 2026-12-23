@@ -1,10 +1,10 @@
 # Kế hoạch Đợt 16 · Công việc: từng HV một việc
 
-> **Cho session code:** `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện). Việc giao diện gọi `thiet-ke` đầu tiên, loại A: chỉ gỡ và dùng lại panel sẵn có, không vẽ mới. Đọc N374, N376 ③ trong `plan.md` và `danh-sach.md` cùng thư mục trước khi viết dòng code nào.
+> **Cho session code:** `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện). Việc giao diện gọi `thiet-ke` đầu tiên, loại A: chỉ gỡ và dùng lại panel sẵn có, không vẽ mới. Đọc N374, N376 ③, N377 trong `plan.md` và `danh-sach.md` cùng thư mục trước khi viết dòng code nào.
 
 **Mục tiêu:** ở Công việc, mỗi HV một dòng, mở ra panel của riêng HV đó. Chỉ còn hai kiểu dòng nhiều HV: Case (cùng lớp, cùng kỹ năng, cùng loại việc: danh sách HV ở cạnh, từng HV tự lưu) và Trao đổi với PH · Chuyển lớp (cùng lớp mới, cùng tuần vào: ghi chung, sửa riêng được).
 
-**Nền:** main sau khi Đợt 13 đã gộp (đợt đó sửa `CasePanel`, `giaoViec.ts`, hộp báo giao việc). Việc 6 cần thêm Đợt 15 trong main; chưa có thì làm Việc 1–5 trước, Việc 6 sau cùng. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
+**Nền:** main sau khi Đợt 13 đã gộp (đợt đó sửa `CasePanel`, `giaoViec.ts`, hộp báo giao việc). Việc 6 cần thêm Đợt 15 trong main; chưa có thì làm Việc 1–5 và 7 trước, Việc 6 sau cùng. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
 
 **Không cần mockup** (K10): không màn mới, không đổi bố cục; panel một HV, khung Case, panel Chuyển lớp đều đang chạy.
 
@@ -96,8 +96,34 @@ Trần 15 dòng mỗi nhóm (`TOI_DA_DONG`) giữ nguyên; TVV sau khi tách d�
 
 **Phép kiểm:** với mỗi nhóm việc, tên trong thư = tên trên dòng ở Công việc. Nhóm Quá hạn có 20 việc: thư ghi 15 dòng và báo đúng 5 việc còn lại.
 
+## Việc 7 · Trạng thái mặc định "Tất cả" (N377)
+
+`web/src/modules/congViec/HoTroHocVienTab.tsx`. Chỉ đổi mặc định; cách xếp dòng của "Tất cả" (`mucHien`) giữ nguyên.
+
+- Không có `tt` trên địa chỉ = `tat`. Chọn Chưa hoàn thành ghi `tt=chua`; chọn Tất cả thì bỏ `tt`. Link cũ `tt=tat`, `tt=da` vẫn đúng. Ba nút giữ thứ tự cũ.
+- Dấu "đang lọc" ở ô Trạng thái gọn (`o-cn-loc`) theo mặc định mới: Tất cả thì không tô, hai lựa chọn kia thì tô.
+- **Số trên màn (CHỜ CHỦ SP, khuyên dùng):** ở Tất cả, số đầu trang và số cột nhóm (`soDau`, `soO`) chỉ đếm việc chưa xong, ghi "n việc đang làm · m quá hạn". Hiện ngay, không chờ phần đã xong tải về. Chủ SP không đồng ý thì giữ cách cộng cả việc đã xong như nay.
+- Nhóm chỉ còn việc đã xong: vẫn hiện ở cột khi xem Tất cả (có dòng để xem), không số.
+- Tải: việc chưa xong hiện trước; `/my-work/da-xong` tải sau, không chặn, không làm danh sách nhảy. Trong lúc tải không hiện "Không còn việc đang mở" rồi đổi ngay sang có dòng.
+- Người chưa có phạm vi (`scopeEmpty`): câu "Bạn chưa được cấp phạm vi nào" hiện ở cả Tất cả khi không có việc đã xong nào.
+- "+ n việc đã hoàn thành khớp · Xem" và "Tìm trong Lưu trữ ›" khi tìm: chỉ cần ở Chưa hoàn thành như nay; ở Tất cả vẫn phải có lối sang Lưu trữ khi tìm không khớp gì.
+- "Việc tiếp ›" không bao giờ nhảy sang việc đã xong.
+- Hướng dẫn (`shared/huongDan/chung.ts:40`, `ql.ts:583`): sửa nếu có chỗ nói mở trang chỉ thấy việc chưa xong.
+
+**Tốc độ.** Trước đây mở trang không gọi `/my-work/da-xong`; giờ mỗi lần mở có thêm một lần gọi (một người đo 31–33 câu trần, "Tất cả" của quản lý 39–41 câu, khoảng 1.300 dòng), đổi nhóm lại gọi tiếp. Đo trước / sau cho TVV, GVCN, QL. Phải đạt:
+- Lưu xong một việc chỉ tải lại phần vừa đổi: việc vừa xong đã có sẵn trong phiên (`vuaXong`), không gọi lại `/my-work/da-xong`.
+- Quay lại nhóm vừa xem không gọi lại.
+- Mở trang tới lúc thấy việc đầu tiên: không chậm hơn trước.
+
+**Phép kiểm**
+- Mở trang Công việc không tham số: Tất cả đang chọn; `tt=chua`, `tt=da`, `tt=tat` ra đúng ba kiểu; F5 và Quay lại giữ lựa chọn.
+- Thứ tự việc chưa xong ở Tất cả = thứ tự ở Chưa hoàn thành, từng dòng; mọi việc đã xong đứng sau việc chưa xong trong cùng mục.
+- Chuông, Nhắc việc: số trước = số sau.
+- Sửa phép kiểm cũ khẳng định "mặc định không gọi máy chủ": `prCvM2b` 245, 275; xem lại `prUiCongViec` 113, `prCongViecMoi` 119.
+
 ## Tốc độ + compute (K18)
 
+- Việc 7 thêm lượt gọi `/my-work/da-xong` lúc mở trang: số đo và mức phải đạt ghi ở Việc 7.
 - Không thêm câu SQL ở `/my-work`: tuần vào và `lenh_mau` lấy trong câu đang chạy. Ghi số câu và thời gian trước / sau của `/my-work` (TVV 47 dòng, Quản trị "Tất cả"), chuông, trang lớp.
 - Dữ liệu trả về nhỏ hơn hoặc bằng: việc lẻ không còn bản sao trong `con`.
 - Mỗi HV một lần lưu thay cho một lần lưu cả nhóm: số request tăng theo số HV, đúng ý chủ SP. Sau mỗi lần lưu chỉ tải lại phần vừa đổi.
@@ -129,7 +155,7 @@ Mỗi chỗ sửa: giữ điều đang canh nếu còn đúng (không mất vi�
 
 ## Thứ tự và cách kiểm
 
-1. Việc 1 → 2 → 4 (máy chủ và hàm chung; phép kiểm đỏ rồi xanh) → 3 (gỡ màn, đường ghi) → 5 → 6. Mỗi việc một commit.
+1. Việc 1 → 2 → 4 (máy chủ và hàm chung; phép kiểm đỏ rồi xanh) → 3 (gỡ màn, đường ghi) → 5 → 7 → 6. Mỗi việc một commit.
 2. Mở đúng màn vừa sửa một lần: Công việc của TVV, GVCN, GV; tab Vi phạm và Phối hợp SOS của lớp; một dòng Case nhiều HV; một dòng Chuyển lớp.
 3. Cuối đợt, trước check: skill `nguoi-dung-bam-thu` MỘT lượt, 12 tình huống, ≤ 30 phút, vai TVV, GVCN, GV, Head. Bắt buộc có:
    - TVV có 5 HV vi phạm cùng lớp: làm lần lượt từng HV bằng "Việc tiếp ›".
@@ -138,6 +164,7 @@ Mỗi chỗ sửa: giữ điều đang canh nếu còn đúng (không mất vi�
    - GVCN xử lý vi phạm 3 HV từ tab Vi phạm của lớp.
    - Mở một link chuông gửi trước đợt này, trỏ tới dòng gộp cũ.
    - Head xem "Tất cả" và đổi người phụ trách của một HV vừa tách khỏi nhóm.
+   - GV mở Công việc lần đầu trong ngày: thấy ngay việc cần làm ở trên, việc đã xong ở dưới (Việc 7).
 4. `kiem.mjs --tu 1280 --bo 63,19` trên tệp vừa sửa. Ảnh cả màn 1440 và 1280 cho Công việc (TVV, GVCN), nền tối một ảnh; cặp trước / sau.
 5. `npm run check` đầy đủ sau khi gộp main, chờ PTA xếp lượt. Đạt = EXIT 0 và đủ các bước kiem-*.
 6. PTA chạy `/code-review high` trước khi xin gộp. Chủ SP duyệt ảnh.
