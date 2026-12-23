@@ -10577,6 +10577,12 @@ await runPrDot18bTests({ check, assert, assertThrows, conn, TODAY, P, addDays, c
 /* Đợt 18c (N384, N388): hộp hỏi khi lần xử lý còn dở, trần 8 mục trên web; tuần thi thật ở tab Đã xong, phiếu lớp thường. */
 const { runPrDot18cTests } = bocTep('prDot18c', await import('./prDot18c.tests.ts'));
 await runPrDot18cTests({ check, assert, assertThrows, conn, P, classId } as any);
+/* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
+const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
+await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 20 (N387): máy chủ nhớ câu đọc của mỗi trang, lần sau gửi một lượt. */
+const { runPrDot20Tests } = bocTep('prDot20', await import('./prDot20.tests.ts'));
+await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
