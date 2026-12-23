@@ -10583,6 +10583,8 @@ await runPrDot18cTests({ check, assert, assertThrows, conn, P, classId } as any)
 /* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
 const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
 await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+const { runPrDot16bTests } = bocTep('prDot16b', await import('./prDot16b.tests.ts'));
+await runPrDot16bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* Đợt 20 (N387): máy chủ nhớ câu đọc của mỗi trang, lần sau gửi một lượt. */
 const { runPrDot20Tests } = bocTep('prDot20', await import('./prDot20.tests.ts'));
 await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);

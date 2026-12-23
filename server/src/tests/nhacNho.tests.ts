@@ -20,7 +20,6 @@ export async function runNhacNhoTests(t: any) {
   const mv: any = await import('../worklist/moViec.ts');
   const rac: any = await import('../platform/khoiPhucRac.ts');
   const board: any = await import('../yThuc/board.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const stu: any = await import('../students/students.ts');
   const att: any = await import('../platform/attachments.ts');
   const acc: any = await import('../yThuc/access.ts');
@@ -426,9 +425,9 @@ export async function runNhacNhoTests(t: any) {
     const c = dot1(); viol.deleteViolation(gvcn, c.v); xoaNho(); vp(c.sid); moi(c.sid, 'xoá hết vi phạm');
     const d = dot1(), m = xuLy(d.sid, [d.v]); xu.hoanTacXuLy(gvcn, m); assert(khoi(d.sid).han === addDays(D, 9), 'Hoàn tác xử lý mất hạn đã chọn');
     /* Gửi lại cùng khoá (mất phản hồi) không làm mất hạn mà Hoàn tác cần. */
-    const g = dot1(), gui = () => { const r = lo.loXuLy(gvcn, classId('MB FT 101'), { em: [{ studentId: g.sid }], performedOn: D, note: 'Nhắc nhở HV N301', idempotencyKey: `n301-lo-${g.sid}` }); xoaNho(); assert(r.em[0].ok, JSON.stringify(r.em)); };
+    const g = dot1(), gui = () => { xu.xacNhanXuLy(gvcn, g.sid, { violationIds: [g.v], performedOn: D, performerName: null, note: 'Nhắc nhở HV N301', idempotencyKey: `n301-${g.sid}` }); xoaNho(); };
     gui(); gui(); xu.hoanTacXuLy(gvcn, one('SELECT MAX(id) id FROM discipline_measures WHERE student_id = ?', g.sid).id);
-    assert(khoi(g.sid).han === addDays(D, 9), `gửi lại cả lượt rồi Hoàn tác: hạn ${khoi(g.sid).han}`);
+    assert(khoi(g.sid).han === addDays(D, 9), `gửi lại rồi Hoàn tác: hạn ${khoi(g.sid).han}`);
     assert(m1 > 0, '');
   }));
 

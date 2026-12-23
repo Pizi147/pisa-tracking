@@ -166,18 +166,16 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(anhPa(pa.id) === sau, 'PA giữ');
   }));
 
-  check('HTXN-3 · Hoàn tác Xác nhận PA cả lô: mỗi PA một giao dịch; PA về chờ; mã sai / PA chưa xác nhận báo riêng, PA khác vẫn xong', () => thu(() => {
+  check('HTXN-3 · Hoàn tác Xác nhận PA hai HV (mỗi HV một lần gọi): từng PA về chờ như cũ; PA chưa xác nhận → 409, không đụng PA khác', () => thu(() => {
     const a = coPaCho(), b = coPaCho();
     const truoc = [anhPa(a.pa.id), anhPa(b.pa.id)];
-    const lo = sosAuto.xacNhanPaNhieu(QL, { chung: { description: 'Luyện Part 2 nói đủ 2 phút, 3 buổi mỗi tuần với GV.' },
-      ds: [a.pa, b.pa].map((x) => duXacNhan(conn, x.id, { id: x.id })) });
-    assert(lo.ok.length === 2, `lô xác nhận ${JSON.stringify(lo)}`);
+    for (const x of [a.pa, b.pa]) xacNhanPa(QL, x.id);
     const c = coPaCho();   // PA chưa xác nhận
-    const r = sosAuto.hoanTacXacNhanPaNhieu(QL, { ids: [a.pa.id, b.pa.id, c.pa.id, 'x'] });
-    assert(r.ok.length === 2 && r.ok.includes(a.pa.id) && r.ok.includes(b.pa.id), `ok ${JSON.stringify(r)}`);
-    assert(r.loi.length === 2 && r.loi.some((x: any) => x.id === c.pa.id && x.ma === 409) && r.loi.some((x: any) => x.ma === 400), `lỗi ${JSON.stringify(r.loi)}`);
-    assert(anhPa(a.pa.id) === truoc[0] && anhPa(b.pa.id) === truoc[1], 'PA về chờ như cũ');
-    assert(ma(() => sosAuto.hoanTacXacNhanPaNhieu(QL, { ids: [] })) === 400, 'lô rỗng → 400');
+    assert(ma(() => sosAuto.hoanTacXacNhanPa(QL, c.pa.id)) === 409, 'PA chưa xác nhận → 409');
+    sosAuto.hoanTacXacNhanPa(QL, a.pa.id);
+    assert(anhPa(a.pa.id) === truoc[0] && anhPa(b.pa.id) !== truoc[1], 'chỉ PA của HV này về chờ');
+    sosAuto.hoanTacXacNhanPa(QL, b.pa.id);
+    assert(anhPa(b.pa.id) === truoc[1], 'PA về chờ như cũ');
   }));
 
   // ---------------------------------------------------------------- (2) Xác nhận Case (Progress lớp thường)
@@ -378,19 +376,16 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(/traLaiO\(`xac-nhan-pa:\$\{pa\.id\}`, v\); traLaiO\(`xac-nhan-pa-bat-dau:\$\{pa\.id\}`, batDau\)/.test(pa) && /useNhap\(`xac-nhan-pa-bat-dau:/.test(pa), 'Xác nhận PA: Hoàn tác không trả nội dung / ngày');
   });
 
-  check('HTXN-W3 · hộp Xác nhận PA cùng lúc + dòng Số liệu: dải "✓ Đã xác nhận …" có Hoàn tác (lô: ids của lần gửi gần nhất)', () => {
-    const lo = doc('web/src/modules/congViec/XacNhanPaLo.tsx');
-    assert(/api\.post<[^>]+>\('\/interventions\/hoan-tac-xac-nhan-pa-lo', \{ ids: vuaXn\.ids \}\)/.test(lo) && /setVuaXn\(\(v\) => \(\{ lan: [^}]+, ids: okLan \}\)\)/.test(lo), 'lô: Hoàn tác không gửi đúng PA vừa xác nhận');
-    assert(/<DaiVuaLuu key=\{vuaXn\?\.lan \?\? 0\}[\s\S]{0,240}hoanTac: hoanTacLo/.test(lo), 'lô: dải không có nút Hoàn tác');
+  check('HTXN-W3 · dòng Số liệu: dải "✓ Đã xác nhận …" có Hoàn tác', () => {
     const sl = doc('web/src/ui/SoLieu.tsx');
     assert(/\/interventions\/\$\{v\.paId\}\/hoan-tac-xac-nhan/.test(sl) && /<NutHoanTac key=\{vuaXong\.lan\} hoanTac=\{vuaXong\.hoanTac\}/.test(sl), 'Số liệu: Xác nhận PA thiếu Hoàn tác');
     const kv = doc('web/src/ui/KhuonViec.tsx');
     assert((kv.match(/<NutHoanTac /g) ?? []).length >= 2 && /export function NutHoanTac[\s\S]{0,200}useHoanTac\(hoanTac, onHoanTac\)/.test(kv), 'dải + chân "Đã lưu" không dùng chung NutHoanTac');
   });
 
-  check('HTXN-9 · đường máy chủ: 4 đường hoàn tác xác nhận (PA, lô PA, Case, Case S)', () => {
+  check('HTXN-9 · đường máy chủ: 3 đường hoàn tác xác nhận (PA, Case, Case S)', () => {
     const src = fs.readFileSync(path.join(REPO, 'server/src/routes/index.ts'), 'utf8');
-    for (const duong of ['/interventions/:id/hoan-tac-xac-nhan', '/interventions/hoan-tac-xac-nhan-pa-lo', '/cases/:id/hoan-tac-xac-nhan', '/cases/:id/hoan-tac-xac-nhan-s']) {
+    for (const duong of ['/interventions/:id/hoan-tac-xac-nhan', '/cases/:id/hoan-tac-xac-nhan', '/cases/:id/hoan-tac-xac-nhan-s']) {
       assert(src.includes(`api.post('${duong}'`), `thiếu ${duong}`);
     }
   });

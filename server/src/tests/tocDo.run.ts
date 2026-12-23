@@ -2756,43 +2756,19 @@ await checkAsync('PR-84 · POST /students/:id/transfer tuần sau (1 HV): ra m�
   assert(hoan.status === 200 && moi.n <= TRAN_GHI_LO.chuyenTuanSau && de.n <= TRAN_GHI_LO.chuyenTuanSauDe && hoan.n <= TRAN_GHI_LO.hoanTacTuanSau, `${moi.n} / ${de.n} / ${hoan.n}`);
 });
 
-/* Đợt 11 (N331): ba lựa chọn cả nhóm — gọi một lần khi mở nhóm; 3 Case mẫu được thêm tạm một PA đang chạy để có gì mà chọn (gỡ ngay sau đo). */
-await checkAsync('N331 · GET /interventions/chon-pa (×3): 3 HV ≤ 14 câu SQL / HV', async () => {
-  const ds = conn.prepare(`SELECT iv.id, iv.case_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.preset = 1 AND iv.confirmed_at IS NULL AND iv.status = 'planned'
-      AND iv.kind != 'bo_tro' AND iv.superseded_by IS NULL AND sc.status != 'done' GROUP BY iv.case_id LIMIT 3`).all() as any[];
-  assert(ds.length > 0, 'không có PA chờ để đo');
-  const luc = new Date().toISOString();
-  const them = ds.map((x) => Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, started_date, created_at, updated_at) VALUES (?, 'extra_homework', 'started', 0, '2026-01-05', ?, ?)`).run(x.case_id, luc, luc).lastInsertRowid));
-  try {
-    const truoc = soCauSql();
-    const { status, json } = await callHttp('QL', 'GET', `/interventions/chon-pa?ids=${ds.map((x) => x.id).join(',')}`);
-    const cau = soCauSql() - truoc;
-    console.log(`      (đo ×3: ${ds.length} HV → ${cau} câu)`);
-    assert(status === 200 && json.length > 0, `kết quả: ${status} ${JSON.stringify(json).slice(0, 300)}`);
-    assert(cau <= 14 * ds.length + 6, `${cau} câu cho ${ds.length} HV`);
-  } finally { for (const id of them) conn.prepare('DELETE FROM case_interventions WHERE id = ?').run(id); }
-});
-
-/* OV-13c (rà #412): Xác nhận PA cùng lúc — web gửi lô ≤ 3 PA mỗi lời gọi (Netlify 10 s); khoá ≤ 45 câu SQL / PA trên dữ liệu ×3. */
-await checkAsync('OV-13c · POST /interventions/xac-nhan-pa-lo (×3): lô 3 PA ≤ 45 câu SQL / PA', async () => {
+/* N374: mỗi HV tự xác nhận PA của mình (`/interventions/:id/xac-nhan-pa`, trả Case) — trần câu SQL cho MỘT lần lưu trên dữ liệu ×3 (đo 24/12: 74, đường có sẵn không đổi). */
+await checkAsync('N374 · POST /interventions/:id/xac-nhan-pa (×3): một HV ≤ 80 câu SQL', async () => {
   const { myWork } = await import('../worklist/mywork.ts');
   const p = PRINCIPAL_CUA.get(USER.QL) ?? loadPrincipal(USER.QL);
-  /* N332: một lô chỉ gồm HV cùng kỹ năng, lớp, MT, loại PA → đo trên nhóm đông nhất. */
-  const nhom = new Map<string, number[]>(), conPa = new Set<number>();   // N331: HV còn PA đang chạy phải gửi lựa chọn
-  for (const x of (chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).filter((v) => v.group === 'xac_nhan_pa')) {
-    if (x.chonPa) conPa.add(x.paId);
-    const k = JSON.stringify([x.kyNang, x.classId, x.mt, x.loaiPa]);
-    nhom.set(k, [...new Set([...(nhom.get(k) ?? []), x.paId as number])]);
-  }
-  const ids = ([...nhom.values()].sort((a, b) => b.length - a.length)[0] ?? []).slice(0, 3);
-  assert(ids.length > 0, 'không có PA chờ xác nhận để đo');
+  const x = (chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).find((v) => v.group === 'xac_nhan_pa');
+  assert(x, 'không có PA chờ xác nhận để đo');
   const truoc = soCauSql();
-  const { status, json } = await callHttp('QL', 'POST', '/interventions/xac-nhan-pa-lo',
-    { chung: { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.' }, ds: ids.map((id) => ({ id, ...(conPa.has(id) ? { chon: 'them' } : {}) })) });
+  const { status, json } = await callHttp('QL', 'POST', `/interventions/${x.paId}/xac-nhan-pa`,
+    { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.', ...(x.chonPa ? { chon: 'them' } : {}) });
   const cau = soCauSql() - truoc;
-  console.log(`      (đo ×3: ${ids.length} PA → ${cau} câu, ${(cau / ids.length).toFixed(1)} câu / PA · ok ${json?.ok?.length} · lỗi ${json?.loi?.length})`);
-  assert(status === 200 && json.ok.length === ids.length, `kết quả: ${status} ${JSON.stringify(json)}`);
-  assert(cau <= 45 * ids.length, `${cau} câu cho ${ids.length} PA (> 45 / PA)`);
+  console.log(`      (đo ×3: ${cau} câu)`);
+  assert(status === 200, `kết quả: ${status} ${JSON.stringify(json).slice(0, 300)}`);
+  assert(cau <= 80, `${cau} câu cho một HV (> 80)`);
 });
 
 /*

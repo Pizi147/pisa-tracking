@@ -6,7 +6,6 @@ export const EN_QUY_CHE_YTHUC = {
   'GVCN trả lời trong {hang:tinh_hinh} · kết quả về chuông của bạn': 'Homeroom replies within {hang:tinh_hinh} · result comes to your bell',
   'Hạn {han} ({hang:tinh_hinh}) · lưu xong TVV nhận chuông': (b) => `Due ${b.han} ({hang:tinh_hinh}) · once saved the counsellor is notified`,
   'Trả lời trong {hang:tinh_hinh} · lưu xong TVV nhận chuông': 'Reply within {hang:tinh_hinh} · once saved the counsellor is notified',
-  'Đã xem vẫn đếm · đủ 3 trong 2 tuần thì phải xử lý': 'Seen still counts · 3 within 2 weeks must be handled',
   'Nâng 1 bậc: xong ngay · TVV {tvv} báo PH, hạn {han}': (b) => `Up 1 level: done now · counsellor ${b.tvv} informs parents, due ${b.han}`,
   'Nâng 1 bậc: xong ngay · TVV báo PH, hạn {han}': (b) => `Up 1 level: done now · counsellor informs parents, due ${b.han}`,
   'Quá {n} ngày Head chưa duyệt: giữ quyết định của bạn. TVV nhận việc báo PH sau khi chốt.': (b) => `No Head decision after ${b.n} days: your decision stands. The counsellor gets the parent task once final.`,
