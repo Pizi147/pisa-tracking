@@ -240,12 +240,17 @@ export async function runPrDot19Tests(t: YThucTestKit) {
       ['Head', nguoi("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1")],
       ['Admin', nguoi("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' ORDER BY ur.id LIMIT 1")],
     ];
-    await checkAsync('D19-2d · Công việc ba vai: có / không gửi trước bằng nhau từng byte, không quá 30 lượt mạng, không câu nào gửi thừa', async () => {
+    /* Như request có phiên: lượt quét nền vừa chạy (< 60 s) nên không quét lại; bảng tham chiếu vẫn đọc mới. */
+    const vua = { luc: new Date(Date.now() + 60_000).toISOString(), ngay: demoToday() };
+    const QUET = { 'quet:yeu-cau': vua, 'quet:lenh': vua, 'quet:doi-qua-han': vua, 'quet:lop-trong': vua };
+    /* Admin kiêm GV: chỉ thấy việc Chấm điểm (`xemViec`) — lô 2 không được gửi. Vai GV thêm tạm, gỡ ở cuối. */
+    const kiem = conn.prepare("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'office_admin' ORDER BY ur.id LIMIT 1").get() as any;
+    const vaiThem = conn.prepare("INSERT INTO user_roles (user_id, role_id, branch_id, created_at) SELECT ?, r.id, (SELECT branch_id FROM user_roles WHERE user_id = ? LIMIT 1), '2026-01-05T03:00:00.000Z' FROM roles r WHERE r.key = 'teacher'").run(kiem.id, kiem.id).lastInsertRowid;
+    VAI.push(['Admin kiêm GV', kiem.id]);
+    await checkAsync('D19-2d · Công việc bốn vai: có / không gửi trước bằng nhau từng byte, không quá 30 lượt mạng, không câu nào gửi thừa', async () => {
       const [c, cu] = [mo(), mo(true)];
       const sai: string[] = [];
-      /* Như request có phiên: lượt quét nền vừa chạy (< 60 s) nên không quét lại; bảng tham chiếu vẫn đọc mới. */
-      const vua = { luc: new Date(Date.now() + 60_000).toISOString(), ngay: demoToday() };
-      const MOC = { ...docMoc(null), quet: { 'quet:yeu-cau': vua, 'quet:lenh': vua, 'quet:doi-qua-han': vua, 'quet:lop-trong': vua } };
+      const MOC = { ...docMoc(null), quet: QUET };
       for (const [ten, id] of VAI) for (const nguoiXem of [undefined, 'tat-ca'] as const) {
         const chay = (k: any, moc: unknown = MOC) => voiKetNoi(k, () => chayTrongRequest('GET', () => { if (moc) datMoc(moc); const w = myWork(loadPrincipal(id), { nguoi: nguoiXem }); return [JSON.stringify(w), cauTruocChuaDung()]; })) as [string, string[]];
         chay(cu, null);   // lượt quét nền chạy xong trước khi so
@@ -258,6 +263,86 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         for (const x of thua) sai.push(`${ten} ${nguoiXem ?? 'toi'} gửi thừa: ${x.replace(/\s+/g, ' ').trim().slice(0, 110)}`);
       }
       assert(!sai.length, sai.join('\n      '));
+    });
+    conn.prepare('DELETE FROM user_roles WHERE id = ?').run(vaiThem);
+
+    await checkAsync('D19-2e · một lượt mạng hỏng ở bất kì đâu lúc dựng Công việc: hoặc báo lỗi như cũ, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
+      const [c, cu] = [mo(), mo(true)];
+      const sai: string[] = [];
+      const warn = console.warn; console.warn = () => {};
+      try {
+        for (const [ten, id] of VAI.slice(0, 2)) {
+          const p = loadPrincipal(id);
+          const chay = (k: any) => voiKetNoi(k, () => chayTrongRequest('GET', () => { datMoc({ ...docMoc(null), quet: { ...QUET } }); return JSON.stringify(myWork(p, { nguoi: 'tat-ca' })); })) as string;
+          chay(cu);
+          const dung = chay(cu);
+          await gia.dem(); chay(c);
+          const { luot } = await gia.dem();
+          let ra = 0;
+          for (let k = 0; k < luot; k++) {
+            await gia.cheDo({ http: { ma: 500, n: 1, sau: k } });
+            let w: string | null = null;
+            const e = loiCua(() => { w = chay(c); });
+            if (e && !/status=500/.test(e.message)) sai.push(`${ten} lượt ${k + 1}: ${e.message.slice(0, 120)}`);
+            if (w !== null) { ra++; if (w !== dung) sai.push(`${ten} lượt ${k + 1}/${luot}: nội dung khác`); }
+          }
+          if (!ra) sai.push(`${ten}: không lượt nào hỏng mà vẫn ra — ca vô nghĩa`);
+          await gia.cheDo({});
+        }
+      } finally { console.warn = warn; }
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('D19-2f · hàm nuốt tín hiệu ở câu 1 rồi dừng ở câu 2 → bị bắt; ba chỗ `catch` có thật ném lại tín hiệu', async () => {
+      const { nho } = await import('../platform/nguCanhRequest.ts');
+      const c = mo();
+      const nuot = () => { nho('zz-dot19', () => { try { return doc2(1).length; } catch { return -1; } }); return doc2(2); };
+      const thu = (bat: boolean, fn: () => unknown) => {
+        const cu = process.env.PISA_DONG_BANG_NHO;
+        if (bat) process.env.PISA_DONG_BANG_NHO = '1'; else delete process.env.PISA_DONG_BANG_NHO;
+        try { return voiKetNoi(c, () => chayTrongRequest('GET', fn)); } finally { if (cu === undefined) delete process.env.PISA_DONG_BANG_NHO; else process.env.PISA_DONG_BANG_NHO = cu; }
+      };
+      const e = loiCua(() => thu(true, () => dbMod.docTruoc([nuot, () => doc2(1)])));
+      const kq = [/nuốt tín hiệu/.test(e?.message ?? '') ? '' : `phép kiểm không bắt: ${e?.message}`];
+      kq.push(thu(false, () => { dbMod.docTruoc([nuot, () => doc2(1)]); return nho('zz-dot19', () => doc2(1).length); }) === 1 ? '' : 'giá trị sai nằm lại trong bộ nhớ');
+      const ghiKq = (ten: string, fn: () => unknown) => { let r: unknown; const l = loiCua(() => { r = fn(); }); if (l || r === false) kq.push(`${ten}: ${l?.message ?? 'nhớ nhầm giá trị'}`); };
+
+      const { trangThaiMoSua, KHOA_MO_SUA_LICH_TEST } = await import('../platform/moSuaLichTest.ts');
+      const { quetDoiDenHan } = await import('../classes/phanCongGv.ts');
+      const { duocGiao, giaoKhung } = await import('../worklist/khungViec.ts') as any;
+      const { docViecKhung } = await import('../worklist/khungDoc.ts') as any;
+      const cuMo = conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(KHOA_MO_SUA_LICH_TEST) as any;
+      conn.prepare('INSERT INTO demo_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(KHOA_MO_SUA_LICH_TEST, '{"bat":true}');
+      try {
+        ghiKq('mở sửa lịch Test', () => (thu(true, () => { dbMod.docTruoc([trangThaiMoSua, () => doc2(1)]); return trangThaiMoSua(); }) as any).bat);
+      } finally {
+        if (cuMo) conn.prepare('UPDATE demo_config SET value = ? WHERE key = ?').run(cuMo.value, KHOA_MO_SUA_LICH_TEST); else conn.prepare('DELETE FROM demo_config WHERE key = ?').run(KHOA_MO_SUA_LICH_TEST);
+      }
+      ghiKq('quét đổi phân công', () => thu(true, () => dbMod.docTruoc([() => quetDoiDenHan(), () => doc2(1)])));
+      /* HV thiếu hồ sơ, việc giao cho GV: bảng giao đã nạp, "còn mở" là câu đọc kế. */
+      const hv = (conn.prepare("SELECT id FROM students WHERE status = 'active' AND archived_at IS NULL AND id NOT IN (SELECT id FROM viec_bo_sung_ho_so) ORDER BY id").all() as any[])
+        .find((x) => { try { return docViecKhung('bo_sung_ho_so', x.id).mo; } catch { return false; } });
+      assert(hv, 'dữ liệu mẫu thiếu HV thiếu hồ sơ');
+      const cn = (conn.prepare('SELECT branch_id AS b FROM students WHERE id = ?').get(hv.id) as any).b;
+      const gv = (conn.prepare("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active' AND u.status = 'active' AND ur.branch_id = ? ORDER BY ur.id LIMIT 1").get(cn) as any).id;
+      const pGv = loadPrincipal(gv);
+      conn.prepare("INSERT INTO viec_bo_sung_ho_so (id, phu_trach_id, giao_boi, tao_luc) VALUES (?, ?, ?, '2026-01-05T03:00:00.000Z')").run(hv.id, gv, gv);
+      try {
+        ghiKq('việc khung còn mở', () => thu(true, () => { giaoKhung(); dbMod.docTruoc([() => duocGiao(pGv, 'bo_sung_ho_so', hv.id), () => doc2(1)]); return duocGiao(pGv, 'bo_sung_ho_so', hv.id); }));
+      } finally { conn.prepare('DELETE FROM viec_bo_sung_ho_so WHERE id = ?').run(hv.id); }
+      assert(!kq.some(Boolean), kq.filter(Boolean).join('\n      '));
+    });
+
+    await checkAsync('D19-2g · lô gửi trước hỏng → một dòng cảnh báo có lý do và số câu, không có tham số', async () => {
+      const c = mo();
+      const ghi: string[] = []; const warn = console.warn; console.warn = (...a: unknown[]) => { ghi.push(a.join(' ')); };
+      const SQL = 'SELECT id FROM zz_dot19 WHERE ten = ?';
+      const doc = (x: string) => dbMod.db().prepare(SQL).all(x);
+      try {
+        await gia.cheDo({ http: { ma: 500, n: 1 } });
+        voiKetNoi(c, () => chayTrongRequest('GET', () => dbMod.docTruoc([() => doc('BI-MAT-1'), () => doc('BI-MAT-2')])));
+      } finally { console.warn = warn; await gia.cheDo({}); }
+      assert(ghi.length === 1 && /2 câu/.test(ghi[0]) && /status=500/.test(ghi[0]) && !/BI-MAT/.test(ghi[0]) && !ghi[0].includes(TOKEN), ta(ghi));
     });
     /* ---- Việc 3 · gói dòng ---- */
     check('D19-3a · gói dòng = đọc thường: thứ tự, null, chữ có dấu / nháy / xuống dòng, số lẻ, rỗng; cả qua mạng', () => {

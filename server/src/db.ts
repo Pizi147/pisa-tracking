@@ -19,8 +19,8 @@ const HAN_DOC_MS = 60_000;
 /** Dừng chờ sớm hơn hạn của hàm chừng này để còn kịp trả lời người dùng. */
 const CHUA_TRA_LOI_MS = 500;
 /** Đang hỏi câu cho `docTruoc`: câu đọc đầu tiên chưa có kết quả được ghi vào đây rồi dừng; mọi câu khác (ghi, PRAGMA) cũng dừng, không chạy. */
-let dangGom: CauDoc[] | null = null, daDung = false;
-const dungGom = (): Error => { daDung = true; return DUNG_GOM; };
+let dangGom: CauDoc[] | null = null, soDung = 0;
+const dungGom = (): Error => { soDung++; return DUNG_GOM; };
 const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN_DOC_MS : Math.max(con - CHUA_TRA_LOI_MS, 50); };
 
 /** Gửi một lô vào kho gửi trước — gán trong khối vá bên dưới (dùng chung bộ đếm và `thuong`). */
@@ -289,19 +289,21 @@ export function docTruoc(viec: readonly (() => unknown)[]): void {
     const gui = new Map<string, CauDoc>();
     con = con.filter((v) => {
       const ds: CauDoc[] = dangGom = [];
-      let xong = daDung = false;
+      let xong = false;
+      soDung = 0;
       try { v(); xong = true; } catch { /* dừng ở câu cần đọc, hoặc lỗi thật: lần chạy thật tự báo */ } finally { dangGom = null; }
-      if (xong && daDung) {   // hàm nuốt tín hiệu dừng → có thể đã nhớ giá trị sai
+      const nuot = soDung > (xong ? 0 : 1);   // chạy hết dù đã dừng, hoặc dừng hơn một lần: hàm nuốt tín hiệu → có thể đã nhớ giá trị sai
+      if (nuot) {
         xoaNho();
         if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
       }
       const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
-      if (k === null || xong) return false;
+      if (k === null || xong || nuot) return false;
       gui.set(k, ds[0]);
       return true;
     });
     if (!gui.size) return;
-    try { guiTruoc(bo, [...gui.values()]); } catch { return; }
+    try { guiTruoc(bo, [...gui.values()]); } catch (e) { console.warn(`[turso] gửi trước ${gui.size} câu hỏng, đọc lẻ từng câu: ${(e as Error).message}`); return; }
   }
 }
 

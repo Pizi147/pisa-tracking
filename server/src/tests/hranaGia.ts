@@ -5,7 +5,7 @@
  *   node dist-server/server/src/tests/hranaGia.js <tệp .sqlite> [trễ ms mỗi lượt]      → in `CONG <cổng>`
  *
  * Điều khiển: GET /dem → { luot, noi, cau } từ lần hỏi trước (đếm lại từ 0) · POST /che-do (thân JSON) → `ngatKhiNhan: n` (n lượt tới: ngắt không trả lời),
- * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n }` (n lượt tới: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ).
+ * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ).
  */
 import http from 'node:http';
 import type { Socket } from 'node:net';
@@ -72,7 +72,7 @@ function chayLo(c: Database.Database, buoc: { condition?: unknown; stmt: Cau }[]
   });
 }
 
-const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number } } = {};
+const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number } } = {};
 const noi = new Set<Socket>();
 
 function xuLy(url: string, than: any, r: http.ServerResponse): void {
@@ -138,7 +138,8 @@ const may = http.createServer((q, r) => {
     dem.luot++;
     if (cheDo.ngatKhiNhan) { cheDo.ngatKhiNhan--; q.socket.destroy(); return; }
     if (cheDo.treo) { cheDo.treo--; return; }
-    if (cheDo.http?.n) { cheDo.http.n--; r.statusCode = cheDo.http.ma; r.end('hong'); return; }
+    if (cheDo.http?.sau) cheDo.http.sau--;
+    else if (cheDo.http?.n) { cheDo.http.n--; r.statusCode = cheDo.http.ma; r.end('hong'); return; }
     const tra = () => { try { xuLy(q.url!, JSON.parse(than), r); } catch (e: any) { r.statusCode = 500; r.end(String(e?.stack ?? e)); } };
     /* Đồng hồ Windows chỉ mịn 15 ms: chờ trễ bằng vòng setImmediate, không setTimeout. */
     const cho = () => (performance.now() - batDau >= TRE ? tra() : setImmediate(cho));

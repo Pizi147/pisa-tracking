@@ -1095,9 +1095,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   let lopMap: Map<number, { ct: string | null; mode: string | null }> | null = null;
   const lopCua = (classId: number | null | undefined) => {
     if (!lopMap) {
-      lopMap = new Map();
-      const programmes = allProgrammes();
-      for (const [id, l] of bangLop()) lopMap.set(id, { ct: l.ct, mode: l.ct ? programmes.get(l.ct)?.scoringMode ?? null : null });
+      const programmes = allProgrammes();   // đọc xong mới gán: `docTruoc` có thể dừng giữa chừng
+      lopMap = new Map([...bangLop()].map(([id, l]) => [id, { ct: l.ct, mode: l.ct ? programmes.get(l.ct)?.scoringMode ?? null : null }]));
     }
     return classId ? lopMap.get(classId) ?? null : null;
   };
@@ -1160,7 +1159,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   let gvcnMap: Map<number, number> | null = null;
   const gvcnLop = (): Map<number, number> => {
     if (gvcnMap) return gvcnMap;
-    gvcnMap = new Map();
+    const m = new Map<number, number>();   // đủ mới gán: `can` có thể đọc bảng lớp, `docTruoc` dừng giữa vòng lặp
     const da = phanCongDaNap();
     const ds = da
       ? da.filter((r) => r.isCore && activeAt(r, today) && r.lopStatus === 'active' && (!f.branchId || r.branchId === f.branchId))
@@ -1170,15 +1169,15 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           WHERE ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
             AND c.status = 'active' AND (? IS NULL OR c.branch_id = ?) ORDER BY ta.id`,
       ).all(today, today, f.branchId ?? null, f.branchId ?? null) as any[];
-    for (const r of ds) if (!gvcnMap.has(r.class_id) && can(p, PERMISSIONS.CASE_APPROVE, { classId: r.class_id })) gvcnMap.set(r.class_id, r.user_id);
-    return gvcnMap;
+    for (const r of ds) if (!m.has(r.class_id) && can(p, PERMISSIONS.CASE_APPROVE, { classId: r.class_id })) m.set(r.class_id, r.user_id);
+    return gvcnMap = m;
   };
   /* Đợt 19: lô 2 — đứng trước lần đọc đầu (`docLuot`), sau khi các hàm bảng lớp / GVCN ở trên đã có. */
   const locCm = locCaseMo(p, f.branchId, tatCa);
   const toi = xemNguoiKhac && !tatCa && !caseMoTapChaKhiKiem.tat ? p.userId : null;   // TD-VIEC: "Của tôi" của QL / Quản trị — xem `napCaseMo`
   const locLop: LocCaseMo = f.chiLop ? { lop: [f.chiLop] } : locCm;   // TD-VIEC `chiLop`: tập cha theo lớp (Case của em ghi danh lớp / lượt của lớp) thay tập cha quyền
   const docCaseMo = () => (co('no_plan', 'cause', 'ghi_nhan_xet', 'no_owner') ? napCaseMo(locLop, toi, !caseMoTapChaKhiKiem.tat) : []);
-  if (caTrang) {
+  if (caTrang && !f.chiNhom) {   // Admin kiêm GV vừa bị thu về Chấm điểm: các câu này không ai dùng
     goiYLopBc();
     docTruoc([docLuot, docCaseMo, docXacNhanPa, docNxS, docMiniTest, docUngVien,
       () => lopChoChotLoTrinh(p, f.branchId ?? null, today), docBanGiao, docBanGiaoGv,

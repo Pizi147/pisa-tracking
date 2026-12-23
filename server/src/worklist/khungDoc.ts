@@ -7,6 +7,7 @@
 import { DS_JSON, db, docNho } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { notFound } from '../util.ts';
+import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
 import { CO_PHIEU_SQL, hanKqThiThat, kyNangPhuTrach, tenMonNgan, trangThaiSauThi } from '../../../shared/domain/index.ts';
 import { headCua } from './nguoiNhan.ts';
 import { CN_EM } from './hieuLuc.ts';
@@ -129,4 +130,4 @@ export function docViecKhung(loai: LoaiKhung, id: number): ViecKhung {
 }
 
 /* Rà PTA #2280 (bảo mật 1): `duocGiao` hỏi việc còn mở bằng đúng hàm đọc việc này. */
-datConMo((loai, id) => { try { return docViecKhung(loai, id).mo; } catch { return false; } });
+datConMo((loai, id) => { try { return docViecKhung(loai, id).mo; } catch (e) { if (e === DUNG_GOM) throw e; return false; } });
