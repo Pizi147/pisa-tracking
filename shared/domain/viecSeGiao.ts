@@ -24,6 +24,14 @@ export function xepViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   return [...ds].sort((a, b) => thu.indexOf(a.viec) - thu.indexOf(b.viec) || a.han.localeCompare(b.han));
 }
 
+/** N390: mỗi người nhận một dòng, vai tách khỏi tên. Tên đã mang vai của mình ("GV Lan", "GVCN Lan", "Head Lan") thì giữ vai đó; còn lại theo `vai` của việc. */
+export function nguoiNhan(v: Pick<ViecSeGiao, 'vai' | 'nguoi'>): { vai: string; ten: string }[] {
+  return v.nguoi.map((x) => {
+    const m = /^(GVCN|GV|Head) (?!chi nhánh$)(.+)$/.exec(x);
+    return m ? { vai: m[1], ten: m[2] } : { vai: v.vai, ten: x };
+  });
+}
+
 /** Dòng Bàn giao: GVCN + GV bộ môn cùng hạn đứng một dòng; GV khác hạn (Quản lý đặt hạn riêng cho phiếu GVCN, HV vào lớp mới khác tuần) thì dòng riêng. `gv`: [tên, hạn]. */
 export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, gv: readonly (readonly [string, string])[]): ViecSeGiao[] {
   const ra: ViecSeGiao[] = nguoi.length ? [{ viec: 'Bàn giao', vai, nguoi: [...nguoi], han }] : [];

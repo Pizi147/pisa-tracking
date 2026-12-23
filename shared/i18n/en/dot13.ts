@@ -20,6 +20,8 @@ export const EN_DOT13 = {
   'chờ duyệt Đề nghị bỏ': 'removal request pending',
   'viết lại nội dung': 'rewrite the content',
   'Người nhận': 'Assigned to',
+  'Việc sẽ giao': 'Task to assign',
+  'Thay đổi': 'Change',
   '{chu}, giao {n} việc': '{chu}, {n} tasks assigned',
   'Chuyển lớp và giao {n} việc': 'Transfer class and assign {n} tasks',
   'Chuyển {hv} HV và giao {n} việc': 'Transfer {hv} students and assign {n} tasks',

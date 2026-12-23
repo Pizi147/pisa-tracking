@@ -652,6 +652,12 @@ export async function runPrDot13Tests(t: any) {
     assert(web.includes('const choXem = !dx && !!toClassId && (!xemLop || thieuTuan(xemLop.seGiao, tuan, xemLop.today));') && web.includes('const choXem = canGui.some((r) => chuaXem(r.e.studentId));')
       && web.includes("return !x || !('seGiao' in x) || thieuTuan("), 'nút Chuyển lớp không khoá khi xem trước lỗi / thiếu tuần');
   });
+  check('N390 · hộp giao việc: mỗi người nhận một dòng, vai tách khỏi tên', () => {
+    const n = (vai: string, nguoi: string[]) => dm.nguoiNhan({ vai, nguoi }).map((x: any) => `${x.vai}/${x.ten}`).join(' ');
+    assert(n('GVCN', ['Lan', 'GV Huệ']) === 'GVCN/Lan GV/Huệ', n('GVCN', ['Lan', 'GV Huệ']));
+    assert(n('Lead TVV', ['Lan', 'Huệ']) === 'Lead TVV/Lan Lead TVV/Huệ', 'vai lặp lại ở từng người');
+    assert(n('', ['Lan', 'GVCN Huệ', 'Head Mai', 'Head chi nhánh']) === '/Lan GVCN/Huệ Head/Mai /Head chi nhánh', n('', ['Lan', 'GVCN Huệ', 'Head Mai', 'Head chi nhánh']));
+  });
   check('N367 · "Chỉ chuyển lớp": không sinh việc nào, không chuông giao việc', thu(() => {
     const [sid] = emLop(L), ld = classId('MB FT 102'), T = llt.xemChuyenLop(P.mbManager, sid, ld).tuanChon as string[];
     const truoc = viecThat(sid, L), chuong = one('SELECT MAX(id) n FROM notifications').n ?? 0;

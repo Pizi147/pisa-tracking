@@ -1,8 +1,38 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
-import { ngay, xepViecSeGiao, type ViecSeGiao } from '@shared/domain/index.ts';
+import { useRef, useState, type ReactNode } from 'react';
+import { ngay, nguoiNhan, xepViecSeGiao, type ViecSeGiao } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Modal } from './Drawer.tsx';
 import { useKhoaGiay } from './khoaGiay.ts';
+
+/** Khối bảng nhỏ có tên cột (N390) của hai hộp giao việc. `cot`: tên cột, trống = cột không tên. `kieu` chọn bề rộng cột ở index.css. */
+export function BangHop({ kieu = '', cot, nhan, children }: { kieu?: '' | 'pc-b-doi' | 'pc-b-giu' | 'pc-b-cu'; cot: readonly string[]; nhan?: string; children: ReactNode }) {
+  return (
+    <div className={`pc-b ${kieu}`} role="table" aria-label={nhan ?? cot[0]}>
+      <div className="pc-h" role="row">{cot.map((c, i) => <span key={i} role="columnheader">{c}</span>)}</div>
+      {children}
+    </div>
+  );
+}
+
+/** Dòng ba cột: việc · người (mỗi người một dòng, vai chữ nhạt) · hạn / thời gian / thay đổi. */
+export function DongHop3({ dau, nguoi, cuoi }: { dau: ReactNode; nguoi: readonly { vai?: string; ten: string }[]; cuoi: ReactNode }) {
+  return (
+    <div className="pc-r" role="row">
+      <b role="cell">{dau}</b>
+      <span role="cell">{nguoi.map((n) => <span key={`${n.vai}|${n.ten}`} className="ng">{n.vai && <span className="mo">{dich(n.vai)} </span>}{dich(n.ten)}</span>)}</span>
+      <span role="cell" className="cuoi">{cuoi}</span>
+    </div>
+  );
+}
+
+/** Bảng "Việc sẽ giao". */
+export function BangViec({ viec, homNay }: { viec: readonly ViecSeGiao[]; homNay?: string }) {
+  return (
+    <BangHop cot={[t('Việc sẽ giao'), t('Người nhận'), t('Hạn')]}>
+      {viec.map((v) => <DongHop3 key={`${v.viec}|${v.vai}|${v.han}`} dau={dich(v.viec)} nguoi={nguoiNhan(v)} cuoi={ngay(v.han, homNay)} />)}
+    </BangHop>
+  );
+}
 
 type MoHop = {
   tieuDe: string; viec: readonly ViecSeGiao[];
@@ -13,7 +43,7 @@ type MoHop = {
 };
 
 /**
- * N367 (khung `thiet-ke/v58/bao-giao-viec.html`): thao tác sắp giao việc cho người khác → nói trước việc gì, ai nhận, hạn nào.
+ * N367 (khung `thiet-ke/v63/hop-ten-cot.html`): thao tác sắp giao việc cho người khác → nói trước việc gì, ai nhận, hạn nào.
  * Nút chính khoá 5 giây; "Chỉ …" bấm được ngay; ✕ / Esc / nền = quay lại, chưa lưu gì. Focus vào khung, không vào nút lưu (`useGiuFocus`): Enter liền tay không lưu nhầm.
  */
 function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { onDong: () => void }) {
@@ -29,26 +59,14 @@ function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { o
   };
   const nhan = (giao: boolean, chu: string) => (dang === giao ? t('Đang lưu…') : hong?.giao === giao ? t('Thử lại') : chu);
   return (
-    <Modal open onClose={() => { if (!ban.current) { huy?.(); onDong(); } }} title={tieuDe} width="max-w-[520px]" z="z-[70]"
+    <Modal open onClose={() => { if (!ban.current) { huy?.(); onDong(); } }} title={tieuDe} width="max-w-[556px]" z="z-[70]"
       footer={<>
         <button type="button" className="btn" disabled={dang !== null} onClick={() => void chay(false)}>{nhan(false, chi)}</button>
         <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` (${con})` : ''}</button>
       </>}>
-      <div className="-m-5 px-5 py-2">
-        {/* Danh sách, không phải bảng: hộp không có hàng tiêu đề (khung v58); lưới ba cột cùng cỡ ở mọi dòng. */}
-        <ul className="m-0 list-none p-0 text-sm">
-          {xepViecSeGiao(viec).map((v) => (
-            <li key={`${v.viec}|${v.vai}|${v.han}`} className="grid min-h-11 grid-cols-[116px_minmax(0,1fr)_76px] items-center gap-x-3 border-b py-2 last:border-b-0" style={{ borderColor: 'var(--line)' }}>
-              <span className="whitespace-nowrap font-semibold text-[color:var(--text)]">{dich(v.viec)}</span>
-              {/* Mỗi người một khối: vai liền tên, chỉ xuống dòng giữa hai người; tên quá dài vẫn ngắt trong khối. */}
-              <span className="min-w-0 [overflow-wrap:anywhere]">{v.nguoi.map((x, i) => (
-                <Fragment key={x}>{i > 0 && ' '}<span className="inline-block max-w-full">{`${i ? '' : dich(v.vai)} ${x.startsWith('GV ') ? t('GV {ten}', { ten: x.slice(3) }) : dich(x)}`.trim()}{i < v.nguoi.length - 1 && ','}</span></Fragment>
-              ))}</span>
-              <span className="whitespace-nowrap text-right tabular-nums text-dim">{ngay(v.han)}</span>
-            </li>
-          ))}
-        </ul>
-        {hong && <p role="alert" className="mb-1 mt-2 text-sm text-late">{hong.chu}</p>}
+      <div className="-m-5">
+        <BangViec viec={xepViecSeGiao(viec)} />
+        {hong && <p role="alert" className="pc-hop-p text-late">{hong.chu}</p>}
       </div>
     </Modal>
   );
