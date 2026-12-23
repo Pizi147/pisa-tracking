@@ -1006,7 +1006,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const coVanHanh = !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has('mgmt');
   const docGiaoToi = () => viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: f.nguoi === 'tat-ca', vanHanh: coVanHanh });
   /* Đợt 19 (N385): dựng cả danh sách → câu không chờ nhau đi chung lượt mạng (`docTruoc`; Turso + GET mới chạy). Lô 1: việc giao + bảng dùng chung; lô 2 ở pha đọc bên dưới. */
-  const caTrang = !f.boGiao && !f.chiNhom && !f.chiLop && !f.classIds && p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin');
+  const caTrang = !f.boGiao && !f.chiNhom && !!f.chiLop === !!f.classIds && p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin');
   if (caTrang) docTruoc([docGiaoToi, phanCongDangHoatDong, allProgrammes, lopDayDu, () => caseDangGiu().theoCase.size && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && giuMatVai(), giaoKhung, ghiDeHieuLuc, gioHanLo, tenGhiDeMap, nguoiQuanLy,
     () => hanTai('xu_ly_vi_pham', demoToday()), () => getConfig(KHOA_MOC_BC_PH_VIEC_GV)]);
   const giao = f.boGiao ? [] : docGiaoToi()

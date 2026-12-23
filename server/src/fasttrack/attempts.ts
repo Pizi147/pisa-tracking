@@ -1,7 +1,7 @@
 import { capNhatConOCho } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { ghiSoLuot } from '../phanTich/soNghiaVu.ts';
-import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, db, docGoi, theoLo, theoLoJson, tx } from '../db.ts';
 import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
@@ -100,6 +100,13 @@ export function scoresOf(attemptId: number): ScoreRow[] {
     .all(attemptId) as ScoreRow[]);
 }
 
+/** Đợt 20 Việc 3 (N387): cột của `assessment_scores` cho `docGoi` (nó cần tên cột của `s.*`) — thêm cột vào bảng thì thêm ở đây, phép kiểm DC-6 so với bảng thật. */
+export const COT_DIEM = ['id', 'attempt_id', 'skill', 'raw_score', 'raw_total', 'c1', 'c2', 'c3', 'c4', 'band', 'result_date', 'entered_by', 'entered_at', 'note', 'no_show_period_id', 'no_show_by',
+  'no_show_at', 'no_show_late', 'no_show_settled_at', 'comment', 'examiner_user_id', 'examiner_name', 'nhap_dau_ngay', 'no_show_cu', 'nhom_nguyen_nhan', 'nhan_xet_phu_trach', 'nhan_xet_phu_trach_by',
+  'nhan_xet_phu_trach_at', 'cho_phu_trach_xem'];
+const COT_DIEM_GON = ['attempt_id', 'skill', 'raw_score', 'raw_total', 'c1', 'c2', 'c3', 'c4', 'band', 'comment', 'nhap_dau_ngay', 'nhom_nguyen_nhan', 'cho_phu_trach_xem', 'no_show_period_id', 'no_show_late',
+  'no_show_settled_at', 'no_show_cu', 'no_show_week_start', 'diem_huy'];
+
 /**
  * Điểm của NHIỀU lượt (một tham số JSON — S5), nhớ theo từng lượt trong request GET dưới CÙNG khoá `diem:` của `scoresOf` (TD2-a) —
  * `loadBundle`, hồ sơ HV và `scoresOf` dùng chung một lần đọc. Chỉ lượt có điểm mới có trong Map.
@@ -108,10 +115,8 @@ export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
   const gon = coKhoa(DIEM_GON);
   return nhoTheoId(gon ? 'diem-gon:' : 'diem:', attemptIds, (ids) => {
     const out = new Map<number, ScoreRow[]>();
-    const conn = db();
     theoLoJson(ids, (json) => {
-      for (const r of conn
-        .prepare(gon
+      for (const r of docGoi(gon
           ? `SELECT s.attempt_id, s.skill, s.raw_score, s.raw_total, s.c1, s.c2, s.c3, s.c4, s.band, s.comment, s.nhap_dau_ngay, s.nhom_nguyen_nhan,
                     s.cho_phu_trach_xem, s.no_show_period_id, s.no_show_late, s.no_show_settled_at, s.no_show_cu, ns.week_start AS no_show_week_start,
                     ${DIEM_HUY_SQL} FROM assessment_scores s LEFT JOIN report_periods ns ON ns.id = s.no_show_period_id WHERE s.attempt_id IN (${DS_JSON})`
@@ -119,8 +124,7 @@ export function diemCuaLuot(attemptIds: number[]): Map<number, ScoreRow[]> {
                   nb.full_name AS no_show_by_name, pt.full_name AS nhan_xet_phu_trach_by_name, ${DIEM_HUY_SQL} FROM assessment_scores s
              LEFT JOIN users u ON u.id = s.entered_by LEFT JOIN users g ON g.id = s.examiner_user_id LEFT JOIN users nb ON nb.id = s.no_show_by
              LEFT JOIN users pt ON pt.id = s.nhan_xet_phu_trach_by LEFT JOIN report_periods ns ON ns.id = s.no_show_period_id WHERE s.attempt_id IN (${DS_JSON})`,
-        )
-        .all(json) as (ScoreRow & { attempt_id: number })[]) {
+        gon ? COT_DIEM_GON : [...COT_DIEM, 'entered_by_name', 'examiner_user_name', 'no_show_week_start', 'no_show_by_name', 'nhan_xet_phu_trach_by_name', 'diem_huy'], json) as (ScoreRow & { attempt_id: number })[]) {
         if (!out.has(r.attempt_id)) out.set(r.attempt_id, []);
         out.get(r.attempt_id)!.push(r);
       }
