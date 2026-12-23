@@ -2375,7 +2375,7 @@ function baoPhuTrachS(p: Principal, a: any, comment: string | null, cu: string |
   notify({ nhom: 'viec',
     userId: gv, kind: 'nhan_xet_speaking', title: `Nhận xét Speaking chấm chéo · ${r?.full_name ?? ''} · MT${a.attempt_no}`,
     body: [r?.code, `chấm bởi ${p.fullName}`].filter(Boolean).join(' · '),
-    entityType: 'assessment_attempt', entityId: a.id, dedupKey: `nxs:${a.id}`, duong: attemptHref({ id: a.id, kind: a.kind, classId: a.class_id }),
+    entityType: 'assessment_attempt', entityId: a.id, dedupKey: `nxs:${a.id}`, gop: `nxs:${a.class_id}:${a.attempt_no}`, duong: attemptHref({ id: a.id, kind: a.kind, classId: a.class_id }),
   });
   /* Việc quay lại (người chấm sửa nhận xét) → chuông chưa đọc lại, lên đầu (`notify` chỉ cập nhật chữ khi trùng khoá). */
   conn.prepare('UPDATE notifications SET read_at = NULL, created_at = ? WHERE user_id = ? AND dedup_key = ?').run(nowIso(), gv, `nxs:${a.id}`);

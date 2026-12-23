@@ -233,11 +233,11 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
     const lop = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as any)?.code ?? null : null;
     const ten = [TEN[c.loai], lop].filter(Boolean).join(' · ');
-    const tin = (uid: number, title: string, nhom: NhomTin, duong: string) => {
+    const tin = (uid: number, title: string, nhom: NhomTin, duong: string, tay = false) => {
       if (uid === p.userId) return;
-      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong });
+      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay });
     };
-    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`);
+    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`, true);
     /* Đợt 8 · Việc 2: người vừa mất việc cũng mở thẳng việc (panel "Đã giao cho …"). Về mặc định (`moi` null) thì không còn ghi đè để mở theo khoá → trang Công việc như cũ. */
     if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', moi !== null ? `/cong-viec?viec=${encodeURIComponent(c.khoa)}` : '/cong-viec');
   });

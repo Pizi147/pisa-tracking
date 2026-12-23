@@ -195,7 +195,7 @@ export function chotYeuCau(
         const title = `Đã làm theo yêu cầu, ${ai} chưa trả lời trong hạn · ${meta.nhan}${ve ? ` · ${ve}` : ''}`.slice(0, 200);
         const nhan = new Map<number, string | null>(den.map((u) => [u, duongHead]));
         if (r.nguoi_xin != null) nhan.set(r.nguoi_xin, duongXin());
-        notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}` })));
+        notifyLo([...nhan].map(([userId, duong]) => ({ nhom: 'biet' as const, userId, kind: 'duyet_ket_qua', title, duong, entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`, cuaBan: userId === r.nguoi_xin })));
         continue;
       }
       /* #6 (rà 11/11 G3-7): Duyệt đề xuất Ý thức có tin RIÊNG "Cần làm" (`baoSauDuyetDeXuat`) — không gửi thêm tin chung "Đã duyệt" (Để biết). */
@@ -211,7 +211,7 @@ export function chotYeuCau(
           /* N170 (PTA 08/12): Đề nghị bỏ hết hạn duyệt = bước vẫn phải làm → chuông như bị từ chối (không loại chuông mới). */
           userId: r.nguoi_xin, kind: trangThai === 'tu_choi' || (r.loai === 'bo_phoi_hop' && trangThai === 'tu_dong' && lyDo === LY_DO_HET_HAN_BO) ? 'duyet_tu_choi' : 'duyet_ket_qua',
           title: `Yêu cầu ${meta.nhan}${ve ? ` · ${ve}` : ''} · ${ketQua}`.slice(0, 200),
-          entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`,
+          entityType: 'yeu_cau_duyet', entityId: r.id, dedupKey: `duyet_ket_qua:${r.id}`, cuaBan: true,
           duong: duongXin(),
         });
       }
@@ -889,7 +889,7 @@ export function suaTraLoi(p: Principal, id: number, traLoi: unknown) {
       const hv = tenHocVien(conn, yc.hoc_vien_id);
       notify({ nhom: 'biet',
         userId: yc.nguoi_xin, kind: 'duyet_ket_qua', title: `Head đã sửa câu trả lời · ${meta.nhan}${hv ? ` · ${hv}` : ''}: ${tl}`.slice(0, 200),
-        entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `sua_tra_loi:${id}:${luc}`,
+        entityType: 'yeu_cau_duyet', entityId: id, dedupKey: `sua_tra_loi:${id}:${luc}`, cuaBan: true,
       });
     }
     writeAudit({ actorUserId: p.userId, action: 'request.answer_edit', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: meta.nhan,
@@ -1011,11 +1011,11 @@ function baoHuy(conn: any, p: Principal, yc: any, def: DinhNghiaLoai, docViecMoi
     const ve = tenVe(yc, hv);
     const r = conn.prepare(`SELECT y.loai, y.nguoi_xin, y.hoc_vien_id, ${COT_DICH_THE} FROM yeu_cau_duyet y WHERE y.id = ?`).get(yc.id);
     notify({ nhom: 'biet', userId: yc.nguoi_xin, kind: 'duyet_ket_qua', duong: duongNguoiXin(r), title: `Head đã huỷ, đang chờ duyệt lại · ${metaCua(yc.loai).nhan}${ve ? ` · ${ve}` : ''}`.slice(0, 200),
-      entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}` });
+      entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}`, cuaBan: true });
   }
   notifyLo([...den].map(([u, duong]) => ({ nhom: 'biet' as const, userId: u, kind: 'duyet_ket_qua', duong,
     title: `Head huỷ quyết định · ${metaCua(yc.loai).nhan}${hv ? ` · ${hv}` : ''} · ${def.huyThanhDong ? 'lần xử lý về như cũ' : 'chờ duyệt lại'}`.slice(0, 200),
-    entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}` })));
+    entityType: 'yeu_cau_duyet', entityId: yc.id, dedupKey: `duyet_huy:${yc.id}${duoi}`, cuaBan: u === yc.nguoi_xin })));
   conn.prepare('UPDATE notifications SET dedup_key = dedup_key || ? WHERE read_at IS NOT NULL AND dedup_key IN (SELECT value FROM json_each(?))').run(duoi, khoa);
   conn.prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key IN (SELECT value FROM json_each(?))').run(khoa);
 }
