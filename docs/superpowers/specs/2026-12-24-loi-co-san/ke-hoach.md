@@ -16,7 +16,7 @@
 |---|---|---|---|
 | **22a** | Sáu lỗi ở máy chủ (Việc 1–6) | `students/dongLuuTru.ts`, `duyet/loaiYeuCau.ts`, `duyet/deXuatSua.ts`, `classes/classes.ts`, `classes/daiChuyenLop.ts`, `worklist/theoDoiViec.ts`, `platform/accounts.ts`, `DaiChuyenLop.tsx`, ô SĐT ở form đăng ký; `prDot22a.tests.ts` | Đợt 16, 18 vào main |
 | **22b** | Hoàn tác Chốt Cuối khoá, ô Tuần (Việc 7, 8) | `classes/hoanTacLenh.ts`, `classes/hoanTacChuyenNgay.ts`, `CuoiKhoaLop.tsx`, `chuyenLopChung.tsx` (`OTuan`); `prDot22b.tests.ts` | cùng lúc 22a |
-| **22c** | Bốn lỗi giao diện (Việc 9–12), rồi gộp cả đợt, nộp | `GvCham.tsx`, `DanhSachHvLop.tsx`, bảng Mock Test ở Tổng kết, `ChuyenLopPanel.tsx`, `classes/mocChuyen.ts`; `prDot22c.tests.ts` | cùng lúc 22a |
+| **22c** | Bốn lỗi giao diện (Việc 9–12), rồi gộp cả đợt, nộp | `GvCham.tsx`, `DanhSachHvLop.tsx`, bảng Mock Test ở Tổng kết, `DanhSachViec.tsx`, `ChuyenLopPanel.tsx`, `classes/mocChuyen.ts`; `prDot22c.tests.ts` | cùng lúc 22a |
 
 - Mỗi phần một phiên: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-22a`, `dot-22b`, `dot-22c`.
 - Ba phần không chung tệp code. Tệp chung `run.ts`, `shared/i18n/en.ts` chỉ thêm dòng. Cần sửa tệp của phần khác thì nhắn PTA trước.
@@ -105,6 +105,8 @@ Thay tên trùng HV thật trong chú thích và dữ liệu thử ở `attempts
 ### Việc 11 · Chip SOS tràn mép bảng Mock Test ở Tổng kết
 
 "SOS 3 · L, R, W" tràn mép phải (K9). Nới cột hoặc cho chip xuống dòng trong ô; không cắt chữ. Ảnh ở 1440 và 1280.
+
+Cùng lỗi ở Công việc 1440: chip "→ RP 1.1" cạnh tên HV dài bị cắt mép phải (phiên Đợt 14 thấy 24/12). Cho tên ngắn lại, chip giữ nguyên chữ. Tệp `DanhSachViec.tsx` thêm vào phần 22c.
 
 ### Việc 12 · Chuyển lớp: "Lưu đè" chính mình
 
