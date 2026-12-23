@@ -12,7 +12,7 @@ Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · m
 | dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong `1cc3ccadf`, PTA rà đạt, đo tốc độ 98 / 98. Chờ lượt check và lời chủ SP cho ba câu. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | PR 3307 mở, sha `25992acc8`. Chờ chủ SP duyệt ảnh |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
-| PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Chờ PTA báo Đợt 13 vào main (làm phần 8), rồi Đợt 14 (đồng bộ trang khác) |
+| PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Đầu nhánh `2a047e85e`. Chờ PTA báo Đợt 13 vào main kèm số PR (làm phần 8), rồi Đợt 14 (đồng bộ trang khác). Hỏi lượt trước khi check đầy đủ. Đừng dọn worktree `giao-dien-dong-bo`: nhánh chưa đẩy, thư mục `.superpowers/do-truoc` giữ số đo "trước" cho bước 5. Tệp bàn giao trong worktree đó: `docs/superpowers/specs/2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md` |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chờ chủ SP cho chạy lệnh lịch MT trên dữ liệu thật |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
 
