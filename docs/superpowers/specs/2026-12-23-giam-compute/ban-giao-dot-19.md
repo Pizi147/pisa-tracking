@@ -1,6 +1,6 @@
 # Bàn giao Đợt 19 · Phần 1 (N385)
 
-Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc một commit, chưa push, chưa PR. Đã gộp main `159aacf5e` (có Đợt 17); check đầy đủ đạt ở `ba8ea7ece`, trừ bước `sqld` (xem Phép kiểm).
+Nhánh `claude/dot-19-doc-database-26b6f9`, gốc `8f575ff84`. Mỗi việc một commit. Đã gộp main `0c6649839` (có Đợt 17). Kết quả check ở mục Phép kiểm; bước `sqld` chưa chạy được.
 
 | Việc | Commit | Đã làm |
 |---|---|---|
@@ -110,7 +110,7 @@ Phép kiểm D19-5a đến 5d. Mỗi lần nối lại ghi một dòng log `[tur
 - `prDot19`: 24 phép, mỗi việc đều thấy đỏ trước khi viết code.
 - Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt.
 - Sau khi sửa theo rà: 23 tệp phép kiểm có chạm phần vừa sửa, một tiến trình, 474 + 1.218 + 475 phép đạt, 0 đỏ (mỗi lượt đều kèm phần viết thẳng của `run.ts`). Lượt này chạy trước khi gộp main.
-- Check đầy đủ ở `ba8ea7ece`, từng bước của `npm run check` chạy tay, hai tiến trình một lúc: mọi bước EXIT 0; ba nhóm 3.503 + 2.642 + 2.348 phép, tốc độ 98 phép, 0 đỏ. Bước `sqld` EXIT 0 nhưng là BỎ QUA.
+- Check đầy đủ ở `87c62ee31`, từng bước của `npm run check` chạy tay, hai tiến trình một lúc: ba nhóm 3.503 + 2.642 + 2.348 phép, tốc độ 98 phép, 0 đỏ; `sqld` EXIT 0 nhưng là BỎ QUA; `kiem-trao-doi-ph` EXIT 1 vì chữ "lệnh" trong một thông báo lỗi mới. Đã đổi chữ đó, rồi chạy lại build, bảy tệp phép kiểm liên quan (709 phép), tsc web và cả chín bước quét: EXIT 0. Không chạy lại ba nhóm và tốc độ sau khi đổi chữ.
 - `tocDo`: 98 phép đạt.
 - `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
 

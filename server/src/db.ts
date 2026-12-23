@@ -27,7 +27,7 @@ const LUONG_DA_BO = /stream not found|STREAM_EXPIRED|stream has expired/i;
  */
 const dangGiaoDich = new WeakSet<object>();
 /** Gọi trước mỗi lệnh ghi: giao dịch đã mất mà luồng còn sống thì câu kế tiếp (kể cả `BEGIN` của `tx` lồng) sẽ chạy được và ghi lẻ một phần — ném lỗi thay vì ghi. */
-const chanGhiLe = (conn: unknown): void => { if (dangGiaoDich.has(conn as object)) giaoDichConKhong(conn as Database.Database, 'trước lệnh ghi'); };
+const chanGhiLe = (conn: unknown): void => { if (dangGiaoDich.has(conn as object)) giaoDichConKhong(conn as Database.Database, 'trước câu ghi'); };
 /** Chạy `lam`; luồng đã mất từ trước thì nối lại và chạy lại MỘT lần. Không bao giờ nối lại trong giao dịch: phần đã ghi mất theo luồng, phải báo lỗi. */
 function quaLuongMat<T>(conn: unknown, lam: (lai: boolean) => T, chuaChay = (e: unknown) => LUONG_DA_BO.test(String((e as Error)?.message))): T {
   try { return lam(false); } catch (e) {
