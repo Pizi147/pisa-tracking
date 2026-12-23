@@ -12,13 +12,13 @@ Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR, chưa chạy check
 | 5 · N360 | `9821f7217` | Năm cảm xúc cho bình luận |
 | 6 · N369 | `fcdec738f`, `3314b2828` | Ảnh đại diện: đổi, cắt, bỏ, Hoàn tác |
 | 4 · N368 ④ | `e52cfca47` | GV tìm và xem hồ sơ HV lớp khác cùng chi nhánh, chỉ xem |
+| 2b · N388 ① | `64b04ea2f` | Đầu cột Báo cáo PH ghi người đang được giao |
 
-## Cần chủ SP quyết
+## Chủ SP đã quyết (N388, 23/12 tối: "duyệt hết nhé")
 
-- **Quyền xem rộng hơn trước.** N368 ④ cho GV cùng chi nhánh đọc cả Phối hợp SOS, tuyến việc và lộ trình của HV lớp khác. Trước đây N287 và N295 ㉖ chặn. Đã làm theo N368 ④ vì là lời mới hơn; ba phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn. Khuyến nghị: giữ.
-- **GV chỉ xem thấy email và ngày sinh HV**, như GV bộ môn hiện nay; không thấy số điện thoại. Khuyến nghị: giữ.
-- **HV cũ, GV vào lớp sau ngày HV rời:** hiện thấy tên nhưng tên không bấm được. Việc 4 nay cho GV đó xem hồ sơ nếu HV còn ở cùng chi nhánh. Khuyến nghị: cho bấm trong trường hợp đó, làm ở đợt sau.
-- **Đầu cột tab Báo cáo PH sau khi đổi người** vẫn ghi tên GV cũ (người theo luật), chỉ ô Phụ trách trong panel ghi người đang được giao. Khuyến nghị: đầu cột ghi người đang được giao.
+- **Đầu cột tab Báo cáo PH:** ghi người đang được giao. Đã làm, `64b04ea2f`. Cột hai người mà đổi một thì "A, B" thành "C, B"; giao cho người đã có trong cột thì ghi một lần; "Bạn" chỉ khi cột có đúng một người và là người xem. Tab Báo cáo và Theo dõi Báo cáo PH dùng chung một hàm (`nguoiDangGiu`), quyền viết không đổi.
+- **GV cùng chi nhánh xem HV lớp khác:** giữ như đã làm. Đọc được Phối hợp SOS, tuyến việc, lộ trình, email, ngày sinh; không thấy số điện thoại, không sửa được gì. Ba phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn.
+- **HV rời lớp trước ngày GV vào:** cho bấm mở hồ sơ nếu HV còn cùng chi nhánh. KHÔNG làm ở đợt này, để đợt sau.
 
 ## Đường GET mở cho GV cùng chi nhánh (Việc 4)
 
@@ -87,6 +87,7 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 
 - `prDot14`, `prN83Bc`, `prBaoCaoPh` chạy lại sau khi sửa sáu lỗi bấm thử (`0bb77efdb`): đạt. `prDot14` lần đầu đỏ ca D14-4a vì phép kiểm gọi sai đường `/classes/:id` (đúng là `/classes/:id/overview`); sửa phép kiểm, code không đổi.
 - **Bộ đo tốc độ (`tocDo`) chạy riêng sau khi sửa: 98 / 98 đạt, không nâng trần.** Số câu SQL / trần: `/classes/3/bao-cao-ph` Head 8 / 14, Quản trị và Admin 8 / 15, GVCN và GV bộ môn 7 / 15; lớp 6 Head 8 / 16, Quản trị 8 / 17; `/bao-cao-ph/phan` cao nhất 10 / 15; Theo dõi một lớp (Admin) 8 / 17. Bộ đo không có vai GV cũ được giao thêm phần, nên đường đó chưa có số.
+- **Sau N388 ①:** `prDot14` (ca mới D14-2f, đã thấy đỏ trước khi sửa), `prN234`, `prN83Bc`, `prBaoCaoPh` đạt; bộ đo tốc độ chạy lại 98 / 98, không nâng trần. Tab Báo cáo PH: GVCN, GV bộ môn 7 → 8 câu (trần 15), TVV 7 → 8 (trần 12), Head, Quản trị, Admin vẫn 8. Danh sách lớp ở Theo dõi: 3 → 4 (trần 13). Thêm một câu chung, không tăng theo cột hay HV.
 - Các tệp phép kiểm liên quan khác chưa chạy lại sau `0bb77efdb`: chờ lượt check đầy đủ.
 - Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
 - Nâng cấp cấu trúc trên bản chép: mã 0, giữ đủ dữ liệu.
