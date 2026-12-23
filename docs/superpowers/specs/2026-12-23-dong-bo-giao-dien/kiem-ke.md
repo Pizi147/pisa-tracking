@@ -126,8 +126,11 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 8. Khung thi thật: Hoàn tác của "Học tiếp" có đổi lớp dùng bản chụp `dao` máy chủ trả về lúc lưu; mở lại trang thì chỉ còn đường sửa lựa chọn. Muốn Hoàn tác được sau khi mở lại thì máy chủ phải giữ bản chụp.
 9. Tuần thi thật của từng kỹ năng (N383): hồ sơ HV đã bỏ tuần gốc, nhưng dòng của MỘT kỹ năng vẫn ghi tuần của cả lượt. Câu đọc `attempt_skills` ở `server/src/students/profile.ts` không lấy `planned_period_id`, nên web không biết kỹ năng thi bù tuần nào. Máy chủ gửi thêm tuần theo kỹ năng (Đợt 18) thì web ghi ở khung đọc, chấm trên biểu đồ và chữ khi rê chuột (`DiemKyNang.tsx`, `BieuDoHaiDuong.tsx`).
 
+**PTA trả lời 23/12:** ý 4 đã vào `DESIGN.md` dòng NH2 trên main, không sửa lại ở nhánh; ý 5, 7, 8 vào Việc để sau của `plan.md`, web giữ như đang làm; ý 6 làm ở nhánh này (dòng đầu mục dưới); ý 9 thuộc Đợt 18a.
+
 ## Để làm ở Bước 4 (thấy khi dựng Hồ sơ HV)
 
+- Sau khi kéo Đợt 13, 14 về (ý 6): đổi tên tab thành "Hành trình" ở `HO_SO_TAB_LABEL` và `shared/huongDan/`, bỏ chỗ nói tới khối "Các lộ trình", cả bản tiếng Anh. Trang khác dùng `HO_SO_TAB_LABEL` thì ghi vào `khop-khac.md`.
 - 4.1 (N375): chụp mỗi loại panel việc trước và sau, để thấy panel công việc không đổi ngoài hai đề xuất đã duyệt.
 - 4.2 (N374): không sửa hình `XacNhanPaLo.tsx`, phần xử lý vi phạm chung của `LoYThucPanel.tsx`, `LoXacNhan` trong `BangPhoiHop.tsx`, `PanelBaoPhNhieu.tsx`, `KhoiEmBaoPh.tsx`: Đợt 16 gỡ. Vẫn đồng bộ `KhaiBacLoPanel.tsx`, `BanGiaoPanel.tsx`, `PanelXetKyVong.tsx`, `HopChoDuyet.tsx`.
 - Biểu tượng theo loại việc: ĐÃ CHỐT dùng bộ của Công việc (`IconNhom`, `DUONG_IC`) ở mọi trang, không đổi `DUONG_IC`. Chủ SP 23/12 về "Cần chú ý": "mấy cái icon ở chỗ cần chú ý có ý nghĩa gì nhỉ? dùng cái gì nó chuẩn chỉnh hơn được không? và hợp lý hơn? theo icon của công việc?". Phao, tam giác, cờ của mockup v57 đã bỏ; mockup lệch chỗ này là cố ý (ghi vào `khop-khac.md`).
