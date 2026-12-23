@@ -33,7 +33,6 @@ export const EN_VI_PHAM_B = {
   'có lần {nhan} chưa thực hiện — gộp vi phạm vào lần đó': 'has {nhan} not carried out yet — add the violations to it',
   'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.': 'The student has an unfinished action — add new violations to it.',
   /* N384: tối đa 8 mục một lần; có lần còn dở thì lô không chọn hộ. */
-  'có lần {nhan} chưa xong, mở riêng HV để chọn': 'has unfinished {nhan}, open the student to choose',
   'Mỗi lần xử lý tối đa 8 vi phạm.': 'Up to 8 violations per action.',
   'Vi phạm mới': 'New violations',
   'Vi phạm mới · {n}': 'New violations · {n}',

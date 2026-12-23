@@ -1662,7 +1662,7 @@ api.get('/classes/:id/y-thuc', requireAuth, wrap((req) => {
   const b = bangYThucLop(p, pInt(req, 'id'));
   return { ...b, chuoiTuyen: tuyenSvc.chuoiYThucLop(p, b) };   // v31 a1: tóm tắt tuyến các dòng còn mở — cùng lời gọi
 }));
-/** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào làm được hành động nào (lý do khi không). */
+/** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào xác nhận cấp bậc được (lý do khi không). */
 api.get('/classes/:id/y-thuc/lo', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return loYThucSvc.loYThucLop(principalOf(req), pInt(req, 'id'));
@@ -1680,11 +1680,7 @@ api.post('/classes/:id/xep-lich', requireAuth, wrap((req) => {
   return xepLichLopSvc.ganXepLich(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 api.post('/classes/:id/xep-lich/hoan-tac', requireAuth, wrap((req) => xepLichLopSvc.hoanTacXepLich(principalOf(req), pInt(req, 'id'))));
-/** OV-13d: ba hành động theo lô — mỗi em một giao dịch, kết quả từng em (`em[].ok` / `loi`). */
-api.post('/classes/:id/y-thuc/lo/xu-ly', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return loYThucSvc.loXuLy(principalOf(req), pInt(req, 'id'), yThucBody(req));
-}));
+/** OV-13d: Xác nhận cấp bậc nhiều HV — mỗi em một giao dịch, kết quả từng em (`em[].ok` / `loi`). */
 api.post('/classes/:id/y-thuc/lo/cap-bac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return loYThucSvc.loCapBac(principalOf(req), pInt(req, 'id'), yThucBody(req));

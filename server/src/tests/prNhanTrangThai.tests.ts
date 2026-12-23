@@ -144,9 +144,9 @@ export async function runPrNhanTrangThaiTests(t: { check: any; assert: any; conn
     assert(!lap({ cauDau: '**HV 01** chưa đạt kỳ vọng sau **MT1**.', dong: [] }, em, dau), 'GIỮ: SOS / Test — câu đầu mang kết quả, lượt');
     const kh = doc('web/src/modules/congViec/KhoiEmBaoPh.tsx');
     assert(/!tran && !boLap && /.test(kh) && /boLap && d\.nhan === 'Lớp mới'/.test(kh) && /\{!boLap && <span/.test(kh), 'MoTaEmBaoPh ẩn câu đầu, dòng Lớp mới, tên đầu ô khi boLap');
-    assert(/dauLop=\{laChuyenLop && !tron \?/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm chỉ truyền lớp khi dòng 2 ghi "Chuyển lớp · A → B"');
+    assert(/dauLop=\{\{ lopCu: /.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'panel nhóm truyền lớp chung của dòng 2 "Chuyển lớp · A → B"');
     /* N312 ③: dòng "Vào lớp" chỉ khi tuần của HV khác tuần chung ở đầu panel. */
     assert(/boTuan && d\.nhan === 'Vào lớp'/.test(kh) && /boTuan=\{!!dauLop\?\.tuan && em\.tuan === dauLop\.tuan\}/.test(kh)
-      && /tuan: tuanChinh \} : null\}/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'bỏ dòng "Vào lớp" khi trùng tuần chung');
+      && /tuan: tuanChinh \}\}/.test(doc('web/src/modules/congViec/PanelBaoPhNhieu.tsx')), 'bỏ dòng "Vào lớp" khi trùng tuần chung');
   });
 }

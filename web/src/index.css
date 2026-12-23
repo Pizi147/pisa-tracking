@@ -2780,7 +2780,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* N171 (mockup v35 `bao-ph-lo`): Trao đổi với PH theo lô — mỗi HV một dòng gọn (dấu bấm được · tên · kết quả ngắn · ˅), mở = Mô tả + ô Kết quả riêng + Xong. */
   .lo-ds { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
   .lo-hv { border-top: 1px solid var(--line); }
-  /* N252 (khuôn "Mô tả chung + Sửa riêng" của LoYThucPanel): Kết quả chung của nhóm — khung như danh sách HV, ngay trên danh sách; ô tick thay dấu ○ ở HV đưa vào được. */
+  /* N252: Kết quả chung của nhóm — khung như danh sách HV, ngay trên danh sách; ô tick thay dấu ○ ở HV đưa vào được. */
   .lo-chung { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
   .lo-chung textarea { min-height: 72px; resize: vertical; }
   .lo-chon { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--accent); }
@@ -2812,9 +2812,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @media (max-width: 639px) { .lo-tieu { display: none; } }
   .lo-ngan { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
   .lo-hv.xong .lo-ngan { display: block; color: var(--text-dim); }
-  .lo-ngan .so { margin-right: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .lo-kn { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; border: 1px solid rgb(var(--soon-line-rgb));
-    background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 600; }
   .lo-khac { font-weight: 600; color: rgb(var(--soon-rgb)); }
   .lo-chev { width: 16px; height: 16px; fill: none; stroke: var(--text-dim); stroke-width: 1.6; transform: rotate(90deg); transition: transform .15s; }
   .lo-hv.mo .lo-chev { transform: rotate(-90deg); }

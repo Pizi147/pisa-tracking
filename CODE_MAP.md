@@ -305,7 +305,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Một cửa trạng thái mọi em | `server/src/yThuc/trangThai.ts` (`trangThaiYThuc`, `emCuaLop`) |
 | Ghi / sửa / xoá vi phạm, ghi nhiều | `server/src/yThuc/violations.ts` (`recordViolations`) · `web/src/modules/yThuc/{RecordViolationPanel,ChiTietViPham,DeleteViolationConfirm}.tsx` (xoá: `xoaViPham` một hàm) |
 | Xác nhận xử lý · Khai bậc · Đề xuất · Đã thực hiện · Thu hồi | `server/src/yThuc/xuLy.ts` (`thuHoiXuLy`, `suaXuLy`) · `web/src/modules/yThuc/{XacNhanXuLyPanel,KhaiBacPanel,XuLyDaXong,GopViPham}.tsx` · `khoiPhucLan.ts` |
-| Nhiều em cùng lúc ở mức lớp (lô) | `server/src/yThuc/lo.ts` (`loXuLy`, `loCapBac`) · `web/src/modules/yThuc/{LoYThucPanel,KhaiBacLoPanel}.tsx` |
+| Xác nhận cấp bậc nhiều HV ở mức lớp (xử lý vi phạm: từng HV, N374) | `server/src/yThuc/lo.ts` (`loCapBac`) · `web/src/modules/yThuc/KhaiBacLoPanel.tsx` |
 | Tab Ý thức lớp · tab Ý thức HV | `server/src/yThuc/board.ts` (`bangYThucLop`) · `web/src/modules/yThuc/{ClassYThucCard,StudentYThucSection}.tsx` |
 | Thang, nhãn vi phạm, panel chung | `web/src/modules/yThuc/{ThangYThuc,NhanViPham,panelYThuc}.tsx` · kiểu `web/src/modules/yThuc/kieu.ts` |
 | Phối hợp SOS (GVCN sau Mock có SOS) | `server/src/yThuc/phoiHop.ts` (`confirmCoordination`, `docBanChup`, `moLaiCoordination`) · `PhoiHopSosSection.tsx` (`TheSos`) · hạn `shared/domain/sos.ts` (`hanPhoiHop`) |

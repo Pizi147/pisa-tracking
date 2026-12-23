@@ -27,7 +27,6 @@ import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
-import { LoYThucPanel, type ViecLo } from './LoYThucPanel.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -37,6 +36,7 @@ import { useKhoiPhucLan } from './khoiPhucLan.ts';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
+const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => x.KhaiBacLoPanel));
 const PanelDuyet = lazyHop(() => import('../duyet/HopChoDuyet.tsx').then((x) => x.PanelDuyet));
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
@@ -83,7 +83,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const viecLop = useViecLop(classId);
   const chonN = useChonNhieu();
   const lo = useApi<BangLo>(chonN.bat ? `/classes/${classId}/y-thuc/lo` : null, [chonN.bat, classId]);
-  const [loMo, setLoMo] = useState<{ viec: ViecLo; ids: number[] | null } | null>(null);
+  const [loMo, setLoMo] = useState<{ ids: number[] | null } | null>(null);   // Xác nhận / sửa cấp bậc: HV đã chọn, null = cả lớp
   const [baoPh, setBaoPh] = useState<{ viecId: number; studentId: number; ten: string; han: string } | null>(null);
   const [duyet, setDuyet] = useState<{ id: number; thuHoi: boolean; moSan: 'duyet' | 'tu-choi' } | null>(null);
   /* TINH-HINH: hộp nhỏ Báo / Hỏi tình hình · Sửa — neo nút vừa bấm. */
@@ -115,7 +115,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (moGi === 'cap-bac') {
       /* KHAI-BAC-LO: không kèm `em` → mọi em của lớp (⋯ "Xác nhận / sửa cấp bậc"). */
       const em = (params.get('em') ?? '').split(',').map(Number).filter((x) => x > 0);
-      setLoMo({ viec: 'cap-bac', ids: em.length ? em : null });
+      setLoMo({ ids: em.length ? em : null });
     }
     if (moGi || params.get('loc')) {
       const p = new URLSearchParams(params); p.delete('mo'); p.delete('xl'); p.delete('loc'); p.delete('em');
@@ -150,8 +150,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   if (!d || !tra) return <Skeleton rows={4} />;
 
   /* OV-13d: em chưa xác nhận cấp bậc (em mới vào web) — ô chọn hiện khi Chọn nhiều. */
-  const daChon = (lo.data?.em ?? []).filter((x) => chonN.chon.has(x.studentId));
-  const dem = (v: ViecLo) => daChon.filter((x) => (v === 'xu-ly' ? x.xuLy : x.capBac).duoc).length;
+  const soCapBac = (lo.data?.em ?? []).filter((x) => chonN.chon.has(x.studentId) && x.capBac.duoc).length;
   const batLs = (sid: number) => setMoLs((c) => { const n = new Set(c); if (n.has(sid)) n.delete(sid); else n.add(sid); return n; });
   /* "Lịch sử của em ›" (hộp thang): mở lịch sử của em tại chỗ rồi cuộn tới dòng em. */
   const moLichSu = (sid: number) => { setMoLs((c) => new Set(c).add(sid)); requestAnimationFrame(() => cuonToi(document.getElementById(`yt-em-${sid}`))); };
@@ -505,7 +504,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
               {/* ⋯ Xác nhận / sửa cấp bậc · Chọn nhiều — menu neo ngay dưới nút (N250). */}
               {d.canManage && (
                 <MenuDong lopNut="btn h-9 min-w-[36px] max-sm:h-11 max-sm:min-w-[44px]" muc={[
-                  { key: 'cap-bac', nhan: t('Xác nhận / sửa cấp bậc'), onChon: () => setLoMo({ viec: 'cap-bac', ids: null }) },
+                  { key: 'cap-bac', nhan: t('Xác nhận / sửa cấp bậc'), onChon: () => setLoMo({ ids: null }) },
                   { key: 'chon-nhieu', nhan: chonN.bat ? t('Tắt chọn nhiều') : t('Chọn nhiều'), onChon: chonN.batTat },
                 ]} />
               )}
@@ -554,11 +553,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
       )}
 
       <ThanhChonNhieu chon={chonN}
-        viec={[
-          { key: 'xu-ly', nhan: t('Xác nhận xử lý · {n}', { n: dem('xu-ly') }), chinh: true, tat: !dem('xu-ly') },
-          { key: 'cap-bac', nhan: t('Xác nhận cấp bậc · {n}', { n: dem('cap-bac') }), tat: !dem('cap-bac') },
-        ]}
-        onViec={(k) => setLoMo({ viec: k as ViecLo, ids: [...chonN.chon] })} />
+        viec={[{ key: 'cap-bac', nhan: t('Xác nhận cấp bậc · {n}', { n: soCapBac }), chinh: true, tat: !soCapBac }]}
+        onViec={() => setLoMo({ ids: [...chonN.chon] })} />
       {vpMo && (
         <HopNeo neo={vpMo.neo} nhan={t('Chi tiết vi phạm')} onNgoai={() => setVpMo(null)}>
           {(() => {
@@ -579,7 +575,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
         </HopNeo>
       )}
       {loMo && (
-        <LoYThucPanel classId={classId} lop={d.classCode} viec={loMo.viec} studentIds={loMo.ids}
+        <KhaiBacLoPanel classId={classId} lop={d.classCode} studentIds={loMo.ids}
           onClose={() => setLoMo(null)} onDone={lamMoi} />
       )}
       {baoPh && (

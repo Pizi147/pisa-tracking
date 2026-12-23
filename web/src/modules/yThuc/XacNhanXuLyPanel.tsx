@@ -95,7 +95,7 @@ type Cach = 'nang' | 'giu' | 'vuot' | 'ngoai';
  * · Ngày * (ô ngày gõ được) · Người * · Mô tả * · nút chính; "Đề xuất QL duyệt" là nút chữ); Bối cảnh: Lần trước · Bậc tiếp theo; chân trạng thái lưu.
  */
 export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem, vuaGhi = false, vaoLan, lop, dau: dauTai, classId, onClose, onDone, onKhai, onTiep }: {
-  studentId: number | null; /** N126 ⑲: 'giu' = mở sẵn "Không nâng" (lối từ panel lô). */ cheDo?: 'xu-ly' | 'de-xuat' | 'giu';
+  studentId: number | null; cheDo?: 'xu-ly' | 'de-xuat';
   /** Rà 11/11 G3-6: mở từ dòng Đã xem — vi phạm đó tick sẵn (cùng tick mặc định), nằm ở "Cũ hơn" thì mở sẵn nhóm đó. */
   tickThem?: readonly number[];
   /** PR-F (F5): `tickThem` là vi phạm vừa lưu bằng "Lưu và xử lý" → chip "Vừa ghi". */
@@ -123,7 +123,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const lamMoi = () => lamMoiYThucTheo(DUONG_LAM_MOI_Y_THUC, { classId, studentIds: [studentId] });
   const traLai = useTraLaiViPham(() => { gv.reload(); lamMoi(); onDone?.(); });
   /* Một form (bỏ chế độ "Đề xuất QL duyệt" riêng): `cheDo` suy từ cách — Nâng 1 bậc = Xác nhận xử lý, cách khác = Đề xuất. */
-  const [cach, setCach] = useState<Cach>(cheDoMo === 'de-xuat' ? 'ngoai' : cheDoMo === 'giu' ? 'giu' : 'nang');
+  const [cach, setCach] = useState<Cach>(cheDoMo === 'de-xuat' ? 'ngoai' : 'nang');
   const cheDo: 'xu-ly' | 'de-xuat' = cach === 'nang' ? 'xu-ly' : 'de-xuat';
   const [chon, setChon] = useState<Set<number>>(new Set());
   /** N158 (mockup v35 v3c): nhóm gập "Lịch sử" của khối vi phạm. */
@@ -180,7 +180,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     setChon(new Set(tichSan([...con.filter(laCho), ...ghiNhac(d), ...con.filter((v) => them.includes(v.id) && !laCho(v) && !gn.includes(v.id))], them, VI_PHAM_TOI_DA_LAN)));   // N384: tối đa 8
     if (daNapEm.current !== null) { setMoTa(''); void anh.huyMoi(); }   // N244: ảnh chờ của em trước không theo sang em sau · NEN-PANEL: lần nạp đầu giữ nháp (K12); đổi em thì bỏ chữ của em trước
     daNapEm.current = d.studentId;
-    setTep([]); setLoai(cheDoMo === 'giu' && d.bac > 0 ? THANG[Math.min(d.bac, THANG.length) - 1] : ''); if (cheDoMo === 'giu' && d.bac === 0) setCach('nang'); setTenKhac(''); setDaLuu(null); setVua(null); setTaoMoi(false); setXemLan(false); setMoLs(them.some((id) => !gn.includes(id) && con.find((v) => v.id === id)?.trangThai === 'da_ghi_nhan')); lf.datLai();
+    setTep([]); setLoai(''); setTenKhac(''); setDaLuu(null); setVua(null); setTaoMoi(false); setXemLan(false); setMoLs(them.some((id) => !gn.includes(id) && con.find((v) => v.id === id)?.trangThai === 'da_ghi_nhan')); lf.datLai();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d?.studentId]);
 

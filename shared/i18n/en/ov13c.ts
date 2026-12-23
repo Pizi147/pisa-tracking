@@ -5,8 +5,6 @@ const em = (n: unknown) => `${n} ${Number(n) === 1 ? 'student' : 'students'}`;
 
 export const EN_OV13C = {
   'Xác nhận PA cùng lúc': 'Confirm PAs together',
-  'Thử lại · {n} HV': (b) => `Retry · ${em(b.n)}`,
-  'Đã xác nhận {n} HV': (b) => `Confirmed ${em(b.n)}`,
   'Nội dung / hướng dẫn': 'Content / guidance',
   'bỏ tick': 'unticked',
   'Nhập điểm · {tuan}': 'Enter scores · {tuan}',

@@ -67,15 +67,6 @@ export function lamTaiCho(it: WorkItem): boolean {
   }
 }
 
-/** N223 (mockup ⑥c): nguồn ngắn của một em trong lô (em nhiều nội dung: mọi nguồn) — cùng luật `nguonNgan` máy chủ. */
-export const nguonEm = (c: Pick<WorkItem, 'noiDung' | 'contextLabel'>) => c.noiDung?.nguon ?? [(c.contextLabel ?? '').split(' · ')[0].replace(/^Kết quả /, '')];
-/** N252 (PR-39): chữ nguồn chung của lô Trao đổi với PH — HV khác bậc ("Vi phạm · Report 1" / "· Writing Late 1") thì bỏ bậc; dòng danh sách và đầu panel cùng hàm. */
-export const nguonLoChung = (it: Pick<WorkItem, 'con' | 'contextLabel'>): string[] => {
-  const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => c.contextLabel ?? ''))];
-  const p = ds[0].split(' · ');
-  return ds.length === 1 ? p : p.slice(0, 1);
-};
-
 /**
  * OV-13c (mockup OV-13 §3a): dòng gộp làm CẢ DÒNG trong một panel — Xác nhận PA cùng lúc (Case SOS FT cùng lớp + tuần thi + mức SOS) · Nhập điểm theo tuần
  * thi (lưới điểm từng lớp của tuần đó). Bấm dòng mở panel, không mở danh sách em; "việc tiếp" đi qua cả dòng.
