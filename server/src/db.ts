@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang } from './moiTruong.ts';
 import { moDocTurso, type BoDoc, type CauDoc } from './platform/docTurso.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
-import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoTruoc, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoNhoCau, khoTruoc, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { ghiCauDaDung, guiNhoCau, khoaCau } from './platform/nhoCau.ts';
 import { demThamSo } from './platform/thamSo.ts';
 import { HttpError } from './util.ts';
 
@@ -50,9 +51,6 @@ const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN
 let guiTruoc: (bo: BoDoc, ds: CauDoc[]) => void;
 /** Bỏ các câu đã chuẩn bị của một kết nối (gán trong khối vá bên dưới). */
 let boCauDaNho: (c: object) => void;
-/** null = tham số không làm khoá được (blob). */
-const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
-  (args.some((a) => a !== null && typeof a === 'object') ? null : `${sql}\n${args.map((a) => `${typeof a}:${String(a)}`).join('\n')}`);
 
 /*
  * libsql gắn thêm `_metadata: { duration }` vào MỖI dòng `.get()` trả về (better-sqlite3 thì không). Khoá này lọt
@@ -227,14 +225,18 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     all(...args: unknown[]): unknown[] {
       if (this.conn.inTransaction) return (prepareNho.call(this.conn, this.sql) as any).all(...args);
       const cau = { sql: this.sql, args: motNull(args, this.sql).flat() };
+      const nhoCau = khoNhoCau();
+      const khoa = nhoCau || khoTruoc()?.size ? khoaCau(cau.sql, cau.args) : null;
+      if (nhoCau && khoa !== null) guiNhoCau(nhoCau, khoa, (ds) => guiTruoc(this.bo, ds));   // Đợt 20: gửi cả danh sách lần trước, câu này nằm trong đó
       const truoc = khoTruoc();
-      const khoa = truoc?.size ? khoaCau(cau.sql, cau.args) : null;
-      const co = khoa === null ? undefined : truoc!.get(khoa);
+      const co = khoa === null ? undefined : truoc?.get(khoa);
       if (dangGom) {
         if (!co) { dangGom.push(cau); throw dungGom(); }
         co.xem = true;
+        if (nhoCau) ghiCauDaDung(nhoCau, khoa!, cau, true);   // lần chạy thật có thể không đọc lại: hàm đã nhớ giá trị (`nho`)
         return co.dong.map((r) => ({ ...r as object }));   // bản chép: nơi gọi thật vẫn nhận dòng chưa ai sửa
       }
+      if (nhoCau && khoa !== null) ghiCauDaDung(nhoCau, khoa, cau);
       if (co) { truoc!.delete(khoa!); return co.dong; }
       const [ds] = this.bo.doc([cau], hanDoc());
       return demDoc(ds, this.sql);

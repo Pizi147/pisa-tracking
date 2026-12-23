@@ -30,6 +30,10 @@ Báo cáo gốc ở máy PTA (`bam-13-14/bao-cao.md`, có tên HV nên không đ
 | 13 | Bấm "Đổi" ở ô GV rồi ✕ ngay vẫn hỏi "Bỏ chữ đang gõ?" | Hộp phân công lớp |
 | 14 | Hình: dấu ✓ đã lưu của ô điểm Test rơi ở góc phải trang (`LuoiFT.tsx:818`); Phụ trách của Case mở từ hồ sơ HV không có ảnh đại diện; chữ tắt của chính mình là "C("; ở 1280 mũi tên dòng Báo cáo PH dính ngày | |
 | 15 | Chữ: "Case Case"; câu lỗi lặp "GVCN: GVCN phải dạy…"; bản Anh "1 lần" thành "once", "Chuyên cần" chưa dịch; dòng Công việc ghi "Việc con của: HV mới" thay tên việc | |
+| 16 | HV đang học, GV của lớp cũ không được báo quyền nhập điểm thi thật ở Hồ sơ HV mới (`viewer.coTheNhapThiThat` thiếu) | Phiên PTA Design UI/UX, 24/12. CHƯA kiểm: đối chiếu `loTrinh/thiThat.ts:53` rồi mới quyết |
+| 17 | Lộ trình cũ ở Hồ sơ HV mới không có tên GVCN lớp cũ (máy chủ chưa gửi) | Phiên PTA Design UI/UX, 24/12. Thêm vào dữ liệu đã tải, không thêm lượt gọi |
+
+Đã xem, không phải lỗi: sửa ô của Học tiếp sau khi HV đã chuyển lớp không đưa HV về lớp cũ. Lệnh chuyển đã chạy thì `suaDuoc = false` (`buocTiep.ts:213`), các ô chỉ đọc (đọc mã, chưa chạy).
 
 Trùng Đợt 22, không làm ở đây: người ngoài lớp được giao Báo cáo PH mất khối Theo dõi (22a Việc 5) · ô Tuần ở Cuối khoá cắt số năm (22b Việc 8).
 
@@ -64,6 +68,13 @@ Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu
 
 Phiên: 24a (máy chủ, đang làm) · 24c (chuông và quyền; mở khi Đợt 18, 23 vào main) · 24b (giao diện, khép đợt; mở khi Đợt 16, 18, 23 vào main).
 
+
+## PTA cho sửa thêm tệp (24/12)
+
+- 24a: `BangVanHanh.tsx:348`, `BangLuotPanel.tsx:531`, `xuatV2.ts:54` (trễ 0 ngày ghi "Làm muộn", cột Trễ "< 1 ngày", "Chưa làm · quá hạn").
+- 18c: `phanTich/viecDaXong.ts`, `LuotThuongPage.tsx`, khối chọn vi phạm trong `PanelTraLai.tsx`.
+- 20c: `routes/index.ts` chỉ trong `GET /classes/:id/ho-so`, đo trước; từ 5 lượt mạng thì mở điều kiện `caTrang` trong `mywork.ts`.
+- 23b: `prN295.tests.ts`, `pr6cPanelAp.tests.ts`; không sửa `prUxG.tests.ts`.
 
 ## Đã hỏi chủ SP (trả lời ở N401)
 
