@@ -15,7 +15,7 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import {
+import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
   LY_DO_SUA_KHAI_LECH, LY_DO_TU_CHOT_Y_THUC, bacCuaLoai, bacHienTai, tachTenMoTa, dongThang, duongHoSoHocVien, kindCuaBac, kiemGhiRoKhac, macDinhTick, nhanLoaiXuLy, shortDate,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViolationCategory,
@@ -473,7 +473,7 @@ export function kiemKhai(v: { bac?: unknown; thang?: unknown; ghiChu?: unknown }
 
 /** RKC-3a (PTA 07/11 quyết 2): ngày thực hiện TRƯỚC ngày QL duyệt (ngoài đời làm trước khi QL bấm) → nhắc + xác nhận, không chặn. */
 function hoiNgayTruocDuyet(m: { quyet_luc?: string | null }, performedOn: string): void {
-  const duyet = m.quyet_luc ? String(m.quyet_luc).slice(0, 10) : null;
+  const duyet = ngayTheoGioVN(m.quyet_luc);
   if (duyet && performedOn < duyet) canXacNhan('Ngày thực hiện trước ngày Head duyệt ({x}) — vẫn lưu?', { x: ngayNgan(duyet) }, 'Vẫn lưu');
 }
 
@@ -1858,7 +1858,7 @@ export function huyThuHoiYThuc(p: Principal, measureId: number, hoanTac = false)
   if (dung) throw badRequest('Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.');
   /* RKC-3a: đã khai cấp bậc sau khi thu hồi → vẫn huỷ được (bậc = max(lần xử lý, bậc khai), không đếm hai lần) — trước đây chặn. */
   /* N278 ②: lần Head đã duyệt là đã xử lý — thu hồi lần `da_duyet` cũ (trước migrate) cũng về đã xử lý, ngày = ngày duyệt. */
-  const doi = db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = COALESCE(performed_on, substr(quyet_luc, 1, 10)), updated_at = ? WHERE id = ? AND status = 'thu_hoi'`)
+  const doi = db().prepare(`UPDATE discipline_measures SET status = 'done', performed_on = COALESCE(performed_on, date(quyet_luc, '+7 hours')), updated_at = ? WHERE id = ? AND status = 'thu_hoi'`)
     .run(nowIso(), measureId).changes;
   if (!doi) throw conflict('Lần xử lý này vừa được cập nhật — mở lại.');
   for (const vid of vIds) noteMeasureChange(vid, null, measureId, p.userId);

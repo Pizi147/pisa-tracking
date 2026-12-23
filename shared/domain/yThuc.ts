@@ -271,7 +271,7 @@ const daDong = (v: Pick<ViPhamVao, 'xuLy' | 'vuotLuat' | 'dungLuuTru' | 'loTrinh
 const maxNgay = (...ds: (string | null | undefined)[]) => ds.filter((d): d is string => !!d).map((d) => d.slice(0, 10)).sort().pop() ?? null;
 /** Hạn "Đã thực hiện" của lần Head đã duyệt: từ ngày duyệt; N273 c14 — em vào lớp đang học SAU ngày duyệt (chuyển lớp) → tính lại từ ngày vào lớp. */
 export const hanThucHienTuMoc = (quyetLuc: string, mocLop: string | null): string => {
-  const moc = maxNgay(quyetLuc, mocLop)!;
+  const moc = maxNgay(ngayTheoGioVN(quyetLuc) ?? quyetLuc, mocLop)!;   // Đợt 12 mục 33: giờ quốc tế → ngày Việt Nam
   return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
 };
 const ngayCach = (tu: string, den: string) => Math.round((Date.parse(`${den.slice(0, 10)}T00:00:00Z`) - Date.parse(`${tu.slice(0, 10)}T00:00:00Z`)) / 86_400_000);

@@ -132,7 +132,7 @@ function studentsOf(scope: Scope): number[] {
 type Unit = { classId: number; branchId: number; ratio: boolean };
 
 /** Ngày phương án xảy ra — dùng để tra em thuộc đơn vị nào LÚC ĐÓ. */
-const SUPPORT_DAY = `substr(COALESCE(iv.completed_date, iv.started_date, iv.planned_date, iv.created_at), 1, 10)`;
+const SUPPORT_DAY = `substr(COALESCE(iv.completed_date, iv.started_date, iv.planned_date, date(iv.created_at, '+7 hours')), 1, 10)`;
 
 function attributionOf(scope: Scope): Attribution | null {
   const a: Attribution | null = scope.attribution

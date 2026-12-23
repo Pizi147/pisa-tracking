@@ -2,7 +2,7 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson,
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
@@ -331,8 +331,8 @@ function phieuLamLai(p: Principal, nguon: any, ds: readonly [number, string][]) 
     ).run(nguon.id, ...lo);
   });
   /* Đợt 12 mục 10: một chuông mỗi lớp mỗi ngày (web gửi tách lời gọi, sửa lại trong ngày) — tên / số HV gộp theo nhật ký hôm nay. */
-  const ngayTin = luc.slice(0, 10);
-  const daBao = conn.prepare(`SELECT after_json FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'ban_giao.lam_lai' AND created_at >= ?`).all(nguon.id, ngayTin) as { after_json: string }[];
+  const ngayTin = ngayTheoGioVN(luc)!;
+  const daBao = conn.prepare(`SELECT after_json FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'ban_giao.lam_lai' AND created_at >= ?`).all(nguon.id, dauNgayVnUtc(ngayTin)) as { after_json: string }[];
   const em = [...new Set([...sids, ...daBao.flatMap((r) => JSON.parse(r.after_json).hocVien as number[])])];
   const ten = em.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(em[0]) as any)?.full_name ?? 'học viên' : `${em.length} HV`;
   const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];

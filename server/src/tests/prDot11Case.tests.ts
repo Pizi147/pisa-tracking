@@ -131,6 +131,57 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(JSON.stringify(dai()) === '[4]', `sau sửa điểm: ${JSON.stringify(dai())}`);
   }));
 
+  // ---------------------------------------------------------------- Đợt 12 mục 33 · giờ quốc tế → ngày Việt Nam (6 giờ sáng VN = 23:00 UTC hôm trước)
+  const SAU_GIO = '2026-11-16T23:00:00.000Z';   // 06:00 Thứ Ba 17/11 giờ VN
+  const hanCl: any = await import('../cases/hanChuyenLop.ts');
+  const trangThai: any = await import('../yThuc/trangThai.ts');
+
+  check('D12-33a · Head duyệt 6 giờ sáng: hạn "Đã thực hiện" tính từ đúng ngày Việt Nam', () => {
+    assert(trangThai.hanThucHienTu(SAU_GIO) === trangThai.hanThucHienTu('2026-11-17'), `${trangThai.hanThucHienTu(SAU_GIO)} ≠ ${trangThai.hanThucHienTu('2026-11-17')}`);
+    assert(trangThai.hanThucHienTu('2026-11-16') !== trangThai.hanThucHienTu('2026-11-17'), 'tiền đề: hai ngày ra hai hạn');
+    for (const lop of [null, '2026-11-01']) assert(dm.hanThucHienTuMoc(SAU_GIO, lop) === dm.hanThucHienTuMoc('2026-11-17', lop), `mốc lớp ${lop}: ${dm.hanThucHienTuMoc(SAU_GIO, lop)}`);
+  });
+
+  check('D12-33b · GV cũ ghi PA 6 giờ sáng đúng ngày chuyển lớp / đổi GV: đã ghi, không còn hạn phải ghi', () => {
+    const Db = conn.constructor, m = new Db(':memory:');
+    m.exec(`CREATE TABLE enrollments (id INTEGER PRIMARY KEY, student_id INTEGER, class_id INTEGER, status TEXT, started_at TEXT, ended_at TEXT);
+      CREATE TABLE teacher_assignments (class_id INTEGER, user_id INTEGER, status TEXT, is_core INTEGER, skill TEXT);
+      CREATE TABLE case_followups (intervention_id INTEGER, created_at TEXT);
+      CREATE TABLE doi_phan_cong (class_id INTEGER, khoa TEXT, nguoi_cu INTEGER, nguoi_moi INTEGER, trang_thai TEXT, hieu_luc TEXT);
+      CREATE TABLE sos_cases (id INTEGER PRIMARY KEY, category TEXT);
+      CREATE TABLE pa (id INTEGER, sid INTEGER, case_id INTEGER, performer_user_id INTEGER);
+      INSERT INTO sos_cases VALUES (1, 'listening');
+      INSERT INTO pa VALUES (1, 1, 1, 7), (2, 2, 1, 8);
+      INSERT INTO enrollments VALUES (1, 1, 10, 'transferred', '2026-09-01', '2026-11-17'), (2, 1, 20, 'active', '2026-11-17', NULL), (3, 2, 30, 'active', '2026-09-01', NULL);
+      INSERT INTO teacher_assignments VALUES (10, 7, 'active', 1, NULL);
+      INSERT INTO doi_phan_cong VALUES (30, 'gvcn', 8, 9, 'da_ap', '2026-11-17');`);
+    const ngay = () => m.prepare(`${cases.SQL_GV_CU_GHI_PA('pa', 'pa.sid')} FROM pa ORDER BY id`).all().map((x: any) => x.ngay);
+    assert(JSON.stringify(ngay()) === '["2026-11-17","2026-11-10"]', `tiền đề, chưa ghi: ${JSON.stringify(ngay())}`);
+    m.prepare('INSERT INTO case_followups VALUES (1, ?), (2, ?)').run(SAU_GIO, SAU_GIO);
+    assert(JSON.stringify(ngay()) === '[null,null]', `ghi 6 giờ sáng ngày đổi: ${JSON.stringify(ngay())}`);
+    m.close();
+  });
+
+  check('D12-33c · PA tạo 6 giờ sáng đúng ngày mốc không tính là PA chờ từ trước mốc', () => thu(() => {
+    dungHv(); cham(1, 3);
+    const c = caseL(), q = choCua(c.id)[0];
+    conn.prepare(`UPDATE sos_cases SET han_xac_nhan = '2026-11-30' WHERE id = ?`).run(c.id);
+    conn.prepare('UPDATE case_interventions SET created_at = ? WHERE case_id = ?').run(SAU_GIO, c.id);
+    assert(q && one(`SELECT 1 x FROM case_issues WHERE case_id = ? AND role = 'primary'`, c.id), 'tiền đề: PA chờ, Case đã mô tả'); xoaNho();
+    assert(hanCl.kyCuoiXong([{ caseId: c.id, moc: '2026-11-17' }]).has(c.id), 'tạo đúng ngày mốc → kỳ của GV cũ coi là đủ');
+    assert(!hanCl.kyCuoiXong([{ caseId: c.id, moc: '2026-11-18' }]).has(c.id), 'trước mốc một ngày → còn thiếu');
+  }));
+
+  check('D12-33d · Case mở 6 giờ sáng ngày lộ trình bắt đầu thuộc lộ trình đó (đặt lại hạn khi học tiếp)', () => thu(() => {
+    dungHv(); cham(1, 3);
+    const c = caseL(), cy = one('SELECT id FROM learning_cycles WHERE student_id = ? AND route IS NOT NULL ORDER BY seq DESC LIMIT 1', sid).id as number;
+    conn.prepare(`UPDATE learning_cycles SET started_at = '2026-11-17' WHERE id = ?`).run(cy);
+    conn.prepare(`UPDATE sos_cases SET cycle_id = NULL, attempt_id = NULL, created_at = ?, han_xac_nhan = '2020-01-01' WHERE id = ?`).run(SAU_GIO, c.id);
+    xoaNho();
+    hanCl.datLaiHanKhiHocTiep(sid, cy, '2026-11-20', null, new Date().toISOString());
+    assert(one('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', c.id).h !== '2020-01-01', 'Case phải thuộc lộ trình: hạn xác nhận được đặt lại');
+  }));
+
   check('D11-3 · MT2 SOS 3 trên Case có Tutor "đến MT2" → một PA chờ theo hàng MT2, PA cũ chạy nguyên, một việc Chọn PA', () => thu(() => {
     const { c, cu } = mt1DaChon(3);
     assert(cu.kind === 'tutor' && cu.moc_quy_che === 'until_next_mt', `tiền đề: ${tom(c.id)}`);

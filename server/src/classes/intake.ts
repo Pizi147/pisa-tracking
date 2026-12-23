@@ -1,7 +1,7 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { createHash } from 'node:crypto';
 import { chenNhieuDong, db, theoLo, tx } from '../db.ts';
-import {
+import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
@@ -663,7 +663,7 @@ export function commitIntake(
       studentIds.push(...sids);
       hangDaThem.push(...ok.map((r) => r.row));
 
-      const startWeek = (r: (typeof ok)[number]) => r.startWeek ?? cls.start_date ?? now.slice(0, 10);
+      const startWeek = (r: (typeof ok)[number]) => r.startWeek ?? cls.start_date ?? ngayTheoGioVN(now)!;
       chenNhieuDong('INSERT INTO enrollments (student_id, class_id, status, started_at, created_at)',
         ok.map((r, i) => [sids[i], r.classId, 'active', startWeek(r), now]));
       chenNhieuDong('INSERT INTO journey_events (student_id, event_type, event_date, title, created_by, created_at)',

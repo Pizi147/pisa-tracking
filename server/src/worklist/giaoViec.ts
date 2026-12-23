@@ -2288,7 +2288,7 @@ export function xemMeeting(p: Principal, refId: number, theo: 'phoi_hop_id' | 'x
       (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos
     FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id LEFT JOIN users u ON u.id = x.performed_by WHERE x.id = ?`)
     /* N282: bối cảnh Meeting vi phạm — ngày chốt + người lập lần xử lý (GVCN) + ghi chú lần. */
-    : db().prepare(`SELECT COALESCE(m.performed_on, substr(m.quyet_luc, 1, 10)) AS performed_on, m.note, m.kind, m.student_id, s.consultant_user_id AS tvv, u.full_name AS gvcn,
+    : db().prepare(`SELECT COALESCE(m.performed_on, date(m.quyet_luc, '+7 hours')) AS performed_on, m.note, m.kind, m.student_id, s.consultant_user_id AS tvv, u.full_name AS gvcn,
       s.parent_name, s.parent_relation, s.parent_phone, NULL AS sos FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users u ON u.id = m.created_by WHERE m.id = ?`)).get(refId) as any;
   /* Chủ SP 27/11 (rà #2273 P1, "Có, khi đang giữ việc"): MỘT luật với bước GVCN của Tuyến (`xemLienHePh`) — BPXL chỉ khi ĐANG GIỮ phần còn mở của em này;
      BPXL khác / theo dõi / đã giao đi / phần đã xong / GV bộ môn chỉ xem → không thấy PH, ghi chú GVCN. */
@@ -2862,7 +2862,7 @@ export function dongKhungHetViec(): number {
       tx(() => {
         if (!db().prepare(`UPDATE ${BANG_KHUNG[r.loai]} SET trang_thai = 'xong', xong_luc = ? WHERE id = ? AND trang_thai = 'mo'`).run(mocNghiepVu(), r.id).changes) return;
         n++;
-        if (v) baoTheoDoi(r.loai, r.id, 0, { suKien: 'xong', tieuDe: v.tieuDe, khoa: nowIso().slice(0, 10), studentId: v.studentId });
+        if (v) baoTheoDoi(r.loai, r.id, 0, { suKien: 'xong', tieuDe: v.tieuDe, khoa: ngayTheoGioVN(nowIso())!, studentId: v.studentId });
       });
     } catch (e) { console.error('[khung] đóng', r.loai, r.id, e); }
   }
