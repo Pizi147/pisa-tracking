@@ -41,6 +41,7 @@ Nhánh `claude/dot-22b-cuoi-khoa-a3e37d`. Gồm Việc 7, Việc 8 (`ke-hoach.md
 ## Đã kiểm
 - `npm run build:server` (có kiểm kiểu) và `tsc -p tsconfig.web.json --noEmit`: đạt.
 - 904 phép kiểm ở 36 tệp có đường ra / sửa / huỷ / hoàn tác quyết định, tin lượt, chữ EN: đạt hết.
+- Sau khi gộp main `678fcff12` (Đợt 20b, 22c): dịch lại, chạy lại các tệp trên cùng `prDot20b`, `prDot22c`, `prSl`, đo tốc độ, `kiem-*`: đạt. Riêng `prDot22c` ở máy Windows ném lỗi vì mẫu tìm chỉ nhận LF (`prDot22c.tests.ts:12`), tệp nguồn để LF thì đạt; không thuộc đợt này, chưa sửa.
 - Phép đo tốc độ `tocDo.run.js`: 98/98. Chín bước `kiem-*` của `npm run check`: đạt.
 - Bản chép `mig.sqlite` (đã migrate ở scratchpad), 13 lớp (7 thường, 6 FT): chốt mới cả lớp rồi hoàn tác, và sửa quyết định của HV trong lớp (nửa đổi tuần, nửa sang Bảo lưu) rồi hoàn tác. Quyết định, bàn giao, lộ trình, nháp, đề xuất, ghi danh, Case về đúng như trước ở cả 26 lượt; `integrity_check` ok, 0 lỗi khoá ngoại.
 - Lỗi tìm thấy ở lượt sửa: quyết định Lên lớp đổi sang Bảo lưu rồi hoàn tác thì Lộ trình tiếp theo còn sót ngày xem lại. Đã sửa ở `theoQuyetDinhCu`, phép kiểm D22b-1b.
