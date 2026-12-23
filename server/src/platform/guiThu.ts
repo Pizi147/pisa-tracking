@@ -22,12 +22,12 @@ export const thuDaGui = (): readonly Thu[] => hopThuGia;
 /** Khung chung của mọi thư: chữ và lề đọc được trên điện thoại. `than` là HTML đã thoát ký tự. */
 export const khungThu = (than: string) => `<div style="max-width:600px;margin:0 auto;padding:20px;background:#fff;color:#1a2133;font:14px/20px 'Be Vietnam Pro',Arial,sans-serif">${than}</div>`;
 
-const loiGui = () => new HttpError(502, 'Chưa gửi được thư. Thử lại sau ít phút.');
+const loiGui = () => new HttpError(502, 'Chưa gửi được thư. Thử lại sau ít phút.', { code: 'THU_HONG' });
 
 /** `o` chỉ cho phép kiểm: thay chỗ nối Gmail, rút hạn chờ. */
 export async function guiThu(t: Thu, o: { taoNoi?: (c: object) => Noi; hanMs?: number } = {}): Promise<void> {
   const ch = cauHinhThu();
-  if (!ch.bat) throw new HttpError(503, 'Chưa gửi được thư. Báo Quản trị.');
+  if (!ch.bat) throw new HttpError(503, 'Chưa gửi được thư. Báo Quản trị.', { code: 'THU_TAT' });
   if (ch.gia === 'loi') throw loiGui();
   if (ch.gia) {
     hopThuGia.push(t);

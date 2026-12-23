@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useApi } from '../../lib/useApi.ts';
 import { LA_BAN_CHINH } from '../../lib/banChinh.ts';
-import { ApiError, api } from '../../lib/api.ts';
+import { api } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { Alert, ChuDam, Field, Info, NutChon, SectionNote } from '../../ui/ui.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
 import { NutNgonNgu } from '../../ui/NutNgonNgu.tsx';
 import { Modal } from '../../ui/Drawer.tsx';
+import { BuocMa, DongO, OMatKhau, cauLoiDeDoc, maLoi, xinMa } from './MaXacNhan.tsx';
 
 import { ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, type Role } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -99,19 +100,10 @@ function BanChinhChuaVaoDuoc({ chuaKhoiTao, onRetry }: { chuaKhoiTao: boolean; o
 }
 
 /**
- * Câu lỗi đọc được khi bấm Đăng nhập / Gửi đăng ký. Lỗi mạng, ≥ 500, hoặc câu trả về là HTML ở bất kỳ mã nào (trang lỗi/404 của
- * Netlify — không in ra) → một câu chung; câu "Có lỗi · mã …" của máy chủ (AN-3) thì giữ để người dùng báo được mã.
- */
-function cauLoiDeDoc(x: unknown): string {
-  if (x instanceof ApiError && !/^\s*</.test(x.message) && (x.status < 500 || x.details?.ma)) return x.message;
-  return t('Chưa kết nối được hệ thống dữ liệu. Thử lại sau ít phút.');
-}
-
-/**
  * MÀN VÀO HỆ THỐNG — ba đường, và chúng khác nhau thật chứ không phải ba cái tên.
  *
  *   ĐĂNG NHẬP     email + mật khẩu, đường thật của mọi người dùng (mục 7.1).
- *   ĐĂNG KÝ       giáo viên tự khai chi nhánh, vào hàng đợi chờ Quản trị hệ thống duyệt.
+ *   ĐĂNG KÝ       khai vai và chi nhánh, nhận mã 6 số qua thư, đúng mã là vào luôn (Đợt 15, N361).
  *   TÀI KHOẢN DEMO  bấm một cái là vào — GIỮ LẠI vì owner mở cùng một màn hình bằng bốn con
  *                 mắt khác nhau liên tục, và bắt gõ mật khẩu mỗi lần đổi vai là bắt làm một
  *                 việc vô nghĩa hai mươi lần một buổi.
@@ -126,6 +118,7 @@ export default function WelcomePage() {
   /* Trả 200 mà không phải JSON sức khoẻ (trang index.html dự phòng) → thiếu ok → coi là chưa kết nối; đang tải thì vẫn hiện form. */
   const banChinhHong = LA_BAN_CHINH && (!!suKhoe.error || (!!suKhoe.data && (suKhoe.data.ok !== true || suKhoe.data.seeded === false)));
   const [mode, setMode] = useState<'login' | 'register' | 'demo'>('login');
+  const [email, setEmail] = useState('');   // một ô email cho cả đăng nhập và đăng ký: chuyển qua lại không gõ lại
 
   const serverDown = accounts.error?.status === 500 || accounts.error?.status === 502;
   /* K11-06: 404 = máy chủ tắt đường demo (bản chép dữ liệu thật, không cờ VAO_NHANH) — vẫn đăng nhập bằng mật khẩu, chỉ ẩn Vào nhanh. */
@@ -134,7 +127,7 @@ export default function WelcomePage() {
 
   return (
     <div className="min-h-full flex items-start justify-center p-6">
-      <div className="w-full max-w-3xl">
+      <div className={`w-full ${mode === 'demo' ? 'max-w-3xl' : 'max-w-xl'}`}>
         <div className="flex items-center gap-3 mb-1">
           <div className="w-9 h-9 rounded-lg bg-sky-300/12 border border-sky-300/40 grid place-items-center text-sky-200 font-bold">P</div>
           <div>
@@ -160,8 +153,8 @@ export default function WelcomePage() {
               {!demoTat && <Tab active={mode === 'demo'} onClick={() => setMode('demo')}>{t('Vào nhanh bằng tài khoản demo')}</Tab>}
             </div>
 
-            {mode === 'login' && <LoginForm info={info.data ?? null} />}
-            {mode === 'register' && <RegisterForm info={info.data ?? null} onDone={() => setMode('login')} />}
+            {mode === 'login' && <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} />}
+            {mode === 'register' && <RegisterForm info={info.data ?? null} email={email} setEmail={setEmail} onDangNhap={() => setMode('login')} />}
             {!demoTat && mode === 'demo' && <DemoAccounts accounts={accounts.data ?? []} loading={accounts.loading} />}
           </>
         )}
@@ -189,17 +182,19 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
  */
 export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
   const info = useApi<AuthInfo>('/auth/info');
+  const [email, setEmail] = useState('');
   return (
     <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
       <p className="m-0 mb-4 text-sm text-slate-300">{t('Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.')}</p>
-      <LoginForm info={info.data ?? null} trongHop />
+      <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} trongHop />
     </Modal>
   );
 }
 
-function LoginForm({ info, trongHop }: { info: AuthInfo | null; /** Trong hộp đăng nhập lại: không khung thẻ thứ hai. */ trongHop?: boolean }) {
+type OEmail = { email: string; setEmail: (v: string) => void };
+
+function LoginForm({ info, email, setEmail, trongHop }: OEmail & { info: AuthInfo | null; /** Trong hộp đăng nhập lại: không khung thẻ thứ hai. */ trongHop?: boolean }) {
   const { reload } = useSession();
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -215,19 +210,15 @@ function LoginForm({ info, trongHop }: { info: AuthInfo | null; /** Trong hộp 
 
   return (
     <form className={trongHop ? 'space-y-4' : 'card p-5 space-y-4'} onSubmit={submit}>
-      <Field label={t('Email của trung tâm')} required
-        hint={info ? t('Phải có đuôi "{duoi}", ví dụ dung{duoi}.', { duoi: info.emailSuffix }) : undefined}>
-        <input className="field w-full" type="email" autoComplete="username" value={email}
-          onChange={(e) => setEmail(e.target.value)} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />
-      </Field>
-      <Field label={t('Mật khẩu')} required>
-        <input className="field w-full" type="password" autoComplete="current-password" value={password}
-          onChange={(e) => setPassword(e.target.value)} />
-      </Field>
+      <DongO nhan={t('Email của trung tâm')}>
+        {(id) => <input id={id} className="field w-full" type="email" autoComplete="username" value={email}
+          onChange={(e) => setEmail(e.target.value)} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />}
+      </DongO>
+      <OMatKhau nhan={t('Mật khẩu')} value={password} onChange={setPassword} />
 
       {err && <p className="text-sm text-rose-200 m-0">{err}</p>}
 
-      <button className="btn btn-primary w-full" disabled={busy || !email || !password}>
+      <button className="btn btn-primary w-full justify-center" disabled={busy || !email || !password}>
         {busy ? t('Đang vào…') : t('Đăng nhập')}
       </button>
 
@@ -240,22 +231,26 @@ function LoginForm({ info, trongHop }: { info: AuthInfo | null; /** Trong hộp 
           <ChuDam chu={t('Tài khoản <b>Quản trị hệ thống</b> mặc định:')} /> <code className="text-sky-200">{info.demoAdmin.email}</code>{' '}
           · {t('mật khẩu')} <code className="text-sky-200">{info.demoAdmin.password}</code>. {t('Mọi tài khoản mẫu khác dùng chung mật khẩu đó, email theo mẫu')}{' '}
           <code className="text-slate-300">ten.ho{info.emailSuffix}</code>.{' '}
-          {t('Bản demo không gửi email thật và không có luồng quên mật khẩu — quên thì Quản trị hệ thống đặt lại hộ.')}
+          {t('Bản demo không gửi email thật: mã in ở cửa sổ dòng lệnh.')}
         </SectionNote>
       )}
     </form>
   );
 }
 
-function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => void }) {
+/** Đăng ký hai bước (N361, khung v59 `dk`): điền form → nhập mã → vào luôn. "Đổi" về form với mọi thứ đã gõ; form chỉ ở bộ nhớ trang (có mật khẩu). */
+function RegisterForm({ info, email, setEmail, onDangNhap }: OEmail & { info: AuthInfo | null; onDangNhap: () => void }) {
+  const { reload } = useSession();
   const branches = useApi<{ code: string; name: string }[]>('/auth/branches');
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', phone: '', note: '' });
+  const [form, setForm] = useState({ fullName: '', password: '', phone: '' });
   const [role, setRole] = useState<Role>('teacher');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [skills, setSkills] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [daCo, setDaCo] = useState(false);
+  /** Số giây chờ gửi lại khi đang ở bước nhập mã; null = đang ở form. */
+  const [cho, setCho] = useState<number | null>(null);
 
   const toggle = (set: Set<string>, k: string, fn: (s: Set<string>) => void) => {
     const next = new Set(set);
@@ -263,25 +258,22 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
     fn(next);
   };
 
+  const than = () => ({ ...form, email, role, branches: [...picked], skills: role === 'teacher' ? [...skills] : [] });
+  const guiMa = () => xinMa(() => api.post<{ choGiay: number }>('/auth/register/ma', than()));
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErr(null);
-    try {
-      await api.post('/auth/register', {
-        ...form, role, branches: [...picked], skills: role === 'teacher' ? [...skills] : [],
-      });
-      setDone(true);
-    } catch (x: unknown) { setErr(cauLoiDeDoc(x)); } finally { setBusy(false); }
+    setBusy(true); setErr(null); setDaCo(false);
+    try { setCho(await guiMa()); } catch (x: unknown) {
+      if (maLoi(x) === 'EMAIL_DA_CO') setDaCo(true); else setErr(cauLoiDeDoc(x));
+    } finally { setBusy(false); }
   };
 
-  if (done) {
+  if (cho !== null) {
     return (
-      <div className="card p-5">
-        <h2 className="text-base font-semibold text-slate-100 m-0">{t('Đã gửi đăng ký')}</h2>
-        <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-          <ChuDam chu={t('Tài khoản của bạn đang <b>chờ Quản trị hệ thống duyệt</b>.')} /> {t('Duyệt xong thì đăng nhập bằng email và mật khẩu vừa đặt.')}
-        </p>
-        <button className="btn mt-4" onClick={onDone}>{t('Về màn đăng nhập')}</button>
+      <div className="card p-5 space-y-4">
+        <BuocMa email={email} choGiay={cho} onDoi={() => setCho(null)} onGuiLai={guiMa}
+          onDu={async (ma) => { await api.post('/auth/register', { ...than(), ma }); await reload(); }} />
       </div>
     );
   }
@@ -289,42 +281,31 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
   return (
     <form className="card p-5 space-y-4" onSubmit={submit}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('Họ và tên')} required>
-          <input className="field w-full" value={form.fullName}
-            onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-        </Field>
-        <Field label={t('Số điện thoại')}>
-          <input className="field w-full" value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-        </Field>
-        <Field label={t('Email của trung tâm')} required
-          hint={info ? t('Chỉ email đuôi "{duoi}" mới hợp lệ.', { duoi: info.emailSuffix }) : undefined}>
-          <input className="field w-full" type="email" value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder={info ? `ten${info.emailSuffix}` : 'email'} />
-        </Field>
-        <Field label={t('Mật khẩu')} required hint={t('Ít nhất 6 ký tự.')}>
-          <input className="field w-full" type="password" autoComplete="new-password" value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </Field>
+        <DongO nhan={t('Họ và tên')}>
+          {(id) => <input id={id} className="field w-full" autoComplete="name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />}
+        </DongO>
+        <DongO nhan={t('Số điện thoại')}>
+          {(id) => <input id={id} className="field w-full" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
+        </DongO>
+        <DongO nhan={t('Email của trung tâm')} goi={info ? t('Đuôi {duoi}', { duoi: info.emailSuffix }) : undefined}
+          loi={daCo && <>{t('Email này đã có tài khoản.')} <button type="button" className="link-nho" onClick={onDangNhap}>{t('Đăng nhập')}</button></>}>
+          {(id, sai) => <input id={id} {...sai} className={`field w-full ${daCo ? '!border-late' : ''}`} type="email" autoComplete="username" value={email}
+            onChange={(e) => { setEmail(e.target.value); setDaCo(false); }} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />}
+        </DongO>
+        <OMatKhau nhan={t('Mật khẩu')} moi value={form.password} onChange={(password) => setForm({ ...form, password })} />
       </div>
 
-      {/* OV-13e: vai cũng chỉ là đề nghị — Quản trị duyệt (đổi được) mới cấp. Không có Quản trị hệ thống. */}
-      <Field as="div" label={t('Vai trò')} required>
-        <div className="flex flex-wrap gap-1.5">
+      {/* Danh sách trắng `VAI_DANG_KY` (máy chủ kiểm lại): không có Quản trị, GĐCN, Lead, Head tutor. */}
+      <Field as="div" label={t('Vai trò')}>
+        <div className="flex flex-wrap gap-2">
           {VAI_DANG_KY.map((r) => (
             <NutChon key={r} nho chon={role === r} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</NutChon>
           ))}
         </div>
       </Field>
 
-      {/*
-        CHI NHÁNH LÀ ĐỀ NGHỊ, KHÔNG PHẢI QUYẾT ĐỊNH. Nói thẳng điều đó ngay ở đây để không ai
-        tưởng mình vừa tự cấp cho mình quyền vào năm chi nhánh.
-      */}
-      <Field as="div" label={t('Chi nhánh bạn đang hoạt động')} required={!VAI_CN_TUY_CHON.includes(role)}
-        hint={t('Người duyệt sửa được.')}>
-        <div className="flex flex-wrap gap-1.5">
+      <Field as="div" label={t('Chi nhánh')}>
+        <div className="flex flex-wrap gap-2">
           {(branches.data ?? []).map((b) => (
             <NutChon key={b.code} nho chon={picked.has(b.code)} onClick={() => toggle(picked, b.code, setPicked)}>
               {b.name}
@@ -334,20 +315,15 @@ function RegisterForm({ info, onDone }: { info: AuthInfo | null; onDone: () => v
       </Field>
 
       {role === 'teacher' && (
-        <Field label={t('Kỹ năng bạn phụ trách được')} hint={t('Không bắt buộc.')}>
+        <Field as="div" label={t('Kỹ năng phụ trách được')}>
           <ChonKyNang value={skills} onToggle={(s) => toggle(skills, s, setSkills)} />
         </Field>
       )}
 
-      <Field label={t('Ghi chú cho người duyệt')}>
-        <input className="field w-full" value={form.note} placeholder={t('Ví dụ: rảnh thứ 3, 5, 7')}
-          onChange={(e) => setForm({ ...form, note: e.target.value })} />
-      </Field>
+      {err && <p role="alert" className="text-sm text-rose-200 m-0">{err}</p>}
 
-      {err && <p className="text-sm text-rose-200 m-0">{err}</p>}
-
-      <button className="btn btn-primary w-full" disabled={busy || !form.fullName || !form.email || !form.password}>
-        {busy ? t('Đang gửi…') : t('Đăng ký')}
+      <button className="btn btn-primary w-full justify-center" disabled={busy || !form.fullName || !email || !form.password || (!picked.size && !VAI_CN_TUY_CHON.includes(role))}>
+        {busy ? t('Đang gửi…') : t('Nhận mã')}
       </button>
     </form>
   );

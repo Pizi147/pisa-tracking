@@ -6,7 +6,8 @@ import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, RO
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
-import { notify, writeAudit } from './audit.ts';
+import { writeAudit } from './audit.ts';
+import { dungMa, guiMa, thuMa } from './maXacNhan.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
@@ -15,10 +16,9 @@ import { duocSuaKyNang } from '../giaoVien/phamVi.ts';
 /**
  * TÀI KHOẢN VÀ ĐĂNG NHẬP — mục 7.1 đến 7.3.
  *
- * Owner chọn "phương án đăng nhập thật" (Q7): email + mật khẩu, mật khẩu lưu dạng băm. Bản
- * demo KHÔNG gửi email thật và KHÔNG có luồng quên mật khẩu — quên thì Quản trị hệ thống đặt
- * lại hộ. Làm luồng quên mật khẩu mà không có email thật thì chỉ là một cái nút không dẫn
- * tới đâu, và người thử demo sẽ tưởng nó chạy.
+ * Owner chọn "phương án đăng nhập thật" (Q7): email + mật khẩu, mật khẩu lưu dạng băm.
+ * Đợt 15 (N361, N368): đăng ký và quên mật khẩu xác nhận bằng mã 6 số gửi tới email (`maXacNhan.ts`), đúng mã là vào ngay,
+ * không ai phải duyệt. Quản trị vẫn đặt lại mật khẩu hộ được.
  */
 
 /** Tài khoản Quản trị hệ thống mặc định, owner chỉ định đích danh. */
@@ -123,60 +123,78 @@ function nextUserCode(conn: any): string {
   }
 }
 
+type FormDangKy = {
+  email: string; password: string; fullName: string; phone?: string | null; branches?: string[]; skills?: string[]; role?: unknown;
+};
+
 /**
- * GIÁO VIÊN TỰ ĐĂNG KÝ (mục 7.1).
- *
- * Người đăng ký khai các chi nhánh mình hoạt động, rồi vào hàng đợi chờ duyệt. Hệ thống KHÔNG
- * cấp vai trò nào cho tới khi được duyệt — chi nhánh họ khai chỉ là ĐỀ NGHỊ, và người duyệt
- * sửa được trước khi bấm duyệt.
+ * Kiểm form đăng ký — cả lúc xin mã lẫn lúc gửi mã. Đường chưa đăng nhập nên mọi ô có kiểu và trần.
+ * `cu`: đơn cũ còn chờ / bị từ chối cùng email (trước Đợt 15) → đăng ký lại dùng chính dòng đó.
  */
-export function register(input: {
-  email: string; password: string; fullName: string; phone?: string | null;
-  branches?: string[]; note?: string | null; skills?: string[]; role?: unknown;
-}): { userId: number } {
+export function kiemDangKy(input: FormDangKy) {
   const conn = db();
   const email = checkEmail(input.email);
   const password = checkPassword(input.password);
   const fullName = chuTuDo(input.fullName, 'Họ tên', 100) ?? '';   // PR-Dọn (Q4, quét #23)
   if (!fullName) throw badRequest('Nhập họ tên.');
-  /* Đường chưa đăng nhập: điện thoại, ghi chú cũng có kiểu và trần. */
   const phone = chuTuDo(input.phone, 'Điện thoại', 20);
-  const note = chuTuDo(input.note, 'Ghi chú', 500);
-
-  /* OV-13e: vai chỉ là ĐỀ NGHỊ (lưu `requested_role`, cấp khi duyệt); danh sách trắng — Quản trị / vai lạ → 400. Form cũ không gửi vai = GV. */
+  /* OV-13e: danh sách trắng — Quản trị, GĐCN, Lead, Head tutor, vai lạ → 400. Form cũ không gửi vai = GV. */
   const role = input.role ?? 'teacher';
   if (!(VAI_DANG_KY as readonly unknown[]).includes(role)) throw badRequest('Vai đăng ký không hợp lệ.');
   const vai = role as (typeof VAI_DANG_KY)[number];
-
-  const daCo = conn.prepare('SELECT approval_state FROM users WHERE email = ?').get(email) as any;
-  if (daCo?.approval_state === 'declined') throw badRequest('Email này đã đăng ký và không được duyệt — liên hệ Quản trị.');   // OV-11b QT-4
-  if (daCo) throw badRequest('Email này đã có tài khoản. Đăng nhập, hoặc nhờ Quản trị hệ thống đặt lại mật khẩu.');
-  const codes = (input.branches ?? []).map((c) => String(c).trim().toUpperCase()).filter(Boolean);
+  const codes = [...new Set((input.branches ?? []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
   const known = new Set((conn.prepare('SELECT code FROM branches').all() as any[]).map((b) => b.code));
   for (const c of codes) if (!known.has(c)) throw badRequest(`Không có chi nhánh mã "${c}".`);
   if (!codes.length && !VAI_CN_TUY_CHON.includes(vai)) throw badRequest('Chọn ít nhất một chi nhánh bạn đang hoạt động.');
 
+  const cu = conn.prepare('SELECT id, approval_state, status FROM users WHERE email = ?').get(email) as { id: number; approval_state: string | null; status: string } | undefined;
+  if (cu && cu.status !== 'active') throw conflict('Email này đã bị khoá. Liên hệ Quản trị.');
+  if (cu && cu.approval_state !== 'pending' && cu.approval_state !== 'declined') throw conflict('Email này đã có tài khoản.', { code: 'EMAIL_DA_CO' });
+  return { email, password, fullName, phone, vai, codes, skills: vai === 'teacher' ? input.skills ?? [] : [], cu };
+}
+
+/** Đăng ký, bước 1: form đúng thì gửi mã. Không lưu gì của form. */
+export const guiMaDangKy = (input: FormDangKy) => guiMa('dang_ky', kiemDangKy(input).email);
+
+/**
+ * TỰ ĐĂNG KÝ (mục 7.1; Đợt 15, N361 + N368 ①): đúng mã gửi tới email là có tài khoản, đủ vai và chi nhánh đã khai, không qua bước duyệt.
+ * Quản trị sửa vai, khoá, xoá ở trang Tài khoản.
+ */
+export function register(input: FormDangKy & { ma?: unknown }): LoginResult {
+  const f = kiemDangKy(input);
+  const dau = thuMa('dang_ky', f.email, input.ma);
+  const conn = db();
+  const { hash, salt } = hashPassword(f.password);
   return tx(() => {
-    const { hash, salt } = hashPassword(password);
-    const info = conn
-      .prepare(
+    dungMa('dang_ky', f.email, dau);
+    const luc = nowIso();
+    let userId = f.cu?.id;
+    if (userId) {
+      conn.prepare(
+        `UPDATE users SET full_name = ?, title = ?, phone = ?, password_hash = ?, password_salt = ?, approval_state = 'approved', approved_by = NULL, approved_at = ?,
+                          decline_reason = NULL, requested_role = ?, requested_branches = ?, requested_note = NULL WHERE id = ?`,
+      ).run(f.fullName, ROLE_LABEL[f.vai], f.phone, hash, salt, luc, f.vai, JSON.stringify(f.codes), userId);
+    } else {
+      userId = Number(conn.prepare(
         `INSERT INTO users (code, full_name, email, title, phone, password_hash, password_salt,
-                            approval_state, requested_role, requested_branches, requested_note, status, created_at)
-         VALUES (?,?,?,?,?,?,?, 'pending', ?,?,?, 'active', ?)`,
-      )
-      .run(nextUserCode(conn), fullName, email, ROLE_LABEL[vai], phone, hash, salt,
-           vai, JSON.stringify(codes), note, nowIso());
-    const userId = Number(info.lastInsertRowid);
-    if (vai === 'teacher') setSkills(conn, userId, input.skills ?? []);
-    /* PR-DUYET (K1-41): Quản trị biết có đăng ký mới ngay ở chuông — bấm về Quản trị › Tài khoản. */
-    for (const a of conn.prepare(
-      `SELECT DISTINCT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
-        WHERE r.key = 'system_admin' AND ur.status = 'active' AND u.deleted_at IS NULL`).all() as any[]) {
-      notify({ nhom: 'viec', userId: a.id, kind: 'dang_ky', title: `Đăng ký tài khoản mới · ${fullName}`, body: codes.join(', '),
-        entityType: 'user', entityId: userId, dedupKey: `dang_ky:${userId}` });
+                            approval_state, approved_at, requested_role, requested_branches, status, created_at)
+         VALUES (?,?,?,?,?,?,?, 'approved', ?,?,?, 'active', ?)`,
+      ).run(nextUserCode(conn), f.fullName, f.email, ROLE_LABEL[f.vai], f.phone, hash, salt, luc, f.vai, JSON.stringify(f.codes), luc).lastInsertRowid);
     }
-    return { userId };
+    capVaiDangKy(conn, userId, f.vai, f.codes);
+    setSkills(conn, userId, f.skills);
+    writeAudit({
+      actorUserId: userId, action: 'user_registered', entityType: 'users', entityId: userId, entityLabel: f.fullName,
+      after: { roles: [{ role: f.vai, branches: f.codes }] },
+    });
+    return { userId, fullName: f.fullName };
   });
+}
+
+/** Phần chung của đăng ký bằng mã và duyệt đơn cũ. TD-HEAD-CX: thành Head / CX chi nhánh → theo dõi Trao đổi với PH về vi phạm đang mở của chi nhánh. */
+function capVaiDangKy(conn: any, userId: number, role: string, codes: string[]) {
+  grantRole(conn, userId, role, codes);
+  if (VAI_THEO_DOI.has(role)) theoDoiVaiBaoPh({ userId });
 }
 
 /** MH1: kỹ năng "phụ trách được" chỉ là 5 ô nhập L · R · W1 · W2 · S. Tên môn lớp thường (G+V, P…) là của Ô LỚP, không của người. */
@@ -254,8 +272,7 @@ export function approve(p: Principal, userId: number, o: {
   const [{ role, branches: codes }] = chuanVai([{ role: o.role ?? user.requested_role ?? 'teacher', branches: o.branches ?? JSON.parse(user.requested_branches ?? '[]') }]);
 
   return tx(() => {
-    grantRole(conn, userId, role, codes);
-    if (VAI_THEO_DOI.has(role)) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX: duyệt thành Head / CX chi nhánh → theo dõi Trao đổi với PH về vi phạm đang mở của chi nhánh
+    capVaiDangKy(conn, userId, role, codes);
     conn
       .prepare(
         `UPDATE users SET approval_state = 'approved', approved_by = ?, approved_at = ?,

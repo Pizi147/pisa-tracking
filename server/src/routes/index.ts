@@ -1,5 +1,5 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
@@ -431,14 +431,18 @@ api.put('/session/goc-nhin', requireAuth, wrap((req) => {
   return { ok: true, gocNhin: role };
 }));
 
+/** Vào tài khoản: bỏ phiên cũ của máy này, tạo phiên mới, phát cookie. */
+function moPhien(req: Request, res: Response, userId: number) {
+  if (req.sessionToken) destroySession(req.sessionToken);
+  res.cookie(SESSION_COOKIE, createSession(userId), { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+}
+
 api.post('/demo/session', wrap((req, res) => {
   const userId = toInt(req.body?.userId);
   if (!userId) throw badRequest('Cần chọn tài khoản demo.');
   const user = db().prepare("SELECT * FROM users WHERE id = ? AND status = 'active'").get(userId) as any;
   if (!user) throw notFound('Tài khoản demo không tồn tại.');
-  if (req.sessionToken) destroySession(req.sessionToken);
-  const token = createSession(userId);
-  res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+  moPhien(req, res, userId);
   return { ok: true, userId };
 }));
 
@@ -4112,24 +4116,34 @@ api.post('/auth/login', wrap((req, res) => {
     throw e;
   }
   gioiHan.xoaLanThu('dang_nhap_email', email);
-  if (req.sessionToken) destroySession(req.sessionToken);
-  const token = createSession(r.userId);
-  res.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', secure: laBanChinh() });
+  moPhien(req, res, r.userId);
   return { ok: true, userId: r.userId, fullName: r.fullName };
 }));
 
-api.post('/auth/register', wrap((req) => {
-  /* AN-1: mọi lần gửi đăng ký đều đếm theo IP (kể cả lần hỏng) — chặn tạo hàng loạt tài khoản chờ duyệt. */
+const formDangKy = (b: any) => ({
+  email: String(b.email ?? ''), password: String(b.password ?? ''), fullName: String(b.fullName ?? ''),
+  phone: b.phone ?? null, branches: Array.isArray(b.branches) ? b.branches : [], skills: Array.isArray(b.skills) ? b.skills : [], role: b.role,
+});
+/** Đợt 15: xin mã (đăng ký, quên mật khẩu). Mọi lần xin đều đếm theo IP, kể cả lần hỏng — không dò được email nào có tài khoản, không gửi thư hàng loạt. */
+const demXinMa = (req: Request) => {
+  const ip = gioiHan.ipCua(req);
+  gioiHan.chanNeuBiKhoa('gui_ma_ip', ip, gioiHan.cauGuiMaIp);
+  gioiHan.ghiLanThu('gui_ma_ip', ip);
+};
+
+/** Đợt 15 (N361): đăng ký = điền form → nhận mã 6 số qua thư → đúng mã là vào luôn, không ai phải duyệt. */
+api.post('/auth/register/ma', wrap(async (req) => {
+  demXinMa(req);
+  return { ok: true, ...(await accountSvc.guiMaDangKy(formDangKy(req.body ?? {}))) };
+}));
+api.post('/auth/register', wrap((req, res) => {
+  /* AN-1: mọi lần gửi đăng ký đều đếm theo IP (kể cả lần hỏng) — chặn tạo hàng loạt tài khoản, và cũng là trần thử mã theo mạng của đường này. */
   const ip = gioiHan.ipCua(req);
   gioiHan.chanNeuBiKhoa('dang_ky_ip', ip, gioiHan.cauKhoaDangKy);
   gioiHan.ghiLanThu('dang_ky_ip', ip);
-  const b = req.body ?? {};
-  const r = accountSvc.register({
-    email: String(b.email ?? ''), password: String(b.password ?? ''), fullName: String(b.fullName ?? ''),
-    phone: b.phone ?? null, branches: Array.isArray(b.branches) ? b.branches : [],
-    note: b.note ?? null, skills: Array.isArray(b.skills) ? b.skills : [], role: b.role,
-  });
-  return { ...r, pending: true };
+  const r = accountSvc.register({ ...formDangKy(req.body ?? {}), ma: req.body?.ma });
+  moPhien(req, res, r.userId);
+  return { ok: true, userId: r.userId, fullName: r.fullName };
 }));
 
 /** Ô chọn chi nhánh trên màn đăng ký — chưa đăng nhập nên không đi qua `requireAuth`. */

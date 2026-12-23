@@ -250,4 +250,161 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     await batLog(() => voiEnv({ MAIL_GIA: '1' }, () => ma.guiMa('dang_ky', A)));
     assert(/^\d{6}$/.test(maTrongThu(A)), 'bấm lại không gửi được');
   });
+
+  // ---------------------------------------------------------------- Việc 3 · đăng ký vào ngay
+  const { createApp } = await import('../app.ts');
+  const { soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const { donChoDuyet } = await import('./donChoDuyet.ts');
+  const may = createApp().listen(0);
+  const cong = (may.address() as any).port as number;
+  const goi = async (method: string, url: string, body?: unknown, cookie = '') => {
+    const n0 = soCauSql();
+    const r = await fetch(`http://127.0.0.1:${cong}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j: any = await r.json().catch(() => null);
+    return { s: r.status, j, tho: JSON.stringify(j), ck: r.headers.get('set-cookie'), cau: soCauSql() - n0 };
+  };
+  const phien = (ck: string | null) => (ck ?? '').split(';')[0];
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const vaiCua = (id: number) => (conn.prepare(`SELECT r.key || ':' || COALESCE(b.code, '*') v FROM user_roles ur JOIN roles r ON r.id = ur.role_id LEFT JOIN branches b ON b.id = ur.branch_id
+    WHERE ur.user_id = ? AND ur.status = 'active' ORDER BY v`).all(id) as any[]).map((x) => x.v).join();
+  const donGioiHan = () => { conn.exec('DELETE FROM auth_attempts; DELETE FROM ma_xac_nhan'); };
+  let seqDk = 0;
+  const don = (o: any = {}) => ({ email: `dk.${(seqDk += 1)}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dk', fullName: `Thử Đăng Ký ${seqDk}`, phone: '0900 000 000', role: 'teacher', branches: ['MB'], skills: [] as string[], ...o });
+  /** Xin mã rồi gửi mã, như người dùng: mã đọc từ tiêu đề thư. */
+  const dangKy = async (f: any) => {
+    let r: any;
+    await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { r = await goi('POST', '/auth/register/ma', f); }));
+    assert(r.s === 200 && r.j.choGiay === 60, `xin mã: ${r.s} ${r.tho}`);
+    const m = maTrongThu(f.email.toLowerCase());
+    return { xin: r, ma: m, vao: await goi('POST', '/auth/register', { ...f, ma: m }) };
+  };
+
+  try {
+    await checkAsync('D15-3 · GV: xin mã chưa tạo gì; đúng mã → vào ngay, đúng vai + chi nhánh + kỹ năng, không ai phải duyệt, không chuông cho Quản trị', async () => {
+      donGioiHan();
+      const f = don({ branches: ['mb', 'BC'], skills: ['listening', 'speaking'], roles: [{ role: 'system_admin', branches: [] }], approval_state: 'approved', status: 'active' });
+      const tb0 = one("SELECT COUNT(*) n FROM notifications WHERE kind = 'dang_ky'").n;
+      const n0 = one('SELECT COUNT(*) n FROM users').n;
+      const { xin, ma: m, vao } = await dangKy(f);
+      assert(!xin.tho.includes(m), 'phản hồi có mã');
+      assert(vao.s === 200 && /HttpOnly/i.test(vao.ck ?? '') && !vao.tho.includes(m), `vào: ${vao.s} ${vao.tho}`);
+      assert(one('SELECT COUNT(*) n FROM users').n === n0 + 1, 'số tài khoản');
+      const u = one('SELECT * FROM users WHERE email = ?', f.email);
+      assert(u.approval_state === 'approved' && u.approved_at && u.approved_by === null && u.title === 'Giáo viên' && u.phone === '0900 000 000', JSON.stringify([u.approval_state, u.approved_by, u.title, u.phone]));
+      assert(vaiCua(u.id) === 'teacher:BC,teacher:MB', vaiCua(u.id));
+      assert(kn(u.id).join() === 'listening,speaking', kn(u.id).join());
+      const toi = await goi('GET', '/demo/session', undefined, phien(vao.ck));
+      assert(toi.s === 200 && toi.tho.includes(f.fullName), `phiên: ${toi.s}`);
+      assert(one("SELECT COUNT(*) n FROM notifications WHERE kind = 'dang_ky'").n === tb0, 'vẫn báo Quản trị duyệt');
+      const nk = one("SELECT * FROM audit_logs WHERE action = 'user_registered' AND entity_id = ?", u.id);
+      assert(nk && nk.actor_user_id === u.id && !JSON.stringify(nk).includes(m) && !JSON.stringify(nk).includes('matkhau-dk'), 'nhật ký');
+      const lai = await goi('POST', '/auth/register', { ...f, ma: m });
+      assert(lai.s === 409, `dùng lại mã: ${lai.s}`);
+      assert((await goi('POST', '/auth/login', { email: f.email, password: 'matkhau-dk' })).s === 200, 'đăng nhập lại bằng mật khẩu');
+    });
+
+    await checkAsync('D15-3 · Mọi vai trong danh sách: chức danh + vai đúng; CX / Xếp lịch không chi nhánh = toàn hệ thống; kỹ năng chỉ lưu cho GV; form không gửi vai = GV', async () => {
+      const ten: Record<string, string> = { teacher: 'Giáo viên', manager: 'Head', consultant: 'Tư vấn viên', cx: 'CX', office_admin: 'Admin', scheduler: 'Chuyên viên Xếp lịch' };
+      for (const role of Object.keys(ten)) {
+        donGioiHan();
+        const f = don({ role, skills: ['reading'], branches: ['cx', 'scheduler'].includes(role) ? [] : ['MB'] });
+        const { vao } = await dangKy(f);
+        const u = one('SELECT id, title FROM users WHERE email = ?', f.email);
+        assert(vao.s === 200 && u.title === ten[role] && vaiCua(u.id) === `${role}:${f.branches.length ? 'MB' : '*'}`, `${role}: ${vao.s} ${u?.title} ${u && vaiCua(u.id)}`);
+        assert(kn(u.id).length === (role === 'teacher' ? 1 : 0), `${role}: ${kn(u.id)}`);
+      }
+      donGioiHan();
+      const f = don(); delete (f as any).role;
+      await dangKy(f);
+      assert(vaiCua(one('SELECT id FROM users WHERE email = ?', f.email).id) === 'teacher:MB', 'không gửi vai');
+    });
+
+    await checkAsync('D15-3 · Vai ngoài danh sách, thiếu ô, sai đuôi email → 400 ở cả hai đường, không gửi thư, không tạo', async () => {
+      const n0 = one('SELECT COUNT(*) n FROM users').n; const t0 = thuSvc.thuDaGui().length;
+      const xau = [...['system_admin', 'branch_director', 'lead_consultant', 'head_tutor', 'branch_admin', 'hacker', ' teacher', 7, {}].map((role) => ({ role })),
+        { branches: [] }, { branches: ['XX'] }, { fullName: ' ' }, { password: '123' }, { email: 'thu@gmail.com' }, { phone: {} }];
+      await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => {
+        for (const o of xau) {
+          donGioiHan();
+          for (const d of ['/auth/register/ma', '/auth/register']) { const r = await goi('POST', d, don({ ma: '123456', ...o })); assert(r.s === 400 && !r.j.details?.code, `${d} ${JSON.stringify(o)}: ${r.s} ${r.tho}`); }
+        }
+      }));
+      assert(one('SELECT COUNT(*) n FROM users').n === n0 && thuSvc.thuDaGui().length === t0, 'đã tạo hoặc đã gửi');
+    });
+
+    await checkAsync('D15-3 · Không có mã, mã sai, mã của email khác → không tạo; mã sai trả số lần còn lại; đổi email rồi thì mã cũ không dùng được', async () => {
+      donGioiHan();
+      const f = don(); const g = don();
+      await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { await goi('POST', '/auth/register/ma', f); }));
+      const m = maTrongThu(f.email);
+      const thieu = await goi('POST', '/auth/register', f);
+      const sai = await goi('POST', '/auth/register', { ...f, ma: maSai(m) });
+      const khac = await goi('POST', '/auth/register', { ...g, ma: m });
+      assert(thieu.s === 400 && sai.s === 400 && sai.j.details.code === 'MA_SAI' && sai.j.details.con === 4 && khac.j.details.code === 'MA_HET_HAN', [thieu.tho, sai.tho, khac.tho].join(' | '));
+      assert(!one('SELECT 1 FROM users WHERE email IN (?, ?)', f.email, g.email), 'đã tạo tài khoản');
+      assert(!thieu.ck && !sai.ck && !khac.ck, 'có cookie');
+    });
+
+    await checkAsync('D15-3 · Email đã có tài khoản → 409 EMAIL_DA_CO; khoá / đã xoá → 409 "đã bị khoá"; không gửi mã', async () => {
+      donGioiHan();
+      const f = don(); await dangKy(f);
+      const id = one('SELECT id FROM users WHERE email = ?', f.email).id; const t0 = thuSvc.thuDaGui().length;
+      const r = await goi('POST', '/auth/register/ma', { ...f, email: f.email.toUpperCase() });
+      assert(r.s === 409 && r.j.details.code === 'EMAIL_DA_CO' && r.j.error === 'Email này đã có tài khoản.', r.tho);
+      for (const st of ['locked', 'deleted']) {
+        conn.prepare('UPDATE users SET status = ? WHERE id = ?').run(st, id);
+        for (const d of ['/auth/register/ma', '/auth/register']) { const k = await goi('POST', d, { ...f, ma: '123456' }); assert(k.s === 409 && k.j.error === 'Email này đã bị khoá. Liên hệ Quản trị.', `${st} ${d}: ${k.s} ${k.tho}`); }
+      }
+      assert(thuSvc.thuDaGui().length === t0, 'vẫn gửi mã');
+    });
+
+    await checkAsync('D15-3 · Đơn cũ đang chờ / bị từ chối: đăng ký lại bằng mã → vào bằng chính dòng cũ với thông tin mới; đơn cũ đang khoá thì không', async () => {
+      for (const tt of ['pending', 'declined']) {
+        donGioiHan();
+        const f = don({ role: 'consultant', branches: ['CP'], fullName: 'Tên Mới' });
+        const { userId } = donChoDuyet(accounts, conn, { email: f.email, password: 'matkhau-cu', fullName: 'Tên Cũ', skills: ['reading'] });
+        if (tt === 'declined') accounts.decline(P.admin, userId, 'Lý do cũ');
+        const { vao } = await dangKy(f);
+        const u = one('SELECT * FROM users WHERE email = ?', f.email);
+        assert(vao.s === 200 && u.id === userId && u.full_name === 'Tên Mới' && u.approval_state === 'approved' && u.decline_reason === null && u.title === 'Tư vấn viên', `${tt}: ${vao.tho} ${JSON.stringify(u)}`);
+        assert(vaiCua(userId) === 'consultant:CP' && kn(userId).length === 0, `${vaiCua(userId)} ${kn(userId)}`);
+        assert((await goi('POST', '/auth/login', { email: f.email, password: 'matkhau-cu' })).s === 400, 'mật khẩu cũ còn vào được');
+      }
+      donGioiHan();
+      const f = don(); const { userId } = donChoDuyet(accounts, conn, { email: f.email });
+      conn.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(userId);
+      assert((await goi('POST', '/auth/register/ma', f)).s === 409, 'đơn cũ đang khoá');
+    });
+
+    await checkAsync('D15-3 · Hai yêu cầu cùng mã cùng lúc → một tài khoản; phiên cũ trên máy bị huỷ khi đăng ký người mới', async () => {
+      donGioiHan();
+      const a = don(); const x = await dangKy(a);
+      const f = don();
+      await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { await goi('POST', '/auth/register/ma', f); }));
+      const m = maTrongThu(f.email);
+      const kq = await Promise.all([goi('POST', '/auth/register', { ...f, ma: m }, phien(x.vao.ck)), goi('POST', '/auth/register', { ...f, ma: m })]);
+      assert(kq.filter((k) => k.s === 200).length === 1 && one('SELECT COUNT(*) n FROM users WHERE email = ?', f.email).n === 1, kq.map((k) => k.s).join());
+      donGioiHan();
+      const g = don();
+      await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { await goi('POST', '/auth/register/ma', g); }));
+      const c = await dangKy(don());
+      assert((await goi('POST', '/auth/register', { ...g, ma: maTrongThu(g.email) }, phien(c.vao.ck))).s === 200, 'đăng ký khi đang có phiên');
+      assert((await goi('GET', '/my-work', undefined, phien(c.vao.ck))).s === 401, 'phiên cũ còn dùng được');
+    });
+
+    await checkAsync('D15-3 · Gửi mã có trần theo IP (30 / giờ, tính cả lần hỏng); thư hỏng → 502, không tạo gì; số câu SQL', async () => {
+      donGioiHan();
+      const f = don();
+      const e = await voiEnv({ MAIL_GIA: 'loi' }, () => goi('POST', '/auth/register/ma', f));
+      assert(e.s === 502 && !one('SELECT 1 FROM ma_xac_nhan LIMIT 1'), `thư hỏng: ${e.s} ${e.tho}`);
+      donGioiHan();
+      const { xin, vao } = await dangKy(don({ branches: ['MB', 'BC'], skills: ['listening', 'reading'] }));
+      console.log(`      số câu SQL: xin mã ${xin.cau} · vào ${vao.cau}`);
+      assert(xin.cau <= 12 && vao.cau <= 30, `xin mã ${xin.cau} · vào ${vao.cau}`);
+      donGioiHan();
+      for (let i = 0; i < 30; i += 1) assert((await goi('POST', '/auth/register/ma', { email: 'thieu' })).s === 400, `lần ${i + 1}`);
+      const r = await goi('POST', '/auth/register/ma', don());
+      assert(r.s === 429 && /từ mạng này/.test(r.j.error), `lần 31: ${r.s} ${r.tho}`);
+    });
+  } finally { may.close(); donGioiHan(); xoaNho(); }
 }
