@@ -215,16 +215,17 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
       <div ref={goc} className="pd flex flex-col gap-3 pt-4">
         <OHanKhoi><ChipHan loai="viec-van-hanh" han={d.han} /></OHanKhoi>
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !b ? <Skeleton rows={6} /> : <>
-          <div className="max-sm:hidden">
+          {/* Đủ sáu phần trong panel (727 px ở 1280): đệm ô phần 4 px, cột phần ≈ 91 vừa "✕ Chưa viết"; tên người dài xuống dòng. */}
+          <div className="max-sm:hidden [&_:is(th,td)[data-kieu=so]:last-child]:!pr-2 [&_:is(th,td)[data-kieu=so]]:!px-1 [&_th]:!whitespace-normal">
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
-                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 190 },
-                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
+                { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 160 },
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 90, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (
                   <button type="button" data-o={`${e.id}:${c.key}`} aria-label={`${e.ten} · ${c.nhan} · ${t(O_TT[e.o[c.key] ?? 'chua'][2])}`} onClick={() => moO(c.key, e.id)}
-                    className="-mr-2 inline-flex min-h-[32px] appearance-none items-center rounded-md border-0 bg-transparent px-2 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
+                    className="-mx-1 inline-flex min-h-[32px] appearance-none items-center rounded-md border-0 bg-transparent px-1 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
                 ) : <OTt o={e.o[c.key]} />)}
               cuoi={(
                 <tr className="hang-du">

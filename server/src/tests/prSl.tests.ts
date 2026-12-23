@@ -64,7 +64,7 @@ export async function runPrSlTests(t: YThucTestKit) {
     assert(s.includes("fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
   });
 
-  check('SL-7 · I4: GvCham, hộp 4 tiêu chí, Nhận xét, Xoá vi phạm dùng KhungPanel; StudentDetailPage hết import Modal', () => {
+  check('SL-7 · I4: GvCham, hộp 4 tiêu chí, Nhận xét, Xoá vi phạm không dùng Modal / ConfirmDialog; GvCham mở hộp ngay dưới nút', () => {
     /* 6c-2 (M6 V11 / V19 "không panel chồng panel", PTA 28/10): hộp xác nhận ngắn (Xoá vi phạm) quay về hộp nhỏ `ConfirmDialog` — thay luật I4 cũ. */
     for (const f of ['web/src/modules/cham/GvCham.tsx', 'web/src/modules/fasttrack/ScoreEntry.tsx', 'web/src/modules/fasttrack/NhanXet.tsx',
       'web/src/modules/students/StudentDetailPage.tsx']) {
@@ -72,9 +72,9 @@ export async function runPrSlTests(t: YThucTestKit) {
       assert(!/from '..\/..\/ui\/Drawer.tsx'/.test(s) && !/<Modal\b|<ConfirmDialog\b/.test(s), `${f}: còn Modal/ConfirmDialog`);
     }
     /* OV-4b: hộp 4 tiêu chí (ScoreEntry) và hộp nhận xét điện thoại (NhanXet) đã thay bằng hộp nhập điểm neo ô — không còn panel. */
-    for (const f of ['web/src/modules/cham/GvCham.tsx']) {
-      assert(/<KhungPanel\b[^>]*longTrong/.test(doc(f)), `${f}: chưa sang KhungPanel (longTrong — mở được từ trong panel khác)`);
-    }
+    /* Đợt 22 · Việc 9 (thay "KhungPanel longTrong"): GV chấm chọn trong hộp nhỏ dưới nút, không panel chồng panel (K4). */
+    const gv = doc('web/src/modules/cham/GvCham.tsx');
+    assert(/<HopNeo\b/.test(gv) && !gv.includes('KhungPanel'), 'GvCham: phải mở HopNeo, không mở panel');
   });
 
   check('SL-8 · I6 Ghi vi phạm: chú thích "* = bắt buộc" một dòng, không còn "(bắt buộc)" hiện ở ô; "Xem" không inline-flex cao 44 px', () => {
