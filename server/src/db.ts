@@ -577,6 +577,16 @@ export function theoLo<T>(ds: readonly T[], fn: (lo: T[], ph: string) => void, c
  * request gọi hai lần với cùng tham số (Tổng quan kèm "Tất cả" + "Của tôi": `myWork` chạy hai lượt). Mảng trả về DÙNG CHUNG — nơi gọi không sửa tại chỗ.
  */
 export const docNho = (sql: string, ...args: unknown[]): any[] => nho(`sql:${sql}|${JSON.stringify(args)}`, () => db().prepare(sql).all(...args) as any[]);
+/**
+ * Đợt 19 (N385): câu nhiều dòng về một ô JSON thay vì từng dòng — qua mạng mỗi ô đỡ phần khung `{"type":…,"value":…}`. `cot` = tên cột của `sql`, đúng thứ tự.
+ * KHÔNG dùng khi có blob, số nguyên vượt 2^53, số thực quá 15 chữ số, hay cột là kết quả hàm JSON (`json_…`: sẽ lồng thành mảng / đối tượng thay vì chữ).
+ */
+export function docGoi(sql: string, cot: readonly string[], ...args: unknown[]): any[] {
+  const r = db().prepare(`SELECT json_group_array(json_array(${cot.map((c) => `"${c}"`).join(',')})) AS goi FROM (${sql})`).get(...args) as { goi: string };
+  const ds = JSON.parse(r.goi) as unknown[][];
+  demDong(ds.length - 1, sql);   // bộ đếm vẫn thấy đủ dòng (ô gói đã đếm 1) — trần `TRAN_DONG` không giảm giả
+  return ds.map((d) => Object.fromEntries(cot.map((c, i) => [c, d[i]])));
+}
 export const DS_JSON = 'SELECT value FROM json_each(?)';
 /**
  * Lô của `theoLoJson`: một tham số không chạm trần 900, nhưng giữ trần độ dài chuỗi gửi qua mạng (10 000 id ≤ ~80 KB JSON). Trang thường

@@ -120,7 +120,10 @@ const CAU_LUOT: [string, RegExp][] = [['lịch kỹ năng', /FROM attempt_skills
           if (!re.test(this.__sql)) continue;
           const dem = doLap.thay.get(ten) ?? new Map<number, number>();
           doLap.thay.set(ten, dem);
-          for (const id of new Set(out.map((r: any) => r.attempt_id as number))) dem.set(id, (dem.get(id) ?? 0) + 1);
+          /* N385: câu gói dòng (`docGoi`) trả một ô JSON — mở ra mới thấy lượt. */
+          const viTri = /^SELECT json_group_array\(json_array\((.*?)\)\)/.exec(this.__sql)?.[1].split(',').indexOf('"attempt_id"');
+          const luot = viTri === undefined ? out.map((r: any) => r.attempt_id) : (JSON.parse(out[0].goi) as any[][]).map((d) => d[viTri]);
+          for (const id of new Set(luot as number[])) dem.set(id, (dem.get(id) ?? 0) + 1);
         }
       }
       return out;

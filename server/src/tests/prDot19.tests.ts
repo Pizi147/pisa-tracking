@@ -177,7 +177,7 @@ export async function runPrDot19Tests(t: YThucTestKit) {
     });
 
     /* ---------- Việc 2 · gửi trước nhiều câu trong một lượt ---------- */
-    const { chayTrongRequest, soCauSql, cauTruocChuaDung } = await import('../platform/nguCanhRequest.ts') as any;
+    const { chayTrongRequest, soCauSql, soDongSql, cauTruocChuaDung } = await import('../platform/nguCanhRequest.ts') as any;
     const SQL2 = 'SELECT id, ten FROM zz_dot19 WHERE id = ?';
     const doc2 = (id: number) => dbMod.db().prepare(SQL2).all(id);
 
@@ -258,6 +258,45 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         for (const x of thua) sai.push(`${ten} ${nguoiXem ?? 'toi'} gửi thừa: ${x.replace(/\s+/g, ' ').trim().slice(0, 110)}`);
       }
       assert(!sai.length, sai.join('\n      '));
+    });
+    /* ---- Việc 3 · gói dòng ---- */
+    check('D19-3a · gói dòng = đọc thường: thứ tự, null, chữ có dấu / nháy / xuống dòng, số lẻ, rỗng; cả qua mạng', () => {
+      const COT = ['id', 'ten', 'so', 'viec', 'khoa'] as const;
+      const Q = 'SELECT id, ten, so, "ACTION" AS viec, "KEY" AS khoa FROM zz_dot19 WHERE id > ? ORDER BY id DESC';
+      for (const c of [conn, mo()]) voiKetNoi(c, () => {
+        for (const tu of [0, 1, 99]) assert(ta(dbMod.docGoi(Q, COT, tu)) === ta(conn.prepare(Q).all(tu)), `từ ${tu}: ${ta(dbMod.docGoi(Q, COT, tu))} ≠ ${ta(conn.prepare(Q).all(tu))}`);
+        const W = 'WITH ids(id) AS (SELECT value FROM json_each(?)) SELECT z.id, z.ten FROM zz_dot19 z WHERE z.id IN ids UNION ALL SELECT NULL, 7';
+        assert(ta(dbMod.docGoi(W, ['id', 'ten'], '[1,2]')) === ta(conn.prepare(W).all('[1,2]')), 'WITH … UNION ALL');
+        for (const [tu, n] of [[0, 2], [99, 0]]) assert(chayTrongRequest('GET', () => { const d0 = soDongSql(); dbMod.docGoi(Q, COT, tu); return soDongSql() - d0; }) === n, `đếm dòng từ ${tu}`);
+      });
+    });
+
+    const { loadSkillRows } = await import('../fasttrack/skillSchedule.ts');
+    const { attemptsNewestFirst } = await import('../worklist/danhGia.ts');
+    const { nghiaVuBcPh } = await import('../classes/xuatBaoCaoPh.ts');
+    check('D19-3b · lịch kỹ năng, lượt theo HV, HV của đợt báo cáo: câu đã gói, đúng danh sách cột, dòng = câu cũ', () => {
+      const id = (b: string) => (conn.prepare(`SELECT id FROM ${b} ORDER BY id`).all() as any[]).map((r) => r.id as number);
+      const NOI: [string, () => unknown, RegExp][] = [
+        ['loadSkillRows', () => loadSkillRows(id('assessment_attempts')), /FROM attempt_skills ask/],
+        ['attemptsNewestFirst', () => attemptsNewestFirst(id('students')), /AS _co_diem/],
+        ['emTheoLo', () => nghiaVuBcPh(id('branches'), (t as any).TODAY, ''), /FROM enrollments e JOIN students s[^]*ORDER BY s\.id/],
+      ];
+      for (const [ten, chay, nhan] of NOI) {
+        const bat: { sql: string; args: unknown[] }[] = [];
+        const goc = conn.prepare;
+        (conn as any).prepare = (sql: string) => { const st = goc.call(conn, sql); return !nhan.test(sql) ? st : { get: (...args: unknown[]) => { bat.push({ sql, args }); return st.get(...args); }, all: (...args: unknown[]) => { bat.push({ sql, args }); return st.all(...args); } }; };
+        try { chay(); } finally { delete (conn as any).prepare; }
+        assert(bat.length > 0, `${ten}: không thấy câu`);
+        for (const { sql, args } of bat) {
+          const m = /^SELECT json_group_array\(json_array\((.*?)\)\) AS goi FROM \(([^]*)\)$/.exec(sql);
+          assert(m, `${ten}: câu chưa gói`);
+          const cot = m![1].split(',').map((x) => x.replace(/"/g, ''));
+          const cu = conn.prepare(m![2]).all(...args) as any[];
+          assert(cu.length > 5, `${ten}: ${cu.length} dòng`);
+          assert(ta(Object.keys(cu[0])) === ta(cot), `${ten}: cột ${cot} ≠ ${Object.keys(cu[0])}`);
+          assert(ta(dbMod.docGoi(m![2], cot, ...args)) === ta(cu), `${ten}: dòng khác`);
+        }
+      }
     });
   } finally {
     dbMod.datKetNoiChoPhepKiem(conn);
