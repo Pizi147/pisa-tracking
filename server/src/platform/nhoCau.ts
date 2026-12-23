@@ -5,6 +5,7 @@
  *     nhầm chỉ làm tốn câu, không làm sai dữ liệu.
  *   · Chỉ GET, chỉ kết nối Turso đọc thẳng, ngoài giao dịch (`CauDocThang`, db.ts), và chỉ sau khi `resolveSession` nhận người (`attachPrincipal`).
  *   · Khoá = băm của mã phiên + địa chỉ + principal (vai, quyền, góc nhìn, phân công) + ngày nghiệp vụ: đổi một thứ là danh sách khác. Mã phiên không nằm trong khoá, danh sách hay log.
+ *   · Lần đầu mở một trang thì mượn khuôn của hai trang cùng loại vừa mở (`cauTheoKhuon`).
  *   · Câu ghi xen giữa xoá kho (`ghiNhanBang`); câu đọc kế gửi lại phần chưa dùng, tối đa `TOI_DA_LAN` lần mỗi request.
  * Tắt khẩn cấp: `NHO_CAU=0`. `DOC_THANG=0` cũng tắt (không có đường đọc thẳng thì không có câu nào để nhớ).
  */
@@ -21,19 +22,52 @@ export const nhoTienTrinh = new Map<string, CauDoc[]>();
 export const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
   (args.some((a) => a !== null && typeof a === 'object') ? null : `${sql}\n${args.map((a) => `${typeof a}:${String(a)}`).join('\n')}`);
 
-/** Mở danh sách cho request GET này; trả hàm gọi khi đã trả lời (nhận mã HTTP) để nhớ cho lần sau. `kin`: câu mang giá trị này (mã phiên) không được nhớ. */
-export function moNhoCau(phan: readonly string[], kin?: string): (ma: number) => void {
+/** Mở danh sách cho request GET này; trả hàm gọi khi đã trả lời (nhận mã HTTP) để nhớ cho lần sau. `phan`: phần còn lại của khoá. `kin`: câu mang giá trị này (mã phiên) không được nhớ. */
+export function moNhoCau(url: string, phan: readonly string[] = [], kin?: string): (ma: number) => void {
   if (!coNho() || process.env.NHO_CAU === '0') return () => {};
-  const khoa = createHash('sha256').update([...phan, todayInBusinessTz()].join('\0')).digest('base64');
-  const n: NhoCau = { cho: new Map((nhoTienTrinh.get(khoa) ?? []).map((c) => [khoaCau(c.sql, c.args)!, c])), dung: new Map(), lan: 0, kin };
+  const bam = (u: string) => createHash('sha256').update([u, ...phan, todayInBusinessTz()].join('\0')).digest('base64');
+  const khoa = bam(url), so = url.match(SO_TRONG_URL) ?? [];
+  const khoaKhuon = so.length ? bam(url.replace(SO_TRONG_URL, ':id')) : null;
+  const cau = nhoTienTrinh.get(khoa) ?? (khoaKhuon ? cauTheoKhuon(cungKhuon.get(khoaKhuon) ?? [], so) : []);
+  const n: NhoCau = { cho: new Map(cau.map((c) => [khoaCau(c.sql, c.args)!, c])), dung: new Map(), lan: 0, kin };
   datNhoCau(n);
   return (ma) => {
     if (n.hong) { nhoTienTrinh.delete(khoa); return; }
     if (ma >= 400 || !n.dung.size) return;   // lỗi, hoặc trang trả từ `nhoDoc` không đọc gì: giữ danh sách cũ
-    nhoTienTrinh.delete(khoa);
-    nhoTienTrinh.set(khoa, [...n.dung.values()]);
-    if (nhoTienTrinh.size > TOI_DA_KHOA) nhoTienTrinh.delete(nhoTienTrinh.keys().next().value as string);
+    datCuoi(nhoTienTrinh, khoa, [...n.dung.values()]);
+    if (khoaKhuon) datCuoi(cungKhuon, khoaKhuon, [...(cungKhuon.get(khoaKhuon) ?? []).filter((x) => x.khoa !== khoa), { khoa, so }].slice(-2));
   };
+}
+function datCuoi<T>(m: Map<string, T>, khoa: string, v: T): void {
+  m.delete(khoa);
+  m.set(khoa, v);
+  if (m.size > TOI_DA_KHOA) m.delete(m.keys().next().value as string);
+}
+
+/*
+ * THEO KHUÔN: lần đầu mở một HV / Case / lớp khác. So danh sách của hai trang cùng khuôn (`/students/:id`) mà CHÍNH phiên này mở gần nhất; câu nào giống hệt sau khi thay
+ * số trong địa chỉ thì áp cho số mới. Không lưu thêm danh sách: `cungKhuon` chỉ giữ khoá của hai trang đó.
+ */
+const SO_TRONG_URL = /(?<=[/=])\d+(?=[/?&]|$)/g;
+const cungKhuon = new Map<string, { khoa: string; so: readonly string[] }[]>();
+/** Tham số là số trong địa chỉ (hay mảng JSON một số đó) → [vị trí, dạng]; còn lại null. */
+const viTri = (a: unknown, so: readonly string[]): [number, 'mang' | 'so'] | null => {
+  const s = String(a), mang = typeof a === 'string' && s[0] === '[';
+  const i = so.indexOf(mang ? s.slice(1, -1) : s);
+  return i < 0 ? null : [i, mang ? 'mang' : 'so'];
+};
+function cauTheoKhuon(hai: readonly { khoa: string; so: readonly string[] }[], so: readonly string[]): CauDoc[] {
+  const [a, b] = hai.map((x) => ({ so: x.so, cau: nhoTienTrinh.get(x.khoa) ?? [] }));
+  if (!b) return [];
+  const khuon = (c: CauDoc, s: readonly string[]) => khoaCau(c.sql, c.args.map((x) => viTri(x, s)?.join() ?? x));
+  const chung = new Set(a.cau.map((c) => khuon(c, a.so)));
+  return b.cau.filter((c) => chung.has(khuon(c, b.so))).map((c) => ({
+    sql: c.sql,
+    args: c.args.map((x) => {
+      const v = viTri(x, b.so);
+      return !v ? x : v[1] === 'mang' ? `[${so[v[0]]}]` : typeof x === 'number' ? Number(so[v[0]]) : so[v[0]];
+    }),
+  }));
 }
 
 /** Trước một câu đọc: câu này nằm trong danh sách mà chưa có kết quả → gửi mọi câu còn lại một lượt. Lô hỏng thì bỏ danh sách, trang đọc lẻ như cũ. */

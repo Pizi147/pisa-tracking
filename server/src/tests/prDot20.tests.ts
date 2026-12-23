@@ -157,7 +157,7 @@ export async function runPrDot20Tests(t: YThucTestKit) {
         dbMod.datKetNoiChoPhepKiem(moi);
         await gia.dem();
         try {
-          const ra = chayTrongRequest('GET', () => { const xong = moNhoCau([khoa]); const r = fn(); xong(200); return r; });
+          const ra = chayTrongRequest('GET', () => { const xong = moNhoCau(khoa); const r = fn(); xong(200); return r; });
           return { ra: ra.join(), luot: (await gia.dem()).luot };
         } finally { dbMod.datKetNoiChoPhepKiem(conn); }
       };
@@ -179,11 +179,11 @@ export async function runPrDot20Tests(t: YThucTestKit) {
         dat(); const nhieu = Array.from({ length: 30 }, (_, i) => i + 1);
         await chay('nhieu', () => nhieu.map(doc));
         dbMod.datKetNoiChoPhepKiem(moi); await gia.dem();
-        chayTrongRequest('GET', () => { moNhoCau(['nhieu']); for (const i of nhieu) { doc(i); moi.prepare('UPDATE zz_dot20 SET ten = ? WHERE id = ?').run('x', 99); } });
+        chayTrongRequest('GET', () => { moNhoCau('nhieu'); for (const i of nhieu) { doc(i); moi.prepare('UPDATE zz_dot20 SET ten = ? WHERE id = ?').run('x', 99); } });
         const thay = (await gia.dem()).cau.filter((x) => x.startsWith('SELECT')).length;
         if (thay > 30 * 3 + 30) sai.push(`ghi liên tục: chạy ${thay} câu đọc`);
         dbMod.datKetNoiChoPhepKiem(moi);
-        chayTrongRequest('POST', () => { moNhoCau(['ghi']); if (khoNhoCau()) sai.push('request ghi không được nhớ câu'); });
+        chayTrongRequest('POST', () => { moNhoCau('ghi'); if (khoNhoCau()) sai.push('request ghi không được nhớ câu'); });
         dbMod.datKetNoiChoPhepKiem(conn);
         /* API thật: lần hai nhận lượt quét nền. */
         const token = createSession(HEAD);
@@ -278,7 +278,7 @@ export async function runPrDot20Tests(t: YThucTestKit) {
       const { moNhoCau } = await import('../platform/nhoCau.ts');
       nhoTienTrinh.clear();
       dbMod.datKetNoiChoPhepKiem(moi);
-      const mot = (khoa: string, n = 1) => chayTrongRequest('GET', () => { const xong = moNhoCau([khoa]); for (let i = 0; i < n; i++) moi.prepare('SELECT ? AS x').get(i); xong(200); });
+      const mot = (khoa: string, n = 1) => chayTrongRequest('GET', () => { const xong = moNhoCau(khoa); for (let i = 0; i < n; i++) moi.prepare('SELECT ? AS x').get(i); xong(200); });
       try {
         mot('dai', 170);
         const dai = [...nhoTienTrinh.values()][0].length;
@@ -293,6 +293,35 @@ export async function runPrDot20Tests(t: YThucTestKit) {
         const [k, v] = [...nhoTienTrinh][0];
         assert(!k.includes(token) && !k.includes('students') && !JSON.stringify(v).includes(token), 'khoá hoặc danh sách câu chứa mã phiên');
       } finally { dbMod.datKetNoiChoPhepKiem(conn); }
+    });
+
+    await checkAsync('CT-9 · lần đầu mở một HV / Case khác, sau hai HV / Case cùng khuôn: bớt ≥ 15 % lượt mạng, nội dung như đường cũ; người khác không dùng khuôn đó', async () => {
+      const sai: string[] = [];
+      const ds = (sql: string) => (conn.prepare(sql).all(LOP) as { id: number }[]).map((x) => x.id);
+      const HVS = ds("SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 3");
+      const CASES = ds("SELECT s.id FROM sos_cases s JOIN enrollments e ON e.student_id = s.student_id AND e.status = 'active' WHERE e.class_id = ? ORDER BY s.id LIMIT 3");
+      for (const [khuon, ids] of [['/students/', HVS], ['/cases/', CASES]] as const) {
+        assert(ids.length === 3, `${khuon}: thiếu dữ liệu mẫu`);
+        const token = createSession(GVCN);
+        const url = khuon + ids[2];
+        const a = await goi(cu, token, url);
+        await goi(moi, token, url); nhoTienTrinh.clear();
+        const dau = await goi(moi, token, url); nhoTienTrinh.clear();
+        for (const id of ids.slice(0, 2)) await goi(moi, token, khuon + id);
+        const b = await goi(moi, token, url);
+        if (a.ma !== 200 || b.than !== a.than) sai.push(`${url}: khác đường cũ (${a.ma} · ${b.ma})`);
+        if (b.luot > dau.luot * 0.85) sai.push(`${url}: ${dau.luot} → ${b.luot} lượt`);
+        nhoTienTrinh.clear();
+        for (const id of ids.slice(0, 2)) await goi(moi, token, khuon + id);
+        const khac = createSession(HEAD);
+        const y = await goi(cu, khac, url);
+        process.env.NHO_CAU = '0';
+        const tat = await goi(moi, khac, url).then(() => goi(moi, khac, url)).finally(() => { delete process.env.NHO_CAU; });
+        const x = await goi(moi, khac, url);
+        if (x.than !== y.than) sai.push(`${url}: người khác nhận sai bản`);
+        if (x.luot < tat.luot) sai.push(`${url}: người khác dùng khuôn của người này (${tat.luot} → ${x.luot} lượt)`);
+      }
+      assert(!sai.length, sai.join('\n      '));
     });
   } finally {
     console.warn = log; console.error = loi;

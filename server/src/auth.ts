@@ -113,7 +113,7 @@ export function attachPrincipal(req: Request, res: Response, next: NextFunction)
       req.principal = principal;
       datNguoiLam(principal.userId);
       req.sessionToken = token;
-      const xong = moNhoCau([token!, req.originalUrl, JSON.stringify(principal)], token);   // Đợt 20: chỉ sau khi đã nhận người
+      const xong = moNhoCau(req.originalUrl, [token!, JSON.stringify(principal)], token);   // Đợt 20: chỉ sau khi đã nhận người
       res.on('finish', () => xong(res.statusCode));
     }
   } catch (e) {
