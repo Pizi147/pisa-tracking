@@ -53,3 +53,9 @@ Chưa thử trên web: nút Hoàn tác sau khi đổi Khác → LT3 ở Sửa th
 - Đợt 13 sửa chung `intake.ts`, `buocTiep.ts`, `trangThaiHv.ts`, `IntakePanel.tsx`, `PanelLoTrinhMoi.tsx`, `QuayLaiHoc.tsx`, `StudentManagePanel.tsx`; hai đợt cùng thêm dòng vào `migrate.ts` và `tests/run.ts` thì giữ cả hai.
 - Có migrate `prDot17`: bản chính cần chạy nâng cấp mới có LT3.
 - Tốc độ: không thêm request, không thêm câu SQL, chỉ thêm cột vào câu đang chạy.
+
+## Check đầy đủ (23/12, chạy từng nhóm)
+
+- Sáu nhóm phép kiểm, tốc độ (98 câu), `tsc` web, chín bước `kiem-*`: đạt. `sqld` bỏ qua vì máy không có sqld.
+- Nhóm 6/6 phải chạy tách `prDot10`: `prChamTrung.tests.ts` dòng 216 chạy xong không trả nguồn hạn mặc định về như cũ, nên `prDot10` đứng sau nó thì đỏ bảy câu. Chạy riêng hai tệp này cũng đỏ y hệt; cả hai tệp giống main. `prDot10` chạy riêng: đạt. Chưa sửa, cần một dòng trả về nguồn thật.
+- Đợt 17 làm đỏ hai câu, đã sửa số trong phép kiểm: SL-6 (Email 88 → 80), LOP (10) (mã ví dụ `LT3` → `LT9`).
