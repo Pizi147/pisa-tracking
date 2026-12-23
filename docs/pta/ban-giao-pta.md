@@ -55,7 +55,8 @@ Lượt check: tối 23/12 bỏ xếp hàng (N389), ba đợt chạy cùng lúc.
 7. Đợt 16 đã chia ba phần 16a, 16b, 16c (bảng đầu `docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`): 16a mở khi Đợt 18 vào main, 16b nối nhánh 16a và khép đợt.
 8. Đợt 20: Việc 1 (dot-20a) là PR riêng, check sau N394. Vào main → nhắn dot-20b và dot-20c bắt đầu (`docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`), rồi Đợt 21. PTA đọc lại main, chỉnh số dòng trước khi giao.
 9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
-10. Bấm thử (N392): chỉ sau khi chủ SP duyệt. Trước mắt Đợt 13 và 14 vào main thì PTA gom mục "Để bấm thử cuối" ở hai tệp bàn giao, bấm một lượt chung, lỗi gom một PR. Đợt sau: duyệt đợt nào bấm đợt đó.
+10. Bấm thử (N399, chủ SP 24/12): lượt chung Đợt 13 và 14 đang chạy (báo cáo ở scratchpad PTA `bam-13-14/bao-cao.md`), lỗi vào Đợt 24. Sau đó KHÔNG bấm nữa cho tới khi mọi đợt trong hàng vào main; lúc đó gom mục "Để bấm thử cuối" của các tệp bàn giao, bấm một lượt chung.
+10b. **Đợt 24 = lỗi gom trong đêm 24/12** (N398): danh sách ở `docs/superpowers/specs/2026-12-24-loi-gom-dem/ke-hoach.md`, ghi thêm mỗi khi có phiên báo; viết thành việc và giao khi Đợt 18, 20, 23 vào main.
 11. **Đợt 22 (N395, chủ SP 24/12 "Gom một đợt"): lỗi có sẵn + N388 ③.** Kế hoạch `docs/superpowers/specs/2026-12-24-loi-co-san/ke-hoach.md`, ba phiên 22a, 22b, 22c mở cùng lúc khi Đợt 16 và 18 đã vào main; 22c khép đợt. PTA chỉnh số dòng trên main trước khi giao.
 12. **Đợt 23 (N397): làm lại thông báo.** Chủ SP duyệt thiết kế + mockup v64 24/12. Kế hoạch `docs/superpowers/specs/2026-12-24-lam-lai-thong-bao/ke-hoach.md`; hai phiên `dot-23a` (máy chủ), `dot-23b` (web, khép đợt). 23a xong Việc 1, 2 → PTA báo 23b gộp; N394 vào main → PTA báo 23a làm Việc 6.
 
