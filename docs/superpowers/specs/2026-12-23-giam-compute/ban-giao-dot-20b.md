@@ -1,6 +1,6 @@
 # Bàn giao Đợt 20 · Việc 2 (N387): lưu xong chỉ tải lại phần vừa đổi
 
-Nhánh `claude/dot-20b-luu-xong-tai-it-212477`, nền `e568dbc9b` (bản 20a trước khi vào main). Chưa gộp main mới, chưa push, chưa mở PR: phiên `dot-20c` gộp Việc 2 + 3 rồi mở PR. Không đổi giao diện, không đổi máy chủ, không migrate.
+Nhánh `claude/dot-20b-luu-xong-tai-it-212477`, đã gộp main có Đợt 20a (#3352) và 16c. Vào main bằng PR riêng, không chờ Việc 3; PTA mở PR và chạy check đầy đủ. Sau lần gộp này CHƯA dựng lại, CHƯA chạy lại phép kiểm (máy thiếu RAM). Không đổi giao diện, không đổi máy chủ, không migrate.
 
 ## Đã làm
 
@@ -37,8 +37,8 @@ Lợi thật: nhỏ. Tải lại sau hai loại lưu đầu ước tính 78 giâ
 ## Phép kiểm
 
 - Mới: `prDot20b.tests.ts` (D20B-1…8), đã thấy đỏ trước khi sửa. D20B-6…8 lưu thật ở máy chủ rồi so mọi đường không gọi lại: y nguyên.
-- Bản cuối: `build:server` và `tsc` web sạch; 60 tệp phép kiểm liên quan chạy theo ba nhóm: 711 + 374 + 803 đạt, không ca nào đỏ.
-- CHƯA chạy `npm run check` đầy đủ: làm sau khi `dot-20c` gộp main.
+- Bản `b87d9ce0d`, trước khi gộp main: `build:server` và `tsc` web sạch; 60 tệp phép kiểm liên quan chạy theo ba nhóm: 711 + 374 + 803 đạt, không ca nào đỏ.
+- CHƯA chạy `npm run check` đầy đủ: PTA chạy trên cloud.
 
 ## Chưa sửa
 

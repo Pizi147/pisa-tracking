@@ -242,7 +242,7 @@ export async function runPrCvM2bTests(t: YThucTestKit) {
     assert(/path\.startsWith\('\/my-work\/da-xong'\)/.test(nguon('web/src/lib/useApi.ts')), 'bản vừa tải dùng lại như /my-work (5 phút, ghi thì vô hiệu)');
     const tab = nguon('web/src/modules/congViec/HoTroHocVienTab.tsx');
     /* v35 L21: không còn mục gập — chỉ gọi khi lọc Đã hoàn thành / Tất cả hoặc đang tìm; Chưa hoàn thành: null. */
-    assert(/useDaXong\(coMucDx && \(tt !== 'chua' \|\| dangTim\) \? /.test(tab), 'chỉ gọi khi lọc có việc xong / đang tìm (Chưa hoàn thành: null)');
+    assert(/useDaXong\(coMucDx && taiXong \? /.test(tab) && tab.includes("const taiXong = xemXong || (dangTim && ttChon === 'chua');"), 'chỉ gọi khi lọc có việc xong / đang tìm (Chưa hoàn thành: null)');
     /* N274 (PR-59, thay "chỉ danh sách của một người"): mọi cách xem có Đã hoàn thành — quản lý xem nhiều người gửi `nguoi` (máy chủ trả theo phạm vi); Admin (tab Admin) vẫn có. */
     assert(!/coDaXong/.test(tab) && /qsDx\.set\('nguoi', nguoi\)/.test(tab) && /if \(chiChamDiem\) qsDx\.set\('tabAdmin', '1'\)/.test(tab), 'Đã hoàn thành mọi cách xem (N274); Admin (tab Admin) có Đã hoàn thành');
     assert(/ngoai\.current\.set\(x\.key, x\)/.test(tab), 'bấm dòng máy chủ trả (không có trong /my-work) vẫn mở panel');

@@ -141,7 +141,7 @@ export function TrangThaiLuu({ tt, loi, luc, onHuy, onThuLai, chuDang }: {
 /** Chữ trạng thái lưu (không nút) — dùng chung cho chân panel và `SaveIndicator`. */
 export function ChuLuu({ tt, loi, luc, gon, chuDang }: { tt: TtLuu; loi?: string | null; luc?: string | null; /** Hàng lưới chật: lý do vào tooltip, không câu "vẫn giữ". */ gon?: boolean; chuDang?: string }) {
   if (tt === 'loi' && gon) return <span role="alert" title={loi ?? undefined} className="font-semibold text-bad">⚠ {t('Không lưu được')}</span>;
-  /* LUU-HET-PHIEN: 401 → câu hết phiên đứng một mình ("Phiên đăng nhập đã hết — đăng nhập lại để lưu. Chữ đang gõ vẫn giữ."), không kèm "Không lưu được —". */
+  /* LUU-HET-PHIEN: 401 → câu hết phiên đứng một mình ("Bạn cần đăng nhập lại để lưu. Chữ đang gõ vẫn giữ."), không kèm "Không lưu được —". */
   if (tt === 'loi' && loi === cauHetPhien()) return <span role="alert" className="font-semibold text-bad">⚠ {loi}. {t('Chữ đang gõ vẫn giữ.')}</span>;
   /* N254: câu máy chủ đã mở đầu "Không lưu được" → không lặp ("Không lưu được — Không lưu được …"). */
   const dau = t('Không lưu được'), ly0 = loi?.replace(/\.\s*$/, '');
