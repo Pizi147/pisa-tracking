@@ -71,7 +71,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Đã vào Lưu trữ · Tạm dừng': 'Moved to Archive · Paused',
   'Đã vào Lưu trữ · Kết thúc học': 'Moved to Archive · Ended study',
   /* N177: Kết thúc học giữa chừng — ô "Tạo việc". */
-  'Tạo việc · TVV báo PH, BPXL gỡ lịch MT': 'Create tasks · advisor tells parents, scheduler removes MTs',
+  'Tạo việc · Trao đổi với PH, Gỡ lịch MT': 'Create tasks · parent call, remove MT schedule',
   'Tạo việc · GVCN, BPXL nhận thông tin': 'Create tasks · core teacher, scheduler get notified',
   /* N224: lý do Quay lại học theo hướng (GET quay-lai `lyDo`, POST 403) · hàng loạt. */
   'Bạn không có quyền cho học viên này quay lại học.': 'You cannot bring this student back to study.',

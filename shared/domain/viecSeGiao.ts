@@ -4,7 +4,7 @@ import { mondayOfDate } from './week.ts';
 
 /**
  * Đợt 13 (N367, khung v58): việc một thao tác SẼ giao nếu lưu — máy chủ dựng từ đúng hàm sinh việc, web chỉ vẽ trong hộp báo.
- * `vai` đứng trước tên ("TVV Lan"); `nguoi` có thể kèm nhóm chung ('GV bộ môn'); `han` = ngày ISO.
+ * `vai` đứng trước tên ("TVV Lan"); `nguoi` thêm GV bộ môn ở dòng Bàn giao ("GV Lan"); `han` = ngày ISO.
  */
 export type ViecSeGiao = { viec: string; vai: string; nguoi: string[]; han: string };
 
@@ -18,13 +18,23 @@ export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   return [...theo.values()];
 }
 
+/** Dòng Bàn giao: GVCN + GV bộ môn cùng hạn đứng một dòng; GV khác hạn (Quản lý đặt hạn riêng cho phiếu GVCN, HV vào lớp mới khác tuần) thì dòng riêng. `gv`: [tên, hạn]. */
+export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, gv: readonly (readonly [string, string])[]): ViecSeGiao[] {
+  const ra: ViecSeGiao[] = nguoi.length ? [{ viec: 'Bàn giao', vai, nguoi: [...nguoi], han }] : [];
+  for (const [ten, h] of gv) {
+    const co = ra.find((v) => v.han === h);
+    if (co) co.nguoi.push(`GV ${ten}`); else ra.push({ viec: 'Bàn giao', vai: '', nguoi: [`GV ${ten}`], han: h });
+  }
+  return ra;
+}
+
 /** Người nhận việc Nhận thông tin của một lớp chuyển đến: `mo` = việc đang mở nhận lớp này (HV vào việc đó). `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`. */
-export type NhanTinLop = { mo: number | null; nguoi: string | null; hanChon: string | null; han: string | null };
+export type NhanTinLop = { mo: number | null; nguoi: string | null; hanChon: string | null; han: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
-  banGiao: { vai: string; nguoi: string[]; hanTay: string | null; /** phiếu đang mở sớm nhất của lớp */ hanCho: string | null };
+  banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]>; hanTay: string | null; /** phiếu đang mở sớm nhất của lớp */ hanCho: string | null };
   nguonFt: boolean; tuanFinal: string | null;
-  /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; vai: string; nguoi: string | null; hanChon: string | null }>;
+  /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; /** môn HV phải bàn giao */ mon: string[]; vai: string; nguoi: string | null; hanChon: string | null }>;
   leadTvv: string[]; xepLich: string[];
 };
 /**
@@ -35,7 +45,11 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
   const co = dongs.filter((d) => coPhieu(d.huong) && n.hv[d.sid] && mondayOfDate(n.hv[d.sid].vao.slice(0, 10)) !== mondayOfDate(d.tuan));   // rời lớp trong tuần vào lớp → không việc
   if (!co.length) return [];
   const hanBg = co.map((d) => hanBanGiaoLenh({ nguonFt: n.nguonFt, boiCanh: n.nguonFt ? 'giua-khoa' : 'cuoi-khoa', tuanFinal: n.tuanFinal, ngay: homNay, tuanVao: d.tuan }).gvcn);
-  const ra: ViecSeGiao[] = n.banGiao.nguoi.length ? [{ viec: 'Bàn giao', vai: n.banGiao.vai, nguoi: n.banGiao.nguoi, han: n.banGiao.hanTay ?? [...hanBg, ...(n.banGiao.hanCho ? [n.banGiao.hanCho] : [])].sort()[0] }] : [];
+  const som = (ds: string[]) => [...ds, ...(n.banGiao.hanCho ? [n.banGiao.hanCho] : [])].sort()[0];
+  /* GV bộ môn: hạn theo HV vào sớm nhất trong các HV người đó phải ghi (môn cùng GV ở lớp đến thì bỏ). */
+  const hanGv = new Map<string, string>();
+  co.forEach((d, i) => { for (const m of n.hv[d.sid].mon) if (!d.lop?.nhanTin?.monCungGv.includes(m)) for (const x of n.banGiao.mon[m] ?? []) hanGv.set(x, som([hanBg[i], hanGv.get(x) ?? hanBg[i]])); });
+  const ra = dongBanGiao(n.banGiao.vai, n.banGiao.nguoi, n.banGiao.hanTay ?? som(hanBg), [...hanGv]);
   const sau = co.filter((d) => d.tuan > homNay && canLopDich(d.huong) && d.lop);   // "Ngay hôm nay": chỉ Bàn giao
   let iLead = 0, iXep = 0;
   for (const d of sau) {

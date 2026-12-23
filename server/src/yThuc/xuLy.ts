@@ -26,7 +26,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { baoHeadDuyet, notify, notifyLo, quanLyCua, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -825,14 +825,14 @@ const lyDoTuChoi = (measureId: number) => (db().prepare(
   .get(measureId) as { lyDo: string | null; nguoi: string | null; luc: string | null } | undefined) ?? { lyDo: null, nguoi: null, luc: null };
 
 /** N304: tab Ý thức của một lộ trình cũ — đủ vi phạm, nhắc nhở, lần xử lý và bậc của lộ trình đó; KHÔNG quyền ghi nào, không dòng "đang chờ". */
-function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThuc, homNay: string): YThucHocVien {
+function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThuc, homNay: string, loTrinh: number): YThucHocVien {
   const studentId = em.studentId;
   const viPham = violationsByIds(em.dsViPham.filter((v) => v.cycleId != null && em.chuoi.includes(v.cycleId)).map((v) => v.id))
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.id - a.id);
   /* Vi phạm của đề xuất chờ Head / đã duyệt: chỉ hiện ở dòng của lần đó, như lần đã xử lý. */
   const trongDeXuat = new Set(em.xuLy.filter((m) => m.status === 'cho_duyet' || m.status === 'da_duyet').flatMap((m) => m.violationIds));
   return {
-    studentId, ten: hv.full_name, maHv: hv.student_code, homNay, chiXem: true, suaViPhamCu: canManageDiscipline(p, studentId),
+    studentId, ten: hv.full_name, maHv: hv.student_code, homNay, chiXem: true, suaViPhamCu: suaDuocViPhamLoTrinhCu(p, { student_id: studentId, cycle_id: loTrinh }),
     canManage: false, canRecord: false, canSuaKhai: false, coTheKhai: false, qlApThang: false, suaKhaiCanDuyet: false, coTheBao: false, coTheHoi: false, moHopDuyet: false,
     chuoi: { nhan: em.nhanChuoi, cycleIds: em.chuoi, soXuLy: em.soXuLyChuoi },
     bac: em.bac, bacNhan: em.bac > 0 ? nhanLoaiXuLy(kindCuaBac(em.bac)) : null,
@@ -863,7 +863,7 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
     requireViewStudent(p, studentId);
     const cu = trangThaiLoTrinhCu(studentId, o.loTrinh, homNay);
     if (!cu) throw notFound('Không tìm thấy lộ trình của học viên này');
-    return yThucLoTrinhCu(p, hv, cu, homNay);
+    return yThucLoTrinhCu(p, hv, cu, homNay, o.loTrinh);
   }
   const em = trang.get(studentId)!;
   const phamVi = xemHv && o.phamVi === 'tat-ca' ? 'tat-ca' : 'chuoi';

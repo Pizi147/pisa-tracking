@@ -68,12 +68,12 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa điểm trực tiếp ở ô.', { n: HOAN_TAC_PHUT });
-  const chiGhi = luotChiGhiDiem(g.doi_tuong_id);   // N363
   return tx(() => {
     /* Ô vừa nhập = dòng ô có điểm khác bản chụp (Writing vào phần đã huỷ chụp cả hai task). */
     const cacO = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores')
       .flatMap((m) => m.truoc.map((d) => ({ d, moi: m.k === 'tao', nay: conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(d.__r) as any })));
     const { d: dong, nay: hienTai } = cacO.find((x) => x.moi || x.nay?.band !== x.d.band || x.nay?.raw_score !== x.d.raw_score) ?? cacO[0];
+    const chiGhi = luotChiGhiDiem(g.doi_tuong_id, cacO.flatMap((x) => x.nay?.skill ?? []));   // N363: hỏi TRƯỚC khi đảo
     daoLai(conn, g, p.userId);
     const sau = conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(dong?.__r) as any;
     if (g.loai === LOAI_BO_HUY) {

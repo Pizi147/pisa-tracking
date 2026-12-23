@@ -2258,7 +2258,15 @@ const luotVaEm = (attemptId: number): any => {
 };
 
 /** N363: lượt của lộ trình đã kết thúc và không còn chờ điểm (N199) — ghi điểm chỉ là ghi điểm. Hỏi TRƯỚC khi ghi: lưu ô cuối làm hết "chờ điểm" nhưng lần lưu đó vẫn là của lượt đang chờ. */
-export const luotChiGhiDiem = (attemptId: number): boolean => { const a = luotVaEm(attemptId); return !!a && luotLtChiXem(a); };
+export const luotChiGhiDiem = (attemptId: number, o: readonly string[] = []): boolean => {
+  const a = luotVaEm(attemptId);
+  return !!a && (luotLtChiXem(a) || (luotLtDong(a) && o.length > 0 && scoresOf(attemptId).some((s) => o.includes(s.skill) && oCoTruocKhiDong(a, s))));
+};
+/** N363: ô đã có điểm từ trước (hoặc trong ngày) lộ trình kết thúc — sửa / xoá / khôi phục nó chỉ là sửa điểm cũ, kể cả khi lượt còn chờ điểm kỹ năng khác (N199). `nhap_dau_ngay` giữ khi xoá ô. */
+const oCoTruocKhiDong = (a: { cycle_ended_at?: string | null }, s: { nhap_dau_ngay?: string | null; band?: number | null; raw_score?: number | null } | null | undefined): boolean => {
+  const tu = s?.nhap_dau_ngay ?? ((s?.band ?? s?.raw_score ?? null) !== null ? '' : null);   // có điểm mà không có ngày = nhập trước khi có cột
+  return tu !== null && !!a.cycle_ended_at && tu <= a.cycle_ended_at.slice(0, 10);
+};
 
 /** `chiGhiDiem` (N363): đường GHI ĐIỂM vào lượt lộ trình đã kết thúc truyền `luotChiGhiDiem` — không tín hiệu / Case. Đường lịch giữ như cũ. */
 export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, chiGhiDiem = false) {
@@ -2302,7 +2310,8 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
    * bộ. Nên đường này KHÔNG ghi mốc "đã tiến bộ" nào cả — nó chỉ rút lại thứ không còn căn
    * cứ. Và Case đã có việc thật diễn ra thì không bị đụng tới, chỉ được nhắc xem lại.
    */
-  reconcileCorrectedScores(p, attemptId, result, thiLai);
+  /* N363: ô có điểm từ trước khi lộ trình kết thúc không rút tín hiệu / Case, kể cả khi lần này lưu ô KHÁC nhập lần đầu (N199). */
+  reconcileCorrectedScores(p, attemptId, result, thiLai, luotLtDong(fresh) ? new Set(rows.filter((r) => oCoTruocKhiDong(fresh, r)).map((r) => r.skill)) : undefined);
 }
 
 /**
@@ -2315,14 +2324,14 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
  *   · Case còn căn cứ khác (mốc từ đợt khác, quan sát, phương án đã chạy) → GIỮ, và báo
  *     người phụ trách xem lại xem có cần theo tiếp không. Không xoá việc đã diễn ra.
  */
-function reconcileCorrectedScores(p: Principal, attemptId: number, result: AttemptResult, thiLai = false) {
+function reconcileCorrectedScores(p: Principal, attemptId: number, result: AttemptResult, thiLai = false, giu?: ReadonlySet<string>) {
   const entry = entryBandsOf(scoresOf(attemptId));
   const failing = new Set(failingEntrySkills(result.expectation, entry, result.boQua));
   /* Ô đã có điểm mà KHÔNG nằm trong danh sách dưới kỳ vọng = ô đang đạt. D7: ô môn đã bỏ không "đạt" — tín hiệu / Case cũ của nó giữ như lúc bỏ. */
   const boMon = boMonDaBo(result.boQua);
-  const passing = ENTRY_SKILLS.filter((k) => (entry[k] ?? null) !== null && !failing.has(k) && !boMon.has(k)) as string[];
+  const passing = ENTRY_SKILLS.filter((k) => (entry[k] ?? null) !== null && !failing.has(k) && !boMon.has(k) && !giu?.has(k)) as string[];
   /* PR-S3F #1: ô nay TRỐNG và không bị bỏ (Huỷ điểm / Thi lại xoá điểm) — tín hiệu dựng trên điểm đó cũng hết căn cứ. */
-  const cleared = ENTRY_SKILLS.filter((k) => (entry[k] ?? null) === null && !result.skipped.includes(assessedSkillOf(k))) as string[];
+  const cleared = ENTRY_SKILLS.filter((k) => (entry[k] ?? null) === null && !result.skipped.includes(assessedSkillOf(k)) && !giu?.has(k)) as string[];
   /* D11: tín hiệu chờ (`pending`) có từ trước của môn đã bỏ → thu hồi "Không còn học môn" (Case mở của môn đó `apMonDangKy` đã đóng). */
   withdrawSignalsNoLongerValid({ actorUserId: p.userId, attemptId, passingSkills: [...boMon], reason: SYSTEM_CLOSE_REASON_LABEL.khong_con_hoc_mon });
   reconcileCorrectedSignals(p, { attemptId, passingSkills: passing, passText: 'đạt kỳ vọng', clearedSkills: cleared, thiLai });
@@ -2573,7 +2582,7 @@ export function saveScore(
     if (patch.noShow !== undefined) {
       const hasOfficial = (existing?.band ?? null) !== null || (existing?.raw_score ?? null) !== null;
       const done = () => {
-        refreshOutcome(p, attemptId, false, ltCu);   // OV-1c: "-" / Vắng / Không dự thi / gỡ "-" có thể làm lượt chốt (hoặc hết chốt)
+        refreshOutcome(p, attemptId, false, ltCu || (luotLtDong(a) && oCoTruocKhiDong(a, existing)));   // OV-1c: "-" / Vắng / Không dự thi / gỡ "-" có thể làm lượt chốt (hoặc hết chốt)
         const fresh = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
         return {
           score: conn.prepare('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill),
@@ -2890,8 +2899,8 @@ export function saveScore(
       }
     }
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
-    /* N363: ô xoá trắng ở lộ trình đã kết thúc rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) vẫn là SỬA điểm cũ, dù lượt vừa về "chờ điểm". */
-    refreshOutcome(p, attemptId, !!o.thiLai, ltCu || (luotLtDong(a) && !daCoDiem && !!existing?.nhap_dau_ngay));
+    /* N363: ô có điểm từ trước khi lộ trình kết thúc, hoặc ô xoá trắng rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) là SỬA điểm cũ, dù lượt đang / vừa về "chờ điểm". */
+    refreshOutcome(p, attemptId, !!o.thiLai, ltCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
     const fresh = luotVaEm(attemptId);
     /* TOC-PUT: hàng lưới tính TRONG giao dịch (bộ nhớ request còn ấm: điểm, lịch kỹ năng vừa đọc) — sổ nghĩa vụ ghi trước COMMIT không đổi gì hàng đọc. */
     /* Rà chặn cứng ④: điểm ĐÈ điểm khác, không hệ quả ngoài ô → `dao` (Hoàn tác: POST /diem/hoan-tac). */

@@ -6,7 +6,6 @@ export const EN_LPB2B = {
   'Chuyển lớp · máy điền sẵn': 'Class transfer · auto-filled',
   'Huỷ chuyển lớp · máy điền sẵn': 'Transfer cancelled · auto-filled',
   'thứ Hai {ngay}': (b) => `Monday ${b.ngay}`,
-  'GVCN {ten} + GV bộ môn': (b) => `Homeroom ${b.ten} + subject teachers`,
   'GV bộ môn': 'Subject teachers',
   'Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.': 'Moving today: no Talk with parents or Receive info task is created.',
   'Tạo việc bàn giao · báo BPXL': 'Create handover task · tell the scheduler',

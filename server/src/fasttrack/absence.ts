@@ -814,7 +814,7 @@ export function goVangDaChot(p: Principal, attemptId: number, skill: string, dau
   const loi = duocGoDau(p, { classId: a.class_id, skill, today, kind: a.kind, daHuyPhan: hien.sit_status === 'cancelled', hoanTac, attemptId });
   if (loi) throw forbidden(loi);
   const entry = entrySkillsOf(assessed);
-  const chiGhi = luotChiGhiDiem(attemptId);   // N363
+  const chiGhi = luotChiGhiDiem(attemptId, entry);   // N363
   return tx(() => {
     const row = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!;
     const { daCong, giuLich: quyetDinh } = sauLanChot(conn, attemptId, assessed);
@@ -916,7 +916,7 @@ function baoVangTrong(p: Principal, attemptId: number, skill: string, lyDo: stri
      RKC: lớp đã kết thúc (không còn tuần để dời) → Không dự thi. */
   const khongDuThi = laLopKetThuc(a.class_id) || laMtCuKyNang(row.week_start, today);
   const late = today > row.week_end.slice(0, 10);
-  const chiGhi = luotChiGhiDiem(attemptId);   // N363
+  const chiGhi = luotChiGhiDiem(attemptId, entrySkillsOf(skill as AssessedSkill));   // N363
   /* NHAP-DIEM-b (PTA 14/11, thay hỏi RKC-B): ô của kỹ năng đã có điểm → cất điểm (Khôi phục được) rồi báo vắng — cùng giao dịch; web báo kèm Hoàn tác (= Khôi phục). */
   const coDiem = entrySkillsOf(skill as AssessedSkill).filter((k) => k !== boTask).filter((e) => {
     const s = conn.prepare('SELECT band, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, e) as any;
@@ -974,7 +974,7 @@ export function huyDiemKn(p: Principal, attemptId: number, skill: string, huy: b
     || can(p, PERMISSIONS.SCORE_EDIT, { classId: a.class_id, studentId: a.student_id, skill: e, attemptId: a.id })));
   if (!duoc) throw loi(403, 'Chỉ người nhập được ô này, GVCN lớp hoặc Head huỷ / khôi phục được điểm.');
   if (a.status === 'cancelled') throw badRequest('Lượt này đã huỷ — khôi phục lượt trước.');
-  const chiGhi = !thuong && luotChiGhiDiem(attemptId);   // N363: huỷ / khôi phục điểm lộ trình đã kết thúc — không Case
+  const chiGhi = !thuong && luotChiGhiDiem(attemptId, o);   // N363: huỷ / khôi phục điểm lộ trình đã kết thúc — không Case
   return tx(() => {
     const row = ensureSkillRows(attemptId).find((r) => r.skill === kn);
     if (!row?.required) throw loi(400, '{skill} không nằm trong bài này.', { skill: skillName(kn) });

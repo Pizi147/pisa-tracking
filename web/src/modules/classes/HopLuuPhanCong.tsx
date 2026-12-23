@@ -152,7 +152,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
 
   const khoa = (classId: number, k: string) => `${classId}|${k}`;
   const nhieu = lop.length > 1;
-  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, soEm: l.soEm, bpxl: l.bpxl ?? '' })));
+  const cap = (xt?.lop ?? []).flatMap((l) => l.cap.map((c) => ({ ...c, classId: l.classId, soEm: l.soEm, bpxl: l.bpxl ?? '', head: l.head ?? '' })));
   /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới (huỷ / đổi người nhận việc cũ). */
   const tao = cap.filter((c) => !boTao.has(khoa(c.classId, c.khoa)) && !c.cotMo);
   /* Một việc = (lớp, người viết): cùng GV cũ cùng lớp nhiều ô → một việc nhiều cột (đặc tả 2b). */
@@ -160,7 +160,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   for (const c of tao) {
     const ai = c.nguoiViet.loai === 'ql' ? 'ql' : String(c.nguoiViet.id);
     const k = `${c.classId}|${ai}`;
-    const v = viec.get(k) ?? { cot: [], soEm: c.soEm, nguoi: c.nguoiViet.loai === 'ql' ? t('Head chi nhánh') : ten(c.nguoiViet.id) };
+    const v = viec.get(k) ?? { cot: [], soEm: c.soEm, nguoi: c.nguoiViet.loai === 'ql' ? (c.head ? `Head ${c.head}` : t('Head chi nhánh')) : ten(c.nguoiViet.id) };
     v.cot.push(c.nhan);
     viec.set(k, v);
   }

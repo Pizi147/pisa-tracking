@@ -6,8 +6,8 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 
 | Thao tác | TRƯỚC | SAU |
 |---|---|---|
-| Sửa điểm MT lộ trình cũ | Chỉ Head, QT | Thêm GV / GVCN lớp đó, ở lượt mở từ Hồ sơ HV; không dời tuần, không sinh Case, việc, chuông (trừ MT còn chờ điểm, N199) |
-| Vi phạm, thi thật lộ trình cũ | Không thêm được | GVCN lớp HV đang học, Head, QT; bậc vi phạm hiện tại không đổi |
+| Sửa điểm MT lộ trình cũ | Chỉ Head, QT | Thêm GV / GVCN lớp đó, ở lượt mở từ Hồ sơ HV; không dời tuần, không sinh hay đóng Case, việc, chuông (trừ ô nhập lần đầu của MT còn chờ điểm, N199) |
+| Vi phạm, thi thật lộ trình cũ | Không thêm được | GVCN lớp HV đang học, Head, QT; vi phạm thêm GVCN lớp cuối của lộ trình đó; bậc vi phạm hiện tại không đổi |
 | Dời tuần, bỏ kỹ năng lộ trình cũ | Head, QT | Giữ |
 | Xác nhận / thêm / đề xuất PA khi Case chưa có Mô tả | Được | Nút "Viết Mô tả", "+ Thêm PA" mờ; viết xong thì đi tiếp |
 | Chọn PA nhiều HV, có HV thiếu Mô tả | HV đó lẫn trong bảng | Dòng "Thiếu Mô tả", viết ngay tại dòng. Cả bảng sẽ gỡ ở Đợt 16 (N374), đợt này giữ nguyên, không bấm thử |
@@ -19,6 +19,9 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | Kết thúc học, Lộ trình mới giữ lớp | Lưu ngay | Như trên |
 | Đổi GV / GVCN, Thu hồi xử lý | Hộp có sẵn | Giữ hộp; nút chính khoá 5 giây khi còn ô tick bật |
 | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá | Tự giao việc, không báo | Hộp báo; nút phụ "Chỉ …" lưu mà không giao việc |
+| Đổi ô Lớp / Bắt đầu của Bước tiếp đã lưu | Lưu ngay, giao việc không báo | Có việc sẽ giao thì hộp báo trước; không có thì lưu tại chỗ như cũ |
+| Chuông khi Chuyển lớp, Đổi GV | GV bộ môn (Chuyển lớp), người bàn giao và BPXL (Đổi GV) có việc mà không có chuông | Mỗi người một tin gộp |
+| Tên việc khi Kết thúc học | "TVV báo PH", "BPXL gỡ lịch MT còn lại" | "Trao đổi với PH", "Gỡ lịch MT", như trong hộp |
 | Bỏ tick ô giao việc trên form | Lưu ngay, không giao việc | Giữ, không hộp |
 | Hoàn tác sau khi lưu | Có | Giữ |
 
@@ -53,7 +56,7 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | F1 [Đ] | N364 (Mô tả trước PA) là luật chủ SP chốt | – |
 | F2 [B] | Thiếu Mô tả: nút "Viết Mô tả" ngay tại chỗ; đóng ngăn thì thẻ Case hiện mô tả mới | bấm thử: đạt sau khi sửa |
 | F3 [M] | Quyền sửa lộ trình cũ kiểm ở máy chủ, web dùng cờ máy chủ trả | `prDot13` · N363 |
-| G2 [M] | Sửa điểm cũ không rút, không sinh Case, việc, chuông; trừ MT còn chờ điểm lúc kết thúc (N199), chờ chủ SP quyết | `prDot13` · N363 |
+| G2 [M] | Sửa điểm cũ không rút, không sinh Case, việc, chuông; trừ ô nhập lần đầu của MT còn chờ điểm lúc kết thúc (N199) | `prDot13` · N363 |
 | G4 [M] | "Chỉ …" không để lại việc hay chuông nào | `prDot13` · N367 "Chỉ …" |
 | H1 [M] | Người và hạn lấy từ đúng hàm sinh việc, web không tính lại | `prDot13` · N367 |
 | U1 [B] | Hộp một điểm nhìn, nút chính rõ; 1440 sáng và tối | ảnh ở máy |

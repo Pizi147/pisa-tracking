@@ -63,23 +63,30 @@ Bản chép, 1440 nền tối, 22 phút, 18 tình huống chính (bỏ Chọn PA
 
 ## Cần chủ SP quyết
 
-1. **GVCN sửa điểm lộ trình cũ: cả 4 kỹ năng hay môn mình dạy?** Đang làm và khuyến nghị: như lộ trình đang học (môn mình dạy, trừ MT lịch sử thì mọi ô).
-2. **Ai sửa vi phạm lộ trình cũ?** N363 ⓑ ghi "GVCN lớp cũ". Đang làm và khuyến nghị: GVCN lớp HV đang học, Head, QT, đúng nhóm sửa vi phạm hiện nay. HV không còn lớp thì chỉ Head, QT.
-3. **Thi thật của lộ trình cũ: mở thêm cho GV bộ môn lớp cũ?** Đang làm theo bản PTA vừa sửa: chỉ mở thêm, không bớt ai. PTA đang hỏi.
-4. **GV lớp cũ sửa Case lộ trình cũ khi HV đã sang lớp khác?** Không làm, khuyến nghị giữ như nay: GV đúng môn lớp cũ sửa được khi HV không còn lớp nào, hoặc khi là người phụ trách Case.
+**GV lớp cũ sửa Case lộ trình cũ khi HV đã sang lớp khác?** PTA đang hỏi. Đang chạy như trước đợt: GV đúng môn lớp cũ sửa được khi HV không còn lớp nào, hoặc khi là người phụ trách Case.
 
-Từ lượt bấm thử:
+Đã trả lời (PTA 23/12):
+- Giữ như đang làm: GVCN sửa điểm lộ trình cũ đúng môn mình dạy, trừ MT lịch sử; thi thật lộ trình cũ chỉ mở thêm, không bớt ai.
+- Làm trong đợt: năm điểm và một điểm thêm ở mục ngay dưới.
+- Không làm trong đợt: Hoàn tác Chốt Cuối khoá (vào Việc để sau).
 
-5. **Sửa điểm MT lộ trình cũ còn thiếu kỹ năng làm Case tự đóng.** Thấy ở MT3 thiếu Speaking: sửa Listening 28 → 36 thì Case Listening đóng, không có Hoàn tác, sửa lại 28 Case không mở lại. Đang chạy theo N199 (lượt còn chờ điểm). Khuyến nghị: ô đã có điểm từ trước ngày kết thúc lộ trình thì sửa không đụng Case; ô nhập lần đầu giữ N199. Sửa một điều kiện ở `attempts.ts`, tham số cuối của `refreshOutcome`.
-6. **Một việc hai tên.** Hộp Kết thúc học ghi "Trao đổi với PH", "Gỡ lịch MT"; việc nhận được tên "TVV báo PH", "BPXL gỡ lịch MT còn lại". Khuyến nghị: việc đổi theo tên trong hộp.
-7. **Có việc mà không có chuông.** Chuyển lớp: GV bộ môn. Đổi GV: người bàn giao và BPXL. Khuyến nghị: báo như những người nhận khác.
-8. **Hộp Chuyển lớp chỉ ghi "GV bộ môn", không nêu tên.** Khuyến nghị: ghi tên.
-9. **Chốt Cuối khoá không có Hoàn tác.** Khuyến nghị: thêm (K5).
+## Sửa theo trả lời của PTA (sau lượt bấm thử)
+
+- **Vi phạm lộ trình cũ (N363 ⓑ):** thêm GVCN của lớp cuối ở lộ trình đó, kể cả khi HV đã sang lớp khác. Người đang sửa được giữ nguyên. Một điều kiện `suaDuocViPhamLoTrinhCu` (`yThuc/access.ts`) cho thêm, sửa / xoá và nút trên màn. HV lên từ lớp thường sang FT thì bậc nối tiếp, máy không coi là lộ trình cũ, nên GVCN lớp thường cũ không sửa được (giữ bậc hiện tại không đổi). Không mở thêm quyền xem: GVCN lớp cũ chỉ sửa được khi còn xem được hồ sơ (30 ngày từ ngày rời lớp, hoặc tới khi bàn giao xong, N48 / N68).
+- **Case tự đóng:** ô đã có điểm từ trước ngày kết thúc lộ trình thì sửa không đóng, không mở Case, kể cả khi MT còn thiếu kỹ năng khác. "Từ trước" = ngày nhập đầu ≤ ngày kết thúc, hoặc có điểm mà không có ngày. Ô nhập lần đầu giữ N199.
+- **Tên việc:** "Trao đổi với PH", "Gỡ lịch MT", đổi ở nơi sinh tên. Việc đã tạo trước đợt giữ tên cũ. "GVCN / BPXL nhận thông tin" giữ nguyên.
+- **Chuông:** GV bộ môn có việc Bàn giao nhận chuông khi Chuyển lớp (cả "Ngay hôm nay"); nhiều HV vẫn một tin. Đổi GV: mỗi người một tin mỗi lần lưu, dù nhiều lớp; huỷ lịch hay Hoàn tác thì tin mất theo.
+- **Hộp nêu tên:** Chuyển lớp ghi "GV {tên}" thay "GV bộ môn"; GV có hạn khác GVCN thì thành dòng riêng. Đổi GV ghi tên Head khi Head nhận. Chưa tính hạn Quản lý đặt tay cho riêng phiếu của một môn (hiếm).
+- **Bước tiếp đã lưu:** đổi ô Lớp, hoặc đổi Bắt đầu khi đang sang lớp khác, mà có việc sẽ giao thì hiện cùng hộp; không có việc thì lưu tại chỗ. Đóng hộp thì ô về như cũ. Học tiếp đã lưu cũng vậy.
+  - Mở màn mới thấy: danh sách lớp không đóng, che nút Lưu trong hộp. Đã sửa. Cũng sửa ✕ ở ô Lớp của Lộ trình mới đã lưu: trước đợt bấm không có gì xảy ra, nay bỏ chọn để chọn lớp khác.
+  - Trước đó đã "Chỉ lưu" thì đổi Bắt đầu vẫn không giao và không hỏi lại; đổi Lớp thì hỏi.
+  - Đổi từ lớp khác về Giữ lớp thì không giao việc, như ô "Tạo việc" mặc định tắt.
+  - Sửa ô khác (Lộ trình, Môn học, Target, Số lượng MT) khi đang hẹn sang lớp khác: máy vẫn huỷ lịch rồi đặt lại như trước đợt, cùng người, cùng việc, không hiện hộp.
 
 ## Cách đang chạy, cần biết khi rà
 
 **Việc 1**
-- Ở lượt lộ trình cũ: "-" = Không dự thi, không dời, không huỷ; gõ điểm không tự dời tuần. Sửa điểm cũ không rút Case hay tín hiệu cũ, trừ MT còn chờ điểm lúc kết thúc (N199, giữ như trước; xem Cần chủ SP quyết 5).
+- Ở lượt lộ trình cũ: "-" = Không dự thi, không dời, không huỷ; gõ điểm không tự dời tuần. Sửa điểm cũ không rút Case hay tín hiệu cũ, trừ MT còn chờ điểm lúc kết thúc (N199, chỉ ô nhập lần đầu).
 - Lưới lớp vẫn khoá MT cũ với GV / GVCN; chỉ sửa ở hồ sơ lượt mở từ Hồ sơ HV (`moLtCu`).
 - Người giữ việc "Vi phạm bị trả lại" còn mở vẫn sửa được đúng vi phạm đó.
 - GV lớp đã kết thúc vẫn sửa được. Bài trên lớp tính quyền theo lớp ghi trên bài nên vốn đã sửa được.
@@ -114,11 +121,21 @@ Từ lượt bấm thử:
 **Nhóm 2**
 - Hẹn bắt đầu tuần sau ở Giữ lớp, Quay lại học, Học tiếp không có hộp (lúc lưu chưa giao việc). Lộ trình mới sang lớp khác của HV đang học thì hẹn vẫn có hộp.
 - Xem trước chuyển lớp từng HV: chi nhánh nhiều BPXL / Lead TVV, HV chưa có người phụ trách, chuyển nhiều HV một lượt thì lúc lưu chia lần lượt, tên có thể khác hộp (`ponytail:` ở `lienPhongBan.ts`). Cuối khoá đã xem theo lô nên đúng.
-- Bước tiếp › Đổi khi lộ trình mới cũ đã có điểm: hộp có thể kể việc mà lúc lưu không sinh (`ponytail:` ở `buocTiep.ts`). Sửa tại chỗ Bước tiếp đã lưu không qua hộp.
+- Bước tiếp › Đổi khi lộ trình mới cũ đã có điểm: hộp có thể kể việc mà lúc lưu không sinh (`ponytail:` ở `buocTiep.ts`).
 - Hạn Nhận thông tin trong hộp theo HV vào sớm nhất của việc đang mở; HV có việc Kết quả Final đang mở thì giữ người của việc đó.
+
+## Phép kiểm sau khi sửa theo PTA
+
+- `prDot13` 420 đạt. 17 tệp liên quan 746 đạt, 2 đỏ vì trần số câu; nâng trần rồi chạy lại hai tệp đó: 421 đạt. Sau đó chỉ sửa web và trần, chưa chạy lại 17 tệp.
+- Tốc độ 98/98 sau khi nâng trần. Trần số câu nâng 1–14 mỗi đường (nhiều nhất: `chuyenNgay` 239 → 252, `chotCaLopNgay` 263 → 276, `TRAN_QUAY_LAI.get` 80 → 94); đọc theo lô, không theo số HV, lý do ghi cạnh từng số ở `tocDoDuong.ts`.
+- Phép kiểm CŨ đổi kỳ vọng, cần rà: `prTuyenLe` (tên việc mới), `prPhanCongGv` (so lưu lô với lưu lẻ thì bỏ tin gộp ra khỏi phép so).
+- Kiểu web không lỗi, 9 bước tĩnh của check đạt. `kiem.mjs` 1 "phải sửa": báo nhầm (viền focus ở CSS chung).
+- Mở màn một lần trên bản chép: sửa Lớp ở Lộ trình mới đã lưu (đóng hộp, lưu, đổi sang lớp khác, Chỉ lưu, đổi tuần, Hoàn tác) · Học tiếp đã lưu · hộp Chuyển lớp, Đổi GV, Cuối khoá · chuông của GV bộ môn và người bàn giao · GVCN lớp cũ thêm vi phạm lộ trình cũ. Đúng, không lỗi mã.
 
 ## Việc để sau (thấy khi làm, chưa sửa)
 
+- Hồ sơ HV của GVCN lớp cũ vẫn ghi "Lớp cũ · chỉ xem" dù thêm, sửa được vi phạm lộ trình cũ.
+- Chốt Cuối khoá chưa có Hoàn tác (K5; PTA: không làm trong đợt).
 - **Hoàn tác Kết thúc học đóng nhầm việc SOS** (lỗi có từ trước, lặp 2/2). Xảy ra khi việc con duy nhất của SOS là Trao đổi với PH do TVV giữ. `moLaiViecLuuTru` (`dongLuuTru.ts`) mở dòng phối hợp trước dòng báo PH; đúng lúc đó trigger đếm 0 việc con nên đóng việc chính. Hướng sửa, chưa thử: mở báo PH trước. Hoàn tác Tạm dừng đi cùng hàm. Bấm "Để mở" thì việc trở lại.
 - Dải "Sắp nhận" của một lớp có 1 HV nhưng chuông báo 2 (`daiChuyenLop.ts`, N268 ②).
 - Chip "SOS 3 · L, R, W" tràn mép phải bảng Mock Test ở Tổng kết (K9).

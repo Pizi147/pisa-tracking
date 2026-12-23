@@ -191,7 +191,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
             {coOTaoViec && (
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
                 <input type="checkbox" className="h-4 w-4" checked={taoViec} disabled={busy} onChange={(e) => setTaoViec(e.target.checked)} />
-                <span className="font-semibold text-slate-100">{t('Tạo việc · TVV báo PH, BPXL gỡ lịch MT')}</span>
+                <span className="font-semibold text-slate-100">{t('Tạo việc · Trao đổi với PH, Gỡ lịch MT')}</span>
               </label>
             )}
             <KhoiKhiLuu dong={dongKhiLuu} vang={ketThuc} />

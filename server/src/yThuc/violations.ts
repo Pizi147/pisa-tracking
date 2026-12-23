@@ -18,9 +18,8 @@ import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
 import { tinViPhamTvv } from './nhacNho.ts';
-import { lopCuoiCuaLoTrinh } from '../loTrinh/thiThat.ts';
 import {
-  EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, laLanLoTrinhCu, lopGanNhat, requireManageDiscipline, requireRecordViolation, requireViewClass, requireViewStudent,
+  EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, laLanLoTrinhCu, lopCuoiCuaLoTrinh, lopGanNhat, requireRecordViolation, requireViewClass, requireViewStudent, suaDuocViPhamLoTrinhCu,
 } from './access.ts';
 
 /**
@@ -88,14 +87,14 @@ function lopGhiViPham(studentId: number): number {
 }
 
 /**
- * N363: ghi vào lộ trình CŨ (`cycleId` ngoài chuỗi đang học) — chỉ GVCN và cấp cao hơn (`discipline.manage`). `null` = ghi như thường. Vi phạm này chỉ là dòng ghi
+ * N363: ghi vào lộ trình CŨ (`cycleId` ngoài chuỗi đang học) — chỉ GVCN (lớp đang học, lớp cũ đó) và cấp cao hơn (`suaDuocViPhamLoTrinhCu`). `null` = ghi như thường. Vi phạm này chỉ là dòng ghi
  * + nhật ký: không đổi mức, hạn, việc, chuông của lộ trình đang học.
  */
 function ghiLoTrinhCu(p: Principal, studentId: number, cycleId: number | null | undefined): { cycleId: number; classId: number } | null {
   if (cycleId == null) return null;
   if (!db().prepare('SELECT 1 FROM learning_cycles WHERE id = ? AND student_id = ?').get(cycleId, studentId)) throw badRequest('Lộ trình không phải của học viên này.');
   if (!laLanLoTrinhCu({ student_id: studentId, cycle_id: cycleId })) return null;
-  requireManageDiscipline(p, studentId, 'Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.');
+  if (!suaDuocViPhamLoTrinhCu(p, { student_id: studentId, cycle_id: cycleId })) throw forbidden('Vi phạm của lộ trình cũ: chỉ GVCN hoặc Head ghi được.');
   return { cycleId, classId: lopCuoiCuaLoTrinh(cycleId) ?? lopGhiViPham(studentId) };
 }
 

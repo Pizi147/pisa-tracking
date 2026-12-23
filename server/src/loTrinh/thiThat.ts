@@ -5,7 +5,7 @@
  */
 import { dongBoViecTvvLoTrinh } from '../yThuc/baoPhTvv.ts';
 import { DS_JSON, db, theoLoJson, tx } from '../db.ts';
-import { LOP_GAN_NHAT_ORDER } from '../yThuc/access.ts';
+import { lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { daQuaHan, hanKqThiThat, PERMISSIONS, TRAN_CHU_DAI, canNamGan, diemThiHopLe, docLayLai, docTargetKyThi, kyThiCuaChuongTrinh, type KyThi, docNgayNhap, duongHoSoHocVien, ngay, trangThaiSauThi, tuanLich, type DongSauThi, type GiaiDoanSauThi, type TrangThaiSauThi } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -42,14 +42,8 @@ export function thiTruocCua(c: { id: number; route?: string | null; student_id: 
   return r ? { cycleId: r.id, l: r.l, r: r.r, w: r.w, s: r.s, ngay: r.ngay ?? null } : null;
 }
 
-/** Lớp CUỐI của lộ trình: bản chụp mới nhất → lượt có lớp mới nhất → ghi danh mới nhất. */
-export function lopCuoiCuaLoTrinh(cycleId: number): number | null {
-  const conn = db();
-  return (conn.prepare('SELECT class_id AS id FROM ban_chup_lo_trinh WHERE cycle_id = ? AND class_id IS NOT NULL ORDER BY lan DESC LIMIT 1').get(cycleId) as any)?.id
-    ?? (conn.prepare(`SELECT class_id AS id FROM assessment_attempts WHERE cycle_id = ? AND class_id IS NOT NULL AND kind != 'mt0' ORDER BY id DESC LIMIT 1`).get(cycleId) as any)?.id   // PR-MT0: MT0 mang lớp thường cũ
-    ?? (conn.prepare(`SELECT e.class_id AS id FROM enrollments e JOIN learning_cycles c ON c.student_id = e.student_id WHERE c.id = ? ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(cycleId) as any)?.id
-    ?? null;
-}
+/** Để ở `yThuc/access.ts` (quyền vi phạm lộ trình cũ cũng hỏi, tránh nạp vòng). */
+export { lopCuoiCuaLoTrinh };
 
 /**
  * Ai được nhập: người sửa hồ sơ em như thường (`student.edit`: GVCN đang dạy, Quản lý, Quản trị; OV-8b: TVV / CX `student.edit_more`) VÀ — ngoại lệ DUY NHẤT trên hồ sơ chỉ xem —

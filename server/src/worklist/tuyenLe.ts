@@ -4,7 +4,7 @@
  *    (hạn L33 `hanChuNhat`). Người nhận chính là người bấm → bỏ việc con đó; không còn việc con → không tạo gì.
  *  · Không tích → chỉ chuông cho cùng người nhận.
  *  · Mặc định: L32 (HV mới, lộ trình mới) BẬT · L34 (quay lại, tạm dừng, lớp mới) TẮT — đổi = sửa `TAO_VIEC_MAC_DINH`.
- *  · N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG (`dung_hoc`, chưa thi thật) — việc con khác: TVV báo PH · BPXL gỡ lịch MT còn lại; mặc định TẮT.
+ *  · N177 (chủ SP 08/12): Kết thúc học GIỮA CHỪNG (`dung_hoc`, chưa thi thật) — việc con khác: Trao đổi với PH (TVV) · Gỡ lịch MT (BPXL); mặc định TẮT.
  *    Không tích → không gọi (chuông Kết thúc học của `ghiKetThucHoc` đã báo). Nơi gọi: `trangThaiHv.ts` `doiTrangThai`.
  * Chạy TRONG tx của nơi gọi. Câu: lớp + GVCN (một) · BPXL (một) · [tạo: việc chính ~8 · mã + chèn con + id + HV + tin] · [không: chuông].
  */
@@ -46,7 +46,7 @@ export type SuKienLe = {
   /** Dòng mô tả (N156, mỗi dòng bắt đầu "- "). */
   dong: readonly string[];
   tao: boolean;
-  /** TVV của em (N177 `dung_hoc`: việc con TVV báo PH). */
+  /** TVV của em (N177 `dung_hoc`: việc con Trao đổi với PH). */
   tvv?: number | null;
   /** N329: HV vừa sang LỚP KHÁC trong cùng thao tác — GV + Head lớp đó đã có tin "chuyển vào lớp" (`thongBaoChuyenVao`), không báo lần hai. */
   sangLop?: boolean;
@@ -71,7 +71,7 @@ function viecConLe(boi: number, loai: LoaiTuyenLe, lops: readonly LopLe[], tvv?:
     if (loai === 'dung_hoc') {
       /* N203 #5: em chưa có TVV / TVV hết vai → Lead TVV chi nhánh lớp → Head (như mọi việc TVV — `nguoiGiuBaoPh`), không mất việc báo PH. */
       const con = !!tvv && tvvConVai(tvv, l.branch_id), lead = con ? null : leadTvvCua(l.branch_id);
-      vai.push(['TVV báo PH', 'Trao đổi với PH', con ? 'TVV' : lead ? 'Lead TVV' : 'Head', con ? tvv : lead ?? headCua(l.branch_id)], ['BPXL gỡ lịch MT còn lại', 'Gỡ lịch MT', 'BPXL', bpxl(l)]);
+      vai.push(['Trao đổi với PH', 'Trao đổi với PH', con ? 'TVV' : lead ? 'Lead TVV' : 'Head', con ? tvv : lead ?? headCua(l.branch_id)], ['Gỡ lịch MT', 'Gỡ lịch MT', 'BPXL', bpxl(l)]);
     } else {
       const c = chinh!.get(l.id);
       vai.push(['GVCN nhận thông tin', 'Nhận thông tin', c?.gvcn ? 'GVCN' : 'Head', c?.id], ['BPXL nhận thông tin', 'Nhận thông tin', 'BPXL', bpxl(l)]);
