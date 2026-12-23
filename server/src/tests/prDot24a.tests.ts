@@ -131,4 +131,26 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     bang(dung.r, ['dung', HQ, 0], 'xong 15:00'); bang(tre.r, ['muon', HQ, 0], 'xong 17:30');
     bang([tre.baoPh.dung, tre.baoPh.treXong, tre.baoPh.tong], [dung.baoPh.dung - 1, dung.baoPh.treXong + 1, dung.baoPh.tong], 'Tổng quan TVV');
   }));
+
+  /* ------------------------------------------------------------------ Mục 2 · quyền xem thêm 7 ngày theo ngày VN */
+  console.log('\nĐỢT 24a — mục 2: quyền xem thêm 7 ngày theo giờ VN');
+  const { duocGiaoViPham } = await import('../yThuc/access.ts');
+  check('D24a-2 · người được giao xử lý vi phạm xem lại được 7 ngày tính từ 00:00 giờ VN (không phải 07:00), cả lần xử lý và Chỉ ghi nhận', () => thu(() => {
+    /* Câu SQL lấy giờ thật của máy (cột `created_at` cũng là giờ thật), nên mốc dựng từ giờ thật. */
+    const nayVn = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+    const v = get(`SELECT v.id, v.student_id AS hv FROM violations v ORDER BY v.id LIMIT 1`);
+    const u = P.mbTeacher ?? P.gvcn ?? loadPrincipal(get(`SELECT ur.user_id AS id FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.status = 'active' AND u.status = 'active' ORDER BY u.id LIMIT 1`).id);
+    chay('DELETE FROM viec_xu_ly WHERE id = ?', v.hv);
+    chay(`INSERT INTO viec_xu_ly (id, student_id, trang_thai, phu_trach_id, tao_luc) VALUES (?, ?, 'xong', ?, ?)`, v.hv, v.hv, u.userId, utc(addDays(nayVn, -9), '08:00'));
+    const xem = () => { xoaNho(); return duocGiaoViPham(u, v.hv); };
+    const don = () => { chay('UPDATE discipline_measures SET created_by = (SELECT MAX(id) FROM users) WHERE student_id = ?', v.hv); chay('UPDATE violations SET ghi_nhan_boi = NULL, ghi_nhan_luc = NULL WHERE student_id = ?', v.hv); };
+    don(); bang(xem(), false, 'chưa làm gì');
+    for (const [ten, dat] of [
+      ['Chỉ ghi nhận', (luc: string) => chay('UPDATE violations SET ghi_nhan_boi = ?, ghi_nhan_luc = ? WHERE id = ?', u.userId, luc, v.id)],
+      ['Lần xử lý', (luc: string) => chay(`INSERT INTO discipline_measures (student_id, kind, status, created_at, created_by) VALUES (?, 'report_1', 'done', ?, ?)`, v.hv, luc, u.userId)],
+    ] as const) for (const [ngay, gio, duoc] of [[-7, '00:30', true], [-7, '06:59', true], [-8, '23:30', false], [0, '00:01', true]] as const) {
+      don(); dat(utc(addDays(nayVn, ngay), gio));
+      bang(xem(), duoc, `${ten} lúc ${gio} ngày ${ngay}`);
+    }
+  }));
 }
