@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24a: lỗi gom phần máy chủ
 
-Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c0` (Đợt 16c, 20, 22c, 20c). Nhánh mang theo cả Đợt 18a (`ee5004bee`, N383) vì main chưa có. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
+Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c0` (Đợt 16c, 20, 22c, 20c). Nhánh chồng trên Đợt 18 (`fefef8cb0`) và Đợt 22a (`ecb3cd9f5`), hai đợt này chưa vào main. Thứ tự vào main: 18 → 22a → 24a. PTA chạy check đầy đủ, mở PR và gộp. Làm mục 1, 2, 3, 5, 8 của `ke-hoach.md`, thêm N401 ② và ③, thêm chữ "0 ngày". Phép kiểm mới: `server/src/tests/prDot24a.tests.ts`; mỗi mục có phép kiểm đỏ trước khi sửa.
 
 ## Từng mục
 
@@ -47,7 +47,22 @@ Nhánh `claude/dot-24a-loi-gom-may-chu-5e08fd`, đã gộp origin/main `08185e6c
 - **Sửa:** chỉ sinh khi HV có lớp, lộ trình hoặc vi phạm bắt đầu trước tuần được thêm. Việc đang mở và việc đã khai dùng chung điều kiện. Hộp "Thêm và giao việc" kể thêm việc này khi có HV đã học từ trước.
 - **Phép kiểm:** D24a-10, 10b, 10c. Trên bản chép: 12 lớp, HV mới tinh không có việc 12/12, HV đã học từ trước có việc 12/12, hộp khớp việc thật 24/24. HV đang bị nhắc khai: 21 trước sửa, 5 sau sửa.
 
+## Chỗ vướng đã gỡ khi gộp Đợt 18 và 22a
+- `viecDaXong.ts` (18c): tuần theo đúng kỹ năng của 18c, giờ xong thật của 24a.
+- `run.ts`, `en.ts` (18, 22a): giữ đủ phép kiểm và bản dịch của mọi đợt, bỏ dòng 18a bị lặp.
+- `classes.ts` (22a): nhóm HV cũ dùng câu đọc của 20c, quyền mở link của 22a. Câu đọc phạm vi của 22a đưa thêm vào phần gửi trước `docHoSoLop`.
+- `daiChuyenLop.ts`, `chuyenLop.ts` (22a): dạng dữ liệu của 22a; mỗi phần theo lần giao cuối, cùng người khác ngày thì tách như 24a.
+- `DaiChuyenLop.tsx` (22a): lấy câu chữ của 22a. Bản dịch dải trong `banGiaoGv.ts` trả về như main.
+- `prBanGiaoGv.tests.ts` (22a), `prDot24a.tests.ts`: đọc theo dạng dữ liệu mới.
+
 ## Kiểm đã chạy
+Sau khi gộp Đợt 18 `fefef8cb0` và 22a `ecb3cd9f5`:
+- `npm run build:server`: EXIT 0. `tsc -p tsconfig.web.json`: EXIT 0.
+- 42 tệp phép kiểm, không lỗi: 24a, 22a, 18a, 18b, 18c, 20, 20b, `prDot20c`, 22c, `prGioHan`, `prBanGiaoGv`, `prDot15`, các tệp có Hoàn tác đổi GV và phân công. `tocDo.run.js`: 98 kiểm tra đều đạt.
+- Dữ liệu mẫu của `prDot20c` không có HV cũ, nên đã thử tạm (không commit) hồ sơ hai lớp có HV vừa rời: mọi vai ra đúng nội dung như đường cũ, nhiều nhất 32 lượt mạng (trần 32). Bỏ hai chỗ đọc phạm vi của 22a ra thì 37 lượt.
+- **Việc sau, không do đợt này:** ở lớp thường có HV cũ, phần gửi trước của 20c gửi thừa câu đọc lượt thi hoặc điểm (nội dung vẫn đúng). Bỏ phần gộp 22a ra vẫn bị. `prDot20c` chưa bắt được vì thiếu dữ liệu HV cũ.
+- Dải "Chỉ xem" theo câu chữ mới của 22a, chưa chụp lại ảnh.
+
 Sau khi gộp main `08185e6c0` (thêm Đợt 20c):
 - Xung đột ở `baoCaoPh.ts` (dòng import) và `students/profile.ts` (20c chuyển câu đọc lịch kỹ năng vào `docLich`): giữ cách đọc của 20c, thêm cột `tuan` của N383 vào `docLich`.
 - `npm run build:server`: EXIT 0. 20c không đổi tệp web.

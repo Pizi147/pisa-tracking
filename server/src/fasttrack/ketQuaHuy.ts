@@ -2,7 +2,7 @@
  * KẾT QUẢ MT ĐÃ CẤT — nơi sở hữu DUY NHẤT của bảng `ket_qua_huy`. Hai loại bản cất (`loai`):
  *  · 'doi_vuot' (PR-MTa T2, đặc tả 05/10): dời MT1 muộn hơn MT2 đã có điểm → điểm MT2 CHUYỂN NGUYÊN DÒNG sang đây (kèm lịch kỹ năng cũ).
  *    PR-MTGON (luật 1, 08/10): dời vượt nay bị CHẶN — không sinh bản mới; bản cũ còn treo Khôi phục bằng "Khôi phục kết quả" (lượt chưa huỷ)
- *    hoặc cùng "Khôi phục lượt" (lượt đã huỷ — ca MT4 Nguyễn Minh Ngọc, PR-OV4a).
+ *    hoặc cùng "Khôi phục lượt" (lượt đã huỷ — ca MT4 của một HV, PR-OV4a).
  *  · 'huy_luot' (PR-OV4a, đặc tả OV 3.4): Huỷ cả lượt MT → MỌI dòng điểm + nguyên dòng lịch kỹ năng + dòng lượt + danh sách đã đóng cất ở đây.
  * Mọi màn đọc `assessment_scores` (SOS, báo cáo, Phân tích, Xuất Excel, Điểm theo lớp) vì thế tự không tính điểm đã cất mà không phải sửa;
  * xếp lại lượt (`hoiSinhLuot`) KHÔNG bỏ bản cất.
@@ -311,7 +311,7 @@ export function traBanHuyLuot(p: Principal, attemptId: number, banId: number, ly
 }
 
 /**
- * Bản cất `doi_vuot` còn treo của lượt (ca MT4 Nguyễn Minh Ngọc) đi cùng Khôi phục lượt: điểm vào ô CÒN TRỐNG (không đè điểm / dấu "-"), lịch kỹ năng
+ * Bản cất `doi_vuot` còn treo của lượt (ca MT4 của một HV) đi cùng Khôi phục lượt: điểm vào ô CÒN TRỐNG (không đè điểm / dấu "-"), lịch kỹ năng
  * của ô đó về tuần cũ (trừ kỹ năng đã huỷ phần thi) — KHÔNG chặn theo thứ tự đợt: `reopenAttempt` kiểm sau và đưa về Chưa xếp nếu vướng. Trả số ô.
  */
 export function traBanDoiVuot(p: Principal, attemptId: number, lyDo: string): number {

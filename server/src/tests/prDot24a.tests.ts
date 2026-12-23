@@ -286,7 +286,7 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
 
   check('D24a-8b · dải "Chỉ xem" của GV cũ: W1 giao B, W2 giao C thì ghi hai người; cùng một người thì gộp; đổi tiếp cùng phần lấy lần cuối', () => {
     const doc = (a: number, lop: number) => { xoaNho(); const x = daiLop.daiLop(loadPrincipal(a), lop, { pr: { phase: 'running', finalWeekStart: null, startWeekStart: null, totalWeeks: 8 }, ft: true, ct: 'FT' }).xemTam;
-      return x.giao.map((g: any) => `${g.monNgan.join(', ')} → ${g.nguoiMoi.id}`); };
+      return x.giao.map((g: any) => `${g.monNgan.join(', ')} → ${g.id}`); };
     const dung = (b: number, c: number) => {
       const { lop, a } = lopW();
       const slots = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, lop)

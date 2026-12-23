@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, mySkills, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -341,9 +341,11 @@ export function hvCuCuaLop(p: Principal, classId: number) {
   if (lopDayDu().get(classId)?.status === 'finished') return [];   // lớp đã kết thúc: bảng chính vốn có mọi HV từng học
   const cu = hvCuCua(p, classId);
   if (!cu.size) return [];
+  const xem = moXemCaCn(p);   // N388 ③: link theo đúng quyền trang Hồ sơ HV (GV xem HV cùng chi nhánh, N368 ④)
+  napTruocPhamVi([...cu.keys()]);   // một câu cho cả nhóm, không ba câu mỗi HV
   return dongRoster(p, classId, hvCuTheoGhiDanh(p, classId, cu)).map((d) => {
     const r = cu.get(d.id)!;
-    return { ...d, ketThucVi: null, ...(r.daDay || can(p, PERMISSIONS.STUDENT_VIEW, { studentId: d.id }) ? {} : { xemHoSo: false }), hvCu: { lopMoi: r.lopMoi, den: r.den } };
+    return { ...d, ketThucVi: null, ...(r.daDay || can(xem, PERMISSIONS.STUDENT_VIEW, { studentId: d.id }) ? {} : { xemHoSo: false }), hvCu: { lopMoi: r.lopMoi, den: r.den } };
   });
 }
 
@@ -838,13 +840,13 @@ function docTongQuan(p: Principal, classId: number): (() => unknown)[] {
  */
 export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => boolean, docCases: () => unknown): (() => unknown)[] {
   const hv = lan(() => hocVienCuaLop(p, classId));
-  const hvCu = lan(() => {
-    const cu = lopDayDu().get(classId)?.status === 'finished' ? new Map() : hvCuCua(p, classId);
-    return cu.size ? hvCuTheoGhiDanh(p, classId, cu) : { conn: db(), finished: true, lop: null, students: [] };
-  });
+  const cu = lan((): ReturnType<typeof hvCuCua> => (lopDayDu().get(classId)?.status === 'finished' ? new Map() : hvCuCua(p, classId)));
+  const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, lop: null, students: [] }));
   return [...(co('overview') ? docTongQuan(p, classId) : []), ...(co('roster') ? docDongRoster(p, classId, hv) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
     if (co('overview')) listCases(p, { classId });
-    if ((co('roster') && hv().students.length) || (co('hvCu') && hvCu().students.length)) listCases(p, { classId, anSauThi: true });
+    const bang = co('roster') && hv().students.length > 0;
+    if (bang) listCases(p, { classId, anSauThi: true });
+    if (co('hvCu') && cu().size) { napTruocPhamVi([...cu().keys()]); if (!bang) listCases(p, { classId, anSauThi: true }); }   // cùng thứ tự với `hvCuCuaLop`
     if (co('cases')) docCases();
   }];
 }
