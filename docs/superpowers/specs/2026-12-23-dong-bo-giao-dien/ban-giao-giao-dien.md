@@ -1,0 +1,94 @@
+# Bàn giao · phiên giao diện (Hồ sơ HV mới + đồng bộ toàn web)
+
+Viết 23/12/2026, từ phiên "PTA Design UI/UX" (`local_9752be68-a7d3-4ef3-99a1-ad3e13d18661`). Nhánh `giao-dien-dong-bo`, worktree `.claude/worktrees/giao-dien-dong-bo`. Chưa đẩy, chưa có PR.
+
+## Đang ở đâu
+
+| Việc | Trạng thái |
+|---|---|
+| Hồ sơ HV mới, phần 1–7 | Xong. Chủ SP duyệt ảnh 23/12: "Đúng ý rồi" |
+| Hồ sơ HV mới, phần 8 (lộ trình đã đóng, Nhận xét cuối, gỡ khối cũ, `khop-khac.md`) | Chờ Đợt 13 vào main |
+| Đồng bộ, bước 1 và 2 (kiểm kê, mockup `thiet-ke/v60`) | Xong, chủ SP duyệt phương án ② có chọn lọc |
+| Đồng bộ, bước 4 (4.0 → 4.6) | Chờ Đợt 13 và 14 vào main |
+| Bước 5: rà, bấm thử một lượt, check đầy đủ, một PR | Sau cùng |
+
+Phiên PTA Plan (`local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`) nhắn khi mỗi đợt gộp xong. Kéo về bằng `git merge origin/main`, không rebase.
+
+## Đọc theo thứ tự
+
+1. `ke-hoach.md` và `kiem-ke.md` cạnh tệp này. Mục "Chuyển PTA" và "Để làm ở Bước 4" của `kiem-ke.md` là danh sách việc nhỏ đã hứa.
+2. `../2026-12-22-ho-so-hv-hanh-trinh/ke-hoach.md` ("Luật bao trùm", "Phần 8") và `thiet-ke.md` cạnh đó.
+3. Mockup: `thiet-ke/v57/ho-so-hv.html`, `thiet-ke/v60/dong-bo.html`. Ảnh mockup gốc: `D:\Github\Pisa-tracking\docs\anh\ho-so-hv-22-12\anh-abc\c-1440-*.png`.
+4. `plan.md`: N354, N372–N375, N379, N383 (`git show origin/main:plan.md | grep "^| N383"`).
+
+## Chủ SP đã dặn
+
+- Làm hết ở nhánh riêng, "không merge vào bản main chính khi chưa làm xong hết". Xong hết mới rà và bấm thử một đợt.
+- Thuần UI/UX. Logic và luồng việc đưa PTA.
+- Panel công việc: "giữ giao diện như hiện nay nhưng thêm đề xuất 2 và 3". Đề xuất 2 = điểm thành năm ô; 3 = nhận xét hai cột, tên kỹ năng | lời. Không làm đề xuất 1.
+- "Giống Mockup càng giống càng tốt". Muốn làm khác thì hỏi trước, đừng tự vẽ lại.
+- Biểu đồ có bóng mờ và có đường trên lớp. Biểu tượng dùng bộ của Công việc, không tự đặt.
+- Chỉ ghi tuần thi thật của Mock Test, không ghi tuần gốc (N383). `MockDetailPage.tsx` thuộc Đợt 18.
+- Thông tin chủ yếu về HV, không badge về phụ huynh. TVV vẫn có ở thông tin chung. "+ Task" là nút chính.
+- Hỏi duyệt ảnh thì đính kèm ảnh ngay trong lượt đó.
+
+## v60 đã duyệt
+
+Bo góc 4 / 8 / 12 / tròn. Nút cao 36 / 32 / 28. Mỗi loại một kiểu rê chuột. Hộp cạnh nút và menu bo 12. Gia hạn, S Ex, Thêm / Sửa tutor, Xuất số buổi đổi thành hộp cạnh nút; Gộp tên gõ tay thành panel. Giữ hàng nút tuần và ba hộp phủ kín màn (Thêm học viên, Tạo nhiều lớp, Xếp nhiều MT). Ô nền đỏ và cặp hồng / xanh chỉ dùng ở Hồ sơ HV. Panel GV chấm Speaking đè lên panel việc: để nguyên. Màn đăng nhập, đăng ký, quên mật khẩu, tài khoản được đồng bộ hình, giữ thao tác và chữ ở v59, N376, N380.
+
+## Phần 8, ngoài điều kế hoạch đã ghi
+
+- Nhận xét cuối gồm khối `KetLuanKhoa` ở `StudentDetailPage.tsx` (HV 69 và 168): nền đang tối hơn thẻ khác.
+- Gỡ: `DauHoSo`, `HanhTrinh`, `HanhTrinhKyNang`, `BieuDoD`, `CacLoTrinh`, cùng `KhoiMockTest` và import `NutLuat` thừa trong `StudentDetailPage.tsx`. Giữ `ChuongLop`; `toneHuong`, `chuKetQuaGon`, `DongCacLoTrinh`, `TenLoTrinh` còn nơi dùng thì giữ.
+- `nutViec`, `chuViec`, `NHOM_PANEL` đang nằm ở `DauHoSo.tsx` mà `CanChuY.tsx` dùng: chuyển đi trước khi gỡ.
+- Phép kiểm `prVaiB` đòi `HanhTrinh.tsx` còn `<ChuongLop ` và `scrollIntoView`: trỏ sang khối mới, ghi lý do.
+- Mở lại v57 thì sửa: bỏ "Chưa liên hệ được" (N100), Fast Track không có ô Nhận xét cuối, câu "đang học sẽ bỏ", biểu tượng Cần chú ý.
+- Khung ba bước cho Công việc chỉ là đề xuất: chưa ghi vào v60.
+
+## Lệch nhỏ đã thấy, chưa sửa
+
+- HV 432 mở biểu đồ ở 3 tháng, mockup 16 tuần mở Toàn bộ.
+- HV 387: bốn dòng "Writing Task 1 · Đã rút (sửa điểm)" lặp ở cột Case của bảng Hành trình.
+- HV 799: chip "Hệ thống đóng · Quá hạn > …" bị cắt chữ.
+- Nút "‹ Học viên & Lớp" chữ xanh, mockup trắng. Thanh menu trên khác mockup: là vỏ app, làm ở 4.1.
+
+## Chưa kiểm
+
+`npm run check` đầy đủ chưa chạy lần nào trên nhánh; hỏi PTA lượt. Chưa thử tay: chép SĐT · khung thi thật với vai GVCN / Head và ở 1280 · gia hạn · Huỷ hẹn · sửa lựa chọn Học tiếp / Kết thúc đã lưu · panel Lộ trình mới từ Công việc · 7 lộ trình ở 1280 · mục ⋯ theo vai · hộp Sửa lịch thi khi đã chốt ngày · "Điền Target" · so số với phiếu Test · hồ sơ lớp (`classes/TienDoLop.tsx`) · vai TVV / BPXL ở tab Hành trình · mở vi phạm từ bảng.
+
+## Phải ghi vào `khop-khac.md` khi viết
+
+- Khác mockup, chủ SP đã nghe: biểu tượng Cần chú ý; hộp Liên hệ không có dòng Phụ huynh (`HIEN_PH`); phần gập "Lớp đã học".
+- Khác bản cũ: mọi Case mặc định gập; bỏ ⓘ "Tiến độ trên lớp" (khoá dịch ở `uiHoSoHv2.ts` có thể thừa); Ý thức ở Hành trình gom theo lần xử lý; bỏ chọn giai đoạn, trục tuần, xem gọn; khối "Các lộ trình" thành hàng lộ trình + hàng Thi thật; tab đổi tên "Hành trình"; "Thôi" thành "Huỷ thay đổi"; "Người làm" thành "Người thực hiện"; SĐT bấm để chép thay vì gọi; bỏ hàng TVV trong hộp Liên hệ; bỏ tuần gốc; biểu đồ mở ở lần gần nhất có điểm.
+- Giữ thêm ngoài mockup: KET / PET và lớp thường dùng ngăn cũ; năm nút môn thay vì bốn; trong khung thi thật có Lịch sử, Tuần dạy, Ghi chú, Ghi nhận theo tuần, Tạo việc, hạn gia hạn, Huỷ hẹn, Quay lại học; cỡ số khung 26 thay 24 / 28 / 36; Hoàn tác Học tiếp đổi lớp dùng bản chụp `dao`.
+- Tab Ý thức giữ thêm: lọc "Mọi nhóm", "n lần", mũi tên bung Tuyến, Khôi phục, thu hồi, dòng lớp cũ mờ, Sửa / Rút tình hình, lượt SOS đã xong hiện sẵn, chip mức SOS, nút Hỏi tình hình. Tình hình đang mở và lịch sử gộp một thẻ. Bỏ tên người xử lý ở dòng đang chờ, dòng thu hồi hiện tên ở cột cuối.
+
+## Bẫy
+
+- Thư mục làm việc hay tự nhảy về kho chính: mọi lệnh mở đầu bằng `cd` vào worktree. Không commit, không `git add` ở thư mục chính. Không `git stash` trần.
+- Không sửa `server/src` ngoài `tests/`. Chữ mới qua `t()` + `shared/i18n/en/`. Màu qua token.
+- Thêm tệp ts / tsx mới: `node scripts/man-gv.mjs`, commit `scripts/man-gv.json`.
+- Phép kiểm máy chủ đọc chữ và lớp trong tệp web. Đỏ vì đổi khung thì trỏ sang khối mới kèm lý do, không xoá điều đang giữ. Hay gặp: không `<button>` trong `<th>`; `<table>` chỉ ở `ui/Bang.tsx`; nút thoát là "Đóng"; không chữ Việt trần ngoài `t()`; cỡ chữ `.hs-` chỉ 15 · 18 · 21 · 52; `run.ts` (PR-H) cấm một số chữ cũ kể cả trong chú thích.
+- Đổi hộp giữa màn: grep `server/src/tests`, `scripts/kiem-hop-neo.mjs`, `scripts/kiem-khuon-panel.mjs` trước.
+- Tên lớp css ngắn trùng phủ định JS làm kiem-css đỏ: dùng `data-…`.
+- `kiem.mjs` báo nhầm "26a / 26b", "a11y-interactive-div" ở `DongYtHv.tsx`, `CanChuY.tsx`.
+- Vai `vp` bị 403 ở hồ sơ HV là đúng quyền.
+
+## Chạy và chụp
+
+`cong-cu/` cạnh tệp này; mỗi phiên tự tạo thư mục tạm của mình (`PISA_TAM`, đường dẫn kiểu `C:/…`):
+
+```
+cp D:/Github/pisa-mig/mig.sqlite $PISA_TAM/kk.sqlite        # bản gốc chỉ đọc
+npm run build:server                                        # khoảng 47 giây
+PISA_TAM=… node <cong-cu>/chay.mjs                          # chạy nền; API 4310, web 5310; xong thì TaskStop
+cd $PISA_TAM; MSYS_NO_PATHCONV=1 PISA_TAM=… node D:/…/cong-cu/xem.mjs "ten=qt|/hoc-vien/256|1440@@0"   # đường dẫn tới script phải là D:/…, không /d/…
+```
+
+- `xem.mjs`: ảnh ra `$PISA_TAM/ten.png`; ô thứ tư `|light` là nền sáng; sau `@@` là câu js bấm tiếp, không bấm thì `0`. Mở tab: `[...document.querySelectorAll('[role=tab]')].find(x=>/Hành trình/.test(x.textContent))?.click()`.
+- `mang.mjs "qt|/duong"`: đường API đã gọi và mã lỗi. `do.mjs`, `hop.mjs`, `gom.mjs`, `gomhop.mjs`: đo toàn web, chạy khi đứng ở `$PISA_TAM`. `ghep.py`: ghép ảnh cặp. `dau.py`: sửa tệp giữ nguyên LF / CRLF.
+- Số đo lần đầu ("trước", cho bước 5): `.superpowers/do-truoc/` trong worktree. Git bỏ qua thư mục này; đừng xoá.
+- Kiểm một phần: `npx tsc -p tsconfig.web.json --noEmit` · `node C:/Users/Admin/.claude/skills/thiet-ke/scripts/kiem.mjs --tu 1280 --bo 63,19 <tệp>` (xong xoá `.hallmark/`) · `node scripts/kiem-css.mjs` · `npm run build:server` rồi `PISA_CHI_TEP=hoSoCatLoTrinh,prEn node dist-server/server/src/tests/run.js` (tên tệp không kèm `.tests`).
+- Một trình duyệt, một máy chủ thử, một lệnh nặng mỗi lúc.
+
+HV mẫu: 256 · 692 · 140 (8 lần Ý thức) · 432 (6 Case) · 193 (nhiều MT, có tuần dời) · 104 (nhiều bài trên lớp) · 69 (Beginner) · 35 (đã kết thúc) · 823 (lớp thường) · 238 (TVV). Theo vai: gv 168, 164, 261 · gvcn 799, 801 · head 387, 397, 239 · gdcn 545, 495, 494. Id từng vai ở `cong-cu/chung.mjs`.
