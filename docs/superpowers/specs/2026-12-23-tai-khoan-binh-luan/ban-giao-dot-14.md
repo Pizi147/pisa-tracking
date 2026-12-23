@@ -86,6 +86,7 @@ Không mở: `/students/:id/cycles`, `/handover`, `/suggested-mocks`, "Lịch s�
 - Việc 5: cảm xúc xoá theo bình luận bằng `ON DELETE CASCADE`, không sửa từng nơi xoá. Phép kiểm viết trước mã nhưng tôi không chạy riêng một lượt đỏ.
 - Việc 6: ảnh người khác vừa đổi chỉ hiện sau khi mở lại app. Chưa có ảnh ở: ô Phụ trách của Case (`CasePanel.tsx` do Đợt 13 giữ), cột Phụ trách trong danh sách Công việc, nơi không rõ tài khoản ("GV Speaking", nhiều người gộp), `MgmtTasksPage.tsx`. Sao lưu và chép kho tệp liệt kê cả kho nên ảnh tự đi theo.
 - **Chưa thử được:** gửi ảnh qua Netlify thật (máy dev không có lớp đó).
+- **Có từ trước, không sửa:** bảng lớp trong panel Theo dõi Báo cáo PH (`PanelTheoDoiBc.tsx`) rộng tối thiểu 910 px (tên 190, sáu phần × 120) trong khung khoảng 760 px, nên cột W2 bị cắt và cột S phải cuộn ngang mới thấy. Bề ngang này có từ #2972 (15/12), Đợt 14 không đổi. Lớp ít phần hơn thì vừa.
 - Tệp dùng chung chỉ thêm khối mới: `schema.sql`, `migrate.ts`, `routes/index.ts`, `en.ts`.
 
 ## Số đo (K18)
