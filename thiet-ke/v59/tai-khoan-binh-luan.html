@@ -125,7 +125,7 @@ h2{font-size:20px;line-height:28px;font-weight:700;margin-bottom:20px}
 </main><script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 $('#doi-nen').onclick=()=>document.body.classList.toggle('sang');if(location.hash.includes('sang'))document.body.classList.add('sang');
-$$('.chon').forEach(g=>g.onclick=e=>{const n=e.target.closest('button');if(!n)return;if(g.getAttribute('aria-label')==='Vai trò')$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===n));else n.setAttribute('aria-pressed',n.getAttribute('aria-pressed')!=='true')});
+$$('.chon').forEach(g=>g.onclick=e=>{const n=e.target.closest('button');if(!n)return;if(g.getAttribute('aria-label')==='Vai trò'){$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===n));g.parentNode.parentNode.querySelector('[aria-label^="Kỹ năng"]').parentNode.style.display=n.textContent==='Giáo viên'?'':'none'}else n.setAttribute('aria-pressed',n.getAttribute('aria-pressed')!=='true')});
 $$('.ma input').forEach(i=>i.oninput=()=>{i.value=i.value.replace(/\D/g,'');const s=$$('span',i.parentNode);s.forEach((x,k)=>{x.textContent=i.value[k]||'';x.className=k===i.value.length?'dang':''});const l=$('.loi',i.closest('.the'));
  if(i.closest('#thu-ma')){l.hidden=i.value.length<6;i.parentNode.classList.remove('sai');if(i.value.length===6){const d=i.value==='482913';l.textContent=d?'Đúng mã, đang vào…':'Mã chưa đúng, còn 4 lần';l.style.color=d?'var(--ok)':'';i.parentNode.classList.toggle('sai',!d)}}});
 $$('.o-mat button').forEach(n=>n.onclick=()=>{const i=n.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';n.setAttribute('aria-label',h?'Ẩn mật khẩu':'Hiện mật khẩu')});
