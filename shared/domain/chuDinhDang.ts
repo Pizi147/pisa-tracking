@@ -107,6 +107,18 @@ export function kyHieuDoan(ds: Doan[]): string {
   }).join('');
 }
 
+/**
+ * v60 đề xuất 2 (N375): dòng điểm máy ghi trong Mô tả Phối hợp SOS (`phoiHop.ts`: "Overall **4.5:** Listening **−2.0** · Reading đạt kỳ vọng") → từng ô.
+ * Phải khớp TRỌN dòng: người dùng đã sửa chữ, hoặc bản dịch, thì null = hiện chữ như cũ. `so` null = đạt kỳ vọng.
+ */
+export function docDongDiem(doan: Doan[]): { ten: string; so: string | null; thieu: number }[] | null {
+  const m = /^(?:Overall \*\*([\d.]+):\*\* )?(.+)$/.exec(kyHieuDoan(doan).trim());
+  if (!m) return null;
+  const kn = m[2].split(' · ').map((x) => /^([^*]+?) (?:\*\*−([\d.]+)\*\*|đạt kỳ vọng)$/.exec(x));
+  if (!kn.every((x) => x) || kn.length + (m[1] ? 1 : 0) < 2) return null;
+  return [...m[1] ? [{ ten: 'Overall', so: m[1], thieu: 0 }] : [], ...kn.map((x) => ({ ten: x![1], so: x![2] ? `−${x![2]}` : null, thieu: Number(x![2] ?? 0) }))];
+}
+
 /** N244: link trơn trong chữ (`https://…`, `www.…`) — hiện thành link bấm được (chỉ khi HIỆN; chuỗi lưu không đổi). Dấu câu cuối không thuộc link. */
 export const LINK_TRON = /\b(?:https?:\/\/|www\.)[^\s<>"]+[^\s<>".,;:!?)\]'"”]/gi;
 
