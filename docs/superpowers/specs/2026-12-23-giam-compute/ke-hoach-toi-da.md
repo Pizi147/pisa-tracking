@@ -1,6 +1,6 @@
 # Kế hoạch giảm compute tối đa · Đợt 20 và 21 (N387)
 
-Thay "Phần 2" của `ke-hoach.md`. Làm sau khi Phần 1 của Đợt 19 đã vào main. PTA đọc lại main mới, chỉnh số dòng rồi mới giao.
+Thay "Phần 2" của `ke-hoach.md`. Phần 1 của Đợt 19 đã vào main (`311f1fcff`). Việc 1 giao 23/12 tối; Việc 2 và 3 sửa chung tệp với Đợt 13, 14 nên mở khi hai đợt đó vào main, nối nhánh Việc 1. PTA đọc lại main mới, chỉnh số dòng rồi mới giao.
 
 Chủ SP 23/12: "liệu giảm compute được NỮA NỮA không? TỐI ĐA?"
 
@@ -107,7 +107,7 @@ Rà: `/security-review` và `/code-review high` (K30), vì chạm phiên đăng 
 
 ### Việc 5 · Lưu điểm
 
-Lưu một ô điểm đang đọc 66 đến 81 câu, khoảng 0,6 đến 1 giây. Gửi các câu đọc trong một lượt ngay sau khi mở giao dịch, trên cùng kết nối. Không đọc trước giao dịch, vì có thể dùng dữ liệu cũ. Không bớt bước kiểm hay nhật ký nào. Mục tiêu: không quá 25 lượt mạng. Thử hai người lưu cùng một ô.
+Lưu một ô điểm đang đọc 66 đến 81 câu, khoảng 0,6 đến 1 giây. Gửi các câu đọc trong một lượt ngay sau khi mở giao dịch, trên cùng kết nối. Không đọc trước giao dịch, vì có thể dùng dữ liệu cũ. Không bớt bước kiểm hay nhật ký nào. Mục tiêu: không quá 25 lượt mạng. Thử hai người lưu cùng một ô. Đo thêm: Đợt 19 hỏi trạng thái giao dịch trước mỗi câu ghi (`chanGhiLe`, `db.ts`); nếu mỗi lần hỏi tốn một lượt mạng thì tìm cách không tốn mà vẫn chặn ghi lẻ.
 
 ### Việc 6 · Phần máy tính toán
 
