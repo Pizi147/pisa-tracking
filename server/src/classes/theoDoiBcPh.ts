@@ -11,7 +11,7 @@ import { bangChiNhanhNho, nhoTheoGhi, tenChiNhanhNho } from '../platform/mocHeTh
 import { notifyLo, nguoiVaiCuaChiNhanh, type TinMoi } from '../platform/audit.ts';
 import type { Principal } from '../permissions.ts';
 import { dotBcTheoDoi, ngayVn } from './xuatBaoCaoPh.ts';
-import { dongPcBc, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
+import { dongPcBc, nguoiDangGiu, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
 
 /** Phần của báo cáo ở một lớp × đợt: số em cần viết / còn thiếu (panel đợt). */
 export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number };
@@ -118,7 +118,7 @@ export function panelDotBc(p: Principal, key: string) {
       return {
         id: l.id, ma: l.ma, du: l.du, dot: l.dot?.ma ?? null, han: l.dot?.han ?? d.han, gvcn: gv.get('chung')?.map((x) => x.ten).join(', ') || null,
         duPhan: phan.filter((x) => !x.thieu).length, tongPhan: phan.length,
-        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ngan: x.ngan, hv: x.thieu, ai: (gv.get(x.khoa) ?? []).map((g) => g.ten) })),
+        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ngan: x.ngan, hv: x.thieu, ai: l.dot ? nguoiDangGiu(gv.get(x.khoa) ?? [], l.id, l.dot.ma).map((g) => g.ten) : [] })),
       };
     }),
   };

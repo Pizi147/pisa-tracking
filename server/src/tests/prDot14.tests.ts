@@ -28,6 +28,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const td: any = await import('../worklist/theoDoiViec.ts');
   const mw: any = await import('../worklist/mywork.ts');
   const bc: any = await import('../classes/baoCaoPh.ts');
+  const tdBc: any = await import('../classes/theoDoiBcPh.ts');
   const hvl: any = await import('../classes/hocVienLop.ts');
   const cl: any = await import('../classes/classes.ts');
   const { demoToday }: any = await import('../demoConfig.ts');
@@ -87,6 +88,47 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(cot(admin).every((g: any) => g.giao?.id === nhan.userId && /^DOT14 NHAN/.test(g.giao.ten)), JSON.stringify(cot(admin)));
     for (const p of [tvv, { userId: Number(gv) }]) { const t = trang(p); assert(t.doiNguoi === false && t.phan.every((x: any) => x.gv.every((g: any) => !('giao' in g))), 'người không đổi được: không cờ, không lộ người được giao'); }
     assert(ma(() => trang(taiKhoan('admincp', 'office_admin', 'CP'))) === 403, 'Admin chi nhánh khác không mở được lớp');
+  }));
+
+  check('D14-2f · N388 ①: đầu cột ghi người đang được giao (một người, hai người đổi một, giao cho người đã có trong cột, Hoàn tác); mọi người xem cùng tên; Theo dõi cùng tên', () => thu(() => {
+    const [, g0, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop), A = Number(g0);
+    const C = taiKhoan('nhan', 'teacher', 'MB').userId as number, tvv = taiKhoan('tvv', 'consultant', 'MB').userId as number, ql = P.mbManager.userId as number;
+    const trang = (u: number) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(u), cid, dot); };
+    const cotA = trang(ql).phan.filter((x: any) => x.gv.some((g: any) => g.id === A)).map((x: any) => x.khoa) as string[], k = cotA[0];
+    const cot = (u: number) => trang(u).phan.find((x: any) => x.khoa === k);
+    const ids = (u = ql) => cot(u).nguoi.map((x: any) => x.id).join();
+    const giao = (tu: number, toi: number | null, cu: number | null) => { xoaNho(); ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: `bc-ph:${tu}:${cid}:${dot}`, userId: toi, phuTrachCu: cu }); };
+    /* Theo dõi: bảng của lớp + danh sách phần thiếu phải cùng tên với tab Báo cáo. */
+    const khopTheoDoi = () => {
+      xoaNho(); const p = loadPrincipal(ql), dong = tdBc.dongTheoDoiBcPh([mot('SELECT branch_id AS b FROM classes WHERE id = ?', cid).b], demoToday()).find((x: any) => x.lop.some((l: any) => l.id === cid && l.dot?.ma === dot));
+      assert(dong, 'seed: đợt phải có dòng Theo dõi');
+      const ten = (x: any) => x.nguoi.map((n: any) => n.ten).join(', '), tab = trang(ql).phan;
+      assert(JSON.stringify(tdBc.chiTietLopDotBc(p, dong.key, cid).phan.map(ten)) === JSON.stringify(tab.map(ten)), 'bảng lớp ở Theo dõi khác tab Báo cáo');
+      const thieu = tdBc.panelDotBc(p, dong.key).lop.find((l: any) => l.id === cid).thieu;
+      assert(thieu.length && thieu.every((t: any) => t.ai.join(', ') === ten(tab.find((x: any) => x.khoa === t.khoa))), JSON.stringify(thieu));
+    };
+    assert(ids() === String(A) && cot(A).laToi === true && cot(ql).laToi === false, 'một người, chưa đổi');
+    khopTheoDoi();
+    giao(A, C, null);
+    assert(ids() === String(C) && cot(ql).gv.map((g: any) => g.id).join() === String(A), `một người: ${ids()}`);
+    assert(cotA.every((x) => trang(ql).phan.find((y: any) => y.khoa === x).nguoi.some((n: any) => n.id === C)), 'mọi phần của A đổi theo');
+    for (const u of [A, C, tvv]) assert(ids(u) === String(C) && cot(u).laToi === (u === C), `người xem ${u}: ${ids(u)}`);
+    khopTheoDoi();
+    giao(A, null, C);
+    assert(ids() === String(A) && cot(A).laToi === true, 'Hoàn tác, một người');
+    /* Hai GV dạy cùng lúc: B giữ y các dòng phân công của A. */
+    const B = taiKhoan('cungday', 'teacher', 'MB').userId as number;
+    const cotSao = tat('PRAGMA table_info(teacher_assignments)').map((x) => x.name).filter((x) => x !== 'id');
+    conn.prepare(`INSERT INTO teacher_assignments (${cotSao.join()}) SELECT ${cotSao.map((x) => (x === 'user_id' ? B : x)).join()} FROM teacher_assignments WHERE class_id = ? AND user_id = ?`).run(cid, A);
+    assert(ids() === `${A},${B}` && !cot(A).laToi && !cot(B).laToi, `hai người: ${ids()}`);
+    giao(A, C, null);
+    assert(ids() === `${C},${B}` && !cot(C).laToi, `hai người đổi một: ${ids()}`);
+    khopTheoDoi();
+    giao(A, B, C);
+    assert(ids() === String(B) && cot(B).laToi === true, `giao cho người đã có trong cột: ${ids()}`);
+    khopTheoDoi();
+    giao(A, null, B);
+    assert(ids() === `${A},${B}`, `Hoàn tác, hai người: ${ids()}`);
   }));
 
   check('D14-2e · GV đang dạy lớp nhận thêm việc của GV khác cùng lớp, cùng đợt: hai dòng ghi phần khác nhau; dòng thường không ghi phần', () => thu(() => {

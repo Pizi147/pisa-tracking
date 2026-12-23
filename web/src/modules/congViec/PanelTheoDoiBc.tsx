@@ -13,7 +13,7 @@ import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { PanelVietBc, nguoiVietPhan, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { PanelVietBc, nguoiVietPhan, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
@@ -68,7 +68,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
     if (k) k.scrollTop = 0;
   };
   const ten = dich(d?.ten ?? it.tieuDe ?? '');
-  if (lop && d) return <ChiTietLop d={d} lop={d.lop.find((l) => l.id === lop.id) ?? lop} onLui={() => setLop(null)} onDong={onDong} />;
+  if (lop && d) return <ChiTietLop d={d} lop={d.lop.find((l) => l.id === lop.id) ?? lop} onLui={() => setLop(null)} onDong={onDong} onDoiNguoi={reload} />;
   const thieu = d?.lop.filter((l) => !l.du) ?? [], du = d?.lop.filter((l) => l.du) ?? [];
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
@@ -175,7 +175,7 @@ const OTt = ({ o }: { o: 'du' | 'nhap' | null }) => { const [cls, dau, chu] = O_
  * b3 / b375-3: chi tiết một lớp — CÙNG `trangBaoCaoPh` của tab Báo cáo (đợt của lớp trong dòng). ≥ 640 bảng HV × phần; 375 mỗi phần một khối, chỉ HV chưa xong.
  * N324: người viết hộ được (Admin, Head) bấm ô → CÙNG panel đổi sang form viết của tab Báo cáo; "‹ {lớp}" về đúng ô, đúng chỗ cuộn.
  */
-function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui: () => void; onDong: () => void }) {
+function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: LopDot; onLui: () => void; onDong: () => void; /** Đổi người viết: danh sách lớp cũng ghi tên người giữ → tải lại. */ onDoiNguoi: () => void }) {
   const { data: b, error, reload } = useApi<TrangBc>(`${duongDot(d.key)}/lop/${lop.id}`, [d.key, lop.id]);
   const ngayHien = useNgayHan();
   const goc = useRef<HTMLDivElement>(null);
@@ -193,7 +193,6 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   const em = (b?.em.filter((e) => !e.bo) ?? []).map((e) => ({ ...e, o: Object.fromEntries((b?.phan ?? []).map((p) => [p.khoa, doi[`${e.id}:${p.khoa}`] ?? e.o[p.khoa] ?? null])) }));
   const can = (e: TrangBc['em'][number], k: string) => !e.khong[k];
   const tenPhan = (p: TrangBc['phan'][number]) => (p.khoa === 'chung' ? t('Nhận xét chung') : p.ngan);
-  const ai = (p: TrangBc['phan'][number]) => p.gv.map((g) => g.ten).join(', ') || t('Chưa phân công');
   const dem = (k: string) => [em.filter((e) => can(e, k) && e.o[k] === 'du').length, em.filter((e) => can(e, k)).length] as const;
   const soKhong = em.filter((e) => b?.phan.every((p) => !can(e, p.khoa))).length;
   const moO = (phan: string, id: number) => {
@@ -203,7 +202,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
   const phanViet = mo && boPhanBc(b?.lop.ct ?? null)?.find((x) => x.khoa === mo.phan);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
-    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={nguoiVietPhan(b, cot, reload) ?? (cot.cuaToi ? undefined : ai(cot))}
+    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={nguoiVietPhan(b, cot, () => { reload(); onDoiNguoi(); }) ?? (cot.laToi ? undefined : tenCotBc(cot))}
       onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
       phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || p.cuaToi)).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
       onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}
@@ -220,7 +219,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
             <Bang ten={`${lop.ma} · ${dich(d.ten)}`} khung={false} the375={false} deu khoa={(e) => e.id} hang={em}
               cot={[
                 { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 190 },
-                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${ai(p)}\n${p.khoa === 'chung' ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
+                ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${tenCotBc(p)}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.find((p) => p.khoa === c.key)?.cuaToi ? (
@@ -239,7 +238,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
             const con = em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du');
             return (
               <div key={p.khoa} className="phan-k sm:hidden">
-                <div className="pk-dau"><b>{tenPhan(p)}</b><span className={`dem${x === c ? ' tot' : ''}`}>{x} / {c}</span><span className="p2">{ai(p)} · {t('hạn {ngay}', { ngay: ngayHien(lop.han) })}</span></div>
+                <div className="pk-dau"><b>{tenPhan(p)}</b><span className={`dem${x === c ? ' tot' : ''}`}>{x} / {c}</span><span className="p2">{tenCotBc(p)} · {t('hạn {ngay}', { ngay: ngayHien(lop.han) })}</span></div>
                 {con.map((e) => <div key={e.id} className="pk-em"><span>{e.ten}</span><OTt o={e.o[p.khoa]} /></div>)}
                 {x === c && <div className="pk-em"><span className="bc-tt xong"><span aria-hidden>✓</span>{t('Đủ {n} HV', { n: c })}</span></div>}
               </div>

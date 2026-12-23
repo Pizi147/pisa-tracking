@@ -431,6 +431,13 @@ function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string,
   return m;
 }
 
+/** N388 ①: người ĐANG GIỮ việc của từng GV cột (người được giao thay, không thì chính GV), mỗi người một lần — tên ở đầu cột tab Báo cáo PH và ở Theo dõi. Chỉ để ghi tên, không phải quyền viết. */
+export function nguoiDangGiu(gv: readonly { id: number; ten: string }[], classId: number, dot: string): { id: number; ten: string }[] {
+  const m = new Map<number, string>();
+  for (const g of gv) { const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${classId}:${dot}`); m.set(gd?.pt ?? g.id, gd?.ten ?? g.ten); }
+  return [...m].map(([id, ten]) => ({ id, ten }));
+}
+
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
   const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
@@ -438,8 +445,9 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   /* N359 ②: người đổi được (Head, GĐCN, Admin chi nhánh, QT) nhận thêm người đang được giao của từng GV cột — ô Phụ trách của panel viết đổi tại chỗ
      (Admin không có dòng việc của GV ở Công việc). Khoá việc = `bc-ph:{GV}:{lớp}:{đợt}`. */
   const doiNguoi = doiDuoc(p, c.branch_id, 'bc_ph');
+  const dangGiu = (gv: { id: number; ten: string }[], dot?: string) => { const nguoi = dot ? nguoiDangGiu(gv, c.id, dot) : []; return { nguoi, laToi: nguoi.length === 1 && nguoi[0].id === p.userId }; };
   const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>, dot?: string) => bo.map((x) => ({
-    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa),
+    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), ...dangGiu(gv.get(x.khoa) ?? [], dot),
     gv: (gv.get(x.khoa) ?? []).map((g): { id: number; ten: string; giao?: { id: number; ten: string | null } | null } => {
       if (!doiNguoi || !dot) return { id: g.id, ten: g.ten };
       const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${c.id}:${dot}`);

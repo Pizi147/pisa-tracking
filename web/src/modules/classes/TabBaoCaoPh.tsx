@@ -38,6 +38,7 @@ import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
 type OBc = 'du' | 'nhap' | null;
 type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean;
+  /** N388 ①: người đang giữ việc của phần (đã tính đổi người) — tên ở đầu cột; `laToi`: đúng một người và là người xem. */ nguoi: { id: number; ten: string }[]; laToi: boolean;
   /** `giao`: người đang được giao viết thay GV đó (null = GV tự viết) — chỉ có khi người xem đổi được người (`TrangBc.doiNguoi`). */
   gv: { id: number; ten: string; giao?: { id: number; ten: string | null } | null }[] };
 export type TrangBc = {
@@ -155,7 +156,6 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const toiCon = phanToi.length ? emToi.filter((e) => !emDuHet(e, phanToi)).length : null;
   const dotHien = data.dsDot.find((d) => d.ma === data.dot);
   const mo_ = (phan: PhanCot, emId: number) => setMo({ phan: phan.khoa, em: emId });   // N172 (chủ SP 08/12): mọi người mở cùng form; không viết được → form khoá chỉ đọc
-  const tenGv = (p: PhanCot) => (p.cuaToi ? t('Bạn') : p.gv.length ? p.gv.map((g) => g.ten).join(', ') : t('Chưa phân công'));
   const nhanO = (e: { ten: string }, p: PhanCot, o: OBc) => `${e.ten} · ${p.ngan} · ${o === 'du' ? t('Đủ') : o === 'nhap' ? t('Nháp') : t('Chưa viết')}`;
   const nhanKhong = (k: 'khong_hoc' | 'bo') => (k === 'khong_hoc' ? t('Không học') : t('Không cần'));
   /* Số em cần phần `k` (mẫu số "n/N" từng cột). */
@@ -358,7 +358,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const cot = data.phan.find((p) => p.khoa === mo.phan)!;
     const capNhat = (sid: number, o: OBc) => setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o }));
     const phanTiep = data.phan.filter((p) => p.cuaToi && p.khoa !== mo.phan);
-    return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={nguoiVietPhan(data, cot, reload) ?? (cot.cuaToi ? undefined : tenGv(cot))} onDoi={capNhat}
+    return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={nguoiVietPhan(data, cot, reload) ?? (cot.laToi ? undefined : tenCotBc(cot))} onDoi={capNhat}
       chiDoc={cot.cuaToi || data.vietHo ? undefined : LY_DO_CHI_DOC()}
       phanTiep={phanTiep.map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: canPhan(p.khoa).filter((e) => e.o[p.khoa] !== 'du').map((e) => e.id) }))}
       onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={() => setMo(null)} />;
@@ -448,7 +448,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
           phuCua={(e, c) => (c.key === 'ten' && e.bo ? <span className={data.quyetDot ? 'pl-[30px]' : undefined}>{nhanBo(e.bo)}</span> : null)}   /* thẳng tên (ô tick 18 + khe 12) */
           cot={[
             { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: 300 },
-            ...data.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, phu: tenGv(p), kieu: 'so', rong: 120, goiY: p.ten })),
+            ...data.phan.map((p): CotBang => ({ key: p.khoa, nhan: p.ngan, phu: tenCotBc(p), kieu: 'so', rong: 120, goiY: p.ten })),
             ...(data.xuat ? [{ key: 'xuat', nhan: t('Xuất'), kieu: 'nut', rong: 112 } as CotBang] : []),
           ]}
           oCua={(e, c) => {
@@ -756,6 +756,9 @@ export function PanelVietBcViec({ lopId, dot, nguoi, tenPt = null, khoa = null, 
     phanTiep={cuaToi.filter((p) => p.khoa !== dau.phan).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: thieu(p.khoa) }))}
     onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={dong} />;
 }
+
+/** N388 ①: tên ở đầu cột — tab Báo cáo PH và Theo dõi Báo cáo PH dùng chung. */
+export const tenCotBc = (p: TrangBc['phan'][number]) => (p.laToi ? t('Bạn') : p.nguoi.map((g) => g.ten).join(', ') || t('Chưa phân công'));
 
 /**
  * N359 ② (bấm thử 23/12): Admin không có dòng việc của GV ở Công việc → ô Phụ trách của panel viết (tab Báo cáo của lớp, bảng lớp ở Theo dõi) là chỗ đổi người viết,
