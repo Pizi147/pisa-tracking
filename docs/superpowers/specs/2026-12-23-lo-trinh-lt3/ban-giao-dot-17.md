@@ -36,15 +36,17 @@ Chưa thử trên web: nút Hoàn tác sau khi đổi Khác → LT3 ở Sửa th
 
 Ảnh 1440 ở máy này, không commit: `C:\Users\Admin\AppData\Local\Temp\claude\s\491825558423\scratchpad\anh\`.
 
+## PTA đã trả lời (23/12)
+
+1. **Lượt MT có điểm, rồi HV đổi nhãn từ Khác sang LT:** tệp Excel ghi "Khác" cho riêng các lượt đó. Để nguyên.
+2. **Huỷ quyết định muộn bị báo lỗi (có từ trước Đợt 17, đã thử thấy).** Head duyệt đề xuất đổi từ lộ trình Khác sang LT, sau đó có người đổi lộ trình lần nữa, Head bấm "Vẫn huỷ quyết định" thì báo 'Lộ trình "Khác" mở ở Bước tiếp › Lộ trình mới.' Không mất dữ liệu; huỷ ngay sau khi duyệt vẫn chạy đúng. Không làm trong đợt này, PTA ghi vào Việc để sau; chỗ sửa: `loaiYeuCau.ts` 421, trả lại cả mã và tên.
+3. **Thẻ đề xuất gửi trước Đợt 17** còn hiện mã `KHAC`. Để nguyên.
+4. **Quản trị › Chương trình** còn dòng "FT · KHAC". Để nguyên.
+5. **Bảng Thêm HV, chữ "Khác" bị cắt:** đã sửa. Lộ trình 68 → 78, Email 88 → 80, TVV 122 → 120, tổng giữ nguyên. Không bớt hết ở TVV vì ở 108 thì "Chọn" cụt thành "Chọ".
+
 ## Cần PTA quyết
 
-Các mục này không chặn PR.
-
-1. **Lượt MT có điểm, rồi HV đổi nhãn từ Khác sang LT.** Tên đã đặt bị xoá cùng lúc đổi nhãn, nên tệp Excel ghi "Khác" cho riêng các lượt đó. Khuyến nghị: để nguyên; lộ trình Khác không tự sinh MT nên hiếm gặp, sửa thì phải thêm cột lưu tên theo lượt.
-2. **Huỷ quyết định muộn bị báo lỗi (có từ trước Đợt 17, đã thử thấy).** Head duyệt đề xuất đổi từ lộ trình Khác sang LT, sau đó có người đổi lộ trình lần nữa, Head bấm "Vẫn huỷ quyết định" thì báo 'Lộ trình "Khác" mở ở Bước tiếp › Lộ trình mới.' Không mất dữ liệu; huỷ ngay sau khi duyệt vẫn chạy đúng. Khuyến nghị: việc nhỏ riêng, trả lại cả mã và tên (`loaiYeuCau.ts` 421).
-3. **Thẻ đề xuất gửi trước Đợt 17** không lưu tên nên còn hiện mã `KHAC`. Khuyến nghị: để nguyên, thẻ tự hết khi được duyệt.
-4. **Quản trị › Chương trình** còn dòng "FT · KHAC": đây là tên mục danh mục, không phải lộ trình của một HV. Khuyến nghị: để nguyên.
-5. **Bảng Thêm HV:** cột Lộ trình hẹp nên chữ "Khác" trong ô chọn bị cắt một chút (ảnh `06c-them-hv-1280`). Khuyến nghị: nới cột trong đợt giao diện kế tiếp.
+- **Bảng Thêm HV, cột Trạng thái (có từ trước Đợt 17):** dòng vừa có lỗi vừa có lưu ý ("2 lỗi · 1 lưu ý") dài hơn cột 10 px, nên ở 1440 mũi tên mở chi tiết bị khuất và bảng cuộn ngang 10 px. Dòng trống thì không cuộn. Đo trước và sau khi sửa ý 5 đều ra 1409 / 1399. Khuyến nghị: sửa ở đợt giao diện kế tiếp, cho chữ ở cột này xuống hai dòng.
 
 ## Khi gộp
 

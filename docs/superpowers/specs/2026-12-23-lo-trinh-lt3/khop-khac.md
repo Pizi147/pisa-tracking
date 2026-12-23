@@ -14,6 +14,7 @@ Loại A (thêm lựa chọn, đổi chữ theo mẫu sẵn có), không có moc
 | Đề xuất sửa (GV) | LT1 · LT2 · RF, "đang là KHAC" | thêm LT3, "đang là" + tên | `14-de-xuat-sua-LT3` |
 | Nhãn lộ trình cũ ở hồ sơ HV | LT1 · LT2 · RF | thêm LT3 | `17-nhan-lo-trinh-cu` |
 | Tên lộ trình Khác (ba ô nhập) | tối đa 80, chữ mẫu dài | tối đa 15, "Ví dụ: Speaking 1-1" | `08b-quay-lai-hoc-Khac`, `11c-lo-trinh-moi-Khac` |
+| Thêm HV, bề ngang cột | "Khác" cụt thành "Khá" | hiện trọn: Lộ trình 78, Email 80, TVV 120; tổng giữ nguyên | `06-them-hv`, `06c-them-hv-1280` |
 
 Không bỏ thao tác nào.
 
