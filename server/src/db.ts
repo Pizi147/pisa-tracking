@@ -26,6 +26,8 @@ const LUONG_DA_BO = /stream not found|STREAM_EXPIRED|stream has expired/i;
  * có thể đã về `false` trong khi mã vẫn tưởng còn trong giao dịch — nối lại lúc ấy là ghi lẻ một phần. Phủ cả `tx`, `conn.transaction()`, `exec('BEGIN')`.
  */
 const dangGiaoDich = new WeakSet<object>();
+/** Gọi trước mỗi lệnh ghi: giao dịch đã mất mà luồng còn sống thì câu kế tiếp (kể cả `BEGIN` của `tx` lồng) sẽ chạy được và ghi lẻ một phần — ném lỗi thay vì ghi. */
+const chanGhiLe = (conn: unknown): void => { if (dangGiaoDich.has(conn as object)) giaoDichConKhong(conn as Database.Database, 'trước lệnh ghi'); };
 /** Chạy `lam`; luồng đã mất từ trước thì nối lại và chạy lại MỘT lần. Không bao giờ nối lại trong giao dịch: phần đã ghi mất theo luồng, phải báo lỗi. */
 function quaLuongMat<T>(conn: unknown, lam: (lai: boolean) => T, chuaChay = (e: unknown) => LUONG_DA_BO.test(String((e as Error)?.message))): T {
   try { return lam(false); } catch (e) {
@@ -115,7 +117,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     if (ten === 'all') {
       /* TD2-0: đếm dòng ở `all` (mọi `get` của câu dùng lại cũng đi qua đây) — chỉ cộng length. */
       proto[ten] = function (this: Cau, ...args: unknown[]) {
-        if (CO_RETURNING.test(this.sql ?? '')) { demGhi(); xoaNhoNeuRequestGhi(); quenTheoBang(this.sql); ghiNhanBang(this.sql); henConSos(this.sql); }   // ghi qua `all()` (trước khi chạy: lỗi giữa chừng vẫn coi như có thể đã ghi) · TD-GHI: request ghi bỏ nhớ
+        if (CO_RETURNING.test(this.sql ?? '')) { chanGhiLe(this.conn); demGhi(); xoaNhoNeuRequestGhi(); quenTheoBang(this.sql); ghiNhanBang(this.sql); henConSos(this.sql); }   // ghi qua `all()` (trước khi chạy: lỗi giữa chừng vẫn coi như có thể đã ghi) · TD-GHI: request ghi bỏ nhớ
         const a = motNull(args, this.sql);
         const out = CO_RETURNING.test(this.sql ?? '') ? chayCau(this, (c) => goc.apply(c, a)) : goc.apply(this, a);   // câu đọc: chuẩn bị lại sẽ mất `raw` / `safeIntegers`
         if (Array.isArray(out)) { demDong(out.length, this.sql ?? ''); for (const r of out) thuong(r); }
@@ -124,7 +126,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
       continue;
     }
     proto[ten] = function (this: Cau, ...args: unknown[]) {
-      if (ten === 'run') { xoaNho(); quenTheoBang(this.sql); ghiNhanBang(this.sql); daGhiDb(); henConSos(this.sql); }   // TL-NEN: request đã ghi → phần còn lại không dùng nhớ bảng tham chiếu theo tiến trình
+      if (ten === 'run') { chanGhiLe(this.conn); xoaNho(); quenTheoBang(this.sql); ghiNhanBang(this.sql); daGhiDb(); henConSos(this.sql); }   // TL-NEN: request đã ghi → phần còn lại không dùng nhớ bảng tham chiếu theo tiến trình
       /* Z2c-d: ghi lẻ NGOÀI giao dịch (mốc dùng phiên, lần thử đăng nhập…) gặp khoá của người khác thì chờ như tx(). */
       const out = ten === 'run' && !instance?.inTransaction
         ? choKhoaGhi(() => chayCau(this, (c) => goc.apply(c, motNull(args, this.sql))))
@@ -161,10 +163,10 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     ghiNhanBang(sql);
     if (!/^\s*(SAVEPOINT|RELEASE)\b/i.test(sql)) { xoaNhoNeuRequestGhi(); quenTheoBang(null); }   // TD-GHI: BEGIN / COMMIT / ROLLBACK / DDL — request ghi đọc lại sau đó
     const [, lenh] = /^\s*(BEGIN|COMMIT|END|ROLLBACK(?!\s+TO\b))\b/i.exec(sql) ?? [];
+    if (/^ROLLBACK$/i.test(lenh ?? '')) dangGiaoDich.delete(this); else chanGhiLe(this);
     if (!lenh) return execGoc.call(this, sql);
     const mo = /^BEGIN$/i.test(lenh);
-    if (/^ROLLBACK$/i.test(lenh)) dangGiaoDich.delete(this);
-    /* `BEGIN` hỏng vì bất kì lỗi mất kết nối nào cũng chưa ghi gì. Còn dấu (`tx` lồng sau khi giao dịch ngoài đã mất) thì không nối lại. */
+    /* `BEGIN` hỏng vì bất kì lỗi mất kết nối nào cũng chưa ghi gì. */
     const kq = mo ? quaLuongMat(this, () => execGoc.call(this, sql), laLoiMatKetNoiTurso) : execGoc.call(this, sql);
     if (mo) dangGiaoDich.add(this); else dangGiaoDich.delete(this);
     return kq;

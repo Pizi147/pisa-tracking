@@ -435,11 +435,11 @@ export async function runPrDot19Tests(t: YThucTestKit) {
       const sai: string[] = [];
       const { layHoanTac } = await import('../platform/nguCanhRequest.ts');
       const { hoanTacTuXong } = await import('../worklist/tuXong.ts');
-      for (const cheDo of ['boLuongKhiThay', 'cuonSau'] as const) {
+      for (const cheDo of ['boLuongKhiThay', 'cuonSau', 'giuLuong'] as const) {
         const [a, b] = [`${cheDo}-a`, `${cheDo}-b`];
         const kiem = async (ten: string, lam: (k: Database.Database) => unknown) => {
           const k = mo(); console.error = () => {};
-          await gia.cheDo({ [cheDo]: cheDo === 'cuonSau' ? a : b });
+          await gia.cheDo(cheDo === 'boLuongKhiThay' ? { [cheDo]: b } : { cuonSau: a, giuLuong: cheDo === 'giuLuong' });
           const e = loiCua(() => voiKetNoi(k, () => lam(k)));
           console.error = loi; await gia.cheDo({});
           if (!e || demBang(a) + demBang(b) !== 0) sai.push(`${ten} · ${cheDo}: ${e ? 'có lỗi' : 'KHÔNG báo lỗi'}, ${demBang(a)} + ${demBang(b)} dòng`);

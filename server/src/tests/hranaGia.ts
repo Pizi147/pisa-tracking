@@ -8,7 +8,7 @@
  * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ),
  * `boLuong: true` (bỏ mọi luồng đang giữ như Turso làm sau ~10 giây rảnh: giao dịch dở bị cuộn lại, lần gọi sau gặp STREAM_EXPIRED),
  * `boLuongKhiThay: chữ` (như `boLuong`, ngay trước lượt đầu tiên có chữ đó — để mất luồng giữa một request),
- * `cuonSau: chữ` (lượt đầu tiên có chữ đó chạy xong, trả thành công, nhưng giao dịch bị cuộn lại và luồng bị bỏ).
+ * `cuonSau: chữ` (lượt đầu tiên có chữ đó chạy xong, trả thành công, nhưng giao dịch bị cuộn lại và luồng bị bỏ); thêm `giuLuong: true` thì luồng vẫn sống.
  */
 import http from 'node:http';
 import type { Socket } from 'node:net';
@@ -75,7 +75,7 @@ function chayLo(c: Database.Database, buoc: { condition?: unknown; stmt: Cau }[]
   });
 }
 
-const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number }; boLuongKhiThay?: string; cuonSau?: string } = {};
+const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number }; boLuongKhiThay?: string; cuonSau?: string; giuLuong?: boolean } = {};
 const boLuong = () => { for (const c of luong.values()) { if (c.inTransaction) c.exec('ROLLBACK'); ranh.push(c); } luong.clear(); };
 const noi = new Set<Socket>();
 
@@ -94,7 +94,7 @@ function xuLy(url: string, than: any, r: http.ServerResponse): void {
   const giu = () => {   // sqld luôn trả baton khi luồng còn mở
     if (dong) { if (c.inTransaction) c.exec('ROLLBACK'); ranh.push(c); return null; }
     const b = `b${++soLuong}`;
-    if (cuon) ranh.push(c); else luong.set(b, c);   // `cuonSau`: baton trả về đã chết
+    if (cuon && !cheDo.giuLuong) ranh.push(c); else luong.set(b, c);   // `cuonSau`: baton trả về đã chết
     return b;
   };
   if (url.endsWith('/cursor')) {
@@ -141,7 +141,7 @@ const may = http.createServer((q, r) => {
       const m = JSON.parse(than);
       if (m.ngatKetNoiGiu) for (const s of noi) if (s !== q.socket) s.destroy();
       if (m.boLuong) boLuong();
-      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined, boLuongKhiThay: undefined, cuonSau: undefined }, m);
+      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined, boLuongKhiThay: undefined, cuonSau: undefined, giuLuong: undefined }, m);
       r.end('{}');
       return;
     }
