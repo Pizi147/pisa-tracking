@@ -245,11 +245,12 @@ export async function runPrOv12cTests(t: YThucTestKit) {
     assert(c.owner_user_id === gvW, `Case về GVBM Writing: ${c.owner_user_id}`);
     assert(cases.caseDetail(gvcn, c.id).viewer.coTheXacNhanCase === false, 'GVCN không dạy Writing: không nút Xác nhận Case');
     assert(cases.caseDetail(loadPrincipal(gvW), c.id).viewer.coTheXacNhanCase === true, 'GVBM Writing có nút');
-    /* Rà #389 (2): FOU PA Bổ trợ chung do GVCN dạy — GVBM Writing không sửa được PA (UI ẩn "Sửa" theo `ghiDuoc` = luật Sửa PA), GVCN sửa được. */
+    /* Đợt 11 · Việc 7 (N331, thay rà #389): kết quả PA Bổ trợ của môn nào do GV phụ trách Case môn đó ghi — GVBM Writing ghi được, GVCN (người dạy) vẫn ghi được, GVBM môn khác không. */
     const bt = (p: any) => cases.caseDetail(p, c.id).interventions.find((x: any) => x.kind === 'bo_tro');
-    assert(bt(loadPrincipal(gvW)).ghiDuoc === false && bt(gvcn).ghiDuoc === true, `ghiDuoc PA chung: GVBM ${bt(loadPrincipal(gvW)).ghiDuoc} · GVCN ${bt(gvcn).ghiDuoc}`);
+    assert(bt(loadPrincipal(gvW)).ghiDuoc === true && bt(gvcn).ghiDuoc === true, `ghiDuoc PA Writing: GVBM ${bt(loadPrincipal(gvW)).ghiDuoc} · GVCN ${bt(gvcn).ghiDuoc}`);
     const gvS = loadPrincipal(one(`SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND skill = 'speaking' AND status = 'active'`, lopF).u);
     assert(cases.caseDetail(gvS, c.id).viewer.coTheXacNhanCase === false, 'GVBM Speaking không có nút');
+    assert(bt(gvS).ghiDuoc === false, 'GVBM Speaking không ghi được kết quả PA Writing');
     let loiS: any = null;
     try { sosAuto.xacNhanCase(gvS, c.id, { nhom: maW, moTa: 'Viết thiếu ý, sai thì động từ ở đoạn 2.' }); } catch (e) { loiS = e; }
     assert(loiS?.status === 403, `GVBM Speaking: ${loiS?.status}`);

@@ -53,7 +53,7 @@ export async function runPrDichTests(t: any) {
 
   check('DICH-1c · dòng Tiếp (Mở rộng SOS, hồ sơ HV) chỉ tên việc — tiền tố khớp viecTiepCuaCase', () => {
     const v4 = doc('shared/domain/sosV4.ts'), cd = doc('web/src/ui/ChuDich.tsx');
-    for (const [mau, dau] of [["t('Kết quả cuối {tenPaGon}{cu}'", 'Kết quả cuối'], ["t('Kết quả PA {tenPaGon}{cu}'", 'Kết quả PA'], ["t('Xác nhận PA {tenPaGon}'", 'Xác nhận PA']]) {
+    for (const [mau, dau] of [["t('Kết quả cuối {tenPaGon}{cu}'", 'Kết quả cuối'], ["t('Kết quả PA {tenPaGon}{cu}'", 'Kết quả PA'], ["t('Xác nhận PA {tenPaGon}'", 'Xác nhận PA'], ["t('Chọn PA {tenPaGon}'", 'Chọn PA']]) {
       assert(v4.includes(mau) && cd.includes(`/^${dau} /.test(v.chu)`), `tenViecTiep lệch mẫu ${mau}`);
     }
     for (const f of ['web/src/modules/students/MoRongSos.tsx', 'web/src/modules/students/PanelMotEm.tsx']) {

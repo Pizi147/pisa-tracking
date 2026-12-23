@@ -227,6 +227,7 @@
  "web/src/modules/yThuc/GopViPham.tsx",
  "web/src/modules/yThuc/KhaiBacLoPanel.tsx",
  "web/src/modules/yThuc/KhaiBacPanel.tsx",
+ "web/src/modules/yThuc/KhoiChonPa.tsx",
  "web/src/modules/yThuc/KhoiDuyetYThuc.tsx",
  "web/src/modules/yThuc/KhoiTuyen.tsx",
  "web/src/modules/yThuc/KhoiViecChinh.tsx",

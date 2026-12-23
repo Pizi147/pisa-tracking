@@ -98,7 +98,7 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
     assert(/paId \?\? paViec/.test(nc) && !/nutChinh/.test(nc), 'NganCase chưa đưa PA của việc thành thẻ đích');
     const cp = doc(W + 'cases/CasePanel.tsx');
     /* v16: không còn view việc dưới panel → thẻ PA của việc CHÍNH LÀ chỗ làm (nút trạng thái / form trong thẻ), không có bản thứ hai để lặp. */
-    assert(/dich=\{dichPa === iv\.id\}/.test(cp) && /const formHien: FormThe \| null = form \?\?/.test(cp), 'thẻ PA của việc không là thẻ đích / không mở sẵn form');
+    assert(/dich=\{dichPa === iv\.id\}/.test(cp) && /const formHien: FormThe \| null = form && [^\n]* \? form : mo && xacNhanDuoc \? 'xac-nhan' : null/.test(cp), 'thẻ PA của việc không là thẻ đích / không mở sẵn form');
   });
 
   const { conn } = t as any;
