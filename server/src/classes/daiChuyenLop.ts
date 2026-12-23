@@ -171,7 +171,7 @@ function daiBanGiaoGv(p: Principal, classId: number, ct: string | null, rows: an
   /* Đợt 24a mục 8: mỗi phần theo lần giao CUỐI của phần đó; cùng người, cùng ngày thì gộp một cụm. */
   const giao = new Map<string, NonNullable<DaiLop['xemTam']>['giao'][number]>();
   for (const [khoa, r] of new Map(xt.map((x) => [x.a as string, x]))) {
-    const g = giao.get(`${r.c}|${r.d}`) ?? { monNgan: [], nguoiMoi: { id: r.c, ten: r.b }, tu: r.d };
+    const g = giao.get(`${r.c}|${r.d}`) ?? { monNgan: [] as string[], nguoiMoi: { id: r.c, ten: r.b }, tu: r.d };
     g.monNgan.push(nhanCotBg(ct, khoa)); giao.set(`${r.c}|${r.d}`, g);
   }
   const xemTam: DaiLop['xemTam'] = con && xt.length ? {
