@@ -62,6 +62,8 @@ export class GhiDao {
   /** Chạy `fn`; dòng MỚI xuất hiện trong `bang WHERE dieuKien` ghi là "thêm" (đảo xoá đi). */
   theoDoi<T>(bang: string, dieuKien: string, args: unknown[], fn: () => T): T {
     const co = new Set((this.conn.prepare(ROWID(bang, dieuKien)).all(...args) as any[]).map((x) => x.r));
+    /* Đợt 24a: dòng đã chụp "xoá" mà `fn` xoá rồi thêm lại thì SQLite cấp lại đúng rowid đó → vẫn là dòng MỚI (không thì Hoàn tác bị từ chối oan). */
+    for (const m of this.muc) if (m.k === 'xoa' && m.bang === bang) for (const d of m.truoc) co.delete(d.__r);
     const kq = fn();
     const moi = (this.conn.prepare(ROWID_SAU(bang, dieuKien)).all(...args) as Dong[]).filter((x) => !co.has(x.__r));
     if (moi.length) this.muc.push({ k: 'tao', bang, truoc: moi, sau: [] });

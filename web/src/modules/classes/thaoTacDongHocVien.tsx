@@ -98,7 +98,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
     viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
     nhap?: { classId: number; luot: string | null };
     cycleId?: number;
-    /** PR-F: "Lưu và xử lý" — vi phạm vừa ghi, tích sẵn ở form Xử lý. */ tick?: number[];
+    /** PR-F: "Lưu và xử lý" — vi phạm vừa ghi, tích sẵn ở form Xử lý. */ tick?: number[]; /** N384: `tick` đã tự vào lần này. */ vaoLan?: { id: number; nhan: string };
     /** Tình hình học tập: GV / QL báo TVV (`bao`) · TVV hỏi GVCN (`hoi`). */ th?: { hoi: boolean; tvv: string | null };
   } | null>(null);
   /* HVL-TINH-HINH: hộp Tình hình neo nút ⋯ vừa bấm (MenuDong trả focus về nút trước khi gọi `onChon`); 375 hộp là tấm dưới. */
@@ -168,9 +168,9 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       <RecordViolationPanel open={mo?.viec === 'vi-pham'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} classId={lopYThuc} onDone={lopYThuc ? undefined : onDone}
-        onXuLy={({ studentId, ids }) => setMo({ viec: 'xu-ly-y-thuc', id: studentId, ten: mo?.ten ?? '', lop: mo?.lop, tick: ids })} />
+        onXuLy={({ studentId, ids, vaoLan }) => setMo({ viec: 'xu-ly-y-thuc', id: studentId, ten: mo?.ten ?? '', lop: mo?.lop, tick: ids, vaoLan })} />
       {/* OV-12e (mockup v3 §8): ⋯ → Xác nhận xử lý mở panel ngay trên trang; ✕ / Esc về đúng dòng. */}
-      {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} tickThem={mo.tick} vuaGhi={!!mo.tick} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
+      {mo?.viec === 'xu-ly-y-thuc' && <XacNhanXuLyPanel studentId={mo.id} tickThem={mo.tick} vuaGhi={!!mo.tick} vaoLan={mo.vaoLan} lop={maLop} classId={lopYThuc} onClose={() => setMo(null)} onDone={lopYThuc ? undefined : onDone} />}
       <ChuyenLopPanel open={mo?.viec === 'chuyen-lop' || mo?.viec === 'de-xuat-chuyen-lop'} cheDo={mo?.viec === 'de-xuat-chuyen-lop' ? 'de-xuat' : 'lenh'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       {mo?.viec === 'nhap-diem' && mo.nhap && (
@@ -186,7 +186,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
           onDaLam={() => { daLamKq.current = true; }}
           onDong={() => { setMo(null); if (daLamKq.current) { daLamKq.current = false; daDoi(mo.id); } }} />
       )}
-      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={xong} />}
+      {mo?.viec === 'sua-thong-tin' && <SuaThongTinMotEm viec={mo.quanLy} studentId={mo.id} studentName={mo.ten} lop={maLop} onClose={() => setMo(null)} onDone={(hep) => (hep === true ? setMo(null) : xong())} />}
     </>
   );
   /* U03: "+ Case" ở tóm tắt kỹ năng (kỹ năng chưa có Case) — cùng panel + Case của ⋯ dòng. */

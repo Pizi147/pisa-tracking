@@ -75,7 +75,7 @@ export async function runPrRa49Tests(t: any) {
   check('R49-2b · dòng gộp `gop:` của GV (link) — Head / CX mở được đúng dòng (CX: dù "Tất cả" ẩn Case & PA); GV khác 403 có lý do; khoá gộp lạ 404', () => thu(() => {
     xoaNho();
     const ds = ((myWork(P.mbManager, { nguoi: 'tat-ca' }) as any).dong ?? []) as any[];
-    const g = ds.find((x) => /^gop:.*:u[1-9]\d*$/.test(String(x.key)) && x.ownerId !== P.mbManager.userId);   // dòng gộp có người giữ (`u0` = chấm chéo chưa ai nhận)
+    const g = ds.find((x) => /^gop:.*:u[1-9]\d*(\||$)/.test(String(x.key)) && x.ownerId !== P.mbManager.userId);   // dòng gộp có người giữ (`u0` = chấm chéo chưa ai nhận)
     if (g) {
       const r: any = moViecTheoKhoa(P.mbManager, g.key);
       assert(r.key === g.key, `${g.key}: Head mở dòng gộp của GV ra ${r.key}`);

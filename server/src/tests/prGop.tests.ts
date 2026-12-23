@@ -22,17 +22,17 @@ export async function runPrGopTests(t: YThucTestKit) {
   });
   const nhan = (g: string) => ({ phoi_hop: 'Trao đổi với PH về kết quả Test', ghi_ket_qua_pa: 'Kết quả PA', score: 'Nhập điểm', cause: 'Xác nhận Case' } as any)[g] ?? g;
 
-  check('GOP-1a · hai HV cùng lớp × loại × người → MỘT dòng "Loại · lớp · n HV", con giữ nguyên khoá; một HV → dòng như cũ', () => {
+  check('GOP-1a · hai HV cùng lớp × loại × người → MỘT dòng "Loại · lớp · n HV", con giữ nguyên khoá; một HV → dòng như cũ (việc Case; Đợt 16: Trao đổi với PH mỗi HV một dòng)', () => {
     const ds = [
-      v({ key: 'baoph:1', studentId: 1, studentName: 'An', tieuDe: 'Trao đổi với PH về kết quả Test · An · Progress Test' }),
-      v({ key: 'baoph:2', studentId: 2, studentName: 'Bình', tieuDe: 'Trao đổi với PH về kết quả Test · Bình · Progress Test' }),
-      v({ key: 'baoph:3', studentId: 3, studentName: 'Chi', classId: 11, classCode: 'MB BE 03', tieuDe: 'Trao đổi với PH về kết quả Test · Chi · Progress Test' }),
+      v({ key: 'baoph:1', group: 'cause', studentId: 1, studentName: 'An', tieuDe: 'Xác nhận Case · An · Progress Test' }),
+      v({ key: 'baoph:2', group: 'cause', studentId: 2, studentName: 'Bình', tieuDe: 'Xác nhận Case · Bình · Progress Test' }),
+      v({ key: 'baoph:3', group: 'cause', studentId: 3, studentName: 'Chi', classId: 11, classCode: 'MB BE 03', tieuDe: 'Xác nhận Case · Chi · Progress Test' }),
     ];
     const r = d.gopViecTheoLop(ds, nhan);
     assert(r.length === 2, `số dòng: ${r.length}`);
     const g = r.find((x: any) => x.con);
-    assert(g && g.key === 'gop:bao-ph:phoi_hop:10:u7', `khoá dòng gộp: ${g?.key}`);   // CV-M1: mục + loại panel
-    assert(g.tieuDe === 'Trao đổi với PH về kết quả Test · MB FOU 15 · 2 HV', `tiêu đề: ${g.tieuDe}`);
+    assert(g && g.key === 'gop:mo-ta:case:10:u7|vcause|k|m|p', `khoá dòng gộp: ${g?.key}`);   // CV-M1: mục + loại panel
+    assert(g.tieuDe === 'Xác nhận Case · MB FOU 15 · 2 HV', `tiêu đề: ${g.tieuDe}`);
     assert(g.con.map((x: any) => x.key).join() === 'baoph:1,baoph:2', 'con giữ khoá từng HV');
     assert(g.studentId === null && g.classId === 10 && g.ownerId === 7 && g.count === 2 && g.actionLabel === '2 HV', 'đầu dòng = lớp, đếm HV');
     assert(g.contextLabel === 'Progress Test', `dòng phụ chung: ${g.contextLabel}`);
@@ -55,7 +55,7 @@ export async function runPrGopTests(t: YThucTestKit) {
   });
 
   check('GOP-1c · khác người giữ việc / không gắn lớp → KHÔNG gộp; Case (SOS FT, GV tạo tay, lớp thường) cùng mục + lớp + người → gộp (CV-M1)', () => {
-    const khacNguoi = d.gopViecTheoLop([v({ key: 'a', ownerId: 7 }), v({ key: 'b', ownerId: 9, studentId: 2 })], nhan);
+    const khacNguoi = d.gopViecTheoLop([v({ key: 'a', group: 'cause', ownerId: 7 }), v({ key: 'b', group: 'cause', ownerId: 9, studentId: 2 })], nhan);
     assert(khacNguoi.length === 2, 'khác người: hai dòng');
     const khongLop = d.gopViecTheoLop([v({ key: 'a', classId: null, group: 'mgmt' }), v({ key: 'b', classId: null, group: 'mgmt', studentId: 2 })], nhan);
     assert(khongLop.length === 2, 'không lớp: hai dòng');
@@ -66,7 +66,7 @@ export async function runPrGopTests(t: YThucTestKit) {
     }
     const tay = d.gopViecTheoLop([v({ key: 'a', group: 'no_plan', khung: 'ft', caseSos: false }), v({ key: 'b', group: 'no_plan', khung: 'ft', caseSos: false, studentId: 2 })], nhan);
     assert(tay.length === 1 && tay[0].con.length === 2, 'Thêm PA lớp FT, Case GV tạo tay: gộp');
-    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === 'gop:pa:case:10:u7|vno_plan|k|m|p' && d.khoaGopCua(v({})) === 'gop:bao-ph:phoi_hop:10:u7', 'khoaGopCua');
+    assert(d.khoaGopCua(v({ group: 'no_plan', khung: 'ft', caseSos: true })) === 'gop:pa:case:10:u7|vno_plan|k|m|p' && d.khoaGopCua(v({})) === null, 'khoaGopCua');
     const thuong = d.gopViecTheoLop([v({ key: 'a', group: 'cause' }), v({ key: 'b', group: 'cause', studentId: 2 })], nhan);
     assert(thuong.length === 1 && thuong[0].con.length === 2 && thuong[0].key === 'gop:mo-ta:case:10:u7|vcause|k|m|p', 'Xác nhận Case lớp thường: gộp theo lớp');
   });

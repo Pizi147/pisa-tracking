@@ -88,8 +88,8 @@ export async function runPrN279Tests(t: { check: any; assert: any; conn: any; P:
   }));
   check('N279 ④d · TVV báo gộp hai lần xử lý của một HV trong một lần bấm → GVCN MỘT tin, mỗi người theo dõi MỘT tin', thu(() => {
     const e = emMoi();
+    const vp2 = viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: 'Không làm bài N279 b', occurredOn: TODAY }).violation.id;   // N384: ghi trước lần một, không thì tự vào lần đó
     const m1 = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [e.vp], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV lần một' });
-    const vp2 = viol.recordViolation(P.subjectTeacher, { studentId: e.sid, category: 'homework', ten: 'Không làm bài N279 b', occurredOn: TODAY }).violation.id;
     xoaNho();
     const m2 = xu.xacNhanXuLy(gvcn, e.sid, { violationIds: [vp2], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV lần hai' });
     xoaNho();

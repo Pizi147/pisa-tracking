@@ -225,6 +225,37 @@ export async function runPrDot21aTests(t: YThucTestKit) {
       assert(!sai.length && !vuot.length, [...vuot, ...sai].join('\n      '));
     });
 
+    /* Như D24a-5e, trên cả hai đường ghi: dòng giữ Case của lần đổi đầu bị xoá rồi SQLite cấp lại đúng id đó cho dòng mới. */
+    await checkAsync('GG-15 · lớp có Case đang giữ cho GV cũ: A → B → C trong ngày rồi Hoàn tác từng bước: câu trả lời và MỌI bảng giống bản cũ, dòng giữ Case và chủ Case về như trước', async () => {
+      const giu = () => JSON.stringify([moi.tep.prepare('SELECT loai, viec_id, nguoi_cu, nguoi_moi, han_cu, han_moi, ngay FROM viec_han_lan ORDER BY viec_id, loai, ngay').all(), moi.tep.prepare('SELECT id, owner_user_id FROM sos_cases ORDER BY id').all()]);
+      const soGiu = () => dem(moi, 'SELECT COUNT(*) FROM viec_han_lan');
+      const o = moi.tep.prepare(`SELECT ta.class_id AS lop, ta.skill AS mon, ta.user_id AS a FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+        WHERE c.status = 'active' AND c.branch_id = ? AND ta.status = 'active' AND ta.is_core = 0 AND EXISTS (SELECT 1 FROM sos_cases k JOIN enrollments e ON e.student_id = k.student_id WHERE e.class_id = c.id AND k.owner_user_id = ta.user_id AND k.status <> 'done')
+          AND NOT EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = c.id AND t.status = 'active' AND t.id <> ta.id AND (t.skill = ta.skill OR (t.user_id = ta.user_id AND t.is_core = 1))) ORDER BY c.id, ta.skill`).all(CN) as { lop: number; mon: string; a: number }[];
+      const loi: string[] = []; let daThu = 0;
+      const { sai } = await chayDoi(async (lam) => {
+        for (const x of o) {
+          const tr = await trangPc(), l = tr.lop.find((y) => y.id === x.lop);
+          const [b, c] = tr.gv.filter((g) => !g.nghi && g.kyNang.includes(x.mon) && !l?.slots.some((y: any) => y.userId === g.id)).map((g) => g.id as number);
+          if (!l || !c) continue;
+          const sang = async (u: number) => {
+            const lop = (await trangPc()).lop.find((y) => y.id === x.lop);
+            const [r] = await lam(HEAD, 'POST', '/phan-cong/luu', { lop: [{ classId: x.lop, phienBan: lop.phienBan, slots: lop.slots.map((y: any) => (y.skill === x.mon ? { ...y, userId: u } : y)) }], hieuLuc: HOM_NAY });
+            return r.ma === 200 ? JSON.parse(r.than).lo as number : null;
+          };
+          const [g0, n0] = [giu(), soGiu()], l1 = await sang(b), [g1, n1] = [giu(), soGiu()], l2 = await sang(c);
+          if (!l1 || !l2) { loi.push(`lớp ${x.lop} ${x.mon}: không lưu được`); continue; }
+          for (const [lo, dung, ten] of [[l2, g1, 'B → C'], [l1, g0, 'A → B']] as const) {
+            const [r] = await lam(HEAD, 'POST', '/phan-cong/hoan-tac', { lo });
+            if (r.ma !== 200 || giu() !== dung) loi.push(`lớp ${x.lop} ${x.mon} · Hoàn tác ${ten}: ${r.ma} ${r.than.slice(0, 160)}`);
+          }
+          if (n1 > n0) daThu++;
+        }
+      });
+      assert(daThu > 0, `ca vô nghĩa: ${o.length} lớp, không lớp nào có Case được giữ khi đổi GV`);
+      assert(!loi.length && !sai.length, [...loi, ...sai].join('\n      '));
+    });
+
     await checkAsync(`GG-11 · chuyển lớp một HV "Ngay hôm nay" (đi, về lớp cũ, lớp đích sai) + Hoàn tác, và từ tuần sau: câu trả lời và MỌI bảng giống bản cũ; không quá ${TRAN_CHUYEN_LOP} lượt mạng`, async () => {
       const lop = (await trangPc()).lop.map((l) => l.id as number);
       const hv = moi.tep.prepare(`SELECT student_id AS s, class_id AS c FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?)) ORDER BY (student_id * 7919) % 1009 LIMIT 10`).all(JSON.stringify(lop)) as { s: number; c: number }[];

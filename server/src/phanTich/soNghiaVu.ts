@@ -460,12 +460,13 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
    * ĐÃ XONG trước, CÒN MỞ sau (ghi đè): việc gộp (Bàn giao cả lớp, Phối hợp SOS theo lớp) đã xong một phần vẫn là việc mở — một khoá một việc (PR-2 mục 2).
    * Việc gộp: xong = ngày xong MUỘN NHẤT của các phần; một phần thiếu ngày xong → cả việc thiếu.
    */
-  const xong = new Map<string, { it: ViecXong; xong: string; thieu: boolean; khoaGoc: string; ds: ViecXong[] }>();
+  const xong = new Map<string, { it: ViecXong; xong: string; luc: string; thieu: boolean; khoaGoc: string; ds: ViecXong[] }>();
   for (const it of dsXong) {
     const k = khoaDonVi(it.key, it);
     const cu = xong.get(k);
-    if (!cu) xong.set(k, { it, xong: it.xong, thieu: !it.xong, khoaGoc: it.key, ds: [it] });
-    else { cu.thieu ||= !it.xong; if (it.xong > cu.xong) cu.xong = it.xong; cu.ds.push(it); }
+    const luc = it.xongGio ?? it.xong;   // N326: trễ trong ngày hạn → ghi kèm giờ
+    if (!cu) xong.set(k, { it, xong: it.xong, luc, thieu: !it.xong, khoaGoc: it.key, ds: [it] });
+    else { cu.thieu ||= !it.xong; if (it.xong > cu.xong) cu.xong = it.xong; if (luc > cu.luc) cu.luc = luc; cu.ds.push(it); }
   }
   for (const [k, x] of xong) {
     const it = x.it, thieu = x.thieu;
@@ -474,7 +475,7 @@ function motChiNhanh(cn: number, ch: ReturnType<typeof chuyenLop1Cn>, dsXong: re
     out.set(khoa, { loai: 'viec', kieu: it.group, khoa, chiNhanh: cn, lop: it.classId ?? null, hocVien: it.studentId ?? null,
       nguoi: nguoiChiuViec({ ownerId: ch.chuLuc(caseId, x.xong || it.due!, it.ownerId) }),
       sCheo: false, pcNhapSau: false, han: it.due, tuan: null,
-      xongLuc: thieu ? (truoc ? it.due : null) : x.xong, nguoiLam: null,
+      xongLuc: thieu ? (truoc ? it.due : null) : x.luc, nguoiLam: null,
       khongTinh: thieu && !truoc ? 'thieu-ngay-xong' : null, hanGoc: hg, chot: x.ds });
   }
   for (const it of items) {

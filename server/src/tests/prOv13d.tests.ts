@@ -50,9 +50,9 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     xu.guiDeXuat(gvcn, nhap.id);
 
     const bang = lo.loYThucLop(gvcn, cid);
-    const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);
+    const dong = (sid: number) => bang.em.find((x: any) => x.studentId === sid);   // N384 luật 16: lý do nói lần còn dở
     assert(dong(an).xuLy.duoc && dong(an).keTiep.nhan === 'RP 1.1' && dong(binh).keTiep.nhan === 'RP 1.2', JSON.stringify([dong(an), dong(binh)]));
-    assert(!dong(chi).xuLy.duoc && /chờ Head/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
+    assert(!dong(chi).xuLy.duoc && /có lần WL3 chưa xong/.test(dong(chi).xuLy.lyDo.chu), JSON.stringify(dong(chi).xuLy));
     assert(dong(huy).xuLy.duoc && dong(huy).xuLy.soViPham === 1 && !('ghiNhan' in dong(huy)), JSON.stringify(dong(huy)));
 
     const r = lo.loXuLy(gvcn, cid, {
@@ -60,7 +60,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
       performedOn: TODAY, note: MO_TA, idempotencyKey: 'ov13d-1',
     });
     assert(kq(r, an).ok && kq(r, an).nhan === 'RP 1.1' && kq(r, binh).ok && kq(r, binh).nhan === 'RP 1.2', JSON.stringify(r));
-    assert(!kq(r, chi).ok && /chờ Head/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'RP 1.1', JSON.stringify(r));
+    assert(!kq(r, chi).ok && /có lần WL3 chưa xong/.test(kq(r, chi).loi.chu) && kq(r, huy).ok && kq(r, huy).nhan === 'RP 1.1', JSON.stringify(r));
     assert(get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, binh).note.startsWith('Đã gửi WL') &&
       get(`SELECT note FROM discipline_measures WHERE student_id = ? AND status = 'done'`, an).note === MO_TA, 'mô tả riêng / chung');
     assert(soXuLy(chi) === 0 && soXuLy(huy) === 1, 'HV bị loại không có lần xử lý; HV chưa bắt buộc có');
@@ -104,10 +104,13 @@ export async function runPrOv13dTests(t: YThucTestKit) {
   }));
 
   await checkAsync('OV13d-5 · Xác nhận cấp bậc lô: bậc 0 "Chưa có xử lý vi phạm" lưu được và HV thoát việc 14 ngày; N66: HV đã có xử lý trên web chưa khai GVCN khai được; N50 (8): bậc đã khai GVCN sửa được', () => thu(() => {
-    const moi = moiEm(), cu = moiEm(), daXl = moiEm(), ql = moiEm();
-    conn.prepare('UPDATE students SET created_at = ? WHERE id IN (?, ?, ?, ?)').run(`${addDays(TODAY, -2)}T08:00:00.000Z`, moi, cu, daXl, ql);
+    const moi = moiEm(), cu = moiEm(), daXl = moiEm(), ql = moiEm(), tinh = moiEm();
+    conn.prepare('UPDATE students SET created_at = ? WHERE id IN (?, ?, ?, ?, ?)').run(`${addDays(TODAY, -2)}T08:00:00.000Z`, moi, cu, daXl, ql, tinh);
+    /* N401 ③: chỉ HV đã học từ trước tuần được thêm vào web mới có việc khai bậc; `tinh` = HV mới tinh. */
+    conn.prepare('UPDATE enrollments SET started_at = ? WHERE class_id = ? AND student_id IN (?, ?, ?, ?)').run(addDays(TODAY, -14), cid, moi, cu, daXl, ql);
     const viec = () => (mywork.myWork(gvcn).items as any[]).find((i) => i.group === 'khai_bac' && i.classId === cid);
-    assert(viec()?.emIds?.includes(moi), 'trước: HV mới nằm trong việc khai bậc');
+    assert(viec()?.emIds?.includes(moi) && viec().emIds.includes(cu), 'trước: HV đã học từ trước nằm trong việc khai bậc');
+    assert(!viec().emIds.includes(tinh), 'N401 ③: HV mới tinh không nằm trong việc khai bậc');
     const v = nVp(daXl, 1);
     xu.xacNhanXuLy(gvcn, daXl, { violationIds: v, performedOn: TODAY, note: MO_TA });
     xu.khaiBac(gvcn, ql, { bac: 2, ghiChu: 'RP 1.2 tháng 8' });
@@ -128,6 +131,7 @@ export async function runPrOv13dTests(t: YThucTestKit) {
     assert(get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', moi).bac === 0 && xu.yThucHocVien(gvcn, cu).keTiep.nhan === 'RP 2.1 + M', 'bậc 0 / bậc 3 lưu');
     assert(!viec()?.emIds?.includes(moi) && !viec()?.emIds?.includes(cu), 'sau: hai HV thoát việc 14 ngày');
     assert(xu.yThucHocVien(gvcn, moi).keTiep.nhan === 'RP 1.1', 'bậc 0 → lần kế RP 1.1');
+    assert(dong(tinh).capBac.duoc && kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: tinh, bac: 1 }] }), tinh).ok && xu.yThucHocVien(gvcn, tinh).keTiep.nhan === 'RP 1.2', 'N401 ③: HV mới tinh vẫn khai bậc được từ hồ sơ lớp');
     /* N70 (chủ SP 24/11): GVCN sửa bậc đã khai trong lô → gửi Head duyệt (cần ghi chú chung làm lý do), bậc giữ. */
     const g = kq(lo.loCapBac(gvcn, cid, { em: [{ studentId: ql, bac: 3 }], ghiChu: 'Rà lại hồ sơ giấy' }), ql);
     assert(g.ok && g.guiDuyet === true && get('SELECT bac FROM y_thuc_khai_bac WHERE student_id = ?', ql).bac === 2, 'N70: GVCN sửa bậc đã khai → gửi Head duyệt, bậc giữ');

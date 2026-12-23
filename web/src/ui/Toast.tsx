@@ -8,13 +8,14 @@ import { batHoanTac, cauHuy, nkVuaTuXong } from '../lib/api.ts';
 /** PR-YT2 Q5: nút trong toast (ví dụ `Hoàn tác`) — bấm thì chạy `onBam` rồi gỡ toast luôn, không chờ hết `ms`. */
 type HanhDong = { nhan: string; onBam: () => void };
 /** `het` — mốc hết giờ (ms); `demLui` — nút vẽ "Hoàn tác (n)" đếm lùi. */
-type Toast = { id: number; kind: 'ok' | 'error' | 'info'; text: string; hanhDong?: HanhDong; key?: string; het: number; demLui?: boolean };
+type Toast = { id: number; kind: 'ok' | 'error' | 'info'; text: string; hanhDong?: HanhDong; phu?: HanhDong; key?: string; het: number; demLui?: boolean };
 /** `key` — cùng khoá thì toast MỚI thay toast CŨ (không chồng hai toast của cùng một việc, ví dụ ghi hai vi phạm liên tiếp). */
-type PushOpts = { hanhDong?: HanhDong; ms?: number; key?: string; demLui?: boolean };
+/** `phu` — nút thứ hai, đứng trước nút chính ("Mở lần" cạnh "Hoàn tác"). */
+type PushOpts = { hanhDong?: HanhDong; phu?: HanhDong; ms?: number; key?: string; demLui?: boolean };
 type Ctx = {
   push: (kind: Toast['kind'], text: string, opts?: PushOpts) => void;
   /** PR-N1 C1: toast chung cho mọi thao tác hoàn tác được — 10 giây (`HOAN_TAC_MS`), nút "Hoàn tác (n)" đếm lùi. */
-  hoanTac: (text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number }) => void;
+  hoanTac: (text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number; phu?: HanhDong }) => void;
 };
 
 const ToastCtx = createContext<Ctx>({ push: () => {}, hoanTac: () => {} });
@@ -86,6 +87,7 @@ function HopToast({ x, bo }: { x: Toast; bo: () => void }) {
       onPointerCancel={() => { goc.current = null; setDx(0); }}
     >
       <span className="flex-1">{x.kind === 'ok' && <IconDat className="mr-1.5 text-slate-400" />}{x.text}</span>
+      {x.phu && <button type="button" className="btn btn-sm btn-ghost -mr-2 shrink-0" onClick={() => { x.phu!.onBam(); bo(); }}>{x.phu.nhan}</button>}
       {x.hanhDong && (
         <button
           type="button"
@@ -107,10 +109,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = Date.now() + Math.random();
     const het = Date.now() + (opts?.ms ?? (kind === 'error' ? 7000 : 3500));
     const hd = opts?.hanhDong, nk = hd ? nkVuaTuXong() : [];   // N295 ㉑: thao tác vừa làm việc chính tự xong → nút này trả cả việc chính
-    setItems((s) => themToast(s, { id, kind, text, hanhDong: hd && nk.length ? { ...hd, onBam: () => { batHoanTac(nk); hd.onBam(); } } : hd, key: opts?.key, het, demLui: opts?.demLui }));
+    setItems((s) => themToast(s, { id, kind, text, hanhDong: hd && nk.length ? { ...hd, onBam: () => { batHoanTac(nk); hd.onBam(); } } : hd, phu: opts?.phu, key: opts?.key, het, demLui: opts?.demLui }));
   }, []);
-  const hoanTac = useCallback((text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number }) => {
-    push('ok', text, { ms: opts?.ms ?? HOAN_TAC_MS, key: opts?.key, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: onHoanTac } });
+  const hoanTac = useCallback((text: string, onHoanTac: () => void, opts?: { key?: string; ms?: number; phu?: HanhDong }) => {
+    push('ok', text, { ms: opts?.ms ?? HOAN_TAC_MS, key: opts?.key, phu: opts?.phu, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: onHoanTac } });
   }, [push]);
   const value = useMemo(() => ({ push, hoanTac }), [push, hoanTac]);
   const co = items.length > 0;
