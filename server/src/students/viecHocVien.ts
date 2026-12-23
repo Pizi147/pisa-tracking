@@ -4,7 +4,7 @@ import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiK
 import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
-import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
+import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays } from '../util.ts';
 import { nguoiGiuYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
@@ -85,15 +85,19 @@ type Nguon = {
  * Thêm hai câu: Trao đổi với PH của em · tên + vai người làm. Em Tạm dừng / đã kết thúc → rỗng (mọi hạn dừng, T65) — trừ "Chọn bước tiếp sau thi" (OV-12a).
  */
 export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }, n: Nguon): { cuaBan: ViecHocVien[]; nguoiKhac: ViecHocVien[] } {
-  const today = demoToday();
+  const today = demoToday(), luc = gioNay(), gioHan = gioHanLo();
+  /** N394: hạn của hai việc sau thi — giờ, số ngày quá, màu cùng một phép so (`daQuaHan`). */
+  const mucHanSt = (loai: 'buoc_tiep' | 'thi_that', id: number, han: string | null) => {
+    const gio = gioHan(loai, id, han), qua = daQuaHan(han, gio, today, luc);
+    return { ...(gio ? { gio } : {}), quaHanNgay: han && han < today ? diffDays(today, han) : null, gap: gapCua(han, today, qua), tone: qua ? 'danger' as const : 'info' as const };
+  };
   /* OV-12a → OV-13m: lộ trình FT có kết quả thi thật (em còn học, Tạm dừng hay đã Kết thúc học) — "Chọn bước tiếp" của người xem; cùng tập + quyền với Công việc
      (`viecBuocTiep`: QL / TVV của chi nhánh). Dòng: "Đã xong · OVR 6.5 · Đạt Target" + nút mở panel Bước tiếp. */
   const bt: ViecHocVien[] = (n.choBuocTiep === false ? [] : viecBuocTiep(p, { today, branchId: null, studentId: sid })).map((v) => {
-    const quaHanNgay = v.due < today ? diffDays(today, v.due) : null;
     /* UI-HO-SO-HV (nợ #515): câu bắt đầu bằng động từ như mọi việc — "Chọn bước tiếp · OVR 6.5 · Đạt Target" (không "Đã xong · …"). */
     const kq = String(v.contextLabel ?? '').replace(new RegExp(`^${CHU_DA_XONG}( · )?`), '');   // contextLabel = nhanDaXong(…) [· đã gia hạn]
-    return { key: v.key, loai: 'buoc-tiep', chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due, quaHanNgay, gap: gapCua(v.due, today),
-      tone: quaHanNgay !== null ? 'danger' : 'info', nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Chọn bước tiếp ›', mo: { loai: 'duong', href: v.href } };
+    return { key: v.key, loai: 'buoc-tiep', chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due, ...mucHanSt('buoc_tiep', v.cycleId, v.due),
+      nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Chọn bước tiếp ›', mo: { loai: 'duong', href: v.href } };
   });
   /* OV-13q: "Cập nhật kết quả thi thật ›" mở panel Kết quả thi thật ngay trong hồ sơ (`?viec=thi-that`); hạn = hạn sau thi (cùng việc Công việc). */
   const st = n.sauThi;
@@ -105,9 +109,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     ? chuKhung(p, false, 'thi_that', st.cycleId, chuViecTvv(p, sid, tvvCuaEm([sid]).get(sid) ?? null, false, cnEm)) : null;
   if (st && chuTt?.mine) {
     const hanTt = hanKqThiThat(st.ngayThi, chuTt.han);   // PR-B (rà #2505 (6)): một hàm hạn với Công việc
-    const quaHanNgay = hanTt && hanTt < today ? diffDays(today, hanTt) : null;
-    bt.push({ key: `thi_that:${st.cycleId}`, loai: 'thi-that', chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, quaHanNgay, gap: gapCua(hanTt, today),
-      tone: quaHanNgay !== null ? 'danger' : 'info', nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Cập nhật kết quả thi thật ›',
+    bt.push({ key: `thi_that:${st.cycleId}`, loai: 'thi-that', chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, ...mucHanSt('thi_that', st.cycleId, hanTt),
+      nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Cập nhật kết quả thi thật ›',
       mo: { loai: 'duong', href: duongHoSoHocVien(sid, { loTrinh: st.cycleId, viec: 'thi-that' }) } });
   }
   if (n.trangThaiEm !== 'active') return { cuaBan: bt, nguoiKhac: [] };
@@ -318,7 +321,6 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     return mon ? `GVBM ${tenMon(n.chuongTrinh, mon)}` : null;
   };
 
-  const luc = gioNay(), gioHan = gioHanLo();
   const ra: ViecHocVien[] = ds.map(({ nguoiId, vaiChu, cuaBanTheoVai, quaHan: qh, tamDung, ...x }) => {
     const g = x.gio || !x.han ? null : giaoCuaDong(x), gio = x.gio ?? (g && gioHan(g[0], g[1], x.han));
     const quaHan = qh || (!!gio && !tamDung && daQuaHan(x.han, gio, today, luc));
@@ -330,8 +332,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       cuaBan: cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId),
     };
   });
-  /* Quá hạn → hạn sớm → không hạn (T72). */
-  ra.sort((a, b) => (a.han ? 0 : 1) - (b.han ? 0 : 1) || (a.han ?? '').localeCompare(b.han ?? ''));
+  /* Quá hạn → hạn sớm (cùng ngày thì giờ sớm trước) → không hạn (T72). */
+  ra.sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio));
   const kq = { cuaBan: [...bt, ...ra.filter((x) => x.cuaBan)], nguoiKhac: ra.filter((x) => !x.cuaBan) };
   if (!coVaiCx(p)) return kq;
   /* N52: CX không là chủ việc — "của bạn" chỉ khi vai KHÁC của tài khoản giữ việc; còn lại sang "người khác" (CX làm thay được, không hạn của CX). */

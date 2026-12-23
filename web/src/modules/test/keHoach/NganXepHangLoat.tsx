@@ -116,7 +116,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
       dat(de, de);
     }
     return () => { huy = true; };
-  }, [dotKey, sanSang, homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dotKey, sanSang]);   // eslint-disable-line react-hooks/exhaustive-deps -- N394: không theo `homNay`, sang tuần mới lúc đang mở thì giữ tuần đã chọn
 
   const [force, setForce] = useState(true);
   const [dong, setDong] = useState<DongHangLoat[] | null>(null);

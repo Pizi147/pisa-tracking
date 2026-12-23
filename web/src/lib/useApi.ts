@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, boLoiGoiDangBay, cachedGet, cauLoi, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
+import { daQuaMoc, ngheMoc, quetMoc } from './dongHo.ts';
 
 /*
  * PR-S6F-b (D14): GET ĐANG BAY cùng đường dẫn dùng chung MỘT lời gọi — Tổng quan có nhiều khối cùng đọc `/my-work`, `/tong-quan/quan-ly`.
@@ -45,7 +46,7 @@ const laHoSoHv = (path: string) => /^\/students\/\d+(\/y-thuc|\/bai-tren-lop)?(\
 const laTrangHvLop = (path: string) => /^\/hoc-vien-lop(\/theo-vai)?(\?|$)/.test(path);
 const conMoi = (path: string) => {
   const x = daXem.get(path);
-  if (!x) return false;
+  if (!x || daQuaMoc(x.d)) return false;   // N394: qua một giờ hạn sau lúc tải → số quá hạn trong bản đã cũ
   if (laHoSoHv(path)) return Date.now() - x.luc < HO_SO_HV_MS && x.bd > luGhiCuoi();
   if (laTrangHvLop(path)) return Date.now() - x.luc < MOI_MY_WORK_MS && x.bd > luGhiCuoi();
   return Date.now() - x.luc < (laMyWork(path) ? MOI_MY_WORK_MS : MOI_MS);
@@ -55,6 +56,7 @@ const ngheBan = new Map<string, Set<(d: unknown) => void>>();
 export function nhoBanXem(path: string, d: unknown, bd = 0) {
   daXem.delete(path);
   daXem.set(path, { d, luc: Date.now(), bd });
+  quetMoc(d, bd);
   if (daXem.size > DA_XEM_TOI_DA) daXem.delete(daXem.keys().next().value as string);
   ngheBan.get(path)?.forEach((f) => f(d));
 }
@@ -412,6 +414,9 @@ export function useApi<T>(path: string | null, deps: unknown[] = [], opts: {
     if (!opts.chiNghe || !path) return undefined;
     return ngheBanMoi(path, (d) => setDataState(d as T));
   }, [path, opts.chiNghe]);
+
+  /* N394: tới giờ hạn của một dòng đang hiện → tải lại một lần (màu, số, thứ tự cùng đổi). Badge: đường có khối đang gắn thì khối đó tải, badge nhận bản. */
+  useEffect(() => (path ? ngheMoc(data, () => { if (!opts.chiNghe || !dangGanDuong(path)) reload(); }) : undefined), [data, path, opts.chiNghe, reload]);
 
   useEffect(() => {
     if (opts.dungBanLuu && path && tick === 0 && daXem.has(path)) {

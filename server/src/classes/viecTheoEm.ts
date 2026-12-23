@@ -33,7 +33,7 @@ export const viecLopDayDuKhiKiem = { bat: false };
  * dải "Việc của tôi" vẽ ô + đếm từ đây nên số = `demDongViec` ("Cả lớp" = 1), không lớn hơn số tổng của Công việc. Không thêm câu.
  */
 export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: boolean } = {}):
-  { theoEm: Record<number, ViecEmLop[]>; cuaToi: ViecEmLop[]; dongToi: ViecEmLop[]; soQuaHanLop: number | null } {
+  { theoEm: Record<number, ViecEmLop[]>; cuaToi: ViecEmLop[]; dongToi: ViecEmLop[]; soQuaHanLop: number | null; moc?: { due: string | null; gio?: string | null }[] } {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
   const lop = conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as { branch_id: number | null } | undefined;
@@ -55,7 +55,9 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   else w = itemsCua(myWork(p, f)).filter((it) => it.mine);
   /* S11 (chủ SP 05/11): đếm DÒNG việc như Công việc (`demDongViec` trên dòng gộp của chính các việc đó — "Cả lớp" = 1). */
   const soQuaHanLop = coBadge ? demDongViec(longViecConSos(gopViecTheoLop(w.filter((it) => it.urgency === 'overdue' && it.classId === classId && (ql || it.mine)), nhanNhomViec) as WorkItem[])).n : null;   // YT-3: việc chính SOS không cộng đôi
-  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop };
+  /* N394: giờ hạn của việc người khác (chỉ đếm, không có dòng ở gói này) — web biết lúc nào số quá hạn cũ. */
+  const moc = ql ? w.filter((it) => it.gio && it.classId === classId && !it.mine).map((it) => ({ due: it.due, gio: it.gio })) : [];
+  if (!em.size) return { theoEm, cuaToi: [], dongToi: [], soQuaHanLop, moc };
   const items = w.filter(cuaLop), lopToi = w.filter(capLop);
   /* `sort` ổn định: trong mỗi phần giữ thứ tự của Công việc (quá hạn → hôm nay → hạn sớm). */
   const hang = (it: WorkItem) => ({ overdue: 0, today: 1, normal: 2 })[it.urgency] ?? 2;
@@ -66,7 +68,7 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   /* AUDIT-1611 P1-01: dòng gộp GIỮ `con` (lá đã gọn) — chip dải đếm DÒNG như "Lớp của tôi" (`chipViecLop` trên dòng), panel vẫn đi từng em "i / n". */
   const dongToi = dongNhinThay(longViecConSos(gopViecTheoLop(toi, nhanNhomViec) as WorkItem[])).filter((d) => !laViecChamCheo(d))   // YT-3: cùng lồng việc con SOS như Công việc
     .map((d) => { const { emIds: _e, con, ...x } = d as WorkItem; return (con?.length ? { ...x, con: con.map(gon) } : x) as ViecEmLop; });
-  return { theoEm, cuaToi: toi.map(gon), dongToi, soQuaHanLop };
+  return { theoEm, cuaToi: toi.map(gon), dongToi, soQuaHanLop, moc };
 }
 
 /**
