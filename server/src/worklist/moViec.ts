@@ -72,7 +72,7 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
 function nguoiCu(p: Principal, khoa: string) {
   const loai = loaiTheoKhoa(khoa);
   const g = loai ? ghiDeHieuLuc().get(`${loai}|${khoa}`) : undefined;
-  if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId)) return null;
+  if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId, loai)) return null;
   const c = nguCanh(loai, khoa);
   const lam = lamDuoc(p, c);
   return lam || tungGiu(p.userId, loai, khoa) ? { loai, g, c, lam } : null;
@@ -201,7 +201,7 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
      (khoá gom mọi lượt cùng tuần — dòng xong cũ cùng khoá không che việc đang làm), hết thì dòng xong của người được giao (kể cả chi nhánh khác: không qua bộ chọn
      người). Không thử dòng xong của người theo luật (việc đã sang người được giao). Người khác đi đường thường (403 như cũ). */
   const gd = ghiDeHieuLuc().get(`cham|${khoa}`);
-  const giao = gd && (doiDuoc(p, gd.branchId) || Number(/\|u(\d+)$/.exec(khoa)?.[1]) === p.userId) ? gd : null;
+  const giao = gd && (doiDuoc(p, gd.branchId, gd.loai) || Number(/\|u(\d+)$/.exec(khoa)?.[1]) === p.userId) ? gd : null;
   const ung = giao ? new Set<number>() : new Set<number>([
     (db().prepare('SELECT nguoi FROM viec_xong_nguoi WHERE khoa = ?').get(khoa) as { nguoi: number } | undefined)?.nguoi ?? 0,
     Number(/[|:]u(\d+)(?:\||$)/.exec(khoa)?.[1]) || 0,

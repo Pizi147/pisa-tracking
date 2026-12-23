@@ -98,7 +98,7 @@ type ViecKhoa = Omit<QuyenViec, 'loai'> & { loai: LoaiTheoDoiViec | 'no_owner'; 
 function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
   const k = String(khoa ?? '');
   if (k.length > 200) throw badRequest('Khoá việc không hợp lệ.');
-  /* Đợt 3 · Việc 8: dòng nhắc — quyền sửa = người phụ trách (sau ghi đè) + Head / GĐCN / Quản trị chi nhánh (như đổi người, `doiDuoc`); xem = sửa được hoặc làm được
+  /* Đợt 3 · Việc 8: dòng nhắc — quyền sửa = người phụ trách (sau ghi đè) + Head / GĐCN / Quản trị chi nhánh (`doiDuoc` không kèm loại: Admin đổi được người Báo cáo PH nhưng không sửa người theo dõi, N234 ④); xem = sửa được hoặc làm được
      theo quyền sẵn có hoặc xem HV của lớp (không tính BPXL). 0 câu ngoài ghi đè (nhớ theo request). */
   if (laNhacGhiDe(loai)) {
     const c = nguCanh(loai, k);
@@ -254,7 +254,7 @@ function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
 function khoi(p: Principal, v: ViecKhoa, tt = false): KhoiKhoa {
   const { con, ...d } = doc(v);
   const g = laNhacGhiDe(v.loai) ? ghiDeHieuLuc().get(`${v.loai}|${v.khoa}`) : undefined;   // nhớ theo request (0 câu thêm)
-  const ghiDe = laNhacGhiDe(v.loai) ? { ghiDe: { pt: g ? { id: g.pt, ten: g.ten } : null, coThe: doiDuoc(p, v.branchId) } } : {};
+  const ghiDe = laNhacGhiDe(v.loai) ? { ghiDe: { pt: g ? { id: g.pt, ten: g.ten } : null, coThe: doiDuoc(p, v.branchId, v.loai) } } : {};
   /* Việc 9: việc con chỉ ở dòng nhắc có `viec_khoa` (Case chưa người giữ: việc con thêm ở Case). */
   const it = tt && v.loai !== 'no_owner' ? trangThaiNhac(v.loai as Exclude<LoaiNhac, 'no_owner'>, v.khoa) : undefined;
   return { ...d, coTheSuaTheoDoi: v.coTheSua, coTheSuaMoTa: v.coTheSua, viecCon: con, quanViecCon: v.coTheSua && v.refCase === null,

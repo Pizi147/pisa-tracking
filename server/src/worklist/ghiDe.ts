@@ -4,7 +4,7 @@
  *  · Khoá việc = khoá dòng Công việc (`WorkItem.key`). Ghi đè lưu ở `viec_khoa (loai, khoa)` (bảng id việc tính khi đọc — PR Theo dõi việc): `phu_trach_id`
  *    + `branch_id` + người / lúc giao. Có ghi đè → đọc ghi đè; không → người theo luật như cũ. Đổi phân công lớp KHÔNG xoá ghi đè.
  *    Ghi đè chỉ hiệu lực khi người được giao còn làm việc (còn vai ở BẤT KÌ chi nhánh nào — `CON_LAM`, PR-83) — hết → việc về người theo luật (đọc), dòng giữ.
- *  · Ai đổi: Head / GĐCN / Quản trị chi nhánh việc (N142). Người được giao: BẤT KÌ AI còn làm việc (N287 ③, PR-83); người ĐÃ làm được việc theo quyền sẵn có
+ *  · Ai đổi: Head / GĐCN / Quản trị chi nhánh việc (N142); Báo cáo PH thêm Admin chi nhánh (N359 ②). Người được giao: BẤT KÌ AI còn làm việc (N287 ③, PR-83); người ĐÃ làm được việc theo quyền sẵn có
  *    (`lamDuoc`) lên đầu ô chọn (`ungVien`).
  *  · Lịch sử: `viec_giao_lan` (truong 'phu_trach', ref_id = id `viec_khoa`) + nhật ký + chuông người mới / người mất việc. Hoàn tác = đổi lại người cũ.
  *  · Đọc (`/my-work`): MỘT câu mỗi request (`ghiDeHieuLuc`, nhớ theo request). Việc giao cho tôi mà lượt của tôi không sinh → tính lại từ góc Head chi nhánh
@@ -105,9 +105,15 @@ export function lamDuoc(q: Principal, c: NguCanh): boolean {
   }
 }
 
-/** Ai đổi được (N142): Head / GĐCN / Quản trị của chi nhánh việc. 0 câu. */
-export const doiDuoc = (p: Principal, branchId: number | null): boolean =>
-  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin') && (g.branchId === null || g.branchId === branchId));   // GĐCN mang roleKey 'manager' (VAI-0)
+/** Hai loại Báo cáo PH: Admin chi nhánh cũng đổi được người (N359 ②, chủ SP 23/12) — loại khác và người theo dõi vẫn theo N142, N234 ④. */
+const laBaoCaoPh = (loai?: LoaiGhiDe): boolean => loai === 'bc_ph' || loai === 'bc_ph_qh';
+/** Ai đổi được (N142): Head / GĐCN / Quản trị của chi nhánh việc; có `loai` Báo cáo PH: thêm Admin chi nhánh. 0 câu. */
+export const doiDuoc = (p: Principal, branchId: number | null, loai?: LoaiGhiDe): boolean =>
+  p.grants.some((g) => (g.roleKey === 'manager' || g.roleKey === 'system_admin' || (laBaoCaoPh(loai) && g.roleKey === 'office_admin')) && (g.branchId === null || g.branchId === branchId));   // GĐCN mang roleKey 'manager' (VAI-0)
+/** Cổng chung của hộp đổi người và lượt lưu. */
+function congDoi(p: Principal, c: NguCanh): void {
+  if (!doiDuoc(p, c.branchId, c.loai)) throw forbidden(`Chỉ Head, GĐCN${laBaoCaoPh(c.loai) ? ', Admin' : ''} hoặc Quản trị đổi được người phụ trách việc này.`);
+}
 
 type GhiDe = { id: number; loai: LoaiGhiDe; khoa: string; pt: number; ten: string | null; giaoBoi: string | null; branchId: number | null };
 /** Mọi ghi đè CÒN hiệu lực — MỘT câu mỗi request (chỉ mục một phần `phu_trach_id`). Khoá `loai|khoa`. */
@@ -139,8 +145,8 @@ export function apDungGhiDe(p: Principal, items: WorkItem[], o: { tatCa: boolean
       if (g.pt !== p.userId && !o.tatCa) { items.splice(i, 1); continue; }
       it.ownerId = g.pt; it.owner = g.ten; it.mine = g.pt === p.userId; it.giaoBoi = g.giaoBoi;
       if (loai === 'cham') delete it.doiCham;   // Đợt 7: đã giao người — không đổi GV lúc thi ↔ đang dạy (đổi người giữ theo luật làm khoá giao lệch)
-      if (doiDuoc(p, g.branchId)) it.doiNguoi = { loai, khoa: it.key };
-    } else if (it.classId ? doiDuoc(p, cn) : p.grants.some((x) => x.roleKey === 'manager' || x.roleKey === 'system_admin')) {
+      if (doiDuoc(p, g.branchId, loai)) it.doiNguoi = { loai, khoa: it.key };
+    } else if (it.classId ? doiDuoc(p, cn, loai) : p.grants.some((x) => x.roleKey === 'manager' || x.roleKey === 'system_admin')) {
       /* Việc theo HV (không lớp): cờ thô theo vai — máy chủ kiểm lại đúng chi nhánh khi mở hộp / lưu. */
       it.doiNguoi = { loai, khoa: it.key };
     }
@@ -150,7 +156,7 @@ export function apDungGhiDe(p: Principal, items: WorkItem[], o: { tatCa: boolean
     if (g.pt !== p.userId || coDong.has(`${g.loai}|${g.khoa}`)) continue;
     const it = o.sinhLai(g.loai, g);
     if (!it) continue;
-    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}),
+    items.push({ ...it, ownerId: p.userId, owner: g.ten, mine: true, giaoBoi: g.giaoBoi, ...(doiDuoc(p, g.branchId, g.loai) ? { doiNguoi: { loai: g.loai, khoa: g.khoa } } : {}),
       ...(it.group === 'missing_data' && it.studentId && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: it.studentId }) ? { ngoaiHv: true as const } : {}) });
   }
 }
@@ -189,7 +195,7 @@ function ptHieuLuc(c: NguCanh): number | null {
 
 export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiDe {
   const c = nguCanh(loai, khoa);
-  if (!doiDuoc(p, c.branchId)) throw forbidden('Chỉ Head, GĐCN hoặc Quản trị đổi được người phụ trách việc này.');
+  congDoi(p, c);
   const pt = ptHieuLuc(c);
   const tenCua = (id: number) => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null;
   return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
@@ -202,7 +208,7 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
  */
 export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown; userId?: unknown; phuTrachCu?: unknown }): HopGhiDe {
   const c = nguCanh(loaiVao, body.khoa);
-  if (!doiDuoc(p, c.branchId)) throw forbidden('Chỉ Head, GĐCN hoặc Quản trị đổi được người phụ trách việc này.');
+  congDoi(p, c);
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const cu = body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu);
   const moi = body.userId == null || body.userId === '' ? null : Number(body.userId);
