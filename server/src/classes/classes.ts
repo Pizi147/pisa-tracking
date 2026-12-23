@@ -28,7 +28,7 @@ import { emChuaCoLenh, emChoDuyetChuyenLop } from './lenhChuyen.ts';
 import { daiLop } from './daiChuyenLop.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { listCases } from '../cases/cases.ts';
-import { coNho, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { coNho, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { ghiDanhLop } from '../yThuc/trangThai.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { oCuaToi } from '../worklist/scoreDebt.ts';
@@ -247,22 +247,26 @@ function listClassSummariesThat(p: Principal, f: { branchId?: number; classId?: 
 
   // Tìm theo tên học viên phải trả về đúng LỚP chứa em đó, không phải danh sách rỗng.
   if (f.q?.trim()) {
-    const q = f.q.trim();
-    const matched = new Set(
-      (conn
-        .prepare(
-          /* OV-11g (HL-19): em Kết thúc học chưa Lưu trữ tìm ra ở lớp cuối — như dòng mờ của Học viên & Lớp. */
-          `SELECT DISTINCT e.class_id FROM enrollments e JOIN students s ON s.id = e.student_id
-            WHERE (e.status = 'active' OR (e.status = 'completed' AND s.status = 'finished' AND s.archived_at IS NULL
-                    AND e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id)))
-              AND (s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)`,
-        )
-        .all(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`) as any[]).map((r) => r.class_id),
-    );
-    const qMa = chuanHoaMaLop(q);
-    rows = rows.filter((r) => (!!qMa && chuanHoaMaLop(r.code).includes(qMa)) || matched.has(r.id));
+    rows = rows.filter(lopKhopTim(f.q.trim()));
   }
   return { rows, scopeEmpty: false };
+}
+
+/** Luật khớp ô tìm của danh sách lớp: theo mã lớp, hoặc lớp có HV khớp tên / mã. Một câu, nhớ trong request GET. */
+export function lopKhopTim(q: string): (r: { id: number; code: string }) => boolean {
+  const matched = nho(`lop-khop-tim:${q}`, () => new Set(
+    (db()
+      .prepare(
+        /* OV-11g (HL-19): em Kết thúc học chưa Lưu trữ tìm ra ở lớp cuối — như dòng mờ của Học viên & Lớp. */
+        `SELECT DISTINCT e.class_id FROM enrollments e JOIN students s ON s.id = e.student_id
+          WHERE (e.status = 'active' OR (e.status = 'completed' AND s.status = 'finished' AND s.archived_at IS NULL
+                  AND e.id = (SELECT MAX(x.id) FROM enrollments x WHERE x.student_id = s.id)))
+            AND (s.full_name LIKE ? OR s.normalized_name LIKE ? OR s.student_code LIKE ?)`,
+      )
+      .all(`%${q}%`, `%${q.toLowerCase()}%`, `%${q.toUpperCase()}%`) as any[]).map((r) => r.class_id as number),
+  ));
+  const qMa = chuanHoaMaLop(q);
+  return (r) => (!!qMa && chuanHoaMaLop(r.code).includes(qMa)) || matched.has(r.id);
 }
 
 /** PR-TD2-b: danh sách Trước/Sau của hồ sơ HV — id + tên, cùng tập, cùng thứ tự, cùng luật quyền với `classRoster`; không nạp lượt. */

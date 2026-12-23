@@ -6,13 +6,14 @@ import http from 'node:http';
 import type Database from 'libsql';
 import { tepDbDangDung } from './banSaoDb.ts';
 import { moTursoGia } from './prDot19.tests.ts';
+import { TRAN_LUOT_HV_LOP } from './tocDoDuong.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 /**
  * Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). Hồ sơ lớp: kế hoạch 25, `hoSo` là mức đạt được — riêng `myWork` của "Việc của tôi" đọc nối đuôi 20–24 lượt
  * (`hoSoViec`), PTA cho dừng ở đây thay vì chẻ hàm đó; phần còn lại của hồ sơ là `hoSoBang`.
  */
-const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hvLopSos: 18, hvLopTim: 24, hoSo: 32, hoSoBang: 12, hoSoViec: 24 };
+const TRAN_LUOT = { case: 15, hv: 20, hvLop: TRAN_LUOT_HV_LOP.mac, hvLopSos: TRAN_LUOT_HV_LOP.kemSos, hvLopTim: TRAN_LUOT_HV_LOP.tim, hoSo: 32, hoSoBang: 12, hoSoViec: 24 };
 
 export async function runPrDot20cTests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;

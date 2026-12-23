@@ -15,7 +15,7 @@ import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
 import { bangLop, can, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
-import { listClassSummaries, lopTrongPhamVi, type ClassSummary } from './classes.ts';
+import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
 import { caseMoTheoEm, standingFor, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
@@ -28,6 +28,7 @@ import { demLuuTru as demLuuTruChiDem } from './luuTru.ts';
 import { docViecTheoLop, emCoBacYThuc, nhapDiemTheoEm, viecHocVienTheoLop, lan } from './dongHocVien.ts';
 import { coTheNhapThiThat, loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { dsTvv } from '../students/students.ts';
+import { attemptsNewestFirst } from '../worklist/danhGia.ts';
 
 export type LopHocVienLop = ClassSummary & {
   gvcn: { id: number; name: string } | null;
@@ -207,6 +208,8 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
 
 export function danhSachHocVienLop(
   p: Principal, f: { branchId?: number | null; q?: string | null; phamVi?: string | null; cnNho?: number | null; them?: boolean; tvv?: string | null } = {},
+  /** Phần nơi gọi sẽ đọc thêm trong cùng request (nhóm "Lớp khác" của ô tìm, số "Đang SOS"): chỉ để gửi câu chung lượt mạng. `emSos` = tập HV của số SOS. */
+  kem: { doc?: readonly (() => unknown)[]; emSos?: () => readonly number[]; docSos?: readonly (() => unknown)[] } = {},
 ): TrangHocVienLop {
   const today = demoToday();
   const conn = db();
@@ -215,7 +218,7 @@ export function danhSachHocVienLop(
   const napPhanCong = () => coNho() && dangDung === 'tat-ca' && phanCongDangHoatDong();
   /*
    * Đợt 20 Việc 3 (N387): câu không chờ nhau đi chung lượt mạng. Mỗi `doc…` là phần thân hàm dưới dùng thật; `lan` giữ kết quả đã xong để các vòng gửi không tính lại.
-   * `lopGon`: khi không tìm, tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`), không chờ các số đếm của lớp.
+   * `lopGon`: tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`; đang tìm thì cùng luật khớp `lopKhopTim`), không chờ các số đếm của lớp.
    */
   const q = (f.q ?? '').trim();
   const xt = lopXemTam(p, today);
@@ -232,7 +235,8 @@ export function danhSachHocVienLop(
     /* Phạm vi quyết luôn badge chấm bài: "Lớp tôi dạy" đếm phần mình phải chấm (Q12 — thay cặp nút Tôi / Tất cả). */
     scope: dangDung === 'toi' ? 'mine' : 'managed',
   }));
-  const lopGon = lan(() => locLop(q ? docTomTat().rows : (lopTrongPhamVi(p, chiNhanh ?? undefined) ?? []).map((c) => ({ id: c.id as number, code: c.code as string, branchId: c.branch_id as number, programmeCode: (c.programme_code ?? null) as string | null }))));
+  const lopPv = lan(() => lopTrongPhamVi(p, chiNhanh ?? undefined) ?? []);
+  const lopGon = lan(() => locLop(lopPv().filter(q ? lopKhopTim(q) : () => true).map((c) => ({ id: c.id as number, code: c.code as string, branchId: c.branch_id as number, programmeCode: (c.programme_code ?? null) as string | null }))));
   const docGvcn = (ids: number[]) => conn.prepare(
     `SELECT ta.class_id, u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
       WHERE ta.class_id IN (${ids.map(() => '?').join(',')}) AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id`,
@@ -267,13 +271,18 @@ export function danhSachHocVienLop(
     return docHv().filter(khop);
   });
   const docStanding = lan(() => standingFor(docHvKhop().map((h) => h.id)));
+  /* Lượt của HV trong trang và của tập SOS đọc một câu, trước `docStanding`: số SOS không phải đọc lại phần còn thiếu sau trang. */
+  const docLuotHv = lan(() => attemptsNewestFirst([...new Set([...docHvKhop().map((h) => h.id as number), ...(kem.emSos?.() ?? [])])]));
   const hvFt = () => { const ft = new Set(lopGon().filter((r) => r.programmeCode === 'FT').map((r) => r.id)); return docHvKhop().filter((h) => ft.has(h.class_id)); };
   const hvChoKq = () => { const cho = new Map(loTrinhChoKetQuaThi(today).map((x) => [x.c.student_id as number, x.c])); return docHvKhop().flatMap((h) => cho.get(h.id) ?? []); };
   /* `docCase` rồi `demLuuTru` rồi HV chờ KQ: cả ba nạp phạm vi HV (`napTruocPhamVi` bỏ em đã nạp) nên nối nhau, không thì câu gửi trước lệch tập em. */
   const docPhamViHv = () => { docCase(); demLuuTruChiDem(p, chiNhanh); napTruocPhamVi(hvChoKq().map((c) => c.student_id as number)); };
-  docTruoc([napPhanCong, () => chiNhanhTaoLop(p), () => dsTvv(null, cnTvv), () => xt.length && docLopXt(), docTomTat, () => lopGon().length && docPhamViHv(),
+  docTruoc([...(kem.doc ?? []), () => kem.emSos?.(), () => q && lopKhopTim(q), napPhanCong, () => chiNhanhTaoLop(p), () => dsTvv(null, cnTvv), () => xt.length && docLopXt(), docTomTat, () => lopGon().length && docPhamViHv(),
     () => lopGon().length && !phanCongDaNap() && docGvcn(lopGon().map((r) => r.id)), () => nhapDiemTheoEm(p, lopGon().map((r) => r.id), today, () => undefined),
-    ...docViecTheoLop(p, docEmTheoLop, docCase), () => caseMoTheoEm(docHvKhop().map((h) => h.id)), docStanding, () => luotXuHuong(hvFt(), docStanding()), () => tuanCuaLuot(hvFt(), docStanding()),
+    ...docViecTheoLop(p, docEmTheoLop, docCase), () => caseMoTheoEm(docHvKhop().map((h) => h.id)), docLuotHv, docStanding,
+    /* Sau `docStanding`, trước `luotXuHuong`: ba nơi cùng nhớ lịch + điểm theo lượt, nơi sau chỉ hỏi lượt nơi trước chưa hỏi. */
+    ...(kem.docSos ?? []).map((v) => () => { docLuotHv(); docStanding(); v(); }), () => f.them && tuanThiCuaLuot(docHvKhop().map((h) => h.id as number), docStanding()),
+    () => { const ft = new Set(lopGon().filter((r) => r.programmeCode === 'FT').map((r) => r.id)); docHvKhop().forEach((h) => thieuCua(h, ft.has(h.class_id))); }, () => luotXuHuong(hvFt(), docStanding()), () => tuanCuaLuot(hvFt(), docStanding()),
     () => { const bac = emCoBacYThuc(p, docEmTheoLop()); docBaoPhHv(hvFt().map((h) => h.id as number).filter((id) => bac.has(id))); }, () => docHvKhop().forEach((h) => examPlanOf(h)),
     /* ponytail: 20 HV chờ KQ đầu tiên hỏi quyền chung lượt, HV thứ 21 trở đi hỏi lẻ như cũ. */
     ...Array.from({ length: 20 }, (_, i) => () => { if (!lopGon().length) return; docPhamViHv(); const c = hvChoKq()[i]; if (c) coTheNhapThiThat(p, c); })]);
@@ -294,7 +303,7 @@ export function danhSachHocVienLop(
   });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = q
-    ? (lopTrongPhamVi(p, chiNhanh ?? undefined) ?? []).some((c) => can(p, PERMISSIONS.STUDENT_ADD, { classId: c.id }))
+    ? lopPv().some((c) => can(p, PERMISSIONS.STUDENT_ADD, { classId: c.id }))
     : null;
 
   const base = docTomTat();
@@ -517,6 +526,18 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
   return out;
 }
 
+/** Tuần thi của lượt gần nhất từng em (Bộ lọc thêm). */
+function tuanThiCuaLuot(ids: readonly number[], standing: Map<number, unknown>): Map<number, string> {
+  const luot = [...new Set(ids.map((id) => (standing.get(id) as KetQuaVao | undefined)?.attemptId).filter((x): x is number => !!x))];
+  const tuan = new Map<number, string>();
+  theoLo(luot, (lo, ph) => {
+    for (const r of db().prepare(
+      `SELECT k.attempt_id, MIN(pr.week_start) AS tuan FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
+        WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND k.sit_status != 'cancelled' GROUP BY k.attempt_id`).all(...lo) as any[]) tuan.set(r.attempt_id, String(r.tuan).slice(0, 10));
+  });
+  return tuan;
+}
+
 /**
  * NHÃN BỘ LỌC THÊM của từng em (OV-15h2 ý 3) — cùng nguồn trang đã đọc: Case đang mở (`ct` — `chiTietCaseMo` của `viecHocVienTheoLop`, trạng thái V4 + PA), kết quả gần nhất
  * (`standing`). Thêm: một câu tuần thi của lượt gần nhất (mỗi lô ≤ 900 lượt).
@@ -530,13 +551,7 @@ function nhanLocThem(ids: readonly number[], allCases: readonly MappedCase[], st
     if (x) caseEm.set(c.studentId!, [...(caseEm.get(c.studentId!) ?? []), { k: x.trangThai.k, pa: x.pas }]);
   }
   const st = (id: number) => (standing.get(id) as KetQuaVao | undefined) ?? null;
-  const luot = [...new Set(ids.map((id) => st(id)?.attemptId).filter((x): x is number => !!x))];
-  const tuan = new Map<number, string>();
-  theoLo(luot, (lo, ph) => {
-    for (const r of db().prepare(
-      `SELECT k.attempt_id, MIN(pr.week_start) AS tuan FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
-        WHERE k.attempt_id IN (${ph}) AND k.required = 1 AND k.sit_status != 'cancelled' GROUP BY k.attempt_id`).all(...lo) as any[]) tuan.set(r.attempt_id, String(r.tuan).slice(0, 10));
-  });
+  const tuan = tuanThiCuaLuot(ids, standing);
   return new Map(ids.map((id) => {
     const s = st(id);
     return [id, { case: nhomCaseEm(caseEm.get(id) ?? []), kn: kyNangLoc(s), kq: ketQuaLoc(s), tuan: s?.attemptId ? tuan.get(s.attemptId) ?? null : null }];

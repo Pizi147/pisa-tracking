@@ -2165,17 +2165,19 @@ function trangHocVienLop(req: Request, p: Principal) {
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const trang = { ...studentSvc.timLopKhac(p, qStr(req, 'q')), ...hocVienLopSvc.danhSachHocVienLop(p, {
+  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p);
+  const lopKhac = () => studentSvc.timLopKhac(p, qStr(req, 'q'));
+  const ds = hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
     cnNho: qInt(req, 'cnNho') ?? null, them: qStr(req, 'them') === '1',   // OV-15h2: nhãn Bộ lọc thêm
     tvv: qStr(req, 'tvv') ?? null,   // HV-LOC-TVV: ô TVV (`toi` · id · `-` / `chua` — SV-TVV-VIEC "Bổ sung hồ sơ thiếu" của QL · `tat-ca`)
-  }) };
+  }, { doc: [lopKhac], ...(kemSos ? hocVienSosSvc.docTapSos(p, fSos) : {}) });
+  const trang = { ...lopKhac(), ...ds };
   /* TURSO-1211: `kem=sos` — "Đang SOS" (số trên tab + góc) trong CÙNG request: lượt / điểm / Case đã nạp cho trang dùng lại (bản chép thật: SOS thêm ~50 %
      thay 100 % của request riêng). Không xem được Case → `sos: null` (trước: request riêng 403). */
-  const kem = qStr(req, 'kem');
-  if (kem === 'sos') return { ...trang, sos: hocVienSosSvc.xemDuocSos(p) ? hocVienSosSvc.dangSos(p, fSos) : null };
+  if (kem === 'sos') return { ...trang, sos: kemSos ? hocVienSosSvc.dangSos(p, fSos) : null };
   /* TD-QUET: `kem=sos-dem` — chỉ số trên tab "Đang SOS" (em · lớp · FT · TVV, cùng tập dòng `dangSos`), không Case / PA; bảng tải `goc=sos` khi mở tab. */
-  if (kem === 'sos-dem') return { ...trang, sosDem: hocVienSosSvc.xemDuocSos(p) ? hocVienSosSvc.demSos(p, fSos) : null };
+  if (kem === 'sos-dem') return { ...trang, sosDem: kemSos ? hocVienSosSvc.demSos(p, fSos) : null };
   return trang;
 }
 
