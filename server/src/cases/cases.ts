@@ -1,3 +1,4 @@
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { DS_JSON, db, docNhoTheoId, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
@@ -101,11 +102,12 @@ const NAP_CASE = {
   theoDoi: ['case-theo-doi:', `SELECT fu.*, u.full_name AS observer, pt.full_name AS phu_trach_account FROM case_followups fu
          LEFT JOIN users u ON u.id = fu.observer_user_id LEFT JOIN users pt ON pt.id = fu.phu_trach_user_id
         WHERE fu.case_id IN (${DS_JSON}) ORDER BY fu.observed_on DESC, fu.id DESC`],
-  dot: ['case-dot:', `SELECT m.case_id, m.attempt_no, rp.week_start, a.kind AS attempt_kind, MAX(m.kind IN ('opened', 'repeat')) AS mo_lap FROM case_milestones m
+  dot: ['case-dot:', `SELECT m.case_id, m.attempt_no, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS week_start, a.kind AS attempt_kind, MAX(m.kind IN ('opened', 'repeat')) AS mo_lap FROM case_milestones m
+         JOIN sos_cases sc ON sc.id = m.case_id
          LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
         WHERE m.case_id IN (${DS_JSON}) AND m.attempt_no IS NOT NULL
-        GROUP BY m.case_id, m.attempt_no, rp.week_start, a.kind ORDER BY m.attempt_no`],
+        GROUP BY m.case_id, m.attempt_no, 3, a.kind ORDER BY m.attempt_no`],
 } as const;
 
 /** TD-QUET: nạp trước câu tên (`NAP_CASE.ten`) cho nhiều Case MỘT câu — `caseTitleOf` từng Case sau đó đọc nhớ (trước: một câu mỗi thẻ Chờ duyệt). Chỉ GET. */
@@ -3559,7 +3561,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    */
   const scoreRows = conn
     .prepare(
-      `SELECT a.attempt_no, a.id AS attempt_id, a.kind, rp.code AS period_code, a.target_at_attempt, a.kck_at_attempt, a.class_id, a.created_at,
+      `SELECT a.attempt_no, a.id AS attempt_id, a.kind, ${tuanKnSql('a.id', 'sc.skill', 'rp.code', 'code')} AS period_code, a.target_at_attempt, a.kck_at_attempt, a.class_id, a.created_at,
               COALESCE(a.route_at_attempt, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
               sc.skill, sc.band, sc.raw_score, sc.raw_total
          FROM assessment_attempts a
@@ -3924,8 +3926,8 @@ export function demBangChungCase(caseIds: number[]): Map<number, number> {
  *
  * (Trước 21/09/2026 thẻ này còn trả "báo cáo nguồn" của Case Ý thức; Ý thức nay là vi phạm và biện pháp xử lý ở một bảng riêng.)
  */
-/** VIEW-CASE-LUOT: lượt mà Case đang gắn (`sos_cases.attempt_id`) — id, loại, lớp (web dựng đường bằng `duongDotTest`), nhãn "MT2" / "Progress Test", tuần của lượt. */
-const LUOT_CASE_SQL = `SELECT json_object('id', a.id, 'kind', a.kind, 'class_id', a.class_id, 'attempt_no', a.attempt_no, 'week_start', rp.week_start)
+/** VIEW-CASE-LUOT: lượt mà Case đang gắn (`sos_cases.attempt_id`) — id, loại, lớp (web dựng đường bằng `duongDotTest`), nhãn "MT2" / "Progress Test", tuần thi của kỹ năng Case (N383). */
+const LUOT_CASE_SQL = `SELECT json_object('id', a.id, 'kind', a.kind, 'class_id', a.class_id, 'attempt_no', a.attempt_no, 'week_start', ${tuanKnSql('a.id', 'sos_cases.topic', 'rp.week_start')})
   FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id WHERE a.id = sos_cases.attempt_id`;
 type LuotCase = { id: number; kind: string; classId: number | null; dot: string; tuan: string | null };
 function luotTuJson(j: string | null | undefined): LuotCase | null {

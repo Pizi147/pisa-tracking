@@ -1,3 +1,4 @@
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { DS_JSON, db } from '../db.ts';
 import { type Principal } from '../permissions.ts';
 import { badRequest, forbidden, isIsoDate } from '../util.ts';
@@ -58,7 +59,7 @@ export function chuDaGhiLop(p: Principal, classId: number, q: { tu?: unknown; de
   const NGUOI_NX = `CASE WHEN NULLIF(TRIM(s.nhan_xet_phu_trach), '') IS NOT NULL THEN s.nhan_xet_phu_trach_by ELSE COALESCE(s.examiner_user_id, s.entered_by) END`;
 
   for (const r of conn.prepare(
-    `SELECT a.student_id AS student_id, s.skill AS skill, a.kind AS kind, a.attempt_no AS attempt_no, rp.week_start AS tuan, s.band AS band, s.raw_score AS raw, s.raw_total AS tong,
+    `SELECT a.student_id AS student_id, s.skill AS skill, a.kind AS kind, a.attempt_no AS attempt_no, ${tuanKnSql('a.id', 's.skill', 'rp.week_start')} AS tuan, s.band AS band, s.raw_score AS raw, s.raw_total AS tong,
             COALESCE(NULLIF(TRIM(s.nhan_xet_phu_trach), ''), s.comment) AS chu, s.nhap_dau_ngay AS ngay, ${NGUOI_NX} AS nguoi_id, u.full_name AS nguoi
        FROM assessment_attempts a JOIN assessment_scores s ON s.attempt_id = a.id
        LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
