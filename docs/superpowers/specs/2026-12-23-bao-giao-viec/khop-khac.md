@@ -55,7 +55,7 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | E5, G3 [M] | Không đổi đường Hoàn tác. Hoàn tác Kết thúc học đóng nhầm việc SOS: lỗi có từ trước, ghi Việc để sau | phép kiểm cũ + bấm thử: thấy lỗi |
 | F1 [Đ] | N364 (Mô tả trước PA) là luật chủ SP chốt | – |
 | F2 [B] | Thiếu Mô tả: nút "Viết Mô tả" ngay tại chỗ; đóng ngăn thì thẻ Case hiện mô tả mới | bấm thử: đạt sau khi sửa |
-| F3 [M] | Quyền sửa lộ trình cũ kiểm ở máy chủ, web dùng cờ máy chủ trả | `prDot13` · N363 |
+| F3 [M] | Quyền sửa lộ trình cũ (điểm, vi phạm, Case) kiểm ở máy chủ, web dùng cờ máy chủ trả. Case đã xong: GV lớp cũ sửa chữ được, thêm PA thì nút tắt kèm lý do | `prDot13` · N363, N363 ⓒ |
 | G2 [M] | Sửa điểm cũ không rút, không sinh Case, việc, chuông; trừ ô nhập lần đầu của MT còn chờ điểm lúc kết thúc (N199) | `prDot13` · N363 |
 | G4 [M] | "Chỉ …" không để lại việc hay chuông nào | `prDot13` · N367 "Chỉ …" |
 | H1 [M] | Người và hạn lấy từ đúng hàm sinh việc, web không tính lại | `prDot13` · N367 |

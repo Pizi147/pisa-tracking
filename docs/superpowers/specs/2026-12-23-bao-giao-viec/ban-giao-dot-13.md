@@ -63,9 +63,10 @@ Bản chép, 1440 nền tối, 22 phút, 18 tình huống chính (bỏ Chọn PA
 
 ## Cần chủ SP quyết
 
-**GV lớp cũ sửa Case lộ trình cũ khi HV đã sang lớp khác?** PTA đang hỏi. Đang chạy như trước đợt: GV đúng môn lớp cũ sửa được khi HV không còn lớp nào, hoặc khi là người phụ trách Case.
+Không còn mục nào.
 
 Đã trả lời (PTA 23/12):
+- GV lớp cũ sửa Case lộ trình cũ khi HV đã sang lớp khác: **Cho sửa** (N363). Cách làm ở mục "Quyền sửa Case lộ trình cũ".
 - Giữ như đang làm: GVCN sửa điểm lộ trình cũ đúng môn mình dạy, trừ MT lịch sử; thi thật lộ trình cũ chỉ mở thêm, không bớt ai.
 - Làm trong đợt: năm điểm và một điểm thêm ở mục ngay dưới.
 - Không làm trong đợt: Hoàn tác Chốt Cuối khoá (vào Việc để sau).
@@ -82,6 +83,23 @@ Bản chép, 1440 nền tối, 22 phút, 18 tình huống chính (bỏ Chọn PA
   - Trước đó đã "Chỉ lưu" thì đổi Bắt đầu vẫn không giao và không hỏi lại; đổi Lớp thì hỏi.
   - Đổi từ lớp khác về Giữ lớp thì không giao việc, như ô "Tạo việc" mặc định tắt.
   - Sửa ô khác (Lộ trình, Môn học, Target, Số lượng MT) khi đang hẹn sang lớp khác: máy vẫn huỷ lịch rồi đặt lại như trước đợt, cùng người, cùng việc, không hiện hộp.
+
+## Quyền sửa Case lộ trình cũ (N363, commit `a896a2ab0` và commit sau khi gộp main)
+
+- **Ai:** GV đúng môn của Case, GVCN với Case môn mình dạy và Case Tổng hợp, ở lớp CUỐI của lộ trình đã kết thúc, khi còn dạy lớp đó và còn xem được Case (30 ngày từ ngày HV rời lớp, hoặc tới khi bàn giao xong). Một hàm `suaDuocCaseLtCu` (`cases.ts`), chỉ hỏi khi quyền thường không cho.
+- **Sửa được:** tên, Mô tả, nguyên nhân, PA. **Không mở:** xoá Case, hoàn thành Case, mở lại Case, đổi người phụ trách. Case đang giữ ở người khác vẫn 403.
+- **Case cũ đã hoàn thành:** thêm PA cần mở lại Case, nên với GV lớp cũ nút "+ Thêm PA" tắt, cạnh nút ghi "Case đã hoàn thành — nhờ Head mở lại."; máy chủ 403 ngay. Trước khi sửa: gõ xong PA, bấm "Mở lại và lưu" rồi mới bị từ chối. Sửa / xoá kết quả PA trên Case đã xong cũng báo ngay như vậy.
+- **Xoá PA** theo người ghi được PA, để Hoàn tác thêm PA chạy được.
+- Case cũ còn mở mà GV lớp cũ thêm PA thì việc Kết quả PA vẫn theo người giữ như luật hiện có. Trên bản chép chưa có ca này.
+- **Đo trên bản chép:** 299 Case của lộ trình đã đóng; 26 Case, 12 GV được mở thêm quyền, cả 26 đã hoàn thành. `/my-work` của 49 GV giống hệt trước, chuông không đổi (đo trước khi gộp main).
+- **Tình huống bấm thử thêm:** GV lớp cũ mở Case cũ từ hồ sơ HV đã sang lớp khác, sửa Mô tả: "✓ Đã lưu", Case vẫn hoàn thành. Đã bấm bằng hai GV, đạt. GVCN mở Case môn mình không dạy: chỉ xem, đúng.
+
+## Gộp main (Đợt 15) và mở lại các hộp
+
+- Gộp `60e96c71f`: xung đột duy nhất ở `shared/i18n/en.ts`, giữ cả hai khối dịch. `npm ci` lại.
+- `prN272` a2 (dò chữ trong mã) đỏ vì Việc 2 đổi cách viết đoạn gửi nhóm nguyên nhân; hành vi giữ nguyên, sửa mẫu dò.
+- Mở trên bản chép, 1440 sáng, đúng và không lỗi mã: Chuyển lớp W5 DEC · Chuyển 3 HV · Chốt Cuối khoá 3 HV (dừng ở hộp) · Lộ trình mới sang lớp khác, tạo mới từ đầu rồi lưu (trước đây chưa bấm được trên màn). Dòng "Sau khi lưu · việc tự giao" và hộp đều ghi tên GV; giữ cách gom dòng.
+- Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi. `npm run check` đầy đủ chưa chạy.
 
 ## Cách đang chạy, cần biết khi rà
 
@@ -134,7 +152,7 @@ Bản chép, 1440 nền tối, 22 phút, 18 tình huống chính (bỏ Chọn PA
 
 ## Việc để sau (thấy khi làm, chưa sửa)
 
-- Hồ sơ HV của GVCN lớp cũ vẫn ghi "Lớp cũ · chỉ xem" dù thêm, sửa được vi phạm lộ trình cũ.
+- Hồ sơ HV của GVCN lớp cũ vẫn ghi "Lớp cũ · chỉ xem" dù thêm, sửa được vi phạm và Case lộ trình cũ.
 - Chốt Cuối khoá chưa có Hoàn tác (K5; PTA: không làm trong đợt).
 - **Hoàn tác Kết thúc học đóng nhầm việc SOS** (lỗi có từ trước, lặp 2/2). Xảy ra khi việc con duy nhất của SOS là Trao đổi với PH do TVV giữ. `moLaiViecLuuTru` (`dongLuuTru.ts`) mở dòng phối hợp trước dòng báo PH; đúng lúc đó trigger đếm 0 việc con nên đóng việc chính. Hướng sửa, chưa thử: mở báo PH trước. Hoàn tác Tạm dừng đi cùng hàm. Bấm "Để mở" thì việc trở lại.
 - Dải "Sắp nhận" của một lớp có 1 HV nhưng chuông báo 2 (`daiChuyenLop.ts`, N268 ②).

@@ -39,6 +39,7 @@ export const EN_DOT13 = {
   'Chỉ chốt': 'Confirm only',
   'Chốt và giao việc': 'Confirm and assign',
   'Thêm và giao việc': 'Add and assign',
+  'Case đã hoàn thành — nhờ Head mở lại.': 'Case completed. Ask a Head to reopen it.',
   'Thu hồi và giao việc': 'Withdraw and assign',
   'BPXL {ten} nhận thông tin · hạn {ngay}': 'Scheduler {ten} gets the info · due {ngay}',
 } satisfies Record<string, Dich>;

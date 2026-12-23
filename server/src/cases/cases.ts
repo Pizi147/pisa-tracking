@@ -419,6 +419,8 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
   });
 }
 
+/** Sửa được mà không mở lại được Case đã xong (GV lớp cũ, N363): nói ngay, không hỏi "Mở lại và lưu" rồi mới từ chối. */
+const LY_DO_NHO_MO_LAI = 'Case đã hoàn thành — nhờ Head mở lại.';
 /** OV-13h (chủ SP 15/10): ai mở lại được — Quản lý trong phạm vi, hoặc ai hoàn thành được Case này (`canCloseCase`), không chỉ người đã đóng. */
 function coTheMoLaiCase(p: Principal, c: any): boolean {
   return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c)
@@ -1106,6 +1108,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
   /* SOS-TAM-PA (chủ SP 11/11): Case tạm (SOS chưa chốt) thêm PA được — không hạn ghi kết quả tới khi chốt (`HAN_KQ_NGOAI_TAM`). */
   /* RKC-2a: Case đã hoàn thành → hỏi rồi Mở lại Case trong cùng giao dịch thêm PA. */
   const moLaiTruoc = c.status === 'done';
+  if (moLaiTruoc && !coTheMoLaiCase(p, c)) throw forbidden(LY_DO_NHO_MO_LAI);
   if (moLaiTruoc) canXacNhan('Case đã hoàn thành — mở lại Case rồi thêm PA?', undefined, 'Mở lại và lưu');
   /* PR-S3F #2: thẻ "Không cần theo dõi" đang chờ Quản lý duyệt → chưa thêm PA (duyệt xong PA mới thêm sẽ bị huỷ oan). */
   /* RKC-2b (PR-S3F #2 mở): chờ QL duyệt "Không cần theo dõi" → hỏi; đồng ý = rút đề nghị đó cùng giao dịch thêm PA (duyệt sau không huỷ oan PA mới). */
@@ -2871,7 +2874,7 @@ export function caseDetail(p: Principal, caseId: number) {
     /** R1-NO-CU (D17): nút "Đổi người…" — quyền (QL / GVCN lớp em) + ứng viên (GV dạy kỹ năng của Case ở lớp + GVCN). */
     doiChu: doiChuCua(p, caseId),
     /** N157: đủ 3 PA đang chạy → lý do (nút "+ Thêm PA" tắt, nói lý do); còn chỗ → null. Máy chủ chặn cùng điều kiện (`recordIntervention`). */
-    themPaChan: soPaChay >= TOI_DA_PA_CHAY ? LY_DO_DU_PA : null,
+    themPaChan: soPaChay >= TOI_DA_PA_CHAY ? LY_DO_DU_PA : c.status === 'done' && !coTheMoLaiCase(p, c) ? LY_DO_NHO_MO_LAI : null,
     /** N157: "n / 3 PA đang chạy" ở đầu khối PA — cùng số với `themPaChan`. */
     paChay: { n: soPaChay, toiDa: TOI_DA_PA_CHAY },
     /** Case mở song song có chủ ý với một Case khác cùng hạng mục. */
@@ -5085,6 +5088,7 @@ export const caseCuaPa = (paId: number): number | null => (db().prepare('SELECT 
 /** RKC-2b: thao tác đảo kết quả PA trên Case đã hoàn thành → hỏi một câu rồi Mở lại (các) Case đó trong giao dịch của nơi gọi. */
 function moLaiCaseXong(p: Principal, caseIds: readonly number[], cau: Parameters<typeof canXacNhan>[0]): void {
   if (!caseIds.length) return;
+  if (caseIds.some((id) => !coTheMoLaiCase(p, loadCase(id)))) throw forbidden(LY_DO_NHO_MO_LAI);
   canXacNhan(cau, undefined, 'Mở lại và lưu');
   for (const id of new Set(caseIds)) moLaiCase(p, id);
 }
