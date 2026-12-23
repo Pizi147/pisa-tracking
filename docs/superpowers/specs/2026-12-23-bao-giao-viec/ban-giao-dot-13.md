@@ -219,7 +219,15 @@ Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp
 - Đổi về đúng GV cũ khi việc bàn giao còn mở: việc bị huỷ mà chuông "Việc mới · Bàn giao" còn nằm lại. Sửa ở `phanCongGv.ts` (`loHetViec`), ca kiểm "đổi F → C" ở `prBanGiaoGv`.
 - Hạn Bàn giao của GV bộ môn ở hộp Chuyển lớp, Bước tiếp, Chốt Cuối khoá: trước lấy theo phiếu GVCN chưa xác nhận, nay theo việc môn đang mở của chính GV đó (phiếu cũ GVCN đã xác nhận mà môn chưa ghi vẫn giữ hạn cũ; hạn Quản lý đặt tay thắng). `hanMonDangMo` (`banGiao.ts`) đọc lại đúng hàm việc thật `viecBanGiao`. Tốn thêm 2 câu ở hai đường xem trước, không tăng quá trần dòng đọc.
 - Màu câu lỗi trong hộp dùng biến không tồn tại (`--late`), đã sửa.
+- Gộp Đợt 19: chỉ vướng dòng import ở `phanCongGv.ts`, giữ cả hai bên.
 - Đã bấm tuần xa ở Lộ trình mới (W3 JAN 2027) và Head duyệt đề xuất (W2 MAR 2027): lưu được, việc sinh đúng tuần.
+
+## Để bấm thử cuối (N392, sau khi chủ SP duyệt Đợt 13 và 14)
+
+- Head đổi GV C → F rồi đổi về C: C chỉ còn tin "được phân công lớp", không còn chuông Bàn giao; Hoàn tác thì việc và chuông trở lại.
+- Chuyển lớp cho HV của lớp có phiếu cũ GVCN đã xác nhận mà GV bộ môn chưa ghi: hộp có hai dòng Bàn giao khác hạn; GV bộ môn mở Công việc thấy đúng hạn đó.
+- Chốt Cuối khoá ở lớp có phiếu cũ như trên: hạn ở hộp = hạn ở Công việc của từng GV.
+- Lưu phân công nhiều ô ở màn 1280 × 720: phần giữa cuộn, hai nút luôn thấy.
 
 ## Còn lại của đợt
 
