@@ -1,4 +1,5 @@
 /* Tệp thuần (không React, không .tsx) — kiểm máy chủ CVM2b-10 nạp thẳng. Hook tải "Đã hoàn thành": `useDaXong.ts`. */
+import { chiaMucTab, chiaTuanXong } from '../../../../shared/domain/index.ts';
 /**
  * VX-WEB (PTA 02/12): mục "Vừa xong" = việc vừa xong TRONG PHIÊN (dải đã hết, trước — mới nhất) + việc máy chủ trả (chỉ khi mở mục)
  * thuộc đúng tab (`loc`), bỏ khoá đã có — việc vừa lưu chưa kịp vào bản máy chủ không biến mất / nhấp nháy. `may` null = chưa tải.
@@ -6,4 +7,60 @@
 export function gopVuaXong<T extends { key: string }>(phien: readonly T[], may: readonly T[] | null, loc: (x: T) => boolean): T[] {
   const co = new Set(phien.map((x) => x.key));
   return [...phien, ...(may ?? []).filter((x) => !co.has(x.key) && loc(x))];
+}
+
+/** N377: lọc Trạng thái (`tt=`) — không có trên địa chỉ = Tất cả. */
+export type TrangThaiCv = 'chua' | 'da' | 'tat';
+export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'chua' ? tt : 'tat');
+
+type Muc<T> = { key: string; label: string; items: T[]; quaHan: number };
+/**
+ * Mục đang vẽ = việc chưa xong (`mucs`, giữ nguyên thứ tự) + việc đã xong (`ganDay`) ở cuối.
+ * N337: Mọi việc — Đã hoàn thành: Tuần này · Tuần trước · Trước đó; Tất cả: việc đang làm theo hạn, rồi một mục Đã hoàn thành (mới xong trước).
+ */
+export function ghepMucXong<T extends { key: string; xong?: string | null }>(mucs: readonly Muc<T>[], ganDay: readonly T[], tt: TrangThaiCv, tab: string, homNay: string, nhanXong: string): Muc<T>[] {
+  const goc = tt === 'da' ? [] : [...mucs];
+  if (!ganDay.length) return goc;
+  if (tab === 'tat-ca') return (tt === 'da' ? chiaTuanXong(ganDay as any, homNay) : [...goc, { key: 'xong-het', label: nhanXong, items: chiaTuanXong(ganDay as any, homNay).flatMap((m) => m.items), quaHan: 0 }]) as Muc<T>[];
+  const moi = (chiaMucTab(ganDay as any) as unknown as Muc<T>[]).map((m) => ({ ...m, items: [...m.items].sort((a, b) => (b.xong ?? homNay).localeCompare(a.xong ?? homNay)) }));
+  /* Thứ tự mục: như `chiaMucTab` của cả hai phần (một dòng đại diện mỗi mục). */
+  const thuTuMuc = chiaMucTab([...goc, ...moi].map((m) => m.items[0]) as any).map((m) => m.key);
+  return thuTuMuc.map((k) => {
+    const a = goc.find((m) => m.key === k), b = moi.find((m) => m.key === k);
+    return { ...(a ?? b)!, items: [...(a?.items ?? []), ...(b?.items ?? [])], quaHan: a?.quaHan ?? 0 };
+  });
+}
+
+/** N377: số đã xong theo nhóm = máy chủ đếm (`dem`) + việc vừa xong trong phiên mà bản đó chưa đếm (`daCo` = việc của phiên lúc bản bắt đầu tải). */
+export function congDemPhien<T extends { key: string }>(dem: Record<string, number>, phien: readonly T[], daCo: ReadonlySet<string>, nhom: (x: T) => string, so: (x: T) => number): Record<string, number> {
+  const them = phien.filter((x) => !daCo.has(x.key));
+  if (!them.length) return dem;
+  const ra = { ...dem };
+  for (const x of them) ra[nhom(x)] = (ra[nhom(x)] ?? 0) + so(x);
+  return ra;
+}
+
+/** Có việc rời danh sách mà phiên này không làm (lưu một việc làm xong luôn việc khác, người khác vừa làm xong) → bản Đã hoàn thành thiếu nó, phải tải lại. */
+export const matNgoaiPhien = (truoc: ReadonlySet<string>, nay: ReadonlySet<string>, phien: ReadonlySet<string>): boolean => [...truoc].some((k) => !nay.has(k) && !phien.has(k));
+
+type BanDx<T> = { trang: T; daCo: ReadonlySet<string>; luc: number; /** đã lưu việc sau khi tải: trang đang mở vẫn dùng (việc vừa xong có sẵn trong phiên), lần vào trang sau thì bỏ */ cu: boolean; canTai: boolean };
+const HET_MS = 5 * 60_000;   // như `MOI_MY_WORK_MS`
+const GIU_TOI_DA = 40;
+/** N377: các lượt Đã hoàn thành đã tải, theo đường — lưu một việc hay quay lại nhóm vừa xem không gọi lại máy chủ. */
+export function taoKhoDx<T>() {
+  const m = new Map<string, BanDx<T>>();
+  return {
+    lay: (duong: string): BanDx<T> | null => m.get(duong) ?? null,
+    canTai: (duong: string): boolean => m.get(duong)?.canTai ?? true,
+    cat(duong: string, trang: T, daCo: ReadonlySet<string>, luc: number) {
+      m.delete(duong);
+      m.set(duong, { trang, daCo, luc, cu: false, canTai: false });
+      if (m.size > GIU_TOI_DA) m.delete(m.keys().next().value as string);
+    },
+    danhDauCu() { for (const b of m.values()) b.cu = true; },
+    /** Bản cũ còn hiện trong lúc chờ bản mới. */
+    taiLai() { for (const b of m.values()) b.canTai = true; },
+    vaoTrang(luc: number) { for (const [k, b] of m) if (b.cu || b.canTai || luc - b.luc >= HET_MS) m.delete(k); },
+    xoa() { m.clear(); },
+  };
 }
