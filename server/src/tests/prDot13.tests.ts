@@ -289,4 +289,107 @@ export async function runPrDot13Tests(t: any) {
     cases.suaCase(P.mbManager, c, { nhom: nhomCua(kn), summary: 'Hổng phần nghe số và tên riêng' });
     assert(loiCau(() => cases.recordIntervention(P.mbManager, c, PA_MOI)) === 'ok', 'có mô tả thì thêm được');
   }));
+
+  // ------------------------------------------------------------------ Việc 6 · các mục nhỏ (N362)
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const dnbMod: any = await import('../yThuc/deNghiBo.ts');
+  const gvMod: any = await import('../worklist/giaoViec.ts');
+  const tcMod: any = await import('../worklist/tuyenChinh.ts');
+  const lich: any = await import('../fasttrack/skillSchedule.ts');
+  check('N362 mục 4 · thẻ Chờ duyệt còn hạn vào Sắp tới của Nhắc việc: từ mai tới ngày thứ 7, không kể hôm nay, quá hạn, không hạn, thẻ chỉ để biết', thu(() => {
+    const the = (loai: string, han: string | null) => ({ loai, phanLoai: dm.LOAI_YC_META[loai].phanLoai, hanDuyet: han });
+    const quyet = 'de_xuat_pa', biet = dm.LOAI_YEU_CAU.find((l: string) => dm.LOAI_YC_META[l].kieuNut === 'nhac');
+    const r = dm.demHop([the(quyet, addDays(TODAY, -1)), the(quyet, TODAY), the(quyet, addDays(TODAY, 1)), the(quyet, addDays(TODAY, 6)), the(quyet, addDays(TODAY, 7)), the(quyet, null), the(biet, addDays(TODAY, 1))], TODAY);
+    assert(r.toi === 2 && r.homNay === 1 && r.quaHan === 1, JSON.stringify(r));
+    const q = paCho(true);
+    conn.prepare("UPDATE case_interventions SET approval_state = 'pending' WHERE id = ?").run(q.id);   // thẻ sống
+    conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, nguoi_xin, trang_thai, tao_luc, han_duyet) VALUES ('de_xuat_pa', 'hoc-thuat', 'intervention', ?, ?, ?, 'cho', ?, ?)`)
+      .run(q.id, q.sid, q.own, `${TODAY}T03:00:00.000Z`, addDays(TODAY, 2));
+    xoaNho(); const sau = yc.demYeuCau(P.admin).toi; conn.prepare('DELETE FROM yeu_cau_duyet WHERE doi_tuong_id = ? AND loai = ?').run(q.id, 'de_xuat_pa'); xoaNho();
+    assert(sau === (yc.demYeuCau(P.admin).toi ?? -1) + 1, `số ở /yeu-cau/dem: ${sau}`);
+  }));
+  check('N362 mục 10 · GV gửi "Giữ PA khác quy chế": mỗi Head của HV đúng một chuông "Việc mới", người gửi không có; Rút thì chuông tự ẩn', thu(() => {
+    const q = paCho(true);
+    conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, ?, 'PA của GV đang chạy', 'started', ?, ?, ?, ?)`)
+      .run(q.case_id, q.kind === 'tutor' ? 'teaching_adjust' : 'tutor', q.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
+    xoaNho(); sosAuto.giuPaGv(q.gv, q.id, {}); xoaNho();
+    const the = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_id = ? AND trang_thai = 'cho'", q.id);
+    assert(the, 'phải có thẻ chờ Head');
+    const tin = all("SELECT user_id u, title, kind FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ?", the.id);
+    const head = P.mbManager.userId;
+    assert(tin.filter((x) => x.u === head).length === 1 && !tin.some((x) => x.u === q.own) && new Set(tin.map((x) => x.u)).size === tin.length, JSON.stringify(tin));
+    assert(tin.every((x) => x.kind === 'giao_viec' && x.title.startsWith('Việc mới · Duyệt PA khác quy chế · ')), tin[0].title);
+    assert(tin.length > 0 && one("SELECT dedup_key k FROM notifications WHERE entity_type = 'yeu_cau_duyet' AND entity_id = ? LIMIT 1", the.id).k === `duyet-yt:${the.id}`, 'khoá chung với các thẻ khác: thẻ hết chờ thì chuông chưa đọc tự ẩn (N279 ②)');
+  }));
+  check('N362 mục 9 · Head từ chối "Giữ PA khác quy chế": PA quy chế chạy và mang dấu Head từ chối tới khi nội dung được viết lại', thu(() => {
+    const q = paCho(true);
+    conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, status, performer_user_id, started_date, action_due, created_at) VALUES (?, ?, 'PA của GV đang chạy', 'started', ?, ?, ?, ?)`)
+      .run(q.case_id, q.kind === 'tutor' ? 'teaching_adjust' : 'tutor', q.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
+    xoaNho(); sosAuto.giuPaGv(q.gv, q.id, {}); xoaNho();
+    const the = one("SELECT id FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_id = ? AND trang_thai = 'cho'", q.id).id;
+    yc.tuChoiYeuCau(P.mbManager, the, 'HV cần đúng PA quy chế'); xoaNho();
+    const pa = () => { xoaNho(); return cases.caseDetail(P.mbManager, q.case_id).interventions.find((x: any) => x.id === q.id); };
+    const x = pa();
+    assert(x.status === 'started' && x.doiPa?.trangThai === 'tu_choi' && x.doiPa.giuPaGv === true && x.doiPa.lyDoTuChoi === 'HV cần đúng PA quy chế', JSON.stringify([x.status, x.doiPa]));
+    cases.suaPa(P.mbManager, q.id, { soBuoi: undefined, description: 'Nghe chép số và tên riêng 15 phút mỗi ngày' });
+    assert(pa().doiPa === null, 'viết lại nội dung xong thì dấu phải hết');
+  }));
+  check('N362 mục 11 · Từ chối chung "Đề xuất PA": khác kỹ năng hoặc khác lớp thì máy chủ trả 400, không đụng thẻ nào; Writing 1 và 2 là một kỹ năng; Duyệt chung như cũ', thu(() => {
+    const t0 = (kyNang: string | null, lopId: number | null) => ({ loai: 'de_xuat_pa', lopId, duLieu: { kyNang } });
+    assert(dm.tuChoiChungDuoc([t0('writing1', 1), t0('writing2', 1), t0('writing', 1)]) && !dm.tuChoiChungDuoc([t0('reading', 1), t0('listening', 1)]) && !dm.tuChoiChungDuoc([t0('reading', 1), t0('reading', 2)]), 'luật dùng chung');
+    assert(dm.tuChoiChungDuoc([{ loai: 'doi_han', lopId: 1 }, { loai: 'doi_han', lopId: 2 }]), 'loại khác không đổi');
+    const ds = all(`SELECT iv.id, sc.category kn, sc.student_id sid, sc.owner_user_id own FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.status != 'done' AND iv.approval_state IS NULL ORDER BY iv.id`);
+    const m = ds[0], cung = ds.find((x) => x.id !== m.id && x.kn === m.kn), khac = ds.find((x) => x.kn !== m.kn && !/^writing/.test(x.kn));
+    assert(cung && khac, 'seed thiếu PA cùng / khác kỹ năng');
+    const the = (x: any, lop: number) => Number(conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, lop_id, nguoi_xin, trang_thai, tao_luc) VALUES ('de_xuat_pa', 'hoc-thuat', 'intervention', ?, ?, ?, ?, 'cho', ?)`)
+      .run(x.id, x.sid, lop, x.own, `${TODAY}T03:00:00.000Z`).lastInsertRowid);
+    for (const x of [m, cung, khac]) conn.prepare("UPDATE case_interventions SET approval_state = 'pending', needs_approval = 1, status = 'planned' WHERE id = ?").run(x.id);
+    const a = the(m, L), b = the(cung, L), c = the(khac, L);
+    const tc = (ids: number[]) => ma(() => yc.tuChoiNhieu(P.admin, ids, 'Chưa đủ căn cứ duyệt'));
+    assert(tc([a, c]) === 400, `khác kỹ năng: ${tc([a, c])}`);
+    conn.prepare('UPDATE yeu_cau_duyet SET lop_id = ? WHERE id = ?').run(classId('MB FT 102'), b);
+    assert(tc([a, b]) === 400, 'khác lớp');
+    assert([a, b, c].every((i) => one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', i).t === 'cho'), 'thẻ bị đụng');
+    conn.prepare('UPDATE yeu_cau_duyet SET lop_id = ? WHERE id = ?').run(L, b);
+    xoaNho(); const r = yc.tuChoiNhieu(P.admin, [a, b], 'Chưa đủ căn cứ duyệt');
+    assert(r.ok.length === 2, JSON.stringify(r));
+  }));
+  check('N362 mục 7 · Đề nghị bỏ đang chờ: khối việc báo để ô Hạn ghi "chờ duyệt Đề nghị bỏ"; Rút thì hết', thu(() => {
+    const x = all(`SELECT x.id, ta.user_id u FROM sos_coordination_actions x JOIN enrollments e ON e.student_id = x.student_id AND e.status = 'active'
+      JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active' WHERE x.status = 'pending' AND x.preset = 1 ORDER BY x.id`)
+      .find((r) => ma(() => dnbMod.deNghiBo(loadPrincipal(r.u), r.id, { reasonCode: Object.keys(dm.COORDINATION_REMOVE_REASON_LABEL)[0], reasonText: 'PH đã gặp Head rồi' })) === 'ok');
+    assert(x, 'seed thiếu bước đề nghị bỏ được');
+    const xem = () => { xoaNho(); return gvMod.xemGiaoViec(P.admin, 'phoi_hop', x!.id); };
+    assert(xem().choBo === true && xem().hanChon, JSON.stringify([xem().choBo, xem().hanChon]));
+    yc.rutYeuCau(loadPrincipal(x!.u), one("SELECT id FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND doi_tuong_id = ? AND trang_thai = 'cho'", x!.id).id);
+    assert(!xem().choBo, 'rút rồi vẫn báo chờ');
+  }));
+  check('N362 mục 15 · xoá hết điểm của kỹ năng thì về "chưa thi" (Writing: cả hai Task); người đã bấm xác nhận đã thi thì giữ; gõ lại thì đã thi', thu(() => {
+    const a = lichSu();
+    conn.prepare('DELETE FROM learning_cycles WHERE student_id = ? AND seq > 50').run(a.student_id);
+    conn.prepare("UPDATE learning_cycles SET status = 'active', ended_at = NULL WHERE id = ?").run(a.cycle_id); xoaNho();
+    const tt0 = (k: string) => one('SELECT sit_status s FROM attempt_skills WHERE attempt_id = ? AND skill = ?', a.id, k).s;
+    const luu = (k: string, v: any) => { xoaNho(); att.saveScore(P.mbManager, a.id, k, v); xoaNho(); };
+    const trong = { rawScore: null, criteria: [null, null, null, null] };
+    assert(tt0('listening') === 'sat' && tt0('writing') === 'sat', 'seed phải đã thi');
+    luu('listening', trong); assert(tt0('listening') === 'scheduled', `xoá điểm: ${tt0('listening')}`);
+    luu('listening', { rawScore: 30 }); assert(tt0('listening') === 'sat', 'gõ lại');
+    luu('writing1', trong); assert(tt0('writing') === 'sat', 'còn Task 2');
+    luu('writing2', trong); assert(tt0('writing') === 'scheduled', 'xoá cả hai Task');
+    luu('listening', trong);
+    lich.setSitStatus(P.mbManager, a.id, 'listening', 'sat', null);
+    luu('listening', { rawScore: 30 }); luu('listening', trong);
+    assert(tt0('listening') === 'sat', 'người đã xác nhận đã thi');
+  }));
+  check('N362 · Đang theo dõi: việc chính của một HV trả tên HV và mã lớp riêng, việc nhiều HV thì không', thu(() => {
+    const em = all("SELECT student_id id, s.full_name ten FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' ORDER BY 1 LIMIT 3", L);
+    const cn = one('SELECT branch_id b, code FROM classes WHERE id = ?', L);
+    const tao = (khoa: number, hv: any[]) => tcMod.taoViecChinh('lo_trinh_moi', [{ khoa, boi: P.admin.userId, tieuDe: `Lộ trình mới · ${hv.length === 1 ? hv[0].ten : `${cn.code} · ${hv.length} HV`}`, moTa: 'x', cn: cn.b, lop: L, hv: hv.map((h) => h.id), han: addDays(TODAY, 7) }]).get(khoa);
+    const mot = tao(990001, [em[0]]), hai = tao(990002, [em[1], em[2]]);
+    const dong = (p: any, id: number) => { xoaNho(); return gvMod.viecTheoDoi(p).nhom.flatMap((g: any) => g.mo).find((d: any) => d.loai === 'van_hanh' && d.refId === id); };
+    const dung = (p: any, ai: string) => { const d = dong(p, mot); assert(d && d.studentName === em[0].ten && d.classCode === cn.code, `${ai}: ${d && [d.studentName === em[0].ten, d.classCode]}`); const h = dong(p, hai); assert(h && h.studentName === null, `${ai}: việc 2 HV`); };
+    dung(P.mbManager, 'theo dõi mặc định');
+    for (const i of [mot, hai]) conn.prepare("INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('van_hanh', ?, ?, 'tay', ?, ?)").run(i, P.mbManager.userId, P.admin.userId, TODAY);
+    dung(P.mbManager, 'thêm tay');
+  }));
 }

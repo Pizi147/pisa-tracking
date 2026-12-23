@@ -2878,6 +2878,16 @@ export function saveScore(
         action: 'skill_sit_status', field: assessed, oldValue: 'scheduled', newValue: 'sat',
         reason: 'Suy từ việc đã có điểm', actor: p.userId,
       });
+    } else if (matHet && !ltCu && scheduleRow.sit_status === 'sat') {
+      /* N362 mục 15: xoá hết điểm của kỹ năng (Writing: cả hai Task) → về "chưa thi", trừ khi lần đổi sang "đã thi" gần nhất là người bấm xác nhận (không phải máy suy từ điểm). */
+      const oKn = entrySkillsOf(assessed);
+      const con = conn.prepare(`SELECT 1 FROM assessment_scores WHERE attempt_id = ? AND skill IN (${oKn.map(() => '?').join(',')}) AND (band IS NOT NULL OR raw_score IS NOT NULL) LIMIT 1`).get(attemptId, ...oKn);
+      const xn = con ? undefined : conn.prepare(`SELECT new_value AS moi, reason AS ly FROM attempt_schedule_history WHERE attempt_id = ? AND action = 'skill_sit_status' AND field = ? ORDER BY id DESC LIMIT 1`)
+        .get(attemptId, assessed) as { moi: string; ly: string | null } | undefined;
+      if (!con && !(xn?.moi === 'sat' && xn.ly !== 'Suy từ việc đã có điểm' && xn.ly !== 'Nhập điểm')) {
+        conn.prepare(`UPDATE attempt_skills SET sit_status = 'scheduled', updated_at = ? WHERE id = ?`).run(nowIso(), scheduleRow.id);
+        logSchedule(attemptId, { action: 'skill_sit_status', field: assessed, oldValue: 'sat', newValue: 'scheduled', reason: 'Đã xoá hết điểm', actor: p.userId });
+      }
     }
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     /* N363: ô xoá trắng ở lộ trình đã kết thúc rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) vẫn là SỬA điểm cũ, dù lượt vừa về "chờ điểm". */

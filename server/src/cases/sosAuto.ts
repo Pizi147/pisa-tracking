@@ -7,7 +7,7 @@ import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
-import { addJourney, notify, writeAudit } from '../platform/audit.ts';
+import { addJourney, baoHeadDuyet, notify, writeAudit } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
@@ -271,6 +271,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
       const id = taoYeuCau(conn, { loai: 'giu_pa_gv', doiTuongLoai: 'intervention', doiTuongId: q.id, hocVienId: q.sid, nguoiXin: p.userId, lyDo,
         duLieu: { paGv: ds.map((g) => g.id), kindQ: q.kind, kindG: ds[0].kind } });
       if (id == null) throw badRequest('Đã gửi Head duyệt rồi.');
+      baoHeadDuyet(id, p.userId, q.sid, 'PA khác quy chế');   // N362
       conn.prepare('UPDATE case_interventions SET superseded_by = ?, updated_at = ? WHERE id = ?').run(ds[0].id, nowIso(), q.id);
       dongBoTrangThaiCase(q.case_id);
       writeAudit({ actorUserId: p.userId, action: 'case.plan.giu_pa_gv', entityType: 'case_intervention', entityId: q.id, entityLabel: `Case ${q.case_id} · ${q.kind}`,

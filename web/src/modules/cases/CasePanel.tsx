@@ -1194,6 +1194,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
     <LichSuGap so={soNhatKy} tieuDe={t('Nhật ký')} className="mt-2"><div className="px-3 py-2"><NhatKyPa pa={iv} ketQua={ketQua} /></div></LichSuGap>
   );
 
+  /* N362 mục 9: Head từ chối "Giữ PA" → bấm dòng là mở ngay ô Nội dung. */
+  const vietLai = nut.sua ? () => { setMo(true); setForm(null); setSua('noiDung'); } : undefined;
+
   const xoaNut = theXoa ? (
     <span className="cho-xoa w-full"><span><b>{t('Chờ Head duyệt xoá PA')}</b> · {t('gửi {ngay}', { ngay: ngan(theXoa.taoLuc) })} · {t('PA vẫn chạy')}</span>
       {theXoa.nguoiXinId === toi && <span className="phai"><RutLai id={theXoa.id} onXong={lamMoi} /></span>}</span>
@@ -1237,7 +1240,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             {fSua && <> · <button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => setForm({ suaKq: fSua.id })}>{t('Sửa')}</button></>}</p>
         </div>
       )}
-      {!mo && <DongDoiPaGon iv={iv} data={data} ngan={ngan} onDoi={lamMoi} />}
+      {!mo && <DongDoiPaGon iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} />}
       {mo && (
         <div className="pa-than">
           {/* Chủ SP 02/12 (ảnh Ghi Mini Test): đang ghi Mini Test → không câu giải thích PA (mở thẻ / Sửa PA vẫn đọc đủ). */}
@@ -1251,7 +1254,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
           {(!formHien || (xemPa && ghiKq)) && <>
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}
             {vw.canApprove && iv.yeuCau && (iv.yeuCau.loai === 'de_xuat_pa' || iv.yeuCau.loai === 'giu_pa_gv') && <div className="pt-2.5"><TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} /></div>}
-            <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} /></div>
+            <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} /></div>
             {fld}{laTutor && fGan && <KetQuaDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome)} fGan={fGan} homNay={homNay} ngan={ngan}
               onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{nhatKy}
             {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
@@ -1308,16 +1311,22 @@ function KetQuaDaGhi({ ds, fGan, homNay, ngan, onSua, lamMoi }: { ds: any[]; fGa
 const abBuoi = (a: number, b: number | null | undefined) => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a }));
 
 /** Thẻ gập: đề xuất đổi PA đang chờ vẫn thấy ("Chờ duyệt đổi PA → …") — mở thẻ thấy đủ + Rút. */
-function DongDoiPaGon({ iv, ngan }: { iv: any; data: CaseDetail; ngan: (d: string | null | undefined) => string; onDoi: () => void }) {
+function DongDoiPaGon({ iv, ngan, onViet }: { iv: any; data: CaseDetail; ngan: (d: string | null | undefined) => string; onDoi: () => void; onViet?: () => void }) {
   const d = iv.doiPa as { trangThai: 'cho' | 'tu_choi'; loaiMoi: string; guiLuc: string; giuPaGv?: boolean } | null;
   if (!d) return null;
   const tenMoi = dich(INTERVENTION_KIND_LABEL[d.loaiMoi as keyof typeof INTERVENTION_KIND_LABEL] ?? d.loaiMoi);
   return (
     <p className="m-0 px-3.5 pb-2 text-[13px] text-slate-300">
       {d.trangThai === 'cho' ? <>{d.giuPaGv ? <>{t('Chờ Head duyệt')} · {t('Giữ')}</> : <>{t('Chờ duyệt đổi PA')} →</>} <b className="font-semibold text-slate-100">{tenMoi}</b> · {t('gửi {ngay}', { ngay: ngan(d.guiLuc) })}</>
-        : <b className="font-semibold text-late">{t('Head từ chối đổi PA')}</b>}
+        : d.giuPaGv ? <VietLaiPa onViet={onViet} /> : <b className="font-semibold text-late">{t('Head từ chối đổi PA')}</b>}
     </p>
   );
+}
+
+/** N362 mục 9: Head từ chối "Giữ PA khác quy chế" — PA quy chế chạy với nội dung mẫu, chờ người dạy viết lại (dấu hết khi nội dung đổi). */
+function VietLaiPa({ onViet }: { onViet?: () => void }) {
+  return <><b className="font-semibold text-late">{t('Head từ chối')}</b> · {onViet
+    ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={onViet}>{t('viết lại nội dung')}</button> : t('viết lại nội dung')}</>;
 }
 
 /**
@@ -1450,7 +1459,7 @@ function DaiVuaDoi({ x, onHoanTac, onSua }: { x: VuaDoiPa; onHoanTac?: (o?: ODaC
  * OV-13b (mockup OV-13 §8): dòng "Đề xuất PA khác" dưới PA gốc — chờ: "Chờ duyệt đổi PA → Tăng cường bài tập · PA gốc vẫn chạy · gửi … · QL hạn …" +
  * Rút (người gửi) / thẻ duyệt tại chỗ (QL); bị từ chối: "QL từ chối đổi PA: “…”" + Đề xuất lại (form ngay dưới).
  */
-function DongDoiPa({ iv, data, ngan, onDoi }: { iv: any; data: CaseDetail; ngan: (d: string | null | undefined) => string; onDoi?: () => void }) {
+function DongDoiPa({ iv, data, ngan, onDoi, onViet }: { iv: any; data: CaseDetail; ngan: (d: string | null | undefined) => string; onDoi?: () => void; onViet?: () => void }) {
   const d = iv.doiPa as { trangThai: 'cho' | 'tu_choi'; paMoiId: number; loaiMoi: string; guiLuc: string; hanDuyet: string | null; lyDoTuChoi: string | null; yeuCauId: number; laNguoiGui: boolean;
     /** SOS-TAM-PA: GV giữ PA của mình khác PA quy chế — quá hạn QL chưa trả lời thì chốt theo GV. */ giuPaGv?: boolean; lyDo?: string } | null;
   const [busy, setBusy] = useState(false);
@@ -1479,6 +1488,7 @@ function DongDoiPa({ iv, data, ngan, onDoi }: { iv: any; data: CaseDetail; ngan:
       </div>
     );
   }
+  if (d.giuPaGv) return <p className="m-0 text-[13px] text-slate-300"><VietLaiPa onViet={onViet} />{d.lyDoTuChoi ? ` · “${d.lyDoTuChoi}”` : ''}</p>;
   return (
     <div className="flex flex-col gap-2">
       <p className="m-0 text-[13px] text-slate-300">

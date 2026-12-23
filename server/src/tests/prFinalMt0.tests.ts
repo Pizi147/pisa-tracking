@@ -278,7 +278,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const cyc = get(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id;
       assert(pa.every((x) => x.cycle_id === cyc) && m.cycle_id === cyc, 'lộ trình');
       assert(pa.every((x, i) => x.performer_user_id === GVS[i % 3]), pa.map((x) => x.performer_user_id).join());
-      assert(pa[0].description === `Bổ trợ miễn phí · 1 buổi · trong tuần W3 JAN. Tuần này HV có ${pa.length} buổi bổ trợ.`, pa[0].description);
+      assert(pa[0].description === `Bổ trợ miễn phí · 1 buổi · trong tuần W3 JAN. Tuần này đã đủ ${pa.length} buổi.`, pa[0].description);
       assert(tuanMt0(sid) === '2027-01-18', `MT0 ${tuanMt0(sid)}`);
       const chuong = conn.prepare(`SELECT user_id u, title FROM notifications WHERE kind = 'bo_tro_mien_phi' AND entity_id = ?`).all(sid) as any[];
       assert(chuong.some((x) => x.u === GVS[1]) && !chuong.some((x) => x.u === GVS[3] || /Mang theo/.test(x.title)), JSON.stringify(chuong));
@@ -297,7 +297,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       nhap(b, { [mon[0]]: 72, [mon[1]]: 50, [mon[2]]: 52, [mon[3]]: 50 });
       assert(paCua(a).map((x) => x.so_buoi).join() === '1,2,1,2' && mts(a)[0].so_buoi === 6, buoi(a));
       assert(paCua(b).map((x) => x.so_buoi).join() === '2,2,2' && mts(b)[0].so_buoi === 6, buoi(b));
-      assert(paCua(a).every((x) => /Tuần này HV có 6 buổi/.test(x.description)), paCua(a)[0].description);
+      assert(paCua(a).every((x) => /Tuần này đã đủ 6 buổi\./.test(x.description)), paCua(a)[0].description);
     });
   });
 

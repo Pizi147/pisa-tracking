@@ -2605,7 +2605,7 @@ export function caseDetail(p: Principal, caseId: number) {
   for (const y of conn.prepare(`SELECT ${COT_THE}, iv.kind AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
       WHERE y.loai = 'de_xuat_pa' AND y.doi_tuong_loai = 'intervention' AND iv.case_id = ? AND json_extract(y.du_lieu, '$.thayPaId') IS NOT NULL
       UNION ALL SELECT ${COT_THE}, json_extract(y.du_lieu, '$.kindG') AS kind_moi FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
-      WHERE y.loai = 'giu_pa_gv' AND y.trang_thai = 'cho' AND iv.case_id = ?
+      WHERE y.loai = 'giu_pa_gv' AND y.trang_thai IN ('cho', 'tu_choi') AND iv.case_id = ?
       ORDER BY id DESC`).all(caseId, caseId) as any[]) {
     if (y.loai === 'giu_pa_gv') { if (!doiPaCua.has(y.doi_tuong_id)) doiPaCua.set(y.doi_tuong_id, y); continue; }
     const d = duLieuDoiPa(y)!;
@@ -2738,8 +2738,10 @@ export function caseDetail(p: Principal, caseId: number) {
       doiPa: (() => {
         const y = doiPaCua.get(iv.id);
         if (!y || (y.trang_thai !== 'cho' && y.trang_thai !== 'tu_choi')) return null;
-        if (y.trang_thai === 'tu_choi' && iv.confirmed_at && iv.confirmed_at > (y.xu_ly_luc ?? '')) return null;   // đã xác nhận PA gốc sau khi bị từ chối
         const giu = y.loai === 'giu_pa_gv';
+        /* N362 mục 9: Head từ chối "Giữ PA" → máy tự cho PA quy chế chạy với nội dung mẫu; dấu hết khi nội dung được viết lại (sửa nội dung chỉ có sau khi PA chạy). */
+        if (giu && y.trang_thai === 'tu_choi' && (iv.status !== 'started' || (revs.get(iv.id) ?? []).some((r) => r.source !== 'confirm_edit' && r.before.description !== r.after.description))) return null;
+        if (!giu && y.trang_thai === 'tu_choi' && iv.confirmed_at && iv.confirmed_at > (y.xu_ly_luc ?? '')) return null;   // đã xác nhận PA gốc sau khi bị từ chối
         return { yeuCauId: y.id as number, trangThai: y.trang_thai as 'cho' | 'tu_choi',
           paMoiId: (giu ? JSON.parse(y.du_lieu ?? '{}').paGv?.[0] ?? null : y.doi_tuong_id) as number, loaiMoi: y.kind_moi as string,
           guiLuc: y.tao_luc as string, hanDuyet: (y.han_duyet ?? null) as string | null, lyDoTuChoi: (y.ly_do_tu_choi ?? null) as string | null,

@@ -10,6 +10,7 @@ import { t } from '../i18n/index.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { DiemHv } from './diemDong.ts';
 import { mucHan } from './hienThiNgay.ts';
+import { addDaysIso } from './sos.ts';
 import { hanTruocTuanVao } from './baoPhTvv.ts';
 
 export const PHAN_LOAI = ['hoc-thuat', 'y-thuc', 'lich-thi', 'thong-tin-hv', 'bao-len', 'cong-viec'] as const;
@@ -148,7 +149,9 @@ export function demHop(ds: readonly { loai: string; phanLoai: PhanLoai; hanDuyet
   const chip = demChip(quyet);
   /* PR-TB3: `homNay` = thẻ phải quyết hạn ĐÚNG hôm nay — dòng Chờ duyệt ở tab Hôm nay của Nhắc việc (quá hạn → Muộn). */
   /* N349: `ganHan` = thẻ phải quyết hạn trong 3 ngày, cùng mốc vàng của ngày hạn trên dòng. */
-  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, ganHan: quyet.filter((x) => !!x.hanDuyet && mucHan(x.hanDuyet, homNay) === 'sap').length, homNay: quyet.filter((x) => x.hanDuyet === homNay).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
+  return { chip, tong: quyet.length, quaHan: quyet.filter(qua).length, ganHan: quyet.filter((x) => !!x.hanDuyet && mucHan(x.hanDuyet, homNay) === 'sap').length, homNay: quyet.filter((x) => x.hanDuyet === homNay).length,
+    /* N362: `toi` = còn hạn, từ mai tới ngày thứ 7 — cùng khoảng "Sắp tới" của `chiaNhacViec`. */
+    toi: quyet.filter((x) => !!x.hanDuyet && x.hanDuyet > homNay && x.hanDuyet <= addDaysIso(homNay, 6)).length, deBiet: biet.length, deBietQuaHan: biet.filter(qua).length, baoLen: biet.length };
 }
 
 type ChonDuoc = { id: number; loai: string; hangLoat: boolean };
@@ -167,6 +170,13 @@ export function chonMot<T extends ChonDuoc>(ds: readonly T[], chon: ReadonlySet<
 export function chonHet<T extends ChonDuoc & { trangThai: string }>(ds: readonly T[], loai: string): Set<number> {
   return new Set(ds.filter((x) => x.loai === loai && x.hangLoat && x.trangThai === 'cho').slice(0, TRAN_HANG_LOAT).map((x) => x.id));
 }
+
+/** N362 mục 11: "Đề xuất PA" từ chối chung một lý do chỉ khi các thẻ cùng kỹ năng (Writing 1 / 2 = Writing) và cùng lớp; loại khác không đổi. Máy chủ và nút dùng chung. */
+export function tuChoiChungDuoc(ds: readonly { loai: string; lopId: number | null; duLieu?: { kyNang?: unknown } | null }[]): boolean {
+  if (ds[0]?.loai !== 'de_xuat_pa') return true;
+  return new Set(ds.map((x) => `${String(x.duLieu?.kyNang ?? '').replace(/^writing.*/, 'writing')}|${x.lopId ?? ''}`)).size === 1;
+}
+export const LOI_TU_CHOI_CHUNG = 'Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.';
 
 /** Kết quả hàng loạt một câu: "Đã duyệt 7/9 — 2 không có quyền". Lý do gom theo mã (PR-GVb G7). */
 /** Lỗi "thẻ đã được xử lý" (người khác chốt trước / thẻ chết tự đóng — máy chủ `quyetDinh`): web báo trung tính, không đỏ (chủ SP 07/11, mục 7). */
@@ -296,7 +306,7 @@ export type TheYeuCauDto = {
 
 /** PR-GVb (J5b): `cho` = thẻ PHẢI QUYẾT (= chip "Tất cả" = badge); `quaHan` = trong đó thẻ đỏ; `deBiet`/`deBietQuaHan` = thẻ Nhắc việc, KHÔNG cộng vào `cho` — xem `demHop`. */
 export type DemYeuCau = {
-  cho: number; quaHan: number; /** N349: thẻ phải quyết hạn trong 3 ngày (chỉ người duyệt). */ ganHan?: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
+  cho: number; quaHan: number; /** N349: thẻ phải quyết hạn trong 3 ngày (chỉ người duyệt). */ ganHan?: number; /** PR-TB3: thẻ phải quyết hạn hôm nay (chỉ người duyệt). */ homNay?: number; /** N362: thẻ phải quyết hạn từ mai tới ngày thứ 7 (chỉ người duyệt). */ toi?: number; baoLen: number; deBiet: number; deBietQuaHan: number; cuaToiCho: number; cuaToiTuChoi: number;
   /** PR-VAI-a (Q17): chip từng phân loại (thẻ phải quyết) — chỉ người duyệt. */
   chip?: Record<KhoaChip, number>;
   /** N210: chỉ khi hỏi `cuaToi` — số thẻ phải quyết MỌI chi nhánh trong quyền (công tắc tải hộp ở trang chi nhánh khác); `cho` chỉ đếm chi nhánh mình là Head. */

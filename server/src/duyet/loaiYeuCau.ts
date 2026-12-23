@@ -232,7 +232,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       sau: (yc) => apDungDoiPa(yc, 'tra'),
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT iv.id, iv.kind, iv.case_id, iv.description, sc.topic, a.attempt_no, a.kind AS attempt_kind, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
+      `SELECT iv.id, iv.kind, iv.case_id, iv.description, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.id IN (?)`),
@@ -245,7 +245,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         const moi = x ? tenLoaiPa(x.kind) : 'PA mới';
         return {
           tieuDe: `${doi.goc.chay ? 'Đổi PA' : 'PA khác'}${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
-          phu: phuPa(x?.kind, x),
+          phu: phuPa(x?.kind, x), duLieu: { kyNang: x?.category ?? null },
           dong: [
             `${goc}${doi.goc.chay ? '' : ' (quy chế, chưa chạy)'} → ${[moi, x?.nguoi_day].filter(Boolean).join(' · ')}`,
             ...(x?.description ? [`“${x.description}”`] : []),
@@ -259,7 +259,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const moTa = yc.ly_do || (x ? INTERVENTION_KIND_LABEL[x.kind as InterventionKind] ?? 'PA học thuật' : 'PA học thuật');
       return {
         tieuDe: `Đề xuất PA${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
-        phu: phuPa(x?.kind, x),
+        phu: phuPa(x?.kind, x), duLieu: { kyNang: x?.category ?? null },
         dong: [`${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${moTa}”`, ...(x ? [] : ['PA đã xoá'])],
         /* KHUNG-LOI (A1-09): hạn ghi NGÀY (chốt 19/10) — hạn kết quả đầu tiên của PA bắt đầu hôm nay, cùng hàm hạn kỳ PA (OV-12a). */
         neuDuyet: `PA bắt đầu hôm nay · ghi kết quả hai tuần một lần · hạn đầu ${ngay(hanKyGhiKetQua(ngu.homNay), ngu)}.`,
