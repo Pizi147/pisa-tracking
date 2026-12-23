@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { YThucTestKit } from './yThuc.tests.ts';
-import { catLoTrinh, tuanLoTrinh } from '../../../shared/domain/index.ts';
+import { boCaseLoTrinhKhac, catLoTrinh, tuanLoTrinh } from '../../../shared/domain/index.ts';
 
 export async function runHoSoCatLoTrinhTests(t: YThucTestKit) {
   const bang = (ten: string, co: unknown, phai: unknown) => t.check(`N373 Hành trình · ${ten}`, () => t.assert(JSON.stringify(co) === JSON.stringify(phai), `${JSON.stringify(co)} ≠ ${JSON.stringify(phai)}`));
@@ -28,6 +28,12 @@ export async function runHoSoCatLoTrinhTests(t: YThucTestKit) {
   bang('Lộ trình chưa có Mock Test: Case vào Đầu vào', xep([ca(1, '2026-10-01')], [], [], [{ khoa: 'vao', iso: '' }] as typeof moc).cua(1), 'vao');
   bang('Case có lượt không còn trong bảng (đã huỷ): theo ngày mở', xep([ca(1, '2026-10-01', [luot(9, '2026-09-28')])]).cua(1), 'mt2');
   bang('Case của lộ trình khác, Case đã huỷ không vào bảng', [xep([ca(1, '2026-10-01', [], { carriedOver: true })]).cua(1), xep([ca(1, '2026-10-01', [], { status: 'cancelled' })]).cua(1)], [null, null]);
+
+  /* Lộ trình Beginner đã xong, HV đang học Fast Track: Case Fast Track còn mở không vào bảng kỹ năng của Beginner. */
+  const hang = (category: string, ...c: [number, boolean][]) => ({ category, cases: c.map(([id, carriedOver]) => ({ id, carriedOver })) });
+  bang('Xem lộ trình cũ: chỉ Case của nó; hàng chỉ có vì Case lộ trình khác thì bỏ, hàng chuẩn thì giữ',
+    boCaseLoTrinhKhac([hang('listening', [1, true], [2, false]), hang('reading', [3, true]), hang('writing2', [4, true]), hang('speaking')], ['listening', 'reading', 'writing', 'speaking']).map((r) => [r.category, r.cases.map((c) => c.id)]),
+    [['listening', [2]], ['reading', []], ['speaking', []]]);
 
   const y = xep([], [vp(1, '2026-08-15'), vp(2, '2026-08-20'), vp(3, '2026-09-20'), vp(4, '2026-09-20', 6), vp(5, '2026-07-01')], [xl(11, '2026-09-02', [1, 2]), xl(12, '2026-09-25', [4]), xl(13, '2026-09-26', [3], 'thu_hoi')]);
   bang('Lần xử lý gom các vi phạm của nó, xếp vào khoảng Mock Test đang tính', y.yt('mt1'), 'xl11:1,2');

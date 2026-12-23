@@ -60,9 +60,9 @@ export async function runPrUxdTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ Task 4 · Hồ sơ HV điện thoại: thẻ Mock Test / Kết quả kiểm tra, hàng tab vừa màn
-  check('UXD (4) · hồ sơ HV: IeltsAttempts và RatioAttempts có nhánh điện thoại vẽ TheDong; HangTab px-2.5 · sm:px-3.5 (GD-4c, mockup v21 H1 `.tab` 10 / 14) + scrollIntoView', () => {
+  check('UXD (4) · hồ sơ HV: RatioAttempts có nhánh điện thoại vẽ TheDong; HangTab px-2.5 · sm:px-3.5 (GD-4c, mockup v21 H1 `.tab` 10 / 14) + scrollIntoView', () => {
     const sdp = doc('web/src/modules/students/StudentDetailPage.tsx');
-    for (const ten of ['IeltsAttempts', 'RatioAttempts']) {
+    for (const ten of ['RatioAttempts']) {
       const f = than(sdp, ten);
       assert(f.length > 0, `không thấy ${ten}`);
       assert(/useDienThoai\(\)/.test(f) && /<TheDong\b/.test(f), `${ten} thiếu nhánh điện thoại (useDienThoai + TheDong)`);

@@ -54,6 +54,18 @@ export function catLoTrinh<C extends CaseCat, V extends ViPhamCat, X extends XuL
   return o;
 }
 
+/**
+ * Đang xem lộ trình KHÔNG phải lộ trình hiện tại: bảng kỹ năng chỉ giữ Case của chính nó (máy chủ kèm Case còn mở của lộ trình khác, `carriedOver`).
+ * Hàng ngoài bộ kỹ năng của lộ trình (`chuan`) chỉ có vì Case đó thì bỏ theo.
+ */
+export function boCaseLoTrinhKhac<R extends { category: string; cases: readonly { carriedOver?: boolean }[] }>(rows: readonly R[], chuan: readonly string[]): R[] {
+  return rows.flatMap((r) => {
+    const cases = r.cases.filter((c) => !c.carriedOver);
+    if (cases.length === r.cases.length) return [r];
+    return cases.length || chuan.includes(r.category) ? [{ ...r, cases }] : [];
+  });
+}
+
 export type LtTuan = { id: number; startedAt: string | null; endedAt?: string | null };
 /**
  * Các tuần (thứ Hai) thuộc về một lộ trình, để bài trên lớp không đếm hai lần khi hai lộ trình nối sát ngày: tuần giao nhau thuộc lộ trình đang chạy vào thứ Hai của

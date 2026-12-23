@@ -1,5 +1,5 @@
 import {
-  duongDotTest, mondayOfDate, ngay, tuanLich, type LayLaiThi,
+  diemW12, duongDotTest, mondayOfDate, ngay, tuanLich, type LayLaiThi,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -19,7 +19,7 @@ export type SEx = { diem: number; tuan: string; tuanMa: string };
 /** Lượt kèm điểm từng ô + nhận xét MT (UI-CHART-D, `GET /students/:id`) — lớp thường: `skills` + `nguongDat`. */
 export type LuotD = Luot & {
   classId?: number | null; studentId?: number | null; mode?: string;
-  diemKn?: Record<string, number | null>; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
+  diemKn?: Record<string, number | null>; bands?: Record<string, number | null> | null; nhanXet?: Record<string, string>; doiKyNang?: string[]; /** N314 */ huyKn?: Record<string, number>;
   skills?: { skill: string; score: number | null; total: number | null }[] | null; nguongDat?: number;
 };
 /** Phần lộ trình chart D đọc (`cycle` của hồ sơ). */
@@ -74,7 +74,10 @@ export function duLieuKn({ kn, attempts, cy, sEx, homNay }: { kn: string; attemp
   const diem = attempts.filter((a) => a.status !== 'cancelled' && !!a.weekStart).flatMap((a): DongKn[] => {
     const tuan = mondayOfDate(a.weekStart!), mt0 = a.kind === 'mt0';
     const o = ratio ? a.skills?.find((x) => x.skill === kn) : null;
-    const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null) : a.diemKn?.[kn] ?? null;
+    /* PTA 12/11: W1 · W2 qua `diemW12` như Tổng kết lộ trình: lượt cũ chỉ có W gộp thì W ở cả hai ô, không mất điểm. */
+    const w = kn === 'writing1' ? 'w1' : kn === 'writing2' ? 'w2' : null;
+    const v = ratio ? (o?.score != null && o.total ? (100 * o.score) / o.total : null)
+      : w ? diemW12((x) => (x === 'writing' ? a.bands?.writing : a.diemKn?.[x]))[w] : a.diemKn?.[kn] ?? null;
     if (v === null && mt0 && tuan <= nay) return [];
     const kv = ratio ? (a.nguongDat != null ? a.nguongDat * 100 : null) : mt0 ? null : a.expectation;
     /* Vắng (dời / đang vắng) khác chưa có điểm (việc nhập còn nợ): hai chữ. */

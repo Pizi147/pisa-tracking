@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { taiTruoc, useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { ThanhTruocSau } from '../../ui/ThanhTruocSau.tsx';
-import { Card, DaiChiXem, Empty, ErrorState, Info, Level, Outcome, Skeleton, TargetText, Th} from '../../ui/ui.tsx';
+import { DaiChiXem, Empty, ErrorState, Info, Outcome, Skeleton, TargetText, Th} from '../../ui/ui.tsx';
 import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
 import type { SkillBoardRow } from '../cases/SkillBoard.tsx';
 import { KetLuanKhoa, MiniTestO } from './KetLuanKhoa.tsx';
@@ -25,7 +25,7 @@ import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTr
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, NHAN_VIEC_QUAN_LY, VAI_LEAD_TVV, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, VAI_LEAD_TVV, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
 import { DaiChoDuyet, DaiTamDung, DongThongTin, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -48,7 +48,7 @@ import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/Men
 import { NHAN_HOAN_TAC, hoanTacTrangThai, type LoaiHoanTac } from './hangLoatEm.ts';
 import { duongYThucHv, type YThucHocVien } from '../yThuc/kieu.ts';
 import { PhoiHopHocVien, StudentYThucSection } from '../yThuc/StudentYThucSection.tsx';
-import { attemptHref, fmtBand, skillLabel, sosTone, studentStatusLabel } from '../../lib/format.ts';
+import { attemptHref, fmtBand, skillLabel, studentStatusLabel } from '../../lib/format.ts';
 import {
   HO_SO_TAB_LABEL, caseCategoriesFor, tenMonNgan, docThamSoHoSo, duongHoSoHocVien,
   nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngayNgan, tuanLich, trangCha, tuanLoTrinh, type HoSoTab, type LtTuan,
@@ -155,7 +155,11 @@ export default function StudentDetailPage() {
    */
   /* R3-T1 (rà 24/11): bảng kỹ năng đi KÈM hồ sơ (`bangKyNang` — máy chủ đã dựng cho việc / ô đầu hồ sơ, cùng lộ trình đang xem); trước GET `/skill-board`
      riêng (+~28 câu, +1 GET mỗi lần mở và sau mỗi việc). Lỗi / tải lại đi cùng hồ sơ. */
-  const skillRows = (data?.bangKyNang as { rows: SkillBoardRow[] } | undefined)?.rows ?? null;
+  const skillRows = useMemo(() => {
+    const rows = (data?.bangKyNang as { rows: SkillBoardRow[] } | undefined)?.rows ?? null, cy = data?.cycle;
+    if (!rows || !cy || cy.id === loTrinhNay((data.cycles ?? []) as LoTrinhCua[])) return rows;
+    return boCaseLoTrinhKhac(rows, caseCategoriesFor(cy.ratio ? 'ratio' : 'ielts_band', cy.programmeCode, cy.monHoc));
+  }, [data]);
   /*
    * TAB ĐANG XEM đọc từ địa chỉ (A6); có `dot`/`kn` thì LUÔN Học thuật (R7, Q10) — hai tham số đó
    * chỉ có nghĩa ở tab này. Đổi tab là `replace` để nút Quay lại của trình duyệt không phải bấm
@@ -555,7 +559,8 @@ export default function StudentDetailPage() {
             */}
             {/* PR-LT2b (M-05): ô Mini Test ở đầu tab (lộ trình mới có bổ trợ miễn phí) · hộp Kết luận khoá (lớp thường đã có điểm Cuối khoá). */}
             {data.miniTest && <MiniTestO mt={data.miniTest} onGhi={(caseId, paId) => setOpenCase({ caseId, paId, viec: 'ghi-ket-qua' })} onMoCase={(caseId) => setOpenCase({ caseId })} />}
-            {data.cuoiKhoa && (data.cuoiKhoa.scored > 0 || data.cuoiKhoa.lenFt) && (
+            {/* Khoá của lộ trình khác: chỉ hiện ở lộ trình hiện tại (chờ quyết lên Fast Track), không hiện ở lộ trình cũ thứ ba. */}
+            {data.cuoiKhoa && (!laCu || (data.attempts as { id: number }[]).some((a) => a.id === data.cuoiKhoa.attemptId)) && (data.cuoiKhoa.scored > 0 || data.cuoiKhoa.lenFt) && (
               <KetLuanKhoa studentId={data.id} studentName={data.fullName} lop={data.cuoiKhoa.lop ?? data.currentClass?.code ?? null} classId={data.currentClass?.id ?? null} ct={data.cuoiKhoa.ct ?? cy.programmeCode ?? null}
                 cuoiKhoa={data.cuoiKhoa} coTheKetLuan={!!data.viewer?.coTheKetLuan} onDoi={reload} />
             )}
@@ -583,12 +588,13 @@ export default function StudentDetailPage() {
               TÊN KHỐI GỌI ĐÚNG THEO CHƯƠNG TRÌNH (mục 7.11): lớp thường là "Kết quả Test" (cuối tab). FT: bảng Mock Test nay ở chỗ chart khi chọn Overall (UI-CHART-D).
             */}
             {cy.ratio && (
-              <Card title={t('Kết quả Test')} bodyClass="p-0">
+              <section className="card hs-the" aria-label={t('Kết quả Test')}>
+                <div className="hs-the-dau"><h2>{t('Kết quả Test')}</h2></div>
                 {data.attempts.length === 0 ? (
-                  <div className="p-4"><Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} /></div>
+                  <Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} />
                 ) : <RatioAttempts attempts={data.attempts} dotId={p.dot} homNay={homNay} ct={cy.programmeCode ?? null} onOpen={(a) => navigate(attemptHref(a))} />}
                 <GhiChuLoTrinh cy={cy} homNay={homNay} />
-              </Card>
+              </section>
             )}
           </>
         ))}
@@ -711,7 +717,7 @@ function NhanDot({ a, ct = null }: {
 /** Dưới bảng Mock Test / Kết quả Test: Target đã đổi · kết luận lộ trình · chưa ghi điểm đầu vào (giữ nguyên chữ cũ). */
 function GhiChuLoTrinh({ cy, homNay }: { cy: any; homNay: string | null }) {
   return (
-    <div className="p-3">
+    <div>
       {cy.targetRevisions.length > 0 && (
         <p className="text-xs text-slate-500 mt-2 mb-0">
           {t('Target đã đổi {n} lần — lần gần nhất {tuan}:', { n: cy.targetRevisions.length, tuan: tuanLich(cy.targetRevisions[0].effectiveFrom, homNay) })}
@@ -872,7 +878,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
     if (a.status === 'cancelled') return <span className="text-muted">—</span>;
     return (
       <>
-        <Level tone="muted">{t('Chờ {n} môn', { n: a.required - a.scored })}</Level>
+        <span className="text-muted">{t('Chờ {n} môn', { n: a.required - a.scored })}</span>
         {kq.phu && <div className="text-xs font-semibold text-soon">{dich(kq.phu)}</div>}
       </>
     );
@@ -880,7 +886,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-1">
-        <Level tone={a.sosLevel === null ? (kq.dat ? 'info' : 'muted') : sosTone(a.sosLevel)}>{dich(kq.chinh)}</Level>
+        <span className={`font-semibold ${kq.dat || a.sosLevel === 0 ? 'text-kq-bang' : ''}`}>{dich(kq.chinh)}</span>
         {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot="Progress Test" ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
       </span>
       {kq.phu && <div className="text-xs text-slate-400">{dich(kq.phu)}</div>}
