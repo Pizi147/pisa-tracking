@@ -186,8 +186,8 @@ export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState(useSession().session?.user?.email ?? '');   // N376: người đang làm dở
   const [quen, setQuen] = useState(false);
   return (
-    <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
-      <p className="m-0 mb-4 text-sm text-slate-300">{t('Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.')}</p>
+    <Modal open onClose={onClose} title={t('Bạn cần đăng nhập lại')} width="max-w-md" z="z-[95]">
+      <p className="m-0 mb-4 text-sm text-slate-300">{t('Chữ đang gõ vẫn giữ.')}</p>
       {quen ? <QuenMatKhau info={info.data ?? null} email={email} setEmail={setEmail} onVe={() => setQuen(false)} trongHop />
         : <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} onQuen={() => setQuen(true)} trongHop />}
     </Modal>

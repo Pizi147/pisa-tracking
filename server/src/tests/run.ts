@@ -10570,6 +10570,15 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 16c (N376 ③, N377, N380): tên việc trong thư nhắc, Công việc mở ở Tất cả, chữ đăng nhập lại. */
+const { runPrDot16cTests } = bocTep('prDot16c', await import('./prDot16c.tests.ts'));
+await runPrDot16cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 20 (N387): máy chủ nhớ câu đọc của mỗi trang, lần sau gửi một lượt. */
+const { runPrDot20Tests } = bocTep('prDot20', await import('./prDot20.tests.ts'));
+await runPrDot20Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 20 Việc 2 (N387): lưu xong chỉ tải lại đường vừa đổi. */
+const { runPrDot20bTests } = bocTep('prDot20b', await import('./prDot20b.tests.ts'));
+await runPrDot20bTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
