@@ -29,16 +29,23 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 19 · Đã sửa · Đang tải người khác thì vùng danh sách `inert`, dòng cũ không bấm được. PTA rà: tải hỏng thì `cu` còn bật nên bị khoá luôn; giờ `inert` chỉ khi `cu && refreshing` (chặn GET trả 500 trên màn: trước khoá, sau bấm được; dòng vẫn mờ và có hộp "Chưa tải lại được · Thử lại").
 - 22 · Đã sửa · Lọc lớp không còn tự thêm mục cột trái chỉ có việc đã xong (GV lọc CP FT 138 từng thấy "Hồ sơ & lộ trình" trống). Gõ chữ tìm hay xem Đã hoàn thành thì như cũ.
 - 23 · Đã sửa · Sang Lưu trữ giữ lọc lớp (`?lop=`, `maLop` chỉ để ghi chữ); Lưu trữ › Công việc có nút "CP FT 138 ✕" để bỏ lọc.
-- 26 · Đã sửa (PTA thêm) · "Thi thậtchưa có TVV" và "chưa có TVVHân Đinh" dính nhau: dấu " · " bám theo chuỗi `chu` rỗng. Giờ CSS chèn dấu theo phần đã vẽ (`.cv-kt-them`, một luật cho chữ phụ + người phụ trách). Mục Thi thật không có dấu thừa ở đầu.
-- 27 · Đã sửa (PTA thêm) · Thẻ kỹ năng ở hồ sơ HV ghi "Đã huỷ" (trước: "chưa có điểm") khi kỹ năng chưa có điểm nào và có lượt bị huỷ. Lượt sau chưa nhập điểm vẫn ghi "Đã huỷ" (theo đúng điều kiện PTA). Ảnh `docs/anh/dot-12/m27-truoc-1440.png`, `m27-sau-1440.png`.
-- 28 · Đã sửa (PTA thêm) · Yêu cầu của tôi bỏ tên loại khi tiêu đề đã nói đủ; chỉ Xử lý vi phạm không có ngữ cảnh mới còn ghi. Cột tên vừa đúng tên, Thông tin lấy phần còn lại, dài quá thì xuống dòng (`.cvA-yc`). Đo GV 14 dòng: 1440 cắt 14 → 0, 1280 cắt 0. Ảnh `m28-truoc-*.png`, `m28-sau-*.png` (1440, 1280).
+- PTA-26 · Đã sửa (PTA nhắn thêm, không phải mục 26 của kế hoạch) · "Thi thậtchưa có TVV" và "chưa có TVVHân Đinh" dính nhau: dấu " · " bám theo chuỗi `chu` rỗng. Giờ CSS chèn dấu theo phần đã vẽ (`.cv-kt-them`, một luật cho chữ phụ + người phụ trách). Mục Thi thật không có dấu thừa ở đầu.
+- PTA-27 · Đã sửa (PTA nhắn thêm, không phải mục 27 của kế hoạch) · Thẻ kỹ năng ở hồ sơ HV ghi "Đã huỷ" (trước: "chưa có điểm") khi kỹ năng chưa có điểm nào và có lượt bị huỷ. Lượt sau chưa nhập điểm vẫn ghi "Đã huỷ" (theo đúng điều kiện PTA). Ảnh `docs/anh/dot-12/m27-truoc-1440.png`, `m27-sau-1440.png`.
+- PTA-28 · Đã sửa (PTA nhắn thêm, không phải mục 28 của kế hoạch) · Yêu cầu của tôi bỏ tên loại khi tiêu đề đã nói đủ; chỉ Xử lý vi phạm không có ngữ cảnh mới còn ghi. Cột tên vừa đúng tên, Thông tin lấy phần còn lại, dài quá thì xuống dòng (`.cvA-yc`). Đo GV 14 dòng: 1440 cắt 14 → 0, 1280 cắt 0. Ảnh `m28-truoc-*.png`, `m28-sau-*.png` (1440, 1280).
 
-Phép kiểm sau mục 27–28: `prEn`, `prDuyet`, `prDuyetQl` 435 đạt; `build:server`, `tsc` web, 9 `kiem-*.mjs` trong check đạt.
+- 15 · Đã sửa · Dòng chỉ theo dõi Báo cáo PH quá ngày / gần ngày không tô đỏ / vàng ở ô Hạn (`mucHanDong`, `shared/domain/tongQuan.ts`, cùng luật đếm). Tab Đang theo dõi vẫn đỏ như mọi dòng ở đó; chữ tooltip ngày giữ nguyên. Chưa chụp màn.
+- 20 · Chờ PTA / chủ SP (không sửa) · Số ở menu = việc quá hạn + gần hạn CỦA MÌNH (N148, nợ #528). Admin trên bản chép chỉ có 5 việc của mình, chưa việc nào tới hạn nên không có số; "63 việc · 21 quá hạn" ở đầu trang là cả việc của GV. Đếm chung vào số của Admin là đổi luật, kéo theo chuông, Nhắc việc, Tổng quan.
+- 21 · Không còn · Đã có đệm đáy 88 px khi có nút Nhắc việc. Cuộn tới cuối, không chữ nào nằm dưới nút: Công việc (QT, GV, TVV, Admin, Head; 1440, 1280, 1100), HV & Lớp, "HV của tôi". Lúc CHƯA cuộn hết, nút nổi vẫn đè một dòng ở góc; muốn hết hẳn phải chừa một cột bên phải (đổi bố cục), không làm.
+- 26 · Đã sửa · Nhật ký việc giao tay và các chỗ cùng kiểu ở web / `shared` (xử lý vi phạm, báo PH, tình hình, sau thi, lịch sử đơn vị, việc "Vừa hoàn thành") tính ngày theo giờ Việt Nam; thêm nhãn "Xong dd/mm" ở tuyến (`server/src/yThuc/tuyen.ts`). Phép kiểm `prUiCongViec` (đỏ trước) + quét không còn chỗ cắt ở `web/src`, `shared/domain`. MÁY CHỦ còn khoảng 40 chỗ cắt giờ quốc tế, nhiều chỗ tính hạn: ngoài mục này, chưa sửa, cần xét riêng.
+
+Phép kiểm sau mục 15, 26: `build:server`, `tsc` web đạt; `yThuc`, `prYt4`, `prCuoiKhoa`, `prBangVanHanh`, `prRa20b`, `prDot10b`, `prDonA`, `prN219A3`, `prUxfA`, `prCt2`, `prUiCongViec` 1081 đạt, 0 đỏ. Chưa chạy check đầy đủ.
+
+Phép kiểm sau mục PTA-27, PTA-28: `prEn`, `prDuyet`, `prDuyetQl` 435 đạt; `build:server`, `tsc` web, 9 `kiem-*.mjs` trong check đạt.
 
 Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`): 2521 đạt, 5 đỏ. 1 của đợt này (6c ① `KhungPanel`, mục 17) đã sửa, xanh. 4 còn lại có từ bản 10b đã gộp (`ba24696ff`): PR-HVL (7), BANG-2, BANG-3 (`HopDoiMt.tsx`), PR-27 A8 2 (`mt-se-doi`). Nhánh 10b có commit `b388017a3` sau đó để sửa, CHƯA gộp (chờ PTA báo sha). `tsc` web + 9 `kiem-*.mjs`: đạt. Chưa chạy check đầy đủ.
 
 Sau đó gộp 10b tới `0451fb330`, rồi tới `a88aa36d4` (PTA chốt, không xung đột), kèm mục 19 (sửa thêm) và 26: nhóm tệp liên quan **2775 đạt, 0 đỏ** (4 đỏ trước đó đã xanh); `tsc` web + `kiem-*.mjs` đạt. Chưa chạy check đầy đủ.
 
-Còn lại: 15, 20, 21 (chờ 10a). Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
+Còn lại: mục 27–31 (chờ dot-11), mục 20 chờ trả lời. Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
