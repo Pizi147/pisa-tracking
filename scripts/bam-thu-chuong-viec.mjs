@@ -97,7 +97,7 @@ try {
         await p.goto(`${BASE}/cong-viec`, { timeout: 120_000 });
         await p.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
         await p.locator('button[aria-label^="Thông báo"]').first().click();
-        const dong = (o.hang ?? [n.title.split(' · ').slice(0, 2).join(' · ')]).reduce((l, chu) => l.filter({ hasText: chu }), p.locator('button.tbc-mo'));   // hàng chuông định dạng lại tiêu đề (`truongTin`) — hai đoạn đầu vẫn liền nhau
+        const dong = (o.hang ?? [n.title.split(' · ').slice(0, 2).join(' · ')]).reduce((l, chu) => l.filter({ hasText: chu }), p.locator('.tbc-hop button.tbc-mo'));   // hàng chuông định dạng lại tiêu đề (`truongTin`) — hai đoạn đầu vẫn liền nhau
         /* Tin nhóm "viec" (Khẩn cấp của người phụ trách) không ở mục Cập nhật — mở "Xem tất cả". */
         if (!(await dong.first().waitFor({ timeout: 6_000 }).then(() => true, () => false))) {
           await p.getByRole('button', { name: /Xem tất cả/ }).first().click();

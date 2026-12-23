@@ -11,23 +11,25 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
-import { HangPhu, NhanLoaiTin } from './HopChuong.tsx';
+import { ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { MUC_NHAC_VIEC, chiaNhacViec, dongNhac, gomNhacViec, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan, thoiGianThongBao, truongTin,
-  type DemYeuCau, type MucNhacViec } from '@shared/domain/index.ts';
+import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+  type DemYeuCau, type DongTin, type MucNhacViec, type ThongBaoRow, type TinDoc } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /*
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
  * Muộn · Sắp tới 7 ngày) · Hôm nay · Muộn; trong mục gom theo loại việc, mỗi lớp một dòng. Bấm dòng = panel việc tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
  */
-export type TinMoi = { n: number; /** N235: chưa đọc, đến sau lần mở chuông */ moi: number; ds: any[] };
+export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinDoc[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
 type Dong = WorkItem & { mine: boolean; urgency: string };
 type Tab = 'qt' | 'nay' | 'muon';
 const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
 const TEN_MUC: Record<MucNhacViec, string> = { nay: t('Hôm nay'), muon: t('Muộn'), toi: t('Sắp tới') };
 const DUONG_DUYET = '/cong-viec?nhom=duyet';
 const GIU_PU_MS = 6000;
+/** Tin góc màn: tối đa bấy nhiêu dòng, còn lại "+n tin nữa". */
+const SO_DONG_PU = 3;
 
 const Ic = ({ d, vb = 16, className = 'ic' }: { d: string; vb?: number; className?: string }) => (
   <svg aria-hidden className={className} viewBox={`0 0 ${vb} ${vb}`} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -36,13 +38,13 @@ const IC_NV = 'M7.5 3.5V2.5h5v1M7 9.5l1.8 1.8L13 7.2M7 14h6M6 3.5h8a2 2 0 0 1 2 
 const IC_KHAN = 'M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z';
 const IC_TRA = 'M6.5 4 2.5 8l4 4M2.5 8h7a4 4 0 0 1 4 4v1';
 const IC_CHECK = 'M3.5 8.5 6.5 11.5 12.5 4.5';
-const IC_CHUONG = 'M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.8 14h2.4';
+const IC_DONG = 'M4 4l8 8M12 4l-8 8';
 
 const kyNangCua = (it: WorkItem) => [...new Set((it.con?.length ? it.con : [it]).flatMap((x) => x.kyNang ?? []))];
 
 /** Một việc: lớp · HV · kỹ năng · hạn. `loai` = tên nhóm (trình đọc màn hình nghe đủ dòng). Mục Hôm nay chỉ hiện giờ (ngày ở đầu mục). */
 function DongViec({ it, loai, muc, chon, xong, onMo, onDi }: { it: Dong; loai: string; muc: MucNhacViec; chon: boolean; xong: boolean; onMo: () => void; onDi: () => void }) {
-  const { homNay } = useNgayNghiepVu();
+  const { homNay, gioNay } = useNgayNghiepVu();
   const { lop: ma, chu, ten } = dongNhac(it);
   const kn = kyNangCua(it);
   const khan = laKhan(it), tra = !khan && laBiTraLai(it);
@@ -117,7 +119,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   };
 
   /* ---------- Pop-up tin mới: so id lớn nhất đã thấy (theo người, localStorage); lần đầu chỉ ghi mốc, không bật. ---------- */
-  const [pu, setPu] = useState<{ ds: any[]; them: boolean; lan: number } | null>(null);
+  const [pu, setPu] = useState<{ ds: DongTin[]; them: number; lan: number } | null>(null);
   const navigate = useNavigate();
   const toast = useToast();
   useEffect(() => {
@@ -128,10 +130,11 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     const lon = Math.max(cu ?? 0, ...tinMoi.ds.map((n) => Number(n.id) || 0));
     try { localStorage.setItem(khoa, String(lon)); } catch { /* chế độ riêng tư: bỏ pop-up */ }
     if (cu == null) return;
-    const moi = tinMoi.ds.filter((n) => n.id > cu! && moDuocThongBao(n, nav ?? {}));
-    if (moi.length) setPu({ ds: moi, them: moi.length === tinMoi.ds.length && tinMoi.n > tinMoi.ds.length, lan: Date.now() });
+    const moi = tinMoi.ds.filter((n) => n.id > cu! && moDuocThongBao(n as TinDoc & ThongBaoRow, nav ?? {}));
+    const dong = gopTin(moi, true);
+    if (dong.length) setPu({ ds: dong.slice(0, SO_DONG_PU), them: Math.max(0, dong.length - SO_DONG_PU) + (moi.length === tinMoi.ds.length ? tinMoi.them ?? 0 : 0), lan: Date.now() });
   }, [tinMoi, uid]);   // eslint-disable-line react-hooks/exhaustive-deps -- nav chỉ lọc tin mở được
-  /* 6 s rồi tắt; rê chuột / focus thì giữ (CSS dừng vạch đếm, JS dừng hẹn) — rời ra thì đếm lại từ đầu. */
+  /* 6 s rồi tắt; rê chuột / focus thì giữ (CSS dừng mờ dần, JS dừng hẹn) — rời ra thì đếm lại từ đầu. */
   const [giu, setGiu] = useState(false);
   useEffect(() => { if (!pu) setGiu(false); }, [pu]);   // ô gỡ khi chuột còn trên nó: không có mouseleave
   useEffect(() => {
@@ -139,10 +142,12 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     const h = setTimeout(() => setPu(null), GIU_PU_MS + 400);
     return () => clearTimeout(h);
   }, [pu, giu]);
-  const moTin = async (n: any) => {
+  const moChuong = () => { setPu(null); window.dispatchEvent(new Event(MO_CHUONG)); };
+  const moTin = async (d: DongTin) => {
+    if (d.traiDuoc) { moChuong(); return; }   // dòng gộp nhiều HV: từng HV nằm ở hộp chuông
     setPu(null);
-    try { await api.post(`/notifications/${n.id}/read`); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
-    const den = duongThongBao(n);
+    try { await api.post('/notifications/doc-nhieu', { ids: d.ds.map((n) => n.id) }); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
+    const den = duongThongBao(d.ds[0] as TinDoc & ThongBaoRow);
     if (den) navigate(den); else toast.push('info', t('Tin này không có trang để mở.'));
   };
 
@@ -157,13 +162,15 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
   return (
     <div className={`nv print:hidden${mo ? ' nv-mo' : ''}${viec ? ' nv-co-panel' : ''}`}>
       {pu && !mo && (
-        <div className={`pu${giu ? ' giu' : ''}`} role="status" tabIndex={0} key={pu.lan}
+        <div className={`pu${giu ? ' giu' : ''}${pu.ds.length > 1 ? ' nhieu' : ''}`} role="status" key={pu.lan}
           onMouseEnter={() => setGiu(true)} onMouseLeave={() => setGiu(false)} onFocus={() => setGiu(true)} onBlur={() => setGiu(false)}
-          onClick={() => { if (pu.ds.length === 1) void moTin(pu.ds[0]); else { setPu(null); window.dispatchEvent(new Event(MO_CHUONG)); } }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) e.currentTarget.click(); if (e.key === 'Escape') setPu(null); }}>
-          {pu.ds.length === 1 ? <TinPu n={pu.ds[0]} homNay={homNay} /> : <NhieuTinPu ds={pu.ds} them={pu.them} />}
-          <button type="button" className={NUT_DONG} aria-label={t('Đóng')} onClick={(e) => { e.stopPropagation(); setPu(null); }}>✕</button>
-          <span className="dem-gio" aria-hidden />
+          onKeyDown={(e) => { if (e.key === 'Escape') setPu(null); }}>
+          {pu.ds.map((d) => {
+            const c = cauDong(d, homNay, gioNay);
+            return <button key={d.khoa} type="button" className="tbc-mo" aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
+          })}
+          {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('+{n} tin nữa', { n: pu.them })}</button>}
+          <button type="button" className="tbc-vuong" aria-label={t('Đóng')} title={t('Đóng')} onClick={() => setPu(null)}><Ic d={IC_DONG} /></button>
         </div>
       )}
       <button ref={nut} type="button" className="nv-nut" aria-expanded={mo} aria-haspopup="dialog" aria-label={sr} title={t('Nhắc việc')}
@@ -222,31 +229,6 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
           <PanelViec key={viec.key} it={viec} onDong={() => setViec(null)} onDaLam={() => daLam(viec)} onTiep={null} />
         </DauViecCongViec.Provider>
       )}
-    </div>
-  );
-}
-
-/* Một tin mới: cùng các trường như dòng tin ở hộp chuông (`truongTin` — nhãn loại · ai · giờ / việc / HV · lớp · hạn). */
-function TinPu({ n, homNay }: { n: any; homNay: string }) {
-  const x = truongTin(n);
-  return (
-    <div className="min-w-0">
-      <div className="loai"><NhanLoaiTin loai={x.loai} muc={x.muc} />{x.ai && <span className="tbc-ai">{x.ai}</span>}<time>{thoiGianThongBao(n.created_at, homNay)}</time></div>
-      <div className="nd">
-        <b className="ten-hv">{x.viec}</b>
-        <HangPhu ts={[x.hv, x.lop, x.han ? t('hạn {d}', { d: x.han }) : null]} />
-      </div>
-    </div>
-  );
-}
-
-function NhieuTinPu({ ds, them }: { ds: any[]; them: boolean }) {
-  const dem = new Map<string, number>();
-  for (const n of ds) { const l = truongTin(n).loai; dem.set(l, (dem.get(l) ?? 0) + 1); }
-  return (
-    <div className="min-w-0">
-      <div className="pu-so"><Ic d={IC_CHUONG} /><span>{t('{n} tin mới', { n: `${ds.length}${them ? '+' : ''}` })}</span></div>
-      <div className="tom-pu">{[...dem].map(([l, k]) => <span key={l}>{k} {l}</span>)}</div>
     </div>
   );
 }
