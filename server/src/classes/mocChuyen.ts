@@ -7,9 +7,9 @@ import { db } from '../db.ts';
 import { loi } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { LENH_TU_DUYET_SQL, tuanLich } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, ghepMucTieu, mondayOfDate, tuanLich } from '../../../shared/domain/index.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
-import { COT_QD } from './hoanTacLenh.ts';
+import { COT_QD, LOAI_TUAN_SAU, khacQuyetDinh } from './hoanTacLenh.ts';
 
 type Dong = Record<string, any>;
 /** Ô tính vào mốc — ai ra quyết định không tính: lưu lại y như cũ thì không có gì để mất. */
@@ -20,6 +20,23 @@ export const mocQuyetDinh = (lopNguonId: number, l: Dong | null | undefined): st
 
 /** Lớp nguồn lúc panel mở (null = không gửi mốc). */
 export const lopCuaMoc = (moc: unknown): number | null => (typeof moc === 'string' ? Number(moc.split(':')[0]) || null : null);
+
+/**
+ * Đợt 22c Việc 12: quyết định mới nhất do CHÍNH người đang gửi vừa lưu (rớt mạng lúc máy chủ trả lời) → kèm nội dung + mã Hoàn tác của lượt đó. Web thấy trùng nội dung
+ * vừa gửi thì coi là đã lưu, không gửi lần hai; khác thì vẫn báo. `kiemMoc` không nhận nội dung đang gửi nên phần so nằm ở web (`daLuuRoi`).
+ */
+function cuaToi(p: Principal, sid: number, l: Dong) {
+  const daChuyen = l.trang_thai === 'da_chuyen';
+  const g = db().prepare(`SELECT id, du_lieu FROM ghi_dao WHERE bang = 'students' AND doi_tuong_id = ? AND loai = ? AND nguoi = ? AND dao_luc IS NULL AND luc >= ? ORDER BY id DESC LIMIT 1`)
+    .get(sid, daChuyen ? 'lenh.chuyen_ngay' : LOAI_TUAN_SAU, p.userId, l.tao_luc) as { id: number; du_lieu: string } | undefined;
+  const sau = g && !daChuyen ? (JSON.parse(g.du_lieu) as { bang: string; sau: Dong[] }[]).find((m) => m.bang === 'lenh_chuyen_lop')?.sau[0] : undefined;
+  /* Vào lớp rồi rời ngay trong tuần thì `raLenh` tự bỏ Bàn giao, dù ô đang bật → không so ô này. */
+  const vao = l.han_gvcn == null && (db().prepare('SELECT substr(started_at, 1, 10) AS v FROM enrollments WHERE student_id = ? AND class_id = ? ORDER BY id DESC LIMIT 1').get(sid, l.lop_nguon_id) as Dong | undefined)?.v;
+  return {
+    lopDichId: l.lop_dich_id, tuan: l.tuan_bat_dau, lyDo: l.ly_do, mucTieu: ghepMucTieu(l.muc_tieu, !!l.khong_cam_ket), resetBac: !!l.reset_bac, banGiao: vao && mondayOfDate(vao) === mondayOfDate(l.tuan_bat_dau) ? undefined : l.han_gvcn != null,
+    cuoiKhoa: l.boi_canh === 'cuoi-khoa', yeuCau: l.tu_yeu_cau_id, daChuyen, dao: g && (daChuyen || (sau && sau.id === l.id && !khacQuyetDinh(l, sau))) ? g.id : null,
+  };
+}
 
 /**
  * Quyết định của HV khác lúc panel mở → 409 nói ai vừa làm gì, kèm `moc` mới để "Lưu đè" gửi lại (người thứ ba xen giữa vẫn bị báo). HV đã sang lớp → không có `moc`.
@@ -39,10 +56,14 @@ export function kiemMoc(p: Principal, sid: number, moc: unknown): void {
       WHERE s.id = ?`,
   ).get(lopId, sid) as Dong | undefined;
   if (!r?.tung_hoc || !r.lop_nay) return;
-  if (r.lop_nay !== lopId) throw loi(409, '{hv} đã sang lớp {lop}', { hv: r.hv, lop: r.lop_nay_ma }, { trung: true });
+  const cuaMinh = r.ai_ra != null && r.nguoi_ra_lenh === p.userId && r.lop_nguon_id === lopId;
+  if (r.lop_nay !== lopId) {
+    throw loi(409, '{hv} đã sang lớp {lop}', { hv: r.hv, lop: r.lop_nay_ma },
+      { trung: true, ...(cuaMinh && r.trang_thai === 'da_chuyen' && r.lop_dich_id === r.lop_nay ? { cuaToi: cuaToi(p, sid, r) } : {}) });
+  }
   const cho = r.trang_thai === 'cho' ? r : null, moi = mocQuyetDinh(lopId, cho);
   if (moi === moc) return;
-  const chiTiet = { trung: true, moc: moi, theDong: !!cho && !cho.loi };   // `theDong`: quyết định đã đóng thẻ đề xuất → Lưu đè đi đường chuyển lớp, không duyệt thẻ
+  const chiTiet = { trung: true, moc: moi, theDong: !!cho && !cho.loi, ...(cho && cuaMinh ? { cuaToi: cuaToi(p, sid, cho) } : {}) };   // `theDong`: quyết định đã đóng thẻ đề xuất → Lưu đè đi đường chuyển lớp, không duyệt thẻ
   if (cho) throw loi(409, '{ai} vừa lưu: {hv} → {lop}', { ai: r.ai_ra ?? 'Hệ thống', hv: r.hv, lop: [r.dich, tuanLich(r.tuan_bat_dau, demoToday())].filter(Boolean).join(' · ') }, chiTiet);
   throw loi(409, '{ai} vừa huỷ quyết định của {hv}', { ai: r.ai_huy ?? 'Hệ thống', hv: r.hv }, chiTiet);
 }
