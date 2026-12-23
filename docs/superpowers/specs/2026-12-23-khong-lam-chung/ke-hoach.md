@@ -102,8 +102,8 @@ Trần 15 dòng mỗi nhóm (`TOI_DA_DONG`) giữ nguyên; TVV sau khi tách d�
 
 - Không có `tt` trên địa chỉ = `tat`. Chọn Chưa hoàn thành ghi `tt=chua`; chọn Tất cả thì bỏ `tt`. Link cũ `tt=tat`, `tt=da` vẫn đúng. Ba nút giữ thứ tự cũ.
 - Dấu "đang lọc" ở ô Trạng thái gọn (`o-cn-loc`) theo mặc định mới: Tất cả thì không tô, hai lựa chọn kia thì tô.
-- **Số trên màn (CHỜ CHỦ SP, khuyên dùng):** ở Tất cả, số đầu trang và số cột nhóm (`soDau`, `soO`) chỉ đếm việc chưa xong, ghi "n việc đang làm · m quá hạn". Hiện ngay, không chờ phần đã xong tải về. Chủ SP không đồng ý thì giữ cách cộng cả việc đã xong như nay.
-- Nhóm chỉ còn việc đã xong: vẫn hiện ở cột khi xem Tất cả (có dòng để xem), không số.
+- **Số trên màn (chủ SP chốt 23/12):** số đi theo bộ lọc. Tất cả = chưa xong + đã xong 30 ngày, giữ cách tính đang có (`soDau`, `soO`). Đầu trang hiện ghi tạm số chưa xong rồi nhảy lên khi phần đã xong tải về; đổi thành "–" cho tới khi có đủ số, như cột nhóm.
+- Nhóm chỉ còn việc đã xong: vẫn hiện ở cột khi xem Tất cả, số = số việc đã xong, như nay.
 - Tải: việc chưa xong hiện trước; `/my-work/da-xong` tải sau, không chặn, không làm danh sách nhảy. Trong lúc tải không hiện "Không còn việc đang mở" rồi đổi ngay sang có dòng.
 - Người chưa có phạm vi (`scopeEmpty`): câu "Bạn chưa được cấp phạm vi nào" hiện ở cả Tất cả khi không có việc đã xong nào.
 - "+ n việc đã hoàn thành khớp · Xem" và "Tìm trong Lưu trữ ›" khi tìm: chỉ cần ở Chưa hoàn thành như nay; ở Tất cả vẫn phải có lối sang Lưu trữ khi tìm không khớp gì.
