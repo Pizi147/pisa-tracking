@@ -10555,6 +10555,9 @@ await runPrCongViecMoiTests({ check, assert, assertThrows, conn, P, TODAY } as a
 /* Đợt 15 (N361, N368, N370): mã đăng ký / quên mật khẩu, thư nhắc thứ Hai, kỹ năng chỉ cho GV. */
 const { runPrDot15Tests } = bocTep('prDot15', await import('./prDot15.tests.ts'));
 await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
+const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
+await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

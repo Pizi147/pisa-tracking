@@ -1,0 +1,183 @@
+/**
+ * PHÉP KIỂM ĐỢT 19 (N385) — đường đọc database: đọc thẳng Turso một lượt mạng mỗi câu, gửi trước nhiều câu, gói dòng, sai số tham số.
+ * Turso giả (`hranaGia.ts`, tiến trình riêng) phục vụ CHÍNH tệp SQLite của phép kiểm. Không nối Turso thật.
+ */
+import { spawn, type ChildProcess } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import Database from 'libsql';
+import { tepDbDangDung } from './banSaoDb.ts';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export type TursoGia = { url: string; dem(): Promise<{ luot: number; noi: number; cau: string[] }>; cheDo(m: object): Promise<void>; dong(): void };
+export async function moTursoGia(tep: string, treMs = 0): Promise<TursoGia> {
+  const ma = fileURLToPath(new URL(`./hranaGia.${import.meta.url.endsWith('.ts') ? 'ts' : 'js'}`, import.meta.url));
+  const con: ChildProcess = spawn(process.execPath, [ma, tep, String(treMs)], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });
+  const cong = await new Promise<string>((ok, hong) => {
+    let ra = '';
+    con.stdout!.on('data', (d) => { ra += d; const m = /CONG (\d+)/.exec(ra); if (m) ok(m[1]); });
+    con.on('exit', (m) => hong(new Error(`Turso giả thoát sớm (mã ${m})`)));
+  });
+  const url = `http://127.0.0.1:${cong}`;
+  return {
+    url,
+    dem: async () => (await fetch(`${url}/dem`)).json() as any,
+    cheDo: async (m) => { await (await fetch(`${url}/che-do`, { method: 'POST', body: JSON.stringify(m) })).text(); },
+    dong: () => { con.removeAllListeners('exit'); con.kill(); },
+  };
+}
+
+export async function runPrDot19Tests(t: YThucTestKit) {
+  const { checkAsync, check, assert, conn } = t as any;
+  const dbMod: any = await import('../db.ts');
+  const { chayVoiHan } = await import('../platform/hanGio.ts');
+  console.log('\nĐỢT 19 · Đường đọc database (N385)');
+
+  const gia = await moTursoGia(tepDbDangDung());
+  const TOKEN = 'ma-bi-mat-dot19';
+  /** Kết nối như bản chính (`db()` khi có biến Turso) tới Turso giả; `cu` = tắt đường đọc thẳng. */
+  const mo = (cu = false): Database.Database => {
+    const truoc = process.env.DOC_THANG;
+    if (cu) process.env.DOC_THANG = '0'; else delete process.env.DOC_THANG;
+    try { return dbMod.moKetNoiTurso(gia.url, TOKEN); } finally { if (truoc === undefined) delete process.env.DOC_THANG; else process.env.DOC_THANG = truoc; }
+  };
+  const voiKetNoi = <T>(c: Database.Database, fn: () => T): T => { dbMod.datKetNoiChoPhepKiem(c); try { return fn(); } finally { dbMod.datKetNoiChoPhepKiem(conn); } };
+  const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
+  /** So cả kiểu: ArrayBuffer (blob của libsql), -0, thứ tự cột. */
+  const ta = (v: any): string => (v instanceof ArrayBuffer ? `ab:${Buffer.from(v).toString('hex')}` : Array.isArray(v) ? `[${v.map(ta).join()}]`
+    : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${k}=${ta(x)}`).join()}}` : `${typeof v}:${Object.is(v, -0) ? '-0' : String(v)}`);
+
+  try {
+    conn.exec('CREATE TABLE IF NOT EXISTS zz_dot19 (id INTEGER PRIMARY KEY, ten TEXT, so REAL, tep BLOB, "ACTION" TEXT, "KEY" TEXT)');
+    conn.prepare('INSERT INTO zz_dot19 (id, ten, so, tep, "ACTION", "KEY") VALUES (?,?,?,?,?,?)').run(1, 'Đỗ "A"\n', 6.5, Buffer.from([0, 255, 7]), 'x', 'k1');
+    conn.prepare('INSERT INTO zz_dot19 (id, ten, so, tep, "ACTION", "KEY") VALUES (?,?,?,?,?,?)').run(2, null, 7, null, null, null);
+
+    const CAU: [string, unknown[]][] = [
+      ['SELECT * FROM zz_dot19 ORDER BY id', []],
+      ['SELECT 9007199254740993 AS lon, -5 AS am, 1.0 AS thuc, 0.1 + 0.2 AS le, NULL AS trong', []],
+      ['SELECT x\'0102\' AS b, x\'\' AS b0, \'\' AS chu0', []],
+      ['SELECT 1 AS a, 2 AS b, 3 AS a', []],
+      ['SELECT typeof(?) AS t1, typeof(?) AS t2, typeof(?) AS t3, typeof(?) AS t4', [1, 'a', null, undefined]],
+      ['SELECT ?2 AS hai, ?1 AS mot, ?1 AS motNua', ['m', 6.5]],
+      ['SELECT ? AS lon, ? AS le', [9007199254740993n, 2.25]],
+      ['SELECT ? AS b, ? AS n', [Buffer.from('ab'), 1]],
+      ['SELECT id FROM zz_dot19 WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id DESC', [JSON.stringify([1, 2])]],
+      ['WITH a(x) AS (SELECT id FROM zz_dot19) SELECT COUNT(*) AS n FROM a WHERE x >= ?', [2]],
+      ['SELECT id FROM zz_dot19 WHERE ten IS ?', [null]],
+      ['  \n SELECT id FROM zz_dot19 WHERE id > ?', [99]],
+    ];
+
+    await checkAsync('D19-1a · 12 câu đủ kiểu: đọc thẳng = đường cũ qua Turso = tệp cục bộ, từng ô kể cả kiểu (all và get)', async () => {
+      const [thang, cu] = [mo(), mo(true)];
+      for (const [sql, args] of CAU) {
+        for (const m of ['all', 'get'] as const) {
+          const [a, b, c] = [thang, cu, conn].map((x) => ta((x.prepare(sql) as any)[m](...args)));
+          assert(a === b && b === c, `${m} ${sql}\n   thẳng ${a}\n   cũ    ${b}\n   tệp   ${c}`);
+        }
+      }
+      const r: any = thang.prepare('SELECT * FROM zz_dot19 WHERE id = 1').get();
+      assert(r.action === 'x' && r.key === 'k1' && !('_metadata' in r), `khoá chữ thường: ${ta(r)}`);
+      assert((thang.prepare('SELECT id FROM zz_dot19 WHERE id IN (?, ?) ORDER BY id').all([1, 2]) as any[]).length === 2, 'mảng tham số');
+      assert((loiCua(() => thang.prepare('SELECT @s AS s').get({ s: 1 }))?.message ?? '').includes('tham số đặt tên'), 'tham số đặt tên vẫn bị cấm');
+      assert(loiCua(() => thang.prepare('SELECT ? AS s').all(true)) instanceof TypeError, 'boolean phải ném TypeError');
+    });
+
+    await checkAsync('D19-1b · 54 câu khác nhau tốn đúng 54 lượt mạng, một kết nối; đếm câu / dòng như cũ; `DOC_THANG=0` đi đường cũ', async () => {
+      const { soCauSql, soDongSql } = await import('../platform/nguCanhRequest.ts');
+      const chay = (c: Database.Database) => { for (let i = 0; i < 54; i++) assert((c.prepare(`SELECT ${i} AS n`).get() as any).n === i, `câu ${i}`); };
+      const thang = mo(); const cu = mo(true);
+      thang.prepare('SELECT 0 AS am').get(); cu.prepare('SELECT 0 AS am').get();
+      await gia.dem();
+      const [c0, d0] = [soCauSql(), soDongSql()];
+      chay(thang);
+      const [c1, d1] = [soCauSql(), soDongSql()];
+      const d = await gia.dem();
+      assert(d.luot === 54 && d.cau.length === 54, `đọc thẳng: ${d.luot} lượt, ${d.cau.length} câu`);
+      assert(c1 - c0 === 54 && d1 - d0 === 54, `bộ đếm: ${c1 - c0} câu, ${d1 - d0} dòng`);
+      chay(cu);
+      const e = await gia.dem();
+      assert(e.luot === 108, `đường cũ phải 108 lượt (describe + cursor), thấy ${e.luot}`);
+    });
+
+    await checkAsync('D19-1c · ghi ngoài giao dịch rồi đọc thấy ngay; đọc trong tx() thấy dòng chưa commit, kể cả câu chuẩn bị trước giao dịch; cuộn lại thì hết', async () => {
+      const c = mo();
+      voiKetNoi(c, () => {
+        const dem = () => (c.prepare('SELECT COUNT(*) AS n FROM zz_dot19').get() as any).n as number;
+        const san = c.prepare('SELECT COUNT(*) AS n FROM zz_dot19');
+        c.prepare('INSERT INTO zz_dot19 (id, ten) VALUES (?, ?)').run(3, 'ba');
+        assert(dem() === 3, `sau ghi lẻ: ${dem()}`);
+        assert((c.prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ? RETURNING ten').get('ba mới', 3) as any).ten === 'ba mới', 'RETURNING');
+        assert((c.prepare('SELECT ten FROM zz_dot19 WHERE id = 3').get() as any).ten === 'ba mới', 'đọc sau RETURNING');
+        const e = loiCua(() => dbMod.tx(() => {
+          c.prepare('INSERT INTO zz_dot19 (id, ten) VALUES (?, ?)').run(4, 'bốn');
+          assert(dem() === 4, `trong tx: ${dem()}`);
+          assert((san.get() as any).n === 4, 'câu chuẩn bị trước giao dịch phải đọc trong giao dịch');
+          throw new Error('cuộn lại');
+        }));
+        assert(e?.message === 'cuộn lại', String(e?.message));
+        assert(dem() === 3, `sau cuộn lại: ${dem()}`);
+        c.prepare('DELETE FROM zz_dot19 WHERE id = 3').run();
+      });
+    });
+
+    await checkAsync('D19-1d · kết nối đang giữ bị ngắt → câu sau vẫn đúng, thử lại đúng một lần; ngắt hẳn → lỗi mất kết nối được `laLoiMatKetNoiTurso` nhận', async () => {
+      const c = mo();
+      const hoi = () => (c.prepare('SELECT COUNT(*) AS n FROM zz_dot19').get() as any).n;
+      hoi();
+      await gia.cheDo({ ngatKetNoiGiu: true });
+      assert(hoi() === 2, 'sau khi kết nối giữ bị đóng');
+      await gia.dem();
+      await gia.cheDo({ ngatKhiNhan: 1 });
+      assert(hoi() === 2, 'sau một lần ngắt');
+      const d = await gia.dem();
+      assert(d.luot === 2, `một lần ngắt: ${d.luot} lượt (đợi 2)`);
+      await gia.cheDo({ ngatKhiNhan: 9 });
+      const e = loiCua(hoi);
+      assert(e && dbMod.laLoiMatKetNoiTurso(e), `ngắt hẳn: ${e?.name} ${e?.message}`);
+      assert((await gia.dem()).luot === 2, 'ngắt hẳn chỉ thử lại một lần');
+      await gia.cheDo({});
+      assert(hoi() === 2, 'máy chủ sống lại thì đọc được');
+    });
+
+    await checkAsync('D19-1e · câu sai → SqliteError kèm thông điệp SQLite, không coi là mất kết nối; mã lỗi HTTP → lỗi có mã, không lộ token', async () => {
+      const c = mo();
+      const e = loiCua(() => c.prepare('SELECT * FROM khong_co_bang').all());
+      assert(e instanceof (Database as any).SqliteError && e.name === 'SqliteError' && e.code === 'SQLITE_ERROR' && /no such table: khong_co_bang/.test(e.message), `${e?.name} ${e?.code} ${e?.message}`);
+      assert(!dbMod.laLoiMatKetNoiTurso(e), 'câu sai không phải mất kết nối');
+      await gia.cheDo({ http: { ma: 401, n: 1 } });
+      const h = loiCua(() => c.prepare('SELECT 1 AS n').all());
+      assert(h && /status=401/.test(h.message) && !String(h.stack).includes(TOKEN), `${h?.message}`);
+      assert((c.prepare('SELECT 1 AS n').get() as any).n === 1, 'câu sau vẫn chạy');
+    });
+
+    await checkAsync('D19-1f · máy chủ không trả lời → dừng trong hạn của lời gọi, câu sau vẫn chạy', async () => {
+      const c = mo();
+      c.prepare('SELECT 1 AS n').get();
+      await gia.cheDo({ treo: 1 });
+      const t0 = performance.now();
+      const e = loiCua(() => chayVoiHan(Date.now() + 1200, () => c.prepare('SELECT 1 AS n').get()));
+      const ms = performance.now() - t0;
+      assert(e && /không trả lời/.test(e.message) && ms < 1200, `${Math.round(ms)} ms · ${e?.message}`);
+      assert((c.prepare('SELECT 7 AS n').get() as any).n === 7, 'câu sau vẫn chạy');
+    });
+
+    await checkAsync('D19-1g · câu không đọc thẳng được vẫn đi libsql: PRAGMA, raw, pluck, safeIntegers, last_insert_rowid', async () => {
+      const c = mo();
+      assert((c.pragma('foreign_keys') as any)[0].foreign_keys === 1, 'pragma');
+      const SQL = 'SELECT id, ten FROM zz_dot19 ORDER BY id';
+      assert(ta(c.prepare(SQL).raw(true).all()) === ta(conn.prepare(SQL).raw(true).all()), 'raw');
+      assert(ta(c.prepare(SQL).pluck().all()) === ta(conn.prepare(SQL).pluck().all()), 'pluck');
+      assert(typeof (c.prepare(SQL).safeIntegers(true).all() as any)[0].id === 'bigint', 'safeIntegers');
+      voiKetNoi(c, () => {
+        dbMod.tx(() => {
+          c.prepare('INSERT INTO zz_dot19 (id) VALUES (?)').run(77);
+          assert((c.prepare('SELECT last_insert_rowid() AS id').get() as any).id === 77, 'last_insert_rowid');
+        });
+        c.prepare('DELETE FROM zz_dot19 WHERE id = ?').run(77);
+      });
+    });
+  } finally {
+    dbMod.datKetNoiChoPhepKiem(conn);
+    conn.exec('DROP TABLE IF EXISTS zz_dot19');
+    gia.dong();
+  }
+}

@@ -2,13 +2,22 @@ import Database from 'libsql';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cauHinhDb, choPhepSeedTurso, coCoBanChinh } from './moiTruong.ts';
+import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang } from './moiTruong.ts';
+import { moDocTurso, type BoDoc } from './platform/docTurso.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
 import { bangDichGhi, daGhiDb, demCau, demDong, demGhi, ghiNhanBang, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
 import { HttpError } from './util.ts';
 
 /** Câu SQL vừa prepare gần nhất — chỉ để ghi log khi giao dịch hỏng (gán trong khối vá `prepare` bên dưới). */
 let sqlGanNhat = '';
+
+/** Đợt 19 (N385): kết nối Turso → đường đọc thẳng (platform/docTurso.ts). Không có = tệp cục bộ hoặc `DOC_THANG=0`. */
+const nguonDoc = new WeakMap<object, BoDoc>();
+/** Hạn chờ một lượt đọc khi lời gọi không có hạn (lệnh ops, hàm định kỳ). */
+const HAN_DOC_MS = 60_000;
+/** Dừng chờ sớm hơn hạn của hàm chừng này để còn kịp trả lời người dùng. */
+const CHUA_TRA_LOI_MS = 500;
+const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN_DOC_MS : Math.max(con - CHUA_TRA_LOI_MS, 50); };
 
 /*
  * libsql gắn thêm `_metadata: { duration }` vào MỖI dòng `.get()` trả về (better-sqlite3 thì không). Khoá này lọt
@@ -107,7 +116,7 @@ let sqlGanNhat = '';
     return execGoc.call(this, sql);
   } as unknown as typeof Database.prototype.exec;
   const prepareGoc = Database.prototype.prepare;
-  Database.prototype.prepare = function (this: object, sql: string) {
+  const prepareNho = function (this: object, sql: string) {
     let theoCau = boNho.get(this);
     if (!theoCau) boNho.set(this, theoCau = new Map());
     /*
@@ -137,6 +146,34 @@ let sqlGanNhat = '';
     theoCau.set(khoa, st);
     if (theoCau.size > TOI_DA_CAU) theoCau.delete(theoCau.keys().next().value as string);
     return st;
+  };
+  /*
+   * Đợt 19 (N385): câu ĐỌC trên kết nối Turso, ngoài giao dịch, đi thẳng một lượt mạng. `prepare` không gọi libsql; lúc `all` / `get` mới chọn đường — trong giao dịch
+   * thì đi libsql (phải thấy dòng chưa commit), kể cả câu đã chuẩn bị trước giao dịch. Cách dùng khác (`raw`, `pluck`, `safeIntegers`…) đi libsql như cũ (bộ nhớ câu PR-BN).
+   * Không đọc thẳng: câu có `RETURNING` hoặc chữ của câu ghi, và hàm hỏi trạng thái của chính kết nối ghi.
+   */
+  const laCauDoc = (sql: string) => /^\s*(SELECT|WITH)\b/i.test(sql) && !CO_RETURNING.test(sql) && bangDichGhi(sql) === null
+    && !/\b(last_insert_rowid|changes|total_changes)\s*\(/i.test(sql);
+  class CauDocThang {
+    conn: Database.Database; sql: string; bo: BoDoc;
+    constructor(conn: Database.Database, sql: string, bo: BoDoc) { this.conn = conn; this.sql = sql; this.bo = bo; }
+    all(...args: unknown[]): unknown[] {
+      if (this.conn.inTransaction) return (prepareNho.call(this.conn, this.sql) as any).all(...args);
+      const [ds] = this.bo.doc([{ sql: this.sql, args: motNull(args).flat() }], hanDoc());
+      demCau(); demDong(ds.length, this.sql);
+      for (const r of ds) thuong(r);
+      return ds;
+    }
+    get(...args: unknown[]): unknown { return this.all(...args)[0]; }
+  }
+  for (const m of ['run', 'iterate', 'raw', 'pluck', 'safeIntegers', 'columns'] as const) {
+    (CauDocThang.prototype as any)[m] = function (this: CauDocThang, ...a: unknown[]) { return (prepareNho.call(this.conn, this.sql) as any)[m](...a); };
+  }
+  Database.prototype.prepare = function (this: Database.Database, sql: string) {
+    const bo = nguonDoc.get(this);
+    if (!bo || !laCauDoc(sql)) return prepareNho.call(this, sql);
+    sqlGanNhat = sql;
+    return new CauDocThang(this, sql, bo);
   } as unknown as typeof Database.prototype.prepare;
 }
 /*
@@ -182,11 +219,18 @@ export function laDbTuXa(): boolean { return CAU_HINH.kieu === 'turso'; }
 
 let instance: Database.Database | null = null;
 
+/** Mở kết nối Turso kèm đường đọc thẳng (`DOC_THANG=0` → chỉ libsql như trước Đợt 19). Phép kiểm gọi với Turso giả. */
+export function moKetNoiTurso(url: string, authToken: string): Database.Database {
+  /* Kiểu của libsql thiếu `authToken` (TS2353) dù thư viện có đọc nó lúc chạy — ép kiểu, đã thử 22/09. */
+  const c = new Database(url, { authToken } as Database.Options);
+  if (docThang() && !/^file:/i.test(url)) nguonDoc.set(c, moDocTurso(url, authToken));
+  return c;
+}
+
 export function db(): Database.Database {
   if (!instance) {
     if (CAU_HINH.kieu === 'turso') {
-      /* Kiểu của libsql thiếu `authToken` (TS2353) dù thư viện có đọc nó lúc chạy — ép kiểu, đã thử 22/09. */
-      instance = new Database(CAU_HINH.url, { authToken: CAU_HINH.authToken } as Database.Options);
+      instance = moKetNoiTurso(CAU_HINH.url, CAU_HINH.authToken);
     } else {
       fs.mkdirSync(path.dirname(CAU_HINH.duongDan), { recursive: true });
       instance = new Database(CAU_HINH.duongDan);
@@ -199,6 +243,7 @@ export function db(): Database.Database {
 
 export function closeDb() {
   if (instance) {
+    nguonDoc.get(instance)?.dong();
     try { instance.close(); } catch { /* đã đóng */ }
     instance = null;
   }
@@ -232,6 +277,7 @@ export function loiTrongGiaoDich(e: unknown): boolean {
  * (một biến `conn`); kết nối Turso đã chết thì đóng cũng không được gì, bộ dọn rác của Node tự giải phóng.
  */
 export function moLaiKetNoi(): void {
+  if (instance) nguonDoc.get(instance)?.dong();   // mã còn giữ kết nối cũ mà đọc tiếp thì luồng đọc tự mở lại
   instance = null;
   savepointDepth = 0;
 }
