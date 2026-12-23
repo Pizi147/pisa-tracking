@@ -63,7 +63,7 @@ Khác bản 7: lịch như cũ, trừ tuần thi MT2 dòng 47 (W2 → W3 SEP 202
 Cả lệnh: Case +32 (1709 → 1741; 27 tạm, 5 thật), 11 Case tạm có sẵn thành Case thật (dòng 40, 44, 110, 245), theo dõi +25, báo PH +5, chuông +12. So với bản 7: Case +6, theo dõi +10, báo PH +2, chuông +4. Dòng 119 (MT3) và 245 (MT1) đủ điểm thi 15–17/12 nên thành SOS thật: gọi gia đình, họp GVCN, họp CX (119 với gia đình, 245 với HV).
 Dòng 89 dồn số MT2 → MT3 nên SOS nặng hơn: họp CX với HV (đã xếp lịch 14/12) bị bỏ, thay bằng họp với gia đình, đúng luật Phối hợp sẵn có.
 Không còn ô L / R nào sót mà không báo. Dòng 21, 43: MT2 trống vì điểm của lượt thi MT2 đang nằm ở MT3 trên web; lệnh không chuyển điểm.
-Sửa tay trên web, chủ SP 23/12 "Đồng ý sửa": dòng 21, 22, 43 (sửa luôn), 66 (hỏi GV trước); số câu ở `plan.md` N348. Dòng 153 không sửa: số câu đúng, band theo bảng IDP lúc nhập. Bảng cho GV: `sua-tay-monbay-23-12.xlsx` (gửi chủ SP, không commit). Thử trên bản chép với `625e93da3`: sửa tay trước → 206 HV, điền 231 ô, không điền 35, cần xem 32, lịch không đổi; sửa tay sau → chạy lại chỉ còn điền 1 ô (dòng 82 MT1 Reading).
+**Bỏ, không sửa tay nữa** (chủ SP 23/12 tối: "tôi muốn tự động hết, những chỗ nhập điểm lại thì không cần đâu nhé"). Trước đó: sửa tay trên web, chủ SP 23/12 "Đồng ý sửa": dòng 21, 22, 43 (sửa luôn), 66 (hỏi GV trước); số câu ở `plan.md` N348. Dòng 153 không sửa: số câu đúng, band theo bảng IDP lúc nhập. Bảng cho GV: `sua-tay-monbay-23-12.xlsx` (gửi chủ SP, không commit). Thử trên bản chép với `625e93da3`: sửa tay trước → 206 HV, điền 231 ô, không điền 35, cần xem 32, lịch không đổi; sửa tay sau → chạy lại chỉ còn điền 1 ô (dòng 82 MT1 Reading).
 Dòng 29: lệnh không đổi số MT được, web cũng không có chỗ đổi; MT đầu của HV vẫn mang số MT2.
 Bảng: `sua-lich-mt-monbay-8.xlsx` (gửi chủ SP, không commit). Các số bên dưới là của bản 5.
 
@@ -72,11 +72,18 @@ Bảng: `sua-lich-mt-monbay-8.xlsx` (gửi chủ SP, không commit). Các số b
 **Bốn chỗ sửa lệnh** (session `sua-lich-mt`, PR mới):
 1. `docDshs` nhận cột theo tiêu đề: tệp Uông Bí để tên, ngày sinh, lớp, lộ trình ở cột khác Monbay.
 2. Giá ghép MT đã có điểm tính theo kỹ năng gần tuần DSHS nhất (dòng 78, 82, 130, 152).
-3. HV không có lượt thi nào trong pisa_students: MT đã thi xong trước tuần DSHS hơn 2 tuần thì cộng giá 4, để thêm được MT còn thiếu (dòng 22, 28, 43, 83–85, 107, 108, 113–115, 117, 119, 120).
+3. HV không có lượt thi nào trong pisa_students: MT đã thi xong trước tuần DSHS hơn 2 tuần thì cộng giá 4, để thêm được MT còn thiếu (dòng 22, 28, 43, 83–85, 107, 108, 113–115, 117, 119, 120). Số MT hai bên đủ thì vẫn ghép dù sớm 3 tuần (dòng 110, 116, 118), không thêm thừa MT.
 4. Bỏ lượt thi có mã chi nhánh khác ở cột School: HV Uông Bí trùng tên HV Monbay (dòng 109).
 **Monbay với bốn chỗ này:** 205 HV, đổi 278, các số khác như bản 8. Chỉ dòng 62 khác: MT3 có điểm Speaking được để yên, không dời tuần gốc sang W2 DEC (đang hỏi GV điểm đó của MT nào).
 **Không điền điểm:** pisa_students 22/12 không có lượt thi của lớp Uông Bí; web còn trống 171 ô Listening / Reading ở tuần đã qua (74 HV). Có tệp thì phải xem trước lại, vì ghép sẽ theo lượt thi.
-**Trước khi chạy:** 152 MT1 dời L / R / W về W2 JUL 2026; 58 điền ngày sinh; 122 xoá MT3 nếu hết lịch; 113 MT2 về W4 OCT, MT3 về W2 NOV (thử: hết thêm thừa MT, hết mục cần xem). Hỏi GV trước: FT 28 Writing MT1 = MT2 ở 111, 112, 114–119, Listening cùng số câu ở 111, 112, 116, 119, Reading MT2 = MT3 ở 111, 112, 113, 116; 28 và 41 MT2 Listening trùng MT1 (DSHS không ghi MT tuần đó); 86 MT3 Speaking.
+**Bốn ca lệnh tự làm thêm** (chủ SP 23/12 tối: "tôi muốn tự động hết, những chỗ nhập điểm lại thì không cần đâu nhé"; cùng PR #3292):
+5. `ghepHv`: không HV nào khớp mà đúng một HV cùng tên, web thiếu ngày sinh → nhận HV đó (dòng 58: tuần gốc MT1 về W3 OCT, huỷ MT DSHS không ghi).
+6. MT chưa điểm, tuần gốc web muộn hơn DSHS 51–53 tuần → gõ nhầm năm, theo DSHS dù dời tay (Monbay 214 MT1: W3 APR 2027 → W3 APR 2026).
+7. MT máy xếp, chưa điểm, đang ở tuần sắp tới mà DSHS không ghi (và không có ô lạ), lại bị ghép với tuần DSHS đã qua mà một MT có điểm đang đứng → huỷ, ghép lại không có nó (dòng 122: huỷ MT W3 JAN 2027, thêm MT2 W3 OCT, MT W1 NOV thành MT3).
+8. Không thêm MT thiếu khi MT liền trước đã có điểm và thi ở tuần đó hoặc muộn hơn; ghi vào "Cần bạn xem" (dòng 113: hết thêm thừa MT4).
+Thử trên bản chép mới: Uông Bí 97 HV, đổi 107, thêm 51, huỷ 30, để yên 132, cần xem 43; Monbay 205 HV, đổi 279, thêm 48, huỷ 14, tuần bắt đầu 100, điền 230, cần xem 31. So với bản trước chỉ 58, 113, 122 và Monbay 214 khác. Ghi đủ, lần hai 0 HV, không mất / đổi điểm, không đụng chi nhánh khác.
+**Không ai phải làm tay:** các mục từ đây tới "Sau khi chạy" chỉ để tra. Dòng 152 để yên. GV không bị đòi điểm các MT cũ (`lich_su`); chỉ MT của tuần trước vào việc nhập điểm như thường.
+**Từng định sửa trước khi chạy:** 152 MT1 dời L / R / W về W2 JUL 2026; 58 điền ngày sinh; 122 xoá MT3 nếu hết lịch; 113 MT2 về W4 OCT, MT3 về W2 NOV (thử: hết thêm thừa MT, hết mục cần xem). Hỏi GV trước: FT 28 Writing MT1 = MT2 ở 111, 112, 114–119, Listening cùng số câu ở 111, 112, 116, 119, Reading MT2 = MT3 ở 111, 112, 113, 116; 28 và 41 MT2 Listening trùng MT1 (DSHS không ghi MT tuần đó); 86 MT3 Speaking.
 **Không chặn:** FT 23 MT2 trùng số câu với MT1 hoặc MT3 ở 73–80, 82; 13 MT1 / MT2 trùng ba kỹ năng; điểm 0 ở 47, 89, 92, 110, 132 (Monbay 119, 144).
 **Hồ sơ:** 21 HV DSHS ghi tốt nghiệp / nghỉ / bảo lưu mà web vẫn học (Monbay 11, trong đó 12, 15, 16, 221 web còn lịch mới: có thể DSHS chưa cập nhật); 29, 162, 166 ngược lại; 72 chưa có hồ sơ (Monbay 216). Đang học trên web mà DSHS không có: Uông Bí 7 HV, Monbay 5.
 **Sau khi chạy:** MT nằm ở tuần đã qua mà chưa có điểm, cần nhập hoặc ghi vắng: Uông Bí 34, Monbay 7 (do lệnh thêm hoặc dời từ tháng 1/2027 về theo DSHS).

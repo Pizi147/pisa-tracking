@@ -43,7 +43,7 @@ Thứ tự từ trên xuống. Mọi khối thuộc về MỘT lộ trình (lộ
 ### 3a. Tab Học thuật
 - **Điểm từng kỹ năng**, công tắc Biểu đồ / Bảng.
   - Trái: mỗi kỹ năng một dòng, ba Mock Test gần nhất, chênh so với kỳ vọng, bài lớp mới nhất. Bấm dòng để đổi biểu đồ. Mở ra chọn sẵn: GV = môn mình dạy; vai khác = kỹ năng thiếu nhiều nhất.
-  - Phải: hai đường, hồng = Mock Test, xanh = trên lớp (chỉ bài ghi band); vạch ngắn = kỳ vọng của đợt, nét đứt = Target; hai làn dưới: bài trên lớp và Case theo tuần. `3 tháng / Toàn bộ`.
+  - Phải: hai đường, hồng = Mock Test, xanh = trên lớp (bài ghi band; bài L / R chấm trên 40 câu đặt theo bảng quy đổi, chữ vẫn ghi số câu, N379); vạch ngắn = kỳ vọng của đợt, nét đứt = Target; hai làn dưới: bài trên lớp và Case theo tuần. `3 tháng / Toàn bộ`.
   - Bảng: mỗi lần đo một hàng, cột Overall có nền, dòng nhỏ dưới điểm là bài trên lớp cùng đợt.
 - Dưới biểu đồ: nhận xét của lần đo đang chọn, hiện sẵn, không phải bấm.
 - **Case** của kỹ năng đang chọn: Tuần · Nguyên nhân · Phương án · Kết quả · Người làm · Mở (khung Case đang có, không vẽ lại). Case đang làm: Kết quả ghi "Chưa có", điểm lúc mở nằm dưới Nguyên nhân.

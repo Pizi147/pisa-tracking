@@ -1,10 +1,10 @@
 # Kế hoạch Đợt 16 · Công việc: từng HV một việc
 
-> **Cho session code:** `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện). Việc giao diện gọi `thiet-ke` đầu tiên, loại A: chỉ gỡ và dùng lại panel sẵn có, không vẽ mới. Đọc N374, N376 ③, N377 trong `plan.md` và `danh-sach.md` cùng thư mục trước khi viết dòng code nào.
+> **Cho session code:** `karpathy-guidelines`, `ponytail` (full cho máy chủ, lite cho giao diện). Việc giao diện gọi `thiet-ke` đầu tiên, loại A: chỉ gỡ và dùng lại panel sẵn có, không vẽ mới. Đọc N374, N376 ③, N377, N380 trong `plan.md` và `danh-sach.md` cùng thư mục trước khi viết dòng code nào.
 
 **Mục tiêu:** ở Công việc, mỗi HV một dòng, mở ra panel của riêng HV đó. Chỉ còn hai kiểu dòng nhiều HV: Case (cùng lớp, cùng kỹ năng, cùng loại việc: danh sách HV ở cạnh, từng HV tự lưu) và Trao đổi với PH · Chuyển lớp (cùng lớp mới, cùng tuần vào: ghi chung, sửa riêng được).
 
-**Nền:** main sau khi Đợt 13 đã gộp (đợt đó sửa `CasePanel`, `giaoViec.ts`, hộp báo giao việc). Việc 6 cần thêm Đợt 15 trong main; chưa có thì làm Việc 1–5 và 7 trước, Việc 6 sau cùng. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
+**Nền:** main sau khi Đợt 13 đã gộp (đợt đó sửa `CasePanel`, `giaoViec.ts`, hộp báo giao việc). Việc 6 và Việc 8 cần thêm Đợt 15 trong main; chưa có thì làm Việc 1–5 và 7 trước, Việc 6 và 8 sau cùng. Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Một nhánh, một check, một PR.
 
 **Không cần mockup** (K10): không màn mới, không đổi bố cục; panel một HV, khung Case, panel Chuyển lớp đều đang chạy.
 
@@ -121,6 +121,24 @@ Trần 15 dòng mỗi nhóm (`TOI_DA_DONG`) giữ nguyên; TVV sau khi tách d�
 - Chuông, Nhắc việc: số trước = số sau.
 - Sửa phép kiểm cũ khẳng định "mặc định không gọi máy chủ": `prCvM2b` 245, 275; xem lại `prUiCongViec` 113, `prCongViecMoi` 119.
 
+## Việc 8 · Chữ "Bạn cần đăng nhập lại" (N380)
+
+Chỉ đổi chữ, cách chạy giữ nguyên.
+
+| Chỗ | Nay | Đổi thành |
+|---|---|---|
+| Tiêu đề hộp, `WelcomePage.tsx` `HopDangNhapLai` | Phiên đăng nhập đã hết | Bạn cần đăng nhập lại |
+| Dòng dưới tiêu đề | Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ. | Chữ đang gõ vẫn giữ. |
+| Dòng báo lưu, `web/src/lib/api.ts` `cauHetPhien` | Phiên đăng nhập đã hết — đăng nhập lại để lưu | Bạn cần đăng nhập lại để lưu |
+| Câu lỗi 401, `server/src/auth.ts` | Chưa đăng nhập, hoặc phiên đăng nhập đã hết hạn. Đăng nhập lại. | Bạn cần đăng nhập lại. |
+
+- Bản Anh (`shared/i18n/en/nenPanel.ts` và khoá của câu 401): "Please sign in again", "Please sign in again to save". Gỡ khoá không còn dùng.
+- `KhuonViec.tsx` `ChuLuu` so với `cauHetPhien()`, không so chữ: chỉ sửa chú thích. Câu ở thanh bản demo (`DemoBar.tsx`) giữ nguyên.
+
+**Phép kiểm**
+- `prOv14a` "LUU-HET-PHIEN": đổi chữ, giữ điều đang canh (báo một lần, không phải lỗi mạng, chữ đang gõ còn).
+- Xoá phiên trong lúc gõ dở một panel việc: hộp hiện đúng chữ, đăng nhập lại thì chữ còn; ảnh một cái nền tối.
+
 ## Tốc độ + compute (K18)
 
 - Việc 7 thêm lượt gọi `/my-work/da-xong` lúc mở trang: số đo và mức phải đạt ghi ở Việc 7.
@@ -155,7 +173,7 @@ Mỗi chỗ sửa: giữ điều đang canh nếu còn đúng (không mất vi�
 
 ## Thứ tự và cách kiểm
 
-1. Việc 1 → 2 → 4 (máy chủ và hàm chung; phép kiểm đỏ rồi xanh) → 3 (gỡ màn, đường ghi) → 5 → 7 → 6. Mỗi việc một commit.
+1. Việc 1 → 2 → 4 (máy chủ và hàm chung; phép kiểm đỏ rồi xanh) → 3 (gỡ màn, đường ghi) → 5 → 7 → 6 → 8. Mỗi việc một commit.
 2. Mở đúng màn vừa sửa một lần: Công việc của TVV, GVCN, GV; tab Vi phạm và Phối hợp SOS của lớp; một dòng Case nhiều HV; một dòng Chuyển lớp.
 3. Cuối đợt, trước check: skill `nguoi-dung-bam-thu` MỘT lượt, 12 tình huống, ≤ 30 phút, vai TVV, GVCN, GV, Head. Bắt buộc có:
    - TVV có 5 HV vi phạm cùng lớp: làm lần lượt từng HV bằng "Việc tiếp ›".
