@@ -1,7 +1,7 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
 import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
-import { db, isInitialised, tx } from '../db.ts';
+import { db, docTruoc, isInitialised, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
@@ -777,7 +777,7 @@ api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
 api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1' };
+  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1', loai: qStr(req, 'loai'), khung: qStr(req, 'khung'), loc: qStr(req, 'loc') };
   /* N274 (PR-59): Leader xem nhiều người — "Tất cả" (mình + mọi người trong phạm vi) · "gv" = Của GV / TVV / BPXL (người trong phạm vi, không việc quản lý). */
   const kieu = req.query.nguoi === 'tat-ca' || req.query.nguoi === 'gv' ? req.query.nguoi : null;
   if (kieu) {
@@ -1502,6 +1502,15 @@ api.get('/classes/:id/ho-so', requireAuth, wrap((req) => {
   if (!phan.length || phan.some((k) => !(k in PHAN_HO_SO_LOP))) throw badRequest('Phần hồ sơ lớp không hợp lệ.');
   lenhSvc.quetLenhDenHan();
   if (phan.includes('diemTheoLuot')) regularSvc.quetCheckpoint(id);
+  /*
+   * Đợt 20 Việc 3 (N387): câu đọc của các phần được xin không chờ nhau đi chung lượt mạng — chỉ sau khi người xem có quyền xem lớp; mỗi phần vẫn tự kiểm quyền.
+   */
+  if (can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: id })) {
+    const co = (k: string) => phan.includes(k) && !(tuy && boQuaPhanHoSo(k, id));
+    docTruoc([...classSvc.docHoSoLop(p, id, co, () => PHAN_HO_SO_LOP.cases(p, id)),
+      ...(co('diemTheoLuot') ? [() => PHAN_HO_SO_LOP.diemTheoLuot(p, id), () => diemTheoLuotSvc.tomTatLuotCuaLop(id)] : []),
+      ...['viecCuaToi', 'xoaKetThuc'].filter(co).map((k) => () => PHAN_HO_SO_LOP[k](p, id))]);
+  }
   const out: Record<string, unknown> = {};
   for (const k of new Set(phan)) {
     if (tuy && boQuaPhanHoSo(k, id)) { out[k] = { status: 204 }; continue; }

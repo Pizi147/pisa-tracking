@@ -1,3 +1,4 @@
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
@@ -309,6 +310,16 @@ export type WorkGroupKey =
  */
 export const MOC_KHAI_BAC = '2026-11-17';
 export const tuNgayKhaiBac = (today: string): string => { const cu = addDays(today, -(HAN_HANG.khai_bac - 1)); return cu < MOC_KHAI_BAC ? cu : MOC_KHAI_BAC; };
+/**
+ * N401 ③: HV mới tinh không sinh việc trên — chỉ HV có lớp, lộ trình hoặc vi phạm bắt đầu TRƯỚC tuần được thêm vào web (giờ VN). Lớp / lộ trình tạo sau khi thêm
+ * (đổi lớp, lộ trình mới) không tính: phần đó web đã ghi. Dùng chung cho dòng mở và việc đã khai (`viecDaXong`); hộp thêm HV xét cùng mốc (`xemTruocNhap`).
+ */
+export const HV_TUNG_HOC_SQL = (s: string): string => {
+  const tuan = `date(${s}.created_at, '+7 hours', 'weekday 0', '-6 days')`;
+  return `(EXISTS (SELECT 1 FROM enrollments th WHERE th.student_id = ${s}.id AND th.started_at < ${tuan})
+    OR EXISTS (SELECT 1 FROM learning_cycles th WHERE th.student_id = ${s}.id AND th.started_at < ${tuan})
+    OR EXISTS (SELECT 1 FROM violations th WHERE th.student_id = ${s}.id AND th.occurred_on < ${tuan}))`;
+};
 export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> = {
   /*
    * XÁC ĐỊNH NGUYÊN NHÂN (rulebook v3, S04) — Case tự tạo từ Mock Test FT và từ Giữa khoá lớp thường (PR-LT2a).
@@ -544,7 +555,7 @@ const COT_CASE = `COALESCE(sc.student_id, a.student_id) AS eff_student_id,
               EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.loai IN ('cho_chuyen', 'cho_khep') AND hl.viec_id = sc.id) AS cho_chuyen,
               COALESCE(ac.branch_id, cc.branch_id) AS eff_branch_id,
               COALESCE(ac.code, cc.code) AS class_code,
-              s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, rp.week_start AS tuan_thi`;
+              s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS tuan_thi`;
 /** TL-VIEC: Case chưa có người — cùng WHERE với `caseChuaCoNguoi` (L1: chủ đã nghỉ cũng là chưa có người). Hàm: đọc `KHONG_CHU_SQL` lúc chạy (vòng nạp module). */
 const chuaCoNguoi = () => `(${KHONG_CHU_SQL} AND sc.tam = 0 AND ${HV_DANG_HOC_SQL('s')})`;
 /* OV-9: Case nhẹ (KCK) không bắt Thêm PA, không hạn · OV-13a: Case tạm chờ chốt · K3-41: em Tạm dừng dừng hạn. */
@@ -935,7 +946,7 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
               COALESCE(cur.class_id, a.class_id) AS eff_class_id,   -- PR-PA (§8): lớp HIỆN TẠI trước, như LOP_CUA_CASE
               COALESCE(cc.branch_id, ac.branch_id) AS eff_branch_id,
               COALESCE(cc.code, ac.code) AS class_code,
-              s.full_name, a.attempt_no, a.kind AS attempt_kind, rp.week_start AS tuan_thi   -- tuần thi của bài sinh Case (Công việc ghi "W3 AUG - MT2 · …", như Mô tả Case); 0 câu thêm
+              s.full_name, a.attempt_no, a.kind AS attempt_kind, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS tuan_thi   -- tuần thi của bài sinh Case (Công việc ghi "W3 AUG - MT2 · …", như Mô tả Case); 0 câu thêm
          FROM case_interventions iv
          JOIN sos_cases sc ON sc.id = iv.case_id
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -1006,7 +1017,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const coVanHanh = !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has('mgmt');
   const docGiaoToi = () => viecGiaoChoToi(p, { today: demoToday(), branchId: f.branchId ?? null, tatCa: f.nguoi === 'tat-ca', vanHanh: coVanHanh });
   /* Đợt 19 (N385): dựng cả danh sách → câu không chờ nhau đi chung lượt mạng (`docTruoc`; Turso + GET mới chạy). Lô 1: việc giao + bảng dùng chung; lô 2 ở pha đọc bên dưới. */
-  const caTrang = !f.boGiao && !f.chiNhom && !f.chiLop && !f.classIds && p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin');
+  const caTrang = !f.boGiao && !f.chiNhom && !!f.chiLop === !!f.classIds && p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin');
   if (caTrang) docTruoc([docGiaoToi, phanCongDangHoatDong, allProgrammes, lopDayDu, () => caseDangGiu().theoCase.size && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && giuMatVai(), giaoKhung, ghiDeHieuLuc, gioHanLo, tenGhiDeMap, nguoiQuanLy,
     () => hanTai('xu_ly_vi_pham', demoToday()), () => getConfig(KHOA_MOC_BC_PH_VIEC_GV)]);
   const giao = f.boGiao ? [] : docGiaoToi()
@@ -2234,7 +2245,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       `SELECT s.id, s.full_name, e.class_id, c.code, c.branch_id, substr(s.created_at, 1, 10) AS tao, (SELECT value FROM demo_config WHERE key = ?) AS len FROM enrollments e
          JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
          JOIN classes c ON c.id = e.class_id
-        WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ?
+        WHERE e.status = 'active' AND e.class_id IN (${DS_JSON}) AND substr(s.created_at, 1, 10) BETWEEN ? AND ? AND ${HV_TUNG_HOC_SQL('s')}
         ORDER BY s.full_name`,
     ).all(KHOA_QUA_HAN_CHUNG, JSON.stringify(lopCn), tuNgayKhaiBac(today), today) as any[] : [];
   }

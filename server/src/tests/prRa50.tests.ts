@@ -214,7 +214,7 @@ export async function runPrRa50Tests(t: any) {
   });
 
   check('R50-12 · HV vào A→B rồi rời B→C: lệnh A→B bị thay (không còn việc / phiếu), B bỏ HV khỏi Đã nhận; huỷ lệnh sau → về như cũ; chữ đã ghi giữ', () => {
-    assert(/CO_PHIEU_SQL\('l'\)\}   -- N268 ②/.test(doc('server/src/classes/daiChuyenLop.ts')), 'dải Đã nhận dùng CO_PHIEU_SQL');
+    assert(/'da_chuyen' AND [^\n]*CO_PHIEU_SQL\('l'\)\}\)\)   -- [^\n]*N268 ②/.test(doc('server/src/classes/daiChuyenLop.ts')), 'dải Đã nhận dùng CO_PHIEU_SQL');
     if (!lop || hv.length < 1) { console.log('    (bỏ qua phần DB: không đủ lớp / HV)'); return; }
     thu(() => {
       const l1 = lenh(hv[0].id, lop.s, lop.a, true);

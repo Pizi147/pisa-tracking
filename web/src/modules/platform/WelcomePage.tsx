@@ -9,7 +9,7 @@ import { NutNgonNgu } from '../../ui/NutNgonNgu.tsx';
 import { Modal } from '../../ui/Drawer.tsx';
 import { BuocMa, DongO, OMatKhau, cauLoiDeDoc, maLoi, xinMa } from './MaXacNhan.tsx';
 
-import { ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, type Role } from '@shared/domain/index.ts';
+import { ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai, type Role } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 type Account = {
@@ -186,8 +186,8 @@ export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState(useSession().session?.user?.email ?? '');   // N376: người đang làm dở
   const [quen, setQuen] = useState(false);
   return (
-    <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
-      <p className="m-0 mb-4 text-sm text-slate-300">{t('Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.')}</p>
+    <Modal open onClose={onClose} title={t('Bạn cần đăng nhập lại')} width="max-w-md" z="z-[95]">
+      <p className="m-0 mb-4 text-sm text-slate-300">{t('Chữ đang gõ vẫn giữ.')}</p>
       {quen ? <QuenMatKhau info={info.data ?? null} email={email} setEmail={setEmail} onVe={() => setQuen(false)} trongHop />
         : <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} onQuen={() => setQuen(true)} trongHop />}
     </Modal>
@@ -319,6 +319,9 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [daCo, setDaCo] = useState(false);
+  /** Báo lỗi SĐT khi rời ô (hoặc bấm Nhận mã), không báo lúc đang gõ dở. */
+  const [xetSdt, setXetSdt] = useState(false);
+  const loiSdt = docSoDienThoai(form.phone).loi;
   /** Số giây chờ gửi lại khi đang ở bước nhập mã; null = đang ở form. */
   const [cho, setCho] = useState<number | null>(null);
 
@@ -341,6 +344,7 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loiSdt) { setXetSdt(true); return; }
     setBusy(true); setErr(null); setDaCo(false);
     try { setCho(await guiMa()); } catch (x: unknown) {
       if (maLoi(x) === 'EMAIL_DA_CO') setDaCo(true); else setErr(cauLoiDeDoc(x));
@@ -362,8 +366,9 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
         <DongO nhan={t('Họ và tên')}>
           {(id) => <input id={id} className="field w-full" autoComplete="name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />}
         </DongO>
-        <DongO nhan={t('Số điện thoại')}>
-          {(id) => <input id={id} className="field w-full" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
+        <DongO nhan={t('Số điện thoại')} loi={xetSdt && loiSdt && dich(`${loiSdt[0].toUpperCase()}${loiSdt.slice(1)}`)}>
+          {(id, sai) => <input id={id} {...sai} className={`field w-full ${xetSdt && loiSdt ? '!border-late' : ''}`} type="tel" autoComplete="tel" value={form.phone}
+            onChange={(e) => { setForm({ ...form, phone: e.target.value }); setXetSdt(false); }} onBlur={() => setXetSdt(true)} />}
         </DongO>
         <DongO nhan={t('Email của trung tâm')} goi={info ? t('Đuôi {duoi}', { duoi: info.emailSuffix }) : undefined}
           loi={daCo && <>{t('Email này đã có tài khoản.')} <button type="button" className="link-nho" onClick={onDangNhap}>{t('Đăng nhập')}</button> {t('hoặc')} <button type="button" className="link-nho" onClick={onQuen}>{t('Quên mật khẩu')}</button></>}>

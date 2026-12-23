@@ -16,7 +16,7 @@ import { PERMISSIONS, VAI_GDCN } from '../../../shared/domain/index.ts';
 import { bangLop, can, isCoreTeacherOf, loadPrincipal, teachesClass, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
-import { quyenBc } from '../classes/baoCaoPh.ts';
+import { quyenBc, tenPhanCuaViec } from '../classes/baoCaoPh.ts';
 import { CN_EM, CON_LAM, conLam } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
@@ -198,7 +198,8 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
   congDoi(p, c);
   const pt = ptHieuLuc(c);
   const tenCua = (id: number) => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null;
-  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
+  const phan = c.loai === 'bc_ph' ? tenPhanCuaViec(c.gv!, c.classId!, c.khoa.split(':').slice(3).join(':')) : '';
+  return { loai: c.loai, khoa: c.khoa, tieuDe: phan ? `${TEN[c.loai]} · ${phan}` : TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
     macDinh: c.gv ? { id: c.gv, ten: tenCua(c.gv) } : null, ungVien: ungVienCua(c), branchId: c.branchId };
 }
 

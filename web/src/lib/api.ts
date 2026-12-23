@@ -4,7 +4,7 @@ import { dich, t } from '../../../shared/i18n/index.ts';
 /** Câu khi người dùng tự đóng hộp xác nhận (RKC) — `huy` = không phải lỗi; toast lỗi bỏ qua câu này. */
 export const cauHuy = () => t('Đã huỷ — chưa làm gì.');
 /** LUU-HET-PHIEN (GV báo 03/12): lời GHI gặp 401 — câu tại chỗ lưu thay "Lỗi 401 — thử lại" (`ChuLuu` không thêm "Không lưu được —" trước câu này). */
-export const cauHetPhien = () => t('Phiên đăng nhập đã hết — đăng nhập lại để lưu');
+export const cauHetPhien = () => t('Bạn cần đăng nhập lại để lưu');
 
 /** OV-14a (F09) + LUU-HET-PHIEN: MỌI lời gọi (tải lẫn ghi) gặp 401 = phiên đã hết — App hỏi lại phiên MỘT lần, hiện hộp đăng nhập lại; không coi như lỗi mạng. */
 const ngheHetPhien = new Set<() => void>();

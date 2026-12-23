@@ -3,6 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { xoaViPham } from './DeleteViolationConfirm.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import type { ViolationDetail } from './ChiTietViPham.tsx';
+import type { VaoLan } from './kieu.ts';
 const XuLyDaXong = lazyHop(() => import('./XuLyDaXong.tsx').then((x) => x.XuLyDaXong));
 const KhaiBacPanel = lazyHop(() => import('./KhaiBacPanel.tsx').then((x) => x.KhaiBacPanel));
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
@@ -16,7 +17,7 @@ export type PanelYThuc =
   | { loai: 'ghi'; studentId: number; studentName?: string; /** N363: ghi vào lộ trình cũ. */ cycleId?: number | null }
   | { loai: 'sua'; v: ViolationChoSua; studentName?: string }
   /** `tick`: vi phạm chọn thêm (mở từ dòng Đã xem — rà 11/11 G3-6). */
-  | { loai: 'xu-ly'; studentId: number; cheDo?: 'xu-ly' | 'de-xuat'; tick?: number[]; /** PR-F: `tick` vừa lưu bằng "Lưu và xử lý". */ vuaGhi?: boolean }
+  | { loai: 'xu-ly'; studentId: number; cheDo?: 'xu-ly' | 'de-xuat'; tick?: number[]; /** PR-F: `tick` vừa lưu bằng "Lưu và xử lý". */ vuaGhi?: boolean; /** N384: `tick` đã tự vào lần này. */ vaoLan?: VaoLan }
   | { loai: 'khai'; studentId: number; sua?: boolean }
   | { loai: 'xem'; id: number }
   | null;
@@ -48,7 +49,7 @@ export function usePanelYThuc({ onDone, roster, maLop, classId }: {
         lop={maLop} classId={classId} cycleId={panel?.loai === 'ghi' ? panel.cycleId : null}
         students={panel?.loai === 'ghi' ? roster : undefined}
         /* PR-F: form tự đóng (`onClose`) trước `onDone` — Hoàn tác lần ghi gọi `onDone` khi form Xử lý đang mở, không được đóng nó. */
-        onDone={onDone} onXuLy={({ studentId, ids }) => mo({ loai: 'xu-ly', studentId, tick: ids, vuaGhi: true })}
+        onDone={onDone} onXuLy={({ studentId, ids, vaoLan }) => mo({ loai: 'xu-ly', studentId, tick: ids, vuaGhi: true, vaoLan })}
       />
       <RecordViolationPanel
         open={panel?.loai === 'sua'} onClose={dong}
@@ -60,7 +61,7 @@ export function usePanelYThuc({ onDone, roster, maLop, classId }: {
         onDelete={(id) => { dong(); xoaViPham(toast, id).then(() => onDone(), (e: any) => toast.push('error', e.message)); }}
       />
       {panel?.loai === 'xu-ly' && (
-        <XacNhanXuLyPanel key={panel.tick?.join(',')} studentId={panel.studentId} cheDo={panel.cheDo} tickThem={panel.tick} vuaGhi={panel.vuaGhi} lop={maLop} classId={classId} onClose={dong} onDone={onDone}
+        <XacNhanXuLyPanel key={panel.tick?.join(',')} studentId={panel.studentId} cheDo={panel.cheDo} tickThem={panel.tick} vuaGhi={panel.vuaGhi} vaoLan={panel.vaoLan} lop={maLop} classId={classId} onClose={dong} onDone={onDone}
           onKhai={(sid) => mo({ loai: 'khai', studentId: sid })} />
       )}
       {panel?.loai === 'khai' && <KhaiBacPanel studentId={panel.studentId} sua={panel.sua} onClose={dong} onDone={onDone} />}
